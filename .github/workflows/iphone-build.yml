@@ -46,11 +46,14 @@ jobs:
         if: always()
         run: |
           A=build/Shellbound.xcarchive; B=$A/Products/Applications/Shellbound.app/Shellbound
-          nm -gm game/apple_link/libapple_link.xcframework/ios-arm64/libapple_link.a | grep start || true
-          echo ---; nm -m $B | grep -i apple_link || true
-          echo ---; nm $A/dSYMs/*.dSYM/Contents/Resources/DWARF/* | grep -i "apple_link\|AppleLink" | head || true
-          echo ---; grep -n "ProcessXCFramework" build/archive.log | cut -c1-300 || true
-          echo ---; grep -E "clang.*-o .*Shellbound.app/Shellbound|^ *Ld |ld: " build/archive.log | cut -c1-6000 | tail -5 || true
+          nm $A/dSYMs/*.dSYM/Contents/Resources/DWARF/* | grep -E "apple_link_start|ask_call|link_ask|_begin$|register_dynamic_symbol" || true
+          echo --- undefined; nm -u $B | grep -i apple_link || true
+          echo --- class name; python3 -c "import re;d=open('$B','rb').read();print([m.start() for m in re.finditer(b'\\x00AppleLink\\x00',d)], d.count(b'AppleLinkSide'))"
+          echo --- pck; python3 -c "import re;d=open('$A/Products/Applications/Shellbound.app/Shellbound.pck','rb').read();print(set(re.findall(rb'[\\w./:]*(?:extension_list.cfg|gdextension)',d)))"
+          i=$(python3 -c "d=open('build/ios/Shellbound.pck','rb').read();print(d.find(b'[configuration]'))"); echo at $i; [ $i -gt 0 ] && dd if=build/ios/Shellbound.pck bs=1 skip=$i count=700 2>/dev/null | strings
+          echo --- list; cat game/.godot/extension_list.cfg
+          echo --- ld; tail -c +1 build/archive.log | grep -oE "ObjC|-Wl,-U,_[a-z_]*|-lapple_link|libapple_link.a" | sort | uniq -c
+          echo --- dummy; grep -n apple_link build/ios/Shellbound/dummy.cpp; find $A/Products -name "*apple_link*"
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
