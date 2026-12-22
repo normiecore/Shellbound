@@ -1,0 +1,325 @@
+class_name ClothesModels
+extends RefCounted
+## Clothes, both as worn and as they hang on a line. A garment is drawn once in its own colour. Dyeing repaints that
+## finished mesh, so a dyed one keeps the same rounded shape and stored light as a plain one.
+
+const SKIN := Color("ecbd98")
+const HAIR := Color("5a3b33")
+const CREAM := Color("f2e6cc")
+const DENIM := Color("3f5672")
+const RED := Color("c9543f")
+const HAT_BRIM := Vector3(0, 1.46, -0.02)  ## Where a hat's own middle sits on a person.
+
+static var _made := {}
+
+
+## What colours a body garment gives the arms and legs: [sleeve, trousers]. Sleeves of the garment's own colour are dyed with it.
+static func limbs(id: String) -> Array:
+	match id:
+		"yellow_coat": return [Color("f2b632"), DENIM]
+		"striped_shirt": return [CREAM, DENIM]
+		"patchwork_jacket": return [Color("7d9a78"), DENIM]
+		"dungarees": return [CREAM, Color("557d9c")]
+	return [SKIN, DENIM]
+
+
+# --- Meshes -----------------------------------------------------------------------------------------------------------
+
+
+## Head and body together, in this garment. An empty id is a plain vest.
+static func torso(id: String, dye := "") -> Mesh:
+	return _keep("torso:" + id, id, dye, func(m: MeshKit) -> void: _torso(m, id), 9)
+
+
+static func hat(id: String, dye := "") -> Mesh:
+	return _keep("hat:" + id, id, dye, func(m: MeshKit) -> void: _hat(m, id), 9)
+
+
+static func neck(id: String, dye := "") -> Mesh:
+	return _keep("neck:" + id, id, dye, func(m: MeshKit) -> void: _scarf_worn(m), 9)
+
+
+## Hanging from a peg at its own middle, facing +z.
+static func hung(id: String, dye := "") -> Mesh:
+	return _keep("hung:" + id, id, dye, func(m: MeshKit) -> void: _hung(m, id), 9)
+
+
+static func arm(id: String, dye: String, side: float) -> Mesh:
+	return _keep("arm:%s:%d" % [id, side], id, dye if id in ["yellow_coat", "patchwork_jacket"] else "", func(m: MeshKit) -> void: _arm(m, limbs(id)[0], side, id != ""), 9)
+
+
+static func leg(id: String, dye: String) -> Mesh:
+	return _keep("leg:" + id, id, dye if id == "dungarees" else "", func(m: MeshKit) -> void: _leg(m, limbs(id)[1]), 9)
+
+
+## Warm cheeks, laid over the usual ones after a meal.
+static func cheeks() -> Mesh:
+	return _keep("cheeks", "", "", func(m: MeshKit) -> void:
+		m.glow = -2.62
+		for s: float in [-1.0, 1.0]:
+			m.ball(Vector3(s * 0.19, 1.168, 0.228), Vector3(0.068, 0.042, 0.024), Color("f0705c"), 10, 6), 9)
+
+
+static func _keep(key: String, id: String, dye: String, draw: Callable, seed_value: int) -> Mesh:
+	var full := key + "/" + dye
+	if not _made.has(full):
+		if dye == "" or not Wardrobe.dyes().has(dye):
+			var m := MeshKit.new(seed_value)
+			draw.call(m)
+			_made[full] = m.mesh()
+		else:
+			_made[full] = _repaint(_keep(key, id, "", draw, seed_value), Color(Wardrobe.about(id).base), Color(Wardrobe.dyes()[dye]))
+	return _made[full]
+
+
+## Every shade of one colour becomes the same shade of another. Skin, hair and trimmings are left alone.
+static func _repaint(mesh: Mesh, from: Color, to: Color) -> Mesh:
+	var a := mesh.surface_get_arrays(0)
+	var colors: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var bright := maxf(from.r, maxf(from.g, from.b))
+	var hue := Vector3(from.r, from.g, from.b) / bright
+	for i in colors.size():
+		var c := colors[i]
+		var top := maxf(c.r, maxf(c.g, c.b))
+		if top <= 0.0:
+			continue
+		var like := 1.0 - smoothstep(0.10, 0.17, (Vector3(c.r, c.g, c.b) / top).distance_to(hue))
+		if like > 0.0:
+			var new := to * minf(top / bright, 1.25)
+			colors[i] = Color(lerpf(c.r, new.r, like), lerpf(c.g, new.g, like), lerpf(c.b, new.b, like), c.a)
+	a[Mesh.ARRAY_COLOR] = colors
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return out
+
+
+## Several meshes as one, so somebody in a scarf costs no more to draw than somebody without.
+static func joined(meshes: Array) -> Mesh:
+	if meshes.size() == 1:
+		return meshes[0]
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX] = PackedVector3Array()
+	out[Mesh.ARRAY_NORMAL] = PackedVector3Array()
+	out[Mesh.ARRAY_COLOR] = PackedColorArray()
+	out[Mesh.ARRAY_TEX_UV2] = PackedVector2Array()
+	var indices := PackedInt32Array()
+	for mesh: Mesh in meshes:
+		var a := mesh.surface_get_arrays(0)
+		var base: int = out[Mesh.ARRAY_VERTEX].size()
+		for kind: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV2]:
+			out[kind].append_array(a[kind])
+		for i: int in a[Mesh.ARRAY_INDEX]:
+			indices.append(base + i)
+	out[Mesh.ARRAY_INDEX] = indices
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+	return m
+
+
+## Everything a build needs an improved copy of. For tests/collect.gd.
+static func make_all() -> void:
+	cheeks()
+	torso("")
+	for id: String in Wardrobe.garments():
+		hung(id)
+		match Wardrobe.about(id).slot:
+			"head": hat(id)
+			"neck": neck(id)
+			"body": torso(id)
+	for id: String in ["", "yellow_coat", "striped_shirt", "patchwork_jacket", "dungarees"]:
+		leg(id, "")
+		for s: float in [-1.0, 1.0]:
+			arm(id, "", s)
+
+
+# --- On a person ------------------------------------------------------------------------------------------------------
+
+
+static func _cone(m: MeshKit, top: float, bottom: float, narrow: float, wide: float, color: Variant, nu := 14, nv := 9, puff := 0.0) -> void:
+	m.surf(nu, nv, func(u: float, v: float) -> Vector3:
+		var r := lerpf(narrow, wide, pow(v, 0.8)) + puff * absf(sin(v * PI * 4.0)) * absf(sin(u * TAU * 4.0))
+		return Vector3(cos(u * TAU) * r, lerpf(top, bottom, v), sin(u * TAU) * r * 0.85), color, true)
+
+
+static func _hips(m: MeshKit, color: Color) -> void:
+	m.ball(Vector3(0, 0.48, 0), Vector3(0.235, 0.12, 0.20), color, 12, 7)
+
+
+static func _torso(m: MeshKit, id: String) -> void:
+	match id:
+		"yellow_coat":
+			_cone(m, 0.98, 0.36, 0.17, 0.34, Color("f2b632"))
+		"striped_shirt":
+			_cone(m, 0.98, 0.50, 0.17, 0.285, func(_u: float, v: float, _p: Vector3) -> Color:
+				return Color("3f918f") if roundi(v * 12) % 3 == 1 else CREAM, 16, 12)
+			_hips(m, DENIM)
+		"patchwork_jacket":
+			var patches := [Color("7d9a78"), RED, Color("7d9a78"), Color("e9b44c"), Color("7d9a78"), Color("6f8fa8"), Color("7d9a78"), CREAM]
+			_cone(m, 1.0, 0.44, 0.19, 0.345, func(u: float, v: float, _p: Vector3) -> Color:
+				return patches[(int(u * 7.99) * 3 + int(v * 3.99) * 5) % 8], 24, 16, 0.022)
+			_hips(m, DENIM)
+			m.tube([Vector3(-0.19, 0.98, 0.06), Vector3(0, 0.95, 0.2), Vector3(0.19, 0.98, 0.06)], [0.06, 0.065, 0.06], CREAM, 7, 8)
+		"dungarees":
+			_cone(m, 0.98, 0.62, 0.17, 0.25, CREAM)
+			_cone(m, 0.72, 0.40, 0.235, 0.29, Color("557d9c"), 14, 6)
+			m.surf(6, 5, func(u: float, v: float) -> Vector3:
+				var a := (u - 0.5) * 1.5
+				var r := lerpf(0.225, 0.262, v)
+				return Vector3(sin(a) * r, lerpf(0.90, 0.68, v), cos(a) * r * 0.87), Color("557d9c"), false, false)
+			for s: float in [-1.0, 1.0]:
+				m.tube([Vector3(s * 0.125, 0.89, 0.175), Vector3(s * 0.14, 0.985, 0.06), Vector3(s * 0.12, 0.90, -0.15), Vector3(s * 0.08, 0.70, -0.215)], [0.022, 0.022, 0.022, 0.022], Color("557d9c"), 5, 9)
+				m.ball(Vector3(s * 0.125, 0.875, 0.195), 0.026, Color("f3d078"), 7, 5)
+		_:
+			_cone(m, 0.98, 0.52, 0.165, 0.255, CREAM)
+			_hips(m, DENIM)
+	head(m)
+	if id == "yellow_coat":
+		m.tube([Vector3(-0.2, 0.98, 0.09), Vector3(0, 0.955, 0.2), Vector3(0.2, 0.98, 0.09)], [0.06, 0.07, 0.06], RED, 7, 8)
+
+
+## The player's own head. It is bigger than life, so the face still reads on a phone. The glow value keeps it out of deep shade.
+static func head(m: MeshKit) -> void:
+	m.glow = -2.62
+	m.ball(Vector3(0, 1.24, 0), Vector3(0.315, 0.30, 0.29), SKIN, 18, 13)
+	m.ball(Vector3(0, 1.30, -0.075), Vector3(0.35, 0.33, 0.30), HAIR, 16, 11)
+	for i in 5:
+		m.ball(Vector3((i - 2) * 0.115, 1.435 - 0.024 * absf(i - 2), 0.215 - 0.03 * absf(i - 2)), Vector3(0.085, 0.07, 0.06), HAIR, 8, 6)
+	for s: float in [-1.0, 1.0]:
+		m.ball(Vector3(s * 0.30, 1.13, 0.0), Vector3(0.09, 0.15, 0.09), HAIR, 8, 6)
+	eyes(m)
+	m.tube([Vector3(-0.045, 1.155, 0.285), Vector3(0, 1.137, 0.293), Vector3(0.045, 1.155, 0.285)], [0.009, 0.012, 0.009], Color("8f3f38"), 5, 5)
+	m.glow = 0.0
+
+
+static func eyes(m: MeshKit) -> void:
+	for s: float in [-1.0, 1.0]:
+		m.ball(Vector3(s * 0.115, 1.25, 0.272), Vector3(0.036, 0.052, 0.022), Color("2b2430"), 9, 7)
+		m.ball(Vector3(s * 0.115 - 0.012, 1.272, 0.292), 0.012, Color(1.3, 1.3, 1.25), 5, 4)
+		m.ball(Vector3(s * 0.19, 1.165, 0.225), Vector3(0.05, 0.030, 0.02), Color("ea8c74"), 8, 5)
+
+
+static func _hat(m: MeshKit, id: String) -> void:
+	m.glow = -2.62
+	match id:
+		"straw_hat":
+			var straw := Color("e6cf8e")
+			var woven := func(_u: float, v: float, _p: Vector3) -> Color: return straw.darkened(0.10 if roundi(v * 10) % 2 else 0.0)
+			m.surf(20, 10, func(u: float, v: float) -> Vector3:
+				var a := v * PI * 0.5
+				return Vector3(cos(u * TAU) * 0.355 * pow(sin(a), 0.7), 0.04 + 0.21 * cos(a), sin(u * TAU) * 0.335 * pow(sin(a), 0.7) - 0.01), woven, true)
+			m.surf(28, 5, func(u: float, v: float) -> Vector3:
+				var r := 0.33 + v * 0.225
+				return Vector3(cos(u * TAU) * r, 0.045 - v * 0.03 + 0.022 * sin(u * TAU * 2.0 + 0.6) * v, sin(u * TAU) * r), woven, true, false)
+			m.surf(24, 1, func(u: float, v: float) -> Vector3: return Vector3(cos(u * TAU) * 0.362, 0.05 + v * 0.065, -0.008 + sin(u * TAU) * 0.342), Color("4f7f86"), true, false)
+		"woolly_hat":
+			var wool := RED
+			m.ball(Vector3(0, 0.03, -0.035), Vector3(0.375, 0.235, 0.345), func(u: float, _v: float, _p: Vector3) -> Color:
+				return wool.darkened(0.10) if roundi(u * 24) % 2 else wool, 24, 10)
+			m.surf(24, 8, func(u: float, v: float) -> Vector3:
+				var a := v * TAU
+				return Vector3(cos(u * TAU) * (0.352 + 0.036 * cos(a)), 0.02 + 0.062 * sin(a), -0.03 + sin(u * TAU) * (0.325 + 0.036 * cos(a))), CREAM, true)
+			m.ball(Vector3(0, 0.30, -0.04), 0.092, CREAM, 10, 8, 0.10)
+		"flower_crown":
+			var petal := Color("e58ab0")
+			var ring := func(a: float) -> Vector3: return Vector3(cos(a) * 0.318, 0.035 - 0.03 * sin(a), -0.05 + sin(a) * 0.315)
+			m.tube(range(13).map(func(i: int) -> Vector3: return ring.call(i * TAU / 12.0)), range(13).map(func(_i: int) -> float: return 0.026), Color("6f9a50"), 5, 24)
+			for i in 9:
+				var a := i * TAU / 9.0 + PI * 0.5
+				var p: Vector3 = ring.call(a)
+				var out := Vector3(cos(a), 0.75, sin(a)).normalized()
+				var side := Vector3(-sin(a), 0, cos(a))
+				var up := side.cross(out)
+				for k in 5:
+					var b := k * TAU / 5.0
+					m.ball(p + out * 0.028 + (side * cos(b) + up * sin(b)) * 0.044, Vector3(0.034, 0.030, 0.034), petal if i % 3 else petal.lightened(0.18), 6, 4)
+				m.ball(p + out * 0.055, 0.026, Color("f6d36b"), 6, 4)
+		_:
+			var coat := Color("f2b632")
+			m.ball(Vector3(0, 0.03, -0.01), Vector3(0.36, 0.20, 0.34), coat, 18, 9)
+			m.surf(24, 3, func(u: float, v: float) -> Vector3:
+				var r := 0.33 + v * 0.155
+				return Vector3(cos(u * TAU) * r, 0.04 - v * 0.05 + 0.02 * sin(u * TAU * 3.0) * v, sin(u * TAU) * r),
+				func(_u: float, v: float, _p: Vector3) -> Color: return coat.darkened(0.10 * v), true, false)
+			m.surf(24, 1, func(u: float, v: float) -> Vector3: return Vector3(cos(u * TAU) * 0.352, 0.05 + v * 0.055, -0.005 + sin(u * TAU) * 0.335), RED, true, false)
+	m.glow = 0.0
+
+
+static func _scarf_color(v: float) -> Color:
+	return CREAM if v > 0.66 and v < 0.80 or v > 0.88 else Color("d9694a")
+
+
+static func _scarf_worn(m: MeshKit) -> void:
+	# Round the neck, fat enough to cover the collar of a coat, with one end hanging down the front.
+	m.surf(20, 8, func(u: float, v: float) -> Vector3:
+		var a := v * TAU
+		var fat := 0.078 + 0.010 * sin(u * TAU * 3.0)
+		return Vector3(cos(u * TAU) * (0.205 + fat * cos(a)), 0.965 + 0.012 * cos(u * TAU * 2.0) + fat * 0.85 * sin(a), 0.03 + sin(u * TAU) * (0.185 + fat * cos(a))), Color("d9694a"), true)
+	m.ball(Vector3(0.12, 0.94, 0.245), Vector3(0.075, 0.065, 0.05), Color("d9694a"), 9, 6)
+	m.surf(4, 10, func(u: float, v: float) -> Vector3:
+		return Vector3(0.10 + (u - 0.5) * (0.12 + 0.03 * v) + 0.05 * v, 0.93 - 0.38 * v, 0.262 + 0.085 * v + 0.012 * cos((u - 0.5) * PI)),
+		func(_u: float, v: float, _p: Vector3) -> Color: return _scarf_color(v), false, false, func(_u: float, v: float) -> float: return v * v * 0.03)
+
+
+static func _arm(m: MeshKit, sleeve: Color, s: float, sleeved: bool) -> void:
+	var own := Color("7d9a78") == sleeve
+	m.tube([Vector3.ZERO, Vector3(s * 0.1, -0.2, 0.0), Vector3(s * 0.11, -0.36, 0.03)], [0.085, 0.08, 0.075] if sleeved else [0.075, 0.066, 0.060], sleeve, 7, 3)
+	m.ball(Vector3(s * 0.11, -0.41, 0.03), 0.065, SKIN, 7, 5)
+	if own:  # Turned-back cuffs, the only part of a jacket's sleeve that is a patch.
+		m.tube([Vector3(s * 0.108, -0.31, 0.022), Vector3(s * 0.111, -0.37, 0.031)], [0.092, 0.092], Color("e9b44c"), 8, 1)
+
+
+static func _leg(m: MeshKit, trousers: Color) -> void:
+	m.tube([Vector3.ZERO, Vector3(0, -0.3, 0)], [0.085, 0.08], trousers, 7, 1)
+	m.ball(Vector3(0, -0.35, 0.05), Vector3(0.1, 0.075, 0.15), Color("d9694a"), 8, 5)
+
+
+# --- On a line --------------------------------------------------------------------------------------------------------
+
+
+static func _sheet(m: MeshKit, nu: int, nv: int, shape: Callable, color: Variant) -> void:
+	m.surf(nu, nv, func(u: float, v: float) -> Vector3: return shape.call(u, v) + Vector3(0, 0, 0.03 * sin(u * 7.0 + v * 2.0) * v), color, false, false,
+		func(_u: float, v: float) -> float: return v * v * 0.10)
+
+
+## A top with its arms out along the line, pegged at the shoulders.
+static func _top(m: MeshKit, wide: float, long: float, color: Variant, sleeve: Color, flare := 0.08) -> void:
+	_sheet(m, 8, 12, func(u: float, v: float) -> Vector3:
+		return Vector3((u - 0.5) * (wide + flare * v), -0.02 - long * v - 0.03 * sin(u * PI) * (1.0 - v), 0), color)
+	for s: float in [-1.0, 1.0]:
+		_sheet(m, 3, 5, func(u: float, v: float) -> Vector3:
+			return Vector3(s * (wide * 0.5 - 0.02 + v * 0.10 + (u - 0.5) * 0.13), -0.04 - v * 0.36 + (u - 0.5) * -0.03 * s, -0.012), sleeve)
+		m.box(Vector3(s * wide * 0.36, 0.01, 0), Vector3(0.03, 0.09, 0.04), Color("e2cfa4"))
+
+
+static func _hung(m: MeshKit, id: String) -> void:
+	match id:
+		"yellow_coat":
+			_top(m, 0.34, 0.68, Color("f2b632"), Color("f2b632"), 0.14)
+			for i in 3:
+				m.ball(Vector3(0, -0.16 - i * 0.15, 0.022), Vector3(0.022, 0.022, 0.012), Color("7f624c"), 6, 4)
+			m.tube([Vector3(-0.09, -0.035, 0.015), Vector3(0, -0.075, 0.02), Vector3(0.09, -0.035, 0.015)], [0.03, 0.035, 0.03], RED, 6, 6)
+		"striped_shirt":
+			_top(m, 0.34, 0.54, func(_u: float, v: float, _p: Vector3) -> Color: return Color("3f918f") if roundi(v * 12) % 3 == 1 else CREAM, CREAM)
+		"patchwork_jacket":
+			var patches := [Color("7d9a78"), RED, Color("7d9a78"), Color("e9b44c"), Color("7d9a78"), Color("6f8fa8"), Color("7d9a78"), CREAM]
+			_top(m, 0.36, 0.58, func(u: float, v: float, _p: Vector3) -> Color: return patches[(int(u * 3.99) * 3 + int(v * 3.99) * 5) % 8], Color("7d9a78"), 0.10)
+			m.tube([Vector3(-0.09, -0.035, 0.015), Vector3(0, -0.075, 0.02), Vector3(0.09, -0.035, 0.015)], [0.035, 0.04, 0.035], CREAM, 6, 6)
+		"dungarees":
+			var blue := Color("557d9c")
+			_sheet(m, 4, 4, func(u: float, v: float) -> Vector3: return Vector3((u - 0.5) * (0.20 + 0.12 * v), -0.10 - 0.20 * v, 0), blue)
+			for s: float in [-1.0, 1.0]:
+				_sheet(m, 4, 9, func(u: float, v: float) -> Vector3: return Vector3(s * (0.085 + 0.035 * v) + (u - 0.5) * 0.165, -0.29 - 0.46 * v, 0.004), blue)
+				m.stick(Vector3(s * 0.09, 0.01, 0), Vector3(s * 0.085, -0.12, 0.01), 0.018, blue, 5)
+				m.ball(Vector3(s * 0.085, -0.13, 0.022), 0.022, Color("f3d078"), 6, 4)
+				m.box(Vector3(s * 0.09, 0.02, 0), Vector3(0.03, 0.08, 0.04), Color("e2cfa4"))
+		"scarf":
+			for side: Array in [[0.03, 0.78], [-0.025, 0.56]]:
+				_sheet(m, 3, 12, func(u: float, v: float) -> Vector3: return Vector3((u - 0.5) * 0.17 + side[0] * 0.8, 0.012 - side[1] * v, side[0]),
+					func(_u: float, v: float, _p: Vector3) -> Color: return _scarf_color(v))
+			m.box(Vector3(0, 0.02, 0), Vector3(0.03, 0.09, 0.05), Color("e2cfa4"))
+		_:  # Hats hang by the brim, crown to the front.
+			m.xf = Transform3D(Basis(Vector3.RIGHT, 1.25).scaled(Vector3.ONE * 0.72), Vector3(0, {"woolly_hat": -0.26, "flower_crown": -0.25, "straw_hat": -0.40}.get(id, -0.35), 0.04))
+			_hat(m, id)
+			m.xf = Transform3D.IDENTITY
+			m.box(Vector3(0, 0.01, 0.01), Vector3(0.03, 0.09, 0.05), Color("e2cfa4"))

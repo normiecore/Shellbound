@@ -14,7 +14,7 @@ func _initialize() -> void:
 	print("ready after %d ms" % Time.get_ticks_msec())
 	for shot: String in args.slice(1):
 		await _set_up(main, shot)
-		for i in 6 if shot.begins_with("claw") else 60:
+		for i in 6 if shot.begins_with("claw") else int(OS.get_environment("SETTLE") if OS.has_environment("SETTLE") else "60"):
 			await process_frame
 		var began := Time.get_ticks_usec()
 		for i in 10:
@@ -32,6 +32,7 @@ static func furnish(main: Node) -> void:
 	if sim.seen("water"):
 		return
 	sim.state.home.items = []
+	Wardrobe.ensure(sim, now)
 	sim.state.home.plants.resize(1)
 	for step: String in ["water", "shore", "made", "planted", "met", "nudged", "turned", "sky", "nipper", "packed"]:
 		sim.mark_seen(step)
@@ -40,7 +41,7 @@ static func furnish(main: Node) -> void:
 	sim.care(sim.state.home.plants[0], now - 200)
 	sim.state.bag.materials = {"driftwood": 60, "stone": 60, "fibre": 60}
 	var layout := [["tarp_shelter", 0, 0, 0], ["washing_line", 3, 0, 0], ["lantern", 2, 2, 0], ["bench", 3, 3, 0], ["water_bowl", 5, 2, 0], ["rug", 3, 1, 0],
-		["table", 4, 1, 0], ["pot", 0, 5, 0], ["flat_stone", 2, 5, 0], ["path", 5, 5, 0], ["path", 5, 4, 0], ["path", 4, 4, 0]]
+		["table", 4, 1, 0], ["pot", 0, 5, 0], ["flat_stone", 2, 5, 0], ["path", 5, 5, 0], ["path", 5, 4, 0], ["path", 4, 4, 0], ["sewing_basket", 5, 1, 0], ["fire_ring", 1, 3, 0]]
 	for l: Array in layout:
 		if sim.stored_count(l[0]) == 0:
 			sim.make(l[0])
@@ -118,7 +119,45 @@ func _set_up(main: Node, shot: String) -> void:
 			await _until(func() -> bool: return main.ashore.riding)
 			await create_timer(0.5 if "low" in parts else 0.05).timeout
 		"cloth":
+			if "dishes" in parts:
+				main.sim.state.kitchen.dishes = {"shore_stew": 2, "berry_cakes": 1, "green_soup": 3}
 			main.satchel.open()
+		"sew", "dress":
+			main.walker.enter(Vector2i(5, 3), main.home.tile_middle, main.open_at_home)
+			main.person.rotation.y = -0.3
+			main.sim.state.bag.gifts = {"pigface": 3, "sea_spinach": 2}
+			if parts[0] == "sew":
+				main.satchel.open("sewing")
+			else:
+				for id: String in ["woolly_hat", "patchwork_jacket"]:
+					main.sim.state.wardrobe.items = main.sim.state.wardrobe.items
+					Wardrobe.wear(main.sim, int(Wardrobe.sew(main.sim, id, 0.0).uid), 1.0)
+				main.dressing.refresh()
+		"fire", "cook", "stir", "eat":
+			main.sim.state.bag.gifts = {"taro": 3, "sea_spinach": 2, "lilly_pilly": 4}
+			main.sim.state.kitchen.recipes_utc = {"shore_stew": 1.0, "berry_cakes": 1.0}
+			var fire: Dictionary = main.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "fire_ring")[0]
+			fire.on = true
+			main.home.refresh()
+			main.walker.enter(Vector2i(2, 4), main.home.tile_middle, main.open_at_home)
+			main.person.rotation.y = -2.36
+			main.cooking._fire = int(fire.uid)
+			if parts[0] == "cook":
+				main.satchel.open("cooking")
+			elif parts[0] == "stir":
+				main.cooking.pot.assign(["taro", "sea_spinach"])
+				main.cooking.start()
+				main.cooking._left = 60.0
+			elif parts[0] == "eat":
+				main.sim.state.kitchen.dishes = {"berry_cakes": 1}
+				main.cooking.eat("berry_cakes")
+				await _until(func() -> bool: return main.cooking._bites > 0.0)
+				main.cooking._bites = 60.0
+		"table":
+			var table: Dictionary = main.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "table")[0]
+			if table.get("holds") == null:
+				main.sim.state.kitchen.dishes = {"everything_pot": 1}
+				main.uses.lay(table, "dish", "everything_pot")
 		"carry":
 			var item: Dictionary = main.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "table")[0]
 			main.hands.finger = Vector2(180, 560)

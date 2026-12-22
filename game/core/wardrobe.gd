@@ -33,6 +33,7 @@ static func dyes() -> Dictionary:
 ## Gives every home a wardrobe: what the player has always had on, two things on the line, and a sewing basket.
 static func ensure(sim: Sim, now: float) -> void:
 	if sim.state.has("wardrobe"):
+		_gather_loose(sim)
 		return
 	sim.state.wardrobe = {"items": [], "next_uid": 1}
 	for id: String in _data.worn_at_first:
@@ -47,6 +48,13 @@ static func ensure(sim: Sim, now: float) -> void:
 	if sim.stored_count("sewing_basket") == 0 and not sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "sewing_basket"):
 		sim.state.bag.stored_items.push_front({"id": "sewing_basket", "from_place": "long_sand", "skin": null, "memory": "here_before"})
 	sim.dirty = true
+
+
+## Anything said to hang on a line that is no longer there is in the basket after all.
+static func _gather_loose(sim: Sim) -> void:
+	for item: Dictionary in items(sim):
+		if item.at == "line" and not sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "washing_line" and int(i.uid) == int(item.line_uid)):
+			item.merge({"at": "basket", "line_uid": null, "hung_utc": null}, true)
 
 
 static func _add(sim: Sim, id: String, _now: float) -> Dictionary:
@@ -92,7 +100,7 @@ static func in_basket(sim: Sim) -> Array:
 
 ## How a garment is drawn: enough to tell two different ones apart, and the same for two alike.
 static func look_of(item: Dictionary) -> Dictionary:
-	return {"id": item.id, "dye": item.dye if item.dye != null else "", "petals": item.get("petals", [])}
+	return {"id": item.id, "dye": item.dye if item.dye != null else ""}
 
 
 # --- Wearing and hanging ----------------------------------------------------------------------------------------------
@@ -203,7 +211,7 @@ static func sew(sim: Sim, id: String, now: float) -> Dictionary:
 			sim.give_away(f)
 	var item := _add(sim, id, now)
 	if not petals.is_empty():
-		item.petals = petals
+		item.dye = petals[0]  # A crown is the colour of what it was made from.
 	sim.mark_seen("sewed")
 	if not sim.state.events.any(func(e: Dictionary) -> bool: return e.type == "sewed" and e.id == id):
 		sim._event("sewed", id, now)

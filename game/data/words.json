@@ -100,7 +100,7 @@
  "objects": {
   "tarp_shelter": "Somewhere to be when it rains, if it ever does.",
   "bench": "A good log with a view.",
-  "lantern": "Comes on by itself in the evening.",
+  "lantern": "Comes on by itself in the evening, unless you turn it off.",
   "washing_line": "Something about this makes it a home.",
   "water_bowl": "For anyone who is thirsty or small.",
   "flat_stone": "Warm by the afternoon.",
@@ -109,8 +109,22 @@
   "pot": "You can plant in it and move it about.",
   "rug": "Things can stand on it.",
   "table": "It was a crate. Now it is a table.",
-  "hammock": "Lie down, and get up at whatever time of day you like."
+  "hammock": "Lie down, and get up at whatever time of day you like.", "sewing_basket": "Needles, thread and somebody's half-finished scarf.", "fire_ring": "For warmth, for light and for supper."
  },
+  "home": {
+    "nothing_on": "There's nothing left to hang.",
+    "sunny": "Warm from the sun.",
+    "dye": "Pull it up, and let go over something you're wearing or something on the line.",
+    "dye_missed": "Let go over the thing you want to colour.",
+    "no_food": "Nothing to cook yet. Greens, roots and berries from the garden all go in.",
+    "fire_lit": "Touch it again to cook.",
+    "eat_it": "It's in your satchel. Touch it there to eat it.",
+    "ate": "That's better. Plants you water now will grow a bit faster.",
+    "table": "Somewhere for a dish, a flower or a keepsake.",
+    "pot": "Pull up a seed and let go over the pot.",
+    "dish": "Touch it to eat it. Or pull it up, for the table or for %s.",
+    "crab_dish": ["%s empties the bowl in one go, then looks into it for more.", "%s eats the %s with great care, a little at a time.", "%s puts the bowl on its own head for a while."]
+  },
  "keepsakes": {
   "s_teapot": "Chipped teapot. A crab with a house on its back is scratched inside the lid."
  }

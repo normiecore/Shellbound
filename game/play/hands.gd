@@ -6,7 +6,9 @@ const HOLD := 0.26  ## Seconds a finger rests on a thing before it comes loose.
 const ABOVE := 74.0  ## How far above the finger a carried thing hangs, so the thumb never hides it.
 const WARM := 6.0  ## Seconds after a drop in which a tap turns the thing.
 const MATTER := {"tarp_shelter": "wood", "bench": "wood", "lantern": "stone", "washing_line": "wood", "water_bowl": "stone",
-	"flat_stone": "stone", "path": "stone", "fence": "wood", "pot": "stone", "rug": "cloth", "table": "wood", "hammock": "cloth"}
+	"flat_stone": "stone", "path": "stone", "fence": "wood", "pot": "stone", "rug": "cloth", "table": "wood", "hammock": "cloth",
+	"sewing_basket": "cloth", "fire_ring": "stone"}
+const SMALL := ["gift", "dye", "dish", "keepsake"]  ## Small things out of the satchel, carried to someone or something.
 const HEAVY := {"stone": 1.0, "wood": 0.8, "earth": 0.4, "cloth": 0.35}
 
 var game: Node
@@ -64,11 +66,14 @@ func thing_at(at: Vector2) -> Dictionary:
 		var node: Node3D = game.home.things[int(thing.uid)]
 		if not node.visible:
 			continue
-		var high := PlantModels.height(thing.id, int(thing.stage)) if thing.has("stage") else ObjectModels.height(thing.id)
-		var gap: float = game.screen_gap(node.global_position + Vector3(0, high * 0.5, 0), at)
-		if gap < near:
-			near = gap
-			best = thing
+		var points: Array[Vector3] = ObjectModels.touch_points(thing.id)
+		if thing.has("stage"):
+			points = [Vector3(0, PlantModels.height(thing.id, int(thing.stage)) * 0.5, 0)]
+		for point in points:
+			var gap: float = game.screen_gap(node.global_transform * point, at)
+			if gap < near:
+				near = gap
+				best = thing
 	if best.is_empty() and tile != null:
 		best = sim.plant_at(tile)
 		if best.is_empty():
@@ -120,14 +125,20 @@ func step(dt: float) -> void:
 # --- Lifting ------------------------------------------------------------------------------------------------------
 
 
-## Something from the satchel is in the hand at once. `how` is seed, stored, made or gift.
+## Something from the satchel is in the hand at once. `how` is seed, stored, made, or one of SMALL.
 func take_out(how: String, id: String) -> bool:
 	if how == "made" and not game.sim.make(id):
 		return false
 	var node := Node3D.new()
 	game.home.add_child(node)
 	var fresh: bool = how in ["made", "stored"] and game.sim.is_fresh(id)
-	var mesh: Mesh = PlantModels.body(id, 0, true) if how == "seed" else (PlantModels.gift(id) if how == "gift" else ObjectModels.get_mesh(id))
+	var mesh: Mesh
+	match how:
+		"seed": mesh = PlantModels.body(id, 0, true)
+		"gift", "dye": mesh = PlantModels.gift(id)
+		"dish": mesh = FoodModels.bowl(id)
+		"keepsake": mesh = FoodModels.keepsake(id)
+		_: mesh = ObjectModels.get_mesh(id)
 	var part: MeshInstance3D = game.look.put_mesh(mesh, node)
 	if fresh:  # Pale, like unfired clay, until it has been put together.
 		part.set_instance_shader_parameter("ghost", 1.0)
@@ -151,7 +162,7 @@ func lift(job: Dictionary, node: Node3D) -> void:
 	job.tile = null
 	job.fits = []
 	job.can_stow = job.how != "move" or not job.plant
-	if job.how != "gift":
+	if job.how not in SMALL:
 		job.fits = _places_for(job)
 	if job.how == "move":
 		game.home.hold(job.uid, true)
@@ -206,7 +217,7 @@ func _places_for(job: Dictionary) -> Array:
 func _carry(dt: float) -> void:
 	var job := carrying
 	var node: Node3D = job.node
-	if job.how == "gift":
+	if job.how in SMALL:
 		_carry_gift(dt)
 		return
 	var hang := _point_over_ground(finger - Vector2(0, ABOVE))
@@ -287,10 +298,12 @@ func _carry_gift(dt: float) -> void:
 	node.position = job.at
 	node.rotation = Vector3(job.swing.x, node.rotation.y + dt * 0.4, job.swing.z)
 	job.stow = game.hud.satchel_has(finger)
-	job.face = near_face(at) or near_face(finger)
-	node.scale = node.scale.lerp(Vector3.ONE * (0.8 if job.stow else (2.2 if job.face else 1.8)), 1.0 - exp(-dt * 12.0))
-	game.crab.look_at_point(node.global_position, 0.4)
-	game.crab.wander = -1
+	job.face = job.how in ["gift", "dish"] and (near_face(at) or near_face(finger))
+	var near_to: float = clampf(far / 14.0, 0.5, 1.0)  # Close to, it needs no help to be seen.
+	node.scale = node.scale.lerp(Vector3.ONE * (0.8 if job.stow else (2.2 if job.face else 1.8)) * near_to, 1.0 - exp(-dt * 12.0))
+	if job.how in ["gift", "dish"]:
+		game.crab.look_at_point(node.global_position, 0.4)
+		game.crab.wander = -1
 	_patch.visible = false
 
 
@@ -305,7 +318,7 @@ func let_go() -> void:
 	var job := carrying
 	carrying = {}
 	game.hud.eager = false
-	if job.how == "gift":
+	if job.how in SMALL:
 		_let_go_gift(job)
 		return
 	if job.stow or job.tile == null:
@@ -439,17 +452,26 @@ func _put_back(job: Dictionary) -> void:
 func _let_go_gift(job: Dictionary) -> void:
 	var node: Node3D = job.node
 	if job.get("face", false) and not job.stow:
-		game.give(job.id)
+		if job.how == "dish":
+			game.give_dish(job.id)
+		else:
+			game.give(job.id)
 		var t := node.create_tween().set_parallel()
 		t.tween_property(node, "global_position", game.crab.face(), 0.35).set_ease(Tween.EASE_IN)
 		t.tween_property(node, "scale", Vector3.ONE * 0.2, 0.35).set_ease(Tween.EASE_IN)
 		t.chain().tween_callback(node.queue_free)
 		return
 	node.queue_free()
+	var at := finger - Vector2(0, ABOVE * 0.6)
+	if not job.stow and _use_small(job, at):
+		return
 	game.hud.bump()
 	game.sound.effect("pick", 1.1, 0.7)
-	if not job.stow:
-		var at := finger - Vector2(0, ABOVE * 0.6)
+	if not job.stow and job.how == "dye":
+		game.hud.say(game.words.home.dye_missed, 3.0)
+	elif not job.stow and job.how == "keepsake":
+		game.hud.say(game.words.home.table, 3.0)
+	elif not job.stow:
 		var small := func(where: Vector3) -> bool: return minf(game.screen_gap(where, at), game.screen_gap(where, finger)) < 44.0
 		if small.call(game.nipper.head()):
 			game.nipper.say(game.words.nipper.not_me)
@@ -457,6 +479,22 @@ func _let_go_gift(job: Dictionary) -> void:
 			game.nipper.say(game.words.nipper.not_them)
 		else:
 			game.hud.say(game.words.hints.give % game.crab_name(), 4.0)
+
+
+## Food over a mouth is eaten, a flower from the basket dyes what it lands on, and a table holds one of anything.
+func _use_small(job: Dictionary, at: Vector2) -> bool:
+	if job.how == "dye":
+		return game.dressing.drop_dye(job.id, at)
+	if game.mode != game.Mode.HOME:
+		return false
+	for where: Vector2 in [at, finger]:
+		var table: Dictionary = game.uses.table_at(where)
+		if not table.is_empty():
+			return game.uses.lay(table, job.how, job.id)
+	if job.how == "dish" and game.screen_gap(game.person.global_transform * Vector3(0, 1.0, 0), at) < 60.0:
+		game.cooking.eat(job.id)
+		return true
+	return false
 
 
 ## Something else has happened, such as coming back after hours away. Whatever is in the hand goes back.
@@ -468,7 +506,7 @@ func cancel() -> void:
 		carrying = {}
 		game.hud.eager = false
 		job.stow = job.how != "move"
-		if job.how == "gift":
+		if job.how in SMALL:
 			job.node.queue_free()
 		else:
 			_put_back(job)

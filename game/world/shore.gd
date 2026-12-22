@@ -403,7 +403,7 @@ func show_life(sim: Sim) -> void:
 		if not bartle_is_visiting(sim):
 			var bartle := PersonModel.new()
 			add_child(bartle)
-			bartle.build(_look, Color("4f7391"), Color("6b5a4c"), "cap", Color("cfcac0"))
+			bartle.build_bartle(_look)
 			bartle.position = at(spot("bartle"))
 			bartle.rotation.y = 0.5
 			people.bartle = bartle

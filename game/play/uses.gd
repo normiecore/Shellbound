@@ -1,0 +1,170 @@
+class_name Uses
+extends Node
+## What each thing in the garden does when it is touched. If it looks usable, it is used here.
+
+const DRINKING := 14.0  ## Seconds small animals stay round a bowl that has just been splashed in.
+
+var game: Node
+
+
+func _init(main: Node) -> void:
+	game = main
+
+
+## Returns whether the touch did something. If not, the thing only has something to say.
+func touch(thing: Dictionary, at: Vector2) -> bool:
+	if game.cooking.is_on(thing):
+		return game.cooking.hurry()
+	match thing.id:
+		"washing_line": game.dressing.touch_line(thing, at)
+		"sewing_basket": game.dressing.touch_basket(thing)
+		"fire_ring": game.cooking.touch_fire(thing)
+		"lantern": _lantern(thing)
+		"water_bowl": _splash(thing)
+		"table": _table(thing)
+		"bench", "tarp_shelter", "flat_stone": sit(thing)
+		"hammock": game._lie_down(thing)
+		"pot": return _pot(thing)
+		_: return false
+	return true
+
+
+func _lantern(lantern: Dictionary) -> void:
+	game.sound.effect("tap", 1.3 if game.sim.switch(lantern) else 0.9, 1.0)
+	game.home.refresh()
+
+
+## An empty pot wants a seed. One with a plant in it is touched as a plant, so it never gets here.
+func _pot(pot: Dictionary) -> bool:
+	if not game.sim.plant_at(Sim.tile_of(pot)).is_empty() or game.sim.state.bag.seeds.values().all(func(n: Variant) -> bool: return int(n) < 1):
+		return false
+	game.satchel.open()
+	game.hud.say(game.words.home.pot, 4.0)
+	return true
+
+
+# --- Sitting ----------------------------------------------------------------------------------------------------------
+
+
+## The tiles of a rug or a flat stone that nothing stands on, nearest `near` first.
+func _free_cells(item: Dictionary, near: Vector2i) -> Array:
+	var free: Array = game.sim.cells(item.id, Sim.tile_of(item), int(item.turn)).filter(game.open_at_home)
+	free.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - near).length_squared() < (b - near).length_squared())
+	return free
+
+
+func can_sit(item: Dictionary) -> bool:
+	return item.id not in ["rug", "flat_stone"] or not _free_cells(item, game.walker.tile).is_empty()
+
+
+## Goes to a seat, sits, then does `then`. On a rug it is the tile `on`, or the nearest free one.
+func sit(item: Dictionary, then := Callable(), on: Variant = null) -> void:
+	if item.id not in ["rug", "flat_stone"]:
+		game._use(item, then)
+		return
+	var free := _free_cells(item, on if on != null else game.walker.tile)
+	if free.is_empty():
+		return
+	var tile: Vector2i = free[0]
+	game.walker.go([tile] as Array[Vector2i], false, func() -> void:
+		var seat: Array = ObjectModels.SEATS["rug:sit" if item.id == "rug" else item.id]
+		# Facing out, away from the shell, unless they came in on the other side.
+		game.walker.take_seat(Transform3D(Basis(Vector3.UP, seat[1]), game.home.tile_middle(tile) + seat[0]), seat[2])
+		game.home.pop(int(item.uid), 0.03, false)
+		if then.is_valid():
+			then.call())
+
+
+# --- Water ------------------------------------------------------------------------------------------------------------
+
+
+func _splash(bowl: Dictionary) -> void:
+	game.walker.go([Sim.tile_of(bowl)] as Array[Vector2i], true, func() -> void:
+		if not game.home.things.has(int(bowl.uid)):
+			return
+		game.person.action = "splash"
+		game.sound.play("water")
+		game.drip(game.home.things[int(bowl.uid)].global_position + Vector3(0, 0.25, 0))
+		game.home.pop(int(bowl.uid), 0.08, false)
+		game.home.call_to_drink(Sim.tile_of(bowl), DRINKING)
+		await get_tree().create_timer(1.1).timeout
+		if game.person.action == "splash":
+			game.person.action = "")
+
+
+# --- The table --------------------------------------------------------------------------------------------------------
+
+
+func _table(table: Dictionary) -> void:
+	game.walker.go([Sim.tile_of(table)] as Array[Vector2i], true, func() -> void:
+		if game.sim.by_uid(int(table.uid)).is_empty():
+			return
+		if table.get("holds") != null:
+			_take_from(table)
+		elif _for_table().is_empty():
+			game.hud.say(game.words.home.table, 3.6)
+		else:
+			_laying = int(table.uid)
+			game.satchel.open("table"))
+
+
+var _laying := -1  ## The table something is being chosen for.
+
+
+func _take_from(table: Dictionary) -> void:
+	var node := Node3D.new()
+	game.add_child(node)
+	var held: Dictionary = game.sim.take_held(table)
+	game.home.refresh()
+	game.sound.play("pick")
+	if held.kind == "dish":
+		node.queue_free()
+		game.cooking.eat(held.id)
+		return
+	game.look.put_mesh(FoodModels.keepsake(held.id) if held.kind == "keepsake" else PlantModels.gift(held.id), node)
+	node.global_position = game.home.things[int(table.uid)].global_transform * ObjectModels.PLATE
+	game.into_satchel(node, node.queue_free)
+
+
+## Everything that would look right on a table: [kind, id].
+func _for_table() -> Array:
+	var out := []
+	for id: String in game.sim.state.kitchen.dishes:
+		out.append(["dish", id])
+	for id: String in game.sim.state.bag.keepsakes:
+		out.append(["keepsake", id])
+	for id: String in game.sim.state.bag.gifts:
+		if int(game.sim.state.bag.gifts[id]) > 0:
+			out.append(["gift", id])
+	return out
+
+
+func fill(cloth: Cloth) -> void:
+	for each: Array in _for_table():
+		match each[0]:
+			"dish": game.satchel.add_dish(each[1])
+			"keepsake": game.satchel.add_keepsake(each[1])
+			"gift": game.satchel.add_gift(each[1])
+
+
+func act(thing: Dictionary) -> void:
+	lay(game.sim.by_uid(_laying), thing.kind, thing.id)
+	game.hud.cloth.open = false
+
+
+## Puts one thing on a table. Returns whether it is there now.
+func lay(table: Dictionary, kind: String, id: String) -> bool:
+	if table.is_empty() or table.id != "table" or not game.sim.set_on(table, kind, id):
+		return false
+	game.home.refresh()
+	game.hands.thud("table", 0.7)
+	return true
+
+
+## An empty table under a point on the screen, or nothing.
+func table_at(at: Vector2) -> Dictionary:
+	for item: Dictionary in game.sim.state.home.items:
+		if item.id == "table" and item.get("holds") == null and game.home.things.has(int(item.uid)) \
+				and game.screen_gap(game.home.things[int(item.uid)].global_transform * ObjectModels.PLATE, at) < 44.0:
+			return item
+	return {}

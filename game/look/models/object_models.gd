@@ -15,6 +15,8 @@ const SEATS := {
 	"tarp_shelter": [Vector3(0, -0.17, 0.12), 0.0, "floor"],
 	"hammock": [Vector3(0.78, 0.80, 0), PI * 0.5, "lie"],
 	"rug": [Vector3(0, 0.23, 0.7), 0.0, "lie"],  # The first morning.
+	"rug:sit": [Vector3(0, -0.29, 0), 0.0, "floor"],  # Measured from the middle of whichever tile of it they sit on.
+	"flat_stone": [Vector3(0, -0.14, 0), 0.0, "floor"],
 }
 
 static var _made := {}
@@ -51,12 +53,39 @@ static func pieces(id: String) -> Array:
 
 ## Where the light is, for things that give light. Vector3.INF if it gives none.
 static func lamp_point(id: String) -> Vector3:
-	return {"lantern": Vector3(0.18, 1.12, 0), "tarp_shelter": Vector3(0, 1.35, 0.35)}.get(id, Vector3.INF)
+	return {"lantern": Vector3(0.18, 1.12, 0), "tarp_shelter": Vector3(0, 1.35, 0.35), "fire_ring": Vector3(0, 0.35, 0)}.get(id, Vector3.INF)
+
+
+const PEGS := 4
+
+
+## Where peg `i` of a washing line is.
+static func peg(i: int) -> Vector3:
+	return _line_at(0.14 + 0.24 * i)
+
+
+## Where the thing on a table stands.
+const PLATE := Vector3(-0.16, 0.56, -0.06)
+
+
+## The points by which a thing is known to be touched: its middle, or several for something wide.
+static func touch_points(id: String) -> Array[Vector3]:
+	if id == "washing_line":
+		var out: Array[Vector3] = []
+		for i in PEGS:
+			out.append(peg(i) - Vector3(0, 0.32, 0))
+		return out
+	return [Vector3(0, height(id) * 0.5, 0)]
+
+
+## A thing that is switched on or off looks different.
+static func shown_as(id: String, on: bool) -> String:
+	return {"lantern": "lantern" if on else "lantern_off", "fire_ring": "fire_ring_lit" if on else "fire_ring"}.get(id, id)
 
 
 static func height(id: String) -> float:
 	return {"tarp_shelter": 2.1, "lantern": 1.3, "washing_line": 1.7, "pot": 0.5, "hammock": 1.0, "bench": 0.6, "table": 0.6,
-		"fence": 0.6, "water_bowl": 0.35}.get(id, 0.15)
+		"fence": 0.6, "water_bowl": 0.35, "fire_ring": 0.95, "sewing_basket": 0.45}.get(id, 0.15)
 
 
 static func _tarp_shelter(m: MeshKit) -> void:
@@ -98,7 +127,11 @@ static func _bench(m: MeshKit) -> void:
 		m.stick(Vector3(x * 1.05, 0, -0.18), Vector3(x, 0.78, -0.25), 0.05, DARK_WOOD)
 
 
-static func _lantern(m: MeshKit) -> void:
+static func _lantern_off(m: MeshKit) -> void:
+	_lantern(m, false)
+
+
+static func _lantern(m: MeshKit, lit := true) -> void:
 	m.ball(Vector3(0, 0.05, 0), Vector3(0.20, 0.12, 0.18), STONE, 8, 5, 0.08)
 	m.part(1, "post")
 	m.tube([Vector3(0, 0, 0), Vector3(-0.03, 0.8, 0), Vector3(0.0, 1.32, 0), Vector3(0.18, 1.36, 0)], [0.045, 0.04, 0.03, 0.02], WOOD, 6, 8)
@@ -107,8 +140,8 @@ static func _lantern(m: MeshKit) -> void:
 	m.box(Vector3(0.18, 1.25, 0), Vector3(0.20, 0.03, 0.20), Color("4a4550"))
 	m.box(Vector3(0.18, 0.98, 0), Vector3(0.20, 0.03, 0.20), Color("4a4550"))
 	m.part(3, "light")
-	m.glow = 1.0
-	m.ball(Vector3(0.18, 1.115, 0), Vector3(0.085, 0.12, 0.085), Color("f3dfae"), 8, 6)
+	m.glow = 1.0 if lit else 0.0
+	m.ball(Vector3(0.18, 1.115, 0), Vector3(0.085, 0.12, 0.085), Color("f3dfae") if lit else Color("8f9a9c"), 8, 6)
 	m.glow = 0.0
 
 
@@ -119,15 +152,87 @@ static func _washing_line(m: MeshKit) -> void:
 		m.part(1 if p == a else 2, "post")
 		m.tube([p, p + Vector3(0, 1.75, 0)], [0.055, 0.045], WOOD, 6, 1)
 		m.stick(p + Vector3(0, 1.62, -0.24), p + Vector3(0, 1.62, 0.24), 0.035, WOOD, 5)
-	var line := func(t: float) -> Vector3: return a.lerp(b, t) + Vector3(0, 1.64 - 0.5 * t * (1.0 - t), 0)
 	m.part(3, "rope")
-	m.tube([line.call(0.0), line.call(0.25), line.call(0.5), line.call(0.75), line.call(1.0)], [0.012, 0.012, 0.012, 0.012, 0.012], ROPE, 4, 8)
-	var cloths := [[0.09, 0.22, 0.86, Color("f7f1e4")], [0.34, 0.14, 0.52, Color("6fa0a8")], [0.51, 0.17, 0.66, Color("e9b44c")], [0.71, 0.08, 0.34, Color("d9694a")], [0.81, 0.08, 0.34, Color("d9694a")]]
-	for c: Array in cloths:
-		m.part(4 + cloths.find(c), "hang")
-		m.surf(5, 7, func(u: float, v: float) -> Vector3:
-			return line.call(c[0] + u * c[1]) + Vector3(0, -v * c[2], 0.04 * sin(u * 9.0) * v), c[3], false, false,
-			func(_u: float, v: float) -> float: return v * v * 0.10)
+	m.tube([0.0, 0.25, 0.5, 0.75, 1.0].map(_line_at), [0.012, 0.012, 0.012, 0.012, 0.012], ROPE, 4, 8)
+	for i in PEGS:  # Two pegs to a place, waiting for something to hold.
+		m.part(4 + i, "hang")
+		for side: float in [-0.05, 0.05]:
+			m.box(peg(i) + Vector3(side, -0.005, 0), Vector3(0.028, 0.09, 0.04), ROPE)
+
+
+static func _line_at(t: float) -> Vector3:
+	return Vector3(lerpf(-1.38, 1.38, t), 1.64 - 0.5 * t * (1.0 - t), 0)
+
+
+## A round basket with its lid leaning on the back, thread, and a cloth hanging over the side.
+static func _sewing_basket(m: MeshKit) -> void:
+	var cane := Color("c99a5b")
+	var weave := func(u: float, v: float, _p: Vector3) -> Color: return cane.darkened(0.16 if (int(u * 23.9) + int(v * 7.9)) % 2 else 0.0)
+	m.part(1, "shape")
+	m.surf(24, 8, func(u: float, v: float) -> Vector3:
+		var r := 0.30 + 0.045 * sin(v * PI)
+		return Vector3(cos(u * TAU) * r, 0.02 + 0.26 * v, sin(u * TAU) * r * 0.9), weave, true)
+	m.tube(range(13).map(func(i: int) -> Vector3: return Vector3(cos(i * TAU / 12.0) * 0.305, 0.285, sin(i * TAU / 12.0) * 0.275)), range(13).map(func(_i: int) -> float: return 0.024), DARK_WOOD, 6, 24)
+	m.ball(Vector3(0, 0.23, 0), Vector3(0.285, 0.05, 0.255), Color("f2e4c6"), 12, 5)
+	m.part(2, "lay")
+	m.xf = Transform3D(Basis(Vector3.RIGHT, 1.15), Vector3(0, 0.33, -0.30))
+	m.ball(Vector3.ZERO, Vector3(0.31, 0.055, 0.28), weave, 20, 7)
+	m.xf = Transform3D.IDENTITY
+	m.part(3, "hang")
+	for t: Array in [[Vector3(-0.13, 0.31, 0.04), Color("d9694a")], [Vector3(0.02, 0.31, -0.08), Color("4f7f86")], [Vector3(0.14, 0.31, 0.02), Color("e9b44c")]]:
+		m.tube([t[0] - Vector3(0, 0.055, 0), t[0] + Vector3(0, 0.055, 0)], [0.055, 0.055], t[1], 9, 1)
+		m.ball(t[0] + Vector3(0, 0.065, 0), Vector3(0.062, 0.014, 0.062), Color("f2e4c6"), 9, 4)
+	m.part(4, "drape")
+	m.surf(5, 7, func(u: float, v: float) -> Vector3:
+		return Vector3((u - 0.5) * 0.26 + 0.02, 0.31 - 0.24 * v * v, 0.20 + 0.15 * smoothstep(0.0, 0.5, v) + 0.012 * sin(u * 9.0)),
+		func(u: float, _v: float, _p: Vector3) -> Color: return Color("7fb0a8") if int(u * 4.99) % 2 else Color("f2e4c6"), false, false)
+
+
+static func _fire_ring(m: MeshKit) -> void:
+	_fire(m, false)
+
+
+static func _fire_ring_lit(m: MeshKit) -> void:
+	_fire(m, true)
+
+
+## Stones in a ring, three legs over them, and a pot that always hangs there.
+static func _fire(m: MeshKit, lit: bool) -> void:
+	m.ball(Vector3(0, 0.0, 0), Vector3(0.30, 0.05, 0.30), Color("4a4340"), 12, 5, 0.05)
+	m.part(1, "set")
+	for i in 8:
+		var a := i * TAU / 8.0 + 0.2
+		m.ball(Vector3(cos(a) * 0.36, 0.06, sin(a) * 0.36), Vector3(0.115, 0.095, 0.105), m.vary(STONE, 0.05), 8, 5, 0.06)
+	m.part(2, "lay")
+	for i in 4:
+		var a := i * TAU / 4.0 + 0.5
+		m.stick(Vector3(cos(a) * 0.25, 0.05, sin(a) * 0.25), Vector3(-cos(a) * 0.03, 0.17, -sin(a) * 0.03), 0.04, Color("5f4a3c") if lit else WOOD)
+	m.part(3, "post")
+	for i in 3:
+		var a := i * TAU / 3.0 + PI / 6.0
+		m.stick(Vector3(cos(a) * 0.40, 0, sin(a) * 0.40), Vector3(-cos(a) * 0.05, 1.02, -sin(a) * 0.05), 0.026, DARK_WOOD)
+	m.ball(Vector3(0, 0.93, 0), Vector3(0.06, 0.05, 0.06), ROPE, 7, 5)
+	m.part(4, "hang")
+	var iron := Color("4b5560")
+	m.stick(Vector3(0, 0.93, 0), Vector3(0, 0.76, 0), 0.010, iron, 4)
+	m.tube([Vector3(-0.195, 0.60, 0), Vector3(-0.12, 0.72, 0), Vector3(0, 0.765, 0), Vector3(0.12, 0.72, 0), Vector3(0.195, 0.60, 0)], [0.012, 0.012, 0.012, 0.012, 0.012], iron, 5, 12)
+	m.surf(16, 9, func(u: float, v: float) -> Vector3:
+		var r: float = [0.0, 0.11, 0.175, 0.205, 0.205, 0.195, 0.22, 0.19, 0.18, 0.0][roundi(v * 9)]
+		var y: float = [0.36, 0.37, 0.41, 0.47, 0.53, 0.58, 0.605, 0.60, 0.565, 0.565][roundi(v * 9)]
+		return Vector3(cos(u * TAU) * r, y, sin(u * TAU) * r), func(_u: float, v: float, _p: Vector3) -> Color:
+			return (Color("c9853f") if lit else Color("7f8f94")) if v > 0.95 else iron, true)
+	if lit:
+		m.glow = 1.0
+		for i in 9:
+			var a := i * TAU / 9.0
+			var r := 0.14 if i % 2 else 0.07
+			var high := 0.30 if i % 2 else 0.36
+			m.surf(5, 6, func(u: float, v: float) -> Vector3:
+				var w := 0.075 * sin(PI * pow(v, 0.6)) + 0.002
+				return Vector3(cos(a) * r + cos(u * TAU) * w, 0.05 + high * v, sin(a) * r + sin(u * TAU) * w),
+				func(_u: float, v: float, _p: Vector3) -> Color: return Color("fff0a8").lerp(Color("f2772e"), smoothstep(0.1, 0.8, v)), true, true,
+				func(_u: float, v: float) -> float: return v * v * 0.10)
+		m.glow = 0.0
 
 
 static func _water_bowl(m: MeshKit) -> void:

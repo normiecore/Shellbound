@@ -6,6 +6,7 @@ extends RefCounted
 const MOST := 3  ## Things in the pot at once.
 const FED := 4.0 * 3600.0
 const HOT := 3600.0
+const BY_FIRE := 900.0
 const FED_CARE := 1.0 / 3.0  ## What watering takes off when fed, instead of a quarter.
 
 static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/food.json"))
@@ -106,6 +107,14 @@ static func is_fed(sim: Sim, now: float) -> bool:
 static func is_hot(sim: Sim, now: float) -> bool:
 	var until: Variant = sim.state.get("kitchen", {}).get("hot_until_utc")
 	return until != null and now < float(until)
+
+
+## Beside a fire. It lasts a little after they walk away, so somebody can go out warm.
+static func warm_up(sim: Sim, now: float) -> void:
+	var until: Variant = sim.state.kitchen.hot_until_utc
+	if until == null or float(until) < now + BY_FIRE - 30.0:
+		sim.state.kitchen.hot_until_utc = now + BY_FIRE
+		sim.dirty = true
 
 
 static func shift(sim: Sim, by: float) -> void:

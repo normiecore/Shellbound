@@ -350,4 +350,4 @@ func test_saving() -> void:
 	check(Wardrobe.on_line(again, int(line_of(again).uid)).size() == 2, "washing still up")
 	check(Kitchen.is_fed(again, START + H) and Kitchen.bowls(again, "shore_stew") == 2, "food still there")
 	check(Berg.lying(again, true) == [0, 2], "the iceberg remembers what was taken")
-	check(Wardrobe.items(again).filter(func(i: Dictionary) -> bool: return i.dye == "pigface").size() == 1, "and the scarf is pink")
+	check(Wardrobe.items(again).filter(func(i: Dictionary) -> bool: return i.dye == "pigface").size() == 2, "and the scarf is as pink as the crown")

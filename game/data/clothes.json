@@ -6,7 +6,7 @@
   {"id": "woolly_hat", "name": "Woolly hat", "slot": "head", "cost": {"fibre": 3}, "warm": true, "base": "c9543f"},
   {"id": "flower_crown", "name": "Flower crown", "slot": "head", "cost": {"flower": 2}, "base": "e58ab0"},
   {"id": "yellow_coat", "name": "Yellow coat", "slot": "body", "base": "f2b632"},
-  {"id": "striped_shirt", "name": "Striped shirt", "slot": "body", "cost": {"fibre": 3}, "base": "4f7fa0"},
+  {"id": "striped_shirt", "name": "Striped shirt", "slot": "body", "cost": {"fibre": 3}, "base": "3f918f"},
   {"id": "patchwork_jacket", "name": "Patchwork jacket", "slot": "body", "cost": {"fibre": 6}, "warm": true, "base": "7d9a78"},
   {"id": "dungarees", "name": "Dungarees", "slot": "body", "cost": {"fibre": 4}, "base": "557d9c"},
   {"id": "scarf", "name": "Scarf", "slot": "neck", "cost": {"fibre": 2}, "warm": true, "base": "d9694a"}

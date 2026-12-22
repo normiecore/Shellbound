@@ -512,6 +512,14 @@ func give_gift(plant_id: String) -> bool:
 	return true
 
 
+## A bowl of something, which counts as a present like any other.
+func give_dish(dish: String) -> bool:
+	if not Kitchen.take_bowl(self, dish):
+		return false
+	state.crab.gifts = int(state.crab.gifts) + 1
+	return true
+
+
 func _advance_plants(now: float) -> void:
 	for plant: Dictionary in state.home.plants:
 		if not content.plants.has(plant.id):

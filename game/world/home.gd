@@ -17,6 +17,8 @@ var _shown := {}
 var _crusts := {}
 var parade_tile := Vector2i(-99, 0)  ## Where the crablets line up.
 var _grounds := {}
+var _drink_at := Vector2i.ZERO  ## A bowl with fresh water in it, and how long small animals stay round it.
+var _drink_for := 0.0
 var falling := {}  ## Things on their way down after being let go.
 var rising := {}  ## Things still being put together. Held, but standing on the ground.
 var _tweens := {}
@@ -188,6 +190,8 @@ func refresh() -> void:
 		var plant := thing.has("stage")
 		var known: bool = plant and sim.content.plants.has(thing.id)
 		var state := "%s %s %s %s" % [thing.id, thing.get("stage", ""), sim.has_gift(thing, now) if known else "", sim.can_care(thing) if known else ""]
+		if not plant:
+			state += _what_is_on(thing)
 		if _shown.get(uid) != state:
 			var fresh := things.has(uid)
 			_make_thing(thing, plant, state)
@@ -210,6 +214,16 @@ func refresh() -> void:
 			things.erase(uid)
 			_batch.held.erase(uid)
 			_shown.erase(uid)
+
+
+## Whether it is lit, what it holds and what hangs from it, as text that changes when any of them does.
+func _what_is_on(item: Dictionary) -> String:
+	var out := str(sim.is_on(item)) + str(item.get("holds", ""))
+	if item.id == "washing_line":
+		var hung := Wardrobe.on_line(sim, int(item.uid))
+		for peg: int in hung:
+			out += " %d%s" % [peg, Wardrobe.look_of(hung[peg])]
+	return out
 
 
 ## Where a thing stands when nobody is moving it.
@@ -242,7 +256,18 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 		if sim.has_gift(thing, sim.state.last_seen_utc):
 			_look.put_mesh(PlantModels.gift(thing.id), node)
 	else:
-		_look.put_mesh(ObjectModels.get_mesh(thing.id if sim.content.objects.has(thing.id) else "unknown"), node)
+		_look.put_mesh(ObjectModels.get_mesh(ObjectModels.shown_as(thing.id, sim.is_on(thing)) if sim.content.objects.has(thing.id) else "unknown"), node)
+		if thing.id == "washing_line":
+			var hung := Wardrobe.on_line(sim, uid)
+			for peg: int in hung:
+				var worn := Wardrobe.look_of(hung[peg])
+				_look.put_mesh(ClothesModels.hung(worn.id, worn.dye), node, ObjectModels.peg(peg))
+		if thing.get("holds") != null:
+			var held: Dictionary = thing.holds
+			var part := _look.put_mesh(FoodModels.bowl(held.id) if held.kind == "dish" else (PlantModels.gift(held.id) if held.kind == "gift" else FoodModels.keepsake(held.id)), node, ObjectModels.PLATE)
+			if held.kind == "gift":  # A plant is taller than a table wants.
+				part.scale = Vector3.ONE * 0.6
+				part.position.y -= PlantModels.gift(held.id).get_aabb().position.y * 0.6
 	things[uid] = node
 	_batch.disturb(uid)
 	_shown[uid] = state
@@ -302,7 +327,7 @@ func lamps() -> Array[Vector4]:
 	var out: Array[Vector4] = []
 	for item: Dictionary in sim.state.home.items:
 		var p := ObjectModels.lamp_point(item.id)
-		if p != Vector3.INF and things.has(int(item.uid)) and not rising.has(int(item.uid)):
+		if p != Vector3.INF and sim.is_on(item) and things.has(int(item.uid)) and not rising.has(int(item.uid)):
 			var w: Vector3 = things[int(item.uid)].global_transform * p
 			out.append(Vector4(w.x, w.y, w.z, 1.0 if item.id == "lantern" else 0.55))
 	return out
@@ -339,7 +364,7 @@ func show_animals() -> void:
 	if Shore.bartle_is_visiting(sim):
 		bartle = PersonModel.new()
 		add_child(bartle)
-		bartle.build(_look, Color("4f7391"), Color("6b5a4c"), "cap", Color("cfcac0"))
+		bartle.build_bartle(_look)
 		bartle.position = Vector3(-2.2, 9.35, FRONT + 0.3)
 		bartle.action = "sit"
 
@@ -354,8 +379,18 @@ func _find(tag: String, plant_id := "") -> Vector3:
 	return Vector3(0, TOP.terrace_1, 2)
 
 
+func call_to_drink(bowl: Vector2i, seconds: float) -> void:
+	_drink_at = bowl
+	_drink_for = seconds
+
+
 ## A free tile beside the pigface: in front if there is one, and never where something stands.
 func _parade() -> Vector3:
+	if _drink_for > 0.0 and sim.item_at(_drink_at).get("id") == "water_bowl":
+		for d: Vector2i in [Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1)]:
+			if sim.terrace_of(_drink_at + d) == sim.terrace_of(_drink_at) and sim.item_at(_drink_at + d).is_empty() and sim.plant_at(_drink_at + d).is_empty():
+				parade_tile = _drink_at + d
+				return tile_middle(parade_tile)
 	for plant: Dictionary in sim.state.home.plants:
 		if plant.id == "pigface":
 			var tile := Sim.tile_of(plant)
@@ -374,6 +409,7 @@ func animal_middle(id: String) -> Vector3:
 
 func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_moving: bool) -> void:
 	_batch.step(dt, things)
+	_drink_for -= dt
 	for id: String in animals:
 		var node: Node3D = animals[id]
 		match id:
