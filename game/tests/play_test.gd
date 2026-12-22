@@ -581,7 +581,7 @@ func pick_from_cloth(kind: String, id: String) -> bool:
 		await whale_passes()
 		return await pick_from_cloth(kind, id)
 	var at := cloth.middle_of(index)
-	if kind == "settings":
+	if kind in ["settings", "postcard"]:
 		await tap_at(at)
 		await until(func() -> bool: return main.hud.is_open(), "settings open")
 		return true

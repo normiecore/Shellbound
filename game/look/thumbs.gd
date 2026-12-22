@@ -25,6 +25,7 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		jobs["dish:" + id] = [[FoodModels.bowl(id)], 0.50, 0.24]
 	for id: String in Wardrobe.garments():
 		jobs[wear_key(id, "")] = _hung_job(id, "")
+	jobs.postcard = [[_postcard_mesh()], 0.92, 0.78]
 	jobs.book = [[_book_mesh()], 0.85, 0.35]
 	var views := {}
 	for key: String in jobs:
@@ -108,6 +109,20 @@ static func _book_mesh() -> ArrayMesh:
 	m.ball(Vector3(0.03, 0.28, -0.02), Vector3(0.08, 0.04, 0.07), Color("d98a6e"), 9, 4)
 	for s: float in [-1.0, 1.0]:
 		m.ball(Vector3(s * 0.06, 0.26, 0.17), 0.03, Color("2b2430"), 6, 4)
+	return m.mesh()
+
+
+## A postcard propped up: sea, sand and a red shell, with a stamp of thread round the edge.
+static func _postcard_mesh() -> ArrayMesh:
+	var m := MeshKit.new(3)
+	m.box(Vector3(0, 0.33, 0), Vector3(0.60, 0.70, 0.03), Color("e7c98c"))
+	m.box(Vector3(0, 0.33, 0.04), Vector3(0.54, 0.64, 0.03), Color("fdf6e6"))
+	m.box(Vector3(0, 0.51, 0.08), Vector3(0.44, 0.20, 0.03), Color("a9c4cf"))
+	m.box(Vector3(0, 0.36, 0.08), Vector3(0.44, 0.10, 0.03), Color("4a70ae"))
+	m.box(Vector3(0, 0.26, 0.08), Vector3(0.44, 0.10, 0.03), Color("efdcb2"))
+	m.ball(Vector3(0.0, 0.36, 0.12), Vector3(0.14, 0.11, 0.03), Color("d9694a"), 14, 7)
+	m.ball(Vector3(0.03, 0.44, 0.13), Vector3(0.07, 0.07, 0.03), Color("f0a078"), 10, 6)
+	m.box(Vector3(-0.07, 0.11, 0.075), Vector3(0.28, 0.03, 0.02), Color("33549a"))
 	return m.mesh()
 
 
