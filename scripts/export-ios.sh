@@ -12,7 +12,8 @@ if [ $# -gt 0 ]; then
   echo "$1" > game/build.txt
   trap 'rm -f game/build.txt' EXIT
 fi
-"$godot" --headless --path game --import
+# Godot 4.8 can crash as it closes after the very first import of a project with a native library. The work is done by then.
+"$godot" --headless --path game --import || "$godot" --headless --path game --import
 "$godot" --headless --path game --export-release iOS "$PWD/build/ios/Shellbound.xcodeproj" > build/export.log 2>&1 \
   || { tail -60 build/export.log; exit 1; }
 # Godot can report an export problem and still exit with success.

@@ -1,0 +1,348 @@
+class_name Party
+extends RefCounted
+## Who is at whose home, and what they tell each other. The host's phone holds the home and decides what happens to it;
+## guests say what they would like and show what the host answers. It knows nothing of Apple: `post` sends, `hear` receives.
+## Messages are small dictionaries. `k` says which kind:
+##   hello {v, host, look, s, key} everyone, on meeting. `s` is new each time someone sets out. `key` is the host's only:
+##                               it opens the copy of their home that friends can visit while they are away
+##   home {n, of, data}          host to one guest: the whole home, packed and cut into pieces
+##   full                        host to a guest who is one too many
+##   here {tile, t}              everyone, once a second, may be lost
+##   back {t}                    the answer to it, which times the trip
+##   walk {tile}, do {what}, say {line}
+##   gift {id, tile, n}          guest to host, and again until the host answers
+##   thing {thing, from, n}      host to everyone: this now stands in the home. To the giver, it is also the receipt
+##   bye {}
+
+const VERSION := 1
+const MOST := 4
+const PIECE := 12000  ## Letters in each piece of a home. Apple takes about 87,000 at most, and small pieces travel better.
+const QUIET := 4.0  ## Seconds without a word before someone looks far away.
+const GONE := 25.0  ## And before they count as having left.
+
+signal home_came(state: Dictionary)
+signal person_came(id: String)
+signal person_went(id: String, why: String)
+signal person_moved(id: String, tile: Vector2i, jump: bool)
+signal person_did(id: String, what: String)
+signal person_said(id: String, line: int)
+signal thing_came(thing: Dictionary, from: String)
+signal gift_kept(n: int)
+signal over(why: String)
+
+var hosting := false
+var host := ""  ## The host's ID, or "" on the host's own phone or before anyone has said.
+var key := ""  ## Opens the copy of the host's home kept online.
+var people := {}  ## ID to {name, look, tile, heard, quiet, trip, greeted}
+var post: Callable  ## func(to: String, sure: bool, text: String). An empty `to` means everyone.
+var place: Callable  ## Host only. func(id, tile) -> the thing as it now stands in the home, or {}.
+var home := {}  ## The home as it is now. The host's own, or the guest's copy.
+var my_look := 0
+var my_trip := randi() % 1000000  ## Tells a friend who has come back apart from one who never left.
+var my_tile := Vector2i.ZERO
+var sent := 0  ## Letters sent, for the test page.
+var got := 0
+var _pieces := {}
+var _gifts := {}  ## Guest: gifts the host has not answered yet.
+var _taken := {}  ## Host: gifts already placed, so one sent twice stands there once.
+var _gift_n := 0
+var _next_here := 0.0
+var _next_gifts := 0.0
+var _clock := 0.0
+var _finished := false
+
+
+func _tell(to: String, message: Dictionary, sure := true) -> void:
+	var text := JSON.stringify(message)
+	sent += text.length() * (people.size() if to == "" else 1)
+	post.call(to, sure, text)
+
+
+# --- Coming and going -------------------------------------------------------------------------------------------
+
+
+func open_home(state: Dictionary) -> void:
+	hosting = true
+	home = state
+
+
+## The line to someone is open.
+func met(id: String, name: String) -> void:
+	if _finished:
+		return
+	if people.has(id):
+		people[id].name = name
+		return
+	people[id] = {"name": name, "look": 0, "tile": Vector2i(99, 99), "heard": _clock, "quiet": false, "trip": -1.0, "greeted": false, "s": 0}
+	_tell(id, {"k": "hello", "v": VERSION, "host": hosting, "look": my_look, "s": my_trip, "key": key if hosting else ""})
+
+
+func lost(id: String, why := "dropped") -> void:
+	if not people.has(id):
+		return
+	var greeted: bool = people[id].greeted
+	people.erase(id)
+	_pieces.erase(id)
+	if greeted:
+		person_went.emit(id, why)
+	if id == host and not hosting:
+		_end(why)
+
+
+func leave() -> void:
+	if not _finished:
+		_tell("", {"k": "bye"})
+		_finished = true
+
+
+func _end(why: String) -> void:
+	if _finished:
+		return
+	_finished = true
+	for id: String in people.keys():
+		var greeted: bool = people[id].greeted
+		people.erase(id)
+		if greeted:
+			person_went.emit(id, why)
+	over.emit(why)
+
+
+func is_over() -> bool:
+	return _finished
+
+
+func is_quiet(id: String) -> bool:
+	return people.has(id) and people[id].quiet
+
+
+# --- What the player does ---------------------------------------------------------------------------------------
+
+
+func walk(tile: Vector2i) -> void:
+	my_tile = tile
+	_tell("", {"k": "walk", "tile": [tile.x, tile.y]})
+
+
+func act(what: String) -> void:
+	_tell("", {"k": "do", "what": what})
+
+
+func say(line: int) -> void:
+	_tell("", {"k": "say", "line": line})
+
+
+## Leaves something in the home. A guest asks, and asks again until the host has it. Returns its number.
+func give(id: String, tile: Vector2i) -> int:
+	_gift_n += 1
+	if hosting:
+		_put(id, tile, "", _gift_n)
+	else:
+		_gifts[_gift_n] = {"k": "gift", "id": id, "tile": [tile.x, tile.y], "n": _gift_n}
+		_tell(host, _gifts[_gift_n])
+	return _gift_n
+
+
+func gifts_waiting() -> int:
+	return _gifts.size()
+
+
+func _receipt(from: String, n: int) -> String:
+	return "%s %d %d" % [from, people[from].s, n]
+
+
+func _put(id: String, tile: Vector2i, from: String, n: int) -> void:
+	var thing: Dictionary = place.call(id, tile)
+	if from != "":
+		_taken[_receipt(from, n)] = thing
+	if not thing.is_empty():
+		thing_came.emit(thing, from)
+	for other: String in people:
+		if other == from or not thing.is_empty():
+			_tell(other, {"k": "thing", "thing": thing, "from": from, "n": n if other == from else 0})
+	if from == "":
+		gift_kept.emit(n)
+
+
+# --- What comes in -----------------------------------------------------------------------------------------------
+
+
+func hear(from: String, text: String) -> void:
+	got += text.length()
+	if _finished:
+		return
+	var m: Variant = JSON.parse_string(text)
+	if not m is Dictionary:
+		return
+	if not people.has(from):  # Their first words can arrive before Apple says they are here.
+		if m.get("k") != "hello":
+			return
+		met(from, "A friend")
+	var who: Dictionary = people[from]
+	who.heard = _clock
+	who.quiet = false
+	match m.get("k"):
+		"hello":
+			_greet(from, m)
+		"home":
+			if from == host and not hosting:
+				_piece(from, m)
+		"full":
+			if from == host:
+				_end("full")
+		"here":
+			_tell(from, {"k": "back", "t": m.get("t", 0)}, false)
+			if who.greeted and _tile(m) != who.tile:
+				who.tile = _tile(m)
+				person_moved.emit(from, who.tile, false)
+		"back":
+			who.trip = Time.get_ticks_msec() - float(m.get("t", 0))
+		"walk":
+			who.tile = _tile(m)
+			if who.greeted:
+				person_moved.emit(from, who.tile, false)
+		"do":
+			person_did.emit(from, str(m.get("what", "")))
+		"say":
+			person_said.emit(from, int(m.get("line", 0)))
+		"gift":
+			if hosting:
+				var n := int(m.get("n", 0))
+				var known := _receipt(from, n)
+				if _taken.has(known):
+					_tell(from, {"k": "thing", "thing": _taken[known], "from": from, "n": n})
+				else:
+					_put(str(m.get("id", "")), _tile(m), from, n)
+		"thing":
+			if from == host and not hosting:
+				_thing(m)
+		"bye":
+			lost(from, "left")
+
+
+static func _tile(m: Dictionary) -> Vector2i:
+	var t: Variant = m.get("tile")
+	return Vector2i(int(t[0]), int(t[1])) if t is Array and t.size() == 2 else Vector2i.ZERO
+
+
+func _greet(from: String, m: Dictionary) -> void:
+	var who: Dictionary = people[from]
+	if int(m.get("v", 0)) != VERSION:
+		if m.get("host", false) and not hosting:
+			_end("version")
+		return
+	var trip := int(m.get("s", 0))
+	if who.greeted and who.s != trip:  # They left and came back before anyone noticed.
+		var name: String = who.name
+		lost(from, "dropped")
+		if _finished:
+			return
+		met(from, name)
+		who = people[from]
+	who.s = trip
+	var their_home: bool = m.get("host", false)
+	if hosting and their_home:
+		return  # Two hosts: each stays at home.
+	who.look = int(m.get("look", 0))
+	if their_home:
+		host = from
+		key = str(m.get("key", ""))
+	if hosting and not who.greeted:
+		if people.values().filter(func(p: Dictionary) -> bool: return p.greeted).size() >= MOST - 1:
+			_tell(from, {"k": "full"})
+			return
+		_send_home(from)
+	if not who.greeted:
+		who.greeted = true
+		person_came.emit(from)
+	_tell(from, {"k": "walk", "tile": [my_tile.x, my_tile.y]})
+
+
+func _send_home(to: String) -> void:
+	var data := pack(for_friends(home))
+	var of := ceili(data.length() / float(PIECE))
+	for n in of:
+		_tell(to, {"k": "home", "n": n, "of": of, "data": data.substr(n * PIECE, PIECE)})
+
+
+func _piece(from: String, m: Dictionary) -> void:
+	var have: Dictionary = _pieces.get_or_add(from, {})
+	have[int(m.n)] = str(m.data)
+	if have.size() < int(m.of):
+		return
+	var data := ""
+	for n in int(m.of):
+		data += have.get(n, "")
+	_pieces.erase(from)
+	var state := unpack(data)
+	if state.is_empty():
+		_end("unreadable")
+		return
+	home = state
+	home_came.emit(state)
+
+
+func _thing(m: Dictionary) -> void:
+	var n := int(m.get("n", 0))
+	if _gifts.erase(n):
+		gift_kept.emit(n)
+	var thing: Dictionary = SaveFile.tidy(m.get("thing", {}))
+	if thing.is_empty() or home.is_empty():
+		return
+	for item: Dictionary in home.home.items:
+		if int(item.uid) == int(thing.uid):
+			return
+	home.home.items.append(thing)
+	thing_came.emit(thing, str(m.get("from", "")))
+
+
+# --- Every frame -------------------------------------------------------------------------------------------------
+
+
+func step(dt: float) -> void:
+	_clock += dt
+	if _finished:
+		return
+	if _clock >= _next_here and not people.is_empty():
+		_next_here = _clock + 1.0
+		_tell("", {"k": "here", "tile": [my_tile.x, my_tile.y], "t": Time.get_ticks_msec()}, false)
+	if _clock >= _next_gifts:
+		_next_gifts = _clock + 3.0
+		for gift: Dictionary in _gifts.values():
+			_tell(host, gift)
+	for id: String in people.keys():
+		if not people.has(id):
+			continue
+		var silent: float = _clock - people[id].heard
+		people[id].quiet = silent > QUIET
+		if silent > GONE:
+			lost(id)
+
+
+## A phone that was asleep must not blame the others for the silence.
+func woke() -> void:
+	for who: Dictionary in people.values():
+		who.heard = _clock
+
+
+# --- A home as text ----------------------------------------------------------------------------------------------
+
+
+## What friends may see. Words the player has typed stay on their own phone.
+static func for_friends(state: Dictionary) -> Dictionary:
+	var out := state.duplicate(true)
+	out.crab.name = ""
+	out.events = []
+	return out
+
+
+static func pack(state: Dictionary) -> String:
+	var bytes := SaveFile.encode(state).to_utf8_buffer()
+	return "%d:%s" % [bytes.size(), Marshalls.raw_to_base64(bytes.compress(FileAccess.COMPRESSION_GZIP))]
+
+
+static func unpack(data: String) -> Dictionary:
+	var size := data.get_slice(":", 0).to_int()
+	if size <= 0 or size > 4000000:
+		return {}
+	var bytes := Marshalls.base64_to_raw(data.get_slice(":", 1)).decompress(size, FileAccess.COMPRESSION_GZIP)
+	return SaveFile.decode(bytes.get_string_from_utf8())
