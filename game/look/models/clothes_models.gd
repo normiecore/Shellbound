@@ -343,10 +343,10 @@ static func _scarf_worn(m: MeshKit) -> void:
 ## Round the shoulders like a blanket, crossed over at the front, with a point down the back and a fringe.
 static func _shawl_worn(m: MeshKit) -> void:
 	var wool := Color("8a6fb5")
-	var hem := func(u: float) -> float: return 0.70 - 0.13 * pow(maxf(0.0, -sin(u * TAU)), 2.0) - 0.05 * pow(maxf(0.0, sin(u * TAU)), 4.0)
+	var hem := func(u: float) -> float: return 0.70 - 0.05 * pow(maxf(0.0, -sin(u * TAU)), 2.0) - 0.05 * pow(maxf(0.0, sin(u * TAU)), 4.0)
 	var at := func(u: float, v: float) -> Vector3:
 		var r := lerpf(0.185, 0.335, pow(v, 0.62))
-		return Vector3(cos(u * TAU) * r, lerpf(1.0, hem.call(u), v), 0.005 + sin(u * TAU) * r * 0.88)
+		return Vector3(cos(u * TAU) * r, lerpf(1.0, hem.call(u), v), 0.005 + sin(u * TAU) * r * (0.88 if u < 0.5 else 0.80))  # Close at the back, for chairs.
 	m.surf(28, 9, at, func(_u: float, v: float, _p: Vector3) -> Color:
 		return CREAM if roundi(v * 9) == 7 else wool, true)
 	m.surf(20, 7, func(u: float, v: float) -> Vector3:
@@ -360,12 +360,13 @@ static func _shawl_worn(m: MeshKit) -> void:
 
 static func _boot(m: MeshKit) -> void:
 	var rubber := Color("f2b632")
-	m.tube([Vector3(0, -0.335, 0.005), Vector3(0, -0.24, 0), Vector3(0, -0.15, -0.004)], [0.098, 0.104, 0.114], rubber, 12, 4)
-	m.ball(Vector3(0, -0.345, 0.052), Vector3(0.113, 0.080, 0.166), rubber, 12, 7)
+	# Flat at the back, so that sitting on the floor they lie on it.
+	m.tube([Vector3(0, -0.335, 0.010), Vector3(0, -0.24, 0.010), Vector3(0, -0.15, 0.012)], [0.098, 0.100, 0.104], rubber, 12, 4)
+	m.ball(Vector3(0, -0.345, 0.059), Vector3(0.113, 0.080, 0.166), rubber, 12, 7)
 	m.surf(14, 6, func(u: float, v: float) -> Vector3:
 		var a := v * TAU
-		return Vector3(cos(u * TAU) * (0.112 + 0.014 * cos(a)), -0.155 + 0.018 * sin(a), -0.004 + sin(u * TAU) * (0.112 + 0.014 * cos(a))), CREAM, true)
-	m.ball(Vector3(0, -0.402, 0.052), Vector3(0.118, 0.022, 0.172), Color("7f624c"), 12, 4)
+		return Vector3(cos(u * TAU) * (0.112 + 0.014 * cos(a)), -0.155 + 0.018 * sin(a), 0.018 + sin(u * TAU) * (0.101 + 0.012 * cos(a))), CREAM, true)
+	m.ball(Vector3(0, -0.402, 0.060), Vector3(0.118, 0.022, 0.166), Color("7f624c"), 12, 4)
 
 
 static func _arm(m: MeshKit, sleeve: Color, s: float, sleeved: bool) -> void:
