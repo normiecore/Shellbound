@@ -125,20 +125,18 @@ static func _first_things(sim: Sim, now: float, out: Array) -> void:
 				_add(out, "wear", "thing", {"thing": Wardrobe.about(hung.values()[0].id).name.to_lower()}, {"uid": int(item.uid)})
 				break
 	if not sim.seen("unpacked") and sim.seen("packed") and not sim.state.bag.stored_items.is_empty():
-		_add(out, "unpack", "satchel")
+		_add(out, "unpack", "satchel", {}, {"show": sim.state.bag.stored_items[0].id})
 	if not sim.seen("shore") and not walking:
 		_add(out, "ashore", "beach")
 	if not sim.seen("made"):
 		if sim.content.objects.keys().any(sim.can_make):
-			_add(out, "make", "satchel")
+			_add(out, "make", "satchel", {}, {"show": sim.content.objects.keys().filter(sim.can_make)[0]})
 		elif sim.seen("shore") and not walking:
 			_add(out, "more", "beach")
 	if not sim.seen("planted") and not sim.state.bag.seeds.is_empty():
-		_add(out, "plant", "satchel", _seed_words(sim))
-	for plant: Dictionary in sim.state.home.plants:
-		if sim.content.plants.has(plant.id) and sim.has_gift(plant, now):
-			_add(out, "pick", "thing", {"thing": sim.content.name_of(plant.id).to_lower()}, {"uid": int(plant.uid)})
-			break
+		_add(out, "plant", "satchel", _seed_words(sim), {"show": sim.state.bag.seeds.keys()[0]})
+	if not sim.seen("picked"):
+		_garden(sim, now, out)
 	if int(sim.state.crab.gifts) == 0 and not sim.state.bag.gifts.is_empty():
 		_add(out, "give", "face")
 	if not sim.seen("nudged") and sim.seen("shore") and not walking:
@@ -167,10 +165,6 @@ static func _finds_at_home(sim: Sim, out: Array) -> void:
 static func _at_home(sim: Sim, now: float, out: Array) -> void:
 	var place: String = sim.state.crab.place
 	var walking := sim.is_walking()
-	for plant: Dictionary in sim.state.home.plants:
-		if sim.can_care(plant):
-			_add(out, "water", "thing", {"thing": sim.content.name_of(plant.id).to_lower()}, {"uid": int(plant.uid)})
-			break
 	if not walking and sim.seen("shore"):
 		var here: Dictionary = sim.state.places.get(place, {})
 		if Tides.waiting(sim, "find") != "":
@@ -181,22 +175,37 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 			_add(out, "new_beach", "beach", {"place": sim.content.name_of(place)})
 		elif sim.content.inland_of(place) != "" and not sim.been_to(sim.content.inland_of(place)):
 			_add(out, "pool_home", "beach")
-		elif here.spots.size() - left_lying(sim, place) < enough(sim, place) or now >= float(here.refills_utc):
-			_add(out, "beach", "beach", {"place": sim.content.name_of(place)})
 		if place == "river_mouth" and sim.seen("made") and sim.content.secrets.has("s_hook") and "s_hook" not in sim.state.secrets and int(here.get("visits", 0)) > (0 if sim.seen("hook") else 1):
 			_add(out, "hook", "hook")
 	if sim.seen("planted") and not sim.state.bag.seeds.is_empty():
-		_add(out, "plant", "satchel", _seed_words(sim))
+		_add(out, "plant", "satchel", _seed_words(sim), {"show": sim.state.bag.seeds.keys()[0]})
 	if sim.seen("made"):
 		var fresh := next_to_make(sim)
 		if fresh != "":
-			_add(out, "make_new", "satchel", {"thing": sim.content.name_of(fresh).to_lower()})
+			_add(out, "make_new", "satchel", {"thing": sim.content.name_of(fresh).to_lower()}, {"show": fresh})
 		_things_to_try(sim, out)
 	if not walking and sim.seen("nudged") and not sim.state.crab.nudged_this_stop and not sim.is_standing(now) and now >= float(sim.state.crab.rest_until_utc):
 		for to: String in sim.content.neighbours(place):
 			if not sim.state.places.has(to):
 				_add(out, "see", "face", {"place": sim.content.name_of(to)})
 				break
+	if not walking and sim.seen("shore"):
+		var here: Dictionary = sim.state.places.get(place, {})
+		if int(here.get("visits", 0)) > 0 and (here.spots.size() - left_lying(sim, place) < enough(sim, place) or now >= float(here.refills_utc)):
+			_add(out, "beach", "beach", {"place": sim.content.name_of(place)})
+	if sim.seen("picked"):
+		_garden(sim, now, out)
+
+
+## What is ready to pick and what could do with water. Once picking is familiar this comes after anything new, and the
+## whole garden is one idea, so that a garden that grows never turns into a list of chores.
+static func _garden(sim: Sim, now: float, out: Array) -> void:
+	for what: String in ["pick", "water"]:
+		var ready: Array = sim.state.home.plants.filter(func(p: Dictionary) -> bool:
+			return sim.content.plants.has(p.id) and (sim.has_gift(p, now) if what == "pick" else sim.can_care(p)))
+		if not ready.is_empty():
+			var some := ready.size() > 1 and sim.seen("picked")
+			_add(out, what + "_some" if some else what, "thing", {} if some else {"thing": sim.content.name_of(ready[0].id).to_lower()}, {"uid": int(ready[0].uid)})
 
 
 ## Sewing, cooking and eating, each until it has been done once and only when there is something to do it with.
@@ -208,7 +217,7 @@ static func _things_to_try(sim: Sim, out: Array) -> void:
 		if placed.has("sewing_basket"):
 			_add(out, "sew", "thing", {}, {"uid": placed.sewing_basket})
 		elif sim.stored_count("sewing_basket") > 0:
-			_add(out, "basket", "satchel")
+			_add(out, "basket", "satchel", {}, {"show": "sewing_basket"})
 	if placed.has("fire_ring") and not sim.seen("cooked") and not Kitchen.larder(sim).is_empty():
 		_add(out, "cook", "thing", {}, {"uid": placed.fire_ring})
 	if placed.has("fire_ring") and sim.seen("cooked") and sim.seen("ate"):

@@ -262,18 +262,33 @@ func _wake_up() -> void:
 	hud.show_satchel(false)
 
 
-## What changed while the player was away. One thing only: something ready to pick, then something that has grown,
-## then a new animal. Returns {uid} or {animal} or nothing.
+## What changed while the player was away, for the view to start on. One thing only: more garden, then a new animal, then
+## something ready to pick, then something that has grown. Returns {terrace}, {animal}, {uid} or nothing.
+## Nipper is told about the first two, because nobody was here to see them happen.
 func _changed_since(before: Dictionary, bring_up_to_date: Callable) -> Dictionary:
 	var was: float = before.last_seen_utc
 	var steps := {}
 	for id: String in before.creatures:
 		steps[id] = before.creatures[id].step
+	var had: Array = before.home.terraces.duplicate()
 	var stages := {}
 	for plant: Dictionary in before.home.plants:
 		stages[int(plant.uid)] = [int(plant.stage), plant.gift_ready_utc]
 	bring_up_to_date.call()
 	var now := clock.now()
+	var first := {}
+	nipper.news.clear()
+	for id: String in sim.state.home.terraces:
+		if id not in had:
+			nipper.news.append(words.nipper.news.terrace)
+			first = {"terrace": id}
+	for id: String in sim.state.creatures:
+		if content.creatures.has(id) and sim.state.creatures[id].step != steps.get(id, ""):
+			nipper.news.append(words.nipper.news.animal + words.creatures_home[id][sim.state.creatures[id].step])
+			if first.is_empty():
+				first = {"animal": id}
+	if not first.is_empty():
+		return first
 	var grown := {}
 	for plant: Dictionary in sim.state.home.plants:
 		var then: Array = stages.get(int(plant.uid), [0, null])
@@ -281,12 +296,7 @@ func _changed_since(before: Dictionary, bring_up_to_date: Callable) -> Dictionar
 			return {"uid": int(plant.uid)}
 		if int(plant.stage) > then[0]:
 			grown = {"uid": int(plant.uid)}
-	if not grown.is_empty():
-		return grown
-	for id: String in sim.state.creatures:
-		if content.creatures.has(id) and sim.state.creatures[id].step != steps.get(id, ""):
-			return {"animal": id}
-	return {}
+	return grown
 
 
 ## Begins close to what changed, then eases out to the whole home. A touch skips it.
@@ -297,11 +307,14 @@ func _start_close(changed: Dictionary) -> void:
 	_close_on = Vector3.INF
 	if changed.has("uid"):
 		_close_on = home.things[changed.uid].position + Vector3(0, 0.5, 0)
+	elif changed.has("terrace"):
+		var r: Rect2i = Content.TERRACE_RECTS[changed.terrace]
+		_close_on = (home.tile_middle(r.position) + home.tile_middle(r.end - Vector2i.ONE)) * 0.5
 	elif home.animals.has(changed.animal):
 		home.animate(_time, 0.0, person.position, light_now() in ["dusk", "night"], false)
 		_close_on = home.to_local(home.animal_middle(changed.animal))
 	if _close_on != Vector3.INF:
-		_close_for = 1.5
+		_close_for = 2.4 if changed.has("terrace") else 1.5
 		# Nobody stands in front of it.
 		walker.enter(free_tile_near(Vector2i(5, 5) if _close_on.x < 0.0 else Vector2i(0, 4)), home.tile_middle, open_at_home)
 
@@ -803,7 +816,7 @@ func _tap(at: Vector2) -> void:
 		turn_light()
 		return
 	if mode != Mode.WAKING and hud.goal_has(at):
-		nipper.ask()
+		nipper.ask(true)
 		return
 	var origin := view.project_ray_origin(at)
 	var ray := view.project_ray_normal(at)
@@ -897,6 +910,9 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	elif not crab_is_moving() and travel.place_at(at) != "":
 		sound.play("tap")
 		travel.go_and_show(travel.place_at(at))
+	elif ashore.coast_under(origin, ray):
+		sound.play("tap")
+		ashore.go_down()
 	elif ray.y < -0.01 and ashore.crab_along(origin, ray) == INF:
 		_touch_sea(origin + ray * (origin.y / -ray.y))
 
@@ -965,12 +981,18 @@ func ask_name(then: Callable, asks := "") -> void:
 
 
 ## Brings something into the picture by turning round the player.
-func turn_towards(world: Vector3) -> void:
+## `aside` keeps the player from standing right in front of something near, on the side further from the crab's legs.
+func turn_towards(world: Vector3, aside := 0.0) -> void:
 	if not view.can_move():
 		return
 	var away: Vector3 = person.global_position - world
 	var base: float = shore.rotation.y if shore else crab.yaw()
-	var to: float = atan2(away.x, away.z) - base - View.SHOTS[view.shot].yaw
+	var from_crab: Vector3 = person.global_position - crab.position
+	if away.length() > 5.0:
+		aside = 0.0
+	if wrapf(atan2(from_crab.x, from_crab.z) - atan2(away.x, away.z), -PI, PI) < 0.0:
+		aside = -aside
+	var to: float = atan2(away.x, away.z) - base - View.SHOTS[view.shot].yaw + aside
 	view.swing(to, 0.9)
 
 
@@ -1018,7 +1040,7 @@ func _pick(plant: Dictionary) -> void:
 	flying.global_transform = home.global_transform * home.rest_of(plant)
 	into_satchel(flying, flying.queue_free)
 	var gift: String = content.plants[plant.id].gift
-	hud.say("%s%s." % [gift.capitalize(), ", and a seed" if got.seed else ""], 2.5)
+	hud.say("%s%s." % [gift.left(1).to_upper() + gift.substr(1), ", and a seed" if got.seed else ""], 2.5)
 
 
 ## Something picked up flies to the satchel, which takes it with a bump.

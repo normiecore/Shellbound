@@ -34,6 +34,20 @@ static func _crag(m: MeshKit, p: Vector3, r: Vector3, green := true, dark := 0.0
 	m.glow = 0.0
 
 
+## How far along a line of sight (in the beach's own space) the side of the old shell is, or INF. The garden on top and
+## the stair up to it are ground to walk on, so they don't count.
+static func shell_along(origin: Vector3, ray: Vector3) -> float:
+	for i in 400:
+		var p := origin + ray * i * 0.2
+		var gap := Vector2(p.x - SHELL_MIDDLE.x, p.z - SHELL_MIDDLE.z).length()
+		if p.y < 0.0:
+			return INF
+		if p.y < SHELL_TOP and gap < lerpf(4.7, 3.7, pow(asin(p.y / SHELL_TOP) / (PI * 0.5), 1.9)):
+			var before := p - ray * 0.2
+			return INF if before.y >= SHELL_TOP else i * 0.2
+	return INF
+
+
 # --- Grass Shoulder ---------------------------------------------------------------------------------------------
 
 
