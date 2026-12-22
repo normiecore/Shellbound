@@ -767,7 +767,7 @@ func _start_placing(job: Dictionary) -> void:
 	_placing.turn = int(job.thing.get("turn", 0)) if job.has("thing") else 0
 	_placing.ignore = int(job.thing.uid) if job.has("thing") else -1
 	if job.has("thing"):
-		home.things[_placing.ignore].visible = false
+		home.show_thing(_placing.ignore, false)
 	_set_mode(Mode.PLACING)
 	_move_ghost(Sim.tile_of(job.thing) if job.has("thing") else _suggest_tile())
 
@@ -856,7 +856,7 @@ func _on_placing(what: String) -> void:
 			if thing.is_empty():
 				return
 			home.refresh()
-			home.things[int(thing.uid)].visible = true
+			home.show_thing(int(thing.uid), true)
 			home.pop(int(thing.uid), 0.3)
 			sound.play("plant" if _placing.how == "seed" else "place")
 			var again: bool = _placing.how in ["made", "stored"] and sim.stored_count(_placing.id) > 0 and content.objects[_placing.id].has("gives")
@@ -871,7 +871,7 @@ func _on_placing(what: String) -> void:
 
 func _stop_placing() -> void:
 	if _placing.ignore >= 0:
-		home.things[_placing.ignore].visible = true
+		home.show_thing(_placing.ignore, true)
 	_placing = {}
 	home.hide_ghost()
 	hud.close()

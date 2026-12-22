@@ -21,6 +21,9 @@ instance uniform float flash = 0.0;  // Brightens a thing for a moment when it i
 instance uniform float ghost = 0.0;  // 1 shows a thing you are about to place, -1 one that does not fit.
 
 varying vec3 object_pos;
+#ifdef JOINED
+varying vec2 marks;
+#endif
 varying vec3 world_pos;
 varying vec3 world_normal;
 varying vec3 base;
@@ -39,6 +42,9 @@ uniform float shade_half;
 void vertex() {
 	object_pos = VERTEX;
 	extra = UV2;
+#ifdef JOINED
+	marks = UV;
+#endif
 #ifdef CLEAR
 	// A tree or house between the camera and the player sinks out of the way. It is always solid or gone, never see-through.
 	vec3 foot = (MODEL_MATRIX * vec4(UV.x, 0.0, UV.y, 1.0)).xyz;
@@ -52,9 +58,11 @@ void vertex() {
 		float k = VERTEX.z * 0.07;
 		VERTEX.y += sin(TIME * 0.7 + k) * bend * (0.3 + k * k * 1.4) + UV2.x * sin(TIME * 0.7 - 0.9) * 3.0;
 	} else {
-		vec3 w = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-		VERTEX += UV2.x * vec3(sin(TIME * 1.3 + object_pos.x * 0.9 + object_pos.z * 1.1 + w.x) + 0.5 * sin(TIME * 2.9 + object_pos.x * 2.3 + w.z),
-				0.25 * sin(TIME * 2.1 + object_pos.z * 2.0), cos(TIME * 1.1 + object_pos.z * 0.8 + object_pos.x + w.x));
+		// Worked out in the world, so a thing sways the same whether it is drawn alone or joined to others.
+		vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		vec3 wind = vec3(sin(TIME * 1.3 + w.x * 0.9 + w.z * 1.1) + 0.5 * sin(TIME * 2.9 + w.x * 2.3 + w.z),
+				0.25 * sin(TIME * 2.1 + w.z * 2.0), cos(TIME * 1.1 + w.z * 0.8 + w.x));
+		VERTEX += UV2.x * wind * mat3(MODEL_MATRIX);
 	}
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
@@ -80,7 +88,11 @@ void fragment() {
 }
 
 void light() {
-	vec2 uv = object_pos.xz * brush_scale + object_pos.y * brush_scale * vec2(0.55, 0.83);
+#ifdef JOINED
+	vec2 uv = marks * brush_scale;
+#else
+	vec2 uv = (object_pos.xz + object_pos.y * vec2(0.55, 0.83)) * brush_scale;
+#endif
 	float mark = texture(brush, uv).r;
 	float over = bend > 0.0 || g_whale.w <= 0.0 ? 1.0 : 1.0 - whale(world_pos.xz) * 0.85;
 	float up = world_normal.y * 0.5 + 0.5;

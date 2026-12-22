@@ -24,6 +24,7 @@ const TONE_NIGHT := Vector4(0.76, 1.0, 0.15, 1.0)
 const SHARPNESS := [2.0, 1.75, 1.5]
 
 var paint := ShaderMaterial.new()
+var joined := ShaderMaterial.new()  ## The same paint, for many things drawn as one.
 var land := ShaderMaterial.new()  ## The same paint, for the island, with tree shadows from a picture.
 var tall := ShaderMaterial.new()  ## The same paint, for things ashore that sink away when they hide the player.
 var water := ShaderMaterial.new()
@@ -48,7 +49,7 @@ func _ready() -> void:
 	for pair: Array in [[paint, "paint"], [water, "water"], [finish, "finish"]]:
 		pair[0].shader = load("res://look/shaders/%s.gdshader" % pair[1])
 		pair[0].set_shader_parameter("brush", brush)
-	for pair: Array in [[tall, "CLEAR"], [land, "LAND"]]:
+	for pair: Array in [[tall, "CLEAR"], [land, "LAND"], [joined, "JOINED"]]:
 		var variant := Shader.new()
 		variant.code = paint.shader.code.replace("// VARIANT HERE", "#define " + pair[1])
 		pair[0].shader = variant
@@ -203,7 +204,7 @@ func set_lamps(lamps: Array[Vector4]) -> void:
 	if night < 0.01 and _dusk < 0.01:
 		list.clear()  # By day they add nothing, so the shaders can skip them.
 	list.resize(8)
-	for material: ShaderMaterial in [paint, tall, water]:
+	for material: ShaderMaterial in [paint, joined, tall, water]:
 		material.set_shader_parameter("lamps", list)
 
 

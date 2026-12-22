@@ -18,11 +18,14 @@ var _crusts := {}
 var _grounds := {}
 var _grid := MeshInstance3D.new()
 var _ghost: Node3D
+var _batch: Batch
 
 
 func build(look: Look, rules: Sim) -> void:
 	_look = look
 	sim = rules
+	_batch = Batch.new(look)
+	add_child(_batch)
 	add_child(_grid)
 	_grid.material_override = _grid_paint()
 	_grid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -186,6 +189,7 @@ func refresh() -> void:
 				pop(uid)
 		var tile := Sim.tile_of(thing)
 		var node: Node3D = things[uid]
+		var before := node.transform
 		node.position = thing_middle(thing.id, tile, int(thing.get("turn", 0)), plant)
 		if plant:
 			if sim.item_at(tile).get("id") == "pot":
@@ -193,8 +197,11 @@ func refresh() -> void:
 			node.rotation.y = uid * 1.3
 		else:
 			node.rotation.y = -int(thing.turn) * PI * 0.5
+		if not node.transform.is_equal_approx(before):
+			_batch.disturb(uid)
 	for uid: int in things.keys():
 		if not alive.has(uid):
+			_batch.disturb(uid)
 			things[uid].queue_free()
 			things.erase(uid)
 			_shown.erase(uid)
@@ -213,6 +220,7 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 	else:
 		_look.put_mesh(ObjectModels.get_mesh(thing.id if sim.content.objects.has(thing.id) else "unknown"), node)
 	things[uid] = node
+	_batch.disturb(uid)
 	_shown[uid] = state
 
 
@@ -220,6 +228,7 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 func pop(uid: int, strength := 0.16) -> void:
 	if not things.has(uid):
 		return
+	_batch.disturb(uid)
 	var node: Node3D = things[uid]
 	var tween := node.create_tween()
 	node.scale = Vector3(1.0 + strength, 1.0 - strength, 1.0 + strength)
@@ -228,6 +237,12 @@ func pop(uid: int, strength := 0.16) -> void:
 		if part is MeshInstance3D:
 			part.set_instance_shader_parameter("flash", 0.8)
 			tween.parallel().tween_method(func(v: float) -> void: part.set_instance_shader_parameter("flash", v), 0.8, 0.0, 0.5)
+
+
+## Lifting a thing up to move it hides it where it was.
+func show_thing(uid: int, on: bool) -> void:
+	things[uid].visible = on
+	_batch.disturb(uid)
 
 
 func lamps() -> Array[Vector4]:
@@ -338,6 +353,7 @@ func animal_middle(id: String) -> Vector3:
 
 
 func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_moving: bool) -> void:
+	_batch.step(dt, things)
 	for id: String in animals:
 		var node: Node3D = animals[id]
 		match id:

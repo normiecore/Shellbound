@@ -50,6 +50,12 @@ func surf(nu: int, nv: int, shape: Callable, color: Variant, wrap := false, face
 				n[t.z] += cross
 				tris.append_array([t.x, t.y, t.z])
 	var flip := face_out and volume < 0.0
+	if not face_out:
+		# An open sheet faces up, towards the light. Facing down it would throw its own shadow on itself.
+		var up := 0.0
+		for each in n:
+			up += each.y
+		flip = up < 0.0
 	if wrap:
 		for j in nv + 1:
 			var both := n[j * row] + n[j * row + nu]

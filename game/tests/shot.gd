@@ -14,7 +14,7 @@ func _initialize() -> void:
 	print("ready after %d ms" % Time.get_ticks_msec())
 	for shot: String in args.slice(1):
 		await _set_up(main, shot)
-		for i in 40:
+		for i in 90:
 			await process_frame
 		var began := Time.get_ticks_usec()
 		for i in 10:
