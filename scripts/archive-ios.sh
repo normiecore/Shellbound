@@ -5,6 +5,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 build_number="$1"
 shift
+# iCloud's entitlement has the team ID inside it, where Xcode's own settings do not reach.
+if [ -n "${APPLE_TEAM_ID:-}" ]; then sed -i '' "s/TEAMID0000/$APPLE_TEAM_ID/g" build/ios/Shellbound/*.entitlements; fi
 xcodebuild -project build/ios/Shellbound.xcodeproj -scheme Shellbound -configuration Release \
   -destination 'generic/platform=iOS' -archivePath build/Shellbound.xcarchive \
   CURRENT_PROJECT_VERSION="$build_number" "$@" archive > build/archive.log 2>&1 \

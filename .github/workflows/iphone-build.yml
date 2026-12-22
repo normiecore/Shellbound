@@ -10,6 +10,7 @@ on:
       - 'game/export_presets.cfg'
       - 'game/project.godot'
       - 'scripts/**'
+      - 'native/**'
 
 permissions:
   contents: read
@@ -33,13 +34,19 @@ jobs:
         run: |
           if [ -d /Applications/Xcode_27.app ]; then sudo xcode-select -s /Applications/Xcode_27.app; fi
           xcodebuild -version
+      - name: Compile the link to Game Center and iCloud
+        run: scripts/build-apple-link.sh
       - name: Export the Xcode project
         run: scripts/export-ios.sh 1.1
       - name: Compile and check
         run: scripts/archive-ios.sh 1.1 CODE_SIGNING_ALLOWED=NO
+      - name: Open an old home in the simulator
+        run: scripts/simulator-check.sh
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: always()
         with:
           name: iphone-build-logs
-          path: build/*.log
+          path: |
+            build/*.log
+            build/simulator/
           retention-days: 7
