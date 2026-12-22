@@ -11,6 +11,11 @@ A relaxed mobile game about making a home on the back of a giant hermit crab. Bu
   an older home. After changing a model, a pose or a beach, run `fit.gd`, which finds anything that goes through
   something else. `tests/shot.gd` takes pictures of any place at any time of day, and
   `tests/film.gd` films one moment as a strip of frames.
+- `play/gauge.gd` counts frames, stutters and the phone's heat by place. Testers read and send it from Settings > For
+  testing. `tests/perf.gd` counts what a place costs to draw, with `who` to list what the cost is made of.
+- Words are sized with `Paper.pt(size)`, so they grow with the text setting. Move the camera with `view.swing` or
+  `view.ease_to`, which fade instead when the player wants less movement. Anything told by sound alone needs a line in
+  `captions` in `words.json`. `ease_test.gd` checks all three, and that every page still fits.
 - Postcards are `play/postcards.gd` (framing, taking, sending) with `ui/postcard.gd` (the card) and
   `ui/postcard_page.gd` (the screen). `postcard_test.gd` makes them by touch and `tests/postcard_shot.gd` saves the
   cards as pictures. `friend_code` on the card is there for later and nothing sets it yet.

@@ -12,6 +12,7 @@ signal turned(by: float)  ## A finger drawn across a picture of a crab.
 
 var card := Postcard.new()
 var taken := false
+var still := false  ## No blink of light, and the card does not fall.
 var _crab := false
 var _hud: Hud
 var _borders: Array
@@ -96,7 +97,7 @@ func show_answers(crab: bool) -> void:
 	elif taken:
 		answers = [["Done", "back"], ["Take another", "again"], ["Send it", "send"]]
 	for a: Array in answers:
-		var b := _hud._answer(a[0], func() -> void: wants.emit(a[1]))
+		var b := _hud._answer(a[0], func() -> void: wants.emit(a[1]), roundi(22.0 * minf(1.0, 1.12 / Paper.text)))
 		b.size_flags_stretch_ratio = 0.6 if a[1] == "back" else 1.0
 		if a[1] == "back":
 			b.modulate.a = 0.75
@@ -110,8 +111,8 @@ func tell(text: String) -> void:
 ## A blink of light as the picture is taken, and the card settles as if put down on a table.
 func take() -> void:
 	taken = true
-	_flash = 1.0
-	_tilt = 1.0
+	_flash = 1.0 if not still else 0.0
+	_tilt = 1.0 if not still else 0.0
 	show_answers(false)
 
 
@@ -129,7 +130,7 @@ func window() -> Rect2:
 
 func _place() -> Rect2:
 	var top := _hud._safe.x + 74.0
-	var bottom := size.y - _hud._safe.y - 162.0
+	var bottom := size.y - _hud._safe.y - 162.0 - (30.0 if Paper.text > 1.1 else 0.0)
 	var tall := minf(bottom - top, (size.x - 40.0) * Postcard.CARD.y / Postcard.CARD.x)
 	var wide := tall * Postcard.CARD.x / Postcard.CARD.y
 	return Rect2((size.x - wide) * 0.5, top + (bottom - top - tall) * 0.5, wide, tall)
@@ -149,15 +150,16 @@ func _process(dt: float) -> void:
 	card.scale = Vector2.ONE * s * drop
 	card.rotation = -0.022 * float(taken and not _crab) * (1.0 - _tilt * _tilt)
 	var each := minf(48.0, (size.x - 24.0) / _borders.size())
-	_dots.position = Vector2((size.x - each * _borders.size()) * 0.5, size.y - _hud._safe.y - 156.0)
+	var more := maxf(0.0, _hint.get_line_count() * _hint.get_line_height() - 30.0)
+	_dots.position = Vector2((size.x - each * _borders.size()) * 0.5, size.y - _hud._safe.y - 156.0 - more)
 	for i in _borders.size():
 		var pair: Array = _swatches[_borders[i]]
 		pair[0].position = Vector2(i * each, 0)
 		pair[0].size = Vector2(each, 48)
 		pair[1].position = Vector2(each * 0.5 - 18.0, 4.0 if _borders[i] == card.border else 8.0)
 	_dots.queue_redraw()
-	_hint.position = Vector2(24, size.y - _hud._safe.y - 102.0)
-	_hint.size = Vector2(size.x - 48.0, 30)
+	_hint.position = Vector2(24, size.y - _hud._safe.y - 102.0 - more)
+	_hint.size = Vector2(size.x - 48.0, 30.0 + more)
 	_row.position = Vector2(14, size.y - _hud._safe.y - 60.0)
 	_row.size = Vector2(size.x - 28.0, 50)
 	queue_redraw()

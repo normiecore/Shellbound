@@ -32,6 +32,8 @@ const LIMITS := {
 	"vista": [0.6, 1.5, 0.05, 1.2, 4.0],
 }
 
+const BLINK := 0.2  ## Seconds a view takes to fade out.
+
 var shot := "home"
 var turn := 0.0  ## Radians round from the starting angle.
 var tilt := 0.0
@@ -41,6 +43,10 @@ var focus_distance := 21.0
 var keep_out := Vector4.ZERO  ## A ball the camera may not enter: middle and radius.
 var ground := Callable()  ## Height of the ground under a point.
 var pace := 2.2  ## How quickly it settles into a new scene.
+var still := false  ## For players who want less movement: a new view is faded to, never swung or flown to.
+var veil := 0.0  ## How far the picture has faded out for that.
+var _fade_in := 0.0
+var _shown_shot := ""
 var _yaw := 0.0
 var _now := {}
 var _hand := {"turn": 0.0, "tilt": 0.0, "zoom": 1.0}
@@ -110,6 +116,29 @@ func reframe(to: String) -> void:
 	pace = 0.9
 
 
+## Turns by itself to an angle. The shorter way round.
+func swing(to: float, seconds: float) -> void:
+	to = turn + wrapf(to - turn, -PI, PI)
+	if still:
+		if absf(to - turn) > 0.05:
+			_fade_in = BLINK
+		turn = to
+		return
+	create_tween().tween_property(self, "turn", to, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## Moves the player's own zoom, tilt and slide, and perhaps the angle, to somewhere else.
+func ease_to(where: Dictionary, seconds: float) -> void:
+	if still:
+		for what: String in where:
+			set(what, where[what])
+		_fade_in = BLINK
+		return
+	var t := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	for what: String in where:
+		t.tween_property(self, what, where[what], seconds)
+
+
 func recentre() -> void:
 	turn = wrapf(turn, -PI, PI)
 	_hand.turn = wrapf(_hand.turn, turn - PI, turn + PI)
@@ -128,6 +157,8 @@ func moved() -> bool:
 
 ## `base_yaw` is which way the crab or landing faces, `focus` the point to circle.
 func follow(dt: float, base_yaw: float, focus: Vector3) -> void:
+	if _fades(dt):
+		return
 	var want: Dictionary = SHOTS[shot]
 	if _fresh:
 		_now = want.duplicate()
@@ -151,6 +182,22 @@ func follow(dt: float, base_yaw: float, focus: Vector3) -> void:
 	var floor_height: float = ground.call(position) if ground.is_valid() else 0.0
 	position.y = maxf(position.y, floor_height + 1.2)
 	look_at(middle + Vector3(0, _now.lift * minf(_hand.zoom, 1.0), 0))
+
+
+## With less movement, a new scene waits behind a short fade and is then simply there. True while the old one is fading.
+func _fades(dt: float) -> bool:
+	if still and not _fresh and shot != _shown_shot and _shown_shot != "" and _fade_in <= 0.0:
+		_fade_in = BLINK
+	_shown_shot = shot
+	if _fade_in <= 0.0:
+		veil = move_toward(veil, 0.0, dt / 0.30)
+		return false
+	_fade_in -= dt
+	veil = move_toward(veil, 1.0, dt / (BLINK * 0.9))
+	if _fade_in > 0.0:
+		return true
+	_fresh = true
+	return false
 
 
 ## Comes in closer when the crab's body would be in the way.

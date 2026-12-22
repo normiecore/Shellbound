@@ -195,7 +195,7 @@ func phones() -> void:
 	await _wait(2.0)
 	one.save()
 	one.backup.put_away()
-	check(cloud.is_empty() and one.backup.apple.asked.is_empty(), "nothing is sent until the player turns it on")
+	check(cloud.is_empty() and one.backup.apple.asked.all(func(what: String) -> bool: return what == "phone"), "nothing is sent until the player turns it on")
 	var home_id: String = one.sim.state.save_id
 	one.open_settings()
 	await _press(one, "Homes")

@@ -35,7 +35,8 @@ var night := 0.0
 var _dusk := 0.0
 var _sun := DirectionalLight3D.new()
 var _far_sun := DirectionalLight3D.new()  ## The same light without shadows. Things under the main one are drawn twice, so the island uses this.
-var _sharp := 0
+var _sharp := 0  ## Steps down for a phone that is too slow.
+var heat := 0  ## How hot the phone says it is, 0 to 3. Two steps up from normal, less is drawn until it cools.
 var _slow := 0.0
 var chill := 0.0  ## 1 when an iceberg is near and the light turns cool.
 var _settle := 6.0
@@ -111,13 +112,29 @@ func _fit() -> void:
 	var points := get_viewport().get_visible_rect().size
 	var screen := get_viewport().get_final_transform().get_scale().x
 	stage.size_2d_override = Vector2i(points)
-	stage.size = Vector2i((points * minf(SHARPNESS[_sharp], screen)).round()).max(Vector2i(8, 8))
+	stage.size = Vector2i((points * minf(sharpness(), screen)).round()).max(Vector2i(8, 8))
+
+
+## Pixels drawn for each point of the screen just now.
+func sharpness() -> float:
+	return SHARPNESS[mini(maxi(_sharp, heat - 1), SHARPNESS.size() - 1)]
+
+
+## A hot phone gets a little less to draw, before it slows everything down by itself. The hottest gets half the frames.
+func set_heat(to: int) -> void:
+	if to == heat:
+		return
+	heat = to
+	Engine.max_fps = 30 if heat >= 3 else 0
+	_slow = 0.0
+	_settle = 6.0
+	_fit()
 
 
 ## Draws a little less sharply if the phone can't hold a smooth rate for some seconds.
 func _process(dt: float) -> void:
 	_settle -= dt
-	if _settle > 0.0 or dt > 0.5:
+	if _settle > 0.0 or dt > 0.5 or heat >= 3:
 		return
 	_slow = maxf(0.0, _slow + (dt if Engine.get_frames_per_second() < 50.0 else -dt))
 	if _slow > 6.0 and _sharp < SHARPNESS.size() - 1:
@@ -168,6 +185,20 @@ func set_far(node: GeometryInstance3D) -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+## Lets a node and everything under it throw shadows, or not. What never did still won't.
+func set_casting(root: Node, on: bool) -> void:
+	var all := root.find_children("*", "GeometryInstance3D", true, false)
+	if root is GeometryInstance3D:
+		all.append(root)
+	for node: GeometryInstance3D in all:
+		if on and node.has_meta("casts"):
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			node.remove_meta("casts")
+		elif not on and node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			node.set_meta("casts", true)
+
+
 ## Up to two balls in the world whose edges should stay crisp, as middle and radius.
 func keep_crisp(balls: Array[Vector4], camera: Camera3D) -> void:
 	var list := PackedVector4Array()
@@ -198,6 +229,11 @@ func set_whale_shadow(at: Vector2, heading: float, strength: float) -> void:
 
 func set_page(amount: float) -> void:
 	finish.set_shader_parameter("fade", amount)
+
+
+## The picture going dim and coming back, in place of a moving camera.
+func set_veil(amount: float) -> void:
+	finish.set_shader_parameter("veil", amount)
 
 
 ## Up to eight lamps, nearest first: positions in the world with brightness in w.

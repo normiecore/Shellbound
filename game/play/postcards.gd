@@ -84,6 +84,7 @@ func _make(crab: bool) -> PostcardPage:
 	made.card.border = kept.get("border", "plain") if kept.get("border", "") in ids else ids[0]
 	_line = 0
 	made.card.words = _lines[0]
+	made.still = game.view.still
 	made.words_touched.connect(_next_words)
 	made.border_chosen.connect(_choose_border)
 	made.wants.connect(_do)

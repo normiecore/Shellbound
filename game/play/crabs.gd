@@ -207,6 +207,7 @@ func _play_notes(dt: float) -> void:
 func _rung(p: SmallCrabs.Pal, _what: String) -> void:
 	if game.screen_gap(p.middle(), Vector2(195, 400)) < 420.0:
 		tune(BAR, 0.24, 0.22)
+		game.caption("tune", {"name": sentence(rules.name_of(p.c))})
 
 
 func sparkle(at: Vector3) -> void:
@@ -570,10 +571,7 @@ func _after_meeting() -> void:
 	_scene = false
 	_hurry = false
 	game.person.action = ""
-	var t := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
-	t.tween_property(game.view, "zoom", _view_was[0], 1.2)
-	t.tween_property(game.view, "tilt", _view_was[1], 1.2)
-	t.tween_property(game.view, "slide", Vector3.ZERO, 1.2)
+	game.view.ease_to({"zoom": _view_was[0], "tilt": _view_was[1], "slide": Vector3.ZERO}, 1.2)
 
 
 ## Comes in from the side, so that neither of them hides the other, and holds the crab above where the words will be.
@@ -587,11 +585,7 @@ func _look_closely(at: Vector3) -> void:
 	var middle := beach.basis * (between * 0.8)
 	var from_where := base + turn
 	game.nipper.stand_back(at, at + Vector3(sin(from_where), 0, cos(from_where)))
-	var t := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
-	t.tween_property(game.view, "turn", game.view.turn + turn, 1.2)
-	t.tween_property(game.view, "zoom", 0.25, 1.2)
-	t.tween_property(game.view, "tilt", 0.06, 1.2)
-	t.tween_property(game.view, "slide", Vector3(middle.x, -1.0, middle.z), 1.2)
+	game.view.ease_to({"turn": game.view.turn + turn, "zoom": 0.25, "tilt": 0.06, "slide": Vector3(middle.x, -1.0, middle.z)}, 1.2)
 
 
 ## How far to turn for a side view of a meeting. Whichever side is nearer, a little past the player's shoulder rather than

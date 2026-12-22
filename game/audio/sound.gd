@@ -18,6 +18,7 @@ var on := true:
 	set(value):
 		on = value
 		AudioServer.set_bus_mute(0, not on)
+var others := false  ## Something else is playing on the phone, such as the news. Our music waits, and the sea goes on quietly.
 var _files := {}
 var _loops := {}
 var _want := {}
@@ -82,11 +83,14 @@ func _process(dt: float) -> void:
 	_time += dt
 	for file: String in LOOPS:
 		var p: AudioStreamPlayer = _loops[file]
-		p.volume_linear = move_toward(p.volume_linear, _want[file], dt * 0.5)
+		p.volume_linear = move_toward(p.volume_linear, _want[file] * (0.0 if not on else 0.5 if others else 1.0), dt * 0.5)
 		if p.volume_linear > 0.0 and not p.playing:
 			p.play()
 		elif p.volume_linear <= 0.0 and p.playing:
 			p.stop()
+	if others or not on:
+		_score.clear()
+		_next_tune = maxf(_next_tune, _time + 6.0)
 	if _time > _next_tune:
 		_write_tune()
 	while not _score.is_empty() and _score[0][0] <= _time:
@@ -114,6 +118,8 @@ func _write_tune() -> void:
 
 
 func _start(file: String, pitch: float, loud: float) -> void:
+	if not on:
+		return
 	for p in _spare:
 		if not p.playing:
 			p.stream = _files[file]

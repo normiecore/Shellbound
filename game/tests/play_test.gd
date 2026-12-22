@@ -153,6 +153,7 @@ func recentre() -> void:
 func later_visit(evening: int) -> void:
 	var before := news_marks()
 	await pick_from_cloth("settings", "settings")
+	await press("For testing")
 	await press("Skip a day")
 	await until(func() -> bool: return main.mode == main.Mode.HOME and not main.hud.is_open(), "evening %d opens at home" % evening)
 	await wait(2.5)

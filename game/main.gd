@@ -40,6 +40,7 @@ var crabs := CrabPlay.new(self)
 var stories := Stories.new(self)
 var backup := Backup.new(self)
 var postcards := Postcards.new(self)
+var gauge := Gauge.new(self)
 
 var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
 var ideas_on := true  ## Nipper's ideas and the line at the top.
@@ -74,6 +75,9 @@ var _watered := false
 var _shake := 0.0
 var _knock := 0.0
 var _light_yaw := 0.0
+var _shades := [true, true]  ## Whether the home and the crab throw shadows just now.
+var _wished := []
+var _captioned := {}
 var _close_on := Vector3.INF  ## The one changed thing the view starts on after some hours away.
 var _close_for := 0.0
 var _sea_asked := 0
@@ -90,7 +94,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill, crabs, stories, backup, postcards]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill, crabs, stories, backup, postcards, gauge]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	_connect_page()
@@ -144,6 +148,7 @@ func _start() -> void:
 	hud.labels_on = option("labels", false)
 	sound.on = option("sound", true)
 	ideas_on = option("ideas", true)
+	apply_wishes()
 	ashore.reset()
 	chill.place()
 	var pose := crab_pose()
@@ -163,8 +168,40 @@ func _start() -> void:
 		_bridge.shellboundReady()
 
 
+## How large the words are and how much the view moves. Until the player chooses here, it goes by what they have asked
+## of their phone.
+func text_size() -> float:
+	return float(option("text", gauge.phone.get("text", 1.0)))
+
+
+func less_motion() -> bool:
+	return option("still", gauge.phone.get("less_motion", false))
+
+
+func wishes_changed() -> bool:
+	return _wished != [text_size(), less_motion()]
+
+
+func apply_wishes() -> void:
+	_wished = [text_size(), less_motion()]
+	view.still = less_motion()
+	if not view.still:
+		view.veil = 0.0
+	if Paper.text != text_size():
+		Paper.text = text_size()
+		hud.resize_words()
+
+
+## Something that can only be heard, put into words for whoever plays without sound.
+func caption(what: String, about := {}) -> void:
+	if sound.on or hud.toast_text() != "" or hud.is_open() or postcards.is_open() or _time - _captioned.get(what, -99.0) < 90.0:
+		return
+	_captioned[what] = _time
+	hud.say((words.captions[what] as String).format(about), 4.0)
+
+
 ## A setting kept with the save.
-func option(what: String, usual: bool) -> bool:
+func option(what: String, usual: Variant) -> Variant:
 	return sim.state.get("options", {}).get(what, usual)
 
 
@@ -323,6 +360,8 @@ func _process(dt: float) -> void:
 	look.light_scene(hour, view, view.focus_distance, _light_yaw - 0.95)
 	if travel.seated or view.shot == "vista":
 		look.see_far()
+	look.set_veil(view.veil)
+	_cut_shadows()
 	look.set_lamps(_lamps())
 	hud.dark = look.night
 	var here := person.global_position
@@ -334,6 +373,20 @@ func _process(dt: float) -> void:
 	_guide()
 	_label_things()
 	sound.set_scene(ashore.part().place if shore else "sea", light_now(), crab_is_moving())
+
+
+## From a beach the garden's shadows fall where nobody can see them, and from further inland so do the crab's. Each of
+## them would be drawn all the same.
+func _cut_shadows() -> void:
+	var ashore_now := mode == Mode.SHORE and view.settled()
+	var want := [not (ashore_now or mode == Mode.SHORE and not _shades[0]), not (ashore_now and sim.walked_in != "" and walker.tile.y < -3)]
+	if want[0] != _shades[0]:
+		look.set_casting(home, want[0])
+	if want[1] != _shades[1]:
+		look.set_casting(crab, want[1])  # The home is on its back, so that goes along.
+		if want[1] and not want[0]:
+			look.set_casting(home, false)
+	_shades = want
 
 
 func time() -> float:
@@ -472,7 +525,7 @@ func _aim_view(dt: float) -> void:
 		view.follow(dt, crab.yaw(), base * Vector3(-2.0, 4.6, 7.0))
 	elif mode == Mode.LOOKING:
 		if _touches.is_empty() and not postcards.is_open():
-			view.turn += dt * 0.012
+			view.turn += dt * 0.012 if not view.still else 0.0
 		view.follow(dt, crab.yaw(), base * Vector3(0, 7.5, 0))
 	elif mode == Mode.NAMING:
 		view.follow(dt, crab.yaw(), base * Vector3(0, 8.6, 6.5))
@@ -510,11 +563,11 @@ func _open_out(pace: float) -> void:
 
 ## One sharp drop of the camera, for something heavy landing.
 func knock(how_hard: float) -> void:
-	_knock = how_hard
+	_knock = how_hard if not view.still else 0.0
 
 
 func shake(seconds: float) -> void:
-	_shake = seconds
+	_shake = seconds if not view.still else 0.0
 
 
 ## A small tap in the hand. Phones' browsers don't allow it.
@@ -877,7 +930,7 @@ func _first_touch(at: Vector2) -> void:
 func _first_water(plant: Dictionary) -> void:
 	_water(plant)
 	await get_tree().create_timer(3.2).timeout
-	_shake = 2.4
+	shake(2.4)
 	sound.play("rumble")
 	crab.sit = 0.0
 	crab.drowsy = false
@@ -907,7 +960,7 @@ func turn_towards(world: Vector3) -> void:
 	var away: Vector3 = person.global_position - world
 	var base: float = shore.rotation.y if shore else crab.yaw()
 	var to: float = atan2(away.x, away.z) - base - View.SHOTS[view.shot].yaw
-	create_tween().tween_property(view, "turn", view.turn + wrapf(to - view.turn, -PI, PI), 0.9).set_trans(Tween.TRANS_SINE)
+	view.swing(to, 0.9)
 
 
 func _tend(plant: Dictionary) -> void:
@@ -1107,7 +1160,7 @@ func _on_happened(kind: String, id: String) -> void:
 				sound.play("chirp")
 		"standing":
 			if not travel.busy:
-				_shake = 0.8
+				shake(0.8)
 				sound.play("rumble")
 				hud.say("%s is standing up. It means to go to %s." % [sentence_name(), content.name_of(id)])
 		"left":
@@ -1119,7 +1172,7 @@ func _on_happened(kind: String, id: String) -> void:
 			travel.arrived()
 		"terrace":
 			home.open_terrace(id)
-			_shake = 1.5
+			shake(1.5)
 			sound.play("rumble")
 			hud.say("%s rubs its shell on a rock. Old crust falls away, and there is more room." % sentence_name(), 6.0)
 		"wonder":
@@ -1138,6 +1191,7 @@ func _start_whale() -> void:
 	_whale_hidden = false
 	_whale_yaw = crab.yaw() - 0.56 + PI * 0.5
 	sound.play("whale")
+	caption("whale")
 
 
 ## On the first journey, only a shadow. What made it comes later.
@@ -1224,20 +1278,33 @@ func _label_things() -> void:
 
 
 func open_settings() -> void:
-	var stats := "%d fps, %d draws, %dk triangles" % [Engine.get_frames_per_second(),
-		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0]
-	hud.open_settings(version_text(), {"sound": sound.on, "labels": hud.labels_on, "ideas": ideas_on, "friends": Apple.is_built_in(), "homes": backup.can()}, stats, _on_settings)
+	hud.open_settings(version_text(), {"sound": sound.on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(),
+		"testing": ProjectSettings.get_setting("shellbound/test_version", false), "homes": backup.can()}, _on_settings)
+
+
+func open_testing() -> void:
+	hud.open_testing({"friends": Apple.is_built_in()}, _on_settings)
 
 
 func _on_settings(what: String) -> void:
 	match what:
-		"sound", "labels", "ideas":
+		"sound", "labels", "ideas", "text", "still":
+			var value: Variant = false
 			match what:
 				"sound": sound.on = not sound.on
 				"labels": hud.labels_on = not hud.labels_on
 				"ideas": ideas_on = not ideas_on
-			sim.state.options = {"sound": sound.on, "labels": hud.labels_on, "ideas": ideas_on}
+			match what:
+				"sound": value = sound.on
+				"labels": value = hud.labels_on
+				"ideas": value = ideas_on
+				"text": value = Paper.SIZES[(Paper.nearest(text_size()) + 1) % Paper.SIZES.size()]
+				"still": value = not less_motion()
+			if not sim.state.has("options"):
+				sim.state.options = {}
+			sim.state.options[what] = value
 			sim.dirty = true
+			apply_wishes()
 			open_settings()
 		"name":
 			ask_name(func() -> void: pass)
@@ -1247,7 +1314,16 @@ func _on_settings(what: String) -> void:
 		"homes":
 			backup.open_page()
 		"credits":
-			hud.open_credits(open_settings)
+			look.stage.render_target_update_mode = SubViewport.UPDATE_DISABLED  # The page covers the world, so it rests.
+			hud.open_credits(func() -> void:
+				look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+				open_settings())
+		"testing":
+			open_testing()
+		"runs":
+			gauge.open_page(open_testing)
+		"back":
+			open_settings()
 		"skip":
 			skip(8.0)
 		"day":

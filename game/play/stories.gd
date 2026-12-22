@@ -631,7 +631,7 @@ func _look_out() -> void:
 	game.nipper.say(game.words.nipper.other_shell)
 	if game.mode == game.Mode.HOME:
 		game.turn_towards(_other.position)
-		create_tween().tween_property(game.view, "tilt", View.LIMITS.home[2] - View.SHOTS.home.pitch, 1.4).set_trans(Tween.TRANS_SINE)
+		game.view.ease_to({"tilt": View.LIMITS.home[2] - View.SHOTS.home.pitch}, 1.4)
 	await _wait(7.0)
 	say("other", 6.0)
 
