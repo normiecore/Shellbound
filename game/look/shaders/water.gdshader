@@ -1,6 +1,7 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
+render_mode unshaded, cull_disabled, shadows_disabled;
 
+#include "res://look/shaders/glaze.gdshaderinc"
 global uniform vec3 g_light;
 global uniform vec3 g_horizon;
 global uniform vec3 g_sea;
@@ -34,61 +35,71 @@ float whale(vec2 p) {
 	return smoothstep(0.35, -0.15, min(body, min(fin, tail))) * g_whale.w;
 }
 
+vec2 swell(vec2 p) {
+	const vec4 D[3] = vec4[3](vec4(0.92, 0.39, 9.0, 0.15), vec4(0.54, 0.84, 5.5, 0.10), vec4(0.98, -0.20, 3.4, 0.055));
+	vec2 o = vec2(0.0);
+	for (int i = 0; i < 3; i++) {
+		float k = 6.283 / D[i].z;
+		o += D[i].w * k * cos(dot(p, D[i].xy) * k + TIME * sqrt(k * 9.8) * 0.35 + 1.6 * sin(p.x * 0.09 + p.y * 0.13 + float(i) * 2.0)) * D[i].xy;
+	}
+	return o;
+}
+
 void fragment() {
 	vec2 p = world_pos.xz;
-	float away = distance(CAMERA_POSITION_WORLD, world_pos);
-	float beyond = max(away - g_fog.x, 0.0) + 10.0;
+	vec3 v = CAMERA_POSITION_WORLD - world_pos;
+	float away = length(v);
+	v /= away;
 	vec2 map = p / (2.0 * world_half) + 0.5;
 	float inside = step(abs(map.x - 0.5), 0.5) * step(abs(map.y - 0.5), 0.5);
 	float h = mix(-4.0, texture(depth_map, map).r * 5.0 - 4.0, inside);
-	vec3 a = texture(brush, p * 0.021 + vec2(TIME * 0.006, TIME * 0.003)).rgb;
-	vec3 b = texture(brush, p * vec2(0.05, 0.052) - vec2(TIME * 0.008, -TIME * 0.005)).rgb;
-	float far = clamp(beyond / 170.0, 0.0, 1.0);
-	float shallow = smoothstep(-3.4, -0.1, h + (a.b - 0.5) * 0.9);
+	vec4 a = texture(brush, p * 0.055 + vec2(TIME * 0.006, TIME * 0.004));
+	vec4 b = texture(brush, p * 0.17 + vec2(-TIME * 0.011, TIME * 0.008));
+	float near = exp(-away / 62.0);
+	vec2 t = (a.rg - 0.502) * 0.30 + (b.rg - 0.502) * 0.12;
+	vec2 g = swell(p) * 1.1 * near + t * (0.10 + 0.90 * near * near);
+	vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
 
 	float shade = g_whale.w > 0.0 ? whale(p) * 0.7 : 0.0;
 	vec2 from_crab = p - crab;
-	shade = max(shade, smoothstep(10.0, 5.5, length(from_crab + g_sun.xz / max(g_sun.y, 0.35) * 6.0)) * 0.5 * (1.0 - 0.5 * g_night));
+	shade = max(shade, smoothstep(10.0, 5.5, length(from_crab + g_sun.xz / max(g_sun.y, 0.35) * 6.0)) * 0.7 * (1.0 - 0.5 * g_night));
 	float rings = 0.0;
-	if (length(from_crab) < 26.0) {
+	if (dot(from_crab, from_crab) < 676.0) {
 		for (int i = 0; i < 6; i++) {
 			vec4 f = feet[i];
-			float d = length(p - f.xy);
-			float n = (b.r - 0.5) * 0.45;
-			rings = max(rings, smoothstep(0.22, 0.06, abs(d + n - 1.0 - f.z * 1.9)) * clamp(1.0 - f.z * 0.45, 0.0, 1.0) * f.w);
-			rings = max(rings, smoothstep(1.15, 0.8, d + n) * 0.8 * f.w);
+			float d = length(p - f.xy) + (b.b - 0.5) * 0.10;
+			rings = max(rings, smoothstep(0.13, 0.06, abs(d - 1.0 - f.z * 1.9)) * clamp(1.0 - f.z * 0.45, 0.0, 1.0) * f.w);
+			rings = max(rings, smoothstep(0.13, 0.08, abs(d - 0.95)) * f.w);
 		}
 	}
-	float lap = sin(TIME * 0.6 + a.b * 7.0);
-	float foam = smoothstep(0.10, 0.03, abs(h + 0.16 + 0.10 * lap + (b.r - 0.5) * 0.12)) + smoothstep(-0.07, 0.0, h)
-			+ 0.55 * smoothstep(0.07, 0.02, abs(h + 0.62 + 0.14 * lap + (b.r - 0.5) * 0.22));
-
-	vec3 view = normalize(CAMERA_POSITION_WORLD - world_pos);
-	vec3 bounce = reflect(-view, vec3(0.0, 1.0, 0.0));
-	float glint = max(dot(normalize(bounce * vec3(1.0, 0.55, 1.0)), normalize(g_sun * vec3(1.0, 0.55, 1.0))), 0.0);
-	vec3 col = mix(g_deep, g_sea, clamp(shallow + 0.30 * smoothstep(0.35, 0.75, a.b), 0.0, 1.0));
-	col = mix(col, g_top, 0.18 + 0.20 * (1.0 - view.y));
-	col *= 0.95 + 0.10 * b.r;
-	col = mix(col, g_sea, smoothstep(0.60, 0.70, b.b) * 0.28);
-	col = mix(col, g_cloud, smoothstep(0.76, 0.82, texture(brush, p * vec2(0.020, 0.075) + TIME * 0.005).g) * 0.03 * (1.0 - far));
-	col = mix(col, g_light * 1.05, step(0.74, texture(brush, p * vec2(0.10, 0.22) - TIME * 0.012).r * 0.62 + pow(glint, 26.0) * 0.38) * mix(0.13, 0.10, g_night));
-	col = mix(col, g_horizon, pow(far, 0.9) * 0.70);
-	col *= 1.0 - shade * 0.62;
-	for (int i = 0; i < 8; i++) {
+	float wander = sin(p.x * 0.110 + p.y * 0.050) + sin(p.y * 0.170 - p.x * 0.060 + 1.7) * 0.8 + sin(p.x * 0.230 + p.y * 0.290 + 4.0) * 0.35;
+	float stripe = 0.5 + 0.5 * sin((p.x * 0.75 + p.y * 0.5) * 0.72 + wander * 2.0 + TIME * 0.06);
+	vec3 col = mix(lin(g_deep), lin(g_sea), smoothstep(-3.6, -0.3, h + (a.b - 0.5) * 0.6));
+	col = mix(col, lin(g_cloud), smoothstep(0.935, 0.985, stripe + (b.b - 0.5) * 0.03) * exp(-away / 150.0));
+	vec3 sun = normalize(g_sun);
+	col *= (0.62 + 0.55 * max(dot(n, sun), 0.0)) * mix(vec3(1.0), vec3(0.42, 0.42, 0.55), shade);
+	vec3 r = reflect(-v, n);
+	r.y = abs(r.y) + 0.01;
+	vec3 sky = mix(lin(g_horizon), lin(g_top), smoothstep(0.0, 0.7, r.y));
+	vec3 k = vec3(crab.x, 6.0, crab.y) - world_pos;  // A soft dark stand-in for the crab's reflection.
+	sky = mix(sky, lin(g_deep) * 0.7 + vec3(0.03, 0.008, 0.006), smoothstep(1.05, 0.72, length(k - r * max(dot(k, r), 0.0)) / 8.0) * 0.9);
+	col = mix(col, sky, 0.045 + 0.95 * (0.02 + 0.98 * pow(1.0 - max(dot(n, v), 0.0), 5.0)));
+	col += lin(g_light) * pow(max(dot(n, normalize(sun + v)), 0.0), 420.0) * mix(0.5, 3.0, smoothstep(0.25, 0.7, sun.y)) * (1.0 - shade);
+	for (int i = 0; i < 4 && g_night > 0.0; i++) {
 		if (lamps[i].w <= 0.0) break;
-		float d = distance(p, lamps[i].xz);
-		col += vec3(1.0, 0.62, 0.28) * lamps[i].w * g_night * exp(-d * d * 0.03) * (0.10 + 0.4 * smoothstep(0.5, 0.75, b.g));
+		vec3 to = lamps[i].xyz - world_pos;
+		float d = dot(to, to);
+		if (d > 250.0) continue;
+		col += vec3(1.0, 0.45, 0.14) * lamps[i].w * g_night * exp(-d * 0.02) * (0.03 + 2.5 * pow(max(dot(n, normalize(normalize(to) + v)), 0.0), 90.0));
 	}
 	float d_glow = distance(p, glow_at.xy);
-	col += vec3(0.16, 0.62, 0.75) * glow_at.z * g_night * exp(-d_glow * d_glow * 0.004) * (0.12 + smoothstep(0.52, 0.72, b.g + 0.12 * lap));
-
-	float alpha = mix(mix(0.66, 0.95, smoothstep(12.0, 36.0, length(from_crab))), 0.45, smoothstep(-2.0, 0.0, h));
-	float white = clamp(max(foam * (1.0 - far), rings), 0.0, 1.0) * 0.92;
-	col = mix(col, mix(vec3(1.0, 0.99, 0.95), g_light * 0.8 + 0.1, 0.35 + 0.5 * g_night), white);
-	alpha = max(max(alpha, white), smoothstep(10.0, 40.0, beyond));
-	col = mix(col, g_horizon, (1.0 - exp(-max(away - g_fog.x - 20.0, 0.0) * g_fog.y)) * 0.92);
-	col = max(col, 0.0);
-	if (!OUTPUT_IS_SRGB) col = mix(pow((col + 0.055) / 1.055, vec3(2.4)), col / 12.92, lessThan(col, vec3(0.04045)));
+	col += vec3(0.02, 0.34, 0.52) * glow_at.z * g_night * exp(-d_glow * d_glow * 0.004) * (0.12 + smoothstep(0.52, 0.72, b.b));
+	col = clamp(col * 1.05, 0.0, 1.0);
+	col = mix(12.92 * col, 1.055 * pow(max(col, vec3(1e-6)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, col));
+	float lap = sin(TIME * 0.6 + a.b * 7.0);
+	float foam = smoothstep(0.14, 0.05, abs(h + 0.20 + 0.10 * lap)) + smoothstep(-0.07, 0.0, h) + 0.6 * smoothstep(0.05, 0.02, abs(h + 0.75 + 0.14 * lap));
+	col = mix(col, mix(vec3(0.95, 0.97, 0.94), g_light * 0.55, g_night), clamp(max(foam * smoothstep(190.0, 60.0, away), rings), 0.0, 1.0) * 0.92);
+	col = mix(col, g_horizon, (1.0 - exp(-max(away - g_fog.x, 0.0) * g_fog.y * 1.3)) * 0.92);
+	if (!OUTPUT_IS_SRGB) col = lin(col);
 	ALBEDO = col;
-	ALPHA = alpha;
 }

@@ -27,22 +27,10 @@ void fragment() {
 		ALBEDO = floor_col;
 	} else {
 	vec2 az = vec2(atan(e.x, e.z), e.y);
-	// The brush repeats a whole number of times round the sky, and its slope ignores the jump behind the crab, so there is no seam.
-	vec2 dx = dFdx(az);
-	vec2 dy = dFdy(az);
-	dx.x -= TAU * round(dx.x / TAU);
-	dy.x -= TAU * round(dy.x / TAU);
-	vec2 wide = vec2(3.0 / TAU, 1.1);
-	vec2 fine = vec2(8.0 / TAU, 3.2);
-	vec3 a = textureGrad(brush, az * wide + vec2(TIME * 0.0015, 0.0), dx * wide, dy * wide).rgb;
-	vec3 b = textureGrad(brush, az * fine - vec2(TIME * 0.001, 0.0), dx * fine, dy * fine).rgb;
-	vec3 col = mix(g_horizon, g_top, smoothstep(0.0, 0.62, e.y + (a.r - 0.5) * 0.10));
-	float cloud = smoothstep(0.58, 0.72, a.b * 0.72 + b.b * 0.28 + (b.r - 0.5) * 0.12 - abs(e.y - 0.2) * 0.30);
-	float under = smoothstep(0.5, 0.8, textureGrad(brush, az * wide + vec2(TIME * 0.0015, 0.035), dx * wide, dy * wide).b);
-	col = mix(col, mix(g_cloud, mix(g_horizon, g_top, 0.45), under * 0.55), cloud * 0.85);
+	vec3 col = mix(g_horizon, g_top, smoothstep(0.0, 0.7, e.y));
 	float angle = acos(clamp(dot(e, normalize(g_sun)), -1.0, 1.0));
 	col += g_light * exp(-angle * angle * 9.0) * 0.20;
-	col = mix(col, mix(g_light, vec3(1.0), 0.55), smoothstep(0.075, 0.062, angle + (a.r - 0.5) * 0.008));
+	col = mix(col, mix(g_light, vec3(1.0), 0.55), smoothstep(0.075, 0.062, angle));
 	vec2 s = vec2(az.x * 26.0, e.y * 30.0);
 	vec2 id = floor(s);
 	float r = hash(id);

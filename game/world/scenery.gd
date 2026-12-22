@@ -8,6 +8,7 @@ static var _trees := {}
 static func tree(area: String) -> ArrayMesh:
 	if not _trees.has(area):
 		var m := MeshKit.new(4)
+		m.keep_shape = true
 		match area:
 			"beach": palm(m, Vector3.ZERO, 1.2)
 			"forest": broadleaf(m, Vector3.ZERO, 1.5)

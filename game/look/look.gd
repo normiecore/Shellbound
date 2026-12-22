@@ -1,16 +1,16 @@
 class_name Look
 extends Node3D
-## The painted look: palettes, light, sky, sea and the brush filter. Game code only calls the functions here, so the
+## The glazed pottery look: palettes, light, sky and sea. Game code only calls the functions here, so the
 ## style can change without touching the rules. Other look files: the shaders beside this one and the models/ folder.
 
 enum { TOP, HORIZON, LIGHT, SHADE, SEA, DEEP, CLOUD }
 
 ## Seven colours at each time of day: high sky, horizon, light, shade, shallow sea, deep sea, cloud.
 const PALETTES := {
-	"dawn": ["6a94bc", "f4d8bc", "ffe8cc", "7480a4", "4c8c90", "16485c", "fff1e2"],
-	"day": ["4a8cbc", "cfe2e4", "fff6e4", "66789c", "2f7f88", "0b3f55", "fdf8ec"],
-	"dusk": ["505c98", "f0b488", "ffd09c", "645c8c", "557c84", "16344f", "f4d0b0"],
-	"night": ["101830", "26384f", "90a0c4", "2c3450", "204858", "08182c", "36485c"],
+	"dawn": ["b9c4d6", "f3d6bc", "ffdfc0", "7480a4", "44589a", "2a3a78", "f4e0d0"],
+	"day": ["ccd4d4", "e8dfce", "fff3e0", "66789c", "33549a", "25407a", "dedacd"],
+	"dusk": ["7d7fae", "f0b492", "ffc48e", "645c8c", "42468c", "272c66", "eac0a8"],
+	"night": ["131c38", "2b3c60", "98aadc", "2c3450", "1a2c5c", "0c173a", "4a5f90"],
 }
 ## The light blends between these hours of the player's own day.
 const HOURS := [[0.0, "night"], [4.6, "night"], [6.0, "dawn"], [8.5, "day"], [16.0, "day"], [18.3, "dusk"], [19.4, "dusk"],
@@ -30,7 +30,7 @@ var tall := ShaderMaterial.new()  ## The same paint, for things ashore that sink
 var water := ShaderMaterial.new()
 var stage := SubViewport.new()  ## The world is drawn into this picture. The camera lives in it.
 var finish := ShaderMaterial.new()
-var brush: Texture2D
+var brush: Texture2D  ## Glaze unevenness: slope in red and green, fine height in blue, broad patches in alpha.
 var night := 0.0
 var _dusk := 0.0
 var _sun := DirectionalLight3D.new()
@@ -45,7 +45,7 @@ var _whale_paint: ShaderMaterial
 
 
 func _ready() -> void:
-	brush = load("res://look/tex/brush.png")
+	brush = load("res://look/tex/glaze.png")
 	for pair: Array in [[paint, "paint"], [water, "water"], [finish, "finish"]]:
 		pair[0].shader = load("res://look/shaders/%s.gdshader" % pair[1])
 		pair[0].set_shader_parameter("brush", brush)
@@ -54,7 +54,8 @@ func _ready() -> void:
 		variant.code = paint.shader.code.replace("// VARIANT HERE", "#define " + pair[1])
 		pair[0].shader = variant
 		pair[0].set_shader_parameter("brush", brush)
-	water.render_priority = 1
+		pair[0].set_shader_parameter("speck", load("res://look/tex/speck.png"))
+	paint.set_shader_parameter("speck", load("res://look/tex/speck.png"))
 	_whale_paint = paint.duplicate()
 	_whale_paint.set_shader_parameter("bend", 0.55)
 	_whale_paint.set_shader_parameter("brush_scale", 0.05)

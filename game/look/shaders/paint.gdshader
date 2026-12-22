@@ -1,9 +1,12 @@
 shader_type spatial;
-// Gouache on solid things: three soft steps of light, broken up by brush marks.
+// Glazed pottery on solid things: soft stored light, sun with shadows, a clear shiny coat and clay specks.
 // VARIANT HERE
 render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 
+#include "res://look/shaders/glaze.gdshaderinc"
 global uniform vec3 g_light;
+global uniform vec3 g_top;
+global uniform vec3 g_sun;
 global uniform vec3 g_shade;
 global uniform vec3 g_horizon;
 global uniform vec3 g_sea;
@@ -14,7 +17,17 @@ global uniform vec2 g_fog;
 global uniform vec4 g_tone;  // Shadow depth, colour strength in light, dark edges, colour strength in shade.
 uniform vec4 lamps[8];  // x, y, z and brightness of the nearest lamps.
 
-uniform sampler2D brush : repeat_enable, filter_linear_mipmap;
+uniform sampler2D brush : repeat_enable, filter_linear_mipmap;  // Slope in red and green, fine height in blue, broad patches in alpha.
+uniform sampler2D speck : repeat_enable, filter_linear_mipmap;
+#define KEY (lin(g_light) * mix(1.12, 0.30, g_night))
+#define sky_lo lin(g_horizon)
+#define sky_hi lin(g_top)
+#define sea_ lin(g_deep)
+varying vec3 soft;  // Light from all round, times how open the point is to the sky.
+varying float open_;
+varying vec2 lamp_;  // Lamplight at this point, and which way it mostly comes from.
+varying vec3 lamp_way;
+varying vec3 albedo_;
 uniform float bend = 0.0;  // Whale body motion.
 uniform float brush_scale = 0.16;
 instance uniform float flash = 0.0;  // Brightens a thing for a moment when it is touched.
@@ -66,6 +79,30 @@ void vertex() {
 	}
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	open_ = COLOR.a;
+	float up = world_normal.y * 0.5 + 0.5;
+	float day = 1.0 - g_night;
+	vec3 key_ = KEY;
+	soft = (mix(sky_lo * vec3(0.44, 0.40, 0.38), sky_hi * 0.35 + vec3(0.18, 0.24, 0.34) * mix(0.35, 1.0, day), up) * open_ * open_ + key_ * 0.06) * mix(2.3, 1.0, day);
+	albedo_ = lin(clamp(COLOR.rgb, 0.0, 1.0));
+	albedo_ = max(mix(vec3(dot(albedo_, vec3(0.3, 0.59, 0.11))), albedo_, 1.22), vec3(0.0)) * 0.80 + max(COLOR.rgb - 1.0, 0.0) * 4.0;
+	lamp_ = vec2(0.0);
+	lamp_way = vec3(0.0, 1.0, 0.0);
+	if (g_night > 0.0) {
+		vec3 way = vec3(0.0, 0.001, 0.0);
+		for (int i = 0; i < 6; i++) {
+			if (lamps[i].w <= 0.0) break;
+			vec3 to = lamps[i].xyz - world_pos;
+			float d2 = dot(to, to);
+			if (d2 > 60.0) continue;
+			to *= inversesqrt(d2);
+			float near = lamps[i].w * exp(-d2 * 0.10);
+			lamp_.x += near * (0.35 + 0.65 * abs(dot(world_normal, to)) * step(-0.12, dot(world_normal, to)));
+			lamp_.y += near;
+			way += near * to;
+		}
+		lamp_way = way;
+	}
 	away = length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
 }
 
@@ -80,62 +117,76 @@ float whale(vec2 p) {
 }
 
 void fragment() {
-	base = COLOR.rgb;
-	if (ghost > 0.5) base = mix(base, vec3(1.0, 0.97, 0.85), 0.45);
-	if (ghost < -0.5) base = mix(base, vec3(0.85, 0.35, 0.3), 0.6);
+	base = albedo_;
+	if (ghost > 0.5) base = mix(base, vec3(0.80, 0.76, 0.56), 0.45);
+	if (ghost < -0.5) base = mix(base, vec3(0.70, 0.05, 0.03), 0.6);
 	ALBEDO = vec3(1.0);
 	ROUGHNESS = 1.0;
 }
 
+vec3 around(vec3 r, float day, vec3 key_) {  // What the glaze reflects: sky above, sea below, one broad window of light.
+	vec3 o = mix(sea_ * 0.6 + vec3(0.02, 0.01, 0.008) * day, mix(sky_lo, sky_hi, smoothstep(0.0, 0.7, r.y)), smoothstep(-0.14, 0.08, r.y));
+	vec3 u = normalize(vec3(g_sun.z, 0.25, -g_sun.x));
+	vec2 q = vec2(dot(r, u), r.y);
+	return o + vec3(3.4, 3.3, 3.1) * key_ * smoothstep(0.36, 0.24, abs(q.x - 0.55)) * smoothstep(0.30, 0.18, abs(q.y - 0.58));
+}
+
 void light() {
 #ifdef JOINED
-	vec2 uv = marks * brush_scale;
+	vec2 uv = marks;
 #else
-	vec2 uv = (object_pos.xz + object_pos.y * vec2(0.55, 0.83)) * brush_scale;
+	vec2 uv = object_pos.xz + object_pos.y * vec2(0.55, 0.83);
 #endif
-	float mark = texture(brush, uv).r;
+	mat3 turn = mat3(INV_VIEW_MATRIX);
+	vec3 v = turn * VIEW;
+	vec3 sun = turn * LIGHT;
+	vec3 n = normalize(world_normal);
+	if (dot(n, v) < -0.12) n = -n;
+	float leaf = step(0.0001, extra.x) * (1.0 - step(0.5, bend));
+	float day = 1.0 - g_night;
+	vec3 key_ = KEY;
+	float fill = clamp(-extra.y - 2.0, 0.0, 1.0);  // Keeps faces readable in shade.
 	float over = bend > 0.0 || g_whale.w <= 0.0 ? 1.0 : 1.0 - whale(world_pos.xz) * 0.85;
-	float up = world_normal.y * 0.5 + 0.5;
-	float fill = max(-extra.y - 2.0, 0.0);  // Keeps faces readable in shade.
-	vec3 paint = base * (0.90 + 0.20 * mark);
-	float green = smoothstep(0.02, 0.16, paint.g - max(paint.r, paint.b) + 0.02);
-	paint = mix(paint, paint * vec3(0.88, 0.95, 0.90), green);
-	float open = ATTENUATION;
+	vec3 al = base;
+	float coat = 1.0 - 0.5 * leaf - fill * 0.8;
+	if (extra.y < -1.5 && extra.y > -2.0) coat = 0.12;  // Lawns and sand are left matt.
+	float shadow = ATTENUATION;
 #ifdef LAND
-	vec2 there = world_pos.xz + slant * 6.0;
-	vec2 leaves = texture(tree_shade, (there + (mark - 0.5) * 1.6) / shade_half * 0.5 + 0.5).rg;
-	float trunk = texture(tree_shade, world_pos.xz / shade_half * 0.5 + 0.5).g;
-	open = 1.0 - max(smoothstep(0.25, 0.6, leaves.r) * 0.75, trunk * 0.8);
+	uv *= 0.25;
+	coat = 0.22;
 #endif
-	float t = min(dot(NORMAL, LIGHT) * 0.55 + 0.5, mix(0.30, 1.0, open)) + (mark - 0.5) * 0.10;
-	float lit = max(smoothstep(0.34, 0.62, t) * 0.70 + smoothstep(0.70, 0.90, t) * 0.30, fill);
-	vec3 shade = g_shade * (0.62 + 0.55 * up) + vec3(0.10, 0.13, 0.03) * (1.0 - up);
-	vec3 col = paint * mix(shade, g_light * 1.05, lit * over);
-	float away_from_eye = 1.0 - max(dot(NORMAL, VIEW), 0.0);
-	float rim = away_from_eye * away_from_eye;
-	col += rim * rim * g_horizon * 0.16 * up * ATTENUATION;
-	if (lamps[0].w > 0.0 && g_night > 0.0) {
-		float glow = 0.0;
-		for (int i = 0; i < 6; i++) {
-			if (lamps[i].w <= 0.0) break;
-			vec3 to = lamps[i].xyz - world_pos;
-			float d2 = dot(to, to);
-			glow += lamps[i].w * exp(-d2 * 0.10) * (0.5 + 0.5 * max(dot(world_normal, to) * inversesqrt(d2), 0.0));
-		}
-		col += (paint * 0.85 + 0.03) * vec3(1.0, 0.66, 0.32) * min(glow, 1.4) * 1.25 * g_night;
+	if (fill < 0.5) {
+		vec4 h = texture(brush, uv * brush_scale * 1.9);
+		al *= mix(vec3(1.0), vec3(0.34, 0.24, 0.24), 0.28 * smoothstep(0.42, 0.72, h.a)) * (0.90 + 0.20 * h.b);
+		vec2 g = (h.rg - 0.502) * 0.06;
+		n = normalize(n - vec3(g.x, g.x * 0.55 + g.y * 0.83, g.y));
+		vec2 f = texture(speck, uv * 0.22).rg;
+		al = mix(al, vec3(0.06, 0.03, 0.02), smoothstep(0.74, 0.82, f.r) * step(0.72, f.g) * 0.8 * (1.0 - leaf));
+#ifdef LAND
+		vec2 leaves = texture(tree_shade, (world_pos.xz + slant * 6.0 + (h.b - 0.5) * 1.6) / shade_half * 0.5 + 0.5).rg;
+		float trunk = texture(tree_shade, world_pos.xz / shade_half * 0.5 + 0.5).g;
+		shadow = 1.0 - max(smoothstep(0.25, 0.6, leaves.r) * 0.75, trunk * 0.8);
+#endif
+	}
+	shadow *= over;
+	float nl = dot(n, sun), nv = max(dot(n, v), 0.0);
+	float dif = mix(max(nl, 0.0), clamp(nl * 0.65 + 0.35, 0.0, 1.0), max(leaf, fill));
+	vec3 col = al * (soft + key_ * dif * max(shadow, fill * 0.7));
+	col += al * al * vec3(1.7, 1.6, 0.5) * key_ * max(-nl, 0.0) * shadow * 0.8 * leaf;
+	float k = 1.0 - nv;
+	col = mix(col, around(reflect(-v, n), day, key_), (0.05 + 0.75 * k * k * k * k * k) * coat * mix(0.35, 1.0, open_));
+	float q = max(dot(n, normalize(sun + v)), 0.0);
+	col += key_ * (pow(q, 900.0) * 9.0 + pow(q, 90.0) * 0.35) * coat * shadow;
+	if (lamp_.y > 0.002) {
+		float shine = pow(max(dot(n, normalize(normalize(lamp_way) + v)), 0.0), 120.0);
+		col += (al * lamp_.x + coat * 0.8 * lamp_.y * shine) * vec3(1.0, 0.50, 0.18) * 1.7 * g_night;
 	}
 	float dark = smoothstep(0.1, 0.7, g_night);
-	if (extra.y > 0.0) col = mix(col, vec3(1.0, 0.80, 0.42), extra.y * dark);
-	if (extra.y < 0.0 && extra.y > -1.5) col = mix(col, vec3(0.42, 0.86, 0.96), -extra.y * dark);
-	col *= 1.0 - g_tone.z * smoothstep(0.55, 0.95, away_from_eye) * (1.0 - 0.6 * fill);
-	col = pow(max(col, 0.0), vec3(g_tone.x)) * 1.06;
-	col = mix(vec3(dot(col, vec3(0.3, 0.55, 0.15))), col, mix(g_tone.w, g_tone.y, lit));
+	if (extra.y > 0.0) col = mix(col, vec3(1.6, 0.85, 0.24), extra.y * dark);
+	if (extra.y < 0.0 && extra.y > -1.5) col = mix(col, vec3(0.16, 0.75, 1.0), -extra.y * dark);
+	if (world_pos.y < 0.0) col = mix(col, sea_, clamp(-world_pos.y * 0.55, 0.0, 0.85));
+	col = tone(col);
 	col = mix(col, vec3(1.0, 0.97, 0.88), flash * 0.6);
-	if (world_pos.y < 0.0) col = mix(col, mix(g_sea, g_deep, clamp(-world_pos.y * 0.3, 0.0, 1.0)), clamp(-world_pos.y * 0.6, 0.0, 1.0) * 0.85);
-	col *= 1.0 - 0.45 * g_night * smoothstep(g_fog.x - 14.0, g_fog.x + 16.0, away);  // The far shore stays quiet at night.
 	col = mix(col, g_horizon, (1.0 - exp(-max(away - g_fog.x, 0.0) * g_fog.y)) * 0.92);
-	// Lit colours are turned back to linear, because the renderer encodes them for the screen itself. The sea and
-	// sky are unlit and are not encoded. Leaving this out makes land and crab look washed out.
-	col = clamp(col, 0.0, 1.0);
-	DIFFUSE_LIGHT = mix(col / 12.92, pow((col + 0.055) / 1.055, vec3(2.4)), step(0.04045, col));
+	DIFFUSE_LIGHT = lin(clamp(col, 0.0, 1.0));  // The renderer encodes lit colours for the screen itself.
 }

@@ -128,7 +128,9 @@ func build(look: Look, id: String) -> void:
 	place = id
 	transform = Island.landing(id)
 	var m := MeshKit.new(hash(id) % 1000)
+	m.glow = -1.75  # Matt ground.
 	_ground(m)
+	m.glow = 0.0
 	_tall = MeshKit.new(hash(id) % 1000 + 1)
 	call("_dress_" + id, m)
 	_contact.finish()
