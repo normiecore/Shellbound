@@ -5,6 +5,11 @@ name: TestFlight
 # the "testflight" label to an open pull request to try that version. Setup is in docs/TESTFLIGHT.md.
 on:
   workflow_dispatch:
+    inputs:
+      status_only:
+        description: Only report what Apple has done with recent builds
+        type: boolean
+        default: false
   pull_request:
     types: [labeled]
 
@@ -26,10 +31,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: python3 scripts/check_apple_setup.py
+      - if: inputs.status_only
+        run: python3 scripts/testflight_status.py
 
   upload:
     name: Build, sign and upload
     needs: preflight
+    if: ${{ !inputs.status_only }}
     runs-on: xcode-27
     timeout-minutes: 45
     # On the job, so skipped runs from other labels never replace a waiting upload.

@@ -52,7 +52,17 @@ def token():
     return message + "." + b64(raw_signature(result.stdout))
 
 
-def main():
+def reason(error):
+    """Apple's own explanation, which tells a pending agreement from a key without enough access."""
+    try:
+        problems = json.load(error)["errors"]
+        return " ".join(f"[{item.get('code')}] {item.get('title', '')} {item.get('detail', '')}" for item in problems)
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return "no reason given."
+
+
+def connect():
+    """Returns a function that calls App Store Connect: call(path) reads, call(path, body) creates."""
     missing = [name for name in SECRETS if not os.environ.get(name)]
     if missing:
         fail("Missing repository secrets: " + ", ".join(missing) + ".")
@@ -67,16 +77,25 @@ def main():
             with urllib.request.urlopen(request, timeout=45) as response:
                 return json.load(response)
         except urllib.error.HTTPError as error:
-            fail(f"Apple answered {error.code}. Check the three ASC_ secrets, that the key has the Admin role, "
-                 "and that no agreement is waiting in App Store Connect.")
+            fail(f"Apple refused {request.get_method()} {path.split('?')[0]} with {error.code}: {reason(error)}")
 
+    return call
+
+
+def find_app(call):
+    apps = call("apps?" + urllib.parse.urlencode({"filter[bundleId]": BUNDLE}))["data"]
+    return next((app["id"] for app in apps if app["attributes"]["bundleId"] == BUNDLE), None)
+
+
+def main():
+    call = connect()
     # The filter also matches longer IDs that start the same way, so compare exactly.
     found = call("bundleIds?" + urllib.parse.urlencode({"filter[identifier]": BUNDLE}))["data"]
     if not any(item["attributes"]["identifier"] == BUNDLE for item in found):
         call("bundleIds", {"data": {"type": "bundleIds", "attributes": {
             "identifier": BUNDLE, "name": "Shellbound", "platform": "IOS"}}})
         print("Registered bundle ID " + BUNDLE)
-    if not call("apps?" + urllib.parse.urlencode({"filter[bundleId]": BUNDLE}))["data"]:
+    if not find_app(call):
         fail(f"The bundle ID {BUNDLE} is ready, but there is no app record yet. In App Store Connect choose "
              "Apps > + > New App and pick that bundle ID, then run this again.")
     print("Apple setup is ready")
