@@ -1,0 +1,386 @@
+class_name Backup
+extends Node
+## Keeps copies of the home in the player's own iCloud, and brings one back on a new phone. It never holds up play: with
+## no signal, no iCloud or no iPhone the game is just as it was. The rules are in home_copies.gd.
+##
+## Off until it has been seen to work on real phones, unless the player turns it on in Settings > Homes.
+## `shellbound/home_backup` in project.godot is what it is before they choose.
+
+const EVERY := 600.0  ## Seconds between copies while playing. One is always made when the game is put away.
+const ASK_WITHIN := 90.0  ## A question about another home comes near the start or waits for next time.
+const QUIET := 20.0 * 3600.0  ## After "Decide later".
+const SPARES := 10  ## Homes that were swapped out, kept on this phone.
+const PAGE := 4
+
+var game: Node
+var apple: Node  ## Null where there is no iCloud.
+var copies := HomeCopies.new()
+var on := false
+var told_full := false
+var last_kept := 0  ## When the last copy was handed to iCloud.
+var _notes := {}
+var _since := 0
+var _looked := false  ## What iCloud has is known. After a new install it may still be on its way.
+var _ask := {}
+var _asked := false
+var _open_for := 0.0
+var _changed := false
+var _on_purpose := false  ## The player asked to start again, so there is no lost home to look for.
+var _page: Node  ## Settings > Homes, while it is on the screen.
+var _next := EVERY
+
+
+func _init(main: Node) -> void:
+	game = main
+
+
+func _ready() -> void:
+	if apple == null and Apple.is_built_in():
+		apple = Apple.new()
+	if apple:
+		add_child(apple)
+		apple.happened.connect(_on_apple)
+
+
+func can() -> bool:
+	return apple != null
+
+
+# --- What the game tells it ---------------------------------------------------------------------------------------
+
+
+## The game has opened or come back. `state` is the home as it was last left, or nothing.
+func opened(state: Dictionary) -> void:
+	if not can():
+		return
+	_read_notes()
+	if state.is_empty() and not _on_purpose:
+		copies.began_again()
+		copies.fresh = true
+	_on_purpose = false
+	_since = 0 if state.is_empty() else HomeCopies.played_at(state)
+	_ask = {}
+	_asked = Time.get_unix_time_from_system() < float(_notes.get("quiet_until", 0.0))
+	_open_for = 0.0
+	_write_notes()
+	_look()
+
+
+func saved(changed: bool) -> void:
+	_changed = _changed or changed
+
+
+func put_away() -> void:
+	if _changed:
+		_keep()
+
+
+## Called once the old home is gone and before the new one is saved.
+func began_again() -> void:
+	if can():
+		_on_purpose = true
+		copies.began_again()
+		_write_notes()
+
+
+# --- iCloud -------------------------------------------------------------------------------------------------------
+
+
+func _look(even_if_off := false) -> void:
+	if on or even_if_off:
+		apple.ask("all_kept", {"starts": HomeCopies.STARTS})
+
+
+func _on_apple(event: Dictionary) -> void:
+	match event.get("e"):
+		"all_kept":
+			_looked = true
+			copies.found(event.all)
+			if on:
+				_think()
+			if is_instance_valid(_page) and _page == game.hud._sheet:
+				open_page(false)
+		"kept_changed":
+			if event.why == "full":
+				told_full = true
+			else:
+				_look()
+
+
+## A copy worth asking about is remembered, so that closing the game without answering doesn't lose the question.
+func _think() -> void:
+	_ask = {} if _asked else copies.to_ask(_since)
+	if not _ask.is_empty() and copies.waiting.get(_ask.writer) != _ask.at:
+		copies.waiting[_ask.writer] = _ask.at
+		_write_notes()
+
+
+func _keep() -> void:
+	if not on or not can() or not _looked or game.mode == game.Mode.LOADING or not game.sim.seen("water"):
+		return
+	var copy := copies.wrap(game.sim.state, _this_phone())
+	var text := JSON.stringify(copy)
+	var remove: Variant = copies.to_remove(copy, text.length())
+	told_full = remove == null
+	if told_full:
+		return
+	for key: String in remove:
+		apple.ask("forget", {"key": key})
+		copies.all.erase(key)
+	var key := HomeCopies.key_of(copy)
+	if not apple.ask("keep", {"key": key, "text": text}):
+		return
+	copy.size = text.length()
+	copies.all[key] = copy
+	last_kept = copy.at
+	_changed = false
+	_next = EVERY
+	_write_notes()
+
+
+func _process(dt: float) -> void:
+	if not on or not can():
+		return
+	_open_for += dt
+	_next -= dt
+	if _next <= 0.0:
+		_next = EVERY
+		if _changed:
+			_keep()
+	if not _ask.is_empty() and not _asked and (copies.fresh or _open_for < ASK_WITHIN) and _is_calm():
+		_asked = true
+		_ask_about(_ask)
+
+
+## Nothing else is being said, carried, made or watched.
+func _is_calm() -> bool:
+	if game.hud.is_open() or game.hud.cloth.open or game.cover.visible:
+		return false
+	if game.mode == game.Mode.WAKING:
+		return not game._watered
+	return game.mode == game.Mode.HOME and game.travel.untouched > 1.2 and not game.hands.busy() and not game.chores.busy() \
+			and not game.crab_is_moving() and game._close_for <= 0.0
+
+
+# --- Asking -------------------------------------------------------------------------------------------------------
+
+
+func _ask_about(copy: Dictionary) -> void:
+	var words: Dictionary = game.words.backup
+	var name := _name_of(copy)
+	if copies.fresh:
+		game.hud.open_choice(words.welcome_back % [name, _when(copy.at), copy.things], [
+			[words.open_that % name, take.bind(copy)], [words.start_new, _stay.bind(copy)], [words.later, _later]])
+	elif copy.get("home") == game.sim.state.get("save_id"):
+		game.hud.open_choice(words.same % [name, _phrase(copy.on), _when(copy.at), copy.things, _when(_since)], [
+			[words.from_there % copy.on, take.bind(copy)], [words.keep_this, _stay.bind(copy)], [words.later, _later]])
+	else:
+		game.hud.open_choice(words.which % [name, _phrase(copy.on), _when(copy.at), copy.things, _when(_since)], [
+			[words.open_that % name, take.bind(copy)], [words.keep_this, _stay.bind(copy)], [words.later, _later]])
+
+
+func _later() -> void:
+	_notes.quiet_until = Time.get_unix_time_from_system() + QUIET
+	_write_notes()
+	game.hud.close()
+
+
+func _stay(copy: Dictionary) -> void:
+	copies.stayed(copy)
+	_write_notes()
+	game.hud.close()
+	game.hud.say(game.words.backup.stayed)
+
+
+## Opens a copy in place of the home that is here, which is put by first. If anything goes wrong, nothing changes.
+func take(copy: Dictionary) -> void:
+	var state := HomeCopies.open(copy)
+	game.hud.close()
+	if state.is_empty():
+		game.hud.say(game.words.backup.broken)
+		return
+	game.save()
+	if game.sim.seen("water"):
+		if not _put_by(copies.wrap(game.sim.state, _this_phone())):
+			game.hud.say(game.words.backup.no_room)
+			return
+		_keep()
+	copies.opened(copy)
+	_write_notes()
+	if not game.save_file.write(state):
+		game.hud.say(game.words.backup.no_room)
+		return
+	game.swap_home(float(state.get("test_skip_seconds", 0.0)))
+	_asked = true
+	game.hud.say(game.words.backup.opened % _name_of(copy), 6.0)
+
+
+# --- Homes that were swapped out ----------------------------------------------------------------------------------
+
+
+func _put_by(copy: Dictionary) -> bool:
+	var folder := _spare_folder()
+	DirAccess.make_dir_recursive_absolute(folder)
+	var path := "%s/%d_%s.json" % [folder, copy.at, copy.writer]
+	var text := JSON.stringify(copy)
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(text)
+	file.close()
+	if FileAccess.get_file_as_string(path) != text:
+		return false
+	var there := Array(DirAccess.get_files_at(folder))
+	there.sort_custom(func(a: String, b: String) -> bool: return a.to_int() < b.to_int())
+	while there.size() > SPARES:
+		DirAccess.remove_absolute(folder + "/" + there.pop_front())
+	return true
+
+
+func spares() -> Array:
+	var out := []
+	for file in DirAccess.get_files_at(_spare_folder()) if DirAccess.dir_exists_absolute(_spare_folder()) else PackedStringArray():
+		var copy := HomeCopies.read(FileAccess.get_file_as_string(_spare_folder() + "/" + file))
+		if not copy.is_empty():
+			out.append(copy)
+	return out
+
+
+func _spare_folder() -> String:
+	return game.save_file.path.get_basename() + "_spares"
+
+
+# --- Settings > Homes ---------------------------------------------------------------------------------------------
+
+
+func open_page(look := true) -> void:
+	var words: Dictionary = game.words.backup
+	var say: String = words.off
+	if on:
+		say = words.full if told_full else (words.kept % _when(last_kept) if last_kept else words.not_yet)
+	var options := [[words.turn_off if on else words.turn_on, _switch], [words.others, open_list.bind(0)]]
+	if not on and not copies.all.is_empty():
+		options.append([words.delete, _ask_delete])
+	options.append([words.back, game.open_settings])
+	game.hud.open_choice(say, options)
+	_page = game.hud._sheet
+	if look:
+		_look(true)
+
+
+func _switch() -> void:
+	on = not on
+	_notes.on = on
+	_changed = true
+	_write_notes()
+	if on:
+		_notes.quiet_until = 0
+		_looked = false
+		_asked = false
+		_open_for = 0.0
+	open_page()
+
+
+## Every home that could be opened, newest first. The one that is open now is left out.
+func homes() -> Array:
+	var out := {}
+	for copy: Dictionary in copies.all.values() + spares():
+		if copy.writer != copies.writer or copy.at < (copies.newest().get(copies.writer, copy) as Dictionary).at:
+			out["%s %d" % [copy.writer, copy.at]] = copy
+	var list := out.values()
+	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at > b.at)
+	return list
+
+
+func open_list(from: int) -> void:
+	var words: Dictionary = game.words.backup
+	var list := homes()
+	var options := []
+	for copy: Dictionary in list.slice(from, from + PAGE):
+		options.append(["%s, %s" % [_name_of(copy), _when(copy.at)], _confirm.bind(copy, from)])
+	if list.size() > from + PAGE:
+		options.append([words.more, open_list.bind(from + PAGE)])
+	options.append([words.back, open_page if from == 0 else open_list.bind(maxi(0, from - PAGE))])
+	game.hud.open_choice(words.list if not list.is_empty() else words.none, options)
+
+
+func _confirm(copy: Dictionary, from: int) -> void:
+	var words: Dictionary = game.words.backup
+	if not HomeCopies.can_open(copy):
+		game.hud.open_choice(words.too_new, [[words.back, open_list.bind(from)]])
+		return
+	game.hud.open_choice(words.confirm % [_name_of(copy), _when(copy.at), _phrase(copy.on), copy.things],
+			[[words.open_it, take.bind(copy)], [words.back, open_list.bind(from)]])
+
+
+func _ask_delete() -> void:
+	var words: Dictionary = game.words.backup
+	game.hud.open_choice(words.delete_sure, [[words.delete_yes, func() -> void:
+		for key: String in copies.all:
+			apple.ask("forget", {"key": key})
+		copies.all.clear()
+		last_kept = 0
+		_write_notes()
+		open_page()], [words.back, open_page]])
+
+
+# --- Words --------------------------------------------------------------------------------------------------------
+
+
+static func _this_phone() -> String:
+	return "iPad" if OS.get_model_name().begins_with("iPad") else "iPhone"
+
+
+static func _phrase(on_what: String) -> String:
+	return "on an " + (on_what if on_what in ["iPad", "iPhone"] else "iPhone")
+
+
+func _name_of(copy: Dictionary) -> String:
+	return copy.crab if copy.crab != "" else game.words.backup.unnamed
+
+
+func _when(at: int) -> String:
+	var zone := int(Time.get_time_zone_from_system().bias) * 60
+	var then := at + zone
+	var today := floori((Time.get_unix_time_from_system() + zone) / 86400.0)
+	var ago := today - floori(then / 86400.0)
+	var t := Time.get_datetime_dict_from_unix_time(then)
+	var hour := "%d:%02d" % [t.hour, t.minute]
+	if ago <= 0:
+		return "today at " + hour
+	if ago == 1:
+		return "yesterday at " + hour
+	if ago < 7:
+		return "%s at %s" % [["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][t.weekday], hour]
+	return "%d %s" % [t.day, ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][t.month]]
+
+
+# --- Notes, kept beside the save and never copied anywhere --------------------------------------------------------
+
+
+func _notes_path() -> String:
+	return game.save_file.path.get_basename() + "_backup.json"
+
+
+func _read_notes() -> void:
+	var json: Variant = JSON.parse_string(FileAccess.get_file_as_string(_notes_path())) if FileAccess.file_exists(_notes_path()) else {}
+	_notes = json if json is Dictionary else {}
+	copies.from_notes(_notes)
+	on = _notes.get("on", ProjectSettings.get_setting("shellbound/home_backup", false))
+	last_kept = int(_notes.get("last_kept", 0))
+	# A phone set up from another's backup has the same notes. Apple's ID for the phone tells them apart; it stays here.
+	var phone := OS.get_unique_id()
+	if _notes.get("phone", phone) != phone:
+		copies.moved_phone()
+	_notes.phone = phone
+
+
+func _write_notes() -> void:
+	_notes.merge(copies.to_notes(), true)
+	_notes.last_kept = last_kept
+	var fresh := _notes_path() + ".new"
+	var file := FileAccess.open(fresh, FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify(_notes))
+		file.close()
+		DirAccess.rename_absolute(fresh, _notes_path())

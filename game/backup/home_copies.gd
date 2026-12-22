@@ -1,0 +1,202 @@
+class_name HomeCopies
+extends RefCounted
+## The rules for copies of a home: what one holds, when to ask about one from another phone, and which old ones may go.
+## Knows nothing of Apple or of the screen.
+##
+## Every phone writes under its own name and never over another's. The name changes when a different home is opened on
+## that phone, so one name is one unbroken line of play, and going back to Monday's copy cannot replace Thursday's.
+## `came_from` lists the names a home was carried on from.
+
+const STARTS := "home_"
+const DAYS := 7  ## The last copy of each of this many days is kept.
+const ROOM := 700000  ## Of the 1 MB Apple gives the whole game.
+const CAN_READ := 1  ## The newest save_version this build can open.
+const TOP := 40  ## Names remembered in came_from.
+
+var writer := ""
+var came_from := []
+var known := {}  ## Writer to the time of its newest copy that has been dealt with.
+var left := []  ## Writers whose home the player chose not to open. Not asked about again; still in Settings.
+var waiting := {}  ## Writer to time: newer than the home here, and the player has not answered yet.
+var fresh := false  ## This home was begun with none on the phone, so an older one elsewhere may be the real one.
+var all := {}  ## Key to copy, for everything found in iCloud.
+
+
+static func new_name() -> String:
+	return Crypto.new().generate_random_bytes(5).hex_encode()
+
+
+## When a home was last played, by the real clock. The test menu's skipped hours don't count.
+static func played_at(state: Dictionary) -> int:
+	return int(state.get("last_seen_utc", 0.0)) - int(state.get("test_skip_seconds", 0.0))
+
+
+# --- One copy -----------------------------------------------------------------------------------------------------
+
+
+func wrap(state: Dictionary, on: String) -> Dictionary:
+	return {"writer": writer, "came_from": came_from.duplicate(), "at": played_at(state), "on": on,
+		"home": str(state.get("save_id", "")), "crab": str(state.crab.get("name", "")),
+		"things": state.home.items.size() + state.home.plants.size(), "save_version": int(state.save_version),
+		"save": Party.pack(state)}
+
+
+## Anything not whole is nothing.
+static func read(text: String) -> Dictionary:
+	var json := JSON.new()
+	if json.parse(text) != OK or not json.data is Dictionary:
+		return {}
+	var copy: Dictionary = json.data
+	for part: String in ["writer", "on", "crab", "save"]:
+		if not copy.get(part) is String:
+			return {}
+	if copy.writer == "" or not copy.get("came_from") is Array:
+		return {}
+	for part: String in ["at", "things", "save_version"]:
+		if not copy.get(part) is float:
+			return {}
+		copy[part] = int(copy[part])
+	return copy
+
+
+static func open(copy: Dictionary) -> Dictionary:
+	return Party.unpack(copy.save) if can_open(copy) else {}
+
+
+static func can_open(copy: Dictionary) -> bool:
+	return int(copy.save_version) <= CAN_READ
+
+
+static func key_of(copy: Dictionary) -> String:
+	return "%s%s_%s" % [STARTS, copy.writer, Time.get_date_string_from_unix_time(copy.at).replace("-", "")]
+
+
+# --- All of them --------------------------------------------------------------------------------------------------
+
+
+func found(texts: Dictionary) -> void:
+	all.clear()
+	for key: String in texts:
+		var copy := read(str(texts[key]))
+		if key.begins_with(STARTS) and not copy.is_empty():
+			copy.size = str(texts[key]).length()
+			all[key] = copy
+
+
+func newest() -> Dictionary:
+	var out := {}
+	for copy: Dictionary in all.values():
+		if not out.has(copy.writer) or copy.at > out[copy.writer].at:
+			out[copy.writer] = copy
+	return out
+
+
+## The one copy worth asking about, or nothing. `since` is when the home on this phone was last played before now.
+func to_ask(since: int) -> Dictionary:
+	var best := {}
+	var last := newest()
+	for w: String in last:
+		var copy: Dictionary = last[w]
+		if w == writer or w in left or copy.at <= int(known.get(w, 0)) or not can_open(copy):
+			continue
+		if (fresh or waiting.has(w) or copy.at > since) and (best.is_empty() or copy.at > best.at):
+			best = copy
+	return best
+
+
+func _all_known() -> void:
+	var last := newest()
+	for w: String in last:
+		known[w] = last[w].at
+	waiting.clear()
+
+
+## The player opens this copy. What is written from now on goes under a new name.
+func opened(copy: Dictionary) -> void:
+	_all_known()
+	came_from = (copy.came_from + [copy.writer]).slice(-TOP)
+	left.erase(copy.writer)
+	writer = new_name()
+	fresh = false
+
+
+## The player stays with the home that is here.
+func stayed(copy: Dictionary) -> void:
+	for w: String in (newest().keys() if fresh else [copy.writer]):
+		if w != writer and w not in left:
+			left.append(w)
+	_all_known()
+	fresh = false
+
+
+## A new home was begun on purpose.
+func began_again() -> void:
+	_all_known()
+	came_from = []
+	writer = new_name()
+	fresh = false
+
+
+## This phone was set up from another one's backup, name and all. The other may still be in use under that name.
+func moved_phone() -> void:
+	came_from = (came_from + [writer]).slice(-TOP)
+	writer = new_name()
+
+
+# --- What may go --------------------------------------------------------------------------------------------------
+
+
+## Keys to remove so that `copy` can be kept: this home's days before the last seven, and earlier copies from the same
+## day. The newest from each phone stays, unless it is older than those days. Null if there is still no room for it.
+func to_remove(copy: Dictionary, size: int) -> Variant:
+	var out := []
+	var key := key_of(copy)
+	var ours := all.keys().filter(func(k: String) -> bool: return k != key and (all[k].writer == writer or all[k].writer in came_from))
+	ours.sort_custom(_newer)
+	var last := newest()
+	var days := {_day(copy): true}
+	for k: String in ours:
+		var day := _day(all[k])
+		if days.has(day):
+			if last[all[k].writer] != all[k]:
+				out.append(k)
+		elif days.size() >= DAYS:
+			out.append(k)
+		else:
+			days[day] = true
+	var total := size
+	for k: String in all:
+		if k != key and k not in out:
+			total += all[k].size
+	var spare := all.keys().filter(func(k: String) -> bool: return k != key and k not in out and last[all[k].writer] != all[k])
+	spare.sort_custom(_newer)
+	while total > ROOM and not spare.is_empty():
+		out.append(spare.pop_back())
+		total -= all[out[-1]].size
+	return out if total <= ROOM else null
+
+
+func _newer(a: String, b: String) -> bool:
+	return all[a].at > all[b].at
+
+
+static func _day(copy: Dictionary) -> String:
+	return Time.get_date_string_from_unix_time(copy.at)
+
+
+# --- Kept on this phone -------------------------------------------------------------------------------------------
+
+
+func to_notes() -> Dictionary:
+	return {"writer": writer, "came_from": came_from, "known": known, "left": left, "waiting": waiting, "fresh": fresh}
+
+
+func from_notes(notes: Dictionary) -> void:
+	writer = notes.get("writer", "")
+	came_from = notes.get("came_from", [])
+	known = notes.get("known", {})
+	left = notes.get("left", [])
+	waiting = notes.get("waiting", {})
+	fresh = notes.get("fresh", false)
+	if writer == "":
+		writer = new_name()

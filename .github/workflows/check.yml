@@ -34,6 +34,8 @@ jobs:
           "$godot" --headless --path game -s res://tests/friends_test.gd
           "$godot" --headless --path game -s res://tests/friends_page.gd 2>&1 | tee page.log
           ! grep -A8 "SCRIPT ERROR" page.log
+          "$godot" --headless --path game -s res://tests/backup_test.gd 2>&1 | tee backup.log
+          ! grep -A8 "SCRIPT ERROR" backup.log
           "$godot" --headless --path game -s res://tests/fit.gd  # Nobody and nothing goes through anything else.
           "$godot" --headless --path game -s res://tests/play_test.gd 2>&1 | tee play.log
           ! grep -A8 "SCRIPT ERROR" play.log  # A fault in a script does not stop the game, so it would pass unseen.
