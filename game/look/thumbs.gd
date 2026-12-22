@@ -19,8 +19,8 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		jobs[kind] = [[Scenery.pickup(kind).mesh()], 1.0, 0.25]
 	jobs.satchel = [[_satchel_mesh()], 1.0, 0.8]
 	jobs.settings = [[_notebook_mesh()], 0.85, 0.35]
-	for id: String in ["s_teapot", "s_steps", "s_hook"] + Berg.KEEPSAKES:
-		jobs[id] = [[FoodModels.keepsake(id)], 0.95 if id.begins_with("s_") else 0.55, {"s_teapot": 0.5, "s_steps": 0.3, "s_hook": 0.7}.get(id, 0.42)]
+	for id: String in ["s_teapot", "s_steps", "s_hook"] + FoodModels.FINDS + Berg.KEEPSAKES:
+		jobs[id] = [[FoodModels.keepsake(id)], 0.95 if id in ["s_teapot", "s_steps", "s_hook"] else 0.55, {"s_teapot": 0.5, "s_steps": 0.3, "s_hook": 0.7}.get(id, 0.42)]
 	for id: String in Kitchen.dishes():
 		jobs["dish:" + id] = [[FoodModels.bowl(id)], 0.50, 0.24]
 	for id: String in Wardrobe.garments():

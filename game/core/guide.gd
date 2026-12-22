@@ -16,6 +16,7 @@ static func ideas(sim: Sim, now: float) -> Array:
 		if sim.is_walking():
 			_add(out, "ride", "sky", {"place": sim.content.name_of(sim.state.crab.next_place)})
 		_first_things(sim, now, out)
+		_finds_at_home(sim, out)
 		_at_home(sim, now, out)
 		_later(sim, now, out)
 	return out
@@ -52,6 +53,7 @@ static func _ashore(sim: Sim, out: Array) -> void:
 		_add(out, "gather", "pickup", {}, gather)
 	if place == "long_sand" and (short <= 0 or sim.seen("made")) and "s_teapot" not in sim.state.secrets:
 		_add(out, "ring", "secret")
+	_stories(sim, place, out)
 	if pool != "" and not sim.been_to(pool):
 		_add(out, "pool", "path")
 	if place == "green_pool" and "s_steps" not in sim.state.secrets:
@@ -61,6 +63,32 @@ static func _ashore(sim: Sim, out: Array) -> void:
 	_add(out, "back" if sim.walked_in != "" else "climb", "crab")
 	if short <= 0 and lying > 0:
 		_add(out, "extra", "pickup")
+
+
+## What is going on at the headland and in the cove.
+static func _stories(sim: Sim, place: String, out: Array) -> void:
+	var chosen: Dictionary = sim.state.choices
+	var found: Array = sim.state.secrets
+	match place:
+		"grass_shoulder":
+			if "s_old_shell" not in found:
+				_add(out, "gap", "secret")
+			elif not chosen.has("c_garden"):
+				_add(out, "garden", "secret")
+		"sounding_caves":
+			if not sim.state.people.has("ines"):
+				_add(out, "ines", "ines")
+			if "s_marks" not in found:
+				_add(out, "stones", "spot:stone_2")
+			if sim.state.people.has("ines") and not chosen.has("c_stone"):
+				_add(out, "stone", "ines")
+		"washing_cove", "long_sand":
+			if place == "washing_cove" and not sim.state.people.has("nell"):
+				_add(out, "nell", "nell")
+			elif place == "washing_cove" and not chosen.has("c_boat") and Cove.nell_place(sim) == place:
+				_add(out, "boat", "nell")
+			if place == "washing_cove" and Tales.of(sim).sock == "" and int(sim.state.places[place].visits) > 1:
+				_add(out, "socks", "spot:socks")
 
 
 ## How many things to pick up before going home is a good idea. Never all of them: hunting for the last one is a chore.
@@ -119,6 +147,18 @@ static func _seed_words(sim: Sim) -> Dictionary:
 	return {"thing": sim.content.name_of(sim.state.bag.seeds.keys()[0]).to_lower()}
 
 
+## The old doorstep, and the sock that wants hanging up or has company.
+static func _finds_at_home(sim: Sim, out: Array) -> void:
+	if "terrace_3" in sim.state.home.terraces and "s_doorway" not in sim.state.secrets:
+		_add(out, "doorstep", "doorstep")
+	var sock: String = Tales.of(sim).sock
+	if sock == "held" or sock == "hung" and Tales.socks_at_home(sim) == 2:
+		for item: Dictionary in sim.state.home.items:
+			if item.id == "washing_line":
+				_add(out, "sock" if sock == "held" else "pair", "thing", {}, {"uid": int(item.uid)})
+				break
+
+
 # --- Any other time ---------------------------------------------------------------------------------------------------
 
 
@@ -173,6 +213,9 @@ static func _things_to_try(sim: Sim, out: Array) -> void:
 
 ## Something they could make now and never have. What an animal is waiting for comes first.
 static func next_to_make(sim: Sim) -> String:
+	for id: String in wanted_things(sim):
+		if sim.can_make(id):
+			return id
 	var had := {}
 	for thing: Dictionary in sim.state.home.items + sim.state.bag.stored_items:
 		had[thing.id] = true
@@ -183,10 +226,36 @@ static func next_to_make(sim: Sim) -> String:
 	return "" if can.is_empty() else can[0]
 
 
+## Where each animal is first met, so nobody hears about one they have never seen.
+const MET_AT := {"tree_frog": "river_mouth", "hawk_moths": "river_mouth", "water_dragon": "green_pool", "flying_fox": "green_pool", "penguin": "sounding_caves",
+	"gull": "washing_cove", "honeyeater": "grass_shoulder"}
+
+
+static func met(sim: Sim, id: String) -> bool:
+	return sim.been_to(MET_AT.get(id, "")) or id == "tree_frog" and sim.seen("nudged") or id == "hawk_moths" and sim.state.places.has("river_mouth")
+
+
+## What to make for the animals already met that have not come yet, one thing of each kind that is missing.
+static func wanted_things(sim: Sim) -> Array:
+	var out := []
+	for id: String in MET_AT:
+		if not sim.content.creatures.has(id) or not met(sim, id) or sim.creature_step(id) != "" or sim.needs_met(id):
+			continue
+		for want: Dictionary in sim.content.creatures[id].needs:
+			if not want.has("tag") or sim.content.plants.values().any(func(p: Dictionary) -> bool: return want.tag in p.tags):
+				continue
+			var have: int = sim.state.home.items.filter(func(i: Dictionary) -> bool: return want.tag in sim.content.objects.get(i.id, {}).get("tags", [])).size()
+			for thing: String in sim.content.objects:
+				if want.tag in sim.content.objects[thing].tags:
+					if have + sim.stored_count(thing) < int(want.count):
+						out.append(thing)
+					break
+	return out
+
+
 static func _later(sim: Sim, now: float, out: Array) -> void:
-	for id: String in ["tree_frog", "hawk_moths", "water_dragon", "flying_fox"]:
-		var met: bool = sim.been_to("green_pool") if id in ["water_dragon", "flying_fox"] else sim.state.places.has("river_mouth") or id == "tree_frog" and sim.seen("nudged")
-		if sim.creature_step(id) == "" and not sim.needs_met(id) and met:
+	for id: String in MET_AT:
+		if sim.creature_step(id) == "" and not sim.needs_met(id) and met(sim, id):
 			var got := creature_parts(sim, id)
 			_add(out, id, "player", {}, {"have": got[0], "need": got[1]})
 	# Somebody has outgrown their shell, and there is a bigger one in the satchel.
@@ -197,14 +266,23 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 				break
 	if sim.seen("made") and not sim.seen("lifted"):
 		_add(out, "lift", "player")
-	if "terrace_2" not in sim.state.home.terraces and sim.content.terraces.has("terrace_2") and sim.seen("made"):
-		var need: int = int(sim.content.terraces.terrace_2.opens.things_placed)
+	var more := next_terrace(sim)
+	if more != "" and sim.seen("made"):
+		var need: int = int(sim.content.terraces[more].opens.things_placed)
 		if sim.things_placed() < need:
 			_add(out, "terrace", "player", {}, {"have": sim.things_placed(), "need": need})
 	var next := next_event(sim, now)
 	if not next.is_empty():
 		_add(out, "wait", "player", next)
 	_add(out, "rest", "player")
+
+
+## The one that has still to open, or "".
+static func next_terrace(sim: Sim) -> String:
+	for id: String in sim.content.terraces:
+		if id not in sim.state.home.terraces:
+			return id
+	return ""
 
 
 ## How much of what an animal wants is already here: [have, need].
@@ -271,13 +349,14 @@ static func chat(sim: Sim, now: float) -> Array:
 		out.append({"id": "pool", "words": {}})
 	elif sim.creature_step("tree_frog") == "settled" and not sim.state.wonders.has("rising_rain"):
 		out.append({"id": "rain", "words": {}})
-	for id: String in ["tree_frog", "hawk_moths", "water_dragon", "flying_fox"]:
-		if sim.creature_step(id) == "" and not sim.needs_met(id) and (id in ["tree_frog", "hawk_moths"] or sim.been_to("green_pool")):
+	for id: String in MET_AT:
+		if sim.creature_step(id) == "" and not sim.needs_met(id) and (id in ["tree_frog", "hawk_moths"] or met(sim, id)):
 			var got := creature_parts(sim, id)
 			if got[0] > 0:
 				out.append({"id": id, "words": {"have": got[0], "need": got[1]}})
-	if sim.content.terraces.has("terrace_2") and "terrace_2" not in sim.state.home.terraces:
-		var need: int = int(sim.content.terraces.terrace_2.opens.things_placed)
+	var more := next_terrace(sim)
+	if more != "":
+		var need: int = int(sim.content.terraces[more].opens.things_placed)
 		if sim.things_placed() < need:
 			out.append({"id": "terrace", "words": {"have": sim.things_placed(), "need": need}})
 	for c: Dictionary in sim.crabs.out():

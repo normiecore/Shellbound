@@ -55,7 +55,7 @@ static func arrive(sim: Sim, now: float) -> void:
 ## In the satchel, or out on a table.
 static func has_keepsake(sim: Sim, id: String) -> bool:
 	return id in sim.state.bag.keepsakes or sim.state.home.items.any(func(i: Dictionary) -> bool:
-		return i.get("holds") != null and i.holds.id == id)
+		return i.get("holds") != null and i.holds.id == id or id in Shelf.shows(i))
 
 
 ## What is lying on it for this player now, by number.
@@ -85,9 +85,12 @@ static func take(sim: Sim, i: int, warm: bool) -> String:
 	return kind
 
 
-## Somewhere to be glad of a jacket: beside the iceberg, or Washing Cove at night.
+const WINDY := ["washing_cove", "grass_shoulder"]  ## Cold at night.
+
+
+## Somewhere to be glad of a jacket: beside the iceberg, in the caves, or somewhere open to the wind at night.
 static func is_cold(sim: Sim, place: String, night: bool) -> bool:
-	return is_at(sim, place) or place == "washing_cove" and night
+	return is_at(sim, place) or place == "sounding_caves" or place in WINDY and night
 
 
 static func shift(sim: Sim, by: float) -> void:

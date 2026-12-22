@@ -28,13 +28,20 @@ func _initialize() -> void:
 	IceModels.make_all()
 	for id: String in Kitchen.dishes():
 		FoodModels.bowl(id)
-	for id: String in Berg.KEEPSAKES:
+	for id: String in Berg.KEEPSAKES + FoodModels.FINDS:
 		FoodModels.keepsake(id)
 	for id: String in ["lantern_off", "fire_ring_lit"]:
 		ObjectModels.get_mesh(id)
 	main.home.show_frost(true)
 	Iceberg.new().build(main.look)
 	main.home.open_terrace("terrace_2")
+	main.home.open_terrace("terrace_3")
+	BirdModels.gull(main.look).queue_free()
+	BirdModels.honeyeaters(main.look).queue_free()
+	BirdModels.penguin(main.look).queue_free()
+	BirdModels.penguin(main.look, true).queue_free()
+	FolkModels.nell(main.look).queue_free()
+	FolkModels.ines(main.look).queue_free()
 	for id: String in ["nipper", "water_dragon", "flying_fox"]:
 		Callable(CreatureModels, id).call(main.look).queue_free()
 	for place: String in ["long_sand", "river_mouth", "washing_cove", "grass_shoulder", "sounding_caves"]:

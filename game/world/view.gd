@@ -15,6 +15,9 @@ const SHOTS := {
 	"prow": {"yaw": PI, "pitch": 0.20, "distance": 9.5, "fov": 58.0, "lift": 2.6},
 	"shore": {"yaw": 2.95, "pitch": 0.40, "distance": 18.0, "fov": 48.0, "lift": 1.7},
 	"pool": {"yaw": -0.10, "pitch": 0.38, "distance": 17.0, "fov": 48.0, "lift": 1.9},
+	"cliff": {"yaw": 0.80, "pitch": 0.34, "distance": 17.0, "fov": 48.0, "lift": 2.0},
+	"cave": {"yaw": -0.12, "pitch": 0.24, "distance": 13.0, "fov": 50.0, "lift": 1.2},
+	"vista": {"yaw": 3.0, "pitch": 0.20, "distance": 9.0, "fov": 60.0, "lift": 1.9},
 }
 ## How far each scene lets the player go: nearest and furthest zoom, lowest and highest angle, and how far to slide.
 const LIMITS := {
@@ -24,6 +27,9 @@ const LIMITS := {
 	"look": [0.55, 1.5, 0.05, 1.2, 0.0],
 	"shore": [0.36, 1.6, 0.16, 1.35, 12.0],
 	"pool": [0.36, 1.5, 0.16, 1.35, 9.0],
+	"cliff": [0.36, 1.6, 0.16, 1.35, 12.0],
+	"cave": [0.40, 1.3, 0.12, 1.35, 6.0],
+	"vista": [0.6, 1.5, 0.05, 1.2, 4.0],
 }
 
 var shot := "home"

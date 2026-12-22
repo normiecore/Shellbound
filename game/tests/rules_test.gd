@@ -134,6 +134,17 @@ func test_guide() -> void:
 					if sim.talk("bartle") > 1:
 						sim.choose("c_lamp", "lit", now)
 				"ring": sim.find_secret("s_teapot", now)
+				"nell", "ines", "boat", "stone":
+					var who: String = {"boat": "nell", "stone": "ines"}.get(idea.id, idea.id)
+					if sim.talk(who) > 1:
+						sim.choose("c_boat" if who == "nell" else "c_stone", "leave" if who == "nell" else "keep", now)
+				"gap": sim.find_secret("s_old_shell", now)
+				"garden": sim.choose("c_garden", "wild", now)
+				"stones": sim.find_secret("s_marks", now)
+				"socks": Tales.take_sock(sim)
+				"sock": Tales.hang_sock(sim)
+				"pair": Tales.find_pair(sim, now)
+				"doorstep": sim.find_secret("s_doorway", now)
 				"make", "make_new":
 					var id: String = content.objects.keys().filter(sim.can_make)[0] if idea.id == "make" else Guide.next_to_make(sim)
 					sim.make(id)

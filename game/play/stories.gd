@@ -1,0 +1,676 @@
+class_name Stories
+extends Node
+## The small stories: Nell and her boat, Ines and the caves, the old shell, the odd sock, going indoors, and the rare
+## sights. What can happen is in core/tales.gd. How the places look is in world/headland.gd and world/cove.gd.
+
+const HUM_EVERY := 7.5
+const CHIME := [0, 4, 7, 12, 9, 7]  ## The tune the shell chime plays, in semitones.
+const CHOICES := {
+	"c_boat": {"place": "washing_cove", "options": ["leave", "move"]},
+	"c_garden": {"place": "grass_shoulder", "options": ["clear", "wild"]},
+	"c_stone": {"place": "sounding_caves", "options": ["push", "keep"]},
+}
+
+var game: Node
+var sea_glow := Vector3.ZERO  ## Something in deep water, answering: x, z and strength.
+var inside := -1  ## The hut or cottage the player has gone into.
+var _pane: MeshInstance3D
+var _puff := 0.0
+var _hum := 3.0
+var _ring := {}  ## Stones still trembling, and for how long.
+var _sock: MeshInstance3D
+var _socks := -1
+var _doorstep: MeshInstance3D
+var _step_found := false
+var _sail: MeshInstance3D
+var _lights: MultiMeshInstance3D
+var _light_t := -1.0
+var _light_at: Array[Vector3] = []
+var _other: MeshInstance3D
+var _other_t := -1.0
+var _other_from := 0.0
+var _gull_told := false
+var _bench := false
+
+
+func _init(main: Node) -> void:
+	game = main
+
+
+func build() -> void:
+	var m := MeshKit.new(90)
+	Scenery.boat(m, Vector3.ZERO, 0.0, Color("3d7f8c"))
+	m.stick(Vector3(0, 0.2, 0.15), Vector3(0, 3.3, 0.15), 0.05, Color("8a6a52"), 7)
+	for t: Array in [[0.08, -1.45, Color("f7f1e4")], [0.24, 1.35, Color("d9694a")]]:
+		m.surf(6, 8, func(u: float, v: float) -> Vector3:
+			return Vector3(0.22 * sin(u * PI) * sin(v * PI * 0.9), lerpf(0.75, 3.1, v), t[0] + t[1] * u * (1.0 - v * 0.95)), t[2], false, false)
+	_sail = game.look.put(m, game, Vector3.ZERO, false)
+	_sail.scale = Vector3.ONE * 1.5
+	_sail.visible = false
+
+
+func say(what: String, seconds := 0.0) -> void:
+	var line: Variant = game.words.tales[what]
+	game.hud.say(line if line is String else line[randi() % line.size()], seconds)
+
+
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+
+func step(dt: float) -> void:
+	_go_with(dt)
+	_at_the_line()
+	_at_the_step()
+	_indoors(dt)
+	_shine(dt)
+	_pass_by(dt)
+	if not _gull_told and game.mode == game.Mode.HOME:
+		_gull_told = true
+		var news := Tales.gull_news(game.sim)
+		if not news.is_empty():
+			var left: String = game.words.tales.odd[news.left]
+			game.nipper.later(game.words.tales.gull % [game.content.plants[news.took].gift, left])
+	if game.shore:
+		_ashore(dt)
+	elif _bench:
+		_bench = false
+
+
+func begin() -> void:
+	_gull_told = false
+	_socks = -1
+	_step_found = false
+	inside = -1
+
+
+# --- On foot ----------------------------------------------------------------------------------------------------------
+
+
+func _ashore(dt: float) -> void:
+	var shore: Shore = game.shore
+	Headland.hold_roof(shore, game.view.global_position, game.person.global_position, dt)
+	if game.mode != game.Mode.SHORE:
+		return
+	if _bench and (game.walker.is_walking() or game.person.action == ""):
+		_bench = false
+		game.view.reframe(game.ashore.shot())
+	if shore.place == "sounding_caves":
+		game.view.reframe("cave" if game.walker.tile.y < 8 and game.walker.tile.x > 1 else "cliff")
+		_hum -= dt
+		if _hum <= 0.0:
+			_hum = HUM_EVERY
+			_note(Headland.STONES[Headland.HUM][0], 0.30 + 0.25 * float(game.walker.tile.y < 8), true)
+	for id: String in _ring.keys():
+		_ring[id] -= dt
+		var stone: Node3D = shore.extras.get(id)
+		if stone == null or _ring[id] <= 0.0:
+			_ring.erase(id)
+		if stone:
+			stone.rotation.z = 0.05 * maxf(0.0, _ring.get(id, 0.0)) * sin(game.time() * 46.0)
+
+
+## A stone's note, or the same one from the caves: longer, lower and from everywhere.
+func _note(semitones: int, loud: float, cave := false) -> void:
+	var deeper: int = 7 if cave and game.sim.state.choices.get("c_stone") == "push" else 0
+	if cave:
+		game.sound.effect("pad", pow(2.0, (semitones - deeper) / 12.0), loud * 1.3)
+		game.sound.effect("pad", pow(2.0, (semitones - 12 - deeper) / 12.0), loud)
+	else:
+		game.sound.effect("note", pow(2.0, semitones / 12.0), loud)
+		game.sound.effect("knock", 1.7, 0.25)
+
+
+## What there is to touch in these places, as [name, point in the world, tile to walk to].
+func points(shore: Shore) -> Array:
+	var out := []
+	var add := func(id: String, at: Vector3, tile: Vector2i) -> void: out.append([id, shore.global_transform * at, tile])
+	match shore.place:
+		"grass_shoulder":
+			if "s_old_shell" in game.sim.state.secrets:
+				if game.sim.state.choices.get("c_garden", "") == "clear":
+					add.call("bench", shore.at(shore.spot("bench")) + Vector3(0, 0.5, 0), shore.spot("bench"))
+				add.call("shell", Headland.SHELL_MIDDLE + Vector3(0, 2.2, 3.6), Vector2i(11, 8))
+		"sounding_caves":
+			for id: String in Headland.STONES:
+				add.call(id, shore.at(shore.spot(id)) + Vector3(0, 0.6, 0), shore.spot(id))
+			var pushed: bool = game.sim.state.choices.get("c_stone") == "push"
+			add.call("boulder", Headland.boulder_at(pushed), Vector2i(2, 9) if pushed else shore.spot("boulder"))
+			add.call("marks", shore.at(shore.spot("marks")) + Vector3(0.3, 1.0, 0), shore.spot("marks"))
+		"washing_cove":
+			add.call("socks", shore.at(shore.spot("socks")) + Vector3(-0.8, 1.35, 0), shore.spot("socks"))
+			add.call("nest", shore.extras.nest.position + Vector3(0, 0.3, 0), Vector2i(6, 12) if game.sim.state.choices.get("c_boat") == "move" else Vector2i(12, 12))
+	return out
+
+
+func tap_ashore(at: Vector2) -> bool:
+	var shore: Shore = game.shore
+	var best: float = game.REACH * 1.15
+	var found := []
+	for p: Array in points(shore):
+		var gap: float = game.screen_gap(p[1], at)
+		if gap < best:
+			best = gap
+			found = p
+	if found.is_empty():
+		return false
+	var tile: Vector2i = found[2]
+	var id: String = found[0]
+	game.walker.go([tile] as Array[Vector2i], not shore.can_walk(tile), func() -> void:
+		if game.shore == shore:
+			_touch(id, shore))
+	return true
+
+
+func _touch(id: String, shore: Shore) -> void:
+	match id:
+		"stone_1", "stone_2", "stone_3":
+			_ring_stone(id, shore)
+		"marks":
+			say("marks" if "s_marks" in game.sim.state.secrets else "slab", 5.0)
+		"boulder":
+			if game.sim.state.choices.has("c_stone"):
+				say("boulder_" + game.sim.state.choices.c_stone, 4.5)
+			else:
+				ask("c_stone")
+		"bench":
+			var b := shore.at(shore.spot("bench"))
+			game.walker.take_seat(Transform3D(Basis(), b + Vector3(0, 0.05, 0.10)), "sit")
+			await _wait(0.7)
+			if game.shore == shore and game.person.action == "sit":
+				_bench = true
+				game.view.reframe("vista")
+				say("bench", 5.0)
+		"shell":
+			if not game.sim.state.choices.has("c_garden"):
+				ask("c_garden")
+			else:
+				say("shell_" + game.sim.state.choices.c_garden, 4.5)
+		"nest":
+			say("nest_" + game.sim.state.choices.get("c_boat", "eggs"), 4.5)
+			game.sound.play("chirp")
+		"socks":
+			if Tales.take_sock(game.sim):
+				game.person.action = "pick"
+				await _wait(0.4)
+				game.person.action = ""
+				if game.shore != shore:
+					return
+				Cove._socks(shore, game.sim)
+				game.sound.play("cloth")
+				say("sock_taken", 6.0)
+			else:
+				say("socks", 4.5)
+
+
+func _ring_stone(id: String, shore: Shore) -> void:
+	game.person.action = "pat"
+	game.person.strike = 1.0
+	_ring[id] = 1.0
+	_note(Headland.STONES[id][0], 0.9)
+	await _wait(0.45)
+	game.person.action = ""
+	if "s_marks" in game.sim.state.secrets or game.shore != shore:
+		return
+	if id != Headland.HUM:
+		say("wrong_note", 3.6)
+		_hum = 1.6  # Again, for comparison.
+		return
+	_hum = HUM_EVERY + 5.0
+	_note(Headland.STONES[id][0], 0.9, true)
+	_note(Headland.STONES[id][0] + 7, 0.6, true)
+	game.shake(1.6)
+	game.sound.play("rumble")
+	var slab: Node3D = shore.extras.slab
+	create_tween().tween_property(slab, "position:z", slab.position.z + 1.62, 1.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	await _wait(1.8)
+	if game.shore == shore:
+		game.ashore._found("s_marks", shore)
+
+
+## Called when the words about a find have been read.
+func after(id: String) -> void:
+	if id == "s_old_shell" and not game.sim.state.choices.has("c_garden") and game.shore:
+		ask("c_garden")
+
+
+# --- Choices ----------------------------------------------------------------------------------------------------------
+
+
+func ask(id: String) -> void:
+	var said: Dictionary = game.words.choices[id]
+	var options := []
+	for i in 2:
+		options.append([said.options[i], _choose.bind(id, CHOICES[id].options[i])])
+	options.append(["Decide another day", game.hud.close])
+	game.hud.open_choice(said.ask, options)
+
+
+func _choose(id: String, option: String) -> void:
+	game.hud.close()
+	game.sim.choose(id, option, game.clock.now())
+	game.save()
+	var shore: Shore = game.shore
+	if shore == null or shore.place != CHOICES[id].place:
+		return
+	if id == "c_stone" and option == "push":
+		await _roll(shore)
+		if game.shore != shore:
+			return
+	if id == "c_garden" and not shore.can_walk(game.walker.tile):
+		game.walker.enter(Vector2i(11, 8), shore.at, shore.can_walk)
+	shore.show_life(game.sim)
+	game.sound.play("grow")
+	game.hud.say(game.words.choices[id].results[CHOICES[id].options.find(option)], 6.5)
+
+
+## The crab hums one very low note, and the stone thinks better of it.
+func _roll(shore: Shore) -> void:
+	game.hud.say(game.words.tales.rolling % game.sentence_name(), 3.4)
+	game.crab.happy = 3.0
+	game.sound.effect("crab", 0.55, 1.0)
+	game.sound.effect("pad", 0.35, 1.0)
+	await _wait(1.0)
+	game.shake(3.4)
+	game.sound.play("rumble")
+	await _wait(0.7)
+	if not is_instance_valid(shore.extras.boulder):
+		return
+	# Anyone standing where it is going to roll steps out of the way.
+	if game.shore == shore and game.walker.tile.x < 6 and game.walker.tile.y in range(6, 12):
+		game.walker.go([Vector2i(8, 9)] as Array[Vector2i], false)
+		await _wait(1.0)
+	var t := create_tween()
+	t.tween_property(shore.extras.boulder, "position", Headland.boulder_at(true), 1.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.parallel().tween_property(shore.extras.boulder, "rotation:z", 2.4, 1.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await t.finished
+	game.knock(0.9)
+	game.hands.puff(shore.global_transform * (Headland.boulder_at(true) + Vector3(0, -1.0, 0)), 1.6)
+	await _wait(0.5)
+
+
+# --- People -----------------------------------------------------------------------------------------------------------
+
+
+func talk(who: String) -> void:
+	var hud: Hud = game.hud
+	var lines: Dictionary = game.words.people[who]
+	var choice: String = {"nell": "c_boat", "ines": "c_stone"}[who]
+	var person: PersonModel = game.shore.people[who]
+	var way: Vector3 = game.person.position - person.position
+	person.rotation.y = atan2(way.x, way.z)
+	var talks: int = game.sim.talk(who)
+	var chosen: String = game.sim.state.choices.get(choice, "")
+	var name_: String = game.content.people[who].name
+	if talks == 1:
+		hud.open_talk(name_, lines.first, hud.close)
+	elif chosen == "" and talks % 2 == 0:
+		hud.open_talk(name_, lines.asks, func() -> void: ask(choice))
+	elif chosen == "":
+		hud.open_talk(name_, lines.any[(talks / 2) % lines.any.size()], hud.close)
+	else:
+		var pool: Array = lines.any + lines[chosen]
+		if who == "nell" and game.shore.place == "long_sand":
+			pool = lines.walking
+		hud.open_talk(name_, pool[talks % pool.size()], hud.close)
+
+
+# --- At home ----------------------------------------------------------------------------------------------------------
+
+
+func _line() -> Dictionary:
+	for item: Dictionary in game.sim.state.home.items:
+		if item.id == "washing_line" and game.home.things.has(int(item.uid)):
+			return item
+	return {}
+
+
+## The sock from Washing Cove, at the far end of the line, and then the other one.
+func _at_the_line() -> void:
+	var count := Tales.socks_at_home(game.sim)
+	var line := _line() if count > 0 else {}
+	if line.is_empty():
+		count = 0
+	if count != _socks or count > 0 and not is_instance_valid(_sock):
+		_socks = count
+		if is_instance_valid(_sock):
+			_sock.queue_free()
+		_sock = null
+		if count == 0:
+			return
+		var m := MeshKit.new(91)
+		for i in count:
+			Cove.sock(m, Vector3(1.20 - i * 0.13, 1.60, 0.0), Cove.SOCKS[0], 0.8)
+		_sock = game.look.put(m, game.home)
+	if _sock:
+		var node: Node3D = game.home.things[int(line.uid)]
+		_sock.transform = node.transform
+		_sock.visible = node.visible
+
+
+## The old doorstep at the back of the third terrace, under crust until somebody brushes it off.
+func _at_the_step() -> void:
+	var open: bool = "terrace_3" in game.sim.state.home.terraces
+	var found: bool = "s_doorway" in game.sim.state.secrets
+	if not open or is_instance_valid(_doorstep) and _step_found == found:
+		return
+	if is_instance_valid(_doorstep):
+		_doorstep.queue_free()
+	_step_found = found
+	var m := MeshKit.new(92)
+	if found:
+		m.surf(16, 5, func(u: float, v: float) -> Vector3:
+			return Vector3((u - 0.5) * 1.30, 0.10 - 0.055 * exp(-pow((u - 0.5) * 5.0, 2.0)) * sin(v * PI), (v - 0.5) * 0.34), Color("c9c2b2"), false, false)
+		m.box(Vector3(0, 0.02, 0), Vector3(1.34, 0.10, 0.36), Color("b3ab9b"))
+		for x: float in [-0.74, 0.74]:
+			m.box(Vector3(x, 0.24, -0.02), Vector3(0.15, 0.48, 0.20), Color("8a7462"), Vector3(0, 0, 0.05 * signf(x)))
+	else:
+		m.box(Vector3(0, 0.03, 0.02), Vector3(1.32, 0.09, 0.30), Color("cfc6b4"))
+		for i in 13:
+			m.ball(Vector3(-0.72 + i * 0.12, 0.09 + 0.02 * sin(i * 2.0), 0.05 * sin(i * 3.0) - 0.03), Vector3(0.12, 0.07, 0.13), m.vary(Color("dcc3a0").lerp(Color("bd7f68"), 0.5 * float(i % 3 == 0)), 0.04), 9, 6, 0.1)
+	_doorstep = game.look.put(m, game.home, step_at())
+
+
+func step_at() -> Vector3:
+	var r: Rect2i = Content.TERRACE_RECTS.terrace_3
+	return Home.at(Vector2i(r.position.x + 3, r.position.y), "terrace_3") + Vector3(-0.5, 0.0, -0.70)
+
+
+## Touches at home that belong to a story. Returns whether this was one.
+func tap_home(at: Vector2) -> bool:
+	if inside >= 0:
+		come_out()
+		return true
+	if is_instance_valid(_doorstep) and game.screen_gap(game.home.global_transform * (step_at() + Vector3(0, 0.1, 0)), at) < game.REACH:
+		game.walker.go([Vector2i(0, -10), Vector2i(1, -10)] as Array[Vector2i], false, _brush)
+		return true
+	if is_instance_valid(_sock) and _sock.visible and game.screen_gap(_sock.global_transform * Vector3(1.14, 1.42, 0), at) < 20.0:
+		game.walker.go([Sim.tile_of(_line()) + Vector2i(2, 0)] as Array[Vector2i], true, func() -> void:
+			if Tales.find_pair(game.sim, game.clock.now()):
+				_told("s_sock")
+			else:
+				say("sock_pair" if Tales.of(game.sim).sock == "pair" else "sock_alone", 4.0))
+		return true
+	return false
+
+
+func _brush() -> void:
+	if "s_doorway" in game.sim.state.secrets:
+		say("doorstep", 5.0)
+		return
+	game.person.rotation.y = PI
+	game.person.action = "dig"
+	game.sound.play("dig")
+	await _wait(1.6)
+	game.person.action = ""
+	if game.shore == null and game.sim.find_secret("s_doorway", game.clock.now()):
+		_told("s_doorway")
+
+
+func _told(id: String) -> void:
+	game.sound.play("grow")
+	game.hud.open_talk("", game.words.secrets[id], func() -> void:
+		game.hud.close()
+		game.hud.bump()
+		game.nipper.later(game.words.nipper[id]))
+
+
+## A touch on the washing line with the sock in hand hangs it up.
+func hang(line: Dictionary) -> bool:
+	if Tales.of(game.sim).sock != "held":
+		return false
+	game.walker.go([Sim.tile_of(line) + Vector2i(2, 0)] as Array[Vector2i], true, func() -> void:
+		if Tales.hang_sock(game.sim):
+			game.sound.play("cloth")
+			game.home.pop(int(line.uid), 0.05, false)
+			say("sock_hung", 5.0))
+	return true
+
+
+# --- Indoors ----------------------------------------------------------------------------------------------------------
+
+
+## Through the door, and a light comes on.
+func go_in(house: Dictionary) -> void:
+	var turned := Basis(Vector3.UP, -int(house.turn) * PI * 0.5)
+	var middle: Vector3 = game.home.rest_of(house).origin
+	var step_: Vector3 = middle + turned * (BuildModels.DOORS[house.id] + Vector3(0, 0, 0.8))
+	var tile := Vector2i(roundi(step_.x + 2.8), roundi(step_.z + 5.5 - Home.FRONT))
+	if game.sim.terrace_of(tile) != game.sim.terrace_of(Sim.tile_of(house)) or not game.open_at_home(tile):
+		say("no_door", 4.0)
+		return
+	game.walker.go([tile] as Array[Vector2i], false, func() -> void:
+		if not game.home.things.has(int(house.uid)):
+			return
+		game.sound.play("knock")
+		game.home.pop(int(house.uid), 0.03, false)
+		game.person.rotation.y = turned.get_euler().y + PI
+		game.person.visible = false
+		inside = int(house.uid)
+		_puff = 1.0
+		_pane = game.look.put_mesh(BuildModels.light(house.id), game.home)
+		_pane.transform = game.home.rest_of(house)
+		say("inside", 4.5)
+		await _wait(1.8)
+		if inside == int(house.uid) and not game.hud.is_open():
+			var options := [["Come out", _out]]
+			for l: String in ["dawn", "day", "dusk", "night"]:
+				options.append([{"dawn": "Stay until first light", "day": "Stay until daytime", "dusk": "Stay until evening", "night": "Stay until night"}[l], _until.bind(l)])
+			game.hud.open_choice(game.words.tales.quiet, options))
+
+
+func _out() -> void:
+	game.hud.close()
+	come_out()
+
+
+func _until(l: String) -> void:
+	game.hud.close()
+	come_out()
+	game._get_up(l)
+
+
+func come_out() -> void:
+	inside = -1
+	game.person.visible = true
+	game.sound.play("knock")
+
+
+func _indoors(dt: float) -> void:
+	if inside >= 0 and (game.mode != game.Mode.HOME or game.walker.is_walking() or not game.home.things.has(inside)):
+		inside = -1
+		game.person.visible = true
+	if inside < 0:
+		if is_instance_valid(_pane):
+			_pane.queue_free()
+			_pane = null
+		return
+	_puff -= dt
+	if _puff <= 0.0:
+		_puff = 2.4
+		var house: Dictionary = game.sim.by_uid(inside)
+		game.hands.puff(game.home.global_transform * (game.home.rest_of(house) * BuildModels.CHIMNEY[house.id]), 0.5)
+
+
+## The chime's tune. Honeyeaters who live here have learnt it, nearly.
+func chime(thing: Dictionary) -> void:
+	game.crabs.tune(CHIME.map(func(n: int) -> int: return n + 12), 0.17, 0.5)
+	game.home.pop(int(thing.uid), 0.06, false)
+	if game.sim.creature_step("honeyeater") == "settled" and game.light_now() in ["dawn", "day"]:
+		await _wait(1.5)
+		for i in CHIME.size():
+			game.sound.effect("chirp", pow(2.0, (CHIME[i] - (1 if i == 4 else 0)) / 12.0) * 0.72, 0.8)
+			await _wait(0.17)
+		say("chime_birds", 3.6)
+	else:
+		say("chime", 3.6)
+
+
+func whistle(post: Dictionary) -> void:
+	game.sound.effect("chirp", 0.6, 1.0)
+	game.home.pop(int(post.uid), 0.05, false)
+	say("perch_gull" if game.sim.creature_step("gull") == "settled" else "perch", 3.8)
+
+
+# --- Rare sights ------------------------------------------------------------------------------------------------------
+
+
+func sight(id: String) -> void:
+	match id:
+		"answering_lights": _answer()
+		"cave_song": _sing()
+		"other_shell": _look_out()
+
+
+func _answer() -> void:
+	_light_at.clear()
+	for plant: Dictionary in game.sim.state.home.plants:
+		if plant.id == "moonflower" and game.sim.is_grown(plant) and game.home.things.has(int(plant.uid)):
+			for i in 5:
+				var a := i * 2.4 + int(plant.uid)
+				_light_at.append(game.home.things[int(plant.uid)].position + Vector3(cos(a) * 0.20, 0.42 + i * 0.15, sin(a) * 0.20))
+	var dot := SphereMesh.new()
+	dot.radius = 0.075
+	dot.height = 0.15
+	dot.radial_segments = 10
+	dot.rings = 5
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = dot
+	many.instance_count = _light_at.size()
+	if is_instance_valid(_lights):
+		_lights.queue_free()
+	_lights = MultiMeshInstance3D.new()
+	_lights.multimesh = many
+	var paint := StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.albedo_color = Color("a9f0ff")
+	_lights.material_override = paint
+	_lights.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	game.home.add_child(_lights)
+	_light_t = 0.0
+	game.sound.shimmer(30.0)
+	say("flowers", 6.0)
+	game.nipper.later(game.words.nipper.answering_lights)
+
+
+const BEATS := [0.0, 1.1, 1.6, 3.2]  ## When the flowers brighten in each round. The sea does the same, half a round later.
+
+
+static func _beat(t: float) -> float:
+	var bright := 0.0
+	for b: float in BEATS:
+		var d := fposmod(t, 9.0) - b
+		if d > 0.0:
+			bright = maxf(bright, smoothstep(0.0, 0.25, d) * smoothstep(1.3, 0.3, d))
+	return bright
+
+
+func _shine(_dt: float) -> void:
+	if _light_t < 0.0:
+		return
+	_light_t += _dt
+	var on := _beat(_light_t) * smoothstep(38.0, 34.0, _light_t)
+	if is_instance_valid(_lights):
+		for i in _light_at.size():
+			_lights.multimesh.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * maxf(0.01, on)), _light_at[i]))
+	var yaw: float = game.crab.yaw()
+	var out: Vector3 = game.crab.position + Vector3(sin(yaw - 0.5), 0, cos(yaw - 0.5)) * 34.0
+	sea_glow = Vector3(out.x, out.z, 2.6 * _beat(_light_t - 4.6) * float(_light_t > 4.6))
+	if _light_t > 42.0:
+		_light_t = -1.0
+		sea_glow = Vector3.ZERO
+		if is_instance_valid(_lights):
+			_lights.queue_free()
+
+
+func _sing() -> void:
+	await _wait(1.0)
+	say("song", 6.0)
+	for round_ in 2:
+		game.crabs.tune(CHIME.map(func(n: int) -> int: return n + 12), 0.42, 0.45)
+		await _wait(2.8)
+		for i in CHIME.size():
+			_note(CHIME[i], 0.45, true)
+			if i % 2 == 0:  # The low part, badly.
+				game.sound.effect("crab", pow(2.0, (CHIME[i] - 7 + [0, 1, -1][i / 2]) / 12.0), 0.8)
+				game.crab.happy = 1.5
+			await _wait(0.42)
+		await _wait(1.0)
+	game.nipper.later(game.words.nipper.cave_song)
+
+
+## Far out, another one, going the other way, with somebody's window lit.
+func _look_out() -> void:
+	if is_instance_valid(_other):
+		_other.queue_free()
+	var m := MeshKit.new(93)
+	var far := Color("7f86a0")
+	m.ball(Vector3(0, 3.0, 5.0), Vector3(4.2, 2.6, 3.4), far, 16, 10)
+	m.surf(24, 16, func(u: float, v: float) -> Vector3:
+		var r := lerpf(5.6, 0.4, pow(v, 1.4)) + 0.35 * sin(v * 26.0)
+		return Vector3(cos(u * TAU) * r, 3.4 + sin(u * TAU) * r * 0.86 + 1.6 * v, 2.5 - v * 11.0), far.darkened(0.08), true)
+	for s: float in [-1.0, 1.0]:
+		m.stick(Vector3(s * 1.0, 4.8, 7.4), Vector3(s * 1.3, 7.4, 7.9), 0.24, far, 6)
+		m.ball(Vector3(s * 1.3, 7.8, 7.9), 0.62, far.lightened(0.2), 9, 7)
+		for i in 3:
+			m.tube([Vector3(s * 3.4, 2.6, 3.6 - i * 2.2), Vector3(s * 8.6, 5.4, 4.6 - i * 3.6), Vector3(s * 10.4, -3.0, 5.2 - i * 4.4)], [0.62, 0.52, 0.30], far, 7, 8)
+	m.box(Vector3(0, 9.4, -0.6), Vector3(2.8, 2.0, 2.4), far.darkened(0.12))
+	Scenery.gable(m, Vector3(0, 10.4, -0.6), 2.8, 2.4, 1.3, far.darkened(0.25), far.darkened(0.12))
+	for x: float in [-1.42, 1.42]:
+		m.box(Vector3(x, 9.5, -0.6), Vector3(0.08, 0.8, 0.8), Color(1.6, 1.28, 0.55), Vector3.ZERO, 0.0)
+	for z: float in [-1.83, 0.63]:
+		m.box(Vector3(0.1, 9.5, z), Vector3(0.8, 0.8, 0.08), Color(1.6, 1.28, 0.55), Vector3.ZERO, 0.0)
+	_other = game.look.put(m, game, Vector3.ZERO, false)
+	game.look.set_far(_other)
+	_other_t = 0.0
+	_other_from = atan2(game.crab.position.x, game.crab.position.z)
+	_pass_by(0.0)
+	game.sound.effect("whale", 0.72, 0.5)
+	game.nipper.say(game.words.nipper.other_shell)
+	if game.mode == game.Mode.HOME:
+		game.turn_towards(_other.position)
+		create_tween().tween_property(game.view, "tilt", View.LIMITS.home[2] - View.SHOTS.home.pitch, 1.4).set_trans(Tween.TRANS_SINE)
+	await _wait(7.0)
+	say("other", 6.0)
+
+
+func _pass_by(dt: float) -> void:
+	if _other_t < 0.0 or not is_instance_valid(_other):
+		return
+	_other_t += dt
+	var a := _other_from + 0.10 - _other_t * 0.0022
+	_other.position = Vector3(sin(a), 0, cos(a)) * 268.0 + Vector3(0, -7.5 * (1.0 - smoothstep(0.0, 5.0, _other_t) * smoothstep(60.0, 50.0, _other_t)), 0)
+	_other.position.y += 0.5 * absf(sin(_other_t * 0.9))
+	_other.rotation.y = a - PI * 0.5
+	if _other_t > 60.0:
+		_other.queue_free()
+		_other_t = -1.0
+
+
+## Nell keeps up with the crab on some of its walks, once she has her boat back.
+func _go_with(_dt: float) -> void:
+	var sim: Sim = game.sim
+	var on: bool = sim.is_walking() and sim.state.choices.get("c_boat", "") == "move" and int(sim.state.crab.walks) % 2 == 0
+	if on != _sail.visible:
+		_sail.visible = on
+		if on:
+			game.nipper.later(game.words.nipper.sail)
+	if not on:
+		return
+	var yaw: float = game.crab.yaw()
+	var t: float = sim.walk_progress(game.clock.now())
+	var out := Basis(Vector3.UP, yaw) * Vector3(-19.0, 0, lerpf(-26.0, 26.0, t) + 3.0 * sin(game.time() * 0.2))
+	if Vector3(game.crab.position.x + out.x, 0, game.crab.position.z + out.z).length() < game.crab.position.length():  # Always on the side of the sea.
+		out = Basis(Vector3.UP, yaw) * Vector3(19.0, 0, lerpf(-26.0, 26.0, t) + 3.0 * sin(game.time() * 0.2))
+	_sail.position = Vector3(game.crab.position.x + out.x, 0.12 * sin(game.time() * 1.3), game.crab.position.z + out.z)
+	_sail.rotation = Vector3(0.05 * sin(game.time() * 1.1), yaw, 0.09 * sin(game.time() * 0.8))
+
+
+## Lamps in these places after dark: the glow worms, and the water in the cave.
+func lamps() -> Array[Vector4]:
+	var out: Array[Vector4] = []
+	if game.shore and game.shore.place == "sounding_caves":
+		var p: Vector3 = game.shore.global_transform * Vector3(3.85, 1.15, 1.75)  # The lantern at Ines's feet.
+		out.append(Vector4(p.x, p.y, p.z, 0.9))
+	return out

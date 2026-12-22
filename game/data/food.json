@@ -1,6 +1,6 @@
 {
  "note": "What can go in the pot, and what comes out. from is the set of things that went in, whatever the amounts. Anything else makes pot_luck. Plants tagged food in content.json can be cooked too.",
- "edible": ["sea_spinach", "taro", "lilly_pilly"],
+ "edible": ["sea_spinach", "taro", "lilly_pilly", "coconut", "finger_lime", "coast_rosemary", "pandanus"],
  "dishes": [
   {"id": "green_soup", "name": "Green soup", "from": ["sea_spinach"], "color": "7fae55", "bits": "cfe08a"},
   {"id": "roast_taro", "name": "Roast taro", "from": ["taro"], "color": "d9b48a", "bits": "a8764e"},
@@ -10,6 +10,14 @@
   {"id": "bittersweet_greens", "name": "Bitter-sweet greens", "from": ["lilly_pilly", "sea_spinach"], "color": "5f9a58", "bits": "d65a78"},
   {"id": "everything_pot", "name": "Everything pot", "from": ["lilly_pilly", "sea_spinach", "taro"], "color": "d08a3e", "bits": "f3d078"},
   {"id": "baked_bananas", "name": "Baked bananas", "from": ["banana"], "color": "f0cf6a", "bits": "a8642e"},
+  {"id": "toasted_coconut", "name": "Toasted coconut", "from": ["coconut"], "color": "f2e2c0", "bits": "b67a45"},
+  {"id": "lime_pickle", "name": "Lime pickle", "from": ["finger_lime"], "color": "a9b84a", "bits": "e2ec9a"},
+  {"id": "rosemary_tea", "name": "Rosemary tea", "from": ["coast_rosemary"], "color": "b98a4c", "bits": "7f9a78"},
+  {"id": "pandanus_sweets", "name": "Pandanus sweets", "from": ["pandanus"], "color": "e8883a", "bits": "f7d27a"},
+  {"id": "rosemary_taro", "name": "Rosemary taro", "from": ["coast_rosemary", "taro"], "color": "d9b48a", "bits": "7f9a78"},
+  {"id": "coconut_lime_pudding", "name": "Coconut lime pudding", "from": ["coconut", "finger_lime"], "color": "f6efda", "bits": "a9c25a"},
+  {"id": "banana_coconut_cakes", "name": "Banana coconut cakes", "from": ["banana", "coconut"], "color": "e6b566", "bits": "f7efd8"},
+  {"id": "lime_greens", "name": "Greens with lime", "from": ["finger_lime", "sea_spinach"], "color": "7fae55", "bits": "e2ec9a"},
   {"id": "pot_luck", "name": "Pot luck", "from": [], "color": "c9a060", "bits": "e8d7a8"}
  ]
 }

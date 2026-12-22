@@ -27,12 +27,16 @@ static func pieces(id: String) -> Array:
 
 ## How high to float a label or a sparkle over it.
 static func height(id: String, stage: int) -> float:
-	return 0.35 if stage == 0 else {"lilly_pilly": 2.0, "moonflower": 1.15, "taro": 0.9, "nest_fern": 0.75, "ginger": 1.35, "banana": 1.85}.get(id, 0.45) * (0.65 if stage == 1 else 1.0)
+	return 0.35 if stage == 0 else {"lilly_pilly": 2.0, "moonflower": 1.15, "taro": 0.9, "nest_fern": 0.75, "ginger": 1.35, "banana": 1.85}.get(id, ShorePlants.HEIGHT.get(id, 0.45)) * (0.65 if stage == 1 else 1.0)
 
 
 ## A grown one with its flowers or fruit, drawn into something bigger, for the places where they grow wild.
 static func grown(into: MeshKit, id: String) -> void:
-	Callable(PlantModels, "_" + id).call(into, into, 1.0)
+	drawing(id).call(into, into, 1.0)
+
+
+static func drawing(id: String) -> Callable:
+	return Callable(ShorePlants if ShorePlants.has(id) else PlantModels, "_" + id)
 
 
 static func _mesh(id: String, stage: int, gifts: bool, dry := false) -> ArrayMesh:
@@ -53,7 +57,7 @@ static func _draw_body(green: MeshKit, fruit: MeshKit, id: String, stage: int, d
 	if stage == 0:
 		_seedling(green, id, dry)
 		return
-	var draw := Callable(PlantModels, "_" + id)
+	var draw := drawing(id)
 	if draw.is_valid():
 		draw.call(green, fruit, 0.62 if stage == 1 else 1.0)
 	else:
@@ -61,7 +65,7 @@ static func _draw_body(green: MeshKit, fruit: MeshKit, id: String, stage: int, d
 
 
 static func _seedling(g: MeshKit, id: String, dry: bool) -> void:
-	var leaf: Color = {"pigface": Color("7fae6a"), "moonflower": Color("7fa58c"), "lilly_pilly": Color("a6604a"), "ginger": Color("8a8a4a"), "banana": Color("9ccf5a")}.get(id, Color("7db35a"))
+	var leaf: Color = {"pigface": Color("7fae6a"), "moonflower": Color("7fa58c"), "lilly_pilly": Color("a6604a"), "ginger": Color("8a8a4a"), "banana": Color("9ccf5a")}.get(id, ShorePlants.LEAF.get(id, Color("7db35a")))
 	if dry:
 		leaf = leaf.lerp(Color("c9b06a"), 0.45)
 		g.tube([Vector3.ZERO, Vector3(0.0, 0.17, 0), Vector3(0.07, 0.23, 0.02), Vector3(0.14, 0.19, 0.04)], [0.025, 0.022, 0.02, 0.018], leaf.darkened(0.1), 5, 8)
