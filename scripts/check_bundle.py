@@ -1,0 +1,30 @@
+"""Checks a built Shellbound.app for what App Store Connect rejects, before spending an upload on it.
+
+    python3 scripts/check_bundle.py path/to/Shellbound.app BUILD_NUMBER
+"""
+import plistlib
+import sys
+from pathlib import Path
+
+app, build = Path(sys.argv[1]), sys.argv[2]
+info = plistlib.loads((app / "Info.plist").read_bytes())
+icons = info.get("CFBundleIcons", {}).get("CFBundlePrimaryIcon", {})
+checks = {
+    "bundle ID is com.normiecore.shellbound": info.get("CFBundleIdentifier") == "com.normiecore.shellbound",
+    f"build number is {build}": info.get("CFBundleVersion") == build,
+    "version is filled in": info.get("CFBundleShortVersionString", "$")[0].isdigit(),
+    "app has a name": bool(info.get("CFBundleDisplayName")),
+    "iPhone only": info.get("UIDeviceFamily") == [1],
+    "launch screen": "UILaunchStoryboardName" in info,
+    "encryption answer": info.get("ITSAppUsesNonExemptEncryption") is False,
+    "permission texts are not blank": all(v for k, v in info.items() if k.endswith("UsageDescription")),
+    "app icon": bool(icons.get("CFBundleIconFiles")) and (app / "Assets.car").exists(),
+    "privacy manifest": (app / "PrivacyInfo.xcprivacy").exists(),
+    "game data": (app / "Shellbound.pck").exists(),
+    "program": (app / "Shellbound").exists(),
+}
+for name, passed in checks.items():
+    print(("ok      " if passed else "::error::FAILED: ") + name)
+print(f"{info.get('CFBundleDisplayName')} {info.get('CFBundleShortVersionString')} ({info.get('CFBundleVersion')}), "
+      f"iOS {info.get('MinimumOSVersion')} or later, SDK {info.get('DTSDKName')}")
+sys.exit(0 if all(checks.values()) else 1)

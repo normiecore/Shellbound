@@ -1,0 +1,32 @@
+name: Check game
+
+# Runs on Linux, which is cheap: a quick play test, then the Xcode project export.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Play test and export
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/shellbound-godot
+          key: godot-${{ runner.os }}-${{ hashFiles('scripts/install-godot.sh', 'scripts/godot.sha512') }}
+      - name: Export the Xcode project
+        run: scripts/export-ios.sh
+      - name: Play test
+        run: |
+          godot="$(scripts/install-godot.sh)"
+          "$godot" --headless --path game -s res://tests/smoke_test.gd

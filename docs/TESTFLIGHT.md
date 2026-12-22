@@ -1,0 +1,55 @@
+# Getting Shellbound onto an iPhone
+
+GitHub builds, signs and uploads the game. No Mac or certificate files are needed.
+
+## One-time setup
+
+Needs the paid Apple Developer Program membership already used for Dashcam and Hassy Natural.
+
+1. **API key.** The `.p8` key file used for Dashcam works here too. If you no longer have it, make a
+   new one: [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api) > Users and
+   Access > Integrations > Team Keys > +, access **Admin**. Apple lets you download the file once.
+2. **Secrets.** In this repository's
+   [Actions secrets](https://github.com/normiecore/Shellbound/settings/secrets/actions), add these four.
+   GitHub never shows a saved secret, so they cannot be copied from the Dashcam repository.
+
+   | Name | Value |
+   | --- | --- |
+   | `ASC_KEY_ID` | Key ID, shown beside the key |
+   | `ASC_ISSUER_ID` | Issuer ID, shown above the list of keys |
+   | `ASC_KEY_P8` | All the text in the `.p8` file, including the BEGIN and END lines |
+   | `APPLE_TEAM_ID` | 10-character Team ID from [Membership details](https://developer.apple.com/account#MembershipDetailsCard) |
+
+3. **Bundle ID.** Run the TestFlight workflow once. It registers `com.normiecore.shellbound`, then
+   stops and asks for the app record.
+4. **App record.** In [App Store Connect](https://appstoreconnect.apple.com/apps) > Apps > + > New App:
+   iOS, a name nobody else has taken, bundle ID `com.normiecore.shellbound`, SKU `SHELLBOUND001`,
+   Full Access.
+5. **Tester group.** In the new app > TestFlight > + beside Internal Testing: name the group, tick
+   Enable automatic distribution, and add yourself.
+
+## Each build
+
+Open [Actions > TestFlight](https://github.com/normiecore/Shellbound/actions/workflows/testflight.yml)
+and choose Run workflow, or add the `testflight` label to an open pull request to try that version.
+Apple usually takes 5 to 30 minutes to process an upload. The version and build number are shown in
+the game, so a bug report can say which build it came from. A TestFlight build lasts 90 days.
+
+Builds are limited to internal testers. Before inviting anyone outside the team or releasing, change
+`testFlightInternalTestingOnly` in `scripts/upload-testflight.sh`.
+
+## The three workflows
+
+| Workflow | Runs | Does |
+| --- | --- | --- |
+| Check game | Every pull request, and `main` | Play test and Xcode project export, on Linux |
+| iPhone build check | When the build setup changes | Compiles the iPhone app unsigned, on a Mac |
+| TestFlight | When started by hand or by label | Builds, signs and uploads |
+
+## Changing things
+
+- **Version:** `config/version` in `game/project.godot` and `application/short_version` in
+  `game/export_presets.cfg`. Keep them the same.
+- **Godot version:** `scripts/install-godot.sh` and the checksums in `scripts/godot.sha512`.
+- **Permissions:** Godot includes camera, microphone and photo code, so Apple expects a reason for
+  each. They currently say the game does not use them. Update the text if that changes.

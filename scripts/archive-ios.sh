@@ -1,0 +1,12 @@
+#!/bin/bash
+# Builds build/Shellbound.xcarchive from the exported Xcode project. macOS only.
+#   scripts/archive-ios.sh BUILD_NUMBER [extra xcodebuild settings]
+set -euo pipefail
+cd "$(dirname "$0")/.."
+build_number="$1"
+shift
+xcodebuild -project build/ios/Shellbound.xcodeproj -scheme Shellbound -configuration Release \
+  -destination 'generic/platform=iOS' -archivePath build/Shellbound.xcarchive \
+  CURRENT_PROJECT_VERSION="$build_number" "$@" archive > build/archive.log 2>&1 \
+  || { grep -m 30 -E 'error:|Undefined symbol' build/archive.log || true; tail -60 build/archive.log; exit 1; }
+python3 scripts/check_bundle.py build/Shellbound.xcarchive/Products/Applications/Shellbound.app "$build_number"

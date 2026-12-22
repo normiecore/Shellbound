@@ -1,0 +1,74 @@
+name: TestFlight
+
+# Builds the game, signs it with Apple's cloud-managed certificate and uploads it to TestFlight.
+# Adapted from normiecore/dashcam-claude. Start it from Actions > TestFlight > Run workflow, or add
+# the "testflight" label to an open pull request to try that version. Setup is in docs/TESTFLIGHT.md.
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    # On Linux, so missing setup fails in seconds without using Mac time.
+    name: Check Apple setup
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'testflight'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 scripts/check_apple_setup.py
+
+  upload:
+    name: Build, sign and upload
+    needs: preflight
+    runs-on: xcode-27
+    timeout-minutes: 45
+    # On the job, so skipped runs from other labels never replace a waiting upload.
+    concurrency:
+      group: testflight
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/shellbound-godot
+          key: godot-${{ runner.os }}-${{ hashFiles('scripts/install-godot.sh', 'scripts/godot.sha512') }}
+      - name: Build number
+        # From the clock (UTC), so it always goes up. Apple rejects a repeated or lower number.
+        run: echo "BUILD_NUMBER=$(date -u +%Y%m%d).$((10#$(date -u +%H%M)))" >> "$GITHUB_ENV"
+      - name: Use the released Xcode
+        # Apple does not accept uploads from beta versions.
+        run: |
+          if [ -d /Applications/Xcode_27.app ]; then sudo xcode-select -s /Applications/Xcode_27.app; fi
+          xcodebuild -version
+      - name: Export the Xcode project
+        run: scripts/export-ios.sh "$BUILD_NUMBER"
+      - name: Compile and check
+        # Signed ad hoc here, which needs no certificate. The upload step signs it for distribution.
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: >-
+          scripts/archive-ios.sh "$BUILD_NUMBER" DEVELOPMENT_TEAM="$APPLE_TEAM_ID"
+          CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES
+      - name: Sign and upload
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: scripts/upload-testflight.sh
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: testflight-logs
+          path: build/*.log
+          retention-days: 7
