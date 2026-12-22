@@ -25,8 +25,8 @@ func _init(main: Node) -> void:
 
 
 func build() -> void:
-	Landmarks.build(game.look, game, game.content.places.keys())
-	for id: String in game.content.places:
+	Landmarks.build(game.look, game, game.content.landings())
+	for id: String in game.content.landings():
 		game.hud.add_name(id, game.content.name_of(id))
 
 
@@ -187,7 +187,7 @@ func _name_places(dt: float) -> void:
 		var d: Vector3 = Landmarks.point(going(), 0.0) - game.view.global_position
 		if absf(wrapf(atan2(d.x, d.z) - game.view.global_rotation.y - PI, -PI, PI)) < 0.3:
 			there = going()
-	for id: String in game.content.places:
+	for id: String in game.content.landings():
 		var top := spot(id, Landmarks.TOP[id] + 1.0)
 		var behind: bool = game.view.is_position_behind(top)
 		game.hud.set_name_at(id, Vector2.ZERO if behind else game.view.unproject_position(top) - Vector2(0, 8), float(id == there and not behind), dt)

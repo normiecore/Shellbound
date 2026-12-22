@@ -14,6 +14,7 @@ const SHOTS := {
 	"claw": {"yaw": -0.95, "pitch": 0.20, "distance": 25.0, "fov": 46.0, "lift": 0.0},
 	"prow": {"yaw": PI, "pitch": 0.20, "distance": 9.5, "fov": 58.0, "lift": 2.6},
 	"shore": {"yaw": 2.95, "pitch": 0.40, "distance": 18.0, "fov": 48.0, "lift": 1.7},
+	"pool": {"yaw": -0.10, "pitch": 0.38, "distance": 17.0, "fov": 48.0, "lift": 1.9},
 }
 ## How far each scene lets the player go: nearest and furthest zoom, lowest and highest angle, and how far to slide.
 const LIMITS := {
@@ -22,6 +23,7 @@ const LIMITS := {
 	"prow": [0.8, 1.3, 0.05, 0.6, 0.0],
 	"look": [0.55, 1.5, 0.05, 1.2, 0.0],
 	"shore": [0.36, 1.6, 0.16, 1.35, 12.0],
+	"pool": [0.36, 1.5, 0.16, 1.35, 9.0],
 }
 
 var shot := "home"
@@ -86,6 +88,20 @@ func rebase(yaw: float) -> void:
 	if not _now.is_empty():
 		_now.yaw = wrapf(_now.yaw + _yaw - yaw, -PI, PI)
 	_yaw = yaw
+
+
+## Another starting angle for a place that is all one piece with this one. Comes round slowly from wherever it is now.
+func reframe(to: String) -> void:
+	if shot == to:
+		return
+	shot = to
+	if not _now.is_empty():
+		_now.yaw = wrapf(_now.yaw + _hand.turn, -PI, PI)
+		_now.pitch += _hand.tilt
+	for key: String in ["turn", "tilt"]:
+		set(key, 0.0)
+		_hand[key] = 0.0
+	pace = 0.9
 
 
 func recentre() -> void:

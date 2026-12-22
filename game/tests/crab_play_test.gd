@@ -31,6 +31,7 @@ func _initialize() -> void:
 		await process_frame
 		await open(path)
 		check(str(SaveFile.decode(kept).crabs) == str(SaveFile.decode(SaveFile.encode(sim.state)).crabs), "the crabs are the same after closing and opening")
+		await at_pool()
 	for f in failures:
 		printerr("FAILED: " + f)
 	print("Crab play test passed" if failures.is_empty() else "Crab play test failed")
@@ -77,6 +78,38 @@ func meet(place: String) -> void:
 	await press("Bring it home")
 	await wait(3.0)
 	check(rules.mine().size() == 1 and main.crabs.shell == null, "it comes along")
+	await go_home()
+
+
+## Up the river on foot, where another one is waiting. The one on the beach is still there afterwards.
+func at_pool() -> void:
+	check(sim.state.crab.place == "river_mouth", "the crab is still at the river")
+	if sim.state.crab.place != "river_mouth":
+		return
+	for place: String in ["river_mouth", "green_pool"]:
+		rules.data.waiting[place] = {"kind": sim.crabs.kinds.keys().filter(func(id: String) -> bool: return place in sim.crabs.kinds[id].where)[0],
+			"glaze": 0, "from_utc": main.clock.now(), "met": false, "shell": "shell_smooth"}
+	var had := rules.mine().size()
+	await go_ashore()
+	if main.shore == null:
+		return
+	await wait(2.0)
+	var on_sand: Node3D = main.crabs.shell
+	await walk_to_pool()
+	if sim.here() != "green_pool":
+		return
+	await wait(1.0)
+	if rules.mine().size() == had:  # It may have been met already, on the way in.
+		check(main.crabs.shell != null and main.crabs.shell != on_sand and main.crabs.waiting_tile().y < 0, "a shell is waiting by the pool")
+		if main.crabs.shell == null:
+			return
+		await bring(func() -> Vector2: return on_screen(main.crabs.shell.global_position))
+		await tap_at(on_screen(main.crabs.shell.global_position + Vector3(0, 0.15, 0)))
+		await until(func() -> bool: return button("Bring it home") != null, "the crab by the pool comes out", 30.0)
+		await press("Bring it home")
+		await wait(3.0)
+	check(rules.mine().size() == had + 1 and rules.mine()[-1].met_at == "green_pool", "it comes along from the pool")
+	check(is_instance_valid(on_sand) and rules.data.waiting.river_mouth.kind != "", "the one on the beach still waits")
 	await go_home()
 
 

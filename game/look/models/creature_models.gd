@@ -88,6 +88,102 @@ static func frog(look: Look) -> Node3D:
 	return n
 
 
+const PUSH_UP := 2.6  ## Seconds one takes.
+
+
+## A long, still lizard with a crest and a striped tail, chin up.
+static func water_dragon(look: Look) -> Node3D:
+	var n := Node3D.new()
+	var skin := func(_u: float, _v: float, p: Vector3) -> Color:
+		var c := Color("9db35c").lerp(Color("5a7340"), smoothstep(0.35, 0.75, 0.5 + 0.5 * sin(p.z * 24.0)))
+		return c.lerp(Color("e8713f"), smoothstep(0.105, 0.075, p.y) * smoothstep(-0.12, 0.08, p.z)).lerp(Color("d8cf9c"), smoothstep(0.09, 0.05, p.y) * smoothstep(0.02, -0.10, p.z))
+	var m := MeshKit.new(15)
+	m.tube([Vector3(0, 0.085, -0.22), Vector3(0, 0.12, -0.06), Vector3(0, 0.135, 0.12), Vector3(0, 0.17, 0.25)], [0.066, 0.118, 0.108, 0.066], skin, 12, 12)
+	m.ball(Vector3(0, 0.215, 0.33), Vector3(0.078, 0.062, 0.112), Color("a9bb66"), 12, 8)
+	m.ball(Vector3(0, 0.195, 0.345), Vector3(0.064, 0.038, 0.094), Color("e2d9ae"), 10, 6)
+	for s: float in [-1.0, 1.0]:
+		m.ball(Vector3(s * 0.060, 0.244, 0.350), Vector3(0.028, 0.030, 0.030), Color("f0d487"), 9, 7)
+		m.ball(Vector3(s * 0.078, 0.247, 0.356), Vector3(0.014, 0.018, 0.018), Color("2b2430"), 7, 5)
+		m.tube([Vector3(s * 0.045, 0.222, 0.36), Vector3(s * 0.058, 0.212, 0.28), Vector3(s * 0.052, 0.180, 0.20)], [0.010, 0.014, 0.008], Color("3a3a34"), 5, 5)
+	for i in 13:
+		var z := 0.31 - i * 0.045
+		var y := lerpf(0.135, 0.255, smoothstep(-0.2, 0.30, z)) + 0.055 * float(z < 0.2) * smoothstep(-0.3, 0.0, z)
+		m.blade(Vector3(0, y, z), Vector3(0, 0.085 - 0.004 * i, -0.04), 0.020, Color("4a4a38"), Color("c9b878"), 0.0, 0.0)
+	look.put(m, n).name = "body"
+	var legs := MeshKit.new(16)
+	legs.tube([Vector3(0, 0.085, -0.18), Vector3(0.03, 0.055, -0.38), Vector3(0.13, 0.030, -0.58), Vector3(0.10, 0.022, -0.80), Vector3(-0.02, 0.018, -0.92)], [0.072, 0.054, 0.038, 0.024, 0.008],
+			func(_u: float, v: float, _p: Vector3) -> Color: return Color("9db35c").lerp(Color("4a5c3a"), smoothstep(0.35, 0.65, 0.5 + 0.5 * sin(v * 46.0))), 8, 18)
+	for s: float in [-1.0, 1.0]:
+		legs.tube([Vector3(s * 0.05, 0.10, -0.16), Vector3(s * 0.17, 0.105, -0.08), Vector3(s * 0.20, 0.018, -0.19)], [0.054, 0.042, 0.024], Color("8aa054"), 7, 6)
+		for j in 3:
+			legs.stick(Vector3(s * 0.20, 0.014, -0.19), Vector3(s * (0.23 + 0.025 * j), 0.008, -0.10 - 0.035 * j), 0.010, Color("748a4a"), 4)
+	look.put(legs, n)
+	for s: float in [-1.0, 1.0]:
+		var arm := MeshKit.new(17)
+		arm.tube([Vector3(s * 0.055, 0.135, 0.17), Vector3(s * 0.15, 0.095, 0.16), Vector3(s * 0.155, 0.014, 0.23)], [0.044, 0.033, 0.022], Color("8aa054"), 7, 6)
+		for j in 3:
+			arm.stick(Vector3(s * 0.155, 0.012, 0.23), Vector3(s * (0.125 + 0.035 * j), 0.007, 0.30), 0.009, Color("748a4a"), 4)
+		look.put(arm, n).name = "arm_l" if s < 0 else "arm_r"
+	Contact.under(n, Vector2(0.26, 0.42), 0.6).name = "ground"
+	return n
+
+
+## `left` is the seconds still to go. It rises, thinks about it, and comes down.
+static func push_up(dragon: Node3D, left: float) -> void:
+	var up := 0.0
+	if left > 0.0:
+		var t := 1.0 - left / PUSH_UP
+		up = smoothstep(0.0, 0.32, t) * smoothstep(1.0, 0.62, t)
+	dragon.get_node("body").position = Vector3(0, 0.040 * up, 0.0)
+	dragon.get_node("body").rotation.x = -0.24 * up
+	for arm: String in ["arm_l", "arm_r"]:
+		dragon.get_node(arm).scale.y = 1.0 + 0.62 * up
+
+
+## Hangs head down from where it is put, wrapped in its wings. The place it holds on is its own middle.
+static func flying_fox(look: Look) -> Node3D:
+	var n := Node3D.new()
+	var fur := Color("5a4238")
+	var ruff := Color("d98a3f")
+	var m := MeshKit.new(18)
+	for s: float in [-1.0, 1.0]:
+		m.tube([Vector3(s * 0.035, 0.015, 0.0), Vector3(s * 0.030, -0.06, 0.01), Vector3(s * 0.05, -0.15, 0)], [0.013, 0.013, 0.028], Color("3a2c2a"), 6, 5)
+	m.ball(Vector3(0, -0.33, 0), Vector3(0.105, 0.22, 0.095), fur, 13, 10)
+	m.ball(Vector3(0, -0.53, 0.01), Vector3(0.105, 0.075, 0.095), ruff, 13, 8)
+	look.put(m, n)
+	var h := MeshKit.new(19)
+	h.glow = -2.62  # Keeps the face out of deep shade, as on people.
+	h.ball(Vector3(0, -0.055, 0.015), Vector3(0.076, 0.072, 0.076), fur.lightened(0.10), 13, 9)
+	h.tube([Vector3(0, -0.060, 0.05), Vector3(0, -0.072, 0.135)], [0.046, 0.026], fur.lightened(0.18), 9, 3)
+	h.ball(Vector3(0, -0.068, 0.148), Vector3(0.020, 0.016, 0.014), Color("2b2430"), 7, 5)
+	for s: float in [-1.0, 1.0]:
+		h.ball(Vector3(s * 0.045, -0.050, 0.075), Vector3(0.022, 0.024, 0.016), Color("2b2430"), 9, 7)
+		h.ball(Vector3(s * 0.041, -0.042, 0.091), 0.006, Color(1.3, 1.3, 1.25), 5, 4)
+		h.tube([Vector3(s * 0.045, -0.105, 0.0), Vector3(s * 0.066, -0.168, -0.005)], [0.028, 0.008], Color("3a2c2a"), 7, 3)
+	look.put(h, n, Vector3(0, -0.565, 0.01)).name = "head"
+	for s: float in [-1.0, 1.0]:
+		var wing := MeshKit.new(20)
+		wing.surf(8, 7, func(u: float, v: float) -> Vector3:
+			var a := lerpf(-0.35, 2.05, u)
+			var r := 0.128 + 0.026 * sin(v * PI) + 0.006 * sin(u * 16.0)
+			return Vector3(s * sin(a) * r - s * 0.10, -v * (0.42 - 0.05 * u), cos(a) * -r * 0.92),
+			func(u: float, _v: float, _p: Vector3) -> Color: return Color("4a3436").lerp(Color("7a5648"), 0.5 + 0.5 * sin(u * 16.0)), false, true)
+		look.put(wing, n, Vector3(s * 0.10, -0.11, 0)).name = "wing_l" if s < 0 else "wing_r"
+	return n
+
+
+## By day it is asleep and could be washing. After dark it looks about, and now and then opens a wing to stretch.
+static func hang(fox: Node3D, time: float, awake: bool) -> void:
+	fox.rotation.z = 0.05 * sin(time * 1.1)
+	var stretch := smoothstep(0.80, 1.0, sin(time * 0.45)) if awake else 0.0
+	fox.get_node("wing_l").rotation.y = 0.9 * stretch
+	fox.get_node("wing_r").rotation.y = -0.9 * stretch
+	fox.get_node("wing_l").rotation.z = -0.75 * stretch
+	fox.get_node("wing_r").rotation.z = 0.75 * stretch
+	fox.get_node("head").rotation.y = 0.7 * sin(time * 0.6) * float(awake)
+	fox.get_node("head").rotation.x = 0.0 if awake else 0.55
+
+
 static func moth(look: Look) -> Node3D:
 	var n := Node3D.new()
 	var m := MeshKit.new(7)

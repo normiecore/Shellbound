@@ -19,7 +19,7 @@ static func angle_of(place: String) -> float:
 
 
 static func landing(place: String) -> Transform3D:
-	var a := angle_of(place)
+	var a := angle_of(Shore.OUTER.get(place, place))
 	return Transform3D(Basis(Vector3.UP, a), Vector3(sin(a), 0, cos(a)) * SHORE_AT)
 
 

@@ -91,8 +91,19 @@ func _set_up(main: Node, shot: String) -> void:
 	main.ashore.leave_now()
 	main.set_mode(main.Mode.HOME)
 	main.person.action = ""
-	if parts[0] in ["beach", "river", "cove"]:
-		main.sim.state.crab.place = {"beach": "long_sand", "river": "river_mouth", "cove": "washing_cove"}[parts[0]]
+	if "forest" in parts:  # What comes from the Green Pool, at home.
+		var now: float = main.clock.now()
+		for uid: int in main.sim.state.home.plants.map(func(p: Dictionary) -> int: return int(p.uid)):
+			var plant: Dictionary = main.sim.by_uid(uid)
+			var to: String = {"moonflower": "banana", "taro": "nest_fern", "sea_spinach": "ginger"}.get(plant.id, plant.id)
+			plant.id = to
+		main.sim.make("flat_stone")
+		main.sim.place_stored("flat_stone", Vector2i(4, 3) if main.sim.can_place("flat_stone", Vector2i(4, 3), 0) else Vector2i(5, 3), 0, now)
+		main.sim.state.creatures = {"water_dragon": {"step": "settled", "since_utc": now, "home_uid": null}, "flying_fox": {"step": "settled", "since_utc": now, "home_uid": null}}
+		main.home.refresh()
+		main.home.show_animals()
+	if parts[0] in ["beach", "river", "cove", "pool", "hook"]:
+		main.sim.state.crab.place = {"beach": "long_sand", "river": "river_mouth", "cove": "washing_cove", "pool": "river_mouth", "hook": "river_mouth"}[parts[0]]
 		main.sim.state.crab.whims = {}
 		main.sim._choose_heading(main.clock.now())
 		var pose: Array = main.crab_pose()
@@ -118,6 +129,28 @@ func _set_up(main: Node, shot: String) -> void:
 				main.chill._visit_seal()
 				await create_timer(5.0).timeout
 	match parts[0]:
+		"pool":
+			if "shell" in parts:
+				main.sim.crabs.data.waiting.green_pool = {"kind": "", "glaze": 0, "from_utc": main.clock.now(), "met": false, "shell": "shell_ridged"}
+				main.sim.crabs.data.waiting.green_pool.kind = main.sim.crabs.kinds.keys().filter(func(id: String) -> bool: return "green_pool" in main.sim.crabs.kinds[id].where)[0]
+			main.ashore.go_down()
+			await _until(func() -> bool: return main.mode == main.Mode.SHORE)
+			if "steps" in parts:
+				main.sim.find_secret("s_steps", main.clock.now())
+				main.ashore.dress()
+			main.walker.enter({"near": Vector2i(6, -4), "bank": Vector2i(3, -7), "fern": Vector2i(3, -6), "way": Vector2i(4, -2), "stone": Vector2i(11, -5)}.get(parts[1], Vector2i(7, -4)), main.shore.at, main.shore.can_walk)
+			await process_frame
+			await process_frame
+			main.hud.hush()
+			if "rain" in parts:
+				main.shore.inland.start_rain()
+				await create_timer(9.0).timeout
+		"hook":
+			if "lit" in parts:
+				main.sim.find_secret("s_hook", main.clock.now())
+				main.ashore.dress()
+			main.walker.enter(main.ashore.hook_tile(), main.home.tile_middle, main.open_at_home)
+			await process_frame
 		"look":
 			main.set_mode(main.Mode.LOOKING)
 		"prow":

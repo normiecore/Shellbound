@@ -34,6 +34,10 @@ func _initialize() -> void:
 		main.home._crusts.terrace_2.free()
 		main.home._crusts.erase("terrace_2")
 		main.home._show_terrace("terrace_2")
+	main.sim.state.bag.stored_items.append({"id": "flat_stone", "from_place": "long_sand", "skin": null})
+	main.sim.place_stored("flat_stone", Vector2i(4, 4) if main.sim.can_place("flat_stone", Vector2i(4, 4), 0) else Vector2i(2, 4), 0, main.clock.now())
+	for id: String in ["water_dragon", "flying_fox"]:
+		main.sim.state.creatures[id] = {"step": "settled", "since_utc": main.clock.now(), "home_uid": null}
 	main.home.refresh()
 	main.home.show_animals()
 	await process_frame
@@ -161,7 +165,7 @@ func around(land: Node3D, place: String, middle: Callable, open: Callable, thing
 	pose("", 0.6)
 	var found := {}
 	for x in range(-12, 24):
-		for y in range(-12, 24):
+		for y in range(-17, 24):
 			var t := Vector2i(x, y)
 			if not open.call(t):
 				continue
@@ -193,7 +197,7 @@ func around(land: Node3D, place: String, middle: Callable, open: Callable, thing
 				for node: MeshInstance3D in thing.find_children("*", "MeshInstance3D", true, false) + ([thing] if thing is MeshInstance3D else []):
 					if (part.global_transform * part.get_aabb()).intersects(node.global_transform * node.get_aabb()):
 						var box := crossing(part, node.mesh, node.global_transform)
-						if box.size.length() > 0.06 and id != "hawk_moths" and not (id == "tree_frog" and _name_of(node) == "water_bowl"):
+						if box.size.length() > 0.06 and id != "hawk_moths" and not (id == "tree_frog" and _name_of(node) == "water_bowl") and not (id == "water_dragon" and _name_of(node) == "flat_stone"):
 							bad += 1
 							print("  %s: %s go into something, %.2v" % [place, id, box.size])
 

@@ -31,6 +31,10 @@ static func _bowl(m: MeshKit, dish: String, about: Dictionary) -> void:
 			for p: Vector3 in [Vector3(-0.06, 0.145, 0.035), Vector3(0.065, 0.145, 0.03), Vector3(0, 0.15, -0.06)]:
 				m.ball(p, Vector3(0.066, 0.036, 0.062), food, 10, 6)
 				m.ball(p + Vector3(0, 0.04, 0), 0.022, bits, 7, 5)
+		"baked_bananas":
+			for p: Vector3 in [Vector3(0, 0.14, -0.045), Vector3(0, 0.145, 0.045)]:
+				m.tube([p + Vector3(-0.10, 0.025, 0), p + Vector3(0, 0, 0.02), p + Vector3(0.10, 0.025, 0)], [0.018, 0.034, 0.018], food, 7, 7)
+				m.ball(p + Vector3(0, 0.032, 0.02), Vector3(0.045, 0.012, 0.018), bits, 7, 4)
 		_:
 			for i in 6:
 				var a := i * 2.4
@@ -50,6 +54,10 @@ static func keepsake(id: String) -> ArrayMesh:
 		match id:
 			"s_teapot":
 				Thumbs.teapot(m)
+			"s_steps":
+				Thumbs.worn_tile(m)
+			"s_hook":
+				Thumbs.lamp_glass(m)
 			"k_glass_float":
 				m.ball(Vector3(0, 0.17, 0), 0.165, Color("5fb3a6"), 16, 11)
 				for k in 3:

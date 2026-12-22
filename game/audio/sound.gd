@@ -62,10 +62,20 @@ func effect(what: String, pitch: float, loud: float) -> void:
 
 func set_scene(place: String, light: String, walking: bool) -> void:
 	_light = light
-	_want.sea = {"sea": 0.75, "long_sand": 1.0, "washing_cove": 0.7, "river_mouth": 0.25}.get(place, 0.8)
-	_want.river = 0.8 if place == "river_mouth" else 0.0
+	_want.sea = {"sea": 0.75, "long_sand": 1.0, "washing_cove": 0.7, "river_mouth": 0.25, "green_pool": 0.0}.get(place, 0.8)
+	_want.river = {"river_mouth": 0.8, "green_pool": 1.0}.get(place, 0.0)
 	_want.night = {"night": 1.0, "dusk": 0.45}.get(light, 0.0)
 	_want.walking = 0.9 if walking and place == "sea" else 0.0
+
+
+## High, scattered notes that climb, for something quietly wonderful.
+func shimmer(seconds: float) -> void:
+	var t := 0.0
+	while t < seconds:
+		var part := t / seconds
+		_score.append([_time + t, "note", [12, 16, 19, 21, 24, 28][mini(5, int(part * 4.0) + randi() % 3)], 0.30 * sin(PI * (0.1 + 0.85 * part))])
+		t += randf_range(0.35, 1.1)
+	_score.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 
 
 func _process(dt: float) -> void:

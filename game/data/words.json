@@ -25,12 +25,16 @@
   "thanks": "Look at that face. You've made a friend.",
   "made": "Now it's starting to look like somebody's.",
   "teapot": "Hang on. That matches my hat.",
+  "pool": "All my years on this crab, and nobody ever said there was a pool.",
+  "s_steps": "Those are worn in the middle. Somebody used them a lot.",
+  "s_hook": "Exactly the right height. For somebody up here, I mean.",
+  "rain": "Is it me, or is that going the wrong way?",
   "back": {"both": "There you are! Last time you made a {made} and planted some {planted}.", "made": "There you are! Last time you made a {made}.", "planted": "There you are! Last time you planted some {planted}.", "neither": "There you are! {crab} and I have been keeping an eye on things."},
   "where": "Where were we? ",
   "or_else": "Or leave that for now. ",
   "here": "I'm about if you get stuck. Touch me and I'll think of something.",
   "kinds": {"driftwood": "some driftwood", "stone": "some stones", "fibre": "a tuft of long grass", "seed": "a little seedling"},
-  "chat": {"tree_frog": "I keep thinking about that frog. We've {have} of the {need} things it wants.", "hawk_moths": "Hawk moths, one evening. We've {have} of the {need} things they come for.", "terrace": "That's {have} things out in the garden. At {need}, and with an animal living here, {crab} makes more room.", "outgrown": "{thing} keeps trying things on. It needs a bigger shell. They wash up on beaches now and then.",
+  "chat": {"tree_frog": "I keep thinking about that frog. We've {have} of the {need} things it wants.", "water_dragon": "That lizard at the pool only wants somewhere warm to lie. We've {have} of the {need} things it needs.", "flying_fox": "Something at the pool was hanging upside down like a sock. We've {have} of the {need} things it would come for.", "pool": "That river comes from somewhere, you know. We never did look.", "rain": "Our frog keeps looking upriver. As if it's expecting something.", "hawk_moths": "Hawk moths, one evening. We've {have} of the {need} things they come for.", "terrace": "That's {have} things out in the garden. At {need}, and with an animal living here, {crab} makes more room.", "outgrown": "{thing} keeps trying things on. It needs a bigger shell. They wash up on beaches now and then.",
    "gift": "You've still got a flower in your satchel. {crab} would like that.", "next": "The {thing} will have changed {when}. I'll be watching it.", "unseen": "We've still never been to {place}. I do wonder about it.", "made_at": "I like that {thing}. You put it there when we were at {place}."}
  },
  "steps": {
@@ -74,6 +78,13 @@
   "see": {"goal": "Show {crab} {place}", "say": "We've never been to {place}. Touch {crab}'s eyes and suggest it.", "stuck": "How about {place}? Touch {crab}'s big eyes, then the place you want."},
   "tree_frog": {"goal": "Make a home for a frog", "say": "I'd like a frog. They want a water bowl and two taro plants.", "stuck": "We were after a frog. {have} of {need} so far. It wants a water bowl and two taro plants."},
   "hawk_moths": {"goal": "Bring the hawk moths home", "say": "Hawk moths come for a lantern and two moonflowers. Worth staying up for.", "stuck": "We were after hawk moths. {have} of {need} so far. They want a lantern and two moonflowers."},
+  "pool": {"goal": "Follow the river up", "say": "See the flat stones by the river? I've never followed them. Shall we?", "stuck": "The flat stones start here, beside the river. Touch the ground further up and we'll follow them."},
+  "pool_home": {"goal": "See where the river comes from", "say": "There are stones leading up beside this river. Touch the shore and we'll see where they go.", "stuck": "We never followed those stones up the river. Touch the shore and we'll have a look."},
+  "fern": {"goal": "Look behind the fern that moves", "say": "There's no wind in here. So why is that fern moving? Touch it.", "stuck": "This fern, here. It keeps moving by itself. Touch it."},
+  "back": {"goal": "Walk back down to {crab}", "say": "It's nice here. When you've had enough, touch {crab} and we'll walk back down.", "stuck": "Ready to go home? {crab} is back down the river. Touch any part of it."},
+  "hook": {"goal": "Touch the hook on the dead tree", "say": "Look, that hook is level with our garden. You could reach it from here. Touch it.", "stuck": "The hook on the tall dead tree, just past the edge of the garden. Touch it."},
+  "water_dragon": {"goal": "Give the water dragon somewhere warm", "say": "The lizard at the pool likes a warm stone. Two flat stones and some water, and it might visit.", "stuck": "We were after that water dragon. {have} of {need} so far. It wants two flat stones and some water."},
+  "flying_fox": {"goal": "Tempt a flying fox", "say": "Flying foxes like fruit. Two fruiting plants and a line to hang from, and we'd have one.", "stuck": "We were after a flying fox. {have} of {need} so far. It wants two fruiting plants and a washing line."},
   "lift": {"goal": "Hold something to move it", "say": "Changed your mind about where things go? Hold one and it lifts."},
   "terrace": {"goal": "Fill the garden", "say": "A full garden and one animal living here, and {crab} will make more room.", "stuck": "There's room for more up here. {have} things out so far, and {need} makes a full garden."},
   "wait": {"goal": "{thing}: {when}", "say": "That's everything for now. The {thing} will have changed {when}. Come back and see."},
@@ -83,16 +94,24 @@
   "extra": {"goal": "Pick up anything else you like", "say": "There's still {found} over here, by me, if you want it."}
  },
  "arrive": {
+  "green_pool": "The Green Pool. It is cooler here, and everything drips.",
   "long_sand": "Long Sand. A lot of sky.",
   "river_mouth": "River Mouth. The water is brown and in no hurry.",
   "washing_cove": "Washing Cove. The washing is out. Nobody is about."
  },
+ "rain": "The rain is going up. The frogs act as if this is normal.",
+ "hook": {"below": "A lamp hook, on a dead tree. Nobody could reach that. Not from down here.", "lit": "Your lamp, right up there. It shows them where the river is."},
  "creatures_ashore": {
+  "water_dragon": ["A water dragon. It has decided that you can't see it.", "It has the one warm stone on this side, and water all round it.", "It would like two warm stones, really. One to lie on and one to look at."],
+  "flying_fox": ["You took it for an old sock. It opened one eye.", "A flying fox. There is fruit pulp on its chin.", "It needs a line to hang from, and it follows fruit about."],
+  "pool_frogs": ["Two frogs, on two leaves, not speaking.", "One calls. The other one thinks about it."],
   "crablets": ["Ghost crablets. They are lined up behind a pink pigface flower, waiting for something to happen.", "They wave at the crab. The crab does not notice.", "One has a pigface petal and will not put it down."],
   "tree_frog": ["A green tree frog. It stopped calling when you looked.", "It has found the one puddle with big damp leaves on both sides, and it seems very pleased with it.", "It only wants somewhere wet to sit and a couple of broad damp leaves nearby."],
   "hawk_moths": ["Hawk moths, busy at a moonflower.", "They keep breaking off to look for a light, then coming back to the flowers.", "Two flowers seem to be the least they will stop for. And a lamp."]
  },
  "creatures_home": {
+  "water_dragon": {"passing": "A water dragon is trying out your flat stone.", "visiting": "The water dragon is back on its stone. It did one push-up, slowly, at you.", "settled": "The water dragon lives here now. It still pretends you can't see it."},
+  "flying_fox": {"passing": "There is something on the washing line that you didn't hang there.", "visiting": "The flying fox is back on the line. It smells of bananas.", "settled": "The flying fox has moved in. Count the washing twice."},
   "crablets": {"passing": "A ghost crablet has climbed all the way up to look at the pigface.", "visiting": "The crablets are back, and there are more of them.", "settled": "The crablets have moved in. They are practising being a crab."},
   "tree_frog": {"passing": "Small wet footprints lead to the water bowl. A frog is at the end of them.", "visiting": "The frog is back in the bowl.", "settled": "The frog lives in the water bowl now. There is no discussing it."},
   "hawk_moths": {"passing": "A hawk moth is looking over your lantern.", "visiting": "Two hawk moths tonight.", "settled": "The hawk moths have settled in. By day they pretend to be bark."}
@@ -102,7 +121,14 @@
  "bartle_dark": ["You can see the water think, on a night like this.", "I might come and sit up on your crab sometimes. Only until the ferry."],
  "bartle_home": ["I'm not moving in. I'm waiting somewhere else for a change.", "You feel every step, don't you? It's like living in somebody's pocket."],
  "teapot": ["Under the sand is a chipped teapot. Somebody has scratched a small crab inside the lid.", "There is a home on its back."],
+ "secrets": {
+  "s_steps": ["Behind the fern there are stone steps. They go down into the pool, and under the water they carry on.", "On the top one, a small crab has been scratched, with a house on its back."],
+  "s_hook": ["The hook is at exactly the height of a front door. You hang a lantern on it. It fits.", "Somebody used to stand here, on this crab, and do the same."]
+ },
  "plants": {
+  "nest_fern": "It catches falling leaves in the middle and keeps them.",
+  "ginger": "Red flowers on stalks of their own, as if they had come separately.",
+  "banana": "It leans a little more each day the fruit gets heavier.",
   "pigface": "Opens for the sun and closes when it has had enough.",
   "sea_spinach": "Grows in sand and salt and never complains.",
   "taro": "Big leaves that hold one drop of water each.",
@@ -178,6 +204,8 @@
  },
  "keepsakes": {
   "s_teapot": "Chipped teapot. A crab with a house on its back is scratched inside the lid.",
+  "s_steps": "A worn tile from the top of the steps under the pool. The little crab on it has a house on its back.",
+  "s_hook": "A pane of old lamp glass that was wedged behind the hook. Through it, everything looks like evening.",
   "k_glass_float": "A glass fishing float. It has been a long way round to get here.",
   "k_ice_bell": "A ship's bell, still with a bit of ice in it. It rings very low.",
   "k_blue_feather": "A blue feather, set in a pebble by the cold.",

@@ -134,7 +134,7 @@ func add_gift(id: String) -> void:
 
 
 func add_keepsake(id: String) -> void:
-	_add("keepsake", id, game.hud.thumbs.get(id), "kept", {"s_teapot": "Teapot", "k_glass_float": "Glass float", "k_ice_bell": "Ship's bell",
+	_add("keepsake", id, game.hud.thumbs.get(id), "kept", {"s_teapot": "Teapot", "s_steps": "Worn tile", "s_hook": "Lamp glass", "k_glass_float": "Glass float", "k_ice_bell": "Ship's bell",
 		"k_blue_feather": "Blue feather", "k_old_mitten": "Old mitten"}.get(id, "Keepsake"))
 
 

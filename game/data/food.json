@@ -9,6 +9,7 @@
   {"id": "berry_cakes", "name": "Berry cakes", "from": ["lilly_pilly", "taro"], "color": "e8bd7c", "bits": "c23f63"},
   {"id": "bittersweet_greens", "name": "Bitter-sweet greens", "from": ["lilly_pilly", "sea_spinach"], "color": "5f9a58", "bits": "d65a78"},
   {"id": "everything_pot", "name": "Everything pot", "from": ["lilly_pilly", "sea_spinach", "taro"], "color": "d08a3e", "bits": "f3d078"},
+  {"id": "baked_bananas", "name": "Baked bananas", "from": ["banana"], "color": "f0cf6a", "bits": "a8642e"},
   {"id": "pot_luck", "name": "Pot luck", "from": [], "color": "c9a060", "bits": "e8d7a8"}
  ]
 }

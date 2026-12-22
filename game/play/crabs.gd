@@ -25,6 +25,8 @@ var _spare_tile := Vector2i(-99, 0)
 var _here: Dictionary = {}  ## Who is waiting.
 var _where := ""  ## The place they count as living at: this beach, or the iceberg aground beside it.
 var _on_beach: Shore
+var _part: Shore  ## The part of it the player is in, or the place further in. The shells above are the ones lying here.
+var _others := {}  ## What lies in the parts they are not in: Shore to [who, shell, its tile, spare, its tile].
 var _scene := false  ## Somebody is coming out, or moving house.
 var _run := 0
 var _hurry := false
@@ -124,6 +126,8 @@ func _find_ground() -> void:
 		_leave_beach()
 		if beach:
 			_dress_beach(beach)
+	if _part and not _scene and game.ashore.part() and game.ashore.part() != _part:
+		_turn_to(game.ashore.part())
 	if ashore and game.shore and ashore.pals.is_empty() and not _scene and not game.sim.crabs.companion().is_empty() and not _shown_companion:
 		_shown_companion = true
 		var c := rules.companion()
@@ -159,7 +163,7 @@ func _flower() -> Color:
 		count[plant.id] = int(count.get(plant.id, 0)) + 1
 		if best == "" or count[plant.id] > count[best]:
 			best = plant.id
-	return Color({"moonflower": "f6f0ff", "pigface": "dc5fa4", "morning_glory": "9a6fd0", "sea_spinach": "cfe39a", "taro": "e8c25a"}.get(best, "f3a0b4"))
+	return Color({"moonflower": "f6f0ff", "pigface": "dc5fa4", "morning_glory": "9a6fd0", "sea_spinach": "cfe39a", "taro": "e8c25a", "ginger": "d8405e"}.get(best, "f3a0b4"))
 
 
 func _every_second() -> void:
@@ -227,9 +231,11 @@ func _animate_stars(dt: float) -> void:
 
 func _leave_beach() -> void:
 	_run += 1
-	for node: Node in [ashore, shell, spare]:
+	for node: Node in [ashore, shell, spare] + _others.values().map(func(o: Array) -> Node: return o[1]) + _others.values().map(func(o: Array) -> Node: return o[3]):
 		if node and is_instance_valid(node):
 			node.queue_free()
+	_others.clear()
+	_part = null
 	ashore = null
 	shell = null
 	spare = null
@@ -244,6 +250,36 @@ func _dress_beach(beach: Shore) -> void:
 	beach.add_child(ashore)
 	ashore.build(game.look, rules, beach.at, _open_ashore, _way_home)
 	ashore.rung = _rung
+	for part in beach.parts():
+		if part != beach:
+			_lay(part)
+			_others[part] = [_here, shell, _shell_tile, spare, _spare_tile, _where]
+	_lay(beach)
+
+
+## Makes the shells lying in one part of the beach the ones that are rocking, looked for and met.
+func _turn_to(part: Shore) -> void:
+	if part == _part:
+		return
+	if shell:
+		(shell.get_node("star") as Node3D).visible = false
+	_others[_part] = [_here, shell, _shell_tile, spare, _spare_tile, _where]
+	var there: Array = _others[part]
+	_others.erase(part)
+	_part = part
+	_here = there[0]
+	shell = there[1]
+	_shell_tile = there[2]
+	spare = there[3]
+	_spare_tile = there[4]
+	_where = there[5]
+
+
+## Puts out whoever is waiting in one part, and any empty shell.
+func _lay(beach: Shore) -> void:
+	_part = beach
+	shell = null
+	spare = null
 	_where = "iceberg" if beach.berg and rules.earned_at("iceberg") != "" else beach.place
 	_here = rules.waiting_at(_where, game.clock.now(), game.light_now())
 	_shell_tile = Vector2i(-99, 0)
@@ -343,7 +379,8 @@ static func shell_spots(beach: Shore, seed_value: int) -> Array:
 
 
 func _open_ashore(tile: Vector2i) -> bool:
-	return _on_beach.can_walk(tile) and tile != _shell_tile and tile != _spare_tile
+	return _on_beach.can_walk(tile) and tile != _shell_tile and tile != _spare_tile \
+			and not _others.values().any(func(o: Array) -> bool: return tile in [o[2], o[4]])
 
 
 ## It rocks now and then, as if someone inside were turning over, and catches the light.
@@ -375,28 +412,36 @@ func tap_ashore(at: Vector2) -> bool:
 	if ashore == null:
 		return false
 	var best: float = game.REACH * 1.15
-	var what: Variant = null
-	for node: Node3D in [shell, spare]:
-		if node:
-			var gap: float = game.screen_gap(node.global_position + Vector3(0, 0.16, 0), at)
-			if gap < best:
-				best = gap
-				what = node
+	var to := Vector2i(-99, 0)
+	var then: Callable
+	var where: Shore
+	var lying := _others.duplicate()
+	lying[_part] = [_here, shell, _shell_tile, spare, _spare_tile]
+	for part: Shore in lying:
+		for i: int in [1, 3]:
+			var node: Node3D = lying[part][i]
+			if node:
+				var gap: float = game.screen_gap(node.global_position + Vector3(0, 0.16, 0), at)
+				if gap < best:
+					best = gap
+					where = part
+					to = lying[part][i + 1]
+					then = _meet if i == 1 else _take_shell
 	var p := _pal_at(at, minf(best, 34.0))
 	if p:
 		pet(p)
 		return true
-	if what == null:
+	if where == null:
 		return false
 	# Something lying nearer to the finger goes first.
-	for i in _on_beach.pickup_nodes.size():
-		if _on_beach.pickup_nodes[i].visible and game.screen_gap(_on_beach.pickup_nodes[i].global_position + Vector3(0, 0.15, 0), at) < best:
-			return false
+	for part in _on_beach.parts():
+		for node in part.pickup_nodes:
+			if node.visible and game.screen_gap(node.global_position + Vector3(0, 0.15, 0), at) < best:
+				return false
 	game.sound.play("tap")
-	if what == shell:
-		game.walker.go([_shell_tile] as Array[Vector2i], true, _meet)
-	else:
-		game.walker.go([_spare_tile] as Array[Vector2i], true, _take_shell)
+	game.walker.go([to] as Array[Vector2i], true, func() -> void:
+		_turn_to(where)  # It may lie just past where one part ends and the next begins.
+		then.call())
 	return true
 
 
@@ -537,7 +582,7 @@ func _look_closely(at: Vector3) -> void:
 	var from: Vector3 = game.person.position
 	var between := at - from
 	var side := atan2(between.x, between.z) + PI * 0.5
-	var base: float = View.SHOTS.shore.yaw + game.view.turn
+	var base: float = View.SHOTS[game.view.shot].yaw + game.view.turn
 	var turn := clear_turn(at, side, base)
 	var middle := beach.basis * (between * 0.8)
 	var from_where := base + turn
