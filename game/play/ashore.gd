@@ -159,7 +159,7 @@ func go_down() -> void:
 	game.set_mode(game.Mode.MOVING)
 	dress()
 	land().set_far(false)
-	_behind = false
+	_behind = true
 	game.walker.go([game.free_tile_near(Vector2i(0, 5))] as Array[Vector2i], false, func() -> void: person.rotation.y = 0.0)
 	crab.settling = 2.2
 	crab.sit = 0.75
@@ -417,6 +417,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 				return
 	if secret:
 		game.walker.go([secret.spot("secret")] as Array[Vector2i], true, _find.bind(secret))
+		return
+	if game.chill.tap(at, origin, ray):
 		return
 	var hit := _tile_under(origin, ray)
 	if shore.place == "river_mouth" and hook_gap(at) < game.REACH:

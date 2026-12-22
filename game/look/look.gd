@@ -37,6 +37,7 @@ var _sun := DirectionalLight3D.new()
 var _far_sun := DirectionalLight3D.new()  ## The same light without shadows. Things under the main one are drawn twice, so the island uses this.
 var _sharp := 0
 var _slow := 0.0
+var chill := 0.0  ## 1 when an iceberg is near and the light turns cool.
 var _settle := 6.0
 var _sky := MeshInstance3D.new()
 var _sea := MeshInstance3D.new()
@@ -220,6 +221,8 @@ func light_scene(hour: float, camera: Camera3D, focus_distance: float, yaw: floa
 	var names := ["g_top", "g_horizon", "g_light", "g_shade", "g_sea", "g_deep", "g_cloud"]
 	for n in names.size():
 		var c := Color(from[n]).lerp(Color(to[n]), k)
+		if chill > 0.0 and n < 4:  # Sky and light, not the sea.
+			c = c.lerp(Color(c.r * 0.82, c.g * 0.96, minf(c.b * 1.10 + 0.03, 1.0)), chill)
 		RenderingServer.global_shader_parameter_set(names[n], Vector3(c.r, c.g, c.b))
 	night = lerpf(float(HOURS[i][1] == "night"), float(HOURS[i + 1][1] == "night"), k)
 	_dusk = lerpf(float(HOURS[i][1] == "dusk"), float(HOURS[i + 1][1] == "dusk"), k)

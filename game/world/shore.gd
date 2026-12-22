@@ -90,18 +90,18 @@ const BOUGH := Vector3(2.6, 4.45, -15.6)  ## The branch over the pool, where the
 ## Where you step ashore, where things lie, and who is where. Tiles are [across, towards the sea].
 const SPOTS := {
 	"long_sand": {
-		"entry": [10, 13], "pickups": [[4, 11], [8, 9], [12, 12], [6, 6], [13, 8], [3, 8], [10, 5], [9, 14], [7, 12]],
+		"entry": [10, 13], "pickups": [[4, 11], [8, 9], [12, 12], [6, 6], [13, 8], [3, 8], [10, 5], [9, 14], [7, 12], [2, 11], [11, 7]],
 		"crablets": [11, 10], "secret": [4, 5],
 	},
 	"river_mouth": {
-		"entry": [2, 13], "pickups": [[3, 11], [5, 9], [11, 9], [12, 6], [4, 5], [2, 8], [13, 9]],
+		"entry": [2, 13], "pickups": [[3, 11], [5, 9], [11, 9], [12, 6], [4, 5], [2, 8], [13, 9], [5, 7], [12, 8]],
 		"tree_frog": [11, 11], "hawk_moths": [12, 7], "bartle": [4, 12], "lamp": [5, 11], "path": [5, 1],
 	},
 	"green_pool": {
 		"entry": [5, 15], "pickups": [[3, 10], [12, 12], [1, 8], [13, 11], [10, 13]], "secret": [2, 8],
 		"water_dragon": [11, 9], "flying_fox": [10, 8], "pool_frogs": [5, 10],
 	},
-	"washing_cove": {"entry": [7, 14], "pickups": [[3, 11], [11, 11], [6, 9], [9, 7], [12, 10]]},
+	"washing_cove": {"entry": [7, 14], "pickups": [[3, 11], [11, 11], [6, 9], [9, 7], [12, 10], [2, 10], [6, 10]]},
 }
 const GROUND := {
 	"long_sand": [Color("f3deae"), Color("ecd79c"), Color("b9c274")],
@@ -123,6 +123,7 @@ var place := ""
 var people := {}
 var animals := {}
 var pickup_nodes: Array[Node3D] = []
+var berg: Iceberg  ## Run aground at the left end, while it is here.
 var _look: Look
 var _blocked := {}
 var _lamp_glow: MeshInstance3D
@@ -155,15 +156,20 @@ static func tile_height(at_place: String, tile: Vector2i) -> float:
 	return 0.5 if c == "=" else 0.1 + 0.35 * (c.to_int() - 1) + (0.15 if tile.y < 12 or OUTER.has(at_place) else 0.0)
 
 
-## From the crab's back it is part of the distance, and is drawn once and without shadows.
+## From the crab's back it is part of the distance, and is drawn once and without shadows. What lies further in goes far
+## along with this, but only comes near by itself, once somebody walks that way.
 func set_far(far: bool) -> void:
 	for node: Node in find_children("*", "GeometryInstance3D", true, false):
+		if not far and inland and inland.is_ancestor_of(node):
+			continue
 		node.layers = 2 if far else 1
 		if not node is Contact and not node.has_meta("no_shadow"):
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if far else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 func can_walk(tile: Vector2i) -> bool:
+	if berg and Iceberg.has(tile):
+		return Iceberg.can_walk(tile)
 	if tile.y < 0 and inland:
 		return inland.can_walk(tile)
 	if people.has("bartle") and tile == spot("bartle") or animals.has("tree_frog") and tile == spot("tree_frog"):
@@ -197,6 +203,8 @@ func parts() -> Array[Shore]:
 
 ## Middle of a tile, on the ground, in this landing's space.
 func at(tile: Vector2i) -> Vector3:
+	if berg and Iceberg.has(tile):
+		return Iceberg.at(tile)
 	return Vector3(tile.x - 7.5, tile_height(place, tile), tile.y - 7.5)
 
 
@@ -571,7 +579,7 @@ func _dress_washing_cove(m: MeshKit) -> void:
 	var b := at(Vector2i(8, 8)) + Vector3(0, 2.0, 0)
 	for p: Vector3 in [a, b]:
 		m.stick(Vector3(p.x, 0, p.z), p, 0.05, Color("8a6a52"))
-	_keep_off([[4, 8], [5, 8], [6, 8], [7, 8], [8, 8], [0, 4], [3, 3], [12, 4]])  # The posts, the washing, and under three roofs.
+	_keep_off([[4, 8], [5, 8], [6, 8], [7, 8], [8, 8], [0, 4], [3, 3], [12, 4], [13, 0]])  # The posts, the washing, and under three roofs.
 	var line := func(t: float) -> Vector3: return a.lerp(b, t) - Vector3(0, 0.8 * t * (1.0 - t), 0)
 	m.tube([line.call(0.0), line.call(0.33), line.call(0.66), line.call(1.0)], [0.012, 0.012, 0.012, 0.012], Color("f0e8da"), 4, 9)
 	var cloths := [[0.08, 0.15, 0.8, Color("f7f1e4")], [0.27, 0.10, 0.5, Color("d9694a")], [0.42, 0.18, 0.9, Color("f7f1e4")], [0.65, 0.10, 0.5, Color("6fa0a8")], [0.82, 0.05, 0.25, Color("e9b44c")]]
@@ -726,7 +734,7 @@ func show_life(sim: Sim) -> void:
 		if not bartle_is_visiting(sim):
 			var bartle := PersonModel.new()
 			add_child(bartle)
-			bartle.build(_look, Color("4f7391"), Color("6b5a4c"), "cap", Color("cfcac0"))
+			bartle.build_bartle(_look)
 			bartle.position = at(spot("bartle"))
 			bartle.rotation.y = 0.5
 			people.bartle = bartle

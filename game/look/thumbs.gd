@@ -19,10 +19,13 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		jobs[kind] = [[Scenery.pickup(kind).mesh()], 1.0, 0.25]
 	jobs.satchel = [[_satchel_mesh()], 1.0, 0.8]
 	jobs.settings = [[_notebook_mesh()], 0.85, 0.35]
+	for id: String in ["s_teapot", "s_steps", "s_hook"] + Berg.KEEPSAKES:
+		jobs[id] = [[FoodModels.keepsake(id)], 0.95 if id.begins_with("s_") else 0.55, {"s_teapot": 0.5, "s_steps": 0.3, "s_hook": 0.7}.get(id, 0.42)]
+	for id: String in Kitchen.dishes():
+		jobs["dish:" + id] = [[FoodModels.bowl(id)], 0.50, 0.24]
+	for id: String in Wardrobe.garments():
+		jobs[wear_key(id, "")] = _hung_job(id, "")
 	jobs.book = [[_book_mesh()], 0.85, 0.35]
-	jobs.s_teapot = [[_teapot_mesh()], 0.95, 0.5]
-	jobs.s_steps = [[_tile_mesh()], 0.95, 0.3]
-	jobs.s_hook = [[_glass_mesh()], 0.95, 0.7]
 	var views := {}
 	for key: String in jobs:
 		views[key] = _stage(look, parent, jobs[key][0], jobs[key][1], jobs[key][2])
@@ -35,6 +38,33 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 			out[key] = ImageTexture.create_from_image(picture)
 		views[key].queue_free()
 	return out
+
+
+## The key a garment's picture is kept under.
+static func wear_key(id: String, dye: String) -> String:
+	return "wear:%s:%s" % [id, dye]
+
+
+## Garments hang down from their peg, so the camera looks at what is under it.
+static func _hung_job(id: String, dye: String) -> Array:
+	var hat: bool = Wardrobe.about(id).slot == "head"
+	return [[ClothesModels.hung(id, dye)], 0.82 if hat else 0.92, -0.76 if hat else -0.86]
+
+
+## Paints a dyed garment the first time it is needed. The plain one stands in until then.
+static func add_garment(into: Dictionary, look: Look, parent: Node, id: String, dye: String) -> void:
+	var key := wear_key(id, dye)
+	if into.has(key) or DisplayServer.get_name() == "headless":
+		return
+	into[key] = into.get(wear_key(id, ""))
+	var job := _hung_job(id, dye)
+	var view := _stage(look, parent, job[0], job[1], job[2])
+	await parent.get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var picture: Image = view.get_texture().get_image()
+	if picture:
+		into[key] = ImageTexture.create_from_image(picture)
+	view.queue_free()
 
 
 static func _satchel_mesh() -> ArrayMesh:
@@ -81,20 +111,17 @@ static func _book_mesh() -> ArrayMesh:
 	return m.mesh()
 
 
-static func _teapot_mesh() -> ArrayMesh:
-	var m := MeshKit.new(4)
+static func teapot(m: MeshKit) -> void:
 	var glaze := Color("7fa9b0")
 	m.ball(Vector3(0, 0.24, 0), Vector3(0.28, 0.23, 0.28), glaze, 16, 10)
 	m.ball(Vector3(0, 0.46, 0), Vector3(0.15, 0.05, 0.15), glaze.lightened(0.15), 12, 5)
 	m.ball(Vector3(0, 0.53, 0), 0.04, Color("d9694a"), 7, 5)
 	m.tube([Vector3(0.22, 0.22, 0), Vector3(0.38, 0.30, 0), Vector3(0.46, 0.44, 0)], [0.07, 0.05, 0.035], glaze, 7, 6)
 	m.tube([Vector3(-0.22, 0.36, 0), Vector3(-0.42, 0.34, 0), Vector3(-0.40, 0.16, 0), Vector3(-0.24, 0.12, 0)], [0.03, 0.03, 0.03, 0.03], glaze.darkened(0.1), 6, 10)
-	return m.mesh()
 
 
 ## A worn stone tile with a small crab and its house scratched into it.
-static func _tile_mesh() -> ArrayMesh:
-	var m := MeshKit.new(6)
+static func worn_tile(m: MeshKit) -> void:
 	var mark := Color("4f5a5a")
 	m.box(Vector3(0, 0.09, 0), Vector3(0.78, 0.14, 0.62), Color("b9b6a4"), Vector3.ZERO, 0.03)
 	m.ball(Vector3(0, 0.155, 0.08), Vector3(0.20, 0.02, 0.11), mark, 14, 4)
@@ -104,19 +131,16 @@ static func _tile_mesh() -> ArrayMesh:
 		m.tube([Vector3(s * 0.17, 0.165, 0.06), Vector3(s * 0.29, 0.165, 0.0), Vector3(s * 0.26, 0.165, -0.10)], [0.02, 0.02, 0.028], mark, 5, 6)
 		for i in 2:
 			m.stick(Vector3(s * (0.09 + 0.07 * i), 0.165, 0.15), Vector3(s * (0.13 + 0.09 * i), 0.165, 0.24), 0.014, mark, 4)
-	return m.mesh()
 
 
 ## One pane from an old lamp.
-static func _glass_mesh() -> ArrayMesh:
-	var m := MeshKit.new(7)
+static func lamp_glass(m: MeshKit) -> void:
 	var lead := Color("4b4a4a")
 	m.box(Vector3(0, 0.36, 0), Vector3(0.44, 0.60, 0.03), Color("f2b45e"))
 	m.box(Vector3(-0.10, 0.44, 0.018), Vector3(0.05, 0.34, 0.01), Color("ffe6b0"), Vector3(0, 0, -0.3))
 	for s: float in [-1.0, 1.0]:
 		m.box(Vector3(s * 0.23, 0.36, 0), Vector3(0.05, 0.68, 0.07), lead)
 		m.box(Vector3(0, 0.36 + s * 0.32, 0), Vector3(0.50, 0.05, 0.07), lead)
-	return m.mesh()
 
 
 static func _stage(look: Look, parent: Node, meshes: Array, width: float, height: float) -> SubViewport:

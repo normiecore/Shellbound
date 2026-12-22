@@ -90,7 +90,7 @@ func test_first_session() -> void:
 	var river := opening()
 	river.state.crab.place = "river_mouth"
 	var lying := river.pickups("river_mouth", START).map(func(s: Dictionary) -> String: return s.kind)
-	check(lying.count("stone") == 2 and "seed:taro" in lying and lying.size() == Shore.SPOTS.river_mouth.pickups.size(), "the river has what the frog wants: %s" % [lying])
+	check(lying.count("stone") == 2 and "seed:taro" in lying and lying.size() == Shore.SPOTS.river_mouth.pickups.size() - 2, "the river has what the frog wants: %s" % [lying])
 
 
 func _top(sim: Sim, now: float) -> String:
@@ -111,6 +111,16 @@ func test_guide() -> void:
 			match idea.id:
 				"look": sim.mark_seen("turned")
 				"sky": sim.mark_seen("sky")
+				"wear":
+					Wardrobe.wear(sim, int(Wardrobe.on_line(sim, idea.uid).values()[0].uid), now)
+				"basket": _put_down(sim, "sewing_basket", now)
+				"sew": Wardrobe.sew(sim, Wardrobe.garments().keys().filter(func(g: String) -> bool: return Wardrobe.can_sew(sim, g))[0], now)
+				"cook": Kitchen.cook(sim, [Kitchen.larder(sim)[0]], now)
+				"eat":
+					Kitchen.take_bowl(sim, sim.state.kitchen.dishes.keys()[0])
+					Kitchen.eaten(sim, now)
+				"berg": sim.go_ashore(now)
+				"ice": Berg.take(sim, Berg.lying(sim, false)[0], false)
 				"ashore", "beach", "new_beach", "more", "pool_home": sim.go_ashore(now)
 				"gather":
 					var spots: Array = sim.state.places[sim.here()].spots
@@ -137,7 +147,7 @@ func test_guide() -> void:
 				"lift": sim.mark_seen("lifted")
 			now += 5.0
 			sim.tick(now)
-		check(order.slice(0, 5) == ["look", "sky", "ashore", "gather", "ring"], "the first steps: %s" % [order])
+		check(order.slice(0, 6) == ["look", "sky", "wear", "ashore", "gather", "ring"], "the first steps: %s" % [order])
 		for id: String in ["make", "plant", "pick", "give", "travel", "ride", "bartle", "lamp", "ring"]:
 			check(id in order, "%s comes up in the first half hour: %s" % [id, order])
 		check(sim.state.places.size() >= 2, "a second beach is reached in the first half hour")

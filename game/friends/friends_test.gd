@@ -2,7 +2,7 @@ extends Node3D
 ## The page testers open from Settings to try playing together and iCloud. It is a scene of its own, so the game is
 ## closed while it is open. It only ever reads the player's home. Guests walk about in a copy, and nothing is kept.
 
-const COATS := [Color("4f7391"), Color("c9543f"), Color("7d9a55"), Color("8a6a9c")]
+const COATS := ["beach_glory", "lilly_pilly", "sea_spinach", "pigface"]  ## Dyes, so that nobody is mistaken for anybody else.
 const PHRASES := ["Hello!", "I love this", "Come and look", "Shall we sit?", "Thank you", "Goodnight"]
 const LAST_VISIT := "user://friends_last_visit.txt"
 const KEY := "user://friends_key.txt"  ## The long random name of this home's copy online.
@@ -496,7 +496,9 @@ func _add_guest(id: String) -> void:
 		return
 	var person := PersonModel.new()
 	home.add_child(person)
-	person.build(_look, COATS[guests.size() % COATS.size()], Color("5b5563"), "rain", Color("6b4a35"))
+	person.build(_look)
+	var dye: String = COATS[guests.size() % COATS.size()]
+	person.dress({"head": {"id": "rain_hat", "dye": dye}, "body": {"id": "yellow_coat", "dye": dye}})
 	person.scale = Vector3.ONE * 0.95
 	var label := Label.new()
 	label.add_theme_font_size_override("font_size", 15)
