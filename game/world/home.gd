@@ -91,6 +91,7 @@ func _show_terrace(id: String) -> void:
 		var z := sin(a)
 		var k := pow(pow(absf(x), 7.0) + pow(absf(z), 7.0), -1.0 / 7.0) * (1.0 + 0.012 * sin(a * 9.0) + 0.012 * sin(a * 17.0 + 1.0))
 		return Vector2(x * half.x, z * half.y) * k
+	m.glow = -1.75  # Matt, so the lawn doesn't mirror the sky.
 	m.surf(64, 18, func(u: float, v: float) -> Vector3:
 		var e: Vector2 = edge.call(u * TAU)
 		if v < 0.6:
@@ -104,6 +105,7 @@ func _show_terrace(id: String) -> void:
 				var t := smoothstep(0.68, 1.0, v)
 				return Color("9a6f50").lerp(Color("6a4a3c"), t).lightened(0.06 * sin(p.y * 14.0))
 			return m.vary(grass.lerp(deep, 0.5 + 0.5 * sin(p.x * 2.1 + sin(p.z * 1.4) * 2.0)), 0.015), true)
+	m.glow = 0.0
 	for i in 110:
 		var a := i / 110.0 * TAU
 		var e: Vector2 = edge.call(a)

@@ -84,7 +84,11 @@ func _segment(length: float, r0: float, r1: float, r2: float, c0: Color, c1: Col
 	m.tube([Vector3(0, 0, -0.18), Vector3(0, 0.08, length * 0.45), Vector3(0, 0, length + 0.1)], [r0, r1, r2],
 			func(_u: float, v: float, _p: Vector3) -> Color:
 				var band := smoothstep(0.75, 0.95, 0.5 + 0.5 * sin(v * 17.0))
-				return c0.lerp(c1, smoothstep(0.1, 0.9, v)).lerp(Color("fbe3c6"), maxf(0.3 * band, 0.85 * smoothstep(0.80, 0.93, v))), 10, 14)
+				return c0.lerp(c1, smoothstep(0.1, 0.9, v)).lerp(Color("fbe3c6"), maxf(0.3 * band, 0.85 * smoothstep(0.80, 0.93, v))), 18, 9)
+	m.keep_shape = true
+	m.ball(Vector3(0, 0, -0.16), Vector3(r0 * 0.99, r0 * 0.99, r0 * 0.5), c0, 18, 6)  # Rounded joints.
+	if r2 > 0.2:
+		m.ball(Vector3(0, 0, length + 0.08), Vector3(r2 * 0.99, r2 * 0.99, r2 * 0.6), c1.lerp(Color("fbe3c6"), 0.85), 18, 6)
 	if spines:
 		for i in 4:
 			var z := length * (0.3 + i * 0.15)
