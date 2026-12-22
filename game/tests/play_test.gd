@@ -15,7 +15,7 @@ var _done := {}  ## Ways of playing already tried once, such as turning a thing.
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	pictures = args[0] if args.size() else ""
-	seed(7)
+	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
 	await process_frame
 	root.size = Vector2i(390, 844)
 	Engine.time_scale = 2.0 if pictures else 12.0
@@ -287,6 +287,7 @@ func look_round() -> void:
 			await tap_at(Vector2(195, 300))
 			await wait(0.3)
 		check(not main.hud.is_open(), "the teapot story ends")
+		await wait(1.0)
 
 
 func tend_all() -> void:

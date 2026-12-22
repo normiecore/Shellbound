@@ -178,15 +178,15 @@ func _build_head() -> void:
 		_look.put(white, eye)
 		var pupil := MeshKit.new(4)
 		pupil.ball(Vector3.ZERO, Vector3(0.50, 0.54, 0.40), Color("1d1b26"), 16, 10)
-		pupil.ball(Vector3(-0.17, 0.2, 0.34), Vector3(0.14, 0.16, 0.08), Color(1.35, 1.35, 1.3), 8, 6)
-		pupil.ball(Vector3(0.17, -0.14, 0.35), Vector3(0.07, 0.07, 0.05), Color("9fb7c9"), 6, 5)
+		pupil.ball(Vector3(-0.17, 0.2, 0.315), Vector3(0.14, 0.16, 0.07), Color(1.35, 1.35, 1.3), 8, 6)
+		pupil.ball(Vector3(0.17, -0.14, 0.335), Vector3(0.07, 0.07, 0.045), Color("9fb7c9"), 6, 5)
 		_pupils.append(_look.put(pupil, eye))
 		var lid := MeshKit.new(4)
 		lid.surf(16, 7, func(u: float, v: float) -> Vector3:
 			var a := v * PI * 0.5
 			return Vector3(sin(a) * cos(u * TAU) * 0.68, cos(a) * 0.68, sin(a) * sin(u * TAU) * 0.72), Color("e38a5e"), true)
 		_lids.append(_look.put(lid, eye))
-		_lids[-1].scale = Vector3.ONE * 1.16
+		_lids[-1].scale = Vector3.ONE * 1.09
 
 
 func _build_claw(s: float, size: float) -> void:
@@ -370,12 +370,12 @@ func _pose_eyes(dt: float, here: Transform3D, ease_to: Callable) -> void:
 		q = Basis(Vector3.UP, -turned) * q
 		_pupils[i].position = Vector3(clampf(q.x, -0.8, 0.8), clampf(q.y, -0.7, 0.7), maxf(q.z, 0.25)).normalized() * 0.27
 		_pupils[i].rotation = Vector3(-asin(clampf(q.y, -0.7, 0.7)), asin(clampf(q.x, -0.8, 0.8)), 0)
-		var shut := 1.0 if _blink < 0.0 or _tuck > 0.5 else (0.62 if happy > 0.0 else (0.5 if drowsy and i != wander else 0.0))
+		var shut := 1.0 if _blink < 0.0 or _tuck > 0.5 else (0.5 if happy > 0.0 else (0.42 if drowsy and i != wander else 0.0))
 		if slow_blink > 0.0:
 			shut = maxf(shut, smoothstep(0.0, 0.45, slow_blink) * smoothstep(1.5, 1.05, slow_blink))
 		_lids[i].visible = shut > 0.0
 		_pupils[i].visible = shut < 0.93
-		_lids[i].rotation.x = lerpf(-0.9, 0.75, shut)
+		_lids[i].rotation.x = lerpf(-0.9, 1.15, shut)
 
 
 func _pose_limbs(here: Transform3D) -> void:

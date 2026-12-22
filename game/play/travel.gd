@@ -317,6 +317,7 @@ func _answer(p: String) -> void:
 	var who: String = game.crab_name()
 	var now: float = game.clock.now()
 	if p == place():
+		crab.look_at_point(game.view.global_position, 2.6)
 		if game.sim.ask_to_stay(now):
 			game.sound.effect("crab", 0.9, 1.0)
 			crab.happy = 3.0
@@ -328,7 +329,7 @@ func _answer(p: String) -> void:
 			for side: float in [-1.0, 1.0, -0.6]:
 				crab.lean = 0.16 * side
 				await _wait(0.35)
-			game.hud.say("%s shifts its feet. It would rather not." % who, 4.5)
+			game.hud.say("%s shifts its feet. It wants to go." % who, 4.5)
 			await _wait(0.6)
 		return
 	var answer: Dictionary = game.sim.nudge(p, now)
@@ -357,9 +358,10 @@ func _answer(p: String) -> void:
 	else:
 		crab.happy = 0.6
 		game.sound.effect("crab", 0.72, 0.8)
+		crab.look_at_point(game.view.global_position, 0.7)
+		await _wait(0.7)
 		crab.look_at_point(Landmarks.point(wish(), 14.0), 3.0)
 		crab.lean = clampf(bearing(wish()), -0.42, 0.42)
-		await _wait(0.7)
 		_face_place(wish(), 1.2)
 		game.hud.say("%s heard you. It would still rather see %s." % [who, game.content.name_of(wish())], 5.0)
 		await _wait(1.4)

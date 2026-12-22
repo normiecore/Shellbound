@@ -42,6 +42,7 @@ var _holder := 0  ## The finger that is carrying something. Safari numbers its t
 var _pair := []  ## Where two fingers last were: middle, distance apart, angle.
 var _pair_moved := false
 var _twisted := 0.0
+var _words_until := -9.0  ## When a sheet of words was last open.
 var _stepped := false  ## This pinch has already changed the scene. It must end before another change.
 var _pinched := 0.0
 var _page := 1.0
@@ -231,6 +232,8 @@ func version_text() -> String:
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.1)
 	_time += dt
+	if hud.is_open():
+		_words_until = _time
 	if _pair_moved:
 		_pair_moved = false
 		if _touches.size() == 2 and mode not in [Mode.LOADING, Mode.MOVING]:
@@ -607,6 +610,8 @@ func screen_gap(world: Vector3, at: Vector2) -> float:
 
 
 func _tap(at: Vector2) -> void:
+	if _time - _words_until < 0.6:  # One touch too many at the end of a talk must not send you anywhere.
+		return
 	var origin := view.project_ray_origin(at)
 	var ray := view.project_ray_normal(at)
 	match hud.label_at(at):
