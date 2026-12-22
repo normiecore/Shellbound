@@ -145,7 +145,7 @@ func test_guide() -> void:
 				"sock": Tales.hang_sock(sim)
 				"pair": Tales.find_pair(sim, now)
 				"doorstep": sim.find_secret("s_doorway", now)
-				"make", "make_new":
+				"make", "make_new", "make_for":
 					var id: String = content.objects.keys().filter(sim.can_make)[0] if idea.id == "make" else Guide.next_to_make(sim)
 					sim.make(id)
 					_put_down(sim, id, now)

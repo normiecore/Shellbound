@@ -390,7 +390,7 @@ func _answer(p: String) -> void:
 		crab.look_at_point(Landmarks.point(wish(), 14.0), 3.0)
 		crab.lean = clampf(bearing(wish()), -0.42, 0.42)
 		_face_place(wish(), 1.2)
-		game.hud.say("%s heard you. It would still rather see %s." % [who, game.content.name_of(wish())], 5.0)
+		game.hud.say("%s heard you. It would still rather see %s." % [who, game.content.place_in(wish())], 5.0)
 		await _wait(1.4)
 
 

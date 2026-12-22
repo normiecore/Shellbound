@@ -13,6 +13,7 @@ const AWAY := 90.0  ## Seconds without a touch after which nobody is watching, a
 const CHAT := 55.0  ## Seconds of quiet before he mentions something.
 const CHATS := 5  ## At most this many in one visit.
 const SHY := ["wait", "rest", "terrace", "beach", "pick_some", "water_some"]  ## Ideas he keeps for when he is asked, or says once a visit.
+const ONCE := ["plant", "make_new", "make_for", "pick", "water"]  ## Said once a visit too. After that the line at the top is enough.
 
 var game: Node
 var body: Node3D
@@ -194,6 +195,9 @@ func _rethink() -> void:
 	_all = Guide.ideas(sim, game.clock.now())
 	if game.is_coming_in():  # The first walk in to Long Sand. There is no beach to go down to yet.
 		_all = _all.filter(func(i: Dictionary) -> bool: return i.id in ["look", "sky", "wear", "pick", "water", "pick_some", "water_some", "rest"])
+	if game.travel.seated:  # Up here, where to go comes first.
+		var about_going := func(i: Dictionary) -> bool: return i.id in ["ride", "travel", "see"]
+		_all = _all.filter(about_going) + _all.filter(func(i: Dictionary) -> bool: return not about_going.call(i))
 	var top: Dictionary = _all[0]
 	_notice_progress()
 	_greet()
@@ -303,7 +307,7 @@ func _talk(dt: float) -> void:
 	var again: float = 26.0 * _told
 	if _told == 0 and _said_once.has(_key(idea)):
 		_told = 1
-	if idea.id in SHY and _said_once.has(idea.id):
+	if (idea.id in SHY or idea.id in ONCE) and _said_once.has(idea.id):
 		return
 	if _told == 0 and game.travel.untouched > 1.2 and _since > again:
 		if game.travel.seated and not _from_seat(idea):  # First, how to get up.
@@ -318,7 +322,7 @@ func _talk(dt: float) -> void:
 		if _where and idea.id not in ["wait", "rest", "ride"]:
 			before = game.words.nipper.where
 		_where = false
-		say(before + game.words.guide[idea.id].say)
+		say(before + _fill(game.words.guide[idea.id].say, idea))
 		return
 	_chat()
 
@@ -365,7 +369,7 @@ func _look_in() -> void:
 		return
 	_move_in = 0.0
 	var lines: Dictionary = game.words.guide[idea.id]
-	say(before + (lines.say if before != "" else lines.get("stuck", lines.say)))
+	say(before + _fill(lines.say if before != "" else lines.get("stuck", lines.say), idea))
 	_calling = 6.0
 	if idea.get("at", "") == "satchel":
 		game.hud.bump()
@@ -387,6 +391,9 @@ func _in_view() -> bool:
 		return false
 	var at: Vector3 = body.get_parent().global_transform * _middle(_goal_tile())
 	var size: Vector2 = game.get_viewport().get_visible_rect().size
+	var by: Vector3 = game.person.global_position + Vector3(0, 0.8, 0)
+	if game.view.global_position.distance_to(at) > game.view.global_position.distance_to(by) and game.screen_gap(by, game.view.unproject_position(at + Vector3(0, 0.2, 0))) < 40.0:
+		return false  # The player is in front of it.
 	return not game.view.is_position_behind(at) and Rect2(30, 90, size.x - 60, size.y - 330).has_point(game.view.unproject_position(at))
 
 
@@ -479,10 +486,13 @@ func lead() -> bool:
 
 
 ## Touched. He says what he is thinking of, and touched again, something else. A touch on the line at the top that is
-## about something in the satchel also opens it there.
+## about the satchel also opens it there, and one about where to go leads there.
 func ask(line := false) -> void:
 	_think = 0.0
 	if _all.is_empty():
+		return
+	if line and game.mode == game.Mode.SHORE and idea.get("at", "") == "crab" and _pick == 0:  # It may be round the corner of a cave.
+		game.ashore.go_up()
 		return
 	if game.travel.seated and not _from_seat(idea):  # It is up in the garden or down on the beach.
 		game.travel.leave()
@@ -498,8 +508,11 @@ func ask(line := false) -> void:
 	_said_once[_key(idea)] = true
 	_hop_up()
 	game.hud.hush()
-	if line and idea.at == "satchel" and game.mode == game.Mode.HOME and not game.hands.busy() and game.hud.satchel_shown():
-		game.satchel.open("", idea.get("show", ""))
+	if line and game.mode == game.Mode.HOME and not game.hands.busy() and game.hud.satchel_shown():
+		if idea.at == "satchel" or idea.id == "give":
+			game.satchel.open("", idea.get("show", ""))
+		elif idea.id in ["see", "travel"] and not game.travel.seated and not game.is_coming_in():  # The eyes may be out of sight.
+			game.travel.go()
 	say(game.words.guide[idea.id].say)
 	show_it()
 
@@ -529,7 +542,7 @@ func show_it() -> void:
 		_:
 			to = body.get_parent().global_transform * _middle(_goal_tile())
 	if to != Vector3.INF:
-		game.turn_towards(to, 0.0 if idea.at in ["beach", "crab", "hook", "doorstep"] else 0.3)
+		game.turn_towards(to, 0.0 if idea.at in ["beach", "crab", "hook", "doorstep"] else 0.6)
 
 
 # --- Where he stands --------------------------------------------------------------------------------------------------

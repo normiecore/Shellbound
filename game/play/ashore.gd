@@ -596,7 +596,7 @@ func _find(area: Shore) -> void:
 	game.sound.play("dig" if digging else "pick")
 	await _wait(1.6 if digging else 0.9)
 	game.person.action = ""
-	if game.shore:
+	if game.shore and game.mode == game.Mode.SHORE:  # Or on the way home already, and it keeps until next time.
 		_found(Shore.SECRETS[area.place], area)
 
 

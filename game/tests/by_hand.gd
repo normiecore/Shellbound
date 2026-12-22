@@ -33,6 +33,7 @@ func _initialize() -> void:
 			var line := lines[_read].strip_edges()
 			_read += 1
 			if line == "quit":
+				main.save()
 				tell("bye")
 				quit()
 				return

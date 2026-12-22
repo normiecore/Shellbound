@@ -84,7 +84,7 @@ func fill(cloth: Cloth) -> void:
 		for id: String in Kitchen.larder(sim):
 			var left := int(sim.state.bag.gifts[id]) - pot.count(id)
 			if left > 0:
-				cloth.things.append({"kind": "food", "id": id, "picture": thumbs.get("gift:" + id), "under": "%d picked" % left, "name": "Ginger" if id == "ginger" else game.content.plants[id].gift.capitalize()})
+				cloth.things.append({"kind": "food", "id": id, "picture": thumbs.get("gift:" + id), "under": "%d picked" % left, "name": "Ginger" if id == "ginger" else game.content.plants[id].gift.left(1).to_upper() + game.content.plants[id].gift.substr(1)})
 	if pot.is_empty():
 		var fresh := Kitchen.untried(sim)
 		if not fresh.is_empty() and sim.seen("cooked"):

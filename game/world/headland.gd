@@ -387,7 +387,9 @@ static func _inside(s: Shore, pushed: bool) -> void:
 	var b := MeshKit.new(81)
 	b.ball(Vector3.ZERO, Vector3(1.95, 1.62, 0.92), func(_u: float, _v: float, p: Vector3) -> Color:
 		return Color("c58a62").lerp(Color("e0b184"), 0.5 + 0.5 * sin(p.y * 6.0 + p.x * 1.5)), 22, 15, 0.05)
+	s._stands(b, Vector3.ZERO)
 	s.extras.boulder = s._look.put(b, s, boulder_at(pushed))
+	s.extras.boulder.material_override = s._look.tall  # Out of the way for whoever walks behind it.
 	s.extras.boulder.rotation.z = 0.9 if pushed else 0.0
 	for t: Array in MOUTH:
 		if pushed:

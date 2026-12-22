@@ -110,7 +110,7 @@ func fill() -> void:
 		stored[item.id] = stored.get(item.id, 0) + 1
 	for id: String in stored:
 		if content.objects.has(id):
-			_add("stored", id, pictures.get(id), "put away" if stored[id] == 1 else "%d put away" % stored[id], content.name_of(id))
+			_add("stored", id, pictures.get(id), "to place" if stored[id] == 1 else "%d to place" % stored[id], content.name_of(id))
 	_add_made(true)
 	for id: String in bag.keepsakes:
 		add_keepsake(id)

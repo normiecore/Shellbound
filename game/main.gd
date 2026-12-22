@@ -984,6 +984,28 @@ func ask_name(then: Callable, asks := "") -> void:
 		then.call(), ["Nipper", asks] if asks != "" else ["", "What will you call it?"])
 
 
+## The angle nearest to this one from which no part of the giant crab hides the player or what they are being shown.
+func _clear_of_crab(to: float, world: Vector3) -> float:
+	var middle: Vector3 = person.global_position + Vector3(0, 0.9, 0)
+	var eye := view.global_position - middle
+	var best := to
+	var fewest := 99
+	for i in range(0, 8):
+		for way: float in [i * 0.2, i * -0.2]:
+			var from := middle + eye.rotated(Vector3.UP, to + way - view.turn)
+			var hidden := 0
+			for part: MeshInstance3D in crab.limbs():
+				var inside := part.global_transform.affine_inverse()
+				var box := part.get_aabb()
+				for p: Vector3 in [middle, world + Vector3(0, 0.4, 0)]:
+					if box.has_point(inside * from) or box.intersects_segment(inside * p, inside * from):
+						hidden += 1
+			if hidden < fewest:
+				fewest = hidden
+				best = to + way
+	return best
+
+
 ## Brings something into the picture by turning round the player.
 ## `aside` keeps the player from standing right in front of something near, on the side further from the crab's legs.
 func turn_towards(world: Vector3, aside := 0.0) -> void:
@@ -997,6 +1019,10 @@ func turn_towards(world: Vector3, aside := 0.0) -> void:
 	if wrapf(atan2(from_crab.x, from_crab.z) - atan2(away.x, away.z), -PI, PI) < 0.0:
 		aside = -aside
 	var to: float = atan2(away.x, away.z) - base - View.SHOTS[view.shot].yaw + aside
+	if view.shot == "cave":  # The view stays on the open side, or it would be of the back of a wall.
+		to = clampf(wrapf(to, -PI, PI), -0.3, 0.3)
+	elif shore and world != crab.position:
+		to = _clear_of_crab(to, world)
 	view.swing(to, 0.9)
 
 
@@ -1079,7 +1105,7 @@ func _touch_thing(thing: Dictionary) -> void:
 			lines[2] = "Somebody planted it here before you came."
 	elif content.objects.has(thing.id):
 		var main: String = content.objects[thing.id].cost.keys()[0]
-		lines = [words.objects.get(thing.id, ""), "%s from %s, put here on %s." % [main.capitalize(), content.name_of(thing.from_place), date]]
+		lines = [words.objects.get(thing.id, ""), "%s from %s, put here on %s." % [main.capitalize(), content.place_in(thing.from_place), date]]
 		if thing.get("memory") == "here_before":
 			lines[1] = "It was here before you were."
 		if thing.get("memory") == "first_whale":
@@ -1199,10 +1225,10 @@ func _on_happened(kind: String, id: String) -> void:
 			if not travel.busy:
 				shake(0.8)
 				sound.play("rumble")
-				hud.say("%s is standing up. It means to go to %s." % [sentence_name(), content.name_of(id)])
+				hud.say("%s is standing up. It means to go to %s." % [sentence_name(), content.place_in(id)])
 		"left":
 			if not travel.seated:
-				hud.say("%s is off to %s." % [sentence_name(), content.name_of(id)], 5.0)
+				hud.say("%s is off to %s." % [sentence_name(), content.place_in(id)], 5.0)
 		"arrived":
 			hud.say(words.arrive.get(id, content.name_of(id)), 5.0)
 			sound.play("arrive")

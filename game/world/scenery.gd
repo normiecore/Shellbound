@@ -161,8 +161,14 @@ static func pickup(kind: String) -> MeshKit:
 			m.ball(Vector3(0.22, 0.05, 0.12), Vector3(0.12, 0.08, 0.10), Color("bdbab0"), 8, 5, 0.06)
 			m.ball(Vector3(-0.17, 0.05, 0.16), Vector3(0.10, 0.07, 0.09), Color("94989a"), 8, 5)
 		"fibre":
-			m.tuft(Vector3.ZERO, 26, 0.55, Color("8fae5f"), Color("e8dc9a"), 0.03, 0.8)
-			m.tube([Vector3(-0.09, 0.12, 0), Vector3(0, 0.14, 0.09), Vector3(0.09, 0.12, 0)], [0.02, 0.025, 0.02], Color("e2cfa4"), 5, 5)
+			# A dry, golden sheaf tied round the middle, so that it isn't taken for the grass that only grows there.
+			m.tuft(Vector3.ZERO, 30, 0.66, Color("c99a3c"), Color("ffe9a0"), 0.042, 0.75)
+			var band := []
+			var thick := []
+			for i in 9:
+				thick.append(0.035)
+				band.append(Vector3(cos(i * TAU / 8.0) * 0.115, 0.17, sin(i * TAU / 8.0) * 0.115))
+			m.tube(band, thick, Color("b4503a"), 5, 12)
 		_:
 			m.ball(Vector3(0, 0.03, 0), Vector3(0.20, 0.05, 0.18), Color("8a6a50"), 9, 5)
 			for i in 5:
