@@ -16,7 +16,6 @@ var riding := false
 var _run := 0  ## Goes up when a trip is cut short, so an old one knows to stop.
 var _down := 0.0  ## How far the claw has come down, 0 to 1.
 var _dressed := ""
-var _behind := true  ## The place further in is still far off, and drawn without shadows.
 var _left := 0  ## Things still lying about.
 var _lying := 0.0  ## Seconds since one was picked up.
 
@@ -74,11 +73,8 @@ func step(dt: float) -> void:
 		land().animate(game.time(), dt, game.person.position if game.shore else Vector3(99, 0, 99))
 	if game.mode == game.Mode.SHORE and land().inland:
 		var y: int = game.walker.tile.y
-		if (y > 4) != _behind:
-			_behind = y > 4
-			land().inland.set_far(_behind)
 		var out: float = (land().transform.basis.inverse() * -game.view.global_basis.z).z
-		land().inland.show_trees(not _behind or out < 0.72)
+		land().inland.show_trees(y <= 4 or out < 0.72)
 		if game.sim.walked_in == "" and y < -1:
 			_walk_in()
 		elif game.sim.walked_in != "" and y >= 0:
@@ -164,7 +160,6 @@ func go_down() -> void:
 	game.set_mode(game.Mode.MOVING)
 	dress()
 	land().set_far(false)
-	_behind = true
 	game.walker.go([game.free_tile_near(Vector2i(0, 5))] as Array[Vector2i], false, func() -> void: person.rotation.y = 0.0)
 	crab.settling = 2.2
 	crab.sit = 0.75
@@ -300,8 +295,6 @@ func go_up() -> void:
 
 func _home_again() -> void:
 	land().set_far(true)
-	if land().inland:
-		land().inland.show_trees(true)
 	game.sim.come_home(game.clock.now())
 	game.home.refresh()
 	game.home.show_animals()

@@ -701,7 +701,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_touch_from = event.position
 				_touch_at = Time.get_ticks_msec()
 				_slid = 0.0
-				if hud.dial_has(event.position) or hud.goal_has(event.position) or postcards.framing:
+				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.goal_has(event.position) or postcards.framing:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
 				elif mode == Mode.HOME and crabs.press(event.position):
 					pass
@@ -801,6 +801,10 @@ func _tap(at: Vector2) -> void:
 		return
 	if mode != Mode.WAKING and hud.dial_has(at):
 		turn_light()
+		return
+	if mode != Mode.WAKING and hud.cog_has(at):
+		sound.effect("tap", 1.0, 0.5)
+		open_settings()
 		return
 	if mode != Mode.WAKING and hud.goal_has(at):
 		nipper.ask()
