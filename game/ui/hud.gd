@@ -23,6 +23,8 @@ var _said_left := 0.0
 var _who := Label.new()  ## Whose words those are, if they are somebody's.
 var dial := SkyDial.new()
 var _dial_on := false
+const COG := 40.0
+var cog := Control.new()  ## Settings, under the dial wherever the dial is.
 var _goal := Label.new()  ## The one thing worth doing now, small and out of the way.
 var _goal_want := ""
 var _goal_shift := 0.0
@@ -75,6 +77,11 @@ func _ready() -> void:
 	_root.add_child(_goal)
 	dial.modulate.a = 0.0
 	_root.add_child(dial)
+	cog.size = Vector2.ONE * COG
+	cog.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cog.modulate.a = 0.0
+	cog.draw.connect(_draw_cog)
+	_root.add_child(cog)
 	satchel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	satchel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	satchel.size = Vector2.ONE * SATCHEL
@@ -121,9 +128,10 @@ func _layout() -> void:
 		var safe := DisplayServer.get_display_safe_area()
 		_safe = Vector2(maxf(8, safe.position.y / screen.y * size.y), maxf(10, (screen.y - safe.end.y) / screen.y * size.y))
 	satchel.position = Vector2(size.x - 104, size.y - _safe.y - 100)
-	cloth.size = Vector2(size.x, Cloth.tall() + _safe.y)
+	cloth.size = Vector2(size.x, cloth.height() + _safe.y)
 	_fps.position = Vector2(12, size.y - _safe.y - 22)
 	dial.position = Vector2(size.x - SkyDial.SIZE - 14, _safe.x + 6)
+	cog.position = dial.position + Vector2((SkyDial.SIZE - COG) * 0.5, SkyDial.SIZE + 14)
 	_place_sheet()
 
 
@@ -135,13 +143,13 @@ func _process(dt: float) -> void:
 		_said_left -= dt
 	_said.modulate.a = move_toward(_said.modulate.a, float(_said_left > 0.0 and _sheet == null and not framing), dt * 3.0)
 	var high := maxf(78.0, _said.get_line_count() * _said.get_line_height())
-	var spare := (Cloth.tall() - 90) * cloth.out
+	var spare := (cloth.height() - 90) * cloth.out
 	_said.size = Vector2(size.x - 52, high)
 	_who.size = Vector2(size.x - 52, Paper.pt(24))
 	_who.modulate.a = _said.modulate.a if _who.text != "" else 0.0
 	_who.position = Vector2(26, size.y - _safe.y - 98 - spare - _said.get_line_count() * _said.get_line_height() - Paper.pt(25))
 	_said.position = Vector2(26, size.y - _safe.y - 98 - high - spare)
-	var tall := 178.0 + high + (Cloth.tall() - 60) * cloth.out if _sheet == null else maxf(300.0, _sheet.size.y * _sheet.scale.y + _safe.y + 130.0)
+	var tall := 178.0 + high + (cloth.height() - 60) * cloth.out if _sheet == null else maxf(300.0, _sheet.size.y * _sheet.scale.y + _safe.y + 130.0)
 	_foot.position = Vector2(0, size.y - tall)
 	_foot.size = Vector2(size.x, tall)
 	_foot.modulate.a = move_toward(_foot.modulate.a, 1.0 if _sheet else _said.modulate.a, dt * 4.0)
@@ -149,6 +157,9 @@ func _process(dt: float) -> void:
 		_sheet.modulate.a = move_toward(_sheet.modulate.a, 1.0, dt * 4.0)
 	_bump = move_toward(_bump, 0.0, dt * 3.0)
 	dial.modulate.a = move_toward(dial.modulate.a, float(_dial_on and _sheet == null and not cloth.open), dt * 4.0)
+	cog.modulate.a = move_toward(cog.modulate.a, float(_dial_on and not is_open() and not cloth.open and not framing), dt * 4.0)
+	if cog.modulate.a > 0.0:
+		cog.queue_redraw()
 	# The goal slips away when it changes, and the new one slides in.
 	var showing: bool = _goal_want != "" and _goal.text == _goal_want and _sheet == null and not cloth.open and not framing
 	_goal.modulate.a = move_toward(_goal.modulate.a, float(showing), dt * 3.5)
@@ -158,10 +169,12 @@ func _process(dt: float) -> void:
 	_goal_shift = lerpf(_goal_shift, 0.0, 1.0 - exp(-dt * 7.0))
 	_goal.size = Vector2(size.x - 116, 0)
 	_goal.position = Vector2(20 - 16.0 * _goal_shift, _safe.x + 16)
+	_fps.modulate.a = 0.8 * (1.0 - cloth.out)  # Or it would lie over the names of things.
 	satchel.modulate.a = move_toward(satchel.modulate.a, float(_satchel_on and not cloth.open and _sheet == null and not framing), dt * 6.0)
 	var s := 1.0 + 0.22 * sin(_bump * PI) + (0.12 if eager else 0.0)
 	satchel.scale = satchel.scale.lerp(Vector2(s, 2.0 - s if _bump > 0.0 else s), 1.0 - exp(-dt * 18.0))
 	cloth.out = lerpf(cloth.out, float(cloth.open), 1.0 - exp(-dt * 11.0))
+	cloth.size.y = cloth.height() + _safe.y
 	cloth.position = Vector2(0, size.y - cloth.size.y * cloth.out + 8.0 * (1.0 - cloth.out))
 	cloth.visible = cloth.out > 0.01
 
@@ -266,6 +279,19 @@ func show_dial(on: bool) -> void:
 
 func dial_has(at: Vector2) -> bool:
 	return dial.modulate.a > 0.4 and Rect2(dial.position, dial.size).grow(8).has_point(at)
+
+
+func cog_has(at: Vector2) -> bool:
+	return cog.modulate.a > 0.4 and Rect2(cog.position, cog.size).grow_individual(14, 5, 14, 14).has_point(at)
+
+
+func _draw_cog() -> void:
+	var c := Vector2.ONE * COG * 0.5
+	cog.draw_circle(c + Vector2(0, 2), COG * 0.5 + 1.0, Color(0.02, 0.06, 0.10, 0.28), true, -1.0, true)
+	cog.draw_circle(c, COG * 0.5, CREAM, true, -1.0, true)
+	cog.draw_circle(c, COG * 0.5 - 2.0, Cloth.DYE, true, -1.0, true)
+	if thumbs.get("settings"):
+		cog.draw_texture_rect(thumbs.settings, Rect2(c - Vector2.ONE * 19.0, Vector2.ONE * 38.0), false)
 
 
 # --- The satchel ----------------------------------------------------------------------------------------------------

@@ -15,6 +15,8 @@ var glide := 0.0  ## How fast it is still sliding after a flick, so the far end 
 var things := []  ## Dictionaries: kind, id, picture, under, name and, for what can't be made yet, short.
 var piles := []  ## [picture, count] for each material.
 var held := -1
+var pages := []  ## The same, for the books and Settings. They keep their place along the top while everything else slides.
+var page_held := -1
 var _bold: Font
 var _small: Font
 var _nudge := 0.0
@@ -30,6 +32,15 @@ static func tall() -> float:
 	return 166.0 + 40.0 * Paper.text
 
 
+## Height of the row of pages. A cloth laid out for a job has none.
+func row() -> float:
+	return 50.0 + 18.0 * Paper.text if not pages.is_empty() else 0.0
+
+
+func height() -> float:
+	return tall() + row()
+
+
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	_bold = Paper.font("Alegreya", 700)
@@ -42,7 +53,7 @@ func widest() -> float:
 
 func at_point(p: Vector2) -> int:
 	var q := p - position
-	if q.y < 62.0:
+	if q.y < 62.0 + row():
 		return -1
 	var i := floori((q.x + slide - 12.0) / each())
 	return i if i >= 0 and i < things.size() else -1
@@ -50,7 +61,18 @@ func at_point(p: Vector2) -> int:
 
 ## Middle of one thing on the cloth, on the screen.
 func middle_of(i: int) -> Vector2:
-	return position + Vector2(12.0 + (i + 0.5) * each() - slide, 110.0)
+	return position + Vector2(12.0 + (i + 0.5) * each() - slide, 110.0 + row())
+
+
+func page_at(p: Vector2) -> int:
+	var q := p - position
+	if pages.is_empty() or q.y < -4.0 or q.y > 6.0 + row():
+		return -1
+	return clampi(floori(q.x / size.x * pages.size()), 0, pages.size() - 1)
+
+
+func middle_of_page(i: int) -> Vector2:
+	return position + Vector2(size.x * (i + 0.5) / pages.size(), 8.0 + row() * 0.5)
 
 
 ## A small shake for something that can't be lifted out yet.
@@ -85,9 +107,12 @@ func _draw() -> void:
 	draw_colored_polygon(body, DYE)
 	for i in int(h / 3.0):  # Weave.
 		draw_line(Vector2(0, 9 + i * 3.0), Vector2(w, 9 + i * 3.0), Color(DYE_DARK, 0.42 if i % 2 else 0.18), 1.0)
-	for y: float in [12.0, 50.0]:
+	for y: float in [12.0 + row(), 50.0 + row()]:
 		draw_line(Vector2(0, y), Vector2(w, y), Color(THREAD, 0.75), 1.6)
 	draw_polyline(edge, THREAD, 2.4, true)
+	for i in pages.size():
+		_draw_page(pages[i], w * (i + 0.5) / pages.size(), w / pages.size(), page_held == i)
+	draw_set_transform(Vector2(0, row()))
 	var px := 18.0
 	for pile: Array in piles:
 		if pile[0]:
@@ -98,22 +123,30 @@ func _draw() -> void:
 		var cx := 12.0 + i * each() - slide + each() * 0.5
 		if cx > -each() and cx < w + each():
 			_draw_thing(things[i], cx + (6.0 * sin(_nudge * 18.0) * _nudge if i == _nudged else 0.0), 12.0 if held == i else 0.0)
+	draw_set_transform(Vector2.ZERO)
 
 
 ## The largest size, up to the one asked for, at which these words fit in one thing's room.
-func _fit(font: Font, words: String, size: float) -> int:
-	var points := Paper.pt(size)
-	while points > 11 and font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > each() - 4.0:
+func _fit(font: Font, words: String, wanted: float, room := each()) -> int:
+	var points := Paper.pt(wanted)
+	while points > 11 and font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > room - 4.0:
 		points -= 1
 	return points
 
 
+func _draw_page(t: Dictionary, cx: float, room: float, down: bool) -> void:
+	var s := 52.0 if down else 46.0
+	if t.picture:
+		draw_texture_rect(t.picture, Rect2(cx - s * 0.5, 31.0 - s * 0.5, s, s), false)
+	draw_string(_bold, Vector2(cx - room * 0.5, 50.0 + 13.0 * Paper.text), t.name, HORIZONTAL_ALIGNMENT_CENTER, room, _fit(_bold, t.name, 15, room - 8.0), CREAM)
+
+
 func _draw_thing(t: Dictionary, cx: float, up: float) -> void:
 	var faint := 0.42 if t.get("short", "") != "" else 1.0
-	draw_set_transform(Vector2(cx + 3, 141), 0.0, Vector2(1.0, 0.30))
+	draw_set_transform(Vector2(cx + 3, 141 + row()), 0.0, Vector2(1.0, 0.30))
 	for r: float in [40.0, 34.0, 27.0]:
 		draw_circle(Vector2.ZERO, r - up * 0.5, Color(0.02, 0.07, 0.09, 0.20 * faint))
-	draw_set_transform(Vector2.ZERO)
+	draw_set_transform(Vector2(0, row()))
 	var s := 98.0 + up
 	if t.picture:
 		draw_texture_rect(t.picture, Rect2(cx - s * 0.5, 102.0 - s * 0.5 - up * 1.4, s, s), false, Color(1, 1, 1, faint))

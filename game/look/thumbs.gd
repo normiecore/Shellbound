@@ -18,7 +18,7 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 	for kind: String in ["driftwood", "stone", "fibre"]:
 		jobs[kind] = [[Scenery.pickup(kind).mesh()], 1.0, 0.25]
 	jobs.satchel = [[_satchel_mesh()], 1.0, 0.8]
-	jobs.settings = [[_notebook_mesh()], 0.85, 0.35]
+	jobs.settings = [[_cog_mesh()], 0.92, 0.72]
 	for id: String in ["s_teapot", "s_steps", "s_hook"] + FoodModels.FINDS + Berg.KEEPSAKES:
 		jobs[id] = [[FoodModels.keepsake(id)], 0.95 if id in ["s_teapot", "s_steps", "s_hook"] else 0.55, {"s_teapot": 0.5, "s_steps": 0.3, "s_hook": 0.7}.get(id, 0.42)]
 	for id: String in Wardrobe.garments():
@@ -94,18 +94,24 @@ static func _satchel_mesh() -> ArrayMesh:
 	return m.mesh()
 
 
-## The settings: a small notebook with a ribbon round it.
-static func _notebook_mesh() -> ArrayMesh:
+## The settings: a brass cog standing up, because that is the shape people look for.
+static func _cog_mesh() -> ArrayMesh:
 	var m := MeshKit.new(3)
-	m.box(Vector3(0, 0.03, 0), Vector3(0.50, 0.03, 0.62), Color("8c4f42"))
-	m.box(Vector3(0.01, 0.10, 0), Vector3(0.46, 0.12, 0.58), Color("f3e6c8"))
-	m.box(Vector3(0, 0.18, 0), Vector3(0.50, 0.03, 0.62), Color("a65a48"))
-	m.box(Vector3(0.12, 0.105, 0), Vector3(0.05, 0.19, 0.64), Color("e7c98c"))
-	m.ball(Vector3(-0.08, 0.20, 0), Vector3(0.10, 0.03, 0.09), Color("f0d9a6"), 10, 5)
+	var brass := Color("e0a94e")
+	var ring := []
+	var thick := []
+	for i in 17:
+		var a := i * TAU / 16.0
+		ring.append(Vector3(cos(a) * 0.21, 0.36 + sin(a) * 0.21, 0))
+		thick.append(0.095)
+	m.tube(ring, thick, brass, 9, 32)
+	for i in 8:
+		var a := i * TAU / 8.0
+		m.box(Vector3(cos(a) * 0.33, 0.36 + sin(a) * 0.33, 0), Vector3(0.13, 0.14, 0.14), brass.lightened(0.12), Vector3(0, 0, a))
 	return m.mesh()
 
 
-## The crab book: thicker than the notebook, sea green, with a shell on the front.
+## The crab book: sea green, with a shell on the front.
 static func _book_mesh() -> ArrayMesh:
 	var m := MeshKit.new(3)
 	m.box(Vector3(0, 0.03, 0), Vector3(0.56, 0.03, 0.66), Color("2f6f78"))

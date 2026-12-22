@@ -211,12 +211,10 @@ static func level_of(c: String) -> int:
 	return c.hex_to_int() if c.is_valid_hex_number() else 0
 
 
-## From the crab's back it is part of the distance, and is drawn once and without shadows. What lies further in goes far
-## along with this, but only comes near by itself, once somebody walks that way.
+## From the crab's back it is part of the distance, and is drawn once and without shadows. What lies further in changes
+## along with it. It must never change while somebody walks about, or the light on the ground jumps between two steps.
 func set_far(far: bool) -> void:
 	for node: Node in find_children("*", "GeometryInstance3D", true, false):
-		if not far and inland and inland.is_ancestor_of(node):
-			continue
 		node.layers = 2 if far else 1
 		if not node is Contact and not node.has_meta("no_shadow"):
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if far else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -612,8 +610,10 @@ func is_raining() -> bool:
 
 
 ## Its trees are left out while the player is down on the beach and looking out to sea, when none are in the picture.
+## Their shade stays.
 func show_trees(on: bool) -> void:
-	_trees.visible = on
+	if _trees.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:  # Not while they are far.
+		_trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
 
 ## Fireflies give the bank a little light.
