@@ -6,7 +6,7 @@ const HAT_ON := Vector3(0, 1.46, -0.02)
 const HAT_OFF := Vector3(0, 0.66, 0.34)  ## On the tummy, for lying down.
 const LYING := -1.36  ## Not quite flat, because the head is deeper than the heels.
 
-var action := ""  ## "water", "pick", "sit" on a seat, "floor", "lie", "dig", "point", "hammer", "pat", "tie", "stir", "splash", "hug" or nothing.
+var action := ""  ## "water", "pick", "sit" on a seat, "floor", "lie", "dig", "point", "hammer", "pat", "tie", "stir", "splash", "hug", "wave" or nothing.
 var strike := 0.0  ## Set to 1 at the moment a hammer or a hand comes down.
 var _limbs: Array[Node3D] = []
 var _torso: MeshInstance3D
@@ -134,13 +134,14 @@ func step(dt: float, walking: bool) -> void:
 		"point": reach = -1.75
 		"stir": reach = -1.0 + 0.12 * sin(_time * 5.0)
 		"splash": reach = -1.0 - 0.9 * maxf(0.0, sin(_time * 6.0))
+		"wave": reach = -2.75
 		"hug": reach = -1.15 + 0.03 * sin(_time * 30.0)
 	var quick := 1.0 - exp(-dt * 26.0) if action in ["hammer", "pat", "tie"] else ease_in
-	_limbs[2].rotation.x = lerpf(_limbs[2].rotation.x, (reach if action not in ["water", "point", "hammer"] else 0.0) - swing * 0.8, quick)
+	_limbs[2].rotation.x = lerpf(_limbs[2].rotation.x, (reach if action not in ["water", "point", "hammer", "wave"] else 0.0) - swing * 0.8, quick)
 	_limbs[3].rotation.x = lerpf(_limbs[3].rotation.x, reach + swing * 0.6, quick)
 	var across: float = {"hug": 0.75, "splash": 0.35, "stir": 0.25 * cos(_time * 5.0)}.get(action, 0.0)
 	_limbs[2].rotation.z = lerpf(_limbs[2].rotation.z, across, ease_in)
-	_limbs[3].rotation.z = lerpf(_limbs[3].rotation.z, 0.55 if action == "hammer" else (-across if action != "stir" else across), ease_in)  # Clear of the hat.
+	_limbs[3].rotation.z = lerpf(_limbs[3].rotation.z, 0.55 if action == "hammer" else (0.62 + 0.30 * sin(_time * 9.0) if action == "wave" else (-across if action != "stir" else across)), ease_in)  # Clear of the hat.
 	if eating > 0.0:  # One hand holds the bowl and the other goes back and forth.
 		_limbs[3].rotation.x = lerpf(_limbs[3].rotation.x, -1.42, ease_in)
 		_limbs[2].rotation.x = lerpf(_limbs[2].rotation.x, -1.45 - 0.45 * maxf(0.0, sin(_time * 7.0)), ease_in)

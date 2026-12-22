@@ -226,6 +226,19 @@ func seats() -> void:
 			check("in the %s, in the %s" % [id, id_worn], ObjectModels.get_mesh(id.get_slice(":", 0)), Transform3D.IDENTITY)
 		person.dress({"head": {"id": "rain_hat", "dye": ""}, "body": {"id": "yellow_coat", "dye": ""}})
 		pose("", 1.0)
+	# Waving, a hand goes up beside the hat and must stay clear of every brim.
+	for id_worn: String in Wardrobe.garments():
+		var worn := {"head": {"id": "rain_hat", "dye": ""}, "body": {"id": "yellow_coat", "dye": ""}}
+		worn[Wardrobe.about(id_worn).slot] = {"id": id_worn, "dye": ""}
+		person.dress(worn)
+		for i in 5:
+			pose("wave", 1.2 if i == 0 else 0.15)
+			var into := crossing(person._limbs[3].get_child(0), person._hat.mesh, person._hat.global_transform)
+			if into.size.length() > EPS:
+				bad += 1
+				print("  waving in the %s: hand in the hat, from %.2v to %.2v" % [id_worn, into.position, into.end])
+	person.dress({"head": {"id": "rain_hat", "dye": ""}, "body": {"id": "yellow_coat", "dye": ""}})
+	pose("", 1.0)
 
 
 func beside() -> void:

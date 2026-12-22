@@ -10,6 +10,9 @@ A relaxed mobile game about making a home on the back of a giant hermit crab. Bu
   an older home. After changing a model, a pose or a beach, run `fit.gd`, which finds anything that goes through
   something else. `tests/shot.gd` takes pictures of any place at any time of day, and
   `tests/film.gd` films one moment as a strip of frames.
+- Postcards are `play/postcards.gd` (framing, taking, sending) with `ui/postcard.gd` (the card) and
+  `ui/postcard_page.gd` (the screen). `postcard_test.gd` makes them by touch and `tests/postcard_shot.gd` saves the
+  cards as pictures. `friend_code` on the card is there for later and nothing sets it yet.
 - The look is glazed pottery. Models are made in code, then `scripts/improve-meshes.sh` rounds them and stores soft
   light in them with Blender, into `game/look/better.res`. Run it after changing a model, or that model shows its
   plain shape.

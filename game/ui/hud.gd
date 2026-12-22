@@ -34,6 +34,7 @@ var _page: Control  ## The crab book, while it is open.
 var _catch := Control.new()  ## Takes touches while a sheet of words is open.
 var _outside := Callable()
 var _safe := Vector2.ZERO  ## Top and bottom space kept clear of the notch and home bar.
+var framing := false  ## A postcard is being made. Everything drawn over the world waits, and so do any words.
 var _fps := Label.new()  ## Shown in test versions only.
 
 
@@ -119,8 +120,9 @@ func _process(dt: float) -> void:
 	if _fps.visible and Engine.get_process_frames() % 30 == 0:
 		_fps.text = "%d fps" % Engine.get_frames_per_second()
 	var size := _root.get_viewport_rect().size
-	_said_left -= dt
-	_said.modulate.a = move_toward(_said.modulate.a, float(_said_left > 0.0 and _sheet == null), dt * 3.0)
+	if not framing:
+		_said_left -= dt
+	_said.modulate.a = move_toward(_said.modulate.a, float(_said_left > 0.0 and _sheet == null and not framing), dt * 3.0)
 	_said.size = Vector2(size.x - 52, 78)
 	_who.size = Vector2(size.x - 52, 24)
 	_who.modulate.a = _said.modulate.a if _who.text != "" else 0.0
@@ -135,7 +137,7 @@ func _process(dt: float) -> void:
 	_bump = move_toward(_bump, 0.0, dt * 3.0)
 	dial.modulate.a = move_toward(dial.modulate.a, float(_dial_on and _sheet == null and not cloth.open), dt * 4.0)
 	# The goal slips away when it changes, and the new one slides in.
-	var showing: bool = _goal_want != "" and _goal.text == _goal_want and _sheet == null and not cloth.open
+	var showing: bool = _goal_want != "" and _goal.text == _goal_want and _sheet == null and not cloth.open and not framing
 	_goal.modulate.a = move_toward(_goal.modulate.a, float(showing), dt * 3.5)
 	if _goal.modulate.a <= 0.0 and _goal.text != _goal_want:
 		_goal.text = _goal_want
@@ -143,7 +145,7 @@ func _process(dt: float) -> void:
 	_goal_shift = lerpf(_goal_shift, 0.0, 1.0 - exp(-dt * 7.0))
 	_goal.size = Vector2(size.x - 116, 0)
 	_goal.position = Vector2(20 - 16.0 * _goal_shift, _safe.x + 16)
-	satchel.modulate.a = move_toward(satchel.modulate.a, float(_satchel_on and not cloth.open and _sheet == null), dt * 6.0)
+	satchel.modulate.a = move_toward(satchel.modulate.a, float(_satchel_on and not cloth.open and _sheet == null and not framing), dt * 6.0)
 	var s := 1.0 + 0.22 * sin(_bump * PI) + (0.12 if eager else 0.0)
 	satchel.scale = satchel.scale.lerp(Vector2(s, 2.0 - s if _bump > 0.0 else s), 1.0 - exp(-dt * 18.0))
 	cloth.out = lerpf(cloth.out, float(cloth.open), 1.0 - exp(-dt * 11.0))
@@ -168,7 +170,7 @@ func add_name(id: String, text: String) -> void:
 func set_name_at(id: String, at: Vector2, want: float, dt: float) -> void:
 	var l: Label = _names[id]
 	l.modulate.a = move_toward(l.modulate.a, want, dt * 2.5)
-	l.visible = l.modulate.a > 0.0
+	l.visible = l.modulate.a > 0.0 and not framing
 	l.add_theme_color_override("font_color", INK.lerp(CREAM, dark))
 	if l.visible:
 		l.reset_size()
@@ -183,7 +185,7 @@ func name_shown(id: String) -> bool:
 ## Names of the things that can be tapped, if the player has asked for them. `at` is text to a point on the screen.
 func show_labels(at: Dictionary) -> void:
 	for text: String in _labels:
-		_labels[text].visible = at.has(text) and _sheet == null and not cloth.open
+		_labels[text].visible = at.has(text) and _sheet == null and not cloth.open and not framing
 	var limit := _root.get_viewport_rect().size
 	for text: String in at:
 		if not _labels.has(text):
@@ -276,6 +278,13 @@ func show_page(page: Control) -> void:
 	_page = page
 	if page:
 		_root.add_child(page)
+	if framing:
+		_root.move_child(dial, -1)  # The light can still be changed.
+
+
+## Over whatever page is open.
+func add_over(page: Control) -> void:
+	_root.add_child(page)
 
 
 func close() -> void:

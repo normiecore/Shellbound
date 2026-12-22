@@ -195,6 +195,8 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 			if sim.crabs.wants_shell(c) and int(c.for_uid) < 0:
 				_add(out, "big_shell", "satchel", {"thing": sim.crabs.name_of(c)})
 				break
+	if sim.seen("made") and not sim.seen("postcard") and sim.things_placed() >= 8:
+		_add(out, "postcard", "satchel")
 	if sim.seen("made") and not sim.seen("lifted"):
 		_add(out, "lift", "player")
 	if "terrace_2" not in sim.state.home.terraces and sim.content.terraces.has("terrace_2") and sim.seen("made"):

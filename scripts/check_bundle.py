@@ -18,6 +18,7 @@ checks = {
     "launch screen": "UILaunchStoryboardName" in info,
     "encryption answer": info.get("ITSAppUsesNonExemptEncryption") is False,
     "permission texts are not blank": all(v for k, v in info.items() if k.endswith("UsageDescription")),
+    "can save a postcard to photos": bool(info.get("NSPhotoLibraryAddUsageDescription")),
     "app icon": bool(icons.get("CFBundleIconFiles")) and (app / "Assets.car").exists(),
     "privacy manifest": (app / "PrivacyInfo.xcprivacy").exists(),
     "game data": (app / "Shellbound.pck").exists(),

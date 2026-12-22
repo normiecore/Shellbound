@@ -2,11 +2,12 @@
 // Everything asked for returns at once. What comes of it is queued and collected by take(), on Godot's own thread.
 // Nothing here runs until the game asks, so a player who never opens these features never meets Apple's sign-in.
 //
-// asks:    start | invite {max} | code {group, max, host} | stop_looking | send {text, to, sure} | leave | share {text}
+// asks:    start | invite {max} | code {group, max, host} | stop_looking | send {text, to, sure} | leave | share {text, image}
 //          keep {key, text} | kept {key} | all_kept {starts} | forget {key} | publish {id, text} | visit {id} | unpublish {id}
 // happens: signed_in {id, name, most} | sign_in_failed | closed | looking_failed | match {players} | joined {id, name}
 //          left {id} | heard {from, text} | failed | kept {key, text, found} | all_kept {all} | keeping {ok} | kept_changed {why, keys}
 //          published {id} | visited {id, text, saved, found} | unpublished {id} | cloud_failed {about, id, code}
+//          shared {done, to} | share_failed
 @import Foundation;
 @import UIKit;
 @import GameKit;
@@ -203,8 +204,31 @@ static UIViewController *front(void) {
 }
 
 - (void)share:(NSDictionary *)with {
-	UIActivityViewController *page = [[UIActivityViewController alloc] initWithActivityItems:@[with[@"text"] ?: @""] applicationActivities:nil];
-	[front() presentViewController:page animated:YES completion:nil];
+	// `image` is a file. Given as a file, it keeps its name and shows as a picture at the top of the sheet.
+	NSMutableArray *things = [NSMutableArray new];
+	NSString *path = with[@"image"];
+	if (path.length) {
+		if (![NSFileManager.defaultManager isReadableFileAtPath:path]) {
+			tell(@"share_failed", nil);
+			return;
+		}
+		[things addObject:[NSURL fileURLWithPath:path]];
+	}
+	if ([with[@"text"] length]) [things addObject:with[@"text"]];
+	UIViewController *under = front();
+	if (!things.count || !under) {
+		tell(@"share_failed", nil);
+		return;
+	}
+	UIActivityViewController *page = [[UIActivityViewController alloc] initWithActivityItems:things applicationActivities:nil];
+	page.completionWithItemsHandler = ^(UIActivityType to, BOOL done, NSArray *back, NSError *error) {
+		if (error) tell(@"share_failed", trouble(error));
+		else tell(@"shared", @{@"done": @(done), @"to": to ?: @""});
+	};
+	// On an iPad the sheet needs somewhere to point at.
+	page.popoverPresentationController.sourceView = under.view;
+	page.popoverPresentationController.sourceRect = CGRectMake(CGRectGetMidX(under.view.bounds), CGRectGetMaxY(under.view.bounds) - 80, 1, 1);
+	[under presentViewController:page animated:YES completion:nil];
 }
 
 // --- Keeping things in the player's own iCloud -------------------------------------------------------------------
