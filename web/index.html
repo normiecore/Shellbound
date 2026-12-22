@@ -1,25 +1,24 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Shellbound first playable</title>
-<meta name="claude:search" content="The first playable version of Shellbound, a cosy 3D game about keeping a garden home on the back of a giant hermit crab. Water plants, gather driftwood, build and place things, and suggest where the crab walks next. Glazed pottery look, full screen, made for a phone held upright. A relaxed life and farming game in the spirit of Stardew Valley.">
+<html lang="en"><head><meta charset="utf-8"><title>Shellbound new opening</title>
+<meta name="claude:search" content="A trial of the opening of Shellbound, a cosy 3D game about keeping a garden home on the back of a giant hermit crab. Water plants, gather driftwood, build and place things, and suggest where the crab walks next. Glazed pottery look, full screen, made for a phone held upright. A relaxed life and farming game in the spirit of Stardew Valley.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700&family=Nunito:wght@600&display=swap">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#f5e8d1;color:#2f3d5c;font:600 16px/1.4 Nunito,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 canvas{position:fixed;inset:0;display:block;outline:0;touch-action:none}
-#load{position:fixed;inset:0;z-index:2;background:#fbf3e2;display:flex;flex-direction:column;justify-content:flex-end;transition:opacity .8s}
-#load::before{content:"";flex:1;margin-bottom:-24px;background:#efd6bd url(poster.jpg) center 82%/cover}
+/* The same picture, placed the same way, as the game shows first, so one fades into the other. */
+#load{position:fixed;inset:0;z-index:2;background:#efd6bd url(poster.jpg) center/cover;display:flex;flex-direction:column;justify-content:flex-end;transition:opacity .8s}
 #load.off{opacity:0;pointer-events:none}
-#card{background:#fbf3e2;padding:22px 24px 34px;border-radius:24px 24px 0 0;width:100%;max-width:520px;margin:0 auto}
-h1{font:700 40px/1 Alegreya,Georgia,serif;margin:0 0 8px}
-p{margin:0 0 16px;max-width:36ch}
-#bar{height:8px;border-radius:4px;background:#2f3d5c22;overflow:hidden}
-#bar i{display:block;height:100%;width:0;border-radius:4px;background:#e07a4f}
+#card{color:#fdf6e6;padding:70px 28px 30px;background:linear-gradient(#0d223000,#0d2230b8 55%);text-align:center}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#bar{height:4px;border-radius:2px;background:#fdf6e640;overflow:hidden;max-width:300px;margin:0 auto}
+#bar i{display:block;height:100%;width:0;border-radius:2px;background:#f2d28b}
 #msg{margin-top:10px;font-size:14px}
 @media(prefers-reduced-motion:reduce){#load{transition:none}}
 </style></head><body>
 <canvas id="canvas" tabindex="0" aria-label="A garden home on the back of a giant hermit crab at the edge of the sea"></canvas>
-<div id="load"><div id="card"><h1>Shellbound</h1><p>A home on the back of a giant hermit crab. Best with one hand and a few quiet minutes.</p><div id="bar"><i></i></div><div id="msg" role="status">Loading about 40 MB the first time</div></div></div>
+<div id="load"><div id="card"><h1>Shellbound</h1><div id="bar"><i></i></div><div id="msg" role="status">Loading about 40 MB the first time</div></div></div>
 <script src="shellbound.js"></script>
 <script>{
 const $ = id => document.getElementById(id), bar = document.querySelector('#bar i');

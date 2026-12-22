@@ -51,7 +51,8 @@ func _words(what: String, size: int) -> Label:
 ## Licence texts come with line ends for a wide screen. Only the gaps between paragraphs are kept.
 static func _flow(text: String) -> String:
 	var single := RegEx.create_from_string("(?<=\\S)[ \\t]*\\r?\\n[ \\t]*(?=\\S)")
-	return single.sub(text.strip_edges(), " ", true)
+	var ruled := RegEx.create_from_string("(?m)^[-=]{5,}[ \\t]*$").sub(text, "", true)
+	return single.sub(ruled.strip_edges(), " ", true)
 
 
 static func _pieces() -> Array:
