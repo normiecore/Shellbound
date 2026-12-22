@@ -102,7 +102,22 @@ func _middle(tile: Vector2i) -> Vector3:
 
 
 func _open(tile: Vector2i) -> bool:
-	return (game.shore.can_walk(tile) if game.shore else game.open_at_home(tile)) and tile != game.walker.tile
+	return (game.shore.can_walk(tile) if game.shore else game.open_at_home(tile)) and tile != game.walker.tile and not _crablets().has(tile)
+
+
+## Where the crablets are. They are small and he would tread on them.
+func _crablets() -> Dictionary:
+	if game.shore:
+		if not game.shore.animals.has("crablets"):
+			return {}
+		var t: Vector2i = game.shore.spot("crablets")
+		return {t: true, t + Vector2i(1, 0): true, t - Vector2i(1, 0): true}
+	return {game.home.parade_tile: true} if game.home.animals.has("crablets") else {}
+
+
+## Tiles he goes round.
+func _busy_tiles() -> Dictionary:
+	return game.walker.way_ahead().merged(_crablets())
 
 
 ## Climbs into view for the first time, up the ladder.
@@ -578,6 +593,13 @@ func _goal_tile() -> Vector2i:
 
 func _walk(dt: float) -> void:
 	_move_in -= dt
+	# He scuttles off the path of whoever is coming, rather than being walked through.
+	if _path.is_empty() and game.walker.is_walking() and game.walker.way_ahead().has(_tile):
+		var ahead: Dictionary = game.walker.way_ahead()
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+			if _open(_tile + d) and not ahead.has(_tile + d) and absf(_middle(_tile + d).y - _middle(_tile).y) < 0.3:
+				_path = [_tile + d] as Array[Vector2i]
+				break
 	if _path.is_empty() and _move_in <= 0.0 and not game.hands.busy():
 		_move_in = 0.7
 		var making := {} if game.shore else _making()
@@ -586,7 +608,7 @@ func _walk(dt: float) -> void:
 				_watched = making.uid
 				var spot := _watching(making)
 				if spot != _tile:
-					_path = game.walker.find_path(_tile, {spot: true})
+					_path = game.walker.find_path(_tile, {spot: true}, _busy_tiles())
 			if _path.is_empty():
 				return
 		var goal := _tile if not _path.is_empty() else _goal_tile()
@@ -596,7 +618,7 @@ func _walk(dt: float) -> void:
 		if _path.is_empty() and (far > (1.5 if pointing else 3.2) or _tile == game.walker.tile or not _open(_tile)):
 			var to := _beside(goal)
 			if to != _tile:
-				_path = game.walker.find_path(_tile, {to: true})
+				_path = game.walker.find_path(_tile, {to: true}, _busy_tiles())
 				if _path.is_empty():
 					_path = [to]
 	if _path.is_empty():

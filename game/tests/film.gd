@@ -305,3 +305,20 @@ func again() -> void:
 	for i in 20:
 		await wait(4.6)
 		main.travel.untouched = 5.0
+
+
+## Everything there is to sit or lie on, one after another, and off again.
+func seats() -> void:
+	_every = 0.5
+	if OS.has_environment("NEAR"):
+		main.view.zoom = float(OS.get_environment("NEAR"))
+	var sim: Sim = main.sim
+	for item: Dictionary in sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id in ["washing_line", "rug"]):
+		sim.state.home.items.erase(item)
+	var hammock: Dictionary = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "tarp_shelter")[0].duplicate(true)
+	hammock.merge({"uid": 990, "id": "hammock", "tile": [3, 0]}, true)
+	sim.state.home.items.append(hammock)
+	main.home.refresh()
+	for id: String in ["tarp_shelter", "bench", "hammock"]:
+		main._touch_thing(sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == id)[0])
+		await wait(4.5)

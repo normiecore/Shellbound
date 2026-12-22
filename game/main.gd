@@ -198,7 +198,7 @@ func _wake_up() -> void:
 	walker.enter(Vector2i(4, 3), home.tile_middle, open_at_home)
 	person.rotation.y = 0.9
 	person.action = "lie"
-	person.position.y += 0.18
+	person.position.y += ObjectModels.SEATS.rug[0].y
 	view.shot = "wake"
 	view.cut()
 	travel.touched()
@@ -946,22 +946,35 @@ func _when_ready(plant: Dictionary) -> String:
 	return ("More %s %s." % [content.plants[plant.id].gift, when]) if sim.is_grown(plant) else "Bigger %s." % when
 
 
-func _sit(item: Dictionary) -> void:
-	walker.go(sim.cells(item.id, Sim.tile_of(item), int(item.turn)), true, func() -> void:
+## Walks round to the open side, then gets on. Things you lie on can be reached from either side.
+func _use(item: Dictionary, then := Callable()) -> void:
+	var cells := sim.cells(item.id, Sim.tile_of(item), int(item.turn))
+	var out := (Basis(Vector3.UP, -int(item.turn) * PI * 0.5) * Vector3(0, 0, 1)).round()
+	var front := Vector2i(int(out.x), int(out.z))
+	var from: Array[Vector2i] = []
+	for side: int in [1, -1] if item.id == "hammock" else [1]:
+		for cell in cells:
+			var t: Vector2i = cell + front * side
+			if t not in cells and open_at_home(t) and sim.terrace_of(t) == sim.terrace_of(cell):
+				from.append(t)
+	var on := func() -> void:
+		if not home.things.has(int(item.uid)):
+			return
 		var node: Node3D = home.things[int(item.uid)]
-		person.position = node.position + Vector3(0, 0.02, 0) + node.basis.z * 0.12
-		person.rotation.y = node.rotation.y
-		person.action = "sit"
-		home.pop(int(item.uid), 0.06, false))
+		var seat: Array = ObjectModels.SEATS[item.id]
+		walker.take_seat(Transform3D(node.basis.orthonormalized() * Basis(Vector3.UP, seat[1]), node.position + node.basis.orthonormalized() * seat[0]), seat[2])
+		home.pop(int(item.uid), 0.06, false)
+		if then.is_valid():
+			then.call()
+	walker.go(from if not from.is_empty() else cells, from.is_empty(), on)
+
+
+func _sit(item: Dictionary) -> void:
+	_use(item)
 
 
 func _lie_down(item: Dictionary) -> void:
-	walker.go(sim.cells(item.id, Sim.tile_of(item), int(item.turn)), true, func() -> void:
-		var node: Node3D = home.things[int(item.uid)]
-		person.position = node.position + Vector3(0, 0.42, 0) + node.basis.x * 0.55
-		person.rotation.y = node.rotation.y + PI * 0.5
-		person.action = "lie"
-		home.pop(int(item.uid), 0.08, false)
+	_use(item, func() -> void:
 		var options := []
 		for l: String in ["dawn", "day", "dusk", "night"]:
 			options.append([{"dawn": "First light", "day": "Daytime", "dusk": "Evening", "night": "Night"}[l], _get_up.bind(l)])

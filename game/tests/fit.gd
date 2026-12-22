@@ -1,0 +1,240 @@
+extends SceneTree
+## Looks for things going through each other: the person in every seat, beside every thing and plant, and at work, and
+## anything that sticks out over its own tiles into the next. ALL=1 prints everything it measures.
+## godot --headless --path game -s res://tests/fit.gd
+
+const EPS := 0.035  ## Cloth, cushions and soles may give this much.
+
+var main: Node
+var person: PersonModel
+var bad := 0
+var _solid := {}
+
+
+func _initialize() -> void:
+	main = (load("res://main.tscn") as PackedScene).instantiate()
+	main.save_file = SaveFile.new("user://fit.json")
+	main.save_file.erase()
+	root.add_child(main)
+	while main.mode == main.Mode.LOADING:
+		await process_frame
+	main.set_process(false)
+	person = main.person
+	person.reparent(root, false)
+	person.scale = Vector3.ONE * 0.95
+	overhang()
+	seats()
+	beside()
+	# A lived-in home with every terrace and all the company, then every beach.
+	person.reparent(main.home, false)
+	around(main.home, "first home", main.home.tile_middle, main.open_at_home, main.home.things.values())
+	(load("res://tests/shot.gd") as Script).furnish(main)
+	main.sim.state.home.terraces = ["terrace_1", "terrace_2"]
+	if main.home._crusts.has("terrace_2"):
+		main.home._crusts.terrace_2.free()
+		main.home._crusts.erase("terrace_2")
+		main.home._show_terrace("terrace_2")
+	main.home.refresh()
+	main.home.show_animals()
+	await process_frame
+	main.home.animate(0.0, 0.0, Vector3(99, 0, 99), false, false)
+	around(main.home, "home", main.home.tile_middle, main.open_at_home, main.home.things.values())
+	Shore.bare = true
+	for place: String in ["long_sand", "river_mouth", "washing_cove"]:
+		var shore := Shore.new()
+		main.add_child(shore)
+		shore.build(main.look, place)
+		person.reparent(shore, false)
+		shore.show_life(main.sim)
+		shore.animate(0.0, 0.0, Vector3(99, 0, 99))
+		var reach := Walker.new(person)
+		reach.enter(shore.spot("entry"), shore.at, shore.can_walk)
+		for p: Array in Shore.SPOTS[place].pickups:
+			var t := Vector2i(p[0], p[1])
+			if not shore.can_walk(t) or t != reach.tile and reach.find_path(reach.tile, {t: true}).is_empty():
+				bad += 1
+				print("  %s: cannot walk to what lies at %s" % [place, t])
+		around(shore, place, shore.at, shore.can_walk, [])
+		person.reparent(root, false)
+		shore.free()
+	print("Fit test: %s" % ("nothing goes through anything" if bad == 0 else "%d places where things go through each other" % bad))
+	quit(int(bad > 0))
+
+
+func solid(mesh: Mesh) -> TriangleMesh:
+	if not _solid.has(mesh):
+		_solid[mesh] = mesh.generate_triangle_mesh()
+	return _solid[mesh]
+
+
+## The parts of the person, as [name, mesh node].
+func parts(arms := true) -> Array:
+	var out := [["body", person._torso]]
+	if "_hat" in person and person._hat and person._hat.visible:
+		out.append(["hat", person._hat])
+	for i in 4 if arms else 2:
+		out.append([["leg", "leg", "arm", "arm"][i], person._limbs[i].get_child(0)])
+	return out
+
+
+## How far one thing goes into another: the box round every place where an edge of `what` crosses a face of `into`.
+func crossing(what: MeshInstance3D, into: Mesh, at: Transform3D) -> AABB:
+	var mesh := solid(into)
+	var to := at.affine_inverse() * what.global_transform
+	var tri := what.mesh.get_faces()
+	var box := AABB()
+	var any := false
+	for i in range(0, tri.size(), 3):
+		for k in 2:
+			var a := to * tri[i + k]
+			var b := to * tri[i + k + 1]
+			var hit := mesh.intersect_segment(a, b)
+			if not hit.is_empty():
+				if any:
+					box = box.expand(hit.position)
+				else:
+					box = AABB(hit.position, Vector3.ZERO)
+					any = true
+	return box
+
+
+func check(where: String, into: Mesh, at: Transform3D, arms := true) -> void:
+	for p: Array in parts(arms):
+		var box := crossing(p[1], into, at)
+		var deep: Vector3 = box.size
+		var sides := [deep.x, deep.y, deep.z]
+		sides.sort()
+		if sides[1] > EPS and sides[0] > EPS * 0.5 or sides[2] > 0.25:
+			bad += 1
+			print("  %s: %s, from %.2v to %.2v" % [where, p[0], box.position, box.end])
+		elif OS.has_environment("ALL") and sides[2] > 0.0:
+			print("  (fine) %s: %s, %.2v" % [where, p[0], deep])
+
+
+func pose(action: String, seconds := 1.2) -> void:
+	person.action = action
+	for i in int(seconds / 0.05):
+		person.step(0.05, false)
+	person.force_update_transform()
+
+
+func objects() -> Array:
+	return main.content.objects.keys().filter(func(id: String) -> bool: return main.content.objects[id].phase == "first")
+
+
+func plants() -> Array:
+	return main.content.plants.keys().filter(func(id: String) -> bool: return Callable(PlantModels, "_" + id).is_valid())
+
+
+## Nothing hard may reach over the edge of its own tiles, or two things side by side would share the same space.
+func overhang() -> void:
+	for id: String in objects():
+		var size := Vector2(main.content.size_of(id, 0)) * 0.5
+		var box := ObjectModels.get_mesh(id).get_aabb()
+		var out := maxf(maxf(-box.position.x, box.end.x) - size.x, maxf(-box.position.z, box.end.z) - size.y)
+		if out > 0.01:
+			bad += 1
+			print("  %s sticks out %.2f over its tiles" % [id, out])
+	for id: String in plants():
+		var box := PlantModels.body(id, 2).get_aabb().merge(PlantModels.gift(id).get_aabb())
+		print("  %s reaches %.2f from its middle, %.2f high" % [id, maxf(maxf(-box.position.x, box.end.x), maxf(-box.position.z, box.end.z)), box.end.y])
+
+
+## The person, and Nipper, on every tile they can walk on. Whatever is ankle deep, such as sand and grass, is let through.
+## Then the animals against all the furniture.
+func around(land: Node3D, place: String, middle: Callable, open: Callable, things: Array) -> void:
+	var meshes := []
+	for node: MeshInstance3D in land.find_children("*", "MeshInstance3D", true, false):
+		if node.is_visible_in_tree() and not person.is_ancestor_of(node) and not main.nipper.body.is_ancestor_of(node) and node.mesh and not node.name.begins_with("ground") and not (node.material_override is ShaderMaterial and node.get_aabb().size.y < 0.02):
+			meshes.append(node)
+	person.rotation = Vector3.ZERO
+	pose("", 0.6)
+	var found := {}
+	for x in range(-12, 24):
+		for y in range(-12, 24):
+			var t := Vector2i(x, y)
+			if not open.call(t):
+				continue
+			person.position = middle.call(t)
+			person.force_update_transform()
+			var body := person._torso.global_transform * person._torso.get_aabb().merge(person._hat.transform * person._hat.get_aabb())
+			body.position.y += 0.1
+			for node: MeshInstance3D in meshes:
+				if node.get_aabb().size.y < 0.02 or not body.intersects(node.global_transform * node.get_aabb()):
+					continue
+				for p: Array in parts(false):
+					var box := crossing(p[1], node.mesh, node.global_transform)
+					if box.size.length() > 0.08 and box.size.y > 0.02:
+						bad += 1
+						print("  %s, standing on %s: %s goes into %s, me at %.2v, %s" % [place, t, p[0], _name_of(node), middle.call(t), box])
+	if things.is_empty():
+		return
+	for thing: Node3D in things:
+		for crust: MeshInstance3D in main.home._crusts.values() + main.home._grounds.values():
+			if thing is MeshInstance3D or thing.find_children("*", "MeshInstance3D", true, false).size() > 0:
+				for part: MeshInstance3D in thing.find_children("*", "MeshInstance3D", true, false) + ([thing] if thing is MeshInstance3D else []):
+					var box := crossing(part, crust.mesh, crust.global_transform)
+					if box.size.length() > 0.08 and box.size.y > 0.12:
+						bad += 1
+						print("  %s: %s goes into the shell, %s" % [place, _name_of(part), box])
+	for id: String in main.home.animals:
+		for part: MeshInstance3D in main.home.animals[id].find_children("*", "MeshInstance3D", true, false):
+			for thing: Node3D in things:
+				for node: MeshInstance3D in thing.find_children("*", "MeshInstance3D", true, false) + ([thing] if thing is MeshInstance3D else []):
+					if (part.global_transform * part.get_aabb()).intersects(node.global_transform * node.get_aabb()):
+						var box := crossing(part, node.mesh, node.global_transform)
+						if box.size.length() > 0.06 and id != "hawk_moths" and not (id == "tree_frog" and _name_of(node) == "water_bowl"):
+							bad += 1
+							print("  %s: %s go into something, %.2v" % [place, id, box.size])
+
+
+func _name_of(node: Node) -> String:
+	for uid: int in main.home.things:
+		if main.home.things[uid] == node or main.home.things[uid].is_ancestor_of(node):
+			return main.sim.by_uid(uid).id
+	for id: String in main.home.animals:
+		if main.home.animals[id].is_ancestor_of(node):
+			return id
+	return "%s of %s %s%s" % [node.name, node.get_parent().name, node.get_aabb(), " (going)" if node.is_queued_for_deletion() else ""]
+
+
+func seats() -> void:
+	for id: String in ObjectModels.SEATS:
+		var seat: Array = ObjectModels.SEATS[id]
+		person.rotation = Vector3(0, seat[1], 0)
+		person.position = seat[0]
+		pose(seat[2])
+		check("in the " + id, ObjectModels.get_mesh(id), Transform3D.IDENTITY)
+		pose("", 1.0)
+
+
+func beside() -> void:
+	for id: String in objects():
+		if main.content.is_ground(id) or id == "flat_stone":
+			continue
+		var half := Vector2(main.content.size_of(id, 0)) * 0.5
+		for x in range(-1, int(half.x * 2) + 1):
+			for z in range(-1, int(half.y * 2) + 1):
+				if x >= 0 and x < half.x * 2 and z >= 0 and z < half.y * 2:
+					continue
+				person.position = Vector3(x + 0.5 - half.x, 0, z + 0.5 - half.y)
+				person.rotation = Vector3(0, atan2(-person.position.x, -person.position.z), 0)
+				pose("", 0.5)
+				check("beside the %s at %d,%d" % [id, x, z], ObjectModels.get_mesh(id), Transform3D.IDENTITY)
+				var works := {}
+				for piece: Dictionary in ObjectModels.pieces(id):
+					works[Chores.action_for(piece.how)] = true
+				for work: String in works:
+					pose(work, 0.6)
+					person.strike = 1.0
+					person.step(0.02, false)
+					check("making the %s at %d,%d (%s)" % [id, x, z, work], ObjectModels.get_mesh(id), Transform3D.IDENTITY, false)
+				pose("", 0.5)
+	for id: String in plants():
+		for stage in 3:
+			for d: Vector2 in [Vector2(0, 1), Vector2(1, 1)]:
+				person.position = Vector3(d.x, 0, d.y)
+				person.rotation = Vector3(0, atan2(-d.x, -d.y), 0)
+				for work: String in ["", "water", "pick", "dig"]:
+					pose(work, 0.6)
+					check("beside %s, stage %d (%s)" % [id, stage, work], PlantModels.body(id, stage), Transform3D.IDENTITY, false)

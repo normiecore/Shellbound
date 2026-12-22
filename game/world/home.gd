@@ -15,6 +15,7 @@ var bartle: PersonModel
 var _look: Look
 var _shown := {}
 var _crusts := {}
+var parade_tile := Vector2i(-99, 0)  ## Where the crablets line up.
 var _grounds := {}
 var falling := {}  ## Things on their way down after being let go.
 var rising := {}  ## Things still being put together. Held, but standing on the ground.
@@ -91,7 +92,8 @@ func _show_terrace(id: String) -> void:
 		var x := cos(a)
 		var z := sin(a)
 		var k := pow(pow(absf(x), 7.0) + pow(absf(z), 7.0), -1.0 / 7.0) * (1.0 + 0.012 * sin(a * 9.0) + 0.012 * sin(a * 17.0 + 1.0))
-		return Vector2(x * half.x, z * half.y) * k
+		var e := Vector2(x * half.x, z * half.y) * k
+		return e if id == "terrace_1" else Vector2(e.x, minf(e.y, b.size.y * 0.5))  # Not over the garden in front.
 	m.glow = -1.75  # Matt, so the lawn doesn't mirror the sky.
 	m.surf(64, 18, func(u: float, v: float) -> Vector3:
 		var e: Vector2 = edge.call(u * TAU)
@@ -111,6 +113,8 @@ func _show_terrace(id: String) -> void:
 		var a := i / 110.0 * TAU
 		var e: Vector2 = edge.call(a)
 		var o := Vector3(e.x, 0, e.y).normalized()
+		if id != "terrace_1" and e.y >= b.size.y * 0.5 - 0.01:
+			e.y -= 0.16  # Its grass stays off whatever stands against it.
 		for j in 3:
 			m.blade(Vector3(c.x + e.x * 0.99, top - 0.04, c.y + e.y * 0.99) + Vector3(m.rng.randf_range(-0.15, 0.15), 0, m.rng.randf_range(-0.15, 0.15)),
 					o * 0.22 + Vector3(0, m.rng.randf_range(-0.45, 0.22), 0), 0.06, deep, m.vary(Color("b3ca74")), 0.2, 0.03)
@@ -135,14 +139,14 @@ func _show_crust(id: String) -> void:
 		var a := u * TAU
 		var r := sin(v * PI * 0.5)
 		var bump := 0.18 * sin(a * 5.0 + v * 6.0) + 0.12 * sin(a * 9.0 - v * 9.0)
-		return Vector3(c.x + cos(a) * r * (b.size.x * 0.5 + 0.2), top - 2.4 + cos(v * PI * 0.5) * 2.7 + bump * r, c.y + sin(a) * r * (b.size.y * 0.5 + 0.2)),
+		return Vector3(c.x + cos(a) * r * (b.size.x * 0.5 + 0.2), top - 2.4 + cos(v * PI * 0.5) * 2.7 + bump * r, minf(c.y + sin(a) * r * (b.size.y * 0.5 + 0.2), b.end.y - 0.02 - 0.05 * bump)),  # Not over the garden in front.
 		func(u: float, v: float, p: Vector3) -> Color:
 			var band := 0.5 + 0.5 * sin(v * 22.0 + sin(u * TAU * 3.0))
 			return m.vary(Color("e3cba9").lerp(Color("bd7f68"), smoothstep(0.5, 0.9, band) * 0.7).lerp(Color("7f9f86"), 0.4 * smoothstep(0.2, 0.9, sin(p.x * 2.0) * sin(p.z * 3.0))), 0.02), true)
 	for i in 26:
 		var a := m.rng.randf() * TAU
 		var r := sqrt(m.rng.randf()) * 0.85
-		var p := Vector3(c.x + cos(a) * r * b.size.x * 0.5, top - 2.45 + sqrt(1.0 - r * r) * 2.7, c.y + sin(a) * r * b.size.y * 0.5)
+		var p := Vector3(c.x + cos(a) * r * b.size.x * 0.5, top - 2.45 + sqrt(1.0 - r * r) * 2.7, minf(c.y + sin(a) * r * b.size.y * 0.5, b.end.y - 0.2))
 		m.ball(p, m.rng.randf_range(0.09, 0.22), m.vary(Color("e6dfcc")), 7, 5, 0.1)
 	_crusts[id] = _look.put(m, self)
 
@@ -350,6 +354,19 @@ func _find(tag: String, plant_id := "") -> Vector3:
 	return Vector3(0, TOP.terrace_1, 2)
 
 
+## A free tile beside the pigface: in front if there is one, and never where something stands.
+func _parade() -> Vector3:
+	for plant: Dictionary in sim.state.home.plants:
+		if plant.id == "pigface":
+			var tile := Sim.tile_of(plant)
+			for d: Vector2i in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1), Vector2i(0, 2), Vector2i(2, 0), Vector2i(-2, 0)]:
+				if sim.terrace_of(tile + d) == plant.get("level", sim.terrace_of(tile)) and sim.item_at(tile + d).is_empty() and sim.plant_at(tile + d).is_empty():
+					parade_tile = tile + d
+					return tile_middle(tile + d)
+			return tile_middle(tile) + Vector3(0, 0, 0.72)
+	return Vector3(0, TOP.terrace_1, 2)
+
+
 func animal_middle(id: String) -> Vector3:
 	var node: Node3D = animals[id]
 	return node.global_transform * (Vector3(0, 0.3, 0) if node.get_child_count() == 1 or id == "crablets" else node.get_child(0).position)
@@ -362,12 +379,15 @@ func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_movi
 		match id:
 			"crablets":
 				# They line up facing the way the crab faces, and march on the spot when it walks.
-				node.position = _find("", "pigface") + Vector3(0, 0, 0.72)
-				node.position.z = minf(node.position.z, FRONT - 0.15)
+				# Two by two, on a free tile beside the pigface, and they shuffle out of the way of anybody's feet.
+				node.position = node.position.lerp(_parade(), 1.0 if dt == 0.0 or node.position == Vector3.ZERO else 1.0 - exp(-dt * 4.0))
 				for i in node.get_child_count():
 					var c := node.get_child(i)
 					var beat := maxf(0.0, sin(time * (5.0 if crab_is_moving else 1.4) - i * 0.4))
-					c.position = Vector3((i - (node.get_child_count() - 1) * 0.5) * 0.40, 0.05 * beat, 0)
+					var spot := Vector3(((i % 2) - 0.5) * 0.52 if node.get_child_count() > 1 else 0.0, 0, (i / 2) * 0.44 - 0.22 * ((node.get_child_count() - 1) / 2))
+					spot = Shore.out_of_the_way(node.position + spot, watcher) - node.position
+					c.position = c.position.lerp(spot, 1.0 if dt == 0.0 else 1.0 - exp(-dt * 9.0))
+					c.position.y = 0.05 * beat
 					c.get_node("claw_l").rotation.x = -1.2 * beat
 					c.get_node("claw_r").rotation.x = -1.2 * maxf(0.0, sin(time * 1.4 - i * 0.4 + 2.0))
 			"tree_frog":

@@ -82,6 +82,7 @@ const SIDE := {"long_sand": Color("d9b27c"), "river_mouth": Color("8f6f54"), "wa
 
 const GLIMMER_AFTER := 9.0  ## Seconds since the last thing was picked up.
 
+static var bare := false  ## Without grass and shells, for tests/fit.gd: those may brush against people.
 static var _star_mesh: ArrayMesh
 var place := ""
 var people := {}
@@ -113,7 +114,23 @@ func set_far(far: bool) -> void:
 
 
 func can_walk(tile: Vector2i) -> bool:
+	if people.has("bartle") and tile == spot("bartle") or animals.has("tree_frog") and tile == spot("tree_frog"):
+		return false
 	return tile_height(place, tile) > 0.0 and not _blocked.has(tile)
+
+
+func _keep_off(tiles: Array) -> void:
+	for t: Array in tiles:
+		_blocked[Vector2i(t[0], t[1])] = true
+
+
+## Where a small animal goes when somebody's feet are about to land on it.
+static func out_of_the_way(spot: Vector3, watcher: Vector3) -> Vector3:
+	var gap := Vector2(spot.x - watcher.x, spot.z - watcher.z)
+	if absf(spot.y - watcher.y) > 0.5 or gap.length() >= 0.62:
+		return spot
+	var way := gap.normalized() * 0.62 if gap.length() > 0.01 else Vector2(0.62, 0)
+	return Vector3(watcher.x + way.x, spot.y, watcher.z + way.y)
 
 
 func spot(what: String) -> Vector2i:
@@ -197,6 +214,8 @@ func _stands(m: MeshKit, here: Vector3) -> void:
 
 
 func _scatter(m: MeshKit, count: int, low: int, draw: Callable) -> void:
+	if bare:
+		return
 	for i in count:
 		var t := Vector2i(m.rng.randi() % SIZE, m.rng.randi() % 12)
 		if LAYOUTS[place][t.y][t.x].to_int() >= low and not _blocked.has(t):
@@ -208,6 +227,7 @@ func _dress_long_sand(m: MeshKit) -> void:
 		_block(_tall, p[0], p[1], Scenery.palm, p[2])
 	for p: Array in [[14, 11, 1.3], [2, 10, 0.9], [15, 12, 1.0]]:
 		_block(m, p[0], p[1], Scenery.rock, p[2])
+	_keep_off([[13, 11]])
 	var grass := func(p: Vector3) -> void: m.tuft(p, 9, 0.6, Color("9fb069"), Color("ece2a4"), 0.04, 0.7)
 	_scatter(m, 60, 2, grass)
 	_scatter(m, 14, 1, func(p: Vector3) -> void: m.ball(p + Vector3(0, 0.03, 0), Vector3(0.09, 0.05, 0.07), m.vary(Color("f0b9a0")), 6, 4))
@@ -223,6 +243,7 @@ func _dress_river_mouth(m: MeshKit) -> void:
 		_block(_tall, p[0], p[1], Scenery.broadleaf, p[2])
 	for p: Array in [[8, 13, 1.3], [11, 13, 1.5], [9, 10, 1.0], [13, 14, 1.2], [14, 12, 1.1]]:
 		_block(_tall, p[0], p[1], Scenery.mangrove, p[2])
+	_keep_off([[0, 9], [10, 9], [14, 2], [14, 13]])  # Under low leaves.
 	_scatter(m, 34, 2, func(p: Vector3) -> void: Scenery.fern(m, p, m.rng.randf_range(0.6, 1.0)))
 	_scatter(m, 30, 1, func(p: Vector3) -> void: m.tuft(p, 7, 0.5, Color("6f9455"), Color("c9d58a"), 0.04))
 	# The old river lamp, and everything Bartle has packed.
@@ -253,8 +274,7 @@ func _dress_washing_cove(m: MeshKit) -> void:
 	var b := at(Vector2i(8, 8)) + Vector3(0, 2.0, 0)
 	for p: Vector3 in [a, b]:
 		m.stick(Vector3(p.x, 0, p.z), p, 0.05, Color("8a6a52"))
-	_blocked[Vector2i(4, 8)] = true
-	_blocked[Vector2i(8, 8)] = true
+	_keep_off([[4, 8], [5, 8], [6, 8], [7, 8], [8, 8], [0, 4], [3, 3], [12, 4]])  # The posts, the washing, and under three roofs.
 	var line := func(t: float) -> Vector3: return a.lerp(b, t) - Vector3(0, 0.8 * t * (1.0 - t), 0)
 	m.tube([line.call(0.0), line.call(0.33), line.call(0.66), line.call(1.0)], [0.012, 0.012, 0.012, 0.012], Color("f0e8da"), 4, 9)
 	var cloths := [[0.08, 0.15, 0.8, Color("f7f1e4")], [0.27, 0.10, 0.5, Color("d9694a")], [0.42, 0.18, 0.9, Color("f7f1e4")], [0.65, 0.10, 0.5, Color("6fa0a8")], [0.82, 0.05, 0.25, Color("e9b44c")]]
@@ -262,8 +282,8 @@ func _dress_washing_cove(m: MeshKit) -> void:
 		_tall.surf(4, 6, func(u: float, v: float) -> Vector3: return line.call(c[0] + u * c[1]) + Vector3(0, -v * c[2], 0.04 * sin(u * 9.0) * v), c[3], false, false,
 				func(_u: float, v: float) -> float: return v * v * 0.10)
 	_stands(_tall, Vector3(10000, 0, 0))  # The washing never moves aside.
-	Scenery.boat(m, at(Vector2i(12, 11)) + Vector3(0, 0.05, 0), 0.7, Color("3d7f8c"))
-	_blocked[Vector2i(12, 11)] = true
+	Scenery.boat(m, at(Vector2i(13, 12)) + Vector3(0.2, 0.12, 0), 0.7, Color("3d7f8c"))
+	_keep_off([[13, 12], [12, 12], [14, 12], [13, 11], [12, 11], [14, 11]])
 	Scenery.boat(m, Vector3(-3.4, 0.2, 6.4), 0.2, Color("c9533c"))
 	Scenery.boat(m, Vector3(4.2, 0.2, 6.9), -0.5, Color("e8c069"))
 	for p: Array in [[4, 11, 0.8], [15, 11, 1.2], [1, 11, 1.0]]:
@@ -418,6 +438,8 @@ func animate(time: float, dt: float, watcher: Vector3) -> void:
 				for i in node.get_child_count():
 					var wave := maxf(0.0, sin(time * 1.6 - i * 0.5))
 					var c := node.get_child(i)
+					var spot := out_of_the_way(node.position + Vector3(i * 0.42 - 0.8, 0, 0.1 * sin(i * 2.0)), watcher) - node.position
+					c.position = c.position.lerp(spot, 1.0 - exp(-dt * 9.0))
 					c.position.y = 0.05 * wave
 					c.get_node("claw_l").rotation.x = -1.1 * wave
 					c.get_node("claw_r").rotation.x = -1.1 * wave

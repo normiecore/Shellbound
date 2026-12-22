@@ -8,6 +8,15 @@ const ROPE := Color("e2cfa4")
 const CLOTH := Color("e9b44c")
 const STONE := Color("b8b2a6")
 
+## Things to sit or lie on: where the person goes, measured from the middle of the thing, which way they face, and how.
+## tests/fit.gd checks that nobody ends up inside the furniture.
+const SEATS := {
+	"bench": [Vector3(0, 0.18, 0.15), 0.0, "sit"],
+	"tarp_shelter": [Vector3(0, -0.17, 0.12), 0.0, "floor"],
+	"hammock": [Vector3(0.78, 0.80, 0), PI * 0.5, "lie"],
+	"rug": [Vector3(0, 0.23, 0.7), 0.0, "lie"],  # The first morning.
+}
+
 static var _made := {}
 static var _pieces := {}
 
@@ -42,31 +51,31 @@ static func pieces(id: String) -> Array:
 
 ## Where the light is, for things that give light. Vector3.INF if it gives none.
 static func lamp_point(id: String) -> Vector3:
-	return {"lantern": Vector3(0.18, 1.12, 0), "tarp_shelter": Vector3(0, 0.75, 0.25)}.get(id, Vector3.INF)
+	return {"lantern": Vector3(0.18, 1.12, 0), "tarp_shelter": Vector3(0, 1.35, 0.35)}.get(id, Vector3.INF)
 
 
 static func height(id: String) -> float:
-	return {"tarp_shelter": 1.7, "lantern": 1.3, "washing_line": 1.7, "pot": 0.5, "hammock": 1.0, "bench": 0.6, "table": 0.6,
+	return {"tarp_shelter": 2.1, "lantern": 1.3, "washing_line": 1.7, "pot": 0.5, "hammock": 1.0, "bench": 0.6, "table": 0.6,
 		"fence": 0.6, "water_bowl": 0.35}.get(id, 0.15)
 
 
 static func _tarp_shelter(m: MeshKit) -> void:
 	for x: float in [-0.88, 0.88]:
 		m.part(1 if x < 0.0 else 2, "post")
-		m.stick(Vector3(x, 0, 0.72), Vector3(x * 0.96, 1.45, 0.66), 0.045, WOOD)
-		m.stick(Vector3(x, 0, -0.8), Vector3(x * 0.96, 0.62, -0.78), 0.045, WOOD)
+		m.stick(Vector3(x, 0, 0.72), Vector3(x * 0.96, 2.02, 0.66), 0.045, WOOD)
+		m.stick(Vector3(x, 0, -0.8), Vector3(x * 0.96, 1.26, -0.78), 0.045, WOOD)
 	m.part(3, "lay")
-	m.stick(Vector3(-0.95, 1.42, 0.66), Vector3(0.95, 1.42, 0.66), 0.035, WOOD)
+	m.stick(Vector3(-0.94, 1.99, 0.66), Vector3(0.94, 1.99, 0.66), 0.035, WOOD)
 	m.part(4, "drape")
 	m.surf(12, 10, func(u: float, v: float) -> Vector3:
-		var x := (u - 0.5) * 2.1
+		var x := (u - 0.5) * 1.96
 		var sag := 0.13 * sin(u * PI) * sin(v * PI)
-		return Vector3(x, lerpf(1.50, 0.62, v) - sag + 0.04 * sin(u * 9.0) * v, lerpf(0.86, -0.92, v)),
+		return Vector3(x, lerpf(2.07, 1.26, v) - sag + 0.04 * sin(u * 9.0) * v, lerpf(0.86, -0.92, v)),
 		func(u: float, v: float, _p: Vector3) -> Color:
 			var stripe := smoothstep(0.35, 0.45, absf(fposmod(u * 5.0, 1.0) - 0.5) * 2.0)
 			return Color("d9694a").lerp(Color("f2e4c6"), stripe).darkened(0.08 * v), false, false)
 	m.surf(8, 5, func(u: float, v: float) -> Vector3:
-		return Vector3((u - 0.5) * 1.9, lerpf(0.60, 0.0, v), -0.86 - 0.05 * v + 0.03 * sin(u * 14.0)), Color("c9b48a"), false, false)
+		return Vector3((u - 0.5) * 1.9, lerpf(1.24, 0.0, v), -0.86 - 0.05 * v + 0.03 * sin(u * 14.0)), Color("c9b48a"), false, false)
 	m.part(5, "rope")
 	m.surf(6, 8, func(u: float, v: float) -> Vector3:
 		return Vector3((u - 0.5) * 1.1, 0.10 + 0.05 * sin(v * PI), lerpf(0.55, -0.6, v)), func(_u: float, v: float, _p: Vector3) -> Color:
@@ -74,7 +83,7 @@ static func _tarp_shelter(m: MeshKit) -> void:
 	m.ball(Vector3(0, 0.16, -0.45), Vector3(0.34, 0.10, 0.16), Color("f6ecd8"), 9, 6)
 	m.part(6, "light")
 	m.glow = 1.0
-	m.ball(Vector3(0.0, 1.16, 0.5), Vector3(0.06, 0.09, 0.06), Color("f3dfae"), 7, 5)
+	m.ball(Vector3(0.0, 1.80, 0.64), Vector3(0.06, 0.09, 0.06), Color("f3dfae"), 7, 5)
 	m.glow = 0.0
 
 
@@ -204,7 +213,7 @@ static func _hammock(m: MeshKit) -> void:
 		func(_u: float, v: float, _p: Vector3) -> Color:
 			return Color("f2e4c6") if fposmod(v * 5.0, 1.0) > 0.5 else Color("6fa0a8"), false, false, func(_u: float, _v: float) -> float: return 0.012)
 	m.part(4, "hang")
-	m.ball(Vector3(-0.62, 0.62, 0), Vector3(0.16, 0.08, 0.2), CLOTH, 8, 6)
+	m.ball(Vector3(-0.86, 0.72, 0), Vector3(0.13, 0.07, 0.17), CLOTH, 8, 6)
 
 
 static func _crate(m: MeshKit) -> void:

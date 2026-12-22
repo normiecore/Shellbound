@@ -15,6 +15,8 @@ var _from := Vector3.ZERO
 var _t := 0.0
 var _middle: Callable  ## tile to Vector3
 var _open: Callable  ## tile to bool
+var _seated := false  ## Off the tiles, on something.
+var _hop := {}  ## Getting on or off it: {from, to, turn, face, t, action}.
 
 
 func _init(who: PersonModel) -> void:
@@ -23,7 +25,9 @@ func _init(who: PersonModel) -> void:
 
 ## Changes which ground it walks on.
 func enter(at: Vector2i, middle: Callable, open: Callable) -> void:
+	_seated = false
 	stop()
+	_hop.clear()
 	tile = at
 	_middle = middle
 	_open = open
@@ -34,7 +38,46 @@ func stop() -> void:
 	errand += 1
 	_path.clear()
 	_then = Callable()
+	get_up()
+
+
+## Onto a seat, given in the same space the person moves in.
+func take_seat(at: Transform3D, action: String) -> void:
 	person.action = ""
+	_seated = true
+	_hop = {"from": person.position, "to": at.origin, "turn": person.rotation.y, "face": at.basis.get_euler().y, "t": 0.0, "action": action}
+
+
+## Back onto the tile they got on from.
+func get_up() -> void:
+	person.action = ""
+	if _seated:
+		_seated = false
+		_hop = {"from": person.position, "to": _middle.call(tile), "turn": person.rotation.y, "face": person.rotation.y, "t": 0.0, "action": ""}
+
+
+func _get_on_with(dt: float) -> void:
+	if _hop.has("at") and not person.position.is_equal_approx(_hop.at):  # Someone else has moved them.
+		_hop.clear()
+		_seated = false
+		return
+	_hop.t = minf(1.0, _hop.t + dt / 0.38)
+	var k := smoothstep(0.0, 1.0, _hop.t)
+	person.position = _hop.from.lerp(_hop.to, k) + Vector3(0, 0.16 * sin(k * PI), 0)
+	person.rotation.y = lerp_angle(_hop.turn, _hop.face, k)
+	_hop.at = person.position
+	if _hop.t > 0.45 and _hop.action != "":
+		person.action = _hop.action
+	if _hop.t >= 1.0:
+		_hop.clear()
+
+
+## The tile they stand on and the next few they will step on.
+func way_ahead() -> Dictionary:
+	var out := {tile: true}
+	for t in _path.slice(0, 4):
+		out[t] = true
+	return out
 
 
 func is_walking() -> bool:
@@ -44,7 +87,7 @@ func is_walking() -> bool:
 ## Go to a tile, or beside it if `beside`, then face it and call `then`.
 func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
 	errand += 1
-	person.action = ""
+	get_up()
 	var ends := {}
 	for t in targets:
 		if beside:
@@ -70,7 +113,7 @@ func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
 		if best != null:
 			path = [best]
 	_path = path
-	_from = person.position
+	_from = person.position if _hop.is_empty() else _middle.call(tile)
 	_t = 0.0
 	_then = then
 	if _path.is_empty():
@@ -80,7 +123,7 @@ func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
 
 
 ## Shortest way from `start` to any of `ends`, not including `start`. Corners are never cut.
-func find_path(start: Vector2i, ends: Dictionary) -> Array[Vector2i]:
+func find_path(start: Vector2i, ends: Dictionary, avoid := {}) -> Array[Vector2i]:
 	var came := {start: start}
 	var queue: Array[Vector2i] = [start]
 	var out: Array[Vector2i] = []
@@ -92,7 +135,7 @@ func find_path(start: Vector2i, ends: Dictionary) -> Array[Vector2i]:
 		head += 1
 		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
 			var next := here + d
-			if came.has(next) or not _open.call(next):
+			if came.has(next) or avoid.has(next) or not _open.call(next):
 				continue
 			if d.x and d.y and not (_open.call(here + Vector2i(d.x, 0)) and _open.call(here + Vector2i(0, d.y))):
 				continue
@@ -125,6 +168,9 @@ func _turn_to(point: Vector3, amount: float) -> void:
 
 func step(dt: float) -> void:
 	person.step(dt, is_walking())
+	if not _hop.is_empty():
+		_get_on_with(dt)
+		return
 	if _path.is_empty():
 		return
 	var to: Vector3 = _middle.call(_path[0])

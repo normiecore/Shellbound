@@ -97,14 +97,14 @@ static func _sea_spinach(g: MeshKit, f: MeshKit, k: float) -> void:
 static func _taro(g: MeshKit, f: MeshKit, k: float) -> void:
 	for i in int(9 * k):
 		var a := i * 2.4
-		var tip := Vector3(cos(a) * (0.16 + 0.03 * i), 0.42 + 0.05 * i, sin(a) * (0.16 + 0.03 * i)) * k
+		var tip := Vector3(cos(a) * (0.10 + 0.021 * i), 0.44 + 0.055 * i, sin(a) * (0.10 + 0.021 * i)) * k
 		g.tube([Vector3.ZERO, tip * Vector3(0.5, 0.8, 0.5), tip], [0.025, 0.02, 0.015], Color("8f7a5a"), 5, 3)
 		var out := Vector3(cos(a), -0.25, sin(a))
 		var across := Vector3(-sin(a), 0, cos(a))
 		var c := g.vary(Color("4c9468"))
 		g.surf(6, 5, func(u: float, v: float) -> Vector3:
 			var w := 0.17 * k * sin(PI * pow(clampf(v * 0.93 + 0.05, 0, 1), 0.65))
-			return tip + out * (v - 0.25) * 0.42 * k + across * (u - 0.5) * 2.0 * w + Vector3(0, -absf(u - 0.5) * 0.10 + 0.05 * sin(v * PI), 0),
+			return tip + out * (v - 0.28) * 0.36 * k + across * (u - 0.5) * 2.0 * w + Vector3(0, -absf(u - 0.5) * 0.10 + 0.05 * sin(v * PI), 0),
 			func(u: float, v: float, _p: Vector3) -> Color: return c.lerp(Color("b7dd9a"), 0.7 * smoothstep(0.10, 0.02, absf(u - 0.5)) + 0.2 * v),
 			false, false, func(_u: float, v: float) -> float: return 0.015 + v * 0.03)
 	for i in 3:
@@ -140,13 +140,13 @@ static func _lilly_pilly(g: MeshKit, f: MeshKit, k: float) -> void:
 	g.sway = 0.025
 	for i in 12:
 		var a := i * 2.4
-		var r := (0.10 + 0.032 * i) * k
+		var r := (0.06 + 0.019 * i) * k
 		var c := g.vary(Color("4f8a58"), 0.05).lerp(Color("c9705a"), 0.55 * float(i % 4 == 1))
-		g.ball(Vector3(cos(a) * r, (1.75 - 0.055 * i + 0.10 * sin(i * 1.7)) * k, sin(a) * r), Vector3(0.27, 0.23, 0.26) * k, c, 8, 6, 0.1)
+		g.ball(Vector3(cos(a) * r, (1.80 - 0.062 * i + 0.10 * sin(i * 1.7)) * k, sin(a) * r), Vector3(0.24, 0.23, 0.23) * k, c, 8, 6, 0.1)
 	f.sway = 0.025
 	for i in 16:
 		var a := i * 2.4
-		var at := Vector3(cos(a) * 0.56, 1.32 + 0.30 * sin(i * 1.3), sin(a) * 0.54)
+		var at := Vector3(cos(a) * 0.44, 1.30 + 0.24 * sin(i * 1.3), sin(a) * 0.43)
 		for j in 3:
 			f.ball(at + Vector3(0.05 * cos(j * 2.1), -0.05 * j, 0.05 * sin(j * 2.1)), 0.052, Color("e2589a").lerp(Color("f4a6c6"), 0.3 * j), 6, 4)
 

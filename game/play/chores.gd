@@ -24,6 +24,11 @@ func _init(main: Node) -> void:
 	game = main
 
 
+## What the person does while a piece of this kind goes in.
+static func action_for(how: String) -> String:
+	return {"dig": "dig", "sprout": "pat", "pat": "pat", "shape": "pat", "rope": "tie", "drape": "tie", "hang": "tie"}.get(how, "hammer")
+
+
 func busy() -> bool:
 	return not jobs.is_empty()
 
@@ -241,7 +246,7 @@ func _put_together(job: Dictionary, dt: float, person: bool) -> void:
 		_begin(job, piece)
 	job.t = minf(1.0, job.t + dt / TAKES[piece.how])
 	if person:
-		game.person.action = {"dig": "dig", "sprout": "pat", "pat": "pat", "shape": "pat", "rope": "tie", "drape": "tie", "hang": "tie"}.get(piece.how, "hammer")
+		game.person.action = action_for(piece.how)
 	_pose(job, piece, job.t, person)
 	if job.t >= 1.0:
 		job.at += 1
