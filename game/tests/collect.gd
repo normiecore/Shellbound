@@ -26,8 +26,11 @@ func _initialize() -> void:
 		Scenery.pickup(id).mesh()
 	ClothesModels.make_all()
 	IceModels.make_all()
+	TideModels.make_all(main.look)
 	for id: String in Kitchen.dishes():
 		FoodModels.bowl(id)
+	for id: String in FoodModels.FORMS:
+		FoodModels.form(id)
 	for id: String in Berg.KEEPSAKES + FoodModels.FINDS:
 		FoodModels.keepsake(id)
 	for id: String in ["lantern_off", "fire_ring_lit"]:

@@ -1,0 +1,161 @@
+class_name Tides
+extends RefCounted
+## The tide calendar: one small thing a day, on the beach, out at sea or come aboard. It is drawn when the player comes
+## back, never while they are away, so no day can be missed. What was not seen goes back in and comes round again, and
+## what was seen returns with something a little different.
+## Saved in state.tides as {now, drawn_utc, done, seen_utc: {id: first time}, last_utc: {id: latest time}, times: {id: n}, letters}.
+
+const HOUR := 3600.0
+
+static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/tides.json"))
+static var _all := {}
+
+
+static func all() -> Dictionary:
+	if _all.is_empty():
+		for t: Dictionary in _data.tides:
+			_all[t.id] = t
+	return _all
+
+
+static func ensure(sim: Sim) -> void:
+	of(sim)
+
+
+static func of(sim: Sim) -> Dictionary:
+	if not sim.state.has("tides"):
+		sim.state.tides = {}
+	var t: Dictionary = sim.state.tides
+	if t.size() < 7:
+		t.merge({"now": "", "drawn_utc": null, "done": true, "seen_utc": {}, "last_utc": {}, "times": {}, "letters": 0})
+	return t
+
+
+static func kind_of(id: String) -> String:
+	return all().get(id, {}).get("kind", "")
+
+
+static func has_seen(sim: Sim, id: String) -> bool:
+	return of(sim).seen_utc.has(id)
+
+
+## What is waiting to be met now, or "". Give a kind to ask only about that.
+static func waiting(sim: Sim, kind := "") -> String:
+	var t := of(sim)
+	return t.now if not t.done and all().has(t.now) and kind in ["", kind_of(t.now)] and fits(sim, t.now) else ""
+
+
+## Whether it makes sense at this time of day.
+static func fits(sim: Sim, id: String) -> bool:
+	return all()[id].get("when", "") in ["", "night" if sim.by_night else "day"]
+
+
+## Once at the start of a visit. Nothing on the very first one, which has enough in it.
+static func new_visit(sim: Sim, now: float) -> void:
+	var t := of(sim)
+	if sim.is_first_visit() or t.drawn_utc != null and now - float(t.drawn_utc) < _data.hours_between * HOUR:
+		return
+	var next := draw(sim)
+	if next == "":
+		return
+	t.now = next
+	t.drawn_utc = now
+	t.done = false
+	sim.dirty = true
+
+
+## Something never seen if there is any that fits, not the same sort of thing twice running if that can be helped, and in
+## an order of this home's own. Otherwise whatever has been away longest.
+static func draw(sim: Sim) -> String:
+	var t := of(sim)
+	var can: Array = all().keys().filter(func(id: String) -> bool:
+		return fits(sim, id) and id != t.now and not (kind_of(id) == "find" and sim.is_walking()))
+	var fresh := can.filter(func(id: String) -> bool: return not t.seen_utc.has(id))
+	if fresh.is_empty():
+		can.sort_custom(func(a: String, b: String) -> bool: return float(t.last_utc.get(a, 0.0)) < float(t.last_utc.get(b, 0.0)))
+		return can[0] if not can.is_empty() else ""
+	var last := kind_of(t.now)
+	fresh.sort_custom(func(a: String, b: String) -> bool: return _place(sim, a, last) < _place(sim, b, last))
+	return fresh[0]
+
+
+static func _place(sim: Sim, id: String, last: String) -> float:
+	var first: int = _data.first.find(id)
+	if first >= 0:
+		return first
+	return 10.0 + (hash("%s %s" % [sim.state.save_id, id]) % 1000) / 100.0 + (100.0 if kind_of(id) == last else 0.0)
+
+
+## It has been met. Returns {id, first, time} with whatever it left behind: letter, garment, keepsake, materials, dish or seed.
+static func meet(sim: Sim, now: float) -> Dictionary:
+	var id := waiting(sim)
+	if id == "":
+		return {}
+	var t := of(sim)
+	var out := {"id": id, "first": not t.seen_utc.has(id), "time": int(t.times.get(id, 0))}
+	t.done = true
+	t.times[id] = int(out.time) + 1
+	t.last_utc[id] = now
+	if out.first:
+		t.seen_utc[id] = now
+		sim._event("tide", id, now)
+	var about: Dictionary = all()[id]
+	if about.has("garment") and not Wardrobe.has(sim, about.garment):
+		out.garment = about.garment
+		Wardrobe.find(sim, about.garment, now)
+	elif about.has("keepsake") and not Berg.has_keepsake(sim, about.keepsake):
+		out.keepsake = about.keepsake
+		sim.state.bag.keepsakes.append(about.keepsake)
+	else:
+		match id:
+			"bottle":
+				out.letter = int(t.letters)
+				t.letters = int(t.letters) + 1
+			"crate":
+				_give(sim, out, {"driftwood": 3, "fibre": 2})
+				out.dish = _lunch(sim)
+				Kitchen.give_bowl(sim, out.dish)
+			"boot":
+				out.seed = sim.new_seed(["beach", "forest", "headland"]).trim_prefix("seed:")
+				sim.state.bag.seeds[out.seed] = int(sim.state.bag.seeds.get(out.seed, 0)) + 1
+				sim.state.bag.seed_sources[out.seed] = sim.here()
+			"shell_hat":
+				_give(sim, out, {"stone": 2})
+			"sea_glass":
+				_give(sim, out, {"stone": 2})
+			"kite":
+				_give(sim, out, {"fibre": 2})
+	sim.dirty = true
+	return out
+
+
+static func _give(sim: Sim, out: Dictionary, what: Dictionary) -> void:
+	out.materials = what
+	for m: String in what:
+		sim.state.bag.materials[m] = int(sim.state.bag.materials.get(m, 0)) + int(what[m])
+		sim.state.bag.material_sources[m] = sim.here()
+
+
+## A dish they have never made, so a crate is also an idea.
+static func _lunch(sim: Sim) -> String:
+	var known: Dictionary = sim.state.kitchen.recipes_utc
+	var ids: Array = Kitchen.dishes().keys().filter(func(d: String) -> bool: return d != "pot_luck" and Kitchen.about(d).from.size() == 2)
+	var fresh := ids.filter(func(d: String) -> bool: return not known.has(d))
+	var from: Array = ids if fresh.is_empty() else fresh
+	return from[sim.rng.randi() % from.size()]
+
+
+## Everything met so far, newest first.
+static func met(sim: Sim) -> Array:
+	var t := of(sim)
+	var ids: Array = t.last_utc.keys().filter(func(id: String) -> bool: return all().has(id))
+	ids.sort_custom(func(a: String, b: String) -> bool: return float(t.last_utc[a]) > float(t.last_utc[b]))
+	return ids
+
+
+static func shift(sim: Sim, by: float) -> void:
+	var t := of(sim)
+	if t.drawn_utc != null:
+		t.drawn_utc = float(t.drawn_utc) + by
+	for id: String in t.last_utc:
+		t.last_utc[id] = float(t.last_utc[id]) + by

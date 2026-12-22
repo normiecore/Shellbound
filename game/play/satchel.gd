@@ -5,7 +5,12 @@ extends Node
 const PULL := 26.0  ## Points a thing is pulled up before it is in the hand.
 const CLOSE := 0.5  ## How far the view comes in while somebody works at the basket or the fire.
 const SHORT_NAMES := {"Bitter-sweet greens": "Bitter-sweet", "Everything pot": "Everything", "Driftwood bench": "Bench", "Stepping path": "Path", "Woven rug": "Rug", "Beach morning glory": "Glory", "Hut with a window": "Hut", "Low stone wall": "Stone wall", "Little upturned boat": "Little boat", "Keepsake shelf": "Shelf", "Toasted coconut": "Coconut", "Pandanus sweets": "Sweets",
-	"Coconut lime pudding": "Lime pudding", "Banana coconut cakes": "Coconut cakes", "Greens with lime": "Lime greens"}
+	"Coconut lime pudding": "Lime pudding", "Banana coconut cakes": "Coconut cakes", "Greens with lime": "Lime greens",
+	"Rosemary bananas": "Bananas", "Banana lime fool": "Lime fool", "Ginger banana loaf": "Banana loaf", "Berry banana split": "Banana split",
+	"Banana taro fritters": "Fritters", "Herbed coconut": "Coconut", "Rosemary limeade": "Limeade", "Pandanus skewers": "Skewers",
+	"Coconut ginger soup": "Coconut soup", "Pink coconut ice": "Coconut ice", "Pandanus custard": "Custard", "Ginger lime fizz": "Lime fizz",
+	"Lime and berry jelly": "Berry jelly", "Pandanus marmalade": "Marmalade", "Lime taro chips": "Taro chips", "Ginger berry crumble": "Crumble",
+	"Ginger taro soup": "Taro soup", "Sore throat tea": "Throat tea"}
 
 var game: Node
 var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "sewing", "cooking" or "table".
@@ -128,7 +133,7 @@ func fill() -> void:
 
 func add_dish(id: String) -> void:
 	var left := Kitchen.bowls(game.sim, id)
-	_add("dish", id, game.hud.thumbs.get("dish:" + id), "one bowl" if left == 1 else "%d bowls" % left, Kitchen.about(id).name)
+	_add("dish", id, game.cooking.picture(id), "one bowl" if left == 1 else "%d bowls" % left, Kitchen.about(id).name)
 
 
 func add_gift(id: String) -> void:

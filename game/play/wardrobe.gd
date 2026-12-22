@@ -126,7 +126,7 @@ func fill(cloth: Cloth) -> void:
 
 
 static func short_name(called: String) -> String:
-	return {"Patchwork jacket": "Jacket", "Flower crown": "Crown"}.get(called, called)
+	return {"Patchwork jacket": "Jacket", "Flower crown": "Crown", "Fisher's jumper": "Jumper"}.get(called, called)
 
 
 ## Its picture, painting a dyed one the first time it is asked for.
@@ -208,7 +208,7 @@ func drop_dye(plant: String, at: Vector2) -> bool:
 	var person: PersonModel = game.person
 	var best := {}
 	var near := DYE_REACH
-	var spots := {"head": 1.5, "neck": 0.95, "body": 0.62}
+	var spots := {"head": 1.5, "neck": 0.95, "body": 0.62, "feet": 0.12}
 	for slot: String in Wardrobe.worn(sim):
 		var gap: float = game.screen_gap(person.global_transform * Vector3(0, spots[slot], 0), at)
 		if gap < near:

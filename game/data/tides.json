@@ -1,0 +1,25 @@
+{
+ "note": "The small things a tide brings, one at most each day. Ids are permanent, because saves refer to them. kind is where it is met: find lies on whichever beach the crab stops at, sea is seen from home, home comes aboard. when is night or day for things that only make sense then. Nothing here can be missed: what was not seen goes back in and comes round again.",
+ "hours_between": 14,
+ "first": ["bottle", "dolphins", "shell_hat"],
+ "tides": [
+  {"id": "bottle", "name": "A letter in a bottle", "kind": "find"},
+  {"id": "shell_hat", "name": "A shell the size of a hat", "kind": "find", "garment": "shell_hat"},
+  {"id": "sea_glass", "name": "Sea glass", "kind": "find", "keepsake": "k_sea_glass"},
+  {"id": "crate", "name": "Somebody's crate", "kind": "find"},
+  {"id": "sandcastle", "name": "A sandcastle", "kind": "find"},
+  {"id": "boot", "name": "One boot", "kind": "find"},
+  {"id": "kite", "name": "A red kite", "kind": "find", "keepsake": "k_kite_bow"},
+  {"id": "footprints", "name": "Tracks in a ring", "kind": "find"},
+  {"id": "hatchlings", "name": "Turtles, very new", "kind": "find"},
+  {"id": "starfish", "name": "Five starfish", "kind": "find"},
+  {"id": "dolphins", "name": "Dolphins", "kind": "sea"},
+  {"id": "jellyfish", "name": "A jellyfish night", "kind": "sea", "when": "night"},
+  {"id": "flying_fish", "name": "Flying fish", "kind": "sea", "when": "day"},
+  {"id": "paper_boats", "name": "Paper boats with lights", "kind": "sea", "when": "night"},
+  {"id": "falling_stars", "name": "Falling stars", "kind": "sea", "when": "night"},
+  {"id": "rainbow", "name": "A rainbow", "kind": "sea", "when": "day"},
+  {"id": "butterflies", "name": "Butterflies on the washing", "kind": "home", "when": "day"},
+  {"id": "pelican", "name": "A pelican", "kind": "home"}
+ ]
+}

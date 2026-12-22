@@ -4,7 +4,7 @@ extends RefCounted
 ## Saved in state.wardrobe as {items: [{uid, id, dye, at, line_uid, peg, hung_utc, worn_utc}], next_uid}.
 
 const PEGS := 4
-const SLOTS := ["head", "body", "neck"]
+const SLOTS := ["head", "body", "neck", "feet"]
 const SUN_DRIED := 3600.0  ## Hung this long, a thing is warm from the sun for the rest of the visit.
 
 static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/clothes.json"))
@@ -228,6 +228,24 @@ static func dye(sim: Sim, uid: int, plant: String) -> bool:
 	sim.mark_seen("dyed")
 	sim.dirty = true
 	return true
+
+
+## Something to wear that was come upon, not made. It goes into the basket.
+static func find(sim: Sim, id: String, now: float) -> Dictionary:
+	sim.dirty = true
+	return _add(sim, id, now)
+
+
+static func has(sim: Sim, id: String) -> bool:
+	return items(sim).any(func(i: Dictionary) -> bool: return i.id == id)
+
+
+## How many more bowls come out of a pot, for somebody dressed for it.
+static func more_bowls(sim: Sim) -> int:
+	var more := 0
+	for item: Dictionary in worn(sim).values():
+		more += int(about(item.id).get("bowl", 0))
+	return more
 
 
 # --- Warmth -----------------------------------------------------------------------------------------------------------

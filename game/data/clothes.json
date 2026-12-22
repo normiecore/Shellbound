@@ -1,5 +1,5 @@
 {
- "note": "Clothes. Ids are permanent, because saves refer to them. cost is in materials, or flower for any picked flower. base is the colour a dye replaces.",
+ "note": "Clothes. Ids are permanent, because saves refer to them. cost is in materials, or flower for any picked flower. base is the colour a dye replaces. bowl is how many more bowls a pot gives when it is worn. found is for something that can only be come upon.",
  "garments": [
   {"id": "rain_hat", "name": "Rain hat", "slot": "head", "base": "f2b632"},
   {"id": "straw_hat", "name": "Straw hat", "slot": "head", "cost": {"fibre": 2}, "base": "e6cf8e"},
@@ -9,7 +9,14 @@
   {"id": "striped_shirt", "name": "Striped shirt", "slot": "body", "cost": {"fibre": 3}, "base": "3f918f"},
   {"id": "patchwork_jacket", "name": "Patchwork jacket", "slot": "body", "cost": {"fibre": 6}, "warm": true, "base": "7d9a78"},
   {"id": "dungarees", "name": "Dungarees", "slot": "body", "cost": {"fibre": 4}, "base": "557d9c"},
-  {"id": "scarf", "name": "Scarf", "slot": "neck", "cost": {"fibre": 2}, "warm": true, "base": "d9694a"}
+  {"id": "scarf", "name": "Scarf", "slot": "neck", "cost": {"fibre": 2}, "warm": true, "base": "d9694a"},
+  {"id": "apron", "name": "Apron", "slot": "body", "cost": {"fibre": 3}, "bowl": 1, "base": "6fa56a"},
+  {"id": "rain_boots", "name": "Rain boots", "slot": "feet", "cost": {"fibre": 3}, "base": "f2b632"},
+  {"id": "sun_dress", "name": "Sun dress", "slot": "body", "cost": {"fibre": 4}, "base": "f2a03c"},
+  {"id": "shawl", "name": "Shawl", "slot": "neck", "cost": {"fibre": 4}, "warm": true, "base": "8a6fb5"},
+  {"id": "night_shirt", "name": "Night shirt", "slot": "body", "cost": {"fibre": 4}, "base": "8fa9d6"},
+  {"id": "fishers_jumper", "name": "Fisher's jumper", "slot": "body", "cost": {"fibre": 6}, "warm": true, "base": "9c3b4a"},
+  {"id": "shell_hat", "name": "Shell hat", "slot": "head", "found": true, "base": "e08a6e"}
  ],
  "worn_at_first": ["rain_hat", "yellow_coat"],
  "on_the_line_at_first": ["striped_shirt", "scarf"],
