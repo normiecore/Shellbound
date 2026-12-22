@@ -8,6 +8,7 @@ var sim: Sim
 var failures := PackedStringArray()
 var pictures := ""
 var _shots := 0
+var _quiet := 0
 
 
 func _initialize() -> void:
@@ -124,7 +125,9 @@ func later_visit(evening: int) -> void:
 		await make_one()
 	await plant_all()
 	await visit_crab(evening % 2 == 0)
-	check(news_marks() != before, "evening %d had something new" % evening)
+	if news_marks() == before:
+		_quiet += 1  # The rules allow a rare quiet evening, about 1 in 200, but not a run of them.
+		check(_quiet < 2, "evening %d had nothing new, and neither did an earlier one" % evening)
 	print("After visit %d: " % evening, summary())
 
 
