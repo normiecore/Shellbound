@@ -58,6 +58,11 @@ static func decode(text: String) -> Dictionary:
 	return _times(state, "", false)
 
 
+## Whole numbers and times as the rules want them, for a piece of a home that came from elsewhere as plain JSON.
+static func tidy(part: Dictionary) -> Dictionary:
+	return _times(part, "", false)
+
+
 static func _is_time(key: String) -> bool:
 	return key.ends_with("_utc") or key == "t"
 

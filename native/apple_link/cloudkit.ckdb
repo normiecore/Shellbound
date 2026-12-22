@@ -1,0 +1,9 @@
+// The one kind of record in the public database of iCloud.com.normiecore.shellbound: a copy of a home for friends to visit.
+// Entered once in the CloudKit Console and deployed to Production, which TestFlight and App Store builds use.
+DEFINE SCHEMA
+    RECORD TYPE HomeCopy (
+        home BYTES,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );

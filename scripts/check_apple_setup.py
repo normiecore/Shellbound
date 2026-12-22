@@ -58,15 +58,17 @@ def main():
         fail("Missing repository secrets: " + ", ".join(missing) + ".")
     authorization = "Bearer " + token()
 
-    def call(path, body=None):
+    def call(path, body=None, method=None, optional=False):
         request = urllib.request.Request(
             "https://api.appstoreconnect.apple.com/v1/" + path,
             data=json.dumps(body).encode() if body else None,
-            headers={"Authorization": authorization, "Content-Type": "application/json"})
+            headers={"Authorization": authorization, "Content-Type": "application/json"}, method=method)
         try:
             with urllib.request.urlopen(request, timeout=45) as response:
                 return json.load(response)
         except urllib.error.HTTPError as error:
+            if optional:
+                return {"data": None, "refused": f"{error.code} {error.read().decode(errors='replace')[:600]}"}
             fail(f"Apple answered {error.code}. Check the three ASC_ secrets, that the key has the Admin role, "
                  "and that no agreement is waiting in App Store Connect.")
 
@@ -76,10 +78,52 @@ def main():
         call("bundleIds", {"data": {"type": "bundleIds", "attributes": {
             "identifier": BUNDLE, "name": "Shellbound", "platform": "IOS"}}})
         print("Registered bundle ID " + BUNDLE)
+    found = call("bundleIds?" + urllib.parse.urlencode({"filter[identifier]": BUNDLE}))["data"]
+    turn_on_services(call, next(item["id"] for item in found if item["attributes"]["identifier"] == BUNDLE))
     if not call("apps?" + urllib.parse.urlencode({"filter[bundleId]": BUNDLE}))["data"]:
         fail(f"The bundle ID {BUNDLE} is ready, but there is no app record yet. In App Store Connect choose "
              "Apps > + > New App and pick that bundle ID, then run this again.")
+    app = call("apps?" + urllib.parse.urlencode({"filter[bundleId]": BUNDLE}))["data"][0]["id"]
+    turn_on_game_center(call, app)
     print("Apple setup is ready")
+
+
+def turn_on_services(call, bundle):
+    """Game Center and iCloud have to be allowed for the app ID before a build that uses them can be signed."""
+    on = {item["attributes"]["capabilityType"] for item in call(f"bundleIds/{bundle}/bundleIdCapabilities")["data"]}
+    wanted = {"GAME_CENTER": [], "ICLOUD": [{"key": "ICLOUD_VERSION", "options": [{"key": "XCODE_6", "enabled": True}]}]}
+    for name, settings in wanted.items():
+        if name not in on:
+            call("bundleIdCapabilities", {"data": {"type": "bundleIdCapabilities",
+                "attributes": {"capabilityType": name, "settings": settings},
+                "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": bundle}}}}})
+            print("Turned on", name)
+
+
+def turn_on_game_center(call, app):
+    """Game Center answers "not recognised" until the app has a Game Center record and its version is ticked.
+    A refusal here is only reported, because the build itself does not need it."""
+    def say(what, answer):
+        print(what + ":", "::warning::" + answer["refused"] if answer.get("refused") else "done")
+        return answer.get("data")
+
+    detail = call(f"apps/{app}/gameCenterDetail", optional=True).get("data")
+    if not detail:
+        detail = say("Game Center record", call("gameCenterDetails", {"data": {"type": "gameCenterDetails",
+            "relationships": {"app": {"data": {"type": "apps", "id": app}}}}}, optional=True))
+    versions = call(f"apps/{app}/appStoreVersions?limit=5", optional=True).get("data") or []
+    for version in versions:
+        state = version["attributes"].get("appVersionState") or version["attributes"].get("appStoreState")
+        if state != "PREPARE_FOR_SUBMISSION":
+            continue
+        ticked = call(f"appStoreVersions/{version['id']}/gameCenterAppVersion", optional=True).get("data")
+        if not ticked:
+            ticked = say("Game Center version", call("gameCenterAppVersions", {"data": {"type": "gameCenterAppVersions",
+                "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": version["id"]}}}}}, optional=True))
+        if ticked and not ticked["attributes"].get("enabled"):
+            say("Game Center switched on", call("gameCenterAppVersions/" + ticked["id"], {"data": {"type": "gameCenterAppVersions",
+                "id": ticked["id"], "attributes": {"enabled": True}}}, method="PATCH", optional=True))
+    print("Game Center:", "has a record" if detail else "no record", f"and {len(versions)} app version(s)")
 
 
 if __name__ == "__main__":

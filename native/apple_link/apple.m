@@ -1,0 +1,347 @@
+// The iPhone side of AppleLink: Game Center for playing together, iCloud for keeping homes safe.
+// Everything asked for returns at once. What comes of it is queued and collected by take(), on Godot's own thread.
+// Nothing here runs until the game asks, so a player who never opens these features never meets Apple's sign-in.
+//
+// asks:    start | invite {max} | code {group, max, host} | stop_looking | send {text, to, sure} | leave | share {text}
+//          keep {key, text} | kept {key} | forget {key} | publish {id, text} | visit {id} | unpublish {id}
+// happens: signed_in {id, name, most} | sign_in_failed | closed | looking_failed | match {players} | joined {id, name}
+//          left {id} | heard {from, text} | failed | kept {key, text, found} | keeping {ok} | kept_changed {why, keys}
+//          published {id} | visited {id, text, saved, found} | unpublished {id} | cloud_failed {about, id, code}
+@import Foundation;
+@import UIKit;
+@import GameKit;
+#if SHELLBOUND_CLOUDKIT
+@import CloudKit;
+#endif
+#include "link.h"
+
+static NSMutableArray<NSDictionary *> *happened;
+
+static void tell(NSString *what, NSDictionary *more) {
+	NSMutableDictionary *all = [NSMutableDictionary dictionaryWithDictionary:more ?: @{}];
+	all[@"e"] = what;
+	@synchronized(happened) {
+		[happened addObject:all];
+	}
+}
+
+static NSDictionary *trouble(NSError *error) {
+	return @{@"why": error.localizedDescription ?: @"", @"domain": error.domain ?: @"", @"code": @(error.code)};
+}
+
+static UIViewController *front(void) {
+	UIViewController *top = nil;
+	for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+		if (![scene isKindOfClass:UIWindowScene.class]) continue;
+		for (UIWindow *window in ((UIWindowScene *)scene).windows) {
+			if (window.rootViewController && (window.isKeyWindow || !top)) top = window.rootViewController;
+		}
+	}
+	while (top.presentedViewController) top = top.presentedViewController;
+	return top;
+}
+
+@interface AppleLinkSide : NSObject <GKLocalPlayerListener, GKMatchmakerViewControllerDelegate, GKMatchDelegate>
+@property(nonatomic, strong) GKMatch *match;
+@property(nonatomic) BOOL listening;
+@end
+
+@implementation AppleLinkSide
+
+// --- Signing in ------------------------------------------------------------------------------------------------
+
+- (void)start {
+	__weak AppleLinkSide *me = self;
+	if (GKLocalPlayer.localPlayer.isAuthenticated) {
+		[self signedIn];
+		return;
+	}
+	GKLocalPlayer.localPlayer.authenticateHandler = ^(UIViewController *page, NSError *error) {
+		if (page) {
+			[front() presentViewController:page animated:YES completion:nil];
+		} else if (GKLocalPlayer.localPlayer.isAuthenticated) {
+			[me signedIn];
+		} else {
+			tell(@"sign_in_failed", trouble(error));
+		}
+	};
+}
+
+- (void)signedIn {
+	GKLocalPlayer *player = GKLocalPlayer.localPlayer;
+	if (!self.listening) {
+		self.listening = YES;
+		[player registerListener:self];
+	}
+	tell(@"signed_in", @{@"id": player.gamePlayerID, @"name": player.displayName ?: @"",
+		@"allowed": @(!player.isMultiplayerGamingRestricted),
+		@"most": @([GKMatchRequest maxPlayersAllowedForMatchOfType:GKMatchTypePeerToPeer])});
+}
+
+// --- Finding each other ----------------------------------------------------------------------------------------
+
+- (GKMatchRequest *)requestFor:(NSDictionary *)with {
+	GKMatchRequest *request = [GKMatchRequest new];
+	request.minPlayers = 2;
+	request.maxPlayers = MAX(2, MIN(4, [with[@"max"] integerValue]));
+	request.playerGroup = [with[@"group"] integerValue];
+	request.inviteMessage = @"Come and see my home on the back of a giant crab.";
+	return request;
+}
+
+- (void)invite:(NSDictionary *)with {
+	GKMatchmakerViewController *page = [[GKMatchmakerViewController alloc] initWithMatchRequest:[self requestFor:with]];
+	if (!page) {
+		tell(@"looking_failed", @{@"why": @"The invite page could not open."});
+		return;
+	}
+	page.matchmakerDelegate = self;
+	page.matchmakingMode = GKMatchmakingModeInviteOnly;
+	page.canStartWithMinimumPlayers = YES;
+	if (self.match) [page addPlayersToMatch:self.match];
+	[front() presentViewController:page animated:YES completion:nil];
+}
+
+// Everyone who gives the same code is put together. Someone already playing lets the others in.
+- (void)code:(NSDictionary *)with {
+	GKMatchRequest *request = [self requestFor:with];
+	__weak AppleLinkSide *me = self;
+	if (self.match) {
+		[GKMatchmaker.sharedMatchmaker addPlayersToMatch:self.match matchRequest:request completionHandler:^(NSError *error) {
+			if (error) tell(@"looking_failed", trouble(error));
+		}];
+		return;
+	}
+	[GKMatchmaker.sharedMatchmaker findMatchForRequest:request withCompletionHandler:^(GKMatch *match, NSError *error) {
+		if (match) [me begin:match];
+		else tell(@"looking_failed", trouble(error));
+	}];
+}
+
+- (void)begin:(GKMatch *)match {
+	if (match != self.match) {
+		self.match.delegate = nil;
+		[self.match disconnect];
+	}
+	self.match = match;
+	match.delegate = self;
+	tell(@"match", @{@"waiting_for": @(match.expectedPlayerCount)});
+	for (GKPlayer *player in match.players) [self joined:player];  // Some may be in before this is listening.
+}
+
+- (void)joined:(GKPlayer *)player {
+	tell(@"joined", @{@"id": player.gamePlayerID, @"name": player.displayName ?: @""});
+}
+
+- (void)leave {
+	[GKMatchmaker.sharedMatchmaker cancel];
+	self.match.delegate = nil;
+	[self.match disconnect];
+	self.match = nil;
+}
+
+- (void)send:(NSDictionary *)with {
+	if (!self.match) return;
+	NSData *data = [with[@"text"] dataUsingEncoding:NSUTF8StringEncoding];
+	GKMatchSendDataMode mode = [with[@"sure"] boolValue] ? GKMatchSendDataReliable : GKMatchSendDataUnreliable;
+	NSError *error = nil;
+	NSString *to = with[@"to"];
+	BOOL sent = YES;
+	if (to.length == 0) {
+		sent = [self.match sendDataToAllPlayers:data withDataMode:mode error:&error];
+	} else {
+		for (GKPlayer *player in self.match.players) {
+			if ([player.gamePlayerID isEqualToString:to]) sent = [self.match sendData:data toPlayers:@[player] dataMode:mode error:&error];
+		}
+	}
+	if (!sent) tell(@"failed", trouble(error));
+}
+
+- (void)player:(GKPlayer *)player didAcceptInvite:(GKInvite *)invite {
+	__weak AppleLinkSide *me = self;
+	tell(@"accepted", @{@"name": invite.sender.displayName ?: @""});
+	[GKMatchmaker.sharedMatchmaker matchForInvite:invite completionHandler:^(GKMatch *match, NSError *error) {
+		if (match) [me begin:match];
+		else tell(@"looking_failed", trouble(error));
+	}];
+}
+
+- (void)matchmakerViewControllerWasCancelled:(GKMatchmakerViewController *)page {
+	[page dismissViewControllerAnimated:YES completion:nil];
+	tell(@"closed", nil);
+}
+
+- (void)matchmakerViewController:(GKMatchmakerViewController *)page didFailWithError:(NSError *)error {
+	[page dismissViewControllerAnimated:YES completion:nil];
+	tell(@"looking_failed", trouble(error));
+}
+
+- (void)matchmakerViewController:(GKMatchmakerViewController *)page didFindMatch:(GKMatch *)match {
+	[page dismissViewControllerAnimated:YES completion:nil];
+	[self begin:match];
+}
+
+- (void)match:(GKMatch *)match player:(GKPlayer *)player didChangeConnectionState:(GKPlayerConnectionState)state {
+	if (match != self.match) return;
+	if (state == GKPlayerStateConnected) [self joined:player];
+	else if (state == GKPlayerStateDisconnected) tell(@"left", @{@"id": player.gamePlayerID});
+}
+
+- (void)match:(GKMatch *)match didReceiveData:(NSData *)data fromRemotePlayer:(GKPlayer *)player {
+	if (match != self.match) return;
+	NSString *text = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+	if (text) tell(@"heard", @{@"from": player.gamePlayerID, @"text": text});
+}
+
+- (void)match:(GKMatch *)match didFailWithError:(NSError *)error {
+	if (match == self.match) tell(@"failed", trouble(error));
+}
+
+// With two people, Apple tries by itself to bring back someone whose line dropped.
+- (BOOL)match:(GKMatch *)match shouldReinviteDisconnectedPlayer:(GKPlayer *)player {
+	return YES;
+}
+
+- (void)share:(NSDictionary *)with {
+	UIActivityViewController *page = [[UIActivityViewController alloc] initWithActivityItems:@[with[@"text"] ?: @""] applicationActivities:nil];
+	[front() presentViewController:page animated:YES completion:nil];
+}
+
+// --- Keeping things in the player's own iCloud -------------------------------------------------------------------
+// Apple allows 1 MB and 1024 keys for one player. It costs neither the player's storage plan nor us anything.
+
+- (void)listenToKept {
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
+		[NSNotificationCenter.defaultCenter addObserverForName:NSUbiquitousKeyValueStoreDidChangeExternallyNotification
+				object:NSUbiquitousKeyValueStore.defaultStore queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+			NSInteger why = [note.userInfo[NSUbiquitousKeyValueStoreChangeReasonKey] integerValue];
+			tell(@"kept_changed", @{@"why": why == NSUbiquitousKeyValueStoreInitialSyncChange ? @"first"
+					: why == NSUbiquitousKeyValueStoreQuotaViolationChange ? @"full"
+					: why == NSUbiquitousKeyValueStoreAccountChange ? @"account" : @"changed",
+				@"keys": note.userInfo[NSUbiquitousKeyValueStoreChangedKeysKey] ?: @[]});
+		}];
+	});
+}
+
+- (void)keep:(NSDictionary *)with {
+	[self listenToKept];
+	NSUbiquitousKeyValueStore *store = NSUbiquitousKeyValueStore.defaultStore;
+	[store setString:with[@"text"] forKey:with[@"key"]];
+	tell(@"keeping", @{@"key": with[@"key"], @"ok": @([store synchronize])});
+}
+
+- (void)kept:(NSDictionary *)with {
+	[self listenToKept];
+	NSUbiquitousKeyValueStore *store = NSUbiquitousKeyValueStore.defaultStore;
+	BOOL ok = [store synchronize];
+	NSString *text = [store stringForKey:with[@"key"]];
+	tell(@"kept", @{@"key": with[@"key"], @"found": @(text != nil), @"text": text ?: @"", @"ok": @(ok)});
+}
+
+- (void)forget:(NSDictionary *)with {
+	[NSUbiquitousKeyValueStore.defaultStore removeObjectForKey:with[@"key"]];
+	[NSUbiquitousKeyValueStore.defaultStore synchronize];
+}
+
+// --- Copies of homes that friends can visit ----------------------------------------------------------------------
+// One HomeCopy record for each home, under a long random name. Whoever has not been given the name cannot find it.
+
+#if SHELLBOUND_CLOUDKIT
+- (CKDatabase *)homes {
+	return [CKContainer containerWithIdentifier:@"iCloud.com.normiecore.shellbound"].publicCloudDatabase;
+}
+
+- (void)cloudFailed:(NSString *)about id:(NSString *)name error:(NSError *)error {
+	NSMutableDictionary *all = [trouble(error) mutableCopy];
+	all[@"about"] = about;
+	all[@"id"] = name;
+	tell(@"cloud_failed", all);
+}
+
+- (void)publish:(NSDictionary *)with {
+	NSString *name = with[@"id"];
+	CKRecord *record = [[CKRecord alloc] initWithRecordType:@"HomeCopy" recordID:[[CKRecordID alloc] initWithRecordName:name]];
+	record[@"home"] = [with[@"text"] dataUsingEncoding:NSUTF8StringEncoding];
+	CKModifyRecordsOperation *work = [[CKModifyRecordsOperation alloc] initWithRecordsToSave:@[record] recordIDsToDelete:nil];
+	work.savePolicy = CKRecordSaveAllKeys;  // The newest copy always replaces the one before.
+	work.qualityOfService = NSQualityOfServiceUserInitiated;
+	work.modifyRecordsCompletionBlock = ^(NSArray *saved, NSArray *gone, NSError *error) {
+		if (error) {
+			NSError *inner = error.userInfo[CKPartialErrorsByItemIDKey][record.recordID];
+			[self cloudFailed:@"publish" id:name error:inner ?: error];
+		} else tell(@"published", @{@"id": name});
+	};
+	[self.homes addOperation:work];
+}
+
+- (void)visit:(NSDictionary *)with {
+	NSString *name = with[@"id"];
+	[self.homes fetchRecordWithID:[[CKRecordID alloc] initWithRecordName:name] completionHandler:^(CKRecord *record, NSError *error) {
+		if (record) {
+			NSString *text = [[NSString alloc] initWithData:record[@"home"] ?: NSData.data encoding:NSUTF8StringEncoding];
+			tell(@"visited", @{@"id": name, @"found": @YES, @"text": text ?: @"", @"saved": @(record.modificationDate.timeIntervalSince1970)});
+		} else if ([error.domain isEqualToString:CKErrorDomain] && error.code == CKErrorUnknownItem) {
+			tell(@"visited", @{@"id": name, @"found": @NO, @"text": @"", @"saved": @0});
+		} else [self cloudFailed:@"visit" id:name error:error];
+	}];
+}
+
+- (void)unpublish:(NSDictionary *)with {
+	NSString *name = with[@"id"];
+	[self.homes deleteRecordWithID:[[CKRecordID alloc] initWithRecordName:name] completionHandler:^(CKRecordID *gone, NSError *error) {
+		if (error) [self cloudFailed:@"unpublish" id:name error:error];
+		else tell(@"unpublished", @{@"id": name});
+	}];
+}
+#endif
+
+@end
+
+bool link_ask(const char *what, const char *with) {
+	static AppleLinkSide *side;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
+		happened = [NSMutableArray new];
+		side = [AppleLinkSide new];
+	});
+	NSString *name = @(what);
+	NSData *text = [@(with) dataUsingEncoding:NSUTF8StringEncoding];
+	NSDictionary *more = [NSJSONSerialization JSONObjectWithData:text options:0 error:nil];
+	if (![more isKindOfClass:NSDictionary.class]) return false;
+	NSDictionary<NSString *, void (^)(void)> *all = @{
+		@"start": ^{ [side start]; },
+		@"invite": ^{ [side invite:more]; },
+		@"code": ^{ [side code:more]; },
+		@"stop_looking": ^{ [GKMatchmaker.sharedMatchmaker cancel]; if (side.match) [GKMatchmaker.sharedMatchmaker finishMatchmakingForMatch:side.match]; },
+		@"send": ^{ [side send:more]; },
+		@"leave": ^{ [side leave]; },
+		@"share": ^{ [side share:more]; },
+		@"keep": ^{ [side keep:more]; },
+		@"kept": ^{ [side kept:more]; },
+		@"forget": ^{ [side forget:more]; },
+#if SHELLBOUND_CLOUDKIT
+		@"publish": ^{ [side publish:more]; },
+		@"visit": ^{ [side visit:more]; },
+		@"unpublish": ^{ [side unpublish:more]; },
+#endif
+	};
+	void (^act)(void) = all[name];
+	if (!act) return false;
+	if (NSThread.isMainThread) act();
+	else dispatch_async(dispatch_get_main_queue(), act);
+	return true;
+}
+
+char *link_take(void) {
+	if (!happened) return NULL;
+	NSDictionary *next = nil;
+	@synchronized(happened) {
+		next = happened.firstObject;
+		if (next) [happened removeObjectAtIndex:0];
+	}
+	if (!next) return NULL;
+	NSData *data = [NSJSONSerialization dataWithJSONObject:next options:0 error:nil];
+	NSString *text = data ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] : @"{\"e\":\"failed\"}";
+	return strdup(text.UTF8String);
+}
