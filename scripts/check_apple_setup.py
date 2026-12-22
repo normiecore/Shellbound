@@ -52,6 +52,15 @@ def token():
     return message + "." + b64(raw_signature(result.stdout))
 
 
+def reason(error):
+    """Apple's own explanation, which tells a pending agreement from a key without enough access."""
+    try:
+        problems = json.load(error)["errors"]
+        return " ".join(f"[{item.get('code')}] {item.get('title', '')} {item.get('detail', '')}" for item in problems)
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return "no reason given."
+
+
 def main():
     missing = [name for name in SECRETS if not os.environ.get(name)]
     if missing:
@@ -67,8 +76,7 @@ def main():
             with urllib.request.urlopen(request, timeout=45) as response:
                 return json.load(response)
         except urllib.error.HTTPError as error:
-            fail(f"Apple answered {error.code}. Check the three ASC_ secrets, that the key has the Admin role, "
-                 "and that no agreement is waiting in App Store Connect.")
+            fail(f"Apple refused {request.get_method()} {path.split('?')[0]} with {error.code}: {reason(error)}")
 
     # The filter also matches longer IDs that start the same way, so compare exactly.
     found = call("bundleIds?" + urllib.parse.urlencode({"filter[identifier]": BUNDLE}))["data"]
