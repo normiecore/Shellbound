@@ -89,8 +89,11 @@ func dress(worn: Dictionary, rosy := false) -> void:
 	_hat.visible = worn.has("head")
 	if worn.has("head"):
 		_hat.mesh = ClothesModels.hat(worn.head.id, worn.head.dye)
+	var leg := ClothesModels.leg(body.id, body.dye)
+	if worn.has("feet"):
+		leg = ClothesModels.joined([leg, ClothesModels.boot(worn.feet.id, worn.feet.dye)])
 	for i in 4:
-		_limbs[i].get_child(0).mesh = ClothesModels.leg(body.id, body.dye) if i < 2 else ClothesModels.arm(body.id, body.dye, -1.0 if i == 2 else 1.0)
+		_limbs[i].get_child(0).mesh = leg if i < 2 else ClothesModels.arm(body.id, body.dye, -1.0 if i == 2 else 1.0)
 
 
 ## A moment of brightness, as a thing has when touched.

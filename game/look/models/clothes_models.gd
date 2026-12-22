@@ -20,6 +20,10 @@ static func limbs(id: String) -> Array:
 		"striped_shirt": return [CREAM, DENIM]
 		"patchwork_jacket": return [Color("7d9a78"), DENIM]
 		"dungarees": return [CREAM, Color("557d9c")]
+		"apron": return [CREAM, DENIM]
+		"sun_dress": return [SKIN, SKIN]
+		"night_shirt": return [Color("8fa9d6"), SKIN]
+		"fishers_jumper": return [Color("9c3b4a"), DENIM]
 	return [SKIN, DENIM]
 
 
@@ -36,7 +40,12 @@ static func hat(id: String, dye := "") -> Mesh:
 
 
 static func neck(id: String, dye := "") -> Mesh:
-	return _keep("neck:" + id, id, dye, func(m: MeshKit) -> void: _scarf_worn(m), 9)
+	return _keep("neck:" + id, id, dye, func(m: MeshKit) -> void: _shawl_worn(m) if id == "shawl" else _scarf_worn(m), 9)
+
+
+## Over the shoe of one leg.
+static func boot(id: String, dye := "") -> Mesh:
+	return _keep("boot:" + id, id, dye, func(m: MeshKit) -> void: _boot(m), 9)
 
 
 ## Hanging from a peg at its own middle, facing +z.
@@ -45,11 +54,11 @@ static func hung(id: String, dye := "") -> Mesh:
 
 
 static func arm(id: String, dye: String, side: float) -> Mesh:
-	return _keep("arm:%s:%d" % [id, side], id, dye if id in ["yellow_coat", "patchwork_jacket"] else "", func(m: MeshKit) -> void: _arm(m, limbs(id)[0], side, id != ""), 9)
+	return _keep("arm:%s:%d" % [id, side], id, dye if limbs(id)[0] == Color(Wardrobe.about(id).base) else "", func(m: MeshKit) -> void: _arm(m, limbs(id)[0], side, limbs(id)[0] != SKIN), 9)
 
 
 static func leg(id: String, dye: String) -> Mesh:
-	return _keep("leg:" + id, id, dye if id == "dungarees" else "", func(m: MeshKit) -> void: _leg(m, limbs(id)[1]), 9)
+	return _keep("leg:" + id, id, dye if limbs(id)[1] == Color(Wardrobe.about(id).base) else "", func(m: MeshKit) -> void: _leg(m, limbs(id)[1]), 9)
 
 
 ## Warm cheeks, laid over the usual ones after a meal.
@@ -126,8 +135,9 @@ static func make_all() -> void:
 		match Wardrobe.about(id).slot:
 			"head": hat(id)
 			"neck": neck(id)
+			"feet": boot(id)
 			"body": torso(id)
-	for id: String in ["", "yellow_coat", "striped_shirt", "patchwork_jacket", "dungarees"]:
+	for id: String in [""] + Wardrobe.garments().keys().filter(func(g: String) -> bool: return Wardrobe.about(g).slot == "body"):
 		leg(id, "")
 		for s: float in [-1.0, 1.0]:
 			arm(id, "", s)
@@ -170,6 +180,60 @@ static func _torso(m: MeshKit, id: String) -> void:
 			for s: float in [-1.0, 1.0]:
 				m.tube([Vector3(s * 0.125, 0.89, 0.175), Vector3(s * 0.14, 0.985, 0.06), Vector3(s * 0.12, 0.90, -0.15), Vector3(s * 0.08, 0.70, -0.215)], [0.022, 0.022, 0.022, 0.022], Color("557d9c"), 5, 9)
 				m.ball(Vector3(s * 0.125, 0.875, 0.195), 0.026, Color("f3d078"), 7, 5)
+		"apron":
+			var green := Color("6fa56a")
+			_cone(m, 0.98, 0.50, 0.17, 0.275, CREAM)
+			_hips(m, DENIM)
+			m.surf(12, 7, func(u: float, v: float) -> Vector3:
+				var a := (u - 0.5) * 2.7
+				var r := lerpf(0.252, 0.325, v)
+				return Vector3(sin(a) * r, lerpf(0.68, 0.38, v), cos(a) * r * 0.87 + 0.004), green, false, false)
+			m.surf(6, 5, func(u: float, v: float) -> Vector3:
+				var a := (u - 0.5) * 1.4
+				var r := lerpf(0.218, 0.262, v)
+				return Vector3(sin(a) * r, lerpf(0.91, 0.67, v), cos(a) * r * 0.90 + 0.004), green, false, false)
+			m.surf(18, 1, func(u: float, v: float) -> Vector3: return Vector3(cos(u * TAU) * 0.266, 0.705 - v * 0.04, sin(u * TAU) * 0.237), CREAM.darkened(0.12), true, false)
+			m.box(Vector3(0, 0.55, 0.268), Vector3(0.17, 0.095, 0.02), Color("f3d078"), Vector3(-0.16, 0, 0), 0.004)
+			for s: float in [-1.0, 1.0]:
+				m.tube([Vector3(s * 0.120, 0.90, 0.170), Vector3(s * 0.135, 0.985, 0.055), Vector3(s * 0.05, 1.00, -0.14)], [0.018, 0.018, 0.018], green, 5, 7)
+				m.ball(Vector3(s * 0.045, 0.685, -0.238), Vector3(0.05, 0.032, 0.022), CREAM.darkened(0.12), 7, 5)
+		"sun_dress":
+			var gold := Color("f2a03c")
+			m.ball(Vector3(0, 0.915, 0), Vector3(0.195, 0.085, 0.165), SKIN, 12, 7)
+			_cone(m, 0.90, 0.66, 0.205, 0.235, gold)
+			m.surf(28, 8, func(u: float, v: float) -> Vector3:
+				var r := lerpf(0.225, 0.345, pow(v, 0.75)) * (1.0 + 0.035 * v * cos(u * TAU * 8.0))
+				return Vector3(cos(u * TAU) * r, lerpf(0.68, 0.37, v), sin(u * TAU) * r * 0.87), func(_u: float, v: float, _p: Vector3) -> Color:
+					return CREAM if v > 0.86 else gold, true)
+			m.surf(20, 1, func(u: float, v: float) -> Vector3: return Vector3(cos(u * TAU) * 0.242, 0.70 - v * 0.045, sin(u * TAU) * 0.212), Color("4f7f86"), true, false)
+			for s: float in [-1.0, 1.0]:
+				m.tube([Vector3(s * 0.11, 0.88, 0.165), Vector3(s * 0.135, 0.985, 0.04), Vector3(s * 0.10, 0.88, -0.155)], [0.020, 0.022, 0.020], gold, 5, 8)
+			for i in 9:
+				var a := i * 2.4
+				var r := 0.262 + 0.052 * float(i % 3)
+				m.ball(Vector3(cos(a) * r, [0.60, 0.53, 0.46][i % 3], sin(a) * r * 0.87), Vector3(0.022, 0.022, 0.018), CREAM, 6, 4)
+		"night_shirt":
+			var blue := Color("8fa9d6")
+			_cone(m, 0.98, 0.36, 0.17, 0.335, func(u: float, _v: float, _p: Vector3) -> Color:
+				return CREAM if roundi(u * 24) % 4 == 0 else blue, 24, 9)
+			m.tube([Vector3(-0.17, 0.985, 0.07), Vector3(0, 0.955, 0.19), Vector3(0.17, 0.985, 0.07)], [0.036, 0.042, 0.036], CREAM, 7, 8)
+			for i in 3:
+				m.ball(Vector3(0, 0.86 - i * 0.085, 0.178 + i * 0.022), Vector3(0.019, 0.019, 0.012), Color("f3d078"), 7, 4)
+		"fishers_jumper":
+			var wool := Color("9c3b4a")
+			_cone(m, 0.99, 0.47, 0.185, 0.305, func(u: float, v: float, _p: Vector3) -> Color:
+				if roundi(v * 14) == 4 or roundi(v * 14) == 6:
+					return CREAM
+				if roundi(v * 14) == 5:
+					return CREAM if roundi(u * 28) % 2 else wool
+				return wool.darkened(0.14) if roundi(u * 28) % 2 else wool, 28, 14, 0.008)
+			m.surf(24, 6, func(u: float, v: float) -> Vector3:
+				var a := v * TAU
+				return Vector3(cos(u * TAU) * (0.292 + 0.026 * cos(a)), 0.475 + 0.040 * sin(a), sin(u * TAU) * (0.248 + 0.026 * cos(a))), wool.darkened(0.10), true)
+			_hips(m, DENIM)
+			m.surf(20, 7, func(u: float, v: float) -> Vector3:
+				var a := v * TAU
+				return Vector3(cos(u * TAU) * (0.180 + 0.045 * cos(a)), 0.985 + 0.052 * sin(a), 0.015 + sin(u * TAU) * (0.160 + 0.045 * cos(a))), wool, true)
 		_:
 			_cone(m, 0.98, 0.52, 0.165, 0.255, CREAM)
 			_hips(m, DENIM)
@@ -220,6 +284,21 @@ static func _hat(m: MeshKit, id: String) -> void:
 				var a := v * TAU
 				return Vector3(cos(u * TAU) * (0.352 + 0.036 * cos(a)), 0.02 + 0.062 * sin(a), -0.03 + sin(u * TAU) * (0.325 + 0.036 * cos(a))), CREAM, true)
 			m.ball(Vector3(0, 0.255, -0.05), 0.074, CREAM, 10, 8, 0.10)
+		"shell_hat":  # Somebody's old home, upside down, a little to one side.
+			var shell := Color("e08a6e")
+			var bands := func(u: float, v: float, _p: Vector3) -> Color: return Color("f6e3cf") if roundi(u * 20) % 5 == 0 else shell.darkened(0.10 * v)
+			m.surf(24, 9, func(u: float, v: float) -> Vector3:
+				var a := v * PI * 0.5
+				var ribs := 1.0 + 0.035 * cos(u * TAU * 10.0) * v
+				return Vector3(cos(u * TAU) * 0.385 * sin(a) * ribs, 0.0 + 0.215 * cos(a), sin(u * TAU) * 0.365 * sin(a) * ribs - 0.01), bands, true)
+			m.surf(24, 6, func(u: float, v: float) -> Vector3:
+				var a := v * TAU
+				return Vector3(cos(u * TAU) * (0.378 + 0.030 * cos(a)), 0.004 + 0.030 * sin(a), -0.01 + sin(u * TAU) * (0.358 + 0.030 * cos(a))), Color("f6e3cf"), true)
+			m.tube(range(20).map(func(i: int) -> Vector3:
+				var t := i / 19.0
+				return Vector3(0.03 + cos(t * TAU * 1.75) * 0.120 * (1.0 - t), 0.195 + 0.17 * t, -0.02 + sin(t * TAU * 1.75) * 0.120 * (1.0 - t))),
+				range(20).map(func(i: int) -> float: return lerpf(0.078, 0.018, i / 19.0)), func(_u: float, v: float, _p: Vector3) -> Color:
+					return Color("f6e3cf") if roundi(v * 19) % 5 == 4 else shell, 9, 28)
 		"flower_crown":
 			var petal := Color("e58ab0")
 			var ring := func(a: float) -> Vector3: return Vector3(cos(a) * 0.318, 0.035 - 0.03 * sin(a), -0.05 + sin(a) * 0.315)
@@ -259,6 +338,35 @@ static func _scarf_worn(m: MeshKit) -> void:
 	m.surf(4, 10, func(u: float, v: float) -> Vector3:
 		return Vector3(0.10 + (u - 0.5) * (0.12 + 0.03 * v) + 0.05 * v, 0.93 - 0.38 * v, 0.262 + 0.085 * v + 0.012 * cos((u - 0.5) * PI)),
 		func(_u: float, v: float, _p: Vector3) -> Color: return _scarf_color(v), false, false, func(_u: float, v: float) -> float: return v * v * 0.03)
+
+
+## Round the shoulders like a blanket, crossed over at the front, with a point down the back and a fringe.
+static func _shawl_worn(m: MeshKit) -> void:
+	var wool := Color("8a6fb5")
+	var hem := func(u: float) -> float: return 0.70 - 0.05 * pow(maxf(0.0, -sin(u * TAU)), 2.0) - 0.05 * pow(maxf(0.0, sin(u * TAU)), 4.0)
+	var at := func(u: float, v: float) -> Vector3:
+		var r := lerpf(0.185, 0.335, pow(v, 0.62))
+		return Vector3(cos(u * TAU) * r, lerpf(1.0, hem.call(u), v), 0.005 + sin(u * TAU) * r * (0.88 if u < 0.5 else 0.80))  # Close at the back, for chairs.
+	m.surf(28, 9, at, func(_u: float, v: float, _p: Vector3) -> Color:
+		return CREAM if roundi(v * 9) == 7 else wool, true)
+	m.surf(20, 7, func(u: float, v: float) -> Vector3:
+		var a := v * TAU
+		return Vector3(cos(u * TAU) * (0.185 + 0.042 * cos(a)), 0.99 + 0.040 * sin(a), 0.01 + sin(u * TAU) * (0.165 + 0.042 * cos(a))), wool, true)
+	for i in 14:
+		var p: Vector3 = at.call(i / 14.0, 1.0)
+		m.stick(p + Vector3(0, 0.012, 0), p + Vector3(p.x * 0.05, -0.050, p.z * 0.05), 0.011, CREAM, 5)
+	m.ball(Vector3(0, 0.90, 0.232), Vector3(0.042, 0.042, 0.022), Color("f3d078"), 9, 6)
+
+
+static func _boot(m: MeshKit) -> void:
+	var rubber := Color("f2b632")
+	# Flat at the back, so that sitting on the floor they lie on it.
+	m.tube([Vector3(0, -0.335, 0.010), Vector3(0, -0.24, 0.010), Vector3(0, -0.15, 0.012)], [0.098, 0.100, 0.104], rubber, 12, 4)
+	m.ball(Vector3(0, -0.345, 0.059), Vector3(0.113, 0.080, 0.166), rubber, 12, 7)
+	m.surf(14, 6, func(u: float, v: float) -> Vector3:
+		var a := v * TAU
+		return Vector3(cos(u * TAU) * (0.112 + 0.014 * cos(a)), -0.155 + 0.018 * sin(a), 0.018 + sin(u * TAU) * (0.101 + 0.012 * cos(a))), CREAM, true)
+	m.ball(Vector3(0, -0.402, 0.060), Vector3(0.118, 0.022, 0.166), Color("7f624c"), 12, 4)
 
 
 static func _arm(m: MeshKit, sleeve: Color, s: float, sleeved: bool) -> void:
@@ -313,13 +421,52 @@ static func _hung(m: MeshKit, id: String) -> void:
 				m.stick(Vector3(s * 0.09, 0.01, 0), Vector3(s * 0.085, -0.12, 0.01), 0.018, blue, 5)
 				m.ball(Vector3(s * 0.085, -0.13, 0.022), 0.022, Color("f3d078"), 6, 4)
 				m.box(Vector3(s * 0.09, 0.02, 0), Vector3(0.03, 0.08, 0.04), Color("e2cfa4"))
+		"apron":
+			var green := Color("6fa56a")
+			_sheet(m, 4, 4, func(u: float, v: float) -> Vector3: return Vector3((u - 0.5) * (0.20 + 0.06 * v), -0.11 - 0.20 * v, 0), green)
+			_sheet(m, 8, 8, func(u: float, v: float) -> Vector3: return Vector3((u - 0.5) * (0.40 + 0.08 * v), -0.30 - 0.36 * v, 0.004), green)
+			_sheet(m, 4, 4, func(u: float, v: float) -> Vector3: return Vector3((u - 0.5) * 0.17, -0.39 - 0.12 * v, 0.022), Color("f3d078"))
+			for s: float in [-1.0, 1.0]:
+				m.stick(Vector3(s * 0.09, 0.01, 0), Vector3(s * 0.085, -0.13, 0.008), 0.014, green, 5)
+				m.tube([Vector3(s * 0.20, -0.31, 0.0), Vector3(s * 0.25, -0.42, 0.01), Vector3(s * 0.24, -0.58, 0.015)], [0.012, 0.012, 0.012], CREAM.darkened(0.12), 5, 6)
+				m.box(Vector3(s * 0.09, 0.02, 0), Vector3(0.03, 0.08, 0.04), Color("e2cfa4"))
+		"sun_dress":
+			var gold := Color("f2a03c")
+			_sheet(m, 10, 16, func(u: float, v: float) -> Vector3: return Vector3((u - 0.5) * (0.25 + 0.30 * smoothstep(0.34, 1.0, v)), -0.10 - 0.61 * v, 0),
+				func(_u: float, v: float, _p: Vector3) -> Color: return CREAM if v > 0.92 else Color("4f7f86") if roundi(v * 16) in [5, 6] else gold)
+			for s: float in [-1.0, 1.0]:
+				m.stick(Vector3(s * 0.09, 0.01, 0), Vector3(s * 0.09, -0.12, 0.006), 0.014, gold, 5)
+				m.box(Vector3(s * 0.09, 0.02, 0), Vector3(0.03, 0.08, 0.04), Color("e2cfa4"))
+		"night_shirt":
+			var blue := Color("8fa9d6")
+			_top(m, 0.34, 0.74, func(u: float, _v: float, _p: Vector3) -> Color: return CREAM if roundi(u * 8) % 3 == 0 else blue, blue, 0.16)
+			for i in 3:
+				m.ball(Vector3(0, -0.13 - i * 0.10, 0.022), Vector3(0.018, 0.018, 0.010), Color("f3d078"), 6, 4)
+		"fishers_jumper":
+			var wool := Color("9c3b4a")
+			_top(m, 0.38, 0.54, func(u: float, v: float, _p: Vector3) -> Color:
+				var row := roundi(v * 12)
+				return CREAM if row in [3, 5] or row == 4 and roundi(u * 8) % 2 else wool, wool, 0.03)
+			m.tube([Vector3(-0.10, -0.035, 0.012), Vector3(0, -0.07, 0.02), Vector3(0.10, -0.035, 0.012)], [0.040, 0.044, 0.040], wool, 7, 6)
+		"shawl":
+			var wool := Color("8a6fb5")
+			_sheet(m, 10, 10, func(u: float, v: float) -> Vector3: return Vector3((u - 0.5) * 0.66 * (1.0 - 0.86 * v), 0.0 - 0.56 * v - 0.05 * sin(u * PI), 0),
+				func(u: float, v: float, _p: Vector3) -> Color: return CREAM if roundi(v * 10) == 3 or absf(u - 0.5) > 0.44 else wool)
+			for s: float in [-1.0, 1.0]:
+				m.box(Vector3(s * 0.26, 0.0, 0), Vector3(0.03, 0.09, 0.05), Color("e2cfa4"))
+		"rain_boots":  # Upside down, so they drain.
+			for s: float in [-1.0, 1.0]:
+				m.xf = Transform3D(Basis(Vector3.BACK, PI) * Basis(Vector3.UP, 0.15 * s), Vector3(s * 0.150, -0.46, 0.02))
+				_boot(m)
+				m.xf = Transform3D.IDENTITY
+				m.box(Vector3(s * 0.150, -0.02, 0.02), Vector3(0.03, 0.11, 0.05), Color("e2cfa4"))
 		"scarf":
 			for side: Array in [[0.03, 0.78], [-0.025, 0.56]]:
 				_sheet(m, 3, 12, func(u: float, v: float) -> Vector3: return Vector3((u - 0.5) * 0.17 + side[0] * 0.8, 0.012 - side[1] * v, side[0]),
 					func(_u: float, v: float, _p: Vector3) -> Color: return _scarf_color(v))
 			m.box(Vector3(0, 0.02, 0), Vector3(0.03, 0.09, 0.05), Color("e2cfa4"))
 		_:  # Hats hang by the brim, crown to the front.
-			m.xf = Transform3D(Basis(Vector3.RIGHT, 1.25).scaled(Vector3.ONE * 0.72), Vector3(0, {"woolly_hat": -0.26, "flower_crown": -0.25, "straw_hat": -0.40}.get(id, -0.35), 0.04))
+			m.xf = Transform3D(Basis(Vector3.RIGHT, 1.25).scaled(Vector3.ONE * 0.72), Vector3(0, {"woolly_hat": -0.26, "flower_crown": -0.25, "straw_hat": -0.40, "shell_hat": -0.30}.get(id, -0.35), 0.04))
 			_hat(m, id)
 			m.xf = Transform3D.IDENTITY
 			m.box(Vector3(0, 0.01, 0.01), Vector3(0.03, 0.09, 0.05), Color("e2cfa4"))

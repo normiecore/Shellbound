@@ -16,6 +16,10 @@ A relaxed mobile game about making a home on the back of a giant hermit crab. Bu
 - Words are sized with `Paper.pt(size)`, so they grow with the text setting. Move the camera with `view.swing` or
   `view.ease_to`, which fade instead when the player wants less movement. Anything told by sound alone needs a line in
   `captions` in `words.json`. `ease_test.gd` checks all three, and that every page still fits.
+- The tide brings one small thing a day: `data/tides.json` lists them, `core/tides.gd` draws one when the player comes
+  back (so no day can be missed), and `play/tides.gd` shows it. `tide_test.gd` meets each of them by touch.
+  `month_test.gd` plays two months of five-minute visits by the real rules and fails if new things run short, with
+  `DAYS=1` to list what each visit met. Run it after changing what there is to find or how often.
 - Postcards are `play/postcards.gd` (framing, taking, sending) with `ui/postcard.gd` (the card) and
   `ui/postcard_page.gd` (the screen). `postcard_test.gd` makes them by touch and `tests/postcard_shot.gd` saves the
   cards as pictures. `friend_code` on the card is there for later and nothing sets it yet.

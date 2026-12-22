@@ -84,6 +84,7 @@ func _furnish(now: float) -> void:
 	Kitchen.ensure(self)
 	Berg.ensure(self)
 	Tales.ensure(self)
+	Tides.ensure(self)
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.
@@ -124,6 +125,7 @@ func resume(saved: Dictionary, now: float) -> void:
 	_check_terraces(now)
 	if int(state.visit.number) != number:
 		Tales.new_visit(self, now)
+		Tides.new_visit(self, now)
 	crabs.tick(now)
 	state.last_seen_utc = now
 	dirty = true
@@ -161,6 +163,7 @@ func _shift_pending(by: float) -> void:
 	Kitchen.shift(self, by)
 	Berg.shift(self, by)
 	Tales.shift(self, by)
+	Tides.shift(self, by)
 	crabs.shift(by)
 
 

@@ -72,6 +72,9 @@
   "trouble": "That didn't work. Give it another go in a moment."
  },
  "guide": {
+  "tide": {"goal": "See what the tide has left", "say": "The tide's left something over there. It wasn't there last time.", "stuck": "What the tide left is just here. Touch it."},
+  "tide_home": {"goal": "See what the tide has left", "say": "There's something on the sand down there, and it isn't driftwood. Touch the beach.", "stuck": "The tide left us something. Touch the beach and we'll go and look."},
+  "cook_new": {"goal": "Cook something new", "say": "I don't think we've ever put {thing} in that pot. Touch the fire.", "stuck": "The fire's here. Light it, touch it again, and pick the one that says Try new."},
   "gap": {"goal": "Follow the gap in the grass", "say": "Something wide came through this grass once. About as wide as {crab}. Shall we follow it?", "stuck": "The gap in the grass goes up this way. Touch the far end of it."},
   "garden": {"goal": "Decide about the old garden", "say": "That garden's been on its own a long time. We could tidy it, or not.", "stuck": "The old shell is up here. Touch it if you've made up your mind about the garden."},
   "ines": {"goal": "Say hello to the woman writing", "say": "Somebody's sitting in the cave, writing things down. Go and see what.", "stuck": "That's Ines, over here with the notebook. Touch her to say hello."},
@@ -319,6 +322,51 @@
   "too_new": "That home was played in a newer version of the game. Update the game to open it.",
   "unnamed": "An unnamed crab"
  },
+ "tides": {
+  "letters": [
+   "To whoever finds this. I live on the back of a very large crab. I expect you think I'm making it up. P.",
+   "It occurs to me that you might live on one too. If so, how do you keep the rugs straight? P.",
+   "Mine is called Gladys. Has yours got a name yet? It helps when asking for things. P.",
+   "Gladys walked all night and we woke up beside pink sand. I've put some in here for you. It may have got out. P.",
+   "Recipe for a wet Tuesday. Taro, coconut and ginger. Stir until you stop minding the weather. P.",
+   "A gull has taken my teaspoon. If you meet a gull with a teaspoon, that's mine. Let it keep it. P.",
+   "I've started a garden by the left eye. Gladys goes cross-eyed watching it. P.",
+   "I saw a light out at sea last night, moving the way we move. Was that you? I waved a lamp. P.",
+   "Knitted a sock. Lost a sock. I'm told that's how it goes. P.",
+   "Somebody lived here before me. They left a teapot with a crab scratched inside the lid. Was there one at yours? P.",
+   "If you plant five moonflowers and sit up late, don't be alarmed. That's all I'll say. P.",
+   "My grandmother said there used to be a whole street of us, all walking the same way. I'd have liked to see the washing. P.",
+   "Gladys hums in the bath. The bath is the sea, so it carries. P.",
+   "Does your rain go up? Mine did, on Thursday. I put the bucket out upside down. P.",
+   "I'm sending this the long way round, so it may be spring by the time you get it. Happy spring. P.",
+   "Recipe for a birthday. Banana, ginger and pink berries, with a candle. Today is mine, as it happens. P.",
+   "I've left the window lit in case you pass. It's no trouble. I like the window lit. P.",
+   "You don't have to write back. It's enough to think of somebody picking it up. P."
+  ],
+  "old_letter": "You've read this one before. It's still nice.",
+  "bottle": {"first": ["There's a letter in it, rolled up tight."], "again": ["Another letter. The same handwriting."]},
+  "shell_hat": {"first": ["A shell the size of a hat. You try it on, to be sure. It is a hat."], "again": ["Another one, a size too small. There are two good stones underneath.", "This one still has somebody in it. You put it back, and they push two stones out by way of thanks."]},
+  "sea_glass": {"first": ["Sea glass, all the edges rubbed off. You keep the six best bits."], "again": ["More sea glass. You leave it for the light, and take two stones from beside it.", "Mostly green today. Two good stones as well."]},
+  "crate": {"first": ["A crate, packed with straw. Inside is some {dish}, for one, still warm. The crate will do for wood."], "again": ["Another crate. This time it's {dish}. Whoever sends these is a good cook.", "Straw, more straw, and some {dish}."]},
+  "sandcastle": {"first": ["Somebody has built a castle, and gone home for tea. You straighten the flag."], "again": ["The castle is back, with one more tower. You add a shell.", "This one has a moat, and something small has moved in. You keep your voice down."]},
+  "boot": {"first": ["One boot, with a daisy in it, doing very well. There's a {seed} seed down in the toe."], "again": ["Another boot. Also a left one. There's a {seed} seed in it.", "A left boot again. Somebody is walking in circles. A {seed} seed, this time."]},
+  "kite": {"first": ["You shake the sand off, and the wind takes it straight out of your hands. It leaves you a bow from its tail."], "again": ["The red kite again. You throw it up, and off it goes. There was some good string caught on it.", "It comes down here when it's tired, you think. Up it goes, and leaves you some string."]},
+  "footprints": {"first": ["Very small tracks. Round twice, once more to be sure, and then into the sea."], "again": ["The tracks go the other way round today.", "There are two sets of tracks now, side by side."]},
+  "hatchlings": {"first": ["Turtles, about an hour old. You stand very still, and they go round you and into the sea."], "again": ["More of them. One stops to look at your shoe.", "The last one takes its time. You wait with it."]},
+  "starfish": {"first": ["Five starfish, in order of size. You didn't do it, and there's nobody else here."], "again": ["The same five. They've changed places, except the middle one.", "Five starfish, in order of size, the other way round."]},
+  "dolphins": {"first": ["Three of them, keeping level with the garden. They seem to be showing the small one how it's done."], "again": ["The dolphins have come back to see if you're still here.", "The small one is getting better at it."], "nipper": "Look, look, out there! Dolphins!"},
+  "jellyfish": {"first": ["The whole sea is lit up with jellyfish, breathing in and out."], "again": ["The jellyfish are back, and so is their light.", "You could nearly read by it."], "nipper": "The sea's got its lamps on. Come and see."},
+  "flying_fish": {"first": ["Fish, out of the water, on purpose. Some of them go a very long way."], "again": ["The flying fish are practising again.", "One nearly clears the crab. It has another go."], "nipper": "Those fish have forgotten which way is down."},
+  "paper_boats": {"first": ["Paper boats with candles in them, a whole line, coming from somewhere along the coast."], "again": ["More paper boats. One of them has a tiny paper crab at the front.", "The boats again. You count them, and then you just watch."], "nipper": "Somebody's put little lights out on the water."},
+  "falling_stars": {"first": ["Stars are coming down over the sea, a few at a time, without a sound."], "again": ["Falling stars again. You've still got wishes left over from last time.", "A long one, right across."], "nipper": "Look up. Not at me. Further up."},
+  "rainbow": {"first": ["A rainbow, with both its feet in the sea."], "again": ["The rainbow's back, a bit further along.", "You can see all of it from here, which doesn't happen on land."], "nipper": "That wasn't there a minute ago. The stripy thing."},
+  "butterflies": {"first": ["Butterflies have come aboard and settled on the washing. They seem to like it damp."], "again": ["The butterflies are back on the washing.", "They've picked the best peg again."], "nipper": "Don't shake the washing. There's somebody on it.", "touch": "They go up, once round, and settle again."},
+  "pelican": {"first": ["A pelican has landed in the garden. It looks at you along the whole length of its face."], "again": ["The pelican is back, and has brought nothing, again.", "The pelican looks round to see what you've changed."], "nipper": "We've a visitor. A large one.", "touch": ["It opens its beak to say something, and thinks better of it.", "You could post a letter in there.", "It lets you stand next to it, which is an honour."], "gone": "The pelican has somewhere to be."},
+  "find": "There's something on the sand that the last tide left.",
+  "book": ["What the tide has brought so far. All of it comes round again.", "Nothing yet. The tide brings something most days, and it keeps what you miss for another time."],
+  "letters_title": "Letters from P.",
+  "nipper": "The tide brings something most days. If we miss one it comes round again, so there's no hurry. I've started a page for it in your satchel."
+ },
  "keepsakes": {
   "s_old_shell": "A flowerpot from the old shell. The crab scratched on it has a house on its back.",
   "s_marks": "The sharp stone somebody used to scratch the marks. It fits your hand.",
@@ -333,7 +381,9 @@
   "k_glass_float": "A glass fishing float. It has been a long way round to get here.",
   "k_ice_bell": "A ship's bell, still with a bit of ice in it. It rings very low.",
   "k_blue_feather": "A blue feather, set in a pebble by the cold.",
-  "k_old_mitten": "One mitten. Somebody embroidered a small yellow flower on it."
+  "k_old_mitten": "One mitten. Somebody embroidered a small yellow flower on it.",
+  "k_sea_glass": "Six bits of sea glass, rubbed smooth. Hold one up and everything goes underwater.",
+  "k_kite_bow": "A red bow from the tail of a kite. The kite is still using the rest."
  },
  "small_crabs": {
   "hint_at": "Lives around {place}.",

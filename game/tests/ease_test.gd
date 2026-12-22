@@ -110,6 +110,23 @@ func words() -> void:
 	main.crabs.book.show_crab(int(sim.crabs.mine()[0].uid))
 	await fits("one crab")
 	main.crabs.close_book()
+	for id: String in ["bottle", "rainbow"]:
+		Tides.of(sim).seen_utc[id] = 1_798_000_000.0
+		Tides.of(sim).last_utc[id] = 1_799_000_000.0
+		Tides.of(sim).times[id] = 4
+	Tides.of(sim).letters = 18
+	main.tides.open_page()
+	await fits("the tide")
+	main.tides.page.show_mine()
+	await fits("the letters")
+	main.tides.page.show_one("bottle")
+	await fits("one thing the tide brought")
+	main.crabs.close_book()
+	var letters: Array = main.words.tides.letters.duplicate()
+	letters.sort_custom(func(a: String, b: String) -> bool: return a.length() > b.length())
+	main.hud.open_talk("A letter in a bottle", [letters[0]], main.hud.close)
+	await fits("the longest letter")
+	main.hud.close()
 	main.postcards.open()
 	await fits("a postcard")
 	main.postcards.close()
@@ -171,6 +188,7 @@ func hot() -> void:
 
 func numbers() -> void:
 	main.gauge.data.played = 800.0
+	main.gauge.data.asked = false  # An earlier run on this computer has answered already.
 	main.gauge.data.heat = [600.0, 200.0, 0.0, 0.0]
 	main.gauge.data.places = {"home": [36000, 600.0, 36, 0.05]}
 	main.hud.close()

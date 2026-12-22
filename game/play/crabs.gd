@@ -335,10 +335,14 @@ func someone_on_the_ice() -> void:
 		sparkle(shell.global_position)
 
 
+## Where one crab's shell and an empty one lie, on the beach being looked at.
+func lying_at() -> Array:
+	return [_shell_tile, _spare_tile].filter(func(t: Vector2i) -> bool: return t.x > -90)
+
+
 ## Free tiles near where you step ashore that can be walked to, with nothing else on them and none under the big crab's
-## claws (they rest over the sand level with the entry and beyond), in an order that stays the
-## same until somebody new moves in.
-static func shell_spots(beach: Shore, seed_value: int) -> Array:
+## claws (they rest over the sand level with the entry and beyond): those close by, then those further along.
+static func free_spots(beach: Shore) -> Array:
 	var taken := {}
 	for p: Array in Shore.SPOTS[beach.place].pickups:
 		taken[Vector2i(p[0], p[1])] = true
@@ -352,7 +356,7 @@ static func shell_spots(beach: Shore, seed_value: int) -> Array:
 	var steps := {entry: 0}
 	var queue: Array[Vector2i] = [entry]
 	var out := []
-	var further := []  # Only used where there is too little room close by.
+	var further := []
 	while not queue.is_empty():
 		var here: Vector2i = queue.pop_front()
 		for d in PLACES:
@@ -363,8 +367,15 @@ static func shell_spots(beach: Shore, seed_value: int) -> Array:
 			queue.append(t)
 			if steps[t] >= 3 and steps[t] <= 9 and t.y < entry.y and not taken.has(t) and not Iceberg.has(t) and PLACES.all(func(e: Vector2i) -> bool: return beach.can_walk(t + e)):
 				(out if steps[t] <= 5 else further).append(t)
+	return [out, further]
+
+
+## Two of those, one for each shell, that stay the same until somebody new moves in.
+static func shell_spots(beach: Shore, seed_value: int) -> Array:
+	var free := free_spots(beach)
+	var out: Array = free[0]
 	if out.size() < 4:
-		out.append_array(further)
+		out.append_array(free[1])
 	var r := RandomNumberGenerator.new()
 	r.seed = hash("%s %d" % [beach.place, seed_value])
 	for i in range(out.size() - 1, 0, -1):
@@ -434,6 +445,7 @@ func tap_ashore(at: Vector2) -> bool:
 		for node in part.pickup_nodes:
 			if node.visible:
 				lying_near = minf(lying_near, game.screen_gap(node.global_position + Vector3(0, 0.15, 0), at))
+	lying_near = minf(lying_near, game.tides.gap(at))
 	var p := _pal_at(at, minf(minf(best, 34.0), lying_near))
 	if p:
 		pet(p)

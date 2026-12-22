@@ -45,7 +45,7 @@ func rich(sim: Sim) -> void:
 
 
 func _initialize() -> void:
-	for test: String in ["first_clothes", "wear_and_hang", "sun_dried", "line_moves", "sewing", "dyeing", "every_pot", "eating", "tables",
+	for test: String in ["first_clothes", "wear_and_hang", "sun_dried", "line_moves", "sewing", "dyeing", "every_pot", "every_plant", "something_new", "apron", "eating", "tables",
 			"warm_finds", "iceberg", "clock_backwards", "older_home", "saving"]:
 		var before := failures
 		call("test_" + test)
@@ -129,7 +129,7 @@ func test_sewing() -> void:
 			check(id in worn_ids(sim), "wear " + id)
 			check(Wardrobe.is_warm(sim) or not Wardrobe.about(id).get("warm", false), "%s is warm" % id)
 	check(int(sim.state.bag.gifts.pigface) == 7, "the crown took two flowers")
-	check(int(sim.state.bag.materials.fibre) == 99 - 20, "everything cost what it says")
+	check(int(sim.state.bag.materials.fibre) == 99 - 44, "everything cost what it says")
 
 
 func test_dyeing() -> void:
@@ -170,11 +170,64 @@ func test_every_pot() -> void:
 		check(Kitchen.dish_from(back) == dish, "order makes no difference")
 		named[dish] = true
 	check(named.size() == 7 and sim.state.kitchen.recipes_utc.size() == 7, "all seven known mixes")
-	check(Kitchen.dish_from(["taro", "coconut"]) == "pot_luck", "a strange mix is still food")
+	check(Kitchen.dish_from(["taro", "banana", "finger_lime"]) == "pot_luck", "a strange mix is still food")
 	check(Kitchen.cook(sim, ["pigface"], START) == "", "pigface stays out")
 	check(Kitchen.cook(sim, [], START) == "" and Kitchen.cook(sim, ["taro", "taro", "taro", "taro"], START) == "", "one to three things")
 	sim.state.bag.gifts = {"taro": 1}
 	check(Kitchen.cook(sim, ["taro", "taro"], START) == "" and sim.state.bag.gifts.taro == 1, "can't cook what isn't there")
+
+
+## Every plant that can be eaten makes a dish alone and with every other, and all of them can be drawn.
+func test_every_plant() -> void:
+	var sim := opening()
+	var food: Array = content.plants.keys().filter(func(id: String) -> bool: return Kitchen.is_edible(content, id))
+	check(food.size() == 9, "nine plants go in the pot: %s" % [food])
+	var named := {}
+	for a: String in food:
+		for b: String in food:
+			sim.state.bag.gifts = {a: 1, b: 2}
+			var dish := Kitchen.cook(sim, [a, b] if a != b else [a], START)
+			check(dish not in ["", "pot_luck"], "%s and %s make something of their own" % [a, b])
+			named[dish] = true
+	check(named.size() == 45, "45 different dishes from one or two plants, got %d" % named.size())
+	var names := {}
+	for id: String in Kitchen.dishes():
+		var d := Kitchen.about(id)
+		check(not names.has(d.name), "only one dish is called %s" % d.name)
+		names[d.name] = true
+		check(d.get("say", "") != "" and Color.html_is_valid(d.color) and Color.html_is_valid(d.bits), "%s has words and colours" % id)
+		check(not d.has("form") or d.form in FoodModels.FORMS, "%s can be drawn" % id)
+		check(FoodModels.bowl(id).get_aabb().size.x > 0.2, "%s is drawn" % id)
+
+
+## The pot can always suggest something there is enough for and that has never been made, until there is nothing left.
+func test_something_new() -> void:
+	var sim := opening()
+	check(Kitchen.untried(sim).is_empty(), "nothing to cook, nothing to suggest")
+	sim.state.bag.gifts = {"taro": 1, "pigface": 4}
+	check(Kitchen.untried(sim) == ["taro"], "only what goes in a pot")
+	var made := {}
+	for i in 60:
+		sim.state.bag.gifts = {}
+		for id: String in content.plants:
+			sim.state.bag.gifts[id] = 5
+		var mix := Kitchen.untried(sim)
+		if mix.is_empty():
+			break
+		var dish := Kitchen.cook(sim, mix, START + i)
+		check(dish != "" and not made.has(dish), "%s is new" % dish)
+		made[dish] = true
+	check(made.size() == Kitchen.dishes().size() - 1, "every named dish comes up once, got %d" % made.size())
+
+
+func test_apron() -> void:
+	var sim := opening()
+	rich(sim)
+	Wardrobe.wear(sim, int(Wardrobe.sew(sim, "apron", START).uid), START)
+	Kitchen.cook(sim, ["taro"], START)
+	check(Kitchen.bowls(sim, "roast_taro") == 2, "one more bowl for a cook in an apron")
+	Wardrobe.wear(sim, int(Wardrobe.sew(sim, "rain_boots", START).uid), START)
+	check(Wardrobe.worn(sim).size() == 3 and "apron" in worn_ids(sim), "boots go on as well as everything else")
 
 
 func test_eating() -> void:

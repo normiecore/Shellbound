@@ -337,7 +337,7 @@ func _look_in() -> void:
 	if not game.ideas_on or idea.is_empty() or _looked_in >= LOOK_IN.size() or idea.id in ["wait", "rest", "ride", "show"]:
 		return
 	var patience: float = LOOK_IN[_looked_in]
-	if _looked_in == 0 and is_ashore(idea.get("at", "")) and idea.at not in ["shell", "berg"]:
+	if _looked_in == 0 and is_ashore(idea.get("at", "")) and idea.at not in ["shell", "berg", "tide"]:
 		patience = LOOK_IN_SOON
 	if _still < patience or _calm < 0.9 or not _queue.is_empty() or _told == 0:
 		return
@@ -603,6 +603,8 @@ func _goal_tile() -> Vector2i:
 			return Vector2i(0, -10)
 		"berg":
 			return Vector2i(-2, 13) if game.shore.berg else here
+		"tide":
+			return game.tides.tile() if game.tides.tile().x >= 0 else here
 		"shell":
 			return game.crabs.waiting_tile() if game.crabs.waiting_tile().x >= 0 else here
 	if at.begins_with("spot:") and Shore.SPOTS[game.shore.place].has(at.trim_prefix("spot:")):
@@ -612,7 +614,7 @@ func _goal_tile() -> Vector2i:
 
 ## Whether an idea is about something on foot, off the crab.
 static func is_ashore(at: String) -> bool:
-	return at in ["pickup", "bartle", "nell", "ines", "secret", "path", "shell", "berg"] or at.begins_with("spot:")
+	return at in ["pickup", "bartle", "nell", "ines", "secret", "path", "shell", "berg", "tide"] or at.begins_with("spot:")
 
 
 func _walk(dt: float) -> void:

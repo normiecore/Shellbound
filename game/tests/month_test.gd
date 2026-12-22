@@ -1,0 +1,337 @@
+extends SceneTree
+## Plays two months of five-minute visits by the game's own rules, one a day, and counts how many of them met something
+## new. Also checks the tide calendar's rules. Draws nothing. Run with:
+## godot --headless --path game -s res://tests/month_test.gd
+
+const H := 3600.0
+const DAY := 86400.0
+const START := 1_798_000_000.0
+const DAYS := 60
+var failures := 0
+var content := Content.new()
+var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
+
+
+func check(ok: bool, what: String) -> void:
+	if not ok:
+		failures += 1
+		printerr("FAILED: " + what)
+
+
+func _initialize() -> void:
+	for test: String in ["words", "one_a_day", "nothing_missed", "letters", "gives", "older_home", "clock_backwards", "month"]:
+		var before := failures
+		call("test_" + test)
+		print(("ok      " if failures == before else "FAILED  ") + test)
+	quit(1 if failures else 0)
+
+
+func opening(seed_value := 5) -> Sim:
+	var sim := Sim.new(content, seed_value)
+	sim.start_new(START)
+	sim.state.save_id = "test%d" % seed_value
+	sim.mark_seen("water")
+	sim.care(sim.state.home.plants[0], START)
+	return sim
+
+
+func reopen(sim: Sim, now: float, night := false) -> void:
+	sim.by_night = night
+	sim.resume(SaveFile.decode(SaveFile.encode(sim.state)), now)
+
+
+func meet(sim: Sim, now: float) -> Dictionary:
+	return Tides.meet(sim, now)
+
+
+# --- The tide ---------------------------------------------------------------------------------------------------------
+
+
+func test_words() -> void:
+	var t: Dictionary = words.tides
+	check(int(Tides._data.letters) == t.letters.size(), "as many letters as the calendar expects")
+	for id: String in Tides.all():
+		check(t.has(id) and t[id].first.size() > 0 and t[id].again.size() > 0, "%s has words" % id)
+		check(Tides.kind_of(id) in ["find", "sea", "home"], "%s has a kind" % id)
+		check(t[id].has("nipper") == (Tides.kind_of(id) != "find"), "Nipper points out %s, if it is not on a beach" % id)
+		if Tides.kind_of(id) == "find":
+			check(id in TideModels.FINDS, "%s has a model" % id)
+		if Tides.all()[id].has("keepsake"):
+			check(words.keepsakes.has(Tides.all()[id].keepsake), "%s's keepsake has words" % id)
+
+
+func test_one_a_day() -> void:
+	var sim := opening()
+	check(Tides.waiting(sim) == "", "nothing on the first visit, which has enough in it")
+	reopen(sim, START + 3 * H)
+	var first := Tides.waiting(sim)
+	check(first == "bottle", "the first is a letter")
+	meet(sim, START + 3 * H)
+	check(Tides.waiting(sim) == "", "met once")
+	check(meet(sim, START + 3 * H).is_empty(), "and only once")
+	reopen(sim, START + 8 * H)
+	check(Tides.waiting(sim) == "", "a second visit the same day brings no more")
+	reopen(sim, START + 27 * H)
+	check(Tides.waiting(sim) not in ["", "bottle"], "another the next day")
+
+
+## Whoever stays away, or never looks, loses nothing: everything still comes, and nothing piles up.
+func test_nothing_missed() -> void:
+	var keen := opening(3)
+	var lazy := opening(3)
+	for day in range(1, 41):
+		reopen(keen, START + day * DAY, day % 2 == 0)
+		meet(keen, START + day * DAY)
+	check(Tides.met(keen).size() == Tides.all().size(), "everything comes in forty visits, by day and by night (%d of %d)" % [Tides.met(keen).size(), Tides.all().size()])
+	for day in range(1, 31):
+		reopen(lazy, START + day * DAY, day % 2 == 0)  # Never looks at any of it.
+	check(Tides.met(lazy).is_empty() and lazy.state.tides.seen_utc.is_empty(), "nothing is marked as seen that was not")
+	for day in range(1, 41):  # Then back after half a year, and a visit a week.
+		var now := START + (200 + 7 * day) * DAY
+		reopen(lazy, now, day % 2 == 0)
+		meet(lazy, now)
+	check(Tides.met(lazy).size() == Tides.all().size(), "all of it still comes round for somebody who was away (%d)" % Tides.met(lazy).size())
+
+
+func test_letters() -> void:
+	var sim := opening(9)
+	var read := []
+	var days := []
+	for day in range(1, 110):
+		var now := START + day * DAY
+		reopen(sim, now, true)
+		var got := meet(sim, now)
+		if got.has("letter"):
+			read.append(int(got.letter))
+			days.append(day)
+	check(read.slice(0, 18) == range(18), "letters come in order: %s" % [read])
+	check(days[17] < 95, "and all of them within about three months: day %d" % days[17])
+	check(range(1, 18).all(func(i: int) -> bool: return days[i] - days[i - 1] >= 3), "with some days between")
+
+
+func test_gives() -> void:
+	var sim := opening(4)
+	for id: String in Tides.all():
+		for time in 3:
+			sim.by_night = Tides.all()[id].get("when", "") == "night"
+			sim.state.tides.merge({"now": id, "done": false}, true)
+			var got := meet(sim, START + time)
+			check(got.id == id and got.first == (time == 0) and got.time == time, "%s met, time %d" % [id, time])
+			if got.has("dish"):
+				check(Kitchen.bowls(sim, got.dish) > 0, "the crate's lunch is in the satchel")
+			if got.has("seed"):
+				check(content.plants.has(got.seed) and sim.state.bag.seeds[got.seed] > 0, "the boot's seed is a real one")
+			if got.has("keepsake"):
+				check(time == 0 and got.keepsake in sim.state.bag.keepsakes, "%s kept once" % got.keepsake)
+	check(Wardrobe.items(sim).filter(func(i: Dictionary) -> bool: return i.id == "shell_hat").size() == 1, "one shell hat, however often it comes")
+	check(not Wardrobe.can_sew(sim, "shell_hat"), "which cannot be sewn")
+
+
+func test_older_home() -> void:
+	var saved := SaveFile.decode(FileAccess.get_file_as_string("res://tests/home_20261222.json"))
+	var things: int = saved.home.items.size() + saved.home.plants.size()
+	var sim := Sim.new(content, 2)
+	var now: float = float(saved.last_seen_utc) + DAY
+	sim.resume(saved, now)
+	check(sim.state.home.items.size() + sim.state.home.plants.size() == things, "an older home keeps everything in it")
+	check(Tides.waiting(sim) != "" or sim.is_walking(), "and the tide reaches it")
+	meet(sim, now)
+	reopen(sim, now + DAY)
+	check(sim.state.tides.seen_utc.size() == 1, "what was seen is saved")
+
+
+func test_clock_backwards() -> void:
+	var sim := opening()
+	reopen(sim, START + 40 * DAY)
+	meet(sim, START + 40 * DAY)
+	reopen(sim, START + 2 * DAY)
+	reopen(sim, START + 3 * DAY)
+	check(Tides.waiting(sim) != "", "a clock put back does not stop the tide")
+
+
+# --- Two months of evenings ---------------------------------------------------------------------------------------------
+
+
+## Everything this home has ever met, as one flat list of names.
+func known(sim: Sim, log: Dictionary) -> void:
+	var s: Dictionary = sim.state
+	for id: String in s.places:
+		if int(s.places[id].visits) > 0:
+			log["place " + id] = true
+	for list: Array in [["person", s.people], ["wonder", s.wonders], ["choice", s.choices], ["dish", s.kitchen.recipes_utc], ["tide", s.tides.seen_utc]]:
+		for id: String in list[1]:
+			log["%s %s" % [list[0], id]] = true
+	for i in int(s.tides.letters):
+		log["letter %d" % i] = true
+	for id: String in s.secrets + s.bag.keepsakes:
+		log["kept " + id] = true
+	for id: String in s.home.terraces:
+		log["room " + id] = true
+	for id: String in s.creatures:
+		log["animal %s %s" % [id, s.creatures[id].step]] = true
+	for item: Dictionary in Wardrobe.items(sim):
+		log["clothes " + item.id] = true
+	for p: Dictionary in s.home.plants:
+		log["plant %s %s" % [p.id, "grown" if sim.is_grown(p) else "sown"]] = true
+	for i: Dictionary in s.home.items:
+		log["thing " + i.id] = true
+	for id: String in s.crabs.book:
+		log["crab " + id] = true
+		for stamp: String in s.crabs.book[id].stamps:
+			if stamp != "little":
+				log["crab %s %s" % [id, stamp]] = true
+	if s.berg.place != null:
+		log["iceberg"] = true
+
+
+## Five unhurried minutes: about ten small things, chosen without much thought, and never the best of everything.
+func visit(sim: Sim, now: float, r: RandomNumberGenerator, night: bool) -> void:
+	sim.by_night = night
+	sim.tick(now + 30.0)
+	var picked := 0
+	var garden: Array = sim.state.home.plants.duplicate()
+	for i in range(garden.size() - 1, 0, -1):  # Whatever catches the eye, not always the same bed.
+		var j := r.randi_range(0, i)
+		var other: Dictionary = garden[i]
+		garden[i] = garden[j]
+		garden[j] = other
+	for p: Dictionary in garden:
+		if picked < 5 and sim.has_gift(p, now):
+			sim.pick(p, now)
+			picked += 1
+		elif sim.can_care(p) and r.randf() < 0.6:
+			sim.care(p, now)
+	if Tides.kind_of(Tides.waiting(sim)) in ["sea", "home"]:
+		meet(sim, now + 40.0)
+	# One job at home.
+	var mix := Kitchen.untried(sim)
+	var clothes: Array = Wardrobe.garments().keys().filter(func(id: String) -> bool: return Wardrobe.can_sew(sim, id) and not Wardrobe.has(sim, id))
+	var fire: bool = sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "fire_ring")
+	if not mix.is_empty() and fire and r.randf() < 0.45:
+		Kitchen.cook(sim, mix, now)
+	elif not clothes.is_empty() and r.randf() < 0.3:
+		Wardrobe.sew(sim, clothes[r.randi() % clothes.size()], now)
+	if not sim.crabs.out().is_empty():
+		sim.crabs.be_kind(sim.crabs.out()[r.randi() % sim.crabs.out().size()], now)
+	# Down to the beach.
+	if not sim.is_walking() and r.randf() < 0.9:
+		sim.go_ashore(now + 60.0)
+		ashore(sim, sim.state.crab.place, now + 90.0, r, night)
+		if r.randf() < 0.6 and sim.walk_in(now + 120.0) or sim.walked_in != "":
+			ashore(sim, sim.walked_in, now + 150.0, r, night)
+		if Tides.waiting(sim, "find") != "" and r.randf() < 0.9:
+			meet(sim, now + 160.0)
+		sim.come_home(now + 180.0)
+	# Something to make and something to plant.
+	var made := r.randi_range(0, 2)
+	var can: Array = content.objects.keys().filter(sim.can_make)
+	can.sort_custom(func(a: String, b: String) -> bool: return sim.stored_count(a) + here_count(sim, a) < sim.stored_count(b) + here_count(sim, b))
+	var want := Guide.next_to_make(sim)
+	if want != "":
+		can.push_front(want)
+	for id: String in can.slice(0, made):
+		if sim.can_make(id) and place(sim, id, now, r, false):
+			pass
+	for item: Dictionary in sim.state.bag.stored_items.duplicate().slice(0, 2):
+		place(sim, item.id, now, r, true)
+	var seeds: Array = sim.state.bag.seeds.keys()
+	seeds.sort_custom(func(a: String, b: String) -> bool: return grown_count(sim, a) < grown_count(sim, b))
+	for id: String in seeds.slice(0, 2):
+		plant(sim, id, now, r)
+	if r.randf() < 0.5 and not sim.is_walking():
+		var near: Array = content.neighbours(sim.state.crab.place)
+		sim.nudge(near[r.randi() % near.size()], now + 280.0)
+	sim.tick(now + 300.0)
+
+
+func here_count(sim: Sim, id: String) -> int:
+	return sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == id).size()
+
+
+func grown_count(sim: Sim, id: String) -> int:
+	return sim.state.home.plants.filter(func(p: Dictionary) -> bool: return p.id == id).size()
+
+
+func ashore(sim: Sim, at: String, now: float, r: RandomNumberGenerator, night: bool) -> void:
+	var took := 0
+	for i in sim.state.places[at].spots.size():
+		if took < 6 and r.randf() < 0.75 and sim.take(at, i) != "":
+			took += 1
+	sim.crabs.waiting_at(at, now, "night" if night else "day")
+	if r.randf() < 0.85 and not sim.crabs.meet(at, now).is_empty():
+		sim.crabs.bring_home(at, now)
+	sim.crabs.take_shell(at)
+	if Shore.SECRETS.has(at) and r.randf() < 0.45:
+		sim.find_secret(Shore.SECRETS[at], now)
+	for who: String in {"river_mouth": ["bartle"], "sounding_caves": ["ines"], "washing_cove": ["nell"]}.get(at, []):
+		if r.randf() < 0.6 and sim.talk(who) > 1:
+			sim.choose({"bartle": "c_lamp", "ines": "c_stone", "nell": "c_boat"}[who], {"bartle": "lit", "ines": "push", "nell": "move"}[who], now)
+	if Berg.is_at(sim, at):
+		for i: int in Berg.lying(sim, Wardrobe.is_warm(sim)):
+			Berg.take(sim, i, true)
+
+
+func place(sim: Sim, id: String, now: float, r: RandomNumberGenerator, stored: bool) -> bool:
+	if sim.state.home.items.size() > 40:
+		return false
+	for go in 30:
+		var tile := Vector2i(r.randi_range(0, 9), r.randi_range(-12, 5))
+		if sim.can_place(id, tile, 0):
+			if not stored:
+				sim.make(id)
+			sim.place_stored(id, tile, 0, now)
+			return true
+	return false
+
+
+func plant(sim: Sim, id: String, now: float, r: RandomNumberGenerator) -> void:
+	if grown_count(sim, id) > 3:
+		return
+	for go in 30:
+		var tile := Vector2i(r.randi_range(0, 9), r.randi_range(-12, 5))
+		if sim.can_plant(tile):
+			sim.plant_seed(id, tile, now)
+			return
+
+
+func test_month() -> void:
+	for who: Array in [["night", 21.0, true], ["lunch", 12.0, false]]:
+		var month := []
+		var later := []
+		var kinds := {}
+		var dull := 0
+		for home in 8:
+			var sim := opening(100 + home)
+			var r := RandomNumberGenerator.new()
+			r.seed = 40 + home
+			var log := {}
+			visit(sim, START, r, who[2])
+			known(sim, log)
+			var fresh := []
+			var quiet := 0
+			for day in range(1, DAYS + 1):
+				var now := START + day * DAY + r.randf_range(-1.0, 1.0) * H
+				reopen(sim, now, who[2])
+				var before := log.duplicate()
+				visit(sim, now, r, who[2])
+				known(sim, log)
+				var new: Array = log.keys().filter(func(k: String) -> bool: return not before.has(k))
+				fresh.append(0.0 if new.is_empty() else 1.0)
+				quiet = quiet + 1 if new.is_empty() else 0
+				dull = maxi(dull, quiet)
+				for k: String in new:
+					var kind := k.get_slice(" ", 0)
+					kinds[kind] = kinds.get(kind, 0) + 1
+				if OS.has_environment("DAYS") and home == 0:
+					print("  day %d: %s" % [day, ", ".join(new)])
+			month.append(mean(fresh.slice(0, 30)))
+			later.append(mean(fresh.slice(30)))
+		print("  %s: something new on %d in 100 visits for 30 days (least %d), then %d in 100 to day 60 (least %d). Longest gap %d visits." % [
+				who[0], roundi(mean(month) * 100), roundi(month.min() * 100), roundi(mean(later) * 100), roundi(later.min() * 100), dull])
+		print("  per home: ", kinds.keys().map(func(k: String) -> String: return "%s %.1f" % [k, kinds[k] / 8.0]))
+		check(month.min() >= 0.8, "something new on 4 visits in 5 for 30 days, %s" % who[0])
+		check(mean(later) >= 0.7, "something new on 7 visits in 10 to day 60, %s" % who[0])
+
+
+static func mean(of: Array) -> float:
+	return of.reduce(func(a: float, b: float) -> float: return a + b, 0.0) / of.size()

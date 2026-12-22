@@ -2,17 +2,207 @@ class_name FoodModels
 extends RefCounted
 ## Bowls of food, one shape for them all with its own colours, and one larger thing on top that says what it is.
 
-const FINDS := ["s_old_shell", "s_marks", "s_sock", "s_doorway", "k_spoon", "k_key", "k_button"]  ## Finds from the headland, the cove and the gull.
+const FINDS := ["s_old_shell", "s_marks", "s_sock", "s_doorway", "k_spoon", "k_key", "k_button", "k_sea_glass", "k_kite_bow"]  ## Finds from the headland, the cove, the gull and the tide.
+
+## Dishes with a `form` share one drawing in these two colours, repainted for each, so they add little to the download.
+const FORMS := ["soup", "roast", "cakes", "toasted", "sweets", "pudding", "baked", "salad", "tea", "drink", "parcels", "skewers", "squares", "chips", "loaf",
+	"crumble", "cake"]
+const FOOD := Color(1.0, 0.0, 0.0)
+const BITS := Color(0.0, 0.0, 1.0)
+const CREAM_STRAW := Color("f2e6cc")
 
 static var _made := {}
 
 
 static func bowl(dish: String) -> ArrayMesh:
 	if not _made.has(dish):
-		var m := MeshKit.new(hash(dish) % 1000)
-		_bowl(m, dish, Kitchen.about(dish))
-		_made[dish] = m.mesh()
+		var about := Kitchen.about(dish)
+		if about.has("form"):
+			_made[dish] = _painted(form(about.form), Color(about.color), Color(about.bits))
+		else:
+			var m := MeshKit.new(hash(dish) % 1000)
+			_bowl(m, dish, about)
+			_made[dish] = m.mesh()
 	return _made[dish]
+
+
+static func form(id: String) -> ArrayMesh:
+	var key := "form:" + id
+	if not _made.has(key):
+		var m := MeshKit.new(FORMS.find(id) + 40)
+		_form(m, id)
+		_made[key] = m.mesh()
+	return _made[key]
+
+
+## The same shape with its two stand-in colours changed for real ones. The stored light in the alpha stays.
+static func _painted(mesh: Mesh, food: Color, bits: Color) -> ArrayMesh:
+	var a := mesh.surface_get_arrays(0)
+	var colors: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	for i in colors.size():
+		var c := colors[i]
+		if c.g < 0.02 and maxf(c.r, c.b) > 0.3:
+			var to := food * c.r + bits * c.b
+			colors[i] = Color(to.r, to.g, to.b, c.a)
+	a[Mesh.ARRAY_COLOR] = colors
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return out
+
+
+## The bowl itself, with what is in it up to a little under the rim.
+static func _clay(m: MeshKit, fill: Color) -> void:
+	m.surf(18, 8, func(u: float, v: float) -> Vector3:
+		var r: float = [0.0, 0.075, 0.085, 0.13, 0.165, 0.18, 0.165, 0.155, 0.15][roundi(v * 8)]
+		var y: float = [0.0, 0.0, 0.02, 0.045, 0.085, 0.13, 0.132, 0.115, 0.11][roundi(v * 8)]
+		return Vector3(cos(u * TAU) * r, y, sin(u * TAU) * r), func(_u: float, v: float, _p: Vector3) -> Color:
+			return Color("f3ead6") if v > 0.55 else Color("6fa0a8"), true)
+	m.ball(Vector3(0, 0.108, 0), Vector3(0.155, 0.022, 0.155), fill, 14, 5)
+
+
+## A plain plate for things that stand up, and a cup for things to drink. Both sit where the bowl would.
+static func _plate(m: MeshKit) -> void:
+	m.surf(20, 7, func(u: float, v: float) -> Vector3:
+		var r: float = [0.0, 0.09, 0.10, 0.175, 0.19, 0.175, 0.10, 0.0][roundi(v * 7)]
+		var y: float = [0.0, 0.0, 0.018, 0.052, 0.062, 0.062, 0.042, 0.040][roundi(v * 7)]
+		return Vector3(cos(u * TAU) * r, y, sin(u * TAU) * r), func(_u: float, v: float, _p: Vector3) -> Color:
+			return Color("f3ead6") if v > 0.5 else Color("6fa0a8"), true)
+
+
+static func _cup(m: MeshKit, tall: float, fill: Color, glaze: Color) -> void:
+	m.surf(16, 8, func(u: float, v: float) -> Vector3:
+		var r: float = [0.0, 0.070, 0.085, 0.098, 0.106, 0.112, 0.100, 0.094, 0.090][roundi(v * 8)]
+		var y: float = [0.0, 0.0, 0.10, 0.45, 0.80, 1.0, 1.0, 0.93, 0.84][roundi(v * 8)]
+		return Vector3(cos(u * TAU) * r, y * tall, sin(u * TAU) * r), func(_u: float, v: float, _p: Vector3) -> Color:
+			return Color("f3ead6") if v > 0.55 else glaze, true)
+	m.ball(Vector3(0, tall * 0.84, 0), Vector3(0.094, 0.012, 0.094), fill, 14, 4)
+	m.tube([Vector3(0.095, tall * 0.78, 0), Vector3(0.165, tall * 0.70, 0), Vector3(0.160, tall * 0.36, 0), Vector3(0.088, tall * 0.26, 0)], [0.014, 0.015, 0.015, 0.014], glaze, 6, 9)
+
+
+static func _form(m: MeshKit, id: String) -> void:
+	var leaf := Color("5f9a50")
+	if id in ["tea", "drink"]:
+		_cup(m, 0.17 if id == "tea" else 0.23, FOOD, Color("6fa0a8") if id == "tea" else Color("d98a5a"))
+	elif id in ["parcels", "skewers", "squares", "chips", "loaf", "cake"]:
+		_plate(m)
+	else:
+		_clay(m, leaf if id == "salad" else BITS if id == "sweets" else FOOD)
+	match id:
+		"soup":
+			for i in 7:
+				var a := i * 2.4
+				m.ball(Vector3(cos(a) * 0.024 * (1.0 + 0.62 * i), 0.128, sin(a) * 0.024 * (1.0 + 0.62 * i)), Vector3(0.024, 0.014, 0.020), BITS, 7, 4)
+			m.blade(Vector3(0.02, 0.125, 0), Vector3(0.05, 0.06, 0.02), 0.030, leaf, Color("b3d56a"), 0.2, 0.0)
+		"roast":
+			for p: Vector3 in [Vector3(0, 0.135, 0.0), Vector3(0.05, 0.15, 0.035), Vector3(-0.05, 0.15, 0.02), Vector3(0.0, 0.165, -0.035)]:
+				m.ball(p, Vector3(0.072, 0.045, 0.066), FOOD, 9, 6, 0.10)
+			m.ball(Vector3(0.0, 0.205, 0.0), Vector3(0.036, 0.014, 0.032), BITS, 8, 4)
+		"cakes":
+			for i in 4:
+				var p := Vector3([-0.07, 0.07, 0.0, 0.0][i], [0.135, 0.135, 0.135, 0.185][i], [0.03, 0.035, -0.07, 0.0][i])
+				m.ball(p, Vector3(0.070, 0.026, 0.066), FOOD, 11, 6)
+				m.ball(p + Vector3(0, 0.022, 0), Vector3(0.040, 0.011, 0.036), BITS, 8, 4)
+		"toasted":
+			for i in 8:
+				var a := i * 2.4
+				m.tube([Vector3(cos(a) * 0.10, 0.13, sin(a) * 0.10), Vector3(cos(a + 0.5) * 0.065, 0.158, sin(a + 0.5) * 0.065), Vector3(cos(a + 1.0) * 0.02, 0.14, sin(a + 1.0) * 0.02)], [0.010, 0.016, 0.008], FOOD if i % 3 else BITS, 5, 5)
+		"sweets":
+			for i in 6:
+				var a := i * TAU / 5.0
+				var p := Vector3(cos(a) * 0.080, 0.142, sin(a) * 0.080) if i < 5 else Vector3(0, 0.160, 0)
+				m.ball(p, Vector3(0.036, 0.030, 0.036), FOOD, 8, 6)
+				m.ball(p + Vector3(0, 0.030, 0), 0.011, BITS, 6, 4)
+		"pudding":
+			m.surf(18, 6, func(u: float, v: float) -> Vector3:
+				var r: float = [0.0, 0.052, 0.074, 0.088, 0.100, 0.112, 0.112][roundi(v * 6)]
+				var ribs := 1.0 + 0.05 * cos(u * TAU * 9.0)
+				return Vector3(cos(u * TAU) * r * ribs, [0.225, 0.224, 0.212, 0.175, 0.140, 0.115, 0.10][roundi(v * 6)], sin(u * TAU) * r * ribs), FOOD, true)
+			m.ball(Vector3(0, 0.226, 0), Vector3(0.050, 0.010, 0.050), BITS, 12, 4)
+			for i in 5:
+				var a := i * TAU / 5.0 + 0.4
+				m.ball(Vector3(cos(a) * 0.130, 0.130, sin(a) * 0.130), 0.015, BITS, 7, 5)
+		"baked":
+			for z: float in [-0.055, 0.0, 0.055]:
+				var p := Vector3(0, 0.138 + 0.012 * float(z == 0.0), z)
+				m.tube([p + Vector3(-0.10, 0.028, 0), p + Vector3(0, 0, 0.012), p + Vector3(0.10, 0.028, 0)], [0.016, 0.032, 0.016], FOOD, 7, 7)
+				m.ball(p + Vector3(0.02, 0.032, 0.012), Vector3(0.030, 0.010, 0.016), BITS, 7, 4)
+		"salad":
+			for i in 9:
+				var a := i * 2.4
+				var out := Vector3(cos(a), 0, sin(a))
+				m.blade(out * 0.035 + Vector3(0, 0.115, 0), out * 0.085 + Vector3(0, 0.055 + 0.008 * (i % 3), 0), 0.050, leaf, Color("b3d56a"), 0.35, 0.0)
+			for i in 6:
+				var a := i * 2.4 + 0.7
+				m.ball(Vector3(cos(a) * (0.03 + 0.012 * i), 0.160 - 0.004 * i, sin(a) * (0.03 + 0.012 * i)), Vector3(0.022, 0.018, 0.022), BITS if i % 2 else FOOD, 7, 5)
+		"tea":
+			m.blade(Vector3(0.0, 0.142, 0.01), Vector3(0.045, 0.020, 0.015), 0.026, leaf, Color("9fbf8a"), 0.1, 0.0)
+			m.ball(Vector3(-0.03, 0.146, 0.02), Vector3(0.024, 0.007, 0.024), BITS, 9, 4)
+		"drink":
+			m.stick(Vector3(-0.02, 0.12, -0.01), Vector3(0.045, 0.335, -0.03), 0.009, CREAM_STRAW, 7)
+			m.xf = Transform3D(Basis(Vector3.RIGHT, 1.35), Vector3(-0.075, 0.235, 0.045))
+			m.ball(Vector3.ZERO, Vector3(0.044, 0.010, 0.044), BITS, 12, 4)
+			m.xf = Transform3D.IDENTITY
+			for p: Vector3 in [Vector3(0.03, 0.200, 0.035), Vector3(-0.02, 0.200, -0.03)]:
+				m.ball(p, Vector3(0.017, 0.010, 0.017), FOOD, 7, 4)
+		"parcels":
+			for p: Vector3 in [Vector3(-0.062, 0.078, 0.035), Vector3(0.066, 0.078, 0.022), Vector3(0.0, 0.082, -0.070)]:
+				m.ball(p, Vector3(0.058, 0.044, 0.050), leaf, 9, 6)
+				m.tube([p + Vector3(-0.061, 0, 0), p + Vector3(0, 0.048, 0), p + Vector3(0.061, 0, 0)], [0.006, 0.006, 0.006], Color("e2cfa4"), 5, 8)
+				m.ball(p + Vector3(0, 0.052, 0), 0.012, Color("e2cfa4"), 6, 4)
+			m.ball(Vector3(0.0, 0.066, 0.092), Vector3(0.034, 0.022, 0.024), BITS, 8, 5)
+			m.ball(Vector3(0.036, 0.062, 0.086), Vector3(0.020, 0.018, 0.020), FOOD, 7, 5)
+		"skewers":
+			for z: float in [-0.065, 0.0, 0.065]:
+				var up := 0.085 + 0.02 * float(z == 0.0)
+				m.stick(Vector3(-0.17, up, z), Vector3(0.17, up + 0.012, z), 0.007, Color("7f9a58"), 5)
+				for i in 4:
+					m.ball(Vector3(-0.095 + i * 0.063, up + 0.004, z), Vector3(0.029, 0.030, 0.030), FOOD if i % 2 == 0 else BITS, 8, 6)
+		"squares":
+			for i in 5:
+				var p := Vector3([-0.062, 0.058, -0.052, 0.062, 0.0][i], [0.072, 0.072, 0.072, 0.072, 0.130][i], [-0.052, -0.058, 0.060, 0.052, 0.0][i])
+				var turn := Vector3(0, [0.2, -0.3, 0.5, 0.1, 0.75][i], 0)
+				m.box(p, Vector3(0.082, 0.036, 0.082), FOOD, turn, 0.004)
+				m.box(p + Vector3(0, 0.025, 0), Vector3(0.080, 0.016, 0.080), BITS, turn, 0.004)
+		"chips":
+			for i in 12:
+				var a := i * 2.4
+				var far: float = 0.100 if i < 7 else (0.055 if i < 11 else 0.0)
+				var up: float = 0.075 if i < 7 else (0.100 if i < 11 else 0.125)
+				m.xf = Transform3D(Basis(Vector3(sin(a), 0, -cos(a)), 0.35), Vector3(cos(a) * far, up, sin(a) * far))
+				m.ball(Vector3.ZERO, Vector3(0.050, 0.009, 0.042), FOOD, 10, 4)
+			m.xf = Transform3D.IDENTITY
+			m.ball(Vector3(0.02, 0.142, 0.01), Vector3(0.026, 0.010, 0.022), BITS, 8, 5)
+		"loaf":
+			m.surf(16, 9, func(u: float, v: float) -> Vector3:
+				var x := (v - 0.5) * 0.24
+				var end := pow(sin(PI * clampf(v, 0.0, 1.0)), 0.28)
+				var a := u * TAU
+				return Vector3(x, 0.105 + sin(a) * 0.062 * end * (1.0 if sin(a) > 0.0 else 0.85), cos(a) * 0.072 * end), FOOD, true)
+			for i in 4:
+				m.ball(Vector3(-0.072 + i * 0.048, 0.166 - 0.004 * absf(i - 1.5), 0), Vector3(0.020, 0.009, 0.034), BITS, 8, 4)
+			m.box(Vector3(0.105, 0.066, 0.075), Vector3(0.024, 0.026, 0.078), FOOD, Vector3(0, 0.9, 0), 0.004)
+		"crumble":
+			m.ball(Vector3(0.0, 0.118, 0.0), Vector3(0.148, 0.026, 0.148), FOOD, 14, 5)
+			for i in 20:
+				var a := i * 2.4
+				var far := 0.030 * sqrt(float(i))
+				m.ball(Vector3(cos(a) * far, 0.146 - 0.0009 * i, sin(a) * far), Vector3(0.021, 0.014, 0.019), BITS, 6, 4, 0.12)
+		"cake":
+			for tier: Array in [[0.125, 0.045, 0.110], [0.080, 0.118, 0.172]]:
+				m.surf(20, 4, func(u: float, v: float) -> Vector3:
+					var r: float = [0.90, 1.0, 1.0, 0.93, 0.0][roundi(v * 4)] * tier[0]
+					return Vector3(cos(u * TAU) * r, [tier[1], tier[1] + 0.008, tier[2] - 0.010, tier[2], tier[2] + 0.002][roundi(v * 4)], sin(u * TAU) * r), FOOD, true)
+				m.surf(24, 8, func(u: float, v: float) -> Vector3:
+					var a := v * TAU
+					var drip := 0.010 * maxf(0.0, sin(u * TAU * 7.0))
+					return Vector3(cos(u * TAU) * (tier[0] * 0.93 + 0.014 * cos(a)), tier[2] - drip + 0.013 * sin(a), sin(u * TAU) * (tier[0] * 0.93 + 0.014 * cos(a))), Color("f6efda"), true)
+			for i in 7:
+				var a := i * TAU / 7.0
+				m.ball(Vector3(cos(a) * 0.104, 0.130, sin(a) * 0.104), 0.013, BITS, 7, 5)
+			m.stick(Vector3(0, 0.172, 0), Vector3(0, 0.245, 0), 0.008, BITS, 7)
+			m.glow = 0.8
+			m.ball(Vector3(0, 0.262, 0), Vector3(0.010, 0.019, 0.010), Color("ffd27a"), 7, 6)
+			m.glow = 0.0
 
 
 static func _bowl(m: MeshKit, dish: String, about: Dictionary) -> void:
@@ -112,6 +302,18 @@ static func keepsake(id: String) -> ArrayMesh:
 				m.ball(Vector3(0, 0.16, 0.018), Vector3(0.105, 0.105, 0.026), Color("5f97cf"), 16, 6)
 				for a: float in [0.785, 2.356, 3.927, 5.498]:
 					m.ball(Vector3(cos(a) * 0.036, 0.16 + sin(a) * 0.036, 0.042), Vector3(0.013, 0.013, 0.006), Color("1f3a5c"), 6, 4)
+			"k_sea_glass":
+				m.ball(Vector3(0, 0.035, 0), Vector3(0.17, 0.035, 0.14), Color("f3ead6"), 14, 5)
+				for i in 7:
+					var a := i * 2.4
+					m.xf = Transform3D(Basis(Vector3(cos(a), 0.4, sin(a)).normalized(), 0.9), Vector3(cos(a) * 0.016 * i, 0.085 + 0.024 * (i % 4), sin(a) * 0.013 * i))
+					m.ball(Vector3.ZERO, Vector3(0.072, 0.030, 0.050), [Color("5fc4b4"), Color("7fb8e0"), Color("f0f4e4"), Color("8fd07f"), Color("e8a24a"), Color("5fc4b4"), Color("7fb8e0")][i], 8, 5, 0.08)
+				m.xf = Transform3D.IDENTITY
+			"k_kite_bow":
+				for s: float in [-1.0, 1.0]:
+					m.ball(Vector3(s * 0.085, 0.22, 0), Vector3(0.088, 0.066, 0.040), Color("d9443c"), 12, 8)
+					m.tube([Vector3(s * 0.012, 0.20, 0.0), Vector3(s * 0.045, 0.11, 0.02), Vector3(s * 0.085, 0.02, 0.0)], [0.018, 0.026, 0.012], Color("d9443c"), 6, 8)
+				m.ball(Vector3(0, 0.22, 0.012), Vector3(0.036, 0.042, 0.042), Color("f3b23c"), 10, 7)
 			"k_glass_float":
 				m.ball(Vector3(0, 0.17, 0), 0.165, Color("5fb3a6"), 16, 11)
 				for k in 3:

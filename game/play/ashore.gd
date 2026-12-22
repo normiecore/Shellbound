@@ -223,6 +223,8 @@ func go_down() -> void:
 	_ease("near", 0.45, 3.0, Tween.TRANS_SINE)
 	if int(game.sim.state.places[land().place].visits) == 1:
 		game.hud.say(game.words.arrive[land().place])
+	elif not game.ideas_on and Tides.waiting(game.sim, "find") != "":  # Nipper isn't there to say so.
+		game.hud.say(game.words.tides.find, 5.0)
 	game.save()
 
 
@@ -372,7 +374,7 @@ func beach_middle() -> Vector3:
 
 
 func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
-	if game.crabs.tap_ashore(at):
+	if game.crabs.tap_ashore(at) or game.tides.tap_ashore(at):
 		return
 	var shore: Shore = game.shore
 	var sim: Sim = game.sim

@@ -6,6 +6,7 @@ extends Node
 const TAKES := 4.0  ## Seconds a pot takes, less for each touch.
 const HURRY := 0.8
 const SEAT_NEAR := 4.6  ## Metres to a seat worth walking to with a bowl.
+const SHOWN := 12  ## Old recipes on the cloth at once, the ones that can be made now first.
 const HUM := [0, 4, 7, 4, 9, 7]
 
 var game: Node
@@ -77,32 +78,64 @@ func fill(cloth: Cloth) -> void:
 	if not pot.is_empty():
 		var known := Kitchen.dish_from(pot)
 		var tried: bool = sim.state.kitchen.recipes_utc.has(known)
-		cloth.things.append({"kind": "cook", "id": "cook", "picture": thumbs.get("dish:" + known) if tried else thumbs.get("fire_ring"),
+		cloth.things.append({"kind": "cook", "id": "cook", "picture": picture(known) if tried else thumbs.get("fire_ring"),
 			"under": "%d in the pot" % pot.size(), "name": "Cook it"})
 	if pot.size() < Kitchen.MOST:
 		for id: String in Kitchen.larder(sim):
 			var left := int(sim.state.bag.gifts[id]) - pot.count(id)
 			if left > 0:
-				cloth.things.append({"kind": "food", "id": id, "picture": thumbs.get("gift:" + id), "under": "%d picked" % left, "name": game.content.plants[id].gift.capitalize()})
+				cloth.things.append({"kind": "food", "id": id, "picture": thumbs.get("gift:" + id), "under": "%d picked" % left, "name": "Ginger" if id == "ginger" else game.content.plants[id].gift.capitalize()})
 	if pot.is_empty():
-		for dish: String in sim.state.kitchen.recipes_utc:
-			if Kitchen.about(dish).from.is_empty():
-				continue
-			var about := Kitchen.about(dish)
-			var thing := {"kind": "recipe", "id": dish, "picture": thumbs.get("dish:" + dish), "name": Satchel.SHORT_NAMES.get(about.name, about.name),
-				"under": " + ".join(about.from.map(_word))}
-			var missing: Array = about.from.filter(func(id: String) -> bool: return int(sim.state.bag.gifts.get(id, 0)) < 1)
-			if not missing.is_empty():
-				thing.short = " and ".join(missing.map(_word))
-			cloth.things.append(thing)
+		var fresh := Kitchen.untried(sim)
+		if not fresh.is_empty() and sim.seen("cooked"):
+			cloth.things.append({"kind": "new", "id": "new", "picture": thumbs.get("gift:" + fresh[0]), "under": " + ".join(fresh.map(_word)), "name": "Try new"})
+		cloth.things.append_array(_recipes())
 		cloth.things.append({"kind": "out", "id": "out", "picture": thumbs.get("fire_ring"), "under": "", "name": "Put it out"})
 	else:
 		cloth.things.append({"kind": "empty", "id": "empty", "picture": thumbs.get("satchel"), "under": "", "name": "Take it back"})
 
 
+## What has been made before: the ones there is enough for, newest first, then a few that need something.
+func _recipes() -> Array:
+	var sim: Sim = game.sim
+	var ready := []
+	var later := []
+	var known: Array = sim.state.kitchen.recipes_utc.keys()
+	known.sort_custom(func(a: String, b: String) -> bool: return float(sim.state.kitchen.recipes_utc[a]) > float(sim.state.kitchen.recipes_utc[b]))
+	for dish: String in known:
+		var about := Kitchen.about(dish)
+		if about.from.is_empty():
+			continue
+		var missing: Array = about.from.filter(func(id: String) -> bool: return int(sim.state.bag.gifts.get(id, 0)) < 1)
+		var thing := {"kind": "recipe", "id": dish, "name": Satchel.SHORT_NAMES.get(about.name, about.name), "under": " + ".join(about.from.map(_word))}
+		if missing.is_empty():
+			ready.append(thing)
+		else:
+			thing.short = " and ".join(missing.map(_word))
+			later.append(thing)
+	var out := (ready + later).slice(0, SHOWN)
+	for thing: Dictionary in out:
+		thing.picture = picture(thing.id)
+	return out
+
+
+## A dish's picture, painted the first time it is asked for.
+func picture(dish: String) -> Texture2D:
+	var pictures: Dictionary = game.hud.thumbs
+	if not pictures.has("dish:" + dish) and not pictures.is_empty():
+		_paint(dish)
+	return pictures.get("dish:" + dish)
+
+
+func _paint(dish: String) -> void:
+	await Thumbs.add_dish(game.hud.thumbs, game.look, self, dish)
+	if game.hud.cloth.open and game.satchel.mode in ["", "cooking", "table"]:
+		game.satchel.fill()
+
+
 ## What picking a plant gives, in one word.
 func _word(id: String) -> String:
-	return game.content.plants.get(id, {}).get("gift", "something").split(" ")[-1]
+	return "ginger" if id == "ginger" else game.content.plants.get(id, {}).get("gift", "something").split(" ")[-1]
 
 
 func act(thing: Dictionary) -> void:
@@ -115,6 +148,11 @@ func act(thing: Dictionary) -> void:
 				start()
 		"recipe":
 			pot.assign(Kitchen.about(thing.id).from)
+			for i in pot.size():
+				_toss(pot[i], i)
+			start()
+		"new":
+			pot.assign(Kitchen.untried(game.sim))
 			for i in pot.size():
 				_toss(pot[i], i)
 			start()
@@ -228,7 +266,12 @@ func _serve() -> void:
 		t.parallel().tween_property(node, "scale", Vector3.ONE * 2.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		t.tween_interval(0.8)
 		t.tween_callback(func() -> void: game.into_satchel(node, node.queue_free))
-	game.hud.say(Kitchen.about(_dish).name + "." + (" " + game.words.home.eat_it if not game.sim.seen("ate") else ""), 4.5 if not game.sim.seen("ate") else 2.4)
+	var line: String = Kitchen.about(_dish).name + "."
+	if not game.sim.seen("ate"):
+		line += " " + game.words.home.eat_it
+	elif _new:
+		line += " " + Kitchen.about(_dish).get("say", "")
+	game.hud.say(line, 4.5 if _new or not game.sim.seen("ate") else 2.4)
 
 
 # --- Eating -----------------------------------------------------------------------------------------------------------

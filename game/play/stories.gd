@@ -515,6 +515,11 @@ func whistle(post: Dictionary) -> void:
 # --- Rare sights ------------------------------------------------------------------------------------------------------
 
 
+## Whether one of these is to be seen now.
+func is_showing() -> bool:
+	return _light_t >= 0.0 or _other_t >= 0.0
+
+
 func sight(id: String) -> void:
 	match id:
 		"answering_lights": _answer()
