@@ -42,18 +42,6 @@ jobs:
         run: scripts/export-ios.sh 1.1
       - name: Compile and check
         run: scripts/archive-ios.sh 1.1 CODE_SIGNING_ALLOWED=NO
-      - name: Look at the link (temporary)
-        if: always()
-        run: |
-          A=build/Shellbound.xcarchive; B=$A/Products/Applications/Shellbound.app/Shellbound
-          nm $A/dSYMs/*.dSYM/Contents/Resources/DWARF/* | grep -E "apple_link_start|ask_call|link_ask|_begin$|register_dynamic_symbol" || true
-          echo --- undefined; nm -u $B | grep -i apple_link || true
-          echo --- class name; python3 -c "import re;d=open('$B','rb').read();print([m.start() for m in re.finditer(b'\\x00AppleLink\\x00',d)], d.count(b'AppleLinkSide'))"
-          echo --- pck; python3 -c "import re;d=open('$A/Products/Applications/Shellbound.app/Shellbound.pck','rb').read();print(set(re.findall(rb'[\\w./:]*(?:extension_list.cfg|gdextension)',d)))"
-          i=$(python3 -c "d=open('build/ios/Shellbound.pck','rb').read();print(d.find(b'[configuration]'))"); echo at $i; [ $i -gt 0 ] && dd if=build/ios/Shellbound.pck bs=1 skip=$i count=700 2>/dev/null | strings
-          echo --- list; cat game/.godot/extension_list.cfg
-          echo --- ld; tail -c +1 build/archive.log | grep -oE "ObjC|-Wl,-U,_[a-z_]*|-lapple_link|libapple_link.a" | sort | uniq -c
-          echo --- dummy; grep -n apple_link build/ios/Shellbound/dummy.cpp; find $A/Products -name "*apple_link*"
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
