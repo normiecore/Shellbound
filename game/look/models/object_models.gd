@@ -56,7 +56,7 @@ static func lamp_point(id: String) -> Vector3:
 
 static func height(id: String) -> float:
 	return {"tarp_shelter": 2.1, "lantern": 1.3, "washing_line": 1.7, "pot": 0.5, "hammock": 1.0, "bench": 0.6, "table": 0.6,
-		"fence": 0.6, "water_bowl": 0.35}.get(id, 0.15)
+		"fence": 0.6, "water_bowl": 0.35, "crab_nook": 0.62, "shell_smooth": 0.45, "shell_ridged": 0.45}.get(id, 0.15)
 
 
 static func _tarp_shelter(m: MeshKit) -> void:
@@ -214,6 +214,61 @@ static func _hammock(m: MeshKit) -> void:
 			return Color("f2e4c6") if fposmod(v * 5.0, 1.0) > 0.5 else Color("6fa0a8"), false, false, func(_u: float, _v: float) -> float: return 0.012)
 	m.part(4, "hang")
 	m.ball(Vector3(-0.86, 0.72, 0), Vector3(0.13, 0.07, 0.17), CLOTH, 8, 6)
+
+
+## Where small crabs rest: two pots on their sides, half sunk in a bed of sand, under a bent piece of driftwood.
+static func _crab_nook(m: MeshKit) -> void:
+	m.ball(Vector3(0, 0.0, 0), Vector3(0.47, 0.07, 0.42), Color("ead4a4"), 14, 5, 0.04)
+	for s: float in [-1.0, 1.0]:
+		m.part(1 if s < 0.0 else 2, "set")
+		var clay := Color("c9714f") if s < 0.0 else Color("6fa0a8")
+		var turn := Transform3D(Basis(Vector3.UP, s * 0.28) * Basis(Vector3.RIGHT, PI * 0.5 - 0.12), Vector3(s * 0.21, 0.15, -0.20))
+		var was := m.xf
+		m.xf = was * turn
+		var line := [[0.0, 0.0], [0.13, 0.01], [0.19, 0.10], [0.185, 0.24], [0.155, 0.31], [0.185, 0.35], [0.15, 0.345], [0.13, 0.28], [0.0, 0.10]]
+		m.surf(12, 8, func(u: float, v: float) -> Vector3:
+			var i := roundi(v * 8.0)
+			return Vector3(cos(u * TAU) * line[i][0], line[i][1], sin(u * TAU) * line[i][0]),
+			func(_u: float, v: float, _p: Vector3) -> Color:
+				return Color("4a3230") if v > 0.8 else (clay.lightened(0.30) if v > 0.55 else clay), true)
+		m.xf = was
+	m.part(3, "lay")
+	m.tube([Vector3(-0.45, 0.02, -0.06), Vector3(-0.40, 0.36, -0.10), Vector3(-0.05, 0.55, -0.13), Vector3(0.36, 0.42, -0.08), Vector3(0.46, 0.03, -0.02)],
+			[0.055, 0.045, 0.050, 0.040, 0.045], Color("c4b193"), 7, 12)
+	m.part(4, "set")
+	for p: Array in [[-0.34, 0.24, 0.055, "f4ead2"], [0.30, 0.28, 0.065, "e9a58f"], [0.02, 0.33, 0.045, "b8b2a6"]]:
+		m.ball(Vector3(p[0], 0.05, p[1]), Vector3(p[2], p[2] * 0.7, p[2]), Color(p[3]), 7, 4)
+
+
+## Big empty shells, for a small crab that has outgrown its own.
+static func _shell_smooth(m: MeshKit) -> void:
+	_big_shell(m, false)
+
+
+static func _shell_ridged(m: MeshKit) -> void:
+	_big_shell(m, true)
+
+
+static func _big_shell(m: MeshKit, ridged: bool) -> void:
+	m.part(1, "set")
+	m.xf = Transform3D(Basis(Vector3.RIGHT, -0.62), Vector3(0, 0.03, 0.02))
+	var main := Color("e8b8a0") if ridged else Color("f3e2c4")
+	var second := Color("b9654f") if ridged else Color("d99a6a")
+	m.surf(16, 9, func(u: float, v: float) -> Vector3:
+		var a := v * 2.0
+		var r := 0.33 * sin(a) * (1.0 + (0.11 * (1.0 if roundi(u * 16.0) % 2 else -0.5) * smoothstep(0.1, 0.4, v) if ridged else 0.05 * sin(u * TAU + v * 13.0)))
+		return Vector3(cos(u * TAU) * r, 0.16 + 0.26 * cos(a), sin(u * TAU) * r),
+		func(u: float, v: float, _p: Vector3) -> Color:
+			if ridged:
+				return main if roundi(u * 16.0) % 2 else second
+			return main.lerp(second, 0.5 + 0.5 * sin(u * TAU + v * 13.0)), true)
+	m.surf(12, 1, func(u: float, v: float) -> Vector3: return Vector3(cos(u * TAU) * 0.285 * v, 0.065, sin(u * TAU) * 0.285 * v), Color("5a3a38"), false, false)
+	var lip := []
+	for i in 13:
+		lip.append(Vector3(cos(i / 12.0 * TAU) * 0.30, 0.055, sin(i / 12.0 * TAU) * 0.30))
+	m.tube(lip, lip.map(func(_p: Vector3) -> float: return 0.024), Color("e9bd58") if not ridged else Color("fbeedd"), 5, 12)
+	m.ball(Vector3(0.03, 0.42, 0), Vector3(0.07, 0.055, 0.07), second, 7, 4)
+	m.xf = Transform3D.IDENTITY
 
 
 static func _crate(m: MeshKit) -> void:

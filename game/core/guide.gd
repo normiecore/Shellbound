@@ -38,6 +38,10 @@ static func _ashore(sim: Sim, out: Array) -> void:
 	var gather := {"have": got, "need": got + short}
 	if short > 0 and not sim.seen("made"):
 		_add(out, "gather", "pickup", {}, gather)
+	# Whoever is waiting in a shell, unless there is still something to pick up for the first thing to make.
+	var who: Dictionary = sim.crabs.data.waiting.get(place, {})
+	if who.get("kind", "") != "" and not who.met:
+		_add(out, "shell", "shell")
 	if place == "river_mouth":
 		if not sim.state.people.has("bartle"):
 			_add(out, "bartle", "bartle")
@@ -148,6 +152,12 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 		if sim.creature_step(id) == "" and not sim.needs_met(id) and (sim.state.places.has("river_mouth") or id == "tree_frog" and sim.seen("nudged")):
 			var got := creature_parts(sim, id)
 			_add(out, id, "player", {}, {"have": got[0], "need": got[1]})
+	# Somebody has outgrown their shell, and there is a bigger one in the satchel.
+	if sim.state.bag.stored_items.any(func(i: Dictionary) -> bool: return i.id in Crabs.SHELLS):
+		for c: Dictionary in sim.crabs.out():
+			if sim.crabs.wants_shell(c) and int(c.for_uid) < 0:
+				_add(out, "big_shell", "satchel", {"thing": sim.crabs.name_of(c)})
+				break
 	if sim.seen("made") and not sim.seen("lifted"):
 		_add(out, "lift", "player")
 	if "terrace_2" not in sim.state.home.terraces and sim.content.terraces.has("terrace_2") and sim.seen("made"):
@@ -229,6 +239,10 @@ static func chat(sim: Sim, now: float) -> Array:
 		var need: int = int(sim.content.terraces.terrace_2.opens.things_placed)
 		if sim.things_placed() < need:
 			out.append({"id": "terrace", "words": {"have": sim.things_placed(), "need": need}})
+	for c: Dictionary in sim.crabs.out():
+		if sim.crabs.wants_shell(c) and int(c.for_uid) < 0:
+			out.append({"id": "outgrown", "words": {"thing": sim.crabs.name_of(c)}})
+			break
 	if not sim.state.bag.gifts.is_empty() and int(sim.state.crab.gifts) > 0:
 		out.append({"id": "gift", "words": {}})
 	var next := next_event(sim, now)
