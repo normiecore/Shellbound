@@ -28,6 +28,19 @@ Needs the paid Apple Developer Program membership already used for Dashcam and H
 5. **Tester group.** In the new app > TestFlight > + beside Internal Testing: name the group, tick
    Enable automatic distribution, and add yourself.
 
+## Copies of homes that friends can visit
+
+Needed once, for visits while a friend is away. Game Center and iCloud backup work without it.
+
+1. **Container.** [Identifiers](https://developer.apple.com/account/resources/identifiers/add/cloudContainer) > iCloud
+   Containers > Continue. Description `Shellbound`, identifier `iCloud.com.normiecore.shellbound`. Register.
+2. **Link it to the app.** [Identifiers](https://developer.apple.com/account/resources/identifiers/list) > Shellbound >
+   Edit beside iCloud > tick the container > Continue > Save > Confirm.
+3. **Record type.** [CloudKit Console](https://icloud.developer.apple.com/dashboard) > CloudKit Database > the container >
+   Record Types > +. Name `HomeCopy`, one field `home` of type Bytes. Save. Then Deploy Schema Changes to Production.
+   The same thing as text is in `native/apple_link/cloudkit.ckdb`.
+4. Set `SHELLBOUND_CLOUDKIT: 1` in `.github/workflows/testflight.yml`.
+
 ## Each build
 
 Open [Actions > TestFlight](https://github.com/normiecore/Shellbound/actions/workflows/testflight.yml)

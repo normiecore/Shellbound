@@ -50,6 +50,8 @@ jobs:
         run: |
           if [ -d /Applications/Xcode_27.app ]; then sudo xcode-select -s /Applications/Xcode_27.app; fi
           xcodebuild -version
+      - name: Compile the link to Game Center and iCloud
+        run: scripts/build-apple-link.sh
       - name: Export the Xcode project
         run: scripts/export-ios.sh "$BUILD_NUMBER"
       - name: Compile and check

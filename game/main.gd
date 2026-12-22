@@ -1151,7 +1151,7 @@ func _label_things() -> void:
 func open_settings() -> void:
 	var stats := "%d fps, %d draws, %dk triangles" % [Engine.get_frames_per_second(),
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0]
-	hud.open_settings(version_text(), {"sound": sound.on, "labels": hud.labels_on, "ideas": ideas_on}, stats, _on_settings)
+	hud.open_settings(version_text(), {"sound": sound.on, "labels": hud.labels_on, "ideas": ideas_on, "friends": Apple.is_built_in()}, stats, _on_settings)
 
 
 func _on_settings(what: String) -> void:
@@ -1166,6 +1166,9 @@ func _on_settings(what: String) -> void:
 			open_settings()
 		"name":
 			ask_name(func() -> void: pass)
+		"friends":
+			save()
+			get_tree().change_scene_to_file("res://friends/friends_test.tscn")
 		"credits":
 			hud.open_credits(open_settings)
 		"skip":
