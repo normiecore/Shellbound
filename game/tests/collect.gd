@@ -25,7 +25,8 @@ func _initialize() -> void:
 	for id: String in ["driftwood", "stone", "fibre", "seed"]:
 		Scenery.pickup(id).mesh()
 	main.home.open_terrace("terrace_2")
-	CreatureModels.nipper(main.look).queue_free()
+	for id: String in ["nipper", "water_dragon", "flying_fox"]:
+		Callable(CreatureModels, id).call(main.look).queue_free()
 	for place: String in ["long_sand", "river_mouth", "washing_cove", "grass_shoulder", "sounding_caves"]:
 		if not Shore.LAYOUTS.has(place):
 			continue

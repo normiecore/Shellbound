@@ -77,7 +77,7 @@ func fill() -> void:
 			if not ready:
 				cloth.things[-1].short = _list(short)
 	for id: String in bag.keepsakes:
-		_add("keepsake", id, pictures.get(id), "kept", {"s_teapot": "Teapot"}.get(id, "Keepsake"))
+		_add("keepsake", id, pictures.get(id), "kept", {"s_teapot": "Teapot", "s_steps": "Worn tile", "s_hook": "Lamp glass"}.get(id, "Keepsake"))
 	_add("settings", "settings", pictures.get("settings"), "", "Settings")
 	cloth.piles = []
 	for m: String in ["driftwood", "stone", "fibre"]:

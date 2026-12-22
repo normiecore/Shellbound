@@ -48,7 +48,7 @@ func own(sim: Sim, id: String, tile: Vector2i, now: float, turn := 0) -> Diction
 
 
 func _initialize() -> void:
-	for test: String in ["first_session", "guide", "older_home", "growth", "crab_choice", "crab_away", "ashore", "placing", "creatures", "whale",
+	for test: String in ["first_session", "guide", "older_home", "growth", "crab_choice", "crab_away", "ashore", "placing", "creatures", "whale", "green_pool", "pool_creatures",
 			"clock_backwards", "saving", "unknown_ids", "pieces", "seven_evenings"]:
 		var before := failures
 		call("test_" + test)
@@ -111,12 +111,15 @@ func test_guide() -> void:
 			match idea.id:
 				"look": sim.mark_seen("turned")
 				"sky": sim.mark_seen("sky")
-				"ashore", "beach", "new_beach", "more": sim.go_ashore(now)
+				"ashore", "beach", "new_beach", "more", "pool_home": sim.go_ashore(now)
 				"gather":
-					var spots: Array = sim.state.places[sim.state.crab.place].spots
+					var spots: Array = sim.state.places[sim.here()].spots
 					check(idea.need < spots.size() or spots.size() <= 5, "nobody has to find every last thing")
-					sim.take(sim.state.crab.place, range(spots.size()).filter(func(n: int) -> bool: return not spots[n].taken).pick_random())
-				"climb": sim.come_home(now)
+					sim.take(sim.here(), range(spots.size()).filter(func(n: int) -> bool: return not spots[n].taken).pick_random())
+				"climb", "back": sim.come_home(now)
+				"pool": sim.walk_in(now)
+				"fern": sim.find_secret("s_steps", now)
+				"hook": sim.find_secret("s_hook", now)
 				"bartle", "lamp":
 					if sim.talk("bartle") > 1:
 						sim.choose("c_lamp", "lit", now)
@@ -144,6 +147,75 @@ func test_guide() -> void:
 			check(words.guide.has(id), "there are words for %s" % id)
 		if run == 0:
 			print("        first half hour: ", ", ".join(PackedStringArray(order)))
+
+
+## Walked to from River Mouth, with plants of its own that turn up elsewhere once it has been found.
+func test_green_pool() -> void:
+	check("green_pool" not in content.landings() and content.inland_of("river_mouth") == "green_pool" and content.inland_of("long_sand") == "", "the pool is behind the river, not on the coast")
+	var new_ones := ["seed:nest_fern", "seed:ginger", "seed:banana"]
+	for run in 60:
+		var sim := fresh(run + 1)
+		check(not sim.walk_in(START), "nobody walks there from the crab")
+		sim.state.crab.place = "river_mouth"
+		sim.go_ashore(START)
+		check(sim.here() == "river_mouth" and not sim.been_to("green_pool"), "it starts at the river")
+		check(sim.state.places.river_mouth.spots.all(func(s: Dictionary) -> bool: return s.kind not in new_ones), "the new plants are not at the river yet")
+		check(Guide.ideas(sim, START).any(func(i: Dictionary) -> bool: return i.id == "pool"), "Nipper points up the river")
+		check(sim.walk_in(START) and not sim.walk_in(START), "the first time counts once")
+		check(sim.here() == "green_pool" and sim.been_to("green_pool") and sim.state.crab.place == "river_mouth", "the player is at the pool and the crab is not")
+		var lying: Array = sim.state.places.green_pool.spots
+		check(lying.size() == Shore.SPOTS.green_pool.pickups.size(), "everything there has a spot")
+		var seeds := lying.filter(func(s: Dictionary) -> bool: return s.kind.begins_with("seed:"))
+		check(seeds.size() == 2 and seeds.all(func(s: Dictionary) -> bool: return s.kind in new_ones) and seeds[0].kind != seeds[1].kind, "two different new seeds: %s" % [seeds])
+		for i in lying.size():
+			sim.take("green_pool", i)
+		check(not sim.state.wonders.has("rising_rain"), "no rain before there is a frog")
+		sim.walk_out()
+		check(sim.here() == "river_mouth", "and back again")
+		sim.come_home(START)
+		check(sim.plant_seed(seeds[0].kind.trim_prefix("seed:"), Vector2i(1, 1), START).from_place == "green_pool", "the seed remembers the pool")
+		sim.state.creatures.tree_frog = {"step": "settled", "since_utc": START, "home_uid": null}
+		var seen := []
+		sim.happened.connect(func(kind: String, id: String) -> void: seen.append([kind, id]))
+		sim.go_ashore(START + 100)
+		sim.walk_in(START + 100)
+		check(seen == [["wonder", "rising_rain"]] and sim.state.wonders.has("rising_rain"), "with a frog at home the rain goes up: %s" % [seen])
+		check(sim.state.events.filter(func(e: Dictionary) -> bool: return e.id == "green_pool").size() == 1, "the place is remembered once")
+		reopen(sim, START + 200)
+		check(sim.here() == "river_mouth" and not sim.ashore, "opened again, the player is home")
+	var later := {}
+	for run in 60:
+		var sim := fresh(run + 1)
+		sim.state.places.green_pool = {"visits": 1, "spots": [], "refills_utc": START}
+		sim.state.crab.place = "river_mouth"
+		for s: Dictionary in sim.pickups("river_mouth", START):
+			later[s.kind] = true
+	check(new_ones.all(func(k: String) -> bool: return later.has(k)), "once the pool has been found its plants turn up at the river: %s" % [later.keys()])
+
+
+func test_pool_creatures() -> void:
+	var sim := fresh()
+	own(sim, "flat_stone", Vector2i(0, 0), START)
+	own(sim, "water_bowl", Vector2i(1, 0), START)
+	check(not sim.needs_met("water_dragon"), "one stone is not enough for a water dragon")
+	own(sim, "flat_stone", Vector2i(2, 0), START)
+	check(sim.needs_met("water_dragon"), "two stones and water are")
+	own(sim, "washing_line", Vector2i(0, 1), START)
+	grow(sim, "banana", Vector2i(4, 4), START)
+	grow(sim, "banana", Vector2i(5, 4), START)
+	check(not sim.needs_met("flying_fox"), "a flying fox waits for fruit")
+	sim.tick(START + 130 * H)
+	check(sim.needs_met("flying_fox"), "and comes for two bananas and a line")
+	var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
+	for id: String in content.creatures:
+		for step: String in content.rules.creature_steps:
+			check(words.creatures_home[id].has(step), "words for %s %s" % [id, step])
+	for id: String in content.places:
+		check(words.arrive.has(id), "words for arriving at %s" % id)
+	for id: String in content.plants:
+		check(words.plants.has(id), "words for %s" % id)
+	for id: String in content.secrets:
+		check(words.keepsakes.has(id), "words for %s" % id)
 
 
 ## What Nipper remembers of last time comes from the garden, and what he chats about always has words.

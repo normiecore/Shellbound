@@ -71,6 +71,23 @@ static func fern(m: MeshKit, p: Vector3, s: float) -> void:
 		m.blade(p, Vector3(cos(a), 0.75, sin(a)) * 0.8 * s, 0.17 * s, Color("3f8450"), m.vary(Color("9ccb62")), 0.25, 0.05)
 
 
+## A dark trunk with a wide crown of fronds, for damp places.
+static func tree_fern(m: MeshKit, p: Vector3, s: float) -> void:
+	var l := m.rng.randf_range(-0.25, 0.25)
+	var top := p + Vector3(l, 2.3, 0.1) * s
+	m.tube([p, p + Vector3(l * 0.3, 1.2, 0) * s, top], [0.17 * s, 0.12 * s, 0.14 * s], Color("54453a"), 7, 5)
+	var c := m.vary(Color("2f7a4a"), 0.04)
+	for i in 11:
+		var a := i * TAU / 11.0 + l
+		var d := Vector3(cos(a), 0, sin(a))
+		var long := 1.5 if i % 2 else 1.25
+		m.surf(2, 6, func(u: float, v: float) -> Vector3:
+			var w := 0.27 * sin(PI * clampf(v * 0.85 + 0.12, 0, 1)) * s
+			return top + d * v * long * s + Vector3(0, 0.62 * sin(v * 2.4) - 0.75 * v * v - absf(u - 0.5) * 0.12, 0) * s + d.cross(Vector3.UP) * (u - 0.5) * 2.0 * w,
+			func(u: float, v: float, _p: Vector3) -> Color: return c.lerp(Color("a5cf6a"), v * 0.55 + 0.25 * float(absf(u - 0.5) < 0.1)), false, false,
+			func(_u: float, v: float) -> float: return v * 0.07)
+
+
 static func rock(m: MeshKit, p: Vector3, s: float, c := Color("b9a890")) -> void:
 	m.ball(p, Vector3(0.6 * s, 0.42 * s, 0.5 * s), m.vary(c), 8, 6, 0.12)
 

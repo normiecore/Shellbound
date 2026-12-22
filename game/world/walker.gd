@@ -10,6 +10,7 @@ var tile := Vector2i.ZERO
 var errand := 0  ## Goes up each time it is sent somewhere, so that whoever sent it can tell if it was called away.
 var _path: Array[Vector2i] = []
 var _then := Callable()
+var _brisk := 1.0  ## A long way is walked a little faster.
 var _face: Variant = null
 var _from := Vector3.ZERO
 var _t := 0.0
@@ -113,6 +114,7 @@ func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
 		if best != null:
 			path = [best]
 	_path = path
+	_brisk = 1.0 + 0.6 * smoothstep(8.0, 22.0, path.size())
 	_from = person.position if _hop.is_empty() else _middle.call(tile)
 	_t = 0.0
 	_then = then
@@ -175,7 +177,7 @@ func step(dt: float) -> void:
 		return
 	var to: Vector3 = _middle.call(_path[0])
 	var flat := Vector2(to.x - _from.x, to.z - _from.z).length()
-	_t += dt * SPEED / maxf(flat, 0.4)
+	_t += dt * SPEED * _brisk / maxf(flat, 0.4)
 	_turn_to(to, 1.0 - exp(-dt * 14.0))
 	var p := _from.lerp(to, minf(_t, 1.0))
 	var rise := absf(to.y - _from.y)

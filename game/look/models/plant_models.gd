@@ -27,7 +27,12 @@ static func pieces(id: String) -> Array:
 
 ## How high to float a label or a sparkle over it.
 static func height(id: String, stage: int) -> float:
-	return 0.35 if stage == 0 else {"lilly_pilly": 2.0, "moonflower": 1.15, "taro": 0.9}.get(id, 0.45) * (0.65 if stage == 1 else 1.0)
+	return 0.35 if stage == 0 else {"lilly_pilly": 2.0, "moonflower": 1.15, "taro": 0.9, "nest_fern": 0.75, "ginger": 1.35, "banana": 1.85}.get(id, 0.45) * (0.65 if stage == 1 else 1.0)
+
+
+## A grown one with its flowers or fruit, drawn into something bigger, for the places where they grow wild.
+static func grown(into: MeshKit, id: String) -> void:
+	Callable(PlantModels, "_" + id).call(into, into, 1.0)
 
 
 static func _mesh(id: String, stage: int, gifts: bool, dry := false) -> ArrayMesh:
@@ -56,7 +61,7 @@ static func _draw_body(green: MeshKit, fruit: MeshKit, id: String, stage: int, d
 
 
 static func _seedling(g: MeshKit, id: String, dry: bool) -> void:
-	var leaf: Color = {"pigface": Color("7fae6a"), "moonflower": Color("7fa58c"), "lilly_pilly": Color("a6604a")}.get(id, Color("7db35a"))
+	var leaf: Color = {"pigface": Color("7fae6a"), "moonflower": Color("7fa58c"), "lilly_pilly": Color("a6604a"), "ginger": Color("8a8a4a"), "banana": Color("9ccf5a")}.get(id, Color("7db35a"))
 	if dry:
 		leaf = leaf.lerp(Color("c9b06a"), 0.45)
 		g.tube([Vector3.ZERO, Vector3(0.0, 0.17, 0), Vector3(0.07, 0.23, 0.02), Vector3(0.14, 0.19, 0.04)], [0.025, 0.022, 0.02, 0.018], leaf.darkened(0.1), 5, 8)
@@ -149,6 +154,86 @@ static func _lilly_pilly(g: MeshKit, f: MeshKit, k: float) -> void:
 		var at := Vector3(cos(a) * 0.44, 1.30 + 0.24 * sin(i * 1.3), sin(a) * 0.43)
 		for j in 3:
 			f.ball(at + Vector3(0.05 * cos(j * 2.1), -0.05 * j, 0.05 * sin(j * 2.1)), 0.052, Color("e2589a").lerp(Color("f4a6c6"), 0.3 * j), 6, 4)
+
+
+## A nest of broad, wavy straps. What it gives is the soft brown fibre from its middle.
+static func _nest_fern(g: MeshKit, f: MeshKit, k: float) -> void:
+	for i in int(15 * k):
+		var a := i * 2.4
+		var out := Vector3(cos(a), 0, sin(a))
+		var across := Vector3(-sin(a), 0, cos(a))
+		var long := (0.50 + 0.012 * i) * k
+		var steep := 1.35 - 0.045 * i
+		var c := g.vary(Color("5fae4e"), 0.05)
+		g.surf(4, 7, func(u: float, v: float) -> Vector3:
+			var w := (0.035 + 0.095 * sin(PI * pow(clampf(v * 0.94 + 0.03, 0, 1), 0.8))) * k * (1.0 + 0.10 * sin(v * 21.0 + i))
+			return out * (0.05 + long * v * (0.42 + 0.42 * v)) + Vector3(0, 0.03 + long * steep * (v - 0.36 * v * v) - absf(u - 0.5) * -0.05, 0) + across * (u - 0.5) * 2.0 * w,
+			func(u: float, v: float, _p: Vector3) -> Color: return (Color("5a4636") if absf(u - 0.5) < 0.13 and v < 0.72 else c.lerp(Color("c6e88a"), 0.45 * v)),
+			false, false, func(_u: float, v: float) -> float: return v * v * 0.03)
+	for i in 9:
+		var a := i * 2.4 + 0.5
+		var r := 0.03 + 0.012 * i
+		f.tube([Vector3(cos(a) * r, 0.05, sin(a) * r), Vector3(cos(a) * r * 1.5, 0.24, sin(a) * r * 1.5), Vector3(cos(a) * r * 2.4, 0.33, sin(a) * r * 2.4), Vector3(cos(a) * r * 2.6, 0.27, sin(a) * r * 2.6)],
+				[0.022, 0.026, 0.024, 0.016], Color("b9854e").lerp(Color("e0b679"), 0.12 * i), 5, 8)
+
+
+## Tall leafy canes, and the flowers on canes of their own.
+static func _ginger(g: MeshKit, f: MeshKit, k: float) -> void:
+	for i in int(6 * k + 0.5):
+		var a := i * 2.4
+		var foot := Vector3(cos(a) * 0.13, 0, sin(a) * 0.13)
+		var top := foot + Vector3(cos(a) * 0.20, 1.18 + 0.10 * sin(i * 2.0), sin(a) * 0.20) * k
+		var bent := foot.lerp(top, 0.55) + Vector3(0, 0.08, 0) * k
+		g.tube([foot, bent, top], [0.026 * k, 0.022 * k, 0.012 * k], Color("7e9a4c"), 5, 5)
+		for j in 6:
+			var t := 0.34 + j * 0.13
+			var at := foot.lerp(top, t) + Vector3(0, 0.05 * sin(t * PI), 0)
+			var way := a + (0.9 if j % 2 else -0.9)
+			var out := Vector3(cos(way), 0.25, sin(way))
+			var across := out.cross(Vector3.UP).normalized()
+			var c := g.vary(Color("3f8f52"), 0.05)
+			g.surf(2, 4, func(u: float, v: float) -> Vector3:
+				var w := 0.055 * k * sin(PI * clampf(v * 0.92 + 0.05, 0, 1))
+				return at + out * v * 0.34 * k + Vector3(0, -0.16 * v * v * k - absf(u - 0.5) * 0.03, 0) + across * (u - 0.5) * 2.0 * w,
+				func(u: float, v: float, _p: Vector3) -> Color: return c.lerp(Color("b5dc82"), 0.35 * v + 0.35 * float(absf(u - 0.5) < 0.1)), false, false,
+				func(_u: float, v: float) -> float: return 0.01 + v * 0.03)
+	for i in 3:
+		var a := i * TAU / 3.0 + 0.6
+		var head := Vector3(cos(a) * 0.31, 0.62 + 0.13 * i, sin(a) * 0.31)
+		f.tube([Vector3(cos(a) * 0.20, 0.0, sin(a) * 0.20), head * Vector3(0.95, 0.5, 0.95), head], [0.018, 0.016, 0.018], Color("8a9a50"), 5, 4)
+		for ring in 3:
+			for j in 7:
+				var b := j * TAU / 7.0 + ring * 0.45
+				var lean := 0.95 - 0.36 * ring
+				f.blade(head + Vector3(0, 0.02 * ring, 0), Vector3(cos(b) * lean, 0.55 + 0.35 * ring, sin(b) * lean).normalized() * (0.15 - 0.012 * ring), 0.040, Color("c9283f"), Color("f58a86"), 0.10, 0.01)
+		f.ball(head + Vector3(0, 0.07, 0), Vector3(0.042, 0.075, 0.042), Color("e0475a"), 8, 6)
+
+
+## A soft trunk, big arching leaves, and one hanging bunch.
+static func _banana(g: MeshKit, f: MeshKit, k: float) -> void:
+	var top := Vector3(0.02, 1.12, 0) * k
+	g.tube([Vector3.ZERO, Vector3(0.01, 0.55, 0) * k, top], [0.115 * k, 0.095 * k, 0.06 * k], func(_u: float, v: float, _p: Vector3) -> Color:
+		return Color("8f9a58").lerp(Color("a8bf62"), v), 9, 6)
+	for i in int(7 * k + 0.5):
+		var a := i * 2.4 + 0.3
+		var out := Vector3(cos(a), 0, sin(a))
+		var across := Vector3(-sin(a), 0, cos(a))
+		var rise := (0.62 - 0.05 * i) * k
+		var c := g.vary(Color("62ad4a"), 0.05)
+		g.surf(4, 8, func(u: float, v: float) -> Vector3:
+			var w := 0.155 * k * pow(sin(PI * clampf(v * 0.80 + 0.17, 0, 1)), 0.7) * smoothstep(0.0, 0.18, v + 0.03)
+			return top + out * (0.03 + 0.60 * v) * k + Vector3(0, rise * sin(v * 2.35) - 0.12 * v * v * k + absf(u - 0.5) * 0.10 * k, 0) + across * (u - 0.5) * 2.0 * w,
+			func(u: float, v: float, _p: Vector3) -> Color: return c.lerp(Color("d9ec8e"), 0.30 * v + 0.45 * float(absf(u - 0.5) < 0.1)), false, false,
+			func(_u: float, v: float) -> float: return 0.01 + v * v * 0.05)
+	var hang := Vector3(0.24, 1.10, 0.20)
+	f.tube([Vector3(0.03, 1.12, 0.02), hang + Vector3(-0.03, 0.09, -0.03), hang, hang + Vector3(0.02, -0.42, 0.02)], [0.028, 0.028, 0.024, 0.016], Color("8a9a50"), 6, 10)
+	for ring in 3:
+		for j in 6:
+			var b := j * TAU / 6.0 + ring * 0.5
+			var out := Vector3(cos(b), 0, sin(b))
+			var from := hang + Vector3(0, -0.05 - ring * 0.095, 0) + out * 0.03
+			f.tube([from, from + out * 0.075 + Vector3(0, 0.01, 0), from + out * 0.085 + Vector3(0, 0.085, 0)], [0.022, 0.030, 0.012], Color("f0cb45").lerp(Color("b9cf55"), 0.25 * ring), 6, 5)
+	f.ball(hang + Vector3(0.02, -0.47, 0.02), Vector3(0.05, 0.095, 0.05), Color("8c3a5a"), 9, 7)
 
 
 static func _crate(g: MeshKit) -> void:

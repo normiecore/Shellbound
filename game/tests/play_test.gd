@@ -39,7 +39,7 @@ func _initialize() -> void:
 			break
 		await later_visit(evening)
 	await reload()
-	check(_done.has("queue") and _done.has("help") and _done.has("sown"), "every way of working by hand came up: %s" % _done)
+	check(_done.has("pool") and _done.has("queue") and _done.has("help") and _done.has("sown"), "every way of working by hand came up: %s" % _done)
 	for f in failures:
 		printerr("FAILED: " + f)
 	print("Play test passed" if failures.is_empty() else "Play test failed")
@@ -163,7 +163,9 @@ func later_visit(evening: int) -> void:
 	if main.shore:
 		await look_round()
 		await gather()
+		await walk_to_pool()
 		await go_home()
+		await touch_hook()
 	await whale_passes()
 	for i in 3:
 		await make_one()
@@ -259,26 +261,33 @@ func touches_crab(at: Vector2) -> bool:
 	for node: Node3D in main.shore.pickup_nodes:
 		if node.visible and on_screen(node.global_position).distance_to(at) < 60.0:
 			return false
+	for node: Node3D in main.shore.inland.pickup_nodes if main.shore.inland else []:
+		if node.visible and on_screen(node.global_position).distance_to(at) < 60.0:
+			return false
 	for who: String in main.shore.people:
 		if on_screen(main.shore.people[who].global_position + Vector3(0, 0.8, 0)).distance_to(at) < 70.0:
 			return false
-	for id: String in main.shore.animals:
-		if on_screen(main.shore.animals[id].global_position + Vector3(0, 0.5, 0)).distance_to(at) < 90.0:
-			return false
+	for area: Shore in main.shore.parts():
+		for id: String in area.animals:
+			if on_screen(area.animal_middle(id)).distance_to(at) < 90.0:
+				return false
+	if main.shore.place == "river_mouth" and main.ashore.hook_gap(at) < 60.0:
+		return false
 	var o: Vector3 = main.view.project_ray_origin(at)
 	var d: Vector3 = main.view.project_ray_normal(at)
 	return main.ashore.crab_along(o, d) < main.ashore._tile_under(o, d)[1]
 
 
 func gather() -> void:
-	var spots: Array = sim.state.places[main.shore.place].spots
+	var area: Shore = main.ashore.part()
+	var spots: Array = sim.state.places[area.place].spots
 	for i in spots.size():
 		if spots[i].taken:
 			continue
-		var at := func() -> Vector2: return on_screen(main.shore.pickup_nodes[i].global_position + Vector3(0, 0.15, 0))
+		var at := func() -> Vector2: return on_screen(area.pickup_nodes[i].global_position + Vector3(0, 0.15, 0))
 		await bring(at)
 		await tap_at(at.call())
-		await until(func() -> bool: return spots[i].taken, "picking up %s at %s %s" % [spots[i].kind, main.shore.place, main.shore.pickup_tile(i)], 22.0)
+		await until(func() -> bool: return spots[i].taken, "picking up %s at %s %s" % [spots[i].kind, area.place, area.pickup_tile(i)], 30.0)
 		await wait(0.6)
 
 
@@ -317,6 +326,68 @@ func look_round() -> void:
 			await wait(0.3)
 		check(not main.hud.is_open(), "the teapot story ends")
 		await wait(1.0)
+
+
+## Up the flat stones beside the river, a few steps at a time, and round the Green Pool.
+func walk_to_pool() -> void:
+	if main.shore.place != "river_mouth":
+		return
+	for to: Vector2i in [Vector2i(5, 3), Vector2i(5, -1), Vector2i(4, -4), Vector2i(3, -6)]:
+		var at := func() -> Vector2: return on_screen(main.shore.transform * main.shore.at(to))
+		for i in 4:
+			if main.walker.tile.distance_to(to) < 1.5:
+				break
+			await bring(at)
+			await tap_at(at.call())
+			await until(func() -> bool: return not main.walker.is_walking(), "walking to %s" % to, 25.0)
+			await wait(1.5)
+		check(main.walker.tile.distance_to(to) < 1.5, "the way up the river is open at %s, stopped at %s" % [to, main.walker.tile])
+	check(sim.here() == "green_pool" and main.view.shot == "pool", "the Green Pool is reached on foot")
+	if sim.here() != "green_pool":
+		return
+	_done.pool = true
+	await wait(4.0)
+	await picture("pool")
+	if sim.creature_step("tree_frog") == "settled" and sim.state.wonders.get("rising_rain", 0.0) > sim.state.visit.started_utc:
+		await until(func() -> bool: return main.shore.inland.is_raining(), "the rain goes up", 15.0)
+		await wait(8.0)
+		await picture("rain")
+	if "s_steps" not in sim.state.secrets:
+		var fern := func() -> Vector2: return on_screen(main.shore.transform * main.shore.at(main.shore.inland.spot("secret")) + Vector3(0, 0.3, 0))
+		await bring(fern)
+		await tap_at(fern.call())
+		await until(func() -> bool: return "s_steps" in sim.state.secrets, "looking behind the fern", 25.0)
+		await end_talk("the story of the steps")
+	await gather()
+
+
+func end_talk(what: String) -> void:
+	await wait(0.3)
+	for i in 10:
+		if not main.hud.is_open():
+			break
+		await tap_at(Vector2(195, 300))
+		await wait(0.3)
+	check(not main.hud.is_open(), what + " ends")
+	await wait(1.0)
+
+
+## From the garden, the lamp hook on the dead tree is in reach.
+func touch_hook() -> void:
+	if sim.state.crab.place != "river_mouth" or "s_hook" in sim.state.secrets or main.crab_is_moving():
+		return
+	await wait(3.0)
+	var at := func() -> Vector2: return on_screen(main.ashore.shores.river_mouth.transform * Shore.HOOK)
+	for i in 10:
+		if in_view(at.call()) and not main.view.is_position_behind(main.ashore.shores.river_mouth.transform * Shore.HOOK):
+			break
+		await drag(Vector2(120, 380), Vector2(200, 380))
+		await wait(0.8)
+	await tap_at(at.call())
+	await until(func() -> bool: return "s_hook" in sim.state.secrets, "reaching the lamp hook from the garden", 25.0)
+	await end_talk("the story of the hook")
+	await picture("hook")
+	await recentre()
 
 
 ## Several plants can be asked for one after another, without waiting for each.

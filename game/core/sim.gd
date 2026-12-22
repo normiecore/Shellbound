@@ -18,6 +18,7 @@ var content: Content
 var state := {}
 var rng := RandomNumberGenerator.new()
 var ashore := false
+var walked_in := ""  ## The place further in from the landing, while the player is there.
 var dirty := false
 var _standing_told := false
 
@@ -94,6 +95,7 @@ func is_first_visit() -> bool:
 func resume(saved: Dictionary, now: float) -> void:
 	state = saved
 	ashore = false
+	walked_in = ""
 	var last: float = state.last_seen_utc
 	if now < last:
 		_shift_pending(now - last)
@@ -664,12 +666,16 @@ func pickups(place: String, now: float) -> Array:
 
 func _pick_seed(place: String) -> String:
 	var areas: Array = content.places[place].get("seed_areas", [content.places[place].area])
-	var pool: Array = content.plants.keys().filter(func(id: String) -> bool: return content.plants[id].area in areas)
+	# Some plants are found in one place first. Once you have been there, they turn up elsewhere too.
+	var pool: Array = content.plants.keys().filter(func(id: String) -> bool:
+		var first: String = content.plants[id].get("first_at", place)
+		return content.plants[id].area in areas and (first == place or been_to(first)))
 	var lying: Array = state.places[place].spots.map(func(s: Dictionary) -> String: return s.kind)
 	var fresh := pool.filter(func(id: String) -> bool:
 		return not state.bag.seeds.has(id) and "seed:" + id not in lying \
 				and not state.home.plants.any(func(p: Dictionary) -> bool: return p.id == id))
-	var from: Array = pool if fresh.is_empty() else fresh
+	var own := fresh.filter(func(id: String) -> bool: return content.plants[id].get("first_at", "") == place)
+	var from: Array = pool if fresh.is_empty() else (fresh if own.is_empty() else own)
 	return "seed:" + from[rng.randi() % from.size()]
 
 
@@ -696,12 +702,50 @@ func go_ashore(now: float) -> bool:
 	ashore = true
 	pickups(state.crab.place, now)
 	state.places[state.crab.place].visits = int(state.places[state.crab.place].visits) + 1
+	if content.inland_of(state.crab.place) != "":
+		pickups(content.inland_of(state.crab.place), now)
 	mark_seen("shore")
 	return true
 
 
+## Where the player is: further in, or wherever the crab is.
+func here() -> String:
+	return walked_in if walked_in != "" else state.crab.place
+
+
+func been_to(place: String) -> bool:
+	return int(state.places.get(place, {}).get("visits", 0)) > 0
+
+
+## On foot from the landing to the place behind it. Returns whether it is the first time ever.
+func walk_in(now: float) -> bool:
+	var place := content.inland_of(state.crab.place)
+	if not ashore or place == "" or walked_in == place:
+		return false
+	walked_in = place
+	var first := not been_to(place)
+	state.places[place].visits = int(state.places[place].visits) + 1
+	if first:
+		_event("place", place, now)
+	dirty = true
+	# Rain goes up the first time there is a frog at home to have told the others. Later, now and then.
+	if place == "green_pool" and content.wonders.has("rising_rain") and creature_step("tree_frog") == "settled":
+		var known: bool = state.wonders.has("rising_rain")
+		if not known or rng.randf() < 0.15:
+			if not known:
+				state.wonders["rising_rain"] = now
+				_event("wonder", "rising_rain", now)
+			happened.emit("wonder", "rising_rain")
+	return first
+
+
+func walk_out() -> void:
+	walked_in = ""
+
+
 func come_home(now: float) -> void:
 	ashore = false
+	walked_in = ""
 	_advance_crab(now, false)
 
 

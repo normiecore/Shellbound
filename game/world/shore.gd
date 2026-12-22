@@ -60,7 +60,33 @@ const LAYOUTS := {
 		"~~~~~~~==~~~~~~~",
 		"~~~~~~~==~~~~~~~",
 	],
+	# Reached on foot from River Mouth, whose first row carries straight on from the last one here.
+	"green_pool": [
+		"9999998888999999",
+		"9999888888889999",
+		"9988~~~~~~~88999",
+		"987~~~~~~~~~7899",
+		"876~~~~~~~~~~678",
+		"76~~~~~~~~~~~567",
+		"65~~~~~~~~~~~456",
+		"54~~~~~~~~~~~345",
+		"443~~~~~~~~~~345",
+		"4432~~~~~~~~2334",
+		"44322~~~~~~22334",
+		"443222~~~~222344",
+		"5433222===222344",
+		"5443332~~~233445",
+		"5544333~~~334455",
+		"5544433~~~334455",
+	],
 }
+## Places further in, walked to from a landing. They share its grid: their tiles are the rows above its first one.
+const INLAND := {"river_mouth": "green_pool"}
+const OUTER := {"green_pool": "river_mouth"}
+const ORIGIN := {"green_pool": Vector2i(0, -SIZE)}
+const POOL_AT := 0.30  ## Height of the pool's water.
+const FALL := Vector3(0, 5.4, -22.4)  ## Where the water comes over.
+const BOUGH := Vector3(2.6, 4.45, -15.6)  ## The branch over the pool, where the flying fox hangs.
 ## Where you step ashore, where things lie, and who is where. Tiles are [across, towards the sea].
 const SPOTS := {
 	"long_sand": {
@@ -69,7 +95,11 @@ const SPOTS := {
 	},
 	"river_mouth": {
 		"entry": [2, 13], "pickups": [[3, 11], [5, 9], [11, 9], [12, 6], [4, 5], [2, 8], [13, 9]],
-		"tree_frog": [11, 11], "hawk_moths": [12, 7], "bartle": [4, 12], "lamp": [5, 11],
+		"tree_frog": [11, 11], "hawk_moths": [12, 7], "bartle": [4, 12], "lamp": [5, 11], "path": [5, 1],
+	},
+	"green_pool": {
+		"pickups": [[3, 10], [12, 12], [1, 8], [13, 11], [10, 13]], "secret": [2, 8],
+		"water_dragon": [11, 9], "flying_fox": [10, 8], "pool_frogs": [5, 10],
 	},
 	"washing_cove": {"entry": [7, 14], "pickups": [[3, 11], [11, 11], [6, 9], [9, 7], [12, 10]]},
 }
@@ -77,8 +107,13 @@ const GROUND := {
 	"long_sand": [Color("f3deae"), Color("ecd79c"), Color("b9c274")],
 	"river_mouth": [Color("cdb98a"), Color("8fae62"), Color("5f9a55")],
 	"washing_cove": [Color("ead7ac"), Color("93b866"), Color("7aa85a")],
+	"green_pool": [Color("a09a68"), Color("6d9a55"), Color("55874f")],
 }
-const SIDE := {"long_sand": Color("d9b27c"), "river_mouth": Color("8f6f54"), "washing_cove": Color("a98a68")}
+const SIDE := {"long_sand": Color("d9b27c"), "river_mouth": Color("8f6f54"), "washing_cove": Color("a98a68"), "green_pool": Color("6a5a48")}
+
+const SECRETS := {"long_sand": "s_teapot", "green_pool": "s_steps"}  ## What a touch at the spot called "secret" finds.
+## A lamp hook on a dead tree standing in the water, level with the garden of a crab at rest there.
+const HOOK := Vector3(5.2, 11.75, 20.6)
 
 const GLIMMER_AFTER := 9.0  ## Seconds since the last thing was picked up.
 
@@ -94,26 +129,42 @@ var _lamp_glow: MeshInstance3D
 var _tall: MeshKit  ## Trees and houses, which sink out of the way when they are in front of the player.
 var _ring: Node3D
 var _contact := Contact.new()
+var inland: Shore  ## The place further in, if there is one.
+var _origin := Vector2i.ZERO
+var _fern: Node3D
+var _hung: Node3D  ## The lamp on the hook, once somebody has hung one there again.
+var _pool: ShaderMaterial
+var _rain: MultiMeshInstance3D
+var _flies: MultiMeshInstance3D
+var _rain_left := 0.0
+var _push := 0.0
 
 
 static func tile_height(at_place: String, tile: Vector2i) -> float:
+	if tile.y < 0 and INLAND.has(at_place):
+		return tile_height(INLAND[at_place], tile)
+	if tile.y >= 0 and OUTER.has(at_place):
+		return tile_height(OUTER[at_place], tile)
+	tile -= ORIGIN.get(at_place, Vector2i.ZERO)
 	if tile.x < 0 or tile.y < 0 or tile.x >= SIZE or tile.y >= SIZE:
 		return -4.0
 	var c: String = LAYOUTS[at_place][tile.y][tile.x]
 	if c == "~":
 		return -1.0
-	return 0.5 if c == "=" else 0.1 + 0.35 * (c.to_int() - 1) + (0.15 if tile.y < 12 else 0.0)
+	return 0.5 if c == "=" else 0.1 + 0.35 * (c.to_int() - 1) + (0.15 if tile.y < 12 or OUTER.has(at_place) else 0.0)
 
 
 ## From the crab's back it is part of the distance, and is drawn once and without shadows.
 func set_far(far: bool) -> void:
 	for node: Node in find_children("*", "GeometryInstance3D", true, false):
 		node.layers = 2 if far else 1
-		if not node is Contact:
+		if not node is Contact and not node.has_meta("no_shadow"):
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if far else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 func can_walk(tile: Vector2i) -> bool:
+	if tile.y < 0 and inland:
+		return inland.can_walk(tile)
 	if people.has("bartle") and tile == spot("bartle") or animals.has("tree_frog") and tile == spot("tree_frog"):
 		return false
 	return tile_height(place, tile) > 0.0 and not _blocked.has(tile)
@@ -121,7 +172,7 @@ func can_walk(tile: Vector2i) -> bool:
 
 func _keep_off(tiles: Array) -> void:
 	for t: Array in tiles:
-		_blocked[Vector2i(t[0], t[1])] = true
+		_blocked[Vector2i(t[0], t[1]) + _origin] = true
 
 
 ## Where a small animal goes when somebody's feet are about to land on it.
@@ -135,7 +186,12 @@ static func out_of_the_way(spot: Vector3, watcher: Vector3) -> Vector3:
 
 func spot(what: String) -> Vector2i:
 	var t: Array = SPOTS[place][what]
-	return Vector2i(t[0], t[1])
+	return Vector2i(t[0], t[1]) + _origin
+
+
+## The tile the player steps ashore on belongs to the landing, so that is this place, then what lies further in.
+func parts() -> Array[Shore]:
+	return [self, inland] if inland else [self]
 
 
 ## Middle of a tile, on the ground, in this landing's space.
@@ -146,7 +202,9 @@ func at(tile: Vector2i) -> Vector3:
 func build(look: Look, id: String) -> void:
 	_look = look
 	place = id
-	transform = Island.landing(id)
+	_origin = ORIGIN.get(id, Vector2i.ZERO)
+	if not OUTER.has(id):  # Further in, it is a child of its landing.
+		transform = Island.landing(id)
 	var m := MeshKit.new(hash(id) % 1000)
 	m.glow = -1.75  # Matt ground.
 	_ground(m)
@@ -157,13 +215,21 @@ func build(look: Look, id: String) -> void:
 	add_child(_contact)
 	_look.put(m, self)
 	_look.put(_tall, self).material_override = _look.tall
+	if INLAND.has(id):
+		inland = Shore.new()
+		add_child(inland)
+		inland.build(look, INLAND[id])
 
 
 func _ground(m: MeshKit) -> void:
 	for y in SIZE:
 		for x in SIZE:
-			var tile := Vector2i(x, y)
+			var tile := Vector2i(x, y) + _origin
 			var c: String = LAYOUTS[place][y][x]
+			if c == "=" and place == "green_pool":  # Stepping stones over the outflow.
+				var stone := Vector3(x - 7.5, 0.30, tile.y - 7.5)
+				m.ball(stone, Vector3(0.44, 0.21, 0.40), m.vary(Color("8b9384"), 0.03), 12, 7, 0.05)
+				continue
 			if c == "=":
 				var wood := m.vary(Color("b79a76"), 0.03)
 				var along := c == "=" and place == "washing_cove"
@@ -179,9 +245,9 @@ func _ground(m: MeshKit) -> void:
 			var level := clampi(c.to_int() - 1, 0, 9)
 			var colors: Array = GROUND[place]
 			var top := m.vary(colors[0].lerp(colors[1], clampf(level * 0.6, 0, 1)).lerp(colors[2], clampf(level * 0.5 - 0.8, 0, 1)).darkened(0.035 * ((x + y) & 1)), 0.015)
-			if y >= 12:
+			if y >= 12 and place != "green_pool":
 				top = top.lerp(Color("cdb287"), 0.35)
-			var a := Vector3(x - 8.0, h, y - 8.0)
+			var a := Vector3(x - 8.0, h, tile.y - 8.0)
 			var inside := a + Vector3(0.5, -3.0, 0.5)
 			m.quad(a, a + Vector3(1, 0, 0), a + Vector3(1, 0, 1), a + Vector3(0, 0, 1), top, inside)
 			for d: Array in [[Vector3(0, 0, 0), Vector3(1, 0, 0), Vector2i(0, -1)], [Vector3(1, 0, 0), Vector3(1, 0, 1), Vector2i(1, 0)],
@@ -198,8 +264,8 @@ func _ground(m: MeshKit) -> void:
 
 
 func _block(m: MeshKit, x: int, y: int, draw: Callable, size: float) -> void:
-	_blocked[Vector2i(x, y)] = true
-	var here := at(Vector2i(x, y))
+	_blocked[Vector2i(x, y) + _origin] = true
+	var here := at(Vector2i(x, y) + _origin)
 	draw.call(m, here, size)
 	_contact.add(Transform3D(Basis.IDENTITY, here), Vector2.ONE * 0.75 * size, 0.6)
 	_stands(m, here)
@@ -218,8 +284,8 @@ func _scatter(m: MeshKit, count: int, low: int, draw: Callable) -> void:
 		return
 	for i in count:
 		var t := Vector2i(m.rng.randi() % SIZE, m.rng.randi() % 12)
-		if LAYOUTS[place][t.y][t.x].to_int() >= low and not _blocked.has(t):
-			draw.call(at(t) + Vector3(m.rng.randf_range(-0.4, 0.4), 0, m.rng.randf_range(-0.4, 0.4)))
+		if LAYOUTS[place][t.y][t.x].to_int() >= low and not _blocked.has(t + _origin):
+			draw.call(at(t + _origin) + Vector3(m.rng.randf_range(-0.4, 0.4), 0, m.rng.randf_range(-0.4, 0.4)))
 
 
 func _dress_long_sand(m: MeshKit) -> void:
@@ -259,6 +325,229 @@ func _dress_river_mouth(m: MeshKit) -> void:
 		m.box(at(Vector2i(3, 12)) + b[0], b[1], b[2], Vector3(0, m.rng.randf_range(-0.2, 0.2), 0))
 	m.tube([at(Vector2i(3, 12)) + Vector3(0.1, 0.86, 0), at(Vector2i(3, 12)) + Vector3(0.12, 1.25, 0)], [0.02, 0.02], Color("a98a66"), 5, 1)
 	m.ball(at(Vector2i(3, 12)) + Vector3(0.12, 1.27, 0), Vector3(0.3, 0.09, 0.3), Color("d9694a"), 10, 5)
+	for p: Array in [[5, 4], [5, 3], [4, 2], [5, 1], [5, 0]]:  # Flat stones, leading up beside the river.
+		_flag(m, at(Vector2i(p[0], p[1])))
+	_hook_tree(m)
+
+
+func _flag(m: MeshKit, p: Vector3) -> void:
+	m.ball(p + Vector3(m.rng.randf_range(-0.12, 0.12), -0.032, m.rng.randf_range(-0.12, 0.12)), Vector3(0.36, 0.05, 0.30), m.vary(Color("b4b3a2"), 0.03), 10, 4, 0.05)
+
+
+## Dead, bare and very tall, in the water beside where the crab rests. One long limb reaches out towards its back.
+func _hook_tree(m: MeshKit) -> void:
+	var c := Color("a89a88")
+	var foot := Vector3(6.2, -1.6, 12.6)
+	m.tube([foot, foot + Vector3(0.3, 5.0, 0.2), foot + Vector3(-0.1, 10.0, 0.6), foot + Vector3(0.4, 14.6, 0.2), foot + Vector3(0.1, 17.6, 0.7)], [0.62, 0.42, 0.34, 0.22, 0.07], c, 9, 20)
+	for i in 5:
+		var a := i * TAU / 5.0 + 0.3
+		m.tube([foot + Vector3(0, 2.4, 0), foot + Vector3(cos(a) * 1.0, 1.0, sin(a) * 1.0), foot + Vector3(cos(a) * 1.7, -0.6, sin(a) * 1.7)], [0.26, 0.2, 0.12], c.darkened(0.12), 6, 5)
+	var end := HOOK + Vector3(0, 0.42, 0)
+	m.tube([foot + Vector3(0, 11.0, 0.5), foot + Vector3(-0.5, 13.2, 3.2), end + Vector3(0.1, 0.5, -1.8), end], [0.24, 0.17, 0.11, 0.06], c, 7, 14)
+	for t: Array in [[8.4, Vector3(2.6, 1.9, -1.2)], [12.6, Vector3(2.0, 1.8, 0.8)], [14.4, Vector3(-1.4, 1.5, -1.1)], [10.0, Vector3(-1.8, 1.0, -1.6)]]:
+		var from: Vector3 = foot + Vector3(0.1, t[0], 0.4)
+		m.tube([from, from + t[1] * Vector3(0.6, 0.35, 0.6), from + t[1]], [0.14, 0.09, 0.03], c, 6, 6)
+	var iron := Color("4b3f3a")
+	m.tube([end + Vector3(0, 0.02, 0), end + Vector3(0, -0.20, 0), end + Vector3(0, -0.34, 0.10), end + Vector3(0, -0.28, 0.22), end + Vector3(0, -0.16, 0.22)], [0.035, 0.035, 0.035, 0.035, 0.02], iron, 6, 14)
+	m.ball(end, Vector3(0.10, 0.06, 0.10), iron, 8, 5)
+
+
+# --- The Green Pool --------------------------------------------------------------------------------------------
+
+
+func _dress_green_pool(m: MeshKit) -> void:
+	var o := Vector3(0, 0, _origin.y)
+	# Rock at the back, in steps, with the water coming over the middle.
+	for r: Array in [[-2.6, 2.4, -6.6, 2.0, 2.9, 1.5], [2.5, 2.3, -6.7, 1.9, 2.8, 1.5], [0.0, 2.6, -7.6, 1.8, 2.75, 1.3], [-5.0, 2.2, -6.9, 2.0, 3.3, 1.9], [5.2, 2.0, -7.0, 2.2, 3.5, 1.9],
+			[-7.2, 2.4, -7.8, 1.9, 2.8, 2.0], [7.6, 2.4, -7.9, 2.0, 2.9, 2.0], [-3.6, 4.0, -9.4, 2.8, 2.6, 2.2], [3.4, 4.2, -9.6, 2.8, 2.7, 2.2], [0.1, 3.6, -9.6, 2.4, 1.9, 2.0]]:
+		var p := Vector3(r[0], r[1], r[2]) + o
+		var top: float = r[1] + r[4]
+		_tall.ball(p, Vector3(r[3], r[4], r[5]), func(_u: float, _v: float, q: Vector3) -> Color:
+			var rock := Color("6d7268").lerp(Color("4e564f"), 0.5 + 0.5 * sin(q.y * 4.2 + sin(q.x * 2.0)))
+			return rock.lerp(Color("5f8f45"), smoothstep(top - 1.1, top - 0.3, q.y + 0.25 * sin(q.x * 5.0 + q.z * 3.0))), 16, 11, 0.09)
+		_stands(_tall, p)
+	for p: Array in [[4, 2, 0.7], [10, 2, 0.8], [3, 4, 0.8], [12, 3, 0.7]]:
+		Scenery.rock(m, Vector3(p[0] - 7.5, 0.3, p[1] - 7.5) + o, p[2], Color("7d857a"))
+	_water()
+	# Big wet leaves close in on every side.
+	for p: Array in [[0, 13, 1.5], [0, 10, 1.4], [15, 13, 1.5], [15, 10, 1.45], [0, 4, 1.3], [15, 5, 1.35]]:
+		_block(_tall, p[0], p[1], Scenery.broadleaf, p[2])
+	for p: Array in [[3, 14, 1.0], [12, 14, 1.05], [1, 6, 1.1], [14, 7, 0.95]]:
+		_block(_tall, p[0], p[1], Scenery.tree_fern, p[2])
+	for p: Array in [[-10.0, -4.0, 1.9], [-11.0, 3.0, 1.7], [10.6, -3.0, 1.9], [10.8, 4.0, 1.7], [-6.4, -11.0, 1.8], [6.6, -11.4, 1.9], [0.8, -13.0, 2.0], [-11.0, -9.4, 1.9], [11.4, -9.6, 1.8]]:
+		var here := Vector3(p[0], 0.0, p[1]) + o
+		Scenery.broadleaf(_tall, here, p[2])
+		_stands(_tall, here)
+	_keep_off([[2, 14], [13, 14], [1, 14], [1, 13], [14, 14], [1, 10], [14, 13], [0, 5], [0, 7], [0, 6], [13, 7], [15, 7], [14, 6], [2, 6], [1, 5], [14, 9], [15, 6]])
+	for x in SIZE:
+		_keep_off([[x, 0], [x, 1], [x, 2], [x, 3]])  # Among the rocks.
+	# The old fig, and the bough the flying fox has chosen.
+	var fig := Vector3(6.0, 0.9, -14.6)
+	_blocked[Vector2i(13, 9) + _origin] = true
+	var bark := Color("6f5f4e")
+	m.tube([fig, fig + Vector3(-0.1, 2.0, 0), fig + Vector3(-0.8, 3.9, -0.3), BOUGH + Vector3(0.6, 0.10, 0.2), BOUGH + Vector3(-1.2, 0.05, -0.2), BOUGH + Vector3(-2.6, 0.5, -0.3)], [0.46, 0.30, 0.22, 0.14, 0.10, 0.03], bark, 9, 24)
+	for i in 6:
+		var a := i * TAU / 6.0
+		m.tube([fig + Vector3(0, 1.0, 0), fig + Vector3(cos(a) * 0.36, 0.35, sin(a) * 0.36), fig + Vector3(cos(a) * 0.62, -0.35, sin(a) * 0.62)], [0.16, 0.13, 0.08], bark.darkened(0.1), 6, 5)
+	for i in 5:  # Roots let down from the bough.
+		var x := 0.9 + i * 0.62 - 1.2 * float(i > 2)
+		m.tube([BOUGH + Vector3(x, 0.0, 0.1), BOUGH + Vector3(x + 0.05, -1.4 - 0.3 * sin(i * 2.0), 0.15), BOUGH + Vector3(x, -2.3 - 0.5 * sin(i * 2.0), 0.1)], [0.03, 0.025, 0.01], bark.lightened(0.1), 5, 5, func(_u: float, v: float) -> float: return 0.05 * v * v)
+	for i in 9:
+		var a := i * 2.4
+		m.ball(fig + Vector3(-0.9 + cos(a) * (0.6 + 0.2 * i), 5.0 + 0.4 * sin(i * 1.9), -0.3 + sin(a) * (0.5 + 0.13 * i)), Vector3(1.05, 0.55, 0.95), m.vary(Color("2f6b45"), 0.04), 9, 6, 0.1)
+	# What grows here, as it will grow at home.
+	for p: Array in [["banana", 2.4, 13.6, 1.5], ["banana", 12.4, 9.9, 1.35], ["ginger", 1.2, 11.8, 1.25], ["ginger", 14.0, 11.6, 1.3], ["nest_fern", 2.6, 5.4, 1.3], ["nest_fern", 13.2, 12.6, 1.1], ["nest_fern", 9.6, 15.2, 0.9]]:
+		if bare and p[0] != "banana":
+			continue
+		var t := Vector2i(int(p[1]), int(p[2])) + _origin
+		_blocked[t] = true
+		m.xf = Transform3D(Basis(Vector3.UP, m.rng.randf() * TAU).scaled(Vector3.ONE * p[3]), at(t))
+		PlantModels.grown(m, p[0])
+		m.xf = Transform3D()
+	for f: Array in [[-3.2, 4.4, -6.2, 0.9], [2.9, 4.3, -6.1, 0.8], [-5.6, 4.6, -5.6, 1.0], [5.6, 4.5, -5.6, 1.1], [6.0, 2.9, 1.4, 0.7]]:
+		Scenery.fern(m, Vector3(f[0], f[1], f[2]) + o, f[3])
+	for p: Array in [[5, 15], [5, 14], [4, 13], [4, 12], [3, 11], [2, 10], [2, 9], [6, 12]]:
+		_flag(m, at(Vector2i(p[0], p[1]) + _origin))
+	_scatter(m, 38, 2, func(p: Vector3) -> void: Scenery.fern(m, p, m.rng.randf_range(0.5, 0.95)))
+	_scatter(m, 22, 2, func(p: Vector3) -> void: m.tuft(p, 6, 0.45, Color("4f7f4a"), Color("a9cc72"), 0.045))
+	# A stone in the sun, for whoever has been waiting for it, and pads for the frogs.
+	var sunny := _over("water_dragon")
+	m.ball(sunny + Vector3(0, -0.12, 0), Vector3(0.95, 0.36, 0.66), Color("a7a895"), 14, 9, 0.05)
+	for p: Array in [[-2.5, 2.5, 0.40], [-1.5, 1.6, 0.30], [-2.9, 1.2, 0.26], [1.4, 2.6, 0.34], [2.3, 1.7, 0.28], [-3.4, -1.0, 0.36], [-0.4, 2.7, 0.24], [0.4, -0.6, 0.30], [3.6, -1.4, 0.34]]:
+		var at_ := Vector3(p[0], POOL_AT + 0.02, p[1]) + o
+		m.ball(at_, Vector3(p[2], 0.022, p[2]), m.vary(Color("5d9a4c"), 0.05), 12, 4)
+		if p[2] > 0.33:
+			m.daisy(at_ + Vector3(0.05, 0.09, 0), 0.16, Color("f7dbe6"), Color("f6d36b"), 9)
+	_air()
+
+
+## The middle of a tile, on the water.
+func _over(what: String) -> Vector3:
+	var t := spot(what)
+	return Vector3(t.x - 7.5, POOL_AT, t.y - 7.5)
+
+
+## The pool, the fall behind it and the little weir in front are one sheet with its own paint. Red is how near the
+## bank a point is, green how fast it falls, blue how close to the foot of the fall.
+func _water() -> void:
+	var points := PackedVector3Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	var foot := Vector2(FALL.x, FALL.z + 1.5)
+	var wet := func(p: Vector2) -> bool:
+		return tile_height(place, Vector2i(floori(p.x + 8.0), floori(p.y + 8.0))) < 0.55
+	var grid := {}
+	for j in range(2, SIZE * 2 + 1):
+		for i in range(2, SIZE * 2 - 1):
+			var p := Vector2(i * 0.5 - 8.0, j * 0.5 - 8.0 + _origin.y)
+			var near := 0.0
+			for a in 8:
+				for reach: float in [0.3, 0.8, 1.4]:
+					if not wet.call(p + Vector2.from_angle(a * TAU / 8.0) * reach):
+						near = maxf(near, 1.0 - reach / 1.9)
+			grid[Vector2i(i, j)] = points.size()
+			points.append(Vector3(p.x, POOL_AT, p.y))
+			colors.append(Color(near, 0.0, smoothstep(3.4, 0.4, p.distance_to(foot))))
+	for at_: Vector2i in grid:
+		if grid.has(at_ + Vector2i.ONE) and wet.call(Vector2(at_.x * 0.5 - 7.75, at_.y * 0.5 - 7.75 + _origin.y)):
+			var a: int = grid[at_]
+			var b: int = grid[at_ + Vector2i(1, 0)]
+			var c: int = grid[at_ + Vector2i(0, 1)]
+			var d: int = grid[at_ + Vector2i.ONE]
+			indices.append_array([a, b, c, b, d, c])
+	for sheet: Array in [[FALL, 1.05, foot.y + 0.25, POOL_AT, 12], [Vector3(0.5, POOL_AT, -8.0), 1.5, -7.72, -0.05, 3]]:
+		var from := points.size()
+		for j in sheet[4] + 1:
+			var v: float = float(j) / sheet[4]
+			for i in 7:
+				var u := i / 6.0 * 2.0 - 1.0
+				var over := pow(v, 0.55)
+				points.append(Vector3(sheet[0].x + u * sheet[1] * (1.0 + 0.25 * v), lerpf(sheet[0].y, sheet[3], v * v * 0.8 + v * 0.2), lerpf(sheet[0].z, sheet[2], over) - 0.10 * u * u))
+				colors.append(Color(absf(u), 1.0, v))
+		for j in sheet[4]:
+			for i in 6:
+				var a: int = from + j * 7 + i
+				indices.append_array([a, a + 1, a + 7, a + 1, a + 8, a + 7])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_pool = ShaderMaterial.new()
+	_pool.shader = load("res://look/shaders/pool.gdshader")
+	_pool.set_shader_parameter("brush", _look.brush)
+	var node := MeshInstance3D.new()
+	node.name = "ground_water"
+	node.mesh = mesh
+	node.material_override = _pool
+	node.set_meta("no_shadow", true)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+
+## Drops that go up, and fireflies after dark: one draw each, and nothing at all when there are none.
+func _air() -> void:
+	_rain = _swarm(150, 0.0, 6.2)
+	_flies = _swarm(26, 1.0, 1.6)
+	_rain.visible = false
+
+
+func _swarm(count: int, glow: float, high: float) -> MultiMeshInstance3D:
+	var drop := SphereMesh.new()
+	drop.radius = 0.034
+	drop.height = 0.068
+	drop.radial_segments = 6
+	drop.rings = 3
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_custom_data = true
+	many.mesh = drop
+	many.instance_count = count
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5 + count
+	for i in count:
+		var p := Vector3(0, POOL_AT, 0)
+		for go in 30:
+			p.x = rng.randf_range(-5.6, 5.0) if glow < 0.5 else rng.randf_range(-7.0, 7.0)
+			p.z = rng.randf_range(-21.0, -12.6) if glow < 0.5 else rng.randf_range(-20.0, -9.0)
+			if glow > 0.5 or tile_height(place, Vector2i(floori(p.x + 8.0), floori(p.z + 8.0))) < 0.0:
+				break
+		many.set_instance_transform(i, Transform3D(Basis(), p))
+		many.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), rng.randf()))
+	var paint := ShaderMaterial.new()
+	paint.shader = load("res://look/shaders/air.gdshader")
+	paint.set_shader_parameter("glow", glow)
+	paint.set_shader_parameter("high", high)
+	var node := MultiMeshInstance3D.new()
+	node.name = "ground_air"
+	node.multimesh = many
+	node.material_override = paint
+	node.custom_aabb = AABB(Vector3(-8, 0, -24), Vector3(16, 8, 16))
+	node.set_meta("no_shadow", true)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	return node
+
+
+## Rain, going up. It starts slowly, lasts most of a minute and thins out again.
+func start_rain(seconds := 46.0) -> void:
+	_rain_left = seconds
+	_rain.set_meta("whole", seconds)
+
+
+func is_raining() -> bool:
+	return _rain_left > 0.0
+
+
+## Fireflies give the bank a little light.
+func lamps() -> Array[Vector4]:
+	var out: Array[Vector4] = []
+	for p: Vector3 in [Vector3(-3.6, 1.3, -11.5), Vector3(4.2, 1.4, -12.0), Vector3(-4.8, 1.8, -16.5)]:
+		var w := global_transform * p
+		out.append(Vector4(w.x, w.y, w.z, 0.42))
+	return out
 
 
 func _dress_washing_cove(m: MeshKit) -> void:
@@ -307,8 +596,7 @@ func show_pickups(spots: Array) -> void:
 	for i in spots.size():
 		var node := Node3D.new()
 		add_child(node)
-		var t: Array = SPOTS[place].pickups[i % SPOTS[place].pickups.size()]
-		node.position = at(Vector2i(t[0], t[1]))
+		node.position = at(pickup_tile(i))
 		node.rotation.y = i * 1.7
 		_look.put(Scenery.pickup(spots[i].kind.get_slice(":", 0)), node)
 		node.visible = not spots[i].taken
@@ -364,7 +652,7 @@ static func _star() -> MeshInstance3D:
 
 func pickup_tile(i: int) -> Vector2i:
 	var t: Array = SPOTS[place].pickups[i % SPOTS[place].pickups.size()]
-	return Vector2i(t[0], t[1])
+	return Vector2i(t[0], t[1]) + _origin
 
 
 ## The people, animals and marks that depend on what the player has done.
@@ -392,7 +680,34 @@ func show_life(sim: Sim) -> void:
 		if "s_teapot" in sim.state.secrets:
 			m.ball(Vector3(0, 0.0, 0), Vector3(0.34, 0.03, 0.30), Color("caa873"), 10, 4)
 		_look.put(m, _ring)
+	if place == "green_pool":
+		_add_animal("water_dragon", CreatureModels.water_dragon(_look))
+		animals.water_dragon.position = _over("water_dragon") + Vector3(0, 0.20, 0)
+		animals.water_dragon.rotation.y = 2.3
+		_add_animal("flying_fox", CreatureModels.flying_fox(_look))
+		animals.flying_fox.position = BOUGH
+		animals.flying_fox.rotation.y = 0.4
+		var frogs := Node3D.new()
+		for p: Vector3 in [Vector3(0, 0.03, 0), Vector3(1.0, 0.03, -0.9)]:
+			var frog := CreatureModels.frog(_look)
+			frog.position = p
+			frogs.add_child(frog)
+		_add_animal("pool_frogs", frogs)
+		frogs.position = _over("pool_frogs")
+		_show_steps("s_steps" in sim.state.secrets)
 	if place == "river_mouth":
+		if _hung:
+			_hung.queue_free()
+			_hung = null
+		if "s_hook" in sim.state.secrets:
+			var h := MeshKit.new(3)
+			var iron := Color("4b3f3a")
+			h.stick(Vector3(0, 0, 0), Vector3(0, -0.12, 0), 0.015, iron, 5)
+			h.tube([Vector3(0, -0.10, 0), Vector3(0, -0.20, 0)], [0.05, 0.19], iron, 8, 1)
+			h.box(Vector3(0, -0.62, 0), Vector3(0.32, 0.05, 0.32), iron)
+			h.glow = 1.0
+			h.ball(Vector3(0, -0.41, 0), Vector3(0.14, 0.20, 0.14), Color("fff0c0"), 10, 7)
+			_hung = _look.put(h, self, HOOK + Vector3(0, 0.10, 0.12))
 		_add_animal("tree_frog", CreatureModels.frog(_look))
 		animals.tree_frog.scale = Vector3.ONE * 1.5
 		var moths := Node3D.new()
@@ -413,6 +728,34 @@ func show_life(sim: Sim) -> void:
 		glass.glow = 1.0 if lit == "lit" else 0.0
 		glass.ball(Vector3.ZERO, Vector3(0.14, 0.22, 0.14), Color("fff0c0") if lit == "lit" else Color("7d8a88"), 9, 7)
 		_lamp_glow = _look.put(glass, self, lamp_position())
+
+
+## The fern on the bank stirs by itself until it is moved aside. Then there are steps, and they go on under the water.
+func _show_steps(found: bool) -> void:
+	if _fern:
+		_fern.queue_free()
+	_fern = Node3D.new()
+	add_child(_fern)
+	_fern.position = at(spot("secret")) + Vector3(0.18, 0, 0)
+	_blocked[spot("secret")] = true
+	var m := MeshKit.new(12)
+	for i in 14:
+		var a := i * TAU / 14.0
+		m.blade(Vector3.ZERO, Vector3(cos(a), 1.0 if i % 2 else 0.6, sin(a)) * 0.82, 0.17, Color("2f7a48"), m.vary(Color("b8dd6e")), 0.3, 0.03)
+	_look.put(m, _fern).name = "leaves"
+	_pool.set_shader_parameter("steps", Vector4(-3.45, _over("secret").z, 1.0, 0.0) if found else Vector4.ZERO)
+	if found:
+		var s := MeshKit.new(13)
+		for i in 4:
+			s.box(Vector3(0.62 + i * 0.36, -0.20 - i * 0.20, 0), Vector3(0.40, 0.22, 0.92), Color("b9b6a4"), Vector3.ZERO, 0.02)
+		_look.put(s, _fern)
+		_fern.get_node("leaves").position = Vector3(-0.42, 0, -0.18)
+		_fern.get_node("leaves").rotation = Vector3(-0.25, 0, 0.55)
+
+
+## Its own middle, for telling whether it was touched.
+func animal_middle(id: String) -> Vector3:
+	return animals[id].global_position + Vector3(0, {"hawk_moths": 1.2, "flying_fox": -0.45}.get(id, 0.3), 0)
 
 
 func _add_animal(id: String, node: Node3D) -> void:
@@ -452,6 +795,31 @@ func animate(time: float, dt: float, watcher: Vector3) -> void:
 			"hawk_moths":
 				for i in node.get_child_count():
 					fly_moth(node.get_child(i), time, i, 0.8, Vector3(0, 1.2, 0))
+			"water_dragon":
+				# One slow push-up for anyone who comes near, and then no more for a while.
+				_push -= dt
+				if _push <= -6.0 and watcher.distance_to(node.position) < 6.0 and _look.night < 0.5:
+					_push = CreatureModels.PUSH_UP
+				CreatureModels.push_up(node, _push)
+			"flying_fox":
+				CreatureModels.hang(node, time, _look.night > 0.3)
+			"pool_frogs":
+				for i in node.get_child_count():
+					node.get_child(i).get_node("throat").scale = Vector3.ONE * (1.0 + 0.9 * maxf(0.0, sin(time * 3.0 + i * 1.7)))
+	if _fern and _pool.get_shader_parameter("steps").z == 0.0:
+		var stir := maxf(0.0, sin(time * 0.9)) * sin(time * 13.0)
+		_fern.rotation = Vector3(0.10 * stir, 0, 0.13 * stir)
+	if _rain:
+		_rain_left = maxf(0.0, _rain_left - dt)
+		var whole: float = _rain.get_meta("whole", 46.0)
+		var much := smoothstep(0.0, 6.0, whole - _rain_left) * smoothstep(0.0, 8.0, _rain_left)
+		_rain.visible = _rain_left > 0.0
+		_flies.visible = _look.night > 0.05
+		_pool.set_shader_parameter("rain", much)
+		_rain.material_override.set_shader_parameter("amount", much)
+		_flies.material_override.set_shader_parameter("amount", _look.night)
+	if inland:
+		inland.animate(time, dt, watcher)
 	for person: PersonModel in people.values():
 		person.step(dt, false)
 		var d := watcher - person.position

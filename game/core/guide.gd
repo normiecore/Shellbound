@@ -31,7 +31,8 @@ static func _add(out: Array, id: String, at: String, words := {}, more := {}) ->
 
 
 static func _ashore(sim: Sim, out: Array) -> void:
-	var place: String = sim.state.crab.place
+	var place := sim.here()
+	var pool := sim.content.inland_of(place)
 	var lying := left_lying(sim, place)
 	var got: int = sim.state.places[place].spots.size() - lying
 	var short := enough(sim, place) - got
@@ -47,7 +48,11 @@ static func _ashore(sim: Sim, out: Array) -> void:
 		_add(out, "gather", "pickup", {}, gather)
 	if place == "long_sand" and (short <= 0 or sim.seen("made")) and "s_teapot" not in sim.state.secrets:
 		_add(out, "ring", "secret")
-	_add(out, "climb", "crab")
+	if pool != "" and not sim.been_to(pool):
+		_add(out, "pool", "path")
+	if place == "green_pool" and "s_steps" not in sim.state.secrets:
+		_add(out, "fern", "secret")
+	_add(out, "back" if sim.walked_in != "" else "climb", "crab")
 	if short <= 0 and lying > 0:
 		_add(out, "extra", "pickup")
 
@@ -116,8 +121,12 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 		var here: Dictionary = sim.state.places.get(place, {})
 		if here.is_empty() or int(here.get("visits", 0)) == 0:
 			_add(out, "new_beach", "beach", {"place": sim.content.name_of(place)})
+		elif sim.content.inland_of(place) != "" and not sim.been_to(sim.content.inland_of(place)):
+			_add(out, "pool_home", "beach")
 		elif here.spots.size() - left_lying(sim, place) < enough(sim, place) or now >= float(here.refills_utc):
 			_add(out, "beach", "beach", {"place": sim.content.name_of(place)})
+		if place == "river_mouth" and sim.seen("made") and sim.content.secrets.has("s_hook") and "s_hook" not in sim.state.secrets and int(here.get("visits", 0)) > (0 if sim.seen("hook") else 1):
+			_add(out, "hook", "hook")
 	if sim.seen("planted") and not sim.state.bag.seeds.is_empty():
 		_add(out, "plant", "satchel", _seed_words(sim))
 	if sim.seen("made"):
@@ -144,8 +153,9 @@ static func next_to_make(sim: Sim) -> String:
 
 
 static func _later(sim: Sim, now: float, out: Array) -> void:
-	for id: String in ["tree_frog", "hawk_moths"]:
-		if sim.creature_step(id) == "" and not sim.needs_met(id) and (sim.state.places.has("river_mouth") or id == "tree_frog" and sim.seen("nudged")):
+	for id: String in ["tree_frog", "hawk_moths", "water_dragon", "flying_fox"]:
+		var met: bool = sim.been_to("green_pool") if id in ["water_dragon", "flying_fox"] else sim.state.places.has("river_mouth") or id == "tree_frog" and sim.seen("nudged")
+		if sim.creature_step(id) == "" and not sim.needs_met(id) and met:
 			var got := creature_parts(sim, id)
 			_add(out, id, "player", {}, {"have": got[0], "need": got[1]})
 	if sim.seen("made") and not sim.seen("lifted"):
@@ -220,8 +230,12 @@ static func chat(sim: Sim, now: float) -> Array:
 	var out := []
 	if not sim.seen("made"):
 		return out
-	for id: String in ["tree_frog", "hawk_moths"]:
-		if sim.creature_step(id) == "" and not sim.needs_met(id):
+	if sim.been_to("river_mouth") and not sim.been_to("green_pool"):
+		out.append({"id": "pool", "words": {}})
+	elif sim.creature_step("tree_frog") == "settled" and not sim.state.wonders.has("rising_rain"):
+		out.append({"id": "rain", "words": {}})
+	for id: String in ["tree_frog", "hawk_moths", "water_dragon", "flying_fox"]:
+		if sim.creature_step(id) == "" and not sim.needs_met(id) and (id in ["tree_frog", "hawk_moths"] or sim.been_to("green_pool")):
 			var got := creature_parts(sim, id)
 			if got[0] > 0:
 				out.append({"id": id, "words": {"have": got[0], "need": got[1]}})

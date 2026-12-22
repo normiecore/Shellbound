@@ -12,6 +12,8 @@ var sim: Sim
 var things := {}  ## uid to node
 var animals := {}
 var bartle: PersonModel
+var _basking := -1  ## The flat stone the water dragon has taken.
+var _push := 0.0
 var _look: Look
 var _shown := {}
 var _crusts := {}
@@ -332,6 +334,11 @@ func show_animals() -> void:
 			"hawk_moths":
 				for i in mini(count, 3):
 					node.add_child(CreatureModels.moth(_look))
+			"water_dragon":
+				node.add_child(CreatureModels.water_dragon(_look))
+				node.scale = Vector3.ONE * 0.92
+			"flying_fox":
+				node.add_child(CreatureModels.flying_fox(_look))
 		animals[id] = node
 	if bartle:
 		bartle.queue_free()
@@ -367,8 +374,46 @@ func _parade() -> Vector3:
 	return Vector3(0, TOP.terrace_1, 2)
 
 
+## The dragon keeps to one stone, away from anybody's feet, with its tail where there is room for it.
+func _bask(node: Node3D, watcher: Vector3) -> void:
+	if not is_basking_on(_basking) or not things.has(_basking):
+		var far := -1.0
+		_basking = -1
+		for item: Dictionary in sim.state.home.items:
+			if item.id == "flat_stone" and things.has(int(item.uid)) and not _batch.held.has(int(item.uid)):
+				var gap := rest_of(item).origin.distance_to(watcher)
+				if gap > far:
+					far = gap
+					_basking = int(item.uid)
+	node.visible = _basking >= 0
+	if _basking < 0:
+		return
+	var tile := Sim.tile_of(sim.by_uid(_basking))
+	node.position = things[_basking].position + Vector3(0, 0.17, 0)
+	for d: Vector2i in [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, 1)]:
+		var tail := tile + d
+		if sim.terrace_of(tail) == sim.terrace_of(tile) and sim.plant_at(tail).is_empty() and sim.item_at(tail).is_empty():
+			node.rotation.y = atan2(-d.x, -d.y)
+			return
+
+
+func is_basking_on(uid: int) -> bool:
+	return uid >= 0 and uid == _basking and animals.has("water_dragon")
+
+
+## Where the flying fox holds on: the end of the bar at one end of the washing line.
+func _roost() -> Transform3D:
+	for item: Dictionary in sim.state.home.items:
+		if item.id == "washing_line" and things.has(int(item.uid)):
+			var line: Node3D = things[int(item.uid)]
+			return line.transform * Transform3D(Basis(), Vector3(1.38, 1.557, 0.21))
+	return Transform3D(Basis(), Vector3(0, -99, 0))
+
+
 func animal_middle(id: String) -> Vector3:
 	var node: Node3D = animals[id]
+	if id == "flying_fox":
+		return node.global_transform * Vector3(0, -0.4, 0)
 	return node.global_transform * (Vector3(0, 0.3, 0) if node.get_child_count() == 1 or id == "crablets" else node.get_child(0).position)
 
 
@@ -406,5 +451,14 @@ func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_movi
 						moth.rotation = Vector3(-PI * 0.5, 0, 0)
 						moth.get_node("wing_l").rotation.z = 0.5
 						moth.get_node("wing_r").rotation.z = -0.5
+			"water_dragon":
+				_bask(node, watcher)
+				_push -= dt
+				if _push <= -14.0 and not night and watcher.distance_to(node.position) < 4.0:
+					_push = CreatureModels.PUSH_UP
+				CreatureModels.push_up(node.get_child(0), _push)
+			"flying_fox":
+				node.transform = _roost()
+				CreatureModels.hang(node.get_child(0), time, night)
 	if bartle:
 		bartle.step(dt, false)

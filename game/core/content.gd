@@ -39,6 +39,19 @@ func neighbours(place: String) -> Array:
 	return places[place].neighbours.filter(func(id: String) -> bool: return places.has(id))
 
 
+## The places the crab stops at. The others are reached on foot from one of these.
+func landings() -> Array:
+	return places.keys().filter(func(id: String) -> bool: return not places[id].has("walk_in_from"))
+
+
+## The place further in from a landing, or "".
+func inland_of(landing: String) -> String:
+	for id: String in places:
+		if places[id].get("walk_in_from", "") == landing:
+			return id
+	return ""
+
+
 func size_of(id: String, turn: int) -> Vector2i:
 	var size: Array = objects.get(id, {}).get("size", [1, 1])
 	return Vector2i(int(size[1]), int(size[0])) if turn % 2 else Vector2i(int(size[0]), int(size[1]))

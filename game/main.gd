@@ -312,7 +312,7 @@ func _process(dt: float) -> void:
 	_animate_drops(dt)
 	_guide()
 	_label_things()
-	sound.set_scene(shore.place if shore else "sea", light_now(), crab_is_moving())
+	sound.set_scene(ashore.part().place if shore else "sea", light_now(), crab_is_moving())
 
 
 func time() -> float:
@@ -461,7 +461,7 @@ func _aim_view(dt: float) -> void:
 		var there := middle.lerp(person.global_position, clampf(1.5 - view.zoom, 0.5, 1.0))
 		view.follow(dt, crab.yaw(), there + Vector3(0, 0.4, 0))
 	view.pace = lerpf(view.pace, 2.2, 1.0 - exp(-dt * 0.8))
-	look.keep_clear(view.position, shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO, view.shot == "shore")
+	look.keep_clear(view.position, shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO, view.shot in ["shore", "pool"])
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - dt)
 		view.position += Vector3(sin(_time * 31.0), sin(_time * 37.0 + 1.0), 0) * 0.07 * minf(_shake, 1.0)
@@ -498,6 +498,11 @@ func _lamps() -> Array[Vector4]:
 	if shore and shore.place == "river_mouth" and sim.state.choices.get("c_lamp") == "lit":
 		var p := shore.transform * shore.lamp_position()
 		out.append(Vector4(p.x, p.y, p.z, 1.6))
+	if sim.state.crab.place == "river_mouth" and "s_hook" in sim.state.secrets:
+		var p: Vector3 = ashore.land().transform * (Shore.HOOK + Vector3(0, -0.3, 0.12))
+		out.append(Vector4(p.x, p.y, p.z, 1.2))
+	if shore and shore.inland:
+		out.append_array(shore.inland.lamps())
 	if shore and shore.place == "washing_cove":
 		for t: Vector2i in [Vector2i(2, 7), Vector2i(12, 8), Vector2i(8, 15)]:
 			var p := shore.transform * (shore.at(t) + Vector3(0, 1.0, 0))
@@ -542,7 +547,7 @@ func open_at_home(tile: Vector2i) -> bool:
 	if sim.terrace_of(tile) == "":
 		return false
 	var item := sim.item_at(tile)
-	return (item.is_empty() or item.id == "flat_stone") and sim.plant_at(tile).is_empty()
+	return (item.is_empty() or item.id == "flat_stone" and not home.is_basking_on(int(item.uid))) and sim.plant_at(tile).is_empty()
 
 
 func free_tile_near(tile: Vector2i) -> Vector2i:
@@ -743,6 +748,8 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	if travel.eye_gap(at) < (Travel.EYE_REACH if thing.is_empty() else 36.0):
 		travel.go()
+		return
+	if thing.is_empty() and ashore.touch_hook(at):
 		return
 	if person.action == "" and screen_gap(person.global_position + Vector3(0, 0.9, 0), at) < 24.0:
 		view.recentre()
@@ -1053,7 +1060,10 @@ func _on_happened(kind: String, id: String) -> void:
 			sound.play("rumble")
 			hud.say("%s rubs its shell on a rock. Old crust falls away, and there is more room." % sentence_name(), 6.0)
 		"wonder":
-			_start_whale()
+			if id == "rising_rain":
+				ashore.rain()
+			else:
+				_start_whale()
 
 
 func _start_whale() -> void:

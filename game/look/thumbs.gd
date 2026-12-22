@@ -20,6 +20,8 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 	jobs.satchel = [[_satchel_mesh()], 1.0, 0.8]
 	jobs.settings = [[_notebook_mesh()], 0.85, 0.35]
 	jobs.s_teapot = [[_teapot_mesh()], 0.95, 0.5]
+	jobs.s_steps = [[_tile_mesh()], 0.95, 0.3]
+	jobs.s_hook = [[_glass_mesh()], 0.95, 0.7]
 	var views := {}
 	for key: String in jobs:
 		views[key] = _stage(look, parent, jobs[key][0], jobs[key][1], jobs[key][2])
@@ -73,6 +75,33 @@ static func _teapot_mesh() -> ArrayMesh:
 	m.ball(Vector3(0, 0.53, 0), 0.04, Color("d9694a"), 7, 5)
 	m.tube([Vector3(0.22, 0.22, 0), Vector3(0.38, 0.30, 0), Vector3(0.46, 0.44, 0)], [0.07, 0.05, 0.035], glaze, 7, 6)
 	m.tube([Vector3(-0.22, 0.36, 0), Vector3(-0.42, 0.34, 0), Vector3(-0.40, 0.16, 0), Vector3(-0.24, 0.12, 0)], [0.03, 0.03, 0.03, 0.03], glaze.darkened(0.1), 6, 10)
+	return m.mesh()
+
+
+## A worn stone tile with a small crab and its house scratched into it.
+static func _tile_mesh() -> ArrayMesh:
+	var m := MeshKit.new(6)
+	var mark := Color("4f5a5a")
+	m.box(Vector3(0, 0.09, 0), Vector3(0.78, 0.14, 0.62), Color("b9b6a4"), Vector3.ZERO, 0.03)
+	m.ball(Vector3(0, 0.155, 0.08), Vector3(0.20, 0.02, 0.11), mark, 14, 4)
+	m.box(Vector3(0, 0.162, -0.08), Vector3(0.17, 0.02, 0.13), mark)
+	m.tube([Vector3(-0.14, 0.17, -0.13), Vector3(0, 0.17, -0.25), Vector3(0.14, 0.17, -0.13)], [0.02, 0.02, 0.02], mark, 5, 2)
+	for s: float in [-1.0, 1.0]:
+		m.tube([Vector3(s * 0.17, 0.165, 0.06), Vector3(s * 0.29, 0.165, 0.0), Vector3(s * 0.26, 0.165, -0.10)], [0.02, 0.02, 0.028], mark, 5, 6)
+		for i in 2:
+			m.stick(Vector3(s * (0.09 + 0.07 * i), 0.165, 0.15), Vector3(s * (0.13 + 0.09 * i), 0.165, 0.24), 0.014, mark, 4)
+	return m.mesh()
+
+
+## One pane from an old lamp.
+static func _glass_mesh() -> ArrayMesh:
+	var m := MeshKit.new(7)
+	var lead := Color("4b4a4a")
+	m.box(Vector3(0, 0.36, 0), Vector3(0.44, 0.60, 0.03), Color("f2b45e"))
+	m.box(Vector3(-0.10, 0.44, 0.018), Vector3(0.05, 0.34, 0.01), Color("ffe6b0"), Vector3(0, 0, -0.3))
+	for s: float in [-1.0, 1.0]:
+		m.box(Vector3(s * 0.23, 0.36, 0), Vector3(0.05, 0.68, 0.07), lead)
+		m.box(Vector3(0, 0.36 + s * 0.32, 0), Vector3(0.50, 0.05, 0.07), lead)
 	return m.mesh()
 
 

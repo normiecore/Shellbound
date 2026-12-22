@@ -16,6 +16,7 @@ var riding := false
 var _run := 0  ## Goes up when a trip is cut short, so an old one knows to stop.
 var _down := 0.0  ## How far the claw has come down, 0 to 1.
 var _dressed := ""
+var _behind := true  ## The place further in is still far off, and drawn without shadows.
 var _left := 0  ## Things still lying about.
 var _lying := 0.0  ## Seconds since one was picked up.
 
@@ -25,7 +26,7 @@ func _init(main: Node) -> void:
 
 
 func build() -> void:
-	for id: String in game.content.places:
+	for id: String in game.content.landings():
 		var shore := Shore.new()
 		game.add_child(shore)
 		shore.build(game.look, id)
@@ -37,12 +38,19 @@ func land() -> Shore:
 	return shores[game.sim.state.crab.place]
 
 
+## The place the player is standing in: the beach, or what lies further in.
+func part() -> Shore:
+	var shore: Shore = game.shore
+	return shore.inland if shore and shore.inland and game.sim.walked_in != "" else shore
+
+
 ## Puts out what is lying about and who is there. Called when the crab arrives and when the player steps off.
 func dress() -> void:
 	var place: String = game.sim.state.crab.place
 	_dressed = place
-	land().show_pickups(game.sim.pickups(place, game.clock.now()))
-	land().show_life(game.sim)
+	for shore: Shore in land().parts():
+		shore.show_pickups(game.sim.pickups(shore.place, game.clock.now()))
+		shore.show_life(game.sim)
 	land().set_far(game.shore == null)
 
 
@@ -53,14 +61,49 @@ func step(dt: float) -> void:
 	if not game.sim.is_walking() and _dressed != game.sim.state.crab.place:
 		dress()
 	if land().visible:
-		var left := Guide.left_lying(game.sim, land().place) if game.shore else 0
+		var left := Guide.left_lying(game.sim, part().place) if game.shore else 0
 		_lying = _lying + dt if left == _left else 0.0
 		_left = left
-		land().glimmer(game.time(), _lying if left > 0 else 0.0)
+		for shore: Shore in land().parts():
+			shore.glimmer(game.time(), _lying if left > 0 and shore == part() else 0.0)
 		land().animate(game.time(), dt, game.person.position if game.shore else Vector3(99, 0, 99))
+	if game.mode == game.Mode.SHORE and land().inland:
+		var y: int = game.walker.tile.y
+		if (y > 4) != _behind:
+			_behind = y > 4
+			land().inland.set_far(_behind)
+		if game.sim.walked_in == "" and y < -1:
+			_walk_in()
+		elif game.sim.walked_in != "" and y >= 0:
+			game.sim.walk_out()
+			game.view.reframe("shore")
 	if riding:
 		game.person.global_position = game.crab.on_claw(STAND)
 		game.person.global_rotation = Vector3(0, game.crab.yaw(), 0)
+
+
+## Over the edge between a beach and the place behind it. The view comes round to face the way they are going.
+func _walk_in() -> void:
+	var first: bool = game.sim.walk_in(game.clock.now())
+	game.view.reframe("pool")
+	if first:
+		game.hud.say(game.words.arrive[game.sim.walked_in], 4.5)
+		game.nipper.later(game.words.nipper.pool)
+		game.sound.play("arrive")
+	game.save()
+
+
+## Rain that goes up. It waits until the player has had a look round.
+func rain() -> void:
+	await _wait(6.0)
+	if game.shore == null or game.shore.inland == null:
+		return
+	game.shore.inland.start_rain()
+	game.sound.shimmer(40.0)
+	await _wait(4.0)
+	if game.sim.walked_in != "":
+		game.hud.say(game.words.rain, 6.0)
+		game.nipper.later(game.words.nipper.rain)
 
 
 ## The crab's place and heading, part of the way in to the beach.
@@ -114,6 +157,7 @@ func go_down() -> void:
 	game.set_mode(game.Mode.MOVING)
 	dress()
 	land().set_far(false)
+	_behind = false
 	game.walker.go([game.free_tile_near(Vector2i(0, 5))] as Array[Vector2i], false, func() -> void: person.rotation.y = 0.0)
 	crab.settling = 2.2
 	crab.sit = 0.75
@@ -188,7 +232,8 @@ func go_up() -> void:
 	game.hud.close()
 	game.hud.hush()
 	game.set_mode(game.Mode.MOVING)
-	game.view.shot = "shore"
+	game.sim.walk_out()
+	game.view.reframe("shore")
 	game.sound.play("crab")
 	crab.settling = 2.2
 	crab.sit = 0.75
@@ -320,53 +365,109 @@ func beach_middle() -> Vector3:
 func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	var shore: Shore = game.shore
 	var sim: Sim = game.sim
-	var spots: Array = sim.state.places[shore.place].spots
 	var best: float = game.REACH
 	var pick := -1
-	for i in spots.size():
-		var gap: float = game.screen_gap(shore.pickup_nodes[i].global_position + Vector3(0, 0.15, 0), at)
-		if not spots[i].taken and gap < best:
-			best = gap
-			pick = i
+	var there: Shore
+	for area: Shore in shore.parts():
+		var spots: Array = sim.state.places[area.place].spots
+		for i in spots.size():
+			var gap: float = game.screen_gap(area.pickup_nodes[i].global_position + Vector3(0, 0.15, 0), at)
+			if not spots[i].taken and gap < best:
+				best = gap
+				pick = i
+				there = area
 	# The nearest thing to the touch wins, so a shell lying beside someone doesn't get in the way of talking.
-	var hidden: bool = shore.place == "long_sand" and "s_teapot" not in sim.state.secrets
+	var secret: Shore  ## Whichever part has one that is still to be found and lies under this touch.
+	for area: Shore in shore.parts():
+		if Shore.SECRETS.has(area.place) and Shore.SECRETS[area.place] not in sim.state.secrets and _secret_gap(area, at) < game.REACH * 1.2:
+			secret = area
 	if pick >= 0:
 		var others := INF
 		for who: String in shore.people:
 			others = minf(others, game.screen_gap(shore.people[who].global_position + Vector3(0, 0.8, 0), at))
-		if hidden:
-			others = minf(others, game.screen_gap(shore.transform * shore.at(shore.spot("secret")), at))
+		if secret:
+			others = minf(others, _secret_gap(secret, at))
 		if others < best:
 			pick = -1
 	if pick >= 0:
-		game.walker.go([shore.pickup_tile(pick)] as Array[Vector2i], true, _take.bind(pick))
+		game.walker.go([there.pickup_tile(pick)] as Array[Vector2i], true, _take.bind(there, pick))
 		return
-	if game.nipper.touched_by(at):
+	# He waits beside what he is pointing out, and must not be in its way.
+	if game.nipper.touched_by(at) and not (secret and _secret_gap(secret, at) < game.screen_gap(game.nipper.head(), at)):
 		game.nipper.ask()
 		return
 	for who: String in shore.people:
 		if game.screen_gap(shore.people[who].global_position + Vector3(0, 0.8, 0), at) < game.REACH * 1.2:
 			game.walker.go([shore.spot(who)] as Array[Vector2i], true, func() -> void: talk_to_bartle([]))
 			return
-	for id: String in shore.animals:
-		if game.screen_gap(shore.animals[id].global_position + Vector3(0, 0.3 if id != "hawk_moths" else 1.2, 0), at) < game.REACH * 1.2:
-			var lines: Array = game.words.creatures_ashore[id]
-			var looks := int(sim.state.places[shore.place].get("looks", 0))
-			game.hud.say(lines[looks % lines.size()])
-			sim.state.places[shore.place].looks = looks + 1
-			game.sound.play("chirp")
-			return
-	if hidden and game.screen_gap(shore.transform * shore.at(shore.spot("secret")), at) < game.REACH:
-		game.walker.go([shore.spot("secret")] as Array[Vector2i], true, _dig)
+	for area: Shore in shore.parts():
+		for id: String in area.animals:
+			if game.screen_gap(area.animal_middle(id), at) < game.REACH * 1.2:
+				var lines: Array = game.words.creatures_ashore[id]
+				var looks := int(sim.state.places[area.place].get("looks", 0))
+				game.hud.say(lines[looks % lines.size()])
+				sim.state.places[area.place].looks = looks + 1
+				game.sound.play("chirp")
+				return
+	if secret:
+		game.walker.go([secret.spot("secret")] as Array[Vector2i], true, _find.bind(secret))
 		return
 	var hit := _tile_under(origin, ray)
+	if shore.place == "river_mouth" and hook_gap(at) < game.REACH:
+		game.hud.say(game.words.hook.lit if "s_hook" in sim.state.secrets else game.words.hook.below, 5.0)
+		sim.mark_seen("hook")
+		return
 	if crab_along(origin, ray) < hit[1]:
 		go_up()
 	elif hit[0] != null:
 		game.sound.play("step")
 		game.walker.go([hit[0]] as Array[Vector2i], not shore.can_walk(hit[0]))
+	elif sim.walked_in != "" and ray.y < 0.0:
+		game.sound.effect("water", 1.3, 0.5)
 	else:
 		look_for_crab()
+
+
+func _secret_gap(area: Shore, at: Vector2) -> float:
+	return game.screen_gap(area.global_transform * (area.at(area.spot("secret")) + Vector3(0, 0.3 if area.place == "green_pool" else 0.0, 0)), at)
+
+
+## How far a touch is from the lamp hook on the dead tree.
+func hook_gap(at: Vector2) -> float:
+	return game.screen_gap(shores.river_mouth.transform * Shore.HOOK, at)
+
+
+## The place in the garden nearest to the hook, while the crab rests beside it.
+func hook_tile() -> Vector2i:
+	var hook: Vector3 = game.home.to_local(shores.river_mouth.transform * Shore.HOOK)
+	var best := Vector2i(5, 4)
+	var near_to := INF
+	for x in 6:
+		for y in 6:
+			var gap: float = game.home.tile_middle(Vector2i(x, y)).distance_to(hook)
+			if gap < near_to and game.open_at_home(Vector2i(x, y)):
+				near_to = gap
+				best = Vector2i(x, y)
+	return best
+
+
+## A touch on the hook from the garden, where it is level with a front door. Returns whether there was one to touch.
+func touch_hook(at: Vector2) -> bool:
+	var sim: Sim = game.sim
+	if game.crab_is_moving() or sim.state.crab.place != "river_mouth" or not sim.content.secrets.has("s_hook") or hook_gap(at) > game.REACH * 1.2:
+		return false
+	if "s_hook" in sim.state.secrets:
+		game.hud.say(game.words.hook.lit, 4.0)
+		return true
+	game.walker.go([hook_tile()] as Array[Vector2i], false, func() -> void:
+		var hook: Vector3 = game.home.to_local(shores.river_mouth.transform * Shore.HOOK)
+		var way: Vector3 = hook - game.person.position
+		game.person.rotation.y = atan2(way.x, way.z)
+		game.person.action = "pick"
+		await _wait(0.8)
+		game.person.action = ""
+		_found("s_hook", shores.river_mouth))
+	return true
 
 
 ## A touch on the water brings the view round to where the crab is waiting.
@@ -384,7 +485,7 @@ func _tile_under(origin: Vector3, ray: Vector3) -> Array:
 	var found: Variant = null
 	if d.y >= 0.0:
 		return [null, INF]
-	for y in Shore.SIZE:
+	for y in range(-Shore.SIZE if shore.inland else 0, Shore.SIZE):
 		for x in Shore.SIZE:
 			var h := Shore.tile_height(shore.place, Vector2i(x, y))
 			if h < 0.0:
@@ -397,32 +498,40 @@ func _tile_under(origin: Vector3, ray: Vector3) -> Array:
 	return [found, near_to]
 
 
-func _take(index: int) -> void:
+func _take(area: Shore, index: int) -> void:
 	game.person.action = "pick"
 	await _wait(0.35)
 	game.person.action = ""
 	if game.shore == null:
 		return
-	var kind: String = game.sim.take(game.shore.place, index)
+	var kind: String = game.sim.take(area.place, index)
 	if kind == "":
 		return
-	var node: Node3D = game.shore.pickup_nodes[index]
+	var node: Node3D = area.pickup_nodes[index]
 	game.into_satchel(node, node.hide)
 	game.sound.play("pick")
 	game.hud.say("%s seed." % game.content.name_of(kind.trim_prefix("seed:")) if kind.begins_with("seed:") else kind.capitalize() + ".", 1.6)
 
 
-func _dig() -> void:
-	game.person.action = "dig"
-	game.sound.play("dig")
-	await _wait(1.6)
+func _find(area: Shore) -> void:
+	var digging := area.place == "long_sand"
+	game.person.action = "dig" if digging else "pick"
+	game.sound.play("dig" if digging else "pick")
+	await _wait(1.6 if digging else 0.9)
 	game.person.action = ""
-	if game.shore and game.sim.find_secret("s_teapot", game.clock.now()):
-		game.shore.show_life(game.sim)
-		game.hud.open_talk("", game.words.teapot, func() -> void:
-			game.hud.close()
-			game.hud.bump()
-			game.nipper.later(game.words.nipper.teapot))
+	if game.shore:
+		_found(Shore.SECRETS[area.place], area)
+
+
+func _found(id: String, area: Shore) -> void:
+	if not game.sim.find_secret(id, game.clock.now()):
+		return
+	area.show_life(game.sim)
+	game.sound.play("grow")
+	game.hud.open_talk("", game.words.teapot if id == "s_teapot" else game.words.secrets[id], func() -> void:
+		game.hud.close()
+		game.hud.bump()
+		game.nipper.later(game.words.nipper["teapot" if id == "s_teapot" else id]))
 
 
 func talk_to_bartle(at_home: Array) -> void:
