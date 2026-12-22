@@ -5,17 +5,21 @@ extends Camera3D
 
 ## `yaw` is measured from the way the crab (or the landing) faces. `lift` aims above the middle, to let more sky in.
 const SHOTS := {
-	"home": {"yaw": -0.95, "pitch": 0.58, "distance": 21.0, "fov": 45.0, "lift": 0.6},
+	"home": {"yaw": -0.42, "pitch": 0.50, "distance": 23.0, "fov": 45.0, "lift": 0.2},
 	"wake": {"yaw": -0.95, "pitch": 0.62, "distance": 14.0, "fov": 42.0, "lift": 0.8},
 	"crab": {"yaw": -0.42, "pitch": 0.20, "distance": 27.0, "fov": 40.0, "lift": -2.0},
 	"look": {"yaw": -0.95, "pitch": 0.16, "distance": 60.0, "fov": 44.0, "lift": 5.0},
 	"whale": {"yaw": -0.56, "pitch": 0.10, "distance": 34.0, "fov": 58.0, "lift": 11.0},
-	"shore": {"yaw": -1.0, "pitch": 0.46, "distance": 17.0, "fov": 46.0, "lift": 1.2},
+	"close": {"yaw": -0.42, "pitch": 0.42, "distance": 6.5, "fov": 40.0, "lift": 0.0},
+	"claw": {"yaw": -0.95, "pitch": 0.20, "distance": 25.0, "fov": 46.0, "lift": 0.0},
+	"prow": {"yaw": PI, "pitch": 0.20, "distance": 9.5, "fov": 58.0, "lift": 2.6},
+	"shore": {"yaw": 1.0, "pitch": 0.46, "distance": 17.0, "fov": 46.0, "lift": 1.2},
 }
 ## How far each scene lets the player go: nearest and furthest zoom, lowest and highest angle, and how far to slide.
 const LIMITS := {
 	"home": [0.34, 1.7, 0.16, 1.35, 8.0],
 	"wake": [0.5, 1.6, 0.16, 1.35, 5.0],
+	"prow": [0.8, 1.3, 0.05, 0.6, 0.0],
 	"look": [0.55, 1.5, 0.05, 1.2, 0.0],
 	"shore": [0.36, 1.6, 0.16, 1.35, 12.0],
 }
@@ -26,9 +30,9 @@ var tilt := 0.0
 var zoom := 1.0
 var slide := Vector3.ZERO  ## Metres along the ground from the point being circled.
 var focus_distance := 21.0
-var light_yaw := 0.0  ## The scene's own angle, without the player's turning, so that shadows stay put.
 var keep_out := Vector4.ZERO  ## A ball the camera may not enter: middle and radius.
 var ground := Callable()  ## Height of the ground under a point.
+var pace := 2.2  ## How quickly it settles into a new scene.
 var _yaw := 0.0
 var _now := {}
 var _hand := {"turn": 0.0, "tilt": 0.0, "zoom": 1.0}
@@ -77,6 +81,13 @@ func drag(by: Vector2) -> void:
 	slide = slide.limit_length(LIMITS[shot][4])
 
 
+## Changes what the angle is measured from without moving the camera.
+func rebase(yaw: float) -> void:
+	if not _now.is_empty():
+		_now.yaw = wrapf(_now.yaw + _yaw - yaw, -PI, PI)
+	_yaw = yaw
+
+
 func recentre() -> void:
 	turn = wrapf(turn, -PI, PI)
 	_hand.turn = wrapf(_hand.turn, turn - PI, turn + PI)
@@ -98,7 +109,7 @@ func follow(dt: float, base_yaw: float, focus: Vector3) -> void:
 	var want: Dictionary = SHOTS[shot]
 	if _fresh:
 		_now = want.duplicate()
-	var k := 1.0 if _fresh else 1.0 - exp(-dt * 2.2)
+	var k := 1.0 if _fresh else 1.0 - exp(-dt * pace)
 	var quick := 1.0 if _fresh else 1.0 - exp(-dt * 14.0)
 	for key: String in want:
 		_now[key] = lerp_angle(_now[key], want[key], k) if key == "yaw" else lerpf(_now[key], want[key], k)
@@ -109,7 +120,6 @@ func follow(dt: float, base_yaw: float, focus: Vector3) -> void:
 	_focus = focus if _fresh else _focus.lerp(focus, 1.0 - exp(-dt * 4.0))
 	_fresh = false
 	fov = _now.fov
-	light_yaw = _yaw - 0.95
 	var yaw: float = _yaw + _now.yaw + _hand.turn
 	var pitch := clampf(_now.pitch + _hand.tilt, 0.03, 1.4)
 	var middle := _focus + _slide

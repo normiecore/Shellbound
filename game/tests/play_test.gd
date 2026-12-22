@@ -9,6 +9,7 @@ var failures := PackedStringArray()
 var pictures := ""
 var _shots := 0
 var _quiet := 0
+var _done := {}  ## Ways of playing already tried once, such as turning a thing.
 
 
 func _initialize() -> void:
@@ -24,7 +25,7 @@ func _initialize() -> void:
 	main.save_file.erase()
 	root.add_child(main)
 	sim = main.sim
-	await until(func() -> bool: return main.mode == main.Mode.WAKING and main._page <= 0.0, "the first scene opens")
+	await until(func() -> bool: return main.mode == main.Mode.WAKING and main._page <= 0.05, "the first scene opens")
 	if failures.size():
 		printerr(failures[0])
 		quit(1)
@@ -49,17 +50,19 @@ func _initialize() -> void:
 
 func first_visit() -> void:
 	await picture("wake")
+	await tap_at(Vector2(200, 250))
+	await until(func() -> bool: return main._woken and main.person.action == "", "the first touch wakes you")
+	await wait(1.0)
 	var plant: Dictionary = sim.state.home.plants[0]
 	await tap_at(on_screen(main.home.things[int(plant.uid)].global_position))
 	await tap_at(on_screen(main.home.things[int(plant.uid)].global_position))  # An eager second tap must do no harm.
 	await until(func() -> bool: return sim.seen("water"), "the seedling is watered")
 	await until(func() -> bool: return button("Later") != null, "the crab asks for a name")
 	await picture("name")
-	var name_button: Button = null
+	var picked := ""
 	for b in buttons():
 		if b.text in main.words.crab_names:
-			name_button = b
-	var picked := name_button.text
+			picked = b.text
 	await press(picked)
 	check(sim.state.crab.name == picked, "the crab is called what was tapped")
 	await until(func() -> bool: return main._approach <= 0.0, "the crab walks in to the beach", 90.0)
@@ -81,34 +84,48 @@ func camera_moves() -> void:
 	var where: Vector2i = main.walker.tile
 	await drag(Vector2(120, 380), Vector2(270, 380))
 	check(v.turn < -0.8, "one finger dragged right turns the view (%.2f)" % v.turn)
-	await wait(0.6)
-	check(button("Centre") != null, "a Centre button appears once the view has moved")
-	await press("Centre")
-	check(v.turn == 0.0 and button("Centre") == null, "Centre puts the view back")
+	await recentre()
+	check(absf(v.turn) < 0.02, "tapping yourself puts the view back (%.2f)" % v.turn)
 	await two_fingers(Vector2(150, 420), Vector2(240, 420), Vector2(110, 420), Vector2(280, 420))
 	check(v.zoom < 0.65, "fingers apart comes closer (%.2f)" % v.zoom)
 	check(absf(v.turn) < 0.02, "a straight pinch does not turn the view")
 	await two_fingers(Vector2(135, 420), Vector2(255, 420), Vector2(195, 360), Vector2(195, 480))
 	check(v.turn > 1.2, "twisting clockwise turns the scene clockwise (%.2f)" % v.turn)
-	await press("Centre")
+	await recentre()
 	await two_fingers(Vector2(150, 380), Vector2(240, 380), Vector2(150, 480), Vector2(240, 480))
 	check(v.slide.length() > 1.5 and absf(v.zoom - 1.0) < 0.02 and absf(v.turn) < 0.02, "two fingers together slide the view and nothing else (%s)" % v.slide)
-	await press("Centre")
+	await recentre()
 	for i in 3:
 		await two_fingers(Vector2(80, 420), Vector2(310, 420), Vector2(180, 420), Vector2(210, 420))
 	check(main.mode == main.Mode.LOOKING, "pinching right in steps back to see the whole crab")
+	await wait(1.0)
+	await picture("look")
 	for i in 3:
 		await two_fingers(Vector2(180, 420), Vector2(210, 420), Vector2(80, 420), Vector2(310, 420))
 	check(main.mode == main.Mode.HOME, "fingers apart comes back to the garden")
 	check(main.walker.tile == where, "none of that made the player walk")
-	if button("Centre"):
-		await press("Centre")
 	await wait(1.0)
+	await recentre()
+
+
+## A tap on yourself puts the view back.
+func recentre() -> void:
+	var v: View = main.view
+	for i in 3:
+		await wait(0.8)
+		if v.turn == 0.0 and v.slide.length() == 0.0 and v.zoom == 1.0:
+			return
+		var at := on_screen(main.person.global_position + Vector3(0, 0.9, 0))
+		if not Rect2(0, 0, 390, 844).has_point(at):
+			v.recentre()
+			continue
+		await tap_at(at)
+	await wait(0.8)
 
 
 func later_visit(evening: int) -> void:
 	var before := news_marks()
-	await press("...")
+	await pick_from_cloth("settings", "settings")
 	await press("Skip a day")
 	await until(func() -> bool: return main.mode == main.Mode.HOME and not main.hud.is_open(), "evening %d opens at home" % evening)
 	await wait(2.5)
@@ -158,17 +175,71 @@ func whale_passes() -> void:
 func go_ashore() -> void:
 	if sim.is_walking():
 		return
-	await until(func() -> bool: return main.hud._tag.visible, "there is a way ashore")
-	await tap_at(main.hud._tag.get_global_rect().get_center())
-	await until(func() -> bool: return main.mode == main.Mode.SHORE and main._page <= 0.0, "tapping the ladder goes ashore", 25.0)
+	await recentre()
+	await until(func() -> bool: return main.mode == main.Mode.HOME and main.ashore.can_go(), "the crab is resting by a beach")
+	var at := on_screen(main.ashore.beach_middle())
+	for i in 14:  # Look round until the beach shows, as a player would.
+		if in_view(at) and touches_beach(at):
+			break
+		await drag(Vector2(120, 380), Vector2(200, 380))
+		await wait(0.8)
+		at = on_screen(main.ashore.beach_middle())
+		for up: float in [0.0, -60.0, -120.0, 60.0]:
+			if in_view(at + Vector2(0, up)) and touches_beach(at + Vector2(0, up)):
+				at.y += up
+				break
+	await tap_at(at)
+	await until(func() -> bool: return main.mode == main.Mode.SHORE, "tapping the beach goes ashore at %s, tapped %s" % [sim.state.crab.place, at], 40.0)
 	await wait(1.5)
 	await picture("ashore_" + str(sim.state.crab.place))
 
 
+func touches_beach(at: Vector2) -> bool:
+	var o: Vector3 = main.view.project_ray_origin(at)
+	var d: Vector3 = main.view.project_ray_normal(at)
+	return main.ashore.beach_under(o, d) and main.home.tile_under(o, d) == null and main.hands.thing_at(at).is_empty() and main.travel.eye_gap(at) > 70.0
+
+
+## Back onto the crab by tapping whatever part of it shows.
 func go_home() -> void:
-	await press("Back to the crab")
-	await until(func() -> bool: return main.mode == main.Mode.HOME and main._page <= 0.0, "coming back up", 40.0)
+	await until(func() -> bool: return not main.walker.is_walking(), "standing still")
+	await recentre()
+	var found := Vector2.ZERO
+	var sea := Vector2(20, 760)  # A tap on the water looks round to the crab.
+	if main.ashore._tile_under(main.view.project_ray_origin(sea), main.view.project_ray_normal(sea))[0] == null and not touches_crab(sea):
+		await tap_at(sea)
+		await wait(1.2)
+		await picture("crab_waits")
+		_done.sea = true
+	for turned in 10:
+		for y in range(140, 720, 40):
+			for x in range(20, 380, 40):
+				if found == Vector2.ZERO and touches_crab(Vector2(x, y)):
+					found = Vector2(x, y)
+		if found != Vector2.ZERO:
+			break
+		await drag(Vector2(120, 380), Vector2(200, 380))
+		await wait(0.8)
+	check(found != Vector2.ZERO, "some of the crab can be seen from the beach at %s" % main.shore.place)
+	await tap_at(found)
+	await until(func() -> bool: return main.mode == main.Mode.HOME, "coming back up", 40.0)
 	await wait(1.5)
+	check(sim.ashore == false and main.shore == null and main.person.get_parent() == main.home, "back in the garden")
+
+
+func touches_crab(at: Vector2) -> bool:
+	for node: Node3D in main.shore.pickup_nodes:
+		if node.visible and on_screen(node.global_position).distance_to(at) < 60.0:
+			return false
+	for who: String in main.shore.people:
+		if on_screen(main.shore.people[who].global_position + Vector3(0, 0.8, 0)).distance_to(at) < 70.0:
+			return false
+	for id: String in main.shore.animals:
+		if on_screen(main.shore.animals[id].global_position + Vector3(0, 0.5, 0)).distance_to(at) < 90.0:
+			return false
+	var o: Vector3 = main.view.project_ray_origin(at)
+	var d: Vector3 = main.view.project_ray_normal(at)
+	return main.ashore.crab_along(o, d) < main.ashore._tile_under(o, d)[1]
 
 
 func gather() -> void:
@@ -177,14 +248,7 @@ func gather() -> void:
 		if spots[i].taken:
 			continue
 		var at := func() -> Vector2: return on_screen(main.shore.pickup_nodes[i].global_position + Vector3(0, 0.15, 0))
-		for attempt in 12:
-			if in_view(at.call()):
-				break
-			var middle := Vector2(195, 480)
-			var way: Vector2 = (middle - at.call()).limit_length(180)
-			var side := Vector2(40, 0)
-			await two_fingers(middle - way * 0.5 - side, middle - way * 0.5 + side, middle + way * 0.5 - side, middle + way * 0.5 + side)
-			await wait(1.0)
+		await bring(at)
 		await tap_at(at.call())
 		await until(func() -> bool: return spots[i].taken, "picking up %s at %s %s" % [spots[i].kind, main.shore.place, main.shore.pickup_tile(i)], 22.0)
 		await wait(0.6)
@@ -194,13 +258,18 @@ func gather() -> void:
 func look_round() -> void:
 	var place: String = main.shore.place
 	if place == "river_mouth" and main.shore.people.has("bartle"):
-		await tap_at(on_screen(main.shore.people.bartle.global_position + Vector3(0, 0.8, 0)))
+		var him := func() -> Vector2: return on_screen(main.shore.people.bartle.global_position + Vector3(0, 0.8, 0))
+		await bring(him)
+		await tap_at(him.call())
 		await until(func() -> bool: return main.hud.is_open(), "Bartle talks", 20.0)
 		await picture("bartle")
-		for i in 6:
-			if button("Go on"):
-				await press("Go on")
-			elif button("Leave it dark"):
+		for i in 12:
+			if not main.hud.is_open():
+				break
+			if not button("Leave it dark"):
+				await tap_at(Vector2(195, 300))
+				await wait(0.3)
+			else:
 				await picture("choice")
 				await press("Light it")
 				check(sim.state.choices.get("c_lamp") == "lit", "the lamp choice is kept")
@@ -208,17 +277,16 @@ func look_round() -> void:
 	if place == "long_sand" and "s_teapot" not in sim.state.secrets:
 		var spot: Vector2i = main.shore.spot("secret")
 		var at := func() -> Vector2: return on_screen(main.shore.transform * main.shore.at(spot))
-		for i in 8:
-			if in_view(at.call()):
-				break
-			var way: Vector2 = (Vector2(195, 480) - at.call()).limit_length(180)
-			await two_fingers(Vector2(155, 480) - way * 0.5, Vector2(235, 480) - way * 0.5, Vector2(155, 480) + way * 0.5, Vector2(235, 480) + way * 0.5)
-			await wait(1.0)
+		await bring(at)
 		await tap_at(at.call())
 		await until(func() -> bool: return "s_teapot" in sim.state.secrets, "digging up the teapot", 25.0)
 		await picture("teapot")
-		while button("Go on"):
-			await press("Go on")
+		for i in 10:
+			if not main.hud.is_open():
+				break
+			await tap_at(Vector2(195, 300))
+			await wait(0.3)
+		check(not main.hud.is_open(), "the teapot story ends")
 
 
 func tend_all() -> void:
@@ -235,7 +303,7 @@ func tend_all() -> void:
 		await wait(0.8)
 
 
-## Makes the first thing there is not one of yet, and accepts the spot that is offered.
+## Makes the first thing there is not one of yet: pulls it up out of the satchel, carries it over the garden and lets go.
 func make_one() -> void:
 	var wanted := ""
 	for id: String in sim.content.objects:
@@ -245,77 +313,232 @@ func make_one() -> void:
 			break
 	if wanted == "":
 		return
-	await press("Make")
-	await picture("make")
-	await press_card(sim.content.objects[wanted].name)
-	check(main.mode == main.Mode.PLACING, "choosing %s starts placing it" % wanted)
-	await wait(0.6)
-	await picture("place_" + wanted)
 	var count: int = sim.state.home.items.size()
-	for i in 3:
-		if main.mode == main.Mode.PLACING and button("Put it here") and not button("Put it here").disabled:
-			await press("Put it here")
-	if main.mode == main.Mode.PLACING:
-		await press("Cancel")
-	check(sim.state.home.items.size() > count, "%s is placed" % wanted)
+	if not await pick_from_cloth("made", wanted):
+		return
+	await set_down(Vector2(180, 470))
+	check(sim.state.home.items.size() == count + 1, "%s is placed" % wanted)
+	await wait(0.8)
+	await picture("placed_" + wanted)
+	if sim.state.home.items.size() == count + 1:
+		await try_with(sim.state.home.items[-1])
+
+
+## Turns the thing just put down, moves it, and once puts it away and takes it out again.
+func try_with(item: Dictionary) -> void:
+	var uid := int(item.uid)
+	var turned := int(item.turn)
+	var at := func() -> Vector2: return on_screen(main.home.things[uid].global_position + Vector3(0, 0.15, 0))
+	if not _done.has("turn"):
+		await tap_at(at.call())
+		await wait(0.6)
+		if int(item.turn) != turned:
+			_done.turn = true
+	if _done.size() > 1 and _done.has("move") and _done.has("stow"):
+		return
+	await wait(8.0)  # Until a tap no longer turns it.
+	var start: Vector2 = at.call()
+	if not in_view(start) or main.hands.thing_at(start).get("uid", -1) != item.uid:
+		return
+	touch(start, true)
+	await until(func() -> bool: return main.hands.busy(), "holding the %s lifts it" % item.id, 3.0)
+	if not main.hands.busy():
+		touch(start, false)
+		return
+	if not _done.has("move"):
+		var was := Sim.tile_of(item)
+		await carry(start, start + Vector2(-90, 60))
+		var to: Variant = main.hands.carrying.tile
+		touch(start + Vector2(-90, 60), false)
+		await wait(1.0)
+		check(to != null and Sim.tile_of(item) == to, "the %s lands where the patch showed (%s, %s)" % [item.id, to, Sim.tile_of(item)])
+		_done.move = Sim.tile_of(item) != was
+	else:
+		var stored: int = sim.stored_count(item.id)
+		var bag: Vector2 = main.hud.satchel.get_global_rect().get_center()
+		await carry(start, bag)
+		await picture("stow")
+		touch(bag, false)
+		await wait(1.0)
+		check(sim.stored_count(item.id) == stored + 1, "the %s goes into the satchel" % item.id)
+		var count: int = sim.state.home.items.size()
+		if await pick_from_cloth("stored", item.id):
+			await set_down(Vector2(180, 470))
+			check(sim.state.home.items.size() == count + 1 and sim.stored_count(item.id) == stored, "the %s comes out again" % item.id)
+		_done.stow = true
+
+
+func carry(from: Vector2, to: Vector2) -> void:
+	for i in 10:
+		slide_to(from.lerp(to, (i + 1) / 10.0), from.lerp(to, i / 10.0))
+		await process_frame
+	await wait(0.8)
+
+
+## With something in the hand, moves to a point and lets go.
+func set_down(at: Vector2) -> void:
+	await carry(main.hands.finger, at)
+	if not _done.has("carry"):
+		_done.carry = true
+		await picture("carry")
+	touch(at, false)
 	await wait(0.6)
+	check(not main.hands.busy(), "letting go leaves the hand empty")
+
+
+## Opens the satchel, slides along the cloth to a thing, and either pulls it up or, for settings, taps it.
+func pick_from_cloth(kind: String, id: String) -> bool:
+	var cloth: Cloth = main.hud.cloth
+	await until(func() -> bool: return main.hud.satchel_shown() and main.mode in [main.Mode.HOME, main.Mode.PROW, main.Mode.SHORE], "the satchel is there")
+	await wait(0.6)
+	if not cloth.open:
+		await tap_at(main.hud.satchel.get_global_rect().get_center())
+	await until(func() -> bool: return cloth.open and cloth.out > 0.95, "the cloth rolls out")
+	if not _done.has("cloth"):
+		_done.cloth = true
+		await picture("cloth")
+	var index := -1
+	for i in cloth.things.size():
+		if cloth.things[i].kind == kind and cloth.things[i].id == id:
+			index = i
+	check(index >= 0, "%s %s is on the cloth" % [kind, id])
+	if index < 0:
+		await tap_at(Vector2(195, 300))
+		return false
+	for i in 12:
+		var x := cloth.middle_of(index).x
+		if x > 50.0 and x < 340.0:
+			break
+		var by := clampf(195.0 - x, -250.0, 250.0)
+		await drag(Vector2(195 - by * 0.5, cloth.middle_of(index).y), Vector2(195 + by * 0.5, cloth.middle_of(index).y))
+		await wait(0.2)
+	var at := cloth.middle_of(index)
+	if kind == "settings":
+		await tap_at(at)
+		await until(func() -> bool: return main.hud.is_open(), "settings open")
+		return true
+	touch(at, true)
+	await process_frame
+	for i in 6:
+		slide_to(at - Vector2(0, 10.0 * (i + 1)), at - Vector2(0, 10.0 * i))
+		await process_frame
+	check(main.hands.busy(), "pulling %s up puts it in the hand" % id)
+	if not main.hands.busy():
+		touch(at - Vector2(0, 60), false)
+	return main.hands.busy()
 
 
 func plant_all() -> void:
 	for id: String in sim.state.bag.seeds.keys():
 		if int(sim.state.bag.seeds.get(id, 0)) <= 0 or sim.state.home.plants.size() > 20:
 			continue
-		await press("Bag")
-		await picture("bag")
-		await press_card(sim.content.name_of(id))
-		await wait(0.5)
 		var count: int = sim.state.home.plants.size()
-		for i in 6:
-			if main.mode == main.Mode.PLACING and button("Plant here") and not button("Plant here").disabled:
-				await press("Plant here")
-		if main.mode == main.Mode.PLACING:
-			await press("Cancel")
-		check(sim.state.home.plants.size() > count, "%s is planted" % id)
+		if not await pick_from_cloth("seed", id):
+			continue
+		await set_down(Vector2(200 + randf_range(-90, 60), 440 + randf_range(-60, 60)))
+		check(sim.state.home.plants.size() == count + 1, "%s is planted" % id)
 		await wait(0.4)
 
 
+## Sits by its eye, shows it a place, gives it something, scratches it and stands up again.
 func visit_crab(suggest: bool) -> void:
-	if button("Centre"):
-		await press("Centre")
-		await wait(1.5)
-	await tap_at(on_screen(main.crab.eyes_position()).clamp(Vector2(20, 120), Vector2(370, 720)))  # One eye can be just past the edge.
-	await until(func() -> bool: return main.mode == main.Mode.CRAB and main.hud.is_open(), "tapping its eyes brings you to the crab", 20.0)
-	await wait(1.5)
-	await picture("crab")
-	if suggest:
-		for b in buttons():
-			if b.text.begins_with("Suggest"):
-				await press(b.text)
-				check(sim.state.crab.nudged_this_stop, "the suggestion is heard")
+	await recentre()
+	var eye := Vector2.ZERO
+	for i in 14:
+		for y in range(130, 720, 20):
+			for x in range(20, 380, 20):
+				if eye == Vector2.ZERO and main.travel.eye_gap(Vector2(x, y)) < 30.0:
+					eye = Vector2(x, y)
+		if eye != Vector2.ZERO:
+			break
+		await drag(Vector2(120, 380), Vector2(200, 380))
+		await wait(0.6)
+	check(eye != Vector2.ZERO, "one of its eyes can be found from the garden")
+	await tap_at(eye)
+	await until(func() -> bool: return main.travel.seated, "tapping its eye sits you beside it", 20.0)
+	await wait(4.0)
+	await picture("prow")
+	if main.travel.going() == "":
+		for side: float in [-1.0, 1.0]:  # To both ends, which must hold.
+			for i in 8:
+				await drag(Vector2(195 - 120 * side, 300), Vector2(195 + 120 * side, 300))
+			await wait(1.0)
+			await picture("prow_end")
+	if suggest and main.travel.going() == "" and not sim.state.crab.nudged_this_stop:
+		var p: String = main.travel.wish()
+		if randf() < 0.5:
+			p = main.travel._other(p)
+		var at := func() -> Vector2: return on_screen(main.travel.spot(p, 12.0))
+		for i in 20:
+			if in_view(at.call()) and not main.view.is_position_behind(main.travel.spot(p, 12.0)):
 				break
-	await press("Scratch its eye stalk")
-	await press("Close")
-	await until(func() -> bool: return main.mode == main.Mode.HOME or sim.is_walking(), "closing goes back to the garden")
-	await wait(1.0)
-	if main.mode == main.Mode.LOOKING:
-		await press("Back to the garden")
+			var way := clampf(wrapf(main.travel.bearing(p) - main.view.turn, -PI, PI) / 0.0085, -120.0, 120.0)
+			await drag(Vector2(195 + way * 0.5, 300), Vector2(195 - way * 0.5, 300))
+			await wait(0.4)
+		await tap_at(at.call())
+		await wait(1.0)
+		check(main.travel.busy, "a tap on %s shows it to the crab (at %s)" % [p, at.call()])
+		await picture("show_" + p)
+		await until(func() -> bool: return not main.travel.busy, "it gives an answer")
+		check(sim.state.crab.nudged_this_stop or sim.state.crab.stay_asked_this_stop or sim.is_walking(), "the crab was asked about %s" % p)
+		await picture("answer")
+	var gifts: Array = sim.state.bag.gifts.keys().filter(func(g: String) -> bool: return int(sim.state.bag.gifts[g]) > 0)
+	if gifts.size() and main.travel.seated:
+		var had := int(sim.state.bag.gifts[gifts[0]])
+		for i in 12:  # Look round until one of its eyes can be reached.
+			if range(2).any(func(n: int) -> bool: return in_view(on_screen(main.crab.eye(n)))):
+				break
+			var way := clampf(-wrapf(main.view.turn, -PI, PI) / 0.0085, -120.0, 120.0)
+			await drag(Vector2(195 + way * 0.5, 300), Vector2(195 - way * 0.5, 300))
+			await wait(0.4)
+		if await pick_from_cloth("gift", gifts[0]):
+			var face := Vector2.ZERO
+			for again in 6:  # The crab looks at what is held out, so its eyes move.
+				face = Vector2.ZERO
+				for y in range(130, 700, 20):
+					for x in range(20, 370, 20):
+						if face == Vector2.ZERO and main.hands.near_face(Vector2(x, y)) and not main.hud.satchel_has(Vector2(x, y)):
+							face = Vector2(x, y)
+				if face != Vector2.ZERO:
+					await carry(main.hands.finger, face)
+				if main.hands.carrying.get("face", false):
+					break
+				await wait(0.5)
+			await picture("give")
+			check(main.hands.carrying.get("face", false), "the %s can be held up to its face at %s, turned %.2f, going \"%s\", eyes %s %s" % [gifts[0], face, main.view.turn, main.travel.going(), on_screen(main.crab.eye(0)), on_screen(main.crab.eye(1))])
+			touch(face, false)
+			await wait(1.0)
+			check(int(sim.state.bag.gifts.get(gifts[0], 0)) == had - 1, "the crab takes the %s, given at %s" % [gifts[0], face])
+	if main.travel.seated:
+		for i in 3:
+			if not main.travel.seated:
+				break
+			await two_fingers(Vector2(80, 420), Vector2(310, 420), Vector2(180, 420), Vector2(210, 420))
+	check(main.mode == main.Mode.HOME, "one pinch out does not go past the garden (mode %d)" % main.mode)
+	await until(func() -> bool: return main.mode == main.Mode.HOME and not main.travel.seated, "pinching stands you up again")
+	await wait(1.5)
 
 
 func show_tile(tile: Vector2i) -> void:
-	for i in 6:
-		var at := on_screen(main.home.global_transform * main.home.tile_middle(tile))
-		if in_view(at):
-			return
-		var way := (Vector2(195, 440) - at).limit_length(180)
-		await two_fingers(Vector2(155, 440) - way * 0.5, Vector2(235, 440) - way * 0.5, Vector2(155, 440) + way * 0.5, Vector2(235, 440) + way * 0.5)
-		await wait(1.0)
+	await bring(func() -> Vector2: return on_screen(main.home.global_transform * main.home.tile_middle(tile)))
 
 
 # --- Fingers ----------------------------------------------------------------------------------------------------
 
 
 func in_view(at: Vector2) -> bool:
-	return Rect2(20, 110, 350, 630).has_point(at)
+	return Rect2(20, 110, 350, 610).has_point(at) and not main.hud.satchel_has(at)
+
+
+## Slides the view with two fingers until a thing can be reached.
+func bring(at: Callable, middle := Vector2(195, 460)) -> void:
+	for i in 12:
+		if in_view(at.call()):
+			return
+		var way: Vector2 = (middle - at.call()).limit_length(180)
+		var side := Vector2(40, 0)
+		await two_fingers(middle - way * 0.5 - side, middle - way * 0.5 + side, middle + way * 0.5 - side, middle + way * 0.5 + side)
+		await wait(1.0)
 
 
 func on_screen(world: Vector3) -> Vector2:
@@ -324,7 +547,7 @@ func on_screen(world: Vector3) -> Vector2:
 
 func touch(at: Vector2, down: bool, finger := 0) -> void:
 	var e := InputEventScreenTouch.new()
-	e.index = finger
+	e.index = finger + 5  # Safari does not number touches from 0.
 	e.position = root.get_final_transform() * at
 	e.pressed = down
 	Input.parse_input_event(e)
@@ -341,7 +564,7 @@ func tap_at(at: Vector2) -> void:
 
 func slide_to(at: Vector2, from: Vector2, finger := 0) -> void:
 	var e := InputEventScreenDrag.new()
-	e.index = finger
+	e.index = finger + 5  # Safari does not number touches from 0.
 	e.position = root.get_final_transform() * at
 	e.relative = root.get_final_transform().basis_xform(at - from)
 	Input.parse_input_event(e)
@@ -398,25 +621,7 @@ func press(text: String) -> void:
 	await wait(0.3)
 
 
-## A picture card in the bag or the make list, scrolled to if need be.
-func press_card(name_text: String) -> void:
-	for b in buttons():
-		var labels := b.find_children("*", "Label", true, false)
-		if labels.size() and labels[0].text == name_text and not b.disabled:
-			var scroll := b.get_parent()
-			while scroll and not scroll is ScrollContainer:
-				scroll = scroll.get_parent()
-			for i in 8:
-				var box: Rect2 = scroll.get_global_rect()
-				var gap := b.get_global_rect().get_center().y - box.get_center().y
-				if box.grow(-30).has_point(b.get_global_rect().get_center()):
-					break
-				await drag(box.get_center(), box.get_center() - Vector2(0, clampf(gap, -160, 160)))
-				await wait(0.5)
-			await tap_at(b.get_global_rect().get_center())
-			await wait(0.3)
-			return
-	failures.append("there is no card for \"%s\"" % name_text)
+
 
 
 # --- Checking ---------------------------------------------------------------------------------------------------

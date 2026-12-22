@@ -1,6 +1,6 @@
 class_name Thumbs
 extends RefCounted
-## Paints a small picture of each thing for the menus, using the real models in daylight.
+## Paints a small picture of each thing for the satchel, using the real models in daylight.
 
 const PIXELS := 176
 
@@ -15,6 +15,11 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 	for id: String in content.plants:
 		jobs["seed:" + id] = [[PlantModels.body(id, 0)], 0.8, 0.3]
 		jobs["gift:" + id] = [[PlantModels.gift(id)], maxf(0.7, PlantModels.height(id, 2) * 0.75), PlantModels.height(id, 2)]
+	for kind: String in ["driftwood", "stone", "fibre"]:
+		jobs[kind] = [[Scenery.pickup(kind).mesh()], 1.0, 0.25]
+	jobs.satchel = [[_satchel_mesh()], 1.0, 0.8]
+	jobs.settings = [[_notebook_mesh()], 0.85, 0.35]
+	jobs.s_teapot = [[_teapot_mesh()], 0.95, 0.5]
 	var views := {}
 	for key: String in jobs:
 		views[key] = _stage(look, parent, jobs[key][0], jobs[key][1], jobs[key][2])
@@ -27,6 +32,48 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 			out[key] = ImageTexture.create_from_image(picture)
 		views[key].queue_free()
 	return out
+
+
+static func _satchel_mesh() -> ArrayMesh:
+	var m := MeshKit.new(8)
+	var hide := Color("b8763f")
+	m.ball(Vector3(0, 0.30, 0), Vector3(0.42, 0.31, 0.20), func(_u: float, _v: float, p: Vector3) -> Color:
+		return hide.darkened(0.25).lerp(hide, smoothstep(0.02, 0.4, p.y)), 18, 12)
+	m.surf(16, 8, func(u: float, v: float) -> Vector3:
+		var x := (u - 0.5) * 2.0
+		var a := lerpf(-0.5, 1.75, v)
+		return Vector3(x * 0.41 * (1.0 - 0.18 * v * absf(x)), 0.36 + cos(a) * 0.26 - 0.05 * x * x * v, sin(a) * 0.235 + 0.015),
+		func(u: float, v: float, _p: Vector3) -> Color:
+			return Color("f0d9a6") if absf(u - 0.5) > 0.47 or v > 0.95 else Color("d08c4c"), false, false)
+	for s: float in [-1.0, 1.0]:
+		m.box(Vector3(s * 0.17, 0.25, 0.235), Vector3(0.07, 0.17, 0.035), Color("7a4a30"))
+		m.ball(Vector3(s * 0.17, 0.19, 0.26), 0.035, Color("f3d078"), 8, 6)
+	m.tube([Vector3(-0.38, 0.42, 0), Vector3(-0.34, 0.78, -0.02), Vector3(0, 0.93, -0.04), Vector3(0.34, 0.78, -0.02), Vector3(0.38, 0.42, 0)], [0.035, 0.035, 0.035, 0.035, 0.035], Color("7a4a30"), 6, 18)
+	m.blade(Vector3(0.24, 0.52, -0.05), Vector3(0.16, 0.42, 0.0), 0.13, Color("5f9d4c"), Color("c3d873"), 0.3, 0.0)
+	m.blade(Vector3(0.2, 0.52, -0.05), Vector3(0.02, 0.46, 0.0), 0.12, Color("4f8a45"), Color("b3ca74"), 0.3, 0.0)
+	return m.mesh()
+
+
+## The settings: a small notebook with a ribbon round it.
+static func _notebook_mesh() -> ArrayMesh:
+	var m := MeshKit.new(3)
+	m.box(Vector3(0, 0.03, 0), Vector3(0.50, 0.03, 0.62), Color("8c4f42"))
+	m.box(Vector3(0.01, 0.10, 0), Vector3(0.46, 0.12, 0.58), Color("f3e6c8"))
+	m.box(Vector3(0, 0.18, 0), Vector3(0.50, 0.03, 0.62), Color("a65a48"))
+	m.box(Vector3(0.12, 0.105, 0), Vector3(0.05, 0.19, 0.64), Color("e7c98c"))
+	m.ball(Vector3(-0.08, 0.20, 0), Vector3(0.10, 0.03, 0.09), Color("f0d9a6"), 10, 5)
+	return m.mesh()
+
+
+static func _teapot_mesh() -> ArrayMesh:
+	var m := MeshKit.new(4)
+	var glaze := Color("7fa9b0")
+	m.ball(Vector3(0, 0.24, 0), Vector3(0.28, 0.23, 0.28), glaze, 16, 10)
+	m.ball(Vector3(0, 0.46, 0), Vector3(0.15, 0.05, 0.15), glaze.lightened(0.15), 12, 5)
+	m.ball(Vector3(0, 0.53, 0), 0.04, Color("d9694a"), 7, 5)
+	m.tube([Vector3(0.22, 0.22, 0), Vector3(0.38, 0.30, 0), Vector3(0.46, 0.44, 0)], [0.07, 0.05, 0.035], glaze, 7, 6)
+	m.tube([Vector3(-0.22, 0.36, 0), Vector3(-0.42, 0.34, 0), Vector3(-0.40, 0.16, 0), Vector3(-0.24, 0.12, 0)], [0.03, 0.03, 0.03, 0.03], glaze.darkened(0.1), 6, 10)
+	return m.mesh()
 
 
 static func _stage(look: Look, parent: Node, meshes: Array, width: float, height: float) -> SubViewport:

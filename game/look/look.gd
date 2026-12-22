@@ -245,6 +245,11 @@ func light_scene(hour: float, camera: Camera3D, focus_distance: float, yaw: floa
 	_sea.position = Vector3(camera.global_position.x, 0, camera.global_position.z)
 
 
+## Less haze, for looking along the coast.
+func see_far() -> void:
+	RenderingServer.global_shader_parameter_set("g_fog", Vector2(80.0, 0.0022))
+
+
 static func _direction(yaw: float, height: float) -> Vector3:
 	return Vector3(sin(yaw) * cos(height), sin(height), cos(yaw) * cos(height))
 

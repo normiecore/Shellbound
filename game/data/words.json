@@ -1,13 +1,21 @@
 {
  "crab_names": ["Biscuit", "Pebble", "Marlow", "Olive", "Barnaby", "Tuppence", "Mungo", "Clementine", "Harbour", "Pip", "Saltash", "Dumpling"],
  "hints": {
-  "water": "Tap the seedling to give it some water.",
-  "ashore": "The crab has stopped. You can climb down the ladder.",
-  "gather": "Tap anything lying about to pick it up.",
-  "turn": "Drag to look around. Pinch to come closer or step back.",
-  "make": "You have enough to make something.",
-  "plant": "There is a seed in your bag.",
-  "crab": "The crab is watching you. Tap its eyes."
+  "wake": "Touch anywhere to wake up.",
+  "water": "That seedling looks thirsty. Touch it.",
+  "ashore": "%s has stopped at a beach. Touch the sand to go down.",
+  "gather": "Touch anything lying about to pick it up.",
+  "climb": "Drag round until you can see %s, then touch it to climb back up.",
+  "turn": "Drag to look around. Two fingers come closer or step back.",
+  "make": "You have enough in your satchel to make something.",
+  "plant": "There is a seed in your satchel. Pull it up and set it down.",
+  "crab": "%s keeps looking along the coast. Touch its eyes to see what it wants.",
+  "show": "Drag to look along the coast. Touch a place to show it to %s.",
+  "lift": "Hold a thing for a moment to lift it.",
+  "turn_it": "Touch it now to turn it.",
+  "give": "The crab would like that. Pull it up and hold it to its face.",
+  "no_room": "There is no room for that now. Move something or put it away first.",
+  "only_home": "Those are for the garden. They only stand on the crab."
  },
  "arrive": {
   "long_sand": "Long Sand. A lot of sky.",

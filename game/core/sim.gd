@@ -202,6 +202,15 @@ func nudge(place: String, now: float) -> Dictionary:
 	return {"asked": true, "listened": crab.next_place == place, "soon": soon}
 
 
+## The player is on its back and has watched it get up, so there is nobody to wait for.
+func set_off(now: float) -> void:
+	if is_walking() or ashore or now < state.crab.rest_until_utc:
+		return
+	state.crab.leaves_utc = now
+	_standing_told = true
+	_advance_crab(now, false)
+
+
 ## Ask it to stay another day. Once per stop.
 func ask_to_stay(now: float) -> bool:
 	var crab: Dictionary = state.crab

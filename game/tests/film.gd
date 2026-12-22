@@ -1,0 +1,175 @@
+extends SceneTree
+## Films one moment as a strip of small pictures, for judging timing. Always runs at the same rate, however slow the computer.
+## godot --path game --fixed-fps 20 -s res://tests/film.gd -- OUT_FOLDER NAME...
+
+var main: Node
+var strip: Array[Image] = []
+var _clock := 0.0
+var _every := 0.4
+var _next := 0.0
+var _on := false
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	main = (load("res://main.tscn") as PackedScene).instantiate()
+	main.save_file = SaveFile.new("user://film_%s.json" % args[1])
+	main.save_file.erase()
+	root.add_child(main)
+	while main.mode == main.Mode.LOADING:
+		await process_frame
+	main.light_override = "day"
+	if args[1] not in ["wake"]:
+		(load("res://tests/shot.gd") as Script).furnish(main)
+		main.sim.state.options = {}
+		main.home.refresh()
+		main.home.show_animals()
+		main.set_mode(main.Mode.HOME)
+		main.person.action = ""
+		main._page = 0.0
+		main.view.cut()
+		await wait(3.0)
+	_on = true
+	await call(args[1])
+	_on = false
+	var w := strip[0].get_width()
+	var h := strip[0].get_height()
+	var across := mini(strip.size(), 10)
+	var sheet := Image.create(across * (w + 4), ceili(strip.size() / float(across)) * (h + 4), false, Image.FORMAT_RGB8)
+	for i in strip.size():
+		strip[i].convert(Image.FORMAT_RGB8)
+		sheet.blit_rect(strip[i], Rect2i(0, 0, w, h), Vector2i((i % across) * (w + 4), (i / across) * (h + 4)))
+	sheet.save_png("%s/film_%s.png" % [args[0], args[1]])
+	print("%s: %d pictures" % [args[1], strip.size()])
+	quit()
+
+
+func wait(seconds: float) -> void:
+	var left := seconds
+	while left > 0.001:
+		await process_frame
+		left -= 0.05
+		_clock += 0.05
+		if _on and _clock >= _next:
+			_next = _clock + _every
+			await RenderingServer.frame_post_draw
+			strip.append(root.get_texture().get_image())
+
+
+func on_screen(world: Vector3) -> Vector2:
+	return main.view.unproject_position(world)
+
+
+func touch(at: Vector2, down: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.position = root.get_final_transform() * at
+	e.pressed = down
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+
+func slide(from: Vector2, to: Vector2, seconds: float) -> void:
+	var n := int(seconds / 0.05)
+	for i in n:
+		var e := InputEventScreenDrag.new()
+		e.position = root.get_final_transform() * from.lerp(to, (i + 1.0) / n)
+		e.relative = root.get_final_transform().basis_xform((to - from) / n)
+		Input.parse_input_event(e)
+		Input.flush_buffered_events()
+		await wait(0.05)
+
+
+func tap(at: Vector2) -> void:
+	touch(at, true)
+	await wait(0.05)
+	touch(at, false)
+
+
+func thing(id: String) -> Node3D:
+	return main.home.things[int(main.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == id)[0].uid)]
+
+
+func down() -> void:
+	main.view.turn = -0.6
+	await wait(1.0)
+	_every = 0.35
+	main.ashore.go_down()
+	await wait(9.0)
+
+
+func up() -> void:
+	_on = false
+	main.ashore.go_down()
+	await wait(9.0)
+	_on = true
+	_every = 0.4
+	main.ashore.go_up()
+	await wait(11.0)
+
+
+func stay() -> void:
+	_on = false
+	main.travel.go()
+	await wait(8.0)
+	main.travel._sweep = 0.0
+	main.view.turn = main.travel.bearing(main.travel.place())
+	await wait(1.0)
+	_on = true
+	_every = 0.4
+	await tap(on_screen(main.travel.spot(main.travel.place(), 6.0)))
+	await wait(6.0)
+
+
+func ride() -> void:
+	_on = false
+	main.travel.go()
+	await wait(8.0)
+	main.sim.set_off(main.clock.now())
+	_on = true
+	_every = 6.0
+	await wait(float(OS.get_environment("SECS")) if OS.has_environment("SECS") else 100.0)
+
+
+func drop() -> void:
+	_every = 0.1
+	var at := on_screen(thing("table").global_position + Vector3(0, 0.3, 0))
+	touch(at, true)
+	await wait(0.5)
+	await slide(at, at + Vector2(-60, 160), 0.6)
+	await wait(0.3)
+	touch(at + Vector2(-60, 160), false)
+	await wait(1.0)
+
+
+func answer() -> void:
+	_on = false
+	main.travel.go()
+	await wait(6.0)
+	var p: String = main.travel.wish()
+	main.travel._sweep = 0.0
+	main.view.turn = main.travel.bearing(p) + 0.15
+	await wait(1.0)
+	_on = true
+	_every = 0.3
+	await tap(on_screen(Landmarks.point(p, 12.0)))
+	await wait(8.0)
+
+
+func wake() -> void:
+	_every = 0.5
+	await wait(1.0)
+	await tap(Vector2(200, 300))
+	await wait(1.5)
+	await tap(on_screen(main.home.things[int(main.sim.state.home.plants[0].uid)].global_position + Vector3(0, 0.2, 0)))
+	await wait(12.0)
+
+
+func back() -> void:
+	_on = false
+	main.sim.state.home.plants[2].gift_ready_utc = main.clock.now() + 3600.0
+	main.home.refresh()
+	await wait(0.5)
+	_on = true
+	_every = 0.4
+	main.skip(8.0)
+	await wait(6.0)

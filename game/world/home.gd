@@ -16,8 +16,8 @@ var _look: Look
 var _shown := {}
 var _crusts := {}
 var _grounds := {}
-var _grid := MeshInstance3D.new()
-var _ghost: Node3D
+var falling := {}  ## Things on their way down after being let go.
+var _tweens := {}
 var _batch: Batch
 var _contact := Contact.new()
 
@@ -28,10 +28,6 @@ func build(look: Look, rules: Sim) -> void:
 	_batch = Batch.new(look)
 	add_child(_batch)
 	add_child(_contact)
-	add_child(_grid)
-	_grid.material_override = _grid_paint()
-	_grid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_grid.visible = false
 	for id: String in sim.content.terraces:
 		if id in sim.state.home.terraces:
 			_show_terrace(id)
@@ -183,22 +179,20 @@ func refresh() -> void:
 		var uid := int(thing.uid)
 		alive[uid] = true
 		var plant := thing.has("stage")
-		var state := "%s %s %s" % [thing.id, thing.get("stage", ""), sim.has_gift(thing, now) if plant and sim.content.plants.has(thing.id) else ""]
+		var known: bool = plant and sim.content.plants.has(thing.id)
+		var state := "%s %s %s %s" % [thing.id, thing.get("stage", ""), sim.has_gift(thing, now) if known else "", sim.can_care(thing) if known else ""]
 		if _shown.get(uid) != state:
 			var fresh := things.has(uid)
 			_make_thing(thing, plant, state)
 			if fresh:
 				pop(uid)
-		var tile := Sim.tile_of(thing)
+		if _batch.held.has(uid) or falling.has(uid):
+			continue
 		var node: Node3D = things[uid]
 		var before := node.transform
-		node.position = thing_middle(thing.id, tile, int(thing.get("turn", 0)), plant)
-		if plant:
-			if sim.item_at(tile).get("id") == "pot":
-				node.position.y += 0.36
-			node.rotation.y = uid * 1.3
-		else:
-			node.rotation.y = -int(thing.turn) * PI * 0.5
+		var rest := rest_of(thing)
+		node.position = rest.origin
+		node.rotation.y = rest.basis.get_euler().y
 		if not node.transform.is_equal_approx(before):
 			_batch.disturb(uid)
 	_ground_things()
@@ -207,15 +201,26 @@ func refresh() -> void:
 			_batch.disturb(uid)
 			things[uid].queue_free()
 			things.erase(uid)
+			_batch.held.erase(uid)
 			_shown.erase(uid)
+
+
+## Where a thing stands when nobody is moving it.
+func rest_of(thing: Dictionary) -> Transform3D:
+	var tile := Sim.tile_of(thing)
+	var plant := thing.has("stage")
+	var middle := thing_middle(thing.id, tile, int(thing.get("turn", 0)), plant)
+	if plant and sim.item_at(tile).get("id") == "pot":
+		middle.y += 0.36
+	return Transform3D(Basis(Vector3.UP, int(thing.uid) * 1.3 if plant else -int(thing.turn) * PI * 0.5), middle)
 
 
 func _ground_things() -> void:
 	_contact.clear()
 	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
 		var node: Node3D = things[int(thing.uid)]
-		if node.visible:
-			_contact.add_thing(Transform3D(Basis(Vector3.UP, node.rotation.y), node.position), thing.id, int(thing.get("stage", -1)))
+		if node.visible and not _batch.held.has(int(thing.uid)):
+			_contact.add_thing(rest_of(thing), thing.id, int(thing.get("stage", -1)))
 	_contact.finish()
 
 
@@ -226,7 +231,7 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 	var node := Node3D.new()
 	add_child(node)
 	if plant and sim.content.plants.has(thing.id):
-		_look.put_mesh(PlantModels.body(thing.id, int(thing.stage)), node)
+		_look.put_mesh(PlantModels.body(thing.id, int(thing.stage), sim.can_care(thing)), node)
 		if sim.has_gift(thing, sim.state.last_seen_utc):
 			_look.put_mesh(PlantModels.gift(thing.id), node)
 	else:
@@ -237,21 +242,44 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 
 
 ## A little spring, so a touched thing answers at once.
-func pop(uid: int, strength := 0.16) -> void:
+func pop(uid: int, strength := 0.16, bright := true) -> void:
 	if not things.has(uid):
 		return
-	_batch.disturb(uid)
 	var node: Node3D = things[uid]
-	var tween := node.create_tween()
+	var tween := move(uid)
 	node.scale = Vector3(1.0 + strength, 1.0 - strength, 1.0 + strength)
 	tween.tween_property(node, "scale", Vector3.ONE, 0.7).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	if not bright:
+		return
 	for part: Node in node.get_children():
 		if part is MeshInstance3D:
 			part.set_instance_shader_parameter("flash", 0.8)
 			tween.parallel().tween_method(func(v: float) -> void: part.set_instance_shader_parameter("flash", v), 0.8, 0.0, 0.5)
 
 
-## Lifting a thing up to move it hides it where it was.
+## A new movement for a thing, in place of any it is still making.
+func move(uid: int) -> Tween:
+	_batch.disturb(uid)
+	if _tweens.has(uid):
+		_tweens[uid].kill()
+		for part: Node in things[uid].get_children():
+			if part is MeshInstance3D:
+				part.set_instance_shader_parameter("flash", 0.0)
+	_tweens[uid] = things[uid].create_tween()
+	return _tweens[uid]
+
+
+## A thing in the hand is left where the hand puts it until it is let go.
+func hold(uid: int, on: bool) -> void:
+	if on:
+		_batch.held[uid] = true
+	else:
+		_batch.held.erase(uid)
+	_batch.disturb(uid)
+	_ground_things()
+
+
+## Takes a thing out of the picture for a while.
 func show_thing(uid: int, on: bool) -> void:
 	things[uid].visible = on
 	_batch.disturb(uid)
@@ -266,52 +294,6 @@ func lamps() -> Array[Vector4]:
 			var w: Vector3 = things[int(item.uid)].global_transform * p
 			out.append(Vector4(w.x, w.y, w.z, 1.0 if item.id == "lantern" else 0.55))
 	return out
-
-
-# --- Placing --------------------------------------------------------------------------------------------------
-
-
-static func _grid_paint() -> StandardMaterial3D:
-	var paint := StandardMaterial3D.new()
-	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	paint.vertex_color_use_as_albedo = true
-	paint.vertex_color_is_srgb = true
-	return paint
-
-
-## Shows which tiles are free, and a see-through copy of the thing where it would go.
-func show_ghost(id: String, tile: Vector2i, turn: int, plant: bool, fits: bool, covers: Array[Vector2i], free: Callable) -> void:
-	var m := MeshKit.new()
-	for level: String in sim.state.home.terraces:
-		var r: Rect2i = Content.TERRACE_RECTS[level]
-		for x in range(r.position.x, r.end.x):
-			for y in range(r.position.y, r.end.y):
-				var t := Vector2i(x, y)
-				var c := Color(1, 0.97, 0.85, 0.30) if free.call(t) else Color(0.25, 0.2, 0.2, 0.16)
-				if t in covers:
-					c = Color(1, 0.98, 0.8, 0.85) if fits else Color(0.9, 0.3, 0.25, 0.7)
-				var p := at(t, level) + Vector3(0, 0.05, 0)
-				m.quad(p + Vector3(-0.46, 0, -0.46), p + Vector3(0.46, 0, -0.46), p + Vector3(0.46, 0, 0.46), p + Vector3(-0.46, 0, 0.46), c, p - Vector3(0, 1, 0))
-	_grid.mesh = m.mesh()
-	_grid.visible = true
-	if _ghost == null or _ghost.name != id:
-		if _ghost:
-			_ghost.free()
-		_ghost = Node3D.new()
-		_ghost.name = id
-		add_child(_ghost)
-		_look.put_mesh(PlantModels.body(id, 0) if plant else ObjectModels.get_mesh(id), _ghost)
-	_ghost.position = thing_middle(id, tile, turn, plant) + Vector3(0, 0.12, 0)
-	_ghost.rotation.y = 0.0 if plant else -turn * PI * 0.5
-	(_ghost.get_child(0) as MeshInstance3D).set_instance_shader_parameter("ghost", 1.0 if fits else -1.0)
-
-
-func hide_ghost() -> void:
-	_grid.visible = false
-	if _ghost:
-		_ghost.free()
-		_ghost = null
 
 
 # --- Company --------------------------------------------------------------------------------------------------

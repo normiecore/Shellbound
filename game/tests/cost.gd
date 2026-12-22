@@ -14,7 +14,7 @@ func _initialize() -> void:
 	main.home.refresh()
 	main.person.action = ""
 	main.light_override = "day"
-	main._set_mode(main.Mode.HOME)
+	main.set_mode(main.Mode.HOME)
 	main.view.cut()
 	await _time("everything")
 	main.look._sun.shadow_enabled = false

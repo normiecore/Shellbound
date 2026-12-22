@@ -20,7 +20,22 @@ var peek := 0.0  ## 0 is eyes at rest, 1 is eyes raised over the edge of the hom
 var lean := 0.0  ## Turns the body towards where it would like to go.
 var sit := 0.0  ## 1 is settled low, asleep.
 var drowsy := false
+var settling := 0.7  ## How fast it sinks or gets up.
+var slow_blink := 0.0  ## Seconds left of one long, friendly blink.
+var duck: Array[float] = [0.0, 0.0]  ## Lowers an eye that would be in the way of the view.
 var happy := 0.0
+var stare := 0.0  ## 1 turns the whole eye, so it can look anywhere, even behind.
+var rise := 0.0  ## Lifts the body, as when it has made up its mind.
+var tap_claw := 0.0  ## Raises one claw and brings it down.
+var tap_side := 0
+var offer := 0.0  ## Lays the big claw flat beside the shore, as a step.
+var offer_at := Vector3.ZERO
+var _stare := 0.0
+var _duck: Array[float] = [0.0, 0.0]
+var wander := -1  ## The eye that watches something else, or -1.
+var wander_at := Vector3.ZERO
+var _gazes := [Vector3(0, 4, 30), Vector3(0, 4, 30)]
+var _eye_yaw := [0.0, 0.0]
 var _look: Look
 var _body := Node3D.new()
 var _head := Node3D.new()
@@ -155,6 +170,11 @@ func _build_head() -> void:
 		_eyes.append(eye)
 		var white := MeshKit.new(4)
 		white.ball(Vector3.ZERO, 0.60, PALE, 16, 10)
+		white.surf(18, 8, func(u: float, v: float) -> Vector3:  # A hood round the back, so it reads as an eye from behind too.
+			var a := v * 1.75
+			return Vector3(sin(a) * cos(u * TAU) * 0.655, sin(a) * sin(u * TAU) * 0.655, -cos(a) * 0.655),
+			func(_u: float, v: float, p: Vector3) -> Color:
+				return Color("d8693f").lerp(Color("a8443a"), smoothstep(0.80, 0.97, v)).lerp(PALE, 0.55 * smoothstep(0.80, 0.95, sin(p.x * 13.0) * sin(p.y * 12.0 + 1.0))), true)
 		_look.put(white, eye)
 		var pupil := MeshKit.new(4)
 		pupil.ball(Vector3.ZERO, Vector3(0.50, 0.54, 0.40), Color("1d1b26"), 16, 10)
@@ -166,6 +186,7 @@ func _build_head() -> void:
 			var a := v * PI * 0.5
 			return Vector3(sin(a) * cos(u * TAU) * 0.68, cos(a) * 0.68, sin(a) * sin(u * TAU) * 0.72), Color("e38a5e"), true)
 		_lids.append(_look.put(lid, eye))
+		_lids[-1].scale = Vector3.ONE * 1.09
 
 
 func _build_claw(s: float, size: float) -> void:
@@ -222,6 +243,21 @@ func eyes_position() -> Vector3:
 	return (_eyes[0].global_position + _eyes[1].global_position) * 0.5
 
 
+## The middle of its face.
+func face() -> Vector3:
+	return _head.global_transform * Vector3(0, -0.2, 1.9)
+
+
+## Where one eye is, 0 or 1.
+func eye(i: int) -> Vector3:
+	return _eyes[i].global_position
+
+
+## A point on the smaller claw, in its own space. The player rides down on it.
+func on_claw(at: Vector3) -> Vector3:
+	return _claws[0].global_transform * at
+
+
 func yaw() -> float:
 	return _yaw
 
@@ -249,12 +285,15 @@ func step(dt: float, to: Vector3, yaw_to: float) -> void:
 	_turning = lerpf(_turning, turn / maxf(dt, 0.001), ease_to.call(3.0))
 	tuck_for = maxf(0.0, tuck_for - dt)
 	happy = maxf(0.0, happy - dt)
+	slow_blink = maxf(0.0, slow_blink - dt)
+	for i in 2:
+		_duck[i] = lerpf(_duck[i], duck[i], ease_to.call(3.0))
 	_look_for = maxf(0.0, _look_for - dt)
 	var hiding := tuck_for > 1.0
 	_tuck = lerpf(_tuck, float(hiding), ease_to.call(9.0 if hiding else 2.2))
 	_peek = lerpf(_peek, peek * (1.0 - _tuck), ease_to.call(2.4))
 	_lean = lerpf(_lean, lean, ease_to.call(0.8))
-	_sit = lerpf(_sit, sit, ease_to.call(0.7))
+	_sit = lerpf(_sit, sit, ease_to.call(settling))
 	_move_legs(dt, here, forward)
 	_pose_body(ease_to)
 	_pose_eyes(dt, here, ease_to)
@@ -302,31 +341,40 @@ func _move_legs(dt: float, here: Transform3D, forward: Vector3) -> void:
 func _pose_body(ease_to: Callable) -> void:
 	var breath := sin(_time * (0.6 if drowsy else 0.9)) * 0.06
 	_body.position = _body.position.lerp(Vector3(sin(_clock * TAU * 2.0) * 0.07 * _speed,
-			breath + 0.035 * _lift - 0.7 * _tuck - 1.6 * _sit, 0), ease_to.call(4.0))
+			breath + 0.035 * _lift - 0.7 * _tuck - 1.6 * _sit + 0.55 * rise, 0), ease_to.call(4.0))
 	_body.rotation = _body.rotation.lerp(Vector3(-_pitch * 0.004 + 0.006 * sin(_time * 0.7), _lean, _roll * 0.005 - _turning * 0.08), ease_to.call(3.0))
 	_head.position = Vector3(0, 2.7 - _tuck * 0.6 + sin(_time * 1.1) * 0.04, 3.7 - _tuck * 2.0)
 
 
 func _pose_eyes(dt: float, here: Transform3D, ease_to: Callable) -> void:
 	var idle := here * Vector3(sin(_time * 0.31) * 9.0, 4.0 + sin(_time * 0.23) * 2.0, 22)
-	_gaze = _gaze.lerp(_look_at if _look_for > 0.0 else idle, ease_to.call(3.0))
+	_gaze = _gaze.lerp(_look_at if _look_for > 0.0 else idle, ease_to.call(3.0 + 4.0 * stare))
+	_stare = lerpf(_stare, stare, ease_to.call(4.0))
 	_blink -= dt
 	if _blink < -0.16:
 		_blink = randf_range(1.6, 5.0)
 	var head := here * _body.transform * _head.transform
 	for i in 2:
 		var s := -1.0 if i == 0 else 1.0
-		var height := lerpf(1.35, 3.9, _peek) * (1.0 - 0.75 * _tuck) + 0.08 * sin(_time * 0.9 + i * 1.7)
+		var height := lerpf(1.35, 3.9, _peek) * (1.0 - 0.75 * _tuck) - _duck[i] + 0.08 * sin(_time * 0.9 + i * 1.7)
 		var at := Vector3(s * (0.75 + 0.35 * _peek), 0.6 + height, 1.05 + 0.2 * _peek)
 		_eyes[i].position = at
 		var root := _stalks[i].position
 		var up := (at - root)
 		_stalks[i].basis = Basis(Quaternion(Vector3.UP, up.normalized())) * Basis.from_scale(Vector3(1, up.length(), 1))
-		var q := (head.affine_inverse() * _gaze - at).normalized()
+		_gazes[i] = _gazes[i].lerp(wander_at / SIZE if wander == i else _gaze, ease_to.call(7.0))
+		var q: Vector3 = (head.affine_inverse() * _gazes[i] - at).normalized()
+		_eye_yaw[i] = wrapf(lerp_angle(_eye_yaw[i], atan2(q.x, q.z), ease_to.call(6.0 - i)), -PI, PI)
+		var turned: float = _eye_yaw[i] * _stare
+		_eyes[i].rotation.y = turned
+		q = Basis(Vector3.UP, -turned) * q
 		_pupils[i].position = Vector3(clampf(q.x, -0.8, 0.8), clampf(q.y, -0.7, 0.7), maxf(q.z, 0.25)).normalized() * 0.27
 		_pupils[i].rotation = Vector3(-asin(clampf(q.y, -0.7, 0.7)), asin(clampf(q.x, -0.8, 0.8)), 0)
 		var shut := 1.0 if _blink < 0.0 or _tuck > 0.5 else (0.62 if happy > 0.0 else (0.5 if drowsy else 0.0))
+		if slow_blink > 0.0:
+			shut = maxf(shut, smoothstep(0.0, 0.45, slow_blink) * smoothstep(1.5, 1.05, slow_blink))
 		_lids[i].visible = shut > 0.0
+		_pupils[i].visible = shut < 0.93
 		_lids[i].rotation.x = lerpf(-0.9, 0.75, shut)
 
 
@@ -346,10 +394,16 @@ func _pose_limbs(here: Transform3D) -> void:
 		var swing := sin(_clock * TAU + i * PI) * 0.35 * _speed
 		var shoulder := body * Vector3(s * 1.75, 2.45, 4.1 - _tuck * 1.4)
 		var wrist := body * Vector3(s * (2.8 - 1.5 * _tuck), 1.7 + 0.3 * i + sin(_time * 0.8 + i * 1.7) * 0.16, 6.7 + swing - _tuck * 1.6)
+		var tip := body * Vector3(s * (1.7 - _tuck), 1.5 + 0.2 * sin(_time * 0.8 + i), 10.0)
+		if i == tap_side and tap_claw > 0.0:
+			wrist += Vector3(0, 3.4, -0.4) * tap_claw
+			tip += Vector3(0, 6.0, -2.0) * tap_claw
+		if i == 0 and offer > 0.0:
+			wrist = wrist.lerp(offer_at + (shoulder - offer_at).normalized() * 3.6 + Vector3(0, 0.9, 0), offer)
+			tip = tip.lerp(offer_at, offer)
 		var elbow := _knee(shoulder, wrist, 2.5, 1.9, (side * s + Vector3.UP * 0.35).normalized())
 		_aim(_arms[i][0], to_local, shoulder, elbow, Vector3.UP)
 		_aim(_arms[i][1], to_local, elbow, wrist, Vector3.UP)
-		var tip := body * Vector3(s * (1.7 - _tuck), 1.5 + 0.2 * sin(_time * 0.8 + i), 10.0)
 		var size := _claws[i].scale
 		_aim(_claws[i], to_local, wrist, tip, Vector3.UP)
 		_claws[i].scale = size

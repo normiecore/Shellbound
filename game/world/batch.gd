@@ -8,6 +8,7 @@ const CALM := 1.0  ## Seconds without change before a group is joined up.
 
 var _look: Look
 var _groups: Array[Dictionary] = []
+var held := {}  ## Things in the hand. They are never joined.
 var _cache := {}  ## Mesh to its arrays.
 
 
@@ -18,7 +19,7 @@ func _init(look: Look) -> void:
 		whole.material_override = look.joined
 		whole.visible = false
 		add_child(whole)
-		_groups.append({"whole": whole, "wait": 0.0, "parts": [], "next": 0, "arrays": [], "done": false})
+		_groups.append({"whole": whole, "wait": 0.0, "parts": [], "next": 0, "arrays": [], "done": false, "joined": []})
 
 
 ## Something in this thing's group is about to change or move.
@@ -31,6 +32,10 @@ func disturb(uid: int) -> void:
 		g.done = false
 		g.whole.visible = false
 		g.whole.mesh = null
+		for thing: Variant in g.joined:  # At once, or the whole group would be missing for one frame.
+			if is_instance_valid(thing):
+				_show_parts(thing, true)
+		g.joined = []
 
 
 ## Call every frame. `things` is uid to node, all children of the same parent as this.
@@ -48,7 +53,7 @@ func step(dt: float, things: Dictionary) -> void:
 			continue
 		if g.parts.is_empty():
 			for uid: int in things:
-				if uid % GROUPS == i and things[uid].visible:
+				if uid % GROUPS == i and things[uid].visible and not held.has(uid):
 					g.parts.append(things[uid])
 			g.arrays = [PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedVector2Array(), PackedVector2Array(), PackedInt32Array()]
 			if g.parts.is_empty():
@@ -111,5 +116,6 @@ func _finish(g: Dictionary) -> void:
 		g.whole.visible = true
 		for thing: Node3D in g.parts:
 			_show_parts(thing, false)
+		g.joined = g.parts.duplicate()
 	g.arrays = []
 	g.done = true

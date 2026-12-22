@@ -1,0 +1,484 @@
+class_name Hands
+extends Node
+## Pressing, lifting, carrying, dropping and turning things. Everything here is about weight.
+
+const HOLD := 0.26  ## Seconds a finger rests on a thing before it comes loose.
+const ABOVE := 74.0  ## How far above the finger a carried thing hangs, so the thumb never hides it.
+const WARM := 6.0  ## Seconds after a drop in which a tap turns the thing.
+const MATTER := {"tarp_shelter": "wood", "bench": "wood", "lantern": "stone", "washing_line": "wood", "water_bowl": "stone",
+	"flat_stone": "stone", "path": "stone", "fence": "wood", "pot": "stone", "rug": "cloth", "table": "wood", "hammock": "cloth"}
+const HEAVY := {"stone": 1.0, "wood": 0.8, "earth": 0.4, "cloth": 0.35}
+
+var game: Node
+var carrying := {}  ## What is in the hand: id, how, plant, turn, uid, node and where it hangs. Empty if nothing.
+var finger := Vector2.ZERO
+var _press := -1
+var _press_for := 0.0
+var _warm := -1
+var _warm_for := 0.0
+var _patch := Node3D.new()  ## The dark patch where a carried thing will land.
+var _dust: Array[MeshInstance3D] = []
+var _dust_t := 9.0
+var _dust_at := Vector3.ZERO
+var _dust_size := 1.0
+
+
+func _init(main: Node) -> void:
+	game = main
+
+
+func build() -> void:
+	Contact.under(_patch, Vector2(0.62, 0.62), 0.9)
+	_patch.visible = false
+	game.add_child(_patch)
+	for i in 14:
+		var m := MeshKit.new(i)
+		if i % 2:
+			m.ball(Vector3.ZERO, Vector3(0.075, 0.06, 0.07), Color("8a6a50"), 6, 4, 0.1)
+		else:
+			m.blade(Vector3(0, -0.06, 0), Vector3(0.05, 0.2, 0), 0.05, Color("5f8a45"), Color("b3ca74"), 0.2, 0.0)
+		_dust.append(game.look.put(m, game, Vector3.ZERO, false))
+		_dust[-1].visible = false
+
+
+static func matter(id: String) -> String:
+	return MATTER.get(id, "earth")
+
+
+func busy() -> bool:
+	return not carrying.is_empty()
+
+
+# --- Pressing -----------------------------------------------------------------------------------------------------
+
+
+## The thing under a touch: by what you can see of it first, then by the ground it stands on.
+func thing_at(at: Vector2) -> Dictionary:
+	var sim: Sim = game.sim
+	var tile: Variant = game.home.tile_under(game.view.project_ray_origin(at), game.view.project_ray_normal(at))
+	var best := {}
+	var near := 26.0
+	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
+		if game.content.is_ground(thing.id):
+			continue
+		var node: Node3D = game.home.things[int(thing.uid)]
+		if not node.visible:
+			continue
+		var high := PlantModels.height(thing.id, int(thing.stage)) if thing.has("stage") else ObjectModels.height(thing.id)
+		var gap: float = game.screen_gap(node.global_position + Vector3(0, high * 0.5, 0), at)
+		if gap < near:
+			near = gap
+			best = thing
+	if best.is_empty() and tile != null:
+		best = sim.plant_at(tile)
+		if best.is_empty():
+			best = sim.item_at(tile)
+		if best.is_empty():
+			best = sim.item_at(tile, true)
+	return best
+
+
+## It dips the moment the finger lands.
+func press(at: Vector2) -> void:
+	var thing := thing_at(at)
+	if thing.is_empty():
+		return
+	_press = int(thing.uid)
+	_press_for = 0.0
+	_squash(_press, 0.07, 0.09)
+
+
+func unpress() -> void:
+	if _press >= 0:
+		_squash(_press, 0.0, 0.18)
+	_press = -1
+
+
+func _squash(uid: int, amount: float, seconds: float) -> void:
+	if game.home.things.has(uid):
+		game.home.move(uid).tween_property(game.home.things[uid], "scale", Vector3(1.0 + amount * 0.5, 1.0 - amount, 1.0 + amount * 0.5), seconds).set_ease(Tween.EASE_OUT)
+
+
+func step(dt: float) -> void:
+	_warm_for -= dt
+	_animate_dust(dt)
+	if _press >= 0:
+		_press_for += dt
+		if _press_for > HOLD:
+			var thing: Dictionary = game.sim.by_uid(_press)
+			_press = -1
+			if not thing.is_empty():
+				game.forget_tap()
+				lift({"id": thing.id, "how": "move", "thing": thing, "plant": thing.has("stage"), "turn": int(thing.get("turn", 0)), "uid": int(thing.uid)}, game.home.things[int(thing.uid)])
+	if busy():
+		_carry(dt)
+	else:
+		_patch.visible = false
+
+
+# --- Lifting ------------------------------------------------------------------------------------------------------
+
+
+## Something from the satchel is in the hand at once. `how` is seed, stored, made or gift.
+func take_out(how: String, id: String) -> bool:
+	if how == "made" and not game.sim.make(id):
+		return false
+	var node := Node3D.new()
+	game.home.add_child(node)
+	var mesh: Mesh = PlantModels.body(id, 0, true) if how == "seed" else (PlantModels.gift(id) if how == "gift" else ObjectModels.get_mesh(id))
+	game.look.put_mesh(mesh, node)
+	var inv: Transform3D = game.home.global_transform.affine_inverse()
+	var at := finger - Vector2(0, ABOVE)
+	node.position = inv * (game.view.project_ray_origin(at) + game.view.project_ray_normal(at) * game.view.focus_distance * 0.8)
+	lift({"id": id, "how": how, "plant": how == "seed", "turn": 0, "uid": -1}, node)
+	return true
+
+
+func lift(job: Dictionary, node: Node3D) -> void:
+	carrying = job
+	job.node = node
+	job.at = node.position
+	job.last = node.position
+	job.swing = Vector3.ZERO
+	job.up = 0.0
+	job.stow = false
+	job.tile = null
+	job.fits = []
+	job.can_stow = job.how != "move" or not job.plant
+	if job.how != "gift":
+		job.fits = _places_for(job)
+	if job.how == "move":
+		game.home.hold(job.uid, true)
+		job.rider = _plant_in(job)
+	game.hud.eager = job.can_stow
+	game.hud.hush()
+	game.walker.stop()
+	# It comes loose: a small stretch, some earth, and it swings free.
+	var t: Tween = game.home.move(job.uid) if job.uid >= 0 else node.create_tween()
+	t.tween_property(node, "scale", Vector3(0.93, 1.12, 0.93), 0.10)
+	t.tween_property(node, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	game.sound.effect("pick", 0.8, 0.8)
+	game.buzz(0.3)
+	if job.how == "move":
+		puff(game.home.to_global(node.position), 0.55)
+		game.sim.mark_seen("lifted")
+
+
+## A pot takes its plant along.
+func _plant_in(job: Dictionary) -> Node3D:
+	if job.id != "pot":
+		return null
+	var plant: Dictionary = game.sim.plant_at(Sim.tile_of(job.thing))
+	if plant.is_empty():
+		return null
+	job.rider_uid = int(plant.uid)
+	game.home.hold(job.rider_uid, true)
+	return game.home.things[job.rider_uid]
+
+
+func _size_of(job: Dictionary) -> Vector2i:
+	return Vector2i.ONE if job.plant else game.content.size_of(job.id, job.turn)
+
+
+## Everywhere it could go. Worked out once, because nothing else moves while it is carried.
+func _places_for(job: Dictionary) -> Array:
+	var out := []
+	for level: String in game.sim.state.home.terraces:
+		var r: Rect2i = Content.TERRACE_RECTS.get(level, Rect2i())
+		for x in range(r.position.x, r.end.x):
+			for y in range(r.position.y, r.end.y):
+				var t := Vector2i(x, y)
+				if game.sim.can_plant(t, job.uid) if job.plant else game.sim.can_place(job.id, t, job.turn, job.uid):
+					out.append(t)
+	return out
+
+
+# --- Carrying -----------------------------------------------------------------------------------------------------
+
+
+func _carry(dt: float) -> void:
+	var job := carrying
+	var node: Node3D = job.node
+	if job.how == "gift":
+		_carry_gift(dt)
+		return
+	var hang := _point_over_ground(finger - Vector2(0, ABOVE))
+	var half := Vector2(_size_of(job) - Vector2i.ONE) * 0.5
+	var best: Variant = null
+	var score := INF
+	for t: Vector2i in job.fits:
+		var p: Vector3 = game.home.tile_middle(t) + Vector3(half.x, 0, half.y)
+		var s := Vector2(p.x - hang.x, p.z - hang.z).length() + absf(p.y - hang.y) * 0.8
+		if s < score:
+			score = s
+			best = t
+	job.tile = best
+	job.stow = job.can_stow and game.hud.satchel_has(finger)
+	job.up = lerpf(job.up, 1.0, 1.0 - exp(-dt * 10.0))
+	var rest := hang
+	if best != null:
+		rest = game.home.thing_middle(job.id, best, job.turn, job.plant).lerp(hang, 0.45)
+	_swing(job, rest, dt)
+	node.position = job.at + Vector3(0, 0.85 * job.up + 0.03 * sin(Time.get_ticks_msec() * 0.003), 0)
+	var yaw := node.rotation.y if job.plant else lerp_angle(node.rotation.y, -job.turn * PI * 0.5, 1.0 - exp(-dt * 12.0))
+	node.rotation = Vector3(job.swing.x, yaw, job.swing.z)
+	if job.up > 0.9:
+		node.scale = node.scale.lerp(Vector3.ONE * (0.55 if job.stow else 1.0), 1.0 - exp(-dt * 12.0))
+	if job.get("rider"):
+		job.rider.transform = node.transform * Transform3D(Basis.IDENTITY, Vector3(0, 0.36, 0))
+	_patch.visible = best != null and not job.stow
+	if _patch.visible:
+		var size := _size_of(job)
+		var to: Vector3 = game.home.to_global(game.home.thing_middle(job.id, best, job.turn, job.plant) + Vector3(0, 0.02, 0))
+		_patch.global_position = _patch.global_position.lerp(to, 1.0 - exp(-dt * 24.0)) if job.get("shown", false) else to
+		job.shown = true
+		_patch.global_rotation = Vector3(0, game.crab.yaw(), 0)
+		_patch.scale = Vector3(size.x, 1, size.y)
+
+
+func _swing(job: Dictionary, rest: Vector3, dt: float) -> void:
+	job.at = job.at.lerp(rest, 1.0 - exp(-dt * 13.0))
+	var speed: Vector3 = (job.at - job.last) / maxf(dt, 0.001)
+	job.last = job.at
+	job.swing = job.swing.lerp(Vector3(clampf(speed.z * 0.05, -0.32, 0.32), 0, clampf(-speed.x * 0.05, -0.32, 0.32)), 1.0 - exp(-dt * 9.0))
+
+
+## Where a touch falls on the home, in the home's own space. Off the edge, it stays at the edge.
+func _point_over_ground(at: Vector2) -> Vector3:
+	var inv: Transform3D = game.home.global_transform.affine_inverse()
+	var o: Vector3 = inv * game.view.project_ray_origin(at)
+	var d: Vector3 = (inv.basis * game.view.project_ray_normal(at)).normalized()
+	var best := Vector3.ZERO
+	var off := INF
+	for level: String in game.sim.state.home.terraces:
+		if not Home.TOP.has(level):
+			continue
+		var top: float = Home.TOP[level]
+		var p := o + d * ((top + 0.85 - o.y) / minf(d.y, -0.02))
+		var r: Rect2i = Content.TERRACE_RECTS[level]
+		var low := Home.at(r.position, level)
+		var high := Home.at(r.end - Vector2i.ONE, level)
+		var kept := Vector3(clampf(p.x, low.x - 0.9, high.x + 0.9), top, clampf(p.z, low.z - 0.9, high.z + 0.9))
+		var gap := Vector2(p.x - kept.x, p.z - kept.z).length()
+		if gap < off - 0.01 or (gap < 0.01 and top > best.y):
+			off = gap
+			best = kept
+	return best
+
+
+func _carry_gift(dt: float) -> void:
+	var job := carrying
+	var node: Node3D = job.node
+	var at := finger - Vector2(0, ABOVE * 0.6)
+	var far: float = 8.0 if game.travel.seated else game.view.focus_distance * 0.7
+	var inv: Transform3D = game.home.global_transform.affine_inverse()
+	job.up = lerpf(job.up, 1.0, 1.0 - exp(-dt * 10.0))
+	_swing(job, inv * (game.view.project_ray_origin(at) + game.view.project_ray_normal(at) * far), dt)
+	node.position = job.at
+	node.rotation = Vector3(job.swing.x, node.rotation.y + dt * 0.4, job.swing.z)
+	job.stow = game.hud.satchel_has(finger)
+	job.face = near_face(at) or near_face(finger)
+	node.scale = node.scale.lerp(Vector3.ONE * (0.8 if job.stow else (2.2 if job.face else 1.8)), 1.0 - exp(-dt * 12.0))
+	game.crab.look_at_point(node.global_position, 0.4)
+	game.crab.wander = -1
+	_patch.visible = false
+
+
+func near_face(at: Vector2) -> bool:
+	return game.travel.eye_gap(at) < 80.0 or game.screen_gap(game.crab.face(), at) < 90.0
+
+
+# --- Letting go ---------------------------------------------------------------------------------------------------
+
+
+func let_go() -> void:
+	var job := carrying
+	carrying = {}
+	game.hud.eager = false
+	if job.how == "gift":
+		_let_go_gift(job)
+		return
+	if job.stow or job.tile == null:
+		_put_back(job)
+		return
+	var sim: Sim = game.sim
+	var now: float = game.clock.now()
+	var thing := {}
+	match job.how:
+		"seed": thing = sim.plant_seed(job.id, job.tile, now)
+		"move": thing = job.thing if sim.move_thing(job.thing, job.tile, job.turn) else {}
+		_: thing = sim.place_stored(job.id, job.tile, job.turn, now)
+	if thing.is_empty():
+		_put_back(job)
+		return
+	_release(job)
+	var node: Node3D = job.node
+	var from := node.transform
+	if job.how != "move":
+		node.queue_free()
+	game.home.refresh()
+	_drop(thing, from, _plant_uid(job))
+	if not game.open_at_home(game.walker.tile):
+		game.walker.go([game.free_tile_near(game.walker.tile)] as Array[Vector2i], false)
+	if not job.plant and not sim.seen("turned_one"):
+		sim.mark_seen("turned_one")
+		game.hud.say(game.words.hints.turn_it, 3.5)
+
+
+func _plant_uid(job: Dictionary) -> int:
+	return job.get("rider_uid", -1)
+
+
+func _release(job: Dictionary) -> void:
+	for uid: int in [int(job.uid), _plant_uid(job)]:
+		if uid >= 0:
+			game.home.hold(uid, false)
+
+
+## It falls, lands with its own sound, squashes a little, and what stands near it shakes.
+func _drop(thing: Dictionary, from: Transform3D, rider: int) -> void:
+	var uid := int(thing.uid)
+	var node: Node3D = game.home.things[uid]
+	var to: Vector3 = game.home.rest_of(thing).origin
+	var lean := from.basis.get_euler()
+	var heavy: float = HEAVY[matter(thing.id)]
+	node.position = from.origin
+	game.home.falling[uid] = true
+	node.rotation.x = lean.x
+	node.rotation.z = lean.z
+	_warm = uid
+	_warm_for = WARM
+	var t: Tween = game.home.move(uid)
+	node.scale = Vector3.ONE
+	t.tween_property(node, "position", to, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.parallel().tween_property(node, "rotation:x", 0.0, 0.13)
+	t.parallel().tween_property(node, "rotation:z", 0.0, 0.13)
+	if rider >= 0:
+		var plant: Node3D = game.home.things[rider]
+		var at: Vector3 = game.home.rest_of(game.sim.by_uid(rider)).origin
+		plant.position = from.origin + Vector3(0, 0.36, 0)
+		game.home.move(rider).tween_property(plant, "position", at, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_callback(_landed.bind(thing, to, heavy))
+	t.tween_property(node, "scale", Vector3(1.0 + 0.10 * heavy, 1.0 - 0.16 * heavy, 1.0 + 0.10 * heavy), 0.06)
+	t.tween_property(node, "scale", Vector3.ONE, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+func _landed(thing: Dictionary, to: Vector3, heavy: float) -> void:
+	game.home.falling.erase(int(thing.uid))
+	thud(thing.id, 1.0)
+	puff(game.home.to_global(to), 0.7 + 0.5 * heavy)
+	game.knock(heavy)
+	game.buzz(heavy)
+	for uid: int in game.home.things:
+		if uid != int(thing.uid):
+			var gap: float = game.home.things[uid].position.distance_to(to)
+			if gap < 2.3:
+				game.home.pop(uid, 0.05 * heavy * (1.0 - gap / 2.3) + 0.01, false)
+
+
+## Into the satchel, or back to where it was if it does not belong there.
+func _put_back(job: Dictionary) -> void:
+	_release(job)
+	var node: Node3D = job.node
+	if job.how == "move" and job.stow:
+		game.sim.put_away(job.thing)
+	elif job.how == "made":
+		game.sim.unmake(job.id)
+	if job.how != "move":
+		node.queue_free()
+	else:
+		node.scale = Vector3.ONE
+		node.rotation = Vector3.ZERO
+	game.home.refresh()
+	if job.stow or job.how != "move":
+		game.hud.bump()
+		game.sound.effect("pick", 1.1, 0.9)
+	if job.tile == null and not job.stow:
+		game.hud.say(game.words.hints.no_room, 4.0)
+
+
+func _let_go_gift(job: Dictionary) -> void:
+	var node: Node3D = job.node
+	if job.get("face", false) and not job.stow:
+		game.give(job.id)
+		var t := node.create_tween().set_parallel()
+		t.tween_property(node, "global_position", game.crab.face(), 0.35).set_ease(Tween.EASE_IN)
+		t.tween_property(node, "scale", Vector3.ONE * 0.2, 0.35).set_ease(Tween.EASE_IN)
+		t.chain().tween_callback(node.queue_free)
+		return
+	node.queue_free()
+	game.hud.bump()
+	game.sound.effect("pick", 1.1, 0.7)
+	if not job.stow:
+		game.hud.say(game.words.hints.give, 4.0)
+
+
+## Something else has happened, such as coming back after hours away. Whatever is in the hand goes back.
+func cancel() -> void:
+	unpress()
+	if busy():
+		var job := carrying
+		carrying = {}
+		game.hud.eager = false
+		job.stow = job.how != "move"
+		if job.how == "gift":
+			job.node.queue_free()
+		else:
+			_put_back(job)
+
+
+# --- Turning ------------------------------------------------------------------------------------------------------
+
+
+## The thing just put down turns when tapped, while it is still in mind.
+func is_warm(thing: Dictionary) -> bool:
+	return _warm_for > 0.0 and not thing.is_empty() and int(thing.uid) == _warm and not thing.has("stage")
+
+
+func turn(thing: Dictionary) -> void:
+	var uid := int(thing.uid)
+	for i in 3:
+		var to_turn := (int(thing.turn) + 1 + i) % 4
+		if game.sim.can_place(thing.id, Sim.tile_of(thing), to_turn, uid):
+			var node: Node3D = game.home.things[uid]
+			var was := node.rotation.y
+			game.sim.move_thing(thing, Sim.tile_of(thing), to_turn)
+			game.home.refresh()
+			var to := node.rotation.y
+			node.rotation.y = was
+			game.home.move(uid).tween_property(node, "rotation:y", was + wrapf(to - was, -PI, PI), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			node.scale = Vector3.ONE
+			_warm_for = WARM
+			thud(thing.id, 0.6)
+			return
+	game.home.pop(uid, 0.05)
+
+
+# --- Sound and earth ----------------------------------------------------------------------------------------------
+
+
+func thud(id: String, loud: float) -> void:
+	match matter(id):
+		"stone": game.sound.effect("place", randf_range(0.62, 0.68), loud)
+		"wood": game.sound.effect("place", randf_range(0.94, 1.04), loud)
+		"cloth": game.sound.effect("step", randf_range(0.70, 0.78), loud)
+		_: game.sound.effect("plant", randf_range(0.95, 1.05), loud)
+
+
+func puff(at: Vector3, size: float) -> void:
+	_dust_t = 0.0
+	_dust_at = at
+	_dust_size = size
+
+
+func _animate_dust(dt: float) -> void:
+	if _dust_t >= 1.0:
+		return
+	_dust_t += dt * 2.1
+	for i in _dust.size():
+		_dust[i].visible = _dust_t < 1.0
+		var a := i * 2.4
+		var r := _dust_size * (0.45 + 0.65 * sqrt(_dust_t) * (0.6 + 0.4 * sin(i * 7.0)))
+		_dust[i].global_position = _dust_at + Vector3(cos(a) * r, 0.05 + 1.5 * _dust_size * _dust_t * (1.0 - _dust_t) * (0.5 + 0.5 * absf(sin(i * 3.0))), sin(a) * r)
+		_dust[i].rotation = Vector3(_dust_t * 5.0 + i, a, i)
+		_dust[i].scale = Vector3.ONE * maxf(0.01, 1.0 - _dust_t * _dust_t)

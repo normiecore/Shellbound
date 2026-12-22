@@ -109,6 +109,16 @@ func test_crab_choice() -> void:
 		check(sim.state.crab.next_place == other, "nudges add up")
 	check(went > asked * 0.6 and went < asked, "usually listens, not always: %d of %d" % [went, asked])
 	check(absf(soon / float(asked) - 0.75) < 0.1, "three in four leave soon")
+	var sat := fresh()
+	sat.state.crab.rest_until_utc = START + 100
+	sat.set_off(START)
+	check(not sat.is_walking(), "it doesn't get up while it is resting")
+	sat.go_ashore(START + 100)
+	sat.set_off(START + 101)
+	check(not sat.is_walking(), "or while you are ashore")
+	sat.come_home(START + 102)
+	sat.set_off(START + 103)
+	check(sat.is_walking(), "with you on its back it leaves as soon as it has stood up")
 	var stayed := 0
 	for i in asked:
 		var sim := fresh(i + 1)

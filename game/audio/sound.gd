@@ -55,6 +55,11 @@ func play(what: String) -> void:
 	_start(what, randf_range(0.95, 1.06) if what in ["step", "tap", "pick", "place", "plant", "crab", "chirp", "water"] else 1.0, 1.0)
 
 
+## The same few recordings do for many things at different pitches.
+func effect(what: String, pitch: float, loud: float) -> void:
+	_start(what, pitch, loud)
+
+
 func set_scene(place: String, light: String, walking: bool) -> void:
 	_light = light
 	_want.sea = {"sea": 0.75, "long_sand": 1.0, "washing_cove": 0.7, "river_mouth": 0.25}.get(place, 0.8)

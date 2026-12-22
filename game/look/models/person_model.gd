@@ -2,7 +2,7 @@ class_name PersonModel
 extends Node3D
 ## A small person. The player wears a yellow coat; Bartle wears blue and a flat cap.
 
-var action := ""  ## "water", "pick", "sit", "lie", "dig" or nothing.
+var action := ""  ## "water", "pick", "sit", "lie", "dig", "point" or nothing.
 var _limbs: Array[Node3D] = []
 var _torso: MeshInstance3D
 var _can: Node3D
@@ -75,14 +75,15 @@ func step(dt: float, walking: bool) -> void:
 	_walk = move_toward(_walk, float(walking), dt * 6.0)
 	var swing := sin(_time * 10.5) * 0.65 * _walk
 	var ease_in := 1.0 - exp(-dt * 10.0)
-	var legs := -1.35 if action == "sit" else (-0.05 if action == "lie" else 0.0)
+	var legs := -1.35 if action in ["sit", "point"] else (-0.05 if action == "lie" else 0.0)
 	_limbs[0].rotation.x = lerpf(_limbs[0].rotation.x, legs + swing, ease_in * 2.0)
 	_limbs[1].rotation.x = lerpf(_limbs[1].rotation.x, legs - swing, ease_in * 2.0)
 	var reach := 0.0
 	match action:
 		"water": reach = -1.15
 		"pick", "dig": reach = -1.0 + 0.35 * sin(_time * 9.0)
-	_limbs[2].rotation.x = lerpf(_limbs[2].rotation.x, (reach if action != "water" else 0.0) - swing * 0.8, ease_in)
+		"point": reach = -1.75
+	_limbs[2].rotation.x = lerpf(_limbs[2].rotation.x, (reach if action not in ["water", "point"] else 0.0) - swing * 0.8, ease_in)
 	_limbs[3].rotation.x = lerpf(_limbs[3].rotation.x, reach + swing * 0.6, ease_in)
 	_can.visible = action == "water"
 	var crouch := 0.12 if action in ["pick", "dig"] else 0.0

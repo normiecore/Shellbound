@@ -101,6 +101,14 @@ static func tile_height(at_place: String, tile: Vector2i) -> float:
 	return 0.5 if c == "=" else 0.1 + 0.35 * (c.to_int() - 1) + (0.15 if tile.y < 12 else 0.0)
 
 
+## From the crab's back it is part of the distance, and is drawn once and without shadows.
+func set_far(far: bool) -> void:
+	for node: Node in find_children("*", "GeometryInstance3D", true, false):
+		node.layers = 2 if far else 1
+		if not node is Contact:
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if far else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
 func can_walk(tile: Vector2i) -> bool:
 	return tile_height(place, tile) > 0.0 and not _blocked.has(tile)
 

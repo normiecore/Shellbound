@@ -1,0 +1,364 @@
+class_name Travel
+extends Node
+## Sitting between the crab's eyes, looking along the coast, and showing it a place. The crab looks, thinks, and
+## answers with its body. The rules decide what it answers; this decides how that is seen.
+
+const SEAT := Vector3(-0.1, 9.72, 4.62)
+const EYE_REACH := 66.0  ## Points from either eye that still count as touching it.
+const PLACE_REACH := 84.0  ## Points either side of a landmark.
+const HIDE_LANDMARK := 62.0  ## A landmark this close is not needed: you are there.
+
+var game: Node
+var seated := false
+var busy := false  ## The crab is making up its mind.
+var untouched := 0.0  ## Seconds since the last touch.
+var pointing := ""
+var _sweep := 0.0
+var _tuck := 0.0
+var _settle := 0.0
+var _time := 0.0
+
+
+func _init(main: Node) -> void:
+	game = main
+
+
+func build() -> void:
+	Landmarks.build(game.look, game, game.content.places.keys())
+	for id: String in game.content.places:
+		game.hud.add_name(id, game.content.name_of(id))
+
+
+# --- Where things are ---------------------------------------------------------------------------------------------
+
+
+func place() -> String:
+	return game.sim.state.crab.place
+
+
+## Where it is heading right now, or nothing while it rests.
+func going() -> String:
+	return game.sim.state.crab.next_place if game.sim.is_walking() else ("long_sand" if game.crab_is_moving() else "")
+
+
+## Where it would go if left alone.
+func wish() -> String:
+	return game.sim.state.crab.next_place
+
+
+func ring() -> Array:
+	return game.content.neighbours(place())
+
+
+func _other(p: String) -> String:
+	for q: String in ring():
+		if q != p:
+			return q
+	return place()
+
+
+## A landmark far off, or the beach itself for the place you are already at.
+func spot(p: String, up: float) -> Vector3:
+	return Island.landing(p) * Vector3(0, minf(up, 9.0), 0) if p == place() and not game.sim.is_walking() else Landmarks.point(p, up)
+
+
+## How far round from the way the crab faces a place is.
+func bearing(p: String) -> float:
+	var d: Vector3 = spot(p, 0.0) - game.crab.position
+	return wrapf(atan2(d.x, d.z) - game.crab.yaw(), -PI, PI)
+
+
+func in_view(within: float) -> String:
+	var best := ""
+	var near := within
+	var facing := wrapf(game.view.global_rotation.y + PI, -PI, PI)
+	for p: String in ring() + [place()]:
+		var d: Vector3 = spot(p, 0.0) - game.view.global_position
+		var gap := absf(wrapf(atan2(d.x, d.z) - facing, -PI, PI))
+		if gap < near:
+			near = gap
+			best = p
+	return best
+
+
+func eye_gap(at: Vector2) -> float:
+	return minf(game.screen_gap(game.crab.eye(0), at), game.screen_gap(game.crab.eye(1), at))
+
+
+# --- Every frame --------------------------------------------------------------------------------------------------
+
+
+func touched() -> void:
+	untouched = 0.0
+
+
+func step(dt: float) -> void:
+	untouched += dt
+	_time += dt
+	_settle -= dt
+	for id: String in Landmarks.nodes:
+		Landmarks.nodes[id].visible = Landmarks.point(id, 0.0).distance_to(game.crab.position) > HIDE_LANDMARK
+	_name_places(dt)
+
+
+## What the crab does with its body and eyes when nothing else is asked of it.
+func pose(dt: float) -> void:
+	var crab: CrabModel = game.crab
+	var going_to := going()
+	var home: bool = game.mode == game.Mode.HOME
+	crab.stare = 1.0 if seated else 0.55
+	crab.peek = 1.0 if seated else (0.8 if home else 0.4)
+	crab.wander = (1 if game.view.turn > 0.0 else 0) if seated else (0 if home else -1)
+	crab.wander_at = game.view.global_position
+	for i in 2:
+		var to: Vector3 = crab.eye(i) - game.view.global_position
+		var ahead := to.dot(-game.view.global_basis.z)
+		crab.duck[i] = 2.3 if seated and ahead > 0.0 and to.length() < 7.5 and absf(wrapf(game.view.turn, -PI, PI)) > 1.0 else 0.0
+	if seated:
+		crab.sit = _tuck
+	if busy:
+		return
+	if going_to != "":
+		crab.lean = 0.0
+		crab.rise = move_toward(crab.rise, 0.15, dt)
+		crab.look_at_point(Landmarks.point(going_to, 14.0), 0.3)
+		return
+	crab.rise = move_toward(crab.rise, float(game.sim.is_standing(game.clock.now())), dt * 1.25)
+	if seated:
+		# It looks where you look. Leave it alone and its eyes drift back to what it wants.
+		var there := in_view(0.30)
+		var minds := untouched > 4.5
+		var at: Vector3 = game.view.global_position - game.view.global_basis.z * 160.0
+		if minds:
+			at = Landmarks.point(wish(), 14.0)
+		elif there != "":
+			at = spot(there, 14.0)
+		crab.look_at_point(at, 0.3)
+		crab.lean = clampf(bearing(wish() if minds or there == "" else there), -0.34, 0.34) if _tuck <= 0.0 else 0.0
+	else:
+		crab.lean = clampf(bearing(wish()), -0.22, 0.22)
+		if fmod(_time, 11.0) < 7.0:
+			crab.look_at_point(Landmarks.point(wish(), 14.0), 0.3)
+		else:
+			crab.look_at_point(game.person.global_position + Vector3(0, 1, 0), 0.3)
+
+
+func aim(dt: float) -> void:
+	var view: View = game.view
+	var crab: CrabModel = game.crab
+	var going_to := going()
+	if _sweep > 0.0 and game.fingers_down() == 0:
+		_sweep = maxf(0.0, _sweep - dt)
+		view.turn = lerp_angle(bearing(_other(wish())), bearing(wish()), smoothstep(0.0, 1.0, 1.0 - _sweep / 3.2))
+	view.shot = "prow"
+	if going_to == "" and not busy:
+		if _settle > 0.0 and untouched > 0.5:
+			view.turn = lerp_angle(view.turn, bearing(place()), 1.0 - exp(-dt * 1.4))
+		else:
+			_keep_to_coast(dt)
+	elif going_to != "" and untouched > 1.5:  # On the move, the view eases round to where you are heading.
+		var shore := Island.landing(going_to).origin - crab.position
+		var near: bool = game.sim.walk_progress(game.clock.now()) >= 0.80 or not game.sim.is_walking()
+		var to := wrapf(atan2(shore.x, shore.z) - crab.yaw(), -PI, PI) if near else bearing(going_to)
+		view.turn = lerp_angle(view.turn, to, 1.0 - exp(-dt * 1.4))
+	var base := Transform3D(Basis(Vector3.UP, crab.yaw()), Vector3(crab.position.x, 0, crab.position.z))
+	view.follow(dt, crab.yaw(), base * Vector3(0, game.person.global_position.y + 1.08, 4.9))
+	game.person.rotation.y = lerp_angle(game.person.rotation.y, bearing(pointing) if pointing != "" else clampf(wrapf(view.turn, -PI, PI), -0.7, 0.7), 1.0 - exp(-dt * 7.0))
+
+
+## Looking stops a little past the last place in view, so a drag never ends up on empty sea.
+func _keep_to_coast(dt: float) -> void:
+	var side := bearing(place())
+	var low := 0.0
+	var high := 0.0
+	for p: String in ring():
+		var gap := wrapf(bearing(p) - side, -PI, PI)
+		low = minf(low, gap)
+		high = maxf(high, gap)
+	var now := wrapf(game.view.turn - side, -PI, PI)
+	game.view.turn += (clampf(now, low - 0.3, high + 0.3) - now) * (1.0 - exp(-dt * 9.0))
+
+
+func _name_places(dt: float) -> void:
+	var there := in_view(0.24) if seated and _sweep <= 0.0 else ""
+	if going() != "" and seated:
+		there = ""
+		var d: Vector3 = Landmarks.point(going(), 0.0) - game.view.global_position
+		if absf(wrapf(atan2(d.x, d.z) - game.view.global_rotation.y - PI, -PI, PI)) < 0.3:
+			there = going()
+	for id: String in game.content.places:
+		var top := spot(id, Landmarks.TOP[id] + 1.0)
+		var behind: bool = game.view.is_position_behind(top)
+		game.hud.set_name_at(id, Vector2.ZERO if behind else game.view.unproject_position(top) - Vector2(0, 8), float(id == there and not behind), dt)
+
+
+# --- Coming and going ---------------------------------------------------------------------------------------------
+
+
+## Walk to the front edge and sit down between its eyes.
+func go(then := Callable()) -> void:
+	game.hud.hush()
+	game.hud.close()
+	game.walker.go([game.free_tile_near(Vector2i(2, 5))] as Array[Vector2i], false, func() -> void:
+		_sit()
+		if then.is_valid():
+			then.call())
+
+
+func _sit() -> void:
+	game.set_mode(game.Mode.PROW)
+	game.show_shelter(false)
+	seated = true
+	game.view.shot = "prow"
+	game.person.action = "sit"
+	game.person.position = SEAT
+	game.person.rotation.y = 0.0
+	game.sound.play("step")
+	game.sim.mark_seen("met")
+	untouched = 0.0
+	if going() == "":
+		_sweep = 3.2
+		if not game.sim.seen("nudged"):
+			game.hud.say(game.words.hints.show % game.crab_name(), 8.0)
+
+
+func leave(then := Callable()) -> void:
+	if not seated:
+		return
+	seated = false
+	pointing = ""
+	_tuck = 0.0
+	_sweep = 0.0
+	game.show_shelter(true)
+	game.person.action = ""
+	game.walker.enter(game.free_tile_near(Vector2i(2, 5)), game.home.tile_middle, game.open_at_home)
+	game.set_mode(game.Mode.HOME)
+	if then.is_valid():
+		then.call()
+
+
+func dragged() -> void:
+	_sweep = 0.0
+
+
+func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
+	untouched = 0.0
+	if busy:
+		return
+	var view: View = game.view
+	if going() == "":
+		for p: String in ring() + [place()]:
+			var low := spot(p, 0.0)
+			if view.is_position_behind(low):
+				continue
+			var a := view.unproject_position(low)
+			var b := view.unproject_position(spot(p, Landmarks.TOP[p] + 6.0))
+			if absf(at.x - a.x) < PLACE_REACH and at.y < a.y + 26.0 and at.y > b.y - 40.0:
+				_show(p)
+				return
+	if eye_gap(at) < EYE_REACH:
+		game.scratch()
+		return
+	var tile: Variant = game.home.tile_under(origin, ray)
+	if tile != null and at.y > view.get_viewport().get_visible_rect().size.y * 0.5:
+		leave(func() -> void: game.walker.go([tile] as Array[Vector2i], false))
+
+
+# --- Showing it a place -------------------------------------------------------------------------------------------
+
+
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+
+## You point. It looks at the place, looks at you, and makes up its own mind.
+func _show(p: String) -> void:
+	var crab: CrabModel = game.crab
+	busy = true
+	game.hud.hush()
+	_sweep = 0.0
+	pointing = p
+	game.person.action = "point"
+	game.sound.play("tap")
+	game.view.turn += wrapf(bearing(p) - game.view.turn, -PI, PI) * 0.55
+	_tuck = 0.0
+	await _wait(0.35)
+	crab.look_at_point(spot(p, 14.0), 1.5)
+	if p != place():
+		crab.lean = clampf(bearing(p), -0.42, 0.42)
+	await _wait(1.3)
+	crab.look_at_point(game.view.global_position, 1.3)
+	await _wait(1.0)
+	if seated and going() == "":  # It may have set off by itself in the meantime.
+		await _answer(p)
+	pointing = ""
+	game.person.action = "sit" if seated else ""
+	untouched = 0.0
+	busy = false
+
+
+func _answer(p: String) -> void:
+	var crab: CrabModel = game.crab
+	var who: String = game.crab_name()
+	var now: float = game.clock.now()
+	if p == place():
+		if game.sim.ask_to_stay(now):
+			game.sound.effect("crab", 0.9, 1.0)
+			crab.happy = 3.0
+			_tuck = 0.6
+			game.hud.say("%s tucks its legs in. It is happy to stay another day." % who, 4.5)
+			await _wait(1.6)
+		else:
+			game.sound.effect("crab", 0.72, 0.8)
+			for side: float in [-1.0, 1.0, -0.6]:
+				crab.lean = 0.16 * side
+				await _wait(0.35)
+			game.hud.say("%s shifts its feet. It would rather not." % who, 4.5)
+			await _wait(0.6)
+		return
+	var answer: Dictionary = game.sim.nudge(p, now)
+	if not answer.asked:
+		crab.slow_blink = 1.5
+		await _wait(0.9)
+		game.hud.say("%s heard you the first time. It has not forgotten." % who, 4.0)
+		await _wait(0.6)
+	elif answer.listened:
+		crab.look_at_point(spot(p, 14.0), 4.0)
+		game.sound.effect("crab", 1.0, 1.0)
+		await _stamp()
+		var resting: bool = now < game.sim.state.crab.rest_until_utc
+		if answer.soon and not resting:
+			await _wait(0.5)
+			create_tween().tween_property(crab, "rise", 1.0, 0.8).set_trans(Tween.TRANS_SINE)
+			game.shake(0.6)
+			await _wait(0.9)
+			game.view.turn = wrapf(game.view.turn, -PI, PI)
+			game.sim.set_off(game.clock.now())
+		else:
+			game.hud.say(("%s will go once it has had a rest." if answer.soon else "%s will go when it is ready.") % who, 4.5)
+			await _wait(1.4)
+	else:
+		crab.happy = 0.6
+		game.sound.effect("crab", 0.72, 0.8)
+		crab.look_at_point(Landmarks.point(wish(), 14.0), 3.0)
+		crab.lean = clampf(bearing(wish()), -0.42, 0.42)
+		game.hud.say("%s heard you. It would still rather see %s." % [who, game.content.name_of(wish())], 5.0)
+		await _wait(1.4)
+
+
+## One claw up and down. Yes.
+func _stamp() -> void:
+	game.crab.tap_side = 1 if wrapf(game.view.turn, -PI, PI) > 0.45 else 0  # The one you can see.
+	var t := create_tween()
+	t.tween_property(game.crab, "tap_claw", 1.0, 0.28).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	t.tween_property(game.crab, "tap_claw", 0.0, 0.16).set_ease(Tween.EASE_IN)
+	await _wait(0.46)
+	game.sound.play("rumble")
+	game.knock(1.0)
+
+
+func arrived() -> void:
+	game.crab.rise = 0.0
+	if seated:
+		untouched = 0.6
+		_settle = 5.0

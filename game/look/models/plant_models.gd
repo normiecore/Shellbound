@@ -6,8 +6,9 @@ extends RefCounted
 static var _made := {}
 
 
-static func body(id: String, stage: int) -> ArrayMesh:
-	return _mesh(id, stage, false)
+## A dry one has pale soil, and its leaves hang if it is small.
+static func body(id: String, stage: int, dry := false) -> ArrayMesh:
+	return _mesh(id, stage, false, dry)
 
 
 static func gift(id: String) -> ArrayMesh:
@@ -19,15 +20,15 @@ static func height(id: String, stage: int) -> float:
 	return 0.35 if stage == 0 else {"lilly_pilly": 2.0, "moonflower": 1.15, "taro": 0.9}.get(id, 0.45) * (0.65 if stage == 1 else 1.0)
 
 
-static func _mesh(id: String, stage: int, gifts: bool) -> ArrayMesh:
-	var key := "%s %d %s" % [id, stage, gifts]
+static func _mesh(id: String, stage: int, gifts: bool, dry := false) -> ArrayMesh:
+	var key := "%s %d %s %s" % [id, stage, gifts, dry]
 	if not _made.has(key):
 		var green := MeshKit.new(hash(id) % 1000 + stage)
 		var fruit := MeshKit.new(hash(id) % 1000 + 7)
 		if not gifts:
-			green.ball(Vector3(0, -0.02, 0), Vector3(0.40, 0.09, 0.38), Color("7c5a44"), 12, 5, 0.06)
+			green.ball(Vector3(0, -0.02, 0), Vector3(0.40, 0.09, 0.38), Color("b48e68") if dry else Color("54382a"), 12, 5, 0.06)
 		if stage == 0:
-			_seedling(green, id)
+			_seedling(green, id, dry)
 		else:
 			var draw := Callable(PlantModels, "_" + id)
 			if draw.is_valid():
@@ -38,8 +39,15 @@ static func _mesh(id: String, stage: int, gifts: bool) -> ArrayMesh:
 	return _made[key]
 
 
-static func _seedling(g: MeshKit, id: String) -> void:
+static func _seedling(g: MeshKit, id: String, dry: bool) -> void:
 	var leaf: Color = {"pigface": Color("7fae6a"), "moonflower": Color("7fa58c"), "lilly_pilly": Color("a6604a")}.get(id, Color("7db35a"))
+	if dry:
+		leaf = leaf.lerp(Color("c9b06a"), 0.45)
+		g.tube([Vector3.ZERO, Vector3(0.0, 0.17, 0), Vector3(0.07, 0.23, 0.02), Vector3(0.14, 0.19, 0.04)], [0.025, 0.022, 0.02, 0.018], leaf.darkened(0.1), 5, 8)
+		for i in 4:
+			var a := i * PI * 0.5 + 0.4
+			g.blade(Vector3(0.12 - 0.03 * (i / 2), 0.20, 0.03), Vector3(cos(a) * 0.55, -0.75, sin(a) * 0.55) * 0.2, 0.07, leaf, leaf.lightened(0.2), 0.1, 0.03)
+		return
 	g.stick(Vector3.ZERO, Vector3(0.02, 0.22, 0), 0.025, Color("8fae62"), 5)
 	for i in 4:
 		var a := i * PI * 0.5 + 0.4

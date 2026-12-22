@@ -14,7 +14,7 @@ func _initialize() -> void:
 	print("ready after %d ms" % Time.get_ticks_msec())
 	for shot: String in args.slice(1):
 		await _set_up(main, shot)
-		for i in 90:
+		for i in 6 if shot.begins_with("claw") else 60:
 			await process_frame
 		var began := Time.get_ticks_usec()
 		for i in 10:
@@ -61,45 +61,64 @@ func _set_up(main: Node, shot: String) -> void:
 	furnish(main)
 	main.home.refresh()
 	main.home.show_animals()
-	if main.shore:
-		main._leave_shore_now()
-	main._set_mode(main.Mode.HOME)
+	main.hands.cancel()
+	main.travel.leave()
+	main.ashore.leave_now()
+	main.set_mode(main.Mode.HOME)
 	main.person.action = ""
+	if parts[0] in ["beach", "river", "cove"]:
+		main.sim.state.crab.place = {"beach": "long_sand", "river": "river_mouth", "cove": "washing_cove"}[parts[0]]
+		main.sim.state.crab.whims = {}
+		main.sim._choose_heading(main.clock.now())
+		var pose: Array = main.crab_pose()
+		main.crab.jump_to(pose[0], pose[1])
+	for i in 3:
+		await process_frame
+	if "ashore" in parts:
+		main.ashore.go_down()
+		await _until(func() -> bool: return main.mode == main.Mode.SHORE)
+		if "mid" in parts:
+			main.walker.enter(Vector2i(7, 8), main.shore.at, main.shore.can_walk)
 	match parts[0]:
-		"crab":
-			main._set_mode(main.Mode.CRAB)
-			main._open_crab()
 		"look":
-			main._set_mode(main.Mode.LOOKING)
-		"make":
-			main._on_hud("make")
-		"bag":
-			main._on_hud("bag")
-		"placing":
-			main.sim.make("hammock")
-			main._start_placing({"id": "hammock", "how": "made"})
+			main.set_mode(main.Mode.LOOKING)
+		"prow":
+			main.travel.go()
+			await _until(func() -> bool: return main.travel.seated)
+			await create_timer(3.4).timeout
+			if "answer" in parts:
+				main.travel._show(main.travel.wish())
+				await create_timer(1.0).timeout
+		"claw":
+			main.ashore.go_down()
+			await _until(func() -> bool: return main.ashore.riding)
+			await create_timer(0.5 if "low" in parts else 0.05).timeout
+		"cloth":
+			main.satchel.open()
+		"carry":
+			var item: Dictionary = main.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "table")[0]
+			main.hands.finger = Vector2(180, 560)
+			main.hands.lift({"id": "table", "how": "move", "thing": item, "plant": false, "turn": 0, "uid": int(item.uid)}, main.home.things[int(item.uid)])
 		"terrace":
 			main.sim.state.home.terraces = ["terrace_1", "terrace_2"]
 			main.home.open_terrace("terrace_2")
-			main.walker.enter(Vector2i(2, -2), main.home.tile_middle, main._open_at_home)
-		"beach", "river", "cove":
-			main.sim.state.crab.place = {"beach": "long_sand", "river": "river_mouth", "cove": "washing_cove"}[parts[0]]
-			main.sim.state.crab.whims = {}
-			main.sim._choose_heading(main.clock.now())
-			var pose: Array = main._crab_pose()
-			main.crab.jump_to(pose[0], pose[1])
-			main._go_down()
-			while main.mode != main.Mode.SHORE or main._page > 0.0:
-				await process_frame
-			if "mid" in parts:
-				main.person.position = main.shore.at(Vector2i(7, 8))
-				main.walker.tile = Vector2i(7, 8)
+			main.walker.enter(Vector2i(2, -2), main.home.tile_middle, main.open_at_home)
 	main._page = 0.0
-	main.view.recentre()
+	if parts[0] not in ["prow", "claw"]:
+		main.view.recentre()
 	for p: String in parts:  # t90 turns the camera 90 degrees, z50 halves the distance.
 		if p.length() > 1 and p.substr(1).is_valid_int():
 			if p[0] == "t":
 				main.view.turn = deg_to_rad(p.substr(1).to_int())
 			elif p[0] == "z":
 				main.view.zoom = p.substr(1).to_int() / 100.0
-	main.view.cut()
+	if parts[0] != "claw":
+		main.view.cut()
+
+
+func _until(done: Callable) -> void:
+	for i in 4000:
+		if done.call():
+			return
+		await process_frame
+	print("gave up waiting")
