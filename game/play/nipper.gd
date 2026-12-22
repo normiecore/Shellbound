@@ -33,6 +33,8 @@ var _ride_in := 9.0
 var _asked := false  ## This idea has already been explained by touching him.
 var _step := ""  ## Which step of making or planting is being explained.
 var _beckon := 0.0
+var _watched := -1  ## The thing being made that he has already stepped back from.
+var _quiet := 0.0  ## Seconds to leave the player with something just finished.
 var _lift := 0.0  ## Height of a little jump.
 
 
@@ -46,6 +48,9 @@ func build() -> void:
 	for part: String in ["body", "hat", "claw_l", "claw_r"]:
 		body.get_node(part).set_meta("y", body.get_node(part).position.y)
 	body.visible = false
+	game.chores.finished.connect(func(kind: String, _id: String) -> void:
+		if kind == "build":  # Time to look at it, and to read how to turn it.
+			_quiet = 3.5)
 
 
 ## Lifts him out of a home that is about to be cleared.
@@ -116,6 +121,7 @@ func step(dt: float) -> void:
 	_time += dt
 	_talking -= dt
 	_wave = move_toward(_wave, 0.0, dt)
+	_quiet -= dt
 	if not body.visible:
 		return
 	_stand(dt)
@@ -131,6 +137,7 @@ func step(dt: float) -> void:
 		_rethink()
 	_since += dt
 	var busy: bool = game.hud.toast_text() != "" or game.hud.is_open() or game.hud.cloth.open or game.hands.busy() or game.travel.busy \
+			or game.chores.busy() or _quiet > 0.0 \
 			or game.mode in [game.Mode.MOVING, game.Mode.LOOKING] or game._whale_t >= 0.0 or game.person.action in ["water", "pick", "dig"]
 	_calm = 0.0 if busy else _calm + dt
 	_talk(dt)
@@ -226,8 +233,10 @@ func _coach(dt: float) -> void:
 			step = "plant_open" if idea.id == "plant" else "make_open"
 		elif game.hands.busy() and game.hands.carrying.how in ["made", "seed", "stored"]:
 			step = "carry"
+	if game.ideas_on and not sim.seen("helped") and not sim.seen("built") and not _making().is_empty():
+		step = "help"
 	if step != _step:
-		if _step == "carry":
+		if _step in ["carry", "help"]:
 			game.hud.hush()
 		_step = step
 		if step != "":
@@ -366,6 +375,37 @@ func _beside(tile: Vector2i, within := 3) -> Vector2i:
 	return tile
 
 
+## What is being put together or planted now, if anything.
+func _making() -> Dictionary:
+	for job: Dictionary in game.chores.jobs:
+		if job.has("pieces"):
+			return game.sim.by_uid(job.uid)
+	return {}
+
+
+## Beside or behind something being made, where he can watch without hiding it from the player.
+func _watching(thing: Dictionary) -> Vector2i:
+	var middle: Vector3 = game.home.things[int(thing.uid)].position
+	var eye: Vector3 = game.home.to_local(game.view.global_position) - middle
+	var front := Vector2(eye.x, eye.z).normalized()
+	var best := _tile
+	var least := INF
+	for x in range(-4, 5):
+		for y in range(-4, 5):
+			var t := Sim.tile_of(thing) + Vector2i(x, y)
+			if not _open(t):
+				continue
+			var off := _middle(t) - middle
+			var gap := Vector2(off.x, off.z)
+			if gap.length() < 1.4:
+				continue
+			var cost := maxf(0.0, gap.normalized().dot(front)) * 3.0 + absf(gap.length() - 2.0) + 0.2 * Vector2(t - _tile).length()
+			if cost < least:
+				least = cost
+				best = t
+	return best
+
+
 func _goal_tile() -> Vector2i:
 	var here: Vector2i = game.walker.tile
 	var at: String = idea.get("at", "")
@@ -399,11 +439,20 @@ func _walk(dt: float) -> void:
 	_move_in -= dt
 	if _path.is_empty() and _move_in <= 0.0 and not game.hands.busy():
 		_move_in = 0.7
-		var goal := _goal_tile()
+		var making := {} if game.shore else _making()
+		if not making.is_empty():
+			if making.uid != _watched:
+				_watched = making.uid
+				var spot := _watching(making)
+				if spot != _tile:
+					_path = game.walker.find_path(_tile, {spot: true})
+			if _path.is_empty():
+				return
+		var goal := _tile if not _path.is_empty() else _goal_tile()
 		# He waits by the thing, or stays within a few steps of the player if it is nothing in particular.
 		var far := Vector2(goal - _tile).length()
 		var pointing: bool = idea.get("at", "") in ["thing", "beach", "face", "pickup", "bartle", "secret"]
-		if far > (1.5 if pointing else 3.2) or _tile == game.walker.tile or not _open(_tile):
+		if _path.is_empty() and (far > (1.5 if pointing else 3.2) or _tile == game.walker.tile or not _open(_tile)):
 			var to := _beside(goal)
 			if to != _tile:
 				_path = game.walker.find_path(_tile, {to: true})
