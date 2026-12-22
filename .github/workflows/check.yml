@@ -27,7 +27,9 @@ jobs:
       - name: Export the Xcode project
         run: scripts/export-ios.sh
       - name: Play test
+        shell: bash
         run: |
           godot="$(scripts/install-godot.sh)"
           "$godot" --headless --path game -s res://tests/rules_test.gd
-          "$godot" --headless --path game -s res://tests/play_test.gd
+          "$godot" --headless --path game -s res://tests/play_test.gd 2>&1 | tee play.log
+          ! grep -A8 "SCRIPT ERROR" play.log  # A fault in a script does not stop the game, so it would pass unseen.

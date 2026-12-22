@@ -18,8 +18,10 @@ func _initialize() -> void:
 	root.add_child(main)
 	while main.mode == main.Mode.LOADING:
 		await process_frame
-	main.light_override = "day" if args[1] != "opening" else "dawn"
-	if args[1] not in ["wake", "opening"]:
+	if args[1] != "start":
+		main.cover.visible = false
+	main.light_override = "day" if args[1] not in ["opening", "start"] else "dawn"
+	if args[1] not in ["wake", "opening", "start"]:
 		(load("res://tests/shot.gd") as Script).furnish(main)
 		main.sim.state.options = {}
 		main.home.refresh()
@@ -211,7 +213,7 @@ func leave() -> void:
 
 ## The first minutes as a new player who does what Nipper says. Names of the goals are printed with the time.
 func opening() -> void:
-	_every = 1.5
+	_every = 2.0
 	await wait(1.5)
 	await tap(Vector2(200, 300))
 	await wait(4.0)
@@ -269,3 +271,9 @@ func make() -> void:
 		left -= 0.25
 	print("%s took %.2f s" % [id, 12.0 - left])
 	await wait(0.6)
+
+
+## The loading picture giving way to the first scene.
+func start() -> void:
+	_every = 0.25
+	await wait(2.5)
