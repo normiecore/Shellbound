@@ -39,6 +39,7 @@ var chill := Chill.new(self)
 var crabs := CrabPlay.new(self)
 var stories := Stories.new(self)
 var backup := Backup.new(self)
+var postcards := Postcards.new(self)
 
 var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
 var ideas_on := true  ## Nipper's ideas and the line at the top.
@@ -89,7 +90,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill, crabs, stories, backup]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill, crabs, stories, backup, postcards]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	_connect_page()
@@ -315,6 +316,7 @@ func _process(dt: float) -> void:
 	crabs.step(dt)
 	stories.step(dt)
 	nipper.step(dt)
+	postcards.step(dt)
 	var hour := shown_hour(dt)
 	hud.dial.hour = hour
 	hud.dial.own = light_override == ""
@@ -357,8 +359,9 @@ func turn_light() -> void:
 	hud.dial.touched()
 	sound.play("tap")
 	home.show_animals()
-	hud.say({"dawn": "First light", "day": "Daytime", "dusk": "Evening", "night": "Night"}[next]
-			+ (", the same as where you are." if next == own else (". Only the light changes." if not sim.seen("sky") else ".")), 2.6)
+	if not postcards.framing:  # Seen through the card, the light speaks for itself.
+		hud.say({"dawn": "First light", "day": "Daytime", "dusk": "Evening", "night": "Night"}[next]
+				+ (", the same as where you are." if next == own else (". Only the light changes." if not sim.seen("sky") else ".")), 2.6)
 	sim.mark_seen("sky")
 
 
@@ -400,6 +403,7 @@ func _come_back(now: float) -> void:
 	crabs.cancel()
 	travel.leave()
 	ashore.leave_now()
+	postcards.close()
 	hud.close()
 	hud.hush()
 	person.action = ""
@@ -467,7 +471,7 @@ func _aim_view(dt: float) -> void:
 	elif view.shot == "claw":
 		view.follow(dt, crab.yaw(), base * Vector3(-2.0, 4.6, 7.0))
 	elif mode == Mode.LOOKING:
-		if _touches.is_empty():
+		if _touches.is_empty() and not postcards.is_open():
 			view.turn += dt * 0.012
 		view.follow(dt, crab.yaw(), base * Vector3(0, 7.5, 0))
 	elif mode == Mode.NAMING:
@@ -609,7 +613,7 @@ func forget_tap() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if mode in [Mode.LOADING, Mode.MOVING]:
+	if mode in [Mode.LOADING, Mode.MOVING] or postcards.is_open() and not postcards.framing:
 		_touches.clear()
 		return
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
@@ -635,8 +639,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_touch_from = event.position
 				_touch_at = Time.get_ticks_msec()
 				_slid = 0.0
-				if hud.dial_has(event.position) or hud.goal_has(event.position):
-					pass  # What is behind them must not be lifted.
+				if hud.dial_has(event.position) or hud.goal_has(event.position) or postcards.framing:
+					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
 				elif mode == Mode.HOME and crabs.press(event.position):
 					pass
 				elif mode == Mode.HOME or (mode == Mode.WAKING and _woken):
@@ -725,6 +729,12 @@ func screen_gap(world: Vector3, at: Vector2) -> float:
 
 
 func _tap(at: Vector2) -> void:
+	if postcards.framing:
+		if hud.dial_has(at):
+			turn_light()
+		else:
+			postcards.tap(at)
+		return
 	if _time - _words_until < 0.6:  # One touch too many at the end of a talk must not send you anywhere.
 		return
 	if mode != Mode.WAKING and hud.dial_has(at):
@@ -1152,7 +1162,7 @@ func _animate_whale(dt: float) -> void:
 	_whale.visible = not _whale_hidden
 	crab.look_at_point(_whale.position, 1.0)
 	# Let the shadow cross the garden first, then look up.
-	if not _whale_hidden and _whale_t > 11.0 and _whale_t < 27.0 and mode in [Mode.HOME, Mode.LOOKING] and view.shot != "whale" and not hands.busy():
+	if not _whale_hidden and _whale_t > 11.0 and _whale_t < 27.0 and mode in [Mode.HOME, Mode.LOOKING] and view.shot != "whale" and not hands.busy() and not postcards.is_open():
 		hud.close()
 		view.shot = "whale"
 		hud.show_satchel(false)

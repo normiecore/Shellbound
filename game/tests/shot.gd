@@ -247,7 +247,7 @@ func _set_up(main: Node, shot: String) -> void:
 
 
 ## The things and plants from the headland and the cove, on three terraces.
-func _build(main: Node, parts: PackedStringArray) -> void:
+static func _build(main: Node, parts: PackedStringArray) -> void:
 	var sim: Sim = main.sim
 	var now: float = main.clock.now()
 	sim.state.home.items = []

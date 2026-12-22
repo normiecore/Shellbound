@@ -327,8 +327,8 @@ func show_kind(id: String) -> void:
 		dots.add_child(dot)
 	_column.add_child(dots)
 	_fill()
-	if kind.rarity in ["rare", "once_in_a_tide"]:
-		_column.add_child(_answer("Show a friend", show_card.bind(id)))
+	_column.add_child(_answer("Send a postcard", func() -> void:
+		_postcard(_job(id, best, glaze), "", "%s, %s" % [kind.name, play.rules.rarity_names[kind.rarity].to_lower()])))
 	_column.add_child(_answer("Back", show_kinds))
 
 
@@ -342,20 +342,18 @@ func hint(kind: Dictionary) -> String:
 	return play.say("hint_at", {"place": " or ".join(open.map(_place))})
 
 
-## A page with nothing else on it, to take a picture of.
-func show_card(id: String) -> void:
-	_clear()
-	var kind: Dictionary = play.rules.kinds[id]
-	var page: Dictionary = play.rules.data.book[id]
-	_fill()
-	_column.add_child(_large(_job(id, page.stamps[-1] if not page.stamps.is_empty() else "little", int(page.glazes[-1])), 354))
-	_column.add_child(_words(kind.name, 38))
-	_column.add_child(_words(play.rules.rarity_names[kind.rarity], 20, THREAD))
-	_column.add_child(_words("Met at %s, %s" % [_place(page.met_at), _date(page.met_utc)], 18))
-	_fill()
-	_column.add_child(_words("Shellbound", 22, THREAD))
-	var tip := _answer("Take a screenshot to send it. Touch here to go back.", show_kind.bind(id), 16)
-	_column.add_child(tip)
+## A picture of one of them on a card, to send. The book waits underneath.
+func _postcard(job: Array, called: String, about: String) -> void:
+	var view := _view(Vector2i((Postcard.WINDOW.size * Postcards.SHARP).round()), SubViewport.UPDATE_ALWAYS)
+	(view.get_node("camera") as Camera3D).size = 1.45
+	var node := _model(job, view)
+	node.position = Vector3(0, 40.0 - 0.43, 0)
+	node.rotation.y = 0.25
+	visible = false
+	play.game.postcards.open_crab(view, func(by: float) -> void: node.rotation.y += by * 0.012, called, about, func() -> void:
+		_views.erase(view)
+		view.queue_free()
+		visible = true)
 
 
 # --- Those living with you ----------------------------------------------------------------------------------------
@@ -447,6 +445,8 @@ func show_crab(uid: int) -> void:
 			play.rules.data.walking_uid = -1 if with else uid
 			play.game.sim.dirty = true
 			show_crab(uid)))
+	_column.add_child(_answer("Send a postcard", func() -> void:
+		_postcard(_job(c.kind, Crabs.form_of(c), int(c.glaze)), c.name, "%s, %s" % [kind.name, play.rules.rarity_names[kind.rarity].to_lower()])))
 	_column.add_child(_answer("Back", show_mine))
 
 

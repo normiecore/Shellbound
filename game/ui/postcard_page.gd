@@ -1,0 +1,180 @@
+class_name PostcardPage
+extends Control
+## The screen where a postcard is made. The world is seen through the card itself, so turning, pinching and sliding work
+## as they always do. Under it are the borders and, in words, what to do next.
+
+const NIGHT := Color("0d2230")
+
+signal wants(what: String)  ## "take", "again", "send" or "back".
+signal words_touched
+signal border_chosen(id: String)
+signal turned(by: float)  ## A finger drawn across a picture of a crab.
+
+var card := Postcard.new()
+var taken := false
+var _crab := false
+var _hud: Hud
+var _borders: Array
+var _dots := Control.new()
+var _row := HBoxContainer.new()
+var _hint: Label
+var _words := Button.new()
+var _handle := Control.new()
+var _flash := 0.0
+var _dark := 0.0
+var _tilt := 0.0
+var _shown := 0.0
+var _swatches := {}
+
+
+func _init(hud: Hud, borders: Array, crab: bool) -> void:
+	_hud = hud
+	_borders = borders
+	set_anchors_preset(PRESET_FULL_RECT)
+	mouse_filter = MOUSE_FILTER_IGNORE
+	taken = crab
+	_crab = crab
+	_dark = float(crab)
+	add_child(card)
+	_handle.mouse_filter = MOUSE_FILTER_STOP if crab else MOUSE_FILTER_IGNORE
+	_handle.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventScreenDrag:
+			turned.emit(e.relative.x))
+	card.add_child(_handle)
+	_handle.position = Postcard.WINDOW.position
+	_handle.size = Postcard.WINDOW.size
+	for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+		_words.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	_words.focus_mode = FOCUS_NONE
+	_words.position = Vector2(0, Postcard.WINDOW.end.y)
+	_words.size = Vector2(Postcard.CARD.x, Postcard.CARD.y - Postcard.WINDOW.end.y)
+	_words.pressed.connect(func() -> void: words_touched.emit())
+	card.add_child(_words)
+	_dots.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_dots)
+	for id: String in borders:
+		_dots.add_child(_swatch(id))
+	_hint = hud._line("", 17)
+	add_child(_hint)
+	_row.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_row)
+	show_answers(crab)
+
+
+## A corner of the real border, to touch.
+func _swatch(id: String) -> Control:
+	var b := Button.new()
+	b.name = id
+	b.focus_mode = FOCUS_NONE
+	for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	var inside := Control.new()
+	inside.mouse_filter = MOUSE_FILTER_IGNORE
+	inside.clip_contents = true
+	inside.size = Vector2(36, 36)
+	var back := ColorRect.new()
+	back.color = Color("a9c4cf")
+	back.size = inside.size
+	back.mouse_filter = MOUSE_FILTER_IGNORE
+	inside.add_child(back)
+	var piece := Postcard.new()
+	piece.border = id
+	inside.add_child(piece)
+	b.add_child(inside)
+	b.pressed.connect(func() -> void: border_chosen.emit(id))
+	_swatches[id] = [b, inside]
+	return b
+
+
+func show_answers(crab: bool) -> void:
+	for old in _row.get_children():
+		_row.remove_child(old)
+		old.queue_free()
+	var answers := [["Back", "back"], ["Take the picture", "take"]]
+	if crab:
+		answers = [["Back", "back"], ["Send it", "send"]]
+	elif taken:
+		answers = [["Done", "back"], ["Take another", "again"], ["Send it", "send"]]
+	for a: Array in answers:
+		var b := _hud._answer(a[0], func() -> void: wants.emit(a[1]))
+		b.size_flags_stretch_ratio = 0.6 if a[1] == "back" else 1.0
+		if a[1] == "back":
+			b.modulate.a = 0.75
+		_row.add_child(b)
+
+
+func tell(text: String) -> void:
+	_hint.text = text
+
+
+## A blink of light as the picture is taken, and the card settles as if put down on a table.
+func take() -> void:
+	taken = true
+	_flash = 1.0
+	_tilt = 1.0
+	show_answers(false)
+
+
+func again() -> void:
+	taken = false
+	_tilt = 0.0
+	show_answers(false)
+
+
+## Where the window of the card is on the screen, with the card lying straight.
+func window() -> Rect2:
+	var s := _place().size.x / Postcard.CARD.x
+	return Rect2(_place().position + Postcard.WINDOW.position * s, Postcard.WINDOW.size * s)
+
+
+func _place() -> Rect2:
+	var top := _hud._safe.x + 74.0
+	var bottom := size.y - _hud._safe.y - 162.0
+	var tall := minf(bottom - top, (size.x - 40.0) * Postcard.CARD.y / Postcard.CARD.x)
+	var wide := tall * Postcard.CARD.x / Postcard.CARD.y
+	return Rect2((size.x - wide) * 0.5, top + (bottom - top - tall) * 0.5, wide, tall)
+
+
+func _process(dt: float) -> void:
+	_shown = move_toward(_shown, 1.0, dt * 4.0)
+	_flash = move_toward(_flash, 0.0, dt * 2.6)
+	_dark = move_toward(_dark, float(taken), dt * 4.0)
+	_tilt = move_toward(_tilt, 0.0, dt * 1.8)
+	modulate.a = _shown
+	var at := _place()
+	var s := at.size.x / Postcard.CARD.x
+	card.pivot_offset = Postcard.CARD * 0.5
+	card.position = at.get_center() - Postcard.CARD * 0.5
+	var drop := 1.0 + 0.07 * _tilt * _tilt
+	card.scale = Vector2.ONE * s * drop
+	card.rotation = -0.022 * float(taken and not _crab) * (1.0 - _tilt * _tilt)
+	var each := minf(48.0, (size.x - 24.0) / _borders.size())
+	_dots.position = Vector2((size.x - each * _borders.size()) * 0.5, size.y - _hud._safe.y - 156.0)
+	for i in _borders.size():
+		var pair: Array = _swatches[_borders[i]]
+		pair[0].position = Vector2(i * each, 0)
+		pair[0].size = Vector2(each, 48)
+		pair[1].position = Vector2(each * 0.5 - 18.0, 4.0 if _borders[i] == card.border else 8.0)
+	_dots.queue_redraw()
+	_hint.position = Vector2(24, size.y - _hud._safe.y - 102.0)
+	_hint.size = Vector2(size.x - 48.0, 30)
+	_row.position = Vector2(14, size.y - _hud._safe.y - 60.0)
+	_row.size = Vector2(size.x - 28.0, 50)
+	queue_redraw()
+
+
+func _draw() -> void:
+	var at := _place()
+	# Everything but the card is in shade, and all of it once the picture has been taken.
+	var shade := Color(NIGHT, lerpf(0.62, 0.90, _dark)) if not _crab else CrabBook.PAGE
+	draw_rect(Rect2(0, 0, size.x, at.position.y), shade)
+	draw_rect(Rect2(0, at.end.y, size.x, size.y - at.end.y), shade)
+	draw_rect(Rect2(0, at.position.y, at.position.x, at.size.y), shade)
+	draw_rect(Rect2(at.end.x, at.position.y, size.x - at.end.x, at.size.y), shade)
+	if _dark > 0.0:
+		draw_rect(at, Color(shade, shade.a * _dark))
+
+
+## Drawn over the card.
+func flash() -> float:
+	return _flash

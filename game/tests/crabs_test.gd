@@ -6,7 +6,7 @@ const H := 3600.0
 const START := 1_798_000_000.0
 var failures := 0
 var content := Content.new()
-var everywhere := Content.new("res://data/content.json", "release")
+var everywhere := content  ## Kept apart while some of the island was still closed.
 
 
 func check(ok: bool, what: String) -> void:
@@ -52,8 +52,7 @@ func _initialize() -> void:
 
 ## Ten thousand meetings, going round the coast with a new shell each time.
 func test_odds() -> void:
-	for run: Array in [["the three open beaches", content, ["long_sand", "river_mouth", "washing_cove"]],
-			["the whole island", everywhere, ["long_sand", "river_mouth", "green_pool", "grass_shoulder", "sounding_caves", "washing_cove"]]]:
+	for run: Array in [["the whole island", everywhere, ["long_sand", "river_mouth", "green_pool", "grass_shoulder", "sounding_caves", "washing_cove"]]]:
 		var sim := home(11, run[1])
 		sim.crabs.kinds = sim.crabs.kinds.duplicate(true)
 		for k: Dictionary in sim.crabs.kinds.values():

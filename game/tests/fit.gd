@@ -28,7 +28,8 @@ func _initialize() -> void:
 	# A lived-in home with every terrace and all the company, then every beach.
 	person.reparent(main.home, false)
 	around(main.home, "first home", main.home.tile_middle, main.open_at_home, main.home.things.values())
-	(load("res://tests/shot.gd") as Script).furnish(main)
+	var shot: Object = (load("res://tests/shot.gd") as GDScript)
+	shot.furnish(main)
 	main.sim.state.home.terraces = ["terrace_1", "terrace_2"]
 	if main.home._crusts.has("terrace_2"):
 		main.home._crusts.terrace_2.free()
@@ -43,8 +44,17 @@ func _initialize() -> void:
 	await process_frame
 	main.home.animate(0.0, 0.0, Vector3(99, 0, 99), false, false)
 	around(main.home, "home", main.home.tile_middle, main.open_at_home, main.home.things.values())
+	# The same home with everything from the headland and the cove, on all three terraces.
+	for layout: String in ["built", "garden"]:
+		main.sim.mark_seen("water")
+		shot._build(main, PackedStringArray([layout]))
+		person.reparent(main.home, false)
+		await process_frame
+		for time: float in [0.0, 1.3]:
+			main.home.animate(time, 0.0, Vector3(99, 0, 99), time > 1.0, false)
+		around(main.home, "home, " + layout, main.home.tile_middle, main.open_at_home, main.home.things.values())
 	Shore.bare = true
-	for place: String in ["long_sand", "river_mouth", "washing_cove"]:
+	for place: String in ["long_sand", "river_mouth", "washing_cove", "grass_shoulder", "sounding_caves"]:
 		var shore := Shore.new()
 		main.add_child(shore)
 		shore.build(main.look, place)
@@ -136,7 +146,7 @@ func objects() -> Array:
 
 
 func plants() -> Array:
-	return main.content.plants.keys().filter(func(id: String) -> bool: return Callable(PlantModels, "_" + id).is_valid())
+	return main.content.plants.keys().filter(func(id: String) -> bool: return PlantModels.drawing(id).is_valid())
 
 
 ## Nothing hard may reach over the edge of its own tiles, or two things side by side would share the same space.
@@ -213,8 +223,8 @@ func _name_of(node: Node) -> String:
 
 
 func seats() -> void:
-	for id: String in ObjectModels.SEATS:
-		var seat: Array = ObjectModels.SEATS[id]
+	for id: String in ObjectModels.SEATS.keys() + BuildModels.SEATS.keys():
+		var seat: Array = ObjectModels.seat(id)
 		person.rotation = Vector3(0, seat[1], 0)
 		person.position = seat[0]
 		pose(seat[2])
@@ -226,6 +236,19 @@ func seats() -> void:
 			check("in the %s, in the %s" % [id, id_worn], ObjectModels.get_mesh(id.get_slice(":", 0)), Transform3D.IDENTITY)
 		person.dress({"head": {"id": "rain_hat", "dye": ""}, "body": {"id": "yellow_coat", "dye": ""}})
 		pose("", 1.0)
+	# Waving, a hand goes up beside the hat and must stay clear of every brim.
+	for id_worn: String in Wardrobe.garments():
+		var worn := {"head": {"id": "rain_hat", "dye": ""}, "body": {"id": "yellow_coat", "dye": ""}}
+		worn[Wardrobe.about(id_worn).slot] = {"id": id_worn, "dye": ""}
+		person.dress(worn)
+		for i in 5:
+			pose("wave", 1.2 if i == 0 else 0.15)
+			var into := crossing(person._limbs[3].get_child(0), person._hat.mesh, person._hat.global_transform)
+			if into.size.length() > EPS:
+				bad += 1
+				print("  waving in the %s: hand in the hat, from %.2v to %.2v" % [id_worn, into.position, into.end])
+	person.dress({"head": {"id": "rain_hat", "dye": ""}, "body": {"id": "yellow_coat", "dye": ""}})
+	pose("", 1.0)
 
 
 func beside() -> void:

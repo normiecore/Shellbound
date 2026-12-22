@@ -119,6 +119,8 @@ func fill() -> void:
 		add_keepsake(id)
 	if game.sim.seen("made") or game.sim.seen("met_crab"):
 		_add("book", "book", pictures.get("book"), "", "Crab book")
+	if game.sim.seen("made"):
+		_add("postcard", "postcard", pictures.get("postcard"), "", "Postcard")
 	_add("settings", "settings", pictures.get("settings"), "", "Settings")
 	cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
 
@@ -225,7 +227,7 @@ func _pull_out(thing: Dictionary, index: int) -> void:
 	if mode != "" and thing.kind != "dye":
 		_choose(thing, index)
 		return
-	if thing.kind in ["settings", "book"]:
+	if thing.kind in ["settings", "book", "postcard"]:
 		_tell(thing)
 		return
 	if game.mode == game.Mode.SHORE:
@@ -247,6 +249,9 @@ func _tell(thing: Dictionary) -> void:
 		"book":
 			_touching = false
 			game.crabs.open_book()
+		"postcard":
+			_touching = false
+			game.postcards.open()
 		"keepsake":
 			game.hud.say(game.words.keepsakes.get(thing.id, "Something you don't recognise."), 6.0)
 		"dish":
