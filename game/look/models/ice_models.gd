@@ -1,0 +1,104 @@
+class_name IceModels
+extends RefCounted
+## The iceberg, whoever lives on it, and what the cold does at home. Each is drawn round its own middle at sea level.
+
+const SNOW := Color("f4f8f6")
+const ICE := Color("bfe0e6")
+const DEEP := Color("5fa9c0")
+
+static var _made := {}
+
+
+static func _keep(id: String, draw: Callable) -> ArrayMesh:
+	if not _made.has(id):
+		var m := MeshKit.new(hash(id) % 1000)
+		draw.call(m)
+		_made[id] = m.mesh()
+	return _made[id]
+
+
+## A flat floe to walk on, `half` metres each way, with a tall piece behind it at `peak`.
+static func floe(half: Vector2, top: float, peak: Vector3) -> ArrayMesh:
+	return _keep("floe", func(m: MeshKit) -> void:
+		m.glow = -1.75
+		m.surf(44, 14, func(u: float, v: float) -> Vector3:
+			var a := u * TAU
+			var x := cos(a)
+			var z := sin(a)
+			var k := pow(pow(absf(x), 4.0) + pow(absf(z), 4.0), -0.25) * (1.0 + 0.035 * sin(a * 5.0) + 0.025 * sin(a * 11.0 + 1.0))
+			var e := Vector2(x * half.x, z * half.y) * k
+			if v < 0.5:
+				return Vector3(e.x * v * 2.0, top - 0.04 * pow(v * 2.0, 6.0), e.y * v * 2.0)
+			var t := (v - 0.5) * 2.0
+			var out := 1.0 + 0.05 * sin(t * PI) + 0.10 * smoothstep(0.35, 0.6, t) - 0.25 * smoothstep(0.7, 1.0, t)
+			return Vector3(e.x * out, top - 0.04 - (top + 1.5) * t, e.y * out),
+			func(u: float, v: float, p: Vector3) -> Color:
+				if v <= 0.54:
+					return m.vary(SNOW.lerp(ICE, 0.25 + 0.25 * sin(p.x * 1.7 + sin(p.z * 1.3) * 2.0)), 0.012)
+				return ICE.lerp(DEEP, smoothstep(top, -0.6, p.y)).lightened(0.07 * sin(u * TAU * 13.0)), true)
+		m.glow = 0.0
+		# Tall pieces that lean together, cut in flat sides so that they catch the light.
+		for each: Array in [[Vector3.ZERO, 1.75, 5.4, 0.0], [Vector3(0.35, 0, 2.3), 1.1, 3.3, 0.9], [Vector3(1.3, 0, 3.9), 0.95, 2.1, 1.9], [Vector3(1.35, 0, -2.4), 0.95, 2.4, 0.4]]:
+			_shard(m, peak + each[0], each[1], each[2], each[3])
+		# Small lumps that have come off it.
+		for p: Vector3 in [Vector3(half.x * 0.62, top, -half.y * 1.0), Vector3(-half.x * 0.05, top, -half.y * 1.0)]:
+			_shard(m, p - Vector3(0, 0.25, 0), 0.30, 0.62, p.x))
+
+
+static func _shard(m: MeshKit, at: Vector3, wide: float, high: float, turn: float) -> void:
+	var sides := 6
+	var rings := [[1.0, -1.2], [1.0, 0.25], [0.78, 0.62], [0.30, 0.93], [0.0, 1.0]]
+	var point := func(i: int, r: int) -> Vector3:
+		var a := turn + i * TAU / sides + 0.25 * sin(i * 2.3 + turn)
+		var w: float = rings[r][0] * wide * (1.0 + 0.16 * sin(i * 1.9 + r + turn))
+		var y: float = rings[r][1] * high if r > 0 else -1.2
+		return at + Vector3(cos(a) * w + 0.16 * maxf(y, 0.0), y + (0.10 * high * sin(i * 2.7 + turn) if r in [2, 3] else 0.0), sin(a) * w)
+	for r in rings.size() - 1:
+		for i in sides:
+			var y: float = rings[r + 1][1]
+			var color := DEEP.lerp(ICE, smoothstep(-0.3, 0.45, y)).lerp(SNOW, smoothstep(0.55, 1.0, y) * 0.9)
+			m.quad(point.call(i, r), point.call(i + 1 if i < sides - 1 else 0, r), point.call(i + 1 if i < sides - 1 else 0, r + 1), point.call(i, r + 1), m.vary(color, 0.03), at + Vector3(0, high * 0.3, 0))
+
+
+## A small seal lying along +x, with its head as a separate part so that it can look round.
+static func seal_body() -> ArrayMesh:
+	return _keep("seal", func(m: MeshKit) -> void:
+		var coat := func(_u: float, _v: float, p: Vector3) -> Color: return Color("8d99a3").lerp(Color("e4e6e2"), 1.0 - smoothstep(0.02, 0.30, p.y)) if sin(p.x * 21.0) * sin(p.z * 23.0 + p.y * 17.0) < 0.62 else Color("66727e")
+		m.tube([Vector3(-0.72, 0.09, 0), Vector3(-0.40, 0.16, 0), Vector3(0.0, 0.235, 0), Vector3(0.36, 0.245, 0), Vector3(0.58, 0.26, 0)], [0.05, 0.15, 0.245, 0.235, 0.15], coat, 16, 14)
+		for s: float in [-1.0, 1.0]:
+			m.ball(Vector3(-0.83, 0.07, s * 0.075), Vector3(0.14, 0.03, 0.07), Color("66727e"), 9, 5)
+			m.ball(Vector3(0.26, 0.07, s * 0.25), Vector3(0.09, 0.035, 0.14), Color("66727e"), 9, 5))
+
+
+static func seal_head() -> ArrayMesh:
+	return _keep("seal_head", func(m: MeshKit) -> void:
+		m.glow = -2.62
+		m.ball(Vector3(0.06, 0.05, 0), Vector3(0.20, 0.175, 0.185), Color("97a3ac"), 16, 11)
+		for s: float in [-1.0, 1.0]:
+			m.ball(Vector3(0.215, 0.0, s * 0.05), Vector3(0.075, 0.06, 0.065), Color("e4e6e2"), 10, 7)
+			m.ball(Vector3(0.185, 0.095, s * 0.105), Vector3(0.036, 0.046, 0.036), Color("231f2a"), 9, 7)
+			m.ball(Vector3(0.213, 0.113, s * 0.098), 0.012, Color(1.3, 1.3, 1.25), 5, 4)
+			for k in 2:
+				m.stick(Vector3(0.24, 0.0, s * 0.09), Vector3(0.23, -0.02 + 0.03 * k, s * 0.21), 0.0045, Color("f4f0e6"), 3)
+		m.ball(Vector3(0.285, 0.032, 0), Vector3(0.026, 0.022, 0.032), Color("2b2430"), 8, 5))
+
+
+## White blades along the edge of a terrace, given as a middle and half sizes.
+static func frost(middle: Vector3, half: Vector2) -> ArrayMesh:
+	return _keep("frost %s" % middle, func(m: MeshKit) -> void:
+		for i in 150:
+			var a := i / 150.0 * TAU
+			var x := cos(a)
+			var z := sin(a)
+			var k := pow(pow(absf(x), 7.0) + pow(absf(z), 7.0), -1.0 / 7.0)
+			var p := middle + Vector3(x * half.x * k, 0, z * half.y * k) * 1.0
+			var out := Vector3(x, 0, z).normalized()
+			m.ball(p + out * 0.03 + Vector3(0, -0.02, 0), Vector3(0.16, 0.035, 0.13), SNOW, 6, 4)
+			for j in 2:
+				m.blade(p + Vector3(m.rng.randf_range(-0.12, 0.12), -0.02, m.rng.randf_range(-0.12, 0.12)), out * 0.14 + Vector3(0, m.rng.randf_range(0.08, 0.20), 0), 0.035, ICE, SNOW, 0.1, 0.01))
+
+
+## Everything a build needs an improved copy of. For tests/collect.gd.
+static func make_all() -> void:
+	seal_body()
+	seal_head()

@@ -5,7 +5,7 @@ extends MeshInstance3D
 
 const UNDER := {"tarp_shelter": [1.15, 1.05, 0.70], "bench": [1.0, 0.36, 0.75], "lantern": [0.36, 0.36, 0.78], "table": [0.60, 0.56, 0.80],
 	"water_bowl": [0.52, 0.52, 0.80], "pot": [0.52, 0.52, 0.80], "flat_stone": [0.50, 0.46, 0.72], "path": [0.56, 0.56, 0.42], "rug": [1.10, 1.10, 0.45],
-	"fence": [0.58, 0.2, 0.65]}
+	"fence": [0.58, 0.2, 0.65], "fire_ring": [0.62, 0.62, 0.80], "sewing_basket": [0.46, 0.44, 0.80]}
 const POSTS := ["washing_line", "hammock"]  ## These touch the ground at two ends.
 
 static var _paint: ShaderMaterial

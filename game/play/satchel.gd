@@ -3,9 +3,13 @@ extends Node
 ## Opening the satchel, sliding along its cloth, and pulling things up into the hand.
 
 const PULL := 26.0  ## Points a thing is pulled up before it is in the hand.
-const SHORT_NAMES := {"Driftwood bench": "Bench", "Stepping path": "Path", "Woven rug": "Rug", "Beach morning glory": "Glory"}
+const CLOSE := 0.5  ## How far the view comes in while somebody works at the basket or the fire.
+const SHORT_NAMES := {"Bitter-sweet greens": "Bitter-sweet", "Everything pot": "Everything", "Driftwood bench": "Bench", "Stepping path": "Path", "Woven rug": "Rug", "Beach morning glory": "Glory"}
 
 var game: Node
+var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "sewing", "cooking" or "table".
+var linger := 0.0  ## Seconds the view stays close after the cloth is rolled up.
+var _zoom := -1.0  ## What the view goes back to.
 var _touching := false
 var _from := Vector2.ZERO
 var _moved := false
@@ -33,7 +37,28 @@ func takes(event: InputEvent) -> bool:
 	return false
 
 
-func open() -> void:
+## The view comes in close while something is being sewn or cooked, and goes back out after.
+func _process(dt: float) -> void:
+	if _zoom < 0.0 or game.mode != game.Mode.HOME:
+		_zoom = -1.0
+		return
+	var cloth: Cloth = game.hud.cloth
+	if cloth.open or game.hands.busy():
+		linger = maxf(linger, 0.3)
+	linger -= dt
+	var to := minf(_zoom, CLOSE) if linger > 0.0 else _zoom
+	if linger <= 0.0 and (game.fingers_down() > 1 or absf(game.view.zoom - to) < 0.01):
+		_zoom = -1.0
+		return
+	game.view.zoom = lerpf(game.view.zoom, to, 1.0 - exp(-dt * 4.0))
+
+
+func open(what_for := "") -> void:
+	mode = what_for
+	if mode in ["sewing", "cooking"] and _zoom < 0.0:
+		_zoom = game.view.zoom
+	if mode != "":
+		game.hud.cloth.slide = 0.0
 	fill()
 	var cloth: Cloth = game.hud.cloth
 	cloth.open = true
@@ -50,12 +75,23 @@ func fill() -> void:
 	var bag: Dictionary = game.sim.state.bag
 	var pictures: Dictionary = game.hud.thumbs
 	cloth.things = []
+	cloth.piles = []
+	for m: String in ["driftwood", "stone", "fibre"]:
+		cloth.piles.append([pictures.get(m), int(bag.materials.get(m, 0))])
+	if mode != "":
+		match mode:
+			"sewing": game.dressing.fill(cloth)
+			"cooking": game.cooking.fill(cloth)
+			"table": game.uses.fill(cloth)
+		cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
+		return
+	for id: String in game.sim.state.kitchen.dishes:
+		add_dish(id)
 	for id: String in bag.seeds:
 		if int(bag.seeds[id]) > 0:
 			_add("seed", id, pictures.get("seed:" + id), "seed" if int(bag.seeds[id]) == 1 else "%d seeds" % int(bag.seeds[id]), content.name_of(id))
 	for id: String in bag.gifts:
-		var gift: String = content.plants.get(id, {}).get("gift", "something")
-		_add("gift", id, pictures.get("gift:" + id), "picked" if int(bag.gifts[id]) == 1 else "%d picked" % int(bag.gifts[id]), gift.capitalize())
+		add_gift(id)
 	var stored := {}
 	for item: Dictionary in bag.stored_items:
 		stored[item.id] = stored.get(item.id, 0) + 1
@@ -75,18 +111,31 @@ func fill() -> void:
 			if missing > 2:
 				continue
 			var cost: Dictionary = content.objects[id].cost
-			_add("made", id, pictures.get(id), _list(cost), content.name_of(id))
+			_add("made", id, pictures.get(id), list(cost), content.name_of(id))
 			if not ready:
-				cloth.things[-1].short = _list(short)
+				cloth.things[-1].short = list(short) + " more"
 	for id: String in bag.keepsakes:
-		_add("keepsake", id, pictures.get(id), "kept", {"s_teapot": "Teapot"}.get(id, "Keepsake"))
+		add_keepsake(id)
 	if game.sim.seen("made") or game.sim.seen("met_crab"):
 		_add("book", "book", pictures.get("book"), "", "Crab book")
 	_add("settings", "settings", pictures.get("settings"), "", "Settings")
-	cloth.piles = []
-	for m: String in ["driftwood", "stone", "fibre"]:
-		cloth.piles.append([pictures.get(m), int(bag.materials.get(m, 0))])
 	cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
+
+
+func add_dish(id: String) -> void:
+	var left := Kitchen.bowls(game.sim, id)
+	_add("dish", id, game.hud.thumbs.get("dish:" + id), "one bowl" if left == 1 else "%d bowls" % left, Kitchen.about(id).name)
+
+
+func add_gift(id: String) -> void:
+	var count := int(game.sim.state.bag.gifts[id])
+	var gift: String = game.content.plants.get(id, {}).get("gift", "something")
+	_add("gift", id, game.hud.thumbs.get("gift:" + id), "picked" if count == 1 else "%d picked" % count, gift.capitalize())
+
+
+func add_keepsake(id: String) -> void:
+	_add("keepsake", id, game.hud.thumbs.get(id), "kept", {"s_teapot": "Teapot", "k_glass_float": "Glass float", "k_ice_bell": "Ship's bell",
+		"k_blue_feather": "Blue feather", "k_old_mitten": "Old mitten"}.get(id, "Keepsake"))
 
 
 func _add(kind: String, id: String, picture: Texture2D, under: String, called: String) -> void:
@@ -103,7 +152,7 @@ func _short_of(id: String) -> Dictionary:
 	return out
 
 
-static func _list(cost: Dictionary) -> String:
+static func list(cost: Dictionary) -> String:
 	var parts := PackedStringArray()
 	for m: String in cost:
 		parts.append("%d %s" % [int(cost[m]), {"driftwood": "wood"}.get(m, m)])
@@ -136,28 +185,52 @@ func _touch(event: InputEvent) -> void:
 		cloth.held = -1
 		if not _moved and cloth.out > 0.6:
 			if _from.y < cloth.position.y:
-				cloth.open = false
-				game.hud.hush()
+				if mode == "cooking" and not game.cooking.pot.is_empty():  # The pot is up there.
+					game.cooking.start()
+				else:
+					cloth.open = false
+					game.hud.hush()
 			elif _pull >= 0:
-				_tell(cloth.things[_pull])
+				_choose(cloth.things[_pull], _pull)
 		_touching = false
 		_pull = -1
 
 
+## A touch on something. On a cloth laid out for a job, that does it. In the satchel, it says what the thing is.
+func _choose(thing: Dictionary, index: int) -> void:
+	if mode == "":
+		_tell(thing)
+		return
+	if thing.get("short", "") != "":
+		_refuse(thing, index)
+		return
+	match mode:
+		"sewing": game.dressing.act(thing)
+		"cooking": game.cooking.act(thing)
+		"table": game.uses.act(thing)
+
+
+func _refuse(thing: Dictionary, index: int) -> void:
+	game.hud.cloth.refuse(index)
+	game.sound.effect("tap", 0.7, 0.7)
+	game.hud.say("That needs %s." % thing.short, 3.0)
+
+
 func _pull_out(thing: Dictionary, index: int) -> void:
 	if thing.get("short", "") != "":
-		game.hud.cloth.refuse(index)
-		game.sound.effect("tap", 0.7, 0.7)
-		game.hud.say("That needs %s more." % thing.short, 3.0)
+		_refuse(thing, index)
 		return
-	if thing.kind in ["keepsake", "settings", "book"]:
+	if mode != "" and thing.kind != "dye":
+		_choose(thing, index)
+		return
+	if thing.kind in ["settings", "book"]:
 		_tell(thing)
 		return
 	if game.mode == game.Mode.SHORE:
 		game.hud.cloth.refuse(index)
 		game.hud.say(game.words.hints.only_home % game.crab_name(), 3.0)
 		return
-	if game.travel.seated and thing.kind != "gift":
+	if game.travel.seated and thing.kind not in ["gift", "dish"]:
 		game.travel.leave()
 	if game.hands.take_out(thing.kind, thing.id):
 		_touching = false
@@ -174,12 +247,15 @@ func _tell(thing: Dictionary) -> void:
 			game.crabs.open_book()
 		"keepsake":
 			game.hud.say(game.words.keepsakes.get(thing.id, "Something you don't recognise."), 6.0)
+		"dish":
+			_touching = false
+			game.cooking.eat(thing.id)
 		"gift":
 			game.hud.say(game.words.hints.give % game.crab_name(), 4.0)
 		"seed":
 			game.hud.say("%s Pull it up to plant it." % game.words.plants.get(thing.id, ""), 5.0)
 		_:
 			if thing.get("short", "") != "":
-				game.hud.say("That needs %s more." % thing.short, 3.0)
+				game.hud.say("That needs %s." % thing.short, 3.0)
 			else:
 				game.hud.say("%s Pull it up to take it out." % game.words.objects.get(thing.id, ""), 5.0)

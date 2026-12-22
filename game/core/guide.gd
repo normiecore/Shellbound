@@ -51,6 +51,8 @@ static func _ashore(sim: Sim, out: Array) -> void:
 		_add(out, "gather", "pickup", {}, gather)
 	if place == "long_sand" and (short <= 0 or sim.seen("made")) and "s_teapot" not in sim.state.secrets:
 		_add(out, "ring", "secret")
+	if Berg.is_at(sim, place) and not Berg.lying(sim, false).is_empty():
+		_add(out, "ice", "berg")
 	_add(out, "climb", "crab")
 	if short <= 0 and lying > 0:
 		_add(out, "extra", "pickup")
@@ -81,6 +83,12 @@ static func _first_things(sim: Sim, now: float, out: Array) -> void:
 		_add(out, "look", "player")
 	if not sim.seen("sky"):
 		_add(out, "sky", "sky")
+	if not sim.seen("dressed"):
+		for item: Dictionary in sim.state.home.items:
+			var hung := Wardrobe.on_line(sim, int(item.uid)) if item.id == "washing_line" else {}
+			if not hung.is_empty():
+				_add(out, "wear", "thing", {"thing": Wardrobe.about(hung.values()[0].id).name.to_lower()}, {"uid": int(item.uid)})
+				break
 	if not sim.seen("unpacked") and sim.seen("packed") and not sim.state.bag.stored_items.is_empty():
 		_add(out, "unpack", "satchel")
 	if not sim.seen("shore") and not walking:
@@ -118,6 +126,8 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 			break
 	if not walking and sim.seen("shore"):
 		var here: Dictionary = sim.state.places.get(place, {})
+		if Berg.is_near(sim) and sim.state.berg.taken.is_empty():
+			_add(out, "berg", "beach")
 		if here.is_empty() or int(here.get("visits", 0)) == 0:
 			_add(out, "new_beach", "beach", {"place": sim.content.name_of(place)})
 		elif here.spots.size() - left_lying(sim, place) < enough(sim, place) or now >= float(here.refills_utc):
@@ -128,11 +138,28 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 		var fresh := next_to_make(sim)
 		if fresh != "":
 			_add(out, "make_new", "satchel", {"thing": sim.content.name_of(fresh).to_lower()})
+		_things_to_try(sim, out)
 	if not walking and sim.seen("nudged") and not sim.state.crab.nudged_this_stop and not sim.is_standing(now) and now >= float(sim.state.crab.rest_until_utc):
 		for to: String in sim.content.neighbours(place):
 			if not sim.state.places.has(to):
 				_add(out, "see", "face", {"place": sim.content.name_of(to)})
 				break
+
+
+## Sewing, cooking and eating, each until it has been done once and only when there is something to do it with.
+static func _things_to_try(sim: Sim, out: Array) -> void:
+	var placed := {}
+	for item: Dictionary in sim.state.home.items:
+		placed[item.id] = int(item.uid)
+	if not sim.seen("sewed") and int(sim.state.bag.materials.get("fibre", 0)) >= 2:
+		if placed.has("sewing_basket"):
+			_add(out, "sew", "thing", {}, {"uid": placed.sewing_basket})
+		elif sim.stored_count("sewing_basket") > 0:
+			_add(out, "basket", "satchel")
+	if placed.has("fire_ring") and not sim.seen("cooked") and not Kitchen.larder(sim).is_empty():
+		_add(out, "cook", "thing", {}, {"uid": placed.fire_ring})
+	if sim.seen("cooked") and not sim.seen("ate") and not sim.state.kitchen.dishes.is_empty():
+		_add(out, "eat", "satchel")
 
 
 ## Something they could make now and never have. What an animal is waiting for comes first.

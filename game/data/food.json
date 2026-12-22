@@ -1,0 +1,14 @@
+{
+ "note": "What can go in the pot, and what comes out. from is the set of things that went in, whatever the amounts. Anything else makes pot_luck. Plants tagged food in content.json can be cooked too.",
+ "edible": ["sea_spinach", "taro", "lilly_pilly"],
+ "dishes": [
+  {"id": "green_soup", "name": "Green soup", "from": ["sea_spinach"], "color": "7fae55", "bits": "cfe08a"},
+  {"id": "roast_taro", "name": "Roast taro", "from": ["taro"], "color": "d9b48a", "bits": "a8764e"},
+  {"id": "berry_jam", "name": "Berry jam", "from": ["lilly_pilly"], "color": "c23f63", "bits": "ef8aa4"},
+  {"id": "shore_stew", "name": "Shore stew", "from": ["sea_spinach", "taro"], "color": "c08a4a", "bits": "6f9a50"},
+  {"id": "berry_cakes", "name": "Berry cakes", "from": ["lilly_pilly", "taro"], "color": "e8bd7c", "bits": "c23f63"},
+  {"id": "bittersweet_greens", "name": "Bitter-sweet greens", "from": ["lilly_pilly", "sea_spinach"], "color": "5f9a58", "bits": "d65a78"},
+  {"id": "everything_pot", "name": "Everything pot", "from": ["lilly_pilly", "sea_spinach", "taro"], "color": "d08a3e", "bits": "f3d078"},
+  {"id": "pot_luck", "name": "Pot luck", "from": [], "color": "c9a060", "bits": "e8d7a8"}
+ ]
+}

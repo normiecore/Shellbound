@@ -6,7 +6,7 @@ extends Node
 
 const HEAD := Vector3(0, 1.62, -0.03)  ## Riding on the player's hat, for trips up and down.
 const SPEED := 3.6
-const SKIPS := {"look": 14.0, "sky": 22.0}  ## Nice to try, but nobody has to. He moves on after this many seconds.
+const SKIPS := {"look": 14.0, "sky": 22.0, "wear": 26.0}  ## Nice to try, but nobody has to. He moves on after this many seconds.
 const LOOK_IN := [22.0, 34.0, 60.0]  ## Seconds without getting anywhere before he looks in on the player, each time. Then he lets them be.
 const LOOK_IN_SOON := 13.0  ## The first time, when it is a matter of finding something.
 const AWAY := 90.0  ## Seconds without a touch after which nobody is watching, and he keeps quiet.
@@ -180,7 +180,7 @@ func step(dt: float) -> void:
 	_talk(dt)
 	_coach(dt)
 	if SKIPS.has(idea.get("id", "")) and _since > SKIPS[idea.id] and not busy:
-		game.sim.mark_seen("turned" if idea.id == "look" else "sky")
+		game.sim.mark_seen({"look": "turned", "sky": "sky", "wear": "dressed"}[idea.id])
 
 
 func _key(of: Dictionary) -> String:
@@ -191,7 +191,7 @@ func _rethink() -> void:
 	var sim: Sim = game.sim
 	_all = Guide.ideas(sim, game.clock.now())
 	if game.is_coming_in():  # The first walk in to Long Sand. There is no beach to go down to yet.
-		_all = _all.filter(func(i: Dictionary) -> bool: return i.id in ["look", "sky", "pick", "water", "rest"])
+		_all = _all.filter(func(i: Dictionary) -> bool: return i.id in ["look", "sky", "wear", "pick", "water", "rest"])
 	var top: Dictionary = _all[0]
 	_notice_progress()
 	_greet()
@@ -368,7 +368,7 @@ func _look_in() -> void:
 
 ## Whether what he is talking about can already be seen.
 func _in_view() -> bool:
-	if idea.get("at", "") not in ["pickup", "bartle", "secret", "shell", "beach", "crab"]:
+	if idea.get("at", "") not in ["pickup", "bartle", "secret", "shell", "berg", "beach", "crab"]:
 		return true
 	if idea.at in ["beach", "crab"]:
 		return false
@@ -456,7 +456,7 @@ func show_it() -> void:
 				to = game.ashore.beach_middle()
 		"crab":
 			game.ashore.look_for_crab()
-		"pickup", "bartle", "secret", "shell":
+		"pickup", "bartle", "secret", "shell", "berg":
 			to = body.get_parent().global_transform * _middle(_goal_tile())
 	if to != Vector3.INF:
 		game.turn_towards(to)
@@ -572,7 +572,7 @@ func _watching(thing: Dictionary) -> Vector2i:
 func _goal_tile() -> Vector2i:
 	var here: Vector2i = game.walker.tile
 	var at: String = idea.get("at", "")
-	if (at in ["pickup", "bartle", "secret", "shell"]) == (game.shore == null):  # The idea is from a moment ago, on the other side of the claw.
+	if (at in ["pickup", "bartle", "secret", "shell", "berg"]) == (game.shore == null):  # The idea is from a moment ago, on the other side of the claw.
 		return here
 	match at:
 		"thing":
@@ -588,6 +588,8 @@ func _goal_tile() -> Vector2i:
 			return game.shore.pickup_tile(i) if i >= 0 else here
 		"bartle", "secret":
 			return game.shore.spot(idea.at)
+		"berg":
+			return Vector2i(-2, 13) if game.shore.berg else here
 		"shell":
 			return game.crabs.waiting_tile() if game.crabs.waiting_tile().x >= 0 else here
 	return here
@@ -616,7 +618,7 @@ func _walk(dt: float) -> void:
 		var goal := _tile if not _path.is_empty() else _goal_tile()
 		# He waits by the thing, or stays within a few steps of the player if it is nothing in particular.
 		var far := Vector2(goal - _tile).length()
-		var pointing: bool = idea.get("at", "") in ["thing", "beach", "face", "pickup", "bartle", "secret", "shell"]
+		var pointing: bool = idea.get("at", "") in ["thing", "beach", "face", "pickup", "bartle", "secret", "shell", "berg"]
 		if _path.is_empty() and (far > (1.5 if pointing else 3.2) or _tile == game.walker.tile or not _open(_tile)):
 			var to := _beside(goal)
 			if to != _tile:

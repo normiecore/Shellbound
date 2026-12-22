@@ -1,0 +1,274 @@
+extends "res://tests/play_test.gd"
+## Uses everything that can be used, with taps and drags alone: clothes, the fire, the table and seats, then an iceberg.
+## godot --headless --path game -s res://tests/uses_test.gd
+## Add `-- FOLDER` (and a real display) to save a picture after each step.
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	pictures = args[0] if args.size() else ""
+	seed(7)
+	await process_frame
+	root.size = Vector2i(390, 844)
+	Engine.time_scale = 2.0 if pictures else 12.0
+	Engine.max_fps = 0
+	main = (load("res://main.tscn") as PackedScene).instantiate()
+	main.save_file = SaveFile.new("user://uses_test_%d.json" % OS.get_process_id())
+	main.save_file.erase()
+	root.add_child(main)
+	sim = main.sim
+	await until(func() -> bool: return main.mode == main.Mode.WAKING and main._page <= 0.05, "the first scene opens")
+	(load("res://tests/shot.gd") as Script).furnish(main)
+	sim.state.bag.materials = {"driftwood": 9, "stone": 9, "fibre": 9}
+	sim.state.bag.gifts = {"pigface": 2, "taro": 2, "sea_spinach": 2, "lilly_pilly": 1}
+	for step: String in ["idea", "fire_lit", "cold_told"]:
+		sim.state.erase(step)
+	main.person.action = ""
+	main.crab.drowsy = false
+	main.set_mode(main.Mode.HOME)
+	main.walker.enter(Vector2i(2, 2), main.home.tile_middle, main.open_at_home)
+	main.home.refresh()
+	main.home.show_animals()
+	main.dressing.refresh()
+	await wait(2.0)
+	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["line", "basket", "fire", "table", "small_things", "iceberg"]:
+		await call(part)
+	for f in failures:
+		printerr("FAILED: " + f)
+	print("Uses test passed" if failures.is_empty() else "Uses test failed")
+	quit(0 if failures.is_empty() else 1)
+
+
+func thing(id: String) -> Dictionary:
+	return sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == id)[0]
+
+
+## A tap on a point of a thing, once the view shows it and nothing else would take the touch.
+func tap_thing(id: String, on: Vector3) -> void:
+	await recentre()
+	var uid := int(thing(id).uid)
+	var at := func() -> Vector2: return on_screen(main.home.things[uid].global_transform * on)
+	await bring(at)
+	for i in 8:
+		if in_view(at.call()) and int(main.hands.thing_at(at.call()).get("uid", -1)) == uid:
+			break
+		await drag(Vector2(120, 380), Vector2(200, 380))
+		await wait(0.8)
+	check(int(main.hands.thing_at(at.call()).get("uid", -1)) == uid, "the %s can be touched (%s instead)" % [id, main.hands.thing_at(at.call()).get("id", "nothing")])
+	await tap_at(at.call())
+
+
+func tap_on_cloth(kind: String, id := "") -> bool:
+	var cloth: Cloth = main.hud.cloth
+	await until(func() -> bool: return cloth.open and cloth.out > 0.95, "the cloth rolls out for %s" % kind)
+	var index := -1
+	for i in cloth.things.size():
+		if index < 0 and cloth.things[i].kind == kind and (id == "" or cloth.things[i].id == id):
+			index = i
+	check(index >= 0, "%s %s is on the cloth: %s" % [kind, id, cloth.things.map(func(t: Dictionary) -> String: return t.kind + ":" + t.id)])
+	if index < 0:
+		return false
+	for i in 12:
+		var x := cloth.middle_of(index).x
+		if x > 50.0 and x < 340.0:
+			break
+		var by := clampf(195.0 - x, -250.0, 250.0)
+		await drag(Vector2(195 - by * 0.5, cloth.middle_of(index).y), Vector2(195 + by * 0.5, cloth.middle_of(index).y))
+		await wait(0.2)
+	await tap_at(cloth.middle_of(index))
+	await wait(0.4)
+	return true
+
+
+func close_cloth() -> void:
+	await tap_at(Vector2(195, 250))
+	await until(func() -> bool: return not main.hud.cloth.open and main.hud.cloth.out < 0.05, "the cloth rolls away")
+
+
+func worn(slot: String) -> String:
+	return Wardrobe.worn(sim).get(slot, {}).get("id", "")
+
+
+func line() -> void:
+	var uid := int(thing("washing_line").uid)
+	var pegs := Wardrobe.on_line(sim, uid)
+	check(pegs.size() == 2, "two things hang on the line at first")
+	var scarf: int = pegs.keys().filter(func(p: int) -> bool: return pegs[p].id == "scarf")[0]
+	await tap_thing("washing_line", ObjectModels.peg(scarf) - Vector3(0, 0.3, 0))
+	await until(func() -> bool: return worn("neck") == "scarf", "a tap on the scarf puts it on")
+	await picture("scarf")
+	var shirt: int = pegs.keys().filter(func(p: int) -> bool: return pegs[p].id == "striped_shirt")[0]
+	await tap_thing("washing_line", ObjectModels.peg(shirt) - Vector3(0, 0.3, 0))
+	await until(func() -> bool: return worn("body") == "striped_shirt", "a tap on the shirt puts it on")
+	check(Wardrobe.on_line(sim, uid).get(shirt, {}).get("id", "") == "yellow_coat", "the coat takes its peg")
+	await tap_thing("washing_line", ObjectModels.peg(scarf) - Vector3(0, 0.3, 0))
+	await until(func() -> bool: return Wardrobe.on_line(sim, uid).has(scarf), "an empty peg takes what was put on last")
+	await wait(1.0)
+	await picture("line")
+
+
+func basket() -> void:
+	await tap_thing("sewing_basket", Vector3(0, 0.25, 0))
+	await tap_on_cloth("sew", "patchwork_jacket")
+	await until(func() -> bool: return worn("body") == "patchwork_jacket", "the jacket is sewn and on")
+	await picture("jacket")
+	await wait(4.0)
+	check(main.view.zoom > 0.9, "the view goes back out after sewing (%.2f)" % main.view.zoom)
+	if await pull_from("sewing_basket", "dye", "pigface"):
+		await carry(main.hands.finger, on_screen(main.person.global_position + Vector3(0, 0.8, 0)))
+		touch(on_screen(main.person.global_position + Vector3(0, 0.8, 0)), false)
+		await wait(0.8)
+		check(Wardrobe.items(sim).any(func(i: Dictionary) -> bool: return i.dye == "pigface"), "a flower let go over the player dyes something")
+		await picture("dyed")
+	await wait(3.0)
+	await tap_thing("sewing_basket", Vector3(0, 0.25, 0))
+	await tap_on_cloth("sew", "woolly_hat")
+	await wait(4.0)
+	check(worn("head") == "woolly_hat", "the hat is sewn and on")
+	await tap_thing("sewing_basket", Vector3(0, 0.25, 0))
+	var hat: Dictionary = Wardrobe.items(sim).filter(func(i: Dictionary) -> bool: return i.id == "rain_hat")[0]
+	await tap_on_cloth("garment", str(int(hat.uid)))
+	check(worn("head") == "rain_hat", "a tap on something in the basket puts it on")
+	await close_cloth()
+	await wait(3.0)
+
+
+func pull_from(id: String, kind: String, what: String) -> bool:
+	await tap_thing(id, Vector3(0, 0.25, 0))
+	var cloth: Cloth = main.hud.cloth
+	await until(func() -> bool: return cloth.open and cloth.out > 0.95, "the cloth rolls out")
+	for i in cloth.things.size():
+		if cloth.things[i].kind == kind and cloth.things[i].id == what:
+			var at := cloth.middle_of(i)
+			touch(at, true)
+			for k in 6:
+				await process_frame
+				slide_to(at - Vector2(0, 10.0 * (k + 1)), at - Vector2(0, 10.0 * k))
+			await process_frame
+	check(main.hands.busy(), "pulling the %s up puts it in the hand" % what)
+	return main.hands.busy()
+
+
+func fire() -> void:
+	await tap_thing("fire_ring", Vector3(0, 0.3, 0))
+	await until(func() -> bool: return sim.is_on(thing("fire_ring")), "a tap lights the fire")
+	await wait(1.0)
+	await tap_thing("fire_ring", Vector3(0, 0.3, 0))
+	await tap_on_cloth("food", "taro")
+	await tap_on_cloth("food", "lilly_pilly")
+	await tap_on_cloth("cook")
+	check(main.cooking.busy(), "it is cooking")
+	await picture("stir")
+	await until(func() -> bool: return Kitchen.bowls(sim, "berry_cakes") == 2, "berry cakes come out")
+	await wait(4.0)
+	await tap_at(main.hud.satchel.get_global_rect().get_center())
+	await tap_on_cloth("dish", "berry_cakes")
+	await until(func() -> bool: return Kitchen.is_fed(sim, main.clock.now()), "a bowl is eaten", 30.0)
+	await wait(1.0)
+	check(Kitchen.bowls(sim, "berry_cakes") == 1, "one bowl is left")
+	await picture("eaten")
+	check(main.person.action != "eat", "the bowl is put down")
+
+
+func table() -> void:
+	await tap_thing("table", ObjectModels.PLATE)
+	await tap_on_cloth("dish", "berry_cakes")
+	await until(func() -> bool: return thing("table").get("holds") != null, "the bowl is on the table")
+	await wait(1.5)
+	await picture("table")
+	sim.state.kitchen.fed_until_utc = null
+	await tap_thing("table", ObjectModels.PLATE)
+	await until(func() -> bool: return thing("table").get("holds") == null and Kitchen.is_fed(sim, main.clock.now()), "a tap takes it back and eats it", 30.0)
+	await wait(1.0)
+
+
+## Taps bare ground that shows, with nothing near enough to take the touch.
+func tap_ground() -> void:
+	for x in 6:
+		for y in 6:
+			var tile := Vector2i(x, y)
+			var at := on_screen(main.home.global_transform * main.home.tile_middle(tile))
+			if in_view(at) and main.open_at_home.call(tile) and main.hands.thing_at(at).is_empty() and not main.nipper.touched_by(at) and tile != main.walker.tile \
+					and main.home.tile_under(main.view.project_ray_origin(at), main.view.project_ray_normal(at)) == tile:
+				await tap_at(at)
+				return
+	check(false, "there is bare ground to tap")
+
+
+func small_things() -> void:
+	var on: bool = sim.is_on(thing("lantern"))
+	await tap_thing("lantern", Vector3(0, 0.4, 0))
+	await until(func() -> bool: return sim.is_on(thing("lantern")) != on, "the lantern goes on and off")
+	await tap_thing("water_bowl", Vector3(0, 0.1, 0))
+	await until(func() -> bool: return main.person.action == "splash", "the bowl is splashed")
+	await until(func() -> bool: return main.person.action == "", "and that ends")
+	for id: String in ["bench", "flat_stone", "tarp_shelter"]:
+		await tap_thing(id, Vector3(0, 0.35 if id != "flat_stone" else 0.1, 0))
+		await until(func() -> bool: return main.person.action in ["sit", "floor"], "sitting on the %s" % id)
+		await wait(0.5)
+		await picture("sat_" + id)
+		await tap_ground()
+		await until(func() -> bool: return main.person.action not in ["sit", "floor"] and not main.walker.is_walking(), "getting up from the %s" % id)
+	var rug := thing("rug")
+	await recentre()
+	var found := false
+	for i in 8:
+		for cell: Vector2i in sim.cells("rug", Sim.tile_of(rug), int(rug.turn)):
+			var at := on_screen(main.home.global_transform * main.home.tile_middle(cell))
+			var there: Dictionary = main.hands.thing_at(at)
+			if not found and in_view(at) and main.open_at_home.call(cell) and there.get("id") == "rug" and not main.nipper.touched_by(at, there):
+				found = true
+				await tap_at(at)
+		if found:
+			break
+		await drag(Vector2(120, 380), Vector2(200, 380))
+		await wait(0.8)
+	await until(func() -> bool: return main.person.action in ["sit", "floor"], "sitting on the rug at %s" % [Sim.tile_of(rug)])
+	await picture("sat_rug")
+
+
+func iceberg() -> void:
+	Berg.arrive(sim, main.clock.now())
+	await until(func() -> bool: return main.shore == null and main.ashore.land() != null and main.ashore.land().berg != null, "the iceberg is by the beach")
+	await wait(4.0)
+	await picture("berg_from_home")
+	main.hud.hush()
+	for slot: String in Wardrobe.worn(sim):
+		Wardrobe.take_off(sim, int(Wardrobe.worn(sim)[slot].uid))
+	await go_ashore()
+	sim.state.kitchen.hot_until_utc = null  # The fire at home had warmed them.
+	await wait(0.5)
+	for i in 3:
+		var node := func() -> Vector2: return on_screen(main.shore.berg.finds[i].global_position + Vector3(0, 0.15, 0))
+		if i == Berg.FOR_THE_WARM:
+			check(not main.shore.berg.finds[i].visible, "the third thing waits for someone warm")
+			await until(func() -> bool: return main.person.action == "hug", "someone cold hugs themselves", 40.0)
+			await picture("cold")
+			await until(func() -> bool: return main.person.action == "", "and hops")
+			Kitchen.eaten(sim, main.clock.now())
+			await until(func() -> bool: return main.shore.berg.finds[i].visible, "warm now, there is one more thing")
+		await bring(node)
+		await tap_at(node.call())
+		await until(func() -> bool: return sim.state.berg.taken.any(func(t: Variant) -> bool: return int(t) == i), "picking up thing %d on the ice" % i)
+		await wait(1.5)
+	var seal := func() -> Vector2: return on_screen(main.shore.berg.seal.global_position + Vector3(0, 0.25, 0))
+	await bring(seal)
+	await tap_at(seal.call())
+	await until(func() -> bool: return main.person.action == "floor", "sitting with the seal")
+	await wait(3.0)
+	check(main.hud.toast_text() == main.words.ice.leans, "the seal leans in")
+	await picture("seal")
+	check(main.crabs.shell != null and main.crabs._here.kind == "frost", "the frost crab comes to look")
+	var shell := func() -> Vector2: return on_screen(main.crabs.shell.global_position + Vector3(0, 0.15, 0))
+	await wait(1.0)
+	await bring(shell)
+	await tap_at(shell.call())
+	await until(func() -> bool: return sim.crabs.data.book.has("frost"), "it is met on the ice", 40.0)
+	await wait(2.0)
+	await picture("frost")
+	await until(func() -> bool: return buttons().size() > 0, "it asks to come along", 30.0)
+	await picture("frost_card")
+	await press("Bring it home")
+	await wait(4.0)
+	check(sim.crabs.mine().any(func(c: Dictionary) -> bool: return c.kind == "frost"), "and it comes home")
+	await go_home()

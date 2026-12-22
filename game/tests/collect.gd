@@ -24,6 +24,16 @@ func _initialize() -> void:
 		PlantModels.gift(id)
 	for id: String in ["driftwood", "stone", "fibre", "seed"]:
 		Scenery.pickup(id).mesh()
+	ClothesModels.make_all()
+	IceModels.make_all()
+	for id: String in Kitchen.dishes():
+		FoodModels.bowl(id)
+	for id: String in Berg.KEEPSAKES:
+		FoodModels.keepsake(id)
+	for id: String in ["lantern_off", "fire_ring_lit"]:
+		ObjectModels.get_mesh(id)
+	main.home.show_frost(true)
+	Iceberg.new().build(main.look)
 	main.home.open_terrace("terrace_2")
 	CreatureModels.nipper(main.look).queue_free()
 	for place: String in ["long_sand", "river_mouth", "washing_cove", "grass_shoulder", "sounding_caves"]:

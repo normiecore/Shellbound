@@ -32,6 +32,10 @@ var satchel := Satchel.new(self)
 var ashore := Ashore.new(self)
 var nipper := Nipper.new(self)
 var chores := Chores.new(self)
+var dressing := Dressing.new(self)
+var cooking := Cooking.new(self)
+var uses := Uses.new(self)
+var chill := Chill.new(self)
 var crabs := CrabPlay.new(self)
 var backup := Backup.new(self)
 
@@ -84,7 +88,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, crabs, backup]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill, crabs, backup]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	_connect_page()
@@ -116,6 +120,8 @@ func _build() -> void:
 	hands.build()
 	ashore.build()
 	nipper.build()
+	cooking.build()
+	chill.build()
 	crabs.build()
 	await get_tree().process_frame
 
@@ -136,6 +142,7 @@ func _start() -> void:
 	sound.on = option("sound", true)
 	ideas_on = option("ideas", true)
 	ashore.reset()
+	chill.place()
 	var pose := crab_pose()
 	crab.jump_to(pose[0], pose[1])
 	_light_yaw = pose[1]
@@ -167,6 +174,7 @@ func _build_home() -> void:
 	home.build(look, sim)
 	home.show_animals()
 	home.add_child(person)
+	dressing.refresh()
 	walker.enter(free_tile_near(Vector2i(5, 5)), home.tile_middle, open_at_home)
 
 
@@ -299,6 +307,8 @@ func _process(dt: float) -> void:
 	_aim_view(dt)
 	hands.step(dt)
 	chores.step(dt)
+	cooking.step(dt)
+	chill.step(dt)
 	crabs.step(dt)
 	nipper.step(dt)
 	var hour := shown_hour(dt)
@@ -366,8 +376,12 @@ func _tick() -> void:
 	if now - sim.state.last_seen_utc > 120.0:
 		_come_back(now)
 		return
+	sim.by_night = light_now() == "night" if light_override == "" else GameClock.light_at(clock.local_hour()) == "night"
 	sim.tick(now)
 	home.refresh()
+	cooking.tick()
+	chill.place()
+	dressing.refresh()  # Rosy cheeks fade when the meal has worn off.
 
 
 ## The phone was put away with the game still open.
@@ -440,7 +454,7 @@ func _aim_view(dt: float) -> void:
 	if walker.is_walking():  # Setting off brings the player back to the middle.
 		view.slide = view.slide.lerp(Vector3.ZERO, 1.0 - exp(-dt * 2.5))
 	view.keep_out = Vector4(crab.position.x, 6.0, crab.position.z, 9.5) if mode == Mode.SHORE else Vector4.ZERO
-	view.v_offset = lerpf(view.v_offset, -2.6 if hud.cloth.open and mode == Mode.HOME else 0.0, 1.0 - exp(-dt * 6.0))
+	view.v_offset = lerpf(view.v_offset, -2.6 * view.zoom if hud.cloth.open and mode == Mode.HOME else 0.0, 1.0 - exp(-dt * 6.0))
 	if travel.seated:
 		travel.aim(dt)
 	elif shore:
@@ -758,19 +772,25 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if travel.eye_gap(at) < (Travel.EYE_REACH if thing.is_empty() else 36.0):
 		travel.go()
 		return
-	if person.action == "" and screen_gap(person.global_position + Vector3(0, 0.9, 0), at) < 24.0:
+	# A touch on yourself puts the view back, unless it is nearer the middle of something beside you.
+	var on_me := screen_gap(person.global_position + Vector3(0, 0.9, 0), at)
+	if person.action == "" and on_me < 24.0 and on_me < hands.gap_to_thing:
 		view.recentre()
 		return
+	# Moths sleep on the lantern and frogs sit in the bowl, and it is mostly the lantern or the bowl that is wanted.
 	for id: String in home.animals:
-		if screen_gap(home.animal_middle(id), at) < REACH * 0.75:
+		if screen_gap(home.animal_middle(id), at) < minf(REACH * 0.75, hands.gap_to_thing - 12.0):
 			hud.say(words.creatures_home[id][sim.creature_step(id)])
 			sound.play("chirp")
 			return
 	if home.bartle and screen_gap(home.bartle.global_position + Vector3(0, 0.7, 0), at) < REACH:
 		ashore.talk_to_bartle(words.bartle_home)
 		return
+	if thing.get("id") == "rug" and tile != null and open_at_home(tile):
+		uses.sit(thing, Callable(), tile)
+		return
 	if not thing.is_empty() and content.is_ground(thing.id) and walker.tile != tile:
-		thing = {}  # Paths and rugs are for walking on. Tap again when you are standing there.
+		thing = {}  # Paths are for walking on. Tap again when you are standing there.
 	if not thing.is_empty():
 		if thing.has("stage"):
 			_tend(thing)
@@ -874,8 +894,7 @@ func _tend(plant: Dictionary) -> void:
 func _water(plant: Dictionary) -> void:
 	person.action = "water"
 	sound.play("water")
-	_drop_t = 0.0
-	_drop_to = home.things[int(plant.uid)].global_position
+	drip(home.things[int(plant.uid)].global_position)
 	await get_tree().create_timer(1.1).timeout
 	if person.action == "water":
 		person.action = ""
@@ -883,6 +902,12 @@ func _water(plant: Dictionary) -> void:
 		home.refresh()
 		home.pop(int(plant.uid), 0.22)
 		sound.play("grow")
+
+
+## A second of drops falling somewhere.
+func drip(to: Vector3) -> void:
+	_drop_t = 0.0
+	_drop_to = to
 
 
 func _pick(plant: Dictionary) -> void:
@@ -925,11 +950,7 @@ func _touch_thing(thing: Dictionary) -> void:
 	var uid := int(thing.uid)
 	home.pop(uid, 0.10, false)
 	hands.thud(thing.id, 0.45)
-	if thing.id in ["bench", "tarp_shelter"]:
-		_sit(thing)
-		return
-	if thing.id == "hammock":
-		_lie_down(thing)
+	if not thing.has("stage") and uses.touch(thing, hands.finger):
 		return
 	var lines := []
 	var day := Time.get_date_dict_from_unix_time(int(thing.get("placed_utc", thing.get("planted_utc", 0)) + Time.get_time_zone_from_system().bias * 60))
@@ -985,10 +1006,6 @@ func _use(item: Dictionary, then := Callable()) -> void:
 	walker.go(from if not from.is_empty() else cells, from.is_empty(), on)
 
 
-func _sit(item: Dictionary) -> void:
-	_use(item)
-
-
 func _lie_down(item: Dictionary) -> void:
 	_use(item, func() -> void:
 		var options := []
@@ -1035,6 +1052,15 @@ func give(id: String) -> void:
 	var gift: String = content.plants.get(id, {}).get("gift", "something")
 	var lines := ["%s tucks the %s behind one eye.", "%s eats the %s slowly, looking at you the whole time.", "%s holds the %s up to the light, then puts it somewhere safe."]
 	hud.say(lines[int(sim.state.crab.gifts) % 3] % [sentence_name(), gift], 4.5)
+
+
+func give_dish(dish: String) -> void:
+	if not sim.give_dish(dish):
+		return
+	crab.happy = 3.5
+	sound.play("crab")
+	var line: String = words.home.crab_dish[int(sim.state.crab.gifts) % 3]
+	hud.say(line % ([sentence_name(), Kitchen.about(dish).name.to_lower()] if line.count("%s") == 2 else [sentence_name()]), 4.5)
 
 
 # --- Things that happen by themselves -------------------------------------------------------------------------
@@ -1142,7 +1168,7 @@ func _guide() -> void:
 
 func _label_things() -> void:
 	var at := {}
-	if hands.carrying.get("how") == "gift" and not view.is_position_behind(crab.face()):
+	if hands.carrying.get("how") in ["gift", "dish"] and not view.is_position_behind(crab.face()):
 		at[crab_name()] = view.unproject_position(crab.face()) + Vector2(0, 12)  # Which crab is meant is never in doubt.
 	elif nipper.points_at_crab() and not view.is_position_behind(crab.eyes_position()):
 		at[crab_name()] = view.unproject_position(crab.eyes_position() + Vector3(0, 1.4, 0))

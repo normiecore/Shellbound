@@ -1,0 +1,313 @@
+class_name Cooking
+extends Node
+## The fire and what is made on it: lighting it, choosing what goes in, a few seconds of stirring, and eating.
+## The rules are in core/kitchen.gd.
+
+const TAKES := 4.0  ## Seconds a pot takes, less for each touch.
+const HURRY := 0.8
+const SEAT_NEAR := 4.6  ## Metres to a seat worth walking to with a bowl.
+const HUM := [0, 4, 7, 4, 9, 7]
+
+var game: Node
+var pot: Array[String] = []  ## What has been put in and not yet cooked.
+var _fire := -1  ## The fire being cooked on.
+var _left := 0.0  ## Seconds of cooking still to go, or 0.
+var _dish := ""
+var _new := false
+var _puffs: Array[MeshInstance3D] = []
+var _time := 0.0
+var _bubble := 0.0
+var _bites := 0.0  ## Seconds of eating still to go.
+var _eating := ""
+var _hum := 14.0
+var _notes: Array[float] = []
+
+
+func _init(main: Node) -> void:
+	game = main
+
+
+func build() -> void:
+	for i in 6:
+		var m := MeshKit.new(i)
+		m.ball(Vector3.ZERO, 0.075, Color("f4efe2"), 7, 5, 0.1)
+		_puffs.append(game.look.put(m, game, Vector3.ZERO, false))
+		_puffs[-1].visible = false
+
+
+func busy() -> bool:
+	return _left > 0.0
+
+
+# --- The fire ---------------------------------------------------------------------------------------------------------
+
+
+func touch_fire(fire: Dictionary) -> void:
+	if busy():
+		hurry()
+		return
+	game.walker.go([Sim.tile_of(fire)] as Array[Vector2i], true, func() -> void:
+		if game.sim.by_uid(int(fire.uid)).is_empty():
+			return
+		_fire = int(fire.uid)
+		if game.sim.is_on(fire):
+			pot.clear()
+			game.satchel.open("cooking")
+			if Kitchen.larder(game.sim).is_empty():
+				game.hud.say(game.words.home.no_food, 4.5)
+		else:
+			_switch(fire))
+
+
+func _switch(fire: Dictionary) -> void:
+	var on: bool = game.sim.switch(fire)
+	game.home.refresh()
+	game.sound.effect("water" if not on else "place", 0.8 if not on else 1.5, 0.7)
+	if on:
+		game.sound.effect("grow", 0.7, 0.6)
+		if not game.sim.seen("fire_lit"):
+			game.sim.mark_seen("fire_lit")
+			game.hud.say(game.words.home.fire_lit, 4.0)
+
+
+## What could go in, then what it has made before, then how to put the fire out.
+func fill(cloth: Cloth) -> void:
+	var sim: Sim = game.sim
+	var thumbs: Dictionary = game.hud.thumbs
+	if not pot.is_empty():
+		var known := Kitchen.dish_from(pot)
+		var tried: bool = sim.state.kitchen.recipes_utc.has(known)
+		cloth.things.append({"kind": "cook", "id": "cook", "picture": thumbs.get("dish:" + known) if tried else thumbs.get("fire_ring"),
+			"under": "%d in the pot" % pot.size(), "name": "Cook it"})
+	if pot.size() < Kitchen.MOST:
+		for id: String in Kitchen.larder(sim):
+			var left := int(sim.state.bag.gifts[id]) - pot.count(id)
+			if left > 0:
+				cloth.things.append({"kind": "food", "id": id, "picture": thumbs.get("gift:" + id), "under": "%d picked" % left, "name": game.content.plants[id].gift.capitalize()})
+	if pot.is_empty():
+		for dish: String in sim.state.kitchen.recipes_utc:
+			if Kitchen.about(dish).from.is_empty():
+				continue
+			var about := Kitchen.about(dish)
+			var thing := {"kind": "recipe", "id": dish, "picture": thumbs.get("dish:" + dish), "name": Satchel.SHORT_NAMES.get(about.name, about.name),
+				"under": " + ".join(about.from.map(_word))}
+			var missing: Array = about.from.filter(func(id: String) -> bool: return int(sim.state.bag.gifts.get(id, 0)) < 1)
+			if not missing.is_empty():
+				thing.short = " and ".join(missing.map(_word))
+			cloth.things.append(thing)
+		cloth.things.append({"kind": "out", "id": "out", "picture": thumbs.get("fire_ring"), "under": "", "name": "Put it out"})
+	else:
+		cloth.things.append({"kind": "empty", "id": "empty", "picture": thumbs.get("satchel"), "under": "", "name": "Take it back"})
+
+
+## What picking a plant gives, in one word.
+func _word(id: String) -> String:
+	return game.content.plants.get(id, {}).get("gift", "something").split(" ")[-1]
+
+
+func act(thing: Dictionary) -> void:
+	match thing.kind:
+		"food":
+			pot.append(thing.id)
+			_toss(thing.id, pot.size())
+			game.satchel.fill()
+			if pot.size() >= Kitchen.MOST:
+				start()
+		"recipe":
+			pot.assign(Kitchen.about(thing.id).from)
+			for i in pot.size():
+				_toss(pot[i], i)
+			start()
+		"cook":
+			start()
+		"empty":
+			pot.clear()
+			game.satchel.fill()
+		"out":
+			game.hud.cloth.open = false
+			var fire: Dictionary = game.sim.by_uid(_fire)
+			if not fire.is_empty() and game.sim.is_on(fire):
+				_switch(fire)
+
+
+## Something hops from the hand into the pot.
+func _toss(id: String, turn: int) -> void:
+	if not game.home.things.has(_fire):
+		return
+	var node := Node3D.new()
+	game.home.add_child(node)
+	var mesh: MeshInstance3D = game.look.put_mesh(PlantModels.gift(id), node)
+	mesh.position.y = -PlantModels.gift(id).get_aabb().get_center().y
+	var to: Vector3 = game.home.things[_fire].position + Vector3(0, 0.66, 0)
+	var from: Vector3 = game.person.position + Vector3(0, 0.9, 0)
+	var t := node.create_tween()
+	t.tween_method(func(k: float) -> void:
+		node.position = from.lerp(to, k) + Vector3(0, 0.7 * sin(k * PI), 0)
+		node.scale = Vector3.ONE * lerpf(0.6, 0.25, k), 0.0, 1.0, 0.38 + 0.08 * (turn % 3))
+	t.tween_callback(func() -> void:
+		node.queue_free()
+		game.sound.effect("water", 1.5, 0.5)
+		game.home.pop(_fire, 0.05, false))
+
+
+func start() -> void:
+	game.hud.cloth.open = false
+	var known: int = game.sim.state.kitchen.recipes_utc.size()
+	_dish = Kitchen.cook(game.sim, pot, game.clock.now())
+	pot.clear()
+	if _dish == "":
+		return
+	_new = game.sim.state.kitchen.recipes_utc.size() > known
+	_left = TAKES
+	_bubble = 0.4
+	game.satchel.linger = 9.0
+	game.person.action = "stir"
+
+
+## A touch while it cooks. Returns whether there was anything to hurry.
+func hurry() -> bool:
+	if not busy():
+		return false
+	_left = maxf(0.05, _left - HURRY)
+	game.home.pop(_fire, 0.07, false)
+	game.sound.effect("water", 1.3, 0.6)
+	return true
+
+
+## Whether this thing is the pot now cooking.
+func is_on(thing: Dictionary) -> bool:
+	return busy() and not thing.is_empty() and int(thing.uid) == _fire
+
+
+func step(dt: float) -> void:
+	_time += dt
+	_step_pot(dt)
+	if _bites > 0.0:
+		_bites -= dt
+		if _bites <= 0.0:
+			_finish_eating()
+	_step_hum(dt)
+
+
+func _step_pot(dt: float) -> void:
+	var there: bool = game.home.things.has(_fire)
+	for i in _puffs.size():
+		_puffs[i].visible = busy() and there
+		if _puffs[i].visible:
+			var t := fposmod(_time * 0.75 + i / 6.0, 1.0)
+			_puffs[i].global_position = game.home.things[_fire].global_position + Vector3(0.12 * sin(i * 2.4 + t * 2.0), 0.66 + 1.1 * t, 0.12 * cos(i * 2.4 + t * 2.0))
+			_puffs[i].scale = Vector3.ONE * maxf(0.01, sin(t * PI) * (0.7 + 0.5 * t))
+	if not busy():
+		return
+	_left -= dt
+	_bubble -= dt
+	if _bubble <= 0.0:
+		_bubble = 0.75
+		game.sound.effect("water", 1.7, 0.28)
+	if _left <= 0.0:
+		_left = 0.0
+		_serve()
+
+
+func _serve() -> void:
+	game.satchel.linger = 2.5
+	var person: PersonModel = game.person
+	var stayed := person.action == "stir"
+	if stayed:
+		person.action = ""
+	for i in 3:
+		_notes_in(0.11 * i, [0, 4, 7][i], 0.6)
+	if game.home.things.has(_fire):
+		var node := Node3D.new()
+		game.add_child(node)
+		game.look.put_mesh(FoodModels.bowl(_dish), node)
+		node.global_position = game.home.things[_fire].global_position + Vector3(0, 0.7, 0)
+		node.scale = Vector3.ONE * 0.3
+		var t := node.create_tween()
+		t.tween_property(node, "position:y", node.position.y + 0.75, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		t.parallel().tween_property(node, "scale", Vector3.ONE * 2.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		t.tween_interval(0.8)
+		t.tween_callback(func() -> void: game.into_satchel(node, node.queue_free))
+	game.hud.say(Kitchen.about(_dish).name + "." + (" " + game.words.home.eat_it if not game.sim.seen("ate") else ""), 4.5 if not game.sim.seen("ate") else 2.4)
+
+
+# --- Eating -----------------------------------------------------------------------------------------------------------
+
+
+## Finds somewhere to sit if there is somewhere near, then eats.
+func eat(dish: String) -> void:
+	if _bites > 0.0 or Kitchen.bowls(game.sim, dish) < 1:
+		return
+	game.hud.cloth.open = false
+	var seat := {} if game.shore or game.travel.seated or game.person.action in ["sit", "floor"] else _seat_near()
+	if seat.is_empty():
+		if game.walker.is_walking():
+			game.walker.stop()
+		_tuck_in(dish)
+	else:
+		game.uses.sit(seat, _tuck_in.bind(dish))
+
+
+func _seat_near() -> Dictionary:
+	var best := {}
+	var near := SEAT_NEAR
+	for item: Dictionary in game.sim.state.home.items:
+		if item.id in ["bench", "tarp_shelter", "rug", "flat_stone"] and game.sim.terrace_of(Sim.tile_of(item)) == game.sim.terrace_of(game.walker.tile):
+			var gap: float = game.home.things[int(item.uid)].position.distance_to(game.person.position)
+			if gap < near and game.uses.can_sit(item):
+				near = gap
+				best = item
+	return best
+
+
+func _tuck_in(dish: String) -> void:
+	if _bites > 0.0 or not Kitchen.take_bowl(game.sim, dish):
+		return
+	_eating = dish
+	_bites = 2.6
+	game.person.hold_bowl(game.look, FoodModels.bowl(dish))
+	game.person.eating = 1.0
+
+
+func _finish_eating() -> void:
+	var first: bool = not game.sim.seen("ate")
+	Kitchen.eaten(game.sim, game.clock.now())
+	game.person.hold_bowl(game.look, null)
+	game.dressing.refresh()
+	for i in 4:
+		_notes_in(0.16 * i, [7, 9, 12, 16][i], 0.35)
+	_hum = 9.0
+	if first:
+		game.hud.say(game.words.home.ate, 5.0)
+
+
+## Someone who has eaten hums to themselves now and then.
+func _step_hum(dt: float) -> void:
+	if not _notes.is_empty():
+		_notes[0] -= dt
+		while not _notes.is_empty() and _notes[0] <= 0.0:
+			game.sound.effect("note", _notes[1], _notes[2])
+			_notes = _notes.slice(3)
+	_hum -= dt
+	if _hum <= 0.0:
+		_hum = randf_range(24.0, 45.0)
+		if Kitchen.is_fed(game.sim, game.clock.now()) and game.mode in [game.Mode.HOME, game.Mode.SHORE] and not game.hud.is_open():
+			var from: int = [0, 5, -5].pick_random()
+			for i in HUM.size():
+				_notes_in(0.0 if i == 0 else 0.34, HUM[i] + from, 0.13)
+
+
+## Adds a note this long after the one before it.
+func _notes_in(after: float, note: int, loud: float) -> void:
+	_notes.append_array([after, pow(2.0, note / 12.0), loud])
+
+
+## Once a second: a lit fire warms whoever is near it, for a while after they leave, too.
+func tick() -> void:
+	if game.shore or game.travel.seated:
+		return
+	for item: Dictionary in game.sim.state.home.items:
+		if item.id == "fire_ring" and game.sim.is_on(item) and game.home.things.has(int(item.uid)) \
+				and game.home.things[int(item.uid)].position.distance_to(game.person.position) < 2.4:
+			Kitchen.warm_up(game.sim, game.clock.now())
+			return

@@ -19,8 +19,13 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		jobs[kind] = [[Scenery.pickup(kind).mesh()], 1.0, 0.25]
 	jobs.satchel = [[_satchel_mesh()], 1.0, 0.8]
 	jobs.settings = [[_notebook_mesh()], 0.85, 0.35]
+	for id: String in ["s_teapot"] + Berg.KEEPSAKES:
+		jobs[id] = [[FoodModels.keepsake(id)], 0.95 if id == "s_teapot" else 0.55, 0.5 if id == "s_teapot" else 0.42]
+	for id: String in Kitchen.dishes():
+		jobs["dish:" + id] = [[FoodModels.bowl(id)], 0.50, 0.24]
+	for id: String in Wardrobe.garments():
+		jobs[wear_key(id, "")] = _hung_job(id, "")
 	jobs.book = [[_book_mesh()], 0.85, 0.35]
-	jobs.s_teapot = [[_teapot_mesh()], 0.95, 0.5]
 	var views := {}
 	for key: String in jobs:
 		views[key] = _stage(look, parent, jobs[key][0], jobs[key][1], jobs[key][2])
@@ -33,6 +38,33 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 			out[key] = ImageTexture.create_from_image(picture)
 		views[key].queue_free()
 	return out
+
+
+## The key a garment's picture is kept under.
+static func wear_key(id: String, dye: String) -> String:
+	return "wear:%s:%s" % [id, dye]
+
+
+## Garments hang down from their peg, so the camera looks at what is under it.
+static func _hung_job(id: String, dye: String) -> Array:
+	var hat: bool = Wardrobe.about(id).slot == "head"
+	return [[ClothesModels.hung(id, dye)], 0.82 if hat else 0.92, -0.76 if hat else -0.86]
+
+
+## Paints a dyed garment the first time it is needed. The plain one stands in until then.
+static func add_garment(into: Dictionary, look: Look, parent: Node, id: String, dye: String) -> void:
+	var key := wear_key(id, dye)
+	if into.has(key) or DisplayServer.get_name() == "headless":
+		return
+	into[key] = into.get(wear_key(id, ""))
+	var job := _hung_job(id, dye)
+	var view := _stage(look, parent, job[0], job[1], job[2])
+	await parent.get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var picture: Image = view.get_texture().get_image()
+	if picture:
+		into[key] = ImageTexture.create_from_image(picture)
+	view.queue_free()
 
 
 static func _satchel_mesh() -> ArrayMesh:
@@ -79,15 +111,13 @@ static func _book_mesh() -> ArrayMesh:
 	return m.mesh()
 
 
-static func _teapot_mesh() -> ArrayMesh:
-	var m := MeshKit.new(4)
+static func teapot(m: MeshKit) -> void:
 	var glaze := Color("7fa9b0")
 	m.ball(Vector3(0, 0.24, 0), Vector3(0.28, 0.23, 0.28), glaze, 16, 10)
 	m.ball(Vector3(0, 0.46, 0), Vector3(0.15, 0.05, 0.15), glaze.lightened(0.15), 12, 5)
 	m.ball(Vector3(0, 0.53, 0), 0.04, Color("d9694a"), 7, 5)
 	m.tube([Vector3(0.22, 0.22, 0), Vector3(0.38, 0.30, 0), Vector3(0.46, 0.44, 0)], [0.07, 0.05, 0.035], glaze, 7, 6)
 	m.tube([Vector3(-0.22, 0.36, 0), Vector3(-0.42, 0.34, 0), Vector3(-0.40, 0.16, 0), Vector3(-0.24, 0.12, 0)], [0.03, 0.03, 0.03, 0.03], glaze.darkened(0.1), 6, 10)
-	return m.mesh()
 
 
 static func _stage(look: Look, parent: Node, meshes: Array, width: float, height: float) -> SubViewport:

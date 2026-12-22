@@ -23,6 +23,7 @@ var book: CrabBook
 var _shell_tile := Vector2i(-99, 0)
 var _spare_tile := Vector2i(-99, 0)
 var _here: Dictionary = {}  ## Who is waiting.
+var _where := ""  ## The place they count as living at: this beach, or the iceberg aground beside it.
 var _on_beach: Shore
 var _scene := false  ## Somebody is coming out, or moving house.
 var _run := 0
@@ -243,23 +244,15 @@ func _dress_beach(beach: Shore) -> void:
 	beach.add_child(ashore)
 	ashore.build(game.look, rules, beach.at, _open_ashore, _way_home)
 	ashore.rung = _rung
-	_here = rules.waiting_at(beach.place, game.clock.now(), game.light_now())
+	_where = "iceberg" if beach.berg and rules.earned_at("iceberg") != "" else beach.place
+	_here = rules.waiting_at(_where, game.clock.now(), game.light_now())
 	_shell_tile = Vector2i(-99, 0)
 	_spare_tile = Vector2i(-99, 0)
 	var spots := shell_spots(beach, int(_here.from_utc))
-	if _here.kind != "" and SmallCrabModels.has(_here.kind) and not spots.is_empty():
-		_shell_tile = spots[0]
-		shell = Node3D.new()
-		beach.add_child(shell)
-		shell.position = beach.at(_shell_tile)
-		shell.rotation.y = randf() * TAU
-		var mesh: MeshInstance3D = game.look.put_mesh(SmallCrabModels.get_mesh(_here.kind, "little", "", int(_here.glaze), "shell"), shell)
-		mesh.name = "shell"
-		mesh.scale = Vector3.ONE * SmallCrabModels.size_of("little")
-		mesh.position.y = -0.05
-		Contact.under(shell, Vector2(0.28, 0.26), 0.75)
-		var star := Shore._star()
-		shell.add_child(star)
+	if _where == "iceberg":
+		_put_shell(Iceberg.SHELL)
+	elif not spots.is_empty():
+		_put_shell(spots[0])
 	if _here.get("shell", "") != "" and spots.size() > 1:
 		_spare_tile = spots[1]
 		spare = Node3D.new()
@@ -268,6 +261,41 @@ func _dress_beach(beach: Shore) -> void:
 		spare.rotation.y = randf() * TAU
 		game.look.put_mesh(ObjectModels.get_mesh(_here.shell), spare)
 		Contact.under(spare, Vector2(0.42, 0.42), 0.75)
+
+
+## The shell of whoever is waiting, on this tile.
+func _put_shell(tile: Vector2i) -> void:
+	if _here.kind == "" or not SmallCrabModels.has(_here.kind):
+		return
+	_shell_tile = tile
+	shell = Node3D.new()
+	_on_beach.add_child(shell)
+	shell.position = _on_beach.at(_shell_tile)
+	shell.rotation.y = randf() * TAU
+	var mesh: MeshInstance3D = game.look.put_mesh(SmallCrabModels.get_mesh(_here.kind, "little", "", int(_here.glaze), "shell"), shell)
+	mesh.name = "shell"
+	mesh.scale = Vector3.ONE * SmallCrabModels.size_of("little")
+	mesh.position.y = -0.05
+	Contact.under(shell, Vector2(0.28, 0.26), 0.75)
+	var star := Shore._star()
+	shell.add_child(star)
+
+
+## Somebody has just sat on the iceberg, warm. Whoever lives there comes to see, at once.
+func someone_on_the_ice() -> void:
+	rules.saw("iceberg_warm")
+	if _on_beach == null or _on_beach.berg == null or _scene or _where == "iceberg" or rules.earned_at("iceberg") == "":
+		return
+	if shell and is_instance_valid(shell):
+		shell.queue_free()  # That one is still there next time.
+	shell = null
+	_where = "iceberg"
+	_here = rules.waiting_at(_where, game.clock.now(), game.light_now())
+	_put_shell(Iceberg.SHELL)
+	if shell:
+		shell.scale = Vector3.ONE * 0.01
+		shell.create_tween().tween_property(shell, "scale", Vector3.ONE, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		sparkle(shell.global_position)
 
 
 ## Free tiles near where you step ashore that can be walked to, with nothing else on them and none under the big crab's
@@ -296,7 +324,7 @@ static func shell_spots(beach: Shore, seed_value: int) -> Array:
 				continue
 			steps[t] = steps[here] + 1
 			queue.append(t)
-			if steps[t] >= 3 and steps[t] <= 9 and t.y < entry.y and not taken.has(t) and PLACES.all(func(e: Vector2i) -> bool: return beach.can_walk(t + e)):
+			if steps[t] >= 3 and steps[t] <= 9 and t.y < entry.y and not taken.has(t) and not Iceberg.has(t) and PLACES.all(func(e: Vector2i) -> bool: return beach.can_walk(t + e)):
 				(out if steps[t] <= 5 else further).append(t)
 	if out.size() < 4:
 		out.append_array(further)
@@ -375,7 +403,7 @@ func tap_ashore(at: Vector2) -> bool:
 func _take_shell() -> void:
 	if spare == null:
 		return
-	var id := rules.take_shell(_on_beach.place)
+	var id := rules.take_shell(_where)
 	if id == "":
 		return
 	var node := spare
@@ -470,7 +498,7 @@ func _meet() -> void:
 	await _pause(1.5 if rare in ["common", "uncommon"] else 2.4)
 	if run != _run:
 		return
-	var met := rules.meet(beach.place, game.clock.now())
+	var met := rules.meet(_where, game.clock.now())
 	if met.is_empty():
 		_after_meeting()
 		return
@@ -564,7 +592,7 @@ func _bring(p: SmallCrabs.Pal, run: int) -> void:
 	if run != _run:
 		return
 	var first := rules.mine().is_empty()
-	var c := rules.bring_home(_on_beach.place, game.clock.now())
+	var c := rules.bring_home(_where, game.clock.now())
 	_empty_spot()
 	_after_meeting()
 	game.sound.play("grow")
@@ -617,7 +645,7 @@ func _wave_off(p: SmallCrabs.Pal, run: int) -> void:
 	game.hud.close()
 	if run != _run:
 		return
-	rules.wave_off(_on_beach.place, game.clock.now())
+	rules.wave_off(_where, game.clock.now())
 	_empty_spot()
 	game.person.action = "point"
 	p.joy = 1.0

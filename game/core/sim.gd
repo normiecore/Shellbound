@@ -19,6 +19,7 @@ var crabs: Crabs  ## The small ones. Their rules are in core/crabs.gd.
 var state := {}
 var rng := RandomNumberGenerator.new()
 var ashore := false
+var by_night := false  ## Whether it is dark where the player is, by their own clock. Some places are cold then.
 var dirty := false
 var _standing_told := false
 
@@ -60,6 +61,7 @@ func start_new(now: float) -> void:
 	_add_plant("pigface", Vector2i(2, 3), "long_sand", now)
 	state.home.plants[0].stage_ready_utc = null
 	_leave_belongings(now)
+	_furnish(now)
 	_choose_heading(now)
 	dirty = true
 
@@ -73,6 +75,13 @@ func _leave_belongings(now: float) -> void:
 	tree.stage = 1
 	tree.cared_this_stage = true
 	tree.memory = "here_before"
+
+
+## What each part of home life keeps in the save. A home from before there was any gets it here.
+func _furnish(now: float) -> void:
+	Wardrobe.ensure(self, now)
+	Kitchen.ensure(self)
+	Berg.ensure(self)
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.
@@ -96,7 +105,9 @@ func is_first_visit() -> bool:
 func resume(saved: Dictionary, now: float) -> void:
 	state = saved
 	ashore = false
+	_furnish(now)
 	var last: float = state.last_seen_utc
+	var number := int(state.visit.number)
 	if now < last:
 		_shift_pending(now - last)
 	elif now - last >= VISIT_GAP:
@@ -104,6 +115,7 @@ func resume(saved: Dictionary, now: float) -> void:
 			"creature_stepped": false}
 		_snapshot(now)
 	_advance_crab(now, true)
+	Berg.step(self, now, int(state.visit.number) != number)
 	_advance_plants(now)
 	_check_creatures(now)
 	_check_terraces(now)
@@ -121,6 +133,7 @@ func tick(now: float) -> void:
 	_check_creatures(now)
 	_check_terraces(now)
 	_check_wonders(now)
+	Berg.step(self, now, false)
 	crabs.tick(now)
 	state.last_seen_utc = now
 
@@ -138,6 +151,9 @@ func _shift_pending(by: float) -> void:
 		place.refills_utc += by
 	for creature: Dictionary in state.creatures.values():
 		creature.since_utc += by
+	Wardrobe.shift(self, by)
+	Kitchen.shift(self, by)
+	Berg.shift(self, by)
 	crabs.shift(by)
 
 
@@ -449,7 +465,7 @@ func can_care(plant: Dictionary) -> bool:
 	return content.plants.has(plant.id) and not is_grown(plant) and not plant.cared_this_stage
 
 
-## Water a plant. Works once per stage and takes a quarter off what is left of it.
+## Water a plant. Works once per stage and takes a quarter off what is left of it, or a third after a meal.
 func care(plant: Dictionary, now: float) -> bool:
 	if not can_care(plant):
 		return false
@@ -459,7 +475,7 @@ func care(plant: Dictionary, now: float) -> bool:
 		plant.stage_ready_utc = now + 75.0
 	else:
 		var left: float = maxf(0.0, plant.stage_ready_utc - now)
-		plant.stage_ready_utc = now + left * (1.0 - content.rules.care_cuts_remaining_stage_by)
+		plant.stage_ready_utc = now + left * (1.0 - (Kitchen.FED_CARE if Kitchen.is_fed(self, now) else content.rules.care_cuts_remaining_stage_by))
 	mark_seen("water")
 	dirty = true
 	return true
@@ -481,15 +497,32 @@ func pick(plant: Dictionary, now: float) -> Dictionary:
 	return {"gift": plant.id, "seed": seed_given}
 
 
-func give_gift(plant_id: String) -> bool:
+## One picked thing leaves the satchel.
+func give_away(plant_id: String) -> bool:
 	var gifts: Dictionary = state.bag.gifts
 	if int(gifts.get(plant_id, 0)) < 1:
 		return false
 	gifts[plant_id] = int(gifts[plant_id]) - 1
 	if gifts[plant_id] == 0:
 		gifts.erase(plant_id)
+	dirty = true
+	return true
+
+
+func give_gift(plant_id: String) -> bool:
+	if not give_away(plant_id):
+		return false
 	state.crab.gifts = int(state.crab.gifts) + 1
 	dirty = true
+	return true
+
+
+## A bowl of something, which counts as a present like any other.
+func give_dish(dish: String) -> bool:
+	if not Kitchen.take_bowl(self, dish):
+		return false
+	state.crab.gifts = int(state.crab.gifts) + 1
+	crabs.saw("dishes", dish)
 	return true
 
 
@@ -582,6 +615,8 @@ func place_stored(id: String, tile: Vector2i, turn: int, now: float) -> Dictiona
 	item.merge({"uid": _uid(), "tile": [tile.x, tile.y], "turn": turn})
 	item.merge({"placed_utc": now, "placed_at": state.crab.place, "memory": null})
 	state.home.items.append(item)
+	if id == "washing_line":
+		Wardrobe.line_placed(self, int(item.uid), now)
 	if not state.events.any(func(e: Dictionary) -> bool: return e.type == "made" and e.id == id):
 		_event("made", id, now)
 	if item.memory != "here_before":
@@ -613,12 +648,59 @@ func move_thing(thing: Dictionary, tile: Vector2i, turn: int) -> bool:
 func put_away(item: Dictionary) -> void:
 	if item.has("stage"):
 		return
+	take_held(item)
+	Wardrobe.line_put_away(self, int(item.uid))
 	state.home.items.erase(item)
 	var kept := item.duplicate()
-	for key: String in ["uid", "tile", "turn"]:
+	for key: String in ["uid", "tile", "turn", "on"]:
 		kept.erase(key)
 	state.bag.stored_items.append(kept)
 	dirty = true
+
+
+## Lanterns start lit and fires start out.
+func is_on(item: Dictionary) -> bool:
+	return item.get("on", item.id != "fire_ring")
+
+
+func switch(item: Dictionary) -> bool:
+	item.on = not is_on(item)
+	dirty = true
+	return item.on
+
+
+## Sets one dish, picked thing or keepsake down on a table. `kind` is dish, gift or keepsake.
+func set_on(table: Dictionary, kind: String, id: String) -> bool:
+	if table.get("holds") != null:
+		return false
+	match kind:
+		"dish":
+			if not Kitchen.take_bowl(self, id):
+				return false
+		"gift":
+			if not give_away(id):
+				return false
+		"keepsake":
+			if id not in state.bag.keepsakes:
+				return false
+			state.bag.keepsakes.erase(id)
+	table.holds = {"kind": kind, "id": id}
+	dirty = true
+	return true
+
+
+## Takes whatever a table holds back into the satchel. Returns {kind, id} or nothing.
+func take_held(table: Dictionary) -> Dictionary:
+	if table.get("holds") == null:
+		return {}
+	var held: Dictionary = table.holds
+	table.erase("holds")
+	match held.kind:
+		"dish": Kitchen.give_bowl(self, held.id)
+		"gift": state.bag.gifts[held.id] = int(state.bag.gifts.get(held.id, 0)) + 1
+		"keepsake": state.bag.keepsakes.append(held.id)
+	dirty = true
+	return held
 
 
 func things_placed() -> int:
@@ -669,10 +751,33 @@ func pickups(place: String, now: float) -> Array:
 	return here.spots
 
 
+## Someone who has eaten, or who is warm somewhere cold, finds one more thing each. Once each time a beach refills.
+func _leave_extras(place: String, now: float) -> void:
+	var here: Dictionary = state.places[place]
+	var had: Array = here.get("extras", [])
+	if Kitchen.is_fed(self, now) and "fed" not in had:
+		had.append("fed")
+		here.spots.append({"kind": ["driftwood", "stone", "fibre"][rng.randi() % 3], "taken": false})
+	if Berg.is_cold(self, place, by_night) and not Berg.is_at(self, place) and is_warm(now) and "warm" not in had:
+		had.append("warm")
+		here.spots.append({"kind": "fibre", "taken": false})
+	here.extras = had
+	dirty = true
+
+
+## Warm from what they wear or have eaten. A lit fire warms as well, but only while sitting at it.
+func is_warm(now: float) -> bool:
+	return Wardrobe.is_warm(self) or Kitchen.is_hot(self, now)
+
+
 func _pick_seed(place: String) -> String:
-	var areas: Array = content.places[place].get("seed_areas", [content.places[place].area])
+	return new_seed(content.places[place].get("seed_areas", [content.places[place].area]), place)
+
+
+## A seed from these parts of the island, one the player has never had if there is one.
+func new_seed(areas: Array, place := "") -> String:
 	var pool: Array = content.plants.keys().filter(func(id: String) -> bool: return content.plants[id].area in areas)
-	var lying: Array = state.places[place].spots.map(func(s: Dictionary) -> String: return s.kind)
+	var lying: Array = state.places.get(place, {}).get("spots", []).map(func(s: Dictionary) -> String: return s.kind)
 	var fresh := pool.filter(func(id: String) -> bool:
 		return not state.bag.seeds.has(id) and "seed:" + id not in lying \
 				and not state.home.plants.any(func(p: Dictionary) -> bool: return p.id == id))
@@ -702,6 +807,7 @@ func go_ashore(now: float) -> bool:
 		return false
 	ashore = true
 	pickups(state.crab.place, now)
+	_leave_extras(state.crab.place, now)
 	state.places[state.crab.place].visits = int(state.places[state.crab.place].visits) + 1
 	mark_seen("shore")
 	return true

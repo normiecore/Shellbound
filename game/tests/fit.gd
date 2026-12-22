@@ -54,6 +54,14 @@ func _initialize() -> void:
 			if not shore.can_walk(t) or t != reach.tile and reach.find_path(reach.tile, {t: true}).is_empty():
 				bad += 1
 				print("  %s: cannot walk to what lies at %s" % [place, t])
+		shore.berg = Iceberg.new()  # Every beach can have an iceberg aground at its left end.
+		shore.add_child(shore.berg)
+		shore.berg.build(main.look)
+		reach.enter(shore.spot("entry"), shore.at, shore.can_walk)
+		for t: Vector2i in Iceberg.FINDS + [Iceberg.BESIDE_SEAL]:
+			if reach.find_path(reach.tile, {t: true}).is_empty():
+				bad += 1
+				print("  %s: cannot walk to %s on the ice" % [place, t])
 		around(shore, place, shore.at, shore.can_walk, [])
 		person.reparent(root, false)
 		shore.free()
@@ -149,6 +157,7 @@ func around(land: Node3D, place: String, middle: Callable, open: Callable, thing
 		if node.is_visible_in_tree() and not person.is_ancestor_of(node) and not main.nipper.body.is_ancestor_of(node) and node.mesh and not node.name.begins_with("ground") and not (node.material_override is ShaderMaterial and node.get_aabb().size.y < 0.02):
 			meshes.append(node)
 	person.rotation = Vector3.ZERO
+	person._time = 0.0  # The same breath every time, however many poses came before.
 	pose("", 0.6)
 	var found := {}
 	for x in range(-12, 24):
@@ -205,7 +214,13 @@ func seats() -> void:
 		person.rotation = Vector3(0, seat[1], 0)
 		person.position = seat[0]
 		pose(seat[2])
-		check("in the " + id, ObjectModels.get_mesh(id), Transform3D.IDENTITY)
+		# In every garment there is, because a hem or a brim may reach where a coat does not.
+		for id_worn: String in Wardrobe.garments():
+			var worn := {"head": {"id": "rain_hat", "dye": ""}, "body": {"id": "yellow_coat", "dye": ""}}
+			worn[Wardrobe.about(id_worn).slot] = {"id": id_worn, "dye": ""}
+			person.dress(worn)
+			check("in the %s, in the %s" % [id, id_worn], ObjectModels.get_mesh(id.get_slice(":", 0)), Transform3D.IDENTITY)
+		person.dress({"head": {"id": "rain_hat", "dye": ""}, "body": {"id": "yellow_coat", "dye": ""}})
 		pose("", 1.0)
 
 
