@@ -17,6 +17,7 @@ var _shown := {}
 var _crusts := {}
 var _grounds := {}
 var falling := {}  ## Things on their way down after being let go.
+var rising := {}  ## Things still being put together. Held, but standing on the ground.
 var _tweens := {}
 var _batch: Batch
 var _contact := Contact.new()
@@ -221,7 +222,7 @@ func _ground_things() -> void:
 	_contact.clear()
 	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
 		var node: Node3D = things[int(thing.uid)]
-		if node.visible and not _batch.held.has(int(thing.uid)):
+		if node.visible and (rising.has(int(thing.uid)) or not _batch.held.has(int(thing.uid))):
 			_contact.add_thing(rest_of(thing), thing.id, int(thing.get("stage", -1)))
 	_contact.finish()
 
@@ -281,6 +282,11 @@ func hold(uid: int, on: bool) -> void:
 	_ground_things()
 
 
+## It has gone while it was held.
+func release(uid: int) -> void:
+	_batch.held.erase(uid)
+
+
 ## Takes a thing out of the picture for a while.
 func show_thing(uid: int, on: bool) -> void:
 	things[uid].visible = on
@@ -292,7 +298,7 @@ func lamps() -> Array[Vector4]:
 	var out: Array[Vector4] = []
 	for item: Dictionary in sim.state.home.items:
 		var p := ObjectModels.lamp_point(item.id)
-		if p != Vector3.INF and things.has(int(item.uid)):
+		if p != Vector3.INF and things.has(int(item.uid)) and not rising.has(int(item.uid)):
 			var w: Vector3 = things[int(item.uid)].global_transform * p
 			out.append(Vector4(w.x, w.y, w.z, 1.0 if item.id == "lantern" else 0.55))
 	return out

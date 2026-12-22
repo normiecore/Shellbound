@@ -2,10 +2,12 @@ class_name PersonModel
 extends Node3D
 ## A small person. The player wears a yellow coat; Bartle wears blue and a flat cap.
 
-var action := ""  ## "water", "pick", "sit", "lie", "dig", "point" or nothing.
+var action := ""  ## "water", "pick", "sit", "lie", "dig", "point", "hammer", "pat", "tie" or nothing.
+var strike := 0.0  ## Set to 1 at the moment a hammer or a hand comes down.
 var _limbs: Array[Node3D] = []
 var _torso: MeshInstance3D
 var _can: Node3D
+var _mallet: Node3D
 var _contact: Contact
 var _time := 0.0
 var _walk := 0.0
@@ -68,6 +70,11 @@ func build(look: Look, coat := Color("f2b632"), trousers := Color("3f5672"), hat
 			can.tube([Vector3(0.12, -0.6, 0.12), Vector3(0.12, -0.44, 0.36)], [0.035, 0.03], Color("6fa0a8"), 5, 1)
 			_can = look.put(can, limb)
 			_can.visible = false
+			var mallet := MeshKit.new(2)
+			mallet.stick(Vector3(0.11, -0.41, -0.06), Vector3(0.11, -0.41, 0.36), 0.026, Color("a98a66"), 6)
+			mallet.tube([Vector3(0.11, -0.56, 0.36), Vector3(0.11, -0.26, 0.36)], [0.085, 0.085], Color("7f624c"), 9, 1)
+			_mallet = look.put(mallet, limb)
+			_mallet.visible = false
 
 
 func step(dt: float, walking: bool) -> void:
@@ -78,16 +85,24 @@ func step(dt: float, walking: bool) -> void:
 	var legs := -1.35 if action in ["sit", "point"] else (-0.05 if action == "lie" else 0.0)
 	_limbs[0].rotation.x = lerpf(_limbs[0].rotation.x, legs + swing, ease_in * 2.0)
 	_limbs[1].rotation.x = lerpf(_limbs[1].rotation.x, legs - swing, ease_in * 2.0)
+	strike = move_toward(strike, 0.0, dt * 3.4)
+	var hit := smoothstep(0.1, 0.8, strike)
 	var reach := 0.0
 	match action:
+		"hammer": reach = lerpf(-2.05, -0.7, hit)
+		"pat": reach = lerpf(-1.35, -0.7, hit)
+		"tie": reach = -1.35 + 0.25 * sin(_time * 13.0)
 		"water": reach = -1.15
 		"pick", "dig": reach = -1.0 + 0.35 * sin(_time * 9.0)
 		"point": reach = -1.75
-	_limbs[2].rotation.x = lerpf(_limbs[2].rotation.x, (reach if action not in ["water", "point"] else 0.0) - swing * 0.8, ease_in)
-	_limbs[3].rotation.x = lerpf(_limbs[3].rotation.x, reach + swing * 0.6, ease_in)
+	var quick := 1.0 - exp(-dt * 26.0) if action in ["hammer", "pat", "tie"] else ease_in
+	_limbs[2].rotation.x = lerpf(_limbs[2].rotation.x, (reach if action not in ["water", "point", "hammer"] else 0.0) - swing * 0.8, quick)
+	_limbs[3].rotation.x = lerpf(_limbs[3].rotation.x, reach + swing * 0.6, quick)
+	_limbs[3].rotation.z = lerpf(_limbs[3].rotation.z, 0.55 if action == "hammer" else 0.0, ease_in)  # Clear of the hat.
 	_can.visible = action == "water"
-	var crouch := 0.12 if action in ["pick", "dig"] else 0.0
+	_mallet.visible = action == "hammer"
+	var crouch := 0.12 if action in ["pick", "dig", "pat"] else (0.05 * hit if action == "hammer" else 0.0)
 	_torso.position.y = absf(sin(_time * 10.5)) * 0.05 * _walk + 0.008 * sin(_time * 2.0) - crouch
-	_torso.rotation.x = lerpf(_torso.rotation.x, 0.4 if crouch else 0.0, ease_in)
+	_torso.rotation.x = lerpf(_torso.rotation.x, 0.4 if crouch > 0.1 else (0.12 + 0.18 * hit if action == "hammer" else 0.0), ease_in)
 	rotation.x = lerp_angle(rotation.x, -PI * 0.5 if action == "lie" else 0.0, ease_in)
 	_contact.visible = rotation.x > -0.4  # It would stand on edge when the person lies down.

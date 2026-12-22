@@ -39,6 +39,7 @@ func _initialize() -> void:
 			break
 		await later_visit(evening)
 	await reload()
+	check(_done.has("queue") and _done.has("help") and _done.has("sown"), "every way of working by hand came up: %s" % _done)
 	for f in failures:
 		printerr("FAILED: " + f)
 	print("Play test passed" if failures.is_empty() else "Play test failed")
@@ -76,6 +77,7 @@ func first_visit() -> void:
 	await go_home()
 	await make_one()
 	await plant_all()
+	await water_in_a_row()
 	await visit_crab(true)
 	print("After visit 1: ", summary())
 
@@ -164,6 +166,7 @@ func later_visit(evening: int) -> void:
 	for i in 3:
 		await make_one()
 	await plant_all()
+	await water_in_a_row()
 	await visit_crab(evening % 2 == 0)
 	if news_marks() == before:
 		_quiet += 1  # The rules allow a rare quiet evening, about 1 in 200, but not a run of them.
@@ -314,6 +317,25 @@ func look_round() -> void:
 		await wait(1.0)
 
 
+## Several plants can be asked for one after another, without waiting for each.
+func water_in_a_row() -> void:
+	if _done.has("queue"):
+		return
+	await recentre()
+	var spot := func(p: Dictionary) -> Vector2: return on_screen(main.home.global_transform * main.home.tile_middle(Sim.tile_of(p)) + Vector3(0, 0.1, 0))
+	var dry: Array = sim.state.home.plants.filter(func(p: Dictionary) -> bool:
+		var at: Vector2 = spot.call(p)
+		return sim.can_care(p) and in_view(at) and main.home.tile_under(main.view.project_ray_origin(at), main.view.project_ray_normal(at)) == Sim.tile_of(p)).slice(0, 3)
+	if dry.size() < 2:
+		return
+	_done.queue = true
+	for p: Dictionary in dry:
+		await tap_at(spot.call(p))
+	await until(func() -> bool: return not dry.any(sim.can_care), "%d plants asked for in a row are all watered" % dry.size(), 25.0)
+	await until(func() -> bool: return not main.chores.busy(), "the jobs come to an end")
+	await wait(1.0)
+
+
 func tend_all() -> void:
 	for plant: Dictionary in sim.state.home.plants.duplicate():
 		var now: float = main.clock.now()
@@ -343,10 +365,46 @@ func make_one() -> void:
 		return
 	await set_down(Vector2(180, 470))
 	check(sim.state.home.items.size() == count + 1, "%s is placed" % wanted)
-	await wait(0.8)
+	await put_together(sim.state.home.items[-1], wanted)
 	await picture("placed_" + wanted)
 	if sim.state.home.items.size() == count + 1:
 		await try_with(sim.state.home.items[-1])
+
+
+## A made thing goes together by itself. Once it is hurried by touching it, once left to itself, once lifted half done.
+func put_together(item: Dictionary, id: String) -> void:
+	var uid := int(item.uid)
+	await until(func() -> bool: return main.chores.has(uid), "the %s starts as a heap of materials" % id, 3.0)
+	if not main.chores.has(uid):
+		return
+	await picture("heap_" + id)
+	var node: Node3D = main.home.things[uid]
+	if not _done.has("help"):
+		_done.help = true
+		for i in 30:
+			var at := on_screen(node.global_position + Vector3(0, 0.15, 0))
+			if not main.chores.has(uid) or not in_view(at):
+				break
+			await tap_at(at)
+			await wait(0.15)
+		check(sim.seen("helped"), "touching the %s helps" % id)
+	elif not _done.has("left"):
+		_done.left = true
+		main.walker.go([main.free_tile_near(Vector2i(0, 0))] as Array[Vector2i], false)
+		await wait(0.3)
+		check(main.chores._job(uid).get("alone", true), "the %s goes on without anyone" % id)
+	elif not _done.has("lifted"):
+		var at := on_screen(node.global_position + Vector3(0, 0.15, 0))
+		if in_view(at) and int(main.hands.thing_at(at).get("uid", -1)) == uid:
+			_done.lifted = true
+			touch(at, true)
+			await until(func() -> bool: return main.hands.busy(), "an unfinished %s can be lifted" % id, 3.0)
+			check(not main.chores.has(uid), "lifting the %s finishes it" % id)
+			touch(at, false)
+			await wait(0.6)
+	await until(func() -> bool: return not main.chores.has(uid), "the %s is finished" % id, 15.0)
+	check(node == main.home.things[uid] and node.visible and node.get_children().all(func(c: Node) -> bool: return c.is_queued_for_deletion() or (c is MeshInstance3D and c.visible)), "the finished %s is whole" % id)
+	check(not main.home.rising.has(uid), "the %s is an ordinary thing now" % id)
 
 
 ## Turns the thing just put down, moves it, and once puts it away and takes it out again.
@@ -460,9 +518,20 @@ func plant_all() -> void:
 		var count: int = sim.state.home.plants.size()
 		if not await pick_from_cloth("seed", id):
 			continue
+		var room: int = main.hands.carrying.fits.size()
+		if room == 0:  # A full garden. It says so, and the seed goes back in the satchel.
+			var had := int(sim.state.bag.seeds[id])
+			await set_down(Vector2(200, 440))
+			check(int(sim.state.bag.seeds.get(id, 0)) == had, "with no room the %s seed is kept" % id)
+			continue
 		await set_down(Vector2(200 + randf_range(-90, 60), 440 + randf_range(-60, 60)))
-		check(sim.state.home.plants.size() == count + 1, "%s is planted" % id)
-		await wait(0.4)
+		check(sim.state.home.plants.size() == count + 1, "%s is planted (%d places left, view %s %.2f %s, person %s)" % [id, room, main.view.shot, main.view.zoom, main.view.slide, main.walker.tile])
+		if sim.state.home.plants.size() == count + 1:
+			var uid := int(sim.state.home.plants[-1].uid)
+			if not _done.has("sown"):
+				await until(func() -> bool: return main.chores.has(uid), "the %s is waiting for its hole" % id, 3.0)
+				await until(func() -> bool: return not main.chores.has(uid), "the %s is in the ground" % id, 15.0)
+				_done.sown = true
 
 
 ## Sits by its eye, shows it a place, gives it something, scratches it and stands up again.

@@ -7,6 +7,7 @@ const HOP := 0.3  ## Height differences above this are jumped.
 
 var person: PersonModel
 var tile := Vector2i.ZERO
+var errand := 0  ## Goes up each time it is sent somewhere, so that whoever sent it can tell if it was called away.
 var _path: Array[Vector2i] = []
 var _then := Callable()
 var _face: Variant = null
@@ -30,6 +31,7 @@ func enter(at: Vector2i, middle: Callable, open: Callable) -> void:
 
 
 func stop() -> void:
+	errand += 1
 	_path.clear()
 	_then = Callable()
 	person.action = ""
@@ -41,6 +43,7 @@ func is_walking() -> bool:
 
 ## Go to a tile, or beside it if `beside`, then face it and call `then`.
 func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
+	errand += 1
 	person.action = ""
 	var ends := {}
 	for t in targets:

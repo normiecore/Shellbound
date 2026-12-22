@@ -49,7 +49,7 @@ func own(sim: Sim, id: String, tile: Vector2i, now: float, turn := 0) -> Diction
 
 func _initialize() -> void:
 	for test: String in ["first_session", "guide", "older_home", "growth", "crab_choice", "crab_away", "ashore", "placing", "creatures", "whale",
-			"clock_backwards", "saving", "unknown_ids", "seven_evenings"]:
+			"clock_backwards", "saving", "unknown_ids", "pieces", "seven_evenings"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -277,6 +277,7 @@ func test_placing() -> void:
 	sim.put_away(rug)
 	check(sim.stored_count("rug") == 1 and sim.state.bag.stored_items[-1].from_place == "long_sand", "put away whole")
 	var wood: int = sim.state.bag.materials.driftwood
+	check(not sim.is_fresh("rug"), "a thing put away does not need making again")
 	sim.make("bench")
 	sim.unmake("bench")
 	check(sim.state.bag.materials.driftwood == wood, "changing your mind is free")
@@ -412,3 +413,27 @@ func _play(sim: Sim, now: float) -> void:
 			if tile.x >= 3 and sim.can_place(id, tile, 0):
 				sim.place_stored(id, tile, 0, now)
 				break
+
+
+## Every thing comes apart into pieces that add up to exactly the finished thing.
+func test_pieces() -> void:
+	var slowest := 0
+	for id: String in content.objects:
+		if content.objects[id].phase != "first":
+			continue
+		var whole: int = ObjectModels.get_mesh(id).surface_get_array_index_len(0)
+		var began := Time.get_ticks_usec()
+		var pieces := ObjectModels.pieces(id)
+		slowest = maxi(slowest, Time.get_ticks_usec() - began)
+		var total := 0
+		for p: Dictionary in pieces:
+			total += p.mesh.surface_get_array_index_len(0)
+			check(Chores.TAKES.has(p.how), "%s has a way to go in: %s" % [id, p.how])
+		check(total == whole, "the %s adds up (%d of %d)" % [id, total, whole])
+		var kinds := pieces.map(func(p: Dictionary) -> String: return p.how)
+		var expect: Array = {"fence": ["post", "post", "rope"], "table": ["lay", "lay", "lay", "lay", "hang", "hang"], "bench": ["post", "post", "lay", "lay"],
+			"tarp_shelter": ["post", "post", "lay", "drape", "rope", "light"], "path": ["set", "set", "set"]}.get(id, kinds)
+		check(kinds == expect, "the %s goes together in order: %s" % [id, kinds])
+	for id: String in content.plants:
+		check(PlantModels.pieces(id).size() == 2, "%s is soil and a seedling" % id)
+	print("        slowest to take apart: %.1f ms" % (slowest / 1000.0))

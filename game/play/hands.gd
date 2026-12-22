@@ -109,6 +109,7 @@ func step(dt: float) -> void:
 			_press = -1
 			if not thing.is_empty():
 				game.forget_tap()
+				game.chores.finish_now(int(thing.uid))
 				lift({"id": thing.id, "how": "move", "thing": thing, "plant": thing.has("stage"), "turn": int(thing.get("turn", 0)), "uid": int(thing.uid)}, game.home.things[int(thing.uid)])
 	if busy():
 		_carry(dt)
@@ -125,12 +126,15 @@ func take_out(how: String, id: String) -> bool:
 		return false
 	var node := Node3D.new()
 	game.home.add_child(node)
+	var fresh: bool = how in ["made", "stored"] and game.sim.is_fresh(id)
 	var mesh: Mesh = PlantModels.body(id, 0, true) if how == "seed" else (PlantModels.gift(id) if how == "gift" else ObjectModels.get_mesh(id))
-	game.look.put_mesh(mesh, node)
+	var part: MeshInstance3D = game.look.put_mesh(mesh, node)
+	if fresh:  # Pale, like unfired clay, until it has been put together.
+		part.set_instance_shader_parameter("ghost", 1.0)
 	var inv: Transform3D = game.home.global_transform.affine_inverse()
 	var at := finger - Vector2(0, ABOVE)
 	node.position = inv * (game.view.project_ray_origin(at) + game.view.project_ray_normal(at) * game.view.focus_distance * 0.8)
-	lift({"id": id, "how": how, "plant": how == "seed", "turn": 0, "uid": -1}, node)
+	lift({"id": id, "how": how, "plant": how == "seed", "turn": 0, "uid": -1, "fresh": fresh}, node)
 	return true
 
 
@@ -154,7 +158,8 @@ func lift(job: Dictionary, node: Node3D) -> void:
 		job.rider = _plant_in(job)
 	game.hud.eager = job.can_stow
 	game.hud.hush()
-	game.walker.stop()
+	if not game.chores.busy():  # Whoever is at work keeps at it.
+		game.walker.stop()
 	# It comes loose: a small stretch, some earth, and it swings free.
 	var t: Tween = game.home.move(job.uid) if job.uid >= 0 else node.create_tween()
 	t.tween_property(node, "scale", Vector3(0.93, 1.12, 0.93), 0.10)
@@ -322,10 +327,11 @@ func let_go() -> void:
 	if job.how != "move":
 		node.queue_free()
 	game.home.refresh()
-	_drop(thing, from, _plant_uid(job))
+	var fresh: bool = job.get("fresh", false)
+	_drop(thing, from, _plant_uid(job), fresh, job.how == "seed")
 	if not game.open_at_home(game.walker.tile):
-		game.walker.go([game.free_tile_near(game.walker.tile)] as Array[Vector2i], false)
-	if not job.plant and not sim.seen("turned_one"):
+		game.chores.step_aside(game.free_tile_near(game.walker.tile))
+	if not job.plant and not fresh and not sim.seen("turned_one"):
 		sim.mark_seen("turned_one")
 		game.hud.say(game.words.hints.turn_it, 3.5)
 
@@ -341,7 +347,7 @@ func _release(job: Dictionary) -> void:
 
 
 ## It falls, lands with its own sound, squashes a little, and what stands near it shakes.
-func _drop(thing: Dictionary, from: Transform3D, rider: int) -> void:
+func _drop(thing: Dictionary, from: Transform3D, rider: int, fresh := false, sown := false) -> void:
 	var uid := int(thing.uid)
 	var node: Node3D = game.home.things[uid]
 	var to: Vector3 = game.home.rest_of(thing).origin
@@ -363,7 +369,15 @@ func _drop(thing: Dictionary, from: Transform3D, rider: int) -> void:
 		var at: Vector3 = game.home.rest_of(game.sim.by_uid(rider)).origin
 		plant.position = from.origin + Vector3(0, 0.36, 0)
 		game.home.move(rider).tween_property(plant, "position", at, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if fresh:
+		for part in node.get_children():
+			if part is MeshInstance3D:
+				part.set_instance_shader_parameter("ghost", 1.0)
 	t.tween_callback(_landed.bind(thing, to, heavy))
+	# On the next frame, because what comes next moves the thing itself.
+	if fresh or sown:
+		t.tween_callback(func() -> void: _hand_over.call_deferred(uid, fresh))
+		return
 	t.tween_property(node, "scale", Vector3(1.0 + 0.10 * heavy, 1.0 - 0.16 * heavy, 1.0 + 0.10 * heavy), 0.06)
 	t.tween_property(node, "scale", Vector3.ONE, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
@@ -379,6 +393,26 @@ func _landed(thing: Dictionary, to: Vector3, heavy: float) -> void:
 			var gap: float = game.home.things[uid].position.distance_to(to)
 			if gap < 2.3:
 				game.home.pop(uid, 0.05 * heavy * (1.0 - gap / 2.3) + 0.01, false)
+
+
+## From here it is put together, or planted, piece by piece.
+func _hand_over(uid: int, build_it: bool) -> void:
+	var thing: Dictionary = game.sim.by_uid(uid)
+	if thing.is_empty() or not game.home.things.has(uid) or (busy() and int(carrying.uid) == uid):
+		return
+	if build_it:
+		game.chores.build(thing)
+	else:
+		game.chores.sow(thing)
+
+
+## A tap turns it for a while from now.
+func keep_warm(uid: int) -> void:
+	_warm = uid
+	_warm_for = WARM
+	if not game.sim.seen("turned_one"):
+		game.sim.mark_seen("turned_one")
+		game.hud.say(game.words.hints.turn_it, 3.5)
 
 
 ## Into the satchel, or back to where it was if it does not belong there.
@@ -427,6 +461,7 @@ func _let_go_gift(job: Dictionary) -> void:
 
 ## Something else has happened, such as coming back after hours away. Whatever is in the hand goes back.
 func cancel() -> void:
+	game.chores.finish_all()
 	unpress()
 	if busy():
 		var job := carrying

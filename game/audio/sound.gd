@@ -30,7 +30,7 @@ var _next_tune := 9.0
 
 
 func _ready() -> void:
-	for file in ["sea", "river", "night", "walking", "tap", "step", "page", "water", "grow", "pick", "plant", "place", "make", "crab", "rumble", "chirp", "dig", "arrive", "whale", "note", "pad"]:
+	for file in ["sea", "river", "night", "walking", "tap", "step", "page", "water", "grow", "pick", "plant", "place", "make", "crab", "rumble", "chirp", "dig", "arrive", "whale", "note", "pad", "knock", "rope", "cloth", "clay", "scoop"]:
 		_files[file] = load("res://audio/files/%s.wav" % file)
 	for file: String in LOOPS:
 		var stream: AudioStreamWAV = _files[file]

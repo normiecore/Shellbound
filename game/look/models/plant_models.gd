@@ -4,6 +4,7 @@ extends RefCounted
 ## they can disappear when picked. Meshes are made once and shared.
 
 static var _made := {}
+static var _parts := {}
 
 
 ## A dry one has pale soil, and its leaves hang if it is small.
@@ -13,6 +14,15 @@ static func body(id: String, stage: int, dry := false) -> ArrayMesh:
 
 static func gift(id: String) -> ArrayMesh:
 	return _mesh(id, 2, true)
+
+
+## A newly planted seedling in two parts: its soil, and the rest.
+static func pieces(id: String) -> Array:
+	if not _parts.has(id):
+		var kit := MeshKit.new(hash(id) % 1000)
+		_draw_body(kit, MeshKit.new(1), id, 0, true)
+		_parts[id] = kit.split().map(func(p: Dictionary) -> Mesh: return p.mesh)
+	return _parts[id]
 
 
 ## How high to float a label or a sparkle over it.
@@ -25,18 +35,24 @@ static func _mesh(id: String, stage: int, gifts: bool, dry := false) -> ArrayMes
 	if not _made.has(key):
 		var green := MeshKit.new(hash(id) % 1000 + stage)
 		var fruit := MeshKit.new(hash(id) % 1000 + 7)
-		if not gifts:
-			green.ball(Vector3(0, -0.02, 0), Vector3(0.40, 0.09, 0.38), Color("b48e68") if dry else Color("54382a"), 12, 5, 0.06)
-		if stage == 0:
-			_seedling(green, id, dry)
-		else:
-			var draw := Callable(PlantModels, "_" + id)
-			if draw.is_valid():
-				draw.call(green, fruit, 0.62 if stage == 1 else 1.0)
-			else:
-				_crate(green)
+		_draw_body(green, fruit, id, stage, dry, not gifts)
 		_made[key] = (fruit if gifts else green).mesh()
 	return _made[key]
+
+
+static func _draw_body(green: MeshKit, fruit: MeshKit, id: String, stage: int, dry: bool, soil := true) -> void:
+	if soil:
+		green.part(0, "soil")
+		green.ball(Vector3(0, -0.02, 0), Vector3(0.40, 0.09, 0.38), Color("b48e68") if dry else Color("54382a"), 12, 5, 0.06)
+	green.part(1, "leaves")
+	if stage == 0:
+		_seedling(green, id, dry)
+		return
+	var draw := Callable(PlantModels, "_" + id)
+	if draw.is_valid():
+		draw.call(green, fruit, 0.62 if stage == 1 else 1.0)
+	else:
+		_crate(green)
 
 
 static func _seedling(g: MeshKit, id: String, dry: bool) -> void:

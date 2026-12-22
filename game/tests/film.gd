@@ -47,13 +47,19 @@ func _initialize() -> void:
 func wait(seconds: float) -> void:
 	var left := seconds
 	while left > 0.001:
+		# Only the frames that are kept are drawn, which makes this many times faster.
+		main.look.stage.render_target_update_mode = SubViewport.UPDATE_ONCE if _on and _clock + 0.05 >= _next else SubViewport.UPDATE_DISABLED
 		await process_frame
 		left -= 0.05
 		_clock += 0.05
 		if _on and _clock >= _next:
 			_next = _clock + _every
 			await RenderingServer.frame_post_draw
-			strip.append(root.get_texture().get_image())
+			var shot := root.get_texture().get_image()
+			if OS.has_environment("CROP"):  # Only the middle, for looking closely.
+				var size := shot.get_size()
+				shot = shot.get_region(Rect2i(size.x / 8, int(size.y * 0.30), size.x * 3 / 4, int(size.y * 0.36)))
+			strip.append(shot)
 
 
 func on_screen(world: Vector3) -> Vector2:
@@ -229,3 +235,37 @@ func touch_and_slide(from: Vector2, to: Vector2) -> void:
 	touch(from, true)
 	await slide(from, to, 0.6)
 	touch(to, false)
+
+
+## Pulls a thing out of the satchel and lets it go, as after a drag. THING says what, or "seed:ID". HELP=1 taps it along.
+func make() -> void:
+	var id := OS.get_environment("THING") if OS.has_environment("THING") else "table"
+	_every = float(OS.get_environment("EVERY")) if OS.has_environment("EVERY") else 0.15
+	_on = false
+	for item: Dictionary in main.sim.state.home.items.duplicate():
+		if item.id not in ["lantern"]:
+			main.sim.put_away(item)
+	main.sim.state.bag.stored_items = []
+	main.home.refresh()
+	var how := "made"
+	if id.begins_with("seed:"):
+		id = id.trim_prefix("seed:")
+		how = "seed"
+		main.sim.state.bag.seeds[id] = 1
+	main.view.zoom = 0.62
+	await wait(1.0)
+	main.hands.finger = Vector2(215, 560)
+	main.hands.take_out(how, id)
+	await wait(0.6)
+	_on = true
+	await wait(0.2)
+	main.hands.let_go()
+	var left := 12.0
+	await wait(0.3)
+	while main.chores.busy() and left > 0.0:
+		if OS.has_environment("HELP"):
+			await tap(on_screen(main.home.things[main.chores.jobs[0].uid].global_position + Vector3(0, 0.2, 0)))
+		await wait(0.25)
+		left -= 0.25
+	print("%s took %.2f s" % [id, 12.0 - left])
+	await wait(0.6)

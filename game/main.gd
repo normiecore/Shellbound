@@ -30,6 +30,7 @@ var hands := Hands.new(self)
 var satchel := Satchel.new(self)
 var ashore := Ashore.new(self)
 var nipper := Nipper.new(self)
+var chores := Chores.new(self)
 
 var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
 var ideas_on := true  ## Nipper's ideas and the line at the top.
@@ -79,7 +80,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	_connect_page()
@@ -291,6 +292,7 @@ func _process(dt: float) -> void:
 	travel.step(dt)
 	_aim_view(dt)
 	hands.step(dt)
+	chores.step(dt)
 	nipper.step(dt)
 	var hour := shown_hour(dt)
 	hud.dial.hour = hour
@@ -718,6 +720,12 @@ func _tap(at: Vector2) -> void:
 
 
 func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
+	# A touch on something being put together or planted lends a hand.
+	var thing := hands.thing_at(at)
+	if not thing.is_empty() and chores.help(int(thing.uid)):
+		if thing.has("stage") and sim.can_care(thing):  # Whoever touches a seedling wants it watered, too.
+			chores.tend(thing, "water")
+		return
 	var tile: Variant = home.tile_under(origin, ray)
 	# Something ready to tend comes first, whatever happens to be sitting beside it.
 	if tile != null:
@@ -725,7 +733,6 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		if not ready.is_empty() and content.plants.has(ready.id) and (sim.has_gift(ready, clock.now()) or sim.can_care(ready)):
 			_tend(ready)
 			return
-	var thing := hands.thing_at(at)
 	if hands.is_warm(thing):
 		hands.turn(thing)
 		return
@@ -845,11 +852,7 @@ func _tend(plant: Dictionary) -> void:
 		_touch_thing(plant)
 		return
 	home.pop(int(plant.uid), 0.06, false)
-	walker.go([Sim.tile_of(plant)] as Array[Vector2i], true, func() -> void:
-		if sim.has_gift(plant, clock.now()):
-			_pick(plant)
-		elif sim.can_care(plant):
-			_water(plant))
+	chores.tend(plant, "pick" if sim.has_gift(plant, now) else "water")
 
 
 func _water(plant: Dictionary) -> void:

@@ -523,7 +523,7 @@ func make(id: String) -> bool:
 	for material: String in content.objects[id].cost:
 		state.bag.materials[material] = int(state.bag.materials[material]) - int(content.objects[id].cost[material])
 	for i in int(content.objects[id].get("gives", 1)):
-		state.bag.stored_items.append({"id": id, "from_place": _source_of(id), "skin": null})
+		state.bag.stored_items.append({"id": id, "from_place": _source_of(id), "skin": null, "fresh": true})
 	dirty = true
 	return true
 
@@ -550,6 +550,14 @@ func stored_count(id: String) -> int:
 	return state.bag.stored_items.filter(func(item: Dictionary) -> bool: return item.id == id).size()
 
 
+## Whether the next one out of the bag has only ever been materials, and still has to be put together.
+func is_fresh(id: String) -> bool:
+	for i in range(state.bag.stored_items.size() - 1, -1, -1):
+		if state.bag.stored_items[i].id == id:
+			return state.bag.stored_items[i].get("fresh", false)
+	return false
+
+
 func _take_stored(id: String) -> Dictionary:
 	for i in range(state.bag.stored_items.size() - 1, -1, -1):
 		if state.bag.stored_items[i].id == id:
@@ -561,6 +569,7 @@ func place_stored(id: String, tile: Vector2i, turn: int, now: float) -> Dictiona
 	if stored_count(id) < 1 or not can_place(id, tile, turn):
 		return {}
 	var item := _take_stored(id)
+	item.erase("fresh")
 	if item.get("memory") == "here_before":
 		mark_seen("unpacked")
 	item.merge({"uid": _uid(), "tile": [tile.x, tile.y], "turn": turn})

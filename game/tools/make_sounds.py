@@ -137,3 +137,11 @@ save("note", fade(string * 0.7 + 0.5 * tone(f, 2.8, 0.5)[:n] * np.abs(string).ma
 P = 6.0
 env = np.minimum(t(P) / 1.6, 1) * np.minimum((P - t(P)) / 2.8, 1)
 save("pad", env**1.5 * sum(v * np.sin(2 * np.pi * f * k * t(P) + 1.2 * np.sin(2 * np.pi * r * t(P))) for k, v, r in [(0.5, 0.6, 0.13), (1, 1, 0.21), (1.003, 0.7, 0.17), (2, 0.16, 0.3), (3, 0.05, 0.4)]), 0.22)
+
+# --- Hands at work ---
+rng = np.random.default_rng(21)  # So that adding here changes none of the sounds above.
+save("knock", fade(0.8 * bend(0.16, 520, 350) * gone(0.16, 0.022) + 0.5 * bend(0.16, 1240, 1100) * gone(0.16, 0.010) + 0.35 * noise(0.16, 700, 4200, 0.4) * gone(0.16, 0.006), 0.001, 0.03), 0.5)
+save("clay", fade(noise(0.2, 90, 900, 0.7) * gone(0.2, 0.035) + 0.5 * bend(0.2, 190, 110) * gone(0.2, 0.03), 0.004, 0.04), 0.42)
+save("scoop", fade(noise(0.26, 300, 2600, 0.5) * np.sin(np.pi * t(0.26) / 0.26) ** 1.3 * (0.6 + 0.4 * noise(0.26, 20, 90)), 0.01, 0.05), 0.34)
+save("rope", fade(noise(0.5, 500, 3000, 0.3) * (0.25 + 0.75 * cyc(0.5, 7) ** 3) * np.sin(np.pi * t(0.5) / 0.5) ** 0.7, 0.02, 0.1), 0.22)
+save("cloth", mix((0, noise(0.42, 250, 2400, 0.5) * np.sin(np.pi * t(0.42) / 0.42) ** 2), (0.30, 0.8 * noise(0.14, 400, 3600, 0.4) * gone(0.14, 0.025)), seconds=0.5), 0.34)
