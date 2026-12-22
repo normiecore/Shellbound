@@ -43,7 +43,7 @@ func _words(what: String, size: int) -> Label:
 	l.mouse_filter = Control.MOUSE_FILTER_PASS
 	if size > 15:
 		l.add_theme_font_override("font", Paper.font("Alegreya", 700))
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", Paper.pt(size))
 	l.add_theme_color_override("font_color", THREAD if size > 15 else Color(CREAM, 0.9))
 	return l
 

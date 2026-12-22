@@ -4,17 +4,21 @@
 //
 // asks:    start | invite {max} | code {group, max, host} | stop_looking | send {text, to, sure} | leave | share {text, image}
 //          keep {key, text} | kept {key} | all_kept {starts} | forget {key} | publish {id, text} | visit {id} | unpublish {id}
+//          phone {}
 // happens: signed_in {id, name, most} | sign_in_failed | closed | looking_failed | match {players} | joined {id, name}
 //          left {id} | heard {from, text} | failed | kept {key, text, found} | all_kept {all} | keeping {ok} | kept_changed {why, keys}
 //          published {id} | visited {id, text, saved, found} | unpublished {id} | cloud_failed {about, id, code}
 //          shared {done, to} | share_failed
+//          phone {heat 0 to 3, saving, battery 0 to 1 or -1, charging, model, system, other_sound, less_motion, text}
 @import Foundation;
 @import UIKit;
 @import GameKit;
+@import AVFAudio;
 #if SHELLBOUND_CLOUDKIT
 @import CloudKit;
 #endif
 #include "link.h"
+#include <sys/utsname.h>
 
 static NSMutableArray<NSDictionary *> *happened;
 
@@ -203,6 +207,25 @@ static UIViewController *front(void) {
 	return YES;
 }
 
+// --- What the phone says about itself ----------------------------------------------------------------------------
+// Heat and battery are for the page testers can send. The rest is what its owner has asked of every app.
+
+- (void)phone {
+	UIDevice *device = UIDevice.currentDevice;
+	device.batteryMonitoringEnabled = YES;
+	struct utsname name;
+	uname(&name);
+	UIContentSizeCategory size = UIApplication.sharedApplication.preferredContentSizeCategory;
+	double text = 1.0;
+	if (UIContentSizeCategoryCompareToCategory(size, UIContentSizeCategoryExtraExtraExtraLarge) != NSOrderedAscending) text = 1.45;
+	else if (UIContentSizeCategoryCompareToCategory(size, UIContentSizeCategoryExtraLarge) != NSOrderedAscending) text = 1.22;
+	AVAudioSession *sound = AVAudioSession.sharedInstance;
+	tell(@"phone", @{@"heat": @(NSProcessInfo.processInfo.thermalState), @"saving": @(NSProcessInfo.processInfo.lowPowerModeEnabled),
+		@"battery": @(device.batteryLevel), @"charging": @(device.batteryState == UIDeviceBatteryStateCharging || device.batteryState == UIDeviceBatteryStateFull),
+		@"model": @(name.machine), @"system": device.systemVersion,
+		@"other_sound": @(sound.otherAudioPlaying), @"less_motion": @(UIAccessibilityIsReduceMotionEnabled()), @"text": @(text)});
+}
+
 - (void)share:(NSDictionary *)with {
 	// `image` is a file. Given as a file, it keeps its name and shows as a picture at the top of the sheet.
 	NSMutableArray *things = [NSMutableArray new];
@@ -353,6 +376,7 @@ bool link_ask(const char *what, const char *with) {
 		@"send": ^{ [side send:more]; },
 		@"leave": ^{ [side leave]; },
 		@"share": ^{ [side share:more]; },
+		@"phone": ^{ [side phone]; },
 		@"keep": ^{ [side keep:more]; },
 		@"kept": ^{ [side kept:more]; },
 		@"all_kept": ^{ [side allKept:more]; },

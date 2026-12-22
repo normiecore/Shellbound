@@ -2,8 +2,6 @@ class_name Cloth
 extends Control
 ## What the satchel holds, laid out on a woven cloth. Slide sideways to look along it, pull a thing up to lift it out.
 
-const EACH := 104.0
-const TALL := 206.0
 const DYE := Color("1f4a55")
 const DYE_DARK := Color("173a45")
 const THREAD := Color("e7c98c")
@@ -23,6 +21,15 @@ var _nudge := 0.0
 var _nudged := -1
 
 
+## Room for one thing along the cloth, and the height of it all. Both grow with the words.
+static func each() -> float:
+	return 104.0 * Paper.text
+
+
+static func tall() -> float:
+	return 166.0 + 40.0 * Paper.text
+
+
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	_bold = Paper.font("Alegreya", 700)
@@ -30,20 +37,20 @@ func _ready() -> void:
 
 
 func widest() -> float:
-	return maxf(0.0, things.size() * EACH + 24.0 - size.x)
+	return maxf(0.0, things.size() * each() + 24.0 - size.x)
 
 
 func at_point(p: Vector2) -> int:
 	var q := p - position
 	if q.y < 62.0:
 		return -1
-	var i := floori((q.x + slide - 12.0) / EACH)
+	var i := floori((q.x + slide - 12.0) / each())
 	return i if i >= 0 and i < things.size() else -1
 
 
 ## Middle of one thing on the cloth, on the screen.
 func middle_of(i: int) -> Vector2:
-	return position + Vector2(12.0 + (i + 0.5) * EACH - slide, 110.0)
+	return position + Vector2(12.0 + (i + 0.5) * each() - slide, 110.0)
 
 
 ## A small shake for something that can't be lifted out yet.
@@ -85,12 +92,20 @@ func _draw() -> void:
 	for pile: Array in piles:
 		if pile[0]:
 			draw_texture_rect(pile[0], Rect2(px - 4, 9, 42, 42), false)
-		draw_string(_small, Vector2(px + 38, 37), str(pile[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, CREAM)
-		px += 84.0
+		draw_string(_small, Vector2(px + 38, 37), str(pile[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(17), CREAM)
+		px += 60.0 + 24.0 * Paper.text
 	for i in things.size():
-		var cx := 12.0 + i * EACH - slide + EACH * 0.5
-		if cx > -EACH and cx < w + EACH:
+		var cx := 12.0 + i * each() - slide + each() * 0.5
+		if cx > -each() and cx < w + each():
 			_draw_thing(things[i], cx + (6.0 * sin(_nudge * 18.0) * _nudge if i == _nudged else 0.0), 12.0 if held == i else 0.0)
+
+
+## The largest size, up to the one asked for, at which these words fit in one thing's room.
+func _fit(font: Font, words: String, size: float) -> int:
+	var points := Paper.pt(size)
+	while points > 11 and font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > each() - 4.0:
+		points -= 1
+	return points
 
 
 func _draw_thing(t: Dictionary, cx: float, up: float) -> void:
@@ -102,5 +117,5 @@ func _draw_thing(t: Dictionary, cx: float, up: float) -> void:
 	var s := 98.0 + up
 	if t.picture:
 		draw_texture_rect(t.picture, Rect2(cx - s * 0.5, 102.0 - s * 0.5 - up * 1.4, s, s), false, Color(1, 1, 1, faint))
-	draw_string(_bold, Vector2(cx - EACH * 0.5, 172), t.name, HORIZONTAL_ALIGNMENT_CENTER, EACH, 16, Color(CREAM, lerpf(0.55, 1.0, faint)))
-	draw_string(_small, Vector2(cx - EACH * 0.5, 191), t.under, HORIZONTAL_ALIGNMENT_CENTER, EACH, 13, SOFT)
+	draw_string(_bold, Vector2(cx - each() * 0.5, 158.0 + 14.0 * Paper.text), t.name, HORIZONTAL_ALIGNMENT_CENTER, each(), _fit(_bold, t.name, 16), Color(CREAM, lerpf(0.55, 1.0, faint)))
+	draw_string(_small, Vector2(cx - each() * 0.5, 158.0 + 33.0 * Paper.text), t.under, HORIZONTAL_ALIGNMENT_CENTER, each(), _fit(_small, t.under, 14), SOFT)

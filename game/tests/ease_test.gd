@@ -1,0 +1,206 @@
+extends "res://tests/play_test.gd"
+## Larger text, less movement, no sound, a phone that gets hot, and the page a tester sends, on a home saved before
+## any of them, using only taps and a pretend phone.
+##   godot --headless --path game -s res://tests/ease_test.gd
+
+
+class Pretend extends Node:
+	signal happened(event: Dictionary)
+	var says := {"e": "phone", "heat": 0, "saving": false, "battery": 0.8, "charging": false, "model": "iPhone16,1", "system": "20.1",
+		"other_sound": false, "less_motion": false, "text": 1.0}
+	var shared := []
+
+	func ask(what: String, with := {}) -> bool:
+		if what == "phone":
+			tell.call_deferred()
+		elif what == "share":
+			shared.append(with)
+		return true
+
+	func tell() -> void:
+		happened.emit(says.duplicate())
+
+
+var phone: Pretend
+var path := "user://ease_test_%d.json" % OS.get_process_id()
+
+
+func _initialize() -> void:
+	seed(7)
+	await process_frame
+	root.size = Vector2i(390, 844)
+	Engine.time_scale = 6.0
+	ProjectSettings.set_setting("shellbound/test_version", true)
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(FileAccess.get_file_as_string("res://tests/home_20261222.json"))
+	file.close()
+	await open()
+	if failures.is_empty():
+		await words()
+		await movement()
+		await quiet()
+		await hot()
+		await numbers()
+		await again()
+	for f in failures:
+		printerr("FAILED: " + f)
+	print("Ease test passed" if failures.is_empty() else "Ease test failed")
+	quit(0 if failures.is_empty() else 1)
+
+
+func open(wishes := {}) -> void:
+	main = (load("res://main.tscn") as PackedScene).instantiate()
+	main.save_file = SaveFile.new(path)
+	phone = Pretend.new()
+	phone.says.merge(wishes, true)
+	main.backup.apple = phone
+	root.add_child(main)
+	sim = main.sim
+	await until(func() -> bool: return main.mode == main.Mode.HOME, "the home opens")
+	await wait(3.0)
+
+
+## Every button and line of the open page is on the screen, and no word is cut at its sides.
+func fits(what: String) -> void:
+	await wait(0.4)
+	var screen := Rect2(-1, -1, 392, 846)
+	for c: Control in main.hud.find_children("*", "Control", true, false):
+		if (c is Button or c is Label) and c.is_visible_in_tree() and c.text != "" and not c.is_queued_for_deletion() and not in_scroll(c):
+			check(screen.encloses(c.get_global_rect()), "%s: \"%s\" fits the screen at size %s (%s)" % [what, c.text.left(30), Paper.text, c.get_global_rect()])
+
+
+func in_scroll(c: Node) -> bool:
+	while c:
+		if c is ScrollContainer:
+			return true
+		c = c.get_parent()
+	return false
+
+
+func settings(first: String) -> void:
+	main.open_settings()
+	await fits("settings")
+	await press(first)
+
+
+func words() -> void:
+	check(Paper.text == 1.0, "an older home opens with normal text")
+	check(sim.state.get("options", {}).get("text") == null, "and nothing is chosen yet")
+	await settings("Text: normal")
+	check(is_equal_approx(Paper.text, 1.22), "one touch makes the text larger")
+	await fits("larger settings")
+	await press("Text: larger")
+	check(is_equal_approx(Paper.text, 1.45), "a second makes it largest")
+	await fits("largest settings")
+	main.open_testing()
+	await fits("testing")
+	await press("Back")
+	check(button("Credits") != null, "back from testing is settings")
+	await press("Credits")
+	check(main.look.stage.render_target_update_mode == SubViewport.UPDATE_DISABLED, "the world rests behind the credits")
+	await press("Back")
+	check(main.look.stage.render_target_update_mode == SubViewport.UPDATE_ALWAYS, "and is drawn again after them")
+	main.hud.close()
+	(load("res://tests/crab_film.gd") as Script).fill(main, ["garden", "teacup"])
+	for page: String in ["kinds", "mine"]:
+		main.crabs.open_book(page)
+		await fits("the book, " + page)
+		main.crabs.close_book()
+	main.crabs.open_book("mine")
+	main.crabs.book.show_crab(int(sim.crabs.mine()[0].uid))
+	await fits("one crab")
+	main.crabs.close_book()
+	main.postcards.open()
+	await fits("a postcard")
+	main.postcards.close()
+	await wait(0.5)
+
+
+func movement() -> void:
+	await settings("Movement: full")
+	main.hud.close()
+	check(main.view.still, "movement is less")
+	main.shake(2.0)
+	main.knock(1.0)
+	check(main._shake == 0.0 and main._knock == 0.0, "nothing shakes the view")
+	var from: Vector3 = main.view.position
+	main.set_mode(main.Mode.LOOKING)
+	var most := 0.0
+	var jumps := 0
+	for i in 400:
+		await process_frame
+		most = maxf(most, main.view.veil)
+		if main.view.position.distance_to(from) > 0.6:
+			jumps += 1
+			check(main.view.veil > 0.8, "the view only changes place while it is faded out (veil %.2f)" % main.view.veil)
+		from = main.view.position
+	check(jumps == 1 and most > 0.8 and main.view.veil == 0.0, "one fade out and in to the new view (%d changes, %.2f, %.2f)" % [jumps, most, main.view.veil])
+	main.set_mode(main.Mode.HOME)
+	await wait(2.0)
+
+
+func quiet() -> void:
+	await settings("Sound: on")
+	main.hud.close()
+	await wait(3.0)
+	check(main.sound._loops.values().all(func(p: AudioStreamPlayer) -> bool: return not p.playing), "with sound off nothing goes on playing")
+	main.hud.hush()
+	await until(func() -> bool: return main.hud.toast_text() == "", "the last words go")
+	main.caption("whale")
+	check("singing" in main.hud.toast_text(), "the whale's song is put into words")
+	await settings("Sound: off")
+	main.hud.close()
+	phone.says.other_sound = true
+	phone.tell()
+	await wait(8.0)
+	check(main.sound._score.is_empty(), "our music waits while the phone plays something else")
+	phone.says.other_sound = false
+	phone.tell()
+
+
+func hot() -> void:
+	main.look._sharp = 0  # A busy computer may have made it step down already.
+	main.look._settle = 1000.0
+	var full: float = main.look.sharpness()
+	for step: Array in [[2, 0], [3, 30], [0, 0]]:
+		phone.says.heat = step[0]
+		phone.tell()
+		check(Engine.max_fps == step[1], "%d frames a second at heat %d" % [step[1], step[0]])
+		check(main.look.sharpness() < full if step[0] else main.look.sharpness() == full, "sharpness follows heat %d" % step[0])
+
+
+func numbers() -> void:
+	main.gauge.data.played = 800.0
+	main.gauge.data.heat = [600.0, 200.0, 0.0, 0.0]
+	main.gauge.data.places = {"home": [36000, 600.0, 36, 0.05]}
+	main.hud.close()
+	main.hud.hush()
+	main.travel.untouched = 5.0
+	await until(func() -> bool: return button("Show me") != null, "a tester is asked once at a calm moment", 60.0)
+	await fits("the question")
+	await press("Show me")
+	await fits("the numbers")
+	var report: String = main.gauge.report()
+	for part: String in ["At home: 60", "0.1% of frames slow", "a little warm for 3 minutes", "iPhone16,1", "Battery: 80%"]:
+		check(part in report, "the numbers say \"%s\": %s" % [part, report])
+	check(not "Biscuit" in report and not main.crab_name() in report, "and nothing about the home")
+	await press("Send it")
+	check(phone.shared.size() == 1 and phone.shared[0].text.begins_with("How Shellbound runs"), "they go to the share sheet")
+	main.hud.close()
+	check(main.gauge.data.asked, "and it isn't asked again")
+
+
+## What was chosen is kept, and until something is chosen the phone's own settings count.
+func again() -> void:
+	main.save()
+	main.queue_free()
+	await wait(0.5)
+	await open({"text": 1.0, "less_motion": false})
+	check(is_equal_approx(Paper.text, 1.45) and main.view.still, "text and movement are kept over the phone's")
+	sim.state.options.erase("text")
+	sim.state.options.erase("still")
+	main.save()
+	main.queue_free()
+	await wait(0.5)
+	await open({"text": 1.22, "less_motion": true})
+	check(is_equal_approx(Paper.text, 1.22) and main.view.still, "with nothing chosen, the phone's settings are used")

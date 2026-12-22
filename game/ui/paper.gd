@@ -8,12 +8,27 @@ const PAGE := Color("fbf3e2")
 const EDGE := Color("e6d5b4")
 const WARM := Color("d9694a")
 const SEA := Color("3f7f8c")
+const SIZES := [1.0, 1.22, 1.45]  ## Normal, larger and largest words.
+
+static var text := 1.0  ## How large the player wants words. Every size of letter goes through pt().
+
+
+static func pt(size: float) -> int:
+	return roundi(size * text)
+
+
+static func nearest(size: float) -> int:
+	var best := 0
+	for i in SIZES.size():
+		if absf(SIZES[i] - size) < absf(SIZES[best] - size):
+			best = i
+	return best
 
 
 static func theme() -> Theme:
 	var t := Theme.new()
 	t.default_font = font("Nunito", 650)
-	t.default_font_size = 16
+	t.default_font_size = pt(16)
 	t.set_color("font_color", "Label", INK)
 	for state: String in ["font_color", "font_pressed_color", "font_hover_color", "font_focus_color", "font_hover_pressed_color"]:
 		t.set_color(state, "Button", INK)
@@ -28,7 +43,7 @@ static func theme() -> Theme:
 	t.set_stylebox("focus", "LineEdit", box(Color("ffffff"), 12, 2))
 	t.set_color("font_color", "LineEdit", INK)
 	t.set_color("caret_color", "LineEdit", WARM)
-	t.set_font_size("font_size", "LineEdit", 18)
+	t.set_font_size("font_size", "LineEdit", pt(18))
 	return t
 
 
@@ -60,7 +75,7 @@ static func label(text: String, size := 16, color := INK) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", pt(size))
 	l.add_theme_color_override("font_color", color)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return l
