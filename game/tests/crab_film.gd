@@ -116,3 +116,23 @@ func mine() -> void:
 
 func one() -> void:
 	await _page("one")
+
+
+## The nook and both big shells, close to.
+func nook() -> void:
+	_on = false
+	fill(main, ["berry", "bell"])
+	for l: Array in [["bench", "crab_nook"], ["pot", "shell_smooth"], ["flat_stone", "shell_ridged"]]:
+		for item: Dictionary in main.sim.state.home.items.duplicate():
+			if item.id == l[0]:
+				var tile := Sim.tile_of(item)
+				main.sim.put_away(item)
+				main.sim.state.bag.stored_items.append({"id": l[1], "from_place": "long_sand", "skin": null})
+				main.sim.place_stored(l[1], tile, 0, main.clock.now())
+				break
+	main.home.refresh()
+	main.view.zoom = 0.45
+	await wait(2.0)
+	_on = true
+	_every = 0.8
+	await wait(2.0)

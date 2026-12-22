@@ -270,7 +270,8 @@ func _dress_beach(beach: Shore) -> void:
 		Contact.under(spare, Vector2(0.42, 0.42), 0.75)
 
 
-## Free tiles near where you step ashore that can be walked to, with nothing else on them, in an order that stays the
+## Free tiles near where you step ashore that can be walked to, with nothing else on them and none under the big crab's
+## claws (they rest over the sand level with the entry and beyond), in an order that stays the
 ## same until somebody new moves in.
 static func shell_spots(beach: Shore, seed_value: int) -> Array:
 	var taken := {}
@@ -295,7 +296,7 @@ static func shell_spots(beach: Shore, seed_value: int) -> Array:
 				continue
 			steps[t] = steps[here] + 1
 			queue.append(t)
-			if steps[t] >= 3 and steps[t] <= 9 and not taken.has(t) and PLACES.all(func(e: Vector2i) -> bool: return beach.can_walk(t + e)):
+			if steps[t] >= 3 and steps[t] <= 9 and t.y < entry.y and not taken.has(t) and PLACES.all(func(e: Vector2i) -> bool: return beach.can_walk(t + e)):
 				(out if steps[t] <= 5 else further).append(t)
 	if out.size() < 4:
 		out.append_array(further)
@@ -509,11 +510,7 @@ func _look_closely(at: Vector3) -> void:
 	var between := at - from
 	var side := atan2(between.x, between.z) + PI * 0.5
 	var base: float = View.SHOTS.shore.yaw + game.view.turn
-	var turn := INF
-	for s: float in [0.0, PI]:  # Whichever side is nearer. A little past the player's shoulder rather than square on.
-		var way := wrapf(side + s - base, -PI, PI) - (0.35 if s == 0.0 else -0.35)
-		if absf(way) < absf(turn):
-			turn = way
+	var turn := clear_turn(at, side, base)
 	var middle := beach.basis * (between * 0.8)
 	var from_where := base + turn
 	game.nipper.stand_back(at, at + Vector3(sin(from_where), 0, cos(from_where)))
@@ -522,6 +519,37 @@ func _look_closely(at: Vector3) -> void:
 	t.tween_property(game.view, "zoom", 0.25, 1.2)
 	t.tween_property(game.view, "tilt", 0.06, 1.2)
 	t.tween_property(game.view, "slide", Vector3(middle.x, -1.0, middle.z), 1.2)
+
+
+## How far to turn for a side view of a meeting. Whichever side is nearer, a little past the player's shoulder rather than
+## square on, unless one of the big crab's limbs hangs in the way there.
+func clear_turn(at: Vector3, side: float, base: float) -> float:
+	var best := 0.0
+	var least := INF
+	for i in 24:
+		var yaw := i * TAU / 24.0 + side
+		var from_side := minf(absf(wrapf(yaw - side + 0.35, -PI, PI)), absf(wrapf(yaw - side - PI - 0.35, -PI, PI)))
+		var way := wrapf(yaw - base, -PI, PI)
+		var cost := absf(way) * 0.25 + from_side * 1.2 + 6.0 * _in_the_way(at, yaw)
+		if cost < least:
+			least = cost
+			best = way
+	return best
+
+
+## How many of the big crab's parts are between this spot on the beach and a camera close by on that side.
+func _in_the_way(at: Vector3, yaw: float) -> int:
+	var ground: Transform3D = _on_beach.global_transform
+	var eye := ground * (at + Vector3(sin(yaw) * 5.0, 1.8, cos(yaw) * 5.0))
+	var n := 0
+	for part: MeshInstance3D in game.crab.limbs():
+		var to_part := part.global_transform.affine_inverse()
+		var box := part.get_aabb().grow(1.1 / part.global_transform.basis.get_scale().x)
+		for h: float in [0.2, 1.4]:
+			var from := to_part * (ground * (at + Vector3(0, h, 0)))
+			if box.has_point(from) or box.has_point(to_part * eye) or box.intersects_segment(from, to_part * eye):
+				n += 1
+	return n
 
 
 func _empty_spot() -> void:
@@ -791,7 +819,11 @@ func let_go(job: Dictionary) -> void:
 	at_home.set_pose(p, "", 4.0)
 	var at: Vector3 = job.get("at", p.node.position)
 	for item: Dictionary in game.sim.state.home.items:
-		if item.id == Crabs.NOOK and game.home.things[int(item.uid)].position.distance_to(at) < 0.75:
+		if item.id != Crabs.NOOK or not game.home.things.has(int(item.uid)):
+			continue
+		var nook: Node3D = game.home.things[int(item.uid)]
+		# Held over it, or simply dropped on it as it looks on the screen.
+		if nook.position.distance_to(at) < 0.75 or game.screen_gap(nook.global_position + Vector3(0, 0.3, 0), game.hands.finger - Vector2(0, Hands.ABOVE * 0.8)) < 36.0:
 			rules.set_out(p.c, false)
 			at_home.remove(p)
 			game.home.pop(int(item.uid), 0.14)

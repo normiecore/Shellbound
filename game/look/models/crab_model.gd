@@ -257,6 +257,18 @@ func eye(i: int) -> Vector3:
 	return _eyes[i].global_position
 
 
+## Everything that hangs out over the ground: arms, claws and legs.
+func limbs() -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for arm: Array in _arms:
+		out.append_array(arm)
+	for claw in _claws:
+		out.append_array(claw.find_children("*", "MeshInstance3D", true, false))
+	for leg in _legs:
+		out.append_array([leg.thigh, leg.shin])
+	return out
+
+
 ## A point on the smaller claw, in its own space. The player rides down on it.
 func on_claw(at: Vector3) -> Vector3:
 	return _claws[0].global_transform * at

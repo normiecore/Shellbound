@@ -15,7 +15,7 @@ const HABITS := {
 	"pebble": {"where": "thing", "of": ["flat_stone", "path", "water_bowl", "pot"], "pose": "hide", "for": 16.0},
 	"dapple": {"where": "here", "pose": "nap", "for": 20.0},
 	"button": {"where": "here", "pose": "count", "for": 14.0, "prop": "beads"},
-	"reed": {"where": "on", "of": ["fence", "table", "bench", "pot", "flat_stone"], "pose": "proud", "for": 14.0},
+	"reed": {"where": "on", "of": ["fence", "table", "pot", "flat_stone"], "pose": "proud", "for": 14.0},
 	"mudpie": {"where": "here", "pose": "dig", "for": 7.0, "prop": "mound"},
 	"moss": {"where": "person", "when_doing": ["water"], "else": ["thing", ["water", "damp"]], "pose": "peer", "for": 8.0},
 	"straw": {"where": "here", "pose": "lean", "for": 14.0},

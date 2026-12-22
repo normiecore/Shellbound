@@ -57,6 +57,7 @@ func _initialize() -> void:
 		around(shore, place, shore.at, shore.can_walk, [])
 		person.reparent(root, false)
 		shore.free()
+	small_crabs()
 	print("Fit test: %s" % ("nothing goes through anything" if bad == 0 else "%d places where things go through each other" % bad))
 	quit(int(bad > 0))
 
@@ -238,3 +239,55 @@ func beside() -> void:
 				for work: String in ["", "water", "pick", "dig"]:
 					pose(work, 0.6)
 					check("beside %s, stage %d (%s)" % [id, stage, work], PlantModels.body(id, stage), Transform3D.IDENTITY, false)
+
+
+## Every small crab, at every age and in both big shells: it keeps to its own tile, clear of a person standing on the
+## next one or stepping onto it as it moves aside, and does not sink into what it climbs.
+func small_crabs() -> void:
+	var group := SmallCrabs.new()
+	root.add_child(group)
+	group.build(main.look, main.sim.crabs, func(t: Vector2i) -> Vector3: return Vector3(t.x, 0, t.y), func(_t: Vector2i) -> bool: return true, Callable())
+	var forms := [["little", ""], ["grown", ""], ["grand", "smooth"], ["grand", "ridged"]]
+	person.rotation = Vector3.ZERO
+	pose("", 0.6)
+	var tops := []
+	for id: String in objects():
+		if not SmallCrabs.HABITS.values().any(func(h: Dictionary) -> bool: return h.where == "on" and id in h.of):
+			continue
+		main.sim.state.home.items.append({"uid": 9000, "id": id})
+		var stand := Node3D.new()
+		var top := group.top_of(stand, 9000)
+		stand.free()
+		main.sim.state.home.items.pop_back()
+		if top != Vector3.INF:
+			tops.append([id, top])
+	for kind: String in main.sim.crabs.kinds:
+		for form: Array in forms:
+			var p := group.add({"uid": 1, "kind": kind, "age": form[0], "shell": form[1], "glaze": 0, "name": ""}, Vector2i.ZERO)
+			var where := "%s %s %s" % [kind, form[0], form[1]]
+			for turn in 4:
+				p.node.position = Vector3.ZERO
+				p.node.rotation.y = turn * PI / 4.0
+				p.node.force_update_transform()
+				var at := p.whole.global_transform
+				var box := at * p.whole.mesh.get_aabb()
+				var reach := maxf(maxf(-box.position.x, box.end.x), maxf(-box.position.z, box.end.z))
+				if turn == 0 and (reach > 0.60 or box.position.y < -0.08):
+					bad += 1
+					print("  %s crab reaches %.2f from its middle, %.2f down" % [where, reach, box.position.y])
+				person.position = Vector3(1, 0, 0)
+				person.force_update_transform()
+				check("next to a %s crab" % where, p.whole.mesh, at)
+			for top: Array in tops:
+				if SmallCrabs.HABITS[kind].where != "on" or top[0] not in SmallCrabs.HABITS[kind].of:
+					continue
+				p.node.position = top[1]
+				p.node.rotation.y = 0.0
+				p.node.force_update_transform()
+				var box := crossing(p.whole, ObjectModels.get_mesh(top[0]), Transform3D.IDENTITY)
+				if box.size.y > 0.12 * p.size() + 0.04:
+					bad += 1
+					print("  a %s crab sinks %.2f into the %s, %.2v in %s" % [where, box.size.y, top[0], top[1], box])
+			group.remove(p)
+	group.queue_free()
+	person.position = Vector3.ZERO
