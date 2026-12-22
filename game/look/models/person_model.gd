@@ -11,28 +11,39 @@ var _walk := 0.0
 
 
 func build(look: Look, coat := Color("f2b632"), trousers := Color("3f5672"), hat := "rain", hair := Color("5a3b33")) -> void:
-	var skin := Color("d9a07c")
+	var skin := Color("ecbd98")
 	var m := MeshKit.new(9)
 	m.surf(14, 9, func(u: float, v: float) -> Vector3:
 		var r := lerpf(0.17, 0.34, pow(v, 0.8))
 		return Vector3(cos(u * TAU) * r, 0.98 - v * 0.62, sin(u * TAU) * r * 0.85), coat, true)
-	m.ball(Vector3(0, 1.17, 0), Vector3(0.225, 0.235, 0.215), skin, 12, 9)
-	m.ball(Vector3(0, 1.24, -0.055), Vector3(0.262, 0.252, 0.235), hair, 12, 9)
+	# The head is bigger than life, so the face still reads on a phone. The glow value keeps it out of deep shade.
+	m.glow = -2.62
+	m.ball(Vector3(0, 1.24, 0), Vector3(0.315, 0.30, 0.29), skin, 18, 13)
+	m.ball(Vector3(0, 1.30, -0.075), Vector3(0.35, 0.33, 0.30), hair, 16, 11)
+	for i in 5:
+		m.ball(Vector3((i - 2) * 0.115, 1.435 - 0.024 * absf(i - 2), 0.215 - 0.03 * absf(i - 2)), Vector3(0.085, 0.07, 0.06), hair, 8, 6)
 	if hat == "rain":
-		for s: float in [-1.0, 1.0]:  # Bobbed hair under the brim.
-			m.ball(Vector3(s * 0.20, 1.10, 0.02), Vector3(0.085, 0.17, 0.14), hair, 9, 7)
-		m.ball(Vector3(0, 1.02, 0.02), Vector3(0.2, 0.06, 0.18), Color("d9694a"), 10, 5)
-		m.ball(Vector3(0, 1.33, -0.02), Vector3(0.27, 0.17, 0.26), coat, 14, 7)
-		m.surf(16, 2, func(u: float, v: float) -> Vector3:
-			var r := 0.24 + v * 0.17
-			return Vector3(cos(u * TAU) * r, 1.345 - v * 0.06, sin(u * TAU) * r), coat, true, false)
+		for s: float in [-1.0, 1.0]:
+			m.ball(Vector3(s * 0.30, 1.13, 0.0), Vector3(0.09, 0.15, 0.09), hair, 8, 6)
+		m.ball(Vector3(0, 1.49, -0.03), Vector3(0.36, 0.20, 0.34), coat, 18, 9)
+		m.surf(24, 3, func(u: float, v: float) -> Vector3:
+			var r := 0.33 + v * 0.155
+			return Vector3(cos(u * TAU) * r, 1.50 - v * 0.05 + 0.02 * sin(u * TAU * 3.0) * v, -0.02 + sin(u * TAU) * r),
+			func(_u: float, v: float, _p: Vector3) -> Color: return coat.darkened(0.10 * v), true, false)
+		m.surf(24, 1, func(u: float, v: float) -> Vector3: return Vector3(cos(u * TAU) * 0.352, 1.51 + v * 0.055, -0.025 + sin(u * TAU) * 0.335), Color("c9543f"), true, false)
 	else:
-		m.ball(Vector3(0, 1.39, -0.01), Vector3(0.27, 0.10, 0.27), Color("7a6a5c"), 12, 6)
-		m.ball(Vector3(0, 1.35, 0.2), Vector3(0.16, 0.03, 0.12), Color("6a5a4e"), 9, 5)
-		m.ball(Vector3(0, 1.04, 0.13), Vector3(0.16, 0.12, 0.11), Color("e8e2d6"), 9, 6, 0.06)
+		m.ball(Vector3(0, 1.53, -0.02), Vector3(0.37, 0.13, 0.36), Color("7a6a5c"), 14, 7)
+		m.ball(Vector3(0, 1.49, 0.27), Vector3(0.22, 0.035, 0.15), Color("6a5a4e"), 10, 5)
+		m.ball(Vector3(0, 1.06, 0.17), Vector3(0.22, 0.15, 0.15), Color("e8e2d6"), 10, 7, 0.06)
 	for s: float in [-1.0, 1.0]:
-		m.ball(Vector3(s * 0.085, 1.16, 0.205), Vector3(0.028, 0.038, 0.02), Color("2b2430"), 6, 5)
-		m.ball(Vector3(s * 0.14, 1.10, 0.18), Vector3(0.04, 0.025, 0.02), Color("e58a72"), 6, 4)
+		m.ball(Vector3(s * 0.115, 1.25, 0.272), Vector3(0.036, 0.052, 0.022), Color("2b2430"), 9, 7)
+		m.ball(Vector3(s * 0.115 - 0.012, 1.272, 0.292), 0.012, Color(1.3, 1.3, 1.25), 5, 4)
+		m.ball(Vector3(s * 0.19, 1.165, 0.225), Vector3(0.05, 0.030, 0.02), Color("ea8c74"), 8, 5)
+	if hat == "rain":
+		m.tube([Vector3(-0.045, 1.155, 0.285), Vector3(0, 1.137, 0.293), Vector3(0.045, 1.155, 0.285)], [0.009, 0.012, 0.009], Color("8f3f38"), 5, 5)
+	m.glow = 0.0
+	if hat == "rain":
+		m.tube([Vector3(-0.2, 0.98, 0.09), Vector3(0, 0.955, 0.2), Vector3(0.2, 0.98, 0.09)], [0.06, 0.07, 0.06], Color("c9543f"), 7, 8)
 	_torso = look.put(m, self)
 	for i in 4:
 		var s := -1.0 if i % 2 == 0 else 1.0

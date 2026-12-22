@@ -7,7 +7,7 @@ const SIZE := 1.5
 const FLOOR := -4.0 / SIZE  ## Sea floor under the crab.
 const THIGH := 4.3
 const SHIN := 5.2
-const RED := Color("d9694a")
+const RED := Color("e0714f")
 const PALE := Color("f3c9a0")
 const DARK := Color("a8443a")
 const HOMES := [Vector3(6.6, 0, 6.4), Vector3(-6.6, 0, 6.4), Vector3(7.8, 0, 1.6), Vector3(-7.8, 0, 1.6), Vector3(6.9, 0, -3.4), Vector3(-6.9, 0, -3.4)]
@@ -91,25 +91,35 @@ func _build_shell() -> void:
 		var ph := u * TAU
 		var rib := 1.0 + 0.035 * sin(th * 9.0) * k + 0.05 * maxf(0.0, cos(ph - 0.6)) * sin(th * 4.5)
 		var out := e1 * cos(th) + e2 * sin(th)
-		var p := apex - axis * 9.2 * k + out * 2.35 * k + (out * cos(ph) * 2.75 + axis * sin(ph) * 2.95) * k * rib
+		var p := apex - axis * 9.2 * k + out * 2.35 * k + (out * cos(ph) * 2.75 + axis * sin(ph) * 2.95) * k * rib * (1.0 - 0.60 * smoothstep(0.955, 1.0, v))  # Draws in behind the lip.
 		p.y = minf(p.y, 5.6 + (p.y - 5.6) * 0.15)
 		return p,
 		func(u: float, v: float, p: Vector3) -> Color:
 			var th := v * turns * TAU
-			var streak := 0.5 + 0.5 * sin(u * TAU * 2.0 + 0.8 * sin(th * 2.0))
-			var band := 0.5 + 0.5 * sin(th * 4.5 + sin(u * TAU) * 1.6)
-			var c := Color("ecd2b0").lerp(Color("c17a62"), smoothstep(0.45, 0.85, band) * 0.85)
-			c = c.lerp(Color("7f9f9c"), smoothstep(0.7, 1.0, streak) * 0.5)
-			return c.lerp(Color("5f7f6a"), smoothstep(1.8, 0.2, p.y) * 0.75), true)
-	# A thick rolled lip hides where the body meets the shell.
+			var ph := u * TAU
+			var out := cos(ph)  # 1 on the widest part of each whorl.
+			var c := Color("f3dfc0").lerp(Color("e6b58c"), 0.5 + 0.5 * sin(th * 4.5 + 0.7 * sin(ph)))
+			c = c.lerp(Color("b4513f"), smoothstep(0.10, 0.22, 0.30 - absf(out - 0.45)) * (0.80 + 0.2 * sin(th * 9.0)))  # A russet band along the spiral.
+			c = c.lerp(Color("4f8d8c"), smoothstep(0.06, 0.12, 0.17 - absf(out + 0.35)) * 0.85)  # And a sea green one beneath it.
+			c = c.lerp(Color("5d3b46"), smoothstep(-0.80, -0.99, out) * 0.6)
+			return c.lerp(Color("5f7f6c"), smoothstep(1.8, 0.4, p.y) * 0.75), true)
+	# The lip is a full ring, and a dome joins it to the spiral, so the sea never shows through from any side.
 	var ring := []
 	var radii := []
-	for i in 17:
-		var t := (i - 8) / 8.0 * 2.75
-		ring.append(Vector3(sin(t) * 3.3, 3.1 + cos(t) * 2.2, 3.0 - 0.35 * cos(t)))
-		radii.append(0.70 if i % 16 else 0.4)
-	m.tube(ring, radii, func(u: float, v: float, _p: Vector3) -> Color:
-		return Color("fbdccb").lerp(Color("e8967f"), (0.5 + 0.5 * sin(u * TAU)) * (0.7 + 0.3 * sin(v * 60.0))), 10, 44)
+	for i in 33:
+		var t := (i - 16) / 16.0 * PI
+		ring.append(Vector3(sin(t) * 3.35, 3.1 + cos(t) * 2.25, 3.05 - 0.3 * cos(t)))
+		radii.append(lerpf(0.72, 0.5, smoothstep(1.9, 2.9, absf(t))))
+	m.tube(ring, radii, func(u: float, _v: float, _p: Vector3) -> Color:
+		return Color("fbe6d4").lerp(Color("e58f78"), smoothstep(0.1, 0.9, 0.5 + 0.5 * sin(u * TAU))), 9, 56)
+	m.surf(32, 14, func(u: float, v: float) -> Vector3:
+		var a := u * TAU
+		var k := v * PI * 0.5
+		var r := pow(cos(k), 0.75)
+		return Vector3(sin(a) * 3.55 * r + 0.35 * v, 3.1 + cos(a) * 2.4 * r + 0.2 * v, 2.95 - 0.3 * cos(a) * r - 5.2 * sin(k)),
+		func(_u: float, v: float, p: Vector3) -> Color:
+			var c := Color("f3dfc0").lerp(Color("e6b58c"), 0.5 + 0.5 * sin(v * 15.0))
+			return c.lerp(Color("b4513f"), smoothstep(0.55, 0.25, absf(p.y - 3.9)) * 0.75).lerp(Color("5f7f6c"), smoothstep(1.8, 0.4, p.y) * 0.75), true)
 	m.ball(Vector3(0, 3.0, 2.3), Vector3(3.2, 2.1, 0.9), Color("5b3440"), 16, 8)
 	for i in 34:
 		var a := m.rng.randf() * TAU

@@ -19,7 +19,7 @@ func _initialize() -> void:
 	Engine.time_scale = 2.0 if pictures else 12.0
 	Engine.max_fps = 0
 	main = (load("res://main.tscn") as PackedScene).instantiate()
-	main.save_file = SaveFile.new("user://play_test.json")
+	main.save_file = SaveFile.new("user://play_test_%d.json" % OS.get_process_id())
 	main.save_file.erase()
 	root.add_child(main)
 	sim = main.sim
@@ -64,6 +64,7 @@ func first_visit() -> void:
 	await until(func() -> bool: return main._approach <= 0.0, "the crab walks in to the beach", 90.0)
 	await wait(2.0)
 	await picture("landed")
+	await camera_moves()
 	await go_ashore()
 	await gather()
 	await go_home()
@@ -71,6 +72,37 @@ func first_visit() -> void:
 	await plant_all()
 	await visit_crab(true)
 	print("After visit 1: ", summary())
+
+
+## Turns, zooms, twists and slides the camera with one and two fingers, and checks it always comes back.
+func camera_moves() -> void:
+	var v: View = main.view
+	var where: Vector2i = main.walker.tile
+	await drag(Vector2(120, 380), Vector2(270, 380))
+	check(v.turn < -0.8, "one finger dragged right turns the view (%.2f)" % v.turn)
+	await wait(0.6)
+	check(button("Centre") != null, "a Centre button appears once the view has moved")
+	await press("Centre")
+	check(v.turn == 0.0 and button("Centre") == null, "Centre puts the view back")
+	await two_fingers(Vector2(150, 420), Vector2(240, 420), Vector2(110, 420), Vector2(280, 420))
+	check(v.zoom < 0.65, "fingers apart comes closer (%.2f)" % v.zoom)
+	check(absf(v.turn) < 0.02, "a straight pinch does not turn the view")
+	await two_fingers(Vector2(135, 420), Vector2(255, 420), Vector2(195, 360), Vector2(195, 480))
+	check(v.turn > 1.2, "twisting clockwise turns the scene clockwise (%.2f)" % v.turn)
+	await press("Centre")
+	await two_fingers(Vector2(150, 380), Vector2(240, 380), Vector2(150, 480), Vector2(240, 480))
+	check(v.slide.length() > 1.5 and absf(v.zoom - 1.0) < 0.02 and absf(v.turn) < 0.02, "two fingers together slide the view and nothing else (%s)" % v.slide)
+	await press("Centre")
+	for i in 3:
+		await two_fingers(Vector2(80, 420), Vector2(310, 420), Vector2(180, 420), Vector2(210, 420))
+	check(main.mode == main.Mode.LOOKING, "pinching right in steps back to see the whole crab")
+	for i in 3:
+		await two_fingers(Vector2(180, 420), Vector2(210, 420), Vector2(80, 420), Vector2(310, 420))
+	check(main.mode == main.Mode.HOME, "fingers apart comes back to the garden")
+	check(main.walker.tile == where, "none of that made the player walk")
+	if button("Centre"):
+		await press("Centre")
+	await wait(1.0)
 
 
 func later_visit(evening: int) -> void:
@@ -103,7 +135,7 @@ func reload() -> void:
 	await process_frame
 	await process_frame
 	main = (load("res://main.tscn") as PackedScene).instantiate()
-	main.save_file = SaveFile.new("user://play_test.json")
+	main.save_file = SaveFile.new("user://play_test_%d.json" % OS.get_process_id())
 	root.add_child(main)
 	sim = main.sim
 	await until(func() -> bool: return main.mode == main.Mode.HOME, "the saved home opens")
@@ -147,7 +179,8 @@ func gather() -> void:
 				break
 			var middle := Vector2(195, 480)
 			var way: Vector2 = (middle - at.call()).limit_length(180)
-			await drag(middle - way * 0.5, middle + way * 0.5)
+			var side := Vector2(40, 0)
+			await two_fingers(middle - way * 0.5 - side, middle - way * 0.5 + side, middle + way * 0.5 - side, middle + way * 0.5 + side)
 			await wait(1.0)
 		await tap_at(at.call())
 		await until(func() -> bool: return spots[i].taken, "picking up %s at %s %s" % [spots[i].kind, main.shore.place, main.shore.pickup_tile(i)], 22.0)
@@ -175,7 +208,8 @@ func look_round() -> void:
 		for i in 8:
 			if in_view(at.call()):
 				break
-			await drag(Vector2(195, 560), Vector2(195, 380))
+			var way: Vector2 = (Vector2(195, 480) - at.call()).limit_length(180)
+			await two_fingers(Vector2(155, 480) - way * 0.5, Vector2(235, 480) - way * 0.5, Vector2(155, 480) + way * 0.5, Vector2(235, 480) + way * 0.5)
 			await wait(1.0)
 		await tap_at(at.call())
 		await until(func() -> bool: return "s_teapot" in sim.state.secrets, "digging up the teapot", 25.0)
@@ -191,8 +225,10 @@ func tend_all() -> void:
 		if not gift and not sim.can_care(plant):
 			continue
 		await show_tile(Sim.tile_of(plant))
-		await tap_at(on_screen(main.home.global_transform * main.home.tile_middle(Sim.tile_of(plant)) + Vector3(0, 0.1, 0)))
-		await until(func() -> bool: return not sim.has_gift(plant, now) if gift else not sim.can_care(plant), "tending the %s at %s" % [plant.id, Sim.tile_of(plant)], 15.0)
+		var spot := on_screen(main.home.global_transform * main.home.tile_middle(Sim.tile_of(plant)) + Vector3(0, 0.1, 0))
+		var aim := "aimed at %s, tile there %s, touches %s" % [spot.round(), main.home.tile_under(main.view.project_ray_origin(spot), main.view.project_ray_normal(spot)), main._touches]
+		await tap_at(spot)
+		await until(func() -> bool: return not sim.has_gift(plant, now) if gift else not sim.can_care(plant), "tending the %s at %s, %s" % [plant.id, Sim.tile_of(plant), aim], 15.0)
 		await wait(0.8)
 
 
@@ -241,7 +277,10 @@ func plant_all() -> void:
 
 
 func visit_crab(suggest: bool) -> void:
-	await tap_at(on_screen(main.crab.eyes_position()))
+	if button("Centre"):
+		await press("Centre")
+		await wait(1.5)
+	await tap_at(on_screen(main.crab.eyes_position()).clamp(Vector2(20, 120), Vector2(370, 720)))  # One eye can be just past the edge.
 	await until(func() -> bool: return main.mode == main.Mode.CRAB and main.hud.is_open(), "tapping its eyes brings you to the crab", 20.0)
 	await wait(1.5)
 	await picture("crab")
@@ -261,9 +300,11 @@ func visit_crab(suggest: bool) -> void:
 
 func show_tile(tile: Vector2i) -> void:
 	for i in 6:
-		if in_view(on_screen(main.home.global_transform * main.home.tile_middle(tile))):
+		var at := on_screen(main.home.global_transform * main.home.tile_middle(tile))
+		if in_view(at):
 			return
-		await drag(Vector2(195, 420), Vector2(195, 560 if tile.y < 0 else 280))
+		var way := (Vector2(195, 440) - at).limit_length(180)
+		await two_fingers(Vector2(155, 440) - way * 0.5, Vector2(235, 440) - way * 0.5, Vector2(155, 440) + way * 0.5, Vector2(235, 440) + way * 0.5)
 		await wait(1.0)
 
 
@@ -278,8 +319,9 @@ func on_screen(world: Vector3) -> Vector2:
 	return main.view.unproject_position(world)
 
 
-func touch(at: Vector2, down: bool) -> void:
+func touch(at: Vector2, down: bool, finger := 0) -> void:
 	var e := InputEventScreenTouch.new()
+	e.index = finger
 	e.position = root.get_final_transform() * at
 	e.pressed = down
 	Input.parse_input_event(e)
@@ -287,27 +329,45 @@ func touch(at: Vector2, down: bool) -> void:
 
 
 func tap_at(at: Vector2) -> void:
-	check(Rect2(0, 0, 390, 844).has_point(at), "a tap at %s is on the screen (%s)" % [at.round(), main.mode])
+	check(Rect2(0, 0, 390, 844).has_point(at), "a tap at %s is on the screen (mode %s, view %s, slide %s, person %s)" % [at.round(), main.mode, main.view.shot, main.view.slide, main.walker.tile])
 	touch(at, true)
 	await process_frame
 	touch(at, false)
 	await process_frame
 
 
+func slide_to(at: Vector2, from: Vector2, finger := 0) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = finger
+	e.position = root.get_final_transform() * at
+	e.relative = root.get_final_transform().basis_xform(at - from)
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+
 func drag(from: Vector2, to: Vector2) -> void:
 	touch(from, true)
-	var last := from
 	for i in 6:
 		await process_frame
-		var e := InputEventScreenDrag.new()
-		var at := from.lerp(to, (i + 1) / 6.0)
-		e.position = root.get_final_transform() * at
-		e.relative = root.get_final_transform().basis_xform(at - last)
-		last = at
-		Input.parse_input_event(e)
-		Input.flush_buffered_events()
+		slide_to(from.lerp(to, (i + 1) / 6.0), from.lerp(to, i / 6.0))
 	touch(to, false)
 	await process_frame
+
+
+func two_fingers(from_a: Vector2, from_b: Vector2, to_a: Vector2, to_b: Vector2) -> void:
+	touch(from_a, true, 0)
+	await process_frame
+	touch(from_b, true, 1)
+	await process_frame
+	slide_to(from_a, from_a, 0)
+	for i in 12:
+		await process_frame
+		slide_to(from_a.lerp(to_a, (i + 1) / 12.0), from_a.lerp(to_a, i / 12.0), 0)
+		slide_to(from_b.lerp(to_b, (i + 1) / 12.0), from_b.lerp(to_b, i / 12.0), 1)
+	touch(to_b, false, 1)
+	await process_frame
+	touch(to_a, false, 0)
+	await wait(0.4)
 
 
 func buttons(from: Node = main.hud) -> Array[Button]:
@@ -375,7 +435,7 @@ func until(done: Callable, what: String, limit := 20.0) -> void:
 			return
 		await process_frame
 		left -= root.get_process_delta_time()
-	failures.append(what + " (gave up after %d seconds, toast: %s)" % [limit, main.hud.toast_text()])
+	failures.append(what + " (gave up after %d seconds, toast: %s, mode %s, view %s, panel %s, at %s doing \"%s\", walking %s, whale %.1f)" % [limit, main.hud.toast_text(), main.mode, main.view.shot, main.hud.is_open(), main.walker.tile, main.person.action, main.walker.is_moving() if main.walker.has_method("is_moving") else "?", main._whale_t])
 
 
 func news_marks() -> Array:

@@ -108,11 +108,23 @@ static func cottage(m: MeshKit, p: Vector3, yaw: float, wall: Color, roof: Color
 static func boat(m: MeshKit, p: Vector3, yaw: float, c: Color) -> void:
 	var before := m.xf
 	m.xf = before * Transform3D(Basis(Vector3.UP, yaw), p)
-	m.surf(12, 6, func(u: float, v: float) -> Vector3:
-		var ends := absf(u - 0.5) * 2.0
-		var w := 0.7 * pow(maxf(0.0, 1.0 - pow(ends, 2.6)), 0.6)
-		return Vector3(sin((v - 0.5) * PI) * w, 0.5 - cos((v - 0.5) * PI) * 0.62 + 0.3 * pow(ends, 3.0), (u - 0.5) * 3.2),
-		func(_u: float, v: float, _p: Vector3) -> Color: return Color("f3ead8") if absf(v - 0.5) > 0.36 else c, false, false)
+	# An outside and an inside, a plank's thickness apart.
+	for inner in [false, true]:
+		var from := m.points.size()
+		var first := m.indices.size()
+		var thin := 0.90 if inner else 1.0
+		m.surf(12, 6, func(u: float, v: float) -> Vector3:
+			var ends := absf(u - 0.5) * 2.0
+			var w := 0.7 * pow(maxf(0.0, 1.0 - pow(ends, 2.6)), 0.6)
+			return Vector3(sin((v - 0.5) * PI) * w * thin, 0.5 - cos((v - 0.5) * PI) * 0.62 * thin + 0.3 * pow(ends, 3.0), (u - 0.5) * 3.2 * lerpf(1.0, thin, 0.4)),
+			func(_u: float, v: float, _p: Vector3) -> Color: return Color("f3ead8") if absf(v - 0.5) > 0.36 and not inner else c, false, true)
+		if inner:
+			for i in range(from, m.normals.size()):
+				m.normals[i] = -m.normals[i]
+			for i in range(first, m.indices.size(), 3):
+				var swap := m.indices[i + 1]
+				m.indices[i + 1] = m.indices[i + 2]
+				m.indices[i + 2] = swap
 	for z: float in [-0.6, 0.5]:
 		m.box(Vector3(0, 0.34, z), Vector3(1.1, 0.07, 0.3), Color("a98a66"))
 	m.xf = before

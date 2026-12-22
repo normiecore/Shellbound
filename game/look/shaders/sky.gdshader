@@ -1,8 +1,9 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
+render_mode unshaded, cull_disabled, shadows_disabled;
 
 global uniform vec3 g_light;
 global uniform vec3 g_top;
+global uniform vec3 g_deep;
 global uniform vec3 g_horizon;
 global uniform vec3 g_cloud;
 global uniform vec3 g_sun;
@@ -20,6 +21,11 @@ float hash(vec2 p) {
 
 void fragment() {
 	vec3 e = normalize(dir);
+	if (e.y < -0.09) {  // Seen through the water: the sea floor, a flat colour.
+		vec3 floor_col = mix(g_deep, g_light * vec3(0.75, 0.7, 0.55), 0.12);
+		if (!OUTPUT_IS_SRGB) floor_col = mix(pow((floor_col + 0.055) / 1.055, vec3(2.4)), floor_col / 12.92, lessThan(floor_col, vec3(0.04045)));
+		ALBEDO = floor_col;
+	} else {
 	vec2 az = vec2(atan(e.x, e.z), e.y);
 	vec3 a = texture(brush, vec2(az.x * 0.55 + TIME * 0.0015, e.y * 1.1)).rgb;
 	vec3 b = texture(brush, vec2(az.x * 1.27 - TIME * 0.001, e.y * 3.2)).rgb;
@@ -39,4 +45,5 @@ void fragment() {
 	col = max(col, 0.0);
 	if (!OUTPUT_IS_SRGB) col = mix(pow((col + 0.055) / 1.055, vec3(2.4)), col / 12.92, lessThan(col, vec3(0.04045)));
 	ALBEDO = col;
+	}
 }

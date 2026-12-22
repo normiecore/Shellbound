@@ -34,7 +34,6 @@ renderer/rendering_method.web="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 lights_and_shadows/directional_shadow/size=2048
 lights_and_shadows/directional_shadow/size.mobile=2048
-anti_aliasing/quality/msaa_3d=1
 
 [shader_globals]
 
@@ -81,4 +80,8 @@ g_whale={
 g_fog={
 "type": "vec2",
 "value": Vector2(40, 0.01)
+}
+g_tone={
+"type": "vec4",
+"value": Vector4(1, 0.92, 0.35, 0.95)
 }

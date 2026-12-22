@@ -1,22 +1,38 @@
 class_name View
 extends Camera3D
-## The camera. Each way of looking has its own angle; moving between them is always a slow glide.
+## The camera. It circles a point, usually the player. Each scene has its own starting angle, and the player can turn,
+## tilt, zoom and slide it from there. All movement is eased.
 
-## yaw is measured from the way the crab (or the landing) faces. `lift` aims above the middle, to let more sky in.
+## `yaw` is measured from the way the crab (or the landing) faces. `lift` aims above the middle, to let more sky in.
 const SHOTS := {
-	"home": {"yaw": -0.56, "pitch": 0.57, "distance": 26.0, "fov": 45.0, "lift": 1.7},
-	"wake": {"yaw": -0.40, "pitch": 0.72, "distance": 15.0, "fov": 40.0, "lift": 0.8},
+	"home": {"yaw": -0.95, "pitch": 0.58, "distance": 21.0, "fov": 45.0, "lift": 0.6},
+	"wake": {"yaw": -0.95, "pitch": 0.62, "distance": 14.0, "fov": 42.0, "lift": 0.8},
 	"crab": {"yaw": -0.42, "pitch": 0.20, "distance": 27.0, "fov": 40.0, "lift": -2.0},
-	"look": {"yaw": -0.72, "pitch": 0.13, "distance": 66.0, "fov": 44.0, "lift": 6.0},
+	"look": {"yaw": -0.95, "pitch": 0.16, "distance": 60.0, "fov": 44.0, "lift": 5.0},
 	"whale": {"yaw": -0.56, "pitch": 0.10, "distance": 34.0, "fov": 58.0, "lift": 11.0},
-	"shore": {"yaw": PI + 0.22, "pitch": 0.42, "distance": 23.0, "fov": 44.0, "lift": 3.2},
+	"shore": {"yaw": -1.0, "pitch": 0.46, "distance": 17.0, "fov": 46.0, "lift": 1.2},
+}
+## How far each scene lets the player go: nearest and furthest zoom, lowest and highest angle, and how far to slide.
+const LIMITS := {
+	"home": [0.34, 1.7, 0.16, 1.35, 8.0],
+	"wake": [0.5, 1.6, 0.16, 1.35, 5.0],
+	"look": [0.55, 1.5, 0.05, 1.2, 0.0],
+	"shore": [0.36, 1.6, 0.16, 1.35, 12.0],
 }
 
 var shot := "home"
-var orbit := Vector2.ZERO  ## Drag, in radians. Only used when looking out.
-var focus_distance := 27.0
+var turn := 0.0  ## Radians round from the starting angle.
+var tilt := 0.0
+var zoom := 1.0
+var slide := Vector3.ZERO  ## Metres along the ground from the point being circled.
+var focus_distance := 21.0
+var light_yaw := 0.0  ## The scene's own angle, without the player's turning, so that shadows stay put.
+var keep_out := Vector4.ZERO  ## A ball the camera may not enter: middle and radius.
+var ground := Callable()  ## Height of the ground under a point.
 var _yaw := 0.0
 var _now := {}
+var _hand := {"turn": 0.0, "tilt": 0.0, "zoom": 1.0}
+var _slide := Vector3.ZERO
 var _focus := Vector3.ZERO
 var _fresh := true
 
@@ -25,27 +41,97 @@ func cut() -> void:
 	_fresh = true
 
 
-## `base_yaw` is which way the crab or landing faces, `focus` the point to keep in view.
+## The player's own hand on the camera ------------------------------------------------------------------------------
+
+
+func can_move() -> bool:
+	return LIMITS.has(shot)
+
+
+## One finger: the near side of the scene follows it.
+func spin(by: Vector2) -> void:
+	turn -= by.x * 0.0085
+	tilt += by.y * 0.006
+	var limit: Array = LIMITS[shot]
+	tilt = clampf(tilt, limit[2] - SHOTS[shot].pitch, limit[3] - SHOTS[shot].pitch)
+
+
+func twist(angle: float) -> void:
+	turn += angle
+
+
+## Returns how far past the end of the zoom the player is pulling: below 1 is closer, above 1 is further.
+func pinch(factor: float) -> float:
+	var want := zoom * factor
+	zoom = clampf(want, LIMITS[shot][0], LIMITS[shot][1])
+	return want / zoom
+
+
+## Two fingers: the ground follows them.
+func drag(by: Vector2) -> void:
+	var metres := 2.0 * focus_distance * tan(deg_to_rad(fov) * 0.5) / get_viewport().get_visible_rect().size.y
+	var yaw := global_rotation.y
+	var right := Vector3(cos(yaw), 0, -sin(yaw))
+	var ahead := Vector3(-sin(yaw), 0, -cos(yaw))
+	slide += (-right * by.x + ahead * by.y / maxf(sin(-global_rotation.x), 0.4)) * metres
+	slide = slide.limit_length(LIMITS[shot][4])
+
+
+func recentre() -> void:
+	turn = wrapf(turn, -PI, PI)
+	_hand.turn = wrapf(_hand.turn, turn - PI, turn + PI)
+	turn = 0.0
+	tilt = 0.0
+	zoom = 1.0
+	slide = Vector3.ZERO
+
+
+func moved() -> bool:
+	return can_move() and (absf(wrapf(turn, -PI, PI)) > 0.5 or absf(tilt) > 0.35 or absf(zoom - 1.0) > 0.35 or slide.length() > 2.0)
+
+
+## Every frame --------------------------------------------------------------------------------------------------------
+
+
+## `base_yaw` is which way the crab or landing faces, `focus` the point to circle.
 func follow(dt: float, base_yaw: float, focus: Vector3) -> void:
 	var want: Dictionary = SHOTS[shot]
 	if _fresh:
 		_now = want.duplicate()
 	var k := 1.0 if _fresh else 1.0 - exp(-dt * 2.2)
+	var quick := 1.0 if _fresh else 1.0 - exp(-dt * 14.0)
 	for key: String in want:
 		_now[key] = lerp_angle(_now[key], want[key], k) if key == "yaw" else lerpf(_now[key], want[key], k)
+	for key: String in _hand:
+		_hand[key] = lerpf(_hand[key], get(key), quick)
+	_slide = _slide.lerp(slide, quick)
 	_yaw = base_yaw if _fresh else lerp_angle(_yaw, base_yaw, 1.0 - exp(-dt * 3.0))
 	_focus = focus if _fresh else _focus.lerp(focus, 1.0 - exp(-dt * 4.0))
 	_fresh = false
-	if shot != "look":
-		orbit = orbit.lerp(Vector2.ZERO, k)
-	# On a wide window, step back a little less so things stay a sensible size.
 	fov = _now.fov
-	focus_distance = _now.distance
-	var yaw: float = _yaw + _now.yaw + orbit.x
-	var pitch := clampf(_now.pitch + orbit.y, 0.03, 1.2)
-	position = _focus + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * focus_distance
-	position.y = maxf(position.y, 1.2)
-	look_at(_focus + Vector3(0, _now.lift, 0))
+	light_yaw = _yaw - 0.95
+	var yaw: float = _yaw + _now.yaw + _hand.turn
+	var pitch := clampf(_now.pitch + _hand.tilt, 0.03, 1.4)
+	var middle := _focus + _slide
+	var way := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+	focus_distance = _clear_distance(middle, way, _now.distance * _hand.zoom)
+	position = middle + way * focus_distance
+	var floor_height: float = ground.call(position) if ground.is_valid() else 0.0
+	position.y = maxf(position.y, floor_height + 1.2)
+	look_at(middle + Vector3(0, _now.lift * minf(_hand.zoom, 1.0), 0))
+
+
+## Comes in closer when the crab's body would be in the way.
+func _clear_distance(from: Vector3, way: Vector3, far: float) -> float:
+	if keep_out.w <= 0.0:
+		return far
+	var to := Vector3(keep_out.x, keep_out.y, keep_out.z) - from
+	var along := to.dot(way)
+	var gap2 := to.length_squared() - along * along
+	if along <= 0.0 or gap2 >= keep_out.w * keep_out.w or to.length() <= keep_out.w:
+		return far
+	var hit := along - sqrt(keep_out.w * keep_out.w - gap2)
+	return minf(far, maxf(hit, 5.0))
 
 
 func settled() -> bool:

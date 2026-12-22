@@ -26,7 +26,7 @@ func _initialize() -> void:
 	quit()
 
 
-func _furnish(main: Node) -> void:
+static func furnish(main: Node) -> void:
 	var sim: Sim = main.sim
 	var now: float = main.clock.now()
 	if sim.seen("water"):
@@ -58,7 +58,7 @@ func _set_up(main: Node, shot: String) -> void:
 	main.hud.close()
 	if parts[0] == "wake":
 		return
-	_furnish(main)
+	furnish(main)
 	main.home.refresh()
 	main.home.show_animals()
 	if main.shore:
@@ -81,7 +81,7 @@ func _set_up(main: Node, shot: String) -> void:
 		"terrace":
 			main.sim.state.home.terraces = ["terrace_1", "terrace_2"]
 			main.home.open_terrace("terrace_2")
-			main._pan = 1.0
+			main.walker.enter(Vector2i(2, -2), main.home.tile_middle, main._open_at_home)
 		"beach", "river", "cove":
 			main.sim.state.crab.place = {"beach": "long_sand", "river": "river_mouth", "cove": "washing_cove"}[parts[0]]
 			main.sim.state.crab.whims = {}
@@ -95,4 +95,11 @@ func _set_up(main: Node, shot: String) -> void:
 				main.person.position = main.shore.at(Vector2i(7, 8))
 				main.walker.tile = Vector2i(7, 8)
 	main._page = 0.0
+	main.view.recentre()
+	for p: String in parts:  # t90 turns the camera 90 degrees, z50 halves the distance.
+		if p.length() > 1 and p.substr(1).is_valid_int():
+			if p[0] == "t":
+				main.view.turn = deg_to_rad(p.substr(1).to_int())
+			elif p[0] == "z":
+				main.view.zoom = p.substr(1).to_int() / 100.0
 	main.view.cut()

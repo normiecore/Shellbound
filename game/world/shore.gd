@@ -87,7 +87,7 @@ var pickup_nodes: Array[Node3D] = []
 var _look: Look
 var _blocked := {}
 var _lamp_glow: MeshInstance3D
-var _tall: MeshKit  ## Trees and houses, which thin out when they are in front of the player.
+var _tall: MeshKit  ## Trees and houses, which sink out of the way when they are in front of the player.
 var _ring: Node3D
 
 
@@ -166,7 +166,17 @@ func _ground(m: MeshKit) -> void:
 
 func _block(m: MeshKit, x: int, y: int, draw: Callable, size: float) -> void:
 	_blocked[Vector2i(x, y)] = true
-	draw.call(m, at(Vector2i(x, y)), size)
+	var here := at(Vector2i(x, y))
+	draw.call(m, here, size)
+	_stands(m, here)
+
+
+## Everything drawn into `m` since the last call belongs to something standing here.
+func _stands(m: MeshKit, here: Vector3) -> void:
+	var from := m.anchors.size()
+	m.anchors.resize(m.points.size())
+	for i in range(from, m.points.size()):
+		m.anchors[i] = Vector2(here.x, here.z)
 
 
 func _scatter(m: MeshKit, count: int, low: int, draw: Callable) -> void:
@@ -220,6 +230,7 @@ func _dress_washing_cove(m: MeshKit) -> void:
 			for dy in range(-1, 2):
 				_blocked[Vector2i(h[0] + dx, h[1] + dy)] = true
 		Scenery.cottage(_tall, at(Vector2i(h[0], h[1])), h[2], h[3], h[4])
+		_stands(_tall, at(Vector2i(h[0], h[1])))
 	# Washing between two houses. Nobody is ever seen putting it out.
 	var a := at(Vector2i(4, 8)) + Vector3(0, 1.8, 0)
 	var b := at(Vector2i(8, 8)) + Vector3(0, 2.0, 0)
@@ -233,10 +244,11 @@ func _dress_washing_cove(m: MeshKit) -> void:
 	for c: Array in cloths:
 		_tall.surf(4, 6, func(u: float, v: float) -> Vector3: return line.call(c[0] + u * c[1]) + Vector3(0, -v * c[2], 0.04 * sin(u * 9.0) * v), c[3], false, false,
 				func(_u: float, v: float) -> float: return v * v * 0.10)
+	_stands(_tall, Vector3(10000, 0, 0))  # The washing never moves aside.
 	Scenery.boat(m, at(Vector2i(12, 11)) + Vector3(0, 0.05, 0), 0.7, Color("3d7f8c"))
 	_blocked[Vector2i(12, 11)] = true
-	Scenery.boat(m, Vector3(-3.4, -0.25, 6.4), 0.2, Color("c9533c"))
-	Scenery.boat(m, Vector3(4.2, -0.25, 6.9), -0.5, Color("e8c069"))
+	Scenery.boat(m, Vector3(-3.4, 0.2, 6.4), 0.2, Color("c9533c"))
+	Scenery.boat(m, Vector3(4.2, 0.2, 6.9), -0.5, Color("e8c069"))
 	for p: Array in [[4, 11, 0.8], [15, 11, 1.2], [1, 11, 1.0]]:
 		_block(m, p[0], p[1], Scenery.rock, p[2])
 	_scatter(m, 46, 2, func(p: Vector3) -> void: m.tuft(p, 7, 0.45, Color("6f9a50"), Color("c6db86"), 0.04))

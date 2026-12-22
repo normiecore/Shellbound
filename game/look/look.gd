@@ -7,25 +7,36 @@ enum { TOP, HORIZON, LIGHT, SHADE, SEA, DEEP, CLOUD }
 
 ## Seven colours at each time of day: high sky, horizon, light, shade, shallow sea, deep sea, cloud.
 const PALETTES := {
-	"dawn": ["7ea6bd", "f8d5b4", "ffe6c6", "8f86ab", "93c9c0", "3d7a8a", "fdeadb"],
-	"day": ["4c98c8", "d8ecee", "fff6de", "8098be", "78cbc8", "2478ac", "fffaf0"],
-	"dusk": ["5b6da6", "f9ad78", "ffc690", "75639a", "a9a7a6", "3a5686", "fbc2a0"],
-	"night": ["18264f", "456292", "a6bbe6", "44558a", "437a98", "17335f", "4c6094"],
+	"dawn": ["6a94bc", "f4d8bc", "ffe8cc", "7480a4", "4c8c90", "16485c", "fff1e2"],
+	"day": ["4a8cbc", "cfe2e4", "fff6e4", "66789c", "2f7f88", "0b3f55", "fdf8ec"],
+	"dusk": ["505c98", "f0b488", "ffd09c", "645c8c", "557c84", "16344f", "f4d0b0"],
+	"night": ["101830", "26384f", "90a0c4", "2c3450", "204858", "08182c", "36485c"],
 }
 ## The light blends between these hours of the player's own day.
 const HOURS := [[0.0, "night"], [4.6, "night"], [6.0, "dawn"], [8.5, "day"], [16.0, "day"], [18.3, "dusk"], [19.4, "dusk"],
 	[20.6, "night"], [24.0, "night"]]
 const HOUR_OF := {"dawn": 6.4, "day": 12.0, "dusk": 18.8, "night": 22.5}
 const SEA_HALF := 190.0
+## Shadow depth, colour strength in light, dark edges, colour strength in shade.
+const TONE := Vector4(1.0, 0.92, 0.35, 0.95)
+const TONE_NIGHT := Vector4(0.76, 1.0, 0.15, 1.0)
+## Pixels drawn per point of screen. The first is used if the phone keeps up. Menus are always drawn at full sharpness.
+const SHARPNESS := [2.0, 1.75, 1.5]
 
 var paint := ShaderMaterial.new()
-var tall := ShaderMaterial.new()  ## The same paint, for things ashore that must not hide the player.
+var land := ShaderMaterial.new()  ## The same paint, for the island, with tree shadows from a picture.
+var tall := ShaderMaterial.new()  ## The same paint, for things ashore that sink away when they hide the player.
 var water := ShaderMaterial.new()
-var post := ShaderMaterial.new()
+var stage := SubViewport.new()  ## The world is drawn into this picture. The camera lives in it.
+var finish := ShaderMaterial.new()
 var brush: Texture2D
 var night := 0.0
 var _dusk := 0.0
 var _sun := DirectionalLight3D.new()
+var _far_sun := DirectionalLight3D.new()  ## The same light without shadows. Things under the main one are drawn twice, so the island uses this.
+var _sharp := 0
+var _slow := 0.0
+var _settle := 6.0
 var _sky := MeshInstance3D.new()
 var _sea := MeshInstance3D.new()
 var _page := ColorRect.new()
@@ -34,13 +45,14 @@ var _whale_paint: ShaderMaterial
 
 func _ready() -> void:
 	brush = load("res://look/tex/brush.png")
-	for pair: Array in [[paint, "paint"], [water, "water"], [post, "post"]]:
+	for pair: Array in [[paint, "paint"], [water, "water"], [finish, "finish"]]:
 		pair[0].shader = load("res://look/shaders/%s.gdshader" % pair[1])
 		pair[0].set_shader_parameter("brush", brush)
-	var clear := Shader.new()
-	clear.code = paint.shader.code.replace("// CLEAR HERE", "#define CLEAR")
-	tall.shader = clear
-	tall.set_shader_parameter("brush", brush)
+	for pair: Array in [[tall, "CLEAR"], [land, "LAND"]]:
+		var variant := Shader.new()
+		variant.code = paint.shader.code.replace("// VARIANT HERE", "#define " + pair[1])
+		pair[0].shader = variant
+		pair[0].set_shader_parameter("brush", brush)
 	water.render_priority = 1
 	_whale_paint = paint.duplicate()
 	_whale_paint.set_shader_parameter("bend", 0.55)
@@ -49,7 +61,7 @@ func _ready() -> void:
 	var sky_paint := ShaderMaterial.new()
 	sky_paint.shader = load("res://look/shaders/sky.gdshader")
 	sky_paint.set_shader_parameter("brush", brush)
-	sky_paint.render_priority = -10
+	sky_paint.render_priority = 100  # Last of the solid things, so it is only painted where nothing covers it.
 	var dome := SphereMesh.new()
 	dome.radius = 900
 	dome.height = 1800
@@ -67,17 +79,49 @@ func _ready() -> void:
 
 	_sun.shadow_enabled = true
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	_sun.shadow_bias = 0.05
-	_sun.shadow_normal_bias = 1.2
+	_sun.shadow_bias = 0.12
+	_sun.shadow_normal_bias = 2.0
+	_sun.light_cull_mask = 1
 	add_child(_sun)
+	_far_sun.light_cull_mask = 2
+	add_child(_far_sun)
+
+	stage.msaa_3d = Viewport.MSAA_2X
+	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	stage.size_2d_override_stretch = true
+	add_child(stage)
+	get_viewport().disable_3d = true
+	finish.set_shader_parameter("world", stage.get_texture())
+	get_viewport().size_changed.connect(_fit)
+	_fit()
 
 	var layer := CanvasLayer.new()
 	layer.layer = 0
 	add_child(layer)
-	_page.material = post
+	_page.material = finish
 	_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_page.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(_page)
+
+
+func _fit() -> void:
+	var points := get_viewport().get_visible_rect().size
+	var screen := get_viewport().get_final_transform().get_scale().x
+	stage.size_2d_override = Vector2i(points)
+	stage.size = Vector2i((points * minf(SHARPNESS[_sharp], screen)).round()).max(Vector2i(8, 8))
+
+
+## Draws a little less sharply if the phone can't hold a smooth rate for some seconds.
+func _process(dt: float) -> void:
+	_settle -= dt
+	if _settle > 0.0 or dt > 0.5:
+		return
+	_slow = maxf(0.0, _slow + (dt if Engine.get_frames_per_second() < 50.0 else -dt))
+	if _slow > 6.0 and _sharp < SHARPNESS.size() - 1:
+		_sharp += 1
+		_slow = 0.0
+		_settle = 4.0
+		_fit()
 
 
 static func environment() -> Environment:
@@ -109,6 +153,33 @@ func keep_clear(eye: Vector3, person: Vector3, on: bool) -> void:
 	tall.set_shader_parameter("person", Vector4(person.x, person.y, person.z, float(on)))
 
 
+## A picture of where the island's trees stand, seen from above, covering `half` metres each way.
+func set_tree_shade(map: Texture2D, half: float) -> void:
+	land.set_shader_parameter("tree_shade", map)
+	land.set_shader_parameter("shade_half", half)
+
+
+## Marks something as distant: lit without shadows, and so drawn only once.
+func set_far(node: GeometryInstance3D) -> void:
+	node.layers = 2
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Up to two balls in the world whose edges should stay crisp, as middle and radius.
+func keep_crisp(balls: Array[Vector4], camera: Camera3D) -> void:
+	var list := PackedVector4Array()
+	var size := camera.get_viewport().get_visible_rect().size
+	for ball in balls:
+		var at := Vector3(ball.x, ball.y, ball.z)
+		if camera.is_position_behind(at):
+			continue
+		var middle := camera.unproject_position(at)
+		var half := (camera.unproject_position(at + camera.global_basis.x * ball.w) - middle).length() / size.y
+		list.append(Vector4(middle.x / size.x, middle.y / size.y, half, half))
+	list.resize(2)
+	finish.set_shader_parameter("detail", list)
+
+
 func whale_paint() -> ShaderMaterial:
 	return _whale_paint
 
@@ -123,12 +194,12 @@ func set_whale_shadow(at: Vector2, heading: float, strength: float) -> void:
 
 
 func set_page(amount: float) -> void:
-	post.set_shader_parameter("fade", amount)
+	finish.set_shader_parameter("fade", amount)
 
 
 ## Up to eight lamps, nearest first: positions in the world with brightness in w.
 func set_lamps(lamps: Array[Vector4]) -> void:
-	var list := PackedVector4Array(lamps.slice(0, 8))
+	var list := PackedVector4Array(lamps.slice(0, 6))
 	if night < 0.01 and _dusk < 0.01:
 		list.clear()  # By day they add nothing, so the shaders can skip them.
 	list.resize(8)
@@ -137,7 +208,7 @@ func set_lamps(lamps: Array[Vector4]) -> void:
 
 
 ## Repaints everything for an hour of the day, as seen by this camera.
-func light_scene(hour: float, camera: Camera3D, focus_distance: float) -> void:
+func light_scene(hour: float, camera: Camera3D, focus_distance: float, yaw: float) -> void:
 	var i := 0
 	while hour > HOURS[i + 1][0]:
 		i += 1
@@ -152,24 +223,25 @@ func light_scene(hour: float, camera: Camera3D, focus_distance: float) -> void:
 	_dusk = lerpf(float(HOURS[i][1] == "dusk"), float(HOURS[i + 1][1] == "dusk"), k)
 	RenderingServer.global_shader_parameter_set("g_night", maxf(night, 0.55 * _dusk))
 
-	# The sun is placed for the picture, not for astronomy: always in the sky the player is looking at, with the
-	# light on things coming from beside the camera so shapes stay readable.
-	var facing := camera.global_transform.basis.z
-	var yaw := atan2(facing.x, facing.z)
+	# The sun is placed for the picture, not for astronomy: ahead in the usual view, with the light on things coming
+	# from beside it so shapes stay readable. It does not follow when the player turns the camera.
+	RenderingServer.global_shader_parameter_set("g_tone", TONE.lerp(TONE_NIGHT, night))
 	var day := clampf((hour - 5.0) / 15.0, 0.0, 1.0)
 	var dark := night > 0.5
 	var sun_yaw := yaw + PI + (-0.10 if dark else lerpf(-0.9, 0.5, day))
 	var sun_height := 0.30 if dark else 0.14 + 0.75 * sin(day * PI)
 	RenderingServer.global_shader_parameter_set("g_sun", _direction(sun_yaw, sun_height))
-	var key := _direction(yaw + (-0.9 if dark else lerpf(1.2, -1.1, day)), maxf(sun_height, 0.6) + 0.1)
+	# From one side all day, a little further behind things in the morning. Light from behind the camera would hide
+	# every shadow behind the thing that casts it, and then nothing seems to stand on the ground.
+	var key := _direction(yaw + (-1.1 if dark else lerpf(1.9, 1.0, day)), clampf(sun_height, 0.6, 0.8) + 0.06)
 	_sun.look_at_from_position(Vector3.ZERO, -key, Vector3.UP)
+	_far_sun.basis = _sun.basis
+	land.set_shader_parameter("slant", Vector2(key.x, key.z) / key.y)
 	_sun.directional_shadow_max_distance = focus_distance + 26.0
-	RenderingServer.global_shader_parameter_set("g_fog", Vector2(focus_distance + 22.0, 0.0075))
+	RenderingServer.global_shader_parameter_set("g_fog", Vector2(focus_distance + 30.0, 0.0055))
 
 	_sky.position = camera.global_position
 	_sea.position = Vector3(camera.global_position.x, 0, camera.global_position.z)
-	var pixels := get_viewport().get_visible_rect().size.y * get_viewport().get_final_transform().get_scale().y
-	post.set_shader_parameter("dab", maxf(pixels / 844.0 * 0.62, 0.75))
 
 
 static func _direction(yaw: float, height: float) -> Vector3:

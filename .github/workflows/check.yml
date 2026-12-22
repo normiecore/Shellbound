@@ -1,6 +1,6 @@
 name: Check game
 
-# Runs on Linux, which is cheap: a quick play test, then the Xcode project export.
+# Runs on Linux, which is cheap: the rules test and seven evenings played by touch, then the Xcode project export.
 on:
   pull_request:
   push:
@@ -29,4 +29,5 @@ jobs:
       - name: Play test
         run: |
           godot="$(scripts/install-godot.sh)"
-          "$godot" --headless --path game -s res://tests/smoke_test.gd
+          "$godot" --headless --path game -s res://tests/rules_test.gd
+          "$godot" --headless --path game -s res://tests/play_test.gd

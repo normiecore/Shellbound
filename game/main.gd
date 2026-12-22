@@ -29,13 +29,14 @@ var light_override := ""  ## Set by the hammock, for looks only, until the game 
 var _time := 0.0
 var _tick_in := 0.0
 var _save_in := 0.0
-var _pan := 0.0  ## 0 frames the first terrace, 1 the one behind it.
-var _shore_pan := Vector2.ZERO
 var _touch_from := Vector2.ZERO
 var _touch_at := 0
 var _touches := {}
 var _slid := 0.0
-var _pinch := 0.0
+var _pair := []  ## Where two fingers last were: middle, distance apart, angle.
+var _pair_moved := false
+var _twisted := 0.0
+var _pinched := 0.0
 var _placing := {}
 var _page := 1.0
 var _page_to := 0.0
@@ -57,7 +58,7 @@ var _bridge_calls := []
 func _ready() -> void:
 	words = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
 	add_child(look)
-	add_child(view)
+	look.stage.add_child(view)
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
@@ -72,7 +73,7 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	look.light_scene(12.0, view, 30.0)
+	look.light_scene(12.0, view, 30.0, 0.0)
 	hud.thumbs = await Thumbs.make(look, content, self)
 	add_child(island)
 	island.build(look)
@@ -81,6 +82,7 @@ func _build() -> void:
 	crab.build(look)
 	_whale = CreatureModels.whale(look)
 	_whale.visible = false
+	look.set_far(_whale)
 	add_child(_whale)
 	person.build(look)
 	person.scale = Vector3.ONE * 0.95
@@ -198,6 +200,10 @@ func version_text() -> String:
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.1)
 	_time += dt
+	if _pair_moved:
+		_pair_moved = false
+		if _touches.size() == 2 and mode not in [Mode.LOADING, Mode.MOVING]:
+			_two_fingers()
 	_page = move_toward(_page, _page_to, dt * 1.7)
 	look.set_page(_page)
 	if mode == Mode.LOADING:
@@ -206,8 +212,6 @@ func _process(dt: float) -> void:
 	_save_in -= dt
 	if _tick_in <= 0.0:
 		_tick_in = 1.0
-		if _bridge:
-			_bridge.shellboundFps(Engine.get_frames_per_second())
 		_tick()
 	if sim.dirty and _save_in <= 0.0:
 		save()
@@ -215,8 +219,11 @@ func _process(dt: float) -> void:
 	walker.step(dt)
 	_aim_view(dt)
 	var hour := Look.hour_of(light_override) if light_override != "" else clock.local_hour()
-	look.light_scene(hour, view, view.focus_distance)
+	look.light_scene(hour, view, view.focus_distance, view.light_yaw)
 	look.set_lamps(_lamps())
+	var here := person.global_position
+	var eyes := crab.eyes_position()
+	look.keep_crisp([Vector4(here.x, here.y + 0.8, here.z, 6.0), Vector4(eyes.x, eyes.y, eyes.z, 3.0)], view)
 	var night := light_now() in ["dusk", "night"]
 	home.animate(_time, dt, person.position, night, crab_is_moving())
 	if shore:
@@ -303,21 +310,29 @@ func _move_crab(dt: float) -> void:
 
 func _aim_view(dt: float) -> void:
 	var base := Transform3D(Basis(Vector3.UP, crab.yaw()), Vector3(crab.position.x, 0, crab.position.z))
+	if walker.is_walking():  # Setting off brings the player back to the middle.
+		view.slide = view.slide.lerp(Vector3.ZERO, 1.0 - exp(-dt * 2.5))
+	view.keep_out = Vector4(crab.position.x, 6.0, crab.position.z, 9.5) if mode == Mode.SHORE else Vector4.ZERO
 	match mode:
 		Mode.SHORE:
-			var at := person.position + Vector3(_shore_pan.x, 0, _shore_pan.y)
-			at = Vector3(clampf(at.x, -6, 6), at.y, clampf(at.z, -6, 7))
-			view.follow(dt, shore.rotation.y, shore.transform * (at + Vector3(0, 0.9, 1.0)))
+			view.follow(dt, shore.rotation.y, shore.transform * (person.position + Vector3(0, 0.9, 0)))
 		Mode.LOOKING:
-			view.orbit.x += dt * 0.012
+			if _touches.is_empty():
+				view.turn += dt * 0.012
 			view.follow(dt, crab.yaw(), base * Vector3(0, 7.5, 0))
 		Mode.CRAB:
 			view.follow(dt, crab.yaw(), base * Vector3(0, 8.6, 6.5))
 		Mode.WAKING:
-			view.follow(dt, crab.yaw(), base * Vector3(0.0, 9.9, 2.2))
+			view.follow(dt, crab.yaw(), base * Vector3(-0.2, 9.9, 1.4))
 		_:
-			var there := base * Vector3(-0.7, lerpf(9.7, 10.9, _pan), lerpf(1.4, -3.1, _pan))
-			view.follow(dt, crab.yaw(), there)
+			# Between the player and the middle of their terrace, and all the way to the player when close.
+			var level := sim.terrace_of(walker.tile)
+			var r: Rect2i = Content.TERRACE_RECTS.get(level, Content.TERRACE_RECTS.terrace_1)
+			var there := person.global_position
+			if person.get_parent() == home:
+				var middle := home.to_global((home.tile_middle(r.position) + home.tile_middle(r.end - Vector2i.ONE)) * 0.5)
+				there = middle.lerp(there, clampf(1.5 - view.zoom, 0.5, 1.0))
+			view.follow(dt, crab.yaw(), there + Vector3(0, 0.4, 0))
 	look.keep_clear(view.position, shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO, mode == Mode.SHORE)
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - dt)
@@ -348,6 +363,12 @@ func _lamps() -> Array[Vector4]:
 
 
 func _set_mode(to: Mode) -> void:
+	if [mode, to] in [[Mode.HOME, Mode.LOOKING], [Mode.LOOKING, Mode.HOME]]:
+		view.zoom = 1.0
+		view.tilt = 0.0
+		view.slide = Vector3.ZERO
+	elif to in [Mode.CRAB, Mode.SHORE] or (to == Mode.HOME and mode in [Mode.CRAB, Mode.WAKING, Mode.MOVING]):
+		view.recentre()
 	mode = to
 	_idle = 0.0
 	match to:
@@ -401,6 +422,8 @@ func _on_hud(what: String) -> void:
 			_set_mode(Mode.HOME if mode == Mode.LOOKING else Mode.LOOKING)
 		"home":
 			_go_home()
+		"centre":
+			view.recentre()
 		"settings":
 			_open_settings()
 
@@ -431,45 +454,69 @@ func _unhandled_input(event: InputEvent) -> void:
 				_slid = 0.0
 			else:
 				_slid = 999.0
-				_pinch = 0.0
+				_pair = []
 		else:
 			var was_down := _touches.erase(event.index)
+			_pair = []
 			if was_down and _touches.is_empty() and _slid < TAP_SLIP and Time.get_ticks_msec() - _touch_at < TAP_TIME:
 				_tap(event.position)
 	elif event is InputEventScreenDrag and _touches.has(event.index):
 		_touches[event.index] = event.position
 		if _touches.size() == 2:
-			var v := _touches.values()
-			var apart: float = v[0].distance_to(v[1])
-			if _pinch == 0.0:
-				_pinch = apart
-			elif apart < _pinch * 0.75 and mode == Mode.HOME:
-				_set_mode(Mode.LOOKING)
-			elif apart > _pinch * 1.3 and mode == Mode.LOOKING:
-				_set_mode(Mode.HOME)
+			_pair_moved = true
 			return
 		_slid = maxf(_slid, event.position.distance_to(_touch_from))
 		if _slid >= TAP_SLIP:
 			_drag(event.relative)
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP]:
-		if mode == Mode.HOME and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_set_mode(Mode.LOOKING)
-		elif mode == Mode.LOOKING and event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_set_mode(Mode.HOME)
+		_zoom(1.08 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.92)
 
 
+## One finger turns the scene round the player.
 func _drag(by: Vector2) -> void:
 	_idle = 0.0
-	match mode:
-		Mode.LOOKING:
-			view.orbit.x -= by.x * 0.006
-			view.orbit.y = clampf(view.orbit.y + by.y * 0.003, -0.1, 0.7)
-		Mode.HOME, Mode.PLACING:
-			if sim.state.home.terraces.size() > 1:
-				_pan = clampf(_pan + by.y * 0.006, 0.0, 1.0)
-		Mode.SHORE:
-			var d := Vector2(-by.x, by.y).rotated(0.22) * 0.028
-			_shore_pan = (_shore_pan + Vector2(-d.x, d.y)).clampf(-9.0, 9.0)
+	if view.can_move():
+		view.spin(by)
+		sim.mark_seen("turned")
+
+
+## Two fingers do three things at once, as in map apps: pinch to zoom, twist to turn, and slide to look further off.
+## Twisting and pinching each wait for a clear start, so sliding does not wobble. This runs once a frame, when both
+## fingers have reported: they arrive one at a time, and the gap between them looks like a twist.
+func _two_fingers() -> void:
+	_idle = 0.0
+	var at: Array = _touches.values()
+	var across: Vector2 = at[1] - at[0]
+	var now := [(at[0] + at[1]) * 0.5, maxf(across.length(), 20.0), across.angle()]
+	if _pair.is_empty():
+		_twisted = 0.0
+		_pinched = 0.0
+	elif view.can_move():
+		var angle := wrapf(now[2] - _pair[2], -PI, PI)
+		var spread: float = log(_pair[1] / now[1])
+		_twisted += angle
+		_pinched += spread
+		if absf(_twisted) > 0.13:
+			view.twist(angle)
+		view.drag(now[0] - _pair[0])
+		if absf(_pinched) > 0.05:
+			_zoom(exp(spread))
+		sim.mark_seen("turned")
+	_pair = now
+
+
+## Pulling right out from the garden steps back to see the whole crab, and pushing in from there comes home.
+func _zoom(factor: float) -> void:
+	if not view.can_move():
+		return
+	var past := view.pinch(factor)
+	if mode == Mode.HOME and past > 1.02:
+		_set_mode(Mode.LOOKING)
+		_pair = []
+	elif mode == Mode.LOOKING and past < 0.98:
+		person.action = ""
+		_set_mode(Mode.HOME)
+		_pair = []
 
 
 func _screen_gap(world: Vector3, at: Vector2) -> float:
@@ -938,7 +985,6 @@ func _go_down() -> void:
 			shore.show_pickups(sim.pickups(place, clock.now()))
 			shore.show_life(sim)
 			person.reparent(shore, false)
-			_shore_pan = Vector2.ZERO
 			walker.enter(shore.spot("entry"), shore.at, shore.can_walk)
 			person.rotation.y = PI
 			view.shot = "shore"
@@ -988,7 +1034,6 @@ func _turn_page(change: Callable) -> void:
 
 
 func _tap_shore(at: Vector2, origin: Vector3, ray: Vector3) -> void:
-	_shore_pan = Vector2.ZERO
 	var spots: Array = sim.state.places[shore.place].spots
 	var best := REACH
 	var pick := -1
@@ -1223,6 +1268,11 @@ func _guide(dt: float) -> void:
 				at = shore.pickup_nodes[i].global_position + Vector3(0, 0.75, 0)
 				hint = "gather"
 				break
+	if not sim.seen("turned") and sim.seen("shore") and mode in [Mode.HOME, Mode.SHORE] and _idle > 5.0:
+		hint = "turn"
+	if tag != "" and view.is_position_behind(tag_at):
+		tag = ""
+	hud.show_centre(view.moved() and mode in [Mode.HOME, Mode.SHORE, Mode.LOOKING, Mode.PLACING])
 	hud.pulse(pulse)
 	hud.tag(tag, view.unproject_position(tag_at) if tag != "" else Vector2.ZERO)
 	_glint.visible = at != Vector3.INF

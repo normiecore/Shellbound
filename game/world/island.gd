@@ -7,9 +7,11 @@ const SHORE_AT := 136.0  ## Middle of each landing, from the middle of the islan
 const WALK_AT := 171.0  ## How far out the crab walks.
 const DOCK_AT := 163.0  ## And where it stops.
 const SEA_FLOOR := -4.0
+const SHADE_HALF := 150.0
 
 var _noise := FastNoiseLite.new()
 var _look: Look
+var _trees: Array[Transform3D] = []
 
 
 static func angle_of(place: String) -> float:
@@ -51,11 +53,8 @@ func build(look: Look) -> void:
 	_noise.frequency = 0.02
 	for sector in 10:
 		_build_sector(sector)
-	var bed := MeshKit.new()
-	bed.quad(Vector3(-400, SEA_FLOOR, -400), Vector3(400, SEA_FLOOR, -400), Vector3(400, SEA_FLOOR, 400), Vector3(-400, SEA_FLOOR, 400),
-			Color(0.75, 0.7, 0.55), Vector3(0, -50, 0))
-	_look.put(bed, self, Vector3.ZERO, false)
 	_look.set_depth_map(_depth_map())
+	_look.set_tree_shade(_tree_shade(), SHADE_HALF)
 
 
 func height(x: float, z: float) -> float:
@@ -70,8 +69,8 @@ func height(x: float, z: float) -> float:
 	if r > coast + 12.0:
 		return SEA_FLOOR
 	if side < 8.6 and r > SHORE_AT - 8.6 and r < SHORE_AT + 8.6:
-		return -1.2
-	var h := lerpf(0.5, SEA_FLOOR, smoothstep(coast - 5.0, coast + 12.0, r))
+		return -1.2 if _landing_height(x, z) < 0.0 else 0.04
+	var h := lerpf(lerpf(0.5, 0.16, landing_here), SEA_FLOOR, smoothstep(coast - 5.0, coast + 12.0, r))
 	var foot := lerpf(coast - 9.0, 104.0, landing_here)
 	var tall: float = {"beach": 24.0, "forest": 34.0, "headland": 28.0}[area_at(a)]
 	h += smoothstep(foot, foot - 62.0, r) * tall * (0.85 + 0.8 * _noise.get_noise_2d(x * 1.6 + 50.0, z * 1.6))
@@ -83,9 +82,9 @@ func _build_sector(sector: int) -> void:
 	var from := sector * TAU / 10.0
 	var area := area_at(from + TAU / 20.0)
 	var rng := MeshKit.new(sector + 3)
-	var sand: Color = {"beach": Color("f0dcae"), "forest": Color("cdbf95"), "headland": Color("e0bf92")}[area]
-	var green: Color = {"beach": Color("9cb868"), "forest": Color("5f9a55"), "headland": Color("b9b277")}[area]
-	var rock: Color = {"beach": Color("b8a68c"), "forest": Color("8a8f80"), "headland": Color("cb8c60")}[area]
+	var sand: Color = {"beach": Color("dcb978"), "forest": Color("b39c6c"), "headland": Color("cf9f68")}[area]
+	var green: Color = {"beach": Color("7fa548"), "forest": Color("437f42"), "headland": Color("a39a56")}[area]
+	var rock: Color = {"beach": Color("a08a6c"), "forest": Color("6f766a"), "headland": Color("b8744a")}[area]
 	var m := MeshKit.new(sector + 20)
 	m.surf(15, 22, func(u: float, v: float) -> Vector3:
 		var a := from + u * TAU / 10.0
@@ -108,7 +107,9 @@ func _build_sector(sector: int) -> void:
 			var swap := m.indices[i + 1]
 			m.indices[i + 1] = m.indices[i + 2]
 			m.indices[i + 2] = swap
-	_look.put(m, self, Vector3.ZERO, false)
+	var ground := _look.put(m, self)
+	ground.material_override = _look.land
+	_look.set_far(ground)
 
 	var places: Array[Transform3D] = []
 	for i in {"beach": 34, "forest": 80, "headland": 34}[area]:
@@ -120,6 +121,7 @@ func _build_sector(sector: int) -> void:
 		if p.y < 0.4 or (side < 15.0 and r > 96.0):
 			continue
 		places.append(Transform3D(Basis(Vector3.UP, rng.rng.randf() * TAU).scaled(Vector3.ONE * rng.rng.randf_range(1.1, 2.0)), p))
+	_trees.append_array(places)
 	var trees := MultiMesh.new()
 	trees.transform_format = MultiMesh.TRANSFORM_3D
 	trees.mesh = Scenery.tree(area)
@@ -129,8 +131,28 @@ func _build_sector(sector: int) -> void:
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = trees
 	node.material_override = _look.paint
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_look.set_far(node)
 	add_child(node)
+
+
+func _tree_shade() -> ImageTexture:
+	var n := 1024
+	var bytes := PackedByteArray()
+	bytes.resize(n * n * 2)
+	var per := n / (SHADE_HALF * 2.0)
+	for tree in _trees:
+		var size := tree.basis.x.length()
+		var mid := Vector2(tree.origin.x + SHADE_HALF, tree.origin.z + SHADE_HALF) * per
+		var reach := 2.6 * size * per
+		for y in range(maxi(0, int(mid.y - reach)), mini(n, int(mid.y + reach) + 1)):
+			for x in range(maxi(0, int(mid.x - reach)), mini(n, int(mid.x + reach) + 1)):
+				var d := Vector2(x, y).distance_to(mid) / per / size
+				var k := (y * n + x) * 2
+				bytes[k] = maxi(bytes[k], int(255.0 * smoothstep(2.6, 1.2, d)))
+				bytes[k + 1] = maxi(bytes[k + 1], int(255.0 * smoothstep(0.9, 0.2, d)))
+	var image := Image.create_from_data(n, n, false, Image.FORMAT_RG8, bytes)
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
 
 
 func _depth_map() -> ImageTexture:

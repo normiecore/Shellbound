@@ -9,6 +9,7 @@ var normals := PackedVector3Array()
 var colors := PackedColorArray()
 var extras := PackedVector2Array()
 var indices := PackedInt32Array()
+var anchors := PackedVector2Array()  ## Where the thing each point belongs to stands. Only for things that get out of the way.
 var xf := Transform3D.IDENTITY
 var sway := 0.0
 var glow := 0.0
@@ -186,5 +187,7 @@ func mesh() -> ArrayMesh:
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_TEX_UV2] = extras
 	arrays[Mesh.ARRAY_INDEX] = indices
+	if anchors.size() == points.size():
+		arrays[Mesh.ARRAY_TEX_UV] = anchors
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return m

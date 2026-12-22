@@ -19,26 +19,10 @@ p{margin:0 0 16px;max-width:36ch}
 @media(prefers-reduced-motion:reduce){#load{transition:none}}
 </style></head><body>
 <canvas id="canvas" tabindex="0" aria-label="A garden home on the back of a giant hermit crab at the edge of the sea"></canvas>
-<div id="load"><div id="card"><h1>Shellbound</h1><p>First playable. Hold the phone upright and tap things.</p><div id="bar"><i></i></div><div id="msg" role="status">Loading about 40 MB the first time</div></div></div>
+<div id="load"><div id="card"><h1>Shellbound</h1><p>First playable. Tap to walk and to use things. Drag to look round, and use two fingers to zoom, turn and slide, like a map.</p><div id="bar"><i></i></div><div id="msg" role="status">Loading about 40 MB the first time</div></div></div>
 <script src="shellbound.js"></script>
 <script>{
 const $ = id => document.getElementById(id), bar = document.querySelector('#bar i');
-const store = { get(k) { try { return localStorage.getItem(k) } catch { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} } };
-
-// Draw at no more than 2x. If the phone can't keep up, draw a little smaller and remember that for next time.
-const real = window.devicePixelRatio || 1, steps = [2, 1.7, 1.4];
-let step = Math.min(steps.length - 1, +(store.get('shellbound-step') || 0)), slow = 0, seen = 0;
-Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => Math.min(real, steps[step]) });
-window.shellboundFps = fps => {
-  if (document.visibilityState !== 'visible' || ++seen < 10) return;
-  slow = fps < 48 ? slow + 1 : 0;
-  if (slow >= 8 && step < steps.length - 1) {
-    store.set('shellbound-step', ++step);
-    slow = seen = 0;
-    window.dispatchEvent(new Event('resize'));
-  }
-};
-
 // The game saves in this browser. The page keeps a second copy with the artifact, because browsers can clear theirs.
 let copy = null, latest = null, sent = 0, busy = false;
 const send = async () => {
@@ -50,6 +34,8 @@ const send = async () => {
 };
 window.shellboundSave = text => { latest = text; if (Date.now() - sent > 20000) send() };
 const away = () => { if (window.shellboundHide) window.shellboundHide(); send() };
+// Two fingers belong to the game, not to the browser's own zoom.
+for (const kind of ['gesturestart', 'gesturechange', 'touchmove']) document.addEventListener(kind, e => e.preventDefault(), { passive: false });
 addEventListener('pagehide', away);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') away() });
 const findCopy = async () => {

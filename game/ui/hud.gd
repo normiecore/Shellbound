@@ -12,6 +12,7 @@ var _make_button: Button
 var _home_button: Button
 var _look_button: Button
 var _settings_button: Button
+var _centre_button: Button
 var _toast := PanelContainer.new()
 var _toast_text: Label
 var _toast_left := 0.0
@@ -72,6 +73,12 @@ func _ready() -> void:
 	_fps.add_theme_stylebox_override("normal", Paper.box(Color(Paper.PAGE, 0.6), 8, 0, 4))
 	_root.add_child(_fps)
 
+	_centre_button = Paper.button("Centre", pressed.emit.bind("centre"))
+	_centre_button.custom_minimum_size = Vector2(74, 44)
+	_centre_button.visible = false
+	_centre_button.modulate.a = 0.9
+	_root.add_child(_centre_button)
+
 	_shade.color = Color(0.1, 0.12, 0.2, 0.0)
 	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_shade.visible = false
@@ -95,6 +102,7 @@ func _layout() -> void:
 	_bar.size = Vector2(width, 56)
 	_settings_button.position = Vector2(size.x - 60, _safe.y)
 	_fps.position = Vector2(12, _safe.y + 6)
+	_centre_button.position = Vector2(size.x - 86, _safe.y + 54)
 	_place_toast()
 	if _panel:
 		_place_panel()
@@ -136,6 +144,11 @@ func show_bar(mode: String) -> void:
 
 
 var _bar_mode := "none"
+var _placing_open := false
+
+
+func show_centre(on: bool) -> void:
+	_centre_button.visible = on and (_panel == null or _placing_open)
 
 
 func pulse(what: String) -> void:
@@ -176,6 +189,7 @@ func is_open() -> bool:
 
 
 func close() -> void:
+	_placing_open = false
 	if _panel:
 		_panel.queue_free()
 		_panel = null
@@ -334,6 +348,7 @@ func open_placing(text: String, confirm_text: String, fits: bool, can_turn: bool
 		buttons.append(Paper.button("Turn", act.bind("turn")))
 	buttons.append(place)
 	_open([Paper.label(text), Paper.row(buttons)])
+	_placing_open = true
 
 
 func open_crab(name_text: String, mood: String, options: Array) -> void:

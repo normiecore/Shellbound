@@ -4,6 +4,8 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 global uniform vec3 g_light;
 global uniform vec3 g_horizon;
 global uniform vec3 g_sea;
+global uniform vec3 g_top;
+global uniform vec3 g_cloud;
 global uniform vec3 g_deep;
 global uniform vec3 g_sun;
 global uniform float g_night;
@@ -44,7 +46,7 @@ void fragment() {
 	float far = clamp(beyond / 170.0, 0.0, 1.0);
 	float shallow = smoothstep(-3.4, -0.1, h + (a.b - 0.5) * 0.9);
 
-	float shade = whale(p) * 0.7;
+	float shade = g_whale.w > 0.0 ? whale(p) * 0.7 : 0.0;
 	vec2 from_crab = p - crab;
 	shade = max(shade, smoothstep(10.0, 5.5, length(from_crab + g_sun.xz / max(g_sun.y, 0.35) * 6.0)) * 0.5 * (1.0 - 0.5 * g_night));
 	float rings = 0.0;
@@ -61,18 +63,19 @@ void fragment() {
 	float foam = smoothstep(0.10, 0.03, abs(h + 0.16 + 0.10 * lap + (b.r - 0.5) * 0.12)) + smoothstep(-0.07, 0.0, h)
 			+ 0.55 * smoothstep(0.07, 0.02, abs(h + 0.62 + 0.14 * lap + (b.r - 0.5) * 0.22));
 
-	vec3 col = mix(g_deep, g_sea, shallow);
 	vec3 view = normalize(CAMERA_POSITION_WORLD - world_pos);
 	vec3 bounce = reflect(-view, vec3(0.0, 1.0, 0.0));
 	float glint = max(dot(normalize(bounce * vec3(1.0, 0.55, 1.0)), normalize(g_sun * vec3(1.0, 0.55, 1.0))), 0.0);
-	col *= 0.92 + 0.2 * a.r;
-	col = mix(col, g_sea, smoothstep(0.62, 0.72, b.r) * 0.30);
-	col = mix(col, g_horizon, smoothstep(0.70, 0.8, texture(brush, p * vec2(0.012, 0.06) + TIME * 0.004).g) * 0.28);
-	col += g_light * smoothstep(0.55, 0.62, b.g * 0.35 + pow(glint, 14.0) * 0.55) * 0.45;
-	col = mix(col, g_horizon, pow(far, 0.8) * 0.72);
+	vec3 col = mix(g_deep, g_sea, clamp(shallow + 0.30 * smoothstep(0.35, 0.75, a.b), 0.0, 1.0));
+	col = mix(col, g_top, 0.18 + 0.20 * (1.0 - view.y));
+	col *= 0.95 + 0.10 * b.r;
+	col = mix(col, g_sea, smoothstep(0.60, 0.70, b.b) * 0.28);
+	col = mix(col, g_cloud, smoothstep(0.76, 0.82, texture(brush, p * vec2(0.020, 0.075) + TIME * 0.005).g) * 0.28 * (1.0 - far));
+	col = mix(col, g_light * 1.05, step(0.74, texture(brush, p * vec2(0.10, 0.22) - TIME * 0.012).r * 0.62 + pow(glint, 26.0) * 0.38) * mix(0.55, 0.22, g_night));
+	col = mix(col, g_horizon, pow(far, 0.9) * 0.70);
 	col *= 1.0 - shade * 0.62;
 	for (int i = 0; i < 8; i++) {
-		if (lamps[i].w <= 0.0) continue;
+		if (lamps[i].w <= 0.0) break;
 		float d = distance(p, lamps[i].xz);
 		col += vec3(1.0, 0.62, 0.28) * lamps[i].w * g_night * exp(-d * d * 0.03) * (0.10 + 0.4 * smoothstep(0.5, 0.75, b.g));
 	}
