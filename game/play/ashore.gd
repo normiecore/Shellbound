@@ -404,7 +404,12 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		game.walker.go([there.pickup_tile(pick)] as Array[Vector2i], true, _take.bind(there, pick))
 		return
 	# He waits beside what he is pointing out, and must not be in its way.
-	if game.nipper.touched_by(at) and not (secret and _secret_gap(secret, at) < game.screen_gap(game.nipper.head(), at)):
+	var about := _secret_gap(secret, at) if secret else INF
+	for who: String in shore.people:
+		about = minf(about, game.screen_gap(shore.people[who].global_position + Vector3(0, 0.8, 0), at))
+	for p: Array in game.stories.points(shore):
+		about = minf(about, game.screen_gap(p[1], at))
+	if game.nipper.touched_by(at) and about >= game.screen_gap(game.nipper.head(), at):
 		game.nipper.ask()
 		return
 	for who: String in shore.people:

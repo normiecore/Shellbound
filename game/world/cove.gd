@@ -27,7 +27,7 @@ static func life(s: Shore, sim: Sim) -> void:
 	if s.place != "washing_cove":
 		return
 	s._add_animal("gull", BirdModels.gull(s._look))
-	s.animals.gull.position = Vector3(0.95, 1.10, 5.5)
+	s.animals.gull.position = Vector3(1.10, 1.10, 5.5)
 	s.animals.gull.scale = Vector3.ONE * 1.25
 	_nest(s, sim)
 	_socks(s, sim)

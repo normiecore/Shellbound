@@ -12,6 +12,7 @@ var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or
 var linger := 0.0  ## Seconds the view stays close after the cloth is rolled up.
 var _zoom := -1.0  ## What the view goes back to.
 var _touching := false
+var _flick := 0.0
 var _from := Vector2.ZERO
 var _moved := false
 var _pull := -1
@@ -169,6 +170,8 @@ func _touch(event: InputEvent) -> void:
 		_touching = true
 		_from = event.position
 		_moved = false
+		cloth.glide = 0.0
+		_flick = 0.0
 		_pull = cloth.at_point(event.position)
 		cloth.held = _pull
 		if _pull >= 0:
@@ -185,7 +188,10 @@ func _touch(event: InputEvent) -> void:
 			_pull_out(thing, index)
 		elif _from.y > cloth.position.y:
 			cloth.slide = clampf(cloth.slide - event.relative.x, 0.0, cloth.widest())
+			_flick = event.velocity.x
 	elif event is InputEventScreenTouch:
+		if _moved and _pull >= 0 and cloth.open:
+			cloth.glide = clampf(_flick, -3000.0, 3000.0)
 		cloth.held = -1
 		if not _moved and cloth.out > 0.6:
 			if _from.y < cloth.position.y:

@@ -11,7 +11,7 @@ const HEIGHT := {"hut": 2.75, "cottage": 3.1, "perch_post": 1.25, "small_pond": 
 const SEATS := {
 	"little_boat": [Vector3(0, 0.33, 0.08), 0.0, "sit"],
 	"low_wall": [Vector3(0, 0.13, 0.06), 0.0, "sit"],
-	"arbour": [Vector3(0, 0.12, 0.02), 0.0, "sit"],
+	"arbour": [Vector3(0, 0.185, 0.16), 0.0, "sit"],
 }
 const DOORS := {"hut": Vector3(0, 0, 1.12), "cottage": Vector3(-0.5, 0, 1.18)}  ## The middle of the doorstep.
 const PANES := {"hut": [[Vector3(0.78, 1.12, 1.045), Vector3(0.40, 0.46, 0.04)]], "cottage": [[Vector3(0.65, 1.12, 1.115), Vector3(0.62, 0.52, 0.04)], [Vector3(-1.38, 1.12, 1.115), Vector3(0.36, 0.52, 0.04)]]}
@@ -139,14 +139,14 @@ static func _perch_post(m: MeshKit) -> void:
 ## Still water in a ring of stones, with two lily pads.
 static func _small_pond(m: MeshKit) -> void:
 	m.part(0, "shape")
-	m.ball(Vector3(0, 0.035, 0), Vector3(0.80, 0.055, 0.78), func(_u: float, _v: float, p: Vector3) -> Color:
+	m.ball(Vector3(0, 0.055, 0), Vector3(0.80, 0.037, 0.78), func(_u: float, _v: float, p: Vector3) -> Color:
 		var r := Vector2(p.x, p.z).length()
 		return Color("2f7f8f").lerp(Color("7fc7c0"), smoothstep(0.45, 0.80, r)), 34, 8)
 	m.part(1, "set")
 	for i in 17:
 		var a := i * TAU / 17.0
 		var r := 0.84 + 0.03 * sin(i * 2.0)
-		m.ball(Vector3(cos(a) * r, 0.05, sin(a) * r), Vector3(0.155, 0.10 + 0.02 * (i % 3), 0.135), m.vary(STONE, 0.05), 9, 6, 0.05)
+		m.ball(Vector3(cos(a) * r, 0.062, sin(a) * r), Vector3(0.155, 0.085 + 0.02 * (i % 3), 0.135), m.vary(STONE, 0.05), 9, 6, 0.05)
 	m.part(2, "hang")
 	for p: Array in [[0.28, -0.20, 0.17], [-0.05, -0.38, 0.12]]:
 		m.ball(Vector3(p[0], 0.093, p[1]), Vector3(p[2], 0.012, p[2]), Color("5fa04a"), 14, 4)
@@ -174,7 +174,7 @@ static func _burrow_box(m: MeshKit) -> void:
 	for i in 16:
 		var a := lerpf(0.5, PI - 0.5, (i % 8) / 7.0)
 		m.tuft(Vector3(cos(a) * 0.40, sin(a) * 0.50 + 0.05, -0.22 + 0.36 * float(i / 8)), 5, 0.17, Color("6f9a4c"), Color("c9dc8c"), 0.028, 0.8)
-	m.box(Vector3(0, 0.02, 0.44), Vector3(0.42, 0.035, 0.14), WOOD)
+	m.box(Vector3(0, 0.02, 0.425), Vector3(0.42, 0.035, 0.13), WOOD)
 
 
 ## Shells on threads under a bent branch.
@@ -214,21 +214,21 @@ static func _arbour(m: MeshKit) -> void:
 			m.stick(Vector3(x, 0.45 + i * 0.36, -0.28), Vector3(x, 0.45 + i * 0.36, 0.28), 0.020, WOOD, 5)
 	m.part(3, "lay")
 	for z: float in [-0.28, 0.28]:
-		m.tube([Vector3(-1.02, 2.00, z), Vector3(0, 2.14, z), Vector3(1.02, 2.00, z)], [0.045, 0.050, 0.045], WOOD, 7, 8)
+		m.tube([Vector3(-0.96, 2.00, z), Vector3(0, 2.14, z), Vector3(0.96, 2.00, z)], [0.045, 0.050, 0.045], WOOD, 7, 8)
 	for i in 8:
 		var x := -0.84 + i * 0.24
 		m.stick(Vector3(x, 2.12 - 0.09 * absf(x), -0.36), Vector3(x, 2.12 - 0.09 * absf(x), 0.36), 0.022, DARK_WOOD, 5)
 	m.part(4, "rope")
-	for x: float in [-0.42, 0.42]:
+	for x: float in [-0.56, 0.56]:
 		m.stick(Vector3(x, 2.08, 0), Vector3(x, 0.43, 0), 0.014, ROPE, 5)
 	m.part(5, "lay")
-	m.box(Vector3(0, 0.42, 0), Vector3(1.04, 0.06, 0.34), Color("c4b193"))
+	m.box(Vector3(0, 0.42, 0), Vector3(1.24, 0.06, 0.34), Color("c4b193"))
 	m.part(6, "drape")
 	m.sway = 0.012
 	for i in 40:
 		var side := -1.0 if i % 2 else 1.0
 		var t := (i / 2) / 20.0
-		var p := Vector3(side * 0.90, 0.25 + t * 3.0, 0.22 * sin(i * 2.4)) if t < 0.6 else Vector3(side * (0.92 - (t - 0.6) * 2.1), 2.18, 0.30 * sin(i * 2.4))
+		var p := Vector3(side * 0.86, 0.25 + t * 3.0, 0.22 * sin(i * 2.4)) if t < 0.6 else Vector3(side * (0.86 - (t - 0.6) * 2.1), 2.18, 0.30 * sin(i * 2.4))
 		m.ball(p, Vector3(0.115, 0.075, 0.105), m.vary(Color("5f9a4f"), 0.05), 8, 5, 0.1)
 		if i % 4 < 2:
 			m.daisy(p + Vector3(side * 0.03, 0.07, 0.07), 0.062, Color("fbf3e2") if i % 3 else Color("f2a6c0"), Color("f2c63d"), 6)
@@ -240,8 +240,8 @@ static func _low_wall(m: MeshKit) -> void:
 	for row in 3:
 		m.part(row, "set")
 		for i in 3:
-			var x := -0.33 + i * 0.33 + (0.10 if row == 1 else 0.0) - (0.05 if row == 1 and i == 2 else 0.0)
-			m.ball(Vector3(x * (0.96 if row < 2 else 0.98), 0.08 + row * 0.145, 0.02 * sin(i * 2.0 + row)), Vector3(0.185, 0.095, 0.165 - 0.012 * row), m.vary(STONE.lerp(Color("cdbb9c"), 0.4 * float((i + row) % 2)), 0.04), 12, 8, 0.04)
+			var x := -0.31 + i * 0.31 + (0.10 if row == 1 else 0.0) - (0.05 if row == 1 and i == 2 else 0.0)
+			m.ball(Vector3(x * (0.96 if row < 2 else 0.98), 0.08 + row * 0.145, 0.02 * sin(i * 2.0 + row)), Vector3(0.158, 0.095, 0.165 - 0.012 * row), m.vary(STONE.lerp(Color("cdbb9c"), 0.4 * float((i + row) % 2)), 0.04), 12, 8, 0.04)
 
 
 static func _steps(m: MeshKit) -> void:
@@ -260,14 +260,14 @@ static func _little_boat(m: MeshKit) -> void:
 		var ends := absf(u - 0.5) * 2.0
 		var w := 0.43 * pow(maxf(0.0, 1.0 - pow(ends, 2.8)), 0.6)
 		var a := (v - 0.5) * PI
-		return Vector3((u - 0.5) * 1.86, 0.08 + cos(a) * 0.52 * (1.0 - 0.35 * pow(ends, 3.0)), sin(a) * w), func(_u: float, v: float, p: Vector3) -> Color:
+		return Vector3((u - 0.5) * 1.86, 0.08 + cos(a) * 0.52 * (1.0 - 0.35 * pow(ends, 3.0)), sin(a) * w - 0.03), func(_u: float, v: float, p: Vector3) -> Color:
 			var plank := 0.5 + 0.5 * sin(v * PI * 9.0)
 			return Color("f3ead8") if p.y < 0.17 else Color("3f8a96").darkened(0.12 * plank), false, true)
 	m.part(2, "lay")
 	m.tube([Vector3(-0.90, 0.32, 0), Vector3(-0.55, 0.57, 0), Vector3(0, 0.62, 0), Vector3(0.55, 0.57, 0), Vector3(0.90, 0.32, 0)], [0.022, 0.030, 0.032, 0.030, 0.022], Color("e9c16a"), 7, 14)
 	m.part(3, "hang")
-	m.stick(Vector3(-0.62, 0.03, 0.44), Vector3(0.50, 0.05, 0.47), 0.020, WOOD, 6)
-	m.box(Vector3(0.62, 0.05, 0.475), Vector3(0.28, 0.022, 0.11), WOOD, Vector3.ZERO, 0.006)
+	m.stick(Vector3(-0.62, 0.03, 0.42), Vector3(0.50, 0.05, 0.44), 0.020, WOOD, 6)
+	m.box(Vector3(0.62, 0.05, 0.435), Vector3(0.28, 0.022, 0.11), WOOD, Vector3.ZERO, 0.006)
 
 
 static func _keepsake_shelf(m: MeshKit) -> void:

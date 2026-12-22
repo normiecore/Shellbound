@@ -459,6 +459,15 @@ func is_basking_on(uid: int) -> bool:
 	return uid >= 0 and uid == _basking and animals.has("water_dragon")
 
 
+## A perch post if there is one, otherwise the end of the washing line.
+func _perch() -> Vector3:
+	for id: String in ["perch_post", "washing_line"]:
+		for item: Dictionary in sim.state.home.items:
+			if item.id == id and things.has(int(item.uid)):
+				return things[int(item.uid)].transform * (Vector3(0, 1.225, 0) if id == "perch_post" else Vector3(-1.38, 1.77, 0))
+	return _find("perch") + Vector3(0, 1.20, 0)
+
+
 func _lantern() -> Dictionary:
 	for item: Dictionary in sim.state.home.items:
 		if item.id == "lantern" and things.has(int(item.uid)):
@@ -576,7 +585,7 @@ func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_movi
 				node.transform = _roost()
 				CreatureModels.hang(node.get_child(0), time, night)
 			"gull":
-				node.position = _find("perch") + Vector3(0, 1.17, 0)
+				node.position = _perch()
 				BirdModels.idle(node.get_child(0), time, not night, 0.39)
 			"honeyeater":
 				_sing_in(node, time, night)

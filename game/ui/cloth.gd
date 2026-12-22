@@ -13,6 +13,7 @@ const SOFT := Color("a9c9c4")
 var open := false
 var out := 0.0  ## 0 is rolled up, 1 is laid out.
 var slide := 0.0
+var glide := 0.0  ## How fast it is still sliding after a flick, so the far end of a full satchel is one or two flicks away.
 var things := []  ## Dictionaries: kind, id, picture, under, name and, for what can't be made yet, short.
 var piles := []  ## [picture, count] for each material.
 var held := -1
@@ -53,6 +54,9 @@ func refuse(i: int) -> void:
 
 func _process(dt: float) -> void:
 	_nudge = move_toward(_nudge, 0.0, dt * 2.5)
+	if absf(glide) > 10.0:
+		slide = clampf(slide - glide * dt, 0.0, widest())
+		glide *= exp(-dt * 2.6)
 	if visible:
 		queue_redraw()
 

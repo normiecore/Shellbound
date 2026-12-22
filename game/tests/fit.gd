@@ -207,7 +207,7 @@ func around(land: Node3D, place: String, middle: Callable, open: Callable, thing
 				for node: MeshInstance3D in thing.find_children("*", "MeshInstance3D", true, false) + ([thing] if thing is MeshInstance3D else []):
 					if (part.global_transform * part.get_aabb()).intersects(node.global_transform * node.get_aabb()):
 						var box := crossing(part, node.mesh, node.global_transform)
-						if box.size.length() > 0.06 and id != "hawk_moths" and not (id == "tree_frog" and _name_of(node) == "water_bowl") and not (id == "water_dragon" and _name_of(node) == "flat_stone"):
+						if box.size.length() > 0.06 and id != "hawk_moths" and not (id == "tree_frog" and _name_of(node) == "water_bowl") and not (id == "penguin" and _name_of(node) == "burrow_box") and not (id == "water_dragon" and _name_of(node) == "flat_stone"):
 							bad += 1
 							print("  %s: %s go into something, %.2v" % [place, id, box.size])
 

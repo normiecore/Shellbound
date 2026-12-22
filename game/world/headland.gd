@@ -40,7 +40,7 @@ static func _crag(m: MeshKit, p: Vector3, r: Vector3, green := true, dark := 0.0
 static func grass_shoulder(s: Shore, m: MeshKit) -> void:
 	for p: Array in [[1, 6, 1.35], [0, 8, 1.1], [6, 2, 1.45], [15, 6, 1.2], [14, 9, 1.0], [4, 4, 1.2]]:
 		s._block(s._tall, p[0], p[1], Scenery.banksia, p[2])
-	s._keep_off([[2, 6], [1, 8], [7, 2], [5, 4], [15, 9]])
+	s._keep_off([[2, 6], [1, 8], [7, 2], [5, 4], [15, 9], [0, 3], [1, 3], [1, 7], [2, 8], [5, 3], [6, 3], [7, 1], [7, 3], [7, 4], [15, 1], [15, 2], [15, 3], [15, 4], [15, 5]])
 	for p: Array in [[-7.0, 2.2, -5.6, 1.7, 1.6, 1.5], [-6.4, 1.7, -2.4, 1.3, 1.1, 1.2], [7.6, 1.2, 0.4, 1.0, 0.9, 1.1], [-2.6, 1.6, -7.8, 1.6, 0.9, 1.0]]:
 		var q := Vector3(p[0], p[1], p[2])
 		_crag(s._tall, q, Vector3(p[3], p[4], p[5]))
@@ -58,7 +58,7 @@ static func grass_shoulder(s: Shore, m: MeshKit) -> void:
 		var t := Vector2i(11, 6 + i)
 		var here := s.at(t)
 		for k in 3:
-			m.box(here + Vector3(0, -0.24 * k + 0.02, 0.34 * k + 0.14 - 0.1), Vector3(1.15, 0.14, 0.44), m.vary(Color("c9b79a"), 0.03), Vector3(0, 0.04 * (k - 1), 0))
+			m.box(here + Vector3(0, -0.24 * k + 0.02, 0.29 * k + 0.02), Vector3(1.15, 0.14, 0.44), m.vary(Color("c9b79a"), 0.03), Vector3(0, 0.04 * (k - 1), 0))
 	# Long silver grass everywhere but the wide way that something once walked up.
 	if not Shore.bare:
 		for i in 150:
@@ -225,11 +225,15 @@ static func sounding_caves(s: Shore, m: MeshKit) -> void:
 		_crag(s._tall, q, Vector3(p[3], p[4], p[5]))
 		s._stands(s._tall, q)
 	# The pier in the middle of the mouth.
-	_crag(s._tall, Vector3(-0.5, 2.5, 0.0), Vector3(0.78, 2.2, 0.72), false)
-	s._stands(s._tall, Vector3(-0.5, 0, 0.0))
+	_crag(s._tall, Vector3(-0.60, 2.5, -0.62), Vector3(0.66, 2.2, 0.56), false)
+	s._stands(s._tall, Vector3(-0.6, 0, -0.62))
 	for p: Array in [[14, 11, 1.1], [0, 12, 1.0], [6, 12, 0.7], [10, 14, 0.8], [14, 9, 0.9]]:
 		s._block(m, p[0], p[1], func(k: MeshKit, at: Vector3, size: float) -> void: Scenery.rock(k, at, size, Color("b9785a")), p[2])
-	s._keep_off([[2, 7], [13, 7], [2, 1], [3, 1], [2, 2], [13, 1], [12, 1], [13, 2]])
+	for x in 16:
+		for y in 8:
+			if Shore.tile_height("sounding_caves", Vector2i(x, y)) > 2.5:
+				s._blocked[Vector2i(x, y)] = true
+	s._keep_off([[0, 8], [1, 8], [2, 8], [3, 8], [6, 8], [1, 9], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1], [9, 1], [10, 1], [11, 1], [13, 4], [13, 8], [0, 9], [14, 8], [15, 8], [15, 9], [2, 7], [13, 7], [2, 1], [3, 1], [2, 2], [13, 1], [12, 1], [13, 2]])
 	_pool_water(s)
 	# Three stones on a flat place. Each has a pale worn patch where it has been knocked.
 	for id: String in STONES:
