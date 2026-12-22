@@ -32,6 +32,7 @@ var satchel := Satchel.new(self)
 var ashore := Ashore.new(self)
 var nipper := Nipper.new(self)
 var chores := Chores.new(self)
+var backup := Backup.new(self)
 
 var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
 var ideas_on := true  ## Nipper's ideas and the line at the top.
@@ -82,7 +83,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, backup]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	_connect_page()
@@ -120,6 +121,7 @@ func _build() -> void:
 func _start() -> void:
 	var now := clock.now()
 	var saved := save_file.read()
+	backup.opened(saved)
 	if saved.is_empty():
 		sim.start_new(now)
 	else:
@@ -369,6 +371,7 @@ func _tick() -> void:
 func _come_back(now: float) -> void:
 	var state := sim.state
 	light_override = ""
+	backup.opened(state)
 	if mode in [Mode.WAKING, Mode.NAMING]:
 		sim.resume(state, now)
 		return
@@ -1161,7 +1164,7 @@ func _label_things() -> void:
 func open_settings() -> void:
 	var stats := "%d fps, %d draws, %dk triangles" % [Engine.get_frames_per_second(),
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0]
-	hud.open_settings(version_text(), {"sound": sound.on, "labels": hud.labels_on, "ideas": ideas_on}, stats, _on_settings)
+	hud.open_settings(version_text(), {"sound": sound.on, "labels": hud.labels_on, "ideas": ideas_on, "friends": Apple.is_built_in(), "homes": backup.can()}, stats, _on_settings)
 
 
 func _on_settings(what: String) -> void:
@@ -1176,6 +1179,11 @@ func _on_settings(what: String) -> void:
 			open_settings()
 		"name":
 			ask_name(func() -> void: pass)
+		"friends":
+			save()
+			get_tree().change_scene_to_file("res://friends/friends_test.tscn")
+		"homes":
+			backup.open_page()
 		"credits":
 			hud.open_credits(open_settings)
 		"skip":
@@ -1195,12 +1203,19 @@ func skip(hours: float) -> void:
 
 
 func start_again() -> void:
+	save_file.erase()
+	backup.began_again()
+	swap_home(0.0)
+
+
+## Opens whatever is in the save file now, in place of the home on the screen.
+func swap_home(skipped: float) -> void:
 	hud.close()
 	hands.cancel()
 	travel.leave()
 	ashore.leave_now()
-	save_file.erase()
-	clock.skipped = 0.0
+	person.action = ""
+	clock.skipped = skipped
 	light_override = ""
 	mode = Mode.LOADING
 	cover.put_back()
@@ -1214,6 +1229,7 @@ func save() -> void:
 	if sim.state.is_empty():
 		return
 	sim.state.test_skip_seconds = clock.skipped
+	backup.saved(sim.dirty)
 	if save_file.write(sim.state):
 		sim.dirty = false
 	if _bridge:
@@ -1224,6 +1240,7 @@ func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST]:
 		if mode != Mode.LOADING:
 			save()
+			backup.put_away()
 
 
 ## In a browser, the page keeps a second copy of the save and hands it back if the browser has cleared the first.
