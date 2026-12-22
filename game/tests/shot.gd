@@ -61,6 +61,16 @@ func _set_up(main: Node, shot: String) -> void:
 	main.hud.close()
 	if parts[0] == "wake":
 		return
+	main.cover.visible = false
+	if parts[0] in ["settings", "credits"]:
+		main.open_settings()
+		if parts[0] == "credits":
+			var began := Time.get_ticks_msec()
+			main._on_settings("credits")
+			await process_frame
+			await process_frame
+			print("credits opened in %d ms" % (Time.get_ticks_msec() - began))
+		return
 	if parts[0] == "first":
 		sim_first(main)
 		await create_timer(2.5).timeout
@@ -118,6 +128,7 @@ func _set_up(main: Node, shot: String) -> void:
 			main.home.open_terrace("terrace_2")
 			main.walker.enter(Vector2i(2, -2), main.home.tile_middle, main.open_at_home)
 	main._page = 0.0
+	main.cover.visible = false
 	if parts[0] not in ["prow", "claw"]:
 		main.view.recentre()
 	for p: String in parts:  # t90 turns the camera 90 degrees, z50 halves the distance.

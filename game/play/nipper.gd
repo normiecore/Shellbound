@@ -368,7 +368,10 @@ func _beside(tile: Vector2i, within := 3) -> Vector2i:
 
 func _goal_tile() -> Vector2i:
 	var here: Vector2i = game.walker.tile
-	match idea.get("at", ""):
+	var at: String = idea.get("at", "")
+	if (at in ["pickup", "bartle", "secret"]) == (game.shore == null):  # The idea is from a moment ago, on the other side of the claw.
+		return here
+	match at:
 		"thing":
 			var thing: Dictionary = game.sim.by_uid(int(idea.uid))
 			if not thing.is_empty():

@@ -24,6 +24,7 @@ var shore: Shore  ## The beach the player is on, or null while on the crab.
 var person := PersonModel.new()
 var walker := Walker.new(person)
 var hud := Hud.new()
+var cover := Cover.new()
 var sound := Sound.new()
 var travel := Travel.new(self)
 var hands := Hands.new(self)
@@ -49,7 +50,7 @@ var _twisted := 0.0
 var _words_until := -9.0  ## When a sheet of words was last open.
 var _stepped := false  ## This pinch has already changed the scene. It must end before another change.
 var _pinched := 0.0
-var _page := 1.0
+var _page := 0.0
 var _page_to := 0.0
 var _approach := 0.0  ## Metres left of the first walk in to Long Sand.
 var _whale: MeshInstance3D
@@ -74,6 +75,7 @@ var _bridge_calls := []
 
 func _ready() -> void:
 	words = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
+	add_child(cover)
 	add_child(look)
 	look.stage.add_child(view)
 	view.environment = Look.environment()
@@ -140,7 +142,7 @@ func _start() -> void:
 	nipper.begin()
 	if sim.seen("water") and not sim.seen("nipper"):
 		_meet_nipper()
-	_page_to = 0.0
+	cover.lift()
 	if _bridge:
 		_bridge.shellboundReady()
 
@@ -1148,6 +1150,8 @@ func _on_settings(what: String) -> void:
 			open_settings()
 		"name":
 			ask_name(func() -> void: pass)
+		"credits":
+			hud.open_credits(open_settings)
 		"skip":
 			skip(8.0)
 		"day":
@@ -1173,7 +1177,7 @@ func start_again() -> void:
 	clock.skipped = 0.0
 	light_override = ""
 	mode = Mode.LOADING
-	_page = 1.0
+	cover.put_back()
 	_approach = 0.0
 	_start()
 	save()
