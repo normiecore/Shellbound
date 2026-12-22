@@ -226,6 +226,7 @@ func _set_up(main: Node, shot: String) -> void:
 		"cloth":
 			if "dishes" in parts:
 				main.sim.state.kitchen.dishes = {"shore_stew": 2, "berry_cakes": 1, "green_soup": 3}
+			main.sim.state.tides.last_utc[Tides.all().keys()[0]] = main.clock.now()  # So that every page is there.
 			main.satchel.open()
 		"sew", "dress":
 			main.walker.enter(Vector2i(5, 3), main.home.tile_middle, main.open_at_home)

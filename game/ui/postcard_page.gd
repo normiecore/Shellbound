@@ -56,6 +56,7 @@ func _init(hud: Hud, borders: Array, crab: bool) -> void:
 	for id: String in borders:
 		_dots.add_child(_swatch(id))
 	_hint = hud._line("", 17)
+	_hint.size.x = 320.0  # Or its first words are laid out one letter to a line.
 	add_child(_hint)
 	_row.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_row)

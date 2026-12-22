@@ -560,10 +560,18 @@ func pick_from_cloth(kind: String, id: String) -> bool:
 	await wait(0.6)
 	if not cloth.open:
 		await tap_at(main.hud.satchel.get_global_rect().get_center())
-	await until(func() -> bool: return cloth.open and cloth.out > 0.95, "the cloth rolls out")
+	await until(func() -> bool: return cloth.open and cloth.out > 0.95 or main.view.shot == "whale", "the cloth rolls out")
+	if main.view.shot == "whale":  # It came over just then, and the cloth rolled up to let them watch.
+		await whale_passes()
+		return await pick_from_cloth(kind, id)
 	if not _done.has("cloth"):
 		_done.cloth = true
 		await picture("cloth")
+	for i in cloth.pages.size():
+		if cloth.pages[i].kind == kind:
+			await tap_at(cloth.middle_of_page(i))
+			await until(func() -> bool: return main.hud.is_open(), "%s opens" % kind)
+			return true
 	var index := -1
 	for i in cloth.things.size():
 		if cloth.things[i].kind == kind and cloth.things[i].id == id:
@@ -579,14 +587,10 @@ func pick_from_cloth(kind: String, id: String) -> bool:
 		var by := clampf(195.0 - x, -250.0, 250.0)
 		await drag(Vector2(195 - by * 0.5, cloth.middle_of(index).y), Vector2(195 + by * 0.5, cloth.middle_of(index).y))
 		await until(func() -> bool: return cloth.glide == 0.0, "the cloth stops sliding")
-	if main.view.shot == "whale":  # It came over just then, and the cloth rolled up to let them watch.
+	if main.view.shot == "whale":
 		await whale_passes()
 		return await pick_from_cloth(kind, id)
 	var at := cloth.middle_of(index)
-	if kind in ["settings", "postcard"]:
-		await tap_at(at)
-		await until(func() -> bool: return main.hud.is_open(), "settings open")
-		return true
 	touch(at, true)
 	await process_frame
 	for i in 6:

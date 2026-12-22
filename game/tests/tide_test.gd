@@ -163,7 +163,7 @@ func page() -> void:
 		sim.state.tides.times[id] = 3
 	sim.state.tides.letters = 5
 	main.satchel.fill()
-	check(main.hud.cloth.things.any(func(t: Dictionary) -> bool: return t.kind == "tides"), "the page is in the satchel")
+	check(main.hud.cloth.pages.any(func(t: Dictionary) -> bool: return t.kind == "tides"), "the page is in the satchel")
 	main.tides.open_page()
 	await wait(1.0)
 	await picture("page")

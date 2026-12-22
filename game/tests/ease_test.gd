@@ -40,6 +40,7 @@ func _initialize() -> void:
 		await movement()
 		await quiet()
 		await hot()
+		await steady_light()
 		await numbers()
 		await again()
 	for f in failures:
@@ -106,6 +107,7 @@ func words() -> void:
 		main.crabs.open_book(page)
 		await fits("the book, " + page)
 		main.crabs.close_book()
+	await pages()
 	main.crabs.open_book("mine")
 	main.crabs.book.show_crab(int(sim.crabs.mine()[0].uid))
 	await fits("one crab")
@@ -131,6 +133,47 @@ func words() -> void:
 	await fits("a postcard")
 	main.postcards.close()
 	await wait(0.5)
+
+
+## However full the satchel is and however large the words, one touch opens it and a second opens any page.
+func pages() -> void:
+	var cloth: Cloth = main.hud.cloth
+	var packed: Array = sim.state.bag.stored_items.duplicate()
+	for id: String in sim.content.objects:
+		sim.state.bag.stored_items.append({"id": id})
+	sim.mark_seen("made")
+	for id: String in Tides.all():
+		sim.state.tides.last_utc[id] = main.clock.now()
+		break
+	main.hud.close()
+	for size: float in Paper.SIZES:
+		sim.state.options.text = size
+		main.apply_wishes()
+		for id: String in ["book", "postcard", "tides", "settings"]:
+			await until(func() -> bool: return main.hud.satchel_shown(), "the satchel is there before " + id)
+			for i in 3:  # On a slow computer the last page may still be there, and would take the touch.
+				await process_frame
+			await wait(0.5)
+			await tap_at(main.hud.satchel.get_global_rect().get_center())
+			await until(func() -> bool: return cloth.open and cloth.out > 0.95, "the cloth rolls out")
+			var at := cloth.pages.map(func(p: Dictionary) -> String: return p.id).find(id)
+			check(at >= 0, "%s is on the cloth" % id)
+			await tap_at(cloth.middle_of_page(at))
+			await until(func() -> bool: return button("Credits") != null if id == "settings" else main.postcards.is_open() if id == "postcard" else main.hud.is_open(), "%s opens at size %s" % [id, size])
+			main.crabs.close_book()
+			main.postcards.close()
+			main.hud.close()
+	check(cloth.widest() > 1500.0, "the satchel really was full")
+	sim.state.bag.stored_items = packed
+	await wait(1.0)
+	await tap_at(main.hud.cog.get_global_rect().get_center())
+	await until(func() -> bool: return button("Credits") != null, "the cog opens settings in one touch")
+	main.hud.close()
+	await wait(1.0)
+	var light: String = main.light_override
+	await tap_at(main.hud.dial.get_global_rect().get_center())
+	check(button("Credits") == null and main.light_override != light, "and the dial above it still turns the light")
+	main.light_override = light
 
 
 func movement() -> void:
@@ -184,6 +227,29 @@ func hot() -> void:
 		phone.tell()
 		check(Engine.max_fps == step[1], "%d frames a second at heat %d" % [step[1], step[0]])
 		check(main.look.sharpness() < full if step[0] else main.look.sharpness() == full, "sharpness follows heat %d" % step[0])
+
+
+## Nothing ashore may gain or lose its shadows, or change lights, while somebody walks about.
+func steady_light() -> void:
+	sim.state.crab.place = "river_mouth"
+	sim.state.crab.whims = {}
+	sim._choose_heading(main.clock.now())
+	var pose: Array = main.crab_pose()
+	main.crab.jump_to(pose[0], pose[1])
+	await wait(1.0)
+	main.ashore.go_down()
+	await until(func() -> bool: return main.mode == main.Mode.SHORE, "ashore at the river")
+	await wait(3.0)
+	var first := {}
+	for y: int in [8, 5, 4, 1, -1, -3, -4, -7, 5]:
+		main.walker.enter(Vector2i(3, y), main.shore.at, main.shore.can_walk)
+		await wait(1.5)
+		for node: GeometryInstance3D in main.shore.find_children("*", "GeometryInstance3D", true, false):
+			var lit := [node.layers, node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF]
+			check(first.get_or_add(node.get_instance_id(), lit) == lit, "%s is lit the same from row %d" % [node.get_path(), y])
+	main.ashore.leave_now()
+	main.set_mode(main.Mode.HOME)
+	await wait(2.0)
 
 
 func numbers() -> void:

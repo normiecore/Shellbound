@@ -179,6 +179,10 @@ func tap_cloth(id: String) -> bool:
 	if not cloth.open:
 		await tap_at(main.hud.satchel.get_global_rect().get_center())
 	await until(func() -> bool: return cloth.open and cloth.out > 0.95, "the cloth rolls out")
+	for i in cloth.pages.size():
+		if cloth.pages[i].id == id:
+			await tap_at(cloth.middle_of_page(i))
+			return true
 	for i in cloth.things.size():
 		if cloth.things[i].id == id or cloth.things[i].kind == id:
 			for n in 12:

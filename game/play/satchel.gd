@@ -21,6 +21,7 @@ var _flick := 0.0
 var _from := Vector2.ZERO
 var _moved := false
 var _pull := -1
+var _page_on := -1  ## The page under the finger.
 
 
 func _init(main: Node) -> void:
@@ -83,6 +84,7 @@ func fill() -> void:
 	var pictures: Dictionary = game.hud.thumbs
 	cloth.things = []
 	cloth.piles = []
+	cloth.pages = []
 	for m: String in ["driftwood", "stone", "fibre"]:
 		cloth.piles.append([pictures.get(m), int(bag.materials.get(m, 0))])
 	if mode != "":
@@ -105,32 +107,42 @@ func fill() -> void:
 	for id: String in stored:
 		if content.objects.has(id):
 			_add("stored", id, pictures.get(id), "put away" if stored[id] == 1 else "%d put away" % stored[id], content.name_of(id))
-	for ready: bool in [true, false]:
-		for id: String in content.objects:
-			if content.objects[id].get("found", false):  # These are come upon, not made.
-				continue
-			var short := _short_of(id)
-			if (short.is_empty()) != ready:
-				continue
-			var missing := 0
-			for m: String in short:
-				missing += int(short[m])
-			if missing > 2:
-				continue
-			var cost: Dictionary = content.objects[id].cost
-			_add("made", id, pictures.get(id), list(cost), content.name_of(id))
-			if not ready:
-				cloth.things[-1].short = list(short) + " more"
+	_add_made(true)
 	for id: String in bag.keepsakes:
 		add_keepsake(id)
+	_add_made(false)
 	if game.sim.seen("made") or game.sim.seen("met_crab"):
-		_add("book", "book", pictures.get("book"), "", "Crab book")
+		_page("book", "Crab book")
 	if game.sim.seen("made"):
-		_add("postcard", "postcard", pictures.get("postcard"), "", "Postcard")
+		_page("postcard", "Postcard")
 	if not Tides.met(game.sim).is_empty():
-		_add("tides", "tides", pictures.get("tides"), "", "The tide")
-	_add("settings", "settings", pictures.get("settings"), "", "Settings")
+		_page("tides", "The tide")
+	_page("settings", "Settings")
 	cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
+
+
+## What can be made now, or what is only a little short of it.
+func _add_made(ready: bool) -> void:
+	var content: Content = game.content
+	for id: String in content.objects:
+		if content.objects[id].get("found", false):  # These are come upon, not made.
+			continue
+		var short := _short_of(id)
+		if short.is_empty() != ready:
+			continue
+		var missing := 0
+		for m: String in short:
+			missing += int(short[m])
+		if missing > 2:
+			continue
+		_add("made", id, game.hud.thumbs.get(id), list(content.objects[id].cost), content.name_of(id))
+		if not ready:
+			game.hud.cloth.things[-1].short = list(short) + " more"
+
+
+## Books and Settings always show along the top, however much the satchel holds.
+func _page(id: String, called: String) -> void:
+	game.hud.cloth.pages.append({"kind": id, "id": id, "picture": game.hud.thumbs.get(id), "name": called})
 
 
 func add_dish(id: String) -> void:
@@ -176,17 +188,20 @@ func _touch(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and event.pressed:
 		_touching = true
 		_from = event.position
-		_moved = absf(cloth.glide) > 120.0  # A touch that stops a sliding cloth only stops it.
+		_page_on = cloth.page_at(event.position)
+		_moved = absf(cloth.glide) > 120.0 and _page_on < 0  # A touch that stops a sliding cloth only stops it.
 		cloth.glide = 0.0
 		_flick = 0.0
 		_pull = cloth.at_point(event.position)
 		cloth.held = _pull
-		if _pull >= 0:
+		cloth.page_held = _page_on
+		if _pull >= 0 or _page_on >= 0:
 			game.sound.effect("tap", 1.0, 0.5)
 	elif event is InputEventScreenDrag:
 		var by: Vector2 = event.position - _from
 		if by.length() > 8.0:
 			_moved = true
+			cloth.page_held = -1
 		if _pull >= 0 and by.y < -PULL and -by.y > absf(by.x) * 0.8:
 			var thing: Dictionary = cloth.things[_pull]
 			var index := _pull
@@ -200,8 +215,11 @@ func _touch(event: InputEvent) -> void:
 		if _moved and _pull >= 0 and cloth.open:
 			cloth.glide = clampf(_flick, -3000.0, 3000.0)
 		cloth.held = -1
+		cloth.page_held = -1
 		if not _moved and cloth.out > 0.6:
-			if _from.y < cloth.position.y:
+			if _page_on >= 0:
+				_tell(cloth.pages[_page_on])
+			elif _from.y < cloth.position.y:
 				if mode == "cooking" and not game.cooking.pot.is_empty():  # The pot is up there.
 					game.cooking.start()
 				else:
@@ -211,6 +229,7 @@ func _touch(event: InputEvent) -> void:
 				_choose(cloth.things[_pull], _pull)
 		_touching = false
 		_pull = -1
+		_page_on = -1
 
 
 ## A touch on something. On a cloth laid out for a job, that does it. In the satchel, it says what the thing is.
@@ -239,9 +258,6 @@ func _pull_out(thing: Dictionary, index: int) -> void:
 		return
 	if mode != "" and thing.kind != "dye":
 		_choose(thing, index)
-		return
-	if thing.kind in ["settings", "book", "postcard", "tides"]:
-		_tell(thing)
 		return
 	if game.mode == game.Mode.SHORE:
 		game.hud.cloth.refuse(index)
