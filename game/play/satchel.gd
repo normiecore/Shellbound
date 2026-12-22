@@ -174,7 +174,7 @@ func _touch(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and event.pressed:
 		_touching = true
 		_from = event.position
-		_moved = false
+		_moved = absf(cloth.glide) > 120.0  # A touch that stops a sliding cloth only stops it.
 		cloth.glide = 0.0
 		_flick = 0.0
 		_pull = cloth.at_point(event.position)

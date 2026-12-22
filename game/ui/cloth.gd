@@ -64,6 +64,8 @@ func _process(dt: float) -> void:
 	if absf(glide) > 10.0:
 		slide = clampf(slide - glide * dt, 0.0, widest())
 		glide *= exp(-dt * 2.6)
+	else:
+		glide = 0.0
 	if visible:
 		queue_redraw()
 

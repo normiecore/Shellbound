@@ -428,17 +428,18 @@ func tap_ashore(at: Vector2) -> bool:
 					where = part
 					to = lying[part][i + 1]
 					then = _meet if i == 1 else _take_shell
-	var p := _pal_at(at, minf(best, 34.0))
+	# Something lying nearer to the finger goes before any of them.
+	var lying_near := INF
+	for part in _on_beach.parts():
+		for node in part.pickup_nodes:
+			if node.visible:
+				lying_near = minf(lying_near, game.screen_gap(node.global_position + Vector3(0, 0.15, 0), at))
+	var p := _pal_at(at, minf(minf(best, 34.0), lying_near))
 	if p:
 		pet(p)
 		return true
-	if where == null:
+	if where == null or lying_near < best:
 		return false
-	# Something lying nearer to the finger goes first.
-	for part in _on_beach.parts():
-		for node in part.pickup_nodes:
-			if node.visible and game.screen_gap(node.global_position + Vector3(0, 0.15, 0), at) < best:
-				return false
 	game.sound.play("tap")
 	game.walker.go([to] as Array[Vector2i], true, func() -> void:
 		_turn_to(where)  # It may lie just past where one part ends and the next begins.
