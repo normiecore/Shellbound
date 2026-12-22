@@ -262,6 +262,7 @@ func look_round() -> void:
 		await bring(him)
 		await tap_at(him.call())
 		await until(func() -> bool: return main.hud.is_open(), "Bartle talks", 20.0)
+		await wait(0.3)  # Nobody taps in the very frame the words open: a single line would close and the same tap reach the crab.
 		await picture("bartle")
 		for i in 12:
 			if not main.hud.is_open():
