@@ -1,0 +1,6 @@
+.godot/
+game/build.txt
+build/
+.DS_Store
+*.p8
+*.mobileprovision
