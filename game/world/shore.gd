@@ -80,6 +80,9 @@ const GROUND := {
 }
 const SIDE := {"long_sand": Color("d9b27c"), "river_mouth": Color("8f6f54"), "washing_cove": Color("a98a68")}
 
+const GLIMMER_AFTER := 9.0  ## Seconds since the last thing was picked up.
+
+static var _star_mesh: ArrayMesh
 var place := ""
 var people := {}
 var animals := {}
@@ -289,7 +292,54 @@ func show_pickups(spots: Array) -> void:
 		node.rotation.y = i * 1.7
 		_look.put(Scenery.pickup(spots[i].kind.get_slice(":", 0)), node)
 		node.visible = not spots[i].taken
+		node.add_child(_star())
 		pickup_nodes.append(node)
+
+
+## Things left lying catch the light one after another, so the last few are easy to spot. `idle` is how long it is
+## since anything was picked up. Seen through whatever is in front of them, because those are the ones people miss.
+func glimmer(time: float, idle: float) -> void:
+	for i in pickup_nodes.size():
+		var node := pickup_nodes[i]
+		var star: MeshInstance3D = node.get_node_or_null("star")
+		if star == null:
+			continue
+		var t := fposmod(time - i * 0.8, 3.6) / 0.85
+		star.visible = idle > GLIMMER_AFTER and t < 1.0
+		if star.visible:
+			star.scale = Vector3.ONE * maxf(0.01, sin(t * PI))
+
+
+## A four-pointed star that always faces the player.
+static func _star() -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.name = "star"
+	if _star_mesh == null:
+		var points := PackedVector3Array()
+		for k in 8:
+			var a := k * TAU / 8.0
+			var b := (k + 1) * TAU / 8.0
+			points.append_array([Vector3.ZERO, Vector3(sin(b), cos(b), 0) * (0.52 if k % 2 else 0.08), Vector3(sin(a), cos(a), 0) * (0.08 if k % 2 else 0.52)])
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = points
+		_star_mesh = ArrayMesh.new()
+		_star_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var light := StandardMaterial3D.new()
+		light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		light.albedo_color = Color("fff6d2")
+		light.cull_mode = BaseMaterial3D.CULL_DISABLED
+		light.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		light.billboard_keep_scale = true
+		light.no_depth_test = true
+		light.disable_fog = true
+		light.render_priority = 5
+		_star_mesh.surface_set_material(0, light)
+	m.mesh = _star_mesh
+	m.position = Vector3(0, 0.42, 0)
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.visible = false
+	return m
 
 
 func pickup_tile(i: int) -> Vector2i:

@@ -5,6 +5,9 @@ extends RefCounted
 ## Each idea is {id, at, uid, have, need, words}: `at` is where Nipper goes to show it, `words` fills gaps in the text.
 
 
+const ENOUGH := 5  ## Things to pick up on one beach.
+
+
 static func ideas(sim: Sim, now: float) -> Array:
 	var out := []
 	if sim.ashore:
@@ -30,19 +33,35 @@ static func _add(out: Array, id: String, at: String, words := {}, more := {}) ->
 static func _ashore(sim: Sim, out: Array) -> void:
 	var place: String = sim.state.crab.place
 	var lying := left_lying(sim, place)
-	var total: int = sim.state.places[place].spots.size()
-	if lying > 0 and not sim.seen("made"):
-		_add(out, "gather", "pickup", {}, {"have": total - lying, "need": total})
+	var got: int = sim.state.places[place].spots.size() - lying
+	var short := enough(sim, place) - got
+	var gather := {"have": got, "need": got + short}
+	if short > 0 and not sim.seen("made"):
+		_add(out, "gather", "pickup", {}, gather)
 	if place == "river_mouth":
 		if not sim.state.people.has("bartle"):
 			_add(out, "bartle", "bartle")
 		elif not sim.state.choices.has("c_lamp"):
 			_add(out, "lamp", "bartle")
-	if lying > 0 and sim.seen("made"):
-		_add(out, "gather", "pickup", {}, {"have": total - lying, "need": total})
-	if place == "long_sand" and (lying == 0 or sim.seen("made")) and "s_teapot" not in sim.state.secrets:
+	if short > 0 and sim.seen("made"):
+		_add(out, "gather", "pickup", {}, gather)
+	if place == "long_sand" and (short <= 0 or sim.seen("made")) and "s_teapot" not in sim.state.secrets:
 		_add(out, "ring", "secret")
 	_add(out, "climb", "crab")
+	if short <= 0 and lying > 0:
+		_add(out, "extra", "pickup")
+
+
+## How many things to pick up before going home is a good idea. Never all of them: hunting for the last one is a chore.
+## The first time, there must also be something to make and something to plant.
+static func enough(sim: Sim, place: String) -> int:
+	var spots: Array = sim.state.places[place].spots
+	var got := spots.size() - left_lying(sim, place)
+	var need := mini(ENOUGH, spots.size())
+	if got >= need and got < spots.size() and not sim.seen("made"):
+		if not sim.content.objects.keys().any(sim.can_make) or not sim.seen("planted") and sim.state.bag.seeds.is_empty():
+			return got + 1
+	return need
 
 
 static func left_lying(sim: Sim, place: String) -> int:
@@ -97,7 +116,7 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 		var here: Dictionary = sim.state.places.get(place, {})
 		if here.is_empty() or int(here.get("visits", 0)) == 0:
 			_add(out, "new_beach", "beach", {"place": sim.content.name_of(place)})
-		elif left_lying(sim, place) > 1 or now >= float(here.refills_utc):
+		elif here.spots.size() - left_lying(sim, place) < enough(sim, place) or now >= float(here.refills_utc):
 			_add(out, "beach", "beach", {"place": sim.content.name_of(place)})
 	if sim.seen("planted") and not sim.state.bag.seeds.is_empty():
 		_add(out, "plant", "satchel", _seed_words(sim))
@@ -172,3 +191,55 @@ static func next_event(sim: Sim, now: float) -> Dictionary:
 
 static func in_words(hours: float) -> String:
 	return "very soon" if hours < 0.5 else ("in an hour or so" if hours < 1.5 else ("in about %d hours" % roundi(hours) if hours < 20.0 else ("tomorrow" if hours < 36.0 else "in about %d days" % roundi(hours / 24.0))))
+
+
+# --- Remembering and chatting ----------------------------------------------------------------------------------------
+
+
+## What the player last made and planted before this visit: {made, planted}, each an id or "". Read from the garden
+## itself, so it works for homes of any age.
+static func last_time(sim: Sim) -> Dictionary:
+	var out := {"made": "", "planted": ""}
+	var newest := {"made": 0.0, "planted": 0.0}
+	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
+		var what := "planted" if thing.has("stage") else "made"
+		var at: Variant = thing.get("planted_utc" if what == "planted" else "placed_utc")
+		if at == null or thing.get("memory") == "here_before" or at <= sim.state.created_utc or at >= sim.state.visit.started_utc:
+			continue
+		if at > newest[what]:
+			newest[what] = at
+			out[what] = thing.id
+	# Only things from the same sitting belong in one sentence.
+	if out.made != "" and out.planted != "" and absf(newest.made - newest.planted) > 4.0 * 3600.0:
+		out["made" if newest.made < newest.planted else "planted"] = ""
+	return out
+
+
+## Small true things to mention when all is quiet: what is still to do, and what to look forward to. {id, words}.
+static func chat(sim: Sim, now: float) -> Array:
+	var out := []
+	if not sim.seen("made"):
+		return out
+	for id: String in ["tree_frog", "hawk_moths"]:
+		if sim.creature_step(id) == "" and not sim.needs_met(id):
+			var got := creature_parts(sim, id)
+			if got[0] > 0:
+				out.append({"id": id, "words": {"have": got[0], "need": got[1]}})
+	if sim.content.terraces.has("terrace_2") and "terrace_2" not in sim.state.home.terraces:
+		var need: int = int(sim.content.terraces.terrace_2.opens.things_placed)
+		if sim.things_placed() < need:
+			out.append({"id": "terrace", "words": {"have": sim.things_placed(), "need": need}})
+	if not sim.state.bag.gifts.is_empty() and int(sim.state.crab.gifts) > 0:
+		out.append({"id": "gift", "words": {}})
+	var next := next_event(sim, now)
+	if not next.is_empty():
+		out.append({"id": "next", "words": next})
+	for to: String in sim.content.neighbours(sim.state.crab.place):
+		if not sim.state.places.has(to) and to != sim.state.crab.get("next_place"):
+			out.append({"id": "unseen", "words": {"place": sim.content.name_of(to)}})
+			break
+	for item: Dictionary in sim.state.home.items:
+		if item.get("memory") == null and item.get("placed_at") != null and item.placed_at != sim.state.crab.place:
+			out.append({"id": "made_at", "words": {"thing": sim.content.name_of(item.id).to_lower(), "place": sim.content.name_of(item.placed_at)}})
+			break
+	return out

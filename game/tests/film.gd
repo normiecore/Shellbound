@@ -277,3 +277,31 @@ func make() -> void:
 func start() -> void:
 	_every = 0.25
 	await wait(2.5)
+
+
+## On the beach with the last few things out of sight, touching about without finding them.
+func lost() -> void:
+	_every = 2.0
+	_on = false
+	main.ashore.go_down()
+	while main.mode != main.Mode.SHORE:
+		await wait(0.1)
+	var spots: Array = main.sim.state.places[main.shore.place].spots
+	for i in [0, 1, 2, 7]:
+		if i < spots.size():
+			main.sim.take(main.shore.place, i)
+			main.shore.pickup_nodes[i].visible = false
+	_on = true
+	for i in 14:
+		await tap(Vector2(150 + 90 * (i % 2), 620))
+		await wait(2.6)
+
+
+## Coming back the next day, and then sitting still.
+func again() -> void:
+	_every = 4.0
+	main.clock.skipped += 9.0 * 3600.0
+	main._come_back(main.clock.now())
+	for i in 20:
+		await wait(4.6)
+		main.travel.untouched = 5.0

@@ -73,6 +73,8 @@ func first_visit() -> void:
 	await light_dial()
 	await go_ashore()
 	check(main.nipper.body.get_parent() == main.shore, "Nipper comes ashore too")
+	await until(func() -> bool: return main.hud.toast_text().contains("over here, by me"), "Nipper looks in on someone who is not finding anything", 40.0)
+	check(main.shore.pickup_nodes.any(func(n: Node3D) -> bool: return n.get_node("star").visible), "things left lying glimmer")
 	await gather()
 	await go_home()
 	await make_one()

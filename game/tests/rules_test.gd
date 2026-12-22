@@ -113,15 +113,16 @@ func test_guide() -> void:
 				"sky": sim.mark_seen("sky")
 				"ashore", "beach", "new_beach", "more": sim.go_ashore(now)
 				"gather":
-					for n in sim.state.places[sim.state.crab.place].spots.size():
-						sim.take(sim.state.crab.place, n)
+					var spots: Array = sim.state.places[sim.state.crab.place].spots
+					check(idea.need < spots.size() or spots.size() <= 5, "nobody has to find every last thing")
+					sim.take(sim.state.crab.place, range(spots.size()).filter(func(n: int) -> bool: return not spots[n].taken).pick_random())
 				"climb": sim.come_home(now)
 				"bartle", "lamp":
 					if sim.talk("bartle") > 1:
 						sim.choose("c_lamp", "lit", now)
 				"ring": sim.find_secret("s_teapot", now)
 				"make", "make_new":
-					var id := "bench" if idea.id == "make" else Guide.next_to_make(sim)
+					var id: String = content.objects.keys().filter(sim.can_make)[0] if idea.id == "make" else Guide.next_to_make(sim)
 					sim.make(id)
 					_put_down(sim, id, now)
 				"plant": _plant_down(sim, sim.state.bag.seeds.keys()[0], now)
@@ -143,6 +144,26 @@ func test_guide() -> void:
 			check(words.guide.has(id), "there are words for %s" % id)
 		if run == 0:
 			print("        first half hour: ", ", ".join(PackedStringArray(order)))
+
+
+## What Nipper remembers of last time comes from the garden, and what he chats about always has words.
+func test_remembering() -> void:
+	var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
+	var sim := opening(3)
+	check(Guide.last_time(sim) == {"made": "", "planted": ""}, "things left behind by others are not remembered as the player's")
+	sim.state.bag.materials = {"driftwood": 20, "stone": 20, "fibre": 20}
+	sim.make("bench")
+	_put_down(sim, "bench", START + 100.0)
+	sim.state.bag.seeds["taro"] = 1
+	_plant_down(sim, "taro", START + 200.0)
+	sim.tick(START + 300.0)
+	check(Guide.last_time(sim).made == "", "this visit is not last time")
+	sim.resume(sim.state, START + 300.0 + 9.0 * 3600.0)
+	check(Guide.last_time(sim) == {"made": "bench", "planted": "taro"}, "last time: %s" % Guide.last_time(sim))
+	var chat := Guide.chat(sim, START + 300.0 + 9.0 * 3600.0)
+	check(not chat.is_empty(), "there is something to chat about")
+	for c: Dictionary in chat:
+		check(words.nipper.chat.has(c.id) and "{" not in (words.nipper.chat[c.id] as String).format(c.words.merged({"crab": "Biscuit"})), "words for chat %s" % c.id)
 
 
 func _put_down(sim: Sim, id: String, now: float) -> void:

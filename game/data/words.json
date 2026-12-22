@@ -22,7 +22,13 @@
   "ride": ["{crab} never hurries. I've asked.", "Somebody lived up here before you. They left the washing out.", "You can plant things while we walk. {crab} doesn't mind."],
   "thanks": "Look at that face. You've made a friend.",
   "made": "Now it's starting to look like somebody's.",
-  "teapot": "Hang on. That matches my hat."
+  "teapot": "Hang on. That matches my hat.",
+  "back": {"both": "There you are! Last time you made a {made} and planted some {planted}.", "made": "There you are! Last time you made a {made}.", "planted": "There you are! Last time you planted some {planted}.", "neither": "There you are! {crab} and I have been keeping an eye on things."},
+  "where": "Where were we? ",
+  "or_else": "Or leave that for now. ",
+  "here": "I'm about if you get stuck. Touch me and I'll think of something.",
+  "kinds": {"driftwood": "some driftwood", "stone": "some stones", "fibre": "a tuft of long grass", "seed": "a little seedling"},
+  "chat": {"tree_frog": "I keep thinking about that frog. We've {have} of the {need} things it wants.", "hawk_moths": "Hawk moths, one evening. We've {have} of the {need} things they come for.", "terrace": "That's {have} things out in the garden. At {need}, and with an animal living here, {crab} makes more room.", "gift": "You've still got a flower in your satchel. {crab} would like that.", "next": "The {thing} will have changed {when}. I'll be watching it.", "unseen": "We've still never been to {place}. I do wonder about it.", "made_at": "I like that {thing}. You put it there when we were at {place}."}
  },
  "steps": {
   "make_open": "Pull up something bright. The faded ones need a bit more.",
@@ -36,32 +42,33 @@
  "guide": {
   "look": {"goal": "Drag to look around", "say": "Have a look round. Drag with one finger."},
   "sky": {"goal": "Touch the sun, top right", "say": "Try the sun, up there. It changes the light to any time of day."},
-  "unpack": {"goal": "Take your old things out of the satchel", "say": "Open your satchel and pull something up. Put it anywhere."},
-  "ashore": {"goal": "Touch the beach to go down", "say": "We've stopped at a beach. Touch the sand and {crab} will help you down."},
-  "gather": {"goal": "Pick up what's lying about", "say": "Wood, stones, seeds. If it's lying about, it's yours."},
-  "climb": {"goal": "Touch {crab} to climb back up", "say": "That's plenty. Touch {crab} and we'll go home."},
-  "bartle": {"goal": "Say hello to Bartle", "say": "Somebody's waiting over there, with luggage. Go and say hello."},
-  "lamp": {"goal": "Talk to Bartle about the lamp", "say": "I think he wants to ask you something."},
-  "ring": {"goal": "Look at the ring of shells", "say": "Shells don't lie in a ring by themselves. Touch the middle."},
-  "make": {"goal": "Touch the satchel to make something", "say": "You've enough to make something. It's all in your satchel. Touch it."},
-  "more": {"goal": "Pick up more on the beach", "say": "A bit more wood or stone and you could make something."},
-  "plant": {"goal": "Plant your {thing} seed", "say": "You've a seed in your satchel. Shall we find it a spot?"},
-  "pick": {"goal": "Pick from the {thing}", "say": "The {thing} has something for you. Touch it."},
-  "give": {"goal": "Give {crab} a present", "say": "Take a flower from your satchel to {crab}. The big face at the front, not me."},
-  "travel": {"goal": "Touch {crab}'s eyes to choose where next", "say": "Time to see somewhere new? Touch {crab}'s big eyes."},
+  "unpack": {"goal": "Take your old things out of the satchel", "say": "Open your satchel and pull something up. Put it anywhere.", "stuck": "Your old things are still packed. Touch the satchel, bottom right, and pull one up."},
+  "ashore": {"goal": "Touch the beach to go down", "say": "We've stopped at a beach. Touch the sand and {crab} will help you down.", "stuck": "The beach is just there. Touch the sand, and {crab} does the rest."},
+  "gather": {"goal": "Pick up what's lying about", "say": "Wood, stones, seeds. If it's lying about, it's yours.", "stuck": "Looking for more? There's {found} over here, by me."},
+  "climb": {"goal": "Touch {crab} to climb back up", "say": "That's plenty. The rest will keep. Touch {crab} and we'll go home.", "stuck": "Ready to go up? {crab} is by the water. Touch any part of it."},
+  "bartle": {"goal": "Say hello to Bartle", "say": "Somebody's waiting over there, with luggage. Go and say hello.", "stuck": "That's Bartle, over here with all the bags. Touch him to say hello."},
+  "lamp": {"goal": "Talk to Bartle about the lamp", "say": "I think he wants to ask you something.", "stuck": "Bartle's still waiting to ask you something. Touch him again."},
+  "ring": {"goal": "Look at the ring of shells", "say": "Shells don't lie in a ring by themselves. Touch the middle.", "stuck": "This ring of shells, here. Touch the middle of it."},
+  "make": {"goal": "Touch the satchel to make something", "say": "You've enough to make something. It's all in your satchel. Touch it.", "stuck": "We were going to make something. Touch the satchel, bottom right, and pull up a bright one."},
+  "more": {"goal": "Pick up more on the beach", "say": "A bit more wood or stone and you could make something.", "stuck": "We need a bit more wood or stone. Touch the beach and we'll have a look."},
+  "plant": {"goal": "Plant your {thing} seed", "say": "You've a seed in your satchel. Shall we find it a spot?", "stuck": "That {thing} seed is still in your satchel. Touch the satchel, then pull it up."},
+  "pick": {"goal": "Pick from the {thing}", "say": "The {thing} has something for you. Touch it.", "stuck": "The {thing} is ready, just here. Touch it to pick from it."},
+  "give": {"goal": "Give {crab} a present", "say": "Take a flower from your satchel to {crab}. The big face at the front, not me.", "stuck": "{crab} still hasn't had that flower. Pull it out of the satchel and up to its big face."},
+  "travel": {"goal": "Touch {crab}'s eyes to choose where next", "say": "Time to see somewhere new? Touch {crab}'s big eyes.", "stuck": "We could go somewhere. Touch {crab}'s big eyes, at the front, then a place on the coast."},
   "show": {"goal": "Touch a place on the coast", "say": ""},
   "ride": {"goal": "On the way to {place}", "say": "Next stop, {place}. Nothing to do but look."},
-  "water": {"goal": "Water the {thing}", "say": "The {thing} is thirsty. A drink helps it grow sooner."},
-  "new_beach": {"goal": "Explore {place}", "say": "{place}! You haven't been down there yet. Touch the shore."},
-  "beach": {"goal": "See what has washed up", "say": "There's more lying about at {place}. Touch the shore."},
-  "make_new": {"goal": "Make a {thing}", "say": "You've enough for a {thing}, if you'd like one."},
-  "see": {"goal": "Show {crab} {place}", "say": "We've never been to {place}. Touch {crab}'s eyes and suggest it."},
-  "tree_frog": {"goal": "Make a home for a frog", "say": "I'd like a frog. They want a water bowl and two taro plants."},
-  "hawk_moths": {"goal": "Bring the hawk moths home", "say": "Hawk moths come for a lantern and two moonflowers. Worth staying up for."},
+  "water": {"goal": "Water the {thing}", "say": "The {thing} is thirsty. A drink helps it grow sooner.", "stuck": "This {thing}, here, could do with a drink. Touch it."},
+  "new_beach": {"goal": "Explore {place}", "say": "{place}! You haven't been down there yet. Touch the shore.", "stuck": "We're at {place} and we haven't been down. Touch the shore."},
+  "beach": {"goal": "See what has washed up", "say": "There's more lying about at {place}. Touch the shore.", "stuck": "There were still a few things lying about on the beach. Touch the shore if you fancy it."},
+  "make_new": {"goal": "Make a {thing}", "say": "You've enough for a {thing}, if you'd like one.", "stuck": "You could make a {thing}. It's in your satchel, and you've enough for it."},
+  "see": {"goal": "Show {crab} {place}", "say": "We've never been to {place}. Touch {crab}'s eyes and suggest it.", "stuck": "How about {place}? Touch {crab}'s big eyes, then the place you want."},
+  "tree_frog": {"goal": "Make a home for a frog", "say": "I'd like a frog. They want a water bowl and two taro plants.", "stuck": "We were after a frog. {have} of {need} so far. It wants a water bowl and two taro plants."},
+  "hawk_moths": {"goal": "Bring the hawk moths home", "say": "Hawk moths come for a lantern and two moonflowers. Worth staying up for.", "stuck": "We were after hawk moths. {have} of {need} so far. They want a lantern and two moonflowers."},
   "lift": {"goal": "Hold something to move it", "say": "Changed your mind about where things go? Hold one and it lifts."},
-  "terrace": {"goal": "Fill the garden", "say": "A full garden and one animal living here, and {crab} will make more room."},
+  "terrace": {"goal": "Fill the garden", "say": "A full garden and one animal living here, and {crab} will make more room.", "stuck": "There's room for more up here. {have} things out so far, and {need} makes a full garden."},
   "wait": {"goal": "{thing}: {when}", "say": "That's everything for now. The {thing} will have changed {when}. Come back and see."},
-  "rest": {"goal": "", "say": "Nothing needs doing. Best part of the day."}
+  "rest": {"goal": "", "say": "Nothing needs doing. Best part of the day."},
+  "extra": {"goal": "Pick up anything else you like", "say": "There's still {found} over here, by me, if you want it."}
  },
  "arrive": {
   "long_sand": "Long Sand. A lot of sky.",
@@ -78,14 +85,7 @@
   "tree_frog": {"passing": "Small wet footprints lead to the water bowl. A frog is at the end of them.", "visiting": "The frog is back in the bowl.", "settled": "The frog lives in the water bowl now. There is no discussing it."},
   "hawk_moths": {"passing": "A hawk moth is looking over your lantern.", "visiting": "Two hawk moths tonight.", "settled": "The hawk moths have settled in. By day they pretend to be bark."}
  },
- "bartle": [
-  ["Oh, good. Are you waiting for the ferry too?", "I have packed for all weathers. It seemed safest."],
-  ["That lamp used to be lit, I think. The ferry can't be expected to find me in the dark.", "Then again, the river does something rather lovely when there is no light on it."],
-  ["No ferry today. I expect it's the tide.", "I brought two hats, in case the first one got tired."],
-  ["You came on that? Goodness. Does it take luggage?"],
-  ["Somebody told me the last ferry was full. I found that encouraging."],
-  ["I made a sandwich for the journey. Then I made another for the wait."]
- ],
+ "bartle": [["Oh, good. Are you waiting for the ferry too?", "I have packed for all weathers. It seemed safest."], ["That lamp used to be lit, I think. The ferry can't be expected to find me in the dark.", "Then again, the river does something rather lovely when there is no light on it."], ["No ferry today. I expect it's the tide.", "I brought two hats, in case the first one got tired."], ["You came on that? Goodness. Does it take luggage?"], ["Somebody told me the last ferry was full. I found that encouraging."], ["I made a sandwich for the journey. Then I made another for the wait."]],
  "bartle_lit": ["Lovely and bright. It can't miss me now.", "I have started waving at stars. It's good practice."],
  "bartle_dark": ["You can see the water think, on a night like this.", "I might come and sit up on your crab sometimes. Only until the ferry."],
  "bartle_home": ["I'm not moving in. I'm waiting somewhere else for a change.", "You feel every step, don't you? It's like living in somebody's pocket."],
@@ -111,5 +111,7 @@
   "table": "It was a crate. Now it is a table.",
   "hammock": "Lie down, and get up at whatever time of day you like."
  },
- "keepsakes": {"s_teapot": "Chipped teapot. A crab with a house on its back is scratched inside the lid."}
+ "keepsakes": {
+  "s_teapot": "Chipped teapot. A crab with a house on its back is scratched inside the lid."
+ }
 }

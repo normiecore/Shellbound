@@ -16,6 +16,8 @@ var riding := false
 var _run := 0  ## Goes up when a trip is cut short, so an old one knows to stop.
 var _down := 0.0  ## How far the claw has come down, 0 to 1.
 var _dressed := ""
+var _left := 0  ## Things still lying about.
+var _lying := 0.0  ## Seconds since one was picked up.
 
 
 func _init(main: Node) -> void:
@@ -51,6 +53,10 @@ func step(dt: float) -> void:
 	if not game.sim.is_walking() and _dressed != game.sim.state.crab.place:
 		dress()
 	if land().visible:
+		var left := Guide.left_lying(game.sim, land().place) if game.shore else 0
+		_lying = _lying + dt if left == _left else 0.0
+		_left = left
+		land().glimmer(game.time(), _lying if left > 0 else 0.0)
 		land().animate(game.time(), dt, game.person.position if game.shore else Vector3(99, 0, 99))
 	if riding:
 		game.person.global_position = game.crab.on_claw(STAND)
