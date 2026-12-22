@@ -42,6 +42,15 @@ jobs:
         run: scripts/export-ios.sh 1.1
       - name: Compile and check
         run: scripts/archive-ios.sh 1.1 CODE_SIGNING_ALLOWED=NO
+      - name: Look at the link (temporary)
+        if: always()
+        run: |
+          A=build/Shellbound.xcarchive; B=$A/Products/Applications/Shellbound.app/Shellbound
+          nm -gm game/apple_link/libapple_link.xcframework/ios-arm64/libapple_link.a | grep start || true
+          echo ---; nm -m $B | grep -i apple_link || true
+          echo ---; nm $A/dSYMs/*.dSYM/Contents/Resources/DWARF/* | grep -i "apple_link\|AppleLink" | head || true
+          echo ---; grep -n "ProcessXCFramework" build/archive.log | cut -c1-300 || true
+          echo ---; grep -E "clang.*-o .*Shellbound.app/Shellbound|^ *Ld |ld: " build/archive.log | cut -c1-6000 | tail -5 || true
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

@@ -23,6 +23,8 @@ checks = {
     "privacy manifest": (app / "PrivacyInfo.xcprivacy").exists(),
     "game data": (app / "Shellbound.pck").exists(),
     "program": (app / "Shellbound").exists(),
+    # Without this the game runs but has no iCloud, Game Center or share page, and nothing else says so.
+    "link to Apple is inside the program": b"AppleLinkSide" in (app / "Shellbound").read_bytes(),
 }
 for name, passed in checks.items():
     print(("ok      " if passed else "::error::FAILED: ") + name)
