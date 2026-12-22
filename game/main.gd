@@ -48,6 +48,7 @@ var _drops: Array[MeshInstance3D] = []
 var _drop_t := -1.0
 var _drop_to := Vector3.ZERO
 var _idle := 0.0
+var _woken := false  ## The first tap has been made.
 var _shake := 0.0
 var _bridge: JavaScriptObject
 var _bridge_calls := []
@@ -139,13 +140,14 @@ func _build_home() -> void:
 
 
 func _wake_up() -> void:
+	_woken = false
 	mode = Mode.WAKING
 	_approach = 30.0
 	crab.sit = 1.0
 	crab.drowsy = true
 	var pose := _crab_pose()
 	crab.jump_to(pose[0], pose[1])
-	walker.enter(Vector2i(3, 3), home.tile_middle, _open_at_home)
+	walker.enter(Vector2i(4, 3), home.tile_middle, _open_at_home)
 	person.rotation.y = 0.9
 	person.action = "lie"
 	person.position.y += 0.18
@@ -204,6 +206,8 @@ func _process(dt: float) -> void:
 	_save_in -= dt
 	if _tick_in <= 0.0:
 		_tick_in = 1.0
+		if _bridge:
+			_bridge.shellboundFps(Engine.get_frames_per_second())
 		_tick()
 	if sim.dirty and _save_in <= 0.0:
 		save()
@@ -498,6 +502,16 @@ func _tap(at: Vector2) -> void:
 
 
 func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
+	# Something ready to tend comes first, whatever happens to be sitting beside it.
+	var under: Variant = home.tile_under(origin, ray)
+	if under != null:
+		var ready := sim.plant_at(under)
+		if not ready.is_empty() and content.plants.has(ready.id) and (sim.has_gift(ready, clock.now()) or sim.can_care(ready)):
+			_tend(ready)
+			return
+	if hud.tag_has(at):
+		_go_down()
+		return
 	if _screen_gap(crab.eyes_position(), at) < REACH * 1.5:
 		_go_to_crab()
 		return
@@ -546,6 +560,9 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 
 
 func _first_water() -> void:
+	if _woken:
+		return
+	_woken = true
 	var plant: Dictionary = sim.state.home.plants[0]
 	person.action = ""
 	walker.enter(walker.tile, home.tile_middle, _open_at_home)
@@ -562,14 +579,19 @@ func _first_water() -> void:
 	crab.look_at_point(person.global_position + Vector3(0, 1, 0), 30.0)
 	mode = Mode.CRAB
 	await get_tree().create_timer(2.6).timeout
+	_ask_name(func() -> void:
+		_set_mode(Mode.HOME)
+		hud.say("%s sets off for the beach." % _crab_name() if sim.state.crab.name != "" else "It sets off for the beach."))
+
+
+func _ask_name(then: Callable) -> void:
 	var names: Array = words.crab_names.duplicate()
 	names.shuffle()
 	hud.open_naming(names.slice(0, 6), func(chosen: String) -> void:
 		sim.state.crab.name = chosen
 		sim.dirty = true
 		hud.close()
-		_set_mode(Mode.HOME)
-		hud.say("%s sets off for the beach." % _crab_name() if chosen != "" else "It sets off for the beach."))
+		then.call())
 
 
 func _tend(plant: Dictionary) -> void:
@@ -736,7 +758,9 @@ func _move_ghost(tile: Vector2i) -> void:
 	var r: Rect2i = Content.TERRACE_RECTS[level]
 	tile = tile.clamp(r.position, r.end - size)
 	_placing.tile = tile
-	var covers: Array[Vector2i] = [tile] if _placing.plant else sim.cells(_placing.id, tile, _placing.turn)
+	var covers: Array[Vector2i] = [tile]
+	if not _placing.plant:
+		covers = sim.cells(_placing.id, tile, _placing.turn)
 	var fits := _fits(tile)
 	var free := func(t: Vector2i) -> bool:
 		if _placing.plant:
@@ -748,6 +772,8 @@ func _move_ghost(tile: Vector2i) -> void:
 	var text := "%s. Tap where it should go." % name_text
 	if not fits:
 		text = "%s won't fit there. Try another spot." % name_text
+		if not _fits(_suggest_tile()):
+			text = "There is no room for this now. Move something or put it away first."
 	var left := int(sim.state.bag.seeds.get(_placing.id, 0)) if _placing.how == "seed" else sim.stored_count(_placing.id)
 	if _placing.how != "move" and left > 1:
 		text += " You have %d." % left
@@ -842,6 +868,8 @@ func _open_crab(said := "") -> void:
 				options.append(["Suggest " + content.name_of(place), _nudge.bind(place)])
 		if not c.stay_asked_this_stop:
 			options.append(["Ask it to stay", _ask_to_stay])
+	if c.name == "":
+		options.append(["Give it a name", _ask_name.bind(_open_crab)])
 	options.append(["Scratch its eye stalk", _scratch])
 	if not sim.state.bag.gifts.is_empty():
 		var gift: String = sim.state.bag.gifts.keys()[0]
@@ -1223,6 +1251,8 @@ func _on_settings(what: String) -> void:
 			_open_settings()
 		"skip":
 			skip(8.0)
+		"day":
+			skip(24.0)
 		"reset":
 			hud.open_choice("Start again from the beginning? This home will be gone.", [["Start again", start_again], ["Keep this home", hud.close]])
 

@@ -9,29 +9,26 @@ uniform vec3 paper : source_color = vec3(0.96, 0.91, 0.82);
 void fragment() {
 	vec2 t = dab * SCREEN_PIXEL_SIZE;
 	vec2 g = SCREEN_UV * vec2(SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x, 1.0);
-	// Kuwahara filter: of four neighbouring patches, use the average of the calmest one.
+	// Kuwahara filter: of four neighbouring patches, keep mostly the calmest one. Each patch is four reads placed
+	// between pixels, which cover nine pixels.
 	vec2 wander = (texture(brush, g * 1.7).rg - 0.5) * 2.4 * t;
 	vec3 col = vec3(0.0);
-	float calmest = 1e9;
+	float total = 0.0;
 	for (int q = 0; q < 4; q++) {
-		vec2 s = vec2(q % 2 == 0 ? -1.0 : 1.0, q < 2 ? -1.0 : 1.0);
-		vec3 mean = vec3(0.0);
-		vec3 square = vec3(0.0);
-		for (int i = 0; i < 3; i++) {
-			for (int j = 0; j < 3; j++) {
-				vec3 c = textureLod(screen, SCREEN_UV + wander + s * vec2(float(i), float(j)) * t, 0.0).rgb;
-				mean += c;
-				square += c * c;
-			}
-		}
-		mean /= 9.0;
-		square = abs(square / 9.0 - mean * mean);
-		float busy = square.r + square.g + square.b;
-		if (busy < calmest) {
-			calmest = busy;
-			col = mean;
-		}
+		vec2 s = vec2(q % 2 == 0 ? -t.x : t.x, q < 2 ? -t.y : t.y);
+		vec2 at = SCREEN_UV + wander;
+		vec3 a = textureLod(screen, at + s * vec2(0.4, 0.4), 0.0).rgb;
+		vec3 b = textureLod(screen, at + s * vec2(1.7, 0.4), 0.0).rgb;
+		vec3 c = textureLod(screen, at + s * vec2(0.4, 1.7), 0.0).rgb;
+		vec3 d = textureLod(screen, at + s * vec2(1.7, 1.7), 0.0).rgb;
+		vec3 mean = (a + b + c + d) * 0.25;
+		vec3 off = abs(a - mean) + abs(b - mean) + abs(c - mean) + abs(d - mean);
+		float busy = off.r + off.g + off.b;
+		float weight = 1.0 / (0.0004 + busy * busy * busy);
+		col += mean * weight;
+		total += weight;
 	}
+	col /= total;
 	float grain = texture(brush, g * 3.1).g * 0.5 + texture(brush, g * 5.0).r * 0.5;
 	col *= 0.965 + 0.07 * grain;
 	col *= 1.0 - 0.14 * smoothstep(0.45, 0.95, length((SCREEN_UV - 0.5) * vec2(0.9, 1.0)));

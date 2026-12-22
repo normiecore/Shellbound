@@ -6,6 +6,8 @@ const PIXELS := 176
 
 
 static func make(look: Look, content: Content, parent: Node) -> Dictionary:
+	if DisplayServer.get_name() == "headless":
+		return {}  # Nothing is ever drawn there.
 	var jobs := {}
 	for id: String in content.objects:
 		var size := content.size_of(id, 0)

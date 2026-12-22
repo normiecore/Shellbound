@@ -24,6 +24,7 @@ var water := ShaderMaterial.new()
 var post := ShaderMaterial.new()
 var brush: Texture2D
 var night := 0.0
+var _dusk := 0.0
 var _sun := DirectionalLight3D.new()
 var _sky := MeshInstance3D.new()
 var _sea := MeshInstance3D.new()
@@ -128,6 +129,8 @@ func set_page(amount: float) -> void:
 ## Up to eight lamps, nearest first: positions in the world with brightness in w.
 func set_lamps(lamps: Array[Vector4]) -> void:
 	var list := PackedVector4Array(lamps.slice(0, 8))
+	if night < 0.01 and _dusk < 0.01:
+		list.clear()  # By day they add nothing, so the shaders can skip them.
 	list.resize(8)
 	for material: ShaderMaterial in [paint, tall, water]:
 		material.set_shader_parameter("lamps", list)
@@ -146,7 +149,8 @@ func light_scene(hour: float, camera: Camera3D, focus_distance: float) -> void:
 		var c := Color(from[n]).lerp(Color(to[n]), k)
 		RenderingServer.global_shader_parameter_set(names[n], Vector3(c.r, c.g, c.b))
 	night = lerpf(float(HOURS[i][1] == "night"), float(HOURS[i + 1][1] == "night"), k)
-	RenderingServer.global_shader_parameter_set("g_night", maxf(night, 0.55 * lerpf(float(HOURS[i][1] == "dusk"), float(HOURS[i + 1][1] == "dusk"), k)))
+	_dusk = lerpf(float(HOURS[i][1] == "dusk"), float(HOURS[i + 1][1] == "dusk"), k)
+	RenderingServer.global_shader_parameter_set("g_night", maxf(night, 0.55 * _dusk))
 
 	# The sun is placed for the picture, not for astronomy: always in the sky the player is looking at, with the
 	# light on things coming from beside the camera so shapes stay readable.

@@ -23,6 +23,7 @@ var _pulse: Button
 var _time := 0.0
 var _safe := Vector2.ZERO  ## Top and bottom space kept clear of the notch and home bar.
 var _on_shade := Callable()
+var _fps := Paper.label("", 12, Paper.SOFT_INK)  ## Shown in test versions only.
 
 
 func _ready() -> void:
@@ -65,6 +66,12 @@ func _ready() -> void:
 	_settings_button.modulate.a = 0.75
 	_root.add_child(_settings_button)
 
+	_fps.visible = ProjectSettings.get_setting("shellbound/test_version", false)
+	_fps.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_fps.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fps.add_theme_stylebox_override("normal", Paper.box(Color(Paper.PAGE, 0.6), 8, 0, 4))
+	_root.add_child(_fps)
+
 	_shade.color = Color(0.1, 0.12, 0.2, 0.0)
 	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_shade.visible = false
@@ -87,6 +94,7 @@ func _layout() -> void:
 	_bar.position = Vector2((size.x - width) * 0.5, size.y - 56 - _safe.y - 4)
 	_bar.size = Vector2(width, 56)
 	_settings_button.position = Vector2(size.x - 60, _safe.y)
+	_fps.position = Vector2(12, _safe.y + 6)
 	_place_toast()
 	if _panel:
 		_place_panel()
@@ -103,6 +111,9 @@ func _place_toast() -> void:
 
 func _process(dt: float) -> void:
 	_time += dt
+	if _fps.visible and Engine.get_process_frames() % 30 == 0:
+		_fps.text = "%d fps" % Engine.get_frames_per_second()
+		_fps.reset_size()
 	_toast_left -= dt
 	_toast.modulate.a = move_toward(_toast.modulate.a, 1.0 if _toast_left > 0.0 and _panel == null else 0.0, dt * 4.0)
 	for b: Button in [_bag_button, _make_button]:
@@ -151,6 +162,10 @@ func tag(text: String, at: Vector2) -> void:
 		_tag.reset_size()
 	var limit := _root.get_viewport_rect().size
 	_tag.position = (at - Vector2(_tag.size.x * 0.5, _tag.size.y)).clamp(Vector2(8, 8), limit - _tag.size - Vector2(8, 90))
+
+
+func tag_has(at: Vector2) -> bool:
+	return _tag.visible and _tag.get_global_rect().grow(6).has_point(at)
 
 
 # --- Panels ---------------------------------------------------------------------------------------------------
@@ -364,6 +379,7 @@ func open_choice(question: String, options: Array) -> void:
 func open_naming(names: Array, chosen: Callable) -> void:
 	var field := LineEdit.new()
 	field.placeholder_text = "Or type a name"
+	field.add_theme_color_override("font_placeholder_color", Paper.SOFT_INK)
 	field.max_length = 16
 	field.custom_minimum_size.y = 50
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -388,4 +404,5 @@ func open_settings(version: String, sound_on: bool, stats: String, act: Callable
 	_open([_heading("Shellbound"), Paper.label(version, 14, Paper.SOFT_INK), Paper.label(stats, 14, Paper.SOFT_INK),
 		Paper.button("Sound: on" if sound_on else "Sound: off", act.bind("sound")),
 		Paper.label("For testing. These change your saved home.", 14, Paper.SOFT_INK),
-		Paper.row([Paper.button("Skip 8 hours", act.bind("skip")), Paper.button("Start again", act.bind("reset"))])], pressed.emit.bind("close"))
+		Paper.row([Paper.button("Skip 8 hours", act.bind("skip")), Paper.button("Skip a day", act.bind("day"))]),
+		Paper.button("Start again", act.bind("reset"))], pressed.emit.bind("close"))
