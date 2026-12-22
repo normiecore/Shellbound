@@ -20,6 +20,7 @@ static func crablet(look: Look) -> Node3D:
 		claw.ball(Vector3(s * 0.07, 0.03, 0.13), Vector3(0.05, 0.04, 0.07), Color("f7e8d2"), 7, 5)
 		var part := look.put(claw, n, Vector3(s * 0.12, 0.12, 0.07))
 		part.name = "claw_l" if s < 0 else "claw_r"
+	Contact.under(n, Vector2(0.24, 0.20), 0.6)
 	return n
 
 

@@ -89,6 +89,7 @@ var _blocked := {}
 var _lamp_glow: MeshInstance3D
 var _tall: MeshKit  ## Trees and houses, which sink out of the way when they are in front of the player.
 var _ring: Node3D
+var _contact := Contact.new()
 
 
 static func tile_height(at_place: String, tile: Vector2i) -> float:
@@ -122,6 +123,8 @@ func build(look: Look, id: String) -> void:
 	_ground(m)
 	_tall = MeshKit.new(hash(id) % 1000 + 1)
 	call("_dress_" + id, m)
+	_contact.finish()
+	add_child(_contact)
 	_look.put(m, self)
 	_look.put(_tall, self).material_override = _look.tall
 
@@ -168,6 +171,7 @@ func _block(m: MeshKit, x: int, y: int, draw: Callable, size: float) -> void:
 	_blocked[Vector2i(x, y)] = true
 	var here := at(Vector2i(x, y))
 	draw.call(m, here, size)
+	_contact.add(Transform3D(Basis.IDENTITY, here), Vector2.ONE * 0.75 * size, 0.6)
 	_stands(m, here)
 
 

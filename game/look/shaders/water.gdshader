@@ -70,8 +70,8 @@ void fragment() {
 	col = mix(col, g_top, 0.18 + 0.20 * (1.0 - view.y));
 	col *= 0.95 + 0.10 * b.r;
 	col = mix(col, g_sea, smoothstep(0.60, 0.70, b.b) * 0.28);
-	col = mix(col, g_cloud, smoothstep(0.76, 0.82, texture(brush, p * vec2(0.020, 0.075) + TIME * 0.005).g) * 0.28 * (1.0 - far));
-	col = mix(col, g_light * 1.05, step(0.74, texture(brush, p * vec2(0.10, 0.22) - TIME * 0.012).r * 0.62 + pow(glint, 26.0) * 0.38) * mix(0.55, 0.22, g_night));
+	col = mix(col, g_cloud, smoothstep(0.76, 0.82, texture(brush, p * vec2(0.020, 0.075) + TIME * 0.005).g) * 0.03 * (1.0 - far));
+	col = mix(col, g_light * 1.05, step(0.74, texture(brush, p * vec2(0.10, 0.22) - TIME * 0.012).r * 0.62 + pow(glint, 26.0) * 0.38) * mix(0.13, 0.10, g_night));
 	col = mix(col, g_horizon, pow(far, 0.9) * 0.70);
 	col *= 1.0 - shade * 0.62;
 	for (int i = 0; i < 8; i++) {

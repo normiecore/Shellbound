@@ -19,6 +19,7 @@ var _grounds := {}
 var _grid := MeshInstance3D.new()
 var _ghost: Node3D
 var _batch: Batch
+var _contact := Contact.new()
 
 
 func build(look: Look, rules: Sim) -> void:
@@ -26,6 +27,7 @@ func build(look: Look, rules: Sim) -> void:
 	sim = rules
 	_batch = Batch.new(look)
 	add_child(_batch)
+	add_child(_contact)
 	add_child(_grid)
 	_grid.material_override = _grid_paint()
 	_grid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -199,12 +201,22 @@ func refresh() -> void:
 			node.rotation.y = -int(thing.turn) * PI * 0.5
 		if not node.transform.is_equal_approx(before):
 			_batch.disturb(uid)
+	_ground_things()
 	for uid: int in things.keys():
 		if not alive.has(uid):
 			_batch.disturb(uid)
 			things[uid].queue_free()
 			things.erase(uid)
 			_shown.erase(uid)
+
+
+func _ground_things() -> void:
+	_contact.clear()
+	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
+		var node: Node3D = things[int(thing.uid)]
+		if node.visible:
+			_contact.add_thing(Transform3D(Basis(Vector3.UP, node.rotation.y), node.position), thing.id, int(thing.get("stage", -1)))
+	_contact.finish()
 
 
 func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
@@ -243,6 +255,7 @@ func pop(uid: int, strength := 0.16) -> void:
 func show_thing(uid: int, on: bool) -> void:
 	things[uid].visible = on
 	_batch.disturb(uid)
+	_ground_things()
 
 
 func lamps() -> Array[Vector4]:

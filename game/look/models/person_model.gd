@@ -6,6 +6,7 @@ var action := ""  ## "water", "pick", "sit", "lie", "dig" or nothing.
 var _limbs: Array[Node3D] = []
 var _torso: MeshInstance3D
 var _can: Node3D
+var _contact: Contact
 var _time := 0.0
 var _walk := 0.0
 
@@ -45,6 +46,7 @@ func build(look: Look, coat := Color("f2b632"), trousers := Color("3f5672"), hat
 	if hat == "rain":
 		m.tube([Vector3(-0.2, 0.98, 0.09), Vector3(0, 0.955, 0.2), Vector3(0.2, 0.98, 0.09)], [0.06, 0.07, 0.06], Color("c9543f"), 7, 8)
 	_torso = look.put(m, self)
+	_contact = Contact.under(self, Vector2(0.44, 0.44), 0.62)
 	for i in 4:
 		var s := -1.0 if i % 2 == 0 else 1.0
 		var limb := Node3D.new()
@@ -87,3 +89,4 @@ func step(dt: float, walking: bool) -> void:
 	_torso.position.y = absf(sin(_time * 10.5)) * 0.05 * _walk + 0.008 * sin(_time * 2.0) - crouch
 	_torso.rotation.x = lerpf(_torso.rotation.x, 0.4 if crouch else 0.0, ease_in)
 	rotation.x = lerp_angle(rotation.x, -PI * 0.5 if action == "lie" else 0.0, ease_in)
+	_contact.visible = rotation.x > -0.4  # It would stand on edge when the person lies down.
