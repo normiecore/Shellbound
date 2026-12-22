@@ -5,6 +5,7 @@ extends Node3D
 const COATS := [Color("4f7391"), Color("c9543f"), Color("7d9a55"), Color("8a6a9c")]
 const PHRASES := ["Hello!", "I love this", "Come and look", "Shall we sit?", "Thank you", "Goodnight"]
 const LAST_VISIT := "user://friends_last_visit.txt"
+const KEY := "user://friends_key.txt"  ## The long random name of this home's copy online.
 const BACKUP := "test_home"  ## Not the name the real backup will use.
 const GAME := "res://main.tscn"
 
@@ -209,11 +210,13 @@ func _host() -> void:
 		return
 	_code = randi_range(1000, 9999)
 	_new_party()
+	party.key = _my_key()
 	party.open_home(mine)
 	party.place = _place_gift
 	await _put_up_home(mine)
 	_visiting_page()
 	note("Your home is open")
+	_publish()
 
 
 func _new_party() -> void:
@@ -221,7 +224,7 @@ func _new_party() -> void:
 	party.post = func(to: String, sure: bool, text: String) -> void: apple.ask("send", {"to": to, "sure": sure, "text": text})
 	party.home_came.connect(func(state: Dictionary) -> void:
 		note("Their home arrived, %d KB so far" % (party.got / 1024))
-		_keep_copy(state)
+		_keep_copy(state, party.key)
 		await _put_up_home(state)
 		party.walk(walker.tile)
 		_visiting_page())
@@ -291,6 +294,14 @@ func _on_apple(e: Dictionary) -> void:
 			if party == null:
 				_code = 0
 				_menu()
+		"published":
+			note("Friends can visit a copy while you are away")
+		"visited":
+			_online_copy(e)
+		"cloud_failed":
+			note("iCloud could not %s: %s (%d)" % [e.about, e.why, int(e.code)])
+			if e.about == "visit":
+				_local_copy()
 		"kept":
 			_compare_backup(e)
 		"keeping":
@@ -331,19 +342,58 @@ func _compare_backup(e: Dictionary) -> void:
 
 
 ## The home as it was on the last visit, so it can be seen again when the friend is away.
-func _keep_copy(state: Dictionary) -> void:
+func _keep_copy(state: Dictionary, key: String) -> void:
 	var file := FileAccess.open(LAST_VISIT, FileAccess.WRITE)
 	if file:
-		file.store_string(Party.pack(state))
+		file.store_string(JSON.stringify({"key": key, "home": Party.pack(state)}))
+
+
+func _my_key() -> String:
+	if not FileAccess.file_exists(KEY):
+		FileAccess.open(KEY, FileAccess.WRITE).store_string("home-" + Crypto.new().generate_random_bytes(16).hex_encode())
+	return FileAccess.get_file_as_string(KEY)
+
+
+## Puts a copy of the home as it is now where friends can find it.
+func _publish() -> void:
+	if not apple.ask("publish", {"id": party.key, "text": Party.pack(Party.for_friends(party.home))}):
+		note("Copies online are not in this build yet")
+
+
+func _last_visit() -> Dictionary:
+	var kept: Variant = JSON.parse_string(FileAccess.get_file_as_string(LAST_VISIT)) if FileAccess.file_exists(LAST_VISIT) else null
+	return kept if kept is Dictionary else {}
 
 
 func _visit_copy() -> void:
-	var state := Party.unpack(FileAccess.get_file_as_string(LAST_VISIT)) if FileAccess.file_exists(LAST_VISIT) else {}
-	if state.is_empty():
+	var last := _last_visit()
+	if last.is_empty():
 		note("You have not visited anyone yet")
+	elif last.key != "" and apple.ask("visit", {"id": last.key}):
+		note("Asking iCloud for their home as it is now")
+	else:
+		_local_copy()
+
+
+func _online_copy(e: Dictionary) -> void:
+	var state := Party.unpack(e.text) if e.found else {}
+	if state.is_empty():
+		note("There is no copy of their home online")
+		_local_copy()
+		return
+	_look_round(state, "Your friend's home as they left it at %s UTC." % Time.get_datetime_string_from_unix_time(int(e.saved), true))
+
+
+func _local_copy() -> void:
+	_look_round(Party.unpack(str(_last_visit().get("home", ""))), "A copy kept from your last visit.")
+
+
+func _look_round(state: Dictionary, words: String) -> void:
+	if state.is_empty():
+		note("The copy cannot be read")
 		return
 	await _put_up_home(state)
-	_show([Paper.label("A copy from your last visit. Your friend doesn't need to be here."), Paper.button("Go home", _go_home, true)])
+	_show([Paper.label(words + " Your friend doesn't need to be here."), Paper.button("Go home", _go_home, true)])
 
 
 # --- The home -----------------------------------------------------------------------------------------------------
@@ -496,6 +546,8 @@ func _give(id: String) -> void:
 
 
 func _go_home() -> void:
+	if party and party.hosting:
+		_publish()
 	_back_to_menu()
 	for id: String in guests.keys():
 		_remove_guest(id)

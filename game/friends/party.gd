@@ -3,7 +3,8 @@ extends RefCounted
 ## Who is at whose home, and what they tell each other. The host's phone holds the home and decides what happens to it;
 ## guests say what they would like and show what the host answers. It knows nothing of Apple: `post` sends, `hear` receives.
 ## Messages are small dictionaries. `k` says which kind:
-##   hello {v, host, look, s}    everyone, on meeting. `s` is new each time someone sets out
+##   hello {v, host, look, s, key} everyone, on meeting. `s` is new each time someone sets out. `key` is the host's only:
+##                               it opens the copy of their home that friends can visit while they are away
 ##   home {n, of, data}          host to one guest: the whole home, packed and cut into pieces
 ##   full                        host to a guest who is one too many
 ##   here {tile, t}              everyone, once a second, may be lost
@@ -31,6 +32,7 @@ signal over(why: String)
 
 var hosting := false
 var host := ""  ## The host's ID, or "" on the host's own phone or before anyone has said.
+var key := ""  ## Opens the copy of the host's home kept online.
 var people := {}  ## ID to {name, look, tile, heard, quiet, trip, greeted}
 var post: Callable  ## func(to: String, sure: bool, text: String). An empty `to` means everyone.
 var place: Callable  ## Host only. func(id, tile) -> the thing as it now stands in the home, or {}.
@@ -72,7 +74,7 @@ func met(id: String, name: String) -> void:
 		people[id].name = name
 		return
 	people[id] = {"name": name, "look": 0, "tile": Vector2i(99, 99), "heard": _clock, "quiet": false, "trip": -1.0, "greeted": false, "s": 0}
-	_tell(id, {"k": "hello", "v": VERSION, "host": hosting, "look": my_look, "s": my_trip})
+	_tell(id, {"k": "hello", "v": VERSION, "host": hosting, "look": my_look, "s": my_trip, "key": key if hosting else ""})
 
 
 func lost(id: String, why := "dropped") -> void:
@@ -243,6 +245,7 @@ func _greet(from: String, m: Dictionary) -> void:
 	who.look = int(m.get("look", 0))
 	if their_home:
 		host = from
+		key = str(m.get("key", ""))
 	if hosting and not who.greeted:
 		if people.values().filter(func(p: Dictionary) -> bool: return p.greeted).size() >= MOST - 1:
 			_tell(from, {"k": "full"})

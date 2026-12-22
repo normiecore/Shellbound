@@ -23,6 +23,8 @@ jobs:
   compile:
     name: Compile unsigned
     runs-on: xcode-27
+    env:
+      SHELLBOUND_CLOUDKIT: 1  # Compiled here so it stays sound. testflight.yml switches it on once Apple's side is ready.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7

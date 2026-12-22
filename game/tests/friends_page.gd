@@ -13,6 +13,7 @@ class Pretend extends Node:
 	var friends := {}  ## ID to Party.
 	var asked := []
 	var kept := {}
+	static var online := {}
 	var host_side := true
 	var _later := []
 
@@ -30,6 +31,11 @@ class Pretend extends Node:
 				for id: String in friends:
 					if to == "" or to == id:
 						friends[id].hear("me", with.text)
+			"publish":
+				online[with.id] = with.text
+				_soon({"e": "published", "id": with.id})
+			"visit":
+				_soon({"e": "visited", "id": with.id, "found": online.has(with.id), "text": online.get(with.id, ""), "saved": 1766400000.0})
 			"keep":
 				kept[with.key] = with.text
 				_soon({"e": "keeping", "ok": true})
@@ -107,6 +113,7 @@ func _initialize() -> void:
 	check(page.guests.sam.walker.tile == Vector2i(1, 4), "Sam walked where Sam meant to")
 	await _picture("hosting")
 	await _press(page, "Say goodnight")
+	check(Pretend.online.size() == 1 and Party.unpack(Pretend.online.values()[0]).home.items.size() == things + 2, "a copy with the gifts is online for friends")
 	check(apple.friends.sam.is_over(), "goodnight reaches friends")
 	check(FileAccess.get_file_as_string(path) == before, "the player's own home is untouched")
 	page.queue_free()
@@ -115,6 +122,7 @@ func _initialize() -> void:
 	page = await _open(path)
 	apple = page.apple
 	var host := apple.friend("sam")
+	host.key = "home-sam"
 	host.open_home(SaveFile.decode(before))
 	host.place = func(_id: String, _t: Vector2i) -> Dictionary: return {}
 	page._code = 1234
@@ -129,6 +137,12 @@ func _initialize() -> void:
 	await _press(page, "Go home")
 	await _press(page, "See the last home I visited")
 	await _until(func() -> bool: return page.home_is_up and page.guests.is_empty(), "the copy opens with nobody there")
+	await _press(page, "Go home")
+	var later := SaveFile.decode(before)
+	later.home.items.append({"id": "pot", "uid": 900, "tile": [4, 4], "turn": 0, "placed_utc": 1766400000.0})
+	Pretend.online["home-sam"] = Party.pack(later)
+	await _press(page, "See the last home I visited")
+	await _until(func() -> bool: return page.home.sim.state.home.items.size() == later.home.items.size(), "Sam's home shows what Sam did since")
 	check(FileAccess.get_file_as_string(path) == before, "the player's own home is still untouched")
 	page.queue_free()
 	await _wait(0.2)
