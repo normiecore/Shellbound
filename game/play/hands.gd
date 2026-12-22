@@ -54,6 +54,10 @@ func busy() -> bool:
 # --- Pressing -----------------------------------------------------------------------------------------------------
 
 
+## How far the last touch asked about was from the thing it met, in points, or INF if it only met the ground there.
+var gap_to_thing := INF
+
+
 ## The thing under a touch: by what you can see of it first, then by the ground it stands on.
 func thing_at(at: Vector2) -> Dictionary:
 	var sim: Sim = game.sim
@@ -74,6 +78,7 @@ func thing_at(at: Vector2) -> Dictionary:
 			if gap < near:
 				near = gap
 				best = thing
+	gap_to_thing = near if not best.is_empty() else INF
 	if best.is_empty() and tile != null:
 		best = sim.plant_at(tile)
 		if best.is_empty():

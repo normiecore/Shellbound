@@ -17,6 +17,7 @@ var _shown := {}
 var _crusts := {}
 var parade_tile := Vector2i(-99, 0)  ## Where the crablets line up.
 var _grounds := {}
+var _frost: MeshInstance3D
 var _drink_at := Vector2i.ZERO  ## A bowl with fresh water in it, and how long small animals stay round it.
 var _drink_for := 0.0
 var falling := {}  ## Things on their way down after being let go.
@@ -165,6 +166,18 @@ func open_terrace(id: String) -> void:
 		tween.tween_property(crust, "position:y", -5.0, 1.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tween.parallel().tween_property(crust, "scale", Vector3(1.05, 0.9, 1.05), 1.6)
 		tween.tween_callback(crust.queue_free)
+
+
+## Frost along the edges, while an iceberg is near.
+func show_frost(on: bool) -> void:
+	if on == (_frost != null):
+		return
+	if not on:
+		_frost.queue_free()
+		_frost = null
+		return
+	var b := _bounds("terrace_1")
+	_frost = _look.put_mesh(IceModels.frost(Vector3(b.get_center().x, TOP.terrace_1 - 0.02, b.get_center().y), b.size * 0.5 + Vector2.ONE * (MARGIN - 0.08)), self, Vector3.ZERO, false)
 
 
 func _build_ladder() -> void:

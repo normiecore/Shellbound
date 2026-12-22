@@ -35,6 +35,7 @@ var chores := Chores.new(self)
 var dressing := Dressing.new(self)
 var cooking := Cooking.new(self)
 var uses := Uses.new(self)
+var chill := Chill.new(self)
 
 var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
 var ideas_on := true  ## Nipper's ideas and the line at the top.
@@ -85,7 +86,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	_connect_page()
@@ -118,6 +119,7 @@ func _build() -> void:
 	ashore.build()
 	nipper.build()
 	cooking.build()
+	chill.build()
 	await get_tree().process_frame
 
 
@@ -136,6 +138,7 @@ func _start() -> void:
 	sound.on = option("sound", true)
 	ideas_on = option("ideas", true)
 	ashore.reset()
+	chill.place()
 	var pose := crab_pose()
 	crab.jump_to(pose[0], pose[1])
 	_light_yaw = pose[1]
@@ -301,6 +304,7 @@ func _process(dt: float) -> void:
 	hands.step(dt)
 	chores.step(dt)
 	cooking.step(dt)
+	chill.step(dt)
 	nipper.step(dt)
 	var hour := shown_hour(dt)
 	hud.dial.hour = hour
@@ -371,6 +375,7 @@ func _tick() -> void:
 	sim.tick(now)
 	home.refresh()
 	cooking.tick()
+	chill.place()
 	dressing.refresh()  # Rosy cheeks fade when the meal has worn off.
 
 
@@ -753,7 +758,9 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if travel.eye_gap(at) < (Travel.EYE_REACH if thing.is_empty() else 36.0):
 		travel.go()
 		return
-	if person.action == "" and screen_gap(person.global_position + Vector3(0, 0.9, 0), at) < 24.0:
+	# A touch on yourself puts the view back, unless it is nearer the middle of something beside you.
+	var on_me := screen_gap(person.global_position + Vector3(0, 0.9, 0), at)
+	if person.action == "" and on_me < 24.0 and on_me < hands.gap_to_thing:
 		view.recentre()
 		return
 	for id: String in home.animals:

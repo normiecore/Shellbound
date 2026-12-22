@@ -219,7 +219,7 @@ static func _hat(m: MeshKit, id: String) -> void:
 			m.surf(24, 8, func(u: float, v: float) -> Vector3:
 				var a := v * TAU
 				return Vector3(cos(u * TAU) * (0.352 + 0.036 * cos(a)), 0.02 + 0.062 * sin(a), -0.03 + sin(u * TAU) * (0.325 + 0.036 * cos(a))), CREAM, true)
-			m.ball(Vector3(0, 0.30, -0.04), 0.092, CREAM, 10, 8, 0.10)
+			m.ball(Vector3(0, 0.255, -0.05), 0.074, CREAM, 10, 8, 0.10)
 		"flower_crown":
 			var petal := Color("e58ab0")
 			var ring := func(a: float) -> Vector3: return Vector3(cos(a) * 0.318, 0.035 - 0.03 * sin(a), -0.05 + sin(a) * 0.315)

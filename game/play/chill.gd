@@ -1,0 +1,191 @@
+class_name Chill
+extends Node
+## Cold places: the iceberg, and Washing Cove at night. Somebody who is not warm hugs themselves and hops now and then,
+## and that is all it costs them. Somebody who is warm finds one thing more, and can sit with the seal.
+
+const SIT_AT := Vector3(0.0, -0.26, -0.18)
+
+var game: Node
+var _hug := 5.0
+var _hugging := 0.0
+var _breath: Array[MeshInstance3D] = []
+var _breath_t := 2.0
+var _shown_for := ""
+var _sat := 0.0
+
+
+func _init(main: Node) -> void:
+	game = main
+
+
+func build() -> void:
+	for i in 4:
+		var m := MeshKit.new(20 + i)
+		m.ball(Vector3.ZERO, 0.07, Color("f6fbfb"), 7, 5, 0.1)
+		_breath.append(game.look.put(m, game, Vector3.ZERO, false))
+		_breath[-1].visible = false
+
+
+func berg() -> Iceberg:
+	return game.shore.berg if game.shore else null
+
+
+func on_ice() -> bool:
+	return berg() != null and Iceberg.has(game.walker.tile)
+
+
+func is_warm() -> bool:
+	return game.sim.is_warm(game.clock.now())
+
+
+## Whether where the player stands is cold: on the ice, or in the cove at night by their own clock.
+func here() -> bool:
+	return game.shore != null and (on_ice() or game.shore.place == "washing_cove" and game.sim.by_night)
+
+
+## Grounds the iceberg at whichever beach the rules say, and takes it away again.
+func place() -> void:
+	for id: String in game.ashore.shores:
+		var shore: Shore = game.ashore.shores[id]
+		if Berg.is_at(game.sim, id) and shore.berg == null:
+			shore.berg = Iceberg.new()
+			shore.add_child(shore.berg)
+			shore.berg.build(game.look)
+			_shown_for = ""
+			shore.set_far(game.shore != shore)
+		elif not Berg.is_at(game.sim, id) and shore.berg:
+			shore.berg.queue_free()
+			shore.berg = null
+	var state := "%s %s %s" % [game.sim.state.berg, is_warm(), game.shore != null]
+	if state != _shown_for:
+		_shown_for = state
+		for shore: Shore in game.ashore.shores.values():
+			if shore.berg:
+				shore.berg.show_finds(game.sim, is_warm())
+				shore.set_far(game.shore != shore)
+
+
+func step(dt: float) -> void:
+	var near: bool = Berg.is_near(game.sim)
+	var cold := here()
+	game.look.chill = move_toward(game.look.chill, 1.0 if near or cold else 0.0, dt * 0.25)
+	game.home.show_frost(near)
+	for shore: Shore in game.ashore.shores.values():
+		if shore.berg and shore.visible:
+			shore.berg.animate(game.time(), dt, game.person.position if game.shore == shore else Vector3(99, 0, 99), _sat > 2.0)
+	_step_breath(dt, near or cold)
+	if near and not game.sim.state.berg.get("told", true) and game.mode == game.Mode.HOME and not game.hud.is_open() and game.travel.untouched > 1.5:
+		game.sim.state.berg.told = true  # Said once for each one that comes.
+		game.sim.dirty = true
+		game.nipper.later(game.words.nipper.berg)
+		game.turn_towards(game.ashore.land().transform * Iceberg.MIDDLE)
+	var person: PersonModel = game.person
+	if person.action == "floor" and on_ice():
+		_sat += dt
+		if _sat > 2.0 and _sat - dt <= 2.0:
+			game.sound.effect("chirp", 0.55, 0.7)
+			game.hud.say(game.words.ice.leans, 4.0)
+	else:
+		_sat = 0.0
+	if _hugging > 0.0:
+		_hugging -= dt
+		if person.action == "hug" and _hugging < 0.5 and _hugging + dt >= 0.5:
+			person.action = ""
+			_hop()
+	if not cold or game.walker.is_walking() or person.action != "" or game.hud.is_open() or is_warm():
+		return
+	_hug -= dt
+	if _hug <= 0.0:
+		_hug = randf_range(9.0, 16.0)
+		_hugging = 2.4
+		person.action = "hug"
+		if not game.sim.seen("cold_told"):
+			game.sim.mark_seen("cold_told")
+			game.nipper.later(game.words.nipper.cold)
+
+
+func _hop() -> void:
+	var person: PersonModel = game.person
+	var from := person.position
+	var t := person.create_tween()
+	for i in 2:
+		t.tween_method(func(k: float) -> void:
+			if not game.walker.is_walking() and person.position.distance_to(from) < 0.4:
+				person.position = from + Vector3(0, 0.16 * sin(k * PI), 0), 0.0, 1.0, 0.24)
+		t.tween_callback(func() -> void: game.sound.effect("step", 1.1, 0.4))
+
+
+func _step_breath(dt: float, cold: bool) -> void:
+	_breath_t += dt / 1.5
+	if _breath_t > 2.0 and cold and game.mode in [game.Mode.HOME, game.Mode.SHORE] and game.person.action != "lie":
+		_breath_t = 0.0
+	for i in _breath.size():
+		var t := clampf(_breath_t - i * 0.07, 0.0, 1.0)
+		var node := _breath[i]
+		node.visible = t > 0.0 and t < 1.0
+		if node.visible:
+			node.global_position = game.person.global_transform * Vector3(0.05 * sin(i * 2.0) + 0.12 * t * (i % 2), 1.12 + 0.28 * t, 0.38 + 0.42 * t)
+			node.scale = Vector3.ONE * maxf(0.01, sin(t * PI) * (0.6 + 0.7 * t))
+
+
+# --- Touching ---------------------------------------------------------------------------------------------------------
+
+
+## A touch on the ice or something on it. Returns whether that is what it was.
+func tap(at: Vector2, origin: Vector3, ray: Vector3) -> bool:
+	if berg() == null:
+		return false
+	var best: float = game.REACH
+	var pick := -1
+	for i: int in Berg.lying(game.sim, is_warm()):
+		var gap: float = game.screen_gap(berg().finds[i].global_position + Vector3(0, 0.15, 0), at)
+		if gap < best:
+			best = gap
+			pick = i
+	if pick >= 0:
+		game.walker.go([Iceberg.FINDS[pick % Iceberg.FINDS.size()]] as Array[Vector2i], true, _take.bind(pick))
+		return true
+	if game.screen_gap(berg().seal.global_position + Vector3(0, 0.25, 0), at) < game.REACH * 1.2:
+		_visit_seal()
+		return true
+	var inv: Transform3D = game.shore.transform.affine_inverse()
+	var hit := Iceberg.tile_under(inv * origin, inv.basis * ray)
+	if hit[0] == null or game.ashore.crab_along(origin, ray) < hit[1]:
+		return false
+	game.sound.effect("step", 1.25, 1.0)
+	game.walker.go([hit[0]] as Array[Vector2i], not Iceberg.can_walk(hit[0]))
+	return true
+
+
+func _take(i: int) -> void:
+	game.person.action = "pick"
+	await get_tree().create_timer(0.35).timeout
+	if game.person.action == "pick":
+		game.person.action = ""
+	if berg() == null:
+		return
+	var node: Node3D = berg().finds[i]
+	var kind := Berg.take(game.sim, i, is_warm())
+	if kind == "":
+		return
+	_shown_for = "%s %s %s" % [game.sim.state.berg, is_warm(), true]
+	game.into_satchel(node, node.hide)
+	game.sound.play("pick")
+	game.sound.effect("note", 1.5, 0.4)
+	if kind in Berg.KEEPSAKES:
+		game.hud.say(game.words.keepsakes[kind], 5.0)
+	elif kind.begins_with("seed:"):
+		game.hud.say("%s seed, frozen in." % game.content.name_of(kind.trim_prefix("seed:")), 2.4)
+	else:
+		game.hud.say("A bundle of %s." % kind, 2.0)
+
+
+func _visit_seal() -> void:
+	game.walker.go([Iceberg.BESIDE_SEAL] as Array[Vector2i], false, func() -> void:
+		game.sound.effect("chirp", 0.6, 0.8)
+		if is_warm():
+			game.walker.take_seat(Transform3D(Basis(Vector3.UP, 0.35), Iceberg.at(Iceberg.BESIDE_SEAL) + SIT_AT), "floor")
+		else:
+			game.hud.say(game.words.ice.too_cold, 4.0)
+			game.person.action = "hug"
+			_hugging = 2.4)

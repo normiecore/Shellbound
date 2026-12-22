@@ -15,8 +15,8 @@ const SEATS := {
 	"tarp_shelter": [Vector3(0, -0.17, 0.12), 0.0, "floor"],
 	"hammock": [Vector3(0.78, 0.80, 0), PI * 0.5, "lie"],
 	"rug": [Vector3(0, 0.23, 0.7), 0.0, "lie"],  # The first morning.
-	"rug:sit": [Vector3(0, -0.29, 0), 0.0, "floor"],  # Measured from the middle of whichever tile of it they sit on.
-	"flat_stone": [Vector3(0, -0.14, 0), 0.0, "floor"],
+	"rug:sit": [Vector3(0, -0.23, 0), 0.0, "floor"],  # Measured from the middle of whichever tile of it they sit on.
+	"flat_stone": [Vector3(0, -0.09, 0), 0.0, "floor"],
 }
 
 static var _made := {}

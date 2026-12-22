@@ -97,6 +97,13 @@ func _set_up(main: Node, shot: String) -> void:
 		main.sim._choose_heading(main.clock.now())
 		var pose: Array = main.crab_pose()
 		main.crab.jump_to(pose[0], pose[1])
+	if "berg" in parts:
+		Berg.arrive(main.sim, main.clock.now())
+		main.chill.place()
+	if "warm" in parts:
+		Wardrobe.wear(main.sim, int(Wardrobe.sew(main.sim, "patchwork_jacket", 0.0).uid), 1.0)
+		Wardrobe.wear(main.sim, int(Wardrobe.sew(main.sim, "woolly_hat", 0.0).uid), 1.0)
+		main.dressing.refresh()
 	for i in 3:
 		await process_frame
 	if "ashore" in parts:
@@ -104,6 +111,12 @@ func _set_up(main: Node, shot: String) -> void:
 		await _until(func() -> bool: return main.mode == main.Mode.SHORE)
 		if "mid" in parts:
 			main.walker.enter(Vector2i(7, 8), main.shore.at, main.shore.can_walk)
+		if "berg" in parts:
+			main.walker.enter(Vector2i(-2, 14), main.shore.at, main.shore.can_walk)
+			if "warm" in parts:
+				main.chill.place()
+				main.chill._visit_seal()
+				await create_timer(5.0).timeout
 	match parts[0]:
 		"look":
 			main.set_mode(main.Mode.LOOKING)

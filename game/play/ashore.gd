@@ -359,6 +359,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if hidden and game.screen_gap(shore.transform * shore.at(shore.spot("secret")), at) < game.REACH:
 		game.walker.go([shore.spot("secret")] as Array[Vector2i], true, _dig)
 		return
+	if game.chill.tap(at, origin, ray):
+		return
 	var hit := _tile_under(origin, ray)
 	if crab_along(origin, ray) < hit[1]:
 		go_up()

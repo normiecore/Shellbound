@@ -45,7 +45,7 @@ static func step(sim: Sim, now: float, new_visit: bool) -> void:
 static func arrive(sim: Sim, now: float) -> void:
 	var at: String = sim.state.crab.next_place if sim.is_walking() else sim.state.crab.place
 	var kept: Variant = KEEPSAKES.filter(func(id: String) -> bool: return not has_keepsake(sim, id)).pop_front()
-	sim.state.berg = {"place": at, "since_utc": now, "until_utc": now + STAYS, "next_utc": null, "taken": [],
+	sim.state.berg = {"place": at, "since_utc": now, "until_utc": now + STAYS, "next_utc": null, "taken": [], "told": false,
 		"finds": ["fibre", sim.new_seed(["beach", "forest"]), kept if kept != null else "driftwood"]}
 	if not sim.state.events.any(func(e: Dictionary) -> bool: return e.type == "berg"):
 		sim._event("berg", at, now)
