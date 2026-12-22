@@ -3,9 +3,9 @@
 // Nothing here runs until the game asks, so a player who never opens these features never meets Apple's sign-in.
 //
 // asks:    start | invite {max} | code {group, max, host} | stop_looking | send {text, to, sure} | leave | share {text}
-//          keep {key, text} | kept {key} | forget {key} | publish {id, text} | visit {id} | unpublish {id}
+//          keep {key, text} | kept {key} | all_kept {starts} | forget {key} | publish {id, text} | visit {id} | unpublish {id}
 // happens: signed_in {id, name, most} | sign_in_failed | closed | looking_failed | match {players} | joined {id, name}
-//          left {id} | heard {from, text} | failed | kept {key, text, found} | keeping {ok} | kept_changed {why, keys}
+//          left {id} | heard {from, text} | failed | kept {key, text, found} | all_kept {all} | keeping {ok} | kept_changed {why, keys}
 //          published {id} | visited {id, text, saved, found} | unpublished {id} | cloud_failed {about, id, code}
 @import Foundation;
 @import UIKit;
@@ -239,6 +239,18 @@ static UIViewController *front(void) {
 	tell(@"kept", @{@"key": with[@"key"], @"found": @(text != nil), @"text": text ?: @"", @"ok": @(ok)});
 }
 
+// Everything whose key starts this way.
+- (void)allKept:(NSDictionary *)with {
+	[self listenToKept];
+	NSUbiquitousKeyValueStore *store = NSUbiquitousKeyValueStore.defaultStore;
+	BOOL ok = [store synchronize];
+	NSMutableDictionary *all = [NSMutableDictionary new];
+	[store.dictionaryRepresentation enumerateKeysAndObjectsUsingBlock:^(NSString *key, id value, BOOL *stop) {
+		if ([key hasPrefix:with[@"starts"] ?: @""] && [value isKindOfClass:NSString.class]) all[key] = value;
+	}];
+	tell(@"all_kept", @{@"all": all, @"ok": @(ok)});
+}
+
 - (void)forget:(NSDictionary *)with {
 	[NSUbiquitousKeyValueStore.defaultStore removeObjectForKey:with[@"key"]];
 	[NSUbiquitousKeyValueStore.defaultStore synchronize];
@@ -319,6 +331,7 @@ bool link_ask(const char *what, const char *with) {
 		@"share": ^{ [side share:more]; },
 		@"keep": ^{ [side keep:more]; },
 		@"kept": ^{ [side kept:more]; },
+		@"all_kept": ^{ [side allKept:more]; },
 		@"forget": ^{ [side forget:more]; },
 #if SHELLBOUND_CLOUDKIT
 		@"publish": ^{ [side publish:more]; },

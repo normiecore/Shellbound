@@ -16,6 +16,7 @@ boot_splash/stretch_mode=4
 [shellbound]
 
 test_version=true
+home_backup=false
 
 [display]
 
