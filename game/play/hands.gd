@@ -7,7 +7,8 @@ const ABOVE := 74.0  ## How far above the finger a carried thing hangs, so the t
 const WARM := 6.0  ## Seconds after a drop in which a tap turns the thing.
 const MATTER := {"tarp_shelter": "wood", "bench": "wood", "lantern": "stone", "washing_line": "wood", "water_bowl": "stone",
 	"flat_stone": "stone", "path": "stone", "fence": "wood", "pot": "stone", "rug": "cloth", "table": "wood", "hammock": "cloth",
-	"sewing_basket": "cloth", "fire_ring": "stone"}
+	"sewing_basket": "cloth", "fire_ring": "stone",
+	"crab_nook": "wood", "shell_smooth": "stone", "shell_ridged": "stone"}
 const SMALL := ["gift", "dye", "dish", "keepsake"]  ## Small things out of the satchel, carried to someone or something.
 const HEAVY := {"stone": 1.0, "wood": 0.8, "earth": 0.4, "cloth": 0.35}
 
@@ -221,6 +222,10 @@ func _places_for(job: Dictionary) -> Array:
 
 func _carry(dt: float) -> void:
 	var job := carrying
+	if job.how == "crab":
+		game.crabs.carry(job, dt)
+		_patch.visible = false
+		return
 	var node: Node3D = job.node
 	if job.how in SMALL:
 		_carry_gift(dt)
@@ -323,6 +328,9 @@ func let_go() -> void:
 	var job := carrying
 	carrying = {}
 	game.hud.eager = false
+	if job.how == "crab":
+		game.crabs.let_go(job)
+		return
 	if job.how in SMALL:
 		_let_go_gift(job)
 		return
@@ -490,6 +498,8 @@ func _let_go_gift(job: Dictionary) -> void:
 func _use_small(job: Dictionary, at: Vector2) -> bool:
 	if job.how == "dye":
 		return game.dressing.drop_dye(job.id, at)
+	if job.how == "gift" and game.crabs.fed(job.id, at, finger):
+		return true
 	if game.mode != game.Mode.HOME:
 		return false
 	for where: Vector2 in [at, finger]:
@@ -510,6 +520,9 @@ func cancel() -> void:
 		var job := carrying
 		carrying = {}
 		game.hud.eager = false
+		if job.how == "crab":
+			game.crabs.let_go(job)
+			return
 		job.stow = job.how != "move"
 		if job.how in SMALL:
 			job.node.queue_free()

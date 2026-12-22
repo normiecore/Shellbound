@@ -36,6 +36,8 @@ var dressing := Dressing.new(self)
 var cooking := Cooking.new(self)
 var uses := Uses.new(self)
 var chill := Chill.new(self)
+var crabs := CrabPlay.new(self)
+var backup := Backup.new(self)
 
 var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
 var ideas_on := true  ## Nipper's ideas and the line at the top.
@@ -86,7 +88,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill, crabs, backup]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	_connect_page()
@@ -120,12 +122,14 @@ func _build() -> void:
 	nipper.build()
 	cooking.build()
 	chill.build()
+	crabs.build()
 	await get_tree().process_frame
 
 
 func _start() -> void:
 	var now := clock.now()
 	var saved := save_file.read()
+	backup.opened(saved)
 	if saved.is_empty():
 		sim.start_new(now)
 	else:
@@ -305,6 +309,7 @@ func _process(dt: float) -> void:
 	chores.step(dt)
 	cooking.step(dt)
 	chill.step(dt)
+	crabs.step(dt)
 	nipper.step(dt)
 	var hour := shown_hour(dt)
 	hud.dial.hour = hour
@@ -383,10 +388,12 @@ func _tick() -> void:
 func _come_back(now: float) -> void:
 	var state := sim.state
 	light_override = ""
+	backup.opened(state)
 	if mode in [Mode.WAKING, Mode.NAMING]:
 		sim.resume(state, now)
 		return
 	hands.cancel()
+	crabs.cancel()
 	travel.leave()
 	ashore.leave_now()
 	hud.close()
@@ -616,14 +623,18 @@ func _unhandled_input(event: InputEvent) -> void:
 				_slid = 0.0
 				if hud.dial_has(event.position) or hud.goal_has(event.position):
 					pass  # What is behind them must not be lifted.
+				elif mode == Mode.HOME and crabs.press(event.position):
+					pass
 				elif mode == Mode.HOME or (mode == Mode.WAKING and _woken):
 					hands.press(event.position)
 			else:
 				_slid = 999.0
 				_pair = []
 				hands.unpress()
+				crabs.unpress()
 		else:
 			hands.unpress()
+			crabs.unpress()
 			var was_down := _touches.erase(event.index)
 			_stepped = false
 			_pair = []
@@ -637,6 +648,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_slid = maxf(_slid, event.position.distance_to(_touch_from))
 		if _slid >= TAP_SLIP:
 			hands.unpress()
+			crabs.unpress()
 			_drag(event.relative)
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP]:
 		_zoom(1.08 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.92)
@@ -752,6 +764,8 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if hands.is_warm(thing):
 		hands.turn(thing)
 		return
+	if crabs.tap_home(at, thing):
+		return
 	if nipper.touched_by(at, thing):
 		nipper.ask()
 		return
@@ -763,8 +777,9 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if person.action == "" and on_me < 24.0 and on_me < hands.gap_to_thing:
 		view.recentre()
 		return
+	# Moths sleep on the lantern and frogs sit in the bowl, and it is mostly the lantern or the bowl that is wanted.
 	for id: String in home.animals:
-		if screen_gap(home.animal_middle(id), at) < REACH * 0.75:
+		if screen_gap(home.animal_middle(id), at) < minf(REACH * 0.75, hands.gap_to_thing - 12.0):
 			hud.say(words.creatures_home[id][sim.creature_step(id)])
 			sound.play("chirp")
 			return
@@ -930,6 +945,8 @@ func into_satchel(node: Node3D, then: Callable) -> void:
 
 ## Tapping a thing that needs nothing: it answers with its own sound and one line, a different one each time.
 func _touch_thing(thing: Dictionary) -> void:
+	if crabs.touch_thing(thing):
+		return
 	var uid := int(thing.uid)
 	home.pop(uid, 0.10, false)
 	hands.thud(thing.id, 0.45)
@@ -1176,7 +1193,7 @@ func _label_things() -> void:
 func open_settings() -> void:
 	var stats := "%d fps, %d draws, %dk triangles" % [Engine.get_frames_per_second(),
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0]
-	hud.open_settings(version_text(), {"sound": sound.on, "labels": hud.labels_on, "ideas": ideas_on, "friends": Apple.is_built_in()}, stats, _on_settings)
+	hud.open_settings(version_text(), {"sound": sound.on, "labels": hud.labels_on, "ideas": ideas_on, "friends": Apple.is_built_in(), "homes": backup.can()}, stats, _on_settings)
 
 
 func _on_settings(what: String) -> void:
@@ -1194,6 +1211,8 @@ func _on_settings(what: String) -> void:
 		"friends":
 			save()
 			get_tree().change_scene_to_file("res://friends/friends_test.tscn")
+		"homes":
+			backup.open_page()
 		"credits":
 			hud.open_credits(open_settings)
 		"skip":
@@ -1213,12 +1232,20 @@ func skip(hours: float) -> void:
 
 
 func start_again() -> void:
+	save_file.erase()
+	backup.began_again()
+	swap_home(0.0)
+
+
+## Opens whatever is in the save file now, in place of the home on the screen.
+func swap_home(skipped: float) -> void:
 	hud.close()
 	hands.cancel()
+	crabs.cancel()
 	travel.leave()
 	ashore.leave_now()
-	save_file.erase()
-	clock.skipped = 0.0
+	person.action = ""
+	clock.skipped = skipped
 	light_override = ""
 	mode = Mode.LOADING
 	cover.put_back()
@@ -1232,6 +1259,7 @@ func save() -> void:
 	if sim.state.is_empty():
 		return
 	sim.state.test_skip_seconds = clock.skipped
+	backup.saved(sim.dirty)
 	if save_file.write(sim.state):
 		sim.dirty = false
 	if _bridge:
@@ -1242,6 +1270,7 @@ func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST]:
 		if mode != Mode.LOADING:
 			save()
+			backup.put_away()
 
 
 ## In a browser, the page keeps a second copy of the save and hands it back if the browser has cleared the first.

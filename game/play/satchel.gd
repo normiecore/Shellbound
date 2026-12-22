@@ -100,6 +100,8 @@ func fill() -> void:
 			_add("stored", id, pictures.get(id), "put away" if stored[id] == 1 else "%d put away" % stored[id], content.name_of(id))
 	for ready: bool in [true, false]:
 		for id: String in content.objects:
+			if content.objects[id].get("found", false):  # These are come upon, not made.
+				continue
 			var short := _short_of(id)
 			if (short.is_empty()) != ready:
 				continue
@@ -114,6 +116,8 @@ func fill() -> void:
 				cloth.things[-1].short = list(short) + " more"
 	for id: String in bag.keepsakes:
 		add_keepsake(id)
+	if game.sim.seen("made") or game.sim.seen("met_crab"):
+		_add("book", "book", pictures.get("book"), "", "Crab book")
 	_add("settings", "settings", pictures.get("settings"), "", "Settings")
 	cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
 
@@ -219,7 +223,7 @@ func _pull_out(thing: Dictionary, index: int) -> void:
 	if mode != "" and thing.kind != "dye":
 		_choose(thing, index)
 		return
-	if thing.kind == "settings":
+	if thing.kind in ["settings", "book"]:
 		_tell(thing)
 		return
 	if game.mode == game.Mode.SHORE:
@@ -238,6 +242,9 @@ func _tell(thing: Dictionary) -> void:
 		"settings":
 			_touching = false
 			game.open_settings()
+		"book":
+			_touching = false
+			game.crabs.open_book()
 		"keepsake":
 			game.hud.say(game.words.keepsakes.get(thing.id, "Something you don't recognise."), 6.0)
 		"dish":

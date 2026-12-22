@@ -1,0 +1,138 @@
+extends "res://tests/film.gd"
+## Films and pictures of the small crabs. Run as film.gd is, with one of: meet, house, garden, or a picture of the book:
+## book, kind, unmet, card, mine, one. KINDS=a,b,c says which crabs are at home, KIND which one is met.
+
+
+## Puts these kinds at home. Ages go round little, grown and grand.
+static func fill(main: Node, kinds: Array, ages := ["little", "grown", "grand"]) -> void:
+	var rules: Crabs = main.sim.crabs
+	var now: float = main.clock.now()
+	rules.data.waiting.long_sand = {"kind": "", "glaze": 0, "from_utc": now, "met": true, "shell": ""}
+	for i in kinds.size():
+		rules.data.waiting.long_sand = {"kind": kinds[i], "glaze": i % 3, "from_utc": now, "met": false, "shell": ""}
+		rules.meet("long_sand", now)
+		var c := rules.bring_home("long_sand", now)
+		c.age = ages[i % ages.size()]
+		c.shell = ["smooth", "ridged"][i % 2] if c.age == "grand" else ""
+		c.shared = {"little": 1, "grown": 5, "grand": 12}[c.age]
+		rules._stamp(c)
+
+
+func kinds() -> Array:
+	return Array(OS.get_environment("KINDS").split(",")) if OS.has_environment("KINDS") else ["biscuit", "teacup", "garden", "reed", "stargazer", "berry"]
+
+
+func garden() -> void:
+	_on = false
+	fill(main, kinds())
+	main.view.zoom = float(OS.get_environment("ZOOM")) if OS.has_environment("ZOOM") else 0.75
+	if OS.has_environment("LIGHT"):
+		main.light_override = OS.get_environment("LIGHT")
+	await wait(3.0)
+	_on = true
+	_every = float(OS.get_environment("EVERY")) if OS.has_environment("EVERY") else 1.5
+	await wait(_every * 19.9)
+	for p in main.crabs.at_home.pals:
+		print(p.c.kind, " ", p.tile, " ", p.pose, " ", p.perch)
+
+
+func meet() -> void:
+	_on = false
+	var kind := OS.get_environment("KIND") if OS.has_environment("KIND") else "stargazer"
+	main.sim.crabs.data.waiting.long_sand = {"kind": kind, "glaze": 0, "from_utc": main.clock.now(), "met": false, "shell": "shell_ridged"}
+	main.ashore.go_down()
+	await wait(9.0)
+	main.hud.hush()
+	main.turn_towards(main.crabs.shell.global_position)
+	await wait(1.5)
+	_on = true
+	_every = 0.3
+	await tap(on_screen(main.crabs.shell.global_position + Vector3(0, 0.15, 0)))
+	await wait(9.0)
+	if main.hud._sheet == null:
+		print("no choice came up")
+		return
+	for b: Button in main.hud._sheet.find_children("*", "Button", true, false):
+		if b.text == "Bring it home":
+			b.pressed.emit()
+	await wait(5.0)
+
+
+func house() -> void:
+	_on = false
+	fill(main, kinds().slice(0, int(OS.get_environment("N")) if OS.has_environment("N") else 3), ["grown", "little", "little"])
+	var rules: Crabs = main.sim.crabs
+	for c: Dictionary in rules.mine():
+		c.shared = 20
+	main.sim.put_away(main.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "bench")[0])
+	main.sim.state.bag.stored_items.append({"id": "shell_smooth", "from_place": "long_sand", "skin": null})
+	var item: Dictionary = main.sim.place_stored("shell_smooth", Vector2i(3, 4), 0, main.clock.now())
+	if item.is_empty():
+		print("no room for the shell")
+	main.home.refresh()
+	await wait(3.0)
+	for c: Dictionary in rules.mine():
+		c.ready_utc = main.clock.now() - 1.0
+	_on = true
+	_every = 0.3
+	await wait(12.0)
+
+
+func _page(what: String, id := "") -> void:
+	_on = false
+	fill(main, ["biscuit", "teacup", "garden", "reed", "stargazer", "berry", "musicbox", "pebble"])
+	main.crabs.open_book("mine" if what == "mine" else "kinds")
+	await wait(0.3)
+	match what:
+		"kind": main.crabs.book.show_kind(id)
+		"card": main.crabs.book.show_card(id)
+		"one": main.crabs.book.show_crab(2)
+	await wait(0.5)
+	_on = true
+	_every = 0.1
+	_next = 0.0
+	await wait(0.1)
+
+
+func book() -> void:
+	await _page("")
+
+
+func kind() -> void:
+	await _page("kind", "garden")
+
+
+func unmet() -> void:
+	await _page("kind", "ember")
+
+
+func card() -> void:
+	await _page("card", "stargazer")
+
+
+func mine() -> void:
+	await _page("mine")
+
+
+func one() -> void:
+	await _page("one")
+
+
+## The nook and both big shells, close to.
+func nook() -> void:
+	_on = false
+	fill(main, ["berry", "bell"])
+	for l: Array in [["bench", "crab_nook"], ["pot", "shell_smooth"], ["flat_stone", "shell_ridged"]]:
+		for item: Dictionary in main.sim.state.home.items.duplicate():
+			if item.id == l[0]:
+				var tile := Sim.tile_of(item)
+				main.sim.put_away(item)
+				main.sim.state.bag.stored_items.append({"id": l[1], "from_place": "long_sand", "skin": null})
+				main.sim.place_stored(l[1], tile, 0, main.clock.now())
+				break
+	main.home.refresh()
+	main.view.zoom = 0.45
+	await wait(2.0)
+	_on = true
+	_every = 0.8
+	await wait(2.0)

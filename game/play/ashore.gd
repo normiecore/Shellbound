@@ -318,6 +318,8 @@ func beach_middle() -> Vector3:
 
 
 func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
+	if game.crabs.tap_ashore(at):
+		return
 	var shore: Shore = game.shore
 	var sim: Sim = game.sim
 	var spots: Array = sim.state.places[shore.place].spots

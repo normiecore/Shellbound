@@ -12,6 +12,7 @@ const ROWS := {11: [-4, -1], 12: [-5, -1], 13: [-5, -1], 14: [-5, -1], 15: [-5, 
 const FINDS := [Vector2i(-2, 12), Vector2i(-5, 12), Vector2i(-3, 16)]
 const SEAL := [Vector2i(-5, 14), Vector2i(-4, 14)]
 const BESIDE_SEAL := Vector2i(-4, 15)
+const SHELL := Vector2i(-2, 15)  ## Where a small crab may be waiting.
 
 var finds: Array[Node3D] = []
 var seal := Node3D.new()

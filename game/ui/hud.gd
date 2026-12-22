@@ -30,6 +30,7 @@ var _foot := TextureRect.new()  ## A soft darkening low on the screen, under wor
 var _satchel_on := false
 var _bump := 0.0
 var _sheet: VBoxContainer
+var _page: Control  ## The crab book, while it is open.
 var _catch := Control.new()  ## Takes touches while a sheet of words is open.
 var _outside := Callable()
 var _safe := Vector2.ZERO  ## Top and bottom space kept clear of the notch and home bar.
@@ -267,7 +268,14 @@ func bump() -> void:
 
 
 func is_open() -> bool:
-	return _sheet != null
+	return _sheet != null or _page != null and is_instance_valid(_page) and not _page.is_queued_for_deletion()
+
+
+## A page over everything, or null once it has gone.
+func show_page(page: Control) -> void:
+	_page = page
+	if page:
+		_root.add_child(page)
 
 
 func close() -> void:
@@ -362,7 +370,9 @@ func open_talk(who: String, lines: Array, done: Callable) -> void:
 func open_choice(question: String, options: Array) -> void:
 	var parts := [_line(question)]
 	for o: Array in options:
-		parts.append(_answer(o[0], o[1]))
+		var answer := _answer(o[0], o[1])
+		answer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		parts.append(answer)
 	_open(parts)
 
 
@@ -399,6 +409,8 @@ func open_settings(version: String, options: Dictionary, stats: String, act: Cal
 	var parts := [_side_by_side([_answer("Sound: on" if options.sound else "Sound: off", act.bind("sound")),
 		_answer("Labels: on" if options.labels else "Labels: off", act.bind("labels")),
 		_answer("Ideas: on" if options.ideas else "Ideas: off", act.bind("ideas")), _answer("Rename the crab", act.bind("name"))], 2)]
+	if options.get("homes", false):
+		parts.append(_answer("Homes", act.bind("homes")))
 	parts.append(_line("For testing. These change your saved home.", 16))
 	parts.append(_side_by_side([_answer("Skip 8 hours", act.bind("skip"), 19), _answer("Skip a day", act.bind("day"), 19), _answer("Start again", act.bind("reset"), 19)], 3))
 	if options.get("friends", false):

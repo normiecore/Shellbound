@@ -1,0 +1,429 @@
+extends SceneTree
+## Copies of a home in iCloud: the rules, then the real game on pretend phones that share a pretend iCloud.
+##   godot --headless --path game -s res://tests/backup_test.gd
+## Add `-- FOLDER` (and a real display) for pictures.
+
+const DAY := 86400
+
+var failures := PackedStringArray()
+var pictures := ""
+var cloud := {}  ## What iCloud holds, for every phone.
+var before := FileAccess.get_file_as_string("res://tests/home_20261222.json")
+var folder := "user://backup_test_%d" % OS.get_process_id()
+
+
+## One phone's side of iCloud. `line` is whether it has signal; what it writes waits until it does.
+class Pretend extends Node:
+	signal happened(event: Dictionary)
+	var cloud: Dictionary
+	var line := true
+	var mine := {}  ## What this phone believes is in iCloud.
+	var unsent := {}
+	var asked := []
+	var _later := []
+
+	func ask(what: String, with := {}) -> bool:
+		asked.append(what)
+		match what:
+			"keep":
+				mine[with.key] = with.text
+				unsent[with.key] = with.text
+				_later.append({"e": "keeping", "key": with.key, "ok": true})
+			"forget":
+				mine.erase(with.key)
+				unsent[with.key] = null
+			"all_kept":
+				_later.append({"e": "all_kept", "ok": true, "all": mine.duplicate()})
+		sync()
+		return true
+
+	func sync() -> void:
+		if not line:
+			return
+		for key: String in unsent:
+			if unsent[key] == null:
+				cloud.erase(key)
+			else:
+				cloud[key] = unsent[key]
+		unsent.clear()
+		if mine != cloud:
+			mine = cloud.duplicate()
+			_later.append({"e": "kept_changed", "why": "changed", "keys": []})
+
+	func _process(_dt: float) -> void:
+		var now := _later
+		_later = []
+		for e: Dictionary in now:
+			happened.emit(e)
+
+
+func check(good: bool, what: String) -> void:
+	print(("ok      " if good else "FAILED  ") + what)
+	if not good:
+		failures.append(what)
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	pictures = args[0] if args.size() else ""
+	await process_frame
+	root.size = Vector2i(390, 844)
+	rules()
+	Engine.time_scale = 1.0 if pictures else 6.0
+	await phones()
+	_sweep(folder)
+	for f in failures:
+		printerr("FAILED: " + f)
+	print("Backup test passed" if failures.is_empty() else "Backup test failed")
+	quit(0 if failures.is_empty() else 1)
+
+
+# --- The rules ----------------------------------------------------------------------------------------------------
+
+
+func _home(at: int, crab := "Pebble") -> Dictionary:
+	var state := SaveFile.decode(before)
+	state.last_seen_utc = float(at)
+	state.test_skip_seconds = 0
+	state.crab.name = crab
+	return state
+
+
+func _put(shelf: Dictionary, from: HomeCopies, at: int, crab := "Pebble") -> Dictionary:
+	from.found(shelf)
+	var copy := from.wrap(_home(at, crab), "iPhone")
+	var text := JSON.stringify(copy)
+	for key: String in from.to_remove(copy, text.length()):
+		shelf.erase(key)
+	shelf[HomeCopies.key_of(copy)] = text
+	from.found(shelf)
+	return copy
+
+
+func _copies() -> HomeCopies:
+	var c := HomeCopies.new()
+	c.from_notes({})
+	return c
+
+
+func rules() -> void:
+	var t := 1766448000  # Midnight UTC, so "+ 3600" stays in the day.
+	var shelf := {}
+	var a := _copies()
+	var copy := _put(shelf, a, t)
+	var back := HomeCopies.read(shelf.values()[0])
+	check(SaveFile.encode(HomeCopies.open(back)) == SaveFile.encode(_home(t)), "a home comes back from a copy exactly")
+	check(shelf.keys()[0].length() < 64, "keys are shorter than Apple's 64")
+	check(HomeCopies.read(shelf.values()[0].left(500)).is_empty() and HomeCopies.read("[]").is_empty(), "half a copy is no copy")
+	var hurt := back.duplicate()
+	hurt.save = hurt.save.left(300)
+	check(HomeCopies.open(hurt).is_empty(), "a damaged home does not open")
+	hurt = back.duplicate()
+	hurt.save_version = 99
+	check(HomeCopies.open(hurt).is_empty(), "a home from a newer game is left alone")
+	for i in range(1, 12):
+		_put(shelf, a, t + i * DAY)
+		_put(shelf, a, t + i * DAY + 3600)
+	check(shelf.size() == 7, "seven days are kept, one copy each: %d" % shelf.size())
+	check(a.newest()[a.writer].at == t + 11 * DAY + 3600, "the last of a day is the one kept")
+	check(a.to_ask(t).is_empty(), "a phone is not asked about its own home")
+
+	var b := _copies()
+	b.found(shelf)
+	check(b.to_ask(t + 20 * DAY).is_empty(), "an older home elsewhere is not asked about")
+	check(b.to_ask(t + 5 * DAY).writer == a.writer, "a newer one is")
+	b.fresh = true
+	check(b.to_ask(t + 20 * DAY).writer == a.writer, "and so is an older one, on a phone that had none")
+	b.stayed(b.to_ask(t))
+	check(b.to_ask(0).is_empty() and shelf.size() == 7, "a no is remembered and removes nothing")
+	_put(shelf, a, t + 30 * DAY)
+	b.found(shelf)
+	check(b.to_ask(0).is_empty(), "even when the other phone plays on")
+
+	b = _copies()
+	b.found(shelf)
+	b.opened(b.to_ask(0))
+	check(b.to_ask(0).is_empty(), "nothing more to ask after a yes")
+	_put(shelf, b, t + 31 * DAY)
+	a.found(shelf)
+	check(a.to_ask(t + 30 * DAY).writer == b.writer, "the first phone hears that it was carried on")
+	_put(shelf, a, t + 31 * DAY + 60)
+	b.found(shelf)
+	check(b.to_ask(t + 31 * DAY).writer == a.writer, "and playing the first on is noticed too")
+	_put(shelf, b, t + 31 * DAY + 120)
+	check(a.writer in b.newest() and b.newest()[a.writer].at == t + 31 * DAY + 60, "the newest from another phone is never removed the same week")
+
+	# Going back a few days, then playing on.
+	shelf = {}
+	var c := _copies()
+	for i in 4:
+		_put(shelf, c, t + i * DAY)
+	var last: String = c.newest()[c.writer].save
+	var was := c.writer
+	c.opened(c.all.values()[0])
+	_put(shelf, c, t + 3 * DAY + 60)
+	check(c.newest()[was].save == last, "going back to an old day never replaces the newest")
+	check(c.to_ask(0).is_empty(), "nor is it asked about")
+
+	# Full.
+	var many := {}
+	for i in 30:
+		var other := _copies()
+		var big := other.wrap(_home(t - i * DAY), "iPhone")
+		big.save = big.save.rpad(40000, "x")
+		many[HomeCopies.key_of(big)] = JSON.stringify(big)
+	var d := _copies()
+	d.found(many)
+	check(d.to_remove(d.wrap(_home(t), "iPhone"), 40000) == null, "with no room, nothing of anyone's is removed")
+	var kept := HomeCopies.new()
+	kept.from_notes(JSON.parse_string(JSON.stringify(b.to_notes())))
+	kept.found(shelf)
+	check(kept.writer == b.writer and kept.known.size() == b.known.size(), "notes come back the same")
+	check(copy.at == t, "times are whole seconds")
+
+
+# --- The real game ------------------------------------------------------------------------------------------------
+
+
+func phones() -> void:
+	# A home from the first test version, on a phone where nobody has turned copies on.
+	DirAccess.make_dir_recursive_absolute(folder)
+	var start := SaveFile.decode(before)
+	start.steps_seen.append("nipper")  # Or he would turn up to say hello in the middle of this.
+	_file("one", SaveFile.encode(start))
+	var one := await _open("one")
+	await _wait(2.0)
+	one.save()
+	one.backup.put_away()
+	check(cloud.is_empty() and one.backup.apple.asked.is_empty(), "nothing is sent until the player turns it on")
+	var home_id: String = one.sim.state.save_id
+	one.open_settings()
+	await _press(one, "Homes")
+	await _picture("off")
+	await _press(one, "Keep copies in iCloud")
+	await _wait(0.3)
+	one.hud.close()
+	await _put_away(one)
+	check(cloud.size() == 1, "then one copy is made")
+	await _put_away(one)
+	check(one.backup.apple.asked.count("keep") == 1, "and not again when nothing has changed")
+	one.sim.state.crab.name = "Pebble"
+	one.sim.dirty = true
+	await _put_away(one)
+	check(cloud.size() == 1 and cloud.values()[0].contains("Pebble"), "a change replaces today's copy")
+	one.open_settings()
+	await _press(one, "Homes")
+	await _picture("on")
+	one.hud.close()
+	await _close(one)
+	one = await _open("one")
+	await _wait(3.0)
+	check(not one.hud.is_open(), "opening the same phone again asks nothing")
+
+	# The game is deleted and put back. iCloud takes a while. (One game at a time: landmarks are shared between them.)
+	var things: int = one.sim.state.home.items.size()
+	await _close(one, -3600.0)
+	var two := await _open("two", true)
+	two.backup.apple.line = false
+	two.backup.apple.mine = {}
+	await _until(func() -> bool: return two.mode == two.Mode.WAKING and not two.cover.visible, "a phone with no home begins a new one")
+	check(not two.hud.is_open(), "without waiting for iCloud")
+	two.backup.apple.line = true
+	two.backup.apple.sync()
+	await _until(func() -> bool: return two.hud.is_open(), "when the old home arrives, it is offered")
+	await _picture("welcome_back")
+	await _press(two, "Pebble's home")
+	check(two.sim.state.save_id == home_id and two.sim.state.crab.name == "Pebble", "the home is back")
+	check(two.sim.state.home.items.size() == things, "with everything in it")
+	check(two.backup.spares().is_empty(), "a home nobody had begun is not kept")
+	await _until(func() -> bool: return two.mode == two.Mode.HOME and not two.cover.visible, "and it opens as usual")
+	await _wait(2.0)
+	await _picture("home_again")
+	check(two.person.action == "", "on your feet")
+
+	# Playing on the second, then opening the first.
+	two.sim.state.bag.materials.stone = 77
+	two.sim.dirty = true
+	two.sim.state.last_seen_utc += 5.0
+	await _put_away(two)
+	check(cloud.size() == 2, "each phone keeps its own copy")
+	await _close(two)
+	var file := FileAccess.get_file_as_string(folder + "/one.json")
+	one = await _open("one")
+	await _until(func() -> bool: return one.hud.is_open(), "the first phone asks which to carry on with")
+	check(SaveFile.decode(file).save_id == one.sim.state.save_id and one.sim.state.bag.materials.get("stone", 0) != 77, "having changed nothing")
+	await _picture("which")
+	await _press(one, "Decide later")
+	await _close(one)
+	one = await _open("one")
+	await _wait(3.0)
+	check(not one.hud.is_open(), "later means later, not at once")
+	one.backup._notes.quiet_until = 0
+	one.backup._write_notes()
+	await _close(one)
+	one = await _open("one")
+	await _until(func() -> bool: return one.hud.is_open(), "but it is not forgotten")
+	await _press(one, "The one from the iPhone")
+	check(int(one.sim.state.bag.materials.stone) == 77, "the newer home opens")
+	check(one.backup.spares().size() == 1, "and the other is kept on the phone")
+	await _until(func() -> bool: return one.mode == one.Mode.HOME and not one.cover.visible, "play goes on")
+	await _wait(3.0)
+	check(not one.hud.is_open(), "with no more questions")
+
+	# And back again, from Settings.
+	one.open_settings()
+	await _press(one, "Homes")
+	await _press(one, "Open another home")
+	await _picture("list")
+	var older: int = one.backup.spares()[0].at
+	var choice := ""
+	for b: Button in _buttons(one):
+		if b.text.begins_with("Pebble") and choice == "":
+			choice = b.text
+	check(choice != "", "Settings lists the other homes")
+	var pick: Dictionary = one.backup.homes().filter(func(h: Dictionary) -> bool: return h.at == older)[0]
+	one.backup._confirm(pick, 0)
+	await _picture("confirm")
+	await _press(one, "Open it")
+	check(int(one.sim.state.bag.materials.get("stone", 0)) != 77, "the first home is back")
+	check(one.backup.spares().size() == 2, "and the one it replaced is kept too")
+	check(cloud.values().any(func(t: String) -> bool: return int(HomeCopies.open(HomeCopies.read(t)).bag.materials.get("stone", 0)) == 77), "iCloud still has the newer one")
+
+	# No signal for a while.
+	one.backup.apple.line = false
+	one.sim.state.crab.name = "Olive"
+	one.sim.dirty = true
+	await _put_away(one)
+	check(not cloud.values().any(func(t: String) -> bool: return t.contains("Olive")), "with no signal nothing arrives")
+	one.backup.apple.line = true
+	one.backup.apple.sync()
+	check(cloud.values().any(func(t: String) -> bool: return t.contains("Olive")), "and with signal it does")
+
+	# A damaged copy.
+	var hurt := HomeCopies.read(cloud.values()[0])
+	hurt.save = "9:zzzz"
+	var id: String = one.sim.state.save_id
+	var had: int = one.backup.spares().size()
+	one.backup.take(hurt)
+	check(one.sim.state.save_id == id and one.sim.state.crab.name == "Olive" and one.backup.spares().size() == had, "a damaged copy changes nothing")
+
+	# Starting again is not a lost home.
+	one.start_again()
+	await _until(func() -> bool: return one.mode == one.Mode.WAKING and not one.cover.visible, "start again begins a new home")
+	await _wait(3.0)
+	check(not one.hud.is_open(), "and does not offer the old one")
+	check(one.sim.state.save_id != id and one.backup.homes().any(func(h: Dictionary) -> bool: return h.home == id), "which is still in Settings")
+
+	# Turning it off, and clearing up.
+	one.backup.open_page()
+	await _press(one, "Stop keeping copies")
+	await _press(one, "Delete the copies in iCloud")
+	await _press(one, "Delete them")
+	check(cloud.is_empty(), "the player can delete every copy")
+	one.sim.mark_seen("water")
+	await _put_away(one)
+	check(cloud.is_empty(), "and none are made after that")
+
+	# A home that cannot be read, with its copies still about.
+	await _close(one)
+	two = await _open("two")
+	two.sim.dirty = true
+	await _put_away(two)
+	await _close(two)
+	for name: String in ["two.json", "two.json.last"]:
+		FileAccess.open(folder + "/" + name, FileAccess.WRITE).store_string("{")
+	two = await _open("two")
+	await _until(func() -> bool: return two.hud.is_open(), "a home lost on the phone is offered back from iCloud")
+	await _press(two, "Pebble's home")
+	check(int(two.sim.state.bag.materials.stone) == 77, "just as it was")
+
+	# This phone is set up from another's backup, and both go on being used.
+	var writer: String = two.backup.copies.writer
+	two.backup._notes.phone = "another phone"
+	two.backup._write_notes()
+	await _close(two)
+	two = await _open("two")
+	check(two.backup.copies.writer != writer, "a phone copied from another writes under a new name")
+	await _wait(3.0)
+	check(not two.hud.is_open(), "and asks nothing when both homes are the same")
+	await _close(two)
+
+
+func _file(phone: String, text: String) -> void:
+	FileAccess.open("%s/%s.json" % [folder, phone], FileAccess.WRITE).store_string(text)
+
+
+func _open(phone: String, on := false) -> Node:
+	var main: Node = (load("res://main.tscn") as PackedScene).instantiate()
+	main.save_file = SaveFile.new("%s/%s.json" % [folder, phone])
+	var apple := Pretend.new()
+	apple.cloud = cloud
+	apple.mine = cloud.duplicate()
+	main.backup.apple = apple
+	if on:
+		FileAccess.open("%s/%s_backup.json" % [folder, phone], FileAccess.WRITE).store_string('{"on": true}')
+		apple.line = false
+		apple.mine = {}
+	root.add_child(main)
+	await _until(func() -> bool: return main.mode != main.Mode.LOADING, "phone %s opens" % phone)
+	return main
+
+
+## As when the player goes to another app.
+func _put_away(main: Node) -> void:
+	main._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	await _wait(0.2)
+
+
+## `ago` puts the last play back in time, so that another phone's is newer.
+func _close(main: Node, ago := 0.0) -> void:
+	main.save()
+	if ago:
+		main.sim.state.last_seen_utc += ago
+		main.save_file.write(main.sim.state)
+	main.set_process(false)
+	main.queue_free()
+	await process_frame
+	await process_frame
+
+
+func _buttons(main: Node) -> Array:
+	return main.hud._sheet.find_children("*", "Button", true, false) if main.hud._sheet else []
+
+
+func _press(main: Node, text: String) -> void:
+	for b: Button in _buttons(main):
+		if b.text == text:
+			b.pressed.emit()
+			await _wait(0.2)
+			return
+	check(false, "there is an answer called %s among %s" % [text, _buttons(main).map(func(b: Button) -> String: return b.text)])
+
+
+func _wait(seconds: float) -> void:
+	await create_timer(seconds).timeout
+
+
+func _until(done: Callable, what: String) -> void:
+	for i in 900:
+		if done.call():
+			check(true, what)
+			return
+		await create_timer(0.1).timeout
+	check(false, what)
+
+
+func _picture(title: String) -> void:
+	if pictures == "":
+		return
+	await _wait(0.8)
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("%s/%s.png" % [pictures, title])
+
+
+func _sweep(at: String) -> void:
+	for d in DirAccess.get_directories_at(at):
+		_sweep(at + "/" + d)
+	for f in DirAccess.get_files_at(at):
+		DirAccess.remove_absolute(at + "/" + f)
+	DirAccess.remove_absolute(at)

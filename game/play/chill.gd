@@ -85,6 +85,7 @@ func step(dt: float) -> void:
 		if _sat > 2.0 and _sat - dt <= 2.0:
 			game.sound.effect("chirp", 0.55, 0.7)
 			game.hud.say(game.words.ice.leans, 4.0)
+			game.crabs.someone_on_the_ice()
 	else:
 		_sat = 0.0
 	if _hugging > 0.0:

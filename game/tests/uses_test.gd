@@ -31,12 +31,8 @@ func _initialize() -> void:
 	main.home.show_animals()
 	main.dressing.refresh()
 	await wait(2.0)
-	await line()
-	await basket()
-	await fire()
-	await table()
-	await small_things()
-	await iceberg()
+	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["line", "basket", "fire", "table", "small_things", "iceberg"]:
+		await call(part)
 	for f in failures:
 		printerr("FAILED: " + f)
 	print("Uses test passed" if failures.is_empty() else "Uses test failed")
@@ -215,12 +211,18 @@ func small_things() -> void:
 		await until(func() -> bool: return main.person.action not in ["sit", "floor"] and not main.walker.is_walking(), "getting up from the %s" % id)
 	var rug := thing("rug")
 	await recentre()
-	for cell: Vector2i in sim.cells("rug", Sim.tile_of(rug), int(rug.turn)):
-		var at := on_screen(main.home.global_transform * main.home.tile_middle(cell))
-		var there: Dictionary = main.hands.thing_at(at)
-		if main.open_at_home.call(cell) and there.get("id") == "rug" and not main.nipper.touched_by(at, there):
-			await tap_at(at)
+	var found := false
+	for i in 8:
+		for cell: Vector2i in sim.cells("rug", Sim.tile_of(rug), int(rug.turn)):
+			var at := on_screen(main.home.global_transform * main.home.tile_middle(cell))
+			var there: Dictionary = main.hands.thing_at(at)
+			if not found and in_view(at) and main.open_at_home.call(cell) and there.get("id") == "rug" and not main.nipper.touched_by(at, there):
+				found = true
+				await tap_at(at)
+		if found:
 			break
+		await drag(Vector2(120, 380), Vector2(200, 380))
+		await wait(0.8)
 	await until(func() -> bool: return main.person.action in ["sit", "floor"], "sitting on the rug at %s" % [Sim.tile_of(rug)])
 	await picture("sat_rug")
 
@@ -256,4 +258,17 @@ func iceberg() -> void:
 	await wait(3.0)
 	check(main.hud.toast_text() == main.words.ice.leans, "the seal leans in")
 	await picture("seal")
+	check(main.crabs.shell != null and main.crabs._here.kind == "frost", "the frost crab comes to look")
+	var shell := func() -> Vector2: return on_screen(main.crabs.shell.global_position + Vector3(0, 0.15, 0))
+	await wait(1.0)
+	await bring(shell)
+	await tap_at(shell.call())
+	await until(func() -> bool: return sim.crabs.data.book.has("frost"), "it is met on the ice", 40.0)
+	await wait(2.0)
+	await picture("frost")
+	await until(func() -> bool: return buttons().size() > 0, "it asks to come along", 30.0)
+	await picture("frost_card")
+	await press("Bring it home")
+	await wait(4.0)
+	check(sim.crabs.mine().any(func(c: Dictionary) -> bool: return c.kind == "frost"), "and it comes home")
 	await go_home()
