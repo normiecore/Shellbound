@@ -127,6 +127,7 @@ var _look: Look
 var _blocked := {}
 var _lamp_glow: MeshInstance3D
 var _tall: MeshKit  ## Trees and houses, which sink out of the way when they are in front of the player.
+var _trees: MeshInstance3D
 var _ring: Node3D
 var _contact := Contact.new()
 var inland: Shore  ## The place further in, if there is one.
@@ -214,7 +215,8 @@ func build(look: Look, id: String) -> void:
 	_contact.finish()
 	add_child(_contact)
 	_look.put(m, self)
-	_look.put(_tall, self).material_override = _look.tall
+	_trees = _look.put(_tall, self)
+	_trees.material_override = _look.tall
 	if INLAND.has(id):
 		inland = Shore.new()
 		add_child(inland)
@@ -418,6 +420,7 @@ func _dress_green_pool(m: MeshKit) -> void:
 		m.ball(at_, Vector3(p[2], 0.022, p[2]), m.vary(Color("5d9a4c"), 0.05), 12, 4)
 		if p[2] > 0.33:
 			m.daisy(at_ + Vector3(0.05, 0.09, 0), 0.16, Color("f7dbe6"), Color("f6d36b"), 9)
+	_keep_off([[15, 4]])  # Under leaves. Last, so that nothing drawn above comes out differently.
 	_air()
 
 
@@ -539,6 +542,11 @@ func start_rain(seconds := 46.0) -> void:
 
 func is_raining() -> bool:
 	return _rain_left > 0.0
+
+
+## Its trees are left out while the player is down on the beach and looking out to sea, when none are in the picture.
+func show_trees(on: bool) -> void:
+	_trees.visible = on
 
 
 ## Fireflies give the bank a little light.

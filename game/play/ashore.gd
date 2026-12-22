@@ -72,6 +72,8 @@ func step(dt: float) -> void:
 		if (y > 4) != _behind:
 			_behind = y > 4
 			land().inland.set_far(_behind)
+		var out: float = (land().transform.basis.inverse() * -game.view.global_basis.z).z
+		land().inland.show_trees(not _behind or out < 0.72)
 		if game.sim.walked_in == "" and y < -1:
 			_walk_in()
 		elif game.sim.walked_in != "" and y >= 0:
@@ -291,6 +293,8 @@ func go_up() -> void:
 
 func _home_again() -> void:
 	land().set_far(true)
+	if land().inland:
+		land().inland.show_trees(true)
 	game.sim.come_home(game.clock.now())
 	game.home.refresh()
 	game.home.show_animals()
