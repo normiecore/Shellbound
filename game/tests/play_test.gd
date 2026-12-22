@@ -478,7 +478,7 @@ func put_together(item: Dictionary, id: String) -> void:
 		check(main.chores._job(uid).get("alone", true), "the %s goes on without anyone" % id)
 	elif not _done.has("lifted"):
 		var at := on_screen(node.global_position + Vector3(0, 0.15, 0))
-		if in_view(at) and int(main.hands.thing_at(at).get("uid", -1)) == uid:
+		if in_view(at) and int(main.hands.thing_at(at).get("uid", -1)) == uid and main.crabs._pal_at(at) == null:  # A small crab sitting on it would be lifted instead.
 			_done.lifted = true
 			touch(at, true)
 			await until(func() -> bool: return main.hands.busy(), "an unfinished %s can be lifted" % id, 3.0)
@@ -577,7 +577,7 @@ func pick_from_cloth(kind: String, id: String) -> bool:
 			break
 		var by := clampf(195.0 - x, -250.0, 250.0)
 		await drag(Vector2(195 - by * 0.5, cloth.middle_of(index).y), Vector2(195 + by * 0.5, cloth.middle_of(index).y))
-		await wait(0.2)
+		await until(func() -> bool: return cloth.glide == 0.0, "the cloth stops sliding")
 	if main.view.shot == "whale":  # It came over just then, and the cloth rolled up to let them watch.
 		await whale_passes()
 		return await pick_from_cloth(kind, id)
@@ -734,11 +734,16 @@ func touch(at: Vector2, down: bool, finger := 0) -> void:
 	Input.flush_buffered_events()
 
 
+var _last_tap := ""  ## For the message when something was waited for in vain.
+
+
 func tap_at(at: Vector2) -> void:
 	check(Rect2(0, 0, 390, 844).has_point(at), "a tap at %s is on the screen (mode %s, view %s, slide %s, person %s)" % [at.round(), main.mode, main.view.shot, main.view.slide, main.walker.tile])
+	var from := Time.get_ticks_msec()
 	touch(at, true)
 	await process_frame
 	touch(at, false)
+	_last_tap = "last tap at %s took %d ms and said \"%s\"" % [at.round(), Time.get_ticks_msec() - from, main.hud.toast_text()]
 	await process_frame
 
 
@@ -823,7 +828,7 @@ func until(done: Callable, what: String, limit := 20.0) -> void:
 			return
 		await process_frame
 		left -= root.get_process_delta_time()
-	failures.append(what + " (gave up after %d seconds, toast: %s, mode %s, view %s, panel %s, at %s doing \"%s\", walking %s, whale %.1f)" % [limit, main.hud.toast_text(), main.mode, main.view.shot, main.hud.is_open(), main.walker.tile, main.person.action, main.walker.is_moving() if main.walker.has_method("is_moving") else "?", main._whale_t])
+	failures.append(what + " (gave up after %d seconds, toast: %s, mode %s, view %s, panel %s, at %s doing \"%s\", walking %s, whale %.1f, %s)" % [limit, main.hud.toast_text(), main.mode, main.view.shot, main.hud.is_open(), main.walker.tile, main.person.action, main.walker.is_moving() if main.walker.has_method("is_moving") else "?", main._whale_t, _last_tap])
 
 
 func news_marks() -> Array:

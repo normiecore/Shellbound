@@ -25,7 +25,7 @@ func _initialize() -> void:
 	main.crab.drowsy = false
 	main.set_mode(main.Mode.HOME)
 	main.crabs.step(0.0)
-	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["grass", "caves", "cove", "home", "sights"]:
+	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["grass", "caves", "cove", "pool", "home", "sights"]:
 		await call(part)
 	for f in failures:
 		printerr("FAILED: " + f)
@@ -203,6 +203,38 @@ func home() -> void:
 	await until(func() -> bool: return "s_doorway" in sim.state.secrets, "brushing off the old doorstep", 20.0)
 	await picture("doorstep")
 	await read_on()
+
+
+## A small crab sitting right beside something to pick up must not take the touch meant for it, and from the near end
+## the camera can be slid far enough to see the far one.
+func pool() -> void:
+	await land_at("river_mouth")
+	main.walker.enter(Vector2i(2, -7), main.shore.at, main.shore.can_walk)
+	await wait(3.0)
+	var area: Shore = main.ashore.part()
+	var spots: Array = sim.state.places.green_pool.spots
+	var now: int = main.clock.now()
+	sim.crabs.data.waiting.long_sand = {"kind": sim.crabs.kinds.keys()[0], "glaze": 0, "from_utc": now, "met": false, "shell": ""}
+	sim.crabs.meet("long_sand", now)
+	var pal: SmallCrabs.Pal = main.crabs.ashore.add(sim.crabs.bring_home("long_sand", now), Vector2i(3, -7))
+	for far: bool in [false, true]:
+		var i: int = range(spots.size()).reduce(func(a: int, b: int) -> int:
+			return b if (area.pickup_tile(b).x > area.pickup_tile(a).x) == far else a)
+		spots[i].taken = false
+		area.pickup_nodes[i].visible = true
+		main.walker.enter(Vector2i(2, -7), main.shore.at, main.shore.can_walk)
+		main.view.recentre()
+		await wait(1.5)
+		var at := func() -> Vector2: return on_screen(area.pickup_nodes[i].global_position + Vector3(0, 0.15, 0))
+		await bring(at)
+		check(in_view(at.call()), "the pickup at %s can be seen from the near end of the pool" % area.pickup_tile(i))
+		pal.stay = true
+		pal.path.clear()
+		pal.tile = area.pickup_tile(i)
+		pal.node.global_position = area.pickup_nodes[i].global_position + Vector3(0.4, 0, 0)
+		check(main.crabs._pal_at(at.call(), 34.0) == pal, "the small crab is under the finger too")
+		await tap_at(at.call())
+		await until(func() -> bool: return spots[i].taken, "picking up %s with a small crab beside it" % area.pickup_tile(i), 15.0)
 
 
 func sights() -> void:

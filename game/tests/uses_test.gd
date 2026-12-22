@@ -74,7 +74,7 @@ func tap_on_cloth(kind: String, id := "") -> bool:
 			break
 		var by := clampf(195.0 - x, -250.0, 250.0)
 		await drag(Vector2(195 - by * 0.5, cloth.middle_of(index).y), Vector2(195 + by * 0.5, cloth.middle_of(index).y))
-		await wait(0.2)
+		await until(func() -> bool: return cloth.glide == 0.0, "the cloth stops sliding")
 	await tap_at(cloth.middle_of(index))
 	await wait(0.4)
 	return true
