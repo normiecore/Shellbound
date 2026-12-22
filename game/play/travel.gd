@@ -18,6 +18,7 @@ var _sweep := 0.0
 var _tuck := 0.0
 var _settle := 0.0
 var _time := 0.0
+var _level := 0.0  ## Height of the seat, for the view.
 
 
 func _init(main: Node) -> void:
@@ -163,7 +164,9 @@ func aim(dt: float) -> void:
 		var to := wrapf(atan2(shore.x, shore.z) - crab.yaw(), -PI, PI) if near else bearing(going_to)
 		view.turn = lerp_angle(view.turn, to, 1.0 - exp(-dt * 1.4))
 	var base := Transform3D(Basis(Vector3.UP, crab.yaw()), Vector3(crab.position.x, 0, crab.position.z))
-	view.follow(dt, crab.yaw(), base * Vector3(0, game.person.global_position.y + 1.08, 4.9))
+	var high: float = game.person.global_position.y
+	_level = high if _level == 0.0 or not view.still else lerpf(_level, high, 1.0 - exp(-dt * 0.5))  # Without the crab's bobbing.
+	view.follow(dt, crab.yaw(), base * Vector3(0, _level + 1.08, 4.9))
 	game.person.rotation.y = lerp_angle(game.person.rotation.y, bearing(pointing) if pointing != "" else clampf(wrapf(view.turn, -PI, PI), -0.7, 0.7), 1.0 - exp(-dt * 7.0))
 
 
@@ -241,7 +244,7 @@ func _sit() -> void:
 	game.sim.mark_seen("met")
 	untouched = 0.0
 	if going() == "":
-		_sweep = 3.2
+		_sweep = 3.2 if not game.view.still else 0.01  # Just the end of the look along the coast.
 		if not game.sim.seen("nudged"):
 			game.nipper.say(game.words.steps.seat, 8.0)
 
@@ -250,6 +253,7 @@ func leave(then := Callable()) -> void:
 	if not seated:
 		return
 	seated = false
+	_level = 0.0
 	pointing = ""
 	_tuck = 0.0
 	_sweep = 0.0
@@ -327,12 +331,12 @@ func _show(p: String) -> void:
 func _face_it(p: String, seconds: float) -> void:
 	facing_it = true
 	var to := 0.5  # Measured: the near eye and the whole raised claw are in the picture here.
-	create_tween().tween_property(game.view, "turn", game.view.turn + wrapf(to - game.view.turn, -PI, PI), seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	game.view.swing(to, seconds)
 
 
 func _face_place(p: String, seconds: float) -> void:
 	facing_it = false
-	create_tween().tween_property(game.view, "turn", game.view.turn + wrapf(bearing(p) - game.view.turn, -PI, PI), seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	game.view.swing(bearing(p), seconds)
 
 
 func _answer(p: String) -> void:

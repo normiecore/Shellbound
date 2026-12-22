@@ -1,5 +1,9 @@
 {
  "crab_names": ["Biscuit", "Pebble", "Marlow", "Olive", "Barnaby", "Tuppence", "Mungo", "Clementine", "Harbour", "Tugboat", "Saltash", "Dumpling"],
+ "captions": {
+  "whale": "Something very big is singing, a long way up.",
+  "tune": "{name} plays a few small notes."
+ },
  "hints": {
   "wake": "Touch anywhere to wake up.",
   "show": "Drag to look along the coast. Touch a place to show it to %s.",

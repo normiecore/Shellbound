@@ -63,7 +63,7 @@ func _exit_tree() -> void:
 func _process(dt: float) -> void:
 	_look.light_scene(12.0, play.game.view, 30.0, 0.0)
 	if _turning and is_instance_valid(_turning):
-		_turning.rotation.y += dt * 0.55
+		_turning.rotation.y += dt * (0.55 if not play.game.view.still else 0.0)
 
 
 # --- Parts of a page ----------------------------------------------------------------------------------------------
@@ -84,7 +84,7 @@ func _words(text: String, size: int, color := CREAM, middle := true) -> Label:
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if middle else HORIZONTAL_ALIGNMENT_LEFT
 	l.add_theme_font_override("font", Paper.font("Alegreya", 700))
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", Paper.pt(size))
 	l.add_theme_color_override("font_color", color)
 	return l
 
@@ -94,13 +94,14 @@ func _answer(text: String, action: Callable, size := 21) -> Button:
 		play.game.sound.effect("tap", 1.0, 0.5)
 		action.call(), size)
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if Paper.text > 1.3 and text.length() > 22 else TextServer.AUTOWRAP_OFF
 	return b
 
 
 func _heading(here: String) -> void:
 	var tabs := HBoxContainer.new()
 	for t: Array in [["kinds", "All kinds", show_kinds], ["mine", "Living with you", show_mine]]:
-		var b := _answer(t[1], t[2], 23)
+		var b := _answer(t[1], t[2], 23 if Paper.text < 1.3 else 20)
 		if t[0] == here:
 			b.add_theme_color_override("font_color", CREAM)
 			b.add_theme_color_override("font_hover_color", CREAM)
@@ -232,7 +233,7 @@ func show_kinds() -> void:
 		jobs.append(_job(id, "little", 0, "shell") if page.is_empty() else _job(id, page.stamps[-1] if not page.stamps.is_empty() else "little", int(page.glazes[0]) if not page.glazes.is_empty() else 0))
 	var pictures := _paint(jobs)
 	var grid := GridContainer.new()
-	grid.columns = 4
+	grid.columns = _across()
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.mouse_filter = Control.MOUSE_FILTER_PASS
 	grid.add_theme_constant_override("h_separation", 0)
@@ -246,9 +247,14 @@ func show_kinds() -> void:
 	_column.add_child(_answer("Close", play.close_book))
 
 
+## Kinds side by side. Fewer when words are large, so that every name still fits.
+func _across() -> int:
+	return 4 if Paper.text < 1.1 else (3 if Paper.text < 1.3 else 2)
+
+
 func _cell(texture: Texture2D, outline: bool, called: String, color: Color, action: Callable) -> Control:
 	var b := _answer("", action)
-	b.custom_minimum_size = Vector2(84, 100)
+	b.custom_minimum_size = Vector2(336.0 / _across(), 80 + 20 * Paper.text)
 	var inside := VBoxContainer.new()
 	inside.set_anchors_preset(Control.PRESET_FULL_RECT)
 	inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -266,15 +272,23 @@ func _cell(texture: Texture2D, outline: bool, called: String, color: Color, acti
 
 func show_nipper() -> void:
 	_clear()
-	_column.add_child(_large(null, 300))
-	_column.add_child(_words("Nipper", 32))
-	_column.add_child(_words("One of a kind", 17, THREAD))
-	_column.add_child(_words("Blue, with half a teacup for a hat. Has always lived here, and usually knows something worth doing.", 19))
+	var body := _body()
+	body.add_child(_large(null, 300))
+	body.add_child(_words("Nipper", 32))
+	body.add_child(_words("One of a kind", 17, THREAD))
+	body.add_child(_words("Blue, with half a teacup for a hat. Has always lived here, and usually knows something worth doing.", 19))
 	_fill()
 	_column.add_child(_answer("Back", show_kinds))
 
 
+## Where the words of one crab's page go. Large words need room to scroll.
+func _body() -> VBoxContainer:
+	return _column if Paper.text < 1.1 else _scroll()
+
+
 func _fill() -> void:
+	if Paper.text >= 1.1:
+		return
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -283,24 +297,25 @@ func _fill() -> void:
 
 func show_kind(id: String) -> void:
 	_clear()
+	var body := _body()
 	var kind: Dictionary = play.rules.kinds[id]
 	var page: Dictionary = play.rules.data.book.get(id, {})
 	if page.is_empty():
-		_column.add_child(_large(_job(id, "little", 0, "shell"), 300, true))
-		_column.add_child(_words("Not met yet", 28))
-		_column.add_child(_words(play.rules.rarity_names[kind.rarity], 17, THREAD))
-		_column.add_child(_words(hint(kind), 19))
+		body.add_child(_large(_job(id, "little", 0, "shell"), 300, true))
+		body.add_child(_words("Not met yet", 28))
+		body.add_child(_words(play.rules.rarity_names[kind.rarity], 17, THREAD))
+		body.add_child(_words(hint(kind), 19))
 		_fill()
 		_column.add_child(_answer("Back", show_kinds))
 		return
 	var best: String = page.stamps[-1] if not page.stamps.is_empty() else "little"
 	var glaze := int(page.glazes[-1]) if not page.glazes.is_empty() else 0
-	_column.add_child(_large(_job(id, best, glaze), 250))
-	_column.add_child(_words(kind.name, 30))
-	_column.add_child(_words(play.rules.rarity_names[kind.rarity], 17, THREAD))
-	_column.add_child(_words("%s %s" % [kind.look, kind.habit], 18))
+	body.add_child(_large(_job(id, best, glaze), 250))
+	body.add_child(_words(kind.name, 30))
+	body.add_child(_words(play.rules.rarity_names[kind.rarity], 17, THREAD))
+	body.add_child(_words("%s %s" % [kind.look, kind.habit], 18))
 	var yours := play.rules.mine().filter(func(c: Dictionary) -> bool: return c.kind == id and c.name != "").map(func(c: Dictionary) -> String: return c.name)
-	_column.add_child(_words("Met at %s on %s.%s" % [_place(page.met_at), _date(page.met_utc), (" You call yours %s." % " and ".join(yours)) if not yours.is_empty() else ""], 16, Color(CREAM, 0.8)))
+	body.add_child(_words("Met at %s on %s.%s" % [_place(page.met_at), _date(page.met_utc), (" You call yours %s." % " and ".join(yours)) if not yours.is_empty() else ""], 16, Color(CREAM, 0.8)))
 	# How it has grown with you, and the colours you have seen.
 	var pictures := _paint(FORMS.map(func(f: Array) -> Array: return _job(id, f[0], glaze)))
 	var stamps := HBoxContainer.new()
@@ -312,7 +327,7 @@ func show_kind(id: String) -> void:
 		one.add_child(_picture(pictures[i], 74, not has))
 		one.add_child(_words(FORMS[i][1], 14, Color(CREAM, 1.0 if has else 0.45)))
 		stamps.add_child(one)
-	_column.add_child(stamps)
+	body.add_child(stamps)
 	var dots := HBoxContainer.new()
 	dots.alignment = BoxContainer.ALIGNMENT_CENTER
 	dots.add_theme_constant_override("separation", 14)
@@ -325,7 +340,7 @@ func show_kind(id: String) -> void:
 		dot.add_theme_stylebox_override("panel", s)
 		dot.custom_minimum_size = Vector2(26, 26)
 		dots.add_child(dot)
-	_column.add_child(dots)
+	body.add_child(dots)
 	_fill()
 	_column.add_child(_answer("Send a postcard", func() -> void:
 		_postcard(_job(id, best, glaze), "", "%s, %s" % [kind.name, play.rules.rarity_names[kind.rarity].to_lower()])))
@@ -396,7 +411,7 @@ func _row(c: Dictionary, texture: Texture2D) -> Control:
 	inside.add_child(l)
 	row.add_child(b)
 	var where := _answer("Out" if c.out else "Resting", _switch.bind(int(c.uid)), 19)
-	where.custom_minimum_size = Vector2(96, 76)
+	where.custom_minimum_size = Vector2(96 * Paper.text, 76)
 	where.size_flags_horizontal = Control.SIZE_SHRINK_END
 	if not c.out:
 		where.modulate.a = 0.65
@@ -428,14 +443,15 @@ func _tell(text: String) -> void:
 
 func show_crab(uid: int) -> void:
 	_clear()
+	var body := _body()
 	var c := play.rules.by_uid(uid)
 	var kind: Dictionary = play.rules.kinds[c.kind]
-	_column.add_child(_large(_job(c.kind, Crabs.form_of(c), int(c.glaze)), 280))
-	_column.add_child(_words(play.rules.name_of(c), 30))
-	_column.add_child(_words("%s, %s" % [{"little": "Little", "grown": "Grown", "grand": "Fully grown"}[c.age], kind.name.to_lower() if c.name != "" else play.rules.rarity_names[kind.rarity].to_lower()], 17, THREAD))
-	_column.add_child(_words("Came home from %s on %s." % [_place(c.met_at), _date(c.met_utc)], 17, Color(CREAM, 0.85)))
+	body.add_child(_large(_job(c.kind, Crabs.form_of(c), int(c.glaze)), 280))
+	body.add_child(_words(play.rules.name_of(c), 30))
+	body.add_child(_words("%s, %s" % [{"little": "Little", "grown": "Grown", "grand": "Fully grown"}[c.age], kind.name.to_lower() if c.name != "" else play.rules.rarity_names[kind.rarity].to_lower()], 17, THREAD))
+	body.add_child(_words("Came home from %s on %s." % [_place(c.met_at), _date(c.met_utc)], 17, Color(CREAM, 0.85)))
 	if play.rules.wants_shell(c):
-		_column.add_child(_words(play.say("wants" if int(c.for_uid) < 0 else "chosen", {"name": play.sentence(play.rules.name_of(c)), "when": play._when(c.ready_utc)}), 18))
+		body.add_child(_words(play.say("wants" if int(c.for_uid) < 0 else "chosen", {"name": play.sentence(play.rules.name_of(c)), "when": play._when(c.ready_utc)}), 18))
 	_fill()
 	_column.add_child(_answer("Give it a name" if c.name == "" else "Change its name", _name_it.bind(uid)))
 	_column.add_child(_answer("Let it rest in the nook" if c.out else "Ask it out into the garden", _switch.bind(uid, show_crab.bind(uid))))

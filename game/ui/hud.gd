@@ -97,9 +97,19 @@ func _ready() -> void:
 
 func _words(l: Label, size: int, color := CREAM) -> void:
 	l.add_theme_font_override("font", Paper.font("Alegreya", 700))
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", Paper.pt(size))
+	l.set_meta("size", size)
 	l.add_theme_color_override("font_color", color)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+## The player has chosen another size for words. Those that are always there change at once, and pages are made anew.
+func resize_words() -> void:
+	_root.theme = Paper.theme()
+	for l: Label in _root.find_children("*", "Label", true, false):
+		if l.has_meta("size"):
+			l.add_theme_font_size_override("font_size", Paper.pt(l.get_meta("size")))
+	_layout()
 
 
 func _layout() -> void:
@@ -110,7 +120,7 @@ func _layout() -> void:
 		var safe := DisplayServer.get_display_safe_area()
 		_safe = Vector2(maxf(8, safe.position.y / screen.y * size.y), maxf(10, (screen.y - safe.end.y) / screen.y * size.y))
 	satchel.position = Vector2(size.x - 104, size.y - _safe.y - 100)
-	cloth.size = Vector2(size.x, Cloth.TALL + _safe.y)
+	cloth.size = Vector2(size.x, Cloth.tall() + _safe.y)
 	_fps.position = Vector2(12, size.y - _safe.y - 22)
 	dial.position = Vector2(size.x - SkyDial.SIZE - 14, _safe.x + 6)
 	_place_sheet()
@@ -123,12 +133,14 @@ func _process(dt: float) -> void:
 	if not framing:
 		_said_left -= dt
 	_said.modulate.a = move_toward(_said.modulate.a, float(_said_left > 0.0 and _sheet == null and not framing), dt * 3.0)
-	_said.size = Vector2(size.x - 52, 78)
-	_who.size = Vector2(size.x - 52, 24)
+	var high := maxf(78.0, _said.get_line_count() * _said.get_line_height())
+	var spare := (Cloth.tall() - 90) * cloth.out
+	_said.size = Vector2(size.x - 52, high)
+	_who.size = Vector2(size.x - 52, Paper.pt(24))
 	_who.modulate.a = _said.modulate.a if _who.text != "" else 0.0
-	_who.position = Vector2(26, size.y - _safe.y - 98 - (Cloth.TALL - 90) * cloth.out - _said.get_line_count() * _said.get_line_height() - 25)
-	_said.position = Vector2(26, size.y - _safe.y - 176 - (Cloth.TALL - 90) * cloth.out)
-	var tall := 256.0 + (Cloth.TALL - 60) * cloth.out if _sheet == null else maxf(300.0, _sheet.size.y + _safe.y + 130.0)
+	_who.position = Vector2(26, size.y - _safe.y - 98 - spare - _said.get_line_count() * _said.get_line_height() - Paper.pt(25))
+	_said.position = Vector2(26, size.y - _safe.y - 98 - high - spare)
+	var tall := 178.0 + high + (Cloth.tall() - 60) * cloth.out if _sheet == null else maxf(300.0, _sheet.size.y * _sheet.scale.y + _safe.y + 130.0)
 	_foot.position = Vector2(0, size.y - tall)
 	_foot.size = Vector2(size.x, tall)
 	_foot.modulate.a = move_toward(_foot.modulate.a, 1.0 if _sheet else _said.modulate.a, dt * 4.0)
@@ -236,7 +248,7 @@ func goal_text() -> String:
 
 
 func goal_has(at: Vector2) -> bool:
-	return _goal_want != "" and _goal.modulate.a > 0.4 and Rect2(_goal.position, Vector2(minf(_goal.size.x, _goal.text.length() * 9.5), _goal.size.y)).grow(12).has_point(at)
+	return _goal_want != "" and _goal.modulate.a > 0.4 and Rect2(_goal.position, Vector2(minf(_goal.size.x, _goal.text.length() * 9.5 * Paper.text), _goal.size.y)).grow(12).has_point(at)
 
 
 func show_dial(on: bool) -> void:
@@ -319,7 +331,10 @@ func _place_sheet() -> void:
 	var width := minf(size.x - 52.0, 440.0)
 	_sheet.custom_minimum_size.x = width
 	_sheet.reset_size()
-	_sheet.position = Vector2((size.x - width) * 0.5, size.y - _sheet.size.y - _safe.y - 14)
+	# Large words may not all fit. Then the whole sheet is made just small enough.
+	var fits := minf(1.0, minf((size.x - 24.0) / _sheet.size.x, (size.y - _safe.x - _safe.y - 40.0) / _sheet.size.y))
+	_sheet.scale = Vector2.ONE * fits
+	_sheet.position = Vector2((size.x - _sheet.size.x * fits) * 0.5, size.y - _sheet.size.y * fits - _safe.y - 14)
 
 
 func _line(text: String, size := 21, color := CREAM) -> Label:
@@ -342,7 +357,7 @@ func _answer(text: String, action: Callable, size := 22) -> Button:
 	for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
 		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	b.add_theme_font_override("font", Paper.font("Alegreya", 700))
-	b.add_theme_font_size_override("font_size", size)
+	b.add_theme_font_size_override("font_size", Paper.pt(size))
 	for state: String in ["font_color", "font_hover_color", "font_focus_color"]:
 		b.add_theme_color_override(state, THREAD)
 	for state: String in ["font_pressed_color", "font_hover_pressed_color"]:
@@ -393,7 +408,7 @@ func open_naming(names: Array, chosen: Callable, asks := ["", "What will you cal
 	field.custom_minimum_size.y = 50
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	field.add_theme_font_override("font", Paper.font("Alegreya", 700))
-	field.add_theme_font_size_override("font_size", 22)
+	field.add_theme_font_size_override("font_size", Paper.pt(22))
 	field.add_theme_color_override("font_color", CREAM)
 	field.add_theme_color_override("caret_color", THREAD)
 	field.add_theme_color_override("font_placeholder_color", Color(CREAM, 0.6))
@@ -410,23 +425,39 @@ func open_naming(names: Array, chosen: Callable, asks := ["", "What will you cal
 	var use := _answer("Use this name", func() -> void: chosen.call(field.text.strip_edges()))
 	use.visible = false
 	field.set_meta("use", use)
-	_open(([_line(asks[0], 18, THREAD)] if asks[0] != "" else []) + [_line(asks[1]), _side_by_side(names.map(func(n: String) -> Control: return _answer(n, chosen.bind(n))), 3),
+	_open(([_line(asks[0], 18, THREAD)] if asks[0] != "" else []) + [_line(asks[1]), _side_by_side(names.map(func(n: String) -> Control: return _answer(n, chosen.bind(n))), 3 if Paper.text < 1.3 else 2),
 		field, use, _answer("You choose", chosen.bind(names.pick_random()), 18)])
 
 
-func open_settings(version: String, options: Dictionary, stats: String, act: Callable) -> void:
-	var parts := [_side_by_side([_answer("Sound: on" if options.sound else "Sound: off", act.bind("sound")),
-		_answer("Labels: on" if options.labels else "Labels: off", act.bind("labels")),
-		_answer("Ideas: on" if options.ideas else "Ideas: off", act.bind("ideas")), _answer("Rename the crab", act.bind("name"))], 2)]
+func open_settings(version: String, options: Dictionary, act: Callable) -> void:
+	var on := func(what: bool) -> String: return "on" if what else "off"
+	var rows := [_answer("Sound: " + on.call(options.sound), act.bind("sound")),
+		_answer("Labels: " + on.call(options.labels), act.bind("labels")),
+		_answer("Ideas: " + on.call(options.ideas), act.bind("ideas")),
+		_answer("Text: " + ["normal", "larger", "largest"][Paper.nearest(options.text)], act.bind("text")),
+		_answer("Movement: " + ("less" if options.still else "full"), act.bind("still")),
+		_answer("Rename the crab", act.bind("name"))]
 	if options.get("homes", false):
-		parts.append(_answer("Homes", act.bind("homes")))
-	parts.append(_line("For testing. These change your saved home.", 16))
-	parts.append(_side_by_side([_answer("Skip 8 hours", act.bind("skip"), 19), _answer("Skip a day", act.bind("day"), 19), _answer("Start again", act.bind("reset"), 19)], 3))
+		rows.append(_answer("Homes", act.bind("homes")))
+	rows.append(_answer("Credits", act.bind("credits")))
+	rows.append(_answer("For testing", act.bind("testing")) if options.testing else _answer("Start again", act.bind("reset")))
+	_open([_side_by_side(rows, 2 if Paper.text < 1.3 else 1), _line(version, 14, Color(CREAM, 0.75))], close)
+
+
+func open_testing(options: Dictionary, act: Callable) -> void:
+	var parts := [_answer("How it runs on this phone", act.bind("runs")), _line("The rest change your saved home.", 16),
+		_side_by_side([_answer("Skip 8 hours", act.bind("skip")), _answer("Skip a day", act.bind("day"))], 2), _answer("Start again", act.bind("reset"))]
 	if options.get("friends", false):
-		parts.append(_answer("Try friends and iCloud", act.bind("friends"), 19))
-	parts.append(_answer("Credits", act.bind("credits"), 19))
-	parts.append(_line(version + ". " + stats, 14, Color(CREAM, 0.75)))
+		parts.append(_answer("Try friends and iCloud", act.bind("friends")))
+	parts.append(_answer("Back", act.bind("back")))
 	_open(parts, close)
+
+
+## Several lines to read, with answers under them.
+func open_note(text: String, answers: Array) -> void:
+	var words := _line(text, 17)
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_open([words] + answers.map(func(a: Array) -> Control: return _answer(a[0], a[1])))
 
 
 func open_credits(done: Callable) -> void:

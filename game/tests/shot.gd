@@ -11,6 +11,11 @@ func _initialize() -> void:
 	root.add_child(main)
 	while main.mode == main.Mode.LOADING:
 		await process_frame
+	if OS.has_environment("TEXT"):  # Larger words, such as 1.45.
+		main._on_settings("text")
+		main.hud.close()
+		main.sim.state.options.text = float(OS.get_environment("TEXT"))
+		main.apply_wishes()
 	print("ready after %d ms" % Time.get_ticks_msec())
 	for shot: String in args.slice(1):
 		await _set_up(main, shot)
@@ -58,11 +63,22 @@ static func furnish(main: Node) -> void:
 
 func _set_up(main: Node, shot: String) -> void:
 	var parts := shot.split("_")
+	if main.postcards.is_open():
+		main.postcards.close()
 	main.light_override = parts[-1] if parts[-1] in ["dawn", "day", "dusk", "night"] else "day"
 	main.hud.close()
 	if parts[0] == "wake":
 		return
 	main.cover.visible = false
+	main.crabs.close_book()
+	if parts[0] in ["testing", "runs"]:
+		main.open_testing()
+		if parts[0] == "runs":
+			main.gauge.data = {"version": main.version_text(), "played": 1260.0, "heat": [900.0, 360.0, 0.0, 0.0], "less_sharp": 0.0, "battery_from": [0.82, 0.0], "asked": true,
+				"places": {"home": [36000, 601.0, 12, 0.061], "long_sand": [14800, 249.0, 30, 0.11], "seat": [9000, 151.0, 2, 0.04]}}
+			main.gauge.phone = {"heat": 1, "saving": false, "battery": 0.76, "charging": false, "model": "iPhone16,1", "system": "20.1"}
+			main._on_settings("runs")
+		return
 	if parts[0] in ["settings", "credits"]:
 		main.open_settings()
 		if parts[0] == "credits":
@@ -151,6 +167,19 @@ func _set_up(main: Node, shot: String) -> void:
 				main.ashore.dress()
 			main.walker.enter(main.ashore.hook_tile(), main.home.tile_middle, main.open_at_home)
 			await process_frame
+		"book":  # book, book_kind, book_new or book_mine.
+			load("res://tests/crab_film.gd").fill(main, ["garden", "teacup", "berry"])
+			main.crabs.open_book("mine" if "mine" in parts else "kinds")
+			if "kind" in parts:
+				main.crabs.book.show_kind("lantern_keeper" if "new" in parts else "teacup")
+			elif "crab" in parts:
+				main.crabs.book.show_crab(int(main.sim.crabs.mine()[0].uid))
+		"talk":
+			main.nipper.say("We've stopped at a beach. Touch the sand and {crab} will help you down.", 60.0)
+		"choice":
+			main.hud.open_choice("Would you send us how smoothly Shellbound runs on your phone? It's only numbers, and you see them first.", [["Show me", main.hud.close], ["No thanks", main.hud.close]])
+		"card":
+			main.postcards.open()
 		"look":
 			main.set_mode(main.Mode.LOOKING)
 		"prow":

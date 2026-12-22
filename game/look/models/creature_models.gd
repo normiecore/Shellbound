@@ -18,7 +18,7 @@ static func crablet(look: Look) -> Node3D:
 		var claw := MeshKit.new(4)
 		claw.tube([Vector3.ZERO, Vector3(s * 0.06, 0.02, 0.08)], [0.02, 0.02], Color("e6c3a0"), 5, 1)
 		claw.ball(Vector3(s * 0.07, 0.03, 0.13), Vector3(0.05, 0.04, 0.07), Color("f7e8d2"), 7, 5)
-		var part := look.put(claw, n, Vector3(s * 0.12, 0.12, 0.07))
+		var part := look.put(claw, n, Vector3(s * 0.12, 0.12, 0.07), false)  # Too small for anyone to miss its shadow.
 		part.name = "claw_l" if s < 0 else "claw_r"
 	Contact.under(n, Vector2(0.24, 0.20), 0.6)
 	return n
@@ -84,7 +84,7 @@ static func frog(look: Look) -> Node3D:
 	look.put(m, n)
 	var throat := MeshKit.new(6)
 	throat.ball(Vector3.ZERO, Vector3(0.085, 0.06, 0.06), Color("f7f1c9"), 9, 6)
-	look.put(throat, n, Vector3(0, 0.11, 0.19)).name = "throat"
+	look.put(throat, n, Vector3(0, 0.11, 0.19), false).name = "throat"
 	return n
 
 
