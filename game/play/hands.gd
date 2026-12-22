@@ -415,7 +415,14 @@ func _let_go_gift(job: Dictionary) -> void:
 	game.hud.bump()
 	game.sound.effect("pick", 1.1, 0.7)
 	if not job.stow:
-		game.hud.say(game.words.hints.give, 4.0)
+		var at := finger - Vector2(0, ABOVE * 0.6)
+		var small := func(where: Vector3) -> bool: return minf(game.screen_gap(where, at), game.screen_gap(where, finger)) < 44.0
+		if small.call(game.nipper.head()):
+			game.nipper.say(game.words.nipper.not_me)
+		elif game.home.animals.keys().any(func(id: String) -> bool: return small.call(game.home.animal_middle(id))):
+			game.nipper.say(game.words.nipper.not_them)
+		else:
+			game.hud.say(game.words.hints.give % game.crab_name(), 4.0)
 
 
 ## Something else has happened, such as coming back after hours away. Whatever is in the hand goes back.

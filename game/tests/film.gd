@@ -18,8 +18,8 @@ func _initialize() -> void:
 	root.add_child(main)
 	while main.mode == main.Mode.LOADING:
 		await process_frame
-	main.light_override = "day"
-	if args[1] not in ["wake"]:
+	main.light_override = "day" if args[1] != "opening" else "dawn"
+	if args[1] not in ["wake", "opening"]:
 		(load("res://tests/shot.gd") as Script).furnish(main)
 		main.sim.state.options = {}
 		main.home.refresh()
@@ -201,3 +201,31 @@ func leave() -> void:
 	await answer()
 	_every = 0.6
 	await wait(4.0)
+
+
+## The first minutes as a new player who does what Nipper says. Names of the goals are printed with the time.
+func opening() -> void:
+	_every = 1.5
+	await wait(1.5)
+	await tap(Vector2(200, 300))
+	await wait(4.0)
+	await tap(on_screen(main.home.things[int(main.sim.state.home.plants[0].uid)].global_position + Vector3(0, 0.2, 0)))
+	await wait(9.0)
+	main.hud._sheet.get_child(4 if main.hud._sheet.get_child_count() > 4 else 3)
+	main.sim.state.crab.name = "Biscuit"
+	main.hud.close()
+	main.set_mode(main.Mode.HOME)
+	main.nipper.later(main.words.nipper.named)
+	await wait(7.0)
+	await touch_and_slide(Vector2(150, 380), Vector2(250, 380))
+	await wait(5.0)
+	for i in 4:
+		await tap(main.hud.dial.position + Vector2(29, 29))
+		await wait(4.0)
+	await wait(12.0)
+
+
+func touch_and_slide(from: Vector2, to: Vector2) -> void:
+	touch(from, true)
+	await slide(from, to, 0.6)
+	touch(to, false)

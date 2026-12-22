@@ -57,7 +57,7 @@ func first_visit() -> void:
 	await tap_at(on_screen(main.home.things[int(plant.uid)].global_position))
 	await tap_at(on_screen(main.home.things[int(plant.uid)].global_position))  # An eager second tap must do no harm.
 	await until(func() -> bool: return sim.seen("water"), "the seedling is watered")
-	await until(func() -> bool: return button("Later") != null, "the crab asks for a name")
+	await until(func() -> bool: return button("You choose") != null, "the crab asks for a name")
 	await picture("name")
 	var picked := ""
 	for b in buttons():
@@ -69,13 +69,36 @@ func first_visit() -> void:
 	await wait(2.0)
 	await picture("landed")
 	await camera_moves()
+	await light_dial()
 	await go_ashore()
+	check(main.nipper.body.get_parent() == main.shore, "Nipper comes ashore too")
 	await gather()
 	await go_home()
 	await make_one()
 	await plant_all()
 	await visit_crab(true)
 	print("After visit 1: ", summary())
+
+
+## Every touch on the sun moves the light on, and four bring back the player's own time. Nipper gives an idea when touched.
+func light_dial() -> void:
+	var seen := {}
+	for i in 4:
+		await tap_at(main.hud.dial.get_global_rect().get_center())
+		await wait(2.8)
+		seen[main.light_now()] = true
+	check(seen.size() == 4, "the dial goes through all four times of day: %s" % [seen.keys()])
+	await tap_at(main.hud.dial.get_global_rect().get_center())
+	await wait(0.5)
+	main.light_override = ""
+	main.hud.hush()
+	await wait(1.0)
+	check(main.hud.goal_text() != "", "there is something to do at the top")
+	await tap_at(on_screen(main.nipper.head()))
+	await wait(0.3)
+	check(main.hud.toast_text() != "" and main.hud._who.text == "Nipper", "Nipper answers a touch")
+	await wait(1.5)
+	await recentre()
 
 
 ## Turns, zooms, twists and slides the camera with one and two fingers, and checks it always comes back.
@@ -262,6 +285,7 @@ func look_round() -> void:
 		await bring(him)
 		await tap_at(him.call())
 		await until(func() -> bool: return main.hud.is_open(), "Bartle talks", 20.0)
+		await wait(0.3)  # Nobody taps in the very frame the words open: a single line would close and the same tap reach the crab.
 		await picture("bartle")
 		for i in 12:
 			if not main.hud.is_open():

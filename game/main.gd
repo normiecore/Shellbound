@@ -1,7 +1,7 @@
 extends Node3D
 ## Runs the game: loads or starts a home, keeps the scene matching the rules, and turns touches into actions.
 ## The rules are in core/sim.gd. How things look is in look/ and world/. What the player does by hand is in play/:
-## travel.gd (the crab and where it goes), hands.gd (lifting and dropping), satchel.gd and ashore.gd.
+## travel.gd (the crab and where it goes), hands.gd (lifting and dropping), satchel.gd, ashore.gd and nipper.gd (the guide).
 
 const TAP_TIME := 450  ## Milliseconds.
 const TAP_SLIP := 14.0  ## Points a finger may slide and still be a tap.
@@ -29,8 +29,12 @@ var travel := Travel.new(self)
 var hands := Hands.new(self)
 var satchel := Satchel.new(self)
 var ashore := Ashore.new(self)
+var nipper := Nipper.new(self)
 
-var light_override := ""  ## Set by the hammock, for looks only, until the game is closed.
+var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
+var ideas_on := true  ## Nipper's ideas and the line at the top.
+var _sweep_from := 0.0  ## The hour the light is moving on from, after a touch on the dial.
+var _sweep := 1.0
 var _time := 0.0
 var _tick_in := 0.0
 var _save_in := 0.0
@@ -51,6 +55,7 @@ var _approach := 0.0  ## Metres left of the first walk in to Long Sand.
 var _whale: MeshInstance3D
 var _whale_t := -1.0
 var _whale_yaw := 0.0
+var _whale_hidden := false  ## Only its shadow goes over.
 var _drops: Array[MeshInstance3D] = []
 var _drop_t := -1.0
 var _drop_to := Vector3.ZERO
@@ -61,6 +66,7 @@ var _knock := 0.0
 var _light_yaw := 0.0
 var _close_on := Vector3.INF  ## The one changed thing the view starts on after some hours away.
 var _close_for := 0.0
+var _sea_asked := 0
 var _looked_at := {}  ## How many times each thing has been tapped, to tell something else each time.
 var _bridge: JavaScriptObject
 var _bridge_calls := []
@@ -73,7 +79,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	_connect_page()
@@ -104,6 +110,7 @@ func _build() -> void:
 	travel.build()
 	hands.build()
 	ashore.build()
+	nipper.build()
 	await get_tree().process_frame
 
 
@@ -120,6 +127,7 @@ func _start() -> void:
 		_build_home()
 	hud.labels_on = option("labels", false)
 	sound.on = option("sound", true)
+	ideas_on = option("ideas", true)
 	ashore.reset()
 	var pose := crab_pose()
 	crab.jump_to(pose[0], pose[1])
@@ -129,6 +137,9 @@ func _start() -> void:
 		_wake_up()
 	else:
 		set_mode(Mode.HOME)
+	nipper.begin()
+	if sim.seen("water") and not sim.seen("nipper"):
+		_meet_nipper()
 	_page_to = 0.0
 	if _bridge:
 		_bridge.shellboundReady()
@@ -140,6 +151,7 @@ func option(what: String, usual: bool) -> bool:
 
 
 func _build_home() -> void:
+	nipper.step_off()
 	person.get_parent().remove_child(person) if person.get_parent() else null
 	for old in crab.back.get_children():
 		old.free()
@@ -151,7 +163,25 @@ func _build_home() -> void:
 	walker.enter(free_tile_near(Vector2i(5, 5)), home.tile_middle, open_at_home)
 
 
-## The first thing anyone sees: someone asleep on bare grass, beside a seedling that has had no water.
+## Someone whose home was begun before Nipper came. He turns up once, with anything that home never had.
+func _meet_nipper() -> void:
+	await get_tree().create_timer(2.6).timeout
+	if sim.seen("nipper") or mode != Mode.HOME or hud.is_open():
+		return
+	sim.mark_seen("nipper")
+	nipper.body.visible = true
+	nipper.arrive()
+	var given := sim.hand_over_belongings()
+	hud.open_talk("Nipper", words.nipper.met, func() -> void:
+		hud.close()
+		if given > 0:
+			nipper.later(words.nipper.packed)
+			hud.bump()
+		if sim.state.crab.name == "":
+			ask_name(func() -> void: pass, words.nipper.met_unnamed))
+
+
+## The first thing anyone sees: someone asleep on a rug in a small garden, and a crab in a teacup waiting for them.
 func _wake_up() -> void:
 	_woken = false
 	_watered = false
@@ -161,6 +191,7 @@ func _wake_up() -> void:
 	crab.drowsy = true
 	var pose := crab_pose()
 	crab.jump_to(pose[0], pose[1])
+	light_override = "dawn"  # Everybody's first morning is a morning.
 	walker.enter(Vector2i(4, 3), home.tile_middle, open_at_home)
 	person.rotation.y = 0.9
 	person.action = "lie"
@@ -216,7 +247,12 @@ func _start_close(changed: Dictionary) -> void:
 
 
 func crab_name() -> String:
-	return sim.state.crab.name if sim.state.crab.name != "" else "The crab"
+	return sim.state.crab.name if sim.state.crab.name != "" else "the giant crab"
+
+
+## The same, for the start of a sentence.
+func sentence_name() -> String:
+	return crab_name().left(1).to_upper() + crab_name().substr(1)
 
 
 func version_text() -> String:
@@ -255,7 +291,10 @@ func _process(dt: float) -> void:
 	travel.step(dt)
 	_aim_view(dt)
 	hands.step(dt)
-	var hour := Look.hour_of(light_override) if light_override != "" else clock.local_hour()
+	nipper.step(dt)
+	var hour := shown_hour(dt)
+	hud.dial.hour = hour
+	hud.dial.own = light_override == ""
 	look.light_scene(hour, view, view.focus_distance, _light_yaw - 0.95)
 	if travel.seated:
 		look.see_far()
@@ -276,12 +315,41 @@ func time() -> float:
 	return _time
 
 
+## The hour the light is showing. After a touch on the dial it runs forward through the day to the next one.
+func shown_hour(dt: float) -> float:
+	var to := Look.hour_of(light_override) if light_override != "" else clock.local_hour()
+	if _sweep >= 1.0:
+		return to
+	_sweep = minf(1.0, _sweep + dt / 2.4)
+	return fposmod(_sweep_from + fposmod(to - _sweep_from, 24.0) * smoothstep(0.0, 1.0, _sweep), 24.0)
+
+
+## Morning, day, evening, night, and round again. The player's own time of day is one of the four.
+func turn_light() -> void:
+	_sweep_from = hud.dial.hour
+	_sweep = 0.0
+	var own := GameClock.light_at(clock.local_hour())
+	var next: String = SkyDial.LIGHTS[(SkyDial.LIGHTS.find(light_now()) + 1) % 4]
+	light_override = "" if next == own else next
+	hud.dial.touched()
+	sound.play("tap")
+	home.show_animals()
+	hud.say({"dawn": "First light", "day": "Daytime", "dusk": "Evening", "night": "Night"}[next]
+			+ (", the same as where you are." if next == own else (". Only the light changes." if not sim.seen("sky") else ".")), 2.6)
+	sim.mark_seen("sky")
+
+
 func light_now() -> String:
 	return light_override if light_override != "" else GameClock.light_at(clock.local_hour())
 
 
 func crab_is_moving() -> bool:
 	return sim.is_walking() or (_approach > 0.0 and mode not in [Mode.WAKING, Mode.NAMING])
+
+
+## The very first walk in to Long Sand, before anything has been landed on.
+func is_coming_in() -> bool:
+	return _approach > 0.0
 
 
 func _tick() -> void:
@@ -453,6 +521,7 @@ func set_mode(to: Mode) -> void:
 		view.recentre()
 	mode = to
 	travel.touched()
+	hud.show_dial(to not in [Mode.WAKING, Mode.NAMING, Mode.LOADING])
 	hud.show_satchel(to in [Mode.HOME, Mode.SHORE] or (to == Mode.PROW and not sim.state.bag.gifts.is_empty()))
 	match to:
 		Mode.HOME:
@@ -527,7 +596,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				_touch_from = event.position
 				_touch_at = Time.get_ticks_msec()
 				_slid = 0.0
-				if mode == Mode.HOME or (mode == Mode.WAKING and _woken):
+				if hud.dial_has(event.position) or hud.goal_has(event.position):
+					pass  # What is behind them must not be lifted.
+				elif mode == Mode.HOME or (mode == Mode.WAKING and _woken):
 					hands.press(event.position)
 			else:
 				_slid = 999.0
@@ -612,6 +683,12 @@ func screen_gap(world: Vector3, at: Vector2) -> float:
 func _tap(at: Vector2) -> void:
 	if _time - _words_until < 0.6:  # One touch too many at the end of a talk must not send you anywhere.
 		return
+	if mode != Mode.WAKING and hud.dial_has(at):
+		turn_light()
+		return
+	if mode != Mode.WAKING and hud.goal_has(at):
+		nipper.ask()
+		return
 	var origin := view.project_ray_origin(at)
 	var ray := view.project_ray_normal(at)
 	match hud.label_at(at):
@@ -652,6 +729,9 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if hands.is_warm(thing):
 		hands.turn(thing)
 		return
+	if nipper.touched_by(at, thing):
+		nipper.ask()
+		return
 	if travel.eye_gap(at) < (Travel.EYE_REACH if thing.is_empty() else 36.0):
 		travel.go()
 		return
@@ -679,6 +759,20 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	elif ashore.beach_under(origin, ray) or screen_gap(home.global_transform * (Home.LADDER + Vector3(0, 0.3, 0.4)), at) < REACH:
 		sound.play("tap")
 		ashore.go_down()
+	elif not crab_is_moving() and travel.place_at(at) != "":
+		sound.play("tap")
+		travel.go_and_show(travel.place_at(at))
+	elif ray.y < -0.01 and ashore.crab_along(origin, ray) == INF:
+		_touch_sea(origin + ray * (origin.y / -ray.y))
+
+
+## The crab chooses its own way, so a touch on the water does not send it there. It looks, and Nipper says what does work.
+func _touch_sea(where: Vector3) -> void:
+	sound.play("tap")
+	crab.look_at_point(where, 2.5)
+	if ideas_on and not sim.is_walking() and not is_coming_in() and _sea_asked < 2:
+		_sea_asked += 1
+		nipper.say(words.steps.water)
 
 
 # --- Tending --------------------------------------------------------------------------------------------------
@@ -692,6 +786,8 @@ func _first_touch(at: Vector2) -> void:
 		walker.enter(walker.tile, home.tile_middle, open_at_home)
 		sound.play("step")
 		crab.peek = 0.3
+		nipper.say(words.nipper.hello, 9.0)
+		sim.mark_seen("nipper")
 		return
 	var plant: Dictionary = sim.state.home.plants[0]
 	if _watered:
@@ -718,17 +814,29 @@ func _first_water(plant: Dictionary) -> void:
 	crab.peek = 1.0
 	set_mode(Mode.NAMING)
 	await get_tree().create_timer(2.6).timeout
-	ask_name(func() -> void: set_mode(Mode.HOME))
+	ask_name(func() -> void:
+		set_mode(Mode.HOME)
+		nipper.later(words.nipper.named), words.nipper.name)
 
 
-func ask_name(then: Callable) -> void:
+func ask_name(then: Callable, asks := "") -> void:
 	var names: Array = words.crab_names.duplicate()
 	names.shuffle()
 	hud.open_naming(names.slice(0, 6), func(chosen: String) -> void:
 		sim.state.crab.name = chosen
 		sim.dirty = true
 		hud.close()
-		then.call())
+		then.call(), ["Nipper", asks] if asks != "" else ["", "What will you call it?"])
+
+
+## Brings something into the picture by turning round the player.
+func turn_towards(world: Vector3) -> void:
+	if not view.can_move():
+		return
+	var away: Vector3 = person.global_position - world
+	var base: float = shore.rotation.y if shore else crab.yaw()
+	var to: float = atan2(away.x, away.z) - base - View.SHOTS[view.shot].yaw
+	create_tween().tween_property(view, "turn", view.turn + wrapf(to - view.turn, -PI, PI), 0.9).set_trans(Tween.TRANS_SINE)
 
 
 func _tend(plant: Dictionary) -> void:
@@ -807,15 +915,19 @@ func _touch_thing(thing: Dictionary) -> void:
 	var date := "%d %s" % [day.day, ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][day.month]]
 	if thing.has("stage") and content.plants.has(thing.id):
 		lines = [_when_ready(thing), words.plants.get(thing.id, ""), "%s from %s, planted on %s." % [content.name_of(thing.id), content.name_of(thing.from_place), date]]
+		if thing.get("memory") == "here_before":
+			lines[2] = "Somebody planted it here before you came."
 	elif content.objects.has(thing.id):
 		var main: String = content.objects[thing.id].cost.keys()[0]
 		lines = [words.objects.get(thing.id, ""), "%s from %s, put here on %s." % [main.capitalize(), content.name_of(thing.from_place), date]]
+		if thing.get("memory") == "here_before":
+			lines[1] = "It was here before you were."
 		if thing.get("memory") == "first_whale":
 			lines.push_front("A whale once passed over it.")
 	else:
 		lines = ["Something from a newer version of the game. It is safe here."]
 	if not sim.seen("lifted"):
-		lines.insert(1, words.hints.lift)
+		lines.insert(1, "Hold it for a moment to lift it.")
 	lines = lines.filter(func(l: String) -> bool: return l != "")
 	_looked_at[uid] = int(_looked_at.get(uid, -1)) + 1
 	hud.say(lines[_looked_at[uid] % lines.size()], 4.0)
@@ -825,8 +937,7 @@ func _when_ready(plant: Dictionary) -> String:
 	var at: Variant = plant.gift_ready_utc if sim.is_grown(plant) else plant.stage_ready_utc
 	if at == null:
 		return ""
-	var hours: float = (at - clock.now()) / 3600.0
-	var when := "very soon" if hours < 0.5 else ("in an hour or so" if hours < 1.5 else ("in about %d hours" % roundi(hours) if hours < 20.0 else ("tomorrow" if hours < 36.0 else "in about %d days" % roundi(hours / 24.0))))
+	var when := Guide.in_words((at - clock.now()) / 3600.0)
 	return ("More %s %s." % [content.plants[plant.id].gift, when]) if sim.is_grown(plant) else "Bigger %s." % when
 
 
@@ -888,8 +999,8 @@ func give(id: String) -> void:
 	crab.happy = 3.0
 	sound.play("crab")
 	var gift: String = content.plants.get(id, {}).get("gift", "something")
-	var lines := ["It tucks the %s behind one eye.", "It eats the %s slowly, looking at you the whole time.", "It holds the %s up to the light, then puts it somewhere safe."]
-	hud.say(lines[int(sim.state.crab.gifts) % 3] % gift, 4.5)
+	var lines := ["%s tucks the %s behind one eye.", "%s eats the %s slowly, looking at you the whole time.", "%s holds the %s up to the light, then puts it somewhere safe."]
+	hud.say(lines[int(sim.state.crab.gifts) % 3] % [sentence_name(), gift], 4.5)
 
 
 # --- Things that happen by themselves -------------------------------------------------------------------------
@@ -910,10 +1021,10 @@ func _on_happened(kind: String, id: String) -> void:
 			if not travel.busy:
 				_shake = 0.8
 				sound.play("rumble")
-				hud.say("%s is standing up. It means to go to %s." % [crab_name(), content.name_of(id)])
+				hud.say("%s is standing up. It means to go to %s." % [sentence_name(), content.name_of(id)])
 		"left":
 			if not travel.seated:
-				hud.say("%s is off to %s." % [crab_name(), content.name_of(id)], 5.0)
+				hud.say("%s is off to %s." % [sentence_name(), content.name_of(id)], 5.0)
 		"arrived":
 			hud.say(words.arrive.get(id, content.name_of(id)), 5.0)
 			sound.play("arrive")
@@ -922,7 +1033,7 @@ func _on_happened(kind: String, id: String) -> void:
 			home.open_terrace(id)
 			_shake = 1.5
 			sound.play("rumble")
-			hud.say("%s rubs its shell on a rock. Old crust falls away, and there is more room." % crab_name(), 6.0)
+			hud.say("%s rubs its shell on a rock. Old crust falls away, and there is more room." % sentence_name(), 6.0)
 		"wonder":
 			_start_whale()
 
@@ -931,8 +1042,16 @@ func _start_whale() -> void:
 	if _whale_t >= 0.0 or shore:
 		return
 	_whale_t = 0.0
+	_whale_hidden = false
 	_whale_yaw = crab.yaw() - 0.56 + PI * 0.5
 	sound.play("whale")
+
+
+## On the first journey, only a shadow. What made it comes later.
+func pass_shadow() -> void:
+	_start_whale()
+	_whale_hidden = true
+	_whale_t = 6.0
 
 
 func _animate_whale(dt: float) -> void:
@@ -947,10 +1066,10 @@ func _animate_whale(dt: float) -> void:
 	look.set_whale_shadow(Vector2(shadow.x, shadow.z), _whale_yaw, smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.86, 1.0, u)) * 0.95)
 	_whale.position = centre + back * 20.0 + way * lerpf(-52.0, 50.0, u) + Vector3(0, 34.0 + 1.5 * sin(_whale_t * 0.5), 0)
 	_whale.rotation = Vector3(-0.05, _whale_yaw, 0.12)
-	_whale.visible = true
+	_whale.visible = not _whale_hidden
 	crab.look_at_point(_whale.position, 1.0)
 	# Let the shadow cross the garden first, then look up.
-	if _whale_t > 11.0 and _whale_t < 27.0 and mode in [Mode.HOME, Mode.LOOKING] and view.shot != "whale" and not hands.busy():
+	if not _whale_hidden and _whale_t > 11.0 and _whale_t < 27.0 and mode in [Mode.HOME, Mode.LOOKING] and view.shot != "whale" and not hands.busy():
 		hud.close()
 		view.shot = "whale"
 		hud.show_satchel(false)
@@ -975,45 +1094,24 @@ func _animate_drops(dt: float) -> void:
 		_drop_t = -1.0
 
 
-## Words only when the player has paused, and never again once the thing has been done.
+## Words for the very first scene, and for the front seat, only once the player has paused.
 func _guide() -> void:
-	var pause := 6.0 if mode == Mode.WAKING else 8.0
-	if travel.untouched < pause or hud.toast_text() != "" or hud.is_open() or hud.cloth.open or hands.busy() or _whale_t >= 0.0:
+	if travel.untouched < 5.0 or hud.toast_text() != "" or hud.is_open():
 		return
-	var hint := ""
 	if mode == Mode.WAKING and not _watered:
-		hint = "water" if _woken else "wake"
-	elif mode == Mode.HOME and _approach <= 0.0 and not sim.is_walking():
-		if not sim.seen("shore"):
-			hint = "ashore"
-			# Bring the beach into view, so that there is something to tap.
-			if not sim.seen("turned"):
-				create_tween().tween_property(view, "turn", -0.55, 2.0).set_trans(Tween.TRANS_SINE)
-		elif not sim.seen("made") and content.objects.keys().any(sim.can_make):
-			hint = "make"
-		elif not sim.seen("planted") and not sim.state.bag.seeds.is_empty():
-			hint = "plant"
-		elif not sim.seen("met"):
-			hint = "crab"
-		elif not sim.seen("lifted"):
-			hint = "lift"
-		elif not sim.seen("turned"):
-			hint = "turn"
-	elif mode == Mode.PROW and not sim.seen("nudged") and not sim.is_walking() and not travel.busy:
-		hint = "show"
-	elif mode == Mode.SHORE:
-		var left: bool = sim.state.places[shore.place].spots.any(func(s: Dictionary) -> bool: return not s.taken)
-		if left and not sim.seen("made"):
-			hint = "gather"
-		elif int(sim.state.places[shore.place].visits) < 3 and int(sim.state.visit.number) < 3:
-			hint = "climb"
-	if hint != "":
-		travel.untouched = -8.0
-		hud.say(words.hints[hint].replace("%s", crab_name()), 6.0)
+		travel.untouched = -4.0
+		if _woken:
+			nipper.say(words.nipper.nudge)
+		else:
+			hud.say(words.hints.wake, 6.0)
 
 
 func _label_things() -> void:
 	var at := {}
+	if hands.carrying.get("how") == "gift" and not view.is_position_behind(crab.face()):
+		at[crab_name()] = view.unproject_position(crab.face()) + Vector2(0, 12)  # Which crab is meant is never in doubt.
+	elif nipper.points_at_crab() and not view.is_position_behind(crab.eyes_position()):
+		at[crab_name()] = view.unproject_position(crab.eyes_position() + Vector3(0, 1.4, 0))
 	if hud.labels_on and mode == Mode.HOME:
 		if not view.is_position_behind(crab.eyes_position()):
 			at[crab_name()] = view.unproject_position(crab.eyes_position() + Vector3(0, 1.4, 0))
@@ -1035,17 +1133,17 @@ func _label_things() -> void:
 func open_settings() -> void:
 	var stats := "%d fps, %d draws, %dk triangles" % [Engine.get_frames_per_second(),
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0]
-	hud.open_settings(version_text(), {"sound": sound.on, "labels": hud.labels_on}, stats, sim.state.crab.name == "", _on_settings)
+	hud.open_settings(version_text(), {"sound": sound.on, "labels": hud.labels_on, "ideas": ideas_on}, stats, _on_settings)
 
 
 func _on_settings(what: String) -> void:
 	match what:
-		"sound", "labels":
-			if what == "sound":
-				sound.on = not sound.on
-			else:
-				hud.labels_on = not hud.labels_on
-			sim.state.options = {"sound": sound.on, "labels": hud.labels_on}
+		"sound", "labels", "ideas":
+			match what:
+				"sound": sound.on = not sound.on
+				"labels": hud.labels_on = not hud.labels_on
+				"ideas": ideas_on = not ideas_on
+			sim.state.options = {"sound": sound.on, "labels": hud.labels_on, "ideas": ideas_on}
 			sim.dirty = true
 			open_settings()
 		"name":
