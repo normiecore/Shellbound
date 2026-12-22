@@ -19,6 +19,7 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		jobs[kind] = [[Scenery.pickup(kind).mesh()], 1.0, 0.25]
 	jobs.satchel = [[_satchel_mesh()], 1.0, 0.8]
 	jobs.settings = [[_notebook_mesh()], 0.85, 0.35]
+	jobs.book = [[_book_mesh()], 0.85, 0.35]
 	jobs.s_teapot = [[_teapot_mesh()], 0.95, 0.5]
 	var views := {}
 	for key: String in jobs:
@@ -62,6 +63,19 @@ static func _notebook_mesh() -> ArrayMesh:
 	m.box(Vector3(0, 0.18, 0), Vector3(0.50, 0.03, 0.62), Color("a65a48"))
 	m.box(Vector3(0.12, 0.105, 0), Vector3(0.05, 0.19, 0.64), Color("e7c98c"))
 	m.ball(Vector3(-0.08, 0.20, 0), Vector3(0.10, 0.03, 0.09), Color("f0d9a6"), 10, 5)
+	return m.mesh()
+
+
+## The crab book: thicker than the notebook, sea green, with a shell on the front.
+static func _book_mesh() -> ArrayMesh:
+	var m := MeshKit.new(3)
+	m.box(Vector3(0, 0.03, 0), Vector3(0.56, 0.03, 0.66), Color("2f6f78"))
+	m.box(Vector3(0.01, 0.12, 0), Vector3(0.52, 0.16, 0.62), Color("f3e6c8"))
+	m.box(Vector3(0, 0.22, 0), Vector3(0.56, 0.03, 0.66), Color("3f8790"))
+	m.ball(Vector3(0, 0.24, 0.02), Vector3(0.16, 0.05, 0.14), Color("f2b8a0"), 12, 5)
+	m.ball(Vector3(0.03, 0.28, -0.02), Vector3(0.08, 0.04, 0.07), Color("d98a6e"), 9, 4)
+	for s: float in [-1.0, 1.0]:
+		m.ball(Vector3(s * 0.06, 0.26, 0.17), 0.03, Color("2b2430"), 6, 4)
 	return m.mesh()
 
 

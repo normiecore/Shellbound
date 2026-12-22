@@ -117,7 +117,7 @@ func _crablets() -> Dictionary:
 
 ## Tiles he goes round.
 func _busy_tiles() -> Dictionary:
-	return game.walker.way_ahead().merged(_crablets())
+	return game.walker.way_ahead().merged(_crablets()).merged(game.crabs.tiles())
 
 
 ## Climbs into view for the first time, up the ladder.
@@ -166,7 +166,7 @@ func step(dt: float) -> void:
 		_rethink()
 	_since += dt
 	var busy: bool = game.hud.toast_text() != "" or game.hud.is_open() or game.hud.cloth.open or game.hands.busy() or game.travel.busy \
-			or game.chores.busy() or _quiet > 0.0 \
+			or game.chores.busy() or game.crabs.busy() or _quiet > 0.0 \
 			or game.mode in [game.Mode.MOVING, game.Mode.LOOKING] or game._whale_t >= 0.0 or game.person.action in ["water", "pick", "dig"]
 	_calm = 0.0 if busy else _calm + dt
 	_hush = 0.0 if game.hud.toast_text() != "" else _hush + dt
@@ -337,7 +337,7 @@ func _look_in() -> void:
 	if not game.ideas_on or idea.is_empty() or _looked_in >= LOOK_IN.size() or idea.id in ["wait", "rest", "ride", "show"]:
 		return
 	var patience: float = LOOK_IN[_looked_in]
-	if _looked_in == 0 and idea.get("at", "") in ["pickup", "secret", "bartle"]:
+	if _looked_in == 0 and idea.get("at", "") in ["pickup", "secret", "bartle", "shell"]:
 		patience = LOOK_IN_SOON
 	if _still < patience or _calm < 0.9 or not _queue.is_empty() or _told == 0:
 		return
@@ -368,7 +368,7 @@ func _look_in() -> void:
 
 ## Whether what he is talking about can already be seen.
 func _in_view() -> bool:
-	if idea.get("at", "") not in ["pickup", "bartle", "secret", "beach", "crab"]:
+	if idea.get("at", "") not in ["pickup", "bartle", "secret", "shell", "beach", "crab"]:
 		return true
 	if idea.at in ["beach", "crab"]:
 		return false
@@ -456,7 +456,7 @@ func show_it() -> void:
 				to = game.ashore.beach_middle()
 		"crab":
 			game.ashore.look_for_crab()
-		"pickup", "bartle", "secret":
+		"pickup", "bartle", "secret", "shell":
 			to = body.get_parent().global_transform * _middle(_goal_tile())
 	if to != Vector3.INF:
 		game.turn_towards(to)
@@ -572,7 +572,7 @@ func _watching(thing: Dictionary) -> Vector2i:
 func _goal_tile() -> Vector2i:
 	var here: Vector2i = game.walker.tile
 	var at: String = idea.get("at", "")
-	if (at in ["pickup", "bartle", "secret"]) == (game.shore == null):  # The idea is from a moment ago, on the other side of the claw.
+	if (at in ["pickup", "bartle", "secret", "shell"]) == (game.shore == null):  # The idea is from a moment ago, on the other side of the claw.
 		return here
 	match at:
 		"thing":
@@ -588,6 +588,8 @@ func _goal_tile() -> Vector2i:
 			return game.shore.pickup_tile(i) if i >= 0 else here
 		"bartle", "secret":
 			return game.shore.spot(idea.at)
+		"shell":
+			return game.crabs.waiting_tile() if game.crabs.waiting_tile().x >= 0 else here
 	return here
 
 
@@ -600,7 +602,7 @@ func _walk(dt: float) -> void:
 			if _open(_tile + d) and not ahead.has(_tile + d) and absf(_middle(_tile + d).y - _middle(_tile).y) < 0.3:
 				_path = [_tile + d] as Array[Vector2i]
 				break
-	if _path.is_empty() and _move_in <= 0.0 and not game.hands.busy():
+	if _path.is_empty() and _move_in <= 0.0 and not game.hands.busy() and not game.crabs.busy():
 		_move_in = 0.7
 		var making := {} if game.shore else _making()
 		if not making.is_empty():
@@ -614,7 +616,7 @@ func _walk(dt: float) -> void:
 		var goal := _tile if not _path.is_empty() else _goal_tile()
 		# He waits by the thing, or stays within a few steps of the player if it is nothing in particular.
 		var far := Vector2(goal - _tile).length()
-		var pointing: bool = idea.get("at", "") in ["thing", "beach", "face", "pickup", "bartle", "secret"]
+		var pointing: bool = idea.get("at", "") in ["thing", "beach", "face", "pickup", "bartle", "secret", "shell"]
 		if _path.is_empty() and (far > (1.5 if pointing else 3.2) or _tile == game.walker.tile or not _open(_tile)):
 			var to := _beside(goal)
 			if to != _tile:
@@ -634,6 +636,27 @@ func _walk(dt: float) -> void:
 		body.position += flat.normalized() * stride
 		# Sideways, being a crab.
 		body.rotation.y = lerp_angle(body.rotation.y, atan2(flat.x, flat.z) + PI * 0.5, 1.0 - exp(-dt * 14.0))
+
+
+## Out of the picture, to somewhere he can still see it from. `eye` is where the camera is.
+func stand_back(middle: Vector3, eye: Vector3) -> void:
+	var front := Vector2(eye.x - middle.x, eye.z - middle.z).normalized()
+	var best := _tile
+	var least := INF
+	for x in range(-5, 6):
+		for y in range(-5, 6):
+			var t: Vector2i = game.walker.tile + Vector2i(x, y)
+			if not _open(t) or game.crabs.tiles().has(t):
+				continue
+			var off := Vector2(_middle(t).x - middle.x, _middle(t).z - middle.z)
+			var cost := absf(off.length() - 2.6) + maxf(0.0, off.normalized().dot(front) + 0.2) * 4.0 + 0.1 * Vector2(t - _tile).length()
+			if cost < least:
+				least = cost
+				best = t
+	if best != _tile:
+		_path = game.walker.find_path(_tile, {best: true}, _busy_tiles())
+		if _path.is_empty():
+			_path = [best] as Array[Vector2i]
 
 
 func _hop_up() -> void:

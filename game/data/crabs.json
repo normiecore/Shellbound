@@ -1,0 +1,315 @@
+{
+ "content_version": 1,
+ "note": "Starting numbers for the small crabs you collect. Ids are permanent. Nothing here can be bought, now or later.",
+ "rules": {
+  "weights": {
+   "common": 60,
+   "uncommon": 28,
+   "rare": 10,
+   "once_in_a_tide": 2
+  },
+  "at_least": {
+   "uncommon": 4,
+   "rare": 10,
+   "once_in_a_tide": 40
+  },
+  "at_least_note": "The longest run of meetings without this rarity or better.",
+  "prefer_new_kind_chance": 0.75,
+  "glazes_per_kind": 3,
+  "one_waiting_per_beach_visit": true,
+  "new_one_after_hours": 20,
+  "home_tide_kinds": 3,
+  "home_tide_weight": 3,
+  "home_tide_note": "Each home has three kinds that turn up three times as often, worked out from save_id. A friend's beach uses the friend's three, so visiting helps fill the book. Every kind can still be met alone.",
+  "ages": {
+   "little": 0,
+   "grown": 3,
+   "grand": 10
+  },
+  "ages_note": "Shared days needed. A shared day is any real day the crab was out at home or walked with you. Days need not be in a row and never count down.",
+  "extra_shared_day_for": "the first pet, meal or walk together that day",
+  "shared_per_day_max": 2,
+  "swap_after_hours": 8,
+  "out_at_home_max": 6,
+  "walks_with_you_max": 1,
+  "shells": [
+   "smooth",
+   "ridged"
+  ],
+  "shell_find_chance_per_beach": 0.5
+ },
+ "rarity_names": {
+  "common": "Everyday",
+  "uncommon": "Uncommon",
+  "rare": "Rare",
+  "once_in_a_tide": "Once in a tide"
+ },
+ "kinds": [
+  {
+   "id": "biscuit",
+   "name": "Biscuit crab",
+   "rarity": "common",
+   "where": [
+    "long_sand",
+    "washing_cove"
+   ],
+   "look": "Oat-coloured, with crumbs of darker glaze.",
+   "habit": "Turns up wherever somebody is eating."
+  },
+  {
+   "id": "pebble",
+   "name": "Pebble crab",
+   "rarity": "common",
+   "where": [
+    "long_sand",
+    "river_mouth"
+   ],
+   "look": "Round grey shell with one white band.",
+   "habit": "Sits among stones and believes it is hidden."
+  },
+  {
+   "id": "dapple",
+   "name": "Dapple crab",
+   "rarity": "common",
+   "where": [
+    "long_sand",
+    "washing_cove",
+    "green_pool"
+   ],
+   "look": "Cream with brown spots, like a glazed bowl.",
+   "habit": "Naps in patches of sun and moves when they do."
+  },
+  {
+   "id": "button",
+   "name": "Button crab",
+   "rarity": "common",
+   "where": [
+    "washing_cove"
+   ],
+   "look": "Flat shell with four neat dimples.",
+   "habit": "Collects small round things and lines them up."
+  },
+  {
+   "id": "reed",
+   "name": "Reed crab",
+   "rarity": "common",
+   "where": [
+    "river_mouth"
+   ],
+   "look": "Tall thin green-brown shell.",
+   "habit": "Climbs the nearest upright thing."
+  },
+  {
+   "id": "mudpie",
+   "name": "Mudpie crab",
+   "rarity": "common",
+   "where": [
+    "river_mouth",
+    "green_pool"
+   ],
+   "look": "Dark shell, always a bit splashed.",
+   "habit": "Digs one hole a day and looks pleased."
+  },
+  {
+   "id": "moss",
+   "name": "Moss crab",
+   "rarity": "common",
+   "where": [
+    "green_pool"
+   ],
+   "look": "Soft green shell, damp shine.",
+   "habit": "Follows whoever is watering."
+  },
+  {
+   "id": "straw",
+   "name": "Straw crab",
+   "rarity": "common",
+   "where": [
+    "grass_shoulder"
+   ],
+   "look": "Pale gold with fine lines.",
+   "habit": "Leans into the wind even when there is none."
+  },
+  {
+   "id": "barnacle",
+   "name": "Barnacle crab",
+   "rarity": "common",
+   "where": [
+    "sounding_caves",
+    "washing_cove"
+   ],
+   "look": "Rough grey shell with three small passengers.",
+   "habit": "Waits politely for the passengers to finish."
+  },
+  {
+   "id": "teacup",
+   "name": "Teacup crab",
+   "rarity": "uncommon",
+   "where": [
+    "long_sand",
+    "washing_cove"
+   ],
+   "look": "Lives in a blue and white cup.",
+   "habit": "Tips its cup to people it knows."
+  },
+  {
+   "id": "berry",
+   "name": "Berry crab",
+   "rarity": "uncommon",
+   "where": [
+    "river_mouth",
+    "green_pool"
+   ],
+   "look": "Deep pink, small leaf on top.",
+   "habit": "Sleeps under fruiting plants."
+  },
+  {
+   "id": "bottle",
+   "name": "Bottle crab",
+   "rarity": "uncommon",
+   "where": [
+    "long_sand",
+    "grass_shoulder"
+   ],
+   "look": "Sea-glass shell you can see into.",
+   "habit": "Catches the light and puts it on the wall."
+  },
+  {
+   "id": "thimble",
+   "name": "Thimble crab",
+   "rarity": "uncommon",
+   "where": [
+    "washing_cove"
+   ],
+   "look": "A silver thimble, slightly too small.",
+   "habit": "Sits on the washing line and minds the pegs."
+  },
+  {
+   "id": "fernlet",
+   "name": "Fern crab",
+   "rarity": "uncommon",
+   "where": [
+    "green_pool"
+   ],
+   "look": "Curled shell like a new fern.",
+   "habit": "Uncurls a little when it hears music."
+  },
+  {
+   "id": "thistle",
+   "name": "Thistle crab",
+   "rarity": "uncommon",
+   "where": [
+    "grass_shoulder"
+   ],
+   "look": "Spiky purple shell, very gentle.",
+   "habit": "Backs into hugs by mistake."
+  },
+  {
+   "id": "bell",
+   "name": "Bell crab",
+   "rarity": "uncommon",
+   "where": [
+    "sounding_caves"
+   ],
+   "look": "A small bronze bell.",
+   "habit": "Rings once when someone comes home."
+  },
+  {
+   "id": "garden",
+   "name": "Garden crab",
+   "rarity": "rare",
+   "where": [
+    "green_pool",
+    "grass_shoulder"
+   ],
+   "look": "A tiny garden on its shell, with a path.",
+   "habit": "Its garden copies whatever flowers most in yours.",
+   "sure_way": "Ten grown plants at home."
+  },
+  {
+   "id": "ember",
+   "name": "Ember crab",
+   "rarity": "rare",
+   "where": [
+    "river_mouth",
+    "sounding_caves"
+   ],
+   "look": "Black glaze with an orange glow in the cracks.",
+   "habit": "Settles by the fire and keeps it warm overnight.",
+   "sure_way": "Share five different dishes with the big crab."
+  },
+  {
+   "id": "frost",
+   "name": "Frost crab",
+   "rarity": "rare",
+   "where": [
+    "iceberg"
+   ],
+   "look": "Pale blue crackle glaze, breathes mist.",
+   "habit": "Leaves small cold footprints that fade.",
+   "needs": [
+    "iceberg"
+   ],
+   "sure_way": "Sit on the iceberg while warm."
+  },
+  {
+   "id": "musicbox",
+   "name": "Music-box crab",
+   "rarity": "rare",
+   "where": [
+    "sounding_caves"
+   ],
+   "look": "A brass drum shell with raised dots.",
+   "habit": "Plays one bar, forgets the rest, starts again.",
+   "sure_way": "Hang a shell chime at home, then visit the caves."
+  },
+  {
+   "id": "moonmilk",
+   "name": "Moonmilk crab",
+   "rarity": "rare",
+   "where": [
+    "long_sand",
+    "green_pool"
+   ],
+   "look": "Pearl white. Glows faintly in dark light.",
+   "habit": "Walks beside anyone up late.",
+   "sure_way": "Four grown moonflowers, then evening or night light."
+  },
+  {
+   "id": "stargazer",
+   "name": "Stargazer crab",
+   "rarity": "once_in_a_tide",
+   "where": [
+    "long_sand",
+    "grass_shoulder"
+   ],
+   "look": "Deep blue glaze with real constellations.",
+   "habit": "Points at things in the sky. It is usually right.",
+   "sure_way": "See the whale twice."
+  },
+  {
+   "id": "lantern_keeper",
+   "name": "Lamp-keeper crab",
+   "rarity": "once_in_a_tide",
+   "where": [
+    "river_mouth",
+    "sounding_caves"
+   ],
+   "look": "A little lighthouse with a turning light.",
+   "habit": "Goes round at dusk checking every lamp.",
+   "sure_way": "Settle the story of the river lamp, either way, and have five lamps at home."
+  },
+  {
+   "id": "little_giant",
+   "name": "Little Giant",
+   "rarity": "once_in_a_tide",
+   "where": [
+    "washing_cove",
+    "sounding_caves"
+   ],
+   "look": "Exactly like your big crab, terraces and all, with one lit window.",
+   "habit": "Copies the big crab one second late.",
+   "sure_way": "See the other shell on the horizon."
+  }
+ ]
+}

@@ -28,7 +28,8 @@
   "or_else": "Or leave that for now. ",
   "here": "I'm about if you get stuck. Touch me and I'll think of something.",
   "kinds": {"driftwood": "some driftwood", "stone": "some stones", "fibre": "a tuft of long grass", "seed": "a little seedling"},
-  "chat": {"tree_frog": "I keep thinking about that frog. We've {have} of the {need} things it wants.", "hawk_moths": "Hawk moths, one evening. We've {have} of the {need} things they come for.", "terrace": "That's {have} things out in the garden. At {need}, and with an animal living here, {crab} makes more room.", "gift": "You've still got a flower in your satchel. {crab} would like that.", "next": "The {thing} will have changed {when}. I'll be watching it.", "unseen": "We've still never been to {place}. I do wonder about it.", "made_at": "I like that {thing}. You put it there when we were at {place}."}
+  "chat": {"tree_frog": "I keep thinking about that frog. We've {have} of the {need} things it wants.", "hawk_moths": "Hawk moths, one evening. We've {have} of the {need} things they come for.", "terrace": "That's {have} things out in the garden. At {need}, and with an animal living here, {crab} makes more room.", "outgrown": "{thing} keeps trying things on. It needs a bigger shell. They wash up on beaches now and then.",
+   "gift": "You've still got a flower in your satchel. {crab} would like that.", "next": "The {thing} will have changed {when}. I'll be watching it.", "unseen": "We've still never been to {place}. I do wonder about it.", "made_at": "I like that {thing}. You put it there when we were at {place}."}
  },
  "steps": {
   "make_open": "Pull up something bright. The faded ones need a bit more.",
@@ -68,6 +69,8 @@
   "terrace": {"goal": "Fill the garden", "say": "A full garden and one animal living here, and {crab} will make more room.", "stuck": "There's room for more up here. {have} things out so far, and {need} makes a full garden."},
   "wait": {"goal": "{thing}: {when}", "say": "That's everything for now. The {thing} will have changed {when}. Come back and see."},
   "rest": {"goal": "", "say": "Nothing needs doing. Best part of the day."},
+  "shell": {"goal": "Look at the shell that moved", "say": "That shell just moved. Go and say hello, quietly.", "stuck": "This shell, here by me. There's somebody in it. Touch it."},
+  "big_shell": {"goal": "Put out the big shell", "say": "{thing} has outgrown that shell. Put the big one from your satchel on the ground, and give it a night.", "stuck": "The big shell is still in your satchel. Pull it out and stand it anywhere in the garden."},
   "extra": {"goal": "Pick up anything else you like", "say": "There's still {found} over here, by me, if you want it."}
  },
  "arrive": {
@@ -108,6 +111,9 @@
   "fence": "Keeps nothing in and nothing out. Three to a set.",
   "pot": "You can plant in it and move it about.",
   "rug": "Things can stand on it.",
+  "crab_nook": "Somewhere for small crabs to rest.",
+  "shell_smooth": "Stand it in the garden, and a crab may grow into it.",
+  "shell_ridged": "Stand it in the garden, and a crab may grow into it.",
   "table": "It was a crate. Now it is a table.",
   "hammock": "Lie down, and get up at whatever time of day you like."
  },
@@ -145,5 +151,40 @@
  },
  "keepsakes": {
   "s_teapot": "Chipped teapot. A crab with a house on its back is scratched inside the lid."
+ },
+ "small_crabs": {
+  "hint_at": "Lives around {place}.",
+  "hint_far": "Nobody has seen one here. They live by {place}, further along the coast.",
+  "hint_sure": "Rarely seen. One way to be sure of it: {way}",
+  "nobody": "Nobody yet. Look for a shell that moves when you're on a beach.",
+  "choose": "{count} of up to six are out in the garden. The rest are in the nook, quite happy.",
+  "six": "Six are out already. Let one rest first.",
+  "names": ["Toast", "Button", "Pickle", "Mabel", "Otis", "Fig", "Sprout", "Hazel", "Bean", "Dot", "Percy", "Nutmeg", "Plum", "Wren", "Moss", "Poppy", "Rusty", "Tilly", "Crumpet", "Gus"],
+  "first": "It's coming too! There's always room for one more.",
+  "nook": "I've put a crab nook in your satchel. Stand it anywhere, and they'll have somewhere to rest.",
+  "brought": "{name} is coming home with you.",
+  "full": "{name} is coming home. Six are out already, so it will rest in the nook.",
+  "again": "Another {kind}. You've met this kind before.",
+  "new_glaze": "Another {kind}, in colours you haven't seen before.",
+  "not_now": "{kind} goes back in. It's in your book, and the shell is still here.",
+  "found_shell_smooth": "A big smooth shell, and nobody in it. A crab at home might grow into it.",
+  "found_shell_ridged": "A big ridged shell, and nobody in it. A crab at home might grow into it.",
+  "called": "{name}, a {kind}",
+  "wants": "{name} is getting too big for that shell. A larger one, left on the ground at home, would do.",
+  "chosen": "{name} has found its next shell. It will move in {when}.",
+  "shell_idle": "A good big shell. When a crab at home outgrows its own, it will move in here.",
+  "shell_wait": "Somebody is thinking about this shell.",
+  "shell_one": "{name} likes the look of this shell. It will move in {when}.",
+  "shell_line": "{count} crabs have their eye on this shell. They will all move along one, {when}.",
+  "rests": "{name} is resting in the nook. Touch the nook to ask it out again.",
+  "eats_0": "{name} eats the {gift} from the edges in.",
+  "eats_1": "{name} takes the {gift} in both claws, then eats it all at once.",
+  "eats_2": "{name} looks at the {gift}, looks at you, and eats it.",
+  "line_up": "Look at this. {count} of them, lining up by size.",
+  "moved_grown": "{name} has moved into a bigger shell.",
+  "moved_grand": "{name} has moved into the big shell. It's fully grown.",
+  "moved_line": "{count} crabs, all moved along one.",
+  "watered": "While you were out, {name} watered the {thing}. I only watched.",
+  "stone": "{name} found a stone for you while you were out. It's in the satchel."
  }
 }

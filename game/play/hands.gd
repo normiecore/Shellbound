@@ -6,7 +6,8 @@ const HOLD := 0.26  ## Seconds a finger rests on a thing before it comes loose.
 const ABOVE := 74.0  ## How far above the finger a carried thing hangs, so the thumb never hides it.
 const WARM := 6.0  ## Seconds after a drop in which a tap turns the thing.
 const MATTER := {"tarp_shelter": "wood", "bench": "wood", "lantern": "stone", "washing_line": "wood", "water_bowl": "stone",
-	"flat_stone": "stone", "path": "stone", "fence": "wood", "pot": "stone", "rug": "cloth", "table": "wood", "hammock": "cloth"}
+	"flat_stone": "stone", "path": "stone", "fence": "wood", "pot": "stone", "rug": "cloth", "table": "wood", "hammock": "cloth",
+	"crab_nook": "wood", "shell_smooth": "stone", "shell_ridged": "stone"}
 const HEAVY := {"stone": 1.0, "wood": 0.8, "earth": 0.4, "cloth": 0.35}
 
 var game: Node
@@ -205,6 +206,10 @@ func _places_for(job: Dictionary) -> Array:
 
 func _carry(dt: float) -> void:
 	var job := carrying
+	if job.how == "crab":
+		game.crabs.carry(job, dt)
+		_patch.visible = false
+		return
 	var node: Node3D = job.node
 	if job.how == "gift":
 		_carry_gift(dt)
@@ -305,6 +310,9 @@ func let_go() -> void:
 	var job := carrying
 	carrying = {}
 	game.hud.eager = false
+	if job.how == "crab":
+		game.crabs.let_go(job)
+		return
 	if job.how == "gift":
 		_let_go_gift(job)
 		return
@@ -446,6 +454,8 @@ func _let_go_gift(job: Dictionary) -> void:
 		t.chain().tween_callback(node.queue_free)
 		return
 	node.queue_free()
+	if not job.stow and game.crabs.fed(job.id, finger - Vector2(0, ABOVE * 0.6), finger):
+		return
 	game.hud.bump()
 	game.sound.effect("pick", 1.1, 0.7)
 	if not job.stow:
@@ -467,6 +477,9 @@ func cancel() -> void:
 		var job := carrying
 		carrying = {}
 		game.hud.eager = false
+		if job.how == "crab":
+			game.crabs.let_go(job)
+			return
 		job.stow = job.how != "move"
 		if job.how == "gift":
 			job.node.queue_free()
