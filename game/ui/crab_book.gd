@@ -1,0 +1,464 @@
+class_name CrabBook
+extends Control
+## The crab book: every kind there is, with those not met yet as outlines, and the crabs that live with you. It also
+## opens from the nook, to choose who is out. Pictures are the real models, always in daylight.
+
+const CREAM := Color("fdf6e6")
+const THREAD := Color("f2d28b")
+const PAGE := Color("12303f")
+const DIM := Color("2c5466")  ## Outlines of those not met yet.
+const CELL := 160  ## Pixels of each small picture.
+const COLUMNS := 6
+const FORMS := [["little", "Little"], ["grown", "Grown"], ["grand_smooth", "Grand,\nsmooth"], ["grand_ridged", "Grand,\nridged"]]
+const MONTHS := ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+const FAR := {"green_pool": "the Green Pool", "grass_shoulder": "the grassy headland", "sounding_caves": "the sea caves", "iceberg": "somewhere very cold"}
+
+var play: CrabPlay
+var _look: Look
+var _safe := Vector2.ZERO
+var _column := VBoxContainer.new()
+var _turning: Node3D  ## The large picture, going slowly round.
+var _views := []
+static var _outline: ShaderMaterial
+
+
+func _init(from: CrabPlay, page: String, safe: Vector2) -> void:
+	play = from
+	_look = from.game.look
+	_safe = safe
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var back := ColorRect.new()
+	back.color = PAGE
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(back)
+	var edge := MarginContainer.new()
+	edge.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side: Array in [["left", 18], ["right", 18], ["top", int(safe.x) + 14], ["bottom", int(safe.y) + 6]]:
+		edge.add_theme_constant_override("margin_" + side[0], side[1])
+	add_child(edge)
+	_column.add_theme_constant_override("separation", 6)
+	edge.add_child(_column)
+	if _outline == null:
+		_outline = ShaderMaterial.new()
+		_outline.shader = Shader.new()
+		_outline.shader.code = "shader_type canvas_item;\nuniform vec4 tint : source_color;\nvoid fragment() { COLOR = vec4(tint.rgb, texture(TEXTURE, UV).a * tint.a); }"
+		_outline.set_shader_parameter("tint", DIM)
+	if page == "mine":
+		show_mine()
+	else:
+		show_kinds()
+
+
+func _enter_tree() -> void:
+	# The world behind is covered, so it rests. Its light is lent to the pictures, which are always in daylight.
+	_look.stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
+
+
+func _exit_tree() -> void:
+	_look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+
+
+func _process(dt: float) -> void:
+	_look.light_scene(12.0, play.game.view, 30.0, 0.0)
+	if _turning and is_instance_valid(_turning):
+		_turning.rotation.y += dt * 0.55
+
+
+# --- Parts of a page ----------------------------------------------------------------------------------------------
+
+
+func _clear() -> void:
+	for node: Node in _column.get_children() + _views:
+		node.queue_free()
+	_views.clear()
+	_turning = null
+
+
+func _words(text: String, size: int, color := CREAM, middle := true) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.mouse_filter = Control.MOUSE_FILTER_PASS
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if middle else HORIZONTAL_ALIGNMENT_LEFT
+	l.add_theme_font_override("font", Paper.font("Alegreya", 700))
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	return l
+
+
+func _answer(text: String, action: Callable, size := 21) -> Button:
+	var b: Button = play.game.hud._answer(text, func() -> void:
+		play.game.sound.effect("tap", 1.0, 0.5)
+		action.call(), size)
+	b.mouse_filter = Control.MOUSE_FILTER_PASS
+	return b
+
+
+func _heading(here: String) -> void:
+	var tabs := HBoxContainer.new()
+	for t: Array in [["kinds", "All kinds", show_kinds], ["mine", "Living with you", show_mine]]:
+		var b := _answer(t[1], t[2], 23)
+		if t[0] == here:
+			b.add_theme_color_override("font_color", CREAM)
+			b.add_theme_color_override("font_hover_color", CREAM)
+		else:
+			b.modulate.a = 0.62
+		tabs.add_child(b)
+	_column.add_child(tabs)
+
+
+func _scroll() -> VBoxContainer:
+	var s := ScrollContainer.new()
+	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	s.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	s.scroll_deadzone = 12
+	_column.add_child(s)
+	var inside := VBoxContainer.new()
+	inside.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inside.mouse_filter = Control.MOUSE_FILTER_PASS
+	inside.add_theme_constant_override("separation", 8)
+	s.add_child(inside)
+	return inside
+
+
+func _picture(texture: Texture2D, side: float, outline := false) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = texture
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.custom_minimum_size = Vector2(side, side)
+	r.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	r.mouse_filter = Control.MOUSE_FILTER_PASS
+	if outline:
+		r.material = _outline
+	return r
+
+
+## Many small pictures painted at once: each job is a mesh with its size, or null for Nipper. Gives one texture each.
+func _paint(jobs: Array) -> Array:
+	var rows := ceili(jobs.size() / float(COLUMNS))
+	var view := _view(Vector2i(COLUMNS, maxi(rows, 1)) * CELL, SubViewport.UPDATE_ONCE)
+	var camera: Camera3D = view.get_node("camera")
+	camera.size = rows * 1.06
+	var out := []
+	for i in jobs.size():
+		var at := camera.basis * Vector3((i % COLUMNS) - COLUMNS * 0.5 + 0.5, rows * 0.5 - 0.88 - i / COLUMNS, 0) * 1.06
+		var node := _model(jobs[i], view)
+		node.position = at + Vector3(0, 40, 0)
+		var piece := AtlasTexture.new()
+		piece.atlas = view.get_texture()
+		piece.region = Rect2((i % COLUMNS) * CELL, (i / COLUMNS) * CELL, CELL, CELL)
+		out.append(piece)
+	return out
+
+
+func _model(job: Variant, view: SubViewport) -> Node3D:
+	var node: Node3D
+	if job == null:
+		node = CreatureModels.nipper(_look)
+		view.add_child(node)
+		node.scale = Vector3.ONE * 0.85
+	else:
+		node = Node3D.new()
+		view.add_child(node)
+		_look.put_mesh(job[0], node).scale = Vector3.ONE * job[1]
+	return node
+
+
+## A stage in daylight. High up, because things below the sea are tinted like the sea.
+func _view(size_in: Vector2i, how: SubViewport.UpdateMode) -> SubViewport:
+	var view := SubViewport.new()
+	view.size = size_in
+	view.transparent_bg = true
+	view.own_world_3d = true
+	view.render_target_update_mode = how
+	view.msaa_3d = Viewport.MSAA_4X
+	add_child(view)
+	_views.append(view)
+	var sun := DirectionalLight3D.new()
+	view.add_child(sun)
+	sun.look_at_from_position(Vector3(-2, 4, 3), Vector3.ZERO)
+	var camera := Camera3D.new()
+	camera.name = "camera"
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.near = 0.1
+	view.add_child(camera)
+	camera.look_at_from_position(Vector3(3.0, 5.0, 10.0) * 2.0 + Vector3(0, 40, 0), Vector3(0, 40, 0))
+	var plain := Look.environment()
+	plain.background_mode = Environment.BG_CLEAR_COLOR
+	camera.environment = plain
+	return view
+
+
+## One large picture that turns.
+func _large(job: Variant, side: float, outline := false) -> TextureRect:
+	var view := _view(Vector2i(640, 640), SubViewport.UPDATE_ALWAYS)
+	(view.get_node("camera") as Camera3D).size = 1.12
+	_turning = _model(job, view)
+	_turning.position = Vector3(0, 40.0 - 0.36, 0)
+	_turning.rotation.y = 0.1
+	return _picture(view.get_texture(), side, outline)
+
+
+func _job(kind: String, form: String, glaze: int, part := "all") -> Array:
+	var age := form.get_slice("_", 0)
+	return [SmallCrabModels.get_mesh(kind, age, form.get_slice("_", 1) if age == "grand" else "", glaze, part, play._flower()), 0.86 if part == "all" and age != "grand" else 1.0]
+
+
+func _date(at: float) -> String:
+	var d := Time.get_date_dict_from_unix_time(int(at + Time.get_time_zone_from_system().bias * 60))
+	return "%d %s %d" % [d.day, MONTHS[d.month], d.year]
+
+
+func _place(id: String) -> String:
+	return play.game.content.name_of(id) if play.game.content.places.has(id) else FAR.get(id, "somewhere along the coast")
+
+
+# --- All kinds ----------------------------------------------------------------------------------------------------
+
+
+func show_kinds() -> void:
+	_clear()
+	_heading("kinds")
+	var book: Dictionary = play.rules.data.book
+	var ids := play.rules.kinds.keys()
+	var jobs := [null]
+	for id: String in ids:
+		var page: Dictionary = book.get(id, {})
+		jobs.append(_job(id, "little", 0, "shell") if page.is_empty() else _job(id, page.stamps[-1] if not page.stamps.is_empty() else "little", int(page.glazes[0]) if not page.glazes.is_empty() else 0))
+	var pictures := _paint(jobs)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.mouse_filter = Control.MOUSE_FILTER_PASS
+	grid.add_theme_constant_override("h_separation", 0)
+	grid.add_theme_constant_override("v_separation", 6)
+	_scroll().add_child(grid)
+	grid.add_child(_cell(pictures[0], false, "Nipper", CREAM, show_nipper))
+	for i in ids.size():
+		var met: bool = book.has(ids[i])
+		var kind: Dictionary = play.rules.kinds[ids[i]]
+		grid.add_child(_cell(pictures[i + 1], not met, kind.name.trim_suffix(" crab") if met else "", CREAM, show_kind.bind(ids[i])))
+	_column.add_child(_answer("Close", play.close_book))
+
+
+func _cell(texture: Texture2D, outline: bool, called: String, color: Color, action: Callable) -> Control:
+	var b := _answer("", action)
+	b.custom_minimum_size = Vector2(84, 100)
+	var inside := VBoxContainer.new()
+	inside.set_anchors_preset(Control.PRESET_FULL_RECT)
+	inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inside.add_theme_constant_override("separation", -6)
+	b.add_child(inside)
+	var p := _picture(texture, 80, outline)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inside.add_child(p)
+	var l := _words(called, 15, color)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inside.add_child(l)
+	return b
+
+
+func show_nipper() -> void:
+	_clear()
+	_column.add_child(_large(null, 300))
+	_column.add_child(_words("Nipper", 32))
+	_column.add_child(_words("One of a kind", 17, THREAD))
+	_column.add_child(_words("Blue, with half a teacup for a hat. Has always lived here, and usually knows something worth doing.", 19))
+	_fill()
+	_column.add_child(_answer("Back", show_kinds))
+
+
+func _fill() -> void:
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_column.add_child(gap)
+
+
+func show_kind(id: String) -> void:
+	_clear()
+	var kind: Dictionary = play.rules.kinds[id]
+	var page: Dictionary = play.rules.data.book.get(id, {})
+	if page.is_empty():
+		_column.add_child(_large(_job(id, "little", 0, "shell"), 300, true))
+		_column.add_child(_words("Not met yet", 28))
+		_column.add_child(_words(play.rules.rarity_names[kind.rarity], 17, THREAD))
+		_column.add_child(_words(hint(kind), 19))
+		_fill()
+		_column.add_child(_answer("Back", show_kinds))
+		return
+	var best: String = page.stamps[-1] if not page.stamps.is_empty() else "little"
+	var glaze := int(page.glazes[-1]) if not page.glazes.is_empty() else 0
+	_column.add_child(_large(_job(id, best, glaze), 250))
+	_column.add_child(_words(kind.name, 30))
+	_column.add_child(_words(play.rules.rarity_names[kind.rarity], 17, THREAD))
+	_column.add_child(_words("%s %s" % [kind.look, kind.habit], 18))
+	var yours := play.rules.mine().filter(func(c: Dictionary) -> bool: return c.kind == id and c.name != "").map(func(c: Dictionary) -> String: return c.name)
+	_column.add_child(_words("Met at %s on %s.%s" % [_place(page.met_at), _date(page.met_utc), (" You call yours %s." % " and ".join(yours)) if not yours.is_empty() else ""], 16, Color(CREAM, 0.8)))
+	# How it has grown with you, and the colours you have seen.
+	var pictures := _paint(FORMS.map(func(f: Array) -> Array: return _job(id, f[0], glaze)))
+	var stamps := HBoxContainer.new()
+	stamps.alignment = BoxContainer.ALIGNMENT_CENTER
+	for i in FORMS.size():
+		var has: bool = FORMS[i][0] in page.stamps
+		var one := VBoxContainer.new()
+		one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		one.add_child(_picture(pictures[i], 74, not has))
+		one.add_child(_words(FORMS[i][1], 14, Color(CREAM, 1.0 if has else 0.45)))
+		stamps.add_child(one)
+	_column.add_child(stamps)
+	var dots := HBoxContainer.new()
+	dots.alignment = BoxContainer.ALIGNMENT_CENTER
+	dots.add_theme_constant_override("separation", 14)
+	for g in int(play.rules.rules.glazes_per_kind):
+		var dot := Panel.new()
+		var seen := page.glazes.any(func(x: Variant) -> bool: return int(x) == g) as bool
+		var color := Color(SmallCrabModels.KINDS[id][3][g][0])
+		var s := Paper.box(color if seen else Color(0, 0, 0, 0), 13, 2, 0)
+		s.border_color = Color(CREAM, 0.7) if seen else DIM
+		dot.add_theme_stylebox_override("panel", s)
+		dot.custom_minimum_size = Vector2(26, 26)
+		dots.add_child(dot)
+	_column.add_child(dots)
+	_fill()
+	if kind.rarity in ["rare", "once_in_a_tide"]:
+		_column.add_child(_answer("Show a friend", show_card.bind(id)))
+	_column.add_child(_answer("Back", show_kinds))
+
+
+## One line about where to look, or the way to be sure of a rare one.
+func hint(kind: Dictionary) -> String:
+	if kind.has("sure_way"):
+		return play.say("hint_sure", {"way": kind.sure_way})
+	var open: Array = kind.where.filter(func(p: String) -> bool: return play.game.content.places.has(p))
+	if open.is_empty():
+		return play.say("hint_far", {"place": _place(kind.where[0])})
+	return play.say("hint_at", {"place": " or ".join(open.map(_place))})
+
+
+## A page with nothing else on it, to take a picture of.
+func show_card(id: String) -> void:
+	_clear()
+	var kind: Dictionary = play.rules.kinds[id]
+	var page: Dictionary = play.rules.data.book[id]
+	_fill()
+	_column.add_child(_large(_job(id, page.stamps[-1] if not page.stamps.is_empty() else "little", int(page.glazes[-1])), 354))
+	_column.add_child(_words(kind.name, 38))
+	_column.add_child(_words(play.rules.rarity_names[kind.rarity], 20, THREAD))
+	_column.add_child(_words("Met at %s, %s" % [_place(page.met_at), _date(page.met_utc)], 18))
+	_fill()
+	_column.add_child(_words("Shellbound", 22, THREAD))
+	var tip := _answer("Take a screenshot to send it. Touch here to go back.", show_kind.bind(id), 16)
+	_column.add_child(tip)
+
+
+# --- Those living with you ----------------------------------------------------------------------------------------
+
+
+func show_mine() -> void:
+	_clear()
+	_heading("mine")
+	var mine := play.rules.mine()
+	var list := _scroll()
+	if mine.is_empty():
+		list.add_child(_words(play.say("nobody"), 20))
+	else:
+		list.add_child(_words(play.say("choose", {"count": play.rules.out().size()}), 16, Color(CREAM, 0.8)))
+		mine.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.out and not b.out or a.out == b.out and int(a.uid) < int(b.uid))
+		var pictures := _paint(mine.map(func(c: Dictionary) -> Array:
+			return _job(c.kind, Crabs.form_of(c), int(c.glaze))))
+		for i in mine.size():
+			list.add_child(_row(mine[i], pictures[i]))
+	_column.add_child(_answer("Close", play.close_book))
+
+
+func _row(c: Dictionary, texture: Texture2D) -> Control:
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_PASS
+	var b := _answer("", show_crab.bind(int(c.uid)))
+	b.custom_minimum_size = Vector2(0, 76)
+	var inside := HBoxContainer.new()
+	inside.set_anchors_preset(Control.PRESET_FULL_RECT)
+	inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(inside)
+	var p := _picture(texture, 74)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inside.add_child(p)
+	var kind: String = play.rules.kinds[c.kind].name
+	var l := _words(play.rules.name_of(c) + ("\n" + kind if c.name != "" else ""), 19, CREAM, false)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	inside.add_child(l)
+	row.add_child(b)
+	var where := _answer("Out" if c.out else "Resting", _switch.bind(int(c.uid)), 19)
+	where.custom_minimum_size = Vector2(96, 76)
+	where.size_flags_horizontal = Control.SIZE_SHRINK_END
+	if not c.out:
+		where.modulate.a = 0.65
+	row.add_child(where)
+	return row
+
+
+func _switch(uid: int, then := Callable()) -> void:
+	var c := play.rules.by_uid(uid)
+	if not play.rules.set_out(c, not c.out):
+		play.game.sound.effect("tap", 0.7, 0.7)
+		_tell(play.say("six"))
+		return
+	if then.is_valid():
+		then.call()
+	else:
+		show_mine()
+
+
+## A line at the bottom of the page for a moment.
+func _tell(text: String) -> void:
+	var l := _words(text, 18, THREAD)
+	_column.add_child(l)
+	_column.move_child(l, _column.get_child_count() - 2)
+	get_tree().create_timer(3.0).timeout.connect(func() -> void:
+		if is_instance_valid(l):
+			l.queue_free())
+
+
+func show_crab(uid: int) -> void:
+	_clear()
+	var c := play.rules.by_uid(uid)
+	var kind: Dictionary = play.rules.kinds[c.kind]
+	_column.add_child(_large(_job(c.kind, Crabs.form_of(c), int(c.glaze)), 280))
+	_column.add_child(_words(play.rules.name_of(c), 30))
+	_column.add_child(_words("%s, %s" % [{"little": "Little", "grown": "Grown", "grand": "Fully grown"}[c.age], kind.name.to_lower() if c.name != "" else play.rules.rarity_names[kind.rarity].to_lower()], 17, THREAD))
+	_column.add_child(_words("Came home from %s on %s." % [_place(c.met_at), _date(c.met_utc)], 17, Color(CREAM, 0.85)))
+	if play.rules.wants_shell(c):
+		_column.add_child(_words(play.say("wants" if int(c.for_uid) < 0 else "chosen", {"name": play.sentence(play.rules.name_of(c)), "when": play._when(c.ready_utc)}), 18))
+	_fill()
+	_column.add_child(_answer("Give it a name" if c.name == "" else "Change its name", _name_it.bind(uid)))
+	_column.add_child(_answer("Let it rest in the nook" if c.out else "Ask it out into the garden", _switch.bind(uid, show_crab.bind(uid))))
+	if c.out:
+		var with: bool = int(play.rules.companion().get("uid", -1)) == uid
+		_column.add_child(_answer("Stay at home when I go ashore" if with else "Come with me when I go ashore", func() -> void:
+			play.rules.data.walking_uid = -1 if with else uid
+			play.game.sim.dirty = true
+			show_crab(uid)))
+	_column.add_child(_answer("Back", show_mine))
+
+
+func _name_it(uid: int) -> void:
+	var c := play.rules.by_uid(uid)
+	var names: Array = play.game.words.small_crabs.names.duplicate()
+	names = names.filter(func(n: String) -> bool: return not play.rules.mine().any(func(o: Dictionary) -> bool: return o.name == n))
+	names.shuffle()
+	visible = false
+	play.game.hud.open_naming(names.slice(0, 6), func(chosen: String) -> void:
+		c.name = chosen
+		play.game.sim.dirty = true
+		play.game.hud.close()
+		visible = true
+		show_crab(uid), ["", "What will you call it?"])

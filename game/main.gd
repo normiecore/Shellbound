@@ -32,6 +32,7 @@ var satchel := Satchel.new(self)
 var ashore := Ashore.new(self)
 var nipper := Nipper.new(self)
 var chores := Chores.new(self)
+var crabs := CrabPlay.new(self)
 var backup := Backup.new(self)
 
 var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
@@ -83,7 +84,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, backup]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, crabs, backup]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	_connect_page()
@@ -115,6 +116,7 @@ func _build() -> void:
 	hands.build()
 	ashore.build()
 	nipper.build()
+	crabs.build()
 	await get_tree().process_frame
 
 
@@ -297,6 +299,7 @@ func _process(dt: float) -> void:
 	_aim_view(dt)
 	hands.step(dt)
 	chores.step(dt)
+	crabs.step(dt)
 	nipper.step(dt)
 	var hour := shown_hour(dt)
 	hud.dial.hour = hour
@@ -376,6 +379,7 @@ func _come_back(now: float) -> void:
 		sim.resume(state, now)
 		return
 	hands.cancel()
+	crabs.cancel()
 	travel.leave()
 	ashore.leave_now()
 	hud.close()
@@ -610,14 +614,18 @@ func _unhandled_input(event: InputEvent) -> void:
 				_slid = 0.0
 				if hud.dial_has(event.position) or hud.goal_has(event.position):
 					pass  # What is behind them must not be lifted.
+				elif mode == Mode.HOME and crabs.press(event.position):
+					pass
 				elif mode == Mode.HOME or (mode == Mode.WAKING and _woken):
 					hands.press(event.position)
 			else:
 				_slid = 999.0
 				_pair = []
 				hands.unpress()
+				crabs.unpress()
 		else:
 			hands.unpress()
+			crabs.unpress()
 			var was_down := _touches.erase(event.index)
 			_stepped = false
 			_pair = []
@@ -631,6 +639,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_slid = maxf(_slid, event.position.distance_to(_touch_from))
 		if _slid >= TAP_SLIP:
 			hands.unpress()
+			crabs.unpress()
 			_drag(event.relative)
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP]:
 		_zoom(1.08 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.92)
@@ -745,6 +754,8 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 			return
 	if hands.is_warm(thing):
 		hands.turn(thing)
+		return
+	if crabs.tap_home(at, thing):
 		return
 	if nipper.touched_by(at, thing):
 		nipper.ask()
@@ -916,6 +927,8 @@ func into_satchel(node: Node3D, then: Callable) -> void:
 
 ## Tapping a thing that needs nothing: it answers with its own sound and one line, a different one each time.
 func _touch_thing(thing: Dictionary) -> void:
+	if crabs.touch_thing(thing):
+		return
 	var uid := int(thing.uid)
 	home.pop(uid, 0.10, false)
 	hands.thud(thing.id, 0.45)
@@ -1212,6 +1225,7 @@ func start_again() -> void:
 func swap_home(skipped: float) -> void:
 	hud.close()
 	hands.cancel()
+	crabs.cancel()
 	travel.leave()
 	ashore.leave_now()
 	person.action = ""

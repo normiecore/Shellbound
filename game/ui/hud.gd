@@ -30,6 +30,7 @@ var _foot := TextureRect.new()  ## A soft darkening low on the screen, under wor
 var _satchel_on := false
 var _bump := 0.0
 var _sheet: VBoxContainer
+var _page: Control  ## The crab book, while it is open.
 var _catch := Control.new()  ## Takes touches while a sheet of words is open.
 var _outside := Callable()
 var _safe := Vector2.ZERO  ## Top and bottom space kept clear of the notch and home bar.
@@ -267,7 +268,14 @@ func bump() -> void:
 
 
 func is_open() -> bool:
-	return _sheet != null
+	return _sheet != null or _page != null and is_instance_valid(_page) and not _page.is_queued_for_deletion()
+
+
+## A page over everything, or null once it has gone.
+func show_page(page: Control) -> void:
+	_page = page
+	if page:
+		_root.add_child(page)
 
 
 func close() -> void:

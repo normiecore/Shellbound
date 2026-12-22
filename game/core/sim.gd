@@ -15,6 +15,7 @@ const LEFT_BEHIND := [["tarp_shelter", 0, 0], ["washing_line", 3, 0], ["rug", 3,
 const STAND_UP := 60.0  ## The crab stands this long before it goes, so there is time to step off.
 
 var content: Content
+var crabs: Crabs  ## The small ones. Their rules are in core/crabs.gd.
 var state := {}
 var rng := RandomNumberGenerator.new()
 var ashore := false
@@ -25,6 +26,7 @@ var _standing_told := false
 
 func _init(c: Content, seed_value := 0) -> void:
 	content = c
+	crabs = Crabs.new(self)
 	if seed_value:
 		rng.seed = seed_value
 	else:
@@ -107,6 +109,7 @@ func resume(saved: Dictionary, now: float) -> void:
 	_advance_plants(now)
 	_check_creatures(now)
 	_check_terraces(now)
+	crabs.tick(now)
 	state.last_seen_utc = now
 	dirty = true
 
@@ -120,6 +123,7 @@ func tick(now: float) -> void:
 	_check_creatures(now)
 	_check_terraces(now)
 	_check_wonders(now)
+	crabs.tick(now)
 	state.last_seen_utc = now
 
 
@@ -136,6 +140,7 @@ func _shift_pending(by: float) -> void:
 		place.refills_utc += by
 	for creature: Dictionary in state.creatures.values():
 		creature.since_utc += by
+	crabs.shift(by)
 
 
 func seen(step: String) -> bool:
@@ -514,6 +519,8 @@ func _advance_plants(now: float) -> void:
 
 
 func can_make(id: String) -> bool:
+	if content.objects[id].get("found", false):
+		return false
 	var cost: Dictionary = content.objects[id].cost
 	return cost.keys().all(func(m: String) -> bool: return int(state.bag.materials.get(m, 0)) >= int(cost[m]))
 
@@ -831,6 +838,7 @@ func _check_wonders(now: float) -> void:
 	var first: bool = not state.wonders.has("whale_over")
 	if not first and rng.randf() > 0.15:
 		return
+	crabs.saw("whale_over")
 	if first:
 		state.wonders["whale_over"] = now
 		line.memory = "first_whale"

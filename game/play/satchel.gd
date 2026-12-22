@@ -64,6 +64,8 @@ func fill() -> void:
 			_add("stored", id, pictures.get(id), "put away" if stored[id] == 1 else "%d put away" % stored[id], content.name_of(id))
 	for ready: bool in [true, false]:
 		for id: String in content.objects:
+			if content.objects[id].get("found", false):  # These are come upon, not made.
+				continue
 			var short := _short_of(id)
 			if (short.is_empty()) != ready:
 				continue
@@ -78,6 +80,8 @@ func fill() -> void:
 				cloth.things[-1].short = _list(short)
 	for id: String in bag.keepsakes:
 		_add("keepsake", id, pictures.get(id), "kept", {"s_teapot": "Teapot", "s_steps": "Worn tile", "s_hook": "Lamp glass"}.get(id, "Keepsake"))
+	if game.sim.seen("made") or game.sim.seen("met_crab"):
+		_add("book", "book", pictures.get("book"), "", "Crab book")
 	_add("settings", "settings", pictures.get("settings"), "", "Settings")
 	cloth.piles = []
 	for m: String in ["driftwood", "stone", "fibre"]:
@@ -146,7 +150,7 @@ func _pull_out(thing: Dictionary, index: int) -> void:
 		game.sound.effect("tap", 0.7, 0.7)
 		game.hud.say("That needs %s more." % thing.short, 3.0)
 		return
-	if thing.kind in ["keepsake", "settings"]:
+	if thing.kind in ["keepsake", "settings", "book"]:
 		_tell(thing)
 		return
 	if game.mode == game.Mode.SHORE:
@@ -165,6 +169,9 @@ func _tell(thing: Dictionary) -> void:
 		"settings":
 			_touching = false
 			game.open_settings()
+		"book":
+			_touching = false
+			game.crabs.open_book()
 		"keepsake":
 			game.hud.say(game.words.keepsakes.get(thing.id, "Something you don't recognise."), 6.0)
 		"gift":

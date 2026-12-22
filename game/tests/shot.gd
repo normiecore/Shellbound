@@ -116,6 +116,9 @@ func _set_up(main: Node, shot: String) -> void:
 			main.walker.enter(Vector2i(7, 8), main.shore.at, main.shore.can_walk)
 	match parts[0]:
 		"pool":
+			if "shell" in parts:
+				main.sim.crabs.data.waiting.green_pool = {"kind": "", "glaze": 0, "from_utc": main.clock.now(), "met": false, "shell": "shell_ridged"}
+				main.sim.crabs.data.waiting.green_pool.kind = main.sim.crabs.kinds.keys().filter(func(id: String) -> bool: return "green_pool" in main.sim.crabs.kinds[id].where)[0]
 			main.ashore.go_down()
 			await _until(func() -> bool: return main.mode == main.Mode.SHORE)
 			if "steps" in parts:

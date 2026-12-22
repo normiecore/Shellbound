@@ -341,6 +341,7 @@ func walk_to_pool() -> void:
 			await tap_at(at.call())
 			await until(func() -> bool: return not main.walker.is_walking(), "walking to %s" % to, 25.0)
 			await wait(1.5)
+			await meet_on_the_way()
 		check(main.walker.tile.distance_to(to) < 1.5, "the way up the river is open at %s, stopped at %s" % [to, main.walker.tile])
 	check(sim.here() == "green_pool" and main.view.shot == "pool", "the Green Pool is reached on foot")
 	if sim.here() != "green_pool":
@@ -359,6 +360,14 @@ func walk_to_pool() -> void:
 		await until(func() -> bool: return "s_steps" in sim.state.secrets, "looking behind the fern", 25.0)
 		await end_talk("the story of the steps")
 	await gather()
+
+
+## A touch that landed on a rocking shell instead: whoever is in it comes along.
+func meet_on_the_way() -> void:
+	if main.crabs.busy():
+		await until(func() -> bool: return button("Bring it home") != null, "the small crab on the way comes out", 30.0)
+		await press("Bring it home")
+		await wait(3.0)
 
 
 func end_talk(what: String) -> void:
@@ -568,6 +577,9 @@ func pick_from_cloth(kind: String, id: String) -> bool:
 		var by := clampf(195.0 - x, -250.0, 250.0)
 		await drag(Vector2(195 - by * 0.5, cloth.middle_of(index).y), Vector2(195 + by * 0.5, cloth.middle_of(index).y))
 		await wait(0.2)
+	if main.view.shot == "whale":  # It came over just then, and the cloth rolled up to let them watch.
+		await whale_passes()
+		return await pick_from_cloth(kind, id)
 	var at := cloth.middle_of(index)
 	if kind == "settings":
 		await tap_at(at)

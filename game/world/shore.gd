@@ -98,7 +98,7 @@ const SPOTS := {
 		"tree_frog": [11, 11], "hawk_moths": [12, 7], "bartle": [4, 12], "lamp": [5, 11], "path": [5, 1],
 	},
 	"green_pool": {
-		"pickups": [[3, 10], [12, 12], [1, 8], [13, 11], [10, 13]], "secret": [2, 8],
+		"entry": [5, 15], "pickups": [[3, 10], [12, 12], [1, 8], [13, 11], [10, 13]], "secret": [2, 8],
 		"water_dragon": [11, 9], "flying_fox": [10, 8], "pool_frogs": [5, 10],
 	},
 	"washing_cove": {"entry": [7, 14], "pickups": [[3, 11], [11, 11], [6, 9], [9, 7], [12, 10]]},
