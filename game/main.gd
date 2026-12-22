@@ -37,6 +37,7 @@ var cooking := Cooking.new(self)
 var uses := Uses.new(self)
 var chill := Chill.new(self)
 var crabs := CrabPlay.new(self)
+var stories := Stories.new(self)
 var backup := Backup.new(self)
 var postcards := Postcards.new(self)
 
@@ -89,7 +90,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill, crabs, backup, postcards]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill, crabs, stories, backup, postcards]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	_connect_page()
@@ -124,6 +125,7 @@ func _build() -> void:
 	cooking.build()
 	chill.build()
 	crabs.build()
+	stories.build()
 	await get_tree().process_frame
 
 
@@ -153,6 +155,7 @@ func _start() -> void:
 	else:
 		set_mode(Mode.HOME)
 	nipper.begin()
+	stories.begin()
 	if sim.seen("water") and not sim.seen("nipper"):
 		_meet_nipper()
 	cover.lift()
@@ -311,13 +314,14 @@ func _process(dt: float) -> void:
 	cooking.step(dt)
 	chill.step(dt)
 	crabs.step(dt)
+	stories.step(dt)
 	nipper.step(dt)
 	postcards.step(dt)
 	var hour := shown_hour(dt)
 	hud.dial.hour = hour
 	hud.dial.own = light_override == ""
 	look.light_scene(hour, view, view.focus_distance, _light_yaw - 0.95)
-	if travel.seated:
+	if travel.seated or view.shot == "vista":
 		look.see_far()
 	look.set_lamps(_lamps())
 	hud.dark = look.night
@@ -407,6 +411,7 @@ func _come_back(now: float) -> void:
 	home.refresh()
 	home.show_animals()
 	_start_close(changed)
+	stories.begin()
 	var pose := crab_pose()
 	crab.jump_to(pose[0], pose[1])
 	set_mode(Mode.HOME)
@@ -486,7 +491,7 @@ func _aim_view(dt: float) -> void:
 		var there := middle.lerp(person.global_position, clampf(1.5 - view.zoom, 0.5, 1.0))
 		view.follow(dt, crab.yaw(), there + Vector3(0, 0.4, 0))
 	view.pace = lerpf(view.pace, 2.2, 1.0 - exp(-dt * 0.8))
-	look.keep_clear(view.position, shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO, view.shot in ["shore", "pool"])
+	look.keep_clear(view.position, shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO, view.shot in ["shore", "pool", "cliff", "cave"])
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - dt)
 		view.position += Vector3(sin(_time * 31.0), sin(_time * 37.0 + 1.0), 0) * 0.07 * minf(_shake, 1.0)
@@ -528,6 +533,8 @@ func _lamps() -> Array[Vector4]:
 		out.append(Vector4(p.x, p.y, p.z, 1.2))
 	if shore and shore.inland:
 		out.append_array(shore.inland.lamps())
+	if shore:
+		out.append_array(stories.lamps())
 	if shore and shore.place == "washing_cove":
 		for t: Vector2i in [Vector2i(2, 7), Vector2i(12, 8), Vector2i(8, 15)]:
 			var p := shore.transform * (shore.at(t) + Vector3(0, 1.0, 0))
@@ -539,6 +546,8 @@ func _lamps() -> Array[Vector4]:
 	if sim.state.choices.get("c_lamp") == "dark":
 		var river := Island.landing("river_mouth") * Vector3(1.0, 0, 6.0)
 		glow = Vector3(river.x, river.z, 1.0)
+	if stories.sea_glow != Vector3.ZERO:
+		glow = stories.sea_glow
 	look.water.set_shader_parameter("glow_at", glow)
 	return out
 
@@ -565,7 +574,7 @@ func set_mode(to: Mode) -> void:
 		Mode.LOOKING:
 			view.shot = "look"
 		Mode.SHORE:
-			view.shot = "shore"
+			view.shot = ashore.shot()
 
 
 func open_at_home(tile: Vector2i) -> bool:
@@ -587,7 +596,7 @@ func free_tile_near(tile: Vector2i) -> Vector2i:
 ## Tall things would stand between the camera and the view from the front seat.
 func show_shelter(on: bool) -> void:
 	for item: Dictionary in sim.state.home.items:
-		if item.id in ["tarp_shelter", "washing_line", "hammock"]:
+		if item.id in ["tarp_shelter", "washing_line", "hammock", "hut", "cottage", "arbour", "shell_chime", "perch_post"]:
 			home.show_thing(int(item.uid), on)
 
 
@@ -764,6 +773,8 @@ func _tap(at: Vector2) -> void:
 
 func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	# A touch on something being put together or planted lends a hand.
+	if stories.tap_home(at):
+		return
 	var thing := hands.thing_at(at)
 	if not thing.is_empty() and chores.help(int(thing.uid)):
 		if thing.has("stage") and sim.can_care(thing):  # Whoever touches a seedling wants it watered, too.
@@ -1015,7 +1026,7 @@ func _use(item: Dictionary, then := Callable()) -> void:
 		if not home.things.has(int(item.uid)):
 			return
 		var node: Node3D = home.things[int(item.uid)]
-		var seat: Array = ObjectModels.SEATS[item.id]
+		var seat := ObjectModels.seat(item.id)
 		walker.take_seat(Transform3D(node.basis.orthonormalized() * Basis(Vector3.UP, seat[1]), node.position + node.basis.orthonormalized() * seat[0]), seat[2])
 		home.pop(int(item.uid), 0.06, false)
 		if then.is_valid():
@@ -1114,8 +1125,10 @@ func _on_happened(kind: String, id: String) -> void:
 		"wonder":
 			if id == "rising_rain":
 				ashore.rain()
-			else:
+			elif id == "whale_over":
 				_start_whale()
+			else:
+				stories.sight(id)
 
 
 func _start_whale() -> void:

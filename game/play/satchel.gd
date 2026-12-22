@@ -4,13 +4,15 @@ extends Node
 
 const PULL := 26.0  ## Points a thing is pulled up before it is in the hand.
 const CLOSE := 0.5  ## How far the view comes in while somebody works at the basket or the fire.
-const SHORT_NAMES := {"Bitter-sweet greens": "Bitter-sweet", "Everything pot": "Everything", "Driftwood bench": "Bench", "Stepping path": "Path", "Woven rug": "Rug", "Beach morning glory": "Glory"}
+const SHORT_NAMES := {"Bitter-sweet greens": "Bitter-sweet", "Everything pot": "Everything", "Driftwood bench": "Bench", "Stepping path": "Path", "Woven rug": "Rug", "Beach morning glory": "Glory", "Hut with a window": "Hut", "Low stone wall": "Stone wall", "Little upturned boat": "Little boat", "Keepsake shelf": "Shelf", "Toasted coconut": "Coconut", "Pandanus sweets": "Sweets",
+	"Coconut lime pudding": "Lime pudding", "Banana coconut cakes": "Coconut cakes", "Greens with lime": "Lime greens"}
 
 var game: Node
 var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "sewing", "cooking" or "table".
 var linger := 0.0  ## Seconds the view stays close after the cloth is rolled up.
 var _zoom := -1.0  ## What the view goes back to.
 var _touching := false
+var _flick := 0.0
 var _from := Vector2.ZERO
 var _moved := false
 var _pull := -1
@@ -137,7 +139,8 @@ func add_gift(id: String) -> void:
 
 func add_keepsake(id: String) -> void:
 	_add("keepsake", id, game.hud.thumbs.get(id), "kept", {"s_teapot": "Teapot", "s_steps": "Worn tile", "s_hook": "Lamp glass", "k_glass_float": "Glass float", "k_ice_bell": "Ship's bell",
-		"k_blue_feather": "Blue feather", "k_old_mitten": "Old mitten"}.get(id, "Keepsake"))
+		"k_blue_feather": "Blue feather", "k_old_mitten": "Old mitten",
+		"s_old_shell": "Old flowerpot", "s_marks": "Sharp stone", "s_sock": "Needle", "s_doorway": "Door knob", "k_spoon": "Teaspoon", "k_key": "Small key", "k_button": "Blue button"}.get(id, "Keepsake"))
 
 
 func _add(kind: String, id: String, picture: Texture2D, under: String, called: String) -> void:
@@ -167,6 +170,8 @@ func _touch(event: InputEvent) -> void:
 		_touching = true
 		_from = event.position
 		_moved = false
+		cloth.glide = 0.0
+		_flick = 0.0
 		_pull = cloth.at_point(event.position)
 		cloth.held = _pull
 		if _pull >= 0:
@@ -183,7 +188,10 @@ func _touch(event: InputEvent) -> void:
 			_pull_out(thing, index)
 		elif _from.y > cloth.position.y:
 			cloth.slide = clampf(cloth.slide - event.relative.x, 0.0, cloth.widest())
+			_flick = event.velocity.x
 	elif event is InputEventScreenTouch:
+		if _moved and _pull >= 0 and cloth.open:
+			cloth.glide = clampf(_flick, -3000.0, 3000.0)
 		cloth.held = -1
 		if not _moved and cloth.out > 0.6:
 			if _from.y < cloth.position.y:

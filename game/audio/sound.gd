@@ -62,7 +62,7 @@ func effect(what: String, pitch: float, loud: float) -> void:
 
 func set_scene(place: String, light: String, walking: bool) -> void:
 	_light = light
-	_want.sea = {"sea": 0.75, "long_sand": 1.0, "washing_cove": 0.7, "river_mouth": 0.25, "green_pool": 0.0}.get(place, 0.8)
+	_want.sea = {"sea": 0.75, "long_sand": 1.0, "washing_cove": 0.7, "grass_shoulder": 0.55, "sounding_caves": 0.6, "river_mouth": 0.25, "green_pool": 0.0}.get(place, 0.8)
 	_want.river = {"river_mouth": 0.8, "green_pool": 1.0}.get(place, 0.0)
 	_want.night = {"night": 1.0, "dusk": 0.45}.get(light, 0.0)
 	_want.walking = 0.9 if walking and place == "sea" else 0.0

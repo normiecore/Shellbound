@@ -83,6 +83,7 @@ func _furnish(now: float) -> void:
 	Wardrobe.ensure(self, now)
 	Kitchen.ensure(self)
 	Berg.ensure(self)
+	Tales.ensure(self)
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.
@@ -121,6 +122,8 @@ func resume(saved: Dictionary, now: float) -> void:
 	_advance_plants(now)
 	_check_creatures(now)
 	_check_terraces(now)
+	if int(state.visit.number) != number:
+		Tales.new_visit(self, now)
 	crabs.tick(now)
 	state.last_seen_utc = now
 	dirty = true
@@ -135,6 +138,7 @@ func tick(now: float) -> void:
 	_check_creatures(now)
 	_check_terraces(now)
 	_check_wonders(now)
+	Tales.step(self, now)
 	Berg.step(self, now, false)
 	crabs.tick(now)
 	state.last_seen_utc = now
@@ -156,6 +160,7 @@ func _shift_pending(by: float) -> void:
 	Wardrobe.shift(self, by)
 	Kitchen.shift(self, by)
 	Berg.shift(self, by)
+	Tales.shift(self, by)
 	crabs.shift(by)
 
 
@@ -651,6 +656,7 @@ func put_away(item: Dictionary) -> void:
 	if item.has("stage"):
 		return
 	take_held(item)
+	Shelf.clear(self, item)
 	Wardrobe.line_put_away(self, int(item.uid))
 	state.home.items.erase(item)
 	var kept := item.duplicate()

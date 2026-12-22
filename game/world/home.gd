@@ -233,7 +233,7 @@ func refresh() -> void:
 
 ## Whether it is lit, what it holds and what hangs from it, as text that changes when any of them does.
 func _what_is_on(item: Dictionary) -> String:
-	var out := str(sim.is_on(item)) + str(item.get("holds", ""))
+	var out := str(sim.is_on(item)) + str(item.get("holds", "")) + str(item.get("shows", ""))
 	if item.id == "washing_line":
 		var hung := Wardrobe.on_line(sim, int(item.uid))
 		for peg: int in hung:
@@ -277,6 +277,8 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 			for peg: int in hung:
 				var worn := Wardrobe.look_of(hung[peg])
 				_look.put_mesh(ClothesModels.hung(worn.id, worn.dye), node, ObjectModels.peg(peg))
+		for i in Shelf.shows(thing).size():
+			_look.put_mesh(FoodModels.keepsake(thing.shows[i]), node, BuildModels.SHELF[i]).scale = Vector3.ONE * 0.85
 		if thing.get("holds") != null:
 			var held: Dictionary = thing.holds
 			var part := _look.put_mesh(FoodModels.bowl(held.id) if held.kind == "dish" else (PlantModels.gift(held.id) if held.kind == "gift" else FoodModels.keepsake(held.id)), node, ObjectModels.PLATE)
@@ -377,6 +379,14 @@ func show_animals() -> void:
 				node.scale = Vector3.ONE * 0.92
 			"flying_fox":
 				node.add_child(CreatureModels.flying_fox(_look))
+			"gull":
+				node.add_child(BirdModels.gull(_look))
+			"honeyeater":
+				node.add_child(BirdModels.honeyeaters(_look))
+				if count == 1:
+					node.get_child(0).get_child(1).visible = false
+			"penguin":
+				node.add_child(BirdModels.penguin(_look))
 		animals[id] = node
 	if bartle:
 		bartle.queue_free()
@@ -449,12 +459,75 @@ func is_basking_on(uid: int) -> bool:
 	return uid >= 0 and uid == _basking and animals.has("water_dragon")
 
 
+## A perch post if there is one, otherwise the end of the washing line.
+func _perch() -> Vector3:
+	for id: String in ["perch_post", "washing_line"]:
+		for item: Dictionary in sim.state.home.items:
+			if item.id == id and things.has(int(item.uid)):
+				return things[int(item.uid)].transform * (Vector3(0, 1.225, 0) if id == "perch_post" else Vector3(-1.38, 1.77, 0))
+	return _find("perch") + Vector3(0, 1.20, 0)
+
+
+func _lantern() -> Dictionary:
+	for item: Dictionary in sim.state.home.items:
+		if item.id == "lantern" and things.has(int(item.uid)):
+			return item
+	return {}
+
+
+## In the first nectar plant there is, both talking at once.
+func _sing_in(node: Node3D, time: float, night: bool) -> void:
+	node.visible = false
+	for plant: Dictionary in sim.state.home.plants:
+		if sim.is_grown(plant) and "nectar" in sim.content.plants.get(plant.id, {}).get("tags", []) and things.has(int(plant.uid)):
+			node.visible = true
+			node.position = things[int(plant.uid)].position + Vector3(0, ShorePlants.PERCH.get(plant.id, 1.0), 0)
+			break
+	for i in 2:
+		var bird: Node3D = node.get_child(0).get_child(i)
+		BirdModels.idle(bird, time * 1.7 + i * 2.1, not night, 0.185)
+		var loud := 0.0 if night else maxf(0.0, sin(time * 0.5)) * maxf(0.0, sin(time * 9.0 + i * PI))
+		if not night:
+			bird.get_node("head").rotation.x = -0.45 * loud
+		bird.get_node("wing_l").rotation.z = -0.5 * loud
+		bird.get_node("wing_r").rotation.z = 0.5 * loud
+
+
+## By day it is asleep just inside its door. In the evening it stands outside and goes over everything that went wrong.
+func _commute(node: Node3D, time: float, watcher: Vector3, night: bool) -> void:
+	for item: Dictionary in sim.state.home.items:
+		if item.id != "burrow_box" or not things.has(int(item.uid)):
+			continue
+		var turned := Basis(Vector3.UP, -int(item.turn) * PI * 0.5)
+		var front := Sim.tile_of(item) + Vector2i(roundi((turned * Vector3.BACK).x), roundi((turned * Vector3.BACK).z))
+		var room := sim.terrace_of(front) == sim.terrace_of(Sim.tile_of(item)) and sim.item_at(front).is_empty() and sim.plant_at(front).is_empty()
+		var goal: Vector3 = things[int(item.uid)].position + turned * Vector3(0, 0, 0.86 if night and room else 0.40)
+		goal = Shore.out_of_the_way(goal, watcher) if night else goal
+		node.position = goal if node.position == Vector3.ZERO or _moved_house(node, goal) else node.position.move_toward(goal, 0.02)
+		node.rotation.y = turned.get_euler().y
+		var bird: Node3D = node.get_child(0)
+		BirdModels.idle(bird, time, night)
+		BirdModels.complain(bird, time, smoothstep(0.80, 1.0, sin(time * 0.45)) if night else 0.0)
+		bird.position.x = 0.0
+		if not night:
+			bird.get_node("head").rotation.x = 0.55
+		return
+
+
+## Whether it has been picked up and put somewhere else altogether, rather than having walked.
+static func _moved_house(node: Node3D, goal: Vector3) -> bool:
+	return node.position.distance_to(goal) > 1.6
+
+
 ## Where the flying fox holds on: the end of the bar at one end of the washing line.
 func _roost() -> Transform3D:
 	for item: Dictionary in sim.state.home.items:
 		if item.id == "washing_line" and things.has(int(item.uid)):
 			var line: Node3D = things[int(item.uid)]
 			return line.transform * Transform3D(Basis(), Vector3(1.38, 1.557, 0.21))
+	for item: Dictionary in sim.state.home.items:
+		if item.id == "arbour" and things.has(int(item.uid)):
+			return things[int(item.uid)].transform * Transform3D(Basis(), Vector3(0.72, 1.93, 0.28))
 	return Transform3D(Basis(), Vector3(0, -99, 0))
 
 
@@ -462,6 +535,8 @@ func animal_middle(id: String) -> Vector3:
 	var node: Node3D = animals[id]
 	if id == "flying_fox":
 		return node.global_transform * Vector3(0, -0.4, 0)
+	if id == "honeyeater":
+		return node.global_transform * Vector3(0, 0.12, 0)
 	return node.global_transform * (Vector3(0, 0.3, 0) if node.get_child_count() == 1 or id == "crablets" else node.get_child(0).position)
 
 
@@ -489,7 +564,7 @@ func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_movi
 				var looking := watcher.distance_to(node.position) < 1.8
 				node.get_child(0).get_node("throat").scale = Vector3.ONE * (0.6 if looking or not night else 1.0 + 0.9 * maxf(0.0, sin(time * 3.0)))
 			"hawk_moths":
-				node.position = _find("lamp")
+				node.position = _find("lamp") if _lantern().is_empty() else things[int(_lantern().uid)].position
 				for i in node.get_child_count():
 					var moth: Node3D = node.get_child(i)
 					if night:
@@ -509,5 +584,12 @@ func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_movi
 			"flying_fox":
 				node.transform = _roost()
 				CreatureModels.hang(node.get_child(0), time, night)
+			"gull":
+				node.position = _perch()
+				BirdModels.idle(node.get_child(0), time, not night, 0.39)
+			"honeyeater":
+				_sing_in(node, time, night)
+			"penguin":
+				_commute(node, time, watcher, night)
 	if bartle:
 		bartle.step(dt, false)

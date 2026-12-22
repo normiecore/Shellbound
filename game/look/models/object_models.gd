@@ -19,6 +19,14 @@ const SEATS := {
 	"flat_stone": [Vector3(0, -0.09, 0), 0.0, "floor"],
 }
 
+static func seat(id: String) -> Array:
+	return SEATS[id] if SEATS.has(id) else BuildModels.SEATS[id]
+
+
+static func drawing(id: String) -> Callable:
+	return Callable(BuildModels if BuildModels.has(id) else ObjectModels, "_" + id)
+
+
 static var _made := {}
 static var _pieces := {}
 
@@ -26,7 +34,7 @@ static var _pieces := {}
 static func get_mesh(id: String) -> ArrayMesh:
 	if not _made.has(id):
 		var m := MeshKit.new(hash(id) % 1000)
-		var draw := Callable(ObjectModels, "_" + id)
+		var draw := drawing(id)
 		if draw.is_valid():
 			draw.call(m)
 		else:
@@ -42,7 +50,7 @@ static func pieces(id: String) -> Array:
 	if not _pieces.has(id):
 		var m := MeshKit.new(hash(id) % 1000)
 		m.part(0, "set")
-		var draw := Callable(ObjectModels, "_" + id)
+		var draw := drawing(id)
 		if draw.is_valid():
 			draw.call(m)
 		else:
@@ -53,7 +61,7 @@ static func pieces(id: String) -> Array:
 
 ## Where the light is, for things that give light. Vector3.INF if it gives none.
 static func lamp_point(id: String) -> Vector3:
-	return {"lantern": Vector3(0.18, 1.12, 0), "tarp_shelter": Vector3(0, 1.35, 0.35), "fire_ring": Vector3(0, 0.35, 0)}.get(id, Vector3.INF)
+	return {"lantern": Vector3(0.18, 1.12, 0), "tarp_shelter": Vector3(0, 1.35, 0.35), "fire_ring": Vector3(0, 0.35, 0), "hut": Vector3(0.78, 1.05, 1.5), "cottage": Vector3(0.65, 1.05, 1.6)}.get(id, Vector3.INF)
 
 
 const PEGS := 4
@@ -75,6 +83,8 @@ static func touch_points(id: String) -> Array[Vector3]:
 		for i in PEGS:
 			out.append(peg(i) - Vector3(0, 0.32, 0))
 		return out
+	if BuildModels.DOORS.has(id):  # The door, the window and the roof.
+		return [BuildModels.DOORS[id] + Vector3(0, 0.7, 0), BuildModels.PANES[id][0][0], Vector3(0, height(id) * 0.7, 0)]
 	return [Vector3(0, height(id) * 0.5, 0)]
 
 
@@ -86,7 +96,7 @@ static func shown_as(id: String, on: bool) -> String:
 static func height(id: String) -> float:
 	return {"tarp_shelter": 2.1, "lantern": 1.3, "washing_line": 1.7, "pot": 0.5, "hammock": 1.0, "bench": 0.6, "table": 0.6,
 		"fence": 0.6, "water_bowl": 0.35, "fire_ring": 0.95, "sewing_basket": 0.45,
-		"crab_nook": 0.62, "shell_smooth": 0.45, "shell_ridged": 0.45}.get(id, 0.15)
+		"crab_nook": 0.62, "shell_smooth": 0.45, "shell_ridged": 0.45}.get(id, BuildModels.HEIGHT.get(id, 0.15))
 
 
 static func _tarp_shelter(m: MeshKit) -> void:

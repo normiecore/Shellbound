@@ -34,6 +34,11 @@ func build() -> void:
 		shores[id] = shore
 
 
+## The angle a landing is first seen from. The headland is seen from the sea side, because everything on it stands on a slope.
+func shot() -> String:
+	return "cliff" if game.sim.state.crab.place in ["sounding_caves", "grass_shoulder"] else "shore"
+
+
 func land() -> Shore:
 	return shores[game.sim.state.crab.place]
 
@@ -78,7 +83,7 @@ func step(dt: float) -> void:
 			_walk_in()
 		elif game.sim.walked_in != "" and y >= 0:
 			game.sim.walk_out()
-			game.view.reframe("shore")
+			game.view.reframe(shot())
 	if riding:
 		game.person.global_position = game.crab.on_claw(STAND)
 		game.person.global_rotation = Vector3(0, game.crab.yaw(), 0)
@@ -399,12 +404,21 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		game.walker.go([there.pickup_tile(pick)] as Array[Vector2i], true, _take.bind(there, pick))
 		return
 	# He waits beside what he is pointing out, and must not be in its way.
-	if game.nipper.touched_by(at) and not (secret and _secret_gap(secret, at) < game.screen_gap(game.nipper.head(), at)):
+	var about := _secret_gap(secret, at) if secret else INF
+	for who: String in shore.people:
+		about = minf(about, game.screen_gap(shore.people[who].global_position + Vector3(0, 0.8, 0), at))
+	for p: Array in game.stories.points(shore):
+		about = minf(about, game.screen_gap(p[1], at))
+	if game.nipper.touched_by(at) and about >= game.screen_gap(game.nipper.head(), at):
 		game.nipper.ask()
 		return
 	for who: String in shore.people:
 		if game.screen_gap(shore.people[who].global_position + Vector3(0, 0.8, 0), at) < game.REACH * 1.2:
-			game.walker.go([shore.spot(who)] as Array[Vector2i], true, func() -> void: talk_to_bartle([]))
+			game.walker.go([shore.spot(who)] as Array[Vector2i], true, func() -> void:
+				if who == "bartle":
+					talk_to_bartle([])
+				elif game.shore:
+					game.stories.talk(who))
 			return
 	for area: Shore in shore.parts():
 		for id: String in area.animals:
@@ -417,6 +431,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 				return
 	if secret:
 		game.walker.go([secret.spot("secret")] as Array[Vector2i], true, _find.bind(secret))
+		return
+	if game.stories.tap_ashore(at):
 		return
 	if game.chill.tap(at, origin, ray):
 		return
@@ -539,7 +555,8 @@ func _found(id: String, area: Shore) -> void:
 	game.hud.open_talk("", game.words.teapot if id == "s_teapot" else game.words.secrets[id], func() -> void:
 		game.hud.close()
 		game.hud.bump()
-		game.nipper.later(game.words.nipper["teapot" if id == "s_teapot" else id]))
+		game.nipper.later(game.words.nipper["teapot" if id == "s_teapot" else id])
+		game.stories.after(id))
 
 
 func talk_to_bartle(at_home: Array) -> void:
