@@ -38,8 +38,8 @@ func _ready() -> void:
 	add_child(_root)
 	var g := GradientTexture2D.new()
 	g.gradient = Gradient.new()
-	g.gradient.offsets = [0.0, 0.35, 1.0]
-	g.gradient.colors = [Color(NIGHT, 0.0), Color(NIGHT, 0.50), Color(NIGHT, 0.80)]
+	g.gradient.offsets = [0.0, 0.32, 1.0]
+	g.gradient.colors = [Color(NIGHT, 0.0), Color(NIGHT, 0.60), Color(NIGHT, 0.80)]
 	g.fill_to = Vector2(0, 1)
 	g.width = 4
 	g.height = 128
@@ -103,7 +103,7 @@ func _process(dt: float) -> void:
 	_said.modulate.a = move_toward(_said.modulate.a, float(_said_left > 0.0 and _sheet == null), dt * 3.0)
 	_said.size = Vector2(size.x - 52, 78)
 	_said.position = Vector2(26, size.y - _safe.y - 176 - (Cloth.TALL - 90) * cloth.out)
-	var tall := 210.0 + (Cloth.TALL - 60) * cloth.out if _sheet == null else maxf(300.0, _sheet.size.y + _safe.y + 130.0)
+	var tall := 256.0 + (Cloth.TALL - 60) * cloth.out if _sheet == null else maxf(300.0, _sheet.size.y + _safe.y + 130.0)
 	_foot.position = Vector2(0, size.y - tall)
 	_foot.size = Vector2(size.x, tall)
 	_foot.modulate.a = move_toward(_foot.modulate.a, 1.0 if _sheet else _said.modulate.a, dt * 4.0)

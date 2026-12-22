@@ -138,6 +138,8 @@ func lift(job: Dictionary, node: Node3D) -> void:
 	carrying = job
 	job.node = node
 	job.at = node.position
+	job.from = finger
+	job.off = node.position - _point_over_ground(finger - Vector2(0, ABOVE))
 	job.last = node.position
 	job.swing = Vector3.ZERO
 	job.up = 0.0
@@ -203,6 +205,9 @@ func _carry(dt: float) -> void:
 		_carry_gift(dt)
 		return
 	var hang := _point_over_ground(finger - Vector2(0, ABOVE))
+	if job.how == "move":  # It starts where it stood, and comes to the finger as the finger moves.
+		job.moved = maxf(job.get("moved", 0.0), finger.distance_to(job.from))
+		hang += job.off * (1.0 - smoothstep(10.0, 90.0, job.moved))
 	var half := Vector2(_size_of(job) - Vector2i.ONE) * 0.5
 	var best: Variant = null
 	var score := INF

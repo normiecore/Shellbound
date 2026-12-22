@@ -171,5 +171,33 @@ func back() -> void:
 	await wait(0.5)
 	_on = true
 	_every = 0.4
+	if OS.has_environment("NIGHT"):
+		main.light_override = "night"
 	main.skip(8.0)
 	await wait(6.0)
+
+
+## Held and let go, then dragged right across the garden.
+func lift() -> void:
+	_every = 0.15
+	var at := on_screen(thing("bench").global_position + Vector3(0, 0.3, 0))
+	touch(at, true)
+	await wait(0.7)
+	touch(at, false)
+	await wait(0.8)
+	at = on_screen(thing("bench").global_position + Vector3(0, 0.3, 0))
+	touch(at, true)
+	await wait(0.4)
+	await slide(at, at + Vector2(-20, 130), 1.2)
+	await wait(0.3)
+	touch(at + Vector2(-20, 130), false)
+	await wait(0.7)
+
+
+## A yes that it acts on at once.
+func leave() -> void:
+	main.sim.state.crab.rest_until_utc = 0.0
+	main.sim.state.steps_seen.erase("nudged")
+	await answer()
+	_every = 0.6
+	await wait(4.0)

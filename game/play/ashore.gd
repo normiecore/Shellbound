@@ -5,7 +5,7 @@ extends Node
 
 const CLAW_X := 3.6  ## Where the claw comes down, measured from the crab's middle.
 const CLAW_Z := 13.2
-const HIGH := Vector3(-4.6, 7.2, 9.6)  ## The claw held up to the front of the garden, in metres, as the crab faces.
+const HIGH := Vector3(-6.6, 7.3, 5.8)  ## The claw held up to the front of the garden, in metres, as the crab faces.
 const STAND := Vector3(0, 0.62, 1.15)  ## Where the player stands on the claw, in the claw's own space.
 const SEEN_FROM := 95.0  ## A beach is drawn when the crab is this near.
 

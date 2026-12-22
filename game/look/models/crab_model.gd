@@ -186,7 +186,7 @@ func _build_head() -> void:
 			var a := v * PI * 0.5
 			return Vector3(sin(a) * cos(u * TAU) * 0.68, cos(a) * 0.68, sin(a) * sin(u * TAU) * 0.72), Color("e38a5e"), true)
 		_lids.append(_look.put(lid, eye))
-		_lids[-1].scale = Vector3.ONE * 1.09
+		_lids[-1].scale = Vector3.ONE * 1.16
 
 
 func _build_claw(s: float, size: float) -> void:
@@ -370,7 +370,7 @@ func _pose_eyes(dt: float, here: Transform3D, ease_to: Callable) -> void:
 		q = Basis(Vector3.UP, -turned) * q
 		_pupils[i].position = Vector3(clampf(q.x, -0.8, 0.8), clampf(q.y, -0.7, 0.7), maxf(q.z, 0.25)).normalized() * 0.27
 		_pupils[i].rotation = Vector3(-asin(clampf(q.y, -0.7, 0.7)), asin(clampf(q.x, -0.8, 0.8)), 0)
-		var shut := 1.0 if _blink < 0.0 or _tuck > 0.5 else (0.62 if happy > 0.0 else (0.5 if drowsy else 0.0))
+		var shut := 1.0 if _blink < 0.0 or _tuck > 0.5 else (0.62 if happy > 0.0 else (0.5 if drowsy and i != wander else 0.0))
 		if slow_blink > 0.0:
 			shut = maxf(shut, smoothstep(0.0, 0.45, slow_blink) * smoothstep(1.5, 1.05, slow_blink))
 		_lids[i].visible = shut > 0.0
@@ -396,8 +396,8 @@ func _pose_limbs(here: Transform3D) -> void:
 		var wrist := body * Vector3(s * (2.8 - 1.5 * _tuck), 1.7 + 0.3 * i + sin(_time * 0.8 + i * 1.7) * 0.16, 6.7 + swing - _tuck * 1.6)
 		var tip := body * Vector3(s * (1.7 - _tuck), 1.5 + 0.2 * sin(_time * 0.8 + i), 10.0)
 		if i == tap_side and tap_claw > 0.0:
-			wrist += Vector3(0, 3.4, -0.4) * tap_claw
-			tip += Vector3(0, 6.0, -2.0) * tap_claw
+			wrist += Vector3(0, 5.6, -1.4) * tap_claw
+			tip += Vector3(0, 10.2, -3.4) * tap_claw
 		if i == 0 and offer > 0.0:
 			wrist = wrist.lerp(offer_at + (shoulder - offer_at).normalized() * 3.6 + Vector3(0, 0.9, 0), offer)
 			tip = tip.lerp(offer_at, offer)

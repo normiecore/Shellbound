@@ -5,7 +5,7 @@
   "water": "That seedling looks thirsty. Touch it.",
   "ashore": "%s has stopped at a beach. Touch the sand to go down.",
   "gather": "Touch anything lying about to pick it up.",
-  "climb": "Drag round until you can see %s, then touch it to climb back up.",
+  "climb": "Touch %s when you want to climb back up.",
   "turn": "Drag to look around. Two fingers come closer or step back.",
   "make": "You have enough in your satchel to make something.",
   "plant": "There is a seed in your satchel. Pull it up and set it down.",

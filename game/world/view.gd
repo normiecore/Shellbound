@@ -13,7 +13,7 @@ const SHOTS := {
 	"close": {"yaw": -0.42, "pitch": 0.42, "distance": 6.5, "fov": 40.0, "lift": 0.0},
 	"claw": {"yaw": -0.95, "pitch": 0.20, "distance": 25.0, "fov": 46.0, "lift": 0.0},
 	"prow": {"yaw": PI, "pitch": 0.20, "distance": 9.5, "fov": 58.0, "lift": 2.6},
-	"shore": {"yaw": 1.0, "pitch": 0.46, "distance": 17.0, "fov": 46.0, "lift": 1.2},
+	"shore": {"yaw": 2.95, "pitch": 0.40, "distance": 18.0, "fov": 48.0, "lift": 1.7},
 }
 ## How far each scene lets the player go: nearest and furthest zoom, lowest and highest angle, and how far to slide.
 const LIMITS := {
