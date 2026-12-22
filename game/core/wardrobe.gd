@@ -1,0 +1,243 @@
+class_name Wardrobe
+extends RefCounted
+## The rules for clothes. A garment is worn, on a washing line, or in the sewing basket, and is never lost.
+## Saved in state.wardrobe as {items: [{uid, id, dye, at, line_uid, peg, hung_utc, worn_utc}], next_uid}.
+
+const PEGS := 4
+const SLOTS := ["head", "body", "neck"]
+const SUN_DRIED := 3600.0  ## Hung this long, a thing is warm from the sun for the rest of the visit.
+
+static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/clothes.json"))
+static var _garments := {}
+
+
+static func garments() -> Dictionary:
+	if _garments.is_empty():
+		for g: Dictionary in _data.garments:
+			_garments[g.id] = g
+	return _garments
+
+
+## What is known about a garment. One from a newer version of the game is treated as a plain shirt.
+static func about(id: String) -> Dictionary:
+	return garments().get(id, {"id": id, "name": "Something new", "slot": "body", "base": "d8cdb0"})
+
+
+static func dyes() -> Dictionary:
+	return _data.dyes
+
+
+# --- What there is ----------------------------------------------------------------------------------------------------
+
+
+## Gives every home a wardrobe: what the player has always had on, two things on the line, and a sewing basket.
+static func ensure(sim: Sim, now: float) -> void:
+	if sim.state.has("wardrobe"):
+		return
+	sim.state.wardrobe = {"items": [], "next_uid": 1}
+	for id: String in _data.worn_at_first:
+		_add(sim, id, now).merge({"at": "worn", "worn_utc": now, "given": true}, true)
+	# They wait for a line, if there is none up yet.
+	for i in _data.on_the_line_at_first.size():
+		_add(sim, _data.on_the_line_at_first[i], now).merge({"peg": 1 + i, "given": true}, true)
+	for item: Dictionary in sim.state.home.items:
+		if item.id == "washing_line":
+			line_placed(sim, int(item.uid), now - SUN_DRIED * 2.0)
+			break
+	if sim.stored_count("sewing_basket") == 0 and not sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "sewing_basket"):
+		sim.state.bag.stored_items.push_front({"id": "sewing_basket", "from_place": "long_sand", "skin": null, "memory": "here_before"})
+	sim.dirty = true
+
+
+static func _add(sim: Sim, id: String, _now: float) -> Dictionary:
+	var w: Dictionary = sim.state.wardrobe
+	var item := {"uid": int(w.next_uid), "id": id, "dye": null, "at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null}
+	w.next_uid = int(w.next_uid) + 1
+	w.items.append(item)
+	return item
+
+
+static func items(sim: Sim) -> Array:
+	return sim.state.get("wardrobe", {}).get("items", [])
+
+
+static func by_uid(sim: Sim, uid: int) -> Dictionary:
+	for item: Dictionary in items(sim):
+		if int(item.uid) == uid:
+			return item
+	return {}
+
+
+## What is worn, by slot.
+static func worn(sim: Sim) -> Dictionary:
+	var out := {}
+	for item: Dictionary in items(sim):
+		if item.at == "worn":
+			out[about(item.id).slot] = item
+	return out
+
+
+## What hangs on a line, by peg.
+static func on_line(sim: Sim, line_uid: int) -> Dictionary:
+	var out := {}
+	for item: Dictionary in items(sim):
+		if item.at == "line" and int(item.line_uid) == line_uid:
+			out[int(item.peg)] = item
+	return out
+
+
+static func in_basket(sim: Sim) -> Array:
+	return items(sim).filter(func(i: Dictionary) -> bool: return i.at == "basket")
+
+
+## How a garment is drawn: enough to tell two different ones apart, and the same for two alike.
+static func look_of(item: Dictionary) -> Dictionary:
+	return {"id": item.id, "dye": item.dye if item.dye != null else "", "petals": item.get("petals", [])}
+
+
+# --- Wearing and hanging ----------------------------------------------------------------------------------------------
+
+
+## Puts something on. What was there before goes to its peg, or into the basket. Returns whether it is warm from the sun.
+static func wear(sim: Sim, uid: int, now: float) -> bool:
+	var item := by_uid(sim, uid)
+	if item.is_empty() or item.at == "worn":
+		return false
+	var before: Dictionary = worn(sim).get(about(item.id).slot, {})
+	var sunny: bool = item.at == "line" and item.hung_utc != null and now - float(item.hung_utc) >= SUN_DRIED
+	if not before.is_empty():
+		before.merge({"at": item.at, "line_uid": item.line_uid if item.at == "line" else null, "peg": item.peg if item.at == "line" else null,
+			"hung_utc": now if item.at == "line" else null, "worn_utc": null, "sunny": null}, true)
+	item.merge({"at": "worn", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": now,
+		"sunny": int(sim.state.visit.number) if sunny else null}, true)
+	sim.mark_seen("dressed")
+	sim.dirty = true
+	return sunny
+
+
+## The thing put on last is the first to come off.
+static func last_on(sim: Sim) -> Dictionary:
+	var best := {}
+	for slot: String in SLOTS:
+		var item: Dictionary = worn(sim).get(slot, {})
+		if not item.is_empty() and (best.is_empty() or float(item.worn_utc) >= float(best.worn_utc)):
+			best = item
+	return best
+
+
+## Hangs what was put on last on an empty peg. Returns it, or nothing if there is nothing left to take off.
+static func hang(sim: Sim, line_uid: int, peg: int, now: float) -> Dictionary:
+	var item := last_on(sim)
+	if item.is_empty() or on_line(sim, line_uid).has(peg):
+		return {}
+	item.merge({"at": "line", "line_uid": line_uid, "peg": peg, "hung_utc": now, "worn_utc": null, "sunny": null}, true)
+	sim.mark_seen("hung")
+	sim.dirty = true
+	return item
+
+
+static func take_off(sim: Sim, uid: int) -> void:
+	var item := by_uid(sim, uid)
+	if not item.is_empty():
+		item.merge({"at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null, "sunny": null}, true)
+		sim.dirty = true
+
+
+## A line on its way into the satchel keeps its washing in mind: the pegs are remembered for when it goes up again.
+static func line_put_away(sim: Sim, line_uid: int) -> void:
+	for item: Dictionary in on_line(sim, line_uid).values():
+		item.merge({"at": "basket", "line_uid": null, "hung_utc": null}, true)
+
+
+static func line_placed(sim: Sim, line_uid: int, now: float) -> void:
+	for item: Dictionary in in_basket(sim):
+		if item.peg != null and not on_line(sim, line_uid).has(int(item.peg)):
+			item.merge({"at": "line", "line_uid": line_uid, "hung_utc": now}, true)
+
+
+# --- Sewing and dyeing ------------------------------------------------------------------------------------------------
+
+
+static func flowers(sim: Sim) -> Array:
+	var out: Array = sim.state.bag.gifts.keys().filter(func(id: String) -> bool:
+		return int(sim.state.bag.gifts[id]) > 0 and "flower" in sim.content.plants.get(id, {}).get("tags", []))
+	out.sort_custom(func(a: String, b: String) -> bool: return int(sim.state.bag.gifts[a]) > int(sim.state.bag.gifts[b]))
+	return out
+
+
+## What is still missing for a garment, by material.
+static func short_of(sim: Sim, id: String) -> Dictionary:
+	var out := {}
+	var cost: Dictionary = about(id).get("cost", {})
+	for what: String in cost:
+		var have := int(sim.state.bag.materials.get(what, 0))
+		if what == "flower":
+			have = 0
+			for f: String in flowers(sim):
+				have += int(sim.state.bag.gifts[f])
+		if have < int(cost[what]):
+			out[what] = int(cost[what]) - have
+	return out
+
+
+static func can_sew(sim: Sim, id: String) -> bool:
+	return about(id).has("cost") and short_of(sim, id).is_empty()
+
+
+## Makes a garment and leaves it in the basket. Returns it, or nothing.
+static func sew(sim: Sim, id: String, now: float) -> Dictionary:
+	if not can_sew(sim, id):
+		return {}
+	var cost: Dictionary = about(id).cost
+	var petals := []
+	for what: String in cost:
+		if what != "flower":
+			sim.state.bag.materials[what] = int(sim.state.bag.materials[what]) - int(cost[what])
+			continue
+		while petals.size() < int(cost.flower):
+			# One of each kind while there are different ones.
+			var from := flowers(sim)
+			var fresh := from.filter(func(f: String) -> bool: return f not in petals)
+			var f: String = fresh[0] if not fresh.is_empty() else from[0]
+			petals.append(f)
+			sim.give_away(f)
+	var item := _add(sim, id, now)
+	if not petals.is_empty():
+		item.petals = petals
+	sim.mark_seen("sewed")
+	if not sim.state.events.any(func(e: Dictionary) -> bool: return e.type == "sewed" and e.id == id):
+		sim._event("sewed", id, now)
+	sim.dirty = true
+	return item
+
+
+## One picked flower or leaf gives a garment its colour. Dyeing again replaces it.
+static func dye(sim: Sim, uid: int, plant: String) -> bool:
+	var item := by_uid(sim, uid)
+	if item.is_empty() or not dyes().has(plant) or item.dye == plant or not sim.give_away(plant):
+		return false
+	item.dye = plant
+	sim.mark_seen("dyed")
+	sim.dirty = true
+	return true
+
+
+# --- Warmth -----------------------------------------------------------------------------------------------------------
+
+
+## Warm from clothes alone. Kitchen.is_hot is the other way.
+static func is_warm(sim: Sim) -> bool:
+	return worn(sim).values().any(func(i: Dictionary) -> bool:
+		return about(i.id).get("warm", false) or i.get("sunny") != null and int(i.sunny) == int(sim.state.visit.number))
+
+
+## Whether they own something warm that they did not start with.
+static func has_made_warm(sim: Sim) -> bool:
+	return items(sim).any(func(i: Dictionary) -> bool: return about(i.id).get("warm", false) and not i.get("given", false))
+
+
+static func shift(sim: Sim, by: float) -> void:
+	for item: Dictionary in items(sim):
+		for key: String in ["hung_utc", "worn_utc"]:
+			if item.get(key) != null:
+				item[key] += by

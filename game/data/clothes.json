@@ -1,0 +1,17 @@
+{
+ "note": "Clothes. Ids are permanent, because saves refer to them. cost is in materials, or flower for any picked flower. base is the colour a dye replaces.",
+ "garments": [
+  {"id": "rain_hat", "name": "Rain hat", "slot": "head", "base": "f2b632"},
+  {"id": "straw_hat", "name": "Straw hat", "slot": "head", "cost": {"fibre": 2}, "base": "e6cf8e"},
+  {"id": "woolly_hat", "name": "Woolly hat", "slot": "head", "cost": {"fibre": 3}, "warm": true, "base": "c9543f"},
+  {"id": "flower_crown", "name": "Flower crown", "slot": "head", "cost": {"flower": 2}, "base": "e58ab0"},
+  {"id": "yellow_coat", "name": "Yellow coat", "slot": "body", "base": "f2b632"},
+  {"id": "striped_shirt", "name": "Striped shirt", "slot": "body", "cost": {"fibre": 3}, "base": "4f7fa0"},
+  {"id": "patchwork_jacket", "name": "Patchwork jacket", "slot": "body", "cost": {"fibre": 6}, "warm": true, "base": "7d9a78"},
+  {"id": "dungarees", "name": "Dungarees", "slot": "body", "cost": {"fibre": 4}, "base": "557d9c"},
+  {"id": "scarf", "name": "Scarf", "slot": "neck", "cost": {"fibre": 2}, "warm": true, "base": "d9694a"}
+ ],
+ "worn_at_first": ["rain_hat", "yellow_coat"],
+ "on_the_line_at_first": ["striped_shirt", "scarf"],
+ "dyes": {"pigface": "e0679a", "sea_spinach": "5f9a58", "lilly_pilly": "b8405a", "moonflower": "f4f0e4", "taro": "9a7fae", "sea_daisy": "f0c93e", "beach_glory": "7a5cae", "ginger": "cf3b3b", "banksia": "b5603a"}
+}

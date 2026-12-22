@@ -1,0 +1,114 @@
+class_name Kitchen
+extends RefCounted
+## The rules for cooking and eating. Any mix makes something, eating only ever helps, and nobody is ever hungry.
+## Saved in state.kitchen as {dishes: {id: bowls}, recipes_utc: {id: first made}, fed_until_utc, hot_until_utc}.
+
+const MOST := 3  ## Things in the pot at once.
+const FED := 4.0 * 3600.0
+const HOT := 3600.0
+const FED_CARE := 1.0 / 3.0  ## What watering takes off when fed, instead of a quarter.
+
+static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/food.json"))
+static var _dishes := {}
+
+
+static func ensure(sim: Sim) -> void:
+	if not sim.state.has("kitchen"):
+		sim.state.kitchen = {"dishes": {}, "recipes_utc": {}, "fed_until_utc": null, "hot_until_utc": null}
+
+
+static func dishes() -> Dictionary:
+	if _dishes.is_empty():
+		for d: Dictionary in _data.dishes:
+			_dishes[d.id] = d
+	return _dishes
+
+
+static func about(id: String) -> Dictionary:
+	return dishes().get(id, dishes().pot_luck)
+
+
+static func is_edible(content: Content, id: String) -> bool:
+	return id in _data.edible or "food" in content.plants.get(id, {}).get("tags", [])
+
+
+## What the player holds that could go in the pot.
+static func larder(sim: Sim) -> Array:
+	return sim.state.bag.gifts.keys().filter(func(id: String) -> bool: return int(sim.state.bag.gifts[id]) > 0 and is_edible(sim.content, id))
+
+
+static func dish_from(what: Array) -> String:
+	var kinds := {}
+	for id: String in what:
+		kinds[id] = true
+	var in_pot := kinds.keys()
+	in_pot.sort()
+	for id: String in dishes():
+		if dishes()[id].from == in_pot:
+			return id
+	return "pot_luck"
+
+
+## Cooks one to three things. Returns the dish, or "" if they are not all there.
+static func cook(sim: Sim, what: Array, now: float) -> String:
+	if what.is_empty() or what.size() > MOST:
+		return ""
+	for id: String in what:
+		if not is_edible(sim.content, id) or int(sim.state.bag.gifts.get(id, 0)) < what.count(id):
+			return ""
+	for id: String in what:
+		sim.give_away(id)
+	var k: Dictionary = sim.state.kitchen
+	var dish := dish_from(what)
+	k.dishes[dish] = int(k.dishes.get(dish, 0)) + what.size()
+	if not k.recipes_utc.has(dish):
+		k.recipes_utc[dish] = now
+		sim._event("cooked", dish, now)
+	sim.mark_seen("cooked")
+	sim.dirty = true
+	return dish
+
+
+static func bowls(sim: Sim, dish: String) -> int:
+	return int(sim.state.kitchen.dishes.get(dish, 0))
+
+
+## One bowl leaves the satchel, for a mouth, a table or the crab.
+static func take_bowl(sim: Sim, dish: String) -> bool:
+	var left := bowls(sim, dish) - 1
+	if left < 0:
+		return false
+	if left == 0:
+		sim.state.kitchen.dishes.erase(dish)
+	else:
+		sim.state.kitchen.dishes[dish] = left
+	sim.dirty = true
+	return true
+
+
+static func give_bowl(sim: Sim, dish: String) -> void:
+	sim.state.kitchen.dishes[dish] = bowls(sim, dish) + 1
+	sim.dirty = true
+
+
+static func eaten(sim: Sim, now: float) -> void:
+	sim.state.kitchen.fed_until_utc = now + FED
+	sim.state.kitchen.hot_until_utc = now + HOT
+	sim.mark_seen("ate")
+	sim.dirty = true
+
+
+static func is_fed(sim: Sim, now: float) -> bool:
+	var until: Variant = sim.state.get("kitchen", {}).get("fed_until_utc")
+	return until != null and now < float(until)
+
+
+static func is_hot(sim: Sim, now: float) -> bool:
+	var until: Variant = sim.state.get("kitchen", {}).get("hot_until_utc")
+	return until != null and now < float(until)
+
+
+static func shift(sim: Sim, by: float) -> void:
+	for key: String in ["fed_until_utc", "hot_until_utc"]:
+		if sim.state.get("kitchen", {}).get(key) != null:
+			sim.state.kitchen[key] += by
