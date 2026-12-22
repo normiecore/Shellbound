@@ -11,6 +11,7 @@
   "creature_step_min_hours": 8,
   "creature_steps": ["passing", "visiting", "settled"],
   "crab_own_stay_hours": [20, 44],
+  "first_visit": {"walk_minutes": 1.5, "rest_minutes": 2, "sprout_seconds": 60},
   "crab_walk_minutes": 3,
   "crab_rest_minutes": 20,
   "crab_moves_while_away_max": 3,

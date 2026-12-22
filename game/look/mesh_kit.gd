@@ -19,10 +19,102 @@ var sway := 0.0
 var keep_shape := false  ## Round enough already, or drawn far away: the improved copy only adds stored light.
 var glow := 0.0
 var rng := RandomNumberGenerator.new()
+var _marks := []  ## Where each part begins: first point, order, how.
 
 
 func _init(seed_value := 1) -> void:
 	rng.seed = seed_value
+
+
+## What is drawn from here on goes in as step `order` when the thing is put together, in the manner of `how`.
+func part(order: int, how: String) -> void:
+	_marks.append([points.size(), order, how])
+
+
+## The finished mesh cut into the parts marked while drawing, in order: {how, mesh, box}. The improved copy has other
+## points than this one, so each separate lump of it goes to the part whose lump has nearly the same bounds.
+func split() -> Array:
+	var whole := mesh()
+	var a := whole.surface_get_arrays(0)
+	var mine := _lumps(points, indices)
+	var theirs := _lumps(a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_INDEX])
+	for lump: Dictionary in mine:
+		for mark: Array in _marks:
+			if lump.first >= mark[0]:
+				lump.order = mark[1]
+				lump.how = mark[2]
+	var parts := {}
+	for lump: Dictionary in theirs:
+		var best := INF
+		var home := {}
+		for other: Dictionary in mine:
+			var off: float = lump.box.position.distance_to(other.box.position) + lump.box.end.distance_to(other.box.end)
+			if off < best:
+				best = off
+				home = other
+		if not parts.has(home.order):
+			parts[home.order] = {"how": home.how, "triangles": PackedInt32Array(), "box": lump.box}
+		parts[home.order].triangles.append_array(lump.triangles)
+		parts[home.order].box = parts[home.order].box.merge(lump.box)
+	var orders := parts.keys()
+	orders.sort()
+	return orders.map(func(order: int) -> Dictionary:
+		var each: Dictionary = parts[order]
+		return {"how": each.how, "box": each.box, "mesh": _only(a, each.triangles)})
+
+
+## The separate lumps of a mesh: triangles joined through points at the same place.
+static func _lumps(p: PackedVector3Array, tris: PackedInt32Array) -> Array:
+	var places := {}
+	var at := PackedInt32Array()
+	at.resize(p.size())
+	for i in p.size():
+		at[i] = places.get_or_add(Vector3i((p[i] * 2000.0).round()), places.size())
+	var root := PackedInt32Array(range(places.size()))
+	for i in range(0, tris.size(), 3):
+		var one := _top(root, at[tris[i]])
+		for j: int in [1, 2]:
+			root[_top(root, at[tris[i + j]])] = one
+	var out := {}
+	for i in range(0, tris.size(), 3):
+		var r := _top(root, at[tris[i]])
+		if not out.has(r):
+			out[r] = {"first": tris[i], "box": AABB(p[tris[i]], Vector3.ZERO), "triangles": PackedInt32Array()}
+		for j in 3:
+			out[r].triangles.append(tris[i + j])
+			out[r].box = out[r].box.expand(p[tris[i + j]])
+	return out.values()
+
+
+static func _top(root: PackedInt32Array, i: int) -> int:
+	while root[i] != i:
+		i = root[i]
+	return i
+
+
+## The same mesh with only some of its triangles, and only the points they use.
+static func _only(a: Array, tris: PackedInt32Array) -> ArrayMesh:
+	var new_of := {}
+	var keep := PackedInt32Array()
+	var out_tris := PackedInt32Array()
+	for i in tris:
+		if not new_of.has(i):
+			new_of[i] = keep.size()
+			keep.append(i)
+		out_tris.append(new_of[i])
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	for kind: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV2]:
+		var from: Variant = a[kind]
+		var to: Variant = from.duplicate()
+		to.resize(keep.size())
+		for i in keep.size():
+			to[i] = from[keep[i]]
+		out[kind] = to
+	out[Mesh.ARRAY_INDEX] = out_tris
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+	return m
 
 
 ## A sheet bent into any shape. `shape` takes (u, v) and gives a point. `color` is a Color, or takes (u, v, point).

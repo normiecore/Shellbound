@@ -196,6 +196,29 @@ func _name_places(dt: float) -> void:
 # --- Coming and going ---------------------------------------------------------------------------------------------
 
 
+## Something along the coast was touched from the garden: which place, if it was one.
+func place_at(at: Vector2) -> String:
+	for p: String in ring():
+		var low := spot(p, 0.0)
+		if game.view.is_position_behind(low) or not Landmarks.nodes[p].visible:
+			continue
+		var a: Vector2 = game.view.unproject_position(low)
+		var b: Vector2 = game.view.unproject_position(spot(p, Landmarks.TOP[p]))
+		if absf(at.x - a.x) < 44.0 and at.y < a.y + 20.0 and at.y > b.y - 24.0:
+			return p
+	return ""
+
+
+## Sit down and show it a place in one go.
+func go_and_show(p: String) -> void:
+	go(func() -> void:
+		_sweep = 0.0
+		game.view.turn = bearing(p)
+		await _wait(1.1)
+		if seated and not busy and going() == "":
+			_show(p))
+
+
 ## Walk to the front edge and sit down between its eyes.
 func go(then := Callable()) -> void:
 	game.hud.hush()
@@ -220,7 +243,7 @@ func _sit() -> void:
 	if going() == "":
 		_sweep = 3.2
 		if not game.sim.seen("nudged"):
-			game.hud.say(game.words.hints.show % game.crab_name(), 8.0)
+			game.nipper.say(game.words.steps.seat, 8.0)
 
 
 func leave(then := Callable()) -> void:
@@ -314,7 +337,7 @@ func _face_place(p: String, seconds: float) -> void:
 
 func _answer(p: String) -> void:
 	var crab: CrabModel = game.crab
-	var who: String = game.crab_name()
+	var who: String = game.sentence_name()
 	var now: float = game.clock.now()
 	if p == place():
 		crab.look_at_point(game.view.global_position, 2.6)

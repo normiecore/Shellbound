@@ -1,0 +1,237 @@
+{
+ "bag": {
+  "gifts": {},
+  "keepsakes": [],
+  "material_sources": {
+   "driftwood": "long_sand",
+   "fibre": "long_sand",
+   "stone": "long_sand"
+  },
+  "materials": {
+   "driftwood": 0,
+   "fibre": 0,
+   "stone": 0
+  },
+  "seed_sources": {
+   "pigface": "long_sand",
+   "sea_spinach": "long_sand"
+  },
+  "seeds": {
+   "pigface": 1
+  },
+  "stored_items": []
+ },
+ "choices": {},
+ "content_version": 1,
+ "crab": {
+  "arrived_utc": "2026-12-22T14:43:00Z",
+  "asked_to_stay_until_utc": null,
+  "favourite_area": "headland",
+  "gifts": 1,
+  "last_visit_utc": {
+   "long_sand": "2026-12-22T14:40:00Z",
+   "river_mouth": "2026-12-22T14:43:00Z"
+  },
+  "leaves_utc": "2026-12-24T06:40:43Z",
+  "name": "Biscuit",
+  "next_place": "long_sand",
+  "nudged_this_stop": false,
+  "nudges": {},
+  "place": "river_mouth",
+  "rest_until_utc": "2026-12-22T15:03:00Z",
+  "scratches": 0,
+  "seed": 30632,
+  "state": "resting",
+  "stay_asked_this_stop": false,
+  "walk_started_utc": null,
+  "walks": 1,
+  "whims": {
+   "long_sand": 1.31771767139435
+  }
+ },
+ "created_utc": "2026-12-22T14:33:20Z",
+ "creatures": {
+  "crablets": {
+   "home_uid": null,
+   "since_utc": "2026-12-22T14:36:40Z",
+   "step": "passing"
+  }
+ },
+ "events": [
+  {
+   "id": "pigface",
+   "t": "2026-12-22T14:35:35Z",
+   "type": "grown"
+  },
+  {
+   "id": "crablets",
+   "t": "2026-12-22T14:36:40Z",
+   "type": "creature_passing"
+  },
+  {
+   "id": "tarp_shelter",
+   "t": "2026-12-22T14:38:30Z",
+   "type": "made"
+  },
+  {
+   "id": "lantern",
+   "t": "2026-12-22T14:38:40Z",
+   "type": "made"
+  },
+  {
+   "id": "river_mouth",
+   "t": "2026-12-22T14:43:00Z",
+   "type": "place"
+  }
+ ],
+ "home": {
+  "items": [
+   {
+    "from_place": "long_sand",
+    "id": "tarp_shelter",
+    "memory": null,
+    "placed_at": "long_sand",
+    "placed_utc": "2026-12-22T14:38:30Z",
+    "skin": null,
+    "tile": [
+     0,
+     0
+    ],
+    "turn": 0,
+    "uid": 2
+   },
+   {
+    "from_place": "long_sand",
+    "id": "lantern",
+    "memory": null,
+    "placed_at": "long_sand",
+    "placed_utc": "2026-12-22T14:38:40Z",
+    "skin": null,
+    "tile": [
+     4,
+     4
+    ],
+    "turn": 0,
+    "uid": 3
+   }
+  ],
+  "next_uid": 6,
+  "plants": [
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": "2026-12-23T02:36:40Z",
+    "id": "pigface",
+    "planted_utc": "2026-12-22T14:33:20Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     2,
+     3
+    ],
+    "uid": 1
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": null,
+    "id": "pigface",
+    "planted_utc": "2026-12-22T14:38:50Z",
+    "stage": 0,
+    "stage_ready_utc": "2026-12-22T16:38:50Z",
+    "tile": [
+     5,
+     0
+    ],
+    "uid": 4
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": null,
+    "id": "sea_spinach",
+    "planted_utc": "2026-12-22T14:38:50Z",
+    "stage": 0,
+    "stage_ready_utc": "2026-12-22T19:38:50Z",
+    "tile": [
+     5,
+     1
+    ],
+    "uid": 5
+   }
+  ],
+  "terraces": [
+   "terrace_1"
+  ]
+ },
+ "home_snapshots": [],
+ "last_seen_utc": "2026-12-22T14:52:18Z",
+ "people": {},
+ "places": {
+  "long_sand": {
+   "refills_utc": "2026-12-23T10:36:50Z",
+   "spots": [
+    {
+     "kind": "driftwood",
+     "taken": true
+    },
+    {
+     "kind": "driftwood",
+     "taken": true
+    },
+    {
+     "kind": "stone",
+     "taken": true
+    },
+    {
+     "kind": "fibre",
+     "taken": true
+    },
+    {
+     "kind": "seed:sea_spinach",
+     "taken": true
+    },
+    {
+     "kind": "driftwood",
+     "taken": true
+    },
+    {
+     "kind": "driftwood",
+     "taken": true
+    },
+    {
+     "kind": "fibre",
+     "taken": true
+    },
+    {
+     "kind": "seed:pigface",
+     "taken": true
+    }
+   ],
+   "visits": 1
+  }
+ },
+ "player": {
+  "look": "look_01"
+ },
+ "save_id": "c7bf4add539d5d08",
+ "save_version": 1,
+ "secrets": [],
+ "steps_seen": [
+  "water",
+  "picked",
+  "met",
+  "turned",
+  "satchel",
+  "shore",
+  "made",
+  "planted",
+  "nudged"
+ ],
+ "visit": {
+  "creature_stepped": true,
+  "number": 1,
+  "started_utc": "2026-12-22T14:33:20Z"
+ },
+ "wonders": {}
+}

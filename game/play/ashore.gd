@@ -16,6 +16,8 @@ var riding := false
 var _run := 0  ## Goes up when a trip is cut short, so an old one knows to stop.
 var _down := 0.0  ## How far the claw has come down, 0 to 1.
 var _dressed := ""
+var _left := 0  ## Things still lying about.
+var _lying := 0.0  ## Seconds since one was picked up.
 
 
 func _init(main: Node) -> void:
@@ -51,6 +53,10 @@ func step(dt: float) -> void:
 	if not game.sim.is_walking() and _dressed != game.sim.state.crab.place:
 		dress()
 	if land().visible:
+		var left := Guide.left_lying(game.sim, land().place) if game.shore else 0
+		_lying = _lying + dt if left == _left else 0.0
+		_left = left
+		land().glimmer(game.time(), _lying if left > 0 else 0.0)
 		land().animate(game.time(), dt, game.person.position if game.shore else Vector3(99, 0, 99))
 	if riding:
 		game.person.global_position = game.crab.on_claw(STAND)
@@ -94,7 +100,7 @@ func can_go() -> bool:
 
 func go_down() -> void:
 	if not can_go():
-		game.hud.say("Wait until it stops." if not game.sim.is_walking() else "%s is walking. You can go ashore when it stops." % game.crab_name())
+		game.hud.say("%s is still walking. You can go ashore when it stops." % game.sentence_name())
 		return
 	if not game.sim.go_ashore(game.clock.now()):
 		return
@@ -335,6 +341,9 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if pick >= 0:
 		game.walker.go([shore.pickup_tile(pick)] as Array[Vector2i], true, _take.bind(pick))
 		return
+	if game.nipper.touched_by(at):
+		game.nipper.ask()
+		return
 	for who: String in shore.people:
 		if game.screen_gap(shore.people[who].global_position + Vector3(0, 0.8, 0), at) < game.REACH * 1.2:
 			game.walker.go([shore.spot(who)] as Array[Vector2i], true, func() -> void: talk_to_bartle([]))
@@ -357,15 +366,12 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		game.sound.play("step")
 		game.walker.go([hit[0]] as Array[Vector2i], not shore.can_walk(hit[0]))
 	else:
-		_look_for_crab()
+		look_for_crab()
 
 
 ## A touch on the water brings the view round to where the crab is waiting.
-func _look_for_crab() -> void:
-	var view: View = game.view
-	var away: Vector3 = game.person.global_position - game.crab.position
-	var to: float = atan2(away.x, away.z) - game.shore.rotation.y - View.SHOTS.shore.yaw
-	create_tween().tween_property(view, "turn", view.turn + wrapf(to - view.turn, -PI, PI), 0.9).set_trans(Tween.TRANS_SINE)
+func look_for_crab() -> void:
+	game.turn_towards(game.crab.position)
 
 
 ## The tile a ray meets first and how far away it is.
@@ -415,7 +421,8 @@ func _dig() -> void:
 		game.shore.show_life(game.sim)
 		game.hud.open_talk("", game.words.teapot, func() -> void:
 			game.hud.close()
-			game.hud.bump())
+			game.hud.bump()
+			game.nipper.later(game.words.nipper.teapot))
 
 
 func talk_to_bartle(at_home: Array) -> void:

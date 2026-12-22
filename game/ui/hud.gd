@@ -20,6 +20,12 @@ var _names := {}
 var _labels := {}
 var _said := Label.new()
 var _said_left := 0.0
+var _who := Label.new()  ## Whose words those are, if they are somebody's.
+var dial := SkyDial.new()
+var _dial_on := false
+var _goal := Label.new()  ## The one thing worth doing now, small and out of the way.
+var _goal_want := ""
+var _goal_shift := 0.0
 var _foot := TextureRect.new()  ## A soft darkening low on the screen, under words.
 var _satchel_on := false
 var _bump := 0.0
@@ -55,6 +61,18 @@ func _ready() -> void:
 	_said.modulate.a = 0.0
 	_root.add_child(cloth)
 	_root.add_child(_said)
+	_words(_who, 17, THREAD)
+	_who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_who.modulate.a = 0.0
+	_root.add_child(_who)
+	_words(_goal, 19)
+	_goal.add_theme_constant_override("outline_size", 6)
+	_goal.add_theme_color_override("font_outline_color", Color(NIGHT, 0.62))
+	_goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_goal.modulate.a = 0.0
+	_root.add_child(_goal)
+	dial.modulate.a = 0.0
+	_root.add_child(dial)
 	satchel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	satchel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	satchel.size = Vector2.ONE * SATCHEL
@@ -91,7 +109,8 @@ func _layout() -> void:
 		_safe = Vector2(maxf(8, safe.position.y / screen.y * size.y), maxf(10, (screen.y - safe.end.y) / screen.y * size.y))
 	satchel.position = Vector2(size.x - 104, size.y - _safe.y - 100)
 	cloth.size = Vector2(size.x, Cloth.TALL + _safe.y)
-	_fps.position = Vector2(12, _safe.x + 4)
+	_fps.position = Vector2(12, size.y - _safe.y - 22)
+	dial.position = Vector2(size.x - SkyDial.SIZE - 14, _safe.x + 6)
 	_place_sheet()
 
 
@@ -102,6 +121,9 @@ func _process(dt: float) -> void:
 	_said_left -= dt
 	_said.modulate.a = move_toward(_said.modulate.a, float(_said_left > 0.0 and _sheet == null), dt * 3.0)
 	_said.size = Vector2(size.x - 52, 78)
+	_who.size = Vector2(size.x - 52, 24)
+	_who.modulate.a = _said.modulate.a if _who.text != "" else 0.0
+	_who.position = Vector2(26, size.y - _safe.y - 98 - (Cloth.TALL - 90) * cloth.out - _said.get_line_count() * _said.get_line_height() - 25)
 	_said.position = Vector2(26, size.y - _safe.y - 176 - (Cloth.TALL - 90) * cloth.out)
 	var tall := 256.0 + (Cloth.TALL - 60) * cloth.out if _sheet == null else maxf(300.0, _sheet.size.y + _safe.y + 130.0)
 	_foot.position = Vector2(0, size.y - tall)
@@ -110,6 +132,16 @@ func _process(dt: float) -> void:
 	if _sheet:
 		_sheet.modulate.a = move_toward(_sheet.modulate.a, 1.0, dt * 4.0)
 	_bump = move_toward(_bump, 0.0, dt * 3.0)
+	dial.modulate.a = move_toward(dial.modulate.a, float(_dial_on and _sheet == null and not cloth.open), dt * 4.0)
+	# The goal slips away when it changes, and the new one slides in.
+	var showing: bool = _goal_want != "" and _goal.text == _goal_want and _sheet == null and not cloth.open
+	_goal.modulate.a = move_toward(_goal.modulate.a, float(showing), dt * 3.5)
+	if _goal.modulate.a <= 0.0 and _goal.text != _goal_want:
+		_goal.text = _goal_want
+		_goal_shift = 1.0
+	_goal_shift = lerpf(_goal_shift, 0.0, 1.0 - exp(-dt * 7.0))
+	_goal.size = Vector2(size.x - 116, 0)
+	_goal.position = Vector2(20 - 16.0 * _goal_shift, _safe.x + 16)
 	satchel.modulate.a = move_toward(satchel.modulate.a, float(_satchel_on and not cloth.open and _sheet == null), dt * 6.0)
 	var s := 1.0 + 0.22 * sin(_bump * PI) + (0.12 if eager else 0.0)
 	satchel.scale = satchel.scale.lerp(Vector2(s, 2.0 - s if _bump > 0.0 else s), 1.0 - exp(-dt * 18.0))
@@ -150,9 +182,7 @@ func name_shown(id: String) -> bool:
 ## Names of the things that can be tapped, if the player has asked for them. `at` is text to a point on the screen.
 func show_labels(at: Dictionary) -> void:
 	for text: String in _labels:
-		_labels[text].visible = labels_on and at.has(text) and _sheet == null and not cloth.open
-	if not labels_on:
-		return
+		_labels[text].visible = at.has(text) and _sheet == null and not cloth.open
 	var limit := _root.get_viewport_rect().size
 	for text: String in at:
 		if not _labels.has(text):
@@ -179,8 +209,9 @@ func label_at(at: Vector2) -> String:
 # --- Words ----------------------------------------------------------------------------------------------------------
 
 
-func say(text: String, seconds := 0.0) -> void:
+func say(text: String, seconds := 0.0, who := "") -> void:
 	_said.text = text
+	_who.text = who
 	_said_left = seconds if seconds > 0.0 else 2.6 + text.length() * 0.05
 
 
@@ -190,6 +221,27 @@ func hush() -> void:
 
 func toast_text() -> String:
 	return _said.text if _said_left > 0.0 else ""
+
+
+## The one thing worth doing now, at the top of the screen.
+func set_goal(text: String) -> void:
+	_goal_want = text
+
+
+func goal_text() -> String:
+	return _goal_want
+
+
+func goal_has(at: Vector2) -> bool:
+	return _goal_want != "" and _goal.modulate.a > 0.4 and Rect2(_goal.position, Vector2(minf(_goal.size.x, _goal.text.length() * 9.5), _goal.size.y)).grow(12).has_point(at)
+
+
+func show_dial(on: bool) -> void:
+	_dial_on = on
+
+
+func dial_has(at: Vector2) -> bool:
+	return dial.modulate.a > 0.4 and Rect2(dial.position, dial.size).grow(8).has_point(at)
 
 
 # --- The satchel ----------------------------------------------------------------------------------------------------
@@ -314,7 +366,7 @@ func open_choice(question: String, options: Array) -> void:
 	_open(parts)
 
 
-func open_naming(names: Array, chosen: Callable) -> void:
+func open_naming(names: Array, chosen: Callable, asks := ["", "What will you call it?"]) -> void:
 	var field := LineEdit.new()
 	field.placeholder_text = "or type a name"
 	field.max_length = 16
@@ -339,16 +391,24 @@ func open_naming(names: Array, chosen: Callable) -> void:
 	var use := _answer("Use this name", func() -> void: chosen.call(field.text.strip_edges()))
 	use.visible = false
 	field.set_meta("use", use)
-	_open([_line("What will you call it?"), _side_by_side(names.map(func(n: String) -> Control: return _answer(n, chosen.bind(n))), 3),
-		field, use, _answer("Later", chosen.bind(""), 18)])
+	_open(([_line(asks[0], 18, THREAD)] if asks[0] != "" else []) + [_line(asks[1]), _side_by_side(names.map(func(n: String) -> Control: return _answer(n, chosen.bind(n))), 3),
+		field, use, _answer("You choose", chosen.bind(names.pick_random()), 18)])
 
 
-func open_settings(version: String, options: Dictionary, stats: String, unnamed: bool, act: Callable) -> void:
+func open_settings(version: String, options: Dictionary, stats: String, act: Callable) -> void:
 	var parts := [_side_by_side([_answer("Sound: on" if options.sound else "Sound: off", act.bind("sound")),
-		_answer("Labels: on" if options.labels else "Labels: off", act.bind("labels"))], 2)]
-	if unnamed:
-		parts.append(_answer("Name the crab", act.bind("name")))
+		_answer("Labels: on" if options.labels else "Labels: off", act.bind("labels")),
+		_answer("Ideas: on" if options.ideas else "Ideas: off", act.bind("ideas")), _answer("Rename the crab", act.bind("name"))], 2)]
 	parts.append(_line("For testing. These change your saved home.", 16))
 	parts.append(_side_by_side([_answer("Skip 8 hours", act.bind("skip"), 19), _answer("Skip a day", act.bind("day"), 19), _answer("Start again", act.bind("reset"), 19)], 3))
+	parts.append(_answer("Credits", act.bind("credits"), 19))
 	parts.append(_line(version + ". " + stats, 14, Color(CREAM, 0.75)))
 	_open(parts, close)
+
+
+func open_credits(done: Callable) -> void:
+	var page := Credits.new(_answer("Back", func() -> void: pass), _safe)
+	page.left.connect(func() -> void:
+		page.queue_free()
+		done.call())
+	_root.add_child(page)

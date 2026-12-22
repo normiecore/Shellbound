@@ -14,9 +14,19 @@ func check(ok: bool, what: String) -> void:
 		printerr("FAILED: " + what)
 
 
-func fresh(seed_value := 5) -> Sim:
+## A home exactly as a new player finds it.
+func opening(seed_value := 5) -> Sim:
 	var sim := Sim.new(content, seed_value)
 	sim.start_new(START)
+	return sim
+
+
+## Bare ground with one seedling, after the quicker first visit, for testing one rule at a time.
+func fresh(seed_value := 5) -> Sim:
+	var sim := opening(seed_value)
+	sim.state.home.items = []
+	sim.state.home.plants.resize(1)
+	sim.state.visit.number = 2
 	return sim
 
 
@@ -38,8 +48,8 @@ func own(sim: Sim, id: String, tile: Vector2i, now: float, turn := 0) -> Diction
 
 
 func _initialize() -> void:
-	for test: String in ["first_session", "growth", "crab_choice", "crab_away", "ashore", "placing", "creatures", "whale",
-			"clock_backwards", "saving", "unknown_ids", "seven_evenings"]:
+	for test: String in ["first_session", "guide", "older_home", "growth", "crab_choice", "crab_away", "ashore", "placing", "creatures", "whale",
+			"clock_backwards", "saving", "unknown_ids", "pieces", "seven_evenings"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -47,7 +57,10 @@ func _initialize() -> void:
 
 
 func test_first_session() -> void:
-	var sim := fresh()
+	var sim := opening()
+	check(sim.state.home.items.size() == 4 and sim.state.home.plants.size() == 2, "a few belongings are there from the start")
+	for item: Dictionary in sim.state.home.items:
+		check(sim.terrace_of(Sim.tile_of(item)) != "" and sim.can_place(item.id, Sim.tile_of(item), 0, int(item.uid)), "%s stands properly" % item.id)
 	var plant: Dictionary = sim.state.home.plants[0]
 	sim.tick(START + 600)
 	check(plant.stage == 0, "the first seedling waits to be watered")
@@ -58,9 +71,7 @@ func test_first_session() -> void:
 	sim.go_ashore(START + 700)
 	for i in sim.pickups("long_sand", START + 700).size():
 		sim.take("long_sand", i)
-	check(sim.can_make("tarp_shelter"), "enough for a shelter")
-	sim.make("tarp_shelter")
-	check(sim.can_make("lantern"), "and a lantern")
+	check(sim.can_make("bench") and sim.can_make("table") and sim.can_make("fence"), "a choice of things to make")
 	var seeds := 0
 	for n: int in sim.state.bag.seeds.values():
 		seeds += n
@@ -72,7 +83,122 @@ func test_first_session() -> void:
 	sim.tick(START + 800)
 	check(sim.is_walking(), "it sets off within a minute or so")
 	sim.tick(START + 1000)
-	check(sim.state.crab.place == other, "and gets there in three")
+	check(sim.state.crab.place == other, "and gets there quickly the first time")
+	grow(sim, "taro", Vector2i(1, 5), START + 1000)
+	sim.tick(START + 1061)
+	check(sim.plant_at(Vector2i(1, 5)).stage == 1, "a seed planted on the first visit is up within a minute")
+	var river := opening()
+	river.state.crab.place = "river_mouth"
+	var lying := river.pickups("river_mouth", START).map(func(s: Dictionary) -> String: return s.kind)
+	check(lying.count("stone") == 2 and "seed:taro" in lying and lying.size() == Shore.SPOTS.river_mouth.pickups.size(), "the river has what the frog wants: %s" % [lying])
+
+
+func _top(sim: Sim, now: float) -> String:
+	return Guide.ideas(sim, now)[0].id
+
+
+## Does whatever comes first, as a player following Nipper would.
+func test_guide() -> void:
+	for run in 40:
+		var sim := opening(run + 1)
+		var now := START
+		sim.care(sim.state.home.plants[0], now)
+		var order := []
+		for i in 400:
+			var idea: Dictionary = Guide.ideas(sim, now)[0]
+			if order.is_empty() or order[-1] != idea.id:
+				order.append(idea.id)
+			match idea.id:
+				"look": sim.mark_seen("turned")
+				"sky": sim.mark_seen("sky")
+				"ashore", "beach", "new_beach", "more": sim.go_ashore(now)
+				"gather":
+					var spots: Array = sim.state.places[sim.state.crab.place].spots
+					check(idea.need < spots.size() or spots.size() <= 5, "nobody has to find every last thing")
+					sim.take(sim.state.crab.place, range(spots.size()).filter(func(n: int) -> bool: return not spots[n].taken).pick_random())
+				"climb": sim.come_home(now)
+				"bartle", "lamp":
+					if sim.talk("bartle") > 1:
+						sim.choose("c_lamp", "lit", now)
+				"ring": sim.find_secret("s_teapot", now)
+				"make", "make_new":
+					var id: String = content.objects.keys().filter(sim.can_make)[0] if idea.id == "make" else Guide.next_to_make(sim)
+					sim.make(id)
+					_put_down(sim, id, now)
+				"plant": _plant_down(sim, sim.state.bag.seeds.keys()[0], now)
+				"pick": sim.pick(sim.by_uid(idea.uid), now)
+				"water": sim.care(sim.by_uid(idea.uid), now)
+				"give": sim.give_gift(sim.state.bag.gifts.keys()[0])
+				"travel": sim.nudge("river_mouth", now)
+				"see": sim.nudge(content.neighbours(sim.state.crab.place)[0], now)
+				"lift": sim.mark_seen("lifted")
+			now += 5.0
+			sim.tick(now)
+		check(order.slice(0, 5) == ["look", "sky", "ashore", "gather", "ring"], "the first steps: %s" % [order])
+		for id: String in ["make", "plant", "pick", "give", "travel", "ride", "bartle", "lamp", "ring"]:
+			check(id in order, "%s comes up in the first half hour: %s" % [id, order])
+		check(sim.state.places.size() >= 2, "a second beach is reached in the first half hour")
+		check(Guide.ideas(sim, now)[-1].id == "rest", "there is always something to say")
+		var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
+		for id: String in order:
+			check(words.guide.has(id), "there are words for %s" % id)
+		if run == 0:
+			print("        first half hour: ", ", ".join(PackedStringArray(order)))
+
+
+## What Nipper remembers of last time comes from the garden, and what he chats about always has words.
+func test_remembering() -> void:
+	var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
+	var sim := opening(3)
+	check(Guide.last_time(sim) == {"made": "", "planted": ""}, "things left behind by others are not remembered as the player's")
+	sim.state.bag.materials = {"driftwood": 20, "stone": 20, "fibre": 20}
+	sim.make("bench")
+	_put_down(sim, "bench", START + 100.0)
+	sim.state.bag.seeds["taro"] = 1
+	_plant_down(sim, "taro", START + 200.0)
+	sim.tick(START + 300.0)
+	check(Guide.last_time(sim).made == "", "this visit is not last time")
+	sim.resume(sim.state, START + 300.0 + 9.0 * 3600.0)
+	check(Guide.last_time(sim) == {"made": "bench", "planted": "taro"}, "last time: %s" % Guide.last_time(sim))
+	var chat := Guide.chat(sim, START + 300.0 + 9.0 * 3600.0)
+	check(not chat.is_empty(), "there is something to chat about")
+	for c: Dictionary in chat:
+		check(words.nipper.chat.has(c.id) and "{" not in (words.nipper.chat[c.id] as String).format(c.words.merged({"crab": "Biscuit"})), "words for chat %s" % c.id)
+
+
+func _put_down(sim: Sim, id: String, now: float) -> void:
+	for y in 6:
+		for x in 6:
+			if sim.can_place(id, Vector2i(x, y), 0):
+				sim.place_stored(id, Vector2i(x, y), 0, now)
+				return
+
+
+func _plant_down(sim: Sim, id: String, now: float) -> void:
+	for y in range(5, -1, -1):
+		for x in 6:
+			if sim.can_plant(Vector2i(x, y)) and sim.item_at(Vector2i(x, y)).is_empty():
+				sim.plant_seed(id, Vector2i(x, y), now)
+				return
+
+
+## A home from the first TestFlight version, days old. Nothing in it changes, and nobody explains what is already known.
+func test_older_home() -> void:
+	var sim := Sim.new(content, 3)
+	var saved := SaveFile.decode(FileAccess.get_file_as_string("res://tests/home_20261222.json"))
+	check(not saved.is_empty(), "it opens")
+	var before: String = JSON.stringify(saved.home)
+	sim.resume(saved, saved.last_seen_utc + 60.0)
+	check(JSON.stringify(sim.state.home) == before, "nothing in the garden has moved")
+	var now: float = sim.state.last_seen_utc
+	for idea: Dictionary in Guide.ideas(sim, now):
+		check(idea.id not in ["ashore", "make", "travel"], "%s is not explained again" % idea.id)
+	var had := int(sim.state.bag.stored_items.size())
+	var given := sim.hand_over_belongings()
+	check(given == 2 and sim.state.bag.stored_items.size() == had + 2, "it gets only what it lacks (%d)" % given)
+	check(Guide.ideas(sim, now).any(func(i: Dictionary) -> bool: return i.id == "unpack"), "and is told to unpack")
+	sim.place_stored("rug", Vector2i(2, 4), 0, now)
+	check(sim.seen("unpacked"), "until something is unpacked")
 
 
 func test_growth() -> void:
@@ -131,14 +257,14 @@ func test_crab_choice() -> void:
 
 func test_crab_away() -> void:
 	for i in 40:
-		var sim := fresh(i + 1)
+		var sim := opening(i + 1)
 		reopen(sim, START + 60 * 24 * H)
 		check(sim.state.crab.walks == 3, "three moves at most while away")
 		check(sim.state.crab.leaves_utc > START + 60 * 24 * H + 60, "then it waits")
-	var sim := fresh()
+	var sim := opening()
 	sim.state.crab.leaves_utc = START + 100
-	reopen(sim, START + 190)
-	check(sim.is_walking() and is_equal_approx(sim.walk_progress(START + 190), 0.5), "you come back mid-walk")
+	reopen(sim, START + 145)
+	check(sim.is_walking() and is_equal_approx(sim.walk_progress(START + 145), 0.5), "you come back mid-walk")
 
 
 func test_ashore() -> void:
@@ -172,6 +298,7 @@ func test_placing() -> void:
 	sim.put_away(rug)
 	check(sim.stored_count("rug") == 1 and sim.state.bag.stored_items[-1].from_place == "long_sand", "put away whole")
 	var wood: int = sim.state.bag.materials.driftwood
+	check(not sim.is_fresh("rug"), "a thing put away does not need making again")
 	sim.make("bench")
 	sim.unmake("bench")
 	check(sim.state.bag.materials.driftwood == wood, "changing your mind is free")
@@ -259,7 +386,7 @@ func test_seven_evenings() -> void:
 	var quiet := 0
 	var second_terrace := 0
 	for run in 60:
-		var sim := fresh(run + 1)
+		var sim := opening(run + 1)
 		var now := START
 		for evening in 7:
 			var before: int = sim.state.events.size()
@@ -307,3 +434,27 @@ func _play(sim: Sim, now: float) -> void:
 			if tile.x >= 3 and sim.can_place(id, tile, 0):
 				sim.place_stored(id, tile, 0, now)
 				break
+
+
+## Every thing comes apart into pieces that add up to exactly the finished thing.
+func test_pieces() -> void:
+	var slowest := 0
+	for id: String in content.objects:
+		if content.objects[id].phase != "first":
+			continue
+		var whole: int = ObjectModels.get_mesh(id).surface_get_array_index_len(0)
+		var began := Time.get_ticks_usec()
+		var pieces := ObjectModels.pieces(id)
+		slowest = maxi(slowest, Time.get_ticks_usec() - began)
+		var total := 0
+		for p: Dictionary in pieces:
+			total += p.mesh.surface_get_array_index_len(0)
+			check(Chores.TAKES.has(p.how), "%s has a way to go in: %s" % [id, p.how])
+		check(total == whole, "the %s adds up (%d of %d)" % [id, total, whole])
+		var kinds := pieces.map(func(p: Dictionary) -> String: return p.how)
+		var expect: Array = {"fence": ["post", "post", "rope"], "table": ["lay", "lay", "lay", "lay", "hang", "hang"], "bench": ["post", "post", "lay", "lay"],
+			"tarp_shelter": ["post", "post", "lay", "drape", "rope", "light"], "path": ["set", "set", "set"]}.get(id, kinds)
+		check(kinds == expect, "the %s goes together in order: %s" % [id, kinds])
+	for id: String in content.plants:
+		check(PlantModels.pieces(id).size() == 2, "%s is soil and a seedling" % id)
+	print("        slowest to take apart: %.1f ms" % (slowest / 1000.0))

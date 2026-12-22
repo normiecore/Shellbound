@@ -6,7 +6,8 @@ A relaxed mobile game about making a home on the back of a giant hermit crab. Bu
   what the player does by touch in `play/`, the picture in `look/` and `world/`, and words and the satchel in `ui/`.
   Each can change without the others.
 - Tests: `godot --headless --path game -s res://tests/rules_test.gd`, and `play_test.gd`, which plays seven
-  evenings by touch. `tests/shot.gd` takes pictures of any place at any time of day, and
+  evenings by touch. After changing a model, a pose or a beach, run `fit.gd`, which finds anything that goes through
+  something else. `tests/shot.gd` takes pictures of any place at any time of day, and
   `tests/film.gd` films one moment as a strip of frames.
 - The look is glazed pottery. Models are made in code, then `scripts/improve-meshes.sh` rounds them and stores soft
   light in them with Blender, into `game/look/better.res`. Run it after changing a model, or that model shows its

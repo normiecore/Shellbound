@@ -151,7 +151,7 @@ func _pull_out(thing: Dictionary, index: int) -> void:
 		return
 	if game.mode == game.Mode.SHORE:
 		game.hud.cloth.refuse(index)
-		game.hud.say(game.words.hints.only_home, 3.0)
+		game.hud.say(game.words.hints.only_home % game.crab_name(), 3.0)
 		return
 	if game.travel.seated and thing.kind != "gift":
 		game.travel.leave()
@@ -168,7 +168,7 @@ func _tell(thing: Dictionary) -> void:
 		"keepsake":
 			game.hud.say(game.words.keepsakes.get(thing.id, "Something you don't recognise."), 6.0)
 		"gift":
-			game.hud.say(game.words.hints.give, 4.0)
+			game.hud.say(game.words.hints.give % game.crab_name(), 4.0)
 		"seed":
 			game.hud.say("%s Pull it up to plant it." % game.words.plants.get(thing.id, ""), 5.0)
 		_:

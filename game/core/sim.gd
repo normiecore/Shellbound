@@ -10,6 +10,8 @@ signal happened(kind: String, id: String)
 const HOUR := 3600.0
 const DAY := 86400.0
 const VISIT_GAP := 2.0 * HOUR  ## Away for longer than this and coming back counts as a new visit.
+## What is already in a new home: [thing, tile across, tile towards the face].
+const LEFT_BEHIND := [["tarp_shelter", 0, 0], ["washing_line", 3, 0], ["rug", 3, 2], ["lantern", 5, 2]]
 const STAND_UP := 60.0  ## The crab stands this long before it goes, so there is time to step off.
 
 var content: Content
@@ -55,8 +57,38 @@ func start_new(now: float) -> void:
 	# The one plant that is already here. It flowers within two minutes of its first drink.
 	_add_plant("pigface", Vector2i(2, 3), "long_sand", now)
 	state.home.plants[0].stage_ready_utc = null
+	_leave_belongings(now)
 	_choose_heading(now)
 	dirty = true
+
+
+## Whoever lived here before left a few things behind, so it is a home from the first minute.
+func _leave_belongings(now: float) -> void:
+	for l: Array in LEFT_BEHIND:
+		state.home.items.append({"id": l[0], "from_place": "long_sand", "skin": null, "uid": _uid(), "tile": [l[1], l[2]], "turn": 0,
+			"placed_utc": now, "placed_at": "long_sand", "memory": "here_before"})
+	var tree := _add_plant("lilly_pilly", Vector2i(0, 3), "river_mouth", now)
+	tree.stage = 1
+	tree.cared_this_stage = true
+	tree.memory = "here_before"
+
+
+## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.
+func hand_over_belongings() -> int:
+	mark_seen("packed")
+	var given := 0
+	for l: Array in LEFT_BEHIND:
+		var id: String = l[0]
+		if stored_count(id) == 0 and not state.home.items.any(func(i: Dictionary) -> bool: return i.id == id):
+			state.bag.stored_items.append({"id": id, "from_place": "long_sand", "skin": null, "memory": "here_before"})
+			given += 1
+	dirty = true
+	return given
+
+
+## The first visit moves faster, so that everything can be tried once in one sitting. After that, real time.
+func is_first_visit() -> bool:
+	return int(state.visit.number) == 1
 
 
 func resume(saved: Dictionary, now: float) -> void:
@@ -178,7 +210,7 @@ func walk_progress(now: float) -> float:
 
 
 func walk_seconds() -> float:
-	return content.rules.crab_walk_minutes * 60.0
+	return (content.rules.first_visit.walk_minutes if is_first_visit() and int(state.crab.walks) == 0 else content.rules.crab_walk_minutes) * 60.0
 
 
 ## Suggest a neighbouring place. Returns whether the crab turned that way and whether it means to go soon.
@@ -255,7 +287,7 @@ func _arrive(at: float) -> void:
 	crab.nudges.erase(crab.place)
 	crab.merge({
 		"state": "resting", "arrived_utc": at, "leaves_utc": at + _own_stay(), "walk_started_utc": null,
-		"rest_until_utc": at + content.rules.crab_rest_minutes * 60.0, "asked_to_stay_until_utc": null,
+		"rest_until_utc": at + (content.rules.first_visit.rest_minutes if is_first_visit() else content.rules.crab_rest_minutes) * 60.0, "asked_to_stay_until_utc": null,
 		"nudged_this_stop": false, "stay_asked_this_stop": false, "whims": {},
 	}, true)
 	crab.last_visit_utc[crab.place] = at
@@ -393,6 +425,8 @@ func plant_seed(id: String, tile: Vector2i, now: float) -> Dictionary:
 	if state.bag.seeds[id] == 0:
 		state.bag.seeds.erase(id)
 	var plant := _add_plant(id, tile, state.bag.seed_sources.get(id, state.crab.place), now)
+	if is_first_visit():
+		plant.stage_ready_utc = minf(plant.stage_ready_utc, now + content.rules.first_visit.sprout_seconds)
 	mark_seen("planted")
 	_check_terraces(now)
 	return plant
@@ -489,7 +523,7 @@ func make(id: String) -> bool:
 	for material: String in content.objects[id].cost:
 		state.bag.materials[material] = int(state.bag.materials[material]) - int(content.objects[id].cost[material])
 	for i in int(content.objects[id].get("gives", 1)):
-		state.bag.stored_items.append({"id": id, "from_place": _source_of(id), "skin": null})
+		state.bag.stored_items.append({"id": id, "from_place": _source_of(id), "skin": null, "fresh": true})
 	dirty = true
 	return true
 
@@ -516,6 +550,14 @@ func stored_count(id: String) -> int:
 	return state.bag.stored_items.filter(func(item: Dictionary) -> bool: return item.id == id).size()
 
 
+## Whether the next one out of the bag has only ever been materials, and still has to be put together.
+func is_fresh(id: String) -> bool:
+	for i in range(state.bag.stored_items.size() - 1, -1, -1):
+		if state.bag.stored_items[i].id == id:
+			return state.bag.stored_items[i].get("fresh", false)
+	return false
+
+
 func _take_stored(id: String) -> Dictionary:
 	for i in range(state.bag.stored_items.size() - 1, -1, -1):
 		if state.bag.stored_items[i].id == id:
@@ -527,12 +569,16 @@ func place_stored(id: String, tile: Vector2i, turn: int, now: float) -> Dictiona
 	if stored_count(id) < 1 or not can_place(id, tile, turn):
 		return {}
 	var item := _take_stored(id)
+	item.erase("fresh")
+	if item.get("memory") == "here_before":
+		mark_seen("unpacked")
 	item.merge({"uid": _uid(), "tile": [tile.x, tile.y], "turn": turn})
 	item.merge({"placed_utc": now, "placed_at": state.crab.place, "memory": null})
 	state.home.items.append(item)
 	if not state.events.any(func(e: Dictionary) -> bool: return e.type == "made" and e.id == id):
 		_event("made", id, now)
-	mark_seen("made")
+	if item.memory != "here_before":
+		mark_seen("made")
 	dirty = true
 	_check_terraces(now)
 	return item
@@ -604,8 +650,13 @@ func pickups(place: String, now: float) -> Array:
 			for i in int(content.places[place].spots[kind]):
 				here.spots.append({"kind": _pick_seed(place) if kind == "seed" else kind, "taken": false})
 		if first and place == "long_sand":
-			# The first landing always holds enough for a shelter and a lantern, plus a second seed.
+			# The first landing always holds enough for a choice of things to make, plus a second seed.
 			for kind: String in ["driftwood", "driftwood", "fibre", _pick_seed(place)]:
+				here.spots.append({"kind": kind, "taken": false})
+		elif first and place == "river_mouth":
+			# With Long Sand's stone, enough for a water bowl. The frog here wants that and some taro.
+			var taro: bool = here.spots.any(func(s: Dictionary) -> bool: return s.kind == "seed:taro")
+			for kind: String in ["stone", _pick_seed(place) if taro else "seed:taro"]:
 				here.spots.append({"kind": kind, "taken": false})
 		dirty = true
 	return here.spots

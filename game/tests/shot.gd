@@ -31,7 +31,9 @@ static func furnish(main: Node) -> void:
 	var now: float = main.clock.now()
 	if sim.seen("water"):
 		return
-	for step: String in ["water", "shore", "made", "planted", "met", "nudged"]:
+	sim.state.home.items = []
+	sim.state.home.plants.resize(1)
+	for step: String in ["water", "shore", "made", "planted", "met", "nudged", "turned", "sky", "nipper", "packed"]:
 		sim.mark_seen(step)
 	sim.state.crab.name = "Biscuit"
 	main._approach = 0.0
@@ -50,6 +52,7 @@ static func furnish(main: Node) -> void:
 		"hawk_moths": {"step": "settled", "since_utc": now, "home_uid": null}}
 	sim.state.visit.creature_stepped = true
 	sim.tick(now)
+	main.nipper.body.visible = true
 
 
 func _set_up(main: Node, shot: String) -> void:
@@ -57,6 +60,27 @@ func _set_up(main: Node, shot: String) -> void:
 	main.light_override = parts[-1] if parts[-1] in ["dawn", "day", "dusk", "night"] else "day"
 	main.hud.close()
 	if parts[0] == "wake":
+		return
+	main.cover.visible = false
+	if parts[0] in ["settings", "credits"]:
+		main.open_settings()
+		if parts[0] == "credits":
+			var began := Time.get_ticks_msec()
+			main._on_settings("credits")
+			await process_frame
+			await process_frame
+			print("credits opened in %d ms" % (Time.get_ticks_msec() - began))
+		return
+	if parts[0] == "first":
+		sim_first(main)
+		await create_timer(2.5).timeout
+		if "nipper" in parts:
+			main.view.zoom = 0.34
+			main.nipper._place(Vector2i(1, 4))
+			main.nipper._move_in = 9.0
+			main.walker.enter(Vector2i(2, 4), main.home.tile_middle, main.open_at_home)
+			main.person.rotation.y = -0.4
+			main.nipper.say("Shells don't lie in a ring by themselves.")
 		return
 	furnish(main)
 	main.home.refresh()
@@ -104,6 +128,7 @@ func _set_up(main: Node, shot: String) -> void:
 			main.home.open_terrace("terrace_2")
 			main.walker.enter(Vector2i(2, -2), main.home.tile_middle, main.open_at_home)
 	main._page = 0.0
+	main.cover.visible = false
 	if parts[0] not in ["prow", "claw"]:
 		main.view.recentre()
 	for p: String in parts:  # t90 turns the camera 90 degrees, z50 halves the distance.
@@ -114,6 +139,19 @@ func _set_up(main: Node, shot: String) -> void:
 				main.view.zoom = p.substr(1).to_int() / 100.0
 	if parts[0] != "claw":
 		main.view.cut()
+
+
+## A new home just after the crab has its name.
+func sim_first(main: Node) -> void:
+	main.sim.mark_seen("water")
+	main.sim.mark_seen("nipper")
+	main.sim.state.crab.name = "Biscuit"
+	main._approach = 0.0
+	main.person.action = ""
+	main.crab.drowsy = false
+	main.set_mode(main.Mode.HOME)
+	main.walker.enter(Vector2i(2, 2), main.home.tile_middle, main.open_at_home)
+	main.view.cut()
 
 
 func _until(done: Callable) -> void:
