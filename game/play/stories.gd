@@ -609,18 +609,19 @@ func _look_out() -> void:
 	m.ball(Vector3(0, 3.0, 5.0), Vector3(4.2, 2.6, 3.4), far, 16, 10)
 	m.surf(24, 16, func(u: float, v: float) -> Vector3:
 		var r := lerpf(5.6, 0.4, pow(v, 1.4)) + 0.35 * sin(v * 26.0)
-		return Vector3(cos(u * TAU) * r, 3.4 + sin(u * TAU) * r * 0.86 + 1.6 * v, 2.5 - v * 11.0), far.darkened(0.08), true)
+		return Vector3(cos(u * TAU) * r, 3.4 + sin(u * TAU) * r * 0.86 + 1.6 * v, 2.5 - v * 11.0), far.lerp(Color("b98a86"), 0.45), true)
 	for s: float in [-1.0, 1.0]:
 		m.stick(Vector3(s * 1.0, 4.8, 7.4), Vector3(s * 1.3, 7.4, 7.9), 0.24, far, 6)
 		m.ball(Vector3(s * 1.3, 7.8, 7.9), 0.62, far.lightened(0.2), 9, 7)
 		for i in 3:
 			m.tube([Vector3(s * 3.4, 2.6, 3.6 - i * 2.2), Vector3(s * 8.6, 5.4, 4.6 - i * 3.6), Vector3(s * 10.4, -3.0, 5.2 - i * 4.4)], [0.62, 0.52, 0.30], far, 7, 8)
-	m.box(Vector3(0, 9.4, -0.6), Vector3(2.8, 2.0, 2.4), far.darkened(0.12))
-	Scenery.gable(m, Vector3(0, 10.4, -0.6), 2.8, 2.4, 1.3, far.darkened(0.25), far.darkened(0.12))
+	m.box(Vector3(0, 7.2, -0.8), Vector3(5.6, 0.7, 5.0), Color("7f9a86"))
+	m.box(Vector3(0, 8.0, -0.6), Vector3(2.8, 2.0, 2.4), far.darkened(0.12))
+	Scenery.gable(m, Vector3(0, 9.0, -0.6), 2.8, 2.4, 1.3, far.darkened(0.25), far.darkened(0.12))
 	for x: float in [-1.42, 1.42]:
-		m.box(Vector3(x, 9.5, -0.6), Vector3(0.08, 0.8, 0.8), Color(1.6, 1.28, 0.55), Vector3.ZERO, 0.0)
+		m.box(Vector3(x, 8.1, -0.6), Vector3(0.08, 0.8, 0.8), Color(1.6, 1.28, 0.55), Vector3.ZERO, 0.0)
 	for z: float in [-1.83, 0.63]:
-		m.box(Vector3(0.1, 9.5, z), Vector3(0.8, 0.8, 0.08), Color(1.6, 1.28, 0.55), Vector3.ZERO, 0.0)
+		m.box(Vector3(0.1, 8.1, z), Vector3(0.8, 0.8, 0.08), Color(1.6, 1.28, 0.55), Vector3.ZERO, 0.0)
 	_other = game.look.put(m, game, Vector3.ZERO, false)
 	game.look.set_far(_other)
 	_other_t = 0.0

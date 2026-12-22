@@ -225,7 +225,7 @@ static func sounding_caves(s: Shore, m: MeshKit) -> void:
 		_crag(s._tall, q, Vector3(p[3], p[4], p[5]))
 		s._stands(s._tall, q)
 	# The pier in the middle of the mouth.
-	_crag(s._tall, Vector3(-0.60, 2.5, -0.62), Vector3(0.66, 2.2, 0.56), false)
+	_crag(s._tall, Vector3(-0.60, 2.5, -0.55), Vector3(0.62, 2.2, 0.46), false)
 	s._stands(s._tall, Vector3(-0.6, 0, -0.62))
 	for p: Array in [[14, 11, 1.1], [0, 12, 1.0], [6, 12, 0.7], [10, 14, 0.8], [14, 9, 0.9]]:
 		s._block(m, p[0], p[1], func(k: MeshKit, at: Vector3, size: float) -> void: Scenery.rock(k, at, size, Color("b9785a")), p[2])

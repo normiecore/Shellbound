@@ -146,7 +146,7 @@ static func _small_pond(m: MeshKit) -> void:
 	for i in 17:
 		var a := i * TAU / 17.0
 		var r := 0.84 + 0.03 * sin(i * 2.0)
-		m.ball(Vector3(cos(a) * r, 0.062, sin(a) * r), Vector3(0.155, 0.085 + 0.02 * (i % 3), 0.135), m.vary(STONE, 0.05), 9, 6, 0.05)
+		m.ball(Vector3(cos(a) * r, 0.05, sin(a) * r), Vector3(0.155, 0.085 + 0.02 * (i % 3), 0.135), m.vary(STONE, 0.05), 9, 6, 0.05)
 	m.part(2, "hang")
 	for p: Array in [[0.28, -0.20, 0.17], [-0.05, -0.38, 0.12]]:
 		m.ball(Vector3(p[0], 0.093, p[1]), Vector3(p[2], 0.012, p[2]), Color("5fa04a"), 14, 4)

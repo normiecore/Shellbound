@@ -171,6 +171,16 @@ func _set_up(main: Node, shot: String) -> void:
 				main.ashore.dress()
 			main.walker.enter(main.ashore.hook_tile(), main.home.tile_middle, main.open_at_home)
 			await process_frame
+		"sight":  # "sight_answering-lights_night"
+			_build(main, parts)
+			main.sim.state.home.plants = []
+			for i in 5:
+				main.sim.state.bag.seeds.moonflower = 1
+				main.sim.plant_seed("moonflower", Vector2i(1 + i % 3, 1 + 2 * (i / 3)), main.clock.now() - 4000000)
+			main.home.refresh()
+			main.stories.sight(parts[1].replace("-", "_"))
+			await create_timer(4.2 if parts[1].begins_with("a") else 9.0).timeout
+			main.hud.hush()
 		"look":
 			main.set_mode(main.Mode.LOOKING)
 		"prow":
@@ -234,7 +244,7 @@ func _set_up(main: Node, shot: String) -> void:
 			main.walker.enter(Vector2i(2, -2), main.home.tile_middle, main.open_at_home)
 	main._page = 0.0
 	main.cover.visible = false
-	if parts[0] not in ["prow", "claw"]:
+	if parts[0] not in ["prow", "claw", "sight"]:
 		main.view.recentre()
 	for p: String in parts:  # t90 turns the camera 90 degrees, z50 halves the distance.
 		if p.length() > 1 and p.substr(1).is_valid_int():
@@ -242,7 +252,7 @@ func _set_up(main: Node, shot: String) -> void:
 				main.view.turn = deg_to_rad(p.substr(1).to_int())
 			elif p[0] == "z":
 				main.view.zoom = p.substr(1).to_int() / 100.0
-	if parts[0] != "claw":
+	if parts[0] not in ["claw", "sight"]:
 		main.view.cut()
 
 

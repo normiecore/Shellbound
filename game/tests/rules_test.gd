@@ -49,7 +49,7 @@ func own(sim: Sim, id: String, tile: Vector2i, now: float, turn := 0) -> Diction
 
 func _initialize() -> void:
 	for test: String in ["first_session", "guide", "older_home", "growth", "crab_choice", "crab_away", "ashore", "placing", "creatures", "whale", "green_pool", "pool_creatures",
-			"clock_backwards", "saving", "unknown_ids", "pieces", "seven_evenings"]:
+			"clock_backwards", "saving", "unknown_ids", "tales", "everything_said", "pieces", "seven_evenings"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -530,6 +530,104 @@ func _play(sim: Sim, now: float) -> void:
 
 
 ## Every thing comes apart into pieces that add up to exactly the finished thing.
+## The odd sock, the gull's bargains, the shelf and three rare sights.
+func test_tales() -> void:
+	var sim := fresh()
+	var now := START
+	check(not Tales.hang_sock(sim) and Tales.socks_at_home(sim) == 0, "no sock to begin with")
+	check(Tales.take_sock(sim) and not Tales.take_sock(sim), "one sock is taken")
+	check(Tales.hang_sock(sim) and Tales.socks_at_home(sim) == 1, "it hangs alone")
+	check(not Tales.find_pair(sim, now), "nothing to find on the same day")
+	now += 9.0 * H
+	reopen(sim, now)
+	check(Tales.socks_at_home(sim) == 2 and Tales.find_pair(sim, now) and "s_sock" in sim.state.secrets, "the other one is there on the next visit")
+	reopen(sim, now + 9.0 * H)
+	check(Tales.socks_at_home(sim) == 2 and not Tales.find_pair(sim, now), "and stays")
+
+	# The gull takes one ripe fruit a visit, and leaves three odd things and after that something useful.
+	sim = fresh()
+	now = START
+	grow(sim, "finger_lime", Vector2i(1, 1), now)
+	sim.state.creatures.gull = {"step": "settled", "since_utc": now, "home_uid": null}
+	var left := []
+	for visit in 5:
+		now += 240.0 * H
+		reopen(sim, now)
+		var news := Tales.gull_news(sim)
+		check(news.get("took") == "finger_lime" and Tales.gull_news(sim).is_empty(), "the gull has been, and it is told once: %s" % [news])
+		left.append(news.get("left"))
+	check(left.slice(0, 3) == Tales.ODD and left[3] in ["driftwood", "stone", "fibre"], "what it left: %s" % [left])
+	check(Tales.ODD.all(func(id: String) -> bool: return id in sim.state.bag.keepsakes), "its three finds are kept")
+
+	var shelf := own(sim, "keepsake_shelf", Vector2i(3, 3), now)
+	sim.state.bag.keepsakes.append_array(["s_marks", "s_doorway"])
+	for id: String in ["k_spoon", "k_key", "k_button", "s_marks"]:
+		check(Shelf.put(sim, shelf, id), "%s goes on the shelf" % id)
+	check(not Shelf.put(sim, shelf, "s_doorway") and Shelf.shows(shelf).size() == Shelf.ROOM, "four fit and no more")
+	check(Berg.has_keepsake(sim, "k_key"), "on the shelf still counts as having it")
+	reopen(sim, now)
+	shelf = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "keepsake_shelf")[0]
+	check(Shelf.shows(shelf).size() == 4, "the shelf is saved as it was")
+	sim.put_away(shelf)
+	check(sim.state.bag.keepsakes.size() == 5, "putting the shelf away loses nothing: %s" % [sim.state.bag.keepsakes])
+
+	var seen := []
+	sim = fresh()
+	sim.happened.connect(func(kind: String, id: String) -> void: if kind == "wonder": seen.append(id))
+	for i in 5:
+		grow(sim, "moonflower", Vector2i(i, 0), START)
+	now = START + 200.0 * H
+	reopen(sim, now)
+	sim.by_night = false
+	Tales.step(sim, now + 60)
+	check("answering_lights" not in seen, "no lights by day")
+	sim.by_night = true
+	Tales.step(sim, now + 1)
+	check("answering_lights" not in seen, "nor in the first seconds")
+	Tales.step(sim, now + 60)
+	Tales.step(sim, now + 61)
+	check(seen.count("answering_lights") == 1, "five moonflowers are answered once a night")
+	own(sim, "shell_chime", Vector2i(2, 2), now)
+	sim.state.crab.place = "sounding_caves"
+	sim.state.crab.arrived_utc = now
+	Tales.step(sim, now + 62)
+	Tales.step(sim, now + 63)
+	check(seen.count("cave_song") == 1, "the caves join in once a landing")
+	for id: String in content.places:
+		sim.state.places.get_or_add(id, {"visits": 0, "spots": [], "refills_utc": null}).visits = 1
+	sim.state.crab.next_place = "grass_shoulder"
+	sim.state.created_utc = now - 20.0 * 24.0 * H
+	sim._depart(now + 60)
+	for i in 100:
+		Tales.step(sim, now + 60 + i * sim.walk_seconds() / 100.0)
+	check(seen.count("other_shell") == 1, "the other shell passes once in a walk")
+
+
+## Everything that can turn up has words for it.
+func test_everything_said() -> void:
+	var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
+	for group: String in ["plants", "objects", "secrets"]:
+		for id: String in content.get(group):
+			check(words[group].has(id) or id == "s_teapot", "words for %s" % id)
+	for id: String in content.creatures:
+		check(words.creatures_ashore.has(id) and words.creatures_home.has(id), "words for %s" % id)
+	for id: String in content.secrets.keys() + Tales.ODD:
+		check(words.keepsakes.has(id), "words for keeping %s" % id)
+	for id: String in Tales.ODD + ["driftwood", "stone", "fibre"]:
+		check(words.tales.odd.has(id), "words for the gull leaving %s" % id)
+	for id: String in Stories.CHOICES:
+		check(words.choices[id].options.size() == 2 and words.choices[id].results.size() == 2, "words for %s" % id)
+	for id: String in Guide.MET_AT:
+		check(words.guide.has(id) and words.nipper.chat.has(id), "Nipper can talk about %s" % id)
+	for id: String in ["gap", "garden", "ines", "stones", "stone", "nell", "boat", "socks", "sock", "pair", "doorstep"]:
+		check(words.guide.has(id), "Nipper has an idea about %s" % id)
+	var used := RegEx.create_from_string("(?:tales\\.|say\\(\")(\\w+)")
+	for file: String in ["res://play/stories.gd", "res://play/uses.gd"]:
+		for hit: RegExMatch in used.search_all(FileAccess.get_file_as_string(file)):
+			if hit.get_string(1) not in ["say", "gd"] and not hit.get_string(1).ends_with("_"):
+				check(words.tales.has(hit.get_string(1)), "%s says %s" % [file, hit.get_string(1)])
+
+
 func test_pieces() -> void:
 	var slowest := 0
 	for id: String in content.objects:
