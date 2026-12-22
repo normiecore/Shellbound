@@ -45,6 +45,7 @@ varying float away;
 #ifdef CLEAR
 uniform vec3 eye;
 uniform vec4 person;  // Where the player is, and 1 when they are ashore.
+instance uniform float stay = 0.0;  // 1 keeps a thing where it is, as a cave roof that is being looked in under.
 #endif
 #ifdef LAND
 uniform sampler2D tree_shade : filter_linear_mipmap;  // Red is under the leaves, green is around the trunk.
@@ -64,7 +65,7 @@ void vertex() {
 	vec3 ray = person.xyz - eye;
 	float along = dot(foot.xz - eye.xz, ray.xz) / max(dot(ray.xz, ray.xz), 0.01);
 	vec3 over = eye + ray * along;
-	float hides = person.w * smoothstep(3.6, 2.4, distance(foot.xz, over.xz)) * smoothstep(0.98, 0.90, along) * smoothstep(12.0, 9.0, over.y) * step(-0.3, along);
+	float hides = person.w * smoothstep(3.6, 2.4, distance(foot.xz, over.xz)) * smoothstep(0.98, 0.90, along) * smoothstep(12.0, 9.0, over.y) * step(-0.3, along) * (1.0 - stay);
 	VERTEX = mix(VERTEX, vec3(UV.x, 0.0, UV.y), hides);
 #endif
 	if (bend > 0.0) {

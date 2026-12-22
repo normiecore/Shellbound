@@ -159,6 +159,8 @@ func quiet() -> void:
 
 
 func hot() -> void:
+	main.look._sharp = 0  # A busy computer may have made it step down already.
+	main.look._settle = 1000.0
 	var full: float = main.look.sharpness()
 	for step: Array in [[2, 0], [3, 30], [0, 0]]:
 		phone.says.heat = step[0]

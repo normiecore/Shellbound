@@ -118,8 +118,16 @@ func _set_up(main: Node, shot: String) -> void:
 		main.sim.state.creatures = {"water_dragon": {"step": "settled", "since_utc": now, "home_uid": null}, "flying_fox": {"step": "settled", "since_utc": now, "home_uid": null}}
 		main.home.refresh()
 		main.home.show_animals()
-	if parts[0] in ["beach", "river", "cove", "pool", "hook"]:
-		main.sim.state.crab.place = {"beach": "long_sand", "river": "river_mouth", "cove": "washing_cove", "pool": "river_mouth", "hook": "river_mouth"}[parts[0]]
+	# Choices and finds, named in the shot: "caves_push_ashore", "grass_found_ashore".
+	main.sim.state.choices = {}
+	main.sim.state.secrets = []
+	for c: Array in [["clear", "c_garden"], ["wild", "c_garden"], ["push", "c_stone"], ["keep", "c_stone"], ["leave", "c_boat"], ["move", "c_boat"]]:
+		if c[0] in parts:
+			main.sim.state.choices[c[1]] = c[0]
+	if "found" in parts or main.sim.state.choices.has("c_garden"):
+		main.sim.state.secrets = ["s_old_shell", "s_marks", "s_sock"]
+	if parts[0] in ["beach", "river", "cove", "pool", "hook", "grass", "caves"]:
+		main.sim.state.crab.place = {"grass": "grass_shoulder", "caves": "sounding_caves", "beach": "long_sand", "river": "river_mouth", "cove": "washing_cove", "pool": "river_mouth", "hook": "river_mouth"}[parts[0]]
 		main.sim.state.crab.whims = {}
 		main.sim._choose_heading(main.clock.now())
 		var pose: Array = main.crab_pose()
@@ -144,7 +152,19 @@ func _set_up(main: Node, shot: String) -> void:
 				main.chill.place()
 				main.chill._visit_seal()
 				await create_timer(5.0).timeout
+		for p: String in parts:  # x7y8 stands on that tile.
+			if p.begins_with("x") and "y" in p:
+				main.walker.enter(Vector2i(p.substr(1).split("y")[0].to_int(), p.split("y")[1].to_int()), main.shore.at, main.shore.can_walk)
+				await create_timer(1.6).timeout
+				main.hud.hush()
 	match parts[0]:
+		"built", "indoors", "garden", "third":
+			_build(main, parts)
+			if parts[0] == "indoors":
+				var house: Dictionary = main.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == ("cottage" if "cottage" in parts else "hut"))[0]
+				main.walker.enter(Sim.tile_of(house) + Vector2i(1, 3), main.home.tile_middle, main.open_at_home)
+				main.stories.go_in(house)
+				await create_timer(1.2).timeout
 		"pool":
 			if "shell" in parts:
 				main.sim.crabs.data.waiting.green_pool = {"kind": "", "glaze": 0, "from_utc": main.clock.now(), "met": false, "shell": "shell_ridged"}
@@ -180,6 +200,16 @@ func _set_up(main: Node, shot: String) -> void:
 			main.hud.open_choice("Would you send us how smoothly Shellbound runs on your phone? It's only numbers, and you see them first.", [["Show me", main.hud.close], ["No thanks", main.hud.close]])
 		"card":
 			main.postcards.open()
+		"sight":  # "sight_answering-lights_night"
+			_build(main, parts)
+			main.sim.state.home.plants = []
+			for i in 5:
+				main.sim.state.bag.seeds.moonflower = 1
+				main.sim.plant_seed("moonflower", Vector2i(1 + i % 3, 1 + 2 * (i / 3)), main.clock.now() - 4000000)
+			main.home.refresh()
+			main.stories.sight(parts[1].replace("-", "_"))
+			await create_timer(4.2 if parts[1].begins_with("a") else 9.0).timeout
+			main.hud.hush()
 		"look":
 			main.set_mode(main.Mode.LOOKING)
 		"prow":
@@ -243,7 +273,7 @@ func _set_up(main: Node, shot: String) -> void:
 			main.walker.enter(Vector2i(2, -2), main.home.tile_middle, main.open_at_home)
 	main._page = 0.0
 	main.cover.visible = false
-	if parts[0] not in ["prow", "claw"]:
+	if parts[0] not in ["prow", "claw", "sight"]:
 		main.view.recentre()
 	for p: String in parts:  # t90 turns the camera 90 degrees, z50 halves the distance.
 		if p.length() > 1 and p.substr(1).is_valid_int():
@@ -251,8 +281,50 @@ func _set_up(main: Node, shot: String) -> void:
 				main.view.turn = deg_to_rad(p.substr(1).to_int())
 			elif p[0] == "z":
 				main.view.zoom = p.substr(1).to_int() / 100.0
-	if parts[0] != "claw":
+	if parts[0] not in ["claw", "sight"]:
 		main.view.cut()
+
+
+## The things and plants from the headland and the cove, on three terraces.
+static func _build(main: Node, parts: PackedStringArray) -> void:
+	var sim: Sim = main.sim
+	var now: float = main.clock.now()
+	sim.state.home.items = []
+	sim.state.home.plants = []
+	for t: String in ["terrace_2", "terrace_3"]:
+		if t not in sim.state.home.terraces:
+			sim.state.home.terraces.append(t)
+			main.home.open_terrace(t)
+	var layout := [["washing_line", 0, 0, 0], ["lantern", 4, 0, 0], ["low_wall", 0, 5, 0], ["perch_post", 5, 1, 0], ["small_pond", 3, 2, 0], ["keepsake_shelf", 0, 2, 0], ["shell_chime", 5, 4, 0], ["steps", 2, 5, 0], ["bench", 3, 5, 0]]
+	if parts[0] == "garden":
+		layout = [["burrow_box", 4, 1, 0], ["perch_post", 5, 3, 0], ["lantern", 0, 0, 0]]
+	var up: Rect2i = Content.TERRACE_RECTS.terrace_2
+	var top: Rect2i = Content.TERRACE_RECTS.terrace_3
+	layout += [["cottage", up.position.x, up.position.y, 0], ["arbour", up.position.x + 4, up.position.y + 1, 0], ["little_boat", up.position.x + 4, up.position.y + 3, 0], ["hut", top.position.x, top.position.y + 1, 0], ["burrow_box", top.position.x + 4, top.position.y + 2, 0]]
+	sim.state.bag.materials = {"driftwood": 200, "stone": 200, "fibre": 200}
+	for l: Array in layout:
+		sim.make(l[0])
+		if not sim.place_stored(l[0], Vector2i(l[1], l[2]), l[3], now):
+			print("no room for ", l)
+	sim.state.bag.keepsakes = ["s_old_shell", "k_key", "k_button", "s_doorway"]
+	for i: Dictionary in sim.state.home.items:
+		if i.id == "keepsake_shelf":
+			for id: String in sim.state.bag.keepsakes.duplicate():
+				Shelf.put(sim, i, id)
+	var seeds := [["silver_grass", 1, 3], ["paper_daisy", 1, 4], ["coast_rosemary", 2, 3]]
+	if parts[0] == "garden":
+		seeds = [["silver_grass", 3, 1], ["silver_grass", 5, 1], ["paper_daisy", 3, 4], ["coast_rosemary", 2, 2], ["finger_lime", 1, 3], ["banksia", 2, 0], ["grass_tree", 0, 3], ["sea_daisy", 4, 4], ["beach_glory", 2, 4], ["coconut", 0, 1], ["pandanus", 5, 5]]
+	for p: Array in seeds:
+		sim.state.bag.seeds[p[0]] = 1
+		if not sim.plant_seed(p[0], Vector2i(p[1], p[2]), now - (4000000 if "young" not in parts else 60000)):
+			print("no room for ", p)
+	sim.state.creatures = {}
+	for id: String in ["gull", "honeyeater", "penguin"]:
+		sim.state.creatures[id] = {"step": "settled", "since_utc": now, "home_uid": null}
+	main.home.refresh()
+	main.home.show_animals()
+	var stand: Vector2i = {"third": top.position + Vector2i(3, 4)}.get(parts[0], Vector2i(2, 4) if parts[0] != "garden" else Vector2i(4, 5))
+	main.walker.enter(stand, main.home.tile_middle, main.open_at_home)
 
 
 ## A new home just after the crab has its name.

@@ -1039,7 +1039,7 @@ func _clear_view(middle: Vector3, way: Vector3) -> float:
 		var towards := Vector2(sin(yaw), cos(yaw))
 		var blocks := [[game.person.position, 1.6]]
 		for item: Dictionary in game.sim.state.home.items:
-			blocks.append([game.home.things[int(item.uid)].position, ObjectModels.height(item.id) * (1.6 if item.id in ["tarp_shelter", "washing_line", "hammock"] else 1.0)])
+			blocks.append([game.home.things[int(item.uid)].position, ObjectModels.height(item.id) * (1.6 if item.id in ["tarp_shelter", "washing_line", "hammock", "hut", "cottage", "arbour"] else 1.0)])
 		for plant: Dictionary in game.sim.state.home.plants:
 			blocks.append([game.home.things[int(plant.uid)].position, PlantModels.height(plant.id, int(plant.stage)) if game.content.plants.has(plant.id) else 0.5])
 		for b: Array in blocks:

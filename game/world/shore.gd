@@ -1,7 +1,7 @@
 class_name Shore
 extends Node3D
 ## One landing: a 16 by 16 tile diorama. In its own space +z is out to sea, where the crab waits.
-## A layout is drawn in rows from inland to the sea. Digits are ground height in half metres. A letter marks something:
+## A layout is drawn in rows from inland to the sea. Digits, then letters, are ground height in steps of 0.35 m. Also:
 ##   ~ water you can't enter   = a walkway over water   ^ blocked ground at the height to its left
 
 const SIZE := 16
@@ -40,6 +40,42 @@ const LAYOUTS := {
 		"111111~~~~~~~111",
 		"111111~~~~~~~~11",
 		"~1111~~~~~~~~~~1",
+		"~~~~~~~~~~~~~~~~",
+	],
+	"grass_shoulder": [
+		"9987766555555556",
+		"988766555bbbbb56",
+		"887665555bbbbb56",
+		"877655555bbbbb56",
+		"776655455bbbbb55",
+		"776554445bbbbb55",
+		"7655444455595555",
+		"6554433445575555",
+		"5544333344555555",
+		"4443322334455554",
+		"3332222233444443",
+		"1222112223333332",
+		"111111112222322~",
+		"~1111111111221~~",
+		"~~1111111~11~~~~",
+		"~~~~1111~~~~~~~~",
+	],
+	"sounding_caves": [
+		"9999999999999999",
+		"9992222222222999",
+		"992222~~~~222299",
+		"992222~~~~~22299",
+		"99222~~~~~222299",
+		"992222~~~2222299",
+		"9922222222222299",
+		"9932222922222399",
+		"7732222222222377",
+		"65322212~2222356",
+		"4322211~~~222234",
+		"1222111~~1222223",
+		"1111111~11111122",
+		"~11111~~~111111~",
+		"~~1111~~~~1111~~",
 		"~~~~~~~~~~~~~~~~",
 	],
 	"washing_cove": [
@@ -91,7 +127,7 @@ const BOUGH := Vector3(2.6, 4.45, -15.6)  ## The branch over the pool, where the
 const SPOTS := {
 	"long_sand": {
 		"entry": [10, 13], "pickups": [[4, 11], [8, 9], [12, 12], [6, 6], [13, 8], [3, 8], [10, 5], [9, 14], [7, 12], [2, 11], [11, 7]],
-		"crablets": [11, 10], "secret": [4, 5],
+		"crablets": [11, 10], "secret": [4, 5], "nell": [5, 9],
 	},
 	"river_mouth": {
 		"entry": [2, 13], "pickups": [[3, 11], [5, 9], [11, 9], [12, 6], [4, 5], [2, 8], [13, 9], [5, 7], [12, 8]],
@@ -101,17 +137,31 @@ const SPOTS := {
 		"entry": [5, 15], "pickups": [[3, 10], [12, 12], [1, 8], [13, 11], [10, 13]], "secret": [2, 8],
 		"water_dragon": [11, 9], "flying_fox": [10, 8], "pool_frogs": [5, 10],
 	},
-	"washing_cove": {"entry": [7, 14], "pickups": [[3, 11], [11, 11], [6, 9], [9, 7], [12, 10], [2, 10], [6, 10]]},
+	"grass_shoulder": {
+		"entry": [6, 13], "pickups": [[3, 12], [8, 11], [4, 9], [12, 10], [6, 7], [2, 9], [10, 12], [9, 8], [13, 8]],
+		"secret": [11, 8], "honeyeater": [3, 6], "bench": [11, 2],
+	},
+	"sounding_caves": {
+		"entry": [11, 13], "pickups": [[4, 12], [12, 10], [8, 7], [11, 7], [3, 4], [12, 4], [3, 10], [13, 12], [10, 9]],
+		"ines": [12, 9], "stone_1": [9, 6], "stone_2": [11, 5], "stone_3": [11, 2], "marks": [13, 3], "boulder": [4, 8], "penguin": [2, 11],
+	},
+	"washing_cove": {
+		"entry": [7, 14], "pickups": [[3, 11], [11, 11], [6, 9], [9, 7], [12, 10], [2, 10], [6, 10]],
+		"nell": [10, 9], "nest": [13, 12], "gull": [8, 13], "socks": [6, 8],
+	},
 }
 const GROUND := {
 	"long_sand": [Color("f3deae"), Color("ecd79c"), Color("b9c274")],
 	"river_mouth": [Color("cdb98a"), Color("8fae62"), Color("5f9a55")],
+	"grass_shoulder": [Color("dcb487"), Color("b5a968"), Color("a3a564")],
+	"sounding_caves": [Color("cf9a6c"), Color("b98058"), Color("a86c4a")],
 	"washing_cove": [Color("ead7ac"), Color("93b866"), Color("7aa85a")],
 	"green_pool": [Color("a09a68"), Color("6d9a55"), Color("55874f")],
 }
-const SIDE := {"long_sand": Color("d9b27c"), "river_mouth": Color("8f6f54"), "washing_cove": Color("a98a68"), "green_pool": Color("6a5a48")}
+const SIDE := {"long_sand": Color("d9b27c"), "river_mouth": Color("8f6f54"), "washing_cove": Color("a98a68"), "green_pool": Color("6a5a48"),
+	"grass_shoulder": Color("c07c52"), "sounding_caves": Color("a8623f")}
 
-const SECRETS := {"long_sand": "s_teapot", "green_pool": "s_steps"}  ## What a touch at the spot called "secret" finds.
+const SECRETS := {"long_sand": "s_teapot", "green_pool": "s_steps", "grass_shoulder": "s_old_shell"}  ## What a touch at the spot called "secret" finds.
 ## A lamp hook on a dead tree standing in the water, level with the garden of a crab at rest there.
 const HOOK := Vector3(5.2, 11.75, 20.6)
 
@@ -140,6 +190,7 @@ var _rain: MultiMeshInstance3D
 var _flies: MultiMeshInstance3D
 var _rain_left := 0.0
 var _push := 0.0
+var extras := {}  ## Named parts that Headland and Cove put here and change: nodes, and small numbers.
 
 
 static func tile_height(at_place: String, tile: Vector2i) -> float:
@@ -153,7 +204,11 @@ static func tile_height(at_place: String, tile: Vector2i) -> float:
 	var c: String = LAYOUTS[at_place][tile.y][tile.x]
 	if c == "~":
 		return -1.0
-	return 0.5 if c == "=" else 0.1 + 0.35 * (c.to_int() - 1) + (0.15 if tile.y < 12 or OUTER.has(at_place) else 0.0)
+	return 0.5 if c == "=" else 0.1 + 0.35 * (level_of(c) - 1) + (0.15 if tile.y < 12 or OUTER.has(at_place) else 0.0)
+
+
+static func level_of(c: String) -> int:
+	return c.hex_to_int() if c.is_valid_hex_number() else 0
 
 
 ## From the crab's back it is part of the distance, and is drawn once and without shadows. What lies further in goes far
@@ -172,7 +227,10 @@ func can_walk(tile: Vector2i) -> bool:
 		return Iceberg.can_walk(tile)
 	if tile.y < 0 and inland:
 		return inland.can_walk(tile)
-	if people.has("bartle") and tile == spot("bartle") or animals.has("tree_frog") and tile == spot("tree_frog"):
+	for who: String in people:
+		if tile == spot(who):
+			return false
+	if animals.has("tree_frog") and tile == spot("tree_frog") or animals.has("penguin") and tile == spot("penguin"):
 		return false
 	return tile_height(place, tile) > 0.0 and not _blocked.has(tile)
 
@@ -252,11 +310,12 @@ func _ground(m: MeshKit) -> void:
 			var h := tile_height(place, tile)
 			if h < 0.0:
 				continue
-			var level := clampi(c.to_int() - 1, 0, 9)
+			var level := clampi(level_of(c) - 1, 0, 9)
 			var colors: Array = GROUND[place]
 			var top := m.vary(colors[0].lerp(colors[1], clampf(level * 0.6, 0, 1)).lerp(colors[2], clampf(level * 0.5 - 0.8, 0, 1)).darkened(0.035 * ((x + y) & 1)), 0.015)
 			if y >= 12 and place != "green_pool":
 				top = top.lerp(Color("cdb287"), 0.35)
+			top = Headland.ground(place, Vector2i(x, y), top)
 			var a := Vector3(x - 8.0, h, tile.y - 8.0)
 			var inside := a + Vector3(0.5, -3.0, 0.5)
 			m.quad(a, a + Vector3(1, 0, 0), a + Vector3(1, 0, 1), a + Vector3(0, 0, 1), top, inside)
@@ -294,7 +353,7 @@ func _scatter(m: MeshKit, count: int, low: int, draw: Callable) -> void:
 		return
 	for i in count:
 		var t := Vector2i(m.rng.randi() % SIZE, m.rng.randi() % 12)
-		if LAYOUTS[place][t.y][t.x].to_int() >= low and not _blocked.has(t + _origin):
+		if level_of(LAYOUTS[place][t.y][t.x]) >= low and not _blocked.has(t + _origin):
 			draw.call(at(t + _origin) + Vector3(m.rng.randf_range(-0.4, 0.4), 0, m.rng.randf_range(-0.4, 0.4)))
 
 
@@ -566,6 +625,14 @@ func lamps() -> Array[Vector4]:
 	return out
 
 
+func _dress_grass_shoulder(m: MeshKit) -> void:
+	Headland.grass_shoulder(self, m)
+
+
+func _dress_sounding_caves(m: MeshKit) -> void:
+	Headland.sounding_caves(self, m)
+
+
 func _dress_washing_cove(m: MeshKit) -> void:
 	var houses := [[2, 5, 0.35, Color("f2e9d8"), Color("b9573f")], [13, 6, -0.45, Color("e8d2b0"), Color("5f7480")], [14, 2, -0.3, Color("eec7a6"), Color("8c4f42")], [1, 1, 0.3, Color("d9e0dc"), Color("b9573f")]]
 	for h: Array in houses:
@@ -677,6 +744,8 @@ func show_life(sim: Sim) -> void:
 		node.queue_free()
 	people.clear()
 	animals.clear()
+	Headland.life(self, sim)
+	Cove.life(self, sim)
 	if place == "long_sand":
 		var line := Node3D.new()
 		for i in 5:
@@ -790,6 +859,8 @@ func lamp_position() -> Vector3:
 
 
 func animate(time: float, dt: float, watcher: Vector3) -> void:
+	Headland.animate(self, time, dt, watcher)
+	Cove.animate(self, time, dt, watcher)
 	for id: String in animals:
 		var node: Node3D = animals[id]
 		match id:

@@ -571,7 +571,7 @@ func pick_from_cloth(kind: String, id: String) -> bool:
 	if index < 0:
 		await tap_at(Vector2(195, 300))
 		return false
-	for i in 12:
+	for i in 24:  # A full satchel is a long cloth.
 		var x := cloth.middle_of(index).x
 		if x > 50.0 and x < 340.0:
 			break

@@ -337,7 +337,7 @@ func _look_in() -> void:
 	if not game.ideas_on or idea.is_empty() or _looked_in >= LOOK_IN.size() or idea.id in ["wait", "rest", "ride", "show"]:
 		return
 	var patience: float = LOOK_IN[_looked_in]
-	if _looked_in == 0 and idea.get("at", "") in ["pickup", "secret", "bartle", "path"]:
+	if _looked_in == 0 and is_ashore(idea.get("at", "")) and idea.at not in ["shell", "berg"]:
 		patience = LOOK_IN_SOON
 	if _still < patience or _calm < 0.9 or not _queue.is_empty() or _told == 0:
 		return
@@ -368,9 +368,9 @@ func _look_in() -> void:
 
 ## Whether what he is talking about can already be seen.
 func _in_view() -> bool:
-	if idea.get("at", "") not in ["pickup", "bartle", "secret", "path", "shell", "berg", "beach", "crab", "hook"]:
+	if not is_ashore(idea.get("at", "")) and idea.get("at", "") not in ["beach", "crab", "hook", "doorstep"]:
 		return true
-	if idea.at in ["beach", "crab", "hook"]:
+	if idea.at in ["beach", "crab", "hook", "doorstep"]:
 		return false
 	var at: Vector3 = body.get_parent().global_transform * _middle(_goal_tile())
 	var size: Vector2 = game.get_viewport().get_visible_rect().size
@@ -458,7 +458,11 @@ func show_it() -> void:
 			game.ashore.look_for_crab()
 		"hook":
 			to = game.ashore.shores.river_mouth.transform * Shore.HOOK
-		"pickup", "bartle", "secret", "path", "shell", "berg":
+		"doorstep":
+			to = game.home.to_global(game.stories.step_at())
+		_:
+			if not is_ashore(idea.get("at", "")):
+				return
 			to = body.get_parent().global_transform * _middle(_goal_tile())
 	if to != Vector3.INF:
 		game.turn_towards(to)
@@ -575,7 +579,7 @@ func _watching(thing: Dictionary) -> Vector2i:
 func _goal_tile() -> Vector2i:
 	var here: Vector2i = game.walker.tile
 	var at: String = idea.get("at", "")
-	if (at in ["pickup", "bartle", "secret", "path", "shell", "berg"]) == (game.shore == null):  # The idea is from a moment ago, on the other side of the claw.
+	if is_ashore(at) == (game.shore == null):  # The idea is from a moment ago, on the other side of the claw.
 		return here
 	match at:
 		"thing":
@@ -589,17 +593,26 @@ func _goal_tile() -> Vector2i:
 		"pickup":
 			var i := _nearest()
 			return game.ashore.part().pickup_tile(i) if i >= 0 else here
-		"bartle", "path":
-			return game.shore.spot(at)
+		"bartle", "path", "nell", "ines":
+			return game.shore.spot(at) if Shore.SPOTS[game.shore.place].has(at) else here
 		"secret":
 			return game.ashore.part().spot(at)
 		"hook":
 			return game.ashore.hook_tile()
+		"doorstep":
+			return Vector2i(0, -10)
 		"berg":
 			return Vector2i(-2, 13) if game.shore.berg else here
 		"shell":
 			return game.crabs.waiting_tile() if game.crabs.waiting_tile().x >= 0 else here
+	if at.begins_with("spot:") and Shore.SPOTS[game.shore.place].has(at.trim_prefix("spot:")):
+		return game.shore.spot(at.trim_prefix("spot:"))
 	return here
+
+
+## Whether an idea is about something on foot, off the crab.
+static func is_ashore(at: String) -> bool:
+	return at in ["pickup", "bartle", "nell", "ines", "secret", "path", "shell", "berg"] or at.begins_with("spot:")
 
 
 func _walk(dt: float) -> void:
@@ -625,7 +638,7 @@ func _walk(dt: float) -> void:
 		var goal := _tile if not _path.is_empty() else _goal_tile()
 		# He waits by the thing, or stays within a few steps of the player if it is nothing in particular.
 		var far := Vector2(goal - _tile).length()
-		var pointing: bool = idea.get("at", "") in ["thing", "beach", "face", "pickup", "bartle", "secret", "path", "shell", "berg", "hook"]
+		var pointing: bool = is_ashore(idea.get("at", "")) or idea.get("at", "") in ["thing", "beach", "face", "hook", "doorstep"]
 		if _path.is_empty() and (far > (1.5 if pointing else 3.2) or _tile == game.walker.tile or not _open(_tile)):
 			var to := _beside(goal)
 			if to != _tile:

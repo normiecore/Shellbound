@@ -16,13 +16,20 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 	if game.cooking.is_on(thing):
 		return game.cooking.hurry()
 	match thing.id:
-		"washing_line": game.dressing.touch_line(thing, at)
+		"washing_line":
+			if not game.stories.hang(thing):
+				game.dressing.touch_line(thing, at)
 		"sewing_basket": game.dressing.touch_basket(thing)
 		"fire_ring": game.cooking.touch_fire(thing)
 		"lantern": _lantern(thing)
-		"water_bowl": _splash(thing)
+		"water_bowl", "small_pond": _splash(thing)
 		"table": _table(thing)
-		"bench", "tarp_shelter", "flat_stone": sit(thing)
+		"bench", "tarp_shelter", "flat_stone", "little_boat", "low_wall", "arbour": sit(thing)
+		"hut", "cottage": game.stories.go_in(thing)
+		"shell_chime": game.stories.chime(thing)
+		"perch_post": game.stories.whistle(thing)
+		"keepsake_shelf": _shelf(thing)
+		"burrow_box": return _burrow(thing)
 		"hammock": game._lie_down(thing)
 		"pot": return _pot(thing)
 		_: return false
@@ -79,7 +86,7 @@ func sit(item: Dictionary, then := Callable(), on: Variant = null) -> void:
 
 
 func _splash(bowl: Dictionary) -> void:
-	game.walker.go([Sim.tile_of(bowl)] as Array[Vector2i], true, func() -> void:
+	game.walker.go(game.sim.cells(bowl.id, Sim.tile_of(bowl), int(bowl.turn)), true, func() -> void:
 		if not game.home.things.has(int(bowl.uid)):
 			return
 		game.person.action = "splash"
@@ -92,6 +99,35 @@ func _splash(bowl: Dictionary) -> void:
 			game.person.action = "")
 
 
+# --- The shelf and the burrow -----------------------------------------------------------------------------------------
+
+
+func _shelf(shelf: Dictionary) -> void:
+	game.walker.go([Sim.tile_of(shelf)] as Array[Vector2i], true, func() -> void:
+		if game.sim.by_uid(int(shelf.uid)).is_empty():
+			return
+		var on: Array = Shelf.shows(shelf)
+		if on.size() < Shelf.ROOM and not game.sim.state.bag.keepsakes.is_empty():
+			_laying = int(shelf.uid)
+			game.satchel.open("table")
+		elif on.is_empty():
+			game.stories.say("shelf", 4.0)
+		else:
+			_told_of = (_told_of + 1) % on.size()
+			game.hud.say(game.words.keepsakes.get(on[_told_of], ""), 5.0))
+
+
+var _told_of := -1
+
+
+func _burrow(_box: Dictionary) -> bool:
+	if game.sim.creature_step("penguin") == "":
+		return false
+	game.stories.say("burrow_night" if game.light_now() in ["dusk", "night"] else "burrow_day", 4.0)
+	game.sound.effect("chirp", 0.5, 1.0)
+	return true
+
+
 # --- The table --------------------------------------------------------------------------------------------------------
 
 
@@ -101,10 +137,11 @@ func _table(table: Dictionary) -> void:
 			return
 		if table.get("holds") != null:
 			_take_from(table)
-		elif _for_table().is_empty():
+			return
+		_laying = int(table.uid)
+		if _for_table().is_empty():
 			game.hud.say(game.words.home.table, 3.6)
 		else:
-			_laying = int(table.uid)
 			game.satchel.open("table"))
 
 
@@ -129,11 +166,12 @@ func _take_from(table: Dictionary) -> void:
 ## Everything that would look right on a table: [kind, id].
 func _for_table() -> Array:
 	var out := []
-	for id: String in game.sim.state.kitchen.dishes:
+	var shelf: bool = game.sim.by_uid(_laying).get("id") == "keepsake_shelf"
+	for id: String in game.sim.state.kitchen.dishes if not shelf else []:
 		out.append(["dish", id])
 	for id: String in game.sim.state.bag.keepsakes:
 		out.append(["keepsake", id])
-	for id: String in game.sim.state.bag.gifts:
+	for id: String in game.sim.state.bag.gifts if not shelf else {}:
 		if int(game.sim.state.bag.gifts[id]) > 0:
 			out.append(["gift", id])
 	return out
@@ -154,6 +192,10 @@ func act(thing: Dictionary) -> void:
 
 ## Puts one thing on a table. Returns whether it is there now.
 func lay(table: Dictionary, kind: String, id: String) -> bool:
+	if table.get("id") == "keepsake_shelf" and kind == "keepsake" and Shelf.put(game.sim, table, id):
+		game.home.refresh()
+		game.hands.thud("keepsake_shelf", 0.7)
+		return true
 	if table.is_empty() or table.id != "table" or not game.sim.set_on(table, kind, id):
 		return false
 	game.home.refresh()

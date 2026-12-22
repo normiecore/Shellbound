@@ -6,7 +6,6 @@ const H := 3600.0
 const START := 1_798_000_000.0
 var failures := 0
 var content := Content.new()
-var everywhere := Content.new("res://data/content.json", "release")
 
 
 func check(ok: bool, what: String) -> void:
@@ -52,8 +51,7 @@ func _initialize() -> void:
 
 ## Ten thousand meetings, going round the coast with a new shell each time.
 func test_odds() -> void:
-	for run: Array in [["the three open beaches", content, ["long_sand", "river_mouth", "washing_cove"]],
-			["the whole island", everywhere, ["long_sand", "river_mouth", "green_pool", "grass_shoulder", "sounding_caves", "washing_cove"]]]:
+	for run: Array in [["the whole island", content, ["long_sand", "river_mouth", "green_pool", "grass_shoulder", "sounding_caves", "washing_cove"]]]:
 		var sim := home(11, run[1])
 		sim.crabs.kinds = sim.crabs.kinds.duplicate(true)
 		for k: Dictionary in sim.crabs.kinds.values():
@@ -138,7 +136,7 @@ func test_sure_ways() -> void:
 		check(kind.has("sure_way") == (kind.rarity in ["rare", "once_in_a_tide"]), "%s has a sure way if it is rare" % id)
 		check(kind.has("sure_way") == ways.has(id), "%s is tested" % id)
 	for id: String in ways:
-		var sim := home(9, everywhere)
+		var sim := home(9, content)
 		var place: String = ways[id][0]
 		check(not sim.crabs.is_earned(id, "night"), "%s is not earned at first" % id)
 		sim.crabs.waiting_at(place, START)
@@ -147,7 +145,7 @@ func test_sure_ways() -> void:
 		check(sim.crabs.waiting_at(place, START + 60, "night").kind == id, "%s is waiting at %s" % [id, place])
 		sim.crabs.meet(place, START + 60)
 		check(sim.crabs.data.book.has(id) and sim.crabs.earned_at(place, "night") == "", "%s comes this way once" % id)
-	var sim := home(9, everywhere)
+	var sim := home(9, content)
 	for i in 4:
 		_grown(sim, "moonflower", i)
 	check(sim.crabs.earned_at("long_sand", "day") == "" and sim.crabs.earned_at("long_sand", "dusk") == "moonmilk", "moonmilk only by dark light")

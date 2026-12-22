@@ -38,9 +38,9 @@ func is_warm() -> bool:
 	return game.sim.is_warm(game.clock.now())
 
 
-## Whether where the player stands is cold: on the ice, or in the cove at night by their own clock.
+## Whether where the player stands is cold: on the ice, inside the caves, or in the wind at night by their own clock.
 func here() -> bool:
-	return game.shore != null and (on_ice() or game.shore.place == "washing_cove" and game.sim.by_night)
+	return game.shore != null and (on_ice() or game.shore.place in Berg.WINDY and game.sim.by_night or game.shore.place == "sounding_caves" and game.walker.tile.y < 8)
 
 
 ## Grounds the iceberg at whichever beach the rules say, and takes it away again.
