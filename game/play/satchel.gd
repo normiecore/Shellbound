@@ -127,6 +127,8 @@ func fill() -> void:
 		_add("book", "book", pictures.get("book"), "", "Crab book")
 	if game.sim.seen("made"):
 		_add("postcard", "postcard", pictures.get("postcard"), "", "Postcard")
+	if not Tides.met(game.sim).is_empty():
+		_add("tides", "tides", pictures.get("tides"), "", "The tide")
 	_add("settings", "settings", pictures.get("settings"), "", "Settings")
 	cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
 
@@ -145,7 +147,7 @@ func add_gift(id: String) -> void:
 func add_keepsake(id: String) -> void:
 	_add("keepsake", id, game.hud.thumbs.get(id), "kept", {"s_teapot": "Teapot", "s_steps": "Worn tile", "s_hook": "Lamp glass", "k_glass_float": "Glass float", "k_ice_bell": "Ship's bell",
 		"k_blue_feather": "Blue feather", "k_old_mitten": "Old mitten",
-		"s_old_shell": "Old flowerpot", "s_marks": "Sharp stone", "s_sock": "Needle", "s_doorway": "Door knob", "k_spoon": "Teaspoon", "k_key": "Small key", "k_button": "Blue button"}.get(id, "Keepsake"))
+		"s_old_shell": "Old flowerpot", "s_marks": "Sharp stone", "s_sock": "Needle", "s_doorway": "Door knob", "k_spoon": "Teaspoon", "k_key": "Small key", "k_button": "Blue button", "k_sea_glass": "Sea glass", "k_kite_bow": "Kite bow"}.get(id, "Keepsake"))
 
 
 func _add(kind: String, id: String, picture: Texture2D, under: String, called: String) -> void:
@@ -238,7 +240,7 @@ func _pull_out(thing: Dictionary, index: int) -> void:
 	if mode != "" and thing.kind != "dye":
 		_choose(thing, index)
 		return
-	if thing.kind in ["settings", "book", "postcard"]:
+	if thing.kind in ["settings", "book", "postcard", "tides"]:
 		_tell(thing)
 		return
 	if game.mode == game.Mode.SHORE:
@@ -260,6 +262,9 @@ func _tell(thing: Dictionary) -> void:
 		"book":
 			_touching = false
 			game.crabs.open_book()
+		"tides":
+			_touching = false
+			game.tides.open_page()
 		"postcard":
 			_touching = false
 			game.postcards.open()

@@ -55,7 +55,7 @@ static func new_visit(sim: Sim, now: float) -> void:
 	var t := of(sim)
 	if sim.is_first_visit() or t.drawn_utc != null and now - float(t.drawn_utc) < _data.hours_between * HOUR:
 		return
-	var next := draw(sim)
+	var next := draw(sim, now)
 	if next == "":
 		return
 	t.now = next
@@ -66,8 +66,10 @@ static func new_visit(sim: Sim, now: float) -> void:
 
 ## Something never seen if there is any that fits, not the same sort of thing twice running if that can be helped, and in
 ## an order of this home's own. Otherwise whatever has been away longest.
-static func draw(sim: Sim) -> String:
+static func draw(sim: Sim, now: float) -> String:
 	var t := of(sim)
+	if _next_letter(sim, now):
+		return "bottle"
 	var can: Array = all().keys().filter(func(id: String) -> bool:
 		return fits(sim, id) and id != t.now and not (kind_of(id) == "find" and sim.is_walking()))
 	var fresh := can.filter(func(id: String) -> bool: return not t.seen_utc.has(id))
@@ -77,6 +79,13 @@ static func draw(sim: Sim) -> String:
 	var last := kind_of(t.now)
 	fresh.sort_custom(func(a: String, b: String) -> bool: return _place(sim, a, last) < _place(sim, b, last))
 	return fresh[0]
+
+
+## The letters are one long story, so the next comes every few days until they are all read.
+static func _next_letter(sim: Sim, now: float) -> bool:
+	var t := of(sim)
+	return t.last_utc.has("bottle") and int(t.letters) < int(_data.letters) and not sim.is_walking() \
+			and now - float(t.last_utc.bottle) > (24.0 * _data.days_between_letters - 6.0) * HOUR
 
 
 static func _place(sim: Sim, id: String, last: String) -> float:
@@ -102,7 +111,7 @@ static func meet(sim: Sim, now: float) -> Dictionary:
 	var about: Dictionary = all()[id]
 	if about.has("garment") and not Wardrobe.has(sim, about.garment):
 		out.garment = about.garment
-		Wardrobe.find(sim, about.garment, now)
+		out.garment_uid = Wardrobe.find(sim, about.garment, now).uid
 	elif about.has("keepsake") and not Berg.has_keepsake(sim, about.keepsake):
 		out.keepsake = about.keepsake
 		sim.state.bag.keepsakes.append(about.keepsake)

@@ -44,6 +44,8 @@ static func _ashore(sim: Sim, out: Array) -> void:
 	var who: Dictionary = sim.crabs.data.waiting.get(place, {})
 	if who.get("kind", "") != "" and not who.met:
 		_add(out, "shell", "shell")
+	if sim.walked_in == "" and Tides.waiting(sim, "find") != "":
+		_add(out, "tide", "tide")
 	if place == "river_mouth":
 		if not sim.state.people.has("bartle"):
 			_add(out, "bartle", "bartle")
@@ -171,6 +173,8 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 			break
 	if not walking and sim.seen("shore"):
 		var here: Dictionary = sim.state.places.get(place, {})
+		if Tides.waiting(sim, "find") != "":
+			_add(out, "tide_home", "beach")
 		if Berg.is_near(sim) and sim.state.berg.taken.is_empty():
 			_add(out, "berg", "beach")
 		if here.is_empty() or int(here.get("visits", 0)) == 0:
@@ -207,6 +211,10 @@ static func _things_to_try(sim: Sim, out: Array) -> void:
 			_add(out, "basket", "satchel")
 	if placed.has("fire_ring") and not sim.seen("cooked") and not Kitchen.larder(sim).is_empty():
 		_add(out, "cook", "thing", {}, {"uid": placed.fire_ring})
+	if placed.has("fire_ring") and sim.seen("cooked") and sim.seen("ate"):
+		var mix := Kitchen.untried(sim)
+		if not mix.is_empty():
+			_add(out, "cook_new", "thing", {"thing": " and ".join(mix.map(func(id: String) -> String: return sim.content.plants[id].gift))}, {"uid": placed.fire_ring})
 	if sim.seen("cooked") and not sim.seen("ate") and not sim.state.kitchen.dishes.is_empty():
 		_add(out, "eat", "satchel")
 

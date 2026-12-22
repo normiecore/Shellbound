@@ -3,14 +3,15 @@ extends RefCounted
 ## What a tide can bring: things lying on a beach, things out at sea, and two visitors. The rules are in core/tides.gd.
 
 const FINDS := ["bottle", "shell_hat", "sea_glass", "crate", "sandcastle", "boot", "kite", "footprints", "hatchlings", "starfish"]
-const OTHERS := ["dolphin", "fish", "boat", "wing"]
+const OTHERS := ["dolphin", "fish", "boat", "wing", "bell", "star", "bow", "butterfly"]  ## The last four are only for the page in the satchel.
 
 static var _made := {}
 
 
 ## About how wide one is, for pictures.
 static func width(id: String) -> float:
-	return {"bottle": 0.75, "shell_hat": 0.95, "sea_glass": 0.7, "crate": 1.15, "sandcastle": 1.15, "boot": 0.85, "kite": 1.25, "footprints": 1.2, "hatchlings": 0.55, "starfish": 1.15}.get(id, 1.0)
+	return {"bottle": 0.75, "shell_hat": 0.95, "sea_glass": 0.7, "crate": 1.15, "sandcastle": 1.15, "boot": 0.85, "kite": 1.25, "footprints": 1.2, "hatchlings": 0.55, "starfish": 1.15,
+		"dolphin": 2.5, "fish": 0.80, "boat": 0.85, "bell": 0.85, "star": 1.0, "bow": 1.1, "butterfly": 0.34}.get(id, 1.0)
 
 
 static func find(id: String) -> ArrayMesh:
@@ -18,7 +19,11 @@ static func find(id: String) -> ArrayMesh:
 
 
 static func other(id: String) -> ArrayMesh:
-	return _keep("other:" + id, 80 + OTHERS.find(id), func(m: MeshKit) -> void: _other(m, id))
+	return _keep("other:" + id, 80 + OTHERS.find(id), func(m: MeshKit) -> void:
+		if id in ["bell", "star", "bow", "butterfly"]:
+			_sign(m, id)
+		else:
+			_other(m, id))
 
 
 static func _keep(key: String, seed_value: int, draw: Callable) -> ArrayMesh:
@@ -224,6 +229,50 @@ static func _other(m: MeshKit, id: String) -> void:
 			m.ball(Vector3.ZERO, Vector3(0.012, 0.012, 0.062), Color("3a2c30"), 7, 5)
 
 
+## The sights that have no model of their own, for their pictures.
+static func _sign(m: MeshKit, id: String) -> void:
+	match id:
+		"bell":
+			m.ball(Vector3(0, 0.44, 0), Vector3(0.24, 0.21, 0.24), func(_u: float, _v: float, p: Vector3) -> Color:
+				return Color("bfeef8").lerp(Color("7fb8ec"), smoothstep(0.55, 0.30, p.y)), 16, 10)
+			for i in 10:
+				var a := i * TAU / 10.0
+				m.ball(Vector3(cos(a) * 0.20, 0.335, sin(a) * 0.20), 0.052, Color("e8b4f0"), 8, 5)
+			for i in 7:
+				var a := i * 2.4
+				var p := Vector3(cos(a), 0, sin(a)) * 0.10
+				m.tube([p + Vector3(0, 0.34, 0), p * 1.5 + Vector3(0.03, 0.20, 0), p * 1.1 + Vector3(-0.03, 0.03, 0)], [0.022, 0.018, 0.006], Color("a9d8f4"), 6, 9)
+		"star":
+			for i in 5:
+				var a := PI * 0.5 + i * TAU / 5.0
+				m.tube([Vector3(0.16, 0.26, 0), Vector3(0.16 + cos(a) * 0.12, 0.26 + sin(a) * 0.12, 0), Vector3(0.16 + cos(a) * 0.22, 0.26 + sin(a) * 0.22, 0)], [0.095, 0.060, 0.012], Color("ffe08a"), 9, 5)
+			for i in 3:
+				m.tube([Vector3(0.02 - i * 0.02, 0.36 + (i - 1) * 0.085, -0.02), Vector3(-0.38 + 0.05 * absf(i - 1.0), 0.62 + (i - 1) * 0.085, -0.02)], [0.030, 0.004], Color("fff3cf"), 7, 3)
+		"bow":
+			var bands := [Color("d9554c"), Color("f0a24c"), Color("f3dc6a"), Color("7fc47a"), Color("5fa6d9"), Color("8a6fc4")]
+			for i in bands.size():
+				var line := []
+				for k in 9:
+					var a := PI * k / 8.0
+					line.append(Vector3(cos(a), sin(a), 0) * (0.47 - 0.050 * i) + Vector3(0, 0.10, 0))
+				m.tube(line, [0.027, 0.027, 0.027, 0.027, 0.027, 0.027, 0.027, 0.027, 0.027], bands[i], 8, 26)
+			for s: float in [-1.0, 1.0]:
+				for i in 3:
+					m.ball(Vector3(s * 0.34 + (i - 1) * 0.10, 0.10, 0.03), Vector3(0.095, 0.075 + 0.02 * (i % 2), 0.075), Color("fbf7ee"), 10, 7)
+		"butterfly":
+			for s: float in [-1.0, 1.0]:
+				var side := Basis(Vector3.RIGHT, 0.95) * Basis(Vector3.BACK, s * 0.30)
+				for w: Array in [[Vector3(0.055, 0, -0.035), Vector3(0.062, 0.006, 0.048), 0.5], [Vector3(0.042, 0, 0.045), Vector3(0.046, 0.006, 0.040), -0.4]]:
+					var at: Vector3 = w[0]
+					m.xf = Transform3D(side * Basis(Vector3.UP, s * w[2]), Vector3(0, 0.12, 0) + side * Vector3(s * at.x, 0, at.z))
+					m.ball(Vector3.ZERO, w[1] * Vector3(1.12, 1.0, 1.14), Color("3a2c30"), 12, 4)
+					m.ball(Vector3(0, 0.003, 0), w[1] * Vector3(0.90, 1.35, 0.88), Color("f2953c"), 12, 4)
+					m.ball(Vector3(s * 0.02, 0.006, 0), w[1] * Vector3(0.26, 1.6, 0.30), Color("fbf3e2"), 7, 4)
+			m.xf = Transform3D(Basis(Vector3.RIGHT, 0.95), Vector3(0, 0.12, 0))
+			m.ball(Vector3(0, 0.005, 0), Vector3(0.012, 0.014, 0.070), Color("3a2c30"), 8, 5)
+			m.xf = Transform3D.IDENTITY
+
+
 ## White, large and unhurried. Its middle is where its feet are, and it faces +z.
 static func pelican(look: Look) -> Node3D:
 	var n := Node3D.new()
@@ -242,7 +291,7 @@ static func pelican(look: Look) -> Node3D:
 		for j in 3:
 			m.stick(Vector3(s * 0.090, 0.016, 0.0), Vector3(s * 0.090 + (j - 1) * 0.055, 0.012, 0.115), 0.016, Color("e0a24c"), 5)
 	look.put(m, n).name = "body"
-	BirdModels._wings(look, n, Vector3(0.175, 0.62, 0.08), Vector3(0.10, 0.30, 0.62), func(v: float) -> Color: return white.darkened(0.04) if v < 0.62 else dark)
+	BirdModels._wings(look, n, Vector3(0.175, 0.62, 0.08), Vector3(0.10, 0.30, 0.62), func(v: float) -> Color: return white.darkened(0.05) if v < 0.84 else dark)
 	for wing: String in ["wing_l", "wing_r"]:
 		n.get_node(wing).rotation.x = 0.45
 	var h := MeshKit.new(89)

@@ -41,6 +41,7 @@ var stories := Stories.new(self)
 var backup := Backup.new(self)
 var postcards := Postcards.new(self)
 var gauge := Gauge.new(self)
+var tides := Tideline.new(self)
 
 var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
 var ideas_on := true  ## Nipper's ideas and the line at the top.
@@ -94,7 +95,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill, crabs, stories, backup, postcards, gauge]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill, crabs, stories, backup, postcards, gauge, tides]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	_connect_page()
@@ -130,6 +131,7 @@ func _build() -> void:
 	chill.build()
 	crabs.build()
 	stories.build()
+	tides.build()
 	await get_tree().process_frame
 
 
@@ -140,6 +142,7 @@ func _start() -> void:
 	if saved.is_empty():
 		sim.start_new(now)
 	else:
+		sim.by_night = GameClock.light_at(clock.local_hour()) == "night"
 		var changed := _changed_since(saved, func() -> void: sim.resume(saved, now))
 		_build_home()
 		_start_close(changed)
@@ -161,6 +164,7 @@ func _start() -> void:
 		set_mode(Mode.HOME)
 	nipper.begin()
 	stories.begin()
+	tides.begin()
 	if sim.seen("water") and not sim.seen("nipper"):
 		_meet_nipper()
 	cover.lift()
@@ -352,6 +356,7 @@ func _process(dt: float) -> void:
 	chill.step(dt)
 	crabs.step(dt)
 	stories.step(dt)
+	tides.step(dt)
 	nipper.step(dt)
 	postcards.step(dt)
 	var hour := shown_hour(dt)
@@ -460,11 +465,13 @@ func _come_back(now: float) -> void:
 	hud.close()
 	hud.hush()
 	person.action = ""
+	sim.by_night = GameClock.light_at(clock.local_hour()) == "night"
 	var changed := _changed_since(state.duplicate(true), func() -> void: sim.resume(state, now))
 	home.refresh()
 	home.show_animals()
 	_start_close(changed)
 	stories.begin()
+	tides.begin()
 	var pose := crab_pose()
 	crab.jump_to(pose[0], pose[1])
 	set_mode(Mode.HOME)
@@ -601,6 +608,8 @@ func _lamps() -> Array[Vector4]:
 		glow = Vector3(river.x, river.z, 1.0)
 	if stories.sea_glow != Vector3.ZERO:
 		glow = stories.sea_glow
+	elif tides.sea_glow != Vector3.ZERO:
+		glow = tides.sea_glow
 	look.water.set_shader_parameter("glow_at", glow)
 	return out
 
@@ -832,6 +841,8 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if not thing.is_empty() and chores.help(int(thing.uid)):
 		if thing.has("stage") and sim.can_care(thing):  # Whoever touches a seedling wants it watered, too.
 			chores.tend(thing, "water")
+		return
+	if tides.tap_home(at):
 		return
 	var tile: Variant = home.tile_under(origin, ray)
 	# Something ready to tend comes first, whatever happens to be sitting beside it.

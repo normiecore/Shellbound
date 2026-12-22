@@ -1,6 +1,8 @@
 {
  "note": "The small things a tide brings, one at most each day. Ids are permanent, because saves refer to them. kind is where it is met: find lies on whichever beach the crab stops at, sea is seen from home, home comes aboard. when is night or day for things that only make sense then. Nothing here can be missed: what was not seen goes back in and comes round again.",
  "hours_between": 14,
+ "letters": 18,
+ "days_between_letters": 4,
  "first": ["bottle", "dolphins", "shell_hat"],
  "tides": [
   {"id": "bottle", "name": "A letter in a bottle", "kind": "find"},
