@@ -1,0 +1,141 @@
+class_name Walker
+extends RefCounted
+## Moves a person over tiles: finds a way round things, hops up and down ledges, then does what it came to do.
+
+const SPEED := 2.9
+const HOP := 0.3  ## Height differences above this are jumped.
+
+var person: PersonModel
+var tile := Vector2i.ZERO
+var _path: Array[Vector2i] = []
+var _then := Callable()
+var _face: Variant = null
+var _from := Vector3.ZERO
+var _t := 0.0
+var _middle: Callable  ## tile to Vector3
+var _open: Callable  ## tile to bool
+
+
+func _init(who: PersonModel) -> void:
+	person = who
+
+
+## Changes which ground it walks on.
+func enter(at: Vector2i, middle: Callable, open: Callable) -> void:
+	stop()
+	tile = at
+	_middle = middle
+	_open = open
+	person.position = middle.call(at)
+
+
+func stop() -> void:
+	_path.clear()
+	_then = Callable()
+	person.action = ""
+
+
+func is_walking() -> bool:
+	return not _path.is_empty()
+
+
+## Go to a tile, or beside it if `beside`, then face it and call `then`.
+func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
+	person.action = ""
+	var ends := {}
+	for t in targets:
+		if beside:
+			for x in range(-1, 2):
+				for y in range(-1, 2):
+					var near := t + Vector2i(x, y)
+					if near not in targets and _open.call(near):
+						ends[near] = true
+		elif _open.call(t):
+			ends[t] = true
+	var total := Vector3.ZERO
+	for t in targets:
+		total += _middle.call(t)
+	_face = total / targets.size() if beside else null
+	var start := tile
+	var path := find_path(tile, ends)
+	if path.is_empty() and not ends.has(tile):
+		# Walled in. Rather than refuse, squeeze through to the nearest place it could stand.
+		var best: Variant = null
+		for e: Vector2i in ends:
+			if best == null or (e - tile).length_squared() < (best - tile).length_squared():
+				best = e
+		if best != null:
+			path = [best]
+	_path = path
+	_from = person.position
+	_t = 0.0
+	_then = then
+	if _path.is_empty():
+		_finish()
+	elif start != tile:
+		tile = start
+
+
+## Shortest way from `start` to any of `ends`, not including `start`. Corners are never cut.
+func find_path(start: Vector2i, ends: Dictionary) -> Array[Vector2i]:
+	var came := {start: start}
+	var queue: Array[Vector2i] = [start]
+	var out: Array[Vector2i] = []
+	if ends.has(start):
+		return out
+	var head := 0
+	while head < queue.size():
+		var here := queue[head]
+		head += 1
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
+			var next := here + d
+			if came.has(next) or not _open.call(next):
+				continue
+			if d.x and d.y and not (_open.call(here + Vector2i(d.x, 0)) and _open.call(here + Vector2i(0, d.y))):
+				continue
+			if absf(_middle.call(next).y - _middle.call(here).y) > (1.2 if d.x == 0 or d.y == 0 else HOP):
+				continue
+			came[next] = here
+			if ends.has(next):
+				while next != start:
+					out.push_front(next)
+					next = came[next]
+				return out
+			queue.append(next)
+	return out
+
+
+func _finish() -> void:
+	if _face != null:
+		_turn_to(_face, 1.0)
+	var then := _then
+	_then = Callable()
+	if then.is_valid():
+		then.call()
+
+
+func _turn_to(point: Vector3, amount: float) -> void:
+	var d := point - person.position
+	if Vector2(d.x, d.z).length() > 0.05:
+		person.rotation.y = lerp_angle(person.rotation.y, atan2(d.x, d.z), amount)
+
+
+func step(dt: float) -> void:
+	person.step(dt, is_walking())
+	if _path.is_empty():
+		return
+	var to: Vector3 = _middle.call(_path[0])
+	var flat := Vector2(to.x - _from.x, to.z - _from.z).length()
+	_t += dt * SPEED / maxf(flat, 0.4)
+	_turn_to(to, 1.0 - exp(-dt * 14.0))
+	var p := _from.lerp(to, minf(_t, 1.0))
+	var rise := absf(to.y - _from.y)
+	if rise > HOP:
+		p.y = lerpf(_from.y, to.y, smoothstep(0.1, 0.75, _t)) + sin(minf(_t, 1.0) * PI) * 0.4
+	person.position = p
+	if _t >= 1.0:
+		tile = _path.pop_front()
+		_from = to
+		_t = 0.0
+		if _path.is_empty():
+			_finish()

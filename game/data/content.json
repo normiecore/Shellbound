@@ -1,0 +1,123 @@
+{
+ "content_version": 1,
+ "note": "Starting numbers for Shellbound. phase: first = first playable, release = release one. Ids are permanent: never rename or reuse one, because saves refer to them.",
+ "rules": {
+  "care_cuts_remaining_stage_by": 0.25,
+  "care_per_stage": 1,
+  "growth_stages": 2,
+  "harvest_gives": {"gift": 1, "seed": 1},
+  "harvest_seed_only_if_holding_fewer_than": 3,
+  "shore_refill_hours": 20,
+  "creature_step_min_hours": 8,
+  "creature_steps": ["passing", "visiting", "settled"],
+  "crab_own_stay_hours": [20, 44],
+  "crab_walk_minutes": 3,
+  "crab_rest_minutes": 20,
+  "crab_moves_while_away_max": 3,
+  "crab_detour_chance": 0.2,
+  "crab_choice_points": {"per_day_since_last_there": 1, "days_cap": 10, "never_visited": 4, "favourite_area": 3, "whim_max": 2, "each_nudge": 4},
+  "crab_nudges_add_up_until_it_goes_there": true,
+  "crab_leaves_soon_after_nudge_chance": 0.75,
+  "crab_agrees_to_stay_chance": 0.75,
+  "crab_stay_adds_hours": 24,
+  "local_light_hours": {"dawn": [5, 8], "day": [8, 17], "dusk": [17, 20], "night": [20, 5]},
+  "home_view": {"frames": "one terrace at a time", "tile_metres": 1, "terrace_max_tiles_wide": 8, "note": "At 390 pt wide, a 1 m tile is about 38 pt across by calculation. Test with fingers on a phone."},
+  "terraces": [
+   {"id": "terrace_1", "tiles": 36, "opens": null, "phase": "first"},
+   {"id": "terrace_2", "tiles": 28, "opens": {"things_placed": 12, "creatures_settled": 1}, "phase": "first"},
+   {"id": "terrace_3", "tiles": 36, "opens": {"things_placed": 30, "creatures_settled": 3}, "phase": "release"}
+  ],
+  "object_size_note": "size is tiles wide and deep before turning. Objects without one take a single tile."
+ },
+ "places": [
+  {"id": "long_sand", "name": "Long Sand", "area": "beach", "phase": "first", "neighbours": ["river_mouth", "washing_cove"], "spots": {"driftwood": 2, "stone": 1, "fibre": 1, "seed": 1}},
+  {"id": "river_mouth", "name": "River Mouth", "area": "forest", "phase": "first", "neighbours": ["long_sand", "grass_shoulder"], "spots": {"driftwood": 1, "stone": 1, "fibre": 2, "seed": 1}},
+  {"id": "green_pool", "name": "The Green Pool", "area": "forest", "phase": "release", "walk_in_from": "river_mouth", "neighbours": [], "spots": {"driftwood": 0, "stone": 1, "fibre": 2, "seed": 2}},
+  {"id": "grass_shoulder", "name": "Grass Shoulder", "area": "headland", "phase": "release", "neighbours": ["river_mouth", "sounding_caves"], "spots": {"driftwood": 1, "stone": 1, "fibre": 2, "seed": 1}},
+  {"id": "sounding_caves", "name": "The Sounding Caves", "area": "headland", "phase": "release", "neighbours": ["grass_shoulder", "washing_cove"], "spots": {"driftwood": 1, "stone": 3, "fibre": 0, "seed": 1}},
+  {"id": "washing_cove", "name": "Washing Cove", "area": "beach", "seed_areas": ["beach", "forest"], "phase": "first", "first_note": "Bare version in the first playable: ground, plants to pick up and the view. Nell, the boat and the secret come in release one.", "neighbours": ["sounding_caves", "long_sand"], "spots": {"driftwood": 3, "stone": 0, "fibre": 1, "seed": 1}}
+ ],
+ "plants": [
+  {"id": "pigface", "name": "Pigface", "area": "beach", "phase": "first", "grow_hours": 4, "bear_hours": 12, "gift": "pink flowers", "tags": ["flower", "low"]},
+  {"id": "sea_spinach", "name": "Sea spinach", "area": "beach", "phase": "first", "grow_hours": 10, "bear_hours": 12, "gift": "greens", "tags": ["leaf", "low"]},
+  {"id": "beach_glory", "name": "Beach morning glory", "area": "beach", "phase": "release", "grow_hours": 24, "bear_hours": 24, "gift": "purple flowers", "tags": ["flower", "trails"]},
+  {"id": "sea_daisy", "name": "Sea daisy", "area": "beach", "phase": "release", "grow_hours": 16, "bear_hours": 24, "gift": "yellow flowers", "tags": ["flower", "low"]},
+  {"id": "coconut", "name": "Coconut palm", "area": "beach", "phase": "release", "grow_hours": 336, "bear_hours": 72, "gift": "coconut", "tags": ["tree", "fruit", "tall"]},
+  {"id": "pandanus", "name": "Pandanus", "area": "beach", "phase": "release", "grow_hours": 288, "bear_hours": 72, "gift": "fibre and fruit", "tags": ["tree", "fruit", "tall"]},
+  {"id": "taro", "name": "Taro", "area": "forest", "phase": "first", "grow_hours": 24, "bear_hours": 24, "gift": "roots", "tags": ["leaf", "damp"]},
+  {"id": "moonflower", "name": "Moonflower", "area": "forest", "phase": "first", "grow_hours": 40, "bear_hours": 24, "gift": "white flowers", "tags": ["flower", "night", "trails"]},
+  {"id": "nest_fern", "name": "Bird's nest fern", "area": "forest", "phase": "release", "grow_hours": 48, "bear_hours": 48, "gift": "fibre", "tags": ["leaf", "damp"]},
+  {"id": "ginger", "name": "Torch ginger", "area": "forest", "phase": "release", "grow_hours": 72, "bear_hours": 48, "gift": "red flowers", "tags": ["flower", "tall"]},
+  {"id": "banana", "name": "Banana", "area": "forest", "phase": "release", "grow_hours": 120, "bear_hours": 48, "gift": "bananas", "tags": ["fruit", "tall"]},
+  {"id": "lilly_pilly", "name": "Lilly pilly tree", "area": "forest", "phase": "first", "grow_hours": 240, "bear_hours": 48, "gift": "pink berries", "tags": ["tree", "fruit", "tall"]},
+  {"id": "silver_grass", "name": "Silver grass", "area": "headland", "phase": "release", "grow_hours": 12, "bear_hours": 24, "gift": "fibre", "tags": ["grass"]},
+  {"id": "paper_daisy", "name": "Paper daisy", "area": "headland", "phase": "release", "grow_hours": 24, "bear_hours": 24, "gift": "dry flowers", "tags": ["flower", "low"]},
+  {"id": "coast_rosemary", "name": "Coast rosemary", "area": "headland", "phase": "release", "grow_hours": 72, "bear_hours": 48, "gift": "sprigs", "tags": ["flower", "nectar"]},
+  {"id": "finger_lime", "name": "Finger lime", "area": "headland", "phase": "release", "grow_hours": 168, "bear_hours": 48, "gift": "limes", "tags": ["fruit"]},
+  {"id": "banksia", "name": "Banksia", "area": "headland", "phase": "release", "grow_hours": 312, "bear_hours": 72, "gift": "cones", "tags": ["tree", "nectar", "tall"]},
+  {"id": "grass_tree", "name": "Grass tree", "area": "headland", "phase": "release", "grow_hours": 504, "bear_hours": 168, "gift": "flower spike", "tags": ["tree", "nectar"]}
+ ],
+ "objects": [
+  {"id": "tarp_shelter", "name": "Tarp shelter", "phase": "first", "cost": {"driftwood": 3, "fibre": 2}, "tags": ["shelter"], "size": [2, 2]},
+  {"id": "bench", "name": "Driftwood bench", "phase": "first", "cost": {"driftwood": 3}, "tags": ["seat"], "size": [2, 1]},
+  {"id": "lantern", "name": "Lantern", "phase": "first", "cost": {"driftwood": 1, "stone": 1}, "tags": ["lamp"]},
+  {"id": "washing_line", "name": "Washing line", "phase": "first", "cost": {"driftwood": 2, "fibre": 2}, "tags": ["line", "perch"], "size": [3, 1]},
+  {"id": "water_bowl", "name": "Water bowl", "phase": "first", "cost": {"stone": 2}, "tags": ["water"]},
+  {"id": "flat_stone", "name": "Flat stone", "phase": "first", "cost": {"stone": 1}, "tags": ["stone"]},
+  {"id": "path", "name": "Stepping path", "phase": "first", "cost": {"stone": 1}, "tags": ["ground"], "gives": 3},
+  {"id": "fence", "name": "Rope fence", "phase": "first", "cost": {"driftwood": 1, "fibre": 1}, "tags": ["edge"], "gives": 3},
+  {"id": "pot", "name": "Big pot", "phase": "first", "cost": {"stone": 2}, "tags": ["planter"]},
+  {"id": "rug", "name": "Woven rug", "phase": "first", "cost": {"fibre": 3}, "tags": ["ground"], "size": [2, 2]},
+  {"id": "table", "name": "Crate table", "phase": "first", "cost": {"driftwood": 2}, "tags": ["table"]},
+  {"id": "hammock", "name": "Hammock", "phase": "first", "cost": {"driftwood": 2, "fibre": 4}, "tags": ["rest"], "size": [3, 1]},
+  {"id": "hut", "name": "Hut with a window", "phase": "release", "cost": {"driftwood": 12, "stone": 6, "fibre": 6}, "tags": ["shelter", "lamp"], "size": [3, 3]},
+  {"id": "cottage", "name": "Cottage", "phase": "release", "cost": {"driftwood": 24, "stone": 18, "fibre": 10}, "tags": ["shelter", "lamp"], "size": [4, 3]},
+  {"id": "perch_post", "name": "Perch post", "phase": "release", "cost": {"driftwood": 2}, "tags": ["perch"]},
+  {"id": "small_pond", "name": "Small pond", "phase": "release", "cost": {"stone": 6}, "tags": ["water", "damp"], "size": [2, 2]},
+  {"id": "burrow_box", "name": "Burrow box", "phase": "release", "cost": {"driftwood": 4, "fibre": 2}, "tags": ["burrow"]},
+  {"id": "shell_chime", "name": "Shell chime", "phase": "release", "cost": {"driftwood": 1, "fibre": 2}, "tags": ["chime"]},
+  {"id": "arbour", "name": "Arbour", "phase": "release", "cost": {"driftwood": 6, "fibre": 3}, "tags": ["climb", "line"], "size": [2, 1]},
+  {"id": "low_wall", "name": "Low stone wall", "phase": "release", "cost": {"stone": 2}, "tags": ["edge"], "gives": 3},
+  {"id": "steps", "name": "Stone steps", "phase": "release", "cost": {"stone": 3}, "tags": ["ground"]},
+  {"id": "fire_ring", "name": "Fire ring", "phase": "release", "cost": {"stone": 4, "driftwood": 2}, "tags": ["lamp"]},
+  {"id": "little_boat", "name": "Little upturned boat", "phase": "release", "cost": {"driftwood": 8}, "tags": ["shelter"], "size": [2, 1]},
+  {"id": "keepsake_shelf", "name": "Keepsake shelf", "phase": "release", "cost": {"driftwood": 4}, "tags": ["display"]}
+ ],
+ "creatures": [
+  {"id": "crablets", "name": "Ghost crablets", "phase": "first", "seen_at": "long_sand", "awake": "always", "needs": [{"plant": "pigface", "count": 1}], "needs_text": "pigface in flower", "does": "Line up and copy the big crab. They seem to think it is in charge."},
+  {"id": "tree_frog", "name": "Green tree frog", "phase": "first", "seen_at": "river_mouth", "awake": "dusk, night", "needs": [{"tag": "water", "count": 1}, {"tag": "damp", "count": 2}], "needs_text": "water and two damp-loving plants", "does": "Sits in the water bowl as if it were built for it. Stops calling the moment you look at it."},
+  {"id": "hawk_moths", "name": "Hawk moths", "phase": "first", "seen_at": "river_mouth", "awake": "dusk, night", "needs": [{"plant": "moonflower", "count": 2}, {"tag": "lamp", "count": 1}], "needs_text": "two moonflowers and a lamp", "does": "Circle the lamp. By day they look like bark on the nearest post."},
+  {"id": "gull", "name": "Silver gull", "phase": "release", "seen_at": "washing_cove", "awake": "dawn, day, dusk", "needs": [{"tag": "fruit", "count": 1}, {"tag": "perch", "count": 1}], "needs_text": "a fruiting plant and a perch", "does": "Steals one fruit and leaves something odd in return."},
+  {"id": "water_dragon", "name": "Water dragon", "phase": "release", "seen_at": "green_pool", "awake": "day", "needs": [{"tag": "stone", "count": 2}, {"tag": "water", "count": 1}], "needs_text": "two flat stones and water", "does": "Suns itself, then does one slow push-up at anyone who passes."},
+  {"id": "honeyeater", "name": "Honeyeaters", "phase": "release", "seen_at": "grass_shoulder", "awake": "dawn, day", "needs": [{"tag": "nectar", "count": 2}], "needs_text": "two nectar plants", "does": "A noisy pair. They learn the tune of the shell chime."},
+  {"id": "flying_fox", "name": "Flying fox", "phase": "release", "seen_at": "green_pool", "awake": "dusk, night", "needs": [{"tag": "fruit", "count": 2}, {"tag": "line", "count": 1}], "needs_text": "two fruiting plants and a line to hang from", "does": "Hangs beside the washing and is easily mistaken for it."},
+  {"id": "penguin", "name": "Little penguin", "phase": "release", "seen_at": "sounding_caves", "awake": "dusk, night", "needs": [{"tag": "burrow", "count": 1}, {"tag": "grass", "count": 2}], "needs_text": "a burrow box and two silver grasses", "does": "Commutes. Leaves at dawn, returns at dusk, complains on arrival."}
+ ],
+ "wonders": [
+  {"id": "whale_over", "name": "The whale overhead", "phase": "first", "when": "A washing line is up, two days have passed since the first session, and you are at home.", "what": "A shadow crosses the washing. It is above you, not below. By night it blocks the stars instead."},
+  {"id": "answering_lights", "name": "The answering lights", "phase": "release", "when": "Five grown moonflowers at home, on the next night visit.", "what": "The flowers glow in a slow pattern. Something in the deep water repeats it back."},
+  {"id": "rising_rain", "name": "Rain going up", "phase": "release", "when": "The tree frog has settled at home and you visit the Green Pool.", "what": "Drops lift off the pool and fall into the canopy. The frogs act as if this is normal."},
+  {"id": "cave_song", "name": "The caves join in", "phase": "release", "when": "A shell chime hangs at home and the crab lands at the Sounding Caves.", "what": "The caves pick up the chime's tune. The crab hums the low part, badly."},
+  {"id": "other_shell", "name": "The other shell", "phase": "release", "when": "All six places visited and 14 days since the first session, during a crab walk.", "what": "Another giant crab on the horizon with one lit window. It is never explained. Friend visits can later arrive this way."}
+ ],
+ "secrets": [
+  {"id": "s_teapot", "place": "long_sand", "phase": "first", "clue": "A ring of shells in the sand that is too neat.", "find": "Dig in the middle for a chipped teapot with a crab scratched inside the lid."},
+  {"id": "s_hook", "place": "river_mouth", "phase": "release", "clue": "A lamp hook on a dead tree, far too high for a person.", "find": "Stand on the crab's shell beside it. It is exactly at doorway height."},
+  {"id": "s_steps", "place": "green_pool", "phase": "release", "clue": "A fern that moves when nothing else does.", "find": "Behind it, stone steps go down under the water and carry on."},
+  {"id": "s_old_shell", "place": "grass_shoulder", "phase": "release", "clue": "A gap in the grass as wide as a crab.", "find": "Follow it to an empty giant shell with a garden gone wild on top."},
+  {"id": "s_marks", "place": "sounding_caves", "phase": "release", "clue": "Three stones that ring different notes.", "find": "Play the note the cave is humming. A side cave shows a mark for every landing someone made."},
+  {"id": "s_sock", "place": "washing_cove", "phase": "release", "clue": "One more sock on the line each time you visit.", "find": "Hang one on your own line. Next visit there is a matching one beside it."},
+  {"id": "s_doorway", "place": "home", "phase": "release", "clue": "A straight edge under the crust when the third terrace opens.", "find": "Brush it off to find an old doorstep, worn in the middle."}
+ ],
+ "people": [
+  {"id": "bartle", "name": "Bartle", "place": "river_mouth", "phase": "first", "about": "Waiting for a ferry. Has packed very well for it. Nobody has seen a ferry."},
+  {"id": "nell", "name": "Nell", "place": "washing_cove", "phase": "release", "about": "Says the village is full and lively. You only ever meet Nell."},
+  {"id": "ines", "name": "Ines", "place": "sounding_caves", "phase": "release", "about": "Writes down what the caves say. Disagrees with most of it."}
+ ],
+ "choices": [
+  {"id": "c_lamp", "place": "river_mouth", "phase": "first", "asks": "Bartle wants the old river lamp lit so the ferry can find him.", "a": {"id": "lit", "label": "Light it", "result": "The landing is warm and gold at night and Bartle stays beside it, sure it will work."}, "b": {"id": "dark", "label": "Leave it dark", "result": "The water glows blue at night. Bartle gives up on the lamp and sometimes sits on your shell instead."}},
+  {"id": "c_boat", "place": "washing_cove", "phase": "release", "asks": "A penguin has nested in Nell's only boat.", "a": {"id": "leave", "label": "Leave the nest", "result": "The boat becomes a nursery. Nell walks, and turns up on Long Sand too."}, "b": {"id": "move", "label": "Move the nest", "result": "The nest goes under the jetty and Nell's sail appears beside you on some crab walks."}},
+  {"id": "c_garden", "place": "grass_shoulder", "phase": "release", "asks": "The garden on the old shell could be cleared, or left.", "a": {"id": "clear", "label": "Clear a path", "result": "It opens to the best view on the island, with a bench someone left."}, "b": {"id": "wild", "label": "Leave it wild", "result": "It closes over, fills with birds, and its flowers spread across the headland."}},
+  {"id": "c_stone", "place": "sounding_caves", "phase": "release", "asks": "The crab could push aside the stone in the cave mouth.", "a": {"id": "push", "label": "Push it", "result": "Daylight reaches the back wall and the caves drop to a deeper note."}, "b": {"id": "keep", "label": "Keep it", "result": "The dark stays, and so do the glow worms on the ceiling."}}
+ ]
+}

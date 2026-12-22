@@ -1,0 +1,735 @@
+class_name Sim
+extends RefCounted
+## The rules of the game. Knows nothing about how anything looks, and is always told what time it is.
+## Times are UTC seconds. `state` is exactly what gets saved.
+
+## Something worth showing or playing a sound for. `kind` is one of: grown, stage, creature, arrived, standing,
+## left, terrace, wonder, choice, secret.
+signal happened(kind: String, id: String)
+
+const HOUR := 3600.0
+const DAY := 86400.0
+const VISIT_GAP := 2.0 * HOUR  ## Away for longer than this and coming back counts as a new visit.
+const STAND_UP := 60.0  ## The crab stands this long before it goes, so there is time to step off.
+
+var content: Content
+var state := {}
+var rng := RandomNumberGenerator.new()
+var ashore := false
+var dirty := false
+var _standing_told := false
+
+
+func _init(c: Content, seed_value := 0) -> void:
+	content = c
+	if seed_value:
+		rng.seed = seed_value
+	else:
+		rng.randomize()
+
+
+# --- Starting and coming back ---------------------------------------------------------------------------------
+
+
+func start_new(now: float) -> void:
+	var areas := ["beach", "forest", "headland"]
+	state = {
+		"save_version": 1, "content_version": 1, "save_id": "%08x%08x" % [rng.randi(), rng.randi()],
+		"created_utc": now, "last_seen_utc": now, "steps_seen": [], "player": {"look": "look_01"},
+		"visit": {"started_utc": now, "number": 1, "creature_stepped": false},
+		"crab": {
+			"name": "", "seed": rng.randi() % 100000, "favourite_area": areas[rng.randi() % 3],
+			"place": "long_sand", "state": "resting", "arrived_utc": now, "leaves_utc": now + _own_stay(),
+			"rest_until_utc": now, "asked_to_stay_until_utc": null, "walk_started_utc": null,
+			"next_place": null, "whims": {}, "last_visit_utc": {"long_sand": now}, "walks": 0, "nudges": {},
+			"nudged_this_stop": false, "stay_asked_this_stop": false, "scratches": 0, "gifts": 0,
+		},
+		"home": {"terraces": ["terrace_1"], "items": [], "plants": [], "next_uid": 1},
+		"bag": {
+			"materials": {"driftwood": 0, "stone": 0, "fibre": 0}, "seeds": {}, "gifts": {}, "keepsakes": [],
+			"stored_items": [], "material_sources": {}, "seed_sources": {},
+		},
+		"creatures": {}, "places": {}, "people": {}, "choices": {}, "secrets": [], "wonders": {}, "events": [],
+		"home_snapshots": [],
+	}
+	# The one plant that is already here. It flowers within two minutes of its first drink.
+	_add_plant("pigface", Vector2i(2, 3), "long_sand", now)
+	state.home.plants[0].stage_ready_utc = null
+	_choose_heading(now)
+	dirty = true
+
+
+func resume(saved: Dictionary, now: float) -> void:
+	state = saved
+	ashore = false
+	var last: float = state.last_seen_utc
+	if now < last:
+		_shift_pending(now - last)
+	elif now - last >= VISIT_GAP:
+		state.visit = {"started_utc": now, "number": int(state.get("visit", {}).get("number", 0)) + 1,
+			"creature_stepped": false}
+		_snapshot(now)
+	_advance_crab(now, true)
+	_advance_plants(now)
+	_check_creatures(now)
+	_check_terraces(now)
+	state.last_seen_utc = now
+	dirty = true
+
+
+## Call about once a second while the game is open.
+func tick(now: float) -> void:
+	if now < state.last_seen_utc:
+		_shift_pending(now - state.last_seen_utc)
+	_advance_crab(now, false)
+	_advance_plants(now)
+	_check_creatures(now)
+	_check_terraces(now)
+	_check_wonders(now)
+	state.last_seen_utc = now
+
+
+## The phone's clock went backwards. Keep every wait as long as it was, and undo nothing.
+func _shift_pending(by: float) -> void:
+	for plant: Dictionary in state.home.plants:
+		for key: String in ["stage_ready_utc", "gift_ready_utc"]:
+			if plant[key] != null:
+				plant[key] += by
+	for key: String in ["arrived_utc", "leaves_utc", "rest_until_utc", "asked_to_stay_until_utc", "walk_started_utc"]:
+		if state.crab.get(key) != null:
+			state.crab[key] += by
+	for place: Dictionary in state.places.values():
+		place.refills_utc += by
+	for creature: Dictionary in state.creatures.values():
+		creature.since_utc += by
+
+
+func seen(step: String) -> bool:
+	return step in state.steps_seen
+
+
+func mark_seen(step: String) -> void:
+	if not seen(step):
+		state.steps_seen.append(step)
+		dirty = true
+
+
+func _event(kind: String, id: String, now: float) -> void:
+	state.events.append({"t": now, "type": kind, "id": id})
+	dirty = true
+
+
+func _snapshot(now: float) -> void:
+	var shots: Array = state.home_snapshots
+	if not shots.is_empty() and now - shots[-1].t < 7 * DAY:
+		return
+	var layout := []
+	for thing: Dictionary in state.home.items + state.home.plants:
+		layout.append([thing.id, thing.tile[0], thing.tile[1], thing.get("turn", 0)])
+	shots.append({"t": now, "terraces": state.home.terraces.duplicate(), "layout": layout})
+
+
+# --- The crab -------------------------------------------------------------------------------------------------
+
+
+func _own_stay() -> float:
+	var hours: Array = content.rules.crab_own_stay_hours
+	return rng.randf_range(hours[0], hours[1]) * HOUR
+
+
+func _score(place: String, now: float) -> float:
+	var crab: Dictionary = state.crab
+	var points: Dictionary = content.rules.crab_choice_points
+	var score: float = crab.whims.get(place, 0.0) + points.each_nudge * crab.nudges.get(place, 0)
+	if crab.last_visit_utc.has(place):
+		score += minf(points.days_cap, (now - crab.last_visit_utc[place]) / DAY) * points.per_day_since_last_there
+	else:
+		score += points.days_cap + points.never_visited
+	if content.places[place].area == crab.favourite_area:
+		score += points.favourite_area
+	return score
+
+
+## Works out where the crab would like to go next. Its body turns that way, so the player can see it.
+func _choose_heading(now: float) -> void:
+	var crab: Dictionary = state.crab
+	var best := ""
+	for place: String in content.neighbours(crab.place):
+		if not crab.whims.has(place):
+			crab.whims[place] = rng.randf() * content.rules.crab_choice_points.whim_max
+		if best == "" or _score(place, now) > _score(best, now):
+			best = place
+	crab.next_place = best
+	dirty = true
+
+
+func is_walking() -> bool:
+	return state.crab.state == "walking"
+
+
+func is_standing(now: float) -> bool:
+	return not is_walking() and state.crab.leaves_utc - now <= STAND_UP
+
+
+func walk_progress(now: float) -> float:
+	if not is_walking():
+		return 0.0
+	return clampf((now - state.crab.walk_started_utc) / walk_seconds(), 0.0, 1.0)
+
+
+func walk_seconds() -> float:
+	return content.rules.crab_walk_minutes * 60.0
+
+
+## Suggest a neighbouring place. Returns whether the crab turned that way and whether it means to go soon.
+func nudge(place: String, now: float) -> Dictionary:
+	var crab: Dictionary = state.crab
+	var first := not seen("nudged")
+	if crab.nudged_this_stop or is_walking() or place not in content.neighbours(crab.place):
+		return {"asked": false, "listened": crab.next_place == place, "soon": false}
+	crab.nudged_this_stop = true
+	crab.nudges[place] = int(crab.nudges.get(place, 0)) + 1
+	mark_seen("nudged")
+	_choose_heading(now)
+	if first:
+		crab.next_place = place
+	var soon: bool = first or rng.randf() < content.rules.crab_leaves_soon_after_nudge_chance
+	if soon:
+		crab.asked_to_stay_until_utc = null
+		crab.leaves_utc = minf(crab.leaves_utc, maxf(now, crab.rest_until_utc) + STAND_UP)
+	_standing_told = false
+	dirty = true
+	return {"asked": true, "listened": crab.next_place == place, "soon": soon}
+
+
+## Ask it to stay another day. Once per stop.
+func ask_to_stay(now: float) -> bool:
+	var crab: Dictionary = state.crab
+	if crab.stay_asked_this_stop or is_walking():
+		return crab.asked_to_stay_until_utc != null
+	crab.stay_asked_this_stop = true
+	dirty = true
+	if rng.randf() >= content.rules.crab_agrees_to_stay_chance:
+		return false
+	crab.leaves_utc = maxf(crab.leaves_utc, now) + content.rules.crab_stay_adds_hours * HOUR
+	crab.asked_to_stay_until_utc = crab.leaves_utc
+	_standing_told = false
+	return true
+
+
+func scratch() -> void:
+	state.crab.scratches += 1
+	dirty = true
+
+
+func mood(now: float, light: String) -> String:
+	if is_standing(now) or is_walking():
+		return "curious"
+	if now < state.crab.rest_until_utc or light == "night":
+		return "sleepy"
+	return "content"
+
+
+func _depart(at: float) -> void:
+	var crab: Dictionary = state.crab
+	if crab.next_place == null or crab.next_place not in content.neighbours(crab.place):
+		_choose_heading(at)
+	crab.state = "walking"
+	crab.walk_started_utc = at
+	dirty = true
+
+
+func _arrive(at: float) -> void:
+	var crab: Dictionary = state.crab
+	crab.last_visit_utc[crab.place] = crab.walk_started_utc
+	crab.place = crab.next_place
+	crab.nudges.erase(crab.place)
+	crab.merge({
+		"state": "resting", "arrived_utc": at, "leaves_utc": at + _own_stay(), "walk_started_utc": null,
+		"rest_until_utc": at + content.rules.crab_rest_minutes * 60.0, "asked_to_stay_until_utc": null,
+		"nudged_this_stop": false, "stay_asked_this_stop": false, "whims": {},
+	}, true)
+	crab.last_visit_utc[crab.place] = at
+	crab.walks = int(crab.walks) + 1
+	_standing_told = false
+	_choose_heading(at)
+	if not state.events.any(func(e: Dictionary) -> bool: return e.type == "place" and e.id == crab.place):
+		_event("place", crab.place, at)
+
+
+func _advance_crab(now: float, was_away: bool) -> void:
+	var crab: Dictionary = state.crab
+	var moves := 0
+	while true:
+		if is_walking():
+			var due: float = crab.walk_started_utc + walk_seconds()
+			if now < due:
+				return
+			_arrive(due)
+			moves += 1
+			if not was_away:
+				happened.emit("arrived", crab.place)
+		if ashore:
+			# It never leaves without you, and gives you time to get settled once you are back.
+			if crab.leaves_utc < now + STAND_UP + 30.0:
+				crab.leaves_utc = now + STAND_UP + 30.0
+				_standing_told = false
+			return
+		if now < crab.leaves_utc:
+			if is_standing(now) and not _standing_told and not was_away:
+				_standing_told = true
+				happened.emit("standing", crab.next_place)
+			return
+		if was_away and moves >= content.rules.crab_moves_while_away_max:
+			crab.leaves_utc = now + _own_stay() * 0.5
+			return
+		_depart(crab.leaves_utc)
+		if not was_away:
+			happened.emit("left", crab.next_place)
+
+
+# --- Tiles ----------------------------------------------------------------------------------------------------
+
+
+func terrace_of(tile: Vector2i) -> String:
+	for id: String in state.home.terraces:
+		if Content.TERRACE_RECTS.has(id) and Content.TERRACE_RECTS[id].has_point(tile):
+			return id
+	return ""
+
+
+func cells(id: String, tile: Vector2i, turn: int) -> Array[Vector2i]:
+	var size := content.size_of(id, turn)
+	var out: Array[Vector2i] = []
+	for x in size.x:
+		for y in size.y:
+			out.append(tile + Vector2i(x, y))
+	return out
+
+
+static func tile_of(thing: Dictionary) -> Vector2i:
+	return Vector2i(int(thing.tile[0]), int(thing.tile[1]))
+
+
+func item_at(tile: Vector2i, ground := false) -> Dictionary:
+	for item: Dictionary in state.home.items:
+		if content.is_ground(item.id) == ground and tile in cells(item.id, tile_of(item), int(item.turn)):
+			return item
+	return {}
+
+
+func plant_at(tile: Vector2i) -> Dictionary:
+	for plant: Dictionary in state.home.plants:
+		if tile_of(plant) == tile:
+			return plant
+	return {}
+
+
+func by_uid(uid: int) -> Dictionary:
+	for thing: Dictionary in state.home.items + state.home.plants:
+		if int(thing.uid) == uid:
+			return thing
+	return {}
+
+
+## Rugs and paths may lie under other things. A pot may hold one plant. Otherwise it is one thing to a tile.
+func can_place(id: String, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
+	var ground := content.is_ground(id)
+	var level := terrace_of(tile)
+	for cell in cells(id, tile, turn):
+		if level == "" or terrace_of(cell) != level:
+			return false
+		var there := item_at(cell, ground)
+		if not there.is_empty() and int(there.uid) != ignore_uid:
+			return false
+		if not plant_at(cell).is_empty() and not (ignore_uid >= 0 and there.get("uid", -2) == ignore_uid):
+			return false
+	return true
+
+
+func can_plant(tile: Vector2i, ignore_uid := -1) -> bool:
+	if terrace_of(tile) == "" or not item_at(tile, true).is_empty():
+		return false
+	var item := item_at(tile)
+	if not item.is_empty() and item.id != "pot":
+		return false
+	var plant := plant_at(tile)
+	return plant.is_empty() or int(plant.uid) == ignore_uid
+
+
+func _uid() -> int:
+	var uid := int(state.home.next_uid)
+	state.home.next_uid = uid + 1
+	return uid
+
+
+# --- Tending --------------------------------------------------------------------------------------------------
+
+
+func _stage_seconds(id: String) -> float:
+	return content.plants[id].grow_hours * HOUR / content.rules.growth_stages
+
+
+func _add_plant(id: String, tile: Vector2i, from: String, now: float) -> Dictionary:
+	var plant := {"uid": _uid(), "id": id, "tile": [tile.x, tile.y], "planted_utc": now, "from_place": from,
+		"stage": 0, "stage_ready_utc": now + _stage_seconds(id), "cared_this_stage": false, "gift_ready_utc": null}
+	state.home.plants.append(plant)
+	return plant
+
+
+func plant_seed(id: String, tile: Vector2i, now: float) -> Dictionary:
+	if int(state.bag.seeds.get(id, 0)) < 1 or not can_plant(tile):
+		return {}
+	state.bag.seeds[id] = int(state.bag.seeds[id]) - 1
+	if state.bag.seeds[id] == 0:
+		state.bag.seeds.erase(id)
+	var plant := _add_plant(id, tile, state.bag.seed_sources.get(id, state.crab.place), now)
+	mark_seen("planted")
+	_check_terraces(now)
+	return plant
+
+
+func is_grown(plant: Dictionary) -> bool:
+	return int(plant.stage) >= int(content.rules.growth_stages)
+
+
+func has_gift(plant: Dictionary, now: float) -> bool:
+	return is_grown(plant) and plant.gift_ready_utc != null and plant.gift_ready_utc <= now
+
+
+func can_care(plant: Dictionary) -> bool:
+	return content.plants.has(plant.id) and not is_grown(plant) and not plant.cared_this_stage
+
+
+## Water a plant. Works once per stage and takes a quarter off what is left of it.
+func care(plant: Dictionary, now: float) -> bool:
+	if not can_care(plant):
+		return false
+	plant.cared_this_stage = true
+	if plant.stage_ready_utc == null:  # The first seedling, which has been waiting for this.
+		plant.stage = 1
+		plant.stage_ready_utc = now + 75.0
+	else:
+		var left: float = maxf(0.0, plant.stage_ready_utc - now)
+		plant.stage_ready_utc = now + left * (1.0 - content.rules.care_cuts_remaining_stage_by)
+	mark_seen("water")
+	dirty = true
+	return true
+
+
+## Pick what a grown plant is offering. Returns {gift, seed} or nothing.
+func pick(plant: Dictionary, now: float) -> Dictionary:
+	if not has_gift(plant, now):
+		return {}
+	var bag: Dictionary = state.bag
+	bag.gifts[plant.id] = int(bag.gifts.get(plant.id, 0)) + int(content.rules.harvest_gives.gift)
+	var seed_given: bool = int(bag.seeds.get(plant.id, 0)) < content.rules.harvest_seed_only_if_holding_fewer_than
+	if seed_given:
+		bag.seeds[plant.id] = int(bag.seeds.get(plant.id, 0)) + int(content.rules.harvest_gives.seed)
+		bag.seed_sources[plant.id] = plant.from_place
+	plant.gift_ready_utc = now + content.plants[plant.id].bear_hours * HOUR
+	mark_seen("picked")
+	dirty = true
+	return {"gift": plant.id, "seed": seed_given}
+
+
+func give_gift(plant_id: String) -> bool:
+	var gifts: Dictionary = state.bag.gifts
+	if int(gifts.get(plant_id, 0)) < 1:
+		return false
+	gifts[plant_id] = int(gifts[plant_id]) - 1
+	if gifts[plant_id] == 0:
+		gifts.erase(plant_id)
+	state.crab.gifts = int(state.crab.gifts) + 1
+	dirty = true
+	return true
+
+
+func _advance_plants(now: float) -> void:
+	for plant: Dictionary in state.home.plants:
+		if not content.plants.has(plant.id):
+			continue
+		while not is_grown(plant) and plant.stage_ready_utc != null and plant.stage_ready_utc <= now:
+			var at: float = plant.stage_ready_utc
+			plant.stage = int(plant.stage) + 1
+			plant.cared_this_stage = false
+			dirty = true
+			if is_grown(plant):
+				plant.stage_ready_utc = null
+				plant.gift_ready_utc = at
+				if not state.events.any(func(e: Dictionary) -> bool: return e.type == "grown" and e.id == plant.id):
+					_event("grown", plant.id, at)
+				happened.emit("grown", str(plant.uid))
+			else:
+				plant.stage_ready_utc = at + _stage_seconds(plant.id)
+				happened.emit("stage", str(plant.uid))
+
+
+# --- Making and placing ---------------------------------------------------------------------------------------
+
+
+func can_make(id: String) -> bool:
+	var cost: Dictionary = content.objects[id].cost
+	return cost.keys().all(func(m: String) -> bool: return int(state.bag.materials.get(m, 0)) >= int(cost[m]))
+
+
+## Turns materials into something in the bag, ready to place.
+func make(id: String) -> bool:
+	if not can_make(id):
+		return false
+	for material: String in content.objects[id].cost:
+		state.bag.materials[material] = int(state.bag.materials[material]) - int(content.objects[id].cost[material])
+	for i in int(content.objects[id].get("gives", 1)):
+		state.bag.stored_items.append({"id": id, "from_place": _source_of(id), "skin": null})
+	dirty = true
+	return true
+
+
+## Undo a make that was never placed, so changing your mind costs nothing.
+func unmake(id: String) -> void:
+	var gives := int(content.objects[id].get("gives", 1))
+	if stored_count(id) < gives:
+		return
+	for i in gives:
+		_take_stored(id)
+	for material: String in content.objects[id].cost:
+		state.bag.materials[material] = int(state.bag.materials[material]) + int(content.objects[id].cost[material])
+	dirty = true
+
+
+func _source_of(id: String) -> String:
+	var cost: Dictionary = content.objects[id].cost
+	var main: String = cost.keys().reduce(func(a: String, b: String) -> String: return a if cost[a] >= cost[b] else b)
+	return state.bag.material_sources.get(main, state.crab.place)
+
+
+func stored_count(id: String) -> int:
+	return state.bag.stored_items.filter(func(item: Dictionary) -> bool: return item.id == id).size()
+
+
+func _take_stored(id: String) -> Dictionary:
+	for i in range(state.bag.stored_items.size() - 1, -1, -1):
+		if state.bag.stored_items[i].id == id:
+			return state.bag.stored_items.pop_at(i)
+	return {}
+
+
+func place_stored(id: String, tile: Vector2i, turn: int, now: float) -> Dictionary:
+	if stored_count(id) < 1 or not can_place(id, tile, turn):
+		return {}
+	var item := _take_stored(id)
+	item.merge({"uid": _uid(), "tile": [tile.x, tile.y], "turn": turn})
+	item.merge({"placed_utc": now, "placed_at": state.crab.place, "memory": null})
+	state.home.items.append(item)
+	if not state.events.any(func(e: Dictionary) -> bool: return e.type == "made" and e.id == id):
+		_event("made", id, now)
+	mark_seen("made")
+	dirty = true
+	_check_terraces(now)
+	return item
+
+
+func move_thing(thing: Dictionary, tile: Vector2i, turn: int) -> bool:
+	var uid := int(thing.uid)
+	if thing.has("stage"):
+		if not can_plant(tile, uid):
+			return false
+	else:
+		if not can_place(thing.id, tile, turn, uid):
+			return false
+		if thing.id == "pot":
+			var held := plant_at(tile_of(thing))
+			if not held.is_empty():
+				held.tile = [tile.x, tile.y]
+		thing.turn = turn
+	thing.tile = [tile.x, tile.y]
+	dirty = true
+	return true
+
+
+## Back into the bag whole, remembering where it came from.
+func put_away(item: Dictionary) -> void:
+	if item.has("stage"):
+		return
+	state.home.items.erase(item)
+	var kept := item.duplicate()
+	for key: String in ["uid", "tile", "turn"]:
+		kept.erase(key)
+	state.bag.stored_items.append(kept)
+	dirty = true
+
+
+func things_placed() -> int:
+	var count := float(state.home.plants.size())
+	for item: Dictionary in state.home.items:
+		count += 1.0 / content.objects.get(item.id, {}).get("gives", 1)
+	return int(count + 0.01)
+
+
+func settled_count() -> int:
+	return state.creatures.values().filter(func(c: Dictionary) -> bool: return c.step == "settled").size()
+
+
+func _check_terraces(now: float) -> void:
+	for id: String in content.terraces:
+		var opens: Variant = content.terraces[id].opens
+		if id in state.home.terraces or opens == null:
+			continue
+		if things_placed() >= opens.things_placed and settled_count() >= opens.creatures_settled:
+			state.home.terraces.append(id)
+			_event("terrace", id, now)
+			happened.emit("terrace", id)
+
+
+# --- Ashore ---------------------------------------------------------------------------------------------------
+
+
+## What is lying about at a place right now: a list of {kind, taken}, where kind is a material or "seed:ID".
+func pickups(place: String, now: float) -> Array:
+	var here: Dictionary = state.places.get(place, {})
+	if here.is_empty() or now >= here.refills_utc:
+		var first := here.is_empty()
+		here = {"refills_utc": now + content.rules.shore_refill_hours * HOUR, "spots": [], "visits": here.get("visits", 0)}
+		state.places[place] = here
+		for kind: String in content.places[place].spots:
+			for i in int(content.places[place].spots[kind]):
+				here.spots.append({"kind": _pick_seed(place) if kind == "seed" else kind, "taken": false})
+		if first and place == "long_sand":
+			# The first landing always holds enough for a shelter and a lantern, plus a second seed.
+			for kind: String in ["driftwood", "driftwood", "fibre", _pick_seed(place)]:
+				here.spots.append({"kind": kind, "taken": false})
+		dirty = true
+	return here.spots
+
+
+func _pick_seed(place: String) -> String:
+	var areas: Array = content.places[place].get("seed_areas", [content.places[place].area])
+	var pool: Array = content.plants.keys().filter(func(id: String) -> bool: return content.plants[id].area in areas)
+	var lying: Array = state.places[place].spots.map(func(s: Dictionary) -> String: return s.kind)
+	var fresh := pool.filter(func(id: String) -> bool:
+		return not state.bag.seeds.has(id) and "seed:" + id not in lying \
+				and not state.home.plants.any(func(p: Dictionary) -> bool: return p.id == id))
+	var from: Array = pool if fresh.is_empty() else fresh
+	return "seed:" + from[rng.randi() % from.size()]
+
+
+func take(place: String, index: int) -> String:
+	var spot: Dictionary = state.places[place].spots[index]
+	if spot.taken:
+		return ""
+	spot.taken = true
+	dirty = true
+	var bag: Dictionary = state.bag
+	if spot.kind.begins_with("seed:"):
+		var id: String = spot.kind.trim_prefix("seed:")
+		bag.seeds[id] = int(bag.seeds.get(id, 0)) + 1
+		bag.seed_sources[id] = place
+	else:
+		bag.materials[spot.kind] = int(bag.materials.get(spot.kind, 0)) + 1
+		bag.material_sources[spot.kind] = place
+	return spot.kind
+
+
+func go_ashore(now: float) -> bool:
+	if is_walking():
+		return false
+	ashore = true
+	pickups(state.crab.place, now)
+	state.places[state.crab.place].visits = int(state.places[state.crab.place].visits) + 1
+	mark_seen("shore")
+	return true
+
+
+func come_home(now: float) -> void:
+	ashore = false
+	_advance_crab(now, false)
+
+
+func talk(person: String) -> int:
+	var known: Dictionary = state.people.get(person, {"talks": 0})
+	known.talks = int(known.talks) + 1
+	state.people[person] = known
+	dirty = true
+	return known.talks
+
+
+func choose(choice: String, option: String, now: float) -> void:
+	if state.choices.has(choice):
+		return
+	state.choices[choice] = option
+	_event("choice", choice, now)
+	happened.emit("choice", choice)
+
+
+func find_secret(id: String, now: float) -> bool:
+	if id in state.secrets:
+		return false
+	state.secrets.append(id)
+	state.bag.keepsakes.append(id)
+	_event("secret", id, now)
+	happened.emit("secret", id)
+	return true
+
+
+# --- Creatures and wonders ------------------------------------------------------------------------------------
+
+
+func creature_step(id: String) -> String:
+	return state.creatures.get(id, {}).get("step", "")
+
+
+func needs_met(id: String) -> bool:
+	for need: Dictionary in content.creatures[id].needs:
+		var count := 0
+		for plant: Dictionary in state.home.plants:
+			if is_grown(plant) and (plant.id == need.get("plant") or need.get("tag") in content.plants.get(plant.id, {}).get("tags", [])):
+				count += 1
+		for item: Dictionary in state.home.items:
+			if need.get("tag") in content.objects.get(item.id, {}).get("tags", []):
+				count += 1
+		if count < need.count:
+			return false
+	return true
+
+
+func _check_creatures(now: float) -> void:
+	if state.visit.creature_stepped:
+		return
+	var steps: Array = content.rules.creature_steps
+	# The one that has waited longest goes first, so nobody is crowded out.
+	var ids: Array = content.creatures.keys()
+	ids.sort_custom(func(a: String, b: String) -> bool:
+		return state.creatures.get(a, {}).get("since_utc", 0.0) < state.creatures.get(b, {}).get("since_utc", 0.0))
+	for id: String in ids:
+		var step := steps.find(creature_step(id))
+		if step == steps.size() - 1 or not needs_met(id):
+			continue
+		if step >= 0 and now - state.creatures[id].since_utc < content.rules.creature_step_min_hours * HOUR:
+			continue
+		state.creatures[id] = {"step": steps[step + 1], "since_utc": now, "home_uid": null}
+		state.visit.creature_stepped = true
+		_event("creature_" + steps[step + 1], id, now)
+		happened.emit("creature", id)
+		return
+
+
+## The whale comes for certain two days in, once there is washing for its shadow to cross. Later, now and then.
+func _check_wonders(now: float) -> void:
+	if ashore or now - state.visit.started_utc < 20.0 or state.visit.get("wonder_rolled", false):
+		return
+	var line := {}
+	for item: Dictionary in state.home.items:
+		if item.id == "washing_line":
+			line = item
+	if line.is_empty() or now - state.created_utc < 2 * DAY:
+		return
+	state.visit.wonder_rolled = true
+	var first: bool = not state.wonders.has("whale_over")
+	if not first and rng.randf() > 0.15:
+		return
+	if first:
+		state.wonders["whale_over"] = now
+		line.memory = "first_whale"
+		_event("wonder", "whale_over", now)
+	dirty = true
+	happened.emit("wonder", "whale_over")

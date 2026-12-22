@@ -1,0 +1,167 @@
+class_name ObjectModels
+extends RefCounted
+## The things you can make. Each is drawn around the middle of its tiles, facing +z. Anything unknown is a covered crate.
+
+const WOOD := Color("a98a66")
+const DARK_WOOD := Color("7f624c")
+const ROPE := Color("e2cfa4")
+const CLOTH := Color("e9b44c")
+const STONE := Color("b8b2a6")
+
+static var _made := {}
+
+
+static func get_mesh(id: String) -> ArrayMesh:
+	if not _made.has(id):
+		var m := MeshKit.new(hash(id) % 1000)
+		var draw := Callable(ObjectModels, "_" + id)
+		if draw.is_valid():
+			draw.call(m)
+		else:
+			_crate(m)
+		_made[id] = m.mesh()
+	return _made[id]
+
+
+## Where the light is, for things that give light. Vector3.INF if it gives none.
+static func lamp_point(id: String) -> Vector3:
+	return {"lantern": Vector3(0.18, 1.12, 0), "tarp_shelter": Vector3(0, 0.75, 0.25)}.get(id, Vector3.INF)
+
+
+static func height(id: String) -> float:
+	return {"tarp_shelter": 1.7, "lantern": 1.3, "washing_line": 1.7, "pot": 0.5, "hammock": 1.0, "bench": 0.6, "table": 0.6,
+		"fence": 0.6, "water_bowl": 0.35}.get(id, 0.15)
+
+
+static func _tarp_shelter(m: MeshKit) -> void:
+	for x: float in [-0.88, 0.88]:
+		m.stick(Vector3(x, 0, 0.72), Vector3(x * 0.96, 1.45, 0.66), 0.045, WOOD)
+		m.stick(Vector3(x, 0, -0.8), Vector3(x * 0.96, 0.62, -0.78), 0.045, WOOD)
+	m.stick(Vector3(-0.95, 1.42, 0.66), Vector3(0.95, 1.42, 0.66), 0.035, WOOD)
+	m.surf(12, 10, func(u: float, v: float) -> Vector3:
+		var x := (u - 0.5) * 2.1
+		var sag := 0.13 * sin(u * PI) * sin(v * PI)
+		return Vector3(x, lerpf(1.50, 0.62, v) - sag + 0.04 * sin(u * 9.0) * v, lerpf(0.86, -0.92, v)),
+		func(u: float, v: float, _p: Vector3) -> Color:
+			var stripe := smoothstep(0.35, 0.45, absf(fposmod(u * 5.0, 1.0) - 0.5) * 2.0)
+			return Color("d9694a").lerp(Color("f2e4c6"), stripe).darkened(0.08 * v), false, false)
+	m.surf(8, 5, func(u: float, v: float) -> Vector3:
+		return Vector3((u - 0.5) * 1.9, lerpf(0.60, 0.0, v), -0.86 - 0.05 * v + 0.03 * sin(u * 14.0)), Color("c9b48a"), false, false)
+	m.surf(6, 8, func(u: float, v: float) -> Vector3:
+		return Vector3((u - 0.5) * 1.1, 0.10 + 0.05 * sin(v * PI), lerpf(0.55, -0.6, v)), func(_u: float, v: float, _p: Vector3) -> Color:
+			return Color("6fa0a8") if fposmod(v * 4.0, 1.0) > 0.25 else Color("f2e4c6"), false, false)
+	m.ball(Vector3(0, 0.16, -0.45), Vector3(0.34, 0.10, 0.16), Color("f6ecd8"), 9, 6)
+	m.glow = 1.0
+	m.ball(Vector3(0.0, 1.16, 0.5), Vector3(0.06, 0.09, 0.06), Color("f3dfae"), 7, 5)
+	m.glow = 0.0
+
+
+static func _bench(m: MeshKit) -> void:
+	m.tube([Vector3(-0.85, 0.40, 0.05), Vector3(0, 0.36, 0.02), Vector3(0.85, 0.42, 0.04)], [0.13, 0.16, 0.12], Color("c4b193"), 8, 8)
+	m.tube([Vector3(-0.80, 0.72, -0.24), Vector3(0, 0.68, -0.22), Vector3(0.80, 0.76, -0.26)], [0.06, 0.08, 0.05], Color("c4b193"), 7, 8)
+	for x: float in [-0.6, 0.6]:
+		m.stick(Vector3(x, 0, 0.1), Vector3(x, 0.36, 0.03), 0.075, DARK_WOOD)
+		m.stick(Vector3(x * 1.05, 0, -0.18), Vector3(x, 0.78, -0.25), 0.05, DARK_WOOD)
+
+
+static func _lantern(m: MeshKit) -> void:
+	m.ball(Vector3(0, 0.05, 0), Vector3(0.20, 0.12, 0.18), STONE, 8, 5, 0.08)
+	m.tube([Vector3(0, 0, 0), Vector3(-0.03, 0.8, 0), Vector3(0.0, 1.32, 0), Vector3(0.18, 1.36, 0)], [0.045, 0.04, 0.03, 0.02], WOOD, 6, 8)
+	m.stick(Vector3(0.18, 1.36, 0), Vector3(0.18, 1.25, 0), 0.01, Color("4a4550"), 4)
+	m.box(Vector3(0.18, 1.25, 0), Vector3(0.20, 0.03, 0.20), Color("4a4550"))
+	m.box(Vector3(0.18, 0.98, 0), Vector3(0.20, 0.03, 0.20), Color("4a4550"))
+	m.glow = 1.0
+	m.ball(Vector3(0.18, 1.115, 0), Vector3(0.085, 0.12, 0.085), Color("f3dfae"), 8, 6)
+	m.glow = 0.0
+
+
+static func _washing_line(m: MeshKit) -> void:
+	var a := Vector3(-1.38, 0, 0)
+	var b := Vector3(1.38, 0, 0)
+	for p: Vector3 in [a, b]:
+		m.tube([p, p + Vector3(0, 1.75, 0)], [0.055, 0.045], WOOD, 6, 1)
+		m.stick(p + Vector3(0, 1.62, -0.24), p + Vector3(0, 1.62, 0.24), 0.035, WOOD, 5)
+	var line := func(t: float) -> Vector3: return a.lerp(b, t) + Vector3(0, 1.64 - 0.5 * t * (1.0 - t), 0)
+	m.tube([line.call(0.0), line.call(0.25), line.call(0.5), line.call(0.75), line.call(1.0)], [0.012, 0.012, 0.012, 0.012, 0.012], ROPE, 4, 8)
+	var cloths := [[0.09, 0.22, 0.86, Color("f7f1e4")], [0.34, 0.14, 0.52, Color("6fa0a8")], [0.51, 0.17, 0.66, Color("e9b44c")], [0.71, 0.08, 0.34, Color("d9694a")], [0.81, 0.08, 0.34, Color("d9694a")]]
+	for c: Array in cloths:
+		m.surf(5, 7, func(u: float, v: float) -> Vector3:
+			return line.call(c[0] + u * c[1]) + Vector3(0, -v * c[2], 0.04 * sin(u * 9.0) * v), c[3], false, false,
+			func(_u: float, v: float) -> float: return v * v * 0.10)
+
+
+static func _water_bowl(m: MeshKit) -> void:
+	m.surf(16, 7, func(u: float, v: float) -> Vector3:
+		var r: float = [0.18, 0.30, 0.38, 0.40, 0.34, 0.32, 0.30, 0.0][roundi(v * 7)]
+		var y: float = [0.0, 0.08, 0.18, 0.24, 0.24, 0.20, 0.19, 0.19][roundi(v * 7)]
+		return Vector3(cos(u * TAU) * r, y, sin(u * TAU) * r), func(_u: float, v: float, _p: Vector3) -> Color:
+			return Color("8cc4cf") if v > 0.8 else Color("b8b2a6"), true)
+	m.ball(Vector3(0.1, 0.20, 0.05), Vector3(0.09, 0.008, 0.08), Color("5fa05a"), 8, 4)
+
+
+static func _flat_stone(m: MeshKit) -> void:
+	m.ball(Vector3(0, 0.06, 0), Vector3(0.42, 0.13, 0.36), m.vary(STONE), 10, 6, 0.06)
+	m.ball(Vector3(0.2, 0.05, 0.26), Vector3(0.12, 0.07, 0.10), STONE.darkened(0.1), 7, 5)
+
+
+static func _path(m: MeshKit) -> void:
+	for p: Vector3 in [Vector3(-0.2, 0, -0.22), Vector3(0.22, 0, -0.05), Vector3(-0.12, 0, 0.26)]:
+		m.ball(p + Vector3(0, 0.005, 0), Vector3(0.23, 0.045, 0.19), m.vary(Color("c9c1b0")), 9, 4, 0.05)
+
+
+static func _fence(m: MeshKit) -> void:
+	for x: float in [-0.42, 0.42]:
+		m.tube([Vector3(x, 0, 0), Vector3(x + 0.02, 0.58, 0)], [0.05, 0.042], Color("d8cbb0"), 6, 1)
+		m.ball(Vector3(x + 0.02, 0.44, 0), Vector3(0.065, 0.045, 0.065), ROPE, 7, 5)
+	m.tube([Vector3(-0.5, 0.42, 0), Vector3(-0.2, 0.32, 0), Vector3(0.2, 0.32, 0), Vector3(0.5, 0.42, 0)], [0.022, 0.022, 0.022, 0.022], ROPE, 5, 9)
+
+
+static func _pot(m: MeshKit) -> void:
+	m.surf(14, 6, func(u: float, v: float) -> Vector3:
+		var r: float = [0.24, 0.33, 0.38, 0.41, 0.41, 0.35, 0.0][roundi(v * 6)]
+		var y: float = [0.0, 0.14, 0.30, 0.34, 0.40, 0.36, 0.36][roundi(v * 6)]
+		return Vector3(cos(u * TAU) * r, y, sin(u * TAU) * r), func(_u: float, v: float, _p: Vector3) -> Color:
+			return Color("6f5040") if v > 0.8 else (Color("e9a079") if v > 0.45 else Color("d08058")), true)
+
+
+static func _rug(m: MeshKit) -> void:
+	m.surf(16, 14, func(u: float, v: float) -> Vector3:
+		return Vector3((u - 0.5) * 1.8, 0.035 + 0.012 * sin(u * 8.0 + v * 5.0), (v - 0.5) * 1.6),
+		func(u: float, v: float, _p: Vector3) -> Color:
+			var edge := maxf(absf(u - 0.5), absf(v - 0.5)) * 2.0
+			if edge > 0.86:
+				return Color("4f7f86")
+			var d := absf(u - 0.5) * 2.0 + absf(v - 0.5) * 2.0
+			return [Color("e9b44c"), Color("d9694a"), Color("f2e4c6"), Color("d9694a")][int(d * 3.2) % 4], false, false)
+	for i in 14:
+		for s: float in [-1.0, 1.0]:
+			m.stick(Vector3(s * 0.9, 0.03, -0.74 + i * 0.114), Vector3(s * 1.0, 0.015, -0.74 + i * 0.114), 0.012, Color("f2e4c6"), 4)
+
+
+static func _table(m: MeshKit) -> void:
+	m.box(Vector3(0, 0.25, 0), Vector3(0.72, 0.44, 0.62), WOOD)
+	for y: float in [0.13, 0.30]:
+		m.box(Vector3(0, y, 0), Vector3(0.75, 0.05, 0.65), DARK_WOOD)
+	m.box(Vector3(0, 0.50, 0), Vector3(0.84, 0.06, 0.74), Color("c4a77f"))
+	m.tube([Vector3(0.18, 0.53, 0.05), Vector3(0.18, 0.66, 0.05)], [0.07, 0.08], Color("6fa0a8"), 9, 1)
+	m.ball(Vector3(-0.16, 0.55, -0.06), Vector3(0.15, 0.03, 0.12), Color("f2e4c6"), 9, 5)
+
+
+static func _hammock(m: MeshKit) -> void:
+	for x: float in [-1.36, 1.36]:
+		m.tube([Vector3(x * 0.94, 0, 0), Vector3(x * 1.02, 1.15, 0)], [0.07, 0.055], WOOD, 7, 1)
+	m.surf(18, 8, func(u: float, v: float) -> Vector3:
+		var t := (u - 0.5) * 2.0
+		var w := 0.36 * (1.0 - pow(absf(t), 3.0)) + 0.02
+		return Vector3(t * 1.33, 0.38 + 0.64 * t * t + 0.16 * pow(absf(v - 0.5) * 2.0, 2.0), (v - 0.5) * 2.0 * w),
+		func(_u: float, v: float, _p: Vector3) -> Color:
+			return Color("f2e4c6") if fposmod(v * 5.0, 1.0) > 0.5 else Color("6fa0a8"), false, false, func(_u: float, _v: float) -> float: return 0.012)
+	m.ball(Vector3(-0.62, 0.62, 0), Vector3(0.16, 0.08, 0.2), CLOTH, 8, 6)
+
+
+static func _crate(m: MeshKit) -> void:
+	m.box(Vector3(0, 0.32, 0), Vector3(0.74, 0.62, 0.74), WOOD)
+	m.surf(8, 8, func(u: float, v: float) -> Vector3:
+		var p := Vector2(u - 0.5, v - 0.5) * 1.1
+		var edge := maxf(absf(p.x), absf(p.y))
+		return Vector3(p.x * (0.95 if edge > 0.4 else 1.0), 0.68 - 0.34 * smoothstep(0.38, 0.55, edge), p.y), Color("d8cdb0"), false, false)
