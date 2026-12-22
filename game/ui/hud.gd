@@ -401,6 +401,8 @@ func open_settings(version: String, options: Dictionary, stats: String, act: Cal
 		_answer("Ideas: on" if options.ideas else "Ideas: off", act.bind("ideas")), _answer("Rename the crab", act.bind("name"))], 2)]
 	parts.append(_line("For testing. These change your saved home.", 16))
 	parts.append(_side_by_side([_answer("Skip 8 hours", act.bind("skip"), 19), _answer("Skip a day", act.bind("day"), 19), _answer("Start again", act.bind("reset"), 19)], 3))
+	if options.get("friends", false):
+		parts.append(_answer("Try friends and iCloud", act.bind("friends"), 19))
 	parts.append(_answer("Credits", act.bind("credits"), 19))
 	parts.append(_line(version + ". " + stats, 14, Color(CREAM, 0.75)))
 	_open(parts, close)

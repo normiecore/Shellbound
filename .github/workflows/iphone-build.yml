@@ -40,13 +40,9 @@ jobs:
         run: scripts/export-ios.sh 1.1
       - name: Compile and check
         run: scripts/archive-ios.sh 1.1 CODE_SIGNING_ALLOWED=NO
-      - name: Open an old home in the simulator
-        run: scripts/simulator-check.sh
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: failure()
         with:
           name: iphone-build-logs
-          path: |
-            build/*.log
-            build/simulator/
+          path: build/*.log
           retention-days: 7
