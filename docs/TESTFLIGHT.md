@@ -35,6 +35,8 @@ and choose Run workflow, or add the `testflight` label to an open pull request t
 Apple usually takes 5 to 30 minutes to process an upload. The version and build number are shown in
 the game, so a bug report can say which build it came from. A TestFlight build lasts 90 days.
 
+To see whether Apple has finished with a build, run the same workflow with "Only report" ticked.
+
 Builds are limited to internal testers. Before inviting anyone outside the team or releasing, change
 `testFlightInternalTestingOnly` in `scripts/upload-testflight.sh`.
 
