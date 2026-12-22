@@ -1293,8 +1293,9 @@ func _label_things() -> void:
 
 
 func open_settings() -> void:
-	hud.open_settings(version_text(), {"sound": sound.on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(),
-		"testing": ProjectSettings.get_setting("shellbound/test_version", false), "homes": backup.can()}, _on_settings)
+	var testing: bool = ProjectSettings.get_setting("shellbound/test_version", false)
+	hud.open_settings(version_text() + ("\n" + AppleTrouble.found if testing and AppleTrouble.found != "" else ""), {"sound": sound.on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(),
+		"testing": testing, "homes": backup.can()}, _on_settings)
 
 
 func open_testing() -> void:

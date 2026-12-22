@@ -14,7 +14,7 @@ func _init() -> void:
 
 
 static func is_built_in() -> bool:
-	return OS.get_name() == "iOS" and ClassDB.class_exists("AppleLink")
+	return OS.get_name() == "iOS" and (ClassDB.class_exists("AppleLink") or AppleTrouble.try_again())
 
 
 ## False when this build or this device cannot do it.
