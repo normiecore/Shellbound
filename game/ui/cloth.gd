@@ -1,0 +1,100 @@
+class_name Cloth
+extends Control
+## What the satchel holds, laid out on a woven cloth. Slide sideways to look along it, pull a thing up to lift it out.
+
+const EACH := 104.0
+const TALL := 206.0
+const DYE := Color("1f4a55")
+const DYE_DARK := Color("173a45")
+const THREAD := Color("e7c98c")
+const CREAM := Color("fff4dc")
+const SOFT := Color("a9c9c4")
+
+var open := false
+var out := 0.0  ## 0 is rolled up, 1 is laid out.
+var slide := 0.0
+var things := []  ## Dictionaries: kind, id, picture, under, name and, for what can't be made yet, short.
+var piles := []  ## [picture, count] for each material.
+var held := -1
+var _bold: Font
+var _small: Font
+var _nudge := 0.0
+var _nudged := -1
+
+
+func _ready() -> void:
+	mouse_filter = MOUSE_FILTER_IGNORE
+	_bold = Paper.font("Alegreya", 700)
+	_small = Paper.font("Nunito", 750)
+
+
+func widest() -> float:
+	return maxf(0.0, things.size() * EACH + 24.0 - size.x)
+
+
+func at_point(p: Vector2) -> int:
+	var q := p - position
+	if q.y < 62.0:
+		return -1
+	var i := floori((q.x + slide - 12.0) / EACH)
+	return i if i >= 0 and i < things.size() else -1
+
+
+## Middle of one thing on the cloth, on the screen.
+func middle_of(i: int) -> Vector2:
+	return position + Vector2(12.0 + (i + 0.5) * EACH - slide, 110.0)
+
+
+## A small shake for something that can't be lifted out yet.
+func refuse(i: int) -> void:
+	_nudged = i
+	_nudge = 1.0
+
+
+func _process(dt: float) -> void:
+	_nudge = move_toward(_nudge, 0.0, dt * 2.5)
+	if visible:
+		queue_redraw()
+
+
+func _draw() -> void:
+	var w := size.x
+	var h := size.y
+	# A shadow on the world, then the cloth itself with a turned, uneven edge.
+	var deep := Color(0.02, 0.06, 0.10, 0.42)
+	draw_polygon([Vector2(0, -26), Vector2(w, -26), Vector2(w, 8), Vector2(0, 8)], [Color(deep, 0), Color(deep, 0), deep, deep])
+	var edge := PackedVector2Array()
+	for i in 27:
+		edge.append(Vector2(w * i / 26.0, 3.0 + 2.4 * sin(i * 0.9) + 1.3 * sin(i * 2.3)))
+	var body := edge.duplicate()
+	body.append(Vector2(w, h))
+	body.append(Vector2(0, h))
+	draw_colored_polygon(body, DYE)
+	for i in int(h / 3.0):  # Weave.
+		draw_line(Vector2(0, 9 + i * 3.0), Vector2(w, 9 + i * 3.0), Color(DYE_DARK, 0.42 if i % 2 else 0.18), 1.0)
+	for y: float in [12.0, 50.0]:
+		draw_line(Vector2(0, y), Vector2(w, y), Color(THREAD, 0.75), 1.6)
+	draw_polyline(edge, THREAD, 2.4, true)
+	var px := 18.0
+	for pile: Array in piles:
+		if pile[0]:
+			draw_texture_rect(pile[0], Rect2(px - 4, 9, 42, 42), false)
+		draw_string(_small, Vector2(px + 38, 37), str(pile[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, CREAM)
+		px += 84.0
+	for i in things.size():
+		var cx := 12.0 + i * EACH - slide + EACH * 0.5
+		if cx > -EACH and cx < w + EACH:
+			_draw_thing(things[i], cx + (6.0 * sin(_nudge * 18.0) * _nudge if i == _nudged else 0.0), 12.0 if held == i else 0.0)
+
+
+func _draw_thing(t: Dictionary, cx: float, up: float) -> void:
+	var faint := 0.42 if t.get("short", "") != "" else 1.0
+	draw_set_transform(Vector2(cx + 3, 141), 0.0, Vector2(1.0, 0.30))
+	for r: float in [40.0, 34.0, 27.0]:
+		draw_circle(Vector2.ZERO, r - up * 0.5, Color(0.02, 0.07, 0.09, 0.20 * faint))
+	draw_set_transform(Vector2.ZERO)
+	var s := 98.0 + up
+	if t.picture:
+		draw_texture_rect(t.picture, Rect2(cx - s * 0.5, 102.0 - s * 0.5 - up * 1.4, s, s), false, Color(1, 1, 1, faint))
+	draw_string(_bold, Vector2(cx - EACH * 0.5, 172), t.name, HORIZONTAL_ALIGNMENT_CENTER, EACH, 16, Color(CREAM, lerpf(0.55, 1.0, faint)))
+	draw_string(_small, Vector2(cx - EACH * 0.5, 191), t.under, HORIZONTAL_ALIGNMENT_CENTER, EACH, 13, SOFT)

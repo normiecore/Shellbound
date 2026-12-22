@@ -1,0 +1,309 @@
+extends SceneTree
+## Checks the game rules without drawing anything. Run with:
+## godot --headless --path game -s res://tests/rules_test.gd
+
+const H := 3600.0
+const START := 1_798_000_000.0
+var failures := 0
+var content := Content.new()
+
+
+func check(ok: bool, what: String) -> void:
+	if not ok:
+		failures += 1
+		printerr("FAILED: " + what)
+
+
+func fresh(seed_value := 5) -> Sim:
+	var sim := Sim.new(content, seed_value)
+	sim.start_new(START)
+	return sim
+
+
+func reopen(sim: Sim, now: float) -> void:
+	sim.resume(SaveFile.decode(SaveFile.encode(sim.state)), now)
+
+
+func grow(sim: Sim, id: String, tile: Vector2i, now: float) -> void:
+	sim.state.bag.seeds[id] = 1
+	check(not sim.plant_seed(id, tile, now).is_empty(), "plant %s at %s" % [id, tile])
+
+
+func own(sim: Sim, id: String, tile: Vector2i, now: float, turn := 0) -> Dictionary:
+	sim.state.bag.materials = {"driftwood": 99, "stone": 99, "fibre": 99}
+	sim.make(id)
+	var item := sim.place_stored(id, tile, turn, now)
+	check(not item.is_empty(), "place %s at %s" % [id, tile])
+	return item
+
+
+func _initialize() -> void:
+	for test: String in ["first_session", "growth", "crab_choice", "crab_away", "ashore", "placing", "creatures", "whale",
+			"clock_backwards", "saving", "unknown_ids", "seven_evenings"]:
+		var before := failures
+		call("test_" + test)
+		print(("ok      " if failures == before else "FAILED  ") + test)
+	quit(1 if failures else 0)
+
+
+func test_first_session() -> void:
+	var sim := fresh()
+	var plant: Dictionary = sim.state.home.plants[0]
+	sim.tick(START + 600)
+	check(plant.stage == 0, "the first seedling waits to be watered")
+	check(sim.care(plant, START + 600) and plant.stage == 1, "it lifts at once")
+	sim.tick(START + 700)
+	check(sim.is_grown(plant), "it flowers within two minutes")
+	check(sim.creature_step("crablets") == "passing", "a crablet comes to look")
+	sim.go_ashore(START + 700)
+	for i in sim.pickups("long_sand", START + 700).size():
+		sim.take("long_sand", i)
+	check(sim.can_make("tarp_shelter"), "enough for a shelter")
+	sim.make("tarp_shelter")
+	check(sim.can_make("lantern"), "and a lantern")
+	var seeds := 0
+	for n: int in sim.state.bag.seeds.values():
+		seeds += n
+	check(seeds == 2, "and two seeds")
+	sim.come_home(START + 720)
+	var other := "washing_cove" if sim.state.crab.next_place == "river_mouth" else "river_mouth"
+	var answer := sim.nudge(other, START + 730)
+	check(answer.listened and answer.soon, "the first suggestion is taken")
+	sim.tick(START + 800)
+	check(sim.is_walking(), "it sets off within a minute or so")
+	sim.tick(START + 1000)
+	check(sim.state.crab.place == other, "and gets there in three")
+
+
+func test_growth() -> void:
+	var sim := fresh()
+	grow(sim, "sea_spinach", Vector2i(0, 0), START)
+	var plant := sim.plant_at(Vector2i(0, 0))
+	sim.care(plant, START)
+	check(is_equal_approx(plant.stage_ready_utc, START + 5 * H * 0.75), "care takes a quarter off the stage")
+	check(not sim.care(plant, START + 60), "only once a stage")
+	sim.tick(START + 9 * H)
+	check(sim.is_grown(plant) and sim.has_gift(plant, START + 9 * H), "grown after two stages, bearing")
+	var got := sim.pick(plant, START + 9 * H)
+	check(got.seed and sim.state.bag.gifts.sea_spinach == 1, "picking gives a gift and a seed")
+	check(not sim.has_gift(plant, START + 20 * H) and sim.has_gift(plant, START + 21 * H), "bears again in 12 hours")
+	reopen(sim, START + 24 * 400 * H)
+	check(sim.is_grown(sim.plant_at(Vector2i(0, 0))), "nothing dies in a year away")
+
+
+func test_crab_choice() -> void:
+	var went := 0
+	var soon := 0
+	var asked := 300
+	for i in asked:
+		var sim := fresh(i + 1)
+		sim.mark_seen("nudged")
+		var other := "washing_cove" if sim.state.crab.next_place == "river_mouth" else "river_mouth"
+		var answer := sim.nudge(other, START)
+		went += int(answer.listened)
+		soon += int(answer.soon)
+		check(not sim.nudge("river_mouth", START).asked, "one nudge a stop")
+		# Asked again at each stop, it always gives in.
+		sim.state.crab.nudged_this_stop = false
+		sim.nudge(other, START)
+		check(sim.state.crab.next_place == other, "nudges add up")
+	check(went > asked * 0.6 and went < asked, "usually listens, not always: %d of %d" % [went, asked])
+	check(absf(soon / float(asked) - 0.75) < 0.1, "three in four leave soon")
+	var sat := fresh()
+	sat.state.crab.rest_until_utc = START + 100
+	sat.set_off(START)
+	check(not sat.is_walking(), "it doesn't get up while it is resting")
+	sat.go_ashore(START + 100)
+	sat.set_off(START + 101)
+	check(not sat.is_walking(), "or while you are ashore")
+	sat.come_home(START + 102)
+	sat.set_off(START + 103)
+	check(sat.is_walking(), "with you on its back it leaves as soon as it has stood up")
+	var stayed := 0
+	for i in asked:
+		var sim := fresh(i + 1)
+		var leaves: float = sim.state.crab.leaves_utc
+		if sim.ask_to_stay(START):
+			stayed += 1
+			check(is_equal_approx(sim.state.crab.leaves_utc, leaves + 24 * H), "stays a day longer")
+	check(absf(stayed / float(asked) - 0.75) < 0.1, "three in four agree to stay")
+
+
+func test_crab_away() -> void:
+	for i in 40:
+		var sim := fresh(i + 1)
+		reopen(sim, START + 60 * 24 * H)
+		check(sim.state.crab.walks == 3, "three moves at most while away")
+		check(sim.state.crab.leaves_utc > START + 60 * 24 * H + 60, "then it waits")
+	var sim := fresh()
+	sim.state.crab.leaves_utc = START + 100
+	reopen(sim, START + 190)
+	check(sim.is_walking() and is_equal_approx(sim.walk_progress(START + 190), 0.5), "you come back mid-walk")
+
+
+func test_ashore() -> void:
+	var sim := fresh()
+	sim.go_ashore(START)
+	sim.state.crab.leaves_utc = START + 10
+	for t in 200:
+		sim.tick(START + t * 10)
+	check(not sim.is_walking() and sim.state.crab.place == "long_sand", "it never leaves you behind")
+	sim.come_home(START + 2000)
+	sim.tick(START + 2030)
+	check(not sim.is_walking(), "and gives you a moment once you are back")
+	check(sim.take("long_sand", 0) != "" and sim.take("long_sand", 0) == "", "a thing is picked up once")
+	check(not sim.pickups("long_sand", START + 21 * H)[0].taken, "and is back 20 hours on")
+	check(sim.pickups("long_sand", START + 21 * H).size() == 5, "five things after the first landing")
+
+
+func test_placing() -> void:
+	var sim := fresh()
+	var rug := own(sim, "rug", Vector2i(3, 0), START)
+	own(sim, "table", Vector2i(3, 0), START)
+	check(not sim.can_place("bench", Vector2i(3, 0), 0), "one thing to a tile")
+	check(not sim.can_place("rug", Vector2i(4, 1), 0), "rugs do not overlap")
+	check(not sim.can_plant(Vector2i(4, 1)), "no planting through a rug")
+	check(not sim.can_place("bench", Vector2i(5, 5), 0), "nothing hangs off the edge")
+	check(not sim.can_place("lantern", Vector2i(0, -1), 0), "the second terrace is closed")
+	var pot := own(sim, "pot", Vector2i(0, 5), START)
+	grow(sim, "taro", Vector2i(0, 5), START)
+	check(sim.move_thing(pot, Vector2i(1, 5), 0), "a full pot can move")
+	check(not sim.plant_at(Vector2i(1, 5)).is_empty(), "and its plant goes too")
+	sim.put_away(rug)
+	check(sim.stored_count("rug") == 1 and sim.state.bag.stored_items[-1].from_place == "long_sand", "put away whole")
+	var wood: int = sim.state.bag.materials.driftwood
+	sim.make("bench")
+	sim.unmake("bench")
+	check(sim.state.bag.materials.driftwood == wood, "changing your mind is free")
+
+
+func test_creatures() -> void:
+	var sim := fresh()
+	own(sim, "water_bowl", Vector2i(0, 0), START)
+	grow(sim, "taro", Vector2i(1, 0), START)
+	grow(sim, "taro", Vector2i(2, 0), START)
+	check(not sim.needs_met("tree_frog"), "damp plants must be grown first")
+	var now := START + 30 * H
+	var steps := []
+	for visit in 3:
+		reopen(sim, now)
+		sim.tick(now + 60)
+		steps.append(sim.creature_step("tree_frog"))
+		now += 24 * H
+	check(steps == ["passing", "visiting", "settled"], "arrives over three visits: %s" % [steps])
+	var others := fresh()
+	others.care(others.state.home.plants[0], START)
+	others.tick(START + 100)
+	reopen(others, START + 5 * H)
+	check(others.creature_step("crablets") == "passing", "steps are 8 hours apart")
+
+
+func test_whale() -> void:
+	var sim := fresh()
+	var seen := []
+	sim.happened.connect(func(kind: String, id: String) -> void: seen.append([kind, id]))
+	own(sim, "washing_line", Vector2i(0, 0), START)
+	sim.tick(START + 47 * H)
+	check(not ["wonder", "whale_over"] in seen, "not before two days")
+	reopen(sim, START + 50 * H)
+	sim.tick(START + 50 * H + 5)
+	check(not ["wonder", "whale_over"] in seen, "lets you settle first")
+	sim.tick(START + 50 * H + 30)
+	check(["wonder", "whale_over"] in seen, "then it is certain")
+	check(sim.state.home.items[0].memory == "first_whale", "the washing line remembers")
+
+
+func test_clock_backwards() -> void:
+	var sim := fresh()
+	grow(sim, "taro", Vector2i(0, 0), START)
+	var leaves: float = sim.state.crab.leaves_utc
+	sim.tick(START + 2 * H)
+	reopen(sim, START - 100 * H)
+	var plant := sim.plant_at(Vector2i(0, 0))
+	check(is_equal_approx(plant.stage_ready_utc - (START - 100 * H), 10 * H), "waits stay as long as they were")
+	check(is_equal_approx(sim.state.crab.leaves_utc, leaves - 102 * H), "for the crab too")
+
+
+func test_saving() -> void:
+	var file := SaveFile.new("user://test_save.json")
+	file.erase()
+	var sim := fresh()
+	own(sim, "washing_line", Vector2i(0, 0), START, 1)
+	check(file.write(sim.state) and file.write(sim.state), "writes")
+	var back := file.read()
+	check(SaveFile.encode(back) == SaveFile.encode(sim.state), "reads back the same")
+	check(back.created_utc == START, "times survive")
+	var broken := FileAccess.open("user://test_save.json", FileAccess.WRITE)
+	broken.store_string("{\"save_version\": 1, \"ho")
+	broken.close()
+	check(file.read().get("save_id") == sim.state.save_id, "a broken save falls back to the last good one")
+	check(file.write(sim.state) and file.read().save_id == sim.state.save_id, "and is replaced")
+	file.erase()
+	check(not file.exists(), "erases")
+
+
+func test_unknown_ids() -> void:
+	var sim := fresh()
+	sim.state.home.items.append({"uid": 90, "id": "glass_piano", "tile": [0, 0], "turn": 0, "skin": null,
+		"placed_utc": START, "from_place": "moon", "memory": null})
+	sim.state.home.plants.append({"uid": 91, "id": "moon_tree", "tile": [1, 0], "planted_utc": START, "stage": 1,
+		"from_place": "moon", "stage_ready_utc": START, "cared_this_stage": false, "gift_ready_utc": null})
+	reopen(sim, START + 100 * H)
+	sim.tick(START + 101 * H)
+	check(sim.by_uid(90).id == "glass_piano" and sim.by_uid(91).stage == 1, "things from a newer version are kept")
+	check(content.name_of("glass_piano") == "Covered crate", "and shown as a crate")
+
+
+## A tidy player at 9 pm for a week. Every evening should hold something new, and nothing should get stuck.
+func test_seven_evenings() -> void:
+	var quiet := 0
+	var second_terrace := 0
+	for run in 60:
+		var sim := fresh(run + 1)
+		var now := START
+		for evening in 7:
+			var before: int = sim.state.events.size()
+			if evening:
+				reopen(sim, now)
+			for step in 2:
+				_play(sim, now)
+				if step == 0:
+					sim.nudge(content.neighbours(sim.state.crab.place)[0], now)
+				for i in 30:
+					now += 15
+					sim.tick(now)
+			if sim.state.events.size() == before:
+				quiet += 1
+			now = START + (evening + 1) * 24 * H
+		second_terrace += int("terrace_2" in sim.state.home.terraces)
+		check(sim.state.wonders.has("whale_over"), "whale seen within the week, run %d" % run)
+		check(sim.state.home.plants.size() + sim.state.home.items.size() > 12, "a home worth looking at, run %d" % run)
+	print("        evenings with nothing new: %d of 420, second terrace open by day 7: %d of 60" % [quiet, second_terrace])
+	check(quiet < 60, "few evenings without something new")
+
+
+func _play(sim: Sim, now: float) -> void:
+	for plant: Dictionary in sim.state.home.plants:
+		sim.pick(plant, now)
+		sim.care(plant, now)
+	if sim.go_ashore(now):
+		for i in sim.pickups(sim.state.crab.place, now).size():
+			sim.take(sim.state.crab.place, i)
+		sim.come_home(now)
+	var spots: Array[Vector2i] = []
+	for y in range(-4, 6):
+		for x in 7:
+			spots.append(Vector2i(x, y))
+	for id: String in sim.state.bag.seeds.keys():
+		for tile in spots:
+			if sim.can_plant(tile) and tile.x < 3 and sim.item_at(tile).is_empty():
+				sim.plant_seed(id, tile, now)
+				break
+	for id: String in ["washing_line", "tarp_shelter", "lantern", "water_bowl", "bench", "table", "flat_stone", "fence"]:
+		var have: bool = sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == id)
+		if have or not sim.make(id):
+			continue
+		for tile in spots:
+			if tile.x >= 3 and sim.can_place(id, tile, 0):
+				sim.place_stored(id, tile, 0, now)
+				break

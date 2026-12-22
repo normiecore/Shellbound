@@ -1,0 +1,73 @@
+class_name Contact
+extends MeshInstance3D
+## The soft dark patches where things meet the ground. Without them things look pasted on. All the patches of one
+## scene are a single sheet, so they cost one draw however many there are.
+
+const UNDER := {"tarp_shelter": [1.15, 1.05, 0.70], "bench": [1.0, 0.36, 0.75], "lantern": [0.36, 0.36, 0.78], "table": [0.60, 0.56, 0.80],
+	"water_bowl": [0.52, 0.52, 0.80], "pot": [0.52, 0.52, 0.80], "flat_stone": [0.50, 0.46, 0.72], "path": [0.56, 0.56, 0.42], "rug": [1.10, 1.10, 0.45],
+	"fence": [0.58, 0.2, 0.65]}
+const POSTS := ["washing_line", "hammock"]  ## These touch the ground at two ends.
+
+static var _paint: ShaderMaterial
+var _points := PackedVector3Array()
+var _uvs := PackedVector2Array()
+var _colors := PackedColorArray()
+var _indices := PackedInt32Array()
+
+
+func _init() -> void:
+	if _paint == null:
+		_paint = ShaderMaterial.new()
+		_paint.shader = load("res://look/shaders/contact.gdshader")
+	material_override = _paint
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func clear() -> void:
+	_points.clear()
+	_uvs.clear()
+	_colors.clear()
+	_indices.clear()
+
+
+## `half` is how far it reaches each way.
+func add(at: Transform3D, half: Vector2, dark: float) -> void:
+	var k := _points.size()
+	for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		_points.append(at * Vector3(c.x * half.x, 0.03, c.y * half.y))
+		_uvs.append(c * 0.5 + Vector2(0.5, 0.5))
+		_colors.append(Color(1, 1, 1, dark))
+	_indices.append_array([k, k + 1, k + 2, k, k + 2, k + 3])
+
+
+func add_thing(at: Transform3D, id: String, stage: int) -> void:
+	if stage >= 0:
+		add(at, Vector2.ONE * (0.34 + 0.12 * stage), 0.72)
+	elif id in POSTS:
+		for x: float in [-1.3, 1.3]:
+			add(at.translated_local(Vector3(x, 0, 0)), Vector2(0.32, 0.32), 0.75)
+	else:
+		var u: Array = UNDER.get(id, [0.45, 0.45, 0.6])
+		add(at, Vector2(u[0], u[1]), u[2])
+
+
+func finish() -> void:
+	var m := ArrayMesh.new()
+	if not _points.is_empty():
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = _points
+		a[Mesh.ARRAY_TEX_UV] = _uvs
+		a[Mesh.ARRAY_COLOR] = _colors
+		a[Mesh.ARRAY_INDEX] = _indices
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	mesh = m
+
+
+## One patch that moves with a person or an animal.
+static func under(node: Node3D, half: Vector2, dark: float) -> Contact:
+	var c := Contact.new()
+	c.add(Transform3D.IDENTITY, half, dark)
+	c.finish()
+	node.add_child(c)
+	return c

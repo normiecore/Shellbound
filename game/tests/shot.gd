@@ -1,0 +1,124 @@
+extends SceneTree
+## Takes pictures of the game in chosen states, for looking at during development.
+## xvfb-run godot --path game --rendering-driver opengl3 -s res://tests/shot.gd -- OUT_FOLDER NAME...
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	var main: Node = (load("res://main.tscn") as PackedScene).instantiate()
+	main.save_file = SaveFile.new("user://shot.json")
+	main.save_file.erase()
+	root.add_child(main)
+	while main.mode == main.Mode.LOADING:
+		await process_frame
+	print("ready after %d ms" % Time.get_ticks_msec())
+	for shot: String in args.slice(1):
+		await _set_up(main, shot)
+		for i in 6 if shot.begins_with("claw") else 60:
+			await process_frame
+		var began := Time.get_ticks_usec()
+		for i in 10:
+			await process_frame
+		var each := (Time.get_ticks_usec() - began) / 10000.0
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("%s/%s.png" % [args[0], shot])
+		print("%s: %.0f ms, %d draws, %dk triangles" % [shot, each, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0])
+	quit()
+
+
+static func furnish(main: Node) -> void:
+	var sim: Sim = main.sim
+	var now: float = main.clock.now()
+	if sim.seen("water"):
+		return
+	for step: String in ["water", "shore", "made", "planted", "met", "nudged"]:
+		sim.mark_seen(step)
+	sim.state.crab.name = "Biscuit"
+	main._approach = 0.0
+	sim.care(sim.state.home.plants[0], now - 200)
+	sim.state.bag.materials = {"driftwood": 60, "stone": 60, "fibre": 60}
+	var layout := [["tarp_shelter", 0, 0, 0], ["washing_line", 3, 0, 0], ["lantern", 2, 2, 0], ["bench", 3, 3, 0], ["water_bowl", 5, 2, 0], ["rug", 3, 1, 0],
+		["table", 4, 1, 0], ["pot", 0, 5, 0], ["flat_stone", 2, 5, 0], ["path", 5, 5, 0], ["path", 5, 4, 0], ["path", 4, 4, 0]]
+	for l: Array in layout:
+		if sim.stored_count(l[0]) == 0:
+			sim.make(l[0])
+		sim.place_stored(l[0], Vector2i(l[1], l[2]), l[3], now)
+	for p: Array in [["moonflower", 0, 3], ["moonflower", 1, 5], ["taro", 0, 5], ["taro", 1, 2], ["sea_spinach", 0, 4], ["sea_spinach", 1, 4], ["pigface", 3, 5]]:
+		sim.state.bag.seeds[p[0]] = 1
+		sim.plant_seed(p[0], Vector2i(p[1], p[2]), now - 400000)
+	sim.state.creatures = {"crablets": {"step": "settled", "since_utc": now, "home_uid": null}, "tree_frog": {"step": "settled", "since_utc": now, "home_uid": null},
+		"hawk_moths": {"step": "settled", "since_utc": now, "home_uid": null}}
+	sim.state.visit.creature_stepped = true
+	sim.tick(now)
+
+
+func _set_up(main: Node, shot: String) -> void:
+	var parts := shot.split("_")
+	main.light_override = parts[-1] if parts[-1] in ["dawn", "day", "dusk", "night"] else "day"
+	main.hud.close()
+	if parts[0] == "wake":
+		return
+	furnish(main)
+	main.home.refresh()
+	main.home.show_animals()
+	main.hands.cancel()
+	main.travel.leave()
+	main.ashore.leave_now()
+	main.set_mode(main.Mode.HOME)
+	main.person.action = ""
+	if parts[0] in ["beach", "river", "cove"]:
+		main.sim.state.crab.place = {"beach": "long_sand", "river": "river_mouth", "cove": "washing_cove"}[parts[0]]
+		main.sim.state.crab.whims = {}
+		main.sim._choose_heading(main.clock.now())
+		var pose: Array = main.crab_pose()
+		main.crab.jump_to(pose[0], pose[1])
+	for i in 3:
+		await process_frame
+	if "ashore" in parts:
+		main.ashore.go_down()
+		await _until(func() -> bool: return main.mode == main.Mode.SHORE)
+		if "mid" in parts:
+			main.walker.enter(Vector2i(7, 8), main.shore.at, main.shore.can_walk)
+	match parts[0]:
+		"look":
+			main.set_mode(main.Mode.LOOKING)
+		"prow":
+			main.travel.go()
+			await _until(func() -> bool: return main.travel.seated)
+			await create_timer(3.4).timeout
+			if "answer" in parts:
+				main.travel._show(main.travel.wish())
+				await create_timer(1.0).timeout
+		"claw":
+			main.ashore.go_down()
+			await _until(func() -> bool: return main.ashore.riding)
+			await create_timer(0.5 if "low" in parts else 0.05).timeout
+		"cloth":
+			main.satchel.open()
+		"carry":
+			var item: Dictionary = main.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "table")[0]
+			main.hands.finger = Vector2(180, 560)
+			main.hands.lift({"id": "table", "how": "move", "thing": item, "plant": false, "turn": 0, "uid": int(item.uid)}, main.home.things[int(item.uid)])
+		"terrace":
+			main.sim.state.home.terraces = ["terrace_1", "terrace_2"]
+			main.home.open_terrace("terrace_2")
+			main.walker.enter(Vector2i(2, -2), main.home.tile_middle, main.open_at_home)
+	main._page = 0.0
+	if parts[0] not in ["prow", "claw"]:
+		main.view.recentre()
+	for p: String in parts:  # t90 turns the camera 90 degrees, z50 halves the distance.
+		if p.length() > 1 and p.substr(1).is_valid_int():
+			if p[0] == "t":
+				main.view.turn = deg_to_rad(p.substr(1).to_int())
+			elif p[0] == "z":
+				main.view.zoom = p.substr(1).to_int() / 100.0
+	if parts[0] != "claw":
+		main.view.cut()
+
+
+func _until(done: Callable) -> void:
+	for i in 4000:
+		if done.call():
+			return
+		await process_frame
+	print("gave up waiting")

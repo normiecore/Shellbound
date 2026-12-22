@@ -1,0 +1,93 @@
+class_name PersonModel
+extends Node3D
+## A small person. The player wears a yellow coat; Bartle wears blue and a flat cap.
+
+var action := ""  ## "water", "pick", "sit", "lie", "dig", "point" or nothing.
+var _limbs: Array[Node3D] = []
+var _torso: MeshInstance3D
+var _can: Node3D
+var _contact: Contact
+var _time := 0.0
+var _walk := 0.0
+
+
+func build(look: Look, coat := Color("f2b632"), trousers := Color("3f5672"), hat := "rain", hair := Color("5a3b33")) -> void:
+	var skin := Color("ecbd98")
+	var m := MeshKit.new(9)
+	m.surf(14, 9, func(u: float, v: float) -> Vector3:
+		var r := lerpf(0.17, 0.34, pow(v, 0.8))
+		return Vector3(cos(u * TAU) * r, 0.98 - v * 0.62, sin(u * TAU) * r * 0.85), coat, true)
+	# The head is bigger than life, so the face still reads on a phone. The glow value keeps it out of deep shade.
+	m.glow = -2.62
+	m.ball(Vector3(0, 1.24, 0), Vector3(0.315, 0.30, 0.29), skin, 18, 13)
+	m.ball(Vector3(0, 1.30, -0.075), Vector3(0.35, 0.33, 0.30), hair, 16, 11)
+	for i in 5:
+		m.ball(Vector3((i - 2) * 0.115, 1.435 - 0.024 * absf(i - 2), 0.215 - 0.03 * absf(i - 2)), Vector3(0.085, 0.07, 0.06), hair, 8, 6)
+	if hat == "rain":
+		for s: float in [-1.0, 1.0]:
+			m.ball(Vector3(s * 0.30, 1.13, 0.0), Vector3(0.09, 0.15, 0.09), hair, 8, 6)
+		m.ball(Vector3(0, 1.49, -0.03), Vector3(0.36, 0.20, 0.34), coat, 18, 9)
+		m.surf(24, 3, func(u: float, v: float) -> Vector3:
+			var r := 0.33 + v * 0.155
+			return Vector3(cos(u * TAU) * r, 1.50 - v * 0.05 + 0.02 * sin(u * TAU * 3.0) * v, -0.02 + sin(u * TAU) * r),
+			func(_u: float, v: float, _p: Vector3) -> Color: return coat.darkened(0.10 * v), true, false)
+		m.surf(24, 1, func(u: float, v: float) -> Vector3: return Vector3(cos(u * TAU) * 0.352, 1.51 + v * 0.055, -0.025 + sin(u * TAU) * 0.335), Color("c9543f"), true, false)
+	else:
+		m.ball(Vector3(0, 1.53, -0.02), Vector3(0.37, 0.13, 0.36), Color("7a6a5c"), 14, 7)
+		m.ball(Vector3(0, 1.49, 0.27), Vector3(0.22, 0.035, 0.15), Color("6a5a4e"), 10, 5)
+		m.ball(Vector3(0, 1.06, 0.17), Vector3(0.22, 0.15, 0.15), Color("e8e2d6"), 10, 7, 0.06)
+	for s: float in [-1.0, 1.0]:
+		m.ball(Vector3(s * 0.115, 1.25, 0.272), Vector3(0.036, 0.052, 0.022), Color("2b2430"), 9, 7)
+		m.ball(Vector3(s * 0.115 - 0.012, 1.272, 0.292), 0.012, Color(1.3, 1.3, 1.25), 5, 4)
+		m.ball(Vector3(s * 0.19, 1.165, 0.225), Vector3(0.05, 0.030, 0.02), Color("ea8c74"), 8, 5)
+	if hat == "rain":
+		m.tube([Vector3(-0.045, 1.155, 0.285), Vector3(0, 1.137, 0.293), Vector3(0.045, 1.155, 0.285)], [0.009, 0.012, 0.009], Color("8f3f38"), 5, 5)
+	m.glow = 0.0
+	if hat == "rain":
+		m.tube([Vector3(-0.2, 0.98, 0.09), Vector3(0, 0.955, 0.2), Vector3(0.2, 0.98, 0.09)], [0.06, 0.07, 0.06], Color("c9543f"), 7, 8)
+	_torso = look.put(m, self)
+	_contact = Contact.under(self, Vector2(0.44, 0.44), 0.62)
+	for i in 4:
+		var s := -1.0 if i % 2 == 0 else 1.0
+		var limb := Node3D.new()
+		add_child(limb)
+		_limbs.append(limb)
+		var q := MeshKit.new(9)
+		if i < 2:
+			limb.position = Vector3(s * 0.12, 0.42, 0)
+			q.tube([Vector3.ZERO, Vector3(0, -0.3, 0)], [0.085, 0.08], trousers, 7, 1)
+			q.ball(Vector3(0, -0.35, 0.05), Vector3(0.1, 0.075, 0.15), Color("d9694a"), 8, 5)
+		else:
+			limb.position = Vector3(s * 0.2, 0.9, 0)
+			q.tube([Vector3.ZERO, Vector3(s * 0.1, -0.2, 0.0), Vector3(s * 0.11, -0.36, 0.03)], [0.085, 0.08, 0.075], coat, 7, 3)
+			q.ball(Vector3(s * 0.11, -0.41, 0.03), 0.065, skin, 7, 5)
+		look.put(q, limb)
+		if i == 3:
+			var can := MeshKit.new(2)
+			can.tube([Vector3(0.12, -0.66, 0.05), Vector3(0.12, -0.44, 0.05)], [0.12, 0.1], Color("6fa0a8"), 9, 1)
+			can.tube([Vector3(0.12, -0.6, 0.12), Vector3(0.12, -0.44, 0.36)], [0.035, 0.03], Color("6fa0a8"), 5, 1)
+			_can = look.put(can, limb)
+			_can.visible = false
+
+
+func step(dt: float, walking: bool) -> void:
+	_time += dt
+	_walk = move_toward(_walk, float(walking), dt * 6.0)
+	var swing := sin(_time * 10.5) * 0.65 * _walk
+	var ease_in := 1.0 - exp(-dt * 10.0)
+	var legs := -1.35 if action in ["sit", "point"] else (-0.05 if action == "lie" else 0.0)
+	_limbs[0].rotation.x = lerpf(_limbs[0].rotation.x, legs + swing, ease_in * 2.0)
+	_limbs[1].rotation.x = lerpf(_limbs[1].rotation.x, legs - swing, ease_in * 2.0)
+	var reach := 0.0
+	match action:
+		"water": reach = -1.15
+		"pick", "dig": reach = -1.0 + 0.35 * sin(_time * 9.0)
+		"point": reach = -1.75
+	_limbs[2].rotation.x = lerpf(_limbs[2].rotation.x, (reach if action not in ["water", "point"] else 0.0) - swing * 0.8, ease_in)
+	_limbs[3].rotation.x = lerpf(_limbs[3].rotation.x, reach + swing * 0.6, ease_in)
+	_can.visible = action == "water"
+	var crouch := 0.12 if action in ["pick", "dig"] else 0.0
+	_torso.position.y = absf(sin(_time * 10.5)) * 0.05 * _walk + 0.008 * sin(_time * 2.0) - crouch
+	_torso.rotation.x = lerpf(_torso.rotation.x, 0.4 if crouch else 0.0, ease_in)
+	rotation.x = lerp_angle(rotation.x, -PI * 0.5 if action == "lie" else 0.0, ease_in)
+	_contact.visible = rotation.x > -0.4  # It would stand on edge when the person lies down.
