@@ -73,7 +73,13 @@ func _push(uid: int, how: Dictionary) -> void:
 		return
 	var it: Dictionary = _moving[uid]
 	it.goal = minf(how.most, maxf(it.goal, it.amp) + how.push)
-	game.sound.effect("rope" if how.part == "swing" else "knock", 0.8 + it.goal, 0.5)
+	_hear("creak", "rope" if how.part == "swing" else "knock", 0.8 + it.goal, 0.5)
+
+
+## Plays a sound if the game has it yet, or else one that is nearly it.
+func _hear(wanted: String, instead: String, pitch: float, loud: float) -> void:
+	var there: bool = game.sound.has_method("has") and game.sound.call("has", wanted)
+	game.sound.effect(wanted if there else instead, pitch, loud)
 
 
 ## Said the first time only.
@@ -173,7 +179,7 @@ func _bathe(bath: Dictionary) -> void:
 ## Some of the foam goes up, and comes down where it was.
 func _splash(bath: Dictionary, count: int) -> void:
 	var node := node_of(bath)
-	game.sound.effect("water", 1.15, 0.8)
+	_hear("splash", "water", 1.15, 0.8)
 	game.home.pop(int(bath.uid), 0.05, false)
 	for i in count:
 		var bit := _blob()

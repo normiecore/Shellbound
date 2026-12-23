@@ -10,13 +10,13 @@ const SEATS := {
 	"parasol": [[Vector3(0.38, 0.25, 0.80), 0.0, "lie"]],
 	"rocking_chair": [[Vector3(0, 0.18, 0.15), 0.0, "sit"]],
 	"rope_swing": [[Vector3(0, 0.18, 0.09), 0.0, "sit"]],
-	"hanging_chair": [[Vector3(0, 0.145, 0.15), 0.0, "sit"]],
+	"hanging_chair": [[Vector3(0, 0.145, 0.255), 0.0, "sit"]],
 }
 const UNDER := {"log_stool": [0.44, 0.44, 0.82], "floor_cushion": [0.52, 0.50, 0.75], "deck_chair": [0.48, 0.50, 0.62],
 	"parasol": [[0.0, 0.0, 1.05, 1.05, 0.34], [-0.50, -0.12, 0.30, 0.30, 0.75], [0.38, -0.02, 0.46, 0.92, 0.45]],
 	"rocking_chair": [0.50, 0.50, 0.70], "rope_swing": [[-0.84, 0.0, 0.26, 0.26, 0.8], [0.84, 0.0, 0.26, 0.26, 0.8], [0.0, 0.0, 0.62, 0.34, 0.42]],
 	"bath_tub": [1.02, 0.56, 0.85], "hanging_chair": [0.52, 0.52, 0.72]}
-const TOUCH := {"rope_swing": [Vector3(0, 0.45, 0), Vector3(-0.47, 1.2, 0), Vector3(0.47, 1.2, 0), Vector3(-0.86, 1.0, 0), Vector3(0.84, 1.0, 0)],
+const TOUCH := {"rope_swing": [Vector3(0, 0.45, 0), Vector3(-0.60, 1.2, 0), Vector3(0.60, 1.2, 0), Vector3(-0.86, 1.0, 0), Vector3(0.84, 1.0, 0)],
 	"parasol": [Vector3(0.38, 0.05, 0.3), Vector3(0.38, 0.05, -0.4), Vector3(-0.05, 1.95, 0), Vector3(-0.35, 0.6, -0.1)]}
 const PAINT := {"floor_cushion": HomeKit.CORAL, "deck_chair": HomeKit.CORAL, "parasol": HomeKit.CORAL, "rocking_chair": HomeKit.CORAL,
 	"rope_swing": HomeKit.CORAL, "bath_tub": HomeKit.CORAL, "hanging_chair": HomeKit.CORAL}
@@ -172,7 +172,7 @@ static func _rocking_chair__chair(m: MeshKit) -> void:
 			return Vector3(s * 0.31, 1.13 - cos(a) * 1.07, sin(a) * 1.07)), range(9).map(func(i: int) -> float: return 0.034 if i in range(1, 8) else 0.026), dark, 6, 9)
 	m.part(2, "post")
 	for s: float in [-1.0, 1.0]:
-		m.stick(Vector3(s * 0.31, 0.08, 0.25), Vector3(s * 0.33, 0.60, 0.27), 0.032, wood, 7)
+		m.stick(Vector3(s * 0.31, 0.08, 0.25), Vector3(s * 0.38, 0.60, 0.27), 0.032, wood, 7)
 		m.tube([Vector3(s * 0.31, 0.08, -0.22), Vector3(s * 0.32, 0.42, -0.25), Vector3(s * 0.31, 0.80, -0.31), Vector3(s * 0.28, 1.12, -0.41)], [0.032, 0.034, 0.030, 0.028], wood, 6, 6)
 	m.part(3, "lay")
 	m.surf(16, 8, func(u: float, v: float) -> Vector3:  # The seat, a little hollowed.
@@ -181,7 +181,7 @@ static func _rocking_chair__chair(m: MeshKit) -> void:
 		var r: float = [0.0, 0.55, 0.9, 1.0, 1.0, 0.92, 0.5, 0.2, 0.0][roundi(v * 8)]
 		return Vector3(cos(a) * k * r * 0.355, [0.415, 0.417, 0.43, 0.42, 0.395, 0.375, 0.37, 0.37, 0.37][roundi(v * 8)], -0.02 + sin(a) * k * r * 0.262), wood, true)
 	for s: float in [-1.0, 1.0]:  # The arms.
-		m.tube([Vector3(s * 0.345, 0.655, -0.29), Vector3(s * 0.385, 0.625, 0.0), Vector3(s * 0.375, 0.62, 0.30)], [0.030, 0.038, 0.045], dark, 7, 5)
+		m.tube([Vector3(s * 0.345, 0.655, -0.29), Vector3(s * 0.400, 0.625, 0.0), Vector3(s * 0.405, 0.62, 0.30)], [0.030, 0.038, 0.045], dark, 7, 5)
 	m.part(4, "lay")
 	for i in 5:
 		var x := (i - 2) * 0.115
@@ -204,7 +204,7 @@ static func _pad(m: MeshKit, at: Vector3, half: Vector3) -> void:
 static func _rope_swing(m: MeshKit) -> void:
 	var bark := Color("a58a6a")
 	m.part(1, "post")
-	m.tube([Vector3(-0.84, 0.0, 0.02), Vector3(-0.88, 0.55, -0.02), Vector3(-0.85, 1.25, 0.02), Vector3(-0.72, 1.80, 0.0), Vector3(-0.38, 2.08, 0.0), Vector3(0.10, 2.13, 0.0), Vector3(0.55, 2.08, 0.0), Vector3(0.94, 2.10, 0.0)],
+	m.tube([Vector3(-0.84, 0.0, 0.02), Vector3(-0.88, 0.55, -0.02), Vector3(-0.85, 1.25, 0.02), Vector3(-0.78, 1.84, 0.0), Vector3(-0.57, 2.07, 0.0), Vector3(0.05, 2.13, 0.0), Vector3(0.55, 2.08, 0.0), Vector3(0.94, 2.10, 0.0)],
 			[0.145, 0.11, 0.10, 0.10, 0.088, 0.078, 0.070, 0.050], func(u: float, v: float, _p: Vector3) -> Color:
 				return bark.lerp(Color("cdb898"), 0.35 + 0.35 * sin(u * TAU * 3.0 + v * 9.0)), 10, 30)
 	m.ball(Vector3(-0.84, 0.03, 0.02), Vector3(0.155, 0.08, 0.20), bark, 10, 6, 0.08)
@@ -214,7 +214,7 @@ static func _rope_swing(m: MeshKit) -> void:
 		m.tube([Vector3(0.82, 1.84, 0.0), Vector3(0.82, 2.00, s * 0.12), Vector3(0.83, 2.23, s * 0.15)], [0.065, 0.052, 0.036], bark.darkened(0.08), 7, 5)
 	m.ball(Vector3(0.84, 0.03, 0.0), Vector3(0.155, 0.07, 0.17), HomeKit.STONE, 10, 6, 0.08)
 	m.part(3, "rope")
-	for x: float in [-0.47, 0.47]:
+	for x: float in [-0.60, 0.60]:
 		m.tube(range(9).map(func(i: int) -> Vector3: return Vector3(x + 0.045 * (i / 8.0 - 0.5) * 2.0, 2.075 + 0.098 * cos(i * TAU / 4.0), 0.098 * sin(i * TAU / 4.0))), range(9).map(func(_i: int) -> float: return 0.024), HomeKit.ROPE, 5, 16)
 	m.part(4, "drape")
 	m.sway = 0.02
@@ -227,7 +227,7 @@ static func _rope_swing(m: MeshKit) -> void:
 
 static func _rope_swing__swing(m: MeshKit) -> void:
 	m.part(1, "rope")
-	for x: float in [-0.47, 0.47]:
+	for x: float in [-0.60, 0.60]:
 		m.stick(Vector3(x, 2.05, 0), Vector3(x, 0.40, 0), 0.021, HomeKit.ROPE, 6)
 		for k in 6:  # Loose ends below the knot.
 			m.stick(Vector3(x, 0.36, 0), Vector3(x + 0.03 * cos(k * 1.05), 0.27, 0.03 * sin(k * 1.05)), 0.009, HomeKit.ROPE, 4)
@@ -237,7 +237,7 @@ static func _rope_swing__swing(m: MeshKit) -> void:
 		var a := u * TAU
 		var k := pow(pow(absf(cos(a)), 6.0) + pow(absf(sin(a)), 6.0), -1.0 / 6.0)
 		var r: float = [0.0, 0.5, 0.9, 0.98, 1.0, 1.0, 0.98, 0.9, 0.5, 0.0][roundi(v * 9)]
-		return Vector3(cos(a) * k * r * 0.60, [0.475, 0.476, 0.476, 0.468, 0.455, 0.425, 0.412, 0.405, 0.405, 0.405][roundi(v * 9)], sin(a) * k * r * 0.17), HomeKit.CORAL, true)
+		return Vector3(cos(a) * k * r * 0.68, [0.475, 0.476, 0.476, 0.468, 0.455, 0.425, 0.412, 0.405, 0.405, 0.405][roundi(v * 9)], sin(a) * k * r * 0.17), HomeKit.CORAL, true)
 
 
 ## An oval tub of staves with brass round it, on four stones that hold their heat, and more foam than it needs.
@@ -309,11 +309,11 @@ static func _hanging_chair(m: MeshKit) -> void:
 ## A nest woven of cane, open in front, with a cushion in the bottom of it.
 static func _hanging_chair__egg(m: MeshKit) -> void:
 	var cane := Color("d8b27a")
-	var gap := 1.44  # Half the way round that is left open in front, from the middle.
+	# Half the way round that is left open in front, from the middle: more where a hat brim is.
 	var skin := func(u: float, v: float, inner: float) -> Vector3:
-		var b := lerpf(0.03, 0.985, v) * PI
-		var side := pow(sin(b), 0.50)
-		var open := gap * pow(sin(b), 0.45)
+		var b := lerpf(0.0, 0.985, v) * PI
+		var side := pow(sin(b), 0.52)
+		var open := (1.56 + 0.59 * exp(-pow((v - 0.68) / 0.20, 2.0))) * pow(minf(1.0, sin(b) * 1.35), 0.9)
 		var a := lerpf(open, TAU - open, u)
 		return Vector3(sin(a) * side * (0.465 - inner), 1.12 - cos(b) * (0.83 - inner), cos(a) * side * (0.405 - inner) - 0.01)
 	m.part(1, "rope")
@@ -331,9 +331,9 @@ static func _hanging_chair__egg(m: MeshKit) -> void:
 	var edge := range(23).map(func(i: int) -> Vector3:
 		var t := i / 22.0 * 2.0
 		return skin.call(0.0, t if t <= 1.0 else 2.0 - t, 0.012) if t <= 1.0 else skin.call(1.0, 2.0 - t, 0.012))
-	m.tube(edge, edge.map(func(_p: Vector3) -> float: return 0.034), Color("b98a54"), 5, 24)
+	m.tube(edge, edge.map(func(_p: Vector3) -> float: return 0.030), Color("b98a54"), 5, 24)
 	m.part(4, "shape")
-	_pad(m, Vector3(0, 0.35, -0.02), Vector3(0.33, 0.11, 0.23))
+	_pad(m, Vector3(0, 0.35, 0.02), Vector3(0.33, 0.11, 0.25))
 
 
 ## The arbour is older than this file and is drawn in BuildModels. Its board hangs from here so that it can swing.
