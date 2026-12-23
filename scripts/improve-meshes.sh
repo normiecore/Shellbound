@@ -10,8 +10,9 @@ godot="${GODOT:-$(scripts/install-godot.sh)}" python="${PYTHON:-python3}"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p game/look/better
-"$godot" --headless --path game --import > /dev/null 2>&1
-PLAIN=1 xvfb-run -a "$godot" --path game --rendering-driver opengl3 --audio-driver Dummy --resolution 64x64 -s res://tests/collect.gd -- "$work/plain" | grep different
+"$godot" --headless --path game --import > /dev/null 2>&1 || true
+PLAIN=1 xvfb-run -a "$godot" --path game --rendering-driver opengl3 --audio-driver Dummy --resolution 64x64 -s res://tests/collect.gd -- "$work/plain" > "$work/said" 2>&1 || true
+grep different "$work/said" || { cat "$work/said" >&2; echo "The models could not be collected" >&2; exit 1; }
 "$python" game/tools/bake.py "$work/plain" "$work/better" game/look/better "$@"
 "$godot" --headless --path game -s res://tests/store.gd -- "$work/better" | grep stored
 du -sh game/look/better

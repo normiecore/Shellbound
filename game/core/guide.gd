@@ -116,18 +116,12 @@ static func _first_things(sim: Sim, now: float, out: Array) -> void:
 	var walking := sim.is_walking()
 	if not sim.seen("turned"):
 		_add(out, "look", "player")
-	if not sim.seen("sky"):
-		_add(out, "sky", "sky")
-	if not sim.seen("dressed"):
-		for item: Dictionary in sim.state.home.items:
-			var hung := Wardrobe.on_line(sim, int(item.uid)) if item.id == "washing_line" else {}
-			if not hung.is_empty():
-				_add(out, "wear", "thing", {"thing": Wardrobe.about(hung.values()[0].id).name.to_lower()}, {"uid": int(item.uid)})
-				break
+	if not sim.seen("shore") and not walking:  # What they came for. The sun and the washing fill the time until the crab gets there.
+		_add(out, "ashore", "beach")
+	if not sim.seen("shore"):
+		_nice_to_try(sim, out)
 	if not sim.seen("unpacked") and sim.seen("packed") and not sim.state.bag.stored_items.is_empty():
 		_add(out, "unpack", "satchel", {}, {"show": sim.state.bag.stored_items[0].id})
-	if not sim.seen("shore") and not walking:
-		_add(out, "ashore", "beach")
 	if not sim.seen("made"):
 		if sim.content.objects.keys().any(sim.can_make):
 			_add(out, "make", "satchel", {}, {"show": sim.content.objects.keys().filter(sim.can_make)[0]})
@@ -141,6 +135,18 @@ static func _first_things(sim: Sim, now: float, out: Array) -> void:
 		_add(out, "give", "face", {}, {"show": sim.state.bag.gifts.keys()[0]})
 	if not sim.seen("nudged") and sim.seen("shore") and not walking:
 		_add(out, "travel", "face")
+
+
+## Another time of day, and something from the washing line.
+static func _nice_to_try(sim: Sim, out: Array) -> void:
+	if not sim.seen("sky"):
+		_add(out, "sky", "sky")
+	if not sim.seen("dressed"):
+		for item: Dictionary in sim.state.home.items:
+			var hung := Wardrobe.on_line(sim, int(item.uid)) if item.id == "washing_line" else {}
+			if not hung.is_empty():
+				_add(out, "wear", "thing", {"thing": Wardrobe.about(hung.values()[0].id).name.to_lower()}, {"uid": int(item.uid)})
+				break
 
 
 static func _seed_words(sim: Sim) -> Dictionary:
@@ -204,6 +210,7 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 				_add(out, "see", "face", {"place": sim.content.place_in(to)})
 				break
 	if sim.seen("made"):
+		_nice_to_try(sim, out)
 		_things_to_try(sim, out)
 		if fresh != "" and not wanted:
 			_add(out, "make_new", "satchel", {"thing": sim.content.name_of(fresh).to_lower()}, {"show": fresh})

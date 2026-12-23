@@ -32,7 +32,10 @@ static var switched_on: Variant = null  ## A test sets this. Otherwise it is `sh
 
 
 static func on() -> bool:
-	return switched_on if switched_on != null else ProjectSettings.get_setting("shellbound/visits", false)
+	var is_on: bool = ProjectSettings.get_setting("shellbound/visits", false)  # In steps on purpose: see works() in friends/apple.gd.
+	if switched_on != null:
+		is_on = switched_on
+	return is_on
 
 
 static func of(sim: Sim) -> Dictionary:
