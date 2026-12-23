@@ -105,7 +105,8 @@ static func touch_points(id: String) -> Array[Vector3]:
 ## A thing that is switched on or off looks different.
 static func shown_as(id: String, on: bool) -> String:
 	return {"lantern": "lantern" if on else "lantern_off", "fire_ring": "fire_ring_lit" if on else "fire_ring",
-		"lantern_string": id if on else "lantern_string_off", "small_lantern_string": id if on else "small_lantern_string_off"}.get(id, id)
+		"lantern_string": id if on else "lantern_string_off", "small_lantern_string": id if on else "small_lantern_string_off",
+		"half_shell": id if on else "half_shell_off"}.get(id, id)
 
 
 static func height(id: String) -> float:

@@ -120,7 +120,7 @@ func _perhaps_ask(dt: float) -> void:
 		return
 	data.asked = true
 	save()
-	game.hud.open_choice("Would you send us how smoothly Shellbound runs on your phone? It's only numbers, and you see them first.",
+	game.hud.open_choice("Would you send us how smoothly %s runs on your phone? It's only numbers, and you see them first." % GameName.text(),
 		[["Show me", open_page.bind(game.hud.close)], ["No thanks", game.hud.close]])
 
 
@@ -146,7 +146,7 @@ func send() -> void:
 
 
 func report() -> String:
-	var lines: Array[String] = ["How Shellbound runs", data.version]
+	var lines: Array[String] = ["How %s runs" % GameName.text(), data.version]
 	if not phone.is_empty():
 		lines.append("%s, iOS %s%s" % [phone.get("model", "iPhone"), phone.get("system", "?"), ", Low Power Mode on" if phone.get("saving", false) else ""])
 	lines.append("Played %s in this version" % _minutes(data.played))

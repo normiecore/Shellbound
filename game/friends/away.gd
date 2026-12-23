@@ -8,6 +8,9 @@ var sim: Sim  ## Holds the copy, for looking things up. It never runs. Null whil
 var home: Home
 var pals: SmallCrabs
 var pals_told := []  ## The host's small crabs, as last heard.
+var pal := {}  ## The friend, when they are out and this is the kept copy of their home. See neighbours.gd.
+var tide := []  ## The kinds of crab their beach sees more of.
+var last_tile := Vector2i(2, 4)  ## Where the player last stood in the garden.
 var hour := 12.0
 var _hour_to := 12.0
 var _ahead := 0.0  ## The host's clock less this one.
@@ -58,15 +61,27 @@ func open(state: Dictionary) -> void:
 	game._light_yaw = pose[1]
 	game._close_for = 0.0
 	game.view.cut()
+	if not pal.is_empty():
+		sim.shells_glow = true  # We are both here, in a way.
+		home.refresh()
+		last_tile = game.walker.tile
+		_dress_beach()
 
 
 ## Takes it down again and puts the player back at home.
 func close() -> void:
 	if not on():
 		return
+	_leave_beach()
+	if not pal.is_empty():
+		beach().show_pickups([])
+		game.ashore._dressed = ""
 	sim = null
+	pal = {}
 	game.person.holding = null
-	game.person.reparent(game.home, false)
+	if game.person.get_parent() != game.home:
+		game.person.reparent(game.home, false)
+	game.person.scale = Vector3.ONE * 0.95
 	game.home.visible = true
 	home.queue_free()
 	home = null
@@ -97,7 +112,7 @@ func show_pals() -> void:
 		var p := pals.find_pal(int(c.uid))
 		if p and not c.get("placed", false):
 			c.placed = true
-			p.tile = Vector2i(int(c.tile[0]), int(c.tile[1]))
+			p.tile = Vector2i(int(c.tile[0]), int(c.tile[1])) if c.has("tile") else pals.free_near(Vector2i(3, 4), p)
 			p.node.position = home.tile_middle(p.tile)
 
 
@@ -135,12 +150,20 @@ func step(dt: float) -> void:
 	game._aim_view(dt)
 	game.hands._animate_dust(dt)
 	game.cooking.step(dt)
-	game.crabs._play_notes(dt)
-	game.crabs._animate_stars(dt)
+	for id: String in game.ashore.shores:
+		game.ashore.shores[id].visible = Island.landing(id).origin.distance_to(crab.position) < Ashore.SEEN_FROM
+	if game.shore:
+		game.crabs.step(dt)
+		game.shore.animate(game.time(), dt, game.person.position)
+	else:
+		last_tile = game.walker.tile
+		game.crabs._play_notes(dt)
+		game.crabs._animate_stars(dt)
 	var walker: Walker = game.walker
-	pals.step(game.time(), dt, {"person": game.person.position, "tile": walker.tile, "ahead": walker.way_ahead(), "walking": walker.is_walking(),
+	var down: bool = game.shore != null
+	pals.step(game.time(), dt, {"person": game.person.position if not down else Vector3(99, 0, 99), "tile": walker.tile if not down else Vector2i(-99, 0), "ahead": walker.way_ahead() if not down else {}, "walking": walker.is_walking(),
 		"action": game.person.action, "seated": game.person.action in Company.SITS, "light": light(), "crab_moving": sim.is_walking(),
-		"drowsy": false, "music": false, "taken": {}, "roam": false})
+		"drowsy": false, "music": false, "taken": {}, "roam": not pal.is_empty() and not down})
 	hour = fposmod(hour + wrapf(_hour_to - hour, -12.0, 12.0) * (1.0 - exp(-dt * 1.5)), 24.0)
 	look.light_scene(hour, game.view, game.view.focus_distance, game._light_yaw - 0.95)
 	look.set_veil(game.view.veil)
@@ -149,16 +172,119 @@ func step(dt: float) -> void:
 	var here: Vector3 = game.person.global_position
 	var eyes := crab.eyes_position()
 	look.keep_crisp([Vector4(here.x, here.y + 0.8, here.z, 6.0), Vector4(eyes.x, eyes.y, eyes.z, 3.0)], game.view)
-	home.animate(game.time(), dt, game.person.position, light() in ["dusk", "night"], sim.is_walking())
+	home.animate(game.time(), dt, game.person.position if not down else Vector3(99, 0, 99), light() in ["dusk", "night"], sim.is_walking())
 	game._animate_drops(dt)
-	game.hud.show_labels({})
-	game.sound.set_scene("sea", light(), sim.is_walking())
+	game.hud.show_labels(_labels())
+	game.sound.set_scene(game.shore.place if game.shore else "sea", light(), sim.is_walking())
+
+
+# --- Their beach --------------------------------------------------------------------------------------------------
+
+
+func beach() -> Shore:
+	return game.ashore.shores[sim.state.crab.place]
+
+
+func has_beach() -> bool:
+	return not pal.is_empty() and not sim.is_walking()
+
+
+## Nothing lies about here to be taken, and the people are elsewhere. Whoever waits in a shell is there for anyone.
+func _dress_beach() -> void:
+	if not has_beach():
+		return
+	beach().show_pickups([])
+	beach().show_life(sim)
+	for who: Node3D in beach().people.values():
+		who.visible = false
+	if is_instance_valid(game.tides._find):  # What the tide brought is on the player's own beach.
+		game.tides._find.visible = false
+
+
+func go_down() -> void:
+	if not has_beach() or game.shore:
+		return
+	game.hud.close()
+	game.hud.hush()
+	game.set_mode(game.Mode.MOVING)
+	await game._turn_page(func() -> void:
+		if not on():
+			return
+		game.sim.crabs.abroad = {"key": Visits.BEACH + str(int(pal.uid)), "place": beach().place, "tide": tide}
+		game.crabs._leave_beach()
+		_step_onto(beach(), beach().spot("entry"), beach().at, beach().can_walk)
+		game.shore = beach()
+		beach().set_far(false))
+	game.set_mode(game.Mode.VISITING)
+	game.view.shot = game.ashore.shot()
+	game.view.cut()
+	if not _said_beach:
+		_said_beach = true
+		game.hud.say(Friends.say("their_beach", {"host": game.together.host_name()}), 5.0)
+
+
+var _said_beach := false
+
+
+func go_up() -> void:
+	game.hud.close()
+	if game.shore == null:
+		return
+	game.crabs.cancel()
+	game.set_mode(game.Mode.MOVING)
+	await game._turn_page(func() -> void:
+		if on():
+			_leave_beach()
+			_step_onto(home, game.free_tile_near(last_tile), home.tile_middle, game.open_at_home))
+	game.set_mode(game.Mode.VISITING)
+	game.view.cut()
+
+
+func _step_onto(ground: Node3D, tile: Vector2i, middle: Callable, open_tile: Callable) -> void:
+	game.walker.stop()
+	game.person.reparent(ground, false)
+	game.person.scale = Vector3.ONE * 0.95
+	game.walker.enter(tile, middle, open_tile)
+
+
+func _leave_beach() -> void:
+	game.sim.crabs.abroad = {}
+	if game.shore == null or pal.is_empty():
+		return
+	game.crabs._leave_beach()
+	game.shore.set_far(true)
+	game.shore = null
+
+
+func _tap_beach(at: Vector2, origin: Vector3, ray: Vector3) -> void:
+	if game.crabs.tap_ashore(at):
+		return
+	var hit: Array = game.ashore._tile_under(origin, ray)
+	if game.ashore.crab_along(origin, ray) < hit[1]:
+		go_up()
+	elif hit[0] != null and hit[0].y >= 0:
+		game.sound.play("step")
+		game.walker.go([hit[0]] as Array[Vector2i], not game.shore.can_walk(hit[0]))
+	else:
+		game.ashore.look_for_crab()
+
+
+func _labels() -> Dictionary:
+	if not game.hud.labels_on or pal.is_empty():
+		return {}
+	var to: Vector3 = game.crab.position + Vector3(0, 8, 0) if game.shore else game.ashore.beach_middle()
+	if not (game.shore or has_beach()) or game.view.is_position_behind(to):
+		return {}
+	return {"Back to the crab" if game.shore else "Go ashore": game.view.unproject_position(to)}
 
 
 # --- Touch --------------------------------------------------------------------------------------------------------
 
 
 func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
+	if game.shore:
+		_tap_beach(at, origin, ray)
+		return
 	var thing: Dictionary = game.hands.thing_at(at)
 	var tile: Variant = home.tile_under(origin, ray)
 	for plant: Dictionary in [sim.plant_at(tile) if tile != null else {}, thing]:
@@ -185,12 +311,15 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	elif tile != null:
 		game.sound.play("step")
 		game.walker.go([tile] as Array[Vector2i], false)
+	elif has_beach() and (game.ashore.beach_under(origin, ray) or game.ashore.coast_under(origin, ray)):
+		game.sound.play("tap")
+		go_down()
 
 
 func _use(thing: Dictionary) -> void:
 	home.pop(int(thing.uid), 0.10, false)
 	game.hands.thud(thing.id, 0.45)
-	var host: String = game.together.called(game.together.party.host)
+	var host: String = game.together.host_name()
 	match thing.id:
 		"bench", "tarp_shelter", "flat_stone", "little_boat", "low_wall", "arbour", "rug", "feast_table", "hammock":
 			game.uses.sit(thing)
@@ -204,6 +333,8 @@ func _use(thing: Dictionary) -> void:
 			elif not _said_whose:
 				_said_whose = true
 				game.hud.say(Friends.say("host_only", {"host": host}), 4.5)
+			elif thing.id == Visits.HALF:
+				game.hud.say(Friends.say("shell_theirs", {"host": host}), 4.0)
 			else:
 				game.hud.say(game.words.objects.get(thing.id, game.words.plants.get(thing.id, "")), 4.0)
 

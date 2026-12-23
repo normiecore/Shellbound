@@ -11,7 +11,7 @@ const CELL := 160  ## Pixels of each small picture.
 const COLUMNS := 6
 const FORMS := [["little", "Little"], ["grown", "Grown"], ["grand_smooth", "Grand,\nsmooth"], ["grand_ridged", "Grand,\nridged"]]
 const MONTHS := ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
-const FAR := {"green_pool": "the Green Pool", "grass_shoulder": "the grassy headland", "sounding_caves": "the sea caves", "iceberg": "somewhere very cold"}
+const FAR := {"green_pool": "the Green Pool", "grass_shoulder": "the grassy headland", "sounding_caves": "the sea caves", "iceberg": "somewhere very cold", "friend": "a friend's beach"}
 
 var play: CrabPlay
 var _look: Look

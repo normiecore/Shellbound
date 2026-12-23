@@ -542,7 +542,7 @@ func _aim_view(dt: float) -> void:
 	var base := Transform3D(Basis(Vector3.UP, crab.yaw()), Vector3(crab.position.x, 0, crab.position.z))
 	if walker.is_walking():  # Setting off brings the player back to the middle.
 		view.slide = view.slide.lerp(Vector3.ZERO, 1.0 - exp(-dt * 2.5))
-	view.keep_out = Vector4(crab.position.x, 6.0, crab.position.z, 9.5) if mode == Mode.SHORE else Vector4.ZERO
+	view.keep_out = Vector4(crab.position.x, 6.0, crab.position.z, 9.5) if shore else Vector4.ZERO
 	view.v_offset = lerpf(view.v_offset, -2.6 * view.zoom if hud.cloth.open and mode == Mode.HOME else 0.0, 1.0 - exp(-dt * 6.0))
 	if travel.seated:
 		travel.aim(dt)
@@ -849,10 +849,16 @@ func _tap(at: Vector2) -> void:
 		"":
 			pass
 		"Go ashore":
-			ashore.go_down()
+			if together.away.on():
+				together.away.go_down()
+			else:
+				ashore.go_down()
 			return
 		"Back to the crab":
-			ashore.go_up()
+			if together.away.on():
+				together.away.go_up()
+			else:
+				ashore.go_up()
 			return
 		_:
 			if mode == Mode.HOME:
@@ -866,7 +872,8 @@ func _tap(at: Vector2) -> void:
 		Mode.SHORE:
 			ashore.tap(at, origin, ray)
 		Mode.LOOKING:
-			set_mode(Mode.HOME)
+			if not together.neighbours.tap_far(at):
+				set_mode(Mode.HOME)
 		Mode.PROW:
 			travel.tap(at, origin, ray)
 		Mode.VISITING:
@@ -883,6 +890,8 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 			chores.tend(thing, "water")
 		return
 	if tides.tap_home(at):
+		return
+	if together.neighbours.tap_far(at):
 		return
 	var tile: Variant = home.tile_under(origin, ray)
 	# Something ready to tend comes first, whatever happens to be sitting beside it.
@@ -920,6 +929,8 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	if thing.get("id") == "rug" and tile != null and open_at_home(tile):
 		uses.sit(thing, Callable(), tile)
+		return
+	if thing.is_empty() and together.neighbours.tap_prints(at):
 		return
 	if not thing.is_empty() and content.is_ground(thing.id) and walker.tile != tile:
 		thing = {}  # Paths are for walking on. Tap again when you are standing there.
@@ -1439,6 +1450,7 @@ func start_again() -> void:
 
 ## Opens whatever is in the save file now, in place of the home on the screen.
 func swap_home(skipped: float) -> void:
+	var kept := together.neighbours.left()
 	together.stop()
 	hud.close()
 	hands.cancel()
@@ -1452,6 +1464,7 @@ func swap_home(skipped: float) -> void:
 	cover.put_back()
 	_approach = 0.0
 	_start()
+	together.neighbours.moved_in(kept)
 	save()
 
 
@@ -1472,6 +1485,7 @@ func _notification(what: int) -> void:
 		if mode != Mode.LOADING:
 			save()
 			backup.put_away()
+			together.neighbours.put_away()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		together.woke()
 

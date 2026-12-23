@@ -8,6 +8,8 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	pictures = args[0] if args.size() else ""
 	seed(7)
+	if OS.has_environment("VISITS"):  # As it is once friends can visit: half a shell washes up, too.
+		Visits.switched_on = true
 	await process_frame
 	root.size = Vector2i(390, 844)
 	Engine.time_scale = 1.0 if pictures else 8.0
@@ -40,6 +42,8 @@ func brings(id: String) -> void:
 	var when: String = Tides.all()[id].get("when", "")
 	main.light_override = "night" if when == "night" else "day"
 	sim.by_night = when == "night"
+	if id == Visits.HALF:  # Only for a home that has been lived in.
+		sim.state.created_utc = sim.state.last_seen_utc - 30.0 * 86400.0
 	main.tides.begin()
 
 

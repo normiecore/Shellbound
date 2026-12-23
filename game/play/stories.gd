@@ -620,6 +620,21 @@ func _sing() -> void:
 func _look_out() -> void:
 	if is_instance_valid(_other):
 		_other.queue_free()
+	_other = far_home(game.look, game)
+	_other_t = 0.0
+	_other_from = atan2(game.crab.position.x, game.crab.position.z)
+	_pass_by(0.0)
+	game.sound.effect("whale", 0.72, 0.5)
+	game.nipper.say(game.words.nipper.other_shell)
+	if game.mode == game.Mode.HOME:
+		game.turn_towards(_other.position)
+		game.view.ease_to({"tilt": View.LIMITS.home[2] - View.SHOTS.home.pitch}, 1.4)
+	await _wait(7.0)
+	say("other", 6.0)
+
+
+## Another giant crab with a house on it and its windows lit, as it looks from a long way off.
+static func far_home(look: Look, parent: Node) -> MeshInstance3D:
 	var m := MeshKit.new(93)
 	var far := Color("7f86a0")
 	m.ball(Vector3(0, 3.0, 5.0), Vector3(4.2, 2.6, 3.4), far, 16, 10)
@@ -634,22 +649,15 @@ func _look_out() -> void:
 	m.box(Vector3(0, 7.2, -0.8), Vector3(5.6, 0.7, 5.0), Color("7f9a86"))
 	m.box(Vector3(0, 8.0, -0.6), Vector3(2.8, 2.0, 2.4), far.darkened(0.12))
 	Scenery.gable(m, Vector3(0, 9.0, -0.6), 2.8, 2.4, 1.3, far.darkened(0.25), far.darkened(0.12))
+	m.glow = 1.0
 	for x: float in [-1.42, 1.42]:
 		m.box(Vector3(x, 8.1, -0.6), Vector3(0.08, 0.8, 0.8), Color(1.6, 1.28, 0.55), Vector3.ZERO, 0.0)
 	for z: float in [-1.83, 0.63]:
 		m.box(Vector3(0.1, 8.1, z), Vector3(0.8, 0.8, 0.08), Color(1.6, 1.28, 0.55), Vector3.ZERO, 0.0)
-	_other = game.look.put(m, game, Vector3.ZERO, false)
-	game.look.set_far(_other)
-	_other_t = 0.0
-	_other_from = atan2(game.crab.position.x, game.crab.position.z)
-	_pass_by(0.0)
-	game.sound.effect("whale", 0.72, 0.5)
-	game.nipper.say(game.words.nipper.other_shell)
-	if game.mode == game.Mode.HOME:
-		game.turn_towards(_other.position)
-		game.view.ease_to({"tilt": View.LIMITS.home[2] - View.SHOTS.home.pitch}, 1.4)
-	await _wait(7.0)
-	say("other", 6.0)
+	m.glow = 0.0
+	var node := look.put(m, parent, Vector3.ZERO, false)
+	look.set_far(node)
+	return node
 
 
 func _pass_by(dt: float) -> void:

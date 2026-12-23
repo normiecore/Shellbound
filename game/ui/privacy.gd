@@ -8,11 +8,11 @@ extends RefCounted
 ## `homes` is whether Settings > Homes is there.
 static func pieces(homes: bool) -> Array:
 	var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/privacy.json"))
-	var is_on := {"homes": homes, "friends": Friends.on(), "testing": ProjectSettings.get_setting("shellbound/test_version", false)}
+	var is_on := {"homes": homes, "friends": Friends.on(), "visits": Visits.on(), "no_visits": not Visits.on(), "testing": ProjectSettings.get_setting("shellbound/test_version", false)}
 	var all := [["Privacy", 26], ["Last updated " + words.updated, 13]]
 	for part: Dictionary in words.parts:
 		if is_on.get(part.get("when", ""), true):
 			if part.has("title"):
 				all.append([part.title, 20])
-			all.append([part.text, 15])
+			all.append([GameName.put_in(part.text), 15])
 	return all

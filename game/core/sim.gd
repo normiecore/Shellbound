@@ -20,6 +20,7 @@ var state := {}
 var rng := RandomNumberGenerator.new()
 var ashore := false
 var walked_in := ""  ## The place further in from the landing, while the player is there.
+var shells_glow := false  ## Halves of a shell are lit while a friend is home. See core/visits.gd.
 var by_night := false  ## Whether it is dark where the player is, by their own clock. Some places are cold then.
 var dirty := false
 var _standing_told := false
@@ -165,6 +166,7 @@ func _shift_pending(by: float) -> void:
 	Berg.shift(self, by)
 	Tales.shift(self, by)
 	Tides.shift(self, by)
+	Visits.shift(self, by)
 	crabs.shift(by)
 
 
@@ -677,6 +679,8 @@ func put_away(item: Dictionary) -> void:
 
 ## Lanterns start lit and fires start out.
 func is_on(item: Dictionary) -> bool:
+	if item.id == Visits.HALF:
+		return shells_glow
 	return item.get("on", item.id != "fire_ring")
 
 

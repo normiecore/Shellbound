@@ -59,7 +59,7 @@ static func _flow(text: String) -> String:
 static func _pieces() -> Array:
 	var all := [
 		["Made with Godot", 26],
-		["Shellbound runs on Godot Engine, which is free and made by people all over the world. godotengine.org", 15],
+		[GameName.text() + " runs on Godot Engine, which is free and made by people all over the world. godotengine.org", 15],
 		[_flow(Engine.get_license_text().replace("(see AUTHORS.md).\n", "(see AUTHORS.md).\n\n")), 13],
 		["Lettering", 22],
 		["The words are set in Alegreya and Nunito, both free to use.", 15],

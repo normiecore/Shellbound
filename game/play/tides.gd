@@ -202,7 +202,7 @@ func tile() -> Vector2i:
 
 ## How far a touch is from it, or INF when it is too far or there is nothing.
 func gap(at: Vector2) -> float:
-	if not is_instance_valid(_find) or _busy or game.shore == null:
+	if not is_instance_valid(_find) or _busy or game.shore == null or game.together.away.on():
 		return INF
 	var away: float = game.screen_gap(_find.global_position + Vector3(0, 0.18, 0), at)
 	return away if away < game.REACH * 1.15 else INF

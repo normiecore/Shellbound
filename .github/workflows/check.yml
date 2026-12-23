@@ -35,6 +35,8 @@ jobs:
           "$godot" --headless --path game -s res://tests/crabs_test.gd
           "$godot" --headless --path game -s res://tests/month_test.gd  # Two months of evenings, and what the tide brings.
           "$godot" --headless --path game -s res://tests/friends_test.gd
+          "$godot" --headless --path game -s res://tests/visits_test.gd  # Friend codes, and friends who are out.
+          VISITS=1 "$godot" --headless --path game -s res://tests/month_test.gd  # The same months with half a shell to find.
           "$godot" --headless --path game -s res://tests/friends_page.gd 2>&1 | tee page.log
           ! grep -A8 "SCRIPT ERROR" page.log
           "$godot" --headless --path game -s res://tests/backup_test.gd 2>&1 | tee backup.log
@@ -49,4 +51,6 @@ jobs:
           "$godot" --headless --path game -s res://tests/tide_test.gd 2>&1 | tee -a play.log
           "$godot" --headless --path game -s res://tests/newcomer_test.gd 2>&1 | tee -a play.log  # What a week as a newcomer turned up.
           "$godot" --headless --path game -s res://tests/together_test.gd 2>&1 | tee -a play.log  # Friends at home, on three pretend phones.
+          "$godot" --headless --path game -s res://tests/visits_play_test.gd 2>&1 | tee -a play.log  # Two phones and a pretend iCloud.
+          VISITS=1 ID=half_shell "$godot" --headless --path game -s res://tests/tide_test.gd 2>&1 | tee -a play.log
           ! grep -A8 "SCRIPT ERROR" play.log  # A fault in a script does not stop the game, so it would pass unseen.

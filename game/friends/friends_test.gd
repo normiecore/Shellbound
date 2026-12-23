@@ -152,7 +152,7 @@ func note(text: String) -> void:
 
 
 func _send_notes() -> void:
-	var info := "Shellbound friends test, %s, iOS %s" % [OS.get_model_name(), OS.get_version()]
+	var info := "%s friends test, %s, iOS %s" % [GameName.text(), OS.get_model_name(), OS.get_version()]
 	if not apple.ask("share", {"text": info + "\n" + "\n".join(_log)}):
 		DisplayServer.clipboard_set(info + "\n" + "\n".join(_log))
 		note("Notes copied")
@@ -259,7 +259,7 @@ func _new_party() -> void:
 func _share_code() -> void:
 	apple.ask("code", {"group": _code, "max": Party.MOST})
 	note("Letting in anyone with code %04d" % _code)
-	apple.ask("share", {"text": "Come and see my home in Shellbound. In the friends test, my code is %04d." % _code})
+	apple.ask("share", {"text": "Come and see my home in %s. In the friends test, my code is %04d." % [GameName.text(), _code]})
 
 
 func _on_apple(e: Dictionary) -> void:

@@ -24,10 +24,16 @@ A relaxed mobile game about making a home on the back of a giant hermit crab. Bu
 - To play as someone new would, `tests/by_hand.gd` plays one touch at a time from the command line and takes pictures
   (`NEW=1` for a new home; the commands are at the top of the file). `newcomer_test.gd` holds what a week of that found:
   one touch turns one page, what happened while the player was away is told, the line at the top does what it says.
+- Visits to a friend who is out are switched off too (`shellbound/visits`). The rules and what is kept are at the top of
+  `core/visits.gd`; `friends/neighbours.gd` shows them and `friends/letters.gd` carries them. `visits_test.gd` checks the
+  rules and `visits_play_test.gd` plays two phones with a pretend iCloud. `VISITS=1` runs `month_test.gd` and
+  `tide_test.gd` as they are with it on.
+- The game's name in anything a player reads comes from `config/name` in `project.godot` by way of `core/game_name.gd`.
+  Words in `data/` write it as `{game}`. The photo, camera and microphone lines in `export_presets.cfg` name it as well.
 - `tests/walk_light.gd` takes a picture on each of a line of tiles, to find light that jumps between two steps.
 - Postcards are `play/postcards.gd` (framing, taking, sending) with `ui/postcard.gd` (the card) and
   `ui/postcard_page.gd` (the screen). `postcard_test.gd` makes them by touch and `tests/postcard_shot.gd` saves the
-  cards as pictures. `friend_code` on the card is there for later and nothing sets it yet.
+  cards as pictures. `friend_code` on the card is set once the player has one.
 - The privacy page in Settings is `data/privacy.json`. A paragraph with `when` shows only while that feature is on. Change
   it, and the policy on the store page, together with anything that alters what leaves the phone.
 - App Store pictures: `tests/store_pictures.gd` takes them from the real game at Apple's size (the command is at the top

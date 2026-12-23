@@ -72,7 +72,7 @@ static func build(id: String) -> Dictionary:
 
 
 static func say(what: String, fill := {}) -> String:
-	return (_data.words[what] as String).format(fill)
+	return GameName.put_in((_data.words[what] as String).format(fill))
 
 
 ## "Fern", "Fern and Wren", "Fern, Wren and Pip".

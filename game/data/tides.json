@@ -3,6 +3,7 @@
  "hours_between": 14,
  "letters": 18,
  "days_between_letters": 4,
+ "half_shell_after_days": 6,
  "first": ["bottle", "dolphins", "shell_hat"],
  "tides": [
   {"id": "bottle", "name": "A letter in a bottle", "kind": "find"},
@@ -15,6 +16,7 @@
   {"id": "footprints", "name": "Tracks in a ring", "kind": "find"},
   {"id": "hatchlings", "name": "Turtles, very new", "kind": "find"},
   {"id": "starfish", "name": "Five starfish", "kind": "find"},
+  {"id": "half_shell", "name": "Half a shell", "kind": "find", "needs": "visits"},
   {"id": "dolphins", "name": "Dolphins", "kind": "sea"},
   {"id": "jellyfish", "name": "A jellyfish night", "kind": "sea", "when": "night"},
   {"id": "flying_fish", "name": "Flying fish", "kind": "sea", "when": "day"},

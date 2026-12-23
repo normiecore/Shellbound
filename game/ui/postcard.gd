@@ -31,7 +31,7 @@ var under := "":  ## Where and when, smaller.
 	set(to):
 		under = to
 		queue_redraw()
-var friend_code := "":  ## Goes under the name of the game once there are friend codes. Nothing sets it yet.
+var friend_code := "":  ## Goes under the name of the game when there is one. See core/visits.gd.
 	set(to):
 		friend_code = to
 		queue_redraw()
@@ -78,11 +78,11 @@ func _frame(outer: Rect2, hole: Rect2, color: Color) -> void:
 func _write(ink: Color) -> void:
 	var middle := (WINDOW.end.y + CARD.y - RING) * 0.5
 	var mark := 30.0
-	var name_wide := _bold.get_string_size("Shellbound", HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	var name_wide := _bold.get_string_size(GameName.text(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	var code_wide := _small.get_string_size(friend_code, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x if friend_code != "" else 0.0
 	var right := WINDOW.end.x - maxf(name_wide, code_wide)
 	_round_picture(_icon, Rect2(right - mark - 7.0, middle - mark * 0.5, mark, mark), 7.0)
-	draw_string(_bold, Vector2(right, middle + (4.5 if friend_code == "" else -2.0)), "Shellbound", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ink)
+	draw_string(_bold, Vector2(right, middle + (4.5 if friend_code == "" else -2.0)), GameName.text(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ink)
 	if friend_code != "":
 		draw_string(_small, Vector2(right, middle + 12.0), friend_code, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(ink, 0.8))
 	var room := right - mark - 7.0 - 12.0 - WINDOW.position.x

@@ -2,7 +2,7 @@ class_name SharedModels
 extends RefCounted
 ## What friends build together, the little copies they take home, and the parcels they leave. Drawn like ObjectModels.
 
-const HEIGHT := {"sandcastle": 1.05, "driftwood_arch": 2.2, "lantern_string": 2.1, "feast_table": 0.55, "parcel": 0.4,
+const HEIGHT := {"sandcastle": 1.05, "driftwood_arch": 2.2, "lantern_string": 2.1, "feast_table": 0.55, "parcel": 0.4, "half_shell": 0.5,
 	"small_sandcastle": 0.5, "small_driftwood_arch": 0.75, "small_lantern_string": 0.75, "small_feast_table": 0.3}
 const WOOD := Color("a98a66")
 const PALE := Color("c9b699")
@@ -21,7 +21,44 @@ static func has(id: String) -> bool:
 
 
 static func lamp_point(id: String) -> Vector3:
-	return {"lantern_string": Vector3(0, 1.75, 0), "small_lantern_string": Vector3(0, 0.5, 0)}.get(id, Vector3.INF)
+	return {"lantern_string": Vector3(0, 1.75, 0), "small_lantern_string": Vector3(0, 0.5, 0), "half_shell": Vector3(0, 0.27, 0.12)}.get(id, Vector3.INF)
+
+
+## One of the two halves of a cockle, standing on its hinge with its inside to the front. Somewhere there is another that
+## fits it. A lit one has a light behind the pearl.
+static func _half_shell(m: MeshKit) -> void:
+	_half(m, 0.5)
+
+
+static func _half_shell_off(m: MeshKit) -> void:
+	_half(m, 0.0)
+
+
+static func _half(m: MeshKit, glow: float) -> void:
+	m.part(1, "set")
+	m.ball(Vector3(0, 0.03, -0.02), Vector3(0.24, 0.05, 0.15), Color("a3988a"), 14, 5, 0.06)
+	m.part(2, "shape")
+	m.xf = Transform3D(Basis(Vector3.RIGHT, -0.20), Vector3(0, 0.05, 0.02))
+	for inside: bool in [false, true]:
+		m.glow = glow * 0.55 if inside else 0.0
+		m.surf(44, 9, func(u: float, v: float) -> Vector3:
+			# A fan from the hinge, with ribs that end in a frilled edge.
+			var a := lerpf(-1.32, 1.32, u)
+			var rib := cos(u * TAU * 11.0)
+			var far := v * (0.415 - 0.07 * absf(a) + 0.012 * rib * v)
+			var deep := 0.135 * sin(minf(v * 1.12, 1.0) * PI * 0.88) * cos(a * 0.62) + 0.008 * rib * v
+			return Vector3(sin(a) * far, 0.02 + cos(a) * far, -deep + (0.022 if inside else 0.0)),
+			func(u: float, v: float, _p: Vector3) -> Color:
+				if inside:
+					return Color("fdeedd").lerp(Color("f6b7a4"), smoothstep(0.35, 1.0, v)).lerp(Color("ffe0a0"), glow * (1.0 - v) * 0.7)
+				return Color("e58a6c").lerp(Color("f6d3b4"), 0.5 + 0.5 * cos(u * TAU * 11.0)).darkened(0.12 * absf(sin(v * 14.0))), false, false)
+	m.glow = 0.0
+	m.ball(Vector3(0, 0.02, -0.03), Vector3(0.075, 0.045, 0.05), Color("d97e62"), 10, 6)
+	if glow > 0.0:
+		m.glow = 1.0
+		m.ball(Vector3(0, 0.15, -0.035), 0.042, Color("ffe2a4"), 10, 7)
+		m.glow = 0.0
+	m.xf = Transform3D.IDENTITY
 
 
 static func _parcel(m: MeshKit) -> void:
