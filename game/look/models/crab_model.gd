@@ -18,6 +18,8 @@ const HIPS := [Vector3(1.9, 2.5, 3.6), Vector3(-1.9, 2.5, 3.6), Vector3(2.2, 2.2
 const PHASES := [0.0, 0.5, 0.67, 0.17, 0.33, 0.83]
 const EYE_REST := Vector3(0.88, 3.1, 1.12)  ## Where an eye was drawn, from the middle of the head.
 const HEAD_AT := Vector3(0, 2.7, 3.7)
+const ASIDE_BY := 0.36  ## How much of raising a claw has gone by when the feeler on that side is out of the way.
+const ROOM := Vector2(1.5, 0.6)  ## How far a feeler swings in, and down, for a raised claw.
 const SHUT := -0.42  ## Where the two lids meet, as an angle below the middle of the eye.
 
 ## What each feeling does to the face. How high the edges of the upper and the lower lid are, as angles from the middle of
@@ -637,12 +639,18 @@ func _pose_feelers(dt: float) -> void:
 	var perk := _feel[PERK]
 	for i in 2:
 		var s := -1.0 if i == 0 else 1.0
+		# A claw on its way up has the room beside the face to itself: the feeler swings in and forward first.
+		var raised := maxf(maxf(wipe if wipe_side == i else 0.0, bump if bump_side == i else 0.0), maxf(tap_claw if tap_side == i else 0.0, stretch if stretch_side == i else 0.0))
+		var room := smoothstep(0.0, ASIDE_BY, raised)
 		for k in 6:
 			var wave := sin(_time * 0.95 - k * 0.65 + i * 1.9)
 			var drift := sin(_time * 0.61 - k * 0.5 + i * 2.7)
 			var free := 0.022 + 0.014 * k
 			var lift := free * wave * (1.0 - 0.5 * asleep) + (0.13 if k < 2 else 0.035) * perk - 0.05 * asleep
 			var back_ := s * (_trail[k] * (0.6 + 0.12 * k) + free * drift - 0.05 * near) - clampf(_turning, -0.8, 0.8) * 0.10 * (0.4 + 0.12 * k)
+			if k == 0:
+				back_ -= s * ROOM.x * room
+				lift -= ROOM.y * room
 			_face.turn(FEELER + i * 6 + k, Vector3(0, back_, s * lift))
 		_face.stretch(FEELER + i * 6, Vector3.ONE * (1.0 - smoothstep(0.0, 1.0, _aside[FEELERS_ASIDE + i])))
 		var flick := maxf(0.0, sin(_time * 0.7 + i * 0.4)) * sin(_time * 9.0 + i) * 0.10 * (1.0 - asleep)
@@ -705,28 +713,33 @@ func _pose_arm(i: int, to_local: Transform3D, body: Transform3D, side: Vector3) 
 	var wrist := body * Vector3(s * (2.8 - 1.5 * _tuck), 1.7 + 0.3 * i + sin(_time * 0.8 + i * 1.7) * 0.16 * calm - 0.25 * asleep, 6.7 + swing - _tuck * 1.6)
 	var tip := body * Vector3(s * (1.7 - _tuck), 1.5 + 0.2 * sin(_time * 0.8 + i) * calm - 0.5 * asleep, 10.0)
 	var up := Vector3.UP
-	if i == tap_side and tap_claw > 0.0:
-		wrist += Vector3(0, 5.6, -1.4) * tap_claw
-		tip += Vector3(0, 10.2, -3.4) * tap_claw
+	# Each of these waits until the feeler is out of the way.
+	var tapping := _after_feeler(tap_claw if tap_side == i else 0.0)
+	var wiping := _after_feeler(wipe if wipe_side == i else 0.0)
+	var stretching := _after_feeler(stretch if stretch_side == i else 0.0)
+	var bumping := _after_feeler(bump if bump_side == i else 0.0)
+	if tapping > 0.0:
+		wrist += Vector3(0, 5.6, -1.4) * tapping
+		tip += Vector3(0, 10.2, -3.4) * tapping
 	if i == 0 and offer > 0.0:
 		wrist = wrist.lerp(offer_at + (shoulder - offer_at).normalized() * 3.6 + Vector3(0, 0.9, 0), offer)
 		tip = tip.lerp(offer_at, offer)
 	elif i == 0:  # Up between the beats and down on them.
 		tip += Vector3(0, _beat_hard * 1.1 * (1.0 - exp(-_beat * 5.0)) * exp(-_beat * 1.6), 0)
-	if i == wipe_side and wipe > 0.0:  # The back of the finger goes over the closed eye.
+	if wiping > 0.0:  # The back of the finger goes over the closed eye.
 		var rub := sin(_time * 5.0)
 		var eye_ := body * _head * _eye_at[i]
 		var touch := eye_ + body.basis * Vector3(-s * 0.25, 0.28 * rub, 1.21 + 0.11 * i)  # The larger claw is thicker.
-		wrist = wrist.lerp(touch + body.basis * Vector3(s * 2.35, -2.05 + 0.1 * rub, 1.05) * CLAWS[i], wipe)
-		tip = tip.lerp(touch, wipe)
-	if i == stretch_side and stretch > 0.0:
-		var shiver := 0.05 * sin(_time * 17.0) * smoothstep(0.7, 1.0, stretch)
-		wrist = wrist.lerp(body * Vector3(s * 4.7, 3.5 + shiver, 6.3), stretch)
-		tip = tip.lerp(body * Vector3(s * 7.4, 5.2 + shiver, 8.4), stretch)
-	if i == bump_side and bump > 0.0:
+		wrist = wrist.lerp(touch + body.basis * Vector3(s * 2.35, -2.05 + 0.1 * rub, 1.05) * CLAWS[i], wiping)
+		tip = tip.lerp(touch, wiping)
+	if stretching > 0.0:
+		var shiver := 0.05 * sin(_time * 17.0) * smoothstep(0.7, 1.0, stretching)
+		wrist = wrist.lerp(body * Vector3(s * 3.9, 2.9 + shiver, 7.6), stretching)
+		tip = tip.lerp(body * Vector3(s * 5.6, 3.7 + shiver, 10.8), stretching)
+	if bumping > 0.0:
 		var way := (bump_at / SIZE - shoulder).normalized()
-		wrist = wrist.lerp(shoulder + way * 3.7 + Vector3(0, -0.4, 0), bump)
-		tip = tip.lerp(shoulder + way * 7.0, bump)
+		wrist = wrist.lerp(shoulder + way * 3.7 + Vector3(0, -0.4, 0), bumping)
+		tip = tip.lerp(shoulder + way * 7.0, bumping)
 	var bent := (side * s + Vector3.UP * 0.35).normalized()
 	var away := smoothstep(0.0, 1.0, _aside[ARMS_ASIDE + i])
 	if away > 0.0:  # Down and round, never through itself, to lie under the shell.
@@ -740,8 +753,12 @@ func _pose_arm(i: int, to_local: Transform3D, body: Transform3D, side: Vector3) 
 	_put(ARM + i * 4 + 1, to_local * _along(elbow, wrist, Vector3.UP))
 	var claw := to_local * _along(wrist, tip, up)
 	_put(ARM + i * 4 + 2, claw)
-	var open := 0.14 + 0.16 * maxf(0.0, sin(_time * 1.1 + i * 2.4)) * calm - 0.3 * _tuck + 0.45 * maxf(stretch if i == stretch_side else 0.0, clack[i]) - 0.12 * wipe
+	var open := 0.14 + 0.16 * maxf(0.0, sin(_time * 1.1 + i * 2.4)) * calm - 0.3 * _tuck + 0.45 * maxf(stretching, clack[i]) - 0.12 * wiping
 	_put(ARM + i * 4 + 3, claw * Transform3D(Basis(Vector3.UP, s * open), Vector3(s * 0.42, 0.05, 1.7) * CLAWS[i]))
+
+
+static func _after_feeler(raised: float) -> float:
+	return clampf((raised - ASIDE_BY) / (1.0 - ASIDE_BY), 0.0, 1.0)
 
 
 ## From a to b along z, with y as near `up` as it goes.
