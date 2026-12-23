@@ -8,6 +8,7 @@ extends RefCounted
 const HOUR := 3600.0
 
 static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/tides.json"))
+static var _replies: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/replies.json"))
 static var _all := {}
 
 
@@ -49,6 +50,8 @@ static func waiting(sim: Sim, kind := "") -> String:
 ## Whether it makes sense at this time of day. Half a shell is found once, some days in, by whoever has none from a friend.
 static func fits(sim: Sim, id: String) -> bool:
 	if id == Visits.HALF and (sim.state.last_seen_utc - float(sim.state.created_utc) < _data.half_shell_after_days * 24.0 * HOUR or Visits.has_half(sim)):
+		return false
+	if not Deeds.met(sim, all()[id].get("after", [])) or all()[id].has("thing") and not sim.content.objects.has(all()[id].thing):
 		return false
 	return all()[id].get("when", "") in ["", "night" if sim.by_night else "day"]
 
@@ -118,6 +121,11 @@ static func meet(sim: Sim, now: float) -> Dictionary:
 	elif about.has("keepsake") and not Berg.has_keepsake(sim, about.keepsake):
 		out.keepsake = about.keepsake
 		sim.state.bag.keepsakes.append(about.keepsake)
+	elif about.has("thing") and out.first:
+		out.thing = about.thing
+		Favours.hand_over(sim, {"thing": about.thing}, "", now)
+	elif about.has("gives"):
+		_give(sim, out, about.gives)
 	else:
 		match id:
 			"bottle":
@@ -141,6 +149,23 @@ static func meet(sim: Sim, now: float) -> Dictionary:
 				sim.state.bag.stored_items.append({"id": Visits.HALF, "from_place": sim.here(), "skin": null})
 	sim.dirty = true
 	return out
+
+
+## What could be written back to a letter: [what to write, what P. says to it next time]. Some letters want no answer.
+static func replies(letter: int) -> Array:
+	return _replies.get(str(letter), [])
+
+
+## A note goes back in the same bottle. Its answer comes with the next letter.
+static func reply(sim: Sim, letter: int, option: int) -> void:
+	of(sim).get_or_add("replies", {})[str(letter)] = option
+	sim.dirty = true
+
+
+## [what the player wrote, what P. said to it] for one letter, or nothing.
+static func answer_to(sim: Sim, letter: int) -> Array:
+	var wrote: Dictionary = of(sim).get("replies", {})
+	return replies(letter)[int(wrote[str(letter)])] if wrote.has(str(letter)) and int(wrote[str(letter)]) < replies(letter).size() else []
 
 
 static func _give(sim: Sim, out: Dictionary, what: Dictionary) -> void:

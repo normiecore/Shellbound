@@ -17,7 +17,7 @@
  "about": "Three shelves, six dishes. Nothing goes off in there. Nobody has worked out why.",
  "idea": "That satchel smells of soup. If the dishes had a shelf each, it could go back to smelling of satchel.",
  "try": {"goal": "Put a dish in the pantry", "say": "The pantry's bare. Touch it and put a dish up there, out of the satchel.", "stuck": "Touch the pantry and choose a dish. If you've none left, cook something first."}},
-{"id": "bread_oven", "name": "Bread oven", "size": [2, 1], "cost": {"stone": 8}, "tags": ["lamp"], "from": "reward", "big": true,
+{"id": "bread_oven", "name": "Bread oven", "size": [2, 1], "cost": {"stone": 8}, "tags": ["lamp"], "after": [{"favour": "f_oven"}], "big": true,
  "about": "Clay, stone and patience. It bakes a few things a fire can't.",
  "idea": "It takes a while to warm up. So does everybody.",
  "try": {"goal": "Bake something", "say": "An oven, and nothing in it. Light it, then touch it again. Taro makes a decent loaf.", "stuck": "Touch the oven to light it, touch it again, and choose what goes in."}}

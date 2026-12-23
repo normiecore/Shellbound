@@ -104,6 +104,8 @@ func map() -> void:
 	await until(func() -> bool: return not main.travel.busy, "and answers", 30.0)
 	main.travel.leave()
 	await wait(1.0)
+	main.hud.close()  # What the crab said about it.
+	await wait(1.0)
 
 
 func pegs() -> void:
