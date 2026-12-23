@@ -89,8 +89,8 @@ func odd() -> PackedStringArray:
 		var tile := Sim.tile_of(plant)
 		if sim.terrace_of(tile) == "":
 			out.append("the %s at %s is not on an open terrace" % [plant.id, tile])
-		if filled.get([tile, false], "pot") != "pot" or filled.has([tile, true]) or filled.has([tile, "plant"]):
-			out.append("the %s shares %s with something" % [plant.id, tile])
+		if filled.has([tile, false]) and not sim.content.is_planter(filled[[tile, false]]) or not filled.has([tile, false]) and filled.has([tile, true]) or filled.has([tile, "plant"]):
+			out.append("the %s shares %s with the %s" % [plant.id, tile, filled.get([tile, false], filled.get([tile, true], filled.get([tile, "plant"])))])
 		filled[[tile, "plant"]] = plant.id
 	for thing: Dictionary in s.home.items + s.home.plants:
 		if uids.has(int(thing.uid)) or int(thing.uid) >= int(s.home.next_uid):

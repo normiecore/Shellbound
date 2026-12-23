@@ -68,12 +68,12 @@ static func live(p: PersonModel, id: String, time: float, dt: float, near: Varia
 		if folk.talking > 0.0:
 			folk.habit = ""
 		elif with > 0.45:  # A moment to see who it is.
-			folk.habit = HELLO[id][1] if m.get("hello", false) and with < 3.4 else ""
+			folk.habit = HELLO[id][1] if m.get("hello", false) and with < 3.4 and folk.action == "" else ""
 			if m.get("hello", false) and folk.gesture == "" and not m.waved:
 				m.waved = true
 				folk.be_glad(1.6)
-				if HELLO[id][0] != "":
-					folk.play(HELLO[id][0])
+				if HELLO[id][0] != "" or folk.action != "":
+					folk.play(HELLO[id][0] if HELLO[id][0] != "" else "wave")
 		return
 	_go_on(folk, id, dt)
 	if with > 0.0:  # A look over, now and then.

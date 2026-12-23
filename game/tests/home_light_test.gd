@@ -13,3 +13,84 @@ func play() -> void:
 		check(main.home.lamps().is_empty() == (id == "shell_lamp"), "its light goes too")
 	await tap_thing("shell_lamp", Vector3(0, 0.25, 0))
 	await until(func() -> bool: return sim.is_on(thing("shell_lamp")), "and another lights it")
+	await standing()
+	await sparks()
+	await sitting_by()
+	await beam()
+
+
+func clear() -> void:
+	main.walker.stop()
+	sim.state.home.items = []
+	main.home.refresh()
+	await wait(1.5)
+
+
+func standing() -> void:
+	await clear()
+	put("stone_lantern", Vector2i(2, 2))
+	put("harbour_lamp", Vector2i(4, 2))
+	for id: String in ["stone_lantern", "harbour_lamp"]:
+		check(sim.is_on(thing(id)), "%s starts lit" % id)
+		await tap_thing(id, Vector3(0, 0.6, 0))
+		await until(func() -> bool: return not sim.is_on(thing(id)), "a touch puts %s out" % id)
+
+
+func sparks() -> void:
+	await clear()
+	main.light_override = "night"
+	var jar := put("spark_jar", Vector2i(3, 2))
+	var lights: HomeSet = main.furniture.sets.light
+	var water := func() -> Mesh: return main.home.part_of(int(jar.uid), "water").get_child(0).mesh
+	var asleep: Mesh = water.call()
+	await tap_thing("spark_jar", Vector3(0, 0.28, 0))
+	await until(func() -> bool: return lights.glint(int(jar.uid)) == 5, "shaken, it lights up")
+	check(water.call() != asleep and sim.seen("used:spark_jar"), "and looks it")
+	await picture("sparks")
+	await until(func() -> bool: return lights.glint(int(jar.uid)) in [2, 3], "it fades", 40.0)
+	await until(func() -> bool: return lights.glint(int(jar.uid)) == 0, "and goes out", 40.0)
+	await wait(0.2)
+	check(water.call() == asleep and absf(main.home.things[int(jar.uid)].rotation.z) < 0.001, "as it was before")
+	main._touch_thing(jar)
+	sim.put_away(jar)
+	main.home.refresh()
+	await wait(1.0)
+	check(lights._sparks.is_empty(), "one put away while it glows is forgotten")
+
+
+func sitting_by() -> void:
+	await clear()
+	put("fire_bowl", Vector2i(3, 2))
+	put("log_stool", Vector2i(3, 3))
+	check(not sim.is_on(thing("fire_bowl")) and main.home.lamps().is_empty(), "a fire bowl starts out")
+	sim.state.kitchen.hot_until_utc = null
+	await tap_thing("log_stool", Vector3(0, 0.3, 0))
+	await until(func() -> bool: return main.person.action == "sit", "somebody sits by it")
+	await wait(1.5)
+	check(not Kitchen.is_hot(sim, main.clock.now()), "it doesn't warm anybody before it is lit")
+	await tap_thing("fire_bowl", Vector3(0, 0.3, 0.2))
+	await until(func() -> bool: return sim.is_on(thing("fire_bowl")), "a touch lights it")
+	await until(func() -> bool: return Kitchen.is_hot(sim, main.clock.now()), "and now it does")
+	var saved := SaveFile.decode(SaveFile.encode(sim.state))
+	check(saved.home.items.any(func(i: Dictionary) -> bool: return i.id == "fire_bowl" and i.get("on", false)), "it is still lit after closing the game")
+	await wait(1.0)
+	await tap_thing("fire_bowl", Vector3(0, 0.3, 0.2))
+	await until(func() -> bool: return not sim.is_on(thing("fire_bowl")), "another puts it out")
+
+
+func beam() -> void:
+	await clear()
+	main.light_override = "night"
+	var tower := put("lighthouse", Vector2i(2, 1))
+	await wait(1.5)
+	var arm := func() -> Node3D: return main.home.part_of(int(tower.uid), "beam")
+	check(arm.call() != null and arm.call().visible, "its beam shows at night")
+	var was: float = arm.call().rotation.y
+	var spot: Vector4 = main.home.lamps()[0]
+	await wait(1.0)
+	check(arm.call().rotation.y != was and main.home.lamps()[0].distance_to(spot) > 0.2, "and goes round, and its light with it")
+	await picture("lighthouse")
+	main.light_override = "day"
+	await until(func() -> bool: return not arm.call().visible, "but not by day")
+	await tap_thing("lighthouse", Vector3(0, 0.6, 0.6))
+	await until(func() -> bool: return not sim.is_on(thing("lighthouse")) and arm.call() == null, "a touch puts it out")
