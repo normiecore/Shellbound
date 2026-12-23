@@ -53,9 +53,12 @@ func _put_sounds_away(sound: Sound) -> void:
 			await process_frame
 	sound.nature._streams.clear()
 	sound.music._shelves.clear()
+	sound.music._bells = []  # Read once, at the first shimmer, whichever round that is in.
 	for p: AudioStreamPlayer in sound.music._players + sound.nature._voices.map(func(v: Dictionary) -> AudioStreamPlayer: return v.player):
 		p.stream = null
-	for f in 6:
+	# What was sounding is let go by the sound thread, which goes by the real clock.
+	var until := Time.get_ticks_msec() + 400
+	while Time.get_ticks_msec() < until:
 		await process_frame
 
 
