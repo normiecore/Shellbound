@@ -4,20 +4,6 @@ extends "res://tests/together_test.gd"
 ## With a folder and a display it also writes the cards themselves, as they would be sent.
 
 
-## Stands in for the words by the satchel, so that this test needs nothing from answers.gd but the call.
-class Pills extends Answers:
-	var words := ""
-	var act := Callable()
-
-	func offer(_id: String, says: String, do: Callable, _seconds := 12.0, _invite := false) -> void:
-		words = says
-		act = do
-
-	func touch() -> void:
-		words = ""
-		act.call()
-
-
 func _initialize() -> void:
 	await set_up(["ann", "ben", "cat", "dee"])
 	await play([alone, framing, taking, sending, by_host, nonsense, walking_off, last_minute, ending])
@@ -32,8 +18,15 @@ func part(who: String) -> Portrait:
 	return phones[who].main.together.portrait
 
 
-func pills(who: String) -> Pills:
-	return phones[who].main.together.answers
+## What the words by the satchel offer.
+func asked(who: String) -> String:
+	return phones[who].main.together.answers.words()
+
+
+func answer(who: String) -> void:
+	var answers: Answers = phones[who].main.together.answers
+	await until(func() -> bool: return answers._cloth.visible and answers._shown > 0.9, "the words can be touched by " + who)
+	await tap_at(who, answers._cloth.position + answers._cloth.size * 0.5)
 
 
 ## Whether a person on one phone looks to where the camera is.
@@ -65,8 +58,6 @@ func write_card(who: String, name: String) -> void:
 func alone() -> void:
 	for who: String in phones:
 		phones[who].main.sim.mark_seen("made")
-		phones[who].main.together.answers = Pills.new(phones[who].main.together)
-		phones[who].main.add_child(phones[who].main.together.answers)
 	cards("ann").open()
 	check("\n" not in cards("ann").page.card.under, "alone, a card says where and when, as ever: " + cards("ann").page.card.under)
 	cards("ann").close()
@@ -78,14 +69,14 @@ func framing() -> void:
 	await wait(0.5)
 	check(not phones.ben.main.hud._dial_on, "there is no dial at a friend's")
 	check(cards("ben").page._hint.text.contains("Everybody"), "it says that anybody can step in")
-	await until(func() -> bool: return ["ann", "cat", "dee"].all(func(who: String) -> bool: return pills(who).words == "Get in the picture"), "everybody else is asked in")
+	await until(func() -> bool: return ["ann", "cat", "dee"].all(func(who: String) -> bool: return asked(who) == "Get in the picture"), "everybody else is asked in")
 	check(phones.ann.main.hud.toast_text().contains("keep a picture"), "Ann hears once that friends can keep one: " + phones.ann.main.hud.toast_text())
 	await picture("ann", "asked")
 	await press_words("cat")
 	await fits("cat", "the page of words")
 	await picture("cat", "words")
 	await press("cat", "Get in the picture")
-	pills("ann").touch()
+	await answer("ann")
 	var spot := func(who: String) -> Vector2i: return company(who).tile_of("me")
 	await until(func() -> bool: return ["ann", "cat"].all(func(who: String) -> bool: return not phones[who].main.walker.is_walking()), "they walk over")
 	await wait(1.0)
@@ -134,8 +125,8 @@ func taking() -> void:
 	await press("ben", "Take the picture")
 	await until(func() -> bool: return cards("ben").page.taken, "it is taken")
 	for who: String in ["ann", "cat"]:
-		await until(func() -> bool: return pills(who).words == "See the picture", who + " can see it")
-	check(part("dee")._mine == null and pills("dee").words != "See the picture", "Dee, who did not step in, has none")
+		await until(func() -> bool: return asked(who) == "See the picture", who + " can see it")
+	check(part("dee")._mine == null and asked("dee") != "See the picture", "Dee, who did not step in, has none")
 	var names: String = cards("ben").page.card.under
 	for name: String in ["Fern", "Wren", "Pip"]:
 		check(names.contains(name), "%s is named under it: %s" % [name, names])
@@ -152,7 +143,7 @@ func taking() -> void:
 
 func sending() -> void:
 	phones.ann.main.sim.state.postcards = {"border": "waves", "told": []}
-	pills("ann").touch()
+	await answer("ann")
 	await wait(1.0)
 	check(cards("ann").is_open() and cards("ann").page.card.border == "waves" and cards("ann").page.card.friend_code == "", "Ann's card has her own edge, and no code she hasn't got")
 	check(cards("ann").page.card.under.contains("Wren"), "and the names: " + cards("ann").page.card.under)
@@ -185,17 +176,18 @@ func by_host() -> void:
 	await wait(1.0)
 	await press_words("ann")
 	await press("ann", "A picture of us")
-	await until(func() -> bool: return cards("ann").framing and pills("dee").words == "Get in the picture", "Ann takes one")
-	pills("dee").touch()
+	await until(func() -> bool: return cards("ann").framing and asked("dee") == "Get in the picture", "Ann takes one")
+	await answer("dee")
 	await until(func() -> bool: return company("ann").people.dee.person.gesture == "wave", "Dee waves")
 	check(phones.dee.main.person.action == "sit" and company("ann").people.dee.person.action == "sit", "from the bench")
-	pills("ben").touch()
+	await answer("ben")
 	await wait(1.0)
 	await picture("ann", "bench")
 	await press("ann", "Back")
 	await until(func() -> bool: return part("dee")._in == "" and part("ben")._in == "", "Ann puts it away, and nobody waits")
-	pills("cat").touch()
-	check(phones.cat.main.hud.toast_text().contains("put the picture away"), "an old invitation says so: " + phones.cat.main.hud.toast_text())
+	await until(func() -> bool: return asked("cat") != "Get in the picture", "and the invitation goes, too")
+	part("cat").join("ann")
+	check(phones.cat.main.hud.toast_text().contains("put the picture away"), "touched at the last moment it says so: " + phones.cat.main.hud.toast_text())
 
 
 ## Another phone can say anything at all.
@@ -230,10 +222,10 @@ func nonsense() -> void:
 
 
 func walking_off() -> void:
-	pills("ann").words = ""
+	phones.ann.main.together.answers._pill = {}
 	await open_postcard("cat")
-	await until(func() -> bool: return pills("ann").words == "Get in the picture", "Cat asks Ann in")
-	pills("ann").touch()
+	await until(func() -> bool: return asked("ann") == "Get in the picture", "Cat asks Ann in")
+	await answer("ann")
 	await until(func() -> bool: return part("ben")._eyes.has("ann"), "she is in it")
 	var main: Node = phones.ann.main
 	var far := main.walker.tile as Vector2i
@@ -254,8 +246,8 @@ func last_minute() -> void:
 	await wait(3.0)
 	await press_words("ben")
 	await press("ben", "A picture of us")
-	await until(func() -> bool: return pills("dee").words == "Get in the picture", "Ben takes a last one")
-	pills("dee").touch()
+	await until(func() -> bool: return asked("dee") == "Get in the picture", "Ben takes a last one")
+	await answer("dee")
 	await wait(2.0)
 	await press("ben", "Take the picture")
 	await until(func() -> bool: return part("dee")._mine != null and cards("ben").page.taken, "it is taken")

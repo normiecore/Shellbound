@@ -14,12 +14,13 @@ func _initialize() -> void:
 	finish("Showing test")
 
 
-## Stands in for the words by the satchel, and remembers what was put there.
+## The words by the satchel, remembering what was put there.
 class Pills extends Answers:
 	var list := []
 
-	func offer(id: String, words: String, do: Callable, _seconds := 12.0, invite := false) -> void:
+	func offer(id: String, words: String, do: Callable, seconds := FOR, invite := false, still := Callable()) -> void:
 		list.append({"id": id, "words": words, "do": do, "invite": invite})
+		super(id, words, do, seconds, invite, still)
 
 
 func showing(who: String) -> Showing:
@@ -64,6 +65,7 @@ func arrive() -> void:
 		t.parts[t.parts.find(t.answers)] = p
 		t.answers = p
 		t.add_child(p)
+		p.build()
 
 
 func point() -> void:

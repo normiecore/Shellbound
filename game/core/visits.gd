@@ -387,11 +387,13 @@ static func as_seen(state: Dictionary, sim: Sim) -> Dictionary:
 
 
 ## Where things can't be, or a second one on top of the first, they are left out. Who a parcel is from is between the two
-## of them.
+## of them, and when a thing was put there is only told to those who are asked in.
 static func _where_there_is_room(things: Array, content: Content, terraces: Array) -> Array:
 	var had := {}
 	return things.filter(func(thing: Dictionary) -> bool:
 		thing.erase("from")
+		thing.erase("placed_utc")
+		thing.erase("planted_utc")
 		var tile := Sim.tile_of(thing)
 		var spot := [tile, content.is_ground(thing.id)]
 		if thing.id == "unknown" or had.has(spot) or not terraces.any(func(id: String) -> bool: return Content.TERRACE_RECTS[id].has_point(tile)):

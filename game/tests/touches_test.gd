@@ -76,6 +76,7 @@ func lamp() -> void:
 func chime() -> void:
 	var uid: int = await only("shell_chime")
 	phones.cat.main.sound.on = false
+	await until(func() -> bool: return phones.cat.main.hud.toast_text() == "", "Cat has read what came before")
 	phones.ann.main.crabs._notes.clear()
 	await tap_thing("ben", uid)
 	await until(func() -> bool: return phones.ben.main.crabs._notes.size() >= 3, "Ben hears what he rings at once")
@@ -124,8 +125,10 @@ func splash() -> void:
 
 func rubbish() -> void:
 	var bench: int = await only("bench")
+	var lamp: Dictionary = phones.ann.sim.by_uid(3)
 	await wait(1.0)
 	var ann: Together = phones.ann.main.together
+	lamp.on = true
 	var before := str(phones.ann.sim.state.home)
 	for value: Variant in [bench, 1, 99999, -1, "3", "RUDE", null, [], {}, [3], INF, NAN, 1e300, true]:
 		ann.touches._asked("ben", Friends.whole(value, -1))
@@ -144,6 +147,7 @@ func rubbish() -> void:
 			phones[pair[0]].main.together.party._paces.clear()
 			phones[pair[0]].main.together._told(pair[1], what, Hostile.Junk.spoil({"u": bench, "n": 1, "c": true}, luck))
 	check(not Hostile.RUDE in phones.ann.main.hud.toast_text() + phones.ben.main.hud.toast_text(), "and none of it is shown")
+	lamp.on = true  # Some of the numbers come out as the lamp's, and that may be touched.
 	check(str(phones.ann.sim.state.home) == before, "nothing that isn't on the list does anything")
 	check(touches("ben")._steam_for == 0.0, "a bench doesn't steam")
 	await wait(0.5)
@@ -228,7 +232,7 @@ func leaving() -> void:
 func friend_is_out() -> void:
 	var main: Node = phones.ben.main
 	put("water_bowl")
-	var state := Visits.tidy_home(Party.unpack(Party.pack(Friends.for_friends(phones.ann.sim.state))), main.sim)
+	var state := Visits.as_seen(Party.unpack(Party.pack(Friends.for_friends(phones.ann.sim.state))), main.sim)
 	main.together.neighbours.copies[77] = {"state": state, "tide": [], "crabs": []}
 	main.together.neighbours.go({"uid": 77, "name": "n_fern", "slot": 1, "acts": [], "gifts": [], "n": 0})
 	await until(func() -> bool: return main.mode == main.Mode.VISITING and not main.together._turning, "Ben is at Ann's while she is out")

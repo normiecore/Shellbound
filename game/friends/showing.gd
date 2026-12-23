@@ -166,7 +166,7 @@ func told(id: String, what: String, with: Dictionary) -> bool:
 	if visit.company.people.has(id) and _is_here(target) and visit.party.may(id, "look", 1.0, 1.0 / APART):
 		_mark(id, target.u, target.c)
 		if game.shore == null:
-			visit.answers.offer(id, Friends.say_in("showing", "go"), go.bind(id), LASTS, true)
+			visit.answers.offer(id, Friends.say_in("showing", "go"), go.bind(id), LASTS, true, has.bind(id))
 	return true
 
 

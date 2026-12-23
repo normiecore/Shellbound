@@ -290,7 +290,7 @@ func _picture(id: String, with: Dictionary) -> void:
 	else:
 		game.hud.say(visit._start_name(Friends.say_in("portrait", "taking", {"name": name})), 4.0)
 	if _can_join():
-		visit.answers.offer(id, Friends.say_in("portrait", "in"), join.bind(id), 20.0, true)
+		visit.answers.offer(id, Friends.say_in("portrait", "in"), join.bind(id), 20.0, true, func() -> bool: return _framers.has(id) and _can_join())
 
 
 func _stop_facing(id: String) -> void:
