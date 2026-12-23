@@ -30,7 +30,7 @@ static func limbs(id: String) -> Array:
 # --- Meshes -----------------------------------------------------------------------------------------------------------
 
 
-## Head and body together, in this garment. An empty id is a plain vest.
+## The body in this garment, without the head (see HeadModels). An empty id is a plain vest.
 static func torso(id: String, dye := "") -> Mesh:
 	return _keep("torso:" + id, id, dye, func(m: MeshKit) -> void: _torso(m, id), 9)
 
@@ -59,6 +59,21 @@ static func arm(id: String, dye: String, side: float) -> Mesh:
 
 static func leg(id: String, dye: String) -> Mesh:
 	return _keep("leg:" + id, id, dye if limbs(id)[1] == Color(Wardrobe.about(id).base) else "", func(m: MeshKit) -> void: _leg(m, limbs(id)[1]), 9)
+
+
+## The shoe of one leg, drawn as the leg is.
+static func shoe() -> Mesh:
+	return _keep("shoe", "", "", func(m: MeshKit) -> void: _shoe(m, Color("d9694a")), 9)
+
+
+## The same garment with somebody else's skin where it shows.
+static func on_skin(mesh: Mesh, skin: Color) -> Mesh:
+	if skin.is_equal_approx(SKIN):
+		return mesh
+	var key := "skin:%d/%s" % [mesh.get_instance_id(), skin.to_html(false)]
+	if not _made.has(key):
+		_made[key] = _repaint(mesh, SKIN, skin)
+	return _made[key]
 
 
 ## Warm cheeks, laid over the usual ones after a meal.
@@ -129,6 +144,7 @@ static func joined(meshes: Array) -> Mesh:
 ## Everything a build needs an improved copy of. For tests/collect.gd.
 static func make_all() -> void:
 	cheeks()
+	shoe()
 	torso("")
 	for id: String in Wardrobe.garments():
 		hung(id)
@@ -237,30 +253,8 @@ static func _torso(m: MeshKit, id: String) -> void:
 		_:
 			_cone(m, 0.98, 0.52, 0.165, 0.255, CREAM)
 			_hips(m, DENIM)
-	head(m)
 	if id == "yellow_coat":
 		m.tube([Vector3(-0.2, 0.98, 0.09), Vector3(0, 0.955, 0.2), Vector3(0.2, 0.98, 0.09)], [0.06, 0.07, 0.06], RED, 7, 8)
-
-
-## The player's own head. It is bigger than life, so the face still reads on a phone. The glow value keeps it out of deep shade.
-static func head(m: MeshKit) -> void:
-	m.glow = -2.62
-	m.ball(Vector3(0, 1.24, 0), Vector3(0.315, 0.30, 0.29), SKIN, 18, 13)
-	m.ball(Vector3(0, 1.30, -0.075), Vector3(0.35, 0.33, 0.30), HAIR, 16, 11)
-	for i in 5:
-		m.ball(Vector3((i - 2) * 0.115, 1.435 - 0.024 * absf(i - 2), 0.215 - 0.03 * absf(i - 2)), Vector3(0.085, 0.07, 0.06), HAIR, 8, 6)
-	for s: float in [-1.0, 1.0]:
-		m.ball(Vector3(s * 0.30, 1.13, 0.0), Vector3(0.09, 0.15, 0.09), HAIR, 8, 6)
-	eyes(m)
-	m.tube([Vector3(-0.045, 1.155, 0.285), Vector3(0, 1.137, 0.293), Vector3(0.045, 1.155, 0.285)], [0.009, 0.012, 0.009], Color("8f3f38"), 5, 5)
-	m.glow = 0.0
-
-
-static func eyes(m: MeshKit) -> void:
-	for s: float in [-1.0, 1.0]:
-		m.ball(Vector3(s * 0.115, 1.25, 0.272), Vector3(0.036, 0.052, 0.022), Color("2b2430"), 9, 7)
-		m.ball(Vector3(s * 0.115 - 0.012, 1.272, 0.292), 0.012, Color(1.3, 1.3, 1.25), 5, 4)
-		m.ball(Vector3(s * 0.19, 1.165, 0.225), Vector3(0.05, 0.030, 0.02), Color("ea8c74"), 8, 5)
 
 
 static func _hat(m: MeshKit, id: String) -> void:
@@ -371,15 +365,22 @@ static func _boot(m: MeshKit) -> void:
 
 static func _arm(m: MeshKit, sleeve: Color, s: float, sleeved: bool) -> void:
 	var own := Color("7d9a78") == sleeve
-	m.tube([Vector3.ZERO, Vector3(s * 0.1, -0.2, 0.0), Vector3(s * 0.11, -0.36, 0.03)], [0.085, 0.08, 0.075] if sleeved else [0.075, 0.066, 0.060], sleeve, 7, 3)
-	m.ball(Vector3(s * 0.11, -0.41, 0.03), 0.065, SKIN, 7, 5)
+	var thick := [0.082, 0.080, 0.078] if sleeved else [0.072, 0.066, 0.060]
+	m.tube([Vector3(0, 0.08, 0), Vector3(0, 0.068, 0), Vector3(0, 0.04, 0), Vector3(0, 0.0, 0), Vector3(s * 0.05, -0.10, 0.0), Vector3(s * 0.1, -0.2, 0.0), Vector3(s * 0.108, -0.28, 0.015), Vector3(s * 0.11, -0.36, 0.03)],
+			[0.004, thick[0] * 0.6, thick[0] * 0.9, thick[0], thick[0], thick[1], thick[1], thick[2]], sleeve, 9, 14)
+	m.ball(Vector3(s * 0.11, -0.41, 0.03), Vector3(0.058, 0.068, 0.062), SKIN, 9, 6)
+	m.ball(Vector3(s * 0.075, -0.405, 0.070), Vector3(0.024, 0.034, 0.024), SKIN, 7, 5)  # A thumb.
 	if own:  # Turned-back cuffs, the only part of a jacket's sleeve that is a patch.
 		m.tube([Vector3(s * 0.108, -0.31, 0.022), Vector3(s * 0.111, -0.37, 0.031)], [0.092, 0.092], Color("e9b44c"), 8, 1)
 
 
 static func _leg(m: MeshKit, trousers: Color) -> void:
-	m.tube([Vector3.ZERO, Vector3(0, -0.3, 0)], [0.085, 0.08], trousers, 7, 1)
-	m.ball(Vector3(0, -0.35, 0.05), Vector3(0.1, 0.075, 0.15), Color("d9694a"), 8, 5)
+	m.tube([Vector3(0, 0.02, 0), Vector3(0, -0.08, 0), Vector3(0, -0.165, 0), Vector3(0, -0.24, 0), Vector3(0, -0.31, 0)], [0.085, 0.085, 0.082, 0.080, 0.078], trousers, 9, 8)
+
+
+## The sole is at -0.42, below the hip it hangs from.
+static func _shoe(m: MeshKit, color: Color) -> void:
+	m.ball(Vector3(0, -0.35, 0.05), Vector3(0.1, 0.075, 0.15), color, 11, 7)
 
 
 # --- On a line --------------------------------------------------------------------------------------------------------
