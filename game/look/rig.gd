@@ -15,6 +15,7 @@ var _whole := {}  ## Joints placed with a full transform of their own, by number
 var _bent: Array[Transform3D] = []  ## From rest to where each joint's part is now, in the figure's own space.
 var _bones: RID
 var _stirred := true
+var _shade: MeshInstance3D  ## Throws its shadow, once lighten_shadow() has been called.
 
 
 func _init() -> void:
@@ -28,6 +29,18 @@ func _notification(what: int) -> void:
 
 func _enter_tree() -> void:
 	RenderingServer.instance_attach_skeleton(get_instance(), _bones)  # The node lets go of it whenever it enters the tree.
+	_bend_shade.call_deferred()  # It enters the tree after this one.
+
+
+## For large figures, before wear(): see Look.lighten_shadow().
+func lighten_shadow() -> void:
+	_shade = Look.lighten_shadow(self)
+	_bend_shade()
+
+
+func _bend_shade() -> void:
+	if _shade and _shade.is_inside_tree():
+		RenderingServer.instance_attach_skeleton(_shade.get_instance(), _bones)
 
 
 ## A new joint, hinged at this point of the figure at rest. Name the one it hangs from first.
@@ -47,6 +60,7 @@ func joint(called: String, hinge := Vector3.ZERO, from := "") -> int:
 ## its own middle into place. Can be called again, as when somebody changes clothes.
 func wear(parts: Array) -> void:
 	var whole := Join.new()  # Keeps the simpler copies that are drawn from far off.
+	whole.shaded = _shade != null
 	for part: Array in parts:
 		if part[0] == null or (part[0] as Mesh).get_surface_count() == 0:
 			continue
@@ -66,7 +80,10 @@ func wear(parts: Array) -> void:
 			whole.weights[i * 4] = 1.0 - share
 			whole.weights[i * 4 + 1] = share
 	mesh = whole.mesh()
+	if _shade:
+		_shade.mesh = Look.shade_mesh(mesh)
 	RenderingServer.skeleton_allocate_data(_bones, _parent.size())
+	_bend_shade()
 	if is_inside_tree():
 		RenderingServer.instance_attach_skeleton(get_instance(), _bones)
 	_stirred = true
