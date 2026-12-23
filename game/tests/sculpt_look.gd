@@ -40,6 +40,11 @@ func _initialize() -> void:
 	camera.environment = env
 	for i in names.size():
 		var mesh := Sculpt.mesh(names[i])
+		var also: Mesh = null
+		if names[i].begins_with("plant:"):  # A garden plant with what it gives: plant:taro, or plant:taro:1 for a younger one.
+			var stage: int = names[i].get_slice(":", 2).to_int() if names[i].count(":") > 1 else 2
+			mesh = PlantModels.body(names[i].get_slice(":", 1), stage)
+			also = PlantModels.gift(names[i].get_slice(":", 1)) if stage == 2 else null
 		if mesh == null:
 			push_error("No sculpture called " + names[i])
 			continue
@@ -48,6 +53,8 @@ func _initialize() -> void:
 		var node := look.put_mesh(mesh, stand)
 		var middle := camera.basis * Vector3(((i % columns) - columns * 0.5 + 0.5) * 2.0, (rows * 0.5 - 0.5 - i / columns) * 2.0, 0) + Vector3(0, 40, 0)
 		node.transform = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), middle) * Transform3D(Basis.IDENTITY, -box.get_center())
+		if also != null and also.get_surface_count() > 0:
+			look.put_mesh(also, stand).transform = node.transform
 	look.light_scene(hour, camera, 30.0, 0.0)
 	RenderingServer.global_shader_parameter_set("g_fog", Vector2(900, 0.0))
 	for n in 5:
