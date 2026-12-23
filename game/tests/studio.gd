@@ -1,0 +1,175 @@
+extends SceneTree
+## Close pictures, or a strip of moments, of one living thing on plain ground in the game's own light. For judging a model
+## and how it moves without the whole game round it. In the iPhone's own renderer:
+## VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path game --rendering-driver vulkan --rendering-method mobile
+##   --audio-driver Dummy --fixed-fps 20 -s res://tests/studio.gd -- OUT.png SUBJECT[:WORD...] [FRAMES] [SECONDS BETWEEN]
+## Subjects are the functions below. TURN and UP say where from in degrees, WIDE how many metres are in the picture, HOUR the
+## time of day, SIZE the pixels of one picture, WAIT how many seconds go by first, AROUND=1 turns the camera once round.
+
+var look: Look
+var view: SubViewport
+var camera: Camera3D
+var stand: Node3D
+var tick := Callable()  ## (time, dt), called for every step of a twentieth of a second.
+var middle := Vector3(0, 0.8, 0)
+var wide := 2.2
+var words := PackedStringArray()
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	look = Look.new()
+	root.add_child(look)
+	look.stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	var pixels := int(env("SIZE", 420))
+	var frames := int(args[2]) if args.size() > 2 else 1
+	var gap := args[3].to_float() if args.size() > 3 else 0.2
+	view = SubViewport.new()
+	view.size = Vector2i(pixels, pixels)
+	view.msaa_3d = Viewport.MSAA_4X
+	view.own_world_3d = true
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	root.add_child(view)
+	stand = Node3D.new()
+	view.add_child(stand)
+	var sun := DirectionalLight3D.new()
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 60.0
+	view.add_child(sun)
+	camera = Camera3D.new()
+	camera.fov = 24.0
+	camera.environment = Look.environment()
+	camera.environment.background_color = Color("9fb6b8")
+	view.add_child(camera)
+	words = args[1].split(":")
+	_ground()
+	call(words[0])
+	var all := args[0].get_extension() == ""
+	var hour := env("HOUR", 12.0)
+	look.light_scene(hour, camera, 6.0, 0.0)
+	RenderingServer.global_shader_parameter_set("g_fog", Vector2(900, 0.0))
+	sun.look_at_from_position(Vector3(-2.2, 4.2, 3.0), Vector3.ZERO)
+	RenderingServer.global_shader_parameter_set("g_sun", Vector3(-2.2, 4.2, 3.0).normalized())
+	var time := 0.0
+	var next := env("WAIT", 0.0)
+	var strip: Array[Image] = []
+	while strip.size() < frames:
+		if tick.is_valid():
+			tick.call(time, 0.05)
+		if time + 0.001 >= next:
+			next += gap
+			var turn := deg_to_rad(env("TURN", 25.0)) + (TAU * strip.size() / frames if OS.has_environment("AROUND") else 0.0)
+			var up := deg_to_rad(env("UP", 14.0))
+			var from := Vector3(sin(turn) * cos(up), sin(up), cos(turn) * cos(up))
+			var far := env("WIDE", wide) * 0.5 / tan(deg_to_rad(camera.fov * 0.5))
+			camera.look_at_from_position(middle + from * far, middle)
+			camera.far = far + 60.0
+			view.render_target_update_mode = SubViewport.UPDATE_ONCE
+			await process_frame
+			await RenderingServer.frame_post_draw
+			if strip.is_empty():  # The first one may still be without its shadows.
+				view.render_target_update_mode = SubViewport.UPDATE_ONCE
+				await process_frame
+				await RenderingServer.frame_post_draw
+			var shot := view.get_texture().get_image()
+			shot.convert(Image.FORMAT_RGB8)
+			strip.append(shot)
+		else:
+			await process_frame
+		time += 0.05
+	var across := mini(frames, int(env("ACROSS", 8)))
+	var sheet := Image.create(across * (pixels + 4) - 4, ceili(frames / float(across)) * (pixels + 4) - 4, false, Image.FORMAT_RGB8)
+	for i in strip.size():
+		sheet.blit_rect(strip[i], Rect2i(0, 0, pixels, pixels), Vector2i((i % across) * (pixels + 4), (i / across) * (pixels + 4)))
+	sheet.save_png(args[0])
+	print("%s: %d pictures" % [args[1], strip.size()])
+	quit()
+
+
+static func env(what: String, usual: float) -> float:
+	return OS.get_environment(what).to_float() if OS.has_environment(what) else usual
+
+
+func word(i: int, usual := "") -> String:
+	return words[i] if words.size() > i else usual
+
+
+func _ground() -> void:
+	var m := MeshKit.new(1)
+	m.glow = -1.75
+	m.surf(24, 24, func(u: float, v: float) -> Vector3: return Vector3((u - 0.5) * 60.0, 0, (v - 0.5) * 60.0), Color("8fae62"), false, false)
+	look.put(m, stand)
+
+
+# --- Subjects -----------------------------------------------------------------------------------------------------
+
+
+## person, person:walk, person:sit, person:water, person:wave ...: what they do, or a gesture they make over and over.
+func person() -> void:
+	var p := PersonModel.new()
+	stand.add_child(p)
+	p.build(look)
+	_act(p, word(1))
+	middle = Vector3(0, 0.80, 0)
+	wide = 2.1
+
+
+## folk:nell, folk:postie:wave ...
+func folk() -> void:
+	var p := FolkModels.make(look, word(1))
+	stand.add_child(p)
+	_act(p, word(2))
+	middle = Vector3(0, 0.85, 0)
+	wide = 2.2
+
+
+func _act(p: PersonModel, what: String) -> void:
+	if PersonModel.GESTURE_FOR.has(what):
+		p.play(what)
+	elif what != "walk":
+		p.action = what
+	if what == "sit":
+		p.position.y = 0.12
+	tick = func(_time: float, dt: float) -> void:
+		if PersonModel.GESTURE_FOR.has(what) and p.gesture == "":
+			p.play(what)
+		p.step(dt, what == "walk")
+
+
+## nipper
+func nipper() -> void:
+	stand.add_child(CreatureModels.nipper(look))
+	middle = Vector3(0, 0.38, 0)
+	wide = 1.35
+
+
+## small:KIND:AGE:SHELL
+func small() -> void:
+	var node := look.put_mesh(SmallCrabModels.get_mesh(word(1, "biscuit"), word(2, "grown"), word(3), 0), stand)
+	node.scale = Vector3.ONE * SmallCrabModels.size_of(word(2, "grown"))
+	middle = Vector3(0, 0.28, 0)
+	wide = 1.1
+
+
+## crab, crab:face, crab:walk: the giant one. Its feet are on the ground here, not on the sea floor.
+func crab() -> void:
+	var c := CrabModel.new()
+	stand.add_child(c)
+	c.build(look)
+	stand.position.y = 0.0
+	c.position.y = 0.0
+	var how := word(1)
+	c.jump_to(Vector3(0, 4.0, 0), 0.0)
+	c.stare = 1.0
+	c.peek = 0.8
+	tick = func(time: float, dt: float) -> void:
+		var z := time * 1.6 if how == "walk" else 0.0
+		c.step(dt, Vector3(0, 4.0, z), 0.0)
+		if how == "walk":
+			middle.z = z + 4.0
+		c.look_at_point(camera.global_position, 0.3)
+	middle = Vector3(0, 6.0, 4.0)
+	wide = 26.0
+	if how == "face":
+		middle = Vector3(0, 9.0, 7.5)
+		wide = 12.0
