@@ -25,12 +25,16 @@ func _initialize() -> void:
 	main.crab.drowsy = false
 	main.set_mode(main.Mode.HOME)
 	main.crabs.step(0.0)
-	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["grass", "caves", "cove", "pool", "home", "sights"]:
+	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else parts():
 		await call(part)
 	for f in failures:
 		printerr("FAILED: " + f)
 	print("Stories test passed" if failures.is_empty() else "Stories test failed")
 	quit(0 if failures.is_empty() else 1)
+
+
+func parts() -> Array:
+	return ["grass", "caves", "cove", "pool", "home", "sights"]
 
 
 func land_at(place: String) -> void:

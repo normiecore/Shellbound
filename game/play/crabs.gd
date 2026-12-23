@@ -9,6 +9,7 @@ const TUNES := {  ## Semitones above C, one after another. The rarer, the longer
 	"once_in_a_tide": [-5, 0, 4, 7, 11, 12, 16, 19, 24, 19, 24],
 }
 const BAR := [7, 11, 14, 11, 16, 14]  ## All the music-box crab remembers.
+const BETWEEN := 25.0  ## Seconds of quiet before a second line moves house in one visit. It takes over the picture.
 const CALM := 1.2
 const PLACES := [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1)]
 
@@ -33,6 +34,8 @@ var _hurry := false
 var _pressed: SmallCrabs.Pal
 var _pressed_for := 0.0
 var _tick := 0.0
+var _moved_on := -1  ## The visit in which a line last moved house, and the home it was in.
+var _moved_at := {}
 var _calm := 0.0
 var _greeted := {}  ## Who has been introduced since the game was opened.
 var _was_out := false
@@ -180,7 +183,9 @@ func _every_second() -> void:
 	if _calm < CALM:
 		return
 	var ready := rules.ready_shell(game.clock.now())
-	if ready >= 0 and game.home.things.has(ready):
+	if ready >= 0 and game.home.things.has(ready) and _calm >= CALM + (BETWEEN if _moved_on == int(game.sim.state.visit.number) and is_same(_moved_at, game.sim.state) else 0.0):
+		_moved_on = int(game.sim.state.visit.number)
+		_moved_at = game.sim.state
 		move_house(ready)
 		return
 	if not rules.helped.is_empty() and _calm > 5.0:
@@ -405,7 +410,9 @@ func _rock(_dt: float) -> void:
 	var mesh: Node3D = shell.get_node("shell")
 	var wake := fposmod(t, 3.4)
 	var k := sin(wake * 15.0) * 0.16 * maxf(0.0, 1.0 - wake / 0.9)
-	mesh.rotation = Vector3(k * 0.6, 0, k)
+	var meant: bool = game.nipper.idea.get("id", "") == "shell" and game.ideas_on  # Being talked about, it gives itself away: two small hops.
+	mesh.rotation = Vector3(k * 0.6, 0, k) * (1.8 if meant else 1.0)
+	mesh.position.y = 0.14 * absf(sin(wake * 9.0)) * float(wake < 0.7) if meant else 0.0
 	var star: MeshInstance3D = shell.get_node("star")
 	var s := (wake - 1.1) / 0.85
 	star.visible = s > 0.0 and s < 1.0
@@ -611,15 +618,45 @@ func _look_closely(at: Vector3) -> void:
 func clear_turn(at: Vector3, side: float, base: float) -> float:
 	var best := 0.0
 	var least := INF
+	var near := _standing_near(at)
 	for i in 24:
 		var yaw := i * TAU / 24.0 + side
 		var from_side := minf(absf(wrapf(yaw - side + 0.35, -PI, PI)), absf(wrapf(yaw - side - PI - 0.35, -PI, PI)))
 		var way := wrapf(yaw - base, -PI, PI)
-		var cost := absf(way) * 0.25 + from_side * 1.2 + 6.0 * _in_the_way(at, yaw)
+		var cost := absf(way) * 0.25 + from_side * 1.2 + 6.0 * _in_the_way(at, yaw) + 1.5 * _hidden(at, yaw, near)
 		if cost < least:
 			least = cost
 			best = way
 	return best
+
+
+## Whatever stands on the beach close enough to hide a small crab: washing, grass, rocks, trees. Each is a shape and the
+## way from the beach into it.
+func _standing_near(at: Vector3) -> Array:
+	var ground: Transform3D = _on_beach.global_transform
+	var about := AABB(ground * at - Vector3(5.5, 1.0, 5.5), Vector3(11.0, 4.0, 11.0))
+	var out := []
+	for m: MeshInstance3D in _on_beach.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null or not m.is_visible_in_tree() or shell and (m == shell or shell.is_ancestor_of(m)):
+			continue
+		if about.intersects(m.global_transform * m.get_aabb()):
+			var shape := m.mesh.generate_triangle_mesh()
+			if shape:
+				out.append([shape, m.global_transform.affine_inverse() * ground])
+	return out
+
+
+## How much of a small crab here would be hidden from a camera close by on that side, 0 to 4.
+func _hidden(at: Vector3, yaw: float, near: Array) -> int:
+	var eye := at + Vector3(sin(yaw) * 5.0, 1.8, cos(yaw) * 5.0)
+	var across := Vector3(cos(yaw), 0, -sin(yaw)) * 0.35
+	var n := 0
+	for to: Vector3 in [at + Vector3(0, 0.15, 0), at + Vector3(0, 0.6, 0), at + across + Vector3(0, 0.35, 0), at - across + Vector3(0, 0.35, 0)]:
+		for each: Array in near:
+			if not (each[0] as TriangleMesh).intersect_segment(each[1] * eye, each[1] * to).is_empty():
+				n += 1
+				break
+	return n
 
 
 ## How many of the big crab's parts are between this spot on the beach and a camera close by on that side.
@@ -812,7 +849,7 @@ func pet(p: SmallCrabs.Pal) -> void:
 
 
 func _when(at: Variant) -> String:
-	return Guide.in_words((float(at) - game.clock.now()) / 3600.0) if at != null else "soon"
+	return Guide.in_words((float(at) - game.clock.now()) / 3600.0, game.clock.local_hour()) if at != null else "soon"
 
 
 ## The nook, and shells left lying about at home. True if it was one of those.
@@ -977,12 +1014,15 @@ func move_house(shell_uid: int) -> void:
 	var run := _run
 	var n := line.size()
 	var from: Vector3 = game.home.things[shell_uid].position
-	var way := _line_way(Sim.tile_of(game.sim.by_uid(shell_uid)), n)
+	var steps := _line_way(Sim.tile_of(game.sim.by_uid(shell_uid)), n)
 	var spots: Array[Vector3] = [from]
-	for i in n:
-		spots.append(from + way * (0.86 * (i + 1)))
+	var room := AABB(from, Vector3.ZERO)
+	for step: Vector2i in steps:
+		spots.append(spots[-1] + Vector3(step.x, 0, step.y) * 0.86)
+		room = room.expand(spots[-1])
+	var way := (spots[-1] - from).normalized()
 	# Look at the whole line, from the side.
-	game._close_on = (spots[0] + spots[-1]) * 0.5 + Vector3(0, 0.3, 0)
+	game._close_on = room.get_center() + Vector3(0, 0.3, 0)
 	game._close_for = 60.0
 	game.view.zoom = 0.56 + 0.22 * n
 	game.view.turn = _clear_view(game._close_on, way)
@@ -1005,8 +1045,9 @@ func move_house(shell_uid: int) -> void:
 	if run != _run:
 		return
 	for p: SmallCrabs.Pal in line:
-		p.node.position = spots[line.find(p) + 1]
-		p.yaw = atan2(-way.x, -way.z)
+		var at := line.find(p)
+		p.node.position = spots[at + 1]
+		p.yaw = atan2(spots[at].x - spots[at + 1].x, spots[at].z - spots[at + 1].z)
 		p.squash = 0.8
 	await _pause(0.6)
 	if run != _run:
@@ -1130,23 +1171,28 @@ func _slide(p: SmallCrabs.Pal, to: Vector3, secs: float, high: float, run: int) 
 			p.node.position = from.lerp(to, k) + Vector3(0, absf(sin(k * PI * hops)) * high * 0.6, 0), 0.0, 1.0, secs)
 
 
-## Which way the line stretches from the shell: wherever there is most room.
-func _line_way(tile: Vector2i, n: int) -> Vector3:
-	var best := Vector3.RIGHT
-	var most := -1.0
-	for d in PLACES:
-		var room := 0.0
-		for i in range(1, n + 1):
-			var t: Vector2i = tile + d * i
-			if game.sim.terrace_of(t) != game.sim.terrace_of(tile):
-				room -= 2.0
-			elif game.open_at_home(t) and t != game.walker.tile:
-				room += 1.0
-		if d.x != 0:
-			room += 0.2
-		if room > most:
-			most = room
-			best = Vector3(d.x, 0, d.y)
+## The way the line goes from the shell, one step for each crab: wherever there is most room, straight if it can be, and
+## round one corner rather than over the edge of the garden.
+func _line_way(tile: Vector2i, n: int) -> Array[Vector2i]:
+	var best: Array[Vector2i] = []
+	var most := -INF
+	var level: String = game.sim.terrace_of(tile)
+	for d: Vector2i in PLACES:
+		for turn: Vector2i in [d, Vector2i(d.y, d.x), Vector2i(-d.y, -d.x)]:
+			for corner in range(1, n) if turn != d else [n]:
+				var steps: Array[Vector2i] = []
+				var room := 0.2 * absi(d.x) + (1.5 if turn == d else 0.0)
+				var t := tile
+				for i in n:
+					steps.append(d if i < corner else turn)
+					t += steps[-1]
+					if game.sim.terrace_of(t) != level:
+						room -= 10.0
+					elif game.open_at_home(t) and t != game.walker.tile:
+						room += 1.0
+				if room > most:
+					most = room
+					best = steps
 	return best
 
 
