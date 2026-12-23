@@ -231,3 +231,17 @@ func case_nipper_comes_when_there_is_time() -> void:
 	main.hud.close()
 	await until(func() -> bool: return sim.seen("nipper") and main.nipper.body.visible, "he comes once it is closed")
 	await end_talk("what he has to say")
+
+
+## A second peg touched straight after the first was forgotten, and the first was done instead.
+func case_one_peg_after_another() -> void:
+	await open_home(garden([["washing_line", Vector2i(2, 3)]]))
+	var line := thing("washing_line")
+	var peg := func(i: int) -> Vector2: return on_screen(main.home.things[int(line.uid)].global_transform * (ObjectModels.peg(i) - Vector3(0, 0.32, 0)))
+	main.walker.enter(Vector2i(3, 4), main.home.tile_middle, main.open_at_home)
+	await wait(0.3)
+	main.uses.touch(line, peg.call(0))
+	await wait(0.2)
+	main.uses.touch(line, peg.call(1))
+	await wait(2.0)
+	check(Wardrobe.on_line(sim, int(line.uid)).keys() == [1], "it hangs from the peg touched last: %s" % [Wardrobe.on_line(sim, int(line.uid)).keys()])
