@@ -223,6 +223,12 @@ func line_point(on: Vector3) -> Vector3:
 
 func home() -> void:
 	await home_again()
+	# Behind each door is a room (home_indoors_test.gd). With more houses than rooms, the last are only looked into.
+	var rooms := {}
+	for i in range(1, Rooms.MOST + 1):
+		rooms[str(i)] = {"items": [], "plants": [], "terraces": ["room_hut"], "next_uid": 1, "style": 0}
+		sim.state.bag.stored_items.append({"id": "hut", "from_place": "long_sand", "skin": null, "room": i})
+	sim.state.rooms = rooms
 	main.stories.go_in(made("hut"))
 	await until(func() -> bool: return main.stories.inside == int(made("hut").uid) and not main.person.visible, "going into the hut", 40.0)
 	await until(func() -> bool: return main.hud.is_open(), "what to do indoors", 10.0)

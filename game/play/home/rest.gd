@@ -4,7 +4,7 @@ extends HomeSet
 
 ## part: what moves (FurnitureModels.MOVES). idle, push, most: how far it goes by itself, for each touch and at the very
 ## most, in radians. pace: how quickly. fades: how soon it comes to rest once it is left. rolls: the radius of its runners.
-## twist: how much of it is turning rather than tipping. lean: only leans whoever is in it back. pose: see POSES.
+## twist: how much of it is turning rather than tipping. lean: only leans whoever is in it back. pose: how they sit once they have settled.
 const SWAYS := {
 	"rope_swing": {"part": "swing", "idle": 0.15, "push": 0.18, "most": 0.62, "pace": 2.4, "fades": 0.55, "pose": "swing"},
 	"arbour": {"part": "swing", "idle": 0.10, "push": 0.10, "most": 0.34, "pace": 2.3, "fades": 0.6, "pose": "swing"},
@@ -12,8 +12,6 @@ const SWAYS := {
 	"hanging_chair": {"part": "egg", "idle": 0.030, "push": 0.015, "most": 0.045, "pace": 1.6, "fades": 0.5, "twist": 7.0},
 	"deck_chair": {"lean": -0.24, "pose": "recline"},
 }
-## Poses PersonModel can do, of those asked for here. Until one is in this list the pose in SEATS is used instead.
-const POSES := []
 const STILL := 0.004
 const PUFFS := 5
 
@@ -115,7 +113,7 @@ func _sway(uid: int, it: Dictionary, dt: float) -> void:
 	var pivot: Vector3 = seat[0] + Vector3(0, 0.42, 0)
 	var shift := Vector3.ZERO
 	if how.has("lean"):
-		it.amp = move_toward(it.amp, how.lean if settled and not how.pose in POSES else 0.0, dt * 0.9)
+		it.amp = move_toward(it.amp, how.lean if settled and not how.has("pose") else 0.0, dt * 0.9)
 		turn = Basis(Vector3.RIGHT, it.amp)
 	else:
 		var part: Node3D = game.home.part_of(uid, how.part)
@@ -150,10 +148,9 @@ func _sway(uid: int, it: Dictionary, dt: float) -> void:
 	person.rotation = at.basis.get_euler()
 	person.rotation.z = 0.0
 	_lean = person.rotation.x
-	if how.get("pose", "") in POSES and person.action == seat[2]:
+	if how.has("pose") and person.action == seat[2]:
 		person.action = how.pose
-	if "sway" in person:
-		person.set("sway", sin(it.phase) * clampf(it.amp / 0.3, 0.0, 1.0) if how.has("part") else 0.0)
+	person.sway = sin(it.phase) * clampf(it.amp / 0.3, 0.0, 1.0) if how.has("part") else 0.0
 
 
 # --- The bath ---------------------------------------------------------------------------------------------------------
