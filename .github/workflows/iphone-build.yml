@@ -13,6 +13,8 @@ on:
       - '!scripts/test.py'
       - '!scripts/improve-meshes.sh'
       - 'native/**'
+      - 'game/friends/apple.gd'
+      - 'game/backup/backup.gd'
 
 permissions:
   contents: read
@@ -44,9 +46,14 @@ jobs:
         run: scripts/export-ios.sh 1.1
       - name: Compile and check
         run: scripts/archive-ios.sh 1.1 CODE_SIGNING_ALLOWED=NO
+      - name: Run it in a simulator
+        run: scripts/try-in-simulator.sh build/Shellbound.xcarchive/Products/Applications/Shellbound.app
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: iphone-build-logs
-          path: build/*.log
+          path: |
+            build/*.log
+            build/simulator/*.log
+            build/simulator/*.png
           retention-days: 7
