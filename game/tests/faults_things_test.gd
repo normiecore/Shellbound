@@ -238,3 +238,9 @@ func case_things_make_way_for_a_hut() -> void:
 	for plant: Dictionary in sim.state.home.plants:
 		var gap: float = main.home.things[int(plant.uid)].position.distance_to(main.home.rest_of(plant).origin)
 		check(gap < 0.02, "a plant that hopped aside landed where it belongs (%.2f)" % gap)
+	var hut := Sites.standing(sim)
+	check(main.space.can_undo(int(hut.uid)), "it can all be put back")
+	await until(func() -> bool: return main.arrange.tokens.any(func(t: Dictionary) -> bool: return t.kind == "back"), "Put back lies beside the hut", 4.0)
+	main.arrange.put_back()
+	await wait(1.0)
+	check(Sites.standing(sim).is_empty() and sim.state.home.plants.size() == 35 and sim.state.bag.potted.is_empty(), "the hut is gone and every plant is back in the ground")

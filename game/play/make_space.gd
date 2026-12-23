@@ -8,6 +8,7 @@ const LAST := 1.4  ## Metres. A clear place this much further away is still the 
 var game: Node
 var _aside := {}  ## Tiles where something would have to make way.
 var _over: Variant = null
+var _last := {}  ## {uid, was}: the last large thing that others made way for.
 
 
 func _init(main: Node) -> void:
@@ -18,6 +19,7 @@ func _init(main: Node) -> void:
 func begin(job: Dictionary) -> void:
 	_aside = {}
 	_over = null
+	_last = {}
 	if job.plant or job.how not in ["made", "stored"]:
 		return
 	var sim: Sim = game.sim
@@ -57,7 +59,7 @@ func clear(job: Dictionary) -> Dictionary:
 	for thing: Dictionary in MakeSpace.in_the_way(game.sim, job.id, job.tile, job.turn):
 		game.chores.finish_now(int(thing.uid))
 	var out := MakeSpace.clear(game.sim, job.id, job.tile, job.turn, game.clock.now(), game.furniture.put_away)
-	out.was = was
+	out.from = was
 	return out
 
 
@@ -67,12 +69,12 @@ func shuffle(done: Dictionary) -> void:
 	if done.is_empty():
 		return
 	var late := 0.0
-	for uid: int in done.was:
+	for uid: int in done.from:
 		if not game.home.things.has(uid):
 			continue
 		var node: Node3D = game.home.things[uid]
 		var to := node.position
-		var from: Vector3 = done.was[uid]
+		var from: Vector3 = done.from[uid]
 		if from.distance_to(to) < 0.01:
 			continue
 		var t: Tween = game.home.move(uid)
@@ -95,3 +97,32 @@ func shuffle(done: Dictionary) -> void:
 		elif names.size() > 2:
 			said = "%s and %d more" % [names[0], done.stowed.size() - 1]
 		game.hud.say(game.words.space.stowed % said, 5.0)
+
+
+## Things made way for this one, and it can all be put back as it was.
+func keep(done: Dictionary, thing: Dictionary) -> void:
+	_last = {} if done.is_empty() else {"uid": int(thing.uid), "was": done.was}
+
+
+func can_undo(uid: int) -> bool:
+	return _last.get("uid", -1) == uid
+
+
+func undo() -> void:
+	var large: Dictionary = game.sim.by_uid(int(_last.uid))
+	var was: Array = _last.was
+	_last = {}
+	if large.is_empty():
+		return
+	var from := {}
+	for uid: int in game.home.things:
+		from[uid] = game.home.things[uid].position
+	game.chores.finish_now(int(large.uid))
+	game.furniture.put_away(large)
+	MakeSpace.undo(game.sim, large, was, game.clock.now())
+	game.home.refresh()
+	game.hud.bump()
+	game.sound.effect("pick", 0.9, 0.7)
+	for uid: int in from:
+		if game.home.things.has(uid) and from[uid].distance_to(game.home.things[uid].position) > 0.01:
+			game.arrange._hop(uid, from[uid])
