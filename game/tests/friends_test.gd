@@ -19,7 +19,7 @@ func _initialize() -> void:
 	OS.add_logger(ears)
 	for test: String in ["pack", "visit", "gifts_once", "too_many", "drop", "host_goes", "comes_back", "early_words", "other_version", "big_home",
 			"told", "presents", "private", "tidy", "parcels", "together",
-			"nonsense", "floods", "one_host", "a_fifth", "strange_homes", "strange_news", "strange_gifts"]:
+			"nonsense", "floods", "one_host", "a_fifth", "strange_homes", "strange_news", "strange_gifts", "on_its_way"]:
 		phones.clear()
 		wire.clear()
 		cut.clear()
@@ -584,3 +584,29 @@ func test_strange_gifts() -> void:
 	Friends.leave_parcel(sim, {"kind": "gift", "id": "ginger"}, Vector2i(3, 3), Hostile.RUDE, 1766400000.0)
 	check(not Hostile.RUDE in SaveFile.encode(sim.state), "nobody's own words are saved")
 	check(not Friends.is_given_by_hosts({"kind": "stored", "id": "cottage"}) and Friends.is_given_by_hosts({"kind": "stored", "id": "small_feast_table"}), "a host gives only what the game gives")
+
+
+## A present on its way is out of the satchel, is saved, and comes back just as it was if nobody has it.
+func test_on_its_way() -> void:
+	var sim := a_sim()
+	sim.state.bag.gifts["ginger"] = 1
+	sim.state.bag.seeds["pigface"] = 1
+	sim.state.bag.stored_items.append({"id": "small_sandcastle", "from_place": "long_sand", "skin": null, "by": ["n_fern", "n_wren"], "built_utc": 1766400000.0})
+	Kitchen.give_bowl(sim, "pot_luck")
+	for gift: Dictionary in [{"kind": "gift", "id": "ginger"}, {"kind": "seed", "id": "pigface"}, {"kind": "stored", "id": "small_sandcastle"}, {"kind": "dish", "id": "pot_luck"}]:
+		var had := Friends.held(sim, gift)
+		var sent := Friends.send_off(sim, gift)
+		check(not sent.is_empty() and Friends.held(sim, gift) == had - 1, gift.id + " can't be used twice")
+		Friends.settle(sim, sent, false)
+		check(Friends.held(sim, gift) == had and not sim.state.friends.has("on_way"), gift.id + " comes back once")
+		while Friends.held(sim, gift) > 0:
+			Friends.settle(sim, Friends.send_off(sim, gift), true)
+		check(Friends.send_off(sim, gift).is_empty() and not sim.state.friends.has("on_way"), "there is no more of " + gift.id)
+	sim.state.bag.stored_items.append({"id": "small_sandcastle", "from_place": "long_sand", "skin": null, "by": ["n_fern", "n_wren"], "built_utc": 1766400000.0})
+	Friends.send_off(sim, {"kind": "stored", "id": "small_sandcastle"})
+	check(not Party.pack(sim.state).is_empty() and not Friends.for_friends(sim.state).has("friends"), "friends aren't told of it")
+	var again := Sim.new(sim.content)
+	again.resume(SaveFile.decode(SaveFile.encode(sim.state)), 1766400000.0)
+	Friends.bring_all_back(again)
+	Friends.bring_all_back(again)
+	check(again.stored_count("small_sandcastle") == 1 and again.state.bag.stored_items[-1].by == ["n_fern", "n_wren"], "it is there after the game was closed, with the names of its builders")

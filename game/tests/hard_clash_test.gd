@@ -9,7 +9,7 @@ const GUESTS := ["ben", "cat", "dee"]
 
 func _initialize() -> void:
 	await set_up(["ann", "ben", "cat", "dee"])
-	await play([arrive, last_one, no_room, watering, seats, moved_seat, feast, one_hand, circle, shared_pot, late_pot, last_step, on_a_tile, petting])
+	await play([arrive, last_one, no_room, watering, seats, moved_seat, feast, one_hand, circle, shared_pot, late_pot, last_step, on_a_tile, petting, pages])
 	finish("Hard clash test")
 
 
@@ -192,9 +192,11 @@ func watering() -> void:
 	send("ben", Vector2i(0, 0))
 	await settle()
 	away("ben")._water(away("ben").sim.by_uid(uid))
-	var to: Vector2i = Vector2i(6, 6)
-	while not ann.can_plant(to):
-		to.x -= 1
+	var beds: Array = main.hands._places_for({"id": plant.id, "plant": true, "turn": 0, "uid": uid}).filter(func(t: Vector2i) -> bool: return (t - Sim.tile_of(plant)).length() > 2.5)
+	check(not beds.is_empty(), "there is another bed for it")
+	if beds.is_empty():
+		return
+	var to: Vector2i = beds[-1]
 	ann.move_thing(plant, to, 0)
 	main.home.refresh()
 	await until(func() -> bool: return not ann.can_care(plant), "it is watered all the same")
@@ -670,3 +672,56 @@ func on_a_tile() -> void:
 	await wait(2.0)
 	await settle()
 	check(company("dee").people.ben.walker.tile == cat, "Dee sees Ben come to where the table was")
+
+
+# --- Pages --------------------------------------------------------------------------------------------------------
+
+
+## Things go on happening while somebody reads a page or looks in their satchel.
+func pages() -> void:
+	await stand_apart()
+	var ann: Sim = phones.ann.sim
+	var main: Node = phones.ann.main
+	clear_parcels()
+	# Ann is asked whether she means goodnight, and a parcel comes.
+	phones.ben.sim.state.bag.gifts["ginger"] = 1
+	together("ann")._ask_goodnight()
+	together("ben").leave_gift({"kind": "gift", "id": "ginger"}, 0)
+	await until(func() -> bool: return parcels().size() == 1 and together("ben")._giving.is_empty(), "a parcel comes while she reads")
+	check(main.hud.is_open() and main.mode == main.Mode.HOME, "and her page stays open")
+	main.hud.close()
+	# Ben looks for something for the pot, and the fire is carried off with the pot on it.
+	var fire := lit_fire()
+	for p: Phone in phones.values():
+		p.sim.state.bag.gifts.erase("taro")
+		p.sim.state.kitchen.dishes = {}
+	phones.cat.sim.state.bag.gifts["taro"] = 1
+	phones.ben.sim.state.bag.gifts["taro"] = 1
+	together("cat").act({"kind": "food", "id": "taro"})
+	await until(func() -> bool: return main.cooking.pot.size() == 1, "Cat's taro is in")
+	await until(func() -> bool: return away("ben").home.things.has(int(fire.uid)), "Ben sees the fire")
+	together("ben").open_pot(away("ben").sim.by_uid(int(fire.uid)))
+	await until(func() -> bool: return phones.ben.main.hud.cloth.open, "Ben is choosing")
+	main.cooking.start(false)
+	ann.put_away(fire)
+	main.home.refresh()
+	together("ben").act({"kind": "food", "id": "taro"})
+	await until(func() -> bool: return together("ben")._giving.is_empty(), "Ben is answered")
+	check(int(phones.ben.sim.state.bag.gifts.get("taro", 0)) == 1, "with no fire his taro stays with him")
+	await until(func() -> bool: return phones.values().all(func(p: Phone) -> bool: return not p.sim.state.kitchen.dishes.is_empty()), "what was on is served all the same", 30.0)
+	# Ann says goodnight with a present still on its way, a page open at Ben's and Dee looking in her satchel.
+	for who: String in GUESTS:
+		phones[who].sim.state.bag.gifts["ginger"] = 1
+	var before := all_of("gift", "ginger")
+	wire.lag = 1.0
+	together("ben").open_words()
+	together("cat").leave_gift({"kind": "gift", "id": "ginger"}, 0)
+	phones.dee.main.satchel.open()
+	await wait(0.2)
+	together("ann").goodnight()
+	await until(func() -> bool: return GUESTS.all(func(who: String) -> bool: return phones[who].main.mode == phones[who].main.Mode.HOME), "everybody is back at home", 40.0)
+	wire.lag = 0.1
+	check(all_of("gift", "ginger") == before, "nothing was lost or doubled on the way: %d, not %d" % [all_of("gift", "ginger"), before])
+	for who: String in GUESTS:
+		check(not phones[who].main.hud.is_open() and not phones[who].main.hud.cloth.open, "no page of the visit is left open for " + who)
+		check(phones[who].sim.state.friends.get("on_way", []).is_empty(), "and nothing is still on its way for " + who)
