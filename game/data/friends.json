@@ -395,5 +395,23 @@
   "shell_lit_many": "It's warm. {names} were home today.",
   "shell_theirs": "{host}'s half. Yours fits it exactly.",
   "not_found": "Nobody answered. Check the code with your friend, and try again while their home is open."
+ },
+ "answers": {
+  "_": ""
+ },
+ "showing": {
+  "_": ""
+ },
+ "portrait": {
+  "_": ""
+ },
+ "settle": {
+  "_": ""
+ },
+ "sewing": {
+  "_": ""
+ },
+ "touches": {
+  "_": ""
  }
 }
