@@ -9,7 +9,7 @@ const DOCK_AT := 163.0  ## And where it stops.
 const SEA_FLOOR := -4.0
 const SHADE_HALF := 150.0
 
-var _noise := FastNoiseLite.new()
+static var _noise := _make_noise()
 var _look: Look
 var _trees: Array[Transform3D] = []
 
@@ -49,15 +49,25 @@ static func area_at(angle: float) -> String:
 
 func build(look: Look) -> void:
 	_look = look
-	_noise.seed = 11
-	_noise.frequency = 0.02
 	for sector in 10:
 		_build_sector(sector)
 	_look.set_depth_map(_depth_map())
 	_look.set_tree_shade(_tree_shade(), SHADE_HALF)
 
 
+static func _make_noise() -> FastNoiseLite:
+	var noise := FastNoiseLite.new()
+	noise.seed = 11
+	noise.frequency = 0.02
+	return noise
+
+
 func height(x: float, z: float) -> float:
+	return ground(x, z)
+
+
+## Height of the land at a point, measured from the middle of the island. Below 0 is under water.
+static func ground(x: float, z: float) -> float:
 	var r := Vector2(x, z).length()
 	var a := atan2(x, z)
 	var gap := TAU / 5.0
@@ -173,7 +183,7 @@ func _depth_map() -> ImageTexture:
 	return ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_R8, bytes))
 
 
-func _landing_height(x: float, z: float) -> float:
+static func _landing_height(x: float, z: float) -> float:
 	for place: String in Shore.LAYOUTS:
 		var p := landing(place).affine_inverse() * Vector3(x, 0, z)
 		if absf(p.x) < 8.0 and absf(p.z) < 8.0:
