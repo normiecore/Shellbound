@@ -125,15 +125,20 @@ static func draw(rings: Array, glaze: String, bands: Array, how := {}) -> ArrayM
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_TEX_UV2] = extras
 	arrays[Mesh.ARRAY_INDEX] = tris
-	if how.get("marks", false):  # For Look.joined, which takes the brush marks from here: they go round with the clay.
-		var marks := PackedVector2Array()
-		marks.resize(points.size())
-		for i in points.size():
-			marks[i] = Vector2(points[i].x + points[i].y * 0.55, points[i].z + points[i].y * 0.83) * 3.0
-		arrays[Mesh.ARRAY_TEX_UV] = marks
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
+	# The rings left by the fingers, on clay and under glaze alike. They go round with the pot.
+	var on := PackedVector2Array()
+	var made := PackedFloat32Array()
+	on.resize(points.size())
+	made.resize(points.size() * 2)
+	var stuff := Stuffs.number("thrown")
+	var tile := float(Stuffs.at(stuff).tile)
+	var about_wide := 0.5  # The same all the way up, or the rings would lean.
+	for k in points.size():
+		on[k] = Vector2(float(k % (sides + 1)) / sides * roundf(about_wide * TAU * 0.5 / tile), points[k].y / grows / tile)
+		made[k * 2] = stuff
+	arrays[Mesh.ARRAY_TEX_UV] = on
+	arrays[Mesh.ARRAY_CUSTOM0] = made
+	return Better.build(arrays, {})
 
 
 static func _coat(coats: Array, t: float) -> Color:

@@ -54,9 +54,7 @@ static func begun(of: Sim, id: String, part: float) -> ArrayMesh:
 	for i in maxi(1, int(dabs.size() * part)):
 		some.append_array(tris.slice(dabs[i] * 6, dabs[i] * 6 + 6))
 	arrays[Mesh.ARRAY_INDEX] = some
-	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return out
+	return Better.build(arrays, {})
 
 
 static func own_mesh(id: String, own: String) -> ArrayMesh:
@@ -263,9 +261,7 @@ static func _moved(mesh: Mesh, to: Transform3D) -> ArrayMesh:
 	var a := mesh.surface_get_arrays(0)
 	a[Mesh.ARRAY_VERTEX] = to * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
 	a[Mesh.ARRAY_NORMAL] = Transform3D(to.basis, Vector3.ZERO) * (a[Mesh.ARRAY_NORMAL] as PackedVector3Array)
-	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	return out
+	return Better.build(a, {})
 
 
 # --- The loom -----------------------------------------------------------------------------------------------------
@@ -451,4 +447,7 @@ static func _drawn(m: MeshKit, look: Dictionary) -> void:
 	m.normals = a[Mesh.ARRAY_NORMAL]
 	m.colors = a[Mesh.ARRAY_COLOR]
 	m.extras = a[Mesh.ARRAY_TEX_UV2]
+	m.uvs = a[Mesh.ARRAY_TEX_UV]
+	m.stuffs.resize(m.points.size())
+	m.stuffs.fill(Stuffs.number("thrown"))
 	m.indices = a[Mesh.ARRAY_INDEX]

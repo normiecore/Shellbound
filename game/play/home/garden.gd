@@ -92,7 +92,7 @@ func _fly_home(mesh: Mesh, from: Vector3, big := 1.0) -> void:
 
 ## A sound of its own where the game has it, and otherwise one that is near enough.
 func _sound(wanted: String, instead: String, pitch := 1.0) -> void:
-	var there: bool = game.sound.has_method("has") and game.sound.has(wanted)
+	var there: bool = game.sound.has(wanted)
 	game.sound.effect(wanted if there else instead, pitch, 0.8)
 
 

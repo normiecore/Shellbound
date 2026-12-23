@@ -149,6 +149,11 @@ func time() -> float:
 	return _time
 
 
+## Could a tune be played now? Not with music switched off, or while the phone plays somebody's own.
+func can_tune() -> bool:
+	return on and not _others and not _pieces.is_empty()
+
+
 ## For a gramophone: whichever piece was heard longest ago, now, wherever we are.
 func next_tune() -> void:
 	if _others or not on or _pieces.is_empty():

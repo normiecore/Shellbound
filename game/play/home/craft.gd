@@ -80,7 +80,7 @@ func step(dt: float) -> void:
 
 ## A sound that lasts as long as it is asked for, if there is one of that name.
 func _hum(name: String) -> void:
-	if game.sound.has_method("keep") and game.sound.has_method("has") and game.sound.has(name):
+	if game.sound.has(name):
 		game.sound.keep(name)
 
 
@@ -515,7 +515,7 @@ func _weave(dt: float) -> void:
 	game.person.action = "stir" if _rows < 1.0 else ""
 	if _rows >= 1.0:
 		_weaving = false
-		game.sound.effect("pluck" if game.sound.has_method("has") and game.sound.has("pluck") else "note", pow(2.0, [0, 4, 7, 9, 12][clampi(stripes.size() - 1, 0, 4)] / 12.0), 0.4)
+		game.sound.effect("pluck", pow(2.0, [0, 4, 7, 9, 12][clampi(stripes.size() - 1, 0, 4)] / 12.0), 0.4)
 
 
 func _step_back() -> void:

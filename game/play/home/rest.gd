@@ -78,7 +78,7 @@ func _push(uid: int, how: Dictionary) -> void:
 
 ## Plays a sound if the game has it yet, or else one that is nearly it.
 func _hear(wanted: String, instead: String, pitch: float, loud: float) -> void:
-	var there: bool = game.sound.has_method("has") and game.sound.call("has", wanted)
+	var there: bool = game.sound.call("has", wanted)
 	game.sound.effect(wanted if there else instead, pitch, loud)
 
 

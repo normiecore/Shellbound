@@ -560,9 +560,7 @@ static func _moved(mesh: Mesh, by: Transform3D) -> ArrayMesh:
 	for i in n.size():
 		n[i] = (by.basis * n[i]).normalized()
 	a[Mesh.ARRAY_NORMAL] = n
-	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	return out
+	return Better.build(a, {})
 
 
 # --- Bees ---------------------------------------------------------------------------------------------------------------

@@ -12,10 +12,13 @@ class Fuller extends Sound:
 	var going := false
 
 	func has(what: String) -> bool:
-		return what in ["wood", "pluck", "drum", "music_box", "bubble"] or _files.has(what)
+		return what in ["wood", "pluck", "drum", "music_box", "bubble"] or super(what)
 
 	func effect(what: String, _pitch := 1.0, _loud := 1.0) -> void:
 		asked.append(what)
+
+	func can_tune() -> bool:
+		return true
 
 	func next_tune() -> void:
 		going = true
@@ -201,6 +204,7 @@ func beats() -> void:
 
 
 func tunes() -> void:
+	main.sound.others = true  # Somebody's own music is on, so the gramophone has only its own little tunes.
 	put("gramophone", Vector2i(2, 2))
 	put("music_box", Vector2i(4, 4))
 	await settle()
@@ -237,6 +241,7 @@ func tunes() -> void:
 ## The same with more sound in the game: the gramophone plays its music, and each instrument has a voice of its own.
 func fuller() -> void:
 	var usual: Sound = main.sound
+	main.sound.others = false
 	var more := Fuller.new()
 	root.add_child(more)
 	main.sound = more

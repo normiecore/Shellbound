@@ -114,6 +114,9 @@ class NoMusic extends Node:
 	func shimmer(_seconds: float) -> void:
 		pass
 
+	func can_tune() -> bool:
+		return false
+
 	func next_tune() -> void:
 		pass
 
@@ -150,6 +153,10 @@ func keep(what: String, loud := 1.0) -> void:
 		nature.keep(what, loud)
 	else:
 		small.keep(what, loud)
+
+
+func can_tune() -> bool:
+	return music.can_tune()
 
 
 ## For a gramophone: another piece, now; or none. Its name comes a moment after it is asked for.

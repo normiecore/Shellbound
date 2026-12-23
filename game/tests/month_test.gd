@@ -233,9 +233,9 @@ func visit(sim: Sim, now: float, r: RandomNumberGenerator, night: bool) -> void:
 	var want := Guide.next_to_make(sim)
 	if want != "":
 		can.push_front(want)
-	for id: String in can.slice(0, made):
-		if sim.can_make(id) and place(sim, id, now, r, false):
-			pass
+	for id: String in can.slice(0, made + 4):  # With no room for one thing, people make another.
+		if made > 0 and sim.can_make(id) and place(sim, id, now, r, false):
+			made -= 1
 	for item: Dictionary in sim.state.bag.stored_items.duplicate().slice(0, 2):
 		place(sim, item.id, now, r, true)
 	var seeds: Array = sim.state.bag.seeds.keys()
@@ -275,7 +275,8 @@ func ashore(sim: Sim, at: String, now: float, r: RandomNumberGenerator, night: b
 			Berg.take(sim, i, true)
 
 
-## Somewhere there is room. With none, somebody who wants a thing puts away what they have the most of, as people do.
+## Somewhere there is room. With none, somebody who wants a thing puts away what they have the most of, or what has
+## stood there longest, as people do.
 func place(sim: Sim, id: String, now: float, r: RandomNumberGenerator, stored: bool) -> bool:
 	for go in 1 if stored else 4:
 		if sim.state.home.items.size() <= 40:
@@ -290,7 +291,7 @@ func place(sim: Sim, id: String, now: float, r: RandomNumberGenerator, stored: b
 		for item: Dictionary in sim.state.home.items:
 			if most.is_empty() or here_count(sim, item.id) > here_count(sim, most.id):
 				most = item
-		if most.is_empty() or here_count(sim, most.id) < 2:
+		if most.is_empty() or here_count(sim, most.id) < 2 and here_count(sim, id) > 0:  # Something new may take the place of anything.
 			return false
 		sim.put_away(most)
 	return false

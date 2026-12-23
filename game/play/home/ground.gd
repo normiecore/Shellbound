@@ -14,7 +14,7 @@ static func pose(_wanted: String, instead: String) -> String:
 
 ## A sound that may not have been recorded yet, or the nearest there is.
 func _sound(wanted: String, pitch: float, loud: float, instead: String, instead_pitch: float) -> void:
-	var there: bool = game.sound.has_method("has") and game.sound.has(wanted)
+	var there: bool = game.sound.has(wanted)
 	game.sound.effect(wanted if there else instead, pitch if there else instead_pitch, loud)
 
 

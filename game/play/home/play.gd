@@ -135,7 +135,7 @@ func _later(wait: float, sound: String, pitch: float, loud: float) -> void:
 
 ## The voice made for something, or the one that does for it until there is one.
 func _voice(wanted: String, instead: String) -> String:
-	return wanted if game.sound.has_method("has") and game.sound.call("has", wanted) else instead
+	return wanted if game.sound.call("has", wanted) else instead
 
 
 static func _pitch(semitones: float) -> float:
@@ -415,12 +415,12 @@ func _play_on(dt: float) -> void:
 
 ## A piece of the game's own music says its name a moment after it has begun, and can come to its end by itself.
 func _hear_out() -> void:
-	if not _song.named and _song.at > 0.4 and game.sound.has_method("tune_name"):
-		var its_name := str(game.sound.call("tune_name"))
+	if not _song.named and _song.at > 0.4:
+		var its_name: String = game.sound.tune_name()
 		if its_name != "":
 			_song.named = true
 			game.hud.say(its_name.trim_suffix(".") + ".", 3.5)
-	if _song.at > 4.0 and game.sound.has_method("tune_playing") and not game.sound.call("tune_playing"):
+	if _song.at > 4.0 and not game.sound.tune_playing():
 		_song = {}
 
 
@@ -439,9 +439,9 @@ func _next_record(gramophone: Dictionary) -> void:
 		return
 	game.sound.effect("page", 0.7, 0.4)
 	game.sound.effect("tap", 1.1, 0.6)
-	if game.sound.has_method("next_tune") and game.sound.has_method("stop_tune"):  # Music written for the game, rather than these.
+	if game.sound.can_tune():  # Music written for the game, rather than these little ones.
 		_song = {"uid": int(gramophone.uid), "notes": [], "at": 0.0, "until": 600.0, "theirs": true, "named": false}
-		game.sound.call("next_tune")
+		game.sound.next_tune()
 		return
 	_play(gramophone, RECORDS[_record], 2 if _record == 0 else 3, 0.6)
 	say("record_%d" % _record, 3.5)

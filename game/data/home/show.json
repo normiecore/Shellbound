@@ -1,8 +1,10 @@
 {"things": [
 {"id": "name_sign", "name": "Name sign", "cost": {"driftwood": 2}, "tags": ["display"], "after": [{"days": 5}],
- "about": "For somebody with a whole island on their back, a name is easy to lose."},
+ "about": "For somebody with a whole island on their back, a name is easy to lose.",
+ "idea": "We have lived up here for days and nothing says whose back it is. That seems rude."},
 {"id": "crab_statue", "name": "Crab statue", "cost": {"stone": 4}, "tags": ["display"], "after": [{"crab_age": "grand", "n": 1}],
- "about": "Whoever sat for this kept very still. They were asleep."},
+ "about": "Whoever sat for this kept very still. They were asleep.",
+ "idea": "One of the small ones has grown grand. It has started standing sideways on, as if for a statue."},
 {"id": "welcome_sign", "name": "Welcome sign", "cost": {"driftwood": 2}, "tags": ["display"], "day": 2, "after": [{"made": "fence"}],
  "about": "It says what sort of place this is without using any words.",
  "idea": "We've a fence. It ought to say something friendlier than fence."},
