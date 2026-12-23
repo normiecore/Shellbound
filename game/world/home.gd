@@ -394,6 +394,7 @@ func show_animals() -> void:
 					node.get_child(0).get_child(1).visible = false
 			"penguin":
 				node.add_child(BirdModels.penguin(_look))
+		Gather.under(node, _look)
 		animals[id] = node
 	if bartle:
 		bartle.queue_free()
