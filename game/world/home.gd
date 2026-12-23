@@ -279,7 +279,7 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 			for peg: int in hung:
 				var worn := Wardrobe.look_of(hung[peg])
 				_look.put_mesh(ClothesModels.hung(worn.id, worn.dye), node, ObjectModels.peg(peg))
-		for i in Shelf.shows(thing).size():
+		for i in Shelf.shows(thing).size() if not FurnitureModels.has(thing.id) else 0:  # Newer things put up their own.
 			_look.put_mesh(FoodModels.keepsake(thing.shows[i]), node, BuildModels.SHELF[i]).scale = Vector3.ONE * 0.85
 		if thing.get("holds") != null:
 			var held: Dictionary = thing.holds

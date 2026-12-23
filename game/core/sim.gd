@@ -717,6 +717,7 @@ func put_away(item: Dictionary) -> void:
 		return
 	take_held(item)
 	Shelf.clear(self, item)
+	Holds.clear(self, item)
 	Wardrobe.line_put_away(self, int(item.uid))
 	state.home.items.erase(item)
 	var kept := item.duplicate()
@@ -730,7 +731,7 @@ func put_away(item: Dictionary) -> void:
 func is_on(item: Dictionary) -> bool:
 	if item.id == Visits.HALF:
 		return shells_glow
-	return item.get("on", item.id != "fire_ring")
+	return item.get("on", item.id != "fire_ring" and FurnitureModels.fact("STARTS_OFF", item.id) != true)
 
 
 func switch(item: Dictionary) -> bool:
