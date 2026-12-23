@@ -176,7 +176,7 @@ static func surface() -> ArrayMesh:
 ## The inside of the cup below the water: walls in one colour going down to another, and a floor so deep.
 static func bed(id: String) -> ArrayMesh:
 	var about: Array = {
-		"sand": [0.80, Color("5fb3b3"), Color("d9bf8c"), 0.05], "reef": [0.95, Color("4fa6a8"), Color("9fae7e"), 0.07],
+		"sand": [0.80, Color("5fb3b3"), Color("cdbf9c"), 0.05], "reef": [0.95, Color("4fa6a8"), Color("9fae7e"), 0.07],
 		"clear": [1.35, Color("4aa3ab"), Color("1f6f84"), 0.0], "deep": [1.45, Color("2c7f96"), Color("123f66"), 0.0],
 		"night": [1.35, Color("235a7c"), Color("0c2149"), 0.0]}[id]
 	return _keep("bed_" + id, func(m: MeshKit) -> void:
@@ -250,7 +250,7 @@ static func _piece(m: MeshKit, id: String) -> void:
 				return Vector3(0.012 * sin(u * 9.0), a * (0.035 + 0.20 * v), -v * (0.20 + 0.14 * absf(a))),
 				func(_u: float, v: float, _p: Vector3) -> Color: return Color("f2a13c").lerp(Color("c9552f"), v), false, false)
 		"jelly":
-			m.glow = -0.42
+			m.glow = -0.20
 			m.surf(28, 16, func(u: float, v: float) -> Vector3:
 				var a := v * PI * 0.60
 				var r := sin(minf(a, PI * 0.5)) * 0.46 * (1.0 - 0.10 * smoothstep(0.85, 1.0, v))
@@ -264,12 +264,12 @@ static func _piece(m: MeshKit, id: String) -> void:
 				var o := Vector3(cos(a) * 0.17, 0.262, sin(a) * 0.17)
 				m.ball(o, Vector3(0.085, 0.03, 0.085), Color("c766a6"), 10, 5)
 		"jelly_arms":
-			m.glow = -0.42
+			m.glow = -0.20
 			for i in 8:
 				var a := i * TAU / 8.0
 				var o := Vector3(cos(a), 0, sin(a))
 				var deep := -0.62 - 0.22 * (i % 2)
-				m.tube([o * 0.36, o * 0.42 + Vector3(0, deep * 0.4, 0), o * 0.30 + Vector3(0, deep * 0.75, 0), o * 0.40 + Vector3(0, deep, 0)], [0.026, 0.026, 0.022, 0.008], Color("e58fb8"), 5, 10, func(_u: float, v: float) -> float: return v * v * 1.1)
+				m.tube([o * 0.36, o * 0.42 + Vector3(0, deep * 0.4, 0), o * 0.30 + Vector3(0, deep * 0.75, 0), o * 0.40 + Vector3(0, deep, 0)], [0.034, 0.034, 0.030, 0.010], Color("e58fb8"), 5, 10, func(_u: float, v: float) -> float: return v * v * 1.1)
 			for i in 4:
 				var a := i * TAU / 4.0 + 0.4
 				var o := Vector3(cos(a), 0, sin(a))
@@ -291,14 +291,14 @@ static func _piece(m: MeshKit, id: String) -> void:
 				for i in 2:
 					m.tube([Vector3(s * 0.12, 0.0, 0.04 - i * 0.08), Vector3(s * 0.28, 0.06, 0.06 - i * 0.12), Vector3(s * 0.36, -0.12, 0.08 - i * 0.16)], [0.032, 0.03, 0.012], Color("c95b40"), 5, 7)
 		"boat":
-			m.glow = -2.4
+			m.glow = 0.20
 			_paper_boat(m)
 		"boat_light":
 			m.glow = 0.95
-			m.ball(Vector3(0, 0, 0), Vector3(0.095, 0.125, 0.095), Color("ffc65a"), 12, 9)
+			m.ball(Vector3(0, 0, 0), Vector3(0.125, 0.135, 0.125), Color("ffc65a"), 14, 10)
 			m.glow = 0.0
-			m.box(Vector3(0, 0.125, 0), Vector3(0.12, 0.03, 0.12), Color("7a4a35"), Vector3.ZERO, 0.0)
-			m.box(Vector3(0, -0.125, 0), Vector3(0.12, 0.03, 0.12), Color("7a4a35"), Vector3.ZERO, 0.0)
+			m.box(Vector3(0, 0.135, 0), Vector3(0.12, 0.035, 0.12), Color("7a4a35"), Vector3.ZERO, 0.0)
+			m.box(Vector3(0, -0.135, 0), Vector3(0.12, 0.035, 0.12), Color("7a4a35"), Vector3.ZERO, 0.0)
 		"ship":
 			_ship(m)
 		"cloud":
@@ -330,11 +330,11 @@ static func _piece(m: MeshKit, id: String) -> void:
 			_seahorse(m)
 		"weed":
 			for i in 4:
-				var x: float = [0.0, 0.22, -0.20, 0.10][i]
+				var x: float = [0.0, 0.42, -0.38, 0.24][i]
 				var z: float = [0.0, -0.12, -0.10, 0.16][i]
-				var top: float = [0.62, 0.05, -0.12, -0.30][i]
+				var top: float = [0.55, 0.02, -0.10, -0.22][i]
 				m.surf(6, 18, func(u: float, v: float) -> Vector3:
-					var w := (0.075 if i == 0 else 0.095) * (0.75 + 0.25 * sin(v * 20.0)) * (1.0 - smoothstep(0.80, 1.0, v) * 0.9)
+					var w := (0.09 if i == 0 else 0.13) * (0.75 + 0.25 * sin(v * 20.0)) * (1.0 - smoothstep(0.80, 1.0, v) * 0.9)
 					return Vector3(x + 0.07 * sin(v * 5.0 + i) + (u - 0.5) * 2.0 * w, lerpf(-1.4, top, v), z + 0.03 * sin(u * PI) + 0.05 * cos(v * 4.0 + i)),
 					func(u: float, v: float, _p: Vector3) -> Color: return Color("3f7f4a").lerp(Color("a8bf55"), v * 0.8).lerp(Color("d8d47a"), smoothstep(0.16, 0.06, absf(u - 0.5)) * 0.5), false, false, func(_u: float, v: float) -> float: return maxf(0.0, v - 0.4) * 0.5)
 		"octopus":
@@ -353,20 +353,20 @@ static func _piece(m: MeshKit, id: String) -> void:
 static func _paper_boat(m: MeshKit) -> void:
 	var paper := Color("fff8e6")
 	var fold := Color("e9dcc0")
-	var bow := Vector3(0, 0.27, 0.62)
-	var stern := Vector3(0, 0.27, -0.62)
-	var top := Vector3(0, 0.50, 0)
+	var bow := Vector3(0, 0.40, 0.66)
+	var stern := Vector3(0, 0.40, -0.66)
+	var top := Vector3(0, 0.78, 0)
 	for s: float in [-1.0, 1.0]:
 		var low := Vector3(s * 0.10, -0.10, 0)
-		var side := Vector3(s * 0.31, 0.17, 0)
+		var side := Vector3(s * 0.33, 0.20, 0)
 		var f := Vector3(s * 0.05, -0.09, 0.34)
 		var b := Vector3(s * 0.05, -0.09, -0.34)
 		for each: Array in [[f, low, side, bow, paper], [low, b, stern, side, fold.lerp(paper, 0.5)], [Vector3(0, -0.10, 0.34), f, bow, bow, paper], [b, Vector3(0, -0.10, -0.34), stern, stern, fold]]:
 			_leaf(m, each[0], each[1], each[2], each[3], each[4], Vector3(s, 0.1, 0))
-		_leaf(m, Vector3(s * 0.13, 0.05, 0.24), Vector3(s * 0.13, 0.05, -0.24), top, top, paper if s > 0.0 else fold, Vector3(s, 0.3, 0))
+		_leaf(m, Vector3(s * 0.13, 0.05, 0.30), Vector3(s * 0.13, 0.05, -0.30), top, top, paper if s > 0.0 else fold, Vector3(s, 0.3, 0))
 	# A blue pencil line along the edge: somebody's letter, once.
 	for s: float in [-1.0, 1.0]:
-		m.tube([Vector3(s * 0.02, 0.265, 0.60), Vector3(s * 0.31, 0.165, 0), Vector3(s * 0.02, 0.265, -0.60)], [0.017, 0.017, 0.017], Color("5a86a8"), 5, 8)
+		m.tube([Vector3(s * 0.02, 0.39, 0.64), Vector3(s * 0.33, 0.20, 0), Vector3(s * 0.02, 0.39, -0.64)], [0.017, 0.017, 0.017], Color("5a86a8"), 5, 8)
 
 
 ## A flat piece of paper with some thickness.
@@ -417,9 +417,9 @@ static func _octopus(m: MeshKit) -> void:
 	for i in 8:
 		var a := (i + 0.5) * TAU / 8.0
 		var o := Vector3(sin(a), 0, cos(a))
-		var side := Vector3(cos(a), 0, -sin(a)) * (1.0 if i % 2 else -1.0)
-		m.tube([o * 0.12 + Vector3(0, 0.08, 0), o * 0.34 + Vector3(0, 0.05, 0), o * 0.58 + side * 0.06 + Vector3(0, -0.02, 0), o * 0.72 + side * 0.20 + Vector3(0, 0.02, 0), o * 0.64 + side * 0.32 + Vector3(0, 0.03, 0)],
-				[0.105, 0.085, 0.062, 0.042, 0.016], Color.WHITE, 9, 18)
+		var side := Vector3(cos(a), 0, -sin(a))
+		m.tube([o * 0.12 + Vector3(0, 0.08, 0), o * 0.34 + Vector3(0, 0.05, 0) - side * 0.03, o * 0.56 - side * 0.05 + Vector3(0, -0.02, 0), o * 0.76 + side * 0.03 + Vector3(0, 0.0, 0), o * 0.78 + side * 0.17 + Vector3(0, 0.05, 0), o * 0.67 + side * 0.17 + Vector3(0, 0.07, 0)],
+				[0.110, 0.092, 0.070, 0.052, 0.036, 0.016], Color.WHITE, 9, 22)
 
 
 ## Its eyes keep their own colours.

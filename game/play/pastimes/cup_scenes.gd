@@ -114,7 +114,7 @@ class Shrimps extends Tiny:
 		water({"tint": Vector3(0.20, 0.62, 0.62), "cover": 0.13})
 		for i in 2:
 			var body := add("shrimp", self, Vector3(-0.35 + i * 0.75, -0.42, 0.15 - i * 0.35))
-			body.scale = Vector3.ONE * (1.05 - 0.16 * i)
+			body.scale = Vector3.ONE * (1.55 - 0.22 * i)
 			body.rotation.y = 0.9 - i * 2.2
 			all.append({"node": body, "from": body.position, "to": body.position, "t": 9.0, "wait": 1.0 + i, "goal": body.position})
 
@@ -183,7 +183,7 @@ class Fish extends Tiny:
 		add("fish", body)
 		tail = add("fish_tail", body, Vector3(0, 0.0, -0.31))
 		body.position = Vector3(0.6, -0.26, 0.3)
-		body.scale = Vector3.ONE * 1.35
+		body.scale = Vector3.ONE * 1.85
 
 	func live(dt: float) -> void:
 		var goal := Vector3(sin(time * 0.42) * 0.95, -0.30 + 0.08 * sin(time * 0.9), cos(time * 0.31 + 1.0) * 0.85)
@@ -222,7 +222,7 @@ class Hermit extends Tiny:
 		water({"tint": Vector3(0.20, 0.62, 0.62), "cover": 0.12})
 		add_child(body)
 		body.position = Vector3(-0.3, -0.60, 0.1)
-		body.scale = Vector3.ONE * 1.25
+		body.scale = Vector3.ONE * 1.8
 		add("pea_shell", body)
 		crab = add("pea_crab", body)
 
@@ -271,7 +271,7 @@ class SeaHorse extends Tiny:
 		weed = add("weed", self, Vector3(0.05, 0.42, -0.30))
 		add_child(body)
 		var horse := add("seahorse", body, Vector3(0, 0.30, -0.27))
-		horse.scale = Vector3.ONE * 1.32
+		horse.scale = Vector3.ONE * 1.75
 		body.position = Vector3(0.05, -0.32, -0.30)
 
 	func live(dt: float) -> void:
@@ -423,7 +423,7 @@ class School extends Tiny:
 		var heading := Vector3(cos(time * 0.55) * 0.42, 0, cos(time * 0.83 + 1.0) * 0.52)
 		for i in COUNT:
 			var a := i * 2.4
-			var own := Vector3(cos(a), 0, sin(a)) * 0.135 * sqrt(i + 0.6) * 1.25
+			var own := Vector3(cos(a), 0, sin(a)) * 0.135 * sqrt(i + 0.6) * 1.5
 			var want := (inside(lead + own, 1.32) - at[i]) * 1.9 + heading * 0.6
 			if touching():
 				var off := flat(at[i] - finger)
@@ -431,14 +431,14 @@ class School extends Tiny:
 			for j in COUNT:
 				if j != i:
 					var off := at[i] - at[j]
-					if off.length_squared() < 0.045:
+					if off.length_squared() < 0.06:
 						want += off.normalized() * 0.5
 			go[i] = go[i].lerp(want.limit_length(2.6), near(6.0, dt))
 			at[i] = inside(at[i] + go[i] * dt, 1.38)
 			yaw[i] = lerp_angle(yaw[i], atan2(go[i].x, go[i].z), near(9.0, dt))
 			var deep := -0.24 - 0.05 * (i % 4) + 0.03 * sin(time + i)
 			var wag := 0.16 * sin(time * (9.0 + go[i].length() * 5.0) + i)
-			many.multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.UP, yaw[i] + wag).scaled(Vector3.ONE * (1.35 + 0.1 * (i % 3))), at[i] + Vector3(0, deep, 0)))
+			many.multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.UP, yaw[i] + wag).scaled(Vector3.ONE * (1.65 + 0.12 * (i % 3))), at[i] + Vector3(0, deep, 0)))
 
 
 ## As long as a bean. It comes up, blows, and goes down again to think about it.
@@ -460,12 +460,12 @@ class Whale extends Tiny:
 		tail = add("whale_tail", body, Vector3(0, 0.10, -0.56))
 		spout = add("spout", body, Vector3(0, 0.27, 0.17))
 		spout.visible = false
-		body.scale = Vector3.ONE * 1.12
+		body.scale = Vector3.ONE * 1.5
 
 	func live(dt: float) -> void:
 		blow += dt
 		wait -= dt
-		if pressed and gap(body.position) < 1.0 and blow > 1.6:
+		if pressed and blow > 1.6:
 			wait = 0.0
 		if wait <= 0.0 and blow > 1.6:
 			blow = 0.0
@@ -507,8 +507,9 @@ class Storm extends Tiny:
 		bed("deep")
 		water({"cover": 0.95, "storm": 1.0})
 		ship = add("ship", self, at, true)
-		ship.scale = Vector3.ONE * 1.25
+		ship.scale = Vector3.ONE * 1.75
 		cloud = add("cloud", self, Vector3(0.1, 1.35, -1.05), true)
+		cloud.scale = Vector3.ONE * 1.3
 
 	func live(dt: float) -> void:
 		if touching():
@@ -523,17 +524,17 @@ class Storm extends Tiny:
 		at = inside(at, 0.62)
 		var p: Vector2 = Vector2(at.x, at.z) * CupModels.SMALL
 		var now: float = cup.now
-		var h := CupScenes.swell(p, now) * 0.19 * amount
+		var h := CupScenes.swell(p, now) * 0.26 * amount
 		var e := 0.018
-		var slope := Vector2(CupScenes.swell(p + Vector2(e, 0), now) - CupScenes.swell(p - Vector2(e, 0), now), CupScenes.swell(p + Vector2(0, e), now) - CupScenes.swell(p - Vector2(0, e), now)) * 0.019 * amount / (2.0 * e)
+		var slope := Vector2(CupScenes.swell(p + Vector2(e, 0), now) - CupScenes.swell(p - Vector2(e, 0), now), CupScenes.swell(p + Vector2(0, e), now) - CupScenes.swell(p - Vector2(0, e), now)) * 0.026 * amount / (2.0 * e)
 		ship.position = ship.position.lerp(Vector3(at.x, h + 0.02, at.z), near(14.0, dt))
 		var heel := Basis(Quaternion(Vector3.UP, Vector3(-slope.x * 1.1, 1.0, -slope.y * 1.1).normalized()))
 		far = lerpf(far, 0.5 + 0.35 * sin(time * 0.2), near(1.0, dt))
-		ship.basis = (ship.basis.orthonormalized().slerp(heel * Basis(Vector3.UP, far), near(9.0, dt))).scaled(Vector3.ONE * 1.25)
+		ship.basis = (ship.basis.orthonormalized().slerp(heel * Basis(Vector3.UP, far), near(9.0, dt))).scaled(Vector3.ONE * 1.75)
 		# The cloud goes off beyond the rim, smaller and smaller, and comes back with the wind.
 		var gone := 1.0 - smoothstep(0.05, 0.75, wild)
 		cloud.position = Vector3(0.10 + 0.10 * sin(time * 0.4) - 1.9 * gone, 1.35 + 0.05 * sin(time * 0.9) + 0.8 * gone, -1.05 - 1.2 * gone)
-		cloud.scale = Vector3.ONE * maxf(0.02, 1.0 - gone * 1.02)
+		cloud.scale = Vector3.ONE * maxf(0.02, 1.3 - gone * 1.32)
 		cloud.visible = gone < 0.97
 
 
@@ -577,7 +578,7 @@ class Jelly extends Tiny:
 			speed.y = maxf(speed.y, 0.0)
 		bell.scale = Vector3(1.0 - 0.20 * squeeze, 1.0 + 0.22 * squeeze, 1.0 - 0.20 * squeeze)
 		arms.scale = Vector3(1.0 - 0.28 * squeeze, 1.0 + 0.12 * squeeze, 1.0 - 0.28 * squeeze)
-		body.rotation = Vector3(clampf(speed.z * 0.7, -0.35, 0.35), body.rotation.y + dt * 0.08, clampf(-speed.x * 0.7, -0.35, 0.35))
+		body.rotation = Vector3(-0.55 + clampf(speed.z * 0.7, -0.35, 0.35), body.rotation.y + dt * 0.08, clampf(-speed.x * 0.7, -0.35, 0.35))
 		if pressed:
 			ring(finger, 0.7)
 
@@ -596,7 +597,7 @@ class Boat extends Tiny:
 		water({"tint": Vector3(0.10, 0.28, 0.46), "cover": 0.42})
 		add_child(body)
 		add("boat", body)
-		light = add("boat_light", body, Vector3(0, 0.50, 0.30))
+		light = add("boat_light", body, Vector3(0, 0.52, 0.36))
 		body.scale = Vector3.ONE * 1.35
 		body.rotation.y = 0.8
 
@@ -646,7 +647,7 @@ class TinyHome extends Tiny:
 		add_child(body)
 		add("home_crab", body, Vector3.ZERO, true)
 		legs = add("home_legs", body)
-		body.scale = Vector3.ONE * 1.42
+		body.scale = Vector3.ONE * 1.55
 		body.position = Vector3(0, 0.02, -0.05)
 		body.rotation.y = -0.35
 
@@ -661,7 +662,7 @@ class TinyHome extends Tiny:
 		var walks := 1.0 - ducks
 		ends += dt * walks
 		body.position = Vector3(0.10 * sin(ends * 0.25), 0.03 + 0.018 * sin(ends * 2.6) - 0.12 * ducks, -0.05 + 0.08 * cos(ends * 0.2))
-		body.rotation = Vector3(0.02 * sin(ends * 1.3), -0.35 + 0.22 * sin(ends * 0.16), 0.025 * sin(ends * 1.3 + 1.0))
+		body.rotation = Vector3(0.02 * sin(ends * 1.3), -0.62 + 0.22 * sin(ends * 0.16), 0.025 * sin(ends * 1.3 + 1.0))
 		legs.rotation.y = 0.07 * sin(ends * 2.6)
 		legs.rotation.z = 0.05 * sin(ends * 1.3)
 		if fmod(ends, 2.4) < dt and walks > 0.9:

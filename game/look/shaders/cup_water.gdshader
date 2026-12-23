@@ -37,7 +37,7 @@ float swell(vec2 p) {  // The same sum is in play/pastimes/cup_scenes.gd, so tha
 
 void vertex() {
 	here = VERTEX;
-	VERTEX.y += swell(VERTEX.xz) * storm * 0.019;
+	VERTEX.y += swell(VERTEX.xz) * storm * 0.026;
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	turn = mat3(MODEL_MATRIX);
 }
@@ -64,7 +64,7 @@ void fragment() {
 	}
 	if (storm > 0.0) {
 		float e = 0.003;
-		g += vec2(swell(p + vec2(e, 0.0)) - swell(p - vec2(e, 0.0)), swell(p + vec2(0.0, e)) - swell(p - vec2(0.0, e))) / (2.0 * e) * 0.019 * storm;
+		g += vec2(swell(p + vec2(e, 0.0)) - swell(p - vec2(e, 0.0)), swell(p + vec2(0.0, e)) - swell(p - vec2(0.0, e))) / (2.0 * e) * 0.026 * storm;
 	}
 	vec3 n = normalize(turn * vec3(-g.x, 1.0, -g.y));
 	vec3 v = normalize(CAMERA_POSITION_WORLD - world_pos);
@@ -76,11 +76,31 @@ void fragment() {
 		vec2 q = p + g * 0.05 * (1.0 + broken * 3.0);
 		vec3 s = mix(lin(g_horizon), lin(g_top) * 0.9, smoothstep(-0.16, 0.15, -q.y));
 		s = mix(s, s * vec3(0.55, 0.78, 1.05), 0.45 * (1.0 - g_night));
-		vec4 c = texture(brush, q * 1.7 + vec2(now * 0.006, 0.31));
-		vec4 c2 = texture(brush, q * 5.0 + vec2(now * 0.009, 0.0));
-		float puff = c.a + (c2.b - 0.5) * 0.34;
-		s = mix(s, lin(g_cloud) * 0.86, smoothstep(0.50, 0.53, puff));
-		s = mix(s, lin(g_cloud) * 1.10, smoothstep(0.58, 0.61, puff));
+		s = mix(s, lin(vec3(0.36, 0.60, 0.74)) * lit, 0.42 * (1.0 - g_night));
+		// Three round clouds and a small one, each a handful of puffs, going over together.
+		for (int i = 0; i < 4; i++) {
+			vec4 one = vec4[4](vec4(0.02, -0.075, 1.0, 0.0), vec4(0.235, 0.035, 0.80, 2.0), vec4(-0.20, 0.075, 0.70, 4.0), vec4(0.10, 0.125, 0.45, 1.0))[i];
+			vec2 to = q - one.xy;
+			to.x = mod(to.x - now * 0.0035 * (0.8 + 0.3 * one.z) + 0.27, 0.54) - 0.27;
+			float near = 9.0;
+			float under = 9.0;
+			for (int k = 0; k < 5; k++) {
+				vec3 puff = vec3[5](vec3(0.0, -0.006, 0.030), vec3(0.030, 0.002, 0.022), vec3(-0.031, 0.003, 0.021), vec3(0.053, 0.009, 0.013), vec3(-0.052, 0.010, 0.012))[k];
+				puff.xy += vec2(sin(one.w + float(k) * 2.0), cos(one.w * 1.7 + float(k))) * 0.004;
+				float d = (length(to / one.z - puff.xy) - puff.z);
+				near = min(near, d);
+				under = min(under, length(to / one.z - puff.xy + vec2(0.005, 0.009)) - puff.z * 0.92);
+			}
+			near = max(near, to.y / one.z - 0.016);
+			float on = smoothstep(0.0012, -0.0012, near);
+			s = mix(s, lin(g_cloud) * vec3(0.72, 0.76, 0.86), on);
+			s = mix(s, lin(g_cloud) * 1.12 + 0.03, on * smoothstep(0.0012, -0.0012, under));
+		}
+		// And a gull, on its way somewhere.
+		vec2 b = q - vec2(mod(now * 0.021, 0.62) - 0.31, -0.02 + 0.035 * sin(now * 0.13));
+		float flap = 0.35 + 0.30 * sin(now * 4.0) * smoothstep(-0.2, 0.4, sin(now * 0.7));
+		float wing = abs(b.y + 0.007 - (0.016 * flap) * (1.0 - pow(abs(abs(b.x) - 0.011) / 0.011, 2.0)) * -1.0);
+		s = mix(s, lin(vec3(0.20, 0.24, 0.32)), smoothstep(0.0026, 0.0014, wing) * smoothstep(0.022, 0.020, abs(b.x)));
 		col = mix(col, s * mix(1.0, 0.8, g_night), sky);
 		a = mix(a, 0.93, sky);
 	}
@@ -106,15 +126,21 @@ void fragment() {
 		col = mix(col, s, moon);
 		a = mix(a, 0.96, moon);
 	}
-	float glint = smoothstep(0.80, 0.86, texture(brush, p * 3.1 + g * 0.6 + vec2(now * 0.02, now * -0.013)).b + g.x * 1.6);
+	// Two curved windows of light near the far side, as on glaze. They waver when the water does.
+	vec2 lay = p + g * 0.10;
+	float round_ = length(lay);
+	float at = atan(lay.x, -lay.y);
+	float glint = smoothstep(0.0045, 0.0030, abs(round_ - 0.158)) * smoothstep(0.34, 0.30, abs(at + 0.62)) + smoothstep(0.0032, 0.0020, abs(round_ - 0.147)) * smoothstep(0.13, 0.10, abs(at + 0.52)) * 0.8;
 	float mirror = 0.10 + 0.85 * pow(k, 3.0);
 	col = mix(col, above, mirror * (1.0 - moon));
 	a = max(a, mirror * 0.7);
 	if (storm > 0.0) {
 		float h = swell(p);
-		vec3 s = mix(vec3(0.012, 0.055, 0.095), vec3(0.055, 0.21, 0.25), smoothstep(-0.7, 0.8, h)) * (lit * 0.9 + 0.12);
-		float crest = smoothstep(0.52, 0.60, h * 0.75 + texture(brush, p * 4.0 + vec2(now * 0.05, 0.0)).b * 0.42);
-		s = mix(s, vec3(0.80, 0.90, 0.90) * (lit * 0.8 + 0.12), crest * smoothstep(0.25, 0.75, storm));
+		float ragged = h + 0.05 * sin(p.x * 160.0 + now * 2.0) + 0.05 * sin(p.y * 190.0 - now * 3.0 + p.x * 60.0);
+		vec3 s = mix(vec3(0.010, 0.050, 0.090), vec3(0.030, 0.135, 0.180), smoothstep(-0.30, -0.24, ragged));
+		s = mix(s, vec3(0.075, 0.27, 0.30), smoothstep(0.22, 0.28, ragged)) * (lit * 0.9 + 0.12);
+		float crest = smoothstep(0.60, 0.64, ragged) + 0.7 * smoothstep(0.045, 0.030, abs(ragged - 0.42)) * smoothstep(0.2, 0.6, sin(p.x * 50.0 + p.y * 40.0));
+		s = mix(s, vec3(0.80, 0.90, 0.90) * (lit * 0.8 + 0.12), clamp(crest, 0.0, 1.0) * smoothstep(0.25, 0.75, storm));
 		float calm = 1.0 - smoothstep(0.0, 0.5, storm);
 		col = mix(s, mix(vec3(0.03, 0.22, 0.27) * (lit + 0.1), above, 0.25), calm);
 		a = 0.96;
@@ -124,7 +150,7 @@ void fragment() {
 		for (int i = 0; i < 12; i++) {
 			if (stirs[i].w <= 0.0) continue;
 			vec2 to = p - stirs[i].xy;
-			wake = max(wake, exp(-dot(to, to) * mix(900.0, 330.0, min(stirs[i].z * 0.5, 1.0))) * exp(-stirs[i].z * 0.55) * stirs[i].w);
+			wake = max(wake, exp(-dot(to, to) * mix(520.0, 170.0, min(stirs[i].z * 0.5, 1.0))) * exp(-stirs[i].z * 0.42) * stirs[i].w);
 		}
 		vec3 s = mix(vec3(0.004, 0.016, 0.045), vec3(0.0, 0.17, 0.30), wake * 0.85);
 		for (int i = 0; i < 3; i++) {
@@ -159,7 +185,7 @@ void fragment() {
 	col = mix(col, col * 0.5, shade * 0.8);
 	a = max(a, shade * 0.35);
 	float edge = smoothstep(wide - 0.0075, wide - 0.0050, r + g.x * 0.03);
-	float white = max(max(line, glint * 0.75 * (1.0 - moon) * (1.0 - sky * 0.6) * (1.0 - 0.6 * g_night) * (1.0 - storm)), edge * 0.62);
+	float white = max(max(line, glint * 0.62 * (1.0 - 0.7 * moon) * (1.0 - 0.5 * g_night) * (1.0 - storm) * (1.0 - 0.5 * sparks)), edge * 0.62);
 	col = mix(col, pale, white);
 	a = max(a, white * 0.92);
 	col = clamp(col, 0.0, 1.0);

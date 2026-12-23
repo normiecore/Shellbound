@@ -10,6 +10,8 @@ const HANGS := 9.62  ## Height of the cup's foot when it is drawn up.
 const AFLOAT := -0.13  ## The same in the water, in the world.
 const FASTEST := 0.30  ## Of the whole way, each second.
 const PULL := 330.0  ## Points a thumb slides for the whole way down.
+const VIEW := 0.0  ## Where the player looks into the cup from: along the edge, with the garden on one side and the sea on the other.
+const TURNED := 0.45  ## The handle is towards the garden.
 const HELLO := 60.0  ## After this long the first touch only says hello.
 const NIPPER := "There's a cup on a string at the edge, out over the sea. Same set as my hat. Let it down some time. Somebody always gets in."
 const FIRST := "Let it down as far as it goes. The sea does the rest."
@@ -114,6 +116,7 @@ func _make() -> void:
 	game.look.put_mesh(CupModels.cup(), _cup)
 	_in = Node3D.new()
 	_in.position.y = CupModels.WATER
+	_in.rotation.y = VIEW - TURNED  # So that +z in there is towards whoever looks in.
 	_cup.add_child(_in)
 	var top := MeshInstance3D.new()
 	top.mesh = CupModels.surface()
@@ -333,7 +336,7 @@ func _look_out() -> void:
 
 ## Down into the cup at a slant, with the garden or the sea behind it, whichever is there.
 func _look_in() -> void:
-	look_from = {"at": _look_point, "yaw": -0.42, "pitch": 0.98, "distance": 1.95, "fov": 36.0, "lift": 0.0}
+	look_from = {"at": _look_point, "yaw": VIEW, "pitch": 0.94, "distance": 1.66, "fov": 36.0, "lift": 0.0}
 
 
 func _look_wants() -> Vector3:
@@ -445,7 +448,7 @@ func _set_out() -> void:
 
 ## Where the cup stands to be looked into. Its handle is towards the garden.
 func _standing() -> Transform3D:
-	return Transform3D(Basis(Vector3.UP, 0.62).scaled(Vector3.ONE * CupModels.SMALL), FOOT + CupModels.STAND + Vector3(0, 0.004, 0))
+	return Transform3D(Basis(Vector3.UP, TURNED).scaled(Vector3.ONE * CupModels.SMALL), FOOT + CupModels.STAND + Vector3(0, 0.004, 0))
 
 
 func _set_down(dt: float) -> void:

@@ -10,6 +10,8 @@ func play() -> void:
 		await rules()
 	if wants("tour") and pictures != "":
 		await tour()
+	if wants("views") and pictures != "":
+		await views()
 	if wants("scenes") and pictures != "":
 		await scenes(OS.get_environment("WHICH").split(",") if OS.has_environment("WHICH") else PackedStringArray(CupScenes.ALL.keys()))
 
@@ -263,6 +265,36 @@ func tour() -> void:
 	await wait(1.4)
 	await picture("tipping")
 	await until(func() -> bool: return cup.stage == cup.ROD, "it hangs empty again")
+
+
+## The same moment from several sides, to choose from.
+func views() -> void:
+	light("day")
+	cup.start()
+	await wait(3.0)
+	for v: Array in [[-2.75, 0.18, 7.6], [-2.35, 0.18, 7.6], [2.9, 0.25, 7.6], [0.35, 0.25, 7.6]]:
+		cup.look_from = {"at": cup._look_point, "yaw": v[0], "pitch": v[1], "distance": v[2], "fov": 50.0, "lift": 0.0}
+		await process_frame
+		main.view.cut()
+		await process_frame
+		await picture("up_%.2f" % v[0])
+	cup._send(true)
+	await quickly(func() -> bool: return cup.low == 1.0, "down")
+	await wait(1.0)
+	for v: Array in [[-2.3, 0.3, 7.6], [-1.95, 0.35, 7.6], [-1.57, 0.6, 7.6], [-2.5, 0.75, 6.5]]:
+		cup.look_from = {"at": cup._look_point, "yaw": v[0], "pitch": v[1], "distance": v[2], "fov": 50.0, "lift": 0.0}
+		await process_frame
+		main.view.cut()
+		await process_frame
+		await picture("down_%.2f" % v[0])
+	look_at_scene("shrimps")
+	await wait(0.5)
+	for v: Array in [[0.0, 0.94, 1.66], [0.35, 0.86, 1.66], [-0.2, 0.86, 1.66], [2.8, 0.9, 1.66]]:
+		cup.look_from = {"at": cup._look_point, "yaw": v[0], "pitch": v[1], "distance": v[2], "fov": 36.0, "lift": 0.0}
+		await process_frame
+		main.view.cut()
+		await process_frame
+		await picture("in_%.2f" % v[0])
 
 
 ## One picture of each with nobody touching it, and one with a finger in it.
