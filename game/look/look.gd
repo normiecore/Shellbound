@@ -40,7 +40,7 @@ var heat := 0  ## How hot the phone says it is, 0 to 3. Two steps up from normal
 var _slow := 0.0
 var chill := 0.0  ## 1 when an iceberg is near and the light turns cool.
 var _settle := 6.0
-var _sky := MeshInstance3D.new()
+var _sky := SkyDome.new()
 var _sea := MeshInstance3D.new()
 var _page := ColorRect.new()
 var _whale_paint: ShaderMaterial
@@ -61,24 +61,14 @@ func _ready() -> void:
 	_whale_paint = paint.duplicate()
 	_whale_paint.set_shader_parameter("bend", 0.55)
 
-	var sky_paint := ShaderMaterial.new()
-	sky_paint.shader = load("res://look/shaders/sky.gdshader")
-	sky_paint.set_shader_parameter("brush", brush)
-	sky_paint.render_priority = 100  # Last of the solid things, so it is only painted where nothing covers it.
-	var dome := SphereMesh.new()
-	dome.radius = 900
-	dome.height = 1800
-	dome.radial_segments = 48
-	dome.rings = 24
-	_sky.mesh = dome
-	_sky.material_override = sky_paint
+	_sky.build(brush)
+	add_child(_sky)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(1600, 1600)
 	_sea.mesh = plane
 	_sea.material_override = water
-	for node: MeshInstance3D in [_sky, _sea]:
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(node)
+	_sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_sea)
 
 	_sun.shadow_enabled = true
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -270,7 +260,10 @@ func light_scene(hour: float, camera: Camera3D, focus_distance: float, yaw: floa
 	var dark := night > 0.5
 	var sun_yaw := yaw + PI + (-0.10 if dark else lerpf(-0.9, 0.5, day))
 	var sun_height := 0.30 if dark else 0.14 + 0.75 * sin(day * PI)
-	RenderingServer.global_shader_parameter_set("g_sun", _direction(sun_yaw, sun_height))
+	# One goes down behind the sea before the other comes up, so the disc never jumps across the sky.
+	var disc := _direction(sun_yaw, lerpf(-0.14, sun_height, smoothstep(0.5, 0.95, night) if dark else smoothstep(0.5, 0.05, night)))
+	RenderingServer.global_shader_parameter_set("g_sun", disc)
+	_sky.paint(HOURS[i][1], HOURS[i + 1][1], k, disc, dark, chill)
 	# From one side all day, a little further behind things in the morning. Light from behind the camera would hide
 	# every shadow behind the thing that casts it, and then nothing seems to stand on the ground.
 	var key := _direction(yaw + (-1.1 if dark else lerpf(1.9, 1.0, day)), clampf(sun_height, 0.6, 0.8) + 0.06)
