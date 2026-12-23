@@ -93,7 +93,7 @@ func close() -> void:
 ## Something at the friend's home is different now.
 func change(with: Dictionary) -> void:
 	var had: Array = sim.state.home.terraces.duplicate()
-	_show_change(had, "creatures" in Mirror.apply(sim.state, with))
+	_show_change(had, "creatures" in Mirror.apply(sim.state, Friends.tidy_news(with, sim.content)))
 
 
 ## The whole of it has come again, because something was lost on the way.
@@ -347,6 +347,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 
 
 func _use(thing: Dictionary) -> void:
+	if game.together.use(thing):
+		return
 	home.pop(int(thing.uid), 0.10, false)
 	game.hands.thud(thing.id, 0.45)
 	var host: String = game.together.host_name()
