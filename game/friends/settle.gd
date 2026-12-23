@@ -20,6 +20,7 @@ var mine := -1  ## A guest's own crab, as the host's phone numbers it.
 var lent := {}  ## Who has a scarf on loan, and its dye. "me" is the player.
 var _second := 0.0
 var _soon := 0.0
+var _say_again := 0
 var _shades := {}  ## The soft dark patch under each person on the grass. Their own has sunk into the ground with them.
 var _squeezed := 0  ## Seconds until I find another place, when somebody sat down where I am at the same moment.
 var _said := false
@@ -95,6 +96,9 @@ func step(dt: float) -> void:
 	if _second > 0.0:
 		return
 	_second = 1.0
+	_say_again = (_say_again + 1) % 3
+	if _say_again == 0 and _sits("me"):
+		visit._stood = ""  # Late word of an old step can get somebody up on another phone. Hearing it again sits them down.
 	_make_room()
 	if _to_say and not _said and game.hud.toast_text() == "" and not game.hud.is_open():
 		_said = true
@@ -365,15 +369,14 @@ func _crab_for(group: SmallCrabs, id: String) -> SmallCrabs.Pal:
 	return best
 
 
-## A free tile close to somebody, sooner in front of them than behind their back.
+## A free tile close to somebody that it can walk to, sooner in front of them than behind their back. Its own if there is none.
 func _spot_by(group: SmallCrabs, p: SmallCrabs.Pal, id: String) -> Vector2i:
 	var where := _where(id)
 	var ahead := Basis(Vector3.UP, visit.company.body(id).rotation.y) * Vector3(0, 0, 1)
 	var around := visit.company.tile_of(id)
 	var level: float = game.home.tile_middle(around).y
 	var taken := visit.company.tiles("").merged(group.tiles(p)).merged(group._now.get("taken", {}))
-	var best := p.tile
-	var least := INF
+	var spots := []
 	for x in range(-2, 3):
 		for y in range(-2, 3):
 			var t := around + Vector2i(x, y)
@@ -383,11 +386,12 @@ func _spot_by(group: SmallCrabs, p: SmallCrabs.Pal, id: String) -> Vector2i:
 				continue
 			if _since.keys().any(func(other: String) -> bool: return other != id and _where(other).distance_to(game.home.tile_middle(t)) < 0.7):
 				continue
-			var cost := gap.length() - 0.2 * gap.normalized().dot(ahead)
-			if cost < least:
-				least = cost
-				best = t
-	return best
+			spots.append([gap.length() - 0.2 * gap.normalized().dot(ahead), t])
+	spots.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for spot: Array in spots:
+		if spot[1] == p.tile or not _ways.find_path(p.tile, {spot[1]: true}, group._now.get("taken", {})).is_empty():
+			return spot[1]
+	return p.tile
 
 
 ## Whoever has just come is found by a crab.
