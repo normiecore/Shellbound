@@ -411,7 +411,8 @@
   "_": ""
  },
  "settle": {
-  "_": ""
+  "yours": "Your {crab}. It likes it here.",
+  "lent": "Some of you are dressed alike, so there's a scarf on loan for each."
  },
  "sewing": {
   "_": ""
