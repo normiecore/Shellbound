@@ -184,7 +184,7 @@ var _rain: MultiMeshInstance3D
 var _flies: MultiMeshInstance3D
 var _rain_left := 0.0
 var _push := 0.0
-const REACH := {"log": 0.62, "rock": 0.9, "palm": 3.0, "pandanus": 2.0, "broadleaf": 3.0}  ## How high these reach. Others are about 1.2.
+const REACH := {"log": 0.85, "rock": 0.9, "palm": 3.0, "pandanus": 2.0, "broadleaf": 3.0}  ## How high these reach. Others are about 1.2.
 var kinds := {}  ## What stands on a tile, for whoever touches it: a key of steps.look_at in words.json.
 var extras := {}  ## Named parts that Headland and Cove put here and change: nodes, and small numbers.
 
@@ -316,7 +316,7 @@ func hides(what: Vector3, eye: Vector3) -> bool:
 	var from := to_local(what)
 	var way := (to_local(eye) - from).normalized()
 	var own := tile_under(from.x, from.z)
-	for i in range(1, 17):
+	for i in range(1, 40):  # As far as anything reaches up into the line.
 		var p := from + way * i * 0.25
 		var t := tile_under(p.x, p.z)
 		if t != own and kinds.has(t) and p.y < at(t).y + REACH.get(kinds[t], 1.2):

@@ -1143,6 +1143,7 @@ func ask_name(then: Callable, asks := "") -> void:
 func _clear_of_crab(to: float, world: Vector3) -> float:
 	var middle: Vector3 = person.global_position + Vector3(0, 0.9, 0)
 	var eye := view.global_position - middle
+	var half := 1.0 / view.get_camera_projection().x.x  # Of the picture's width, one step away.
 	var best := to
 	var fewest := 99
 	for i in range(0, 8):
@@ -1156,6 +1157,9 @@ func _clear_of_crab(to: float, world: Vector3) -> float:
 					if box.has_point(inside * from) or box.intersects_segment(inside * p, inside * from):
 						hidden += 1
 			hidden += int(shore.hides(world + Vector3(0, 0.15, 0), from)) + int(is_behind_us(world, from))
+			var ahead := Vector2(middle.x - from.x, middle.z - from.z)
+			if absf(ahead.angle_to(Vector2(world.x - from.x, world.z - from.z))) > atan(0.8 * half):  # Out of the picture.
+				hidden += 3
 			if hidden < fewest:
 				fewest = hidden
 				best = to + way
@@ -1164,7 +1168,7 @@ func _clear_of_crab(to: float, world: Vector3) -> float:
 
 ## Whether the player or Nipper stands between something low and the eye.
 func is_behind_us(world: Vector3, from: Vector3) -> bool:
-	for who: Array in [[person.global_position, 1.5, 0.6], [nipper.stands_at(), 0.7, 0.65]]:
+	for who: Array in [[person.global_position, 1.8, 0.6], [nipper.stands_at(), 0.7, 0.65]]:
 		var near := Geometry3D.get_closest_points_between_segments(world + Vector3(0, 0.15, 0), from, who[0], who[0] + Vector3(0, who[1], 0))
 		if near[0].distance_to(near[1]) < who[2] and near[0].distance_to(world) > 0.5:
 			return true

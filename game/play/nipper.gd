@@ -750,8 +750,9 @@ func _stand(dt: float) -> void:
 		_tile = game.walker.tile
 
 
-## A free tile near one, not the player's own.
+## A free tile near one, not the player's own. Ashore, not on the player's side of it either, or he would hide it from them.
 func _beside(tile: Vector2i, within := 3) -> Vector2i:
+	var to_player := Vector2(game.walker.tile - tile).normalized() if game.shore else Vector2.ZERO
 	for r in range(1, within + 3):
 		var best := Vector2i(999, 0)
 		var near := INF
@@ -759,7 +760,7 @@ func _beside(tile: Vector2i, within := 3) -> Vector2i:
 			for y in range(-r, r + 1):
 				var t := tile + Vector2i(x, y)
 				if maxi(absi(x), absi(y)) == r and _open(t):
-					var gap := Vector2(t - _tile).length()
+					var gap := Vector2(t - _tile).length() + 12.0 * maxf(0.0, Vector2(x, y).normalized().dot(to_player) - 0.3)
 					if gap < near:
 						near = gap
 						best = t
