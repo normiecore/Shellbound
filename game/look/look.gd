@@ -149,6 +149,13 @@ func _process(dt: float) -> void:
 		_fit()
 
 
+## A page that fills the screen is open, so the world behind it isn't drawn at all, awake or at rest.
+var covered := false:
+	set(on):
+		covered = on
+		stage.render_target_update_mode = SubViewport.UPDATE_DISABLED if on else SubViewport.UPDATE_ALWAYS
+
+
 ## How still things are: 0 is awake, 1 draws the world 30 times a second, 2 draws it 20 times. The screen itself and words
 ## keep their usual rate, and touches are read at once, so call rest(0) with the first one.
 func rest(step: int) -> void:
@@ -158,7 +165,7 @@ func rest(step: int) -> void:
 	_rest = step
 	_waited = 0.0
 	_frame = 0
-	if step == 0:
+	if step == 0 and not covered:
 		stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 
 
@@ -174,7 +181,8 @@ func due(dt: float) -> float:
 	dt = _waited
 	_waited = 0.0
 	_frame = 0
-	stage.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if not covered:
+		stage.render_target_update_mode = SubViewport.UPDATE_ONCE
 	return dt
 
 
