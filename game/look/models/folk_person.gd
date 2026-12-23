@@ -12,6 +12,7 @@ var habit := "":
 			habit = to
 			habit_t = 0.0
 var habit_t := 0.0  ## Seconds since it began.
+var calm := false  ## Sways less, for a player who asked for less movement.
 var minds := {}  ## What world/folk_habits.gd remembers about them from one frame to the next.
 ## Things they carry: {thing: joint name, at: {pose: place}, a: where that hand holds it, b: the same for the other,
 ## free: {pose: [which hands let go of it, 0 or 1]}, stir: func(person) -> Transform3D for what it does by itself}.
@@ -54,6 +55,10 @@ func _do(dt: float) -> void:
 	_chest_to.x += stoop
 	if action == "":
 		_busy()
+		if calm:
+			_hips_to *= 0.35
+			_lean_to *= 0.35
+			_chest_to *= 0.35
 		_step = move_toward(_step, _step_to, dt * 0.35)
 		_hips_to.x += _step
 		for i in 2:

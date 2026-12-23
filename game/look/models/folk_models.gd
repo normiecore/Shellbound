@@ -358,16 +358,16 @@ static func _postie(p: PersonModel, look: Look) -> void:
 	var outline := [[0.985, 0.148], [0.92, 0.210], [0.78, 0.250], [0.64, 0.262], [0.52, 0.278], [0.425, 0.285], [0.410, 0.25]]
 	_fit(p, look, {"looks": {"eyes": "green"}, "tall": 1.02, "outline": outline,
 		"torso": _keep("postie", func(m: MeshKit) -> void:
-			FolkClothes.body(m, outline, blue)
+			FolkClothes.body(m, outline, blue, 0.86, 16, 9)
 			FolkClothes.strap(m, outline, 0.86, [[PI * 0.5, 0.88], [PI * 0.5, 0.64], [PI * 0.5, 0.425]], 0.011, red, 0.004)
 			for i in 3:
 				FolkClothes.button(m, outline, 0.86, PI * 0.5 - 0.20, 0.83 - i * 0.115, 0.025, Color("e8c260"))
-			FolkClothes.strap(m, outline, 0.86, range(13).map(func(i: int) -> Array: return [PI * 0.5 + (i - 6) * 0.52, 0.432]), 0.016, red, 0.0, 4, 13)
+			FolkClothes.strap(m, outline, 0.86, range(13).map(func(i: int) -> Array: return [PI * 0.5 + (i - 6) * 0.52, 0.432]), 0.016, red, 0.0, 4, 11)
 			FolkClothes.strap(m, outline, 0.86, [[PI * 0.5 - 1.10, 0.975], [PI * 0.5 - 0.40, 0.870], [PI * 0.5 + 0.45, 0.745], [PI * 0.5 + 1.40, 0.660]], 0.024, Color("8f5628"), 0.014, 5)
 			FolkClothes.strap(m, outline, 0.86, [[-PI * 0.5 + 1.10, 0.975], [-PI * 0.5 + 0.40, 0.870], [-PI * 0.5 - 0.45, 0.745], [-PI * 0.5 - 1.40, 0.660]], 0.024, Color("8f5628"), 0.014, 5)
-			FolkClothes.collar(m, red, 0.158, 0.036)),
+			FolkClothes.collar(m, red, 0.158, 0.036, 0.985, 12)),
 		"hat": _head("postie", "hat", func(m: MeshKit) -> void:
-			m.ball(Vector3(0, 0.115, -0.045), Vector3(0.350, 0.095, 0.325), blue, 16, 6)
+			m.ball(Vector3(0, 0.115, -0.045), Vector3(0.350, 0.095, 0.325), blue, 15, 5)
 			m.surf(16, 3, func(u: float, v: float) -> Vector3:
 				var r := lerpf(0.322, 0.332, sin(v * PI))
 				return Vector3(cos(u * TAU) * r, lerpf(0.095, 0.005, v), -0.040 + sin(u * TAU) * r * 0.93), red, true)
@@ -400,11 +400,11 @@ static func _gardener(p: PersonModel, look: Look) -> void:
 	var outline := [[0.985, 0.145], [0.92, 0.205], [0.78, 0.258], [0.64, 0.275], [0.50, 0.300], [0.382, 0.318], [0.366, 0.28]]
 	_fit(p, look, {"looks": {"eyes": "dark"}, "tall": 0.92, "broad": 1.0, "outline": outline, "stoop": 0.07,
 		"torso": _keep("gardener", func(m: MeshKit) -> void:
-			FolkClothes.body(m, outline, func(u: float, v: float, _p: Vector3) -> Color: return Color("7f93a8") if v > 0.62 else shirt.darkened(0.10) if roundi(u * 16.0) % 2 else shirt, 0.86, 16)
+			FolkClothes.body(m, outline, func(u: float, v: float, _p: Vector3) -> Color: return Color("7f93a8") if v > 0.62 else shirt.darkened(0.10) if roundi(u * 16.0) % 2 else shirt, 0.86, 16, 9)
 			FolkClothes.panel(m, outline, 0.86, 0.73, 0.385, Vector2(1.10, 1.25), green, 0.024)
 			FolkClothes.panel(m, outline, 0.86, 0.910, 0.69, Vector2(0.60, 0.78), green, 0.022, PI * 0.5, 8, 4)
 			FolkClothes.panel(m, outline, 0.86, 0.610, 0.505, Vector2(0.44, 0.44), green.darkened(0.18), 0.020, PI * 0.5, 6, 4, 0.024)
-			FolkClothes.strap(m, outline, 0.86, range(13).map(func(i: int) -> Array: return [PI * 0.5 + (i - 6) * 0.52, 0.715]), 0.018, green.darkened(0.20), 0.014, 4, 13)
+			FolkClothes.strap(m, outline, 0.86, range(13).map(func(i: int) -> Array: return [PI * 0.5 + (i - 6) * 0.52, 0.715]), 0.018, green.darkened(0.20), 0.014, 4, 11)
 			for s: float in [-1.0, 1.0]:
 				FolkClothes.strap(m, outline, 0.86, [[PI * 0.5 + s * 0.46, 0.885], [PI * 0.5 + s * 0.74, 0.970]], 0.019, green.darkened(0.10), 0.014)),
 		"hat": _head("gardener", "hat", func(m: MeshKit) -> void:
@@ -412,11 +412,11 @@ static func _gardener(p: PersonModel, look: Look) -> void:
 			m.surf(20, 5, func(u: float, v: float) -> Vector3:
 				var a := v * PI * 0.5
 				return Vector3(cos(u * TAU) * 0.330 * pow(sin(a), 0.6), 0.020 + 0.185 * cos(a), sin(u * TAU) * 0.315 * pow(sin(a), 0.6) - 0.02), woven, true)
-			m.surf(22, 7, func(u: float, v: float) -> Vector3:  # A brim with an upper and an under side.
+			m.surf(20, 7, func(u: float, v: float) -> Vector3:  # A brim with an upper and an under side.
 				var r: float = [0.300, 0.420, 0.540, 0.605, 0.612, 0.540, 0.420, 0.300][roundi(v * 7.0)]
 				var y: float = [0.050, 0.038, 0.016, -0.008, -0.022, -0.008, 0.012, 0.026][roundi(v * 7.0)]
 				return Vector3(cos(u * TAU) * r, y + 0.014 * sin(u * TAU * 2.0 + 0.6) * (r - 0.3) * 3.0, sin(u * TAU) * r - 0.02), woven, true)
-			m.tube(range(13).map(func(i: int) -> Vector3: return Vector3(cos(i * TAU / 12.0) * 0.318, 0.072, -0.02 + sin(i * TAU / 12.0) * 0.303)), range(13).map(func(_i: int) -> float: return 0.026), Color("d9573f"), 4, 16)),
+			m.tube(range(13).map(func(i: int) -> Vector3: return Vector3(cos(i * TAU / 12.0) * 0.318, 0.072, -0.02 + sin(i * TAU / 12.0) * 0.303)), range(13).map(func(_i: int) -> float: return 0.026), Color("d9573f"), 4, 12)),
 		"face": _head("gardener", "face", func(m: MeshKit) -> void: FolkHeads.face(m, skin, Vector3(0.036, 0.026, 0.026), 1.03, true)),
 		"hair": _head("gardener", "hair", func(m: MeshKit) -> void:
 			FolkHeads.ring(m, white, 0.088)
@@ -479,17 +479,16 @@ static func _holiday(p: PersonModel, look: Look) -> void:
 	var outline := [[0.985, 0.150], [0.92, 0.220], [0.78, 0.270], [0.64, 0.296], [0.52, 0.300], [0.435, 0.298], [0.420, 0.26]]
 	_fit(p, look, {"looks": {"eyes": "blue"}, "tall": 1.04, "broad": 1.06, "outline": outline, "deep": 0.90,
 		"torso": _keep("holiday", func(m: MeshKit) -> void:
-			FolkClothes.body(m, outline, shirt, 0.90)
+			FolkClothes.body(m, outline, shirt, 0.90, 15, 8)
 			FolkClothes.panel(m, outline, 0.90, 0.960, 0.800, Vector2(0.30, 0.06), skin, 0.010, PI * 0.5, 6, 3)
-			for i in 11:
-				var a := PI * 0.5 + (i - 5) * 0.56 + 0.10
-				var y: float = [0.84, 0.64, 0.50, 0.745][i % 4]
-				var at := FolkClothes.on(outline, 0.90, a, y, 0.004)
-				m.xf = Transform3D(Basis(Vector3.UP, PI * 0.5 - a), at)
-				for k in 3:
-					var b := k * TAU / 3.0 + i
-					m.ball(Vector3(cos(b) * 0.036, sin(b) * 0.036, 0), Vector3(0.040, 0.040, 0.013), [Color("ff6f5a"), Color("ffd24a"), Color("fff5e0")][i % 3], 6, 3)
-				m.ball(Vector3(0, 0, 0.008), Vector3(0.020, 0.020, 0.014), Color("8f3f70"), 5, 3)
+			var spots := [[-0.62, 0.70], [0.42, 0.78], [-0.02, 0.60], [0.62, 0.53], [-0.60, 0.50], [2.45, 0.78], [3.30, 0.58], [-2.10, 0.60]]
+			for i in spots.size():
+				var a: float = PI * 0.5 + spots[i][0]
+				m.xf = Transform3D(Basis(Vector3.UP, PI * 0.5 - a), FolkClothes.on(outline, 0.90, a, spots[i][1], 0.004))
+				m.surf(10, 2, func(u: float, v: float) -> Vector3:  # Starfish.
+					var b := -u * TAU + i
+					var out := sin(v * PI * 0.5) * (0.060 + 0.028 * cos(b * 5.0 - i * 5.0))
+					return Vector3(cos(b) * out, sin(b) * out, 0.013 * (1.0 - v * v)), [Color("ff6f5a"), Color("ffd24a"), Color("fff5e0")][i % 3], true)
 			m.xf = Transform3D.IDENTITY
 			for s: float in [-1.0, 1.0]:
 				FolkClothes.panel(m, outline, 0.90, 0.985, 0.870, Vector2(0.24, 0.16), shirt.lightened(0.18), 0.024, PI * 0.5 + s * 0.46, 6, 4)),
@@ -502,7 +501,7 @@ static func _holiday(p: PersonModel, look: Look) -> void:
 				var r: float = [0.310, 0.400, 0.462, 0.466, 0.400, 0.310][roundi(v * 5.0)]
 				var y: float = [0.030, 0.014, -0.026, -0.040, -0.012, 0.004][roundi(v * 5.0)]
 				return Vector3(cos(u * TAU) * r, y, sin(u * TAU) * r - 0.02), white, true)
-			m.tube(range(13).map(func(i: int) -> Vector3: return Vector3(cos(i * TAU / 12.0) * 0.318, 0.070, -0.02 + sin(i * TAU / 12.0) * 0.302)), range(13).map(func(_i: int) -> float: return 0.028), Color("ff6f5a"), 4, 16)),
+			m.tube(range(13).map(func(i: int) -> Vector3: return Vector3(cos(i * TAU / 12.0) * 0.318, 0.070, -0.02 + sin(i * TAU / 12.0) * 0.302)), range(13).map(func(_i: int) -> float: return 0.028), Color("ff6f5a"), 4, 12)),
 		"face": _head("holiday", "face", func(m: MeshKit) -> void:
 			FolkHeads.face(m, skin, Vector3(0.042, 0.034, 0.036), 1.02, false, false, 1.2)
 			m.ball(Vector3(0, 1.206, 0.318), Vector3(0.030, 0.016, 0.018), Color("fff8ec"), 7, 4)),  # Something against the sun.

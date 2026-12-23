@@ -69,10 +69,10 @@ static func collar(m: MeshKit, color: Variant, wide := 0.182, fat := 0.045, y :=
 static func arm(m: MeshKit, s: float, sleeve: Variant, skin: Color, bare := false, cuff: Variant = null, fat := 1.0, hand: Variant = null, tall := 1.0) -> void:
 	var path := [Vector3(0, 0.078, 0), Vector3(0, 0.040, 0), Vector3(0, 0.0, 0), Vector3(s * 0.05, -0.10, 0.0), Vector3(s * 0.1, -0.2, 0.0), Vector3(s * 0.108, -0.28, 0.015), Vector3(s * 0.11, -0.36, 0.03)]
 	if bare:
-		m.tube(path.slice(3), [0.050, 0.056, 0.054, 0.046], skin, 8, 5)
-		m.tube([path[0], path[1], path[2], path[3], Vector3(s * 0.078, -0.150, 0)], [0.030, 0.076 * fat, 0.082 * fat, 0.080 * fat, 0.078 * fat], sleeve, 8, 5)
+		m.tube(path.slice(3), [0.050, 0.056, 0.054, 0.046], skin, 7, 4)
+		m.tube([path[0], path[1], path[2], path[3], Vector3(s * 0.078, -0.150, 0)], [0.030, 0.076 * fat, 0.082 * fat, 0.080 * fat, 0.078 * fat], sleeve, 7, 5)
 	else:
-		m.tube(path, [0.030, 0.074 * fat, 0.081 * fat, 0.079 * fat, 0.074 * fat, 0.073 * fat, 0.072 * fat], sleeve, 8, 9)
+		m.tube(path, [0.030, 0.074 * fat, 0.081 * fat, 0.079 * fat, 0.074 * fat, 0.073 * fat, 0.072 * fat], sleeve, 8, 7)
 	if cuff != null:
 		var at: Vector3 = Vector3(s * 0.078, -0.150, 0) if bare else Vector3(s * 0.110, -0.345, 0.027)
 		var way: Vector3 = Vector3(s * 0.45, -0.9, 0) if bare else Vector3(s * 0.05, -0.98, 0.18)
@@ -85,12 +85,12 @@ static func arm(m: MeshKit, s: float, sleeve: Variant, skin: Color, bare := fals
 ## A leg from the hip. `bare` ends the trousers above the knee, with this much of the leg covered.
 static func leg(m: MeshKit, trousers: Variant, skin := Color.WHITE, bare := 0.0, sock: Variant = null) -> void:
 	if bare > 0.0:
-		m.tube([Vector3(0, -bare + 0.02, 0), Vector3(0, -0.20, 0), Vector3(0, -0.31, 0)], [0.058, 0.061, 0.052], skin, 8, 5)
-		m.tube([Vector3(0, 0.02, 0), Vector3(0, -bare * 0.5, 0), Vector3(0, -bare, 0)], [0.088, 0.094, 0.100], trousers, 9, 4)
+		m.tube([Vector3(0, -bare + 0.02, 0), Vector3(0, -0.20, 0), Vector3(0, -0.31, 0)], [0.058, 0.061, 0.052], skin, 7, 3)
+		m.tube([Vector3(0, 0.02, 0), Vector3(0, -bare * 0.5, 0), Vector3(0, -bare, 0)], [0.088, 0.094, 0.100], trousers, 8, 2)
 	else:
 		m.tube([Vector3(0, 0.02, 0), Vector3(0, -0.08, 0), Vector3(0, -0.165, 0), Vector3(0, -0.24, 0), Vector3(0, -0.31, 0)], [0.085, 0.085, 0.082, 0.080, 0.078], trousers, 8, 6)
 	if sock != null:
-		m.tube([Vector3(0, -0.225, 0), Vector3(0, -0.26, 0), Vector3(0, -0.32, 0)], [0.070, 0.068, 0.066], sock, 8, 3)
+		m.tube([Vector3(0, -0.225, 0), Vector3(0, -0.26, 0), Vector3(0, -0.32, 0)], [0.070, 0.068, 0.066], sock, 7, 2)
 
 
 static func shoe(m: MeshKit, color: Color, sole: Variant = null) -> void:
@@ -101,10 +101,10 @@ static func shoe(m: MeshKit, color: Color, sole: Variant = null) -> void:
 
 ## A boot, for "over", which bends with the ankle. `high` is where its top is, below the hip.
 static func boot(m: MeshKit, color: Color, top: Color, sole: Color, high := -0.180) -> void:
-	m.tube([Vector3(0, -0.345, 0.010), Vector3(0, high, 0.004)], [0.090, 0.088], color, 9, 3)
-	m.ball(Vector3(0, -0.345, 0.056), Vector3(0.108, 0.078, 0.160), color, 10, 6)
-	m.tube([Vector3(0, high - 0.018, 0.004), Vector3(0, high + 0.018, 0.004)], [0.098, 0.098], top, 9, 1)
-	m.ball(Vector3(0, -0.400, 0.057), Vector3(0.114, 0.022, 0.162), sole, 10, 3)
+	m.tube([Vector3(0, -0.345, 0.010), Vector3(0, high, 0.004)], [0.090, 0.088], color, 8, 2)
+	m.ball(Vector3(0, -0.345, 0.056), Vector3(0.108, 0.078, 0.160), color, 9, 5)
+	m.tube([Vector3(0, high - 0.018, 0.004), Vector3(0, high + 0.018, 0.004)], [0.098, 0.098], top, 8, 1)
+	m.ball(Vector3(0, -0.400, 0.057), Vector3(0.114, 0.022, 0.162), sole, 9, 3)
 
 
 ## A block with round corners, for boards, books, bags and boxes. `round_` near 1 is a ball, near 0 a brick.

@@ -31,6 +31,8 @@ const HELLO := {
 }
 const OUT_THERE := ["measure", "sun", "watch", "lantern"]  ## They look up and away for these.
 
+static var still := false  ## For a player who asked for less movement: they sway less, and stay on their spot.
+
 
 ## One frame of somebody's life. `near` is the feet of whoever has come by, in the world, or null. The caller steps them.
 static func live(p: PersonModel, id: String, time: float, dt: float, near: Variant) -> void:
@@ -42,6 +44,7 @@ static func live(p: PersonModel, id: String, time: float, dt: float, near: Varia
 		m.merge({"way": p.rotation.y, "at": 0, "left": 1.0 + fposmod(time * 3.7 + id.length() * 1.3, 3.0), "with": 0.0, "hush": 0.0, "look": 3.0})
 		folk._faced = p.rotation.y
 	m.hush = maxf(0.0, m.hush - dt)
+	folk.calm = still
 	var way := Vector3.ZERO if near == null else (near as Vector3) - p.global_position
 	var far := Vector2(way.x, way.z).length() if near != null else INF
 	if far < (GONE if m.with > 0.0 else NEAR):
@@ -98,7 +101,7 @@ static func _go_on(folk: FolkPerson, id: String, dt: float) -> void:
 	if m.left <= 0.0:
 		m.at = (int(m.at) + 1) % round_.size()
 		m.left = round_[m.at][1]
-		if id == "holiday" and round_[m.at][0] == "":
+		if id == "holiday" and not still and round_[m.at][0] == "":
 			folk.shuffle()
 	var now: String = round_[m.at][0] if folk.action == "" else ""
 	if folk.habit != now:
