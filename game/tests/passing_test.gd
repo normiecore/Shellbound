@@ -107,14 +107,17 @@ func _by_the_fire() -> void:
 
 
 func _each_kind() -> void:
+	fire_ring(false)
 	await rest()
+	await wait(4.0)
 	kinds._wait = 9999.0
 	kinds._blow = 9999.0
 	for kind: String in kinds.ALL:
 		light("night" if kind in ["lanterns", "star", "jellies"] else ("dusk" if kind == "sparkle" else "day"))
 		await wait(3.0)
 		kinds.clear()
-		await process_frame
+		main.quiet._for = 0.0  # Long before the first fireflies.
+		await wait(4.0)
 		var before := Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
 		var came := await call_up(kind)
 		check(came, "%s has a place in some view" % kind)
@@ -125,13 +128,14 @@ func _each_kind() -> void:
 		var most := Vector2i.ZERO
 		var left := 160.0
 		while kinds.going().size() and left > 0.0:
-			var now: Vector2i = kinds.cost() + fire.cost()
+			var now: Vector2i = kinds.cost()
+			main.quiet._for = 0.0
 			most = Vector2i(maxi(most.x, now.x), maxi(most.y, now.y))
 			left -= root.get_process_delta_time()
 			await process_frame
 		check(left > 0.0, "%s comes to an end" % kind)
 		await wait(4.0)
-		check(most.x <= 4 and most.y <= 4000, "%s costs %s" % [kind, most])
+		check(most.x <= 3 and most.y <= 4000, "%s costs %s" % [kind, most])
 		print("%s: %d draws, %d triangles at most" % [kind, most.x, most.y])
 		check(Performance.get_monitor(Performance.OBJECT_NODE_COUNT) <= before, "%s leaves nothing behind (%d nodes, %d before)" % [kind, Performance.get_monitor(Performance.OBJECT_NODE_COUNT), before])
 

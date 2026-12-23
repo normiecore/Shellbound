@@ -6,7 +6,7 @@ extends Pastime
 ## Everything now going by is in _now, as a Dictionary: kind, t (seconds so far), all (seconds it lasts) and its nodes.
 ## For each kind there is a _begin_<kind>(p), which returns whether the view has a place for it, and a _run_<kind>(p, dt).
 
-const WAIT := [20.0, 52.0]  ## Seconds from the start of one to the start of the next.
+const WAIT := [20.0, 44.0]  ## Seconds from the start of one to the start of the next.
 const BLOW := [150.0, 280.0]  ## And between chains of bubbles.
 const AT_ONCE := 2
 const AWAKE_BLOW := 14.0  ## Someone standing about without a touch this long is shown bubbles, too.
@@ -114,10 +114,10 @@ func _choose(dt: float, rests: bool) -> void:
 		_wait -= dt
 	if _now.size() >= AT_ONCE or game._whale_t >= 0.0 or game.tides._t >= 0.0:
 		return
-	if _blow <= 0.0 and "bubbles" not in going():
+	if _blow <= 0.0 and game.view.settled() and "bubbles" not in going():
 		_blow = randf_range(BLOW[0], BLOW[1]) if _start("bubbles") else 6.0
 		_wait = maxf(_wait, 12.0)
-	elif rests and _wait <= 0.0:
+	elif rests and _wait <= 0.0 and game.view.settled():
 		_wait = randf_range(WAIT[0], WAIT[1]) if _start(_pick()) else 2.5
 
 
@@ -726,21 +726,36 @@ func _begin_bubbles(p: Dictionary) -> void:
 	var count := randi_range(3, 9)
 	p.nodes.append(_many(PassingModels.bare("disc"), count, _glass, false, true))
 	p.bubbles = []
-	var view: View = game.view
-	var size := _screen()
 	var wide := randf_range(0.2, 0.8)
 	for i in count:
 		# Each goes its own way through the picture, but they keep together.
-		wide = clampf(wide + randf_range(-0.22, 0.22), 0.16, 0.84)
-		var ray := view.project_ray_normal(Vector2(size.x * wide, size.y * randf_range(0.22, 0.46)))
-		var far_off := clampf(view.focus_distance * randf_range(0.85, 1.35), 8.0, 90.0)
-		var by := view.global_position + ray * far_off
-		by.y = maxf(by.y, game.person.global_position.y + 1.4 if game.shore == null else 2.2)
-		p.bubbles.append({"born": 0.6 + i * 1.15 + randf() * 0.3, "by": by, "on": randf_range(4.0, 7.5), "lean": Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * 1.6,
-			"size": clampf(far_off * 0.040, 0.34, 1.15) * randf_range(0.72, 1.22), "seed": randf(), "at": Vector3.ZERO, "gone": -1.0, "all": randf_range(23.0, 29.0), "from": Vector3.ZERO})
-	p.all = 0.6 + count * 1.45 + 31.0
+		wide = clampf(wide + randf_range(-0.24, 0.24), 0.16, 0.84)
+		var far_off := _bubbles_far() * randf_range(0.85, 1.3)
+		p.bubbles.append({"born": 0.6 + i * 1.25 + randf() * 0.4, "wide": wide, "high": randf_range(0.24, 0.50), "far": far_off, "on": randf_range(3.5, 6.5) * (1.0 + far_off / 45.0),
+			"lean": Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * 1.4, "size": clampf(far_off * 0.040, 0.34, 1.3) * randf_range(0.72, 1.22), "seed": randf(),
+			"at": Vector3.ZERO, "from": Vector3.ZERO, "by": Vector3.ZERO, "gone": -1.0, "all": randf_range(19.0, 24.0)})
+	p.all = 0.6 + count * 1.65 + 26.0
 	game.crab.slow_blink = maxf(game.crab.slow_blink, 1.5)
 	game.crab.happy = maxf(game.crab.happy, count * 1.2 + 2.0)
+
+
+## Never closer to the eye than eight metres.
+func _bubbles_far() -> float:
+	return clampf(game.view.focus_distance, 8.5, 72.0)
+
+
+## Where one is to come by, in the picture as it is when it leaves the mouth.
+func _way_by(b: Dictionary) -> Vector3:
+	var size := _screen()
+	var eye: Vector3 = game.view.global_position
+	var ray: Vector3 = game.view.project_ray_normal(Vector2(size.x * b.wide, size.y * b.high))
+	var low: float = game.person.global_position.y + 1.6 if game.shore == null else 2.4
+	var far_off: float = b.far
+	if ray.y < 0.0:  # Looking down, it stays above the garden.
+		far_off = minf(far_off, maxf((eye.y - low) / -ray.y, 8.0))
+	var at := eye + ray * far_off
+	at.y = maxf(at.y, low)
+	return at
 
 
 ## Beside its mouth.
@@ -769,6 +784,7 @@ func _run_bubbles(p: Dictionary, dt: float) -> void:
 			size *= smoothstep(-0.05, 1.0, t)
 			b.at = _mouth() + ahead * size * 0.7
 			b.from = b.at
+			b.by = _way_by(b)
 			if not b.has("said"):
 				b.said = true
 				sound("bubble", 0.16, randf_range(0.8, 1.1))
@@ -779,7 +795,7 @@ func _run_bubbles(p: Dictionary, dt: float) -> void:
 			var side := a + ahead * 3.0 + Vector3(0, maxf(2.0, (c.y - a.y) * 0.55), 0)
 			var top: Vector3 = c + Vector3(b.lean.x, b.on, b.lean.z)
 			# Off quickly on its breath, then slower and slower, up past the picture.
-			var u := (1.0 - pow(1.0 - minf(k / 0.55, 1.0), 1.5)) * 0.66 if k < 0.55 else 0.66 + 0.34 * pow((k - 0.55) / 0.45, 1.25)
+			var u := (1.0 - pow(1.0 - minf(k / 0.46, 1.0), 1.35)) * 0.62 if k < 0.46 else 0.62 + 0.38 * pow((k - 0.46) / 0.54, 1.15)
 			if u < 0.33:
 				b.at = a.cubic_interpolate(side, a - ahead * 2.0, c, u / 0.33)
 			elif u < 0.66:
