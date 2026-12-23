@@ -108,10 +108,3 @@ static func _in_landing(x: float, z: float) -> Vector2:
 	var a := i * TAU / ORDER.size()
 	_spot_place = ORDER[i]
 	return Vector2(x * cos(a) - z * sin(a), x * sin(a) + z * cos(a) - SHORE_AT)
-
-
-static func _landing_height(x: float, z: float) -> float:
-	var p := _in_landing(x, z)
-	if absf(p.x) < 8.0 and absf(p.y) < 8.0:
-		return Shore.tile_height(_spot_place, Vector2i(floori(p.x + 8.0), floori(p.y + 8.0)))
-	return SEA_FLOOR
