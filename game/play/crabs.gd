@@ -123,6 +123,8 @@ func _find_ground() -> void:
 		_show_home()
 	var beach: Shore = game.ashore.land() if game.shore or game.mode == game.Mode.MOVING and not game.together.away.on() else null
 	if beach != _on_beach:
+		if _scene and _on_beach == null:  # Off ashore while they were moving house. They start afresh from what the rules say.
+			cancel()
 		_leave_beach()
 		if beach:
 			_dress_beach(beach)

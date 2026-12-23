@@ -173,3 +173,16 @@ func case_lifting_the_shell_they_line_up_for() -> void:
 		touch(Vector2(200, 400), false)
 		await until(func() -> bool: return not main.crabs.busy(), "everyone has moved", 30.0)
 		check(have_moved(), "each is in its new shell")
+
+
+## Going ashore while they were moving house left them standing in a line at home, some without a shell, for as long as the game was open.
+func case_ashore_while_they_move_house() -> void:
+	for into: float in [0.8, 2.6]:
+		await open_home(movers())
+		await until(func() -> bool: return main.crabs.busy(), "the line forms")
+		await wait(into)
+		main.ashore.go_down()
+		await until(func() -> bool: return main.mode == main.Mode.SHORE, "going ashore", 30.0)
+		main.ashore.go_up()
+		await until(func() -> bool: return main.mode == main.Mode.HOME, "coming home", 30.0)
+		await until(have_moved, "%s s in, all have moved and go about as before" % into, 40.0)
