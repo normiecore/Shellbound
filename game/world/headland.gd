@@ -379,11 +379,12 @@ static func life(s: Shore, sim: Sim) -> void:
 			var chosen: String = sim.state.choices.get("c_stone", "")
 			_inside(s, chosen == "push")
 			_slab(s, "s_marks" in sim.state.secrets)
-			var ines := FolkModels.ines(s._look)
-			s.add_child(ines)
-			ines.position = s.at(s.spot("ines"))
-			ines.rotation.y = PI + 0.45
-			s.people.ines = ines
+			if not Folk.is_aboard(sim, "ines"):
+				var ines := FolkModels.ines(s._look)
+				s.add_child(ines)
+				ines.position = s.at(s.spot("ines"))
+				ines.rotation.y = PI + 0.45
+				s.people.ines = ines
 			if not s.extras.has("lantern"):
 				s.extras.lantern = s._look.put_mesh(ObjectModels.get_mesh("lantern"), s, Vector3(3.85, 0.6, 1.75))
 				s.extras.lantern.scale = Vector3.ONE * 0.6
