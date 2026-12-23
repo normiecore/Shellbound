@@ -79,6 +79,8 @@
  ],
  "guide ride": [
   "{place} next. Put your feet up.",
+  "{place} next, {left}. Put your feet up.",
+  "{place}, {left}. I've been counting. I may have nodded off in the middle.",
   "We're off to {place}. {crab} knows the way. More or less.",
   "{place} is along here somewhere. You could water something. Or not."
  ],

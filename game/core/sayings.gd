@@ -19,7 +19,8 @@ static func turn(sim: Sim, key: String, otherwise := "") -> String:
 static func next(sim: Sim, key: String, first: String) -> String:
 	if not _more.has(key):
 		return first
-	return _in_turn(sim, key, [first] + _more[key])
+	# How long a ride has left is only known where the usual line says it too.
+	return _in_turn(sim, key, [first] + _more[key].filter(func(line: String) -> bool: return "{left}" not in line or "{left}" in first))
 
 
 static func _in_turn(sim: Sim, key: String, lines: Array) -> String:

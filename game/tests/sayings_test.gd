@@ -2,7 +2,7 @@ extends SceneTree
 ## The lines heard most often: every version fits its blanks, and none comes back before the others have been said.
 ## godot --headless --path game -s res://tests/sayings_test.gd
 
-const BLANKS := {"thing": "taro", "when": "tomorrow", "place": "Long Sand", "crab": "Biscuit", "made": "bench", "planted": "taro"}
+const BLANKS := {"left": "two minutes or so", "thing": "taro", "when": "tomorrow", "place": "Long Sand", "crab": "Biscuit", "made": "bench", "planted": "taro"}
 
 var failures := 0
 
@@ -23,7 +23,8 @@ func _initialize() -> void:
 			"guide": func() -> String: return words.guide[part[1]].say, "news": func() -> String: return words.nipper.news.hello,
 			"gift": func() -> String: return "%s eats the %s.", "rain": func() -> String: return words.rain}[part[0]].call()
 		var heard := {}
-		for i in Sayings.all()[key].size() + 1:
+		var usable: Array = Sayings.all()[key].filter(func(l: String) -> bool: return "{left}" not in l or "{left}" in first)  # See Sayings.next.
+		for i in usable.size() + 1:
 			var line := Sayings.next(sim, key, first)
 			check(i > 0 or line == first, "%s starts with the usual line" % key)
 			check(not heard.has(line), "%s says each once: %s" % [key, line])
