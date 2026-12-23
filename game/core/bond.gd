@@ -38,7 +38,7 @@ static func step(sim: Sim, now: float) -> void:
 		return
 	b.sum = sum
 	var today := floori(now / 86400.0)
-	if today != int(b.last):
+	if today > int(b.last) or int(b.last) > today + 1:  # A day the clock has gone back over is not another one.
 		b.last = today
 		b.days = int(b.days) + 1
 	sim.dirty = true

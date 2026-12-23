@@ -187,6 +187,7 @@ func tick(now: float) -> void:
 
 ## The phone's clock went backwards. Keep every wait as long as it was, and undo nothing.
 func _shift_pending(by: float) -> void:
+	var stay := Calm.stay(self)
 	for plant: Dictionary in Rooms.plants(self):
 		for key: String in ["stage_ready_utc", "gift_ready_utc"]:
 			if plant[key] != null:
@@ -197,7 +198,7 @@ func _shift_pending(by: float) -> void:
 	state.visit.started_utc += by
 	for place: Dictionary in state.places.values():
 		place.refills_utc += by
-	Favours.shift(self, by)
+	Patterns.shift(self, by)
 	for creature: Dictionary in state.creatures.values():
 		creature.since_utc += by
 	Wardrobe.shift(self, by)
@@ -210,6 +211,7 @@ func _shift_pending(by: float) -> void:
 	Tides.shift(self, by)
 	Visits.shift(self, by)
 	Wildlife.shift(self, by)
+	Calm.moved(self, stay)
 	crabs.shift(by)
 	_bring_back(state.last_seen_utc + by, by)
 
@@ -221,7 +223,7 @@ func _bring_back(now: float, by := 0.0) -> void:
 		return
 	if state.created_utc > now:
 		state.created_utc = minf(state.created_utc + by, now)
-	for dates: Dictionary in [state.crab.last_visit_utc, Tides.of(self).seen_utc, Tides.of(self).last_utc]:
+	for dates: Dictionary in [state.crab.last_visit_utc, Tides.of(self).seen_utc, Tides.of(self).last_utc] + Favours.dates(self):
 		for id: String in dates:
 			if dates[id] > now:
 				dates[id] = minf(dates[id] + by, now)

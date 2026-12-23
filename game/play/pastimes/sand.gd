@@ -147,7 +147,7 @@ func begin() -> void:
 
 
 func _stop() -> String:
-	return "%s %d" % [game.sim.state.crab.place, int(game.sim.state.crab.get("arrived_utc", 0.0))]
+	return Calm.stay(game.sim)
 
 
 ## Everything that is drawn and where, as one number.
