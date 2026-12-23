@@ -232,10 +232,11 @@ func _set_out(at: Vector3, from_yaw: float, to_yaw: float) -> void:
 	many.instance_count = (LAP + 1) * KnittingModels.ACROSS
 	many.custom_aabb = AABB(Vector3(-0.4, 0.2, 0.2), Vector3(0.8, 0.8, 0.9))
 	_piece.multimesh = many
-	_piece.material_override = look.paint
+	_piece.material_override = KnittingModels.matt(look)
 	_piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_lap.add_child(_piece)
 	_shade = look.put_mesh(ArrayMesh.new(), _lap)
+	_shade.material_override = _piece.material_override
 	_shade_rows = -1
 	_thread = look.put_mesh(ArrayMesh.new(), _lap, Vector3.ZERO, false)
 	_measure_way()
@@ -407,6 +408,7 @@ func step(dt: float) -> void:
 		while _beat >= 1.0:
 			_beat -= 1.0
 			_stitch()
+	(_piece.material_override as ShaderMaterial).set_shader_parameter("lamps", game.look._lamps_sent)
 	_drop = lerpf(_drop, 0.0, 1.0 - exp(-dt * 9.0))
 	_x = lerpf(_x, _meets(), 1.0 - exp(-dt * 7.0))
 	_hold_needles()

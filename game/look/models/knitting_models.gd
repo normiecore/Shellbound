@@ -44,6 +44,21 @@ static func colour(wool: String) -> Color:
 	return Color(Wardrobe.dyes().get(wool, "f4f0e4")).lerp(Color("f6e6cc"), 0.13)  # Wool takes a dye more softly than cloth.
 
 
+static var _matt: ShaderMaterial
+
+
+## The paint of everything else without its shine, for stitches so small that a shine on each would glitter.
+static func matt(look: Look) -> ShaderMaterial:
+	if _matt == null:
+		var shiny := "float coat = 1.0 - 0.5 * leaf - fill * 0.8;"
+		if not look.paint.shader.code.contains(shiny):
+			return look.paint
+		_matt = look.paint.duplicate()
+		_matt.shader = Shader.new()
+		_matt.shader.code = look.paint.shader.code.replace(shiny, "float coat = 0.04;")
+	return _matt
+
+
 # --- The pattern ------------------------------------------------------------------------------------------------------
 
 
