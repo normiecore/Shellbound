@@ -66,7 +66,7 @@ func _switch(fire: Dictionary) -> void:
 	game.home.refresh()
 	game.sound.effect("water" if not on else "place", 0.8 if not on else 1.5, 0.7)
 	if on:
-		game.sound.effect("grow", 0.7, 0.6)
+		game.sound.effect("grow", 0.5, 0.6)
 		if not game.sim.seen("fire_lit"):
 			game.sim.mark_seen("fire_lit")
 			game.hud.say(game.words.home.fire_lit, 4.0)

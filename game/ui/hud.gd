@@ -489,6 +489,7 @@ func open_naming(names: Array, chosen: Callable, asks := ["", "What will you cal
 func open_settings(version: String, options: Dictionary, act: Callable) -> void:
 	var on := func(what: bool) -> String: return "on" if what else "off"
 	var rows := [_answer("Sound: " + on.call(options.sound), act.bind("sound")),
+		_answer("Music: " + on.call(options.get("music", true)), act.bind("music")),
 		_answer("Labels: " + on.call(options.labels), act.bind("labels")),
 		_answer("Ideas: " + on.call(options.ideas), act.bind("ideas")),
 		_answer("Text: " + ["normal", "larger", "largest"][Paper.nearest(options.text)], act.bind("text")),

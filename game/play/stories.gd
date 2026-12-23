@@ -511,7 +511,7 @@ func chime(thing: Dictionary) -> void:
 	if game.sim.creature_step("honeyeater") == "settled" and game.light_now() in ["dawn", "day"]:
 		await _wait(1.5)
 		for i in CHIME.size():
-			game.sound.effect("chirp", pow(2.0, (CHIME[i] - (1 if i == 4 else 0)) / 12.0) * 0.72, 0.8)
+			game.sound.effect("chirp", pow(2.0, (CHIME[i] - (1 if i == 4 else 0)) / 12.0) * 0.749, 0.8)
 			await _wait(0.17)
 		say("chime_birds", 3.6)
 	else:
