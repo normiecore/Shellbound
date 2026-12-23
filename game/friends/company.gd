@@ -291,6 +291,7 @@ func _hold(g: Guest) -> void:
 		g.walker.go([g.goal] as Array[Vector2i], false)
 		return
 	if does in SITS:
+		g.walker.tile = g.goal  # Where they get off again, also if this phone never saw them walk there.
 		if not g.seated:
 			g.seated = true
 			g.walker.take_seat(Transform3D(Basis(Vector3.UP, g.stance.r), g.stance.at), does)

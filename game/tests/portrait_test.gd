@@ -228,10 +228,12 @@ func walking_off() -> void:
 	await answer("ann")
 	await until(func() -> bool: return part("ben")._eyes.has("ann"), "she is in it")
 	var main: Node = phones.ann.main
-	var far := main.walker.tile as Vector2i
+	await until(func() -> bool: return not main.walker.is_walking() and main.walker._hop.is_empty(), "and has got there")
+	var from: Vector2i = part("ann")._spot
+	var far := from
 	for x in range(0, 6):
 		for y in range(0, 6):
-			if main.open_at_home(Vector2i(x, y)) and (Vector2i(x, y) - main.walker.tile).length() > (far - main.walker.tile).length():
+			if main.open_at_home(Vector2i(x, y)) and (Vector2i(x, y) - from).length() > (far - from).length():
 				far = Vector2i(x, y)
 	main.walker.go([far] as Array[Vector2i], false)
 	await until(func() -> bool: return part("ann")._in == "" and not part("ben")._eyes.has("ann"), "and walks off, which is all right")

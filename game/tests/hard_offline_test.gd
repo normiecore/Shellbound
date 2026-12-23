@@ -594,7 +594,8 @@ func any_day() -> void:
 		await round_of("ann")
 		Visits.greet(Visits.add_pal(phones.ben.sim, code("ann"), "n_fern", 5.0), 5.0)
 	leave_ginger()
-	phones.ben.main.save()
+	for who: String in phones:  # Or a phone that is closed opens again on the day before.
+		phones[who].main.save()
 	var ended := false
 	var story := []
 	for i in 7:
@@ -621,16 +622,10 @@ func any_day() -> void:
 			Visits.greet(Visits.add_pal(phones.ben.sim, code("ann"), "n_fern", 5.0), phones.ben.main.clock.now())
 		for each: String in phones:
 			near(each)._next = 1e9
-		dbg(who)
 	Rough.rules.clear()
 	for i in 3:
 		await round_of("ben")
-		dbg("END ben")
 		await round_of("ann")
-		dbg("END ann")
 	var now := {"ben": int(phones.ben.sim.state.bag.gifts.get("ginger", 0)), "ann": parcels("ann"), "waiting": Visits.of(phones.ben.sim).back.size()}
 	check(now.ben + now.ann == 1 and (ended or now.ann == 1), "one ginger at the end of the day, not %s, after %s" % [now, story])
 	check(Visits.pals(phones.ann.sim).size() <= 1 and phones.ann.sim.stored_count(Visits.HALF) >= 1, "and one friend")
-
-func dbg(w: String) -> void:
-	print("DBG ", w, " BEN ", Visits.of(phones.ben.sim), " bag ", phones.ben.sim.state.bag.gifts.get("ginger", 0), "\n   ANN ", Visits.of(phones.ann.sim), " parcels ", parcels("ann"), "\n    ", shelf.records.keys().map(func(k): return [k, shelf.records[k].saved, shelf.records[k].text if k.begins_with("door") else JSON.parse_string(shelf.records[k].text).read]))

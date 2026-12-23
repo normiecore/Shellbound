@@ -946,7 +946,7 @@ func _name_now(id: String) -> String:
 ## Something somebody hands over. Returns whether there was somewhere to put it. Called once for each present.
 func _take(from: String, gift: Dictionary, with: Dictionary) -> bool:
 	var why := str(with.get("why", ""))
-	if why == "bowl" and gift.get("kind") == "dish" and Friends.is_too_new(game.content, gift):
+	if why == "bowl" and Friends._is(gift.get("kind"), "dish") and Friends.is_too_new(game.content, gift):
 		gift = {"kind": "dish", "id": "pot_luck"}  # Nobody who put something in the pot goes without.
 	if not Friends.can_be_given(game.content, gift):
 		if Friends.is_too_new(game.content, gift):
