@@ -75,6 +75,8 @@ static func make(look: Look, id_: String, kind_ := 0, fresh := false) -> Animal:
 	a.clock = randf() * 50.0
 	a._blink = randf_range(1.0, 4.0)
 	a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if a.about.get("shadow", false) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not a.about.get("shadow", false):
+		a.set_meta("no_shadow", true)  # Or Shore.set_far would give it one.
 	for list: PackedVector3Array in [a._to_turn, a._to_shift, a._to_size, a._at_turn, a._at_shift, a._at_size, a._from_turn, a._from_shift, a._from_size]:
 		list.resize(a._parent.size())
 	a._from_size.fill(Vector3.ONE)

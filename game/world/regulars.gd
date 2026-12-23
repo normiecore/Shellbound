@@ -24,6 +24,8 @@ static func make(look: Look, id: String, kind := 0) -> Animal:
 		for part: GeometryInstance3D in a.find_children("*", "GeometryInstance3D", true, false):
 			part.set_meta("no_shadow", true)
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		a.remove_meta("no_shadow")
 	return a
 
 
