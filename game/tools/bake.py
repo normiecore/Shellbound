@@ -34,37 +34,59 @@ def simpler(m, off):
 
 
 class Looks:
-    """What colour a model shows from just outside, at some hundreds of places. A hat's band or a pupil lies so close over
-    another surface that a copy only slightly off can swallow it."""
+    """Whether a copy looks like the model itself from the distance where it takes over. Some hundreds of glances are aimed at
+    places on both, from all round. What a glance meets in one (nothing, or a colour and a slope) must be met in the other
+    within one dot of the same place. So a torn roof, a swallowed hat band or a sliver between two legs is caught."""
 
     def __init__(self, m):
-        rng = np.random.default_rng(1)
-        T = m['index'].reshape(-1, 3); P = m['vertex']
-        area = np.linalg.norm(np.cross(P[T[:, 1]]-P[T[:, 0]], P[T[:, 2]]-P[T[:, 0]]), axis=1)
-        self.m, reach = m, .02 + .1*np.ptp(P, axis=0).max()
-        # Half spread by size and half by triangle, because what matters is often small.
-        pick = np.r_[rng.choice(len(T), 300, p=area/area.sum()), rng.choice(len(T), 300)]
-        w = rng.dirichlet((1, 1, 1), len(pick))[:, :, None]
-        N = (m['normal'][T[pick]]*w).sum(1); N /= np.linalg.norm(N, axis=1)[:, None] + 1e-9
-        self.start, self.way, self.reach = (P[T[pick]]*w).sum(1) + N*reach, -N, reach*1.3
-        self.was = self.seen(m['index'])
+        self.m = m
+        self.whole = self.tree(m['index'])
+        self.aims = self.aim(m['index'], 400)
 
-    def seen(self, I):
+    def tree(self, I):
         from mathutils.bvhtree import BVHTree
-        T = I.reshape(-1, 3); P, C = self.m['vertex'], self.m['color'][:, :3]
-        tree = BVHTree.FromPolygons(P.tolist(), T.tolist(), all_triangles=True)
-        out = np.full((len(self.start), 3), np.nan)
-        for i, (a, d) in enumerate(zip(self.start.tolist(), self.way.tolist())):
-            at, _, t, _ = tree.ray_cast(a, d, self.reach)
-            if at is not None:
-                a, b, c = P[T[t]]; q = np.array(at)
-                n = np.cross(b-a, c-a); w = np.array([np.cross(c-b, q-b) @ n, np.cross(a-c, q-c) @ n, np.cross(b-a, q-a) @ n]) / max(n @ n, 1e-18)
-                out[i] = np.clip(w, 0, 1) @ C[T[t]]
-        return out
+        T = I.reshape(-1, 3).astype('i8')
+        return BVHTree.FromPolygons(self.m['vertex'].tolist(), T.tolist(), all_triangles=True), T
 
-    def same(self, I):
-        off = np.abs(self.seen(I)-self.was).max(1); off = off[~np.isnan(off)]
-        return len(off) == 0 or (off > .2).mean() < .015
+    def aim(self, I, many):
+        """Where glances start and which way they go. Half are spread by size and half by triangle: what matters is often small."""
+        rng = np.random.default_rng(1)
+        T = I.reshape(-1, 3); P = self.m['vertex']
+        area = np.linalg.norm(np.cross(P[T[:, 1]]-P[T[:, 0]], P[T[:, 2]]-P[T[:, 0]]), axis=1) + 1e-12
+        pick = np.r_[rng.choice(len(T), many//2, p=area/area.sum()), rng.choice(len(T), many//2)]
+        w = rng.dirichlet((1, 1, 1), many)[:, :, None]
+        way = rng.normal(size=(many, 3)); way[:, 1] = np.abs(way[:, 1])*.8; way /= np.linalg.norm(way, axis=1)[:, None]  # Seldom from below.
+        far = 2*np.linalg.norm(np.ptp(P, axis=0)) + .1
+        return (P[T[pick]]*w).sum(1) + way*far, -way, far*2
+
+    def meet(self, tree, aims, dot):
+        """For each glance and four beside it: colour and slope of what it meets, or zeros."""
+        start, way, far = aims
+        side = np.cross(way, (.36, .48, .8)); side /= np.linalg.norm(side, axis=1)[:, None]; up = np.cross(way, side)
+        starts = np.stack([start] + [start + d*dot for d in (side, -side, up, -up)], 1).reshape(-1, 3)
+        ways = np.repeat(way, 5, 0)
+        bvh, T = tree
+        at = np.zeros((len(starts), 3)); tri = np.full(len(starts), -1)
+        for i, (a, d) in enumerate(zip(starts.tolist(), ways.tolist())):
+            hit = bvh.ray_cast(a, d, far)
+            if hit[0] is not None: at[i] = hit[0]; tri[i] = hit[2]
+        P, V = self.m['vertex'], T[tri]
+        a, b, c = P[V[:, 0]], P[V[:, 1]], P[V[:, 2]]
+        n = np.cross(b-a, c-a); size = np.maximum((n*n).sum(1), 1e-18)
+        w = np.stack([(np.cross(c-b, at-b)*n).sum(1), (np.cross(a-c, at-c)*n).sum(1), (np.cross(b-a, at-a)*n).sum(1)], 1)/size[:, None]
+        w = np.clip(w, 0, 1)[:, :, None]
+        seen = np.c_[(self.m['color'][V][:, :, :3]*w).sum(1)/.2, (self.m['normal'][V]*w).sum(1)/.8]
+        seen[tri < 0] = -100
+        return seen.reshape(-1, 5, 6)
+
+    def same(self, I, dot):
+        copy = self.tree(I)
+        for aims, one, other in ((self.aims, self.whole, copy), (self.aim(I, 200), copy, self.whole)):
+            a, b = self.meet(one, aims, dot), self.meet(other, aims, dot)
+            gap = np.abs(b-a[:, :1])
+            alike = (np.maximum(gap[:, :, :3].max(2), np.linalg.norm(gap[:, :, 3:], axis=2)) < 1).any(1)
+            if (~alike).mean() > .012: return False
+        return True
 
 
 def ordered(I, many):
@@ -111,7 +133,7 @@ def finish(m):
         for less in (1, .5, .25):
             I = simpler(m, off*less)
             if not 0 < len(I) < before*.84: break
-            if looks.same(I):
+            if looks.same(I, off):
                 copies['simpler %g' % off] = I; before = len(I)
                 break
     m['vertex'] = np.round(m['vertex']*4096)/4096
