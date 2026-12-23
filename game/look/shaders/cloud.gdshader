@@ -13,6 +13,7 @@ uniform vec3 hollow;
 uniform vec3 edge;  // The shine and the lit rim.
 uniform vec3 grey;  // What they all lean towards when it is overcast.
 uniform float drift;  // How far the lowest have gone round, in radians.
+uniform float opened;  // 1 when somebody lies looking up: those overhead make room.
 uniform vec4 disc;  // Where the sun stands, and 1 morning and evening, when long thin clouds lie across it.
 uniform sampler2D relief : filter_linear_mipmap;  // Slope in red and green, openness in blue.
 varying vec3 dir;
@@ -32,6 +33,7 @@ void vertex() {
 		float a = drift * CUSTOM0.x;
 		turn = mat3(vec3(cos(a), 0.0, -sin(a)), vec3(0.0, 1.0, 0.0), vec3(sin(a), 0.0, cos(a)));
 	}
+	size *= 1.0 - smoothstep(0.0, 1.0, opened) * smoothstep(0.08, 0.16, normalize(middle).y);
 	VERTEX = turn * (middle + (VERTEX - middle) * size);
 	dir = VERTEX;
 	// The way the relief lies in the world.

@@ -91,6 +91,7 @@ func _furnish(now: float) -> void:
 	Tales.ensure(self)
 	Tides.ensure(self)
 	Friends.ensure(self)
+	Calm.ensure(self)
 	Favours.ensure(self)
 	Folk.ensure(self)
 	Patterns.ensure(self)

@@ -197,6 +197,10 @@ func step(dt: float) -> void:
 		game.hud.set_goal("")
 		game.hud.cog_wants = 0.0
 		return
+	if game.quiet.hushes():  # Someone is sitting quietly, or busy with something small. He keeps them company.
+		_calm = 0.0
+		_still = 0.0
+		return
 	_think -= dt
 	if _think <= 0.0:
 		_think = 0.4
@@ -400,13 +404,16 @@ func _praise(done: String) -> void:
 # --- Speaking ---------------------------------------------------------------------------------------------------------
 
 
-func say(text: String, seconds := 0.0) -> void:
+## `aloud` is for the few things that may be said while somebody rests.
+func say(text: String, seconds := 0.0, aloud := false) -> void:
 	if text == "":
 		return
 	var line := _fill(text, idea)
 	_last = line
 	var held := seconds if seconds > 0.0 else 2.8 + line.length() * 0.05
-	game.hud.say(line, held, "Nipper")
+	game.hud.say(line, held, "Nipper", aloud)
+	if game.hud.hushed and not aloud:
+		return
 	_talking = minf(held, 0.5 + line.length() * 0.035)
 	life.speak(_talking)
 	game.sound.play("chirp")
@@ -713,7 +720,8 @@ func ask(line := false, chosen := false) -> void:
 			game.travel.go()
 	life.show_place()
 	var lines: Dictionary = game.words.guide[idea.id]
-	say(lines.stuck if _fill(lines.say, idea) == _last and lines.has("stuck") else lines.say)
+	var words: String = lines.stuck if _fill(lines.say, idea) == _last and lines.has("stuck") else lines.say
+	say(game.pastimes.suggest(words) if idea.id in ["rest", "wait"] else words)
 	show_it()
 
 
@@ -862,6 +870,8 @@ func _watching(thing: Dictionary) -> Vector2i:
 
 func _goal_tile() -> Vector2i:
 	var here: Vector2i = game.walker.tile
+	if game.quiet.hushes():
+		return here
 	var at: String = idea.get("at", "")
 	if is_ashore(at) == (game.shore == null):  # The idea is from a moment ago, on the other side of the claw.
 		return here

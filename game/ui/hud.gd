@@ -47,6 +47,9 @@ var _outside := Callable()
 var _reading: Credits  ## The credits or the privacy page, while one is over Settings.
 var _safe := Vector2.ZERO  ## Top and bottom space kept clear of the notch and home bar.
 var still := false  ## The player wants less movement, so cloths are simply there.
+var hushed := false  ## Someone is sitting quietly. Words wait, and only the last of them is kept.
+var goal_gone := 0.0  ## How far the guide has faded because of that, or for a small quiet thing being done.
+var kept := []  ## That one: the words, for how long and whose.
 var keyboard := _keyboard_now  ## How much of the screen the phone's keyboard covers. A test puts its own here.
 var _over_keys := 0.0
 var framing := false  ## A postcard is being made. Everything drawn over the world waits, and so do any words.
@@ -233,9 +236,9 @@ func _process(dt: float) -> void:
 	_goal_shift = lerpf(_goal_shift, 0.0, 1.0 - exp(-dt * 7.0))
 	_goal.size = Vector2(note.room(size.x), 0)
 	_goal.position = Vector2(note.words_from() - 16.0 * _goal_shift, maxf(_safe.x + 2.0, note.middle().y - _goal.get_line_count() * _goal.get_line_height() * 0.5))
-	note.there = move_toward(note.there, float(_goal_want != "" and _sheet == null and not cloth.open and not framing), dt * 4.0)
+	note.there = move_toward(note.there, float(_goal_want != "" and goal_gone <= 0.0 and _sheet == null and not cloth.open and not framing), dt * 4.0)
 	note.step(dt, size.x, still)
-	_goal.self_modulate.a = note.line_shows()
+	_goal.self_modulate.a = note.line_shows() * (1.0 - goal_gone)
 	_fps.modulate.a = 0.8 * (1.0 - cloth.out)  # Or it would lie over the names of things.
 	satchel.modulate.a = move_toward(satchel.modulate.a, float(_satchel_on and not cloth.open and _sheet == null and not framing), dt * 6.0)
 	var s := 1.0 + 0.22 * sin(_bump * PI) + (0.12 if eager else 0.0)
@@ -316,7 +319,10 @@ func label_at(at: Vector2) -> String:
 # --- Words ----------------------------------------------------------------------------------------------------------
 
 
-func say(text: String, seconds := 0.0, who := "") -> void:
+func say(text: String, seconds := 0.0, who := "", aloud := false) -> void:
+	if hushed and not aloud:
+		kept = [text, seconds, who]
+		return
 	_said.text = text
 	_who.text = who
 	_said_left = seconds if seconds > 0.0 else 2.6 + text.length() * 0.05
@@ -324,6 +330,12 @@ func say(text: String, seconds := 0.0, who := "") -> void:
 
 func hush() -> void:
 	_said_left = 0.0
+
+
+## Everything but words fades while somebody rests. 0 is all there, 1 is all gone.
+func set_rest(amount: float) -> void:
+	for part: CanvasItem in [satchel, dial, cog, _fps] + _names.values() + _labels.values():
+		part.self_modulate.a = 1.0 - amount
 
 
 func toast_text() -> String:

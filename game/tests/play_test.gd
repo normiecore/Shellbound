@@ -254,6 +254,10 @@ func go_home() -> void:
 		await picture("crab_waits")
 		_done.sea = true
 	await meet_on_the_way()  # One of the touches so far may have landed on a rocking shell, and whoever is in it waits for an answer.
+	await end_talk("what somebody standing by had to say")
+	if main.mode == main.Mode.PASTIME:  # Or it began a drawing in the wet sand.
+		main.pastimes.leave()
+		await until(func() -> bool: return main.mode == main.Mode.SHORE, "the drawing is left")
 	for turned in 10:
 		for y in range(140, 720, 40):
 			for x in range(20, 380, 40):
