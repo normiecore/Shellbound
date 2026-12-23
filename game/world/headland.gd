@@ -534,8 +534,9 @@ static func animate(s: Shore, time: float, _dt: float, watcher: Vector3) -> void
 			bird.get_node("head").rotation.x = 0.55
 	if s.place == "sounding_caves" and s.people.has("ines"):
 		var ines: PersonModel = s.people.ines
-		ines._limbs[2].rotation = Vector3(-0.85, 0, 0.45)
-		ines._limbs[3].rotation = Vector3(-1.05 + 0.10 * sin(time * 7.0) * smoothstep(0.0, 0.3, sin(time * 0.6)), 0, -0.45)
 		var way := watcher - ines.position
 		var near := Vector2(way.x, way.z).length() < 2.6
+		ines.action = "draw"
+		if near and sin(time * 0.6) > -0.2:  # Up from the notebook, and down to it again.
+			ines.look_at_point(s.to_global(watcher) + Vector3(0, 1.1, 0), 0.5)
 		ines.rotation.y = lerp_angle(ines.rotation.y, atan2(way.x, way.z) if near else PI + 0.45, 0.06)
