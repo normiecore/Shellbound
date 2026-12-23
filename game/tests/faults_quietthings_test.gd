@@ -328,3 +328,29 @@ func case_a_star_is_let_go_in_the_morning() -> void:
 	main.light_override = "night"
 	await wait(5.0)
 	check(stars._lit[held] < 0.1, "it shines like the others again, not %.1f" % stars._lit[held])
+
+
+## Settings could not be reached from any of the small quiet things, though the touch for it was let through.
+func case_settings_can_be_reached_from_a_small_quiet_thing() -> void:
+	await calm()
+	main.light_override = "night"
+	await wait(1.0)
+	var stars := pastime("stars")
+	stars.start()
+	await wait(3.0)
+	var cog: Control = main.hud.cog
+	check(is_equal_approx(cog.self_modulate.a, Hud.COG_FAINT) and main.hud.cog_has(cog.get_global_rect().get_center()), "the cog is faintly there: %.2f" % cog.self_modulate.a)
+	check(main.hud.satchel.modulate.a < 0.05 and not main.hud.note.visible, "and nothing else is")
+	await tap_at(cog.get_global_rect().get_center())
+	await wait(1.0)
+	check(main.hud._sheet is SettingsFold and cog.self_modulate.a > 0.95, "one touch folds Settings out, and the cog is clear")
+	await press("Sound: on")
+	check(main.pastimes.now == stars and main.hud._sheet is SettingsFold, "a switch leaves the stars where they are")
+	await tap_at(cog.get_global_rect().get_center())
+	await wait(1.5)
+	check(not main.hud.is_open() and main.pastimes.now == stars and cog.self_modulate.a < 0.5, "folded away, they are looking at the stars again")
+	await tap_at(cog.get_global_rect().get_center())
+	await wait(0.5)
+	await press("How you look")
+	await wait(1.0)
+	check(main.pastimes.now == null, "they get up to be looked at")

@@ -13,6 +13,12 @@ boot_splash/show_image=true
 boot_splash/image="res://cover/cover.png"
 boot_splash/stretch_mode=4
 
+[audio]
+
+; Sound plays with the iPhone on silent (3 is Playback), beside the news or whatever else is on, never instead of it.
+general/ios/session_category=3
+general/ios/mix_with_others=true
+
 [shellbound]
 
 test_version=true
