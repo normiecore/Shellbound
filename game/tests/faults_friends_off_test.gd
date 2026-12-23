@@ -24,7 +24,7 @@ func _friends_words() -> Array:
 	var out := ["Friends", "Friends who are away", "Say goodnight", "Open my home"]
 	for part: String in ["words", "answers", "showing", "portrait", "settle", "sewing", "touches"]:
 		for key: String in data[part]:
-			if data[part][key] is String and data[part][key].length() > 3 and data[part][key] != "{what} from {place}.":  # That could be anything.
+			if data[part][key] is String and data[part][key].length() > 3 and not key.ends_with("from"):  # "{what} from {place}." could be anything.
 				out.append(data[part][key])
 	return out.map(func(words: String) -> RegEx:
 		var holes := RegEx.create_from_string("\\\\?\\{\\w+\\\\?\\}")
