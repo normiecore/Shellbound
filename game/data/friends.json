@@ -355,7 +355,7 @@
   "seat_far": "Nobody is near enough for a hand.",
   "satchel": "Pull something up to leave it here as a present.",
   "my_code": "Your friend code",
-  "visits_ask": "Friends can visit a copy of your home while you're out.\n\nThe copy is kept in Apple's iCloud under a code, which is also on your postcards. Anyone with the code can see your home, the name you picked, your small crabs and when you last played. They can leave a present, and nothing they do can harm anything.\n\nNothing you have typed is in it. You can stop whenever you like.",
+  "visits_ask": "Friends can visit a copy of your home while you're out.\n\nThe copy is kept in Apple's iCloud under a code, which is also on your postcards. Anyone with the code can see your home, the name you picked, your small crabs and when you last played. They can leave a present, and nothing they do can harm anything.\n\nNothing you have typed is in it. You can stop whenever you like. If you're a child, ask a grown-up first.",
   "visits_stop": "Stop visits? The copy of your home is taken away and this code stops working. If you start again you get a new one.",
   "visits_stopped": "Visits have stopped. Everything here is as it was.",
   "share_code": "Come and visit my home in {game}, even when I'm out. My friend code is {code}. It's under Friends, in the satchel.",
