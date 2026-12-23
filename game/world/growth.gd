@@ -5,7 +5,9 @@ extends RefCounted
 
 enum { PALM_TALL, PALM_LEAN, BROADLEAF, TREE_FERN, BANKSIA, SHRUB, SHRUB_FLOWER, BOULDER, CLUMP, WALL, HUT, MOUTH }
 
-const NAMES := ["palm_tall", "palm_lean", "broadleaf", "tree_fern", "banksia", "shrub", "shrub_flower", "boulder", "clump", "wall", "hut", "mouth"]
+## The sculpted models for each, where there are some. The rest are drawn here.
+const SCULPTED := {PALM_TALL: ["palm_tall"], PALM_LEAN: ["palm_lean"], BROADLEAF: ["broadleaf"], TREE_FERN: ["tree_fern"], BANKSIA: ["banksia"], SHRUB: ["shrub_white"],
+	SHRUB_FLOWER: ["shrub_pink", "shrub_white"], BOULDER: ["boulder_a", "boulder_b", "boulder_c"]}
 const LOOKS := 4  ## Different shapes of each, so that no two neighbours match.
 const INNER := 84.0  ## The land is in pieces: five in the middle, and round them one at each landing and one between.
 
@@ -52,10 +54,11 @@ static func build(things: PackedFloat32Array, look: Look) -> Array[MeshInstance3
 
 ## The model sculpted for far away, once there is one, or the one drawn here.
 static func _model(what: int, which: int) -> Array:
-	if ResourceLoader.exists(Nature.SCULPT):
-		var sculpted: Mesh = load(Nature.SCULPT).mesh(NAMES[what] + "_far")
+	var names: Array = SCULPTED.get(what, [])
+	if not names.is_empty():
+		var sculpted := Sculpt.mesh(names[which % names.size()])
 		if sculpted:
-			return sculpted.surface_get_arrays(0)
+			return Better.parts_of(sculpted)
 	var m := MeshKit.new(what * 10 + which + 1)
 	m.keep_shape = true
 	match what:
@@ -71,7 +74,7 @@ static func _model(what: int, which: int) -> Array:
 		WALL: _wall(m)
 		MOUTH: _mouth(m)
 		HUT: Scenery.cottage(m, Vector3.ZERO, 0.0, [Color("f3e3c8"), Color("a9c4bd"), Color("f0c98f"), Color("e6d3c0")][which], [Color("b8553f"), Color("4b6470"), Color("b8553f"), Color("c08a3e")][which])
-	return m.mesh().surface_get_arrays(0)
+	return Better.parts_of(m.mesh())
 
 
 static func _crown(m: MeshKit, at: Vector3, radius: Vector3, low: Color, high: Color, nu := 7, nv := 4, lumps := 0.12) -> void:
@@ -150,6 +153,7 @@ static func _shrub(m: MeshKit, green: Color, flowers: bool, petal := Color.WHITE
 			m.colors.append(p[1])
 			m.extras.append(Vector2(p[2], 0.0))
 		m.indices.append_array([from, from + 1, from + 2, from + 1, from + 3, from + 2])
+		m.by_hand(from, "leaf")
 
 
 static func _boulder(m: MeshKit, which: int) -> void:
@@ -177,6 +181,7 @@ static func _clump(m: MeshKit, which: int) -> void:
 			m.colors.append(p[1])
 			m.extras.append(Vector2(p[2], 0.0))
 		m.indices.append_array([from, from + 1, from + 2, from + 1, from + 3, from + 2, from + 2, from + 3, from + 4])
+		m.by_hand(from, "leaf")
 		if i % 3 == which % 3:  # Some carry a flower.
 			from = m.points.size()
 			for k in 4:
@@ -185,6 +190,7 @@ static func _clump(m: MeshKit, which: int) -> void:
 				m.colors.append(petal)
 				m.extras.append(Vector2(0.11, 0.0))
 			m.indices.append_array([from, from + 1, from + 2, from, from + 2, from + 3])
+			m.by_hand(from, "petal")
 
 
 ## A length of dry stone wall, its open side facing +z.
@@ -210,6 +216,7 @@ static func _mouth(m: MeshKit) -> void:
 		m.extras.append(Vector2(0, -0.05))
 		if i > 0:
 			m.indices.append_array([from, from + i, from + i + 1])
+	m.by_hand(from, "smooth")
 	var path := []
 	for i in 7:
 		var a := lerpf(-0.55, PI + 0.55, i / 6.0)

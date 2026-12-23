@@ -18,14 +18,17 @@ static func draw(m: MeshKit, soft: MeshKit, c: Vector3, how: String) -> void:
 	m.keep_shape = true
 	soft.keep_shape = true
 	m.glow = -1.75 if how == "hidden" else 0.0
+	m.stuff = "moss" if how == "hidden" else "spiral_shell"
 	_whorl(m, c, how)
 	_spire(m, c, how)
-	_mouth(m, c, how)
 	_jambs(m, c, how)
+	_mouth(m, c, how)
 	m.glow = -1.75
+	m.stuff = "grass"
 	m.surf(30, 4, func(u: float, v: float) -> Vector3:  # Level right to the edge, or the corners of the square ground under it show.
 		return c + Vector3(cos(u * TAU) * [0.0, 0.5, 0.97, 1.0, 1.02][roundi(v * 4.0)] * RIM * 0.98, TOP + [0.067, 0.067, 0.067, 0.045, -0.05][roundi(v * 4.0)], sin(u * TAU) * [0.0, 0.5, 0.97, 1.0, 1.02][roundi(v * 4.0)] * RIM * 0.98 * (1.0 if sin(u * TAU) < 0.0 else 0.66 + 0.34 * float(absf(cos(u * TAU)) > 0.3))),
 		func(_u: float, _v: float, p: Vector3) -> Color: return Color("8f7f50").lerp(Color("8d9150"), 0.5 + 0.35 * sin(p.x * 2.1) * cos(p.z * 1.7)), true)
+	m.stuff = ""
 	m.glow = 0.0
 	if not Shore.bare:
 		_grass(soft, c, how)
@@ -178,5 +181,6 @@ static func _grass(m: MeshKit, c: Vector3, how: String) -> void:
 	for i in 26 if how == "hidden" else 16:  # The garden, gone to grass.
 		var a := i * 2.4
 		var r := 0.62 * sqrt(i)
-		var from: Array = Nature._models["long_grass_%d" % (i % 3)]
-		ShoulderModels.add(m, from, Transform3D(Basis(Vector3.UP, m.rng.randf_range(-0.3, 0.3)).scaled(Vector3.ONE * m.rng.randf_range(0.7, 1.0)), c + Vector3(cos(a) * r, TOP + 0.04, sin(a) * r)))
+		m.xf = Transform3D(Basis(Vector3.UP, m.rng.randf_range(-0.3, 0.3)).scaled(Vector3.ONE * m.rng.randf_range(0.7, 1.0)), c + Vector3(cos(a) * r, TOP + 0.04, sin(a) * r))
+		ShoulderModels.swathe(m, i % 3)
+	m.xf = Transform3D.IDENTITY

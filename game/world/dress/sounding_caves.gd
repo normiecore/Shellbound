@@ -28,6 +28,8 @@ static func dress(shore: Shore, nature: Nature) -> void:
 	nature.put("rock_mid_a", Vector3(-7.6, -0.2, 5.5), 1.9, 0.7, Nature.STANDS, Color(0.80, 0.75, 0.80))
 	nature.put("rock_mid_c", Vector3(8.8, -0.2, 4.4), 0.4, 1.0, Nature.STANDS, Color(0.82, 0.76, 0.80))
 	nature.put("boulder_c", Vector3(9.9, -0.35, 6.2), 2.2, 0.7, Nature.STANDS, Color(0.76, 0.72, 0.78))
+	# Out beyond them, what is left of a longer headland.
+	nature.put("stack_a", Vector3(14.5, -0.6, 4.5), 0.6, 1.0, Nature.STANDS, Color(0.84, 0.76, 0.76))
 	nature.put("driftwood_a", Vector3(-7.4, 0.12, 4.1), 1.2, 0.8)
 	nature.tall.keep_shape = true
 	nature.small.keep_shape = true

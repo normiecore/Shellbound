@@ -246,6 +246,15 @@ func _picture(base: int, shape: String) -> void:
 		stuffs[k] = row
 
 
+## Call after putting points into the lists by hand, from `base` on: says what they are made of.
+func by_hand(base: int, name: String) -> void:
+	uvs.resize(points.size())
+	stuffs.resize(points.size())
+	for k in range(base, points.size()):
+		uvs[k] = Vector2(points[k].x + points[k].z, points[k].y)
+		stuffs[k] = Stuffs.number(name)
+
+
 func _point(at: Vector3, normal: Vector3, color: Color, sways: float) -> void:
 	points.append(xf * at)
 	normals.append((xf.basis * normal).normalized())
