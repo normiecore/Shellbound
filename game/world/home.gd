@@ -352,6 +352,9 @@ func lamps() -> Array[Vector4]:
 	for item: Dictionary in sim.state.home.items:
 		var p := ObjectModels.lamp_point(item.id)
 		if p != Vector3.INF and sim.is_on(item) and things.has(int(item.uid)) and not rising.has(int(item.uid)):
+			var beam: Node3D = things[int(item.uid)].get_node_or_null("beam")
+			if beam and beam.visible:  # What a lighthouse lights goes round with its beam.
+				p = beam.transform * Vector3(0, -1.6, 2.3)
 			var w: Vector3 = things[int(item.uid)].global_transform * p
 			out.append(Vector4(w.x, w.y, w.z, ObjectModels.lamp_strength(item.id)))
 	return out
