@@ -5,12 +5,16 @@ extends MeshInstance3D
 ## shift and stretch, and it takes the joints that hang from it along. A joint shrunk to nothing hides what is on it.
 ## Set what you like in a frame and call show_pose() once. Nothing is made while moving.
 
+## The part of the glaze's pattern a figure is drawn with: how big its marks are, and from where. Cloth and skin have a patch
+## without clay specks, which would look like holes in them.
+var marks_size := 1.0
+var marks_from := Vector2.ZERO
 var names := {}  ## What each joint is called, to its number.
 var _parent := PackedInt32Array()
 var _hinge := PackedVector3Array()
-var _turn := PackedVector3Array()
+var _basis: Array[Basis] = []  ## How each is turned.
+var _size := PackedVector3Array()  ## How each is stretched, before it is turned.
 var _shift := PackedVector3Array()
-var _size := PackedVector3Array()
 var _whole := {}  ## Joints placed with a full transform of their own, by number.
 var _bent: Array[Transform3D] = []  ## From rest to where each joint's part is now, in the figure's own space.
 var _bones: RID
@@ -35,15 +39,16 @@ func joint(called: String, hinge := Vector3.ZERO, from := "") -> int:
 	names[called] = _parent.size()
 	_parent.append(names[from] if from != "" else -1)
 	_hinge.append(hinge)
-	_turn.append(Vector3.ZERO)
-	_shift.append(Vector3.ZERO)
+	_basis.append(Basis.IDENTITY)
 	_size.append(Vector3.ONE)
+	_shift.append(Vector3.ZERO)
 	_bent.append(Transform3D.IDENTITY)
 	return names[called]
 
 
 ## What it is made of: a list of [mesh, joint name], or [mesh, joint name, second joint name, how much of the second], where
-## the last takes a point at rest and gives 0 to 1. Can be called again, as when somebody changes clothes.
+## the last takes a point at rest and gives 0 to 1. A Transform3D anywhere after the first moves a mesh that was drawn round
+## its own middle into place. Can be called again, as when somebody changes clothes.
 func wear(parts: Array) -> void:
 	var p := PackedVector3Array()
 	var n := PackedVector3Array()
@@ -58,18 +63,27 @@ func wear(parts: Array) -> void:
 			continue
 		var a: Array = (part[0] as Mesh).surface_get_arrays(0)
 		var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var out_: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		var words := part.slice(1).filter(func(w: Variant) -> bool: return not w is Transform3D)
+		for w: Variant in part.slice(1):
+			if w is Transform3D:
+				var to: Transform3D = w
+				var turned := to.basis.inverse().transposed()
+				for i in points.size():
+					points[i] = to * points[i]
+					out_[i] = (turned * out_[i]).normalized()
 		var base := p.size()
 		p.append_array(points)
-		n.append_array(a[Mesh.ARRAY_NORMAL])
+		n.append_array(out_)
 		c.append_array(a[Mesh.ARRAY_COLOR])
 		sway.append_array(a[Mesh.ARRAY_TEX_UV2])
 		for i: int in a[Mesh.ARRAY_INDEX]:
 			tris.append(base + i)
-		var first: int = names[part[1]]
-		var second: int = names[part[2]] if part.size() > 2 else 0
+		var first: int = names[words[0]]
+		var second: int = names[words[1]] if words.size() > 1 else 0
 		for at in points:
-			marks.append(Vector2(at.x + at.y * 0.55, at.z + at.y * 0.83))  # Where the glaze's marks go, fixed to the unbent shape.
-			var share: float = clampf(part[3].call(at), 0.0, 1.0) if part.size() > 3 else 0.0
+			marks.append(marks_from + Vector2(at.x + at.y * 0.55, at.z + at.y * 0.83) * marks_size)  # Where the glaze's marks go, fixed to the unbent shape.
+			var share: float = clampf(words[2].call(at), 0.0, 1.0) if words.size() > 2 else 0.0
 			bones.append_array([first, second, 0, 0])
 			weights.append_array([1.0 - share, share, 0.0, 0.0])
 	var arrays := []
@@ -95,9 +109,14 @@ func wear(parts: Array) -> void:
 # --- Moving -------------------------------------------------------------------------------------------------------
 
 
-func turn(i: int, to: Vector3) -> void:
-	if _turn[i] != to:
-		_turn[i] = to
+func turn(i: int, angles: Vector3) -> void:
+	aim(i, Basis.from_euler(angles))
+
+
+## The same for somebody who has worked the whole turning out already.
+func aim(i: int, to: Basis) -> void:
+	if _basis[i] != to:
+		_basis[i] = to
 		_stirred = true
 
 
@@ -107,6 +126,7 @@ func shift(i: int, to: Vector3) -> void:
 		_stirred = true
 
 
+## Makes what is on a joint longer or thinner, along the axes it was drawn on. Vector3.ZERO hides it.
 func stretch(i: int, to: Vector3) -> void:
 	if _size[i] != to:
 		_size[i] = to
@@ -129,9 +149,7 @@ func show_pose() -> void:
 		if _whole.has(i):
 			here = _whole[i]
 		else:
-			var hinge := _hinge[i]
-			var basis_ := Basis.from_euler(_turn[i]).scaled_local(_size[i])
-			here = Transform3D(basis_, hinge + _shift[i] - basis_ * hinge)
+			here = bent(i)
 			if _parent[i] >= 0:
 				here = _bent[_parent[i]] * here
 		_bent[i] = here
@@ -143,41 +161,39 @@ func of(i: int) -> Transform3D:
 	return _bent[i]
 
 
+## The same as it will be after the next show_pose(), for a joint that hangs from nothing. For limbs that start on another part.
+func bent(i: int) -> Transform3D:
+	var to := _basis[i] if _size[i] == Vector3.ONE else _basis[i].scaled_local(_size[i])
+	return Transform3D(to, _hinge[i] + _shift[i] - to * _hinge[i])
+
+
 ## Where a point of a part at rest is now, in the world.
 func spot(i: int, at_rest: Vector3) -> Vector3:
 	return global_transform * (_bent[i] * at_rest)
 
 
-## The shape as it is bent right now, as an ordinary mesh. For tests, which look for things going through each other.
-func frozen(only := PackedInt32Array()) -> ArrayMesh:
+## Every point of it where it is right now, in the figure's own space. For tests, which look for things going through each other.
+func points() -> PackedVector3Array:
 	var a := mesh.surface_get_arrays(0)
 	var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
 	var weights: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
 	for i in p.size():
-		var at := Vector3.ZERO
-		var normal := Vector3.ZERO
-		for k in 2:
-			var w := weights[i * 4 + k]
-			if w > 0.0:
-				at += _bent[bones[i * 4 + k]] * p[i] * w
-				normal += _bent[bones[i * 4 + k]].basis * n[i] * w
-		p[i] = at
-		n[i] = normal.normalized()
-	a[Mesh.ARRAY_VERTEX] = p
-	a[Mesh.ARRAY_NORMAL] = n
-	if not only.is_empty():  # Only the triangles that belong mostly to these joints.
-		var kept := PackedInt32Array()
-		var tris: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-		for t in range(0, tris.size(), 3):
-			var v := tris[t]
-			if (bones[v * 4] if weights[v * 4] >= 0.5 else bones[v * 4 + 1]) in only:
-				kept.append_array([tris[t], tris[t + 1], tris[t + 2]])
-		a[Mesh.ARRAY_INDEX] = kept
-	a[Mesh.ARRAY_BONES] = null
-	a[Mesh.ARRAY_WEIGHTS] = null
-	var m := ArrayMesh.new()
-	if not (a[Mesh.ARRAY_INDEX] as PackedInt32Array).is_empty():
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	return m
+		var w := weights[i * 4 + 1]
+		var at := _bent[bones[i * 4]] * p[i]
+		p[i] = at if w <= 0.0 else at.lerp(_bent[bones[i * 4 + 1]] * p[i], w)
+	return p
+
+
+## Which points make up the triangles that belong mostly to these joints, three by three.
+func triangles(joints: Array) -> PackedInt32Array:
+	var a := mesh.surface_get_arrays(0)
+	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var tris: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var out := PackedInt32Array()
+	for t in range(0, tris.size(), 3):
+		var v := tris[t]
+		if (bones[v * 4] if weights[v * 4] >= 0.5 else bones[v * 4 + 1]) in joints:
+			out.append_array([tris[t], tris[t + 1], tris[t + 2]])
+	return out

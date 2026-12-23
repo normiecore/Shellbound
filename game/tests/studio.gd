@@ -114,23 +114,13 @@ func person() -> void:
 	wide = 2.1
 
 
-func bartle() -> void:
-	var p := PersonModel.new()
+## folk:nell, folk:postie:wave ...
+func folk() -> void:
+	var p := FolkModels.make(look, word(1))
 	stand.add_child(p)
-	p.build_bartle(look)
-	_act(p, word(1))
-
-
-func nell() -> void:
-	var p := FolkModels.nell(look)
-	stand.add_child(p)
-	_act(p, word(1))
-
-
-func ines() -> void:
-	var p := FolkModels.ines(look)
-	stand.add_child(p)
-	_act(p, word(1))
+	_act(p, word(2))
+	middle = Vector3(0, 0.85, 0)
+	wide = 2.2
 
 
 func _act(p: PersonModel, what: String) -> void:
