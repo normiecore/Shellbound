@@ -17,6 +17,7 @@ const GLINT := Color("fffdf4")
 const FACE := -2.62  ## Set kit.glow to this for a head, so that a face stays readable in shade.
 
 var kit: MeshKit
+var fine := 1  ## How many times finer than usual its fur or feathers are. Small creatures need it.
 var _hang: Callable  ## Takes a point and gives what it hangs from: up to two pairs of joint and share.
 var _runs := []  ## [first point in the kit, _hang]
 var _pieces := []  ## [arrays, _hang, where it goes]
@@ -24,7 +25,7 @@ var _pieces := []  ## [arrays, _hang, where it goes]
 
 func _init(seed_value := 1) -> void:
 	super()
-	kit = MeshKit.new(seed_value)
+	kit = Clay.new(seed_value)
 	joint("all")
 
 
@@ -130,6 +131,12 @@ func loft(path: Array, sizes: Array, color: Variant, nu := 14, nv := 0, side := 
 		var a: Vector3 = list[i]
 		var b: Vector3 = list[i + 1]
 		return a.cubic_interpolate(b, list[i - 1] if i > 0 else a * 2.0 - b, list[i + 2] if i + 2 <= m else b * 2.0 - a, x - i)
+	var thick := 0.0
+	for r: Vector3 in three:
+		thick = maxf(thick, (r.x + r.y) * 0.5)
+	var was := kit.stuff
+	if kit is Clay and (kit as Clay).coat == "feather":
+		(kit as Clay)._cover(thick)
 	kit.surf(nu, whole, func(u: float, v: float) -> Vector3:
 		var row := v * whole
 		var t := clampf((row - caps) / rows, 0.0, 1.0)
@@ -145,6 +152,7 @@ func loft(path: Array, sizes: Array, color: Variant, nu := 14, nv := 0, side := 
 		var n := d.cross(s)
 		var up := up_of(u)
 		return c + (s * sin(u * TAU) * r.x + n * up * (r.y if up > 0.0 else r.z)) * k, color, true)
+	kit.stuff = was
 
 
 ## How far towards the back a place round a loft is: 1 along the back, 0 at the sides and -1 along the belly.
@@ -163,7 +171,9 @@ func sheet(nu: int, nv: int, shape: Callable, color: Variant) -> void:
 func eyes(at: Vector3, size: float, iris: Variant = null, out := Vector3(0.75, 0.12, 0.62), pupil := 0.66, from := "head") -> void:
 	joint("eyes", Vector3(0, at.y, at.z), from)
 	var was := kit.glow
+	var stuff := kit.stuff
 	kit.glow = FACE
+	kit.stuff = "eye"
 	for s: float in [-1.0, 1.0]:
 		var p := Vector3(at.x * s, at.y, at.z)
 		var o := Vector3(out.x * s, out.y, out.z).normalized()
@@ -172,6 +182,7 @@ func eyes(at: Vector3, size: float, iris: Variant = null, out := Vector3(0.75, 0
 			kit.ball(p + o * size * (1.06 - 0.45 * pupil), size * pupil * 0.86, DARK, 7, 4)
 		kit.ball(p + o * size * 0.88 + Vector3(-0.12 * s, 0.46, 0.0) * size, size * 0.24, GLINT, 4, 3)
 	kit.glow = was
+	kit.stuff = stuff
 	on(from)
 
 
@@ -180,7 +191,7 @@ func eyes(at: Vector3, size: float, iris: Variant = null, out := Vector3(0.75, 0
 
 ## `reach` is how far a pose may stretch beyond the shape at rest.
 func done(look: Look, reach := 0.5) -> void:
-	material_override = look.joined  # It takes the place of its glaze marks from UV, so they stay put as the skin bends.
+	material_override = look.joined
 	put_on(_join(), reach)
 
 
@@ -217,10 +228,7 @@ func _join() -> ArrayMesh:
 
 
 static func mesh_of(from: Array) -> ArrayMesh:
-	var out := ArrayMesh.new()
-	if not from.is_empty():
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, from)
-	return out
+	return ArrayMesh.new() if from.is_empty() else Better.build(from, {})
 
 
 ## Everything drawn so far, in the order that Mesh.ARRAY_ gives.
@@ -236,6 +244,7 @@ func arrays() -> Array:
 	var colors := PackedColorArray()
 	var marks := PackedVector2Array()
 	var extras := PackedVector2Array()
+	var made := PackedFloat32Array()  # What each point is made of.
 	var who := PackedInt32Array()
 	var shares := PackedFloat32Array()
 	var indices := PackedInt32Array()
@@ -249,6 +258,10 @@ func arrays() -> Array:
 		normals.append_array(Transform3D(at.basis.orthonormalized(), Vector3.ZERO) * (a[Mesh.ARRAY_NORMAL] as PackedVector3Array))
 		colors.append_array(a[Mesh.ARRAY_COLOR])
 		extras.append_array(a[Mesh.ARRAY_TEX_UV2])
+		if a[Mesh.ARRAY_CUSTOM0] != null:
+			made.append_array(a[Mesh.ARRAY_CUSTOM0])
+		made.resize(points.size() * 2)
+		marks.append_array(a[Mesh.ARRAY_TEX_UV] if a[Mesh.ARRAY_TEX_UV] != null else Join.marks_of(a))
 		var from: PackedInt32Array = a[Mesh.ARRAY_INDEX].duplicate()
 		if base > 0:
 			for i in from.size():
@@ -257,7 +270,8 @@ func arrays() -> Array:
 		var runs: Array = each[1]
 		var run := 0
 		for i in here.size():
-			marks.append(Vector2(own[i].x + own[i].y * 0.55, own[i].z + own[i].y * 0.83))
+			if fine > 1 and not Stuffs.at(int(made[(base + i) * 2])).whole:
+				marks[base + i] *= fine
 			while run + 1 < runs.size() and i >= runs[run + 1][0]:
 				run += 1
 			var hangs: PackedVector2Array = (runs[run][1] as Callable).call(here[i])
@@ -274,6 +288,7 @@ func arrays() -> Array:
 	out[Mesh.ARRAY_COLOR] = colors
 	out[Mesh.ARRAY_TEX_UV] = marks
 	out[Mesh.ARRAY_TEX_UV2] = extras
+	out[Mesh.ARRAY_CUSTOM0] = made
 	out[Mesh.ARRAY_BONES] = who
 	out[Mesh.ARRAY_WEIGHTS] = shares
 	out[Mesh.ARRAY_INDEX] = indices
@@ -311,3 +326,33 @@ func _nearest(now: PackedVector3Array) -> Array:
 		if out.is_empty() or out[-1][1] != _runs[run][1]:
 			out.append([i, _runs[run][1]])
 	return out
+
+
+## A kit that knows what a creature is covered with. Its fur, feathers or scales go over the larger parts by themselves, while
+## claws, noses, bills and thin legs stay smooth. Set `stuff` to say otherwise, and to "" to go back.
+class Clay extends MeshKit:
+	var coat := ""
+	var bare := 0.0  ## Rounder parts than this are covered.
+
+	func ball(at: Vector3, radius: Variant, color: Variant, nu := 12, nv := 8, lumps := 0.0) -> void:
+		var r: Vector3 = radius if radius is Vector3 else Vector3.ONE * radius
+		var was := _cover((r.x + r.y + r.z) / 3.0)
+		super(at, radius, color, nu, nv, lumps)
+		stuff = was
+
+	func tube(path: Array, radii: Array, color: Variant, nu := 8, segments := 0, sway_at: Variant = null) -> void:
+		var was := _cover(radii.max())
+		super(path, radii, color, nu, segments, sway_at)
+		stuff = was
+
+	func surf(nu: int, nv: int, f: Callable, color: Variant, closed := false, weld := true, sway_at: Variant = null) -> void:
+		var was := _cover(INF)
+		super(nu, nv, f, color, closed, weld, sway_at)
+		stuff = was
+
+	## Sets what the next part is made of and gives back what was set before.
+	func _cover(thick: float) -> String:
+		var was := stuff
+		if stuff == "" and coat != "":
+			stuff = coat if thick > bare else "smooth"
+		return was

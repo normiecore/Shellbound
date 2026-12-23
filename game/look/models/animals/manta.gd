@@ -8,7 +8,7 @@ const KINDS := [
 	{"id": "oceanic", "name": "Oceanic manta", "back": "22232b", "patch": "f0ece2", "belly": "f1ece0", "spot": "2b2a30", "rim": "3a3a42"},
 	{"id": "black", "name": "Black manta", "back": "1f2028", "patch": "30313a", "belly": "2b2b33", "spot": "ece7dc", "rim": "1f2028"},
 ]
-const ABOUT := {"size": 2.6, "speed": 0.8, "gait": "swim", "swims": true, "reach": 1.3}
+const ABOUT := {"size": 2.6, "coat": "wet_skin", "speed": 0.8, "gait": "swim", "swims": true, "reach": 1.3}
 
 const OUTLINE := [Vector2(0, 0.500), Vector2(0.150, 0.500), Vector2(0.265, 0.435), Vector2(0.430, 0.330), Vector2(0.700, 0.255), Vector2(1.000, 0.090), Vector2(1.290, -0.270),
 		Vector2(1.040, -0.165), Vector2(0.760, -0.150), Vector2(0.480, -0.275), Vector2(0.240, -0.430), Vector2(0.100, -0.500), Vector2(0, -0.505)]

@@ -8,7 +8,7 @@ const KINDS := [
 	{"id": "sooty", "name": "Lesser sooty owl", "back": "4b474d", "belly": "77727a", "mark": "eeebe4", "wing": "49454c", "bar": "6b6770", "face": "b9b4b4", "patch": "5a545a", "brow": "d2cecb", "ruff": "2f2b32", "bill": "cbbda6", "eye": "", "leg": "8d878a", "tyto": true},
 	{"id": "red_boobook", "name": "Red boobook", "back": "6f4a3e", "belly": "8f6757", "mark": "e4c9ae", "wing": "66443a", "bar": "8f6a5a", "face": "957060", "patch": "38221e", "brow": "cfae95", "ruff": "6a3e30", "bill": "4a474c", "eye": "b4b47c", "leg": "9a705a"},
 ]
-const ABOUT := {"size": 0.40, "speed": 3.0, "gait": "skip", "stride": 0.16, "leap": 0.025, "flap": {"rate": 2.0, "high": 0.7, "low": 0.45, "glide": 0.55, "rhythm": 0.28}, "perch": true}
+const ABOUT := {"size": 0.40, "coat": "feather", "speed": 3.0, "gait": "skip", "stride": 0.16, "leap": 0.025, "flap": {"rate": 2.0, "high": 0.7, "low": 0.45, "glide": 0.55, "rhythm": 0.28}, "perch": true}
 const LEAN := 1.05  ## How far it tips forward to fly.
 
 

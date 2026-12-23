@@ -8,7 +8,7 @@ const KINDS := [
 	{"id": "young", "name": "Rainbow, young", "cap": "8c9c74", "nape": "8a9a70", "mask": "3a383c", "line": "a4bcb4", "throat": "e2d6ae", "breast": "b2bc98", "belly": "c6ccb0", "vent": "aac4c4", "mantle": "87997a", "rump": "8aaeb4", "wing": "8b9b7c", "flight": "a88f70", "tip": "4a474a", "under": "c8a88a", "tail": "4a4f58", "eye": "5c4038", "wires": 0.0},
 	{"id": "dollarbird", "name": "Dollarbird", "cap": "5a4c48", "nape": "5a5450", "throat": "666a98", "breast": "6b7672", "belly": "87a8a0", "vent": "a2bcb2", "mantle": "5b7571", "rump": "4f7f80", "wing": "587c7a", "flight": "454f78", "tip": "2b2c44", "under": "4c6a80", "coin": "d2e8ea", "tail": "3f4a6c", "eye": "4a3430", "bill": "b05e50", "feet": "a8685c"},
 ]
-const ABOUT := {"size": 0.27, "speed": 2.4, "gait": "skip", "stride": 0.10, "leap": 0.020, "perch": true, "hidden": ["bee"], "reach": 0.35,
+const ABOUT := {"size": 0.27, "coat": "feather", "speed": 2.4, "gait": "skip", "stride": 0.10, "leap": 0.020, "perch": true, "hidden": ["bee"], "reach": 0.35,
 		"flap": {"rate": 5.5, "high": 0.8, "low": 0.45, "glide": 0.55, "rhythm": 0.45}}
 
 const SMOOTH := -2.56  ## Kit glow for feathers: it keeps the glaze's clay specks off so small a bird.

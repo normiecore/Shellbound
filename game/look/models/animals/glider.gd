@@ -10,7 +10,7 @@ const KINDS := [
 	{"id": "squirrel", "name": "Squirrel glider", "back": "9ba2ab", "belly": "f4efe4", "stripe": "24202a", "ear": "a39a9a", "tail": "4a4850", "end": "24202a", "brush": 1.35},
 	{"id": "pale", "name": "Pale", "back": "e3dac8", "belly": "f4efe4", "stripe": "b7a58e", "ear": "e2bfae", "tail": "e6ddcb", "end": "d3c6b0"},
 ]
-const ABOUT := {"size": 0.24, "speed": 0.7, "stride": 0.19, "gait": "walk", "perch": true, "reach": 0.3}
+const ABOUT := {"size": 0.24, "coat": "fur", "speed": 0.7, "stride": 0.19, "gait": "walk", "perch": true, "reach": 0.3}
 
 const SOFT := -2.51  ## For kit.glow: half the gloss, and none of the clay's specks, which are as wide as its tail.
 

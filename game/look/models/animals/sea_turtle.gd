@@ -14,7 +14,7 @@ const KINDS := [
 	{"id": "flatback", "name": "Flatback", "shell": "8b8874", "streak": "95917c", "dark": "817d6a", "seam": "6d6a5a", "scale": "8b8777", "line": "b9b89c", "belly": "f1e9cf", "beak": "cfc9ab",
 		"long": 0.355, "wide": 0.300, "high": 0.066, "taper": 0.08, "point": 0.02, "head": 0.170, "broad": 0.062, "sides": 4, "brows": 1, "curl": 0.022, "both": true},
 ]
-const ABOUT := {"size": 1.0, "speed": 0.24, "stride": 0.26, "gait": "swim", "swims": true, "reach": 0.5}
+const ABOUT := {"size": 1.0, "coat": "scale", "speed": 0.24, "stride": 0.26, "gait": "swim", "swims": true, "reach": 0.5}
 const RIM := -0.018  ## Height of the edge of the shell.
 const BELLY := -0.086
 const BACK := 0.045  ## The shell sits this far back.

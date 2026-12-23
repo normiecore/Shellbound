@@ -8,7 +8,7 @@ const KINDS := [
 	{"id": "osprey", "name": "Osprey", "head": "f2ede2", "front": "f2ede2", "back": "57453a", "wing": "5f4c40", "flight": "4a3d37", "lining": "eee6d6", "tail": "cbbca4", "root": "cbbca4", "bill": "34323a", "cere": "8f979c", "hook": "2a282f", "eye": "cfae52", "legs": "c3c8c4", "big": 0.88},
 	{"id": "brahminy", "name": "Brahminy kite", "head": "f4efe4", "front": "f4efe4", "back": "755247", "wing": "7d5a4c", "flight": "755247", "lining": "704d42", "tail": "a07a5e", "root": "845a45", "bill": "bfbfae", "cere": "cbc28e", "hook": "83898a", "eye": "4b2c1f", "legs": "c4ad6c", "big": 0.76},
 ]
-const ABOUT := {"size": 0.60, "speed": 1.9, "gait": "strut", "stride": 0.22, "flap": {"rate": 1.15, "high": 0.50, "low": 0.34, "glide": 0.84, "rhythm": 0.10}, "perch": true, "reach": 0.95}
+const ABOUT := {"size": 0.60, "coat": "feather", "speed": 1.9, "gait": "strut", "stride": 0.22, "flap": {"rate": 1.15, "high": 0.50, "low": 0.34, "glide": 0.84, "rhythm": 0.10}, "perch": true, "reach": 0.95}
 const PLAIN := -2.51  ## Kit glow without the clay specks, which look like dirt on a white front.
 const UNDER := -2.80  ## For the underside of the wings, which is always in shade and always what is seen.
 const FOOT := 0.050  ## The drawing stands this far up, and act() sets it down.

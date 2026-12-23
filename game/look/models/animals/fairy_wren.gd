@@ -8,7 +8,7 @@ const KINDS := [
 	{"id": "splendid", "name": "Splendid", "cap": "4a86cc", "ear": "62b2dc", "band": "232030", "mantle": "3558b2", "rump": "3558b2", "throat": "4a43a4", "breast": "3a5cb8", "belly": "3f66bd", "wing": "4a5f93", "tail": "3a6cae", "petal": "c65f9c", "bill": "2a262c", "chest": "232030"},
 	{"id": "red_backed", "name": "Red-backed", "cap": "2a252b", "ear": "2d272c", "band": "2a252b", "mantle": "c4382a", "rump": "c4382a", "throat": "2a252b", "breast": "2a252b", "belly": "2c272c", "wing": "5d463b", "shoulder": "b8382c", "nape": "2a252b", "tail": "2d282e", "petal": "cf4a38", "bill": "2a262c", "tail_long": 0.80},
 ]
-const ABOUT := {"size": 0.17, "speed": 0.9, "gait": "skip", "stride": 0.095, "leap": 0.030, "tucks": true, "perch": true, "hidden": ["petal"], "reach": 0.25,
+const ABOUT := {"size": 0.17, "coat": "feather", "speed": 0.9, "gait": "skip", "stride": 0.095, "leap": 0.030, "tucks": true, "perch": true, "hidden": ["petal"], "reach": 0.25,
 		"flap": {"rate": 9.0, "high": 0.75, "low": 0.55, "glide": 0.15, "rhythm": 0.6}}
 
 const SMOOTH := -2.56  ## Kit glow for feathers: it keeps the glaze's clay specks off so small a bird.

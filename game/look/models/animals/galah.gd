@@ -7,7 +7,7 @@ const KINDS := [
 	{"id": "western", "name": "Western galah", "front": "cb96a0", "head": "cd98a2", "cap": "d6a4ac", "back": "b3b5b9", "wing": "b4b6bb", "tips": "8b8d95", "vent": "cfcfcf", "tail": "a3a5ab", "lining": "cf8b98", "bill": "ddd2bd", "legs": "7f7b83", "eye": "8a4034", "ring": "dcd9d2", "crest": "d6a4ac", "long": 0.046},
 	{"id": "major", "name": "Major Mitchell's", "front": "dda092", "head": "dc9c90", "cap": "ece2d8", "back": "ece6da", "wing": "ece6da", "tips": "e2d8ca", "vent": "ebe3d7", "tail": "e8dfd0", "lining": "d98a78", "bill": "ddd2bd", "legs": "77747a", "eye": "8a4034", "crest": "efe9de", "long": 0.092, "bands": true},
 ]
-const ABOUT := {"size": 0.38, "speed": 0.55, "gait": "strut", "stride": 0.15, "bob": 0.010, "tucks": true, "perch": true, "hidden": ["branch"],
+const ABOUT := {"size": 0.38, "coat": "feather", "speed": 0.55, "gait": "strut", "stride": 0.15, "bob": 0.010, "tucks": true, "perch": true, "hidden": ["branch"],
 		"flap": {"rate": 4.2, "high": 0.70, "low": 0.55, "glide": 0.25, "rhythm": 0.4}}
 const SMOOTH := -2.56  ## Kit glow for the feathers: just enough to keep the glaze's dark clay specks off so small a bird.
 

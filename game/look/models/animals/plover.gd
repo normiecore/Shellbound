@@ -8,7 +8,7 @@ const KINDS := [
 	{"id": "double_banded", "name": "Double-banded", "big": 0.96, "back": "8a7660", "quill": "51473f", "bill": "2a272a", "tip": "2a272a", "legs": "8a877a", "ring": ""},
 	{"id": "black_fronted", "name": "Black-fronted dotterel", "big": 0.90, "back": "8d7b67", "quill": "3f3835", "bill": "ad5b48", "tip": "2a272a", "legs": "ba9a8c", "ring": "a8564a"},
 ]
-const ABOUT := {"size": 0.22, "speed": 0.55, "gait": "strut", "stride": 0.080, "bob": 0.0, "flap": {"rate": 6.0, "high": 0.60, "low": 0.55, "glide": 0.10}, "reach": 0.5}
+const ABOUT := {"size": 0.22, "coat": "feather", "speed": 0.55, "gait": "strut", "stride": 0.080, "bob": 0.0, "flap": {"rate": 6.0, "high": 0.60, "low": 0.55, "glide": 0.10}, "reach": 0.5}
 const WHITE := Color("f4efe4")
 const BLACK := Color("26232a")
 const RUST := Color("8f6448")

@@ -12,7 +12,7 @@ const KINDS := [
 	{"id": "young", "name": "Young male", "back": "7f7060", "breast": "a59888", "throat": "9a7558", "wing": "7f624e", "head": "766658", "train": 0.36, "lyre": 0.0, "lyre_wide": 0.0, "lace": false,
 		"top": "66503f", "under": "85705d", "band": "66503f", "pale": "66503f", "tip": "4c3b30"},
 ]
-const ABOUT := {"size": 0.95, "speed": 0.75, "gait": "strut", "stride": 0.30, "bob": 0.028, "flap": {"rate": 4.6, "high": 0.7, "low": 0.6, "glide": 0.45}, "reach": 0.8}
+const ABOUT := {"size": 0.95, "coat": "feather", "speed": 0.75, "gait": "strut", "stride": 0.30, "bob": 0.028, "flap": {"rate": 4.6, "high": 0.7, "low": 0.6, "glide": 0.45}, "reach": 0.8}
 const ROOT := Vector3(0, 0.236, -0.105)
 
 

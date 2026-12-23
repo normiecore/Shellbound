@@ -9,7 +9,7 @@ const KINDS := [
 	{"id": "rockhopper", "name": "Rockhopper", "tall": 0.83, "wide": 0.92, "back": "414652", "head": "2b2b33", "bill": "b5563a", "low": "b5563a", "eye": "8a463e", "feet": "d9a79c", "tail": 0.085},
 	{"id": "king", "name": "King", "tall": 1.30, "wide": 1.10, "back": "7b8794", "head": "26252c", "bill": "2a282e", "low": "d98350", "eye": "4d3a2c", "feet": "37343a", "tail": 0.075},
 ]
-const ABOUT := {"size": 0.62, "speed": 0.38, "stride": 0.20, "gait": "waddle", "reach": 0.5, "hidden": ["pebble", "stone"]}
+const ABOUT := {"size": 0.62, "coat": "feather", "speed": 0.38, "stride": 0.20, "gait": "waddle", "reach": 0.5, "hidden": ["pebble", "stone"]}
 const WHITE := Color("f4efe4")
 const GOLD := Color("e6b84a")
 const CALM := -2.51  ## For kit.glow: without the clay specks, which look like dirt on white.

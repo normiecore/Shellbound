@@ -9,7 +9,7 @@ const KINDS := [
 	{"id": "eagle", "name": "Eagle ray", "back": "34343f", "edge": "2b2b35", "belly": "f4efe4", "mark": "ece9de", "iris": "6b5c48"},
 	{"id": "fiddler", "name": "Fiddler ray", "back": "9c8a72", "edge": "8b7a65", "belly": "f1ebdd", "mark": "bdb4bb", "iris": "a8946a"},
 ]
-const ABOUT := {"size": 0.95, "speed": 0.55, "gait": "swim", "swims": true, "hidden": ["sand"], "reach": 0.4}
+const ABOUT := {"size": 0.95, "coat": "wet_skin", "speed": 0.55, "gait": "swim", "swims": true, "hidden": ["sand"], "reach": 0.4}
 
 ## Half of each outline, from the snout round the right side to the root of the tail: x and z.
 const OUTLINES := {

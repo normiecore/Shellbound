@@ -6,7 +6,7 @@ const KINDS := [
 	{"id": "grey", "name": "Grey-brown", "back": "75685b", "belly": "c4b6a2", "face": "8d7d6b", "ear": "594c43"},
 	{"id": "ginger", "name": "Ginger", "back": "a8683a", "belly": "e6c598", "face": "bd8149", "ear": "804f30"},
 ]
-const ABOUT := {"size": 0.55, "speed": 1.5, "stride": 0.62, "gait": "hop", "hidden": ["leaf"]}
+const ABOUT := {"size": 0.55, "coat": "fur", "speed": 1.5, "stride": 0.62, "gait": "hop", "hidden": ["leaf"]}
 
 
 static func build(a: Animal, kind: int) -> void:

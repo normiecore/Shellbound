@@ -8,7 +8,7 @@ const KINDS := [
 	{"id": "glossy", "name": "Glossy", "head": "5f4d43", "breast": "443b39", "panel": "bf3f2e", "bill": "55504f", "ring": "77706f", "comb": 0.18, "big": 1.18},
 	{"id": "carnaby", "name": "Carnaby's", "cheek": "ddd6c6", "panel": "e6dfcf", "bill": "bdb3a2", "ring": "8f868a", "scallop": "8b867d", "comb": 0.55},
 ]
-const ABOUT := {"size": 0.62, "speed": 0.5, "gait": "strut", "stride": 0.22, "tucks": true, "perch": true, "hidden": ["cone"],
+const ABOUT := {"size": 0.62, "coat": "feather", "speed": 0.5, "gait": "strut", "stride": 0.22, "tucks": true, "perch": true, "hidden": ["cone"],
 		"flap": {"rate": 1.5, "high": 0.72, "low": 0.55, "glide": 0.22, "rhythm": 0.22}}
 const SMOOTH := -2.56  ## Kit glow for the feathers: just enough to keep the glaze's dark clay specks from landing on the pale parts.
 const INK := Color("35313a")

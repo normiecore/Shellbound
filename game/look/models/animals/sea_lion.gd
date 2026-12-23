@@ -8,7 +8,7 @@ const KINDS := [
 	{"id": "fur_seal", "name": "Long-nosed fur seal", "scale": 0.95, "back": "5e5c5e", "belly": "857565", "crown": "646163", "face": "69645f", "muzzle": "b3a28a", "line": -0.35, "bulk": 1.07},
 	{"id": "pup", "name": "Dark pup", "scale": 0.60, "back": "4e3b34", "belly": "64503f", "crown": "8f7f6c", "face": "3f3230", "muzzle": "5a4a42", "line": -0.3, "bulk": 0.94},
 ]
-const ABOUT := {"size": 1.25, "speed": 0.75, "stride": 0.62, "gait": "walk", "reach": 0.7}
+const ABOUT := {"size": 1.25, "coat": "wet_skin", "speed": 0.75, "stride": 0.62, "gait": "walk", "reach": 0.7}
 const LEATHER := Color("3b3536")
 const CALM := -2.51  ## For kit.glow: without the clay specks, which would make a spotted seal of it.
 const HIP := Vector3(0, 0.11, -0.33)

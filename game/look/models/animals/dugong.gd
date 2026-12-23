@@ -8,7 +8,7 @@ const KINDS := [
 	{"id": "old", "name": "Old and scarred", "back": "a29a90", "belly": "d8cfc1", "lip": "c9b3a5", "bristle": "f1e8d4", "fold": "8a8279", "scar": "f4eee2"},
 	{"id": "calf", "name": "Pinkish calf", "back": "c4aca1", "belly": "ead9cc", "lip": "cdb1a7", "bristle": "f4e8d6", "fold": "ab877b", "whole": 0.62, "round": 1.13, "face": 1.14},
 ]
-const ABOUT := {"size": 1.7, "speed": 0.5, "gait": "swim", "wave": 0.13, "beat": 0.34, "up_down": true, "swims": true, "hidden": ["nose"], "reach": 0.8}
+const ABOUT := {"size": 1.7, "coat": "wet_skin", "speed": 0.5, "gait": "swim", "wave": 0.13, "beat": 0.34, "up_down": true, "swims": true, "hidden": ["nose"], "reach": 0.8}
 
 ## From the tail to the snout: z, middle height, half width, up, down, and how far the ring leans, its top forward.
 const BODY := [

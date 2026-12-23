@@ -9,7 +9,7 @@ const KINDS := [
 	{"id": "southern", "name": "Southern, bump-headed", "back": "675f57", "side": "8c8278", "belly": "c9bfb0", "mark": "ada296", "fin": "585049", "much": 0.55, "lobes": 0.0, "lump": 1.0},
 	{"id": "young", "name": "Young one", "back": "72808a", "side": "b9c1bf", "belly": "efebdf", "mark": "f2efe4", "fin": "8a959b", "much": 0.45, "lobes": 0.034, "lump": 0.0, "whole": 0.46, "spiky": true},
 ]
-const ABOUT := {"size": 1.5, "speed": 0.35, "gait": "swim", "swims": true, "reach": 0.9}
+const ABOUT := {"size": 1.5, "coat": "wet_skin", "speed": 0.35, "gait": "swim", "swims": true, "reach": 0.9}
 const SMOOTH := -2.52  ## For kit.glow: plain wet skin, without the clay specks that pots have.
 const FACE_Z := 0.50
 const END_Z := -0.375

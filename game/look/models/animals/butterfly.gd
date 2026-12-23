@@ -10,7 +10,7 @@ const KINDS := [
 	{"id": "crow", "name": "Common crow", "half": 0.076, "body": "40332f", "abdomen": "49382f", "belly": "5a463b"},
 	{"id": "birdwing", "name": "Cairns birdwing", "half": 0.092, "body": "28252a", "abdomen": "d8b23c", "belly": "cfa437"},
 ]
-const ABOUT := {"size": 0.17, "speed": 0.9, "gait": "walk", "only_flies": true, "hidden": ["tongue"], "reach": 0.3}
+const ABOUT := {"size": 0.17, "coat": "smooth", "speed": 0.9, "gait": "walk", "only_flies": true, "hidden": ["tongue"], "reach": 0.3}
 
 const BLACK := Color("28232a")
 const WHITE := Color("f1ece0")

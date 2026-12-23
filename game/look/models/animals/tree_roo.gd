@@ -16,7 +16,7 @@ const KINDS := [
 	{"id": "dingiso", "name": "Dingiso", "back": "2e2829", "rump": "332c2c", "belly": "f1ebe0", "crown": "2e2829", "face": "332c2c", "nose": "3a3232",
 		"star": "f1ebe0", "ear": "2e2829", "in": "7d6660", "arm": "302a2a", "hand": "292324", "leg": "332c2c", "foot": "292324", "tail": "302a2a", "under": "302a2a"},
 ]
-const ABOUT := {"size": 0.70, "speed": 0.7, "stride": 0.42, "gait": "hop", "perch": true, "hidden": ["leaf"], "reach": 0.7}
+const ABOUT := {"size": 0.70, "coat": "fur", "speed": 0.7, "stride": 0.42, "gait": "hop", "perch": true, "hidden": ["leaf"], "reach": 0.7}
 
 const TRUNK := [Vector3(0, 0.150, -0.135), Vector3(0, 0.225, -0.105), Vector3(0, 0.345, -0.050), Vector3(0, 0.455, 0.020), Vector3(0, 0.520, 0.070)]
 const GIRTH := [Vector2(0.140, 0.108), Vector2(0.192, 0.158), Vector2(0.192, 0.162), Vector2(0.162, 0.132), Vector2(0.116, 0.092)]

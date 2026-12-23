@@ -8,7 +8,7 @@ const KINDS := [
 	{"id": "dark", "name": "Dark red", "skin": "6c3a34", "patch": "45262a", "pale": "b9cdd2", "edge": "a8533c", "eye": "d99a4c", "long": 1.04, "thin": 1.14, "slim": 1.04},
 	{"id": "mimic", "name": "Mimic", "skin": "4f3328", "patch": "3a2620", "pale": "f0e6d2", "edge": "f0e6d2", "eye": "eadfc4", "long": 1.12, "thin": 0.78, "slim": 0.78},
 ]
-const ABOUT := {"size": 0.55, "speed": 0.22, "gait": "crawl", "stride": 0.30, "hidden": ["shell"], "reach": 0.6}
+const ABOUT := {"size": 0.55, "coat": "wet_skin", "speed": 0.22, "gait": "crawl", "stride": 0.30, "hidden": ["shell"], "reach": 0.6}
 const EIGHTH := TAU / 8.0
 ## Each arm's joint, by its place round the mouth, starting just right of the face. The front four bend twice.
 const ARMS := ["r1", "r2", "r3", "back", "back", "l3", "l2", "l1"]

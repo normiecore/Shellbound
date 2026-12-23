@@ -9,7 +9,7 @@ const KINDS := [
 	{"id": "ringtail", "name": "White-tipped ringtail", "back": "7c6f66", "belly": "f1e9dc", "face": "8b7b6f", "snout": "85705f", "limb": "966b52", "hand": "b99486", "ear": "8b7568", "tail": "6b5a50", "root": "8a6a56", "tip": "f4efe4"},
 	{"id": "golden", "name": "Golden brushtail", "back": "d6b070", "belly": "f3e8cf", "face": "dfbf88", "snout": "cfa878", "limb": "d3ac6e", "hand": "dcae9e", "ear": "dcb98a", "tail": "c08c4c", "root": "d2a967", "chest": "cf9c5c"},
 ]
-const ABOUT := {"size": 0.46, "speed": 0.55, "stride": 0.34, "gait": "walk", "perch": true, "hidden": ["fruit"]}
+const ABOUT := {"size": 0.46, "coat": "fur", "speed": 0.55, "stride": 0.34, "gait": "walk", "perch": true, "hidden": ["fruit"]}
 
 
 static func build(a: Animal, kind: int) -> void:

@@ -8,7 +8,7 @@ const KINDS := [
 	{"id": "pale", "name": "Kangaroo Island, pale", "fur": "c4b294", "face": "cfc0a6", "beak": "6d6262", "spine": "f4ecd8", "tip": "b89c74", "rows": 10, "long": 0.068, "thick": 0.0066, "dark": 0.75},
 	{"id": "sooty", "name": "Sooty", "fur": "2c282d", "face": "3a353a", "beak": "28252b", "spine": "dfc384", "tip": "1f1b20", "rows": 10, "long": 0.056, "thick": 0.0086, "dark": 0.48},
 ]
-const ABOUT := {"size": 0.40, "speed": 0.32, "stride": 0.17, "gait": "walk", "reach": 0.3}
+const ABOUT := {"size": 0.40, "coat": "fur", "speed": 0.32, "stride": 0.17, "gait": "walk", "reach": 0.3}
 const BACK := [Vector3(0, 0.070, -0.105), Vector3(0, 0.077, -0.045), Vector3(0, 0.077, 0.025), Vector3(0, 0.075, 0.085)]
 const ROUND := [Vector3(0.080, 0.066, 0.052), Vector3(0.108, 0.088, 0.062), Vector3(0.100, 0.082, 0.060), Vector3(0.062, 0.054, 0.048)]
 

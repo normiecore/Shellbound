@@ -8,7 +8,7 @@ const KINDS := [
 	{"id": "blotched", "name": "Blotched", "back": "2f2b2f", "band": "cdab8c", "side": "2f2b2f", "belly": "a39a8c", "head": "7d7065", "leg": "39343a", "hind": "39343a", "eye": "6e5442"},
 	{"id": "northern", "name": "Northern", "back": "a08a6a", "band": "604838", "side": "b87e5a", "belly": "e6d6b2", "head": "a8967a", "leg": "e2d3b2", "hind": "8a6646", "eye": "6e4c40"},
 ]
-const ABOUT := {"size": 0.42, "speed": 0.22, "stride": 0.13, "gait": "crawl", "hidden": ["tongue"], "reach": 0.25}
+const ABOUT := {"size": 0.42, "coat": "scale", "speed": 0.22, "stride": 0.13, "gait": "crawl", "hidden": ["tongue"], "reach": 0.25}
 const OFF := Vector3(0.862, 0, 0.232)  ## Where the glaze has no specks. See _clean().
 const LONG := [
 	[0.2020, 0.0265, 0.0010, 0.0008, 0.0008], [0.2000, 0.0265, 0.0090, 0.0062, 0.0058], [0.1930, 0.0275, 0.0165, 0.0110, 0.0092],

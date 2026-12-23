@@ -7,7 +7,7 @@ const KINDS := [
 	{"id": "pale", "name": "Dusty", "back": "8d969a", "low": "9da5a6", "belly": "f4f0e6", "mark": "f3f0e6", "big": 0.95},
 	{"id": "dark", "name": "Dark, large-spotted", "back": "323943", "low": "434b56", "belly": "ebe7dc", "mark": "ebe8dc", "big": 1.5},
 ]
-const ABOUT := {"size": 3.4, "speed": 0.7, "gait": "swim", "wave": 0.10, "beat": 0.32, "swims": true, "reach": 1.0}
+const ABOUT := {"size": 3.4, "coat": "wet_skin", "speed": 0.7, "gait": "swim", "wave": 0.10, "beat": 0.32, "swims": true, "reach": 1.0}
 
 ## The body from the tail to the snout: z, middle height, half width, up, down.
 const BODY := [

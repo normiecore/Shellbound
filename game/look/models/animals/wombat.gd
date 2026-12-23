@@ -8,7 +8,7 @@ const KINDS := [
 	{"id": "black", "name": "Bare-nosed, grey-black", "back": "45434a", "belly": "5c5a5f", "face": "4d4b51", "muzzle": "434147", "nose": "1f1c23", "ear": "36343b"},
 	{"id": "hairy", "name": "Southern hairy-nosed", "back": "98958f", "belly": "d9d4c9", "face": "a5a19a", "muzzle": "f1ece0", "nose": "e2d5c6", "ear": "8d8881"},
 ]
-const ABOUT := {"size": 0.62, "speed": 0.55, "stride": 0.34, "gait": "walk", "reach": 0.4}
+const ABOUT := {"size": 0.62, "coat": "fur", "speed": 0.55, "stride": 0.34, "gait": "walk", "reach": 0.4}
 
 
 static func build(a: Animal, kind: int) -> void:

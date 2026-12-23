@@ -9,7 +9,7 @@ const KINDS := [
 	{"id": "northern", "name": "Small northern", "back": "8b7a63", "belly": "e2d8c0", "spot": "efe5ca", "tail": "a58a5e", "tip": "8c7350", "bill": "6b7278", "skin": "3d3738", "whole": 0.80},
 	{"id": "white", "name": "White", "back": "fbf6ec", "belly": "f4eee0", "spot": "f4efe4", "tail": "f6f0e4", "tip": "5a473b", "bill": "52585f", "skin": "39343a"},
 ]
-const ABOUT := {"size": 0.48, "speed": 0.30, "stride": 0.15, "gait": "walk", "swims": false, "reach": 0.4}
+const ABOUT := {"size": 0.48, "coat": "fur", "speed": 0.30, "stride": 0.15, "gait": "walk", "swims": false, "reach": 0.4}
 const WATER := -0.053  ## How far down it floats.
 
 

@@ -7,7 +7,7 @@ const KINDS := [
 	{"id": "tree", "name": "Tree martin", "cap": "3a4052", "mask": "333845", "brow": "a0705a", "throat": "ddd3c4", "breast": "d9cdbc", "belly": "e2d8c8", "back": "3c4457", "rump": "cdbda8", "wing": "4c4846", "tip": "383436", "tail": "413e42", "tail_long": 0.58, "fork": 0.22, "small": 0.95},
 	{"id": "white_backed", "name": "White-backed", "cap": "a89c90", "mask": "4c4342", "brow": "f2ede2", "throat": "f4efe4", "breast": "f3eee3", "belly": "2c2830", "back": "f3eee4", "rump": "2c2932", "wing": "322e36", "tip": "26232b", "tail": "2b2831", "tail_long": 0.94, "fork": 0.60, "eye": "7c7470"},
 ]
-const ABOUT := {"size": 0.21, "speed": 3.4, "gait": "skip", "stride": 0.07, "leap": 0.012, "perch": true, "reach": 0.3,
+const ABOUT := {"size": 0.21, "coat": "feather", "speed": 3.4, "gait": "skip", "stride": 0.07, "leap": 0.012, "perch": true, "reach": 0.3,
 		"flap": {"rate": 6.5, "high": 0.75, "low": 0.55, "glide": 0.5, "rhythm": 0.55}}
 
 const SMOOTH := -2.56  ## Kit glow for feathers: it keeps the glaze's clay specks off so small a bird.

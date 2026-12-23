@@ -8,7 +8,7 @@ const KINDS := [
 	{"id": "dainty", "name": "Dainty", "back": "a5b465", "belly": "d9c472", "lip": "d8c860", "lip_wide": 0.0012, "hand": "d4b965", "thigh": "6e4a52", "eye": "b38f60", "fat": 0.78, "whole": 0.72, "stripe": "ece6a0"},
 	{"id": "blue", "name": "Green tree frog, blue form", "back": "6592a6", "belly": "ecebe2", "lip": "d3dfdf", "lip_wide": 0.0016, "hand": "8fb3bd", "thigh": "6c93a3", "eye": "b9ab74", "fat": 1.10, "whole": 1.0, "ridge": true},
 ]
-const ABOUT := {"size": 0.22, "speed": 0.55, "stride": 0.42, "gait": "hop", "leap": 0.14, "reach": 0.25, "perch": true}
+const ABOUT := {"size": 0.22, "coat": "wet_skin", "speed": 0.55, "stride": 0.42, "gait": "hop", "leap": 0.14, "reach": 0.25, "perch": true}
 const OFF := Vector3(0.097, 0, 0.170)  ## Where the glaze has no big specks. See _clean().
 const HIP := Vector3(0, 0.036, -0.066)
 const ARM := Vector3(0.040, 0.066, 0.030)

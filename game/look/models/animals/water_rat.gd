@@ -8,7 +8,7 @@ const KINDS := [
 	{"id": "sandy", "name": "Sandy, orange belly", "back": "a89373", "belly": "cfa07a", "face": "b09a7b", "muzzle": "bda27e", "tail": "6a5340", "white": 0.80},
 	{"id": "longtip", "name": "Black, long white tail", "back": "332f34", "belly": "b08462", "face": "3b363a", "muzzle": "4c4447", "tail": "28252a", "white": 0.46},
 ]
-const ABOUT := {"size": 0.62, "speed": 0.60, "stride": 0.24, "gait": "walk", "reach": 0.4, "hidden": ["mussel"]}
+const ABOUT := {"size": 0.62, "coat": "fur", "speed": 0.60, "stride": 0.24, "gait": "walk", "reach": 0.4, "hidden": ["mussel"]}
 const SKIN := Color("8d7468")
 const SHELL := Color("56627a")
 

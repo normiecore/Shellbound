@@ -13,7 +13,7 @@ const KINDS := [
 	{"id": "graphic", "name": "Graphic flutterer", "chest": "3d4a40", "chest_low": "35403a", "tail": "33363a", "mark": "33363a", "tip": "2a2a30", "eye": "5a3230", "eye_low": "7d5648", "face": "4e5c4a",
 			"wing": "d6a83e", "vein": "8a6530", "base": "4a2f24", "spot": "4a2f24", "long": 0.076, "fat": 0.95},
 ]
-const ABOUT := {"size": 0.17, "speed": 1.6, "gait": "walk", "only_flies": true, "perch": true, "reach": 0.4}
+const ABOUT := {"size": 0.17, "coat": "smooth", "speed": 1.6, "gait": "walk", "only_flies": true, "perch": true, "reach": 0.4}
 
 const UP := 0.030  ## How high it stands.
 const ACROSS := [0.0, 0.12, 0.32, 0.36, 0.40, 0.64, 0.68, 0.72, 1.0]  ## Lines from the front edge of a wing to the back.

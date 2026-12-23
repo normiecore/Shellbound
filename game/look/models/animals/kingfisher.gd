@@ -7,7 +7,7 @@ const KINDS := [
 	{"id": "forest", "name": "Forest", "cap": "404f86", "mask": "24222e", "cheek": "24222e", "collar": "f4efe4", "throat": "f4efe4", "breast": "f4efe4", "belly": "f1eadc", "back": "6590b2", "rump": "6596bc", "wing": "485f98", "edge": "364268", "tail": "44568c", "bill": "2a272d", "jaw": "cbb4a4", "feet": "5a5254", "lore": "f6f1e6", "big_lore": true, "patch": "f4efe4"},
 	{"id": "paradise", "name": "Buff-breasted paradise", "cap": "4c66a2", "mask": "25212b", "cheek": "25212b", "collar": "25212b", "throat": "e2b484", "breast": "d8a474", "belly": "dcb084", "back": "28242e", "rump": "f3ede1", "wing": "4a649e", "edge": "26284a", "tail": "4c669e", "bill": "b85a4a", "jaw": "c0685a", "feet": "bc7460", "streamers": "f6f1e7"},
 ]
-const ABOUT := {"size": 0.24, "speed": 2.6, "gait": "skip", "stride": 0.11, "leap": 0.022, "perch": true, "hidden": ["catch"], "reach": 0.8,
+const ABOUT := {"size": 0.24, "coat": "feather", "speed": 2.6, "gait": "skip", "stride": 0.11, "leap": 0.022, "perch": true, "hidden": ["catch"], "reach": 0.8,
 		"flap": {"rate": 8.0, "high": 0.75, "low": 0.6, "glide": 0.0}}
 
 const SMOOTH := -2.56  ## Kit glow for feathers: it keeps the glaze's clay specks off so small a bird.

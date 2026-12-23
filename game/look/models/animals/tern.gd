@@ -8,7 +8,7 @@ const KINDS := [
 	{"id": "noddy", "name": "White-capped noddy", "big": 0.84, "mantle": "3c3638", "quill": "2c282b", "bill": "2a272a", "tip": "2a272a", "legs": "6a4f42"},
 	{"id": "caspian", "name": "Caspian", "big": 1.10, "mantle": "b3b7bb", "quill": "6d727a", "bill": "b9503e", "tip": "5c3a38", "legs": "2a272a"},
 ]
-const ABOUT := {"size": 0.36, "speed": 0.35, "gait": "strut", "stride": 0.075, "bob": 0.0, "flap": {"rate": 2.3, "high": 0.75, "low": 0.62, "glide": 0.10}, "hidden": ["fish"], "perch": true, "reach": 0.6}
+const ABOUT := {"size": 0.36, "coat": "feather", "speed": 0.35, "gait": "strut", "stride": 0.075, "bob": 0.0, "flap": {"rate": 2.3, "high": 0.75, "low": 0.62, "glide": 0.10}, "hidden": ["fish"], "perch": true, "reach": 0.6}
 const WHITE := Color("f4efe4")
 const BLACK := Color("26232a")
 

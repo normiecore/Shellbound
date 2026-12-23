@@ -12,7 +12,7 @@ const KINDS := [
 	{"id": "tambja", "name": "Verco's", "skin": "d6b858", "edge": "d6b858", "foot": "dcbf6a", "horn": "5078a0", "gill": "4c749e", "gill_tip": "86abc4"},
 	{"id": "blue_dragon", "name": "Blue dragon", "skin": "7f9ab4", "edge": "3a4f7c", "foot": "dde2e2"},
 ]
-const ABOUT := {"size": 0.17, "speed": 0.03, "gait": "slide", "reach": 0.12}
+const ABOUT := {"size": 0.17, "coat": "wet_skin", "speed": 0.03, "gait": "slide", "reach": 0.12}
 const PLAIN := -2.51  ## For kit.glow: no clay specks, which are as big as its whole tail.
 const FLOAT := 0.060  ## How high above the bottom the blue dragon hangs.
 

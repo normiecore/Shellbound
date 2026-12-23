@@ -7,7 +7,7 @@ const KINDS := [
 	{"id": "lewins", "name": "Lewin's", "crown": "565a45", "throat": "7d8064", "breast": "7a7f60", "belly": "8f9270", "back": "62683f", "wing": "5d6238", "panel": "8f9448", "tail": "5a5f38", "side": "7e8344", "tip": "5a5f38", "eye": "90a3b2", "bill_long": 0.026, "girth": 1.10},
 	{"id": "scarlet", "name": "Scarlet", "crown": "a83a30", "throat": "a83a30", "breast": "a83a30", "belly": "ddd6ca", "back": "a0372e", "wing": "2b272c", "panel": "d8d2c6", "tail": "2b272c", "side": "2b272c", "tip": "2b272c", "lores": "2b272c", "eye": "3f2a24", "bill_long": 0.026, "girth": 0.94, "tail_long": 0.80},
 ]
-const ABOUT := {"size": 0.22, "speed": 1.0, "gait": "skip", "stride": 0.12, "leap": 0.026, "tucks": true, "perch": true, "hidden": ["flower"], "reach": 0.3,
+const ABOUT := {"size": 0.22, "coat": "feather", "speed": 1.0, "gait": "skip", "stride": 0.12, "leap": 0.026, "tucks": true, "perch": true, "hidden": ["flower"], "reach": 0.3,
 		"flap": {"rate": 8.0, "high": 0.75, "low": 0.55, "glide": 0.20, "rhythm": 0.6}}
 
 const SMOOTH := -2.56  ## Kit glow for feathers: it keeps the glaze's clay specks off so small a bird.

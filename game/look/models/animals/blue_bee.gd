@@ -11,7 +11,7 @@ const KINDS := [
 	{"id": "carpenter", "name": "Great carpenter bee", "fur": "c4a950", "fur_low": "ccb56c", "tail": "26242b", "band": "26242b", "head": "2b282f", "face": "37333a", "eye": "4a3a38", "eye_low": "66524c",
 			"leg": "2a262c", "wing": "6b5866", "vein": "3a2c3c", "fat": 1.14, "blunt": 0.85},
 ]
-const ABOUT := {"size": 0.12, "speed": 1.3, "gait": "walk", "only_flies": true, "hidden": ["flower", "stem"], "reach": 0.35}
+const ABOUT := {"size": 0.12, "coat": "fur", "speed": 1.3, "gait": "walk", "only_flies": true, "hidden": ["flower", "stem"], "reach": 0.35}
 
 const UP := 0.034
 const FUR := -1.9  ## Set kit.glow to this for fur, which has no shine.

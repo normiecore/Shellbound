@@ -10,7 +10,7 @@ const KINDS := [
 	{"id": "moorhen", "name": "Dusky moorhen", "front": "4a4d53", "face": "2d2f34", "crown": "2b2c31", "back": "574e40", "wing": "473f35", "blue": "4b443a", "belly": "54575d", "bill": "ad4e40", "tip": "d3ba5e", "shield": "b5603f", "legs": "b27453", "joint": "75775f", "eye": "7a4030"},
 	{"id": "flecked", "name": "White-flecked", "front": "43457a", "face": "2c2b3e", "crown": "24202a", "back": "26242b", "wing": "26242b", "blue": "43457a", "belly": "25232c", "bill": "aa4a3f", "tip": "b36455", "shield": "aa4a3f", "legs": "ab6957", "joint": "6a5a58", "eye": "93382a"},
 ]
-const ABOUT := {"size": 0.46, "speed": 0.42, "gait": "strut", "stride": 0.25, "bob": 0.030, "flap": {"rate": 5.0, "high": 0.55, "low": 0.42, "glide": 0.10}, "perch": true, "hidden": ["reed"], "reach": 0.5}
+const ABOUT := {"size": 0.46, "coat": "feather", "speed": 0.42, "gait": "strut", "stride": 0.25, "bob": 0.030, "flap": {"rate": 5.0, "high": 0.55, "low": 0.42, "glide": 0.10}, "perch": true, "hidden": ["reed"], "reach": 0.5}
 const LIFT := -1.22  ## How far the thigh comes up to bring a foot to the bill, and the shin after it.
 const FOLD := -0.98
 

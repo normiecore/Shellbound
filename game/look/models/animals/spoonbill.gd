@@ -7,7 +7,7 @@ const KINDS := [
 	{"id": "yellow", "name": "Yellow-billed", "bill": "cdb478", "ridge": "a68f62", "face": "d3c794", "legs": "aa9a6c", "breast": "f4efe4", "wash": 0.0, "eye": "eee2b0"},
 	{"id": "plain", "name": "Royal, plain", "bill": "38343a", "ridge": "6a626a", "face": "302d34", "legs": "3a363c", "breast": "c8b594", "wash": 1.0, "eye": "7a3a2c"},
 ]
-const ABOUT := {"size": 0.80, "speed": 0.35, "gait": "strut", "stride": 0.30, "flap": {"rate": 2.7, "high": 0.5, "low": 0.42, "glide": 0.25}, "perch": true, "reach": 0.7}
+const ABOUT := {"size": 0.80, "coat": "feather", "speed": 0.35, "gait": "strut", "stride": 0.30, "flap": {"rate": 2.7, "high": 0.5, "low": 0.42, "glide": 0.25}, "perch": true, "reach": 0.7}
 const Y := 0.330  ## The middle of its body.
 
 

@@ -8,7 +8,7 @@ const KINDS := [
 	{"id": "velvet", "name": "Velvet gecko", "back": "40332f", "mark": "2a2224", "light": "d8c59c", "belly": "dccfb4", "leg": "4a3b35", "eye": "c2ae84", "pads": true},
 	{"id": "knob", "name": "Knob-tailed", "back": "7f675e", "mark": "56443f", "light": "e3cfae", "belly": "eee3cf", "leg": "8f776c", "eye": "a18a66"},
 ]
-const ABOUT := {"size": 0.24, "speed": 0.20, "stride": 0.082, "gait": "crawl", "hidden": ["tongue"], "reach": 0.15}
+const ABOUT := {"size": 0.24, "coat": "scale", "speed": 0.20, "stride": 0.082, "gait": "crawl", "hidden": ["tongue"], "reach": 0.15}
 const OFF := Vector3(0.097, 0, 0.170)  ## Where the glaze has no specks. See _clean().
 const SHAPES := {
 	"leaf": [

@@ -9,7 +9,7 @@ const KINDS := [
 	{"id": "wandering", "name": "Wandering", "head": "f4efe4", "cheek": "f4efe4", "brow": "f4efe4", "back": "f4efe4", "belly": "f4efe4", "rump": "f4efe4", "wing": "f0ebdf", "flight": "2f2b2e", "lining": "f0ebdf", "tail": "f4efe4", "bill": "dcb9a8", "tip": "e2d3b0", "feet": "c9b9b2", "big": 1.06},
 	{"id": "sooty", "name": "Light-mantled sooty", "head": "4b4342", "cheek": "4b4342", "brow": "403938", "back": "ada59c", "belly": "8d857f", "rump": "aaa299", "wing": "6d6562", "flight": "4b4443", "lining": "6f6764", "tail": "4b4443", "bill": "332f33", "tip": "332f33", "feet": "a8a4a4", "big": 0.86},
 ]
-const ABOUT := {"size": 1.0, "speed": 3.0, "gait": "waddle", "stride": 0.4, "only_flies": true, "floats": true, "flap": {"rate": 1.1, "high": 0.30, "low": 0.24, "glide": 0.90, "rhythm": 0.07}, "reach": 1.2}
+const ABOUT := {"size": 1.0, "coat": "feather", "speed": 3.0, "gait": "waddle", "stride": 0.4, "only_flies": true, "floats": true, "flap": {"rate": 1.1, "high": 0.30, "low": 0.24, "glide": 0.90, "rhythm": 0.07}, "reach": 1.2}
 const PLAIN := -2.51
 
 

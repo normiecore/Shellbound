@@ -10,7 +10,7 @@ const KINDS := [
 ]
 const GOLD := Color("dda934")
 const INK := Color("20243f")
-const ABOUT := {"size": 0.32, "speed": 1.1, "gait": "skip", "stride": 0.17, "leap": 0.035, "flap": {"rate": 5.5, "high": 0.75, "low": 0.55, "glide": 0.3}, "perch": true, "tucks": true, "hidden": ["treasure", "gift"]}
+const ABOUT := {"size": 0.32, "coat": "feather", "speed": 1.1, "gait": "skip", "stride": 0.17, "leap": 0.035, "flap": {"rate": 5.5, "high": 0.75, "low": 0.55, "glide": 0.3}, "perch": true, "tucks": true, "hidden": ["treasure", "gift"]}
 const GIFT := Vector3(0, 0.006, 0.150)  ## Where it puts the blue thing down.
 
 

@@ -44,6 +44,12 @@ static func mesh(id: String, kind: int) -> ArrayMesh:
 			arrays[what] = _large(what, held[what]).to_vector3_array()
 		for what: int in [Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
 			arrays[what] = _large(what, held[what]).to_vector2_array()
+		var made: PackedByteArray = held[Mesh.ARRAY_CUSTOM0]
+		var stuffs := PackedFloat32Array()
+		stuffs.resize(made.size() * 2)
+		for i in made.size():
+			stuffs[i * 2] = made[i]
+		arrays[Mesh.ARRAY_CUSTOM0] = stuffs
 		arrays[Mesh.ARRAY_COLOR] = _large(Mesh.ARRAY_COLOR, look.colors).to_color_array()
 		_meshes[called] = Figure.mesh_of(arrays)
 	return _meshes[called]
@@ -56,6 +62,10 @@ static func pack(arrays: Array) -> Dictionary:
 		out[what] = arrays[what]
 	for what: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
 		out[what] = small(what, arrays[what].to_byte_array())
+	var made := PackedByteArray()
+	for i in range(0, arrays[Mesh.ARRAY_CUSTOM0].size(), 2):
+		made.append(int(arrays[Mesh.ARRAY_CUSTOM0][i]))
+	out[Mesh.ARRAY_CUSTOM0] = made
 	return out
 
 

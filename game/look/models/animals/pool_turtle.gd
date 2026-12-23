@@ -13,7 +13,7 @@ const KINDS := [
 	{"id": "painted", "name": "Painted, red-bellied", "shell": "5b5a58", "seam": "39373b", "under": "cb5c4a", "skin": "66695c", "throat": "d0705c", "iris": "cfba72", "stripe": "f0dc8e", "rim": "c4513f", "brow": true,
 		"long": 0.130, "wide": 0.094, "high": 0.050, "neck": 0.050, "thick": 0.0185, "head": 0.055, "broad": 0.0215, "rump": 0.08, "saw": 0.0},
 ]
-const ABOUT := {"size": 0.38, "speed": 0.13, "stride": 0.12, "gait": "walk", "reach": 0.3}
+const ABOUT := {"size": 0.38, "coat": "scale", "speed": 0.13, "stride": 0.12, "gait": "walk", "reach": 0.3}
 const RIM := 0.050  ## How high the edge of the shell is.
 const WATER := -0.068
 

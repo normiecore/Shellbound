@@ -8,7 +8,7 @@ const KINDS := [
 	{"id": "red_collared", "name": "Red-collared", "head": "4057ab", "face": "4f6cc0", "nape": "cf4a26", "breast": "e0762c", "side": "e4932f", "belly": "2b3239", "vent": "93a442", "back": "478539", "bill": "cf4a32", "tip": "e08a3c", "under": "d8702f", "eye": "c4442c"},
 	{"id": "varied", "name": "Varied", "head": "a34048", "face": "7d95ad", "nape": "93ad55", "breast": "b48a86", "side": "a7ad62", "belly": "93ae5e", "vent": "93ae5e", "back": "578f49", "bill": "d2553a", "tip": "dd8450", "under": "9ab05a", "eye": "b0762f", "crown": "b43c3c", "scales": "d9d273", "ring": "f0ece0"},
 ]
-const ABOUT := {"size": 0.32, "speed": 1.1, "gait": "skip", "stride": 0.13, "leap": 0.030, "tucks": true, "perch": true, "hidden": ["flower"],
+const ABOUT := {"size": 0.32, "coat": "feather", "speed": 1.1, "gait": "skip", "stride": 0.13, "leap": 0.030, "tucks": true, "perch": true, "hidden": ["flower"],
 		"flap": {"rate": 6.5, "high": 0.65, "low": 0.55, "glide": 0.15, "rhythm": 0.5}}
 
 const SMOOTH := -2.56  ## Kit glow for the feathers: just enough to keep the glaze's dark clay specks off so small a bird.

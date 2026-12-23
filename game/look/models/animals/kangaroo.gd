@@ -9,7 +9,7 @@ const KINDS := [
 	{"id": "flyer", "name": "Red, blue-grey female", "back": "8e9396", "belly": "f4efe4", "limb": "d6d3cc", "face": "a2a5a6", "muzzle": "c4c2bd", "paw": "4c4648", "tail": "dbd8d0", "ear": "888c8f", "eye": 0.0, "long": 1.14, "big": 0.92, "chest": 0.90},
 	{"id": "rock", "name": "Yellow-footed rock wallaby", "back": "9a8c7d", "belly": "f1e8d8", "limb": "bd9060", "face": "a18f7c", "muzzle": "94806c", "paw": "806250", "tail": "c0a078", "ear": "bd9468", "eye": 0.0, "long": 0.92, "big": 0.66, "chest": 0.95},
 ]
-const ABOUT := {"size": 1.35, "speed": 2.6, "stride": 1.5, "gait": "hop", "leap": 0.28, "reach": 0.8}
+const ABOUT := {"size": 1.35, "coat": "fur", "speed": 2.6, "stride": 1.5, "gait": "hop", "leap": 0.28, "reach": 0.8}
 const WHITE := Color("f4efe4")
 const BLACK := Color("2c2527")
 const HIP := Vector3(0, 0.46, -0.10)

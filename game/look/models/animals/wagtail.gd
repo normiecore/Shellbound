@@ -7,7 +7,7 @@ const KINDS := [
 	{"id": "young", "name": "Young wagtail", "back": "514a47", "head": "45403f", "throat": "4a4442", "breast": "4a4442", "belly": "ebe2d1", "brow": "c9b08e", "wing": "574c44", "edge": "a88a6c", "tail": "3b3636", "tip": "3b3636"},
 	{"id": "rufous", "name": "Rufous fantail", "back": "8b7462", "head": "857060", "throat": "f2ecdf", "breast": "f0e8da", "belly": "dfc4a0", "brow": "aa6440", "wing": "6f5d50", "edge": "9a7a60", "rump": "a8623e", "tail": "4a413f", "root": "a8623e", "tip": "f0e8da", "scales": "2c272b", "small": true},
 ]
-const ABOUT := {"size": 0.22, "speed": 1.0, "gait": "skip", "stride": 0.12, "leap": 0.028, "tucks": true, "perch": true, "hidden": ["fly"], "reach": 0.3,
+const ABOUT := {"size": 0.22, "coat": "feather", "speed": 1.0, "gait": "skip", "stride": 0.12, "leap": 0.028, "tucks": true, "perch": true, "hidden": ["fly"], "reach": 0.3,
 		"flap": {"rate": 6.0, "high": 0.8, "low": 0.55, "glide": 0.25, "rhythm": 0.7}}
 
 const SMOOTH := -2.56  ## Kit glow for feathers: it keeps the glaze's clay specks off so small a bird.

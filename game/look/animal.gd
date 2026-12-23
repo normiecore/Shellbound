@@ -66,6 +66,10 @@ static func make(look: Look, id_: String, kind_ := 0, fresh := false) -> Animal:
 		a.material_override = look.joined
 		a.put_on(Skins.mesh(id_, a.kind), reach)
 	else:
+		var clay: Figure.Clay = a.kit
+		clay.coat = a.about.get("coat", "")
+		clay.bare = 0.045 * float(a.about.get("size", 0.5))
+		a.fine = clampi(roundi(0.45 / float(a.about.get("size", 0.5))), 1, 5)
 		a._code.build(a, a.kind)
 		a.done(look, reach)
 	a.clock = randf() * 50.0

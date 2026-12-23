@@ -10,7 +10,7 @@ const KINDS := [
 	{"id": "leaf_nosed", "name": "Orange leaf-nosed", "back": "bd9168", "belly": "d8b78f", "wing": "81695c", "bone": "a88b72", "face": "cba57b", "ear": "a57c5a", "inner": "c79f80", "nose": "a87f6c", "leaf": "round", "gap": 0.45, "ears": [0.017, 0.0095, 0.60], "eye": 0.0038},
 	{"id": "ghost", "name": "Ghost bat", "back": "b9b4af", "belly": "ece7de", "wing": "a89588", "bone": "c8b5a7", "face": "ddd7cd", "ear": "c2b0a4", "inner": "d9bfb1", "nose": "cfae9f", "leaf": "tall", "gap": 0.22, "ears": [0.048, 0.0165, 0.12], "eye": 0.0054},
 ]
-const ABOUT := {"size": 0.18, "speed": 2.6, "gait": "skip", "stride": 0.05, "hidden": ["tongue"], "reach": 0.35, "perch": true, "hangs": true}
+const ABOUT := {"size": 0.18, "coat": "fur", "speed": 2.6, "gait": "skip", "stride": 0.05, "hidden": ["tongue"], "reach": 0.35, "perch": true, "hangs": true}
 
 const BIG := 1.24
 

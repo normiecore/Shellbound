@@ -7,7 +7,7 @@ const KINDS := [
 	{"id": "reaper", "name": "Reaper", "base": "7c403a", "mark": "4f2a30", "arm": "84504a", "fin": "bb8f82", "eye": "e2a04a", "lid": "bf8a55", "wide": 0.98, "long": 0.94},
 	{"id": "flamboyant", "name": "Flamboyant", "base": "4a3038", "mark": "f0e8d8", "arm": "86587a", "fin": "cfb060", "eye": "e6cf9a", "lid": "5a3844", "wide": 1.16, "long": 0.80},
 ]
-const ABOUT := {"size": 0.45, "speed": 0.42, "gait": "swim", "swims": true, "reach": 0.4}
+const ABOUT := {"size": 0.45, "coat": "wet_skin", "speed": 0.42, "gait": "swim", "swims": true, "reach": 0.4}
 
 
 static func build(a: Animal, kind: int) -> void:

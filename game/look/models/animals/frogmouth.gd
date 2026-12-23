@@ -7,7 +7,7 @@ const KINDS := [
 	{"id": "marbled", "name": "Marbled", "back": "8d7d70", "belly": "d3cabb", "band": "efe8d8", "streak": "3b2f2c", "blot": "875f4a", "bill": "7a7067", "eye": "efb23a"},
 	{"id": "chick", "name": "White chick", "back": "f1ede4", "belly": "fbf7ee", "band": "fdfaf2", "streak": "c9c2bb", "blot": "dcd6cd", "bill": "8d8580", "eye": "e2a63e"},
 ]
-const ABOUT := {"size": 0.42, "speed": 2.6, "gait": "skip", "stride": 0.14, "leap": 0.02, "flap": {"rate": 2.3, "high": 0.75, "low": 0.45, "glide": 0.5}, "perch": true}
+const ABOUT := {"size": 0.42, "coat": "feather", "speed": 2.6, "gait": "skip", "stride": 0.14, "leap": 0.02, "flap": {"rate": 2.3, "high": 0.75, "low": 0.45, "glide": 0.5}, "perch": true}
 const LEAN := 1.0  ## How far it tips forward to fly.
 
 
