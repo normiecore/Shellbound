@@ -331,6 +331,8 @@
   "no_room": "There's no room to leave anything here just now, so it's back in your satchel.",
   "parcel_from": "{name} left you a parcel. Touch it to open it.",
   "parcel_open": "{thing}, from {name}.",
+  "parcel_later": "Something new is in this one. It opens once your game is up to date.",
+  "too_new": "It's still in your satchel. {host}'s game doesn't know it yet, and will once it's up to date.",
   "parcel_host": "A parcel for {host}.",
   "given": "{name} gives you {thing}.",
   "gave": "You give {name} {thing}.",

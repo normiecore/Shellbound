@@ -23,7 +23,7 @@ func _initialize() -> void:
 			"told", "presents", "private", "tidy", "parcels", "together",
 			"nap", "long_nap", "host_naps", "line_blinks", "goodnight_with_present", "late_words",
 			"nonsense", "floods", "one_host", "a_fifth", "strange_homes", "strange_news", "strange_gifts",
-			"missed", "missed_last", "out_of_order", "not_really_gone", "gone_for_good", "comes_and_goes", "pieces_mixed", "asked_again", "all_at_once", "on_its_way"]:
+			"missed", "missed_last", "out_of_order", "not_really_gone", "gone_for_good", "comes_and_goes", "pieces_mixed", "asked_again", "all_at_once", "on_its_way", "fullest_home", "newer_home"]:
 		phones.clear()
 		wire.clear()
 		cut.clear()
@@ -932,3 +932,46 @@ func test_on_its_way() -> void:
 	Friends.bring_all_back(again)
 	Friends.bring_all_back(again)
 	check(again.stored_count("small_sandcastle") == 1 and again.state.bag.stored_items[-1].by == ["n_fern", "n_wren"], "it is there after the game was closed, with the names of its builders")
+
+
+## No honest home is too much for a friend's phone, also not after another terrace has been added to the game.
+func test_fullest_home() -> void:
+	var tiles := 0
+	var state := old_home()
+	state.home.merge({"terraces": Content.TERRACE_RECTS.keys(), "items": [], "plants": []}, true)
+	for r: Rect2i in Content.TERRACE_RECTS.values():
+		for i in r.get_area():
+			var tile := [r.position.x + i % r.size.x, r.position.y + i / r.size.x]
+			tiles += 1
+			for id: String in ["path", "keepsake_shelf"]:
+				state.home.items.append({"id": id, "uid": state.home.items.size() + 1, "tile": tile, "turn": 0, "from_place": "sounding_caves", "skin": null, "placed_utc": 1766400000.123,
+					"placed_at": "sounding_caves", "memory": "s_teapot", "by": ["n_fern", "n_wren", "n_fern", "n_wren"], "built_utc": 1766400000.123, "shows": ["s_teapot", "s_teapot"]})
+			state.home.plants.append({"id": "ginger", "uid": 1000 + tiles, "tile": tile, "stage": 1, "cared_this_stage": false, "stage_ready_utc": null, "gift_ready_utc": 1766400000.123})
+	for i in 5000:
+		state.events.append({"t": 1766400000.0 + i, "type": "place", "id": "sounding_caves"})
+	check(tiles * 3 < Friends.MOST_THINGS * 0.9, "%d things fit in a garden, which leaves room under the limit" % [tiles * 3])
+	var text := Party.pack(Friends.for_friends(state))
+	check(text.get_slice(":", 0).to_int() < Party.MOST_UNPACKED / 2 and text.length() < Party.PIECE * Party.MOST_PIECES / 2, "it is far from too long to send")
+	var there := Friends.tidy_visit(Party.unpack(text, Party.MOST_UNPACKED), Content.new())
+	check(there.home.items.size() == tiles * 2 and there.home.plants.size() == tiles, "all of it is there")
+
+
+## A home from a game with more in it than this one.
+func test_newer_home() -> void:
+	var content := Content.new()
+	var state := old_home()
+	state.save_version = 99
+	state.crab.merge({"place": "new_place", "next_place": "new_place"}, true)
+	state.home.terraces.append("terrace_9")
+	var known: int = state.home.items.size()
+	state.home.items.append_array([{"id": "new_chair", "uid": 901, "tile": [4, 4], "turn": 0, "new_part": {"a": 1}}, {"id": "lantern", "uid": 902, "tile": [40, 40], "turn": 0}])
+	state.home.plants.append({"id": "new_flower", "uid": 903, "tile": [5, 5], "stage": 9})
+	state.creatures["new_bird"] = {"step": "settled", "since_utc": 0.0, "home_uid": null}
+	var there := Friends.tidy_visit(Party.unpack(Party.pack(Friends.for_friends(state))), content)
+	check(not there.is_empty() and there.crab.place in Island.ORDER, "it can be visited, and the crab is somewhere known")
+	check(there.home.items.size() == known + 1 and content.name_of(there.home.items[-1].id) == "Covered crate", "the new chair is a covered crate, and what is on a new terrace isn't shown")
+	check("new_" not in SaveFile.encode(there), "nothing new is left in it")
+	for gift: Variant in [{"kind": "gift", "id": "new_fruit"}, {"kind": "new_kind", "id": "x"}, {"kind": "stored", "id": "new_chair"}]:
+		check(Friends.is_too_new(content, gift), "%s is too new" % [gift])
+	for gift: Variant in [null, 5, {}, {"kind": 5, "id": "x"}, {"kind": "gift", "id": ""}, {"kind": "gift", "id": 7}, {"kind": "gift", "id": "ginger"}, {"kind": "stored", "id": Friends.PARCEL}]:
+		check(not Friends.is_too_new(content, gift), "%s isn't new, it is known or makes no sense" % [gift])

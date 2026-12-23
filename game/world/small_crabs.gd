@@ -64,6 +64,7 @@ class Pal:
 	var turn := 0  ## Counts the things it has gone to, so that it goes round them all.
 	var offset := Vector3.ZERO  ## Out of the way of somebody's feet.
 	var looks := ""
+	var stuck := 0.0  ## Seconds until it looks again for somewhere to stand, when there was nowhere.
 
 	func size() -> float:
 		return SmallCrabModels.size_of(c.age)
@@ -262,12 +263,15 @@ func _move(p: Pal, dt: float) -> void:
 		if thing == null or not thing.visible or thing.position.distance_to(p.perch.thing_at) > 0.03:
 			get_down(p)
 			return
+	elif p.stuck > 0.0:
+		p.stuck -= dt
 	elif not _open.call(p.tile):  # Something has been put down where it stood.
 		var to := free_near(p.tile, p)
 		if to != p.tile:
 			p.tile = to
 			hop_to(p, _middle.call(to), 0.35)
 			return
+		p.stuck = 1.0 + 0.13 * (int(p.c.uid) % 7)  # The garden is full, and looking through all of it takes a while.
 	elif _now.ahead.has(p.tile) and _now.walking:
 		_step_aside(p)
 	var watcher: Vector3 = _now.person

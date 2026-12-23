@@ -206,7 +206,7 @@ static func called(sim: Sim, pal: Dictionary) -> String:
 	for other: Dictionary in pals(sim):
 		if other == pal:
 			break
-		if other.name == pal.name:
+		if other.name == pal.name and name_of(pal) != Friends.name_of(""):
 			return Friends.say("the_other", {"name": name_of(pal)})
 	return name_of(pal)
 
@@ -258,7 +258,7 @@ static func common_first(crabs: Crabs, from: Array, seed_value: int) -> Array:
 ## A copy as it may be shown: {name, tide, read, crabs, state}, or {} if it makes no sense. `who` is whose it is said to be.
 static func read_copy(text: String, sim: Sim, who: String) -> Dictionary:
 	var json := JSON.new()
-	if json.parse(text) != OK or not json.data is Dictionary or int(json.data.get("v", 0)) != 1 or not json.data.get("home") is String:
+	if json.parse(text) != OK or not json.data is Dictionary or Friends.whole(json.data.get("v")) != 1 or not json.data.get("home") is String:
 		return {}
 	var state := tidy_home(Party.unpack(json.data.home), sim)
 	if state.is_empty():
@@ -266,7 +266,7 @@ static func read_copy(text: String, sim: Sim, who: String) -> Dictionary:
 	var read := {}
 	if json.data.get("read") is Dictionary:
 		for slot: Variant in json.data.read:
-			read[str(slot)] = int(json.data.read[slot])
+			read[str(slot)] = Friends.whole(json.data.read[slot])
 	var crabs := []
 	for c: Variant in (json.data.crabs if json.data.get("crabs") is Array else []).slice(0, int(sim.crabs.rules.out_at_home_max)):
 		var known := Friends.tidy_crab(c, sim)
@@ -277,42 +277,18 @@ static func read_copy(text: String, sim: Sim, who: String) -> Dictionary:
 		"tide": common_first(sim.crabs, json.data.tide if json.data.get("tide") is Array else [], hash(who))}
 
 
-## A home from somewhere else, with anything left out that can't be drawn or walked round.
+## A home from somewhere else, with anything left out that can't be drawn or walked round. The rest is as for a friend who
+## is there.
 static func tidy_home(state: Dictionary, sim: Sim) -> Dictionary:
-	if not state.get("home") is Dictionary or not state.get("crab") is Dictionary or not Island.ORDER.has(state.crab.get("place")):
+	var there := Friends._group(state.get("home"))
+	if "terrace_1" not in Friends._list(there.get("terraces")):
 		return {}
-	for part: String in ["items", "plants", "terraces"]:
-		if not state.home.get(part) is Array:
+	var known := {}
+	for part: Array in [["items", sim.content.objects], ["plants", sim.content.plants]]:
+		if not there.get(part[0]) is Array:
 			return {}
-	var stands := func(t: Variant) -> bool:
-		return t is Dictionary and t.get("id") is String and (t.get("uid") is int or t.get("uid") is float) and t.get("tile") is Array and t.tile.size() == 2 \
-				and t.tile.all(func(n: Variant) -> bool: return (n is int or n is float) and absf(n) < 40.0)
-	state.home.items = state.home.items.filter(func(t: Variant) -> bool: return stands.call(t) and sim.content.objects.has(t.id) and t.has("turn"))
-	state.home.plants = state.home.plants.filter(func(t: Variant) -> bool:
-		return stands.call(t) and sim.content.plants.has(t.id) and t.has_all(["stage", "cared_this_stage", "stage_ready_utc", "gift_ready_utc"]))
-	state.home.terraces = state.home.terraces.filter(func(id: Variant) -> bool: return id is String and Content.TERRACE_RECTS.has(id))
-	for item: Dictionary in state.home.items:
-		if item.has("by"):
-			item.by = Friends.tidy_names(item.by)
-	if "terrace_1" not in state.home.terraces:
-		return {}
-	var fresh := Sim.new(sim.content, 1)
-	fresh.start_new(0.0)
-	for own: String in ["options", "friends", "crabs", "bag", "events", "home_snapshots"]:  # None of these are for visitors.
-		state.erase(own)
-	_fill(state, fresh.state)
-	_fill(state.crab, fresh.state.crab)
-	return state
-
-
-## Whatever is missing or of the wrong kind is as in a new home.
-static func _fill(what: Dictionary, from: Dictionary) -> void:
-	for key: String in from:
-		var usual: Variant = from[key]
-		var number := usual is float or usual is int
-		var given: Variant = what.get(key)
-		if usual != null and not (typeof(given) == typeof(usual) or number and (given is float or given is int)):
-			what[key] = usual
+		known[part[0]] = there[part[0]].filter(func(t: Variant) -> bool: return t is Dictionary and part[1].has(t.get("id")))
+	return Friends.tidy_visit(state.merged({"home": there.merged(known, true)}, true), sim.content)
 
 
 # --- What a visitor leaves ----------------------------------------------------------------------------------------------
@@ -373,7 +349,7 @@ static func note(sim: Sim, pal: Dictionary, crab: Dictionary) -> String:
 ## Reads one of the notes at my door. Returns what came of it: {pal, new, gifts, watered, printed}, or {} for nothing new.
 static func read_note(sim: Sim, slot: int, text: String, now: float) -> Dictionary:
 	var json := JSON.new()
-	if json.parse(text) != OK or not json.data is Dictionary or int(json.data.get("v", 0)) != 1:
+	if json.parse(text) != OK or not json.data is Dictionary or Friends.whole(json.data.get("v")) != 1:
 		return {}
 	var d := of(sim)
 	var code := str(json.data.get("from", ""))
@@ -402,6 +378,8 @@ static func read_note(sim: Sim, slot: int, text: String, now: float) -> Dictiona
 	for act: Dictionary in acts.slice(0, MOST_WATERED + 2):
 		match act.get("do"):
 			"gift":
+				if Friends.is_too_new(sim.content, act.get("gift")):  # It stays unread until this game knows it.
+					break
 				# Without room it stays unread, and comes in when there is some.
 				if out.gifts == 0 and Friends.can_be_given(sim.content, act.get("gift")):
 					if Friends.leave_parcel(sim, act.gift, _tile(act), name, now).is_empty():
@@ -409,11 +387,11 @@ static func read_note(sim: Sim, slot: int, text: String, now: float) -> Dictiona
 					out.gifts = 1
 			"water":
 				var plant := sim.by_uid(int(act.uid)) if act.get("uid") is float or act.get("uid") is int else {}
-				if plant.has("stage") and int(plant.stage) == int(act.get("stage", -1)) and sim.care(plant, now):
+				if plant.has("stage") and int(plant.stage) == Friends.whole(act.get("stage"), -1) and sim.care(plant, now):
 					out.watered.append(plant.id)
 			"print":
 				d.prints = d.prints.filter(func(p: Dictionary) -> bool: return p.from != int(pal.uid))
-				d.prints.append({"tile": act.tile if act.get("tile") is Array else [2, 4], "from": int(pal.uid), "crab": crab, "t": clampf(float(act.get("at", now)), now - 30.0 * 86400.0, now), "until_utc": now + PRINTS_LAST})
+				d.prints.append({"tile": act.tile if act.get("tile") is Array else [2, 4], "from": int(pal.uid), "crab": crab, "t": clampf(Friends.number(act.get("at"), now), now - 30.0 * 86400.0, now), "until_utc": now + PRINTS_LAST})
 				d.prints = d.prints.slice(-MOST_PRINTS)
 				out.printed = true
 				sim.state.friends.hosted = int(sim.state.friends.hosted) + 1

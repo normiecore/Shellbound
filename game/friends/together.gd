@@ -13,7 +13,8 @@ extends Node
 ##
 ## What the phones tell each other through Party.tell: hi (I have your home up, tell me the rest), stance, gesture, say,
 ## hand and hands, down (off to the beach, or back), water, pet, help (asked of the host), now (what has changed), clock,
-## pals and pal (the small crabs, and where one is going), joy, site and built (building together), pot (who put what in).
+## pals and pal (the small crabs, and where one is going), joy, site and built (building together), pot (who put what in),
+## too_new (no such thing in this game, just before the answer to a present).
 
 const SOON := 0.5  ## Seconds between looks at what has changed.
 const POT_WAITS := 8.0  ## Seconds after the last thing before a shared pot is cooked.
@@ -65,6 +66,7 @@ var _listens := false  ## Invites can arrive.
 var _parting: Party  ## The last visit, which can still hear that a present did arrive.
 var _parting_names := {}
 var _slept_at := 0.0
+var _too_new := {}  ## Whose next answer is no, because their game doesn't know the thing.
 
 
 func _init(main: Node) -> void:
@@ -139,7 +141,7 @@ func called(id: String) -> String:
 		if other == id:
 			break
 		before.append(Friends.name_of(_card(other).name))
-	return Friends.say("the_other", {"name": name}) if name in before else name
+	return Friends.say("the_other", {"name": name}) if name in before and name != Friends.name_of("") else name
 
 
 ## Whose home the player is at.
@@ -340,6 +342,7 @@ func stop(text := "") -> void:
 	_mirror = null
 	_coming = {}
 	_giving.clear()
+	_too_new.clear()
 	_visitors.clear()
 	_offers.clear()
 	_parting_names = _last_names.duplicate()
@@ -571,6 +574,8 @@ func _told(id: String, what: String, with: Dictionary) -> void:
 				if led:  # Said, because the hand may have been taken just as they went.
 					_tell_hands()
 				say("down" if down else "back_up", {"name": called(id)}, 3.0)
+		"too_new":
+			_too_new[id] = true
 		"water", "pet", "help":
 			if hosting():
 				_asked(id, what, with)
@@ -890,6 +895,7 @@ func _answered(n: int, ok: bool) -> void:
 	if not _giving.has(n):
 		return
 	var given: Dictionary = _giving[n]
+	var is_too_new := _too_new.erase(given.to)
 	_giving.erase(n)
 	if not given.mine:
 		return
@@ -897,6 +903,9 @@ func _answered(n: int, ok: bool) -> void:
 	if ok:
 		game.save()
 	var thing := Friends.thing_name(game.content, given.gift)
+	if not ok and is_too_new:
+		say("too_new", {"host": _name_now(given.to)}, 5.0)
+		return
 	match given.why:
 		"parcel":
 			if ok:
@@ -935,9 +944,13 @@ func _name_now(id: String) -> String:
 
 ## Something somebody hands over. Returns whether there was somewhere to put it. Called once for each present.
 func _take(from: String, gift: Dictionary, with: Dictionary) -> bool:
-	if not Friends.can_be_given(game.content, gift):
-		return false
 	var why := str(with.get("why", ""))
+	if why == "bowl" and gift.get("kind") == "dish" and Friends.is_too_new(game.content, gift):
+		gift = {"kind": "dish", "id": "pot_luck"}  # Nobody who put something in the pot goes without.
+	if not Friends.can_be_given(game.content, gift):
+		if Friends.is_too_new(game.content, gift):
+			party.tell("too_new", {}, from)  # Said before the answer, so they know why.
+		return false
 	var thing := Friends.thing_name(game.content, gift)
 	if not hosting():
 		if from != party.host or not Friends.is_given_by_hosts(gift):
@@ -982,6 +995,8 @@ func unwrap(item: Dictionary) -> void:
 	var at: Vector3 = node.global_position + Vector3(0, 0.4, 0) if node else game.person.global_position
 	var gift := Friends.open_parcel(game.sim, item)
 	if gift.is_empty():
+		if item in game.sim.state.home.items:
+			say("parcel_later")
 		return
 	game.home.refresh()
 	game.crabs.sparkle(at)

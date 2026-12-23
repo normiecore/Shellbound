@@ -101,15 +101,15 @@ static func listed(of: Array) -> String:
 ## The home as friends get it. Words the player has typed stay on their own phone, and so does whatever is nobody else's
 ## business: the satchel, the diary, the settings.
 static func for_friends(state: Dictionary) -> Dictionary:
-	var out := state.duplicate(true)
+	var out := state.duplicate()
+	for own: String in ["events", "home_snapshots", "options", "friends", "bag", "crabs"]:  # Before copying, because years of them take a while.
+		out.erase(own)
+	out = out.duplicate(true)
 	out.crab.name = ""
 	out.events = []
 	out.home_snapshots = []
 	out.save_id = ""
-	out.erase("options")
-	out.erase("friends")
 	out.bag = {"materials": {"driftwood": 0, "stone": 0, "fibre": 0}, "seeds": {}, "gifts": {}, "keepsakes": [], "stored_items": [], "material_sources": {}, "seed_sources": {}}
-	out.erase("crabs")  # Those that are out are told of one by one, without their names.
 	if out.has("wardrobe"):
 		out.wardrobe.items = out.wardrobe.get("items", []).filter(func(i: Dictionary) -> bool: return i.get("at", "") == "line")
 	return out
@@ -153,6 +153,13 @@ static func can_be_given(content: Content, gift: Variant) -> bool:
 		"dish": return Kitchen.dishes().has(gift.id)
 		"stored": return content.objects.has(gift.id) and gift.id != PARCEL
 	return false
+
+
+## Whether this makes sense but this game hasn't heard of it, because the giver's is newer.
+static func is_too_new(content: Content, gift: Variant) -> bool:
+	if not gift is Dictionary or not gift.get("kind") is String or not gift.get("id") is String or gift.id == "" or can_be_given(content, gift):
+		return false
+	return gift.kind not in KINDS or gift.id != PARCEL
 
 
 ## Takes it out of the giver's satchel. Called once it has arrived, or it could be lost on the way.
@@ -266,11 +273,13 @@ static func leave_parcel(sim: Sim, gift: Dictionary, near: Vector2i, from: Strin
 	return item
 
 
-## Opens it into the satchel. Returns the gift, or {} if this is no parcel.
+## Opens it into the satchel. Returns the gift, or {} if this is no parcel or it can't be opened yet.
 static func open_parcel(sim: Sim, item: Dictionary) -> Dictionary:
 	if item.get("id") != PARCEL or not item in sim.state.home.items:
 		return {}
 	var gift: Dictionary = item.get("gift", {})
+	if is_too_new(sim.content, gift):  # A newer game took it in. It waits until this one has caught up.
+		return {}
 	sim.state.home.items.erase(item)
 	if can_be_given(sim.content, gift):
 		receive(sim, gift)
@@ -472,13 +481,18 @@ static func _tidy_line(list: Variant) -> Array:
 	return out
 
 
+## A landing this phone knows. At one that is new to it, a home is shown at the first beach there was.
+static func known_place(id: Variant) -> String:
+	return id if id in Island.ORDER else Island.ORDER[0]
+
+
 ## Where the giant crab is and where it is going, or {}.
 static func _tidy_giant(crab: Variant) -> Dictionary:
 	var c := _group(crab)
-	if c.get("place") not in Island.ORDER:
+	if not c.get("place") is String:
 		return {}
 	var walks: bool = _is(c.get("state"), "walking") and c.get("next_place") in Island.ORDER and is_number(c.get("walk_started_utc"))
-	return {"name": "", "place": c.place, "next_place": c.next_place if c.get("next_place") in Island.ORDER else null, "state": "walking" if walks else "resting",
+	return {"name": "", "place": known_place(c.get("place")), "next_place": c.next_place if c.get("next_place") in Island.ORDER else null, "state": "walking" if walks else "resting",
 		"walk_started_utc": moment(c.walk_started_utc) if walks else null, "leaves_utc": moment(c.get("leaves_utc")), "walks": maxi(whole(c.get("walks")), 0)}
 
 

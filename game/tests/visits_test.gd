@@ -12,7 +12,7 @@ var ben: Sim
 
 func _initialize() -> void:
 	Visits.switched_on = true
-	for test: String in ["codes", "old_home", "private", "pair", "glow", "round_trip", "found", "one_gift", "no_room", "too_many", "goodbye", "stopping", "clock", "nonsense", "tide", "same_beach", "alone"]:
+	for test: String in ["codes", "old_home", "private", "pair", "glow", "round_trip", "found", "one_gift", "no_room", "too_many", "goodbye", "stopping", "clock", "nonsense", "tide", "same_beach", "alone", "newer_copy", "newer_gift"]:
 		ann = home("ann", "n_fern")
 		ben = home("ben", "n_wren")
 		var before := failures.size()
@@ -302,3 +302,40 @@ func test_alone() -> void:
 	check(Visits.shells_glow(ben, NOW), "and with no friends it glows after dark")
 	ben.by_night = false
 	check(not Visits.shells_glow(ben, NOW), "not by day")
+
+
+## Ann's game is newer than Ben's.
+func test_newer_copy() -> void:
+	var things: int = ann.state.home.items.size()
+	ann.state.crab.place = "new_place"
+	ann.state.home.items.append({"id": "new_chair", "uid": 901, "tile": [4, 4], "turn": 0, "new_part": 1})
+	ann.state.home.items.append({"id": "table", "uid": 902, "tile": [3, 4], "turn": 0, "holds": {"kind": "dish", "id": "new_soup"}})
+	ann.state.home.plants.append({"id": "new_flower", "uid": 903, "tile": [5, 5], "stage": 1})
+	ann.state.creatures["new_bird"] = {"step": "settled", "since_utc": 0.0, "home_uid": null}
+	ann.state.crab["new_part"] = 1
+	ann.state.friends.name = "n_new_name"
+	var whole: Dictionary = JSON.parse_string(Visits.copy_of(ann))
+	whole.merge({"new_part": [1], "read": {"0": {"new_part": 1}}})
+	whole.crabs.append({"kind": "new_crab", "age": "new_age"})
+	var c := Visits.read_copy(JSON.stringify(whole), ben, "x")
+	check(not c.is_empty() and c.state.crab.place in Island.ORDER, "Ben can go over")
+	check(c.state.home.items.size() == things + 1 and not c.state.home.items[-1].has("holds"), "what he knows is there, without the new soup")
+	check("new_" not in SaveFile.encode(c.state) and c.crabs.size() == 1, "and nothing he doesn't")
+	check(Friends.name_of(c.name) == "A friend", "Ann is a friend")
+
+
+## A present too new for Ann's game isn't lost. Her phone reads on once it has caught up.
+func test_newer_gift() -> void:
+	var pal: Dictionary = meet()[0]
+	pal.acts.append({"n": Visits._next_n(pal, NOW), "do": "gift", "gift": {"kind": "gift", "id": "new_fruit"}, "tile": [3, 4]})
+	Visits.leave_print(ben, pal, Vector2i(3, 4), NOW)
+	var things: int = ann.state.home.items.size()
+	deliver(pal, NOW + 10.0)
+	Visits.take_read(ben, pal, copy())
+	check(ann.state.home.items.size() == things and not Visits.can_leave_gift(pal), "it waits at the door")
+	content.plants["new_fruit"] = content.plants.ginger
+	var news := deliver(pal, NOW + 20.0)
+	check(news.get("gifts") == 1 and news.printed and ann.state.home.items[-1].gift.id == "new_fruit", "and comes in later: %s" % [news])
+	Visits.take_read(ben, pal, copy())
+	check(pal.acts.is_empty(), "once")
+	content.plants.erase("new_fruit")
