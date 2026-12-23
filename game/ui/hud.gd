@@ -14,6 +14,8 @@ var thumbs := {}  ## Picture of each thing, by ID.
 var satchel := TextureRect.new()
 var cloth := Cloth.new()
 var dark := 0.0  ## Names on the sky are ink by day and cream by night.
+var no_sky := false  ## Sea, land or trees are behind the hint, and no sky.
+var _sea := 0.0  ## Follows it, 0 to 1.
 var eager := false  ## Something that belongs in the satchel is being carried, so it opens to take it.
 var labels_on := false  ## For players who would rather have things named.
 var _root := Control.new()
@@ -126,9 +128,14 @@ func _words(l: Label, size: int, color := CREAM) -> void:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## Words straight on the world are ink by day and cream by night, like the names on the sky. `warm` turns them amber.
+## Where the hint starts, on the screen.
+func hint_at() -> Vector2:
+	return _goal.position + Vector2(60, 12)
+
+
+## Words straight on the world are ink by day and cream by night, like the names on the sky, and cream over the deep sea. `warm` turns them amber.
 func _ink(l: Label, warm: float) -> void:
-	var now := Vector2(snappedf(dark, 0.02), snappedf(warm, 0.05))
+	var now := Vector2(snappedf(maxf(dark, _sea), 0.02), snappedf(warm, 0.05))
 	if l.get_meta("ink", Vector2(-1, -1)) == now:
 		return
 	l.set_meta("ink", now)
@@ -206,6 +213,7 @@ func _process(dt: float) -> void:
 	var showing: bool = _goal_want != "" and _goal.text == _goal_want and _sheet == null and not cloth.open and not framing
 	if _goal_glow <= 0.0 or _sheet or cloth.open or framing:
 		_goal.modulate.a = move_toward(_goal.modulate.a, float(showing), dt * 3.5)
+	_sea = move_toward(_sea, 1.0 if no_sky else 0.0, dt * 4.0)
 	_ink(_goal, smoothstep(0.0, 0.25, _goal_glow))
 	_ink(_got, 0.0)
 	_got_left -= dt
