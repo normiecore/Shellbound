@@ -6,6 +6,7 @@ extends Node
 const NEAR := 3.2
 const GREET := ["wave", "laugh", "stretch", "clap"]
 
+const AT_WORK := ["water", "pick", "dig", "pat", "hammer", "tie", "stir", "splash", "hug"]
 var game: Node
 var _at: Node3D  ## Followed while it moves.
 var _up := 0.0  ## How far above its feet its face is.
@@ -26,6 +27,9 @@ func step(dt: float) -> void:
 	if game.person.action != _doing:
 		_doing = game.person.action
 		game.person.low_roof = game.shore == null and _doing != "" and game.home.roof_over(game.person.position, game.sim)
+	if _doing in AT_WORK:  # Their eyes are on it, and a brim that swung about would go through the leaves.
+		_left = 0.0
+		return
 	var nipper: Node3D = game.nipper.body
 	if game.nipper.is_talking() and nipper.is_visible_in_tree():
 		_look(nipper, 0.35, 0.3)

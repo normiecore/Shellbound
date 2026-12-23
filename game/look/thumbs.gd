@@ -34,6 +34,7 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 	jobs.friends = [[_friends_mesh()], 0.92, 0.72]
 	jobs.book = [[_book_mesh()], 0.85, 0.35]
 	jobs.tides = [[TideModels.find("bottle")], 0.78, 0.40]
+	jobs.carry = [[Islanders.parcel().mesh()], 0.55, 0.1]
 	var views := {}
 	for key: String in jobs:
 		views[key] = _stage(look, parent, jobs[key][0], jobs[key][1], jobs[key][2])

@@ -324,7 +324,7 @@ func step(dt: float, walking: bool) -> void:
 	if _seated == "" and _work == "" or _seated in ["sit", "floor", "recline"]:
 		_drink(dt)
 	if low_roof and _seated != "":
-		_hips_to.y = minf(_hips_to.y, 0.0)
+		_hips_to = Vector3(_hips_to.x * 0.3, minf(_hips_to.y, 0.0), _hips_to.z)
 		_lean_to = Vector3.ZERO
 		_chest_to *= Vector3(0.0, 1.0, 0.0)
 		_nod_to *= Vector3(0.0, 1.0, 0.0)
