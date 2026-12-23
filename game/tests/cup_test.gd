@@ -10,8 +10,10 @@ func play() -> void:
 		await rules()
 	if wants("tour") and pictures != "":
 		await tour()
-	if wants("views") and pictures != "":
-		await views()
+	if wants("film") and pictures != "":
+		await by_thumb()
+	if wants("lives") and pictures != "":
+		await lives()
 	if wants("scenes") and pictures != "":
 		await scenes(OS.get_environment("WHICH").split(",") if OS.has_environment("WHICH") else PackedStringArray(CupScenes.ALL.keys()))
 
@@ -240,7 +242,7 @@ func look_at_scene(id: String) -> void:
 
 
 func tour() -> void:
-	light("day")
+	light(OS.get_environment("LIGHT") if OS.has_environment("LIGHT") else "day")
 	await wait(1.0)
 	await picture("garden")
 	await tap_at(on_screen(cup._cup.global_transform * Vector3(0, 1.5, 0)))
@@ -267,36 +269,6 @@ func tour() -> void:
 	await until(func() -> bool: return cup.stage == cup.ROD, "it hangs empty again")
 
 
-## The same moment from several sides, to choose from.
-func views() -> void:
-	light("day")
-	cup.start()
-	await wait(3.0)
-	for v: Array in [[-2.75, 0.18, 7.6], [-2.35, 0.18, 7.6], [2.9, 0.25, 7.6], [0.35, 0.25, 7.6]]:
-		cup.look_from = {"at": cup._look_point, "yaw": v[0], "pitch": v[1], "distance": v[2], "fov": 50.0, "lift": 0.0}
-		await process_frame
-		main.view.cut()
-		await process_frame
-		await picture("up_%.2f" % v[0])
-	cup._send(true)
-	await quickly(func() -> bool: return cup.low == 1.0, "down")
-	await wait(1.0)
-	for v: Array in [[-2.3, 0.3, 7.6], [-1.95, 0.35, 7.6], [-1.57, 0.6, 7.6], [-2.5, 0.75, 6.5]]:
-		cup.look_from = {"at": cup._look_point, "yaw": v[0], "pitch": v[1], "distance": v[2], "fov": 50.0, "lift": 0.0}
-		await process_frame
-		main.view.cut()
-		await process_frame
-		await picture("down_%.2f" % v[0])
-	look_at_scene("shrimps")
-	await wait(0.5)
-	for v: Array in [[0.0, 0.94, 1.66], [0.35, 0.86, 1.66], [-0.2, 0.86, 1.66], [2.8, 0.9, 1.66]]:
-		cup.look_from = {"at": cup._look_point, "yaw": v[0], "pitch": v[1], "distance": v[2], "fov": 36.0, "lift": 0.0}
-		await process_frame
-		main.view.cut()
-		await process_frame
-		await picture("in_%.2f" % v[0])
-
-
 ## One picture of each with nobody touching it, and one with a finger in it.
 func scenes(which: PackedStringArray) -> void:
 	for id in which:
@@ -309,6 +281,70 @@ func scenes(which: PackedStringArray) -> void:
 		await wait(0.7)
 		await picture(id + "_touched")
 		touch(at, false)
+
+
+## Let down, drawn up and looked into, with the thumb drawn in where it touches.
+func by_thumb() -> void:
+	light(OS.get_environment("LIGHT") if OS.has_environment("LIGHT") else "day")
+	cup.kept().told = true
+	cup.start()
+	await quickly(func() -> bool: return main.walker.is_seated() and main.person.action == "sit", "sitting down")
+	await wait(3.0)
+	show_thumb()
+	film("cup")
+	await wait(0.5)
+	await stroke([Vector2(205, 430), Vector2(208, 500), Vector2(214, 620)], 0.6)
+	await until(func() -> bool: return cup.low == 1.0, "down")
+	await wait(0.7)
+	await stroke([Vector2(215, 600), Vector2(208, 500), Vector2(204, 400)], 0.5)
+	await until(func() -> bool: return cup.inside != "", "full")
+	cup.inside = OS.get_environment("WHICH") if OS.has_environment("WHICH") else "shrimps"
+	await until(func() -> bool: return cup.stage == cup.OPEN, "standing there")
+	await wait(0.6)
+	await stroke([in_cup(Vector3(-0.9, 0, 0.8)), in_cup(Vector3(-0.3, 0, 0.1)), in_cup(Vector3(0.5, 0, 0.1))], 1.2, false)
+	await wait(0.5)
+	await stroke([in_cup(Vector3(0.5, 0, 0.1)), in_cup(Vector3(0.2, 0, -0.5)), in_cup(Vector3(-0.5, 0, 0.0))], 0.9)
+	await wait(0.6)
+	cut()
+
+
+## A few seconds of each, stirred.
+func lives() -> void:
+	show_thumb()
+	for id: String in OS.get_environment("WHICH").split(",") if OS.has_environment("WHICH") else PackedStringArray(CupScenes.ALL.keys()):
+		look_at_scene(id)
+		await quickly(func() -> bool: return cup.scene.time > 3.0, "settling")
+		film("life_" + id)
+		await wait(1.6)
+		await stroke([in_cup(Vector3(-0.7, 0, 0.7)), in_cup(Vector3(0.0, 0, 0.0)), in_cup(Vector3(0.6, 0, 0.3))], 1.3, false)
+		await wait(0.6)
+		touch(in_cup(Vector3(0.6, 0, 0.3)), false)
+		await wait(1.8)
+		cut()
+
+
+func show_thumb() -> void:
+	var dot := Control.new()
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	main.hud.add_over(dot)
+	dot.draw.connect(func() -> void:
+		if _at != Vector2.INF:
+			dot.draw_circle(_at, 24.0, Color(1, 0.97, 0.9, 0.30), true, -1.0, true)
+			dot.draw_arc(_at, 24.0, 0.0, TAU, 40, Color(1, 0.97, 0.9, 0.85), 2.5, true))
+	process_frame.connect(dot.queue_redraw)
+
+
+var _at := Vector2.INF
+
+
+func touch(at: Vector2, down: bool, finger := 0) -> void:
+	_at = at if down else Vector2.INF
+	super(at, down, finger)
+
+
+func slide_to(at: Vector2, from: Vector2, finger := 0) -> void:
+	_at = at
+	super(at, from, finger)
 
 
 func in_cup(p: Vector3) -> Vector2:

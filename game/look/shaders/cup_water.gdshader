@@ -111,7 +111,7 @@ void fragment() {
 		vec2 cell = floor(q * 44.0);
 		vec2 in_ = fract(q * 44.0) - 0.5 - (vec2(rnd(cell), rnd(cell + 9.0)) - 0.5) * 0.6;
 		float size = 0.10 + 0.12 * rnd(cell + 4.0);
-		s = mix(s, vec3(0.80, 0.86, 1.0) * (0.5 + 0.5 * sin(now * (0.6 + rnd(cell)) + 9.0 * rnd(cell + 2.0))), smoothstep(size, size * 0.6, length(in_)) * step(0.80, rnd(cell + 7.0)) * (1.0 - 0.7 * broken));
+		s = mix(s, vec3(0.80, 0.86, 1.0), (0.55 + 0.45 * sin(now * (0.6 + rnd(cell)) + 9.0 * rnd(cell + 2.0))) * smoothstep(size, size * 0.6, length(in_)) * step(0.80, rnd(cell + 7.0)) * (1.0 - 0.7 * broken));
 		vec2 m = q - vec2(-0.012, -0.018);
 		float d = length(m);
 		float gap = broken * smoothstep(0.15, 0.55, sin(p.y * 170.0 + now * 7.0 + sin(p.x * 40.0) * 1.5));
@@ -139,7 +139,7 @@ void fragment() {
 		float ragged = h + 0.05 * sin(p.x * 160.0 + now * 2.0) + 0.05 * sin(p.y * 190.0 - now * 3.0 + p.x * 60.0);
 		vec3 s = mix(vec3(0.010, 0.050, 0.090), vec3(0.030, 0.135, 0.180), smoothstep(-0.30, -0.24, ragged));
 		s = mix(s, vec3(0.075, 0.27, 0.30), smoothstep(0.22, 0.28, ragged)) * (lit * 0.9 + 0.12);
-		float crest = smoothstep(0.60, 0.64, ragged) + 0.7 * smoothstep(0.045, 0.030, abs(ragged - 0.42)) * smoothstep(0.2, 0.6, sin(p.x * 50.0 + p.y * 40.0));
+		float crest = smoothstep(0.74, 0.78, ragged) + 0.7 * smoothstep(0.045, 0.030, abs(ragged - 0.52)) * smoothstep(0.2, 0.6, sin(p.x * 50.0 + p.y * 40.0));
 		s = mix(s, vec3(0.80, 0.90, 0.90) * (lit * 0.8 + 0.12), clamp(crest, 0.0, 1.0) * smoothstep(0.25, 0.75, storm));
 		float calm = 1.0 - smoothstep(0.0, 0.5, storm);
 		col = mix(s, mix(vec3(0.03, 0.22, 0.27) * (lit + 0.1), above, 0.25), calm);

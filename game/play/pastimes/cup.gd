@@ -8,10 +8,10 @@ const SEAT := Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-3.52, 9.40, 1.3
 const ASIDE := 0.88  ## The rod is swung round to the front while nobody is at it, where it can be seen from the garden.
 const HANGS := 9.62  ## Height of the cup's foot when it is drawn up.
 const AFLOAT := -0.13  ## The same in the water, in the world.
-const FASTEST := 0.30  ## Of the whole way, each second.
+const FASTEST := 0.34  ## Of the whole way, each second.
 const PULL := 330.0  ## Points a thumb slides for the whole way down.
-const VIEW := 0.0  ## Where the player looks into the cup from: along the edge, with the garden on one side and the sea on the other.
-const TURNED := 0.45  ## The handle is towards the garden.
+const VIEW := 3.0  ## Where the player looks into the cup from: over the shoulder of whoever sits there, with the sea behind it.
+const TURNED := VIEW - 0.85  ## The handle is towards them.
 const HELLO := 60.0  ## After this long the first touch only says hello.
 const NIPPER := "There's a cup on a string at the edge, out over the sea. Same set as my hat. Let it down some time. Somebody always gets in."
 const FIRST := "Let it down as far as it goes. The sea does the rest."
@@ -39,6 +39,7 @@ var _falling: Array = []  ## [where, how fast] of each drop.
 var _drip := 0.0
 var _speed := 0.0
 var _turning := 0.0
+var _deep := false  ## Whether the view has gone down with the cup.
 var _t := 0.0  ## Seconds into setting down or tipping.
 var _was_in := false  ## Whether it was in the water a moment ago.
 var _filled := false
@@ -329,12 +330,16 @@ func ended() -> void:
 		game.walker.stop()
 
 
-## Rod, cup and sea, from in front and outside. The view goes down with the cup and comes up with it.
+## Rod, cup and open sea. The view goes down with the cup, comes round between the legs, and comes up with it again.
 func _look_out() -> void:
-	look_from = {"at": _look_point, "yaw": -0.80, "pitch": 0.20, "distance": 7.6, "fov": 50.0, "lift": 0.0}
+	_deep = low > (0.28 if _deep else 0.40)
+	if _deep:
+		look_from = {"at": _look_point, "yaw": -2.30, "pitch": 0.30, "distance": 6.0, "fov": 50.0, "lift": 0.0}
+	else:
+		look_from = {"at": _look_point, "yaw": -2.75, "pitch": 0.16, "distance": 9.6, "fov": 50.0, "lift": 0.0}
 
 
-## Down into the cup at a slant, with the garden or the sea behind it, whichever is there.
+## Down into the cup at a slant.
 func _look_in() -> void:
 	look_from = {"at": _look_point, "yaw": VIEW, "pitch": 0.94, "distance": 1.66, "fov": 36.0, "lift": 0.0}
 
@@ -342,8 +347,8 @@ func _look_in() -> void:
 func _look_wants() -> Vector3:
 	if stage in [OPEN, SETTING]:
 		return _standing().origin + Vector3(0, 0.20, 0)
-	var up := FOOT + Vector3(-1.75, 0.55, -0.2)
-	var here := _cup.position + Vector3(0.35, 0.75, 0)
+	var up := FOOT + Vector3(-1.70, 0.30, -0.2)
+	var here := _cup.position + Vector3(0.0, 0.95, 0)
 	return up.lerp(here, smoothstep(0.02, 0.35, low))
 
 
@@ -382,6 +387,8 @@ func step(dt: float) -> void:
 	_fall(dt)
 	if not on:
 		return
+	if stage == ROD and _deep != (low > (0.28 if _deep else 0.40)):
+		_look_out()
 	if game.view.pace < 1.5:
 		game.view.pace = 1.5
 	_look = _look.lerp(_look_wants(), 1.0 - exp(-dt * (3.0 if stage != SETTING else 2.2)))

@@ -467,7 +467,7 @@ class Whale extends Tiny:
 		wait -= dt
 		if pressed and blow > 1.6:
 			wait = 0.0
-		if wait <= 0.0 and blow > 1.6:
+		if wait <= 0.0 and blow > 1.0:
 			blow = 0.0
 			wait = randf_range(6.0, 9.0)
 		# Up a moment before it blows, and down some seconds after.
@@ -597,7 +597,7 @@ class Boat extends Tiny:
 		water({"tint": Vector3(0.10, 0.28, 0.46), "cover": 0.42})
 		add_child(body)
 		add("boat", body)
-		light = add("boat_light", body, Vector3(0, 0.52, 0.36))
+		light = add("boat_light", body, Vector3(0, 0.56, 0.37))
 		body.scale = Vector3.ONE * 1.35
 		body.rotation.y = 0.8
 
