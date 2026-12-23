@@ -18,6 +18,7 @@ func play() -> void:
 		return
 	tray = put("mending_tray", SPOT) if sim.can_place("mending_tray", SPOT, 0) else put("mending_tray", main.quiet.beside_player("mending_tray"))
 	await wait(1.5)
+	RenderingServer.render_loop_enabled = false  # Only what is kept is drawn. Drawing is most of the time it takes.
 	if wants("garden"):
 		await garden()
 	if wants("mend"):
@@ -181,6 +182,14 @@ func rules() -> void:
 # --- Pictures ---------------------------------------------------------------------------------------------------------
 
 
+func picture(what: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	for i in 3:
+		await process_frame
+	await super(what)
+	RenderingServer.render_loop_enabled = false
+
+
 func garden() -> void:
 	m.kept().plates = ["heron", "octopus_tea", "own_crab", "whale_moon"]
 	m.kept().open = true
@@ -269,6 +278,8 @@ func short_film() -> void:
 		thumb.draw_circle(Vector2(0, 9), 25, Color(0.95, 0.78, 0.64, 0.55), true, -1.0, true)
 		thumb.draw_circle(Vector2(0, 9), 25, Color(0.45, 0.28, 0.20, 0.75), false, 2.0, true))
 	thumb.position = Vector2(300, 860)
+	RenderingServer.render_loop_enabled = true
+	await process_frame
 	film("mending")
 	await wait(0.3)
 	for i: int in last:
@@ -294,6 +305,7 @@ func short_film() -> void:
 	await until(func() -> bool: return m.now == m.Now.COMING, "it goes into the rack")
 	await wait(0.6)
 	cut()
+	RenderingServer.render_loop_enabled = false
 	thumb.visible = false
 
 
