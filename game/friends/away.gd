@@ -93,7 +93,7 @@ func close() -> void:
 ## Something at the friend's home is different now.
 func change(with: Dictionary) -> void:
 	var had: Array = sim.state.home.terraces.duplicate()
-	var what := Mirror.apply(sim.state, with)
+	var what := Mirror.apply(sim.state, Friends.tidy_news(with, sim.content))
 	if home == null:
 		return
 	for id: String in sim.state.home.terraces:

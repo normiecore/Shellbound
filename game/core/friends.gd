@@ -50,6 +50,11 @@ static func name_of(id: String) -> String:
 	return found if found != "" else "A friend"
 
 
+## The same id if it is on the list, otherwise "". What is kept or passed on is never anybody's own words.
+static func known_name(id: String) -> String:
+	return id if _find(names(), id) != "" else ""
+
+
 ## Whether a name another phone puts in a sentence could have come from the list.
 static func is_said_name(text: String) -> bool:
 	var name := text.trim_prefix("the other ")
@@ -108,7 +113,7 @@ static func tidy_card(card: Variant, sim: Sim) -> Dictionary:
 	if not card is Dictionary:
 		return out
 	out.name = str(card.get("name", ""))
-	out.rosy = card.get("rosy") == true
+	out.rosy = yes(card.get("rosy"))
 	var worn: Variant = card.get("worn")
 	if worn is Dictionary:
 		for slot: String in ["head", "neck", "body", "feet"]:
@@ -125,7 +130,7 @@ static func tidy_crab(c: Variant, sim: Sim) -> Dictionary:
 		return {}
 	var age: String = c.age if str(c.get("age", "")) in ["little", "grown", "grand"] else "little"
 	var shell: String = c.shell if age == "grand" and str(c.get("shell", "")) in ["smooth", "ridged"] else ("smooth" if age == "grand" else "")
-	return {"kind": c.kind, "age": age, "shell": shell, "glaze": clampi(int(c.get("glaze", 0)), 0, int(sim.crabs.rules.glazes_per_kind) - 1), "name": "", "for_uid": -1, "ready_utc": null, "shared": 0, "last_day": "", "extra_day": ""}
+	return {"kind": c.kind, "age": age, "shell": shell, "glaze": clampi(whole(c.get("glaze")), 0, int(sim.crabs.rules.glazes_per_kind) - 1), "name": "", "for_uid": -1, "ready_utc": null, "shared": 0, "last_day": "", "extra_day": ""}
 
 
 # --- Giving -------------------------------------------------------------------------------------------------------
@@ -185,7 +190,7 @@ static func receive(sim: Sim, gift: Dictionary) -> void:
 			var item := {"id": gift.id, "from_place": sim.state.crab.place, "skin": null}
 			if gift.has("by"):
 				item.by = tidy_names(gift.by)
-				item.built_utc = float(gift.get("built_utc", 0.0))
+				item.built_utc = moment(gift.get("built_utc"))
 			bag.stored_items.append(item)
 	sim.dirty = true
 
@@ -213,7 +218,7 @@ static func leave_parcel(sim: Sim, gift: Dictionary, near: Vector2i, from: Strin
 	if tile == null:
 		return {}
 	var item := {"id": PARCEL, "from_place": sim.state.crab.place, "skin": null, "uid": sim._uid(), "tile": [tile.x, tile.y], "turn": 0,
-		"placed_utc": now, "placed_at": sim.state.crab.place, "memory": null, "gift": {"kind": gift.kind, "id": gift.id}, "from": from}
+		"placed_utc": now, "placed_at": sim.state.crab.place, "memory": null, "gift": {"kind": gift.kind, "id": gift.id}, "from": known_name(from)}
 	sim.state.home.items.append(item)
 	sim.dirty = true
 	return item
@@ -292,3 +297,199 @@ static func finish(sim: Sim, site: Dictionary, by: Array, now: float) -> Diction
 	sim._event("built_together", site.id, now)
 	sim.dirty = true
 	return item
+
+
+# --- Whatever another phone may have sent -------------------------------------------------------------------------
+# A changed copy of the game can send anything at all, so nothing below trusts even what kind of value it is given.
+
+
+const DEEPEST := 12  ## Things inside things inside things. No home goes deeper than half of this.
+const MOST_THINGS := 400  ## In one garden. If every tile had a thing, a rug and a plant there would be about 300.
+const LATEST := 4102444800.0  ## The year 2100. No day that is saved is later.
+
+
+static func yes(value: Variant) -> bool:
+	return value is bool and value
+
+
+## Whether it is this word. Asking whether a number equals a word is a mistake, so that has to be asked first.
+static func _is(value: Variant, word: String) -> bool:
+	return value is String and value == word
+
+
+static func is_number(value: Variant) -> bool:
+	return value is int or value is float and is_finite(value)
+
+
+static func number(value: Variant, otherwise := 0.0) -> float:
+	return clampf(value, -1e12, 1e12) if is_number(value) else otherwise
+
+
+static func whole(value: Variant, otherwise := 0) -> int:
+	return int(clampf(value, -2147483648.0, 2147483647.0)) if is_number(value) else otherwise
+
+
+static func moment(value: Variant) -> float:
+	return clampf(number(value), 0.0, LATEST)
+
+
+static func _moment_or_none(value: Variant) -> Variant:
+	return moment(value) if is_number(value) else null
+
+
+## A tile as it is sent, [x, y], or one far from everything.
+static func tile(value: Variant) -> Vector2i:
+	if value is Array and value.size() == 2 and is_number(value[0]) and is_number(value[1]):
+		return Vector2i(whole(value[0]), whole(value[1])).clampi(-999, 999)
+	return Vector2i(-999, -999)
+
+
+static func _in_garden(at: Vector2i) -> bool:
+	return Content.TERRACE_RECTS.values().any(func(r: Rect2i) -> bool: return r.has_point(at))
+
+
+static func is_shallow(value: Variant, left := DEEPEST) -> bool:
+	if not (value is Dictionary or value is Array):
+		return true
+	if left <= 0:
+		return false
+	for part: Variant in value.values() if value is Dictionary else value:
+		if not is_shallow(part, left - 1):
+			return false
+	return true
+
+
+static func _list(value: Variant) -> Array:
+	return value if value is Array else []
+
+
+static func _group(value: Variant) -> Dictionary:
+	return value if value is Dictionary else {}
+
+
+## Something in a friend's garden, with only what is needed to show it, or {}. What this phone doesn't know is a covered crate.
+static func tidy_thing(t: Variant, content: Content) -> Dictionary:
+	if not t is Dictionary or not t.get("id") is String or whole(t.get("uid")) < 1 or not _in_garden(tile(t.get("tile"))):
+		return {}
+	var at := tile(t.tile)
+	var out := {"uid": whole(t.uid), "tile": [at.x, at.y]}
+	if t.has("stage"):
+		return out.merged({"id": t.id if content.plants.has(t.id) else "unknown", "stage": clampi(whole(t.stage), 0, int(content.rules.growth_stages)),
+			"cared_this_stage": yes(t.get("cared_this_stage")), "stage_ready_utc": _moment_or_none(t.get("stage_ready_utc")), "gift_ready_utc": _moment_or_none(t.get("gift_ready_utc"))})
+	out.merge({"id": t.id if content.objects.has(t.id) else "unknown", "turn": posmod(whole(t.get("turn")), 4)})
+	if t.get("on") is bool:
+		out.on = t.on
+	if t.has("by"):
+		out.merge({"by": tidy_names(t.by), "built_utc": moment(t.get("built_utc"))})
+	if t.get("from") is String:
+		out.from = known_name(t.from)
+	var held := _group(t.get("holds"))
+	if _is(held.get("kind"), "keepsake") and _is_keepsake(held.get("id"), content) or held.get("kind") in ["dish", "gift"] and can_be_given(content, held):
+		out.holds = {"kind": held.kind, "id": held.id}
+	if t.id == "keepsake_shelf":
+		out.shows = _list(t.get("shows")).slice(0, Shelf.ROOM).filter(func(id: Variant) -> bool: return _is_keepsake(id, content))
+	return out
+
+
+static func _is_keepsake(id: Variant, content: Content) -> bool:
+	return id is String and (content.secrets.has(id) or id in FoodModels.FINDS + Berg.KEEPSAKES)
+
+
+static func _tidy_things(list: Variant, content: Content, plants: bool, most: int, seen: Dictionary) -> Array:
+	var out := []
+	for t: Variant in _list(list).slice(0, MOST_THINGS * 4):
+		if out.size() >= most:
+			break
+		var thing := tidy_thing(t, content)
+		if not thing.is_empty() and thing.has("stage") == plants and not seen.has(thing.uid):
+			seen[thing.uid] = true
+			out.append(thing)
+	return out
+
+
+static func _tidy_terraces(list: Variant) -> Array:
+	return ["terrace_1"] + Content.TERRACE_RECTS.keys().filter(func(id: String) -> bool: return id != "terrace_1" and id in _list(list))
+
+
+static func _tidy_creatures(all: Variant, content: Content) -> Dictionary:
+	var out := {}
+	for id: String in content.creatures:
+		var c := _group(_group(all).get(id))
+		if c.get("step") in ["passing", "visiting", "settled"]:
+			out[id] = {"step": c.step, "since_utc": moment(c.get("since_utc")), "home_uid": null}
+	return out
+
+
+## What hangs on the washing lines.
+static func _tidy_line(list: Variant) -> Array:
+	var out := []
+	for w: Variant in _list(list).slice(0, 80):
+		if w is Dictionary and w.get("id") is String and Wardrobe.garments().has(w.id) and _is(w.get("at"), "line"):
+			out.append({"uid": whole(w.get("uid")), "id": w.id, "dye": w.dye if w.get("dye") is String and Wardrobe.dyes().has(w.dye) else null, "at": "line",
+				"line_uid": whole(w.get("line_uid")), "peg": clampi(whole(w.get("peg")), 0, Wardrobe.PEGS - 1), "hung_utc": null, "worn_utc": null})
+	return out
+
+
+## Where the giant crab is and where it is going, or {}.
+static func _tidy_giant(crab: Variant) -> Dictionary:
+	var c := _group(crab)
+	if c.get("place") not in Island.ORDER:
+		return {}
+	var walks: bool = _is(c.get("state"), "walking") and c.get("next_place") in Island.ORDER and is_number(c.get("walk_started_utc"))
+	return {"name": "", "place": c.place, "next_place": c.next_place if c.get("next_place") in Island.ORDER else null, "state": "walking" if walks else "resting",
+		"walk_started_utc": moment(c.walk_started_utc) if walks else null, "leaves_utc": moment(c.get("leaves_utc")), "walks": maxi(whole(c.get("walks")), 0)}
+
+
+## The home of a friend who is there, put together afresh from what makes sense in it, or {} if nothing does.
+static func tidy_visit(state: Dictionary, content: Content) -> Dictionary:
+	var home := _group(state.get("home"))
+	var giant := _tidy_giant(state.get("crab"))
+	if giant.is_empty() or not home.get("items") is Array or not home.get("plants") is Array:
+		return {}
+	var sim := Sim.new(content, 1)
+	sim.start_new(0.0)
+	var out := sim.state
+	var seen := {}
+	out.home.items = _tidy_things(home.items, content, false, MOST_THINGS, seen)
+	out.home.plants = _tidy_things(home.plants, content, true, MOST_THINGS - out.home.items.size(), seen)
+	out.home.terraces = _tidy_terraces(home.get("terraces"))
+	out.crab.merge(giant, true)
+	out.creatures = _tidy_creatures(state.get("creatures"), content)
+	out.wardrobe.items = _tidy_line(_group(state.get("wardrobe")).get("items"))
+	out.last_seen_utc = moment(state.get("last_seen_utc"))
+	var visit := _group(state.get("visit"))
+	out.visit = {"started_utc": moment(visit.get("started_utc")), "number": maxi(whole(visit.get("number")), 1), "creature_stepped": true}
+	if _is(_group(state.get("choices")).get("c_lamp"), "dark"):
+		out.choices.c_lamp = "dark"
+	return out
+
+
+## What has changed there since, as Mirror.changes says it.
+static func tidy_news(with: Dictionary, content: Content) -> Dictionary:
+	var put := _list(with.get("put")).slice(0, MOST_THINGS).map(func(t: Variant) -> Dictionary: return tidy_thing(t, content))
+	var gone := _list(with.get("gone")).slice(0, MOST_THINGS * 2).map(func(uid: Variant) -> int: return whole(uid))
+	var from := _group(with.get("parts"))
+	var parts := {}
+	if from.get("creatures") is Dictionary:
+		parts.creatures = _tidy_creatures(from.creatures, content)
+	if from.get("terraces") is Array:
+		parts.terraces = _tidy_terraces(from.terraces)
+	if from.get("line") is Array:
+		parts.line = _tidy_line(from.line)
+	var giant := _tidy_giant(from.get("crab"))
+	if not giant.is_empty():
+		parts.crab = giant
+	return {"put": put.filter(func(t: Dictionary) -> bool: return not t.is_empty()), "gone": gone, "parts": parts}
+
+
+static func tidy_site(with: Dictionary) -> Dictionary:
+	var known := build(str(with.get("id", "")))
+	var at := tile(with.get("tile"))
+	if known.is_empty() or not _in_garden(at):
+		return {}
+	return {"id": known.id, "tile": [at.x, at.y], "turn": 0, "done": whole(with.get("done")), "need": int(known.steps), "many": whole(with.get("many"), 2)}
+
+
+## What a host's game gives a guest: something held out, a bowl from the pot, or a little one of what was built.
+static func is_given_by_hosts(gift: Dictionary) -> bool:
+	return gift.kind in ["gift", "dish"] or builds().any(func(b: Dictionary) -> bool: return b.copy == gift.id)
