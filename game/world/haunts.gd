@@ -56,6 +56,9 @@ static func water(beach: Shore) -> Array:
 	for t: Vector2i in wet.keys():
 		if wet[t] == 0:
 			wet.erase(t)
+	for s: Dictionary in of(beach):  # Posts stand in it here and there.
+		if s.kind == "post":
+			wet.erase(Shore.tile_under(s.at.x, s.at.z))
 	return [wet, Shore.POOL_AT if beach.place == POOL else 0.0]
 
 
@@ -71,6 +74,8 @@ static func keep_off(beach: Shore, game: Node) -> Dictionary:
 		else:
 			for d: Vector2i in [Vector2i.ZERO] + Critters.AROUND:
 				out[beach.spot(what) + d] = true
+				if what == "pool_frogs":  # The second one sits on the next leaf.
+					out[beach.spot(what) + Vector2i(1, -1) + d] = true
 	for y in Shore.SIZE:  # Bridges and jetties are for getting across.
 		for x in Shore.SIZE:
 			if Shore.LAYOUTS[beach.place][y][x] == "=":

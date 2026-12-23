@@ -11,6 +11,7 @@ const NOTICE := 5.0  ## Metres from which they take an interest in somebody.
 const WINGS := ["fly"]
 const AROUND: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]
 const DEPTH := {"shallows": 0.30, "pool": 0.16}  ## How far under the surface the middle of it is.
+const SWIMS := ["shallows", "afloat"]
 const ON_WATER := {"swan": ["habit", "gentle"], "platypus": ["habit", "gentle"]}  ## What else those afloat do there besides swimming.
 
 
@@ -183,7 +184,8 @@ func _place(one: One, free: Array, keep_off: Dictionary, entry: Vector2i, beside
 			if tiles.is_empty():
 				return false
 			tiles.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - entry).length_squared() < (b - entry).length_squared())
-			var near := tiles.slice(0, maxi(4, tiles.size() / 3))
+			var clear := tiles.filter(func(t: Vector2i) -> bool: return _coming.all(func(o: One) -> bool: return o.spot not in SWIMS or (o.tile - t).length() > 1.8))
+			var near := (tiles if clear.is_empty() else clear).slice(0, maxi(4, tiles.size() / 3))
 			one.tile = near[_r.randi() % near.size()]
 			for t: Vector2i in tiles:
 				if (t - one.tile).length() < 7.5:
@@ -203,6 +205,8 @@ func _place(one: One, free: Array, keep_off: Dictionary, entry: Vector2i, beside
 			if mine.is_empty():
 				return false
 			one.seat = mine[_r.randi() % mine.size()]
+			if one.seat not in free:  # Several on one bush, each on a flower of its own.
+				one.seat = one.seat.merged({"at": one.seat.at + Vector3(_r.randf_range(0.14, 0.26), _r.randf_range(-0.03, 0.05), 0).rotated(Vector3.UP, _r.randf() * TAU)}, true)
 			free.erase(one.seat)
 			one.yaw = one.seat.yaw
 			one.level = one.seat.at.y
@@ -384,13 +388,13 @@ func _live(one: One, dt: float) -> void:
 	if not one.on_step.is_empty():
 		_step_over(one, dt)
 	elif not one.path.is_empty():
-		if one.spot in ["shallows", "afloat"]:
+		if one.spot in SWIMS:
 			_swim_on(one, dt)
 		else:
 			_walk_on(one, dt)
 	else:
 		_stand(one, dt)
-	one.node.rotation.y = lerp_angle(one.node.rotation.y, one.yaw, 1.0 - exp(-dt * (2.2 if one.spot in ["shallows", "afloat"] else 7.0)))
+	one.node.rotation.y = lerp_angle(one.node.rotation.y, one.yaw, 1.0 - exp(-dt * (2.2 if one.spot in SWIMS else 7.0)))
 	_take_to(one, dt)
 	if one.path.is_empty() and one.on_step.is_empty() and one.flight.is_empty():
 		one.wait -= dt
@@ -423,7 +427,7 @@ func _think(one: One) -> void:
 	elif chance < 0.62 and _wander(one):
 		pass
 	else:
-		_do(one, _still_act(one) if one.spot not in ["shallows", "afloat"] else "swim", _r.randf_range(3.0, 7.0))
+		_do(one, _still_act(one) if one.spot not in SWIMS else "swim", _r.randf_range(3.0, 7.0))
 		if one.spot in ["ground", "sand", "edge"] and _r.randf() < 0.5:
 			one.yaw += _r.randf_range(-1.2, 1.2)
 
@@ -483,7 +487,7 @@ func _go(one: One, to: Vector2i, how := "go") -> bool:
 	while at != one.tile:
 		one.path.push_front(at)
 		at = came[at]
-	one.act = "swim" if one.spot in ["shallows", "afloat"] else how
+	one.act = "swim" if one.spot in SWIMS else how
 	one.node.play(one.act)
 	return true
 
@@ -535,6 +539,12 @@ func _swim_on(one: One, dt: float) -> void:
 	var turn := absf(angle_difference(one.node.rotation.y, one.yaw))
 	var ahead := Vector3(sin(one.node.rotation.y), 0, cos(one.node.rotation.y)).lerp(gap.normalized(), 0.5).normalized()
 	one.node.position = here + ahead * dt * one.speed * lerpf(1.0, 0.35, clampf(turn / 1.6, 0.0, 1.0))
+	for o in ones:  # They drift round each other.
+		if o != one and o.spot == one.spot:
+			var off := Vector3(here.x - o.node.position.x, 0, here.z - o.node.position.z)
+			var room := (one.size + o.size) * 0.65
+			if off.length() < room:
+				one.node.position += (off.normalized() if off.length() > 0.01 else Vector3.RIGHT) * dt * minf(0.35, room - off.length())
 	if gap.length() < 0.55:
 		one.tile = one.path.pop_front()
 		if one.path.is_empty():
@@ -631,7 +641,7 @@ func _take_to(one: One, dt: float) -> void:
 			return
 	if one.ease_ >= 1.0 and one.again <= 0.0 and one.path.is_empty() and one.on_step.is_empty():
 		var to := person - one.node.position
-		if one.spot not in ["shallows", "afloat"]:
+		if one.spot not in SWIMS:
 			one.yaw = atan2(to.x, to.z) if one.spot in ["ground", "sand", "edge"] else one.yaw
 		one.node.play("gentle" if _can(one, "gentle") else "swim", true)
 		one.gentle_left = 4.2

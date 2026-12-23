@@ -131,7 +131,7 @@ const SPOTS := {
 	},
 	"river_mouth": {
 		"entry": [2, 13], "pickups": [[3, 11], [5, 9], [11, 9], [12, 6], [4, 5], [2, 8], [13, 9], [5, 7], [12, 8]],
-		"tree_frog": [11, 11], "hawk_moths": [12, 7], "bartle": [4, 12], "lamp": [5, 11], "path": [5, 1],
+		"tree_frog": [12, 11], "hawk_moths": [12, 7], "bartle": [4, 12], "lamp": [5, 11], "path": [5, 1],
 	},
 	"green_pool": {
 		"entry": [5, 15], "pickups": [[3, 10], [12, 12], [1, 8], [13, 11], [10, 13]], "secret": [2, 8],
@@ -819,7 +819,7 @@ func show_life(sim: Sim) -> void:
 		_look.put(m, _ring)
 	if place == "green_pool":
 		_add_animal("water_dragon", Regulars.make(_look, "water_dragon"))
-		animals.water_dragon.position = _over("water_dragon") + Vector3(0, 0.20, 0)
+		animals.water_dragon.position = _over("water_dragon") + Vector3(0, 0.33 if ResourceLoader.exists("res://world/dress/green_pool.gd") else 0.20, 0)
 		animals.water_dragon.rotation.y = 2.3
 		_add_animal("flying_fox", Regulars.make(_look, "flying_fox"))
 		animals.flying_fox.position = BOUGH

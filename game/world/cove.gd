@@ -27,7 +27,7 @@ static func life(s: Shore, sim: Sim) -> void:
 	if s.place != "washing_cove":
 		return
 	s._add_animal("gull", Regulars.make(s._look, "gull"))
-	s.animals.gull.position = Vector3(1.10, 1.10, 5.5)
+	s.animals.gull.position = Vector3(0.95, 1.11, 5.5)
 	_nest(s, sim)
 	_socks(s, sim)
 
