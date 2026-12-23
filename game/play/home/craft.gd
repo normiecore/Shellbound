@@ -574,16 +574,20 @@ func _view() -> Image:
 	eye.fov = 40.0
 	small.add_child(eye)
 	eye.global_transform = game.view.global_transform
+	eye.global_position += eye.global_basis.z * maxf(0.0, 1.0 - game.view.zoom) * View.SHOTS.home.distance  # A step back, for a view and not a lawn.
+	eye.rotate_object_local(Vector3.RIGHT, 0.12)
 	await RenderingServer.frame_post_draw
 	var image := small.get_texture().get_image()
 	small.queue_free()
+	image.convert(Image.FORMAT_RGB8)
+	image.adjust_bcs(1.22, 1.0, 0.82)  # Out in the light, paint is darker than it was in the tin.
 	return image
 
 
 func _show_painted(much: float) -> void:
 	var node := node_of(_easel)
 	if node and node.has_node("picture"):
-		node.get_node("picture").mesh = PaintingModels.mesh(game.sim, _easel_at, Models.CANVAS.x, Models.CANVAS.y, much)
+		node.get_node("picture").mesh = Models.begun(game.sim, _easel_at, much)
 
 
 func _paint(dt: float) -> void:

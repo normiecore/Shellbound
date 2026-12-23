@@ -193,7 +193,7 @@ func easel() -> void:
 	await wait(0.6)
 	await picture("painting")
 	await until(func() -> bool: return main.furniture.sets.craft._easel_t <= 0.0, "it is done in a moment", 3.0)
-	check(not Paintings.find(sim, it.look.painting).is_empty(), "and saved")
+	check(not Paintings.by_id(sim, it.look.painting).is_empty(), "and saved")
 	await wait(0.6)
 	await picture("painted")
 	await tap_thing("easel", Vector3(0, 0.8, 0))

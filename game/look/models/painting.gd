@@ -1,69 +1,83 @@
 class_name PaintingModels
 extends RefCounted
-## A painting as dabs of thick paint on a flat canvas, about its own middle and facing +z.
+## Paintings (core/paintings.gd) as things to hang up: a small mosaic of glazed dabs, no two quite square.
 
 static var _made := {}
+static var _first := ""
 
 
-## `part` is how much of it has been painted, from 0 to 1: the large pale dabs go on first, the way anybody would start.
-static func mesh(sim: Sim, id: String, width: float, height: float, part := 1.0) -> ArrayMesh:
-	var one := Paintings.find(sim, id)
-	var key := "%s %.2f %.2f" % [id, width, height]
-	if part >= 1.0 and _made.has(key) and not one.is_empty():
-		return _made[key]
-	var points := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var colors := PackedColorArray()
-	var extras := PackedVector2Array()
-	var tris := PackedInt32Array()
-	var face := func(at: Vector3, along: Vector2, wide: Vector2, color: Color) -> void:
-		var base := points.size()
-		for c: Vector2 in [-along - wide, along - wide * 0.8, along * 0.9 + wide, -along * 0.9 + wide * 0.8]:
-			points.append(at + Vector3(c.x, c.y, 0))
-			normals.append(Vector3(c.x * 5.0, c.y * 5.0, 1.0).normalized())
-			colors.append(color)
-			extras.append(Vector2(0, -2.6))
-		tris.append_array([base, base + 2, base + 1, base, base + 3, base + 2])
-	face.call(Vector3(0, 0, 0.001), Vector2(width * 0.5, 0), Vector2(0, height * 0.5), Color("fbf3e0"))
-	if not one.is_empty():
-		var w := int(one.w)
-		var h := int(one.h)
-		var cell := Vector2(width / w, height / h)
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 7
-		var order := []
+## Facing +z about its middle. Small ones are made of fewer, larger dabs. `painting` may be {}, for the first picture.
+static func mesh(painting: Dictionary, width: float, height: float, sways := 0.0) -> ArrayMesh:
+	var from := painting if painting.has("dabs") else {"w": Paintings.WIDE, "h": Paintings.HIGH, "dabs": first_dabs()}
+	var key := "%s %.3f %.3f %.3f" % [from.dabs, width, height, sways]
+	if not _made.has(key):
+		if _made.size() > 60:
+			_made.clear()
+		var m := MeshKit.new(3)
+		m.sway = sways
+		draw(m, from, width, height)
+		# Every painting is its own, so there is no improved copy to look for.
+		var seen: Variant = MeshKit.seen
+		MeshKit.seen = null
+		_made[key] = m.mesh()
+		MeshKit.seen = seen
+	return _made[key]
+
+
+static func draw(m: MeshKit, painting: Dictionary, width: float, height: float) -> void:
+	var w := int(painting.w)
+	var h := int(painting.h)
+	var colors := Paintings.colours(painting)
+	if width < 0.5:  # Too far away for so many.
+		var small := Paintings.picture(painting)
+		small.resize(16, 12, Image.INTERPOLATE_BILINEAR)
+		w = 16
+		h = 12
+		colors = PackedColorArray()
 		for i in w * h:
-			var c := _colour(one.dabs, i)
-			order.append([rng.randf() - 0.35 * c.get_luminance(), i, c, rng.randf_range(-1, 1), rng.randf_range(-1, 1)])
-		order.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-		for k in roundi(order.size() * clampf(part, 0.0, 1.0)):
-			var i: int = order[k][1]
-			var x := i % w
-			var y := i / w
-			# Strokes run along whatever they are a stroke of, across the change of light.
-			var right := _colour(one.dabs, y * w + mini(x + 1, w - 1)).get_luminance() - _colour(one.dabs, y * w + maxi(x - 1, 0)).get_luminance()
-			var down := _colour(one.dabs, mini(y + 1, h - 1) * w + x).get_luminance() - _colour(one.dabs, maxi(y - 1, 0) * w + x).get_luminance()
-			var way := Vector2(down, right) + Vector2(0.03, 0.0)
-			way = way.normalized().rotated(order[k][3] * 0.35)
-			var along := way * cell.length() * 0.62
-			var wide := way.orthogonal() * cell.y * 0.62
-			var at := Vector2((x + 0.5) * cell.x - width * 0.5, height * 0.5 - (y + 0.5) * cell.y)
-			var room := Vector2(width, height) * 0.5 - along.abs() - wide.abs()
-			at = at.clamp(-room, room)
-			face.call(Vector3(at.x, at.y, 0.003 + 0.005 * k / order.size()), along, wide, (order[k][2] as Color).lightened(0.05 * maxf(0.0, order[k][4])).darkened(0.05 * maxf(0.0, -order[k][4])))
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = points
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_COLOR] = colors
-	arrays[Mesh.ARRAY_TEX_UV2] = extras
-	arrays[Mesh.ARRAY_INDEX] = tris
-	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	if part >= 1.0 and not one.is_empty():
-		_made[key] = out
-	return out
+			colors.append(small.get_pixel(i % w, i / w))
+	m.glow = -1.75
+	var spots := PackedVector3Array()
+	var r := RandomNumberGenerator.new()
+	r.seed = 5
+	for y in h + 1:
+		for x in w + 1:
+			var off := Vector2(r.randf_range(-0.16, 0.16) * float(x > 0 and x < w), r.randf_range(-0.16, 0.16) * float(y > 0 and y < h))
+			spots.append(Vector3(((x + off.x) / w - 0.5) * width, (0.5 - (y + off.y) / h) * height, 0))
+	for y in h:
+		for x in w:
+			var k := m.points.size()
+			var lean := Vector3(r.randf_range(-0.16, 0.16), r.randf_range(-0.10, 0.22), 1).normalized()  # Each catches the light its own way.
+			var c := colors[y * w + x].lightened(0.04)
+			for at: Vector3 in [spots[y * (w + 1) + x], spots[y * (w + 1) + x + 1], spots[(y + 1) * (w + 1) + x + 1], spots[(y + 1) * (w + 1) + x]]:
+				m._point(at, lean, m.vary(c, 0.012), m.sway)
+			m.indices.append_array([k, k + 1, k + 2, k, k + 2, k + 3])
+	m.glow = 0.0
 
 
-static func _colour(dabs: String, i: int) -> Color:
-	return Color.from_string("#" + dabs.substr(i * 3, 3), Color.WHITE)
+## The picture a frame comes with: a headland, the sea, and somebody large going by with a house on.
+static func first_dabs() -> String:
+	if _first == "":
+		var image := Image.create_empty(96, 72, false, Image.FORMAT_RGB8)
+		for y in 72:
+			for x in 96:
+				var p := Vector2(x / 96.0, y / 72.0)
+				var c := Color("f7c98e").lerp(Color("e9857a"), 1.0 - p.y * 1.9) if p.y < 0.5 else Color("3f8fa6").lerp(Color("1f5578"), (p.y - 0.5) * 2.2)
+				if p.y < 0.5 and p.distance_to(Vector2(0.27, 0.36)) < 0.10:
+					c = Color("fff0b8")
+				if p.y >= 0.5 and p.y < 0.86 and absf(p.x - 0.27) < 0.05 + 0.03 * sin(p.y * 90.0):
+					c = Color("f9d9a0")
+				if p.y > 0.86 - 0.05 * sin(p.x * 4.0):
+					c = Color("f0d9a4")
+				var shell := (p - Vector2(0.67, 0.44)) / Vector2(0.20, 0.23)
+				if shell.length() < 1.0 and p.y < 0.60:
+					c = Color("c4583f").lerp(Color("f3dcae"), 0.7 * float(fposmod(shell.length() * 3.0 + shell.angle() * 0.16, 1.0) > 0.62))
+				if absf(p.x - 0.67) < 0.15 and p.y > 0.185 and p.y < 0.26:
+					c = Color("6f9f4a")
+				if absf(p.x - 0.64) < 0.03 and p.y > 0.10 and p.y < 0.20:
+					c = Color("fbf0d8")
+				if p.y > 0.58 and p.y < 0.68 and absf(p.x - 0.67) < 0.26:
+					c = Color("d9764a")
+				image.set_pixel(x, y, c)
+		_first = Paintings.dabs_of(image)
+	return _first

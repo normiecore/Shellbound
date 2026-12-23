@@ -35,6 +35,30 @@ static func own_look(thing: Dictionary) -> String:
 	return ""
 
 
+## A painting with only `part` of its dabs on, from 0 to 1. Every dab is two triangles, and they go on here and there.
+static func begun(of: Sim, id: String, part: float) -> ArrayMesh:
+	var whole := Paintings.mesh(of, id, CANVAS.x, CANVAS.y)
+	if part >= 1.0:
+		return whole
+	var arrays := whole.surface_get_arrays(0)
+	var tris: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var dabs := range(tris.size() / 6)
+	var r := RandomNumberGenerator.new()
+	r.seed = 7
+	for i in range(dabs.size() - 1, 0, -1):
+		var j := r.randi_range(0, i)
+		var was: int = dabs[i]
+		dabs[i] = dabs[j]
+		dabs[j] = was
+	var some := PackedInt32Array()
+	for i in maxi(1, int(dabs.size() * part)):
+		some.append_array(tris.slice(dabs[i] * 6, dabs[i] * 6 + 6))
+	arrays[Mesh.ARRAY_INDEX] = some
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return out
+
+
 static func own_mesh(id: String, own: String) -> ArrayMesh:
 	match id:
 		"clay_pot", "clay_vase": return PotteryModels.pot(JSON.parse_string(own))
@@ -270,12 +294,14 @@ static func _loom(m: MeshKit) -> void:
 		m.ball(Vector3(s * 0.87, 1.31, -0.125), Vector3(0.03, 0.072, 0.072), HomeKit.GOLD, 9, 6)
 		m.ball(Vector3(s * 0.85, 0.19, 0.215), Vector3(0.03, 0.072, 0.072), HomeKit.GOLD, 9, 6)
 	m.part(4, "rope")  # The warp, wound over both beams.
+	m.glow = -2.55  # No specks: they are bigger than the thread.
 	for i in 20:
 		var x := lerpf(WEB.position.x + 0.02, WEB.end.x - 0.02, i / 19.0)
 		var top := _on_web(x, 1.36, 0.02)
 		var low := _on_web(x, 0.19, 0.055)
 		for z: float in [0.0, -0.10]:  # Seen from both sides.
 			m.surf(1, 1, func(u: float, v: float) -> Vector3: return low.lerp(top, v) + Vector3((u - 0.5) * 0.017, 0, z * 1.05), HomeKit.CREAM, false, false)
+	m.glow = 0.0
 	m.part(5, "lay")  # The rod that parts the threads.
 	m.stick(_on_web(-0.66, 1.18, 0.055), _on_web(0.66, 1.18, 0.055), 0.024, HomeKit.WOOD, 8)
 	m.part(6, "hang")  # Balls of wool in a basket at one side.
