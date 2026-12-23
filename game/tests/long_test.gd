@@ -57,9 +57,10 @@ func _put_sounds_away(sound: Sound) -> void:
 	for p: AudioStreamPlayer in sound.music._players + sound.nature._voices.map(func(v: Dictionary) -> AudioStreamPlayer: return v.player):
 		p.stream = null
 	# What was sounding is let go by the sound thread, which goes by the real clock.
-	var until := Time.get_ticks_msec() + 400
-	while Time.get_ticks_msec() < until:
+	for i in 3:
 		await process_frame
+		OS.delay_msec(150)
+	await process_frame
 
 
 func _count() -> Dictionary:
