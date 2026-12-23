@@ -194,6 +194,7 @@ func look_back(id: String) -> void:
 	glaze.shader = load("res://look/shaders/china.gdshader")
 	glaze.set_shader_parameter("brush", _look.brush)
 	glaze.set_shader_parameter("ink", 0.0)
+	glaze.set_shader_parameter("seen", _past.get_texture())
 	_china.material = glaze
 	_china.mouse_filter = Control.MOUSE_FILTER_STOP
 	_china.gui_input.connect(_touched)
