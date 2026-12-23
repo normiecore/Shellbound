@@ -181,3 +181,16 @@ func case_nothing_over_the_first_scene() -> void:
 	await open_home(Homes.early())
 	await open_home()
 	check(main.hud.dial.modulate.a == 0.0 and main.hud.cog.modulate.a == 0.0, "the first scene is bare")
+
+
+## Putting something down in the first scene said "Touch it now to turn it", which does nothing there, and then never said so
+## again where it does.
+func case_told_to_turn_only_where_it_turns() -> void:
+	await open_home()
+	await wake()
+	var at := spot_of(thing_called("lantern"))
+	touch(at, true)
+	await until(main.hands.busy, "the lantern lifts", 3.0)
+	touch(at, false)
+	await wait(0.5)
+	check(not main.hud.toast_text().contains("turn it") and not sim.seen("turned_one"), "nobody is told to turn it yet: %s" % main.hud.toast_text())
