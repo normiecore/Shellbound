@@ -1,0 +1,46 @@
+extends "res://tests/shot.gd"
+## Takes the App Store's pictures: the real game, as a player has it, at the size Apple asks for (1320 x 2868).
+## VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a -s "-screen 0 1400x3000x24" godot --path game --rendering-driver vulkan
+##   --rendering-method mobile --resolution 390x844 -s res://tests/store_pictures.gd -- OUT_FOLDER NAME...
+## NAME is one from shot.gd, such as home_day. SMALL=1 keeps them phone-sized, for choosing. Everything is set up small and
+## only the last frames are drawn large, because this machine has no graphics card.
+
+
+func _initialize() -> void:
+	ProjectSettings.set_setting("shellbound/test_version", false)  # No frame count in the corner.
+	var args := OS.get_cmdline_user_args()
+	var main: Node = (load("res://main.tscn") as PackedScene).instantiate()
+	main.save_file = SaveFile.new("user://store_%d.json" % OS.get_process_id())
+	main.save_file.erase()
+	root.add_child(main)
+	while main.mode == main.Mode.LOADING:
+		await process_frame
+	for shot: String in args.slice(1):
+		root.size = Vector2i(390, 844)
+		main.ideas_on = false  # As with Settings > Ideas off, so the picture isn't about one small job.
+		await _set_up(main, shot)
+		if not main.hud.is_open() and not main.postcards.is_open():
+			main.hud.hush()
+		if shot == "book":
+			_fill_book(main)
+		await create_timer(2.5).timeout
+		if not main.hud.is_open() and not main.postcards.is_open():
+			main.hud.hush()
+			await create_timer(0.6).timeout
+		if not OS.has_environment("SMALL"):
+			root.size = Vector2i(1320, 2868)
+		for i in 5:
+			await process_frame
+		var picture := root.get_texture().get_image()
+		picture.convert(Image.FORMAT_RGB8)  # Apple refuses a see-through layer.
+		picture.save_png("%s/%s.png" % [args[0], shot])
+		print("%s %s" % [shot, picture.get_size()])
+	quit()
+
+
+## A book some weeks in: more than half the kinds met.
+func _fill_book(main: Node) -> void:
+	main.crabs.close_book()
+	for id: String in ["biscuit", "pebble", "dapple", "reed", "moss", "straw", "barnacle", "bottle", "fernlet", "bell", "ember", "frost", "stargazer"]:
+		load("res://tests/crab_film.gd").fill(main, [id], ["grown"])
+	main.crabs.open_book("kinds")
