@@ -397,42 +397,8 @@ static func _sign(m: MeshKit, id: String) -> void:
 
 
 ## White, large and unhurried. Its middle is where its feet are, and it faces +z.
-static func pelican(look: Look) -> Node3D:
-	var n := Node3D.new()
-	var white := Color("fbf7ee")
-	var dark := Color("37343c")
-	var m := MeshKit.new(88)
-	m.surf(16, 12, func(u: float, v: float) -> Vector3:
-		var z := lerpf(-0.42, 0.30, v)
-		var r := 0.235 * pow(sin(PI * clampf(v * 0.92 + 0.06, 0.0, 1.0)), 0.8)
-		return Vector3(cos(u * TAU) * r * 0.92, 0.46 + 0.10 * v + sin(u * TAU) * r, z), white, true)
-	m.tube([Vector3(0, 0.60, 0.20), Vector3(0, 0.80, 0.30), Vector3(0, 0.98, 0.20), Vector3(0, 1.10, 0.20)], [0.105, 0.070, 0.062, 0.070], white, 11, 14)
-	for i in 3:
-		m.blade(Vector3((i - 1) * 0.05, 0.47, -0.36), Vector3((i - 1) * 0.06, 0.0, -0.17), 0.075, white.darkened(0.08), white, 0.0, 0.0)
-	for s: float in [-1.0, 1.0]:
-		m.stick(Vector3(s * 0.085, 0.34, -0.02), Vector3(s * 0.090, 0.02, 0.0), 0.022, Color("e0a24c"), 7)
-		for j in 3:
-			m.stick(Vector3(s * 0.090, 0.016, 0.0), Vector3(s * 0.090 + (j - 1) * 0.055, 0.012, 0.115), 0.016, Color("e0a24c"), 5)
-	look.put(m, n).name = "body"
-	BirdModels._wings(look, n, Vector3(0.175, 0.62, 0.08), Vector3(0.10, 0.30, 0.62), func(v: float) -> Color: return white.darkened(0.05) if v < 0.84 else dark)
-	for wing: String in ["wing_l", "wing_r"]:
-		n.get_node(wing).rotation.x = 0.45
-	var h := MeshKit.new(89)
-	h.glow = -2.62
-	h.ball(Vector3(0, 0.0, 0.02), Vector3(0.092, 0.092, 0.105), white, 13, 9)
-	h.ball(Vector3(0, 0.075, -0.075), Vector3(0.022, 0.050, 0.055), Color("f0dca0"), 7, 5)
-	h.surf(10, 12, func(u: float, v: float) -> Vector3:  # The pouch.
-		var a := (u - 0.5) * PI
-		var deep := 0.135 * sin(PI * pow(v, 0.7))
-		return Vector3(sin(a) * 0.050 * (1.0 - 0.72 * v), -0.040 - cos(a) * deep - 0.05 * v, 0.09 + 0.46 * v), Color("f0a65c"), false, false)
-	h.tube([Vector3(0, -0.015, 0.09), Vector3(0, -0.045, 0.34), Vector3(0, -0.085, 0.565)], [0.048, 0.034, 0.018], Color("f3c37c"), 9, 9)
-	h.ball(Vector3(0, -0.100, 0.572), Vector3(0.018, 0.028, 0.018), Color("d9694a"), 7, 5)
-	for s: float in [-1.0, 1.0]:
-		h.ball(Vector3(s * 0.076, 0.022, 0.060), Vector3(0.020, 0.026, 0.026), Color("f3d078"), 8, 6)
-		h.ball(Vector3(s * 0.089, 0.022, 0.066), Vector3(0.010, 0.015, 0.015), Color("20222c"), 7, 5)
-	look.put(h, n, Vector3(0, 1.15, 0.22)).name = "head"
-	Contact.under(n, Vector2(0.34, 0.42), 0.65).name = "ground"
-	return n
+static func pelican(look: Look) -> Animal:
+	return Regulars.make(look, "pelican")
 
 
 ## A bow of colours without any of the game's light on it, to be seen through. As tall as 1, both feet at y = 0.

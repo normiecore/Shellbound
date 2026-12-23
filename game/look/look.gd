@@ -21,6 +21,8 @@ const SEA_HALF := 256.0  ## Half the width of the coast map, see tools/bake_coas
 const TONE := Vector4(1.0, 0.92, 0.35, 0.95)
 const TONE_NIGHT := Vector4(0.76, 1.0, 0.15, 1.0)
 ## Pixels drawn per point of screen. The first is used if the phone keeps up. Menus are always drawn at full sharpness.
+const SHADOW_OFF := 0.045  ## How far the shape of such a shadow may be from the thing, in metres.
+const SHADOW_DETAIL := 0.06  ## How finely a shadow from lighten_shadow() is drawn. 1 is as finely as the thing.
 const SHARPNESS := [2.0, 1.75, 1.5]
 
 var paint := ShaderMaterial.new()
@@ -38,7 +40,10 @@ var _sun := DirectionalLight3D.new()
 var _far_sun := DirectionalLight3D.new()  ## The same light without shadows. Things under the main one are drawn twice, so the island uses this.
 var _sharp := 0  ## Steps down for a phone that is too slow.
 var heat := 0  ## How hot the phone says it is, 0 to 3. Two steps up from normal, less is drawn until it cools.
+var saving := false  ## In Low Power Mode an iPhone gives 30 frames a second however little there is to draw.
+var rate: Callable = Engine.get_frames_per_second  ## Frames a second just now. Tests say it themselves.
 var _slow := 0.0
+var sun_yaw := 0.0  ## Which way the sun or moon stands.
 var _rest := 0
 var _waited := 0.0
 var _frame := 0
@@ -143,12 +148,23 @@ func set_heat(to: int) -> void:
 	_fit()
 
 
+## What was measured before says nothing about the phone after this.
+func set_saving(to: bool) -> void:
+	if to == saving:
+		return
+	saving = to
+	_sharp = 0
+	_slow = 0.0
+	_settle = 6.0
+	_fit()
+
+
 ## Draws a little less sharply if the phone can't hold a smooth rate for some seconds.
 func _process(dt: float) -> void:
 	_settle -= dt
 	if _settle > 0.0 or dt > 0.5 or heat >= 3:
 		return
-	_slow = maxf(0.0, _slow + (dt if Engine.get_frames_per_second() < 50.0 else -dt))
+	_slow = maxf(0.0, _slow + (dt if rate.call() < (25.0 if saving else 50.0) else -dt))
 	if _slow > 6.0 and _sharp < SHARPNESS.size() - 1:
 		_sharp += 1
 		_slow = 0.0
@@ -222,6 +238,45 @@ func keep_clear(eye: Vector3, person: Vector3, on: bool) -> void:
 	tall.set_shader_parameter("person", Vector4(person.x, person.y, person.z, float(on)))
 
 
+## What to draw the shadow of a mesh with: a rough copy where one is known, or else the mesh itself.
+static func shade_mesh(mesh: Mesh) -> Mesh:
+	if mesh and mesh.has_meta("rough"):
+		return mesh.get_meta("rough")
+	if mesh and mesh.has_meta("from"):
+		var parts := Better.parts_of(mesh)
+		var shade := Better.shade_of(parts)
+		if shade.size() < parts[0][Mesh.ARRAY_INDEX].size():
+			mesh.set_meta("rough", Better.rough(parts[0], shade))
+			return mesh.get_meta("rough")
+	return mesh
+
+
+## Lets something large throw its shadow from its simpler copies. A shadow is small and soft, so nobody sees the difference,
+## and drawing the shadow no longer costs as much as drawing the thing. It is a twin under the node that only throws the
+## shadow. Give it the new mesh too if the node ever gets one: shade_of(node).mesh = shade_mesh(new). Beside the node instead of under it, the
+## shadow stays when the node is hidden.
+static func lighten_shadow(node: MeshInstance3D, beside := false) -> MeshInstance3D:
+	var twin := MeshInstance3D.new()
+	twin.mesh = shade_mesh(node.mesh)
+	twin.material_override = node.material_override
+	twin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	twin.lod_bias = SHADOW_DETAIL
+	twin.set_meta("shade", true)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.set_meta("no_shadow", true)
+	node.set_meta("shaded_by", twin)
+	if beside:
+		twin.transform = node.transform
+		node.get_parent().add_child(twin)
+	else:
+		node.add_child(twin)
+	return twin
+
+
+static func shade_of(node: MeshInstance3D) -> MeshInstance3D:
+	return node.get_meta("shaded_by") if node.has_meta("shaded_by") else null
+
+
 ## Marks something as distant: lit without shadows, and so drawn only once.
 func set_far(node: GeometryInstance3D) -> void:
 	node.layers = 2
@@ -234,7 +289,9 @@ func set_casting(root: Node, on: bool) -> void:
 	if root is GeometryInstance3D:
 		all.append(root)
 	for node: GeometryInstance3D in all:
-		if on and node.has_meta("casts"):
+		if node.has_meta("shade"):
+			node.visible = on
+		elif on and node.has_meta("casts"):
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			node.remove_meta("casts")
 		elif not on and node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
@@ -263,6 +320,11 @@ func set_page(amount: float) -> void:
 ## The picture going dim and coming back, in place of a moving camera.
 func set_veil(amount: float) -> void:
 	finish.set_shader_parameter("veil", amount)
+
+
+## The clouds overhead make room, 0 to 1.
+func open_sky(amount: float) -> void:
+	_sky.open_up(amount)
 
 
 ## Up to eight lamps, nearest first: positions in the world with brightness in w.
@@ -307,7 +369,7 @@ func light_scene(hour: float, camera: Camera3D, focus_distance: float, yaw: floa
 	RenderingServer.global_shader_parameter_set("g_tone", TONE.lerp(TONE_NIGHT, night))
 	var day := clampf((hour - 5.0) / 15.0, 0.0, 1.0)
 	var dark := night > 0.5
-	var sun_yaw := yaw + PI + (-0.10 if dark else lerpf(-0.9, 0.5, day))
+	sun_yaw = yaw + PI + (-0.10 if dark else lerpf(-0.9, 0.5, day))
 	var sun_height := 0.30 if dark else 0.14 + 0.75 * sin(day * PI)
 	# One goes down behind the sea before the other comes up, so the disc never jumps across the sky.
 	var disc := _direction(sun_yaw, lerpf(-0.14, sun_height, smoothstep(0.5, 0.95, night) if dark else smoothstep(0.5, 0.05, night)))

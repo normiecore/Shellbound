@@ -1,7 +1,7 @@
 name: Check game
 
 # Runs on Linux, which is cheap: the Xcode project export, then every test in game/tests. scripts/test.py finds them by
-# itself, so a new test needs no line here.
+# itself, so a new test needs no line here. Three machines share them, because one took more than a quarter of an hour.
 on:
   pull_request:
   push:
@@ -16,9 +16,13 @@ concurrency:
 
 jobs:
   check:
-    name: Play test and export
+    name: Play test and export (${{ matrix.part }} of 3)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false  # So one push shows everything that is wrong.
+      matrix:
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v6
@@ -26,7 +30,8 @@ jobs:
           path: ~/.cache/shellbound-godot
           key: godot-${{ runner.os }}-${{ hashFiles('scripts/install-godot.sh', 'scripts/godot.sha512') }}
       - name: Export the Xcode project
+        if: matrix.part == 1
         run: scripts/export-ios.sh
-      - name: Every test, side by side
+      - name: A third of the tests, side by side
         if: success() || failure()  # So one push shows both kinds of trouble.
-        run: scripts/test.py
+        run: scripts/test.py --part ${{ matrix.part }}/3

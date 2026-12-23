@@ -12,6 +12,7 @@ extends RefCounted
 const STEPS := [0.003, 0.005, 0.009, 0.015, 0.026, 0.045, 0.075, 0.13]
 
 var marked := true  ## Set to false for something drawn with a material that works the glaze out by itself.
+var shaded := false  ## Set to true for what Look.lighten_shadow() is used on: the mesh brings a rough one for its shadow.
 var sinks := false  ## Set to true for look.tall: each thing remembers where it stands, to sink there as one.
 var points := PackedVector3Array()
 var normals := PackedVector3Array()
@@ -24,6 +25,7 @@ var bones := PackedInt32Array()
 var weights := PackedFloat32Array()
 var corners := PackedInt32Array()
 var simpler: Array[PackedInt32Array] = []
+var shade := PackedInt32Array()  ## The corners that throw the shadow, if it is `shaded`.
 
 
 func _init() -> void:
@@ -67,6 +69,8 @@ func add_parts(parts: Array, at := Transform3D.IDENTITY, bone := -1, tint := Col
 			weights[i * 4] = 1.0
 	var full := _shifted(a[Mesh.ARRAY_INDEX], base)
 	corners.append_array(full)
+	if shaded:
+		shade.append_array(_shifted(Better.shade_of(parts), base))
 	var last := full
 	var kept: Dictionary = parts[1]
 	var size := at.basis.get_scale().abs()
@@ -123,7 +127,13 @@ func copies() -> Dictionary:
 
 
 func mesh() -> ArrayMesh:
-	return ArrayMesh.new() if points.is_empty() else Better.build(arrays(), copies())
+	if points.is_empty():
+		return ArrayMesh.new()
+	var all := arrays()
+	var out := Better.build(all, copies())
+	if shaded and shade.size() < corners.size():
+		out.set_meta("rough", Better.rough(all, shade))
+	return out
 
 
 ## Where the glaze falls on each point of a mesh, by its own shape.

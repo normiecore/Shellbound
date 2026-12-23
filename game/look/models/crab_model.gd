@@ -98,6 +98,7 @@ var _limbs := Rig.new()
 var _drawn_at := PackedVector3Array()  ## Where the hinge of each part of a limb was drawn.
 var _boxes: Array[AABB] = []
 var _head := Transform3D.IDENTITY
+var neck := Node3D.new()  ## Goes wherever the head goes, for what it wears there.
 var _eye_at: Array[Vector3] = [EYE_REST * Vector3(-1, 1, 1), EYE_REST]
 var _feet: Array[Dictionary] = []
 var _feel := PackedFloat32Array(FEELINGS.content)
@@ -138,13 +139,15 @@ func build(look: Look) -> void:
 	_build_face()
 	_build_limbs()
 	_body.add_child(back)
+	_body.add_child(neck)
+	neck.position = HEAD_AT
 	back.scale = Vector3.ONE / SIZE
 
 
 func _build_shell() -> void:
 	var made := Sculpt.mesh("crab_shell")
 	if made:
-		_look.put_mesh(made, _body)
+		Look.lighten_shadow(_look.put_mesh(made, _body))
 		return
 	var axis := Vector3(0.74, 0.34, -0.58).normalized()
 	var e1 := axis.cross(Vector3.UP).normalized()
@@ -243,6 +246,7 @@ func _build_face() -> void:
 		_face.joint("bubble%d" % i)
 		parts.append([CrabParts.bubble(), "bubble%d" % i])
 		_face.stretch(BUBBLE + i, Vector3.ZERO)
+	_face.lighten_shadow()
 	_face.wear(parts)
 
 
@@ -271,6 +275,7 @@ func _build_limbs() -> void:
 		add.call(CrabParts.shin(FORE, 0.48, 0.42))
 		add.call(CrabParts.palm(s), CLAWS[i])
 		add.call(CrabParts.finger(s), CLAWS[i])
+	_limbs.lighten_shadow()
 	_limbs.wear(parts)
 
 
@@ -556,6 +561,7 @@ func _pose_body(ease_to: Callable) -> void:
 			HEAD_AT + Vector3(0, -_tuck * 0.6 + sin(_time * 1.1) * 0.04 * (1.0 - asleep) - 0.22 * asleep + 0.07 * deep, -_tuck * 2.0 + 0.35 * near - 0.1 * yawn))
 	_face.aim(HEAD, _head.basis)
 	_face.shift(HEAD, _head.origin)
+	neck.transform = _head
 
 
 func _pose_eyes(dt: float, here: Transform3D, ease_to: Callable) -> void:

@@ -98,6 +98,9 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			_begin(event.position)
+		elif event.canceled:  # The phone has taken the finger away.
+			_down = false
+			_press = 0.0
 		elif _down:
 			_end(event.position)
 	elif event is InputEventMouseMotion and _down:

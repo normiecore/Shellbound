@@ -14,6 +14,13 @@ var _spray: MeshInstance3D
 var _time := 0.0
 
 
+## The birds and bees were in the home that has gone. New ones come when there is something for them.
+func new_home() -> void:
+	birds.clear()
+	bees.clear()
+	_spray = null
+
+
 ## Three birds come down to the bath and stay a good while. Called again, they stay longer.
 func bathe(bath: Dictionary, seconds: float) -> void:
 	for i in 3:
@@ -83,7 +90,7 @@ func _gap(uid: int) -> float:
 
 
 func _step_bird(bird: Dictionary, dt: float, day: bool) -> void:
-	var node: Node3D = bird.node
+	var node: Animal = bird.node
 	var there := _free(bird.uid)
 	var bathing: bool = there and bird.spot.y < 1.0
 	if bird.state != "going" and (not there or not day or bird.state == "there" and not bathing and _gap(bird.uid) < SHY):
@@ -101,10 +108,8 @@ func _step_bird(bird: Dictionary, dt: float, day: bool) -> void:
 			k = 1.0 - (1.0 - k) * (1.0 - k) if bird.state == "coming" else k * k
 			node.position = a.lerp(b, k) + Vector3(0, 0.35 * sin(k * PI), 0)
 			node.rotation = Vector3(0, atan2(b.x - a.x, b.z - a.z), 0)
-			node.scale = Vector3.ONE
-			var flap := sin(_time * 34.0 + bird.seed)
-			node.get_node("wing_l").rotation.z = -1.1 - 0.8 * flap
-			node.get_node("wing_r").rotation.z = 1.1 + 0.8 * flap
+			node.play("fly")
+			node.step(dt)
 			if bird.t >= 1.0:
 				if bird.state == "going":
 					bird.state = "off"
@@ -120,11 +125,11 @@ func _step_bird(bird: Dictionary, dt: float, day: bool) -> void:
 			if bird.stay <= 0.0:
 				_leave(bird)
 				return
-			_sit(bird, node, spot, bathing)
+			_sit(bird, node, spot, bathing, dt)
 
 
 ## On its arm or its rim: it looks about, and one that has come for a bath hops in, ducks and shakes itself.
-func _sit(bird: Dictionary, node: Node3D, spot: Vector3, bathing: bool) -> void:
+func _sit(bird: Dictionary, node: Animal, spot: Vector3, bathing: bool, dt: float) -> void:
 	var turn: float = game.home.things[bird.uid].rotation.y + bird.turn
 	var wash := 0.0
 	if bathing:
@@ -137,10 +142,9 @@ func _sit(bird: Dictionary, node: Node3D, spot: Vector3, bathing: bool) -> void:
 			_splash(bird, spot + Vector3(0, 0.05, 0), wash)
 	var hop := pow(maxf(0.0, sin(_time * 1.3 + bird.seed * 2.0)), 24.0)
 	node.position = spot + Vector3(0, 0.05 * hop, 0)
-	BirdModels.idle(node, _time * 1.8 + bird.seed * 3.0, true, 0.175)
 	node.rotation = Vector3(0.45 * wash, turn + 0.12 * sin(_time * 38.0) * wash, 0)
-	node.get_node("wing_l").rotation.z = -0.9 * wash - 0.5 * wash * sin(_time * 40.0) - 0.4 * hop
-	node.get_node("wing_r").rotation.z = 0.9 * wash + 0.5 * wash * sin(_time * 40.0) + 0.4 * hop
+	node.play("habit" if fmod(bird.t + bird.seed, 9.0) > 6.0 and wash <= 0.0 else "rest")
+	node.step(dt)
 
 
 func _leave(bird: Dictionary) -> void:
@@ -172,7 +176,7 @@ func _splash(_bird_: Dictionary, at: Vector3, wash: float) -> void:
 
 
 func _process(_dt: float) -> void:
-	if _spray != null:
+	if is_instance_valid(_spray):
 		_spray.visible = _time - _spray_at < 0.05
 
 

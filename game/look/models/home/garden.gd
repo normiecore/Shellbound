@@ -641,32 +641,9 @@ static func bee() -> Mesh:
 # --- Small birds -------------------------------------------------------------------------------------------------------
 
 
-## A round wren with its tail in the air. Its middle is where its feet are. Two are blue, the rest are brown and just as pleased.
-static func small_bird(look: Look, which: int) -> Node3D:
-	var n := Node3D.new()
-	var blue := which % 2 == 0
-	var back := Color("3f7fd0") if blue else Color("a9825c")
-	var cap := Color("5fb4f0") if blue else Color("b98f66")
-	var front := Color("fbf3e2") if blue else Color("f0dfc4")
-	var m := MeshKit.new(51 + which)
-	m.ball(Vector3(0, 0.105, 0), Vector3(0.078, 0.080, 0.092), func(_u: float, _v: float, p: Vector3) -> Color: return front if p.z > 0.01 and p.y < 0.125 or p.y < 0.07 else back, 14, 10)
-	m.tube([Vector3(0, 0.13, -0.07), Vector3(0, 0.19, -0.115), Vector3(0, 0.27, -0.13)], [0.026, 0.020, 0.022], back.darkened(0.15), 7, 5)
-	for s: float in [-1.0, 1.0]:
-		m.stick(Vector3(s * 0.028, 0.045, 0.0), Vector3(s * 0.030, 0.0, 0.012), 0.008, Color("4a3a40"), 5)
-	look.put(m, n, Vector3.ZERO, false).name = "body"
-	BirdModels._wings(look, n, Vector3(0.056, 0.150, 0.02), Vector3(0.036, 0.09, 0.15), func(v: float) -> Color: return back.darkened(0.10) if v < 0.7 else back.darkened(0.35))
-	for wing: String in ["wing_l", "wing_r"]:
-		n.get_node(wing).rotation.x = 0.45
-	var h := MeshKit.new(55)
-	h.glow = -2.62
-	h.ball(Vector3(0, 0.035, 0.008), Vector3(0.066, 0.062, 0.066), func(_u: float, _v: float, p: Vector3) -> Color:
-		if blue and absf(p.y - 0.035) < 0.014 and p.z < 0.045:
-			return Color("2f2c44")
-		return cap if p.y > 0.03 else front, 14, 11)
-	h.tube([Vector3(0, 0.026, 0.066), Vector3(0, 0.022, 0.104)], [0.014, 0.004], Color("3a333c"), 6, 3)
-	BirdModels._eye(h, Vector3(0.041, 0.048, 0.044), 0.011)
-	look.put(h, n, Vector3(0, 0.175, 0.045), false).name = "head"
-	return n
+## A fairy wren. Its middle is where its feet are.
+static func small_bird(look: Look, which: int) -> Animal:
+	return Regulars.make(look, "fairy_wren", which % Animal.kinds("fairy_wren").size())
 
 
 # --- What else is on them -----------------------------------------------------------------------------------------------

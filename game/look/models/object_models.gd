@@ -18,6 +18,7 @@ const SEATS := {
 	"tarp_shelter": [Vector3(0, -0.16, 0.29), 0.0, "floor"],
 	"hammock": [Vector3(0.78, 0.80, 0), PI * 0.5, "lie"],
 	"rug": [Vector3(0, 0.275, 0.7), 0.0, "lie"],  # The first morning.
+	"patchwork": [Vector3(0.78, -0.20, 0.78), PI * 1.25, "floor"],  # The first corner, facing the middle. See Sewing.
 	"rug:sit": [Vector3(0, -0.23, 0), 0.0, "floor"],  # Measured from the middle of whichever tile of it they sit on.
 	"flat_stone": [Vector3(0, -0.09, 0), 0.0, "floor"],
 }
@@ -53,6 +54,8 @@ static func seats(id: String) -> Array:
 			for x: float in SharedModels.CUSHIONS:
 				out.append([Vector3(x, one[0].y, one[0].z * side), one[1] if side > 0.0 else 0.0, one[2]])
 		return out
+	if id == "patchwork":
+		return range(4).map(func(i: int) -> Array: return [(one[0] as Vector3).rotated(Vector3.UP, i * PI * 0.5), one[1] + i * PI * 0.5, one[2]])
 	if id in ["bench", "tarp_shelter"]:  # The log is thicker at its ends.
 		return [-0.45, 0.45].map(func(x: float) -> Array: return [one[0] + Vector3(x, 0.035 if id == "bench" else 0.0, 0), one[1], one[2]])
 	return [one]
@@ -70,6 +73,7 @@ static func drawing(id: String) -> Callable:
 		return Callable(CupModels, "_" + id)
 	if FurnitureModels.script_for(id) != null:
 		return Callable(FurnitureModels.script_for(id), "_" + id)
+	if id == "knitting_basket": return KnittingModels._knitting_basket
 	return Callable(BuildModels if BuildModels.has(id) else (SharedModels if SharedModels.has(id.trim_suffix("_off")) else ObjectModels), "_" + id)
 
 
@@ -198,7 +202,7 @@ static func shown_as(id: String, on: bool) -> String:
 
 static func height(id: String) -> float:
 	return {"tarp_shelter": 2.1, "lantern": 1.3, "washing_line": 1.7, "pot": 0.5, "hammock": 1.0, "bench": 0.6, "table": 0.6,
-		"fence": 0.6, "water_bowl": 0.35, "fire_ring": 0.95, "sewing_basket": 0.45,
+		"fence": 0.6, "water_bowl": 0.35, "fire_ring": 0.95, "sewing_basket": 0.45, "knitting_basket": 0.6,
 		"crab_nook": 0.62, "shell_smooth": 0.45, "shell_ridged": 0.45}.get(id, BuildModels.HEIGHT.get(id, SharedModels.HEIGHT.get(id, FurnitureModels.fact("HEIGHT", id) if FurnitureModels.has(id) else CupModels.HEIGHT.get(id, 0.15))))
 
 

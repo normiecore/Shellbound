@@ -17,6 +17,8 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		return true
 	if game.cooking.is_on(thing):
 		return game.cooking.hurry()
+	if game.pastimes.use(thing):
+		return true
 	if Sites.is_site(thing.id):
 		game.sites.touch(thing)
 		return true
@@ -75,6 +77,8 @@ func _pot(pot: Dictionary) -> bool:
 
 ## The tiles of a rug or a flat stone that nothing stands on, nearest `near` first.
 func _free_cells(item: Dictionary, near: Vector2i) -> Array:
+	if item.is_empty():
+		return []
 	var taken: Dictionary = game.together.company.tiles()
 	var free: Array = game.here_sim().cells(item.id, Sim.tile_of(item), int(item.turn)).filter(func(t: Vector2i) -> bool: return game.open_at_home(t) and not taken.has(t))
 	free.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - near).length_squared() < (b - near).length_squared())
@@ -102,12 +106,22 @@ func sit(item: Dictionary, then := Callable(), on: Variant = null) -> void:
 		return
 	var tile: Vector2i = free[0]
 	game.walker.go([tile] as Array[Vector2i], false, func() -> void:
+		if tile not in _free_cells(game.here_sim().by_uid(int(item.uid)), tile):  # It has been moved, or somebody was quicker.
+			return
 		var seat: Array = ObjectModels.SEATS["rug:sit"] if item.id == "rug" else ObjectModels.seat(item.id)
 		# Facing out, away from the shell, unless they came in on the other side.
 		game.walker.take_seat(Transform3D(Basis(Vector3.UP, seat[1]), game.here_home().tile_middle(tile) + seat[0]), seat[2])
+		game.together.sat_on(item)
 		game.here_home().pop(int(item.uid), 0.03, false)
 		if then.is_valid():
 			then.call())
+
+
+## Down on the grass or the sand, right where they are, facing `yaw`.
+func sit_here(yaw: float, then := Callable()) -> void:
+	game.walker.take_seat(Transform3D(Basis(Vector3.UP, yaw), game.person.position + ObjectModels.SEATS["rug:sit"][0]), "floor")
+	if then.is_valid():
+		then.call()
 
 
 # --- Water ------------------------------------------------------------------------------------------------------------

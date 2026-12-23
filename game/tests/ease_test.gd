@@ -183,6 +183,7 @@ func pages() -> void:
 	for id: String in sim.content.objects:
 		sim.state.bag.stored_items.append({"id": id})
 	sim.mark_seen("made")
+	Wildlife.meet(sim, "quokka", 0, main.clock.now())
 	for id: String in Tides.all():
 		sim.state.tides.last_utc[id] = main.clock.now()
 		break
@@ -190,7 +191,7 @@ func pages() -> void:
 	for size: float in Paper.SIZES:
 		sim.state.options.text = size
 		main.apply_wishes()
-		for id: String in ["book", "postcard", "tides", "settings"]:
+		for id: String in ["book", "postcard", "animals", "tides", "settings"]:
 			await until(func() -> bool: return main.hud.satchel_shown(), "the satchel is there before " + id)
 			for i in 3:  # On a slow computer the last page may still be there, and would take the touch.
 				await process_frame
@@ -237,6 +238,7 @@ func movement() -> void:
 	var most := 0.0
 	var jumps := 0
 	for i in 400:
+		main.travel.touched()  # Or they would settle down to rest, and the view with them.
 		await process_frame
 		most = maxf(most, main.view.veil)
 		if main.view.position.distance_to(from) > 0.6:

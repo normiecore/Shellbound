@@ -31,7 +31,7 @@
   {"id": "paper_boats", "name": "Paper boats with lights", "kind": "sea", "when": "night"},
   {"id": "falling_stars", "name": "Falling stars", "kind": "sea", "when": "night"},
   {"id": "rainbow", "name": "A rainbow", "kind": "sea", "when": "day"},
-  {"id": "butterflies", "name": "Butterflies on the washing", "kind": "home", "when": "day"},
+  {"id": "butterflies", "name": "Butterflies on the washing", "kind": "home", "when": "day", "needs_out": "washing_line"},
   {"id": "pelican", "name": "A pelican", "kind": "home"}
  ]
 }

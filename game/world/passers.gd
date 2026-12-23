@@ -12,11 +12,13 @@ const HOUSES := [[Vector2i(2, 5), 0.35], [Vector2i(13, 6), -0.45], [Vector2i(14,
 
 
 static func life(s: Shore, sim: Sim) -> void:
-	for who: String in s.stands:  # Whoever was here before this was called again.
+	for who: String in s.stands.keys():  # Whoever was here before this was called again.
+		if Folk.is_aboard(sim, who):
+			continue
 		if is_instance_valid(s.people.get(who)):
 			s.people[who].queue_free()
 		s.people.erase(who)
-	s.stands.clear()
+		s.stands.erase(who)
 	for who: String in Folk.guests_at(sim, s.place):
 		var at: Array = HOME[who] if s.place == "washing_cove" else SPOT.get(s.place, [])
 		if at.is_empty() or s.people.has(who):

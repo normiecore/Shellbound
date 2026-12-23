@@ -47,10 +47,12 @@ func open(state: Dictionary) -> void:
 	if game.nipper.body.get_parent() != game.home:  # He keeps an eye on things while we are out.
 		game.nipper.body.reparent(game.home, false)
 	game.home.visible = false
+	game.wildlife.going_by.end()  # Whoever is passing would hang there until we are back.
+	game._end_whale()
 	home = Home.new()
 	game.crab.back.add_child(home)
 	home.build(game.look, sim)
-	home.show_animals()
+	_show_animals_soon()
 	game.person.reparent(home, false)
 	game.walker.enter(game.free_tile_near(Vector2i(5, 5)), home.tile_middle, game.open_at_home)
 	pals = SmallCrabs.new()
@@ -68,6 +70,14 @@ func open(state: Dictionary) -> void:
 		home.refresh()
 		last_tile = game.walker.tile
 		_dress_beach()
+
+
+## In a frame of their own. Making them takes as long as all the rest, and nobody can see yet.
+func _show_animals_soon() -> void:
+	var there := home
+	await get_tree().process_frame
+	if is_instance_valid(there) and there == home:
+		home.show_animals()
 
 
 ## Takes it down again and puts the player back at home.
@@ -96,14 +106,24 @@ func close() -> void:
 ## Something at the friend's home is different now.
 func change(with: Dictionary) -> void:
 	var had: Array = sim.state.home.terraces.duplicate()
-	var what := Mirror.apply(sim.state, Friends.tidy_news(with, sim.content))
+	_show_change(had, "creatures" in Mirror.apply(sim.state, Friends.tidy_news(with, sim.content)))
+
+
+## The whole of it has come again, because something was lost on the way.
+func renew(state: Dictionary) -> void:
+	var had: Array = sim.state.home.terraces
+	sim.state = state
+	_show_change(had, true)
+
+
+func _show_change(had: Array, animals: bool) -> void:
 	if home == null:
 		return
 	for id: String in sim.state.home.terraces:
 		if id not in had and sim.content.terraces.has(id):
 			home.open_terrace(id)
 	home.refresh()
-	if "creatures" in what:
+	if animals:
 		home.show_animals()
 
 
@@ -117,6 +137,24 @@ func show_pals() -> void:
 			c.placed = true
 			p.tile = Vector2i(int(c.tile[0]), int(c.tile[1])) if c.has("tile") else pals.free_near(Vector2i(3, 4), p)
 			p.node.position = home.tile_middle(p.tile)
+
+
+## One that was held up on this phone, or whose walk went unheard, goes where the host's phone has it.
+func _gather_pals() -> void:
+	for p in pals.pals:
+		var on := int(p.c.get("on", -1))
+		if not p.path.is_empty() or not p.hop.is_empty() or int(p.perch.get("uid", -1)) == on and on >= 0 or not p.c.has("tile"):
+			continue
+		var to := Vector2i(int(p.c.tile[0]), int(p.c.tile[1]))
+		if not p.perch.is_empty():
+			pals.get_down(p)
+		elif home.things.has(on) and (to == p.tile or not game.open_at_home(to)):
+			p.tile = to
+			p.next = {"on": on}
+			pals._arrive(p)
+		elif to != p.tile and game.open_at_home(to) and not pals.go(p, to):
+			p.tile = to
+			pals.hop_to(p, home.tile_middle(to), 0.35)
 
 
 # --- Every frame --------------------------------------------------------------------------------------------------
@@ -138,11 +176,13 @@ func step(dt: float) -> void:
 		sim.state.last_seen_utc = now()
 		home.refresh()
 		game.dressing.refresh()
+		if pal.is_empty():
+			_gather_pals()
 	var crab: CrabModel = game.crab
 	var pose := crab_pose()
 	game._light_yaw = lerp_angle(game._light_yaw, pose[1], 1.0 - exp(-dt * 3.0))
 	crab.sit = 0.0
-	crab.lean = 0.0
+	crab.lean = game.together.portrait.lean
 	crab.drowsy = false
 	crab.step(dt, pose[0], pose[1])
 	var look: Look = game.look
@@ -153,6 +193,7 @@ func step(dt: float) -> void:
 	game._aim_view(dt)
 	game.hands._animate_dust(dt)
 	game.cooking.step(dt)
+	game.postcards.step(dt)
 	for id: String in game.ashore.shores:
 		game.ashore.shores[id].visible = Island.landing(id).origin.distance_to(crab.position) < Ashore.SEEN_FROM
 	if game.shore:
@@ -301,10 +342,12 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if pal:
 		_pet(pal)
 		return
+	if game.together.touches.tap_animal(at):
+		return
 	if game.screen_gap(game.person.global_position + Vector3(0, 0.9, 0), at) < minf(24.0, game.hands.gap_to_thing) and game.person.action == "":
 		game.view.recentre()
 		return
-	if not thing.is_empty() and game.content.is_ground(thing.id) and (thing.id != "rug" or game.walker.tile != tile):
+	if not thing.is_empty() and game.content.is_ground(thing.id) and thing.id != Friends.BLANKET and (thing.id != "rug" or game.walker.tile != tile):
 		thing = {}
 	if not thing.is_empty():
 		_use(thing)
@@ -323,7 +366,7 @@ func _use(thing: Dictionary) -> void:
 	game.hands.thud(thing.id, 0.45)
 	var host: String = game.together.host_name()
 	match thing.id:
-		"bench", "tarp_shelter", "flat_stone", "little_boat", "low_wall", "arbour", "rug", "feast_table", "hammock":
+		_ when ObjectModels.is_seat(thing.id):
 			game.uses.sit(thing)
 			if thing.has("by"):
 				game.together.tell_builders(thing)
@@ -338,7 +381,7 @@ func _use(thing: Dictionary) -> void:
 			elif thing.id == Visits.HALF:
 				game.hud.say(Friends.say("shell_theirs", {"host": host}), 4.0)
 			else:
-				game.hud.say(game.words.objects.get(thing.id, game.words.plants.get(thing.id, "")), 4.0)
+				game.hud.say(game.together.showing.about(thing), 4.0)
 
 
 var _said_whose := false
@@ -348,6 +391,10 @@ func _water(plant: Dictionary) -> void:
 	var uid := int(plant.uid)
 	game.walker.go([Sim.tile_of(plant)] as Array[Vector2i], true, func() -> void:
 		if not on() or not home.things.has(uid):
+			return
+		var now := sim.by_uid(uid)
+		if Sim.tile_of(now) != Sim.tile_of(plant):  # It has been moved since. Go after it.
+			_water(now)
 			return
 		game.person.action = "water"
 		game.sound.play("water")
@@ -368,5 +415,9 @@ func _pet(p: SmallCrabs.Pal) -> void:
 	game.sound.effect("chirp", 0.85 + 0.5 * fposmod(hash(p.c.kind) * 0.618, 1.0), 0.8)
 	var kind: Dictionary = sim.crabs.kinds[p.c.kind]
 	var by: String = p.c.get("by", "")
+	if int(p.c.uid) == game.together.settle.mine:
+		game.hud.say(Friends.say_in("settle", "yours", {"crab": kind.name.to_lower()}), 4.0)
+		game.together.ask_host("pet", {"uid": int(p.c.uid)})
+		return
 	game.hud.say(Friends.say("crab_with", {"crab": kind.name, "name": by}) if by != "" else "%s. %s" % [kind.name.trim_suffix("."), kind.habit], 4.0)
 	game.together.ask_host("pet", {"uid": int(p.c.uid)})

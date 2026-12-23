@@ -2,15 +2,18 @@ class_name Party
 extends RefCounted
 ## Who is at whose home, and what they tell each other. The host's phone holds the home and decides what happens to it;
 ## guests say what they would like and show what the host answers. It knows nothing of Apple: `post` sends, `hear` receives.
-## Messages are small dictionaries. `k` says which kind:
-##   hello {v, host, look, s, key, me} everyone, on meeting. `s` is new each time someone sets out. `key` is the host's
+## Messages are small dictionaries. `k` says which kind, and `c` counts the sure ones each person has been sent, so that a
+## missing one is noticed and everything told afresh:
+##   hello {v, host, look, s, key, me, new} everyone, on meeting. `s` is new each time someone sets out. `key` is the host's
 ##                               only: it opens the copy of their home that friends can visit while they are away. `me` is
-##                               who they are to others, which this file passes on without looking at it
+##                               who they are to others, which this file passes on without looking at it. `new` says "I know
+##                               nothing of you yet"
 ##   me {me}                     everyone, when that changes
-##   home {n, of, data}          host to one guest: the whole home, packed and cut into pieces
+##   home {n, of, id, data}      host to one guest: the whole home, packed and cut into pieces. Each sending has its own id
+##   again {}                    something you sent never came, so tell me everything afresh
 ##   full                        host to a guest who is one too many
 ##   here {tile, t}              everyone, once a second, may be lost
-##   back {t}                    the answer to it, which times the trip
+##   back {t}                    the answer when there is a `t`, which times the trip
 ##   walk {tile}, do {what}, say {line}
 ##   gift {id, tile, n}          guest to host, and again until the host answers
 ##   thing {thing, from, n}      host to everyone: this now stands in the home. To the giver, it is also the receipt
@@ -30,8 +33,11 @@ const MOST_PRESENTS := 200  ## From one person in one visit.
 const PIECE := 12000  ## Letters in each piece of a home. Apple takes about 87,000 at most, and small pieces travel better.
 const QUIET := 4.0  ## Seconds without a word before someone looks far away.
 const GONE := 25.0  ## And before they count as having left.
+const LATE := 12.0  ## Seconds after which a sure message that hasn't come never will.
+const NAP := 22.0  ## Seconds a phone may sleep and still count on the others having waited.
 
 signal home_came(state: Dictionary)
+signal home_goes  ## A copy is about to be sent. What the others have yet to hear of has to go first.
 signal person_came(id: String)
 signal person_went(id: String, why: String)
 signal person_moved(id: String, tile: Vector2i, jump: bool)
@@ -42,6 +48,8 @@ signal gift_kept(n: int)
 signal person_changed(id: String)
 signal told(id: String, what: String, with: Dictionary)
 signal present_answered(n: int, ok: bool)
+signal arrived_after_all(to: String, gift: Dictionary, with: Dictionary)  ## Given up, and now they say they have it.
+signal met_again(id: String)  ## They had lost me from sight while I still saw them. They know nothing of me now.
 signal over(why: String)
 
 var hosting := false
@@ -62,8 +70,14 @@ var _pieces := {}
 var _gifts := {}  ## Guest: gifts the host has not answered yet.
 var _taken := {}  ## Host: gifts already placed, so one sent twice stands there once.
 var _presents := {}  ## Given and not yet answered: n to {to, message}.
+var _given_up := {}  ## Presents the giver thinks never arrived. The answer may still be on its way.
+var _lost_sight := {}  ## ID to name of those who went without a goodbye. If they speak, they never left.
 var _answers := {}  ## Presents already answered, so that one sent twice is taken once.
+var _told := {}  ## How many sure messages each has been sent.
+var _homes := 0  ## Homes sent, so that pieces of two are never mixed.
+var _home_id := 0  ## The last one that came. Only a later one takes its place.
 var _gift_n := 0
+var _heres := 0
 var _next_here := 0.0
 var _next_gifts := 0.0
 var _clock := 0.0
@@ -73,9 +87,13 @@ var _had := {}  ## How many presents each person has given.
 
 
 func _tell(to: String, message: Dictionary, sure := true) -> void:
-	var text := JSON.stringify(message)
-	sent += text.length() * (people.size() if to == "" else 1)
-	post.call(to, sure, text)
+	for id: String in people.keys() if to == "" else [to]:
+		if sure:
+			_told[id] = int(_told.get(id, 0)) + 1
+		message.c = int(_told.get(id, 0))
+		var text := JSON.stringify(message)
+		sent += text.length()
+		post.call(id, sure, text)
 
 
 # --- Coming and going -------------------------------------------------------------------------------------------
@@ -92,26 +110,53 @@ func met(id: String, name: String) -> void:
 		return
 	if people.has(id):
 		people[id].name = name
+		if people[id].early:
+			people[id].early = false
+		else:  # A line that opens a second time has been broken, and may have let things fall.
+			_tell_afresh(id)
 		return
-	people[id] = {"name": name, "look": 0, "tile": Vector2i(99, 99), "heard": _clock, "quiet": false, "trip": -1.0, "greeted": false, "s": 0, "me": {}}
-	_tell(id, {"k": "hello", "v": VERSION, "host": hosting, "look": my_look, "me": me, "s": my_trip, "key": key if hosting else ""})
+	_get_to_know(id, name, false)
+
+
+func _get_to_know(id: String, name: String, early: bool) -> void:
+	people[id] = {"name": name, "look": 0, "tile": Vector2i(99, 99), "heard": _clock, "quiet": false, "trip": -1.0, "greeted": false, "s": 0, "me": {}, "early": early,
+		"sure": 0, "awaited": 0, "since": 0.0, "owed": false, "asked": -LATE}
+	_lost_sight.erase(id)
+	_say_hello(id, true)
+
+
+func _say_hello(id: String, new: bool) -> void:
+	_tell(id, {"k": "hello", "v": VERSION, "host": hosting, "look": my_look, "me": me, "s": my_trip, "key": key if hosting else "", "new": new})
+
+
+## Everything there is to know, for somebody whose line has let something fall.
+func _tell_afresh(id: String) -> void:
+	_say_hello(id, false)
+	if not people[id].greeted:
+		return
+	if hosting:
+		_send_home(id)
+	_tell(id, {"k": "walk", "tile": [my_tile.x, my_tile.y]})
+	told.emit(id, "hi", {})
 
 
 func lost(id: String, why := "dropped") -> void:
 	if not people.has(id):
 		return
-	var greeted: bool = people[id].greeted
-	people.erase(id)
-	_pieces.erase(id)
-	for n: int in _presents.keys():
-		if _presents.has(n) and _presents[n].to == id:
-			_presents.erase(n)
-			present_answered.emit(n, false)
-	if greeted:
-		person_went.emit(id, why)
-	if id == host and not hosting:
+	if id == host and not hosting:  # That is the end of the visit, and is said once.
 		_end(why)
 		return
+	var greeted: bool = people[id].greeted
+	var who: String = people[id].name
+	people.erase(id)
+	_pieces.erase(id)
+	if why != "left":
+		_lost_sight[id] = who
+	for n: int in _presents.keys():
+		if _presents.has(n) and _presents[n].to == id:
+			_give_up(n)
+	if greeted:
+		person_went.emit(id, why)
 	for other: String in people.keys():  # There may be room now for one who was too many.
 		if not hosting and people.has(other) and not people[other].greeted and people[other].has("hello"):
 			_greet(other, people[other].hello)
@@ -126,10 +171,28 @@ func leave() -> void:
 
 ## Nobody will answer now, so whatever was on its way stays with the giver.
 func _drop_presents() -> void:
-	var left := _presents.keys()
-	_presents.clear()
-	for n: int in left:
-		present_answered.emit(n, false)
+	for n: int in _presents.keys():
+		_give_up(n)
+
+
+func _give_up(n: int) -> void:
+	_given_up[n] = _presents[n]
+	_presents.erase(n)
+	present_answered.emit(n, false)
+
+
+## Whether an answer may still come once the visit is over. See `hear`.
+func is_unsettled() -> bool:
+	return not _given_up.is_empty()
+
+
+## They say they have something I thought had never arrived. Then it is theirs, or there would be two of it.
+func _settle(from: String, n: int, ok: bool) -> void:
+	if _given_up.has(n) and _given_up[n].to == from:
+		var message: Dictionary = _given_up[n].message
+		_given_up.erase(n)
+		if ok:
+			arrived_after_all.emit(from, message.gift, message.with)
 
 
 func _end(why: String) -> void:
@@ -241,7 +304,7 @@ func may(who: String, what: String, at_once: float, a_second: float) -> bool:
 
 func hear(from: String, text: String) -> void:
 	got += text.length()
-	if _finished or text.length() > LONGEST or not people.has(from) and people.size() >= MOST * 2 or not may(from, "words", 600.0, 60.0):
+	if _finished and _given_up.is_empty() or text.length() > LONGEST or not people.has(from) and people.size() >= MOST * 2 or not may(from, "words", 600.0, 60.0):
 		return
 	var json := JSON.new()
 	if json.parse(text) != OK or not json.data is Dictionary:
@@ -249,13 +312,28 @@ func hear(from: String, text: String) -> void:
 	var m: Dictionary = json.data
 	if text.length() > LONG and (from != host or hosting):
 		return
-	if not people.has(from):  # Their first words can arrive before Apple says they are here.
-		if not m.get("k") is String or m.k != "hello":
+	if not m.get("k") is String:
+		return
+	if m.k == "got":
+		_settle(from, Friends.whole(m.get("n")), Friends.yes(m.get("ok")))
+	if _finished:
+		return
+	if not people.has(from):
+		if m.k == "hello":  # Their first words can arrive before Apple says they are here.
+			_get_to_know(from, "A friend", true)
+		elif m.k == "bye":
+			_lost_sight.erase(from)
 			return
-		met(from, "A friend")
+		elif _lost_sight.has(from):  # They were asleep, or the line was. Both start again from hello, which only somebody who is there answers.
+			_get_to_know(from, _lost_sight[from], false)
+			return
+		else:
+			return
 	var who: Dictionary = people[from]
 	who.heard = _clock
 	who.quiet = false
+	if m.has("c") and m.get("k") is String and m.k not in ["here", "back"]:
+		_count(from, Friends.whole(m.c), m.k == "hello")
 	match m.get("k"):
 		"me":
 			if m.get("me") is Dictionary and may(from, "me", 10.0, 1.0):
@@ -289,8 +367,11 @@ func hear(from: String, text: String) -> void:
 			if from == host:
 				_end("full")
 		"here":
-			_tell(from, {"k": "back", "t": Friends.number(m.get("t"))}, false)
-			if who.greeted and _tile(m) != who.tile and may(from, "walk", 30.0, 6.0):
+			if m.has("t"):
+				_tell(from, {"k": "back", "t": Friends.number(m.t)}, false)
+			var c := Friends.whole(m.get("c"), who.sure)
+			_look_for_missing(from, c)
+			if c == who.sure and who.greeted and _tile(m) != who.tile and may(from, "walk", 30.0, 6.0):  # Otherwise it is older than what they have said, or newer.
 				who.tile = _tile(m)
 				person_moved.emit(from, who.tile, false)
 		"back":
@@ -319,8 +400,44 @@ func hear(from: String, text: String) -> void:
 		"thing":
 			if from == host and not hosting:
 				_thing(m)
+		"again":
+			if may(from, "again", 3.0, 0.1):
+				_tell_afresh(from)
 		"bye":
 			lost(from, "left")
+
+
+## Sure messages come in order, so a number left out is a message lost. Nothing counts before the hello.
+func _count(from: String, c: int, hello: bool) -> void:
+	var who: Dictionary = people[from]
+	if hello:
+		who.owed = false
+	elif who.sure == 0:
+		return
+	elif c > who.sure + 1:
+		who.owed = true
+		_ask_again(from)
+	who.sure = c
+
+
+## `c` is how many sure messages they have sent. The last of them may be late, or lost with nothing after it to show it.
+func _look_for_missing(from: String, c: int) -> void:
+	var who: Dictionary = people[from]
+	if c <= who.sure:
+		who.awaited = 0
+	elif who.awaited == 0 or who.sure >= who.awaited:
+		who.awaited = c
+		who.since = _clock
+	elif _clock - who.since > LATE:
+		who.owed = true
+	if who.owed:
+		_ask_again(from)
+
+
+func _ask_again(from: String) -> void:
+	if _clock - people[from].asked >= LATE:
+		people[from].asked = _clock
+		_tell(from, {"k": "again"})
 
 
 func _is_too_much(from: String) -> bool:
@@ -339,15 +456,20 @@ func _greet(from: String, m: Dictionary) -> void:
 			_end("version")
 		return
 	var trip := Friends.whole(m.get("s"))
-	if (not who.greeted or who.s != trip) and not may(from, "greet", 8.0, 0.2):
+	var is_new := Friends.yes(m.get("new"))
+	if (not who.greeted or who.s != trip or is_new) and not may(from, "greet", 8.0, 0.2):
 		return
 	if who.greeted and who.s != trip:  # They left and came back before anyone noticed.
 		var name: String = who.name
 		lost(from, "dropped")
 		if _finished:
 			return
-		met(from, name)
+		_get_to_know(from, name, false)
 		who = people[from]
+		who.sure = Friends.whole(m.get("c"), 1)
+	elif who.greeted and is_new and may(from, "again", 3.0, 0.1):  # We never lost them, but they lost us.
+		met_again.emit(from)
+		_tell_afresh(from)
 	who.s = trip
 	if their_home and (hosting or host not in ["", from]):
 		return  # Two hosts: each stays at home. And whoever says so later doesn't take over a visit.
@@ -355,6 +477,7 @@ func _greet(from: String, m: Dictionary) -> void:
 		who.hello = m
 		return
 	who.look = Friends.whole(m.get("look"))
+	var known: Dictionary = who.me
 	who.me = m.me if m.get("me") is Dictionary else {}
 	if their_home:
 		host = from
@@ -364,10 +487,12 @@ func _greet(from: String, m: Dictionary) -> void:
 			_tell(from, {"k": "full"})
 			return
 		_send_home(from)
+	_tell(from, {"k": "walk", "tile": [my_tile.x, my_tile.y]})
 	if not who.greeted:
 		who.greeted = true
 		person_came.emit(from)
-	_tell(from, {"k": "walk", "tile": [my_tile.x, my_tile.y]})
+	elif who.me != known:
+		person_changed.emit(from)
 
 
 func _greeted() -> int:
@@ -375,32 +500,42 @@ func _greeted() -> int:
 
 
 func _send_home(to: String) -> void:
+	home_goes.emit()
 	var data := pack(for_friends(home))
 	var of := ceili(data.length() / float(PIECE))
+	_homes += 1
 	for n in of:
-		_tell(to, {"k": "home", "n": n, "of": of, "data": data.substr(n * PIECE, PIECE)})
+		_tell(to, {"k": "home", "n": n, "of": of, "id": _homes, "data": data.substr(n * PIECE, PIECE)})
 
 
 func _piece(from: String, m: Dictionary) -> void:
 	var n := Friends.whole(m.get("n"), -1)
 	var of := Friends.whole(m.get("of"))
-	if not home.is_empty() or n < 0 or n >= of or of > MOST_PIECES or not m.get("data") is String or m.data.length() > PIECE:
+	var id := Friends.whole(m.get("id"))
+	if not home.is_empty() and id <= _home_id or n < 0 or n >= of or of > MOST_PIECES or not m.get("data") is String or m.data.length() > PIECE:
 		return
 	var have: Dictionary = _pieces.get_or_add(from, {})
-	have[n] = m.data
-	if have.size() < of:
+	if have.get("id") != id:
+		have = {"id": id, "parts": {}}
+		_pieces[from] = have
+	have.parts[n] = m.data
+	if have.parts.size() < of:
 		return
 	var data := ""
 	for i in of:
-		data += have.get(i, "")
+		data += have.parts.get(i, "")
 	_pieces.erase(from)
+	if not home.is_empty() and not may(from, "home", 3.0, 0.1):
+		return
 	var state := unpack(data, MOST_UNPACKED)
 	if state.is_empty() or not state.home.get("items") is Array or not state.home.get("plants") is Array:
-		_end("unreadable")
+		if home.is_empty():
+			_end("unreadable")
 		return
 	for part: String in ["items", "plants"]:
 		state.home[part] = state.home[part].filter(_is_thing)
 	home = state
+	_home_id = id
 	home_came.emit(state)
 
 
@@ -427,7 +562,12 @@ func step(dt: float) -> void:
 		return
 	if _clock >= _next_here and not people.is_empty():
 		_next_here = _clock + 1.0
-		_tell("", {"k": "here", "tile": [my_tile.x, my_tile.y], "t": Time.get_ticks_msec()}, false)
+		_heres += 1
+		for id: String in people:
+			var here := {"k": "here", "tile": [my_tile.x, my_tile.y]}
+			if _heres % 5 == 0 or people[id].trip < 0.0:
+				here.t = Time.get_ticks_msec()
+			_tell(id, here, false)
 	if _clock >= _next_gifts:
 		_next_gifts = _clock + 3.0
 		for gift: Dictionary in _gifts.values():
@@ -439,15 +579,20 @@ func step(dt: float) -> void:
 			continue
 		var silent: float = _clock - people[id].heard
 		people[id].quiet = silent > QUIET
-		if silent > GONE:
+		if silent > GONE and (id == host or hosting or not people.has(host) or not people[host].quiet):  # If the host goes too, that is all there is to say.
 			lost(id)
 
 
-## A phone that was asleep must not blame the others for the silence.
-func woke() -> void:
+## A phone that was asleep must not blame the others for the silence. After a long sleep it is the others who have let go,
+## and what they said since then is no longer true: a present still waiting here has stayed with the giver.
+func woke(slept := 0.0) -> void:
 	_paces.clear()  # Everything said meanwhile comes at once.
 	for who: Dictionary in people.values():
 		who.heard = _clock
+	if slept > NAP:
+		lost(host)
+		for id: String in people.keys():
+			lost(id)
 
 
 # --- A home as text ----------------------------------------------------------------------------------------------

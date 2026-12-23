@@ -13,6 +13,7 @@ const VISIT_GAP := 2.0 * HOUR  ## Away for longer than this and coming back coun
 ## What is already in a new home: [thing, tile across, tile towards the face].
 const LEFT_BEHIND := [["tarp_shelter", 0, 0], ["washing_line", 3, 0], ["rug", 3, 2], ["lantern", 5, 2]]
 const NO_GAME_BEFORE := 1767225600.0  ## The start of 2026. A clock that says less is a flat phone's that has yet to find the time.
+const SNAPSHOTS := 40
 const STAND_UP := 60.0  ## The crab stands this long before it goes, so there is time to step off.
 
 var content: Content
@@ -90,9 +91,11 @@ func _furnish(now: float) -> void:
 	Tales.ensure(self)
 	Tides.ensure(self)
 	Friends.ensure(self)
+	Calm.ensure(self)
 	Favours.ensure(self)
 	Folk.ensure(self)
 	Patterns.ensure(self)
+	Wildlife.ensure(self)
 	Colours.ensure(self)
 	Rooms.ensure(self)
 	Cups.ensure(self)
@@ -175,10 +178,10 @@ func tick(now: float) -> void:
 	Berg.step(self, now, false)
 	crabs.tick(now)
 	Patterns.step(self, now)
-	Rooms.step_in(self, room)
 	Cups.step(self, now)
 	Hopes.step(self)
 	Bond.step(self, now)
+	Rooms.step_in(self, room)
 	state.last_seen_utc = now
 
 
@@ -199,12 +202,14 @@ func _shift_pending(by: float) -> void:
 		creature.since_utc += by
 	Wardrobe.shift(self, by)
 	Kitchen.shift(self, by)
+	Holds.shift(self, by)
 	Berg.shift(self, by)
 	Cups.shift(self, by)
 	Bond.shift(self, by)
 	Tales.shift(self, by)
 	Tides.shift(self, by)
 	Visits.shift(self, by)
+	Wildlife.shift(self, by)
 	crabs.shift(by)
 	_bring_back(state.last_seen_utc + by, by)
 
@@ -240,10 +245,19 @@ func _event(kind: String, id: String, now: float) -> void:
 	dirty = true
 
 
-## A plan of the home about once a week, for looking back.
+## A plan of the home about once a week, for looking back. Over the years they thin out, evenly, or they would soon be most
+## of the save. The first and the last always stay.
 func _snapshot(now: float) -> void:
-	if state.home_snapshots.is_empty() or now - state.home_snapshots[-1].t >= 7 * DAY:
-		Then.keep(self, now)
+	var plans: Array = state.home_snapshots
+	if not plans.is_empty() and now - plans[-1].t < 7 * DAY:
+		return
+	Then.keep(self, now)
+	while plans.size() > SNAPSHOTS:
+		var least := 1
+		for i in range(2, plans.size() - 1):
+			if plans[i + 1].t - plans[i - 1].t < plans[least + 1].t - plans[least - 1].t:
+				least = i
+		plans.remove_at(least)
 
 
 # --- The crab -------------------------------------------------------------------------------------------------
@@ -454,7 +468,11 @@ func own_cells(id: String, tile: Vector2i, turn: int) -> Array[Vector2i]:
 
 func item_at(tile: Vector2i, ground := false) -> Dictionary:
 	for item: Dictionary in state.home.items:
-		if content.is_ground(item.id) == ground and tile in cells(item.id, tile_of(item), int(item.turn)):
+		var over := tile - tile_of(item)
+		if over.x < 0 or over.y < 0:  # Asked many times a frame, so most things are passed over quickly.
+			continue
+		var size := content.size_of(item.id, int(item.turn)) if over != Vector2i.ZERO else Vector2i.ONE
+		if over.x < size.x and over.y < size.y and content.is_ground(item.id) == ground:
 			return item
 	return {}
 
@@ -527,7 +545,7 @@ func _uid() -> int:
 
 
 func _stage_seconds(id: String) -> float:
-	return content.plants[id].grow_hours * HOUR / content.rules.growth_stages
+	return content.plants.get(id, {}).get("grow_hours", 24.0) * HOUR / content.rules.growth_stages  # One from a later build waits a day.
 
 
 func _add_plant(id: String, tile: Vector2i, from: String, now: float) -> Dictionary:

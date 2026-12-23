@@ -37,7 +37,7 @@ var _wet := {}
 var _butterflies: Node3D
 var _flights := []
 var _shooed := -9.0
-var _pelican: Node3D
+var _pelican: Animal
 var _pelican_at := Vector2i(-99, 0)
 var _pelican_from := Vector3.ZERO
 var _pelican_to := Vector3.ZERO
@@ -166,13 +166,12 @@ func _on_a_shell(tile: Vector2i) -> bool:
 
 ## Somewhere open near where the player steps ashore, the same for the whole of a stop.
 func _spot(beach: Shore, id: String) -> Vector2i:
-	var free := CrabPlay.free_spots(beach)
+	var free := CrabPlay.free_spots(beach) + CrabPlay.free_spots(beach, 0.6, 14)
 	var open := []
-	for near: Array in free:  # Close by first, further along if that is full.
-		open = near.filter(func(t: Vector2i) -> bool:
-			return not _on_a_shell(t) and (id not in SOLID or _roomy(beach, t)))
-		if not open.is_empty():
-			break
+	for fits: Callable in [_roomy, _can_pass] if id in SOLID else [func(_beach_there: Shore, _tile: Vector2i) -> bool: return true]:
+		for near: Array in free:  # Close by first, further along if that is full.
+			if open.is_empty():
+				open = near.filter(func(t: Vector2i) -> bool: return not _on_a_shell(t) and fits.call(beach, t))
 	return open[hash("%s %s" % [_laid, id]) % open.size()] if not open.is_empty() else Vector2i(-99, 0)
 
 
@@ -182,6 +181,16 @@ func _roomy(beach: Shore, tile: Vector2i) -> bool:
 			if not beach.can_walk(tile + Vector2i(x, y)):
 				return false
 	return true
+
+
+## Whether every side of it can still be walked to with something solid there.
+func _can_pass(beach: Shore, tile: Vector2i) -> bool:
+	var reached := {}
+	var on_foot := Walker.new(null)
+	on_foot._middle = beach.at
+	on_foot._open = beach.can_walk
+	on_foot.find_path(beach.spot("entry"), {}, {tile: true}, reached)
+	return CrabPlay.PLACES.all(func(d: Vector2i) -> bool: return reached.has(tile + d))
 
 
 func _catch_light() -> void:
@@ -362,9 +371,9 @@ func is_showing() -> bool:
 
 ## Whether nothing else is going on.
 func _is_quiet() -> bool:
-	return game.mode in [game.Mode.HOME, game.Mode.LOOKING] and not game.travel.seated and not game.hud.is_open() and not game.hud.cloth.open and not game.hands.busy() \
+	return (game.mode in [game.Mode.HOME, game.Mode.LOOKING] or game.mode == game.Mode.PROW and game.quiet.resting()) and (not game.travel.seated or game.quiet.resting()) and not game.hud.is_open() and not game.hud.cloth.open and not game.hands.busy() \
 			and not game.postcards.is_open() and game._whale_t < 0.0 and not game.stories.is_showing() and game.stories.inside < 0 and not game.is_coming_in() \
-			and game.hud.toast_text() == "" and not game.walker.is_walking() and game.person.action == "" and game.sim.seen("shore")
+			and game.hud.toast_text() == "" and not game.walker.is_walking() and game.person.action in ["", "sit", "floor", "lie"] and game.sim.seen("shore")
 
 
 func _wait_for_calm(dt: float) -> void:
@@ -377,6 +386,9 @@ func _wait_for_calm(dt: float) -> void:
 	var when: String = Tides.all()[id].get("when", "")
 	if when != "" and (game.light_now() == "night") != (when == "night"):
 		return
+	var known: bool = id in Tides.met(game.sim)
+	if not known and not game.quiet.is_watched():  # What is new waits until somebody looks.
+		return
 	_calm += dt
 	if _calm < CALM or game.travel.untouched < 1.5 or not Tides.kind_of(id) in ["sea", "home"]:
 		return
@@ -388,14 +400,17 @@ func _wait_for_calm(dt: float) -> void:
 		"butterflies": _settle_down()
 		"pelican": _land()
 		_: _begin_sight(id)
-	game.nipper.say(_said(id).nipper)
+	if known and game.quiet.resting():  # An old friend passes without a word.
+		game.save()
+		return
+	game.nipper.say(_said(id).nipper, 0.0, true)
 	_met += 1
 	var now := _met
 	await _wait(4.6)
 	while now == _met and game.hud.toast_text() != "":
 		await _wait(0.4)
 	if now == _met and not game.hud.is_open():
-		game.hud.say((_said(id).first[0] if got.first else _said(id).again[(int(got.time) - 1) % _said(id).again.size()]), 6.5)
+		game.hud.say((_said(id).first[0] if got.first else _said(id).again[(int(got.time) - 1) % _said(id).again.size()]), 6.5, "", true)
 	if Tides.met(game.sim).size() == 1 and got.first:
 		game.nipper.later(game.words.tides.nipper)
 	game.save()
@@ -441,7 +456,8 @@ func _begin_sight(id: String) -> void:
 			game.add_child(bow)
 			_things.append(bow)
 	_run(0.0)
-	_turned = game.mode == game.Mode.HOME
+	_turned = game.mode == game.Mode.HOME and not game.quiet.resting()
+	game.quiet.watch(_middle, FLOATS[id])
 	if _turned:
 		var view: View = game.view
 		_back = {"turn": view.turn, "tilt": view.tilt, "touched": game.travel.untouched}
@@ -628,7 +644,7 @@ func tap_home(at: Vector2) -> bool:
 		_pelican.set_meta("touches", touches + 1)
 		game.sound.effect("chirp", 0.5, 0.9)
 		if touches < _said("pelican").touch.size():
-			_pelican.get_node("head").rotation.x = -0.6
+			_pelican.play("habit", true)
 			game.hud.say(_said("pelican").touch[touches], 4.0)
 		else:
 			_take_off()
@@ -718,7 +734,12 @@ func _flutter(dt: float) -> void:
 
 
 func _is_free(tile_: Vector2i) -> bool:
-	return game.open_at_home(tile_) and game.walker.tile != tile_ and (tile_ - game.nipper._tile).length_squared() > 1
+	return game.open_at_home(tile_) and game.walker.tile != tile_ and (tile_ - game.nipper._tile).length_squared() > 1 and not game.crabs.tiles().has(tile_)
+
+
+## The tile the pelican has, for the smaller ones to go round.
+func pelican_tile() -> Dictionary:
+	return {_pelican_at: true} if is_instance_valid(_pelican) and _pelican_way != "out" and not game.shore else {}
 
 
 func _landing_place() -> Vector2i:
@@ -760,8 +781,6 @@ func _take_off() -> void:
 
 
 func _step_pelican(dt: float) -> void:
-	var time: float = game.time()
-	var wings := 0.0  # 0 is folded, 1 is spread.
 	_pelican_t += dt
 	match _pelican_way:
 		"in", "out":
@@ -771,7 +790,6 @@ func _step_pelican(dt: float) -> void:
 			_pelican.position = _pelican_from.lerp(_pelican_to, eased)
 			var way := _pelican_to - _pelican_from
 			_pelican.rotation = Vector3(-0.25 * (1.0 - k) if _pelican_way == "in" else -0.3 * k, atan2(way.x, way.z), 0)
-			wings = 1.0 - smoothstep(0.88, 1.0, k) if _pelican_way == "in" else smoothstep(0.0, 0.08, k)
 			if k >= 1.0:
 				if _pelican_way == "out":
 					_pelican.queue_free()
@@ -796,18 +814,13 @@ func _step_pelican(dt: float) -> void:
 		"hop":
 			var k := clampf(_pelican_t / 0.7, 0.0, 1.0)
 			_pelican.position = _pelican_from.lerp(_pelican_to, k) + Vector3(0, 0.7 * sin(k * PI), 0)
-			wings = 0.7 * sin(k * PI)
 			if k >= 1.0:
 				_pelican_way = "stay"
-	for s: float in [-1.0, 1.0]:
-		var wing: Node3D = _pelican.get_node("wing_l" if s < 0.0 else "wing_r")
-		wing.rotation = Vector3(0.45 * (1.0 - wings), 0, s * wings * (1.5 + 0.55 * sin(time * 9.0)))
-		wing.scale = Vector3(1.0, 1.0 + 0.7 * wings, 1.0)
-	var head: Node3D = _pelican.get_node("head")
-	var turned := 0.8 * signf(sin(time * 0.5)) * smoothstep(0.3, 0.6, absf(sin(time * 0.5))) if wings == 0.0 else 0.0
-	head.rotation.y = lerpf(head.rotation.y, turned, 1.0 - exp(-dt * 3.0))
-	head.rotation.x = lerpf(head.rotation.x, 0.10, 1.0 - exp(-dt * 1.2))
-	(_pelican.get_node("ground") as Node3D).visible = _pelican_way == "stay"
+	if _pelican_way == "stay":
+		Regulars.live(_pelican, dt, game.person.position if not game.shore else Vector3(99, 0, 99))
+	else:
+		_pelican.play("fly")
+		_pelican.step(dt)
 
 
 # --- The page ---------------------------------------------------------------------------------------------------------

@@ -20,6 +20,7 @@ func refresh() -> void:
 	var worn := {}
 	for slot: String in Wardrobe.worn(game.sim):
 		worn[slot] = Wardrobe.look_of(Wardrobe.worn(game.sim)[slot])
+	worn = game.together.settle.with_scarf("me", worn)
 	var rosy := Kitchen.is_fed(game.sim, game.clock.now())
 	var looks := HeadModels.tidy(game.sim.state.get("looks"))
 	var now := "%s %s %s" % [worn, rosy, looks]
@@ -165,7 +166,7 @@ func picture(id: String, dye: String) -> Texture2D:
 
 func _paint(id: String, dye: String) -> void:
 	await Thumbs.add_garment(game.hud.thumbs, game.look, self, id, dye)
-	if game.hud.cloth.open and game.satchel.mode == "sewing":
+	if game.hud.cloth.open and (game.satchel.mode == "sewing" or game.satchel.mode.begins_with("home:")):
 		game.satchel.fill()
 
 

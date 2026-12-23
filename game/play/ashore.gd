@@ -360,6 +360,20 @@ func crab_along(origin: Vector3, ray: Vector3) -> float:
 	return game.crab.touched(origin, ray).get("along", INF)
 
 
+## How far along a ray the first of these parts is, by the shape they really have, or INF.
+static func along(parts: Array[MeshInstance3D], origin: Vector3, ray: Vector3) -> float:
+	var best := INF
+	for part in parts:
+		var inv := part.global_transform.affine_inverse()
+		var from := inv * origin
+		var way := inv.basis * ray
+		if part.get_aabb().intersects_ray(from, way) != null:
+			var hit: Dictionary = part.mesh.generate_triangle_mesh().intersect_ray(from, way.normalized())
+			if not hit.is_empty():
+				best = minf(best, from.distance_to(hit.position) / way.length())
+	return best
+
+
 ## Whether a touch from the beach is on the crab. `sand` is how far away the ground under it is. With no ground there, near
 ## the crab or on the home it carries is close enough.
 func on_crab(origin: Vector3, ray: Vector3, sand: float) -> bool:
@@ -460,12 +474,16 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 				if game.shore and shore.people.has(who):
 					game.islanders.talk(who))
 			return
+	var other: float = game.stories.points(shore).reduce(func(least: float, p: Array) -> float: return minf(least, game.screen_gap(p[1], at)), INF)
+	if game.wildlife.tap_ashore(at, minf(minf(_secret_gap(secret, at) if secret else INF, other), game.chill.gap_to_find(at))):
+		return
 	for area: Shore in shore.parts():
 		for id: String in area.animals:
 			if game.screen_gap(area.animal_middle(id), at) < game.REACH * 1.2:
 				var lines: Array = game.words.creatures_ashore[id]
 				var looks := int(sim.state.places[area.place].get("looks", 0))
 				game.hud.say(lines[looks % lines.size()])
+				game.wildlife.touched(id)
 				sim.state.places[area.place].looks = looks + 1
 				game.sound.play("chirp")
 				return
@@ -473,6 +491,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		game.walker.go([secret.spot("secret")] as Array[Vector2i], true, _find.bind(secret))
 		return
 	if game.stories.tap_ashore(at):
+		return
+	if game.pastimes.tap_ashore(at, origin, ray):
 		return
 	if game.chill.tap(at, origin, ray):
 		return
@@ -490,17 +510,19 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		_touch_crab(at)  # It moves as it leans in, so the same spot counts twice.
 	elif shore.place == "grass_shoulder" and _touch_old_shell(shore, origin, ray, hit):
 		return
-	elif _standing_at(at) != null:
+	elif _standing_at(at) != null and not shore.is_cut_off(_standing_at(at)):
 		var standing: Vector2i = _standing_at(at)
 		game.sound.play("step")
 		game.walker.go([standing] as Array[Vector2i], true, _look_at.bind(standing))
+	elif hit[0] != null and shore.is_cut_off(hit[0]):
+		_walk_towards(at)
 	elif hit[0] != null:
 		game.sound.play("step")
 		game.walker.go([hit[0]] as Array[Vector2i], not shore.can_walk(hit[0]), _look_at.bind(hit[0]))
-	elif sim.walked_in != "" and ray.y < 0.0:
-		game.sound.effect("water", 1.3, 0.5)
 	elif land_under(origin, ray) != null:
 		_walk_towards(at)
+	elif sim.walked_in != "" and ray.y < 0.0:
+		game.sound.effect("water", 1.3, 0.5)
 	else:
 		# The sea or the sky. The crab looks that way, too, and comes back into view if it was behind you.
 		game.sound.effect("water" if ray.y < 0.0 else "tap", 1.3, 0.5)
@@ -692,7 +714,15 @@ func _find(area: Shore) -> void:
 		_found(Shore.SECRETS[area.place], area)
 
 
+## Told once the hands are free. By then they may be on the way home, and it keeps until next time.
 func _found(id: String, area: Shore) -> void:
+	var here: int = game.homes
+	var mode: int = game.mode
+	var shore: Shore = game.shore
+	while here == game.homes and (game.hud.is_open() or game.hud.cloth.open or game.hands.busy()):
+		await get_tree().process_frame
+	if here != game.homes or mode != game.mode or shore != game.shore:
+		return
 	if not game.sim.find_secret(id, game.clock.now()):
 		return
 	area.show_life(game.sim)

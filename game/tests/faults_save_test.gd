@@ -168,6 +168,7 @@ func case_a_home_that_cannot_be_read_just_now() -> void:
 
 func case_a_full_phone() -> void:
 	await open_home(_settled())
+	main.save_file.kept()  # Which waits for the last one to be written.
 	DirAccess.make_dir_absolute(path + ".new")  # Nothing can be written there now.
 	sim.scratch()
 	await until(func() -> bool: return main.hud.is_open() and on_panel().begins_with(main.words.saving.no_room.left(30)), "the player hears that the phone is full")
