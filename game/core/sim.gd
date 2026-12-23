@@ -736,7 +736,7 @@ func put_away(item: Dictionary, from: Dictionary = state.home) -> void:
 func is_on(item: Dictionary) -> bool:
 	if item.id == Visits.HALF:
 		return shells_glow
-	return item.get("on", item.id != "fire_ring")
+	return item.get("on", item.id != "fire_ring" and FurnitureModels.fact("STARTS_OFF", item.id) == null)
 
 
 func switch(item: Dictionary) -> bool:

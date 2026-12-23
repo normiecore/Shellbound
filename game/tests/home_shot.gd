@@ -3,7 +3,7 @@ extends SceneTree
 ## VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a -s "-screen 0 780x1688x24" godot --path game --rendering-driver vulkan
 ##   --rendering-method mobile --audio-driver Dummy --resolution 390x844 -s res://tests/home_shot.gd -- OUT.png THING...
 ## THING is an id, or id:turn, or id:turn:x:y, or id:turn:x:y:dye. Without a place it goes where there is room.
-## Also: IN=hut or cottage (in its room, STYLE=0 to 2), LIGHT=night, ZOOM=0.5, TILT=60, USE=id (touches it first), WAIT=2 (seconds before the picture), AT=x,y (what the
+## Also: IN=hut or cottage (in its room, STYLE=0 to 2), LIGHT=night, BARE=1 (no buttons), ZOOM=0.5, TILT=60, USE=id (touches it first), WAIT=2 (seconds before the picture), AT=x,y (what the
 ## view turns about, as a tile), YAW=0.6, OPEN=making SHOW=lantern KNOW=5 (the cloth laid out, with five new things learnt), FILM=8 (that many pictures, OUT_0.png and on, a fifth of a second apart).
 
 
@@ -82,6 +82,7 @@ func _initialize() -> void:
 				Patterns.learn(sim, id, now)
 		main.satchel.open(OS.get_environment("OPEN"), OS.get_environment("SHOW"))
 	main.hud.hush()
+	main.hud.visible = not OS.has_environment("BARE")
 	await create_timer(float(OS.get_environment("WAIT")) if OS.has_environment("WAIT") else 1.0).timeout
 	for i in int(OS.get_environment("FILM")) if OS.has_environment("FILM") else 1:
 		await RenderingServer.frame_post_draw

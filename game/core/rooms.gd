@@ -46,9 +46,19 @@ static func number_of(sim: Sim, house: Dictionary) -> int:
 		if not all(sim).has(str(i)):
 			house.room = i
 			sim.state.get_or_add("rooms", {})[str(i)] = {"items": [], "plants": [], "terraces": [LEVELS[house.id]], "next_uid": 1, "style": 0}
+			_leave_something(sim, sim.state.rooms[str(i)])
 			sim.dirty = true
 			return i
 	return 0
+
+
+## Whoever built the house left a bed-roll in the corner.
+static func _leave_something(sim: Sim, room: Dictionary) -> void:
+	if not sim.content.objects.has("bed_roll"):
+		return
+	var corner := Content.rect_of(room.terraces[0]).position
+	room.items.append({"id": "bed_roll", "from_place": sim.state.crab.place, "skin": null, "uid": sim._uid(), "tile": [corner.x, corner.y], "turn": 0,
+			"placed_utc": sim.state.last_seen_utc, "placed_at": sim.state.crab.place, "memory": "here_before"})
 
 
 ## The room of a house that is gone for good is cleared into the satchel. What grew there leaves its seed.
