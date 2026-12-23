@@ -18,6 +18,10 @@ func _set_up(main: Node, name: String) -> void:
 		main.sim.state.choices.c_lamp = "dark"
 		main.sim.state.visit.number = 5
 		main.home.show_animals()
+	if s.has("cup"):
+		for id: String in Cups.all():
+			Cups.give(main.sim, id, main.clock.now())
+		main.cups.open_page(s.cup)
 	if s.has("tea"):
 		Folk.of(main.sim).caller = {"who": s.tea, "visit": int(Folk.of(main.sim).visit)}
 	if main.shore:
@@ -43,5 +47,15 @@ func _scene() -> Dictionary:
 		"tea": {"shot": "day_x_day", "tea": "baker", "view": {"zoom": 0.5}},
 		"edge": {"shot": "day_x_dusk", "aboard": ["r_hetty", "r_bartle"], "view": {"zoom": 0.62, "turn": -0.5, "tilt": -0.2}, "say": ["Bartle", "I used to do this, you know. Thirty years. It's mostly lamps and lifts."]},
 		"three": {"shot": "day_x_day", "aboard": ["r_hetty", "r_low"], "bartle": true, "view": {"zoom": 0.62, "turn": 0.0, "tilt": -0.2}},
+		"cup-whale": {"shot": "day_x_day", "cup": "whale"},
+		"dresser": {"shot": "day_x_day", "cup": ""},
+		"cup-baker": {"shot": "day_x_day", "cup": "baker"},
+		"cup-choir": {"shot": "day_x_day", "cup": "choir"},
+		"cup-mapmaker": {"shot": "day_x_day", "cup": "mapmaker"},
+		"cup-postie": {"shot": "day_x_day", "cup": "postie"},
+		"cup-nell": {"shot": "day_x_day", "cup": "nell"},
+		"cup-bartle": {"shot": "day_x_day", "cup": "bartle"},
+		"cup-p": {"shot": "day_x_day", "cup": "p"},
+		"cup-ines": {"shot": "day_x_day", "cup": "ines"},
 		"windows": {"shot": "cove_move_ashore_x9y10_night", "home": everybody, "here": ["choir_low", "choir_high"], "view": {"zoom": 0.95, "turn": 2.9}, "say": ["Nell", "There. Packed. I did say."]},
 	}

@@ -36,6 +36,7 @@ varying vec4 paint_;  // Colour, and how hollow the place is: above 0 glaze gath
 varying vec4 lamp_;  // Which way lamplight mostly comes from times how near, and how much falls on this point.
 #ifdef PRINTED
 uniform sampler2D picture : filter_linear, repeat_disable;  // Painted on in blue. See-through where there is nothing.
+uniform vec3 print_ink = vec3(0.035, 0.085, 0.33);
 varying vec2 print_at;
 #endif
 varying vec3 world_pos;
@@ -155,7 +156,7 @@ void light() {
 		vec4 here = texture(picture, print_at);
 		float line = abs(texture(picture, print_at + px.xy).a - texture(picture, print_at - px.xy).a) + abs(texture(picture, print_at + px.yx).a - texture(picture, print_at - px.yx).a);
 		float wash = here.a * (0.22 + 0.78 * smoothstep(0.85, 0.15, dot(here.rgb, vec3(0.30, 0.59, 0.11))));
-		al = mix(al, vec3(0.035, 0.085, 0.33), clamp(wash + line * 0.5, 0.0, 0.92));
+		al = mix(al, print_ink, clamp(wash + line * 0.5, 0.0, 0.92));
 	}
 #endif
 	float coat = how.z * (1.0 - 0.5 * leaf) * (1.0 - fill * 0.8);
