@@ -87,11 +87,12 @@ func _rake(uid: int) -> void:
 	# From where the person stands, the handle towards them.
 	var from: Vector3 = node.transform.affine_inverse() * game.person.position
 	var lie := Basis(Vector3.UP, atan2(from.x, from.z)) * Basis(Vector3.RIGHT, -0.55) * Basis(Vector3.BACK, PI)
+	var near := Vector3(from.x, 0, from.z).normalized() * 0.3  # So the handle comes to the hands.
 	var over := func(k: float) -> void:
 		if not is_instance_valid(rake):
 			return
 		var up := smoothstep(0.0, 0.16, k) * (1.0 - smoothstep(0.86, 1.0, k))
-		var sweep := Vector3(0.42 * sin(k * TAU * 1.5), 0.44, 0.30 * cos(k * TAU * 1.5))
+		var sweep := Vector3(0.42 * sin(k * TAU * 1.5), 0.44, 0.30 * cos(k * TAU * 1.5)) + near
 		rake.transform = home_at.interpolate_with(Transform3D(lie, sweep), up)
 	var t := rake.create_tween()
 	t.tween_method(over, 0.0, 1.0, RAKING)
