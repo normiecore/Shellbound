@@ -66,6 +66,11 @@ static func _pieces() -> Array:
 	]
 	for font: String in ["Alegreya", "Nunito"]:
 		all.append([_flow(FileAccess.get_file_as_string("res://fonts/%s-OFL.txt" % font)), 13])
+	all.append(["Sound", 22])
+	all.append(["The music, and many of the sounds, were made for this game. Others began as recordings that people have given away freely.", 15])
+	all.append(["Sounds by Leon Lin, from earshot (github.com/Leonxlnx/earshot), some of them made from recordings by BigSoundBank, Kenney and Mrguff.", 15])
+	all.append([_flow(FileAccess.get_file_as_string("res://audio/earshot-LICENSE.txt")), 13])
+	all.append(["Public domain recordings by ahriik, amholma, conleec, Fission9, JarredGibb, leonelmail, Nox_Sound, sengjinn and soundrecorder7, all from Freesound, by Wyzowl (SFX Kit) and from the Versilian Community Sample Library.", 15])
 	all.append(["Also inside Godot", 22])
 	for part: Dictionary in Engine.get_copyright_info():
 		var lines: Array[String] = [part.name]
