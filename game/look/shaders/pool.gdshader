@@ -21,6 +21,10 @@ void vertex() {
 		VERTEX.x *= 1.0 + COLOR.r * (0.09 * sin(VERTEX.y * 1.5 + VERTEX.x * 1.4) + 0.03 * sin(VERTEX.y * 2.9 - VERTEX.x * 2.0 + TIME * 0.9));
 	}
 	here = VERTEX;
+	if (COLOR.g > 0.5 && VERTEX.z < -15.0) {  // Looking out to sea, the fall sinks away, or it would fill the picture.
+		float eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).z;
+		VERTEX.y = mix(VERTEX.y, 0.25, smoothstep(-19.5, -21.0, eye));
+	}
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
