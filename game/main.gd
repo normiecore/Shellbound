@@ -44,6 +44,7 @@ var postcards := Postcards.new(self)
 var gauge := Gauge.new(self)
 var tides := Tideline.new(self)
 var together := Together.new(self)
+var moods := CrabMoods.new(self)  ## The giant crab's.
 
 var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
 var ideas_on := true  ## Nipper's ideas and the line at the top.
@@ -97,7 +98,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, chores, dressing, cooking, uses, chill, crabs, stories, backup, postcards, gauge, tides, together]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, chores, dressing, cooking, uses, chill, crabs, stories, backup, postcards, gauge, tides, together, moods]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	_connect_page()
@@ -149,6 +150,7 @@ func _start() -> void:
 		var changed := _changed_since(saved, func() -> void: sim.resume(saved, now))
 		_build_home()
 		_start_close(changed)
+		moods.opened(now - saved.last_seen_utc)
 	if saved.is_empty():
 		_build_home()
 	hud.labels_on = option("labels", false)
@@ -489,6 +491,7 @@ func _come_back(now: float) -> void:
 	hud.hush()
 	person.action = ""
 	sim.by_night = GameClock.light_at(clock.local_hour()) == "night"
+	moods.opened(now - state.last_seen_utc)
 	var changed := _changed_since(state.duplicate(true), func() -> void: sim.resume(state, now))
 	home.refresh()
 	home.show_animals()
@@ -535,6 +538,8 @@ func _move_crab(dt: float) -> void:
 		if mode == Mode.NAMING:
 			crab.stare = 1.0
 			crab.look_at_point(view.global_position, 0.3)
+	if mode not in [Mode.WAKING, Mode.NAMING]:
+		moods.step(dt)
 	crab.offer_at = ashore.claw_at() / CrabModel.SIZE
 	crab.keep_clear(view.global_position, -view.global_basis.z, person.global_position + Vector3(0, 0.8, 0), mode == Mode.SHORE and crab.offer <= 0.0)
 	crab.step(dt, pose[0], pose[1])
@@ -743,14 +748,17 @@ func _unhandled_input(event: InputEvent) -> void:
 					pass
 				elif mode == Mode.HOME or (mode == Mode.WAKING and _woken):
 					hands.press(event.position)
+				moods.press(event.position)
 			else:
 				_slid = 999.0
 				_pair = []
 				hands.unpress()
 				crabs.unpress()
+				moods.let_go()
 		else:
 			hands.unpress()
 			crabs.unpress()
+			moods.let_go()
 			var was_down := _touches.erase(event.index)
 			_stepped = false
 			_pair = []
@@ -765,7 +773,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _slid >= TAP_SLIP:
 			hands.unpress()
 			crabs.unpress()
-			_drag(event.relative)
+			if not moods.strokes(event.position, _slid / maxf(_touch_for, 0.01)):
+				_drag(event.relative)
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP]:
 		_zoom(1.08 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.92)
 
@@ -957,7 +966,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		sound.play("tap")
 		ashore.go_down()
 	elif ashore.crab_along(origin, ray) < INF:
-		travel.touch_shell(origin + ray * ashore.crab_along(origin, ray))
+		travel.touch_shell(origin + ray * ashore.crab_along(origin, ray), moods.touch(at))
 	elif ray.y < -0.01:
 		_touch_sea(origin + ray * (origin.y / -ray.y))
 
@@ -1237,6 +1246,7 @@ func give(id: String) -> void:
 	if not sim.give_gift(id):
 		return
 	crab.happy = 3.0
+	moods.eat()
 	sound.play("crab")
 	var gift: String = content.plants.get(id, {}).get("gift", "something")
 	var lines := ["%s tucks the %s behind one eye.", "%s eats the %s slowly, looking at you the whole time.", "%s holds the %s up to the light, then puts it somewhere safe."]
@@ -1247,6 +1257,7 @@ func give_dish(dish: String) -> void:
 	if not sim.give_dish(dish):
 		return
 	crab.happy = 3.5
+	moods.eat()
 	sound.play("crab")
 	var line: String = words.home.crab_dish[int(sim.state.crab.gifts) % 3]
 	hud.say(line % ([sentence_name(), Kitchen.about(dish).name.to_lower()] if line.count("%s") == 2 else [sentence_name()]), 4.5)

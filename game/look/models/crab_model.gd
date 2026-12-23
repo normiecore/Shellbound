@@ -30,6 +30,7 @@ const FEELINGS := {
 	"sleepy": [0.24, -0.82, 0.12, -0.12, 0.14, 0.10, 0.0, 0.95, -0.6],
 	"delighted": [0.86, -0.42, 0.05, 0.26, 0.12, 0.22, 0.44, 1.20, 0.5],
 	"wincing": [0.02, -0.34, -0.20, -0.16, -0.24, -0.10, 0.0, 0.86, -0.3],
+	"blissful": [0.16, -0.50, 0.12, 0.06, 0.12, 0.24, 0.06, 1.10, 0.2],
 	"startled": [1.16, -1.30, 0.0, 0.36, 0.10, 0.02, 0.34, 0.86, 1.0],
 }
 
@@ -320,6 +321,47 @@ func limbs() -> Array:
 		var size: float = CLAWS[(i - ARM) / 4] if i >= ARM and (i - ARM) % 4 >= 2 else 1.0
 		out.append([_limbs.global_transform * Transform3D(to.basis.scaled_local(Vector3.ONE * size), to * _drawn_at[i]), _boxes[i]])
 	return out
+
+
+## What a ray meets first: {"what": eye, face, claw, leg or shell, "side": 0 or 1, "along": how far}, or nothing.
+## The shell is asked for its true shape. What moves is asked for as balls and boxes that sit close round it.
+func touched(origin: Vector3, ray: Vector3) -> Dictionary:
+	var hit := {}
+	var meet := func(what: String, side: int, along: float) -> void:
+		if along < hit.get("along", INF):
+			hit.merge({"what": what, "side": side, "along": along}, true)
+	for i in 2:
+		meet.call("eye", i, _ball_along(Transform3D(Basis.from_scale(Vector3.ONE * CrabParts.LID * SIZE * 1.12), eye(i)), origin, ray))
+	meet.call("face", 0, _ball_along(_face.global_transform * _face.of(HEAD) * Transform3D(Basis.from_scale(CrabParts.HEAD), Vector3.ZERO), origin, ray))
+	var parts := limbs()
+	for i in parts.size():
+		var to: Transform3D = parts[i][0]
+		if to.basis.determinant() < 0.01:  # Drawn in, out of the way.
+			continue
+		var inv := to.affine_inverse()
+		var at: Variant = (parts[i][1] as AABB).intersects_ray(inv * origin, inv.basis * ray)
+		if at != null:
+			meet.call("leg" if i < ARM else "claw", (i / 3) % 2 if i < ARM else (i - ARM) / 4, origin.distance_to(to * (at as Vector3)))
+	for part: Node in _body.get_children():
+		if part is MeshInstance3D and part != _face and part.visible:
+			var inv: Transform3D = part.global_transform.affine_inverse()
+			var way := inv.basis * ray
+			if part.get_aabb().intersects_ray(inv * origin, way) != null:
+				var at: Dictionary = part.mesh.generate_triangle_mesh().intersect_ray(inv * origin, way.normalized())
+				if not at.is_empty():
+					meet.call("shell", 0, origin.distance_to(part.global_transform * at.position))
+	return hit
+
+
+## How far along a ray a ball is that has been put here and stretched, or INF.
+static func _ball_along(ball: Transform3D, origin: Vector3, ray: Vector3) -> float:
+	var inv := ball.affine_inverse()
+	var from := inv * origin
+	var way := inv.basis * ray
+	var a := way.length_squared()
+	var b := from.dot(way)
+	var under := b * b - a * (from.length_squared() - 1.0)
+	return (-b - sqrt(under)) / a if under >= 0.0 and b < 0.0 else INF
 
 
 ## A point on the smaller claw, in its own space. The player rides down on it.
