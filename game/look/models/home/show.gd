@@ -315,6 +315,8 @@ static func _stone_crab(m: MeshKit, kind: String) -> void:
 		m.normals.append(normals[i])
 		m.colors.append(tint)
 		m.extras.append(Vector2.ZERO)
+		m.uvs.append(Vector2(points[i].x + points[i].z, points[i].y) / 0.8)
+		m.stuffs.append(Stuffs.number("stone"))
 	for i: int in from[Mesh.ARRAY_INDEX]:
 		m.indices.append(base + i)
 

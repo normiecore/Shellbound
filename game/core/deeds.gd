@@ -194,7 +194,7 @@ static func _of_one(sim: Sim, kind: String, which: Variant) -> int:
 					+ int(sim.state.bag.materials.get(id, 0)) + sim.stored_count(id), 0)
 		"crab_age":  # How many of the small crabs have come this far. A grand one has been grown.
 			var least := int(Crabs.ORDER_OF_AGE.get(ids[0], 0))
-			return sim.crabs.data.mine.filter(func(c: Dictionary) -> bool: return int(Crabs.ORDER_OF_AGE.get(c.age, 0)) >= least).size()
+			return sim.crabs.mine().filter(func(c: Dictionary) -> bool: return int(Crabs.ORDER_OF_AGE.get(c.age, 0)) >= least).size()
 	return 0
 
 

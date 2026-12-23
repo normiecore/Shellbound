@@ -264,7 +264,7 @@ static func _bath_tub(m: MeshKit) -> void:
 	for hoop: Array in [[0.24, 0.925], [0.47, 0.972]]:
 		m.tube(range(25).map(func(i: int) -> Vector3: return oval.call(i * TAU / 24.0, hoop[1]) + Vector3(0, hoop[0] + 0.05 * pow(maxf(0.0, cos(i * TAU / 24.0)), 2.5), 0)), range(25).map(func(_i: int) -> float: return 0.022), HomeKit.BRASS, 5, 24)
 	m.part(4, "lay")
-	m.tube(range(25).map(func(i: int) -> Vector3: return oval.call(i * TAU / 24.0, 0.965) + Vector3(0, rim.call(i * TAU / 24.0), 0)), range(25).map(func(_i: int) -> float: return 0.034), Color("8a5a38"), 6, 28)
+	m.tube(range(25).map(func(i: int) -> Vector3: return oval.call(i * TAU / 24.0, 0.965) + Vector3(0, rim.call(i * TAU / 24.0), 0)), range(25).map(func(_i: int) -> float: return 0.034), HomeKit.CORAL, 6, 28)
 	m.part(5, "shape")
 	var foam := Color("ffffff")
 	m.glow = -2.85  # It is lit from inside itself, as a face is.
