@@ -70,12 +70,7 @@ func write(state: Dictionary) -> bool:
 		push_error("This home would not open again, so the last good one stays.")
 		return false
 	var fresh := path + ".new"
-	var file := FileAccess.open(fresh, FileAccess.WRITE)
-	if file == null:
-		return false
-	file.store_string(text)
-	file.close()
-	if FileAccess.get_file_as_string(fresh) != text:
+	if not _put_down(text, fresh) and not (_make_room() and _put_down(text, fresh)):
 		return false
 	if FileAccess.file_exists(path):
 		if _here.is_empty():
@@ -92,6 +87,21 @@ func write(state: Dictionary) -> bool:
 	return true
 
 
+func _put_down(text: String, at: String) -> bool:
+	var file := FileAccess.open(at, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(text)
+	file.close()
+	return FileAccess.get_file_as_string(at) == text
+
+
+## On a full phone, today matters more than the oldest of the kept days. The last two always stay.
+func _make_room() -> bool:
+	var days := kept().filter(func(f: String) -> bool: return f.get_file().begins_with("day_"))
+	return days.size() > 2 and DirAccess.remove_absolute(days[-1]) == OK
+
+
 ## The home on the phone had something wrong in it and has been mended. As it was, it stays with the older ones.
 func keep_as_it_was() -> void:
 	_put_by("mended_%d" % GameClock.time(), "mended_", MENDED)
@@ -103,7 +113,7 @@ func kept() -> Array[String]:
 	for name in DirAccess.get_files_at(_folder()) if DirAccess.dir_exists_absolute(_folder()) else PackedStringArray():
 		if name.ends_with(".json"):
 			out.append(_folder() + "/" + name)
-	out.sort_custom(func(a: String, b: String) -> bool: return FileAccess.get_modified_time(a) > FileAccess.get_modified_time(b))
+	out.sort_custom(func(a: String, b: String) -> bool: return [FileAccess.get_modified_time(a), a] > [FileAccess.get_modified_time(b), b])
 	return out
 
 

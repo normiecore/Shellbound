@@ -117,6 +117,21 @@ func case_a_copy_of_each_of_the_last_days() -> void:
 	_clean(at)
 
 
+## The kept days give way one at a time, so that a phone with no room left goes on saving for as long as it can.
+func case_kept_days_make_room() -> void:
+	var at := "user://faults_files.json"
+	_clean(at)
+	var file := SaveFile.new(at)
+	for day in 6:
+		file.write(_home("%d" % day, (6 - day) * Homes.DAY))
+	DirAccess.make_dir_absolute(at + ".new")
+	for i in 9:
+		check(not file.write(_home("full")), "there is no room")
+	check(file.kept().size() == 2 and "\"4\"" in FileAccess.get_file_as_string(file.kept()[0]), "the last two days stay: %s" % [file.kept()])
+	check(file.read().save_id == "5", "and so does the home")
+	_clean(at)
+
+
 # --- What the player sees ----------------------------------------------------------------------------------------
 
 
