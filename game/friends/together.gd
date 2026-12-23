@@ -115,7 +115,9 @@ func others() -> Array:
 
 
 func _card(id: String) -> Dictionary:
-	return Friends.tidy_card(party.people[id].me if party and party.people.has(id) else {}, game.sim)
+	var card := Friends.tidy_card(party.people[id].me if party and party.people.has(id) else {}, game.sim)
+	card.name = Friends.known_name(card.name)
+	return card
 
 
 ## What somebody is called here. A second person with the same name is "the other Fern".
@@ -166,7 +168,7 @@ func _new_party() -> void:
 	party.post = door.send
 	party.take = _take
 	party.me = _me()
-	party.home_came.connect(func(state: Dictionary) -> void: _coming = state)
+	party.home_came.connect(_home_came)
 	party.person_came.connect(_person_came)
 	party.person_went.connect(_person_went)
 	party.person_moved.connect(func(id: String, tile: Vector2i, _jump: bool) -> void: company.walk(id, tile))
@@ -177,6 +179,12 @@ func _new_party() -> void:
 	_stood = ""
 	_was_down = false
 	_offers.clear()
+
+
+func _home_came(state: Dictionary) -> void:
+	_coming = Friends.tidy_visit(state, game.content)
+	if _coming.is_empty():
+		party._end("unreadable")
 
 
 func _open_home() -> void:
@@ -462,7 +470,7 @@ func _make_room() -> void:
 
 
 func _told(id: String, what: String, with: Dictionary) -> void:
-	if not (hosting() or away.on()):
+	if not (hosting() or away.on()) or id != party.host and not party.may(id, "asks", 60.0, 10.0):
 		return
 	for part in parts:
 		if part.told(id, what, with):
@@ -490,10 +498,11 @@ func _told(id: String, what: String, with: Dictionary) -> void:
 		"hands":
 			_hands(id, str(with.get("l", "")))
 		"down":
-			if company.people.has(id):
-				company.people[id].down = with.get("on") == true
+			var down := Friends.yes(with.get("on"))
+			if company.people.has(id) and company.people[id].down != down:
+				company.people[id].down = down
 				company.let_go(id)
-				say("down" if with.get("on") == true else "back_up", {"name": called(id)}, 3.0)
+				say("down" if down else "back_up", {"name": called(id)}, 3.0)
 		"water", "pet", "help":
 			if hosting():
 				_asked(id, what, with)
@@ -559,7 +568,7 @@ func _tell_clock() -> void:
 ## A guest would like something done. The rules here say whether it is.
 func _asked(id: String, what: String, with: Dictionary) -> void:
 	var sim: Sim = game.sim
-	var uid := int(with.get("uid", -1)) if with.get("uid", -1) is float or with.get("uid", -1) is int else -1
+	var uid := Friends.whole(with.get("uid"), -1)
 	match what:
 		"water":
 			var plant := sim.by_uid(uid)
@@ -576,7 +585,8 @@ func _asked(id: String, what: String, with: Dictionary) -> void:
 				p.wait = maxf(p.wait, 2.5)
 				party.tell("joy", {"uids": [uid]})
 		"help":
-			_help(id)
+			if party.may(id, "help", 3.0, 1.2 / STEP):  # No faster than hands are, give or take a slow line.
+				_help(id)
 
 
 # --- Small crabs --------------------------------------------------------------------------------------------------
@@ -695,16 +705,16 @@ func _from_host(what: String, with: Dictionary) -> void:
 		"now":
 			away.change(with)
 		"clock":
-			if with.get("now") is float and with.get("hour") is float:
-				away.set_clock(with.now, with.hour)
+			if Friends.is_number(with.get("now")) and Friends.is_number(with.get("hour")):
+				away.set_clock(Friends.moment(with.now), Friends.number(with.hour))
 		"pals":
 			var list := []
 			for c: Variant in with.list.slice(0, 12) if with.get("list") is Array else []:
 				var tidy := Friends.tidy_crab(c, away.sim)
-				if tidy.is_empty() or not c.get("tile") is Array or c.tile.size() != 2:
+				if tidy.is_empty():
 					continue
-				var tile := Vector2i(int(c.tile[0]), int(c.tile[1]))
-				tidy.uid = int(c.get("uid", 0))
+				var tile := Friends.tile(c.get("tile"))
+				tidy.uid = Friends.whole(c.get("uid"))
 				tidy.tile = [tile.x, tile.y] if game.open_at_home(tile) else [3, 4]
 				tidy.placed = away.pals != null and away.pals.find_pal(tidy.uid) != null
 				if str(c.get("by", "")) != "":
@@ -713,27 +723,27 @@ func _from_host(what: String, with: Dictionary) -> void:
 			away.pals_told = list
 			away.show_pals()
 		"pal":
-			var p: SmallCrabs.Pal = away.pals.find_pal(int(with.get("u", 0)))
-			if p and with.get("to") is Array and with.to.size() == 2 and with.get("n") is Dictionary:
-				var next := {"pose": str(with.n.get("pose", "")), "for": clampf(float(with.n.get("for", 4.0)), 0.0, 60.0), "prop": str(with.n.get("prop", ""))}
+			var p: SmallCrabs.Pal = away.pals.find_pal(Friends.whole(with.get("u")))
+			if p and with.get("n") is Dictionary:
+				var next := {"pose": str(with.n.get("pose", "")), "for": clampf(Friends.number(with.n.get("for"), 4.0), 0.0, 60.0), "prop": str(with.n.get("prop", ""))}
 				if next.prop not in ["", "beads", "star", "mound"] + SmallCrabs.TRY_ON:
 					next.prop = ""
-				if with.n.get("face") is Array and with.n.face.size() == 3:
-					next.face = Vector3(with.n.face[0], with.n.face[1], with.n.face[2])
+				if with.n.get("face") is Array and with.n.face.size() == 3 and with.n.face.all(Friends.is_number):
+					next.face = Vector3(with.n.face[0], with.n.face[1], with.n.face[2]).clampf(-99.0, 99.0)
 				if with.n.has("on"):
-					next.on = int(with.n.on)
-				var to := Vector2i(int(with.to[0]), int(with.to[1]))
+					next.on = Friends.whole(with.n.on, -1)
+				var to := Friends.tile(with.get("to"))
 				if game.open_at_home(to):
 					away.pals.go(p, to, next)
 		"joy":
-			for uid: Variant in with.uids if with.get("uids") is Array else []:
-				var p: SmallCrabs.Pal = away.pals.find_pal(int(uid))
+			for uid: Variant in with.uids.slice(0, 12) if with.get("uids") is Array else []:
+				var p: SmallCrabs.Pal = away.pals.find_pal(Friends.whole(uid))
 				if p:
 					p.joy = 1.6 if with.has("meet") else maxf(p.joy, 0.8)
 			if with.has("meet"):
 				_chirps()
 		"site":
-			_set_site(with)
+			_set_site(Friends.tidy_site(with))
 		"built":
 			_celebrate(str(with.get("id", "")), Friends.tidy_names(with.get("by")))
 		"pot":
@@ -828,7 +838,7 @@ func _take(from: String, gift: Dictionary, with: Dictionary) -> bool:
 	var why := str(with.get("why", ""))
 	var thing := Friends.thing_name(game.content, gift)
 	if not hosting():
-		if from != party.host:
+		if from != party.host or not Friends.is_given_by_hosts(gift):
 			return false
 		Friends.receive(game.sim, gift)
 		game.hud.bump()
