@@ -5,6 +5,11 @@ name: TestFlight
 # the "testflight" label to an open pull request to try that version. Setup is in docs/TESTFLIGHT.md.
 on:
   workflow_dispatch:
+    inputs:
+      store_version:
+        description: Leave empty for testers. For the App Store, its version, such as 1.0.0. This uploads but never submits.
+        type: string
+        default: ""
   pull_request:
     types: [labeled]
 
@@ -32,6 +37,8 @@ jobs:
     needs: preflight
     runs-on: xcode-27
     timeout-minutes: 45
+    env:
+      SHELLBOUND_STORE: ${{ inputs.store_version }}
     # On the job, so skipped runs from other labels never replace a waiting upload.
     concurrency:
       group: testflight

@@ -496,6 +496,8 @@ func open_settings(version: String, options: Dictionary, act: Callable) -> void:
 		_answer("Rename the crab", act.bind("name"))]
 	if options.get("homes", false):
 		rows.append(_answer("Homes", act.bind("homes")))
+	if options.get("privacy", false):
+		rows.append(_answer("Privacy", act.bind("privacy")))
 	rows.append(_answer("Credits", act.bind("credits")))
 	rows.append(_answer("For testing", act.bind("testing")) if options.testing else _answer("Start again", act.bind("reset")))
 	_open([_side_by_side(rows, 2 if Paper.text < 1.3 else 1), _line(version, 14, Color(CREAM, 0.75))], close)
@@ -517,8 +519,8 @@ func open_note(text: String, answers: Array) -> void:
 	_open([words] + answers.map(func(a: Array) -> Control: return _answer(a[0], a[1])))
 
 
-func open_credits(done: Callable) -> void:
-	var page := Credits.new(_answer("Back", func() -> void: pass), _safe)
+func open_credits(done: Callable, pieces := []) -> void:
+	var page := Credits.new(_answer("Back", func() -> void: pass), _safe, pieces)
 	page.left.connect(func() -> void:
 		page.queue_free()
 		done.call())

@@ -1,0 +1,18 @@
+class_name Privacy
+extends RefCounted
+## The privacy page in Settings. Its words are in data/privacy.json, and only what this build can do is said: `when` names
+## the switch a paragraph belongs to, so turning friends or home copies on brings its words along. What the game does with
+## anybody's information must never change without this file, and the policy on the store page says the same.
+
+
+## `homes` is whether Settings > Homes is there.
+static func pieces(homes: bool) -> Array:
+	var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/privacy.json"))
+	var is_on := {"homes": homes, "friends": Friends.on(), "testing": ProjectSettings.get_setting("shellbound/test_version", false)}
+	var all := [["Privacy", 26], ["Last updated " + words.updated, 13]]
+	for part: Dictionary in words.parts:
+		if is_on.get(part.get("when", ""), true):
+			if part.has("title"):
+				all.append([part.title, 20])
+			all.append([part.text, 15])
+	return all

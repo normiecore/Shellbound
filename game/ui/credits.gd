@@ -1,6 +1,7 @@
 class_name Credits
 extends ColorRect
 ## Who else's work is in the game, and the notices their licences ask for. A page to scroll, with one way out.
+## Given other `pieces`, each [words, size], it shows those instead, as for the privacy page.
 
 const CREAM := Color("fdf6e6")
 const THREAD := Color("f2d28b")
@@ -11,7 +12,7 @@ var _scroll := ScrollContainer.new()
 var _back: Button
 
 
-func _init(back: Button, safe: Vector2) -> void:
+func _init(back: Button, safe: Vector2, pieces := []) -> void:
 	color = Color(Color("0d2230"), 0.97)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var edge := MarginContainer.new()
@@ -32,7 +33,7 @@ func _init(back: Button, safe: Vector2) -> void:
 	text.mouse_filter = Control.MOUSE_FILTER_PASS
 	text.add_theme_constant_override("separation", 10)
 	_scroll.add_child(text)
-	for piece: Array in _pieces():
+	for piece: Array in (pieces if not pieces.is_empty() else _pieces()):
 		text.add_child(_words(piece[0], piece[1]))
 
 

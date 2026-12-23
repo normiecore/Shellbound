@@ -8,7 +8,8 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 key="$work/AuthKey_$ASC_KEY_ID.p8"
 printf '%s\n' "$ASC_KEY_P8" > "$key"
-# testFlightInternalTestingOnly: change to false for a build that goes to outside testers or the App Store.
+# testFlightInternalTestingOnly: a build marked so can never go to outside testers or the App Store.
+if [ -n "${SHELLBOUND_STORE:-}" ]; then internal=false; else internal=true; fi
 cat > "$work/ExportOptions.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -19,7 +20,7 @@ cat > "$work/ExportOptions.plist" <<PLIST
   <key>teamID</key><string>$APPLE_TEAM_ID</string>
   <key>signingStyle</key><string>automatic</string>
   <key>manageAppVersionAndBuildNumber</key><false/>
-  <key>testFlightInternalTestingOnly</key><true/>
+  <key>testFlightInternalTestingOnly</key><$internal/>
   <key>uploadSymbols</key><true/>
 </dict>
 </plist>
