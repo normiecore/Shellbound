@@ -32,6 +32,7 @@ GROUPS = [
     ["built_day", "garden_day", "third_day", "built_night"],
     ["first_day", "cloth_day", "book_day", "card_day"],
     ["look_day", "prow_day", "home_berg_day", "beach_berg_ashore_day"],
+    ["note_day", "note_open_day", "settings_day", "settings_night"],
 ]
 SIZE = (390, 844)
 

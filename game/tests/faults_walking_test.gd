@@ -231,5 +231,5 @@ func case_nothing_beckons_with_ideas_off() -> void:
 		sim.state.steps_seen.erase(step)
 	main._approach = 20.0  # As on the first walk in to Long Sand.
 	await wait(1.0)
-	check(main.nipper.idea.id == "sky" and main.hud.dial.wants == 0.0, "and so does the sun (%s)" % main.nipper.idea.id)
+	check(main.nipper.idea.id == "sky" and main.hud.cog_wants == 0.0, "and so does the sun (%s)" % main.nipper.idea.id)
 	main._approach = 0.0

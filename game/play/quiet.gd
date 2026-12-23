@@ -116,7 +116,7 @@ func step(dt: float) -> void:
 	words_gone = move_toward(words_gone, float(_on), dt / (1.5 if _on else 0.4))
 	game.hud.set_rest(words_gone)
 	_goal_gone = move_toward(_goal_gone, float(_on or pastime), dt / 0.6)
-	game.hud._goal.self_modulate.a = 1.0 - _goal_gone  # Nothing else to do is mentioned over a small quiet thing either.
+	game.hud.goal_gone = _goal_gone  # Nothing else to do is mentioned over a small quiet thing either.
 	game.hud.hushed = hushes()
 	_eyes(dt)
 	var away: bool = _on or pastime and game.travel.untouched > 60.0
@@ -149,7 +149,7 @@ func _place() -> String:
 
 
 func _busy() -> bool:
-	return game.hud.is_open() or game.hud.cloth.open or game.hands.busy() or game.chores.busy() or game.cooking.busy() or game.crabs.busy() \
+	return game.hud.is_open() or game.hud.cloth.open or game.hud.note.open or game.hands.busy() or game.chores.busy() or game.cooking.busy() or game.crabs.busy() \
 			or game.postcards.is_open() or game.travel.busy or game.walker.is_walking() or game.stories.inside >= 0 or game.is_coming_in() \
 			or game.together.party != null or game._close_for > 0.0 or game.person.eating > 0.0
 
