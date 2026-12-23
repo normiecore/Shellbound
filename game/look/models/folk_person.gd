@@ -11,11 +11,14 @@ var habit := "":
 			habit_t = 0.0
 var habit_t := 0.0  ## Seconds since it began.
 var ease_off := 0.0  ## 1 makes everything they sway or pat smaller, for a player who asked for less movement.
-## Things they carry: {thing: joint name, at: {pose: place}, a: where that hand holds it, b: the same for the other}.
-## A place is a Transform3D on the chest at rest, or [where, Transform3D] on "head", "hand" or "ground", or null for put away.
+## Things they carry: {thing: joint name, at: {pose: place}, a: where that hand holds it, b: the same for the other,
+## free: {pose: [which hands let go of it, 0 or 1]}, stir: func(person) -> Transform3D for what it does by itself}.
+## A place is a Transform3D on the chest at rest, or [where, Transform3D] on "head", "hand_a", "hand_b", "hands" (half way
+## between them) or "ground", or null for put away.
 var keeps := []
 var outline := []  ## Of the clothes, see FolkClothes, and how deep they are for their width.
 var deep := 0.86
+var stoop := 0.0  ## How far they lean over by themselves.
 
 var _dt := 0.0
 var _place: Array[Transform3D] = []
@@ -40,6 +43,7 @@ func _do(dt: float) -> void:
 	_dt = dt
 	habit_t += dt
 	_puff = move_toward(_puff, 0.0, dt * 3.0)
+	_chest_to.x += stoop
 	if action in ["sit", "floor"] and not outline.is_empty():
 		_legs_out()
 	if action == "":
@@ -152,12 +156,17 @@ func _habit() -> void:
 		"fold": _fold(t)
 
 
-## Washing: open it out, bring the ends together, fold it over, and pat it.
+## Washing: open it out, bring the ends together, fold it over, and pat it. How far apart the hands are, from 0 to 1.
+func open_wide() -> float:
+	var k := fposmod(habit_t, 6.0)
+	return smoothstep(0.0, 0.8, k) * (1.0 - smoothstep(1.9, 2.9, k))
+
+
 func _fold(t: float) -> void:
 	var k := fposmod(t, 6.0)
-	var wide := smoothstep(0.0, 0.7, k) * (1.0 - smoothstep(1.8, 2.8, k))
+	var wide := open_wide()
 	var pat := smoothstep(4.2, 4.5, k) * absf(sin(k * 5.0)) * (1.0 - smoothstep(5.5, 5.9, k))
-	_hands(Vector3(lerpf(-0.13, -0.33, wide), lerpf(0.72, 0.94, wide), 0.38), Vector3(lerpf(0.13, 0.33, wide), lerpf(0.72, 0.94, wide) + 0.07 * pat, 0.38))
+	_hands(Vector3(lerpf(-0.15, -0.33, wide), lerpf(0.72, 0.92, wide), 0.40), Vector3(lerpf(0.15, 0.33, wide), lerpf(0.72, 0.92, wide) + 0.07 * pat, 0.40))
 	_pole_to = [Vector3(-0.9, -0.5, -0.1), Vector3(0.9, -0.5, -0.1)]
 	_nod_to.x = lerpf(0.16, 0.02, wide)
 
@@ -196,7 +205,7 @@ func _go_along() -> void:
 			where = to[0]
 			to = to[1]
 		if to is Transform3D:
-			_place[n] = to if where != _on[n] else _place[n].interpolate_with(_alive(keep.thing, to), soft)
+			_place[n] = to if where != _on[n] else _place[n].interpolate_with(to, soft)
 		_on[n] = where
 		for i in 2:
 			var grip: Variant = keep.get("ab"[i])
@@ -209,13 +218,6 @@ func _go_along() -> void:
 			if _held[i] > 0.5 and keep.has("pole_" + "ab"[i]):
 				_pole[i] = keep["pole_" + "ab"[i]]
 
-
-## What a thing does by itself while it is held. Somebody with such a thing says so in `alive`.
-var alive := {}  ## Thing to func(person, place) -> place.
-
-
-func _alive(thing: String, to: Transform3D) -> Transform3D:
-	return alive[thing].call(self, to) if alive.has(thing) else to
 
 
 ## The nearest point to this one where a hand is outside the clothes.
@@ -241,13 +243,17 @@ func _face(dt: float) -> void:
 func _bend() -> void:
 	super()
 	var chest := rig.bent(HIPS) * rig.bent(CHEST)
+	var size := Vector3(_broad, _tall, 1.0)
 	for n in keeps.size():
 		var i: int = rig.names[keeps[n].thing]
 		var to := _place[n]
+		if keeps[n].has("stir"):
+			to = to * (keeps[n].stir.call(self) as Transform3D)
 		match _on[n]:
 			"chest": to = chest * to
 			"head": to = chest * rig.bent(HEAD) * to
-			"hand": to = chest * rig.bent(FORE_B) * Transform3D(Basis.IDENTITY, WRIST * Vector3(_broad, _tall, 1.0)) * to
-			"hand_a": to = chest * rig.bent(FORE_A) * Transform3D(Basis.IDENTITY, _side(WRIST, 0) * Vector3(_broad, _tall, 1.0)) * to
+			"hand_a": to = chest * rig.bent(FORE_A) * Transform3D(Basis.IDENTITY, _side(WRIST, 0) * size) * to
+			"hand_b": to = chest * rig.bent(FORE_B) * Transform3D(Basis.IDENTITY, WRIST * size) * to
+			"hands": to = chest * Transform3D(Basis.IDENTITY, (_hand[0] + _hand[1]) * 0.5 * size) * to
 			"": to = Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), chest * Vector3(0, 0.6, 0))
 		rig.place(i, to)

@@ -128,7 +128,7 @@ func folk() -> void:
 
 ## everybody: all twelve in a row, for telling them apart.
 func everybody() -> void:
-	var all: Array = ["bartle", "nell", "ines"] + FolkModels.PLAIN.keys()
+	var all: Array = FolkModels.ALL
 	var people := []
 	for i in all.size():
 		var p := FolkModels.make(look, all[i])

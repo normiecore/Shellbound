@@ -90,6 +90,15 @@ static func short(m: MeshKit, color: Color, sides := true, under_hat := false) -
 			m.ball(Vector3(s * 0.302, 1.285, 0.050), Vector3(0.042, 0.085, 0.060), color, 6, 4)
 
 
+## To the jaw, with a fringe.
+static func bob(m: MeshKit, color: Color, under_hat := false) -> void:
+	_crown(m, Vector3(0, 1.300, -0.070), Vector3(0.348, 0.325, 0.295), color, 0.70, 14 if under_hat else 16, 6 if under_hat else 8)
+	for i in 5:
+		m.ball(Vector3((i - 2) * 0.112, 1.438 - 0.022 * absf(i - 2), 0.215 - 0.030 * absf(i - 2)), Vector3(0.084, 0.066, 0.058), color, 7, 5)
+	for s: float in [-1.0, 1.0]:
+		m.ball(Vector3(s * 0.300, 1.140, 0.0), Vector3(0.088, 0.150, 0.092), color, 8, 6)
+
+
 ## Tight curls standing up all round.
 static func curls(m: MeshKit, color: Color, high := 0.0) -> void:
 	_crown(m, Vector3(0, 1.335 + high * 0.5, -0.080), Vector3(0.370, 0.320 + high, 0.295), color, 0.72, 22, 11, 0.024)
@@ -115,6 +124,21 @@ static func ring(m: MeshKit, color: Color, fat := 0.085) -> void:
 static func drawn_back(m: MeshKit, color: Color) -> void:
 	_crown(m, Vector3(0, 1.310, -0.062), Vector3(0.342, 0.318, 0.292), func(u: float, _v: float, _p: Vector3) -> Color:
 		return color.darkened(0.07 * float(roundi(u * 18.0) % 2)), 0.72, 18, 8)
+
+
+## Two round puffs, tied up high.
+static func puffs(m: MeshKit, color: Color, ribbon: Color) -> void:
+	_crown(m, Vector3(0, 1.310, -0.062), Vector3(0.342, 0.318, 0.292), color, 0.72, 16, 8)
+	for s: float in [-1.0, 1.0]:
+		m.ball(Vector3(s * 0.285, 1.600, -0.060), 0.150, color, 11, 8, 0.10)
+		m.tube([Vector3(s * 0.185, 1.520, -0.055), Vector3(s * 0.215, 1.545, -0.056)], [0.086, 0.086], ribbon, 8, 1)
+
+
+## A full beard, from ear to ear.
+static func beard(m: MeshKit, color: Color) -> void:
+	m.ball(Vector3(0, 1.055, 0.165), Vector3(0.225, 0.150, 0.150), color, 13, 8, 0.05)
+	for s: float in [-1.0, 1.0]:
+		m.ball(Vector3(s * 0.225, 1.130, 0.120), Vector3(0.080, 0.115, 0.085), color, 8, 5)
 
 
 ## A moustache: two drops that meet under the nose.
