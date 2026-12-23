@@ -144,6 +144,10 @@ func touched_by(at: Vector2, thing := {}) -> bool:
 	return gap < 30.0
 
 
+func is_talking() -> bool:
+	return _talking > 0.0
+
+
 func head() -> Vector3:
 	return body.global_transform * Vector3(0, 0.4, 0)
 

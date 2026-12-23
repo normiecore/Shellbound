@@ -268,6 +268,7 @@ func _hold(g: Guest) -> void:
 	if does in SITS:
 		if not g.seated:
 			g.seated = true
+			g.person.low_roof = game.shore == null and game.here_home().roof_over(g.stance.at, game.here_sim())
 			g.walker.take_seat(Transform3D(Basis(Vector3.UP, g.stance.r), g.stance.at), does)
 	elif g.seated:
 		g.seated = false

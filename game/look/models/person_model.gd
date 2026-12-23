@@ -34,6 +34,7 @@ var at_rest := 0.0  ## 1 when they have sat still for a while and nobody is touc
 var cup := false  ## Holds a small cup and sips from it now and then.
 var sipping := false  ## Drinks from whatever hold_bowl() put in the hand, every few seconds.
 var sway := 0.0  ## Where a swing or a rocking chair is, from -1 at the back to 1 at the front.
+var low_roof := false  ## Sits under something. The head and the back keep still enough for any hat to clear it.
 var talking := 0.0  ## Seconds left of saying something.
 var looks := {}  ## Skin, hair and face, see HeadModels.
 var rig := Rig.new()
@@ -322,6 +323,11 @@ func step(dt: float, walking: bool) -> void:
 		_reach()
 	if _seated == "" and _work == "" or _seated in ["sit", "floor", "recline"]:
 		_drink(dt)
+	if low_roof and _seated != "":
+		_hips_to.y = minf(_hips_to.y, 0.0)
+		_lean_to = Vector3.ZERO
+		_chest_to *= Vector3(0.0, 1.0, 0.0)
+		_nod_to *= Vector3(0.0, 1.0, 0.0)
 	_ease(dt)
 	_go_along()
 	_face(dt)
@@ -845,7 +851,7 @@ func _bend() -> void:
 	rig.turn(HIPS, _lean)
 	rig.turn(CHEST, _chest + Vector3(0.006 * breath, 0, 0))
 	rig.stretch(CHEST, Vector3(1.0 + 0.004 * breath, 1.0 + 0.005 * breath, 1.0 + 0.012 * breath))
-	var tip := clampf(_gaze.y, -0.12, 0.20)  # No more than this, for the sake of hats under low roofs. The eyes do the rest.
+	var tip := 0.0 if low_roof and _seated != "" else clampf(_gaze.y, -0.12, 0.20)  # No more than this, for the sake of hats under low roofs. The eyes do the rest.
 	rig.turn(HEAD, Vector3(_nod.x + tip, _nod.y + _gaze.x, _nod.z))
 	var lag := clampf((_hips.y - _swing) * 1.6, -0.12, 0.12)
 	if _hat_off > 0.002:  # On the tummy, held with both hands.
