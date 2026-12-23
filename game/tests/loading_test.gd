@@ -9,7 +9,6 @@ var _failed := 0
 func _initialize() -> void:
 	Cover.work = Cover.WORK
 	var plain := await _start({})
-	var all := _count(plain.main)
 	check(plain.frames < 10, "without a screen nothing waits")
 	var kept: Dictionary = plain.main.sim.state.duplicate(true)
 	plain.main.queue_free()
@@ -20,12 +19,10 @@ func _initialize() -> void:
 	check(first.frames > 40, "%d frames while it is built" % first.frames)
 	check(first.moved > 0.9 and first.blinked, "the sea moves and the crab blinks")
 	check(first.held, "the game waits until all of it is there")
-	check(_count(first.main) == all, "the same home and island: %d parts, not %d" % [_count(first.main), all])
+	check(first.parts == plain.parts, "the same home and island: %d parts, not %d" % [first.parts, plain.parts])
 	check(not first.main.look.covered and first.main.can_process(), "then it goes on")
 	check(Cover._building == null, "and nothing waits any more")
-	for i in 400:
-		await process_frame
-	check(not first.main.cover.visible and first.main.cover._picture.material == null, "the picture fades and lets go of its layers")
+	check(first.main.cover._picture.material == null, "the picture fades and lets go of its layers")
 	first.main.cover.put_back()
 	first.main.cover.lift()
 	for i in 400:
@@ -51,17 +48,25 @@ func _start(home: Dictionary) -> Dictionary:
 	if not home.is_empty():
 		main.save_file.write(home)
 	root.add_child(main)
-	var out := {"main": main, "frames": 0, "moved": 0.0, "blinked": false, "held": true}
+	var out := {"main": main, "frames": 0, "moved": 0.0, "blinked": false, "held": true, "parts": 0}
 	while main.mode == main.Mode.LOADING:
 		await process_frame
 		out.frames += 1
-		if main.mode == main.Mode.LOADING and main.cover._paint:
-			out.moved = maxf(out.moved, main.cover._paint.get_shader_parameter("move"))
-			out.blinked = out.blinked or main.cover._paint.get_shader_parameter("lids") > 1.0
-			out.held = out.held and not main.can_process()
+		_look_at(main, out)
+		out.held = out.held and (main.mode != main.Mode.LOADING or main.cover._paint == null or not main.can_process())
 	for i in 3:  # What lies on the beach is put out in the first frame of play.
 		await process_frame
+	out.parts = _count(main)
+	while main.cover.visible:  # It goes on moving while it fades.
+		await process_frame
+		_look_at(main, out)
 	return out
+
+
+func _look_at(main: Node, out: Dictionary) -> void:
+	if main.cover._paint:
+		out.moved = maxf(out.moved, main.cover._paint.get_shader_parameter("move"))
+		out.blinked = out.blinked or main.cover._paint.get_shader_parameter("lids") > 1.0
 
 
 func _count(main: Node) -> int:
