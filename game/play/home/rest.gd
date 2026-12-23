@@ -178,8 +178,8 @@ func _splash(bath: Dictionary, count: int) -> void:
 	for i in count:
 		var bit := _blob()
 		var a := i * TAU / count + _time
-		var from := node.position + node.basis.orthonormalized() * Vector3(0.05 + 0.12 * cos(a), 0.72, 0.10 * sin(a))
-		var to := node.position + node.basis.orthonormalized() * Vector3(0.12 + 0.46 * cos(a), 0.66, 0.24 * sin(a))
+		var from := node.position + node.basis.orthonormalized() * Vector3(-0.05 + 0.12 * cos(a), 0.72, 0.10 * sin(a))
+		var to := node.position + node.basis.orthonormalized() * Vector3(-0.12 + 0.46 * cos(a), 0.66, 0.24 * sin(a))
 		var high := 0.34 + 0.09 * (i % 3)
 		var t := bit.create_tween()
 		t.tween_method(func(k: float) -> void:
@@ -206,7 +206,7 @@ func _steam(dt: float) -> void:
 		var t := fposmod(_time * 0.28 + i * 0.618, 1.0)
 		_puffs[i].visible = there
 		if there:
-			_puffs[i].position = node.position + node.basis.orthonormalized() * Vector3(0.30 + 0.34 * sin(i * 2.4), 0.78 + 1.0 * t, 0.22 * cos(i * 2.4)) + Vector3(0.07 * sin(t * 5.0 + i), 0, 0)
+			_puffs[i].position = node.position + node.basis.orthonormalized() * Vector3(-0.30 + 0.34 * sin(i * 2.4), 0.78 + 1.0 * t, 0.22 * cos(i * 2.4)) + Vector3(0.07 * sin(t * 5.0 + i), 0, 0)
 			_puffs[i].scale = Vector3.ONE * maxf(0.01, sin(t * PI) * (0.45 + 0.35 * t))
 	if not there:
 		_bath = -1

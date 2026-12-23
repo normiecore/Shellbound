@@ -237,8 +237,8 @@ static func _harbour(m: MeshKit, lit: bool) -> void:
 		var x := s * 0.315
 		m.stick(Vector3(x, 1.85, 0), Vector3(x, 1.77, 0), 0.014, HomeKit.IRON, 5)
 		HomeKit.turned(m, Vector3(x, 1.69, 0), [[0.0, 0.0], [0.0, 0.135], [0.025, 0.14], [0.07, 0.07], [0.105, 0.03], [0.11, 0.0]], HomeKit.BRASS, 12)
-		m.glow = (0.24 if s < 0.0 else -0.16) if lit else 0.0
-		var glass := Color("e3200f") if s < 0.0 else Color("0fae4a")
+		m.glow = (-2.9 if s < 0.0 else -0.13) if lit else 0.0
+		var glass := Color("ff2a16") if s < 0.0 else Color("0fae4a")
 		HomeKit.turned(m, Vector3(x, 1.45, 0), [[0.0, 0.075], [0.03, 0.115], [0.12, 0.130], [0.21, 0.115], [0.245, 0.09]], glass if lit else glass.darkened(0.25), 14)
 		m.glow = 0.0
 		HomeKit.turned(m, Vector3(x, 1.41, 0), [[0.0, 0.0], [0.0, 0.06], [0.02, 0.095], [0.05, 0.095], [0.055, 0.0]], HomeKit.BRASS, 12)
@@ -269,7 +269,7 @@ static func _bowl(m: MeshKit, lit: bool) -> void:
 		return Color("4a4344") if v > 0.72 else grey, 22)
 	for i in 14:  # A line of dimples somebody pressed round it.
 		var a := i * TAU / 14.0
-		m.ball(Vector3(cos(a) * 0.435, 0.335, sin(a) * 0.435), Vector3(0.028, 0.028, 0.028), Color("d9d2c2"), 5, 4)
+		m.ball(Vector3(cos(a) * 0.435, 0.335, sin(a) * 0.435), Vector3(0.028, 0.028, 0.028), Color("d9d2c2"), 5, 3)
 	m.part(3, "lay")
 	for i in 5:  # Split logs leaning on one another.
 		var a := i * TAU / 5.0 + 0.3
