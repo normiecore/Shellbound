@@ -1,0 +1,97 @@
+class_name SpacePlay
+extends Node
+## What stands in the way of something large shivers as that is held over it, and hops aside when it is let go. The rules
+## are in core/make_space.gd.
+
+const LAST := 1.4  ## Metres. A clear place this much further away is still the better one.
+
+var game: Node
+var _aside := {}  ## Tiles where something would have to make way.
+var _over: Variant = null
+
+
+func _init(main: Node) -> void:
+	game = main
+
+
+## Adds the places that would only do if something made way.
+func begin(job: Dictionary) -> void:
+	_aside = {}
+	_over = null
+	if job.plant or job.how not in ["made", "stored"]:
+		return
+	var sim: Sim = game.sim
+	if not job.fits.is_empty() and not MakeSpace.is_large(sim, job.id):
+		return
+	for level: String in sim.state.home.terraces:
+		var r: Rect2i = Content.TERRACE_RECTS.get(level, Rect2i())
+		for x in range(r.position.x, r.end.x):
+			for y in range(r.position.y, r.end.y):
+				var t := Vector2i(x, y)
+				if t not in job.fits and MakeSpace.would_fit(sim, job.id, t, job.turn):
+					job.fits.append(t)
+					_aside[t] = true
+
+
+func cost(_job: Dictionary, tile: Vector2i) -> float:
+	return LAST if _aside.has(tile) else 0.0
+
+
+func over(job: Dictionary) -> void:
+	if job.tile == _over:
+		return
+	_over = job.tile
+	if _over == null or job.stow or not _aside.has(_over):
+		return
+	for thing: Dictionary in MakeSpace.in_the_way(game.sim, job.id, _over, job.turn):
+		game.home.pop(int(thing.uid), 0.09, false)
+
+
+## Before it is set down. Returns what `shuffle` needs afterwards, or {}.
+func clear(job: Dictionary) -> Dictionary:
+	if not _aside.has(job.tile) or job.how not in ["made", "stored"]:
+		return {}
+	var was := {}
+	for uid: int in game.home.things:
+		was[uid] = game.home.things[uid].position
+	for thing: Dictionary in MakeSpace.in_the_way(game.sim, job.id, job.tile, job.turn):
+		game.chores.finish_now(int(thing.uid))
+		if not thing.has("stage"):
+			game.furniture.put_away(thing)
+	var out := MakeSpace.clear(game.sim, job.id, job.tile, job.turn, game.clock.now())
+	out.was = was
+	return out
+
+
+## Everything hops from where it stood to where it stands now.
+func shuffle(done: Dictionary) -> void:
+	_aside = {}
+	if done.is_empty():
+		return
+	var late := 0.0
+	for uid: int in done.was:
+		if not game.home.things.has(uid):
+			continue
+		var node: Node3D = game.home.things[uid]
+		var to := node.position
+		var from: Vector3 = done.was[uid]
+		if from.distance_to(to) < 0.01:
+			continue
+		var t: Tween = game.home.move(uid)
+		node.position = from
+		t.tween_interval(late)
+		t.tween_method(func(k: float) -> void: node.position = from.lerp(to, k) + Vector3(0, sin(k * PI) * 0.55, 0), 0.0, 1.0, 0.38).set_trans(Tween.TRANS_SINE)
+		late += 0.05
+	if not done.stowed.is_empty():
+		game.hud.bump()
+		var names := []
+		for id: String in done.stowed:
+			var called: String = game.content.name_of(id).to_lower()
+			if called not in names:
+				names.append(called)
+		var said: String = names[0]
+		if names.size() == 2:
+			said = "%s and %s" % names
+		elif names.size() > 2:
+			said = "%s and %d more" % [names[0], done.stowed.size() - 1]
+		game.hud.say(game.words.space.stowed % said, 5.0)

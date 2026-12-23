@@ -461,7 +461,7 @@ func make_one() -> void:
 		check(sim.state.home.items.size() == count and sim.state.bag.materials == before, "with no room for the %s, the materials are kept" % wanted)
 		return
 	await set_down(Vector2(180, 470))
-	check(sim.state.home.items.size() == count + 1, "%s is placed" % wanted)
+	check(sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == wanted), "%s is placed" % wanted)  # Others may have gone into the satchel to make way.
 	await put_together(sim.state.home.items[-1], wanted)
 	await picture("placed_" + wanted)
 	if sim.state.home.items.size() == count + 1:

@@ -1,0 +1,151 @@
+class_name MakeSpace
+extends RefCounted
+## Room in a full garden. A plant can be lifted into the satchel, pot of earth and all, and set down again exactly as it
+## was. When something large is set down where things already stand, they shuffle aside to the nearest place that will
+## have them, and whatever has nowhere to go waits in the satchel. Nothing is ever lost.
+
+const LARGE := 6  ## Tiles. Anything at least this large may be set down on top of what is there. Smaller things have to be out of room first.
+const WAITS := ["stage_ready_utc", "gift_ready_utc"]
+
+
+static func ensure(sim: Sim) -> void:
+	if not sim.state.bag.get("potted") is Array:
+		sim.state.bag.potted = []
+
+
+# --- Plants in the satchel ----------------------------------------------------------------------------------------
+
+
+## Whatever it was waiting for waits with it, so no time in the satchel counts for or against it.
+static func lift_out(sim: Sim, plant: Dictionary, now: float) -> void:
+	sim.state.home.plants.erase(plant)
+	var kept := plant.duplicate()
+	for key: String in ["uid", "tile"]:
+		kept.erase(key)
+	for key: String in WAITS:
+		if kept.get(key) != null:
+			kept[key] = roundf(maxf(0.0, float(kept[key]) - now))  # Whole seconds, as they are saved.
+	sim.state.bag.potted.append(kept)
+	sim.dirty = true
+
+
+## The most grown of a kind comes out first.
+static func next_potted(sim: Sim, id: String) -> Dictionary:
+	var best := {}
+	for plant: Dictionary in sim.state.bag.potted:
+		if plant.id == id and (best.is_empty() or int(plant.stage) > int(best.stage)):
+			best = plant
+	return best
+
+
+static func potted(sim: Sim, id: String) -> int:
+	return sim.state.bag.potted.filter(func(p: Dictionary) -> bool: return p.id == id).size()
+
+
+static func set_down(sim: Sim, id: String, tile: Vector2i, now: float) -> Dictionary:
+	var plant := next_potted(sim, id)
+	if plant.is_empty() or not sim.can_plant(tile):
+		return {}
+	sim.state.bag.potted.erase(plant)
+	for key: String in WAITS:
+		if plant.get(key) != null:
+			plant[key] = now + float(plant[key])
+	plant.merge({"uid": sim._uid(), "tile": [tile.x, tile.y]})
+	sim.state.home.plants.append(plant)
+	sim.dirty = true
+	return plant
+
+
+# --- Shuffling aside ----------------------------------------------------------------------------------------------
+
+
+static func is_large(sim: Sim, id: String) -> bool:
+	return _tiles(sim, id) >= LARGE
+
+
+static func _tiles(sim: Sim, id: String) -> int:
+	var size := sim.content.size_of(id, 0)
+	return size.x * size.y
+
+
+## Whether it could go here if what stands here made way. Things being built, and presents not yet opened, stay put.
+static func would_fit(sim: Sim, id: String, tile: Vector2i, turn: int) -> bool:
+	if sim.content.is_ground(id) or _tiles(sim, id) < 2:
+		return false
+	var level := sim.terrace_of(tile)
+	for cell: Vector2i in sim.cells(id, tile, turn):
+		if level == "" or sim.terrace_of(cell) != level:
+			return false
+		var there := sim.item_at(cell)
+		if not there.is_empty() and (Sites.is_site(there.id) or there.id in [Friends.PARCEL, Bond.SHELL] or is_large(sim, there.id)):
+			return false
+	return true
+
+
+## What would have to make way, things first and then the plants that stand in the ground.
+static func in_the_way(sim: Sim, id: String, tile: Vector2i, turn: int) -> Array:
+	var out := []
+	var cells := sim.cells(id, tile, turn)
+	var held := []
+	for cell: Vector2i in cells:
+		var there := sim.item_at(cell)
+		if not there.is_empty() and not there in out:
+			out.append(there)
+			if sim.content.is_planter(there.id):
+				held.append_array(sim.cells(there.id, Sim.tile_of(there), int(there.turn)))
+	for cell: Vector2i in cells:
+		var plant := sim.plant_at(cell)
+		if not plant.is_empty() and cell not in held:
+			out.append(plant)
+	return out
+
+
+## Clears the ground for it. Returns {moved: [uid], stowed: [id]}.
+static func clear(sim: Sim, id: String, tile: Vector2i, turn: int, now: float) -> Dictionary:
+	var out := {"moved": [], "stowed": []}
+	if not would_fit(sim, id, tile, turn):
+		return out
+	var cells := sim.cells(id, tile, turn)
+	for thing: Dictionary in in_the_way(sim, id, tile, turn):
+		var plant := thing.has("stage")
+		var to: Variant = _nearest(sim, thing, cells)
+		if to != null and sim.move_thing(thing, to, 0 if plant else int(thing.turn)):
+			out.moved.append(int(thing.uid))
+			continue
+		out.stowed.append(thing.id)
+		if plant:
+			lift_out(sim, thing, now)
+			continue
+		if sim.content.is_planter(thing.id):  # A pot goes away without its plant.
+			for cell: Vector2i in sim.cells(thing.id, Sim.tile_of(thing), int(thing.turn)):
+				var held := sim.plant_at(cell)
+				if not held.is_empty():
+					out.stowed.append(held.id)
+					lift_out(sim, held, now)
+		sim.put_away(thing)
+	return out
+
+
+static func _nearest(sim: Sim, thing: Dictionary, but_not: Array[Vector2i]) -> Variant:
+	var from := Sim.tile_of(thing)
+	var plant := thing.has("stage")
+	var turn := 0 if plant else int(thing.turn)
+	var best: Variant = null
+	var gap := INF
+	for level: String in sim.state.home.terraces:
+		var r: Rect2i = Content.TERRACE_RECTS.get(level, Rect2i())
+		for x in range(r.position.x, r.end.x):
+			for y in range(r.position.y, r.end.y):
+				var to := Vector2i(x, y)
+				var far := Vector2(to - from).length() + (0.0 if level == sim.terrace_of(from) else 3.0)
+				if far >= gap:
+					continue
+				var on: Array[Vector2i] = [to]
+				if not plant:
+					on = sim.cells(thing.id, to, turn)
+				if on.any(func(c: Vector2i) -> bool: return c in but_not):
+					continue
+				if sim.can_plant(to, int(thing.uid)) if plant else sim.can_place(thing.id, to, turn, int(thing.uid)):
+					gap = far
+					best = to
+	return best
