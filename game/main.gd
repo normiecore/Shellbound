@@ -1419,9 +1419,9 @@ func _on_settings(what: String) -> void:
 		"homes":
 			backup.open_page()
 		"credits", "privacy":
-			look.stage.render_target_update_mode = SubViewport.UPDATE_DISABLED  # The page covers the world, so it rests.
+			look.covered = true  # The page covers the world, so it rests.
 			hud.open_credits(func() -> void:
-				look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+				look.covered = false
 				open_settings(), Privacy.pieces(backup.can()) if what == "privacy" else [])
 		"testing":
 			open_testing()
