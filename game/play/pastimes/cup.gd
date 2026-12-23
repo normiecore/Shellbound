@@ -1,0 +1,792 @@
+extends Pastime
+## A cup of sea. A teacup hangs from a bent rod at the open side of the garden. Let it down, leave it there for as long
+## as you like, draw it up, and somebody has got in. Look for a while, tip it back. Who it can be is in cup_scenes.gd.
+## Only this is kept: who was seen lately, where the cup is and what is in it.
+
+const FOOT := Vector3(-3.55, 9.66, 2.2)  ## Of the rod, in the home. Where the legs leave the most room, see _aside().
+const SEAT := Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-3.52, 9.40, 1.30))  ## On the edge of the grass, legs over the sea.
+const ASIDE := 0.88  ## The rod is swung round to the front while nobody is at it, where it can be seen from the garden.
+const HANGS := 9.62  ## Height of the cup's foot when it is drawn up.
+const AFLOAT := -0.13  ## The same in the water, in the world.
+const FASTEST := 0.30  ## Of the whole way, each second.
+const PULL := 330.0  ## Points a thumb slides for the whole way down.
+const HELLO := 60.0  ## After this long the first touch only says hello.
+const NIPPER := "There's a cup on a string at the edge, out over the sea. Same set as my hat. Let it down some time. Somebody always gets in."
+const FIRST := "Let it down as far as it goes. The sea does the rest."
+
+enum { ROD, SETTING, OPEN, TIPPING }  ## On its string, on its way to the stone, standing there to be looked into, being tipped.
+
+var stage := ROD
+var low := 0.0  ## How far down it is, 0 to 1.
+var goal := 0.0
+var now := 0.0
+var water := ShaderMaterial.new()
+var dim := 0.0  ## The light here goes down for a moment.
+var scene: CupScenes.Tiny
+var inside := ""  ## Which one it is, or "" for an empty cup.
+var _root: Node3D
+var _cup := Node3D.new()
+var _in := Node3D.new()  ## The middle of its water, and everything in it.
+var _rod: Node3D
+var _string: Node3D
+var _sling: Node3D
+var _rings: MeshInstance3D
+var _pour: MeshInstance3D
+var _drops := MultiMeshInstance3D.new()
+var _falling: Array = []  ## [where, how fast] of each drop.
+var _drip := 0.0
+var _speed := 0.0
+var _turning := 0.0
+var _t := 0.0  ## Seconds into setting down or tipping.
+var _was_in := false  ## Whether it was in the water a moment ago.
+var _filled := false
+var _splash := 9.0
+var _swing := Vector3.ZERO  ## How far it hangs out of true, and how fast that changes.
+var _swinging := Vector3.ZERO
+var _tip_was := Vector3.INF
+var _aside_now := Vector3.ZERO
+var _from := Transform3D.IDENTITY
+var _look := Vector3.INF  ## What the view looks at, in the home.
+var _idle := 0.0
+var _pressed_at := Vector2.ZERO
+var _slid := 0.0
+var _down := 0.0
+var _held := false
+var _low_was := 0.0
+var _stirs := false
+var _ignore := false
+var _marks: Array[Vector4] = []
+var _trail: Array[Vector4] = []
+var _still_for := -1.0
+
+
+# --- Making it --------------------------------------------------------------------------------------------------------
+
+
+func build() -> void:
+	water.shader = load("res://look/shaders/cup_water.gdshader")
+	water.set_shader_parameter("brush", game.look.brush)
+
+
+func begin() -> void:
+	if not is_instance_valid(_root):
+		_make()
+	_root.visible = _is_here()
+	var had: Dictionary = kept()
+	stage = ROD
+	_clear()
+	var at: String = str(had.get("at", "rod"))
+	var id: String = str(had.get("scene", ""))
+	goal = 1.0 if at == "water" else 0.0
+	low = goal
+	_was_in = low > 0.5
+	_filled = _was_in
+	if CupScenes.ALL.has(id) and at != "water":
+		inside = id
+		if at == "stone":
+			stage = OPEN
+			_cup.transform = _standing()
+	_show_scene(false)
+	_speed = 0.0
+	_rod.rotation.y = ASIDE if stage == ROD and low == 0.0 else 0.0
+	_tip_was = Vector3.INF
+	_place(0.0)
+
+
+func _is_here() -> bool:
+	return int(game.sim.state.visit.number) >= 2
+
+
+func _make() -> void:
+	_root = Node3D.new()
+	game.home.add_child(_root)
+	_rod = Node3D.new()
+	_rod.position = FOOT
+	_root.add_child(_rod)
+	game.look.put_mesh(CupModels.rod(CupModels.LINE), _rod)
+	game.look.put_mesh(CupModels.ledge(CupModels.STAND), _root, FOOT)
+	_string = game.look.put_mesh(CupModels.string(), _root)
+	_sling = game.look.put_mesh(CupModels.sling(), _root)
+	_sling.scale = Vector3.ONE * CupModels.SMALL
+	_cup = Node3D.new()
+	_cup.scale = Vector3.ONE * CupModels.SMALL
+	_root.add_child(_cup)
+	game.look.put_mesh(CupModels.cup(), _cup)
+	_in = Node3D.new()
+	_in.position.y = CupModels.WATER
+	_cup.add_child(_in)
+	var top := MeshInstance3D.new()
+	top.mesh = CupModels.surface()
+	top.material_override = water
+	top.scale = Vector3.ONE / CupModels.SMALL
+	top.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	top.extra_cull_margin = 0.1
+	_in.add_child(top)
+	_rings = MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE * 3.2
+	_rings.mesh = plane
+	var paint := ShaderMaterial.new()
+	paint.shader = load("res://look/shaders/cup_rings.gdshader")
+	_rings.material_override = paint
+	_rings.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_root.add_child(_rings)
+	_pour = game.look.put_mesh(CupModels.pour(), _root, Vector3.ZERO, false)
+	_pour.visible = false
+	_drops = MultiMeshInstance3D.new()
+	_drops.multimesh = MultiMesh.new()
+	_drops.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	_drops.multimesh.mesh = CupModels.drop()
+	_drops.multimesh.instance_count = 14
+	_drops.material_override = game.look.paint
+	_drops.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_drops.custom_aabb = AABB(Vector3(-9, -3, -1), Vector3(8, 16, 7))
+	_drops.visible = false
+	_root.add_child(_drops)
+	_falling.clear()
+
+
+## The paint of everything else, except that a second colour can spread over it from one spot: that of the cup.
+func octopus_skin() -> ShaderMaterial:
+	var skin: ShaderMaterial = game.look.paint.duplicate()
+	var other := Shader.new()
+	other.code = game.look.paint.shader.code.replace("uniform float bend = 0.0;", "uniform vec3 spot = vec3(0.0);\nuniform float reach = 0.0;\nuniform vec3 own = vec3(0.8, 0.3, 0.2);\nuniform float bend = 0.0;").replace("	base = albedo_;", """
+	vec3 mine = mix(lin(own), lin(vec3(0.98, 0.76, 0.52)), smoothstep(0.62, 0.72, sin(object_pos.x * 17.0) * sin(object_pos.y * 15.0 + 1.0) * sin(object_pos.z * 16.0 + 0.5) * 2.4) * 0.8);
+	float wave = 0.20 + 0.035 * sin(atan(object_pos.z, object_pos.x) * 7.0);
+	vec3 cups = mix(lin(vec3(1.0, 0.945, 0.84)), lin(vec3(0.42, 0.66, 0.70)), smoothstep(wave - 0.012, wave + 0.012, object_pos.y));
+	cups = mix(cups, lin(vec3(0.85, 0.41, 0.29)), smoothstep(0.026, 0.016, abs(object_pos.y - wave - 0.065)));
+	float edge = distance(object_pos, spot) + 0.05 * sin(object_pos.x * 21.0 + object_pos.z * 17.0);
+	base = mix(mine, cups, smoothstep(reach, reach - 0.05, edge) * step(0.001, reach));""")
+	skin.shader = other
+	return skin
+
+
+# --- What is in it ----------------------------------------------------------------------------------------------------
+
+
+func _place_name() -> String:
+	return "sea" if game.crab_is_moving() else str(game.sim.state.crab.place)
+
+
+## The sea has filled it. Who got in is only settled now.
+func _fill() -> void:
+	var seen: Array = kept().get_or_add("seen", [])
+	inside = CupScenes.choose(_place_name(), game.light_now(), seen)
+	seen.append(inside)
+	_note_down()
+
+
+func _clear() -> void:
+	if is_instance_valid(scene):
+		scene.queue_free()
+	scene = null
+	inside = ""
+	dim = 0.0
+
+
+## The little life is only made and moved while somebody is looking at it.
+func _show_scene(on: bool) -> void:
+	_in.visible = inside != ""
+	if not on or inside == "":
+		if is_instance_valid(scene):
+			scene.queue_free()
+		scene = null
+		water.set_shader_parameter("cover", 1.0)
+		for off: String in ["sky", "moon", "sparks", "storm", "broken"]:
+			water.set_shader_parameter(off, 0.0)
+		water.set_shader_parameter("lamp", Vector3.ZERO)
+		return
+	if is_instance_valid(scene):
+		return
+	_marks.clear()
+	_trail.clear()
+	scene = CupScenes.make(inside, self)
+	_in.add_child(scene)
+
+
+func _note_down() -> void:
+	var had := kept()
+	had.at = "stone" if stage in [OPEN, SETTING] else ("water" if goal > 0.5 else "rod")
+	had.scene = inside
+	game.sim.dirty = true
+
+
+# --- For whoever lives in it ------------------------------------------------------------------------------------------
+
+
+func ring(at: Vector3, strength := 1.0) -> void:
+	_marks.push_front(Vector4(at.x * CupModels.SMALL, at.z * CupModels.SMALL, 0.0, strength))
+	if _marks.size() > 6:
+		_marks.resize(6)
+
+
+func stir(at: Vector3) -> void:
+	var p := Vector2(at.x, at.z) * CupModels.SMALL
+	if _trail.is_empty() or Vector2(_trail[0].x, _trail[0].y).distance_to(p) > 0.022 or _trail[0].z > 0.25:
+		_trail.push_front(Vector4(p.x, p.y, 0.0, 1.0))
+		if _trail.size() > 12:
+			_trail.resize(12)
+
+
+func wet(loud: float, pitch := 1.0) -> void:
+	if game.sound._files.has("plop"):
+		sound("plop", loud, pitch)
+	else:
+		game.sound.effect("water", pitch * 1.15, loud * 0.7)
+
+
+func note(semitones: int, loud: float) -> void:
+	game.sound.effect("note", pow(2.0, (semitones - 12) / 12.0), loud)
+
+
+## Where the player's own eyes are, seen from in there.
+func eye() -> Vector3:
+	return (_in.global_transform.affine_inverse() * game.view.global_position).limit_length(20.0)
+
+
+# --- Beginning and ending ---------------------------------------------------------------------------------------------
+
+
+func tap_home(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
+	if not _is_here() or not is_instance_valid(_root) or gap_to(at) > 1.0:
+		return false
+	start()
+	return true
+
+
+## How far a touch is from the rod, the string or the cup. 1 is as far as a touch still counts.
+func gap_to(at: Vector2) -> float:
+	var best := INF
+	var points := []
+	for p: Vector3 in CupModels.LINE.slice(1):
+		points.append([_rod.global_transform * p, 24.0])
+	points.append([_sling.global_transform * Vector3(0, CupModels.KNOT, 0), 26.0])
+	points.append([_cup.global_transform * Vector3(0, 2.0, 0), 40.0])
+	for i in points.size():
+		if game.view.is_position_behind(points[i][0]):
+			return INF
+		points[i][0] = game.view.unproject_position(points[i][0])
+		best = minf(best, at.distance_to(points[i][0]) / points[i][1])
+		if i > 0 and not (stage == OPEN and i == points.size() - 1):
+			best = minf(best, at.distance_to(Geometry2D.get_closest_point_to_segment(at, points[i - 1][0], points[i][0])) / points[i][1])
+	return best
+
+
+func idea() -> Dictionary:
+	if not _is_here() or not is_instance_valid(_root) or inside != "":
+		return {}
+	return {"say": NIPPER, "at": _cup.global_position}
+
+
+func began() -> void:
+	_idle = 0.0
+	_held = false
+	_look = game.home.to_local(game.view._focus)
+	game.sound.effect("tap", 0.8, 0.5)
+	_sit()
+	if stage == OPEN:
+		_show_scene(true)
+		_look_in()
+	else:
+		_look_out()
+	if not kept().has("told"):
+		kept().told = true
+		say(FIRST, 5.0)
+
+
+## Beside the rod, on the edge of the grass, with their legs over the sea.
+func _sit() -> void:
+	var here: Vector2i = game.walker.tile
+	var tile: Vector2i = game.free_tile_near(Vector2i(0, 3))
+	for y: int in [3, 2, 4, 1, 5]:
+		if game.open_at_home(Vector2i(0, y)):
+			tile = Vector2i(0, y)
+			break
+	if here == tile and game.walker.is_seated() and game.person.position.distance_to(SEAT.origin) < 0.1:
+		return
+	game.walker.go([tile] as Array[Vector2i], false, func() -> void:
+		if on:
+			game.walker.take_seat(SEAT, "sit"))
+
+
+func ended() -> void:
+	dim = 0.0
+	_held = false
+	_let_go_of_water()
+	if stage == TIPPING:
+		_empty()
+	elif stage == SETTING:
+		stage = OPEN
+		_cup.transform = _standing()
+	elif stage == ROD:
+		goal = roundf(goal)
+	_show_scene(false)
+	_note_down()
+	if game.walker.is_walking() or game.walker.is_seated():
+		game.walker.stop()
+
+
+## Rod, cup and sea, from in front and outside. The view goes down with the cup and comes up with it.
+func _look_out() -> void:
+	look_from = {"at": _look_point, "yaw": -0.80, "pitch": 0.20, "distance": 7.6, "fov": 50.0, "lift": 0.0}
+
+
+## Down into the cup at a slant, with the garden or the sea behind it, whichever is there.
+func _look_in() -> void:
+	look_from = {"at": _look_point, "yaw": -0.42, "pitch": 0.98, "distance": 1.95, "fov": 36.0, "lift": 0.0}
+
+
+func _look_wants() -> Vector3:
+	if stage in [OPEN, SETTING]:
+		return _standing().origin + Vector3(0, 0.20, 0)
+	var up := FOOT + Vector3(-1.75, 0.55, -0.2)
+	var here := _cup.position + Vector3(0.35, 0.75, 0)
+	return up.lerp(here, smoothstep(0.02, 0.35, low))
+
+
+## It moves with the home, so nothing in the cup trembles when the crab walks.
+func _look_point() -> Vector3:
+	var at: Vector3 = game.home.to_global(_look)
+	game.view._focus = at
+	return at
+
+
+# --- Every frame ------------------------------------------------------------------------------------------------------
+
+
+func step(dt: float) -> void:
+	if not is_instance_valid(_root):
+		return
+	if not _root.visible:
+		if _is_here():
+			_root.visible = true
+		return
+	now += dt
+	if not on and game.shore and stage == ROD and low == goal:
+		return
+	var turned := 0.0 if on or stage != ROD or low > 0.0 or goal > 0.0 else ASIDE
+	if game.view.still:
+		_rod.rotation.y = turned
+	else:
+		_turning = lerpf(_turning, clampf((turned - _rod.rotation.y) * 2.6, -0.9, 0.9), 1.0 - exp(-dt * 4.0))
+		_rod.rotation.y += _turning * dt
+	_idle += dt
+	match stage:
+		ROD: _move(dt)
+		SETTING: _set_down(dt)
+		TIPPING: _tip(dt)
+	_place(dt)
+	_fall(dt)
+	if not on:
+		return
+	if game.view.pace < 1.5:
+		game.view.pace = 1.5
+	_look = _look.lerp(_look_wants(), 1.0 - exp(-dt * (3.0 if stage != SETTING else 2.2)))
+	if game.walker.is_seated():
+		game.person.look_at_point(_cup.global_position + Vector3(0, 0.2, 0), 0.5)
+	if stage in [SETTING, OPEN]:
+		_live(dt)
+	game.view.veil = maxf(game.view.veil, dim)
+
+
+## Up and down on its string, with some weight to it.
+func _move(dt: float) -> void:
+	if absf(_rod.rotation.y) > 0.25 and not game.view.still:  # Not before the rod is out over open water.
+		return
+	if low == goal and _speed == 0.0:
+		if low == 0.0 and inside != "" and on and not _held:
+			_set_out()
+		return
+	if game.view.still and not _held:  # There behind a blink, and never seen to fly.
+		if _still_for < 0.0:
+			_still_for = 0.0
+			if on:
+				game.view.blink()
+		_still_for += dt
+		if _still_for < 0.24:
+			return
+		_still_for = -1.0
+		low = goal
+		_speed = 0.0
+	else:
+		var way := goal - low
+		var want := clampf(way * (9.0 if _held else 1.9), -FASTEST * (3.0 if _held else 1.0), FASTEST * (3.0 if _held else 1.0))
+		_speed = lerpf(_speed, want, 1.0 - exp(-dt * (12.0 if _held else 3.2)))
+		low = clampf(low + _speed * dt, 0.0, 1.0)
+		if absf(goal - low) < 0.0015 and absf(_speed) < 0.02:
+			low = goal
+			_speed = 0.0
+	var is_in := low > 0.972
+	if is_in and not _was_in:
+		_was_in = true
+		_filled = true
+		_splash = 0.0
+		_swinging += Vector3(0.10, 0, 0.16)
+		wet(0.8, 0.85)
+	elif _was_in and low < 0.955:
+		_was_in = false
+		if _filled:
+			_filled = false
+			_fill()
+			_show_scene(false)
+			_drip = 3.2
+			_splash = 0.0
+			wet(0.6, 1.1)
+
+
+func _set_out() -> void:
+	stage = SETTING
+	_t = 0.0
+	_from = _cup.transform
+	_show_scene(true)
+	_look_in()
+	_note_down()
+
+
+## Where the cup stands to be looked into. Its handle is towards the garden.
+func _standing() -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, 0.62).scaled(Vector3.ONE * CupModels.SMALL), FOOT + CupModels.STAND + Vector3(0, 0.004, 0))
+
+
+func _set_down(dt: float) -> void:
+	_t += dt if not game.view.still else 9.0
+	var k := smoothstep(0.0, 1.0, clampf(_t / 1.7, 0.0, 1.0))
+	var to := _standing()
+	var at := _from.origin.lerp(to.origin, k) + Vector3(-0.15 * sin(k * PI), 0.42 * sin(k * PI) * (1.0 - 0.4 * k), 0.25 * sin(k * PI))
+	var turned := Quaternion(_from.basis.orthonormalized()).slerp(Quaternion(to.basis.orthonormalized()), k) * Quaternion(Vector3.FORWARD, 0.10 * sin(k * TAU))
+	_cup.transform = Transform3D(Basis(turned).scaled(Vector3.ONE * CupModels.SMALL), at)
+	if _t >= 1.7:
+		stage = OPEN
+		_cup.transform = to
+		game.sound.effect("clay", 0.9, 0.7)
+		ring(Vector3.ZERO, 0.6)
+		_note_down()
+
+
+func tip() -> void:
+	if stage != OPEN:
+		return
+	_let_go_of_water()
+	stage = TIPPING
+	_t = 0.0
+	_from = _cup.transform
+	dim = 0.0
+	_splash = 9.0
+	_look_out()
+	_note_down()
+
+
+## Out over the edge, over on its side, and back to its string.
+func _tip(dt: float) -> void:
+	var before := _t
+	_t += dt
+	if game.view.still:
+		_empty()
+		wet(0.5, 1.0)
+		return
+	var out := FOOT + Vector3(-1.15, 0.62, 0.55)
+	var home := _hangs_at()
+	var a := smoothstep(0.0, 0.85, _t)
+	var over := smoothstep(0.55, 1.25, _t) * smoothstep(2.55, 1.85, _t)
+	var b := smoothstep(2.0, 3.3, _t)
+	var at := _from.origin.lerp(out, a).lerp(home.origin, b) + Vector3(0, 0.25 * sin(a * PI) + 0.2 * sin(b * PI), 0)
+	var turned := Quaternion(_from.basis.orthonormalized()).slerp(Quaternion(home.basis.orthonormalized()), b)
+	_cup.transform = Transform3D(Basis(Quaternion(Vector3.BACK, 2.05 * over) * turned).scaled(Vector3.ONE * CupModels.SMALL), at)
+	# What was in it goes with the water.
+	var run := clampf((_t - 0.98) / 0.95, 0.0, 1.0)
+	if _t > 0.98 and before <= 0.98:
+		wet(0.7, 0.8)
+	if run > 0.0 and _in.visible:
+		_in.position = Vector3(0, CupModels.WATER + run * 9.0, 0)
+		_in.scale = Vector3.ONE * maxf(0.02, 1.0 - run * 2.4)
+		if run > 0.4:
+			_show_nobody()
+	_pour.visible = run > 0.0 and run < 1.0
+	if _pour.visible:
+		var lip := _cup.transform * Vector3(0, 3.0, 0) + Vector3(-0.10, -0.12, 0)
+		var fallen := maxf(0.0, run - 0.45) / 0.55
+		_pour.position = lip + Vector3(-0.35 * fallen, -5.5 * fallen * fallen, 0)
+		_pour.scale = Vector3(1.0, 0.15 + 2.1 * smoothstep(0.0, 0.6, run), 1.0) * (1.0 - 0.5 * fallen)
+		_pour.rotation.z = -0.22 * (1.0 - run)
+		_drip -= dt
+		if _drip <= 0.0:
+			_drip = 0.05
+			_drop(lip + Vector3(randf_range(-0.12, 0.05), -0.1, randf_range(-0.12, 0.12)), Vector3(randf_range(-0.7, -0.1), 0, randf_range(-0.3, 0.3)))
+	if _t > 2.3 and before <= 2.3:
+		wet(0.35, 1.3)
+	if _t >= 3.3:
+		game.sound.effect("clay", 1.25, 0.35)
+		_empty()
+
+
+func _show_nobody() -> void:
+	_in.visible = false
+	if is_instance_valid(scene):
+		scene.visible = false
+
+
+func _empty() -> void:
+	_clear()
+	stage = ROD
+	low = 0.0
+	goal = 0.0
+	_speed = 0.0
+	_was_in = false
+	_filled = false
+	_drip = 0.0
+	_pour.visible = false
+	_in.position = Vector3(0, CupModels.WATER, 0)
+	_in.scale = Vector3.ONE
+	_in.visible = false
+	if on:
+		_look_out()
+	_note_down()
+
+
+# --- Where everything is ----------------------------------------------------------------------------------------------
+
+
+func _tip_of_rod() -> Vector3:
+	return _rod.transform * (CupModels.LINE[-1] as Vector3)
+
+
+## On its string, wherever that is just now.
+func _hangs_at() -> Transform3D:
+	var tip_at := _tip_of_rod()
+	var out: Transform3D = game.home.global_transform
+	var under := out * Vector3(tip_at.x, 0.0, tip_at.z)
+	var bob := 0.028 * sin(now * 1.45) + 0.014 * sin(now * 2.3 + 1.0)
+	under.y = AFLOAT + bob
+	var sea := out.affine_inverse() * under
+	var floats := smoothstep(0.96, 1.0, low)
+	var y := lerpf(HANGS, sea.y - bob * (1.0 - floats), low)
+	var long := tip_at.y - y
+	var at := Vector3(tip_at.x, y, tip_at.z) + _aside_now * low + Vector3(_swing.x, 0, _swing.z) * minf(long, 4.0) * (1.0 - 0.6 * floats)
+	var lean := Basis(Quaternion(Vector3.UP, (Vector3(tip_at.x, tip_at.y, tip_at.z) - at).normalized())) if long > 0.3 else Basis()
+	var rock := Basis.from_euler(Vector3(0.10 * sin(now * 1.2), 0, 0.12 * sin(now * 1.45 + 0.6)) * floats)
+	return Transform3D((lean * rock * Basis(Vector3.UP, 0.9 + 0.35 * sin(now * 0.23) + low * 2.4)).scaled(Vector3.ONE * CupModels.SMALL), at)
+
+
+func _place(dt: float) -> void:
+	var still: bool = game.view.still
+	# The rod gives under a full cup, and springs when the cup is in the water.
+	var load := 0.030 if inside != "" and stage == ROD else (-0.030 * smoothstep(0.96, 1.0, low) if stage == ROD else -0.02)
+	_rod.rotation.z = lerpf(_rod.rotation.z, load + (0.0 if still else 0.006 * sin(now * 1.1) + _speed * 0.05), 1.0 - exp(-dt * 3.0))
+	_sway(dt, still)
+	if stage == ROD:
+		_aside(dt)
+		_cup.transform = _hangs_at()
+		_sling.transform = _cup.transform
+	else:  # The empty sling hangs from its string, its cords together.
+		var free := _hangs_at()
+		var open := smoothstep(0.25, 0.0, _t) if stage == SETTING else (smoothstep(3.05, 3.3, _t) if stage == TIPPING else 0.0)
+		var thin := lerpf(0.42, 1.0, open)
+		_sling.transform = Transform3D(free.basis * Basis.from_scale(Vector3(thin, 1.0, thin)), free.origin)
+	var top := _tip_of_rod()
+	var ends := _sling.transform * Vector3(0, CupModels.KNOT + 0.3, 0)
+	var line := top - ends
+	_string.transform = Transform3D(Basis(Quaternion(Vector3.UP, line.normalized())) * Basis.from_scale(Vector3(1, line.length(), 1)), ends)
+	var wet_now := smoothstep(0.965, 0.995, low) if stage == ROD else 0.0
+	_splash += dt
+	_rings.visible = wet_now > 0.0 or _splash < 1.3
+	if _rings.visible:
+		var out: Transform3D = game.home.global_transform
+		var at := out * _cup.position
+		_rings.transform = out.affine_inverse() * Transform3D(Basis(), Vector3(at.x, 0.035, at.z))
+		var paint: ShaderMaterial = _rings.material_override
+		paint.set_shader_parameter("now", now if not still else 0.0)
+		paint.set_shader_parameter("amount", maxf(wet_now, clampf(1.3 - _splash, 0.0, 1.0)))
+		paint.set_shader_parameter("splash", _splash)
+
+
+## A long string swings when the crab sets off and when the cup is started or stopped, and comes to rest again.
+func _sway(dt: float, still: bool) -> void:
+	if dt <= 0.0 or still:
+		_swing = Vector3.ZERO
+		return
+	var at: Vector3 = game.home.to_global(_tip_of_rod())
+	if _tip_was != Vector3.INF:
+		var went: Vector3 = game.home.global_transform.basis.inverse() * (at - _tip_was) / dt
+		went.y = 0.0
+		_swinging -= went.limit_length(2.0) * dt * 0.06
+	_tip_was = at
+	_swinging += (-_swing * 5.2 + Vector3(sin(now * 0.7), 0, cos(now * 0.53)) * 0.05) * dt
+	_swinging *= exp(-dt * 0.9)
+	_swing = (_swing + _swinging * dt).limit_length(0.16)
+
+
+## While the crab walks its legs come by below. The string is held out of their way, and drifts back.
+func _aside(dt: float) -> void:
+	var want := Vector3.ZERO
+	if low > 0.3 and game.crab_is_moving():
+		var into: Transform3D = game.home.global_transform.affine_inverse()
+		var tip_at := _tip_of_rod()
+		var foot := _hangs_at().origin
+		var long := maxf(tip_at.y - foot.y, 0.5)
+		for limb: MeshInstance3D in game.crab.limbs():
+			var here := into * limb.global_transform
+			if here.origin.x > -1.5:
+				continue
+			var box := limb.mesh.get_aabb()
+			for i in 9:
+				var p: Vector3 = here * Vector3(0, 0, box.position.z + box.size.z * i / 8.0)
+				if p.y > tip_at.y or p.y < foot.y - 0.5 or p.x < -9.5:
+					continue
+				var part := clampf((tip_at.y - p.y) / long, 0.25, 1.0)
+				var line := tip_at.lerp(foot, part)
+				var off := Vector2(line.x - p.x, line.z - p.z)
+				var room := 1.75 - off.length()
+				if room > 0.0:
+					var push := signf(off.y if absf(off.y) > 0.02 else 1.0) * room / part
+					want.z = push if absf(push) > absf(want.z) else want.z
+	_aside_now = _aside_now.lerp(want.limit_length(1.7) + _aside_now * 0.0, 1.0 - exp(-dt * 2.6))
+
+
+# --- Drops ------------------------------------------------------------------------------------------------------------
+
+
+func _drop(at: Vector3, speed: Vector3) -> void:
+	if _falling.size() < _drops.multimesh.instance_count:
+		_falling.append([at, speed])
+
+
+func _fall(dt: float) -> void:
+	if stage == ROD and _drip > 0.0 and low < 0.95:
+		var before := _drip
+		_drip -= dt
+		if int(before * 7.0) != int(_drip * 7.0) and randf() < _drip * 0.45:
+			_drop(_cup.position + Vector3(randf_range(-0.09, 0.09), -0.03, randf_range(-0.09, 0.09)), Vector3.ZERO)
+	_drops.visible = not _falling.is_empty()
+	if not _drops.visible:
+		return
+	for i in range(_falling.size() - 1, -1, -1):
+		var one: Array = _falling[i]
+		one[1].y -= 7.0 * dt
+		one[0] += one[1] * dt
+		if one[0].y < 0.0:
+			_falling.remove_at(i)
+	for i in _drops.multimesh.instance_count:
+		_drops.multimesh.set_instance_transform(i, Transform3D(Basis(), _falling[i][0]) if i < _falling.size() else Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -50, 0)))
+
+
+# --- Looking into it --------------------------------------------------------------------------------------------------
+
+
+func _live(dt: float) -> void:
+	for list: Array[Vector4] in [_marks, _trail]:
+		for i in list.size():
+			list[i].z += dt
+	var six := PackedVector4Array(_marks)
+	six.resize(6)
+	water.set_shader_parameter("rings", six)
+	var twelve := PackedVector4Array(_trail)
+	twelve.resize(12)
+	water.set_shader_parameter("stirs", twelve)
+	water.set_shader_parameter("now", now)
+	if not is_instance_valid(scene):
+		return
+	scene.time += dt
+	if scene.touching():
+		scene.held += dt
+	scene.live(dt)
+	scene.pressed = false
+
+
+func _let_go_of_water() -> void:
+	_stirs = false
+	if is_instance_valid(scene):
+		scene.finger = Vector3.INF
+
+
+## Where a touch meets the water, in the measures of whoever lives there.
+func on_water(at: Vector2) -> Vector3:
+	var into := _in.global_transform.affine_inverse()
+	var from: Vector3 = into * game.view.project_ray_origin(at)
+	var way: Vector3 = into.basis * game.view.project_ray_normal(at)
+	if absf(way.y) < 0.0001:
+		return Vector3.INF
+	var hit := from - way * (from.y / way.y)
+	return Vector3(hit.x, 0, hit.z)
+
+
+func touched(event: InputEvent) -> void:
+	var away := _idle
+	_idle = 0.0
+	if event is InputEventScreenTouch and event.pressed:
+		_pressed_at = event.position
+		_slid = 0.0
+		_down = now
+		_ignore = false
+		if stage == OPEN:
+			_press_water(event.position)
+		elif stage == ROD:
+			_ignore = away > HELLO
+			_low_was = low
+		if away > HELLO and not _stirs:
+			_ignore = true
+	elif event is InputEventScreenDrag:
+		_slid = maxf(_slid, event.position.distance_to(_pressed_at))
+		if _ignore:
+			return
+		if stage == OPEN:
+			if _stirs:
+				_drag_water(event.position)
+			elif _slid > 80.0:
+				_ignore = true
+				tip()
+		elif stage == ROD and _slid > game.TAP_SLIP:
+			_held = true
+			goal = clampf(_low_was + (event.position.y - _pressed_at.y) / PULL, 0.0, 1.0)
+	elif event is InputEventScreenTouch:
+		var tapped: bool = _slid <= game.TAP_SLIP
+		if stage == OPEN:
+			if _stirs:
+				_let_go_of_water()
+			elif tapped and not _ignore:
+				tip()
+		elif stage == ROD and not _ignore:
+			if tapped:
+				_send(goal < 0.5)
+			elif _held:  # A little way is enough to say which way is meant.
+				var by := goal - _low_was
+				_send(goal > 0.5 if absf(by) < 0.10 else by > 0.0)
+		_held = false
+
+
+func _send(down: bool) -> void:
+	var to := float(down)
+	if inside != "" and stage == ROD:  # It is full already and on its way up.
+		to = 0.0
+	if to != goal or _held:
+		game.sound.effect("rope", 1.0 if down else 1.12, 0.45)
+	goal = to
+	_note_down()
+
+
+func _press_water(at: Vector2) -> void:
+	var p := on_water(at)
+	var middle: Vector2 = game.view.unproject_position(_cup.global_transform * Vector3(0, 2.0, 0))
+	var side: Vector2 = game.view.unproject_position(_cup.global_transform * Vector3(0, 2.0, 0) + game.view.global_transform.basis.x * 0.25)
+	if p == Vector3.INF or p.length() > CupModels.WIDE * 1.12:
+		if at.distance_to(middle) < middle.distance_to(side) * 1.06:  # On the cup itself. It rings, and that is all.
+			_ignore = true
+			game.sound.effect("clay", 1.5, 0.3)
+			ring(Vector3.ZERO, 0.6)
+		return
+	_stirs = true
+	if is_instance_valid(scene):
+		scene.finger = p.limit_length(CupModels.WIDE * 0.92)
+		scene.pressed = true
+		scene.held = 0.0
+
+
+func _drag_water(at: Vector2) -> void:
+	if not is_instance_valid(scene):
+		return
+	var p := on_water(at)
+	if p == Vector3.INF:
+		return
+	p = p.limit_length(CupModels.WIDE * 0.92)
+	if _marks.is_empty() or Vector2(_marks[0].x, _marks[0].y).distance_to(Vector2(p.x, p.z) * CupModels.SMALL) > 0.045:
+		ring(p, 0.45)
+	scene.finger = p
