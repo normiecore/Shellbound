@@ -191,7 +191,7 @@ func _every_second() -> void:
 	if not rules.helped.is_empty() and _calm > 5.0:
 		var who := rules.by_uid(rules.helped.uid)
 		if not who.is_empty():
-			game.nipper.later(say(rules.helped.what, {"name": rules.name_of(who), "thing": game.content.name_of(rules.helped.thing).to_lower()}))
+			game.nipper.sometime(say(rules.helped.what, {"name": rules.name_of(who), "thing": game.content.name_of(rules.helped.thing).to_lower()}))
 		rules.helped = {}
 
 
@@ -1025,7 +1025,7 @@ func move_house(shell_uid: int) -> void:
 	game._close_on = room.get_center() + Vector3(0, 0.3, 0)
 	game._close_for = 60.0
 	game.view.zoom = 0.56 + 0.22 * n
-	game.view.turn = _clear_view(game._close_on, way)
+	game.view.turn = clear_view(game._close_on, way)
 	game.view.tilt = 0.26
 	var from_where: float = View.SHOTS.close.yaw + game.view.turn
 	game.nipper.stand_back(game._close_on, game._close_on + Vector3(sin(from_where), 0, cos(from_where)))
@@ -1097,14 +1097,14 @@ func move_house(shell_uid: int) -> void:
 	game._open_out(1.5)
 
 
-## An angle for the camera from which the line is seen from the side with nothing tall in front of it.
-func _clear_view(middle: Vector3, way: Vector3) -> float:
+## An angle for the camera from which the line is seen from the side with nothing tall in front of it. With no `way`, from any side.
+func clear_view(middle: Vector3, way: Vector3) -> float:
 	var line := atan2(way.x, way.z)
 	var best := 0.0
 	var least := INF
 	for i in 24:
 		var yaw := i * TAU / 24.0
-		var cost := 1.6 * absf(cos(yaw - line)) + 0.25 * absf(wrapf(yaw - View.SHOTS.home.yaw - game.view.turn, -PI, PI))
+		var cost := (1.6 * absf(cos(yaw - line)) if way != Vector3.ZERO else 0.0) + 0.25 * absf(wrapf(yaw - View.SHOTS.home.yaw - game.view.turn, -PI, PI))
 		var towards := Vector2(sin(yaw), cos(yaw))
 		var blocks := [[game.person.position, 1.6]]
 		for item: Dictionary in game.sim.state.home.items:

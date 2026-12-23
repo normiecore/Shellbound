@@ -182,6 +182,8 @@ func _start(begin_again := false) -> void:
 	else:
 		set_mode(Mode.HOME)
 	nipper.begin()
+	if _close_for > 0.0:
+		_nipper_aside()
 	stories.begin()
 	tides.begin()
 	weather.begin()
@@ -350,6 +352,12 @@ func _start_close(changed: Dictionary) -> void:
 		_close_for = 4.0  # Long enough to take in and reach for. Any touch moves on.
 		# Nobody stands in front of it.
 		walker.enter(free_tile_near(Vector2i(5, 5) if _close_on.x < 0.0 else Vector2i(0, 4)), home.tile_middle, open_at_home)
+
+
+## Nor does he.
+func _nipper_aside() -> void:
+	var yaw: float = View.SHOTS.close.yaw + view.turn
+	nipper.stand_back(_close_on, _close_on + Vector3(sin(yaw), 0, cos(yaw)), true)
 
 
 func crab_name() -> String:
@@ -626,6 +634,7 @@ func _aim_view(dt: float) -> void:
 func _open_out(pace: float) -> void:
 	_close_for = 0.0
 	if view.shot == "close":
+		view.recentre()
 		view.shot = "home"
 		view.pace = pace
 
@@ -692,6 +701,9 @@ func set_mode(to: Mode) -> void:
 	match to:
 		Mode.HOME:
 			view.shot = "close" if _close_for > 0.0 else "home"
+			if _close_for > 0.0:
+				view.turn = crabs.clear_view(_close_on, Vector3.ZERO)  # Not from behind a tree.
+				_nipper_aside()
 		Mode.VISITING:
 			view.shot = "home"
 		Mode.NAMING:
