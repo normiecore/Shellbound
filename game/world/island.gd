@@ -7,11 +7,13 @@ const SHORE_AT := 136.0  ## Middle of each landing, from the middle of the islan
 const WALK_AT := 171.0  ## How far out the crab walks.
 const DOCK_AT := 163.0  ## And where it stops.
 const SEA_FLOOR := -4.0
-const SHADE_HALF := 150.0
+const HALF := 160.0  ## The stored heights reach this far each way, one every STEP metres.
+const STEP := 0.5
+const ACROSS := 641
+const OUT_AT_SEA := 159.0
 
-static var _noise := _make_noise()
-var _look: Look
-var _trees: Array[Transform3D] = []
+static var _spot_place := ""
+static var _heights := PackedFloat32Array()
 
 
 static func angle_of(place: String) -> float:
@@ -48,18 +50,16 @@ static func area_at(angle: float) -> String:
 
 
 func build(look: Look) -> void:
-	_look = look
-	for sector in 10:
-		_build_sector(sector)
-	_look.set_depth_map(load("res://look/tex/coast.png") as Texture2D)
-	_look.set_tree_shade(_tree_shade(), SHADE_HALF)
-
-
-static func _make_noise() -> FastNoiseLite:
-	var noise := FastNoiseLite.new()
-	noise.seed = 11
-	noise.frequency = 0.02
-	return noise
+	for i in _stored("pieces").size():
+		var land := look.put_mesh(_stored("pieces")[i], self)
+		land.name = "land_%d" % i
+		land.material_override = look.land
+		look.set_far(land)
+	for node in Growth.build(_stored("things"), look):
+		add_child(node)
+	add_child(Growth.islet_tops(look))
+	add_child(Growth.stream(look))
+	look.set_depth_map(load("res://look/tex/coast.png") as Texture2D)
 
 
 func height(x: float, z: float) -> float:
@@ -68,106 +68,50 @@ func height(x: float, z: float) -> float:
 
 ## Height of the land at a point, measured from the middle of the island. Below 0 is under water.
 static func ground(x: float, z: float) -> float:
-	var r := Vector2(x, z).length()
-	var a := atan2(x, z)
-	var gap := TAU / 5.0
-	var nearest := roundf(a / gap) * gap
-	var side := absf(wrapf(a - nearest, -PI, PI)) * r
-	var landing_here := 1.0 - smoothstep(11.0, 24.0, side)
-	var bump := _noise.get_noise_2d(x, z)
-	var coast := lerpf(141.0 + bump * 16.0, 143.0, landing_here)
-	if r > coast + 12.0:
-		return SEA_FLOOR
-	if side < 8.6 and r > SHORE_AT - 8.6 and r < SHORE_AT + 8.6:
-		return -1.2 if _landing_height(x, z) < 0.0 else 0.04
-	var h := lerpf(lerpf(0.5, 0.16, landing_here), SEA_FLOOR, smoothstep(coast - 5.0, coast + 12.0, r))
-	var foot := lerpf(coast - 9.0, 104.0, landing_here)
-	var tall: float = {"beach": 24.0, "forest": 34.0, "headland": 28.0}[area_at(a)]
-	h += smoothstep(foot, foot - 62.0, r) * tall * (0.85 + 0.8 * _noise.get_noise_2d(x * 1.6 + 50.0, z * 1.6))
-	h += smoothstep(foot, foot - 10.0, r) * (0.8 + 1.2 * _noise.get_noise_2d(x * 4.0, z * 4.0))
-	return h
+	if x * x + z * z > OUT_AT_SEA * OUT_AT_SEA:
+		return Growth.islet_height(x, z)
+	if x * x + z * z > 111.0 * 111.0:
+		var spot := _in_landing(x, z)
+		if absf(spot.x) < 8.0 and spot.y < 8.0:
+			if spot.y > -8.0:
+				return -1.2 if Shore.tile_height(_spot_place, Vector2i(floori(spot.x + 8.0), floori(spot.y + 8.0))) < 0.0 else 0.04
+			if spot.y > -8.0 - Shore.SIZE and _spot_place == "river_mouth":
+				return maxf(Shore.tile_height(_spot_place, Vector2i(floori(spot.x + 8.0), floori(spot.y + 8.0))), Shore.POOL_AT)
+	var u := (x + HALF) / STEP
+	var v := (z + HALF) / STEP
+	var i := int(u)
+	var j := int(v)
+	u -= i
+	v -= j
+	var at := j * ACROSS + i
+	var h := heights()
+	return lerpf(lerpf(h[at], h[at + 1], u), lerpf(h[at + ACROSS], h[at + ACROSS + 1], u), v)
 
 
-func _build_sector(sector: int) -> void:
-	var from := sector * TAU / 10.0
-	var area := area_at(from + TAU / 20.0)
-	var rng := MeshKit.new(sector + 3)
-	var sand: Color = {"beach": Color("dcb978"), "forest": Color("b39c6c"), "headland": Color("cf9f68")}[area]
-	var green: Color = {"beach": Color("7fa548"), "forest": Color("437f42"), "headland": Color("a39a56")}[area]
-	var rock: Color = {"beach": Color("a08a6c"), "forest": Color("6f766a"), "headland": Color("b8744a")}[area]
-	var m := MeshKit.new(sector + 20)
-	m.surf(15, 22, func(u: float, v: float) -> Vector3:
-		var a := from + u * TAU / 10.0
-		var r := lerpf(158.0, 40.0, pow(v, 1.25))
-		var p := Vector3(sin(a) * r, 0, cos(a) * r)
-		p.y = height(p.x, p.z)
-		return p,
-		func(_u: float, _v: float, p: Vector3) -> Color:
-			var n := _noise.get_noise_2d(p.x * 4.0, p.z * 4.0)
-			var steep := absf(height(p.x + 1.5, p.z) - p.y) + absf(height(p.x, p.z + 1.5) - p.y)
-			var c := sand.lerp(rng.vary(green.lerp(green.darkened(0.25), clampf(n + 0.5, 0, 1)), 0.03), smoothstep(0.7, 1.8, p.y + n))
-			return c.lerp(rock, smoothstep(1.3, 2.4, steep) * smoothstep(0.9, 1.1, p.y)), false, false)
-	# The sheet has an up side, so make sure that is the painted one.
-	for i in m.normals.size():
-		if m.normals[i].y < 0.0:
-			m.normals[i] = -m.normals[i]
-	for i in range(0, m.indices.size(), 3):
-		var p := m.points[m.indices[i]]
-		if (m.points[m.indices[i + 2]] - p).cross(m.points[m.indices[i + 1]] - p).y < 0.0:
-			var swap := m.indices[i + 1]
-			m.indices[i + 1] = m.indices[i + 2]
-			m.indices[i + 2] = swap
-	var ground := _look.put(m, self)
-	ground.material_override = _look.land
-	_look.set_far(ground)
-
-	var places: Array[Transform3D] = []
-	for i in {"beach": 34, "forest": 80, "headland": 34}[area]:
-		var a := from + rng.rng.randf() * TAU / 10.0
-		var r := rng.rng.randf_range(70.0, 136.0)
-		var p := Vector3(sin(a) * r, 0, cos(a) * r)
-		p.y = height(p.x, p.z) - 0.15
-		var side := absf(wrapf(a - roundf(a / (TAU / 5.0)) * TAU / 5.0, -PI, PI)) * r
-		if p.y < 0.4 or (side < 15.0 and r > 96.0):
-			continue
-		places.append(Transform3D(Basis(Vector3.UP, rng.rng.randf() * TAU).scaled(Vector3.ONE * rng.rng.randf_range(1.1, 2.0)), p))
-	_trees.append_array(places)
-	var trees := MultiMesh.new()
-	trees.transform_format = MultiMesh.TRANSFORM_3D
-	trees.mesh = Scenery.tree(area)
-	trees.instance_count = places.size()
-	for i in places.size():
-		trees.set_instance_transform(i, places[i])
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = trees
-	node.material_override = _look.paint
-	_look.set_far(node)
-	add_child(node)
+## Heights of the land every half metre, row after row.
+static func heights() -> PackedFloat32Array:
+	if _heights.is_empty():
+		var image: Image = _stored("heights").duplicate()
+		image.convert(Image.FORMAT_RF)
+		_heights = image.get_data().to_float32_array()
+	return _heights
 
 
-func _tree_shade() -> ImageTexture:
-	var n := 1024
-	var bytes := PackedByteArray()
-	bytes.resize(n * n * 2)
-	var per := n / (SHADE_HALF * 2.0)
-	for tree in _trees:
-		var size := tree.basis.x.length()
-		var mid := Vector2(tree.origin.x + SHADE_HALF, tree.origin.z + SHADE_HALF) * per
-		var reach := 2.6 * size * per
-		for y in range(maxi(0, int(mid.y - reach)), mini(n, int(mid.y + reach) + 1)):
-			for x in range(maxi(0, int(mid.x - reach)), mini(n, int(mid.x + reach) + 1)):
-				var d := Vector2(x, y).distance_to(mid) / per / size
-				var k := (y * n + x) * 2
-				bytes[k] = maxi(bytes[k], int(255.0 * smoothstep(2.6, 1.2, d)))
-				bytes[k + 1] = maxi(bytes[k + 1], int(255.0 * smoothstep(0.9, 0.2, d)))
-	var image := Image.create_from_data(n, n, false, Image.FORMAT_RG8, bytes)
-	image.generate_mipmaps()
-	return ImageTexture.create_from_image(image)
+## What tools/make_island.py worked out: "heights", "pieces" of land, and "things" that grow on it.
+static func _stored(what: String) -> Variant:
+	return (load("res://look/land.res") as Resource).get_meta(what)
+
+
+## A point in the space of the nearest landing, whose name is left in `_spot_place`: along the shore, and out to sea.
+static func _in_landing(x: float, z: float) -> Vector2:
+	var i := posmod(roundi(atan2(x, z) / TAU * ORDER.size()), ORDER.size())
+	var a := i * TAU / ORDER.size()
+	_spot_place = ORDER[i]
+	return Vector2(x * cos(a) - z * sin(a), x * sin(a) + z * cos(a) - SHORE_AT)
 
 
 static func _landing_height(x: float, z: float) -> float:
-	for place: String in Shore.LAYOUTS:
-		var p := landing(place).affine_inverse() * Vector3(x, 0, z)
-		if absf(p.x) < 8.0 and absf(p.z) < 8.0:
-			return Shore.tile_height(place, Vector2i(floori(p.x + 8.0), floori(p.z + 8.0)))
+	var p := _in_landing(x, z)
+	if absf(p.x) < 8.0 and absf(p.y) < 8.0:
+		return Shore.tile_height(_spot_place, Vector2i(floori(p.x + 8.0), floori(p.y + 8.0)))
 	return SEA_FLOOR

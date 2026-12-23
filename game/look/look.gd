@@ -25,7 +25,7 @@ const SHARPNESS := [2.0, 1.75, 1.5]
 
 var paint := ShaderMaterial.new()
 var joined := ShaderMaterial.new()  ## The same paint, for many things drawn as one.
-var land := ShaderMaterial.new()  ## The same paint, for the island, with tree shadows from a picture.
+var land := ShaderMaterial.new()  ## The island, coloured from a picture seen from above. Made by tools/make_island.py.
 var tall := ShaderMaterial.new()  ## The same paint, for things ashore that sink away when they hide the player.
 var water := ShaderMaterial.new()
 var stage := SubViewport.new()  ## The world is drawn into this picture. The camera lives in it.
@@ -50,17 +50,19 @@ var _whale_paint: ShaderMaterial
 func _ready() -> void:
 	brush = load("res://look/tex/glaze.png")
 	waves = load("res://look/tex/waves.png")
-	for pair: Array in [[paint, "paint"], [water, "water"], [finish, "finish"]]:
+	for pair: Array in [[paint, "paint"], [water, "water"], [finish, "finish"], [land, "land"]]:
 		pair[0].shader = load("res://look/shaders/%s.gdshader" % pair[1])
-	for each: ShaderMaterial in [water, finish]:
+	for each: ShaderMaterial in [water, finish, land]:
 		each.set_shader_parameter("brush", brush)
 	water.set_shader_parameter("waves", waves)
-	for pair: Array in [[tall, "CLEAR"], [land, "LAND"], [joined, "JOINED"]]:
+	for pair: Array in [[tall, "CLEAR"], [joined, "JOINED"]]:
 		var variant := Shader.new()
 		variant.code = paint.shader.code.replace("// VARIANT HERE", "#define " + pair[1])
 		pair[0].shader = variant
 		Stuffs.give(pair[0])
 	Stuffs.give(paint)
+	land.set_shader_parameter("picture", load("res://look/tex/land.png"))
+	land.set_shader_parameter("tree_shade", load("res://look/tex/land_shade.png"))
 	_whale_paint = paint.duplicate()
 	_whale_paint.set_shader_parameter("bend", 0.55)
 
@@ -176,12 +178,6 @@ func keep_clear(eye: Vector3, person: Vector3, on: bool) -> void:
 	tall.set_shader_parameter("person", Vector4(person.x, person.y, person.z, float(on)))
 
 
-## A picture of where the island's trees stand, seen from above, covering `half` metres each way.
-func set_tree_shade(map: Texture2D, half: float) -> void:
-	land.set_shader_parameter("tree_shade", map)
-	land.set_shader_parameter("shade_half", half)
-
-
 ## Marks something as distant: lit without shadows, and so drawn only once.
 func set_far(node: GeometryInstance3D) -> void:
 	node.layers = 2
@@ -246,7 +242,7 @@ func set_lamps(lamps: Array[Vector4]) -> void:
 	if night < 0.01 and _dusk < 0.01:
 		list.clear()  # By day they add nothing, so the shaders can skip them.
 	list.resize(8)
-	for material: ShaderMaterial in [paint, joined, tall, water]:
+	for material: ShaderMaterial in [paint, joined, tall, water, land]:
 		material.set_shader_parameter("lamps", list)
 
 
