@@ -155,17 +155,8 @@ static func _spread(s: Shore) -> void:
 
 
 static func sounding_caves(s: Shore, m: MeshKit) -> void:
-	# Rock on top of the walls, so they read as a cliff that goes on up.
-	for p: Array in [[-7.4, 3.3, -5.8, 1.9, 1.7, 1.9], [-7.3, 3.2, -2.6, 1.7, 1.5, 1.9], [-7.2, 2.5, 0.2, 1.4, 1.1, 1.2], [7.4, 3.3, -5.8, 1.9, 1.8, 1.9], [7.3, 3.3, -2.8, 1.7, 1.6, 1.9], [7.2, 2.5, 0.2, 1.4, 1.1, 1.2],
-			[-4.6, 3.7, -8.2, 2.2, 1.9, 1.3], [-1.4, 3.9, -8.5, 2.2, 2.1, 1.3], [1.8, 3.9, -8.5, 2.2, 2.0, 1.3], [4.9, 3.7, -8.2, 2.2, 1.9, 1.3], [-7.8, 4.2, -8.6, 2.0, 2.0, 1.8], [7.8, 4.2, -8.6, 2.0, 2.0, 1.8]]:
-		var q := Vector3(p[0], p[1], p[2])
-		_crag(s._tall, q, Vector3(p[3], p[4], p[5]))
-		s._stands(s._tall, q)
-	# The pier in the middle of the mouth.
-	_crag(s._tall, Vector3(-0.60, 2.5, -0.55), Vector3(0.62, 2.2, 0.46), false)
-	s._stands(s._tall, Vector3(-0.6, 0, -0.62))
-	for p: Array in [[14, 11, 1.1], [0, 12, 1.0], [6, 12, 0.7], [10, 14, 0.8], [14, 9, 0.9]]:
-		s._block(m, p[0], p[1], func(k: MeshKit, at: Vector3, size: float) -> void: Scenery.rock(k, at, size, Color("b9785a")), p[2])
+	CaveModels.pier(s._tall)
+	s._keep_off([[14, 11], [0, 12], [6, 12], [10, 14], [14, 9]])  # Boulders, from world/dress.
 	for x in 16:
 		for y in 8:
 			if Shore.tile_height("sounding_caves", Vector2i(x, y)) > 2.5:
@@ -179,8 +170,7 @@ static func sounding_caves(s: Shore, m: MeshKit) -> void:
 		var here := s.at(t)
 		var size: float = STONES[id][1]
 		var k := MeshKit.new(70 + int(STONES[id][0]))
-		k.ball(Vector3(0, 0.52 * size, 0), Vector3(0.30 * size, 0.72 * size, 0.24 * size), func(_u: float, _v: float, p: Vector3) -> Color:
-			return Color("8f9aa3").lerp(Color("c5ced0"), 0.5 + 0.5 * sin(p.y * 11.0)).lerp(Color("f2ead8"), smoothstep(0.20, 0.10, p.distance_to(Vector3(0, 0.75 * size, 0.24 * size)))), 14, 11, 0.04)
+		CaveModels.ringing_stone(k, size)
 		s.extras[id] = s._look.put(k, s, here)
 		s._contact.add(Transform3D(Basis.IDENTITY, here), Vector2.ONE * 0.5 * size, 0.7)
 	# A side cave behind a leaning slab.
@@ -191,18 +181,14 @@ static func sounding_caves(s: Shore, m: MeshKit) -> void:
 	s.extras.niche = s._look.put(back, s, side)
 	s._blocked[s.spot("marks")] = true
 	for z: float in [-1.05, 1.05]:
-		_crag(m, side + Vector3(0.55, 1.0, z), Vector3(0.36, 1.35, 0.42), false, 0.2)
-	_crag(m, side + Vector3(0.6, 2.35, 0), Vector3(0.40, 0.42, 1.35), false, 0.2)
+		CaveModels.knob(s._tall, side + Vector3(0.55, 1.0, z), Vector3(0.36, 1.35, 0.42))
+	CaveModels.knob(s._tall, side + Vector3(0.6, 2.35, 0), Vector3(0.40, 0.42, 1.35))
 	# The burrow in the rocks where the penguin sleeps the day away.
 	var hole := s.at(s.spot("penguin"))
-	_crag(m, hole + Vector3(-0.95, 0.35, 0.0), Vector3(0.55, 0.62, 0.7), true)
+	CaveModels.outcrop(s._tall, hole + Vector3(-1.0, 0.1, 0.0), Vector2(0.50, 0.62), 1.15, 0.0)
+	s._stands(s._tall, Vector3(10000, 0, 0))  # None of these moves aside: the blocks they are drawn round stay too.
 	m.ball(hole + Vector3(-0.50, 0.22, 0.05), Vector3(0.16, 0.27, 0.27), Color("33242a"), 10, 7)
 	s._keep_off([[1, 11]])
-	if not Shore.bare:
-		for i in 26:
-			var t := Vector2i(m.rng.randi() % 16, 8 + m.rng.randi() % 5)
-			if Shore.tile_height("sounding_caves", t) > 0.3 and not s._blocked.has(t):
-				m.tuft(s.at(t) + Vector3(m.rng.randf_range(-0.4, 0.4), 0, m.rng.randf_range(-0.4, 0.4)), 6, 0.45, Color("9aa078"), Color("efe9cf"), 0.035, 0.6)
 	_roof(s)
 
 
@@ -234,19 +220,16 @@ static func _marks(m: MeshKit) -> void:
 ## The roof lies on the walls. It goes aside when the camera looks down through it, and stays when you look in from the sea.
 static func _roof(s: Shore) -> void:
 	var m := MeshKit.new(77)
-	var slabs := [[-5.0, 4.5, -5.4, 2.5, 1.15, 2.1], [-1.8, 4.9, -5.6, 2.4, 1.1, 2.0], [1.6, 4.9, -5.5, 2.4, 1.15, 2.1], [4.9, 4.5, -5.4, 2.5, 1.15, 2.1],
-		[-5.2, 4.3, -2.2, 2.4, 1.1, 1.9], [-2.0, 4.85, -2.3, 2.4, 1.05, 1.9], [1.5, 4.95, -2.2, 2.4, 1.05, 1.9], [4.9, 4.4, -2.2, 2.5, 1.1, 1.9],
-		[-3.4, 4.35, 0.2, 2.6, 0.95, 1.0], [0.2, 4.75, 0.15, 2.3, 1.0, 1.0], [3.6, 4.5, 0.2, 2.6, 0.95, 1.0]]
-	for p: Array in slabs:
-		var q := Vector3(p[0], p[1], p[2])
-		_crag(m, q, Vector3(p[3], p[4], p[5]))
-		s._stands(m, q)
-	for p: Array in [[-3.6, -4.8, 0.7], [0.4, -6.2, 1.0], [3.4, -5.8, 0.6], [-4.8, -2.6, 0.5], [2.6, -3.0, 0.45], [-1.0, -4.0, 0.55]]:  # Points hanging down.
-		m.tube([Vector3(p[0], 4.2, p[1]), Vector3(p[0], 3.95 - p[2] * 0.4, p[1]), Vector3(p[0], 3.9 - p[2], p[1])], [0.22, 0.13, 0.02], Color("8a5a48"), 8, 6)
-		s._stands(m, Vector3(p[0], 0, p[1]))
+	CaveModels.brow(s, m)
+	var green := MeshKit.new(78)
+	CaveModels.green(s, green)
 	var roof := s._look.put(m, s)
 	roof.material_override = s._look.tall
 	s.extras.roof = roof
+	if not green.points.is_empty():
+		var leaves := s._look.put(green, roof, Vector3.ZERO, false)
+		leaves.material_override = s._look.tall
+		leaves.set_meta("no_shadow", true)
 	s.extras.stay = 0.0
 
 
@@ -300,16 +283,9 @@ static func _inside(s: Shore, pushed: bool) -> void:
 		if s.extras.has(id):
 			s.extras[id].queue_free()
 			s.extras.erase(id)
-	var m := MeshKit.new(80)
-	var c := Color("c98a5c") if pushed else Color("5c3f42")
-	for i in 6:
-		var x := -5.2 + i * 2.1
-		m.ball(Vector3(x, 1.7 + 0.2 * sin(i * 2.0), -7.15), Vector3(1.35, 1.9, 0.55), func(_u: float, _v: float, p: Vector3) -> Color:
-			return c.lerp(c.lightened(0.22) if pushed else Color("456a78"), 0.5 + 0.5 * sin(p.y * 5.0 + sin(p.x) * 1.4)), 14, 11, 0.06)
-	s.extras.wall = s._look.put(m, s)
+	s.extras.wall = CaveModels.inside(s, pushed)
 	var b := MeshKit.new(81)
-	b.ball(Vector3.ZERO, Vector3(1.95, 1.62, 0.92), func(_u: float, _v: float, p: Vector3) -> Color:
-		return Color("c58a62").lerp(Color("e0b184"), 0.5 + 0.5 * sin(p.y * 6.0 + p.x * 1.5)), 22, 15, 0.05)
+	CaveModels.boulder(b)
 	s._stands(b, Vector3.ZERO)
 	s.extras.boulder = s._look.put(b, s, boulder_at(pushed))
 	s.extras.boulder.material_override = s._look.tall  # Out of the way for whoever walks behind it.
@@ -324,25 +300,24 @@ static func _inside(s: Shore, pushed: bool) -> void:
 			s._blocked[Vector2i(t[0], t[1])] = true
 	if pushed:
 		return
-	var dot := SphereMesh.new()
-	dot.radius = 0.036
-	dot.height = 0.11
-	dot.radial_segments = 6
-	dot.rings = 3
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	many.use_custom_data = true
-	many.mesh = dot
-	many.instance_count = 130
+	many.mesh = CaveModels.glow_worm()
+	many.instance_count = 100
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 8
-	for i in 130:
-		var p := Vector3(rng.randf_range(-6.0, 6.0), 0, rng.randf_range(-7.0, -0.8))
-		p.y = 3.72 - 0.05 * absf(p.x) + 0.15 * sin(p.x * 2.0)
-		if i % 3 == 0:  # Some on the wall at the back.
-			p = Vector3(p.x, rng.randf_range(1.6, 3.3), -6.55)
-		many.set_instance_transform(i, Transform3D(Basis(), p))
-		many.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), rng.randf()))
+	for i in 100:
+		var p := Vector3(rng.randf_range(-5.6, 5.6), 0, rng.randf_range(-6.4, -0.9))
+		p.y = CaveModels.ceiling(p.x, p.z) - 0.02
+		var long := rng.randf_range(0.35, 1.0)
+		var wide := 1.0
+		if i % 5 < 2:  # Some on the wall at the back, clear of its folds.
+			p = Vector3(p.x, rng.randf_range(1.9, 3.4), -5.95)
+			long = 0.45
+			wide = 1.6
+		many.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(wide, long, wide)), p))
+		many.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), long))
 	var node := MultiMeshInstance3D.new()
 	node.name = "ground_worms"
 	node.multimesh = many
@@ -362,7 +337,7 @@ static func boulder_at(pushed: bool) -> Vector3:
 static func _slab(s: Shore, open: bool) -> void:
 	if not s.extras.has("slab"):
 		var m := MeshKit.new(76)
-		m.box(Vector3(0, 1.0, 0), Vector3(0.24, 2.05, 1.75), Color("a8694a"), Vector3(0, 0, 0.10), 0.05)
+		m.box(Vector3(0, 1.0, 0), Vector3(0.24, 2.05, 1.75), Color("8d6e64"), Vector3(0, 0, 0.10), 0.05)
 		s.extras.slab = s._look.put(m, s)
 	s.extras.slab.position = s.at(s.spot("marks")) + (Vector3(0.22, -0.05, 1.62) if open else Vector3(0.22, 0, 0))
 
@@ -426,9 +401,13 @@ static func hold_roof(s: Shore, eye: Vector3, person: Vector3, dt: float) -> voi
 	if not s.extras.has("roof"):
 		return
 	var from := s.to_local(eye)
-	var under := from.z > 1.5 and s.to_local(person).z < 1.0
+	var at := s.to_local(person)
+	# Low enough to look in under the lip. From higher up the roof would hide whoever is inside.
+	var lip := at.y + 0.8 + (from.y - at.y - 0.8) * clampf((1.2 - at.z) / maxf(from.z - at.z, 0.1), 0.0, 1.0)
+	var under := from.z > 1.5 and at.z < 1.0 and lip < 3.7
 	s.extras.stay = move_toward(s.extras.stay, float(under), dt * 1.6)
-	s.extras.roof.set_instance_shader_parameter("stay", s.extras.stay)
+	for part: GeometryInstance3D in [s.extras.roof] + s.extras.roof.get_children():
+		part.set_instance_shader_parameter("stay", s.extras.stay)
 	if s.extras.has("worms"):
 		s.extras.worms.visible = s.extras.stay > 0.9
 
