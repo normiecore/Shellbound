@@ -104,6 +104,18 @@ func change(with: Dictionary) -> void:
 		home.show_animals()
 
 
+## The whole home has come again, because changes may have been missed. The player stays where they are.
+func renew(state: Dictionary) -> void:
+	var had: Array = sim.state.home.terraces
+	sim.state = state
+	sim.crabs.data
+	for id: String in state.home.terraces:
+		if id not in had and sim.content.terraces.has(id):
+			home.open_terrace(id)
+	home.refresh()
+	home.show_animals()
+
+
 func show_pals() -> void:
 	if pals == null:
 		return

@@ -1487,6 +1487,8 @@ func _notification(what: int) -> void:
 			save()
 			backup.put_away()
 			together.neighbours.put_away()
+			if what == NOTIFICATION_APPLICATION_PAUSED:
+				together.slept()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		together.woke()
 

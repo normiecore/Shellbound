@@ -8,16 +8,20 @@ var wire: Array = []  ## {at, from, to, text}
 var now := 0.0
 var lag := 0.12
 var cut := {}  ## Phones nobody can hear, and who hear nobody.
+var asleep := {}  ## Phones whose game is in the background. What is sent to them waits.
 var rng := RandomNumberGenerator.new()
 
 
 func _initialize() -> void:
 	rng.seed = 5
 	for test: String in ["pack", "visit", "gifts_once", "too_many", "drop", "host_goes", "comes_back", "early_words", "other_version", "big_home",
-			"told", "presents", "private", "tidy", "parcels", "together"]:
+			"told", "presents", "private", "tidy", "parcels", "together",
+			"nap", "long_nap", "host_naps", "line_blinks", "goodnight_with_present", "late_words"]:
 		phones.clear()
 		wire.clear()
 		cut.clear()
+		asleep.clear()
+		lag = 0.12
 		var before := failures.size()
 		call("test_" + test)
 		print(("ok      " if failures.size() == before else "FAILED  ") + test)
@@ -71,13 +75,14 @@ func run(seconds: float) -> void:
 	var end := now + seconds
 	while now < end:
 		now += 0.05
-		var due := wire.filter(func(w: Dictionary) -> bool: return w.at <= now)
-		wire = wire.filter(func(w: Dictionary) -> bool: return w.at > now)
+		var due := wire.filter(func(w: Dictionary) -> bool: return w.at <= now and not asleep.has(w.to))
+		wire = wire.filter(func(w: Dictionary) -> bool: return w.at > now or asleep.has(w.to))
 		for w: Dictionary in due:
 			if phones.has(w.to) and not cut.has(w.to) and not cut.has(w.from):
 				phones[w.to].party.hear(w.from, w.text)
 		for id: String in phones:
-			phones[id].party.step(0.05)
+			if not asleep.has(id):
+				phones[id].party.step(0.05)
 
 
 func things(id: String) -> int:
@@ -352,3 +357,144 @@ func test_together() -> void:
 		var again := Sim.new(Content.new())
 		again.resume(SaveFile.decode(SaveFile.encode(sim.state)), 1766500000.0)
 		check(again.state.home.items.any(func(i: Dictionary) -> bool: return i.id == b.id and i.get("by", []).size() == 2), "also after closing the game")
+
+
+# --- Vanishing, sleeping and leaving in the middle ----------------------------------------------------------------
+
+
+## Gives everybody a satchel with one ginger in it, which goes from hand to hand as it does in the game.
+func satchels() -> Dictionary:
+	var has := {}
+	for id: String in phones:
+		has[id] = 1
+		var p: Party = phones[id].party
+		p.take = func(_from: String, _gift: Dictionary, _with: Dictionary) -> bool:
+			has[id] += 1
+			return true
+		p.present_answered.connect(func(_n: int, ok: bool) -> void: has[id] -= int(ok))
+		if p.has_signal("arrived_after_all"):
+			p.connect("arrived_after_all", func(_to: String, _gift: Dictionary, _with: Dictionary) -> void: has[id] -= 1)
+	return has
+
+
+func three_at_anns() -> Dictionary:
+	phone("ann", true)
+	phone("bob")
+	phone("cat")
+	meet("ann", "bob")
+	meet("ann", "cat")
+	meet("bob", "cat")
+	run(2.0)
+	return satchels()
+
+
+func see_each_other(who: Array) -> void:
+	for a: String in who:
+		for b: String in who:
+			check(a == b or phones[a].party.people.has(b) and phones[a].party.people[b].greeted, "%s sees %s" % [a, b])
+
+
+func nap(who: String, seconds: float, knows := true) -> void:
+	asleep[who] = true
+	run(seconds)
+	asleep.erase(who)
+	phones[who].party.woke.callv([seconds] if knows and phones[who].party.woke.get_argument_count() else [])
+
+
+## A short sleep is a short silence, whoever it is and whatever was on its way.
+func test_nap() -> void:
+	for sleeper: String in ["bob", "ann"]:
+		for seconds: float in [5.0, 20.0]:
+			phones.clear()
+			wire.clear()
+			var has := three_at_anns()
+			phones.ann.party.present("bob", {"kind": "gift", "id": "ginger"})
+			phones.bob.party.present("ann", {"kind": "gift", "id": "ginger"})
+			nap(sleeper, seconds)
+			run(5.0)
+			see_each_other(["ann", "bob", "cat"])
+			check(has == {"ann": 1, "bob": 1, "cat": 1}, "each has the other's ginger after %s slept %d s: %s" % [sleeper, seconds, has])
+			check(phones.bob.went.is_empty() and phones.bob.over == "" and phones.ann.went.is_empty(), "and nobody was thought to have gone")
+
+
+## The others have let go of whoever sleeps for a minute. On waking they are either properly out or properly back in,
+## never standing in a home where nobody can see them, and a present for them is in one satchel only.
+func test_long_nap() -> void:
+	for knows: bool in [true, false]:  # Whether their phone can tell how long it was.
+		phones.clear()
+		wire.clear()
+		var has := three_at_anns()
+		phones.ann.party.present("bob", {"kind": "gift", "id": "ginger"})
+		nap("bob", 60.0, knows)
+		run(8.0)
+		check(has.ann + has.bob + has.cat == 3, "no ginger is lost or doubled: %s" % [has])
+		if knows:
+			check(phones.bob.over == "dropped", "Bob goes home at once")
+			see_each_other(["ann", "cat"])
+		else:
+			see_each_other(["ann", "bob", "cat"])
+
+
+func test_host_naps() -> void:
+	for seconds: float in [23.0, 60.0]:
+		phones.clear()
+		wire.clear()
+		var has := three_at_anns()
+		phones.bob.party.present("ann", {"kind": "gift", "id": "ginger"})
+		phones.ann.party.present("cat", {"kind": "gift", "id": "ginger"})
+		asleep.ann = true  # At once, so neither has been answered.
+		nap("ann", seconds)
+		run(8.0)
+		check(has.ann + has.bob + has.cat == 3, "no ginger is lost or doubled while Ann sleeps %d s: %s" % [seconds, has])
+		if seconds > 30.0:
+			check(phones.bob.over == "dropped" and phones.cat.over == "dropped" and phones.ann.party.people.values().all(func(p: Dictionary) -> bool: return not p.greeted), "everybody is home, and Ann is by herself")
+		else:
+			see_each_other(["ann", "bob", "cat"])
+
+
+## Apple says somebody left who never did, and then that they joined, or says so twice.
+func test_line_blinks() -> void:
+	three_at_anns()
+	phones.ann.party.lost("bob")
+	phones.cat.party.lost("bob")
+	run(1.0)
+	for i in 2:
+		phones.ann.party.met("bob", "bob")
+		phones.cat.party.met("bob", "bob")
+	run(3.0)
+	see_each_other(["ann", "bob", "cat"])
+	phones.ann.party.lost("bob")  # And without ever saying that he joined again.
+	run(3.0)
+	see_each_other(["ann", "bob", "cat"])
+	check(wire.size() < 40, "and they don't go on greeting each other for ever: %d on the way" % wire.size())
+	phones.bob.party.leave()
+	run(1.0)
+	phones.ann.party.lost("bob")
+	run(30.0)
+	check(phones.ann.party.people.keys() == ["cat"] and phones.ann.went[-1] == ["bob", "left"], "whoever says goodbye has gone, once: %s" % [phones.ann.went])
+
+
+## The last words overtake the answer to a present.
+func test_goodnight_with_present() -> void:
+	for giver: String in ["ann", "bob"]:
+		phones.clear()
+		wire.clear()
+		var has := three_at_anns()
+		lag = 0.5
+		phones[giver].party.present("bob" if giver == "ann" else "ann", {"kind": "gift", "id": "ginger"})
+		run(0.1)
+		phones[giver].party.leave()
+		run(3.0)
+		lag = 0.12
+		check(has.ann + has.bob + has.cat == 3, "no ginger is lost or doubled when %s leaves: %s" % [giver, has])
+
+
+## Words that were still on their way when somebody left don't bring them back.
+func test_late_words() -> void:
+	three_at_anns()
+	phones.ann.party.lost("bob")
+	phones.ann.party.hear("bob", JSON.stringify({"k": "bye"}))
+	phones.ann.party.hear("bob", JSON.stringify({"k": "here", "tile": [1, 1], "t": 0}))
+	check(not phones.ann.party.people.has("bob"), "Bob said goodbye")
+	phones.bob.party.lost("ann")
+	check(phones.bob.over == "dropped" and phones.bob.went.size() == 2, "a guest who loses the host goes home")
