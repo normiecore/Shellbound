@@ -12,7 +12,7 @@ from score import CHORDS, OPEN, PIECES, ROLLS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "audio")
-LEAD = 0.06
+LEAD = 0.10
 NEAR = dict(seconds=2.3, low=1.05, high=0.40, pre=0.02, bright=5200.0, seed=11)
 FAR = dict(seconds=4.6, low=1.1, high=0.42, pre=0.05, bright=3600.0, seed=12)
 # Samples a minor third apart: no note is ever played more than a semitone from where it was made.

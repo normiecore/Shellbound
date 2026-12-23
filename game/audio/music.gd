@@ -48,6 +48,7 @@ var _clock_at := 0.0
 
 var _piece := ""  ## The one being played.
 var _last := ""
+var _wanted := ""  ## A piece somebody asked for, and not only because it suits.
 var _heard := {}  ## When each piece was last begun.
 var _heard_until := -INF  ## When the last music stopped.
 var _next := INF  ## When the next piece begins.
@@ -123,7 +124,7 @@ func play_near(place: String, light: String, walking: bool) -> void:
 	_place = place
 	_light = light
 	if _piece != "":
-		if _cut == INF and not _fits(_pieces[_piece]):
+		if _cut == INF and (arrived if _wanted != "" else not _fits(_pieces[_piece])):
 			_stop_at_bar()
 	elif arrived and _time - _heard_until > 40.0:
 		_next = minf(_next, _time + 4.0)
@@ -146,6 +147,35 @@ func now_playing() -> String:
 
 func time() -> float:
 	return _time
+
+
+## For a gramophone: whichever piece was heard longest ago, now, wherever we are.
+func next_tune() -> void:
+	if _others or not on or _pieces.is_empty():
+		return
+	var best := ""
+	for id: String in _pieces:
+		if id != _last and (best == "" or _heard.get(id, -1e6) < _heard.get(best, -1e6)):
+			best = id
+	stop_tune()
+	_wait_until = _time
+	_wanted = best
+	_next = INF
+	_next_resting = INF
+	_later(_read_piece.bind(best, 0, _shelves.duplicate()), _begin)
+
+
+## Silence, and then a rest as long as after any piece.
+func stop_tune() -> void:
+	_hush()
+	_hushed = false
+	_rest(_draw(REST), _draw(LONG_REST))
+
+
+## What to call it, for people. Nothing while there is no music.
+func tune_name() -> String:
+	var words := _piece.replace("_", " ")
+	return words.left(1).to_upper() + words.substr(1)
 
 
 ## High, scattered notes that climb, for something quietly wonderful. They suit whatever piece is being played.
@@ -388,6 +418,7 @@ func _finish() -> void:
 	var left := _cut < INF
 	_rest(_draw(REST_AFTER_LEAVING if left else REST), _draw(REST_AFTER_LEAVING if left else LONG_REST))
 	_piece = ""
+	_wanted = ""
 	_layers.clear()
 	_heard_until = _time
 
@@ -408,14 +439,15 @@ func _pick(from: Array) -> Variant:
 # A performance
 
 func _begin(shelf: Dictionary) -> void:
-	if _piece != "":
+	if _piece != "" or (_wanted != "" and shelf.name != _wanted):
 		return
 	_shelves.assign(_shelves.filter(func(old: Dictionary) -> bool: return old.name != shelf.name))
 	_shelves.push_front(shelf)
 	_shelves.resize(mini(_shelves.size(), 2))
 	var piece: Dictionary = _pieces[shelf.name]
-	if _others or not on or _time < _wait_until or not _may_begin(piece):  # Things changed while it was fetched.
-		_rest(6.0, 6.0)
+	if _others or not on or _time < _wait_until or not (_wanted != "" or _may_begin(piece)):  # Things changed while it was fetched.
+		if _next == INF:
+			_rest(6.0, 6.0)
 		return
 	_piece = shelf.name
 	_last = _piece
@@ -510,6 +542,7 @@ func _hush() -> void:
 	if _hushed:
 		return
 	_hushed = true
+	_wanted = ""
 	if _piece != "":
 		_heard_until = _time
 		_piece = ""

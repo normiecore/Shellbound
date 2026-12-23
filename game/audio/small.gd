@@ -5,13 +5,9 @@ extends Node
 
 signal started(what: String, file: String, pitch: float, db: float)  ## What was asked to play, for tests and listening.
 
-const TABLES := ["res://audio/small_hands.json", "res://audio/small_touch.json", "res://audio/small_home.json"]
+const TABLES := ["res://audio/small_hands.json", "res://audio/small_touch.json", "res://audio/small_home.json", "res://audio/creatures.json"]
 const FOLDER := "res://audio/small/"
-const OLD := "res://audio/files/"
 const PLAYERS := 16
-## For the first sounds the game had, which have no line in a table: the least seconds between two, and how far the pitch wanders.
-const OLD_GAP := {"step": 0.12, "tap": 0.08, "crab": 0.8, "chirp": 0.4}
-const OLD_SPREAD := ["step", "tap", "pick", "place", "plant", "crab", "chirp", "water"]
 const TIRE := 1.2  ## Decibels softer for each time the same thing comes again soon,
 const TIRED := 5.0  ## never more than this,
 const RESTED := 3.0  ## and in this many seconds all of it is forgotten.
@@ -176,7 +172,7 @@ static func next_take(bags: Dictionary, what: String, count: int, chance: Random
 ## Which sound a name stands for here: some are another one at a different pitch, and some change with the ground.
 func _really(what: String) -> Dictionary:
 	if not _table.has(what):
-		return {"name": what, "pitch": 1.0, "db": 0.0, "line": {"spread": 0.05 if what in OLD_SPREAD else 0.0, "loop": what == "walking"}}
+		return {"name": what, "pitch": 1.0, "db": 0.0, "line": {}}
 	var out := {"name": what, "pitch": 1.0, "db": 0.0, "line": _table[what]}
 	for i in 4:
 		out.db += out.line.get("db", 0.0)
@@ -190,10 +186,10 @@ func _really(what: String) -> Dictionary:
 
 
 func _gap(what: String) -> float:
-	return _table[what].get("gap", 0.05) if _table.has(what) else OLD_GAP.get(what, 0.05)
+	return _table.get(what, {}).get("gap", 0.05)
 
 
-## The takes of a sound. When it has none, the one the game used to have, and otherwise nothing.
+## The takes of a sound, or nothing for a name that has none yet.
 func _takes(real: String) -> Array:
 	if _streams.has(real):
 		return _streams[real]
@@ -204,9 +200,7 @@ func _takes(real: String) -> Array:
 	else:
 		for i in int(line.get("files", 0)):
 			out += _loaded("%s%s_%d.wav" % [FOLDER, real, i + 1])
-	if out.is_empty():
-		out = _loaded(OLD + real + ".wav")
-	if not out.is_empty() and (line.get("loop", false) or real == "walking"):
+	if not out.is_empty() and line.get("loop", false):
 		_go_round(out[0])
 	_streams[real] = out
 	return out

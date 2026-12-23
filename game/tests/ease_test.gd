@@ -214,7 +214,7 @@ func quiet() -> void:
 	await settings("Sound: on")
 	main.hud.close()
 	await wait(3.0)
-	check(main.sound._loops.values().all(func(p: AudioStreamPlayer) -> bool: return not p.playing), "with sound off nothing goes on playing")
+	check(main.sound.find_children("*", "AudioStreamPlayer", true, false).all(func(p: AudioStreamPlayer) -> bool: return not p.playing or p == main.sound.music._clock), "with sound off nothing goes on playing")
 	main.hud.hush()
 	await until(func() -> bool: return main.hud.toast_text() == "", "the last words go")
 	main.caption("whale")

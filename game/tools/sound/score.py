@@ -39,7 +39,7 @@ PIECES = {
                answer=["-:3|-:3|-:1 G6:1 D6:1|-:3|-:3|-:3|-:1 C6:1 D6:1|G6:3", "-:3|-:3|-:3|-:1 D6:1 G6:1|-:3|-:3|-:3|-:1 B5:1 D6:1"]),
         close=dict(chords="C Fmaj7 Cadd9", thin=1, air=1, answer=["-:1 G5:1 C6:1|E6:3|-:3", "-:2 C6:1|A5:3|G5:1 D6:2"])),
 
-    "pegs_on_the_line": dict(bpm=90, bar=4, where=HOME, light=["day", "dawn"], keys=[0, 0, -5], sway=.03, loud=-21.5,
+    "pegs_on_the_line": dict(bpm=90, bar=4, where=HOME, light=["day", "dawn"], walking=None, keys=[0, 0, -5], sway=.03, loud=-21.5,
         form=[["open"], ["a"], ["a"], ["b"], ["a", "b"], ["a"], ["close"]],
         open=dict(chords="F C/E Dm7 C", answer=["-:4|-:2 G5:1 C6:1|-:4|-:4"]),
         a=dict(chords="F C/E Dm7 C F Am7 Gsus C", tune=["cup>A5:1 C6:1 A5:.5 G5:.5 F5:1|G5:1.5 E5:.5 C5:2|D5:.5 E5:.5 F5:1 A5:1 G5:1|G5:3 -:1|A5:1 C6:1 D6:.5 C6:.5 A5:1|C6:1.5 A5:.5 G5:2|A5:1 G5:.5 E5:.5 D5:2|C5:3 -:1", "tine>A5:1 C6:1 A5:.5 G5:.5 F5:1|G5:1.5 E5:.5 C5:2|D5:.5 E5:.5 F5:1 A5:1 G5:1|E5:3 -:1|A5:1 C6:1 D6:.5 C6:.5 A5:1|G5:1.5 A5:.5 E5:2|D5:1 E5:.5 G5:.5 D5:2|C5:3 -:1", "tine>-:1 C6:1 A5:1 -:1|G5:1 -:1 E5:1 C5:1|-:1 F5:1 A5:1 -:1|G5:3 -:1|-:1 C6:1 D6:1 -:1|C6:1 -:1 A5:1 G5:1|-:1 G5:1 D5:2|C5:3 -:1"],
@@ -128,7 +128,7 @@ PIECES = {
         a=dict(chords="Am Em7 Fmaj7 Fmaj7 Am G Fmaj7 Am", still=1, air=1, tune=["far>E6:4|B5:2 D6:2|C6:4|-:4|E6:2 C6:2|B5:4|C6:2 A5:2|-:4", "far>-:2 A5:2|G5:4|E6:4|-:2 C6:2|A5:4|-:2 D6:2|C6:4|-:4", "cup>-:4|B5:4|-:2 A5:2|C6:4|-:4|D6:4|-:2 E6:2|C6:4"], answer=["-:4|-:3 G6:1|-:4|-:4|-:4|-:4|-:4|-:2 E6:2", "-:4|-:4|-:4|-:3 G6:1|-:4|-:4|-:4|-:4"]),
         close=dict(chords="Fmaj7 Am", still=1, air=1, answer=["-:2 E6:2|-:4", "C6:4|-:4"])),
 
-    "last_of_the_sun": dict(bpm=64, bar=3, where=["long_sand", "grass_shoulder"], light=["dusk"], keys=[0], loud=-22.5, calm=1,
+    "last_of_the_sun": dict(bpm=64, bar=3, walking=None, where=["sea", "long_sand", "grass_shoulder"], light=["dusk"], keys=[0], loud=-22.5, calm=1,
         form=[["open"], ["a"], ["b"], ["a"], ["close"]],
         open=dict(chords="Dm7 Am7 Fmaj7 C", thin=1, air=1, answer=["-:3|-:3|-:1 C6:2|-:3"]),
         a=dict(chords="Dm7 Am7 F C Dm7 Am7 Fmaj7 Gsus", thin=1, air=1, tune=["whistle>D5:1 F5:1 A5:1|G5:2 E5:1|F5:1 E5:1 C5:1|E5:3|D5:1 F5:1 A5:1|C6:2 A5:1|A5:1 G5:1 E5:1|D5:3", "whistle>A5:2 F5:1|E5:3|A5:1 C6:1 A5:1|G5:3|A5:2 D6:1|C6:2 G5:1|A5:1 E5:2|D5:3", "tine>D5:1 F5:1 A5:1|E5:3|C5:1 E5:1 A5:1|G5:3|D5:1 F5:1 A5:1|C6:3|A5:1 E5:2|D5:3"], answer=["-:3|-:3|-:3|-:1 G5:1 C6:1|-:3|-:3|-:3|-:1 D6:2", "-:3|-:1 E6:2|-:3|-:3|-:3|-:3|-:3|-:2 G6:1"]),

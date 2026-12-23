@@ -32,7 +32,7 @@ func _flourish() -> void:
 	var person: PersonModel = game.person
 	person.scale = Vector3(1.04, 0.86, 1.04)
 	person.create_tween().tween_property(person, "scale", Vector3.ONE * 0.95, 0.55).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	game.sound.effect("step", 0.72, 0.9)
+	game.sound.effect("cloth", 1.0, 0.9)
 
 
 # --- The line ---------------------------------------------------------------------------------------------------------

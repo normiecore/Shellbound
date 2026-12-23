@@ -103,6 +103,15 @@ class NoMusic extends Node:
 	func shimmer(_seconds: float) -> void:
 		pass
 
+	func next_tune() -> void:
+		pass
+
+	func stop_tune() -> void:
+		pass
+
+	func tune_name() -> String:
+		return ""
+
 
 func has(what: String) -> bool:
 	return nature.has_bed(what) or small.has(what)
@@ -130,6 +139,25 @@ func keep(what: String, loud := 1.0) -> void:
 		nature.keep(what, loud)
 	else:
 		small.keep(what, loud)
+
+
+## For a gramophone: another piece, now; or none. Its name comes a moment after it is asked for.
+func next_tune() -> void:
+	music.next_tune()
+
+
+func stop_tune() -> void:
+	music.stop_tune()
+
+
+func tune_name() -> String:
+	return music.tune_name()
+
+
+## An animal's own voice, close by. Its kind doesn't also call from far off just then.
+func creature(id: String, loud := 1.0, pitch := 1.0) -> void:
+	nature.hold_back(id)
+	small.effect("creature_" + id, pitch, loud)
 
 
 ## High, scattered notes that climb, for something quietly wonderful.

@@ -89,6 +89,13 @@ func keep(what: String, loud: float) -> void:
 		_look_about()
 
 
+## Someone of this kind is right here, so nobody far off calls for a while.
+func hold_back(id: String) -> void:
+	var what := "boobook" if id == "owl" else id
+	if _calls.has(what):
+		_calls[what].wait = maxf(_calls[what].wait, 40.0)
+
+
 func set_scene(new_place: String, new_light: String, new_walking: bool) -> void:
 	if place == new_place and light == new_light and walking == new_walking:
 		return
@@ -308,7 +315,7 @@ func _step_call(what: String, call: Dictionary, dt: float) -> void:
 	if _time < _calm_until:
 		call.wait = _calm_until - _time + luck.randf_range(0.0, 20.0)  # Somebody else has only just been. Two in a row are company, three are a zoo.
 		return
-	_begin(what, call, 1.0, luck.randf_range(-4.0, 0.0) - (4.0 if resting > 0.5 else 0.0), luck.randf_range(0.98, 1.02))
+	_begin(what, call, 1.0, luck.randf_range(-4.0, 0.0) - (4.0 if resting > 0.5 else 0.0), luck.randf_range(1.0 - call.line.get("spread", 0.02), 1.0 + call.line.get("spread", 0.02)))
 	call.quiet = APART + luck.randf_range(QUIET[0], QUIET[1]) / maxf(0.25, _animals())
 	_calm_until = _time + 5.0 + call.quiet  # Its length counts too, as soon as it is known.
 	call.wait = _between(call.line)
