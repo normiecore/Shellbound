@@ -9,6 +9,17 @@ var main: Node
 var person: PersonModel
 var bad := 0
 var _solid := {}
+var _hats := {}
+var _drawn: Mesh
+var _belongs := {}
+
+const PARTS := {
+	"body": [PersonModel.HIPS, PersonModel.CHEST],
+	"head": [PersonModel.HEAD, PersonModel.TOP, PersonModel.TAIL, PersonModel.EYES, PersonModel.BROWS, PersonModel.SMILE],
+	"hat": [PersonModel.HAT],
+	"arm a": [PersonModel.ARM_A, PersonModel.FORE_A], "arm b": [PersonModel.ARM_B, PersonModel.FORE_B],
+	"leg a": [PersonModel.LEG_A, PersonModel.SHIN_A, PersonModel.FOOT_A], "leg b": [PersonModel.LEG_B, PersonModel.SHIN_B, PersonModel.FOOT_B],
+}
 
 
 func _initialize() -> void:
@@ -90,21 +101,51 @@ func solid(mesh: Mesh) -> TriangleMesh:
 	return _solid[mesh]
 
 
-## The parts of the person, as [name, mesh node].
-func parts(arms := true) -> Array:
-	var out := [["body", person._torso]]
-	if "_hat" in person and person._hat and person._hat.visible:
-		out.append(["hat", person._hat])
-	for i in 4 if arms else 2:
-		out.append([["leg", "leg", "arm", "arm"][i], person._limbs[i].get_child(0)])
+## The parts of the person as they are bent right now, as [name, the corners of its triangles in the person's own space].
+func parts(arms := true, only := "") -> Array:
+	var rig := person.rig
+	if _drawn != rig.mesh:
+		_drawn = rig.mesh
+		_belongs = {}
+		for name: String in PARTS:
+			_belongs[name] = rig.triangles(PARTS[name])
+	var points := rig.points()
+	var out := []
+	for name: String in PARTS:
+		if (only != "" and name != only) or not arms and name.begins_with("arm") or _belongs[name].is_empty():
+			continue
+		var tri := PackedVector3Array()
+		tri.resize(_belongs[name].size())
+		for i in tri.size():
+			tri[i] = points[_belongs[name][i]]
+		out.append([name, tri])
+	return out
+
+
+## The hat as it is drawn, for hands to run into, and how far an arm goes into it now.
+func into_hat() -> AABB:
+	var rig := person.rig
+	if not _hats.has(rig.mesh):
+		var a := rig.mesh.surface_get_arrays(0)
+		var faces := PackedVector3Array()
+		for i in rig.triangles(PARTS.hat):
+			faces.append(a[Mesh.ARRAY_VERTEX][i])
+		_hats[rig.mesh] = TriangleMesh.new()
+		(_hats[rig.mesh] as TriangleMesh).create_from_faces(faces)
+	var out := AABB()
+	for arm: String in ["arm a", "arm b"]:
+		var box := crossing_of(parts(true, arm)[0][1], rig.of(PersonModel.HAT).affine_inverse(), _hats[rig.mesh])
+		if box.size.length() > out.size.length():
+			out = box
 	return out
 
 
 ## How far one thing goes into another: the box round every place where an edge of `what` crosses a face of `into`.
 func crossing(what: MeshInstance3D, into: Mesh, at: Transform3D) -> AABB:
-	var mesh := solid(into)
-	var to := at.affine_inverse() * what.global_transform
-	var tri := what.mesh.get_faces()
+	return crossing_of(what.mesh.get_faces(), at.affine_inverse() * what.global_transform, solid(into))
+
+
+func crossing_of(tri: PackedVector3Array, to: Transform3D, mesh: TriangleMesh) -> AABB:
 	var box := AABB()
 	var any := false
 	for i in range(0, tri.size(), 3):
@@ -123,7 +164,7 @@ func crossing(what: MeshInstance3D, into: Mesh, at: Transform3D) -> AABB:
 
 func check(where: String, into: Mesh, at: Transform3D, arms := true) -> void:
 	for p: Array in parts(arms):
-		var box := crossing(p[1], into, at)
+		var box := crossing_of(p[1], at.affine_inverse() * person.rig.global_transform, solid(into))
 		var deep: Vector3 = box.size
 		var sides := [deep.x, deep.y, deep.z]
 		sides.sort()
@@ -171,9 +212,15 @@ func around(land: Node3D, place: String, middle: Callable, open: Callable, thing
 		if node.is_visible_in_tree() and not person.is_ancestor_of(node) and not main.nipper.body.is_ancestor_of(node) and node.mesh and not node.name.begins_with("ground") and not (node.material_override is ShaderMaterial and node.get_aabb().size.y < 0.02):
 			meshes.append(node)
 	person.rotation = Vector3.ZERO
-	person._time = 0.0  # The same breath every time, however many poses came before.
+	person._time = 0.0  # The same breath and the same look every time, however many poses came before.
+	person.look_at_point(person.global_transform * Vector3(0, 1.22, 9), 9.0)
 	pose("", 0.6)
 	var found := {}
+	var here := parts(false).filter(func(p: Array) -> bool: return not p[0].begins_with("leg"))
+	var size := AABB(here[0][1][0], Vector3.ZERO)
+	for p: Array in here:
+		for at: Vector3 in p[1]:
+			size = size.expand(at)
 	for x in range(-12, 24):
 		for y in range(-17, 24):
 			var t := Vector2i(x, y)
@@ -181,13 +228,13 @@ func around(land: Node3D, place: String, middle: Callable, open: Callable, thing
 				continue
 			person.position = middle.call(t)
 			person.force_update_transform()
-			var body := person._torso.global_transform * person._torso.get_aabb().merge(person._hat.transform * person._hat.get_aabb())
+			var body := person.rig.global_transform * size
 			body.position.y += 0.1
 			for node: MeshInstance3D in meshes:
 				if node.get_aabb().size.y < 0.02 or not body.intersects(node.global_transform * node.get_aabb()):
 					continue
-				for p: Array in parts(false):
-					var box := crossing(p[1], node.mesh, node.global_transform)
+				for p: Array in here:
+					var box := crossing_of(p[1], node.global_transform.affine_inverse() * person.rig.global_transform, solid(node.mesh))
 					if box.size.length() > 0.08 and box.size.y > 0.02:
 						bad += 1
 						print("  %s, standing on %s: %s goes into %s, me at %.2v, %s" % [place, t, p[0], _name_of(node), middle.call(t), box])
@@ -256,7 +303,7 @@ func seats() -> void:
 		person.dress(worn)
 		for i in 5:
 			pose("wave", 1.2 if i == 0 else 0.15)
-			var into := crossing(person._limbs[3].get_child(0), person._hat.mesh, person._hat.global_transform)
+			var into := into_hat()
 			if into.size.length() > EPS:
 				bad += 1
 				print("  waving in the %s: hand in the hat, from %.2v to %.2v" % [id_worn, into.position, into.end])
@@ -267,10 +314,9 @@ func seats() -> void:
 			while person.gesture != "":
 				person.step(0.1, false)
 				person.force_update_transform()
-				for arm in [2, 3]:
-					var into := crossing(person._limbs[arm].get_child(0), person._hat.mesh, person._hat.global_transform)
-					if into.size.length() > worst.size.length():
-						worst = into
+				var into := into_hat()
+				if into.size.length() > worst.size.length():
+					worst = into
 			if worst.size.length() > EPS:
 				bad += 1
 				print("  %s in the %s: hand in the hat, from %.2v to %.2v" % [g, id_worn, worst.position, worst.end])
