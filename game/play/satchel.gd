@@ -37,7 +37,7 @@ func _init(main: Node) -> void:
 
 ## Whether a touch belongs to the satchel. Call before anything else looks at it.
 func takes(event: InputEvent) -> bool:
-	if game.hud.is_open():
+	if game.hud.is_open() or game.mode == game.Mode.SHORE and game.crabs.busy():
 		return false
 	if game.hud.cloth.open or _touching:
 		_touch(event)
@@ -70,7 +70,10 @@ func _process(dt: float) -> void:
 
 
 ## `show` is something to begin at. Otherwise it is laid out from the start, whatever was looked at last time.
+## Whoever asked for it may have walked a while first. By now something else may be open, and that comes first.
 func open(what_for := "", show := "") -> void:
+	if game.hud.is_open():
+		return
 	mode = what_for
 	only = ""
 	if mode == "" and Patterns.waits(game.content.objects.get(show, {})):  # Something learnt later lies with its own kind.
@@ -122,6 +125,8 @@ func fill() -> void:
 			_: game.furniture.fill(mode, cloth)
 		cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
 		return
+	for id: String in Favours.parcels(game.sim):
+		_add("carry", id, pictures.get("carry"), "for " + Folk.name_of(Favours.all()[id].to, game.sim).get_slice(",", 0), Favours.all()[id].carry)
 	for id: String in game.sim.state.kitchen.dishes:
 		add_dish(id)
 	for id: String in bag.seeds:
@@ -223,6 +228,7 @@ func _add_one_made(id: String) -> void:
 	var short := _short_of(id)
 	if not short.is_empty():
 		thing.short = list(short) + " more"
+		thing.from = short.keys()[0]
 	thing.new = id in Patterns.fresh(game.sim)
 
 
@@ -318,7 +324,7 @@ func add_gift(id: String) -> void:
 func add_keepsake(id: String) -> void:
 	_add("keepsake", id, game.hud.thumbs.get(id), "kept", {"s_teapot": "Teapot", "s_steps": "Worn tile", "s_hook": "Lamp glass", "k_glass_float": "Glass float", "k_ice_bell": "Ship's bell",
 		"k_blue_feather": "Blue feather", "k_old_mitten": "Old mitten",
-		"s_old_shell": "Old flowerpot", "s_marks": "Sharp stone", "s_sock": "Needle", "s_doorway": "Door knob", "k_spoon": "Teaspoon", "k_key": "Small key", "k_button": "Blue button", "k_sea_glass": "Sea glass", "k_kite_bow": "Kite bow"}.get(id, "Keepsake"))
+		"s_old_shell": "Old flowerpot", "s_marks": "Sharp stone", "s_sock": "Needle", "s_doorway": "Door knob", "k_spoon": "Teaspoon", "k_key": "Small key", "k_button": "Blue button", "k_sea_glass": "Sea glass", "k_kite_bow": "Kite bow", "k_paper_boat": "Paper boat"}.get(id, "Keepsake"))
 
 
 func _add(kind: String, id: String, picture: Texture2D, under: String, called: String) -> void:
@@ -338,7 +344,7 @@ func _short_of(id: String) -> Dictionary:
 static func list(cost: Dictionary) -> String:
 	var parts := PackedStringArray()
 	for m: String in cost:
-		parts.append("%d %s" % [int(cost[m]), {"driftwood": "wood"}.get(m, m)])
+		parts.append("%d %s" % [int(cost[m]), {"driftwood": "wood", "fibre": "grass"}.get(m, m)])
 	return ", ".join(parts)
 
 
@@ -388,9 +394,22 @@ func _touch(event: InputEvent) -> void:
 					game.hud.hush()
 			elif _pull >= 0:
 				_choose(cloth.things[_pull], _pull)
+			elif cloth.pile_at(_from) >= 0:
+				game.sound.effect("tap", 1.0, 0.5)
+				game.hud.say(game.words.home.stuff[["driftwood", "stone", "fibre"][cloth.pile_at(_from)]], 4.0)
 		_touching = false
 		_pull = -1
 		_page_on = -1
+
+
+## The finger on the cloth is gone without having let go.
+func lose_finger() -> void:
+	var cloth: Cloth = game.hud.cloth
+	cloth.held = -1
+	cloth.page_held = -1
+	_touching = false
+	_pull = -1
+	_page_on = -1
 
 
 ## A touch on something. On a cloth laid out for a job, that does it. In the satchel, it says what the thing is.
@@ -413,7 +432,12 @@ func _choose(thing: Dictionary, index: int) -> void:
 func _refuse(thing: Dictionary, index: int) -> void:
 	game.hud.cloth.refuse(index)
 	game.sound.effect("tap", 0.7, 0.7)
-	game.hud.say("That needs %s." % thing.short, 3.0)
+	_say_short(thing)
+
+
+## What it still needs, and where that comes from.
+func _say_short(thing: Dictionary) -> void:
+	game.hud.say(("That needs %s. %s" % [thing.short, game.words.home.stuff_from.get(thing.get("from", ""), "")]).strip_edges(), 4.0)
 
 
 func _pull_out(thing: Dictionary, index: int) -> void:
@@ -422,6 +446,9 @@ func _pull_out(thing: Dictionary, index: int) -> void:
 		return
 	if mode not in ["", "making"] and thing.kind != "dye" or thing.kind == "pouch":
 		_choose(thing, index)
+		return
+	if thing.kind == "carry":  # Somebody's parcel. It goes by itself when they are met.
+		_tell(thing)
 		return
 	if game.together.away.on():
 		_touching = false
@@ -479,6 +506,8 @@ func _tell(thing: Dictionary) -> void:
 			game.postcards.open()
 		"keepsake":
 			game.hud.say(game.words.keepsakes.get(thing.id, "Something you don't recognise."), 6.0)
+		"carry":
+			game.hud.say(game.words.handed.carry.format({"who": Folk.name_of(Favours.all()[thing.id].to, game.sim)}), 5.0)
 		"dish":
 			_touching = false
 			game.cooking.eat(thing.id)
@@ -489,6 +518,6 @@ func _tell(thing: Dictionary) -> void:
 		_:
 			Patterns.shown(game.sim, thing.id)
 			if thing.get("short", "") != "":
-				game.hud.say("That needs %s." % thing.short, 3.0)
+				_say_short(thing)
 			else:
 				game.hud.say("%s Pull it up to take it out." % game.words.objects.get(thing.id, ""), 5.0)

@@ -19,16 +19,25 @@ static func dress(shore: Shore, n: Nature) -> void:
 	var fine := Nature.new(shore, 9)  # Leaves, flowers and pads. Without a shadow of their own, they cost half.
 	fine.tall.keep_shape = true
 	fine.kit.keep_shape = true
+	var shade := Nature.new(shore, 9)  # What the trees throw their shadows with: rougher copies, which nobody sees.
+	shade.feet = false
 	_rocks(n, fine)
-	_trees(shore, n, fine)
+	_trees(shore, n, fine, shade)
 	_fig(n, fine)
 	_on_the_water(shore, n, fine)
 	if not Shore.bare:
 		_floor(shore, n)
-	for node: MeshInstance3D in fine.finish(shore._look):
+	var thin := fine.finish(shore._look)
+	shore.leaves = thin[Nature.SINKS]
+	for node: MeshInstance3D in thin:
 		if node:
 			node.set_meta("no_shadow", true)
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			shore.add_child(node)
+	for node: MeshInstance3D in shade.finish(shore._look):
+		if node:
+			node.set_meta("only_shadow", true)
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 			shore.add_child(node)
 
 
@@ -54,30 +63,40 @@ static func _rocks(n: Nature, fine: Nature) -> void:
 		fine.stands(foot)
 
 
-static func _trees(shore: Shore, n: Nature, fine: Nature) -> void:
+## A tree with fine leaves that throws the shadow of a rougher one.
+static func _tree(fine: Nature, shade: Nature, id: String, p: Vector3, turn: float, size: float, tint: Color, off: float) -> void:
+	fine.put(id, p, turn, size, Nature.SINKS, tint, off)
+	shade.put(id, p, turn, size, Nature.SINKS, tint, 0.13)
+
+
+static func _trees(shore: Shore, n: Nature, fine: Nature, shade: Nature) -> void:
 	for t: Array in [[0, 13, 1.35, 3], [0, 10, 1.30, 3], [15, 13, 1.35, 3], [15, 10, 1.30, 3], [0, 4, 1.25, 3], [15, 5, 1.25, 3]]:
 		var p := shore.at(Vector2i(t[0], t[1] - 16))
-		Kit.giant(n.tall, p, t[2], t[3], 0.05 if t[0] else -0.05)
+		_tree(fine, shade, "broadleaf", p, 0.7 * (t[0] + t[1]), 1.32 * t[2] / 1.35, Color(0.72, 0.94, 0.86), 0.026)
 		if t[0] == 0 and t[1] == 10:  # A bough across the path, high enough to walk under.
+			n.tall.stuff = "bark"
 			n.tall.tube([p + Vector3(0.05, 2.0, 0), p + Vector3(0.9, 1.95, 0.12), p + Vector3(1.9, 1.62, 0.2), p + Vector3(2.7, 1.85, 0.1)], [0.10, 0.085, 0.065, 0.02], Kit.BARK, 6, 7)
+			n.tall.stuff = ""
 			Kit.vine(fine.tall, p + Vector3(1.0, 1.9, 0.1), 0.7, true)
 			Kit.crown(n.tall, p + Vector3(2.65, 1.95, 0.1), Vector3(0.42, 0.22, 0.40), 6, Kit.LEAF, 0.5)
 		n.stands(p)
 		var in_ := -signf(p.x)
 		Kit.orchids(fine.tall, p + Vector3(in_ * 0.20, 1.75, 0.12), Vector3(in_, 0, 0.4), 1.15, 2, [Kit.ORCHID, Color("f2a7d0"), Color("f4ecd8")][(t[0] + t[1]) % 3])
 		for i in 2:
-			Kit.vine(fine.tall, p + Vector3(in_ * (0.7 + 0.5 * i), 3.1 * t[2] - 0.65, 0.75 - 1.3 * i), 1.0 + 0.7 * i, i == 1)
+			Kit.vine(fine.tall, p + Vector3(in_ * (0.7 + 0.5 * i), 2.15 * t[2], 0.75 - 1.3 * i), 1.0 + 0.7 * i, i == 1)
 		fine.stands(p)
 		shore.shade(Transform3D(Basis.IDENTITY, p), Vector2.ONE * 1.1, 0.7)
 	for t: Array in [[3, 14, 1.0], [12, 14, 1.05], [1, 6, 1.1], [14, 7, 0.95]]:
 		var p := shore.at(Vector2i(t[0], t[1] - 16))
-		Scenery.tree_fern(n.tall, p, t[2])
-		n.stands(p)
+		_tree(fine, shade, "tree_fern", p, t[0] * 1.3, t[2], Color(0.85, 1.0, 0.92), 0.015)
 		shore.shade(Transform3D(Basis.IDENTITY, p), Vector2.ONE * 0.7 * t[2], 0.6)
 	# The forest behind, which goes on.
 	for t: Array in [[-10.2, -4.0, 1.7, 3], [-11.0, 3.0, 1.55, 3], [10.8, -3.0, 1.7, 3], [10.9, 4.0, 1.55, 3], [-6.0, -11.4, 1.75, 4], [6.2, -11.8, 1.9, 4], [0.4, -13.2, 2.1, 4], [-11.0, -9.4, 1.8, 3], [11.4, -9.6, 1.7, 3]]:
 		var p := Vector3(t[0], 0.0, t[1] + IN)
 		p.y = maxf(0.0, shore.floor_at(p.x, p.z) - 0.1)
+		if t[3] > 3:  # Seen over the top of the fall.
+			_tree(fine, shade, "broadleaf", p, t[0], t[2] * 0.95, Color(0.66, 0.90, 0.84), 0.075)
+			continue
 		Kit.giant(n.tall, p, t[2], t[3], 0.1 * sin(t[0]))
 		n.stands(p)
 
@@ -85,6 +104,8 @@ static func _trees(shore: Shore, n: Nature, fine: Nature) -> void:
 static func _fig(n: Nature, fine: Nature) -> void:
 	var p := Vector3(6.0, 0.9, -14.6)
 	Kit.fig(n.kit, p, Shore.BOUGH)
+	Kit.fig_crown(n.tall, p)
+	n.stands(p)
 	Kit.orchids(fine.kit, p + Vector3(-0.22, 1.55, 0.20), Vector3(-0.8, 0, 0.9), 1.3, 3)
 	Kit.orchids(fine.kit, p + Vector3(-0.28, 2.6, 0.12), Vector3(-1.0, 0, 0.5), 1.1, 2, Color("f2a7d0"))
 	for x: float in [-1.5, 1.35]:

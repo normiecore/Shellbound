@@ -745,7 +745,11 @@ func carry(who: String, kind: String, id: String, to: Callable) -> void:
 		slide(who, last, next)
 		last = next
 		await process_frame
-	await wait(0.4)
+	for i in 8:  # The view may still be turning. A finger stays with what it is held out to.
+		await wait(0.05)
+		var next: Vector2 = to.call() + Vector2(0, 40)
+		slide(who, last, next)
+		last = next
 	touch(who, last, false)
 	await process_frame
 

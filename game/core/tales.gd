@@ -154,5 +154,7 @@ static func _other_shell(sim: Sim, now: float) -> void:
 		_seen(sim, "other_shell", now)
 
 
-static func shift(sim: Sim, _by: float) -> void:
-	of(sim).sung_utc = float(sim.state.crab.arrived_utc) if float(of(sim).sung_utc) > 0.0 else 0.0
+## `sung_utc` is when the crab landed at the stop it last sang for, so the two have to move alike.
+static func shift(sim: Sim, by: float) -> void:
+	if float(of(sim).sung_utc) != 0.0:
+		of(sim).sung_utc = float(of(sim).sung_utc) + by

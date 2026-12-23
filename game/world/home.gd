@@ -213,7 +213,8 @@ func refresh() -> void:
 		var state := "%s %s %s %s" % [thing.id, thing.get("stage", ""), sim.has_gift(thing, now) if known else "", sim.can_care(thing) if known else ""]
 		if not plant:
 			state += _what_is_on(thing)
-		if _shown.get(uid) != state:
+		var in_hand: bool = _batch.held.has(uid) and not rising.has(uid) and things.has(uid)
+		if _shown.get(uid) != state and not in_hand:  # What grows in the hand shows it once it is down.
 			var fresh := things.has(uid)
 			_make_thing(thing, plant, state)
 			if fresh:
@@ -322,6 +323,8 @@ func pop(uid: int, strength := 0.16, bright := true) -> void:
 ## A new movement for a thing, in place of any it is still making.
 func move(uid: int) -> Tween:
 	_batch.disturb(uid)
+	if falling.has(uid) and _tweens.has(uid):
+		_tweens[uid].custom_step(1.0)  # It lands first, or what was to happen then never would.
 	if _tweens.has(uid):
 		_tweens[uid].kill()
 		for part: Node in things[uid].get_children():

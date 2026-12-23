@@ -16,6 +16,7 @@ var _from := Vector3.ZERO
 var _t := 0.0
 var _middle: Callable  ## tile to Vector3
 var _open: Callable  ## tile to bool
+var eye := Callable()  ## Where the camera is, in the space the person moves in, so that they don't stand in front of what they came to.
 var _seated := false  ## Off the tiles, on something.
 var _hop := {}  ## Getting on or off it: {from, to, turn, face, t, action}.
 
@@ -28,6 +29,7 @@ func _init(who: PersonModel) -> void:
 func enter(at: Vector2i, middle: Callable, open: Callable) -> void:
 	_seated = false
 	stop()
+	_path.clear()
 	_hop.clear()
 	tile = at
 	_middle = middle
@@ -35,11 +37,24 @@ func enter(at: Vector2i, middle: Callable, open: Callable) -> void:
 	person.position = middle.call(at)
 
 
+## Goes no further, but for the step or jump they are in the middle of.
 func stop() -> void:
 	errand += 1
-	_path.clear()
+	if _t > 0.0:
+		_path = _path.slice(0, 1)
+	elif is_walking():  # Sent somewhere a moment ago, perhaps from between two tiles.
+		_path = _way_back()
 	_then = Callable()
+	_face = null
 	get_up()
+
+
+## Nobody stays between two tiles: back onto the one they are on, if they had begun to leave it.
+func _way_back() -> Array[Vector2i]:
+	var back: Array[Vector2i] = []
+	if _hop.is_empty() and person.position.distance_to(_middle.call(tile)) > 0.05:
+		back.append(tile)
+	return back
 
 
 ## Onto a seat, given in the same space the person moves in.
@@ -105,6 +120,11 @@ func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
 	_face = total / targets.size() if beside else null
 	var start := tile
 	var path := find_path(tile, ends)
+	if beside and eye.is_valid():
+		var clear := _not_in_front(ends)
+		var round_it := find_path(tile, clear)
+		if clear.has(tile) or not round_it.is_empty() and round_it.size() <= path.size() + 3:
+			path = round_it
 	if path.is_empty() and not ends.has(tile):
 		# Walled in. Rather than refuse, squeeze through to the nearest place it could stand.
 		var best: Variant = null
@@ -113,7 +133,7 @@ func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
 				best = e
 		if best != null:
 			path = [best]
-	_path = path
+	_path = path if not path.is_empty() else _way_back()
 	_brisk = 1.0 + 0.6 * smoothstep(8.0, 22.0, path.size())
 	_from = person.position if _hop.is_empty() else _middle.call(tile)
 	_t = 0.0
@@ -122,6 +142,18 @@ func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
 		_finish()
 	elif start != tile:
 		tile = start
+
+
+## Those of the places beside something from which the person would not hide it.
+func _not_in_front(ends: Dictionary) -> Dictionary:
+	var out := {}
+	var to_eye: Vector3 = eye.call() - _face
+	var front := Vector2(to_eye.x, to_eye.z).normalized()
+	for e: Vector2i in ends:
+		var off: Vector3 = _middle.call(e) - _face
+		if Vector2(off.x, off.z).normalized().dot(front) < 0.5:
+			out[e] = true
+	return out
 
 
 ## Shortest way from `start` to any of `ends`, not including `start`. Corners are never cut.

@@ -80,23 +80,32 @@ func test_one_a_day() -> void:
 
 ## Whoever stays away, or never looks, loses nothing: everything still comes, and nothing piles up.
 func test_nothing_missed() -> void:
+	var there := Tides.all().keys().filter(func(id: String) -> bool: return not Tides.all()[id].has("thing") or content.objects.has(Tides.all()[id].thing))
 	var keen := opening(3)
 	var lazy := opening(3)
-	for day in range(1, 41):
+	for day in range(1, 91):
 		reopen(keen, START + day * DAY, day % 2 == 0)
 		meet(keen, START + day * DAY)
-	check(Tides.met(keen).size() == Tides.all().size(), "everything comes in forty visits, by day and by night (%d of %d)" % [Tides.met(keen).size(), Tides.all().size()])
+	check(Tides.met(keen).size() == there.size(), "everything comes in ninety visits, by day and by night (%d of %d)" % [Tides.met(keen).size(), there.size()])
 	for day in range(1, 31):
 		reopen(lazy, START + day * DAY, day % 2 == 0)  # Never looks at any of it.
 	check(Tides.met(lazy).is_empty() and lazy.state.tides.seen_utc.is_empty(), "nothing is marked as seen that was not")
-	for day in range(1, 41):  # Then back after half a year, and a visit a week.
+	for day in range(1, 91):  # Then back after half a year, and a visit a week.
 		var now := START + (200 + 7 * day) * DAY
 		reopen(lazy, now, day % 2 == 0)
 		meet(lazy, now)
-	check(Tides.met(lazy).size() == Tides.all().size(), "all of it still comes round for somebody who was away (%d)" % Tides.met(lazy).size())
+	check(Tides.met(lazy).size() == there.size(), "all of it still comes round for somebody who was away (%d)" % Tides.met(lazy).size())
 
 
 func test_letters() -> void:
+	for n: String in Tides._replies:
+		check(int(n) < int(Tides._data.letters) - 1 and Tides.replies(int(n)).size() == 2, "letter %s can be answered, and P. has another in which to say so" % n)
+		for o: Array in Tides.replies(int(n)):
+			check(o[0].length() <= 32 and o[1].length() <= 170, "a short note and a short answer: %s" % o[0])
+	var pal := opening(8)
+	Tides.reply(pal, 2, 0)
+	reopen(pal, START + H)
+	check(Tides.answer_to(pal, 2) == Tides.replies(2)[0] and Tides.answer_to(pal, 1).is_empty(), "what was written is kept, and only that")
 	var sim := opening(9)
 	var read := []
 	var days := []
@@ -114,13 +123,16 @@ func test_letters() -> void:
 
 func test_gives() -> void:
 	var sim := opening(4)
-	sim.state.created_utc = START - 30.0 * DAY  # Half a shell only comes to a home that has been lived in.
+	sim.state.created_utc = START - 60.0 * DAY  # Half a shell only comes to a home that has been lived in.
 	for id: String in Tides.all():
 		for time in (3 if id != Visits.HALF else 1):  # And only once.
 			sim.by_night = Tides.all()[id].get("when", "") == "night"
 			sim.state.tides.merge({"now": id, "done": false}, true)
+			if Tides.all()[id].has("thing") and not content.objects.has(Tides.all()[id].thing):
+				continue  # Still to come from another part of the game.
 			var got := meet(sim, START + time)
 			check(got.id == id and got.first == (time == 0) and got.time == time, "%s met, time %d" % [id, time])
+			check(not Tides.all()[id].has("thing") or time > 0 or got.has("thing"), "%s leaves its thing" % id)
 			if got.has("dish"):
 				check(Kitchen.bowls(sim, got.dish) > 0, "the crate's lunch is in the satchel")
 			if got.has("seed"):
@@ -165,6 +177,10 @@ func known(sim: Sim, log: Dictionary) -> void:
 	for list: Array in [["person", s.people], ["wonder", s.wonders], ["choice", s.choices], ["dish", s.kitchen.recipes_utc], ["tide", s.tides.seen_utc]]:
 		for id: String in list[1]:
 			log["%s %s" % [list[0], id]] = true
+	for id: String in s.favours.told:
+		log["story " + id] = true
+	for id: String in s.favours.done:
+		log["favour " + id] = true
 	for i in int(s.tides.letters):
 		log["letter %d" % i] = true
 	for id: String in s.secrets + s.bag.keepsakes:
@@ -217,6 +233,8 @@ func visit(sim: Sim, now: float, r: RandomNumberGenerator, night: bool) -> void:
 		Wardrobe.sew(sim, clothes[r.randi() % clothes.size()], now)
 	if not sim.crabs.out().is_empty():
 		sim.crabs.be_kind(sim.crabs.out()[r.randi() % sim.crabs.out().size()], now)
+	for seat: Dictionary in Folk.of(sim).aboard.duplicate():
+		chat(sim, seat.who, "aboard", now)
 	# Down to the beach.
 	if not sim.is_walking() and r.randf() < 0.9:
 		sim.go_ashore(now + 60.0)
@@ -248,6 +266,26 @@ func visit(sim: Sim, now: float, r: RandomNumberGenerator, night: bool) -> void:
 	sim.tick(now + 300.0)
 
 
+## A few words with somebody, for as long as they have something new. There is usually room for whoever asks.
+func chat(sim: Sim, who: String, where: String, now: float) -> void:
+	for i in 3:
+		var what := Folk.next(sim, who, where)
+		if what.kind == "enough":
+			return
+		Folk.heard(sim, who, what, now)
+		match what.kind:
+			"choice":
+				sim.choose(what.asks.id, {"c_lamp": "lit", "c_stone": "push", "c_boat": "move"}[what.asks.id], now)
+			"moment":
+				if what.has("asks"):
+					Folk.answer(sim, what.id, what.asks.options[0], now)
+			"ride":
+				Folk.board(sim, what.id)
+				return
+			"off":
+				return
+
+
 func here_count(sim: Sim, id: String) -> int:
 	return sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == id).size()
 
@@ -267,9 +305,9 @@ func ashore(sim: Sim, at: String, now: float, r: RandomNumberGenerator, night: b
 	sim.crabs.take_shell(at)
 	if Shore.SECRETS.has(at) and r.randf() < 0.45:
 		sim.find_secret(Shore.SECRETS[at], now)
-	for who: String in {"river_mouth": ["bartle"], "sounding_caves": ["ines"], "washing_cove": ["nell"]}.get(at, []):
-		if r.randf() < 0.6 and sim.talk(who) > 1:
-			sim.choose({"bartle": "c_lamp", "ines": "c_stone", "nell": "c_boat"}[who], {"bartle": "lit", "ines": "push", "nell": "move"}[who], now)
+	for who: String in Folk.guests_at(sim, at) + ["bartle", "ines", "nell"].filter(func(w: String) -> bool: return Folk.usual_place(sim, w) == at):
+		if r.randf() < 0.6:
+			chat(sim, who, "beach", now)
 	if Berg.is_at(sim, at):
 		for i: int in Berg.lying(sim, Wardrobe.is_warm(sim)):
 			Berg.take(sim, i, true)

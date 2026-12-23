@@ -12,7 +12,7 @@ var page: AnimalBook
 var ashore := {}  ## Shore to its Critters.
 var at_home: Critters
 var on_ice: Critters
-var passers: Passers
+var going_by: GoingBy
 var _home: Home
 var _shown := {}  ## Critters to what they were laid out for.
 var _drawn := {}  ## Who is about, by place, visit and light, so that looking twice gives the same.
@@ -29,8 +29,8 @@ func _init(main: Node) -> void:
 
 
 func build() -> void:
-	passers = Passers.new(game)
-	add_child(passers)
+	going_by = GoingBy.new(game)
+	add_child(going_by)
 
 
 ## A new visit, or another home.
@@ -44,7 +44,7 @@ func begin() -> void:
 	if is_instance_valid(at_home):
 		at_home.queue_free()
 	at_home = null
-	passers.begin()
+	going_by.begin()
 
 
 func weather() -> String:
@@ -57,7 +57,7 @@ func step(dt: float) -> void:
 	_was_at = person
 	_look_after_home(dt)
 	_look_after_shore(dt)
-	passers.step(dt)
+	going_by.step(dt)
 	_look_round(dt)
 
 
@@ -296,7 +296,7 @@ func tap_ashore(at: Vector2, most := INF) -> bool:
 		if one:
 			_touch(one, where)
 			return true
-	return most > game.REACH * 1.1 and passers.tap(at)
+	return most > game.REACH * 1.1 and going_by.tap(at)
 
 
 ## `most` is how near the touch must be: nearer to the animal than to whatever stands beside it.
@@ -307,7 +307,7 @@ func tap_home(at: Vector2, most: float) -> bool:
 	if one:
 		_touch(one, at_home)
 		return true
-	return passers.tap(at)
+	return going_by.tap(at)
 
 
 ## A line about it, for whoever touches one.
@@ -367,6 +367,6 @@ func open_page() -> void:
 	game.hud.show_page(page)
 
 
-## Something of the sea or sky goes by. See Passers.
+## Something of the sea or sky goes by. See GoingBy.
 func passing(kind := "") -> bool:
-	return passers.pass_by(kind)
+	return going_by.pass_by(kind)

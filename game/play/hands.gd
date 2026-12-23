@@ -13,6 +13,9 @@ const MATTER := {"hut": "wood", "cottage": "stone", "perch_post": "wood", "small
 	"small_lantern_string": "wood", "small_feast_table": "wood", "parcel": "cloth",
 	"crab_nook": "wood", "shell_smooth": "stone", "shell_ridged": "stone", "half_shell": "stone"}
 const SMALL := ["gift", "dye", "dish", "keepsake"]  ## Small things out of the satchel, carried to someone or something.
+const FACE_LIFT := 4.4
+const FACE_ON := 0.62  ## The view's turn from which the crab's face can be seen under the garden's edge.
+const FACING := 3.4  ## Seconds the view stays on its face after a present, to see how it was taken.
 const HEAVY := {"stone": 1.0, "wood": 0.8, "earth": 0.4, "cloth": 0.35}
 
 var game: Node
@@ -27,6 +30,9 @@ var _dust: Array[MeshInstance3D] = []
 var _dust_t := 9.0
 var _dust_at := Vector3.ZERO
 var _dust_size := 1.0
+var _put_at := -99.0  ## When something from the satchel was last in the hand.
+var _facing := 0.0
+var _faced_from := INF  ## The turn the view goes back to afterwards.
 
 
 func _init(main: Node) -> void:
@@ -54,6 +60,17 @@ static func matter(id: String) -> String:
 
 func busy() -> bool:
 	return not carrying.is_empty()
+
+
+## How far the garden is held up the screen, in metres at the usual zoom. It moves up out of the way of the satchel, and
+## stays there until what came out of it is let go, or the ground would slide away under the finger just as somebody
+## aims. A present goes to the crab's face, which hangs in front of the garden, so that comes up a little further.
+func lift_view() -> float:
+	if carrying.get("how", "") in ["gift", "dish"] or _facing > 0.0:
+		return FACE_LIFT
+	if game.hud.cloth.open or carrying.get("how", "") in ["seed", "stored", "made", "keepsake", "dye"]:
+		_put_at = game.time()
+	return 2.6 if game.time() - _put_at < 1.2 else 0.0  # The picture stays put until what was let go has landed.
 
 
 # --- Pressing -----------------------------------------------------------------------------------------------------
@@ -118,6 +135,7 @@ func _squash(uid: int, amount: float, seconds: float) -> void:
 func step(dt: float) -> void:
 	_warm_for -= dt
 	_animate_dust(dt)
+	_look_away(dt)
 	if _press >= 0:
 		_press_for += dt
 		if _press_for > HOLD:
@@ -180,7 +198,7 @@ func lift(job: Dictionary, node: Node3D) -> void:
 		job.riders = _plants_in(job)
 	game.hud.eager = job.can_stow
 	game.hud.hush()
-	if not game.chores.busy():  # Whoever is at work keeps at it.
+	if game.chores._errand != game.walker.errand:  # Whoever is at work keeps at it.
 		game.walker.stop()
 	# It comes loose: a small stretch, some earth, and it swings free.
 	var t: Tween = game.home.move(job.uid) if job.uid >= 0 else node.create_tween()
@@ -188,6 +206,9 @@ func lift(job: Dictionary, node: Node3D) -> void:
 	t.tween_property(node, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	game.sound.effect("pick", 1.0, 0.8)
 	game.buzz(0.3)
+	if job.how in ["gift", "dish"] and game.mode == game.Mode.HOME and game.view.can_move():
+		_faced_from = game.view.turn if _faced_from == INF else _faced_from
+		game.view.swing(FACE_ON, 0.7)
 	if job.how == "move":
 		puff(game.home.to_global(node.position), 0.55)
 		game.sim.mark_seen("lifted")
@@ -317,13 +338,35 @@ func _carry_gift(dt: float) -> void:
 	node.position = job.at
 	node.rotation = Vector3(job.swing.x, node.rotation.y + dt * 0.4, job.swing.z)
 	job.stow = game.hud.satchel_has(finger)
-	job.face = job.how in ["gift", "dish"] and (near_face(at) or near_face(finger))
+	job.face = job.how in ["gift", "dish"] and (near_face(at) or near_face(finger) or _on_crab(finger))
 	var near_to: float = clampf(far / 14.0, 0.5, 1.0)  # Close to, it needs no help to be seen.
 	node.scale = node.scale.lerp(Vector3.ONE * (0.8 if job.stow else (2.2 if job.face else 1.8)) * near_to, 1.0 - exp(-dt * 12.0))
 	if job.how in ["gift", "dish"]:
 		game.crab.look_at_point(node.global_position, 0.4)
 		game.crab.wander = -1
 	_patch.visible = false
+
+
+## Once a present has been taken, or not, the view goes back to where it was, unless the player has turned it since.
+func _look_away(dt: float) -> void:
+	if _faced_from == INF or carrying.get("how", "") in ["gift", "dish"]:
+		return
+	_facing -= dt
+	if _facing > 0.0 and game.mode == game.Mode.HOME and not game.hud.cloth.open:
+		return
+	_facing = 0.0
+	if game.mode == game.Mode.HOME and absf(wrapf(game.view.turn - FACE_ON, -PI, PI)) < 0.02:
+		game.view.swing(_faced_from, 1.1)
+	_faced_from = INF
+
+
+## Anywhere on the crab will do for a present. Only the garden on its back is something else.
+func _on_crab(at: Vector2) -> bool:
+	if game.mode != game.Mode.HOME:
+		return false
+	var origin: Vector3 = game.view.project_ray_origin(at)
+	var ray: Vector3 = game.view.project_ray_normal(at)
+	return game.home.tile_under(origin, ray) == null and game.ashore.crab_along(origin, ray) < INF
 
 
 func near_face(at: Vector2) -> bool:
@@ -364,11 +407,16 @@ func let_go() -> void:
 	game.home.refresh()
 	var fresh: bool = job.get("fresh", false)
 	_drop(thing, from, job.get("riders", []), fresh, job.how == "seed")
-	if not game.open_at_home(game.walker.tile):
-		game.chores.step_aside(game.free_tile_near(game.walker.tile))
-	if not job.plant and not fresh and not sim.seen("turned_one"):
+	_make_room()
+	if not job.plant and not fresh and not sim.seen("turned_one") and game.mode == game.Mode.HOME:  # Nothing turns in the first scene.
 		sim.mark_seen("turned_one")
 		game.hud.say(game.words.hints.turn_it, 3.5)
+
+
+## Whoever stands where a thing has just come to be steps off it.
+func _make_room() -> void:
+	if not game.open_at_home(game.walker.tile):
+		game.chores.step_aside(game.free_tile_near(game.walker.tile))
 
 
 func _release(job: Dictionary) -> void:
@@ -385,12 +433,12 @@ func _drop(thing: Dictionary, from: Transform3D, riders: Array, fresh := false, 
 	var lean := from.basis.get_euler()
 	var heavy: float = HEAVY[matter(thing.id)]
 	node.position = from.origin
-	game.home.falling[uid] = true
 	node.rotation.x = lean.x
 	node.rotation.z = lean.z
 	_warm = uid
 	_warm_for = WARM
 	var t: Tween = game.home.move(uid)
+	game.home.falling[uid] = true
 	node.scale = Vector3.ONE
 	t.tween_property(node, "position", to, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	t.parallel().tween_property(node, "rotation:x", 0.0, 0.13)
@@ -466,7 +514,7 @@ func _put_back(job: Dictionary) -> void:
 	if job.stow or job.how != "move":
 		game.hud.bump()
 		game.sound.effect("pick", 1.0, 0.9)
-	if job.tile == null and not job.stow:
+	if job.fits.is_empty() and not job.stow:
 		game.hud.say(game.words.hints.no_room, 4.0)
 
 
@@ -476,6 +524,7 @@ func _let_go_gift(job: Dictionary) -> void:
 		node.queue_free()
 		return
 	if job.get("face", false) and not job.stow:
+		_facing = FACING if _faced_from != INF else 0.0
 		if job.how == "dish":
 			game.give_dish(job.id)
 		else:
@@ -530,6 +579,11 @@ func _use_small(job: Dictionary, at: Vector2) -> bool:
 func cancel() -> void:
 	game.chores.finish_all()
 	unpress()
+	lay_down()
+
+
+## The hand is empty again, and what was in it is where it came from.
+func lay_down() -> void:
 	if busy():
 		var job := carrying
 		carrying = {}
@@ -567,6 +621,7 @@ func turn(thing: Dictionary) -> void:
 			node.scale = Vector3.ONE
 			_warm_for = WARM
 			thud(thing.id, 0.6)
+			_make_room()
 			return
 	game.home.pop(uid, 0.05)
 

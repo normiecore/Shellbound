@@ -68,6 +68,13 @@ A relaxed mobile game about making a home on the back of a giant hermit crab. Bu
 - `look.rest(step)` draws the world only 30 or 20 times a second, for moments when little moves.
 - `tests/long_test.gd` goes round every place again and again and fails when anything piles up. In Godot 4.8 a file that is
   read with `load()` on another thread leaves an object behind each time, so load on the main thread and keep hold of it.
+- A home is never saved over by something worse. `core/save_file.gd` checks each save before it takes the last one's place,
+  keeps the last seven days and the home from before each new build in `<save>_kept/`, and puts aside what it can't read.
+  `core/mend.gd` repairs a home with a missing or wrong piece before it opens. `play/keeper.gd` tells the player when the
+  phone is full. A new part of the save needs an `ensure` that makes it when it is missing. `faults_save_test.gd` damages
+  homes in every way we could think of; `ALL=1 scripts/test.py faults_save` tries every piece.
+- `tests/faults.gd` is a base for tests of single faults: one start of the game, a fresh home for each `case_`, any script
+  error fails the case, and the home must be sound afterwards. `tests/homes.gd` makes a new, an early and a full home.
 - What things are made of: every point of a model carries a surface such as wood, stone, cloth or leaf, and the paint reads
   its grain and where glaze gathers from one picture. Say it before drawing a part: `m.stuff = "wood"` (`""` lets the kit
   guess, `m.usual = "cloth"` changes its fallback, `m.ground = top` for ground so neighbours join, `m.stuff_at` for a sheet
