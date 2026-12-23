@@ -144,3 +144,27 @@ func case_nobody_is_asked_anything_across_a_page() -> void:
 		main.hud.close()
 		main.walker.stop()
 		await wait(0.8)
+
+
+## Whoever was in the middle of a jump up to the next terrace when a thing was lifted stayed hanging in the air, for as
+## long as nobody sent them anywhere else.
+func case_nobody_is_left_in_the_air_when_something_is_lifted() -> void:
+	var state := early()
+	state.home.terraces = ["terrace_1", "terrace_2"]
+	await open_home(state)
+	var up := main.free_tile_near(Vector2i(4, -2)) as Vector2i
+	var at := on_screen(main.home.global_transform * main.home.tile_middle(up))
+	main.walker.enter(main.free_tile_near(Vector2i(up.x, 0)), main.home.tile_middle, main.open_at_home)
+	await tap_at(at)
+	var plant := plant_in_view()
+	var held := on_plant(plant)
+	var low: float = main.person.position.y
+	await until(func() -> bool:
+		if not main.hands.busy() and main.hands._press < 0 and main.walker._path.size() > 0 and absf(main.home.tile_middle(main.walker._path[0]).y - low) > 0.5:
+			touch(held, true)  # Held just long enough that it comes loose in the middle of the jump.
+		return main.person.position.y > low + 0.25, "they jump up")
+	await until(func() -> bool: return main.hands.busy(), "something is lifted", 1.0)
+	await wait(1.0)
+	var off: float = main.person.position.distance_to(main.home.tile_middle(main.walker.tile))
+	check(off < 0.05, "they stand on the ground again, not %.2f m off" % off)
+	touch(held, false)
