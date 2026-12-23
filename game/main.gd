@@ -41,12 +41,14 @@ var furniture := Furniture.new(self)
 var chill := Chill.new(self)
 var crabs := CrabPlay.new(self)
 var stories := Stories.new(self)
+var rooms := Indoors.new(self)
 var backup := Backup.new(self)
 var keeper := Keeper.new(self)
 var postcards := Postcards.new(self)
 var gauge := Gauge.new(self)
 var tides := Tideline.new(self)
 var islanders := Islanders.new(self)
+var wildlife := AnimalPlay.new(self)
 var together := Together.new(self)
 var moods := CrabMoods.new(self)  ## The giant crab's.
 var cups := CupPlay.new(self)
@@ -112,12 +114,14 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, chores, arrange, dressing, cooking, uses, furniture, chill, crabs, stories, backup, keeper, postcards, gauge, tides, islanders, together, moods, cups, sites, hopes, bond, space]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, chores, arrange, dressing, cooking, uses, furniture, chill, crabs, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, together, moods, cups, sites, hopes, bond, space]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
 	_connect_page()
+	await cover.begin(self)
 	await _build()
+	cover.end()
 	_start()
 
 
@@ -126,16 +130,20 @@ func _build() -> void:
 	hud.thumbs = await Thumbs.make(look, content, self)
 	hud.satchel.texture = hud.thumbs.get("satchel")
 	add_child(island)
-	island.build(look)
+	await island.build(look)
 	await get_tree().process_frame
 	add_child(crab)
+	await Cover.breath()
 	crab.build(look)
+	await Cover.breath()
 	_whale = CreatureModels.whale(look)
 	_whale.visible = false
 	look.set_far(_whale)
 	add_child(_whale)
 	add_child(weather)
+	await Cover.breath()
 	person.build(look)
+	await Cover.breath()
 	person.scale = Vector3.ONE * 0.95
 	walker.eye = func() -> Vector3: return person.get_parent().to_local(view.global_position)
 	for i in 10:
@@ -144,14 +152,18 @@ func _build() -> void:
 		_drops.append(look.put(drop, self, Vector3.ZERO, false))
 		_drops[-1].visible = false
 	travel.build()
+	await Cover.breath()
 	hands.build()
-	ashore.build()
+	await ashore.build()
 	nipper.build()
 	cooking.build()
 	chill.build()
 	crabs.build()
+	await Cover.breath()
 	stories.build()
 	tides.build()
+	wildlife.build()
+	await Cover.breath()
 	together.build()
 	await get_tree().process_frame
 
@@ -200,6 +212,7 @@ func _start(begin_again := false) -> void:
 	tides.begin()
 	weather.begin()
 	islanders.begin()
+	wildlife.begin()
 	cups.begin()
 	bond.begin()
 	if sim.seen("water") and not sim.seen("nipper"):
@@ -430,6 +443,9 @@ func _process(dt: float) -> void:
 	if together.away.on():
 		together.away.step(dt)
 		return
+	if rooms.on():
+		rooms.step(dt)
+		return
 	_move_crab(dt)
 	if not hud.is_covered():  # What they went to do must not begin under a page, or on top of it.
 		walker.step(dt)
@@ -446,6 +462,7 @@ func _process(dt: float) -> void:
 	stories.step(dt)
 	tides.step(dt)
 	islanders.step(dt)
+	wildlife.step(dt)
 	nipper.step(dt)
 	noticing.step(dt)
 	postcards.step(dt)
@@ -543,6 +560,7 @@ func _come_back(now: float) -> void:
 	if not sim.seen("water"):  # If only the name is missing, Nipper asks for it at home.
 		sim.sleep_on(state, now)
 		return
+	rooms.out_now()
 	light_override = ""
 	hands.cancel()
 	crabs.cancel()
@@ -566,6 +584,7 @@ func _come_back(now: float) -> void:
 	cups.begin()
 	bond.begin()
 	_approach = 0.0  # It has long walked in, and may even have gone on from there.
+	wildlife.begin()
 	var pose := crab_pose()
 	crab.jump_to(pose[0], pose[1])
 	set_mode(Mode.HOME)
@@ -746,7 +765,7 @@ func set_mode(to: Mode) -> void:
 	hud.show_satchel(to in [Mode.HOME, Mode.SHORE, Mode.VISITING] or (to == Mode.PROW and not sim.state.bag.gifts.is_empty()))
 	match to:
 		Mode.HOME:
-			view.shot = "close" if _close_for > 0.0 else "home"
+			view.shot = "close" if _close_for > 0.0 else rooms.shot()
 			if _close_for > 0.0:
 				view.turn = crabs.clear_view(_close_on, Vector3.ZERO)  # Not from behind a tree.
 				_nipper_aside()
@@ -847,11 +866,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				_slid = 0.0
 				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or postcards.framing:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
-				elif mode == Mode.HOME and crabs.press(event.position):
+				elif mode == Mode.HOME and not rooms.on() and crabs.press(event.position):
 					pass
 				elif mode == Mode.HOME or (mode == Mode.WAKING and _woken and not _watered):  # Lifting something would stop the walk to the seedling.
 					hands.press(event.position)
-				moods.press(event.position)
+				if not rooms.on():
+					moods.press(event.position)
 			else:
 				_slid = 999.0
 				_pair = []
@@ -922,7 +942,10 @@ func _zoom(factor: float) -> void:
 		return
 	var past := view.pinch(factor)
 	var was := mode
-	if mode == Mode.HOME and past > 1.02:
+	if rooms.on():
+		if past > 1.02:
+			rooms.leave()
+	elif mode == Mode.HOME and past > 1.02:
 		set_mode(Mode.LOOKING)
 	elif mode == Mode.LOOKING and past < 0.98:
 		set_mode(Mode.HOME)
@@ -957,6 +980,9 @@ func _tap(at: Vector2) -> void:
 	if mode != Mode.WAKING and hud.cog_has(at):
 		sound.effect("tap", 1.0, 0.5)
 		open_settings()
+		return
+	if rooms.on():
+		rooms.tap(at, view.project_ray_origin(at), view.project_ray_normal(at))
 		return
 	if mode != Mode.WAKING and hud.goal_has(at):
 		nipper.ask(true)
@@ -1060,7 +1086,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if thing.is_empty() and ashore.touch_hook(at):
 		return
 	# A touch on yourself puts the view back, unless it is nearer the middle of something beside you.
-	if person.action in ["", "sit", "floor"] and on_me < 24.0 and on_me < hands.gap_to_thing and not hands.hides(person.global_position):
+	if (person.action == "" or person.action in PersonModel.SITS) and on_me < 24.0 and on_me < hands.gap_to_thing and not hands.hides(person.global_position):
 		if person.action != "":  # And gets you up, if you were sitting.
 			walker.stop()
 		else:
@@ -1068,10 +1094,13 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		sound.play("tap")
 		view.recentre()
 		return
+	if wildlife.tap_home(at, minf(REACH * 0.75, hands.gap_to_thing - 12.0)):
+		return
 	# Moths sleep on the lantern and frogs sit in the bowl, and it is mostly the lantern or the bowl that is wanted.
 	for id: String in home.animals:
 		if screen_gap(home.animal_middle(id), at) < minf(REACH * 0.75, hands.gap_to_thing - 12.0) and not hands.hides(home.animal_middle(id)):
 			hud.say(Sayings.turn(sim, "touch " + id, words.creatures_home[id][sim.creature_step(id)]))
+			wildlife.touched(id)
 			sound.play("chirp")
 			return
 	if home.bartle and screen_gap(home.bartle.global_position + Vector3(0, 0.7, 0), at) < REACH:
@@ -1183,10 +1212,12 @@ func ask_name(then: Callable, asks := "") -> void:
 		then.call(), ["Nipper", asks] if asks != "" else ["", "What will you call it?"])
 
 
-## The angle nearest to this one from which no part of the giant crab hides the player or what they are being shown.
+## The angle nearest to this one from which no part of the giant crab hides the player or what they are being shown,
+## and no log or rock on the beach hides that either.
 func _clear_of_crab(to: float, world: Vector3) -> float:
 	var middle: Vector3 = person.global_position + Vector3(0, 0.9, 0)
 	var eye := view.global_position - middle
+	var half := 1.0 / view.get_camera_projection().x.x  # Of the picture's width, one step away.
 	var best := to
 	var fewest := 99
 	for i in range(0, 8):
@@ -1199,10 +1230,23 @@ func _clear_of_crab(to: float, world: Vector3) -> float:
 				for p: Vector3 in [middle, world + Vector3(0, 0.4, 0)]:
 					if box.has_point(inside * from) or box.intersects_segment(inside * p, inside * from):
 						hidden += 1
+			hidden += int(shore.hides(world + Vector3(0, 0.15, 0), from)) + int(is_behind_us(world, from))
+			var ahead := Vector2(middle.x - from.x, middle.z - from.z)
+			if absf(ahead.angle_to(Vector2(world.x - from.x, world.z - from.z))) > atan(0.8 * half):  # Out of the picture.
+				hidden += 3
 			if hidden < fewest:
 				fewest = hidden
 				best = to + way
 	return best
+
+
+## Whether the player or Nipper stands between something low and the eye.
+func is_behind_us(world: Vector3, from: Vector3) -> bool:
+	for who: Array in [[person.global_position, 1.8, 0.6], [nipper.stands_at(), 0.7, 0.65]]:
+		var near := Geometry3D.get_closest_points_between_segments(world + Vector3(0, 0.15, 0), from, who[0], who[0] + Vector3(0, who[1], 0))
+		if near[0].distance_to(near[1]) < who[2] and near[0].distance_to(world) > 0.5:
+			return true
+	return false
 
 
 ## Brings something into the picture by turning round the player.
@@ -1425,7 +1469,7 @@ func give_dish(dish: String) -> void:
 
 
 func _on_happened(kind: String, id: String) -> void:
-	if mode == Mode.LOADING:
+	if mode == Mode.LOADING or rooms.keep(kind, id):
 		return
 	match kind:
 		"grown", "stage":
@@ -1647,6 +1691,7 @@ func swap_home(skipped: float, begin_again := false) -> void:
 	var kept := together.neighbours.left()
 	together.stop()
 	hud.close()
+	rooms.out_now()
 	hud.hush()
 	hands.cancel()
 	crabs.cancel()
@@ -1675,11 +1720,11 @@ func save(beside := false) -> void:
 	backup.saved(sim.dirty)
 	sim.dirty = false
 	if beside and not _bridge:  # A browser gives the game nobody to do it.
-		save_file.write_beside(sim.state)
+		save_file.write_beside(Rooms.whole(sim))
 	else:
-		_saved(save_file.write(sim.state))
+		_saved(save_file.write(Rooms.whole(sim)))
 	if _bridge:
-		_bridge.shellboundSave(SaveFile.encode(sim.state))
+		_bridge.shellboundSave(SaveFile.encode(Rooms.whole(sim)))
 
 
 func _saved(well: bool) -> void:

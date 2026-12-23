@@ -3,7 +3,7 @@ extends Node3D
 ## The home on the crab's back: terraces, everything placed on them, and whoever has moved in.
 ## It draws what the rules say is there. Tile (0, 0) is the back left corner of the first terrace.
 
-const TOP := {"terrace_1": 9.7, "terrace_2": 10.75, "terrace_3": 11.8}
+const TOP := {"terrace_1": 9.7, "terrace_2": 10.75, "terrace_3": 11.8, "room_hut": 9.7, "room_cottage": 9.7}
 const FRONT := 4.3  ## Where the front edge of the first terrace is, towards the crab's face.
 const MARGIN := 0.42
 const LADDER := Vector3(3.05, 9.7, 4.0)
@@ -13,7 +13,6 @@ var things := {}  ## uid to node
 var animals := {}
 var bartle: PersonModel
 var _basking := -1  ## The flat stone the water dragon has taken.
-var _push := 0.0
 var _look: Look
 var _shown := {}
 var _crusts := {}
@@ -72,7 +71,7 @@ func tile_under(origin: Vector3, direction: Vector3) -> Variant:
 		var t: float = (TOP[id] - o.y) / d.y
 		var p := o + d * t
 		var tile := Vector2i(floori(p.x + 3.3), floori(p.z + 6.0 - FRONT))
-		if t > 0.0 and t < best and Content.TERRACE_RECTS[id].has_point(tile):
+		if t > 0.0 and t < best and Content.rect_of(id).has_point(tile):
 			best = t
 			found = tile
 	return found
@@ -87,7 +86,7 @@ func way_out(thing: Dictionary) -> Basis:
 
 
 func _bounds(id: String) -> Rect2:
-	var r: Rect2i = Content.TERRACE_RECTS[id]
+	var r: Rect2i = Content.rect_of(id)
 	return Rect2(r.position.x - 3.3, r.position.y - 6.0 + FRONT, r.size.x, r.size.y)
 
 
@@ -457,24 +456,26 @@ func show_animals() -> void:
 				for i in count:
 					node.add_child(CreatureModels.crablet(_look))
 			"tree_frog":
-				node.add_child(CreatureModels.frog(_look))
+				node.add_child(Regulars.make(_look, "tree_frog"))
 			"hawk_moths":
 				for i in mini(count, 3):
-					node.add_child(CreatureModels.moth(_look))
+					node.add_child(Regulars.make(_look, "hawk_moth", i))
 			"water_dragon":
-				node.add_child(CreatureModels.water_dragon(_look))
-				node.scale = Vector3.ONE * 0.92
+				node.add_child(Regulars.make(_look, "water_dragon"))
 			"flying_fox":
-				node.add_child(CreatureModels.flying_fox(_look))
+				node.add_child(Regulars.make(_look, "flying_fox"))
 			"gull":
-				node.add_child(BirdModels.gull(_look))
+				node.add_child(Regulars.make(_look, "gull"))
 			"honeyeater":
-				node.add_child(BirdModels.honeyeaters(_look))
+				node.add_child(Regulars.pair(_look))
 				if count == 1:
 					node.get_child(0).get_child(1).visible = false
 			"penguin":
-				node.add_child(BirdModels.penguin(_look))
-		Gather.under(node, _look)
+				node.add_child(Regulars.make(_look, "little_penguin"))
+		if id == "crablets":  # The others are drawn as one each already.
+			Gather.under(node, _look)
+		for part: GeometryInstance3D in node.find_children("*", "GeometryInstance3D", true, false):
+			part.visibility_range_end = 42.0  # From far along a beach they would be specks.
 		animals[id] = node
 	if bartle:
 		bartle.queue_free()
@@ -573,7 +574,7 @@ func _lantern() -> Dictionary:
 
 
 ## In the first nectar plant there is, both talking at once.
-func _sing_in(node: Node3D, time: float, night: bool) -> void:
+func _sing_in(node: Node3D, dt: float, watcher: Vector3, night: bool) -> void:
 	node.visible = false
 	for plant: Dictionary in sim.state.home.plants:
 		if sim.is_grown(plant) and "nectar" in sim.content.plants.get(plant.id, {}).get("tags", []) and things.has(int(plant.uid)):
@@ -581,17 +582,11 @@ func _sing_in(node: Node3D, time: float, night: bool) -> void:
 			node.position = things[int(plant.uid)].position + Vector3(0, ShorePlants.PERCH.get(plant.id, 1.0), 0)
 			break
 	for i in 2:
-		var bird: Node3D = node.get_child(0).get_child(i)
-		BirdModels.idle(bird, time * 1.7 + i * 2.1, not night, 0.185)
-		var loud := 0.0 if night else maxf(0.0, sin(time * 0.5)) * maxf(0.0, sin(time * 9.0 + i * PI))
-		if not night:
-			bird.get_node("head").rotation.x = -0.45 * loud
-		bird.get_node("wing_l").rotation.z = -0.5 * loud
-		bird.get_node("wing_r").rotation.z = 0.5 * loud
+		Regulars.live(node.get_child(0).get_child(i), dt, _seen_from(node, watcher), not night)
 
 
 ## By day it is asleep just inside its door. In the evening it stands outside and goes over everything that went wrong.
-func _commute(node: Node3D, time: float, watcher: Vector3, night: bool) -> void:
+func _commute(node: Node3D, dt: float, watcher: Vector3, night: bool) -> void:
 	for item: Dictionary in sim.state.home.items:
 		if item.id != "burrow_box" or not things.has(int(item.uid)):
 			continue
@@ -602,13 +597,12 @@ func _commute(node: Node3D, time: float, watcher: Vector3, night: bool) -> void:
 		goal = Shore.out_of_the_way(goal, watcher) if night else goal
 		node.position = goal if node.position == Vector3.ZERO or _moved_house(node, goal) else node.position.move_toward(goal, 0.02)
 		node.rotation.y = turned.get_euler().y
-		var bird: Node3D = node.get_child(0)
-		BirdModels.idle(bird, time, night)
-		BirdModels.complain(bird, time, smoothstep(0.80, 1.0, sin(time * 0.45)) if night else 0.0)
-		bird.position.x = 0.0
-		if not night:
-			bird.get_node("head").rotation.x = 0.55
+		Regulars.live(node.get_child(0), dt, _seen_from(node, watcher), night)
 		return
+
+
+static func _seen_from(node: Node3D, watcher: Vector3) -> Vector3:
+	return node.transform.affine_inverse() * watcher
 
 
 ## Whether it has been picked up and put somewhere else altogether, rather than having walked.
@@ -658,36 +652,32 @@ func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_movi
 					c.get_node("claw_r").rotation.x = -1.2 * maxf(0.0, sin(time * 1.4 - i * 0.4 + 2.0))
 			"tree_frog":
 				node.position = _find("water") + Vector3(0, _pool(), 0)
-				var looking := watcher.distance_to(node.position) < 1.8
-				node.get_child(0).get_node("throat").scale = Vector3.ONE * (0.6 if looking or not night else 1.0 + 0.9 * maxf(0.0, sin(time * 3.0)))
+				Regulars.live(node.get_child(0), dt, _seen_from(node, watcher), night)
 			"hawk_moths":
 				node.position = _find("lamp") if _lantern().is_empty() else things[int(_lantern().uid)].position
 				for i in node.get_child_count():
 					var moth: Node3D = node.get_child(i)
 					if night:
 						Shore.fly_moth(moth, time, i, 0.55 + 0.1 * i, Vector3(0.1, 1.15, 0))
+						Regulars.flutter(moth, dt, true)
 					else:
 						# By day they could be bark.
 						moth.position = Vector3(0.05, 0.45 + i * 0.22, 0.05)
 						moth.rotation = Vector3(-PI * 0.5, 0, 0)
-						moth.get_node("wing_l").rotation.z = 0.5
-						moth.get_node("wing_r").rotation.z = -0.5
+						Regulars.flutter(moth, dt, false)
 			"water_dragon":
 				_bask(node, watcher)
-				_push -= dt
-				if _push <= -14.0 and not night and watcher.distance_to(node.position) < 4.0:
-					_push = CreatureModels.PUSH_UP
-				CreatureModels.push_up(node.get_child(0), _push)
+				Regulars.live(node.get_child(0), dt, _seen_from(node, watcher), not night)
 			"flying_fox":
 				node.transform = _roost()
-				CreatureModels.hang(node.get_child(0), time, night)
+				Regulars.live(node.get_child(0), dt, _seen_from(node, watcher), night)
 			"gull":
 				node.position = _perch()
-				BirdModels.idle(node.get_child(0), time, not night, 0.39)
+				Regulars.live(node.get_child(0), dt, _seen_from(node, watcher), not night)
 			"honeyeater":
-				_sing_in(node, time, night)
+				_sing_in(node, dt, watcher, night)
 			"penguin":
-				_commute(node, time, watcher, night)
+				_commute(node, dt, watcher, night)
 	if bartle:
 		FolkHabits.live(bartle, "bartle", time, dt, to_global(watcher))
 		bartle.step(dt, false)

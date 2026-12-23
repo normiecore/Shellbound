@@ -38,6 +38,10 @@ A relaxed mobile game about making a home on the back of a giant hermit crab. Bu
   `tide_test.gd` as they are with it on.
 - The game's name in anything a player reads comes from `config/name` in `project.godot` by way of `core/game_name.gd`.
   Words in `data/` write it as `{game}`. The photo, camera and microphone lines in `export_presets.cfg` name it as well.
+- The picture shown while the game starts moves (`ui/cover.gd`, `look/shaders/cover.gdshader`), which needs frames while
+  the island is built. Anything slow that joins the start says `await Cover.breath()` between its steps. It does nothing at
+  any other time. After the crab or the home changes its looks, take the picture again: `tests/cover.gd` (the command is at its top), then
+  `tools/make_cover.py`. The first frame must match the phone's own still picture. `loading_test.gd` checks the rest.
 - `tests/walk_light.gd` takes a picture on each of a line of tiles, to find light that jumps between two steps.
 - Postcards are `play/postcards.gd` (framing, taking, sending) with `ui/postcard.gd` (the card) and
   `ui/postcard_page.gd` (the screen). `postcard_test.gd` makes them by touch and `tests/postcard_shot.gd` saves the
@@ -59,6 +63,12 @@ A relaxed mobile game about making a home on the back of a giant hermit crab. Bu
   `world/batch.gd` does this for things standing still at home. Don't use `surface_get_arrays()` in play: it waits for
   the graphics chip. `Better.parts_of(mesh)` reads the file instead. Many small parts that move on their own, such as an
   animal's, go through `Gather.under(root, look)` in `look/gather.gd`, which draws them as one.
+- Animals: `data/wildlife.json` says who there is, where, when, how rarely and what is said. Each is drawn and moved in
+  `look/models/animals/ID.gd` on `look/animal.gd`, and drawn beforehand into `look/skins/ID.res`. After changing one, run
+  `godot --headless --path game -s res://tools/animal_skins.gd`. `core/wildlife.gd` picks who comes and remembers who was
+  met, `world/critters.gd` moves them, `world/haunts.gd` knows where they can be (a place's dress file may list `SEATS`),
+  `world/regulars.gd` makes those with a fixed home, and `play/wildlife.gd` ties it to the game. `tests/meet.gd` takes
+  pictures of them where they live, and `tests/wildlife_test.gd` checks the rules.
 - `look.rest(step)` draws the world only 30 or 20 times a second, for moments when little moves.
 - `tests/long_test.gd` goes round every place again and again and fails when anything piles up. In Godot 4.8 a file that is
   read with `load()` on another thread leaves an object behind each time, so load on the main thread and keep hold of it.

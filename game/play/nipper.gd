@@ -6,6 +6,7 @@ extends Node
 ## He speaks when things are calm, briefly, never in a box, and never holds the game up. Touch him for another idea.
 
 const SPEED := 3.6
+const BREATH := 5.0  ## Seconds between one thing and the next at home, once someone knows the place.
 const SMALL_NEWS := 18.0  ## Seconds nobody has said anything before small news from home.
 const LEDGE := 0.3  ## Height differences above this are jumped.
 const STAYS := 40.0  ## Seconds an idea keeps its place when something newer comes up.
@@ -38,7 +39,7 @@ var _calm := 0.0
 var _since := 0.0  ## Seconds this idea has been the one.
 var _told := 0
 var _said_once := {}
-var _hello := ""  ## The last greeting, in the queue until there is a calm moment.
+var _greeting := ""  ## The last one, in the queue until there is a calm moment.
 var _queue: Array[String] = []  ## Small things to say as soon as it is calm, before any idea.
 var _small_news: Array[String] = []
 var news: Array[String] = []  ## What happened while the player was away, told first thing.
@@ -122,6 +123,11 @@ func _place(tile: Vector2i) -> void:
 	_tile = tile
 	_path.clear()
 	body.position = _middle(tile)
+
+
+## Where he stands, or will in a moment.
+func stands_at() -> Vector3:
+	return body.get_parent().global_transform * _middle(_path[-1] if not _path.is_empty() else _tile) if body.get_parent() else Vector3.INF
 
 
 func _middle(tile: Vector2i) -> Vector3:
@@ -379,6 +385,10 @@ func later(text: String) -> void:
 	_queue.append(text)
 
 
+func has_something_to_say() -> bool:
+	return not _queue.is_empty()
+
+
 ## The same for what can wait, such as small news from home. It comes once he has said what is worth doing and it has been
 ## quiet for a while, so that coming back isn't one long talk.
 func sometime(text: String) -> void:
@@ -433,7 +443,8 @@ func _talk(dt: float) -> void:
 	if _calm < 0.9:
 		return
 	if not _queue.is_empty():
-		say(_queue.pop_front())
+		if _hush > BREATH or game.shore or int(game.sim.state.visit.number) < 2:
+			say(_queue.pop_front())
 		return
 	if not _small_news.is_empty() and has_been_quiet() and not game.shore and game.travel.untouched > 1.2:
 		say(_small_news.pop_front())
@@ -535,6 +546,8 @@ func _in_view() -> bool:
 	var by: Vector3 = game.person.global_position + Vector3(0, 0.8, 0)
 	if game.view.global_position.distance_to(at) > game.view.global_position.distance_to(by) and game.screen_gap(by, game.view.unproject_position(at + Vector3(0, 0.2, 0))) < 40.0:
 		return false  # The player is in front of it.
+	if game.shore and (game.shore.hides(at + Vector3(0, 0.15, 0), game.view.global_position) or game.is_behind_us(at, game.view.global_position)):
+		return false
 	return not game.view.is_position_behind(at) and Rect2(30, 90, size.x - 60, size.y - 330).has_point(game.view.unproject_position(at))
 
 
@@ -566,13 +579,10 @@ func _greet() -> void:
 	_chatted.clear()
 	_pointed = 0
 	_hush = 0.0
-	_queue.erase(_hello)  # Whoever was too busy last time to be greeted is greeted now, and once.
-	var hello: String = game.words.nipper.news.hello
-	var told := _queue.any(func(l: String) -> bool: return ([hello] + Sayings.all().news).any(l.begins_with))
 	if not news.is_empty() and sim.seen("nipper"):  # Instead of what they did last time.
 		life.glad()
-		_queue.append(("" if told else Sayings.next(sim, "news", hello)) + news[0])
-		_queue.append_array(news.slice(1))
+		_hello(Sayings.next(sim, "news", game.words.nipper.news.hello), news[0])
+		_small_news.append_array(news.slice(1))
 		news.clear()
 		_said_once.clear()
 		_told = 0
@@ -587,13 +597,21 @@ func _greet() -> void:
 		if did[what] != "":
 			names[what] = sim.content.name_of(did[what]).to_lower()
 			names["some_" + what] = sim.content.some_of(did[what])
-	if not told:
-		_hello = Sayings.next(sim, "back " + how, game.words.nipper.back[how]).format(names)  # The crab may get its name before he says it.
-		_queue.push_front(_hello)
 	life.glad()
+	_hello(Sayings.next(sim, "back " + how, game.words.nipper.back[how]).format(names))  # The crab may get its name before he says it.
 	_said_once.clear()
 	_told = 0
 	_where = true
+
+
+## He says hello before anything else. Whatever was waiting to be said comes later, a little at a time, without the hello
+## that nobody had time for.
+func _hello(text: String, more := "") -> void:
+	var waiting := (_queue + _small_news).map(func(l: String) -> String: return l.trim_prefix(_greeting)).filter(func(l: String) -> bool: return l != "")
+	_small_news.assign(waiting)
+	_greeting = text
+	_queue = [text + more]
+	_hush = BREATH + 0.1
 
 
 ## When all is quiet he mentions something: how far along they are, or what to look forward to.
@@ -742,8 +760,9 @@ func _stand(dt: float) -> void:
 		_tile = game.walker.tile
 
 
-## A free tile near one, not the player's own.
+## A free tile near one, not the player's own. Ashore, not on the player's side of it either, or he would hide it from them.
 func _beside(tile: Vector2i, within := 3) -> Vector2i:
+	var to_player := Vector2(game.walker.tile - tile).normalized() if game.shore else Vector2.ZERO
 	for r in range(1, within + 3):
 		var best := Vector2i(999, 0)
 		var near := INF
@@ -751,7 +770,7 @@ func _beside(tile: Vector2i, within := 3) -> Vector2i:
 			for y in range(-r, r + 1):
 				var t := tile + Vector2i(x, y)
 				if maxi(absi(x), absi(y)) == r and _open(t):
-					var gap := Vector2(t - _tile).length()
+					var gap := Vector2(t - _tile).length() + 12.0 * maxf(0.0, Vector2(x, y).normalized().dot(to_player) - 0.3)
 					if gap < near:
 						near = gap
 						best = t

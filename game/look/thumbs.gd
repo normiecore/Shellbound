@@ -17,9 +17,11 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 	for id: String in content.objects:
 		if not content.objects[id].has("set") and not Sites.is_site(id):  # The rest are painted when they are first wanted.
 			jobs[id] = thing_job(content, id)
+			await Cover.breath()
 	for id: String in content.plants:
 		jobs["seed:" + id] = [[PlantModels.body(id, 0)], 0.8, 0.3]
 		jobs["gift:" + id] = [[PlantModels.gift(id)], maxf(0.7, PlantModels.height(id, 2) * 0.75), PlantModels.height(id, 2)]
+		await Cover.breath()
 	for kind: String in ["driftwood", "stone", "fibre"]:
 		jobs[kind] = [[Scenery.pickup(kind).mesh()], 1.0, 0.25]
 	jobs.satchel = [[_satchel_mesh()], 1.0, 0.8]
@@ -28,6 +30,7 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		jobs[id] = [[FoodModels.keepsake(id)], 0.95 if id in ["s_teapot", "s_steps", "s_hook"] else 0.55, {"s_teapot": 0.5, "s_steps": 0.3, "s_hook": 0.7}.get(id, 0.42)]
 	for id: String in Wardrobe.garments():
 		jobs[wear_key(id, "")] = _hung_job(id, "")
+		await Cover.breath()
 	jobs.looks = [[_mirror_mesh()], 0.92, 0.78]
 	jobs.make = [[_mallet_mesh()], 0.92, 0.70]
 	jobs.postcard = [[_postcard_mesh()], 0.92, 0.78]
@@ -35,10 +38,12 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 	jobs.hopes = [[CupModels.shelf_cup("", 0)], 0.30, 0.17]
 	jobs.book = [[_book_mesh()], 0.85, 0.35]
 	jobs.tides = [[TideModels.find("bottle")], 0.78, 0.40]
+	jobs.animals = [[Skins.mesh("quokka", 0)], 0.86, 0.60]
 	jobs.carry = [[Islanders.parcel().mesh()], 0.55, 0.1]
 	var views := {}
 	for key: String in jobs:
 		views[key] = _stage(look, parent, jobs[key][0], jobs[key][1], jobs[key][2])
+		await Cover.breath(views.size() % 6 == 0)  # So that one frame never has them all to paint.
 	await parent.get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var out := {}
@@ -50,6 +55,7 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 			picture.convert(Image.FORMAT_RGBA8)
 			pictures[key] = picture.get_data()
 		views[key].queue_free()
+		await Cover.breath()
 	if pictures.size() == jobs.size() and not build.contains("dev"):  # While making the game, models change without a new build.
 		var f := FileAccess.open_compressed(FILE, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 		if f:
@@ -96,6 +102,11 @@ static func add_garment(into: Dictionary, look: Look, parent: Node, id: String, 
 ## Paints a dish the first time it is needed. There are too many to paint them all while the game opens.
 static func add_dish(into: Dictionary, look: Look, parent: Node, id: String) -> void:
 	await add(into, look, parent, "dish:" + id, [[FoodModels.bowl(id)], 0.50, 0.24], into.get("fire_ring"))
+
+
+## Paints a piece of a room in one of its looks.
+static func add_room(into: Dictionary, look: Look, parent: Node, style: String) -> void:
+	await add(into, look, parent, "room:" + style, [[RoomModels.sample(style)], 2.5, 2.3], into.get("hut"))
 
 
 static func add(into: Dictionary, look: Look, parent: Node, key: String, job: Array, meanwhile: Variant) -> void:

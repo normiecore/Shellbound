@@ -9,6 +9,8 @@ const TERRACE_RECTS := {
 	"terrace_2": Rect2i(0, -4, 7, 4),
 	"terrace_3": Rect2i(-2, -10, 6, 6),
 }
+## The floors inside the houses, on tiles no garden has. See core/rooms.gd. Kept apart, so that no friend's garden can have them.
+const ROOM_RECTS := {"room_hut": Rect2i(20, 0, 4, 4), "room_cottage": Rect2i(28, 0, 6, 5)}
 
 ## Things for the home are kept a set to a file, data/home/SET.json, so that many can be worked on side by side. Each
 ## entry is written like one in content.json. What it may also say:
@@ -93,6 +95,10 @@ func by_day() -> Array:
 		_dated = place.keys()
 		_dated.sort_custom(func(a: String, b: String) -> bool: return place[a] < place[b])
 	return _dated
+
+
+static func rect_of(level: String) -> Rect2i:
+	return TERRACE_RECTS.get(level, ROOM_RECTS.get(level, Rect2i()))
 
 
 func neighbours(place: String) -> Array:

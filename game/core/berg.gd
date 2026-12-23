@@ -55,7 +55,7 @@ static func arrive(sim: Sim, now: float) -> void:
 
 ## In the satchel, or out on a table.
 static func has_keepsake(sim: Sim, id: String) -> bool:
-	return id in sim.state.bag.keepsakes or sim.state.home.items.any(func(i: Dictionary) -> bool:
+	return id in sim.state.bag.keepsakes or Rooms.items(sim).any(func(i: Dictionary) -> bool:
 		return i.get("holds") != null and i.holds.id == id or id in Shelf.shows(i))
 
 

@@ -19,6 +19,7 @@ const ANKLE := Vector3(0.12, 0.09, 0.0)
 const HANGS := Vector3(0.7, -0.45, -0.6)  ## Which way an elbow points when nothing else is said: out, down and back.
 const GESTURE_FOR := {"wave": 2.2, "bow": 1.7, "clap": 2.0, "cheer": 2.0, "dance": 4.4, "twirl": 1.5, "point": 2.0, "laugh": 2.0, "stretch": 2.4, "shrug": 1.5}
 const SEATS := ["sit", "floor", "recline", "swing", "lie", "point"]
+const SITS := ["sit", "floor", "swing", "recline"]  ## The ones for sitting up.
 ## What they do when nothing is asked of them, and for how long. The last three also suit somebody sitting down.
 const HABITS := {"lean": 5.0, "heels": 3.2, "behind": 7.0, "toe": 3.6, "sleeve": 2.4, "sky": 4.2, "cheek": 2.6, "hands": 3.0}
 const SIP := 2.6  ## Seconds a sip takes.

@@ -458,7 +458,10 @@ func hands() -> void:
 	await tap_at("ann", ground("ann", far))
 	await until(func() -> bool: return ann.walker.tile == far, "Ann leads the way", 15.0)
 	await until(func() -> bool: return maxi(absi(ben.walker.tile.x - far.x), absi(ben.walker.tile.y - far.y)) in [1, 2] and not ben.walker.is_walking(), "Ben comes along")
-	await until(func() -> bool: return ann.person.holding != null and ben.person.holding != null or ann.person.global_position.distance_to(ben.person.global_position) >= Company.HAND, "their hands meet", 3.0)
+	# On Ann's phone Ben is still walking up when he already stands there on his own: the pretend link is that slow.
+	await until(func() -> bool: return company("ann").body("ben").global_position.distance_to(ann.person.global_position) < Company.HAND, "Ann sees him come", 3.0)
+	await wait(0.1)
+	check(ann.person.holding != null and ben.person.holding != null or ann.person.global_position.distance_to(ben.person.global_position) >= Company.HAND, "their hands meet")
 	await wait(0.6)
 	await picture("ann", "hands")
 	await tap_person("ben", "ann")
@@ -626,6 +629,8 @@ func can_touch_ground(who: String, tile: Vector2i) -> bool:
 		return false
 	var p := ground(who, tile)
 	var group: SmallCrabs = away(who).pals if away(who).on() else main.crabs.at_home
+	if not away(who).on() and is_instance_valid(main.wildlife.at_home) and main.wildlife.at_home.nearest(main.screen_gap.bind(p), 40.0):
+		return false
 	return Rect2(20, 120, 350, 590).has_point(p) and company(who).at(p) == "" and main.hands.thing_at(p).is_empty() and not main.hud.satchel_has(p) \
 			and not main.together.button_has(p) and not group.pals.any(func(c: SmallCrabs.Pal) -> bool: return main.screen_gap(c.middle(), p) < 40.0)
 
@@ -740,7 +745,11 @@ func carry(who: String, kind: String, id: String, to: Callable) -> void:
 		slide(who, last, next)
 		last = next
 		await process_frame
-	await wait(0.4)
+	for i in 8:  # The view may still be turning. A finger stays with what it is held out to.
+		await wait(0.05)
+		var next: Vector2 = to.call() + Vector2(0, 40)
+		slide(who, last, next)
+		last = next
 	touch(who, last, false)
 	await process_frame
 

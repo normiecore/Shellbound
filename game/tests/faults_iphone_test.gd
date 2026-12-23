@@ -335,6 +335,7 @@ func case_looking_after_a_full_garden_takes_no_time() -> void:
 func case_nipper_says_hello_once() -> void:
 	await open_home(garden())
 	main.nipper._queue.clear()
+	main.nipper._small_news.clear()
 	for i in 4:
 		main.satchel.open()
 		await wait(1.0)
@@ -343,8 +344,8 @@ func case_nipper_says_hello_once() -> void:
 		await process_frame
 		main.satchel.open()
 		await wait(1.0)
-	var hellos: Array = main.nipper._queue.filter(func(l: String) -> bool: return l == main.nipper._hello)
+	var hellos: Array = (main.nipper._queue + main.nipper._small_news).filter(func(l: String) -> bool: return l == main.nipper._greeting)
 	check(hellos.size() == 1, "he has one hello to say, not %d: %s" % [hellos.size(), hellos])
 	main.hud.close()
 	await wait(3.0)
-	check(main.hud.toast_text() == main.nipper._fill(main.nipper._hello, {}), "and says it (\"%s\")" % main.hud.toast_text())
+	check(main.hud.toast_text() == main.nipper._fill(main.nipper._greeting, {}), "and says it (\"%s\")" % main.hud.toast_text())

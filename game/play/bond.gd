@@ -23,7 +23,7 @@ func begin() -> void:
 	if Bond.days(game.sim) < Bond.LOOKS:
 		return
 	await get_tree().create_timer(1.6).timeout
-	if run != _run or game.mode != game.Mode.HOME or game.crab_is_moving():
+	if run != _run or game.mode != game.Mode.HOME or game.rooms.on() or game.crab_is_moving():
 		return
 	var crab: CrabModel = game.crab
 	crab.drowsy = false
@@ -64,7 +64,7 @@ func _fill(text: String) -> String:
 
 ## After a scratch, once a visit, it holds out its claw.
 func scratched() -> void:
-	if Bond.days(game.sim) < Bond.LIFTS or _asked == int(game.sim.state.visit.number) or game.mode != game.Mode.HOME or not game.ashore.can_go() or game.travel.seated or game.hands.busy():
+	if Bond.days(game.sim) < Bond.LIFTS or _asked == int(game.sim.state.visit.number) or game.mode != game.Mode.HOME or game.rooms.on() or not game.ashore.can_go() or game.travel.seated or game.hands.busy():
 		return
 	_asked = int(game.sim.state.visit.number)
 	_run += 1
@@ -72,7 +72,7 @@ func scratched() -> void:
 	var t := create_tween()
 	t.tween_property(game.crab, "offer", 1.0, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await get_tree().create_timer(1.2).timeout
-	if run != _run or game.mode != game.Mode.HOME or game.hud.is_open():
+	if run != _run or game.mode != game.Mode.HOME or game.rooms.on() or game.hud.is_open():
 		_lower()
 		return
 	game.hud.open_choice(_fill(game.words.bond.offer), [["Climb on", go_up], ["Not now", func() -> void:

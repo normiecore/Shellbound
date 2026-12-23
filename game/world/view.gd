@@ -6,6 +6,8 @@ extends Camera3D
 ## `yaw` is measured from the way the crab (or the landing) faces. `lift` aims above the middle, to let more sky in.
 const SHOTS := {
 	"home": {"yaw": -0.42, "pitch": 0.50, "distance": 23.0, "fov": 45.0, "lift": 0.2},
+	"room_hut": {"yaw": -0.66, "pitch": 0.60, "distance": 19.6, "fov": 38.0, "lift": 0.0},
+	"room_cottage": {"yaw": -0.60, "pitch": 0.62, "distance": 26.0, "fov": 38.0, "lift": 0.0},
 	"wake": {"yaw": -0.95, "pitch": 0.62, "distance": 14.0, "fov": 42.0, "lift": -1.6},
 	"crab": {"yaw": -0.42, "pitch": 0.20, "distance": 27.0, "fov": 40.0, "lift": -2.0},
 	"look": {"yaw": -0.95, "pitch": 0.16, "distance": 60.0, "fov": 44.0, "lift": 5.0},
@@ -23,6 +25,8 @@ const SHOTS := {
 ## How far each scene lets the player go: nearest and furthest zoom, lowest and highest angle, and how far to slide.
 const LIMITS := {
 	"home": [0.34, 1.7, 0.16, 1.35, 8.0],
+	"room_hut": [0.36, 1.25, 0.20, 1.35, 3.0],
+	"room_cottage": [0.30, 1.25, 0.20, 1.35, 4.0],
 	"lift": [0.7, 1.6, 0.05, 1.0, 0.0],
 	"wake": [0.5, 1.6, 0.16, 1.35, 5.0],
 	"prow": [0.8, 1.3, 0.05, 0.6, 0.0],
@@ -237,12 +241,12 @@ func _climb(from: Vector3, flat: Vector3, far: float, pitch: float) -> float:
 		return 0.0
 	var side := Vector3(flat.z, 0, -flat.x) * 0.35
 	var least := pitch
-	var reach := minf(far * cos(pitch), 13.0)
+	var reach := minf(far * cos(pitch), 24.0)
 	var d := 0.6
 	while d < reach:
 		for k: float in [-1.0, 0.0, 1.0]:
 			least = maxf(least, atan2(float(sight.call(from + flat * d + side * k)) + 0.15 - from.y, d))
-		d += 0.4 if d < 6.0 else 1.0
+		d += 0.4 if d < 6.0 else (0.6 if d < 14.0 else 1.2)
 	return minf(least, STEEPEST) - pitch if least > pitch and pitch < STEEPEST else 0.0
 
 

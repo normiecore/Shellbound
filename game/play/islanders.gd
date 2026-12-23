@@ -61,7 +61,7 @@ func step(dt: float) -> void:
 
 ## Everyone who should be sitting up here is, and nobody else. Whoever has just been given a seat comes up with the player.
 func refresh() -> void:
-	if game.home == null or game.together.away.on():
+	if game.home == null or game.together.away.on() or game.rooms.on():
 		return
 	if game.home != _home:
 		_home = game.home
@@ -141,7 +141,7 @@ func is_sitting_at(tile: Vector2i) -> bool:
 
 ## Nipper says when it is somebody's stop.
 func _point_out() -> void:
-	if game.mode != game.Mode.HOME or game.crab_is_moving():
+	if game.mode != game.Mode.HOME or game.rooms.on() or game.crab_is_moving():
 		return
 	for seat: Dictionary in Folk.of(game.sim).aboard:
 		if Folk.has_landed(game.sim, seat) and seated.has(seat.who) and not _said_here.has(seat.id):
@@ -150,6 +150,8 @@ func _point_out() -> void:
 
 
 func tap_home(at: Vector2) -> bool:
+	if game.rooms.on():
+		return false
 	if is_instance_valid(_caller) and game.screen_gap(_caller.global_position + Vector3(0, 0.6, 0), at) < game.REACH:
 		game.sound.play("tap")
 		talk(_caller_who, "home")
