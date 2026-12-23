@@ -31,6 +31,27 @@ func crab_at_rest(when: String) -> void:
 	check(main.ashore.near == 0.0 and main.crab.offer == 0.0, "%s, the crab rests where it should with its claw down (%.2f in, claw %.2f)" % [when, main.ashore.near, main.crab.offer])
 
 
+## Walks up to somebody and touches them.
+func talk_to(who: String) -> void:
+	await wait(1.0)
+	var at := func() -> Vector2: return on_screen(main.shore.people[who].global_position + Vector3(0, 0.8, 0))
+	await bring(at)
+	await tap_at(at.call())
+	await until(func() -> bool: return main.hud.is_open(), "%s talks" % who)
+	await wait(0.4)
+
+
+## Reads to the end, and gives this answer if there is one to give.
+func answer(option: String) -> void:
+	for i in 12:
+		if button(option):
+			await press(option)
+			return
+		await tap_at(Vector2(195, 300))
+		await wait(0.3)
+	check(false, "\"%s\" is offered" % option)
+
+
 # --- Off and on -------------------------------------------------------------------------------------------------------
 
 
@@ -73,3 +94,25 @@ func case_up_again_at_once() -> void:
 			jump[1] = main.ashore.near
 			return main.mode in [main.Mode.SHORE, main.Mode.HOME], way)
 		check(jump[0] < 0.1 and main.ashore.near > 0.9, "%s: the crab comes in smoothly and stays (a jump of %.2f, %.2f in)" % [way, jump[0], main.ashore.near])
+
+
+# --- Everyone met there -----------------------------------------------------------------------------------------------
+
+
+## On one visit in three, Bartle and Nell were gone in the moment they were given an answer that lets them go about.
+func case_nobody_vanishes_when_answered() -> void:
+	for a: Array in [["river_mouth", "bartle", "c_lamp", "Leave it dark", 32], ["washing_cove", "nell", "c_boat", "Leave the nest", 31]]:
+		await home_at(a[0], func(s: Dictionary) -> void:
+			s.visit.number = a[4]
+			s.choices = {}
+			s.people[a[1]] = {"talks": 1})
+		await down()
+		await talk_to(a[1])
+		await answer(a[3])
+		check(sim.state.choices.has(a[2]) and main.shore.people.has(a[1]), "%s is still there after \"%s\"" % [a[1], a[3]])
+		await up()
+		check(main.home.bartle == null, "and is not in two places")
+		sim.state.visit.number += 2
+		await put_away(3.0)
+		await wait(1.5)
+		check(not main.ashore.land().people.has(a[1]), "%s goes about on a later visit" % a[1])

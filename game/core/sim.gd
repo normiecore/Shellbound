@@ -899,6 +899,12 @@ func choose(choice: String, option: String, now: float) -> void:
 	happened.emit("choice", choice)
 
 
+## Whether a choice was made in this very visit. Whoever it was made with stays where they are until the next one.
+func has_just_chosen(choice: String) -> bool:
+	return state.events.any(func(e: Dictionary) -> bool:
+		return e.type == "choice" and e.id == choice and e.t >= state.visit.started_utc)
+
+
 func find_secret(id: String, now: float) -> bool:
 	if id in state.secrets:
 		return false
