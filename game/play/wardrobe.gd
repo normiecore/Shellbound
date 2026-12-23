@@ -4,6 +4,7 @@ extends Node
 ## The rules are in core/wardrobe.gd.
 
 const PEG_REACH := 60.0  ## How near a peg a touch on the line must be, in points.
+const BARE := 12.0  ## An empty peg only counts when it is this much nearer than anything that hangs there, in points.
 const DYE_REACH := 64.0
 
 var game: Node
@@ -45,12 +46,14 @@ func touch_line(line: Dictionary, at: Vector2) -> void:
 	var peg := -1
 	var near := INF
 	for i in Wardrobe.PEGS:
-		var gap: float = game.screen_gap(node.global_transform * (ObjectModels.peg(i) - Vector3(0, 0.32, 0)), at)
+		# What hangs there is nearly always what they are after. Seen from its end the whole line is one place to touch, and
+		# somebody trying on a shirt must not lose their coat to the peg beside it.
+		var gap: float = game.screen_gap(node.global_transform * (ObjectModels.peg(i) - Vector3(0, 0.32, 0)), at) - (BARE if hung.has(i) else 0.0)
 		if gap < near:
 			near = gap
 			peg = i
-	if near > PEG_REACH:  # On a post. Something on the line is still what they are after.
-		peg = hung.keys()[0] if not hung.is_empty() else peg
+	if not hung.is_empty() and not hung.has(peg) and (near > PEG_REACH or not game.sim.seen("dressed")):  # On a post, or before they have ever tried anything on.
+		peg = hung.keys()[0]
 	var tile := Sim.tile_of(line)
 	var cells: Array = game.sim.cells("washing_line", tile, int(line.turn))
 	# The cell under that peg, whichever way round the line stands.
@@ -101,7 +104,7 @@ func fill(cloth: Cloth) -> void:
 	var later := []
 	for id: String in Wardrobe.garments():
 		var about := Wardrobe.about(id)
-		if not about.has("cost"):
+		if not about.has("cost") or not Patterns.knows(sim, id):
 			continue
 		var short := Wardrobe.short_of(sim, id)
 		var cost: Dictionary = about.cost

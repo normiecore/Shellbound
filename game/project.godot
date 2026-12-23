@@ -91,3 +91,15 @@ g_tone={
 "type": "vec4",
 "value": Vector4(1, 0.92, 0.35, 0.95)
 }
+g_wet={
+"type": "float",
+"value": 0.0
+}
+g_cover={
+"type": "float",
+"value": 0.0
+}
+g_wind={
+"type": "float",
+"value": 1.0
+}
