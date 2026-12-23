@@ -2,7 +2,6 @@ shader_type canvas_item;
 // Shows the drawn world with slightly darker corners, and paints the page over it between places.
 uniform sampler2D world : filter_linear, repeat_disable;
 uniform sampler2D brush : repeat_enable, filter_linear_mipmap;
-uniform vec4 detail[2];  // Not used by this look. Middle and half size on the screen of what should stay crisp.
 uniform float fade = 0.0;  // 1 covers the screen with paper, for moving between places.
 uniform float veil = 0.0;  // 1 hides the picture evenly, for players who have asked for less movement.
 global uniform vec3 g_deep;
