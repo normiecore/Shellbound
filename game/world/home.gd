@@ -21,6 +21,8 @@ var _grounds := {}
 var _frost: MeshInstance3D
 var _drink_at := Vector2i.ZERO  ## A bowl with fresh water in it, and how long small animals stay round it.
 var _drink_for := 0.0
+var sitter: Node3D  ## Whoever has settled down here and sits quite still, or null.
+var still_for := 0.0  ## And for how many seconds.
 var falling := {}  ## Things on their way down after being let go.
 var rising := {}  ## Things still being put together. Held, but standing on the ground.
 var _tweens := {}
@@ -95,6 +97,7 @@ func _show_terrace(id: String) -> void:
 	if not _lawns.has(id):
 		_lawns[id] = _draw_terrace(id)
 	_grounds[id] = _look.put_mesh(_lawns[id], self)
+	Look.lighten_shadow(_grounds[id])
 
 
 static func _draw_terrace(id: String) -> ArrayMesh:
@@ -173,6 +176,7 @@ func _show_crust(id: String) -> void:
 		var p := Vector3(c.x + cos(a) * r * b.size.x * 0.5, top - 2.45 + sqrt(1.0 - r * r) * 2.7, minf(c.y + sin(a) * r * b.size.y * 0.5, b.end.y - 0.2))
 		m.ball(p, m.rng.randf_range(0.09, 0.22), m.vary(Color("e6dfcc")), 7, 5, 0.1)
 	_crusts[id] = _look.put(m, self)
+	Look.lighten_shadow(_crusts[id])
 
 
 ## The crust falls away and there is a terrace under it.
@@ -531,6 +535,11 @@ func _find(tag: String, plant_id := "") -> Vector3:
 	return Vector3(0, TOP.terrace_1, 2)
 
 
+## Whether any of these things is there, or one with this tag. Whoever has its place on one is elsewhere meanwhile.
+func _has(tag: String) -> bool:
+	return sim.state.home.items.any(func(i: Dictionary) -> bool: return tag in sim.content.objects.get(i.id, {}).get("tags", []) and things.has(int(i.uid)))
+
+
 ## How high the water is that _find() finds: a frog in a bird bath sits up there, too.
 func _pool() -> float:
 	for item: Dictionary in sim.state.home.items:
@@ -560,7 +569,8 @@ func _parade() -> Vector3:
 					parade_tile = tile + d
 					return tile_middle(tile + d)
 			return tile_middle(tile) + Vector3(0, 0, 0.72)
-	return Vector3(0, TOP.terrace_1, 2)
+	parade_tile = Vector2i(3, 3)
+	return tile_middle(parade_tile)
 
 
 ## The dragon keeps to one stone, away from anybody's feet, with its tail where there is room for it. It waits for the
@@ -621,6 +631,7 @@ func _sing_in(node: Node3D, dt: float, watcher: Vector3, night: bool) -> void:
 
 ## By day it is asleep just inside its door. In the evening it stands outside and goes over everything that went wrong.
 func _commute(node: Node3D, dt: float, watcher: Vector3, night: bool) -> void:
+	node.visible = _has("burrow")
 	for item: Dictionary in sim.state.home.items:
 		if item.id != "burrow_box" or not things.has(int(item.uid)):
 			continue
@@ -675,6 +686,7 @@ func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_movi
 				# They line up facing the way the crab faces, and march on the spot when it walks.
 				# Two by two, on a free tile beside the pigface, and they shuffle out of the way of anybody's feet.
 				node.position = node.position.lerp(_parade(), 1.0 if dt == 0.0 or node.position == Vector3.ZERO else 1.0 - exp(-dt * 4.0))
+				node.visible = sim.item_at(parade_tile).is_empty() and sim.plant_at(parade_tile).is_empty()
 				for i in node.get_child_count():
 					var c := node.get_child(i)
 					var beat := maxf(0.0, sin(time * (5.0 if crab_is_moving else 1.4) - i * 0.4))
@@ -685,9 +697,11 @@ func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_movi
 					c.get_node("claw_l").rotation.x = -1.2 * beat
 					c.get_node("claw_r").rotation.x = -1.2 * maxf(0.0, sin(time * 1.4 - i * 0.4 + 2.0))
 			"tree_frog":
+				node.visible = _has("water")
 				node.position = _find("water") + Vector3(0, _pool(), 0)
 				Regulars.live(node.get_child(0), dt, _seen_from(node, watcher), night)
 			"hawk_moths":
+				node.visible = _has("lamp")
 				node.position = _find("lamp") if _lantern().is_empty() else things[int(_lantern().uid)].position
 				for i in node.get_child_count():
 					var moth: Node3D = node.get_child(i)
@@ -706,6 +720,7 @@ func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_movi
 				node.transform = _roost()
 				Regulars.live(node.get_child(0), dt, _seen_from(node, watcher), night)
 			"gull":
+				node.visible = _has("perch")
 				node.position = _perch()
 				Regulars.live(node.get_child(0), dt, _seen_from(node, watcher), not night)
 			"honeyeater":

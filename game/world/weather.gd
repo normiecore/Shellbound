@@ -262,10 +262,10 @@ func _water_plants(dt: float) -> void:
 	if _water_in > 0.0 or game.together.away.on():
 		return
 	_water_in = 4.0
-	for plant: Dictionary in game.sim.state.home.plants:
+	for plant: Dictionary in Rooms.garden(game.sim).plants:
 		if game.sim.can_care(plant) and not game.chores.has(int(plant.uid)) and game.sim.care(plant, game.clock.now()):
 			game.home.refresh()
-			if game.shore == null:
+			if game.shore == null and not game.rooms.on():
 				game.home.pop(int(plant.uid), 0.10, false)
 			return
 

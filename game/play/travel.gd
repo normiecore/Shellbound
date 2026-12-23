@@ -253,6 +253,10 @@ func go_and_show(p: String) -> void:
 func go(then := Callable()) -> void:
 	game.hud.hush()
 	game.hud.close()
+	if game.rooms.on():  # Asked at the map in there.
+		await game.rooms.leave()
+		if game.rooms.on() or game.mode != game.Mode.HOME:
+			return
 	game.walker.go([game.free_tile_near(Vector2i(2, 5))] as Array[Vector2i], false, func() -> void:
 		_sit()
 		if then.is_valid():

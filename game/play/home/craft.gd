@@ -97,14 +97,15 @@ func _come_close(thing: Dictionary, at: Vector3, far: float, side: float, pitch:
 			_was = _back
 	var node := node_of(thing)
 	var ahead := node.global_basis.z
-	var to: float = atan2(ahead.x, ahead.z) + side - game.crab.yaw() - View.SHOTS.home.yaw
-	view.ease_to({"zoom": far / View.SHOTS.home.distance, "tilt": pitch - View.SHOTS.home.pitch, "turn": view.turn + wrapf(to - view.turn, -PI, PI)}, 0.7)
+	var shot: Dictionary = View.SHOTS[game.rooms.shot()]
+	var to: float = atan2(ahead.x, ahead.z) + side - game.crab.yaw() - shot.yaw
+	view.ease_to({"zoom": far / shot.distance, "tilt": pitch - shot.pitch, "turn": view.turn + wrapf(to - view.turn, -PI, PI)}, 0.7)
 	_aim = node.to_local(at)
 
 
 ## The view circles the player, who may still be on the way to the seat, so the point aimed at is worked out every frame.
 func _keep_aim(thing: Dictionary, dt: float) -> void:
-	var to: Vector3 = node_of(thing).to_global(_aim) - game.person.global_position - Vector3(0, 0.4, 0)
+	var to: Vector3 = node_of(thing).to_global(_aim) - game.person.global_position - Vector3(0, 0.75 if game.rooms.on() else 0.4, 0)
 	game.view.slide = game.view.slide.lerp(to, 1.0 - exp(-dt * 7.0))
 
 
@@ -187,7 +188,7 @@ func _turn_wheel(dt: float) -> void:
 	var node := node_of(_pot)
 	var on := is_on(_pot)
 	_seated = _seated or on
-	if node == null or not is_instance_valid(potting) or _seated and not on or game.view.shot != "home" or game.mode != game.Mode.HOME:  # Called away.
+	if node == null or not is_instance_valid(potting) or _seated and not on or game.view.shot != game.rooms.shot() or game.mode != game.Mode.HOME:  # Called away.
 		_leave()
 		return
 	var head: Node3D = part_of(_pot, "head")
@@ -582,7 +583,7 @@ func _view() -> Image:
 	eye.fov = 40.0
 	small.add_child(eye)
 	eye.global_transform = game.view.global_transform
-	eye.global_position += eye.global_basis.z * maxf(0.0, 1.0 - game.view.zoom) * View.SHOTS.home.distance  # A step back, for a view and not a lawn.
+	eye.global_position += eye.global_basis.z * maxf(0.0, 1.0 - game.view.zoom) * View.SHOTS[game.rooms.shot()].distance  # A step back, for a view and not a lawn.
 	eye.rotate_object_local(Vector3.RIGHT, 0.12)
 	await RenderingServer.frame_post_draw
 	var image := small.get_texture().get_image()

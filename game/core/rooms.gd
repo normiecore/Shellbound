@@ -22,26 +22,60 @@ static func ensure(sim: Sim) -> void:
 	sim.outdoors = {}
 	if not sim.state.get("rooms") is Dictionary:
 		sim.state.rooms = {}
+	var kinds := {}  # Which kind of house each number belongs to.
+	for house: Dictionary in sim.state.home.items + sim.state.bag.stored_items:
+		if house.has("room") and (not Mend.is_number(house.room) or kinds.has(str(int(house.room))) or not sim.state.rooms.get(str(int(house.room))) is Dictionary):
+			house.erase("room")
+		elif house.has("room"):
+			kinds[str(int(house.room))] = house.id
+	var taken := {}
+	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
+		taken[int(thing.uid)] = true
 	for n: String in sim.state.rooms.keys():
-		var room: Variant = sim.state.rooms[n]
-		if not n.is_valid_int() or not room is Dictionary or not room.get("items") is Array or not room.get("plants") is Array \
-				or not room.get("terraces") is Array or room.terraces.size() != 1 or room.terraces[0] not in LEVELS.values():
+		if sim.state.rooms[n] is Dictionary:
+			_mend(sim, sim.state.rooms[n], LEVELS.get(kinds.get(n), "room_cottage"), taken)
+		else:
 			sim.state.rooms.erase(n)
-			continue
-		for list: Array in [room.items, room.plants]:
-			for i in range(list.size() - 1, -1, -1):
-				var thing: Variant = list[i]
-				if not thing is Dictionary or not thing.get("id") is String or not Mend.is_number(thing.get("uid")) or not Mend.is_number(thing.get("turn", 0)) or not thing.get("tile") is Array \
-						or thing.tile.size() != 2 or not thing.tile.all(Mend.is_number):
-					list.remove_at(i)
-					if thing is Dictionary and thing.get("id") is String:  # It goes into the satchel, or its seed does.
-						if is_same(list, room.items):
-							for key: String in ["uid", "tile", "turn", "on"]:
-								thing.erase(key)
-							sim.state.bag.stored_items.append(thing)
-						else:
-							sim.state.bag.seeds[thing.id] = int(sim.state.bag.seeds.get(thing.id, 0)) + 1
 	sweep(sim)
+
+
+## Everything in a room stands where it can and has a number of its own, in the house and out of it. What can't stand there
+## goes into the satchel, or its seed does.
+static func _mend(sim: Sim, room: Dictionary, level: String, taken: Dictionary) -> void:
+	for part: String in ["items", "plants"]:
+		if not room.get(part) is Array:
+			room[part] = []
+	if not room.get("terraces") is Array or room.terraces.size() != 1 or room.terraces[0] not in LEVELS.values():
+		room.terraces = [level]
+	if not Mend.is_number(room.get("style")):
+		room.style = 0
+	var rules := Sim.new(sim.content, 1)  # To ask what may stand where, one thing after another.
+	rules.state = {"home": {"terraces": room.terraces, "items": [], "plants": []}}
+	for part: String in ["items", "plants"]:
+		var things := part == "items"
+		for thing: Variant in room[part]:
+			if not thing is Dictionary or not thing.get("id") is String:
+				continue
+			if things:
+				Mend._thing(thing, PackedStringArray())
+				if not Mend.is_number(thing.get("turn")):
+					thing.turn = 0
+			var tile: Variant = Sim.tile_of(thing) if thing.get("tile") is Array and thing.tile.size() == 2 and thing.tile.all(Mend.is_number) else null
+			if tile != null and (rules.can_place(thing.id, tile, int(thing.turn)) if things else rules.can_plant(tile)):
+				if not things:
+					Mend._plant(thing, int(sim.content.rules.growth_stages), float(sim.state.last_seen_utc), PackedStringArray())
+				if not Mend.is_number(thing.get("uid")) or taken.has(int(thing.uid)):
+					thing.uid = maxi(int(sim.state.home.next_uid), int(taken.keys().max()) + 1 if not taken.is_empty() else 1)
+				taken[int(thing.uid)] = true
+				sim.state.home.next_uid = maxi(int(sim.state.home.next_uid), int(thing.uid) + 1)
+				rules.state.home[part].append(thing)
+			elif things:
+				for key: String in ["uid", "tile", "turn", "on"]:
+					thing.erase(key)
+				sim.state.bag.stored_items.append(thing)
+			else:
+				sim.state.bag.seeds[thing.id] = int(sim.state.bag.seeds.get(thing.id, 0)) + 1
+		room[part] = rules.state.home[part]
 
 
 static func has_room(house: Dictionary) -> bool:

@@ -372,8 +372,10 @@ func lying_at() -> Array:
 
 
 ## Free tiles near where you step ashore that can be walked to, with nothing else on them and none under the big crab's
-## claws (they rest over the sand level with the entry and beyond): those close by, then those further along.
-static func free_spots(beach: Shore) -> Array:
+## claws (they rest over the sand level with the entry and beyond): those close by, then those further along. `climb` is
+## the highest step on the way, and `far` how many there may be. With somebody standing on the only easy way up, it looks
+## over a higher one and further in.
+static func free_spots(beach: Shore, climb := 0.4, far := 9) -> Array:
 	var taken := {}
 	for p: Array in Shore.SPOTS[beach.place].pickups:
 		taken[Vector2i(p[0], p[1])] = true
@@ -392,12 +394,14 @@ static func free_spots(beach: Shore) -> Array:
 		var here: Vector2i = queue.pop_front()
 		for d in PLACES:
 			var t: Vector2i = here + d
-			if steps.has(t) or not beach.can_walk(t) or absf(beach.at(t).y - beach.at(here).y) > 0.4:
+			if steps.has(t) or not beach.can_walk(t) or absf(beach.at(t).y - beach.at(here).y) > climb:
 				continue
 			steps[t] = steps[here] + 1
 			queue.append(t)
-			if steps[t] >= 3 and steps[t] <= 9 and t.y < entry.y and not taken.has(t) and not Iceberg.has(t) and PLACES.all(func(e: Vector2i) -> bool: return beach.can_walk(t + e)):
+			if steps[t] >= 3 and steps[t] <= far and t.y < entry.y and not taken.has(t) and not Iceberg.has(t) and PLACES.all(func(e: Vector2i) -> bool: return beach.can_walk(t + e)):
 				(out if steps[t] <= 5 else further).append(t)
+	if out.is_empty() and further.is_empty() and climb < 0.6:
+		return free_spots(beach, 0.6, 14)
 	return [out, further]
 
 
@@ -624,7 +628,7 @@ func _look_closely(at: Vector3) -> void:
 	var from: Vector3 = game.person.position
 	var between := at - from
 	var side := atan2(between.x, between.z) + PI * 0.5
-	var base: float = View.SHOTS[game.view.shot].yaw + game.view.turn
+	var base: float = game.view.want().yaw + game.view.turn
 	var turn := clear_turn(at, side, base)
 	var middle := beach.basis * (between * 0.8)
 	var from_where := base + turn
@@ -1026,6 +1030,8 @@ func let_go(job: Dictionary) -> void:
 
 ## Something picked was held out and let go here. True if one of them took it.
 func fed(plant_id: String, at: Vector2, finger: Vector2) -> bool:
+	if game.rooms.on():  # They are all outside.
+		return false
 	var p := _pal_at(at, 46.0)
 	if p == null:
 		p = _pal_at(finger, 40.0)

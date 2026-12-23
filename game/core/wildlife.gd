@@ -98,13 +98,19 @@ static func befriend(sim: Sim, id: String, now: float) -> bool:
 	return true
 
 
+## Where its meet, lines and gentle are. One that sleeps at some hours can have others under "awake", for when it is up.
+static func words_for(id: String, light: String) -> Dictionary:
+	var a: Dictionary = all()[id]
+	return a.awake if a.has("awake") and light != "" and light not in a.get("asleep", []) else a
+
+
 ## What is said on touching it: the words for the first time, then each of the others in turn.
-static func line(sim: Sim, id: String) -> String:
+static func line(sim: Sim, id: String, light := "") -> String:
 	var w := of(sim)
 	var n := int(w.lines.get(id, -1)) + 1
 	w.lines[id] = n
 	sim.dirty = true
-	var a: Dictionary = all()[id]
+	var a := words_for(id, light)
 	return a.meet if n == 0 else a.lines[(n - 1) % a.lines.size()]
 
 
@@ -122,7 +128,7 @@ static func candidates(place: String, light: String, weather := "clear", seats :
 	var out := {}
 	for id: String in all():
 		for where: Dictionary in all()[id].where:
-			if out.has(id) or not fits(where, place, light, weather) or not (ROOM.has(where.spot) or int(seats.get(where.spot, 0)) > 0):
+			if out.has(id) or not fits(where, place, light, weather) or not (int(seats.get("flowers", 0)) > 0 if where.spot == "flit" else ROOM.has(where.spot) or int(seats.get(where.spot, 0)) > 0):
 				continue
 			if not where.has("likes") or has.is_valid() and (where.likes as Array).any(func(what: String) -> bool: return has.call(what)):
 				out[id] = where

@@ -36,8 +36,8 @@ static func named(id: String) -> ArrayMesh:
 	return _mesh(load("%s/%s.res" % [FOLDER, id]))
 
 
-## The arrays of a mesh and its simpler copies: [arrays, {how far off: corners}]. Those of an improved copy come from its
-## file, because asking the graphics chip for them holds up the picture.
+## The arrays of a mesh and its simpler copies: [arrays, {how far off: corners}], and for some large ones the corners that
+## throw its shadow. Those of an improved copy come from its file, because asking the graphics chip holds up the picture.
 static func parts_of(mesh: Mesh) -> Array:
 	if mesh.has_meta("from"):
 		var kept := _open(mesh.get_meta("from"))
@@ -70,11 +70,52 @@ static func build(arrays: Array, simpler: Dictionary) -> ArrayMesh:
 	return m
 
 
+## The corners to throw a shadow with: made for that by tools/bake.py, or the roughest copy that is no further off than
+## Look.SHADOW_OFF, or everything. `parts` is what parts_of gives.
+static func shade_of(parts: Array) -> PackedInt32Array:
+	if parts.size() > 2:
+		return parts[2]
+	var best := -1.0
+	for each: float in parts[1]:
+		if each <= Look.SHADOW_OFF:
+			best = maxf(best, each)
+	return parts[1][best] if best >= 0.0 else parts[0][Mesh.ARRAY_INDEX]
+
+
+## These corners as a mesh of its own, with only what a shadow needs.
+static func rough(from: Array, corners: PackedInt32Array) -> ArrayMesh:
+	corners = corners.duplicate()
+	var now := PackedInt32Array()  # Where each point went. Those that it doesn't use are left out.
+	now.resize(from[Mesh.ARRAY_VERTEX].size())
+	now.fill(-1)
+	var used := PackedInt32Array()
+	for i in corners.size():
+		var p := corners[i]
+		if now[p] < 0:
+			now[p] = used.size()
+			used.append(p)
+		corners[i] = now[p]
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	for slot: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_CUSTOM1, Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS]:
+		if from[slot] == null:
+			continue
+		var each: int = from[slot].size() / now.size()
+		var all: Variant = from[slot].duplicate()
+		all.resize(used.size() * each)
+		for i in used.size():
+			for k in each:
+				all[i * each + k] = from[slot][used[i] * each + k]
+		out[slot] = all
+	out[Mesh.ARRAY_INDEX] = corners
+	return build(out, {})
+
+
 # --- The files --------------------------------------------------------------------------------------------------------
 
 
-static func keep(file: String, arrays: Array, simpler: Dictionary, sign: PackedFloat32Array) -> void:
-	var whole := var_to_bytes([arrays, simpler])
+static func keep(file: String, arrays: Array, simpler: Dictionary, sign: PackedFloat32Array, shade := PackedInt32Array()) -> void:
+	var whole := var_to_bytes([arrays, simpler] if shade.is_empty() else [arrays, simpler, shade])
 	var out := Resource.new()
 	out.set_meta("sign", sign)
 	out.set_meta("size", whole.size())

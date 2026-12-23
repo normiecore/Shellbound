@@ -12,7 +12,7 @@ const SLIDE := 430.0  ## How fast it slides at the very edge, in points a second
 const MATTER := {"hut": "wood", "cottage": "stone", "perch_post": "wood", "small_pond": "stone", "burrow_box": "wood", "shell_chime": "wood", "arbour": "wood",
 	"low_wall": "stone", "steps": "stone", "little_boat": "wood", "keepsake_shelf": "wood", "tea_dresser": "wood", "tarp_shelter": "wood", "bench": "wood", "lantern": "stone", "washing_line": "wood", "water_bowl": "stone",
 	"flat_stone": "stone", "path": "stone", "fence": "wood", "pot": "stone", "rug": "cloth", "table": "wood", "hammock": "cloth",
-	"sewing_basket": "cloth", "fire_ring": "stone",
+	"sewing_basket": "cloth", "knitting_basket": "cloth", "mending_tray": "wood", "fire_ring": "stone",
 	"sandcastle": "earth", "driftwood_arch": "wood", "lantern_string": "wood", "feast_table": "wood", "small_sandcastle": "wood", "small_driftwood_arch": "wood",
 	"small_lantern_string": "wood", "small_feast_table": "wood", "parcel": "cloth", "patchwork": "cloth", "patchwork_cushion": "cloth",
 	"crab_nook": "wood", "shell_smooth": "stone", "shell_ridged": "stone", "half_shell": "stone", "doorstep_shell": "stone"}
@@ -267,7 +267,7 @@ func lift(job: Dictionary, node: Node3D) -> void:
 	t.tween_property(node, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	game.sound.effect("pick", 1.0, 0.8)
 	game.buzz(0.3)
-	if job.how in ["gift", "dish"] and game.mode == game.Mode.HOME and game.view.can_move():
+	if job.how in ["gift", "dish"] and game.mode == game.Mode.HOME and game.view.can_move() and not game.rooms.on():
 		_faced_from = game.view.turn if _faced_from == INF else _faced_from
 		game.view.swing(FACE_ON, 0.7)
 	if job.how == "move":
@@ -540,7 +540,7 @@ func _carry_gift(dt: float) -> void:
 	node.position = job.at
 	node.rotation = Vector3(job.swing.x, node.rotation.y + dt * 0.4, job.swing.z)
 	job.stow = game.hud.satchel_has(finger)
-	job.face = job.how in ["gift", "dish"] and (near_face(at) or thing_at(at).is_empty() and (near_face(finger) or _on_crab(finger) and thing_at(finger).is_empty()))
+	job.face = job.how in ["gift", "dish"] and not game.rooms.on() and (near_face(at) or thing_at(at).is_empty() and (near_face(finger) or _on_crab(finger) and thing_at(finger).is_empty()))
 	var near_to: float = clampf(far / 14.0, 0.5, 1.0)  # Close to, it needs no help to be seen.
 	node.scale = node.scale.lerp(Vector3.ONE * (0.8 if job.stow else (2.2 if job.face else 1.8)) * near_to, 1.0 - exp(-dt * 12.0))
 	if job.how in ["gift", "dish"]:
@@ -791,7 +791,7 @@ func _let_go_gift(job: Dictionary) -> void:
 		var small := func(where: Vector3) -> bool: return minf(game.screen_gap(where, at), game.screen_gap(where, finger)) < 44.0
 		if small.call(game.nipper.head()):
 			game.nipper.say(game.words.nipper.not_me)
-		elif game.home.animals.keys().any(func(id: String) -> bool: return small.call(game.home.animal_middle(id))):
+		elif game.home.animals.keys().any(func(id: String) -> bool: return game.home.animals[id].visible and small.call(game.home.animal_middle(id))):
 			game.nipper.say(game.words.nipper.not_them)
 		else:
 			game.hud.say(game.words.hints.give % game.crab_name(), 4.0)

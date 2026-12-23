@@ -128,8 +128,11 @@ static func clear(sim: Sim, id: String, tile: Vector2i, turn: int, now: float, e
 			emptied.call(thing)
 		sim.put_away(thing)
 	if not in_hand.is_empty():  # Still the next one out, even if another of its kind has just gone in.
-		sim.state.bag.stored_items.erase(in_hand)
-		sim.state.bag.stored_items.append(in_hand)
+		var stored: Array = sim.state.bag.stored_items
+		for i in stored.size():
+			if is_same(stored[i], in_hand):  # This very one. erase() would take any that is just like it.
+				stored.append(stored.pop_at(i))
+				break
 	return out
 
 

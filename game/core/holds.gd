@@ -66,7 +66,7 @@ static func is_dry(each: Dictionary, now: float) -> bool:
 
 ## The phone's clock went back, and what hangs up to dry waits no longer for it.
 static func shift(sim: Sim, by: float) -> void:
-	for item: Dictionary in sim.state.home.items.filter(func(i: Dictionary) -> bool: return ROOM.has(i.id)):
+	for item: Dictionary in Rooms.items(sim).filter(func(i: Dictionary) -> bool: return ROOM.has(i.id)):
 		for each: Variant in on(item):
 			if each != null:
 				each.t = float(each.t) + by

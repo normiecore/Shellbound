@@ -711,6 +711,7 @@ func _see(dt: float) -> void:
 				game.hud.show_dial(false)
 				game.show_shelter(false)
 				game.person.visible = false
+				game.rooms.look_out(true)
 				game.view.shot = "vista"  # So that the far coast isn't lost in haze.
 				_say_sight(glass.sight)
 		"look":
@@ -742,12 +743,13 @@ func _shut(glass: Dictionary) -> void:
 ## The home as it was before.
 func _come_back() -> void:
 	game.person.visible = true
+	game.rooms.look_out(false)
 	game.show_shelter(true)
 	if game.mode == game.Mode.HOME:
 		game.hud.show_satchel(true)
 		game.hud.show_dial(true)
 		if game.view.shot == "vista":
-			game.view.shot = "home"
+			game.view.shot = game.rooms.shot()
 			game.view.cut()
 
 

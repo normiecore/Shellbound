@@ -12,7 +12,9 @@ const SEATS := {
 }
 const POOL := "green_pool"
 const FAR_ROWS := 3  ## Rows of open sea past the edge of the grid that swimmers may use.
-const FLOWERS := {"moonflower": 0.75, "banksia": 0.95, "pigface": 0.30, "finger_lime": 0.80, "passionfruit": 0.9, "flax_lily": 0.7, "ginger": 0.9}
+const FLOWERS := {"moonflower": 0.75, "banksia": 0.95, "pigface": 0.30, "finger_lime": 0.80, "passionfruit": 0.9, "flax_lily": 0.7, "ginger": 0.9,
+	"sea_daisy": 0.27, "paper_daisy": 0.31, "beach_glory": 0.26, "coast_rosemary": 0.78, "grass_tree": 0.8}
+const IN_FRONT := {"coast_rosemary": 0.32}  ## How far forward, where the honeyeaters have the top.
 
 const PERCHES := {"perch_post": [Vector3(0, 1.225, 0)], "washing_line": [Vector3(-1.38, 1.77, 0), Vector3(1.38, 1.77, 0)]}
 
@@ -91,7 +93,7 @@ static func home_seats(home: Home, sim: Sim) -> Array:
 	var out := []
 	for plant: Dictionary in sim.state.home.plants:
 		if int(plant.stage) >= 2 and FLOWERS.has(plant.id) and home.things.has(int(plant.uid)):
-			out.append(seat("flowers", home.things[int(plant.uid)].position + Vector3(0, FLOWERS[plant.id], 0), randf() * TAU))
+			out.append(_on_thing("flowers", plant, home, Vector3(0, FLOWERS[plant.id], IN_FRONT.get(plant.id, 0.0)), randf() * TAU))
 	for item: Dictionary in sim.state.home.items:
 		if not PERCHES.has(item.id) or not home.things.has(int(item.uid)):
 			continue
@@ -99,8 +101,23 @@ static func home_seats(home: Home, sim: Sim) -> Array:
 			var at: Vector3 = home.things[int(item.uid)].transform * on
 			var taken := home.animals.has("gull") and home._perch().distance_to(at) < 0.4 or home.animals.has("flying_fox") and home._roost().origin.distance_to(at) < 0.8
 			if not taken:
-				out.append(seat("perch", at, 0.6))
+				out.append(_on_thing("perch", item, home, on, 0.6))
 	return out
+
+
+static func _on_thing(kind: String, thing: Dictionary, home: Home, on: Vector3, yaw: float) -> Dictionary:
+	return seat(kind, home.things[int(thing.uid)].transform * on, yaw).merged({"uid": int(thing.uid), "on": on})
+
+
+## Things in the garden are lifted, moved and put away. Moves this seat along, and says whether it is still there.
+static func follow(seat_: Dictionary, home: Home) -> bool:
+	if not seat_.has("uid"):
+		return true
+	var on: Node3D = home.things.get(seat_.uid)
+	if on == null:
+		return false
+	seat_.at = on.transform * (seat_.on as Vector3) + seat_.get("off", Vector3.ZERO)
+	return true
 
 
 ## The ice: everything but the seal's place, what is lying there and where a small crab may be.

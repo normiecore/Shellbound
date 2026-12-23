@@ -225,9 +225,10 @@ func _add_made(ready: bool) -> void:
 			had[thing.id] = 1
 		var wanted := Guide.wanted_things(game.sim)
 		var fresh := Patterns.fresh(game.sim)
+		var said := [Guide.next_to_make(game.sim), Hopes.now(game.sim).get("show", "")]  # What Nipper says is in here always is.
 		var place := {}
 		for id: String in some:
-			place[id] = (0 if id in fresh else (100 if id in wanted else (200 if not had.has(id) else 300))) + place.size()
+			place[id] = (-100 if id in said else 0 if id in fresh else (100 if id in wanted else (200 if not had.has(id) else 300))) + place.size()
 		some.sort_custom(func(a: String, b: String) -> bool: return place[a] < place[b])
 		some = some.slice(0, SUGGESTED if ready else 2)
 	for id: String in some:
