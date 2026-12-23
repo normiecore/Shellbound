@@ -124,7 +124,7 @@ static func _only(a: Array, tris: PackedInt32Array) -> ArrayMesh:
 	out[Mesh.ARRAY_CUSTOM0] = made
 	out[Mesh.ARRAY_INDEX] = out_tris
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out, [], {}, Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out, [], {}, ONE)
 	return m
 
 
@@ -398,7 +398,7 @@ func mesh() -> ArrayMesh:
 	if points.is_empty():
 		return m
 	if seen != null:
-		seen.append([points, normals, colors, extras, anchors, indices, keep_shape])
+		seen.append([points, normals, colors, extras, anchors, indices, keep_shape, uvs, stuffs])
 	var found := _find_better()
 	if found:
 		return found
@@ -413,12 +413,14 @@ func mesh() -> ArrayMesh:
 	arrays[Mesh.ARRAY_INDEX] = indices
 	if anchors.size() == points.size():
 		arrays[Mesh.ARRAY_CUSTOM1] = _floats(anchors)
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, FLAGS if anchors.size() == points.size() else FLAGS & ~(7 << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, FLAGS if anchors.size() == points.size() else ONE)
 	return m
 
 
 ## How the extra numbers of a point are stored: two whole floats each, because the browser reads nothing smaller right.
-const FLAGS := (Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+## ONE is for a mesh without anchors.
+const ONE := Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+const FLAGS := ONE | (Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 
 
 ## Each number followed by a nought: what a point is made of, and how hollow the place is, which only the improved copy knows.

@@ -74,6 +74,8 @@ func _initialize() -> void:
 		f.store_buffer(m[1].to_byte_array())
 		f.store_buffer(m[2].to_byte_array())
 		f.store_buffer(m[3].to_byte_array())
+		f.store_buffer(m[7].to_byte_array())
+		f.store_buffer(m[8].to_byte_array())
 		f.store_buffer(m[4].to_byte_array())
 		f.store_buffer(m[5].to_byte_array())
 	quit()

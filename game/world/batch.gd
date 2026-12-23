@@ -106,7 +106,7 @@ func _finish(g: Dictionary) -> void:
 		arrays[pair[0]] = g.arrays[pair[1]]
 	if not g.arrays[0].is_empty():
 		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, MeshKit.ONE)
 		g.whole.mesh = mesh
 		g.whole.visible = true
 		for thing: Node3D in g.parts:

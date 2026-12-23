@@ -124,7 +124,7 @@ static func joined(meshes: Array) -> Mesh:
 			indices.append(base + i)
 	out[Mesh.ARRAY_INDEX] = indices
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out, [], {}, MeshKit.FLAGS & ~(7 << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out, [], {}, MeshKit.ONE)
 	return m
 
 
