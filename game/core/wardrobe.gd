@@ -189,7 +189,7 @@ static func short_of(sim: Sim, id: String) -> Dictionary:
 
 
 static func can_sew(sim: Sim, id: String) -> bool:
-	return about(id).has("cost") and short_of(sim, id).is_empty()
+	return about(id).has("cost") and Patterns.knows(sim, id) and short_of(sim, id).is_empty()
 
 
 ## Makes a garment and leaves it in the basket. Returns it, or nothing.

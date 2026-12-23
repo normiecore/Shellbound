@@ -35,8 +35,14 @@ func _init(main: Node) -> void:
 
 
 func _ready() -> void:
-	if apple == null and Apple.is_built_in():
-		apple = Apple.new()
+	if apple == null:
+		var link := Apple.new()
+		if link.works():
+			apple = link
+		else:
+			link.free()
+	if OS.get_name() == "iOS":
+		print("Link to Apple: ", "yes" if apple else "no")  # scripts/try-in-simulator.sh waits for this.
 	if apple:
 		add_child(apple)
 		apple.happened.connect(_on_apple)
