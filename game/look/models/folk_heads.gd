@@ -29,7 +29,7 @@ static func face(m: MeshKit, skin: Color, nose: Vector3, wide := 1.0, lines := f
 	if freckles:
 		for s: float in [-1.0, 1.0]:
 			for p: Vector2 in [Vector2(0.075, 1.200), Vector2(0.105, 1.180), Vector2(0.138, 1.202), Vector2(0.170, 1.186), Vector2(0.048, 1.222)]:
-				m.ball(Vector3(s * p.x, p.y, 0.290 - 0.9 * p.x * p.x), Vector3(0.009, 0.009, 0.005), Color("a8613f"), 5, 3)
+				m.ball(Vector3(s * p.x, p.y, 0.290 - 0.9 * p.x * p.x), Vector3(0.010, 0.010, 0.005), Color("a8613f"), 4, 2)
 
 
 ## Two brows: how thick, how long, how high they sit, and how much they slope down to the outside.
@@ -39,7 +39,7 @@ static func brows(m: MeshKit, color: Color, thick: float, long := 0.080, up := 0
 			var x: float = 0.115 + (k - 0.5) * long
 			var y := 1.340 + up + 0.012 * sin(k * PI) - slope * (k - 0.5)
 			return Vector3(s * x, y, 0.290 * sqrt(1.0 - pow((y - 1.24) / 0.30, 2.0) - pow(x / 0.315, 2.0)) + 0.005)
-		m.tube([at.call(0.0), at.call(0.5), at.call(1.0)], [thick * 0.65, thick, thick * 0.55], color, 5, 4)
+		m.tube([at.call(0.0), at.call(0.5), at.call(1.0)], [thick * 0.65, thick, thick * 0.55], color, 5, 3)
 
 
 ## Eyes, eyes shut, a smile and an open mouth where HeadModels has them, with fewer corners: they have more to wear.
@@ -84,7 +84,7 @@ static func _crown(m: MeshKit, at: Vector3, radius: Vector3, color: Variant, rea
 static func short(m: MeshKit, color: Color, sides := true, under_hat := false) -> void:
 	_crown(m, Vector3(0, 1.300, -0.058), Vector3(0.340, 0.312, 0.292), color, 0.70, 13 if under_hat else 16, 6 if under_hat else 8)
 	for i in 3:
-		m.ball(Vector3(-0.15 + i * 0.135, 1.462 - 0.020 * absf(i - 0.7), 0.165 - 0.025 * absf(i - 1)), Vector3(0.115, 0.055, 0.085), color.lightened(0.03 * i), 8, 5)
+		m.ball(Vector3(-0.15 + i * 0.135, 1.462 - 0.020 * absf(i - 0.7), 0.165 - 0.025 * absf(i - 1)), Vector3(0.115, 0.055, 0.085), color.lightened(0.03 * i), 6 if under_hat else 8, 4 if under_hat else 5)
 	if sides:
 		for s: float in [-1.0, 1.0]:
 			m.ball(Vector3(s * 0.302, 1.285, 0.050), Vector3(0.042, 0.085, 0.060), color, 6, 4)

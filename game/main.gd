@@ -194,6 +194,7 @@ func wishes_changed() -> bool:
 func apply_wishes() -> void:
 	_wished = [text_size(), less_motion()]
 	view.still = less_motion()
+	FolkHabits.still = view.still
 	if not view.still:
 		view.veil = 0.0
 	if Paper.text != text_size():

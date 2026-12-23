@@ -60,8 +60,8 @@ static func scarf(m: MeshKit, outline: Array, deep: float, s: float, wide: float
 ## The letter bag, by the middle of its body, with post looking out from under the flap.
 static func bag(m: MeshKit) -> void:
 	var leather := Color("b87437")
-	FolkClothes.block(m, Vector3.ZERO, Vector3(0.080, 0.140, 0.185), leather, Vector3.ZERO, 0.42, 12, 7)
-	FolkClothes.block(m, Vector3(-0.016, 0.055, 0.0), Vector3(0.082, 0.098, 0.196), leather.darkened(0.22), Vector3.ZERO, 0.42, 12, 6)
+	FolkClothes.block(m, Vector3.ZERO, Vector3(0.080, 0.140, 0.185), leather, Vector3.ZERO, 0.42, 10, 5)
+	FolkClothes.block(m, Vector3(-0.016, 0.055, 0.0), Vector3(0.082, 0.098, 0.196), leather.darkened(0.22), Vector3.ZERO, 0.42, 10, 5)
 	FolkClothes.block(m, Vector3(0.0, 0.150, -0.070), Vector3(0.012, 0.068, 0.090), Color("fbf6ea"), Vector3(0.22, 0, 0.05), 0.25, 8, 4)
 	FolkClothes.block(m, Vector3(0.028, 0.140, 0.050), Vector3(0.012, 0.062, 0.085), Color("bcd6e6"), Vector3(-0.18, 0, -0.06), 0.25, 8, 4)
 	m.ball(Vector3(-0.098, -0.010, 0.0), Vector3(0.016, 0.030, 0.030), Color("e2bc62"), 7, 4)
@@ -88,7 +88,7 @@ static func pot(m: MeshKit) -> void:
 		out = out.normalized()
 		var side_ := out.cross(Vector3.UP).normalized()
 		m.xf = Transform3D(Basis(side_, out, side_.cross(out)), Vector3(0.012, 0.085, 0) + out * (0.105 if i < 6 else 0.14))
-		m.ball(Vector3.ZERO, Vector3(0.058, 0.120, 0.022), Color("4f9a4a") if i % 2 else Color("7fbf58"), 7, 5)
+		m.ball(Vector3.ZERO, Vector3(0.058, 0.120, 0.022), Color("4f9a4a") if i % 2 else Color("7fbf58"), 6, 4)
 	m.xf = Transform3D.IDENTITY
 	for i in 5:
 		var a := i * TAU / 5.0
@@ -128,8 +128,8 @@ static func deck_chair(m: MeshKit) -> void:
 ## Dark glasses in a white frame, by the point between the eyes.
 static func dark_glasses(m: MeshKit) -> void:
 	for s: float in [-1.0, 1.0]:
-		m.ball(Vector3(s * 0.108, 0.0, -0.012), Vector3(0.096, 0.076, 0.026), Color("fbf6ea"), 11, 6)
-		m.ball(Vector3(s * 0.108, -0.002, 0.002), Vector3(0.078, 0.060, 0.026), Color("252033"), 11, 6)
+		m.ball(Vector3(s * 0.108, 0.0, -0.012), Vector3(0.096, 0.076, 0.026), Color("fbf6ea"), 11, 5)
+		m.ball(Vector3(s * 0.108, -0.002, 0.002), Vector3(0.078, 0.060, 0.026), Color("252033"), 11, 5)
 		m.tube([Vector3(s * 0.190, 0.012, -0.030), Vector3(s * 0.285, 0.008, -0.150), Vector3(s * 0.325, -0.012, -0.270)], [0.013, 0.012, 0.010], Color("fbf6ea"), 5, 3)
 	m.tube([Vector3(-0.030, 0.012, 0.004), Vector3(0.030, 0.012, 0.004)], [0.013, 0.013], Color("fbf6ea"), 5, 1)
 
