@@ -33,6 +33,14 @@ static func seat(id: String) -> Array:
 	return SEATS[id] if SEATS.has(id) else (BuildModels.SEATS[id] if BuildModels.SEATS.has(id) else SharedModels.SEATS[id])
 
 
+## Whether a seat has something overhead, close to a hat. People sit still there, see PersonModel.low_roof.
+static func roofed(id: String) -> bool:
+	if not is_seat(id):
+		return false
+	var one := seat(id)
+	return one[2] != "lie" and whole(id).get_aabb().end.y > (one[0] as Vector3).y + 1.2
+
+
 ## Every place somebody can take on a thing, for when there is company. Someone alone sits in the middle.
 static func seats(id: String) -> Array:
 	var later: Variant = FurnitureModels.fact("SEATS", id)
@@ -50,7 +58,14 @@ static func seats(id: String) -> Array:
 	return [one]
 
 
+static var _sizes := {}  ## Of things that are only staked out, which are as large as whatever they will be.
+
+
 static func drawing(id: String) -> Callable:
+	if Sites.is_site(id):
+		return SiteModels.draw.bind(id, Vector2(_sizes.get(id, Vector2i(3, 3))))
+	if CupModels.has(id):
+		return Callable(CupModels, "_" + id)
 	if FurnitureModels.script_for(id) != null:
 		return Callable(FurnitureModels.script_for(id), "_" + id)
 	return Callable(BuildModels if BuildModels.has(id) else (SharedModels if SharedModels.has(id.trim_suffix("_off")) else ObjectModels), "_" + id)
@@ -174,7 +189,7 @@ static func shown_as(id: String, on: bool) -> String:
 static func height(id: String) -> float:
 	return {"tarp_shelter": 2.1, "lantern": 1.3, "washing_line": 1.7, "pot": 0.5, "hammock": 1.0, "bench": 0.6, "table": 0.6,
 		"fence": 0.6, "water_bowl": 0.35, "fire_ring": 0.95, "sewing_basket": 0.45,
-		"crab_nook": 0.62, "shell_smooth": 0.45, "shell_ridged": 0.45}.get(id, BuildModels.HEIGHT.get(id, SharedModels.HEIGHT.get(id, FurnitureModels.fact("HEIGHT", id) if FurnitureModels.has(id) else 0.15)))
+		"crab_nook": 0.62, "shell_smooth": 0.45, "shell_ridged": 0.45}.get(id, BuildModels.HEIGHT.get(id, SharedModels.HEIGHT.get(id, FurnitureModels.fact("HEIGHT", id) if FurnitureModels.has(id) else CupModels.HEIGHT.get(id, 0.15))))
 
 
 static func _tarp_shelter(m: MeshKit) -> void:

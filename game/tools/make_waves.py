@@ -15,7 +15,7 @@ h = np.real(np.fft.ifft2(np.fft.fft2(r.normal(size=(n, n))) * want)); h /= h.std
 h = np.exp(h * .45); h /= h.std()  # Round hollows and sharp crests.
 gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)); gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)); s = 1 / (3.4 * gy.std())
 
-# Strokes, as if trailed by hand: thick in the middle, tapering to both ends, a little bent.
+# Strokes, as if trailed by hand: thick in the middle, tapering to both ends, bent like a swell coming round a point.
 b = np.zeros((n, n))
 def stroke(cx, cy, half, wide, bend, phase, turn, high):
     global b
@@ -26,11 +26,11 @@ def stroke(cx, cy, half, wide, bend, phase, turn, high):
     b = np.maximum(b, high * np.clip(1 - np.abs(v) / np.maximum(w, 1e-3), 0, 1) * (np.abs(u) < 1.2))
 # They lie in loose groups: a long one, and one to three shorter ones trailing off to either side, with much the same bend.
 for cx, cy, count in [(90, 60, 3), (345, 105, 2), (200, 200, 4), (455, 250, 2), (70, 330, 2), (320, 385, 3), (170, 460, 2), (470, 470, 1)]:
-    phase = r.uniform(0, 6); turn = r.normal(0, .04); long = r.uniform(58, 92); at = [0, 0]
+    phase = r.uniform(0, 6); turn = r.normal(0, .10); long = r.uniform(58, 92); at = [0, 0]
     for i in range(count):
         near = [1, .62, .5, .3][i]; side = 1 if i % 2 else -1; gap = r.uniform(9, 22)
         out = 0 if i == 0 else side * (gap + 10 * (i > 2)); along = 0 if i == 0 else -side * long * r.uniform(.5, 1.0)
-        stroke(cx + along, cy + out, long * near, 2.7 + 1.7 * near, r.uniform(1.5, 4.5) * near ** .5, phase + r.normal(0, .8), turn + r.normal(0, .03), r.uniform(.75, 1) * near ** .5)
+        stroke(cx + along, cy + out, long * near, 2.2 + 1.4 * near, r.uniform(8, 14) * near ** .5, phase + r.normal(0, .35), turn + r.normal(0, .04), r.uniform(.75, 1) * near ** .5)
 
 # The net: how nearly a point is as far from two of its neighbours, with the straight lines bent.
 m = 21; c = n / m; P = (np.stack(np.meshgrid(np.arange(m), np.arange(m), indexing='ij'), -1) + .12 + .76 * r.random((m, m, 2))) * c

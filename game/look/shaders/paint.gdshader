@@ -34,6 +34,11 @@ uniform sampler2D skin : repeat_disable, filter_linear_mipmap;  // A picture of 
 varying vec4 soft;  // Light from all round times how open the point is to the sky, and how open.
 varying vec4 paint_;  // Colour, and how hollow the place is: above 0 glaze gathers, below 0 it thins.
 varying vec4 lamp_;  // Which way lamplight mostly comes from times how near, and how much falls on this point.
+#ifdef PRINTED
+uniform sampler2D picture : filter_linear, repeat_disable;  // Painted on in blue. See-through where there is nothing.
+uniform vec3 print_ink = vec3(0.035, 0.085, 0.33);
+varying vec2 print_at;
+#endif
 varying vec3 world_pos;
 varying vec3 world_normal;
 varying vec2 extra;  // Sway and glow.
@@ -56,6 +61,9 @@ uniform float shade_half;
 void vertex() {
 	extra = UV2;
 	made = int(CUSTOM0.x + 0.5);
+#ifdef PRINTED
+	print_at = CUSTOM1.xy;
+#endif
 #ifdef CLEAR
 	// A tree or house between the camera and the player sinks out of the way. It is always solid or gone, never see-through.
 	vec3 foot = (MODEL_MATRIX * vec4(CUSTOM1.x, 0.0, CUSTOM1.y, 1.0)).xyz;
@@ -142,6 +150,15 @@ void light() {
 	vec4 how = stuff_how[made];
 	vec4 ink = stuff_ink[made];
 	vec3 al = base;
+#ifdef PRINTED
+	if (print_at.x > 0.0 && print_at.x < 1.0 && print_at.y > 0.0 && print_at.y < 1.0) {
+		vec2 px = vec2(0.006, 0.0);
+		vec4 here = texture(picture, print_at);
+		float line = abs(texture(picture, print_at + px.xy).a - texture(picture, print_at - px.xy).a) + abs(texture(picture, print_at + px.yx).a - texture(picture, print_at - px.yx).a);
+		float wash = here.a * (0.22 + 0.78 * smoothstep(0.85, 0.15, dot(here.rgb, vec3(0.30, 0.59, 0.11))));
+		al = mix(al, print_ink, clamp(wash + line * 0.5, 0.0, 0.92));
+	}
+#endif
 	float coat = how.z * (1.0 - 0.5 * leaf) * (1.0 - fill * 0.8);
 	if (extra.y < -1.5 && extra.y > -2.0) coat = min(coat, 0.12);  // Lawns and sand are left matt.
 	float wet = g_wet * smoothstep(0.35, 0.85, n.y) * (1.0 - fill);

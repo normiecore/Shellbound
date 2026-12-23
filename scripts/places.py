@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Takes a picture of every place in the iPhone's renderer, with what it costs to draw, and shows what a change did.
 
-    scripts/places.py build/places                          everywhere, about a minute on four cores
+    scripts/places.py build/places                          everywhere, under a minute on four cores
     scripts/places.py build/places --before OLD             the same, beside an earlier set: a table, and changed.jpg
     scripts/places.py build/places home_night caves_ashore_day       only these (names as in tests/shot.gd)
 
@@ -32,7 +32,6 @@ GROUPS = [
     ["built_day", "garden_day", "third_day", "built_night"],
     ["first_day", "cloth_day", "book_day", "card_day"],
     ["look_day", "prow_day", "home_berg_day", "beach_berg_ashore_day"],
-    ["river_x5y0_ashore_day_t0", "river_x13y0_ashore_day_t0"],  # From the top of River Mouth, with the crab in view.
 ]
 SIZE = (390, 844)
 

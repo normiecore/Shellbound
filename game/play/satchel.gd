@@ -154,6 +154,9 @@ func fill() -> void:
 	for id: String in bag.keepsakes:
 		add_keepsake(id)
 	_add_made(false)
+	for id: String in content.objects:
+		if Sites.can_begin(game.sim, id):
+			_add_begun(id)
 	_gather(cloth)
 	if game.sim.seen("made"):
 		_page("make", "Make")
@@ -163,6 +166,8 @@ func fill() -> void:
 		_page("book", "Crab book")
 	if game.sim.seen("made"):
 		_page("postcard", "Postcard")
+	if int(game.sim.state.crab.gifts) > 0 and not Hopes.offers(game.sim).is_empty():
+		_page("hopes", "In mind")
 	if not Tides.met(game.sim).is_empty():
 		_page("tides", "The tide")
 	_page("settings", "Settings")
@@ -196,6 +201,8 @@ func _add_made(ready: bool) -> void:
 	var some := []
 	for id: String in _known():
 		var short := _short_of(id)
+		if not ready and Sites.can_begin(game.sim, Sites.MARK + id):  # Large things can be begun with nothing.
+			continue
 		if short.is_empty() == ready and short.values().reduce(func(sum: int, n: int) -> int: return sum + n, 0) <= 2:
 			some.append(id)
 	if game.sim.seen("made"):
@@ -219,7 +226,14 @@ func _known() -> Array:
 	return objects.keys().filter(func(id: String) -> bool: return not objects[id].get("found", false) and Patterns.knows(game.sim, id))
 
 
+func _add_begun(site: String) -> void:
+	_add("made", site, picture_of(Sites.of(site)), "to begin", game.content.name_of(site))
+
+
 func _add_one_made(id: String) -> void:
+	if not _short_of(id).is_empty() and Sites.can_begin(game.sim, Sites.MARK + id):
+		_add_begun(Sites.MARK + id)
+		return
 	var about: Dictionary = game.content.objects[id]
 	_add("made", id, picture_of(id), list(about.cost), about.get("short", about.name))
 	var thing: Dictionary = game.hud.cloth.things[-1]
@@ -490,9 +504,15 @@ func _tell(thing: Dictionary) -> void:
 		"book":
 			_touching = false
 			game.crabs.open_book()
+		"looks":
+			_touching = false
+			game.dressing.open_looks()
 		"tides":
 			_touching = false
 			game.tides.open_page()
+		"hopes":
+			_touching = false
+			game.hopes.open_page()
 		"friends":
 			_touching = false
 			game.together.open_page()
@@ -514,5 +534,7 @@ func _tell(thing: Dictionary) -> void:
 			Patterns.shown(game.sim, thing.id)
 			if thing.get("short", "") != "":
 				_say_short(thing)
+			elif Sites.is_site(thing.id):
+				game.hud.say(game.words.sites.begin.format({"wants": list(game.content.objects[Sites.of(thing.id)].cost)}), 6.0)
 			else:
 				game.hud.say("%s Pull it up to take it out." % game.words.objects.get(thing.id, ""), 5.0)
