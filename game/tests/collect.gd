@@ -24,9 +24,13 @@ func _initialize() -> void:
 		PlantModels.gift(id)
 	for id: String in ["driftwood", "stone", "fibre", "seed"]:
 		Scenery.pickup(id).mesh()
-	ClothesModels.make_all()
-	IceModels.make_all()
-	TideModels.make_all(main.look)
+	# Any file in look/models with a static make_all() or make_all(look) is asked for everything it can make.
+	for file: String in ResourceLoader.list_directory("res://look/models"):
+		if file.ends_with(".gd"):
+			var models := load("res://look/models/" + file) as GDScript
+			for m: Dictionary in models.get_script_method_list():
+				if m.name == "make_all":
+					Callable(models, "make_all").callv([main.look] if m.args.size() else [])
 	for id: String in Kitchen.dishes():
 		FoodModels.bowl(id)
 	for id: String in FoodModels.FORMS:
