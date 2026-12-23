@@ -4,7 +4,7 @@ extends Node
 ## next is in core/folk.gd. Where people stand on a beach is in world/passers.gd.
 
 ## On the front edge of the shell with their legs hanging, or on the ground beside the player.
-const SEATS := [Vector3(-2.2, 9.35, Home.FRONT + 0.3), Vector3(-0.75, 9.35, Home.FRONT + 0.3)]
+const SEATS := [Vector3(-2.2, 9.35, Home.FRONT + 0.3), Vector3(-0.75, 9.35, Home.FRONT + 0.3), Vector3(0.7, 9.35, Home.FRONT + 0.3)]  ## Bartle takes the first when he visits.
 const NEAR_LADDER := Vector2i(3, 5)
 const ALOFT := 0.7  ## Middle of somebody sitting, above their seat.
 
@@ -76,7 +76,7 @@ func refresh() -> void:
 		if seated.has(who) or game.shore != null:
 			continue
 		var free := range(SEATS.size()).filter(func(i: int) -> bool:
-			return not seated.values().any(func(p: PersonModel) -> bool: return p.position.is_equal_approx(SEATS[i])))
+			return not (i == 0 and is_instance_valid(_home.bartle)) and not seated.values().any(func(p: PersonModel) -> bool: return p.position.is_equal_approx(SEATS[i])))
 		if free.is_empty():
 			continue
 		var p := FolkModels.make(game.look, who)
