@@ -17,7 +17,7 @@ const SEATS := {
 	"bench": [Vector3(0, 0.18, 0.15), 0.0, "sit"],
 	"tarp_shelter": [Vector3(0, -0.16, 0.29), 0.0, "floor"],
 	"hammock": [Vector3(0.78, 0.80, 0), PI * 0.5, "lie"],
-	"rug": [Vector3(0, 0.23, 0.7), 0.0, "lie"],  # The first morning.
+	"rug": [Vector3(0, 0.275, 0.7), 0.0, "lie"],  # The first morning.
 	"rug:sit": [Vector3(0, -0.23, 0), 0.0, "floor"],  # Measured from the middle of whichever tile of it they sit on.
 	"flat_stone": [Vector3(0, -0.09, 0), 0.0, "floor"],
 }
@@ -390,16 +390,17 @@ static func _pot(m: MeshKit) -> void:
 			return Color("6f5040") if v > 0.8 else (Color("e9a079") if v > 0.45 else Color("d08058")), true)
 
 
+## Flat pieces one over another, so that every line of the pattern stays sharp. They all follow the same soft folds.
 static func _rug(m: MeshKit) -> void:
 	m.part(1, "rope")
-	m.surf(16, 14, func(u: float, v: float) -> Vector3:
-		return Vector3((u - 0.5) * 1.8, 0.035 + 0.012 * sin(u * 8.0 + v * 5.0), (v - 0.5) * 1.6),
-		func(u: float, v: float, _p: Vector3) -> Color:
-			var edge := maxf(absf(u - 0.5), absf(v - 0.5)) * 2.0
-			if edge > 0.86:
-				return Color("4f7f86")
-			var d := absf(u - 0.5) * 2.0 + absf(v - 0.5) * 2.0
-			return [Color("e9b44c"), Color("d9694a"), Color("f2e4c6"), Color("d9694a")][int(d * 3.2) % 4], false, false)
+	m.stuff = "cloth"
+	var lie := func(x: float, z: float, up: float) -> Vector3:
+		return Vector3(x * 0.9, 0.030 + 0.005 * sin((x + 1.0) * 4.0 + z * 2.5) + up, z * 0.8)
+	for each: Array in [[1.0, Color("4f7f86"), 0.0], [0.86, Color("d9694a"), 0.008]]:
+		m.surf(12, 8, func(u: float, v: float) -> Vector3: return lie.call((u * 2.0 - 1.0) * each[0], (v * 2.0 - 1.0) * each[0], each[2]), each[1], false, false)
+	for each: Array in [[0.80, Color("f2e4c6"), 0.015], [0.58, Color("d9694a"), 0.021], [0.34, Color("e9b44c"), 0.026]]:  # Diamonds, on their points.
+		m.surf(8, 8, func(u: float, v: float) -> Vector3: return lie.call((u + v - 1.0) * each[0], (v - u) * each[0], each[2]), each[1], false, false)
+	m.stuff = ""
 	m.part(2, "hang")
 	for i in 14:
 		for s: float in [-1.0, 1.0]:

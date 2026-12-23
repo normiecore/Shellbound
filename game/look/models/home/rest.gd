@@ -67,6 +67,7 @@ static func _floor_cushion(m: MeshKit) -> void:
 
 ## A striped cloth along a line of points, `half` wide each side of the middle, with a back of its own. Each stripe keeps a clean edge.
 static func _cloth(m: MeshKit, path: Array, middle: float, half: float, thick: float, stripes: Array, rows := 12) -> void:
+	m.stuff = "cloth"
 	var across := []  # Where along x each column is, and in which stripe.
 	for i in stripes.size():
 		across.append([lerpf(-half, half, (i + 0.004) / stripes.size()), i])
@@ -88,6 +89,7 @@ static func _cloth(m: MeshKit, path: Array, middle: float, half: float, thick: f
 		return at.call(v) + Vector3(middle + across[column.call(u)][0], 0, 0) + out * (thick * (0.5 if top else -0.5)),
 		func(u: float, _v: float, _p: Vector3) -> Color:
 			return stripes[across[column.call(u)][1]], true)
+	m.stuff = ""
 
 
 ## A deck chair: two frames that cross, and a length of striped canvas slung between them.
@@ -193,11 +195,13 @@ static func _rocking_chair__chair(m: MeshKit) -> void:
 
 ## A plump cushion with soft corners, `half` its size across and deep and all of its height, in the colour a flower can change.
 static func _pad(m: MeshKit, at: Vector3, half: Vector3) -> void:
+	m.stuff = "cloth"
 	m.surf(16, 6, func(u: float, v: float) -> Vector3:
 		var a := u * TAU
 		var k := pow(pow(absf(cos(a)), 4.0) + pow(absf(sin(a)), 4.0), -0.25)
 		var r: float = [0.0, 0.60, 0.92, 1.0, 0.94, 0.5, 0.0][roundi(v * 6)]
 		return at + Vector3(cos(a) * k * r * half.x, [1.0, 0.99, 0.82, 0.45, 0.0, 0.0, 0.0][roundi(v * 6)] * half.y, sin(a) * k * r * half.z), HomeKit.CORAL, true)
+	m.stuff = ""
 
 
 ## A bent driftwood branch over two feet, with the leaves still on one end.
@@ -252,6 +256,7 @@ static func _bath_tub(m: MeshKit) -> void:
 		return Vector3(cos(a) * k * 0.90 * r, 0, sin(a) * k * 0.455 * r)
 	m.part(2, "post")
 	const STAVES := 22
+	m.stuff = "wood"
 	var shades := range(STAVES).map(func(i: int) -> Color: return m.vary([Color("b98050"), Color("a86f43"), Color("c58d5c")][i * 7 % 3], 0.03))
 	m.surf(STAVES * 2, 7, func(u: float, v: float) -> Vector3:
 		var i := roundi(u * STAVES * 2) % (STAVES * 2)
@@ -260,6 +265,7 @@ static func _bath_tub(m: MeshKit) -> void:
 		var row: Array = [[0.0, 0.10], [0.86, 0.10], [0.90, 0.16], [0.965, 0.6 * top], [1.0, top], [0.93, top], [0.90, top - 0.14], [0.0, top - 0.16]][roundi(v * 7)]
 		return oval.call(a, row[0]) + Vector3(0, row[1], 0), func(u: float, _v: float, _p: Vector3) -> Color:
 			return shades[(roundi(u * STAVES * 2) % (STAVES * 2)) / 2], true)
+	m.stuff = ""
 	m.part(3, "rope")
 	for hoop: Array in [[0.24, 0.925], [0.47, 0.972]]:
 		m.tube(range(25).map(func(i: int) -> Vector3: return oval.call(i * TAU / 24.0, hoop[1]) + Vector3(0, hoop[0] + 0.05 * pow(maxf(0.0, cos(i * TAU / 24.0)), 2.5), 0)), range(25).map(func(_i: int) -> float: return 0.022), HomeKit.BRASS, 5, 24)
@@ -288,12 +294,14 @@ static func _bath_tub(m: MeshKit) -> void:
 
 ## A towel hung over the edge of the bath: down the outside, over the rim and a little way in.
 static func _cloth_over(m: MeshKit, x: float, rim: float, z: float, half: float) -> void:
+	m.stuff = "cloth"
 	var rows := [[0.012, 0.20], [0.012, 0.27], [0.013, 0.275], [0.014, 0.325], [0.015, 0.33], [0.030, 0.52], [0.030, 0.625], [-0.010, 0.655], [-0.055, 0.640], [-0.075, 0.58]]
 	var last := rows.size() - 1
 	m.surf(8, last, func(u: float, v: float) -> Vector3:
 		var row: Array = rows[roundi(v * last)]
 		return Vector3(x + (u - 0.5) * 2.0 * half, row[1] + rim - 0.60, z * 0.955 + row[0] + 0.007 * sin(u * 15.0) * (1.0 - v)), func(_u: float, v: float, _p: Vector3) -> Color:
 			return HomeKit.CREAM if roundi(v * last) in [2, 3] else HomeKit.CORAL, false, false)
+	m.stuff = ""
 
 
 ## A stand like a shepherd's crook, for something to hang from.

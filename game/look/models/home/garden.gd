@@ -246,6 +246,7 @@ static func _rain_barrel(m: MeshKit) -> void:
 		m.ball(Vector3(cos(a) * 0.25, 0.05, sin(a) * 0.25), Vector3(0.165, 0.075, 0.145), m.vary(HomeKit.STONE, 0.05), 9, 5, 0.05)
 	var staves := [Color("b08a5f"), Color("9c7750"), Color("bb966a")]
 	m.part(2, "shape")
+	m.stuff = "wood"
 	m.surf(33, 11, func(u: float, v: float) -> Vector3:
 		var i := roundi(v * 11)
 		var r: float = [0.0, 0.29, 0.305, 0.355, 0.385, 0.385, 0.355, 0.325, 0.325, 0.29, 0.285, 0.0][i]
@@ -257,6 +258,7 @@ static func _rain_barrel(m: MeshKit) -> void:
 				return Color("6fb7c9") if i == 11 else Color("4f97ad")
 			var k := roundi(u * 33.0)
 			return (staves[(k / 3) % 3] as Color).darkened(0.22 if k % 3 == 0 else 0.0).lightened(0.14 if i in [8, 9] else 0.0), true)
+	m.stuff = ""
 	m.part(3, "rope")
 	for y: float in [0.25, 0.77]:
 		_hoop(m, Vector3(0, y, 0), 0.362 if y < 0.5 else 0.365, 0.016, 0.036, HomeKit.IRON.lightened(0.08), 20)
@@ -460,6 +462,7 @@ static func _scarecrow(m: MeshKit) -> void:
 	m.part(2, "lay")
 	m.tube([Vector3(-0.47, 1.045, 0), Vector3(0, 1.030, -0.01), Vector3(0.47, 1.045, 0)], [0.030, 0.036, 0.030], HomeKit.WOOD, 7, 4)
 	m.part(3, "drape")  # The body.
+	m.stuff = "cloth"
 	var body := func(u: float, v: float) -> Vector3:
 		var i := roundi(v * 7)
 		var r: float = [0.13, 0.155, 0.185, 0.215, 0.235, 0.245, 0.225, 0.0][i]
@@ -468,6 +471,7 @@ static func _scarecrow(m: MeshKit) -> void:
 	m.surf(16, 7, body, SACK, true)
 	for s: float in [-1.0, 1.0]:  # Sleeves of the same, along the bar.
 		m.tube([Vector3(s * 0.10, 1.035, 0), Vector3(s * 0.26, 1.045, 0), Vector3(s * 0.39, 1.045, 0)], [0.070, 0.062, 0.058], SACK, 9, 4)
+	m.stuff = "straw"
 	m.part(4, "hang")
 	for s: float in [-1.0, 1.0]:  # Straw for hands, and where legs would be.
 		for i in 7:
@@ -477,6 +481,7 @@ static func _scarecrow(m: MeshKit) -> void:
 	for i in 16:
 		var a := i * TAU / 16.0
 		m.blade(up + Vector3(cos(a) * 0.17, 0.515, sin(a) * 0.15), Vector3(cos(a) * 0.05, -0.17 - 0.03 * (i % 3), sin(a) * 0.05), 0.040, STRAW.darkened(0.10), m.vary(STRAW.lightened(0.10), 0.05), 0.1, 0.0)
+	m.stuff = ""
 	m.part(5, "hang")  # The head: a sack tied at the neck.
 	m.glow = -2.62
 	m.ball(up + Vector3(0, 1.235, 0), Vector3(0.295, 0.275, 0.270), SACK.lightened(0.14), 17, 11, 0.012)
@@ -492,6 +497,7 @@ static func _scarecrow(m: MeshKit) -> void:
 		m.stick(smile[i] + Vector3(0, -0.024, 0.004), smile[i] + Vector3(0, 0.024, 0.004), 0.007, Color("7a4438"), 4)
 	m.glow = 0.0
 	HomeKit.binding(m, up + Vector3(0, 0.975, 0), 0.155, 0.050, 2)
+	m.stuff = "straw"
 	m.part(6, "hang")
 	for i in 18:  # Hair. It has opinions.
 		var a := i * 2.4
@@ -500,11 +506,13 @@ static func _scarecrow(m: MeshKit) -> void:
 	for i in 9:
 		var a := i * TAU / 9.0
 		m.blade(up + Vector3(cos(a) * 0.12, 0.985, sin(a) * 0.105), Vector3(cos(a) * 0.12, -0.045, sin(a) * 0.12), 0.032, STRAW.darkened(0.1), m.vary(STRAW, 0.05), 0.2, 0.0)
+	m.stuff = "cloth"
 	m.part(7, "drape")  # One mended place.
 	m.surf(3, 3, func(u: float, v: float) -> Vector3:
 		var a := lerpf(1.05, 1.62, u)
 		var r := lerpf(0.215, 0.243, v) + 0.008
 		return up + Vector3(cos(a) * r, lerpf(0.76, 0.62, v), sin(a) * r * 0.86), PAINT.scarecrow, false, false)
+	m.stuff = ""
 
 
 ## What it wears, drawn as on a person: the clothes without whoever is in them, with the arms out along the bar.
@@ -576,6 +584,7 @@ static func _beehive(m: MeshKit) -> void:
 	m.part(2, "lay")
 	_tub(m, Vector3(0, 0, 0.05), [[0.345, 0.0, 0.0, HomeKit.WOOD.darkened(0.15)], [0.345, 0.41, 0.37, HomeKit.WOOD.darkened(0.15)], [0.365, 0.43, 0.39, HomeKit.PALE_WOOD], [0.395, 0.43, 0.39, HomeKit.PALE_WOOD], [0.408, 0.415, 0.375, HomeKit.PALE_WOOD.lightened(0.08)], [0.408, 0.0, 0.0, HomeKit.PALE_WOOD]], 3.0, 20)
 	var coils := 8
+	m.stuff = "straw"
 	m.part(3, "rope")
 	m.surf(20, coils * 3, func(u: float, v: float) -> Vector3:
 		var t := v * coils
@@ -590,6 +599,7 @@ static func _beehive(m: MeshKit) -> void:
 			return STRAW.darkened(0.12) if (roundi(u * 20) + row / 3) % 4 == 0 else STRAW.lightened(0.06 * float(row % 3 == 1)), true)
 	m.part(4, "hang")
 	_hoop(m, Vector3(0, 1.015, 0), 0.040, 0.020, 0.030, STRAW.darkened(0.12), 12)
+	m.stuff = ""
 	# The door, with its sill.
 	m.xf = Transform3D(Basis(Vector3.RIGHT, -0.10), Vector3(0, 0.505, 0.325))
 	m.ball(Vector3.ZERO, Vector3(0.080, 0.078, 0.040), Color("3f2a22"), 14, 7)
