@@ -33,7 +33,7 @@ func _drawn(hope: String) -> Array:
 		"build":
 			var size: Vector2i = play.game.content.size_of(id, 0)
 			return [ObjectModels.get_mesh(id), 0.98 / maxf(maxf(size.x, size.y), ObjectModels.height(id))]
-	return [CupModels.shelf_cup("#e0a52e", 0), 3.4]
+	return [CupModels.shelf_cup("#e0a52e", 0), 2.7]
 
 
 func _line_of(hope: String, texture: Texture2D) -> Control:

@@ -45,6 +45,15 @@ func _init() -> void:
 	check("once met it is crossed off, once", heard == ["crab:garden"] and sim.state.hope == "")
 	check("and another is offered", Hopes.offers(sim).has("crab:moonmilk"))
 
+	Favours.ask(sim, "f_line", t0)
+	check("a favour somebody has asked for is offered first", Hopes.offers(sim)[0] == "favour:f_line")
+	Hopes.pick(sim, "favour:f_line")
+	check("picked, its line is the goal", top(sim, t0) == "hope_favour" and Hopes.now(sim).words.line == Favours.open(sim)[0].line)
+	Favours.finish(sim, "f_line", t0)
+	sim.tick(t0 + 2)
+	check("done, it is crossed off", sim.state.hope == "" and not Hopes.offers(sim).any(func(h: String) -> bool: return h.begins_with("favour")))
+	heard.pop_back()
+
 	Hopes.pick(sim, "build:hut")
 	check("a hut is marked out first", Hopes.now(sim).id == "hope_begin" and Hopes.now(sim).show == "site_hut" and Sites.can_begin(sim, "site_hut"))
 	sim.state.home.items.append({"uid": sim._uid(), "id": "site_hut", "tile": [0, -4], "turn": 0, "from_place": "long_sand", "skin": null, "placed_utc": t0, "placed_at": "long_sand", "memory": null, "given": {"driftwood": 4}})
