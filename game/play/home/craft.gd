@@ -546,12 +546,7 @@ func _at_easel(uid: int) -> void:
 	_easel_t = PAINTING
 	keep(easel, "painting", _easel_at)
 	_show_painted(0.0)
-	game.person.action = pose("paint", "tie")
-
-
-## The pose that is wanted, or another until PersonModel can do it. Give back `wanted` once it can.
-static func pose(_wanted: String, instead: String) -> String:
-	return instead
+	game.person.action = "paint"
 
 
 ## What the player sees, as a small picture wider than it is high.
@@ -603,7 +598,7 @@ func _paint(dt: float) -> void:
 	if _easel_t <= 0.0:
 		game.home.pop(int(_easel.uid), 0.06)
 		game.sound.effect("make", 1.1, 0.6)
-		if game.person.action == pose("paint", "tie"):
+		if game.person.action == "paint":
 			game.person.action = ""
 		_easel = {}
 
