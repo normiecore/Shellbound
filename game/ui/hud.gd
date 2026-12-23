@@ -346,7 +346,9 @@ func add_over(page: Control) -> void:
 func close() -> void:
 	cloth.open = false
 	if _sheet:
-		_sheet.hide()  # It is there until the end of the frame, and a second touch must not find it.
+		# It is there until the end of the frame, and a second touch must not find it. Hiding it would press the button again.
+		for b: BaseButton in _sheet.find_children("*", "BaseButton", true, false):
+			b.disabled = true
 		_sheet.queue_free()
 		_sheet = null
 	_catch.visible = false

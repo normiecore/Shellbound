@@ -176,7 +176,7 @@ func case_a_home_whose_clock_goes_back_lives_as_its_twin_does() -> void:
 				_an_evening(home, now, luck)
 				if i == changes:
 					now -= back
-					home.tick(now + 60.0)
+					home.tick(now + 1.0)
 				now += luck.randf_range(0.1, 40.0) * 3600.0
 				_goes_on(home, now, luck.randf() < 0.5)
 			var s := home.state

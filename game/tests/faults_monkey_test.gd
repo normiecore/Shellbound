@@ -153,7 +153,9 @@ func case_nobody_is_left_in_the_air_when_something_is_lifted() -> void:
 	state.home.terraces = ["terrace_1", "terrace_2"]
 	await open_home(state)
 	var up := main.free_tile_near(Vector2i(4, -2)) as Vector2i
-	var at := on_screen(main.home.global_transform * main.home.tile_middle(up))
+	var there := func() -> Vector2: return on_screen(main.home.global_transform * main.home.tile_middle(up))
+	await bring(there)
+	var at: Vector2 = there.call()
 	main.walker.enter(main.free_tile_near(Vector2i(up.x, 0)), main.home.tile_middle, main.open_at_home)
 	await tap_at(at)
 	var plant := plant_in_view()
