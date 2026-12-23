@@ -2,7 +2,10 @@ extends RefCounted
 ## Grass Shoulder: a headland the sea wind never leaves alone. Everything leans the same way. A line of old posts climbs
 ## from the beach to a cairn on the highest corner, long straw grass closes in behind, and thrift sits in the cracks.
 
-const CAIRN := Vector3(-6.7, 0, -6.1)
+const CAIRN := Vector3(-7.0, 0, -6.1)
+const PERCH := Vector3(-2.95, 0, -3.50)  ## Where the honeyeaters sit: see Headland.life.
+const SEATS := {"grass_shoulder": [["bough", Vector3(-2.2, 3.66, -3.38), 0.6], ["post", Vector3(-8.3, 2.8, 1.4), 0.6], ["post", Vector3(-8.2, 3.2, -0.9), 0.6],
+		["rock", Vector3(7.5, 2.1, 2.6), 0.4], ["rock", Vector3(-9.0, 0.8, 1.9), 0.9], ["flowers", Vector3(1.2, 1.2, 2.7), 0.0], ["flowers", Vector3(-5.2, 1.5, 1.9), 0.0], ["hollow", Vector3(0.9, 1.35, -0.5), -0.6]]}  ## For animals: what it is, where their feet go, and which way they face.
 
 
 static func dress(shore: Shore, nature: Nature) -> void:
@@ -11,9 +14,11 @@ static func dress(shore: Shore, nature: Nature) -> void:
 	ShoulderModels.cairn(nature.tall, Vector3(CAIRN.x, 2.65, CAIRN.z))
 	nature.stands(CAIRN)
 	_posts(shore, nature)
-	for t: Array in [[-6.6, 0.5, 0, 1.0], [-1.4, -5.6, 1, 1.0], [-3.5, -3.6, 0, 0.85], [7.6, -1.6, 1, 0.95], [-13.5, -6.5, 1, 1.35]]:
+	ShoulderModels.bare_branch(nature.tall, Vector3(PERCH.x, shore.floor_at(PERCH.x, PERCH.z), PERCH.z), 1.98)
+	nature.stands(PERCH)
+	for t: Array in [[-6.6, 0.5, 0, 1.0], [-1.4, -5.6, 1, 1.0], [-0.6, -6.6, 0, 0.85], [7.6, -1.6, 1, 0.95], [-13.5, -6.5, 1, 1.35]]:
 		nature.put("wind_tree_%d" % t[2], Vector3(t[0], 0, t[1]), rng.randf_range(-0.25, 0.25), t[3], Nature.SINKS)
-	for s: Array in [[-9.0, 1.9, 0, 1.4], [-10.3, 0.9, 1, 0.9], [-5.6, 2.5, 0, 0.9], [-6.2, 2.95, 1, 0.55], [5.5, 3.5, 2, 1.0], [7.5, 2.6, 0, 1.2], [-2.6, 3.5, 1, 0.6],
+	for s: Array in [[-9.0, 1.9, 0, 1.4], [-10.3, 0.9, 1, 0.9], [-5.6, 2.5, 0, 0.9], [-6.2, 2.95, 1, 0.55], [5.5, 3.5, 2, 0.75], [7.5, 2.6, 0, 1.2], [-2.6, 3.5, 1, 0.6],
 			[-14.6, -3.6, 2, 1.6], [-15.4, -2.5, 0, 0.8], [-9.4, -8.6, 0, 1.7]]:
 		nature.put("lichen_stone_%d" % s[2], Vector3(s[0], 0, s[1]), rng.randf() * TAU, s[3])
 	# Tall grass where nobody walks: thick against the steps and round the trees, thinner away over the land.

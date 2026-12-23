@@ -6,7 +6,7 @@ extends RefCounted
 const RUST := Color("b9693f")
 const SCRUB := Color("8f9250")
 const SHELL_MIDDLE := Vector3(3.5, 0, -4.5)  ## Under the garden on top of it.
-const SHELL_TOP := 3.70
+const SHELL_TOP := OldShell.TOP
 const STONES := {"stone_1": [0, 1.35], "stone_2": [4, 1.05], "stone_3": [7, 0.80]}  ## The note each one rings, in semitones, and its size.
 const HUM := "stone_2"  ## The one the cave answers to.
 const MOUTH := [[3, 7], [4, 7], [5, 7], [6, 7]]  ## Shut by the boulder.
@@ -34,18 +34,9 @@ static func _crag(m: MeshKit, p: Vector3, r: Vector3, green := true, dark := 0.0
 	m.glow = 0.0
 
 
-## How far along a line of sight (in the beach's own space) the side of the old shell is, or INF. The garden on top and
-## the stair up to it are ground to walk on, so they don't count.
+## How far along a line of sight (in the beach's own space) the side of the old shell is, or INF.
 static func shell_along(origin: Vector3, ray: Vector3) -> float:
-	for i in 400:
-		var p := origin + ray * i * 0.2
-		var gap := Vector2(p.x - SHELL_MIDDLE.x, p.z - SHELL_MIDDLE.z).length()
-		if p.y < 0.0:
-			return INF
-		if p.y < SHELL_TOP and gap < lerpf(4.7, 3.7, pow(asin(p.y / SHELL_TOP) / (PI * 0.5), 1.9)):
-			var before := p - ray * 0.2
-			return INF if before.y >= SHELL_TOP else i * 0.2
-	return INF
+	return OldShell.along(SHELL_MIDDLE, origin, ray)
 
 
 # --- Grass Shoulder ---------------------------------------------------------------------------------------------
@@ -55,7 +46,7 @@ static func grass_shoulder(s: Shore, m: MeshKit) -> void:
 	for p: Array in [[1, 6], [0, 8], [6, 2], [15, 6], [14, 9], [4, 4], [13, 11], [2, 10], [5, 11], [15, 10]]:  # Trees and stones: see world/dress/grass_shoulder.gd.
 		s._keep_off([p])
 	s._keep_off([[2, 6], [1, 8], [7, 2], [5, 4], [15, 9], [0, 3], [1, 3], [1, 7], [2, 8], [5, 3], [6, 3], [6, 4], [7, 1], [7, 3], [7, 4], [15, 1], [15, 2], [15, 3], [15, 4], [15, 5]])
-	s._keep_off([[0, 1], [1, 1], [0, 2], [1, 2], [2, 2], [0, 5], [1, 5], [2, 5], [0, 4], [1, 4], [15, 7], [14, 7], [15, 8], [4, 0], [5, 0], [6, 0]])
+	s._keep_off([[0, 1], [1, 1], [0, 2], [1, 2], [2, 2], [0, 5], [1, 5], [2, 5], [0, 4], [1, 4], [15, 7], [14, 7], [15, 8], [4, 0], [5, 0], [6, 0], [7, 0]])
 	# The skirt of the shell takes up the ground round the garden on top. Only the stair goes through it.
 	for x in range(8, 15):
 		for y in range(0, 7):
@@ -79,80 +70,27 @@ static func grass_shoulder(s: Shore, m: MeshKit) -> void:
 ## The old shell itself. Hidden under grass until somebody looks, and grown over with flowers if it is left alone.
 static func _shell(s: Shore, how: String) -> void:
 	var m := MeshKit.new(61)
-	var c := SHELL_MIDDLE
-	var paint := func(u: float, v: float, p: Vector3) -> Color:
-		var band := 0.5 + 0.5 * sin(v * 17.0 + u * TAU * 1.0)
-		var pattern := Color("e9d3b0").lerp(Color("b86a4c"), smoothstep(0.55, 0.75, band)).lerp(Color("7d5a56"), 0.35 * smoothstep(0.8, 1.0, sin(u * TAU * 24.0 + v * 9.0)))
-		var moss := 0.5 + 0.5 * sin(p.x * 2.1 + p.z * 1.3) * cos(p.z * 1.9 - p.y)
-		var green := Color("7f7d45").lerp(Color("b3a262"), moss).darkened(0.30 * smoothstep(1.6, 0.0, p.y))
-		if v > 0.83:  # The garden on top.
-			return Color("8a7a52").lerp(Color("8f8f4c"), 0.45 + 0.35 * moss)
-		# Turf has crept over it from the top. Even at its thickest the ridges come through, a little too even for a hill.
-		var ridge := 0.5 + 0.5 * sin(v * 17.0 + u * TAU)
-		var cover: float = {"hidden": 0.90, "wild": 0.72, "clear": 0.40}[how]
-		cover *= clampf(0.55 + v * 0.75 + 0.35 * (moss - 0.5) - 0.45 * smoothstep(0.55, 1.0, ridge), 0.0, 1.0)
-		return pattern.darkened(0.12 if how == "hidden" else 0.0).darkened(0.35 * smoothstep(0.35, 0.0, ridge)).lerp(green, cover)
-	m.glow = -1.75 if how == "hidden" else 0.0
-	m.surf(56, 20, func(u: float, v: float) -> Vector3:
-		var a := u * TAU
-		var r := 0.0
-		var y := 0.0
-		if v < 0.8:
-			var k := v / 0.8
-			r = lerpf(4.70, 3.62, pow(k, 1.9)) + 0.19 * sin(v * 17.0 + a) + 0.04 * sin(a * 23.0) * (1.0 - k)
-			y = lerpf(-0.6, SHELL_TOP, sin(k * PI * 0.5))
-		else:
-			var k := (v - 0.8) / 0.2
-			r = [3.62, 3.50, 1.8, 0.0][clampi(roundi(k * 4.0) - (0 if k < 0.3 else 1), 0, 3)]
-			y = SHELL_TOP + (0.0 if k < 0.1 else 0.07)
-		var p := Vector3(cos(a) * r, y, sin(a) * r)
-		if absf(p.x) < 0.75 and p.z > 0.0:  # Cut away for the stair.
-			p.z = minf(p.z, 2.42)
-		return c + p, paint, true)
-	m.glow = -1.75
-	m.ball(c + Vector3(0, SHELL_TOP + 0.02, -0.2), Vector3(3.3, 0.09, 3.0), func(_u: float, _v: float, p: Vector3) -> Color:
-		return Color("8a7a52").lerp(Color("7f9a4a"), 0.5 + 0.35 * sin(p.x * 2.1) * cos(p.z * 1.7)), 28, 6)
-	m.glow = 0.0
-	# Its mouth, sunk nearly to the top lip on the side away from the sea wind, with a doorpost still in it.
-	var lip := []
-	for i in 9:
-		var a := lerpf(-0.15, PI + 0.15, i / 8.0)
-		lip.append(c + Vector3(-4.55 + 0.35 * sin(a), 0.7 + sin(a) * 1.45, 0.9 + cos(a) * 1.25))
-	var thick := []
-	thick.resize(9)
-	thick.fill(0.22)
-	m.tube(lip, thick, Color("f0dcc0") if how != "hidden" else Color("9aa06a"), 9, 20)
-	m.ball(c + Vector3(-4.12, 0.75, 0.9), Vector3(0.45, 1.35, 1.1), Color("3a2c30"), 12, 8)
-	if how != "hidden":
-		m.stick(c + Vector3(-4.62, 0.4, 0.35), c + Vector3(-4.62, 1.85, 0.45), 0.07, Color("8a6a52"))
-		m.box(c + Vector3(-4.66, 1.88, 0.9), Vector3(0.16, 0.13, 1.25), Color("8a6a52"), Vector3(0.08, 0, 0))
-	if not Shore.bare:
-		for i: int in {"hidden": 190, "wild": 150, "clear": 70}[how]:  # Grass let down over the rim, and rooted on a ledge below it.
-			var a := m.rng.randf() * TAU
-			var out := Vector3(cos(a), 0, sin(a))
-			if absf(out.x) * 3.6 < 0.95 and out.z > 0.0:
-				continue
-			var low := i % 3 == 0
-			ShoulderModels.hang(m, c + out * (4.25 if low else 3.55) + Vector3(0, 2.2 if low else SHELL_TOP + 0.02, 0), out, m.rng.randf_range(0.5, 1.35), m.rng.randf_range(0.03, 0.05))
-	if how != "clear" and not Shore.bare:
-		for i in 26 if how == "hidden" else 16:
-			var a := i * 2.4
-			var r := 0.62 * sqrt(i)
-			var from: Array = Nature._models["long_grass_%d" % (i % 3)]
-			ShoulderModels.add(m, from, Transform3D(Basis(Vector3.UP, m.rng.randf_range(-0.3, 0.3)).scaled(Vector3.ONE * m.rng.randf_range(0.7, 1.0)), c + Vector3(cos(a) * r, SHELL_TOP + 0.04, sin(a) * r)))
+	var soft := MeshKit.new(63)
+	OldShell.draw(m, soft, SHELL_MIDDLE, how)
 	if how == "wild":
-		_flowers(m, c, 3.4, 70)
-	if how == "hidden" or how == "wild":  # Brambles across the stair.
-		ShoulderModels.brambles(m, Vector3(c.x, 1.55, 0.0), 1.5, 1.9, 1.9)
+		_flowers(soft, SHELL_MIDDLE, 3.4, 46)
 	if how == "clear":
-		_tidy_garden(s, m, c)
-	if s.extras.has("shell"):
-		s.extras.shell.queue_free()
-	s.extras.shell = s._look.put(m, s)
+		_tidy_garden(s, m, soft, SHELL_MIDDLE)
+	else:
+		ShoulderModels.brambles(soft, Vector3(SHELL_MIDDLE.x, 1.55, -0.35), 1.4, 1.7, 1.9)
+	for part: Array in [["shell", m], ["shell_grass", soft]]:
+		if s.extras.has(part[0]):
+			s.extras[part[0]].queue_free()
+			s.extras.erase(part[0])
+		if not part[1].points.is_empty():
+			s.extras[part[0]] = s._look.put(part[1], s)
+	if s.extras.has("shell_grass"):
+		s.extras.shell_grass.set_meta("no_shadow", true)
+		s.extras.shell_grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## A cleared path, what is left of some beds, and the bench.
-static func _tidy_garden(s: Shore, m: MeshKit, c: Vector3) -> void:
+static func _tidy_garden(s: Shore, m: MeshKit, soft: MeshKit, c: Vector3) -> void:
 	var y := Shore.tile_height("grass_shoulder", Vector2i(11, 2))
 	for i in 4:
 		s._flag(m, Vector3(3.5 + 0.08 * sin(i * 2.0), y, -2.6 - i * 0.85))
@@ -164,8 +102,8 @@ static func _tidy_garden(s: Shore, m: MeshKit, c: Vector3) -> void:
 			break
 		var a := i * 2.4
 		var p := Vector3(c.x + (1.35 + 0.09 * (i % 5)) * (1.0 if i % 2 else -1.0), y, -2.6 - 0.33 * i * 0.9)
-		m.tuft(p, 6, 0.4, Color("6f9a50"), Color("d6e49a"), 0.04, 0.6)
-		m.daisy(p + Vector3(0.1 * sin(a), 0.38, 0.1 * cos(a)), 0.12, [Color("f6e27a"), Color("f4f0e2"), Color("c9a2dc")][i % 3], Color("e9a23c"), 8)
+		soft.tuft(p, 6, 0.4, Color("6f9a50"), Color("d6e49a"), 0.04, 0.6)
+		soft.daisy(p + Vector3(0.1 * sin(a), 0.38, 0.1 * cos(a)), 0.12, [Color("f6e27a"), Color("f4f0e2"), Color("c9a2dc")][i % 3], Color("e9a23c"), 8)
 	# The bench someone left: two shell-white ends and a plank worn in the middle.
 	var b := s.at(s.spot("bench"))
 	for x: float in [-0.62, 0.62]:
@@ -185,7 +123,9 @@ static func _flowers(m: MeshKit, c: Vector3, wide: float, count: int) -> void:
 		var p := c + Vector3(cos(a) * r, SHELL_TOP + 0.05, sin(a) * r)
 		var high := m.rng.randf_range(0.35, 0.75)
 		m.blade(p, Vector3(0.02, high, 0), 0.02, Color("7f9152"), Color("a9b872"), 0.0, 0.0)
-		m.daisy(p + Vector3(0.02, high, 0), m.rng.randf_range(0.12, 0.19), [Color("f7df6e"), Color("fbf3e2"), Color("cf9fe0"), Color("ef8f6a")][i % 4], Color("e9a23c"), 8)
+		m.glow = -0.28  # They hold a little of the moon.
+		m.daisy(p + Vector3(0.02, high, 0), m.rng.randf_range(0.12, 0.19), [Color("f7df6e"), Color("fbf3e2"), Color("cf9fe0"), Color("ef8f6a")][i % 4], Color("e9a23c"), 6)
+		m.glow = 0.0
 
 
 ## Its flowers get everywhere, once it is left alone.
@@ -196,15 +136,19 @@ static func _spread(s: Shore) -> void:
 	if s.extras.how != "wild" or Shore.bare:
 		return
 	var m := MeshKit.new(62)
-	for i in 95:
+	for i in 62:
 		var t := Vector2i(m.rng.randi() % 16, 6 + m.rng.randi() % 7)
 		if Shore.tile_height("grass_shoulder", t) < 0.3 or s._blocked.has(t):
 			continue
 		var p := s.at(t) + Vector3(m.rng.randf_range(-0.42, 0.42), 0, m.rng.randf_range(-0.42, 0.42))
 		var high := m.rng.randf_range(0.18, 0.4)
 		m.blade(p, Vector3(0.02, high, 0), 0.018, Color("7f9152"), Color("a9b872"), 0.0, 0.0)
-		m.daisy(p + Vector3(0.02, high, 0), m.rng.randf_range(0.10, 0.15), [Color("f7df6e"), Color("fbf3e2"), Color("cf9fe0"), Color("ef8f6a")][i % 4], Color("e9a23c"), 7)
+		m.glow = -0.28  # They hold a little of the moon.
+		m.daisy(p + Vector3(0.02, high, 0), m.rng.randf_range(0.10, 0.15), [Color("f7df6e"), Color("fbf3e2"), Color("cf9fe0"), Color("ef8f6a")][i % 4], Color("e9a23c"), 6)
+		m.glow = 0.0
 	s.extras.spread = s._look.put(m, s)
+	s.extras.spread.set_meta("no_shadow", true)
+	s.extras.spread.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 # --- The Sounding Caves -------------------------------------------------------------------------------------------
@@ -444,7 +388,7 @@ static func life(s: Shore, sim: Sim) -> void:
 			_shell(s, how)
 			_spread(s)
 			s._add_animal("honeyeater", BirdModels.honeyeaters(s._look))
-			# On the banksia by the way up. More of them come once the garden is left to itself.
+			# On the bare branch by the way up. More of them come once the garden is left to itself.
 			s.animals.honeyeater.position = s.at(Vector2i(4, 4)) + Vector3(0.55, 2.02, 0.12)
 			s.animals.honeyeater.rotation.y = PI
 			s.animals.honeyeater.scale = Vector3.ONE * 1.5

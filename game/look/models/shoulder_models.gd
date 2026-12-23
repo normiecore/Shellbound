@@ -156,7 +156,9 @@ static func _thrift(which: int) -> MeshKit:
 		var top := foot * Vector3(1.25, 0, 1.25) + Vector3(0, 0.17 + 0.05 * sin(i * 1.7), 0) + WIND * 0.05
 		_blade(m, foot, top.y - 0.03, (top - foot) * Vector3(1, 0, 1) * 3.0, 0.007, [Color("7a7a4a"), Color("8a8a55"), Color("9a9a62")], 0.012, 2)
 		m.sway = 0.012
+		m.glow = -0.2
 		m.ball(top, Vector3(0.050, 0.040, 0.050), m.vary([Color("b689cf"), Color("cc9fd6")][(i + which) % 2], 0.05), 5, 2)
+		m.glow = 0.0
 		m.sway = 0.0
 	return m
 
@@ -168,9 +170,11 @@ static func _daisies() -> MeshKit:
 		var foot := Vector3(cos(a), 0, sin(a)) * 0.10 * sqrt(i)
 		var top := foot * 1.2 + Vector3(0, 0.17 + 0.03 * (i % 3), 0) + WIND * 0.04
 		_blade(m, foot, top.y, WIND * 0.2, 0.008, TURF, 0.012, 2)
+		m.glow = -0.28  # They hold a little of the moon.
 		for k in 7:
 			var b := k * TAU / 7.0
 			m.blade(top, Vector3(cos(b), 0.22, sin(b)) * 0.075, 0.026, Color("e9dfd0"), Color("fbf6ea"), 0.0, 0.012)
+		m.glow = 0.0
 		m.sway = 0.012
 		m.ball(top + Vector3(0, 0.012, 0), Vector3(0.026, 0.018, 0.026), Color("d99a35"), 5, 3)
 		m.sway = 0.0
@@ -269,6 +273,18 @@ static func post(m: MeshKit, at: Vector3, high: float, lean: Vector3) -> Vector3
 	return top
 
 
+## A dead tree with one long bare arm at `high`, where birds like to sit.
+static func bare_branch(m: MeshKit, at: Vector3, high: float) -> void:
+	var bark := func(u: float, v: float, _p: Vector3) -> Color: return WOOD.lerp(Color("5e5148"), 0.5 + 0.5 * sin(u * TAU * 2.0 + v * 11.0))
+	var side := Vector3(-WIND.z, 0, WIND.x)
+	m.glow = -1.75
+	m.tube([at - Vector3(0, 0.1, 0), at + Vector3(-0.08, high * 0.5, 0.05), at + Vector3(0.05, high - 0.12, 0), at + WIND * 0.35 + Vector3(0, high + 0.45, 0)], [0.15, 0.11, 0.08, 0.02], bark, 7, 9)
+	m.tube([at + Vector3(0.03, high - 0.30, 0), at + Vector3(-0.35, high - 0.05, 0.10), at + Vector3(-0.95, high, 0.12)], [0.07, 0.05, 0.02], bark, 6, 6)
+	m.tube([at + Vector3(0.03, high - 0.30, 0), at + Vector3(0.40, high - 0.04, 0.10), at + Vector3(0.95, high + 0.02, 0.12)], [0.07, 0.05, 0.02], bark, 6, 6)
+	m.tube([at + Vector3(-0.05, high * 0.55, 0), at + side * 0.4 + Vector3(0, high * 0.75, 0)], [0.05, 0.015], bark, 5, 3)
+	m.glow = 0.0
+
+
 static func rope(m: MeshKit, a: Vector3, b: Vector3, slack: float) -> void:
 	m.glow = -1.75
 	m.tube([a, a.lerp(b, 0.25) - Vector3(0, slack * 0.75, 0), a.lerp(b, 0.5) - Vector3(0, slack, 0), a.lerp(b, 0.75) - Vector3(0, slack * 0.75, 0), b], [0.020, 0.018, 0.018, 0.018, 0.020], func(u: float, v: float, _p: Vector3) -> Color:
@@ -281,7 +297,7 @@ static func cairn(m: MeshKit, at: Vector3) -> void:
 	m.keep_shape = true
 	for i in 7:
 		var a := i * TAU / 7.0 + 0.2 * sin(i * 3.0)
-		stone(m, at + Vector3(cos(a) * 0.98, 0.10, sin(a) * 0.90), Vector3(0.44, 0.34 + 0.08 * sin(i * 2.0), 0.36), STONE.lerp(Color("a8866e"), 0.25 * (i % 3)), 0.8, Vector3(0, a, 0.1), 12, 7)
+		stone(m, at + Vector3(cos(a) * 0.80, 0.10, sin(a) * 0.80), Vector3(0.40, 0.34 + 0.08 * sin(i * 2.0), 0.36), STONE.lerp(Color("a8866e"), 0.25 * (i % 3)), 0.8, Vector3(0, a, 0.1), 12, 7)
 	var y := at.y + 0.12
 	var sizes := [[1.02, 0.30], [0.90, 0.24], [0.94, 0.20], [0.72, 0.25], [0.78, 0.17], [0.56, 0.21], [0.46, 0.16], [0.30, 0.20]]
 	for i in sizes.size():
