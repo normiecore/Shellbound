@@ -662,6 +662,7 @@ func set_mode(to: Mode) -> void:
 	elif to not in [mode, Mode.MOVING]:
 		view.recentre()
 	mode = to
+	island.seen_from(shore.place if to == Mode.SHORE and shore else "")
 	travel.touched()
 	hud.show_dial(to not in [Mode.WAKING, Mode.NAMING, Mode.LOADING, Mode.VISITING])
 	hud.show_satchel(to in [Mode.HOME, Mode.SHORE, Mode.VISITING] or (to == Mode.PROW and not sim.state.bag.gifts.is_empty()))
