@@ -281,9 +281,9 @@ func short_film() -> void:
 	RenderingServer.render_loop_enabled = true
 	await process_frame
 	film("mending")
-	await wait(0.3)
+	await wait(0.1)
 	for i: int in last:
-		await reach(screen_of(i), 0.45)
+		await reach(screen_of(i), 0.36)
 		var from := screen_of(i)
 		var to := screen_of(i, true) + Vector2(0, m.ABOVE)
 		var side := (to - from).orthogonal() * 0.10
@@ -291,19 +291,19 @@ func short_film() -> void:
 		await wait(0.12)
 		var t := 0.0
 		var at := from
-		while t < 1.05:
+		while t < 0.95:
 			t += root.get_process_delta_time()
-			var k := smoothstep(0.0, 1.0, t / 1.05)
+			var k := smoothstep(0.0, 1.0, t / 0.95)
 			var next := from.lerp(to, k) + side * sin(k * PI)
 			slide_to(next, at)
 			at = next
 			thumb.position = at
 			await process_frame
 		touch(at, false)
-		await wait(0.25)
+		await wait(0.12)
 	reach(Vector2(330, 880), 0.7)
 	await until(func() -> bool: return m.now == m.Now.COMING, "it goes into the rack")
-	await wait(0.6)
+	await wait(0.35)
 	cut()
 	RenderingServer.render_loop_enabled = false
 	thumb.visible = false

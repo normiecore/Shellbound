@@ -38,7 +38,6 @@ static func tray(m: MeshKit) -> void:
 	m.glow = -3.0  # Plain wood, without the specks that show large from so near.
 	for i in 3:
 		m.box(Vector3((i - 1) * 0.308, HIGH - 0.028, 0.0), Vector3(0.302, 0.044, 0.955), m.vary(WOOD, 0.025), Vector3.ZERO, 0.003)
-	m.glow = 0.0
 	# A rim all round, round enough to rest a wrist on.
 	m.part(4, "lay")
 	var rim := []
@@ -47,6 +46,7 @@ static func tray(m: MeshKit) -> void:
 		var k := pow(pow(absf(cos(a)), 9.0) + pow(absf(sin(a)), 9.0), -1.0 / 9.0)
 		rim.append(Vector3(cos(a) * k * 0.463, HIGH + 0.004, sin(a) * k * 0.472))
 	m.tube(rim, rim.map(func(_p: Vector3) -> float: return 0.026), PALE, 8, 80)
+	m.glow = 0.0
 	# Where the plate goes: a ring turned in the wood, darker inside.
 	m.part(5, "shape")
 	var r := PlateModels.R + 0.009

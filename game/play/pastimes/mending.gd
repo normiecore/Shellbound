@@ -11,7 +11,7 @@ const HELD := 0.050  ## How high a piece is carried.
 const NEAR := 0.34  ## Of a piece's size: as close as this to its place, and it goes there.
 const NEAR_LET_GO := 0.5
 const REACH := 26.0  ## Points round a piece that still count as touching it.
-const LEFT := 0.308  ## The board that shows, either side of the middle.
+const LEFT := 0.300  ## The board that shows, either side of the middle.
 const FAR := -0.325
 const CLOSE := 0.445
 const RUN := 0.17  ## Metres of gold in a second.
@@ -392,7 +392,7 @@ func began() -> void:
 	look_from = {"at": func() -> Vector3:
 		var tray := _tray()
 		return tray.global_transform * Vector3(0, MendingModels.HIGH, 0.078) if tray else game.person.global_position,
-		"yaw": _yaw(), "pitch": 1.4, "distance": 1.9, "fov": 41.0, "lift": 0.0}
+		"yaw": _yaw(), "pitch": 1.4, "distance": 1.8, "fov": 41.0, "lift": 0.0}
 	if not kept().get("told", false):
 		kept().told = true
 		say("Slide one about. It knows its own place when it gets there.", 5.0, "Nipper")
@@ -575,7 +575,7 @@ func _show_whole() -> void:
 	var last: int = kept().plates.size() - 1
 	var slot := MendingModels.slot(last)
 	const UP := 0.4
-	const ROUND := 4.4
+	const ROUND := 4.0
 	const AWAY := 2.0
 	if game.view.still:  # It is simply there.
 		if _t > UP + 1.5:
@@ -619,6 +619,7 @@ func _bring_next() -> void:
 	if _number != kept().plates.size():
 		_make_ready()
 		_plate.visible = false
+		_under_them.visible = false
 	var come := smoothstep(0.0, 1.0, (_t - 0.3) / 1.3) if not game.view.still else 1.0
 	_cloth.visible = come > 0.0
 	_cloth.transform = Transform3D(Basis(Vector3.UP, (1.0 - come) * 0.5), MendingModels.PLACE + Vector3((1.0 - come) * 0.72, 0.09 * sin(come * PI), 0.05 * (1.0 - come)))

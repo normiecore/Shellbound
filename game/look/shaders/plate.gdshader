@@ -62,6 +62,7 @@ void vertex() {
 void fragment() {
 	if (kind > 0.75 && along > run * 1.06) discard;
 	vec3 c = texture(picture, UV).rgb;
+	c *= mix(vec3(1.10, 1.03, 0.92), vec3(1.0), matt);  // Under so much sky cream would go grey.
 	c = mix(c, vec3(0.74, 0.66, 0.52), under);
 	c = mix(c, vec3(0.60, 0.50, 0.37), smoothstep(0.2, 0.3, kind));
 	c = mix(c, vec3(0.93, 0.56, 0.10), smoothstep(0.7, 0.8, kind));

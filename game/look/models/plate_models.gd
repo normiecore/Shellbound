@@ -417,5 +417,5 @@ static func whole(number: int, count: int) -> ArrayMesh:
 				else:
 					to.i.append_array([q[0], q[1], q[2], q[1], q[3], q[2]])
 	for seam: Dictionary in broken(number, count).seams:
-		add_gold(to, seam.points, 0.0, 1.0, seam.points.size(), 3, 1.25)
+		add_gold(to, seam.points, 0.0, 1.0, seam.points.size(), 3, 1.05)
 	return to.mesh()
