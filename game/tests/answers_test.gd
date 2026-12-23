@@ -56,7 +56,7 @@ func arriving() -> void:
 	await picture("ann", "arrived")
 	await picture("dee", "arriving")
 	await touch_pill("dee")
-	check(phones.dee.main.person.gesture == "wave", "Dee waves")
+	await until(func() -> bool: return phones.dee.main.person.gesture == "wave", "Dee waves, once she stands still")
 	await until(func() -> bool: return company("ann").people.dee.person.gesture == "wave", "and Ann sees it")
 	await offered("ann", "Wave back")
 	check(answers("ben").words() == "Wave to Hazel", "a wave to Ann isn't Ben's to answer")
@@ -75,6 +75,9 @@ func wave() -> void:
 	await wait(0.8)
 	for who: String in ["ann", "ben", "dee"]:
 		check(faces(who, "cat", "ben"), "%s sees Cat turned to Ben" % who)
+	phones.ben.main.together.party.tell("gesture", {"id": "clap", "with": "cat"}, "dee")
+	company("dee").people.ben.walker.go([company("dee").free_near(Vector2i(2, 5))] as Array[Vector2i], false)
+	await until(func() -> bool: return company("dee").people.ben.person.gesture == "clap" and not company("dee").people.ben.walker.is_walking(), "a gesture that overtakes the walking is seen after it")
 	check(answers("ben").words() == "", "an answer isn't answered again")
 	check(answers("ann").words() == "Wave back", "Ann may still answer Ben")
 

@@ -25,6 +25,8 @@ var _laid_at := 0.0  ## How large words were when it was last laid out.
 var _shown := 0.0
 var _pressed := {}  ## The pill a finger went down on. The one that is there when it lifts may be another.
 var _did := {}  ## What people have done lately: "who what" to when.
+var _soon := []  ## A gesture to make as soon as I stand still, because nobody can while walking: [what, to whom].
+var _late := {}  ## Others' gestures that wait for them to stand still here: who to [what, to whom, until when].
 var _facing := {}  ## People turning: who to [towards whom, seconds left].
 var _site := ""  ## The building site that has been told of.
 var _blankets := {}  ## Unfinished blankets that have been told of.
@@ -68,7 +70,7 @@ func _is_about(id: String) -> bool:
 
 
 func _greet(id: String, key: String, what := "wave") -> void:
-	offer(id, _say(key, id), func() -> void: visit._do(what, id))
+	offer(id, _say(key, id), _gesture.bind(what, id))
 
 
 func _invite(id: String, key: String, do: Callable, still: Callable) -> void:
@@ -100,6 +102,8 @@ func _forget() -> void:
 	_pressed = {}
 	_did.clear()
 	_facing.clear()
+	_late.clear()
+	_soon = []
 	_blankets.clear()
 	_site = ""
 	_shown = 0.0
@@ -150,7 +154,9 @@ func spoke(id: String, what: String) -> void:
 
 func moved(id: String, what: String, with: String) -> void:
 	var whom := "me" if with == "you" else with
-	if whom != "" and whom != id and (whom == "me" or visit.company.people.has(whom)):
+	if id != "me" and visit.company.people.has(id) and not _is_still(id):
+		_late[id] = [what, whom, _now + 4.0]
+	else:
 		_together(id, whom, what)
 	_did[id + " " + what] = _now
 	if id == "me":
@@ -175,6 +181,20 @@ func _may(id: String) -> bool:
 
 
 # --- What the answers do ------------------------------------------------------------------------------------------
+
+
+func _gesture(what: String, id: String) -> void:
+	_soon = [what, id]
+	_gesture_now()
+
+
+func _gesture_now() -> void:
+	if not _is_still("me"):
+		return
+	var what: String = _soon[0]
+	var id: String = _soon[1]
+	_soon = []
+	visit._do(what, id if visit.company.people.has(id) else "")
 
 
 ## Held out or not: "This way" is as good as a hand.
@@ -244,11 +264,25 @@ func _look_round() -> void:
 
 ## `id` does what `whom` did. They turn to each other, and a dance is danced in step.
 func _together(id: String, whom: String, what: String) -> void:
+	if whom in ["", id] or whom != "me" and not visit.company.people.has(whom) or id != "me" and not visit.company.people.has(id):
+		return
 	if whom != "me" or visit.party and visit.party.may(id, "face", 3.0, 0.5):  # Nobody can keep turning me about.
 		_facing[id] = [whom, 0.7]
 		_facing[whom] = [id, 0.7]
 	if what == "dance" and _now - _did.get(whom + " dance", -99.0) < FOR_DANCE:
 		_in_step(visit.company.body(id), visit.company.body(whom), _is_still(whom))
+
+
+## Somebody's gesture can be here before their last few steps are, and walking would have ended it.
+func _catch_up() -> void:
+	for id: String in _late.keys():
+		var late: Array = _late[id]
+		if _now > late[2] or not visit.company.people.has(id):
+			_late.erase(id)
+		elif _is_still(id):
+			_late.erase(id)
+			visit.company.gesture(id, late[0])
+			_together(id, late[1], late[0])
 
 
 ## The first dancer goes on for another round, and the second comes in on the next sway.
@@ -295,6 +329,10 @@ func step(dt: float) -> void:
 	_now += dt
 	if not _facing.is_empty():
 		_turn(dt)
+	if not _late.is_empty():
+		_catch_up()
+	if not _soon.is_empty() and not game.hud.is_open() and game.shore == null:
+		_gesture_now()
 	_look_in -= dt
 	if _look_in <= 0.0:
 		_look_in = 0.5
@@ -354,7 +392,7 @@ func tap(at: Vector2) -> bool:
 
 
 func _middle() -> float:
-	return _cloth.get_viewport_rect().size.y - game.hud._safe.y - 84.0 + Together.BUTTON * 0.5
+	return _cloth.get_viewport_rect().size.y - game.hud._safe.y - 84.0 + Together.BUTTON * 0.5 + (4.0 if _lines.size() > 1 else 0.0)  # Clear of the message above.
 
 
 ## Finds the size of the letters and of the cloth. The words go on one line, or on two of much the same length, and are
@@ -429,7 +467,7 @@ func _draw_cloth() -> void:
 	_cloth.draw_polyline(foot, Cloth.THREAD, 2.0, true)
 	for x: float in [5.0, w - 5.0]:
 		_cloth.draw_line(Vector2(x, 2), Vector2(x, h - 2), Cloth.THREAD, 1.6, true)
-	for y: float in [7.0, h - 7.0]:  # The hems, in running stitch.
+	for y: float in [6.0, h - 6.0]:  # The hems, in running stitch.
 		_cloth.draw_dashed_line(Vector2(11, y), Vector2(w - 11, y), Color(Cloth.THREAD, 0.7), 1.2, 4.5, true, true)
 	var gap := _letters * 1.1
 	var y := h * 0.5 - gap * _lines.size() * 0.5 + gap * 0.5 + _letters * 0.31
