@@ -28,7 +28,7 @@ func _initialize() -> void:
 			elif named == "sign":
 				facts.sign = bytes.to_float32_array()
 			else:
-				arrays[SLOTS[named][0]] = bytes.call(SLOTS[named][1])
+				arrays[SLOTS[named][0]] = Callable.create(bytes, SLOTS[named][1]).call()
 		Better.keep(facts.file, arrays, simpler, facts.get("sign", PackedFloat32Array()))
 	print("%d models stored" % count)
 	quit()

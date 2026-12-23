@@ -3,7 +3,8 @@
 COLLECTED comes from tests/collect.gd, OUT goes to tests/store.gd, STORE is game/look/better. Files there that belong to
 no collected mesh are removed. "all" bakes everything again. What is done to a mesh is in improve_meshes.py.
 Needs `pip install bpy numpy meshoptimizer`."""
-import hashlib, os, sys, time
+import hashlib, os, re, sys, time
+from ctypes import POINTER, c_float, c_size_t, c_ubyte, c_uint
 import numpy as np
 import meshoptimizer.simplifier as simplifier, meshoptimizer.optimizer as optimizer
 import mesh_file
@@ -11,6 +12,10 @@ import mesh_file
 COPIES = 1  # Raise this when a change in this file should rebuild every model.
 STEPS = [.003, .005, .009, .015, .026, .045, .075, .13]  # Metres a simpler copy may be off. The same list is in look/join.gd.
 ABSOLUTE, PRUNE = 4, 8
+
+# The package forgets to say what this one takes.
+simplifier.lib.meshopt_simplifyWithAttributes.restype = c_size_t
+simplifier.lib.meshopt_simplifyWithAttributes.argtypes = [POINTER(c_uint), POINTER(c_uint), c_size_t, POINTER(c_float), c_size_t, c_size_t, POINTER(c_float), c_size_t, POINTER(c_float), c_size_t, POINTER(c_ubyte), c_size_t, c_float, c_uint, POINTER(c_float)]
 
 
 def simpler(m, off):
@@ -24,7 +29,7 @@ def simpler(m, off):
         look = np.c_[look, m['custom1'].astype('f4')]; weight = np.r_[weight, [1/size]*2]
     I = m['index'].astype('u4').ravel()
     out = np.zeros(len(I), 'u4')
-    n = simplifier.simplify_with_attributes(out, I, P, look, weight.astype('f4'), target_index_count=0, target_error=off, options=ABSOLUTE | PRUNE)
+    n = simplifier.simplify_with_attributes(out, I, P, look, weight.astype('f4'), target_index_count=0, target_error=float(off), options=ABSOLUTE | PRUNE)
     return ordered(out[:n], len(P))
 
 
@@ -103,7 +108,6 @@ def work(job):
 
 if __name__ == '__main__':
     collected, out, store = sys.argv[1:4]
-    import re
     recipe = int(re.search(r'^RECIPE = (\d+)', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'improve_meshes.py')).read(), re.M)[1])
     began = time.time()
     wanted = {file_of(m, recipe): m for m in mesh_file.read(collected)}
