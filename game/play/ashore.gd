@@ -343,11 +343,39 @@ func _hop(to: Callable, seconds: float, high: float) -> void:
 # --- What is under a touch ----------------------------------------------------------------------------------------
 
 
-## How far along a ray the crab's body is, or INF.
-func crab_along(origin: Vector3, ray: Vector3, radius := 7.0) -> float:
-	var middle: Vector3 = game.crab.position + Vector3(0, 5.0, 0)
+## How far along a ray the crab is, by the shape it really has, or INF. Whatever can be seen past it can be touched.
+func crab_along(origin: Vector3, ray: Vector3) -> float:
+	var best := INF
+	for part: MeshInstance3D in _skin(game.crab):
+		var inv := part.global_transform.affine_inverse()
+		var from := inv * origin
+		var way := inv.basis * ray
+		if part.get_aabb().intersects_ray(from, way) != null:
+			var hit: Dictionary = part.mesh.generate_triangle_mesh().intersect_ray(from, way.normalized())
+			if not hit.is_empty():
+				best = minf(best, from.distance_to(hit.position) / way.length())
+	return best
+
+
+## Every part of the crab that can be seen, without the home on its back.
+func _skin(of: Node3D) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for part in of.get_children():
+		if part is Node3D and part.visible and part != game.crab.back:
+			if part is MeshInstance3D:
+				out.append(part)
+			out.append_array(_skin(part))
+	return out
+
+
+## Whether a touch from the beach is on the crab. `sand` is how far away the ground under it is. With no ground there, near
+## the crab or on the home it carries is close enough.
+func on_crab(origin: Vector3, ray: Vector3, sand: float) -> bool:
+	if crab_along(origin, ray) < sand:
+		return true
+	var middle: Vector3 = game.crab.position + Vector3(0, 6.0, 0)
 	var along := (middle - origin).dot(ray)
-	return along if along > 0.0 and (origin + ray * along).distance_to(middle) < radius else INF
+	return sand == INF and along > 0.0 and (origin + ray * along).distance_to(middle) < 8.0
 
 
 ## Whether a tap from the garden falls on the beach or the sand behind it.
@@ -447,7 +475,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		game.hud.say(game.words.hook.lit if "s_hook" in sim.state.secrets else game.words.hook.below, 5.0)
 		sim.mark_seen("hook")
 		return
-	if crab_along(origin, ray) < hit[1]:
+	if on_crab(origin, ray, hit[1]):
 		go_up()
 	elif shore.place == "grass_shoulder" and _touch_old_shell(shore, origin, ray, hit):
 		return

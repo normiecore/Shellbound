@@ -1,0 +1,63 @@
+#!/bin/bash
+# Runs the finished iPhone app in a simulator and fails unless the game finds its link to Apple. macOS on Apple silicon only.
+#   scripts/try-in-simulator.sh path/to/Shellbound.app
+# Godot's own simulator library is Intel only, so this takes the real iPhone program and relabels a copy for the simulator.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+work=build/simulator
+rm -rf "$work"
+mkdir -p "$work"
+app="$work/Shellbound.app"
+cp -R "$1" "$app"
+xcrun vtool -arch arm64 -set-build-version iossim 15.0 "$(xcrun --sdk iphonesimulator --show-sdk-version)" -replace -output "$work/program" "$app/Shellbound"
+mv "$work/program" "$app/Shellbound"
+chmod +x "$app/Shellbound"
+plutil -replace CFBundleSupportedPlatforms -json '["iPhoneSimulator"]' "$app/Info.plist"
+plutil -replace DTPlatformName -string iphonesimulator "$app/Info.plist"
+id="$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")"
+rm -rf "$app/_CodeSignature" "$app/embedded.mobileprovision"
+phone="$(xcrun simctl list devices available -j | python3 -c '
+import json, sys
+found = [d["udid"] for r, ds in json.load(sys.stdin)["devices"].items() if "iOS" in r for d in ds if d["name"].startswith("iPhone")]
+print(found[-1])')"
+xcrun simctl boot "$phone" || true
+xcrun simctl bootstatus "$phone" -b > "$work/boot.log"
+trap 'xcrun simctl shutdown "$phone" || true' EXIT
+
+# Godot's words go to the phone's log, not to the terminal. The simulator lacks Metal features the game draws with, so it is
+# started without drawing, or with OpenGL if that fails.
+for way in "--headless" "--rendering-method gl_compatibility --rendering-driver opengl3"; do
+  log="$work/$(echo "$way" | tr -dc a-z0-9).log"
+  plutil -remove godot_cmdline "$app/Info.plist" 2> /dev/null || true
+  plutil -insert godot_cmdline -json "$(echo "--verbose $way" | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read().split()))')" "$app/Info.plist"
+  codesign --force --sign - --timestamp=none "$app"
+  xcrun simctl install "$phone" "$app"
+  xcrun simctl spawn "$phone" log stream --level debug --style compact --predicate 'process == "Shellbound" AND subsystem == "'"$id"'"' > "$log" 2>&1 &
+  listening=$!
+  sleep 3
+  xcrun simctl launch --console-pty --terminate-running-process "$phone" "$id" > "$log.out" 2>&1 &
+  playing=$!
+  for _ in $(seq 40); do
+    sleep 2
+    if grep -aqE "Link to Apple: (yes|no)" "$log" || ! kill -0 $playing 2> /dev/null; then break; fi
+  done
+  sleep 2
+  xcrun simctl io "$phone" screenshot --display=1 "$work/screen.png" 2> /dev/null || true
+  xcrun simctl terminate "$phone" "$id" 2> /dev/null || true
+  kill $listening $playing 2> /dev/null || true
+  if grep -aq "Link to Apple: yes" "$log"; then echo "ok      the game found its link to Apple ($way)"; exit 0; fi
+  echo "== $way"
+  tail -30 "$log.out"
+  echo "$(wc -l < "$log") lines"
+  { grep -avE "\] [0-9]+: |SHA256|Loading resource|Completed load" "$log" || true; } | cut -c50-700 > "$log.short"
+  sed -n 1,90p "$log.short"
+  echo ...
+  tail -15 "$log.short"
+  if grep -aq "Link to Apple: no" "$log"; then
+    echo "== what Godot says about it"
+    grep -aE "GDExtension|to Apple|extension" "$log" | cut -c1-900 | sed -n 1,30p
+    break
+  fi
+done
+echo "::error::The game did not find its link to Apple"
+exit 1

@@ -952,7 +952,9 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	elif ashore.coast_under(origin, ray):
 		sound.play("tap")
 		ashore.go_down()
-	elif ray.y < -0.01 and ashore.crab_along(origin, ray) == INF:
+	elif ashore.crab_along(origin, ray) < INF:
+		travel.touch_shell(origin + ray * ashore.crab_along(origin, ray))
+	elif ray.y < -0.01:
 		_touch_sea(origin + ray * (origin.y / -ray.y))
 
 
@@ -1381,12 +1383,12 @@ func _label_things() -> void:
 
 func open_settings() -> void:
 	var testing: bool = ProjectSettings.get_setting("shellbound/test_version", false)
-	hud.open_settings(version_text() + ("\n" + AppleTrouble.found if testing and AppleTrouble.found != "" else ""), {"sound": sound.on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(),
+	hud.open_settings(version_text(), {"sound": sound.on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(),
 		"testing": testing, "homes": backup.can(), "privacy": not OS.has_feature("web")}, _on_settings)
 
 
 func open_testing() -> void:
-	hud.open_testing({"friends": Apple.is_built_in()}, _on_settings)
+	hud.open_testing({"friends": backup.can()}, _on_settings)
 
 
 func _on_settings(what: String) -> void:
