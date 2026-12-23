@@ -40,6 +40,23 @@ func nobody_on_a_lap(what: String) -> void:
 				check(me(a).person.position.distance_to(me(b).person.position) > 0.6, "%s: %s and %s have room" % [what, a, b])
 
 
+## The same from close by, and a little from the side.
+func close_up(who: String, what: String) -> void:
+	if pictures == "":
+		return
+	var view: Node = me(who).view
+	var was := [view.zoom, view.turn, view.tilt]
+	view.zoom = 0.33
+	for side: float in [0.0, 0.9, -0.9]:
+		view.turn = side
+		await wait(3.0)
+		await picture(who, what)
+	view.zoom = was[0]
+	view.turn = was[1]
+	view.tilt = was[2]
+	await wait(2.0)
+
+
 func arrive() -> void:
 	await gather(["ben", "cat", "dee"])
 	for who: String in ["ben", "cat", "dee"]:
@@ -61,6 +78,7 @@ func scarves() -> void:
 	check(phones.ben.main.together._me().worn.get("neck", {}).is_empty(), "and it is never told as his own")
 	await picture("ann", "scarves")
 	await picture("ben", "scarves")
+	await close_up("ann", "scarves_close")
 
 
 func sit_by() -> void:
@@ -75,13 +93,17 @@ func sit_by() -> void:
 	await until(func() -> bool: return me("dee").person.action == "floor" and seen_alike("dee"), "there is no more room, so Dee sits on the grass")
 	var near := minf(me("dee").person.position.distance_to(me("cat").person.position), me("dee").person.position.distance_to(me("ben").person.position))
 	check(near < 1.5, "close by: %.2f" % near)
-	check(absf(angle_difference(me("dee").person.rotation.y, me("cat").person.rotation.y)) < 0.05, "looking the same way")
+	check(absf(angle_difference(me("dee").person.rotation.y, me("cat").person.rotation.y)) < 0.25, "looking the same way")
 	settle("ann").beside("dee")
 	await until(func() -> bool: return me("ann").person.action in Company.SITS and seen_alike("ann"), "Ann joins them")
 	nobody_on_a_lap("all four")
+	await wait(0.6)
+	for who: String in phones:
+		check(settle(who)._shades.size() == phones.keys().filter(func(id: String) -> bool: return me(id).person.action == "floor").size(), "%s sees a soft shadow under those on the grass" % who)
 	await picture("ann", "four")
 	await picture("dee", "grass")
 	await picture("ben", "bench")
+	await close_up("dee", "close")
 	# Seated already, it is a hand, as ever.
 	await tap_person("ben", "cat")
 	await until(func() -> bool: return me("cat").together._offers.has("ben"), "touching somebody one sits by holds out a hand")
@@ -158,6 +180,7 @@ func naps() -> void:
 	await until(func() -> bool: return settle("ann")._since.get("ben", 0.0) > 4.0, "Ben has sat a while")
 	await nap_beside("ben")
 	await picture("ben", "nap")
+	await close_up("ben", "nap_close")
 
 
 func nap_beside(who: String) -> void:
@@ -229,7 +252,7 @@ func home_again() -> void:
 	await wait(1.5)
 	check(me("ann").crabs.at_home.pals.all(func(p: SmallCrabs.Pal) -> bool: return not p.stay), "every crab is free again")
 	for who: String in phones:
-		check(settle(who).lent.is_empty() and settle(who).mine == -1, who + " has given the scarf back")
+		check(settle(who)._shades.is_empty() and settle(who).lent.is_empty() and settle(who).mine == -1, who + " has given the scarf back")
 		check(not me(who).dressing._shown.contains("neck"), who + " isn't wearing it")
 		me(who).save()
 		var kept := SaveFile.new(phones[who].path).read()

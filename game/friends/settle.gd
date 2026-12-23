@@ -8,6 +8,7 @@ extends VisitPart
 const SEATS := ["bench", "tarp_shelter", "little_boat", "low_wall", "arbour", "feast_table", "flat_stone", "rug"]
 const NEXT_TO := 1.2  ## Metres to another seat that still counts as beside somebody.
 const ON_GRASS := Vector3(0, -0.26, -0.12)  ## From the middle of a tile, low enough for a coat to rest on the ground.
+const TURNED_IN := 0.22  ## On the grass one turns a little towards whoever one sits by.
 const LAP := 0.45  ## Closer than this, two people are in one place.
 const TRIES := 3
 
@@ -18,6 +19,8 @@ const DYES := ["", "coast_rosemary", "moonflower", "beach_glory", "sea_spinach",
 var mine := -1  ## A guest's own crab, as the host's phone numbers it.
 var lent := {}  ## Who has a scarf on loan, and its dye. "me" is the player.
 var _second := 0.0
+var _soon := 0.0
+var _shades := {}  ## The soft dark patch under each person on the grass. Their own has sunk into the ground with them.
 var _squeezed := 0  ## Seconds until I find another place, when somebody sat down where I am at the same moment.
 var _said := false
 var _to_say := false
@@ -44,6 +47,8 @@ func ended() -> void:
 		_wake(uid)
 	for list: Dictionary in [lent, _new, _greets, _since, _naps, _told_yours, _told_scarves]:
 		list.clear()
+	for id: String in _shades.keys():
+		_lift_shade(id)
 	mine = -1
 	_said = false
 	_to_say = false
@@ -59,6 +64,7 @@ func came(id: String) -> void:
 
 
 func went(id: String) -> void:
+	_lift_shade(id)
 	for list: Dictionary in [lent, _new, _since, _told_yours, _told_scarves]:
 		list.erase(id)
 
@@ -81,6 +87,10 @@ func told(id: String, what: String, with: Dictionary) -> bool:
 
 
 func step(dt: float) -> void:
+	_soon -= dt
+	if _soon <= 0.0:
+		_soon = 0.15
+		_shade_grass()
 	_second -= dt
 	if _second > 0.0:
 		return
@@ -229,9 +239,33 @@ func _grass_by(id: String) -> Dictionary:
 			if cost < least:
 				least = cost
 				best = {"at": at, "face": facing, "how": "floor", "from": [t] as Array[Vector2i], "cell": t}
-	if not best.is_empty() and visit.company.people[id].stance.get("a", "") == "lie":  # Nobody lies looking ahead, so look at them.
-		best.face = atan2(where.x - best.at.x, where.z - best.at.z)
+	if best.is_empty():
+		return best
+	var to_them := atan2(where.x - best.at.x, where.z - best.at.z)
+	if visit.company.people[id].stance.get("a", "") == "lie":  # Nobody lies looking ahead, so look at them.
+		best.face = to_them
+	else:
+		best.face = facing + clampf(angle_difference(facing, to_them), -TURNED_IN, TURNED_IN)
 	return best
+
+
+func _shade_grass() -> void:
+	var home: Home = game.here_home()
+	for id: String in ["me"] + visit.company.people.keys():
+		var person := visit.company.body(id)
+		var ground: float = home.tile_middle(visit.company.tile_of(id)).y if person.action == "floor" and _sits(id) else INF
+		if absf(person.position.y - ON_GRASS.y - ground) > 0.02:
+			_lift_shade(id)
+		elif not is_instance_valid(_shades.get(id)):
+			_shades[id] = Contact.under(home, Vector2(0.50, 0.60), 0.80)
+			_shades[id].position = Vector3(person.position.x, ground, person.position.z) + person.basis.orthonormalized() * Vector3(0, 0, 0.10)
+			_shades[id].rotation.y = person.rotation.y
+
+
+func _lift_shade(id: String) -> void:
+	if is_instance_valid(_shades.get(id)):
+		_shades[id].queue_free()
+	_shades.erase(id)
 
 
 ## Two people who sat down in one place at the same moment. The host stays, and a guest finds another. Two guests wait
