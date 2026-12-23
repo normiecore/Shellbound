@@ -36,6 +36,9 @@ const HABITS := {
 	"lantern_keeper": {"where": "thing", "of": ["lamp"], "pose": "proud", "for": 6.0, "when": ["night", "dusk"]},
 	"little_giant": {"where": "here", "pose": "copy", "for": 20.0},
 }
+const CLOSE_UP := 7.0  ## Nearer to the camera than this, every frame counts.
+const STONE_TOP := 0.20  ## How high the middle of a flat stone is, and how much lower it gets a metre out, by the square.
+const STONE_ROUND := 0.65
 const AT_EASE := ["", "wait", "peer", "proud"]  ## When there is room for a small habit on top.
 const TRY_ON := ["pot", "cup", "hat"]
 
@@ -63,6 +66,9 @@ class Pal:
 	var squash: float:
 		get: return whole.squash
 		set(v): whole.squash = v
+	var owed := 0.0  ## Time its body has not been moved on by yet.
+	var turn_at := randi() % 2
+	var sent := Callable()  ## Called when it gets to the end of the way it was sent.
 	var flying := false  ## Off the ground in somebody else's hops.
 	var small := 3.0  ## Seconds until the next small habit.
 	var watch := ""  ## What it looks at: "" for nothing much, "person", "pal" or "point".
@@ -96,6 +102,8 @@ var _find: Callable  ## (from, ends, avoid) to a path.
 var _shade := MultiMeshInstance3D.new()
 var _now := {}  ## What is going on around them this frame, see step().
 var _tops := {}
+var _stones := {}  ## Tiles with a flat stone on, and where their middles are.
+var _stones_in := 0.0
 static var _props := {}
 
 
@@ -171,7 +179,7 @@ func remove(p: Pal) -> void:
 
 ## Gives it the right mesh for its age, shell and glaze.
 func _dress(p: Pal) -> void:
-	var looks := "%s %s %s %d %s" % [p.c.kind, p.c.age, p.c.shell, int(p.c.glaze), flower.to_html() if p.c.kind == "garden" else ""]
+	var looks := "%s %s %s %d %s %s" % [p.c.kind, p.c.age, p.c.shell, int(p.c.glaze), p.c.get("keeps", []), flower.to_html() if p.c.kind == "garden" else ""]
 	if looks == p.looks:
 		return
 	p.looks = looks
@@ -225,13 +233,21 @@ func free_near(tile: Vector2i, but: Pal = null, least := 0) -> Vector2i:
 ## light, crab_moving, drowsy, music, taken (tiles that belong to somebody else), roam (whether anyone goes anywhere).
 func step(time: float, dt: float, now: Dictionary) -> void:
 	_now = now
-	var eye := get_viewport().get_camera_3d()
+	_stones_in -= dt
+	if _stones_in <= 0.0:
+		_stones_in = 0.5
+		_find_stones()
+	var eye := _look.stage.get_camera_3d()
 	for p in pals:
 		if not p.held:
 			if not p.hop.is_empty():
 				_hop_on(p, dt)
 			else:
 				_move(p, dt)
+		elif not p.then.is_empty():  # Somebody else moves it, and it goes on with what it was asked to do.
+			p.wait -= dt
+			if p.wait <= 0.0:
+				_next_pose(p)
 		_hold_pose(p, time, dt, eye)
 	_lay_shadows()
 
@@ -244,8 +260,8 @@ func _lay_shadows() -> void:
 			var at := p.node.position
 			if p.pose == "held":
 				continue
-			var s := p.size() * (1.0 - 0.5 * clampf(p.whole.position.y * 2.0, 0.0, 1.0))
-			many.set_instance_transform(n, Transform3D(Basis.from_scale(Vector3(s, 1, s)), at))
+			var s := p.size() * (1.0 - 0.5 * clampf(p.whole.lifted() * 2.0, 0.0, 1.0))
+			many.set_instance_transform(n, Transform3D(Basis.from_scale(Vector3(s, 1, s)), at + Vector3(0, p.whole.stand, 0)))
 			n += 1
 	many.visible_instance_count = n
 
@@ -274,20 +290,25 @@ func _move(p: Pal, dt: float) -> void:
 	if p.perch.is_empty():
 		rest = _middle.call(p.tile)
 		var clear := Shore.out_of_the_way(rest, watcher)
-		p.offset = p.offset.lerp(clear - rest, 1.0 - exp(-dt * 9.0))
+		var quick := 9.0
+		if p.pose == "foot" and _now.action == "" and rest.distance_to(watcher) < 1.15:  # Right up to the toe of a shoe.
+			clear = watcher + (rest - watcher).normalized() * (0.27 + 0.34 * p.size())
+			quick = 3.0
+			face(p, watcher)
+		p.offset = p.offset.lerp(clear - rest, 1.0 - exp(-dt * quick))
 		p.node.position = rest + p.offset
 	p.wait -= dt
 	if p.wait <= 0.0 and not p.then.is_empty():
-		var on: Array = p.then.pop_front()
-		_take_pose(p, on[0], on[1])
+		_next_pose(p)
 	elif p.wait <= 0.0 and _now.roam and not p.stay:
 		_think(p)
 
 
 func _follow_path(p: Pal, dt: float) -> void:
 	p.offset = Vector3.ZERO
-	if p.path[0] == _now.tile or not _open.call(p.path[0]):
+	if p.path[0] == _now.tile or not p.sent.is_valid() and not _open.call(p.path[0]):
 		p.path.clear()
+		p.sent = Callable()
 		p.next = {}
 		p.wait = 0.6
 		return
@@ -312,6 +333,12 @@ func _follow_path(p: Pal, dt: float) -> void:
 func _arrive(p: Pal) -> void:
 	var n := p.next
 	p.next = {}
+	if p.sent.is_valid():
+		var tell := p.sent
+		p.sent = Callable()
+		set_pose(p, "", 2.0)
+		tell.call(p)
+		return
 	if n.has("on") and home and home.things.has(int(n.on)):
 		var thing: Node3D = home.things[int(n.on)]
 		var top := top_of(thing, int(n.on))
@@ -335,7 +362,15 @@ func _take_pose(p: Pal, pose: String, seconds: float, prop := "") -> void:
 	_hold(p, prop)
 
 
-## One pose after another: [[pose, seconds], ...].
+func _next_pose(p: Pal) -> void:
+	var on: Array = p.then.pop_front()
+	if on[0] == "come":
+		come(p, {"pose": "foot", "for": on[1]})
+	else:
+		_take_pose(p, on[0], on[1])
+
+
+## One pose after another: [[pose, seconds], ...]. The pose "come" takes it to the player's feet for that long.
 func act(p: Pal, scenes: Array) -> void:
 	_take_pose(p, scenes[0][0], scenes[0][1])
 	p.then = scenes.slice(1)
@@ -363,6 +398,13 @@ func face(p: Pal, point: Vector3) -> void:
 	var d := point - p.node.position
 	if Vector2(d.x, d.z).length() > 0.05:
 		p.yaw = atan2(d.x, d.z)
+
+
+## Turns to whoever is holding the phone, which is where a finger comes from.
+func face_us(p: Pal) -> void:
+	var eye := _look.stage.get_camera_3d()
+	if eye:
+		face(p, to_local(eye.global_position))
 
 
 func hop_to(p: Pal, to: Vector3, high: float, secs := 0.42) -> void:
@@ -420,6 +462,7 @@ func top_of(thing: Node3D, uid: int) -> Vector3:
 
 
 func go(p: Pal, to: Vector2i, next := {}) -> bool:
+	p.sent = Callable()
 	if went.is_valid():
 		went.call(p, to, next)
 	if not p.perch.is_empty():
@@ -441,6 +484,22 @@ func go(p: Pal, to: Vector2i, next := {}) -> bool:
 		p.wait = 2.0
 		return false
 	p.path = way
+	return true
+
+
+## Walks these tiles one after another, whatever stands on them, and then calls `then` with the crab. If it is stopped on the
+## way, because somebody picks it up, pats it or stands in front of it, `then` is never called. True if it has set off.
+func send(p: Pal, way: Array, then: Callable) -> bool:
+	if p.held or not p.perch.is_empty() or way.is_empty():
+		return false
+	if went.is_valid():
+		went.call(p, way[-1], {})
+	_hold(p, "")
+	p.pose = ""
+	p.then.clear()
+	p.next = {}
+	p.path.assign(way)
+	p.sent = then
 	return true
 
 
@@ -568,7 +627,10 @@ func _hold_pose(p: Pal, time: float, dt: float, eye: Camera3D) -> void:
 	w.pose = p.pose if idle else ""
 	w.walking = walk
 	w.airborne = p.flying or not p.hop.is_empty() or p.pose == "held"
-	w.snug = not p.perch.is_empty()
+	var stone := _on_stone(p)
+	w.stand = STONE_TOP * stone
+	w.dome = STONE_ROUND * stone
+	w.snug = not p.perch.is_empty() or stone > 0.7
 	w.sleepy = CrabWays.of(p.c.kind, "sleepy") + (0.35 if _now.light == "night" else 0.0)
 	w.mimic = 1 if _now.crab_moving else 2 if _now.drowsy else 0
 	w.calm = still
@@ -584,12 +646,40 @@ func _hold_pose(p: Pal, time: float, dt: float, eye: Camera3D) -> void:
 	_look_somewhere(p, dt)
 	if eye and not eye.is_position_in_frustum(p.node.global_position + Vector3(0, 0.25, 0)):
 		w.rest(dt, p.node.position)
+		p.owed = 0.0
 	else:
-		w.step(dt, t, p.node.position, p.node.rotation.y)
+		# One that stands about far off moves every other frame, in turn with the rest.
+		p.owed += dt
+		var busy := not idle or p.held or p.joy > 0.0 or p.squash > 0.0 or w.playing() != ""
+		if busy or eye == null or pals.size() < 3 or (Engine.get_process_frames() + p.turn_at) % 2 == 0 \
+				or eye.global_position.distance_squared_to(p.node.global_position) < CLOSE_UP * CLOSE_UP:
+			w.step(p.owed, t, p.node.position, p.node.rotation.y)
+			p.owed = 0.0
 	if w.pose == "play" and before <= 0.4 and w.since > 0.4 and rung.is_valid():
 		rung.call(p, "bar")
 	if p.prop:
 		_move_prop(p, t)
+
+
+## How far up on a flat stone it is, 0 to 1. They are walked over like the grass, but its feet belong on top.
+func _on_stone(p: Pal) -> float:
+	var most := 0.0
+	if p.held or not p.perch.is_empty():
+		return most
+	for tile: Vector2i in [p.tile, p.path[0]] if not p.path.is_empty() else [p.tile]:
+		if _stones.has(tile):
+			var d: Vector3 = _stones[tile] - p.node.position
+			most = maxf(most, smoothstep(0.75, 0.30, Vector2(d.x, d.z).length()))
+	return most
+
+
+func _find_stones() -> void:
+	_stones.clear()
+	if home:
+		for item: Dictionary in _rules.sim.state.home.items:
+			if item.id == "flat_stone":
+				var tile := Sim.tile_of(item)
+				_stones[tile] = _middle.call(tile)
 
 
 ## Every few seconds its eyes find something else: you, one of the others, or nothing much.
@@ -619,6 +709,7 @@ func _move_prop(p: Pal, t: float) -> void:
 			p.prop.scale = Vector3.ONE * maxf(0.01, sin(k * PI) * 0.6)
 		"mound": p.prop.scale = Vector3.ONE * clampf(p.since * 0.4, 0.05, 1.0)
 		"beads": pass
+		"stone", "drop": p.prop.position = p.whole.transform * p.whole.of(SmallCrabFigure.HEAD) * Vector3(0, 0.02, 0.47)
 		"food": p.prop.position = p.whole.transform * p.whole.of(SmallCrabFigure.HEAD) * Vector3(0, 0.09, 0.40)
 		_:  # Something it is trying on for size.
 			p.prop.transform = p.whole.top()
@@ -655,6 +746,8 @@ static func _prop(what: String) -> ArrayMesh:
 				for i in 4:
 					m.ball(Vector3(-0.21 + i * 0.14, 0.035, 0.03 * (i % 2)), Vector3(0.05, 0.035, 0.05), Color(["f4ead2", "6fa0a8", "d9694a", "e9b44c"][i]), 7, 4)
 			"mound": m.ball(Vector3(0, 0.0, 0.05), Vector3(0.15, 0.08, 0.12), Color("8a6a50"), 9, 4, 0.12)
+			"stone": m.ball(Vector3.ZERO, Vector3(0.09, 0.07, 0.08), Color("9aa0a6"), 9, 6, 0.10)
+			"drop": m.ball(Vector3.ZERO, Vector3(0.06, 0.075, 0.06), Color("8fd0e6"), 9, 6)
 			"hat":
 				m.ball(Vector3(0, 0.02, 0), Vector3(0.24, 0.03, 0.24), Color("f2b632"), 12, 4)
 				m.ball(Vector3(0, 0.05, 0), Vector3(0.15, 0.12, 0.15), Color("f2b632"), 11, 6)

@@ -138,7 +138,8 @@ static func tidy_crab(c: Variant, sim: Sim) -> Dictionary:
 		return {}
 	var age: String = c.age if str(c.get("age", "")) in ["little", "grown", "grand"] else "little"
 	var shell: String = c.shell if age == "grand" and str(c.get("shell", "")) in ["smooth", "ridged"] else ("smooth" if age == "grand" else "")
-	return {"kind": c.kind, "age": age, "shell": shell, "glaze": clampi(whole(c.get("glaze")), 0, int(sim.crabs.rules.glazes_per_kind) - 1), "name": "", "for_uid": -1, "ready_utc": null, "shared": 0, "last_day": "", "extra_day": ""}
+	return {"kind": c.kind, "age": age, "shell": shell, "glaze": clampi(whole(c.get("glaze")), 0, int(sim.crabs.rules.glazes_per_kind) - 1), "name": "", "for_uid": -1, "ready_utc": null, "shared": 0, "last_day": "", "extra_day": "",
+		"keeps": (c.keeps as Array).filter(func(k: Variant) -> bool: return k in Crabs.KEEPSAKES).slice(0, 4) if c.get("keeps") is Array else []}
 
 
 # --- Giving -------------------------------------------------------------------------------------------------------

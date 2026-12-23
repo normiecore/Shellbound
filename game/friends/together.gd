@@ -156,7 +156,7 @@ func _me() -> Dictionary:
 	if c.is_empty() and not out.is_empty():
 		c = out[0]
 	if not c.is_empty():
-		crab = {"kind": c.kind, "age": c.age, "shell": c.shell, "glaze": int(c.glaze)}
+		crab = {"kind": c.kind, "age": c.age, "shell": c.shell, "glaze": int(c.glaze), "keeps": c.get("keeps", [])}
 	return {"name": game.sim.state.friends.name, "worn": worn, "rosy": Kitchen.is_fed(game.sim, game.clock.now()), "crab": crab}
 
 
@@ -630,7 +630,7 @@ func _pals() -> Array:
 	if is_instance_valid(game.crabs.at_home):
 		for p: SmallCrabs.Pal in game.crabs.at_home.pals:
 			var at: Vector2i = p.path[-1] if not p.path.is_empty() else p.tile
-			out.append({"uid": int(p.c.uid), "kind": p.c.kind, "age": p.c.age, "shell": p.c.shell, "glaze": int(p.c.glaze), "tile": [at.x, at.y],
+			out.append({"uid": int(p.c.uid), "kind": p.c.kind, "age": p.c.age, "shell": p.c.shell, "glaze": int(p.c.glaze), "keeps": p.c.get("keeps", []), "tile": [at.x, at.y],
 				"by": p.c.get("by", "")})
 	return out
 

@@ -9,7 +9,10 @@ const TUNES := {  ## Semitones above C, one after another. The rarer, the longer
 	"once_in_a_tide": [-5, 0, 4, 7, 11, 12, 16, 19, 24, 19, 24],
 }
 const BAR := [7, 11, 14, 11, 16, 14]  ## All the music-box crab remembers.
+const OWN_ANSWER := {"teacup": "tip", "stargazer": "point", "reed": "proud", "thimble": "proud", "fernlet": "sway", "musicbox": "play",
+	"bottle": "glint", "thistle": "back", "little_giant": "copy", "mudpie": "dig"}  ## What some do besides, once they know you.
 const CALM := 1.2
+const GROWING := 2.6  ## Seconds a shell rocks before its crab comes out bigger.
 const PLACES := [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1)]
 
 var game: Node
@@ -188,7 +191,21 @@ func _every_second() -> void:
 		var who := rules.by_uid(rules.helped.uid)
 		if not who.is_empty():
 			game.nipper.later(say(rules.helped.what, {"name": rules.name_of(who), "thing": game.content.name_of(rules.helped.thing).to_lower()}))
+			var p := at_home.find_pal(int(who.uid))
+			if p and not p.held:
+				at_home.come(p, {"pose": "offer", "for": 7.0, "prop": "stone" if rules.helped.what == "stone" else "drop"})
+				at_home.look_at_person(p, 9.0)
 		rules.helped = {}
+	elif not rules.found.is_empty() and _calm > 3.0:
+		var who := rules.by_uid(rules.found.uid)
+		var p := at_home.find_pal(int(rules.found.uid))
+		if p and not p.held and p.perch.is_empty():
+			p.path.clear()
+			at_home.set_pose(p, "admire", 5.0)
+			at_home.face_us(p)
+			sparkle(p.node.global_position)
+			game.nipper.later(say("kept", {"name": sentence(rules.name_of(who)), "thing": game.words.small_crabs.kept_things[rules.found.what]}))
+		rules.found = {}
 
 
 # --- Tunes and stars ----------------------------------------------------------------------------------------------
@@ -770,19 +787,13 @@ func pet(p: SmallCrabs.Pal) -> void:
 	p.path.clear()
 	p.next = {}
 	p.squash = 1.0
-	p.joy = maxf(p.joy, 1.3 if first else 0.55)
-	p.wait = maxf(p.wait, 3.0)
-	group.face(p, game.person.position)
+	group.face_us(p)
+	_answer(group, p, first)
 	game.buzz(0.2)
 	game.sound.effect("chirp", 0.85 + 0.5 * fposmod(hash(c.kind) * 0.618, 1.0), 0.8)
 	match c.kind:
 		"bell": tune([24], 0.1, 0.5)
 		"musicbox": tune(BAR, 0.22, 0.4)
-		"teacup": group.set_pose(p, "tip", 3.0)
-		"stargazer": group.set_pose(p, "point", 3.0)
-		"pebble":
-			if p.pose == "hide":
-				p.pose = ""
 	var person: PersonModel = game.person
 	if person.action == "" and not game.walker.is_walking() and p.perch.is_empty() and p.node.position.distance_to(person.position) < 1.7:
 		game.walker._turn_to(p.node.position, 1.0)
@@ -804,6 +815,24 @@ func pet(p: SmallCrabs.Pal) -> void:
 		game.hud.say(say("wants", {"name": sentence(rules.name_of(c))}), 4.5)
 	elif int(c.for_uid) >= 0:
 		game.hud.say(say("chosen", {"name": sentence(rules.name_of(c)), "when": _when(c.ready_utc)}), 4.5)
+
+
+## What it does when it is touched depends on its kind and on how well it knows you: it hides, peeps out, leans into the
+## finger, or comes and puts its claws up on your shoe.
+func _answer(group: SmallCrabs, p: SmallCrabs.Pal, first: bool) -> void:
+	var close := rules.closeness(p.c)
+	match CrabWays.ease(p.c.kind, close):
+		0: group.act(p, [["hide", 1.5], ["peep", 2.8], ["shy", 1.8], ["", 2.0]])
+		1: group.act(p, [["peep", 1.3], ["shy", 1.4], ["peer", 2.6], ["", 1.5]])
+		2:
+			group.act(p, [["finger", 2.6], ["", 2.0]] if p.c.kind not in OWN_ANSWER else [["finger", 1.4], [OWN_ANSWER[p.c.kind], 2.6]])
+			get_tree().create_timer(1.8).timeout.connect(func() -> void: p.joy = maxf(p.joy, 1.3 if first else 0.0))
+		3:
+			var near: bool = p.perch.is_empty() and p.node.position.distance_to(game.person.position) < 7.0
+			var last := ["come", 6.0] if near else [OWN_ANSWER.get(p.c.kind, "peer"), 3.0]
+			group.act(p, [["finger", 2.0], ["", 1.2 if first else 0.1], last])
+			if first:
+				get_tree().create_timer(2.0).timeout.connect(func() -> void: p.joy = maxf(p.joy, 1.1))
 
 
 func _when(at: Variant) -> String:
@@ -1002,6 +1031,7 @@ func move_house(shell_uid: int) -> void:
 	await _pause(0.6)
 	if run != _run:
 		return
+	_watch(from, Sim.tile_of(game.sim.by_uid(shell_uid)), line)
 	# From here it has happened, whatever interrupts the picture of it.
 	var old: Array = line.map(func(p: SmallCrabs.Pal) -> MeshInstance3D:
 		return at_home.leave_shell(p))
@@ -1020,7 +1050,7 @@ func move_house(shell_uid: int) -> void:
 		await _pause(0.42)
 		if run != _run:
 			return
-	await _pause(0.5)
+	await _pause(0.5 + GROWING)
 	if run != _run:
 		return
 	# The smallest shell is left over, and goes back to the sand.
@@ -1031,7 +1061,7 @@ func move_house(shell_uid: int) -> void:
 	var biggest: Dictionary = line[0].c
 	game.hud.say(say("moved_" + ("line" if n > 1 else biggest.age), {"name": sentence(rules.name_of(biggest)), "count": n}), 5.0)
 	_hurry = false
-	await _pause(3.6)
+	await _pause(4.4)
 	if run != _run:
 		return
 	for p: SmallCrabs.Pal in line:
@@ -1093,7 +1123,8 @@ func _moved_in(p: SmallCrabs.Pal, shells: Array, i: int, n: int, run: int) -> vo
 	p.whole.bare = false
 	at_home._dress(p)
 	p.squash = 1.0
-	p.joy = 0.7
+	p.whole.shut()
+	at_home.act(p, [["grow", GROWING], ["admire", 5.0], ["", 2.0]])
 	p.whole.set_instance_shader_parameter("flash", 0.9)
 	create_tween().tween_method(func(v: float) -> void:
 		if is_instance_valid(p.whole):
@@ -1101,9 +1132,23 @@ func _moved_in(p: SmallCrabs.Pal, shells: Array, i: int, n: int, run: int) -> vo
 	game.hands.puff(p.node.global_position, 0.6)
 	game.buzz(0.5)
 	game.sound.effect("place", 0.9 + 0.12 * i, 0.7)
-	tune([[0, 4, 7, 12, 16, 19][mini(i, 5)]] if i < n - 1 else [[0, 4, 7, 12, 16, 19][mini(i, 5)], 12, 16, 24], 0.14, 0.7)
+	tune([[0, 4, 7, 12, 16, 19][mini(i, 5)]], 0.14, 0.7)
+	await _wait(GROWING)
+	if run != _run or not is_instance_valid(p.node):
+		return
+	at_home.face_us(p)
+	game.sound.effect("chirp", 1.2 - 0.1 * i, 0.6)
 	if i == n - 1:
+		tune([12, 16, 24], 0.14, 0.7)
 		sparkle(p.node.global_position)
+
+
+## Two of the others come over to see somebody grow.
+func _watch(at: Vector3, tile: Vector2i, line: Array) -> void:
+	var others := at_home.pals.filter(func(p: SmallCrabs.Pal) -> bool: return p not in line and not p.held and p.node.position.distance_to(at) < 6.0)
+	for p: SmallCrabs.Pal in others.slice(0, 2):
+		at_home.go(p, at_home.free_near(tile, p, 2), {"pose": "peer", "for": 9.0, "face": at})
+		at_home.look_at_spot(p, at + Vector3(0, 0.3, 0), 14.0)
 
 
 ## Straight to a point in little hops.

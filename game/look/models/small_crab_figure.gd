@@ -34,6 +34,7 @@ var beat := 0.0  ## Counts the beats of whatever music it hears.
 var tucked := -1.0  ## 0 is out of its shell and 1 is inside, or -1 to leave that to the pose.
 var gaze := Vector3.INF  ## What it looks at, in the space it walks about in.
 var scale_by := 1.0
+var stand := 0.0  ## How far above its place it stands, as on a flat stone.
 var dome := 0.0  ## How round the thing it stands on is: its feet go down this much a metre out, by the square.
 var bare := false  ## Its shell has been left somewhere.
 
@@ -160,6 +161,11 @@ func play(what: String) -> void:
 
 func playing() -> String:
 	return _doing
+
+
+## All the way in, at once.
+func shut() -> void:
+	_now[TUCK] = 1.0
 
 
 ## Shuts its eyes for a moment.
@@ -662,7 +668,7 @@ func _place(dt: float, at: Vector3, yaw: float) -> void:
 	var hop := 0.0
 	if joy > 0.0 and not calm:
 		hop = absf(sin(joy * 8.5)) * 0.15 * bouncy
-	position.y = hop
+	position.y = hop + stand
 	var squeeze := 0.16 * sin(squash * PI) * squash
 	turn(BODY, Vector3(_now[PITCH], _now[TWIST], _now[ROLL]))
 	shift(BODY, Vector3(0, _now[UP] - 0.035 * legs_in - 0.05 * squeeze, _now[BACK]))
@@ -789,7 +795,7 @@ func _place_leg(i: int, body: Transform3D, foot: Vector3, legs_in: float) -> voi
 
 ## How far off the ground it is, as in a hop of joy.
 func lifted() -> float:
-	return position.y
+	return position.y - stand
 
 
 ## Where its shell is now, in its own space. For leaving it behind.

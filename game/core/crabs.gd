@@ -11,6 +11,9 @@ const EMPTY := {"mine": [], "next_uid": 1, "waiting": {}, "book": {}, "meetings"
 	"nook_given": false, "shells_found": 0, "helped_visit": -1}
 const CLOSE := [2, 4, 8]  ## Shared days before it comes near, follows, and sits against you.
 
+const KEEP_AFTER := [2, 5, 9, 14]  ## Shared days after which it has found another small thing for its shell.
+const KEEPSAKES := ["button", "fern", "bead", "star", "petal", "pearl"]
+
 var sim: Sim:  ## Held loosely, because it holds this.
 	get: return _of.get_ref()
 var _of: WeakRef
@@ -18,6 +21,7 @@ var rules: Dictionary
 var rarity_names: Dictionary
 var kinds := {}  ## By id, in the order of the book.
 var abroad := {}  ## On a friend's beach: {key, place, tide}. `key` is what whoever waits there is kept under. See core/visits.gd.
+var found := {}  ## What one of them has just put on its shell: {uid, what}. Until it has been mentioned.
 var helped := {}  ## What one of them did while the player was out: {uid, what, thing}. Until it has been mentioned.
 
 
@@ -215,7 +219,7 @@ func bring_home(place: String, now: float) -> Dictionary:
 		return {}
 	var c := {"uid": int(data.next_uid), "kind": here.kind, "glaze": int(here.glaze), "name": "", "met_utc": now, "met_at": _said_place(place),
 		"age": "little", "shell": "", "shared": 0, "last_day": "", "extra_day": "", "out": out().size() < int(rules.out_at_home_max),
-		"ready_utc": null, "for_uid": -1}
+		"ready_utc": null, "for_uid": -1, "keeps": []}
 	data.next_uid = int(data.next_uid) + 1
 	data.mine.append(c)
 	_stamp(c)
@@ -343,10 +347,30 @@ func _share(c: Dictionary, now: float) -> void:
 		sim.dirty = true
 
 
+## Days together leave something small on its shell, up to four. One from an older home gets what it should have by now, and
+## says nothing about it.
+func _find_keepsake(c: Dictionary) -> void:
+	var due := KEEP_AFTER.filter(func(days: int) -> bool: return int(c.shared) >= days).size()
+	var old: bool = not c.get("keeps") is Array
+	if old:
+		c.keeps = []
+		sim.dirty = true
+	while c.keeps.size() < due:
+		var left := KEEPSAKES.filter(func(k: String) -> bool: return k not in c.keeps)
+		if left.is_empty():
+			return
+		var what: String = left[absi(hash("%s %d %d" % [c.kind, int(c.uid), c.keeps.size()])) % left.size()]
+		c.keeps.append(what)
+		sim.dirty = true
+		if not old:
+			found = {"uid": int(c.uid), "what": what}
+
+
 ## Call about once a second while the game is open.
 func tick(now: float) -> void:
 	for c: Dictionary in out():
 		_share(c, now)
+		_find_keepsake(c)
 	_see_to_shells(now)
 	var visit := int(sim.state.visit.number)
 	if int(data.helped_visit) != visit:

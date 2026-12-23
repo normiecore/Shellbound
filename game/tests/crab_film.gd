@@ -136,3 +136,35 @@ func nook() -> void:
 	_on = true
 	_every = 0.8
 	await wait(2.0)
+
+
+## A crab beside the player is patted: first as a stranger, then as an old friend. DAYS says how many days they have shared.
+func patted() -> void:
+	_on = false
+	fill(main, kinds().slice(0, 2), ["grown", "little"])
+	for c: Dictionary in main.sim.crabs.mine():
+		c.shared = int(OS.get_environment("DAYS")) if OS.has_environment("DAYS") else 9
+	await wait(2.5)
+	var group: SmallCrabs = main.crabs.at_home
+	var p: SmallCrabs.Pal = group.pals[0]
+	main.walker.enter(main.free_tile_near(Vector2i(4, 4)), main.home.tile_middle, main.open_at_home)
+	await wait(0.2)
+	group.come(p, {"for": 30.0})
+	closely(func() -> Vector3: return p.node.position)
+	await wait(2.5)
+	closely(func() -> Vector3: return p.node.position)
+	await wait(1.5)
+	_on = true
+	_every = 0.5
+	main.crabs.pet(p)
+	await wait(4.0)
+	main.crabs.fed("pigface", on_screen(p.middle()), on_screen(p.middle())) if OS.has_environment("FEED") else null
+	await wait(5.0)
+
+
+## The camera on a place at home, near enough to judge how a crab moves.
+func closely(where: Callable) -> void:
+	main._close_for = 999.0
+	main._close_on = (where.call() as Vector3) + Vector3(0, 0.3, 0)
+	main.view.zoom = float(OS.get_environment("ZOOM")) if OS.has_environment("ZOOM") else 0.7
+	main.view.tilt = 0.2
