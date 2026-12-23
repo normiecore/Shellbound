@@ -43,3 +43,24 @@ func case_a_plant_lifted_while_it_is_being_picked() -> void:
 	touch(at + Vector2(60, 40), false)
 	await wait(1.0)
 	check(not main.home._batch.held.has(int(plant.uid)), "it stands in the garden again")
+
+
+## The seedling was on its way to being watered when something else came up into the hand. Nobody went back to it, and
+## touching it did nothing any more, so the first morning never ended.
+func case_the_first_morning_goes_on_after_something_is_lifted() -> void:
+	await open_home()
+	await tap_at(Vector2(195, 400))
+	await wait(0.6)
+	var plant: Dictionary = sim.state.home.plants[0]
+	await tap_at(on_plant(plant))
+	check(main.walker.is_walking(), "on the way to the seedling")
+	for item: Dictionary in sim.state.home.items:
+		var at := on_screen(main.home.things[int(item.uid)].global_position + Vector3(0, 0.15, 0))
+		if in_view(at) and not main.hands.thing_at(at).is_empty():
+			touch(at, true)
+			await wait(0.5)
+			touch(at, false)
+			break
+	await wait(2.0)
+	await tap_at(on_plant(plant))
+	await until(func() -> bool: return main.mode == main.Mode.NAMING, "the seedling is watered and the crab wakes")

@@ -739,7 +739,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
 				elif mode == Mode.HOME and crabs.press(event.position):
 					pass
-				elif mode == Mode.HOME or (mode == Mode.WAKING and _woken):
+				elif mode == Mode.HOME or (mode == Mode.WAKING and _woken and not _watered):  # Nothing takes them from the seedling.
 					hands.press(event.position)
 			else:
 				_slid = 999.0
