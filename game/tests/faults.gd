@@ -149,7 +149,8 @@ func _kept(was: Variant, now: Variant, where: String, out: PackedStringArray) ->
 
 
 ## Opens this home in place of the one on the screen, as if the game had just been started with it. Nothing opens a new one.
-func open_home(state := {}) -> void:
+## With `at_once` it does not wait for the view to have shown what changed.
+func open_home(state := {}, at_once := false) -> void:
 	for id: int in [0, 1]:  # No finger from the last case is still down.
 		touch(Vector2(195, 5), false, id)
 	main.save_file.erase()
@@ -159,6 +160,7 @@ func open_home(state := {}) -> void:
 	sim = main.sim
 	check(state.is_empty() or sim.state.save_id == state.save_id, "the home that was asked for is the one that opens")
 	await until(func() -> bool: return main.mode in [main.Mode.HOME, main.Mode.WAKING], "the home opens")
+	await until(func() -> bool: return at_once or main._close_for <= 0.0, "the view has shown what changed")
 	await wait(1.5)
 
 
@@ -169,6 +171,7 @@ func close_and_open(hours := 0.0) -> void:
 	main.swap_home(skipped)
 	sim = main.sim
 	await until(func() -> bool: return main.mode in [main.Mode.HOME, main.Mode.WAKING], "the home opens again")
+	await until(func() -> bool: return main._close_for <= 0.0, "the view has shown what changed")
 	await wait(1.5)
 
 
