@@ -118,6 +118,19 @@ static func wall(side: String, long: float, door: float, style: String) -> Array
 			_door(m, Vector3(door, 0, 0), style))
 
 
+## A piece of wall and floor in one look, for its picture.
+static func sample(style: String) -> ArrayMesh:
+	return _keep("sample " + style, func(m: MeshKit) -> void:
+		var wood: Color = {"boards": HONEY, "shells": Color("e6dcc6"), "cabin": Color("b87a48")}[style]
+		m.glow = -2.0
+		match style:
+			"boards": _boards(m, 2.0, [] as Array[Rect2])
+			"shells": _shells(m, 2.0, [] as Array[Rect2])
+			"cabin": _cabin(m, 2.0, [] as Array[Rect2])
+		for i in 4:
+			m.box(Vector3(0, -0.03, 0.13 + i * 0.25), Vector3(2.0, 0.06, 0.236), m.vary(wood, 0.035), Vector3.ZERO, 0.002))
+
+
 ## Boards standing or lying side by side, cut round the holes. `upright` ones go up.
 static func _cover(m: MeshKit, long: float, holes: Array[Rect2], wide: float, upright: bool, color: Callable) -> void:
 	var run := long if upright else TALL

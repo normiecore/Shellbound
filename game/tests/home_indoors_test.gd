@@ -8,6 +8,7 @@ func play() -> void:
 	put("hut", Vector2i(1, 1))
 	await into("hut")
 	await a_new_room()
+	await new_walls()
 	await furnish_it()
 	await lie_down()
 	await use_things()
@@ -49,6 +50,28 @@ func a_new_room() -> void:
 	await picture("new")
 
 
+func new_walls() -> void:
+	check(main.sound.indoors, "the sea is heard through the wall")
+	await recentre()
+	for look: String in ["Sea green", "Ship's cabin"]:
+		var side := ""
+		for each: String in main.home._walls:
+			if main.home._walls[each].visible and each != "right":
+				side = each
+		var wall: Node3D = main.home._walls[side]
+		await tap_at(on_screen(wall.global_transform * Vector3(main.home._long(side) * 0.36, 1.9, 0)))
+		await until(func() -> bool: return main.hud.cloth.open, "a touch on the %s wall lays out the looks" % side)
+		await wait(0.6)
+		check(main.hud.cloth.things.map(func(t: Dictionary) -> String: return t.name) == ["White boards", "Sea green", "Ship's cabin"], "all three of them")
+		await picture("looks")
+		await tap_on_cloth("look", "shells" if look == "Sea green" else "cabin")
+		await wait(1.2)
+		check(main.home.style == ("shells" if look == "Sea green" else "cabin") and not main.hud.cloth.open, "the room is done up as %s" % look)
+		await picture("walls_" + main.home.style)
+	main.rooms.dress(0)
+	await wait(1.0)
+
+
 func furnish_it() -> void:
 	var made := await make_by_hand("armchair")
 	check(made.get("id") == "armchair" and sim.terrace_of(Sim.tile_of(made)) == "room_hut", "something is made and set down indoors")
@@ -65,6 +88,7 @@ func furnish_it() -> void:
 	var turn := int(thing("armchair").turn)
 	await tap_at(on_screen(main.home.things[uid].global_position + Vector3(0, 0.4, 0)))
 	await until(func() -> bool: return int(thing("armchair").turn) != turn, "a tap turns it")
+	await until(func() -> bool: return main.arrange._out >= 1.0 and not main.arrange.tokens.is_empty(), "its tokens are beside it, as outside")
 	await wait(6.5)
 	await picture("furnished")
 
@@ -223,3 +247,5 @@ func many_houses() -> void:
 	await picture("cottage")
 	main.rooms.leave()
 	await out()
+
+

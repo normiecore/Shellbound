@@ -51,9 +51,13 @@ func _go_in(house: Dictionary, n: int, first: bool) -> void:
 	game.set_mode(game.Mode.HOME)
 	if on() and first:
 		game.hud.say(game.content.said.indoors.first, 5.0)
+	elif on() and not game.sim.seen("told:walls"):
+		game.sim.mark_seen("told:walls")
+		game.hud.say(game.content.said.indoors.walls, 5.0)
 
 
 func _put_up(uid: int, n: int) -> void:
+	game.arrange.clear()
 	_house = uid
 	_missed.clear()
 	_garden = game.home
@@ -63,6 +67,7 @@ func _put_up(uid: int, n: int) -> void:
 			_hidden.append(node)
 			node.visible = false
 	game.look.show_outside(false)
+	game.sound.indoors = true
 	Rooms.enter(game.sim, n)
 	room = Room.new()
 	game.add_child(room)
@@ -101,6 +106,7 @@ func out_now() -> void:
 	if not on():
 		return
 	game.hands.cancel()
+	game.arrange.clear()
 	game.hud.cloth.open = false
 	game.walker.stop()
 	game.person.action = ""
@@ -114,6 +120,7 @@ func out_now() -> void:
 			node.visible = true
 	_hidden.clear()
 	game.look.show_outside(true)
+	game.sound.indoors = false
 	game.home.refresh()
 	game.home.show_animals()
 	game.chill._shown_for = ""
@@ -162,6 +169,7 @@ func step(dt: float) -> void:
 	view.environment.background_color = view.environment.background_color.lerp(RoomModels.BEHIND[light], 1.0 - exp(-dt * 2.0))
 	game.hands.step(dt)
 	game.chores.step(dt)
+	game.arrange.step(dt)
 	game.cooking.step(dt)
 	game.furniture.step(dt)
 	game.postcards.step(dt)
@@ -176,18 +184,17 @@ func step(dt: float) -> void:
 	game.look.set_veil(view.veil)
 	game.look.set_lamps(room.lamps())
 	game.hud.dark = game.look.night
-	var here: Vector3 = game.person.global_position
-	game.look.keep_crisp([Vector4(here.x, here.y + 0.8, here.z, 8.0)] as Array[Vector4], view)
 	room.animate(game.time(), dt, game.person.position, light in ["dusk", "night"], false)
 	game._animate_drops(dt)
 	game.sound.set_scene("sea", light, false)
-	game.sound._want.sea = 0.25  # The sea, through a wall.
 
 
 # --- Touch ----------------------------------------------------------------------------------------------------------------
 
 
 func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
+	if game.arrange.tapped(at):
+		return
 	var sim: Sim = game.sim
 	var thing: Dictionary = game.hands.thing_at(at)
 	var near: float = game.hands.gap_to_thing
@@ -223,6 +230,24 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	elif room.window_near(at, game.view) < 40.0:
 		game.sound.play("tap")
 		game.hud.say(game.content.said.indoors["window_" + game.light_now()], 4.0)
+	elif room.wall_under(origin, ray) != "":
+		game.sound.play("tap")
+		game.sim.mark_seen("told:walls")
+		game.satchel.open("home:indoors")
+
+
+## Does up the room in another look. It costs nothing, and the last one can always come back.
+func dress(n: int) -> void:
+	if not on() or int(game.sim.state.home.get("style", 0)) == n:
+		return
+	game.sim.state.home.style = n
+	game.sim.dirty = true
+	room.dress()
+	room.light_up(game.light_now())
+	room.look_from(game.view.global_position)
+	room.raise_walls()
+	for i in 3:
+		get_tree().create_timer(i * 0.12).timeout.connect(func() -> void: game.sound.effect("wood", [0.75, 0.84, 1.0][i], 0.7))
 
 
 func _to_door() -> void:

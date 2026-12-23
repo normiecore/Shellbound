@@ -95,6 +95,11 @@ static func add_dish(into: Dictionary, look: Look, parent: Node, id: String) -> 
 	await add(into, look, parent, "dish:" + id, [[FoodModels.bowl(id)], 0.50, 0.24], into.get("fire_ring"))
 
 
+## Paints a piece of a room in one of its looks.
+static func add_room(into: Dictionary, look: Look, parent: Node, style: String) -> void:
+	await add(into, look, parent, "room:" + style, [[RoomModels.sample(style)], 2.5, 2.3], into.get("hut"))
+
+
 static func add(into: Dictionary, look: Look, parent: Node, key: String, job: Array, meanwhile: Variant) -> void:
 	if into.has(key) or DisplayServer.get_name() == "headless":
 		return

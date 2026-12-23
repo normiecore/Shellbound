@@ -92,3 +92,37 @@ func _read() -> void:
 		return
 	_tale = (_tale + 1) % all.size()
 	game.hud.open_talk("", all[_tale], game.hud.close)
+
+
+# --- The walls --------------------------------------------------------------------------------------------------------
+
+
+## The looks a room can have, after a touch on its wall.
+func fill(cloth: Cloth) -> void:
+	if not game.rooms.on():
+		return
+	var now := int(game.sim.state.home.get("style", 0))
+	for i in Rooms.STYLES.size():
+		var look: String = Rooms.STYLES[i]
+		cloth.things.append({"kind": "look", "id": look, "picture": _sample(look), "name": line(look), "under": "how it is now" if i == now else line(look + "_under")})
+
+
+func _sample(look: String) -> Texture2D:
+	var pictures: Dictionary = game.hud.thumbs
+	if not pictures.has("room:" + look):
+		_paint(look)
+	return pictures.get("room:" + look)
+
+
+func _paint(look: String) -> void:
+	await Thumbs.add_room(game.hud.thumbs, game.look, self, look)
+	for each: Dictionary in game.hud.cloth.things:
+		if each.kind == "look" and each.id == look:
+			each.picture = game.hud.thumbs.get("room:" + look)
+	game.hud.cloth.queue_redraw()
+
+
+func act(choice: Dictionary) -> void:
+	if choice.kind == "look":
+		game.hud.cloth.open = false
+		game.rooms.dress(Rooms.STYLES.find(choice.id))
