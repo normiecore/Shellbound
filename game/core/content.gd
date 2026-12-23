@@ -66,3 +66,9 @@ func name_of(id: String) -> String:
 		if group.has(id):
 			return group[id].name
 	return "Covered crate"
+
+
+## A place's name inside a sentence: "the Sounding Caves".
+func place_in(id: String) -> String:
+	var name := name_of(id)
+	return "the " + name.substr(4) if name.begins_with("The ") else name

@@ -115,7 +115,7 @@ func fill(cloth: Cloth) -> void:
 	cloth.things.append_array(ready)
 	for id: String in sim.state.bag.gifts:
 		if Wardrobe.dyes().has(id) and int(sim.state.bag.gifts[id]) > 0:
-			cloth.things.append({"kind": "dye", "id": id, "picture": game.hud.thumbs.get("gift:" + id), "under": "for dyeing", "name": game.content.plants.get(id, {}).get("gift", "Flower").capitalize()})
+			cloth.things.append({"kind": "dye", "id": id, "picture": game.hud.thumbs.get("gift:" + id), "under": "for dyeing", "name": _first_up(game.content.plants.get(id, {}).get("gift", "flower"))})
 	for at: String in ["basket", "worn"]:
 		for item: Dictionary in Wardrobe.items(sim):
 			if item.at == at:
@@ -230,3 +230,7 @@ func drop_dye(plant: String, at: Vector2) -> bool:
 		_flourish()
 		person.flash()
 	return true
+
+
+static func _first_up(text: String) -> String:
+	return text.left(1).to_upper() + text.substr(1)

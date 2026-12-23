@@ -172,7 +172,7 @@ func later_visit(evening: int) -> void:
 		await make_one()
 	await plant_all()
 	await water_in_a_row()
-	await visit_crab(evening % 2 == 0)
+	await visit_crab(evening % 2 == 0 or not _done.has("pool"))
 	if news_marks() == before:
 		_quiet += 1  # The rules allow a rare quiet evening, about 1 in 200, but not a run of them.
 		check(_quiet < 2, "evening %d had nothing new, and neither did an earlier one" % evening)
@@ -237,7 +237,11 @@ func go_home() -> void:
 	await recentre()
 	var found := Vector2.ZERO
 	var sea := Vector2(20, 760)  # A tap on the water looks round to the crab.
-	if main.ashore._tile_under(main.view.project_ray_origin(sea), main.view.project_ray_normal(sea))[0] == null and not touches_crab(sea):
+	var eye: Vector3 = main.view.project_ray_origin(sea)
+	var ray: Vector3 = main.view.project_ray_normal(sea)
+	var back: Transform3D = main.shore.global_transform.affine_inverse()
+	var on_shell: bool = main.shore.place == "grass_shoulder" and Headland.shell_along(back * eye, (back.basis * ray).normalized()) < INF
+	if main.ashore._tile_under(eye, ray)[0] == null and not touches_crab(sea) and not on_shell and not main.ashore._hill_along(eye, ray):
 		await tap_at(sea)
 		await wait(1.2)
 		await picture("crab_waits")
@@ -653,6 +657,8 @@ func visit_crab(suggest: bool) -> void:
 		var p: String = main.travel.wish()
 		if randf() < 0.5:
 			p = main.travel._other(p)
+		if not _done.has("pool") and "river_mouth" in [main.travel.wish(), main.travel._other(main.travel.wish())]:
+			p = "river_mouth"  # Or some weeks would never get to the Green Pool.
 		var at := func() -> Vector2: return on_screen(main.travel.spot(p, 12.0))
 		for i in 20:
 			if in_view(at.call()) and not main.view.is_position_behind(main.travel.spot(p, 12.0)):
@@ -826,6 +832,13 @@ func wait(seconds: float) -> void:
 	await create_timer(seconds).timeout
 
 
+## The words on the open page, for messages.
+func on_panel() -> String:
+	if not main.hud.is_open():
+		return ""
+	return " / ".join(main.hud._sheet.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text.left(40)))
+
+
 func until(done: Callable, what: String, limit := 20.0) -> void:
 	var left := limit
 	while left > 0.0:
@@ -833,7 +846,7 @@ func until(done: Callable, what: String, limit := 20.0) -> void:
 			return
 		await process_frame
 		left -= root.get_process_delta_time()
-	failures.append(what + " (gave up after %d seconds, toast: %s, mode %s, view %s, panel %s, at %s doing \"%s\", walking %s, whale %.1f, %s)" % [limit, main.hud.toast_text(), main.mode, main.view.shot, main.hud.is_open(), main.walker.tile, main.person.action, main.walker.is_moving() if main.walker.has_method("is_moving") else "?", main._whale_t, _last_tap])
+	failures.append(what + " (gave up after %d seconds, toast: %s, mode %s, view %s, panel \"%s\", at %s doing \"%s\", walking %s, whale %.1f, %s)" % [limit, main.hud.toast_text(), main.mode, main.view.shot, on_panel(), main.walker.tile, main.person.action, main.walker.is_moving() if main.walker.has_method("is_moving") else "?", main._whale_t, _last_tap])
 
 
 func news_marks() -> Array:

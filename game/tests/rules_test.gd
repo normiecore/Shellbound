@@ -145,13 +145,13 @@ func test_guide() -> void:
 				"sock": Tales.hang_sock(sim)
 				"pair": Tales.find_pair(sim, now)
 				"doorstep": sim.find_secret("s_doorway", now)
-				"make", "make_new":
+				"make", "make_new", "make_for":
 					var id: String = content.objects.keys().filter(sim.can_make)[0] if idea.id == "make" else Guide.next_to_make(sim)
 					sim.make(id)
 					_put_down(sim, id, now)
 				"plant": _plant_down(sim, sim.state.bag.seeds.keys()[0], now)
-				"pick": sim.pick(sim.by_uid(idea.uid), now)
-				"water": sim.care(sim.by_uid(idea.uid), now)
+				"pick", "pick_some": sim.pick(sim.by_uid(idea.uid), now)
+				"water", "water_some": sim.care(sim.by_uid(idea.uid), now)
 				"give": sim.give_gift(sim.state.bag.gifts.keys()[0])
 				"travel": sim.nudge("river_mouth", now)
 				"see": sim.nudge(content.neighbours(sim.state.crab.place)[0], now)

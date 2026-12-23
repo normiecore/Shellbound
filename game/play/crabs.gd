@@ -37,7 +37,7 @@ var _calm := 0.0
 var _greeted := {}  ## Who has been introduced since the game was opened.
 var _was_out := false
 var _notes := []  ## Still to be played: [in how many seconds, semitones, loudness].
-var _view_was := [1.0, 0.0]
+var _view_was := [1.0, 0.0, 0.0]
 var _stars: Array[MeshInstance3D] = []
 var _star_t := 9.0
 var _star_at := Vector3.ZERO
@@ -499,7 +499,7 @@ func _meet() -> void:
 	_hurry = false
 	var run := _run
 	var beach := _on_beach
-	_view_was = [game.view.zoom, game.view.tilt]
+	_view_was = [game.view.zoom, game.view.tilt, game.view.turn]
 	game.hud.hush()
 	game.person.action = "pat"
 	(shell.get_node("shell") as Node3D).rotation = Vector3.ZERO
@@ -584,7 +584,8 @@ func _after_meeting() -> void:
 	_scene = false
 	_hurry = false
 	game.person.action = ""
-	game.view.ease_to({"zoom": _view_was[0], "tilt": _view_was[1], "slide": Vector3.ZERO}, 1.2)
+	var back: float = game.view.turn + wrapf(_view_was[2] - game.view.turn, -PI, PI)
+	game.view.ease_to({"zoom": _view_was[0], "tilt": _view_was[1], "turn": back, "slide": Vector3.ZERO}, 1.2)
 
 
 ## Comes in from the side, so that neither of them hides the other, and holds the crab above where the words will be.

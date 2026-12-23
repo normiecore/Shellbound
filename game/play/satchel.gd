@@ -61,14 +61,18 @@ func _process(dt: float) -> void:
 	game.view.zoom = lerpf(game.view.zoom, to, 1.0 - exp(-dt * 4.0))
 
 
-func open(what_for := "") -> void:
+## `show` is something to begin at. Otherwise it is laid out from the start, whatever was looked at last time.
+func open(what_for := "", show := "") -> void:
 	mode = what_for
 	if mode in ["sewing", "cooking"] and _zoom < 0.0:
 		_zoom = game.view.zoom
-	if mode != "":
-		game.hud.cloth.slide = 0.0
-	fill()
 	var cloth: Cloth = game.hud.cloth
+	cloth.slide = 0.0
+	cloth.glide = 0.0
+	fill()
+	var at := cloth.things.find_custom(func(t: Dictionary) -> bool: return t.id == show)
+	if at > 1:
+		cloth.slide = clampf((at - 1) * Cloth.each(), 0.0, cloth.widest())
 	cloth.open = true
 	cloth.held = -1
 	game.hud.bump()
@@ -106,7 +110,7 @@ func fill() -> void:
 		stored[item.id] = stored.get(item.id, 0) + 1
 	for id: String in stored:
 		if content.objects.has(id):
-			_add("stored", id, pictures.get(id), "put away" if stored[id] == 1 else "%d put away" % stored[id], content.name_of(id))
+			_add("stored", id, pictures.get(id), "to place" if stored[id] == 1 else "%d to place" % stored[id], content.name_of(id))
 	_add_made(true)
 	for id: String in bag.keepsakes:
 		add_keepsake(id)
@@ -153,7 +157,7 @@ func add_dish(id: String) -> void:
 func add_gift(id: String) -> void:
 	var count := int(game.sim.state.bag.gifts[id])
 	var gift: String = game.content.plants.get(id, {}).get("gift", "something")
-	_add("gift", id, game.hud.thumbs.get("gift:" + id), "picked" if count == 1 else "%d picked" % count, gift.capitalize())
+	_add("gift", id, game.hud.thumbs.get("gift:" + id), "picked" if count == 1 else "%d picked" % count, gift.left(1).to_upper() + gift.substr(1))
 
 
 func add_keepsake(id: String) -> void:

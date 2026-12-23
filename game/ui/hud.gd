@@ -91,7 +91,8 @@ func _ready() -> void:
 	_catch.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_catch.visible = false
 	_catch.gui_input.connect(func(e: InputEvent) -> void:
-		if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed and _outside.is_valid():
+		# A touch arrives twice, as itself and as a mouse click, and would skip every other line. Only the click counts.
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed and _outside.is_valid():
 			_outside.call())
 	_root.add_child(_catch)
 	_words(_fps, 13)
@@ -184,6 +185,7 @@ func _process(dt: float) -> void:
 func add_name(id: String, text: String) -> void:
 	var l := Label.new()
 	_words(l, 30)
+	l.add_theme_constant_override("outline_size", 7)
 	l.text = text
 	l.modulate.a = 0.0
 	_root.add_child(l)
@@ -197,6 +199,7 @@ func set_name_at(id: String, at: Vector2, want: float, dt: float) -> void:
 	l.modulate.a = move_toward(l.modulate.a, want, dt * 2.5)
 	l.visible = l.modulate.a > 0.0 and not framing
 	l.add_theme_color_override("font_color", INK.lerp(CREAM, dark))
+	l.add_theme_color_override("font_outline_color", Color(CREAM.lerp(NIGHT, dark), 0.55))  # Hills behind may be as dark as the words.
 	if l.visible:
 		l.reset_size()
 		var limit := _root.get_viewport_rect().size
@@ -224,6 +227,8 @@ func show_labels(at: Dictionary) -> void:
 		var l: Label = _labels[text]
 		l.reset_size()
 		l.position = (at[text] - Vector2(l.size.x * 0.5, l.size.y)).clamp(Vector2(10, _safe.x + 40), limit - l.size - Vector2(10, 40))
+		if _goal.modulate.a > 0.1 and _goal_rect().intersects(l.get_rect()):  # Not across the line at the top.
+			l.position.y = _goal_rect().end.y + 4.0
 
 
 ## Which label is under a touch, or nothing.
@@ -261,7 +266,11 @@ func goal_text() -> String:
 
 
 func goal_has(at: Vector2) -> bool:
-	return _goal_want != "" and _goal.modulate.a > 0.4 and Rect2(_goal.position, Vector2(minf(_goal.size.x, _goal.text.length() * 9.5 * Paper.text), _goal.size.y)).grow(12).has_point(at)
+	return _goal_want != "" and _goal.modulate.a > 0.4 and _goal_rect().grow(12).has_point(at)
+
+
+func _goal_rect() -> Rect2:
+	return Rect2(_goal.position, Vector2(minf(_goal.size.x, _goal.text.length() * 9.5 * Paper.text), _goal.size.y))
 
 
 func show_dial(on: bool) -> void:

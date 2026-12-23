@@ -20,6 +20,9 @@ A relaxed mobile game about making a home on the back of a giant hermit crab. Bu
   back (so no day can be missed), and `play/tides.gd` shows it. `tide_test.gd` meets each of them by touch.
   `month_test.gd` plays two months of five-minute visits by the real rules and fails if new things run short, with
   `DAYS=1` to list what each visit met. Run it after changing what there is to find or how often.
+- To play as someone new would, `tests/by_hand.gd` plays one touch at a time from the command line and takes pictures
+  (`NEW=1` for a new home; the commands are at the top of the file). `newcomer_test.gd` holds what a week of that found:
+  one touch turns one page, what happened while the player was away is told, the line at the top does what it says.
 - `tests/walk_light.gd` takes a picture on each of a line of tiles, to find light that jumps between two steps.
 - Postcards are `play/postcards.gd` (framing, taking, sending) with `ui/postcard.gd` (the card) and
   `ui/postcard_page.gd` (the screen). `postcard_test.gd` makes them by touch and `tests/postcard_shot.gd` saves the

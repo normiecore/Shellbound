@@ -358,6 +358,16 @@ func beach_under(origin: Vector3, ray: Vector3) -> bool:
 	return absf(p.x) < 22.0 and p.z > -40.0 and p.z < 8.5
 
 
+## Whether a touch is anywhere on this stretch of coast. The sand seen from the garden runs on well past the beach, and
+## anyone asked to touch the shore will touch the part they can see. While the crab walks, it says to wait.
+func coast_under(origin: Vector3, ray: Vector3) -> bool:
+	if ray.y > -0.01 or crab_along(origin, ray) < INF:
+		return false
+	var p := origin + ray * ((0.4 - origin.y) / ray.y)
+	var round_from_here := wrapf(atan2(p.x, p.z) - Island.angle_of(land().place), -PI, PI)
+	return (absf(round_from_here) < TAU / 10.0 or not can_go()) and game.island.height(p.x, p.z) > 0.0
+
+
 ## The middle of the beach, for the name over it.
 func beach_middle() -> Vector3:
 	return land().transform * Vector3(0, 1.5, 2.0)
@@ -405,7 +415,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	for p: Array in game.stories.points(shore):
 		about = minf(about, game.screen_gap(p[1], at))
 	if game.nipper.touched_by(at) and about >= game.screen_gap(game.nipper.head(), at):
-		game.nipper.ask()
+		if not game.nipper.lead():
+			game.nipper.ask()
 		return
 	for who: String in shore.people:
 		if game.screen_gap(shore.people[who].global_position + Vector3(0, 0.8, 0), at) < game.REACH * 1.2:
@@ -438,13 +449,60 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	if crab_along(origin, ray) < hit[1]:
 		go_up()
+	elif shore.place == "grass_shoulder" and _touch_old_shell(shore, origin, ray, hit):
+		return
 	elif hit[0] != null:
 		game.sound.play("step")
 		game.walker.go([hit[0]] as Array[Vector2i], not shore.can_walk(hit[0]))
 	elif sim.walked_in != "" and ray.y < 0.0:
 		game.sound.effect("water", 1.3, 0.5)
+	elif _hill_along(origin, ray):
+		_walk_towards(at)
 	else:
 		look_for_crab()
+
+
+## Whether a line of sight ends on land that is too far to walk to. (Anything nearer has been looked at already.)
+func _hill_along(origin: Vector3, ray: Vector3) -> bool:
+	for i in range(8, 160):
+		var p := origin + ray * i
+		if p.y < 0.2:
+			return false
+		if p.y < game.island.height(p.x, p.z):
+			return true
+	return false
+
+
+## As far that way as there is ground to walk on. Turning round to the crab instead would look like a mistake.
+func _walk_towards(at: Vector2) -> void:
+	var shore: Shore = game.shore
+	var best := Vector2i.ZERO
+	var near := INF
+	for y in range(-Shore.SIZE if shore.inland else 0, Shore.SIZE):
+		for x in Shore.SIZE:
+			var t := Vector2i(x, y)
+			if shore.can_walk(t):
+				var gap: float = game.screen_gap(shore.global_transform * shore.at(t), at)
+				if gap < near:
+					near = gap
+					best = t
+	if near < INF:
+		game.sound.play("step")
+		game.walker.go([best] as Array[Vector2i], false)
+
+
+## The old shell is as big as a house, so a touch anywhere on its side is a touch on it.
+func _touch_old_shell(shore: Shore, origin: Vector3, ray: Vector3, hit: Array) -> bool:
+	if hit[0] != null and [hit[0].x, hit[0].y] in Headland.STAIR:
+		return false
+	var back := shore.global_transform.affine_inverse()
+	if Headland.shell_along(back * origin, (back.basis * ray).normalized()) >= hit[1]:
+		return false
+	if "s_old_shell" in game.sim.state.secrets:
+		game.stories.go_to("shell")
+	else:
+		game.walker.go([shore.spot("secret")] as Array[Vector2i], true, _find.bind(shore))
+	return true
 
 
 func _secret_gap(area: Shore, at: Vector2) -> float:
@@ -538,7 +596,7 @@ func _find(area: Shore) -> void:
 	game.sound.play("dig" if digging else "pick")
 	await _wait(1.6 if digging else 0.9)
 	game.person.action = ""
-	if game.shore:
+	if game.shore and game.mode == game.Mode.SHORE:  # Or on the way home already, and it keeps until next time.
 		_found(Shore.SECRETS[area.place], area)
 
 

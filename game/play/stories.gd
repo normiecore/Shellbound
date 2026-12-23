@@ -154,12 +154,23 @@ func tap_ashore(at: Vector2) -> bool:
 			found = p
 	if found.is_empty():
 		return false
-	var tile: Vector2i = found[2]
-	var id: String = found[0]
+	_go(found, shore)
+	return true
+
+
+## Walks to one of them by name, as if it had been touched.
+func go_to(id: String) -> void:
+	for p: Array in points(game.shore):
+		if p[0] == id:
+			_go(p, game.shore)
+
+
+func _go(to: Array, shore: Shore) -> void:
+	var tile: Vector2i = to[2]
+	var id: String = to[0]
 	game.walker.go([tile] as Array[Vector2i], not shore.can_walk(tile), func() -> void:
 		if game.shore == shore:
 			_touch(id, shore))
-	return true
 
 
 func _touch(id: String, shore: Shore) -> void:
