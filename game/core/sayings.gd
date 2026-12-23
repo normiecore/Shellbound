@@ -11,11 +11,19 @@ static func all() -> Dictionary:
 	return _more
 
 
+## The next of the others, or `otherwise` if there are none. For lines whose usual words are said somewhere else.
+static func turn(sim: Sim, key: String, otherwise := "") -> String:
+	return _in_turn(sim, key, _more[key]) if _more.has(key) else otherwise
+
+
 static func next(sim: Sim, key: String, first: String) -> String:
 	if not _more.has(key):
 		return first
+	return _in_turn(sim, key, [first] + _more[key])
+
+
+static func _in_turn(sim: Sim, key: String, lines: Array) -> String:
 	var said: Dictionary = sim.state.get_or_add("sayings", {})
-	var lines: Array = [first] + _more[key]
 	var times := int(said.get(key, 0))
 	said[key] = times + 1
 	sim.dirty = true

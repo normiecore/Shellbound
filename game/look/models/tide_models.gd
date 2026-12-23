@@ -2,7 +2,7 @@ class_name TideModels
 extends RefCounted
 ## What a tide can bring: things lying on a beach, things out at sea, and two visitors. The rules are in core/tides.gd.
 
-const FINDS := ["bottle", "shell_hat", "sea_glass", "crate", "sandcastle", "boot", "kite", "footprints", "hatchlings", "starfish", "half_shell"]
+const FINDS := ["bottle", "shell_hat", "sea_glass", "crate", "sandcastle", "boot", "kite", "footprints", "hatchlings", "starfish", "half_shell", "board", "umbrella", "picnic", "fleet", "jar", "wool", "clock", "drawing"]
 const OTHERS := ["dolphin", "fish", "boat", "wing", "bell", "star", "bow", "butterfly", "prints"]  ## Four are only for the page in the satchel, and prints are what a visitor leaves.
 
 static var _made := {}
@@ -10,7 +10,7 @@ static var _made := {}
 
 ## About how wide one is, for pictures.
 static func width(id: String) -> float:
-	return {"bottle": 0.75, "shell_hat": 0.95, "sea_glass": 0.7, "crate": 1.15, "sandcastle": 1.15, "boot": 0.85, "kite": 1.25, "footprints": 1.2, "hatchlings": 0.55, "starfish": 1.15, "half_shell": 0.8,
+	return {"bottle": 0.75, "shell_hat": 0.95, "sea_glass": 0.7, "crate": 1.15, "sandcastle": 1.15, "boot": 0.85, "kite": 1.25, "footprints": 1.2, "hatchlings": 0.55, "starfish": 1.15, "half_shell": 0.8, "board": 1.2, "umbrella": 1.0, "picnic": 1.2, "fleet": 1.15, "jar": 0.6, "wool": 1.1, "clock": 0.75, "drawing": 1.4,
 		"dolphin": 2.5, "fish": 0.80, "boat": 0.85, "bell": 0.85, "star": 1.0, "bow": 1.1, "butterfly": 0.34}.get(id, 1.0)
 
 
@@ -177,6 +177,117 @@ static func _find(m: MeshKit, id: String) -> void:
 					var out := Vector3(cos(a), 0, sin(a))
 					m.tube([at + Vector3(0, 0.018, 0), at + out * size * 0.55 + Vector3(0, 0.016, 0), at + out * size + Vector3(0, 0.006, 0)], [size * 0.30, size * 0.24, size * 0.08], color, 7, 4)
 				m.ball(at + Vector3(0, 0.022, 0), Vector3(size * 0.34, size * 0.22, size * 0.34), color.lightened(0.15), 8, 5)
+
+		"board":  # Broken at one end, with a teacup painted on it.
+			_mound(m, Vector3(-0.30, -0.01, 0), Vector3(0.26, 0.08, 0.26))
+			m.xf = Transform3D(Basis(Vector3.BACK, 0.10) * Basis(Vector3.RIGHT, 0.75), Vector3(0.02, 0.13, 0))
+			m.box(Vector3.ZERO, Vector3(1.0, 0.045, 0.30), Color("2f6f86"), Vector3.ZERO, 0.012)
+			for z: float in [-0.125, 0.125]:
+				m.box(Vector3(0, 0.026, z), Vector3(0.94, 0.012, 0.022), Color("f3c94e"), Vector3.ZERO, 0.0)
+			m.ball(Vector3(0.28, 0.026, 0.01), Vector3(0.085, 0.014, 0.075), Color("fbf3e2"), 12, 4)
+			m.tube([Vector3(0.355, 0.028, -0.03), Vector3(0.415, 0.028, 0.0), Vector3(0.355, 0.028, 0.045)], [0.011, 0.011, 0.011], Color("fbf3e2"), 6, 8)
+			for i in 5:  # Too worn to read from here.
+				m.box(Vector3(0.10 - i * 0.095, 0.026, 0.0), Vector3(0.055, 0.012, 0.11 - 0.02 * (i % 2)), Color("fbf3e2"), Vector3.ZERO, 0.0)
+			m.xf = Transform3D.IDENTITY
+		"umbrella":
+			_mound(m, Vector3(0, -0.02, 0), Vector3(0.26, 0.06, 0.26))
+			m.xf = Transform3D(Basis(Vector3.BACK, 0.16), Vector3(0, 0.03, 0))
+			for i in 8:
+				var from := i * TAU / 8.0
+				m.surf(4, 5, func(u: float, v: float) -> Vector3:
+					var a := from + u * TAU / 8.0
+					var r := 0.44 * sin(v * PI * 0.5) * (1.0 - 0.05 * sin(u * PI))
+					return Vector3(cos(a) * r, 0.25 * (1.0 - cos(v * PI * 0.5)), sin(a) * r), Color("d9553c") if i % 2 else Color("fbf3e2"), false, false)
+			m.ball(Vector3(0, 0.125, 0), Vector3(0.300, 0.008, 0.300), Color("7fc4d4"), 18, 4)
+			m.stick(Vector3(0, 0, 0), Vector3(0, 0.62, 0), 0.013, wood, 7)
+			m.tube([Vector3(0, 0.61, 0), Vector3(0, 0.70, 0), Vector3(0.05, 0.74, 0), Vector3(0.10, 0.69, 0)], [0.021, 0.021, 0.021, 0.018], Color("7a4e36"), 8, 8)
+			m.ball(Vector3(0.14, 0.150, 0.08), Vector3(0.050, 0.034, 0.042), Color("e8845c"), 9, 6)
+			for s: float in [-1.0, 1.0]:
+				m.stick(Vector3(0.155 + 0.018 * s, 0.17, 0.11), Vector3(0.155 + 0.022 * s, 0.205, 0.12), 0.006, Color("e8845c"), 5)
+				m.ball(Vector3(0.155 + 0.022 * s, 0.211, 0.12), 0.012, Color("22242e"), 6, 5)
+			m.xf = Transform3D.IDENTITY
+		"picnic":
+			var check := Color("d9553c")
+			for x in 6:
+				for z in 5:
+					m.box(Vector3(-0.40 + x * 0.16, 0.016, -0.32 + z * 0.16), Vector3(0.16, 0.020, 0.16), check if (x + z) % 2 else Color("fbf3e2"), Vector3.ZERO, 0.0)
+			for p: Array in [[Vector3(-0.22, 0.03, 0.06), Color("5fa6a0")], [Vector3(0.10, 0.03, 0.17), Color("f3c94e")]]:
+				m.ball(p[0] + Vector3(0, 0.004, 0), Vector3(0.088, 0.008, 0.088), Color("fbf3e2"), 14, 4)
+				m.tube([p[0], p[0] + Vector3(0, 0.095, 0)], [0.038, 0.060], p[1], 13, 3)
+				m.ball(p[0] + Vector3(0, 0.090, 0), Vector3(0.054, 0.008, 0.054), Color("a8683c"), 12, 4)
+				m.tube([p[0] + Vector3(0.050, 0.075, 0), p[0] + Vector3(0.095, 0.055, 0), p[0] + Vector3(0.044, 0.025, 0)], [0.010, 0.010, 0.010], p[1], 6, 7)
+			m.ball(Vector3(-0.05, 0.034, -0.15), Vector3(0.125, 0.010, 0.125), Color("bfe0dc"), 16, 4)
+			for i in 3:
+				m.box(Vector3(-0.05, 0.062 + i * 0.030, -0.15), Vector3(0.13, 0.030, 0.085), [Color("e9c07f"), Color("d9554c"), Color("e9c07f")][i], Vector3(0, 0.4, 0), 0.004)
+			m.ball(Vector3(-0.05, 0.143, -0.15), Vector3(0.068, 0.016, 0.048), Color("fff7ea"), 10, 5)
+			m.ball(Vector3(-0.05, 0.165, -0.15), 0.020, Color("d9443c"), 8, 6)
+			m.box(Vector3(0.29, 0.030, -0.15), Vector3(0.16, 0.006, 0.11), Color("fffaf0"), Vector3(0, -0.3, 0), 0.0)
+			m.ball(Vector3(0.33, 0.045, -0.17), Vector3(0.034, 0.024, 0.030), Color("9a9a9c"), 8, 5)
+		"fleet":
+			for i in 5:
+				var at := Vector3(-0.44 + i * 0.22, 0.0, 0.07 * (i % 2) - 0.03)
+				m.xf = Transform3D(Basis(Vector3.UP, 0.12 * sin(i * 2.0)), at)
+				m.surf(12, 5, func(u: float, v: float) -> Vector3:
+					var r := sin(v * PI * 0.5)
+					return Vector3(cos(u * TAU) * r * 0.062, 0.062 * (1.0 - cos(v * PI * 0.5)) + 0.004, sin(u * TAU) * r * 0.090), Color("a8764a").darkened(0.05 * (i % 2)), true, false)
+				m.ball(Vector3(0, 0.046, 0), Vector3(0.050, 0.010, 0.074), Color("ecd9ae"), 10, 4)
+				m.stick(Vector3(0, 0.045, 0), Vector3(0, 0.235, 0), 0.006, Color("7a5a3c"), 5)
+				var leaf: Color = [Color("5f9a50"), Color("e8a24a"), Color("8fc05a"), Color("d9694a"), Color("5f9a50")][i]
+				m.surf(4, 5, func(u: float, v: float) -> Vector3:
+					var w := sin(v * PI) * 0.062
+					return Vector3((u - 0.5) * 2.0 * w, 0.075 + 0.15 * v, 0.022 * sin(v * PI)), leaf, false, false)
+			m.xf = Transform3D.IDENTITY
+		"jar":
+			_mound(m, Vector3(0, -0.01, 0), Vector3(0.24, 0.05, 0.22))
+			m.tube([Vector3(0, 0.02, 0), Vector3(0, 0.05, 0), Vector3(0, 0.20, 0), Vector3(0, 0.24, 0), Vector3(0, 0.27, 0)], [0.085, 0.100, 0.100, 0.080, 0.084], Color("a9d8cf"), 16, 8)
+			m.tube([Vector3(0, 0.268, 0), Vector3(0, 0.285, 0)], [0.088, 0.088], Color("d9b45a"), 16, 1)
+			m.glow = 1.0
+			m.ball(Vector3(0, 0.292, 0), Vector3(0.070, 0.010, 0.070), Color("ffd98a"), 12, 4)
+			m.ball(Vector3(0, 0.335, 0), Vector3(0.016, 0.040, 0.016), Color("ffc46a"), 8, 7)
+			m.glow = 0.0
+			m.ball(Vector3(0.15, 0.02, 0.09), Vector3(0.035, 0.022, 0.028), Color("f2b8a0"), 8, 5)
+			m.ball(Vector3(-0.13, 0.02, 0.12), Vector3(0.028, 0.018, 0.024), Color("fbf3e2"), 8, 5)
+		"wool":
+			var red := Color("d9443c")
+			m.ball(Vector3(-0.26, 0.105, 0), 0.112, red.darkened(0.12), 14, 9)
+			for i in 9:
+				var tilt := Basis(Vector3(cos(i * 1.3), 0.4, sin(i * 1.3)).normalized(), i * 0.9)
+				var ring := []
+				for k in 13:
+					var a := k * TAU / 12.0
+					ring.append(Vector3(-0.26, 0.105, 0) + tilt * Vector3(cos(a) * 0.112, 0.0, sin(a) * 0.112))
+				m.tube(ring, [0.011, 0.011, 0.011, 0.011, 0.011, 0.011, 0.011, 0.011, 0.011, 0.011, 0.011, 0.011, 0.011], red, 5, 24)
+			m.tube([Vector3(-0.17, 0.05, 0.04), Vector3(-0.05, 0.014, 0.13), Vector3(0.10, 0.012, 0.02), Vector3(0.24, 0.012, 0.13), Vector3(0.38, 0.012, 0.02), Vector3(0.52, 0.012, 0.08)], [0.011, 0.011, 0.011, 0.011, 0.011, 0.011], red, 5, 40)
+		"clock":
+			_mound(m, Vector3(0, -0.01, -0.01), Vector3(0.32, 0.07, 0.22))
+			m.xf = Transform3D(Basis(Vector3.BACK, 0.18) * Basis(Vector3.RIGHT, PI * 0.5 - 0.30), Vector3(0, 0.22, 0))
+			m.tube([Vector3(0, -0.045, 0), Vector3(0, 0.030, 0)], [0.215, 0.215], Color("4fa39a"), 24, 2)
+			m.ball(Vector3(0, 0.030, 0), Vector3(0.215, 0.012, 0.215), Color("4fa39a"), 24, 4)
+			m.ball(Vector3(0, 0.036, 0), Vector3(0.180, 0.014, 0.180), Color("fbf3e2"), 24, 4)
+			for i in 12:
+				var a := i * TAU / 12.0
+				m.ball(Vector3(sin(a) * 0.145, 0.050, -cos(a) * 0.145), Vector3(0.012, 0.005, 0.012), Color("3a2c30"), 6, 4)
+			for hand: Array in [[(4.0 + 10.0 / 60.0) / 12.0 * TAU, 0.080, 0.012], [10.0 / 60.0 * TAU, 0.125, 0.008]]:  # Ten past four.
+				m.stick(Vector3(0, 0.056, 0), Vector3(sin(hand[0]) * hand[1], 0.056, -cos(hand[0]) * hand[1]), hand[2], Color("3a2c30"), 6)
+			m.ball(Vector3(0, 0.060, 0), 0.016, Color("d9553c"), 8, 5)
+			m.xf = Transform3D.IDENTITY
+		"drawing":  # Done with a stick, and the stick left behind.
+			var dent := Color("b8946a")
+			var line := func(points: Array) -> void:
+				var widths := []
+				for p in points.size():
+					widths.append(0.017)
+				m.tube(points.map(func(p: Vector2) -> Vector3: return Vector3(p.x, 0.004, p.y)), widths, dent, 5, points.size() * 5)
+			line.call([Vector2(-0.38, 0.12), Vector2(-0.30, -0.06), Vector2(0.0, -0.14), Vector2(0.30, -0.06), Vector2(0.38, 0.12), Vector2(0.20, 0.24), Vector2(0.0, 0.27), Vector2(-0.20, 0.24), Vector2(-0.38, 0.12)])
+			for s: float in [-1.0, 1.0]:
+				line.call([Vector2(s * 0.09, 0.20), Vector2(s * 0.10, 0.10)])
+				m.ball(Vector3(s * 0.10, 0.006, 0.08), Vector3(0.032, 0.012, 0.032), dent.darkened(0.15), 9, 4)
+				line.call([Vector2(s * 0.36, 0.16), Vector2(s * 0.50, 0.24), Vector2(s * 0.44, 0.36), Vector2(s * 0.33, 0.33)])
+				for i in 2:
+					line.call([Vector2(s * (0.33 - i * 0.12), 0.20 + i * 0.05), Vector2(s * (0.36 - i * 0.12), 0.32 + i * 0.05), Vector2(s * (0.31 - i * 0.12), 0.40 + i * 0.04)])
+			line.call([Vector2(-0.13, -0.12), Vector2(-0.13, -0.29), Vector2(0.0, -0.40), Vector2(0.13, -0.29), Vector2(0.13, -0.12)])
+			line.call([Vector2(0.07, -0.35), Vector2(0.08, -0.45), Vector2(0.14, -0.49), Vector2(0.10, -0.55), Vector2(0.17, -0.59)])
+			m.stick(Vector3(0.42, 0.02, -0.40), Vector3(0.60, 0.035, -0.12), 0.013, wood, 6)
 
 
 static func _other(m: MeshKit, id: String) -> void:

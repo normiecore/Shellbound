@@ -13,6 +13,12 @@ func _initialize() -> void:
 	var sim := Sim.new(Content.new())
 	for key: String in Sayings.all():
 		var part := key.split(" ")
+		if part[0] in ["touch", "reply"]:  # Said without a usual line in front.
+			var turns := []
+			for i in Sayings.all()[key].size():
+				turns.append(Sayings.turn(sim, key))
+			check(turns == Sayings.all()[key] and Sayings.turn(sim, key) == turns[0], "%s takes turns" % key)
+			continue
 		var first: String = {"arrive": func() -> String: return words.arrive[part[1]], "back": func() -> String: return words.nipper.back[part[1]],
 			"guide": func() -> String: return words.guide[part[1]].say, "news": func() -> String: return words.nipper.news.hello,
 			"gift": func() -> String: return "%s eats the %s.", "rain": func() -> String: return words.rain}[part[0]].call()

@@ -650,4 +650,12 @@ func _choose_lamp(option: String) -> void:
 	game.sim.choose("c_lamp", option, game.clock.now())
 	game.shore.show_life(game.sim)
 	game.sound.play("grow")
-	game.hud.say("The lamp catches on the second try. The landing turns gold." if option == "lit" else "You leave it. Out in the channel, something blue comes and goes.", 5.0)
+	var bartle: PersonModel = game.shore.people.get("bartle")
+	if bartle:  # He looks round at it, whatever time it is.
+		var way: Vector3 = game.shore.lamp_position() - bartle.position
+		bartle.rotation.y = atan2(way.x, way.z)
+		bartle.look_at_point(game.shore.to_global(game.shore.lamp_position()), 6.0)
+		if option == "lit":
+			bartle.play("wave")
+	var by_day: bool = game.light_now() == "day"
+	game.hud.say(("The lamp catches on the second try. You can hardly see it in the sun, but Bartle can." if by_day else "The lamp catches on the second try. The landing turns gold.") if option == "lit" else "You leave it. Out in the channel, something blue comes and goes.", 5.0)
