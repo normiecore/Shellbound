@@ -1,6 +1,8 @@
 class_name Sound
 extends Node
 ## Sea, river, night insects, small noises and a little quiet music. Files come from tools/make_sounds.py.
+## Ask for anything by name: play("tap"), effect("clink", 1.2, 0.5), keep("fire", 0.6). A name with no file yet is
+## passed over in silence, so a moment can be written before its sound is made.
 
 const LOOPS := ["sea", "river", "night", "walking"]
 ## How often two of the same sound may play, in seconds.
@@ -19,9 +21,13 @@ var on := true:
 		on = value
 		AudioServer.set_bus_mute(0, not on)
 var others := false  ## Something else is playing on the phone, such as the news. Our music waits, and the sea goes on quietly.
+var resting := 0.0  ## 0 up and about, 1 settled down to rest: less music, a closer sea, nothing sudden.
+var rain := 0.0  ## How much rain there is to hear, 0 to 1.
+var wind := 0.0  ## How much wind there is to hear, 0 to 1.
 var _files := {}
 var _loops := {}
 var _want := {}
+var _kept := {}  ## When each lasting sound was last asked for.
 var _last := {}
 var _spare: Array[AudioStreamPlayer] = []
 var _light := "day"
@@ -49,6 +55,15 @@ func _ready() -> void:
 		_spare.append(p)
 
 
+func has(what: String) -> bool:
+	return _files.has(what)
+
+
+## Is there music just now? For whoever sways along.
+func tune_playing() -> bool:
+	return not _score.is_empty()
+
+
 func play(what: String) -> void:
 	if not _files.has(what) or _time - _last.get(what, -9.0) < GAP.get(what, 0.05):
 		return
@@ -57,8 +72,17 @@ func play(what: String) -> void:
 
 
 ## The same few recordings do for many things at different pitches.
-func effect(what: String, pitch: float, loud: float) -> void:
-	_start(what, pitch, loud)
+func effect(what: String, pitch := 1.0, loud := 1.0) -> void:
+	if _files.has(what):
+		_start(what, pitch, loud)
+
+
+## Something that goes on, such as a fire. Ask again every frame while it lasts: it fades by itself soon after the asking stops,
+## so it can never be left on.
+func keep(what: String, loud := 1.0) -> void:
+	if _loops.has(what):
+		_want[what] = loud
+		_kept[what] = _time
 
 
 func set_scene(place: String, light: String, walking: bool) -> void:
@@ -81,6 +105,9 @@ func shimmer(seconds: float) -> void:
 
 func _process(dt: float) -> void:
 	_time += dt
+	for file: String in _kept:
+		if _time - _kept[file] > 0.5:
+			_want[file] = 0.0
 	for file: String in LOOPS:
 		var p: AudioStreamPlayer = _loops[file]
 		p.volume_linear = move_toward(p.volume_linear, _want[file] * (0.0 if not on else 0.5 if others else 1.0), dt * 0.5)

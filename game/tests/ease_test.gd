@@ -224,7 +224,7 @@ func quiet() -> void:
 	phone.says.other_sound = true
 	phone.tell()
 	await wait(8.0)
-	check(main.sound._score.is_empty(), "our music waits while the phone plays something else")
+	check(not main.sound.tune_playing(), "our music waits while the phone plays something else")
 	phone.says.other_sound = false
 	phone.tell()
 
