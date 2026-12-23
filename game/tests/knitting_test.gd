@@ -297,16 +297,17 @@ func film_it() -> void:
 	main.hud.add_over(thumb)
 	film("film")
 	await wait(0.4)
-	await thumb_on(thumb, Vector2(205, 520), 3.4)
+	await thumb_on(thumb, Vector2(300, 690), 2.8)
 	await wait(0.35)
-	await thumb_on(thumb, on_screen(knit._balls[2].global_position), 3.3)
+	await thumb_on(thumb, on_screen(knit._balls[2].global_position), 2.5)
 	await wait(0.4)
 	knit.kept().erase("shown")
 	knit.kept().on = false
 	knit._put_on()
 	knit.kept().on = true
+	knit._new_rows = 1
 	await thumb_on(thumb, main.pastimes._button.position + main.pastimes._button.size * 0.5, 0.12)
-	await wait(8.6)
+	await wait(8.5)
 	cut()
 	thumb.queue_free()
 

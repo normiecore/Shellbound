@@ -369,6 +369,7 @@ func _off_or_on() -> void:
 		return
 	kept().on = not worn()
 	_put_on()
+	_new_rows = int(worn() and not kept().get("shown", false))  # It still wants its first look at itself.
 	sound("cloth", 0.5)
 	say("Off it comes. It's folded in the basket, for when there's a chill." if not worn() else "And back on.", 4.0, "Nipper")
 	game.sim.dirty = true
