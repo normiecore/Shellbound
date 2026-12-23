@@ -543,6 +543,8 @@ func _move_crab(dt: float) -> void:
 			crab.stare = 1.0
 			crab.look_at_point(view.global_position, 0.3)
 	crab.offer_at = ashore.claw_at() / CrabModel.SIZE
+	if pastimes.now and pastimes.now.has_method("pose_crab"):  # It may have something of its own to look at.
+		pastimes.now.pose_crab(crab)
 	crab.step(dt, pose[0], pose[1])
 	look.water.set_shader_parameter("feet", crab.feet())
 	look.water.set_shader_parameter("crab", Vector2(crab.position.x, crab.position.z))
