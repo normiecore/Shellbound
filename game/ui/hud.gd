@@ -23,10 +23,15 @@ var _said_left := 0.0
 var _who := Label.new()  ## Whose words those are, if they are somebody's.
 var dial := SkyDial.new()
 var _dial_on := false
-const COG := 40.0
-var cog := Control.new()  ## Settings, under the dial wherever the dial is.
+var note := GuideNote.new()  ## The sign beside the goal, and the cloth of other ideas under it.
+const COG := 44.0
+var cog := Control.new()  ## Settings, top right.
+var cog_wants := 0.0  ## Above 0 while Nipper is pointing it out.
+var _cog_turn := 0.0
 var _goal := Label.new()  ## The one thing worth doing now, small and out of the way.
 var _goal_want := ""
+var _goal_about := {}  ## The same as a row of the note: key, text, kind, have, need.
+var _goal_on := ""  ## What _goal is showing, with its count.
 var _goal_shift := 0.0
 var _foot := TextureRect.new()  ## A soft darkening low on the screen, under words.
 var _satchel_on := false
@@ -36,6 +41,7 @@ var _page: Control  ## The crab book, while it is open.
 var _catch := Control.new()  ## Takes touches while a sheet of words is open.
 var _outside := Callable()
 var _safe := Vector2.ZERO  ## Top and bottom space kept clear of the notch and home bar.
+var still := false  ## The player wants less movement, so cloths are simply there.
 var framing := false  ## A postcard is being made. Everything drawn over the world waits, and so do any words.
 var _fps := Label.new()  ## Shown in test versions only.
 
@@ -75,6 +81,8 @@ func _ready() -> void:
 	_goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_goal.modulate.a = 0.0
 	_root.add_child(_goal)
+	note.goal = _goal
+	_root.add_child(note)
 	dial.modulate.a = 0.0
 	_root.add_child(dial)
 	cog.size = Vector2.ONE * COG
@@ -131,7 +139,8 @@ func _layout() -> void:
 	cloth.size = Vector2(size.x, cloth.height() + _safe.y)
 	_fps.position = Vector2(12, size.y - _safe.y - 22)
 	dial.position = Vector2(size.x - SkyDial.SIZE - 14, _safe.x + 6)
-	cog.position = dial.position + Vector2((SkyDial.SIZE - COG) * 0.5, SkyDial.SIZE + 14)
+	cog.position = Vector2(size.x - COG - 14, _safe.x + 6)
+	note.top = _safe.x
 	_place_sheet()
 
 
@@ -152,23 +161,29 @@ func _process(dt: float) -> void:
 	var tall := 178.0 + high + (cloth.height() - 60) * cloth.out if _sheet == null else maxf(300.0, _sheet.size.y * _sheet.scale.y + _safe.y + 130.0)
 	_foot.position = Vector2(0, size.y - tall)
 	_foot.size = Vector2(size.x, tall)
-	_foot.modulate.a = move_toward(_foot.modulate.a, 1.0 if _sheet else _said.modulate.a, dt * 4.0)
+	_foot.modulate.a = move_toward(_foot.modulate.a, 1.0 if _sheet and not _sheet is SettingsFold else _said.modulate.a, dt * 4.0)
 	if _sheet:
 		_sheet.modulate.a = move_toward(_sheet.modulate.a, 1.0, dt * 4.0)
 	_bump = move_toward(_bump, 0.0, dt * 3.0)
-	dial.modulate.a = move_toward(dial.modulate.a, float(_dial_on and _sheet == null and not cloth.open), dt * 4.0)
-	cog.modulate.a = move_toward(cog.modulate.a, float(_dial_on and not is_open() and not cloth.open and not framing), dt * 4.0)
+	dial.modulate.a = move_toward(dial.modulate.a, float(_dial_on and framing and _sheet == null), dt * 4.0)
+	cog.modulate.a = move_toward(cog.modulate.a, float(_dial_on and (not is_open() or _sheet is SettingsFold) and not cloth.open and not framing), dt * 4.0)
+	_cog_turn = lerpf(_cog_turn, float(_sheet is SettingsFold), 1.0 - exp(-dt * 9.0))
 	if cog.modulate.a > 0.0:
 		cog.queue_redraw()
 	# The goal slips away when it changes, and the new one slides in.
-	var showing: bool = _goal_want != "" and _goal.text == _goal_want and _sheet == null and not cloth.open and not framing
+	var showing: bool = _goal_want != "" and _goal_on == _goal_want and _sheet == null and not cloth.open and not framing
 	_goal.modulate.a = move_toward(_goal.modulate.a, float(showing), dt * 3.5)
-	if _goal.modulate.a <= 0.0 and _goal.text != _goal_want:
-		_goal.text = _goal_want
+	if _goal.modulate.a <= 0.0 and _goal_on != _goal_want:
+		_goal_on = _goal_want
+		_goal.text = _goal_about.get("text", _goal_want)
+		note.shown = _goal_about if _goal_want != "" else {}
 		_goal_shift = 1.0
 	_goal_shift = lerpf(_goal_shift, 0.0, 1.0 - exp(-dt * 7.0))
-	_goal.size = Vector2(size.x - 116, 0)
-	_goal.position = Vector2(20 - 16.0 * _goal_shift, _safe.x + 16)
+	_goal.size = Vector2(note.room(size.x), 0)
+	_goal.position = Vector2(note.words_from() - 16.0 * _goal_shift, maxf(_safe.x + 2.0, note.middle().y - _goal.get_line_count() * _goal.get_line_height() * 0.5))
+	note.there = move_toward(note.there, float(_goal_want != "" and _sheet == null and not cloth.open and not framing), dt * 4.0)
+	note.step(dt, size.x, still)
+	_goal.self_modulate.a = note.line_shows()
 	_fps.modulate.a = 0.8 * (1.0 - cloth.out)  # Or it would lie over the names of things.
 	satchel.modulate.a = move_toward(satchel.modulate.a, float(_satchel_on and not cloth.open and _sheet == null and not framing), dt * 6.0)
 	var s := 1.0 + 0.22 * sin(_bump * PI) + (0.12 if eager else 0.0)
@@ -227,8 +242,8 @@ func show_labels(at: Dictionary) -> void:
 		var l: Label = _labels[text]
 		l.reset_size()
 		l.position = (at[text] - Vector2(l.size.x * 0.5, l.size.y)).clamp(Vector2(10, _safe.x + 40), limit - l.size - Vector2(10, 40))
-		if _goal.modulate.a > 0.1 and _goal_rect().intersects(l.get_rect()):  # Not across the line at the top.
-			l.position.y = _goal_rect().end.y + 4.0
+		if note.there > 0.1 and note.covers().intersects(l.get_rect()):  # Not across the line at the top.
+			l.position.y = note.covers().end.y + 4.0
 
 
 ## Which label is under a touch, or nothing.
@@ -257,8 +272,10 @@ func toast_text() -> String:
 
 
 ## The one thing worth doing now, at the top of the screen.
-func set_goal(text: String) -> void:
+## `about` is the same in parts, as a row of the note. The count is in the text too, after two spaces.
+func set_goal(text: String, about := {}) -> void:
 	_goal_want = text
+	_goal_about = about if not about.is_empty() else {"key": "", "text": text, "kind": "try", "have": 0, "need": 0}
 
 
 func goal_text() -> String:
@@ -266,11 +283,7 @@ func goal_text() -> String:
 
 
 func goal_has(at: Vector2) -> bool:
-	return _goal_want != "" and _goal.modulate.a > 0.4 and _goal_rect().grow(12).has_point(at)
-
-
-func _goal_rect() -> Rect2:
-	return Rect2(_goal.position, Vector2(minf(_goal.size.x, _goal.text.length() * 9.5 * Paper.text), _goal.size.y))
+	return note.at(at) != ""
 
 
 func show_dial(on: bool) -> void:
@@ -282,16 +295,19 @@ func dial_has(at: Vector2) -> bool:
 
 
 func cog_has(at: Vector2) -> bool:
-	return cog.modulate.a > 0.4 and Rect2(cog.position, cog.size).grow_individual(14, 5, 14, 14).has_point(at)
+	return cog.modulate.a > 0.4 and Rect2(cog.position, cog.size).grow_individual(10, 14, 14, 10).has_point(at)
 
 
 func _draw_cog() -> void:
 	var c := Vector2.ONE * COG * 0.5
+	cog.draw_set_transform(c, 0.0, Vector2.ONE * (1.0 + 0.09 * cog_wants * (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006))))
+	c = Vector2.ZERO
 	cog.draw_circle(c + Vector2(0, 2), COG * 0.5 + 1.0, Color(0.02, 0.06, 0.10, 0.28), true, -1.0, true)
 	cog.draw_circle(c, COG * 0.5, CREAM, true, -1.0, true)
 	cog.draw_circle(c, COG * 0.5 - 2.0, Cloth.DYE, true, -1.0, true)
 	if thumbs.get("settings"):
-		cog.draw_texture_rect(thumbs.settings, Rect2(c - Vector2.ONE * 19.0, Vector2.ONE * 38.0), false)
+		cog.draw_set_transform(Vector2.ONE * COG * 0.5, _cog_turn * TAU / 8.0)  # It turns as the cloth folds out.
+		cog.draw_texture_rect(thumbs.settings, Rect2(c - Vector2.ONE * 21.0, Vector2.ONE * 42.0), false)
 
 
 # --- The satchel ----------------------------------------------------------------------------------------------------
@@ -356,12 +372,13 @@ func close() -> void:
 
 
 ## Words low on the screen over a soft dark fade, with no box round them. Tapping elsewhere runs `outside`.
-func _open(parts: Array, outside := Callable()) -> void:
+func _open(parts: Array, outside := Callable(), sheet: VBoxContainer = null) -> void:
 	close()
-	_sheet = VBoxContainer.new()
-	_sheet.add_theme_constant_override("separation", 4)
-	_sheet.modulate.a = 0.0
-	_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sheet = sheet if sheet else VBoxContainer.new()
+	if sheet == null:
+		_sheet.add_theme_constant_override("separation", 4)
+		_sheet.modulate.a = 0.0
+		_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for part: Control in parts:
 		_sheet.add_child(part)
 	_outside = outside
@@ -375,6 +392,9 @@ func _place_sheet() -> void:
 	if _sheet == null:
 		return
 	var size := _root.get_viewport_rect().size
+	if _sheet is SettingsFold:
+		_place_fold(size)
+		return
 	var width := minf(size.x - 52.0, 440.0)
 	_sheet.custom_minimum_size.x = width
 	_sheet.reset_size()
@@ -382,6 +402,17 @@ func _place_sheet() -> void:
 	var fits := minf(1.0, minf((size.x - 24.0) / _sheet.size.x, (size.y - _safe.x - _safe.y - 40.0) / _sheet.size.y))
 	_sheet.scale = Vector2.ONE * fits
 	_sheet.position = Vector2((size.x - _sheet.size.x * fits) * 0.5, size.y - _sheet.size.y * fits - _safe.y - 14)
+
+
+## From under the cog downwards, made smaller only if large words wouldn't fit otherwise.
+func _place_fold(size: Vector2) -> void:
+	var pad := SettingsFold.PAD
+	_sheet.custom_minimum_size.x = minf(size.x - 20.0, SettingsFold.WIDE * minf(Paper.text, 1.2)) - pad * 2.0
+	_sheet.reset_size()
+	var from := cog.position.y + COG + 8.0
+	var fits := minf(1.0, minf((size.x - 20.0) / (_sheet.size.x + pad * 2.0), (size.y - _safe.y - from - 6.0) / (_sheet.size.y + pad * 2.0)))
+	_sheet.scale = Vector2.ONE * fits
+	_sheet.position = Vector2(size.x - 10.0 - (_sheet.size.x + pad) * fits, from + pad * fits)
 
 
 func _line(text: String, size := 21, color := CREAM) -> Label:
@@ -498,22 +529,37 @@ func open_naming(names: Array, chosen: Callable, asks := ["", "What will you cal
 		field, use, _answer("You choose", chosen.bind(names.pick_random()), 18)])
 
 
+## `options` says how everything stands, and `act` is told what was touched. "light:dusk" and so on choose a time of day.
 func open_settings(version: String, options: Dictionary, act: Callable) -> void:
 	var on := func(what: bool) -> String: return "on" if what else "off"
-	var rows := [_answer("Sound: " + on.call(options.sound), act.bind("sound")),
-		_answer("Music: " + on.call(options.get("music", true)), act.bind("music")),
-		_answer("Labels: " + on.call(options.labels), act.bind("labels")),
-		_answer("Ideas: " + on.call(options.ideas), act.bind("ideas")),
-		_answer("Text: " + ["normal", "larger", "largest"][Paper.nearest(options.text)], act.bind("text")),
-		_answer("Movement: " + ("less" if options.still else "full"), act.bind("still")),
-		_answer("Rename the crab", act.bind("name"))]
+	var fold := SettingsFold.new()
+	fold.still = still
+	fold.out = _sheet.out if _sheet is SettingsFold else 0.0  # Something on it was changed. It is out already.
+	fold.add_lights(func(light: String) -> void: act.call("light:" + light), _line("", 16, Cloth.SOFT))
+	fold.show_light(options.get("light", ""), options.get("light_says", ""), options.get("light_wants", 0.0))
+	fold.add_gap()
+	for row: Array in [["sound", "Sound: " + on.call(options.sound)], ["music", "Music: " + on.call(options.get("music", true))],
+			["labels", "Labels: " + on.call(options.labels)], ["ideas", "Ideas: " + on.call(options.ideas)],
+			["text", "Text: " + ["normal", "larger", "largest"][Paper.nearest(options.text)]], ["still", "Movement: " + ("less" if options.still else "full")]]:
+		fold.add_child(SettingsFold.Row.new(row[0], row[1], act.bind(row[0])))
+	fold.add_gap()
+	var links := [_answer("Rename the crab", act.bind("name"), 17)]
 	if options.get("homes", false):
-		rows.append(_answer("Homes", act.bind("homes")))
+		links.append(_answer("Homes", act.bind("homes"), 17))
 	if options.get("privacy", false):
-		rows.append(_answer("Privacy", act.bind("privacy")))
-	rows.append(_answer("Credits", act.bind("credits")))
-	rows.append(_answer("For testing", act.bind("testing")) if options.testing else _answer("Start again", act.bind("reset")))
-	_open([_side_by_side(rows, 2 if Paper.text < 1.3 else 1), _line(version, 14, Color(CREAM, 0.75))], close)
+		links.append(_answer("Privacy", act.bind("privacy"), 17))
+	links.append(_answer("Credits", act.bind("credits"), 17))
+	links.append(_answer("For testing", act.bind("testing"), 17) if options.testing else _answer("Start again", act.bind("reset"), 17))
+	for link: Button in links:
+		link.custom_minimum_size.y = 44
+	fold.add_child(_side_by_side(links, 2 if Paper.text < 1.3 else 1))
+	_open([_line(version, 13, Color(CREAM, 0.7))], close, fold)
+
+
+## The light has changed while Settings is out.
+func show_light(light: String, says: String) -> void:
+	if _sheet is SettingsFold:
+		_sheet.show_light(light, says)
 
 
 func open_testing(options: Dictionary, act: Callable) -> void:

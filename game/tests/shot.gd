@@ -79,7 +79,28 @@ func _set_up(main: Node, shot: String) -> void:
 			main.gauge.phone = {"heat": 1, "saving": false, "battery": 0.76, "charging": false, "model": "iPhone16,1", "system": "20.1"}
 			main._on_settings("runs")
 		return
+	if parts[0] == "note":  # The guide at the top left: "note_day", "note_open_day", "note_tucked_night", "note_more_day" for one that counts.
+		furnish(main)
+		main.home.refresh()
+		main.home.show_animals()
+		main.set_mode(main.Mode.HOME)
+		main.hud.note.tucked = "tucked" in parts
+		main.hud.note.open = false
+		await create_timer(2.5).timeout
+		main.hud.hush()
+		if "more" in parts:
+			main.nipper.choose(main.nipper.rows().filter(func(r: Dictionary) -> bool: return r.need > 0)[0].key)
+			main.hud.hush()
+			await create_timer(1.5).timeout
+		if "open" in parts:
+			main._touch_note("line")
+			if "early" in parts:
+				await create_timer(0.09).timeout
+		return
 	if parts[0] in ["settings", "credits"]:
+		if parts[0] == "settings":
+			furnish(main)
+			main.home.refresh()
 		main.open_settings()
 		if parts[0] == "credits":
 			var began := Time.get_ticks_msec()

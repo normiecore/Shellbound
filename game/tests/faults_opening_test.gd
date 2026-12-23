@@ -134,7 +134,7 @@ func case_nipper_waits_to_be_met() -> void:
 	await tap_at(main.hud.cog.get_global_rect().get_center())
 	await wait(4.0)
 	check(main.hud.is_open() and not sim.seen("nipper"), "Settings is open, and stays open")
-	await tap_at(Vector2(195, 100))
+	await tap_at(Vector2(40, 760))
 	await until(func() -> bool: return on_panel().contains("I'm Nipper"), "he comes once it is closed")
 	await end_talk("what he says")
 	await until(func() -> bool: return main.hud.goal_text() != "", "and there is something to do")
@@ -180,7 +180,7 @@ func case_tapping_on_does_not_choose_a_name() -> void:
 func case_nothing_over_the_first_scene() -> void:
 	await open_home(Homes.early())
 	await open_home()
-	check(main.hud.dial.modulate.a == 0.0 and main.hud.cog.modulate.a == 0.0, "the first scene is bare")
+	check(main.hud.dial.modulate.a == 0.0 and main.hud.cog.modulate.a == 0.0 and not main.hud.note.visible, "the first scene is bare")
 
 
 ## Putting something down in the first scene said "Touch it now to turn it", which does nothing there, and then never said so

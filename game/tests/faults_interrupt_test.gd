@@ -14,8 +14,9 @@ func garden_with(id: String, tile: Vector2i) -> Dictionary:
 	return state
 
 
-func tap_dial(finger := 0) -> void:
-	var at: Vector2 = main.hud.dial.get_global_rect().get_center()
+## The sign at the top left: it tucks the line beside it away, or brings it back.
+func tap_sign(finger := 0) -> void:
+	var at: Vector2 = main.hud.note.middle()
 	touch(at, true, finger)
 	await process_frame
 	touch(at, false, finger)
@@ -37,9 +38,9 @@ func case_put_away_with_fingers_down() -> void:
 	touch(Vector2(240, 420), true, 1)
 	await process_frame
 	await put_away()
-	var light: String = main.light_now()
-	await tap_dial()
-	check(main.light_now() != light, "a touch on the sun still turns the light")
+	var tucked: bool = main.hud.note.tucked
+	await tap_sign()
+	check(main.hud.note.tucked != tucked, "a touch on the sign still tucks the line away")
 	await wait(1.0)
 	touch(on_screen(main.home.things[90].global_position + Vector3(0, 0.25, 0)), true)
 	await until(func() -> bool: return main.hands.busy(), "holding the bench lifts it")
@@ -48,9 +49,9 @@ func case_put_away_with_fingers_down() -> void:
 	await put_away()
 	await wait(1.0)
 	check(not main.hands.busy() and Sim.tile_of(sim.by_uid(90)) == Vector2i(2, 4), "the bench is back where it stood")
-	light = main.light_now()
-	await tap_dial(1)
-	check(main.light_now() != light, "any finger will do")
+	tucked = main.hud.note.tucked
+	await tap_sign(1)
+	check(main.hud.note.tucked != tucked, "any finger will do")
 
 
 ## The crab used to go on wading in after everybody was home again, and stood on the beach with its claw out from then on.

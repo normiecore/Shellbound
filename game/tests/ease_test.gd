@@ -186,12 +186,9 @@ func pages() -> void:
 	await wait(1.0)
 	await tap_at(main.hud.cog.get_global_rect().get_center())
 	await until(func() -> bool: return button("Credits") != null, "the cog opens settings in one touch")
+	await fits("the fold at the largest size")
 	main.hud.close()
 	await wait(1.0)
-	var light: String = main.light_override
-	await tap_at(main.hud.dial.get_global_rect().get_center())
-	check(button("Credits") == null and main.light_override != light, "and the dial above it still turns the light")
-	main.light_override = light
 
 
 func movement() -> void:

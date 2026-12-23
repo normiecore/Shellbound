@@ -1,0 +1,36 @@
+class_name IdeaKinds
+extends RefCounted
+## What kind of thing each idea is, for the sign beside it: go somewhere, find, meet, make, grow, cook, an animal, a crab,
+## try something, or wait. A new idea belongs in here too. One that is missing gets the nearest sign, and a test says so.
+
+const OF := {
+	"go": ["ashore", "travel", "see", "show", "ride", "climb", "back", "pool", "pool_home", "new_beach", "berg", "ice", "gap"],
+	"find": ["gather", "extra", "more", "beach", "ring", "fern", "tide", "tide_home", "stones", "socks", "hook", "doorstep", "one_seed", "one_more"],
+	"meet": ["bartle", "lamp", "ines", "stone", "nell", "boat", "friends", "postcard", "hope_favour"],
+	"make": ["make", "make_new", "make_for", "pattern", "basket", "sew", "unpack", "terrace", "dresser", "hope_begin", "hope_build"],
+	"grow": ["plant", "pick", "pick_some", "water", "water_some", "garden"],
+	"cook": ["cook", "cook_new", "eat"],
+	"crab": ["give", "shell", "big_shell", "book"],
+	"try": ["look", "sky", "wear", "lift", "sock", "pair", "rest", "choose"],
+	"wait": ["wait"],
+}
+
+
+## The kind, or "" for an idea nobody has given one.
+static func known(id: String) -> String:
+	for kind: String in OF:
+		if id in OF[kind]:
+			return kind
+	if Guide.MET_AT.has(id):
+		return "animal"
+	if id.begins_with("hope_"):  # Any other is a crab to meet.
+		return "crab"
+	return "try" if id.begins_with("use_") else ""
+
+
+static func of(idea: Dictionary) -> String:
+	var kind := known(idea.get("id", ""))
+	if kind != "":
+		return kind
+	return {"satchel": "make", "beach": "go", "face": "go", "crab": "go", "pickup": "find", "secret": "find", "path": "go", "shell": "crab",
+		"bartle": "meet", "nell": "meet", "ines": "meet"}.get(idea.get("at", ""), "try")

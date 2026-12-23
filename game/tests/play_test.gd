@@ -84,15 +84,20 @@ func first_visit() -> void:
 	print("After visit 1: ", summary())
 
 
-## Every touch on the sun moves the light on, and four bring back the player's own time. Nipper gives an idea when touched.
+## The four times of day lie in Settings, one touch from the garden, and the world stays in view. Nipper gives an idea when touched.
 func light_dial() -> void:
 	var seen := {}
-	for i in 4:
-		await tap_at(main.hud.dial.get_global_rect().get_center())
+	await tap_at(main.hud.cog.get_global_rect().get_center())
+	await wait(1.0)
+	await picture("settings")
+	for light: String in SkyDial.LIGHTS:
+		await press(light)
 		await wait(2.8)
 		seen[main.light_now()] = true
-	check(seen.size() == 4, "the dial goes through all four times of day: %s" % [seen.keys()])
-	await tap_at(main.hud.dial.get_global_rect().get_center())
+		check(main.light_now() == light and main.hud.is_open(), "%s is one touch, and Settings stays out" % light)
+	check(seen.size() == 4, "all four times of day are there: %s" % [seen.keys()])
+	await tap_at(Vector2(40, 760))
+	check(not main.hud.is_open(), "a touch beside it folds it away")
 	await wait(0.5)
 	main.light_override = ""
 	main.hud.hush()

@@ -1,4 +1,6 @@
 {
+  "note": {"go": "Somewhere to go", "find": "Something to find", "meet": "People", "make": "Making", "grow": "The garden", "cook": "Food", "animal": "Animals", "crab": "Crabs", "try": "Something to try", "wait": "On its way", "tidy": "Tuck this away"},
+  "lights": {"dawn": "First light", "day": "Daytime", "dusk": "Evening", "night": "Night", "own": ", as where you are", "other": ". Only the light changes"},
  "crab_names": ["Biscuit", "Pebble", "Marlow", "Olive", "Barnaby", "Tuppence", "Mungo", "Clementine", "Harbour", "Tugboat", "Saltash", "Dumpling"],
  "captions": {
   "whale": "Something very big is singing, a long way up.",
@@ -93,7 +95,7 @@
   "gull": {"goal": "Give the gull somewhere to sit", "say": "Gulls like a post to sit on and some fruit to steal. We could manage both.", "stuck": "We were after that gull. {have} of {need} so far. It wants a perch and a fruiting plant."},
   "honeyeater": {"goal": "Bring the honeyeaters home", "say": "Those noisy birds only want flowers with nectar. Two of those, coast rosemary or banksia, and they'd come.", "stuck": "We were after the honeyeaters. {have} of {need} so far. They want two nectar plants, like coast rosemary."},
   "look": {"goal": "Drag to look around", "say": "Have a look round. Drag with one finger."},
-  "sky": {"goal": "Touch the sun, top right", "say": "Try the sun, up there. It changes the light to any time of day."},
+  "sky": {"goal": "Try another time of day", "say": "Touch the cog, top right. The four little suns and moons change the light."},
   "wear": {"goal": "Try something from the washing line", "say": "That washing's dry. Touch the {thing} and try it on."},
     "basket": {"goal": "Take the sewing basket out", "say": "There's an old sewing basket in your satchel. Shall we put it out?", "stuck": "The sewing basket's still in your satchel. Pull it up, and put it anywhere."},
     "sew": {"goal": "Sew something to wear", "say": "You've enough long grass to sew something. Touch the basket.", "stuck": "The sewing basket, here. Touch it and pick something bright."},
