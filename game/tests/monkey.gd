@@ -658,7 +658,10 @@ func come_back() -> void:
 					step = "the button that ends it"
 					await tap_at(main.pastimes._button.get_global_rect().get_center())
 				main.Mode.HOME:
-					if main.quiet.resting():
+					if main.hud.is_open():
+						step = "the home as it was"  # It says to touch it to come back.
+						await tap_at(Vector2(195, 420))
+					elif main.quiet.resting():
 						step = "a touch to wake"
 						await tap_at(Vector2(195, 420))
 					elif main.rooms.on():
