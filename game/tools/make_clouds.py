@@ -23,9 +23,10 @@ SHAPES = {
     "long_a": ("long", 93, 440, 3), "long_b": ("long", 102, 440, 3), "long_c": ("long", 117, 380, 3),
     "raft_a": ("raft", 121, 480, 78), "raft_b": ("raft", 138, 480, 78), "raft_c": ("raft", 143, 480, 78),
 }
-R = {"low": 850.0, "mid": 770.0, "high": 700.0, "bar": 830.0}
+# How far off each ring stands. Clouds that come with the weather stand a little behind, so that none cuts into another.
+R = {"low": 850.0, "mid": 770.0, "high": 700.0, "mid2": 805.0, "high2": 745.0, "bar": 830.0}
 # How fast each ring goes round, against the lowest. A ring keeps together, so its groups and gaps stay as they are laid out here.
-PACE = {"low": 1.0, "mid": 1.35, "high": 1.9, "bar": 0.0}
+PACE = {"low": 1.0, "mid": 1.35, "high": 1.9, "mid2": 1.35, "high2": 1.9, "bar": 0.0}
 # ring, shape (- in front: the other way round), degrees round, degrees up, degrees wide, cloudiness at which it begins to grow (0: always there), lean
 CLOUDS = [
     # Low over the sea, where the player looks from the shore: long ranges far off with nearer heaps and thin ones before them,
@@ -50,9 +51,9 @@ CLOUDS = [
     ("high", "raft_c", 40, 38.0, 32.0, 0, 9), ("high", "raft_a", 120, 56.0, 34.0, 0, -24), ("high", "-raft_c", 205, 44.0, 28.0, 0, -14),
     ("high", "raft_b", 290, 36.0, 30.0, 0, 6), ("high", "-raft_a", 335, 70.0, 30.0, 0, 40),
     # Grown from nothing when the weather turns.
-    ("mid", "-bank_b", 48, 11.0, 22.0, .15, 0), ("mid", "tower_b", 116, 14.0, 16.0, .35, 0), ("mid", "-bank_a", 180, 11.5, 23.0, .2, 0),
-    ("mid", "bank_a", 236, 18.0, 19.0, .4, 0), ("mid", "-bank_a", 291, 11.5, 21.0, .25, 0), ("mid", "-bank_b", 350, 12.0, 23.0, .3, 0),
-    ("high", "-raft_b", 80, 27.0, 34.0, .45, -5), ("high", "raft_a", 250, 54.0, 42.0, .5, 20), ("high", "-raft_a", 170, 30.0, 32.0, .35, 4),
+    ("mid2", "-bank_b", 48, 11.0, 22.0, .15, 0), ("mid2", "tower_b", 116, 14.0, 16.0, .35, 0), ("mid2", "-bank_a", 180, 11.5, 23.0, .2, 0),
+    ("mid2", "bank_a", 236, 18.0, 19.0, .4, 0), ("mid2", "-bank_a", 291, 11.5, 21.0, .25, 0), ("mid2", "-bank_b", 350, 12.0, 23.0, .3, 0),
+    ("high2", "-raft_b", 80, 42.0, 34.0, .45, -5), ("high2", "raft_a", 250, 54.0, 42.0, .5, 20), ("high2", "-raft_a", 170, 44.0, 32.0, .35, 4),
     # Long thin ones across the low sun, morning and evening. They go where it goes: degrees here are counted from its middle.
     ("bar", "long_b", 1.8, -1.5, 14.0, 0, 0), ("bar", "-long_c", -4.0, 1.7, 9.0, 0, 0),
 ]
