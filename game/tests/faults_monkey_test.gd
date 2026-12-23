@@ -70,6 +70,17 @@ func on_thing(uid: int) -> Vector2:
 	return on_screen(main.home.things[uid].global_position + Vector3(0, 0.25, 0))
 
 
+## Taps a thing where nothing else is in the way of it.
+func tap_thing(uid: int) -> void:
+	await wait(0.8)
+	var middle := on_thing(uid)
+	for by: Vector2 in [Vector2.ZERO, Vector2(0, 20), Vector2(0, -20), Vector2(20, 0), Vector2(-20, 0), Vector2(30, 20), Vector2(-30, 20), Vector2(0, 40)]:
+		if in_view(middle + by) and int(main.hands.thing_at(middle + by).get("uid", -1)) == uid and main.crabs._pal_at(middle + by) == null:
+			await tap_at(middle + by)
+			return
+	check(false, "the %s can be touched" % sim.by_uid(uid).id)
+
+
 ## The early home with one more thing in it, where there is room for it in plain view.
 func home_with(id: String) -> int:
 	var state := early()
@@ -95,8 +106,7 @@ func case_a_page_opened_on_the_way_to_the_basket_stays_alone() -> void:
 	for page: String in ["settings", "book", "postcard"]:
 		main.walker.enter(main.free_tile_near(Vector2i(4, 5)), main.home.tile_middle, main.open_at_home)
 		sim.mark_seen("made")
-		await bring(func() -> Vector2: return on_thing(uid))
-		await tap_at(on_thing(uid))
+		await tap_thing(uid)
 		if page == "settings":
 			await tap_at(main.hud.cog.get_global_rect().get_center())
 		else:
@@ -110,4 +120,27 @@ func case_a_page_opened_on_the_way_to_the_basket_stays_alone() -> void:
 		main.postcards.close()
 		main.crabs.close_book()
 		main.hud.close()
+		await wait(0.8)
+
+
+## Someone on the way to the hammock was asked when to get up in the middle of the crab book, or of a postcard. The words
+## lay across the page, and most of it could no longer be touched.
+func case_nobody_is_asked_anything_across_a_page() -> void:
+	var uid := await home_with("hammock")
+	for page: String in ["book", "postcard"]:
+		main.walker.enter(main.free_tile_near(Vector2i(5, 5)), main.home.tile_middle, main.open_at_home)
+		await tap_thing(uid)
+		check(main.walker.is_walking(), "on the way to the hammock")
+		if page == "book":
+			main.crabs.open_book()
+		else:
+			main.postcards.open()
+		await wait(5.0)
+		check(main.hud._sheet == null, "the %s is left alone: %s" % [page, on_panel() if main.hud._sheet else ""])
+		if page == "book":
+			main.crabs.close_book()
+			await until(func() -> bool: return button("Now") != null, "the question comes once the page is closed", 6.0)
+		main.postcards.close()
+		main.hud.close()
+		main.walker.stop()
 		await wait(0.8)

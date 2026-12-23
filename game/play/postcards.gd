@@ -44,6 +44,8 @@ func open() -> void:
 	game.hud.close()
 	game.hud.hush()
 	game.hands.cancel()
+	if game.walker.is_walking():  # Or they would get to wherever they were going and begin something in the picture.
+		game.walker.stop()
 	var words: Dictionary = game.words.postcards
 	_lines = _filled(words.world if game.shore == null else words.shore, {"crab": game.crab_name()})
 	page = _make(false)

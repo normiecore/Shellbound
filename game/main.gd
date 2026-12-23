@@ -368,7 +368,8 @@ func _process(dt: float) -> void:
 		together.away.step(dt)
 		return
 	_move_crab(dt)
-	walker.step(dt)
+	if not hud.is_covered():  # What they went to do must not begin under a page, or on top of it.
+		walker.step(dt)
 	ashore.step(dt)
 	travel.step(dt)
 	_aim_view(dt)
