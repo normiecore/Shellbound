@@ -87,7 +87,7 @@ func visit(who: String, host: String) -> void:
 ## Properly there: each sees the other, and the guest stands in the host's home.
 func is_at(who: String, host: String) -> bool:
 	return mode(who) == "VISITING" and together(who).party != null and together(who).party.host == host and company(host).people.has(who) \
-			and company(who).people.has(host) and away(who).sim.state.get("save_id", "") == "" and not together(who)._turning
+			and company(who).people.has(host) and away(who).sim.state.crab.name == "" and not together(who)._turning
 
 
 func at_home(who: String) -> bool:
