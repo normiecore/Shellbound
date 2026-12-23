@@ -182,10 +182,7 @@ func pose(action: String, seconds := 1.2, glance := Vector2.ZERO) -> void:
 	person._glance = glance
 	person._glance_t = 1e9
 	person._time = float(OS.get_environment("BREATH"))  # The same breath every time, however long loading took.
-	var glance := OS.get_environment("GLANCE").split_floats(",")  # The same for where it looks about: "0.7,-0.1" is as far as it goes.
 	for i in int(seconds / 0.05):
-		person._glance = Vector2(glance[0], glance[1]) if glance.size() == 2 else Vector2.ZERO
-		person._glance_t = 9.0
 		person.step(0.05, false)
 	person.force_update_transform()
 
