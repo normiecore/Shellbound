@@ -94,6 +94,7 @@ func _furnish(now: float) -> void:
 	Favours.ensure(self)
 	Folk.ensure(self)
 	Patterns.ensure(self)
+	Wildlife.ensure(self)
 	Colours.ensure(self)
 	Rooms.ensure(self)
 	Cups.ensure(self)
@@ -206,6 +207,7 @@ func _shift_pending(by: float) -> void:
 	Tales.shift(self, by)
 	Tides.shift(self, by)
 	Visits.shift(self, by)
+	Wildlife.shift(self, by)
 	crabs.shift(by)
 	_bring_back(state.last_seen_utc + by, by)
 

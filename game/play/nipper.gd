@@ -389,6 +389,10 @@ func later(text: String) -> void:
 	_queue.append(text)
 
 
+func has_something_to_say() -> bool:
+	return not _queue.is_empty()
+
+
 ## The same for what can wait, such as small news from home. It comes once he has said what is worth doing and it has been
 ## quiet for a while, so that coming back isn't one long talk.
 func sometime(text: String) -> void:

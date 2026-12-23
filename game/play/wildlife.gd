@@ -1,0 +1,385 @@
+class_name AnimalPlay
+extends Node
+## Meeting animals: who is put out where, what is said when one is first seen, and what comes of keeping still beside it.
+## Who comes is decided in core/wildlife.gd, and what they do by themselves is in world/critters.gd.
+## Nothing here ever asks for anything. An animal that isn't noticed is simply there.
+
+const PLACES := 60  ## Tiles are never further out to sea than this.
+
+const BETWEEN := 22.0  ## Seconds of quiet between two animals being introduced. It is a calm island.
+var game: Node
+var page: AnimalBook
+var ashore := {}  ## Shore to its Critters.
+var at_home: Critters
+var on_ice: Critters
+var going_by: GoingBy
+var _home: Home
+var _shown := {}  ## Critters to what they were laid out for.
+var _drawn := {}  ## Who is about, by place, visit and light, so that looking twice gives the same.
+var _still := 0.0  ## Seconds the player has not moved.
+var _was_at := Vector3.ZERO
+var _tile := Vector2i(-99, 0)
+var _glances := {}  ## Seconds that each of the regulars not met yet has been in view.
+var _hint := 0.0  ## Seconds until Nipper may mention somebody new.
+var _spoke := -99.0  ## When something was last said about an animal.
+
+
+func _init(main: Node) -> void:
+	game = main
+
+
+func build() -> void:
+	going_by = GoingBy.new(game)
+	add_child(going_by)
+
+
+## A new visit, or another home.
+func begin() -> void:
+	_drawn.clear()
+	_shown.clear()
+	for beach: Variant in ashore:
+		if is_instance_valid(ashore[beach]):
+			ashore[beach].queue_free()
+	ashore.clear()
+	if is_instance_valid(at_home):
+		at_home.queue_free()
+	at_home = null
+	_spoke = game.time() - BETWEEN + 8.0  # Nipper has the first word.
+	going_by.begin()
+
+
+func weather() -> String:
+	return game.weather.kind if "weather" in game and game.weather else "clear"
+
+
+func step(dt: float) -> void:
+	var person: Vector3 = game.person.global_position
+	_still = _still + dt if person.distance_to(_was_at) < 0.004 and not game.walker.is_walking() else 0.0
+	_was_at = person
+	_look_after_home(dt)
+	_look_after_shore(dt)
+	if not game.rooms.on():
+		going_by.step(dt)
+		_look_round(dt)
+
+
+## Those with a place of their own count as met too, once they have been seen from close by.
+func _look_round(dt: float) -> void:
+	var here := []
+	if game.shore:
+		for beach: Shore in game.shore.parts():
+			for id: String in beach.animals:
+				here.append([id, beach.animal_middle(id)])
+	elif game.mode == game.Mode.HOME:
+		for id: String in game.home.animals:
+			if game.home.animals[id].visible:
+				here.append([id, game.home.animal_middle(id)])
+	for each: Array in here:
+		if not Regulars.IDS.has(each[0]):
+			continue
+		var id: String = Regulars.IDS[each[0]]
+		if Wildlife.has_met(game.sim, id):
+			continue
+		var near: bool = (each[1] as Vector3).distance_to(game.person.global_position) < Regulars.NEAR and game.view.is_position_in_frustum(each[1])
+		if near and not game.shore:  # Whoever moved in at home was introduced by arriving.
+			Wildlife.meet(game.sim, id, 0, game.clock.now())
+			continue
+		_glances[id] = maxf(0.0, float(_glances.get(id, 0.0)) + (dt if near else -dt))
+		if _glances[id] > 1.4 and not saw(id, 0):
+			_glances[id] = 0.6
+
+
+# --- Ashore -------------------------------------------------------------------------------------------------------
+
+
+func _look_after_shore(dt: float) -> void:
+	var out: Shore = game.shore if game.shore else (game.ashore.land() if game.mode == game.Mode.MOVING and not game.together.away.on() else null)
+	if out == null:
+		if not ashore.is_empty():
+			for beach: Variant in ashore:
+				if is_instance_valid(ashore[beach]):
+					ashore[beach].queue_free()
+					_shown.erase(ashore[beach])
+			ashore.clear()
+		return
+	for beach: Shore in out.parts():
+		if not ashore.has(beach):
+			ashore[beach] = _settle_in(beach)
+	var part: Shore = game.ashore.part() if game.shore else out
+	_look_after_ice(out, dt)
+	for beach: Shore in ashore:
+		var c: Critters = ashore[beach]
+		_lay_out(beach, c)
+		c.visible = true
+		c.step(dt, _now(game.person.position if game.shore else Vector3(99, 0, 99)))
+	if game.shore and part:
+		_mention(ashore[part], dt)
+
+
+## Penguins ride in on an iceberg.
+func _look_after_ice(beach: Shore, dt: float) -> void:
+	if beach.berg == null:
+		if is_instance_valid(on_ice):
+			on_ice.queue_free()
+		on_ice = null
+		return
+	if not is_instance_valid(on_ice) or on_ice.get_parent() != beach:
+		on_ice = Critters.new()
+		beach.add_child(on_ice)
+		on_ice.apart = 2
+		on_ice.build(game.look, Iceberg.at, Iceberg.can_walk)
+		on_ice.noted = _noted
+		on_ice.befriended = _befriended
+		on_ice.called = _called
+	var light: String = game.light_now()
+	if not _shown.has(on_ice):
+		_shown[on_ice] = "ice"
+		on_ice.show_these(Wildlife.about(game.sim, "iceberg", light), hash(int(game.sim.state.visit.number)), Haunts.keep_off_ice(), Vector2i(-1, 13), light, func(id: String) -> bool: return Wildlife.is_friendly(game.sim, id))
+	on_ice.step(dt, _now(game.person.position if game.shore else Vector3(99, 0, 99)))
+
+
+func _settle_in(beach: Shore) -> Critters:
+	var c := Critters.new()
+	beach.add_child(c)
+	c.build(game.look, beach.at, beach.can_walk)
+	c.seats = Haunts.of(beach)
+	var wet := Haunts.water(beach)
+	c.set_water(wet[0], wet[1])
+	c.noted = _noted
+	c.befriended = _befriended
+	c.called = _called
+	return c
+
+
+## Puts out whoever is about, once for each visit and time of day. While somebody is there to see it, nobody comes or goes.
+func _lay_out(beach: Shore, c: Critters) -> void:
+	var light: String = game.light_now()
+	var key := "%s %d %s" % [beach.place, int(game.sim.state.visit.number), light]
+	if _shown.get(c, "") == key or _shown.has(c) and not (c.ones.is_empty() and c.all_here()) and game.shore and _in_sight(c):
+		return
+	var first := not _drawn.has(key)
+	if first:
+		_drawn[key] = Wildlife.about(game.sim, beach.place, light, weather(), c.seat_count())
+		Wildlife.landed(game.sim, _drawn[key])
+	_shown[c] = key
+	_hint = 24.0
+	c.show_these(_drawn[key], hash(key), Haunts.keep_off(beach, game), beach.spot("entry"), light, func(id: String) -> bool: return Wildlife.is_friendly(game.sim, id))
+
+
+func _in_sight(c: Critters) -> bool:
+	return c.ones.any(func(one: Critters.One) -> bool: return game.view.is_position_in_frustum(one.node.global_position) and one.node.global_position.distance_to(game.view.global_position) < 24.0)
+
+
+func _now(person: Vector3) -> Dictionary:
+	return {"person": person, "tile": game.walker.tile, "ahead": game.walker.way_ahead() if game.walker.is_walking() else {}, "still_for": _still, "camera": game.view}
+
+
+## Nipper has good eyes. Now and then, when somebody new is about and hasn't been noticed, he says so, once for each landing.
+func _mention(c: Critters, dt: float) -> void:
+	if _hint <= 0.0 or not game.ideas_on:
+		return
+	_hint -= dt
+	if _hint > 0.0 or game.time() - _spoke < BETWEEN:
+		return
+	for one in c.ones:
+		if not Wildlife.has_met(game.sim, one.id) and not one.noted:
+			var lines: Array = Wildlife._data.words.somebody
+			game.nipper.later(lines[hash(one.id) % lines.size()])
+			return
+
+
+## Who can be seen on this beach, or in the garden, for the giant crab to look at.
+func in_sight() -> Array:
+	var groups: Array = ashore.values() if game.shore else [at_home]
+	var out := []
+	for c: Variant in groups:
+		if is_instance_valid(c) and c.is_visible_in_tree():
+			out.append_array(c.ones.map(func(one: Critters.One) -> Node3D: return one.node))
+	return out
+
+
+# --- At home ------------------------------------------------------------------------------------------------------
+
+
+func _look_after_home(dt: float) -> void:
+	if _home != game.home or not is_instance_valid(at_home):
+		if is_instance_valid(at_home):
+			at_home.queue_free()
+		_home = game.home
+		at_home = Critters.new()
+		_home.add_child(at_home)
+		at_home.build(game.look, _home.tile_middle, game.open_at_home)
+		at_home.noted = _noted
+		at_home.befriended = _befriended
+		at_home.called = _called
+	at_home.visible = game.shore == null and not game.rooms.on()
+	if game.shore or game.rooms.on() or game.mode in [game.Mode.WAKING, game.Mode.NAMING, game.Mode.LOADING] or not game.sim.seen("water"):
+		return
+	var light: String = game.light_now()
+	var key := "home %d %s" % [int(game.sim.state.visit.number), light]
+	if _shown.get(at_home, "") != key:
+		at_home.seats = Haunts.home_seats(_home, game.sim)
+		if not _drawn.has(key):
+			_drawn[key] = [] if game.sim.is_first_visit() else Wildlife.about(game.sim, "home", light, weather(), at_home.seat_count(), -1, _grows)
+		_shown[at_home] = key
+		var list: Array = _drawn[key]
+		at_home.show_these(list, hash(key), {}, Vector2i(2, 5), light, func(id: String) -> bool: return Wildlife.is_friendly(game.sim, id))
+	at_home.step(dt, _now(game.person.position))
+
+
+## Whether something grows or stands in the garden: a plant's name, or a thing's name or one of its tags.
+func _grows(what: String) -> bool:
+	var state: Dictionary = game.sim.state.home
+	return state.plants.any(func(p: Dictionary) -> bool: return p.id == what and int(p.stage) >= 2) \
+			or state.items.any(func(i: Dictionary) -> bool: return i.id == what or what in game.content.objects.get(i.id, {}).get("tags", []))
+
+
+# --- What comes of it ---------------------------------------------------------------------------------------------
+
+
+## Whether there is room for a line of words just now.
+func _quiet_enough() -> bool:
+	return game.hud.toast_text() == "" and not game.hud.is_open() and not game.postcards.is_open() and game.time() - _spoke > BETWEEN \
+			and not game.nipper.has_something_to_say()
+
+
+## It has been seen properly. Returns false if this is a bad moment for it to count.
+func _noted(one: Critters.One) -> bool:
+	return saw(one.id, one.kind)
+
+
+func saw(id: String, kind: int) -> bool:
+	var sim: Sim = game.sim
+	var fresh := not Wildlife.has_met(sim, id)
+	var new_kind := not Wildlife.kinds_met(sim, id).has(Wildlife.kind_id(id, kind))
+	if (fresh or new_kind) and not _quiet_enough():
+		return false
+	Wildlife.meet(sim, id, kind, game.clock.now())
+	var a: Dictionary = Wildlife.all()[id]
+	if fresh:
+		game.hud.say(Wildlife.line(sim, id), 5.0)
+		game.sound.play("arrive")
+		game.hud.bump()
+		game.save()
+	elif new_kind:
+		game.hud.say((Wildlife._data.words.another as String).format({"name": (a.name as String).to_lower(), "kind": (a.kinds[kind].name as String).to_lower()}), 4.0)
+		game.sound.play("chirp")
+		game.hud.bump()
+	else:
+		return true
+	_spoke = game.time()
+	return true
+
+
+## It came close, or did its small thing for somebody it trusts.
+func _befriended(one: Critters.One) -> void:
+	_call(one.id, 0.8)
+	if not Wildlife.is_friendly(game.sim, one.id) and _quiet_enough():
+		Wildlife.befriend(game.sim, one.id, game.clock.now())
+		if not Wildlife.has_met(game.sim, one.id):
+			Wildlife.meet(game.sim, one.id, one.kind, game.clock.now())
+		game.hud.say(Wildlife.all()[one.id].gentle, 5.5)
+		game.sound.shimmer(2.0)
+		game.hud.bump()
+		_spoke = game.time()
+		game.save()
+
+
+func _called(one: Critters.One) -> void:
+	if one.node.global_position.distance_to(game.person.global_position) < 14.0:
+		_call(one.id, 0.6)
+
+
+func _call(id: String, loud: float) -> void:
+	if game.sound.has_method("creature"):
+		game.sound.creature(id, loud)
+
+
+## A call from some way off, fainter the further it is.
+func call_from(id: String, at: Vector3, loud: float) -> void:
+	_call(id, loud * clampf(1.3 - at.distance_to(game.view.global_position) / 70.0, 0.25, 1.0))
+
+
+# --- Touches ------------------------------------------------------------------------------------------------------
+
+
+func tap_ashore(at: Vector2, most := INF) -> bool:
+	for where: Critters in ashore.values() + ([on_ice] if is_instance_valid(on_ice) else []):
+		var one: Critters.One = where.nearest(game.screen_gap.bind(at), minf(most, game.REACH * 1.1))
+		if one:
+			_touch(one, where)
+			return true
+	return most > game.REACH * 1.1 and going_by.tap(at)
+
+
+## `most` is how near the touch must be: nearer to the animal than to whatever stands beside it.
+func tap_home(at: Vector2, most: float) -> bool:
+	if at_home == null or not at_home.visible:
+		return false
+	var one := at_home.nearest(game.screen_gap.bind(at), most)
+	if one:
+		_touch(one, at_home)
+		return true
+	return going_by.tap(at)
+
+
+## A line about it, for whoever touches one.
+func tell(id: String, kind: int) -> void:
+	Wildlife.meet(game.sim, id, kind, game.clock.now())
+	game.hud.say(Wildlife.line(game.sim, id), 4.5)
+	game.sound.play("chirp")
+	_call(id, 0.7)
+	_spoke = game.time()
+
+
+## One of the regulars was touched. What is said about it is up to whoever noticed the touch.
+func touched(called: String) -> void:
+	if Regulars.IDS.has(called):
+		Wildlife.meet(game.sim, Regulars.IDS[called], 0, game.clock.now())
+		_call(Regulars.IDS[called], 0.7)
+
+
+## Says something about it, and strolls over if it is a way off. Never right up to it: that is for the animal to decide.
+func _touch(one: Critters.One, where: Critters) -> void:
+	one.noted = true
+	tell(one.id, one.kind)
+	var person: Vector3 = game.person.position
+	var there := one.node.position
+	var gap := Vector2(there.x - person.x, there.z - person.z).length()
+	if gap < 3.2 or one.spot == "air":
+		return
+	var best := Vector2i(-99, 0)
+	var least := INF
+	var middle: Vector2i = Shore.tile_under(there.x, there.z) if game.shore else game.walker.tile
+	for x in range(-4, 5):
+		for y in range(-4, 5):
+			var t: Vector2i = middle + Vector2i(x, y)
+			var p: Vector3 = (game.shore as Shore).at(t) if game.shore else _home.tile_middle(t)
+			var off := Vector2(p.x - there.x, p.z - there.z).length()
+			if off < 1.8 or off > 3.4 or not (game.shore.can_walk(t) if game.shore else game.open_at_home(t)):
+				continue
+			var cost := off + 0.5 * Vector2(p.x - person.x, p.z - person.z).length()
+			if cost < least:
+				least = cost
+				best = t
+	if best.x > -90:
+		game.walker.go([best] as Array[Vector2i], false, func() -> void:
+			if is_instance_valid(one.node):
+				var to: Vector3 = one.node.position - game.person.position
+				game.person.rotation.y = atan2(to.x, to.z))
+
+
+# --- The book -----------------------------------------------------------------------------------------------------
+
+
+func open_page() -> void:
+	game.hud.close()
+	game.sound.effect("page", 1.0, 0.8)
+	page = AnimalBook.new(game.crabs, game.hud._safe)
+	game.crabs.book = page
+	game.hud.show_page(page)
+
+
+## Something of the sea or sky goes by. See GoingBy.
+func passing(kind := "") -> bool:
+	return going_by.pass_by(kind)
