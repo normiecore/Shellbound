@@ -243,8 +243,71 @@ func mend() -> void:
 	await picture("second")
 
 
+## The last three pieces of a plate, by somebody's thumb.
 func short_film() -> void:
-	pass
+	light(OS.get_environment("LIGHT") if OS.has_environment("LIGHT") else "day")
+	m.kept().told = true
+	m.kept().plates = ["crab_tree", "octopus_tea", "own_crab", "gulls_teapot", "heron"]
+	m.kept().open = true
+	m.kept().at = []
+	main.pastimes.begin()
+	await wait(0.5)
+	await sit()
+	var last: Array = m._order.slice(-3)
+	m.kept().at = range(m._pieces.size()).map(func(i: int) -> Variant: return [m._goal[i].x, m._goal[i].z] if i in last else null)
+	m.kept().order = last
+	main.pastimes.leave()
+	main.pastimes.begin()
+	await wait(0.3)
+	m.start()
+	await wait(4.0)
+	var layer := CanvasLayer.new()
+	layer.layer = 90
+	root.add_child(layer)
+	layer.add_child(thumb)
+	thumb.draw.connect(func() -> void:
+		thumb.draw_circle(Vector2(0, 9), 25, Color(0.95, 0.78, 0.64, 0.55), true, -1.0, true)
+		thumb.draw_circle(Vector2(0, 9), 25, Color(0.45, 0.28, 0.20, 0.75), false, 2.0, true))
+	thumb.position = Vector2(300, 860)
+	film("mending")
+	await wait(0.3)
+	for i: int in last:
+		await reach(screen_of(i), 0.45)
+		var from := screen_of(i)
+		var to := screen_of(i, true) + Vector2(0, m.ABOVE)
+		var side := (to - from).orthogonal() * 0.10
+		touch(from, true)
+		await wait(0.12)
+		var t := 0.0
+		var at := from
+		while t < 1.05:
+			t += root.get_process_delta_time()
+			var k := smoothstep(0.0, 1.0, t / 1.05)
+			var next := from.lerp(to, k) + side * sin(k * PI)
+			slide_to(next, at)
+			at = next
+			thumb.position = at
+			await process_frame
+		touch(at, false)
+		await wait(0.25)
+	reach(Vector2(330, 880), 0.7)
+	await until(func() -> bool: return m.now == m.Now.COMING, "it goes into the rack")
+	await wait(0.6)
+	cut()
+	thumb.visible = false
+
+
+var thumb := Node2D.new()
+
+
+## The thumb goes over to somewhere, off the glass.
+func reach(to: Vector2, seconds: float) -> void:
+	var from := thumb.position
+	var t := 0.0
+	while t < seconds:
+		t += root.get_process_delta_time()
+		thumb.position = from.lerp(to, smoothstep(0.0, 1.0, t / seconds))
+		await process_frame
 
 
 func at_light(which: String) -> void:
