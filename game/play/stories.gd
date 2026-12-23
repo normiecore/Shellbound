@@ -243,7 +243,7 @@ func _ring_stone(id: String, shore: Shore) -> void:
 	game.shake(1.6)
 	game.sound.play("rumble")
 	var slab: Node3D = shore.extras.slab
-	create_tween().tween_property(slab, "position:z", slab.position.z + 1.62, 1.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	create_tween().tween_property(slab, "position:z", shore.at(shore.spot("marks")).z + 1.62, 1.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	await _wait(1.8)
 	if game.shore == shore:
 		game.ashore._found("s_marks", shore)

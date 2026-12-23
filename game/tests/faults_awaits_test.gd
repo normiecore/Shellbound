@@ -245,3 +245,20 @@ func case_one_peg_after_another() -> void:
 	main.uses.touch(line, peg.call(1))
 	await wait(2.0)
 	check(Wardrobe.on_line(sim, int(line.uid)).keys() == [1], "it hangs from the peg touched last: %s" % [Wardrobe.on_line(sim, int(line.uid)).keys()])
+
+
+## Ringing the right stone twice slid the slab twice as far, on through the wall of the cave.
+func case_ringing_the_right_stone_twice() -> void:
+	var there := garden([])
+	there.crab.place = "sounding_caves"
+	there.crab.next_place = sim.content.neighbours("sounding_caves")[0]
+	await open_home(there)
+	await go_ashore()
+	var was: float = main.shore.extras.slab.position.z
+	main.stories.go_to(Headland.HUM)
+	await until(func() -> bool: return main.person.action == "pat", "ringing the stone")
+	await wait(0.6)
+	main.stories.go_to(Headland.HUM)
+	await wait(4.0)
+	check("s_marks" in sim.state.secrets and is_equal_approx(main.shore.extras.slab.position.z - was, 1.62), "the slab stands open: %s" % (main.shore.extras.slab.position.z - was))
+	await end_talk("the story of the marks")
