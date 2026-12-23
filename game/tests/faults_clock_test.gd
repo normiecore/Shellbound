@@ -43,3 +43,54 @@ func case_a_find_stays_put_when_the_clock_is_put_right() -> void:
 		await clock_moves(-0.3)
 		check(main.tides._find_tile == at, "it stays at %s" % at)
 	await go_home()
+
+
+## A home begun while the clock was half a year ahead got no whale and no iceberg until the real date caught up.
+func case_a_home_begun_with_the_clock_ahead() -> void:
+	await open_home()
+	await clock_moves(-200.0 * DAY)
+	var age: float = main.clock.now() - sim.state.created_utc
+	check(age >= 0.0 and age < 60.0, "it is as old as it was, not %d days" % (age / DAY))
+
+
+## Places visited while the clock was ahead counted as just left until that date, so the crab ignored any wish to go there.
+func case_the_crab_still_listens_after_the_clock_was_ahead() -> void:
+	var state := Homes.full(sim.content)
+	var now := GameClock.time()
+	var next: Array = sim.content.neighbours(state.crab.place)
+	state.crab.favourite_area = "none"
+	for place: String in sim.content.places:
+		state.crab.last_visit_utc[place] = now - 9.0 * DAY
+		state.crab.whims[place] = 0.0
+	state.crab.last_visit_utc[next[0]] = now - 220.0 * DAY  # The only one from before the clock was changed.
+	state.crab.next_place = next[0]
+	state.last_seen_utc = now - 60.0
+	await open_home(state)
+	await clock_moves(-200.0 * DAY)
+	check(sim.nudge(next[1], main.clock.now()).listened, "it goes where the player would like")
+	for place: String in next:
+		check(sim.state.crab.last_visit_utc[place] <= main.clock.now(), "it has been to %s already" % place)
+
+
+## A home saved by an earlier build with the clock ahead already has such dates in it.
+func case_a_home_that_still_has_days_to_come_in_it() -> void:
+	var state := Homes.full(sim.content)
+	state.created_utc = GameClock.time() + 100.0 * DAY
+	state.crab.last_visit_utc.long_sand = GameClock.time() + 90.0 * DAY
+	await open_home(state)
+	check(sim.state.created_utc <= main.clock.now() and sim.state.crab.last_visit_utc.long_sand <= main.clock.now(), "they are behind us now")
+
+
+## A flat phone wakes up decades ago. Every date in the tide book went back with it, for good: "Came on 3 December 2026 and
+## once more, on 14 November 2001."
+func case_the_tide_book_keeps_its_dates() -> void:
+	var state := Homes.full(sim.content)
+	state.last_seen_utc = GameClock.time() - 60.0
+	await open_home(state)
+	var tides: Dictionary = sim.state.tides.last_utc.duplicate()
+	var begun: float = sim.state.created_utc
+	for away: float in [main.clock.now() - 1.003e9, 10.0 * DAY]:
+		await clock_moves(-away)
+		await clock_moves(away)
+		check(sim.state.tides.last_utc == tides, "the days things came are the same")
+		check(sim.state.created_utc == begun, "and the day the home was begun")

@@ -12,6 +12,7 @@ const DAY := 86400.0
 const VISIT_GAP := 2.0 * HOUR  ## Away for longer than this and coming back counts as a new visit.
 ## What is already in a new home: [thing, tile across, tile towards the face].
 const LEFT_BEHIND := [["tarp_shelter", 0, 0], ["washing_line", 3, 0], ["rug", 3, 2], ["lantern", 5, 2]]
+const NO_GAME_BEFORE := 1767225600.0  ## The start of 2026. A clock that says less is a flat phone's that has yet to find the time.
 const STAND_UP := 60.0  ## The crab stands this long before it goes, so there is time to step off.
 
 var content: Content
@@ -120,6 +121,7 @@ func resume(saved: Dictionary, now: float) -> void:
 		state.visit = {"started_utc": now, "number": int(state.get("visit", {}).get("number", 0)) + 1,
 			"creature_stepped": false}
 		_snapshot(now)
+	_bring_back(now)  # A home from before this was done may still hold such dates.
 	_advance_crab(now, true)
 	Berg.step(self, now, int(state.visit.number) != number)
 	_advance_plants(now)
@@ -169,6 +171,23 @@ func _shift_pending(by: float) -> void:
 	Tides.shift(self, by)
 	Visits.shift(self, by)
 	crabs.shift(by)
+	_bring_back(state.last_seen_utc + by, by)
+
+
+## What happened while the clock was ahead comes back with it, or whatever comes some days after would wait for that date.
+## What happened before that keeps its own date, and so does everything while a flat phone has the time quite wrong.
+func _bring_back(now: float, by := 0.0) -> void:
+	if now < NO_GAME_BEFORE:
+		return
+	if state.created_utc > now:
+		state.created_utc = minf(state.created_utc + by, now)
+	for dates: Dictionary in [state.crab.last_visit_utc, Tides.of(self).seen_utc, Tides.of(self).last_utc]:
+		for id: String in dates:
+			if dates[id] > now:
+				dates[id] = minf(dates[id] + by, now)
+	for shot: Dictionary in state.home_snapshots:
+		if shot.t > now:
+			shot.t = minf(shot.t + by, now)
 
 
 func seen(step: String) -> bool:
@@ -209,7 +228,7 @@ func _score(place: String, now: float) -> float:
 	var points: Dictionary = content.rules.crab_choice_points
 	var score: float = crab.whims.get(place, 0.0) + points.each_nudge * crab.nudges.get(place, 0)
 	if crab.last_visit_utc.has(place):
-		score += minf(points.days_cap, (now - crab.last_visit_utc[place]) / DAY) * points.per_day_since_last_there
+		score += clampf((now - crab.last_visit_utc[place]) / DAY, 0.0, points.days_cap) * points.per_day_since_last_there
 	else:
 		score += points.days_cap + points.never_visited
 	if content.places[place].area == crab.favourite_area:
