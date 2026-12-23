@@ -86,7 +86,7 @@ func step(dt: float) -> void:
 	body.ground.visible = not riding and not game.travel.seated and nipper._hop >= 1.0
 	var calm: bool = nipper._calm > 0.0 and nipper._queue.is_empty()
 	if habit != "":
-		_go_on(dt, calm)
+		_go_on(dt)
 	elif calm and not riding and not body.asleep and not body.is_occupied() and nipper._path.is_empty() and nipper._hop >= 1.0 and nipper._calling <= 0.0:
 		_next -= dt
 		if _next <= 0.0:
@@ -315,8 +315,8 @@ func _begin(what: String) -> bool:
 	return true
 
 
-func _go_on(dt: float, calm: bool) -> void:
-	if not calm and habit not in ["nap", "with_you"]:
+func _go_on(dt: float) -> void:
+	if nipper._wanted and habit not in ["nap", "with_you"]:
 		stop()
 		return
 	var there := nipper._path.is_empty() and nipper._hop >= 1.0

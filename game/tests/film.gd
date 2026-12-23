@@ -348,3 +348,4 @@ func habit() -> void:
 		"asleep": main.nipper.asleep = true
 		_: print("%s: %s" % [what, main.nipper.life._begin(what)])
 	await wait(float(OS.get_environment("FOR")))
+	print("%s: %s %s %s at %.2v, sit %.2v" % [what, main.nipper.life.habit, main.nipper._path, main.nipper._tile, main.nipper.body.position, main.nipper.life._sit])

@@ -54,6 +54,7 @@ var _so_far := 0  ## A fingerprint of everything the player can change, to tell 
 var _looked_in := 0  ## How often he has looked in since then.
 var _pointed := 0  ## How often he has pointed out something to find in this visit.
 var _calling := 0.0  ## Seconds left of waving the player over.
+var _wanted := false  ## Something is going on that is more important than a habit of his. News in passing is not.
 var _hush := 0.0  ## Seconds since anyone said anything.
 var _chatted := {}
 var _visit := 0  ## The visit he has said hello for.
@@ -181,9 +182,10 @@ func step(dt: float) -> void:
 		_think = 0.4
 		_rethink()
 	_since += dt
-	var busy: bool = game.hud.toast_text() != "" or game.hud.is_open() or game.hud.cloth.open or game.hands.busy() or game.travel.busy \
-			or game.chores.busy() or game.crabs.busy() or _quiet > 0.0 \
+	var doing: bool = game.hud.cloth.open or game.hands.busy() or game.travel.busy or game.chores.busy() or game.crabs.busy() or _quiet > 0.0 \
 			or game.mode in [game.Mode.MOVING, game.Mode.LOOKING] or game._whale_t >= 0.0 or game.person.action in ["water", "pick", "dig"]
+	_wanted = doing or not _queue.is_empty()
+	var busy: bool = doing or game.hud.toast_text() != "" or game.hud.is_open()
 	_calm = 0.0 if busy else _calm + dt
 	_hush = 0.0 if game.hud.toast_text() != "" else _hush + dt
 	_calling -= dt
