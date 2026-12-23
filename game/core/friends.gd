@@ -108,6 +108,7 @@ static func for_friends(state: Dictionary) -> Dictionary:
 	out.save_id = ""
 	out.erase("options")
 	out.erase("friends")
+	out.erase("colours")
 	out.bag = {"materials": {"driftwood": 0, "stone": 0, "fibre": 0}, "seeds": {}, "gifts": {}, "keepsakes": [], "stored_items": [], "material_sources": {}, "seed_sources": {}}
 	out.erase("crabs")  # Those that are out are told of one by one, without their names.
 	if out.has("wardrobe"):
