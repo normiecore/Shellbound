@@ -208,6 +208,9 @@ func _play(who: String, lines: Array, done: Callable) -> void:
 		if _speaker(who, line) != speaker:
 			break
 		group.append(_fill(line.substr(_mark(line).length())))
+	var talks: PersonModel = seated.get(speaker, _caller if speaker != "" and speaker == _caller_who else (game.shore.people.get(speaker) if game.shore else null))
+	if is_instance_valid(talks):
+		talks.talking = 2.6
 	var called := "" if speaker == "" else ("Nipper" if speaker == "nipper" else Folk.name_of(speaker, game.sim))
 	game.hud.open_talk(called, group, _play.bind(who, lines.slice(group.size()), done))
 

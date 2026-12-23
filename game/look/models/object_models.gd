@@ -33,6 +33,14 @@ static func seat(id: String) -> Array:
 	return SEATS[id] if SEATS.has(id) else (BuildModels.SEATS[id] if BuildModels.SEATS.has(id) else SharedModels.SEATS[id])
 
 
+## Whether a seat has something overhead, close to a hat. People sit still there, see PersonModel.low_roof.
+static func roofed(id: String) -> bool:
+	if not is_seat(id):
+		return false
+	var one := seat(id)
+	return one[2] != "lie" and whole(id).get_aabb().end.y > (one[0] as Vector3).y + 1.2
+
+
 ## Every place somebody can take on a thing, for when there is company. Someone alone sits in the middle.
 static func seats(id: String) -> Array:
 	var later: Variant = FurnitureModels.fact("SEATS", id)

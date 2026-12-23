@@ -131,7 +131,7 @@ static func is_told(sim: Sim, id: String) -> bool:
 	return of(sim).told.has(id)
 
 
-## Gives the player one thing: {"keepsake"}, {"garment"}, {"thing"} to put out at home, {"seed"} or {"dish"}. A {"pattern"} needs
+## Gives the player one thing: {"keepsake"}, {"garment"}, {"thing"} to put out at home, {"seed"}, {"dish"} or {"cup"}. A {"pattern"} needs
 ## no giving, because what can be made says itself which favour it waits for. Returns what was really handed over.
 static func hand_over(sim: Sim, gives: Dictionary, from: String, now: float) -> Dictionary:
 	var out := {}
@@ -157,9 +157,21 @@ static func hand_over(sim: Sim, gives: Dictionary, from: String, now: float) -> 
 				sim.state.bag.seed_sources[id] = sim.here()
 			"dish":
 				Kitchen.give_bowl(sim, id)
+			"cup":  # Straight onto the dresser at home, with a plan of the home as it stands today.
+				Then.keep(sim, now)
+				if not Cups.give(sim, id, now):
+					continue
 		out[kind] = id
 	sim.dirty = true
 	return out
+
+
+## Cups that somebody gave back before this version of the game had any to give. Once at the start of a visit.
+static func new_visit(sim: Sim) -> void:
+	for id: String in of(sim).told:
+		var cup: String = Folk.moments().get(id, {}).get("gives", {}).get("cup", "")
+		if cup != "":
+			Cups.give(sim, cup, float(of(sim).told[id]))
 
 
 static func shift(sim: Sim, by: float) -> void:

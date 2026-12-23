@@ -14,6 +14,7 @@ var content := Content.new()
 func _initialize() -> void:
 	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
 	test_data()
+	test_cups()
 	test_first_words()
 	test_favour()
 	test_parcel()
@@ -129,10 +130,31 @@ func test_data() -> void:
 		check(line.length() <= 112 and not "—" in line and line.strip_edges() == line, "fits: %s" % line)
 	for given: Dictionary in folk.moments.map(func(m: Dictionary) -> Dictionary: return m.get("gives", {})) + folk.rides.map(func(r: Dictionary) -> Dictionary: return r.get("gives", {})) + Favours.all().values().map(func(f: Dictionary) -> Dictionary: return f.gives):
 		for kind: String in given:
-			var there: Dictionary = {"garment": Wardrobe.garments(), "dish": Kitchen.dishes(), "seed": content.plants}.get(kind, {given[kind]: true})
+			var there: Dictionary = {"garment": Wardrobe.garments(), "dish": Kitchen.dishes(), "seed": content.plants, "cup": Cups.all()}.get(kind, {given[kind]: true})
 			check(there.has(given[kind]), "%s %s is a real thing" % [kind, given[kind]])
 			if kind in ["thing", "pattern"] and not content.objects.has(given[kind]):
 				print("     still to come from another thread: %s" % given[kind])
+
+
+## Everybody's own cup is handed over once, goes straight onto the dresser, and is not lost if it was given too early.
+func test_cups() -> void:
+	var giving := {}
+	for id: String in Folk.moments():
+		var cup: String = Folk.moments()[id].get("gives", {}).get("cup", "")
+		if cup != "":
+			check(Cups.all()[cup].from == Folk.moments()[id].who, "%s is given by whose it was" % cup)
+			check(not cup in giving.values(), "%s is given once" % cup)
+			giving[id] = cup
+	var theirs := Cups.all().keys().filter(func(id: String) -> bool: return Cups.all()[id].has("from"))
+	check(theirs.size() == giving.size(), "every one of them is given by somebody")
+	var sim := opening()
+	Folk.heard(sim, "baker", {"kind": "moment", "id": "m_cup_hetty"}, START)
+	check(Cups.has(sim, "baker") and Cups.is_new(sim, "baker"), "it is on the dresser")
+	check(not Then.plan_near(sim, START).is_empty(), "with the home as it was")
+	check(Favours.hand_over(sim, {"cup": "baker"}, "baker", START).is_empty(), "and not twice")
+	Favours.tell(sim, "m_cup_nell", START)
+	sim.resume(JSON.parse_string(JSON.stringify(sim.state)), START + DAY)
+	check(is_equal_approx(sim.state.cups_utc.get("nell", 0.0), START), "one given back too early turns up, with its day")
 
 
 # --- One at a time ------------------------------------------------------------------------------------------------------

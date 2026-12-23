@@ -286,8 +286,8 @@ func _measure() -> void:
 	var game: Node = quiet.game
 	_boxes.clear()
 	_into.clear()
-	for part: MeshInstance3D in game.crab.limbs():
-		_add(part.global_transform, part.get_aabb())
+	for part: Array in game.crab.limbs():
+		_add(part[0], part[1])
 	for i in 2:
 		_add(Transform3D(Basis.IDENTITY, game.crab.eye(i)), AABB(-Vector3.ONE, Vector3.ONE * 2.0))
 	if game.shore:

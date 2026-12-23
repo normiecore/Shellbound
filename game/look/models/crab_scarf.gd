@@ -99,9 +99,7 @@ const WORK := "	if (UV.y > wound * rows) discard;
 func build(look: Look, crab: CrabModel) -> void:
 	_look = look
 	_crab = crab
-	_head = _head_of(crab)
-	if _head == null:
-		return
+	_head = crab.neck
 	_head.add_child(self)
 	add_child(_shape)
 	_shape.material_override = paint(look)
@@ -109,43 +107,16 @@ func build(look: Look, crab: CrabModel) -> void:
 	_feel()
 
 
-## The part of the crab its eyes grow from.
-static func _head_of(crab: CrabModel) -> Node3D:
-	for each: Node in crab.find_children("*", "Node3D", true, false):
-		if not each is MeshInstance3D and (each as Node3D).global_position.distance_to(crab.eye(0)) < 0.001:
-			return each.get_parent() as Node3D
-	return null
-
-
 ## Finds what it has to lie on.
 func _feel() -> void:
+	_solid = CrabParts.head().generate_triangle_mesh()
+	_stalks = [Vector3(0.74, 0, 1.03), Vector3(-0.74, 0, 1.03)]  # The first is the one at x above 0.
 	var biggest := 0.0
-	var parts := _head.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D)
-	var skull: MeshInstance3D = null
-	for part: MeshInstance3D in parts:
-		var size := part.get_aabb().size
-		if size.x * size.z > biggest:
-			biggest = size.x * size.z
-			skull = part
-	_solid = skull.mesh.generate_triangle_mesh()
-	for i in 2:
-		var eye := _head.to_local(_crab.eye(i))
-		_stalks[i] = Vector3(eye.x * 0.85, 0, eye.z)
-		var near := 0.5
-		for part: MeshInstance3D in parts:  # The stalk under this eye, if it is a part of its own.
-			var gap := Vector2(part.position.x - eye.x, part.position.z - eye.z).length()
-			if part != skull and gap < near:
-				near = gap
-				_stalks[i] = Vector3(part.position.x, 0, part.position.z)
-	if _stalks[0].x < _stalks[1].x:
-		_stalks.reverse()  # The first is the one at x above 0.
-	var body := _head.get_parent()
-	biggest = 0.0
-	for part: Node in body.get_children():
-		if part is MeshInstance3D and (part as MeshInstance3D).get_aabb().get_volume() > biggest:
+	for part: Node in _head.get_parent().get_children():
+		if part is MeshInstance3D and not part is Rig and (part as MeshInstance3D).get_aabb().get_volume() > biggest:
 			biggest = (part as MeshInstance3D).get_aabb().get_volume()
 			_shell = (part as MeshInstance3D).mesh.generate_triangle_mesh()
-	_rest = _head.position
+	_rest = CrabModel.HEAD_AT
 
 
 # --- Where it goes ----------------------------------------------------------------------------------------------------
@@ -477,8 +448,8 @@ func step(dt: float, still: bool) -> void:
 		_lamps = _look._lamps_sent
 		mat.set_shader_parameter("lamps", _lamps)
 	# The turns give way under an eye that is lowered onto them.
-	var low := minf(_head.to_local(_crab.eye(0)).y, _head.to_local(_crab.eye(1)).y) - 0.62
-	_squash = lerpf(_squash, clampf((low - FOOT) / maxf(_top - FOOT, 0.1), 0.72, 1.0), 1.0 - exp(-dt * 12.0))
+	var low := minf(_head.to_local(_crab.eye(0)).y, _head.to_local(_crab.eye(1)).y) - 0.80
+	_squash = lerpf(_squash, clampf((low - FOOT) / maxf(_top - FOOT, 0.1), 0.6, 1.0), 1.0 - exp(-dt * 12.0))
 	mat.set_shader_parameter("squash", _squash)
 	mat.set_shader_parameter("pulled", _head.position - Vector3(0, _head.position.y, 0) - Vector3(_rest.x, 0, _rest.z))
 	# The ends lag behind the head and swing a little.

@@ -80,9 +80,9 @@ func _initialize() -> void:
 			await process_frame
 		var c: Vector3 = main.view.global_position
 		var near := INF
-		for part: MeshInstance3D in main.crab.limbs():
-			var q: Vector3 = part.global_transform.affine_inverse() * c
-			var box := part.get_aabb()
+		for part: Array in main.crab.limbs():
+			var q: Vector3 = part[0].affine_inverse() * c
+			var box: AABB = part[1]
 			near = minf(near, q.distance_to(q.clamp(box.position, box.end)))
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("%s/%s.png" % [args[0], name])

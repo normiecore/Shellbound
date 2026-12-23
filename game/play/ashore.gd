@@ -356,27 +356,7 @@ func _hop(to: Callable, seconds: float, high: float) -> void:
 
 ## How far along a ray the crab is, by the shape it really has, or INF. Whatever can be seen past it can be touched.
 func crab_along(origin: Vector3, ray: Vector3) -> float:
-	var best := INF
-	for part: MeshInstance3D in _skin(game.crab):
-		var inv := part.global_transform.affine_inverse()
-		var from := inv * origin
-		var way := inv.basis * ray
-		if part.get_aabb().intersects_ray(from, way) != null:
-			var hit: Dictionary = part.mesh.generate_triangle_mesh().intersect_ray(from, way.normalized())
-			if not hit.is_empty():
-				best = minf(best, from.distance_to(hit.position) / way.length())
-	return best
-
-
-## Every part of the crab that can be seen, without the home on its back.
-func _skin(of: Node3D) -> Array[MeshInstance3D]:
-	var out: Array[MeshInstance3D] = []
-	for part in of.get_children():
-		if part is Node3D and part.visible and part != game.crab.back:
-			if part is MeshInstance3D:
-				out.append(part)
-			out.append_array(_skin(part))
-	return out
+	return game.crab.touched(origin, ray).get("along", INF)
 
 
 ## Whether a touch from the beach is on the crab. `sand` is how far away the ground under it is. With no ground there, near

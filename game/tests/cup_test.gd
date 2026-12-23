@@ -214,16 +214,16 @@ func nearest(seconds: float) -> float:
 		await process_frame
 		var a: Vector3 = main.home.to_global(cup._tip_of_rod())
 		var b: Vector3 = cup._cup.global_position
-		for leg: Dictionary in main.crab._legs:
-			for limb: MeshInstance3D in [leg.thigh, leg.shin]:
-				var thigh: bool = limb == leg.thigh
-				var long: float = CrabModel.THIGH if thigh else CrabModel.SHIN
-				for i in 13:
-					var t := i / 12.0
-					var p := limb.global_transform * Vector3(0, 0, long * t)
-					var r := CrabModel.SIZE * (lerpf(0.60, 0.42, t) if thigh else lerpf(0.42, 0.07, t))
-					best = minf(best, p.distance_to(Geometry3D.get_closest_point_to_segment(p, a, b)) - r)
-					best = minf(best, p.distance_to(b + Vector3(0, 0.15, 0)) - r - 0.25)
+		var limbs: Array = main.crab.limbs()
+		for k in 18:
+			var long: float = [CrabModel.THIGH, CrabModel.SHIN, CrabModel.TOE][k % 3]
+			var thick: Array = [[0.60, 0.46], [0.46, 0.35], [0.35, 0.07]][k % 3]
+			for i in 13:
+				var t := i / 12.0
+				var p: Vector3 = limbs[k][0] * Vector3(0, 0, long * t)
+				var r: float = CrabModel.SIZE * lerpf(thick[0], thick[1], t)
+				best = minf(best, p.distance_to(Geometry3D.get_closest_point_to_segment(p, a, b)) - r)
+				best = minf(best, p.distance_to(b + Vector3(0, 0.15, 0)) - r - 0.25)
 	return best
 
 

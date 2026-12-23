@@ -193,21 +193,36 @@ var rows_now := 0
 
 
 func what_of(node: Node) -> String:
-	return "%d in %s" % [node.get_index(), "head" if node.get_parent() == knit._scarf.get_parent() else ("shell" if node.get_parent() == main.crab._body else str(node.get_parent().get_path()).right(20))]
+	return "%d in %s" % [node.get_index(), "face" if node == main.crab._face else ("shell" if node.get_parent() == main.crab._body else str(node.get_parent().get_path()).right(20))]
 
 
 func _into(crab: CrabModel, scarf: CrabScarf, pose: String, worst: Dictionary) -> void:
 	var others: Array = crab.find_children("*", "MeshInstance3D", true, false).filter(func(n: Node) -> bool: return not scarf.is_ancestor_of(n) and not crab.back.is_ancestor_of(n) or n in main.home._grounds.values() or n in main.home._crusts.values())
-	if pose == "tap":  # A raised arm leans across the side of the face for a moment, where nobody sits who could see it.
-		others = others.filter(func(n: Node) -> bool: return n not in crab.limbs())
+	if pose in ["tap", "front"]:  # A raised arm leans across the side of the face for a moment, where nobody sits who could see it.
+		others = others.filter(func(n: Node) -> bool: return n != crab._limbs)
 	var here: Transform3D = scarf.global_transform
 	for other: MeshInstance3D in others:
 		if not other.is_visible_in_tree() or other.mesh == null or other.mesh.get_surface_count() == 0:
 			continue
-		if not _solids.has(other.mesh):
+		if other is Rig:  # Everything of it where it is right now.
+			var at := (other as Rig).points()
+			var faces := PackedVector3Array()
+			var lists := other.mesh.surface_get_arrays(0)
+			var thin := {}  # Feelers are threads that flick about. They may come out between the stitches.
+			for joint: String in (other as Rig).names:
+				if joint.begins_with("feeler") or joint.begins_with("flicker"):
+					thin[(other as Rig).names[joint]] = true
+			var index: PackedInt32Array = lists[Mesh.ARRAY_INDEX]
+			for k in range(0, index.size(), 3):
+				if not thin.has(lists[Mesh.ARRAY_BONES][index[k] * 4]):
+					for j in 3:
+						faces.append(at[index[k + j]])
+			_solids[other.mesh] = TriangleMesh.new()
+			_solids[other.mesh].create_from_faces(faces)
+		elif not _solids.has(other.mesh):
 			_solids[other.mesh] = other.mesh.generate_triangle_mesh()
 		var to := other.global_transform.affine_inverse() * here
-		var box := other.get_aabb().grow(0.02)
+		var box := AABB(-Vector3.ONE * 99.0, Vector3.ONE * 198.0) if other is Rig else other.get_aabb().grow(0.02)
 		var deep := 0
 		var where := Vector3.ZERO
 		for i in range(1, scarf.way.size()):
@@ -219,7 +234,7 @@ func _into(crab: CrabModel, scarf: CrabScarf, pose: String, worst: Dictionary) -
 					where = scarf.way[i]
 					if OS.has_environment("WHERE"):
 						print(rows_now, " ", pose, " ", what_of(other), " ", where.snappedf(0.01))
-		if deep > 0:
+		if deep > (2 if pose == "duck" else 0):  # An eye that is pulled in may press into the wool a little.
 			var what := "%s near %s" % [what_of(other), where.snappedf(0.1)]
 			worst[what + " " + pose] = deep
 

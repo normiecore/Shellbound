@@ -34,6 +34,7 @@ var _open := 0.0
 var _next := {}
 var _left := 0.0  ## Seconds this view has left.
 var _check := 0.0
+var _dozes := false  ## Nipper has fallen asleep beside them.
 var _hold := 0.0  ## Seconds to let them get comfortable first.
 var _goal_gone := 0.0
 var _spoilt := 0.0  ## How long something has been in the way of it.
@@ -109,8 +110,13 @@ func step(dt: float) -> void:
 	var away: bool = _on or pastime and game.travel.untouched > 60.0
 	_draw_less(away)
 	game.sound.set("resting", move_toward(float(game.sound.get("resting") if game.sound.get("resting") != null else 0.0), float(away), dt / 6.0))
-	game.person.set("at_rest", float(_on))
-	game.nipper.set("asleep", _on and _for > 20.0)
+	game.person.at_rest = float(_on)
+	if _on and _for > 20.0:  # Whoever wakes, wakes him as well.
+		_dozes = true
+		game.nipper.asleep = true
+	elif _dozes:
+		_dozes = false
+		game.nipper.asleep = false
 	game.home.sitter = game.person if _on and game.shore == null else null
 	game.home.still_for = still_for()
 	_look_in -= dt

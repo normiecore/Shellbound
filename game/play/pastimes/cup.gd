@@ -633,31 +633,26 @@ func _sway(dt: float, still: bool) -> void:
 	_swing = (_swing + _swinging * dt).limit_length(0.16)
 
 
-## The crab's legs come by below, when it walks. The string keeps between the middle leg on this side and the hind one:
-## it is held out of the way of either and drifts back.
+## The crab's legs come by below, when it walks. The string keeps behind the hind one on this side: it is held out of its
+## way and drifts back.
 func _aside(dt: float) -> void:
 	var want := 0.0
 	if low > 0.3 and dt > 0.0:
 		var into: Transform3D = game.home.global_transform.affine_inverse()
 		var top := _tip_of_rod()
 		var long: float = maxf(top.y - _cup.position.y, 0.5)
-		var least := -INF
-		var most := INF
-		var limbs: Array[MeshInstance3D] = game.crab.limbs()
-		limbs = limbs.slice(limbs.size() - 12)  # Thigh and shin of each leg, right and left in turn, from the front.
-		for k: int in [6, 7, 10, 11]:
-			var here := into * limbs[k].global_transform
-			var end: float = limbs[k].mesh.get_aabb().end.z
+		var most := 0.0
+		var limbs: Array = game.crab.limbs()  # Thigh, shin and toe of each leg, right and left in turn, from the front.
+		for k: int in [15, 16, 17]:
+			var here: Transform3D = into * limbs[k][0]
+			var end: float = limbs[k][1].end.z
 			for i in 17:
 				var p: Vector3 = here * Vector3(0, 0, end * i / 16.0)
 				if absf(p.x - top.x) > 1.0 or p.y > top.y or p.y < _cup.position.y - 0.6:
 					continue
 				var part := clampf((top.y - p.y) / long, 0.3, 1.0)
-				if k < 8:
-					most = minf(most, (p.z - 1.6 - top.z) / part)
-				else:
-					least = maxf(least, (p.z + 1.6 - top.z) / part)
-		want = (least + most) * 0.5 if least > most else clampf(0.0, least, most)
+				most = minf(most, (p.z - 1.6 - top.z) / part)
+		want = most
 	_aside_now.z = lerpf(_aside_now.z, clampf(want, -2.2, 2.2), 1.0 - exp(-dt * 4.0))
 
 
