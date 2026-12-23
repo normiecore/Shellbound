@@ -39,9 +39,15 @@ func _ready() -> void:
 		print("TRACE class ", ClassDB.class_exists("AppleLink"), " extensions ", GDExtensionManager.get_loaded_extensions())
 		print("TRACE files ", FileAccess.file_exists("res://.godot/extension_list.cfg"), " ", FileAccess.file_exists("res://apple_link/apple_link.gdextension"))
 		print("TRACE script ", load("res://friends/apple.gd"), " ", load("res://friends/apple_trouble.gd"))
+		print("TRACE inside ", Apple.trace())
 		print("TRACE built in ", Apple.is_built_in())
+		var by_hand: Variant = load("res://friends/apple.gd")
+		print("TRACE by hand ", by_hand.is_built_in(), " ", by_hand.trace())
+		var kept: bool = Apple.is_built_in()
+		print("TRACE kept ", kept)
 		print("TRACE found ", AppleTrouble.found)
-		print("TRACE made ", Apple.new())
+		var made: Apple = Apple.new()
+		print("TRACE made ", made, " works ", made.works(), " inside ", made.is_built_in(), " link ", made._link)
 	if apple == null and Apple.is_built_in():
 		apple = Apple.new()
 	if OS.get_name() == "iOS":

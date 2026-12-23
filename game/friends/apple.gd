@@ -13,6 +13,17 @@ func _init() -> void:
 		_link = ClassDB.instantiate("AppleLink")
 
 
+func works() -> bool:
+	return _link != null
+
+
+static func trace() -> String:
+	var a := OS.get_name() == "iOS"
+	var b := ClassDB.class_exists("AppleLink")
+	var c: bool = a and b
+	return "%s %s %s %s [%s] %s" % [a, b, c, is_built_in(), OS.get_name(), a and (b or false)]
+
+
 static func is_built_in() -> bool:
 	return OS.get_name() == "iOS" and (ClassDB.class_exists("AppleLink") or AppleTrouble.try_again())
 
