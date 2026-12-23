@@ -23,6 +23,7 @@ const PARTS := {
 
 
 func _initialize() -> void:
+	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
 	main = (load("res://main.tscn") as PackedScene).instantiate()
 	main.save_file = SaveFile.new("user://fit.json")
 	main.save_file.erase()
@@ -278,7 +279,7 @@ func _name_of(node: Node) -> String:
 ## Every seat, and every place on it when there is company.
 func seat_list() -> Array:
 	var out := []
-	for id: String in ObjectModels.SEATS.keys() + BuildModels.SEATS.keys() + SharedModels.SEATS.keys():
+	for id: String in ObjectModels.SEATS.keys() + BuildModels.SEATS.keys() + SharedModels.SEATS.keys() + FurnitureModels._facts.get("SEATS", {}).keys():
 		out.append([id, ObjectModels.seat(id)])
 		if ":" not in id:
 			for s: Array in ObjectModels.seats(id):
@@ -299,12 +300,12 @@ func seats() -> void:
 			var worn := {"head": {"id": "rain_hat", "dye": ""}, "body": {"id": "yellow_coat", "dye": ""}}
 			worn[Wardrobe.about(id_worn).slot] = {"id": id_worn, "dye": ""}
 			person.dress(worn)
-			check("in the %s, in the %s" % [id, id_worn], ObjectModels.get_mesh(id.get_slice(":", 0)), Transform3D.IDENTITY)
+			check("in the %s, in the %s" % [id, id_worn], ObjectModels.whole(id.get_slice(":", 0)), Transform3D.IDENTITY)
 			# A brim swings as they look about: as far as a glance goes, to each side, up and down.
 			if Wardrobe.about(id_worn).slot == "head":
 				for glance: Vector2 in [Vector2(-0.7, -0.10), Vector2(0.7, -0.10), Vector2(0, -0.10), Vector2(0, 0.08), Vector2(-0.7, 0.08), Vector2(0.7, 0.08)]:
 					pose(seat[2], 1.0, glance)
-					check("in the %s, in the %s, looking %.2v" % [id, id_worn, glance], ObjectModels.get_mesh(id.get_slice(":", 0)), Transform3D.IDENTITY)
+					check("in the %s, in the %s, looking %.2v" % [id, id_worn, glance], ObjectModels.whole(id.get_slice(":", 0)), Transform3D.IDENTITY)
 				pose(seat[2], 1.0)
 		person.dress({"head": {"id": "rain_hat", "dye": ""}, "body": {"id": "yellow_coat", "dye": ""}})
 		pose("", 1.0)

@@ -17,6 +17,7 @@ var piles := []  ## [picture, count] for each material.
 var held := -1
 var pages := []  ## The same, for the books and Settings. They keep their place along the top while everything else slides.
 var page_held := -1
+var page_slide := 0.0  ## How far the pages are slid along, when there are more of them than fit.
 var _bold: Font
 var _small: Font
 var _nudge := 0.0
@@ -71,15 +72,29 @@ func pile_at(p: Vector2) -> int:
 	return i if q.y >= 8.0 + row() and q.y < 58.0 + row() and i >= 0 and i < piles.size() else -1
 
 
+## The room one page has. They share the width until they would be too narrow to read, and slide from there on.
+func page_room() -> float:
+	return maxf(size.x / maxi(1, pages.size()), 58.0 * Paper.text)
+
+
+func widest_pages() -> float:
+	return maxf(0.0, page_room() * pages.size() - size.x)
+
+
 func page_at(p: Vector2) -> int:
 	var q := p - position
 	if pages.is_empty() or q.y < -4.0 or q.y > 6.0 + row():
 		return -1
-	return clampi(floori(q.x / size.x * pages.size()), 0, pages.size() - 1)
+	return clampi(floori((q.x + page_slide) / page_room()), 0, pages.size() - 1)
 
 
 func middle_of_page(i: int) -> Vector2:
-	return position + Vector2(size.x * (i + 0.5) / pages.size(), 8.0 + row() * 0.5)
+	return position + Vector2(page_room() * (i + 0.5) - page_slide, 8.0 + row() * 0.5)
+
+
+## Slides the pages so that one of them can be seen.
+func show_page(i: int) -> void:
+	page_slide = clampf(page_room() * (i + 0.5) - size.x * 0.5, 0.0, widest_pages())
 
 
 ## A small shake for something that can't be lifted out yet.
@@ -117,8 +132,9 @@ func _draw() -> void:
 	for y: float in [12.0 + row(), 50.0 + row()]:
 		draw_line(Vector2(0, y), Vector2(w, y), Color(THREAD, 0.75), 1.6)
 	draw_polyline(edge, THREAD, 2.4, true)
+	page_slide = clampf(page_slide, 0.0, widest_pages())
 	for i in pages.size():
-		_draw_page(pages[i], w * (i + 0.5) / pages.size(), w / pages.size(), page_held == i)
+		_draw_page(pages[i], page_room() * (i + 0.5) - page_slide, page_room(), page_held == i)
 	draw_set_transform(Vector2(0, row()))
 	var px := 18.0
 	for pile: Array in piles:
@@ -143,6 +159,10 @@ func _fit(font: Font, words: String, wanted: float, room := each()) -> int:
 
 func _draw_page(t: Dictionary, cx: float, room: float, down: bool) -> void:
 	var s := 52.0 if down else 46.0
+	if t.get("on", false):  # The pocket that is laid out below.
+		draw_colored_polygon(PackedVector2Array([Vector2(cx - room * 0.5 + 2, 7), Vector2(cx + room * 0.5 - 2, 7), Vector2(cx + room * 0.5 - 2, row() + 11), Vector2(cx - room * 0.5 + 2, row() + 11)]), Color(THREAD, 0.20))
+	if t.get("new", false):
+		_draw_new(Vector2(cx + 19.0, 14.0))
 	if t.picture:
 		draw_texture_rect(t.picture, Rect2(cx - s * 0.5, 31.0 - s * 0.5, s, s), false)
 	draw_string(_bold, Vector2(cx - room * 0.5, 50.0 + 13.0 * Paper.text), t.name, HORIZONTAL_ALIGNMENT_CENTER, room, _fit(_bold, t.name, 15, room - 8.0), CREAM)
@@ -155,7 +175,22 @@ func _draw_thing(t: Dictionary, cx: float, up: float) -> void:
 		draw_circle(Vector2.ZERO, r - up * 0.5, Color(0.02, 0.07, 0.09, 0.20 * faint))
 	draw_set_transform(Vector2(0, row()))
 	var s := 98.0 + up
-	if t.picture:
+	if t.kind == "pouch":  # Two of what is in it, one behind the other.
+		if t.behind:
+			draw_texture_rect(t.behind, Rect2(cx - 48.0, 58.0 - up * 1.4, 62.0, 62.0), false, Color(0.78, 0.84, 0.86))
+		if t.picture:
+			draw_texture_rect(t.picture, Rect2(cx - 20.0, 72.0 - up * 1.4, 70.0, 70.0), false)
+	elif t.picture:
 		draw_texture_rect(t.picture, Rect2(cx - s * 0.5, 102.0 - s * 0.5 - up * 1.4, s, s), false, Color(1, 1, 1, faint))
+	if t.get("new", false):
+		_draw_new(Vector2(cx + 36.0, 66.0))
 	draw_string(_bold, Vector2(cx - each() * 0.5, 158.0 + 14.0 * Paper.text), t.name, HORIZONTAL_ALIGNMENT_CENTER, each(), _fit(_bold, t.name, 16), Color(CREAM, lerpf(0.55, 1.0, faint)))
 	draw_string(_small, Vector2(cx - each() * 0.5, 158.0 + 33.0 * Paper.text), t.under, HORIZONTAL_ALIGNMENT_CENTER, each(), _fit(_small, t.under, 14), SOFT)
+
+
+## A small daisy pinned to whatever has only just been learnt.
+func _draw_new(at: Vector2) -> void:
+	for i in 7:
+		var a := i * TAU / 7.0 + 0.3
+		draw_circle(at + Vector2(cos(a), sin(a)) * 6.0, 4.2, CREAM)
+	draw_circle(at, 4.4, Color("f0b03e"))

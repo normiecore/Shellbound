@@ -1,0 +1,8 @@
+{"things": [
+{"id": "candle_jars", "name": "Candle jars", "cost": {"stone": 1, "fibre": 1}, "tags": ["lamp"], "day": 2, "after": [{"made": "lantern"}],
+ "about": "Three jars, three stubs of candle, and a stone that doesn't mind wax.",
+ "idea": "The tide keeps bringing us jars. Put a candle in one and it's a lamp."},
+{"id": "shell_lamp", "name": "Shell lamp", "cost": {"stone": 2}, "tags": ["lamp"], "day": 5, "after": [{"been": "river_mouth"}],
+ "about": "The light comes out pink, the way it goes into the shell at sunset.",
+ "idea": "There was an empty whelk at the river mouth, big enough to put a light in."}
+], "say": {}}

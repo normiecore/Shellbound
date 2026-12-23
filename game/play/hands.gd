@@ -54,7 +54,8 @@ func build() -> void:
 
 
 static func matter(id: String) -> String:
-	return MATTER.get(id, "earth")
+	var later: Variant = FurnitureModels.fact("MATTER", id)
+	return later if later != null else MATTER.get(id, "earth")
 
 
 func busy() -> bool:
@@ -166,7 +167,7 @@ func take_out(how: String, id: String) -> bool:
 		"gift", "dye": mesh = PlantModels.gift(id)
 		"dish": mesh = FoodModels.bowl(id)
 		"keepsake": mesh = FoodModels.keepsake(id)
-		_: mesh = ObjectModels.get_mesh(id)
+		_: mesh = ObjectModels.whole(id, "" if how == "made" else FurnitureModels.dye_of(game.sim.next_stored(id)))
 	var part: MeshInstance3D = game.look.put_mesh(mesh, node)
 	if fresh:  # Pale, like unfired clay, until it has been put together.
 		part.set_instance_shader_parameter("ghost", 1.0)
@@ -194,7 +195,7 @@ func lift(job: Dictionary, node: Node3D) -> void:
 		job.fits = _places_for(job)
 	if job.how == "move":
 		game.home.hold(job.uid, true)
-		job.rider = _plant_in(job)
+		job.riders = _plants_in(job)
 	game.hud.eager = job.can_stow
 	game.hud.hush()
 	if not game.chores.busy():  # Whoever is at work keeps at it.
@@ -213,16 +214,20 @@ func lift(job: Dictionary, node: Node3D) -> void:
 		game.sim.mark_seen("lifted")
 
 
-## A pot takes its plant along.
-func _plant_in(job: Dictionary) -> Node3D:
-	if job.id != "pot":
-		return null
-	var plant: Dictionary = game.sim.plant_at(Sim.tile_of(job.thing))
-	if plant.is_empty():
-		return null
-	job.rider_uid = int(plant.uid)
-	game.home.hold(job.rider_uid, true)
-	return game.home.things[job.rider_uid]
+## A pot takes its plant along, and a trough all of them. Each is {uid, node, at}, where `at` is its place in the pot.
+func _plants_in(job: Dictionary) -> Array:
+	var out := []
+	if not game.content.is_planter(job.id):
+		return out
+	var thing: Dictionary = job.thing
+	var rest: Transform3D = game.home.rest_of(thing)
+	for cell: Vector2i in game.sim.cells(thing.id, Sim.tile_of(thing), int(thing.turn)):
+		var plant: Dictionary = game.sim.plant_at(cell)
+		if plant.is_empty():
+			continue
+		game.home.hold(int(plant.uid), true)
+		out.append({"uid": int(plant.uid), "node": game.home.things[int(plant.uid)], "at": rest.affine_inverse() * game.home.rest_of(plant)})
+	return out
 
 
 func _size_of(job: Dictionary) -> Vector2i:
@@ -280,8 +285,8 @@ func _carry(dt: float) -> void:
 	node.rotation = Vector3(job.swing.x, yaw, job.swing.z)
 	if job.up > 0.9:
 		node.scale = node.scale.lerp(Vector3.ONE * (0.55 if job.stow else 1.0), 1.0 - exp(-dt * 12.0))
-	if job.get("rider"):
-		job.rider.transform = node.transform * Transform3D(Basis.IDENTITY, Vector3(0, 0.36, 0))
+	for rider: Dictionary in job.get("riders", []):
+		rider.node.transform = node.transform * rider.at
 	_patch.visible = best != null and not job.stow
 	if _patch.visible:
 		var size := _size_of(job)
@@ -401,7 +406,7 @@ func let_go() -> void:
 		node.queue_free()
 	game.home.refresh()
 	var fresh: bool = job.get("fresh", false)
-	_drop(thing, from, _plant_uid(job), fresh, job.how == "seed")
+	_drop(thing, from, job.get("riders", []), fresh, job.how == "seed")
 	if not game.open_at_home(game.walker.tile):
 		game.chores.step_aside(game.free_tile_near(game.walker.tile))
 	if not job.plant and not fresh and not sim.seen("turned_one"):
@@ -409,18 +414,14 @@ func let_go() -> void:
 		game.hud.say(game.words.hints.turn_it, 3.5)
 
 
-func _plant_uid(job: Dictionary) -> int:
-	return job.get("rider_uid", -1)
-
-
 func _release(job: Dictionary) -> void:
-	for uid: int in [int(job.uid), _plant_uid(job)]:
+	for uid: int in [int(job.uid)] + job.get("riders", []).map(func(r: Dictionary) -> int: return r.uid):
 		if uid >= 0:
 			game.home.hold(uid, false)
 
 
 ## It falls, lands with its own sound, squashes a little, and what stands near it shakes.
-func _drop(thing: Dictionary, from: Transform3D, rider: int, fresh := false, sown := false) -> void:
+func _drop(thing: Dictionary, from: Transform3D, riders: Array, fresh := false, sown := false) -> void:
 	var uid := int(thing.uid)
 	var node: Node3D = game.home.things[uid]
 	var to: Vector3 = game.home.rest_of(thing).origin
@@ -437,11 +438,11 @@ func _drop(thing: Dictionary, from: Transform3D, rider: int, fresh := false, sow
 	t.tween_property(node, "position", to, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	t.parallel().tween_property(node, "rotation:x", 0.0, 0.13)
 	t.parallel().tween_property(node, "rotation:z", 0.0, 0.13)
-	if rider >= 0:
-		var plant: Node3D = game.home.things[rider]
-		var at: Vector3 = game.home.rest_of(game.sim.by_uid(rider)).origin
-		plant.position = from.origin + Vector3(0, 0.36, 0)
-		game.home.move(rider).tween_property(plant, "position", at, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	for rider: Dictionary in riders:
+		var plant: Node3D = game.home.things[rider.uid]
+		var at: Vector3 = game.home.rest_of(game.sim.by_uid(rider.uid)).origin
+		plant.position = from * rider.at.origin
+		game.home.move(rider.uid).tween_property(plant, "position", at, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	if fresh:
 		for part in node.get_children():
 			if part is MeshInstance3D:
@@ -495,6 +496,7 @@ func _put_back(job: Dictionary) -> void:
 	if job.how == "move" and job.stow and job.id == Friends.PARCEL:
 		game.together.unwrap(job.thing)  # A parcel put in the satchel is opened on the way.
 	elif job.how == "move" and job.stow:
+		game.furniture.put_away(job.thing)
 		game.sim.put_away(job.thing)
 	elif job.how == "made":
 		game.sim.unmake(job.id)
@@ -536,7 +538,7 @@ func _let_go_gift(job: Dictionary) -> void:
 	if not job.stow and job.how == "dye":
 		game.hud.say(game.words.home.dye_missed, 3.0)
 	elif not job.stow and job.how == "keepsake":
-		game.hud.say(game.words.home.table, 3.0)
+		game.hud.say(game.words.home.table_first, 4.0)
 	elif not job.stow:
 		var small := func(where: Vector3) -> bool: return minf(game.screen_gap(where, at), game.screen_gap(where, finger)) < 44.0
 		if small.call(game.nipper.head()):
@@ -559,6 +561,9 @@ func _use_small(job: Dictionary, at: Vector2) -> bool:
 		var table: Dictionary = game.uses.table_at(where)
 		if not table.is_empty():
 			return game.uses.lay(table, job.how, job.id)
+		var under := thing_at(where)
+		if not under.is_empty() and not under.has("stage") and game.furniture.given(under, job.how, job.id):
+			return true
 	if job.how == "dish" and game.screen_gap(game.person.global_transform * Vector3(0, 1.0, 0), at) < 60.0:
 		game.cooking.eat(job.id)
 		return true

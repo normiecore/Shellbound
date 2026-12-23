@@ -281,6 +281,14 @@ static func _things_to_try(sim: Sim, out: Array) -> void:
 			_add(out, "cook_new", "thing", {"thing": " and ".join(mix.map(func(id: String) -> String: return sim.content.plants[id].gift))}, {"uid": placed.fire_ring})
 	if sim.seen("cooked") and not sim.seen("ate") and not sim.state.kitchen.dishes.is_empty():
 		_add(out, "eat", "satchel")
+	var fresh := Patterns.fresh(sim).filter(func(id: String) -> bool: return sim.content.objects.has(id))
+	if not fresh.is_empty() and sim.seen("made"):
+		_add(out, "pattern", "satchel", {"thing": sim.content.name_of(fresh[0]).to_lower(), "idea": sim.content.objects[fresh[0]].get("idea", "")}, {"show": fresh[0]})
+	# One thing they have made and never tried.
+	for id: String in placed:
+		if sim.content.objects.get(id, {}).has("try") and not sim.seen("used:" + id):
+			_add(out, "use_" + id, "thing", {}, {"uid": placed[id]})
+			break
 
 
 ## Something they could make now and never have. What an animal is waiting for comes first.

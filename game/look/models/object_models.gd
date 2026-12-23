@@ -10,6 +10,9 @@ const STONE := Color("b8b2a6")
 
 ## Things to sit or lie on: where the person goes, measured from the middle of the thing, which way they face, and how.
 ## tests/fit.gd checks that nobody ends up inside the furniture.
+## The colour in each of these that a flower can change.
+const PAINT := {"tarp_shelter": Color("d9694a"), "rug": Color("d9694a"), "hammock": Color("6fa0a8")}
+
 const SEATS := {
 	"bench": [Vector3(0, 0.18, 0.15), 0.0, "sit"],
 	"tarp_shelter": [Vector3(0, -0.16, 0.29), 0.0, "floor"],
@@ -19,12 +22,22 @@ const SEATS := {
 	"flat_stone": [Vector3(0, -0.09, 0), 0.0, "floor"],
 }
 
+static func is_seat(id: String) -> bool:
+	return SEATS.has(id) or BuildModels.SEATS.has(id) or SharedModels.SEATS.has(id) or FurnitureModels.fact("SEATS", id) != null
+
+
 static func seat(id: String) -> Array:
+	var later: Variant = FurnitureModels.fact("SEATS", id)
+	if later != null:
+		return later[0]
 	return SEATS[id] if SEATS.has(id) else (BuildModels.SEATS[id] if BuildModels.SEATS.has(id) else SharedModels.SEATS[id])
 
 
 ## Every place somebody can take on a thing, for when there is company. Someone alone sits in the middle.
 static func seats(id: String) -> Array:
+	var later: Variant = FurnitureModels.fact("SEATS", id)
+	if later != null:
+		return later
 	var one := seat(id)
 	if id == "feast_table":
 		var out := []
@@ -38,6 +51,8 @@ static func seats(id: String) -> Array:
 
 
 static func drawing(id: String) -> Callable:
+	if FurnitureModels.script_for(id) != null:
+		return Callable(FurnitureModels.script_for(id), "_" + id)
 	return Callable(BuildModels if BuildModels.has(id) else (SharedModels if SharedModels.has(id.trim_suffix("_off")) else ObjectModels), "_" + id)
 
 
@@ -45,7 +60,13 @@ static var _made := {}
 static var _pieces := {}
 
 
-static func get_mesh(id: String) -> ArrayMesh:
+## `dye` is the flower whose colour it has been given, if any.
+static func get_mesh(id: String, dye := "") -> ArrayMesh:
+	if dye != "":
+		var key := id + ":" + dye
+		if not _made.has(key):
+			_made[key] = _dyed(get_mesh(id), id, dye)
+		return _made[key]
 	if not _made.has(id):
 		var m := MeshKit.new(hash(id) % 1000)
 		var draw := drawing(id)
@@ -57,25 +78,60 @@ static func get_mesh(id: String) -> ArrayMesh:
 	return _made[id]
 
 
+## What a flower's colour does to a mesh of this thing.
+static func _dyed(mesh: ArrayMesh, id: String, dye: String) -> ArrayMesh:
+	var from: Variant = paint(id.get_slice("__", 0).trim_suffix("_off").trim_suffix("_lit"))
+	return ClothesModels._repaint(mesh, from, Color(Wardrobe.dyes()[dye])) if from != null and Wardrobe.dyes().has(dye) else mesh
+
+
+## The colour in a thing that a flower can change, or null.
+static func paint(id: String) -> Variant:
+	return FurnitureModels.fact("PAINT", id) if FurnitureModels.has(id) else PAINT.get(id)
+
+
+## The whole of a thing in one mesh, with whatever moves on it.
+static func whole(id: String, dye := "") -> ArrayMesh:
+	return get_mesh(id, dye) if FurnitureModels.moves(id).is_empty() else FurnitureModels.whole(id, dye)
+
+
 ## The same thing cut into the pieces it is put together from, in order: {how, mesh, box}. How each piece goes in:
 ## post (stood up and knocked in), lay (wood), set (stone), rope (drawn out sideways), drape (cloth), hang (small),
 ## shape (pressed out of a lump) and light. Mark them with part() where they are drawn.
 static func pieces(id: String) -> Array:
 	if not _pieces.has(id):
-		var m := MeshKit.new(hash(id) % 1000)
-		m.part(0, "set")
-		var draw := drawing(id)
-		if draw.is_valid():
-			draw.call(m)
-		else:
-			_crate(m)
-		_pieces[id] = m.split()
+		_pieces[id] = _cut(id)
+		for name: String in FurnitureModels.moves(id):  # What moves goes on last.
+			_pieces[id].append_array(_cut(id + "__" + name))
 	return _pieces[id]
+
+
+static func _cut(id: String) -> Array:
+	var m := MeshKit.new(hash(id) % 1000)
+	m.part(0, "set")
+	var draw := drawing(id)
+	if draw.is_valid():
+		draw.call(m)
+	else:
+		_crate(m)
+	return m.split()
 
 
 ## Where the light is, for things that give light. Vector3.INF if it gives none.
 static func lamp_point(id: String) -> Vector3:
+	if FurnitureModels.fact("LAMPS", id) != null:
+		return FurnitureModels.fact("LAMPS", id)[0]
 	return {"lantern": Vector3(0.18, 1.12, 0), "tarp_shelter": Vector3(0, 1.35, 0.35), "fire_ring": Vector3(0, 0.35, 0), "hut": Vector3(0.78, 1.05, 1.5), "cottage": Vector3(0.65, 1.05, 1.6)}.get(id, SharedModels.lamp_point(id))
+
+
+static func lamp_strength(id: String) -> float:
+	var later: Variant = FurnitureModels.fact("LAMPS", id)
+	return later[1] if later != null else (1.0 if id == "lantern" else 0.55)
+
+
+## How high up a plant stands in something it can be planted in.
+static func soil(id: String) -> float:
+	var later: Variant = FurnitureModels.fact("SOIL", id)
+	return later if later != null else 0.36
 
 
 const PEGS := 4
@@ -97,6 +153,10 @@ static func touch_points(id: String) -> Array[Vector3]:
 		for i in PEGS:
 			out.append(peg(i) - Vector3(0, 0.32, 0))
 		return out
+	if FurnitureModels.fact("TOUCH", id) != null:
+		var points: Array[Vector3] = []
+		points.assign(FurnitureModels.fact("TOUCH", id))
+		return points
 	if BuildModels.DOORS.has(id):  # The door, the window and the roof.
 		return [BuildModels.DOORS[id] + Vector3(0, 0.7, 0), BuildModels.PANES[id][0][0], Vector3(0, height(id) * 0.7, 0)]
 	return [Vector3(0, height(id) * 0.5, 0)]
@@ -104,6 +164,8 @@ static func touch_points(id: String) -> Array[Vector3]:
 
 ## A thing that is switched on or off looks different.
 static func shown_as(id: String, on: bool) -> String:
+	if FurnitureModels.has(id):
+		return id if on or not FurnitureModels.has(id + "_off") else id + "_off"
 	return {"lantern": "lantern" if on else "lantern_off", "fire_ring": "fire_ring_lit" if on else "fire_ring",
 		"lantern_string": id if on else "lantern_string_off", "small_lantern_string": id if on else "small_lantern_string_off",
 		"half_shell": id if on else "half_shell_off"}.get(id, id)
@@ -112,7 +174,7 @@ static func shown_as(id: String, on: bool) -> String:
 static func height(id: String) -> float:
 	return {"tarp_shelter": 2.1, "lantern": 1.3, "washing_line": 1.7, "pot": 0.5, "hammock": 1.0, "bench": 0.6, "table": 0.6,
 		"fence": 0.6, "water_bowl": 0.35, "fire_ring": 0.95, "sewing_basket": 0.45,
-		"crab_nook": 0.62, "shell_smooth": 0.45, "shell_ridged": 0.45}.get(id, BuildModels.HEIGHT.get(id, SharedModels.HEIGHT.get(id, 0.15)))
+		"crab_nook": 0.62, "shell_smooth": 0.45, "shell_ridged": 0.45}.get(id, BuildModels.HEIGHT.get(id, SharedModels.HEIGHT.get(id, FurnitureModels.fact("HEIGHT", id) if FurnitureModels.has(id) else 0.15)))
 
 
 static func _tarp_shelter(m: MeshKit) -> void:
