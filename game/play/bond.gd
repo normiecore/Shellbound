@@ -10,6 +10,7 @@ var _asked := -1  ## The visit in which it last held out its claw.
 var _run := 0
 var _slid := 0.0
 var _over: Control
+var _lift: Tween  ## The claw going up or down.
 
 
 func _init(main: Node) -> void:
@@ -72,7 +73,7 @@ func scratched() -> void:
 	var t := create_tween()
 	t.tween_property(game.crab, "offer", 1.0, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await get_tree().create_timer(1.2).timeout
-	if run != _run or game.mode != game.Mode.HOME or game.rooms.on() or game.hud.is_open():
+	if run != _run or game.mode != game.Mode.HOME or game.rooms.on() or game.hud.is_open() or game.hud.cloth.open or game.hands.busy():
 		_lower()
 		return
 	game.hud.open_choice(_fill(game.words.bond.offer), [["Climb on", go_up], ["Not now", func() -> void:
@@ -109,7 +110,7 @@ func go_up() -> void:
 	game.sound.effect("step", 0.8, 1.0)
 	game.view.recentre()
 	game.view.shot = "lift"
-	create_tween().tween_property(game.crab, "lift", 1.0, 5.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_raise(1.0, 5.0)
 	game.sound.play("crab")
 	game.sound.shimmer(9.0)
 	_over = Control.new()
@@ -125,6 +126,13 @@ func go_up() -> void:
 	await get_tree().create_timer(STAYS).timeout
 	if run == _run:
 		come_down()
+
+
+func _raise(to: float, seconds: float) -> void:
+	if _lift:
+		_lift.kill()
+	_lift = create_tween()
+	_lift.tween_property(game.crab, "lift", to, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 func _touched(event: InputEvent) -> void:
@@ -146,7 +154,7 @@ func come_down() -> void:
 		_over.queue_free()
 		_over = null
 	game.hud.hush()
-	create_tween().tween_property(game.crab, "lift", 0.0, 3.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_raise(0.0, 3.0)
 	await get_tree().create_timer(1.6).timeout
 	if run != _run:
 		return
@@ -171,6 +179,8 @@ func come_down() -> void:
 ## Hours have gone by with the phone away. The rest is put right by Ashore.leave_now.
 func cancel() -> void:
 	_run += 1
+	if _lift:
+		_lift.kill()
 	game.crab.lift = 0.0
 	up = false
 	if _over:

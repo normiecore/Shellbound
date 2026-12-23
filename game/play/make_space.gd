@@ -56,9 +56,7 @@ func clear(job: Dictionary) -> Dictionary:
 		was[uid] = game.home.things[uid].position
 	for thing: Dictionary in MakeSpace.in_the_way(game.sim, job.id, job.tile, job.turn):
 		game.chores.finish_now(int(thing.uid))
-		if not thing.has("stage"):
-			game.furniture.put_away(thing)
-	var out := MakeSpace.clear(game.sim, job.id, job.tile, job.turn, game.clock.now())
+	var out := MakeSpace.clear(game.sim, job.id, job.tile, job.turn, game.clock.now(), game.furniture.put_away)
 	out.was = was
 	return out
 
@@ -78,10 +76,12 @@ func shuffle(done: Dictionary) -> void:
 		if from.distance_to(to) < 0.01:
 			continue
 		var t: Tween = game.home.move(uid)
+		game.home.falling[uid] = true  # Neither a touch nor the shock of the landing stops it on the way.
 		node.position = from
 		t.tween_interval(late)
 		t.tween_method(func(k: float) -> void: node.position = from.lerp(to, k) + Vector3(0, sin(k * PI) * 0.55, 0), 0.0, 1.0, 0.38).set_trans(Tween.TRANS_SINE)
-		late += 0.05
+		t.tween_callback(func() -> void: game.home.falling.erase(uid))
+		late = minf(late + 0.05, 0.5)
 	if not done.stowed.is_empty():
 		game.hud.bump()
 		var names := []

@@ -100,7 +100,9 @@
   {"id": "patchwork", "name": "Patchwork blanket", "phase": "first", "found": true, "cost": {}, "tags": ["ground"], "size": [2, 2]},
   {"id": "patchwork_cushion", "name": "Patchwork cushion", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake"]},
   {"id": "half_shell", "name": "Half a shell", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake"]},
-  {"id": "parcel", "name": "Parcel", "phase": "first", "found": true, "cost": {}, "tags": ["parcel"]}
+  {"id": "parcel", "name": "Parcel", "phase": "first", "found": true, "cost": {}, "tags": ["parcel"]},
+  {"id": "knitting_basket", "name": "Knitting basket", "found": true, "cost": {}, "tags": ["knitting"], "phase": "first"},
+  {"id": "mending_tray", "name": "Mending tray", "phase": "first", "found": true, "cost": {}, "tags": ["mending"]}
  ],
  "creatures": [
   {"id": "crablets", "name": "Ghost crablets", "phase": "first", "seen_at": "long_sand", "awake": "always", "needs": [{"plant": "pigface", "count": 1}], "needs_text": "pigface in flower", "does": "Line up and copy the big crab. They seem to think it is in charge."},

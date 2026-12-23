@@ -15,6 +15,7 @@ func _initialize() -> void:
 		arrays.resize(Mesh.ARRAY_MAX)
 		var facts := {}
 		var simpler := {}
+		var shade := PackedInt32Array()
 		for n in f.get_32():
 			var named := f.get_buffer(f.get_8()).get_string_from_ascii()
 			var kind := char(f.get_8())
@@ -25,10 +26,12 @@ func _initialize() -> void:
 				facts[named] = JSON.parse_string(bytes.get_string_from_utf8())
 			elif named.begins_with("simpler "):
 				simpler[named.substr(8).to_float()] = bytes.to_int32_array()
+			elif named == "shade":
+				shade = bytes.to_int32_array()
 			elif named == "sign":
 				facts.sign = bytes.to_float32_array()
 			else:
 				arrays[SLOTS[named][0]] = Callable.create(bytes, SLOTS[named][1]).call()
-		Better.keep(facts.file, arrays, simpler, facts.get("sign", PackedFloat32Array()))
+		Better.keep(facts.file, arrays, simpler, facts.get("sign", PackedFloat32Array()), shade)
 	print("%d models stored" % count)
 	quit()

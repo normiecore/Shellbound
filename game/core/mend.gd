@@ -189,14 +189,8 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 	var stands := func(thing: Dictionary) -> bool:
 		return thing.get("tile") is Array and thing.tile.size() == 2 and thing.tile.all(is_number)
 	for item: Dictionary in g.items + state.bag.stored_items:
-		if item.get("memory") != null and not item.memory is String:
-			said.append("%s.memory" % item.id)
-			item.erase("memory")
-		for part: String in ["given", "brought"]:
-			if item.has(part) and not item[part] is Dictionary:
-				said.append("%s.%s" % [item.id, part])
-				item.erase(part)
-	for item: Dictionary in g.items.duplicate():
+		_thing(item, said)
+	for item: Dictionary in g.items:
 		if not is_number(item.get("turn")):
 			item.turn = 0
 		if stands.call(item) and sim.can_place(item.id, Sim.tile_of(item), int(item.turn)):
@@ -204,37 +198,56 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 			sim.state.home.items.append(item)
 		else:
 			said.append("%s.tile" % item.id)
-			g.items.erase(item)
 			for key: String in ["uid", "tile", "turn", "on"]:
 				item.erase(key)
 			state.bag.stored_items.append(item)
 	var stages := int(content.rules.growth_stages)
-	for plant: Dictionary in g.plants.duplicate():
-		for key: String in {"stage": 0, "cared_this_stage": false, "from_place": "", "planted_utc": 0.0}:
-			if not _alike(plant.get(key), {"stage": 0, "cared_this_stage": false, "from_place": "", "planted_utc": 0.0}[key]):
-				said.append("%s.%s" % [plant.id, key])
-				plant[key] = {"stage": 0, "cared_this_stage": false, "from_place": "long_sand", "planted_utc": now}[key]
-		for key: String in ["stage_ready_utc", "gift_ready_utc"]:
-			if not is_number(plant.get(key)):
-				plant[key] = null
-		var grown := int(plant.stage) >= stages
-		if grown and plant.gift_ready_utc == null or not grown and plant.stage_ready_utc == null and (int(plant.stage) > 0 or plant.cared_this_stage):
-			said.append("%s.waits" % plant.id)
-			plant["gift_ready_utc" if grown else "stage_ready_utc"] = now
+	for plant: Dictionary in g.plants:
+		_plant(plant, stages, now, said)
 		var tile: Variant = Sim.tile_of(plant) if stands.call(plant) else null
 		if tile == null or not sim.can_plant(tile):
 			said.append("%s.tile" % plant.id)
 			tile = _free_bed(sim)
 		if tile == null:
-			g.plants.erase(plant)
 			state.bag.seeds[plant.id] = int(state.bag.seeds.get(plant.id, 0)) + 1
 			continue
 		plant.tile = [tile.x, tile.y]
 		number.call(plant)
 		sim.state.home.plants.append(plant)
+	g.items = sim.state.home.items  # What stands there. erase() would take any that is just like the one meant.
+	g.plants = sim.state.home.plants
 	for thing: Dictionary in g.items + g.plants:  # Counted again, because a number given just now is not in `most`.
 		most = maxi(most, int(thing.uid))
 	g.next_uid = maxi(int(g.next_uid), most + 1)
+
+
+## What is written down about a thing can be read, or it is left out.
+static func _thing(item: Dictionary, said: PackedStringArray) -> void:
+	if item.get("memory") != null and not item.memory is String:
+		said.append("%s.memory" % item.id)
+		item.erase("memory")
+	if item.has("placed_utc") and not is_number(item.placed_utc):
+		said.append("%s.placed_utc" % item.id)
+		item.erase("placed_utc")
+	for part: String in ["given", "brought"]:
+		if item.has(part) and not item[part] is Dictionary:
+			said.append("%s.%s" % [item.id, part])
+			item.erase(part)
+
+
+## A plant has all that growing takes.
+static func _plant(plant: Dictionary, stages: int, now: float, said: PackedStringArray) -> void:
+	for key: String in {"stage": 0, "cared_this_stage": false, "from_place": "", "planted_utc": 0.0}:
+		if not _alike(plant.get(key), {"stage": 0, "cared_this_stage": false, "from_place": "", "planted_utc": 0.0}[key]):
+			said.append("%s.%s" % [plant.id, key])
+			plant[key] = {"stage": 0, "cared_this_stage": false, "from_place": "long_sand", "planted_utc": now}[key]
+	for key: String in ["stage_ready_utc", "gift_ready_utc"]:
+		if not is_number(plant.get(key)):
+			plant[key] = null
+	var grown := int(plant.stage) >= stages
+	if grown and plant.gift_ready_utc == null or not grown and plant.stage_ready_utc == null and (int(plant.stage) > 0 or plant.cared_this_stage):
+		said.append("%s.waits" % plant.id)
+		plant["gift_ready_utc" if grown else "stage_ready_utc"] = now
 
 
 static func _free_bed(sim: Sim) -> Variant:

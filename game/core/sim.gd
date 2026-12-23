@@ -91,6 +91,7 @@ func _furnish(now: float) -> void:
 	Tales.ensure(self)
 	Tides.ensure(self)
 	Friends.ensure(self)
+	Calm.ensure(self)
 	Favours.ensure(self)
 	Folk.ensure(self)
 	Patterns.ensure(self)
@@ -177,10 +178,10 @@ func tick(now: float) -> void:
 	Berg.step(self, now, false)
 	crabs.tick(now)
 	Patterns.step(self, now)
-	Rooms.step_in(self, room)
 	Cups.step(self, now)
 	Hopes.step(self)
 	Bond.step(self, now)
+	Rooms.step_in(self, room)
 	state.last_seen_utc = now
 
 
@@ -201,6 +202,7 @@ func _shift_pending(by: float) -> void:
 		creature.since_utc += by
 	Wardrobe.shift(self, by)
 	Kitchen.shift(self, by)
+	Holds.shift(self, by)
 	Berg.shift(self, by)
 	Cups.shift(self, by)
 	Bond.shift(self, by)

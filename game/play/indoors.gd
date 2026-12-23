@@ -8,6 +8,7 @@ var room: Room  ## The one the player is in, or null.
 var _garden: Home
 var _house := -1  ## The uid of the house it is in.
 var _hidden := []
+var _turns := 0  ## Goes up each time it is said that they are outside, so that nobody goes in after all.
 var _missed := []  ## What happened outside meanwhile, to be told at the door.
 
 
@@ -45,9 +46,13 @@ func _go_in(house: Dictionary, n: int, first: bool) -> void:
 	game.hud.hush()
 	game.set_mode(game.Mode.MOVING)
 	var uid := int(house.uid)
+	_turns += 1
+	var turn := _turns
 	await game._turn_page(func() -> void:
-		if game.together.party == null and not on() and Rooms.all(game.sim).has(str(n)):
+		if turn == _turns and game.together.party == null and not on() and Rooms.all(game.sim).has(str(n)):
 			_put_up(uid, n))
+	if game.mode != game.Mode.MOVING:  # Something else has begun meanwhile.
+		return
 	game.set_mode(game.Mode.HOME)
 	if on() and first:
 		game.hud.say(game.content.said.indoors.first, 5.0)
@@ -62,6 +67,8 @@ func _put_up(uid: int, n: int) -> void:
 	_missed.clear()
 	_garden = game.home
 	_hidden.clear()
+	for node: Node3D in game._drops + game.hands._dust:  # Nothing is left hanging in the air until they come out.
+		node.visible = false
 	for node: Node in game.get_children():
 		if node is Node3D and node.visible and node != game.look:
 			_hidden.append(node)
@@ -98,11 +105,13 @@ func leave() -> void:
 	game.sound.play("knock")
 	game.set_mode(game.Mode.MOVING)
 	await game._turn_page(out_now)
-	game.set_mode(game.Mode.HOME)
+	if game.mode == game.Mode.MOVING:
+		game.set_mode(game.Mode.HOME)
 
 
 ## At once, for when something else begins, such as a friend arriving or the game opening after some hours.
 func out_now() -> void:
+	_turns += 1
 	if not on():
 		return
 	game.hands.cancel()
@@ -112,6 +121,7 @@ func out_now() -> void:
 	game.person.action = ""
 	Rooms.leave(game.sim)
 	game.home = _garden
+	_garden.visible = true
 	game.person.reparent(_garden, false)
 	room.queue_free()
 	room = null
@@ -138,6 +148,18 @@ func out_now() -> void:
 	for each: Array in _missed:
 		game._on_happened(each[0], each[1])
 	_missed.clear()
+
+
+## What is outside is there while somebody looks at it through a telescope, and not the room.
+func look_out(at_it: bool) -> void:
+	if not on():
+		return
+	for node: Variant in _hidden:
+		if is_instance_valid(node):
+			node.visible = at_it
+	game.look.show_outside(at_it)
+	_garden.visible = not at_it  # Nor what stands in the garden, which would be in front of it.
+	room.visible = not at_it
 
 
 ## Something happened by itself. Whatever belongs outside keeps until the player is there. Returns whether it was kept.

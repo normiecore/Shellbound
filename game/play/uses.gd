@@ -17,6 +17,8 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		return true
 	if game.cooking.is_on(thing):
 		return game.cooking.hurry()
+	if game.pastimes.use(thing):
+		return true
 	if Sites.is_site(thing.id):
 		game.sites.touch(thing)
 		return true
@@ -113,6 +115,13 @@ func sit(item: Dictionary, then := Callable(), on: Variant = null) -> void:
 		game.here_home().pop(int(item.uid), 0.03, false)
 		if then.is_valid():
 			then.call())
+
+
+## Down on the grass or the sand, right where they are, facing `yaw`.
+func sit_here(yaw: float, then := Callable()) -> void:
+	game.walker.take_seat(Transform3D(Basis(Vector3.UP, yaw), game.person.position + ObjectModels.SEATS["rug:sit"][0]), "floor")
+	if then.is_valid():
+		then.call()
 
 
 # --- Water ------------------------------------------------------------------------------------------------------------

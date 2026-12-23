@@ -26,6 +26,7 @@ const WOUND := {"beat": 0.27, "bar": 8, "feel": "box", "tune": "12:1 16:1 19:1 1
 
 var _time := 0.0
 var _count := 0.0
+var _home := 0  ## Which home this was last in, as Main.homes counts them.
 var _live := []  ## Those of LIVE that stand in the garden, looked for once a second.
 var _wind := {}  ## How fast each pinwheel is going.
 var _swing := {}  ## Weathervanes still swinging after a touch, and how much.
@@ -142,6 +143,9 @@ static func _pitch(semitones: float) -> float:
 
 func step(dt: float) -> void:
 	_time += dt
+	if _home != game.homes:  # Another has been opened, where other things have the same numbers.
+		_home = game.homes
+		_stop_song()
 	_count -= dt
 	if _count <= 0.0:
 		_count = 1.0
@@ -479,7 +483,7 @@ func _rolls_to(ball: Dictionary, from: Vector2i) -> Vector2i:
 
 
 func _rolls_over(ball: Dictionary, tile: Vector2i) -> bool:
-	return tile != game.walker.tile and game.sim.terrace_of(tile) == game.sim.terrace_of(Sim.tile_of(ball)) and game.sim.can_place(ball.id, tile, int(ball.turn), int(ball.uid))
+	return tile != game.walker.tile and not game.crabs.tiles().has(tile) and not game.together.company.tiles().has(tile) and game.sim.terrace_of(tile) == game.sim.terrace_of(Sim.tile_of(ball)) and game.sim.can_place(ball.id, tile, int(ball.turn), int(ball.uid))
 
 
 func _kick(ball: Dictionary) -> void:
@@ -645,7 +649,7 @@ func _sights() -> Array:
 
 
 func _look(telescope: Dictionary) -> void:
-	if not _glass.is_empty():
+	if not _glass.is_empty() or game.hud.cloth.open:  # The satchel was opened on the way.
 		return
 	var sights := _sights()
 	_sight += 1
@@ -658,7 +662,7 @@ func _look(telescope: Dictionary) -> void:
 		_make_iris()
 	game.sound.effect("knock", 1.4, 0.4)
 	game.sound.effect("page", 0.8, 0.3)
-	_glass = {"step": "in", "t": 0.0, "uid": int(telescope.uid), "sight": sight, "yaw": 0.0, "pitch": 0.0, "fingers": {}, "moved": 0.0}
+	_glass = {"step": "in", "t": 0.0, "errand": game.walker.errand, "uid": int(telescope.uid), "sight": sight, "yaw": 0.0, "pitch": 0.0, "fingers": {}, "moved": 0.0}
 
 
 func _make_iris() -> void:
@@ -692,7 +696,7 @@ func looking_at() -> String:
 
 func _see(dt: float) -> void:
 	var glass := _glass
-	if game.mode != game.Mode.HOME or game.hud.is_open() or game.postcards.is_open():
+	if game.mode != game.Mode.HOME or game.hud.is_open() or game.postcards.is_open() or glass.errand != game.walker.errand:
 		_leave_glass()
 		return
 	glass.t += dt
@@ -707,6 +711,7 @@ func _see(dt: float) -> void:
 				game.hud.show_dial(false)
 				game.show_shelter(false)
 				game.person.visible = false
+				game.rooms.look_out(true)
 				game.view.shot = "vista"  # So that the far coast isn't lost in haze.
 				_say_sight(glass.sight)
 		"look":
@@ -738,12 +743,13 @@ func _shut(glass: Dictionary) -> void:
 ## The home as it was before.
 func _come_back() -> void:
 	game.person.visible = true
+	game.rooms.look_out(false)
 	game.show_shelter(true)
 	if game.mode == game.Mode.HOME:
 		game.hud.show_satchel(true)
 		game.hud.show_dial(true)
 		if game.view.shot == "vista":
-			game.view.shot = "home"
+			game.view.shot = game.rooms.shot()
 			game.view.cut()
 
 
@@ -827,6 +833,8 @@ func _touch_glass(event: InputEvent) -> void:
 func _input(event: InputEvent) -> void:
 	if not (event is InputEventScreenTouch or event is InputEventScreenDrag) or game == null:
 		return
+	if event is InputEventScreenTouch and event.long_press:  # The same finger, half a second later. Main passes over it, too.
+		return
 	if not _glass.is_empty():
 		_touch_glass(event)
 		return
@@ -854,7 +862,7 @@ func _let_be() -> void:
 func _is_for_us(at: Vector2) -> bool:
 	var hud: Hud = game.hud
 	return game.mode == game.Mode.HOME and not (hud.is_open() or hud.cloth.open or game.hands.busy() or game.postcards.is_open() or game.postcards.framing
-		or hud.dial_has(at) or hud.cog_has(at) or hud.goal_has(at) or hud.satchel_has(at) or game.together.button_has(at) or game.stories.inside >= 0)
+		or hud.dial_has(at) or hud.cog_has(at) or hud.goal_has(at) or hud.satchel_has(at) or game.arrange.token_at(at) >= 0 or game.together.button_has(at) or game.stories.inside >= 0)
 
 
 func _press(event: InputEventScreenTouch) -> void:
@@ -905,7 +913,9 @@ func _slide(event: InputEventScreenDrag) -> void:
 
 
 func _lift(event: InputEventScreenTouch) -> void:
-	if not _caught.is_empty() and event.position.distance_to(_from) < 14.0:
+	if game.hands.busy():  # It has come to hold something, and only lets go of that.
+		pass
+	elif not _caught.is_empty() and event.position.distance_to(_from) < 14.0:
 		game.forget_tap()
 		if _caught.has("uid") and not still(_caught).is_empty():
 			_toggle_kite(_caught)

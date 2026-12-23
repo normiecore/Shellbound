@@ -122,7 +122,7 @@ func _let_be(p: SmallCrabs.Pal) -> void:
 		p.held = false
 		p.tile = group.free_near(p.tile, p)
 		group.hop_to(p, group._middle.call(p.tile), 0.25)
-	if p.pose in ["dance", "greet", "offer", "eat", "heap", "try", "wait"]:
+	if p.pose in ["dance", "greet", "offer", "eat", "heap", "try", "wait", "climb", "peer"]:
 		group.set_pose(p, "", 2.0)
 
 

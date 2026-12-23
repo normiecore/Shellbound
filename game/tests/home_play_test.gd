@@ -279,9 +279,10 @@ func bubbles() -> void:
 	check(not there.is_empty(), "some of them can be reached")
 	if not there.is_empty():
 		var stands: Vector2i = main.walker.tile
-		var before: int = play_set._bubbles.filter(func(b: Dictionary) -> bool: return b.pop > 0.0).size()
+		var popped := func() -> int: return play_set._bubbles.filter(func(b: Dictionary) -> bool: return b.pop > 0.0 and b.age <= b.life).size()  # Not those whose time was up.
+		var before: int = popped.call()
 		await tap_at(on_screen(there[-1].node.global_position))
-		check(play_set._bubbles.filter(func(b: Dictionary) -> bool: return b.pop > 0.0).size() == before + 1, "a touch pops one")
+		check(popped.call() == before + 1, "a touch pops one")
 		await wait(0.3)
 		check(main.walker.tile == stands and not main.walker.is_walking(), "and does nothing else")
 	await stow("bubble_bowl")

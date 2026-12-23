@@ -82,7 +82,7 @@ func finish(look: Look) -> Array[MeshInstance3D]:
 			continue
 		var node := MeshInstance3D.new()
 		node.name = "nature_%d" % how
-		node.mesh = _join(_groups[how], how == SINKS)
+		node.mesh = _join(_groups[how], how == SINKS, how != SMALL)
 		node.material_override = look.tall if how == SINKS else look.paint
 		if how == SMALL:
 			node.set_meta("no_shadow", true)
@@ -91,9 +91,10 @@ func finish(look: Look) -> Array[MeshInstance3D]:
 	return out
 
 
-static func _join(things: Array, sinks: bool) -> ArrayMesh:
+static func _join(things: Array, sinks: bool, shaded := false) -> ArrayMesh:
 	var j := Join.new()
 	j.sinks = sinks
+	j.shaded = shaded
 	for thing: Array in things:
 		j.add_parts(thing[0], thing[1], -1, thing[2])
 	return j.mesh()

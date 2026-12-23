@@ -20,6 +20,7 @@ const ROOM_RECTS := {"room_hut": Rect2i(20, 0, 4, 4), "room_cottage": Rect2i(28,
 ##   idea     what Nipper says when it has been learnt
 ##   try      {goal, say, stuck}: Nipper's idea once it stands in the garden, until it has been used
 ##   under    which of its cells can be walked under, counted along x first
+##   joins    whether it is laid in rows, if its name says otherwise (core/groups.gd)
 ##   big      takes more than a visit to gather for
 ##   pocket   the pocket it is kept in, if that is not the one named after its file
 const HOME_SETS := ["rest", "light", "kitchen", "craft", "garden", "ground", "play", "show", "indoors", "island"]

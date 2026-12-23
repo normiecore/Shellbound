@@ -121,14 +121,19 @@ static func now(sim: Sim) -> Dictionary:
 			if not want.is_empty() and not Deeds.holds(sim, want):
 				out.merge({"have": Deeds.count(sim, want), "need": Deeds.need(want)}, true)
 		"build":
-			var thing := sim.content.name_of(id).to_lower()
 			var site := Sites.standing(sim)
-			if site.is_empty() or Sites.of(site.id) != id:
-				var ready := sim.can_make(id)
-				out.merge({"id": "hope_make" if ready else "hope_begin", "at": "satchel", "words": {"thing": thing}, "show": id if ready else Sites.MARK + id}, true)
-			else:
+			if sim.can_make(id) and (site.is_empty() or Sites.of(site.id) != id):
+				out.merge({"id": "hope_make", "at": "satchel", "words": {"thing": sim.content.name_of(id).to_lower()}, "show": id}, true)
+			elif site.is_empty():
+				var packed: Array = sim.state.bag.stored_items.filter(func(i: Dictionary) -> bool: return Sites.is_site(i.id))
+				var mark: String = Sites.MARK + id if packed.is_empty() else packed[0].id
+				if packed.is_empty() and not Sites.can_begin(sim, mark):  # The garden is too bare for it yet.
+					return {}
+				out.merge({"id": "hope_begin", "at": "satchel", "words": {"thing": sim.content.name_of(Sites.of(mark)).to_lower()}, "show": mark}, true)
+			else:  # One large thing at a time, so one already begun comes first.
+				var whole := _size(sim, Sites.of(site.id))
 				var left: int = Sites.wants(sim, site).values().reduce(func(a: int, n: int) -> int: return a + n, 0)
-				out.merge({"id": "hope_build", "at": "thing", "uid": int(site.uid), "words": {"thing": thing, "wants": Satchel.list(Sites.wants(sim, site))}, "have": _size(sim, id) - left, "need": _size(sim, id)}, true)
+				out.merge({"id": "hope_build", "at": "thing", "uid": int(site.uid), "words": {"thing": sim.content.name_of(Sites.of(site.id)).to_lower(), "wants": Satchel.list(Sites.wants(sim, site))}, "have": whole - left, "need": whole}, true)
 		"favour":
 			var f := favour(sim, id)
 			out.merge({"id": "hope_favour", "words": {"line": f.line}, "have": int(f.get("have", 0)), "need": int(f.get("need", 0))}, true)
