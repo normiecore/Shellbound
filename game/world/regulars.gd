@@ -12,6 +12,11 @@ const TURN := 21.0  ## Seconds from one of its habits to the next.
 static func make(look: Look, id: String, kind := 0) -> Animal:
 	var a := Animal.make(look, id, kind)
 	a.play("rest")
+	if float(a.about.size) < 0.3:  # Too small for a shadow that anyone would miss.
+		a.set_meta("no_shadow", true)
+		for part: GeometryInstance3D in a.find_children("*", "GeometryInstance3D", true, false):
+			part.set_meta("no_shadow", true)
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return a
 
 
