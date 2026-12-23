@@ -6,8 +6,17 @@ cd "$(dirname "$0")/.."
 work=build/sign-in app=build/sign-in/Try.app id=com.normiecore.shellbound
 rm -rf "$work"
 mkdir -p "$app"
+# A simulator reads what an app is allowed from inside the program. The same thing in its signature gets it killed at launch.
+cat > "$work/allowed.plist" <<X
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>application-identifier</key><string>TEAMID0000.$id</string>
+<key>com.apple.developer.game-center</key><true/></dict></plist>
+X
+derq query -f xml -i "$work/allowed.plist" -o "$work/allowed.der" --raw
 xcrun --sdk iphonesimulator clang -isysroot "$(xcrun --sdk iphonesimulator --show-sdk-path)" -target arm64-apple-ios15.0-simulator \
-  -fobjc-arc -fmodules -Wall native/apple_link/apple.m native/apple_link/try/main.m -o "$app/Try"
+  -fobjc-arc -fmodules -Wall native/apple_link/apple.m native/apple_link/try/main.m -o "$app/Try" \
+  -Wl,-sectcreate,__TEXT,__entitlements,"$work/allowed.plist" -Wl,-sectcreate,__TEXT,__ents_der,"$work/allowed.der"
 cat > "$app/Info.plist" <<X
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
@@ -18,11 +27,7 @@ cat > "$app/Info.plist" <<X
 <key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
 </dict></plist>
 X
-cat > "$work/try.entitlements" <<'X'
-<?xml version="1.0" encoding="UTF-8"?>
-<plist version="1.0"><dict><key>com.apple.developer.game-center</key><true/></dict></plist>
-X
-codesign --force --sign - --timestamp=none --entitlements "$work/try.entitlements" "$app"
+codesign --force --sign - --timestamp=none "$app"
 phone="$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
 found = [d["udid"] for r, ds in json.load(sys.stdin)["devices"].items() if "iOS" in r for d in ds if d["name"].startswith("iPhone")]
@@ -32,7 +37,7 @@ xcrun simctl bootstatus "$phone" -b > "$work/boot.log"
 xcrun simctl install "$phone" "$app"
 xcrun simctl launch --console-pty --terminate-running-process "$phone" "$id" > "$work/said.log" 2>&1 &
 playing=$!
-for _ in $(seq 45); do
+for _ in $(seq 120); do
   sleep 1
   if grep -aqE '"(signed_in|sign_in_failed|sign_in_page)"' "$work/said.log"; then break; fi
 done
