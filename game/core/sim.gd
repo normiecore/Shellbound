@@ -414,6 +414,8 @@ func item_at(tile: Vector2i, ground := false) -> Dictionary:
 
 ## Whether somebody can walk through a thing here: under the middle of an arch or a string of lanterns.
 func goes_under(item: Dictionary, tile: Vector2i) -> bool:
+	if item.get("id", "") == "gate":
+		return item.get("look") != null and int(item.look.get("open", 0)) != 0
 	var under: Array = content.objects.get(item.get("id", ""), {}).get("under", [])
 	if not under.is_empty():
 		return float(own_cells(item.id, tile_of(item), int(item.turn)).find(tile)) in under

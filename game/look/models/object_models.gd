@@ -51,6 +51,8 @@ static func seats(id: String) -> Array:
 
 
 static func drawing(id: String) -> Callable:
+	if "~" in id:  # A piece that joins its neighbours, or one of several ways a thing can look.
+		return Joins.drawing(id)
 	if FurnitureModels.script_for(id) != null:
 		return Callable(FurnitureModels.script_for(id), "_" + id)
 	return Callable(BuildModels if BuildModels.has(id) else (SharedModels if SharedModels.has(id.trim_suffix("_off")) else ObjectModels), "_" + id)
@@ -82,7 +84,7 @@ static func get_mesh(id: String, dye := "") -> ArrayMesh:
 static func _dyed(mesh: ArrayMesh, id: String, dye: String) -> ArrayMesh:
 	if dye.begins_with("~"):  # One of a kind, see FurnitureModels.
 		return FurnitureModels.script_for(id).own_mesh(id, dye.substr(1))
-	var from: Variant = paint(id.get_slice("__", 0).trim_suffix("_off").trim_suffix("_lit"))
+	var from: Variant = paint(id.get_slice("~", 0).get_slice("__", 0).trim_suffix("_off").trim_suffix("_lit"))
 	return ClothesModels._repaint(mesh, from, Color(Wardrobe.dyes()[dye])) if from != null and Wardrobe.dyes().has(dye) else mesh
 
 

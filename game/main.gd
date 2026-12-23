@@ -940,6 +940,8 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if home.bartle and screen_gap(home.bartle.global_position + Vector3(0, 0.7, 0), at) < REACH:
 		ashore.talk_to_bartle(words.bartle_home)
 		return
+	if tile != null and furniture.touch_ground(thing, tile, at):
+		return
 	if tile != null and content.is_ground(thing.get("id", "")) and ObjectModels.is_seat(thing.id) and open_at_home(tile):
 		uses.sit(thing, Callable(), tile)
 		return
@@ -1183,7 +1185,7 @@ func _use(item: Dictionary, then := Callable()) -> void:
 	var seat := together.free_seat(item)
 	if seat.is_empty():
 		return
-	var out := (Basis(Vector3.UP, -int(item.turn) * PI * 0.5) * Vector3(0, 0, 1)).round()
+	var out := (here_home().way_out(item) * Vector3(0, 0, 1)).round()
 	var front := Vector2i(int(out.x), int(out.z))
 	var from: Array[Vector2i] = []
 	for side: int in [1, -1] if item.id in ["hammock", "feast_table"] else [1]:
@@ -1196,7 +1198,7 @@ func _use(item: Dictionary, then := Callable()) -> void:
 		if not here_home().things.has(int(item.uid)) or seat.is_empty():
 			return
 		var node: Node3D = here_home().things[int(item.uid)]
-		walker.take_seat(Transform3D(node.basis.orthonormalized() * Basis(Vector3.UP, seat[1]), node.position + node.basis.orthonormalized() * seat[0]), seat[2])
+		walker.take_seat(Transform3D(here_home().way_out(item) * Basis(Vector3.UP, seat[1]), node.position + here_home().way_out(item) * seat[0]), seat[2])
 		here_home().pop(int(item.uid), 0.06, false)
 		if then.is_valid():
 			then.call()
