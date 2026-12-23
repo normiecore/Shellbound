@@ -385,6 +385,10 @@ func _coach(dt: float) -> void:
 
 
 func _talk(dt: float) -> void:
+	# Somebody left between the first watering and the naming, or while the names were on the screen.
+	if game.sim.state.crab.name == "" and _calm >= 0.9 and game.mode == game.Mode.HOME and game.travel.untouched > 0.7:
+		game.ask_name(later.bind(game.words.nipper.named), game.words.nipper.met_unnamed)
+		return
 	if not game.ideas_on and _queue.is_empty():
 		return
 	if game.sim.is_walking() and int(game.sim.state.crab.walks) == 0:

@@ -1,0 +1,87 @@
+{
+ "bag": {
+  "gifts": {},
+  "keepsakes": [],
+  "material_sources": {},
+  "materials": {
+   "driftwood": 0,
+   "fibre": 0,
+   "stone": 0
+  },
+  "seed_sources": {},
+  "seeds": {},
+  "stored_items": []
+ },
+ "choices": {},
+ "content_version": 1,
+ "crab": {
+  "arrived_utc": "2026-12-22T04:30:00Z",
+  "asked_to_stay_until_utc": null,
+  "favourite_area": "headland",
+  "gifts": 0,
+  "last_visit_utc": {
+   "long_sand": "2026-12-22T04:30:00Z"
+  },
+  "leaves_utc": "2026-12-23T19:41:21Z",
+  "name": "",
+  "next_place": "river_mouth",
+  "nudged_this_stop": false,
+  "nudges": {},
+  "place": "long_sand",
+  "rest_until_utc": "2026-12-22T04:30:00Z",
+  "scratches": 0,
+  "seed": 51724,
+  "state": "resting",
+  "stay_asked_this_stop": false,
+  "walk_started_utc": null,
+  "walks": 0,
+  "whims": {
+   "river_mouth": 1.72874653339386,
+   "washing_cove": 0.927978456020355
+  }
+ },
+ "created_utc": "2026-12-22T04:30:00Z",
+ "creatures": {},
+ "events": [],
+ "home": {
+  "items": [],
+  "next_uid": 2,
+  "plants": [
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": null,
+    "id": "pigface",
+    "planted_utc": "2026-12-22T04:30:00Z",
+    "stage": 0,
+    "stage_ready_utc": null,
+    "tile": [
+     2,
+     3
+    ],
+    "uid": 1
+   }
+  ],
+  "terraces": [
+   "terrace_1"
+  ]
+ },
+ "home_snapshots": [],
+ "last_seen_utc": "2026-12-22T04:30:00Z",
+ "people": {},
+ "places": {},
+ "player": {
+  "look": "look_01"
+ },
+ "save_id": "bbcf193ee8b0dc0a",
+ "save_version": 1,
+ "secrets": [],
+ "steps_seen": [],
+ "test_skip_seconds": 0.0,
+ "visit": {
+  "creature_stepped": false,
+  "number": 1,
+  "started_utc": "2026-12-22T04:30:00Z"
+ },
+ "wonders": {}
+}

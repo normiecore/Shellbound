@@ -182,6 +182,8 @@ func pose(action: String, seconds := 1.2, glance := Vector2.ZERO) -> void:
 	person._glance = glance
 	person._glance_t = 1e9
 	person._time = float(OS.get_environment("BREATH"))  # The same breath every time, however long loading took.
+	person._glance = Vector2.ZERO  # Nor do they look about by chance, which moves the hat.
+	person._glance_t = 99.0
 	for i in int(seconds / 0.05):
 		person.step(0.05, false)
 	person.force_update_transform()

@@ -44,6 +44,8 @@ func open() -> void:
 	game.hud.close()
 	game.hud.hush()
 	game.hands.cancel()
+	if game.walker.is_walking():  # Or they would get to wherever they were going and begin something in the picture.
+		game.walker.stop()
 	var words: Dictionary = game.words.postcards
 	_lines = _filled(words.world if game.shore == null else words.shore, {"crab": game.crab_name()})
 	page = _make(false)
@@ -180,7 +182,7 @@ func _where() -> String:
 
 
 static func _date(at: float) -> String:
-	var d := Time.get_date_dict_from_unix_time(int(at + Time.get_time_zone_from_system().bias * 60))
+	var d := Time.get_date_dict_from_unix_time(int(at + GameClock.zone()))
 	return "%d %s %d" % [d.day, CrabBook.MONTHS[d.month], d.year]
 
 
