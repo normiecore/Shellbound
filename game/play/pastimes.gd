@@ -193,6 +193,10 @@ func tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> bool:
 	return all.any(func(p: Pastime) -> bool: return p.tap_home(at, origin, ray))
 
 
+func gap_ashore(at: Vector2) -> float:
+	return INF if game.together.party else all.reduce(func(least: float, p: Pastime) -> float: return minf(least, p.gap_ashore(at)), INF)
+
+
 func tap_ashore(at: Vector2, origin: Vector3, ray: Vector3) -> bool:
 	return game.together.party == null and all.any(func(p: Pastime) -> bool: return p.tap_ashore(at, origin, ray))
 

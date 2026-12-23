@@ -85,8 +85,12 @@ func _foot() -> Vector3:
 	return _shore.at(STONE) + Vector3(0, 0.6, 0)
 
 
+func gap_ashore(at: Vector2) -> float:
+	return gap_to(at) * game.REACH if _shore != null and game.shore == _shore and game.sim.walked_in == "" else INF
+
+
 func tap_ashore(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
-	if _shore == null or game.shore != _shore or game.sim.walked_in != "" or gap_to(at) > 1.0:
+	if gap_ashore(at) > game.REACH:
 		return false
 	game.sound.play("step")
 	game.walker.go([STAND] as Array[Vector2i], false, func() -> void:

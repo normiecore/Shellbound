@@ -470,7 +470,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		game.walker.go([there.pickup_tile(pick)] as Array[Vector2i], true, _take.bind(there, pick))
 		return
 	# He waits beside what he is pointing out, and must not be in its way.
-	var about := _secret_gap(secret, at) if secret else INF
+	var quiet: float = game.pastimes.gap_ashore(at)
+	var about := minf(quiet, _secret_gap(secret, at) if secret else INF)
 	for who: String in shore.people:
 		about = minf(about, game.screen_gap(shore.people[who].global_position + Vector3(0, 0.8, 0), at))
 	for p: Array in game.stories.points(shore):
@@ -488,11 +489,11 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 					game.islanders.talk(who))
 			return
 	var other: float = game.stories.points(shore).reduce(func(least: float, p: Array) -> float: return minf(least, game.screen_gap(p[1], at)), INF)
-	if game.wildlife.tap_ashore(at, minf(minf(_secret_gap(secret, at) if secret else INF, other), game.chill.gap_to_find(at))):
+	if game.wildlife.tap_ashore(at, minf(minf(minf(_secret_gap(secret, at) if secret else INF, other), quiet), game.chill.gap_to_find(at))):
 		return
 	for area: Shore in shore.parts():
 		for id: String in area.animals:
-			if game.screen_gap(area.animal_middle(id), at) < game.REACH * 1.2:
+			if game.screen_gap(area.animal_middle(id), at) < minf(quiet, game.REACH * 1.2):
 				var lines: Array = game.words.creatures_ashore[id]
 				var looks := int(sim.state.places[area.place].get("looks", 0))
 				game.hud.say(lines[looks % lines.size()])
