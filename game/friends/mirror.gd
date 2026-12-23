@@ -61,10 +61,12 @@ static func apply(state: Dictionary, with: Dictionary) -> Array:
 		if not thing is Dictionary or not thing.get("uid") is int or not thing.get("id") is String or not thing.get("tile") is Array or thing.tile.size() != 2:
 			continue
 		var list: Array = state.home.plants if thing.has("stage") else state.home.items
+		if (state.home.items if thing.has("stage") else state.home.plants).any(func(t: Dictionary) -> bool: return int(t.uid) == thing.uid):
+			continue  # A plant never turns into a thing.
 		var at := list.find_custom(func(t: Dictionary) -> bool: return int(t.uid) == thing.uid)
 		if at >= 0:
 			list[at] = thing
-		else:
+		elif state.home.items.size() + state.home.plants.size() < Friends.MOST_THINGS:
 			list.append(thing)
 	var parts: Dictionary = news.parts if news.get("parts") is Dictionary else {}
 	if parts.get("creatures") is Dictionary:
