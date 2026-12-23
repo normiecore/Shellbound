@@ -306,7 +306,7 @@ static func stream(look: Look) -> MeshInstance3D:
 			var p := Vector3(x + u * (1.15 + 0.25 * sin(z * 0.9) + 0.5 * falls), 0, z)
 			p.y = y + 0.18 + 0.15 * falls
 			points.append(p)
-			colors.append(Color(absf(u), falls, 0.3 + 0.7 * falls))
+			colors.append(Color(absf(u), falls, 0.2 + 0.35 * falls))
 		if points.size() > 5:
 			var b := points.size() - 10
 			for i in 4:
@@ -325,7 +325,7 @@ static func stream(look: Look) -> MeshInstance3D:
 	node.mesh = mesh
 	node.material_override = ShaderMaterial.new()
 	node.material_override.shader = load("res://look/shaders/pool.gdshader")
-	node.material_override.set_shader_parameter("brush", look.brush)
+	node.material_override.set_shader_parameter("waves", look.waves)
 	look.set_far(node)
 	return node
 
