@@ -77,7 +77,7 @@ func _bell(bell: Dictionary) -> void:
 		return
 	_rung = game.time()
 	await get_tree().create_timer(1.6).timeout
-	if here != game.homes or game.mode != game.Mode.HOME:
+	if here != game.homes or game.mode != game.Mode.HOME or game.hud.is_open():
 		return
 	game.crab.happy = 3.0
 	game.sound.effect("crab", 0.5, 0.9)

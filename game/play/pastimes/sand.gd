@@ -337,7 +337,7 @@ func tap_ashore(_at: Vector2, origin: Vector3, ray: Vector3) -> bool:
 	var shore: Shore = game.shore
 	var seat: Vector2i = PLACES[_place].seat
 	game.walker.go([seat] as Array[Vector2i], not shore.can_walk(seat), func() -> void:
-		if game.shore == shore and game.mode == game.Mode.SHORE:
+		if may_begin(shore):
 			start())
 	return true
 

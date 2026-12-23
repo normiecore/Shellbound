@@ -2,7 +2,8 @@ extends Pastime
 ## The quiet chamber under the Sounding Caves, down the steps behind the slab. A dark pool, a roof full of glow worms and a
 ## bell that somebody lived in. A touch on the water sends out a ring of light. Each stroke of the bell has the worms draw
 ## what it saw. Nothing in here can run out or go wrong, and the story waits where it was left.
-## Kept with the home: `told`, how many of the three pictures have been seen, and `bell`, once it has gone home.
+## Kept with the home: `told`, how many of the three pictures have been seen, `answered`, once the crab has been heard after
+## the third, and `bell`, once it has gone home.
 
 const UP := 220.0  ## It stands this far over the caves, where nothing else is, so that nothing has to be hidden.
 const ENTRY := Vector2i(-2, 2)
@@ -26,6 +27,7 @@ var _walk: Tween
 var _shown_for := 0.0
 var _swing := 0.0
 var _swing_t := 0.0
+var _leaving := false  ## While the page turns on the way up.
 var _busy := false
 var _floats := false
 var _float_t := 0.0
@@ -51,6 +53,11 @@ func is_open() -> bool:
 
 func _told() -> int:
 	return clampi(int(kept().get("told", 0)), 0, 3)
+
+
+## Homes from the first build with a chamber didn't keep this. Whoever had been told all of it there had heard the crab.
+func _answered() -> bool:
+	return kept().get("answered", false) or game.sim.seen("told:below")
 
 
 func _has_bell() -> bool:
@@ -152,7 +159,7 @@ func _plain(mesh: Mesh, paint: Material) -> MeshInstance3D:
 
 ## From the slab in the caves. The page turns, and they are at the foot of the steps.
 func enter(shore: Shore) -> void:
-	if on or game.mode != game.Mode.SHORE:
+	if on or not may_begin(shore):
 		return
 	_run += 1
 	var run := _run
@@ -203,14 +210,17 @@ func _look(how: Dictionary) -> void:
 
 ## Up the steps again, with the page turning.
 func back() -> void:
-	if not on:
+	if not on or _leaving:
 		return
+	_leaving = true
+	_busy = true  # Nothing down there answers a hand any more, and nothing that was coming is said on the way up.
+	_run += 1
 	var run := _run
 	game.sound.play("step")
 	await game._turn_page(func() -> void:
 		if run == _run and on:
 			leave())
-	if not on and _told() == 3 and not game.sim.seen("told:below"):
+	if not on and _told() == 3 and _answered() and not game.sim.seen("told:below"):
 		game.sim.mark_seen("told:below")
 		game.nipper.later(game.words.nipper.below)
 
@@ -218,6 +228,7 @@ func back() -> void:
 func ended() -> void:
 	_run += 1
 	_busy = false
+	_leaving = false
 	_floats = false
 	if _walk:
 		_walk.kill()
@@ -455,6 +466,14 @@ func _strike() -> void:
 		say(words.pictures[_nodded - 1], 6.0)
 		return
 	var next := _told() + 1
+	if next > 3 and not _answered():
+		_busy = true
+		_ringing()
+		await _wait(2.6)
+		if run == _run:
+			_busy = false
+			_answer()
+		return
 	if next > 3:
 		_ask()
 		return
@@ -464,11 +483,11 @@ func _strike() -> void:
 	if run != _run:
 		return
 	_show_row(next)
-	kept().told = next
-	game.sim.dirty = true
 	await _wait(1.6)
 	if run != _run:
 		return
+	kept().told = next  # Not before its words are there to be read.
+	game.sim.dirty = true
 	say(words.pictures[next - 1], 7.0)
 	_busy = false
 	if next == 3:
@@ -499,6 +518,8 @@ func _ringing() -> void:
 
 ## A long way up, somebody has heard it.
 func _answer() -> void:
+	kept().answered = true
+	game.sim.dirty = true
 	game.sound.effect("crab", 0.42, 0.9)
 	game.sound.effect("pad", 0.25, 0.9)
 	game.buzz(0.35)

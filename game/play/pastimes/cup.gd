@@ -85,6 +85,9 @@ func begin() -> void:
 	_root.visible = _is_here()
 	var had: Dictionary = kept()
 	stage = ROD
+	_bite.stop()  # Nothing of a pull at the home that was open before.
+	_quick = false
+	_again = 0.0
 	_clear()
 	var at: String = str(had.get("at", "rod"))
 	var id: String = str(had.get("scene", ""))

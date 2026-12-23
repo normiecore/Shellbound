@@ -81,6 +81,12 @@ func leave() -> void:
 	game.pastimes.leave()
 
 
+## Whether it can begin now that they have walked up to it on this beach. Words may have opened on the way, or a small crab
+## come out, and those come first.
+func may_begin(shore: Shore) -> bool:
+	return shore != null and game.shore == shore and game.mode == game.Mode.SHORE and not game.hud.is_open() and not game.crabs.busy()
+
+
 ## The button in the corner. Somewhere that needs a page turned on the way out does that here.
 func back() -> void:
 	leave()

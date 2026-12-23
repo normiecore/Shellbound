@@ -69,6 +69,11 @@ func one(number: int, kind: String, count: int) -> void:
 		root.remove_child(main)
 	main.save_file.erase()
 	if not state.is_empty():
+		if OS.has_environment("PLACE"):  # Where the crab rests, to see more of one beach.
+			state.crab.place = OS.get_environment("PLACE")
+			state.crab.next_place = sim.content.neighbours(state.crab.place)[0]
+		if state.crab.place == "sounding_caves" and "s_marks" not in state.secrets:
+			state.secrets.append("s_marks")
 		main.save_file.write(state)
 	await start_game()
 	var from := Time.get_ticks_msec()
@@ -158,7 +163,9 @@ func act() -> void:
 
 func outdoors() -> void:
 	var n := rng.randf()
-	if n < 0.36:
+	if main.mode == main.Mode.PASTIME and rng.randf() < 0.6:
+		await in_a_pastime()
+	elif n < 0.36:
 		await a_thing()
 	elif n < 0.44:
 		await poke_at("anywhere", anywhere())
@@ -272,6 +279,10 @@ func things() -> Array:
 			add.call(who, shore.people[who].global_position + Vector3(0, 0.8, 0))
 		for p: Array in main.stories.points(shore):
 			add.call("story " + p[0], p[1])
+		match shore.place:
+			"long_sand": add.call("the listening shell", main.pastimes.named("shell")._mouth())
+			"grass_shoulder": add.call("the string", shore.to_global(main.pastimes.named("string")._foot() + Vector3(0, 0.6, 0)))
+			"washing_cove": add.call("the plug", shore.to_global(main.pastimes.named("plug").POOL))
 		for lying: Variant in [main.crabs.shell, main.crabs.spare, main.tides._find]:
 			if is_instance_valid(lying):
 				add.call("a shell or a find", lying.global_position)
@@ -330,6 +341,17 @@ func a_thing() -> void:
 func leading_somewhere() -> void:
 	if main.mode == main.Mode.SHORE:
 		var shore: Shore = main.shore
+		if not main.hud.is_open() and rng.randf() < 0.5:
+			var spots := func() -> Array: return things().filter(func(t: Array) -> bool: return t[0] in ["the listening shell", "the string", "the plug", "story marks"])
+			for i in 8:
+				if not spots.call().is_empty():
+					var spot: Array = spots.call()[0]
+					did("off to " + spot[0])
+					await poke_at(spot[0], spot[1])
+					await wait(rng.randf_range(0.5, 8.0))
+					return
+				await drag(Vector2(120, 380), Vector2(210, 380))
+				await wait(0.3)
 		var far := []
 		for y in range(-15 if shore.inland else 0, 16):
 			for x in 16:
@@ -352,6 +374,23 @@ func leading_somewhere() -> void:
 			await wait(9.0)
 	elif main.mode == main.Mode.PROW:
 		await poke_at("the sky ahead", Vector2(rng.randf_range(100, 290), 300))
+
+
+## What most of them ask for: long strokes one way, to get further in, or a touch in the middle.
+func in_a_pastime() -> void:
+	var what: String = main.pastimes.now.id if main.pastimes.now else "nothing"
+	did("within " + what)
+	if rng.randf() < 0.4:
+		await poke_at("the middle of " + what, Vector2(rng.randf_range(80, 310), rng.randf_range(200, 640)))
+		return
+	var way: float = pick([-300.0, -300.0, 300.0])
+	if what == "string":
+		way = -way
+	var from := Vector2(rng.randf_range(120, 270), 420.0 - way / 2.0)
+	var times := rng.randi_range(1, 10)
+	note("%d long strokes by %d in %s" % [times, way, what])
+	for i in times:
+		await drag(from, from + Vector2(0, way))
 
 
 func two() -> void:
@@ -537,7 +576,8 @@ func look_over(closely: bool) -> void:
 	var ground: float = main.island.height(eye.x, eye.z)
 	if eye.y < ground - 0.2:
 		fault("the view is %.1f m under the ground (%s)" % [ground - eye.y, where()])
-	if eye.distance_to(person.global_position) > 90.0:
+	var elsewhere: bool = main.pastimes.now and main.pastimes.now.id in ["shell", "string", "plug", "chamber"]  # Their insides lie far from any beach.
+	if eye.distance_to(person.global_position) > 90.0 and not elsewhere:
 		fault("the view is %d m from the person (%s)" % [eye.distance_to(person.global_position), where()])
 	if person.global_position.y < -0.6 and main.mode != main.Mode.MOVING:
 		fault("the person is under the sea at %s (%s)" % [person.global_position, where()])

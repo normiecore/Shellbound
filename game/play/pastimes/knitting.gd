@@ -139,7 +139,7 @@ func use(thing: Dictionary) -> bool:
 	var d := _best_side(tile)
 	var uid := int(thing.uid)
 	game.walker.go([tile + d] as Array[Vector2i], false, func() -> void:
-		if game.sim.by_uid(uid).is_empty() or Sim.tile_of(game.sim.by_uid(uid)) != tile or game.mode != game.Mode.HOME:
+		if game.sim.by_uid(uid).is_empty() or Sim.tile_of(game.sim.by_uid(uid)) != tile or game.mode != game.Mode.HOME or game.hud.is_open():
 			return
 		_uid = uid
 		_side = Vector3(d.x, 0, d.y)
