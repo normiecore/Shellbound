@@ -160,7 +160,7 @@ func _place(kind: String) -> Dictionary:
 	match kind:
 		"sail": return _sea_spot(200.0, 300.0, 26.0, 5.0)
 		"whale": return _sea_spot(62.0, 125.0, 15.0)
-		"fish": return _sea_spot(24.0, 50.0, 4.0)
+		"fish": return _sea_spot(24.0, 55.0, 8.0)
 		"bottle": return _sea_spot(13.0, 42.0, 3.0)
 		"lanterns": return _sea_spot(42.0, 85.0, 14.0)
 		"sparkle": return _sun_path()
@@ -251,7 +251,7 @@ func _sea_spot(near: float, far: float, room: float, high := 0.6) -> Dictionary:
 	var view: View = game.view
 	var size := _screen()
 	for i in 22:
-		var ray := view.project_ray_normal(Vector2(size.x * randf_range(0.22, 0.78), size.y * 0.5))
+		var ray := view.project_ray_normal(Vector2(size.x * randf_range(0.28, 0.72), size.y * 0.5))
 		var way := Vector3(ray.x, 0, ray.z).normalized()
 		var eye := view.global_position
 		var far_off := randf_range(near, far)
@@ -276,7 +276,7 @@ func _pan() -> float:
 
 func _is_sea(at: Vector3) -> bool:
 	var crab: Vector3 = game.crab.position
-	return game.island.height(at.x, at.z) < -1.2 and Vector2(at.x - crab.x, at.z - crab.z).length() > 13.0
+	return game.island.height(at.x, at.z) < -1.2 and Vector2(at.x - crab.x, at.z - crab.z).length() > 16.0
 
 
 ## Half the width of the picture so far away.
@@ -589,7 +589,7 @@ func _begin_sparkle(p: Dictionary) -> void:
 
 func _glint_at(p: Dictionary, _i: int) -> Vector3:
 	var far_off := 34.0 + 190.0 * pow(randf(), 1.6)
-	return p.eye + p.away * far_off + p.along * randfn(0.0, 0.055) * far_off + Vector3(0, 0.18, 0)
+	return p.eye + p.away * far_off + p.along * randfn(0.0, 0.085) * far_off + Vector3(0, 0.18, 0)
 
 
 func _run_sparkle(p: Dictionary, dt: float) -> void:
@@ -599,13 +599,13 @@ func _run_sparkle(p: Dictionary, dt: float) -> void:
 	for i in 46:
 		var spot: Array = p.spots[i]
 		spot[1] += dt / spot[2]
-		if spot[1] > 3.0:
+		if spot[1] > 2.0:
 			spot[1] = 0.0
 			spot[0] = _glint_at(p, i)
 			spot[2] = randf_range(0.7, 1.5)
 		var on := sin(clampf(spot[1], 0.0, 1.0) * PI) * float(float(i) / 46.0 < here)
 		var far_off: float = (spot[0] as Vector3).distance_to(p.eye)
-		many.set_instance_transform(i, _sized(on * far_off * (0.0062 + 0.0035 * (i % 3)), spot[0]) if on > 0.01 and _is_sea(spot[0]) else _none())
+		many.set_instance_transform(i, _sized(on * far_off * (0.0085 + 0.0045 * (i % 3)), spot[0]) if on > 0.01 and _is_sea(spot[0]) else _none())
 		many.set_instance_color(i, gold.lerp(Color(1.0, 0.74, 0.42), 0.5 * float(i % 4 == 0)))
 
 
@@ -724,16 +724,15 @@ func _shade_paint() -> StandardMaterial3D:
 		_shade.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_shade.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_shade.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_shade.albedo_color = Color(0.03, 0.06, 0.20, 0.34)
-		_shade.no_depth_test = false
+		_shade.albedo_color = Color(0.03, 0.06, 0.20, 0.42)
 	return _shade
 
 
 func _run_cloud(p: Dictionary, _dt: float) -> void:
 	var key: Vector3 = game.look._sun.global_basis.z  # Towards the light.
 	var size := smoothstep(0.0, 0.12, p.t / p.all) * (1.0 - smoothstep(0.88, 1.0, p.t / p.all))
-	var at: Vector3 = p.at + p.way * lerpf(-44.0, 44.0, p.t / p.all)
-	var turn := Basis(Vector3.UP, p.turn + 0.1 * sin(p.t * 0.1)).scaled_local(Vector3.ONE * maxf(size, 0.01))
+	var at: Vector3 = p.at + p.way * lerpf(-50.0, 50.0, p.t / p.all)
+	var turn := Basis(Vector3.UP, p.turn + 0.1 * sin(p.t * 0.1)).scaled_local(Vector3.ONE * maxf(size, 0.01) * 1.35)
 	p.nodes[0].global_transform = Transform3D(turn, at + key * (14.0 / maxf(key.y, 0.2)))
 	p.nodes[1].global_transform = Transform3D(turn, at - key * ((at.y - 0.07) / maxf(key.y, 0.2)))
 
