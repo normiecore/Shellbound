@@ -336,8 +336,10 @@ func _hop(to: Callable, seconds: float, high: float) -> void:
 	var from := person.global_position
 	var run := _run
 	var t := 0.0
-	while t < 1.0 and run == _run:
+	while t < 1.0:
 		await get_tree().process_frame
+		if run != _run:  # Called off since the last frame, and stood somewhere else already.
+			return
 		t = minf(1.0, t + get_process_delta_time() / seconds)
 		var goal: Vector3 = to.call()
 		person.global_position = from.lerp(goal, smoothstep(0.0, 1.0, t)) + Vector3(0, sin(t * PI) * high, 0)

@@ -46,6 +46,22 @@ func case_put_away_on_the_way_down() -> void:
 		crab_at_rest("put away after %.1f s on the way down" % seconds)
 
 
+## One last step of a jump was taken after the player had been put back in the garden, and left them hanging in the air
+## where the claw had been.
+func case_put_away_in_the_middle_of_a_jump() -> void:
+	await home_at("long_sand")
+	for way: String in ["go_down", "go_up"]:
+		if way == "go_up":
+			await down()
+		main.ashore.call(way)
+		await until(func() -> bool: return main.person.global_position.distance_to(main.crab.on_claw(Ashore.STAND)) < 0.6, "jumping onto the claw")
+		main._tick_in = 0.0
+		await put_away(3.0)
+		await wait(3.0)
+		var off: Vector3 = main.person.position - main.home.tile_middle(main.walker.tile)
+		check(main.person.get_parent() == main.home and off.length() < 0.1, "%s: the player stands in the garden (off by %s)" % [way, off])
+
+
 ## Two moves pulled the crab both ways at once, and it jumped several metres when the first one ended.
 func case_up_again_at_once() -> void:
 	await home_at("long_sand")
