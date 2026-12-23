@@ -301,7 +301,7 @@
   "alone": "Your home is open. Ask up to three friends over.",
   "with": "{names} here with you.",
   "visiting": "You're at {host}'s home.",
-  "home_of": "Welcome to {host}'s home.",
+  "home_of": "Welcome to {host}'s home. Ring, light and splash what you like.",
   "came": "{name} is here.",
   "went": "{name} has gone home.",
   "dropped": "{name} has slipped out of reach. They can come back whenever they like.",
@@ -331,6 +331,8 @@
   "no_room": "There's no room to leave anything here just now, so it's back in your satchel.",
   "parcel_from": "{name} left you a parcel. Touch it to open it.",
   "parcel_open": "{thing}, from {name}.",
+  "parcel_later": "Something new is in this one. It opens once your game is up to date.",
+  "too_new": "It's still in your satchel. {host}'s game doesn't know it yet, and will once it's up to date.",
   "parcel_host": "A parcel for {host}.",
   "given": "{name} gives you {thing}.",
   "gave": "You give {name} {thing}.",
@@ -338,6 +340,8 @@
   "pot_in": "{name} puts {thing} in the pot.",
   "pot_done": "{dish}. There's a bowl for everybody.",
   "pot_out": "The fire is only lit while {host} is up here.",
+  "pot_full": "The pot can't take any more just now. Your {thing} can wait in the satchel.",
+  "fire_out": "The fire has gone out.",
   "build_what": "What shall we build? It takes two people or more, costs nothing and stays here afterwards.",
   "build_no_room": "There's no clear ground for that. It needs {wide} by {deep}.",
   "build_go": "Touch it to lend a hand, all of you.",
@@ -346,7 +350,7 @@
   "build_copy": "There's a little one in your satchel to remember it by.",
   "build_left": "It wasn't finished, so the pieces went back to the beach.",
   "built_by": "Built by {names}, {date}.",
-  "host_only": "That belongs to {host}. You can look, sit, water and pet.",
+  "host_only": "That's {host}'s, and it stays where it is. Have a good look.",
   "taken": "Somebody's there already.",
   "watered": "{name} watered the {plant} for you.",
   "crab_with": "{crab}, who came with {name}.",
@@ -370,7 +374,7 @@
   "pal_new": "{name} has your friend code. There's half a shell in the satchel, and it glows when {name} is home. {name} has the other half, and you each have a scarf in the same colour.",
   "pal_home": "{name} was home today. You can go over even if they've gone out.",
   "pal_out": "{name}'s home, as they last left it.",
-  "pal_stop": "Stop being friends with {name}? They can't visit you after that. You keep the shell and the scarf.",
+  "pal_stop": "Stop being friends with {name}? Nothing they leave reaches you after that. They can still look at your home while your code is the same, and stopping visits changes it. You keep the shell and the scarf.",
   "light_on": ", with a light on",
   "far_home": "That's {name}'s home out there, with a light on.",
   "copy_of": "{name} is out, but the light is on. Look round, water things, and leave a present if you like.",
@@ -379,6 +383,7 @@
   "copy_left_gift": "Home again. {name} will find your parcel and your tracks.",
   "visiting_copy": "You're at {host}'s home. They're out.",
   "their_beach": "The beach by {host}'s home. Other crabs live here than on yours.",
+  "gift_back": "The present you left at a friend's hadn't been found. It's back in the satchel.",
   "gift_one": "Your last parcel is still here for {name} to find. You can leave another after that.",
   "gift_up_there": "Leave it up in the garden, where {name} will see it.",
   "called_gift": "{name} came by while you were out. There's a parcel.",
@@ -397,20 +402,73 @@
   "not_found": "Nobody answered. Check the code with your friend, and try again while their home is open."
  },
  "answers": {
-  "_": ""
+  "wave_to": "Wave to {name}",
+  "wave": "Wave back",
+  "clap": "Clap too",
+  "cheer": "Cheer too",
+  "laugh": "Laugh too",
+  "bow": "Bow back",
+  "dance": "Dance too",
+  "hand": "Take {name}'s hand",
+  "go_with": "Go with {name}",
+  "sit": "Sit with {name}",
+  "see": "Go and see",
+  "build": "Choose what to build",
+  "fire": "To the fire",
+  "build_with": "Lend a hand",
+  "sew": "Sit and sew",
+  "yes": "Yes, please",
+  "welcome": "You're welcome",
+  "goodbye": "Wave goodbye"
  },
  "showing": {
-  "_": ""
+  "ask": "Touch the thing you mean.",
+  "go": "Go and see",
+  "put": "{host} put this here on {date}.",
+  "put_me": "You put this here on {date}.",
+  "from": "{what} from {place}.",
+  "plant": "{plant} from {place}, planted on {date}.",
+  "plant_from": "{plant} from {place}.",
+  "plant_on": "{plant}, planted on {date}.",
+  "before": "It was here before {host} was.",
+  "before_me": "It was here before you were."
  },
  "portrait": {
-  "_": ""
+  "page": "A picture of us",
+  "in": "Get in the picture",
+  "see": "See the picture",
+  "frame": "Drag and pinch to frame it. Everybody here can step into the picture.",
+  "taking": "{name} is taking a picture of everybody.",
+  "ready": "Here's the picture. There's one for you, too.",
+  "gone": "{name} has put the picture away again.",
+  "may_keep": "Friends can keep a picture of your garden.",
+  "home": "{host}'s home",
+  "us_1": "All of us together",
+  "us_2": "Look who's here",
+  "us_3": "A day with friends",
+  "us_4": "You should have been there",
+  "at_1": "Wish you were here",
+  "at_2": "At {host}'s home",
+  "at_3": "Out visiting",
+  "at_4": "You should see this place"
  },
  "settle": {
-  "_": ""
+  "yours": "Your {crab}. It likes it here.",
+  "lent": "Some of you are dressed alike, so there's a scarf on loan for each."
  },
  "sewing": {
-  "_": ""
+  "out": "A blanket to sew together. Sit down on it whenever you like.",
+  "out_already": "There's a blanket waiting to be finished. Sit down on it whenever you like.",
+  "begun": "Nobody has sewn anything on this yet. There's room for everybody.",
+  "sewing_one": "{names} is sewing this. There's room for more.",
+  "sewing": "{names} are sewing this. There's room for more.",
+  "sewing_alone": "You're sewing this. There's room for more.",
+  "full": "All four corners are taken just now.",
+  "done": "A patchwork blanket, by {names}. There's a cushion in your satchel with the same patches.",
+  "by": "Sewn by {names}.",
+  "by_marks": "Sewn by {names}. The {mark} ones are {name}'s."
  },
+ "marks": ["plain", "spotted", "striped", "diamond", "ringed", "crossed", "checked", "starry"],
  "touches": {
   "_": ""
  }

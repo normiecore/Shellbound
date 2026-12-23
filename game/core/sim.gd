@@ -457,7 +457,11 @@ func own_cells(id: String, tile: Vector2i, turn: int) -> Array[Vector2i]:
 
 func item_at(tile: Vector2i, ground := false) -> Dictionary:
 	for item: Dictionary in state.home.items:
-		if content.is_ground(item.id) == ground and tile in cells(item.id, tile_of(item), int(item.turn)):
+		var over := tile - tile_of(item)
+		if over.x < 0 or over.y < 0:  # Asked many times a frame, so most things are passed over quickly.
+			continue
+		var size := content.size_of(item.id, int(item.turn)) if over != Vector2i.ZERO else Vector2i.ONE
+		if over.x < size.x and over.y < size.y and content.is_ground(item.id) == ground:
 			return item
 	return {}
 

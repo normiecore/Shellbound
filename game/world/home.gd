@@ -27,6 +27,7 @@ var falling := {}  ## Things on their way down after being let go.
 var rising := {}  ## Things still being put together. Held, but standing on the ground.
 var _tweens := {}
 var _batch: Batch
+static var _lawns := {}  ## Terrace to mesh. A friend's garden has the same lawns as one's own.
 var _contact := Contact.new()
 var _joins := Joins.new()  ## Which way fences, walls and paths run on into each other.
 
@@ -87,12 +88,18 @@ func way_out(thing: Dictionary) -> Basis:
 # --- Ground ---------------------------------------------------------------------------------------------------
 
 
-func _bounds(id: String) -> Rect2:
+static func _bounds(id: String) -> Rect2:
 	var r: Rect2i = Content.rect_of(id)
 	return Rect2(r.position.x - 3.3, r.position.y - 6.0 + FRONT, r.size.x, r.size.y)
 
 
 func _show_terrace(id: String) -> void:
+	if not _lawns.has(id):
+		_lawns[id] = _draw_terrace(id)
+	_grounds[id] = _look.put_mesh(_lawns[id], self)
+
+
+static func _draw_terrace(id: String) -> ArrayMesh:
 	var b := _bounds(id)
 	var c := b.get_center()
 	var half := b.size * 0.5 + Vector2.ONE * MARGIN
@@ -144,7 +151,7 @@ func _show_terrace(id: String) -> void:
 				m.tuft(p, 4, 0.17, deep, m.vary(Color("bfd484")), 0.03)
 				if m.rng.randf() < 0.25:
 					m.daisy(p + Vector3(0.05, 0.12, 0), 0.05, Color("fbf6e6"), Color("f6d36b"), 6)
-	_grounds[id] = _look.put(m, self)
+	return m.mesh()
 
 
 ## Old shell crust over a terrace that has not opened yet.
@@ -213,6 +220,7 @@ func _build_ladder() -> void:
 func refresh() -> void:
 	var now: float = sim.state.last_seen_utc
 	var alive := {}
+	var moved := false
 	var loose := {}  # In the hand, and no part of a fence or a path for now.
 	for uid: int in _batch.held:
 		if not rising.has(uid):
@@ -230,9 +238,12 @@ func refresh() -> void:
 		if _shown.get(uid) != state and not in_hand and not (loose.has(uid) and Joins.joins(thing.id)):  # What grows in the hand shows it once it is down.
 			var fresh := things.has(uid)
 			_make_thing(thing, plant, state)
+			moved = true
 			for part: Node3D in things[uid].get_children() if fits < 1.0 else []:
 				part.scale *= fits
-			if fresh:
+			if fresh and thing.id == Friends.BLANKET:
+				_sew_on(thing)
+			elif fresh:
 				pop(uid)
 		if _batch.held.has(uid) or falling.has(uid):
 			continue
@@ -243,7 +254,9 @@ func refresh() -> void:
 		node.rotation.y = rest.basis.get_euler().y
 		if not node.transform.is_equal_approx(before):
 			_batch.disturb(uid)
-	_ground_things()
+			moved = true
+	if moved or things.size() != alive.size() or not falling.is_empty() or not _batch.held.is_empty():
+		_ground_things()
 	for uid: int in things.keys():
 		if not alive.has(uid):
 			_batch.disturb(uid)
@@ -263,7 +276,7 @@ func join_now() -> void:
 
 ## Whether it is lit, what it holds and what hangs from it, as text that changes when any of them does.
 func _what_is_on(item: Dictionary) -> String:
-	var out := drawn(item) + str(sim.is_on(item)) + str(item.get("holds", "")) + str(item.get("shows", "")) + str(item.get("skin")) + str(item.get("look", "")) + FurnitureModels.state(item, sim)
+	var out := drawn(item) + str(sim.is_on(item)) + str(item.get("holds", "")) + str(item.get("shows", "")) + str(item.get("sewn", "")) + str(item.get("skin")) + str(item.get("look", "")) + FurnitureModels.state(item, sim)
 	if item.id == Cups.DRESSER:
 		out += str(Cups.on_shelf(sim))
 	if item.id == "washing_line":
@@ -313,6 +326,8 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 		_look.put_mesh(PlantModels.body(thing.id, int(thing.stage), sim.can_care(thing)), node)
 		if sim.has_gift(thing, sim.state.last_seen_utc):
 			_look.put_mesh(PlantModels.gift(thing.id), node)
+	elif SewingModels.has(thing.id):
+		_look.put_mesh(SewingModels.get_mesh(thing.id, Friends.tidy_sewn(thing.get("sewn"))), node)
 	else:
 		_look.put_mesh(ObjectModels.get_mesh(drawn(thing), FurnitureModels.dye_of(thing)) if sim.content.objects.has(thing.id) else ObjectModels.get_mesh("unknown"), node)
 		if FurnitureModels.has(thing.id):
@@ -339,6 +354,24 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 	things[uid] = node
 	_batch.disturb(uid)
 	_shown[uid] = state
+
+
+## The newest patch comes down onto the blanket, which lies still under whoever sits there.
+func _sew_on(blanket: Dictionary) -> void:
+	var sewn := Friends.tidy_sewn(blanket.get("sewn"))
+	if sewn == "":
+		return
+	var last := sewn.length() / 2 - 1
+	var part := _look.put_mesh(SewingModels.patch(sewn, last), things[int(blanket.uid)])
+	var to := SewingModels.place(last) + Vector3(0, 0.004, 0)
+	part.position = to + Vector3(0, 0.24, 0)
+	part.scale = Vector3(1.3, 1.0, 1.3)
+	part.rotation.y = 0.35
+	var tween := part.create_tween().set_parallel()
+	tween.tween_property(part, "position", to, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(part, "scale", Vector3.ONE, 0.6)
+	tween.tween_property(part, "rotation:y", 0.0, 0.6)
+	tween.chain().tween_callback(part.queue_free)
 
 
 ## One of the moving parts of a thing (FurnitureModels.MOVES), or null while it is being built or is gone.

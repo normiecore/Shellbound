@@ -3,6 +3,8 @@
  "captions": {
   "whale": "Something very big is singing, a long way up.",
   "tune": "{name} plays a few small notes.",
+  "chime": "Somebody rings the shell chime.",
+  "whistle": "Somebody whistles for a bird.",
   "rain": "It's coming on to rain."
  },
  "hints": {
@@ -335,6 +337,8 @@
   "small_lantern_string": "As bright as six fireflies.",
   "half_shell": "Half a shell. Somebody somewhere has the other half.",
   "small_feast_table": "Seats for nobody larger than a thumb.",
+  "patchwork": "Everybody who sat on it put something in.",
+  "patchwork_cushion": "The same patches as the blanket, only smaller and rounder.",
   "parcel": "Somebody wrapped this for you.",
   "knitting_basket": "Seven colours, two needles and no hurry at all.",
   "mending_tray": "Broken plates and a pot of gold. The plates are in no hurry.",

@@ -16,6 +16,10 @@ var _next := FIRST_ROUND
 var _busy := false
 var _kept_at := -INF
 var _kept := 0  ## What the last copy said, as a hash.
+var _whole_door := true  ## Every place by the door is looked at once after the game opens.
+var _sent_after := {}  ## A friend's number to when the copy was made that made me send my note again.
+var _no_answer := false  ## iCloud didn't answer when a friend's home was last looked for.
+var _over := {}  ## The copy that is being walked round.
 var _time := 0.0
 var _far: MeshInstance3D
 var _whose := -1
@@ -31,6 +35,7 @@ func _init(main: Node) -> void:
 
 func build() -> void:
 	add_child(letters)
+	letters.strayed.connect(_strayed)
 	if Visits.on():
 		letters.attach(game.backup.apple)
 
@@ -91,6 +96,12 @@ func moved_in(before: Array) -> void:
 	_kept = 0
 	_next = FIRST_ROUND
 	_shown_prints = ""
+	_whole_door = true
+	_sent_after.clear()
+	if not Visits.on():
+		return
+	for pal: Dictionary in Visits.pals(game.sim):
+		pal.sent = -1  # My notes may have been taken away while another home was open here.
 	if not before.is_empty():
 		var mine := Visits.records(game.sim)
 		Visits.forget(game.sim, before.filter(func(id: String) -> bool: return id not in mine))
@@ -103,7 +114,8 @@ func _every_second() -> void:
 	if sim.shells_glow != _shells_lit:
 		_shells_lit = sim.shells_glow
 		game.home.refresh()
-	_show_prints(now)
+	if not game.rooms.on():
+		_show_prints(now)
 
 
 # --- The round: the door, this home, the friends, the notes ---------------------------------------------------------------
@@ -112,6 +124,7 @@ func _every_second() -> void:
 func make_round() -> void:
 	_busy = true
 	await _clear_out()
+	await _bring_back()
 	if is_open():
 		await _read_door()
 	if is_open():
@@ -124,15 +137,41 @@ func make_round() -> void:
 
 func _clear_out() -> void:
 	for id: String in Visits.of(game.sim).gone.duplicate():
-		var state: Dictionary = game.sim.state
+		if id not in Visits.of(game.sim).gone:
+			continue  # Another home was opened meanwhile, and this is its own.
 		if (await letters.remove(id)).is_empty():
 			return
-		if state == game.sim.state:
-			Visits.of(game.sim).gone.erase(id)
-			game.sim.dirty = true
+		Visits.of(game.sim).gone.erase(id)
+		game.sim.dirty = true
 
 
-## The places by the door fill up from the first, so two empty ones after the last known mean nobody else has been.
+## Presents that were at a door when their note was taken away. With the note gone, the friend's home says whether they
+## had been found.
+func _bring_back() -> void:
+	for b: Dictionary in Visits.of(game.sim).back.duplicate():
+		if b.note in Visits.of(game.sim).gone:
+			continue
+		var got := await letters.read(Visits.home_record(b.home))
+		if got.is_empty() or not Visits.of(game.sim).back.any(func(c: Dictionary) -> bool: return is_same(c, b)):
+			return
+		var copy := Visits.read_copy(got.text, game.sim, b.home) if got.found else {}
+		if got.found and not Visits.can_tell(game.sim, b, copy.get("read", {}), got.saved, game.clock.now()):
+			continue
+		if Visits.bring_back(game.sim, b, copy.get("read", {})):
+			game.nipper.later(Friends.say("gift_back"))
+		game.save()
+
+
+## Something of mine was so long on its way that it may have been taken away before it arrived. Then it goes again.
+func _strayed(id: String) -> void:
+	var d := Visits.of(game.sim)
+	if id in d.gone or id not in Visits.records(game.sim):
+		Visits.forget(game.sim, [id])
+		_next = minf(_next, 1.0)
+
+
+## The places by the door fill up from the first, so two empty ones after the last known mean nobody else has been. That
+## isn't so for a home brought back from an older copy, so the first time every place is looked at.
 func _read_door() -> void:
 	var sim: Sim = game.sim
 	var code: String = Visits.of(sim).code
@@ -149,14 +188,17 @@ func _read_door() -> void:
 			_tell(Visits.read_note(game.sim, slot, got.text, game.clock.now()))
 		else:
 			empty += 1
-			if slot > last and empty >= 2:
+			if slot > last and empty >= 2 and not _whole_door:
 				return
+	_whole_door = false
 
 
 ## What Nipper has to say about somebody who called.
 func _tell(news: Dictionary) -> void:
 	if news.is_empty():
 		return
+	if news.gifts > 0:
+		_kept_at = -INF  # Whoever left it should hear soon that it was found.
 	var name := called(news.pal)
 	var lines := []
 	if news.new:
@@ -180,27 +222,36 @@ func _watered(ids: Array) -> String:
 	return Friends.say("some_plants") if ids.size() > 1 else "the " + game.content.name_of(ids[0]).to_lower()
 
 
-func _keep(at_once: bool) -> void:
+## `again` is false for a code that was only just made.
+func _keep(at_once: bool, again := true) -> bool:
 	if not at_once and _time - _kept_at < KEEP_AFTER:
-		return
+		return false
 	var text := Visits.copy_of(game.sim)
 	if hash(text) == _kept:
-		return
+		return false
 	_kept_at = _time
 	var code: String = Visits.of(game.sim).code
 	var got := await letters.write(Visits.home_record(code), text)
 	if got.has("done"):
 		_kept = hash(text)
-	elif got.has("taken") and Visits.of(game.sim).code == code:  # Made under another Apple Account. This home needs a code of its own.
-		Visits.of(game.sim).code = Visits.new_code()
-		game.sim.dirty = true
-		_kept_at = -INF
-		await _keep(true)
+		return true
+	if not got.has("taken") or not again or Visits.of(game.sim).code != code:
+		return false
+	# Made under another Apple Account. This home needs a code of its own. If that is refused as well it isn't the name
+	# that is wrong, and the code people already have is the better one.
+	var fresh := Visits.new_code()
+	Visits.of(game.sim).code = fresh
+	game.sim.dirty = true
+	if not await _keep(true, false) and Visits.of(game.sim).code == fresh:
+		Visits.of(game.sim).code = code
+		Visits.forget(game.sim, [Visits.home_record(fresh)])  # In case it arrived after all.
+	return false
 
 
 func _look_in_on(pal: Dictionary) -> bool:
 	var got := await letters.read(Visits.home_record(pal.code))
-	if got.is_empty() or not pal in Visits.pals(game.sim):
+	_no_answer = got.is_empty()
+	if _no_answer or not Visits.knows(game.sim, pal):
 		return copies.has(int(pal.uid))
 	if not got.found:
 		copies.erase(int(pal.uid))
@@ -218,28 +269,67 @@ func _take_copy(pal: Dictionary, got: Dictionary) -> bool:
 	pal.seen_utc = minf(got.saved, game.clock.now())
 	pal.name = copy.name
 	Visits.take_read(game.sim, pal, copy)
+	# Their home is newer and they still haven't read my note. It may never have arrived, whatever I was told.
+	if int(pal.sent) == int(pal.n) and not Visits.was_read(game.sim, pal, copy) and _sent_after.get(int(pal.uid)) != got.saved:
+		_sent_after[int(pal.uid)] = got.saved
+		pal.sent = -1
 	game.sim.dirty = true
 	return true
 
 
-## A note goes to my own place by the friend's door, or the first that nobody has.
+## A note goes to my own place by the friend's door, or the first that nobody has. Not to a door that has gone.
 func _send_notes() -> void:
+	var code: String = Visits.of(game.sim).code
 	for pal: Dictionary in Visits.pals(game.sim).duplicate():
-		if not is_open() or int(pal.sent) == int(pal.n) or not pal in Visits.pals(game.sim):
-			continue
-		var n := int(pal.n)
-		var text := Visits.note(game.sim, pal, game.together._me().crab)
-		for slot: int in [int(pal.slot)] if int(pal.slot) >= 0 else range(Visits.PLACES):
-			var got := await letters.write(Visits.door_record(pal.code, slot), text)
-			if got.has("done"):
-				pal.slot = slot
-				pal.sent = n
-				Visits.of(game.sim).gone.erase(Visits.door_record(pal.code, slot))
-				game.sim.dirty = true
-				break
-			if not got.has("taken"):
-				return  # No signal. The next round tries again.
-			pal.slot = -1
+		if int(pal.sent) != int(pal.n) and copies.has(int(pal.uid)) and not Visits.is_settling(game.sim, pal.code) and _may_send(pal, code) and not await _send_note(pal, code):
+			return  # No signal. The next round tries again.
+
+
+## Visits can be stopped, a friend let go and another home opened while something is on its way.
+func _may_send(pal: Dictionary, code: String) -> bool:
+	return is_open() and Visits.of(game.sim).code == code and Visits.knows(game.sim, pal)
+
+
+## False if iCloud didn't answer.
+func _send_note(pal: Dictionary, code: String) -> bool:
+	var mine := int(pal.slot)
+	var n := int(pal.n)
+	var places := range(Visits.PLACES)
+	if mine >= 0:
+		places.erase(mine)
+		places.push_front(mine)
+	for slot: int in places:
+		var id := Visits.door_record(pal.code, slot)
+		if slot != mine:
+			# iCloud lets us write over whatever is from the same Apple Account, and that may be another home's, on an iPad.
+			var there := await letters.read(id)
+			if there.is_empty():
+				return false
+			if not _may_send(pal, code):
+				return true
+			if there.found and not Visits.is_from(there.text, code):
+				continue
+		Visits.claim(game.sim, pal, slot)
+		game.save()  # Now, because the game may be closed before the answer comes.
+		var got := await letters.write(id, Visits.note(game.sim, pal, game.together._me().crab))
+		if not _may_send(pal, code):
+			return true  # Whoever changed that has seen to the note.
+		if got.has("done"):
+			pal.sent = n
+			game.sim.dirty = true
+			return true
+		if not got.has("taken"):
+			return false
+		var standing := ""
+		if slot == mine:
+			var there := await letters.read(id)
+			if there.is_empty():
+				return false
+			if not _may_send(pal, code):
+				return true
+			standing = there.text
+		Visits.move_place(game.sim, pal, standing)
+	return true
 
 
 # --- Out at sea -----------------------------------------------------------------------------------------------------------
@@ -327,9 +417,13 @@ func go(pal: Dictionary) -> void:
 		if game.together.party != null or game.mode not in [game.Mode.HOME, game.Mode.LOOKING, game.Mode.PROW, game.Mode.SHORE] or game.hud.is_open():
 			return
 		if not found:
-			say("copy_none", {"name": called(pal)})
+			if _no_answer:
+				game.hud.say(Friends.say("no_cloud"), 5.0)
+			else:
+				say("copy_none", {"name": called(pal)})
 			return
 	var copy: Dictionary = copies[int(pal.uid)]
+	_over = copy
 	var together: Together = game.together
 	var away: Away = together.away
 	away.set_clock(game.clock.now(), game.clock.local_hour())
@@ -340,6 +434,9 @@ func go(pal: Dictionary) -> void:
 		away.pals_told = copy.crabs.duplicate(true)
 		away.open(copy.state.duplicate(true)))
 	together._turning = false
+	if together.party != null:  # Somebody has asked us over while the page was turning.
+		go_home()
+		return
 	game.set_mode(game.Mode.VISITING)
 	say("copy_of", {"name": called(pal)}, 6.0)
 
@@ -352,7 +449,8 @@ func go_home() -> void:
 	game.save()
 	var left := not Visits.can_leave_gift(pal)
 	game.together._waiting_text = game.together._start_name(Friends.say("copy_left_gift" if left else "copy_left", {"name": called(pal)}))
-	copies[int(pal.uid)].state = away.sim.state
+	if is_same(copies.get(int(pal.uid)), _over):  # Unless there is a newer one, or none any more.
+		_over.state = away.sim.state
 	await game.together._walk_home()
 	_next = minf(_next, 1.0)
 

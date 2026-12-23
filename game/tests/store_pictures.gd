@@ -2,8 +2,9 @@ extends "res://tests/shot.gd"
 ## Takes the App Store's pictures: the real game, as a player has it, at the size Apple asks for (1320 x 2868).
 ## VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a -s "-screen 0 1400x3000x24" godot --path game --rendering-driver vulkan
 ##   --rendering-method mobile --resolution 390x844 -s res://tests/store_pictures.gd -- OUT_FOLDER NAME...
-## NAME is one from shot.gd, such as home_day. SMALL=1 keeps them phone-sized, for choosing. Everything is set up small and
-## only the last frames are drawn large, because this machine has no graphics card.
+## NAME is one from shot.gd, such as home_day. Ask for "built" and other terraces last: they stay for the pictures after.
+## Take "prow" in a run of its own. SMALL=1 keeps them phone-sized, for choosing. Everything is set up small and only the last
+## frames are drawn large, because this machine has no graphics card.
 
 
 func _initialize() -> void:
@@ -15,8 +16,11 @@ func _initialize() -> void:
 	root.add_child(main)
 	while main.mode == main.Mode.LOADING:
 		await process_frame
+	main.weather.want = "clear"  # Rain or mist would hide the place.
 	for shot: String in args.slice(1):
 		root.size = Vector2i(390, 844)
+		if shot.begins_with("prow"):  # The way with a clear view ahead, not one behind the crab's eyes.
+			main.sim.state.crab.next_place = "washing_cove"
 		main.ideas_on = false  # As with Settings > Ideas off, so the picture isn't about one small job.
 		await _set_up(main, shot)
 		if not main.hud.is_open() and not main.postcards.is_open():
@@ -30,6 +34,7 @@ func _initialize() -> void:
 		if not OS.has_environment("SMALL"):
 			root.size = Vector2i(1320, 2868)
 		for i in 5:
+			main.crab._blink = 2.0  # Eyes open.
 			await process_frame
 		var picture := root.get_texture().get_image()
 		picture.convert(Image.FORMAT_RGB8)  # Apple refuses a see-through layer.

@@ -25,10 +25,11 @@ func play() -> void:
 	await stroke([Vector2(100, 400), Vector2(260, 400)], 0.4)
 	check(quiet.resting(), "looking round does not end it")
 	var tile: Vector2i = main.walker.tile
+	var news: String = main.hud.kept[0]  # Nipper's words, or whichever animal called since.
 	await tap_at(Vector2(195, 600))
 	await wait(0.2)
 	check(not quiet.resting() and main.look._rest == 0, "a touch wakes it")
-	check(main.hud.toast_text() == "Something not at all urgent.", "what was said meanwhile is said now (\"%s\")" % main.hud.toast_text())
+	check(main.hud.toast_text() == news, "what was said meanwhile is said now (\"%s\")" % main.hud.toast_text())
 	await wait(2.0)
 	check(main.walker.tile == tile and not main.hud.is_open(), "and does nothing else")
 	check(main.hud.satchel.self_modulate.a > 0.95 and main.view.shot == "home", "everything is back")

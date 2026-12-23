@@ -156,7 +156,8 @@ func _busy() -> bool:
 
 func _may_settle() -> bool:
 	return _place() != "" and not _busy() and game.hud.toast_text() == "" and game.fingers_down() == 0 and game._whale_t < 0.0 \
-			and not game.stories.is_showing() and game.sim.seen("water") and not game.sim.state.crab.name == ""
+			and not game.stories.is_showing() and game.sim.seen("water") and not game.sim.state.crab.name == "" \
+			and (not game.nipper.has_something_to_say() or game.travel.untouched > SETTLE * 3.0)  # News first, unless he can't get it out.
 
 
 func _may_go_on() -> bool:
