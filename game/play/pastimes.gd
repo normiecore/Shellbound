@@ -161,6 +161,11 @@ func _has_button(at: Vector2) -> bool:
 
 
 func use(thing: Dictionary) -> bool:
+	if game.rooms.on():  # Both the tray and the basket want the garden round them.
+		if thing.get("id") in ["mending_tray", "knitting_basket"]:
+			game.hud.say(game.words.quiet.indoors)
+			return true
+		return false
 	return all.any(func(p: Pastime) -> bool: return p.use(thing))
 
 

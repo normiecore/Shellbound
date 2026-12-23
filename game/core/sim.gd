@@ -21,6 +21,7 @@ var state := {}
 var rng := RandomNumberGenerator.new()
 var ashore := false
 var walked_in := ""  ## The place further in from the landing, while the player is there.
+var outdoors := {}  ## The garden, while the player is in a room and that stands in state.home. See core/rooms.gd.
 var shells_glow := false  ## Halves of a shell are lit while a friend is home. See core/visits.gd.
 var by_night := false  ## Whether it is dark where the player is, by their own clock. Some places are cold then.
 var dirty := false
@@ -94,6 +95,7 @@ func _furnish(now: float) -> void:
 	Folk.ensure(self)
 	Patterns.ensure(self)
 	Colours.ensure(self)
+	Rooms.ensure(self)
 	Cups.ensure(self)
 	Hopes.ensure(self)
 	Bond.ensure(self)
@@ -106,7 +108,7 @@ func hand_over_belongings() -> int:
 	var given := 0
 	for l: Array in LEFT_BEHIND:
 		var id: String = l[0]
-		if stored_count(id) == 0 and not state.home.items.any(func(i: Dictionary) -> bool: return i.id == id):
+		if stored_count(id) == 0 and not Rooms.items(self).any(func(i: Dictionary) -> bool: return i.id == id):
 			state.bag.stored_items.append({"id": id, "from_place": "long_sand", "skin": null, "memory": "here_before"})
 			given += 1
 	dirty = true
@@ -162,6 +164,7 @@ func resume(saved: Dictionary, now: float) -> void:
 
 ## Call about once a second while the game is open.
 func tick(now: float) -> void:
+	var room := Rooms.step_out(self)
 	if now < state.last_seen_utc:
 		_shift_pending(now - state.last_seen_utc)
 	_advance_crab(now, false)
@@ -173,6 +176,7 @@ func tick(now: float) -> void:
 	Berg.step(self, now, false)
 	crabs.tick(now)
 	Patterns.step(self, now)
+	Rooms.step_in(self, room)
 	Cups.step(self, now)
 	Hopes.step(self)
 	Bond.step(self, now)
@@ -181,7 +185,7 @@ func tick(now: float) -> void:
 
 ## The phone's clock went backwards. Keep every wait as long as it was, and undo nothing.
 func _shift_pending(by: float) -> void:
-	for plant: Dictionary in state.home.plants:
+	for plant: Dictionary in Rooms.plants(self):
 		for key: String in ["stage_ready_utc", "gift_ready_utc"]:
 			if plant[key] != null:
 				plant[key] += by
@@ -416,7 +420,7 @@ func _advance_crab(now: float, was_away: bool) -> void:
 
 func terrace_of(tile: Vector2i) -> String:
 	for id: String in state.home.terraces:
-		if Content.TERRACE_RECTS.has(id) and Content.TERRACE_RECTS[id].has_point(tile):
+		if Content.rect_of(id).has_point(tile):
 			return id
 	return ""
 
@@ -485,6 +489,8 @@ func by_uid(uid: int) -> Dictionary:
 func can_place(id: String, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
 	var ground := content.is_ground(id)
 	var level := terrace_of(tile)
+	if Content.ROOM_RECTS.has(level) and Sites.of(id) in Rooms.TOO_BIG:
+		return false
 	for cell in cells(id, tile, turn):
 		if level == "" or terrace_of(cell) != level:
 			return false
@@ -500,15 +506,15 @@ func can_plant(tile: Vector2i, ignore_uid := -1) -> bool:
 	var item := item_at(tile)
 	if terrace_of(tile) == "" or item.is_empty() and not item_at(tile, true).is_empty():  # A pot may stand on a rug.
 		return false
-	if not item.is_empty() and not content.is_planter(item.id):
+	if not item.is_empty() and not content.is_planter(item.id) or item.is_empty() and Content.ROOM_RECTS.has(terrace_of(tile)):
 		return false
 	var plant := plant_at(tile)
 	return plant.is_empty() or int(plant.uid) == ignore_uid
 
 
-## What grew in a pot on a rug can't stay there without the pot. It waits in the satchel.
+## What grew in a pot can't stay on a rug or on floorboards without the pot. It waits in the satchel.
 func _off_the_rug(plant: Dictionary) -> void:
-	if not plant.is_empty() and not item_at(tile_of(plant), true).is_empty():
+	if not plant.is_empty() and (Content.ROOM_RECTS.has(terrace_of(tile_of(plant))) or not item_at(tile_of(plant), true).is_empty()):
 		MakeSpace.lift_out(self, plant, state.last_seen_utc)
 
 
@@ -621,7 +627,7 @@ func give_dish(dish: String) -> bool:
 
 
 func _advance_plants(now: float) -> void:
-	for plant: Dictionary in state.home.plants:
+	for plant: Dictionary in Rooms.plants(self):
 		if not content.plants.has(plant.id):
 			continue
 		while not is_grown(plant) and plant.stage_ready_utc != null and plant.stage_ready_utc <= now:
@@ -698,7 +704,7 @@ func is_fresh(id: String) -> bool:
 ## Things of one kind that look the same are one pile in the satchel. This tells the piles apart.
 static func look_key(item: Dictionary) -> String:
 	var own: Dictionary = item.get("look", {}) if item.get("look") != null else {}
-	return item.id + ("" if item.get("skin") == null else ":" + str(item.skin)) + ("" if own.is_empty() else ":%x" % hash(own))
+	return item.id + ("" if item.get("skin") == null else ":" + str(item.skin)) + ("" if own.is_empty() else ":%x" % hash(own)) + (":room %d" % int(item.room) if Rooms.has_room(item) else "")
 
 
 ## The next one out of the satchel will be one that looks like this.
@@ -776,7 +782,7 @@ func move_thing(thing: Dictionary, tile: Vector2i, turn: int) -> bool:
 
 
 ## Back into the bag whole, remembering where it came from.
-func put_away(item: Dictionary) -> void:
+func put_away(item: Dictionary, from: Dictionary = state.home) -> void:
 	if item.has("stage"):
 		return
 	if Sites.is_site(item.id):
@@ -789,7 +795,7 @@ func put_away(item: Dictionary) -> void:
 	Shelf.clear(self, item)
 	Holds.clear(self, item)
 	Wardrobe.line_put_away(self, int(item.uid))
-	state.home.items.erase(item)
+	from.items.erase(item)
 	if content.is_planter(item.id):
 		for cell in cells(item.id, tile_of(item), int(item.turn)):
 			_off_the_rug(plant_at(cell))
@@ -848,8 +854,8 @@ func take_held(table: Dictionary) -> Dictionary:
 
 
 func things_placed() -> int:
-	var count := float(state.home.plants.size())
-	for item: Dictionary in state.home.items:
+	var count := float(Rooms.plants(self).size())
+	for item: Dictionary in Rooms.items(self):
 		if item.id in [Friends.PARCEL, Bond.SHELL] or Sites.is_site(item.id):
 			continue
 		count += 1.0 / content.objects.get(item.id, {}).get("gives", 1)
@@ -861,6 +867,8 @@ func settled_count() -> int:
 
 
 func _check_terraces(now: float) -> void:
+	if Rooms.is_inside(self):
+		return
 	for id: String in content.terraces:
 		var opens: Variant = content.terraces[id].opens
 		if id in state.home.terraces or opens == null:

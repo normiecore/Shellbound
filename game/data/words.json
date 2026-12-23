@@ -53,7 +53,8 @@
    "gift": "You've still got a flower in your satchel. {crab} would like that.", "next": "The {thing} will have changed {when}. I'll be watching it.", "unseen": "We've still never been to {place}. I do wonder about it.", "made_at": "I like that {thing}. You put it there when we were at {place}."}
  },
  "quiet": {
-  "first": "Nothing needs us. Stay as long as you like. One touch and I'm back."
+  "first": "Nothing needs us. Stay as long as you like. One touch and I'm back.",
+  "indoors": "It wants daylight, and somewhere to sit. Better outside."
  },
  "steps": {
   "make_open": "Pull up something bright. The faded ones need a bit more.",

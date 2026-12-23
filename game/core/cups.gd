@@ -76,7 +76,7 @@ static func give(sim: Sim, id: String, about: float) -> bool:
 	sim.state.cups_utc[id] = about
 	sim.state.cups_due_utc.erase(id)
 	sim.state.cups_new.append(id)
-	if sim.stored_count(DRESSER) == 0 and not sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == DRESSER):
+	if sim.stored_count(DRESSER) == 0 and not Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == DRESSER):
 		sim.state.bag.stored_items.append({"id": DRESSER, "from_place": sim.state.crab.place, "skin": null})
 	sim.dirty = true
 	sim.happened.emit("cup", id)

@@ -311,7 +311,7 @@ func eat(dish: String) -> void:
 	if _bites > 0.0 or Kitchen.bowls(game.sim, dish) < 1:
 		return
 	game.hud.cloth.open = false
-	var seat := {} if game.shore or game.together.away.on() or game.travel.seated or game.person.action in ["sit", "floor"] else _seat_near()
+	var seat := {} if game.shore or game.together.away.on() or game.travel.seated or game.person.action in PersonModel.SITS else _seat_near()
 	if seat.is_empty():
 		if game.walker.is_walking():
 			game.walker.stop()

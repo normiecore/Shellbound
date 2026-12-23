@@ -77,9 +77,9 @@ func case_a_day_away_in_the_middle_of_a_jump() -> void:
 func case_a_day_away_indoors() -> void:
 	await open_home(garden_with("hut", Vector2i(1, 1)))
 	main.stories.go_in(sim.by_uid(90))
-	await until(func() -> bool: return main.stories.inside == 90, "going into the hut", 40.0)
+	await until(func() -> bool: return main.rooms.on() and main.mode == main.Mode.HOME, "going into the hut", 40.0)
 	await a_day_later()
-	check(main.stories.inside < 0 and main.person.visible, "the player can be seen again")
+	check(not main.rooms.on() and main.stories.inside < 0 and main.person.visible and main.home.visible, "the player can be seen again")
 
 
 ## They used to stand on top of whatever they had been sitting on.
