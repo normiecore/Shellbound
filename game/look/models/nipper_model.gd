@@ -787,7 +787,7 @@ func _plant() -> void:
 ## Where a foot belongs, in the space he walks in.
 func _home_of(i: int) -> Vector2:
 	var at: Vector3 = FEET[i % 3]
-	var near := 1.0 - 0.17 * _fold
+	var near := 1.0 - 0.32 * _fold
 	var here := transform * Vector3(at.x * near * (-1.0 if i < 3 else 1.0), 0, at.z * near)
 	return Vector2(here.x, here.z)
 
