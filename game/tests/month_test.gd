@@ -275,16 +275,24 @@ func ashore(sim: Sim, at: String, now: float, r: RandomNumberGenerator, night: b
 			Berg.take(sim, i, true)
 
 
+## Somewhere there is room. With none, somebody who wants a thing puts away what they have the most of, as people do.
 func place(sim: Sim, id: String, now: float, r: RandomNumberGenerator, stored: bool) -> bool:
-	if sim.state.home.items.size() > 40:
-		return false
-	for go in 30:
-		var tile := Vector2i(r.randi_range(0, 9), r.randi_range(-12, 5))
-		if sim.can_place(id, tile, 0):
-			if not stored:
-				sim.make(id)
-			sim.place_stored(id, tile, 0, now)
-			return true
+	for go in 1 if stored else 4:
+		if sim.state.home.items.size() <= 40:
+			for look in 60:
+				var tile := Vector2i(r.randi_range(0, 9), r.randi_range(-12, 5))
+				if sim.can_place(id, tile, 0):
+					if not stored:
+						sim.make(id)
+					sim.place_stored(id, tile, 0, now)
+					return true
+		var most := {}
+		for item: Dictionary in sim.state.home.items:
+			if most.is_empty() or here_count(sim, item.id) > here_count(sim, most.id):
+				most = item
+		if most.is_empty() or here_count(sim, most.id) < 2:
+			return false
+		sim.put_away(most)
 	return false
 
 
