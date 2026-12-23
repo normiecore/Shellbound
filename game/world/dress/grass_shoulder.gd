@@ -58,7 +58,7 @@ static func _on_shell(p: Vector3) -> bool:
 ## A fence that has lost its reason, from the beach up to the cairn.
 static func _posts(shore: Shore, nature: Nature) -> void:
 	var m := nature.kit
-	var line := [Vector2(-8.5, 3.9), Vector2(-8.6, 1.5), Vector2(-8.5, -0.8), Vector2(-8.7, -3.0), Vector2(-8.4, -4.6)]
+	var line := [Vector2(-9.0, 3.95), Vector2(-8.75, 1.5), Vector2(-8.5, -0.8), Vector2(-8.7, -3.0), Vector2(-8.4, -4.6)]
 	var last := Vector3.ZERO
 	for i in line.size():
 		var at := Vector3(line[i].x, shore.floor_at(line[i].x, line[i].y), line[i].y)

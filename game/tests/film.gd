@@ -61,6 +61,13 @@ func wait(seconds: float) -> void:
 			if OS.has_environment("CROP"):  # Only the middle, for looking closely.
 				var size := shot.get_size()
 				shot = shot.get_region(Rect2i(size.x / 8, int(size.y * 0.30), size.x * 3 / 4, int(size.y * 0.36)))
+			if OS.has_environment("FOLLOW"):  # Nipper, wherever he goes.
+				var gap := int(OS.get_environment("FOLLOW"))
+				var at: Vector2 = root.get_final_transform() * on_screen(main.nipper.head())
+				shot = shot.get_region(Rect2i(Vector2i(at) - Vector2i(gap, gap) / 2, Vector2i(gap, gap)).intersection(Rect2i(Vector2i.ZERO, shot.get_size())))
+				var whole := Image.create(gap, gap, false, shot.get_format())
+				whole.blit_rect(shot, Rect2i(Vector2i.ZERO, shot.get_size()), Vector2i.ZERO)
+				shot = whole
 			strip.append(shot)
 
 
@@ -325,3 +332,27 @@ func seats() -> void:
 	for id: String in ["tarp_shelter", "bench", "hammock"]:
 		main._touch_thing(sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == id)[0])
 		await wait(4.5)
+
+
+## Nipper up to something: HABIT=sea EVERY=1.5 FOR=20 FOLLOW=240
+func habit() -> void:
+	_on = false
+	var what := OS.get_environment("HABIT")
+	main.ideas_on = false
+	if what == "play":
+		(load("res://tests/crab_film.gd") as Script).fill(main, ["biscuit", "teacup", "garden"])
+	main.nipper._place(main.free_tile_near(main.walker.tile + Vector2i(0, 2)))
+	await wait(2.0)
+	_every = float(OS.get_environment("EVERY"))
+	_on = true
+	match what:
+		"say": main.nipper.ask()
+		"sneeze": main.nipper.startle(main.crab.eyes_position())
+		"glad": main.nipper.life.glad()
+		"floor": main.person.action = "floor"
+		"asleep": main.nipper.asleep = true
+		"down": main.ashore.go_down()
+		"seat": main.travel.go()
+		_: print("%s: %s" % [what, main.nipper.life._begin(what)])
+	await wait(float(OS.get_environment("FOR")))
+	print("%s: %s %s %s at %.2v, sit %.2v" % [what, main.nipper.life.habit, main.nipper._path, main.nipper._tile, main.nipper.body.position, main.nipper.life._sit])

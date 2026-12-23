@@ -596,7 +596,7 @@ func open_settings(version: String, options: Dictionary, act: Callable) -> void:
 			["text", "Text: " + ["normal", "larger", "largest"][Paper.nearest(options.text)]], ["still", "Movement: " + ("less" if options.still else "full")]]:
 		fold.add_switch(row[0], row[1], act.bind(row[0]))
 	fold.add_gap()
-	var links := [_answer("Rename the crab", act.bind("name"), 17)]
+	var links := [_answer("Rename the crab", act.bind("name"), 17), _answer("How you look", act.bind("looks"), 17)]
 	if options.get("homes", false):
 		links.append(_answer("Homes", act.bind("homes"), 17))
 	if options.get("privacy", false):

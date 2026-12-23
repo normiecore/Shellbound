@@ -141,6 +141,11 @@ func playing() -> bool:
 	return _piece != "" or _at < _score.size()
 
 
+## Half bars since the piece began, for whoever taps along: even at the start of a bar. -1 while there is no music.
+func half_bars() -> int:
+	return floori((_time - _begun) / (_bar * 0.5)) if _piece != "" and _time >= _begun else -1
+
+
 func now_playing() -> String:
 	return _piece
 

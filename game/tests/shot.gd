@@ -216,6 +216,12 @@ func _set_up(main: Node, shot: String) -> void:
 				main.ashore.dress()
 			main.walker.enter(main.ashore.hook_tile(), main.home.tile_middle, main.open_at_home)
 			await process_frame
+		"looks":  # looks, or looks_chosen for somebody quite different.
+			if "chosen" in parts:
+				main.sim.state.looks = {"skin": 5, "hair": "curls", "shade": "black", "eyes": "green", "extras": ["glasses"]}
+			main.dressing.open_looks()
+		"sewing":
+			main.satchel.open("sewing")
 		"book":  # book, book_kind, book_new or book_mine.
 			load("res://tests/crab_film.gd").fill(main, ["garden", "teacup", "berry"])
 			main.crabs.open_book("mine" if "mine" in parts else "kinds")
