@@ -64,3 +64,50 @@ func case_the_first_morning_goes_on_after_something_is_lifted() -> void:
 	await wait(2.0)
 	await tap_at(on_plant(plant))
 	await until(func() -> bool: return main.mode == main.Mode.NAMING, "the seedling is watered and the crab wakes")
+
+
+func on_thing(uid: int) -> Vector2:
+	return on_screen(main.home.things[uid].global_position + Vector3(0, 0.25, 0))
+
+
+## The early home with one more thing in it, where there is room for it in plain view.
+func home_with(id: String) -> int:
+	var state := early()
+	var uid := int(state.home.next_uid)
+	state.home.next_uid = uid + 1
+	state.home.items = state.home.items.filter(func(i: Dictionary) -> bool: return i.id != id)
+	state.bag.materials.fibre = 9
+	var spare := Sim.new(sim.content, 7)
+	spare.state = state
+	for tile: Vector2i in [Vector2i(2, 1), Vector2i(3, 1), Vector2i(1, 1), Vector2i(4, 1), Vector2i(3, 0)]:
+		if spare.can_place(id, tile, 0, -1):
+			state.home.items.append({"uid": uid, "id": id, "tile": [tile.x, tile.y], "turn": 0, "from_place": "river_mouth", "placed_utc": GameClock.time() - 9e4, "skin": null})
+			break
+	await open_home(state)
+	check(main.home.things.has(uid), "there is a %s" % id)
+	return uid
+
+
+## Someone on the way to the sewing basket laid its cloth out under the page that had been opened meanwhile, or on top of
+## Settings, where neither could be used properly.
+func case_a_page_opened_on_the_way_to_the_basket_stays_alone() -> void:
+	var uid := await home_with("sewing_basket")
+	for page: String in ["settings", "book", "postcard"]:
+		main.walker.enter(main.free_tile_near(Vector2i(4, 5)), main.home.tile_middle, main.open_at_home)
+		sim.mark_seen("made")
+		await bring(func() -> Vector2: return on_thing(uid))
+		await tap_at(on_thing(uid))
+		if page == "settings":
+			await tap_at(main.hud.cog.get_global_rect().get_center())
+		else:
+			main.satchel.open()  # As a touch on the satchel does at once, but without its cloth taking a moment to roll out.
+			await until(func() -> bool: return main.hud.cloth.out > 0.7, "the cloth is out")
+			var pages: Array = main.hud.cloth.pages
+			await tap_at(main.hud.cloth.middle_of_page(pages.find_custom(func(p: Dictionary) -> bool: return p.id == page)))
+		check(main.hud.is_open(), "%s opens" % page)
+		await wait(4.0)
+		check(main.hud.is_open() and not main.hud.cloth.open, "nothing opens under %s (%s)" % [page, main.satchel.mode])
+		main.postcards.close()
+		main.crabs.close_book()
+		main.hud.close()
+		await wait(0.8)

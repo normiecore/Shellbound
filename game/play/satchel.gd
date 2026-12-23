@@ -62,7 +62,10 @@ func _process(dt: float) -> void:
 
 
 ## `show` is something to begin at. Otherwise it is laid out from the start, whatever was looked at last time.
+## Whoever asked for it may have walked a while first. By now something else may be open, and that comes first.
 func open(what_for := "", show := "") -> void:
+	if game.hud.is_open():
+		return
 	mode = what_for
 	if mode in ["sewing", "cooking"] and _zoom < 0.0:
 		_zoom = game.view.zoom
