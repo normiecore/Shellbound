@@ -98,6 +98,22 @@ func meet(who: String, near: Vector2i) -> void:
 	await until(func() -> bool: return main.hud.is_open(), "%s talks" % who, 20.0)
 
 
+## Touching something that only stands there gets a word about it, and there is a word for everything.
+func looks(kind: String, tile: Vector2i, near: Vector2i) -> void:
+	var all: Dictionary = main.words.steps.look_at
+	for part: Shore in main.shore.parts():
+		for t: Vector2i in part.kinds:
+			check(not all.get(part.kinds[t], []).is_empty(), "there is something to say about a %s" % part.kinds[t])
+	await touch_point(func() -> Vector3: return main.shore.global_transform * main.shore.at(tile) + Vector3(0, 1.0, 0), near)
+	for again in 6:  # Nipper may be in the middle of a sentence, and is not talked over.
+		await wait(1.0)
+		if main.hud.toast_text() in all[kind]:
+			return
+		await until(func() -> bool: return main.hud.toast_text() == "", "Nipper finishing", 40.0)
+		await tap_at(on_screen(main.shore.global_transform * main.shore.at(tile) + Vector3(0, 1.0, 0)))
+	check(false, "a word about the %s, not %s" % [kind, main.hud.toast_text()])
+
+
 func can_go(to: Vector2i) -> bool:
 	return main.shore.can_walk(to) and not main.walker.find_path(main.walker.tile, {to: true}).is_empty()
 
@@ -188,6 +204,7 @@ func in_sight() -> void:
 
 func cove() -> void:
 	await land_at("washing_cove")
+	await looks("hut", Vector2i(3, 6), Vector2i(4, 7))
 	await meet("nell", Vector2i(9, 10))
 	await picture("nell")
 	await read_on()
@@ -255,6 +272,8 @@ func pool() -> void:
 	await land_at("river_mouth")
 	main.walker.enter(Vector2i(2, -7), main.shore.at, main.shore.can_walk)
 	await wait(3.0)
+	await looks("fig", Vector2i(13, -7), Vector2i(13, -6))
+	main.walker.enter(Vector2i(2, -7), main.shore.at, main.shore.can_walk)
 	var area: Shore = main.ashore.part()
 	var spots: Array = sim.state.places.green_pool.spots
 	var now: int = main.clock.now()
