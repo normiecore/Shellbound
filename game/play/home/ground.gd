@@ -80,12 +80,12 @@ func _rake(uid: int) -> void:
 	var home_at := rake.transform
 	# From where the person stands, the handle towards them.
 	var from: Vector3 = node.transform.affine_inverse() * game.person.position
-	var lie := Basis(Vector3.UP, atan2(from.x, from.z)) * Basis(Vector3.RIGHT, 0.38) * Basis(Vector3.BACK, PI)
+	var lie := Basis(Vector3.UP, atan2(from.x, from.z)) * Basis(Vector3.RIGHT, -0.55) * Basis(Vector3.BACK, PI)
 	var over := func(k: float) -> void:
 		if not is_instance_valid(rake):
 			return
 		var up := smoothstep(0.0, 0.16, k) * (1.0 - smoothstep(0.86, 1.0, k))
-		var sweep := Vector3(0.42 * sin(k * TAU * 1.5), 0.42, 0.30 * cos(k * TAU * 1.5))
+		var sweep := Vector3(0.42 * sin(k * TAU * 1.5), 0.44, 0.30 * cos(k * TAU * 1.5))
 		rake.transform = home_at.interpolate_with(Transform3D(lie, sweep), up)
 	var t := rake.create_tween()
 	t.tween_method(over, 0.0, 1.0, RAKING)
@@ -130,7 +130,7 @@ func given(thing: Dictionary, how: String, id: String) -> bool:
 func _eat_from(thing: Dictionary, at: Vector2) -> bool:
 	var on: Array = own(thing, "dishes", [])
 	var best := -1
-	var near := 24.0
+	var near := 17.0
 	for i in on.size():
 		var gap: float = game.screen_gap(node_of(thing).global_transform * (Models.DISHES[i] + Vector3(0, 0.05, 0)), at)
 		if gap < near:
