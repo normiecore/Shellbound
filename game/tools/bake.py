@@ -33,6 +33,40 @@ def simpler(m, off):
     return ordered(out[:n], len(P))
 
 
+class Looks:
+    """What colour a model shows from just outside, at some hundreds of places. A hat's band or a pupil lies so close over
+    another surface that a copy only slightly off can swallow it."""
+
+    def __init__(self, m):
+        rng = np.random.default_rng(1)
+        T = m['index'].reshape(-1, 3); P = m['vertex']
+        area = np.linalg.norm(np.cross(P[T[:, 1]]-P[T[:, 0]], P[T[:, 2]]-P[T[:, 0]]), axis=1)
+        self.m, reach = m, .02 + .1*np.ptp(P, axis=0).max()
+        # Half spread by size and half by triangle, because what matters is often small.
+        pick = np.r_[rng.choice(len(T), 300, p=area/area.sum()), rng.choice(len(T), 300)]
+        w = rng.dirichlet((1, 1, 1), len(pick))[:, :, None]
+        N = (m['normal'][T[pick]]*w).sum(1); N /= np.linalg.norm(N, axis=1)[:, None] + 1e-9
+        self.start, self.way, self.reach = (P[T[pick]]*w).sum(1) + N*reach, -N, reach*1.3
+        self.was = self.seen(m['index'])
+
+    def seen(self, I):
+        from mathutils.bvhtree import BVHTree
+        T = I.reshape(-1, 3); P, C = self.m['vertex'], self.m['color'][:, :3]
+        tree = BVHTree.FromPolygons(P.tolist(), T.tolist(), all_triangles=True)
+        out = np.full((len(self.start), 3), np.nan)
+        for i, (a, d) in enumerate(zip(self.start.tolist(), self.way.tolist())):
+            at, _, t, _ = tree.ray_cast(a, d, self.reach)
+            if at is not None:
+                a, b, c = P[T[t]]; q = np.array(at)
+                n = np.cross(b-a, c-a); w = np.array([np.cross(c-b, q-b) @ n, np.cross(a-c, q-c) @ n, np.cross(b-a, q-a) @ n]) / max(n @ n, 1e-18)
+                out[i] = np.clip(w, 0, 1) @ C[T[t]]
+        return out
+
+    def same(self, I):
+        off = np.abs(self.seen(I)-self.was).max(1); off = off[~np.isnan(off)]
+        return len(off) == 0 or (off > .2).mean() < .015
+
+
 def ordered(I, many):
     """The same triangles in the order a graphics chip likes best."""
     if len(I) == 0:
@@ -71,11 +105,15 @@ def finish(m):
         m = tidied(m)
     before = len(m['index'])
     copies = {}
+    looks = Looks(m)
     for off in STEPS:
         if off > size*.4: break
-        I = simpler(m, off)
-        if 0 < len(I) < before*.84:
-            copies['simpler %g' % off] = I; before = len(I)
+        for less in (1, .5, .25):
+            I = simpler(m, off*less)
+            if not 0 < len(I) < before*.84: break
+            if looks.same(I):
+                copies['simpler %g' % off] = I; before = len(I)
+                break
     m['vertex'] = np.round(m['vertex']*4096)/4096
     m['normal'] = np.round(m['normal']*512)/512
     m['color'] = np.round(m['color']*255)/255
