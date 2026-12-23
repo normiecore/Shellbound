@@ -1,6 +1,36 @@
-{
-"things": [
-],
-"say": {
-}
-}
+{"things": [
+{"id": "workbench", "name": "Workbench", "cost": {"driftwood": 4, "stone": 1}, "size": [2, 1], "tags": ["bench"], "day": 3, "after": [{"made": "table"}],
+ "about": "The boat on it has been nearly finished for some time. Nobody is in a hurry.",
+ "idea": "You keep hammering things on the grass. A bench would be kinder to the grass."},
+{"id": "easel", "name": "Easel", "cost": {"driftwood": 3}, "tags": ["easel"], "day": 12, "after": [{"grown": 3}],
+ "about": "Two legs in front and one behind, like somebody leaning in to look.",
+ "idea": "I tried to describe the view to a friend and ran out of words. You could paint it.",
+ "try": {"goal": "Paint the view at the easel", "say": "Touch the easel and it paints whatever you can see. I'll stand still.", "stuck": "The easel is in the garden. Touch it, and touch it again to take the picture down."}},
+{"id": "loom", "name": "Loom", "cost": {"driftwood": 5, "fibre": 3}, "size": [2, 1], "tags": ["loom"], "day": 21, "after": [{"made": "rug"}],
+ "about": "Strung with more thread than there seemed to be. The shuttle knows its way across.",
+ "idea": "I unpicked a corner of the rug to see how it was done. We need a loom now, and I'm sorry.",
+ "try": {"goal": "Weave a rug on the loom", "say": "Touch the loom, then lay colours on it. One is a rug already. Five is showing off.", "stuck": "Touch the loom and choose a colour. Then take the rug off the end of the cloth."}},
+{"id": "potters_wheel", "name": "Potter's wheel", "short": "Wheel", "cost": {"driftwood": 3, "stone": 3}, "size": [2, 1], "tags": ["wheel"], "day": 30, "after": [{"made": "pot"}],
+ "about": "It goes round for as long as somebody sits at it. The clay does the rest, with help.",
+ "idea": "I live in a teacup, so I notice pots. Somebody has to start as clay. Somebody could sit and help it.",
+ "try": {"goal": "Make a pot on the wheel", "say": "Touch the wheel and slide a thumb along the clay. There is no wrong pot. I've lived in several.", "stuck": "Touch the potter's wheel. It takes one stone's worth of clay to keep a pot."}},
+{"id": "clay_pot", "name": "Clay pot", "found": true, "cost": {"stone": 1}, "tags": ["planter"],
+ "about": "Your own hands made this, thumb marks and all. It is wide enough to plant in."},
+{"id": "clay_vase", "name": "Clay vase", "found": true, "cost": {"stone": 1}, "tags": ["vase"],
+ "about": "Your own hands made this. It has room for one flower, which is the right number."},
+{"id": "painting", "name": "Painting", "found": true, "cost": {"driftwood": 1}, "tags": ["picture"],
+ "about": "Step back a little and it's the garden. Step back further and you're in the sea."},
+{"id": "woven_rug", "name": "Striped rug", "found": true, "cost": {"fibre": 2}, "size": [2, 2], "tags": ["ground"],
+ "about": "Nobody else has this one. The loom has already forgotten how it went."}
+], "say": {
+"shape": "Slide on the clay to shape it. Touch away from it to get up.",
+"stripe": "Slide to move the stripe.",
+"no_clay": "Clay comes from stone, and there is none left. The beach has some.",
+"kept_pot": "That's in the satchel. It is wide enough to plant in.",
+"kept_vase": "That's in the satchel. A flower would fit in it.",
+"empty_vase": "It would hold one flower, if you had one picked.",
+"took_down": "Off the easel and into the satchel.",
+"weave": "Touch a colour to weave it in.",
+"no_room": "Five is as many as it has room for.",
+"kept_rug": "The rug is in the satchel."
+}}

@@ -205,11 +205,13 @@ func refresh() -> void:
 		var plant := thing.has("stage")
 		var known: bool = plant and sim.content.plants.has(thing.id)
 		var state := "%s %s %s %s" % [thing.id, thing.get("stage", ""), sim.has_gift(thing, now) if known else "", sim.can_care(thing) if known else ""]
-		if not plant:
-			state += _what_is_on(thing)
+		var fits := FurnitureModels.room(sim.item_at(Sim.tile_of(thing))).y if plant else 1.0  # Smaller in a small pot.
+		state += _what_is_on(thing) if not plant else (" %.2f" % fits if fits < 1.0 else "")
 		if _shown.get(uid) != state:
 			var fresh := things.has(uid)
 			_make_thing(thing, plant, state)
+			for part: Node3D in things[uid].get_children() if fits < 1.0 else []:
+				part.scale *= fits
 			if fresh:
 				pop(uid)
 		if _batch.held.has(uid) or falling.has(uid):
@@ -247,7 +249,7 @@ func rest_of(thing: Dictionary) -> Transform3D:
 	var plant := thing.has("stage")
 	var middle := thing_middle(thing.id, tile, int(thing.get("turn", 0)), plant)
 	if plant and sim.content.is_planter(sim.item_at(tile).get("id", "")):
-		middle.y += ObjectModels.soil(sim.item_at(tile).id)
+		middle.y += FurnitureModels.room(sim.item_at(tile)).x
 	return Transform3D(Basis(Vector3.UP, int(thing.uid) * 1.3 if plant else -int(thing.turn) * PI * 0.5), middle)
 
 

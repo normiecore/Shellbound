@@ -125,6 +125,12 @@ static func draw(rings: Array, glaze: String, bands: Array, how := {}) -> ArrayM
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_TEX_UV2] = extras
 	arrays[Mesh.ARRAY_INDEX] = tris
+	if how.get("marks", false):  # For Look.joined, which takes the brush marks from here: they go round with the clay.
+		var marks := PackedVector2Array()
+		marks.resize(points.size())
+		for i in points.size():
+			marks[i] = Vector2(points[i].x + points[i].y * 0.55, points[i].z + points[i].y * 0.83) * 3.0
+		arrays[Mesh.ARRAY_TEX_UV] = marks
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
