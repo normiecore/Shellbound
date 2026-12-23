@@ -14,6 +14,7 @@ const SHOTS := {
 	"whale": {"yaw": -0.56, "pitch": 0.10, "distance": 34.0, "fov": 58.0, "lift": 11.0},
 	"close": {"yaw": -0.42, "pitch": 0.42, "distance": 6.5, "fov": 40.0, "lift": 0.0},
 	"claw": {"yaw": -0.95, "pitch": 0.20, "distance": 25.0, "fov": 46.0, "lift": 0.0},
+	"lift": {"yaw": -0.42, "pitch": 0.44, "distance": 18.0, "fov": 52.0, "lift": 2.6},
 	"prow": {"yaw": PI, "pitch": 0.20, "distance": 9.5, "fov": 58.0, "lift": 2.6},
 	"shore": {"yaw": 2.95, "pitch": 0.40, "distance": 18.0, "fov": 48.0, "lift": 1.7},
 	"pool": {"yaw": -0.10, "pitch": 0.38, "distance": 17.0, "fov": 48.0, "lift": 1.9},
@@ -26,6 +27,7 @@ const LIMITS := {
 	"home": [0.34, 1.7, 0.16, 1.35, 8.0],
 	"room_hut": [0.36, 1.25, 0.20, 1.35, 3.0],
 	"room_cottage": [0.30, 1.25, 0.20, 1.35, 4.0],
+	"lift": [0.7, 1.6, 0.05, 1.0, 0.0],
 	"wake": [0.5, 1.6, 0.16, 1.35, 5.0],
 	"prow": [0.8, 1.3, 0.05, 0.6, 0.0],
 	"look": [0.55, 1.5, 0.05, 1.2, 0.0],
@@ -36,6 +38,7 @@ const LIMITS := {
 	"vista": [0.6, 1.5, 0.05, 1.2, 4.0],
 }
 
+const STEEPEST := 1.3  ## As far down as it looks to see over something.
 const BLINK := 0.2  ## Seconds a view takes to fade out.
 
 var shot := "home"
@@ -46,9 +49,11 @@ var slide := Vector3.ZERO  ## Metres along the ground from the point being circl
 var focus_distance := 21.0
 var keep_out := Vector4.ZERO  ## A ball the camera may not enter: middle and radius.
 var ground := Callable()  ## Height of the ground under a point.
+var sight := Callable()  ## How high it must look over at a point, to see whoever it looks at. It goes higher when it has to.
 var pace := 2.2  ## How quickly it settles into a new scene.
 var still := false  ## For players who want less movement: a new view is faded to, never swung or flown to.
 var veil := 0.0  ## How far the picture has faded out for that.
+var _over := 0.0  ## How much higher it has gone to see over a bank or a hill.
 var _fade_in := 0.0
 var _shown_shot := ""
 var _yaw := 0.0
@@ -184,11 +189,15 @@ func follow(dt: float, base_yaw: float, focus: Vector3) -> void:
 	_slide = _slide.lerp(slide, quick)
 	_yaw = base_yaw if _fresh else lerp_angle(_yaw, base_yaw, 1.0 - exp(-dt * 3.0))
 	_focus = focus if _fresh else _focus.lerp(focus, 1.0 - exp(-dt * 4.0))
+	var begun := _fresh
 	_fresh = false
 	fov = _now.fov
 	var yaw: float = _yaw + _now.yaw + _hand.turn
 	var pitch := clampf(_now.pitch + _hand.tilt, 0.03, 1.4)
 	var middle := _focus + _slide
+	var climb := _climb(middle, Vector3(sin(yaw), 0, cos(yaw)), _now.distance * _hand.zoom, pitch)
+	_over = climb if begun else lerpf(_over, climb, 1.0 - exp(-dt * 8.0))
+	pitch += _over
 	var way := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 	focus_distance = _clear_distance(middle, way, _now.distance * _hand.zoom)
 	position = middle + way * focus_distance
@@ -224,6 +233,21 @@ func _clear_distance(from: Vector3, way: Vector3, far: float) -> float:
 		return far
 	var hit := along - sqrt(keep_out.w * keep_out.w - gap2)
 	return minf(far, maxf(hit, 5.0))
+
+
+## How much steeper it has to look down for nothing on the ground to stand between it and what it looks at.
+func _climb(from: Vector3, flat: Vector3, far: float, pitch: float) -> float:
+	if not sight.is_valid():
+		return 0.0
+	var side := Vector3(flat.z, 0, -flat.x) * 0.35
+	var least := pitch
+	var reach := minf(far * cos(pitch), 13.0)
+	var d := 0.6
+	while d < reach:
+		for k: float in [-1.0, 0.0, 1.0]:
+			least = maxf(least, atan2(float(sight.call(from + flat * d + side * k)) + 0.15 - from.y, d))
+		d += 0.4 if d < 6.0 else 1.0
+	return minf(least, STEEPEST) - pitch if least > pitch and pitch < STEEPEST else 0.0
 
 
 func settled() -> bool:

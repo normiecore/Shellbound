@@ -9,13 +9,13 @@
  "about": "Keeps every letter that came in a bottle. They've dried out nicely."},
 {"id": "old_case", "name": "Bartle's old case", "short": "Old case", "cost": {"driftwood": 2}, "tags": ["rest"], "found": true,
  "about": "Packed for all weathers, then unpacked for good. It holds four small things and one person."},
-{"id": "map_table", "name": "Map table", "size": [2, 1], "cost": {"driftwood": 3, "stone": 1}, "tags": [], "found": true, "big": true,
+{"id": "map_table", "name": "Map table", "size": [2, 1], "cost": {"driftwood": 3, "stone": 1}, "tags": [], "found": true,
  "about": "The whole island, small enough to dust. The crab on it is never late."},
 {"id": "peg_basket", "name": "Peg basket", "cost": {"fibre": 1}, "tags": [], "found": true,
  "about": "Forty pegs and some socks nobody has claimed. Your other clothes are underneath."},
 {"id": "writing_box", "name": "Writing box", "cost": {"driftwood": 2}, "tags": [], "found": true,
  "about": "A sloping desk with a notebook that is mostly about the weather, and about you."},
-{"id": "flower_boots", "name": "Three left boots", "short": "Left boots", "cost": {"fibre": 2}, "tags": [], "from": "reward",
+{"id": "flower_boots", "name": "Three left boots", "short": "Left boots", "cost": {"fibre": 2}, "tags": [], "after": [{"favour": "f_boots"}],
  "about": "No use for walking, unless you know somebody very unusual. Each one holds a flower.",
  "idea": "Three boots, all left ones. Put flowers in them and nobody will ask about the right ones."}
 ], "say": {

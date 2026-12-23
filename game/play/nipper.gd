@@ -2,10 +2,14 @@ class_name Nipper
 extends Node
 ## The small blue crab who lives on the giant one, talks to the player, and always knows something worth doing.
 ## What is worth doing comes from core/guide.gd. This decides where he stands, when he speaks and what the top line says.
+## How he holds himself, and what he gets up to by himself, is in play/nipper_life.gd.
 ## He speaks when things are calm, briefly, never in a box, and never holds the game up. Touch him for another idea.
 
-const HEAD := Vector3(0, 1.62, -0.03)  ## Riding on the player's hat, for trips up and down.
 const SPEED := 3.6
+const LEDGE := 0.3  ## Height differences above this are jumped.
+const STAYS := 40.0  ## Seconds an idea keeps its place when something newer comes up.
+const LEADS_TO := {"berg": "ice", "tide_home": "tide", "pool_home": "pool"}  ## An idea at home, and the same one on the beach.
+const PASSING := ["ride", "wait", "rest", "show", "extra", "lift"]  ## Nothing is lost when these make way at once.
 const SKIPS := {"look": 14.0, "sky": 22.0, "wear": 26.0}  ## Nice to try, but nobody has to. He moves on after this many seconds.
 const LOOK_IN := [22.0, 34.0, 60.0]  ## Seconds without getting anywhere before he looks in on the player, each time. Then he lets them be.
 const LOOK_IN_SOON := 13.0  ## The first time, when it is a matter of finding something.
@@ -14,12 +18,19 @@ const AWAY := 90.0  ## Seconds without a touch after which nobody is watching, a
 const CHAT := 55.0  ## Seconds of quiet before he mentions something.
 const CHATS := 5  ## At most this many in one visit.
 const SHY := ["wait", "rest", "terrace", "beach", "pick_some", "water_some"]  ## Ideas he keeps for when he is asked, or says once a visit.
-const ONCE := ["plant", "make_new", "make_for", "pick", "water"]  ## Said once a visit too. After that the line at the top is enough.
+const ONCE := ["plant", "make_new", "make_for", "pick", "water", "book", "cook_new"]  ## Said once a visit too. After that the line at the top is enough.
+const HOW := 2  ## Times he explains each step of making and planting, ever.
 
 var game: Node
-var body: Node3D
+var body: NipperModel
+var life: NipperLife
+var asleep: bool:  ## Fast asleep where he stands. A touch wakes him, and so does anything he has to say or do.
+	get: return body.asleep
+	set(on): life.sleep(on)
 var idea := {}  ## What he is showing now.
 var _all := []
+var _since_bit := INF  ## Seconds since a bit more of a counted idea was done.
+var _asked_where := []  ## At the seat or not, on a beach or not, when he last thought about it.
 var _pick := 0  ## Which idea, once the player has asked for others.
 var _think := 0.0
 var _calm := 0.0
@@ -29,18 +40,20 @@ var _said_once := {}
 var _queue: Array[String] = []  ## Small things to say as soon as it is calm, before any idea.
 var news: Array[String] = []  ## What happened while the player was away, told first thing.
 var _talking := 0.0
-var _wave := 0.0
 var _path: Array[Vector2i] = []
 var _tile := Vector2i(1, 4)
 var _move_in := 0.0
 var _hop := 1.0
 var _hop_from := Vector3.ZERO
+var _hop_high := 0.7
+var _rest := 0.0  ## Seconds of a small stop on the way.
 var _time := 0.0
 var _ride_line := 0
 var _ride_in := 9.0
 var _asked := false  ## This idea has already been explained by touching him.
 var _asked_at := 0.0
 var _step := ""  ## Which step of making or planting is being explained.
+var _showing_how := ""  ## The words that go with it.
 var _beckon := 0.0
 var _watched := -1  ## The thing being made that he has already stepped back from.
 var _still := 0.0  ## Seconds since the player last got anywhere.
@@ -48,12 +61,13 @@ var _so_far := 0  ## A fingerprint of everything the player can change, to tell 
 var _looked_in := 0  ## How often he has looked in since then.
 var _pointed := 0  ## How often he has pointed out something to find in this visit.
 var _calling := 0.0  ## Seconds left of waving the player over.
+var _wanted := false  ## Something is going on that is more important than a habit of his. News in passing is not.
 var _hush := 0.0  ## Seconds since anyone said anything.
 var _chatted := {}
 var _visit := 0  ## The visit he has said hello for.
 var _where := false  ## The next idea is one from last time.
 var _quiet := 0.0  ## Seconds to leave the player with something just finished.
-var _lift := 0.0  ## Height of a little jump.
+var _last := ""  ## What he said last, so as not to say it twice running.
 
 
 func _init(main: Node) -> void:
@@ -63,12 +77,14 @@ func _init(main: Node) -> void:
 func build() -> void:
 	body = CreatureModels.nipper(game.look)
 	game.add_child(body)
-	for part: String in ["body", "hat", "claw_l", "claw_r"]:
-		body.get_node(part).set_meta("y", body.get_node(part).position.y)
 	body.visible = false
-	game.chores.finished.connect(func(kind: String, _id: String) -> void:
+	life = NipperLife.new(self)
+	game.chores.finished.connect(func(kind: String, id: String) -> void:
 		if kind == "build":  # Time to look at it, and to read how to turn it.
-			_quiet = 3.5)
+			_quiet = 3.5
+			life.admire()
+		elif kind == "sow":
+			_name_plant(id))
 
 
 ## Lifts him out of a home that is about to be cleared.
@@ -93,6 +109,8 @@ func begin() -> void:
 	body.reparent(game.home, false)
 	body.visible = game.sim.seen("nipper") or not game.sim.seen("water")
 	_hop = 1.0
+	body.flying = false
+	life.stop()
 	_place(game.free_tile_near(Vector2i(3, 5)) if game.sim.seen("water") else Vector2i(2, 4))
 
 
@@ -130,7 +148,8 @@ func arrive() -> void:
 	_tile = game.free_tile_near(Vector2i(4, 5))
 	_hop_from = game.home.to_global(Home.LADDER + Vector3(0, -0.6, 0.9))
 	_hop = 0.0
-	_wave = 2.0
+	body.wave(2.0)
+	life.glad()
 
 
 ## Whether a touch is on him rather than on something beside him.
@@ -144,6 +163,10 @@ func touched_by(at: Vector2, thing := {}) -> bool:
 	return gap < 30.0
 
 
+func is_talking() -> bool:
+	return _talking > 0.0
+
+
 func head() -> Vector3:
 	return body.global_transform * Vector3(0, 0.4, 0)
 
@@ -154,12 +177,11 @@ func head() -> Vector3:
 func step(dt: float) -> void:
 	_time += dt
 	_talking -= dt
-	_wave = move_toward(_wave, 0.0, dt)
 	_quiet -= dt
 	if not body.visible:
 		return
 	_stand(dt)
-	_pose(dt)
+	life.step(dt)
 	var asleep: bool = game.mode in [game.Mode.WAKING, game.Mode.NAMING]
 	if asleep:
 		game.hud.set_goal("")
@@ -170,14 +192,16 @@ func step(dt: float) -> void:
 		_think = 0.4
 		_rethink()
 	_since += dt
-	var busy: bool = game.hud.toast_text() != "" or game.hud.is_open() or game.hud.cloth.open or game.hands.busy() or game.travel.busy \
-			or game.chores.busy() or game.crabs.busy() or _quiet > 0.0 \
+	_since_bit += dt
+	var doing: bool = game.hud.cloth.open or game.hands.busy() or game.travel.busy or game.chores.busy() or game.crabs.busy() or _quiet > 0.0 \
 			or game.mode in [game.Mode.MOVING, game.Mode.LOOKING] or game._whale_t >= 0.0 or game.person.action in ["water", "pick", "dig"]
+	_wanted = doing or not _queue.is_empty()
+	var busy: bool = doing or game.hud.toast_text() != "" or game.hud.is_open()
 	_calm = 0.0 if busy else _calm + dt
 	_hush = 0.0 if game.hud.toast_text() != "" else _hush + dt
 	_calling -= dt
 	if _calling > 0.0 and fmod(_calling, 1.5) < dt:
-		_wave = 1.2
+		body.wave(1.2)
 		_hop_up()
 	if not busy and game.travel.untouched < AWAY:
 		_still += dt
@@ -200,6 +224,7 @@ func _rethink() -> void:
 	if game.travel.seated:  # Up here, where to go comes first.
 		var about_going := func(i: Dictionary) -> bool: return i.id in ["ride", "travel", "see"]
 		_all = _all.filter(about_going) + _all.filter(func(i: Dictionary) -> bool: return not about_going.call(i))
+	_stay_with_it()
 	var top: Dictionary = _all[0]
 	_notice_progress()
 	_greet()
@@ -212,17 +237,41 @@ func _rethink() -> void:
 		now.id = "show"
 	if _key(now) != _key(idea):
 		if not idea.is_empty() and _pick == 0:
+			if _is_done(idea):
+				game.hud.warm_goal(_goal_line(idea, int(idea.need)))
 			_praise(idea.id)
 		_since = 0.0
+		_since_bit = INF
 		_told = 0
 		_move_in = 0.0
 		_asked = false
 	idea = now
-	var text := _fill(game.words.guide[idea.id].goal, idea)
-	if int(idea.need) > 0:
-		text += "  %d of %d" % [idea.have, idea.need]
-	game.hud.set_goal(text if game.ideas_on else "")
+	game.hud.set_goal(_goal_line(idea, int(idea.have)) if game.ideas_on else "")
 	game.hud.dial.wants = float(idea.id == "sky")
+
+
+## Something newer may matter more, but not in the middle of what he just asked for. That stays first while it can still
+## be done, for a while after he brought it up and after each bit of it that gets done.
+func _stay_with_it() -> void:
+	var where := [game.travel.seated, game.sim.ashore]
+	var same: bool = where == _asked_where
+	_asked_where = where
+	if not same and game.sim.ashore and LEADS_TO.has(idea.get("id", "")):  # What they came down here for.
+		var found: int = _all.find_custom(func(i: Dictionary) -> bool: return i.id == LEADS_TO[idea.id])
+		if found > 0:
+			_all.push_front(_all.pop_at(found))
+	if not same or _pick > 0 or idea.is_empty() or idea.id in PASSING or SKIPS.has(idea.id):
+		return
+	var at: int = _all.map(_key).find(_key(idea))
+	if at > 0 and int(_all[at].have) > int(idea.have):
+		_since_bit = 0.0
+	if at > 0 and minf(_since, _since_bit) < STAYS:
+		_all.push_front(_all.pop_at(at))
+
+
+func _goal_line(what: Dictionary, have: int) -> String:
+	var text := _fill(game.words.guide[what.id].goal, what)
+	return text + "  %d of %d" % [have, what.need] if int(what.need) > 0 else text
 
 
 ## While the giant crab is what is meant, its name shows over its eyes, so nobody mistakes which crab that is.
@@ -239,8 +288,54 @@ func _fill(text: String, about: Dictionary) -> String:
 	if about.get("at", "") == "pickup" and game.shore:
 		gaps.found = game.words.nipper.kinds[_nearest_kind()]
 	gaps.crab = game.crab_name()
+	if about.get("id", "") == "ride":
+		gaps.left = _ride_left()
 	var out := text.format(gaps)
 	return out.left(1).to_upper() + out.substr(1)
+
+
+## How much of a walk is left, the way someone would say it.
+func _ride_left() -> String:
+	var sim: Sim = game.sim
+	var minutes := ceili(sim.walk_seconds() * (1.0 - sim.walk_progress(game.clock.now())) / 60.0 - 0.25)
+	return "nearly there" if minutes < 1 else (["a minute", "two minutes", "three minutes", "four minutes", "five minutes"][mini(minutes, 5) - 1] + " or so")
+
+
+## Whether an idea went because it was done, and not because the player walked off or he moved on by himself.
+func _is_done(what: Dictionary) -> bool:
+	if what.id in PASSING or _since > SKIPS.get(what.id, INF) or _all.any(func(i: Dictionary) -> bool: return _key(i) == _key(what)):
+		return false
+	var ashore: bool = game.shore != null
+	return ashore if what.at == "beach" or is_ashore(what.at) else not ashore
+
+
+## Something larger than the next small thing has been reached. The line at the top warms, three notes go up, and he
+## says so once it is calm. The one place for this, so that it always looks and sounds the same.
+func well_done(words := "") -> void:
+	game.hud.warm_goal()
+	var notes := create_tween()
+	for step: int in [0, 4, 7]:
+		notes.tween_callback(func() -> void: game.sound.effect("note", pow(2.0, step / 12.0), 0.5))
+		notes.tween_interval(0.13)
+	_hop_up()
+	life.glad()
+	if words != "":
+		_queue.append(words)
+
+
+## What has just been planted, and when it is worth another look.
+func _name_plant(id: String) -> void:
+	var sim: Sim = game.sim
+	var when := ""
+	for plant: Dictionary in sim.state.home.plants:
+		if plant.id == id and plant.stage_ready_utc != null:
+			when = Guide.in_words((plant.stage_ready_utc - game.clock.now()) / 3600.0, game.clock.local_hour())
+	if when == "":
+		return
+	var lines: Array = game.words.steps.planted
+	var again: bool = sim.seen("how_planted")
+	game.hud.say((lines[1 if again else 0] as String).format({"thing": sim.content.name_of(id), "when": when}), 3.0 if again else 5.0)
+	sim.mark_seen("how_planted")
 
 
 ## A word when something has been done for the first time.
@@ -259,10 +354,11 @@ func say(text: String, seconds := 0.0) -> void:
 	if text == "":
 		return
 	var line := _fill(text, idea)
+	_last = line
 	var held := seconds if seconds > 0.0 else 2.8 + line.length() * 0.05
 	game.hud.say(line, held, "Nipper")
 	_talking = minf(held, 0.5 + line.length() * 0.035)
-	_wave = 1.4
+	life.speak(_talking)
 	game.sound.play("chirp")
 
 
@@ -274,6 +370,11 @@ func later(text: String) -> void:
 func _coach(dt: float) -> void:
 	var sim: Sim = game.sim
 	_beckon -= dt
+	# How to get home, told once while there is still plenty to do, so that it is known before it is wanted.
+	if game.mode == game.Mode.SHORE and sim.walked_in == "" and idea.get("id", "") == "gather" and int(idea.have) >= 2 and _queue.is_empty() and not sim.seen("way_back"):
+		sim.mark_seen("way_back")
+		if int(sim.state.visit.number) < 3:
+			later(game.words.nipper.way_back.format({"crab": game.sentence_name()}))
 	var first: bool = not sim.seen("made") or not sim.seen("planted")
 	if idea.get("at", "") == "satchel" and _beckon <= 0.0 and game.hud.satchel_shown() and not game.hands.busy():
 		_beckon = 2.6
@@ -287,11 +388,13 @@ func _coach(dt: float) -> void:
 	if game.ideas_on and not sim.seen("helped") and not sim.seen("built") and not _making().is_empty():
 		step = "help"
 	if step != _step:
-		if _step in ["carry", "help"]:
+		if _step in ["carry", "help"] and game.hud.toast_text() == _showing_how:  # Never what has been said since.
 			game.hud.hush()
 		_step = step
-		if step != "":
-			game.hud.say(_fill(game.words.steps[step], idea), 12.0, "Nipper")
+		if step != "" and not sim.seen("how_%s_%d" % [step, HOW]):
+			sim.mark_seen("how_%s_%d" % [step, 2 if sim.seen("how_%s_1" % step) else 1])
+			_showing_how = _fill(game.words.steps[step], idea)
+			game.hud.say(_showing_how, 12.0, "Nipper")
 
 
 func _talk(dt: float) -> void:
@@ -325,10 +428,11 @@ func _talk(dt: float) -> void:
 		_said_once[_key(idea)] = true
 		_said_once[idea.id] = true
 		var before := ""
-		if _where and idea.id not in ["wait", "rest", "ride"]:
+		if _where and idea.id not in ["wait", "rest", "ride", "book"]:
 			before = game.words.nipper.where
 		_where = false
-		say(before + _fill(game.words.guide[idea.id].say, idea))
+		life.show_place()
+		say(before + _fill(Sayings.next(game.sim, "guide " + idea.id, game.words.guide[idea.id].say), idea))
 		if idea.id == "ashore":  # The first time, the view comes round to it by itself.
 			show_it()
 		return
@@ -378,6 +482,7 @@ func _look_in() -> void:
 		return
 	_move_in = 0.0
 	var lines: Dictionary = game.words.guide[idea.id]
+	life.show_place()
 	say(before + _fill(lines.say if before != "" else lines.get("stuck", lines.say), idea))
 	_calling = 6.0
 	if idea.get("at", "") == "satchel":
@@ -387,7 +492,7 @@ func _look_in() -> void:
 
 ## Whether an idea is for someone sitting between the crab's eyes.
 static func _from_seat(what: Dictionary) -> bool:
-	return what.get("id", "") in ["travel", "see", "show", "ride", "give", "wait", "rest"]
+	return what.get("id", "") in ["travel", "see", "show", "ride", "give", "wait", "rest"] or what.get("at", "") == "beach"
 
 
 ## Whether what he is talking about can already be seen.
@@ -435,7 +540,8 @@ func _greet() -> void:
 	_pointed = 0
 	_hush = 0.0
 	if not news.is_empty() and sim.seen("nipper"):  # Instead of what they did last time.
-		_queue.append(game.words.nipper.news.hello + news[0])
+		life.glad()
+		_queue.append(Sayings.next(sim, "news", game.words.nipper.news.hello) + news[0])
 		_queue.append_array(news.slice(1))
 		news.clear()
 		_said_once.clear()
@@ -450,7 +556,8 @@ func _greet() -> void:
 	for what: String in did:
 		if did[what] != "":
 			names[what] = sim.content.name_of(did[what]).to_lower()
-	_queue.push_front(game.words.nipper.back[how].format(names.merged({"crab": game.crab_name()})))
+	life.glad()
+	_queue.push_front(Sayings.next(sim, "back " + how, game.words.nipper.back[how]).format(names.merged({"crab": game.crab_name()})))
 	_said_once.clear()
 	_told = 0
 	_where = true
@@ -523,7 +630,9 @@ func ask(line := false) -> void:
 			game.satchel.open("", idea.get("show", ""))
 		elif idea.id in ["see", "travel"] and not game.travel.seated and not game.is_coming_in():  # The eyes may be out of sight.
 			game.travel.go()
-	say(game.words.guide[idea.id].say)
+	life.show_place()
+	var lines: Dictionary = game.words.guide[idea.id]
+	say(lines.stuck if _fill(lines.say, idea) == _last and lines.has("stuck") else lines.say)
 	show_it()
 
 
@@ -567,6 +676,7 @@ func _stand(dt: float) -> void:
 	if body.get_parent() != parent:
 		_hop_from = body.global_position
 		_hop = 0.0
+		life.stop()
 		body.reparent(parent)
 		body.scale = Vector3.ONE
 		_path.clear()
@@ -574,18 +684,23 @@ func _stand(dt: float) -> void:
 			_tile = _beside(game.walker.tile, 2)
 	var rest := Vector3.ZERO
 	if parent == game.person:
-		rest = HEAD
+		rest = life.on_hat()
 	elif game.travel.seated:
 		rest = Travel.SEAT + Vector3(0.95, 0.02, -0.15)
 	else:
-		_walk(dt)
+		if _hop >= 1.0:
+			_walk(dt)
 		if _hop >= 1.0:
 			return
 		rest = _middle(_tile)
 	if _hop < 1.0:
 		_hop = minf(1.0, _hop + dt / 0.45)
 		var to: Vector3 = parent.global_transform * rest
-		body.global_position = _hop_from.lerp(to, smoothstep(0.0, 1.0, _hop)) + Vector3(0, sin(_hop * PI) * 0.7, 0)
+		body.global_position = _hop_from.lerp(to, smoothstep(0.0, 1.0, _hop)) + Vector3(0, sin(_hop * PI) * _hop_high, 0)
+		body.flying = _hop < 1.0
+		if _hop >= 1.0:
+			_hop_high = 0.7
+			body.land()
 	else:
 		if body.position.distance_to(rest) > 0.8:  # Just sat down: hop over.
 			_hop_from = body.global_position
@@ -621,7 +736,7 @@ func _nearest() -> int:
 	var near := INF
 	for i in spots.size():
 		var gap := Vector2(area.pickup_tile(i) - game.walker.tile).length()
-		if not spots[i].taken and gap < near:
+		if not spots[i].taken and gap < near and spots[i].kind.begins_with(idea.get("kind", "")):
 			near = gap
 			best = i
 	return best
@@ -706,6 +821,7 @@ static func is_ashore(at: String) -> bool:
 
 func _walk(dt: float) -> void:
 	_move_in -= dt
+	_rest -= dt
 	# He scuttles off the path of whoever is coming, rather than being walked through.
 	if _path.is_empty() and game.walker.is_walking() and game.walker.way_ahead().has(_tile):
 		var ahead: Dictionary = game.walker.way_ahead()
@@ -713,7 +829,7 @@ func _walk(dt: float) -> void:
 			if _open(_tile + d) and not ahead.has(_tile + d) and absf(_middle(_tile + d).y - _middle(_tile).y) < 0.3:
 				_path = [_tile + d] as Array[Vector2i]
 				break
-	if _path.is_empty() and _move_in <= 0.0 and not game.hands.busy() and not game.crabs.busy():
+	if _path.is_empty() and _move_in <= 0.0 and not life.is_away() and not game.hands.busy() and not game.crabs.busy():
 		_move_in = 0.7
 		var making := {} if game.shore else _making()
 		if not making.is_empty():
@@ -734,19 +850,28 @@ func _walk(dt: float) -> void:
 				_path = game.walker.find_path(_tile, {to: true}, _busy_tiles())
 				if _path.is_empty():
 					_path = [to]
-	if _path.is_empty():
+	if _path.is_empty() or _rest > 0.0 and _path.size() < 6:
 		return
+	if not life.leads():
+		life.up()
 	var aim := _middle(_path[0])
+	if absf(aim.y - _middle(_tile).y) > LEDGE:
+		_tile = _path.pop_front()
+		_hop_from = body.global_position
+		_hop_high = 0.35
+		_hop = 0.0
+		return
 	var flat := Vector3(aim.x - body.position.x, 0, aim.z - body.position.z)
 	var stride := dt * SPEED * (1.6 if _path.size() > 5 else 1.0)
 	body.position.y = lerpf(body.position.y, aim.y, 1.0 - exp(-dt * 12.0))
 	if flat.length() <= stride:
 		body.position = Vector3(aim.x, body.position.y, aim.z)
 		_tile = _path.pop_front()
+		if life.chance(0.3):
+			_rest = life.between(0.10, 0.26)
 	else:
 		body.position += flat.normalized() * stride
-		# Sideways, being a crab.
-		body.rotation.y = lerp_angle(body.rotation.y, atan2(flat.x, flat.z) + PI * 0.5, 1.0 - exp(-dt * 14.0))
+		life.go_sideways(flat, dt)
 
 
 ## Out of the picture, to somewhere he can still see it from. `eye` is where the camera is.
@@ -764,6 +889,7 @@ func stand_back(middle: Vector3, eye: Vector3) -> void:
 			if cost < least:
 				least = cost
 				best = t
+	life.up()
 	if best != _tile:
 		_path = game.walker.find_path(_tile, {best: true}, _busy_tiles())
 		if _path.is_empty():
@@ -771,35 +897,19 @@ func stand_back(middle: Vector3, eye: Vector3) -> void:
 
 
 func _hop_up() -> void:
+	life.up()
 	if _hop >= 1.0 and _path.is_empty():
-		body.create_tween().tween_method(func(k: float) -> void: _lift = 0.3 * sin(k * PI), 0.0, 1.0, 0.32)
+		body.hop()
 
 
-func _pose(dt: float) -> void:
-	body.get_node("ground").visible = body.get_parent() != game.person and not game.travel.seated and _hop >= 1.0
-	var soft := 1.0 - exp(-dt * 10.0)
-	var walking := not _path.is_empty()
-	if body.get_parent() == game.person:
-		body.rotation = Vector3.ZERO
-	elif not walking:  # He faces whoever is watching while he talks, and otherwise half turns to the player.
-		var out: Vector3 = game.view.global_position - body.global_position
-		var d := Vector3(out.x, 0, out.z).normalized()
-		if _talking <= 0.0 and game.mode != game.Mode.WAKING:
-			var by: Vector3 = game.person.global_position - body.global_position
-			d += Vector3(by.x, 0, by.z).normalized() * 0.75
-		if Vector2(d.x, d.z).length() > 0.2 and not game.travel.seated:
-			body.global_rotation = Vector3(0, lerp_angle(body.global_rotation.y, atan2(d.x, d.z), soft * 0.6), 0)
-		elif game.travel.seated:
-			body.rotation = Vector3(0, lerp_angle(body.rotation.y, PI * 0.8 if _talking > 0.0 else 0.0, soft * 0.6), 0)
-	var talk := maxf(0.0, sin(_time * 17.0)) * float(_talking > 0.0)
-	var trot := sin(_time * 26.0) * float(walking)
-	body.get_node("body").rotation.z = lerpf(body.get_node("body").rotation.z, 0.10 * trot, soft)
-	body.get_node("body").scale.y = lerpf(body.get_node("body").scale.y, 1.0 + 0.07 * talk + 0.02 * sin(_time * 2.2), soft)
-	for part: String in ["body", "hat", "claw_l", "claw_r"]:
-		var node: Node3D = body.get_node(part)
-		node.position.y = float(node.get_meta("y", node.position.y)) + _lift + 0.03 * absf(trot)
-	body.get_node("hat").rotation.z = 0.14 + 0.05 * trot + 0.05 * talk
-	var up := smoothstep(0.0, 0.3, _wave)
-	body.get_node("claw_r").rotation.x = lerpf(body.get_node("claw_r").rotation.x, -1.3 * up, soft)
-	body.get_node("claw_r").rotation.z = 0.35 * sin(_time * 11.0) * up
-	body.get_node("claw_l").rotation.x = -0.12 * maxf(0.0, sin(_time * 1.7)) - 0.25 * absf(trot)
+# --- For others to ask ------------------------------------------------------------------------------------------------
+
+
+## A finger that came down at `from` has moved: true while it strokes or tickles him, and is not for the view.
+func rub(from: Vector2, at: Vector2, by: Vector2) -> bool:
+	return body.visible and body.get_parent() != game.person and life.rub(from, at, by)
+
+
+## Something loud and sudden, such as the giant crab sneezing, at this place in the world.
+func startle(from: Vector3) -> void:
+	life.startle(from)

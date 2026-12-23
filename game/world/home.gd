@@ -252,9 +252,19 @@ func refresh() -> void:
 			_shown.erase(uid)
 
 
+## Joins everything that stands still at once, for a home that is about to be shown whole.
+func join_now() -> void:
+	for i in 4000:
+		if not _batch.step(Batch.CALM + 0.1, things):
+			return
+		OS.delay_usec(200)  # The joining is done beside the game.
+
+
 ## Whether it is lit, what it holds and what hangs from it, as text that changes when any of them does.
 func _what_is_on(item: Dictionary) -> String:
 	var out := drawn(item) + str(sim.is_on(item)) + str(item.get("holds", "")) + str(item.get("shows", "")) + str(item.get("skin")) + str(item.get("look", "")) + FurnitureModels.state(item, sim)
+	if item.id == Cups.DRESSER:
+		out += str(Cups.on_shelf(sim))
 	if item.id == "washing_line":
 		var hung := Wardrobe.on_line(sim, int(item.uid))
 		for peg: int in hung:
@@ -311,6 +321,11 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 			for peg: int in hung:
 				var worn := Wardrobe.look_of(hung[peg])
 				_look.put_mesh(ClothesModels.hung(worn.id, worn.dye), node, ObjectModels.peg(peg))
+		if Sites.is_site(thing.id):
+			for piece: Dictionary in SiteModels.up(sim.content, thing):
+				_look.put_mesh(piece.mesh, node)
+		if thing.id == Cups.DRESSER and not Cups.on_shelf(sim).is_empty():
+			_look.put_mesh(CupModels.shelf_cups(Cups.on_shelf(sim)), node)
 		var places := ObjectModels.shelf(thing.id)
 		for i in mini(Shelf.shows(thing).size(), places.size()):  # Some things put up their own.
 			_look.put_mesh(FoodModels.keepsake(thing.shows[i]), node, places[i]).scale = Vector3.ONE * 0.85
@@ -403,6 +418,16 @@ func lamps() -> Array[Vector4]:
 # --- Company --------------------------------------------------------------------------------------------------
 
 
+## Whether this place, in the home's own space, is on a seat with a roof.
+func roof_over(at: Vector3, sim: Sim) -> bool:
+	for uid: int in things:
+		if Vector2(things[uid].position.x - at.x, things[uid].position.z - at.z).length() < 0.9:
+			var item := sim.by_uid(uid)
+			if not item.is_empty() and ObjectModels.roofed(item.id):
+				return true
+	return false
+
+
 func show_animals() -> void:
 	for node: Node3D in animals.values():
 		node.queue_free()
@@ -443,9 +468,8 @@ func show_animals() -> void:
 		bartle.queue_free()
 		bartle = null
 	if Shore.bartle_is_visiting(sim):
-		bartle = PersonModel.new()
+		bartle = FolkModels.make(_look, "bartle")
 		add_child(bartle)
-		bartle.build_bartle(_look)
 		bartle.position = Vector3(-2.2, 9.35, FRONT + 0.3)
 		bartle.action = "sit"
 
@@ -652,4 +676,5 @@ func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_movi
 			"penguin":
 				_commute(node, time, watcher, night)
 	if bartle:
+		FolkHabits.live(bartle, "bartle", time, dt, to_global(watcher))
 		bartle.step(dt, false)

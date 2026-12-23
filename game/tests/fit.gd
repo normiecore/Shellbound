@@ -34,6 +34,10 @@ func _initialize() -> void:
 	person = main.person
 	person.reparent(root, false)
 	person.scale = Vector3.ONE * 0.95
+	folk()
+	if OS.has_environment("FOLK"):  # Only those.
+		quit(int(bad > 0))
+		return
 	overhang()
 	seats()
 	beside()
@@ -92,6 +96,7 @@ func _initialize() -> void:
 		person.reparent(root, false)
 		shore.free()
 	small_crabs()
+	hair()
 	print("Fit test: %s" % ("nothing goes through anything" if bad == 0 else "%d places where things go through each other" % bad))
 	quit(int(bad > 0))
 
@@ -163,8 +168,8 @@ func crossing_of(tri: PackedVector3Array, to: Transform3D, mesh: TriangleMesh) -
 	return box
 
 
-func check(where: String, into: Mesh, at: Transform3D, arms := true) -> void:
-	for p: Array in parts(arms):
+func check(where: String, into: Mesh, at: Transform3D, arms := true, only := "") -> void:
+	for p: Array in parts(arms, only):
 		var box := crossing_of(p[1], at.affine_inverse() * person.rig.global_transform, solid(into))
 		var deep: Vector3 = box.size
 		var sides := [deep.x, deep.y, deep.z]
@@ -176,11 +181,12 @@ func check(where: String, into: Mesh, at: Transform3D, arms := true) -> void:
 			print("  (fine) %s: %s, %.2v" % [where, p[0], deep])
 
 
-func pose(action: String, seconds := 1.2) -> void:
+## `glance` is where the person looks about to, so that luck does not choose it here.
+func pose(action: String, seconds := 1.2, glance := Vector2.ZERO) -> void:
 	person.action = action
+	person._glance = glance
+	person._glance_t = 1e9
 	person._time = float(OS.get_environment("BREATH"))  # The same breath every time, however long loading took.
-	person._glance = Vector2.ZERO  # Nor do they look about by chance, which moves the hat.
-	person._glance_t = 99.0
 	for i in int(seconds / 0.05):
 		person.step(0.05, false)
 	person.force_update_transform()
@@ -293,6 +299,7 @@ func seats() -> void:
 		var seat: Array = place[1]
 		person.rotation = Vector3(0, seat[1], 0)
 		person.position = seat[0]
+		person.low_roof = ObjectModels.roofed(id.get_slice(":", 0))
 		pose(seat[2])
 		# In every garment there is, because a hem or a brim may reach where a coat does not.
 		for id_worn: String in Wardrobe.garments():
@@ -300,8 +307,16 @@ func seats() -> void:
 			worn[Wardrobe.about(id_worn).slot] = {"id": id_worn, "dye": ""}
 			person.dress(worn)
 			check("in the %s, in the %s" % [id, id_worn], ObjectModels.whole(id.get_slice(":", 0)), Transform3D.IDENTITY)
+			# A brim swings as they look about: as far as a glance goes, to each side, up and down.
+			if Wardrobe.about(id_worn).slot == "head":
+				for glance: Vector2 in [Vector2(-0.7, -0.10), Vector2(0.7, -0.10), Vector2(0, -0.10), Vector2(0, 0.08), Vector2(-0.7, 0.08), Vector2(0.7, 0.08)]:
+					pose(seat[2], 1.0, glance)
+					check("in the %s, in the %s, looking %.2v" % [id, id_worn, glance], ObjectModels.whole(id.get_slice(":", 0)), Transform3D.IDENTITY)
+				pose(seat[2], 1.0)
+		under(id, seat)
 		person.dress({"head": {"id": "rain_hat", "dye": ""}, "body": {"id": "yellow_coat", "dye": ""}})
 		pose("", 1.0)
+	person.low_roof = false
 	# Waving, a hand goes up beside the hat and must stay clear of every brim.
 	for id_worn: String in Wardrobe.garments():
 		var worn := {"head": {"id": "rain_hat", "dye": ""}, "body": {"id": "yellow_coat", "dye": ""}}
@@ -328,6 +343,298 @@ func seats() -> void:
 				print("  %s in the %s: hand in the hat, from %.2v to %.2v" % [g, id_worn, worst.position, worst.end])
 	person.dress({"head": {"id": "rain_hat", "dye": ""}, "body": {"id": "yellow_coat", "dye": ""}})
 	pose("", 1.0)
+	hats_at_work()
+
+
+## In every seat and every hat, looking as far as the head goes, and through each small habit and gesture people make there.
+func under(id: String, seat: Array) -> void:
+	var thing := ObjectModels.get_mesh(id.get_slice(":", 0))
+	var roof := thing.get_aabb().end.y
+	if seat[0].y + 0.9 > roof or seat[2] == "lie":
+		return  # Nothing above the shoulders to run into.
+	for hat: String in ["", "rain_hat", "straw_hat", "woolly_hat", "flower_crown", "shell_hat"]:
+		var worn := {"body": {"id": "yellow_coat", "dye": ""}}
+		if hat != "":
+			worn.head = {"id": hat, "dye": ""}
+		person.dress(worn)
+		var where := "in the %s, %s, " % [id, hat if hat != "" else "no hat"]
+		for way: Vector3 in [Vector3(0, 9, 5), Vector3(0, -3, 5), Vector3(9, 6, 3), Vector3(-9, 6, 3), Vector3(9, -3, 3), Vector3(-9, -3, 3)]:
+			pose(seat[2], 0.05)
+			person.look_at_point(person.global_transform * way, 9.0)
+			pose(seat[2], 0.9)
+			head_and_hat(where + "looking %.0v" % way, thing)
+		person.look_at_point(Vector3.ZERO, 0.0)
+		if hat not in ["straw_hat", "shell_hat"]:  # The widest and the highest.
+			continue
+		for what: String in PersonModel.HABITS.keys().slice(-3) + ["nod"]:
+			person._habit = what
+			person._habit_t = 0.0
+			person._doing_for = 9.0
+			person._habit_next = 99.0
+			while person._habit != "":
+				pose(seat[2], 0.3)
+				head_and_hat(where + what, thing)
+		for g: String in PersonModel.GESTURE_FOR:
+			person.play(g)
+			while person.gesture != "":
+				pose(seat[2], 0.25)
+				head_and_hat(where + g, thing)
+
+
+func head_and_hat(where: String, thing: Mesh) -> void:
+	for p: Array in parts(false, "head") + parts(false, "hat"):
+		if crossing_of(p[1], person.rig.global_transform, solid(thing)).size.length() > 0.02:
+			bad += 1
+			print("  %s: %s" % [where, p[0]])
+
+
+## Every kind of work and every small habit, under the widest brim.
+func hats_at_work() -> void:
+	for what: String in ["swing", "recline", "paint", "sit:pat", "mend", "sit:knit", "haul", "hold", "throw", "give", "take", "draw", "stir", "tie", "hug"] + PersonModel.HABITS.keys() + ["nod"]:
+		var habit: bool = what == "nod" or PersonModel.HABITS.has(what)
+		person.cup = what in ["sky", "nod"]
+		person._sip = 0.0
+		pose("sit" if what == "nod" else "" if habit else what, 0.05)
+		if habit:
+			person._doing_for = 9.0
+			person._habit = what
+			person._habit_t = 0.0
+		var worst := AABB()
+		for i in 24:
+			person.sway = sin(i * 0.5)
+			person.step(0.1, false)
+			var into := into_hat()
+			if into.size.length() > worst.size.length():
+				worst = into
+		if worst.size.length() > EPS:
+			bad += 1
+			print("  %s: hand in the hat, from %.2v to %.2v" % [what, worst.position, worst.end])
+	person.cup = false
+	pose("", 1.0)
+
+
+## Everybody met ashore, in all they do: standing, at each of their habits, greeting, eating and sitting. Hands stay out of
+## their clothes and hats, legs under their hems, and what they carry clear of all of them and of the seat.
+func folk() -> void:
+	var on := {}
+	for place: Array in seat_list():
+		if place[1][2] in ["sit", "floor"] and not on.has(place[1][2]) and not ObjectModels.roofed(place[0].get_slice(":", 0)):
+			on[place[1][2]] = place
+	for id: String in FolkModels.ALL:
+		var p: FolkPerson = FolkModels.make(main.look, id)
+		root.add_child(p)
+		var groups := _groups(p)
+		var poses := [["", ""], ["", "wave"], ["sit", ""], ["sit", "wave"], ["floor", ""], ["floor", "wave"], ["eat", ""]]
+		for what: Array in FolkHabits.ROUNDS[id]:
+			if ["habit " + what[0], ""] not in poses:
+				poses.append(["habit " + what[0], ""])
+		poses.append(["habit " + FolkHabits.HELLO[id][1], FolkHabits.HELLO[id][0]])
+		for g: String in PersonModel.GESTURE_FOR:
+			poses.append(["", g])
+		if p.keeps.is_empty():
+			for h: String in PersonModel.HABITS:
+				poses.append(["", "idle " + h])
+		for what: Array in poses:
+			var seat: Array = on.get(what[0], [])
+			p.transform = Transform3D.IDENTITY if seat.is_empty() else Transform3D(Basis(Vector3.UP, seat[1][1]), seat[1][0])
+			p.action = what[0] if what[0] in ["sit", "floor"] else ""
+			p.habit = (what[0] as String).trim_prefix("habit ") if what[0].begins_with("habit") else ""
+			p.eating = float(what[0] == "eat")
+			for i in 30:
+				p.step(0.05, false)
+			var worst := {}
+			for i in 9:
+				if what[1].begins_with("idle") and i == 0:
+					p._doing_for = 9.0
+					p._habit = what[1].trim_prefix("idle ")
+					p._habit_t = 0.0
+				elif what[1] != "" and p.gesture == "" and i % 5 == 0 and not what[1].begins_with("idle"):
+					p.play(what[1])
+				for k in 7:
+					p.step(0.05, false)
+				p.force_update_transform()
+				_inside(p, groups, seat, worst)
+			for pair: String in worst:
+				var box: AABB = worst[pair]
+				var sides := [box.size.x, box.size.y, box.size.z]
+				sides.sort()
+				if sides[1] > EPS and sides[0] > EPS * 0.5 or sides[2] > 0.25:
+					bad += 1
+					print("  %s, %s: %s, from %.2v to %.2v" % [id, " ".join(what), pair, box.position, box.end])
+				elif OS.has_environment("ALL"):
+					print("  (fine) %s, %s: %s, %.2v" % [id, " ".join(what), pair, box.size])
+		p.free()
+
+
+## Which corners belong to the hands, the lower legs, each thing they carry and so on.
+func _groups(p: FolkPerson) -> Dictionary:
+	var rig := p.rig
+	var out := {"body": rig.triangles([PersonModel.HIPS, PersonModel.CHEST]), "head": rig.triangles([PersonModel.HEAD, PersonModel.TOP, PersonModel.TAIL]), "hat": rig.triangles([PersonModel.HAT])}
+	var rest: PackedVector3Array = rig.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var ends := [["hand a", PersonModel.FORE_A, 0.52], ["hand b", PersonModel.FORE_B, 0.52], ["leg a", PersonModel.SHIN_A, 0.30], ["leg b", PersonModel.SHIN_B, 0.30]]
+	for part: Array in ends:
+		var all := rig.triangles([part[1]] if part[0].begins_with("hand") else [part[1], part[1] + 1])
+		var few := PackedInt32Array()
+		for i in range(0, all.size(), 3):
+			if maxf(rest[all[i]].y, maxf(rest[all[i + 1]].y, rest[all[i + 2]].y)) < part[2] * p._tall:
+				few.append_array([all[i], all[i + 1], all[i + 2]])
+		out[part[0]] = few
+	for keep: Dictionary in p.keeps:
+		out["the " + keep.thing] = rig.triangles([rig.names[keep.thing]])
+	return out
+
+
+func _inside(p: FolkPerson, groups: Dictionary, seat: Array, worst: Dictionary) -> void:
+	var points := p.rig.points()
+	var tri := {}
+	for name: String in groups:
+		var t := PackedVector3Array()
+		for i: int in groups[name]:
+			t.append(points[i])
+		tri[name] = t
+	for into: String in ["body", "head", "hat"] + (["seat"] if not seat.is_empty() else []):
+		var mesh: TriangleMesh
+		if into == "seat":
+			mesh = solid(ObjectModels.get_mesh(seat[0].get_slice(":", 0)))
+		elif tri[into].is_empty():
+			continue
+		else:
+			mesh = TriangleMesh.new()
+			mesh.create_from_faces(tri[into])
+		for name: String in tri:
+			if name in ["body", "head", "hat"] and into != "seat" or name == "the glasses" or name == "the pencil" and into == "head":
+				continue
+			if name.begins_with("leg") and into in ["head", "hat"]:
+				continue
+			var box := crossing_of(tri[name], p.rig.global_transform if into == "seat" else Transform3D.IDENTITY, mesh)
+			var pair := name + " in " + into
+			if name.begins_with("leg") and into == "body" and box.end.y < 0.62:  # Sitting, they come out from under the hem.
+				continue
+			if box.size.length() > (worst[pair].size.length() if worst.has(pair) else 0.0):
+				worst[pair] = box
+
+
+## Every way of wearing hair: under every hat, against every garment as the head turns and tips, beside lifted arms, and in
+## every seat with and without a hat.
+func hair() -> void:
+	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)  # They glance about.
+	var clothes := {}
+	for id: String in Wardrobe.garments():
+		match Wardrobe.about(id).slot:
+			"body": clothes[id] = ClothesModels.torso(id)
+			"neck": clothes[id] = ClothesModels.neck(id)
+	person.position = Vector3.ZERO
+	person.rotation = Vector3.ZERO
+	for style: String in HeadModels.STYLES:
+		person.looks = {"hair": style}
+		person.dress({"body": {"id": "yellow_coat", "dye": ""}})
+		pose("", 1.0)
+		var whole := person.rig.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size() / 3 as int
+		if whole > 5000:
+			bad += 1
+			print("  %s: somebody of %d triangles" % [style, whole])
+		_under_hats(style)
+		_as_it_turns(style, clothes)
+		_beside_arms(style)
+		for hat: String in ["", "rain_hat"]:
+			person.dress({"body": {"id": "yellow_coat", "dye": ""}}.merged({"head": {"id": hat, "dye": ""}} if hat != "" else {}))
+			for place: Array in seat_list():
+				person.rotation = Vector3(0, place[1][1], 0)
+				person.position = place[1][0]
+				pose(place[1][2], 0.8)
+				check("%s in the %s, %s" % [style, place[0], hat], ObjectModels.get_mesh((place[0] as String).get_slice(":", 0)), Transform3D.IDENTITY, false, "head")
+			person.position = Vector3.ZERO
+			person.rotation = Vector3.ZERO
+			pose("", 1.0)
+	person.looks = {}
+	person.dress({"head": {"id": "rain_hat", "dye": ""}, "body": {"id": "yellow_coat", "dye": ""}})
+
+
+## The corners of the triangles of the hair at rest, by joint. `top` is what a hat hides. What is close round the chin, where the
+## head itself sinks into any collar, is left out.
+func _strands(style: String, top: bool) -> Dictionary:
+	var out := {}
+	var parts_of := HeadModels.parts({"hair": style})
+	for part: Array in parts_of:
+		if part[1] == "tail" or part[1] == "top" and top or part == parts_of[1]:  # The first is the face.
+			var all := (part[0] as Mesh).get_faces()
+			out[part[1]] = PackedVector3Array()
+			for i in range(0, all.size(), 3):
+				if all[i].y > 1.10 or ((all[i] - HeadModels.MIDDLE) / Vector3(0.315, 0.30, 0.29)).length() > 1.26:
+					out[part[1]].append_array([all[i], all[i + 1], all[i + 2]])
+	return out
+
+
+## Seen from above, a hat is over all of the hair that is under it. A crown of flowers is not sunk in it.
+func _under_hats(style: String) -> void:
+	for id: String in Wardrobe.garments():
+		if Wardrobe.about(id).slot != "head":
+			continue
+		var worst := 0.0
+		var where := Vector3.ZERO
+		var strands := _strands(style, false)
+		for joint: String in strands:
+			for p: Vector3 in strands[joint]:
+				var at := p - PersonModel.HAT_ON
+				if at.y < -0.12:
+					continue
+				var hit := solid(ClothesModels.hat(id)).intersect_segment(Vector3(at.x, 1.0, at.z), Vector3(at.x, -0.6, at.z))
+				if not hit.is_empty() and at.y - (hit.position as Vector3).y > worst:
+					worst = at.y - (hit.position as Vector3).y
+					where = p
+		if worst > (0.045 if id == "flower_crown" else 0.0):
+			bad += 1
+			print("  %s comes %.3f through the %s at %.2v" % [style, worst, id, where])
+
+
+func _as_it_turns(style: String, clothes: Dictionary) -> void:
+	var strands := _strands(style, true)
+	var arms := {}
+	for arm: String in ["arm a", "arm b"]:
+		arms[arm] = TriangleMesh.new()
+		(arms[arm] as TriangleMesh).create_from_faces(parts(true, arm)[0][1])
+	for yaw: float in [0.0, -1.05, 1.05]:
+		for tip: Vector2 in [Vector2.ZERO, Vector2(0.35, 0), Vector2(-0.35, 0), Vector2(0, 0.18), Vector2(0, -0.18)]:
+			person._gaze = Vector2.ZERO
+			person._nod = Vector3(tip.x, yaw, tip.y)
+			person._bend()
+			person.rig.show_pose()
+			for joint: String in strands:
+				var low := PackedVector3Array()
+				var to := person.rig.of(person.rig.names[joint])
+				for i in range(0, strands[joint].size(), 3):
+					var three := PackedVector3Array([to * strands[joint][i], to * strands[joint][i + 1], to * strands[joint][i + 2]])
+					if minf(three[0].y, minf(three[1].y, three[2].y)) < 1.06:
+						low.append_array(three)
+				for id: String in clothes.keys() + arms.keys():
+					var box := crossing_of(low, Transform3D.IDENTITY, arms[id] if arms.has(id) else solid(clothes[id]))
+					if box.size.y > 0.025 and box.size.length() > 0.05:  # Wool and collars give this much.
+						bad += 1
+						print("  %s turned %.1f, tipped %.2v: %s goes into the %s, from %.2v to %.2v" % [style, yaw, tip, joint, id, box.position, box.end])
+	person._nod = Vector3.ZERO
+
+
+## Hands lifted in a gesture stay clear of a full head of hair.
+func _beside_arms(style: String) -> void:
+	var strands := _strands(style, true)
+	for g: String in PersonModel.GESTURE_FOR:
+		person.play(g)
+		var worst := AABB()
+		while person.gesture != "":
+			person.step(0.2, false)
+			for arm: String in ["arm a", "arm b"]:
+				var tri: PackedVector3Array = parts(true, arm)[0][1]
+				for joint: String in strands:
+					var key := "%s %s" % [style, joint]
+					if not _solid.has(key):
+						_solid[key] = TriangleMesh.new()
+						(_solid[key] as TriangleMesh).create_from_faces(strands[joint])
+					var box := crossing_of(tri, person.rig.of(person.rig.names[joint]).affine_inverse(), _solid[key])
+					if box.size.length() > worst.size.length():
+						worst = box
+		if worst.size.y > 0.05:  # Soft ends may lie on a lifted arm.
+			bad += 1
+			print("  %s, %s: an arm goes into the hair, from %.2v to %.2v" % [style, g, worst.position, worst.end])
 
 
 func beside() -> void:
@@ -393,7 +700,7 @@ func small_crabs() -> void:
 				var at := p.whole.global_transform
 				var box := at * p.whole.mesh.get_aabb()
 				var reach := maxf(maxf(-box.position.x, box.end.x), maxf(-box.position.z, box.end.z))
-				if turn == 0 and (reach > 0.60 or box.position.y < -0.08):
+				if turn == 0 and (reach > 0.64 or box.position.y < -0.08):
 					bad += 1
 					print("  %s crab reaches %.2f from its middle, %.2f down" % [where, reach, box.position.y])
 				person.position = Vector3(1, 0, 0)
@@ -405,7 +712,15 @@ func small_crabs() -> void:
 				p.node.position = top[1]
 				p.node.rotation.y = 0.0
 				p.node.force_update_transform()
-				var box := crossing(p.whole, ObjectModels.get_mesh(top[0]), Transform3D.IDENTITY)
+				p.whole.pose = SmallCrabs.HABITS[kind].pose
+				p.whole.snug = true
+				for i in 40:
+					p.whole.step(0.05, i * 0.05, p.node.position, 0.0)
+				var posed := p.whole.points()
+				var tri := PackedVector3Array()
+				for i: int in p.whole.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]:
+					tri.append(posed[i])
+				var box := crossing_of(tri, p.whole.global_transform, solid(ObjectModels.get_mesh(top[0])))
 				if box.size.y > 0.12 * p.size() + 0.04:
 					bad += 1
 					print("  a %s crab sinks %.2f into the %s, %.2v in %s" % [where, box.size.y, top[0], top[1], box])

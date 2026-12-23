@@ -59,6 +59,7 @@ func open(state: Dictionary) -> void:
 	show_pals()
 	var pose := crab_pose()
 	game.crab.jump_to(pose[0], pose[1])
+	game.moods.stop()
 	game._light_yaw = pose[1]
 	game._close_for = 0.0
 	game.view.cut()
@@ -89,6 +90,7 @@ func close() -> void:
 	pals = null
 	pals_told = []
 	game.walker.enter(game.free_tile_near(Vector2i(5, 5)), game.home.tile_middle, game.open_at_home)
+	game.nipper.life.glad()
 
 
 ## Something at the friend's home is different now.

@@ -1,0 +1,325 @@
+class_name Islanders
+extends Node
+## Talking to the people of the island, what they hand over, and whoever is sitting on the crab for a while. What is said
+## next is in core/folk.gd. Where people stand on a beach is in world/passers.gd.
+
+## On the front edge of the shell with their legs hanging, or on the ground beside the player.
+const SEATS := [Vector3(-2.2, 9.35, Home.FRONT + 0.3), Vector3(-0.75, 9.35, Home.FRONT + 0.3), Vector3(0.7, 9.35, Home.FRONT + 0.3)]  ## Bartle takes the first when he visits.
+const NEAR_LADDER := Vector2i(3, 5)
+const ALOFT := 0.7  ## Middle of somebody sitting, above their seat.
+
+var game: Node
+var seated := {}  ## Who is sitting up here: {who: PersonModel}.
+var _home: Home
+var _off := {}  ## Whoever is on their way down: {who: Walker}.
+var _along: Walker  ## Whoever is walking over to the crab, on a beach.
+var _said_here := {}  ## Rides whose stop has been pointed out this visit.
+var _look_in := 0.0
+var _caller: PersonModel  ## Whoever has dropped in for tea.
+var _caller_who := ""
+var _caller_at := Vector2i(-99, 0)
+
+
+func _init(main: Node) -> void:
+	game = main
+
+
+func begin() -> void:
+	_said_here.clear()
+	_along = null
+	for line: String in Folk.take_news(game.sim):
+		game.nipper.later(_fill(line))
+	refresh()
+	if Folk.caller(game.sim) != "" and _caller != null:
+		game.nipper.later(Sayings.turn(game.sim, "caller").format({"who": Folk.name_of(Folk.caller(game.sim), game.sim).get_slice(",", 0).get_slice(" the ", 0)}))
+
+
+func step(dt: float) -> void:
+	_look_in -= dt
+	if _look_in <= 0.0:
+		_look_in = 0.5
+		refresh()
+		_point_out()
+	for who: String in seated:
+		seated[who].step(dt, false)
+	if is_instance_valid(_caller):
+		_caller.step(dt, false)
+	for who: String in _off.keys():
+		_off[who].step(dt)
+	if _along:
+		if is_instance_valid(_along.person):
+			_along.step(dt)
+		else:
+			_along = null
+
+
+# --- On the crab --------------------------------------------------------------------------------------------------------
+
+
+## Everyone who should be sitting up here is, and nobody else. Whoever has just been given a seat comes up with the player.
+func refresh() -> void:
+	if game.home == null or game.together.away.on() or game.rooms.on():
+		return
+	if game.home != _home:
+		_home = game.home
+		_caller = null
+		seated.clear()
+		_off.clear()
+	_seat_caller()
+	var there: Array = Folk.of(game.sim).aboard.map(func(seat: Dictionary) -> String: return seat.who)
+	for who: String in seated.keys():
+		if who not in there:
+			if is_instance_valid(seated[who]) and not _off.has(who):
+				seated[who].queue_free()
+			seated.erase(who)
+	for who: String in there:
+		if seated.has(who) or game.shore != null:
+			continue
+		var free := range(SEATS.size()).filter(func(i: int) -> bool:
+			return not (i == 0 and is_instance_valid(_home.bartle)) and not seated.values().any(func(p: PersonModel) -> bool: return p.position.is_equal_approx(SEATS[i])))
+		if free.is_empty():
+			continue
+		var p := FolkModels.make(game.look, who)
+		_home.add_child(p)
+		p.position = SEATS[free[0]]
+		p.action = "sit"
+		seated[who] = p
+
+
+## On the ground beside a table, facing it. If something is put down where they sit, they move along.
+func _seat_caller() -> void:
+	var who := Folk.caller(game.sim)
+	var at := _caller_at
+	_caller_at = Vector2i(-99, 0)  # So that they are not in their own way.
+	if who != "" and who == _caller_who and is_instance_valid(_caller) and game.open_at_home(at) and _table_by(at) != {}:
+		_caller_at = at
+		return
+	if is_instance_valid(_caller):
+		_caller.queue_free()
+	_caller = null
+	_caller_who = ""
+	if who == "":
+		return
+	var best := INF
+	for x in range(0, 10):
+		for y in range(-12, 6):
+			var tile := Vector2i(x, y)
+			if game.open_at_home(tile) and tile != game.walker.tile and not _table_by(tile).is_empty():
+				var far := Vector2(tile - Vector2i(3, 5)).length()  # Near the front, where the player comes up.
+				if far < best:
+					best = far
+					_caller_at = tile
+	if best == INF:
+		return
+	_caller_who = who
+	_caller = FolkModels.make(game.look, who)
+	_home.add_child(_caller)
+	_caller.position = _home.tile_middle(_caller_at)
+	var table := _table_by(_caller_at)
+	var cells: Array = game.sim.cells(table.id, Sim.tile_of(table), int(table.turn))
+	var way := (Vector2(cells[0]) + Vector2(cells[-1])) * 0.5 - Vector2(_caller_at)
+	_caller.rotation.y = atan2(way.x, way.y)
+	_caller.action = "floor"
+	_caller.set("cup", true)
+
+
+func _table_by(tile: Vector2i) -> Dictionary:
+	for step: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		var item: Dictionary = game.sim.item_at(tile + step)
+		if not item.is_empty() and "table" in game.content.objects[item.id].get("tags", []) and game.sim.terrace_of(tile + step) == game.sim.terrace_of(tile):
+			return item
+	return {}
+
+
+## Whether somebody is sitting on this tile.
+func is_sitting_at(tile: Vector2i) -> bool:
+	return tile == _caller_at
+
+
+## Nipper says when it is somebody's stop.
+func _point_out() -> void:
+	if game.mode != game.Mode.HOME or game.rooms.on() or game.crab_is_moving():
+		return
+	for seat: Dictionary in Folk.of(game.sim).aboard:
+		if Folk.has_landed(game.sim, seat) and seated.has(seat.who) and not _said_here.has(seat.id):
+			_said_here[seat.id] = true
+			game.nipper.later(_fill(Folk.rides()[seat.id].here))
+
+
+func tap_home(at: Vector2) -> bool:
+	if game.rooms.on():
+		return false
+	if is_instance_valid(_caller) and game.screen_gap(_caller.global_position + Vector3(0, 0.6, 0), at) < game.REACH:
+		game.sound.play("tap")
+		talk(_caller_who, "home")
+		return true
+	for who: String in seated:
+		if game.screen_gap(seated[who].global_position + Vector3(0, ALOFT, 0), at) < game.REACH:
+			game.sound.play("tap")
+			talk(who, "aboard")
+			return true
+	return false
+
+
+## Up, along the edge and down the ladder.
+func _see_off(who: String) -> void:
+	var p: PersonModel = seated[who]
+	seated.erase(who)
+	p.action = ""
+	var w := Walker.new(p)
+	_off[who] = w
+	w.enter(game.free_tile_near(Vector2i(clampi(roundi(p.position.x) + 4, 0, 5), 5)), game.home.tile_middle, game.open_at_home)
+	var ladder: Vector2i = game.free_tile_near(NEAR_LADDER)
+	w.go([ladder] as Array[Vector2i], false, func() -> void:
+		p.play("wave")
+		await get_tree().create_timer(1.4).timeout
+		if not is_instance_valid(p):
+			return
+		w.stop()
+		_off.erase(who)
+		p.rotation.y = PI
+		var t := p.create_tween()
+		t.tween_property(p, "position", Home.LADDER + Vector3(0, -0.2, 0.75), 0.5)
+		t.tween_property(p, "position", Home.LADDER + Vector3(0, -5.0, 0.85), 2.4)
+		t.tween_callback(func() -> void:
+			p.queue_free()
+			if game.shore == null and not game.sim.is_walking():
+				game.ashore.dress()))
+
+
+# --- Talking ------------------------------------------------------------------------------------------------------------
+
+
+func talk(who: String, where := "beach") -> void:
+	var person: PersonModel = game.shore.people.get(who) if game.shore else null
+	if person:
+		var way: Vector3 = game.person.position - person.position
+		person.rotation.y = atan2(way.x, way.z)
+	var what := Folk.next(game.sim, who, where)
+	_play(who, what.say, _heard.bind(who, what, where))
+
+
+## Lines one after another, with a new name over them whenever somebody else speaks.
+func _play(who: String, lines: Array, done: Callable) -> void:
+	if lines.is_empty():
+		done.call()
+		return
+	var speaker := _speaker(who, lines[0])
+	var group := []
+	for line: String in lines:
+		if _speaker(who, line) != speaker:
+			break
+		group.append(_fill(line.substr(_mark(line).length())))
+	var talks: PersonModel = seated.get(speaker, _caller if speaker != "" and speaker == _caller_who else (game.shore.people.get(speaker) if game.shore else null))
+	if is_instance_valid(talks):
+		talks.talking = 2.6
+	var called := "" if speaker == "" else ("Nipper" if speaker == "nipper" else Folk.name_of(speaker, game.sim))
+	game.hud.open_talk(called, group, _play.bind(who, lines.slice(group.size()), done))
+
+
+## The "nell: " or ": " at the start of a line that is not the speaker's own, or "".
+static func _mark(line: String) -> String:
+	var end := line.find(": ")
+	return line.left(end + 2) if end == 0 or end > 0 and (line.left(end) == "nipper" or Folk.people().has(line.left(end))) else ""
+
+
+static func _speaker(who: String, line: String) -> String:
+	var mark := _mark(line)
+	return who if mark == "" else mark.trim_suffix(": ")
+
+
+func _fill(line: String) -> String:
+	return line.format({"crab": game.crab_name()})
+
+
+func _heard(who: String, what: Dictionary, where: String) -> void:
+	var shore: Shore = game.shore
+	var got := Folk.heard(game.sim, who, what, game.clock.now())
+	game.hud.close()
+	match what.kind:
+		"choice":
+			if what.asks.id == "c_lamp":
+				game.ashore.ask_lamp()
+			else:
+				game.stories.ask(what.asks.id)
+		"ride":
+			game.hud.open_choice(what.asks.question, [["There's room", _come_aboard.bind(who, what.id)], ["Another day", func() -> void: _play(who, what.asks.no, game.hud.close)]])
+		"moment":
+			if what.has("asks"):
+				game.hud.open_choice(what.asks.question, what.asks.options.map(func(o: Dictionary) -> Array: return [o.label, _answer.bind(who, what.id, o)]))
+		"off":
+			if seated.has(who):
+				_see_off(who)
+	_hand_over(who, got)
+	if what.kind == "ask" and shore:
+		game.sound.effect("page", 1.1, 0.5)
+	game.save()
+
+
+func _answer(who: String, moment: String, option: Dictionary) -> void:
+	var got := Folk.answer(game.sim, moment, option, game.clock.now())
+	_play(who, option.reply, func() -> void:
+		game.hud.close()
+		_hand_over(who, got))
+	game.save()
+
+
+## They walk over to the crab and wait there, and come up when the player does.
+func _come_aboard(who: String, ride: String) -> void:
+	Folk.board(game.sim, ride)
+	game.save()
+	_play(who, Folk.rides()[ride].yes, func() -> void:
+		game.hud.close()
+		game.sound.play("crab")
+		game.crab.happy = 2.0
+		var shore: Shore = game.shore
+		if shore == null or not shore.people.has(who):
+			return
+		var from := shore.spot(who)
+		_along = Walker.new(shore.people[who])
+		_along.enter(from, shore.at, func(t: Vector2i) -> bool: return shore.can_walk(t) or t == from)
+		_along.go([shore.spot("entry") + Vector2i(1, -1)] as Array[Vector2i], true))
+
+
+# --- Handing over -------------------------------------------------------------------------------------------------------
+
+
+## A small parcel goes from their hands to the satchel, and a line says what was in it.
+func _hand_over(who: String, got: Dictionary) -> void:
+	if got.is_empty():
+		return
+	for kind: String in got:
+		var said := _what_it_is(kind, got[kind])
+		if said != "":
+			game.hud.say(said, 5.0)
+	if got.has("pattern"):
+		return
+	var from: PersonModel = seated.get(who, game.shore.people.get(who) if game.shore else (_caller if who == _caller_who else null))
+	if from == null:
+		game.hud.bump()
+		return
+	from.play("bow")
+	var node: Node3D = game.look.put(parcel(), game, from.global_position + Vector3(0, 0.9, 0))
+	game.sound.play("pick")
+	game.into_satchel(node, node.queue_free)
+
+
+func _what_it_is(kind: String, id: String) -> String:
+	var words: Dictionary = game.words.handed
+	match kind:
+		"thing": return words.thing.format({"thing": game.content.name_of(id)})
+		"garment": return words.garment.format({"thing": Wardrobe.garments()[id].name})
+		"dish": return words.dish.format({"thing": Kitchen.about(id).name})
+		"seed": return words.seed.format({"thing": game.content.name_of(id).to_lower()})
+		"keepsake": return game.words.keepsakes.get(id, "")
+		"cup": return words.cup
+	return ""
+
+
+## Brown paper and string, whatever is in it.
+static func parcel() -> MeshKit:
+	var m := MeshKit.new(94)
+	m.box(Vector3.ZERO, Vector3(0.34, 0.20, 0.24), Color("c89f6a"), Vector3.ZERO, 0.02)
+	m.box(Vector3.ZERO, Vector3(0.35, 0.21, 0.025), Color("f3ead8"), Vector3.ZERO, 0.0)
+	m.box(Vector3.ZERO, Vector3(0.025, 0.21, 0.25), Color("f3ead8"), Vector3.ZERO, 0.0)
+	return m

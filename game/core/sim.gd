@@ -65,6 +65,7 @@ func start_new(now: float) -> void:
 	_add_plant("pigface", Vector2i(2, 3), "long_sand", now)
 	state.home.plants[0].stage_ready_utc = null
 	_leave_belongings(now)
+	Then.keep(self, now)
 	_furnish(now)
 	_choose_heading(now)
 	dirty = true
@@ -89,9 +90,14 @@ func _furnish(now: float) -> void:
 	Tales.ensure(self)
 	Tides.ensure(self)
 	Friends.ensure(self)
+	Favours.ensure(self)
+	Folk.ensure(self)
 	Patterns.ensure(self)
 	Colours.ensure(self)
 	Rooms.ensure(self)
+	Cups.ensure(self)
+	Hopes.ensure(self)
+	Bond.ensure(self)
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.
@@ -143,7 +149,11 @@ func resume(saved: Dictionary, now: float) -> void:
 	_check_terraces(now)
 	if int(state.visit.number) != number:
 		Tales.new_visit(self, now)
+		Cups.new_visit(self, now)
+		Bond.new_visit(self, now)
 		Tides.new_visit(self, now)
+		Folk.new_visit(self, now)
+		Favours.new_visit(self)
 	crabs.tick(now)
 	Patterns.step(self, now, true)
 	state.last_seen_utc = now
@@ -165,6 +175,9 @@ func tick(now: float) -> void:
 	crabs.tick(now)
 	Patterns.step(self, now)
 	Rooms.step_in(self, room)
+	Cups.step(self, now)
+	Hopes.step(self)
+	Bond.step(self, now)
 	state.last_seen_utc = now
 
 
@@ -180,11 +193,14 @@ func _shift_pending(by: float) -> void:
 	state.visit.started_utc += by
 	for place: Dictionary in state.places.values():
 		place.refills_utc += by
+	Favours.shift(self, by)
 	for creature: Dictionary in state.creatures.values():
 		creature.since_utc += by
 	Wardrobe.shift(self, by)
 	Kitchen.shift(self, by)
 	Berg.shift(self, by)
+	Cups.shift(self, by)
+	Bond.shift(self, by)
 	Tales.shift(self, by)
 	Tides.shift(self, by)
 	Visits.shift(self, by)
@@ -223,14 +239,10 @@ func _event(kind: String, id: String, now: float) -> void:
 	dirty = true
 
 
+## A plan of the home about once a week, for looking back.
 func _snapshot(now: float) -> void:
-	var shots: Array = state.home_snapshots
-	if not shots.is_empty() and now - shots[-1].t < 7 * DAY:
-		return
-	var layout := []
-	for thing: Dictionary in state.home.items + state.home.plants:
-		layout.append([thing.id, thing.tile[0], thing.tile[1], thing.get("turn", 0)])
-	shots.append({"t": now, "terraces": state.home.terraces.duplicate(), "layout": layout})
+	if state.home_snapshots.is_empty() or now - state.home_snapshots[-1].t >= 7 * DAY:
+		Then.keep(self, now)
 
 
 # --- The crab -------------------------------------------------------------------------------------------------
@@ -244,7 +256,7 @@ func _own_stay() -> float:
 func _score(place: String, now: float) -> float:
 	var crab: Dictionary = state.crab
 	var points: Dictionary = content.rules.crab_choice_points
-	var score: float = crab.whims.get(place, 0.0) + points.each_nudge * crab.nudges.get(place, 0)
+	var score: float = crab.whims.get(place, 0.0) + points.each_nudge * crab.nudges.get(place, 0) + Folk.wish_for(self, place)
 	if crab.last_visit_utc.has(place):
 		score += clampf((now - crab.last_visit_utc[place]) / DAY, 0.0, points.days_cap) * points.per_day_since_last_there
 	else:
@@ -475,12 +487,8 @@ func by_uid(uid: int) -> Dictionary:
 func can_place(id: String, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
 	var ground := content.is_ground(id)
 	var level := terrace_of(tile)
-	if Content.ROOM_RECTS.has(level) and id in Rooms.TOO_BIG:
+	if Content.ROOM_RECTS.has(level) and Sites.of(id) in Rooms.TOO_BIG:
 		return false
-	if id == "pot" and ignore_uid >= 0 and not item_at(tile, true).is_empty():
-		var from := tile_of(by_uid(ignore_uid))
-		if from != tile and not plant_at(from).is_empty():
-			return false
 	for cell in cells(id, tile, turn):
 		if level == "" or terrace_of(cell) != level:
 			return false
@@ -500,6 +508,32 @@ func can_plant(tile: Vector2i, ignore_uid := -1) -> bool:
 		return false
 	var plant := plant_at(tile)
 	return plant.is_empty() or int(plant.uid) == ignore_uid
+
+
+## What grew in a pot on a rug can't stay there without the pot. It goes to the nearest free ground, or the rug makes way.
+## Indoors there is no ground, so it leaves its seed.
+func _off_the_rug(plant: Dictionary) -> void:
+	if plant.is_empty():
+		return
+	if Content.ROOM_RECTS.has(terrace_of(tile_of(plant))):
+		state.home.plants.erase(plant)
+		state.bag.seeds[plant.id] = int(state.bag.seeds.get(plant.id, 0)) + 1
+		return
+	if item_at(tile_of(plant), true).is_empty():
+		return
+	var from := tile_of(plant)
+	var best: Variant = null
+	for id: String in state.home.terraces:
+		var r: Rect2i = Content.TERRACE_RECTS.get(id, Rect2i())
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				var tile := Vector2i(x, y)
+				if item_at(tile).is_empty() and can_plant(tile) and (best == null or (tile - from).length_squared() < (best - from).length_squared()):
+					best = tile
+	if best != null:
+		plant.tile = [best.x, best.y]
+	else:
+		put_away(item_at(from, true))
 
 
 func _uid() -> int:
@@ -642,7 +676,7 @@ func can_make(id: String) -> bool:
 
 ## Turns materials into something in the bag, ready to place.
 func make(id: String) -> bool:
-	if not can_make(id):
+	if not can_make(id) and not Sites.can_begin(self, id):
 		return false
 	for material: String in content.objects[id].cost:
 		state.bag.materials[material] = int(state.bag.materials[material]) - int(content.objects[id].cost[material])
@@ -667,6 +701,8 @@ func unmake(id: String) -> void:
 
 func _source_of(id: String) -> String:
 	var cost: Dictionary = content.objects[id].cost
+	if cost.is_empty():
+		return state.crab.place
 	var main: String = cost.keys().reduce(func(a: String, b: String) -> String: return a if cost[a] >= cost[b] else b)
 	return state.bag.material_sources.get(main, state.crab.place)
 
@@ -726,13 +762,20 @@ func place_stored(id: String, tile: Vector2i, turn: int, now: float) -> Dictiona
 	state.home.items.append(item)
 	if id == "washing_line":
 		Wardrobe.line_placed(self, int(item.uid), now)
-	if not state.events.any(func(e: Dictionary) -> bool: return e.type == "made" and e.id == id):
-		_event("made", id, now)
-	if item.memory != "here_before":
-		mark_seen("made")
+	if not Sites.is_site(id):
+		was_made(id, now, item.memory != "here_before")
 	dirty = true
 	_check_terraces(now)
 	return item
+
+
+## Something stands in the garden that has been made. The first of each is written down.
+func was_made(id: String, now: float, by_hand := true) -> void:
+	if not state.events.any(func(e: Dictionary) -> bool: return e.type == "made" and e.id == id):
+		_event("made", id, now)
+	if by_hand:
+		mark_seen("made")
+	dirty = true
 
 
 func move_thing(thing: Dictionary, tile: Vector2i, turn: int) -> bool:
@@ -760,11 +803,20 @@ func move_thing(thing: Dictionary, tile: Vector2i, turn: int) -> bool:
 func put_away(item: Dictionary, from: Dictionary = state.home) -> void:
 	if item.has("stage"):
 		return
+	if Sites.is_site(item.id):
+		Sites.give_back(self, item)
+		return
+	if item.id == Bond.SHELL:
+		Bond.take(self, item)
+		return
 	take_held(item)
 	Shelf.clear(self, item)
 	Holds.clear(self, item)
 	Wardrobe.line_put_away(self, int(item.uid))
 	from.items.erase(item)
+	if content.is_planter(item.id):
+		for cell in cells(item.id, tile_of(item), int(item.turn)):
+			_off_the_rug(plant_at(cell))
 	var kept := item.duplicate()
 	for key: String in ["uid", "tile", "turn", "on"]:
 		kept.erase(key)
@@ -822,7 +874,7 @@ func take_held(table: Dictionary) -> Dictionary:
 func things_placed() -> int:
 	var count := float(Rooms.plants(self).size())
 	for item: Dictionary in Rooms.items(self):
-		if item.id == Friends.PARCEL:
+		if item.id in [Friends.PARCEL, Bond.SHELL] or Sites.is_site(item.id):
 			continue
 		count += 1.0 / content.objects.get(item.id, {}).get("gives", 1)
 	return int(count + 0.01)

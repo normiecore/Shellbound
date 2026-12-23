@@ -132,6 +132,14 @@ func _set_up(main: Node, shot: String) -> void:
 		main.sim._choose_heading(main.clock.now())
 		var pose: Array = main.crab_pose()
 		main.crab.jump_to(pose[0], pose[1])
+	for p: String in parts:  # who-baker is on the beach, aboard-baker sits on the crab, home-baker has come home.
+		if p.begins_with("who-"):
+			Folk.of(main.sim).about[main.sim.state.crab.place] = [p.substr(4)] + Folk.of(main.sim).about.get(main.sim.state.crab.place, [])
+		elif p.begins_with("aboard-"):
+			Folk.board(main.sim, Folk.rides().keys().filter(func(id: String) -> bool: return Folk.rides()[id].who == p.substr(7))[0])
+		elif p.begins_with("home-"):
+			Favours.tell(main.sim, Folk.about(p.substr(5)).home, main.clock.now())
+	main.islanders.refresh()
 	if "berg" in parts:
 		Berg.arrive(main.sim, main.clock.now())
 		main.chill.place()
@@ -187,6 +195,12 @@ func _set_up(main: Node, shot: String) -> void:
 				main.ashore.dress()
 			main.walker.enter(main.ashore.hook_tile(), main.home.tile_middle, main.open_at_home)
 			await process_frame
+		"looks":  # looks, or looks_chosen for somebody quite different.
+			if "chosen" in parts:
+				main.sim.state.looks = {"skin": 5, "hair": "curls", "shade": "black", "eyes": "green", "extras": ["glasses"]}
+			main.dressing.open_looks()
+		"sewing":
+			main.satchel.open("sewing")
 		"book":  # book, book_kind, book_new or book_mine.
 			load("res://tests/crab_film.gd").fill(main, ["garden", "teacup", "berry"])
 			main.crabs.open_book("mine" if "mine" in parts else "kinds")

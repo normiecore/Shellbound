@@ -16,7 +16,7 @@ const PALETTES := {
 const HOURS := [[0.0, "night"], [4.6, "night"], [6.0, "dawn"], [8.5, "day"], [16.0, "day"], [18.3, "dusk"], [19.4, "dusk"],
 	[20.6, "night"], [24.0, "night"]]
 const HOUR_OF := {"dawn": 6.4, "day": 12.0, "dusk": 18.8, "night": 22.5}
-const SEA_HALF := 190.0
+const SEA_HALF := 256.0  ## Half the width of the coast map, see tools/bake_coast.gd.
 ## Shadow depth, colour strength in light, dark edges, colour strength in shade.
 const TONE := Vector4(1.0, 0.92, 0.35, 0.95)
 const TONE_NIGHT := Vector4(0.76, 1.0, 0.15, 1.0)
@@ -25,12 +25,13 @@ const SHARPNESS := [2.0, 1.75, 1.5]
 
 var paint := ShaderMaterial.new()
 var joined := ShaderMaterial.new()  ## The same paint, for many things drawn as one.
-var land := ShaderMaterial.new()  ## The same paint, for the island, with tree shadows from a picture.
+var land := ShaderMaterial.new()  ## The island, coloured from a picture seen from above. Made by tools/make_island.py.
 var tall := ShaderMaterial.new()  ## The same paint, for things ashore that sink away when they hide the player.
 var water := ShaderMaterial.new()
 var stage := SubViewport.new()  ## The world is drawn into this picture. The camera lives in it.
 var finish := ShaderMaterial.new()
 var brush: Texture2D  ## Glaze unevenness: slope in red and green, fine height in blue, broad patches in alpha.
+var waves: Texture2D  ## What moves on all water, from tools/make_waves.py.
 var night := 0.0
 var _dusk := 0.0
 var _sun := DirectionalLight3D.new()
@@ -43,9 +44,10 @@ var _waited := 0.0
 var _frame := 0
 var _lamps_sent := PackedVector4Array()
 var _light_sent := []
+var sun_at := Vector3.UP  ## Which way the sun stands in the sky, or the moon at night.
 var chill := 0.0  ## 1 when an iceberg is near and the light turns cool.
 var _settle := 6.0
-var _sky := MeshInstance3D.new()
+var _sky := SkyDome.new()
 var _sea := MeshInstance3D.new()
 var _page := ColorRect.new()
 var _whale_paint: ShaderMaterial
@@ -53,37 +55,30 @@ var _whale_paint: ShaderMaterial
 
 func _ready() -> void:
 	brush = load("res://look/tex/glaze.png")
-	for pair: Array in [[paint, "paint"], [water, "water"], [finish, "finish"]]:
+	waves = load("res://look/tex/waves.png")
+	for pair: Array in [[paint, "paint"], [water, "water"], [finish, "finish"], [land, "land"]]:
 		pair[0].shader = load("res://look/shaders/%s.gdshader" % pair[1])
-	for each: ShaderMaterial in [water, finish]:
+	for each: ShaderMaterial in [water, finish, land]:
 		each.set_shader_parameter("brush", brush)
-	for pair: Array in [[tall, "CLEAR"], [land, "LAND"], [joined, "JOINED"]]:
+	water.set_shader_parameter("waves", waves)
+	for pair: Array in [[tall, "CLEAR"], [joined, "JOINED"]]:
 		var variant := Shader.new()
 		variant.code = paint.shader.code.replace("// VARIANT HERE", "#define " + pair[1])
 		pair[0].shader = variant
 		Stuffs.give(pair[0])
 	Stuffs.give(paint)
+	land.set_shader_parameter("picture", load("res://look/tex/land.png"))
+	land.set_shader_parameter("speck", load("res://look/tex/speck.png"))
+	land.set_shader_parameter("tree_shade", load("res://look/tex/land_shade.png"))
 	_whale_paint = paint.duplicate()
 	_whale_paint.set_shader_parameter("bend", 0.55)
 
-	var sky_paint := ShaderMaterial.new()
-	sky_paint.shader = load("res://look/shaders/sky.gdshader")
-	sky_paint.set_shader_parameter("brush", brush)
-	sky_paint.render_priority = 100  # Last of the solid things, so it is only painted where nothing covers it.
-	var dome := SphereMesh.new()
-	dome.radius = 900
-	dome.height = 1800
-	dome.radial_segments = 48
-	dome.rings = 24
-	_sky.mesh = dome
-	_sky.material_override = sky_paint
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(1600, 1600)
-	_sea.mesh = plane
+	_sky.build(brush)
+	add_child(_sky)
+	_sea.mesh = _disc(890.0)
 	_sea.material_override = water
-	for node: MeshInstance3D in [_sky, _sea]:
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(node)
+	_sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_sea)
 
 	_sun.shadow_enabled = true
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -110,6 +105,19 @@ func _ready() -> void:
 	_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_page.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(_page)
+
+
+## The sea is round, so that the horizon is level whichever way the player looks.
+static func _disc(radius: float) -> ArrayMesh:
+	var m := SurfaceTool.new()
+	m.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for ring: Array in [[0.0, 0.12], [0.12, 1.0]]:  # Small triangles near the eye keep the pattern steady.
+		for i in 64:
+			var a := Vector3(sin(i * TAU / 64), 0, cos(i * TAU / 64)) * radius
+			var b := Vector3(sin((i + 1) * TAU / 64), 0, cos((i + 1) * TAU / 64)) * radius
+			for p: Vector3 in [a * ring[0], b * ring[1], a * ring[1], a * ring[0], b * ring[0], b * ring[1]]:
+				m.add_vertex(p)
+	return m.commit()
 
 
 func _fit() -> void:
@@ -214,12 +222,6 @@ func keep_clear(eye: Vector3, person: Vector3, on: bool) -> void:
 	tall.set_shader_parameter("person", Vector4(person.x, person.y, person.z, float(on)))
 
 
-## A picture of where the island's trees stand, seen from above, covering `half` metres each way.
-func set_tree_shade(map: Texture2D, half: float) -> void:
-	land.set_shader_parameter("tree_shade", map)
-	land.set_shader_parameter("shade_half", half)
-
-
 ## Marks something as distant: lit without shadows, and so drawn only once.
 func set_far(node: GeometryInstance3D) -> void:
 	node.layers = 2
@@ -244,8 +246,9 @@ func whale_paint() -> ShaderMaterial:
 	return _whale_paint
 
 
+## The sea floor, the edge of the land and what lies on the bottom, from tools/bake_coast.gd.
 func set_depth_map(texture: Texture2D) -> void:
-	water.set_shader_parameter("depth_map", texture)
+	water.set_shader_parameter("coast", texture)
 	water.set_shader_parameter("world_half", SEA_HALF)
 
 
@@ -271,7 +274,7 @@ func set_lamps(lamps: Array[Vector4]) -> void:
 	if list == _lamps_sent:
 		return
 	_lamps_sent = list
-	for material: ShaderMaterial in [paint, joined, tall, water]:
+	for material: ShaderMaterial in [paint, joined, tall, water, land]:
 		material.set_shader_parameter("lamps", list)
 
 
@@ -306,7 +309,11 @@ func light_scene(hour: float, camera: Camera3D, focus_distance: float, yaw: floa
 	var dark := night > 0.5
 	var sun_yaw := yaw + PI + (-0.10 if dark else lerpf(-0.9, 0.5, day))
 	var sun_height := 0.30 if dark else 0.14 + 0.75 * sin(day * PI)
-	RenderingServer.global_shader_parameter_set("g_sun", _direction(sun_yaw, sun_height))
+	# One goes down behind the sea before the other comes up, so the disc never jumps across the sky.
+	var disc := _direction(sun_yaw, lerpf(-0.14, sun_height, smoothstep(0.5, 0.95, night) if dark else smoothstep(0.5, 0.05, night)))
+	sun_at = disc
+	RenderingServer.global_shader_parameter_set("g_sun", disc)
+	_sky.paint(HOURS[i][1], HOURS[i + 1][1], k, disc, dark, chill)
 	# From one side all day, a little further behind things in the morning. Light from behind the camera would hide
 	# every shadow behind the thing that casts it, and then nothing seems to stand on the ground.
 	var key := _direction(yaw + (-1.1 if dark else lerpf(1.9, 1.0, day)), clampf(sun_height, 0.6, 0.8) + 0.06)
@@ -327,6 +334,11 @@ func show_outside(on: bool) -> void:
 func see_far() -> void:
 	_light_sent = []  # So that the usual haze comes back.
 	RenderingServer.global_shader_parameter_set("g_fog", Vector2(80.0, 0.0022))
+
+
+## Which way the light falls just now, for pictures with a light of their own.
+func sun_basis() -> Basis:
+	return _sun.basis
 
 
 static func _direction(yaw: float, height: float) -> Vector3:

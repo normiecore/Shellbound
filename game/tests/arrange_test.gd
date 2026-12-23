@@ -215,6 +215,7 @@ func dropped_flower() -> void:
 	sim.state.colours = []
 	sim.state.bag.gifts = {"taro": 2}
 	await pick_from_cloth("gift", "taro")
+	await wait(1.4)  # The view comes round to show the crab, too.
 	var to := at_of(hammock, 0.4) + Vector2(0, Hands.ABOVE * 0.6)
 	await carry(main.hands.finger, to)
 	touch(to, false)

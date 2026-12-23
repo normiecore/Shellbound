@@ -28,7 +28,7 @@
 {"id": "wind_harp", "name": "Wind harp", "cost": {"driftwood": 3, "fibre": 2}, "tags": [], "day": 28, "after": [{"been": "grass_shoulder"}],
  "about": "Seven strings and a hollow gourd. It hums what the wind was thinking.",
  "idea": "The fence at Grass Shoulder hums when it blows. With better string it might know a tune."},
-{"id": "sandpit", "name": "Sandpit", "cost": {"driftwood": 4, "stone": 2}, "tags": [], "size": [2, 2], "big": true, "day": 31, "after": [{"been": "long_sand"}, {"made": ["fence", "bench"], "n": 1}],
+{"id": "sandpit", "name": "Sandpit", "cost": {"driftwood": 4, "stone": 2}, "tags": [], "size": [2, 2], "day": 31, "after": [{"been": "long_sand"}, {"made": ["fence", "bench"], "n": 1}],
  "about": "A piece of the beach that stays where you put it. No tide comes up this high.",
  "idea": "I'd like a beach that doesn't leave twice a day. Four logs would hold one."},
 {"id": "telescope", "name": "Telescope", "cost": {"driftwood": 3, "stone": 2}, "tags": [], "day": 34, "after": [{"been": ["grass_shoulder", "sounding_caves"]}],
@@ -37,8 +37,9 @@
  "try": {"goal": "Look through the telescope", "say": "Touch it and have a look. Each time it finds something else. Another touch brings you home.", "stuck": "Touch the telescope and look. It's all still there, only bigger."}},
 {"id": "gramophone", "name": "Shell gramophone", "cost": {"driftwood": 3, "stone": 2}, "tags": [], "from": "reward",
  "about": "The horn used to be a shell. If you listen closely, there's still a little sea in it."},
-{"id": "crab_slide", "name": "Crab slide", "cost": {"driftwood": 5, "stone": 1}, "tags": [], "size": [2, 1], "big": true, "from": "reward",
- "about": "Up the ladder, down the slide. Sideways is allowed."}
+{"id": "crab_slide", "name": "Crab slide", "cost": {"driftwood": 5, "stone": 1}, "tags": [], "size": [2, 1], "after": [{"bond": 10}],
+ "about": "Up the ladder, down the slide. Sideways is allowed.",
+ "idea": "The little ones keep sliding down the crab's shell. I think they'd like a proper one."}
 ],
 "say": {
  "drum": "Low in the middle, high at the edge.",

@@ -21,16 +21,36 @@ func refresh() -> void:
 	for slot: String in Wardrobe.worn(game.sim):
 		worn[slot] = Wardrobe.look_of(Wardrobe.worn(game.sim)[slot])
 	var rosy := Kitchen.is_fed(game.sim, game.clock.now())
-	var now := "%s %s" % [worn, rosy]
+	var looks := HeadModels.tidy(game.sim.state.get("looks"))
+	var now := "%s %s %s" % [worn, rosy, looks]
 	if now != _shown:
 		_shown = now
+		game.person.looks = looks
 		game.person.dress(worn, rosy)
+
+
+## The page for choosing how you look, from the sewing basket or from Settings.
+func open_looks() -> void:
+	game.hud.close()
+	game.sound.effect("page", 1.0, 0.8)
+	game.crabs.book = LooksPage.new(game.crabs, game.hud._safe)
+	game.hud.show_page(game.crabs.book)
+
+
+## Back in the garden, in whatever was chosen.
+func show_off() -> void:
+	_flourish()
+	game.person.be_glad(2.0)
 
 
 ## The person gives a small bounce, as a thing does when touched.
 func _flourish() -> void:
 	refresh()
 	var person: PersonModel = game.person
+	var out: Vector3 = person.get_parent().to_local(game.view.global_position) - person.position
+	var round_to := person.rotation.y + wrapf(atan2(out.x, out.z) - person.rotation.y, -PI, PI)
+	if not game.walker.is_walking():  # Round to whoever is watching, to be looked at.
+		person.create_tween().tween_property(person, "rotation:y", round_to, 0.45).set_trans(Tween.TRANS_SINE)
 	person.scale = Vector3(1.04, 0.86, 1.04)
 	person.create_tween().tween_property(person, "scale", Vector3.ONE * 0.95, 0.55).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	game.sound.effect("cloth", 1.0, 0.9)
@@ -127,6 +147,7 @@ func fill(cloth: Cloth) -> void:
 				cloth.things.append({"kind": "garment", "id": str(int(item.uid)), "picture": picture(worn.id, worn.dye),
 					"under": "wearing" if at == "worn" else "in the basket", "name": short_name(Wardrobe.about(item.id).name)})
 	cloth.things.append_array(later)
+	cloth.pages.append({"kind": "looks", "id": "looks", "picture": game.hud.thumbs.get("looks"), "name": "How you look"})
 
 
 static func short_name(called: String) -> String:

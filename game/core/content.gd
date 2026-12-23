@@ -46,6 +46,7 @@ func _init(path := "res://data/content.json", phase := "first") -> void:
 		for entry: Dictionary in data[group]:
 			if phase == "release" or entry.phase == "first":
 				into[entry.id] = entry
+	Sites.add_to(objects)
 	for entry: Dictionary in rules.terraces:
 		if phase == "release" or entry.phase == "first":
 			terraces[entry.id] = entry
@@ -65,6 +66,7 @@ func _read_sets() -> void:
 			for pocket: Dictionary in sets:
 				if pocket.id == thing.get("pocket", file):
 					pocket.things.append(thing.id)
+	Sites.add_to(objects)  # Once more, for the large things among these.
 
 
 ## The words that came with the sets, put where the rest of the game looks for them.
@@ -73,6 +75,8 @@ func give_words(words: Dictionary) -> void:
 		var thing: Dictionary = objects[id]
 		if thing.has("about"):
 			words.objects[id] = thing.about
+		if thing.get("big", false) and thing.has("set"):
+			words.objects[Sites.MARK + id] = words.objects.site_hut
 		if thing.has("try"):
 			words.guide["use_" + id] = thing.try
 

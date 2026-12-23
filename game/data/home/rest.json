@@ -5,7 +5,7 @@
 {"id": "floor_cushion", "name": "Floor cushion", "short": "Cushion", "cost": {"fibre": 2}, "tags": ["rest"], "day": 3, "after": [{"made": "rug"}],
  "about": "Stuffed with dry seagrass. It sighs when you sit on it.",
  "idea": "We've a rug now. It wants a cushion beside it."},
-{"id": "deck_chair", "name": "Deck chair", "cost": {"driftwood": 2, "fibre": 2}, "tags": ["rest"], "from": "reward",
+{"id": "deck_chair", "name": "Deck chair", "cost": {"driftwood": 2, "fibre": 2}, "tags": ["rest"], "after": [{"told": "r_dace"}],
  "about": "It took four goes to put up. It will not be folded again.",
  "idea": "Two frames and a bit of sail. The trick is to let it think it won."},
 {"id": "rocking_chair", "name": "Rocking chair", "cost": {"driftwood": 4, "fibre": 1}, "tags": ["rest"], "day": 13, "after": [{"talks": "bartle", "n": 2}],

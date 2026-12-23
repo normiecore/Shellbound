@@ -62,8 +62,9 @@ func planters() -> void:
 		await recentre()
 		main.hands.finger = Vector2(195, 600)
 		check(main.hands.take_out("seed", "pigface"), "a seed is in the hand")
-		var spot := on_screen(main.home.to_global(main.home.tile_middle(cells[0]) + Vector3(0, 0.85, 0))) + Vector2(0, Hands.ABOVE)
 		touch(main.hands.finger, true)
+		await wait(1.4)  # The garden comes up a little.
+		var spot := on_screen(main.home.to_global(main.home.tile_middle(cells[0]) + Vector3(0, 0.85, 0))) + Vector2(0, Hands.ABOVE)
 		await set_down(spot)
 		await until(func() -> bool: return not main.chores.busy(), "it is planted", 20.0)
 		check(sim.plant_at(cells[0]).get("id", "") == "pigface", "the seed goes into the cell of %s under it" % id)
@@ -189,6 +190,8 @@ func drop_on(gift: String, id: String, on: Vector3) -> void:
 	main.hands.finger = Vector2(195, 650)
 	main.hands.take_out("gift", gift)
 	touch(main.hands.finger, true)
+	await wait(1.4)  # The view comes round to show the crab, too.
+	await bring(at)
 	await set_down(at.call() + Vector2(0, Hands.ABOVE * 0.6))
 	await wait(0.4)
 
