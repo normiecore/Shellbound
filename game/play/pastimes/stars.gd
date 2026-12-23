@@ -279,19 +279,20 @@ func touched(event: InputEvent) -> void:
 		return
 	if not _down:
 		return
+	var was := _thumb
 	_thumb = event.position
 	_slid = maxf(_slid, _thumb.distance_to(_start))
 	if not _is_night():
 		_blow(event.relative)
 	elif _from >= 0:
-		_slide()
+		_slide(was)
 	elif _slid > SLIP:
 		if not _on_thread.is_empty():  # Not a touch on the thread after all.
 			_on_thread = []
 			_from = _star_at(_start, NEAR)
 			if _from >= 0:
 				_ring(_from, 0.45)
-				_slide()
+				_slide(_start)
 				return
 		_turn(event.relative)
 
@@ -314,12 +315,15 @@ func _press(at: Vector2) -> void:
 		_ring(_from, 0.5)
 
 
-func _slide() -> void:
-	var to := _star_at(_thumb, PASSING, _from)
-	if to >= 0:
-		_join(_from, to)
-		_light(_from, 0.0)
-		_from = to
+## All the way from where the thumb was, because a quick one passes several stars between two frames.
+func _slide(was: Vector2) -> void:
+	var steps := clampi(ceili(was.distance_to(_thumb) / 14.0), 1, 24)
+	for i in steps:
+		var to := _star_at(was.lerp(_thumb, (i + 1.0) / steps), PASSING)
+		if to >= 0 and to != _from:
+			_join(_from, to)
+			_light(_from, 0.0)
+			_from = to
 	_tense = true
 
 
@@ -329,8 +333,8 @@ func _lift() -> void:
 	if not _on_thread.is_empty() and _slid <= SLIP:
 		_wipe(_on_thread[0], _on_thread[1])
 	elif _from >= 0:
-		var to := _star_at(_thumb, NEAR, _from)
-		if to >= 0 and _slid > SLIP and _screen(_from).distance_to(_thumb) > PASSING:
+		var to := _star_at(_thumb, NEAR)
+		if to >= 0 and to != _from and _slid > SLIP and _screen(_from).distance_to(_thumb) > PASSING:
 			_join(_from, to)
 		elif _slid > SLIP:
 			_loose_end = {"star": _from, "to": _ray(_thumb), "t": 0.0}
@@ -370,12 +374,10 @@ func _is_by_moon(dir: Vector3) -> bool:
 	return dir.angle_to(Look._direction(game.look.sun_yaw, 0.30)) < 0.13
 
 
-func _star_at(at: Vector2, reach: float, not_this := -1) -> int:
+func _star_at(at: Vector2, reach: float) -> int:
 	var best := -1
 	var near := reach
 	for i in dirs.size():
-		if i == not_this:
-			continue
 		var gap := _screen(i).distance_to(at)
 		if gap < near and not _is_by_moon(dirs[i]):
 			near = gap
