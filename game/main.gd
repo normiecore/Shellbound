@@ -47,6 +47,10 @@ var tides := Tideline.new(self)
 var islanders := Islanders.new(self)
 var wildlife := AnimalPlay.new(self)
 var together := Together.new(self)
+var cups := CupPlay.new(self)
+var sites := SitePlay.new(self)
+var hopes := HopePlay.new(self)
+var bond := BondPlay.new(self)
 var weather := Weather.new(self)
 
 var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
@@ -105,7 +109,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, furniture, chill, crabs, stories, backup, keeper, postcards, gauge, tides, islanders, wildlife, together]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, furniture, chill, crabs, stories, backup, keeper, postcards, gauge, tides, islanders, wildlife, together, cups, sites, hopes, bond]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
@@ -189,6 +193,8 @@ func _start(begin_again := false) -> void:
 	weather.begin()
 	islanders.begin()
 	wildlife.begin()
+	cups.begin()
+	bond.begin()
 	if sim.seen("water") and not sim.seen("nipper"):
 		_meet_nipper()
 	cover.lift()
@@ -523,6 +529,7 @@ func _come_back(now: float) -> void:
 	hands.cancel()
 	crabs.cancel()
 	travel.leave()
+	bond.cancel()
 	ashore.leave_now()
 	postcards.close()
 	hud.close()
@@ -536,6 +543,8 @@ func _come_back(now: float) -> void:
 	stories.begin()
 	tides.begin()
 	islanders.begin()
+	cups.begin()
+	bond.begin()
 	_approach = 0.0  # It has long walked in, and may even have gone on from there.
 	wildlife.begin()
 	var pose := crab_pose()
@@ -595,6 +604,8 @@ func _aim_view(dt: float) -> void:
 		travel.aim(dt)
 	elif shore:
 		view.follow(dt, shore.rotation.y, shore.transform * (person.position + Vector3(0, 0.9, 0)))
+	elif view.shot == "lift":
+		view.follow(dt, crab.yaw(), person.global_position + Vector3(0, 0.9, 0))
 	elif view.shot == "claw":
 		view.follow(dt, crab.yaw(), base * Vector3(-2.0, 4.6, 7.0))
 	elif mode == Mode.LOOKING:
@@ -1306,6 +1317,7 @@ func scratch() -> void:
 	sim.scratch()
 	crab.happy = 2.5
 	sound.play("crab")
+	bond.scratched()
 
 
 func give(id: String) -> void:
@@ -1511,6 +1523,10 @@ func _on_settings(what: String) -> void:
 				open_settings(), Privacy.pieces(backup.can()) if what == "privacy" else [])
 		"testing":
 			open_testing()
+		"to_files":
+			backup.save_to_files()
+		"from_files":
+			backup.open_from_files()
 		"runs":
 			gauge.open_page(open_testing)
 		"back":

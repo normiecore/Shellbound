@@ -570,6 +570,7 @@ func open_testing(options: Dictionary, act: Callable) -> void:
 		_side_by_side([_answer("Skip 8 hours", act.bind("skip")), _answer("Skip a day", act.bind("day"))], 2), _answer("Start again", act.bind("reset"))]
 	if options.get("friends", false):
 		parts.append(_answer("Try friends and iCloud", act.bind("friends")))
+		parts.append(_side_by_side([_answer("Save home to Files", act.bind("to_files")), _answer("Open home from Files", act.bind("from_files"))], 2 if Paper.text < 1.3 else 1))
 	parts.append(_answer("Back", act.bind("back")))
 	_open(parts, close)
 

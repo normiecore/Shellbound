@@ -1,0 +1,20 @@
+{
+"note": "Days that end up painted on a cup. 'after' is when, in the language of core/deeds.gd: a day something happened, never an amount. 'paint' is the model in the picture, as kind:id (see ui/cup_page.gd). 'says' is what is under it. A cup with 'from' belonged to somebody, has a glaze of its own, and is only ever handed over with Cups.give. Ids are permanent.",
+"cups": [
+  {"id": "moved_in", "name": "The day you moved in", "after": [{"days": 0}], "paint": "thing:tarp_shelter", "says": "There was hardly anything here. You put your things down, and the crab kept walking."},
+  {"id": "whale", "name": "The whale and the washing", "after": [{"wonder": "whale_over"}], "paint": "whale", "says": "Something very large went over, slowly. The washing went dark, and then light again. You didn't get much else done."},
+  {"id": "first_tree", "name": "Your first tree", "after": [{"grown": ["coconut", "pandanus", "lilly_pilly", "banksia", "grass_tree"], "n": 1}], "paint": "plant:lilly_pilly", "says": "It was a stick for days, and then it was a tree. You could see the whole sea from here before that."},
+  {"id": "stars", "name": "The night the stars fell", "after": [{"tide": "falling_stars"}], "paint": "tide:falling_stars", "says": "You were only sitting there. Nobody had told you to look up."},
+  {"id": "rainbow", "name": "The morning after the rain", "after": [{"tide": "rainbow"}], "paint": "tide:rainbow", "says": "It stood in the sea for as long as you looked at it, and one end of it was in the washing."},
+  {"id": "first_pot", "name": "The first pot over the fire", "after": [{"cooked": "any", "n": 1}], "paint": "thing:fire_ring_lit", "says": "You had grown it, and now you were eating it. The whole garden smelled of supper."},
+  {"id": "all_round", "name": "All the way round", "after": [{"been": ["long_sand", "river_mouth", "green_pool", "grass_shoulder", "sounding_caves", "washing_cove"]}], "paint": "giant", "says": "You have stood on every shore there is now. It is a small island, and it took a while."},
+  {"id": "garden_top", "name": "The top of the shell", "after": [{"terrace": "terrace_3"}], "paint": "thing:steps", "says": "The last of the crust came away and there was more room up there than you thought. You stood about for a while, deciding nothing."},
+  {"id": "own_roof", "name": "A light in the window", "after": [{"made": ["hut", "cottage"], "n": 1}], "paint": "thing:hut", "says": "You carried it up here a few sticks at a time. That night there was a window with a light in it, and it was yours."},
+  {"id": "grand", "name": "The one who grew up", "after": [{"crab_age": "grand", "n": 1}], "paint": "crab", "says": "It used to fit in your hand. It has had to find a bigger shell, and it still follows you about."},
+  {"id": "cave_tune", "name": "The tune in the caves", "after": [{"wonder": "cave_song"}], "paint": "thing:shell_chime", "says": "The caves had been listening to your chime. They got most of it right, and the crab did the low part."},
+  {"id": "answered", "name": "The night something answered", "after": [{"wonder": "answering_lights"}], "paint": "plant:moonflower", "says": "Your moonflowers were all open. A long way out, in the deep water, something lit up back."},
+  {"id": "slow_one", "name": "The slow one flowered", "after": [{"grown": "grass_tree"}], "paint": "plant:grass_tree", "says": "Three weeks of nothing much, and then this. You had nearly stopped looking."},
+  {"id": "birthday", "name": "Whose birthday was it", "after": [{"cooked": "birthday_cake"}], "paint": "dish:birthday_cake", "says": "Nobody owned up to a birthday, so everybody had one."},
+  {"id": "other_window", "name": "The other window", "after": [{"wonder": "other_shell"}], "paint": "giant", "says": "Another crab was going the other way, very far off, with one window lit. You waved anyway."},
+  {"id": "a_year", "name": "A year on the crab", "after": [{"days": 365}], "paint": "thing:bench", "shows": "moved_in", "says": "It has been a year since you moved in. This is how it looked then."}
+]}
