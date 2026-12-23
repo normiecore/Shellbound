@@ -39,6 +39,7 @@ var _far_sun := DirectionalLight3D.new()  ## The same light without shadows. Thi
 var _sharp := 0  ## Steps down for a phone that is too slow.
 var heat := 0  ## How hot the phone says it is, 0 to 3. Two steps up from normal, less is drawn until it cools.
 var saving := false  ## In Low Power Mode an iPhone gives 30 frames a second however little there is to draw.
+var rate: Callable = Engine.get_frames_per_second  ## Frames a second just now. Tests say it themselves.
 var _slow := 0.0
 var _rest := 0
 var _waited := 0.0
@@ -160,7 +161,7 @@ func _process(dt: float) -> void:
 	_settle -= dt
 	if _settle > 0.0 or dt > 0.5 or heat >= 3:
 		return
-	_slow = maxf(0.0, _slow + (dt if Engine.get_frames_per_second() < (25.0 if saving else 50.0) else -dt))
+	_slow = maxf(0.0, _slow + (dt if rate.call() < (25.0 if saving else 50.0) else -dt))
 	if _slow > 6.0 and _sharp < SHARPNESS.size() - 1:
 		_sharp += 1
 		_slow = 0.0

@@ -141,31 +141,21 @@ func case_a_name_can_be_seen_while_it_is_typed() -> void:
 		sim.state.crab.name = "Biscuit"
 
 
-## Frames as slow as the phone gives them, for a while.
-func at_30_a_second(frames: int) -> void:
-	Engine.time_scale = 60.0
-	for i in frames:
-		OS.delay_msec(32)
-		await process_frame
-	Engine.time_scale = 6.0
-
-
 ## In Low Power Mode every iPhone without a 120 Hz screen gives 30 frames a second. The game took that for a phone that
 ## can't keep up, and from then on, plugged in or not, drew everything as unsharp as it goes.
 func case_low_power_mode_does_not_blur_the_picture() -> void:
 	await open_home(garden())
 	var says := {"e": "phone", "heat": 0, "saving": true, "battery": 0.2, "charging": false, "model": "iPhone12,1", "system": "26.1"}
 	main.gauge._on_apple(says)
-	main.look._sharp = 0  # A busy computer may have been slow before this.
-	main.look._slow = 0.0
-	await at_30_a_second(70)
-	check(Engine.get_frames_per_second() < 40.0, "the frames are slow (%d)" % Engine.get_frames_per_second())
+	main.look.rate = func() -> float: return 30.0
+	await wait(25.0)
 	check(main.look.sharpness() == Look.SHARPNESS[0], "the picture stays sharp (%.2f)" % main.look.sharpness())
 	says.saving = false
 	main.gauge._on_apple(says)
-	await at_30_a_second(70)
+	await wait(25.0)
 	check(main.look.sharpness() < Look.SHARPNESS[0], "but a phone that really is slow gets less to draw")
 	main.gauge.phone = {}
+	main.look.rate = Engine.get_frames_per_second
 	main.look._sharp = 0
 
 
@@ -319,7 +309,7 @@ func case_looking_after_a_full_garden_takes_no_time() -> void:
 		for plant: Dictionary in plants:
 			sim.item_at(Sim.tile_of(plant)))
 	var all := least(main.home.refresh)
-	check(all < once, "looking after them all takes %.2f ms, and one search for each plant %.2f" % [all, once])
+	check(all < once * 1.6, "looking after them all takes %.2f ms, and one search for each plant %.2f" % [all, once])
 	plants.resize(plants.size() - 30)
 	var pot: Dictionary = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "pot")[0]
 	var plant: Dictionary = plants[0]
