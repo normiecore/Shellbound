@@ -133,7 +133,7 @@ func resume(saved: Dictionary, now: float) -> void:
 		Tides.new_visit(self, now)
 		Folk.new_visit(self, now)
 	crabs.tick(now)
-	Patterns.step(self, now)
+	Patterns.step(self, now, true)
 	state.last_seen_utc = now
 	dirty = true
 
@@ -393,6 +393,21 @@ static func tile_of(thing: Dictionary) -> Vector2i:
 	return Vector2i(int(thing.tile[0]), int(thing.tile[1]))
 
 
+## The cells of a thing in the order they have when it is not turned, along x first, wherever they are now.
+func own_cells(id: String, tile: Vector2i, turn: int) -> Array[Vector2i]:
+	var size := content.size_of(id, 0)
+	var turned := content.size_of(id, turn)
+	var middle := Vector2(turned - Vector2i.ONE) * 0.5
+	var out: Array[Vector2i] = []
+	for y in size.y:
+		for x in size.x:
+			var p := Vector2(x, y) - Vector2(size - Vector2i.ONE) * 0.5
+			for i in turn % 4:
+				p = Vector2(-p.y, p.x)
+			out.append(tile + Vector2i((p + middle).round()))
+	return out
+
+
 func item_at(tile: Vector2i, ground := false) -> Dictionary:
 	for item: Dictionary in state.home.items:
 		if content.is_ground(item.id) == ground and tile in cells(item.id, tile_of(item), int(item.turn)):
@@ -402,6 +417,9 @@ func item_at(tile: Vector2i, ground := false) -> Dictionary:
 
 ## Whether somebody can walk through a thing here: under the middle of an arch or a string of lanterns.
 func goes_under(item: Dictionary, tile: Vector2i) -> bool:
+	var under: Array = content.objects.get(item.get("id", ""), {}).get("under", [])
+	if not under.is_empty():
+		return float(own_cells(item.id, tile_of(item), int(item.turn)).find(tile)) in under
 	return item.get("id", "") in ["driftwood_arch", "lantern_string"] and tile == cells(item.id, tile_of(item), int(item.turn))[1]
 
 
@@ -438,7 +456,7 @@ func can_plant(tile: Vector2i, ignore_uid := -1) -> bool:
 	if terrace_of(tile) == "" or not item_at(tile, true).is_empty():
 		return false
 	var item := item_at(tile)
-	if not item.is_empty() and item.id != "pot":
+	if not item.is_empty() and not content.is_planter(item.id):
 		return false
 	var plant := plant_at(tile)
 	return plant.is_empty() or int(plant.uid) == ignore_uid
@@ -587,6 +605,7 @@ func make(id: String) -> bool:
 		return false
 	for material: String in content.objects[id].cost:
 		state.bag.materials[material] = int(state.bag.materials[material]) - int(content.objects[id].cost[material])
+	Patterns.shown(self, id)
 	for i in int(content.objects[id].get("gives", 1)):
 		state.bag.stored_items.append({"id": id, "from_place": _source_of(id), "skin": null, "fresh": true})
 	dirty = true
@@ -621,6 +640,30 @@ func is_fresh(id: String) -> bool:
 		if state.bag.stored_items[i].id == id:
 			return state.bag.stored_items[i].get("fresh", false)
 	return false
+
+
+## Things of one kind that look the same are one pile in the satchel. This tells the piles apart.
+static func look_key(item: Dictionary) -> String:
+	var own: Dictionary = item.get("look", {}) if item.get("look") != null else {}
+	return item.id + ("" if item.get("skin") == null else ":" + str(item.skin)) + ("" if own.is_empty() else ":%x" % hash(own))
+
+
+## The next one out of the satchel will be one that looks like this.
+func pick_stored(key: String) -> Dictionary:
+	var stored: Array = state.bag.stored_items
+	for i in range(stored.size() - 1, -1, -1):
+		if look_key(stored[i]) == key:
+			stored.append(stored.pop_at(i))
+			return stored[-1]
+	return {}
+
+
+## The one that would come out next.
+func next_stored(id: String) -> Dictionary:
+	for i in range(state.bag.stored_items.size() - 1, -1, -1):
+		if state.bag.stored_items[i].id == id:
+			return state.bag.stored_items[i]
+	return {}
 
 
 func _take_stored(id: String) -> Dictionary:
@@ -659,10 +702,13 @@ func move_thing(thing: Dictionary, tile: Vector2i, turn: int) -> bool:
 	else:
 		if not can_place(thing.id, tile, turn, uid):
 			return false
-		if thing.id == "pot":
-			var held := plant_at(tile_of(thing))
-			if not held.is_empty():
-				held.tile = [tile.x, tile.y]
+		if content.is_planter(thing.id):
+			var was := own_cells(thing.id, tile_of(thing), int(thing.turn))
+			var held := was.map(plant_at)
+			var to := own_cells(thing.id, tile, turn)
+			for i in was.size():
+				if not held[i].is_empty():
+					held[i].tile = [to[i].x, to[i].y]
 		thing.turn = turn
 	thing.tile = [tile.x, tile.y]
 	dirty = true
@@ -768,6 +814,8 @@ func pickups(place: String, now: float) -> Array:
 		for kind: String in content.places[place].spots:
 			for i in int(content.places[place].spots[kind]):
 				here.spots.append({"kind": _pick_seed(place) if kind == "seed" else kind, "taken": false})
+				if kind != "seed" and not (first and place in ["long_sand", "river_mouth"]):  # The first evening is measured out by hand.
+					here.spots[-1].n = HEAP
 		if first and place == "long_sand":
 			# The first landing always holds enough for a choice of things to make, plus a second seed.
 			for kind: String in ["driftwood", "driftwood", "fibre", _pick_seed(place)]:
@@ -819,6 +867,14 @@ func new_seed(areas: Array, place := "") -> String:
 	return "seed:" + from[rng.randi() % from.size()]
 
 
+const HEAP := 2  ## How much wood, stone or grass lies in one heap.
+
+
+## How much there is in what lies there. Heaps were single until 2026-12-23, and homes from before still have some.
+static func heap(spot: Dictionary) -> int:
+	return int(spot.get("n", 1))
+
+
 func take(place: String, index: int) -> String:
 	var spot: Dictionary = state.places[place].spots[index]
 	if spot.taken:
@@ -831,7 +887,7 @@ func take(place: String, index: int) -> String:
 		bag.seeds[id] = int(bag.seeds.get(id, 0)) + 1
 		bag.seed_sources[id] = place
 	else:
-		bag.materials[spot.kind] = int(bag.materials.get(spot.kind, 0)) + 1
+		bag.materials[spot.kind] = int(bag.materials.get(spot.kind, 0)) + heap(spot)
 		bag.material_sources[spot.kind] = place
 	return spot.kind
 

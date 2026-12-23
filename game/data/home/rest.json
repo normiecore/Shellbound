@@ -1,0 +1,8 @@
+{"things": [
+{"id": "log_stool", "name": "Log stool", "cost": {"driftwood": 1}, "tags": ["rest"], "day": 2, "after": [{"made": "bench"}],
+ "about": "A round off a washed-up trunk. The rings say it was forty-one.",
+ "idea": "If a whole log makes a bench, one end of a log makes a stool."},
+{"id": "floor_cushion", "name": "Floor cushion", "short": "Cushion", "cost": {"fibre": 2}, "tags": ["rest"], "day": 3, "after": [{"made": "rug"}],
+ "about": "Stuffed with dry seagrass. It sighs when you sit on it.",
+ "idea": "We've a rug now. It wants a cushion beside it."}
+], "say": {}}
