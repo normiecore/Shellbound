@@ -47,3 +47,33 @@ func case_away_while_indoors() -> void:
 			main.start_again()
 		await wait(1.0)
 		check(main.person.visible, "after %s the person is there to be seen" % ends)
+
+
+## A trip cut short used to go on moving the crab, which then stood far off at the shore with the player at home on its back.
+func case_away_on_the_way_ashore() -> void:
+	for gone: float in [1.0, 2.2, 3.6]:
+		await open_home(garden([]))
+		main.ashore.go_down()
+		await wait(gone)
+		await put_away(24.0)
+		await wait(4.0)
+		check(main.mode == main.Mode.HOME and main.ashore.near == 0.0 and main.ashore._down == 0.0 and main.crab.offer == 0.0,
+				"put away %s s into the trip, the crab is where it rests: near %s, claw %s %s" % [gone, main.ashore.near, main.ashore._down, main.crab.offer])
+
+
+## Going back down the moment you were up, or up the moment you were down, had the last trip pulling the crab the other way.
+func case_down_again_at_once() -> void:
+	await open_home(garden([]))
+	for i in 2:
+		main.ashore.go_down()
+		var last := 0.0
+		while main.mode == main.Mode.MOVING:
+			await process_frame
+			check(main.ashore.near > last - 0.05 or i == 0, "on the way in the crab never goes back: %s after %s" % [main.ashore.near, last])
+			last = main.ashore.near
+			if failures.size() > 3:
+				return
+		main.ashore.go_up()
+		await until(func() -> bool: return main.ashore.riding, "stepping onto the claw", 30.0)
+		check(main.ashore.near > 0.99, "it is close in to be climbed: %s" % main.ashore.near)
+		await until(func() -> bool: return main.mode == main.Mode.HOME, "coming up", 30.0)
