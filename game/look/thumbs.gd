@@ -63,6 +63,34 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 	return out
 
 
+## The first picture painted on glass (see-through, with finer edges than the world has) makes the graphics chip prepare
+## for it, which held an iPhone up for most of a second as the crab book opened. This paints one of each sort while the
+## game loads, because the satchel's own pictures are only painted on the first start of each version.
+static func prepare(look: Look, parent: Node) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var views := [_stage(look, parent, [_mallet_mesh()], 0.92, 0.70), _stage(look, parent, [], 1.0, 0.5)]
+	views[1].get_child(0).add_child(CreatureModels.nipper(look))
+	var card := SubViewport.new()  # The borders of the postcards.
+	card.size = Vector2i(PIXELS, PIXELS)
+	card.disable_3d = true
+	card.msaa_2d = Viewport.MSAA_4X
+	card.render_target_update_mode = SubViewport.UPDATE_ONCE
+	card.add_child(Postcard.new())
+	parent.add_child(card)
+	views.append(card)
+	var outline := TextureRect.new()  # Those not met yet in the books. It lies under the loading picture.
+	outline.texture = views[0].get_texture()
+	outline.material = CrabBook.as_outline()
+	outline.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.hud._root.add_child(outline)
+	for i in 2:
+		await parent.get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	for each: Node in views + [outline]:
+		each.queue_free()
+
+
 static func _kept(build: String) -> Dictionary:
 	if build == "" or build.contains("dev") or not FileAccess.file_exists(FILE):
 		return {}
