@@ -75,6 +75,7 @@ void fragment() {
 	vec3 col = al * (mix(lin(g_horizon) * 0.4, lin(g_top) * 0.55, n.y * 0.5 + 0.5) * mix(1.0, 1.9, g_night) + key * (max(d, 0.0) + 0.35 * max(-d, 0.0)));
 	col += key * pow(max(dot(n, normalize(sun + v)), 0.0), 60.0) * shine;
 	if (face > 0.5) col = al * mix(vec3(1.0), key * 1.7, g_night);  // Bubbles are all shine.
+	if (twinkle > 0.0) col = max(col, al * (0.55 + 0.6 * abs(n.y)));  // Dust glitters in the dark, too.
 	col = tone(col);
 	if (!OUTPUT_IS_SRGB) col = lin(col);
 	ALBEDO = col;
