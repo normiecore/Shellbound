@@ -32,6 +32,33 @@ static func paint(id: String) -> ShaderMaterial:
 	return _paint[id]
 
 
+## The wood they lie on.
+static func wood() -> ShaderMaterial:
+	if not _paint.has("board"):
+		var m := paint("board")
+		m.set_shader_parameter("picture", load("res://look/tex/plates/board.png"))
+		m.set_shader_parameter("matt", 1.0)
+	return _paint.board
+
+
+## The dark along the edge of a piece that lies on something, `y` high.
+static func add_under(p: PackedVector3Array, c: PackedColorArray, i: PackedInt32Array, shape: PackedVector2Array, y: float) -> void:
+	var turning := 1.0 if _signed(shape) > 0.0 else -1.0
+	var first := p.size()
+	var n := shape.size()
+	for k in n:
+		var way := (shape[(k + 1) % n] - shape[(k + n - 1) % n]).normalized().orthogonal() * turning
+		for out: Array in [[-0.004, 0.62], [0.003, 0.42], [0.013, 0.0]]:
+			var q: Vector2 = shape[k] + way * out[0]
+			p.append(Vector3(q.x, y, q.y))
+			c.append(Color(0, 0, 0, out[1]))
+	for k in n:
+		var a := first + k * 3
+		var b := first + (k + 1) % n * 3
+		for j in 2:
+			i.append_array([a + j, b + j, a + j + 1, a + j + 1, b + j, b + j + 1])
+
+
 static func light_up(lamps: PackedVector4Array) -> void:
 	for m: ShaderMaterial in _paint.values():
 		m.set_shader_parameter("lamps", lamps)
@@ -353,7 +380,7 @@ static func add_gold(to: Sheet, points: PackedVector2Array, from: float, long: f
 		var way := (line[mini(i + 1, line.size() - 1)] - line[maxi(i - 1, 0)]).normalized()
 		var side := way.orthogonal()
 		var s := minf(p.length() / R, 0.995)
-		var thick := (0.0030 + 0.0009 * sin(gone * 160.0 + a) + 0.0006 * sin(gone * 410.0 + a * 2.0)) * wide
+		var thick := (0.0036 + 0.0010 * sin(gone * 160.0 + a) + 0.0006 * sin(gone * 410.0 + a * 2.0)) * wide
 		var up := _normal(p, true)
 		var middle := Vector3(p.x, top(s) - 0.0004, p.y)
 		for k in ACROSS:

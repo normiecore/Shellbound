@@ -13,6 +13,7 @@ global uniform float g_night;
 global uniform vec2 g_fog;
 uniform vec4 lamps[8];
 uniform sampler2D picture : source_color, filter_linear_mipmap_anisotropic, repeat_disable, hint_default_white;
+uniform float matt = 0.0;  // 1 for the wood they lie on.
 uniform sampler2D brush : repeat_enable, filter_linear_mipmap;
 instance uniform float run = 1.0;  // How far the gold has run along its seams.
 instance uniform float shine = 0.0;  // A little more light on a piece in the hand, or a plate just finished.
@@ -48,7 +49,7 @@ void vertex() {
 			float d2 = dot(to, to);
 			if (d2 > 60.0) continue;
 			to *= inversesqrt(d2);
-			float near = lamps[i].w * exp(-d2 * 0.10);
+			float near = lamps[i].w * exp(-d2 * 0.10) * mix(0.34, 1.0, 1.0 / (1.0 + 7.0 * d2));  // A candle close by makes a pool of light.
 			lamp_.x += near * (0.35 + 0.65 * max(dot(world_normal, to), 0.0));
 			lamp_.y += near;
 			way += near * to;
@@ -63,7 +64,7 @@ void fragment() {
 	vec3 c = texture(picture, UV).rgb;
 	c = mix(c, vec3(0.74, 0.66, 0.52), under);
 	c = mix(c, vec3(0.60, 0.50, 0.37), smoothstep(0.2, 0.3, kind));
-	c = mix(c, vec3(0.80, 0.42, 0.06), smoothstep(0.7, 0.8, kind));
+	c = mix(c, vec3(0.93, 0.56, 0.10), smoothstep(0.7, 0.8, kind));
 	col_ = c;
 	ALBEDO = vec3(1.0);
 	ROUGHNESS = 1.0;
@@ -96,9 +97,9 @@ void light() {
 	vec3 col = al * (soft + key_ * dif * ATTENUATION) * (1.0 + 0.10 * shine);
 	float k = 1.0 - max(dot(n, v), 0.0);
 	vec3 back = around(reflect(-v, n), day, key_);
-	float coat = 1.0 - bare;
+	float coat = (1.0 - bare) * (1.0 - 0.80 * matt);
 	col = mix(col, back, (0.05 + 0.75 * k * k * k * k * k) * coat * (1.0 - gold));
-	col = mix(col, back * vec3(1.0, 0.62, 0.16) + al * 0.30 * (soft + key_), gold * 0.72);
+	col = mix(col, back * vec3(1.0, 0.70, 0.24) + al * 0.42 * (soft + key_), gold * 0.70);
 	float q = max(dot(n, normalize(sun + v)), 0.0);
 	vec3 tint = mix(vec3(1.0), vec3(1.0, 0.78, 0.36), gold);
 	col += key_ * tint * (pow(q, 700.0) * 8.0 + pow(q, 70.0) * mix(0.35, 0.9, gold)) * coat * ATTENUATION;

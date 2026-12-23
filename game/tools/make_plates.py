@@ -828,9 +828,42 @@ def colours(ink):
     return out * (1 + (CLOUDS[..., None] - 0.5) * 0.030)
 
 
+def board():
+    """The top of the mending table: three planks, and the place turned in it."""
+    n = 1024
+    x0, z0, wide, deep = -0.45, -0.372, 0.90, 0.832  # MendingModels.SPREAD
+    yy, xx = np.mgrid[0:n, 0:n].astype("f4")
+    x, z = x0 + (xx + 0.5) / n * wide, z0 + (yy + 0.5) / n * deep
+    big = lambda a: np.asarray(Image.fromarray(a).resize((n, n), Image.BICUBIC), dtype="f4")
+    soft, fine = big(CLOUDS), big(noise(9, 26))
+    out = np.zeros((n, n, 3), dtype="f4")
+    tints = [(190, 141, 93), (204, 156, 106), (182, 132, 86)]
+    knots = [(-0.335, 0.255, 0.030), (0.045, -0.265, 0.022), (0.345, 0.075, 0.026)]
+    for i in range(3):
+        at = (x > -0.154 + (i - 1) * 0.308) & (x <= 0.154 + (i - 1) * 0.308)
+        kx, kz, kr = knots[i]
+        near = np.exp(-(((x - kx) / (kr * 1.7)) ** 2 + ((z - kz) / (kr * 3.2)) ** 2))
+        across = x + 0.010 * np.sin(z * (6.0 + i) + i * 2.0) + 0.012 * (soft - 0.5) + np.tanh((x - kx) / (kr * 0.45)) * near * kr * 0.9
+        line = np.sin((across + i * 0.31) * (190 + 22 * i) + 2.4 * np.sin(across * 31 + i))
+        grain = np.clip(line - 0.45, 0, 1) / 0.55  # Dark lines with broad pale wood between.
+        tone = 1.0 + 0.10 * (soft - 0.5) + 0.05 * (fine - 0.5) - 0.12 * grain - 0.045 * np.sin(across * 62 + i * 2)
+        eye = np.hypot(x - kx, (z - kz) * 0.62) / kr
+        tone = np.where(eye < 0.62, 0.66 + 0.10 * np.sin(eye * 21), tone)
+        edge = np.minimum(np.abs(x - (-0.154 + (i - 1) * 0.308)), np.abs(x - (0.154 + (i - 1) * 0.308)))
+        tone = tone * (0.80 + 0.20 * np.clip(edge / 0.007, 0, 1)) + 0.10 * np.exp(-(((edge - 0.0075) / 0.0022) ** 2))
+        tone = np.where(edge < 0.0016, 0.34, tone)
+        out += np.where(at, tone, 0)[..., None] * np.array(tints[i], dtype="f4")
+    r = np.hypot(x, z - 0.085)
+    turned = 1.0 + 0.055 * np.sin(r * 620 + 1.5 * soft) + 0.10 * (soft - 0.5) - 0.10 * np.clip((r - 0.150) / 0.036, 0, 1) ** 2
+    out = np.where((r < 0.190)[..., None], turned[..., None] * np.array((128, 88, 60), dtype="f4"), out)
+    Image.fromarray(np.clip(out, 0, 255).astype("u1")).save(OUT / "board.png")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     want = sys.argv[1:]
+    if not want or "board" in want:
+        board()
     for i, paint in enumerate(ALL):
         if want and paint.__name__ not in want:
             continue

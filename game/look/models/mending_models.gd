@@ -14,7 +14,10 @@ const BLUE := Color("2f5aa8")
 const LAMP := Vector3(0.395, 0.375, -0.275)
 const LEAN := 0.20  ## How far a plate in the rack leans back.
 
+const SPREAD := Rect2(-0.45, -0.372, 0.90, 0.832)  ## What the picture of the wood covers.
+
 static var _cloth: ArrayMesh
+static var _board: ArrayMesh
 
 
 ## How a plate stands in the rack: two below and two above, each a little over its neighbour.
@@ -32,8 +35,10 @@ static func tray(m: MeshKit) -> void:
 			m.part(1 if x < 0.0 else 2, "post")
 			m.stick(Vector3(x, 0, z), Vector3(x * 0.98, HIGH - 0.03, z * 0.98), 0.038, DARK, 8)
 	m.part(3, "lay")
+	m.glow = -3.0  # Plain wood, without the specks that show large from so near.
 	for i in 3:
 		m.box(Vector3((i - 1) * 0.308, HIGH - 0.028, 0.0), Vector3(0.302, 0.044, 0.955), m.vary(WOOD, 0.025), Vector3.ZERO, 0.003)
+	m.glow = 0.0
 	# A rim all round, round enough to rest a wrist on.
 	m.part(4, "lay")
 	var rim := []
@@ -47,7 +52,7 @@ static func tray(m: MeshKit) -> void:
 	var r := PlateModels.R + 0.009
 	m.surf(56, 7, func(u: float, v: float) -> Vector3:
 		var out: float = [0.0, 0.5, 0.93, 0.97, 1.02, 1.07, 1.10, 1.13][roundi(v * 7.0)] * r
-		var up: float = [0.0005, 0.0005, 0.0005, 0.004, 0.0075, 0.0060, 0.002, -0.006][roundi(v * 7.0)]
+		var up: float = [-0.004, -0.004, -0.004, 0.004, 0.0075, 0.0060, 0.002, -0.006][roundi(v * 7.0)]
 		return PLACE + Vector3(cos(u * TAU) * out, up, sin(u * TAU) * out),
 		func(_u: float, v: float, _p: Vector3) -> Color: return Color("8c6547") if v < 0.36 else (Color("6d4d39") if v < 0.5 else Color("d3ae7f")), true)
 	_rack(m)
@@ -110,6 +115,24 @@ static func _turned(m: MeshKit, at: Vector3, line: Array, color: Callable) -> vo
 	m.surf(22, last, func(u: float, v: float) -> Vector3:
 		var p: Array = line[roundi(v * last)]
 		return at + Vector3(cos(u * TAU) * p[0], p[1], sin(u * TAU) * p[0]), func(_u: float, v: float, _p: Vector3) -> Color: return color.call(v), true)
+
+
+## The top of the table with its grain, laid over the plain boards.
+static func board() -> ArrayMesh:
+	if _board == null:
+		var sheet := PlateModels.Sheet.new()
+		const N := 14
+		for y in N + 1:
+			for x in N + 1:
+				var uv := Vector2(x, y) / N
+				sheet.add(Vector3(lerpf(SPREAD.position.x, SPREAD.end.x, uv.x), HIGH, lerpf(SPREAD.position.y, SPREAD.end.y, uv.y)), Vector3.UP, PlateModels.PAINTED)
+				sheet.uv[-1] = uv
+		for y in N:
+			for x in N:
+				var k := y * (N + 1) + x
+				sheet.i.append_array([k, k + 1, k + N + 1, k + 1, k + N + 2, k + N + 1])
+		_board = sheet.mesh()
+	return _board
 
 
 ## A linen cloth over a heap of pieces, round its own middle.

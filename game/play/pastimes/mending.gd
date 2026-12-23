@@ -21,6 +21,8 @@ enum Now { MENDING, WHOLE, COMING, COVERED, OPENING }
 var now := Now.MENDING
 var _base: Node3D  ## Everything here that is not part of the table itself. A child of the tray in the garden.
 var _still: MeshInstance3D  ## The pieces as they were left, drawn as one while nobody is mending.
+var _under_them: MeshInstance3D  ## The dark along the edges of the loose ones.
+var _view := {}  ## The view asked for, turned with the table as the crab sways.
 var _plate: Node3D  ## The plate being mended: its pieces, and the gold.
 var _pieces: Array[MeshInstance3D] = []
 var _gold: MeshInstance3D
@@ -164,13 +166,19 @@ func _lay_out(node: Node3D) -> void:
 	_pieces.clear()
 	_runs.clear()
 	_number = -1
-	for each: Node in [_still, _plate, _cloth]:
+	var wood := MeshInstance3D.new()
+	wood.mesh = MendingModels.board()
+	wood.material_override = PlateModels.wood()
+	_under_them = MeshInstance3D.new()
+	_under_them.position = MendingModels.PLACE
+	_under_them.material_override = _shade_paint()
+	for each: Node in [wood, _under_them, _still, _plate, _cloth]:
 		_base.add_child(each)
 	_plate.add_child(_gold)
 	_cloth.mesh = MendingModels.cloth()
 	_cloth.material_override = game.look.paint
 	_still.position = MendingModels.PLACE
-	for part: GeometryInstance3D in [_still, _gold]:
+	for part: GeometryInstance3D in [_still, _gold, wood, _under_them]:
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var plates: Array = kept().plates
 	_rack = [null, null, null, null]
@@ -294,6 +302,31 @@ func _stack() -> void:
 				y = other[1] + 0.001
 		_goal[i].y = y - PlateModels.drop(_break.shapes[i])
 		under.append([here, y + PlateModels.THICK + 0.004])
+	_draw_under(under)
+
+
+## Darkens the wood along the edge of each piece that lies loose.
+func _draw_under(lying: Array) -> void:
+	var p := PackedVector3Array()
+	var c := PackedColorArray()
+	var i := PackedInt32Array()
+	for each: Array in lying.slice(_home.count(true)):
+		PlateModels.add_under(p, c, i, each[0], each[1] - PlateModels.THICK - 0.0032)
+	var mesh := ArrayMesh.new()
+	if not p.is_empty():
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = p
+		a[Mesh.ARRAY_COLOR] = c
+		a[Mesh.ARRAY_INDEX] = i
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	_under_them.mesh = mesh
+
+
+static func _shade_paint() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://look/shaders/under_piece.gdshader")
+	return m
 
 
 func _shape_at(i: int, middle: Vector2) -> PackedVector2Array:
@@ -328,6 +361,7 @@ func _rest() -> void:
 	_cloth.transform = Transform3D(Basis(), MendingModels.PLACE)
 	_plate.visible = false
 	_still.visible = k.open
+	_under_them.visible = k.open
 	if not k.open:
 		return
 	_make_ready()
@@ -357,11 +391,16 @@ func began() -> void:
 	_set_to_work()
 	look_from = {"at": func() -> Vector3:
 		var tray := _tray()
-		return tray.global_transform * Vector3(0, MendingModels.HIGH, 0.055) if tray else game.person.global_position,
-		"yaw": wrapf(node.rotation.y, -PI, PI), "pitch": 1.4, "distance": 1.9, "fov": 41.0, "lift": 0.0}
+		return tray.global_transform * Vector3(0, MendingModels.HIGH, 0.078) if tray else game.person.global_position,
+		"yaw": _yaw(), "pitch": 1.4, "distance": 1.9, "fov": 41.0, "lift": 0.0}
 	if not kept().get("told", false):
 		kept().told = true
 		say("Slide one about. It knows its own place when it gets there.", 5.0, "Nipper")
+
+
+## Which way the table faces, as the crab sees it.
+func _yaw() -> float:
+	return wrapf(_tray().global_basis.get_euler().y - game.crab.yaw(), -PI, PI)
 
 
 ## Single pieces in place of the joined ones.
@@ -370,6 +409,7 @@ func _set_to_work() -> void:
 	now = Now.MENDING if kept().open else Now.COVERED
 	_still.visible = false
 	_plate.visible = kept().open
+	_under_them.visible = kept().open
 	_cloth.visible = not kept().open
 
 
@@ -398,6 +438,10 @@ func ended() -> void:
 
 func _work(dt: float) -> void:
 	_t += dt
+	if game.view.shot == "framed":  # The table stays square to the picture however the crab stands.
+		_view = look_from.duplicate()
+		_view.yaw = _yaw()
+		game.view.framed = _view
 	for note: Array in _notes.duplicate():
 		note[0] -= dt
 		if note[0] <= 0.0:
@@ -616,6 +660,7 @@ func _open_up(dt: float) -> void:
 		_pieces[i].position = _at[i]
 	if all and off >= 1.0:
 		now = Now.MENDING
+		_under_them.visible = true
 
 
 # --- The thumb --------------------------------------------------------------------------------------------------------
