@@ -113,15 +113,16 @@ def tidied(m):
     return out
 
 
-def finish(m, ease=1.0, most=.015, least=0):
+def finish(m, ease=1.0, most=.015, least=0, lighten=True):
     """Arrays for the game from what improve() gave: a hair lighter, rounded so that they pack small, and with simpler copies.
-    For trees and other great leafy things `ease` and `most` (how much of it may change colour) let those get much lighter, but not below `least` triangles."""
+    For trees and other great leafy things `ease` and `most` (how much of it may change colour) let those get much lighter, but not below `least` triangles.
+    `lighten` false keeps every triangle, for models that were already brought down to a budget."""
     m = {n: np.asarray(a, 'u4' if n == 'index' else 'f8') for n, a in m.items()}
     m = {n: a for n, a in m.items() if n in ('vertex', 'normal', 'color', 'uv2', 'index') or np.any(a)}
     m['index'] = m['index'].ravel()
     m = tidied(m)
     size = float(np.ptp(m['vertex'], axis=0).max())
-    lighter = simpler(m, min(.0015, .002*size))
+    lighter = simpler(m, min(.0015, .002*size)) if lighten else m['index']
     if len(lighter) < len(m['index'])*.95:
         m['index'] = lighter
         m = tidied(m)

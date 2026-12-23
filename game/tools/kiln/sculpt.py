@@ -28,7 +28,7 @@ def fire(name, make):
     m = clay.together(make[0](*make[1:]))
     c = np.c_[m["colors"], np.ones(len(m["points"]))]
     done = improve(dict(points=m["points"].astype("f4"), normals=m["normals"], colors=c, extras=m["extras"], uvs=m["uvs"], stuffs=m["stuffs"], indices=m["tris"].astype("i4").ravel(), keep_shape=True))
-    out = bake.finish(done, *getattr(sys.modules[make[0].__module__], "FAR", {}).get(name, ())) | {"file": name, "sign": np.zeros(12)}
+    out = bake.finish(done, *getattr(sys.modules[make[0].__module__], "FAR", {}).get(name, ()), lighten=False) | {"file": name, "sign": np.zeros(12)}
     print("%-16s %5d triangles %5d points, simpler: %s, size %s" % (name, len(out["index"]) // 3, len(out["vertex"]), [len(v) // 3 for k, v in out.items() if k.startswith("simpler")], np.round(np.ptp(out["vertex"], axis=0), 2)))
     return out
 
