@@ -298,7 +298,8 @@ static func _crab_statue__crab(m: MeshKit) -> void:
 
 ## One of the small crabs, as somebody with a chisel saw it.
 static func _stone_crab(m: MeshKit, kind: String) -> void:
-	var from := SmallCrabModels.get_mesh(kind, "grown", "", 0).surface_get_arrays(0)
+	var crab := SmallCrabModels.get_mesh(kind, "grown", "", 0)
+	var from := crab.surface_get_arrays(0)
 	var points: PackedVector3Array = from[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = from[Mesh.ARRAY_NORMAL]
 	var colors: PackedColorArray = from[Mesh.ARRAY_COLOR]
@@ -317,7 +318,9 @@ static func _stone_crab(m: MeshKit, kind: String) -> void:
 		m.extras.append(Vector2.ZERO)
 		m.uvs.append(Vector2(points[i].x + points[i].z, points[i].y) / 0.8)
 		m.stuffs.append(Stuffs.number("stone"))
-	for i: int in from[Mesh.ARRAY_INDEX]:
+	var rough := SurfaceTool.new()  # A chisel leaves out what a brush puts on.
+	rough.create_from(crab, 0)
+	for i: int in rough.generate_lod(0.02, 1200 * 3):
 		m.indices.append(base + i)
 
 
