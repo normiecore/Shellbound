@@ -171,6 +171,7 @@ static var bare := false  ## Without grass and shells, for tests/fit.gd: those m
 static var _star_mesh: ArrayMesh
 var place := ""
 var people := {}
+var stands := {}  ## Where whoever is passing stands today, for those who have no place of their own.
 var animals := {}
 var _lying: Node3D  ## Holds them, so that they are drawn as one.
 var pickup_nodes: Array[Node3D] = []
@@ -260,6 +261,8 @@ static func out_of_the_way(spot: Vector3, watcher: Vector3) -> Vector3:
 
 
 func spot(what: String) -> Vector2i:
+	if stands.has(what):
+		return stands[what] + _origin
 	var t: Array = SPOTS[place][what]
 	return Vector2i(t[0], t[1]) + _origin
 
@@ -740,6 +743,7 @@ func show_life(sim: Sim) -> void:
 	animals.clear()
 	Headland.life(self, sim)
 	Cove.life(self, sim)
+	Passers.life(self, sim)
 	if place == "long_sand":
 		var line := Node3D.new()
 		for i in 5:
@@ -794,7 +798,7 @@ func show_life(sim: Sim) -> void:
 			moths.add_child(CreatureModels.moth(_look))
 		_add_animal("hawk_moths", moths)
 		var lit: String = sim.state.choices.get("c_lamp", "")
-		if not bartle_is_visiting(sim):
+		if not bartle_is_visiting(sim) and Folk.usual_place(sim, "bartle") == place:
 			var bartle := PersonModel.new()
 			add_child(bartle)
 			bartle.build_bartle(_look)
@@ -846,7 +850,7 @@ func _add_animal(id: String, node: Node3D) -> void:
 
 ## If the lamp was left dark, Bartle comes to sit on the shell some days instead.
 static func bartle_is_visiting(sim: Sim) -> bool:
-	return sim.state.choices.get("c_lamp", "") == "dark" and int(sim.state.visit.number) % 3 == 2 and not sim.has_just_chosen("c_lamp")
+	return sim.state.choices.get("c_lamp", "") == "dark" and int(sim.state.visit.number) % 3 == 2 and Folk.usual_place(sim, "bartle") == "river_mouth" and not sim.has_just_chosen("c_lamp")
 
 
 func lamp_position() -> Vector3:

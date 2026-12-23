@@ -310,32 +310,6 @@ func _roll(shore: Shore) -> void:
 	await _wait(0.5)
 
 
-# --- People -----------------------------------------------------------------------------------------------------------
-
-
-func talk(who: String) -> void:
-	var hud: Hud = game.hud
-	var lines: Dictionary = game.words.people[who]
-	var choice: String = {"nell": "c_boat", "ines": "c_stone"}[who]
-	var person: PersonModel = game.shore.people[who]
-	var way: Vector3 = game.person.position - person.position
-	person.rotation.y = atan2(way.x, way.z)
-	var talks: int = game.sim.talk(who)
-	var chosen: String = game.sim.state.choices.get(choice, "")
-	var name_: String = game.content.people[who].name
-	if talks == 1:
-		hud.open_talk(name_, lines.first, hud.close)
-	elif chosen == "" and talks % 2 == 0:
-		hud.open_talk(name_, lines.asks, func() -> void: ask(choice))
-	elif chosen == "":
-		hud.open_talk(name_, lines.any[(talks / 2) % lines.any.size()], hud.close)
-	else:
-		var pool: Array = lines.any + lines[chosen]
-		if who == "nell" and game.shore.place == "long_sand":
-			pool = lines.walking
-		hud.open_talk(name_, pool[talks % pool.size()], hud.close)
-
-
 # --- At home ----------------------------------------------------------------------------------------------------------
 
 
