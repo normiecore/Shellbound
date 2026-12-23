@@ -112,6 +112,8 @@ static func shelf_cup(glaze: String, style: int) -> ArrayMesh:
 static func _cup(m: MeshKit, glaze: String, style: int, sides: int, fine: int) -> void:
 	var body := WHITE if glaze == "" else Color(glaze)
 	var ink := BLUE if glaze == "" else WHITE.lerp(body, 0.12)
+	if glaze != "":
+		m.stuff = "clay"  # Or the kit takes a brown cup for wood and a yellow one for shell.
 	# Up the outside, over the lip and down the inside.
 	var line := [Vector2(0.0, 0.004), Vector2(0.052, 0.0), Vector2(0.060, 0.012), Vector2(0.086, 0.045), Vector2(0.100, 0.095), Vector2(ROUND, TALL), Vector2(0.096, TALL + 0.004), Vector2(0.090, 0.10), Vector2(0.070, 0.045), Vector2(0.0, 0.034)]
 	m.surf(sides, (line.size() - 1) * fine, func(u: float, v: float) -> Vector3:
@@ -159,12 +161,14 @@ static func held(glaze: String) -> ArrayMesh:
 	return m.mesh()
 
 
-## The usual paint, with a picture in blue on the side of the cup.
-static func printed(look: Look, picture: Texture2D) -> ShaderMaterial:
+## The usual paint, with a picture on the side of the cup: in blue on white, in white on a coloured glaze.
+static func printed(look: Look, picture: Texture2D, glaze := "") -> ShaderMaterial:
 	if _printed == null:
 		_printed = Shader.new()
 		_printed.code = look.paint.shader.code.replace("// VARIANT HERE", "#define PRINTED")
 	var out := look.paint.duplicate() as ShaderMaterial
 	out.shader = _printed
 	out.set_shader_parameter("picture", picture)
+	if glaze != "":
+		out.set_shader_parameter("print_ink", Vector3(0.86, 0.83, 0.74))
 	return out

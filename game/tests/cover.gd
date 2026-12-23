@@ -90,7 +90,7 @@ func _initialize() -> void:
 	main.look.stage.size = usual[0]
 	main.look.stage.size_2d_override = usual[1]
 	main.look._sky.visible = false
-	var head: Array[Node] = main.crab._head.find_children("*", "GeometryInstance3D", true, false)
+	var head: Array[Node] = [main.crab._face]
 	for node: GeometryInstance3D in all:
 		node.cast_shadow = shadows[node] if node not in head or shadows[node] == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		if node.layers == 0 and node not in head:
@@ -106,10 +106,8 @@ func _initialize() -> void:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	await _take_twice(main, "head")
 	for lid: Array in [["half", 0.5], ["shut", 1.0]]:
-		for i in 2:
-			main.crab._lids[i].visible = true
-			main.crab._pupils[i].visible = lid[1] < 0.93
-			main.crab._lids[i].rotation.x = lerpf(-0.9, 1.15, lid[1])
+		main.crab.wink = [lid[1], lid[1]] as Array[float]
+		main.crab.step(0.0, main.crab_pose()[0], main.crab_pose()[1])
 		await _take_twice(main, lid[0])
 	quit()
 

@@ -52,7 +52,7 @@ void fragment() {
 		float breath = sin(t * 1.35);
 		float body = smoothstep(2060.0, 1560.0, p.y) * smoothstep(620.0, 260.0, abs(p.x - MIDDLE)) * move;
 		vec2 at = p + vec2(0.0, 12.0 * breath * body);
-		vec2 cloth = smoothstep(vec2(580.0, 1212.0), vec2(596.0, 1262.0), at) * smoothstep(vec2(664.0, 1290.0), vec2(648.0, 1262.0), at);
+		vec2 cloth = smoothstep(vec2(566.0, 1206.0), vec2(582.0, 1244.0), at) * smoothstep(vec2(666.0, 1280.0), vec2(652.0, 1256.0), at);
 		at.x += 5.0 * sin(t * 2.1 + at.x * 0.03) * cloth.x * cloth.y * move;
 		col = over(cut(crab, at, crab_at), col);
 
