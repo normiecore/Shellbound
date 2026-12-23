@@ -15,7 +15,7 @@ from kit import SR, secs, db, hz, note, filt, shelf, bell, fade, put, curve, noi
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(os.path.join(HERE, "..", "..", "audio"))
-SRC = os.environ.get("SOUND_SOURCES", "/tmp/claude-0/-home-claude/c01e5582-2d08-5b35-bb1e-499460424faf/scratchpad/dl")
+SRC = os.environ.get("SOUND_SOURCES", "sound_sources")
 
 # ---------- recordings ----------
 _seen = {}

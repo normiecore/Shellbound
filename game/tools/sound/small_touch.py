@@ -2,7 +2,7 @@
 
 Run: python3 game/tools/sound/small_touch.py [names...]   Without names it makes everything (about a minute).
 Each function makes take number k (from 0) as a mono array; finish() gives it air, a soft end and its loudness.
-Pitched things use only C D E G A. Outside recordings are read from $TEACUP_DL (see REC); each is named in the table under "from".
+Pitched things use only C D E G A. Outside recordings are read from SOUND_SOURCES (see REC); each is named in the table under "from".
 """
 import json, os, sys
 from fractions import Fraction
@@ -14,7 +14,7 @@ from kit import SR, secs, noise, filt, shelf, bell, fade, put, hz, db
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "audio", "small")
 TABLE = os.path.join(HERE, "..", "..", "audio", "small_touch.json")
-DL = os.environ.get("TEACUP_DL", "/tmp/claude-0/-home-claude/c01e5582-2d08-5b35-bb1e-499460424faf/scratchpad/dl")
+DL = os.environ.get("SOUND_SOURCES", "sound_sources")
 N = kit.note
 
 # ---------- recordings ----------

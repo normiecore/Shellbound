@@ -8,6 +8,7 @@ import json, os, sys
 import numpy as np
 import kit as k
 import voices as v
+import recorded as rec
 from score import CHORDS, OPEN, PIECES, ROLLS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -22,6 +23,22 @@ VOICES = {
     "cup": dict(by=v.Cup(), notes=[63, 66, 70, 72, 75, 78, 82, 84, 87, 90, 92], air=-9, to=-20, rate=32000),
     "far": dict(by=v.Cup(fall=1.3, wood=0.03), notes=[60, 63, 66, 70, 72, 75, 78, 82, 84, 87, 90], air=0, dry=-7, to=-21, rate=22050, space=FAR),
     "glass": dict(by=v.Glass(), notes=[51, 54, 58, 60, 63, 66, 70, 72, 75], air=-7, to=-21, rate=22050),
+    "guitar": dict(by=rec.Held(rec.NYLON(soft=1900, bright=6200), 3.2), notes=range(42, 93, 3), air=-14, to=-20, rate=22050),
+    "double_bass": dict(by=rec.Held(rec.Font(32, tail=.6), 2.0), notes=range(36, 57, 3), air=-24, to=-20, rate=22050, mono=True),
+    "reed": dict(by=rec.Held(rec.Font(21, tail=.5), 3.4, 1.0, .5), notes=range(57, 76, 3), air=-9, to=-22, rate=22050),
+    "piano": dict(by=rec.Held(rec.PIANO(2, soft=1500, bright=4600), 3.8), notes=range(36, 93, 3), air=-12, to=-20, rate=22050),
+    "strings": dict(by=rec.Held(rec.Font(49, tail=2.0), 3.4, 1.3, 2.0), notes=range(57, 76, 3), air=-8, to=-22, rate=22050),
+    "harp": dict(by=rec.Held(rec.HARP(soft=2200, bright=6500), 2.8), notes=range(45, 93, 3), air=-12, to=-20, rate=22050),
+    "pizzicato": dict(by=rec.Held(rec.Font(45, tail=.8), .6), notes=range(36, 57, 3), air=-14, to=-20, rate=22050, mono=True),
+    "celesta": dict(by=rec.Held(rec.Font(8, tail=1.5), 1.8), notes=range(72, 97, 3), air=-9, to=-21, rate=32000),
+    "horn": dict(by=rec.Held(rec.Font(60, tail=1.2), 3.2, .9, 1.2), notes=range(57, 76, 3), air=-9, to=-22, rate=22050),
+}
+# Who plays what. A piece names its band in score.py; each part of the score is handed to the player who has that part.
+BANDS = {
+    "clay": {},
+    "strings": {"whistle": "guitar", "tine": "guitar", "cup": "guitar", "far": "guitar", "pot": "double_bass", "glass": "reed"},
+    "piano": {"whistle": "piano", "tine": "piano", "cup": "piano", "far": "piano", "pot": "piano", "glass": "strings"},
+    "story": {"whistle": "flute", "tine": "harp", "cup": "celesta", "far": "celesta", "pot": "pizzicato", "glass": "horn"},
 }
 # How loud each layer is against the tune, in decibels.
 BALANCE = {"tune": 0, "roll": -3.5, "bass": -6, "answer": -6, "air": -11}
@@ -36,7 +53,7 @@ def note_file(voice, m):
 def make_note(voice, m):
     s = VOICES[voice]
     x = s["by"].note(m, 0.6)
-    tail = 1.4 if voice in ("tine", "cup", "pot") else 3.2 if voice == "far" else 0.8
+    tail = 3.2 if voice == "far" else 0.8 if voice == "glass" else 1.4
     y = np.zeros((k.secs(LEAD + tail) + len(x), 2))
     k.put(y, x, LEAD, k.db(s.get("dry", 0)))
     y += k.pad(k.reverb(k.pad(x, 0, LEAD), k.space(**s.get("space", NEAR))), len(y)) * k.db(s["air"])
@@ -44,6 +61,9 @@ def make_note(voice, m):
     y = k.fade(y[:last + 1], 0.0, 0.35)
     # High notes sound louder than low ones of the same measure, so they are set a little lower.
     y *= k.db(s["to"] - max(0, m - 72) * 0.08 - k.loudest(y))
+    if voice in ("guitar", "piano", "harp"):  # Some fingers and hammers struck harder than others.
+        want = k.loudest(y)
+        for _ in range(4): y = k.limit(y * k.db(want - k.loudest(y)), s["to"] + 8, look=0.003, release=0.08)
     k.save(note_file(voice, m), k.mono(y) if s.get("mono") else y, s["rate"])
 
 
@@ -72,8 +92,9 @@ def shaped(notes, bar, base=0.62):
     return out
 
 
-def write_line(name, notes, beat):
-    x, t0 = whistle.line([(at * beat, d * beat * (0.97 if d >= 2 else 1.0), m, loud) for at, d, m, loud in notes], seed=len(name) + int(notes[0][2]))
+def write_line(name, notes, beat, who="whistle"):
+    timed = [(at * beat, d * beat * (0.97 if d >= 2 else 1.0), m, loud) for at, d, m, loud in notes]
+    x, t0 = rec.flute(timed) if who == "flute" else whistle.line(timed, seed=len(name) + int(notes[0][2]))
     first = notes[0][0] * beat
     y = np.zeros((k.secs(LEAD + 2.6) + len(x), 2))
     k.put(y, x, LEAD + t0 - first)
@@ -85,7 +106,7 @@ def write_line(name, notes, beat):
 
 def takes(name, p, part, s, r, lines):
     """Every layer of one part, each in several takes: lists of [beat, voice, midi, loud, chance]."""
-    bar, beat = p["bar"], 60 / p["bpm"]
+    bar, beat, band = p["bar"], 60 / p["bpm"], BANDS[p.get("band", "clay")]
     chords = [[k.note(n) for n in CHORDS[c].split()] for c in s["chords"].split()]
     thin, still = s.get("thin"), s.get("still")
     out = {}
@@ -96,9 +117,10 @@ def takes(name, p, part, s, r, lines):
         assert length == bar * len(chords), "%s %s tune %d lasts %s beats, not %s" % (name, part, i, length, bar * len(chords))
         notes = shaped(notes, bar)
         held.append({int(n[0] // bar) for n in notes})
-        if voice == "whistle":
+        voice = band.get(voice, voice)
+        if voice in ("whistle", "flute"):
             line = "%s_%s%d" % (name, part, i + 1)
-            if lines: write_line(line, notes, beat)
+            if lines: write_line(line, notes, beat, voice)
             tunes.append([[notes[0][0], "@" + line, 0, 1.0]])
         else:
             tunes.append([[at, voice, m, loud] for at, d, m, loud in notes])
@@ -151,6 +173,8 @@ def takes(name, p, part, s, r, lines):
                 pick = [m for n, m in enumerate(pick) if n == 0 or m - pick[n - 1] > 2]
                 for m in pick: ev.append([i * bar, "glass", m, 0.55, 0.9])
             out["air"].append(ev)
+    for layer, ts in out.items():
+        for e in (e for t in ts for e in t): e[1] = band.get(e[1], e[1])
     return out
 
 
@@ -169,6 +193,7 @@ def write_piece(name, lines=True):
     piece = {"beat": round(60 / p["bpm"], 5), "bar": p["bar"], "where": p["where"], "light": p["light"], "walking": p.get("walking", False if "sea" in p["where"] else None), "keys": p["keys"], "sway": p.get("sway", 0), "form": p["form"], "parts": parts}
     for flag in ("calm", "rain"):
         if p.get(flag): piece[flag] = True
+    if p.get("name"): piece["name"] = p["name"]
     balance(piece, p["loud"])
     for part in parts.values():
         for take in (t for l in part["layers"].values() for t in l):
@@ -259,11 +284,12 @@ def main():
         return
     if not args or "--notes" in args:
         for voice, s in VOICES.items():
-            for m in s["notes"]: make_note(voice, m)
-        args = [a for a in args if a != "--notes"]
+            for m in s["notes"]:
+                if "--new" not in args or not os.path.exists(note_file(voice, m)): make_note(voice, m)
+        args = [a for a in args if a[0] != "-"]
         print("notes made", flush=True)
     data = json.load(open(table)) if os.path.exists(table) else {"voices": {}, "pieces": {}}
-    data["voices"] = {n: {"notes": s["notes"], "lead": LEAD, "db": 0} for n, s in VOICES.items()}
+    data["voices"] = {n: {"notes": list(s["notes"]), "lead": LEAD, "db": 0} for n, s in VOICES.items()}
     for name in args or PIECES:
         data["pieces"][name] = write_piece(name); print(name, flush=True)
     data["pieces"] = {n: p for n, p in data["pieces"].items() if n in PIECES}

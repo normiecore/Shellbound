@@ -20,7 +20,7 @@ from kit import SR, secs, db, note, hz, filt, put, pan, fade, noise
 HERE = os.path.dirname(os.path.abspath(__file__))
 AUDIO = os.path.normpath(os.path.join(HERE, "..", "..", "audio"))
 OUT = os.path.join(AUDIO, "nature")
-DL = os.environ.get("SOUND_SOURCES", "/tmp/claude-0/-home-claude/c01e5582-2d08-5b35-bb1e-499460424faf/scratchpad/dl")
+DL = os.environ.get("SOUND_SOURCES", "sound_sources")
 EAR = DL + "/earshot/x/package/files/%s.mp3"
 MAV = DL + "/mav/x/package/Sounds/Soundscape/Bed/%s.ogg"
 ALL = ["sea", "long_sand", "river_mouth", "green_pool", "grass_shoulder", "sounding_caves", "washing_cove", "iceberg"]
