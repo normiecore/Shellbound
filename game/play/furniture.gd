@@ -1,0 +1,65 @@
+class_name Furniture
+extends Node
+## Hands each touch on the newer furniture to the set it belongs to. The sets are files in play/home, see HomeSet.
+
+const SETS := {
+	"rest": preload("res://play/home/rest.gd"),
+	"light": preload("res://play/home/light.gd"),
+	"kitchen": preload("res://play/home/kitchen.gd"),
+	"craft": preload("res://play/home/craft.gd"),
+	"garden": preload("res://play/home/garden.gd"),
+	"ground": preload("res://play/home/ground.gd"),
+	"play": preload("res://play/home/play.gd"),
+	"show": preload("res://play/home/show.gd"),
+	"indoors": preload("res://play/home/indoors.gd"),
+	"island": preload("res://play/home/island.gd"),
+}
+
+var game: Node
+var sets := {}
+
+
+func _init(main: Node) -> void:
+	game = main
+	for id: String in SETS:
+		var one: HomeSet = SETS[id].new()
+		one.game = main
+		one.set_name = id
+		sets[id] = one
+		add_child(one)
+
+
+func _set_of(thing: Dictionary) -> HomeSet:
+	return sets.get(game.content.objects.get(thing.get("id", ""), {}).get("set", ""))
+
+
+func touch(thing: Dictionary, at: Vector2) -> bool:
+	var one := _set_of(thing)
+	return one != null and one.touch(thing, at)
+
+
+func given(thing: Dictionary, how: String, id: String) -> bool:
+	var one := _set_of(thing)
+	return one != null and one.given(thing, how, id)
+
+
+func put_away(thing: Dictionary) -> void:
+	var one := _set_of(thing)
+	if one != null:
+		one.put_away(thing)
+
+
+func step(dt: float) -> void:
+	if game.home == null:
+		return
+	for id: String in sets:
+		sets[id].step(dt)
+
+
+## For a cloth opened with HomeSet.lay_out(), whose mode is "home:" and the set.
+func fill(mode: String, cloth: Cloth) -> void:
+	sets[mode.trim_prefix("home:")].fill(cloth)
+
+
+func act(mode: String, choice: Dictionary) -> void:
+	sets[mode.trim_prefix("home:")].act(choice)

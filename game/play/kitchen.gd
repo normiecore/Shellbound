@@ -66,7 +66,7 @@ func _switch(fire: Dictionary) -> void:
 	game.home.refresh()
 	game.sound.effect("water" if not on else "place", 0.8 if not on else 1.5, 0.7)
 	if on:
-		game.sound.effect("grow", 0.7, 0.6)
+		game.sound.effect("grow", 0.5, 0.6)
 		if not game.sim.seen("fire_lit"):
 			game.sim.mark_seen("fire_lit")
 			game.hud.say(game.words.home.fire_lit, 4.0)
@@ -298,7 +298,7 @@ func _seat_near() -> Dictionary:
 	var best := {}
 	var near := SEAT_NEAR
 	for item: Dictionary in game.sim.state.home.items:
-		if item.id in ["bench", "tarp_shelter", "rug", "flat_stone", "feast_table"] and game.sim.terrace_of(Sim.tile_of(item)) == game.sim.terrace_of(game.walker.tile):
+		if (item.id in ["bench", "tarp_shelter", "rug", "flat_stone", "feast_table"] or FurnitureModels.has(item.id) and ObjectModels.is_seat(item.id) and ObjectModels.seat(item.id)[2] != "lie") and game.sim.terrace_of(Sim.tile_of(item)) == game.sim.terrace_of(game.walker.tile):
 			var gap: float = game.home.things[int(item.uid)].position.distance_to(game.person.position)
 			if gap < near and game.uses.can_sit(item):
 				near = gap

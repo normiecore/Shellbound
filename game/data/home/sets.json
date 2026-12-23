@@ -1,0 +1,14 @@
+{
+"note": "The kinds of thing there are to make, in the order they lie in the satchel. Things from content.json are named here; the new ones are in the file named after each set.",
+"sets": [
+{"id": "rest", "name": "Rest", "picture": "hammock", "things": ["bench", "hammock", "tarp_shelter", "little_boat"]},
+{"id": "light", "name": "Light", "picture": "lantern", "things": ["lantern", "fire_ring"]},
+{"id": "kitchen", "name": "Kitchen", "picture": "table", "things": ["table"]},
+{"id": "craft", "name": "Craft", "picture": "sewing_basket", "things": ["sewing_basket", "washing_line"]},
+{"id": "garden", "name": "Garden", "picture": "pot", "things": ["pot", "water_bowl", "small_pond", "arbour", "perch_post", "burrow_box"]},
+{"id": "ground", "name": "Ground", "picture": "path", "things": ["path", "steps", "rug", "flat_stone", "fence", "low_wall"]},
+{"id": "play", "name": "Play", "picture": "shell_chime", "things": ["shell_chime"]},
+{"id": "show", "name": "Show", "picture": "keepsake_shelf", "things": ["keepsake_shelf"]},
+{"id": "indoors", "name": "Indoors", "picture": "hut", "things": ["hut", "cottage"]}
+]
+}
