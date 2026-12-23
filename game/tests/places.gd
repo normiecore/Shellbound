@@ -1,0 +1,30 @@
+extends "res://tests/shot.gd"
+## A picture of each place and what it costs to draw, the same every time as long as the code is. scripts/places.py runs
+## this in the iPhone's renderer and compares two sets.
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	seed(7)
+	var main: Node = (load("res://main.tscn") as PackedScene).instantiate()
+	main.save_file = SaveFile.new("user://places.json")
+	main.save_file.erase()
+	root.add_child(main)
+	while main.mode == main.Mode.LOADING:
+		await process_frame
+	for shot: String in args.slice(1):
+		seed(7)
+		main.look.stage.render_target_update_mode = SubViewport.UPDATE_DISABLED  # Drawing is slow without a graphics chip.
+		await _set_up(main, shot)
+		if shot.get_slice("_", 0) not in ["talk", "first"]:
+			main.hud.hush()
+		for i in 66:  # Nearly five seconds. Things standing still get joined into one, and the view comes to rest.
+			await process_frame
+		main.look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		for i in 4:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("%s/%s.png" % [args[0], shot])
+		print("PLACE %s %d %d" % [shot, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+	quit()

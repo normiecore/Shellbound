@@ -281,7 +281,7 @@ func touches_crab(at: Vector2) -> bool:
 		return false
 	var o: Vector3 = main.view.project_ray_origin(at)
 	var d: Vector3 = main.view.project_ray_normal(at)
-	return main.ashore.crab_along(o, d) < main.ashore._tile_under(o, d)[1]
+	return main.ashore.on_crab(o, d, main.ashore._tile_under(o, d)[1])
 
 
 func gather() -> void:

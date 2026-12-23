@@ -23,6 +23,7 @@ const PARTS := {
 
 
 func _initialize() -> void:
+	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
 	main = (load("res://main.tscn") as PackedScene).instantiate()
 	main.save_file = SaveFile.new("user://fit.json")
 	main.save_file.erase()
@@ -287,6 +288,7 @@ func seats() -> void:
 		var seat: Array = place[1]
 		person.rotation = Vector3(0, seat[1], 0)
 		person.position = seat[0]
+		person.low_roof = ObjectModels.roofed(id.get_slice(":", 0))
 		pose(seat[2])
 		# In every garment there is, because a hem or a brim may reach where a coat does not.
 		for id_worn: String in Wardrobe.garments():
@@ -294,8 +296,10 @@ func seats() -> void:
 			worn[Wardrobe.about(id_worn).slot] = {"id": id_worn, "dye": ""}
 			person.dress(worn)
 			check("in the %s, in the %s" % [id, id_worn], ObjectModels.get_mesh(id.get_slice(":", 0)), Transform3D.IDENTITY)
+		under(id, seat)
 		person.dress({"head": {"id": "rain_hat", "dye": ""}, "body": {"id": "yellow_coat", "dye": ""}})
 		pose("", 1.0)
+	person.low_roof = false
 	# Waving, a hand goes up beside the hat and must stay clear of every brim.
 	for id_worn: String in Wardrobe.garments():
 		var worn := {"head": {"id": "rain_hat", "dye": ""}, "body": {"id": "yellow_coat", "dye": ""}}
@@ -321,6 +325,74 @@ func seats() -> void:
 				bad += 1
 				print("  %s in the %s: hand in the hat, from %.2v to %.2v" % [g, id_worn, worst.position, worst.end])
 	person.dress({"head": {"id": "rain_hat", "dye": ""}, "body": {"id": "yellow_coat", "dye": ""}})
+	pose("", 1.0)
+	hats_at_work()
+
+
+## In every seat and every hat, looking as far as the head goes, and through each small habit and gesture people make there.
+func under(id: String, seat: Array) -> void:
+	var thing := ObjectModels.get_mesh(id.get_slice(":", 0))
+	var roof := thing.get_aabb().end.y
+	if seat[0].y + 0.9 > roof or seat[2] == "lie":
+		return  # Nothing above the shoulders to run into.
+	for hat: String in ["", "rain_hat", "straw_hat", "woolly_hat", "flower_crown", "shell_hat"]:
+		var worn := {"body": {"id": "yellow_coat", "dye": ""}}
+		if hat != "":
+			worn.head = {"id": hat, "dye": ""}
+		person.dress(worn)
+		var where := "in the %s, %s, " % [id, hat if hat != "" else "no hat"]
+		for way: Vector3 in [Vector3(0, 9, 5), Vector3(0, -3, 5), Vector3(9, 6, 3), Vector3(-9, 6, 3), Vector3(9, -3, 3), Vector3(-9, -3, 3)]:
+			pose(seat[2], 0.05)
+			person.look_at_point(person.global_transform * way, 9.0)
+			pose(seat[2], 0.9)
+			head_and_hat(where + "looking %.0v" % way, thing)
+		person.look_at_point(Vector3.ZERO, 0.0)
+		if hat not in ["straw_hat", "shell_hat"]:  # The widest and the highest.
+			continue
+		for what: String in PersonModel.HABITS.keys().slice(-3) + ["nod"]:
+			person._habit = what
+			person._habit_t = 0.0
+			person._doing_for = 9.0
+			person._habit_next = 99.0
+			while person._habit != "":
+				pose(seat[2], 0.3)
+				head_and_hat(where + what, thing)
+		for g: String in PersonModel.GESTURE_FOR:
+			person.play(g)
+			while person.gesture != "":
+				pose(seat[2], 0.25)
+				head_and_hat(where + g, thing)
+
+
+func head_and_hat(where: String, thing: Mesh) -> void:
+	for p: Array in parts(false, "head") + parts(false, "hat"):
+		if crossing_of(p[1], person.rig.global_transform, solid(thing)).size.length() > 0.02:
+			bad += 1
+			print("  %s: %s" % [where, p[0]])
+
+
+## Every kind of work and every small habit, under the widest brim.
+func hats_at_work() -> void:
+	for what: String in ["swing", "recline", "paint", "sit:pat", "mend", "sit:knit", "haul", "hold", "throw", "give", "take", "draw", "stir", "tie", "hug"] + PersonModel.HABITS.keys() + ["nod"]:
+		var habit: bool = what == "nod" or PersonModel.HABITS.has(what)
+		person.cup = what in ["sky", "nod"]
+		person._sip = 0.0
+		pose("sit" if what == "nod" else "" if habit else what, 0.05)
+		if habit:
+			person._doing_for = 9.0
+			person._habit = what
+			person._habit_t = 0.0
+		var worst := AABB()
+		for i in 24:
+			person.sway = sin(i * 0.5)
+			person.step(0.1, false)
+			var into := into_hat()
+			if into.size.length() > worst.size.length():
+				worst = into
+		if worst.size.length() > EPS:
+			bad += 1
+			print("  %s: hand in the hat, from %.2v to %.2v" % [what, worst.position, worst.end])
+	person.cup = false
 	pose("", 1.0)
 
 

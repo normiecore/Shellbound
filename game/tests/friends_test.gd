@@ -2,6 +2,9 @@ extends SceneTree
 ## Four phones in one room, without phones or Apple: hosting, visiting, gifts, bad lines, leaving and coming back.
 ##   godot --headless --path game -s res://tests/friends_test.gd
 
+const Hostile := preload("res://tests/hard_hostile_test.gd")
+
+var ears := Hostile.Ears.new()
 var failures := PackedStringArray()
 var phones := {}
 var wire: Array = []  ## {at, from, to, text}
@@ -13,13 +16,17 @@ var rng := RandomNumberGenerator.new()
 
 func _initialize() -> void:
 	rng.seed = 5
+	OS.add_logger(ears)
 	for test: String in ["pack", "visit", "gifts_once", "too_many", "drop", "host_goes", "comes_back", "early_words", "other_version", "big_home",
-			"told", "presents", "private", "tidy", "parcels", "together"]:
+			"told", "presents", "private", "tidy", "parcels", "together",
+			"nonsense", "floods", "one_host", "a_fifth", "strange_homes", "strange_news", "strange_gifts"]:
 		phones.clear()
 		wire.clear()
 		cut.clear()
 		var before := failures.size()
 		call("test_" + test)
+		check(ears.mistakes.is_empty(), "the game stumbles: " + ", ".join(ears.mistakes))
+		ears.mistakes.clear()
 		print(("ok      " if failures.size() == before else "FAILED  ") + test)
 	for f in failures:
 		printerr("FAILED: " + f)
@@ -352,3 +359,228 @@ func test_together() -> void:
 		var again := Sim.new(Content.new())
 		again.resume(SaveFile.decode(SaveFile.encode(sim.state)), 1766500000.0)
 		check(again.state.home.items.any(func(i: Dictionary) -> bool: return i.id == b.id and i.get("by", []).size() == 2), "also after closing the game")
+
+
+# --- Somebody with a changed game ---------------------------------------------------------------------------------
+
+
+func says(who: String, to: String, message: Variant) -> void:
+	phones[to].party.hear(who, Hostile.Junk.text(message))
+
+
+func hello(trip: int, host := false) -> Dictionary:
+	return {"k": "hello", "v": Party.VERSION, "host": host, "s": trip, "me": {}}
+
+
+## Three people at Ann's, and Eve, who is only a voice.
+func with_eve() -> void:
+	phone("ann", true)
+	phone("bob")
+	meet("ann", "bob")
+	run(2.0)
+	for id: String in phones:
+		says("eve", id, hello(3))
+
+
+## Every kind of message with something wrong in it, whoever it comes from.
+func test_nonsense() -> void:
+	var luck := RandomNumberGenerator.new()
+	luck.seed = int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 21
+	with_eve()
+	var before: Array = phones.ann.party.home.home.items.duplicate(true)
+	phones.ann.party.take = func(_who: String, _gift: Dictionary, _with: Dictionary) -> bool: return true
+	var kinds := Hostile.said_by_guests() + Hostile.said_by_hosts()
+	for i in 6000:
+		var m := Hostile.Junk.spoil(kinds[luck.randi() % kinds.size()], luck)
+		if m.get("k") is String and m.k == "gift":
+			continue  # Ann would let her leave things.
+		for id: String in phones:
+			phones[id].party._paces.clear()
+			says("eve", id, m)
+		if i % 100 == 0:
+			run(0.1)
+	check(phones.bob.over == "" and phones.bob.party.host == "ann", "Bob is still at Ann's")
+	check(phones.ann.party.home.home.items == before, "Ann's home is as it was")
+	for w: Dictionary in wire:
+		check(not Hostile.RUDE in w.text, "and nothing of Eve's is passed on: " + w.text.left(100))
+	phones.erase("bob")
+	phone("bob")
+	says("ann", "bob", hello(1, true))
+	says("ann", "bob", {"k": "home", "n": 0, "of": 1, "data": Party.pack(old_home())})
+	for i in 4000:  # And from the host.
+		phones.bob.party._paces.clear()
+		var m := Hostile.Junk.spoil(kinds[luck.randi() % kinds.size()], luck)
+		if m.get("k") is String and m.k not in ["hello", "full"]:
+			says("ann", "bob", m)
+	check(phones.bob.party.home.home.items.size() > 0, "Bob has the home he was given")
+
+
+## Nobody can keep a phone busy, or fill it up.
+func test_floods() -> void:
+	with_eve()
+	var ann: Party = phones.ann.party
+	var taken := [0]
+	var moved := [0]
+	var homes := [0]
+	ann.take = func(_who: String, _gift: Dictionary, _with: Dictionary) -> bool:
+		taken[0] += 1
+		return true
+	ann.person_moved.connect(func(_id: String, _t: Vector2i, _j: bool) -> void: moved[0] += 1)
+	ann.person_came.connect(func(_id: String) -> void: homes[0] += 1)
+	for second in 30:
+		for i in 300:
+			says("eve", "ann", {"k": "walk", "tile": [i % 6, 1]})
+			says("eve", "ann", {"k": "present", "n": second * 1000 + i, "gift": {"kind": "gift", "id": "ginger"}})
+		for i in 100:
+			says("eve", "ann", hello(second * 100 + i))
+		run(1.0)
+	check(moved[0] <= 30 + 30 * 7, "%d steps in half a minute" % moved[0])
+	check(taken[0] <= 12 + 16 and ann._answers.size() <= taken[0], "%d presents in half a minute" % taken[0])
+	check(homes[0] <= 8 + 7, "the home is sent %d times" % homes[0])
+	check(not ann.is_quiet("bob") and phones.bob.over == "", "Bob notices nothing")
+	for i in 5000:
+		ann._paces.clear()
+		says("eve", "ann", {"k": "present", "n": 100000 + i, "gift": {"kind": "gift", "id": "ginger"}})
+	check(ann._answers.size() <= Party.MOST_PRESENTS, "nor will a whole evening of it: %d" % ann._answers.size())
+	for i in 100:
+		ann.hear("nobody%d" % i, JSON.stringify(hello(1)))
+	check(ann.people.size() <= Party.MOST * 2, "strangers are not remembered")
+	# A present on an honest slow line comes in late, but once.
+	var bobs := {}
+	phones.bob.party.present_answered.connect(func(n: int, ok: bool) -> void: bobs[n] = ok)
+	for i in 20:
+		phones.bob.party.present("ann", {"kind": "gift", "id": "ginger"})
+	taken[0] = 0
+	run(30.0)
+	check(bobs.size() == 20 and not false in bobs.values() and taken[0] == 20, "twenty of Bob's at once all arrive: %d" % taken[0])
+
+
+## The first to open their home is the host, whatever anybody says later.
+func test_one_host() -> void:
+	with_eve()
+	var bob: Party = phones.bob.party
+	for m: Dictionary in [hello(3, true), hello(4, true), {"k": "hello", "v": 99, "host": true, "s": 5}, {"k": "full"}, {"k": "home", "n": 0, "of": 1, "data": "9:RUDE"},
+			{"k": "thing", "thing": {"id": "pot", "uid": 900, "tile": [1, 1]}, "from": "ann", "n": 1}]:
+		says("eve", "bob", m)
+		says("eve", "ann", m)
+	check(bob.host == "ann" and phones.bob.over == "" and phones.ann.over == "", "Eve takes nobody's visit over")
+	check(things("bob") == things("ann"), "and puts nothing in what Bob sees")
+	for i in 3:  # The host can't send home after home, either.
+		says("ann", "bob", {"k": "home", "n": 0, "of": 1, "data": "9:RUDE"})
+	check(phones.bob.over == "", "one home is enough")
+
+
+func test_a_fifth() -> void:
+	phone("ann", true)
+	for id: String in ["bob", "cat", "dan"]:
+		phone(id)
+	for pair: Array in [["ann", "bob"], ["ann", "cat"], ["bob", "cat"], ["ann", "dan"], ["bob", "dan"], ["cat", "dan"]]:
+		meet(pair[0], pair[1])
+	run(2.0)
+	for id: String in phones:
+		says("eve", id, hello(3))
+		says("eve", id, {"k": "gift", "id": "pot", "tile": [1, 1], "n": 1})
+		says("eve", id, {"k": "say", "line": 3})
+		check(phones[id].came.size() == 3 and phones[id].said.is_empty(), "%s neither sees nor hears a fifth" % id)
+	check(phones.ann.things.is_empty(), "who can leave nothing")
+	says("dan", "bob", {"k": "bye"})
+	check("eve" in phones.bob.came, "until somebody has gone")
+
+
+## Homes with things missing, turned round or made up can still be stood in, or are turned down.
+func test_strange_homes() -> void:
+	var luck := RandomNumberGenerator.new()
+	luck.seed = int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 21
+	var content := Content.new()
+	var whole := Friends.tidy_visit(Party.unpack(Party.pack(Friends.for_friends(old_home()))), content)
+	check(whole.home.items.size() == old_home().home.items.size() and whole.home.plants.size() == old_home().home.plants.size(), "an honest home arrives whole")
+	var opened := 0
+	var base: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/home_20261222.json"))
+	var news: Dictionary = Hostile.said_by_hosts()[2].w
+	base.home.items.append_array(news.put)
+	base.creatures = news.parts.creatures
+	base.wardrobe = {"items": news.parts.line}
+	for i in 500:
+		var bad := base
+		for j in 2:
+			bad = Hostile.Junk.spoil(bad, luck)
+			for part: String in ["home", "crab"]:
+				if bad.get(part) is Dictionary and luck.randi() % 2:
+					bad[part] = Hostile.Junk.spoil(bad[part], luck)
+		var state := Party.unpack(Party.pack({"save_version": 1, "home": {}, "crab": {}}) if i == 0 else _pack_text(Hostile.Junk.text(bad)))
+		if state.is_empty():
+			continue
+		state = Friends.tidy_visit(state, content)
+		if state.is_empty():
+			continue
+		opened += 1
+		_stand_in(state, content)
+	check(opened > 100, "most can be opened: %d" % opened)
+	var crowd := base.duplicate(true)
+	for i in 5000:
+		crowd.home.items.append({"id": "lantern", "uid": i + 100, "tile": [i % 6, 2], "turn": i})
+	check(Friends.tidy_visit(crowd, content).home.items.size() <= Friends.MOST_THINGS, "a garden holds only so much")
+	says_home("ann", _pack_text("{\"save_version\":1,\"home\":{\"items\":[%s1],\"plants\":[]},\"crab\":{}}" % "0,".repeat(1500000)))
+	for deep in [20, 400, 5000]:
+		check(Party.unpack(_pack_text("{\"save_version\":1,\"home\":{},\"crab\":" + "[".repeat(deep) + "]".repeat(deep) + "}")).is_empty(), "nor is it ever %d deep" % deep)
+
+
+## A small message that unpacks to something huge would stop a phone for seconds.
+func says_home(host: String, data: String) -> void:
+	phone("bob")
+	says(host, "bob", hello(1, true))
+	says(host, "bob", {"k": "home", "n": 0, "of": 1, "data": data})
+	check(data.length() < 12000 and phones.bob.over == "unreadable", "a home of three million letters is turned down")
+
+
+func _pack_text(text: String) -> String:
+	var bytes := text.to_utf8_buffer()
+	return "%d:%s" % [bytes.size(), Marshalls.raw_to_base64(bytes.compress(FileAccess.COMPRESSION_GZIP))]
+
+
+## Everything a visitor's phone asks of a home.
+func _stand_in(state: Dictionary, content: Content) -> void:
+	var sim := Sim.new(content)
+	sim.state = state
+	check(not Hostile.RUDE in JSON.stringify(state), "no words of theirs are in it")
+	SaveFile.encode(state)
+	var seen := {}
+	for thing: Dictionary in state.home.items + state.home.plants:
+		check(not seen.has(thing.uid) and thing.uid > 0 and Friends._in_garden(Sim.tile_of(thing)), "each is one thing, in the garden")
+		seen[thing.uid] = true
+		sim.is_on(thing)
+		sim.can_care(thing)
+		sim.item_at(Sim.tile_of(thing))
+		sim.plant_at(Sim.tile_of(thing))
+		Wardrobe.on_line(sim, thing.uid)
+		for id: String in Shelf.shows(thing):
+			check(id.begins_with("k_") or id.begins_with("s_"), "a keepsake is one we know: " + id)
+	for id: String in content.creatures:
+		sim.creature_step(id)
+	var pose := Island.crab_pose(state.crab.place, state.crab.next_place if sim.is_walking() else "", sim.walk_progress(1766400000.0))
+	check((pose[0] as Vector3).is_finite() and is_finite(pose[1]), "the giant crab is somewhere")
+
+
+func test_strange_news() -> void:
+	var luck := RandomNumberGenerator.new()
+	luck.seed = int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 21
+	var content := Content.new()
+	var state := Friends.tidy_visit(Party.unpack(Party.pack(old_home())), content)
+	var news: Dictionary = Hostile.said_by_hosts()[2].w
+	for i in 1500:
+		Mirror.apply(state, Friends.tidy_news(JSON.parse_string(JSON.stringify(Hostile.Junk.spoil(news, luck)).replace("\"@inf\"", "1e999")), content))
+	_stand_in(state, content)
+	for i in 1000:
+		Mirror.apply(state, Friends.tidy_news({"put": [{"id": "pot", "uid": 1000 + i, "tile": [1, 1], "turn": 0}]}, content))
+	check(state.home.items.size() + state.home.plants.size() <= Friends.MOST_THINGS, "nor can it be filled up bit by bit")
+
+
+## What comes with a present can't spoil a save.
+func test_strange_gifts() -> void:
+	var sim := a_sim()
+	for when: Variant in [1e18, -1e300, INF, NAN, "yesterday", [], null, {}]:
+		Friends.receive(sim, {"kind": "stored", "id": "small_sandcastle", "by": ["n_fern", Hostile.RUDE, []], "built_utc": when})
+		check(float(sim.state.bag.stored_items[-1].built_utc) <= Friends.LATEST and sim.stored_count("small_sandcastle") > 0, "%s is no day" % [when])
+	Friends.leave_parcel(sim, {"kind": "gift", "id": "ginger"}, Vector2i(3, 3), Hostile.RUDE, 1766400000.0)
+	check(not Hostile.RUDE in SaveFile.encode(sim.state), "nobody's own words are saved")
+	check(not Friends.is_given_by_hosts({"kind": "stored", "id": "cottage"}) and Friends.is_given_by_hosts({"kind": "stored", "id": "small_feast_table"}), "a host gives only what the game gives")

@@ -164,7 +164,7 @@ func stand(id: String, with: Dictionary) -> void:
 	elif does in SITS:
 		does = ""
 	var turn: Variant = with.get("r")
-	people[id].stance = {"a": does, "at": where, "r": float(turn) if (turn is float or turn is int) and is_finite(turn) else 0.0,
+	people[id].stance = {"a": does, "at": where, "r": fposmod(turn, TAU) if (turn is float or turn is int) and is_finite(turn) else 0.0,
 		"eat": with.eat if with.get("eat") is String and Kitchen.dishes().has(with.eat) else ""}
 
 
@@ -268,6 +268,7 @@ func _hold(g: Guest) -> void:
 	if does in SITS:
 		if not g.seated:
 			g.seated = true
+			g.person.low_roof = game.shore == null and game.here_home().roof_over(g.stance.at, game.here_sim())
 			g.walker.take_seat(Transform3D(Basis(Vector3.UP, g.stance.r), g.stance.at), does)
 	elif g.seated:
 		g.seated = false
