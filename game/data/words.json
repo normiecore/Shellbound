@@ -2,7 +2,8 @@
  "crab_names": ["Biscuit", "Pebble", "Marlow", "Olive", "Barnaby", "Tuppence", "Mungo", "Clementine", "Harbour", "Tugboat", "Saltash", "Dumpling"],
  "captions": {
   "whale": "Something very big is singing, a long way up.",
-  "tune": "{name} plays a few small notes."
+  "tune": "{name} plays a few small notes.",
+  "rain": "It's coming on to rain."
  },
  "hints": {
   "wake": "Touch anywhere to wake up.",
@@ -256,7 +257,7 @@
   "garment": "{thing}. It fits.",
   "dish": "{thing}. A bowl of it, in your satchel.",
   "seed": "A {thing} seed, wrapped in newspaper.",
-  "cup": "One of the old cups. It goes with the teapot.",
+  "cup": "One of the old cups. It'll be on the dresser when you're home.",
   "carry": "It's for {who}. It'll keep for as long as it takes."
  },
  "secrets": {

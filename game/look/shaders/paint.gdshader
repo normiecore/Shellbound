@@ -36,6 +36,7 @@ varying vec4 paint_;  // Colour, and how hollow the place is: above 0 glaze gath
 varying vec4 lamp_;  // Which way lamplight mostly comes from times how near, and how much falls on this point.
 #ifdef PRINTED
 uniform sampler2D picture : filter_linear, repeat_disable;  // Painted on in blue. See-through where there is nothing.
+uniform vec3 print_ink = vec3(0.035, 0.085, 0.33);
 varying vec2 print_at;
 #endif
 varying vec3 world_pos;
@@ -152,14 +153,14 @@ void light() {
 		vec4 here = texture(picture, print_at);
 		float line = abs(texture(picture, print_at + px.xy).a - texture(picture, print_at - px.xy).a) + abs(texture(picture, print_at + px.yx).a - texture(picture, print_at - px.yx).a);
 		float wash = here.a * (0.22 + 0.78 * smoothstep(0.85, 0.15, dot(here.rgb, vec3(0.30, 0.59, 0.11))));
-		al = mix(al, vec3(0.035, 0.085, 0.33), clamp(wash + line * 0.5, 0.0, 0.92));
+		al = mix(al, print_ink, clamp(wash + line * 0.5, 0.0, 0.92));
 	}
 #endif
 	float coat = how.z * (1.0 - 0.5 * leaf) * (1.0 - fill * 0.8);
 	if (extra.y < -1.5 && extra.y > -2.0) coat = min(coat, 0.12);  // Lawns and sand are left matt.
 	float wet = g_wet * smoothstep(0.35, 0.85, n.y) * (1.0 - fill);
-	coat = mix(coat, 1.15, wet);
-	al *= 1.0 - 0.15 * wet;
+	coat = mix(coat, max(coat, 0.22), wet);  // More than this turns grass white with sky.
+	al *= 1.0 - 0.24 * wet;
 	float shadow = ATTENUATION;
 	vec2 at = UV;
 	vec4 h = texture(stuffs, vec3(at, how.w));
