@@ -61,7 +61,7 @@ func another(place: String, now: Dictionary) -> Dictionary:
 
 ## Whether something has walked into the picture since. Crabs shift their claws.
 func is_spoilt(view: Dictionary) -> bool:
-	if view.get("id", "") in ["crab", "water", "face", "front"]:
+	if view.is_empty() or view.get("id", "") in ["crab", "water", "face", "front"]:  # In a full garden there may be nowhere to look from.
 		return false
 	_measure()
 	var game: Node = quiet.game

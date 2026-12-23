@@ -299,7 +299,7 @@ func things() -> Array:
 			add.call("the doorstep", main.home.global_transform * main.stories.step_at())
 		for i in 4:
 			var level: String = pick(sim.state.home.terraces)
-			var r: Rect2i = Content.TERRACE_RECTS[level]
+			var r: Rect2i = Content.rect_of(level)
 			add.call("the ground", main.home.global_transform * main.home.tile_middle(Vector2i(rng.randi_range(r.position.x, r.end.x - 1), rng.randi_range(r.position.y, r.end.y - 1))))
 	if main.mode in [main.Mode.HOME, main.Mode.PROW]:
 		for p: String in main.travel.ring():
@@ -654,8 +654,17 @@ func come_back() -> void:
 					if main._woken:
 						await bring(seedling)
 					await tap_at(seedling.call().clamp(Vector2(5, 5), Vector2(385, 839)))
+				main.Mode.PASTIME:
+					step = "the button that ends it"
+					await tap_at(main.pastimes._button.get_global_rect().get_center())
 				main.Mode.HOME:
-					if not main.person.visible:
+					if main.quiet.resting():
+						step = "a touch to wake"
+						await tap_at(Vector2(195, 420))
+					elif main.rooms.on():
+						step = "the way out of the room"
+						await two_fingers(Vector2(80, 420), Vector2(310, 420), Vector2(180, 420), Vector2(210, 420))
+					elif not main.person.visible:
 						step = "the garden, to come out"
 						await tap_at(Vector2(195, 420))
 		if step != "" and (steps.is_empty() or steps[-1] != step):
