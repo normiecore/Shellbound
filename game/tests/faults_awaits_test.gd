@@ -92,3 +92,14 @@ func case_leaving_while_it_makes_up_its_mind() -> void:
 		await wait(4.0)
 		check(main.person.action == "lie" and main.mode == main.Mode.WAKING, "%s s in, a new home begins with someone asleep: \"%s\"" % [into, main.person.action])
 		check(not sim.is_walking(), "%s s in, and with the crab at rest" % into)
+
+
+## The view went on closing in on a small crab at the beach after the player had been brought home, and stayed there.
+func case_away_while_looking_closely() -> void:
+	await open_home(garden([]))
+	await go_ashore()
+	main.crabs._meet()
+	await wait(0.4)
+	await put_away(24.0)
+	await wait(3.0)
+	check(main.view.zoom == 1.0 and main.view.slide == Vector3.ZERO, "the view is back in the middle: zoom %s, slide %s" % [main.view.zoom, main.view.slide])
