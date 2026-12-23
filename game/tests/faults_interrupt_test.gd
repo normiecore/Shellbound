@@ -71,3 +71,12 @@ func case_a_day_away_in_the_middle_of_a_jump() -> void:
 	await a_day_later()
 	var off: float = main.person.position.distance_to(main.home.tile_middle(main.walker.tile))
 	check(off < 0.1, "the player stands on the ground, %.1f from it" % off)
+
+
+## Whoever was in the hut a day ago used to be nowhere to be seen.
+func case_a_day_away_indoors() -> void:
+	await open_home(garden_with("hut", Vector2i(1, 1)))
+	main.stories.go_in(sim.by_uid(90))
+	await until(func() -> bool: return main.stories.inside == 90, "going into the hut", 40.0)
+	await a_day_later()
+	check(main.stories.inside < 0 and main.person.visible, "the player can be seen again")
