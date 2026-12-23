@@ -3,6 +3,7 @@ extends RefCounted
 ## Finished animals, drawn beforehand and kept in look/skins/<id>.res, so that a beach full of them is there at once instead of
 ## being drawn while somebody waits. tools/animal_skins.gd makes them, with soft light stored in every point. Each file has
 ##   shapes: [{joints: [[name, hinge, number of the joint it hangs from]], points...}]   colourings of one shape share it
+##   shapes[].simpler: {how far it may be from the full shape, in metres: its triangles}, for animals far off
 ##   kinds: [{shape, colors}]                                                               one for each colouring
 ##   from: what they were made from, so that a test can tell when they are out of date.
 
@@ -45,7 +46,7 @@ static func mesh(id: String, kind: int) -> ArrayMesh:
 			stuffs[i * 2] = made[i]
 		arrays[Mesh.ARRAY_CUSTOM0] = stuffs
 		arrays[Mesh.ARRAY_COLOR] = _large(Mesh.ARRAY_COLOR, look.colors).to_color_array()
-		_meshes[called] = Figure.mesh_of(arrays)
+		_meshes[called] = Better.build(arrays, d.shapes[look.shape].get("simpler", {}))
 	return _meshes[called]
 
 

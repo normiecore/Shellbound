@@ -1,6 +1,7 @@
 extends SceneTree
 ## Draws the animals beforehand, with soft light, into look/skins. Run it after changing how one looks:
 ##   godot --headless --path game -s res://tools/animal_skins.gd -- [ids, or nothing for those that have changed]
+## With "simpler" it only makes the simpler copies again, for all of them.
 
 const RAYS := 44
 const LEAST := 0.18
@@ -11,6 +12,10 @@ func _initialize() -> void:
 	root.add_child(look)
 	await process_frame
 	var ids := Array(OS.get_cmdline_user_args())
+	if ids == ["simpler"]:
+		_simpler_only()
+		quit()
+		return
 	if ids.is_empty():
 		for file in DirAccess.get_files_at(Animal.FOLDER):
 			if file.ends_with(".gd") and Skins.of(file.get_basename()).get("from", "") != Skins.signature(file.get_basename()):
@@ -34,7 +39,7 @@ func _initialize() -> void:
 					shape = i
 			if shape < 0:
 				shape = shapes.size()
-				shapes.append({"joints": joints, "points": arrays[Mesh.ARRAY_VERTEX], "light": _soft_light(a, arrays), "held": Skins.pack(arrays)})
+				shapes.append({"joints": joints, "points": arrays[Mesh.ARRAY_VERTEX], "light": _soft_light(a, arrays), "held": Skins.pack(arrays), "simpler": _simpler(arrays)})
 			var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 			for i in colors.size():
 				colors[i] = Color(colors[i].clamp(), shapes[shape].light[i])
@@ -49,6 +54,43 @@ func _initialize() -> void:
 		ResourceSaver.save(file, Skins.FOLDER + id + ".res", ResourceSaver.FLAG_COMPRESS)
 		print("%s: %d colourings of %d shapes, %d KB, %.1f s" % [id, kinds.size(), shapes.size(), FileAccess.get_file_as_bytes(Skins.FOLDER + id + ".res").size() / 1024, (Time.get_ticks_msec() - began) / 1000.0])
 	quit()
+
+
+## One or two copies with fewer triangles on the same points. Each is at least a third lighter than the one before.
+func _simpler(arrays: Array) -> Dictionary:
+	var maker := ImporterMesh.new()
+	var plain := []
+	plain.resize(Mesh.ARRAY_MAX)
+	for what: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_INDEX]:
+		plain[what] = arrays[what]
+	maker.add_surface(Mesh.PRIMITIVE_TRIANGLES, plain)
+	maker.generate_lods(60.0, 25.0, [])
+	var out := {}
+	var before: int = arrays[Mesh.ARRAY_INDEX].size()
+	if maker.get_surface_arrays(0)[Mesh.ARRAY_VERTEX].size() != arrays[Mesh.ARRAY_VERTEX].size():
+		return out
+	for i in maker.get_surface_lod_count(0):
+		var these := maker.get_surface_lod_indices(0, i)
+		if out.size() < 2 and these.size() < before * 0.66 and these.size() > 300:
+			before = these.size()
+			out[maker.get_surface_lod_size(0, i)] = these
+	return out
+
+
+func _simpler_only() -> void:
+	for file in DirAccess.get_files_at(Skins.FOLDER):
+		var d := Skins.of(file.get_basename())
+		var said := []
+		for i in d.shapes.size():
+			d.shapes[i].simpler = {}
+			var kind: int = d.kinds.find_custom(func(k: Dictionary) -> bool: return k.shape == i)
+			var arrays: Array = Skins.mesh(file.get_basename(), kind).surface_get_arrays(0)
+			d.shapes[i].simpler = _simpler(arrays)
+			said.append([arrays[Mesh.ARRAY_INDEX].size() / 3, d.shapes[i].simpler.keys().map(func(k: float) -> Array: return [snappedf(k, 0.0001), d.shapes[i].simpler[k].size() / 3])])
+		var out := Resource.new()
+		out.set_meta("d", d)
+		ResourceSaver.save(out, Skins.FOLDER + file, ResourceSaver.FLAG_COMPRESS)
+		print(file, " ", said.slice(0, 2))
 
 
 ## How open every point is to the light, as it stands at rest: under a belly and between legs it is dim. The square root is
