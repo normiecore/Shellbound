@@ -1381,12 +1381,12 @@ func _label_things() -> void:
 
 func open_settings() -> void:
 	var testing: bool = ProjectSettings.get_setting("shellbound/test_version", false)
-	hud.open_settings(version_text() + ("\n" + AppleTrouble.found if testing and AppleTrouble.found != "" else ""), {"sound": sound.on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(),
+	hud.open_settings(version_text(), {"sound": sound.on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(),
 		"testing": testing, "homes": backup.can(), "privacy": not OS.has_feature("web")}, _on_settings)
 
 
 func open_testing() -> void:
-	hud.open_testing({"friends": Apple.is_built_in()}, _on_settings)
+	hud.open_testing({"friends": backup.can()}, _on_settings)
 
 
 func _on_settings(what: String) -> void:
