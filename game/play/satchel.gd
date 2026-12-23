@@ -15,7 +15,7 @@ const SHORT_NAMES := {"Bitter-sweet greens": "Bitter-sweet", "Everything pot": "
 var game: Node
 const SUGGESTED := 6  ## At most this many things to make lie in the satchel itself. All of them are behind "Make".
 const CROWDED := 12  ## With more than this in the satchel, each kind there is a lot of goes into a pouch, all but the newest.
-const POUCHES := {"dish": "Food", "seed": "Seeds", "gift": "Picked", "stored": "To place", "keepsake": "Keepsakes"}
+const POUCHES := {"dish": "Food", "seed": "Seeds", "potted": "Plants", "gift": "Picked", "stored": "To place", "keepsake": "Keepsakes"}
 
 var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "cooking", "table", or "home:" and a set of furniture.
 var pocket := ""  ## Which kind of thing to make is laid out.
@@ -132,6 +132,11 @@ func fill() -> void:
 	for id: String in bag.seeds:
 		if int(bag.seeds[id]) > 0:
 			_add("seed", id, pictures.get("seed:" + id), "seed" if int(bag.seeds[id]) == 1 else "%d seeds" % int(bag.seeds[id]), content.name_of(id))
+	for id: String in content.plants:
+		var many := MakeSpace.potted(game.sim, id)
+		if many > 0:
+			var grown: bool = game.sim.is_grown(MakeSpace.next_potted(game.sim, id))
+			_add("potted", id, pictures.get(("gift:" if grown else "seed:") + id), ("grown" if grown else "growing") if many == 1 else "%d plants" % many, content.name_of(id))
 	for id: String in bag.gifts:
 		add_gift(id)
 	var stored := {}  # One pile for all that look the same.
@@ -485,7 +490,7 @@ func _tell(thing: Dictionary) -> void:
 		only = thing.id
 		_lay_out_pocket()
 		return
-	if game.together.away.on() and thing.kind in ["gift", "seed", "stored"]:
+	if game.together.away.on() and thing.kind in ["gift", "seed", "potted", "stored"]:
 		game.hud.say(Friends.say("satchel"), 4.0)
 		return
 	match thing.kind:
@@ -525,6 +530,8 @@ func _tell(thing: Dictionary) -> void:
 			game.cooking.eat(thing.id)
 		"gift":
 			game.hud.say(game.words.hints.give % game.crab_name(), 4.0)
+		"potted":
+			game.hud.say(game.words.space.potted % game.content.name_of(thing.id).to_lower(), 5.0)
 		"seed":
 			game.hud.say("%s Pull it up to plant it." % game.words.plants.get(thing.id, ""), 5.0)
 		_:

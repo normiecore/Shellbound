@@ -370,7 +370,7 @@ func _coach(dt: float) -> void:
 	if first and game.ideas_on and not game.shore:
 		if game.hud.cloth.open and idea.get("id", "") in ["make", "plant", "unpack"]:
 			step = "plant_open" if idea.id == "plant" else "make_open"
-		elif game.hands.busy() and game.hands.carrying.how in ["made", "seed", "stored"]:
+		elif game.hands.busy() and game.hands.carrying.how in ["made", "seed", "potted", "stored"]:
 			step = "carry"
 	if game.ideas_on and not sim.seen("helped") and not sim.seen("built") and not _making().is_empty():
 		step = "help"
