@@ -3,13 +3,15 @@ extends "res://tests/together_test.gd"
 ##   scripts/test.py touches
 
 
-var ears := preload("res://tests/hard_hostile_test.gd").Ears.new()  ## A mistake in the game's own code is a failure here.
+const Hostile := preload("res://tests/hard_hostile_test.gd")
+
+var ears := Hostile.Ears.new()  ## A mistake in the game's own code is a failure here.
 
 
 func _initialize() -> void:
 	OS.add_logger(ears)
 	await set_up(["ann", "ben", "cat"])
-	await play([arrive, lamp, chime, whistle, splash, rubbish, steam, animals, ashore, leaving])
+	await play([arrive, lamp, chime, whistle, splash, rubbish, steam, animals, ashore, leaving, friend_is_out])
 	check(ears.mistakes.is_empty(), "the code makes no mistakes: %s" % [ears.mistakes.slice(0, 3)])
 	finish("Touches test")
 
@@ -134,6 +136,14 @@ func rubbish() -> void:
 				phones[who].main.together.party._paces.clear()
 				phones[who].main.together._told("ann", what, {"u": value, "n": value, "c": value})
 				phones[who].main.together._told("nobody", what, {"n": value})
+	var luck := RandomNumberGenerator.new()
+	luck.seed = int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 5
+	for i in 400:
+		var what: String = ["touch", "look", "rang", "cooking"][i % 4]
+		for pair: Array in [["ann", "cat"], ["ben", "ann"]]:
+			phones[pair[0]].main.together.party._paces.clear()
+			phones[pair[0]].main.together._told(pair[1], what, Hostile.Junk.spoil({"u": bench, "n": 1, "c": true}, luck))
+	check(not Hostile.RUDE in phones.ann.main.hud.toast_text() + phones.ben.main.hud.toast_text(), "and none of it is shown")
 	check(str(phones.ann.sim.state.home) == before, "nothing that isn't on the list does anything")
 	check(touches("ben")._steam_for == 0.0, "a bench doesn't steam")
 	await wait(0.5)
@@ -153,7 +163,9 @@ func steam() -> void:
 	cooking.start(false)
 	await until(func() -> bool: return touches("ben")._steam_for > 0.0 and touches("cat")._steam_for > 0.0, "the pot steams on every phone")
 	phones.ben.main.view.turn += 0.8
+	Engine.time_scale = 0.4
 	await picture("ben", "steam")
+	Engine.time_scale = 4.0
 	await until(func() -> bool: return not cooking.busy(), "the pot is done")
 	await until(func() -> bool: return touches("ben")._steam_for == 0.0 and not touches("ben")._steam[0].visible, "and the steam goes")
 
@@ -210,3 +222,26 @@ func leaving() -> void:
 	var was: bool = phones.ann.sim.is_on(own)
 	phones.ann.main.uses.touch(own, Vector2.ZERO)
 	check(phones.ann.sim.is_on(own) != was, "alone at home a lamp is a lamp")
+
+
+## A copy of Ann's home, while she is out. Nobody else hears, and her lamps stay as she left them.
+func friend_is_out() -> void:
+	var main: Node = phones.ben.main
+	put("water_bowl")
+	var state := Visits.tidy_home(Party.unpack(Party.pack(Friends.for_friends(phones.ann.sim.state))), main.sim)
+	main.together.neighbours.copies[77] = {"state": state, "tide": [], "crabs": []}
+	main.together.neighbours.go({"uid": 77, "name": "n_fern", "slot": 1, "acts": [], "gifts": [], "n": 0})
+	await until(func() -> bool: return main.mode == main.Mode.VISITING and not main.together._turning, "Ben is at Ann's while she is out")
+	var said := wire.log.size()
+	var bowl := {}
+	for item: Dictionary in main.here_sim().state.home.items:
+		if item.id == "water_bowl":
+			bowl = item
+	var was := lit("ben", 3)
+	main.together.away._use(main.here_sim().by_uid(3))
+	check(main.hud.toast_text().contains("stays where it is"), "a lamp only has words: " + main.hud.toast_text())
+	await wait(1.0)
+	check(lit("ben", 3) == was, "and stays as it is")
+	main.together.away._use(bowl)
+	await until(func() -> bool: return main.person.action == "splash", "the water splashes")
+	check(wire.log.size() == said, "and nobody else is told")

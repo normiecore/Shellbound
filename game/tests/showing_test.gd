@@ -206,6 +206,12 @@ func ashore() -> void:
 	await until(func() -> bool: return ring("cat", "ben"), "the others go on without her")
 	await wait(0.5)
 	check(pills("ann").size() == had, "and she isn't asked")
+	if pictures != "":  # Nothing is shown down here, but the garden can have sand in it one day.
+		var ring_ := showing("ann")._draw_ring({"u": castle_uid, "c": false})
+		ring_.reparent(ann.shore, false)
+		ring_.position = ann.person.position + Vector3(0, 0.06, 0)
+		await picture("ann", "on_sand")
+		ring_.queue_free()
 	showing("ann").go("ben")
 	check(ann.shore != null and not ann.walker.is_walking(), "nor walked anywhere")
 	ann.ashore.go_up()

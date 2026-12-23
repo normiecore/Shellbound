@@ -15,6 +15,7 @@ const MONTHS := ["January", "February", "March", "April", "May", "June", "July",
 var _pointing := 0.0
 var _marks := {}  ## Who pointed ("me" is the player) to {u, c, left, ring}.
 var _told := {}  ## How often each thing here has been told about.
+var _told_at: Sim  ## Which home that was. Every home counts its things from one.
 var _next_check := 0.0
 
 
@@ -40,17 +41,25 @@ func about(thing: Dictionary) -> String:
 	var lines := [game.words.objects.get(thing.id, game.words.plants.get(thing.id, ""))] + story(thing)
 	lines = lines.filter(func(line: String) -> bool: return line != "")
 	var uid := int(thing.uid)
+	_forget_other_homes()
 	_told[uid] = int(_told.get(uid, -1)) + 1
 	return lines[_told[uid] % lines.size()] if not lines.is_empty() else ""
 
 
 ## The same, but only the first time, for things that have better answers than words.
 func tell_once(thing: Dictionary) -> void:
+	_forget_other_homes()
 	if thing.has("by"):
 		visit.tell_builders(thing)
 	elif not _told.has(int(thing.uid)) and not story(thing).is_empty():
 		_told[int(thing.uid)] = 0
 		game.hud.say(story(thing)[0], 4.5)
+
+
+func _forget_other_homes() -> void:
+	if _told_at != game.here_sim():
+		_told_at = game.here_sim()
+		_told.clear()
 
 
 # --- Stories ------------------------------------------------------------------------------------------------------
