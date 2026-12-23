@@ -6,11 +6,12 @@ extends Node
 ## He speaks when things are calm, briefly, never in a box, and never holds the game up. Touch him for another idea.
 
 const SPEED := 3.6
+const SMALL_NEWS := 18.0  ## Seconds nobody has said anything before small news from home.
 const LEDGE := 0.3  ## Height differences above this are jumped.
 const STAYS := 40.0  ## Seconds an idea keeps its place when something newer comes up.
 const LEADS_TO := {"berg": "ice", "tide_home": "tide", "pool_home": "pool"}  ## An idea at home, and the same one on the beach.
 const PASSING := ["ride", "wait", "rest", "show", "extra", "lift"]  ## Nothing is lost when these make way at once.
-const SKIPS := {"look": 14.0, "sky": 22.0, "wear": 26.0}  ## Nice to try, but nobody has to. He moves on after this many seconds.
+const SKIPS := {"look": 14.0, "sky": 22.0, "wear": 26.0, "choose": 60.0}  ## Nice to try, but nobody has to. He moves on after this many seconds.
 const LOOK_IN := [22.0, 34.0, 60.0]  ## Seconds without getting anywhere before he looks in on the player, each time. Then he lets them be.
 const LOOK_IN_SOON := 13.0  ## The first time, when it is a matter of finding something.
 const LONGER := 9.0  ## Seconds more each time after that. Somebody half watching the news doesn't want telling at every shell.
@@ -38,6 +39,7 @@ var _since := 0.0  ## Seconds this idea has been the one.
 var _told := 0
 var _said_once := {}
 var _queue: Array[String] = []  ## Small things to say as soon as it is calm, before any idea.
+var _small_news: Array[String] = []
 var news: Array[String] = []  ## What happened while the player was away, told first thing.
 var _talking := 0.0
 var _path: Array[Vector2i] = []
@@ -97,6 +99,7 @@ func step_off() -> void:
 ## A home has been opened or started again.
 func begin() -> void:
 	_queue.clear()
+	_small_news.clear()
 	_said_once.clear()
 	_pick = 0
 	idea = {}
@@ -196,7 +199,7 @@ func step(dt: float) -> void:
 	var doing: bool = game.hud.cloth.open or game.hands.busy() or game.travel.busy or game.chores.busy() or game.crabs.busy() or _quiet > 0.0 \
 			or game.mode in [game.Mode.MOVING, game.Mode.LOOKING] or game._whale_t >= 0.0 or game.person.action in ["water", "pick", "dig"]
 	_wanted = doing or not _queue.is_empty()
-	var busy: bool = doing or game.hud.toast_text() != "" or game.hud.is_open()
+	var busy: bool = doing or _worth_watching() or game.hud.toast_text() != "" or game.hud.is_open()
 	_calm = 0.0 if busy else _calm + dt
 	_hush = 0.0 if game.hud.toast_text() != "" else _hush + dt
 	_calling -= dt
@@ -209,7 +212,14 @@ func step(dt: float) -> void:
 	_talk(dt)
 	_coach(dt)
 	if SKIPS.has(idea.get("id", "")) and _since > SKIPS[idea.id] and not busy:
-		game.sim.mark_seen({"look": "turned", "sky": "sky", "wear": "dressed"}[idea.id])
+		game.sim.mark_seen({"look": "turned", "sky": "sky", "wear": "dressed", "choose": "hopes"}[idea.id])
+
+
+## Something out there is better than anything he has to say, so he watches it too: dolphins, a sky full of jellyfish,
+## lights in the caves, or the seal while someone sits by it.
+func _worth_watching() -> bool:
+	return game.tides.is_showing() or game.stories.is_showing() \
+			or game.chill.on_ice() and game.person.action == "floor" and game.walker.tile == Iceberg.BESIDE_SEAL
 
 
 func _key(of: Dictionary) -> String:
@@ -366,6 +376,17 @@ func later(text: String) -> void:
 	_queue.append(text)
 
 
+## The same for what can wait, such as small news from home. It comes once he has said what is worth doing and it has been
+## quiet for a while, so that coming back isn't one long talk.
+func sometime(text: String) -> void:
+	_small_news.append(text)
+
+
+## Nobody has said anything for a while, so small news would be welcome.
+func has_been_quiet() -> bool:
+	return _hush > SMALL_NEWS
+
+
 ## Walks through making and planting the first time, one step as each is reached.
 func _coach(dt: float) -> void:
 	var sim: Sim = game.sim
@@ -383,7 +404,7 @@ func _coach(dt: float) -> void:
 	if first and game.ideas_on and not game.shore:
 		if game.hud.cloth.open and idea.get("id", "") in ["make", "plant", "unpack"]:
 			step = "plant_open" if idea.id == "plant" else "make_open"
-		elif game.hands.busy() and game.hands.carrying.how in ["made", "seed", "stored"]:
+		elif game.hands.busy() and game.hands.carrying.how in ["made", "seed", "potted", "stored"]:
 			step = "carry"
 	if game.ideas_on and not sim.seen("helped") and not sim.seen("built") and not _making().is_empty():
 		step = "help"
@@ -402,7 +423,7 @@ func _talk(dt: float) -> void:
 	if game.sim.state.crab.name == "" and _calm >= 0.9 and game.mode == game.Mode.HOME and game.travel.untouched > 0.7:
 		game.ask_name(later.bind(game.words.nipper.named), game.words.nipper.met_unnamed)
 		return
-	if not game.ideas_on and _queue.is_empty():
+	if not game.ideas_on and _queue.is_empty() and _small_news.is_empty():
 		return
 	if game.sim.is_walking() and int(game.sim.state.crab.walks) == 0:
 		_first_ride(dt)
@@ -410,6 +431,9 @@ func _talk(dt: float) -> void:
 		return
 	if not _queue.is_empty():
 		say(_queue.pop_front())
+		return
+	if not _small_news.is_empty() and has_been_quiet() and not game.shore and game.travel.untouched > 1.2:
+		say(_small_news.pop_front())
 		return
 	if not game.ideas_on or idea.is_empty():
 		return
@@ -875,13 +899,13 @@ func _walk(dt: float) -> void:
 
 
 ## Out of the picture, to somewhere he can still see it from. `eye` is where the camera is.
-func stand_back(middle: Vector3, eye: Vector3) -> void:
+func stand_back(middle: Vector3, eye: Vector3, at_once := false) -> void:
 	var front := Vector2(eye.x - middle.x, eye.z - middle.z).normalized()
 	var best := _tile
 	var least := INF
-	for x in range(-5, 6):
-		for y in range(-5, 6):
-			var t: Vector2i = game.walker.tile + Vector2i(x, y)
+	for x in range(-2, 7):  # Anywhere at home: in a full garden there may be nothing free close by.
+		for y in range(-10, 7):
+			var t := Vector2i(x, y)
 			if not _open(t) or game.crabs.tiles().has(t):
 				continue
 			var off := Vector2(_middle(t).x - middle.x, _middle(t).z - middle.z)
@@ -890,7 +914,10 @@ func stand_back(middle: Vector3, eye: Vector3) -> void:
 				least = cost
 				best = t
 	life.up()
-	if best != _tile:
+	if at_once:
+		_path.clear()
+		_place(best)
+	elif best != _tile:
 		_path = game.walker.find_path(_tile, {best: true}, _busy_tiles())
 		if _path.is_empty():
 			_path = [best] as Array[Vector2i]
