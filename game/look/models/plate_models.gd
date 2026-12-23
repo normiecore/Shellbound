@@ -13,6 +13,7 @@ const BROKEN := Color(0.5, 0, 0)
 const GOLD := Color(1, 0, 0)
 
 static var _paint := {}
+static var _lamps := PackedVector4Array()
 static var _broken := {}
 
 
@@ -28,6 +29,8 @@ static func paint(id: String) -> ShaderMaterial:
 		if id in IDS:
 			m.set_shader_parameter("picture", load("res://look/tex/plates/%s.png" % id))
 		m.set_shader_parameter("brush", load("res://look/tex/glaze.png"))
+		if not _lamps.is_empty():
+			m.set_shader_parameter("lamps", _lamps)
 		_paint[id] = m
 	return _paint[id]
 
@@ -60,6 +63,7 @@ static func add_under(p: PackedVector3Array, c: PackedColorArray, i: PackedInt32
 
 
 static func light_up(lamps: PackedVector4Array) -> void:
+	_lamps = lamps
 	for m: ShaderMaterial in _paint.values():
 		m.set_shader_parameter("lamps", lamps)
 
