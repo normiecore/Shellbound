@@ -407,20 +407,8 @@ func _scatter(m: MeshKit, count: int, low: int, draw: Callable) -> void:
 			draw.call(at(t + _origin) + Vector3(m.rng.randf_range(-0.4, 0.4), 0, m.rng.randf_range(-0.4, 0.4)))
 
 
-func _dress_long_sand(m: MeshKit) -> void:
-	for p: Array in [[1, 4, 1.25], [14, 5, 1.4], [15, 9, 1.1], [0, 8, 1.2], [13, 3, 1.0]]:
-		_block(_tall, p[0], p[1], Scenery.palm, p[2])
-	for p: Array in [[14, 11, 1.3], [2, 10, 0.9], [15, 12, 1.0]]:
-		_block(m, p[0], p[1], Scenery.rock, p[2])
-	_keep_off([[13, 11]])
-	var grass := func(p: Vector3) -> void: m.tuft(p, 9, 0.6, Color("9fb069"), Color("ece2a4"), 0.04, 0.7)
-	_scatter(m, 60, 2, grass)
-	_scatter(m, 14, 1, func(p: Vector3) -> void: m.ball(p + Vector3(0, 0.03, 0), Vector3(0.09, 0.05, 0.07), m.vary(Color("f0b9a0")), 6, 4))
-	# A big pale log to look at the sea from.
-	for x in range(5, 8):
-		_blocked[Vector2i(x, 10)] = true
-	m.tube([at(Vector2i(5, 10)) + Vector3(-0.3, 0.25, 0), at(Vector2i(6, 10)) + Vector3(0, 0.32, 0.1), at(Vector2i(7, 10)) + Vector3(0.4, 0.22, -0.1)], [0.26, 0.30, 0.18], Color("d2c3a6"), 9, 9)
-	m.tube([at(Vector2i(6, 10)) + Vector3(0.3, 0.5, 0), at(Vector2i(6, 10)) + Vector3(0.7, 1.1, -0.3)], [0.1, 0.03], Color("c6b698"), 6, 3)
+func _dress_long_sand(_m: MeshKit) -> void:
+	pass  # All of it is in world/dress/long_sand.gd.
 
 
 func _dress_river_mouth(m: MeshKit) -> void:
