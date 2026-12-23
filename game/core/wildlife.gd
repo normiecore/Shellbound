@@ -98,13 +98,19 @@ static func befriend(sim: Sim, id: String, now: float) -> bool:
 	return true
 
 
+## Where its meet, lines and gentle are. One that sleeps at some hours can have others under "out", for when it is up.
+static func words_for(id: String, light: String) -> Dictionary:
+	var a: Dictionary = all()[id]
+	return a.out if a.has("out") and light != "" and light not in a.get("asleep", []) else a
+
+
 ## What is said on touching it: the words for the first time, then each of the others in turn.
-static func line(sim: Sim, id: String) -> String:
+static func line(sim: Sim, id: String, light := "") -> String:
 	var w := of(sim)
 	var n := int(w.lines.get(id, -1)) + 1
 	w.lines[id] = n
 	sim.dirty = true
-	var a: Dictionary = all()[id]
+	var a := words_for(id, light)
 	return a.meet if n == 0 else a.lines[(n - 1) % a.lines.size()]
 
 
