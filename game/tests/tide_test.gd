@@ -30,7 +30,7 @@ func _initialize() -> void:
 	sim.state.visit.number = 4
 	main.nipper._visit = 4
 	main.crabs.step(0.0)
-	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["every_beach", "finds", "sights", "visitors", "page"]:
+	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["every_beach", "finds", "sights", "visitors", "reply", "page"]:
 		await call(part)
 	for f in failures:
 		printerr("FAILED: " + f)
@@ -39,12 +39,11 @@ func _initialize() -> void:
 
 
 func brings(id: String) -> void:
+	sim.state.created_utc = minf(float(sim.state.created_utc), main.clock.now() - 60.0 * 86400.0)  # Some only come to a home that has been lived in.
 	sim.state.tides.merge({"now": id, "drawn_utc": main.clock.now() + randf(), "done": false}, true)
 	var when: String = Tides.all()[id].get("when", "")
 	main.light_override = "night" if when == "night" else "day"
 	sim.by_night = when == "night"
-	if id == Visits.HALF:  # Only for a home that has been lived in.
-		sim.state.created_utc = sim.state.last_seen_utc - 30.0 * 86400.0
 	main.tides.begin()
 
 
@@ -54,7 +53,7 @@ func hold_light(id: String) -> void:
 
 
 func chosen(kind: String) -> Array:
-	return Tides.all().keys().filter(func(id: String) -> bool: return Tides.kind_of(id) == kind and (not OS.has_environment("ID") or id in OS.get_environment("ID").split(",")))
+	return Tides.all().keys().filter(func(id: String) -> bool: return Tides.kind_of(id) == kind and (not OS.has_environment("ID") or id in OS.get_environment("ID").split(",")) and sim.content.objects.has(Tides.all()[id].get("thing", "table")))
 
 
 func every_beach() -> void:
@@ -157,6 +156,27 @@ func visitors() -> void:
 			await wait(0.5)
 			check(not is_instance_valid(main.tides._butterflies), "and are gone by dark")
 			main.light_override = "day"
+
+
+## A letter can be answered from where it was found, and P. has read it by the next one.
+func reply() -> void:
+	for letter in [2, 3]:
+		await home_again()
+		sim.state.tides.letters = letter
+		brings("bottle")
+		await land_at("long_sand")
+		main.walker.enter(near_to(main.tides.tile()), main.shore.at, main.shore.can_walk)
+		await touch_point(func() -> Vector3: return main.tides._find.global_position + Vector3(0, 0.18, 0))
+		await until(func() -> bool: return main.hud.is_open(), "letter %d is read" % letter, 25.0)
+		if letter == 2:
+			await read_on("Mine's called %s" % main.crab_name())
+			check(Tides.answer_to(sim, 2).size() == 2, "a note goes back")
+			await wait(0.5)
+			check(main.hud.toast_text() in Sayings.all().reply, "and is thrown into the sea")
+		else:
+			await read_on()
+	check(not main.hud.is_open() and int(sim.state.tides.letters) == 4, "the next letter needs no answer")
+	await home_again()
 
 
 func page() -> void:

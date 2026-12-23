@@ -20,6 +20,7 @@ class Pretend extends Node:
 	var mine := {}  ## What this phone believes is in iCloud.
 	var unsent := {}
 	var asked := []
+	var file := ""  ## What was last sent to the Files app.
 	var _later := []
 
 	func ask(what: String, with := {}) -> bool:
@@ -32,6 +33,11 @@ class Pretend extends Node:
 			"forget":
 				mine.erase(with.key)
 				unsent[with.key] = null
+			"share":
+				file = FileAccess.get_file_as_string(with.image) if with.has("image") else ""
+				_later.append({"e": "shared", "done": true, "to": "files"})
+			"open_file":
+				_later.append({"e": "file", "chosen": true, "found": true, "text": file})
 			"all_kept":
 				_later.append({"e": "all_kept", "ok": true, "all": mine.duplicate()})
 		sync()
@@ -347,6 +353,48 @@ func phones() -> void:
 	await _wait(3.0)
 	check(not two.hud.is_open(), "and asks nothing when both homes are the same")
 	await _close(two)
+	await files()
+
+
+## The game is taken off a phone with no iCloud. A file saved first brings the home back.
+func files() -> void:
+	cloud.clear()
+	_file("three", SaveFile.encode(SaveFile.decode(before)))
+	var three := await _open("three")
+	three.sim.state.crab.name = "Pebble"
+	three.sim.state.bag.materials.stone = 55
+	three.sim.dirty = true
+	three.open_testing()
+	await _press(three, "Save home to Files")
+	await _picture("filed")
+	await _press(three, "Check the file")
+	await _picture("file opens")
+	check(_buttons(three).any(func(b: Button) -> bool: return b.text == "Open it"), "a home saved to Files can be read back before anything is deleted")
+	await _press(three, "Back")
+	var file: String = three.backup.apple.file
+	three.backup.apple.file = "not a home"
+	await _press(three, "Open home from Files")
+	check(not _buttons(three).any(func(b: Button) -> bool: return b.text == "Open it"), "another kind of file is refused")
+	three.backup.apple.file = file.left(file.length() / 2)
+	three.backup.open_from_files()
+	await _wait(0.2)
+	check(not _buttons(three).any(func(b: Button) -> bool: return b.text == "Open it"), "and so is half a home")
+	three.backup.apple.happened.emit({"e": "file", "chosen": false, "found": false, "text": ""})
+	check(int(three.sim.state.bag.materials.stone) == 55, "and the home here is untouched")
+	# Twelve homes put by, the older ones under names with more digits in them.
+	for i in 12:
+		three.backup._put_by({"writer": "1234567890" if i < 6 else "abcdefabcd", "at": 1798000000 + i, "came_from": []})
+	var kept := Array(DirAccess.get_files_at(three.backup._spare_folder()))
+	check(kept.size() == Backup.SPARES and not kept.any(func(f: String) -> bool: return f.begins_with("1798000000_") or f.begins_with("1798000001_")),
+			"when there are too many homes put by, the oldest go")
+	await _close(three)
+	var four := await _open("four")  # As after a new install: nothing here, nothing in iCloud.
+	four.backup.apple.file = file
+	four.open_testing()
+	await _press(four, "Open home from Files")
+	await _press(four, "Open it")
+	check(four.sim.state.crab.name == "Pebble" and int(four.sim.state.bag.materials.stone) == 55, "the file brings the home back on an empty phone")
+	await _close(four)
 
 
 func _file(phone: String, text: String) -> void:

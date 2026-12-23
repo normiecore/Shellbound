@@ -44,7 +44,9 @@ var keeper := Keeper.new(self)
 var postcards := Postcards.new(self)
 var gauge := Gauge.new(self)
 var tides := Tideline.new(self)
+var islanders := Islanders.new(self)
 var together := Together.new(self)
+var weather := Weather.new(self)
 
 var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
 var ideas_on := true  ## Nipper's ideas and the line at the top.
@@ -102,7 +104,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, furniture, chill, crabs, stories, backup, keeper, postcards, gauge, tides, together]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, furniture, chill, crabs, stories, backup, keeper, postcards, gauge, tides, islanders, together]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
@@ -124,6 +126,7 @@ func _build() -> void:
 	_whale.visible = false
 	look.set_far(_whale)
 	add_child(_whale)
+	add_child(weather)
 	person.build(look)
 	person.scale = Vector3.ONE * 0.95
 	walker.eye = func() -> Vector3: return person.get_parent().to_local(view.global_position)
@@ -181,6 +184,8 @@ func _start(begin_again := false) -> void:
 	nipper.begin()
 	stories.begin()
 	tides.begin()
+	weather.begin()
+	islanders.begin()
 	if sim.seen("water") and not sim.seen("nipper"):
 		_meet_nipper()
 	cover.lift()
@@ -395,6 +400,7 @@ func _process(dt: float) -> void:
 	if sim.dirty and _save_in <= 0.0:
 		save()
 	together.step(dt)
+	weather.step(dt)
 	if together.away.on():
 		together.away.step(dt)
 		return
@@ -412,6 +418,7 @@ func _process(dt: float) -> void:
 	crabs.step(dt)
 	stories.step(dt)
 	tides.step(dt)
+	islanders.step(dt)
 	nipper.step(dt)
 	postcards.step(dt)
 	var hour := shown_hour(dt)
@@ -524,11 +531,13 @@ func _come_back(now: float) -> void:
 	_start_close(changed)
 	stories.begin()
 	tides.begin()
+	islanders.begin()
 	_approach = 0.0  # It has long walked in, and may even have gone on from there.
 	var pose := crab_pose()
 	crab.jump_to(pose[0], pose[1])
 	set_mode(Mode.HOME)
 	view.cut()
+	weather.begin()
 
 
 func crab_pose() -> Array:
@@ -676,6 +685,7 @@ func set_mode(to: Mode) -> void:
 	elif to not in [mode, Mode.MOVING]:
 		view.recentre()
 	mode = to
+	island.seen_from(shore.place if to == Mode.SHORE and shore else "")
 	travel.touched()
 	hud.show_dial(to not in [Mode.WAKING, Mode.NAMING, Mode.LOADING, Mode.VISITING])
 	hud.show_satchel(to in [Mode.HOME, Mode.SHORE, Mode.VISITING] or (to == Mode.PROW and not sim.state.bag.gifts.is_empty()))
@@ -703,7 +713,7 @@ func here_home() -> Home:
 
 func open_at_home(tile: Vector2i) -> bool:
 	var at := here_sim()
-	if at.terrace_of(tile) == "" or together.is_building_on(tile):
+	if at.terrace_of(tile) == "" or together.is_building_on(tile) or islanders.is_sitting_at(tile) and at == sim:
 		return false
 	var item := at.item_at(tile)
 	return (item.is_empty() or item.id == "flat_stone" and not here_home().is_basking_on(int(item.uid)) or at.goes_under(item, tile)) and at.plant_at(tile).is_empty()
@@ -928,7 +938,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		if thing.has("stage") and sim.can_care(thing):  # Whoever touches a seedling wants it watered, too.
 			chores.tend(thing, "water")
 		return
-	if tides.tap_home(at):
+	if tides.tap_home(at) or islanders.tap_home(at):
 		return
 	if together.neighbours.tap_far(at):
 		return
@@ -965,11 +975,11 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	# Moths sleep on the lantern and frogs sit in the bowl, and it is mostly the lantern or the bowl that is wanted.
 	for id: String in home.animals:
 		if screen_gap(home.animal_middle(id), at) < minf(REACH * 0.75, hands.gap_to_thing - 12.0):
-			hud.say(words.creatures_home[id][sim.creature_step(id)])
+			hud.say(Sayings.turn(sim, "touch " + id, words.creatures_home[id][sim.creature_step(id)]))
 			sound.play("chirp")
 			return
 	if home.bartle and screen_gap(home.bartle.global_position + Vector3(0, 0.7, 0), at) < REACH:
-		ashore.talk_to_bartle(words.bartle_home)
+		islanders.talk("bartle", "home")
 		return
 	if tile != null and content.is_ground(thing.get("id", "")) and ObjectModels.is_seat(thing.id) and open_at_home(tile):
 		uses.sit(thing, Callable(), tile)
@@ -1297,7 +1307,8 @@ func give(id: String) -> void:
 	sound.play("crab")
 	var gift: String = content.plants.get(id, {}).get("gift", "something")
 	var lines := ["%s tucks the %s behind one eye.", "%s eats the %s slowly, looking at you the whole time.", "%s holds the %s up to the light, then puts it somewhere safe."]
-	hud.say(lines[int(sim.state.crab.gifts) % 3] % [sentence_name(), gift], 4.5)
+	lines += Sayings.all().gift
+	hud.say(lines[int(sim.state.crab.gifts) % lines.size()] % [sentence_name(), gift], 4.5)
 
 
 func give_dish(dish: String) -> void:
@@ -1332,7 +1343,7 @@ func _on_happened(kind: String, id: String) -> void:
 			if not travel.seated:
 				hud.say("%s is off to %s." % [sentence_name(), content.place_in(id)], 5.0)
 		"arrived":
-			hud.say(words.arrive.get(id, content.name_of(id)), 5.0)
+			hud.say(Sayings.next(sim, "arrive " + id, words.arrive.get(id, content.name_of(id))), 5.0)
 			sound.play("arrive")
 			travel.arrived()
 		"terrace":
@@ -1492,6 +1503,10 @@ func _on_settings(what: String) -> void:
 				open_settings(), Privacy.pieces(backup.can()) if what == "privacy" else [])
 		"testing":
 			open_testing()
+		"to_files":
+			backup.save_to_files()
+		"from_files":
+			backup.open_from_files()
 		"runs":
 			gauge.open_page(open_testing)
 		"back":

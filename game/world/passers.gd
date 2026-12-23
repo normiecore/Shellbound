@@ -1,0 +1,47 @@
+class_name Passers
+extends RefCounted
+## Everybody on a beach who is not always there: whoever is passing, and in Washing Cove the people who have come home and
+## the windows they have lit. Who it is today is in core/folk.gd. Shore calls these when it puts out who is there.
+
+## Where a visitor stands on each beach, and which way they face.
+const SPOT := {"long_sand": [Vector2i(7, 10), 0.5], "river_mouth": [Vector2i(3, 9), 0.3], "grass_shoulder": [Vector2i(7, 10), -0.2], "sounding_caves": [Vector2i(9, 11), 0.4]}
+## In Washing Cove everybody has a place of their own.
+const HOME := {"baker": [Vector2i(3, 7), 0.4], "choir_low": [Vector2i(4, 10), 0.5], "choir_high": [Vector2i(5, 10), 0.1], "gardener": [Vector2i(11, 7), -0.4],
+	"postie": [Vector2i(9, 12), -0.2], "boat_child": [Vector2i(10, 12), 0.2], "bartle": [Vector2i(12, 9), -0.8]}
+const HOUSES := [[Vector2i(2, 5), 0.35], [Vector2i(13, 6), -0.45], [Vector2i(14, 2), -0.3], [Vector2i(1, 1), 0.3]]  ## As Shore puts them down. The panes are where CoveModels.hut has them.
+
+
+static func life(s: Shore, sim: Sim) -> void:
+	for who: String in s.stands:  # Whoever was here before this was called again.
+		if is_instance_valid(s.people.get(who)):
+			s.people[who].queue_free()
+		s.people.erase(who)
+	s.stands.clear()
+	for who: String in Folk.guests_at(sim, s.place):
+		var at: Array = HOME[who] if s.place == "washing_cove" else SPOT.get(s.place, [])
+		if at.is_empty() or s.people.has(who):
+			continue
+		var p := FolkModels.make(s._look, who)
+		s.add_child(p)
+		s.stands[who] = at[0]
+		s.people[who] = p
+		p.position = s.at(at[0])
+		p.rotation.y = at[1]
+	if s.place == "washing_cove":
+		_windows(s, sim)
+
+
+static func _windows(s: Shore, sim: Sim) -> void:
+	if s.extras.has("windows"):
+		s.extras.windows.queue_free()
+		s.extras.erase("windows")
+	var lit := Folk.windows(sim)
+	if lit.is_empty():
+		return
+	var m := MeshKit.new(93)
+	m.glow = 1.0
+	for i: int in lit:
+		m.xf = Transform3D(Basis(Vector3.UP, HOUSES[i][1]), s.at(HOUSES[i][0]))
+		for z: float in [1.18, -1.18]:
+			m.box(Vector3(-0.58, 1.10, z), Vector3(0.485, 0.485, 0.05), Color("ffd98a"), Vector3.ZERO, 0.0)
+	s.extras.windows = s._look.put(m, s)
