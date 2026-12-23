@@ -217,6 +217,8 @@ func moved() -> bool:
 func follow(dt: float, base_yaw: float, focus: Vector3) -> void:
 	if _fades(dt):
 		return
+	if not _fresh and focus.distance_to(_focus) > 60.0:  # The crab came a long way while the phone was away.
+		_fresh = true
 	var to := want()
 	if _fresh:
 		_now = to.duplicate()

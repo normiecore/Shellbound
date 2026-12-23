@@ -334,6 +334,11 @@ func _tell(got: Dictionary) -> void:
 		lines.append(letters[int(got.letter) % letters.size()])
 	var first_ever: bool = Tides.met(game.sim).size() == 1 and got.first
 	if got.first or got.has("letter"):
+		var here: int = game.homes
+		while here == game.homes and (game.hud.is_open() or game.hud.cloth.open):  # Opened while they bent down for it.
+			await get_tree().process_frame
+		if here != game.homes:
+			return
 		game.hud.open_talk(Tides.all()[got.id].name, lines, func() -> void:
 			game.hud.close()
 			if got.has("garment") or got.has("keepsake") or got.has("letter"):
