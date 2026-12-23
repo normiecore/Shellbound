@@ -30,7 +30,7 @@ func _init(main: Node) -> void:
 
 ## Whether a touch belongs to the satchel. Call before anything else looks at it.
 func takes(event: InputEvent) -> bool:
-	if game.hud.is_open():
+	if game.hud.is_open() or game.mode == game.Mode.SHORE and game.crabs.busy():
 		return false
 	if game.hud.cloth.open or _touching:
 		_touch(event)

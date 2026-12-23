@@ -310,8 +310,8 @@ func pop(uid: int, strength := 0.16, bright := true) -> void:
 ## A new movement for a thing, in place of any it is still making.
 func move(uid: int) -> Tween:
 	_batch.disturb(uid)
-	if falling.has(uid):  # Whatever else is asked of it, it lands.
-		return things[uid].create_tween()
+	if falling.has(uid) and _tweens.has(uid):
+		_tweens[uid].custom_step(1.0)  # It lands first, or what was to happen then never would.
 	if _tweens.has(uid):
 		_tweens[uid].kill()
 		for part: Node in things[uid].get_children():

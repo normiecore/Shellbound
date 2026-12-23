@@ -53,6 +53,7 @@ var _time := 0.0
 var _tick_in := 0.0
 var _save_in := 0.0
 var _leaving := false  ## One home is being changed for another.
+var homes := 0  ## Goes up each time that happens, so that what was being done in the last one knows to stop.
 var _touch_from := Vector2.ZERO
 var _touch_for := 0.0  ## Seconds the finger has been down. One slow frame counts for little, or a stutter would swallow the tap.
 var _touches := {}
@@ -236,7 +237,7 @@ func _build_home() -> void:
 ## Someone whose home was begun before Nipper came. He turns up once, with anything that home never had.
 func _meet_nipper() -> void:
 	await get_tree().create_timer(2.6).timeout
-	while mode != Mode.HOME or hud.is_open() or hud.cloth.open or hands.busy():  # He waits until they are done.
+	while not sim.seen("nipper") and (mode != Mode.HOME or hud.is_open() or hud.cloth.open or hands.busy()):  # He waits until they are done.
 		await get_tree().create_timer(1.0).timeout
 	if sim.seen("nipper"):
 		return
@@ -269,6 +270,7 @@ func _wake_up() -> void:
 	person.action = "lie"
 	person.position.y += ObjectModels.SEATS.rug[0].y
 	view.shot = "wake"
+	view.recentre()
 	view.cut()
 	travel.touched()
 	hud.show_satchel(false)
@@ -850,6 +852,9 @@ func _tap(at: Vector2) -> void:
 		return
 	if _time - _words_until < 0.6:  # One touch too many at the end of a talk must not send you anywhere.
 		return
+	if mode == Mode.SHORE and crabs.busy():  # Whatever is touched, somebody coming out is seen first.
+		crabs.tap_ashore(at)
+		return
 	if mode != Mode.WAKING and hud.dial_has(at):
 		turn_light()
 		return
@@ -1113,7 +1118,10 @@ func _water(plant: Dictionary) -> void:
 	person.action = "water"
 	sound.play("water")
 	drip(home.things[int(plant.uid)].global_position)
+	var here := homes
 	await get_tree().create_timer(1.1).timeout
+	if here != homes:
+		return
 	if person.action == "water":
 		person.action = ""
 	if sim.care(plant, clock.now()):
@@ -1130,8 +1138,12 @@ func drip(to: Vector3) -> void:
 
 func _pick(plant: Dictionary) -> void:
 	person.action = "pick"
+	var here := homes
 	await get_tree().create_timer(0.5).timeout
-	person.action = ""
+	if here != homes:
+		return
+	if person.action == "pick":
+		person.action = ""
 	var got := sim.pick(plant, clock.now())
 	if got.is_empty():
 		return
@@ -1357,16 +1369,20 @@ func _animate_whale(dt: float) -> void:
 	_whale.visible = not _whale_hidden
 	crab.look_at_point(_whale.position, 1.0)
 	# Let the shadow cross the garden first, then look up.
-	if not _whale_hidden and _whale_t > 11.0 and _whale_t < 27.0 and mode in [Mode.HOME, Mode.LOOKING] and view.shot != "whale" and not hands.busy() and not postcards.is_open():
+	if not _whale_hidden and _whale_t > 11.0 and _whale_t < 27.0 and mode in [Mode.HOME, Mode.LOOKING] and view.shot != "whale" and not hands.busy() and not hud.is_open() and not postcards.is_open():
 		hud.close()
 		view.shot = "whale"
 		hud.show_satchel(false)
 	elif _whale_t >= 27.0 and view.shot == "whale":
 		set_mode(mode)
 	if u >= 1.0:
-		_whale_t = -1.0
-		_whale.visible = false
-		look.set_whale_shadow(Vector2.ZERO, 0.0, 0.0)
+		_end_whale()
+
+
+func _end_whale() -> void:
+	_whale_t = -1.0
+	_whale.visible = false
+	look.set_whale_shadow(Vector2.ZERO, 0.0, 0.0)
 
 
 func _animate_drops(dt: float) -> void:
@@ -1495,14 +1511,18 @@ func start_again() -> void:
 ## is saved on the way out, or it would be written over the one about to be opened.
 func swap_home(skipped: float, begin_again := false) -> void:
 	_leaving = true
+	homes += 1
 	var kept := together.neighbours.left()
 	together.stop()
 	hud.close()
+	hud.hush()
 	hands.cancel()
 	crabs.cancel()
+	cooking.stop()
 	travel.leave()
 	ashore.leave_now()
 	person.action = ""
+	_end_whale()
 	clock.skipped = skipped
 	light_override = ""
 	mode = Mode.LOADING

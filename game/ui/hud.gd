@@ -346,6 +346,7 @@ func add_over(page: Control) -> void:
 func close() -> void:
 	cloth.open = false
 	if _sheet:
+		_sheet.hide()  # It is there until the end of the frame, and a second touch must not find it.
 		_sheet.queue_free()
 		_sheet = null
 	_catch.visible = false
