@@ -36,7 +36,6 @@ var _from_turn := PackedVector3Array()  ## Where the last change of pose began.
 var _from_shift := PackedVector3Array()
 var _from_size := PackedVector3Array()
 static var _codes := {}
-static var _made := {}  ## Finished skins, by name.
 
 
 static func code(id_: String) -> GDScript:
@@ -50,24 +49,27 @@ static func kinds(id_: String) -> Array:
 	return code(id_).KINDS
 
 
-static func make(look: Look, id_: String, kind_ := 0) -> Animal:
+## `fresh` draws it anew instead of taking the stored one.
+static func make(look: Look, id_: String, kind_ := 0, fresh := false) -> Animal:
 	var a := Animal.new(hash(id_) % 1000)
 	a.id = id_
 	a._code = code(id_)
 	a.kind = clampi(kind_, 0, a._code.KINDS.size() - 1)
 	a.about = a._code.ABOUT
 	a.name = id_
-	a._code.build(a, a.kind)
+	var reach: float = a.about.get("reach", 0.5)
+	var stored := {} if fresh else Skins.of(id_)
+	if a.kind < stored.get("kinds", []).size():
+		for each: Array in stored.shapes[stored.kinds[a.kind].shape].joints:
+			if each[0] != "all":
+				a.joint_at(each[0], each[1], each[2])
+		a.material_override = look.joined
+		a.put_on(Skins.mesh(id_, a.kind), reach)
+	else:
+		a._code.build(a, a.kind)
+		a.done(look, reach)
 	a.clock = randf() * 50.0
 	a._blink = randf_range(1.0, 4.0)
-	var reach: float = a.about.get("reach", 0.5)
-	var called := "%s:%d" % [id_, a.kind]
-	if _made.has(called):  # Two of a kind share one skin.
-		a.material_override = look.joined
-		a.put_on(_made[called], reach)
-	else:
-		a.done(look, reach)
-		_made[called] = a.mesh
 	a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if a.about.get("shadow", false) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for list: PackedVector3Array in [a._to_turn, a._to_shift, a._to_size, a._at_turn, a._at_shift, a._at_size, a._from_turn, a._from_shift, a._from_size]:
 		list.resize(a._parent.size())

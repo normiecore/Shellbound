@@ -39,6 +39,11 @@ func joint(called: String, hinge := Vector3.ZERO, from := "") -> int:
 	return names[called]
 
 
+## The same for a finished creature, which has nothing more to draw. `from` is the number of the joint it hangs from.
+func joint_at(called: String, hinge: Vector3, from: int) -> void:
+	super.joint(called, hinge, names.keys()[from] if from >= 0 else "")
+
+
 ## Goes back to an earlier joint: what is drawn after this hangs from it.
 func on(called: String) -> void:
 	_from_here(_only(names[called]))
@@ -208,10 +213,22 @@ func box_now() -> AABB:
 
 
 func _join() -> ArrayMesh:
+	return mesh_of(arrays())
+
+
+static func mesh_of(from: Array) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	if not from.is_empty():
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, from)
+	return out
+
+
+## Everything drawn so far, in the order that Mesh.ARRAY_ gives.
+func arrays() -> Array:
 	var all := []
 	if not kit.points.is_empty():
-		var arrays := kit.mesh().surface_get_arrays(0)
-		all.append([arrays, _runs if arrays[Mesh.ARRAY_VERTEX].size() == kit.points.size() else _nearest(arrays[Mesh.ARRAY_VERTEX]), Transform3D.IDENTITY])
+		var drawn := kit.mesh().surface_get_arrays(0)
+		all.append([drawn, _runs if drawn[Mesh.ARRAY_VERTEX].size() == kit.points.size() else _nearest(drawn[Mesh.ARRAY_VERTEX]), Transform3D.IDENTITY])
 	for piece: Array in _pieces:
 		all.append([piece[0], [[0, piece[1]]], piece[2]])
 	var points := PackedVector3Array()
@@ -248,20 +265,18 @@ func _join() -> ArrayMesh:
 				var on_: Vector2 = hangs[k] if k < hangs.size() else Vector2.ZERO
 				who.append(int(on_.x))
 				shares.append(on_.y)
-	var out := ArrayMesh.new()
 	if points.is_empty():
-		return out
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = points
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_COLOR] = colors
-	arrays[Mesh.ARRAY_TEX_UV] = marks
-	arrays[Mesh.ARRAY_TEX_UV2] = extras
-	arrays[Mesh.ARRAY_BONES] = who
-	arrays[Mesh.ARRAY_WEIGHTS] = shares
-	arrays[Mesh.ARRAY_INDEX] = indices
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		return []
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX] = points
+	out[Mesh.ARRAY_NORMAL] = normals
+	out[Mesh.ARRAY_COLOR] = colors
+	out[Mesh.ARRAY_TEX_UV] = marks
+	out[Mesh.ARRAY_TEX_UV2] = extras
+	out[Mesh.ARRAY_BONES] = who
+	out[Mesh.ARRAY_WEIGHTS] = shares
+	out[Mesh.ARRAY_INDEX] = indices
 	return out
 
 

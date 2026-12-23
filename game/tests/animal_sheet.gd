@@ -1,7 +1,8 @@
 extends SceneTree
 ## Draws animals on one sheet, for looking at. Quick, because the rest of the game isn't loaded. In the iPhone's own renderer:
 ## VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path game --rendering-driver vulkan --rendering-method mobile
-##   --resolution 64x64 -s res://tests/animal_sheet.gd -- OUT.png [hour=12] [cell=300] [cols=5] [zoom=1.0] [ground=sand|grass|water|none] WHAT...
+##   --resolution 64x64 -s res://tests/animal_sheet.gd -- OUT.png [hour=12] [cell=300] [cols=5] [zoom=1.0] [ground=sand|grass|water|none]
+##   [stored=yes, for the finished ones with soft light in look/skins] WHAT...
 ## WHAT is one picture each: id, or id:kind, then any of
 ##   @act or @act=1.5   what it is doing and for how many seconds (@go=2.0 also moves its feet)
 ##   /side /front /back /top /low /far or /30 (degrees round from the front), three-quarter view if left out
@@ -11,7 +12,7 @@ extends SceneTree
 func _initialize() -> void:
 	var args := Array(OS.get_cmdline_user_args())
 	var out: String = args.pop_front()
-	var opt: Dictionary = {"hour": "12", "cell": "300", "cols": "5", "zoom": "1.0", "ground": "sand"}
+	var opt: Dictionary = {"hour": "12", "cell": "300", "cols": "5", "zoom": "1.0", "ground": "sand", "stored": "no"}
 	var cells := []
 	for arg: String in args:
 		if "=" in arg and "@" not in arg:
@@ -74,7 +75,7 @@ func _initialize() -> void:
 	RenderingServer.global_shader_parameter_set("g_fog", Vector2(900, 0.0))
 	for i in cells.size():
 		var c: Array = cells[i]
-		var a := Animal.make(look, c[0], c[1])
+		var a := Animal.make(look, c[0], c[1], opt.stored != "yes")
 		a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		stand.add_child(a)
 		var act: String = c[2].get_slice("=", 0)
