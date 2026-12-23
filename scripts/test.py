@@ -4,6 +4,7 @@
     scripts/test.py                 everything, as the checks on GitHub do (about a minute on four cores)
     scripts/test.py play tide       only the tests with these in their names
     scripts/test.py --failed        only what failed last time
+    scripts/test.py --part 2/3      the second third of them, for three machines that share the work
     scripts/test.py --soak 4        every played test with four other seeds, each at another time of day
     SEED=12 AT=22:00 scripts/test.py play      one of those again, exactly as it went
 
@@ -33,7 +34,8 @@ LOGS = ROOT / "build/tests"
 RATE = 160  # Frames a second. core/clock.gd counts by the same number.
 LIMIT = 300  # Seconds before a test counts as stuck.
 DAY = "2026-12-23"
-LONG = ["play_test", "rules_test", "together_test", "fit", "month_test", "visits_play_test"]  # Begun first, so none is left over at the end.
+LONG = ["long_test", "hard_host_test", "hard_clash_test", "hard_offline_test", "hard_wire_test", "play_test", "rules_test", "fit", "together_test", "sewing_test", "settle_test",
+        "faults_smallcrabs_test", "tide_test", "month_test", "visits_play_test", "music_test", "portrait_test", "showing_test"]  # Begun first, so none is left over at the end.
 HOURS = ["06:30", "13:00", "18:30", "23:00"]
 
 
@@ -101,6 +103,7 @@ def main() -> int:
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ask.add_argument("words", nargs="*", help="play only tests with one of these in their names")
     ask.add_argument("--failed", action="store_true", help="only what failed last time")
+    ask.add_argument("--part", metavar="I/N", help="play only every Nth test, beginning with the Ith")
     ask.add_argument("--soak", type=int, metavar="N", default=0, help="play each played test with N other seeds")
     ask.add_argument("--from", type=int, default=100, dest="first", help="the first seed of a soak")
     ask.add_argument("--jobs", type=int, default=os.cpu_count() or 2, help="how many at once (one for each core)")
@@ -118,6 +121,9 @@ def main() -> int:
         tests = [(name, TESTS / script, with_) for name, script, with_ in again]
     if a.words:
         tests = [t for t in tests if any(w.removesuffix(".gd") in t[0] for w in a.words)]
+    if a.part:
+        one, of = map(int, a.part.split("/"))
+        tests = tests[one - 1::of]
     if not tests:
         print("No test is called that. There are: " + ", ".join(sorted({t[0] for t in find()})) if not a.failed else "Nothing failed last time.")
         return 0 if a.failed else 2

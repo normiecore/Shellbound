@@ -183,3 +183,10 @@ func put_away(hours := 0.0) -> void:
 	main.notification(MainLoop.NOTIFICATION_APPLICATION_FOCUS_IN)
 	main.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
 	await process_frame
+
+
+## With four rooms in use, a fifth house is one that is only looked into: somebody goes in, and the garden stays.
+func use_up_the_rooms() -> void:
+	for i in range(1, Rooms.MOST + 1):
+		sim.state.bag.stored_items.append({"id": "hut", "from_place": "long_sand", "skin": null, "room": i})
+		sim.state.rooms[str(i)] = {"items": [], "plants": [], "terraces": ["room_hut"], "next_uid": 1, "style": 0}

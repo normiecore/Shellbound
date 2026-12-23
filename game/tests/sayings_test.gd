@@ -2,7 +2,7 @@ extends SceneTree
 ## The lines heard most often: every version fits its blanks, and none comes back before the others have been said.
 ## godot --headless --path game -s res://tests/sayings_test.gd
 
-const BLANKS := {"left": "two minutes or so", "thing": "taro", "when": "tomorrow", "place": "Long Sand", "crab": "Biscuit", "made": "bench", "planted": "taro"}
+const BLANKS := {"left": "two minutes or so", "thing": "taro", "when": "tomorrow", "place": "Long Sand", "crab": "Biscuit", "made": "bench", "planted": "taro", "some_made": "a bench", "some_planted": "some taro"}
 
 var failures := 0
 

@@ -167,6 +167,7 @@ var pickup_nodes: Array[Node3D] = []
 var berg: Iceberg  ## Run aground at the left end, while it is here.
 var _look: Look
 var _blocked := {}
+var _cut_off := {}  ## Ground with no way to it on foot, such as a ledge behind trees.
 var _lamp_glow: MeshInstance3D
 var _tall: MeshKit  ## Trees and houses, which sink out of the way when they are in front of the player.
 var _trees: MeshInstance3D
@@ -231,6 +232,8 @@ func set_far(far: bool) -> void:
 func can_walk(tile: Vector2i) -> bool:
 	if berg and Iceberg.has(tile):
 		return Iceberg.can_walk(tile)
+	if _cut_off.has(tile):
+		return false
 	if tile.y < 0 and inland:
 		return inland.can_walk(tile)
 	for who: String in people:
@@ -239,6 +242,24 @@ func can_walk(tile: Vector2i) -> bool:
 	if animals.has("tree_frog") and tile == spot("tree_frog") or animals.has("penguin") and tile == spot("penguin"):
 		return false
 	return tile_height(place, tile) > 0.0 and not _blocked.has(tile)
+
+
+func is_cut_off(tile: Vector2i) -> bool:
+	return _cut_off.has(tile)
+
+
+## Whoever was sent to such ground would go straight through whatever is in between, so nobody is.
+func _find_cut_off() -> void:
+	_cut_off.clear()
+	var reached := {}
+	var on_foot := Walker.new(null)
+	on_foot._middle = at
+	on_foot._open = can_walk
+	on_foot.find_path(spot("entry"), {}, {}, reached)
+	for x in SIZE:
+		for y in range(-SIZE if inland else 0, SIZE):
+			if not reached.has(Vector2i(x, y)) and can_walk(Vector2i(x, y)):
+				_cut_off[Vector2i(x, y)] = true
 
 
 func _keep_off(tiles: Array) -> void:
@@ -794,6 +815,7 @@ func show_life(sim: Sim) -> void:
 		glass.glow = 1.0 if lit == "lit" else 0.0
 		glass.ball(Vector3.ZERO, Vector3(0.14, 0.22, 0.14), Color("fff0c0") if lit == "lit" else Color("7d8a88"), 9, 7)
 		_lamp_glow = _look.put(glass, self, lamp_position())
+	(get_parent() as Shore if OUTER.has(place) else self)._find_cut_off()
 
 
 ## The fern on the bank stirs by itself until it is moved aside. Then there are steps, and they go on under the water.
