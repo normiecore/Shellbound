@@ -605,7 +605,7 @@ func _run_sparkle(p: Dictionary, dt: float) -> void:
 			spot[2] = randf_range(0.7, 1.5)
 		var on := sin(clampf(spot[1], 0.0, 1.0) * PI) * float(float(i) / 46.0 < here)
 		var far_off: float = (spot[0] as Vector3).distance_to(p.eye)
-		many.set_instance_transform(i, _sized(on * far_off * (0.0085 + 0.0045 * (i % 3)), spot[0]) if on > 0.01 and _is_sea(spot[0]) else _none())
+		many.set_instance_transform(i, _sized(on * far_off * (0.0060 + 0.0035 * (i % 3)), spot[0] + Vector3(0, on * far_off * 0.009, 0)) if on > 0.01 and _is_sea(spot[0]) else _none())
 		many.set_instance_color(i, gold.lerp(Color(1.0, 0.74, 0.42), 0.5 * float(i % 4 == 0)))
 
 
