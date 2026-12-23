@@ -124,13 +124,16 @@ static func _break(number: int, count: int) -> Dictionary:
 		rim.append(Vector2.from_angle(i * TAU / around) * R)
 	var shapes: Array[PackedVector2Array] = [rim]
 	var cracks: Array[PackedVector2Array] = []
-	# Always the largest piece breaks next, and a new crack stops at the ones before it, as in real pottery.
+	# Mostly the largest piece breaks next, and a new crack stops at the ones before it, as in real pottery.
 	for tries in count * 6:
 		if shapes.size() >= count:
 			break
 		var big := 0
+		var most := 0.0
 		for i in shapes.size():
-			if _area(shapes[i]) > _area(shapes[big]):
+			var size := _area(shapes[i]) * rng.randf_range(0.72, 1.28)
+			if size > most:
+				most = size
 				big = i
 		var best := []
 		var least := INF
@@ -142,7 +145,7 @@ static func _break(number: int, count: int) -> Dictionary:
 				continue
 			var a := _area(parts[0])
 			var b := _area(parts[1])
-			var bad := absf(a - b) / (a + b) * 1.1 + maxf(_length(parts[0]) / sqrt(a), _length(parts[1]) / sqrt(b)) * 0.34
+			var bad := absf(absf(a - b) / (a + b) - 0.14) * 0.9 + maxf(_length(parts[0]) / sqrt(a), _length(parts[1]) / sqrt(b)) * 0.34
 			if bad < least:
 				least = bad
 				best = [parts, line]

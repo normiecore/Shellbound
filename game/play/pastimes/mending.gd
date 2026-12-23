@@ -20,12 +20,12 @@ enum Now { MENDING, WHOLE, COMING, COVERED, OPENING }
 
 var now := Now.MENDING
 var _set: Node3D  ## Everything here that is not part of the table itself. A child of the tray in the garden.
-var _still := MeshInstance3D.new()  ## The pieces as they were left, drawn as one while nobody is mending.
-var _plate := Node3D.new()  ## The plate being mended: its pieces, and the gold.
+var _still: MeshInstance3D  ## The pieces as they were left, drawn as one while nobody is mending.
+var _plate: Node3D  ## The plate being mended: its pieces, and the gold.
 var _pieces: Array[MeshInstance3D] = []
-var _gold := MeshInstance3D.new()
+var _gold: MeshInstance3D
 var _runs := []  ## Gold on its way: {node, t, long, seams}.
-var _cloth := MeshInstance3D.new()
+var _cloth: MeshInstance3D
 var _rack: Array[MeshInstance3D] = [null, null, null, null]
 var _going: MeshInstance3D  ## The oldest in the rack, making room.
 var _break := {}
@@ -52,6 +52,8 @@ var _notes := []
 func begin() -> void:
 	_check()
 	_number = -1
+	if is_instance_valid(_set):  # Laid out again from what was kept.
+		_set.queue_free()
 
 
 ## Whatever was kept, made whole again if any of it is missing or odd.
@@ -113,7 +115,6 @@ func idea() -> Dictionary:
 func use(thing: Dictionary) -> bool:
 	if thing.get("id") != TRAY:
 		return false
-	_make_ready()  # On the way there, so that nothing has to be waited for.
 	game.walker.go([Sim.tile_of(thing)] as Array[Vector2i], true, func() -> void:
 		var node := _tray()
 		if node == null or game.mode != game.Mode.HOME:
@@ -134,8 +135,11 @@ func step(dt: float) -> void:
 		return
 	if game.shore != null:
 		return
-	if not is_instance_valid(_set) or _set.get_parent() != node:
+	if not _is_laid_out(node):
 		_lay_out(node)
+		if on:
+			_held = -1
+			_set_to_work()
 	if _lamps != game.look._lamps_sent:
 		_lamps = game.look._lamps_sent
 		PlateModels.light_up(_lamps)
@@ -143,18 +147,25 @@ func step(dt: float) -> void:
 		_work(dt)
 
 
+func _is_laid_out(node: Node3D) -> bool:
+	return is_instance_valid(_set) and not _set.is_queued_for_deletion() and _set.get_parent() == node
+
+
 ## Puts everything on the tray as it was kept.
 func _lay_out(node: Node3D) -> void:
-	for each: Node in [_still, _plate, _cloth, _gold]:
-		if each.get_parent():
-			each.get_parent().remove_child(each)
 	if is_instance_valid(_set):
 		_set.queue_free()
 	_set = Node3D.new()  # Not a mesh itself, or the garden would join it to the rest without its picture.
 	node.add_child(_set)
-	_set.add_child(_still)
-	_set.add_child(_plate)
-	_set.add_child(_cloth)
+	_still = MeshInstance3D.new()
+	_plate = Node3D.new()
+	_cloth = MeshInstance3D.new()
+	_gold = MeshInstance3D.new()
+	_pieces.clear()
+	_runs.clear()
+	_number = -1
+	for each: Node in [_still, _plate, _cloth]:
+		_set.add_child(each)
 	_plate.add_child(_gold)
 	_cloth.mesh = MendingModels.cloth()
 	_cloth.material_override = game.look.paint
@@ -340,14 +351,10 @@ func began() -> void:
 	if node == null:
 		leave.call_deferred()
 		return
-	if not is_instance_valid(_set) or _set.get_parent() != node:
+	if not _is_laid_out(node):
 		_lay_out(node)
-	_make_ready()
 	_held = -1
-	now = Now.MENDING if kept().open else Now.COVERED
-	_still.visible = false
-	_plate.visible = kept().open
-	_cloth.visible = not kept().open
+	_set_to_work()
 	look_from = {"at": func() -> Vector3:
 		var tray := _tray()
 		return tray.global_transform * Vector3(0, MendingModels.HIGH, 0.055) if tray else game.person.global_position,
@@ -357,11 +364,21 @@ func began() -> void:
 		say("Slide one about. It knows its own place when it gets there.", 5.0, "Nipper")
 
 
+## Single pieces in place of the joined ones.
+func _set_to_work() -> void:
+	_make_ready()
+	now = Now.MENDING if kept().open else Now.COVERED
+	_still.visible = false
+	_plate.visible = kept().open
+	_cloth.visible = not kept().open
+
+
 func ended() -> void:
-	if _held >= 0:
+	if _held >= 0 and is_instance_valid(_pieces[_held]):
 		_let_go()
 	_notes.clear()
 	if not is_instance_valid(_set) or _set.is_queued_for_deletion():
+		_held = -1
 		return
 	for run: Dictionary in _runs:
 		run.node.queue_free()
@@ -376,7 +393,6 @@ func ended() -> void:
 	if is_instance_valid(_going):
 		_going.queue_free()
 	_going = null
-	_number = -1
 	_rest()
 
 
