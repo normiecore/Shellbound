@@ -719,7 +719,7 @@ func _found(id: String, area: Shore) -> void:
 	var here: int = game.homes
 	var mode: int = game.mode
 	var shore: Shore = game.shore
-	while here == game.homes and (game.hud.is_open() or game.hud.cloth.open or game.hands.busy()):
+	while here == game.homes and (game.hud.is_open() or game.hud.cloth.open or game.hands.busy() or game.crabs.busy()):
 		await get_tree().process_frame
 	if here != game.homes or mode != game.mode or shore != game.shore:
 		return

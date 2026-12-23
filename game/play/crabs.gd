@@ -110,6 +110,8 @@ func step(dt: float) -> void:
 	if ashore:
 		ashore.step(game.time(), dt, here if on_beach else here.merged({"roam": false, "ahead": {}}, true))
 	_rock(dt)
+	if _pressed and game.hud.is_open():  # What has just opened hears of that finger now, and not the garden.
+		unpress()
 	if _pressed:
 		_pressed_for += dt
 		if _pressed_for > Hands.HOLD:
@@ -208,13 +210,15 @@ func _every_second() -> void:
 	elif not rules.found.is_empty() and _calm > 3.0 and game.nipper.has_been_quiet():
 		var who := rules.by_uid(rules.found.uid)
 		var p := at_home.find_pal(int(rules.found.uid))
-		if p and not p.held and p.perch.is_empty() and at_home.games.game == "":
+		if p == null:
+			rules.found = {}
+		elif not p.held and p.perch.is_empty() and at_home.games.game == "":  # Or it keeps until then.
 			p.path.clear()
 			at_home.set_pose(p, "admire", 5.0)
 			at_home.face_us(p)
 			sparkle(p.node.global_position)
 			game.nipper.later(say("kept", {"name": sentence(rules.name_of(who)), "thing": game.words.small_crabs.kept_things[rules.found.what]}))
-		rules.found = {}
+			rules.found = {}
 
 
 # --- Tunes and stars ----------------------------------------------------------------------------------------------
@@ -506,7 +510,12 @@ func _take_shell() -> void:
 	spare = null
 	_spare_tile = Vector2i(-99, 0)
 	game.person.action = "pick"
+	var here: int = game.homes
 	await _wait(0.45)
+	if here != game.homes or not is_instance_valid(node):
+		if is_instance_valid(node):
+			node.queue_free()
+		return
 	if game.person.action == "pick":
 		game.person.action = ""
 	game.sound.play("pick")
@@ -531,7 +540,7 @@ func _pause(seconds: float) -> void:
 
 ## You crouch, it goes still, and after a moment it comes out: a claw first, then two eyes, then all of it, turning into the light.
 func _meet() -> void:
-	if shell == null or _scene:
+	if shell == null or _scene or game.hud.is_open() or game.hud.cloth.open:  # What was opened on the way comes first.
 		return
 	_scene = true
 	_hurry = false
@@ -558,7 +567,7 @@ func _meet() -> void:
 	shell.visible = false
 	# A claw feels about on the sand, and then there are two eyes over it, looking round.
 	game.sound.effect("scoop", 1.3, 0.4)
-	var t := create_tween()
+	var t := p.node.create_tween()
 	t.tween_property(p.whole, "tucked", 0.6, 0.35)
 	t.tween_interval(0.2)
 	t.tween_callback(func() -> void:
@@ -1026,6 +1035,18 @@ func let_go(job: Dictionary) -> void:
 	p.joy = 0.4
 	rules.be_kind(p.c, game.clock.now())
 	game.sound.effect("step", 1.3, 0.7)
+
+
+## The finger was taken away, for a call or another home. It is back where it was picked up.
+func put_back(job: Dictionary) -> void:
+	var p: SmallCrabs.Pal = job.pal
+	if not is_instance_valid(p.node):
+		return
+	p.held = false
+	at_home.set_pose(p, "", 4.0)
+	if not at_home.is_free(p.tile, p):
+		p.tile = at_home.free_near(p.tile, p)
+	at_home.hop_to(p, game.home.tile_middle(p.tile), 0.12, 0.24)
 
 
 ## Something picked was held out and let go here. True if one of them took it.

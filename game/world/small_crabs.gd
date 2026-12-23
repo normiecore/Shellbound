@@ -39,6 +39,7 @@ const HABITS := {
 const CLOSE_UP := 7.0  ## Nearer to the camera than this, every frame counts.
 const STONE_TOP := 0.20  ## How high the middle of a flat stone is, and how much lower it gets a metre out, by the square.
 const STONE_ROUND := 0.65
+const FEET := 0.95  ## How far from the middle of somebody on the ground it walks, clear of their feet.
 const BESIDE: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1)]
 const CORNERS: Array[Vector2i] = [Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]
 const TO_THE_TOE := {"little": 0.56, "grown": 0.66, "grand": 0.95}  ## How near it can stand with its claws up and touch neither shoe nor coat.
@@ -361,6 +362,18 @@ func _follow_path(p: Pal, dt: float) -> void:
 	else:
 		p.node.position += gap.normalized() * stride
 		p.yaw = atan2(gap.x, gap.z)
+		if _now.get("action", "") == "floor":
+			_round_the_feet(p, aim)
+
+
+## From one side of the player to another it goes over the corner of their tile, and there may be legs there.
+func _round_the_feet(p: Pal, aim: Vector3) -> void:
+	var from: Vector3 = _now.person
+	var off := Vector2(p.node.position.x - from.x, p.node.position.z - from.z)
+	if off.length() < FEET and off.length() > 0.5 and Vector2(aim.x - from.x, aim.z - from.z).length() > FEET and absf(aim.y - from.y) < 0.6:
+		off = off.normalized() * FEET
+		p.node.position.x = from.x + off.x
+		p.node.position.z = from.z + off.y
 
 
 func _arrive(p: Pal) -> void:
