@@ -183,6 +183,7 @@ func _settle() -> void:
 
 func _show(view: Dictionary, at_once: bool) -> void:
 	_view = view
+	_spoilt = 0.0
 	_left = randf_range(STAY[0], STAY[1]) * (1.6 if _for > DEEP else 1.0)
 	if view.is_empty():  # Nowhere better than where it is.
 		return
