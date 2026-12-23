@@ -45,6 +45,18 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 			_fill(g, GARMENT, "wardrobe.items.%s" % g.id, said)
 			if g.at == "line" and not is_number(g.line_uid):
 				g.at = "basket"
+	if state.has("bond"):
+		_fill(state.bond, {"days": 0, "last": -1, "sum": 0, "left_utc": null}, "bond", said)
+		if not is_number(state.bond.left_utc):
+			state.bond.left_utc = null
+	for part: String in ["cups_utc", "cups_due_utc"]:
+		if state.has(part):
+			_keep(state[part], part, said, is_number)
+	if state.has("cups_new"):
+		_only(state.cups_new, "cups_new", said, func(v: Variant) -> bool: return v is String)
+	if state.get("cup_painted_utc") != null and not is_number(state.cup_painted_utc):
+		said.append("cup_painted_utc")
+		state.erase("cup_painted_utc")
 	for pair: Array in [["tides", "seen_utc"], ["tides", "last_utc"], ["tides", "times"], ["kitchen", "dishes"], ["kitchen", "recipes_utc"]]:
 		if state.has(pair[0]):
 			_keep(state[pair[0]][pair[1]], ".".join(pair), said, is_number)
@@ -63,7 +75,9 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 	_only(state.steps_seen, "steps_seen", said, func(v: Variant) -> bool: return v is String)
 	_only(state.secrets, "secrets", said, func(v: Variant) -> bool: return v is String)
 	_only(state.events, "events", said, func(v: Variant) -> bool: return v is Dictionary and is_number(v.get("t")) and v.get("type") is String and v.get("id") is String)
-	_only(state.home_snapshots, "home_snapshots", said, func(v: Variant) -> bool: return v is Dictionary and is_number(v.get("t")))
+	_only(state.home_snapshots, "home_snapshots", said, func(v: Variant) -> bool:
+		return v is Dictionary and is_number(v.get("t")) and v.get("terraces") is Array and (v.get("layout") is String or v.get("layout") is Array \
+				and v.layout.all(func(p: Variant) -> bool: return p is Array and p.size() >= 4 and p[0] is String and p.slice(1).all(is_number))))
 	_keep(state.creatures, "creatures", said, func(v: Variant) -> bool: return v is Dictionary and v.get("step") in content.rules.creature_steps and is_number(v.get("since_utc")))
 	_keep(state.people, "people", said, func(v: Variant) -> bool: return v is Dictionary and is_number(v.get("talks")))
 	_keep(state.choices, "choices", said, func(v: Variant) -> bool: return v is String)
@@ -163,6 +177,10 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 		if item.get("memory") != null and not item.memory is String:
 			said.append("%s.memory" % item.id)
 			item.erase("memory")
+		for part: String in ["given", "brought"]:
+			if item.has(part) and not item[part] is Dictionary:
+				said.append("%s.%s" % [item.id, part])
+				item.erase(part)
 	for item: Dictionary in g.items.duplicate():
 		if not is_number(item.get("turn")):
 			item.turn = 0
@@ -199,6 +217,8 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 		plant.tile = [tile.x, tile.y]
 		number.call(plant)
 		sim.state.home.plants.append(plant)
+	for thing: Dictionary in g.items + g.plants:  # Counted again, because a number given just now is not in `most`.
+		most = maxi(most, int(thing.uid))
 	g.next_uid = maxi(int(g.next_uid), most + 1)
 
 

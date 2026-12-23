@@ -13,12 +13,17 @@ static func ideas(sim: Sim, now: float) -> Array:
 	if sim.ashore:
 		_ashore(sim, out)
 	else:
+		if int(sim.state.crab.gifts) > 0 and sim.seen("made") and sim.seen("nudged") and not sim.seen("hopes"):  # The first walk is a good time to choose what comes next.
+			_add(out, "choose", "satchel")
 		if sim.is_walking():
 			_add(out, "ride", "sky", {"place": sim.content.place_in(sim.state.crab.next_place)})
 		_first_things(sim, now, out)
 		_finds_at_home(sim, out)
-		_at_home(sim, now, out)
-		_later(sim, now, out)
+		var rest := []
+		_at_home(sim, now, rest)
+		_later(sim, now, rest)
+		Hopes.into(sim, rest)
+		out.append_array(rest)
 	return out
 
 
@@ -355,6 +360,8 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 			if sim.crabs.wants_shell(c) and int(c.for_uid) < 0:
 				_add(out, "big_shell", "satchel", {"thing": sim.crabs.name_of(c)})
 				break
+	if sim.stored_count(Cups.DRESSER) > 0 and not sim.seen("dresser"):
+		_add(out, "dresser", "satchel", {}, {"show": Cups.DRESSER})
 	if sim.seen("made") and not sim.seen("postcard") and sim.things_placed() >= 8:
 		_add(out, "postcard", "satchel")
 	if (Friends.on() or Visits.on() and Visits.pals(sim).is_empty()) and sim.things_placed() >= 10 and int(sim.state.friends.visits) + int(sim.state.friends.hosted) == 0:

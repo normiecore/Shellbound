@@ -64,6 +64,7 @@ var tap_claw := 0.0  ## Raises one claw and brings it down.
 var tap_side := 0
 var offer := 0.0  ## Lays the big claw flat beside the shore, as a step.
 var offer_at := Vector3.ZERO
+var lift := 0.0  ## Raises that claw level above the garden, as far as the arm reaches.
 var wander := -1  ## The eye that watches something else, or -1.
 var wander_at := Vector3.ZERO
 var feeling := "content"  ## One of FEELINGS. What it feels when nothing stronger is going on.
@@ -646,6 +647,7 @@ func _pose_feelers(dt: float) -> void:
 		var s := -1.0 if i == 0 else 1.0
 		# A claw on its way up has the room beside the face to itself: the feeler swings in and forward first.
 		var raised := maxf(maxf(wipe if wipe_side == i else 0.0, bump if bump_side == i else 0.0), maxf(tap_claw if tap_side == i else 0.0, stretch if stretch_side == i else 0.0))
+		raised = maxf(raised, self.lift if i == 0 else 0.0)
 		var room := smoothstep(0.0, ASIDE_BY, raised)
 		for k in 6:
 			var wave := sin(_time * 0.95 - k * 0.65 + i * 1.9)
@@ -729,6 +731,9 @@ func _pose_arm(i: int, to_local: Transform3D, body: Transform3D, side: Vector3) 
 	if i == 0 and offer > 0.0:
 		wrist = wrist.lerp(offer_at + (shoulder - offer_at).normalized() * 3.6 + Vector3(0, 0.9, 0), offer)
 		tip = tip.lerp(offer_at, offer)
+		var rising := _after_feeler(lift)
+		wrist = wrist.lerp(body * Vector3(-3.7, 6.2, 4.4), rising)
+		tip = tip.lerp(body * Vector3(-4.5, 6.35, 7.9), rising)
 	elif i == 0:  # Up between the beats and down on them.
 		tip += Vector3(0, _beat_hard * 1.1 * (1.0 - exp(-_beat * 5.0)) * exp(-_beat * 1.6), 0)
 	if wiping > 0.0:  # The back of the finger goes over the closed eye.

@@ -15,7 +15,7 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		return kept
 	var jobs := {}
 	for id: String in content.objects:
-		if not content.objects[id].has("set"):  # The rest are painted when they are first wanted.
+		if not content.objects[id].has("set") and not Sites.is_site(id):  # The rest are painted when they are first wanted.
 			jobs[id] = thing_job(content, id)
 	for id: String in content.plants:
 		jobs["seed:" + id] = [[PlantModels.body(id, 0)], 0.8, 0.3]
@@ -32,6 +32,7 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 	jobs.make = [[_mallet_mesh()], 0.92, 0.70]
 	jobs.postcard = [[_postcard_mesh()], 0.92, 0.78]
 	jobs.friends = [[_friends_mesh()], 0.92, 0.72]
+	jobs.hopes = [[CupModels.shelf_cup("", 0)], 0.30, 0.17]
 	jobs.book = [[_book_mesh()], 0.85, 0.35]
 	jobs.tides = [[TideModels.find("bottle")], 0.78, 0.40]
 	jobs.carry = [[Islanders.parcel().mesh()], 0.55, 0.1]

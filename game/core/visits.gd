@@ -301,6 +301,7 @@ static func tidy_home(state: Dictionary, sim: Sim) -> Dictionary:
 	for own: String in ["options", "friends", "crabs", "bag", "events", "home_snapshots"]:  # None of these are for visitors.
 		state.erase(own)
 	_fill(state, fresh.state)
+	state.cups_utc = Cups.tidy(state.cups_utc)
 	_fill(state.crab, fresh.state.crab)
 	return state
 

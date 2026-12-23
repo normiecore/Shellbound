@@ -109,6 +109,9 @@ static func for_friends(state: Dictionary) -> Dictionary:
 	out.erase("options")
 	out.erase("friends")
 	out.bag = {"materials": {"driftwood": 0, "stone": 0, "fibre": 0}, "seeds": {}, "gifts": {}, "keepsakes": [], "stored_items": [], "material_sources": {}, "seed_sources": {}}
+	for own: String in ["cups_due_utc", "cups_new", "cup_painted_utc", "hope", "bond"]:
+		out.erase(own)
+	out.cups_utc = Cups.tidy(out.get("cups_utc"))
 	out.erase("crabs")  # Those that are out are told of one by one, without their names.
 	if out.has("wardrobe"):
 		out.wardrobe.items = out.wardrobe.get("items", []).filter(func(i: Dictionary) -> bool: return i.get("at", "") == "line")
@@ -152,7 +155,7 @@ static func can_be_given(content: Content, gift: Variant) -> bool:
 	match gift.kind:
 		"gift", "seed": return content.plants.has(gift.id)
 		"dish": return Kitchen.dishes().has(gift.id)
-		"stored": return content.objects.has(gift.id) and gift.id != PARCEL
+		"stored": return content.objects.has(gift.id) and gift.id not in [PARCEL, Bond.SHELL]
 	return false
 
 
@@ -386,6 +389,8 @@ static func tidy_thing(t: Variant, content: Content) -> Dictionary:
 		return out.merged({"id": t.id if content.plants.has(t.id) else "unknown", "stage": clampi(whole(t.stage), 0, int(content.rules.growth_stages)),
 			"cared_this_stage": yes(t.get("cared_this_stage")), "stage_ready_utc": _moment_or_none(t.get("stage_ready_utc")), "gift_ready_utc": _moment_or_none(t.get("gift_ready_utc"))})
 	out.merge({"id": t.id if content.objects.has(t.id) else "unknown", "turn": posmod(whole(t.get("turn")), 4)})
+	if Sites.is_site(out.id):
+		out.given = Sites.tidy(content, out, t.get("given"))
 	if t.get("on") is bool:
 		out.on = t.on
 	if t.has("by"):
@@ -465,6 +470,7 @@ static func tidy_visit(state: Dictionary, content: Content) -> Dictionary:
 	out.crab.merge(giant, true)
 	out.creatures = _tidy_creatures(state.get("creatures"), content)
 	out.wardrobe.items = _tidy_line(_group(state.get("wardrobe")).get("items"))
+	out.cups_utc = Cups.tidy(state.get("cups_utc"))
 	out.last_seen_utc = moment(state.get("last_seen_utc"))
 	var visit := _group(state.get("visit"))
 	out.visit = {"started_utc": moment(visit.get("started_utc")), "number": maxi(whole(visit.get("number")), 1), "creature_stepped": true}
