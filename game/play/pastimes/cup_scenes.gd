@@ -50,7 +50,10 @@ static func make(id: String, cup: Node) -> Tiny:
 
 ## The height of the waves of a storm, from -1 to 1 or so. The same sum is in look/shaders/cup_water.gdshader.
 static func swell(p: Vector2, now: float) -> float:
-	return (sin(p.x * 34.0 + now * 3.1) * 0.55 + sin(p.y * 27.0 - now * 2.3 + p.x * 12.0) * 0.45 + sin((p.x + p.y) * 58.0 + now * 4.4) * 0.18) * smoothstep(0.19, 0.137, p.length())
+	var along := p.x * 0.42 + p.y * 0.91
+	var across := p.x * 0.91 - p.y * 0.42
+	var wave := 1.0 - absf(sin(along * 29.0 - now * 1.5 + 0.55 * sin(across * 24.0 + now * 0.6)))
+	return (wave * 1.45 - 0.62 + 0.26 * sin(across * 33.0 + now * 1.9 + along * 9.0)) * smoothstep(0.19, 0.137, p.length())
 
 
 class Tiny extends Node3D:

@@ -32,7 +32,10 @@ float rnd(vec2 p) {
 }
 
 float swell(vec2 p) {  // The same sum is in play/pastimes/cup_scenes.gd, so that a ship can ride on it.
-	return (sin(p.x * 34.0 + now * 3.1) * 0.55 + sin(p.y * 27.0 - now * 2.3 + p.x * 12.0) * 0.45 + sin((p.x + p.y) * 58.0 + now * 4.4) * 0.18) * smoothstep(wide, wide * 0.72, length(p));
+	float along = p.x * 0.42 + p.y * 0.91;
+	float across = p.x * 0.91 - p.y * 0.42;
+	float wave = 1.0 - abs(sin(along * 29.0 - now * 1.5 + 0.55 * sin(across * 24.0 + now * 0.6)));  // Sharp on top and round below.
+	return (wave * 1.45 - 0.62 + 0.26 * sin(across * 33.0 + now * 1.9 + along * 9.0)) * smoothstep(wide, wide * 0.72, length(p));
 }
 
 void vertex() {
@@ -137,9 +140,9 @@ void fragment() {
 	if (storm > 0.0) {
 		float h = swell(p);
 		float ragged = h + 0.05 * sin(p.x * 160.0 + now * 2.0) + 0.05 * sin(p.y * 190.0 - now * 3.0 + p.x * 60.0);
-		vec3 s = mix(vec3(0.010, 0.050, 0.090), vec3(0.030, 0.135, 0.180), smoothstep(-0.30, -0.24, ragged));
-		s = mix(s, vec3(0.075, 0.27, 0.30), smoothstep(0.22, 0.28, ragged)) * (lit * 0.9 + 0.12);
-		float crest = smoothstep(0.74, 0.78, ragged) + 0.7 * smoothstep(0.045, 0.030, abs(ragged - 0.52)) * smoothstep(0.2, 0.6, sin(p.x * 50.0 + p.y * 40.0));
+		vec3 s = mix(vec3(0.010, 0.050, 0.090), vec3(0.025, 0.125, 0.170), smoothstep(-0.36, -0.30, ragged));
+		s = mix(s, vec3(0.060, 0.235, 0.270), smoothstep(0.08, 0.13, ragged)) * (lit * 0.9 + 0.12);
+		float crest = smoothstep(0.62, 0.66, ragged) + 0.6 * smoothstep(0.050, 0.035, abs(ragged - 0.44)) * smoothstep(0.1, 0.5, sin(p.x * 50.0 + p.y * 40.0 + now));
 		s = mix(s, vec3(0.80, 0.90, 0.90) * (lit * 0.8 + 0.12), clamp(crest, 0.0, 1.0) * smoothstep(0.25, 0.75, storm));
 		float calm = 1.0 - smoothstep(0.0, 0.5, storm);
 		col = mix(s, mix(vec3(0.03, 0.22, 0.27) * (lit + 0.1), above, 0.25), calm);

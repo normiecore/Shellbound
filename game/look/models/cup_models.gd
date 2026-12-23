@@ -84,19 +84,20 @@ static func rod(line: Array) -> ArrayMesh:
 					[0.015, 0.015, 0.015, 0.015, 0.015], BRICK, 5, 8))
 
 
-## What the rod is wedged in, and a flat stone where the cup can be stood. In metres, from the rod's foot.
-static func ledge(stand: Vector3) -> ArrayMesh:
+## What the rod is wedged in, and a flat stone where the cup can be stood. In tenths, from the rod's foot.
+static func ledge(at: Vector3) -> ArrayMesh:
 	return _keep("ledge", func(m: MeshKit) -> void:
+		var stand := at / SMALL
 		var stone := Color("a9a598")
-		for each: Array in [[Vector3(0.02, -0.02, -0.17), Vector3(0.17, 0.15, 0.13)], [Vector3(-0.03, -0.03, 0.17), Vector3(0.16, 0.13, 0.12)], [Vector3(0.12, -0.03, 0.02), Vector3(0.12, 0.14, 0.13)]]:
-			m.ball(each[0], each[1], m.vary(stone, 0.04), 12, 8, 0.05)
-		m.tube([Vector3(-0.02, 0.10, -0.10), Vector3(-0.09, 0.12, 0.02), Vector3(0.0, 0.10, 0.13)], [0.022, 0.022, 0.022], CORD, 6, 8)
-		m.surf(28, 9, func(u: float, v: float) -> Vector3:
+		for each: Array in [[Vector3(0.2, -0.2, -1.7), Vector3(1.7, 1.5, 1.3)], [Vector3(-0.3, -0.3, 1.7), Vector3(1.6, 1.3, 1.2)], [Vector3(1.2, -0.3, 0.2), Vector3(1.2, 1.4, 1.3)]]:
+			m.ball(each[0], each[1], m.vary(stone, 0.04), 14, 10, 0.05)
+		m.tube([Vector3(-0.2, 1.0, -1.0), Vector3(-0.9, 1.2, 0.2), Vector3(0.0, 1.0, 1.3)], [0.22, 0.22, 0.22], CORD, 6, 8)
+		m.surf(28, 10, func(u: float, v: float) -> Vector3:
 			var a := u * TAU
-			var line := [Vector2(0.0, 0.0), Vector2(0.62, 0.0), Vector2(0.93, -0.004), Vector2(1.0, -0.028), Vector2(0.98, -0.075), Vector2(0.7, -0.10)]
+			var line := [Vector2(0.0, 0.0), Vector2(0.62, 0.0), Vector2(0.93, -0.04), Vector2(1.0, -0.28), Vector2(0.98, -0.75), Vector2(0.7, -1.0)]
 			var p := _along(line, v * 5.0)
 			var k := 1.0 + 0.05 * sin(a * 3.0 + 1.0) + 0.03 * sin(a * 5.0)
-			return stand + Vector3(cos(a) * p.x * 0.235 * k, p.y, sin(a) * p.x * 0.285 * k),
+			return stand + Vector3(cos(a) * p.x * 2.3 * k, p.y, sin(a) * p.x * 2.8 * k),
 			func(u: float, v: float, _p: Vector3) -> Color: return Color("c8bfa9").lerp(Color("8d8a80"), smoothstep(0.55, 0.9, v)).lightened(0.05 * sin(u * 19.0)), true))
 
 
@@ -109,25 +110,25 @@ static func string() -> ArrayMesh:
 static func cup() -> ArrayMesh:
 	return _keep("cup", func(m: MeshKit) -> void:
 		# Rows along the shape. Two lie nearly on each other wherever the paint changes, and they follow its wave.
-		var rows := [0.0, 0.9, 1.4, 1.8, 2.1, 2.4, 2.8, 3.1, 3.4, 3.6, 3.61, 4.0, 4.3, 4.65, 5.0, 5.3, 5.6, 5.9, 6.1, 6.11, 6.42, 6.43, 6.62, 6.63, 6.9, 7.2, 7.5, 7.8, 8.2, 8.6, 8.9, 8.91, 9.2,
+		var rows := [0.0, 0.9, 1.4, 1.8, 2.1, 2.4, 2.8, 3.1, 3.4, 3.6, 3.61, 4.0, 4.3, 4.65, 5.0, 5.3, 5.7, 6.1, 6.5, 6.8, 7.0, 7.01, 7.28, 7.29, 7.47, 7.48, 7.75, 8.0, 8.3, 8.6, 8.9, 8.91, 9.2,
 			9.5, 9.75, 10.0, 10.25, 10.5, 10.75, 11.0, 11.25, 11.5, 11.8, 12.1, 12.55, 12.56, 12.8, 12.81, 13.1, 13.5, 14.0, 14.6, 15.2, 15.8, 16.4, 17.0, 17.6, 18.0]
 		m.surf(56, rows.size() - 1, func(u: float, v: float) -> Vector3:
 			var a := u * TAU
 			var t: float = rows[roundi(v * (rows.size() - 1))]
-			var p := _along(SHAPE, t + 0.24 * sin(a * 7.0) * smoothstep(5.0, 6.0, t) * smoothstep(7.6, 6.7, t))
+			var p := _along(SHAPE, t + 0.26 * sin(a * 7.0) * smoothstep(6.0, 7.0, t) * smoothstep(8.5, 7.5, t))
 			var by_hand := 1.0 + 0.010 * sin(a * 2.0 + 0.6) + 0.006 * sin(a * 3.0)
 			return Vector3(cos(a) * p.x * by_hand, p.y + 0.028 * sin(a * 2.0 + 2.0) * smoothstep(1.0, 3.0, p.y), sin(a) * p.x * by_hand),
 			func(_u: float, v: float, p: Vector3) -> Color:
 				var t: float = rows[roundi(v * (rows.size() - 1))]
 				if t < 3.605:
 					return Color("dcc09a")  # The foot is bare clay.
-				if t < 6.105:
+				if t < 7.005:
 					return CREAM
-				if t > 6.425 and t < 6.625:
+				if t > 7.285 and t < 7.475:
 					return BRICK
 				if t > 8.905:  # The thick rim, and bare cream inside with a line under it.
 					return GLAZE if t > 12.555 and t < 12.805 else CREAM
-				return GLAZE.lerp(Color("4f8791"), smoothstep(2.6, 1.0, p.y) * 0.6), true)
+				return GLAZE.lerp(Color("4f8791"), smoothstep(2.6, 1.6, p.y) * 0.4), true)
 		# The handle: an ear with a thumb rest.
 		m.tube([Vector3(2.02, 2.42, 0), Vector3(2.62, 2.66, 0), Vector3(3.12, 2.30, 0), Vector3(3.08, 1.62, 0), Vector3(2.52, 1.14, 0), Vector3(1.86, 1.10, 0)], [0.25, 0.23, 0.22, 0.22, 0.21, 0.22],
 				func(u: float, v: float, _p: Vector3) -> Color: return GLAZE.lerp(CREAM, smoothstep(0.75, 0.92, cos((u - 0.25) * TAU)) * smoothstep(0.02, 0.12, v) * smoothstep(0.98, 0.88, v)), 12, 22)
@@ -159,9 +160,9 @@ static func pour() -> ArrayMesh:
 	return _keep("pour", func(m: MeshKit) -> void:
 		m.surf(14, 18, func(u: float, v: float) -> Vector3:
 			var a := u * TAU
-			var r := (0.40 + 0.60 * sin(minf(v * 1.25, 1.0) * PI * 0.5 + 0.35)) * (1.0 - smoothstep(0.80, 1.0, v)) * 0.105 * (1.0 + 0.10 * sin(a * 3.0 + v * 9.0))
+			var r := (0.40 + 0.60 * sin(minf(v * 1.25, 1.0) * PI * 0.5 + 0.35)) * (1.0 - smoothstep(0.80, 1.0, v)) * 0.15 * (1.0 + 0.10 * sin(a * 3.0 + v * 9.0))
 			return Vector3(cos(a) * r * 0.62, -v, sin(a) * r), func(u: float, v: float, _p: Vector3) -> Color:
-				return Color("5fb0ba").lerp(Color("dff5f1"), smoothstep(0.55, 0.85, 0.5 + 0.5 * sin(u * TAU * 3.0 + v * 5.0)) * 0.8), true))
+				return Color("8accd2").lerp(Color("eefbf8"), smoothstep(0.55, 0.85, 0.5 + 0.5 * sin(u * TAU * 3.0 + v * 5.0)) * 0.8), true))
 
 
 ## The water itself: a round sheet with points enough for waves.
@@ -259,7 +260,7 @@ static func _piece(m: MeshKit, id: String) -> void:
 				var frill := 0.035 * sin(u * TAU * 8.0) * smoothstep(0.75, 1.0, v)
 				return Vector3(cos(u * TAU) * (r + frill), 0.30 * cos(a) - 0.02, sin(u * TAU) * (r + frill)),
 				func(u: float, v: float, _p: Vector3) -> Color:
-					var c := Color("f3a9c4").lerp(Color("fbdce6"), 0.5 + 0.5 * sin(u * TAU * 8.0) * smoothstep(0.2, 0.5, v))
+					var c := Color("ff94bd").lerp(Color("ffd3e2"), 0.5 + 0.5 * sin(u * TAU * 8.0) * smoothstep(0.2, 0.5, v))
 					return c.lerp(Color("a85a9a"), smoothstep(0.88, 0.96, v)), true)
 			for i in 4:  # The four rings that show through its bell.
 				var a := i * TAU / 4.0 + 0.4
@@ -271,7 +272,7 @@ static func _piece(m: MeshKit, id: String) -> void:
 				var a := i * TAU / 8.0
 				var o := Vector3(cos(a), 0, sin(a))
 				var deep := -0.62 - 0.22 * (i % 2)
-				m.tube([o * 0.36, o * 0.42 + Vector3(0, deep * 0.4, 0), o * 0.30 + Vector3(0, deep * 0.75, 0), o * 0.40 + Vector3(0, deep, 0)], [0.034, 0.034, 0.030, 0.010], Color("e58fb8"), 5, 10, func(_u: float, v: float) -> float: return v * v * 1.1)
+				m.tube([o * 0.36, o * 0.42 + Vector3(0, deep * 0.4, 0), o * 0.30 + Vector3(0, deep * 0.75, 0), o * 0.40 + Vector3(0, deep, 0)], [0.034, 0.034, 0.030, 0.010], Color("f57fb0"), 5, 10, func(_u: float, v: float) -> float: return v * v * 1.1)
 			for i in 4:
 				var a := i * TAU / 4.0 + 0.4
 				var o := Vector3(cos(a), 0, sin(a))

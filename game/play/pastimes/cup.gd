@@ -4,13 +4,13 @@ extends Pastime
 ## Only this is kept: who was seen lately, where the cup is and what is in it.
 
 const FOOT := Vector3(-3.55, 9.66, 2.2)  ## Of the rod, in the home. Where the legs leave the most room, see _aside().
-const SEAT := Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-3.52, 9.40, 1.30))  ## On the edge of the grass, legs over the sea.
+const SEAT := Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-3.50, 9.40, 3.72))  ## On the edge of the grass, legs over the sea.
 const ASIDE := 0.88  ## The rod is swung round to the front while nobody is at it, where it can be seen from the garden.
 const HANGS := 9.62  ## Height of the cup's foot when it is drawn up.
 const AFLOAT := -0.13  ## The same in the water, in the world.
 const FASTEST := 0.34  ## Of the whole way, each second.
 const PULL := 330.0  ## Points a thumb slides for the whole way down.
-const VIEW := 3.0  ## Where the player looks into the cup from: over the shoulder of whoever sits there, with the sea behind it.
+const VIEW := 3.0  ## Where the player looks into the cup from: from beside the rod, with the sea behind it.
 const TURNED := VIEW - 0.85  ## The handle is towards them.
 const HELLO := 60.0  ## After this long the first touch only says hello.
 const NIPPER := "There's a cup on a string at the edge, out over the sea. Same set as my hat. Let it down some time. Somebody always gets in."
@@ -107,7 +107,7 @@ func _make() -> void:
 	_rod.position = FOOT
 	_root.add_child(_rod)
 	game.look.put_mesh(CupModels.rod(CupModels.LINE), _rod)
-	game.look.put_mesh(CupModels.ledge(CupModels.STAND), _root, FOOT)
+	game.look.put_mesh(CupModels.ledge(CupModels.STAND), _root, FOOT).scale = Vector3.ONE * CupModels.SMALL
 	_string = game.look.put_mesh(CupModels.string(), _root)
 	_sling = game.look.put_mesh(CupModels.sling(), _root)
 	_sling.scale = Vector3.ONE * CupModels.SMALL
@@ -298,11 +298,11 @@ func began() -> void:
 		say(FIRST, 5.0)
 
 
-## Beside the rod, on the edge of the grass, with their legs over the sea.
+## Beside the cup's stone, on the edge of the grass, with their legs over the sea. Never between the cup and the view.
 func _sit() -> void:
 	var here: Vector2i = game.walker.tile
-	var tile: Vector2i = game.free_tile_near(Vector2i(0, 3))
-	for y: int in [3, 2, 4, 1, 5]:
+	var tile: Vector2i = game.free_tile_near(Vector2i(0, 5))
+	for y: int in [5, 4, 3, 2, 1]:
 		if game.open_at_home(Vector2i(0, y)):
 			tile = Vector2i(0, y)
 			break
@@ -336,7 +336,7 @@ func _look_out() -> void:
 	if _deep:
 		look_from = {"at": _look_point, "yaw": -2.30, "pitch": 0.30, "distance": 6.0, "fov": 50.0, "lift": 0.0}
 	else:
-		look_from = {"at": _look_point, "yaw": -2.75, "pitch": 0.16, "distance": 9.6, "fov": 50.0, "lift": 0.0}
+		look_from = {"at": _look_point, "yaw": -2.72, "pitch": 0.16, "distance": 10.2, "fov": 50.0, "lift": 0.0}
 
 
 ## Down into the cup at a slant.
@@ -347,7 +347,7 @@ func _look_in() -> void:
 func _look_wants() -> Vector3:
 	if stage in [OPEN, SETTING]:
 		return _standing().origin + Vector3(0, 0.20, 0)
-	var up := FOOT + Vector3(-1.70, 0.30, -0.2)
+	var up := FOOT + Vector3(-1.62, 0.30, 0.2)
 	var here := _cup.position + Vector3(0.0, 0.95, 0)
 	return up.lerp(here, smoothstep(0.02, 0.35, low))
 
@@ -513,9 +513,13 @@ func _tip(dt: float) -> void:
 			_show_nobody()
 	_pour.visible = run > 0.0 and run < 1.0
 	if _pour.visible:
-		var lip := _cup.transform * Vector3(0, 3.0, 0) + Vector3(-0.10, -0.12, 0)
+		var lip := Vector3(0, INF, 0)
+		for i in 12:  # The lowest place on its rim.
+			var edge := _cup.transform * Vector3(cos(i * TAU / 12.0) * 2.1, 2.95, sin(i * TAU / 12.0) * 2.1)
+			if edge.y < lip.y:
+				lip = edge
 		var fallen := maxf(0.0, run - 0.45) / 0.55
-		_pour.position = lip + Vector3(-0.35 * fallen, -5.5 * fallen * fallen, 0)
+		_pour.position = lip + Vector3(0.02 - 0.35 * fallen, -5.5 * fallen * fallen, 0)
 		_pour.scale = Vector3(1.0, 0.15 + 2.1 * smoothstep(0.0, 0.6, run), 1.0) * (1.0 - 0.5 * fallen)
 		_pour.rotation.z = -0.22 * (1.0 - run)
 		_drip -= dt
