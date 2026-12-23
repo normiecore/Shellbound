@@ -18,7 +18,7 @@ static func _candle_jars_off(m: MeshKit) -> void:
 
 static func _jars(m: MeshKit, lit: bool) -> void:
 	m.part(1, "set")
-	m.ball(Vector3(0, 0.025, 0), Vector3(0.40, 0.045, 0.34), HomeKit.STONE, 18, 5, 0.05)
+	m.ball(Vector3(0, 0.025, 0), Vector3(0.40, 0.045, 0.34), HomeKit.STONE, 16, 5, 0.05)
 	var jars := [[Vector3(-0.17, 0.06, 0.05), 0.095, 0.21, HomeKit.SEA], [Vector3(0.05, 0.06, -0.11), 0.105, 0.31, Color("e9dcc0")], [Vector3(0.18, 0.06, 0.10), 0.085, 0.16, HomeKit.GOLD]]
 	for i in 3:
 		var at: Vector3 = jars[i][0]
@@ -27,10 +27,10 @@ static func _jars(m: MeshKit, lit: bool) -> void:
 		m.part(2 + i, "hang")
 		m.glow = 0.30 if lit else 0.0  # The light comes through the glass.
 		HomeKit.turned(m, at, [[0.0, wide * 0.6], [0.01, wide * 0.95], [tall * 0.70, wide], [tall * 0.86, wide * 0.80], [tall, wide * 0.84], [tall - 0.01, wide * 0.70], [tall * 0.45, wide * 0.72], [tall * 0.42, 0.0]],
-				(jars[i][3] as Color).lightened(0.10 if lit else 0.0), 14)
+				(jars[i][3] as Color).lightened(0.10 if lit else 0.0), 12)
 		m.glow = 0.0
-		HomeKit.binding(m, at + Vector3(0, tall * 0.80, 0), wide * 0.88, 0.035, 2)
-		m.tube([at + Vector3(0, tall * 0.42, 0), at + Vector3(0, tall * 0.78, 0)], [wide * 0.42, wide * 0.40], HomeKit.CANVAS, 9, 1)
+		HomeKit.binding(m, at + Vector3(0, tall * 0.80, 0), wide * 0.95, 0.035, 2)
+		m.tube([at + Vector3(0, tall * 0.42, 0), at + Vector3(0, tall * 0.78, 0)], [wide * 0.42, wide * 0.40], HomeKit.CANVAS, 7, 1)
 		if lit:
 			HomeKit.flame(m, at + Vector3(0, tall * 0.80, 0), 0.11)
 		else:
