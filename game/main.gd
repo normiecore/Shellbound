@@ -674,6 +674,7 @@ func _lamps() -> Array[Vector4]:
 		out.append_array(stories.lamps())
 	if shore and shore.place == "washing_cove":
 		out.append_array(shore.lamps())
+	pastimes.named("hearth").flicker(out)
 	var from := view.position
 	out.sort_custom(func(a: Vector4, b: Vector4) -> bool:
 		return from.distance_squared_to(Vector3(a.x, a.y, a.z)) < from.distance_squared_to(Vector3(b.x, b.y, b.z)))
