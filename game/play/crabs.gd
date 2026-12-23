@@ -1005,12 +1005,15 @@ func move_house(shell_uid: int) -> void:
 	var run := _run
 	var n := line.size()
 	var from: Vector3 = game.home.things[shell_uid].position
-	var way := _line_way(Sim.tile_of(game.sim.by_uid(shell_uid)), n)
+	var steps := _line_way(Sim.tile_of(game.sim.by_uid(shell_uid)), n)
 	var spots: Array[Vector3] = [from]
-	for i in n:
-		spots.append(from + way * (0.86 * (i + 1)))
+	var room := AABB(from, Vector3.ZERO)
+	for step: Vector2i in steps:
+		spots.append(spots[-1] + Vector3(step.x, 0, step.y) * 0.86)
+		room = room.expand(spots[-1])
+	var way := (spots[-1] - from).normalized()
 	# Look at the whole line, from the side.
-	game._close_on = (spots[0] + spots[-1]) * 0.5 + Vector3(0, 0.3, 0)
+	game._close_on = room.get_center() + Vector3(0, 0.3, 0)
 	game._close_for = 60.0
 	game.view.zoom = 0.56 + 0.22 * n
 	game.view.turn = _clear_view(game._close_on, way)
@@ -1033,8 +1036,9 @@ func move_house(shell_uid: int) -> void:
 	if run != _run:
 		return
 	for p: SmallCrabs.Pal in line:
-		p.node.position = spots[line.find(p) + 1]
-		p.yaw = atan2(-way.x, -way.z)
+		var at := line.find(p)
+		p.node.position = spots[at + 1]
+		p.yaw = atan2(spots[at].x - spots[at + 1].x, spots[at].z - spots[at + 1].z)
 		p.squash = 0.8
 	await _pause(0.6)
 	if run != _run:
@@ -1158,23 +1162,28 @@ func _slide(p: SmallCrabs.Pal, to: Vector3, secs: float, high: float, run: int) 
 			p.node.position = from.lerp(to, k) + Vector3(0, absf(sin(k * PI * hops)) * high * 0.6, 0), 0.0, 1.0, secs)
 
 
-## Which way the line stretches from the shell: wherever there is most room.
-func _line_way(tile: Vector2i, n: int) -> Vector3:
-	var best := Vector3.RIGHT
-	var most := -1.0
-	for d in PLACES:
-		var room := 0.0
-		for i in range(1, n + 1):
-			var t: Vector2i = tile + d * i
-			if game.sim.terrace_of(t) != game.sim.terrace_of(tile):
-				room -= 2.0
-			elif game.open_at_home(t) and t != game.walker.tile:
-				room += 1.0
-		if d.x != 0:
-			room += 0.2
-		if room > most:
-			most = room
-			best = Vector3(d.x, 0, d.y)
+## The way the line goes from the shell, one step for each crab: wherever there is most room, straight if it can be, and
+## round one corner rather than over the edge of the garden.
+func _line_way(tile: Vector2i, n: int) -> Array[Vector2i]:
+	var best: Array[Vector2i] = []
+	var most := -INF
+	var level: String = game.sim.terrace_of(tile)
+	for d: Vector2i in PLACES:
+		for turn: Vector2i in [d, Vector2i(d.y, d.x), Vector2i(-d.y, -d.x)]:
+			for corner in range(1, n) if turn != d else [n]:
+				var steps: Array[Vector2i] = []
+				var room := 0.2 * absi(d.x) + (1.5 if turn == d else 0.0)
+				var t := tile
+				for i in n:
+					steps.append(d if i < corner else turn)
+					t += steps[-1]
+					if game.sim.terrace_of(t) != level:
+						room -= 10.0
+					elif game.open_at_home(t) and t != game.walker.tile:
+						room += 1.0
+				if room > most:
+					most = room
+					best = steps
 	return best
 
 
