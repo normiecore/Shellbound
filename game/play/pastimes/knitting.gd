@@ -191,7 +191,7 @@ func began() -> void:
 	home.show_thing(_uid, false)
 	_set_out(node.position, node.rotation.y, turned)
 	_clear_view(seat, turned)
-	look_from = {"at": _eye_on, "yaw": turned + 0.16, "pitch": 0.47, "distance": 3.0, "fov": 40.0, "lift": -0.10}
+	look_from = {"at": _eye_on, "yaw": turned + 0.16, "pitch": 0.33, "distance": 3.5, "fov": 40.0, "lift": 0.02}
 	if not kept().get("told", false):
 		kept().told = true
 		say("Hold anywhere and they knit. Let go and they rest. Any wool you fancy.", 7.0, "Nipper")
@@ -587,11 +587,11 @@ func _draw_thread() -> void:
 	var i := KnittingModels.WOOL.find(wool())
 	var from: Vector3 = _lap.global_transform.affine_inverse() * (_balls[i].global_transform.origin + Vector3(0, 0.07, 0))
 	var to: Vector3 = _needles[1].transform * Vector3(0, KnittingModels.NEEDLE - 0.05, 0.012)
-	var hang := lerpf(0.16, 0.10, _going)
-	var middle_ := from.lerp(to, 0.5) + Vector3(0.10 if from.x >= 0.0 else 0.03, -hang * 0.4 + 0.008 * sin(_time * 5.0) * _going, 0.04)
+	var out := 0.09 if from.x >= -0.05 else 0.05
+	var middle_ := from.lerp(to, 0.62) + Vector3(out, 0.008 * sin(_time * 5.0) * _going - 0.06, 0.05)
 	var m := MeshKit.new(1)
-	m.glow = -1.75
-	m.tube([from, from.lerp(middle_, 0.55) + Vector3(0, 0.05, 0), middle_, to], [0.0085, 0.0085, 0.0085, 0.0085], KnittingModels.colour(wool()).darkened(0.06), 5, 14)
+	m.glow = KnittingModels.MATT
+	m.tube([from, from.lerp(middle_, 0.4) + Vector3(out * 0.5, 0.06, 0.02), middle_, to], [0.0095, 0.0095, 0.0095, 0.0095], KnittingModels.colour(wool()).darkened(0.06), 5, 14)
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = m.points
@@ -629,7 +629,7 @@ func _begin_wearing() -> void:
 	_wear_t = 0.0
 	_glad = false
 	_scarf.wind(1.0 if game.view.still else 0.0)
-	look_from = {"at": func() -> Vector3: return game.crab.eyes_position() - Vector3(0, 1.6, 0), "yaw": -0.42, "pitch": 0.13, "distance": 15.0, "fov": 40.0, "lift": 0.0}
+	look_from = {"at": func() -> Vector3: return game.crab.eyes_position() - Vector3(0, 2.5, 0), "yaw": -0.42, "pitch": 0.13, "distance": 18.0, "fov": 40.0, "lift": 0.0}
 	game.view.blink()
 	game.travel.busy = true  # So that it looks where it is told to.
 	game.crab.duck.fill(0.0)

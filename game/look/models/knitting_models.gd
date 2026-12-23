@@ -10,6 +10,7 @@ const LIES := [Vector3(0.0, 0.335, 0.03), Vector3(-0.215, 0.285, 0.03), Vector3(
 const BALL := 0.108
 const RIM := 0.30
 const WIDE := 0.36
+const MATT := -2.9  ## Wool is lit softly from all round and has no specks of clay in it.
 const CANE := Color("c99a5b")
 const WOOD := Color("8a5a3c")
 const EVERY := 54  ## Rows until the same patterns come round again.
@@ -40,7 +41,7 @@ static func get_mesh(name: String) -> ArrayMesh:
 
 
 static func colour(wool: String) -> Color:
-	return Color(Wardrobe.dyes().get(wool, "f4f0e4"))
+	return Color(Wardrobe.dyes().get(wool, "f4f0e4")).lerp(Color("f6e6cc"), 0.13)  # Wool takes a dye more softly than cloth.
 
 
 # --- The pattern ------------------------------------------------------------------------------------------------------
@@ -105,38 +106,42 @@ const END_AT := Vector3(0.0, 0.21, 0.42)  ## The middle of the end that hangs ou
 
 
 static func _scarf_end(m: MeshKit) -> void:
-	var half := 0.088
 	var way := [Vector3(0, 0.30, 0.25), Vector3(0, 0.352, 0.345), Vector3(0, 0.335, 0.405), Vector3(0, 0.24, 0.425), Vector3(0, 0.115, 0.42)]
-	var rows := 11
-	# Fat knitted ribs, each a row of stitches seen from a little way off.
-	for i in rows:
-		var t := (i + 0.5) / rows * (way.size() - 1)
-		var k := mini(int(t), way.size() - 2)
-		var p: Vector3 = way[k].lerp(way[k + 1], t - k)
-		var c := colour("ginger") if i % 7 in [2, 3, 4] else colour("moonflower")
-		m.glow = -1.75
-		for j in 5:
-			m.ball(p + Vector3((j - 2) * half * 0.42, 0, 0.004), Vector3(0.022, 0.023, 0.020), c, 6, 3)
-	for j in 5:
-		var x := (j - 2) * half * 0.42
-		m.tube([Vector3(x, 0.115, 0.42), Vector3(x * 1.15, 0.07, 0.425), Vector3(x * 1.35, 0.022, 0.432)], [0.013, 0.016, 0.012], colour("ginger" if j % 2 else "moonflower"), 6, 4)
+	var place := func(t: float) -> Vector3:
+		var x := clampf(t, 0.0, 1.0) * (way.size() - 1)
+		var k := mini(int(x), way.size() - 2)
+		return (way[k] as Vector3).lerp(way[k + 1], x - k)
+	var rows := 9
+	m.glow = MATT
+	m.surf(1, 12, func(u: float, v: float) -> Vector3: return place.call(v) + Vector3((u - 0.5) * 0.20, -0.004, -0.004), colour("moonflower").darkened(0.45), false, false)
+	for i in rows:  # Big stitches, each a V of two strands.
+		var top: Vector3 = place.call((i - 0.25) / rows)
+		var low: Vector3 = place.call((i + 1.0) / rows)
+		var c := colour("ginger") if i in [2, 3, 7] else colour("moonflower")
+		for j in 4:
+			var x := (j - 1.5) * 0.052
+			for s: float in [-1.0, 1.0]:
+				m.tube([low + Vector3(x + s * 0.006, 0, 0.004), top + Vector3(x + s * 0.020, 0, 0.004)], [0.0135, 0.0145], c, 5, 1)
+	for j in 6:
+		var x := (j - 2.5) * 0.036
+		m.tube([Vector3(x, 0.115, 0.42), Vector3(x * 1.15, 0.07, 0.425), Vector3(x * 1.35, 0.022, 0.432)], [0.013, 0.016, 0.012], colour("ginger" if j % 2 else "moonflower"), 5, 3)
 	m.glow = 0.0
 
 
 ## A ball with the wool wound round it in fat strands.
 static func ball(m: MeshKit, at: Vector3, color: Color, i: int) -> void:
-	m.glow = -1.75
-	m.ball(at, BALL * 0.95, color.darkened(0.22), 10, 6)
+	m.glow = MATT
+	m.ball(at, BALL * 0.97, color.darkened(0.16), 10, 6)
 	var turned := Basis.from_euler(Vector3(i * 1.7, i * 2.3, i * 0.9))
 	for set_ in 2:
 		var b := turned * Basis.from_euler(Vector3(1.25 * set_, 0.5 * set_, 0))
-		for j in 4:
-			var h := (j - 1.5) * 0.31
+		for j in 5:
+			var h := (j - 2) * 0.40
 			var r := cos(h) * BALL
 			var up := sin(h) * BALL
 			var shade := m.vary(color, 0.03)
 			m.tube(range(11).map(func(q: int) -> Vector3: return at + b * Vector3(cos(q * TAU / 10.0) * r, up, sin(q * TAU / 10.0) * r)),
-					range(11).map(func(_q: int) -> float: return 0.0175 + 0.001 * set_), shade, 4, 10)
+					range(11).map(func(_q: int) -> float: return 0.021 + 0.001 * set_), shade, 4, 9)
 	m.glow = 0.0
 
 
@@ -152,7 +157,7 @@ static func _needle(m: MeshKit) -> void:
 ## One stitch: a V of two fat strands. One unit is the width of a stitch, up is along the knitting, z is towards the eye.
 ## Darker low down, where strands lie over each other.
 static func _stitch(m: MeshKit) -> void:
-	m.glow = -1.75
+	m.glow = MATT
 	for s: float in [-1.0, 1.0]:
 		var path := [Vector3(s * 0.10, -0.62, -0.10), Vector3(s * 0.21, -0.22, 0.12), Vector3(s * 0.33, 0.22, 0.14), Vector3(s * 0.42, 0.62, -0.06)]
 		m.tube(path, [0.13, 0.225, 0.225, 0.13], func(_u: float, v: float, p: Vector3) -> Color:

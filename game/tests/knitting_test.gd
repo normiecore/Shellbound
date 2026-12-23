@@ -238,7 +238,7 @@ func take_pictures() -> void:
 	if wants("lap"):
 		await lap()
 	if wants("crab"):
-		for n: int in [30, 140, 260, 560]:
+		for n: int in [30, 260, 560]:
 			set_rows(n)
 			knit.kept().shown = true
 			knit._put_on()
@@ -246,18 +246,30 @@ func take_pictures() -> void:
 			main.pastimes.now = knit
 			knit._phase = "wear"
 			knit._wear_t = 7.5
-			knit.look_from = {"at": func() -> Vector3: return main.crab.eyes_position() - Vector3(0, 1.6, 0), "yaw": -0.42, "pitch": 0.13, "distance": 15.0, "fov": 40.0, "lift": 0.0}
+			knit.look_from = {"at": func() -> Vector3: return main.crab.eyes_position() - Vector3(0, 2.5, 0), "yaw": -0.42, "pitch": 0.13, "distance": 18.0, "fov": 40.0, "lift": 0.0}
 			main.view.cut()
 			await wait(1.0)
 			print("rows ", n, " length ", knit._scarf.length, " tris ", knit._scarf.triangles())
 			await picture("crab_%d" % n)
-			knit.look_from = {"at": func() -> Vector3: return main.crab.eyes_position() - Vector3(0, 1.6, 0), "yaw": -1.3, "pitch": 0.35, "distance": 17.0, "fov": 40.0, "lift": 0.0}
+			knit.look_from = {"at": func() -> Vector3: return main.crab.eyes_position() - Vector3(0, 1.6, 0), "yaw": -1.75, "pitch": 0.42, "distance": 19.0, "fov": 40.0, "lift": 0.0}
 			main.view.cut()
 			await wait(0.5)
 			await picture("side_%d" % n)
 			main.pastimes.now = null
 			knit._phase = ""
 			main.set_mode(main.Mode.HOME)
+	if wants("seat"):
+		set_rows(560)
+		knit._put_on()
+		main.set_mode(main.Mode.HOME)
+		main.view.cut()
+		await wait(1.0)
+		await picture("home")
+		main.travel.go()
+		await until(func() -> bool: return main.travel.seated, "to the front seat")
+		await wait(6.0)
+		await picture("seat")
+		main.travel.leave()
 	if wants("look"):
 		set_rows(300)
 		knit._put_on()
@@ -273,8 +285,55 @@ func take_pictures() -> void:
 		await film_it()
 
 
+## A thumb holds and it is knitted, takes another wool, and then the crab gets its first scarf.
 func film_it() -> void:
-	pass
+	light("day")
+	sim.state.erase("quiet")
+	knit.kept().told = true
+	set_rows(24)
+	knit.kept().wool = "pigface"
+	await start()
+	var thumb := Thumb.new()
+	main.hud.add_over(thumb)
+	film("film")
+	await wait(0.4)
+	await thumb_on(thumb, Vector2(205, 520), 3.4)
+	await wait(0.35)
+	await thumb_on(thumb, on_screen(knit._balls[2].global_position), 3.3)
+	await wait(0.4)
+	knit.kept().erase("shown")
+	knit.kept().on = false
+	knit._put_on()
+	knit.kept().on = true
+	await thumb_on(thumb, main.pastimes._button.position + main.pastimes._button.size * 0.5, 0.12)
+	await wait(8.6)
+	cut()
+	thumb.queue_free()
+
+
+func thumb_on(thumb: Thumb, at: Vector2, seconds: float) -> void:
+	thumb.position = at
+	thumb.down = true
+	await wait(0.12)
+	touch(at, true)
+	await wait(seconds)
+	touch(at, false)
+	thumb.down = false
+
+
+## Where the thumb is, for whoever watches the film.
+class Thumb extends Control:
+	var down := false
+	var _seen := 0.0
+
+	func _process(dt: float) -> void:
+		_seen = move_toward(_seen, float(down), dt * 7.0)
+		queue_redraw()
+
+	func _draw() -> void:
+		if _seen > 0.0:
+			draw_circle(Vector2.ZERO, lerpf(40.0, 27.0, _seen), Color(1, 1, 1, 0.38 * _seen), true, -1.0, true)
+			draw_arc(Vector2.ZERO, lerpf(40.0, 27.0, _seen), 0.0, TAU, 48, Color(1, 1, 1, 0.9 * _seen), 2.5, true)
 
 func lap() -> void:
 	set_rows(60)

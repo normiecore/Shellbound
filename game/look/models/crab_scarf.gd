@@ -50,6 +50,7 @@ static func paint(look: Look) -> ShaderMaterial:
 		["	object_pos = VERTEX;", "	object_pos = VERTEX;\n	st = vec2(UV.x * 13.0, UV.y);\n	how = COLOR.rgb;\n	VERTEX.y = mix(FOOT + (VERTEX.y - FOOT) * squash, VERTEX.y, how.r);\n	VERTEX += swing * how.g - pulled * how.r;"],
 		["	base = albedo_;", WORK],
 		["vec3 n = normalize(world_normal);", "vec3 n = normalize(knit_n);"],
+		["al = mix(al, vec3(0.06, 0.03, 0.02),", "if (false) al = mix(al, vec3(0.06, 0.03, 0.02),"],
 		["float leaf = step(0.0001, extra.x) * (1.0 - step(0.5, bend));", "float leaf = 0.0;"],
 	]:
 		if not code.contains(change[0]):
