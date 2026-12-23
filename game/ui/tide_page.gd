@@ -32,27 +32,18 @@ func _heading(here: String) -> void:
 	_column.add_child(tabs)
 
 
-func _tide_job(id: String) -> Array:
+func _set_out(holder: Node3D, id: Variant) -> void:
 	if id == "pelican":
-		return ["pelican", 0.62, 0.0]
+		var bird := TideModels.pelican(_look)
+		holder.add_child(bird)
+		bird.scale = Vector3.ONE * 0.62
+		bird.rotation.y = 0.9
+		return
 	var which: String = PICTURES.get(id, id)
-	return [TideModels.other(which) if PICTURES.has(id) else TideModels.find(id), 0.94 / TideModels.width(which), LIFTS.get(id, 0.0)]
-
-
-func _model(job: Variant, view: SubViewport) -> Node3D:
-	if not job[0] is String:
-		var thing := super(job, view)
-		(thing.get_child(0) as Node3D).position.y = job[2]
-		if job[0] in [TideModels.other("dolphin"), TideModels.other("fish")]:  # From the side.
-			(thing.get_child(0) as Node3D).rotation.y = 1.5
-		return thing
-	var node := Node3D.new()
-	view.add_child(node)
-	var bird := TideModels.pelican(_look)
-	node.add_child(bird)
-	bird.scale = Vector3.ONE * job[1]
-	bird.rotation.y = 0.9
-	return node
+	var thing := _look.put_mesh(TideModels.other(which) if PICTURES.has(id) else TideModels.find(id), holder, Vector3(0, LIFTS.get(id, 0.0), 0))
+	thing.scale = Vector3.ONE * 0.94 / TideModels.width(which)
+	if which in ["dolphin", "fish"]:  # From the side.
+		thing.rotation.y = 1.5
 
 
 func show_kinds() -> void:
@@ -61,7 +52,7 @@ func show_kinds() -> void:
 	var ids := Tides.met(play.game.sim)
 	var list := _scroll()
 	list.add_child(_words(_said().book[0 if not ids.is_empty() else 1], 18, Color(CREAM, 0.85)))
-	var pictures := _paint(ids.map(_tide_job))
+	var pictures := _paint(ids)
 	for i in ids.size():
 		list.add_child(_line_of(ids[i], pictures[i]))
 	_column.add_child(_answer("Close", play.close_book))
@@ -91,7 +82,7 @@ func show_one(id: String) -> void:
 	var body := _body()
 	var t := Tides.of(play.game.sim)
 	var times := int(t.times.get(id, 1))
-	body.add_child(_large(_tide_job(id), 280))
+	body.add_child(_large(id, 280))
 	body.add_child(_words(Tides.all()[id].name, 30))
 	if id not in ["crate", "boot"]:  # What was in those was only for that day.
 		body.add_child(_words(_said()[id].first[0], 19))

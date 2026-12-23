@@ -66,24 +66,24 @@ static func shift(sim: Sim, by: float) -> void:
 # --- Codes ------------------------------------------------------------------------------------------------------------
 
 
-static func new_code() -> String:
+static func new_code(long := LONG) -> String:
 	var out := ""
-	while out.length() < LONG - 1:
+	while out.length() < long - 1:
 		for b: int in Crypto.new().generate_random_bytes(16):
-			if b < 232 and out.length() < LONG - 1:  # 8 times 29, so that every letter is as likely as the next.
+			if b < 232 and out.length() < long - 1:  # 8 times 29, so that every letter is as likely as the next.
 				out += LETTERS[b % LETTERS.length()]
 	return out + _last_letter(out)
 
 
 static func _last_letter(of_code: String) -> String:
 	var sum := 0
-	for i in LONG - 1:
+	for i in of_code.length():
 		sum += (i + 1) * LETTERS.find(of_code[i])
 	return LETTERS[sum % LETTERS.length()]
 
 
 ## What somebody typed or pasted, as a code, or "" if it can't be one.
-static func read_code(typed: String) -> String:
+static func read_code(typed: String, long := LONG) -> String:
 	var out := ""
 	for c: String in typed.to_upper():
 		if c in LETTERS:
@@ -92,7 +92,7 @@ static func read_code(typed: String) -> String:
 			out += "L"
 		elif c not in [" ", "-", ".", "\n", "\t"]:
 			return ""
-	return out if out.length() == LONG and _last_letter(out) == out[-1] else ""
+	return out if out.length() == long and _last_letter(out.left(-1)) == out[-1] else ""
 
 
 ## In threes, which is how people read them out.
