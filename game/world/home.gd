@@ -18,6 +18,8 @@ var _shown := {}
 var _crusts := {}
 var parade_tile := Vector2i(-99, 0)  ## Where the crablets line up.
 var _grounds := {}
+var _covered := {}  ## Tiles with something flat on them.
+var _tufts := {}  ## By terrace: the tufts where its tiles meet, and the corners that are covered, as text.
 var _frost: MeshInstance3D
 var _drink_at := Vector2i.ZERO  ## A bowl with fresh water in it, and how long small animals stay round it.
 var _drink_for := 0.0
@@ -98,6 +100,7 @@ func _show_terrace(id: String) -> void:
 		_lawns[id] = _draw_terrace(id)
 	_grounds[id] = _look.put_mesh(_lawns[id], self)
 	Look.lighten_shadow(_grounds[id])
+	_show_tufts(id)
 
 
 static func _draw_terrace(id: String) -> ArrayMesh:
@@ -144,15 +147,38 @@ static func _draw_terrace(id: String) -> ArrayMesh:
 		for j in 3:
 			m.blade(Vector3(c.x + e.x * 0.99, top - 0.04, c.y + e.y * 0.99) + Vector3(m.rng.randf_range(-0.15, 0.15), 0, m.rng.randf_range(-0.15, 0.15)),
 					o * 0.22 + Vector3(0, m.rng.randf_range(-0.45, 0.22), 0), 0.06, deep, m.vary(Color("b3ca74")), 0.2, 0.03)
-	# Small tufts where tiles meet, so the grid can be felt without being drawn.
+	return m.mesh()
+
+
+## Small tufts where tiles meet, so the grid can be felt without being drawn. None comes up through a rug or a floor.
+func _show_tufts(id: String) -> void:
+	var from: Vector2i = Content.rect_of(id).position
+	var b := _bounds(id)
+	var covered := {}
+	for x in range(1, int(b.size.x)):
+		for y in range(1, int(b.size.y)):
+			var tile := from + Vector2i(x, y)
+			if [tile, tile - Vector2i.RIGHT, tile - Vector2i.DOWN, tile - Vector2i.ONE].all(func(t: Vector2i) -> bool: return _covered.has(t)):
+				covered[Vector2i(x, y)] = true
+	var now := str(covered.keys())
+	if _tufts.has(id):
+		if _tufts[id][1] == now:
+			return
+		_tufts[id][0].queue_free()
+	var m := MeshKit.new(hash(id) % 100 + 7)
 	for x in int(b.size.x) + 1:
 		for y in int(b.size.y) + 1:
 			if m.rng.randf() < 0.6:
-				var p := Vector3(b.position.x + x, top, b.position.y + y) + Vector3(m.rng.randf_range(-0.06, 0.06), 0, m.rng.randf_range(-0.06, 0.06))
-				m.tuft(p, 4, 0.17, deep, m.vary(Color("bfd484")), 0.03)
-				if m.rng.randf() < 0.25:
-					m.daisy(p + Vector3(0.05, 0.12, 0), 0.05, Color("fbf6e6"), Color("f6d36b"), 6)
-	return m.mesh()
+				var p := Vector3(b.position.x + x, TOP[id], b.position.y + y) + Vector3(m.rng.randf_range(-0.06, 0.06), 0, m.rng.randf_range(-0.06, 0.06))
+				var tip := m.vary(Color("bfd484"))
+				var flower := m.rng.randf() < 0.25
+				var luck := m.rng.state
+				if not covered.has(Vector2i(x, y)):
+					m.tuft(p, 4, 0.17, Color("6b9450"), tip, 0.03)
+					if flower:
+						m.daisy(p + Vector3(0.05, 0.12, 0), 0.05, Color("fbf6e6"), Color("f6d36b"), 6)
+				m.rng.state = luck  # So that the others stay as they are.
+	_tufts[id] = [_look.put(m, self), now]
 
 
 ## Old shell crust over a terrace that has not opened yet.
@@ -260,6 +286,13 @@ func refresh() -> void:
 			moved = true
 	if moved or things.size() != alive.size() or not falling.is_empty() or not _batch.held.is_empty():
 		_ground_things()
+		_covered.clear()
+		for item: Dictionary in sim.state.home.items:
+			if sim.content.is_ground(item.id) and not _batch.held.has(int(item.uid)):
+				for cell in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
+					_covered[cell] = true
+		for id: String in _tufts:
+			_show_tufts(id)
 	for uid: int in things.keys():
 		if not alive.has(uid):
 			_batch.disturb(uid)

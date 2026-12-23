@@ -107,6 +107,7 @@ static func _armchair(m: MeshKit) -> void:
 	for x: float in [-0.27, 0.27]:
 		for z: float in [-0.25, 0.27]:
 			m.tube([Vector3(x, 0.0, z), Vector3(x * 0.95, 0.13, z * 0.95)], [0.030, 0.045], HomeKit.DARK_WOOD, 8, 2)
+	m.stuff = "cloth"
 	m.part(2, "shape")
 	_loaf(m, Vector3(0, 0.11, 0.0), Vector3(0.88, 0.22, 0.82), cloth.darkened(0.10), 4.0, 18, 7)
 	m.part(3, "shape")
@@ -122,6 +123,7 @@ static func _armchair(m: MeshKit) -> void:
 		var r := 0.390 + thick * signf(cos(ring)) * pow(absf(cos(ring)), 0.7) + lean
 		return Vector3(cos(a) * r * 1.02, y, -sin(a) * r * 0.98 + 0.02), func(u: float, v: float, _p: Vector3) -> Color:
 			return cloth.lightened(0.05 * maxf(0.0, sin(v * TAU))), false, false)
+	m.stuff = ""
 	for s: float in [-1.0, 1.0]:  # The ends of the arms.
 		var a := -0.30 if s > 0.0 else PI + 0.30
 		m.ball(Vector3(cos(a) * 0.390 * 1.02, 0.345, -sin(a) * 0.390 * 0.98 + 0.02), Vector3(0.080, 0.108, 0.060), cloth.lightened(0.04), 9, 6)
