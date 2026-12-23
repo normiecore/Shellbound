@@ -93,7 +93,7 @@ func still_for() -> float:
 
 func step(dt: float) -> void:
 	if _asked:
-		_asked = game.hud.is_open() and game.person.action == "lie"
+		_asked = game.hud.is_open()
 		if _asked and game.travel.untouched > LIE:  # No answer is an answer: they have put the phone aside.
 			_asked = false
 			game.lie_back()
