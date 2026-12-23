@@ -6,8 +6,8 @@ extends Camera3D
 ## `yaw` is measured from the way the crab (or the landing) faces. `lift` aims above the middle, to let more sky in.
 const SHOTS := {
 	"home": {"yaw": -0.42, "pitch": 0.50, "distance": 23.0, "fov": 45.0, "lift": 0.2},
-	"room_hut": {"yaw": -0.60, "pitch": 0.60, "distance": 14.5, "fov": 38.0, "lift": 0.0},
-	"room_cottage": {"yaw": -0.60, "pitch": 0.62, "distance": 19.5, "fov": 38.0, "lift": 0.0},
+	"room_hut": {"yaw": -0.66, "pitch": 0.60, "distance": 19.6, "fov": 38.0, "lift": 0.0},
+	"room_cottage": {"yaw": -0.60, "pitch": 0.62, "distance": 26.0, "fov": 38.0, "lift": 0.0},
 	"wake": {"yaw": -0.95, "pitch": 0.62, "distance": 14.0, "fov": 42.0, "lift": -1.6},
 	"crab": {"yaw": -0.42, "pitch": 0.20, "distance": 27.0, "fov": 40.0, "lift": -2.0},
 	"look": {"yaw": -0.95, "pitch": 0.16, "distance": 60.0, "fov": 44.0, "lift": 5.0},

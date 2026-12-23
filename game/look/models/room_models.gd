@@ -104,12 +104,14 @@ static func wall(side: String, long: float, door: float, style: String) -> Array
 		var holes: Array[Rect2] = []
 		if hole != Vector2.ZERO:
 			holes.append(Rect2(at.x - hole.x * 0.5, at.y - hole.y * 0.5, hole.x, hole.y))
+		m.glow = -2.6  # Clear and even: a wall is behind everything else, and one of them is always in the shade.
 		match style:
 			"boards": _boards(m, long, holes)
 			"shells": _shells(m, long, holes)
 			"cabin": _cabin(m, long, holes)
 		if hole != Vector2.ZERO:
 			_frame(m, at, hole, style)
+		m.glow = 0.0
 		if side == "right":
 			_door(m, Vector3(door, 0, 0), style))
 
@@ -207,11 +209,11 @@ static func _porthole_frame(m: MeshKit, at: Vector3, size: Vector2, brass: Color
 	var r := minf(cell, size.y) * 0.5 - 0.06
 	for i in n:
 		var c := at + Vector3((i - (n - 1) * 0.5) * cell, 0, 0)
-		m.surf(28, 1, func(u: float, v: float) -> Vector3:
+		m.surf(48, 1, func(u: float, v: float) -> Vector3:
 			var a := u * TAU
-			var far := minf(cell * 0.5 / maxf(absf(cos(a)), 0.001), size.y * 0.5 / maxf(absf(sin(a)), 0.001)) + 0.01
+			var far := minf((cell * 0.5 + (0.06 if n == 1 else 0.0)) / maxf(absf(cos(a)), 0.001), (size.y * 0.5 + 0.13) / maxf(absf(sin(a)), 0.001))
 			var out := lerpf(r, far, 1.0 - v)
-			return c + Vector3(cos(a) * out, sin(a) * out, -0.006), Color("a8693f"), true, false)
+			return c + Vector3(cos(a) * out, sin(a) * out, 0.004), Color("a8693f"), true, false)
 		m.tube(range(25).map(func(k: int) -> Vector3: return c + Vector3(cos(k * TAU / 24.0) * r, sin(k * TAU / 24.0) * r, 0.01)), range(25).map(func(_k: int) -> float: return 0.055), brass, 8, 24)
 		for k in 6:
 			var a := k * TAU / 6.0 + 0.3
@@ -238,20 +240,22 @@ static func _door(m: MeshKit, at: Vector3, style: String) -> void:
 # --- What the window shows ----------------------------------------------------------------------------------------------
 
 
-## Sky and sea at this time of day. It shines by itself, so that it is never darker than the room.
+## Sky and sea at this time of day, plain and without glaze, so that it looks far away.
 static func pane(side: String, long: float, light: String) -> ArrayMesh:
 	return _keep("pane %s %s %s" % [side, long, light], func(m: MeshKit) -> void:
 		var size := window_of(side, long)
 		var at := window_at(side, long) + Vector3(0, 0, -0.07)
-		var tones: Array = {"dawn": ["b7bfe0", "ffc9a6", "7f93bd"], "day": ["8fcbe6", "e2f3ee", "3f86b0"], "dusk": ["8a6fae", "ff9d62", "5a5590"], "night": ["18234f", "33487f", "141d44"]}[light]
-		m.glow = 1.0
+		var tones: Array = {"dawn": ["b7bfe0", "ffc9a6", "7f93bd"], "day": ["8fcbe6", "e2f3ee", "3f86b0"], "dusk": ["8a6fae", "ff9d62", "5a5590"], "night": ["27397c", "5570b4", "1f2f6b"]}[light]
+		m.glow = -3.0
 		var sea := 0.36
 		m.surf(1, 6, func(u: float, v: float) -> Vector3:
 			return at + Vector3((u - 0.5) * size.x, (lerpf(sea, 1.0, v) - 0.5) * size.y, 0), func(_u: float, v: float, _p: Vector3) -> Color: return Color(tones[1]).lerp(Color(tones[0]), v))
 		m.surf(1, 2, func(u: float, v: float) -> Vector3:
 			return at + Vector3((u - 0.5) * size.x, (lerpf(0.0, sea, v) - 0.5) * size.y, 0), func(_u: float, v: float, _p: Vector3) -> Color: return Color(tones[2]).lerp(Color(tones[1]), 0.30 * v))
 		var disc: Array = {"dawn": [-0.26, 0.47, 0.09, "fff0d0"], "day": [0.24, 0.80, 0.07, "fffbe8"], "dusk": [0.24, 0.44, 0.11, "ffe2a0"], "night": [0.25, 0.76, 0.09, "f6f0d6"]}[light]
+		m.glow = 0.6 if light == "dusk" else -3.0
 		m.ball(at + Vector3(disc[0] * size.x, (disc[1] - 0.5) * size.y, 0.004), Vector3(disc[2], disc[2], 0.004), Color(disc[3]), 16, 4)
+		m.glow = -3.0
 		if light == "night":
 			for i in 9:
 				m.ball(at + Vector3(m.rng.randf_range(-0.46, 0.46) * size.x, m.rng.randf_range(-0.02, 0.46) * size.y, 0.004), Vector3(0.010, 0.010, 0.003), Color("fff6d8"), 5, 3)

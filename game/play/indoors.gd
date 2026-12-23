@@ -170,7 +170,7 @@ func step(dt: float) -> void:
 	var hour: float = game.shown_hour(dt)
 	game.hud.dial.hour = hour
 	game.hud.dial.own = game.light_override == ""
-	game.look.light_scene(hour, view, view.focus_distance, room.rotation.y - 0.95)
+	game.look.light_scene(hour, view, view.focus_distance, room.rotation.y + 0.15)
 	game.look.set_veil(view.veil)
 	game.look.set_lamps(room.lamps())
 	game.hud.dark = game.look.night
