@@ -78,8 +78,6 @@ func open(what_for := "", show := "") -> void:
 		return
 	mode = what_for
 	only = ""
-	if mode == "" and show == "" and game.ideas_on and game.nipper.idea.get("id", "") in FIRSTS:  # The first time, what he is on about lies in sight.
-		show = game.nipper.idea.get("show", "")
 	if mode == "" and Patterns.waits(game.content.objects.get(show, {})):  # Something learnt later lies with its own kind.
 		mode = "making"
 	if mode == "making":
@@ -98,6 +96,8 @@ func open(what_for := "", show := "") -> void:
 			break
 	if mode == "making":  # The pocket that is open can be seen.
 		cloth.show_page(cloth.pages.find_custom(func(p: Dictionary) -> bool: return p.id == pocket))
+	if mode == "" and show == "" and game.ideas_on and game.nipper.idea.get("id", "") in FIRSTS:  # The first time, what he is on about lies in sight.
+		show = game.nipper.idea.get("show", "")
 	var at := cloth.things.find_custom(func(t: Dictionary) -> bool: return t.id == show)
 	if at > 1:
 		cloth.slide = clampf((at - 1) * Cloth.each(), 0.0, cloth.widest())
