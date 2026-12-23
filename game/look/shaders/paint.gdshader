@@ -145,8 +145,8 @@ void light() {
 	float coat = how.z * (1.0 - 0.5 * leaf) * (1.0 - fill * 0.8);
 	if (extra.y < -1.5 && extra.y > -2.0) coat = min(coat, 0.12);  // Lawns and sand are left matt.
 	float wet = g_wet * smoothstep(0.35, 0.85, n.y) * (1.0 - fill);
-	coat = mix(coat, 1.15, wet);
-	al *= 1.0 - 0.15 * wet;
+	coat = mix(coat, max(coat, 0.22), wet);  // More than this turns grass white with sky.
+	al *= 1.0 - 0.24 * wet;
 	float shadow = ATTENUATION;
 	vec2 at = UV;
 	vec4 h = texture(stuffs, vec3(at, how.w));
