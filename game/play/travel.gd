@@ -19,6 +19,8 @@ var _tuck := 0.0
 var _settle := 0.0
 var _time := 0.0
 var _level := 0.0  ## Height of the seat, for the view.
+var _felt := 0.0  ## Seconds left of looking round at whoever just touched it.
+var _felt_visit := 0  ## The visit in which it last had something said about that.
 
 
 func _init(main: Node) -> void:
@@ -87,6 +89,20 @@ func eye_gap(at: Vector2) -> float:
 	return minf(game.screen_gap(game.crab.eye(0), at), game.screen_gap(game.crab.eye(1), at))
 
 
+## The crab was touched from the garden, somewhere other than its eyes. It feels that: a low purr, a little dust, and both
+## eyes come round to see who it was. Once a visit there are words for it.
+func touch_shell(where: Vector3) -> void:
+	game.scratch()
+	game.crab.slow_blink = 1.5
+	_felt = 3.0
+	game.hands.puff(where, 0.6)
+	game.buzz(0.25)
+	if _felt_visit != int(game.sim.state.visit.number) and game.hud.toast_text() == "":
+		_felt_visit = int(game.sim.state.visit.number)
+		var lines: Array = game.words.shell
+		game.hud.say((lines[_felt_visit % lines.size()] as String).format({"crab": game.sentence_name()}), 3.6)
+
+
 # --- Every frame --------------------------------------------------------------------------------------------------
 
 
@@ -98,6 +114,7 @@ func step(dt: float) -> void:
 	untouched += dt
 	_time += dt
 	_settle -= dt
+	_felt -= dt
 	for id: String in Landmarks.nodes:
 		Landmarks.nodes[id].visible = Landmarks.point(id, 0.0).distance_to(game.crab.position) > HIDE_LANDMARK
 	_name_places(dt)
@@ -139,7 +156,7 @@ func pose(dt: float) -> void:
 		crab.lean = clampf(bearing(wish() if minds or there == "" else there), -0.34, 0.34) if _tuck <= 0.0 else 0.0
 	else:
 		crab.lean = clampf(bearing(wish()), -0.22, 0.22)
-		if fmod(_time, 11.0) < 7.0:
+		if fmod(_time, 11.0) < 7.0 and _felt <= 0.0:
 			crab.look_at_point(Landmarks.point(wish(), 14.0), 0.3)
 		else:
 			crab.look_at_point(game.person.global_position + Vector3(0, 1, 0), 0.3)
