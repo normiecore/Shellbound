@@ -1,0 +1,519 @@
+{
+ "beds": {
+  "insects_night": {
+   "file": "insects_night.ogg",
+   "db": 0,
+   "light": [
+    "night"
+   ]
+  },
+  "insects_dusk": {
+   "file": "insects_dusk.ogg",
+   "db": 0,
+   "light": [
+    "dusk"
+   ]
+  },
+  "birds_far": {
+   "file": "birds_far.ogg",
+   "db": 0,
+   "light": [
+    "dawn",
+    "day"
+   ]
+  },
+  "frogs_far": {
+   "file": "frogs_far.ogg",
+   "db": 0,
+   "light": [
+    "dusk",
+    "night"
+   ]
+  }
+ },
+ "swells": {},
+ "calls": {
+  "gull": {
+   "files": 5,
+   "db": 0,
+   "where": [
+    "sea",
+    "long_sand",
+    "river_mouth",
+    "washing_cove",
+    "sounding_caves",
+    "iceberg"
+   ],
+   "light": [
+    "dawn",
+    "day",
+    "dusk"
+   ],
+   "every": [
+    170,
+    380
+   ],
+   "least": 0,
+   "spread": 0.02,
+   "say": "A gull, some way off, with an opinion."
+  },
+  "tern": {
+   "files": 4,
+   "db": 0,
+   "where": [
+    "sea",
+    "long_sand",
+    "sounding_caves",
+    "iceberg"
+   ],
+   "light": [
+    "dawn",
+    "day",
+    "dusk"
+   ],
+   "every": [
+    240,
+    520
+   ],
+   "least": 0,
+   "spread": 0.02,
+   "say": "A tern, out over the water."
+  },
+  "butcherbird": {
+   "files": 8,
+   "db": 0,
+   "where": [
+    "long_sand",
+    "river_mouth",
+    "green_pool",
+    "grass_shoulder",
+    "washing_cove"
+   ],
+   "light": [
+    "dawn",
+    "day",
+    "dusk"
+   ],
+   "every": [
+    110,
+    260
+   ],
+   "least": 0,
+   "spread": 0,
+   "say": "A butcherbird, a few slow notes like a flute."
+  },
+  "honeyeater": {
+   "files": 5,
+   "db": 0,
+   "where": [
+    "grass_shoulder",
+    "river_mouth",
+    "green_pool",
+    "washing_cove"
+   ],
+   "light": [
+    "dawn",
+    "day"
+   ],
+   "every": [
+    130,
+    300
+   ],
+   "least": 0,
+   "spread": 0.02,
+   "say": "Two honeyeaters, both talking."
+  },
+  "magpie": {
+   "files": 5,
+   "db": 0,
+   "where": [
+    "grass_shoulder",
+    "river_mouth",
+    "green_pool",
+    "long_sand"
+   ],
+   "light": [
+    "dawn"
+   ],
+   "every": [
+    90,
+    200
+   ],
+   "least": 0,
+   "spread": 0,
+   "say": "Magpies, singing the morning in from far off."
+  },
+  "whipbird": {
+   "files": 4,
+   "db": 0,
+   "where": [
+    "green_pool",
+    "grass_shoulder",
+    "river_mouth"
+   ],
+   "light": [
+    "dawn",
+    "day"
+   ],
+   "every": [
+    260,
+    560
+   ],
+   "least": 0,
+   "spread": 0,
+   "say": "A whipbird, deep in the bush, and another one answering."
+  },
+  "bellbird": {
+   "files": 6,
+   "db": 0,
+   "where": [
+    "green_pool",
+    "grass_shoulder"
+   ],
+   "light": [
+    "dawn",
+    "day"
+   ],
+   "every": [
+    150,
+    340
+   ],
+   "least": 0,
+   "spread": 0,
+   "say": "Bellbirds, each with its one clear note."
+  },
+  "boobook": {
+   "files": 5,
+   "db": 0,
+   "where": [
+    "sea",
+    "river_mouth",
+    "green_pool",
+    "grass_shoulder",
+    "washing_cove",
+    "long_sand"
+   ],
+   "light": [
+    "dusk",
+    "night"
+   ],
+   "every": [
+    120,
+    280
+   ],
+   "least": 0,
+   "spread": 0,
+   "say": "Two notes from an owl, a long way off."
+  },
+  "kookaburra": {
+   "files": 3,
+   "db": 0,
+   "where": [
+    "green_pool",
+    "grass_shoulder"
+   ],
+   "light": [
+    "dawn",
+    "dusk"
+   ],
+   "every": [
+    420,
+    900
+   ],
+   "least": 0,
+   "spread": 0.02,
+   "say": "Kookaburras, a long way inland. Something was funny."
+  },
+  "frog_tree": {
+   "files": 5,
+   "db": 0,
+   "where": [
+    "river_mouth",
+    "green_pool"
+   ],
+   "light": [
+    "dusk",
+    "night"
+   ],
+   "every": [
+    120,
+    280
+   ],
+   "least": 0,
+   "spread": 0.02,
+   "say": "A tree frog, quite near, saying the same word again."
+  },
+  "frog_marsh": {
+   "files": 6,
+   "db": 0,
+   "where": [
+    "river_mouth",
+    "green_pool",
+    "grass_shoulder"
+   ],
+   "light": [
+    "dusk",
+    "night"
+   ],
+   "every": [
+    80,
+    190
+   ],
+   "least": 0,
+   "spread": 0,
+   "say": "One frog says tock."
+  },
+  "flying_fox": {
+   "files": 5,
+   "db": 0,
+   "where": [
+    "green_pool",
+    "grass_shoulder",
+    "washing_cove"
+   ],
+   "light": [
+    "dusk",
+    "night"
+   ],
+   "every": [
+    170,
+    380
+   ],
+   "least": 0,
+   "spread": 0.02,
+   "say": "Leather wings going over, and a small complaint."
+  },
+  "moth": {
+   "files": 4,
+   "db": 0,
+   "where": [
+    "river_mouth",
+    "grass_shoulder",
+    "washing_cove"
+   ],
+   "light": [
+    "dusk",
+    "night"
+   ],
+   "every": [
+    200,
+    420
+   ],
+   "least": 0,
+   "spread": 0.02,
+   "say": "A moth, trying the lamp."
+  },
+  "penguin": {
+   "files": 6,
+   "db": 0,
+   "where": [
+    "sea",
+    "sounding_caves",
+    "washing_cove",
+    "long_sand",
+    "iceberg"
+   ],
+   "light": [
+    "dusk",
+    "night"
+   ],
+   "every": [
+    100,
+    230
+   ],
+   "least": 0,
+   "spread": 0.02,
+   "say": "A little penguin, home late and not happy about it."
+  },
+  "dolphin": {
+   "files": 5,
+   "db": 0,
+   "where": [
+    "sea",
+    "washing_cove",
+    "long_sand",
+    "iceberg"
+   ],
+   "light": [
+    "dawn",
+    "day",
+    "dusk"
+   ],
+   "every": [
+    220,
+    500
+   ],
+   "least": 0,
+   "spread": 0.02,
+   "say": "Something came up beside us to breathe. A dolphin."
+  },
+  "fish": {
+   "files": 6,
+   "db": 0,
+   "where": [
+    "sea",
+    "river_mouth",
+    "green_pool",
+    "washing_cove",
+    "long_sand",
+    "sounding_caves",
+    "iceberg"
+   ],
+   "light": [
+    "dawn",
+    "day",
+    "dusk",
+    "night"
+   ],
+   "every": [
+    140,
+    340
+   ],
+   "least": 0,
+   "spread": 0.02,
+   "say": "A fish jumped. You only caught the rings."
+  },
+  "lizard": {
+   "files": 5,
+   "db": 0,
+   "where": [
+    "green_pool"
+   ],
+   "light": [
+    "day"
+   ],
+   "every": [
+    140,
+    320
+   ],
+   "least": 0,
+   "spread": 0.02,
+   "say": "A plop. A water dragon has decided to be somewhere else."
+  },
+  "seal": {
+   "files": 4,
+   "db": 0,
+   "where": [
+    "washing_cove",
+    "sounding_caves",
+    "iceberg"
+   ],
+   "light": [
+    "dawn",
+    "day",
+    "dusk",
+    "night"
+   ],
+   "every": [
+    200,
+    460
+   ],
+   "least": 0,
+   "spread": 0.02,
+   "say": "A seal turned over in its sleep."
+  },
+  "whale_breath": {
+   "files": 4,
+   "db": 0,
+   "where": [
+    "sea",
+    "sounding_caves",
+    "iceberg"
+   ],
+   "light": [
+    "dawn",
+    "day",
+    "dusk",
+    "night"
+   ],
+   "every": [
+    420,
+    900
+   ],
+   "least": 0,
+   "spread": 0.02,
+   "say": "A whale let its breath go, very far out."
+  }
+ },
+ "places": {
+  "long_sand": {
+   "beds": {
+    "insects_night": 0.45,
+    "insects_dusk": 0.35,
+    "birds_far": 0.3
+   }
+  },
+  "river_mouth": {
+   "beds": {
+    "insects_night": 0.9,
+    "insects_dusk": 0.9,
+    "birds_far": 0.8,
+    "frogs_far": 0.8
+   }
+  },
+  "green_pool": {
+   "beds": {
+    "insects_night": 1.0,
+    "insects_dusk": 1.0,
+    "birds_far": 1.0,
+    "frogs_far": 1.0
+   }
+  },
+  "grass_shoulder": {
+   "beds": {
+    "insects_night": 1.0,
+    "insects_dusk": 1.0,
+    "birds_far": 1.0,
+    "frogs_far": 0.35
+   }
+  },
+  "washing_cove": {
+   "beds": {
+    "insects_night": 0.6,
+    "insects_dusk": 0.5,
+    "birds_far": 0.5
+   }
+  }
+ },
+ "from": {
+  "insects_night": [
+   "mav: Bed-Crickets-Night.ogg (sengjinn, Freesound 175020, CC0)"
+  ],
+  "insects_dusk": [
+   "mav: Bed-Crickets-Night.ogg (sengjinn, Freesound 175020, CC0)"
+  ],
+  "birds_far": [
+   "mav: Bed-Forest-Birds-Wind.ogg (Nox_Sound, Freesound 570492, CC0)"
+  ],
+  "frogs_far": [],
+  "gull": [],
+  "tern": [],
+  "butcherbird": [],
+  "honeyeater": [],
+  "magpie": [],
+  "whipbird": [],
+  "bellbird": [],
+  "boobook": [],
+  "kookaburra": [],
+  "frog_tree": [],
+  "frog_marsh": [],
+  "flying_fox": [
+   "earshot: wings-flap.mp3 (Leon Lin, MIT; from \"Flight of a pigeon\" by BigSoundBank, CC0)",
+   "earshot: leather-grab.mp3 (Leon Lin, MIT; from \"rpg-audio/dropLeather\" by Kenney, CC0)"
+  ],
+  "moth": [],
+  "penguin": [],
+  "dolphin": [],
+  "fish": [
+   "earshot: splash-small.mp3 (Leon Lin, MIT)",
+   "earshot: water-plop.mp3 (Leon Lin, MIT; from \"Water Blop #1\", \"#2\" and \"#3\" by BigSoundBank, CC0)"
+  ],
+  "lizard": [
+   "earshot: water-plop.mp3 (Leon Lin, MIT; from \"Water Blop #1\", \"#2\" and \"#3\" by BigSoundBank, CC0)",
+   "earshot: splash-small.mp3 (Leon Lin, MIT)",
+   "earshot: leather-grab.mp3 (Leon Lin, MIT; from \"rpg-audio/dropLeather\" by Kenney, CC0)"
+  ],
+  "seal": [],
+  "whale_breath": []
+ }
+}

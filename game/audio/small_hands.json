@@ -1,0 +1,612 @@
+{
+	"knock": {
+		"files": 6,
+		"db": 0,
+		"gap": 0.05,
+		"spread": 0.03,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: knock-wood",
+			"earshot: knock-hollow",
+			"earshot: land-dirt"
+		]
+	},
+	"place": {
+		"files": 6,
+		"db": 0,
+		"gap": 0.05,
+		"spread": 0.03,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: knock-hollow",
+			"earshot: knock-table",
+			"earshot: hit-wood"
+		]
+	},
+	"place_stone": {
+		"files": 4,
+		"db": 0,
+		"gap": 0.05,
+		"spread": 0.04,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: land-concrete",
+			"earshot: land-dirt"
+		]
+	},
+	"place_clay": {
+		"files": 5,
+		"db": 0,
+		"gap": 0.05,
+		"spread": 0.02,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: cup-set",
+			"earshot: plate-set",
+			"earshot: knock-hollow"
+		]
+	},
+	"place_cloth": {
+		"files": 3,
+		"db": 0,
+		"gap": 0.05,
+		"spread": 0.04,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: drop-sack",
+			"earshot: cloth-rustle"
+		]
+	},
+	"place_metal": {
+		"files": 4,
+		"db": 0,
+		"gap": 0.05,
+		"spread": 0.03,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: can-drop",
+			"earshot: knock-hollow"
+		]
+	},
+	"rope": {
+		"files": 5,
+		"db": 0,
+		"gap": 0.05,
+		"spread": 0.03,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: leather-grab"
+		]
+	},
+	"cloth": {
+		"files": 5,
+		"db": 0,
+		"gap": 0.05,
+		"spread": 0.04,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: cloth-flag",
+			"earshot: cloth-rustle"
+		]
+	},
+	"clay": {
+		"files": 6,
+		"db": 0,
+		"gap": 0.05,
+		"spread": 0.04,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: step-mud"
+		]
+	},
+	"make": {
+		"files": 4,
+		"db": 0,
+		"gap": 0.4,
+		"spread": 0.0,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: knock-wood"
+		]
+	},
+	"scoop": {
+		"files": 6,
+		"db": 0,
+		"gap": 0.05,
+		"spread": 0.04,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: step-powder",
+			"mav: Thud-Heavy-Dirt.ogg (leonelmail, Freesound 504626)"
+		]
+	},
+	"dig": {
+		"files": 4,
+		"db": 0,
+		"gap": 0.3,
+		"spread": 0.03,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: step-powder",
+			"mav: Thud-Heavy-Dirt.ogg (leonelmail, Freesound 504626)"
+		]
+	},
+	"plant": {
+		"files": 6,
+		"db": 0,
+		"gap": 0.05,
+		"spread": 0.03,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"mav: Thud-Heavy-Dirt.ogg (leonelmail, Freesound 504626)",
+			"earshot: step-leaves"
+		]
+	},
+	"pat": {
+		"files": 5,
+		"db": 0,
+		"gap": 0.05,
+		"spread": 0.04,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: land-dirt"
+		]
+	},
+	"water": {
+		"files": 5,
+		"db": 0,
+		"gap": 0.12,
+		"spread": 0.04,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"mav: Mid-Rain-On-Canopy.ogg (soundrecorder7, Freesound 167034)",
+			"earshot: drink-pour"
+		]
+	},
+	"pick": {
+		"files": 6,
+		"db": 0,
+		"gap": 0.05,
+		"spread": 0.0,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: twigs-snap"
+		]
+	},
+	"grow": {
+		"files": 3,
+		"db": 0,
+		"gap": 0.4,
+		"spread": 0.0,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": []
+	},
+	"saw": {
+		"files": 4,
+		"db": 0,
+		"gap": 0.2,
+		"spread": 0.04,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: saw-wood"
+		]
+	},
+	"carve": {
+		"files": 4,
+		"db": 0,
+		"gap": 0.05,
+		"spread": 0.04,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": []
+	},
+	"sand_wood": {
+		"files": 4,
+		"db": 0,
+		"gap": 0.2,
+		"spread": 0.04,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": []
+	},
+	"brush": {
+		"files": 5,
+		"db": 0,
+		"gap": 0.05,
+		"spread": 0.05,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": []
+	},
+	"weave": {
+		"files": 5,
+		"db": 0,
+		"gap": 0.05,
+		"spread": 0.04,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: step-leaves"
+		]
+	},
+	"stitch": {
+		"files": 4,
+		"db": 0,
+		"gap": 0.05,
+		"spread": 0.05,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": []
+	},
+	"peg": {
+		"files": 4,
+		"db": 0,
+		"gap": 0.05,
+		"spread": 0.03,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"vsco: Woodblock wood_click_pp_rr1.wav, wood_click_pp_rr2.wav, wood_click_pp_rr3.wav (VSCO 2 CE)"
+		]
+	},
+	"flap": {
+		"files": 5,
+		"db": 0,
+		"gap": 0.2,
+		"spread": 0.05,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: cloth-flag"
+		]
+	},
+	"chop": {
+		"files": 6,
+		"db": 0,
+		"gap": 0.05,
+		"spread": 0.04,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: knife-chop",
+			"earshot: knock-hollow"
+		]
+	},
+	"stir": {
+		"files": 4,
+		"db": 0,
+		"gap": 0.4,
+		"spread": 0.04,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: spoon-stir"
+		]
+	},
+	"kettle": {
+		"files": 3,
+		"db": 0,
+		"gap": 2.0,
+		"spread": 0.02,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: kettle-boil"
+		]
+	},
+	"bowl": {
+		"files": 4,
+		"db": 0,
+		"gap": 0.05,
+		"spread": 0.015,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: cup-set",
+			"earshot: plate-set",
+			"earshot: knock-hollow"
+		]
+	},
+	"cup": {
+		"files": 5,
+		"db": 0,
+		"gap": 0.05,
+		"spread": 0.012,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: cup-set",
+			"earshot: plate-set"
+		]
+	},
+	"pour": {
+		"files": 4,
+		"db": 0,
+		"gap": 0.5,
+		"spread": 0.03,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: drink-pour"
+		]
+	},
+	"sip": {
+		"files": 4,
+		"db": 0,
+		"gap": 0.3,
+		"spread": 0.04,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": []
+	},
+	"munch": {
+		"files": 5,
+		"db": 0,
+		"gap": 0.12,
+		"spread": 0.05,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: apple-bite"
+		]
+	},
+	"lid": {
+		"files": 4,
+		"db": 0,
+		"gap": 0.05,
+		"spread": 0.02,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: plate-set",
+			"earshot: knock-hollow"
+		]
+	},
+	"jar": {
+		"files": 4,
+		"db": 0,
+		"gap": 0.2,
+		"spread": 0.03,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: cork-bottle"
+		]
+	},
+	"door": {
+		"files": 3,
+		"db": 0,
+		"gap": 0.4,
+		"spread": 0.03,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"mav: Door-Wood-Open-Close.ogg (amholma, Freesound 344360)",
+			"earshot: door-creak",
+			"earshot: knock-hollow"
+		]
+	},
+	"creak": {
+		"files": 5,
+		"db": 0,
+		"gap": 0.5,
+		"spread": 0.05,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: swing-creak",
+			"earshot: door-creak"
+		]
+	},
+	"drawer": {
+		"files": 4,
+		"db": 0,
+		"gap": 0.3,
+		"spread": 0.04,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: drawer-wood",
+			"earshot: close-drawer",
+			"earshot: knock-hollow"
+		]
+	},
+	"lamp_on": {
+		"files": 3,
+		"db": 0,
+		"gap": 0.1,
+		"spread": 0.015,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: switch-lamp"
+		]
+	},
+	"lamp_off": {
+		"files": 3,
+		"db": 0,
+		"gap": 0.1,
+		"spread": 0.015,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: switch-lamp"
+		]
+	},
+	"match": {
+		"files": 3,
+		"db": 0,
+		"gap": 0.3,
+		"spread": 0.04,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: match-light"
+		]
+	},
+	"chimes": {
+		"files": 5,
+		"db": 0,
+		"gap": 1.5,
+		"spread": 0.0,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": []
+	},
+	"basket": {
+		"files": 4,
+		"db": 0,
+		"gap": 0.05,
+		"spread": 0.04,
+		"loop": false,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: step-leaves",
+			"earshot: knock-hollow"
+		]
+	},
+	"fire": {
+		"files": 1,
+		"db": 0,
+		"gap": 0,
+		"spread": 0,
+		"loop": true,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"mav: Detail-Fire-Crackles.ogg (ahriik, Freesound 508110)"
+		]
+	},
+	"boil": {
+		"files": 1,
+		"db": 0,
+		"gap": 0,
+		"spread": 0,
+		"loop": true,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: kettle-boil",
+			"earshot: pot-boil"
+		]
+	},
+	"sizzle": {
+		"files": 1,
+		"db": 0,
+		"gap": 0,
+		"spread": 0,
+		"loop": true,
+		"at": {},
+		"as": "",
+		"pitch": 1.0,
+		"from": [
+			"earshot: pan-sizzle"
+		]
+	}
+}
