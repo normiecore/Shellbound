@@ -25,6 +25,10 @@ A relaxed mobile game about making a home on the back of a giant hermit crab. Bu
   back (so no day can be missed), and `play/tides.gd` shows it. `tide_test.gd` meets each of them by touch.
   `month_test.gd` plays two months of five-minute visits by the real rules and fails if new things run short, with
   `DAYS=1` to list what each visit met. Run it after changing what there is to find or how often.
+- What a home has done is asked for in one small language, listed at the top of `core/deeds.gd`: `{"been": "washing_cove"}`,
+  `{"cooked": 10}`. It reads what is already saved, so older homes get credit too. Anything in `content.json` or
+  `clothes.json` that should be learnt later says so with `"after": [...]` in that language, and `core/patterns.gd` does
+  the rest. Never give an `after` to something that could already be made. `deeds_test.gd` checks every condition.
 - To play as someone new would, `tests/by_hand.gd` plays one touch at a time from the command line and takes pictures
   (`NEW=1` for a new home; the commands are at the top of the file). `newcomer_test.gd` holds what a week of that found:
   one touch turns one page, what happened while the player was away is told, the line at the top does what it says.
@@ -42,9 +46,12 @@ A relaxed mobile game about making a home on the back of a giant hermit crab. Bu
   it, and the policy on the store page, together with anything that alters what leaves the phone.
 - App Store pictures: `tests/store_pictures.gd` takes them from the real game at Apple's size (the command is at the top
   of the file), then `store/captions.py` puts the captions on. The list of pictures and words is in `captions.py`.
+- What a change does to the look: `scripts/places.py build/places` takes 28 places in the iPhone's renderer in under a
+  minute and counts draws and triangles; `--before OLD` compares with an earlier set.
 - The look is glazed pottery. Models are made in code, then `scripts/improve-meshes.sh` rounds them and stores soft
   light in them with Blender, into `game/look/better.res`. Run it after changing a model, or that model shows its
-  plain shape.
+  plain shape. It does only what is new or changed, in 10 to 50 seconds (`ALL=1` does everything again). A file in
+  `look/models/` with a static `make_all()` is found by itself.
 - `backup/` keeps copies of the home in the player's own iCloud. It is off until the player turns it on in Settings >
   Homes; `shellbound/home_backup` in `project.godot` turns it on for everyone who hasn't chosen. `backup_test.gd` plays
   it on pretend phones that share a pretend iCloud.

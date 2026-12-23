@@ -260,7 +260,7 @@ func _tap_beach(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if game.crabs.tap_ashore(at):
 		return
 	var hit: Array = game.ashore._tile_under(origin, ray)
-	if game.ashore.crab_along(origin, ray) < hit[1]:
+	if game.ashore.on_crab(origin, ray, hit[1]):
 		go_up()
 	elif hit[0] != null and hit[0].y >= 0:
 		game.sound.play("step")
