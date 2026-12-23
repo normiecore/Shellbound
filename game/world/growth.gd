@@ -121,7 +121,7 @@ static func _broadleaf(m: MeshKit, which: int) -> void:
 	var green: Color = [Color("3d7444"), Color("4f8440"), Color("2f6a4a"), Color("5f8b3c")][which]
 	m.tube([Vector3(0, -0.2, 0), Vector3(0.12, 2.0, 0)], [0.20, 0.13], Color("6f5644"), 4, 1)
 	for b: Array in [[0.0, 2.75, 0.0, 1.05, 0.85], [0.85, 2.15, 0.25, 0.85, 0.62], [-0.55, 2.25, 0.70, 0.80, 0.58], [-0.45, 2.05, -0.75, 0.85, 0.60]]:
-		_crown(m, Vector3(b[0], b[1] + 0.12 * which * float(b[0] == 0.0), b[2]), Vector3(b[3], b[4], b[3]), green.darkened(0.42), m.vary(green.lerp(Color("b4cd68"), 0.42), 0.04), 7, 4, 0.14)
+		_crown(m, Vector3(b[0], b[1] + 0.12 * which * float(b[0] == 0.0), b[2]), Vector3(b[3], b[4], b[3]), green.darkened(0.42), m.vary(green.lerp(Color("b4cd68"), 0.42), 0.04), 7 if b[0] == 0.0 else 6, 4 if b[0] == 0.0 else 3, 0.14)
 
 
 static func _tree_fern(m: MeshKit) -> void:
@@ -144,15 +144,15 @@ static func _banksia(m: MeshKit, which: int) -> void:
 	m.tube([Vector3(bend * 0.3, 0.95, 0), Vector3(-0.35, 1.45, -0.2)], [0.10, 0.05], Color("7d6654"), 4, 1)
 	var green := Color("5d7a4e") if which % 2 else Color("6d8450")
 	for b: Array in [[bend, 1.95, 0.1, 0.95, 0.36], [bend * 0.35, 2.15, -0.45, 0.80, 0.32], [-0.45, 1.65, -0.2, 0.62, 0.28], [bend + 0.55, 1.65, 0.45, 0.55, 0.26]]:
-		_crown(m, Vector3(b[0], b[1], b[2]), Vector3(b[3], b[4], b[3] * 0.85), green.darkened(0.45), m.vary(green.lerp(Color("c3c77c"), 0.35), 0.04), 7, 4, 0.12)
+		_crown(m, Vector3(b[0], b[1], b[2]), Vector3(b[3], b[4], b[3] * 0.85), green.darkened(0.45), m.vary(green.lerp(Color("c3c77c"), 0.35), 0.04), 7 if b[0] == bend else 6, 4 if b[0] == bend else 3, 0.12)
 
 
 ## A dark heart with leaves standing out of it all round.
 static func _shrub(m: MeshKit, green: Color, flowers: bool, petal := Color.WHITE) -> void:
 	m.sway = 0.004
-	_crown(m, Vector3(0, 0.24, 0), Vector3(0.50, 0.42, 0.48), green.darkened(0.6), green.darkened(0.2), 6, 3, 0.15)
+	_crown(m, Vector3(0, 0.24, 0), Vector3(0.50, 0.42, 0.48), green.darkened(0.6), green.darkened(0.2), 5, 3, 0.15)
 	m.sway = 0.0
-	for i in 17:
+	for i in 14:
 		var a := i * 2.4
 		var up := 0.15 + 0.85 * fposmod(i * 0.618, 1.0)
 		var out := Vector3(cos(a) * sqrt(1.0 - up * up * 0.9), up * 0.95, sin(a) * sqrt(1.0 - up * up * 0.9))
@@ -178,7 +178,7 @@ static func _boulder(m: MeshKit, which: int) -> void:
 	var c: Color = [Color("a89a86"), Color("978e80"), Color("b39a7c"), Color("8f8b80")][which]
 	var wide := Vector3([1.0, 0.85, 1.15, 0.9][which], [0.68, 0.95, 0.5, 0.75][which], [0.85, 0.8, 0.9, 1.05][which])
 	m.ball(Vector3(0, wide.y * 0.45, 0), wide, func(_u: float, _v: float, p: Vector3) -> Color:
-		return c.darkened(0.35).lerp(c, smoothstep(0.0, 0.5, p.y)).lerp(Color("aab17a"), smoothstep(0.7, 1.0, p.y / (wide.y * 1.45)) * 0.5), 7, 5, 0.16)
+		return c.darkened(0.35).lerp(c, smoothstep(0.0, 0.5, p.y)).lerp(Color("aab17a"), smoothstep(0.7, 1.0, p.y / (wide.y * 1.45)) * 0.5), 6, 4, 0.16)
 
 
 static func _clump(m: MeshKit, which: int) -> void:
@@ -215,7 +215,18 @@ static func _clump(m: MeshKit, which: int) -> void:
 static func _wall(m: MeshKit) -> void:
 	for s: Array in [[-0.72, 0.42, 0.62], [0.02, 0.5, 0.78], [0.74, 0.44, 0.66]]:
 		var c := m.vary(Color("b9ac94"), 0.07)
-		m.box(Vector3(s[0], s[2] * 0.78, 0.0), Vector3(0.78, s[2] * 1.62, 0.60), c, Vector3(0, m.rng.randf_range(-0.12, 0.12), m.rng.randf_range(-0.03, 0.03)), 0.07)
+		# Only the sides that can be seen: its back is in the earth.
+		var top: float = s[2] * 1.6
+		var tilt := m.rng.randf_range(-0.05, 0.05)
+		var middle := Vector3(s[0], top * 0.5, -0.3)
+		var a := Vector3(s[0] - 0.40, top + tilt, 0.24 + tilt)
+		var b := Vector3(s[0] + 0.40, top - tilt, 0.24 - tilt)
+		var foot := Vector3(0, top + 0.4, -0.10)
+		var deep := Vector3(0, 0, 0.62)
+		m.quad(a, b, b - foot, a - foot, c.darkened(0.12), middle)
+		m.quad(a - deep, b - deep, b, a, c.lightened(0.10), middle)
+		m.quad(a - deep, a, a - foot, a - foot - deep, c.darkened(0.25), middle)
+		m.quad(b, b - deep, b - foot - deep, b - foot, c.darkened(0.25), middle)
 
 
 ## A way into the rock, taller than a person, with a breath of cold light in it after dark.

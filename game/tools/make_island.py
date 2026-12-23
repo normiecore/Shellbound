@@ -381,6 +381,8 @@ for p in ORDER:
     row = np.clip(np.floor(lz - first).astype(int), 0, len(t) - 1)
     low = nd.minimum_filter(t, 3)
     H[mine] = np.where(low > 0, low - 0.8, -1.4)[row, col][mine]
+# The land goes under the water with a clear edge, not in a wide shelf that is neither.
+H = H - 0.6 * smooth(0.16, 0.0, nd.gaussian_filter(H, 4)) * smooth(0.6, 2.5, near_landing) * (H < 0.5)
 # No scraps of land in the shallows, too thin to be anything.
 land_ = (H > -0.15) | under
 disc = np.hypot(*np.mgrid[-7:8, -7:8]) <= 7
@@ -447,11 +449,11 @@ grow("palm_lean", 26, gL * smooth(0.0, 0.3, grove) * edge * smooth(42, 26, COAST
 grow("broadleaf", 120, gentle * low_land * edge * (gR * smooth(16, 26, COAST) * smooth(-0.35, 0.1, grove) * 1.6 + 0.6 * gC * smooth(0.1, 0.4, grove) * smooth(18, 30, COAST) * (1 - fields) + 0.3 * smooth(0.1, 0.4, grove) * smooth(50, 66, COAST) * (1 - gG) * (1 - gS)), 3.1, (0.95, 1.7), seed=3)
 grow("tree_fern", 26, gR * smooth(12, 5, beside) * (rz < -30) * gentle + 0.05 * gR * edge * gentle, 2.2, (0.9, 1.4), seed=4)
 grow("banksia", 38, gentle * edge * (gG * smooth(0.2, 0.5, grove) * smooth(14, 24, COAST) + gS * smooth(-0.1, 0.3, grove) * smooth(14, 22, COAST) + 0.10 * gC * edge), 3.4, (0.9, 1.6), seed=5)
-grow("shrub", 170, gentle * edge * (smooth(-0.15, 0.25, grove) * (1 - 0.6 * gS) * smooth(70, 40, COAST) + 0.3 * gL), 1.5, (0.7, 1.5), 0.05, seed=6, clear=11)
+grow("shrub", 150, gentle * edge * (smooth(-0.15, 0.25, grove) * (1 - 0.6 * gS) * smooth(70, 40, COAST) + 0.3 * gL), 1.5, (0.7, 1.5), 0.05, seed=6, clear=11)
 grow("shrub_flower", 60, gentle * edge * smooth(62, 34, COAST) * smooth(0.0, 0.3, fbm(X, Z, 15, 161, 2)) * (gC + 0.7 * gG + 0.4 * gL + 0.5 * gR), 1.6, (0.7, 1.2), 0.05, seed=7, clear=11)
 foot = smooth(0.4, 1.0, nd.maximum_filter(SLOPE, 17) - SLOPE) * smooth(0.9, 0.5, SLOPE)
 grow("boulder", 95, foot * smooth(4, 8, COAST) * (0.35 + gS + gG) + 0.02 * edge * gG, 2.4, (0.45, 1.5), 0.25, seed=8, clear=12)
-grow("clump", 700, gentle * smooth(6, 12, COAST) * smooth(60, 34, COAST) * smooth(-0.1, 0.4, fbm(X, Z, 7, 171, 3)) * (1.2 * gG + 0.7 * gC + 0.9 * dunes + 0.4 * (gC + gS + gR) + 2.0 * smooth(18, 6, near_landing) * (gC + gG + 0.5 * gS + 0.4 * gR)) * (1 - 0.6 * WOOD), 0.8, (0.8, 1.6), 0.03, seed=9, clear=3)
+grow("clump", 540, gentle * smooth(6, 12, COAST) * smooth(60, 34, COAST) * smooth(-0.1, 0.4, fbm(X, Z, 7, 171, 3)) * (1.2 * gG + 0.7 * gC + 0.9 * dunes + 0.4 * (gC + gS + gR) + 2.0 * smooth(18, 6, near_landing) * (gC + gG + 0.5 * gS + 0.4 * gR)) * (1 - 0.6 * WOOD), 0.8, (0.8, 1.6), 0.03, seed=9, clear=3)
 
 # Stones along the front of each old field.
 rise = calm / STEP_UP
