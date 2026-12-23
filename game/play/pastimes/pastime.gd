@@ -1,0 +1,100 @@
+class_name Pastime
+extends Node
+## One small, unhurried thing to do with a thumb. It has no end, no score and no reward, and while nobody touches the
+## screen nothing in it may run out, get away or be lost. Someone who looks up at the news and back finds it as it was.
+##
+## Each is one script in this folder, named in Pastimes.ALL, and keeps to its own files. It is begun by touching the
+## thing itself. While it is being done every touch comes to touched(), and the view goes where `look_from` says.
+
+var game: Node
+var id := ""  ## The name of its file.
+var on := false  ## Whether it is being done now.
+## Where the view is while it is being done: {at, yaw, pitch, distance, fov, lift}. `at` is a point in the world, or a
+## Callable that gives one. `yaw` is measured from the way the crab faces, or the beach when ashore. Changing it moves
+## the view gently. Add "cut": true to go there behind a short blink instead.
+var look_from := {}
+
+
+func _init(main: Node) -> void:
+	game = main
+
+
+## Once, when the game starts: models that are always there. Keep it quick.
+func build() -> void:
+	pass
+
+
+## A home has been opened or a new visit has begun. Read what was kept: Calm.part(game.sim, id).
+func begin() -> void:
+	pass
+
+
+## Every frame, whether or not it is being done.
+func step(_dt: float) -> void:
+	pass
+
+
+## A thing in the garden was touched. Returns whether it belongs to this.
+func use(_thing: Dictionary) -> bool:
+	return false
+
+
+## A touch in the garden that is not on a thing. Returns whether it was meant for this.
+func tap_home(_at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
+	return false
+
+
+## The same on a beach.
+func tap_ashore(_at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
+	return false
+
+
+## A touch while the player rests, on something passing by. It does not wake anything else.
+func tap_resting(_at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
+	return false
+
+
+## What Nipper says when he is asked and nothing needs doing: {say, at (a point to turn to, if any)}, or nothing.
+func idea() -> Dictionary:
+	return {}
+
+
+## Something he can set down beside a resting player, once ever: an id from content.json, or "".
+func brings() -> String:
+	return ""
+
+
+# --- While it is being done -----------------------------------------------------------------------------------------
+
+
+func start() -> void:
+	game.pastimes.start(self)
+
+
+func leave() -> void:
+	game.pastimes.leave()
+
+
+## It has just begun. Set look_from here, and how the person sits or stands.
+func began() -> void:
+	pass
+
+
+## Put everything back where it belongs. Also called when the phone was away for hours, so it must work at any moment.
+func ended() -> void:
+	pass
+
+
+## Every touch and drag, in points, while it is being done. Only one finger matters.
+func touched(_event: InputEvent) -> void:
+	pass
+
+
+## A line under the picture. Few and short: most of the time there should be none.
+func say(text: String, seconds := 0.0, who := "") -> void:
+	game.hud.say(text, seconds, who, true)
+
+
+## Something it keeps with the home.
+func kept() -> Dictionary:
+	return Calm.part(game.sim, id)

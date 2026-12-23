@@ -22,6 +22,8 @@ var _grounds := {}
 var _frost: MeshInstance3D
 var _drink_at := Vector2i.ZERO  ## A bowl with fresh water in it, and how long small animals stay round it.
 var _drink_for := 0.0
+var sitter: Node3D  ## Whoever has settled down here and sits quite still, or null.
+var still_for := 0.0  ## And for how many seconds.
 var falling := {}  ## Things on their way down after being let go.
 var rising := {}  ## Things still being put together. Held, but standing on the ground.
 var _tweens := {}

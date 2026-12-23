@@ -50,6 +50,9 @@
   "chat": {"penguin": "That penguin at the caves could do with a front door. We've {have} of the {need} things it wants.", "gull": "I keep an eye out for that gull. It keeps an eye out for fruit. We've {have} of the {need} things it wants.", "honeyeater": "I miss those noisy birds, a bit. We've {have} of the {need} things they come for.", "tree_frog": "I keep thinking about that frog. We've {have} of the {need} things it wants.", "water_dragon": "That lizard at the pool only wants somewhere warm to lie. We've {have} of the {need} things it needs.", "flying_fox": "Something at the pool was hanging upside down like a sock. We've {have} of the {need} things it would come for.", "pool": "That river comes from somewhere, you know. We never did look.", "rain": "Our frog keeps looking upriver. As if it's expecting something.", "hawk_moths": "Hawk moths, one evening. We've {have} of the {need} things they come for.", "terrace": "That's {have} things out in the garden. At {need}, and with an animal living here, {crab} makes more room.", "outgrown": "{thing} keeps trying things on. It needs a bigger shell. They wash up on beaches now and then.",
    "gift": "You've still got a flower in your satchel. {crab} would like that.", "next": "The {thing} will have changed {when}. I'll be watching it.", "unseen": "We've still never been to {place}. I do wonder about it.", "made_at": "I like that {thing}. You put it there when we were at {place}."}
  },
+ "quiet": {
+  "first": "Nothing needs us. Stay as long as you like. One touch and I'm back."
+ },
  "steps": {
   "make_open": "Pull up something bright. The faded ones need a bit more.",
   "plant_open": "Pull the seed up, out of the satchel.",

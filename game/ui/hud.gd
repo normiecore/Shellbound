@@ -36,6 +36,8 @@ var _page: Control  ## The crab book, while it is open.
 var _catch := Control.new()  ## Takes touches while a sheet of words is open.
 var _outside := Callable()
 var _safe := Vector2.ZERO  ## Top and bottom space kept clear of the notch and home bar.
+var hushed := false  ## Someone is sitting quietly. Words wait, and only the last of them is kept.
+var kept := []  ## That one: the words, for how long and whose.
 var framing := false  ## A postcard is being made. Everything drawn over the world waits, and so do any words.
 var _fps := Label.new()  ## Shown in test versions only.
 
@@ -242,7 +244,10 @@ func label_at(at: Vector2) -> String:
 # --- Words ----------------------------------------------------------------------------------------------------------
 
 
-func say(text: String, seconds := 0.0, who := "") -> void:
+func say(text: String, seconds := 0.0, who := "", aloud := false) -> void:
+	if hushed and not aloud:
+		kept = [text, seconds, who]
+		return
 	_said.text = text
 	_who.text = who
 	_said_left = seconds if seconds > 0.0 else 2.6 + text.length() * 0.05
@@ -250,6 +255,12 @@ func say(text: String, seconds := 0.0, who := "") -> void:
 
 func hush() -> void:
 	_said_left = 0.0
+
+
+## Everything but words fades while somebody rests. 0 is all there, 1 is all gone.
+func set_rest(amount: float) -> void:
+	for part: CanvasItem in [satchel, dial, cog, _goal, _fps] + _names.values() + _labels.values():
+		part.self_modulate.a = 1.0 - amount
 
 
 func toast_text() -> String:

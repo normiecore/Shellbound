@@ -38,6 +38,7 @@ var _far_sun := DirectionalLight3D.new()  ## The same light without shadows. Thi
 var _sharp := 0  ## Steps down for a phone that is too slow.
 var heat := 0  ## How hot the phone says it is, 0 to 3. Two steps up from normal, less is drawn until it cools.
 var _slow := 0.0
+var sun_yaw := 0.0  ## Which way the sun or moon stands.
 var chill := 0.0  ## 1 when an iceberg is near and the light turns cool.
 var _settle := 6.0
 var _sky := MeshInstance3D.new()
@@ -142,6 +143,11 @@ func _process(dt: float) -> void:
 		_slow = 0.0
 		_settle = 4.0
 		_fit()
+
+
+## How little may be drawn: 0 in play, 1 when somebody has settled down to watch, 2 when the phone lies there on its own.
+func rest(_step: int) -> void:
+	pass
 
 
 static func environment() -> Environment:
@@ -269,7 +275,7 @@ func light_scene(hour: float, camera: Camera3D, focus_distance: float, yaw: floa
 	RenderingServer.global_shader_parameter_set("g_tone", TONE.lerp(TONE_NIGHT, night))
 	var day := clampf((hour - 5.0) / 15.0, 0.0, 1.0)
 	var dark := night > 0.5
-	var sun_yaw := yaw + PI + (-0.10 if dark else lerpf(-0.9, 0.5, day))
+	sun_yaw = yaw + PI + (-0.10 if dark else lerpf(-0.9, 0.5, day))
 	var sun_height := 0.30 if dark else 0.14 + 0.75 * sin(day * PI)
 	RenderingServer.global_shader_parameter_set("g_sun", _direction(sun_yaw, sun_height))
 	# From one side all day, a little further behind things in the morning. Light from behind the camera would hide

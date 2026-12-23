@@ -7,7 +7,7 @@ const TAP_TIME := 0.45  ## Seconds.
 const TAP_SLIP := 14.0  ## Points a finger may slide and still be a tap.
 const REACH := 32.0  ## How near a tap must be to a thing, in points.
 
-enum Mode { LOADING, WAKING, NAMING, HOME, PROW, LOOKING, SHORE, MOVING, VISITING }
+enum Mode { LOADING, WAKING, NAMING, HOME, PROW, LOOKING, SHORE, MOVING, VISITING, PASTIME }
 
 var clock := GameClock.new()
 var content := Content.new()
@@ -42,6 +42,8 @@ var backup := Backup.new(self)
 var postcards := Postcards.new(self)
 var gauge := Gauge.new(self)
 var tides := Tideline.new(self)
+var quiet := Quiet.new(self)
+var pastimes := Pastimes.new(self)
 var together := Together.new(self)
 
 var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
@@ -96,7 +98,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill, crabs, stories, backup, postcards, gauge, tides, together]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill, crabs, stories, backup, postcards, gauge, tides, quiet, pastimes, together]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	_connect_page()
@@ -133,6 +135,7 @@ func _build() -> void:
 	crabs.build()
 	stories.build()
 	tides.build()
+	pastimes.build()
 	together.build()
 	await get_tree().process_frame
 
@@ -167,6 +170,7 @@ func _start() -> void:
 	nipper.begin()
 	stories.begin()
 	tides.begin()
+	pastimes.begin()
 	if sim.seen("water") and not sim.seen("nipper"):
 		_meet_nipper()
 	cover.lift()
@@ -378,15 +382,17 @@ func _process(dt: float) -> void:
 	crabs.step(dt)
 	stories.step(dt)
 	tides.step(dt)
+	pastimes.step(dt)
+	quiet.step(dt)
 	nipper.step(dt)
 	postcards.step(dt)
 	var hour := shown_hour(dt)
 	hud.dial.hour = hour
 	hud.dial.own = light_override == ""
 	look.light_scene(hour, view, view.focus_distance, _light_yaw - 0.95)
-	if travel.seated or view.shot == "vista":
+	if travel.seated or view.shot == "vista" or quiet.sees_far():
 		look.see_far()
-	look.set_veil(view.veil)
+	look.set_veil(maxf(view.veil, quiet.veil))
 	_cut_shadows()
 	look.set_lamps(_lamps())
 	hud.dark = look.night
@@ -480,6 +486,8 @@ func _come_back(now: float) -> void:
 		return
 	hands.cancel()
 	crabs.cancel()
+	quiet.wake(false)
+	pastimes.leave()
 	travel.leave()
 	ashore.leave_now()
 	postcards.close()
@@ -493,6 +501,7 @@ func _come_back(now: float) -> void:
 	_start_close(changed)
 	stories.begin()
 	tides.begin()
+	pastimes.begin()
 	var pose := crab_pose()
 	crab.jump_to(pose[0], pose[1])
 	set_mode(Mode.HOME)
@@ -545,7 +554,11 @@ func _aim_view(dt: float) -> void:
 		view.slide = view.slide.lerp(Vector3.ZERO, 1.0 - exp(-dt * 2.5))
 	view.keep_out = Vector4(crab.position.x, 6.0, crab.position.z, 9.5) if shore else Vector4.ZERO
 	view.v_offset = lerpf(view.v_offset, -2.6 * view.zoom if hud.cloth.open and mode == Mode.HOME else 0.0, 1.0 - exp(-dt * 6.0))
-	if travel.seated:
+	if quiet.aims(dt):
+		pass
+	elif mode == Mode.PASTIME:
+		pastimes.aim(dt)
+	elif travel.seated:
 		travel.aim(dt)
 	elif shore:
 		view.follow(dt, shore.rotation.y, shore.transform * (person.position + Vector3(0, 0.9, 0)))
@@ -647,7 +660,7 @@ func set_mode(to: Mode) -> void:
 		view.recentre()
 	mode = to
 	travel.touched()
-	hud.show_dial(to not in [Mode.WAKING, Mode.NAMING, Mode.LOADING, Mode.VISITING])
+	hud.show_dial(to not in [Mode.WAKING, Mode.NAMING, Mode.LOADING, Mode.VISITING, Mode.PASTIME])
 	hud.show_satchel(to in [Mode.HOME, Mode.SHORE, Mode.VISITING] or (to == Mode.PROW and not sim.state.bag.gifts.is_empty()))
 	match to:
 		Mode.HOME:
@@ -709,6 +722,9 @@ func forget_tap() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if mode in [Mode.LOADING, Mode.MOVING] or postcards.is_open() and not postcards.framing:
+		_touches.clear()
+		return
+	if quiet.takes(event):
 		_touches.clear()
 		return
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
@@ -909,6 +925,8 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if nipper.touched_by(at, thing):
 		nipper.ask()
 		return
+	if thing.is_empty() and pastimes.tap_home(at, origin, ray):
+		return
 	if travel.eye_gap(at) < (Travel.EYE_REACH if thing.is_empty() else 36.0):
 		travel.go()
 		return
@@ -1053,7 +1071,7 @@ func turn_towards(world: Vector3, aside := 0.0) -> void:
 		aside = 0.0
 	if wrapf(atan2(from_crab.x, from_crab.z) - atan2(away.x, away.z), -PI, PI) < 0.0:
 		aside = -aside
-	var to: float = atan2(away.x, away.z) - base - View.SHOTS[view.shot].yaw + aside
+	var to: float = atan2(away.x, away.z) - base - view.want().yaw + aside
 	if view.shot == "cave":  # The view stays on the open side, or it would be of the back of a wall.
 		to = clampf(wrapf(to, -PI, PI), -0.3, 0.3)
 	elif shore and world != crab.position:
@@ -1191,7 +1209,7 @@ func _use(item: Dictionary, then := Callable()) -> void:
 
 func _lie_down(item: Dictionary) -> void:
 	_use(item, func() -> void:
-		var options := []
+		var options := [["Just lie here", hud.close]]
 		for l: String in ["dawn", "day", "dusk", "night"]:
 			options.append([{"dawn": "First light", "day": "Daytime", "dusk": "Evening", "night": "Night"}[l], _get_up.bind(l)])
 		options.append(["Now", _get_up.bind("")])
@@ -1456,6 +1474,8 @@ func swap_home(skipped: float) -> void:
 	hud.close()
 	hands.cancel()
 	crabs.cancel()
+	quiet.wake(false)
+	pastimes.leave()
 	travel.leave()
 	ashore.leave_now()
 	person.action = ""

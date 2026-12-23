@@ -73,6 +73,10 @@ func _get_on_with(dt: float) -> void:
 		_hop.clear()
 
 
+func is_seated() -> bool:
+	return _seated
+
+
 ## The tile they stand on and the next few they will step on.
 func way_ahead() -> Dictionary:
 	var out := {tile: true}

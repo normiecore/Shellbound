@@ -440,6 +440,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	if game.stories.tap_ashore(at):
 		return
+	if game.pastimes.tap_ashore(at, origin, ray):
+		return
 	if game.chill.tap(at, origin, ray):
 		return
 	var hit := _tile_under(origin, ray)

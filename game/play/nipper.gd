@@ -163,6 +163,10 @@ func step(dt: float) -> void:
 		game.hud.set_goal("")
 		game.hud.dial.wants = 0.0
 		return
+	if game.quiet.hushes():  # Someone is sitting quietly, or busy with something small. He keeps them company.
+		_calm = 0.0
+		_still = 0.0
+		return
 	_think -= dt
 	if _think <= 0.0:
 		_think = 0.4
@@ -513,7 +517,8 @@ func ask(line := false) -> void:
 			game.satchel.open("", idea.get("show", ""))
 		elif idea.id in ["see", "travel"] and not game.travel.seated and not game.is_coming_in():  # The eyes may be out of sight.
 			game.travel.go()
-	say(game.words.guide[idea.id].say)
+	var words: String = game.words.guide[idea.id].say
+	say(game.pastimes.suggest(words) if idea.id in ["rest", "wait"] else words)
 	show_it()
 
 
@@ -655,6 +660,8 @@ func _watching(thing: Dictionary) -> Vector2i:
 
 func _goal_tile() -> Vector2i:
 	var here: Vector2i = game.walker.tile
+	if game.quiet.hushes():
+		return here
 	var at: String = idea.get("at", "")
 	if is_ashore(at) == (game.shore == null):  # The idea is from a moment ago, on the other side of the claw.
 		return here
