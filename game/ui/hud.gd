@@ -501,12 +501,25 @@ func open_talk(who: String, lines: Array, done: Callable) -> void:
 	var said := _line(left.pop_front(), 22)
 	said.custom_minimum_size.y = 92
 	said.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var hint := _line("Touch to go on", 15, THREAD)  # For whoever has read it and is still waiting.
+	hint.modulate.a = 0.0
 	var next := func() -> void:
 		if left.is_empty():
 			done.call()
 		else:
 			said.text = left.pop_front()
-	_open([_line(who, 18, THREAD), said] if who != "" else [said], next)
+			_hint_later(hint)
+	_open([_line(who, 18, THREAD), said, hint] if who != "" else [said, hint], next)
+	_hint_later(hint)
+
+
+func _hint_later(hint: Control) -> void:
+	if hint.has_meta("fade"):
+		(hint.get_meta("fade") as Tween).kill()
+	hint.modulate.a = 0.0
+	var fade := hint.create_tween()
+	fade.tween_property(hint, "modulate:a", 0.75, 0.8).set_delay(6.0)
+	hint.set_meta("fade", fade)
 
 
 func open_choice(question: String, options: Array, outside := Callable()) -> void:
