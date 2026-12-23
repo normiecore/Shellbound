@@ -35,6 +35,7 @@ var chores := Chores.new(self)
 var dressing := Dressing.new(self)
 var cooking := Cooking.new(self)
 var uses := Uses.new(self)
+var furniture := Furniture.new(self)
 var chill := Chill.new(self)
 var crabs := CrabPlay.new(self)
 var stories := Stories.new(self)
@@ -90,13 +91,14 @@ var _bridge_calls := []
 
 func _ready() -> void:
 	words = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
+	content.give_words(words)
 	add_child(cover)
 	add_child(look)
 	look.stage.add_child(view)
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill, crabs, stories, backup, postcards, gauge, tides, together]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, furniture, chill, crabs, stories, backup, postcards, gauge, tides, together]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	_connect_page()
@@ -377,6 +379,7 @@ func _process(dt: float) -> void:
 	hands.step(dt)
 	chores.step(dt)
 	cooking.step(dt)
+	furniture.step(dt)
 	chill.step(dt)
 	crabs.step(dt)
 	stories.step(dt)
@@ -689,7 +692,7 @@ func free_tile_near(tile: Vector2i) -> Vector2i:
 ## Tall things would stand between the camera and the view from the front seat.
 func show_shelter(on: bool) -> void:
 	for item: Dictionary in sim.state.home.items:
-		if item.id in ["tarp_shelter", "washing_line", "hammock", "hut", "cottage", "arbour", "shell_chime", "perch_post"]:
+		if item.id in ["tarp_shelter", "washing_line", "hammock", "hut", "cottage", "arbour", "shell_chime", "perch_post"] or FurnitureModels.has(item.id) and ObjectModels.height(item.id) > 1.0:
 			home.show_thing(int(item.uid), on)
 
 
@@ -926,7 +929,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if home.bartle and screen_gap(home.bartle.global_position + Vector3(0, 0.7, 0), at) < REACH:
 		ashore.talk_to_bartle(words.bartle_home)
 		return
-	if thing.get("id") == "rug" and tile != null and open_at_home(tile):
+	if tile != null and content.is_ground(thing.get("id", "")) and ObjectModels.is_seat(thing.id) and open_at_home(tile):
 		uses.sit(thing, Callable(), tile)
 		return
 	if thing.is_empty() and together.neighbours.tap_prints(at):
