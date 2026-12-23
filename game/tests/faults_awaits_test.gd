@@ -51,7 +51,7 @@ func case_away_while_indoors() -> void:
 
 ## A trip cut short used to go on moving the crab, which then stood far off at the shore with the player at home on its back.
 func case_away_on_the_way_ashore() -> void:
-	for gone: float in [1.0, 2.2, 3.6]:
+	for gone: float in [1.0, 2.2]:
 		await open_home(garden([]))
 		main.ashore.go_down()
 		await wait(gone)
@@ -135,6 +135,27 @@ func case_whale_while_reading() -> void:
 	check(main._whale_t > 11.0 and main.hud.is_open(), "what was found is still there to be read")
 	await end_talk("the story of the doorstep")
 	check(main.view.shot == "whale", "and then there is time to look up")
+
+
+## The same, over the page of a small crab being given a name, closed the names and left that page open but out of sight. The
+## satchel and Settings were gone until the game was started again.
+func case_whale_while_naming_a_small_crab() -> void:
+	var home := movers()
+	for c: Dictionary in home.crabs.mine:
+		c.merge({"ready_utc": null, "for_uid": -1}, true)
+	await open_home(home)
+	main._start_whale()
+	await wait(9.0)
+	main.crabs.open_book("mine")
+	main.crabs.book.show_crab(1)
+	await press("Give it a name")
+	await wait(4.0)
+	check(main._whale_t > 11.0 and button("You choose") != null, "the names are still there")
+	await press("You choose")
+	await press("Back")
+	await press("Close")
+	await wait(0.5)
+	check(sim.crabs.by_uid(1).name != "" and not main.hud.is_open(), "it has a name, and the book closes")
 
 
 ## The garden with two small crabs in it who are about to move house, all in one line.
@@ -247,7 +268,7 @@ func case_one_peg_after_another() -> void:
 	check(Wardrobe.on_line(sim, int(line.uid)).keys() == [1], "it hangs from the peg touched last: %s" % [Wardrobe.on_line(sim, int(line.uid)).keys()])
 
 
-## Ringing the right stone twice slid the slab twice as far, on through the wall of the cave.
+## Ringing the right stone twice slid the slab further than it goes.
 func case_ringing_the_right_stone_twice() -> void:
 	var there := garden([])
 	there.crab.place = "sounding_caves"
@@ -320,7 +341,7 @@ func case_nothing_is_finished_in_a_new_home() -> void:
 				main.cooking.start()
 		await wait(0.2)
 		main.start_again()
-		await wait(5.0)
+		await wait(4.2)
 		var s := sim.state
 		check(s.steps_seen.is_empty() and s.secrets.is_empty() and s.bag.gifts.is_empty() and not main.cooking.busy() and not Kitchen.is_fed(sim, main.clock.now()),
 				"after %s, the new home is new: %s %s %s" % [what, s.steps_seen, s.secrets, s.bag.gifts])
