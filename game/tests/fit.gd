@@ -322,6 +322,32 @@ func seats() -> void:
 				print("  %s in the %s: hand in the hat, from %.2v to %.2v" % [g, id_worn, worst.position, worst.end])
 	person.dress({"head": {"id": "rain_hat", "dye": ""}, "body": {"id": "yellow_coat", "dye": ""}})
 	pose("", 1.0)
+	hats_at_work()
+
+
+## Every kind of work and every small habit, under the widest brim.
+func hats_at_work() -> void:
+	for what: String in ["swing", "recline", "paint", "sit:pat", "mend", "sit:knit", "haul", "hold", "throw", "give", "take", "draw", "stir", "tie", "hug"] + PersonModel.HABITS.keys() + ["nod"]:
+		var habit: bool = what == "nod" or PersonModel.HABITS.has(what)
+		person.cup = what in ["sky", "nod"]
+		person._sip = 0.0
+		pose("sit" if what == "nod" else "" if habit else what, 0.05)
+		if habit:
+			person._doing_for = 9.0
+			person._habit = what
+			person._habit_t = 0.0
+		var worst := AABB()
+		for i in 24:
+			person.sway = sin(i * 0.5)
+			person.step(0.1, false)
+			var into := into_hat()
+			if into.size.length() > worst.size.length():
+				worst = into
+		if worst.size.length() > EPS:
+			bad += 1
+			print("  %s: hand in the hat, from %.2v to %.2v" % [what, worst.position, worst.end])
+	person.cup = false
+	pose("", 1.0)
 
 
 func beside() -> void:
