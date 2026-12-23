@@ -71,6 +71,7 @@ Friends join with a public TestFlight link. Apple reviews the first build they g
 1. **prepare** makes the group Friends, empty and with no link, and fills in the texts from `store/beta`.
 2. By hand, in App Store Connect > the app > TestFlight > Test Information: the contact's name, phone number and email for
    Apple's reviewer. **report** says whether they are there, never what they are, and prints the page's address.
+   Apple takes the notes for its reviewer only once these are there, so **send** writes them.
 3. Run the TestFlight workflow with "Friends outside the team can have it" ticked.
 4. **send** with that build's number gives it to the group and submits it to Apple's beta review.
 5. Once **report** says BETA_APPROVED or IN_BETA_TESTING, **open** turns the link on for up to 50 people, or the number
