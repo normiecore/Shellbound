@@ -60,7 +60,7 @@ func opened(state: Dictionary) -> void:
 	_on_purpose = false
 	_since = 0 if state.is_empty() else HomeCopies.played_at(state)
 	_ask = {}
-	_asked = Time.get_unix_time_from_system() < float(_notes.get("quiet_until", 0.0))
+	_asked = GameClock.time() < float(_notes.get("quiet_until", 0.0))
 	_open_for = 0.0
 	_write_notes()
 	_look()
@@ -180,7 +180,7 @@ func _ask_about(copy: Dictionary) -> void:
 
 
 func _later() -> void:
-	_notes.quiet_until = Time.get_unix_time_from_system() + QUIET
+	_notes.quiet_until = GameClock.time() + QUIET
 	_write_notes()
 	game.hud.close()
 
@@ -342,7 +342,7 @@ func _name_of(copy: Dictionary) -> String:
 func _when(at: int) -> String:
 	var zone := int(Time.get_time_zone_from_system().bias) * 60
 	var then := at + zone
-	var today := floori((Time.get_unix_time_from_system() + zone) / 86400.0)
+	var today := floori((GameClock.time() + zone) / 86400.0)
 	var ago := today - floori(then / 86400.0)
 	var t := Time.get_datetime_dict_from_unix_time(then)
 	var hour := "%d:%02d" % [t.hour, t.minute]
