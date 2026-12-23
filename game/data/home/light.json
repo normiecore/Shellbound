@@ -18,7 +18,7 @@
 {"id": "harbour_lamp", "name": "Harbour lamp", "cost": {"driftwood": 3, "stone": 2}, "tags": ["lamp"], "day": 19, "after": [{"met": "bartle"}],
  "about": "Red to one side, green to the other. The crab passes between them with great care.",
  "idea": "Bartle says a red light and a green one tell a boat it's nearly home. We're a home."},
-{"id": "lighthouse", "name": "Lighthouse", "cost": {"driftwood": 8, "stone": 18}, "tags": ["lamp"], "big": true, "found": true, "size": [2, 2],
+{"id": "lighthouse", "name": "Lighthouse", "cost": {"driftwood": 8, "stone": 18}, "tags": ["lamp"], "found": true, "size": [2, 2],
  "about": "Small for a lighthouse, tall for a garden. Ships have started to wave."}
 ], "say": {
  "by_day": "Only a jar of sea, by day. They wake up after dark.",

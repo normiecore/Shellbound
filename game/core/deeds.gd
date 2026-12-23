@@ -10,16 +10,17 @@ extends RefCounted
 ## A list of wants must all hold. {"any": [...]} holds when one of them does, and {"not": [...]} while they don't all.
 ##
 ## Once true, always true: been, grown, made, terrace, settled, cooked, sewed, found, secret, wonder, choice (with "is"),
-## tide, letters, met, talks, crab, crab_age, favour, told, milestone, walks, visits, days, presents, scratches, seen.
+## tide, letters, met, talks, crab, crab_age, favour, told, milestone, cup, walks, visits, days, presents, scratches, seen.
+## "bond" is how many different days have been spent with the giant crab, and once true is always true.
 ## Only while it lasts: placed, tag, garden, things, worn, have, crabs, night, at.
 
 const DAY := 86400.0
 ## Kinds that count something rather than tick things off a list.
-const COUNTS := ["letters", "walks", "visits", "days", "presents", "scratches", "garden", "things", "crabs"]
+const COUNTS := ["letters", "walks", "visits", "days", "presents", "scratches", "garden", "things", "crabs", "bond"]
 ## Kinds where "n" is how many of the same one.
 const OF_ONE := ["talks", "placed", "tag", "have", "crab_age"]
 const LISTS := ["been", "grown", "made", "terrace", "settled", "cooked", "sewed", "found", "secret", "wonder", "choice", "tide", "met",
-	"crab", "favour", "told", "milestone", "seen", "worn", "at"]
+	"crab", "favour", "told", "milestone", "cup", "seen", "worn", "at"]
 
 
 ## Whether everything asked for is so. Nothing asked for is always so.
@@ -159,6 +160,7 @@ static func _known(content: Content, kind: String) -> Array:
 		"choice": return content.choices.keys()
 		"tide": return Tides.all().keys() + [Visits.HALF]
 		"met", "talks": return content.people.keys()
+		"cup": return Cups.all().keys()
 	return []
 
 
@@ -173,6 +175,7 @@ static func _number(sim: Sim, kind: String) -> int:
 		"days": return floori((float(sim.state.last_seen_utc) - float(sim.state.created_utc)) / DAY)
 		"presents": return int(sim.state.crab.get("gifts", 0))
 		"scratches": return int(sim.state.crab.get("scratches", 0))
+		"bond": return Bond.days(sim)
 		"garden": return sim.state.home.plants.filter(sim.is_grown).size()
 		"things": return sim.things_placed()
 		"crabs": return sim.crabs.data.mine.size()
@@ -227,7 +230,7 @@ static func _dates(sim: Sim, kind: String) -> Dictionary:
 					out[p.id] = 0.0
 		"made":
 			for i: Dictionary in s.home.items:
-				if i.get("memory") != "here_before" and not out.has(i.id):
+				if i.get("memory") != "here_before" and not Sites.is_site(i.id) and not out.has(i.id):
 					out[i.id] = float(i.get("placed_utc", 0.0))
 		"terrace":
 			out = _only(s.home.terraces, out)
@@ -258,6 +261,8 @@ static func _dates(sim: Sim, kind: String) -> Dictionary:
 			out.merge(s.get("favours", {}).get("told", {}))
 		"milestone":
 			out.merge(s.get("milestones_utc", {}))
+		"cup":
+			out.merge(s.get("cups_utc", {}))
 		"seen":
 			out = _only(s.steps_seen, {})
 		"worn":
