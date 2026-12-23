@@ -45,6 +45,7 @@ static func _palms(shore: Shore, nature: Nature) -> void:
 		var foot := Vector3(p[0].x, shore.floor_at(p[0].x, p[0].y), p[0].y)
 		_palm(nature, foot, p[1])
 		shore.block(Shore.tile_under(foot.x, foot.z))
+		shore.kinds[Shore.tile_under(foot.x, foot.z)] = "palm"
 	# Behind the beach and along the coast to either side.
 	for p: Array in [[Vector2(-10.6, -1.6), Vector3(-1.6, 5.2, 0.9)], [Vector2(-12.6, 1.4), Vector3(-2.2, 4.6, 1.7)], [Vector2(-10.2, -7.0), Vector3(0.7, 6.0, 0.3)],
 			[Vector2(10.4, -0.4), Vector3(1.9, 5.0, 1.4)], [Vector2(12.4, -3.8), Vector3(0.6, 6.0, -0.5)], [Vector2(9.6, -8.6), Vector3(-0.8, 5.6, 0.4)],
@@ -59,6 +60,7 @@ static func _palms(shore: Shore, nature: Nature) -> void:
 	nature.stands(corner)
 	for t: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(13, 11)]:
 		shore.block(t)
+		shore.kinds[t] = "palm" if t.x == 13 else "pandanus"
 
 
 ## A palm whose crown ends up about at `lean` from its foot.
@@ -92,6 +94,7 @@ static func _pools(nature: Nature) -> void:
 static func _log(shore: Shore, nature: Nature) -> void:
 	for x in range(5, 8):
 		shore.block(Vector2i(x, 10))
+		shore.kinds[Vector2i(x, 10)] = "log"
 	var y := shore.floor_at(-1.5, 2.5)
 	BeachModels.great_log(nature.tall, Vector3(-2.55, y + 0.24, 2.45), Vector3(0.16, y + 0.16, 2.62), 0.27)
 	for x: float in [-2.2, -1.2, -0.2]:

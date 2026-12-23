@@ -64,6 +64,7 @@
   "stay": "Ask {crab} to stay here a while",
   "look_at": {
     "palm": ["Coconut palm. They lean towards the sea so the nuts can float off.", "A palm. Something small is living up there, going by the noise."],
+    "pandanus": ["A pandanus. The fruit looks like a pineapple that has come apart."],
     "rock": ["A good solid rock. Warm on top.", "A rock. The tide has worn one side smooth.", "Little shells are stuck all round the bottom of it."],
     "broadleaf": ["A big old tree. It's cool underneath.", "Leaves as wide as your hand."],
     "mangrove": ["A mangrove. It stands on its own roots to keep its feet dry."],
