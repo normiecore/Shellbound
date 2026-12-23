@@ -7,7 +7,7 @@ extends Pastime
 ## view from straight out to sea, `side` which side of the picture the person stands on (-1 is left), `lane` how far a
 ## throw may stray to the left and right before it would meet the crab or a boat, `near` how close in the crab waits.
 const PLACES := {
-	"long_sand": {"heap": [12, 14], "stand": [11, 15], "out": 0.82, "side": -1.0, "lane": [0.34, 0.12], "near": 0.0, "claw": [15.2, 24.4]},
+	"long_sand": {"heap": [12, 14], "stand": [11, 15], "out": 0.82, "side": -1.0, "lane": [0.34, 0.12], "near": 0.0, "claw": [12.0, 23.6]},
 	"river_mouth": {"heap": [0, 13], "stand": [1, 14], "out": -0.36, "side": -1.0, "lane": [0.06, 0.32], "near": 0.0},
 	"washing_cove": {"heap": [2, 12], "stand": [3, 12], "out": -0.40, "side": -1.0, "lane": [0.06, 0.32], "near": 0.0},
 }
@@ -22,7 +22,7 @@ const RINGS := 44
 const DROPS := 60
 const HAPPENINGS := ["fish", "crab", "back", "gull"]
 
-var _set: Node3D  ## Everything out on the water, in the space of the beach it is on.
+var _water: Node3D  ## Everything out on the water, in the space of the beach it is on.
 var _place := ""
 var _rings: MultiMeshInstance3D
 var _drops: MultiMeshInstance3D
@@ -50,6 +50,7 @@ var _wound := 0.0
 var _pose := {}
 var _turn := 0.0
 var _aim := 0.0
+var _aim_lob := false
 var _toss := 6.0
 
 # The view, and the crab.
@@ -122,7 +123,7 @@ func began() -> void:
 	var shore: Shore = game.shore
 	_place = shore.place
 	_clear()
-	_set.transform = shore.transform
+	_water.transform = shore.transform
 	_busy = true
 	_down = false
 	_asked = {}
@@ -178,13 +179,13 @@ static func _way(yaw: float) -> Vector3:
 
 ## Made the first time they are needed.
 func _make() -> void:
-	if _set:
+	if _water:
 		return
-	_set = Node3D.new()
-	game.add_child(_set)
+	_water = Node3D.new()
+	game.add_child(_water)
 	for kind in StonesModels.KINDS:
 		_meshes.append(StonesModels.stone(kind).mesh())
-	_hand = game.look.put_mesh(_meshes[0], _set, Vector3.ZERO, false)
+	_hand = game.look.put_mesh(_meshes[0], _water, Vector3.ZERO, false)
 	_rings = _many(_ring_mesh(), RINGS, 1.0)
 	var ball := SphereMesh.new()
 	ball.radius = 1.0
@@ -192,9 +193,9 @@ func _make() -> void:
 	ball.radial_segments = 8
 	ball.rings = 5
 	_drops = _many(ball, DROPS, 0.0)
-	_fish = game.look.put(StonesModels.fish(), _set, Vector3.ZERO, false)
+	_fish = game.look.put(StonesModels.fish(), _water, Vector3.ZERO, false)
 	_gull = Node3D.new()
-	_set.add_child(_gull)
+	_water.add_child(_gull)
 	for part in 3:
 		game.look.put(StonesModels.gull(part), _gull, [Vector3.ZERO, Vector3(-0.10, 0.06, 0.05), Vector3(0.10, 0.06, 0.05)][part], false)
 
@@ -215,7 +216,7 @@ func _many(mesh: Mesh, count: int, ring: float) -> MultiMeshInstance3D:
 	node.material_override = paint
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.custom_aabb = AABB(Vector3(-200, -2, -60), Vector3(400, 20, 300))
-	_set.add_child(node)
+	_water.add_child(node)
 	return node
 
 
@@ -309,7 +310,7 @@ func _water_under(at: Vector2) -> Vector3:
 	var from := _stand()
 	var p := from + _way(PLACES[_place].out) * 9.0
 	if ray.y < -0.02:
-		p = _set.transform.affine_inverse() * (origin - ray * origin.y / ray.y)
+		p = _water.transform.affine_inverse() * (origin - ray * origin.y / ray.y)
 	var d := p - from
 	var yaw := _in_lane(-wrapf(atan2(d.x, d.z) - PLACES[_place].out, -PI, PI))
 	return from * Vector3(1, 0, 1) + _way(yaw) * clampf(Vector2(d.x, d.z).length(), 5.5, 13.0)
@@ -330,17 +331,17 @@ func _stand() -> Vector3:
 
 func step(dt: float) -> void:
 	_bring_crab(dt)
-	if not _busy and (_set == null or not _set.visible):
+	if not _busy and (_water == null or not _water.visible):
 		return
 	if game.shore == null or game.shore.place != _place:
 		_clear()
 		_busy = false
-		_set.visible = false
+		_water.visible = false
 		return
 	if not _busy:  # Only a stone that came back, lying on the sand.
 		return
 	_clock += dt
-	_set.visible = true
+	_water.visible = true
 	if on:
 		_person(dt)
 	for each: Array in _later.duplicate():
@@ -362,7 +363,7 @@ func step(dt: float) -> void:
 	if not on and _ring.is_empty() and _drop.is_empty() and _fish_t < 0.0 and _gull_t < 0.0 and _later.is_empty() \
 			and _flying.all(func(s: Dictionary) -> bool: return s.phase == "rest"):
 		_busy = false
-		_set.visible = not _flying.is_empty()
+		_water.visible = not _flying.is_empty()
 
 
 ## While stones are being thrown it turns to look along the coast, out of the way of them. Then it comes back.
@@ -383,9 +384,9 @@ func pose_crab(crab: CrabModel) -> void:
 	crab.wander = -1
 	var at: Vector3 = game.person.global_position + Vector3(0, 1, 0)
 	if _watch_for > 0.0 and _watch != Vector3.INF:
-		at = _set.transform * _watch
+		at = _water.transform * _watch
 	elif fmod(_clock, 17.0) > 9.0:
-		at = _set.transform * (_stand() + _way(PLACES[_place].out) * 60.0)
+		at = _water.transform * (_stand() + _way(PLACES[_place].out) * 60.0)
 	crab.look_at_point(at, 0.3)
 
 
@@ -455,13 +456,10 @@ func _person(dt: float) -> void:
 	_turn = lerp_angle(_turn, facing, 1.0 - exp(-dt * 7.0))
 	person.rotation.y = _turn
 	if _watch_for > 0.0 and _watch != Vector3.INF:
-		person.look_at_point(_set.transform * _watch, 0.3)
+		person.look_at_point(_water.transform * _watch, 0.3)
 	_hold(person, to, 1.0 - exp(-dt * quick))
 	if _hand.visible:
 		_carry_stone(person, still)
-
-
-var _aim_lob := false
 
 
 func _asked_yaw() -> float:
@@ -501,7 +499,7 @@ func _hold(person: PersonModel, to: String, k: float) -> void:
 func _palm(person: PersonModel) -> Vector3:
 	var side: float = PLACES[_place].side
 	var at: Vector3 = person.hand(side) if person.has_method("hand") else person.global_transform * Vector3(0.36 * side, 0.7, 0.2)
-	return _set.transform.affine_inverse() * (at + person.global_basis * Vector3(0.03 * side, 0.02, 0.10))
+	return _water.transform.affine_inverse() * (at + person.global_basis * Vector3(0.03 * side, 0.02, 0.10))
 
 
 ## The stone in the hand. Left alone for a while, the hand weighs it with a small toss.
@@ -569,7 +567,7 @@ func _let_go(how: Dictionary) -> void:
 
 
 func _stone_at(from: Vector3, kind: int) -> Dictionary:
-	var node: MeshInstance3D = game.look.put_mesh(_meshes[kind], _set, from, false)
+	var node: MeshInstance3D = game.look.put_mesh(_meshes[kind], _water, from, false)
 	var stone := {"node": node, "kind": kind, "i": 0, "t": 0.0, "phase": "fly", "hops": [], "skips": 0, "spin": randf() * TAU, "lob": false, "what": "", "tilt": randf_range(-0.16, 0.16)}
 	_flying.append(stone)
 	return stone

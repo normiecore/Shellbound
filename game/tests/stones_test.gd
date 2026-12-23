@@ -191,7 +191,6 @@ func _pictures() -> void:
 		await wait(3.0)
 		await tap_at(Vector2(240, 450))
 		await wait(2.2)
-		light("dusk")
 		cut()
 
 

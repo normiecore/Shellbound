@@ -1,7 +1,7 @@
 shader_type spatial;
 // What a stone does to the sea: rings that spread and lie on it, and the drops it throws up. White glaze by day, gold at
 // dusk, and at night the blue-green light that small sea life gives when it is touched.
-render_mode unshaded, shadows_disabled, cull_disabled;
+render_mode unshaded, shadows_disabled, cull_disabled, depth_draw_always;
 
 #include "res://look/shaders/glaze.gdshaderinc"
 global uniform vec3 g_light;
