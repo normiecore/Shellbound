@@ -6,8 +6,8 @@ extends Node
 const CALM := 10.0  ## Quiet seconds at home before something comes by, so it never talks over anything else.
 const FLOATS := {"dolphins": 27.0, "jellyfish": 130.0, "flying_fish": 24.0, "paper_boats": 120.0, "falling_stars": 42.0, "rainbow": 80.0}  ## How long each sight lasts.
 const HIGH := ["falling_stars", "rainbow"]  ## Seen above the horizon.
-const STAYS := ["sandcastle", "footprints", "starfish"]  ## Not taken away when they have been looked at.
-const SOLID := ["crate", "sandcastle"]
+const STAYS := ["sandcastle", "footprints", "starfish", "picnic", "fleet", "jar", "clock", "drawing"]  ## Not taken away when they have been looked at.
+const SOLID := ["crate", "sandcastle", "picnic"]
 const BELLS := 110
 const DROPS := 30
 const PELICAN_STAYS := 240.0
@@ -230,7 +230,7 @@ func _reach() -> void:
 		game.hud.say(_said(_find_id).first[0], 5.0)
 		return
 	_busy = true
-	var looks_only := _find_id in ["footprints", "hatchlings", "starfish"]
+	var looks_only := _find_id in ["footprints", "hatchlings", "starfish", "picnic", "fleet", "jar", "drawing"]
 	if not looks_only:
 		game.person.action = "pick"
 	await _wait(0.45)
@@ -319,17 +319,37 @@ func _tell(got: Dictionary) -> void:
 		var letters: Array = game.words.tides.letters
 		if int(got.letter) >= letters.size():
 			lines.append(game.words.tides.old_letter)
+		var answer := Tides.answer_to(game.sim, int(got.letter) - 1)
+		if not answer.is_empty() and int(got.letter) < letters.size():
+			lines.append(answer[1].format({"crab": game.crab_name()}))
 		lines.append(letters[int(got.letter) % letters.size()])
 	var first_ever: bool = Tides.met(game.sim).size() == 1 and got.first
 	if got.first or got.has("letter"):
 		game.hud.open_talk(Tides.all()[got.id].name, lines, func() -> void:
 			game.hud.close()
 			if got.has("garment") or got.has("keepsake") or got.has("letter"):
-				game.hud.bump())
+				game.hud.bump()
+			if got.has("letter") and not Tides.replies(int(got.letter)).is_empty() and int(got.letter) < game.words.tides.letters.size():
+				_offer_reply(int(got.letter)))
 	else:
 		game.hud.say(line, 5.5)
 	if first_ever:
 		game.nipper.later(game.words.tides.nipper)
+
+
+## The bottle can go back with a note in it. P. answers in the next one.
+func _offer_reply(letter: int) -> void:
+	var options := []
+	var could := Tides.replies(letter)
+	for i in could.size():
+		options.append([could[i][0].format({"crab": game.crab_name()}), func() -> void:
+			game.hud.close()
+			Tides.reply(game.sim, letter, i)
+			game.sound.effect("page", 1.1, 0.5)
+			game.hud.say(Sayings.turn(game.sim, "reply"), 5.5)
+			game.save()])
+	options.append(["Not this time", game.hud.close])
+	game.hud.open_choice("Write back to P.?", options)
 
 
 # --- Seen from home ---------------------------------------------------------------------------------------------------
