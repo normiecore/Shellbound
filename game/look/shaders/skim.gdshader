@@ -29,11 +29,11 @@ void vertex() {
 		float open = 1.0 - (1.0 - age) * (1.0 - age);
 		float wobble = 1.0 + 0.045 * sin(a * 3.0 + own.y * 40.0 + TIME * 1.1) + 0.03 * sin(a * 5.0 - own.y * 23.0 - TIME * 1.5);
 		float r = own.z * mix(0.12, 1.0, open) * wobble * mix(1.0, 0.56, band);
-		float thick = own.w * mix(0.15, 0.055, age) * mix(1.0, 0.75, band) * smoothstep(0.0, 0.05, age) * smoothstep(1.0, 0.72, age);
+		float thick = own.w * mix(0.15, 0.075, age) * mix(1.0, 0.75, band) * smoothstep(0.0, 0.05, age);
 		float u = UV.x;
 		VERTEX = vec3(cos(a) * (r + (u - 0.5) * thick), 0.012 + thick * 0.55 * sin(u * 3.14159), sin(a) * (r + (u - 0.5) * thick));
 		across = u;
-		fade = step(0.002, thick);
+		fade = smoothstep(1.0, 0.55, age);
 		lit = 1.0;
 	} else {
 		lit = 0.72 + 0.34 * dot(normalize(mat3(MODEL_MATRIX) * NORMAL), normalize(g_sun + vec3(0.0, 0.8, 0.0)));
@@ -42,7 +42,6 @@ void vertex() {
 }
 
 void fragment() {
-	if (fade < 0.5) discard;
 	vec3 crest = mix(mix(g_light, vec3(1.0), 0.5), vec3(1.0, 0.74, 0.30), gold);
 	vec3 foot = mix(mix(g_deep, g_sea, 0.4), vec3(0.62, 0.30, 0.20), gold * 0.8);
 	crest = mix(crest, vec3(0.42, 0.98, 0.90), dark);
@@ -53,4 +52,5 @@ void fragment() {
 	col = clamp(col, 0.0, 1.0);
 	if (!OUTPUT_IS_SRGB) col = lin(col);
 	ALBEDO = col;
+	ALPHA = fade;
 }

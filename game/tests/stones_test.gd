@@ -73,7 +73,7 @@ func _on(place: String) -> void:
 			it._send_gull(each)
 		await wait(0.5)
 		await until(func() -> bool: return not it._is_happening(), "%s: %s comes and goes" % [place, what], 30.0)
-	check(main.crab.offer < 0.01, "the claw is its own again")
+	check(main.crab.tap_claw < 0.01 and main.crab.sit < 0.01, "the claw is its own again")
 	# Looking up at the news, with a finger resting on the glass and without.
 	touch(Vector2(200, 600), true)
 	await wait(60.0)
@@ -153,7 +153,7 @@ func _pictures() -> void:
 		if what == "beyond":
 			stone.hops = it._skim(it._palm(main.person), it._aim, 1.0, 1.0, true)
 		for i in 5:
-			await wait({"fish": 1.6, "crab": 1.3, "back": 1.4, "gull": 0.6, "beyond": 1.3}[what])
+			await wait({"fish": 1.6, "crab": 1.7, "back": 1.4, "gull": 0.6, "beyond": 1.3}[what])
 			await picture("%s_%d" % [what, i])
 	if wants("throw"):
 		await _begin_quick("long_sand")

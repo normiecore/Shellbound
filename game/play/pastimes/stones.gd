@@ -7,7 +7,7 @@ extends Pastime
 ## view from straight out to sea, `side` which side of the picture the person stands on (-1 is left), `lane` how far a
 ## throw may stray to the left and right before it would meet the crab or a boat, `near` how close in the crab waits.
 const PLACES := {
-	"long_sand": {"heap": [12, 14], "stand": [11, 15], "out": 0.82, "side": -1.0, "lane": [0.34, 0.12], "near": 0.0, "claw": [13.6, 24.6]},
+	"long_sand": {"heap": [12, 14], "stand": [11, 15], "out": 0.82, "side": -1.0, "lane": [0.34, 0.12], "near": 0.0, "claw": [15.2, 24.4]},
 	"river_mouth": {"heap": [0, 13], "stand": [1, 14], "out": -0.36, "side": -1.0, "lane": [0.06, 0.32], "near": 0.0},
 	"washing_cove": {"heap": [2, 12], "stand": [3, 12], "out": -0.40, "side": -1.0, "lane": [0.06, 0.32], "near": 0.0},
 }
@@ -138,6 +138,7 @@ func began() -> void:
 	_show_stone()
 	var out: float = PLACES[_place].out
 	look_from = {"at": _middle, "yaw": out + PI, "pitch": 0.25, "distance": 7.4, "fov": 56.0, "lift": 0.30}
+	shore.show_trees(false)  # The view is among their branches, and looks away from them.
 	if not kept().get("told", false):
 		kept().told = true
 		say(FIRST, 5.5, "Nipper")
@@ -150,11 +151,13 @@ func ended() -> void:
 	_trail.clear()
 	_doing = "ready"
 	_crab_back = true
+	if game.shore and game.shore.place == _place:
+		game.shore.show_trees(true)
 	if _hand:
 		_hand.visible = false
 	if _claw_t >= 0.0:
 		_claw_t = -1.0
-		create_tween().tween_property(game.crab, "offer", 0.0, 0.6).set_trans(Tween.TRANS_SINE)
+		_claw_rests()
 
 
 ## What the view circles: a little out from the person and to the free side, drifting after a stone and back.
@@ -253,7 +256,9 @@ func _clear() -> void:
 	_fish_t = -1.0
 	_gull.visible = false
 	_gull_t = -1.0
-	_claw_t = -1.0
+	if _claw_t >= 0.0:
+		_claw_t = -1.0
+		_claw_rests()
 	_watch = Vector3.INF
 	_watch_for = 0.0
 	_hand.visible = false
@@ -352,7 +357,7 @@ func step(dt: float) -> void:
 	for each in _flying:
 		if each.get("mine", false) and each.phase != "rest":
 			leading = maxf(leading, (each.node.position - _stand()).length())
-	var to := minf(leading * 0.06, 1.5) if not game.view.still else 0.0
+	var to := minf(leading * 0.05, 1.0) if not game.view.still else 0.0
 	_drift = lerpf(_drift, to, 1.0 - exp(-dt * (1.6 if to > _drift else 0.7)))
 	if not on and _ring.is_empty() and _drop.is_empty() and _fish_t < 0.0 and _gull_t < 0.0 and _later.is_empty() \
 			and _flying.all(func(s: Dictionary) -> bool: return s.phase == "rest"):
@@ -382,8 +387,6 @@ func pose_crab(crab: CrabModel) -> void:
 	elif fmod(_clock, 17.0) > 9.0:
 		at = _set.transform * (_stand() + _way(PLACES[_place].out) * 60.0)
 	crab.look_at_point(at, 0.3)
-	if _claw_t >= 0.0:
-		crab.offer_at = _set.transform * _claw_point() / CrabModel.SIZE
 
 
 # --- The person -------------------------------------------------------------------------------------------------------
@@ -602,8 +605,11 @@ func _skim(from: Vector3, yaw: float, power: float, flat: float, beyond: bool) -
 		hops = hops.slice(0, 7)
 		at = hops[-1].to
 		speed = 21.0
+		var lane: Array = PLACES[_place].lane
+		var clear: float = PLACES[_place].out + (0.09 if lane[0] > lane[1] else -0.09)
 		for i in 17:
 			var t := randf_range(0.36, 0.46)
+			yaw = lerpf(yaw, clear, 0.25)
 			next = at + _way(yaw) * speed * t
 			hops.append(_hop(at, next, FALL * t * t / 8.0, t))
 			at = next
@@ -658,7 +664,7 @@ func _fly(stone: Dictionary, dt: float) -> void:
 			_gone(stone)
 			return
 	elif stone.phase == "roll":
-		_roll(stone, dt)
+		_roll(stone)
 		return
 	var tilt := Basis(Vector3.RIGHT, -0.16) * Basis(Vector3.BACK, stone.tilt)
 	if stone.lob:
@@ -709,7 +715,7 @@ func _lands(stone: Dictionary, at: Vector3) -> bool:
 func _touch(stone: Dictionary, at: Vector3, i: int) -> void:
 	var soft := pow(0.86, i)
 	var big := _larger(at)
-	_add_ring(at, (1.25 + 0.5 * soft) * sqrt(big), 2.6, big)
+	_add_ring(at, (1.25 + 0.5 * soft) * sqrt(big), 2.8 if i < 9 else 1.6, big)
 	var hop: Dictionary = stone.hops[mini(i, stone.hops.size() - 1)]
 	var way: Vector3 = ((hop.to - hop.from) * Vector3(1, 0, 1)).normalized()
 	if not game.view.still:
@@ -857,7 +863,7 @@ func _interest(dt: float) -> void:
 func _send_fish(at: Vector3) -> void:
 	_fish_t = 0.0
 	_fish.position = at
-	_fish_size = 1.15 * _larger(at)
+	_fish_size = 1.5 * _larger(at)
 	_add_ring(at, 1.5 * _fish_size, 3.0, _fish_size)
 
 
@@ -893,26 +899,30 @@ func _send_claw() -> void:
 		_claw_hit = false
 
 
-func _claw_point() -> Vector3:
-	var down: Array = PLACES[_place].get("claw", [0, 0])
-	var t := _claw_t
-	var high := lerpf(2.4, 5.0, smoothstep(0.3, 1.6, t))
-	high = lerpf(high, -0.25, smoothstep(2.2, 2.7, t) - smoothstep(2.9, 3.7, t))
-	return Vector3(down[0], high, down[1])
-
-
+## The one on this side goes up, and then the whole crab bends down with it until it is wet.
 func _claw_taps(dt: float) -> void:
 	_claw_t += dt
+	var t := _claw_t
 	var crab: CrabModel = game.crab
-	crab.offer = smoothstep(0.0, 1.2, _claw_t) * (1.0 - smoothstep(3.6, 4.8, _claw_t))
-	var at := _claw_point()
-	_look(at, 0.8)
-	if _claw_t >= 2.62 and not _claw_hit:
+	crab.tap_side = 1
+	crab.tap_claw = 0.34 * smoothstep(0.0, 1.3, t) * (1.0 - smoothstep(1.9, 2.5, t))
+	crab.settling = 5.0 if t < 3.2 else 1.6
+	crab.sit = 0.98 if t > 1.9 and t < 3.0 else 0.0
+	var tip: Array = PLACES[_place].claw
+	var at := Vector3(tip[0], 0, tip[1])
+	_look(at + Vector3(0, 6.0 * crab.tap_claw, 0), 0.8)
+	if t >= 2.55 and not _claw_hit:
 		_claw_hit = true
-		_plop({"what": ""}, at, 1.15)
-	if _claw_t >= 4.8:
-		crab.offer = 0.0
+		_plop({"what": ""}, at, 1.0)
+	if t >= 5.0:
 		_claw_t = -1.0
+		_claw_rests()
+
+
+func _claw_rests() -> void:
+	game.crab.tap_claw = 0.0
+	game.crab.sit = 0.0
+	game.crab.settling = 0.7
 
 
 ## A stone comes skimming in from out there, runs up the sand and lies down at your feet.
@@ -942,7 +952,7 @@ func _send_back(at: Vector3) -> void:
 
 
 ## Up the sand on its edge, a wobble, and down flat.
-func _roll(stone: Dictionary, _dt: float) -> void:
+func _roll(stone: Dictionary) -> void:
 	var node: MeshInstance3D = stone.node
 	var k := clampf(stone.t / 1.05, 0.0, 1.0)
 	var ease_out := 1.0 - (1.0 - k) * (1.0 - k)
@@ -994,8 +1004,8 @@ func _gull_chases(dt: float) -> void:
 	var v := (_gull.position - was) / maxf(dt, 0.001)
 	if Vector2(v.x, v.z).length() > 0.3:
 		_gull.rotation.y = lerp_angle(_gull.rotation.y, atan2(v.x, v.z), 1.0 - exp(-dt * 6.0))
-	_gull.rotation.x = lerpf(_gull.rotation.x, clampf(-v.y * 0.05, -0.4, 0.4), 1.0 - exp(-dt * 5.0))
-	_gull.scale = Vector3.ONE * big * 1.1
+	_gull.rotation.x = lerpf(_gull.rotation.x, 0.22 + clampf(-v.y * 0.05, -0.4, 0.4), 1.0 - exp(-dt * 5.0))
+	_gull.scale = Vector3.ONE * big * 1.3
 	var flap := sin(_gull_t * 11.0) * (0.62 if fmod(_gull_t, 2.3) < 1.5 else 0.12)
 	_gull.get_child(1).rotation.z = -flap - 0.08
 	_gull.get_child(2).rotation.z = flap + 0.08
@@ -1007,7 +1017,7 @@ func _gull_chases(dt: float) -> void:
 ## So good a one that it leaves. Much later, something very small and very far away.
 func _far_splash(at: Vector3) -> void:
 	_look(at, 4.0)
-	_later.append([1.3, func() -> void:
+	_later.append([1.3, func() -> void:  # Seen before it is heard, as things that far off are.
 		var big := _larger(at)
 		_add_ring(at, 6.0, 4.0, 1.6 * big)
 		for i in 4:

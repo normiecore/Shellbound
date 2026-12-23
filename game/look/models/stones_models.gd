@@ -24,25 +24,25 @@ static func make_all() -> void:
 ## One stone, lying flat round its own middle. Stones have a thick rounded edge and a little of the light of the sea at night.
 static func stone(kind: int) -> MeshKit:
 	var m := MeshKit.new(40 + kind)
-	_stone(m, kind, Transform3D.IDENTITY, 1.0)
+	_stone(m, kind, Transform3D.IDENTITY, 1.0, 34, 20)
 	return m
 
 
-static func _stone(m: MeshKit, kind: int, at: Transform3D, size: float) -> void:
+static func _stone(m: MeshKit, kind: int, at: Transform3D, size: float, nu := 14, nv := 9) -> void:
 	var half: Vector3 = LOOKS[kind][0] * size
 	var main: Color = LOOKS[kind][1]
 	m.xf = at
-	m.glow = -0.22
+	m.glow = -0.08
 	if kind == PLATE:
-		_plate(m, size)
+		_plate(m, size, nu * 2, nv)
 	else:
 		var o := m.rng.randf() * 9.0
-		m.surf(20, 12, func(u: float, v: float) -> Vector3:
+		m.surf(nu, nv, func(u: float, v: float) -> Vector3:
 			var a := u * TAU
 			var t := v * PI
 			# Flatter than an egg on both sides, and not quite round.
-			var out := pow(sin(t), 0.72) * (1.0 + 0.05 * sin(a * 2.0 + o) + 0.03 * sin(a * 3.0 - o))
-			return Vector3(cos(a) * out, signf(cos(t)) * pow(absf(cos(t)), 0.8) * (1.0 + 0.10 * cos(a + o)), sin(a) * out) * half,
+			var out := pow(maxf(sin(t), 0.0), 0.62) * (1.0 + 0.05 * sin(a * 2.0 + o) + 0.03 * sin(a * 3.0 - o))
+			return Vector3(cos(a) * out, cos(t) * (1.0 + 0.10 * cos(a + o)), sin(a) * out) * half,
 			_paint(kind, main, half), true)
 	m.xf = Transform3D.IDENTITY
 	m.glow = 0.0
@@ -59,7 +59,7 @@ static func _paint(kind: int, main: Color, half: Vector3) -> Callable:
 				c = Color("5a4c48") if s > 0.62 else c
 			2:  # A white ring right round it.
 				var off := absf(p.x * 0.92 + p.z * 0.30 - 0.18 + 0.06 * sin(p.z * 5.0))
-				c = c.lerp(Color("fbf6ea"), smoothstep(0.24, 0.15, off))
+				c = c.lerp(Color("fbf6ea"), smoothstep(0.27, 0.19, off))
 			3:
 				c = c.lerp(Color("8c4a3a"), 0.6 * smoothstep(0.3, 0.8, sin(p.z * 8.0 + sin(p.x * 3.0))))
 			6:
@@ -68,15 +68,15 @@ static func _paint(kind: int, main: Color, half: Vector3) -> Callable:
 
 
 ## A corner of somebody's plate, its broken edges worn round, blue bands on the glaze.
-static func _plate(m: MeshKit, size: float) -> void:
+static func _plate(m: MeshKit, size: float, nu: int, nv: int) -> void:
 	var corners := [Vector2(-0.15, -0.09), Vector2(-0.02, -0.135), Vector2(0.14, -0.07), Vector2(0.10, 0.11), Vector2(-0.08, 0.10)]
-	m.surf(25, 10, func(u: float, v: float) -> Vector3:
+	m.surf(nu, nv, func(u: float, v: float) -> Vector3:
 		var x := u * corners.size()
 		var i := int(x) % corners.size()
 		var k := smoothstep(0.0, 1.0, x - floorf(x))
 		var rim: Vector2 = corners[i].lerp(corners[(i + 1) % corners.size()], k)
 		var t := v * PI
-		var out := pow(sin(t), 0.45)
+		var out := pow(maxf(sin(t), 0.0), 0.45)
 		return Vector3(rim.x * out, 0.026 * cos(t) + 0.16 * rim.x * rim.x * out * out, rim.y * out) * size,
 		func(_u: float, v: float, q: Vector3) -> Color:
 			var r := Vector2(q.x + 0.25, q.z * 0.9).length() / size
@@ -133,6 +133,7 @@ static func fish() -> MeshKit:
 static func gull(part: int) -> MeshKit:
 	var m := MeshKit.new(80 + part)
 	var white := Color("fbf7ee")
+	m.glow = -2.7  # Readable from behind, against a bright sky.
 	if part == 0:
 		m.tube([Vector3(0, 0.02, -0.52), Vector3(0, 0.0, -0.22), Vector3(0, 0, 0.12), Vector3(0, 0.05, 0.36), Vector3(0, 0.05, 0.50)], [0.03, 0.12, 0.155, 0.095, 0.05], white, 14, 18)
 		m.surf(8, 2, func(u: float, v: float) -> Vector3: return Vector3((u - 0.5) * (0.12 + 0.24 * v), 0.02, -0.44 - 0.24 * v), white, false, false)
