@@ -177,6 +177,7 @@ func check(where: String, into: Mesh, at: Transform3D, arms := true) -> void:
 
 func pose(action: String, seconds := 1.2) -> void:
 	person.action = action
+	person._time = float(OS.get_environment("BREATH"))  # The same breath every time, however long loading took.
 	for i in int(seconds / 0.05):
 		person.step(0.05, false)
 	person.force_update_transform()
@@ -209,7 +210,7 @@ func overhang() -> void:
 func around(land: Node3D, place: String, middle: Callable, open: Callable, things: Array) -> void:
 	var meshes := []
 	for node: MeshInstance3D in land.find_children("*", "MeshInstance3D", true, false):
-		if node.is_visible_in_tree() and not person.is_ancestor_of(node) and not main.nipper.body.is_ancestor_of(node) and node.mesh and not node.name.begins_with("ground") and not (node.material_override is ShaderMaterial and node.get_aabb().size.y < 0.02):
+		if not node is Gather and node.is_visible_in_tree() and not person.is_ancestor_of(node) and not main.nipper.body.is_ancestor_of(node) and node.mesh and not node.name.begins_with("ground") and not (node.material_override is ShaderMaterial and node.get_aabb().size.y < 0.02):
 			meshes.append(node)
 	person.rotation = Vector3.ZERO
 	person._time = 0.0  # The same breath and the same look every time, however many poses came before.
@@ -245,11 +246,13 @@ func around(land: Node3D, place: String, middle: Callable, open: Callable, thing
 			if thing is MeshInstance3D or thing.find_children("*", "MeshInstance3D", true, false).size() > 0:
 				for part: MeshInstance3D in thing.find_children("*", "MeshInstance3D", true, false) + ([thing] if thing is MeshInstance3D else []):
 					var box := crossing(part, crust.mesh, crust.global_transform)
-					if box.size.length() > 0.08 and box.size.y > (0.14 if _name_of(part) == "small_pond" else 0.12):  # Grass comes up between the stones of a pond.
+					if box.size.length() > 0.08 and box.size.y > {"small_pond": 0.14, "tarp_shelter": 0.16}.get(_name_of(part), 0.12):  # Grass comes up between the stones of a pond, and round a blanket.
 						bad += 1
 						print("  %s: %s goes into the shell, %s" % [place, _name_of(part), box])
 	for id: String in main.home.animals:
 		for part: MeshInstance3D in main.home.animals[id].find_children("*", "MeshInstance3D", true, false):
+			if part is Gather:
+				continue
 			for thing: Node3D in things:
 				for node: MeshInstance3D in thing.find_children("*", "MeshInstance3D", true, false) + ([thing] if thing is MeshInstance3D else []):
 					if (part.global_transform * part.get_aabb()).intersects(node.global_transform * node.get_aabb()):

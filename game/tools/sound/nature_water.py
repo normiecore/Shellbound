@@ -20,9 +20,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 GAME = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(GAME, "audio", "nature")
 TABLE = os.path.join(GAME, "audio", "nature_water.json")
-S = os.environ.get("SOUND_STORE", "/tmp/claude-0/-home-claude/c01e5582-2d08-5b35-bb1e-499460424faf/scratchpad")
-EAR = S + "/dl/earshot/x/package/files/"
-MAV = S + "/dl/mav/x/package/Sounds/"
+S = os.environ.get("SOUND_STORE", ".")
+EAR = S + "/sound_sources/earshot/x/package/files/"
+MAV = S + "/sound_sources/mav/x/package/Sounds/"
 BED = 54.0  # seconds of every bed
 
 # name here: (file, first and last good second)

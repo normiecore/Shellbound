@@ -3,11 +3,16 @@ extends RefCounted
 ## Paints a small picture of each thing for the satchel, using the real models in daylight.
 
 const PIXELS := 176
+const FILE := "user://small_pictures"  ## Kept from one start to the next, for the same build only.
 
 
 static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 	if DisplayServer.get_name() == "headless":
 		return {}  # Nothing is ever drawn there.
+	var build: String = parent.version_text() if parent.has_method("version_text") else ""
+	var kept := _kept(build)
+	if not kept.is_empty():
+		return kept
 	var jobs := {}
 	for id: String in content.objects:
 		var size := content.size_of(id, 0)
@@ -33,11 +38,33 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 	await parent.get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var out := {}
+	var pictures := {}
 	for key: String in views:
 		var picture: Image = views[key].get_texture().get_image()
 		if picture:
 			out[key] = ImageTexture.create_from_image(picture)
+			picture.convert(Image.FORMAT_RGBA8)
+			pictures[key] = picture.get_data()
 		views[key].queue_free()
+	if pictures.size() == jobs.size() and not build.contains("dev"):  # While making the game, models change without a new build.
+		var f := FileAccess.open_compressed(FILE, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+		if f:
+			f.store_var([build, Image.FORMAT_RGBA8, pictures])
+	return out
+
+
+static func _kept(build: String) -> Dictionary:
+	if build == "" or build.contains("dev") or not FileAccess.file_exists(FILE):
+		return {}
+	var f := FileAccess.open_compressed(FILE, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	var kept: Variant = f.get_var() if f else null
+	if not kept is Array or kept.size() != 3 or kept[0] != build or not kept[2] is Dictionary:
+		return {}
+	var out := {}
+	for key: String in kept[2]:
+		if not kept[2][key] is PackedByteArray or kept[2][key].size() != PIXELS * PIXELS * 4:
+			return {}  # Cut short, perhaps. They are painted again.
+		out[key] = ImageTexture.create_from_image(Image.create_from_data(PIXELS, PIXELS, false, kept[1], kept[2][key]))
 	return out
 
 
