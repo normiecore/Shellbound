@@ -18,31 +18,38 @@ from PIL import Image
 SHEET = (2048, 1024)
 # name: shape, chance, points across, seen from how many degrees below
 SHAPES = {
-    "bank_a": ("bank", 11, 660, 12), "bank_b": ("bank", 24, 660, 12), "tower_a": ("tower", 33, 520, 13), "tower_b": ("tower", 47, 480, 13),
-    "heap_a": ("heap", 52, 440, 5), "heap_b": ("heap", 61, 440, 5), "heap_c": ("heap", 78, 400, 7), "puff": ("puff", 80, 240, 6),
+    "bank_a": ("bank", 11, 620, 9), "bank_b": ("bank", 24, 620, 9), "tower_a": ("tower", 33, 520, 9), "tower_b": ("tower", 47, 480, 9),
+    "range_a": ("range", 154, 660, 4), "range_b": ("range", 163, 660, 4),
+    "heap_a": ("heap", 52, 440, 5), "heap_b": ("heap", 61, 440, 5), "puff": ("puff", 80, 260, 5),
     "long_a": ("long", 93, 440, 3), "long_b": ("long", 102, 440, 3), "long_c": ("long", 117, 380, 3),
-    "raft_a": ("raft", 121, 560, 78), "raft_b": ("raft", 138, 520, 78), "pebbles": ("pebbles", 143, 620, 78),
+    "raft_a": ("raft", 121, 480, 78), "raft_b": ("raft", 138, 480, 78), "raft_c": ("raft", 143, 480, 78),
 }
 R = {"low": 850.0, "mid": 770.0, "high": 700.0, "bar": 830.0}
 # How fast each ring goes round, against the lowest. A ring keeps together, so its groups and gaps stay as they are laid out here.
 PACE = {"low": 1.0, "mid": 1.35, "high": 1.9, "bar": 0.0}
 # ring, shape (- in front: the other way round), degrees round, degrees up, degrees wide, cloudiness at which it begins to grow (0: always there), lean
 CLOUDS = [
-    # Low over the sea: small, long and flat, in threes and pairs with open sky between.
-    ("low", "long_a", 4, 3.2, 9.5, 0, 0), ("low", "puff", 13.5, 5.2, 3.6, 0, 0), ("low", "heap_a", 33, 3.4, 7.4, 0, 0),
-    ("low", "-long_b", 41, 6.0, 5.4, 0, 0), ("low", "long_c", 63, 3.6, 9.0, 0, 0), ("low", "-heap_b", 86, 3.8, 7.0, 0, 0),
-    ("low", "-puff", 93.5, 2.8, 3.8, 0, 0), ("low", "-long_a", 115, 5.0, 8.0, 0, 0), ("low", "heap_c", 138, 3.6, 8.0, 0, 0),
-    ("low", "long_b", 147, 6.6, 6.0, 0, 0), ("low", "puff", 167, 3.6, 4.4, 0, 0), ("low", "-long_c", 187, 2.6, 9.0, 0, 0),
-    ("low", "-heap_a", 197, 5.2, 5.4, 0, 0), ("low", "long_a", 220, 4.0, 7.6, 0, 0), ("low", "heap_b", 243, 3.6, 7.8, 0, 0),
-    ("low", "-puff", 251.5, 5.6, 3.4, 0, 0), ("low", "-long_b", 272, 3.2, 8.6, 0, 0), ("low", "-heap_c", 297, 3.4, 7.0, 0, 0),
-    ("low", "long_c", 306, 6.2, 5.8, 0, 0), ("low", "-long_a", 331, 3.0, 8.4, 0, 0),
+    # Low over the sea, where the player looks from the shore: long ranges far off with nearer heaps and thin ones before them,
+    # in fleets, with a stretch of open sky after each.
+    ("low", "range_a", 8, 2.6, 17.0, 0, 0), ("low", "heap_a", 21, 5.0, 9.5, 0, 0), ("low", "-long_b", 30, 7.6, 8.0, 0, 0),
+    ("low", "-puff", 36, 2.6, 5.0, 0, 0), ("low", "-heap_b", 53, 4.2, 11.0, 0, 0), ("low", "long_c", 64, 2.4, 10.0, 0, 0),
+    ("low", "-range_b", 83, 2.8, 18.0, 0, 0), ("low", "puff", 95, 6.6, 5.6, 0, 0), ("low", "long_a", 106, 4.0, 10.0, 0, 0),
+    ("low", "bank_b", 126, 4.6, 13.0, 0, 0), ("low", "-puff", 138, 2.6, 5.4, 0, 0), ("low", "-range_a", 155, 2.7, 16.0, 0, 0),
+    ("low", "-long_c", 163, 7.0, 7.6, 0, 0), ("low", "heap_b", 176, 4.4, 10.5, 0, 0), ("low", "long_b", 195, 3.4, 11.0, 0, 0),
+    ("low", "-bank_a", 211, 4.4, 14.0, 0, 0), ("low", "puff", 223, 7.4, 5.0, 0, 0), ("low", "range_b", 234, 2.4, 16.0, 0, 0),
+    ("low", "-heap_a", 252, 5.0, 10.0, 0, 0), ("low", "-long_a", 268, 3.2, 11.0, 0, 0), ("low", "puff", 277, 5.4, 6.0, 0, 0),
+    ("low", "range_a", 292, 2.6, 17.0, 0, 0), ("low", "long_c", 304, 7.2, 8.0, 0, 0), ("low", "-tower_b", 318, 5.0, 10.0, 0, 0),
+    ("low", "-puff", 328, 2.8, 5.0, 0, 0), ("low", "-long_b", 341, 4.6, 10.0, 0, 0), ("low", "-puff", 351, 6.8, 4.6, 0, 0),
+    ("low", "long_a", 45, 9.0, 8.5, 0, 0), ("low", "-puff", 73, 8.0, 5.2, 0, 0), ("low", "-long_c", 118, 9.0, 8.0, 0, 0),
+    ("low", "-puff", 187, 8.4, 5.6, 0, 0), ("low", "long_b", 243, 9.2, 8.0, 0, 0), ("low", "-long_a", 284, 9.0, 8.0, 0, 0),
+    ("low", "heap_a", 1, 8.4, 7.0, 0, 0),
     # Higher and nearer: the great heaps.
-    ("mid", "tower_a", 20, 13.5, 14.0, 0, 0), ("mid", "bank_a", 78, 14.0, 20.0, 0, 0), ("mid", "puff", 96, 18.5, 5.5, 0, 0),
-    ("mid", "-heap_c", 152, 12.0, 15.0, 0, 0), ("mid", "-tower_b", 208, 15.0, 13.0, 0, 0), ("mid", "bank_b", 262, 13.0, 21.0, 0, 0),
-    ("mid", "heap_a", 318, 15.0, 13.0, 0, 0),
+    ("mid", "tower_a", 24, 15.5, 15.0, 0, 0), ("mid", "bank_a", 74, 15.0, 20.0, 0, 0), ("mid", "puff", 94, 20.0, 7.0, 0, 0),
+    ("mid", "-heap_a", 146, 14.5, 16.0, 0, 0), ("mid", "-tower_b", 206, 17.0, 14.0, 0, 0), ("mid", "bank_b", 258, 15.0, 21.0, 0, 0),
+    ("mid", "heap_b", 318, 17.0, 15.0, 0, 0),
     # Overhead, for whoever lies down and looks up.
-    ("high", "pebbles", 40, 38.0, 30.0, 0, 9), ("high", "raft_a", 120, 56.0, 30.0, 0, -24), ("high", "-pebbles", 205, 46.0, 26.0, 0, -14),
-    ("high", "raft_b", 290, 36.0, 26.0, 0, 6), ("high", "-raft_a", 335, 70.0, 26.0, 0, 40),
+    ("high", "raft_c", 40, 38.0, 32.0, 0, 9), ("high", "raft_a", 120, 56.0, 34.0, 0, -24), ("high", "-raft_c", 205, 44.0, 28.0, 0, -14),
+    ("high", "raft_b", 290, 36.0, 30.0, 0, 6), ("high", "-raft_a", 335, 70.0, 30.0, 0, 40),
     # Grown from nothing when the weather turns.
     ("mid", "-bank_b", 48, 11.0, 22.0, .15, 0), ("mid", "tower_b", 116, 14.0, 16.0, .35, 0), ("mid", "-bank_a", 180, 11.5, 23.0, .2, 0),
     ("mid", "bank_a", 236, 18.0, 19.0, .4, 0), ("mid", "-bank_a", 291, 11.5, 21.0, .25, 0), ("mid", "-bank_b", 350, 12.0, 23.0, .3, 0),
@@ -53,83 +60,67 @@ CLOUDS = [
 
 
 def heap(r, w, tall, humps, lean):
-    """A row of balls along the foot with smaller ones stacked and leaning on them, and knuckles over it all."""
-    top = lambda x: max([a * max(0, 1 - ((x - c) / s) ** 2) ** .5 for c, s, a in humps] + [0])
+    """A few great swellings on a broad foot, as if thrown on a wheel, with some smaller ones leaning on their shoulders."""
     out = []
-    for x in np.linspace(-.82, .82, 7):                     # the foot, thinner at its ends
-        x += r.uniform(-.05, .05); a = w * r.uniform(.12, .165) * (1.12 - .5 * x * x)
-        out.append((x * w * .5, a * .5, r.uniform(-.04, .06) * w, a * 1.15, a * .9, a))
-    for c, s, a_ in humps:                                   # each hump a few big balls, largest below
-        y = .04 * w; a = s * w * .5 * r.uniform(.72, .8); x = c * w * .5
-        while y + a < a_ * tall * w * 1.04 and a > .05 * w:
-            out.append((x, y + a * .5, r.uniform(-.02, .03) * w, a, a, a * .9)); y += a * r.uniform(.62, .72)
-            a *= r.uniform(.82, .92); x += (lean + r.uniform(-.25, .25)) * a * .4
-        out.append((x, a_ * tall * w - a * .8, 0, a * .85, a * .85, a * .8))
-    big = list(out)
-    for size, many in ((.52, 3), (.30, 1)):
-        for x, y, z, a, b, c in list(out if size < .4 else big):
-            for _ in range(many):
-                u = r.uniform(-.25, np.pi + .25); f = size * r.uniform(.8, 1.2); front = r.uniform(.05, .9)
-                k = np.sqrt(1 - front * front * .8)
-                out.append((x + np.cos(u) * a * .84 * k, y + np.sin(u) * b * .84 * k, z + front * c * .84, a * f, b * f, c * f))
+    for x in np.linspace(-.74, .74, 5):                     # the foot, thinner at its ends
+        x += r.uniform(-.06, .06); a = w * r.uniform(.13, .165) * (1.15 - .62 * x * x)
+        out.append((x * w * .5, 0, r.uniform(-.02, .05) * w, a * 1.35, min(a * 1.05, tall * w * .62), a))
+    for c, s, a_ in humps:                                   # each hump one great ball, and on the taller ones a second for its head
+        a = s * w * .5 * r.uniform(.78, .86); x = c * w * .5; top = a_ * tall * w
+        if top < a * 1.5: out.append((x, top * .25, 0, a, top * .75, a * .9)); continue
+        out.append((x, top * .32, 0, a, min(top * .46, a), a * .9)); b = a * r.uniform(.72, .84)
+        out.append((x + (lean + r.uniform(-.2, .2)) * a * .5, top - b * .92, r.uniform(0, .02) * w, b, b * .92, b * .9))
+    for x, y, z, a, b, c in out[5:]:                         # shoulders, sunk deep, so that they swell out of it and do not sit on it
+        head = y > .2 * w
+        for u in ((r.uniform(.9, 2.2),) if head else (r.uniform(.2, .7), np.pi - r.uniform(.2, .7), r.uniform(1.0, 2.1))):
+            f = r.uniform(.60, .74); front = r.uniform(.25, .5) if abs(u - 1.55) > .7 else r.uniform(.6, .8); k = np.sqrt(1 - front * front)
+            out.append((x + np.cos(u) * a * .62 * k, y + np.sin(u) * b * .52 * k, z + front * c * .50, a * f, b * f, c * f))
     return out
 
 
 def long(r, w):
-    out = [(0, 0, 0, w * .44, w * .036, w * .08)]
-    for x in np.linspace(-.80, .82, 9):
-        a = w * r.uniform(.07, .125) * (1.12 - .75 * x * x)
-        out.append((x * w * .5, a * .12, r.uniform(-.02, .04) * w, a * 1.7, a * r.uniform(.55, .8), a))
-        for _ in range(2): out.append((x * w * .5 + r.uniform(-1.2, 1.2) * a, a * r.uniform(.3, .5), r.uniform(.3, .8) * a, a * .62, a * .36, a * .5))
-    return out
-
-
-def pebbles(r, w):
-    out = []
-    for i in range(13):
-        t = i / 12 * 2 - 1; a = w * r.uniform(.036, .062) * (1.2 - .7 * t * t); c = (.10 * np.sin(t * 2.4 + 1)) * w
-        for row, s in ((0, 1.0), (-1, .72), (1, .6)):
-            if row and r.uniform() < .30 + .4 * t * t: continue
-            q = a * s; x = t * w * .47 + row * a * .5; z = c + row * a * 2.1
-            out += [(x, 0, z, q * 1.05, q * .8, q), (x + q * .6, -.1 * q, z + r.uniform(-.4, .4) * q, q * .66, q * .6, q * .6)]
+    out = [(0, 0, 0, w * .47, w * .034, w * .08)]
+    for x in (-.52, -.12, .30, .62):
+        x += r.uniform(-.09, .09); a = w * r.uniform(.12, .19) * (1.1 - .8 * x * x)
+        out.append((x * w * .5, 0, r.uniform(-.02, .04) * w, a, a * r.uniform(.34, .50), a * .6))
     return out
 
 
 def raft(r, w):
-    out = []
-    for i in range(15):
-        t = r.uniform(-1, 1); a = w * r.uniform(.065, .115) * (1.15 - .6 * t * t)
-        x, z = t * w * .40, r.normal() * .085 * w * (1.1 - .6 * abs(t)); out.append((x, r.uniform(-.02, .01) * w, z, a * 1.2, a * .8, a))
-        for size, many in ((.55, 3), (.32, 3)):
-            for _ in range(many):
-                u, f, d = r.uniform(0, 2 * np.pi), size * r.uniform(.8, 1.2), r.uniform(.3, .95)
-                out.append((x + np.cos(u) * a * d * 1.1, -a * .86 * np.sqrt(1 - d * d * .9), z + np.sin(u) * a * d, a * f, a * f, a * f))
+    """Seen from underneath: one broad body along a gentle bend, with wide shallow swellings all over its underside."""
+    out = []; bend = r.choice([-1, 1]) * r.uniform(.05, .08) * w; spine = lambda t: bend * np.cos(t * 2.3) + .025 * w * np.sin(t * 5)
+    for t in np.linspace(-1, 1, 6):
+        t += r.uniform(-.08, .08); a = w * r.uniform(.14, .19) * (1.15 - .68 * t * t); out.append((t * w * .37, 0, spine(t), a * 1.3, a * .5, a))
+    for x, y, z, a, b, c in list(out):
+        for side in (-1, 1):
+            f = r.uniform(.60, .80); out.append((x + r.uniform(-.5, .5) * a, -b * .28, z + side * c * r.uniform(.40, .70), a * f, b * f * 1.1, c * f))
     return out
 
 
 def balls(kind, r, w):
     side = r.choice([-1, 1])
-    if kind == "tower": return heap(r, w, .62, [(.10 * side, .52, 1.0), (-.36 * side, .44, .60), (.54 * side, .34, .42)], .3 * side)
-    if kind == "bank": return heap(r, w, .38, [(-.32 * side, .42, 1.0), (.26 * side, .36, .74), (-.02, .36, .62), (.66 * side, .26, .46), (-.70 * side, .24, .44)], .2 * side)
-    if kind == "heap": return heap(r, w, .42, [(.14 * side, .50, 1.0), (-.36 * side, .42, .66), (.58 * side, .34, .50)], -.2 * side)
-    if kind == "puff": return heap(r, w, .50, [(.10 * side, .56, 1.0), (-.44 * side, .36, .62)], 0)
-    return {"long": long, "pebbles": pebbles, "raft": raft}[kind](r, w)
+    if kind == "tower": return heap(r, w, .56, [(.08 * side, .60, 1.0), (-.46 * side, .44, .56), (.56 * side, .36, .40)], .3 * side)
+    if kind == "bank": return heap(r, w, .36, [(-.30 * side, .46, 1.0), (.24 * side, .42, .78), (.66 * side, .28, .46), (-.70 * side, .28, .50)], .2 * side)
+    if kind == "range": return heap(r, w, .21, [(-.52 * side, .34, .72), (-.10 * side, .40, 1.0), (.34 * side, .32, .66), (.70 * side, .24, .42)], .2 * side)
+    if kind == "heap": return heap(r, w, .42, [(.16 * side, .58, 1.0), (-.42 * side, .46, .62), (.64 * side, .30, .42)], -.2 * side)
+    if kind == "puff": return heap(r, w, .44, [(.14 * side, .66, 1.0), (-.46 * side, .42, .56)], 0)
+    return {"long": long, "raft": raft}[kind](r, w)
 
 
 def sculpt(kind, seed, under):
     """The balls melted together, as points, which way each faces, and triangles. x right, y up, z towards the viewer."""
-    r = np.random.default_rng(seed); floating = kind in ("raft", "pebbles")
+    r = np.random.default_rng(seed); floating = kind == "raft"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     b = bmesh.new()
     for x, y, z, rx, ry, rz in balls(kind, r, 1.0):
-        for v in bmesh.ops.create_icosphere(b, subdivisions=3 if rx < .05 else 4, radius=1.0)["verts"]:
+        for v in bmesh.ops.create_icosphere(b, subdivisions=4 if rx < .05 else 5, radius=1.0)["verts"]:
             p = v.co; q = [p.x * rx + x, p.y * ry + y, p.z * rz + z]
             if not floating and q[1] < 0: q[1] *= .14
             v.co = q
     mesh = bpy.data.meshes.new("cloud"); b.to_mesh(mesh); b.free()
     node = bpy.data.objects.new("cloud", mesh); bpy.context.collection.objects.link(node)
     m = node.modifiers.new("melt", "REMESH"); m.mode = "VOXEL"; m.voxel_size = 1 / 260; m.use_smooth_shade = True
-    s = node.modifiers.new("smooth", "SMOOTH"); s.factor = .5; s.iterations = 9
+    s = node.modifiers.new("smooth", "SMOOTH"); s.factor = .5; s.iterations = 60
     got = node.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); got.calc_loop_triangles()
     P = np.empty(len(got.vertices) * 3); got.vertices.foreach_get("co", P)
     N = np.empty(len(got.vertices) * 3); got.vertices.foreach_get("normal", N)

@@ -50,10 +50,12 @@ void fragment() {
 	float face = sqrt(max(1.0 - dot(s, s), 0.0));
 	vec3 n = normalize(right * s.x + above * s.y - ahead * face);
 	vec3 sun = normalize(g_sun);
-	// Lit from the sun, brought up and a little forward, or a cloud in front of it would be shade all over.
-	vec3 key = normalize(sun + vec3(0.0, 0.45, 0.0) - e * 0.5);
+	// Lit from above and from the sun's side. Always a little from one side, so that each has a light and a dark half.
+	vec3 aside = normalize(vec3(-e.z, 0.0, e.x) + 0.0001);
+	float way = dot(sun, aside) + 0.28;
+	vec3 key = normalize(vec3(0.0, 0.72 - 0.45 * e.y, 0.0) + aside * 0.85 * way / sqrt(way * way + 0.12) - e * (0.42 + 0.35 * e.y));
 	float nl = dot(n, key);
-	float light = (0.7 * smoothstep(0.20, 0.55, nl) + 0.3 * smoothstep(0.45, 0.98, nl)) * mix(0.30, 1.0, smoothstep(0.35, 0.80, r.b));
+	float light = (0.65 * smoothstep(0.22, 0.66, nl) + 0.35 * smoothstep(0.50, 0.98, nl)) * mix(0.30, 1.0, smoothstep(0.35, 0.80, r.b));
 	float pooled = smoothstep(0.85, 0.30, r.b);  // Glaze gathers darker in the hollows.
 	vec3 col = mix(mix(shade, grey, g_cover * 0.65), mix(lit, grey, g_cover * 0.22), light);
 	col = mix(col, mix(hollow, grey * 0.86, g_cover * 0.65), max(pooled * 0.8, smoothstep(0.1, -0.7, nl) * 0.7));
@@ -62,7 +64,7 @@ void fragment() {
 	float behind = smoothstep(0.80, 1.0, dot(e, sun));
 	col = mix(col, edge, clamp(k * k * k * (0.35 + 0.9 * behind) * smoothstep(-0.4, 0.5, n.y + behind * 0.6), 0.0, 0.9));
 	float q = max(dot(n, normalize(key - e)), 0.0);
-	col = mix(col, edge, smoothstep(0.970, 0.988, q) * 0.6 * r.b);  // One crisp patch of shine on each lump.
+	col = mix(col, edge, smoothstep(0.970, 0.988, q) * 0.45 * r.b);  // One crisp patch of shine on each lump.
 	col = clamp(col, 0.0, 1.0);
 	if (!OUTPUT_IS_SRGB) col = mix(pow((col + 0.055) / 1.055, vec3(2.4)), col / 12.92, lessThan(col, vec3(0.04045)));
 	ALBEDO = col;

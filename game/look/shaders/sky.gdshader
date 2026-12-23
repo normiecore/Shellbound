@@ -50,9 +50,9 @@ void fragment() {
 		// Broad strokes, seen as if painted on a ceiling: long and level near the horizon. They hide the steps in the colour too.
 		vec4 b = texture(brush, e.xz / (up + 0.30) * vec2(0.21, 0.23));
 		float stroke = (b.a - 0.5) * 0.7 + (b.b - 0.5) * 0.3;
-		float h = up + stroke * 0.10 * smoothstep(-0.02, 0.10, up);
+		float h = up + stroke * 0.10 * smoothstep(0.03, 0.22, up);
 		float dull = g_cover * 0.85;
-		col = mix(g_horizon, mix(middle, grey, dull), smoothstep(-0.02, 0.14, h));
+		col = mix(g_horizon, mix(middle, grey, dull), smoothstep(-0.015, 0.10, h));
 		col = mix(col, mix(top, grey_top, dull), smoothstep(0.10, 0.95, h));
 		col *= 1.0 + stroke * 0.05;
 		float away = length(e - disc.xyz);
