@@ -172,6 +172,7 @@ static var _star_mesh: ArrayMesh
 var place := ""
 var people := {}
 var animals := {}
+var _lying: Node3D  ## Holds them, so that they are drawn as one.
 var pickup_nodes: Array[Node3D] = []
 var berg: Iceberg  ## Run aground at the left end, while it is here.
 var _look: Look
@@ -712,15 +713,20 @@ func show_pickups(spots: Array) -> void:
 	for node in pickup_nodes:
 		node.queue_free()
 	pickup_nodes.clear()
+	if _lying:
+		_lying.queue_free()
+	_lying = Node3D.new()
+	add_child(_lying)
 	for i in spots.size():
 		var node := Node3D.new()
-		add_child(node)
+		_lying.add_child(node)
 		node.position = at(pickup_tile(i))
 		node.rotation.y = i * 1.7
 		_look.put(Scenery.pickup(spots[i].kind.get_slice(":", 0)), node)
 		node.visible = not spots[i].taken
 		node.add_child(_star())
 		pickup_nodes.append(node)
+	Gather.under(_lying, _look)
 
 
 ## Things left lying catch the light one after another, so the last few are easy to spot. `idle` is how long it is
@@ -882,6 +888,7 @@ func animal_middle(id: String) -> Vector3:
 func _add_animal(id: String, node: Node3D) -> void:
 	add_child(node)
 	node.position = at(spot(id))
+	Gather.under(node, _look)
 	animals[id] = node
 
 
