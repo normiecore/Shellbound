@@ -2,7 +2,7 @@ class_name Postcards
 extends Node
 ## Postcards: framing the garden, a beach or the whole crab through a card, or a picture of one small crab, then
 ## sending it through the phone's own share sheet. The card itself is ui/postcard.gd and the screen ui/postcard_page.gd.
-## Nothing leaves the phone unless the player picks where to send it.
+## Nothing leaves the phone unless the player picks where to send it. Friends in the picture: friends/portrait.gd.
 
 const SHARP := 3.5  ## Pixels for each unit of the card, so a card is 1260 by 1680.
 static var FILE := "user://%s postcard.jpg" % GameName.text()
@@ -11,6 +11,7 @@ var game: Node
 var page: PostcardPage
 var framing := false  ## The world is being looked at through a card.
 var sent := ""  ## Where the last one was written.
+var stays := false  ## The card in hand is kept while the page turns from a friend's home to the player's own.
 var _lines := []
 var _line := 0
 var _wave := 0.0
@@ -39,7 +40,7 @@ func is_open() -> bool:
 
 ## The world through a card, from wherever the player is.
 func open() -> void:
-	if page or game.mode not in [game.Mode.HOME, game.Mode.LOOKING, game.Mode.PROW, game.Mode.SHORE]:
+	if page or game.mode not in [game.Mode.HOME, game.Mode.LOOKING, game.Mode.PROW, game.Mode.SHORE, game.Mode.VISITING]:
 		return
 	game.hud.close()
 	game.hud.hush()
@@ -47,16 +48,36 @@ func open() -> void:
 	if game.walker.is_walking():  # Or they would get to wherever they were going and begin something in the picture.
 		game.walker.stop()
 	var words: Dictionary = game.words.postcards
-	_lines = _filled(words.world if game.shore == null else words.shore, {"crab": game.crab_name()})
+	_lines = game.together.portrait.lines()
+	if _lines.is_empty():
+		_lines = _filled(words.world if game.shore == null else words.shore, {"crab": game.crab_name()})
 	page = _make(false)
 	framing = true
 	game.hud.framing = true
 	game.hud.show_page(page)
-	page.card.under = "%s, %s" % [_where(), _date(game.clock.now())]
+	page.card.under = under()
 	var fresh := _fresh_border()
-	page.tell(words.fresh[fresh] if fresh != "" else words.frame)
+	page.tell(words.fresh[fresh] if fresh != "" else _how_to_frame())
 	game.sim.mark_seen("postcard")
 	_greeting = 0.7
+	game.sound.effect("page", 1.0, 0.8)
+
+
+## A picture that has been taken already, for the player to keep or send. It gets their own border and code.
+func show_taken(picture: Texture2D, says: Array, below: String) -> void:
+	if page:
+		return
+	game.hud.close()
+	game.hud.hush()
+	game.hands.cancel()
+	_lines = says
+	page = _make(false)
+	game.hud.framing = true
+	game.hud.show_page(page)
+	page.card.under = below
+	page.card.picture = picture
+	page.take(false)
+	_put_down()
 	game.sound.effect("page", 1.0, 0.8)
 
 
@@ -101,7 +122,7 @@ func _make(crab: bool) -> PostcardPage:
 
 
 func close() -> void:
-	if page == null:
+	if page == null or stays:
 		return
 	page.remove_child(_white)
 	page.queue_free()
@@ -111,7 +132,7 @@ func close() -> void:
 		game.get_viewport().msaa_2d = Viewport.MSAA_DISABLED
 		framing = false
 		game.hud.framing = false
-		game.hud.show_dial(true)
+		_show_dial()
 		game.hud.show_page(null)
 		if game.person.action == "wave":
 			game.person.action = ""
@@ -174,6 +195,21 @@ static func _filled(lines: Array, words: Dictionary) -> Array:
 		return line.left(1).to_upper() + line.substr(1))
 
 
+## Where and when, or who and when.
+func under() -> String:
+	var here: String = game.together.portrait.under(_date(game.clock.now()))
+	return here if here != "" else "%s, %s" % [_where(), _date(game.clock.now())]
+
+
+func _how_to_frame() -> String:
+	return Friends.say_in("portrait", "frame") if game.together.portrait.in_company() else game.words.postcards.frame
+
+
+## A friend's home has the friend's light, so there is no dial there.
+func _show_dial() -> void:
+	game.hud.show_dial(game.mode != game.Mode.VISITING)
+
+
 func _where() -> String:
 	if game.sim.is_walking() and game.shore == null:
 		return "Out along the coast"
@@ -192,6 +228,10 @@ static func _date(at: float) -> String:
 func step(dt: float) -> void:
 	if page:
 		_white.color.a = page.flash() * page.flash()
+		if page.taken and _crab_view == null:  # Coming home behind the card would bring the dial back.
+			game.hud.show_dial(false)
+	if game.mode == game.Mode.HOME:
+		stays = false
 	if not framing:
 		return
 	game.travel.touched()  # Nobody nods off while their picture is being taken.
@@ -230,7 +270,7 @@ func tap(at: Vector2) -> void:
 		return
 	var origin: Vector3 = game.view.project_ray_origin(at)
 	var ray: Vector3 = game.view.project_ray_normal(at)
-	var tile: Variant = game.ashore._tile_under(origin, ray)[0] if game.shore else game.home.tile_under(origin, ray)
+	var tile: Variant = game.ashore._tile_under(origin, ray)[0] if game.shore else game.here_home().tile_under(origin, ray)
 	if tile == null:
 		return
 	if game.shore == null and not game.open_at_home(tile) or game.shore and not game.shore.can_walk(tile):
@@ -249,17 +289,21 @@ func _do(what: String) -> void:
 	match what:
 		"back":
 			game.sound.effect("tap", 1.0, 0.5)
+			stays = false
 			close()
 		"take":
 			await _take()
 		"again":
+			if game.mode == game.Mode.MOVING:
+				return
 			game.sound.effect("tap", 1.0, 0.5)
 			page.card.picture = null
 			page.again()
 			game.get_viewport().msaa_2d = Viewport.MSAA_DISABLED
 			framing = true
-			game.hud.show_dial(true)
-			page.tell(game.words.postcards.frame)
+			_show_dial()
+			page.card.under = under()
+			page.tell(_how_to_frame())
 		"send":
 			await _send()
 
@@ -267,26 +311,42 @@ func _do(what: String) -> void:
 func _take() -> void:
 	_busy = true
 	var here := page
-	var picture: Image = await _photograph(page.window())
+	page.card.under = under()
+	var lens := lens_of(page.window())
+	game.together.portrait.taken(lens)
+	var picture: Image = await photograph(lens)
 	if page != here:  # Put away while the picture was being drawn.
 		return
 	_busy = false
 	page.card.picture = ImageTexture.create_from_image(picture) if picture else PlaceholderTexture2D.new()
 	page.take()
-	game.get_viewport().msaa_2d = Viewport.MSAA_4X  # The card lies at a slant now.
-	game.hud.show_dial(false)
-	framing = false  # The world goes on behind the card, and is no longer turned by touches.
-	page.tell(game.words.postcards.taken)
+	_put_down()
 	game.sound.effect("knock", 1.5, 0.5)
 	game.buzz(0.3)
 
 
-## Draws the part of the world in the window again, as sharp as the card that is sent. The screen's own picture is not
-## sharp enough to enlarge.
-func _photograph(window: Rect2) -> Image:
+## The card lies on the table with its picture on it.
+func _put_down() -> void:
+	game.get_viewport().msaa_2d = Viewport.MSAA_4X  # The card lies at a slant now.
+	game.hud.show_dial(false)
+	framing = false  # The world goes on behind the card, and is no longer turned by touches.
+	page.tell(game.words.postcards.taken)
+
+
+## What is seen through the window of the card: where from, how high the view is a metre away, and how far its middle
+## is from straight ahead. The same on a screen of any shape.
+func lens_of(window: Rect2) -> Dictionary:
+	var shown: Vector2 = game.get_viewport().get_visible_rect().size
+	var half := tan(deg_to_rad(game.view.fov) * 0.5)
+	var middle := window.get_center() / shown * 2.0 - Vector2.ONE
+	return {"from": game.view.get_camera_transform(), "high": 2.0 * half * window.size.y / shown.y, "off": Vector2(middle.x * half * shown.x / shown.y, -middle.y * half)}
+
+
+## Draws what the lens sees again, as sharp as the card that is sent. The screen's own picture is not sharp enough to
+## enlarge.
+func photograph(lens: Dictionary) -> Image:
 	if DisplayServer.get_name() == "headless":
 		return null
-	var shown: Vector2 = game.get_viewport().get_visible_rect().size
 	var view: Camera3D = game.view
 	var shot := SubViewport.new()
 	shot.size = Vector2i((Postcard.WINDOW.size * SHARP).round())
@@ -296,10 +356,8 @@ func _photograph(window: Rect2) -> Image:
 	var camera := Camera3D.new()
 	shot.add_child(camera)
 	camera.environment = view.environment
-	camera.global_transform = view.get_camera_transform()
-	var half := view.near * tan(deg_to_rad(view.fov) * 0.5)
-	var middle := window.get_center() / shown * 2.0 - Vector2.ONE
-	camera.set_frustum(2.0 * half * window.size.y / shown.y, Vector2(middle.x * half * shown.x / shown.y, -middle.y * half), view.near, view.far)
+	camera.global_transform = lens.from
+	camera.set_frustum(lens.high * view.near, lens.off * view.near, view.near, view.far)
 	camera.make_current()
 	await RenderingServer.frame_post_draw
 	var picture := shot.get_texture().get_image()

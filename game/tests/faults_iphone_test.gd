@@ -156,6 +156,8 @@ func case_low_power_mode_does_not_blur_the_picture() -> void:
 	await open_home(garden())
 	var says := {"e": "phone", "heat": 0, "saving": true, "battery": 0.2, "charging": false, "model": "iPhone12,1", "system": "26.1"}
 	main.gauge._on_apple(says)
+	main.look._sharp = 0  # A busy computer may have been slow before this.
+	main.look._slow = 0.0
 	await at_30_a_second(70)
 	check(Engine.get_frames_per_second() < 40.0, "the frames are slow (%d)" % Engine.get_frames_per_second())
 	check(main.look.sharpness() == Look.SHARPNESS[0], "the picture stays sharp (%.2f)" % main.look.sharpness())

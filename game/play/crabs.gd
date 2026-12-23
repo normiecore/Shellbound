@@ -832,6 +832,8 @@ func pet(p: SmallCrabs.Pal) -> void:
 	var group := ashore if game.shore else at_home
 	var first: bool = c.get("extra_day", "") != Crabs.day_of(game.clock.now())
 	rules.be_kind(c, game.clock.now())
+	if group == at_home:
+		game.together.petted(p)
 	if group.games:
 		group.games.leave(p)
 	p.path.clear()
