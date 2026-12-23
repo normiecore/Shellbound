@@ -519,6 +519,12 @@ func _in_the_way(i: int, eye_: Vector3, ahead: Vector3, person: Vector3) -> bool
 		var there := Geometry3D.get_closest_point_to_segment(eye_, line[k], line[k + 1]) - eye_
 		if there.length() < thick + close and there.dot(ahead) > -0.8:
 			return true
+		# A feeler is a thin thing far off and a bar across the picture near by. None of it may come before the player.
+		if i >= FEELERS_ASIDE:
+			for at: Vector3 in [line[k], line[k].lerp(line[k + 1], 0.5), line[k + 1]]:
+				var deep := (at - eye_).dot(ahead)
+				if deep > 0.0 and deep < (person - eye_).dot(ahead) and (at - eye_ - ahead * deep).length() < deep * 0.75 + 0.6:
+					return true
 	return false
 
 

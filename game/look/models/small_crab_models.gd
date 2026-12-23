@@ -294,13 +294,13 @@ static func _on(outline: Array, u: float, v: float) -> Vector3:
 
 
 ## Small round marks sunk into the surface.
-static func _dots(m: MeshKit, outline: Array, at: Array, size: float, color: Color, deep := 0.35, sides := 6) -> void:
+static func _dots(m: MeshKit, outline: Array, at: Array, size: float, color: Color, deep := 0.35, sides := 6, rings := [0.0, 55.0, 100.0]) -> void:
 	for p: Array in at:
 		var here := _on(outline, p[0], p[1])
 		var out := Vector3(here.x, maxf(0.0, here.y - outline[0][1] * 0.25), here.z).normalized()
 		var was := m.xf
 		m.xf = was * Transform3D(Basis(Quaternion(Vector3.UP, out)), here)
-		_cap(m, Vector3.ZERO, Vector3(size, size * deep, size) * (p[2] if p.size() > 2 else 1.0), Basis.IDENTITY, [0.0, 55.0, 100.0], func(_ring: int) -> Color: return color, sides)
+		_cap(m, Vector3.ZERO, Vector3(size, size * deep, size) * (p[2] if p.size() > 2 else 1.0), Basis.IDENTITY, rings, func(_ring: int) -> Color: return color, sides)
 		m.xf = was
 
 
@@ -319,13 +319,14 @@ static func _shell(m: MeshKit, look: Array, kind: String, form: String, glaze: i
 	var outline := []
 	match look[0]:
 		"round":
-			outline = _dome(0.30, 0.40)
+			var fine := pattern in ["band", "swirl"]  # Glazes with an edge to them.
+			outline = _dome(0.30, 0.40, 13 if fine else 9)
 			var twist := 1.0 if pattern in ["swirl", "splash", "plain", "leaf"] else 0.35
-			_turn(m, outline, 16, 9, func(u: float, v: float, p: Vector3) -> Color:
+			_turn(m, outline, 16, 13 if fine else 9, func(u: float, v: float, p: Vector3) -> Color:
 				var c := main
 				match pattern:
-					"band": c = second if v > 0.40 and v < 0.68 else main
-					"swirl": c = main.lerp(second, 0.5 + 0.5 * sin(u * TAU + v * 13.0))
+					"band": c = second if v > 0.47 and v < 0.70 else main.darkened(0.22)
+					"swirl": c = main.lightened(0.12).lerp(second.darkened(0.2), smoothstep(-0.25, 0.25, sin(u * TAU * 2.0 + v * 9.0)))
 					"splash": c = main.lerp(second, smoothstep(0.62, 0.95, v + 0.12 * sin(u * TAU * 3.0)))
 					"cracks": c = main.lerp(Color("5a2a22"), 0.35 * maxf(0.0, sin(u * TAU * 2.0 + v * 7.0)))
 					"crackle": c = main.lerp(second, 0.75 * float((roundi(u * 16.0) + roundi(v * 9.0) * 2) % 5 == 0))
@@ -348,10 +349,14 @@ static func _shell(m: MeshKit, look: Array, kind: String, form: String, glaze: i
 				return tint.call(c, u, v), ribs)
 		"cup":
 			outline = [[0.0, 0.40], [0.12, 0.40], [0.13, 0.36], [0.20, 0.31], [0.255, 0.23], [0.28, 0.14], [0.29, 0.06], [0.30, 0.0], [0.27, 0.01]]
-			_turn(m, outline, 16, 8, func(u: float, v: float, _p: Vector3) -> Color:
-				var row := roundi(v * 8.0)
-				return tint.call(second if row == 6 or row == 2 or (row == 4 and roundi(u * 16.0) % 2) else main, u, v), ribs)
-			m.tube([Vector3(-0.23, 0.27, -0.02), Vector3(-0.40, 0.27, -0.02), Vector3(-0.40, 0.10, -0.02), Vector3(-0.28, 0.07, -0.02)], [0.024, 0.026, 0.026, 0.024], main, 5, 6)
+			_turn(m, outline, 16, 12, func(u: float, v: float, _p: Vector3) -> Color:
+				return tint.call(second if roundi(v * 12.0) in [4, 9, 11] else main, u, v), ribs)
+			# Small flowers go round between the painted lines.
+			if form != "ridged":
+				for i in 4:
+					for k in 5:
+						_dots(m, outline, [[i / 4.0 + 0.09 + 0.020 * cos(k * TAU / 5.0), 0.53 + 0.048 * sin(k * TAU / 5.0)]], 0.019, second, 0.45, 4, [0.0, 95.0])
+			m.tube([Vector3(-0.23, 0.27, -0.02), Vector3(-0.40, 0.27, -0.02), Vector3(-0.40, 0.10, -0.02), Vector3(-0.28, 0.07, -0.02)], [0.024, 0.026, 0.026, 0.024], main, 5, 5)
 		"bottle":
 			outline = [[0.0, 0.66], [0.085, 0.66], [0.090, 0.61], [0.060, 0.60], [0.062, 0.50], [0.17, 0.40], [0.22, 0.32], [0.225, 0.10], [0.21, 0.0]]
 			_turn(m, outline, 16, 8, func(u: float, v: float, _p: Vector3) -> Color:
@@ -430,7 +435,9 @@ static func _shell(m: MeshKit, look: Array, kind: String, form: String, glaze: i
 		"crumbs":
 			_dots(m, outline, [[0.10, 0.30], [0.31, 0.42, 0.8], [0.52, 0.28, 0.9], [0.70, 0.45], [0.88, 0.36, 0.7], [0.20, 0.60, 0.9], [0.43, 0.62], [0.62, 0.62, 0.7]], 0.030, second, 0.8, 5)
 		"spots":
-			_dots(m, outline, [[0.08, 0.34], [0.30, 0.30, 0.8], [0.55, 0.38, 1.1], [0.80, 0.30, 0.9], [0.20, 0.58, 1.1], [0.42, 0.60, 0.7], [0.68, 0.60]], 0.052, second, 0.22, 6)
+			_dots(m, outline, [[0.08, 0.34], [0.30, 0.30, 0.8], [0.55, 0.38, 1.1], [0.80, 0.30, 0.9], [0.20, 0.58, 1.1], [0.42, 0.60, 0.7], [0.68, 0.60], [0.20, 0.36, 0.55], [0.42, 0.42, 0.8], [0.68, 0.24, 0.6], [0.92, 0.52, 1.0], [0.06, 0.64, 0.7], [0.55, 0.66, 0.6], [0.80, 0.66, 0.7]], 0.052, second, 0.24, 8, [0.0, 95.0])
+		"splash":
+			_dots(m, outline, [[0.04, 0.52, 1.3], [0.10, 0.40, 0.6], [0.24, 0.62, 1.1], [0.44, 0.56, 1.4], [0.62, 0.64, 0.9], [0.74, 0.50, 1.2], [0.80, 0.34, 0.5], [0.90, 0.62, 0.8]], 0.040, second.lightened(0.25), 0.24, 7, [0.0, 95.0])
 		"dimples":
 			_dots(m, outline, [[0.125, 0.22], [0.375, 0.22], [0.625, 0.22], [0.875, 0.22]], 0.040, second.darkened(0.55), 0.3, 7)
 		"passengers":
