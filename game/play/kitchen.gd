@@ -95,7 +95,8 @@ func fill(cloth: Cloth) -> void:
 	if not pot.is_empty():
 		var known := Kitchen.dish_from(pot, _at_oven())
 		var tried: bool = sim.state.kitchen.recipes_utc.has(known)
-		cloth.things.append({"kind": "cook", "id": "cook", "picture": picture(known) if tried else thumbs.get(game.sim.by_uid(_fire).get("id")),
+		var place := "bread_oven" if _at_oven() else "fire_ring"
+		cloth.things.append({"kind": "cook", "id": "cook", "picture": picture(known) if tried else game.satchel.picture_of(place), "paint": "" if tried else place,
 			"under": "%d in the %s" % [pot.size(), "oven" if _at_oven() else "pot"], "name": "Bake it" if _at_oven() else "Cook it"})
 	if pot.size() < Kitchen.MOST:
 		for id: String in Kitchen.larder(sim):
