@@ -123,3 +123,15 @@ func case_touched_as_it_falls() -> void:
 		await until(func() -> bool: return not main.chores.has(uid), "the %s is finished" % id)
 		await wait(1.0)
 		check(main.home.falling.is_empty() and main.home.things[uid].position.is_equal_approx(main.home.rest_of(thing(id)).origin), "the %s stands where it was put" % id)
+
+
+## A whale going over used to close whatever was being read, such as the only telling of what had just been found.
+func case_whale_while_reading() -> void:
+	await open_home(garden([]))
+	main._start_whale()
+	await wait(9.0)
+	main.stories._told("s_doorway")
+	await wait(4.0)
+	check(main._whale_t > 11.0 and main.hud.is_open(), "what was found is still there to be read")
+	await end_talk("the story of the doorstep")
+	check(main.view.shot == "whale", "and then there is time to look up")

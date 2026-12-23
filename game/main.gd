@@ -1319,7 +1319,7 @@ func _animate_whale(dt: float) -> void:
 	_whale.visible = not _whale_hidden
 	crab.look_at_point(_whale.position, 1.0)
 	# Let the shadow cross the garden first, then look up.
-	if not _whale_hidden and _whale_t > 11.0 and _whale_t < 27.0 and mode in [Mode.HOME, Mode.LOOKING] and view.shot != "whale" and not hands.busy() and not postcards.is_open():
+	if not _whale_hidden and _whale_t > 11.0 and _whale_t < 27.0 and mode in [Mode.HOME, Mode.LOOKING] and view.shot != "whale" and not hands.busy() and not hud.is_open() and not postcards.is_open():
 		hud.close()
 		view.shot = "whale"
 		hud.show_satchel(false)
