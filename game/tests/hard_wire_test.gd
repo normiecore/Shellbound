@@ -258,6 +258,9 @@ func rough() -> void:
 
 ## Something put down, seen in the copy Ben is sent, and picked up again before anybody was told of it.
 func in_between() -> void:
+	for old: Dictionary in phones.ann.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "pot"):
+		phones.ann.sim.put_away(old)
+	await settle("after the old pots have gone")
 	var pot := put("pot")
 	t("ann").party._tell_afresh("ben")
 	phones.ann.sim.put_away(pot)
