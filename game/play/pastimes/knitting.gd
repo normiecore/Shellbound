@@ -11,12 +11,13 @@ const PACE := 4.4  ## Stitches in a second.
 const LONG_HOLD := 4.0  ## Held this long, the needles go on when the thumb is lifted.
 const TWICE := 0.38  ## Two touches within this do the same.
 const QUICK := 0.28  ## A touch shorter than this is not meant for knitting.
-const LAP := 29  ## Rows that can be seen before the rest is in the basket.
-const WIDE := 0.40  ## Of the piece on the lap, in the person's own space.
-const TALL := 0.0265  ## Of one row.
+const LAP := 27  ## Rows that can be seen before the rest is in the basket.
+const WIDE := 0.50  ## Of the piece on the lap, in the person's own space.
+const TALL := 0.034  ## Of one row.
 ## The way of the knitting from the needles over the shins and into the basket, seen from the side: height and depth.
-const WAY := [Vector2(0.745, 0.415), Vector2(0.69, 0.465), Vector2(0.625, 0.505), Vector2(0.555, 0.555), Vector2(0.505, 0.63), Vector2(0.53, 0.705),
-	Vector2(0.592, 0.765), Vector2(0.60, 0.83), Vector2(0.53, 0.90), Vector2(0.44, 0.93)]
+const WAY := [Vector2(0.785, 0.415), Vector2(0.72, 0.47), Vector2(0.645, 0.52), Vector2(0.56, 0.575), Vector2(0.49, 0.66), Vector2(0.475, 0.75),
+	Vector2(0.53, 0.82), Vector2(0.592, 0.87), Vector2(0.60, 0.935), Vector2(0.53, 1.0), Vector2(0.44, 1.03)]
+const BACK := 0.10  ## How much further than a tile from the basket they sit.
 const SITS := 0.23  ## How far below its tile somebody sitting on the ground is.
 
 var _scarf: CrabScarf
@@ -186,20 +187,20 @@ func began() -> void:
 	var node: Node3D = home.things[_uid]
 	var turned := atan2(-_side.x, -_side.z)  # The way they face, over the basket.
 	var seat: Vector3 = home.tile_middle(Sim.tile_of(game.sim.by_uid(_uid)) + Vector2i(roundi(_side.x), roundi(_side.z)))
-	game.walker.take_seat(Transform3D(Basis(Vector3.UP, turned), seat - Vector3(0, SITS, 0)), "floor")
+	game.walker.take_seat(Transform3D(Basis(Vector3.UP, turned), seat + _side * BACK - Vector3(0, SITS, 0)), "floor")
 	home.hold(_uid, true)
 	home.rising[_uid] = true
 	home.show_thing(_uid, false)
 	_set_out(node.position, node.rotation.y, turned)
 	_clear_view(seat, turned)
-	look_from = {"at": _eye_on, "yaw": turned + 0.16, "pitch": 0.33, "distance": 3.5, "fov": 40.0, "lift": 0.02}
+	look_from = {"at": _eye_on, "yaw": turned + 0.16, "pitch": 0.33, "distance": 3.2, "fov": 40.0, "lift": 0.0}
 	if not kept().get("told", false):
 		kept().told = true
 		say("Hold anywhere and they knit. Let go and they rest. Any wool you fancy.", 7.0, "Nipper")
 
 
 func _eye_on() -> Vector3:
-	return game.person.global_transform * Vector3(0.0, 0.66, 0.42)
+	return game.person.global_transform * Vector3(0.0, 0.67, 0.42)
 
 
 ## Everything for the hands, where the basket stands.
@@ -235,7 +236,6 @@ func _set_out(at: Vector3, from_yaw: float, to_yaw: float) -> void:
 	_piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_lap.add_child(_piece)
 	_shade = look.put_mesh(ArrayMesh.new(), _lap)
-	_shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_shade_rows = -1
 	_thread = look.put_mesh(ArrayMesh.new(), _lap, Vector3.ZERO, false)
 	_measure_way()
@@ -513,7 +513,7 @@ func _lay_stitches() -> void:
 		var at: Vector3 = (spot[0] as Vector3).lerp(after[0], fmod(s, 0.01) / 0.01)
 		var up: Vector3 = -spot[1] * TALL * 0.95
 		var out: Vector3 = spot[2]
-		var narrow := 1.0 - 0.40 * smoothstep(0.40, 0.72, s)
+		var narrow := 1.0 - 0.40 * smoothstep(0.45, 0.82, s)
 		var thick := out * wide * 1.05
 		for i in across:
 			var k := (r * across + i) * 16
@@ -549,14 +549,28 @@ func _lay_stitches() -> void:
 			buffer[k + 14] = c.b + w * 0.5
 			buffer[k + 15] = 1.0
 	_piece.multimesh.buffer = buffer
+	# A cloth behind the stitches, in their own colours in shade, so that nothing shows through between them.
 	var seen := mini(all, LAP)
-	if seen != _shade_rows:
-		_shade_rows = seen
+	if all != _shade_rows:
+		_shade_rows = all
 		var m := MeshKit.new(1)
 		if seen > 0:
-			m.surf(1, 14, func(u: float, v: float) -> Vector3:
-				var t: Array = _table[mini(int(v * seen * TALL / 0.01), _table.size() - 1)]
-				return t[0] + Vector3((u - 0.5) * WIDE * 0.96, 0, 0) - t[2] * 0.004, Color.WHITE, false, false)
+			var behind := PackedColorArray()
+			var at_run := runs.size() - 1
+			var rest := int(runs[at_run][1])
+			for r in seen + 1:
+				behind.append((paints[runs[at_run][0]] as Color).darkened(0.35))
+				rest -= 1
+				if rest <= 0 and at_run > 0:
+					at_run -= 1
+					rest = int(runs[at_run][1])
+			m.glow = KnittingModels.MATT
+			m.surf(6, seen, func(u: float, v: float) -> Vector3:
+				var s := v * seen * TALL
+				var t: Array = _table[mini(int(s / 0.01), _table.size() - 1)]
+				var x := (u - 0.5) * WIDE * 0.97 * (1.0 - 0.40 * smoothstep(0.45, 0.82, s))
+				return t[0] + Vector3(x, 0, 0) + t[2] * (0.030 * (1.0 - pow(absf(x) / (WIDE * 0.5), 2.0)) - 0.006),
+				func(_u: float, v: float, _p: Vector3) -> Color: return behind[mini(roundi(v * seen), seen)], false, false)
 		_shade.mesh = m.mesh()
 
 
@@ -568,9 +582,9 @@ func _hold_needles() -> void:
 	var into := smoothstep(0.0, 0.28, p) * smoothstep(1.0, 0.72, p) * go
 	var circle := Vector3(sin(p * TAU) * 0.010, cos(p * TAU) * 0.008, 0) * go
 	var still_ := Vector3(0, 0.004 * sin(_time * 1.6), 0)
-	var meet := Vector3(_x, 0.757, 0.437) + still_
+	var meet := Vector3(_x, 0.797, 0.437) + still_
 	var tips := [meet + Vector3(0.034, 0.030 + 0.006 * into, 0.004), meet + Vector3(-0.022 - 0.022 * into, 0.026 + 0.012 * (1.0 - into), 0.022) + circle]
-	var hands := [Vector3(_x * 0.55 - 0.205, 0.690, 0.375) + still_, Vector3(_x * 0.55 + 0.205, 0.692, 0.380) + circle * 0.8 + Vector3(-0.012 * into, 0, 0) + still_]
+	var hands := [Vector3(_x * 0.50 - 0.245, 0.728, 0.375) + still_, Vector3(_x * 0.50 + 0.245, 0.730, 0.380) + circle * 0.8 + Vector3(-0.012 * into, 0, 0) + still_]
 	for i in 2:
 		var tip: Vector3 = tips[i]
 		var way_ := (tip - (hands[i] as Vector3) - Vector3(0, 0.012, 0.02)).normalized()
@@ -585,7 +599,7 @@ func _hold_needles() -> void:
 		person._nod.x = lerpf(person._nod.x, 0.16, 0.5)
 		person._bend()
 		person.rig.show_pose()
-	person.look_at_point(person.global_transform * Vector3(_x, 0.70, 0.45), 0.3)
+	person.look_at_point(person.global_transform * Vector3(_x, 0.74, 0.45), 0.3)
 
 
 ## The wool from its ball over the rim to the needles.

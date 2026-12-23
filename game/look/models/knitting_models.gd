@@ -5,9 +5,9 @@ extends RefCounted
 const ACROSS := 13  ## Stitches in a row.
 ## The colours in the basket, by the flower they are dyed with, and where each ball lies.
 const WOOL := ["moonflower", "pigface", "sea_daisy", "ginger", "coast_rosemary", "sea_spinach", "beach_glory"]
-const LIES := [Vector3(0.0, 0.335, 0.03), Vector3(-0.215, 0.285, 0.03), Vector3(-0.12, 0.285, 0.215), Vector3(0.105, 0.285, 0.22),
-	Vector3(0.215, 0.285, 0.045), Vector3(0.19, 0.27, -0.16), Vector3(-0.19, 0.27, -0.16)]
-const BALL := 0.108
+const LIES := [Vector3(0.0, 0.345, 0.02), Vector3(-0.195, 0.29, 0.03), Vector3(-0.105, 0.288, 0.178), Vector3(0.10, 0.288, 0.18),
+	Vector3(0.195, 0.29, 0.045), Vector3(0.17, 0.275, -0.135), Vector3(-0.17, 0.275, -0.135)]
+const BALL := 0.100
 const RIM := 0.30
 const WIDE := 0.36
 const MATT := -2.9  ## Wool is lit softly from all round and has no specks of clay in it.
@@ -141,11 +141,11 @@ static func ball(m: MeshKit, at: Vector3, color: Color, i: int, sides := 4) -> v
 			var up := sin(h) * BALL
 			var shade := m.vary(color, 0.03)
 			m.tube(range(11).map(func(q: int) -> Vector3: return at + b * Vector3(cos(q * TAU / 10.0) * r, up, sin(q * TAU / 10.0) * r)),
-					range(11).map(func(_q: int) -> float: return 0.021 + 0.001 * set_), shade, sides, 9)
+					range(11).map(func(_q: int) -> float: return 0.0195 + 0.001 * set_), shade, sides, 9)
 	m.glow = 0.0
 
 
-const NEEDLE := 0.46
+const NEEDLE := 0.52
 
 
 ## Lies along +y from its knob to its point.
@@ -160,7 +160,7 @@ static func _stitch(m: MeshKit) -> void:
 	m.glow = MATT
 	for s: float in [-1.0, 1.0]:
 		var path := [Vector3(s * 0.10, -0.62, -0.10), Vector3(s * 0.21, -0.22, 0.12), Vector3(s * 0.33, 0.22, 0.14), Vector3(s * 0.42, 0.62, -0.06)]
-		m.tube(path, [0.13, 0.225, 0.225, 0.13], func(_u: float, v: float, p: Vector3) -> Color:
+		m.tube(path, [0.16, 0.265, 0.265, 0.15], func(_u: float, v: float, p: Vector3) -> Color:
 			var open_ := smoothstep(-0.14, 0.20, p.z) * lerpf(0.75, 1.0, smoothstep(0.0, 0.5, v))
 			return Color(1, 1, 1, lerpf(0.45, 1.0, open_)) * Color(lerpf(0.72, 1.0, open_), lerpf(0.72, 1.0, open_), lerpf(0.72, 1.0, open_), 1.0), 5, 2)
 	m.glow = 0.0
