@@ -11,21 +11,21 @@ enum { MIDDLE, TOP, GLOW, FACE, RIM, LIT, SHADE, HOLLOW, EDGE }
 const SKIES := {
 	"a": {
 		"dawn": ["dcd3d0", "aebfd6", "3a2414", "fff0c8", "fffbec", "fff6e8", "c9b4c4", "a291b2", "fffaf0"],
-		"day": ["dcdbd0", "bcccd0", "1c1808", "fff0b8", "fffdf0", "fffdf6", "bdbccd", "9c9cba", "ffffff"],
+		"day": ["ebdcbc", "c3c2b2", "1c1808", "fff0b8", "fffdf0", "fffdf6", "b6aec6", "968fb4", "ffffff"],
 		"dusk": ["d79a98", "6a6ea6", "40200c", "ffe2a0", "fff4cc", "ffdcb4", "b07f98", "7d6490", "fff0c4"],
-		"night": ["1f2c50", "0f1732", "0c1220", "e6ead8", "fbfaec", "6478a8", "34436e", "26335a", "c4d2f0"],
+		"night": ["1f2c50", "0f1732", "0c1220", "e6ead8", "fbfaec", "6478a8", "34436e", "26335a", "a6b8e4"],
 	},
 	"b": {
 		"dawn": ["cdd3cf", "8fb4c4", "3a2414", "fff0c8", "fffbec", "fff6e8", "c3b0c6", "9a8cb2", "fffaf0"],
 		"day": ["b4d0c8", "72a9ac", "1c1808", "fff0b8", "fffdf0", "fffdf6", "b4b8d0", "9196bc", "ffffff"],
 		"dusk": ["c69aa4", "55719c", "40200c", "ffe2a0", "fff4cc", "ffdcb4", "a87c9c", "745f92", "fff0c4"],
-		"night": ["1c3050", "0c1c34", "0c1220", "e6ead8", "fbfaec", "6480a8", "32466c", "233558", "c4d8ee"],
+		"night": ["1c3050", "0c1c34", "0c1220", "e6ead8", "fbfaec", "6480a8", "32466c", "233558", "a6bee2"],
 	},
 	"c": {
 		"dawn": ["c0c4d4", "6c8fc0", "3a2414", "fff0c8", "fffbec", "fff6e8", "c0acc8", "9488b4", "fffaf0"],
 		"day": ["9fbfd0", "3c6ca6", "1c1808", "fff0b8", "fffdf0", "fffdf6", "b0b6d4", "8a92c0", "ffffff"],
 		"dusk": ["b57f9c", "3f4788", "40200c", "ffe2a0", "fff4cc", "ffdcb4", "a0749c", "685690", "fff0c4"],
-		"night": ["1a2850", "0a1230", "0c1220", "e6ead8", "fbfaec", "6278ac", "303f6e", "222e58", "c4d2f0"],
+		"night": ["1a2850", "0a1230", "0c1220", "e6ead8", "fbfaec", "6278ac", "303f6e", "222e58", "a6b8e4"],
 	},
 }
 ## What the sky and the clouds turn to when it is overcast, by day and by night.
