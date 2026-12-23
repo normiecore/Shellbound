@@ -27,7 +27,12 @@ func _initialize() -> void:
 			main.hud.hush()
 		if shot == "book":
 			_fill_book(main)
-		await create_timer(2.5).timeout
+		var until := Time.get_ticks_msec() + 2500
+		while Time.get_ticks_msec() < until:
+			if shot.begins_with("look"):  # The crab looks at whoever is looking at it.
+				main.travel.busy = true
+				main.crab.look_at_point(main.view.global_position, 60.0)
+			await process_frame
 		if not main.hud.is_open() and not main.postcards.is_open():
 			main.hud.hush()
 			await create_timer(0.6).timeout
@@ -36,6 +41,7 @@ func _initialize() -> void:
 		for i in 5:
 			main.crab._blink = 2.0  # Eyes open.
 			await process_frame
+		main.travel.busy = false
 		var picture := root.get_texture().get_image()
 		picture.convert(Image.FORMAT_RGB8)  # Apple refuses a see-through layer.
 		picture.save_png("%s/%s.png" % [args[0], shot])
