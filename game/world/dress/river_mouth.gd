@@ -4,14 +4,17 @@ extends RefCounted
 
 ## Left free for what others put here: a smooth wet patch to draw in, and flat stones for skimming.
 const FREE := [Rect2i(0, 11, 2, 3), Rect2i(1, 14, 1, 1)]
+## Where the foot of a thing is said to be when it must never sink out of the way.
+const NEVER := Vector3(0, 0, -900)
 ## Good spots for animals: what it is, where their feet go, and which way they face.
 const SEATS := {"river_mouth": [["bough", Vector3(0.75, 2.05, 3.7), -1.2], ["post", Vector3(-0.75, 1.15, 5.2), 0.4], ["post", Vector3(-0.35, 0.85, 7.3), 0.0], ["post", Vector3(2.35, 1.35, 1.35), 2.0],
 	["reeds", Vector3(-0.75, 0.0, -4.2), 1.2], ["reeds", Vector3(1.8, 0.0, -2.6), -1.2], ["mud", Vector3(5.3, 0.1, 4.6), 0.5], ["mud", Vector3(-2.6, 0.1, 5.4), 0.5]]}
 
 
 static func dress(shore: Shore, nature: Nature) -> void:
-	_trees(shore, nature)
 	_posts(nature)
+	nature.stands(NEVER)  # Drawn together with the trees, but these stay where they are.
+	_trees(shore, nature)
 	if not Shore.bare:
 		_banks(shore, nature)
 
@@ -43,7 +46,7 @@ static func _trees(shore: Shore, nature: Nature) -> void:
 
 
 static func _posts(nature: Nature) -> void:
-	var m := nature.kit
+	var m := nature.tall
 	# What is left of a landing stage, going out into the sea two by two.
 	RiverModels.pile(m, Vector3(-0.75, 0, 5.2), 1.15, 0.13, true, true)
 	RiverModels.pile(m, Vector3(-1.55, 0, 6.6), 0.75, 0.12)

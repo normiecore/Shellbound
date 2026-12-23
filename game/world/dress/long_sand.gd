@@ -5,15 +5,18 @@ extends RefCounted
 ## Left free for what others put here: a smooth wet patch to draw in, and flat stones for skimming.
 const FREE := [Rect2i(3, 12, 3, 2), Rect2i(12, 14, 1, 1)]
 
+## Where the foot of a thing is said to be when it must never sink out of the way.
+const NEVER := Vector3(0, 0, -900)
 ## Good spots for animals: what it is, where their feet go (for a pool, the middle of the water), and which way they face.
 const SEATS := {"long_sand": [["pool", Vector3(6.45, 0.29, 7.35), 0.0], ["pool", Vector3(-6.5, 0.33, 6.9), 0.0], ["pool", Vector3(-3.6, 0.19, 7.75), 0.0],
 	["rock", Vector3(-7.5, 0.35, 8.1), 0.4], ["log", Vector3(-1.2, 0.85, 2.52), 0.2], ["wrack", Vector3(1.6, 0.25, 3.6), 0.0], ["wrack", Vector3(5.0, 0.25, 3.7), 0.0], ["wrack", Vector3(-4.6, 0.25, 3.4), 0.0]]}
 
 
 static func dress(shore: Shore, nature: Nature) -> void:
-	_palms(shore, nature)
 	_pools(nature)
 	_log(shore, nature)
+	nature.stands(NEVER)  # Drawn together with the palms, but these stay where they are.
+	_palms(shore, nature)
 	_dunes(shore, nature)
 	if not Shore.bare:
 		_tideline(shore, nature)
@@ -63,13 +66,13 @@ static func _palms(shore: Shore, nature: Nature) -> void:
 
 ## Rock standing in the shallows, with clear water left in the top of it and small lives round the edge.
 static func _pools(nature: Nature) -> void:
-	var m := nature.kit
+	var m := nature.tall
 	var s := nature.small
 	BeachModels.rock_pool(m, Vector3(6.45, 0, 7.35), Vector2(1.3, 0.95), 0.42, 0.3)
 	BeachModels.rock_pool(m, Vector3(-6.5, 0, 6.9), Vector2(1.35, 1.05), 0.46, -0.4)
 	BeachModels.rock_pool(m, Vector3(-3.6, 0, 7.75), Vector2(0.95, 0.72), 0.32, 0.8)
 	for r: Array in [["rock_mid_a", 5.35, 8.0, 0.55], ["rock_small_b", 5.6, 6.95, 1.0], ["rock_mid_b", -4.95, 8.1, 0.7], ["rock_small_a", -7.6, 5.5, 1.2], ["rock_mid_c", -7.5, 8.1, 0.8], ["rock_small_c", -2.3, 7.5, 1.0]]:
-		nature.put(r[0], Vector3(r[1], -0.25, r[2]), nature.rng.randf() * TAU, r[3])
+		nature.put(r[0], Vector3(r[1], -0.25, r[2]), nature.rng.randf() * TAU, r[3], Nature.SMALL)
 	BeachModels.starfish(s, Vector3(5.92, 0.47, 6.85), 0.24, Color("e8603c"), 0.4, Vector3(-0.35, 1, -0.3))
 	BeachModels.starfish(s, Vector3(7.15, 0.30, 7.35), 0.17, Color("f0a03c"), 1.0)
 	BeachModels.starfish(s, Vector3(-5.55, 0.50, 6.55), 0.25, Color("d9486a"), 0.2, Vector3(0.35, 1, -0.3))
@@ -87,7 +90,7 @@ static func _log(shore: Shore, nature: Nature) -> void:
 	for x in range(5, 8):
 		shore.block(Vector2i(x, 10))
 	var y := shore.floor_at(-1.5, 2.5)
-	BeachModels.great_log(nature.kit, Vector3(-2.55, y + 0.24, 2.45), Vector3(0.16, y + 0.16, 2.62), 0.27)
+	BeachModels.great_log(nature.tall, Vector3(-2.55, y + 0.24, 2.45), Vector3(0.16, y + 0.16, 2.62), 0.27)
 	for x: float in [-2.2, -1.2, -0.2]:
 		shore.shade(Transform3D(Basis.IDENTITY, Vector3(x, y, 2.55)), Vector2(0.75, 0.42), 0.7)
 
