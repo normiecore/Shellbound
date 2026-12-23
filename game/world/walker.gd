@@ -10,6 +10,7 @@ var tile := Vector2i.ZERO
 var errand := 0  ## Goes up each time it is sent somewhere, so that whoever sent it can tell if it was called away.
 var _path: Array[Vector2i] = []
 var _then := Callable()
+var waits := false  ## Something is open that comes first. Whoever arrives meanwhile begins once it has gone.
 var _brisk := 1.0  ## A long way is walked a little faster.
 var _face: Variant = null
 var _from := Vector3.ZERO
@@ -203,6 +204,8 @@ func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}) -> Ar
 func _finish() -> void:
 	if _face != null:
 		_turn_to(_face, 1.0)
+	if waits:
+		return
 	var then := _then
 	_then = Callable()
 	if then.is_valid():
@@ -221,6 +224,8 @@ func step(dt: float) -> void:
 		_get_on_with(dt)
 		return
 	if _path.is_empty():
+		if _then.is_valid():
+			_finish()
 		return
 	var to: Vector3 = _middle.call(_path[0])
 	var flat := Vector2(to.x - _from.x, to.z - _from.z).length()
