@@ -472,7 +472,8 @@ func _take_shell() -> void:
 	_spare_tile = Vector2i(-99, 0)
 	game.person.action = "pick"
 	await _wait(0.45)
-	game.person.action = ""
+	if game.person.action == "pick":
+		game.person.action = ""
 	game.sound.play("pick")
 	game.into_satchel(node, node.queue_free)
 	game.hud.say(say("found_" + id), 5.0)

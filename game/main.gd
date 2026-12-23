@@ -1093,7 +1093,8 @@ func drip(to: Vector3) -> void:
 func _pick(plant: Dictionary) -> void:
 	person.action = "pick"
 	await get_tree().create_timer(0.5).timeout
-	person.action = ""
+	if person.action == "pick":
+		person.action = ""
 	var got := sim.pick(plant, clock.now())
 	if got.is_empty():
 		return

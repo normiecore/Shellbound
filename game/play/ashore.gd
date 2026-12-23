@@ -548,7 +548,8 @@ func touch_hook(at: Vector2) -> bool:
 		game.person.rotation.y = atan2(way.x, way.z)
 		game.person.action = "pick"
 		await _wait(0.8)
-		game.person.action = ""
+		if game.person.action == "pick":
+			game.person.action = ""
 		_found("s_hook", shores.river_mouth))
 	return true
 
@@ -584,7 +585,8 @@ func _tile_under(origin: Vector3, ray: Vector3) -> Array:
 func _take(area: Shore, index: int) -> void:
 	game.person.action = "pick"
 	await _wait(0.35)
-	game.person.action = ""
+	if game.person.action == "pick":
+		game.person.action = ""
 	if game.shore == null:
 		return
 	var kind: String = game.sim.take(area.place, index)
@@ -601,7 +603,8 @@ func _find(area: Shore) -> void:
 	game.person.action = "dig" if digging else "pick"
 	game.sound.play("dig" if digging else "pick")
 	await _wait(1.6 if digging else 0.9)
-	game.person.action = ""
+	if game.person.action in ["dig", "pick"]:
+		game.person.action = ""
 	if game.shore and game.mode == game.Mode.SHORE:  # Or on the way home already, and it keeps until next time.
 		_found(Shore.SECRETS[area.place], area)
 

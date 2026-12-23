@@ -205,7 +205,8 @@ func _touch(id: String, shore: Shore) -> void:
 			if Tales.take_sock(game.sim):
 				game.person.action = "pick"
 				await _wait(0.4)
-				game.person.action = ""
+				if game.person.action == "pick":
+					game.person.action = ""
 				if game.shore != shore:
 					return
 				Cove._socks(shore, game.sim)
@@ -221,7 +222,8 @@ func _ring_stone(id: String, shore: Shore) -> void:
 	_ring[id] = 1.0
 	_note(Headland.STONES[id][0], 0.9)
 	await _wait(0.45)
-	game.person.action = ""
+	if game.person.action == "pat":
+		game.person.action = ""
 	if "s_marks" in game.sim.state.secrets or game.shore != shore:
 		return
 	if id != Headland.HUM:
@@ -414,7 +416,8 @@ func _brush() -> void:
 	game.person.action = "dig"
 	game.sound.play("dig")
 	await _wait(1.6)
-	game.person.action = ""
+	if game.person.action == "dig":
+		game.person.action = ""
 	if game.shore == null and game.sim.find_secret("s_doorway", game.clock.now()):
 		_told("s_doorway")
 

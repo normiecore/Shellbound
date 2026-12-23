@@ -186,3 +186,21 @@ func case_ashore_while_they_move_house() -> void:
 		main.ashore.go_up()
 		await until(func() -> bool: return main.mode == main.Mode.HOME, "coming home", 30.0)
 		await until(have_moved, "%s s in, all have moved and go about as before" % into, 40.0)
+
+
+## Sitting down straight after picking something left the person standing on the seat.
+func case_sitting_down_after_picking() -> void:
+	await open_home(garden([["bench", Vector2i(3, 3)]]))
+	var plant := sim._add_plant("pigface", Vector2i(3, 5), "long_sand", GameClock.time() - 90000.0)
+	plant.stage = int(sim.content.rules.growth_stages)
+	plant.stage_ready_utc = null
+	plant.gift_ready_utc = GameClock.time() - 10.0
+	main.home.refresh()
+	main.walker.enter(Vector2i(3, 4), main.home.tile_middle, main.open_at_home)
+	await wait(0.3)
+	main.chores.tend(plant, "pick")
+	await wait(0.1)
+	await tap_at(at("bench"))
+	await wait(2.0)
+	check(int(sim.state.bag.gifts.get("pigface", 0)) > 0, "it is picked")
+	check(main.walker._seated and main.person.action == "sit", "they are sitting: %s \"%s\"" % [main.walker._seated, main.person.action])
