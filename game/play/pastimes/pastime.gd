@@ -86,7 +86,8 @@ func ended() -> void:
 
 
 ## Every touch and drag, in points, while it is being done: InputEventScreenTouch and InputEventScreenDrag of one finger.
-## Its index can be any number.
+## Its index can be any number. One that ends `canceled` was taken away by the phone, as for a call: nobody asked for
+## anything, so it only puts down what it held.
 func touched(_event: InputEvent) -> void:
 	pass
 

@@ -141,13 +141,15 @@ func begin() -> void:
 	if _place != "" and _pressed_in == _all_of_it():  # Another visit begins while somebody sits beside it: it is there already.
 		_hour_check = true
 		return
+	if _place != "":  # The next home may have nothing to do with this beach.
+		_paints[_place].set_shader_parameter("drawn", 0.0)
 	_place = ""
 	_check = 0.0
 	_look_after()
 
 
 func _stop() -> String:
-	return "%s %d" % [game.sim.state.crab.place, int(game.sim.state.crab.get("arrived_utc", 0.0))]
+	return Calm.stay(game.sim)
 
 
 ## Everything that is drawn and where, as one number.
@@ -415,7 +417,9 @@ func touched(event: InputEvent) -> void:
 			_take_hold(event.position)
 		else:
 			match _hold:
-				"sea": let_wave()
+				"sea":
+					if not event.canceled:
+						let_wave()
 				"draw": _ending = true
 				"thing": _put_down()
 			_hold = ""

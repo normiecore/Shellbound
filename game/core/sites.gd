@@ -81,10 +81,10 @@ static func put_in(sim: Sim, site: Dictionary, now: float) -> Dictionary:
 
 
 ## Changing your mind costs nothing. Everything that went in comes back.
-static func give_back(sim: Sim, site: Dictionary) -> void:
+static func give_back(sim: Sim, site: Dictionary, from: Dictionary) -> void:
 	for m: String in site.get("given", {}):
 		sim.state.bag.materials[m] = int(sim.state.bag.materials.get(m, 0)) + int(site.given[m])
-	sim.state.home.items.erase(site)
+	from.items.erase(site)
 	sim.dirty = true
 
 

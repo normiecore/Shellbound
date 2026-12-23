@@ -7,7 +7,7 @@ extends RefCounted
 
 const WIDE := 24
 const HIGH := 18
-const MOST := 24
+const MOST := 24  ## Unless more than this are hung up or put by.
 
 
 static func ensure(sim: Sim) -> void:
@@ -50,7 +50,9 @@ static func add(sim: Sim, image: Image, _now := 0.0) -> String:
 	list.append({"id": id, "w": WIDE, "h": HIGH, "dabs": dabs_of(image)})
 	while list.size() > MOST:
 		var spare := list.slice(0, -1).filter(func(p: Dictionary) -> bool: return not is_shown(sim, p.id))
-		list.erase(spare[0] if not spare.is_empty() else list[0])
+		if spare.is_empty():
+			break
+		list.erase(spare[0])
 	sim.dirty = true
 	return id
 

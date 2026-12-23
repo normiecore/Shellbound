@@ -204,7 +204,8 @@ func _show(view: Dictionary, at_once: bool) -> void:
 	_view = view
 	_spoilt = 0.0
 	_left = randf_range(STAY[0], STAY[1]) * (1.6 if _for > DEEP else 1.0)
-	if view.is_empty():  # Nowhere better than where it is.
+	if view.is_empty():  # Nowhere better than where it is. It looks again soon.
+		_left = 20.0
 		return
 	game.view.frame(view, [0.5, 1.6, -0.3, 1.2, 0.0])
 	game.view.pace = 0.4
@@ -235,10 +236,12 @@ func _rest(dt: float) -> void:
 		_dim = move_toward(_dim, DIM, dt * DIM / 60.0)
 	var now: float = game.clock.now()
 	if _for > 120.0 and now - float(game.sim.state.visit.started_utc) >= Sim.VISIT_GAP and not game.sim.is_walking():
-		Calm.turn_over(game.sim, now)
+		Calm.turn_over(game.sim, now, game.walker.tile)
 		game.stories.begin()
 		game.tides.begin()
 		game.pastimes.begin()
+		game.islanders.begin()
+		game.cups.begin()
 		game.chill.place()
 		game.home.refresh()
 		game.home.show_animals()

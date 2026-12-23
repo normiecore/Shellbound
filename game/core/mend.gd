@@ -28,6 +28,9 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		if part not in ALWAYS and state.has(part) and not _alike(state[part], fresh.get(part, {})):
 			said.append(part)
 			state.erase(part)
+	var news: Variant = state.tales.get("gull_news") if state.get("tales") is Dictionary else null
+	if news is Dictionary and content.plants.has(news.get("took")) and news.get("left") in Tales.ODD + ["driftwood", "stone", "fibre"]:
+		fresh.tales.gull_news = news  # Not told yet, so it is not nothing.
 	for part: String in ["crab", "home", "bag", "visit", "wardrobe", "kitchen", "berg", "tales", "tides", "friends", "folk", "favours"]:
 		if state.has(part):
 			_fill(state[part], fresh[part], part, said)

@@ -299,7 +299,7 @@ func things() -> Array:
 			add.call("the doorstep", main.home.global_transform * main.stories.step_at())
 		for i in 4:
 			var level: String = pick(sim.state.home.terraces)
-			var r: Rect2i = Content.TERRACE_RECTS[level]
+			var r: Rect2i = Content.rect_of(level)
 			add.call("the ground", main.home.global_transform * main.home.tile_middle(Vector2i(rng.randi_range(r.position.x, r.end.x - 1), rng.randi_range(r.position.y, r.end.y - 1))))
 	if main.mode in [main.Mode.HOME, main.Mode.PROW]:
 		for p: String in main.travel.ring():
@@ -517,7 +517,7 @@ func look_over(closely: bool) -> void:
 		sim = main.sim
 	var person: Node3D = main.person
 	var hud: Hud = main.hud
-	if (main.shore != null) != (main.mode == main.Mode.SHORE) and main.mode != main.Mode.MOVING:
+	if (main.shore != null) != (main.mode == main.Mode.SHORE) and not main.mode in [main.Mode.MOVING, main.Mode.PASTIME]:
 		fault("the player is %s but the game is at %s" % ["ashore" if main.shore else "at home", where()])
 	if main.travel.seated != (main.mode == main.Mode.PROW) and main.mode != main.Mode.MOVING:
 		fault("seated is %s but the game is at %s" % [main.travel.seated, where()])
@@ -576,7 +576,7 @@ func nothing_lost() -> void:
 	var id := "%s %d" % [s.save_id, main.homes]  # An older copy opened from Settings has less, and should.
 	if _most.get("id") != id:
 		_most = {"id": id}
-	var have: Array = (s.home.items + s.bag.stored_items).map(func(i: Dictionary) -> String: return i.id).filter(func(id: String) -> bool: return not id.begins_with("shell_") and id != Bond.SHELL)  # A small crab moves into those, and a present is opened.
+	var have: Array = (s.home.items + s.bag.stored_items).map(func(i: Dictionary) -> String: return i.id).filter(func(id: String) -> bool: return not id.begins_with("shell_") and id != Bond.SHELL and not Sites.is_site(id))  # A small crab moves into those, a present is opened, and something only begun comes back as what went into it.
 	var now := {"things": have.size(), "plants": s.home.plants.size() + s.bag.get("potted", []).size(), "secrets": s.secrets.size(), "choices": s.choices.size(), "terraces": s.home.terraces.size(),
 		"small crabs": sim.crabs.data.mine.size(), "recipes": s.kitchen.recipes_utc.size(), "tides": s.tides.seen_utc.size(), "wonders": s.wonders.size(), "animals": s.creatures.size(),
 		"keepsakes": s.bag.keepsakes.size() + s.home.items.reduce(func(n: int, i: Dictionary) -> int: return n + (Shelf.shows(i).size() if i.id == "keepsake_shelf" else int(i.get("holds") != null and i.holds.kind == "keepsake")), 0)
@@ -654,8 +654,20 @@ func come_back() -> void:
 					if main._woken:
 						await bring(seedling)
 					await tap_at(seedling.call().clamp(Vector2(5, 5), Vector2(385, 839)))
+				main.Mode.PASTIME:
+					step = "the button that ends it"
+					await tap_at(main.pastimes._button.get_global_rect().get_center())
 				main.Mode.HOME:
-					if not main.person.visible:
+					if main.hud.is_open():
+						step = "the home as it was"  # It says to touch it to come back.
+						await tap_at(Vector2(195, 420))
+					elif main.quiet.resting():
+						step = "a touch to wake"
+						await tap_at(Vector2(195, 420))
+					elif main.rooms.on():
+						step = "the way out of the room"
+						await two_fingers(Vector2(80, 420), Vector2(310, 420), Vector2(180, 420), Vector2(210, 420))
+					elif not main.person.visible:
 						step = "the garden, to come out"
 						await tap_at(Vector2(195, 420))
 		if step != "" and (steps.is_empty() or steps[-1] != step):
