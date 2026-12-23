@@ -11,7 +11,7 @@ const PACE := 4.4  ## Stitches in a second.
 const LONG_HOLD := 4.0  ## Held this long, the needles go on when the thumb is lifted.
 const TWICE := 0.38  ## Two touches within this do the same.
 const QUICK := 0.28  ## A touch shorter than this is not meant for knitting.
-const LAP := 32  ## Rows that can be seen before the rest is in the basket.
+const LAP := 29  ## Rows that can be seen before the rest is in the basket.
 const WIDE := 0.40  ## Of the piece on the lap, in the person's own space.
 const TALL := 0.0265  ## Of one row.
 ## The way of the knitting from the needles over the shins and into the basket, seen from the side: height and depth.
@@ -50,6 +50,7 @@ var _shade: MeshInstance3D
 var _shade_rows := -1
 var _needles: Array[MeshInstance3D] = []
 var _thread: MeshInstance3D
+var _laid := false  ## The knitting lies as it should, and need not be put in place again.
 var _x := 0.0  ## Where along the row the needles meet.
 
 
@@ -238,6 +239,7 @@ func _set_out(at: Vector3, from_yaw: float, to_yaw: float) -> void:
 	_shade_rows = -1
 	_thread = look.put_mesh(ArrayMesh.new(), _lap, Vector3.ZERO, false)
 	_measure_way()
+	_laid = false
 	_x = _meets()
 	_lay_stitches()
 
@@ -356,6 +358,7 @@ func _take(i: int) -> void:
 	if _stitches() > 0 and not _mixed.has(rows()):
 		_mixed[rows()] = [wool(), _stitches()]
 	kept().wool = to
+	_laid = false
 	game.sim.dirty = true
 	sound("cloth", 0.35, 1.25)
 
@@ -406,7 +409,9 @@ func step(dt: float) -> void:
 	_drop = lerpf(_drop, 0.0, 1.0 - exp(-dt * 9.0))
 	_x = lerpf(_x, _meets(), 1.0 - exp(-dt * 7.0))
 	_hold_needles()
-	_lay_stitches()
+	if _going > 0.0 or absf(_drop) > 0.002 or not _laid:  # At rest there is nothing to move.
+		_laid = _going <= 0.0 and absf(_drop) <= 0.002
+		_lay_stitches()
 	_draw_thread()
 	for i in _balls.size():
 		var chosen: bool = KnittingModels.WOOL[i] == wool()
@@ -433,6 +438,7 @@ func _stitch() -> void:
 	add_row(_runs(), wool())
 	mine.on = true
 	_new_rows += 1
+	_laid = false
 	_drop = -1.0
 	if _new_rows % 6 == 0:
 		game.sim.dirty = true

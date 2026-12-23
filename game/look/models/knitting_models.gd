@@ -74,7 +74,7 @@ static func _knitting_basket(m: MeshKit) -> void:
 	_basket(m)
 	m.part(3, "hang")
 	for i in WOOL.size():
-		ball(m, LIES[i], colour(WOOL[i]), i)
+		ball(m, LIES[i], colour(WOOL[i]), i, 3)
 	for s: float in [-1.0, 1.0]:
 		m.xf = Transform3D(Basis.from_euler(Vector3(-0.42, 0.0, s * 0.62)), Vector3(s * -0.03, 0.27, -0.01 + s * 0.03))
 		_needle(m)
@@ -121,7 +121,7 @@ static func _scarf_end(m: MeshKit) -> void:
 		for j in 4:
 			var x := (j - 1.5) * 0.052
 			for s: float in [-1.0, 1.0]:
-				m.tube([low + Vector3(x + s * 0.006, 0, 0.004), top + Vector3(x + s * 0.020, 0, 0.004)], [0.0135, 0.0145], c, 5, 1)
+				m.tube([low + Vector3(x + s * 0.006, 0, 0.004), top + Vector3(x + s * 0.020, 0, 0.004)], [0.0135, 0.0145], c, 4, 1)
 	for j in 6:
 		var x := (j - 2.5) * 0.036
 		m.tube([Vector3(x, 0.115, 0.42), Vector3(x * 1.15, 0.07, 0.425), Vector3(x * 1.35, 0.022, 0.432)], [0.013, 0.016, 0.012], colour("ginger" if j % 2 else "moonflower"), 5, 3)
@@ -129,7 +129,7 @@ static func _scarf_end(m: MeshKit) -> void:
 
 
 ## A ball with the wool wound round it in fat strands.
-static func ball(m: MeshKit, at: Vector3, color: Color, i: int) -> void:
+static func ball(m: MeshKit, at: Vector3, color: Color, i: int, sides := 4) -> void:
 	m.glow = MATT
 	m.ball(at, BALL * 0.97, color.darkened(0.16), 10, 6)
 	var turned := Basis.from_euler(Vector3(i * 1.7, i * 2.3, i * 0.9))
@@ -141,7 +141,7 @@ static func ball(m: MeshKit, at: Vector3, color: Color, i: int) -> void:
 			var up := sin(h) * BALL
 			var shade := m.vary(color, 0.03)
 			m.tube(range(11).map(func(q: int) -> Vector3: return at + b * Vector3(cos(q * TAU / 10.0) * r, up, sin(q * TAU / 10.0) * r)),
-					range(11).map(func(_q: int) -> float: return 0.021 + 0.001 * set_), shade, 4, 9)
+					range(11).map(func(_q: int) -> float: return 0.021 + 0.001 * set_), shade, sides, 9)
 	m.glow = 0.0
 
 
@@ -162,5 +162,5 @@ static func _stitch(m: MeshKit) -> void:
 		var path := [Vector3(s * 0.10, -0.62, -0.10), Vector3(s * 0.21, -0.22, 0.12), Vector3(s * 0.33, 0.22, 0.14), Vector3(s * 0.42, 0.62, -0.06)]
 		m.tube(path, [0.13, 0.225, 0.225, 0.13], func(_u: float, v: float, p: Vector3) -> Color:
 			var open_ := smoothstep(-0.14, 0.20, p.z) * lerpf(0.75, 1.0, smoothstep(0.0, 0.5, v))
-			return Color(1, 1, 1, lerpf(0.45, 1.0, open_)) * Color(lerpf(0.72, 1.0, open_), lerpf(0.72, 1.0, open_), lerpf(0.72, 1.0, open_), 1.0), 6, 4)
+			return Color(1, 1, 1, lerpf(0.45, 1.0, open_)) * Color(lerpf(0.72, 1.0, open_), lerpf(0.72, 1.0, open_), lerpf(0.72, 1.0, open_), 1.0), 5, 2)
 	m.glow = 0.0
