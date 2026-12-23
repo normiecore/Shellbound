@@ -84,7 +84,13 @@ void fragment() {
 	float net = min(a.a, b.a) + 0.35 * a.a * b.a;
 	vec3 col = mix(near_col, deep_col, smoothstep(1.6, 3.9, down + (a.a - 0.5) * 0.2));
 	col *= 1.0 + 1.5 * g.y + 0.22 * (calm - 0.5);
+	vec2 fine = p * 0.085 + g * 0.05 + vec2(TIME * 0.004, -TIME * 0.003);
+	vec2 fine_x = dFdx(fine);
+	vec2 fine_y = dFdy(fine);
 	if (down < 3.4) {
+		// Where it is shallow the net is read once more, finer and closer: this is what a player at the edge looks at.
+		float close = textureGrad(waves, fine, fine_x, fine_y).a;
+		net = mix(net, close * (0.72 + 0.55 * b.a), smoothstep(0.20, 0.06, px) * 0.85);
 		vec3 sand = vec3(0.64, 0.50, 0.27) * (1.0 - 0.13 * smoothstep(-0.2, 0.5, sin(edge * 15.0 + (a.a + b.r) * 5.0)) * smoothstep(0.12, 0.04, px));
 		float lies = bed.b + (b.a - 0.5) * 0.16;
 		sand = mix(sand, vec3(0.055, 0.13, 0.06), smoothstep(0.22, 0.27, lies));
@@ -124,21 +130,31 @@ void fragment() {
 			if (d > 250.0) continue;
 			col += vec3(1.0, 0.45, 0.14) * lamps[i].w * g_night * exp(-d * 0.02) * (0.03 + 2.5 * pow(max(dot(n, normalize(normalize(to) + v)), 0.0), 90.0));
 		}
+		// What glows in the river: a few points that come and go, and thin threads of light between them.
 		float d_glow = distance(p, glow_at.xy);
-		col += vec3(0.02, 0.34, 0.52) * glow_at.z * g_night * exp(-d_glow * d_glow * 0.004) * (0.12 + 0.7 * smoothstep(0.50, 0.75, net));
+		float near_glow = glow_at.z * g_night * exp(-d_glow * d_glow * 0.006);
+		if (near_glow > 0.02) {
+			vec2 cell = floor(p * 0.9);
+			vec2 seat = p * 0.9 - cell - 0.25 - 0.5 * vec2(rnd(cell + 3.1), rnd(cell + 5.7)) + g * 0.2;
+			float point = smoothstep(0.055 + px, 0.03, length(seat)) * step(0.72, rnd(cell)) * smoothstep(-0.2, 0.7, sin(TIME * 0.5 + rnd(cell + 9.3) * 6.28));
+			float thread = smoothstep(0.98, 1.10, net) * smoothstep(0.50, 0.62, a.r * 0.5 + b.g * 0.5);
+			col += vec3(0.05, 0.42, 0.50) * near_glow * (0.012 + 0.30 * thread + 1.1 * point);
+		}
 	}
 
 	// White slip. Crests come in groups with calm water between them, and swell and fade as they go.
-	float need = 1.0 - 0.80 * smoothstep(0.42, 0.85, calm) * g_wind + 0.2 * smoothstep(120.0, 260.0, away);
+	float need = 1.0 - 0.78 * smoothstep(0.46, 0.86, calm) * g_wind + 0.2 * smoothstep(120.0, 260.0, away);
 	float soft = 0.05 + px * 0.5;
-	float slip = max(smoothstep(need, need + soft, a.b - 0.45 * smoothstep(85.0, 20.0, away)), smoothstep(need + 0.26, need + 0.26 + soft, b.b - 0.12 * smoothstep(45.0, 15.0, away))) * smoothstep(1.5, 4.0, edge);
+	float slip = max(smoothstep(need, need + soft, a.b - 0.30 * smoothstep(70.0, 20.0, away)), smoothstep(need + 0.22, need + 0.22 + soft, b.b) * smoothstep(75.0, 45.0, away)) * smoothstep(1.5, 4.0, edge);
 
 	// The edge of the land: a scalloped line that breathes, and a thinner, broken one coming in behind it.
 	if (edge < 4.5) {
 		float line = max(px * 0.7, 0.02);
-		float lobes = (1.0 - b.a) * 0.30;
+		float lobes = (1.0 - b.a) * 0.26;
 		float breath = 0.07 * sin(TIME * 0.55 + turn * 90.0);
-		float at_edge = smoothstep(line, -line, edge - 0.15 - breath - lobes) * smoothstep(-0.62 - line, -0.62 + line, edge + lobes);  // Further in there is only wet sand.
+		float rim = edge - 0.12 - breath - lobes;
+		float at_edge = smoothstep(line, -line, rim) * smoothstep(-0.17 - line, -0.17 + line, rim + 0.07 * b.a);
+		at_edge = max(at_edge, smoothstep(0.70, 0.76 + px, net) * step(rim, -0.1) * smoothstep(-1.5, -0.7, rim));  // Behind it, lace over wet sand.
 		float t = fract(TIME * 0.075 + 0.35 * sin(turn * 60.0));
 		float in_ = abs(edge - mix(2.7, 0.70, t) - lobes * 1.3);
 		float behind = smoothstep(line, -line, in_ - 0.085 * sin(t * 3.1416)) * step(0.30, a.a * 0.6 + b.g * 0.5);
@@ -153,18 +169,24 @@ void fragment() {
 			slip = max(slip, smoothstep(w, w * 0.6, abs(d - 0.95)) * f.w);
 		}
 	}
-	if (g_wet > 0.01 && away < 60.0) {  // A ring opens where each drop lands.
-		for (int i = 0; i < 2; i++) {
-			vec2 q = p * 1.15 + float(i) * vec2(0.37, 0.61);
+	if (g_wet > 0.01 && away < 70.0) {  // A ring opens where each drop lands. Three sizes, turned against each other, so that they never line up.
+		for (int i = 0; i < 3; i++) {
+			float k = float(i);
+			float turned = 0.5 + k * 1.1;
+			vec2 q = mat2(vec2(cos(turned), sin(turned)), vec2(-sin(turned), cos(turned))) * p * (0.42 + 0.17 * k) + k * 3.7;
 			vec2 cell = floor(q);
-			float at = TIME * 0.85 + rnd(cell + float(i) * 7.0);
+			float at = TIME * (0.55 + 0.3 * rnd(cell + 2.9)) + rnd(cell + k * 7.0) * 9.0;
 			float t = fract(at);
 			vec2 seed = cell + floor(at) * 1.7;
-			vec2 c = q - cell - 0.5 - (vec2(rnd(seed + 3.1), rnd(seed + 5.7)) - 0.5) * 0.4;
-			slip = max(slip, smoothstep(0.03 + px, 0.0, abs(length(c) - 0.30 * t)) * (1.0 - t) * 0.6 * step(rnd(seed + 1.3), g_wet * 0.55) * smoothstep(60.0, 30.0, away));
+			float size = 0.10 + 0.22 * rnd(seed + 8.1);
+			vec2 c = q - cell - 0.5 - (vec2(rnd(seed + 3.1), rnd(seed + 5.7)) - 0.5) * (0.96 - 2.0 * size);
+			float d = length(c);
+			float w = (0.032 * (1.2 - t) + px * 0.45) * (0.42 + 0.17 * k);
+			float ring = smoothstep(w * 1.6, w * 0.6, abs(d - size * t));
+			slip = max(slip, ring * 0.5 * smoothstep(0.08, 0.2, t) * smoothstep(1.0, 0.6, t) * step(rnd(seed + 1.3), g_wet * 0.42) * smoothstep(70.0, 40.0, away));
 		}
 	}
-	col = mix(col, slip_col, clamp(slip, 0.0, 1.0) * 0.95);
+	col = mix(col, slip_col, clamp(slip, 0.0, 1.0) * mix(0.72, 0.95, smoothstep(9.0, 3.0, edge)));
 	col = mix(col, haze_col, (1.0 - exp(-max(away - g_fog.x, 0.0) * g_fog.y * 0.5)) * 0.05);
 	col = clamp(col, 0.0, 1.0);
 	if (OUTPUT_IS_SRGB) col = mix(12.92 * col, 1.055 * pow(max(col, vec3(1e-6)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, col));
