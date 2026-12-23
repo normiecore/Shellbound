@@ -91,6 +91,7 @@ func case_those_who_like_what_grows_come_to_the_garden() -> void:
 			await process_frame
 			await process_frame
 			var c: Critters = main.wildlife.at_home
+			await until(func() -> bool: return c._due.is_empty(), "they have places")
 			if (c.ones + c._coming).any(func(o: Critters.One) -> bool: return o.id == each[0]):
 				came = true
 				break
@@ -117,6 +118,8 @@ func case_whoever_is_sent_to_a_beach_finds_a_place_there() -> void:
 			for id: String in can:
 				for n in 4:
 					c.show_these([{"id": id, "kind": 0, "spot": can[id].spot, "count": 1}], n * 77, Haunts.keep_off(beach, main), beach.spot("entry"), light, func(_id: String) -> bool: return false)
+					while not c._due.is_empty():
+						c._place_next()
 					check(c._coming.size() == 1, "the %s has somewhere to be at %s by %s" % [id, beach.place, light])
 		c.queue_free()
 	for id: String in Wildlife.all():

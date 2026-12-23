@@ -70,6 +70,7 @@ var _save_in := 0.0
 var _leaving := false  ## One home is being changed for another.
 var homes := 0  ## Goes up each time that happens, so that what was being done in the last one knows to stop.
 var _touch_from := Vector2.ZERO
+var _turn_taken := -1
 var _touch_for := 0.0  ## Seconds the finger has been down. One slow frame counts for little, or a stutter would swallow the tap.
 var _touches := {}
 var _slid := 0.0
@@ -420,6 +421,14 @@ func build_name() -> String:
 
 
 # --- Every frame ----------------------------------------------------------------------------------------------
+
+
+## For large pieces of work that can wait a frame or two, such as laying out a beach: true for whoever asks first in a frame.
+func take_turn() -> bool:
+	if _turn_taken == Engine.get_process_frames():
+		return false
+	_turn_taken = Engine.get_process_frames()
+	return true
 
 
 func _process(dt: float) -> void:

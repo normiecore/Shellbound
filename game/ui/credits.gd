@@ -5,6 +5,7 @@ extends ColorRect
 
 const CREAM := Color("fdf6e6")
 const THREAD := Color("f2d28b")
+const A_FRAME := 1200  ## Letters laid out in one frame. A whole licence at once holds up the picture.
 
 signal left
 
@@ -35,17 +36,25 @@ func _init(back: Button, safe: Vector2, pieces := []) -> void:
 	_text.add_theme_constant_override("separation", 10)
 	_scroll.add_child(_text)
 	_to_come = pieces.duplicate() if not pieces.is_empty() else _pieces()
-	_lay_out(6)
+	_lay_out()
 
 
 func _process(_dt: float) -> void:
-	_lay_out(2)
+	_lay_out()
 
 
-func _lay_out(some: int) -> void:
-	for piece: Array in _to_come.slice(0, some):
+func _lay_out() -> void:
+	var letters := 0
+	while letters < A_FRAME and not _to_come.is_empty():
+		var piece: Array = _to_come.pop_front()
+		if piece[0] is Callable:  # Licences, which are only read and cut up when their turn comes.
+			var parts: Array = piece[0].call()
+			parts.reverse()
+			for part: Array in parts:
+				_to_come.push_front(part)
+			return
 		_text.add_child(_words(piece[0], piece[1]))
-	_to_come = _to_come.slice(some)
+		letters += piece[0].length()
 
 
 func _words(what: String, size: int) -> Label:
@@ -71,21 +80,40 @@ static func _pieces() -> Array:
 	var all := [
 		["Made with Godot", 26],
 		[GameName.text() + " runs on Godot Engine, which is free and made by people all over the world. godotengine.org", 15],
-		[_flow(Engine.get_license_text().replace("(see AUTHORS.md).\n", "(see AUTHORS.md).\n\n")), 13],
+		[func() -> Array: return _paragraphs(Engine.get_license_text().replace("(see AUTHORS.md).\n", "(see AUTHORS.md).\n\n")), 13],
 		["Lettering", 22],
 		["The words are set in Alegreya and Nunito, both free to use.", 15],
 	]
 	for font: String in ["Alegreya", "Nunito"]:
-		all.append([_flow(FileAccess.get_file_as_string("res://fonts/%s-OFL.txt" % font)), 13])
+		all.append([_file.bind("res://fonts/%s-OFL.txt" % font), 13])
 	all.append(["Sound", 22])
 	all.append(["The music, the animals and many of the other sounds were made for this game. The rest began as sounds that people have given away freely.", 15])
 	all.append(["Sounds by Leon Lin, from earshot (github.com/Leonxlnx/earshot), many of them made from public domain recordings by Joseph Sardin (BigSoundBank), Kenney, Andre_Desartistes, BenjaminNelan, CJspellsfish, dslrguide, KenRT, mhtaylor67, Mrguff, rombart, Stu5748, thatkellytrna, yossirafa100 and others.", 15])
-	all.append([_flow(FileAccess.get_file_as_string("res://audio/earshot-LICENSE.txt")), 13])
+	all.append([_file.bind("res://audio/earshot-LICENSE.txt"), 13])
 	all.append(["The piano is the Salamander Grand Piano by Alexander Holm, and the harp and the nylon guitar are from tonejs-instruments (github.com/nbrosowsky/tonejs-instruments). Both are used under CC BY 3.0 (creativecommons.org/licenses/by/3.0), trimmed, retuned and softened for this game.", 15])
 	all.append(["The flute, strings, horn, reeds, celesta and double bass are from the MuseScore General soundfont.", 15])
-	all.append([_flow(FileAccess.get_file_as_string("res://audio/soundfont-LICENSE.txt")), 13])
+	all.append([_file.bind("res://audio/soundfont-LICENSE.txt"), 13])
 	all.append(["Public domain recordings by ahriik, amholma, conleec, Fission9, FlatHill, joseph.larralde, Kragnour, leonelmail, loopbasedmusic, Nox_Sound, PhilllChabbb, sengjinn and soundrecorder7, all from Freesound, and from the Versilian Community Sample Library. Public domain sounds by Wyzowl (SFX Kit).", 15])
 	all.append(["Also inside Godot", 22])
+	all.append([_others, 13])
+	all.append(["The licences in full", 22])
+	for id: String in Engine.get_license_info():
+		all.append([id, 17])
+		all.append([func() -> Array: return _paragraphs(Engine.get_license_info()[id]), 13])
+	return all
+
+
+static func _file(path: String) -> Array:
+	return _paragraphs(FileAccess.get_file_as_string(path))
+
+
+static func _paragraphs(text: String) -> Array:
+	return Array(_flow(text).split("\n\n", false)).map(func(p: String) -> Array: return [p.strip_edges(), 13]).filter(func(p: Array) -> bool: return p[0] != "")
+
+
+## Whose work is inside Godot itself.
+static func _others() -> Array:
+	var all := []
 	for part: Dictionary in Engine.get_copyright_info():
 		var lines: Array[String] = [part.name]
 		for p: Dictionary in part.parts:
@@ -93,9 +121,4 @@ static func _pieces() -> Array:
 				lines.append("© " + who)
 			lines.append("Licence: " + p.license)
 		all.append(["\n".join(lines), 13])
-	all.append(["The licences in full", 22])
-	var licences := Engine.get_license_info()
-	for id: String in licences:
-		all.append([id, 17])
-		all.append([_flow(licences[id]), 13])
 	return all
