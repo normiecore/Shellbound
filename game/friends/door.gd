@@ -5,6 +5,8 @@ extends RefCounted
 
 const LOOK_AGAIN := 15.0  ## Guests with one code can find each other before the host. After this long they look again.
 const SAY_BYE := 0.8  ## Seconds the last words get before the line is cut.
+const SETTLE := 4.0  ## And when a present has not been answered yet.
+const CALLED_OFF := 2  ## Apple's number for a search that was cancelled.
 
 signal ready_to_host
 signal came(id: String, name: String)
@@ -86,10 +88,11 @@ func send(to: String, sure: bool, text: String) -> void:
 	apple.ask("send", {"to": to, "sure": sure, "text": text})
 
 
-func leave() -> void:
+## `wait` is longer when somebody may still have something to answer.
+func leave(wait := SAY_BYE) -> void:
 	_want = ""
 	_look_in = -1.0
-	_leave_in = SAY_BYE
+	_leave_in = wait
 
 
 func _cut() -> void:
@@ -131,7 +134,11 @@ func _on_apple(e: Dictionary) -> void:
 		"accepted":
 			code = 0
 			asked_over.emit()
+			_look_in = -1.0
+			_leave_in = -1.0  # Apple lets go of the old match when the new one begins. To leave now would be to leave that.
 		"joined": came.emit(str(e.id), str(e.name))
 		"left": went.emit(str(e.id))
 		"heard": heard.emit(str(e.from), str(e.text))
+		"looking_failed" when e.get("domain", "") == "GKErrorDomain" and int(e.get("code", 0)) == CALLED_OFF:
+			pass  # We stopped looking ourselves, perhaps to look for somebody else.
 		"looking_failed", "failed": trouble.emit("not_found")

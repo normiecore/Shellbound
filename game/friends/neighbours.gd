@@ -340,6 +340,9 @@ func go(pal: Dictionary) -> void:
 		away.pals_told = copy.crabs.duplicate(true)
 		away.open(copy.state.duplicate(true)))
 	together._turning = false
+	if together.party != null:  # Somebody has asked us over while the page was turning.
+		go_home()
+		return
 	game.set_mode(game.Mode.VISITING)
 	say("copy_of", {"name": called(pal)}, 6.0)
 
