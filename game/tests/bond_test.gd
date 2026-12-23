@@ -15,6 +15,7 @@ func shells(sim: Sim) -> Array:
 
 
 func _initialize() -> void:
+	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
 	rules()
 	await played()
 	print("all good" if fails == 0 else "%d failed" % fails)
