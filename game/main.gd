@@ -483,7 +483,8 @@ func _process(dt: float) -> void:
 	var hour := shown_hour(dt)
 	hud.dial.hour = hour
 	hud.dial.own = light_override == ""
-	look.light_scene(hour, view, view.focus_distance, _light_yaw - 0.95)
+	var own_hour: float = pastimes.now.hour() if pastimes.now else -1.0
+	look.light_scene(own_hour if own_hour >= 0.0 else hour, view, view.focus_distance, _light_yaw - 0.95)
 	if travel.seated or view.shot == "vista" or quiet.sees_far():
 		look.see_far()
 	look.set_veil(maxf(view.veil, quiet.veil))
@@ -751,6 +752,8 @@ func buzz(how_hard: float) -> void:
 
 
 func _lamps() -> Array[Vector4]:
+	if pastimes.now and pastimes.now.hour() >= 0.0:
+		return pastimes.now.lamps()
 	var out := home.lamps()
 	if shore and shore.place == "river_mouth" and sim.state.choices.get("c_lamp") == "lit":
 		var p := shore.transform * shore.lamp_position()

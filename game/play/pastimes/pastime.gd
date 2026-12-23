@@ -75,6 +75,21 @@ func leave() -> void:
 	game.pastimes.leave()
 
 
+## The button in the corner. Somewhere that needs a page turned on the way out does that here.
+func back() -> void:
+	leave()
+
+
+## The hour to light it by. Only somewhere that never sees the sky has one of its own.
+func hour() -> float:
+	return -1.0
+
+
+## The lights there, for a place with an hour of its own: where each is in the world, and how bright.
+func lamps() -> Array[Vector4]:
+	return []
+
+
 ## It has just begun. Set look_from here, and how the person sits or stands.
 func began() -> void:
 	pass

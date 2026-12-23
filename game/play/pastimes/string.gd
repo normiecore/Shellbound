@@ -63,7 +63,6 @@ func build() -> void:
 	_bows = _put("bows", _shore, at, false)
 	_cloud = _put("cloud", _shore, at + Vector3(0, UNDER, 0), false)
 	_cloud.material_override = white
-	_shore.block(STONE)
 	_shore.set_far(true)
 
 
