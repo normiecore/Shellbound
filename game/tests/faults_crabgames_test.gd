@@ -233,6 +233,8 @@ func case_small_crabs_walk_round_the_feet_of_somebody_sitting() -> void:
 	feet.create_from_faces(solid(main.person.rig, main.person.rig.points()))
 	var p := pal()
 	still(p, Vector2i(2, 3))
+	main.crabs.at_home.face(p, main.home.tile_middle(Vector2i(3, 3)))
+	p.node.rotation.y = p.yaw
 	main.crabs.at_home.go(p, Vector2i(3, 2), {"for": 9.0})
 	check(not p.path.is_empty(), "it sets off")
 	var through := 0
