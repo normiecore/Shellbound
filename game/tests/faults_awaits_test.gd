@@ -283,3 +283,16 @@ func case_two_touches_on_one_answer() -> void:
 		touch(on, false)
 	await wait(1.0)
 	check(sim.crabs.mine().size() == 1 and not main.crabs.busy(), "it comes home once")
+
+
+## Turning for home while a small crab was coming out left its question open at home, where bringing it home did nothing.
+func case_turning_for_home_while_one_comes_out() -> void:
+	await meeting(0.5)
+	main.hud.labels_on = true
+	await wait(0.1)
+	await tap_at(main.hud._labels["Back to the crab"].get_global_rect().get_center())
+	await until(func() -> bool: return main.hud.is_open(), "it comes out")
+	check(main.mode == main.Mode.SHORE, "they are still on the beach")
+	await press("Bring it home")
+	main.hud.labels_on = false
+	check(sim.crabs.mine().size() == 1, "it can be brought home")

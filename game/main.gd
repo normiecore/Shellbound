@@ -835,6 +835,9 @@ func _tap(at: Vector2) -> void:
 		return
 	if _time - _words_until < 0.6:  # One touch too many at the end of a talk must not send you anywhere.
 		return
+	if mode == Mode.SHORE and crabs.busy():  # Whatever is touched, somebody coming out is seen first.
+		crabs.tap_ashore(at)
+		return
 	if mode != Mode.WAKING and hud.dial_has(at):
 		turn_light()
 		return
