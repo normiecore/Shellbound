@@ -47,8 +47,8 @@ func the_way_in() -> void:
 	while main.hud.is_open():
 		await tap_at(Vector2(195, 420))
 		await wait(0.4)
-	main.walker.go([Vector2i(12, 4)] as Array[Vector2i], false)
-	await wait(2.5)
+	main.walker.go([Vector2i(11, 3)] as Array[Vector2i], false)
+	await wait(3.5)
 	await picture("open")
 	await tap_at(here_is("marks").call())
 	await until(func() -> bool: return room.on, "a touch on the steps goes down them", 20.0)

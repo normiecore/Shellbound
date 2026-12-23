@@ -186,7 +186,7 @@ func points(shore: Shore) -> Array:
 				add.call(id, shore.at(shore.spot(id)) + Vector3(0, 0.6, 0), shore.spot(id))
 			var pushed: bool = game.sim.state.choices.get("c_stone") == "push"
 			add.call("boulder", Headland.boulder_at(pushed), Vector2i(2, 9) if pushed else shore.spot("boulder"))
-			add.call("marks", shore.at(shore.spot("marks")) + Vector3(0.3, 1.0, 0), shore.spot("marks"))
+			add.call("marks", shore.at(shore.spot("marks")) + Headland.OUT + Vector3(0.2, 0.9, 0.1), shore.spot("marks") + Vector2i(-1, 1))
 		"washing_cove":
 			add.call("socks", shore.at(shore.spot("socks")) + Vector3(-0.8, 1.35, 0), shore.spot("socks"))
 			add.call("nest", shore.extras.nest.position + Vector3(0, 0.3, 0), Vector2i(6, 12) if game.sim.state.choices.get("c_boat") == "move" else Vector2i(12, 12))
@@ -290,7 +290,9 @@ func _ring_stone(id: String, shore: Shore) -> void:
 	game.shake(1.6)
 	game.sound.play("rumble")
 	var slab: Node3D = shore.extras.slab
-	create_tween().tween_property(slab, "position:z", shore.at(shore.spot("marks")).z + 1.62, 1.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	game.turn_towards(shore.to_global(shore.at(shore.spot("marks"))))
+	shore.extras.way_light.visible = true
+	create_tween().tween_property(slab, "position", Headland.slab_at(shore, true), 1.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	await _wait(1.8)
 	if game.shore == shore and game.mode == game.Mode.SHORE:  # Or on the way home already, and it keeps until next time.
 		game.ashore._found("s_marks", shore)
