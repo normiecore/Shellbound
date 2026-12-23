@@ -67,6 +67,9 @@ func _initialize() -> void:
 				print(name, ": no such view from here")
 				continue
 			main.quiet._show(view, true)
+		if main.quiet._view.is_empty():
+			print(name, ": no view at all from here")
+			continue
 		main.quiet._left = 999.0
 		main.quiet.words_gone = 0.0 if parts.has("ui") else 1.0
 		main.quiet._for = 30.0
@@ -75,16 +78,28 @@ func _initialize() -> void:
 		for i in 40:
 			main.view.pace = 30.0
 			await process_frame
+		var c: Vector3 = root.get_camera_3d().global_position
+		var near := INF
+		for part: MeshInstance3D in main.crab.limbs():
+			var q: Vector3 = part.global_transform.affine_inverse() * c
+			var box := part.get_aabb()
+			near = minf(near, q.distance_to(q.clamp(box.position, box.end)))
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("%s/%s.png" % [args[0], name])
-		print("%s: yaw %.2f pitch %.2f distance %.1f, %d draws, %dk triangles" % [name, main.quiet._view.yaw, main.quiet._view.pitch, main.quiet._view.distance,
-			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0])
+		print("%s: yaw %.2f pitch %.2f distance %.1f, %d draws, %dk triangles, %.1f m from the nearest limb" % [name, main.quiet._view.yaw, main.quiet._view.pitch, main.quiet._view.distance,
+			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0, near])
 	quit()
 
 
+## Nothing is drawn meanwhile, which is most of the time a picture takes.
 func _until(done: Callable) -> void:
-	for i in 4000:
+	RenderingServer.render_loop_enabled = false
+	Engine.time_scale = 6.0
+	for i in 6000:
 		if done.call():
-			return
+			break
+		if i == 5999:
+			print("gave up waiting")
 		await process_frame
-	print("gave up waiting")
+	Engine.time_scale = 1.0
+	RenderingServer.render_loop_enabled = true

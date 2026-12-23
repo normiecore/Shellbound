@@ -33,6 +33,8 @@ var _shut := -1.0  ## Seconds into closing the eyes, or -1.
 var _open := 0.0
 var _next := {}
 var _left := 0.0  ## Seconds this view has left.
+var _check := 0.0
+var _spoilt := 0.0  ## How long something has been in the way of it.
 var _view := {}
 var _dim := 0.0
 var _before := {}
@@ -187,6 +189,13 @@ func _show(view: Dictionary, at_once: bool) -> void:
 
 func _rest(dt: float) -> void:
 	_left -= dt
+	_check -= dt
+	if _check <= 0.0 and _shut < 0.0 and _fingers.is_empty() and _open <= 0.0:
+		_check = 0.5
+		_spoilt = _spoilt + 0.5 if views.is_spoilt(_view) else 0.0
+		if _spoilt >= 1.0:  # A claw has come to rest in front of it.
+			_spoilt = 0.0
+			_left = 0.0
 	if _left <= 0.0 and _shut < 0.0 and _fingers.is_empty():
 		_next = _watch if not _watch.is_empty() else views.another(_place(), _view)
 		_watch = {}

@@ -13,6 +13,7 @@ const LAND := 190.0  ## Metres a look along the coast goes before it no longer m
 var quiet: Node
 var _lately: Array[String] = []
 var _boxes: Array[AABB] = []
+var _into: Array[Transform3D] = []
 
 
 func _init(of: Node) -> void:
@@ -56,6 +57,17 @@ func another(place: String, now: Dictionary) -> Dictionary:
 		if not view.is_empty():
 			return view
 	return {}
+
+
+## Whether something has walked into the picture since. Crabs shift their claws.
+func is_spoilt(view: Dictionary) -> bool:
+	if view.get("id", "") in ["crab", "water", "face", "front"]:
+		return false
+	_measure()
+	var game: Node = quiet.game
+	var eye: Vector3 = game.view.global_position
+	var at := focus(view)
+	return not _sees(at, eye, atan2(eye.x - at.x, eye.z - at.z) - _base())
 
 
 func make(way: String) -> Dictionary:
@@ -137,7 +149,7 @@ func _person(near_yaw: float, swings: bool) -> Dictionary:
 ## Whether one of the crab's big eyes would be cut off at the edge of the picture.
 func _eye_in_the_way(from: Vector3, yaw: float, pitch: float, distance: float) -> bool:
 	var game: Node = quiet.game
-	var eye := from + _direction(yaw, pitch) * distance
+	var eye := _eye(from, yaw, pitch, distance)
 	for i in 2:
 		var to: Vector3 = game.crab.eye(i) - eye
 		if to.length() < distance * 0.9 and to.normalized().dot((from - eye).normalized()) > 0.80:
@@ -232,9 +244,18 @@ func _front(now: bool) -> Dictionary:
 		"yaw": PI + yaw, "pitch": 0.19, "distance": 9.5, "fov": 58.0, "lift": 2.6, "drift": 0.0 if now else _way() * 0.6, "near": now, "far": true}
 
 
-## Back at whoever sits there, with the home behind them.
+## Back at whoever sits there, small between two big eyes.
 func _seated() -> Dictionary:
-	return {"id": "seated", "at": _chest, "yaw": randf_range(-0.35, 0.35), "pitch": 0.10, "distance": 8.5, "fov": 44.0, "lift": 0.9, "drift": _way() * 0.6, "far": true}
+	var from := _chest()
+	var best := {}
+	var most := INF
+	for i in 25:
+		var yaw := (i - 12) * 0.08
+		for distance: float in [8.0, 10.5, 13.0]:
+			if absf(yaw) - distance * 0.03 < most and _clear(from, yaw - 0.05, 0.12, distance) and _clear(from, yaw + 0.05, 0.12, distance):
+				most = absf(yaw) - distance * 0.03
+				best = {"id": "seated", "at": _chest, "yaw": yaw, "pitch": 0.12, "distance": distance, "fov": 42.0, "lift": 1.0, "drift": 0.0, "far": true}
+	return best
 
 
 ## The crab's face over the beach, from beside the player.
@@ -260,14 +281,15 @@ func _low() -> Dictionary:
 # --- What is in the way -------------------------------------------------------------------------------------------------
 
 
-## Everything solid nearby, as boxes in the world.
+## Everything solid nearby: a box each, and the way into its own space, because a leg's box is only small along the leg.
 func _measure() -> void:
 	var game: Node = quiet.game
 	_boxes.clear()
+	_into.clear()
 	for part: MeshInstance3D in game.crab.limbs():
-		_boxes.append(part.global_transform * part.get_aabb())
+		_add(part.global_transform, part.get_aabb())
 	for i in 2:
-		_boxes.append(AABB(game.crab.eye(i) - Vector3.ONE, Vector3.ONE * 2.0))
+		_add(Transform3D(Basis.IDENTITY, game.crab.eye(i)), AABB(-Vector3.ONE, Vector3.ONE * 2.0))
 	if game.shore:
 		return
 	for uid: int in game.home.things:
@@ -275,14 +297,16 @@ func _measure() -> void:
 		if not node.is_visible_in_tree():
 			continue
 		for part: Node in node.get_children():
-			if part is MeshInstance3D and part.mesh:
-				var box: AABB = part.global_transform * part.get_aabb()
-				if box.size.y > 0.25:
-					_boxes.append(box)
+			if part is MeshInstance3D and part.mesh and part.get_aabb().size.y > 0.25:
+				_add(part.global_transform, part.get_aabb())
 	for level: String in ["terrace_2", "terrace_3"]:  # Garden or crust, both are solid.
-		if Content.TERRACE_RECTS.has(level):
-			var b: Rect2 = game.home._bounds(level)
-			_boxes.append(game.home.global_transform * AABB(Vector3(b.position.x - 0.4, 5.0, b.position.y - 0.4), Vector3(b.size.x + 0.8, Home.TOP[level] - 4.8, b.size.y + 0.4)))
+		var b: Rect2 = game.home._bounds(level)
+		_add(game.home.global_transform, AABB(Vector3(b.position.x - 0.4, 5.0, b.position.y - 0.4), Vector3(b.size.x + 0.8, Home.TOP[level] - 4.8, b.size.y + 0.4)))
+
+
+func _add(where: Transform3D, box: AABB) -> void:
+	_into.append(where.affine_inverse())
+	_boxes.append(box)
 
 
 func _direction(yaw: float, pitch: float) -> Vector3:
@@ -290,38 +314,54 @@ func _direction(yaw: float, pitch: float) -> Vector3:
 	return Vector3(sin(to) * cos(pitch), sin(pitch), cos(to) * cos(pitch))
 
 
+## Where the camera ends up, which is never closer to the ground than a little over a metre.
+func _eye(from: Vector3, yaw: float, pitch: float, distance: float) -> Vector3:
+	var eye := from + _direction(yaw, pitch) * distance
+	eye.y = maxf(eye.y, _ground(eye) + 1.2)
+	return eye
+
+
 ## Whether a camera there sees this point and stands in nothing itself.
 func _clear(from: Vector3, yaw: float, pitch: float, distance: float) -> bool:
-	var eye := from + _direction(yaw, pitch) * distance
-	if eye.y < _ground(eye) + 0.9:
+	var eye := _eye(from, yaw, pitch, distance)
+	if eye.y > from.y + sin(pitch) * distance + 1.1:  # Lifted over a slope it would look down on their hat.
 		return false
-	for box in _boxes:
-		if box.grow(0.35).has_point(eye):
+	return _sees(from, eye, yaw)
+
+
+func _sees(from: Vector3, eye: Vector3, yaw: float) -> bool:
+	for i in _boxes.size():
+		var box := _boxes[i]
+		var a := _into[i] * from
+		var b := _into[i] * eye
+		if box.grow(0.35).has_point(b):
 			return false
-		if box.grow(0.3).has_point(from):  # What they sit in or on. It may only be looked at from its open side.
+		if box.grow(0.3).has_point(a):  # What they sit in or on. It may only be looked at from its open side.
 			if not _faces(yaw):
 				return false
-		elif box.intersects_segment(from, eye):
+		elif box.intersects_segment(a, b):
 			return false
 	if quiet.game.shore:
 		var crab: Vector3 = quiet.game.crab.position + Vector3(0, 6, 0)
-		if eye.distance_to(crab) < 9.5:
+		if eye.distance_to(crab) < 11.0:  # It shifts about, claws and all.
 			return false
 		for i in range(1, 9):
 			var p := from.lerp(eye, i / 8.0)
-			if p.y < _ground(p) + 0.3:
+			if p.y < _ground(p) + 0.25:
 				return false
 	return true
 
 
 ## How far a camera there can see past this point before hills or something in the garden end it.
 func _open(from: Vector3, yaw: float, pitch: float, distance: float) -> float:
-	var eye := from + _direction(yaw, pitch) * distance
+	var eye := _eye(from, yaw, pitch, distance)
 	var out := -_direction(yaw, 0.0)
 	var game: Node = quiet.game
-	for box in _boxes:
-		if not box.has_point(from) and box.size.y > 1.0 and box.end.y > eye.y and box.intersects_ray(eye, out):
-			return maxf(4.0, box.get_center().distance_to(eye))
+	for i in _boxes.size():
+		var box := _boxes[i]
+		var into := _into[i]
+		if not box.has_point(into * from) and box.size.length() > 1.6 and box.intersects_ray(into * eye, into.basis * out):
+			return maxf(4.0, (into * eye).distance_to(box.get_center()))
 	for i in range(1, 24):
 		var p := eye + out * i * 8.0
 		if game.island.height(p.x, p.z) > p.y + 6.0:

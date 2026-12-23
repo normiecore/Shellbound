@@ -738,7 +738,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_touches.clear()
 				hands.let_go()
 			return
-		if satchel.takes(event):
+		if pastimes.takes(event) or satchel.takes(event):
 			_touches.clear()
 			return
 		if _close_for > 0.0:

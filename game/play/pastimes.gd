@@ -15,6 +15,7 @@ var _shown := {}  ## The view being shown, to notice when it changes.
 var _asked := -1
 var _before := {}
 var _press := 0.0
+var _cog := false  ## A finger went down on the button for settings.
 
 
 func _init(main: Node) -> void:
@@ -131,6 +132,9 @@ func takes(event: InputEvent) -> bool:
 			game.sound.play("tap")
 			leave()
 		return true
+	if event is InputEventScreenTouch and event.pressed and game.hud.cog_has(event.position) or _cog:
+		_cog = not (event is InputEventScreenTouch and not event.pressed)
+		return false  # Settings can always be reached.
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		now.touched(event)
 		return true
