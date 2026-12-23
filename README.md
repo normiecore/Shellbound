@@ -28,6 +28,8 @@ A relaxed mobile game about making a home on the back of a giant hermit crab. Bu
 - Postcards are `play/postcards.gd` (framing, taking, sending) with `ui/postcard.gd` (the card) and
   `ui/postcard_page.gd` (the screen). `postcard_test.gd` makes them by touch and `tests/postcard_shot.gd` saves the
   cards as pictures. `friend_code` on the card is there for later and nothing sets it yet.
+- The privacy page in Settings is `data/privacy.json`. A paragraph with `when` shows only while that feature is on. Change
+  it, and the policy on the store page, together with anything that alters what leaves the phone.
 - App Store pictures: `tests/store_pictures.gd` takes them from the real game at Apple's size (the command is at the top
   of the file), then `store/captions.py` puts the captions on. The list of pictures and words is in `captions.py`.
 - The look is glazed pottery. Models are made in code, then `scripts/improve-meshes.sh` rounds them and stores soft

@@ -101,6 +101,16 @@ func words() -> void:
 	check(main.look.stage.render_target_update_mode == SubViewport.UPDATE_DISABLED, "the world rests behind the credits")
 	await press("Back")
 	check(main.look.stage.render_target_update_mode == SubViewport.UPDATE_ALWAYS, "and is drawn again after them")
+	await press("Privacy")
+	await fits("privacy")
+	var shown := "\n".join(main.hud.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.is_visible_in_tree()).map(func(l: Label) -> String: return l.text))
+	check("doesn't collect" in shown and "Copies in your iCloud" in shown, "the privacy page says what the game does")
+	check("Visits with friends" not in shown, "and nothing about friends while they are off")
+	await press("Back")
+	Friends.switched_on = true
+	check(Privacy.pieces(false).any(func(p: Array) -> bool: return p[0] == "Visits with friends"), "switching friends on brings their words")
+	check(not Privacy.pieces(false).any(func(p: Array) -> bool: return "Homes" in p[0]), "without Homes in Settings, nothing points there")
+	Friends.switched_on = null
 	main.hud.close()
 	(load("res://tests/crab_film.gd") as Script).fill(main, ["garden", "teacup"])
 	for page: String in ["kinds", "mine"]:

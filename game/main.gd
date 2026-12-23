@@ -1370,7 +1370,7 @@ func _label_things() -> void:
 func open_settings() -> void:
 	var testing: bool = ProjectSettings.get_setting("shellbound/test_version", false)
 	hud.open_settings(version_text() + ("\n" + AppleTrouble.found if testing and AppleTrouble.found != "" else ""), {"sound": sound.on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(),
-		"testing": testing, "homes": backup.can()}, _on_settings)
+		"testing": testing, "homes": backup.can(), "privacy": not OS.has_feature("web")}, _on_settings)
 
 
 func open_testing() -> void:
@@ -1404,11 +1404,11 @@ func _on_settings(what: String) -> void:
 			get_tree().change_scene_to_file("res://friends/friends_test.tscn")
 		"homes":
 			backup.open_page()
-		"credits":
+		"credits", "privacy":
 			look.stage.render_target_update_mode = SubViewport.UPDATE_DISABLED  # The page covers the world, so it rests.
 			hud.open_credits(func() -> void:
 				look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-				open_settings())
+				open_settings(), Privacy.pieces(backup.can()) if what == "privacy" else [])
 		"testing":
 			open_testing()
 		"runs":

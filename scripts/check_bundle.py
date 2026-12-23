@@ -2,6 +2,7 @@
 
     python3 scripts/check_bundle.py path/to/Shellbound.app BUILD_NUMBER
 """
+import os
 import plistlib
 import sys
 from pathlib import Path
@@ -28,6 +29,8 @@ checks = {
     "game data loads the link to Apple": all(name in (app / "Shellbound.pck").read_bytes()
                                              for name in (b"extension_list.cfg", b"apple_link.gdextension")),
 }
+if os.environ.get("SHELLBOUND_STORE"):
+    checks["store version is " + os.environ["SHELLBOUND_STORE"]] = info.get("CFBundleShortVersionString") == os.environ["SHELLBOUND_STORE"]
 for name, passed in checks.items():
     print(("ok      " if passed else "::error::FAILED: ") + name)
 print(f"{info.get('CFBundleDisplayName')} {info.get('CFBundleShortVersionString')} ({info.get('CFBundleVersion')}), "
