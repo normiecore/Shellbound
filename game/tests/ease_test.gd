@@ -26,7 +26,7 @@ var path := "user://ease_test_%d.json" % OS.get_process_id()
 
 
 func _initialize() -> void:
-	seed(7)
+	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
 	await process_frame
 	root.size = Vector2i(390, 844)
 	Engine.time_scale = 6.0
@@ -55,6 +55,7 @@ func open(wishes := {}) -> void:
 	phone = Pretend.new()
 	phone.says.merge(wishes, true)
 	main.backup.apple = phone
+	main.gauge.ticks = func() -> int: return Engine.get_process_frames() * 1000000 / 60
 	root.add_child(main)
 	sim = main.sim
 	await until(func() -> bool: return main.mode == main.Mode.HOME, "the home opens")
