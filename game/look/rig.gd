@@ -5,10 +5,6 @@ extends MeshInstance3D
 ## shift and stretch, and it takes the joints that hang from it along. A joint shrunk to nothing hides what is on it.
 ## Set what you like in a frame and call show_pose() once. Nothing is made while moving.
 
-## The part of the glaze's pattern a figure is drawn with: how big its marks are, and from where. Cloth and skin have a patch
-## without clay specks, which would look like holes in them.
-var marks_size := 1.0
-var marks_from := Vector2.ZERO
 var names := {}  ## What each joint is called, to its number.
 var _parent := PackedInt32Array()
 var _hinge := PackedVector3Array()
@@ -65,7 +61,6 @@ func wear(parts: Array) -> void:
 		whole.add(part[0], to, first)
 		for i in range(base, whole.points.size()):
 			var at := whole.points[i]
-			whole.marks[i] = marks_from + Vector2(at.x + at.y * 0.55, at.z + at.y * 0.83) * marks_size  # Where the glaze's marks go, fixed to the unbent shape.
 			var share: float = clampf(words[2].call(at), 0.0, 1.0) if words.size() > 2 else 0.0
 			whole.bones[i * 4 + 1] = second
 			whole.weights[i * 4] = 1.0 - share

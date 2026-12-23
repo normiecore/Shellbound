@@ -106,6 +106,9 @@ func _show_terrace(id: String) -> void:
 		var e := Vector2(x * half.x, z * half.y) * k
 		return e if id == "terrace_1" else Vector2(e.x, minf(e.y, b.size.y * 0.5))  # Not over the garden in front.
 	m.glow = -1.75  # Matt, so the lawn doesn't mirror the sky.
+	m.stuff = "grass"
+	m.ground = top
+	m.stuff_at = func(_u: float, v: float, _p: Vector3) -> String: return "soil" if v > 0.69 else "grass"
 	m.surf(64, 18, func(u: float, v: float) -> Vector3:
 		var e: Vector2 = edge.call(u * TAU)
 		if v < 0.6:
@@ -120,6 +123,9 @@ func _show_terrace(id: String) -> void:
 				return Color("9a6f50").lerp(Color("6a4a3c"), t).lightened(0.06 * sin(p.y * 14.0))
 			return m.vary(grass.lerp(deep, 0.5 + 0.5 * sin(p.x * 2.1 + sin(p.z * 1.4) * 2.0)), 0.015), true)
 	m.glow = 0.0
+	m.stuff = ""
+	m.stuff_at = Callable()
+	m.ground = NAN
 	for i in 110:
 		var a := i / 110.0 * TAU
 		var e: Vector2 = edge.call(a)
@@ -146,6 +152,7 @@ func _show_crust(id: String) -> void:
 	var c := b.get_center()
 	var top: float = TOP[id]
 	var m := MeshKit.new(hash(id) % 50)
+	m.stuff = "crab_shell"
 	m.surf(26, 12, func(u: float, v: float) -> Vector3:
 		var a := u * TAU
 		var r := sin(v * PI * 0.5)
