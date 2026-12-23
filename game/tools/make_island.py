@@ -851,7 +851,7 @@ def triangles(budget):
     return pts, vals, Delaunay(pts).simplices
 
 
-pts, vals, tris = triangles(21500)
+pts, vals, tris = triangles(19000)
 mid = pts[tris].mean(1)
 high = vals[tris].max(1)
 inside_ = at_grid(under.astype("f4"), pts[:, 0], pts[:, 1], 0) > 0.5
