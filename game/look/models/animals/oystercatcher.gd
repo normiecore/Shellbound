@@ -80,8 +80,8 @@ static func tuck(a: Animal, k: float) -> void:
 	a.tilt("leg_r", Vector3(0, 0, -0.22 * k))
 	a.swell("leg_l", Vector3(1.0 - 0.15 * k, 1.0 - 0.80 * k, 1.0 - 0.45 * k))
 	bow(a, -0.10, -0.45, -0.10, 0.30, k)
-	a.slide("neck_1", Vector3(0, -0.022, -0.006) * k)
-	a.slide("neck_2", Vector3(0, -0.016, 0) * k)
+	a.slide("neck_1", Vector3(0, -0.032, -0.010) * k)
+	a.slide("neck_2", Vector3(0, -0.020, -0.004) * k)
 	a.slide("head", Vector3(0, -0.012, -0.012) * k)
 	a.tilt("head", Vector3(0, 2.75 * k, 0))
 
@@ -98,6 +98,7 @@ static func act(a: Animal, what: String, t: float) -> void:
 			var deep := down * smoothstep(0.8, 1.7, u)
 			var work := deep * smoothstep(1.2, 1.6, u) * smoothstep(3.2, 2.9, u)
 			bow(a, 0.72, 0.46, 0.22, 0.14, down)
+			a.slide("body", Vector3(0, -0.036 * deep, 0))
 			a.tilt("body", Vector3(0.09 * deep - 0.09 * down + 0.035 * work * sin(u * 13.0), 0, 0))
 			a.tilt("head", Vector3(0, 0.45 * work * sin(u * 6.5), 0.10 * work * sin(u * 6.5 + 1.0)))
 			var up := smoothstep(3.6, 3.9, u)

@@ -5,7 +5,7 @@ extends RefCounted
 
 const KINDS := [
 	{"id": "brown", "name": "Dark brown", "back": "57453a", "belly": "d3cdc0", "spot": "e3d8bd", "tail": "493a32", "tip": "3d302b", "bill": "565c63", "skin": "2e2a2f"},
-	{"id": "red", "name": "Reddish", "back": "8a5638", "belly": "d0a06c", "spot": "e6c998", "tail": "74452e", "tip": "5f3828", "bill": "50565d", "skin": "2e2a2f"},
+	{"id": "red", "name": "Reddish", "back": "85604a", "belly": "cfab82", "spot": "e6c998", "tail": "70503e", "tip": "5f3828", "bill": "50565d", "skin": "2e2a2f"},
 	{"id": "northern", "name": "Small northern", "back": "8b7a63", "belly": "e2d8c0", "spot": "efe5ca", "tail": "a58a5e", "tip": "8c7350", "bill": "6b7278", "skin": "3d3738", "whole": 0.80},
 	{"id": "white", "name": "White", "back": "fbf6ec", "belly": "f4eee0", "spot": "f4efe4", "tail": "f6f0e4", "tip": "5a473b", "bill": "52585f", "skin": "39343a"},
 ]

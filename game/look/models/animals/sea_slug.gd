@@ -43,6 +43,15 @@ static func _finger(a: Animal, path: Array, wide: float, color: Color, tip: Colo
 		return p + (s * cos(u * TAU) + s.cross(d) * sin(u * TAU)) * r, func(_u: float, v: float, _p: Vector3) -> Color: return color.lerp(tip, smoothstep(dark, dark + 0.3, v)), true)
 
 
+## A loft given from the head back. It is drawn the other way about, so that its top is its top. v is 0 at the head.
+static func _body(a: Animal, path: Array, sizes: Array, color: Callable, nu: int, nv: int, cap := 0.9) -> void:
+	var p := path.duplicate()
+	var s := sizes.duplicate()
+	p.reverse()
+	s.reverse()
+	a.loft(p, s, func(u: float, v: float, at: Vector3) -> Color: return color.call(u, 1.0 - v, at), nu, nv, Vector3.RIGHT, cap)
+
+
 static func build(a: Animal, kind: int) -> void:
 	var k: Dictionary = KINDS[kind]
 	a.kit.glow = PLAIN
@@ -100,6 +109,7 @@ static func _cloaked(a: Animal, k: Dictionary) -> void:
 	var frill: float = k.frill
 	var waves: float = k.waves
 	var dancer: bool = k.id == "dancer"
+	var slim := 0.66 if dancer else 1.0
 	var low := 0.013 if not dancer else 0.012
 	for s: float in [-1.0, 1.0]:
 		var side := "frill_l" if s < 0 else "frill_r"
@@ -108,8 +118,8 @@ static func _cloaked(a: Animal, k: Dictionary) -> void:
 		a.joint(side + "3", Vector3(s * wide * rb * 0.8, low, mid - long * 0.6), "back")
 	# The foot, with its tail out behind.
 	_soft(a)
-	a.loft([Vector3(0, 0.009, mid + long * 0.74), Vector3(0, 0.011, mid + long * 0.4), Vector3(0, 0.011, -0.030), Vector3(0, 0.0075, lerpf(-0.030, k.tail, 0.62)), Vector3(0, 0.004, k.tail)],
-			[Vector3(wide * 0.42, 0.010, 0.008), Vector3(wide * 0.62, 0.014, 0.0105), Vector3(wide * 0.62, 0.014, 0.0105), Vector3(wide * 0.42, 0.008, 0.007), Vector3(0.0025, 0.002, 0.0025)],
+	_body(a, [Vector3(0, 0.0078, mid + long * (0.55 if dancer else 0.74)), Vector3(0, 0.0095, mid + long * 0.4), Vector3(0, 0.0095, -0.030), Vector3(0, 0.0065, lerpf(-0.030, k.tail, 0.62)), Vector3(0, 0.004, k.tail)],
+			[Vector3(wide * 0.42 * slim, 0.003, 0.007), Vector3(wide * 0.62 * slim, 0.004, 0.009), Vector3(wide * 0.62 * slim, 0.004, 0.009), Vector3(wide * 0.42 * slim, 0.004, 0.006), Vector3(0.0025, 0.002, 0.0025)],
 			func(u: float, _v: float, _p: Vector3) -> Color: return foot.lerp(edge, 0.85 * smoothstep(0.55, 0.05, absf(Figure.up_of(u) + 0.45)) if not dancer else 0.0), 12, 12)
 	# The cloak, drawn in rings from the middle of the back out to its edge.
 	var cover := func(way: float, r: float) -> Vector3:
@@ -120,6 +130,7 @@ static func _cloaked(a: Animal, k: Dictionary) -> void:
 		var narrow := 1.0 - 0.16 * smoothstep(0.1, -1.0, o.y * r)  # A little slimmer behind.
 		var y := low + (high - low) * pow(maxf(1.0 - pow(minf(r / rb, 1.0), 2.0), 0.0), 0.80)
 		y += (0.004 * q * q if not dancer else 0.007 * q * q) + frill * wave * pow(q, 1.25) - 0.002 * q
+		y += 0.006 * smoothstep(-0.45, -0.8, o.y * r) * (0.0 if dancer else 1.0)  # Clear of the tail.
 		return Vector3(o.x * wide * out * narrow, maxf(y, 0.0025), mid + o.y * long * out)
 	a._from_here(func(p: Vector3) -> PackedVector2Array:
 		var r := Vector2(p.x / wide, (p.z - mid) / long).length()
@@ -157,7 +168,7 @@ static func _cloaked(a: Animal, k: Dictionary) -> void:
 			_spot(a, cover, i * TAU / 18.0 + 0.1, 0.865, 0.0020, Color("8a4a7a"))
 	a.on("front")
 	for s: float in [-1.0, 1.0]:  # Feelers by the mouth.
-		a.kit.tube([Vector3(s * wide * 0.20, 0.009, mid + long * 0.80), Vector3(s * wide * 0.34, 0.010, mid + long + 0.005)], [0.0042, 0.0016], foot.lerp(edge, 0.3), 6, 3)
+		a.kit.tube([Vector3(s * wide * 0.20, 0.009, mid + long * 0.80), Vector3(s * wide * 0.34, 0.010, mid + long * (0.92 if dancer else 1.0) + 0.005)], [0.0042, 0.0016], foot.lerp(edge, 0.3), 6, 3)
 	var at: Vector3 = cover.call(0.0, 0.62 if not dancer else 0.40)
 	_horns(a, Vector3(wide * (0.27 if not dancer else 0.17), at.y - 0.001, mid + long * (0.52 if not dancer else 0.42)), 0.023 if not dancer else 0.018, 0.0046, skin, Color(k.horn))
 	var back: Vector3 = cover.call(PI, 0.42 if not dancer else 0.30)
@@ -171,7 +182,7 @@ static func _spot(a: Animal, cover: Callable, way: float, r: float, size: float,
 	var two: Vector3 = (cover.call(way, r + 0.03) - at).normalized()
 	var n := two.cross(one).normalized()
 	n *= signf(n.y)
-	a.kit.surf(9 if size > 0.003 else 6, 1, func(u: float, v: float) -> Vector3:
+	a.kit.surf(10 if size > 0.003 else 6, 1, func(u: float, v: float) -> Vector3:
 		return at + (one * cos(u * TAU) + n.cross(one) * sin(u * TAU)) * size * v + n * (0.0013 - 0.0008 * v), color, true, false)
 
 
@@ -182,12 +193,12 @@ static func _plain(a: Animal, k: Dictionary) -> void:
 	var path := [Vector3(0, 0.016, 0.078), Vector3(0, 0.0205, 0.050), Vector3(0, 0.024, 0.012), Vector3(0, 0.0205, -0.030), Vector3(0, 0.011, -0.062), Vector3(0, 0.004, -0.092)]
 	var sizes := [Vector3(0.0165, 0.013, 0.014), Vector3(0.0200, 0.0165, 0.0195), Vector3(0.0225, 0.021, 0.0232), Vector3(0.0185, 0.0170, 0.0197), Vector3(0.0105, 0.0095, 0.0105), Vector3(0.0022, 0.0022, 0.0032)]
 	_soft(a)
-	a.loft(path, sizes, func(u: float, v: float, _p: Vector3) -> Color:
-		return skin.lightened(0.10 * smoothstep(-0.2, -0.8, Figure.up_of(u))).darkened(0.06 * smoothstep(0.4, 1.0, sin(v * 40.0))), 16, 20, Vector3.RIGHT, 0.7)
+	_body(a, path, sizes, func(u: float, v: float, _p: Vector3) -> Color:
+		return skin.lightened(0.10 * smoothstep(-0.2, -0.8, Figure.up_of(u))).darkened(0.06 * smoothstep(0.4, 1.0, sin(v * 40.0))), 16, 20, 0.7)
 	# A foot that spreads a little on the ground.
 	a.sheet(6, 12, func(u: float, v: float) -> Vector3:
 		var w := (u - 0.5) * 2.0
-		return Vector3(w * (0.004 + 0.0205 * pow(sin(PI * clampf(0.10 + v * 0.88, 0.0, 1.0)), 0.7)), 0.0085 - 0.0060 * w * w + 0.0010 * sin(v * 40.0) * absf(w), lerpf(0.076, -0.094, v)), skin.lerp(blue, 0.12))
+		return Vector3(w * (0.004 + 0.0175 * pow(sin(PI * clampf(0.10 + v * 0.88, 0.0, 1.0)), 0.7)), 0.0085 - 0.0060 * w * w + 0.0010 * sin(v * 40.0) * absf(w), lerpf(0.076, -0.094, v)), skin.lerp(blue, 0.12))
 	# Blue marks, no two alike.
 	for each: Array in [[0.060, 0.55, 0.0044, 1.4], [0.058, -0.60, 0.0040, 1.3], [0.042, 0.02, 0.0046, 1.5], [0.030, 1.10, 0.0046, 1.5], [0.034, -1.05, 0.0050, 1.3], [0.016, 0.42, 0.0052, 1.4], [0.012, -0.40, 0.0044, 1.7], [0.002, 1.25, 0.0046, 1.4], [-0.002, -1.20, 0.0050, 1.5],
 			[-0.036, 0.75, 0.0042, 1.5], [-0.040, -0.70, 0.0042, 1.5], [-0.052, 0.0, 0.0036, 1.9], [-0.026, 1.40, 0.0036, 1.4], [-0.024, -1.42, 0.0036, 1.4]]:
@@ -218,13 +229,13 @@ static func _dragon(a: Animal, k: Dictionary) -> void:
 	var silver := Color(k.foot)
 	var y := FLOAT
 	_soft(a)
-	a.loft([Vector3(0, y + 0.001, 0.070), Vector3(0, y + 0.001, 0.052), Vector3(0, y, 0.024), Vector3(0, y, -0.008), Vector3(0, y, -0.042), Vector3(0, y + 0.001, -0.072), Vector3(0.004, y + 0.003, -0.098)],
+	_body(a, [Vector3(0, y + 0.001, 0.070), Vector3(0, y + 0.001, 0.052), Vector3(0, y, 0.024), Vector3(0, y, -0.008), Vector3(0, y, -0.042), Vector3(0, y + 0.001, -0.072), Vector3(0.004, y + 0.003, -0.098)],
 			[Vector2(0.0088, 0.0072), Vector2(0.0118, 0.0095), Vector2(0.0145, 0.0115), Vector2(0.0125, 0.0100), Vector2(0.0082, 0.0066), Vector2(0.0042, 0.0036), Vector2(0.0009, 0.0009)],
 			func(u: float, v: float, _p: Vector3) -> Color:  # A silver band down the middle, dark blue on each side of it.
 				var up := Figure.up_of(u)
 				var c := silver.lerp(dark, smoothstep(0.90, 0.72, up))
 				c = c.lerp(skin, smoothstep(0.50, 0.25, up))
-				return c.lerp(Color("b4c0c8"), smoothstep(-0.2, -0.7, up)).lerp(dark, 0.6 * smoothstep(0.80, 0.95, v)), 16, 20, Vector3.RIGHT, 0.6)
+				return c.lerp(Color("b4c0c8"), smoothstep(-0.2, -0.7, up)).lerp(dark, 0.6 * smoothstep(0.80, 0.95, v)), 16, 15, 0.6)
 	a.on("front")
 	for s: float in [-1.0, 1.0]:
 		_finger(a, [Vector3(s * 0.005, y + 0.002, 0.070), Vector3(s * 0.009, y + 0.003, 0.077), Vector3(s * 0.013, y + 0.003, 0.080)], 0.0026, skin, dark, 0.4)

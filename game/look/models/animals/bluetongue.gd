@@ -6,9 +6,10 @@ const KINDS := [
 	{"id": "eastern", "name": "Eastern", "back": "a49e91", "band": "54443b", "side": "8b7768", "belly": "d6cdb9", "head": "a89f8d", "leg": "8d8578", "hind": "8d8578", "eye": "6e5442"},
 	{"id": "shingleback", "name": "Shingleback", "back": "4b382d", "band": "d5c096", "side": "5a4435", "belly": "cfbf9d", "head": "66544a", "leg": "5a4536", "hind": "4f3c30", "eye": "5e4238"},
 	{"id": "blotched", "name": "Blotched", "back": "2f2b2f", "band": "cdab8c", "side": "2f2b2f", "belly": "a39a8c", "head": "7d7065", "leg": "39343a", "hind": "39343a", "eye": "6e5442"},
-	{"id": "northern", "name": "Northern", "back": "a08a6a", "band": "604838", "side": "c08258", "belly": "e6d6b2", "head": "a8967a", "leg": "e2d3b2", "hind": "8a6646", "eye": "6e4c40"},
+	{"id": "northern", "name": "Northern", "back": "a08a6a", "band": "604838", "side": "b87e5a", "belly": "e6d6b2", "head": "a8967a", "leg": "e2d3b2", "hind": "8a6646", "eye": "6e4c40"},
 ]
 const ABOUT := {"size": 0.42, "speed": 0.22, "stride": 0.13, "gait": "crawl", "hidden": ["tongue"], "reach": 0.25}
+const OFF := Vector3(0.862, 0, 0.232)  ## Where the glaze has no specks. See _clean().
 const LONG := [
 	[0.2020, 0.0265, 0.0010, 0.0008, 0.0008], [0.2000, 0.0265, 0.0090, 0.0062, 0.0058], [0.1930, 0.0275, 0.0165, 0.0110, 0.0092],
 	[0.1780, 0.0295, 0.0235, 0.0160, 0.0125], [0.1560, 0.0320, 0.0305, 0.0195, 0.0160], [0.1350, 0.0330, 0.0315, 0.0200, 0.0185],
@@ -47,11 +48,12 @@ static func build(a: Animal, kind: int) -> void:
 	if not cone:
 		line.append(["tail_3", tail_at[2], 0.018])
 	_along_joints(a, line)
-	_skin(a, shape, STUMPY_ROWS if cone else LONG_ROWS, 12 if cone else 16, func(u: float, _v: float, p: Vector3) -> Color:
-		var up := Figure.up_of(u)
-		return belly.lerp(_mark(k.id, u, p.z, up, back, band, side, head), smoothstep(-0.72, -0.35, up)), 0.12)
-	if cone:
-		_scales(a, shape, k)
+	_clean(a, OFF, func() -> void:
+		_skin(a, shape, STUMPY_ROWS if cone else LONG_ROWS, 12 if cone else 16, func(u: float, _v: float, p: Vector3) -> Color:
+			var up := Figure.up_of(u)
+			return belly.lerp(_mark(k.id, u, p.z, up, back, band, side, head), smoothstep(-0.72, -0.35, up)), 0.12)
+		if cone:
+			_scales(a, shape, k))
 	# Face.
 	a.on("head")
 	m.glow = Figure.FACE
@@ -60,14 +62,14 @@ static func build(a: Animal, kind: int) -> void:
 		m.ball(_on(shape, shape[2][0] + 0.002, 0.5 - s * 0.15), Vector3(0.0017, 0.0015, 0.0019), Figure.DARK, 5, 3)
 		m.ball(_on(shape, 0.126, 0.5 - s * 0.245, -0.0006), Vector3(0.0016, 0.0048, 0.0034), head.darkened(0.62), 6, 4)
 	m.glow = 0.0
-	var eye := _on(shape, 0.1665 if cone else 0.1690, 0.32, -0.0030)
+	var eye := _on(shape, 0.1665 if cone else 0.1690, 0.32, -0.0036)
 	a.eyes(eye, 0.0062, Color(k.eye), Vector3(0.88, 0.28, 0.38), 0.74)
 	# The tongue: broad, flat and very blue.
 	a.joint("tongue", Vector3(0, shape[0][1] - 0.0022, 0.176), "head")
 	m.glow = Figure.FACE
 	var z0 := 0.176
 	m.surf(8, 6, func(u: float, v: float) -> Vector3:
-		var w := 0.0098 * sqrt(maxf(0.0, 1.0 - pow(maxf(0.0, v - 0.55) / 0.45, 2.2))) * lerpf(0.75, 1.0, smoothstep(0.2, 0.6, v))
+		var w := 0.0122 * sqrt(maxf(0.0, 1.0 - pow(maxf(0.0, v - 0.55) / 0.45, 2.2))) * lerpf(0.75, 1.0, smoothstep(0.2, 0.6, v))
 		return Vector3(sin(u * TAU) * w, shape[0][1] - 0.0022 + cos(u * TAU) * 0.0021 * (1.0 if v < 1.0 else 0.0) - 0.016 * maxf(0.0, v - 0.5) * v - 0.0014 * cos(u * TAU * 2.0) * v, z0 + 0.052 * v),
 		func(_u: float, v: float, _p: Vector3) -> Color: return Color("3f5fae").lerp(Color("5b78c4"), v), true)
 	m.glow = 0.0
@@ -78,14 +80,14 @@ static func build(a: Animal, kind: int) -> void:
 		var front := leg[4] == "f"
 		var z := 0.076 if front else -0.062
 		var f := 1.0 if front else -0.45
-		var foot := Vector3(s * 0.057 * wide, 0.0052, z + (0.013 if front else -0.004))
+		var foot := Vector3(s * 0.053 * wide, 0.0052, z + (0.013 if front else -0.004))
 		var toes := []
 		for i in 5:
 			var turn := (i - 2) * 0.42 + (0.35 if front else 0.75)
 			var d := Vector3(s * sin(turn), 0, cos(turn))
 			toes.append([foot + d * 0.0035, foot + d * (0.0165 if i != 2 else 0.019) + Vector3(0, -0.0040, 0), 0.0026, 0.62])
 		_leg(a, leg, "chest" if front else "body",
-				[Vector3(s * 0.026 * wide, 0.027, z), Vector3(s * 0.048 * wide, 0.023, z - 0.006 * f), Vector3(s * 0.055 * wide, 0.011, z + 0.004), foot],
+				[Vector3(s * 0.026 * wide, 0.027, z), Vector3(s * 0.046 * wide, 0.023, z - 0.006 * f), Vector3(s * 0.051 * wide, 0.011, z + 0.004), foot],
 				[0.0125, 0.0100, 0.0070, Vector2(0.0062, 0.0046)], Color(k.leg if front else k.hind), toes, Color("4a4038"))
 
 
@@ -98,11 +100,11 @@ static func _mark(id: String, u: float, z: float, up: float, back: Color, band: 
 			var c := back.lerp(side, 0.55 * smoothstep(0.45, -0.1, up))
 			c = c.lerp(band, 0.92 * smoothstep(0.05, 0.40, sin((z + 0.004 * absf(up)) * TAU / 0.0315 + 0.6) + wob))
 			c = c.lerp(head, on_head)
-			var stripe := smoothstep(0.30, 0.16, absf(up - 0.38)) * smoothstep(0.076, 0.098, z) * smoothstep(0.176, 0.166, z)
+			var stripe := smoothstep(0.52, 0.28, absf(up - 0.38)) * smoothstep(0.076, 0.098, z) * smoothstep(0.176, 0.166, z)
 			return c.lerp(Color("2a2325"), stripe)
 		"blotched":  # Two rows of big blotches that run together over the back, and one more low on each side.
-			var a := z * TAU / 0.036
-			var top := smoothstep(0.25, 0.75, sin(a + (0.7 if u > 0.5 else 0.0)) - 1.5 * absf(up - 0.80) + 0.30)
+			var a := z * TAU / 0.040 + 1.3 * sin(u * TAU)
+			var top := smoothstep(0.25, 0.75, sin(a) - 1.7 * absf(up - 0.70) + 0.25 + 0.25 * sin(z * 53.0 + u * 5.0))
 			var low := smoothstep(0.35, 0.75, sin(a + 2.6) - 2.2 * absf(up - 0.08) + 0.35)
 			var c := back.lerp(band, maxf(top, low * 0.85))
 			return c.lerp(head.darkened(0.12 * smoothstep(0.1, -0.5, up)), on_head)
@@ -234,6 +236,19 @@ static func _lick(a: Animal, s: float, long: float) -> void:
 # width, and how far it reaches up and down from there. --------------------------------------------------------------
 
 
+## Draws with the glaze's marks taken from somewhere else in their pattern, `off` away, where there are no big clay specks to
+## sit on a small animal like a hole.
+static func _clean(a: Animal, off: Vector3, draw: Callable) -> void:
+	var was := a.kit
+	a.kit = MeshKit.new(7)
+	a.kit.glow = was.glow
+	a.kit.xf = Transform3D(Basis.IDENTITY, off)
+	draw.call()
+	var ready := a.kit.mesh()
+	a.kit = was
+	a.add(ready, Transform3D(Basis.IDENTITY, -off))
+
+
 static func _five(shape: Array, z: float) -> Array:
 	var i := 0
 	while i < shape.size() - 2 and z < shape[i + 1][0]:
@@ -265,7 +280,7 @@ static func _skin(a: Animal, shape: Array, each: Array, nu: int, color: Callable
 	var first := a.kit.points.size()
 	a.kit.surf(nu, rows.size() - 1, func(u: float, v: float) -> Vector3: return _on(shape, rows[roundi(v * (rows.size() - 1))], u), color, true)
 	for i in range(first, a.kit.points.size()):
-		a.kit.extras[i].y = Figure.FACE * smoothstep(face_z - 0.02, face_z, a.kit.points[i].z)
+		a.kit.extras[i].y = lerpf(-2.001, Figure.FACE, smoothstep(face_z - 0.02, face_z, a.kit.points[i].z - a.kit.xf.origin.z))  # Between 0 and -2 means other things to the glaze.
 
 
 ## What is drawn next bends softly along these joints, named from the front: [name, z where it begins, and how soft that is].
@@ -284,9 +299,10 @@ static func _along_joints(a: Animal, row: Array) -> void:
 ## A leg that comes out sideways: hip, knee, ankle and the ball of the foot, then toes that end in claws.
 static func _leg(a: Animal, called: String, from: String, path: Array, thick: Array, skin: Variant, toes: Array, claw: Color) -> void:
 	a.joint(called, path[0], from)
-	a.loft(path, thick, skin, 6, 5, Vector3.BACK, 0.8)
-	for toe: Array in toes:  # [root, tip, thickness, where the claw begins]
-		_spike(a, toe[0], toe[1], toe[2], skin if skin is Color else skin.call(0.5, 1.0, path[-1]), claw, toe[3])
+	_clean(a, OFF, func() -> void:
+		a.loft(path, thick, skin, 6, 5, Vector3.BACK, 0.8)
+		for toe: Array in toes:  # [root, tip, thickness, where the claw begins]
+			_spike(a, toe[0], toe[1], toe[2], skin if skin is Color else skin.call(0.5, 1.0, path[-1]), claw, toe[3]))
 
 
 static func _spike(a: Animal, from: Vector3, to: Vector3, thick: float, color: Color, tip: Color, claw := 0.65) -> void:

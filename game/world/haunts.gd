@@ -1,0 +1,90 @@
+class_name Haunts
+extends RefCounted
+## Where animals can be in each place: the seats that are there for them, the water, and what they keep off.
+## A seat is {kind, at, yaw}: what it is, where feet go in the landing's own space (for a pool, the middle of its surface) and
+## which way to face. Kinds: post bough ledge rock pool flowers reeds mud log bower hollow wrack.
+## Places note their own in a constant called SEATS, {place: [[kind, at, yaw], ...]}. Those measured here are for the rest.
+
+const SEATS := {
+	"long_sand": [["rock", Vector3(6.5, 0.85, 3.5), -0.4], ["rock", Vector3(-5.5, 0.64, 2.5), 0.5], ["log", Vector3(-1.5, 0.83, 2.5), 0.2], ["log", Vector3(-2.5, 0.77, 2.5), -0.3]],
+	"river_mouth": [["bough", Vector3(1.5, 1.78, 2.5), 0.9], ["post", Vector3(-2.5, 3.07, 3.5), 0.4]],
+	"green_pool": [["bough", Vector3(2.6, 4.45, -15.6), 0.4], ["bower", Vector3(4.5, 0.95, -4.5), -0.6]],
+}
+const POOL := "green_pool"
+const FAR_ROWS := 3  ## Rows of open sea past the edge of the grid that swimmers may use.
+const FLOWERS := {"moonflower": 0.75, "banksia": 0.95, "pigface": 0.30, "finger_lime": 0.80, "passionfruit": 0.9, "flax_lily": 0.7, "ginger": 0.9}
+
+
+static func seat(kind: String, at: Vector3, yaw := 0.0) -> Dictionary:
+	return {"kind": kind, "at": at, "yaw": yaw}
+
+
+static func of(beach: Shore) -> Array:
+	var out := []
+	var lists := [SEATS]
+	for other: GDScript in [Shore, Headland, Cove]:
+		var there := other.get_script_constant_map()
+		if there.has("SEATS"):
+			lists.append(there.SEATS)
+	for i in range(lists.size() - 1, -1, -1):
+		for s: Array in lists[i].get(beach.place, []):
+			# The place's own come first. One measured here for the same spot is left out.
+			if out.all(func(o: Dictionary) -> bool: return (o.at as Vector3).distance_to(s[1]) > 0.5):
+				out.append(seat(s[0], s[1], s[2] if s.size() > 2 else 0.0))
+	return out
+
+
+## Water tiles of this part, to how far from dry land each is, and the height of its surface.
+static func water(beach: Shore) -> Array:
+	var origin: Vector2i = Shore.ORIGIN.get(beach.place, Vector2i.ZERO)
+	var wet := {}
+	var rows := Shore.SIZE + (0 if Shore.OUTER.has(beach.place) else FAR_ROWS)
+	for y in rows:
+		for x in Shore.SIZE:
+			var t := Vector2i(x, y) + origin
+			if Shore.tile_height(beach.place, t) < 0.0 and not beach._blocked.has(t):
+				wet[t] = 0
+	var edge := wet.keys().filter(func(t: Vector2i) -> bool:
+		return Critters.AROUND.any(func(d: Vector2i) -> bool: return Shore.tile_height(beach.place, t + d) > 0.0))
+	var step := 1
+	while not edge.is_empty() and step < 9:
+		var next := {}
+		for t: Vector2i in edge:
+			wet[t] = step
+		for t: Vector2i in edge:
+			for d in Critters.AROUND:
+				if wet.get(t + d, -1) == 0:
+					next[t + d] = true
+		edge = next.keys()
+		step += 1
+	for t: Vector2i in wet.keys():
+		if wet[t] == 0:
+			wet.erase(t)
+	return [wet, Shore.POOL_AT if beach.place == POOL else 0.0]
+
+
+## Tiles that belong to something else: things to pick up, people and what they stand beside, and shells with somebody in.
+static func keep_off(beach: Shore, game: Node) -> Dictionary:
+	var out := {}
+	var spots: Dictionary = Shore.SPOTS[beach.place]
+	var origin: Vector2i = Shore.ORIGIN.get(beach.place, Vector2i.ZERO)
+	for what: String in spots:
+		if what == "pickups":
+			for p: Array in spots.pickups:
+				out[Vector2i(p[0], p[1]) + origin] = true
+		else:
+			for d: Vector2i in [Vector2i.ZERO] + Critters.AROUND:
+				out[beach.spot(what) + d] = true
+	for t: Vector2i in game.crabs.lying_at():
+		for d: Vector2i in [Vector2i.ZERO] + Critters.AROUND:
+			out[t + d] = true
+	return out
+
+
+## Seats in the garden: flowers in bloom, things to perch on, warm stones and lamps.
+static func home_seats(home: Home, sim: Sim) -> Array:
+	var out := []
+	for plant: Dictionary in sim.state.home.plants:
+		if int(plant.stage) >= 2 and FLOWERS.has(plant.id) and home.things.has(int(plant.uid)):
+			out.append(seat("flowers", home.things[int(plant.uid)].position + Vector3(0, FLOWERS[plant.id], 0), randf() * TAU))
+	return out

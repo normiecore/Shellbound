@@ -42,6 +42,7 @@ var backup := Backup.new(self)
 var postcards := Postcards.new(self)
 var gauge := Gauge.new(self)
 var tides := Tideline.new(self)
+var wildlife := AnimalPlay.new(self)
 var together := Together.new(self)
 
 var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
@@ -96,7 +97,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill, crabs, stories, backup, postcards, gauge, tides, together]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill, crabs, stories, backup, postcards, gauge, tides, wildlife, together]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	_connect_page()
@@ -133,6 +134,7 @@ func _build() -> void:
 	crabs.build()
 	stories.build()
 	tides.build()
+	wildlife.build()
 	together.build()
 	await get_tree().process_frame
 
@@ -167,6 +169,7 @@ func _start() -> void:
 	nipper.begin()
 	stories.begin()
 	tides.begin()
+	wildlife.begin()
 	if sim.seen("water") and not sim.seen("nipper"):
 		_meet_nipper()
 	cover.lift()
@@ -378,6 +381,7 @@ func _process(dt: float) -> void:
 	crabs.step(dt)
 	stories.step(dt)
 	tides.step(dt)
+	wildlife.step(dt)
 	nipper.step(dt)
 	postcards.step(dt)
 	var hour := shown_hour(dt)
@@ -493,6 +497,7 @@ func _come_back(now: float) -> void:
 	_start_close(changed)
 	stories.begin()
 	tides.begin()
+	wildlife.begin()
 	var pose := crab_pose()
 	crab.jump_to(pose[0], pose[1])
 	set_mode(Mode.HOME)
@@ -918,6 +923,8 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	var on_me := screen_gap(person.global_position + Vector3(0, 0.9, 0), at)
 	if person.action == "" and on_me < 24.0 and on_me < hands.gap_to_thing:
 		view.recentre()
+		return
+	if wildlife.tap_home(at, minf(REACH * 0.75, hands.gap_to_thing - 12.0)):
 		return
 	# Moths sleep on the lantern and frogs sit in the bowl, and it is mostly the lantern or the bowl that is wanted.
 	for id: String in home.animals:

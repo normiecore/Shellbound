@@ -3,14 +3,14 @@ extends RefCounted
 ## a thick tail that ends in white. "swim" is in the water, whose surface is y = 0; the rest are on land.
 
 const KINDS := [
-	{"id": "brown", "name": "Dark brown, golden belly", "back": "5d4738", "belly": "cfab70", "face": "664e3d", "muzzle": "7a6250", "tail": "3b2f2b", "white": 0.74},
+	{"id": "brown", "name": "Dark brown, golden belly", "back": "5d4738", "belly": "dcbd88", "face": "664e3d", "muzzle": "7a6250", "tail": "3b2f2b", "white": 0.74},
 	{"id": "grey", "name": "Grey-black, pale belly", "back": "5b5958", "belly": "e6dcc8", "face": "676463", "muzzle": "7f7a76", "tail": "2f2d33", "white": 0.78},
-	{"id": "sandy", "name": "Sandy, orange belly", "back": "a88a62", "belly": "d2955f", "face": "b0936c", "muzzle": "bda27e", "tail": "6a5340", "white": 0.80},
-	{"id": "longtip", "name": "Black, long white tail", "back": "332f34", "belly": "b5764a", "face": "3b363a", "muzzle": "4c4447", "tail": "28252a", "white": 0.46},
+	{"id": "sandy", "name": "Sandy, orange belly", "back": "a89373", "belly": "cfa07a", "face": "b09a7b", "muzzle": "bda27e", "tail": "6a5340", "white": 0.80},
+	{"id": "longtip", "name": "Black, long white tail", "back": "332f34", "belly": "b08462", "face": "3b363a", "muzzle": "4c4447", "tail": "28252a", "white": 0.46},
 ]
 const ABOUT := {"size": 0.62, "speed": 0.60, "stride": 0.24, "gait": "walk", "reach": 0.4, "hidden": ["mussel"]}
 const SKIN := Color("8d7468")
-const SHELL := Color("3f4655")
+const SHELL := Color("56627a")
 
 
 static func build(a: Animal, kind: int) -> void:
@@ -116,10 +116,10 @@ static func act(a: Animal, what: String, t: float) -> void:
 			var pry := Animal.during(s, 0.3, 3.4, 0.3)
 			var eat := Animal.during(s, 3.2, 5.9, 0.4)
 			_sit(a, 1.0)
-			a.tilt("head", Vector3(0.02 * pry + 0.16 * eat + 0.05 * eat * sin(t * 19.0), 0.16 * pry * sin(t * 2.4), 0.14 * pry * sin(t * 2.4)))
+			a.tilt("head", Vector3(-0.08 * pry + 0.16 * eat + 0.05 * eat * sin(t * 19.0), 0.16 * pry * sin(t * 2.4), 0.14 * pry * sin(t * 2.4)))
 			for i in 2:
-				a.tilt("leg_fl" if i == 0 else "leg_fr", Vector3(-0.10 * eat + 0.06 * pry * sin(t * 11.0 + i * PI), 0, 0))
-			a.slide("mussel", Vector3(0, -0.004, 0.006) * eat)
+				a.tilt("leg_fl" if i == 0 else "leg_fr", Vector3(0.27 - 0.33 * eat + 0.06 * pry * sin(t * 11.0 + i * PI), 0, 0))
+			a.slide("mussel", Vector3(0, 0.003, -0.022).lerp(Vector3(0, -0.002, 0.004), eat))
 			a.tilt("mussel", Vector3(0.20 * sin(t * 2.4), 0, 0.30 * sin(t * 5.5)) * pry)
 			a.show_part("mussel")
 		"gentle":  # Sits up facing you and washes its whiskers with both hands.

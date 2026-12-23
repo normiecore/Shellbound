@@ -454,6 +454,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 				elif game.shore:
 					game.stories.talk(who))
 			return
+	if game.wildlife.tap_ashore(at):
+		return
 	for area: Shore in shore.parts():
 		for id: String in area.animals:
 			if game.screen_gap(area.animal_middle(id), at) < game.REACH * 1.2:

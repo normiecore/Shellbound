@@ -7,7 +7,7 @@ const KINDS := [
 	{"id": "young", "name": "Young wagtail", "back": "514a47", "head": "45403f", "throat": "4a4442", "breast": "4a4442", "belly": "ebe2d1", "brow": "c9b08e", "wing": "574c44", "edge": "a88a6c", "tail": "3b3636", "tip": "3b3636"},
 	{"id": "rufous", "name": "Rufous fantail", "back": "8b7462", "head": "857060", "throat": "f2ecdf", "breast": "f0e8da", "belly": "dfc4a0", "brow": "aa6440", "wing": "6f5d50", "edge": "9a7a60", "rump": "a8623e", "tail": "4a413f", "root": "a8623e", "tip": "f0e8da", "scales": "2c272b", "small": true},
 ]
-const ABOUT := {"size": 0.21, "speed": 1.0, "gait": "skip", "stride": 0.12, "leap": 0.028, "tucks": true, "perch": true, "hidden": ["fly"], "reach": 0.3,
+const ABOUT := {"size": 0.22, "speed": 1.0, "gait": "skip", "stride": 0.12, "leap": 0.028, "tucks": true, "perch": true, "hidden": ["fly"], "reach": 0.3,
 		"flap": {"rate": 6.0, "high": 0.8, "low": 0.55, "glide": 0.25, "rhythm": 0.7}}
 
 const SMOOTH := -2.56  ## Kit glow for feathers: it keeps the glaze's clay specks off so small a bird.
@@ -59,16 +59,16 @@ static func build(a: Animal, kind: int) -> void:
 	a.joint("brow", Vector3(0, 0.127, 0.050), "head")
 	for s: float in [-1.0, 1.0]:
 		var thin := 0.0030 if small else 0.0025
-		a.loft([Vector3(s * 0.0100, 0.1258, 0.0625), Vector3(s * 0.0150, 0.1312, 0.0520), Vector3(s * 0.0200, 0.1290, 0.0370)], [Vector2(0.0018, thin * 0.6), Vector2(0.0024, thin), Vector2(0.0018, thin * 0.6)], c.brow, 6, 6)
+		a.loft([Vector3(s * 0.0100, 0.1258, 0.0625), Vector3(s * 0.0150, 0.1312, 0.0520), Vector3(s * 0.0190, 0.1290, 0.0370)], [Vector2(0.0018, thin * 0.6), Vector2(0.0024, thin), Vector2(0.0018, thin * 0.6)], c.brow, 6, 6)
 		if k.id == "willie" or k.id == "young":  # A thin white moustache.
 			a.loft([Vector3(s * 0.0098, 0.1155, 0.0600), Vector3(s * 0.0165, 0.1115, 0.0500)], [Vector2(0.0014, 0.0016), Vector2(0.0014, 0.0009)], c.brow, 5, 2)
 		elif k.id == "grey":  # And a short white mark behind the eye.
 			a.loft([Vector3(s * 0.0205, 0.1205, 0.0410), Vector3(s * 0.0222, 0.1160, 0.0330)], [Vector2(0.0014, 0.0022), Vector2(0.0014, 0.0014)], c.brow, 5, 2)
 	a.on("head")
 	m.glow = SMOOTH
-	a.eyes(Vector3(0.0163, 0.1230, 0.0500), 0.0060 if small else 0.0056, Color("4a3228"), Vector3(0.84, 0.12, 0.50), 0.70)
+	a.eyes(Vector3(0.0163, 0.1230, 0.0500), 0.0060 if small else 0.0056, Color("33262a"), Vector3(0.84, 0.12, 0.50), 0.70)
 	# What it catches.
-	a.joint("fly", Vector3(0, 0.150, 0.110), "all")
+	a.joint("fly", Vector3(0, 0.120, 0.055), "all")
 	m.ball(Vector3(0, 0.150, 0.110), Vector3(0.0026, 0.0024, 0.0042), Color("3a3336"), 6, 4)
 	for s: float in [-1.0, 1.0]:
 		a.sheet(2, 2, func(u: float, v: float) -> Vector3: return Vector3(s * (0.001 + 0.0075 * v), 0.1520 + 0.0025 * v, 0.1090 + (u - 0.5) * 0.0055 * (0.4 + v) - 0.002 * v), Color("cfd4d2"))
@@ -76,25 +76,25 @@ static func build(a: Animal, kind: int) -> void:
 		var feathers := func(along: float, across: float) -> Color:
 			var w: Color = c.back.lerp(c.wing, smoothstep(0.25, 0.50, along))
 			w = w.darkened(0.20 * smoothstep(0.7, 1.0, along))
-			var bar := (smoothstep(0.08, 0.04, absf(along - 0.43)) + smoothstep(0.08, 0.04, absf(along - 0.643))) * (0.0 if k.id == "willie" or k.id == "rufous" else 0.8)
+			var bar := (smoothstep(0.08, 0.04, absf(along - 0.43)) + smoothstep(0.08, 0.04, absf(along - 0.643))) * (0.0 if k.id == "willie" or k.id == "rufous" else (0.8 if small else 0.5))
 			return w.lerp(c.edge, clampf(maxf(bar * smoothstep(0.55, 0.35, across), smoothstep(0.13, 0.04, across) * smoothstep(0.5, 0.7, along)), 0.0, 1.0))
 		Plumage.folded(a, s, [Vector3(0.0210, 0.0950, 0.022), Vector3(0.0265, 0.0790, -0.006), Vector3(0.0200, 0.0660, -0.036), Vector3(0.0110, 0.0595, -0.066)],
 				[Vector2(0.0050, 0.0080), Vector2(0.0058, 0.0165), Vector2(0.0050, 0.0105), Vector2(0.0020, 0.0028)],
-				func(u: float, v: float, _p: Vector3) -> Color: return feathers.call(v, u), 7, 8)
+				func(u: float, v: float, _p: Vector3) -> Color: return feathers.call(v, u), 7, 7)
 		Plumage.spread(a, s, Vector3(0.018, 0.088, 0.008), 0.110, 0.056, func(along: float, across: float, _p: Vector3) -> Color:
 			return feathers.call(maxf(along * 0.9, across * 0.75), 1.0 - across), 0.35, 0.18, 0, 9, 4)
-		Plumage.leg(a, s, Vector3(0.0125, 0.052, -0.004), Vector3(0.0145, 0, 0.004), 0.0024, 0.015, Color("332d30"), 0.0088, c.belly)
+		Plumage.leg(a, s, Vector3(0.0125, 0.058, -0.006), Vector3(0.0145, 0, 0.004), 0.0024, 0.015, Color("332d30"), 0.0088, c.belly)
 	# The tail: half open as it rests. Drawn a little deep, so that it still fans when it is swept wide by its joint.
 	m.glow = SMOOTH
 	a.joint("tail", Vector3(0, 0.074, -0.052), "body")
 	var root := Vector3(0, 0.0735, -0.044)
-	var long := 0.108 if small else 0.104
-	a.sheet(FEATHERS * 2, 6, func(u: float, v: float) -> Vector3:
+	var long := 0.094 if small else 0.092
+	a.sheet(FEATHERS * 2, 5, func(u: float, v: float) -> Vector3:
 		var x := u * 2.0 - 1.0
 		var turned := x * 0.36
 		var ridge := absf(sin(u * FEATHERS * PI))
 		var r := long * v * (1.0 - 0.10 * x * x - 0.035 * (1.0 - ridge) * v)
-		return root + Vector3(sin(turned) * r + x * 0.006, 0.20 * r + 0.0018 * ridge * v - 0.004 * x * x * v, -cos(turned) * r), func(u: float, v: float, _p: Vector3) -> Color:
+		return root + Vector3(sin(turned) * r + x * 0.006, 0.36 * r + 0.0018 * ridge * v - 0.004 * x * x * v, -cos(turned) * r), func(u: float, v: float, _p: Vector3) -> Color:
 			var x := absf(u * 2.0 - 1.0)
 			var gap := 0.22 * smoothstep(0.6, 0.0, absf(sin(u * FEATHERS * PI)))
 			var t: Color = c.tail.darkened(gap)

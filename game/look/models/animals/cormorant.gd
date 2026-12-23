@@ -115,7 +115,7 @@ static func build(a: Animal, kind: int) -> void:
 				return coat.lerp(edge, 0.9 * silver.call(along, across) * smoothstep(0.62, 0.5, across))
 			var c := wing.lerp(edge, smoothstep(0.0, 0.8, sin(across * 24.0 + absf(sin(along * 30.0)) * 1.6)))
 			return c.lerp(coat, maxf(smoothstep(0.45, 0.58, across), smoothstep(0.55, 0.68, along))).lightened(0.05 * smoothstep(0.5, 1.0, sin(along * 75.0)) * smoothstep(0.5, 0.7, across)),
-			0.38, 0.16, 0, 11, 4)
+			0.60, 0.16, 0, 12, 4)
 		Plumage.leg(a, s, Vector3(0.040, 0.100, -0.030), Vector3(0.046, 0, 0.004), 0.0105, 0.066, Color(k.legs), 0.0, null, true)
 		var thigh := belly if little else coat
 		a.loft([Vector3(0.038 * s, 0.150, -0.034), Vector3(0.042 * s, 0.108, -0.034), Vector3(0.0415 * s, 0.066, -0.032)], [Vector2(0.030, 0.034), Vector2(0.027, 0.030), Vector2(0.0125, 0.013)], thigh, 7, 3)
