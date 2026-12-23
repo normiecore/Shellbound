@@ -138,9 +138,9 @@ static func _bubble(m: MeshKit) -> void:
 	m.surf(24, 5, func(u: float, v: float) -> Vector3:
 		var a := u * TAU
 		var b := v * TAU
-		return Vector3(cos(a) * (0.108 + cos(b) * 0.0085), sin(a) * (0.108 + cos(b) * 0.0085), sin(b) * 0.0085),
+		return Vector3(cos(a) * (0.108 + cos(b) * 0.011), sin(a) * (0.108 + cos(b) * 0.011), sin(b) * 0.011),
 		func(u: float, _v: float, _p: Vector3) -> Color:
-			return Color("7fc9d8").lerp(Color("f39ac0"), 0.5 + 0.5 * sin(u * TAU + 0.6)).lerp(Color("ffe9a8"), 0.55 * maxf(0.0, sin(u * TAU * 2.0 + 1.0))), true)
+			return Color("4fb9d6").lerp(Color("f071ab"), 0.5 + 0.5 * sin(u * TAU + 0.6)).lerp(Color("ffe9a8"), 0.55 * maxf(0.0, sin(u * TAU * 2.0 + 1.0))), true)
 	var shine := []
 	for i in 6:
 		var a := 1.75 + i * 0.17
@@ -364,7 +364,7 @@ static func _weathervane__vane(m: MeshKit) -> void:
 		m.xf = Transform3D()
 		m.ball(Vector3(s * 0.134, y + 0.030, 0.225), Vector3(0.018, 0.024, 0.024), Color("22303a"), 6, 5)
 	for s: float in [-1.0, 1.0]:
-		m.tube([Vector3(0, y + 0.16, 0.12), Vector3(0, y + 0.27, 0.12 + s * 0.02), Vector3(0, y + 0.30, 0.12 + s * 0.09), Vector3(0, y + 0.25, 0.12 + s * 0.13)], [0.016, 0.018, 0.020, 0.012], HomeKit.CREAM, 5, 6)
+		m.tube([Vector3(0, y + 0.16, 0.12), Vector3(0, y + 0.27, 0.12 + s * 0.02), Vector3(0, y + 0.30, 0.12 + s * 0.09), Vector3(0, y + 0.25, 0.12 + s * 0.13)], [0.016, 0.018, 0.020, 0.012], HomeKit.CREAM, 5, 4)
 
 
 # --- Marimba ----------------------------------------------------------------------------------------------------------

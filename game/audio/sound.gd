@@ -79,6 +79,12 @@ func shimmer(seconds: float) -> void:
 	_score.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 
 
+## Something in the garden is playing, so the music of the place waits.
+func make_room(seconds: float) -> void:
+	_score.clear()
+	_next_tune = maxf(_next_tune, _time + seconds + 6.0)
+
+
 func _process(dt: float) -> void:
 	_time += dt
 	for file: String in LOOPS:

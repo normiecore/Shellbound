@@ -24,7 +24,7 @@
 {"id": "marimba", "name": "Marimba", "cost": {"driftwood": 4}, "tags": [], "size": [2, 1], "day": 25, "after": [{"been": "sounding_caves"}],
  "about": "Eight bars over eight gourds. There isn't a wrong note on it.",
  "idea": "The stones in the Sounding Caves each have a note. So does driftwood, if you ask it firmly.",
- "try": {"goal": "Play the marimba", "say": "Touch the bars one at a time, or run a finger right along them. I'll sway.", "stuck": "Touch a coloured bar on the marimba. Any of them. They all get along."}},
+ "try": {"goal": "Play the marimba", "say": "Touch the bars one at a time, or run a finger right along them. I'll listen from in here.", "stuck": "Touch a coloured bar on the marimba. Any of them. They all get along."}},
 {"id": "wind_harp", "name": "Wind harp", "cost": {"driftwood": 3, "fibre": 2}, "tags": [], "day": 28, "after": [{"been": "grass_shoulder"}],
  "about": "Seven strings and a hollow gourd. It hums what the wind was thinking.",
  "idea": "The fence at Grass Shoulder hums when it blows. With better string it might know a tune."},
