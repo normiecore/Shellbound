@@ -803,7 +803,7 @@ func put_away(item: Dictionary, from: Dictionary = state.home) -> void:
 	if item.has("stage"):
 		return
 	if Sites.is_site(item.id):
-		Sites.give_back(self, item)
+		Sites.give_back(self, item, from)
 		return
 	if item.id == Bond.SHELL:
 		Bond.take(self, item)

@@ -576,7 +576,7 @@ func nothing_lost() -> void:
 	var id := "%s %d" % [s.save_id, main.homes]  # An older copy opened from Settings has less, and should.
 	if _most.get("id") != id:
 		_most = {"id": id}
-	var have: Array = (s.home.items + s.bag.stored_items).map(func(i: Dictionary) -> String: return i.id).filter(func(id: String) -> bool: return not id.begins_with("shell_") and id != Bond.SHELL)  # A small crab moves into those, and a present is opened.
+	var have: Array = (s.home.items + s.bag.stored_items).map(func(i: Dictionary) -> String: return i.id).filter(func(id: String) -> bool: return not id.begins_with("shell_") and id != Bond.SHELL and not Sites.is_site(id))  # A small crab moves into those, a present is opened, and something only begun comes back as what went into it.
 	var now := {"things": have.size(), "plants": s.home.plants.size() + s.bag.get("potted", []).size(), "secrets": s.secrets.size(), "choices": s.choices.size(), "terraces": s.home.terraces.size(),
 		"small crabs": sim.crabs.data.mine.size(), "recipes": s.kitchen.recipes_utc.size(), "tides": s.tides.seen_utc.size(), "wonders": s.wonders.size(), "animals": s.creatures.size(),
 		"keepsakes": s.bag.keepsakes.size() + s.home.items.reduce(func(n: int, i: Dictionary) -> int: return n + (Shelf.shows(i).size() if i.id == "keepsake_shelf" else int(i.get("holds") != null and i.holds.kind == "keepsake")), 0)
