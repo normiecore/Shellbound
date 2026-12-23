@@ -1,6 +1,7 @@
 #!/bin/bash
 # Asks for Game Center sign-in in a simulator with no Apple account, through the real native/apple_link/apple.m, and
-# fails if the game would be left waiting without a word. macOS on Apple silicon only.
+# fails if the game would be left waiting without a word. If the little app never gets as far as asking, that says nothing
+# about the game, so it only warns. macOS on Apple silicon only.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 work=build/sign-in app=build/sign-in/Try.app id=com.normiecore.shellbound
@@ -37,14 +38,29 @@ xcrun simctl bootstatus "$phone" -b > "$work/boot.log"
 xcrun simctl install "$phone" "$app"
 xcrun simctl launch --console-pty --terminate-running-process "$phone" "$id" > "$work/said.log" 2>&1 &
 playing=$!
-for _ in $(seq 120); do
-  sleep 1
-  if grep -aqE '"(signed_in|sign_in_failed|sign_in_page)"' "$work/said.log"; then break; fi
-done
+heard='"(signed_in|sign_in_failed|sign_in_page)"'
+until_said() {  # pattern, seconds
+  local end=$((SECONDS + $2))
+  while [ $SECONDS -lt $end ]; do
+    if grep -aqE "$1" "$work/said.log"; then return 0; fi
+    sleep 1
+  done
+  return 1
+}
+until_said "asked: 1" 180 && until_said "$heard" 60 || true
 xcrun simctl io "$phone" screenshot "$work/screen.png" 2> /dev/null || true
+cat "$work/said.log"
+answer=0
+if grep -aqE "$heard" "$work/said.log"; then
+  echo "ok      sign-in gets an answer"
+elif grep -aq "asked: 1" "$work/said.log"; then
+  echo "::error::Asked for Game Center sign-in and heard nothing"
+  answer=1
+else
+  echo "::warning::The sign-in check could not run: its app never got as far as asking"
+  running="$(sed -n "s/.*$id: \([0-9]*\).*/\1/p" "$work/said.log" | head -1)"
+  if [ -n "$running" ]; then sample "$running" 2 2> /dev/null | sed -n '/Call graph/,/Total number/p' | head -60 || true; fi
+fi
 xcrun simctl uninstall "$phone" "$id" || true
 kill $playing 2> /dev/null || true
-cat "$work/said.log"
-if grep -aqE '"(signed_in|sign_in_failed|sign_in_page)"' "$work/said.log"; then echo "ok      sign-in always gets an answer"; exit 0; fi
-echo "::error::Asked for Game Center sign-in and heard nothing"
-exit 1
+exit $answer

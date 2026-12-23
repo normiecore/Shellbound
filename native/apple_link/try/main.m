@@ -10,6 +10,7 @@
 	self.window = [[UIWindow alloc] initWithWindowScene:(UIWindowScene *)scene];
 	self.window.rootViewController = [UIViewController new];
 	[self.window makeKeyAndVisible];
+	printf("asking\n");
 	printf("asked: %d\n", link_ask("start", "{}"));
 	NSDate *from = NSDate.date;
 	[NSTimer scheduledTimerWithTimeInterval:0.1 repeats:YES block:^(NSTimer *timer) {
@@ -18,7 +19,6 @@
 			printf("after %.1f s: %s\n", -from.timeIntervalSinceNow, next);
 			free(next);
 		}
-		fflush(stdout);
 	}];
 }
 @end
@@ -34,6 +34,8 @@
 @end
 
 int main(int count, char **words) {
+	setvbuf(stdout, NULL, _IONBF, 0);
+	printf("started\n");
 	@autoreleasepool {
 		return UIApplicationMain(count, words, nil, NSStringFromClass(Try.class));
 	}
