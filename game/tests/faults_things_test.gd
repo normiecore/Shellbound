@@ -151,3 +151,18 @@ func case_a_coat_is_not_hung_on_a_line_that_was_put_away() -> void:
 	await wait(1.0)
 	for garment: Dictionary in sim.state.wardrobe.items:
 		check(garment.at == "worn", "the %s is still worn, and not on a line in the satchel" % garment.id)
+
+
+## A long thing turned where somebody stood beside it went straight through them, and they stayed there.
+func case_nobody_is_left_standing_inside_a_thing_that_was_turned() -> void:
+	await calm([["washing_line", 1, 2]])
+	var line := thing("washing_line")
+	touch(await lift("washing_line"), false)
+	await wait(0.6)
+	var beside := Sim.tile_of(line) + Vector2i(0, 1)
+	main.walker.go([beside] as Array[Vector2i], false)
+	await until(func() -> bool: return main.walker.tile == beside and not main.walker.is_walking(), "they stand beside it", 5.0)
+	await tap_at(await spot(int(line.uid)))
+	await wait(1.5)
+	check(int(line.turn) == 1, "the line has turned")
+	check(main.open_at_home(main.walker.tile), "nobody stands in the line")

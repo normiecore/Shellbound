@@ -359,11 +359,16 @@ func let_go() -> void:
 	game.home.refresh()
 	var fresh: bool = job.get("fresh", false)
 	_drop(thing, from, _plant_uid(job), fresh, job.how == "seed")
-	if not game.open_at_home(game.walker.tile):
-		game.chores.step_aside(game.free_tile_near(game.walker.tile))
+	_make_room()
 	if not job.plant and not fresh and not sim.seen("turned_one"):
 		sim.mark_seen("turned_one")
 		game.hud.say(game.words.hints.turn_it, 3.5)
+
+
+## Whoever stands where a thing has just come to be steps off it.
+func _make_room() -> void:
+	if not game.open_at_home(game.walker.tile):
+		game.chores.step_aside(game.free_tile_near(game.walker.tile))
 
 
 func _plant_uid(job: Dictionary) -> int:
@@ -562,6 +567,7 @@ func turn(thing: Dictionary) -> void:
 			node.scale = Vector3.ONE
 			_warm_for = WARM
 			thud(thing.id, 0.6)
+			_make_room()
 			return
 	game.home.pop(uid, 0.05)
 
