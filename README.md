@@ -5,13 +5,17 @@ A relaxed mobile game about making a home on the back of a giant hermit crab. Bu
 - `game/` is the Godot 4.8 project. The rules are in `core/`,
   what the player does by touch in `play/`, the picture in `look/` and `world/`, and words and the satchel in `ui/`.
   Each can change without the others.
-- Tests: `godot --headless --path game -s res://tests/rules_test.gd`, and `play_test.gd`, which plays seven
-  evenings by touch. `stories_test.gd` goes through every find, choice and person at the headland, the caves and the
-  cove. `crabs_test.gd` checks the odds of meeting small crabs, and `crab_play_test.gd` plays with them in
-  an older home. `together_test.gd` plays a visit between three
-  pretend phones on a slow line (friends are switched off for players in `project.godot`, `shellbound/friends`). After changing a model, a pose or a beach, run `fit.gd`, which finds anything that goes through
-  something else. `tests/shot.gd` takes pictures of any place at any time of day, and
-  `tests/film.gd` films one moment as a strip of frames.
+- Tests: `scripts/test.py` plays them all side by side in about a minute, `scripts/test.py play tide` only those with
+  these words in their names, `scripts/test.py --failed` what failed last time. Frames, clock and chance are the same each
+  time, so a failure comes from the change and can be seen again. Any new `game/tests/*_test.gd` is found by itself, here
+  and on GitHub. Before believing that something works for everyone, `scripts/test.py --soak 4` plays the touch tests with
+  other luck at other times of day.
+- `play_test.gd` plays seven evenings by touch. `stories_test.gd` goes through every find, choice and person at the
+  headland, the caves and the cove. `crabs_test.gd` checks the odds of meeting small crabs, and `crab_play_test.gd` plays
+  with them in an older home. `together_test.gd` plays a visit between three pretend phones on a slow line (friends are
+  switched off for players in `project.godot`, `shellbound/friends`). `fit.gd` finds anything that goes through something
+  else: run it after changing a model, a pose or a beach. `tests/shot.gd` takes pictures of any place at any time of day,
+  and `tests/film.gd` films one moment as a strip of frames.
 - `play/gauge.gd` counts frames, stutters and the phone's heat by place. Testers read and send it from Settings > For
   testing. `tests/perf.gd` counts what a place costs to draw, with `who` to list what the cost is made of.
 - Words are sized with `Paper.pt(size)`, so they grow with the text setting. Move the camera with `view.swing` or
@@ -21,6 +25,10 @@ A relaxed mobile game about making a home on the back of a giant hermit crab. Bu
   back (so no day can be missed), and `play/tides.gd` shows it. `tide_test.gd` meets each of them by touch.
   `month_test.gd` plays two months of five-minute visits by the real rules and fails if new things run short, with
   `DAYS=1` to list what each visit met. Run it after changing what there is to find or how often.
+- What a home has done is asked for in one small language, listed at the top of `core/deeds.gd`: `{"been": "washing_cove"}`,
+  `{"cooked": 10}`. It reads what is already saved, so older homes get credit too. Anything in `content.json` or
+  `clothes.json` that should be learnt later says so with `"after": [...]` in that language, and `core/patterns.gd` does
+  the rest. Never give an `after` to something that could already be made. `deeds_test.gd` checks every condition.
 - To play as someone new would, `tests/by_hand.gd` plays one touch at a time from the command line and takes pictures
   (`NEW=1` for a new home; the commands are at the top of the file). `newcomer_test.gd` holds what a week of that found:
   one touch turns one page, what happened while the player was away is told, the line at the top does what it says.
