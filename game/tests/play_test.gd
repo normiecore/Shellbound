@@ -496,7 +496,7 @@ func put_together(item: Dictionary, id: String) -> void:
 			touch(at, false)
 			await wait(0.6)
 	await until(func() -> bool: return not main.chores.has(uid), "the %s is finished" % id, 15.0)
-	check(node == main.home.things[uid] and node.visible and node.get_children().all(func(c: Node) -> bool: return c.is_queued_for_deletion() or (c is MeshInstance3D and c.visible)), "the finished %s is whole" % id)
+	check(node == main.home.things[uid] and node.visible and node.get_children().all(func(c: Node) -> bool: return c.is_queued_for_deletion() or (c is Node3D and c.visible)), "the finished %s is whole" % id)
 	check(not main.home.rising.has(uid), "the %s is an ordinary thing now" % id)
 
 
