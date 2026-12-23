@@ -45,7 +45,7 @@ func takes(event: InputEvent) -> bool:
 	if game.hud.cloth.open or _touching:
 		_touch(event)
 		return true
-	if event is InputEventScreenTouch and event.pressed and game.hud.satchel_has(event.position):
+	if event is InputEventScreenTouch and event.pressed and game.hud.satchel_has(event.position) and not game.just_closed():
 		_touching = true
 		_finger = event.index
 		_from = event.position

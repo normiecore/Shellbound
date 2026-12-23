@@ -854,6 +854,12 @@ func forget_tap() -> void:
 	_slid = 999.0
 
 
+## Pages and sheets keep their touches to themselves, but nobody who has just touched one is about to nod off.
+func _input(event: InputEvent) -> void:
+	if hud.is_open() and (event is InputEventScreenTouch or event is InputEventScreenDrag):
+		travel.touched()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if mode in [Mode.LOADING, Mode.MOVING] or postcards.is_open() and not postcards.framing:
 		_touches.clear()
@@ -1071,6 +1077,11 @@ func _tap(at: Vector2) -> void:
 			travel.tap(at, origin, ray)
 		Mode.VISITING:
 			together.away.tap(at, origin, ray)
+
+
+## Whether a page or a sheet was still open a moment ago, so that this may be the second of two quick touches on it.
+func just_closed() -> bool:
+	return _time - _words_until < 0.3
 
 
 ## The cloth of ideas comes or goes with this touch. A quick second one must not go to what is there now.

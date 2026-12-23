@@ -273,3 +273,32 @@ func case_an_empty_dresser_opens() -> void:
 	await wait(1.0)
 	await press("Close")
 	check(not main.hud.is_open(), "and closes")
+
+
+## A minute with a page open counted as a minute without a touch, so on closing it the player sat down and the words went.
+func case_closing_a_page_is_a_touch() -> void:
+	for what: String in ["a page", "Settings"]:
+		await calm()
+		await wait(2.0)
+		if what == "a page":
+			main.crabs.open_book()
+		else:
+			await settings()
+		await wait(60.0)
+		if what == "a page":
+			await press("Close")
+		else:
+			await tap_at(on_cog())
+		await wait(3.0)
+		check(main.travel.untouched < 10.0 and not main.quiet.resting() and not main.walker.is_seated(), "nobody nods off as %s closes" % what)
+
+
+## Two quick touches on the right of "Close" shut the page and opened the satchel, which had come back under the finger.
+func case_two_quick_touches_on_close_do_not_open_the_satchel() -> void:
+	await calm()
+	main.crabs.open_book()
+	await wait(1.0)
+	var bag: Vector2 = main.hud.satchel.get_global_rect().get_center()
+	var at := Vector2(bag.x, button("Close").get_global_rect().get_center().y)
+	await twice(at)
+	check(not main.hud.is_open() and not main.hud.cloth.open, "the page is closed, and nothing else opened")
