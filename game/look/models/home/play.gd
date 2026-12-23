@@ -120,14 +120,14 @@ static func _bubble_bowl(m: MeshKit) -> void:
 		m.ball(Vector3(f[0], 0.36 + f[2] * 0.25, f[1]), f[2], m.vary([Color("dff1f0"), Color("f6e3ea"), Color("fdf8ec")][foam.find(f) % 3], 0.02), 12, 7)
 	m.glow = 0.0
 	m.part(3, "hang")  # The wand, leaning in the suds.
-	m.tube([Vector3(0.10, 0.38, 0.10), Vector3(0.23, 0.47, 0.17), Vector3(0.33, 0.535, 0.22)], [0.017, 0.017, 0.017], HomeKit.CORAL, 7, 4)
+	m.tube([Vector3(0.10, 0.38, 0.10), Vector3(0.23, 0.47, 0.17), Vector3(0.295, 0.51, 0.205)], [0.017, 0.017, 0.017], HomeKit.CORAL, 7, 4)
 	var ring := []
 	var wide := []
 	var along := Vector3(0.10, 0.10, 0.0).normalized()
 	var across := Vector3(-0.6, 0.6, 0.5).normalized()
 	for i in 17:
 		var a := i * TAU / 16.0
-		ring.append(Vector3(0.405, 0.582, 0.255) + along * cos(a) * 0.105 + across * sin(a) * 0.105)
+		ring.append(Vector3(0.365, 0.582, 0.24) + along * cos(a) * 0.105 + across * sin(a) * 0.105)
 		wide.append(0.017)
 	m.tube(ring, wide, HomeKit.CORAL, 6, 16)
 
@@ -333,7 +333,7 @@ static func _weathervane(m: MeshKit) -> void:
 	m.ball(Vector3(0, 0.86, 0), 0.058, HomeKit.BRASS, 8, 5)
 	for i in 4:
 		var way := Vector3(sin(i * PI * 0.5), 0, cos(i * PI * 0.5))
-		m.stick(Vector3(0, 0.86, 0), Vector3(0, 0.86, 0) + way * 0.27, 0.016, HomeKit.IRON, 6)
+		m.stick(Vector3(0, 0.86, 0), Vector3(0, 0.86, 0) + way * 0.27, 0.016, HomeKit.IRON, 5)
 		m.ball(Vector3(0, 0.86, 0) + way * 0.28, 0.034, HomeKit.BRASS if i else HomeKit.CORAL, 7, 4)
 	m.ball(Vector3(0, 1.15, 0), 0.050, HomeKit.BRASS, 8, 5)
 
@@ -466,7 +466,7 @@ static func _sandpit(m: MeshKit) -> void:
 	m.surf(28, 8, func(u: float, v: float) -> Vector3:
 		var a := u * TAU
 		var k := pow(pow(absf(cos(a)), 8.0) + pow(absf(sin(a)), 8.0), -0.125)
-		var r := v * 0.90 * k
+		var r := v * 0.86 * k
 		var p := Vector3(cos(a) * r, 0, sin(a) * r)
 		return p + Vector3(0, SAND_TOP + 0.012 * sin(p.x * 9.0 + sin(p.z * 5.0)) * (1.0 - v) + 0.035 * smoothstep(0.7, 1.0, v), 0),
 		func(_u: float, v: float, _p: Vector3) -> Color: return SAND.lerp(WET, 0.25 * smoothstep(0.75, 1.0, v)), true, false)
@@ -474,11 +474,11 @@ static func _sandpit(m: MeshKit) -> void:
 	m.part(2, "lay")
 	for i in 4:
 		m.xf = Transform3D(Basis(Vector3.UP, i * PI * 0.5), Vector3.ZERO)
-		m.tube([Vector3(-0.92, 0.115, 0.93), Vector3(0, 0.125, 0.94), Vector3(0.92, 0.115, 0.93)], [0.085, 0.092, 0.085], m.vary([HomeKit.WOOD, HomeKit.PALE_WOOD][i % 2], 0.04), 10, 5)
+		m.tube([Vector3(-0.88, 0.115, 0.89), Vector3(0, 0.125, 0.90), Vector3(0.88, 0.115, 0.89)], [0.085, 0.092, 0.085], m.vary([HomeKit.WOOD, HomeKit.PALE_WOOD][i % 2], 0.04), 10, 5)
 	m.part(3, "set")
 	for i in 4:
 		m.xf = Transform3D(Basis(Vector3.UP, i * PI * 0.5), Vector3.ZERO)
-		m.ball(Vector3(0.93, 0.11, 0.93), Vector3(0.14, 0.13, 0.14), m.vary(HomeKit.STONE, 0.05), 12, 7, 0.06)
+		m.ball(Vector3(0.86, 0.11, 0.86), Vector3(0.14, 0.13, 0.14), m.vary(HomeKit.STONE, 0.05), 12, 7, 0.06)
 	m.xf = Transform3D()
 	m.part(4, "hang")  # A bucket on its side, and a spade stuck in the sand.
 	m.xf = Transform3D(Basis(Vector3.UP, 0.7), Vector3(0.64, SAND_TOP, 0.62))
@@ -622,7 +622,7 @@ static func _telescope(m: MeshKit) -> void:
 	for i in 3:
 		m.part(1 + i, "post")
 		var a := PI + i * TAU / 3.0
-		var foot := Vector3(sin(a) * 0.40, 0.0, cos(a) * 0.40)
+		var foot := Vector3(sin(a) * 0.375, 0.0, cos(a) * 0.375)
 		m.tube([foot, foot.lerp(head, 0.5) + Vector3(0, 0.015, 0), head - Vector3(0, 0.03, 0)], [0.028, 0.036, 0.034], HomeKit.WOOD, 8, 4)
 		m.ball(foot + Vector3(0, 0.03, 0), Vector3(0.044, 0.036, 0.044), HomeKit.BRASS, 8, 5)
 	m.part(4, "rope")
