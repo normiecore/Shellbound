@@ -256,7 +256,7 @@ static func _pool_water(s: Shore) -> void:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var paint := ShaderMaterial.new()
 	paint.shader = load("res://look/shaders/cave_pool.gdshader")
-	paint.set_shader_parameter("brush", s._look.brush)
+	paint.set_shader_parameter("waves", s._look.waves)
 	_plain(s, "ground_pool", mesh, paint)
 
 

@@ -16,7 +16,7 @@ const PALETTES := {
 const HOURS := [[0.0, "night"], [4.6, "night"], [6.0, "dawn"], [8.5, "day"], [16.0, "day"], [18.3, "dusk"], [19.4, "dusk"],
 	[20.6, "night"], [24.0, "night"]]
 const HOUR_OF := {"dawn": 6.4, "day": 12.0, "dusk": 18.8, "night": 22.5}
-const SEA_HALF := 190.0
+const SEA_HALF := 256.0  ## Half the width of the coast map, see tools/bake_coast.gd.
 ## Shadow depth, colour strength in light, dark edges, colour strength in shade.
 const TONE := Vector4(1.0, 0.92, 0.35, 0.95)
 const TONE_NIGHT := Vector4(0.76, 1.0, 0.15, 1.0)
@@ -31,6 +31,7 @@ var water := ShaderMaterial.new()
 var stage := SubViewport.new()  ## The world is drawn into this picture. The camera lives in it.
 var finish := ShaderMaterial.new()
 var brush: Texture2D  ## Glaze unevenness: slope in red and green, fine height in blue, broad patches in alpha.
+var waves: Texture2D  ## What moves on all water, from tools/make_waves.py.
 var night := 0.0
 var _dusk := 0.0
 var _sun := DirectionalLight3D.new()
@@ -48,10 +49,12 @@ var _whale_paint: ShaderMaterial
 
 func _ready() -> void:
 	brush = load("res://look/tex/glaze.png")
+	waves = load("res://look/tex/waves.png")
 	for pair: Array in [[paint, "paint"], [water, "water"], [finish, "finish"]]:
 		pair[0].shader = load("res://look/shaders/%s.gdshader" % pair[1])
 	for each: ShaderMaterial in [water, finish]:
 		each.set_shader_parameter("brush", brush)
+	water.set_shader_parameter("waves", waves)
 	for pair: Array in [[tall, "CLEAR"], [land, "LAND"], [joined, "JOINED"]]:
 		var variant := Shader.new()
 		variant.code = paint.shader.code.replace("// VARIANT HERE", "#define " + pair[1])
@@ -63,9 +66,7 @@ func _ready() -> void:
 
 	_sky.build(brush)
 	add_child(_sky)
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(1600, 1600)
-	_sea.mesh = plane
+	_sea.mesh = _disc(890.0)
 	_sea.material_override = water
 	_sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_sea)
@@ -95,6 +96,19 @@ func _ready() -> void:
 	_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_page.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(_page)
+
+
+## The sea is round, so that the horizon is level whichever way the player looks.
+static func _disc(radius: float) -> ArrayMesh:
+	var m := SurfaceTool.new()
+	m.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for ring: Array in [[0.0, 0.12], [0.12, 1.0]]:  # Small triangles near the eye keep the pattern steady.
+		for i in 64:
+			var a := Vector3(sin(i * TAU / 64), 0, cos(i * TAU / 64)) * radius
+			var b := Vector3(sin((i + 1) * TAU / 64), 0, cos((i + 1) * TAU / 64)) * radius
+			for p: Vector3 in [a * ring[0], b * ring[1], a * ring[1], a * ring[0], b * ring[0], b * ring[1]]:
+				m.add_vertex(p)
+	return m.commit()
 
 
 func _fit() -> void:
@@ -207,8 +221,9 @@ func whale_paint() -> ShaderMaterial:
 	return _whale_paint
 
 
+## The sea floor, the edge of the land and what lies on the bottom, from tools/bake_coast.gd.
 func set_depth_map(texture: Texture2D) -> void:
-	water.set_shader_parameter("depth_map", texture)
+	water.set_shader_parameter("coast", texture)
 	water.set_shader_parameter("world_half", SEA_HALF)
 
 

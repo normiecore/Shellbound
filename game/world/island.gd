@@ -51,7 +51,7 @@ func build(look: Look) -> void:
 	_look = look
 	for sector in 10:
 		_build_sector(sector)
-	_look.set_depth_map(_depth_map())
+	_look.set_depth_map(load("res://look/tex/coast.png") as Texture2D)
 	_look.set_tree_shade(_tree_shade(), SHADE_HALF)
 
 
@@ -163,24 +163,6 @@ func _tree_shade() -> ImageTexture:
 	var image := Image.create_from_data(n, n, false, Image.FORMAT_RG8, bytes)
 	image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)
-
-
-func _depth_map() -> ImageTexture:
-	var n := 200
-	var bytes := PackedByteArray()
-	bytes.resize(n * n)
-	for j in n:
-		for i in n:
-			var x := ((i + 0.5) / n * 2.0 - 1.0) * Look.SEA_HALF
-			var z := ((j + 0.5) / n * 2.0 - 1.0) * Look.SEA_HALF
-			var r := sqrt(x * x + z * z)
-			if r > 160.0:
-				continue
-			var h := 1.0 if r < 120.0 else height(x, z)
-			if r > SHORE_AT - 9.0 and r < SHORE_AT + 9.0:
-				h = maxf(h, _landing_height(x, z))
-			bytes[j * n + i] = int(clampf((h + 4.0) / 5.0, 0.0, 1.0) * 255.0)
-	return ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_R8, bytes))
 
 
 static func _landing_height(x: float, z: float) -> float:
