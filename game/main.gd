@@ -51,6 +51,7 @@ var _sweep := 1.0
 var _time := 0.0
 var _tick_in := 0.0
 var _save_in := 0.0
+var _leaving := false  ## One home is being changed for another.
 var _touch_from := Vector2.ZERO
 var _touch_for := 0.0  ## Seconds the finger has been down. One slow frame counts for little, or a stutter would swallow the tap.
 var _touches := {}
@@ -1449,8 +1450,10 @@ func start_again() -> void:
 	swap_home(0.0)
 
 
-## Opens whatever is in the save file now, in place of the home on the screen.
+## Opens whatever is in the save file now, in place of the home on the screen. Nothing of the one being left is saved on
+## the way out, or it would be written over the one about to be opened.
 func swap_home(skipped: float) -> void:
+	_leaving = true
 	var kept := together.neighbours.left()
 	together.stop()
 	hud.close()
@@ -1465,13 +1468,14 @@ func swap_home(skipped: float) -> void:
 	cover.put_back()
 	_approach = 0.0
 	_start()
+	_leaving = false
 	together.neighbours.moved_in(kept)
 	save()
 
 
 func save() -> void:
 	_save_in = 1.5
-	if sim.state.is_empty():
+	if sim.state.is_empty() or _leaving:
 		return
 	sim.state.test_skip_seconds = clock.skipped
 	backup.saved(sim.dirty)
