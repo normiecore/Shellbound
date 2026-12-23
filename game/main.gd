@@ -1138,7 +1138,8 @@ func ask_name(then: Callable, asks := "") -> void:
 		then.call(), ["Nipper", asks] if asks != "" else ["", "What will you call it?"])
 
 
-## The angle nearest to this one from which no part of the giant crab hides the player or what they are being shown.
+## The angle nearest to this one from which no part of the giant crab hides the player or what they are being shown,
+## and no log or rock on the beach hides that either.
 func _clear_of_crab(to: float, world: Vector3) -> float:
 	var middle: Vector3 = person.global_position + Vector3(0, 0.9, 0)
 	var eye := view.global_position - middle
@@ -1154,10 +1155,20 @@ func _clear_of_crab(to: float, world: Vector3) -> float:
 				for p: Vector3 in [middle, world + Vector3(0, 0.4, 0)]:
 					if box.has_point(inside * from) or box.intersects_segment(inside * p, inside * from):
 						hidden += 1
+			hidden += int(shore.hides(world + Vector3(0, 0.15, 0), from)) + int(is_behind_us(world, from))
 			if hidden < fewest:
 				fewest = hidden
 				best = to + way
 	return best
+
+
+## Whether the player or Nipper stands between something low and the eye.
+func is_behind_us(world: Vector3, from: Vector3) -> bool:
+	for who: Array in [[person.global_position, 1.5, 0.6], [nipper.stands_at(), 0.7, 0.65]]:
+		var near := Geometry3D.get_closest_points_between_segments(world + Vector3(0, 0.15, 0), from, who[0], who[0] + Vector3(0, who[1], 0))
+		if near[0].distance_to(near[1]) < who[2] and near[0].distance_to(world) > 0.5:
+			return true
+	return false
 
 
 ## Brings something into the picture by turning round the player.

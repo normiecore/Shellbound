@@ -123,6 +123,11 @@ func _place(tile: Vector2i) -> void:
 	body.position = _middle(tile)
 
 
+## Where he stands, or will in a moment.
+func stands_at() -> Vector3:
+	return body.get_parent().global_transform * _middle(_path[-1] if not _path.is_empty() else _tile) if body.get_parent() else Vector3.INF
+
+
 func _middle(tile: Vector2i) -> Vector3:
 	return game.shore.at(tile) if game.shore else game.home.tile_middle(tile)
 
@@ -532,6 +537,8 @@ func _in_view() -> bool:
 	var by: Vector3 = game.person.global_position + Vector3(0, 0.8, 0)
 	if game.view.global_position.distance_to(at) > game.view.global_position.distance_to(by) and game.screen_gap(by, game.view.unproject_position(at + Vector3(0, 0.2, 0))) < 40.0:
 		return false  # The player is in front of it.
+	if game.shore and (game.shore.hides(at + Vector3(0, 0.15, 0), game.view.global_position) or game.is_behind_us(at, game.view.global_position)):
+		return false
 	return not game.view.is_position_behind(at) and Rect2(30, 90, size.x - 60, size.y - 330).has_point(game.view.unproject_position(at))
 
 
