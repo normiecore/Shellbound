@@ -541,7 +541,8 @@ func _touch_crab(at: Vector2) -> void:
 		return
 	_patted = game.time()
 	_patted_at = at
-	game.scratch()
+	game.crab.slow_blink = 1.5
+	game.sound.play("tap")
 	game.hud.say((game.words.steps.climb_again as String).format({"crab": game.crab_name()}), 5.0)
 
 
