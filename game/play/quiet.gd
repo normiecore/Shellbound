@@ -114,8 +114,8 @@ func step(dt: float) -> void:
 		elif waited > SETTLE and _hold <= 0.0:
 			_settle()
 	words_gone = move_toward(words_gone, float(_on), dt / (1.5 if _on else 0.4))
-	game.hud.set_rest(words_gone)
 	_goal_gone = move_toward(_goal_gone, float(_on or pastime), dt / 0.6)
+	game.hud.set_rest(words_gone, _goal_gone)
 	game.hud.goal_gone = _goal_gone  # Nothing else to do is mentioned over a small quiet thing either.
 	game.hud.hushed = hushes()
 	_eyes(dt)
