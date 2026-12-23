@@ -43,7 +43,7 @@ var data: Dictionary:
 
 ## The player's own calendar day, as text.
 static func day_of(now: float) -> String:
-	return Time.get_date_string_from_unix_time(int(now + Time.get_time_zone_from_system().bias * 60.0))
+	return Time.get_date_string_from_unix_time(int(now + GameClock.zone()))
 
 
 # --- Who is waiting on a beach ------------------------------------------------------------------------------------

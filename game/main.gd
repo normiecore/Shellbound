@@ -1133,7 +1133,7 @@ func _touch_thing(thing: Dictionary) -> void:
 	if not thing.has("stage") and uses.touch(thing, hands.finger):
 		return
 	var lines := []
-	var day := Time.get_date_dict_from_unix_time(int(thing.get("placed_utc", thing.get("planted_utc", 0)) + Time.get_time_zone_from_system().bias * 60))
+	var day := Time.get_date_dict_from_unix_time(int(thing.get("placed_utc", thing.get("planted_utc", 0)) + GameClock.zone()))
 	var date := "%d %s" % [day.day, ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][day.month]]
 	if thing.has("stage") and content.plants.has(thing.id):
 		lines = [_when_ready(thing), words.plants.get(thing.id, ""), "%s from %s, planted on %s." % [content.name_of(thing.id), content.name_of(thing.from_place), date]]

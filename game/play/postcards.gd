@@ -180,7 +180,7 @@ func _where() -> String:
 
 
 static func _date(at: float) -> String:
-	var d := Time.get_date_dict_from_unix_time(int(at + Time.get_time_zone_from_system().bias * 60))
+	var d := Time.get_date_dict_from_unix_time(int(at + GameClock.zone()))
 	return "%d %s %d" % [d.day, CrabBook.MONTHS[d.month], d.year]
 
 

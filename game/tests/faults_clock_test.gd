@@ -127,3 +127,12 @@ func case_a_day_gone_back_over_counts_once() -> void:
 	await clock_moves(DAY)
 	sim.crabs.be_kind(c, main.clock.now())
 	check(int(c.shared) == had + 2, "the next day counts as it always did")
+
+
+## In Newfoundland and the Marquesas the light and the dates were an hour out. The game asks the phone for its zone only
+## once, so another one is started for each.
+func case_half_hour_zones() -> void:
+	for zone: Array in [["America/St_Johns", -3.5], ["Pacific/Marquesas", -9.5], ["America/New_York", -5.0], ["Asia/Kathmandu", 5.75], ["Pacific/Kiritimati", 14.0]]:
+		var said := []
+		OS.execute("env", ["TZ=" + zone[0], OS.get_executable_path(), "--headless", "--path", ProjectSettings.globalize_path("res://"), "-s", "res://tests/zone.gd"], said)
+		check("zone %s" % (zone[1] * 3600.0) in said[0], "%s is %s hours from UTC, and the game says: %s" % [zone[0], zone[1], said[0].strip_edges()])
