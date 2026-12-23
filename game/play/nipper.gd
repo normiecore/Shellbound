@@ -6,6 +6,9 @@ extends Node
 
 const HEAD := Vector3(0, 1.62, -0.03)  ## Riding on the player's hat, for trips up and down.
 const SPEED := 3.6
+const STAYS := 40.0  ## Seconds an idea keeps its place when something newer comes up.
+const LEADS_TO := {"berg": "ice", "tide_home": "tide", "pool_home": "pool"}  ## An idea at home, and the same one on the beach.
+const PASSING := ["ride", "wait", "rest", "show", "extra", "lift"]  ## Nothing is lost when these make way at once.
 const SKIPS := {"look": 14.0, "sky": 22.0, "wear": 26.0}  ## Nice to try, but nobody has to. He moves on after this many seconds.
 const LOOK_IN := [22.0, 34.0, 60.0]  ## Seconds without getting anywhere before he looks in on the player, each time. Then he lets them be.
 const LOOK_IN_SOON := 13.0  ## The first time, when it is a matter of finding something.
@@ -21,6 +24,8 @@ var game: Node
 var body: Node3D
 var idea := {}  ## What he is showing now.
 var _all := []
+var _since_bit := INF  ## Seconds since a bit more of a counted idea was done.
+var _asked_where := []  ## At the seat or not, on a beach or not, when he last thought about it.
 var _pick := 0  ## Which idea, once the player has asked for others.
 var _think := 0.0
 var _calm := 0.0
@@ -175,6 +180,7 @@ func step(dt: float) -> void:
 		_think = 0.4
 		_rethink()
 	_since += dt
+	_since_bit += dt
 	var busy: bool = game.hud.toast_text() != "" or game.hud.is_open() or game.hud.cloth.open or game.hands.busy() or game.travel.busy \
 			or game.chores.busy() or game.crabs.busy() or _quiet > 0.0 \
 			or game.mode in [game.Mode.MOVING, game.Mode.LOOKING] or game._whale_t >= 0.0 or game.person.action in ["water", "pick", "dig"]
@@ -205,6 +211,7 @@ func _rethink() -> void:
 	if game.travel.seated:  # Up here, where to go comes first.
 		var about_going := func(i: Dictionary) -> bool: return i.id in ["ride", "travel", "see"]
 		_all = _all.filter(about_going) + _all.filter(func(i: Dictionary) -> bool: return not about_going.call(i))
+	_stay_with_it()
 	var top: Dictionary = _all[0]
 	_notice_progress()
 	_greet()
@@ -221,12 +228,32 @@ func _rethink() -> void:
 				game.hud.warm_goal(_goal_line(idea, int(idea.need)))
 			_praise(idea.id)
 		_since = 0.0
+		_since_bit = INF
 		_told = 0
 		_move_in = 0.0
 		_asked = false
 	idea = now
 	game.hud.set_goal(_goal_line(idea, int(idea.have)) if game.ideas_on else "")
 	game.hud.dial.wants = float(idea.id == "sky")
+
+
+## Something newer may matter more, but not in the middle of what he just asked for. That stays first while it can still
+## be done, for a while after he brought it up and after each bit of it that gets done.
+func _stay_with_it() -> void:
+	var where := [game.travel.seated, game.sim.ashore]
+	var same: bool = where == _asked_where
+	_asked_where = where
+	if not same and game.sim.ashore and LEADS_TO.has(idea.get("id", "")):  # What they came down here for.
+		var found: int = _all.find_custom(func(i: Dictionary) -> bool: return i.id == LEADS_TO[idea.id])
+		if found > 0:
+			_all.push_front(_all.pop_at(found))
+	if not same or _pick > 0 or idea.is_empty() or idea.id in PASSING or SKIPS.has(idea.id):
+		return
+	var at: int = _all.map(_key).find(_key(idea))
+	if at > 0 and int(_all[at].have) > int(idea.have):
+		_since_bit = 0.0
+	if at > 0 and minf(_since, _since_bit) < STAYS:
+		_all.push_front(_all.pop_at(at))
 
 
 func _goal_line(what: Dictionary, have: int) -> String:
@@ -263,7 +290,7 @@ func _ride_left() -> String:
 
 ## Whether an idea went because it was done, and not because the player walked off or he moved on by himself.
 func _is_done(what: Dictionary) -> bool:
-	if what.id in ["ride", "wait", "rest", "show", "extra", "lift"] or _since > SKIPS.get(what.id, INF) or _all.any(func(i: Dictionary) -> bool: return _key(i) == _key(what)):
+	if what.id in PASSING or _since > SKIPS.get(what.id, INF) or _all.any(func(i: Dictionary) -> bool: return _key(i) == _key(what)):
 		return false
 	var ashore: bool = game.shore != null
 	return ashore if what.at == "beach" or is_ashore(what.at) else not ashore
@@ -330,6 +357,11 @@ func later(text: String) -> void:
 func _coach(dt: float) -> void:
 	var sim: Sim = game.sim
 	_beckon -= dt
+	# How to get home, told once while there is still plenty to do, so that it is known before it is wanted.
+	if game.mode == game.Mode.SHORE and sim.walked_in == "" and idea.get("id", "") == "gather" and int(idea.have) >= 2 and _queue.is_empty() and not sim.seen("way_back"):
+		sim.mark_seen("way_back")
+		if int(sim.state.visit.number) < 3:
+			later(game.words.nipper.way_back.format({"crab": game.sentence_name()}))
 	var first: bool = not sim.seen("made") or not sim.seen("planted")
 	if idea.get("at", "") == "satchel" and _beckon <= 0.0 and game.hud.satchel_shown() and not game.hands.busy():
 		_beckon = 2.6

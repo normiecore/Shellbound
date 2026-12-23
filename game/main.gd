@@ -317,7 +317,7 @@ func _start_close(changed: Dictionary) -> void:
 		home.animate(_time, 0.0, person.position, light_now() in ["dusk", "night"], false)
 		_close_on = home.to_local(home.animal_middle(changed.animal))
 	if _close_on != Vector3.INF:
-		_close_for = 2.4 if changed.has("terrace") else 1.5
+		_close_for = 4.0  # Long enough to take in and reach for. Any touch moves on.
 		# Nobody stands in front of it.
 		walker.enter(free_tile_near(Vector2i(5, 5) if _close_on.x < 0.0 else Vector2i(0, 4)), home.tile_middle, open_at_home)
 
@@ -726,8 +726,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		if satchel.takes(event):
 			_touches.clear()
 			return
-		if _close_for > 0.0:
-			_open_out(3.0)
+		if _close_for > 0.0:  # It keeps still under the finger, so a touch meets what it was meant for.
+			_close_for = maxf(_close_for, 1.0)
+			if event is InputEventScreenDrag and _slid > TAP_SLIP or event is InputEventScreenTouch and event.pressed and not _touches.is_empty():
+				_open_out(3.0)
+			elif event is InputEventScreenTouch and not event.pressed:
+				_open_out.call_deferred(3.0)
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			_touches[event.index] = event.position

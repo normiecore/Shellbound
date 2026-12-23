@@ -9,6 +9,7 @@ const TUNES := {  ## Semitones above C, one after another. The rarer, the longer
 	"once_in_a_tide": [-5, 0, 4, 7, 11, 12, 16, 19, 24, 19, 24],
 }
 const BAR := [7, 11, 14, 11, 16, 14]  ## All the music-box crab remembers.
+const BETWEEN := 25.0  ## Seconds of quiet before a second line moves house in one visit. It takes over the picture.
 const CALM := 1.2
 const PLACES := [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1)]
 
@@ -33,6 +34,7 @@ var _hurry := false
 var _pressed: SmallCrabs.Pal
 var _pressed_for := 0.0
 var _tick := 0.0
+var _moved_on := -1  ## The visit in which a line last moved house.
 var _calm := 0.0
 var _greeted := {}  ## Who has been introduced since the game was opened.
 var _was_out := false
@@ -178,7 +180,8 @@ func _every_second() -> void:
 	if _calm < CALM:
 		return
 	var ready := rules.ready_shell(game.clock.now())
-	if ready >= 0 and game.home.things.has(ready):
+	if ready >= 0 and game.home.things.has(ready) and _calm >= CALM + (BETWEEN if _moved_on == int(game.sim.state.visit.number) else 0.0):
+		_moved_on = int(game.sim.state.visit.number)
 		move_house(ready)
 		return
 	if not rules.helped.is_empty() and _calm > 5.0:

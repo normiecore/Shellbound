@@ -34,6 +34,7 @@ func _initialize() -> void:
 		await more_garden()
 		await one_line_at_a_time()
 		await line_at_the_top()
+		one_thing_at_a_time()
 		garden_is_one_idea()
 		await shore_hill_and_shell()
 	for f in failures:
@@ -90,6 +91,28 @@ func line_at_the_top() -> void:
 			check(Rect2(20, 0, 350, 844).has_point(cloth.middle_of(at)), "%s is in view (%s)" % [found[0].show, cloth.middle_of(at)])
 		await tap_at(Vector2(200, 200))
 		await wait(1.0)
+
+
+## Something newer waits its turn while he is still on about something else, and then gets it.
+func one_thing_at_a_time() -> void:
+	var nipper: Nipper = main.nipper
+	nipper._pick = 0
+	nipper.idea = {}
+	nipper._rethink()
+	var newer: String = nipper._key(nipper._all[0])
+	var older := nipper._all.find_custom(func(i: Dictionary) -> bool: return i.id not in Nipper.PASSING and not Nipper.SKIPS.has(i.id) and nipper._key(i) != newer)
+	check(older > 0, "there are two ideas")
+	if older < 1:
+		return
+	nipper.idea = nipper._all[older]
+	var asked := nipper._key(nipper.idea)
+	nipper._since = 5.0
+	nipper._since_bit = INF
+	nipper._rethink()
+	check(nipper._key(nipper.idea) == asked, "%s stays while %s comes up" % [asked, newer])
+	nipper._since = Nipper.STAYS + 1.0
+	nipper._rethink()
+	check(nipper._key(nipper.idea) == newer, "after a while it is %s's turn" % newer)
 
 
 func garden_is_one_idea() -> void:
