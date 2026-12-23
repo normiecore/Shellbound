@@ -279,7 +279,7 @@ func numbers() -> void:
 		check(part in report, "the numbers say \"%s\": %s" % [part, report])
 	check(not "Biscuit" in report and not main.crab_name() in report, "and nothing about the home")
 	await press("Send it")
-	check(phone.shared.size() == 1 and phone.shared[0].text.begins_with("How Shellbound runs"), "they go to the share sheet")
+	check(phone.shared.size() == 1 and phone.shared[0].text.begins_with("How Teacup Tide runs"), "they go to the share sheet")
 	main.hud.close()
 	check(main.gauge.data.asked, "and it isn't asked again")
 

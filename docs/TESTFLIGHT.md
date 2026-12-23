@@ -1,4 +1,4 @@
-# Getting Shellbound onto an iPhone
+# Getting Teacup Tide onto an iPhone
 
 GitHub builds, signs and uploads the game. No Mac or certificate files are needed.
 

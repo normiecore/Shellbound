@@ -13,10 +13,11 @@ picture = Image.open(sys.argv[1]).convert("RGB")
 assert picture.size == (1080, 2340), picture.size
 
 draw = ImageDraw.Draw(picture)
-font = ImageFont.truetype(str(root / "game/fonts/Alegreya.ttf"), 172)
+font = ImageFont.truetype(str(root / "game/fonts/Alegreya.ttf"), 196)
 font.set_variation_by_axes([800])
 # High in the sky, but low enough to stay on the squarest iPhone, which cuts a tenth off the top.
-draw.text((540, 520), "Shellbound", font=font, fill=(29, 58, 82), anchor="ms")
+for word, y in [("Teacup", 450), ("Tide", 628)]:
+    draw.text((540, y), word, font=font, fill=(29, 58, 82), anchor="ms")
 
 out = root / "game/cover"
 picture.save(out / "cover.png", optimize=True)
