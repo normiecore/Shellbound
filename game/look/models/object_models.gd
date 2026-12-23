@@ -38,6 +38,7 @@ static func seats(id: String) -> Array:
 
 
 static func drawing(id: String) -> Callable:
+	if id == "knitting_basket": return KnittingModels._knitting_basket
 	return Callable(BuildModels if BuildModels.has(id) else (SharedModels if SharedModels.has(id.trim_suffix("_off")) else ObjectModels), "_" + id)
 
 
