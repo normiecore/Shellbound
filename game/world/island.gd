@@ -12,6 +12,7 @@ const STEP := 0.5
 const ACROSS := 641
 const OUT_AT_SEA := 159.0
 
+var _sights: Sights
 var _pieces := {}  ## Each piece of land, and what grows on it, to its number (see Growth.piece_at).
 static var _spot_place := ""
 static var _heights := PackedFloat32Array()
@@ -62,12 +63,16 @@ func build(look: Look) -> void:
 		_pieces[node] = str(node.name).get_slice("_", 1).to_int()
 	add_child(Growth.islet_tops(look))
 	add_child(Growth.stream(look))
+	_sights = Sights.new()
+	add_child(_sights)
+	_sights.build(look)
 	look.set_depth_map(load("res://look/tex/coast.png") as Texture2D)
 
 
 ## From a landing the hills hide the far side of the island, so it isn't drawn while somebody is ashore. "" shows it all.
 func seen_from(place: String) -> void:
 	var here := ORDER.find(Shore.OUTER.get(place, place))
+	_sights.visible = here < 0
 	for node: Node3D in _pieces:
 		var piece: int = _pieces[node]
 		var near := piece % 5
