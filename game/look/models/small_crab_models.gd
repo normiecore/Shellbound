@@ -51,6 +51,7 @@ static func get_mesh(kind: String, age := "little", shell := "", glaze := 0, par
 	var key := "%s %s %s %d %s %s" % [kind, age, shell if age == "grand" else "", glaze, part, flower.to_html() if kind == "garden" and part != "body" else ""]
 	if not _made.has(key):
 		var m := MeshKit.new(hash(kind) % 1000)
+		m.usual = "spiral_shell"
 		var look: Array = KINDS[kind]
 		if part != "shell":
 			_body(m, look, age)

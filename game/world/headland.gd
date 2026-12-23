@@ -26,12 +26,14 @@ static func ground(place: String, t: Vector2i, top: Color) -> Color:
 static func _crag(m: MeshKit, p: Vector3, r: Vector3, green := true, dark := 0.0) -> void:
 	var top := p.y + r.y
 	m.glow = -1.75  # Dry rock and turf, not glazed.
+	m.stuff = "rock"
 	m.ball(p, r, func(_u: float, _v: float, q: Vector3) -> Color:
 		var c := RUST.lerp(Color("d58f58"), 0.5 + 0.5 * sin(q.y * 5.2 + sin(q.x * 1.3) * 1.2 + q.z * 0.4)).lerp(Color("7d4634"), smoothstep(0.75, 0.95, sin(q.y * 9.0 + q.x)))
 		if green:
 			c = c.lerp(SCRUB, smoothstep(top - 0.75, top - 0.15, q.y + 0.2 * sin(q.x * 4.0 + q.z * 3.0)))
 		return c.lerp(Color("3d2a30"), dark), 16, 11, 0.07)
 	m.glow = 0.0
+	m.stuff = ""
 
 
 ## How far along a line of sight (in the beach's own space) the side of the old shell is, or INF.
@@ -70,6 +72,7 @@ static func grass_shoulder(s: Shore, m: MeshKit) -> void:
 ## The old shell itself. Hidden under grass until somebody looks, and grown over with flowers if it is left alone.
 static func _shell(s: Shore, how: String) -> void:
 	var m := MeshKit.new(61)
+	m.usual = "spiral_shell"
 	var soft := MeshKit.new(63)
 	OldShell.draw(m, soft, SHELL_MIDDLE, how)
 	if how == "wild":

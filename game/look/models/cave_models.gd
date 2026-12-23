@@ -89,6 +89,7 @@ static func stone(p: Vector3, layer: int, under := 0.0) -> Color:
 static func brow(s: Shore, m: MeshKit) -> void:
 	m.keep_shape = true
 	m.glow = MATT
+	m.stuff = "rock"
 	var blocks := 18
 	var across := 6
 	var rows := LEDGES.size() + 5
@@ -117,10 +118,13 @@ static func brow(s: Shore, m: MeshKit) -> void:
 					var x := MIDDLE.x + a.x
 					var z := MIDDLE.z + a.y
 					return Vector3(x, _top(x, z) - 0.04 if over else ceiling(x, z), z)
+				m.stuff = "dry_grass" if over else "rock"
 				m.surf(5, 4, place, (func(_u: float, _v: float, p: Vector3) -> Color: return turf(p)) if over else
 						(func(_u: float, _v: float, p: Vector3) -> Color: return Color("56465c").lerp(Color("7a5f62"), 0.5 + 0.5 * _n(p.x * 2.0, 2.0, p.z * 2.0))), false, false)
 				s._stands(m, Vector3(MIDDLE.x + ((i + 0.5) / 2.0 - 1.0) * HALF.x * 0.9, 0, MIDDLE.z + ((j + 0.5) / 1.5 - 1.0) * HALF.y * 0.85))
+	m.stuff = "rock"
 	_points(s, m)
+	m.stuff = ""
 	m.glow = 0.0
 
 
@@ -217,6 +221,7 @@ static func _drip(m: MeshKit, at: Vector3, long: float, wide: float, c: Color) -
 ## The pier between the mouths, drawn over the cut block that stands there: narrow at the waist and wide where it
 ## takes the roof.
 static func pier(m: MeshKit) -> void:
+	m.stuff = "rock"
 	m.keep_shape = true
 	m.glow = MATT
 	var at := Vector3(-0.5, 0.55, -0.5)
@@ -233,16 +238,20 @@ static func pier(m: MeshKit) -> void:
 		return at + Vector3(cos(a) * corner * r, y, sin(a) * corner * r),
 		func(u: float, v: float, p: Vector3) -> Color: return stone(p, int(v * 9.0 + 0.4 * sin(u * TAU)), 0.35 * smoothstep(0.7, 1.0, v)), true)
 	m.glow = 0.0
+	m.stuff = ""
 
 
 static func knob(m: MeshKit, at: Vector3, half: Vector3) -> void:
+	m.stuff = "rock"
 	m.glow = MATT
 	m.ball(at, half, func(_u: float, _v: float, p: Vector3) -> Color: return stone(p, int(p.y * 2.0), 0.25), 13, 11, 0.06)
 	m.glow = 0.0
+	m.stuff = ""
 
 
 ## The round stone that shuts the left mouth, about its own middle. Worn smooth and ringed like a cut agate.
 static func boulder(m: MeshKit) -> void:
+	m.stuff = "rock"
 	m.keep_shape = true
 	m.glow = MATT
 	m.surf(40, 26, func(u: float, v: float) -> Vector3:
@@ -255,6 +264,7 @@ static func boulder(m: MeshKit) -> void:
 			c = c.lerp(Color("dcc9b0"), 0.75 * smoothstep(0.80, 0.95, sin(ring * 9.0 + 2.2)))
 			return c.lerp(Color("8f9671"), 0.6 * smoothstep(0.35, 0.7, _n(p.x * 2.6, p.y * 2.6 + 50.0, p.z * 2.6)) * smoothstep(-0.2, 0.8, p.y)), true)
 	m.glow = 0.0
+	m.stuff = ""
 
 
 # --- Inside -------------------------------------------------------------------------------------------------------
@@ -268,10 +278,16 @@ static func inside(s: Shore, pushed: bool) -> MeshInstance3D:
 	_curtain(m, Vector3(-6.0, 0.4, -0.95), Vector3(-6.0, 0.4, -6.7), Vector3(1, 0, 0), 3.0, 0.16, 28)
 	_curtain(m, Vector3(6.0, 0.4, -6.7), Vector3(6.0, 0.4, -5.85), Vector3(-1, 0, 0), 3.0, 0.16, 8)
 	_curtain(m, Vector3(6.0, 0.4, -3.1), Vector3(6.0, 0.4, -0.95), Vector3(-1, 0, 0), 3.0, 0.16, 16)
+	for side: float in [-1.0, 1.0]:  # Round the two corners of rock that stand into the room.
+		var ends: Array[Vector3] = [Vector3(side * 4.95, 0.4, -5.96), Vector3(side * 6.1, 0.4, -5.96), Vector3(side * 4.96, 0.4, -6.75), Vector3(side * 4.96, 0.4, -5.93)]
+		if side < 0.0:
+			ends = [ends[1], ends[0], ends[3], ends[2]]
+		_curtain(m, ends[0], ends[1], Vector3(0, 0, 1), 3.0, 0.14, 8)
+		_curtain(m, ends[2], ends[3], Vector3(-side, 0, 0), 3.0, 0.14, 6)
 	# Stumps under the points overhead, and two that have met.
-	for p: Array in [[-3.9, -6.35, 1.1, 0.26], [-3.4, -6.5, 0.55, 0.19], [0.6, -6.45, 1.5, 0.30], [1.15, -6.4, 0.7, 0.21], [0.2, -6.3, 0.38, 0.15], [5.4, -6.4, 1.2, 0.28], [-5.5, -5.6, 0.9, 0.24]]:
+	for p: Array in [[-3.9, -6.35, 1.1, 0.26], [-3.4, -6.5, 0.55, 0.19], [0.6, -6.45, 1.5, 0.30], [1.15, -6.4, 0.7, 0.21], [0.2, -6.3, 0.38, 0.15], [-5.5, -5.6, 0.9, 0.24]]:
 		_stump(m, Vector3(p[0], 0.55, p[1]), p[2], p[3])
-	for p: Array in [[-5.35, -6.35, 0.30], [2.35, -6.75, 0.26]]:
+	for p: Array in [[2.35, -6.75, 0.26]]:
 		_column(m, Vector3(p[0], 0.5, p[1]), p[2])
 	var teal := Color("4fb3ad")
 	var violet := Color("8877c4")
@@ -393,6 +409,7 @@ static func _rimstone(m: MeshKit) -> void:
 
 ## A stone that rings, standing on its own middle: tall, smooth and banded, with a pale patch where it has been knocked.
 static func ringing_stone(m: MeshKit, size: float) -> void:
+	m.stuff = "stone"
 	m.keep_shape = true
 	m.surf(18, 24, func(u: float, w: float) -> Vector3:
 		var a := u * TAU
@@ -406,6 +423,7 @@ static func ringing_stone(m: MeshKit, size: float) -> void:
 			for at: Array in [[0.30, 0.020], [0.42, 0.045], [1.05, 0.028], [1.13, 0.020]]:
 				c = c.lerp(Color("eceadc"), smoothstep(at[1] + 0.012, at[1] - 0.012, absf(high - at[0])))
 			return c.lerp(Color("f7efdc"), smoothstep(0.17, 0.13, p.distance_to(Vector3(0.05, 0.78, 0.23) * size) / size)).lerp(Color("4d5568"), 0.6 * smoothstep(0.12, 0.0, high)), true)
+	m.stuff = ""
 
 
 ## A silk thread with drops of light on it, hanging from the origin. One metre long before it is scaled.
@@ -425,6 +443,7 @@ static func glow_worm() -> ArrayMesh:
 
 ## A low outcrop in the same layers, about `at` on the ground.
 static func outcrop(m: MeshKit, at: Vector3, half: Vector2, high: float, turn: float) -> void:
+	m.stuff = "rock"
 	m.glow = MATT
 	var o := at.x * 0.7 + at.z
 	var steps := maxi(2, roundi(high / 0.62))
@@ -452,3 +471,4 @@ static func outcrop(m: MeshKit, at: Vector3, half: Vector2, high: float, turn: f
 			var k := row % 5
 			return stone(p, 7 if k < 2 else row / 5 + int(absf(o)) % 4), true)
 	m.glow = 0.0
+	m.stuff = ""

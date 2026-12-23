@@ -4,7 +4,7 @@ extends RefCounted
 ## lichen on them, trees that have grown sideways, old posts and the cairn. Each stands on its foot at the middle.
 
 const WIND := Vector3(0.80, 0, -0.60)  ## Which way everything leans: in from the sea.
-const STRAW := [Color("5a5230"), Color("b08f45"), Color("eedca6")]  ## Grass at the root, half way up and at the tip.
+const STRAW := [Color("7d6f42"), Color("b08f45"), Color("eedca6")]  ## Grass at the root, half way up and at the tip.
 const TURF := [Color("5f5a30"), Color("a99448"), Color("e6d592")]
 const STONE := Color("9c938c")
 const WOOD := Color("9a8f84")
@@ -22,20 +22,6 @@ static func learn() -> void:
 		_know("thrift_%d" % i, _thrift(i))
 		_know("wind_tree_%d" % i, _wind_tree(i))
 	_know("wind_daisies", _daisies())
-
-
-## Draws a finished model into another kit.
-static func add(m: MeshKit, from: Array, at: Transform3D) -> void:
-	var base := m.points.size()
-	var p: PackedVector3Array = from[Mesh.ARRAY_VERTEX]
-	var n: PackedVector3Array = from[Mesh.ARRAY_NORMAL]
-	for i in p.size():
-		m.points.append(at * p[i])
-		m.normals.append((at.basis * n[i]).normalized())
-	m.colors.append_array(from[Mesh.ARRAY_COLOR])
-	m.extras.append_array(from[Mesh.ARRAY_TEX_UV2])
-	for i: int in from[Mesh.ARRAY_INDEX]:
-		m.indices.append(base + i)
 
 
 static func _know(id: String, m: MeshKit) -> void:
@@ -112,6 +98,12 @@ static func brambles(m: MeshKit, at: Vector3, wide: float, deep: float, high: fl
 ## A swathe of tall grass a stride and a half wide, combed one way.
 static func _long_grass(which: int) -> MeshKit:
 	var m := MeshKit.new(300 + which)
+	swathe(m, which)
+	return m
+
+
+## The same, drawn wherever the kit is.
+static func swathe(m: MeshKit, which: int) -> void:
 	var side := Vector3(-WIND.z, 0, WIND.x)
 	for i in 25:
 		var a := i * 2.4
@@ -128,7 +120,6 @@ static func _long_grass(which: int) -> MeshKit:
 		m.sway = 0.10
 		m.ball(tip, Vector3(0.036, 0.036, 0.036) + WIND.abs() * 0.080, m.vary(Color("dcbd80")), 4, 3)
 		m.sway = 0.0
-	return m
 
 
 ## Grass that lies flat in the wind. It is long, but not as high as a boot, so people can walk over it.
@@ -186,6 +177,7 @@ static func _daisies() -> MeshKit:
 
 ## A stone with flat faces and worn edges: a ball held in by a few planes. Lichen grows on the top and the seaward side.
 static func stone(m: MeshKit, at: Vector3, size: Vector3, color := STONE, lichen := 0.5, turn := Vector3.ZERO, nu := 15, nv := 9) -> void:
+	m.stuff = "rock"
 	var planes: Array[Vector4] = []
 	for i in 13:
 		var y := 1.0 - (i + 0.5) / 13.0 * 2.0
@@ -212,6 +204,7 @@ static func stone(m: MeshKit, at: Vector3, size: Vector3, color := STONE, lichen
 			c = c.lerp(Color("b9762f"), 0.85 * lichen * smoothstep(0.55, 0.75, patch) * 2.0 * 0.5)
 			return c.lerp(Color("c3c9a8"), 0.9 * lichen * smoothstep(-0.95, -1.15, patch + 0.3 * sin(q.x * 11.0 + q.z * 9.0))), true)
 	m.glow = before
+	m.stuff = ""
 
 
 static func _lone_stone(which: int) -> MeshKit:
@@ -230,11 +223,13 @@ static func _wind_tree(which: int) -> MeshKit:
 	var trunk := [Vector3(0, -0.1, 0), w * 0.06 + side * 0.08 + Vector3(0, 0.60, 0), w * 0.45 - side * 0.05 + Vector3(0, 1.20, 0), w * 1.10 + side * 0.06 + Vector3(0, 1.62, 0), w * 1.75 + Vector3(0, 1.80, 0)]
 	if which == 1:
 		trunk = [Vector3(0, -0.1, 0), w * -0.06 - side * 0.05 + Vector3(0, 0.8, 0), w * 0.28 + side * 0.12 + Vector3(0, 1.55, 0), w * 0.85 + side * 0.05 + Vector3(0, 2.10, 0), w * 1.45 - side * 0.1 + Vector3(0, 2.40, 0)]
+	m.stuff = "bark"
 	m.tube(trunk, [0.20, 0.14, 0.11, 0.08, 0.04], bark, 6, 9)
 	var pads := [[2, -0.40, 0.42, 0.60], [2, 0.52, 0.62, 0.66], [3, -0.32, 0.45, 0.74], [3, 0.36, 0.78, 0.70], [4, 0.0, 0.32, 0.84]]
 	for i in pads.size():
 		var from: Vector3 = trunk[pads[i][0]]
 		var at: Vector3 = from + side * pads[i][1] * 1.3 + Vector3(0, pads[i][2], 0) + w * 0.20
+		m.stuff = "bark"
 		m.tube([from - Vector3(0, 0.03, 0), from.lerp(at, 0.6) - Vector3(0, 0.05, 0), at], [0.06, 0.045, 0.02], bark, 4, 2)
 		_pad(m, at + w * 0.1, pads[i][3], 0.06 * i)
 	return m
@@ -242,6 +237,7 @@ static func _wind_tree(which: int) -> MeshKit:
 
 ## A cloud of leaves, blunt where the wind meets it and drawn out to a ragged tail behind.
 static func _pad(m: MeshKit, at: Vector3, size: float, light: float) -> void:
+	m.stuff = "leaf_clump"
 	var w := WIND
 	var side := Vector3(-w.z, 0, w.x)
 	var o := m.rng.randf() * 20.0
@@ -260,21 +256,25 @@ static func _pad(m: MeshKit, at: Vector3, size: float, light: float) -> void:
 		var d := w * (0.35 + 0.95 * absf(cos(a))) + side * sin(a) * 0.55
 		var from := at + d * size * 0.72 + Vector3(0, 0.12 * size + 0.10 * sin(i * 1.7) * size, 0)
 		m.blade(from, (w * 1.0 + d * 0.35 + Vector3(0, 0.22, 0)) * 0.34, 0.045, m.vary(Color("757a50")), Color("cdc48a"), 0.1, 0.03)
+	m.stuff = ""
 
 
 ## A silver post, split by the weather and leaning.
 static func post(m: MeshKit, at: Vector3, high: float, lean: Vector3) -> Vector3:
+	m.stuff = "wood"
 	var top := at + Vector3(0, high, 0) + lean
 	var o := m.rng.randf() * 9.0
 	m.glow = -1.75
 	m.tube([at - Vector3(0, 0.25, 0), at + (top - at) * 0.5 + Vector3(0.02, 0, 0.015), top], [0.085, 0.075, 0.058], func(u: float, v: float, _p: Vector3) -> Color:
 		return WOOD.lerp(Color("5e5148"), smoothstep(0.45, 0.95, sin(u * TAU * 3.0 + o + sin(v * 7.0)))).lerp(Color("c9c0b0"), 0.6 * smoothstep(0.7, 1.0, v)), 9, 6)
 	m.glow = 0.0
+	m.stuff = ""
 	return top
 
 
 ## A dead tree with one long bare arm at `high`, where birds like to sit.
 static func bare_branch(m: MeshKit, at: Vector3, high: float) -> void:
+	m.stuff = "bark"
 	var bark := func(u: float, v: float, _p: Vector3) -> Color: return WOOD.lerp(Color("5e5148"), 0.5 + 0.5 * sin(u * TAU * 2.0 + v * 11.0))
 	var side := Vector3(-WIND.z, 0, WIND.x)
 	m.glow = -1.75
@@ -283,13 +283,16 @@ static func bare_branch(m: MeshKit, at: Vector3, high: float) -> void:
 	m.tube([at + Vector3(0.03, high - 0.30, 0), at + Vector3(0.40, high - 0.04, 0.10), at + Vector3(0.95, high + 0.02, 0.12)], [0.07, 0.05, 0.02], bark, 6, 6)
 	m.tube([at + Vector3(-0.05, high * 0.55, 0), at + side * 0.4 + Vector3(0, high * 0.75, 0)], [0.05, 0.015], bark, 5, 3)
 	m.glow = 0.0
+	m.stuff = ""
 
 
 static func rope(m: MeshKit, a: Vector3, b: Vector3, slack: float) -> void:
+	m.stuff = "rope"
 	m.glow = -1.75
 	m.tube([a, a.lerp(b, 0.25) - Vector3(0, slack * 0.75, 0), a.lerp(b, 0.5) - Vector3(0, slack, 0), a.lerp(b, 0.75) - Vector3(0, slack * 0.75, 0), b], [0.020, 0.018, 0.018, 0.018, 0.020], func(u: float, v: float, _p: Vector3) -> Color:
 		return Color("a08a62").lerp(Color("6e5c40"), 0.5 + 0.5 * sin(v * 90.0 + u * TAU)), 5, 12)
 	m.glow = 0.0
+	m.stuff = ""
 
 
 ## Flat stones that somebody balanced, with a driftwood pole through the heap and a strip of faded cloth in the wind.
@@ -308,12 +311,14 @@ static func cairn(m: MeshKit, at: Vector3) -> void:
 		y += half * 0.80
 	var foot := at + Vector3(-0.35, 1.2, 0.30)
 	var top := at + Vector3(-0.62, y - at.y + 1.05, 0.42)
+	m.stuff = "wood"
 	m.tube([foot, foot.lerp(top, 0.5) + Vector3(0.05, 0, 0), top], [0.055, 0.045, 0.030], WOOD.lightened(0.1), 7, 8)
 	pennant(m, top - Vector3(0, 0.08, 0), 1.45, Color("a8472f"))
 
 
 ## A strip of cloth streaming from a point, torn at the end.
 static func pennant(m: MeshKit, at: Vector3, long: float, color: Color) -> void:
+	m.stuff = "cloth"
 	var side := Vector3(-WIND.z, 0, WIND.x)
 	m.surf(12, 3, func(u: float, v: float) -> Vector3:
 		var wave := sin(u * 7.5 + 0.4) * 0.13 * u
@@ -321,3 +326,4 @@ static func pennant(m: MeshKit, at: Vector3, long: float, color: Color) -> void:
 		return at + WIND * long * u + side * wave + Vector3(0, -deep * v - 0.22 * u * u + 0.05 * sin(u * 9.0), 0),
 		func(u: float, v: float, _p: Vector3) -> Color: return color.lerp(Color("d9a57e"), 0.55 * u + 0.1 * sin(v * 9.0)).darkened(0.15 * float(int(u * 12.0) % 4 == 0)), false, false,
 		func(u: float, _v: float) -> float: return 0.01 + 0.10 * u)
+	m.stuff = ""
