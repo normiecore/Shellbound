@@ -3,7 +3,7 @@ extends RefCounted
 ## Where animals can be in each place: the seats that are there for them, the water, and what they keep off.
 ## A seat is {kind, at, yaw}: what it is, where feet go in the landing's own space (for a pool, the middle of its surface) and
 ## which way to face. Kinds: post bough ledge rock pool flowers reeds mud log bower hollow wrack.
-## Places note their own in a constant called SEATS, {place: [[kind, at, yaw], ...]}. Those measured here are for the rest.
+## Places note their own in world/dress in a constant called SEATS, {place: [[kind, at, yaw], ...]}. Those here are for the rest.
 
 const SEATS := {
 	"long_sand": [["rock", Vector3(6.5, 0.85, 3.5), -0.4], ["rock", Vector3(-5.5, 0.64, 2.5), 0.5], ["log", Vector3(-1.5, 0.83, 2.5), 0.2], ["log", Vector3(-2.5, 0.77, 2.5), -0.3]],
@@ -21,16 +21,10 @@ static func seat(kind: String, at: Vector3, yaw := 0.0) -> Dictionary:
 
 static func of(beach: Shore) -> Array:
 	var out := []
-	var lists := [SEATS]
-	for other: GDScript in [Shore, Headland, Cove]:
-		var there := other.get_script_constant_map()
-		if there.has("SEATS"):
-			lists.append(there.SEATS)
-	for i in range(lists.size() - 1, -1, -1):
-		for s: Array in lists[i].get(beach.place, []):
-			# The place's own come first. One measured here for the same spot is left out.
-			if out.all(func(o: Dictionary) -> bool: return (o.at as Vector3).distance_to(s[1]) > 0.5):
-				out.append(seat(s[0], s[1], s[2] if s.size() > 2 else 0.0))
+	var path := "res://world/dress/%s.gd" % beach.place
+	var own: Dictionary = (load(path) as GDScript).get_script_constant_map() if ResourceLoader.exists(path) else {}
+	for s: Array in (own.SEATS if own.has("SEATS") else SEATS).get(beach.place, []):
+		out.append(seat(s[0], s[1], s[2] if s.size() > 2 else 0.0))
 	return out
 
 
@@ -75,6 +69,10 @@ static func keep_off(beach: Shore, game: Node) -> Dictionary:
 		else:
 			for d: Vector2i in [Vector2i.ZERO] + Critters.AROUND:
 				out[beach.spot(what) + d] = true
+	for y in Shore.SIZE:  # Bridges and jetties are for getting across.
+		for x in Shore.SIZE:
+			if Shore.LAYOUTS[beach.place][y][x] == "=":
+				out[Vector2i(x, y) + origin] = true
 	for t: Vector2i in game.crabs.lying_at():
 		for d: Vector2i in [Vector2i.ZERO] + Critters.AROUND:
 			out[t + d] = true

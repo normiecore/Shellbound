@@ -11,6 +11,7 @@ const NOTICE := 5.0  ## Metres from which they take an interest in somebody.
 const WINGS := ["fly"]
 const AROUND: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]
 const DEPTH := {"shallows": 0.30, "pool": 0.16}  ## How far under the surface the middle of it is.
+const ON_WATER := {"swan": ["habit", "gentle"], "platypus": ["habit", "gentle"]}  ## What else those afloat do there besides swimming.
 
 
 ## One animal.
@@ -390,7 +391,7 @@ func _think(one: One) -> void:
 		_do(one, "sleep", _r.randf_range(9.0, 20.0))
 		return
 	var chance := _r.randf()
-	if chance < 0.30 and not one.asleep:
+	if chance < 0.30 and not one.asleep and _can(one, "habit"):
 		_do(one, "habit", _r.randf_range(5.0, 9.0))
 		if _r.randf() < 0.3 and called.is_valid():
 			called.call(one)
@@ -400,6 +401,10 @@ func _think(one: One) -> void:
 		_do(one, _still_act(one) if one.spot not in ["shallows", "afloat"] else "swim", _r.randf_range(3.0, 7.0))
 		if one.spot in ["ground", "sand", "edge"] and _r.randf() < 0.5:
 			one.yaw += _r.randf_range(-1.2, 1.2)
+
+
+static func _can(one: One, act: String) -> bool:
+	return one.spot != "afloat" or act in ON_WATER.get(one.id, [])
 
 
 func _do(one: One, act: String, seconds: float) -> void:
@@ -603,7 +608,7 @@ func _take_to(one: One, dt: float) -> void:
 		var to := person - one.node.position
 		if one.spot not in ["shallows", "afloat"]:
 			one.yaw = atan2(to.x, to.z) if one.spot in ["ground", "sand", "edge"] else one.yaw
-		one.node.play("gentle", true)
+		one.node.play("gentle" if _can(one, "gentle") else "swim", true)
 		one.gentle_left = 4.2
 		one.wait = maxf(one.wait, 5.0)
 		one.again = _r.randf_range(24.0, 40.0)
