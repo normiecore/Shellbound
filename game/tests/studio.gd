@@ -252,6 +252,38 @@ func small() -> void:
 		p.step(dt, time, Vector3(p.position.x, 0, p.position.z), p.rotation.y)
 
 
+## together:GAME, six small crabs playing on open grass. See world/crab_games.gd.
+func together() -> void:
+	seed(int(env("SEED", 7.0)))
+	var group := SmallCrabs.new()
+	stand.add_child(group)
+	var sim := Sim.new(Content.new(), 5)
+	sim.start_new(1_798_000_000.0)
+	look.stage.add_child(Camera3D.new())
+	look.stage.get_child(-1).look_at_from_position(Vector3(4, 6, 12), Vector3.ZERO)
+	var straight := func(from: Vector2i, ends: Dictionary, _avoid: Dictionary) -> Array[Vector2i]:
+		var out: Array[Vector2i] = []
+		while not ends.is_empty() and from != ends.keys()[0]:
+			var d: Vector2i = ends.keys()[0] - from
+			from += Vector2i(signi(d.x), 0) if absi(d.x) > absi(d.y) else Vector2i(0, signi(d.y))
+			out.append(from)
+		return out
+	group.build(look, sim.crabs, func(t: Vector2i) -> Vector3: return Vector3(t.x, 0, t.y), func(t: Vector2i) -> bool: return t.length() < 6.0, straight)
+	group.games = CrabGames.new(group)
+	for i in 6:
+		group.add({"uid": i + 1, "kind": ["biscuit", "teacup", "garden", "moss", "berry", "reed"][i], "age": ["little", "grown", "grand"][i % 3],
+			"shell": ["", "", "smooth"][i % 3], "glaze": 0, "shared": 9}, Vector2i(i % 3 * 2 - 2, i / 3 * 2 - 1)).wait = 9.0
+	var now := {"person": Vector3(0, 0, 99), "tile": Vector2i(0, 99), "ahead": {}, "walking": false, "action": "", "seated": false,
+		"light": "night" if word(1) == "heap" else "day", "crab_moving": false, "drowsy": false, "music": false, "taken": {}, "roam": true}
+	group.step(0.0, 0.05, now)
+	group.games.begin(word(1))
+	wide = 5.0
+	tick = func(time: float, dt: float) -> void:
+		group.step(time, dt, now)
+		if group.games.game != "":
+			middle = group.games.middle() + Vector3(0, 0.3, 0)
+
+
 ## crab, crab:face, crab:walk, crab:FEELING, crab:DOING=1: the giant one, standing on the ground as on the sea floor. The last
 ## sets anything it has, such as crab:yawn=1 or crab:face:wipe=1. In a strip it goes from nothing to that and back.
 func crab() -> void:

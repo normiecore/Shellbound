@@ -188,6 +188,8 @@ func together() -> void:
 	main.view.zoom = 0.9
 	await wait(3.0)
 	var group: SmallCrabs = main.crabs.at_home
+	if OS.has_environment("LIGHT"):
+		main.light_override = OS.get_environment("LIGHT")
 	print("begins: ", group.games.begin(OS.get_environment("PLAY")))
 	await wait(float(OS.get_environment("AFTER")) if OS.has_environment("AFTER") else 1.0)
 	closely(func() -> Vector3: return group.games.middle())
@@ -195,5 +197,6 @@ func together() -> void:
 	_every = float(OS.get_environment("EVERY")) if OS.has_environment("EVERY") else 0.5
 	for i in 20:
 		await wait(_every)
-		closely(func() -> Vector3: return group.games.middle())
+		if group.games.game != "":
+			closely(func() -> Vector3: return group.games.middle())
 	print("now: ", group.games.game, " ", group.pals.map(func(p: SmallCrabs.Pal) -> String: return "%s %s" % [p.c.kind, p.pose]))
