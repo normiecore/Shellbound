@@ -474,47 +474,15 @@ func _hook_tree(m: MeshKit) -> void:
 # --- The Green Pool --------------------------------------------------------------------------------------------
 
 
-func _dress_green_pool(m: MeshKit) -> void:
-	var o := Vector3(0, 0, _origin.y)
-	# Rock at the back, in steps, with the water coming over the middle.
-	for r: Array in [[-2.6, 2.4, -6.6, 2.0, 2.9, 1.5], [2.5, 2.3, -6.7, 1.9, 2.8, 1.5], [0.0, 2.6, -7.6, 1.8, 2.75, 1.3], [-5.0, 2.2, -6.9, 2.0, 3.3, 1.9], [5.2, 2.0, -7.0, 2.2, 3.5, 1.9],
-			[-7.2, 2.4, -7.8, 1.9, 2.8, 2.0], [7.6, 2.4, -7.9, 2.0, 2.9, 2.0], [-3.6, 4.0, -9.4, 2.8, 2.6, 2.2], [3.4, 4.2, -9.6, 2.8, 2.7, 2.2], [0.1, 3.6, -9.6, 2.4, 1.9, 2.0]]:
-		var p := Vector3(r[0], r[1], r[2]) + o
-		var top: float = r[1] + r[4]
-		_tall.ball(p, Vector3(r[3], r[4], r[5]), func(_u: float, _v: float, q: Vector3) -> Color:
-			var rock := Color("6d7268").lerp(Color("4e564f"), 0.5 + 0.5 * sin(q.y * 4.2 + sin(q.x * 2.0)))
-			return rock.lerp(Color("5f8f45"), smoothstep(top - 1.1, top - 0.3, q.y + 0.25 * sin(q.x * 5.0 + q.z * 3.0))), 16, 11, 0.09)
-		_stands(_tall, p)
-	for p: Array in [[4, 2, 0.7], [10, 2, 0.8], [3, 4, 0.8], [12, 3, 0.7]]:
-		Scenery.rock(m, Vector3(p[0] - 7.5, 0.3, p[1] - 7.5) + o, p[2], Color("7d857a"))
+## What only stands there is in world/dress/green_pool.gd. Here is what keeps people off, the water, and the plants
+## that also grow at home.
+func _dress_green_pool(_m: MeshKit) -> void:
 	_water()
-	# Big wet leaves close in on every side.
-	for p: Array in [[0, 13, 1.5], [0, 10, 1.4], [15, 13, 1.5], [15, 10, 1.45], [0, 4, 1.3], [15, 5, 1.35]]:
-		_block(_tall, p[0], p[1], Scenery.broadleaf, p[2])
-	for p: Array in [[3, 14, 1.0], [12, 14, 1.05], [1, 6, 1.1], [14, 7, 0.95]]:
-		_block(_tall, p[0], p[1], Scenery.tree_fern, p[2])
-	for p: Array in [[-10.0, -4.0, 1.9], [-11.0, 3.0, 1.7], [10.6, -3.0, 1.9], [10.8, 4.0, 1.7], [-6.4, -11.0, 1.8], [6.6, -11.4, 1.9], [0.8, -13.0, 2.0], [-11.0, -9.4, 1.9], [11.4, -9.6, 1.8]]:
-		var here := Vector3(p[0], 0.0, p[1]) + o
-		Scenery.broadleaf(_tall, here, p[2])
-		_stands(_tall, here)
-	_keep_off([[2, 14], [13, 14], [1, 14], [1, 13], [14, 14], [1, 10], [14, 13], [0, 5], [0, 7], [0, 6], [13, 7], [15, 7], [14, 6], [2, 6], [1, 5], [14, 9], [15, 6]])
+	_keep_off([[0, 13], [0, 10], [15, 13], [15, 10], [0, 4], [15, 5], [3, 14], [12, 14], [1, 6], [14, 7], [13, 9]])  # Trees, and the old fig.
+	_keep_off([[2, 14], [13, 14], [1, 14], [1, 13], [14, 14], [1, 10], [14, 13], [0, 5], [0, 7], [0, 6], [13, 7], [15, 7], [14, 6], [2, 6], [1, 5], [14, 9], [15, 6], [15, 4]])
 	for x in SIZE:
 		_keep_off([[x, 0], [x, 1], [x, 2], [x, 3]])  # Among the rocks.
-	# The old fig, and the bough the flying fox has chosen.
-	var fig := Vector3(6.0, 0.9, -14.6)
-	_blocked[Vector2i(13, 9) + _origin] = true
-	var bark := Color("6f5f4e")
-	m.tube([fig, fig + Vector3(-0.1, 2.0, 0), fig + Vector3(-0.8, 3.9, -0.3), BOUGH + Vector3(0.6, 0.10, 0.2), BOUGH + Vector3(-1.2, 0.05, -0.2), BOUGH + Vector3(-2.6, 0.5, -0.3)], [0.46, 0.30, 0.22, 0.14, 0.10, 0.03], bark, 9, 24)
-	for i in 6:
-		var a := i * TAU / 6.0
-		m.tube([fig + Vector3(0, 1.0, 0), fig + Vector3(cos(a) * 0.36, 0.35, sin(a) * 0.36), fig + Vector3(cos(a) * 0.62, -0.35, sin(a) * 0.62)], [0.16, 0.13, 0.08], bark.darkened(0.1), 6, 5)
-	for i in 5:  # Roots let down from the bough.
-		var x := 0.9 + i * 0.62 - 1.2 * float(i > 2)
-		m.tube([BOUGH + Vector3(x, 0.0, 0.1), BOUGH + Vector3(x + 0.05, -1.4 - 0.3 * sin(i * 2.0), 0.15), BOUGH + Vector3(x, -2.3 - 0.5 * sin(i * 2.0), 0.1)], [0.03, 0.025, 0.01], bark.lightened(0.1), 5, 5, func(_u: float, v: float) -> float: return 0.05 * v * v)
-	for i in 9:
-		var a := i * 2.4
-		m.ball(fig + Vector3(-0.9 + cos(a) * (0.6 + 0.2 * i), 5.0 + 0.4 * sin(i * 1.9), -0.3 + sin(a) * (0.5 + 0.13 * i)), Vector3(1.05, 0.55, 0.95), m.vary(Color("2f6b45"), 0.04), 9, 6, 0.1)
-	# What grows here, as it will grow at home.
+	var m := MeshKit.new(6)  # In a mesh without a shadow, because they have many leaves and River Mouth is drawn as well.
 	for p: Array in [["banana", 2.4, 13.6, 1.5], ["banana", 12.4, 9.9, 1.35], ["ginger", 1.2, 11.8, 1.25], ["ginger", 14.0, 11.6, 1.3], ["nest_fern", 2.6, 5.4, 1.3], ["nest_fern", 13.2, 12.6, 1.1], ["nest_fern", 9.6, 15.2, 0.9]]:
 		if bare and p[0] != "banana":
 			continue
@@ -523,21 +491,10 @@ func _dress_green_pool(m: MeshKit) -> void:
 		m.xf = Transform3D(Basis(Vector3.UP, m.rng.randf() * TAU).scaled(Vector3.ONE * p[3]), at(t))
 		PlantModels.grown(m, p[0])
 		m.xf = Transform3D()
-	for f: Array in [[-3.2, 4.4, -6.2, 0.9], [2.9, 4.3, -6.1, 0.8], [-5.6, 4.6, -5.6, 1.0], [5.6, 4.5, -5.6, 1.1], [6.0, 2.9, 1.4, 0.7]]:
-		Scenery.fern(m, Vector3(f[0], f[1], f[2]) + o, f[3])
-	for p: Array in [[5, 15], [5, 14], [4, 13], [4, 12], [3, 11], [2, 10], [2, 9], [6, 12]]:
-		_flag(m, at(Vector2i(p[0], p[1]) + _origin))
-	_scatter(m, 38, 2, func(p: Vector3) -> void: Scenery.fern(m, p, m.rng.randf_range(0.5, 0.95)))
-	_scatter(m, 22, 2, func(p: Vector3) -> void: m.tuft(p, 6, 0.45, Color("4f7f4a"), Color("a9cc72"), 0.045))
-	# A stone in the sun, for whoever has been waiting for it, and pads for the frogs.
-	var sunny := _over("water_dragon")
-	m.ball(sunny + Vector3(0, -0.12, 0), Vector3(0.95, 0.36, 0.66), Color("a7a895"), 14, 9, 0.05)
-	for p: Array in [[-2.5, 2.5, 0.40], [-1.5, 1.6, 0.30], [-2.9, 1.2, 0.26], [1.4, 2.6, 0.34], [2.3, 1.7, 0.28], [-3.4, -1.0, 0.36], [-0.4, 2.7, 0.24], [0.4, -0.6, 0.30], [3.6, -1.4, 0.34]]:
-		var at_ := Vector3(p[0], POOL_AT + 0.02, p[1]) + o
-		m.ball(at_, Vector3(p[2], 0.022, p[2]), m.vary(Color("5d9a4c"), 0.05), 12, 4)
-		if p[2] > 0.33:
-			m.daisy(at_ + Vector3(0.05, 0.09, 0), 0.16, Color("f7dbe6"), Color("f6d36b"), 9)
-	_keep_off([[15, 4]])  # Under leaves. Last, so that nothing drawn above comes out differently.
+		_contact.add(Transform3D(Basis.IDENTITY, at(t)), Vector2.ONE * 0.62 * p[3], 0.65)
+	var plants := _look.put(m, self)
+	plants.set_meta("no_shadow", true)
+	plants.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_air()
 
 
