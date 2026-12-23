@@ -94,6 +94,7 @@ static func leg(m: MeshKit, trousers: Variant, skin := Color.WHITE, bare := 0.0,
 
 
 static func shoe(m: MeshKit, color: Color, sole: Variant = null) -> void:
+	m.stuff = "smooth"
 	m.ball(Vector3(0, -0.350, 0.05), Vector3(0.1, 0.070, 0.15), color, 10, 6)
 	if sole != null:
 		m.ball(Vector3(0, -0.392, 0.05), Vector3(0.106, 0.026, 0.156), sole, 10, 3)
@@ -101,6 +102,7 @@ static func shoe(m: MeshKit, color: Color, sole: Variant = null) -> void:
 
 ## A boot, for "over", which bends with the ankle. `high` is where its top is, below the hip.
 static func boot(m: MeshKit, color: Color, top: Color, sole: Color, high := -0.180) -> void:
+	m.stuff = "smooth"
 	m.tube([Vector3(0, -0.345, 0.010), Vector3(0, high, 0.004)], [0.090, 0.088], color, 8, 2)
 	m.ball(Vector3(0, -0.345, 0.056), Vector3(0.108, 0.078, 0.160), color, 9, 5)
 	m.tube([Vector3(0, high - 0.018, 0.004), Vector3(0, high + 0.018, 0.004)], [0.098, 0.098], top, 8, 1)

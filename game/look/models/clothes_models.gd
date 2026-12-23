@@ -12,6 +12,10 @@ const HAT_BRIM := Vector3(0, 1.46, -0.02)  ## Where a hat's own middle sits on a
 
 static var _made := {}
 
+## What a garment is made of, if it isn't cloth. Oilskin is as shiny as a glazed pot.
+const STUFFS := {"straw_hat": "straw", "yellow_coat": "smooth", "rain_hat": "smooth", "rain_boots": "smooth", "shell_hat": "spiral_shell",
+	"woolly_hat": "knit", "fishers_jumper": "knit", "scarf": "knit", "shawl": "knit"}
+
 
 ## What colours a body garment gives the arms and legs: [sleeve, trousers]. Sleeves of the garment's own colour are dyed with it.
 static func limbs(id: String) -> Array:
@@ -89,6 +93,7 @@ static func _keep(key: String, id: String, dye: String, draw: Callable, seed_val
 	if not _made.has(full):
 		if dye == "" or not Wardrobe.dyes().has(dye):
 			var m := MeshKit.new(seed_value)
+			m.usual = STUFFS.get(id, "smooth" if key == "shoe" else "cloth")
 			draw.call(m)
 			_made[full] = m.mesh()
 		else:

@@ -140,6 +140,10 @@ func build(look: Look) -> void:
 
 
 func _build_shell() -> void:
+	var made := Sculpt.mesh("crab_shell")
+	if made:
+		_look.put_mesh(made, _body)
+		return
 	var axis := Vector3(0.74, 0.34, -0.58).normalized()
 	var e1 := axis.cross(Vector3.UP).normalized()
 	var e2 := e1.cross(axis)
@@ -147,6 +151,7 @@ func _build_shell() -> void:
 	var growth := log(1.72) / TAU
 	var apex := Vector3(-0.9, 3.5, -0.15) + axis * 9.2
 	var m := MeshKit.new(2)
+	m.stuff = "crab_shell"
 	m.surf(20, 170, func(u: float, v: float) -> Vector3:
 		var th := -turns * TAU * (1.0 - v)
 		var k := exp(growth * th)
@@ -182,6 +187,7 @@ func _build_shell() -> void:
 		func(_u: float, v: float, p: Vector3) -> Color:
 			var c := Color("f3dfc0").lerp(Color("e6b58c"), 0.5 + 0.5 * sin(v * 15.0))
 			return c.lerp(Color("b4513f"), smoothstep(0.55, 0.25, absf(p.y - 3.9)) * 0.75).lerp(Color("5f7f6c"), smoothstep(1.8, 0.4, p.y) * 0.75), true)
+	m.stuff = "smooth"
 	m.ball(Vector3(0, 3.0, 2.3), Vector3(3.2, 2.1, 0.9), Color("5b3440"), 16, 8)
 	for i in 34:
 		var a := m.rng.randf() * TAU
@@ -192,7 +198,6 @@ func _build_shell() -> void:
 
 func _build_face() -> void:
 	_face.material_override = _look.joined
-	_face.marks_size = 0.8
 	_body.add_child(_face)
 	var parts := [[CrabParts.head(), "head"]]
 	var pair := func(called: String, at: Vector3, from: String) -> void:
@@ -241,7 +246,6 @@ func _build_face() -> void:
 
 func _build_limbs() -> void:
 	_limbs.material_override = _look.joined
-	_limbs.marks_size = 0.8
 	add_child(_limbs)
 	var parts := []
 	var add := func(mesh: Mesh, size := 1.0) -> void:
@@ -720,7 +724,7 @@ func _pose_arm(i: int, to_local: Transform3D, body: Transform3D, side: Vector3) 
 	var bumping := _after_feeler(bump if bump_side == i else 0.0)
 	if tapping > 0.0:
 		wrist += Vector3(0, 5.6, -1.4) * tapping
-		tip += Vector3(0, 10.2, -3.4) * tapping
+		tip += Vector3(0, 10.2, -3.4) * tapping + body.basis * Vector3(s * 0.35, 0, 0.1) * tapping
 	if i == 0 and offer > 0.0:
 		wrist = wrist.lerp(offer_at + (shoulder - offer_at).normalized() * 3.6 + Vector3(0, 0.9, 0), offer)
 		tip = tip.lerp(offer_at, offer)

@@ -28,6 +28,9 @@ const USUAL := {"skin": 0, "hair": "bob", "shade": "chestnut", "eyes": "dark", "
 
 static var _made := {}
 
+## What each part of a head is made of, if not skin.
+const STUFFS := {"hair": "hair", "under": "hair", "back": "hair", "tail": "hair", "over": "hair", "brows": "hair", "scarf": "cloth", "eyes": "eye", "iris": "eye", "extra": "smooth"}
+
 
 ## Looks that can be drawn, whatever was given: a home saved by a newer game, or anything at all from somebody else's phone.
 ## Every value is one from the lists above, and anything that isn't becomes as usual.
@@ -111,6 +114,7 @@ static func drawn(key: String, draw: Callable) -> Mesh:
 	if not _made.has(key):
 		var m := MeshKit.new(9)
 		m.glow = -2.62  # Keeps faces out of deep shade.
+		m.stuff = STUFFS.get("scarf" if key.ends_with(":headscarf") else key.get_slice(":", 0), "skin")
 		draw.call(m)
 		_made[key] = m.mesh()
 	return _made[key]

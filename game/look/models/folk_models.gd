@@ -41,6 +41,7 @@ static var _made := {}
 static func _keep(key: String, draw: Callable, seed_value := 9) -> Mesh:
 	if not _made.has(key):
 		var m := MeshKit.new(seed_value)
+		m.usual = "cloth"
 		draw.call(m)
 		_made[key] = m.mesh()
 	return _made[key]
@@ -73,6 +74,7 @@ static func _fit(p: PersonModel, look: Look, own: Dictionary) -> void:
 static func _head(who: String, part: String, draw: Callable) -> Mesh:
 	return _keep(who + " " + part, func(m: MeshKit) -> void:
 		m.glow = -2.62  # Keeps faces out of deep shade.
+		m.stuff = {"hat": "cloth", "face": "", "hair": "hair", "brows": "hair", "tail": "hair", "bun": "hair", "eyes": "eye", "glasses": "smooth"}.get(part, "skin")
 		draw.call(m))
 
 

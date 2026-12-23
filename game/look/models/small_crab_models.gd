@@ -42,6 +42,7 @@ const BUILD := {
 	"grown": {"eye": 0.084, "up": 0.440, "pupil": 0.66, "claws": [0.80, 1.00], "feeler": 0.95, "shell": 0.96, "head": 1.0, "wrist": 0.215, "turn": 0.42},
 	"grand": {"eye": 0.074, "up": 0.465, "pupil": 0.62, "claws": [0.90, 1.36], "feeler": 1.45, "shell": 1.03, "head": 0.98, "wrist": 0.262, "turn": 0.62},
 }
+const SNAILS := ["biscuit", "pebble", "dapple", "button", "reed", "straw", "barnacle", "moonmilk"]  ## Whose shells were made by a snail, and have its ridges.
 const NECK := Vector3(0, 0.17, 0.10)
 const HEAD := Vector3(0, 0.180, 0.205)  ## The middle of the head, and how far it reaches each way.
 const HEAD_HALF := Vector3(0.185, 0.130, 0.150)
@@ -100,11 +101,11 @@ static func claw_on(age: String, s: float) -> Transform3D:
 static func get_mesh(kind: String, age := "little", shell := "", glaze := 0, part := "all", flower := Color("f3a0b4"), keeps := []) -> ArrayMesh:
 	var key := "%s %s %s %d %s %s %s" % [kind, age, shell if age == "grand" else "", glaze, part, _bloom(kind, flower) if part != "body" else "", keeps]
 	if not _made.has(key):
-		var tool := SurfaceTool.new()
+		var whole := Join.new()
 		for p: Array in parts(kind, age, shell, glaze, flower, keeps):
 			if part == "all" or (p[1] == "shell") == (part == "shell"):
-				tool.append_from(p[0], 0, Transform3D.IDENTITY)
-		_made[key] = tool.commit()
+				whole.add(p[0])
+		_made[key] = whole.mesh()
 	return _made[key]
 
 
@@ -124,6 +125,7 @@ static func shell_mesh(kind: String, age: String, form: String, glaze: int, flow
 	var key := "%s %s %s %d %s %s" % [kind, age, form if age == "grand" else "", glaze, _bloom(kind, flower), keeps]
 	if not _parts.has(key):
 		var m := MeshKit.new(hash(kind) % 1000)
+		m.usual = "thrown" if kind == "teacup" else ("spiral_shell" if kind in SNAILS else "smooth")
 		_shell(m, KINDS[kind], kind, form if age == "grand" else "", glaze, flower, keeps, Transform3D(Basis(Vector3.RIGHT, LEAN).scaled(Vector3.ONE * build_of(age).shell * (0.93 if KINDS[kind][0] == "flat" else 1.0)), SEAT))
 		_shade(m, 0, 0.10)
 		_parts[key] = _finished(m)
@@ -215,9 +217,11 @@ static func _body(kind: String, age: String) -> Array:
 				var wide: float = [0.036, 0.034, r * 0.99][ring]
 				var off: float = [0.0, (eye - from).length() - r * 1.10, (eye - from).length() - r * 0.36][ring]
 				return from + lean * Vector3(cos(u * TAU) * wide, maxf(off, 0.004 * ring), sin(u * TAU) * wide), skin, true)
+			m.stuff = "eye"
 			_cap(m, eye, Vector3.ONE * r, Basis(Vector3.RIGHT, PI * 0.5), [0.0, 42.0, 76.0, 112.0, 180.0], func(_ring: int) -> Color:
 				return Color("fffaf0"), 12))
 		made.call("pupil" + side, func(m: MeshKit) -> void:
+			m.stuff = "eye"
 			var wide := rad_to_deg(b.pupil as float)
 			var front := Basis(Vector3.UP, -s * 0.10) * Basis(Vector3.RIGHT, PI * 0.5 - 0.06)
 			_cap(m, eye, Vector3(r * 0.90, r * 1.028, r), front, [0.0, wide * 0.55, wide], func(ring: int) -> Color:

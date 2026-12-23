@@ -114,8 +114,6 @@ static func make_all(look: Look) -> void:
 func build(look: Look) -> void:
 	rig.name = "body"
 	rig.material_override = look.joined
-	rig.marks_size = 0.21  # A patch of the glaze without clay specks, which look like cracks on somebody so small.
-	rig.marks_from = Vector2(1.53, 0.89)
 	add_child(rig)
 	rig.joint("body", MIDDLE)
 	rig.joint("smile", Vector3(0, 0.235, 0.25), "body")
@@ -179,6 +177,7 @@ static func _parts() -> Array:
 
 static func _draw_body() -> Mesh:
 	var m := MeshKit.new(3)
+	m.stuff = "skin"
 	m.surf(18, 10, func(u: float, v: float) -> Vector3:
 		var up := cos(v * PI)
 		var out := sin(v * PI)
@@ -195,6 +194,7 @@ static func _draw_body() -> Mesh:
 
 static func _draw_smile() -> Mesh:
 	var m := MeshKit.new(3)
+	m.stuff = "smooth"
 	m.glow = -2.62
 	m.tube([Vector3(-0.064, 0.256, 0.243), Vector3(-0.036, 0.232, 0.251), Vector3(0, 0.223, 0.254), Vector3(0.036, 0.232, 0.251), Vector3(0.064, 0.256, 0.243)], [0.010, 0.013, 0.014, 0.013, 0.010], Color("25465e"), 5, 6)
 	return m.mesh()
@@ -202,6 +202,7 @@ static func _draw_smile() -> Mesh:
 
 static func _draw_mouth() -> Mesh:
 	var m := MeshKit.new(3)
+	m.stuff = "smooth"
 	m.glow = -2.62
 	m.ball(Vector3(0, 0.228, 0.243), Vector3(0.046, 0.034, 0.016), func(_u: float, _v: float, p: Vector3) -> Color:
 		return Color("d9705f") if p.y < 0.212 else Color("3a2436"), 8, 4)
@@ -215,6 +216,7 @@ static func _draw_hat() -> Mesh:
 	var rows := [[0.0, 0.196, cream], [0.066, 0.196, cream], [0.074, 0.212, cream], [0.090, 0.208, cream], [0.098, 0.188, cream], [0.128, 0.146, cream],
 		[0.1395, 0.124, cream], [0.1400, 0.123, band], [0.1615, 0.074, band], [0.1620, 0.073, cream], [0.184, 0.006, cream], [0.176, 0.000, cream]]
 	var m := MeshKit.new(5)
+	m.stuff = "thrown"
 	m.surf(15, rows.size() - 1, func(u: float, v: float) -> Vector3:
 		var row: Array = rows[roundi(v * (rows.size() - 1))]
 		var a := u * TAU
@@ -228,6 +230,7 @@ static func _draw_hat() -> Mesh:
 ## A short stalk that opens into a cup, which holds the eye from below and behind.
 static func _draw_stalk(s: float) -> Mesh:
 	var m := MeshKit.new(3)
+	m.stuff = "skin"
 	m.glow = -2.62
 	var side := Vector3(s, 1, 1)
 	m.tube([Vector3(0.105, 0.35, 0.165) * side, EYE * side - Vector3(0, 0.075, 0.01)], [0.040, 0.034], BLUE, 6, 1)
@@ -238,6 +241,7 @@ static func _draw_stalk(s: float) -> Mesh:
 ## White in front and blue behind, with a big dark pupil and two glints. It turns in its cup to look about.
 static func _draw_eye(s: float) -> Mesh:
 	var m := MeshKit.new(3)
+	m.stuff = "eye"
 	m.glow = -2.62
 	var at := EYE * Vector3(s, 1, 1)
 	_dome(m, at, EYE_SIZE, 0.0, 96.0, Color("fdf8ec"), Color("fdf8ec"), 13, 4)
@@ -250,6 +254,7 @@ static func _draw_eye(s: float) -> Mesh:
 
 static func _draw_lid(s: float) -> Mesh:
 	var m := MeshKit.new(3)
+	m.stuff = "skin"
 	m.glow = -2.62
 	_dome(m, EYE * Vector3(s, 1, 1), EYE_SIZE * 1.10, 164.0, 110.0, BLUE, Color("25465e"), 13, 5)
 	return m.mesh()
@@ -277,6 +282,7 @@ static func _spot(m: MeshKit, at: Vector3, turn: Basis, half: Vector2, lift: flo
 
 static func _draw_feeler(s: float) -> Mesh:
 	var m := MeshKit.new(3)
+	m.stuff = "skin"
 	m.tube([Vector3(s * 0.190, 0.345, 0.150), Vector3(s * 0.250, 0.425, 0.215), Vector3(s * 0.318, 0.462, 0.245), Vector3(s * 0.342, 0.468, 0.255)], [0.020, 0.015, 0.025, 0.014],
 			func(_u: float, v: float, _p: Vector3) -> Color: return BLUE.darkened(0.12) if v < 0.6 else CORAL, 5, 5)
 	return m.mesh()
@@ -284,6 +290,7 @@ static func _draw_feeler(s: float) -> Mesh:
 
 static func _draw_arm(s: float) -> Mesh:
 	var m := MeshKit.new(4)
+	m.stuff = "skin"
 	var side := Vector3(s, 1, 1)
 	m.tube([(SHOULDER - AHEAD.normalized() * 0.03) * side, (SHOULDER + AHEAD.normalized() * 0.07) * side, _wrist() * side], [0.050, 0.044, 0.050], BLUE.darkened(0.08), 6, 2)
 	return m.mesh()
@@ -292,6 +299,7 @@ static func _draw_arm(s: float) -> Mesh:
 ## The palm and the finger that stays, drawn pointing ahead.
 static func _draw_claw(s: float) -> Mesh:
 	var m := MeshKit.new(4)
+	m.stuff = "skin"
 	var at := _wrist() * Vector3(s, 1, 1)
 	m.xf = Transform3D(Basis.IDENTITY, at)
 	m.tube([Vector3(0, 0, -0.025), Vector3(0, 0, 0.040), Vector3(0, -0.002, 0.105), Vector3(0, -0.020, 0.170), Vector3(0, -0.036, 0.230), Vector3(0, -0.012, 0.292)],
@@ -301,6 +309,7 @@ static func _draw_claw(s: float) -> Mesh:
 
 static func _draw_finger(s: float) -> Mesh:
 	var m := MeshKit.new(4)
+	m.stuff = "skin"
 	m.xf = Transform3D(Basis.IDENTITY, _wrist() * Vector3(s, 1, 1))
 	m.tube([Vector3(0, 0.012, 0.090), Vector3(0, 0.074, 0.185), Vector3(0, 0.020, 0.286)], [0.058, 0.046, 0.013], _tipped(), 8, 4)
 	return m.mesh()
@@ -313,6 +322,7 @@ static func _tipped() -> Callable:
 
 static func _draw_bubble() -> Mesh:
 	var m := MeshKit.new(4)
+	m.stuff = "smooth"
 	m.glow = -2.3
 	m.ball(Vector3(0.03, 0.235, 0.315), 0.060, Color("d3eef2"), 8, 5)
 	return m.mesh()
@@ -320,6 +330,7 @@ static func _draw_bubble() -> Mesh:
 
 static func _draw_leg(i: int) -> Mesh:
 	var m := MeshKit.new(3)
+	m.stuff = "skin"
 	var s := Vector3(-1.0 if i < 3 else 1.0, 1, 1)
 	var hip: Vector3 = HIPS[i % 3]
 	var knee: Vector3 = KNEES[i % 3]

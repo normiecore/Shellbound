@@ -3,7 +3,7 @@ extends SceneTree
 ## a visitor once, and goes back to what they were doing. Each is one drawing within its limit.
 ##   godot --headless --path game -s res://tests/folk_test.gd
 
-const MOST := 6200  # Triangles close up. 5000 as drawn in code; rounding them adds some, and simpler copies take over a few steps away.
+const MOST := 6500  # Triangles close up: 5000 as drawn in code, and up to 30% more once rounded. Simpler copies take over a few steps away.
 
 const STEP := 0.05
 

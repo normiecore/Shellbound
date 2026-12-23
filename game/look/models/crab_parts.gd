@@ -27,6 +27,7 @@ static func _kit(seed_value: int, glow := 0.0) -> MeshKit:
 	var m := MeshKit.new(seed_value)
 	m.keep_shape = true
 	m.glow = glow
+	m.stuff = "crab_shell" if glow == 0.0 else "eye"
 	return m
 
 
@@ -189,6 +190,7 @@ static func _lens(m: MeshKit, wide: float, high: float, lift: float, color: Vari
 ## The coloured ring, brighter below where the light goes through it, and the two spots of light, which hold still when the pupil widens.
 static func iris() -> Mesh:
 	var m := _kit(4, CLEAR)
+	m.stuff = "eye"
 	_lens(m, 0.50, 0.54, 0.0, func(_u: float, _v: float, p: Vector3) -> Color:
 		var out := Vector2(p.x / 0.50, p.y / 0.54).length()
 		return Color("75503a").lerp(Color("3d2a2a"), smoothstep(-0.20, 0.30, p.y)).lerp(Color("231821"), smoothstep(0.86, 0.95, out)), 24, 8)
@@ -199,6 +201,7 @@ static func iris() -> Mesh:
 
 static func pupil() -> Mesh:
 	var m := _kit(4)
+	m.stuff = "eye"
 	_lens(m, 0.385, 0.42, 0.012, Color("17151f"), 24, 5)
 	return m.mesh()
 

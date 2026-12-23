@@ -7,6 +7,7 @@ const SCARF := [Color("f0b440"), Color("fbf1da"), Color("d9573f"), Color("fbf1da
 
 ## Flat and round, with two loaves looking out from under a checked cloth.
 static func basket(m: MeshKit) -> void:
+	m.usual = "wicker"
 	var straw := Color("c08a4c")
 	var side := [[0.0, -0.066], [0.145, -0.066], [0.182, -0.030], [0.194, 0.014], [0.200, 0.046], [0.182, 0.054], [0.150, 0.030]]
 	m.surf(18, 6, func(u: float, v: float) -> Vector3:
@@ -21,6 +22,7 @@ static func basket(m: MeshKit) -> void:
 
 ## A small drawing board with a map begun on it.
 static func board(m: MeshKit) -> void:
+	m.usual = "wood"
 	FolkClothes.block(m, Vector3.ZERO, Vector3(0.165, 0.013, 0.125), Color("a9723f"), Vector3.ZERO, 0.25, 12, 5)
 	FolkClothes.block(m, Vector3(0.008, 0.014, 0.004), Vector3(0.138, 0.006, 0.102), Color("fbf3dc"), Vector3.ZERO, 0.22, 12, 3)
 	m.tube([Vector3(-0.09, 0.022, -0.04), Vector3(-0.03, 0.022, 0.02), Vector3(0.03, 0.022, -0.02), Vector3(0.10, 0.022, 0.045)], [0.006, 0.007, 0.007, 0.006], Color("3f7f96"), 4, 5)
@@ -30,6 +32,7 @@ static func board(m: MeshKit) -> void:
 
 ## Points along +z.
 static func pencil(m: MeshKit) -> void:
+	m.usual = "smooth"
 	m.tube([Vector3(0, 0, -0.095), Vector3(0, 0, 0.080)], [0.0165, 0.0165], Color("f0b93f"), 6, 1)
 	m.tube([Vector3(0, 0, 0.078), Vector3(0, 0, 0.122)], [0.0165, 0.004], Color("3d3238"), 6, 1)
 	m.ball(Vector3(0, 0, -0.100), 0.020, Color("d9573f"), 6, 4)
@@ -59,6 +62,7 @@ static func scarf(m: MeshKit, outline: Array, deep: float, s: float, wide: float
 
 ## The letter bag, by the middle of its body, with post looking out from under the flap.
 static func bag(m: MeshKit) -> void:
+	m.usual = "skin"
 	var leather := Color("b87437")
 	FolkClothes.block(m, Vector3.ZERO, Vector3(0.080, 0.140, 0.185), leather, Vector3.ZERO, 0.42, 10, 5)
 	FolkClothes.block(m, Vector3(-0.016, 0.055, 0.0), Vector3(0.082, 0.098, 0.196), leather.darkened(0.22), Vector3.ZERO, 0.42, 10, 5)
@@ -69,6 +73,7 @@ static func bag(m: MeshKit) -> void:
 
 ## A bundle of letters, standing up in a hand.
 static func letters(m: MeshKit) -> void:
+	m.usual = "smooth"
 	for i in 3:
 		FolkClothes.block(m, Vector3(0.012 * (i - 1), 0.068 - 0.014 * i, -0.024 + 0.024 * i), Vector3(0.105, 0.072, 0.012), [Color("bcd6e6"), Color("f6d9c4"), Color("fbf6ea")][i], Vector3(0, 0, 0.10 * (1 - i)), 0.22, 10, 4)
 	m.ball(Vector3(0.075, 0.075, 0.036), Vector3(0.020, 0.023, 0.007), Color("d9573f"), 6, 3)
@@ -76,6 +81,7 @@ static func letters(m: MeshKit) -> void:
 
 ## A plant in a clay pot, by the middle of the pot. It leans to one side, which is why it has to be turned.
 static func pot(m: MeshKit) -> void:
+	m.usual = "clay"
 	var clay := Color("cf6f45")
 	var side := [[0.0, -0.105], [0.082, -0.105], [0.112, 0.040], [0.132, 0.046], [0.134, 0.092], [0.112, 0.096], [0.0, 0.074]]
 	m.surf(14, 6, func(u: float, v: float) -> Vector3:
@@ -98,6 +104,7 @@ static func pot(m: MeshKit) -> void:
 
 ## A boat folded from a sheet of paper, bow to the side.
 static func boat(m: MeshKit) -> void:
+	m.usual = "wood"
 	var paper := Color("fdf9ee")
 	m.surf(12, 5, func(u: float, v: float) -> Vector3:
 		var x := cos(u * TAU)
@@ -127,6 +134,7 @@ static func deck_chair(m: MeshKit) -> void:
 
 ## Dark glasses in a white frame, by the point between the eyes.
 static func dark_glasses(m: MeshKit) -> void:
+	m.usual = "smooth"
 	for s: float in [-1.0, 1.0]:
 		m.ball(Vector3(s * 0.108, 0.0, -0.012), Vector3(0.096, 0.076, 0.026), Color("fbf6ea"), 11, 5)
 		m.ball(Vector3(s * 0.108, -0.002, 0.002), Vector3(0.078, 0.060, 0.026), Color("252033"), 11, 5)
@@ -136,6 +144,7 @@ static func dark_glasses(m: MeshKit) -> void:
 
 ## A lantern hanging from its handle, which glows after dark.
 static func lantern(m: MeshKit) -> void:
+	m.usual = "brass"
 	var brass := Color("d9a441")
 	m.tube([Vector3(-0.066, -0.130, 0), Vector3(-0.058, -0.045, 0), Vector3(0, -0.006, 0), Vector3(0.058, -0.045, 0), Vector3(0.066, -0.130, 0)], [0.010, 0.010, 0.011, 0.010, 0.010], brass, 5, 7)
 	m.ball(Vector3(0, -0.118, 0), Vector3(0.074, 0.044, 0.074), brass, 10, 5)
@@ -151,6 +160,7 @@ static func lantern(m: MeshKit) -> void:
 
 ## A notebook, open.
 static func book(m: MeshKit) -> void:
+	m.usual = "cloth"
 	FolkClothes.block(m, Vector3.ZERO, Vector3(0.150, 0.014, 0.105), Color("8c4f42"), Vector3.ZERO, 0.25, 12, 4)
 	for s: float in [-1.0, 1.0]:
 		FolkClothes.block(m, Vector3(s * 0.070, 0.014, 0), Vector3(0.068, 0.013, 0.094), Color("fbf3dc"), Vector3(0, 0, s * -0.05), 0.30, 10, 4)
