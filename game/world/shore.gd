@@ -131,7 +131,7 @@ const SPOTS := {
 	},
 	"river_mouth": {
 		"entry": [2, 13], "pickups": [[3, 11], [5, 9], [11, 9], [12, 6], [4, 5], [2, 8], [13, 9], [5, 7], [12, 8]],
-		"tree_frog": [11, 11], "hawk_moths": [12, 7], "bartle": [4, 12], "lamp": [5, 11], "path": [5, 1],
+		"tree_frog": [12, 11], "hawk_moths": [12, 7], "bartle": [4, 12], "lamp": [5, 11], "path": [5, 1],
 	},
 	"green_pool": {
 		"entry": [5, 15], "pickups": [[3, 10], [12, 12], [1, 8], [13, 11], [10, 13]], "secret": [2, 8],
@@ -743,15 +743,15 @@ func show_life(sim: Sim) -> void:
 			m.ball(Vector3(0, 0.0, 0), Vector3(0.34, 0.03, 0.30), Color("caa873"), 10, 4)
 		_look.put(m, _ring)
 	if place == "green_pool":
-		_add_animal("water_dragon", CreatureModels.water_dragon(_look))
-		animals.water_dragon.position = _over("water_dragon") + Vector3(0, 0.20, 0)
+		_add_animal("water_dragon", Regulars.make(_look, "water_dragon"))
+		animals.water_dragon.position = _over("water_dragon") + Vector3(0, 0.33 if ResourceLoader.exists("res://world/dress/green_pool.gd") else 0.20, 0)
 		animals.water_dragon.rotation.y = 2.3
-		_add_animal("flying_fox", CreatureModels.flying_fox(_look))
+		_add_animal("flying_fox", Regulars.make(_look, "flying_fox"))
 		animals.flying_fox.position = BOUGH
 		animals.flying_fox.rotation.y = 0.4
 		var frogs := Node3D.new()
 		for p: Vector3 in [Vector3(0, 0.03, 0), Vector3(1.0, 0.03, -0.9)]:
-			var frog := CreatureModels.frog(_look)
+			var frog := Regulars.make(_look, "tree_frog")
 			frog.position = p
 			frogs.add_child(frog)
 		_add_animal("pool_frogs", frogs)
@@ -770,11 +770,10 @@ func show_life(sim: Sim) -> void:
 			h.glow = 1.0
 			h.ball(Vector3(0, -0.41, 0), Vector3(0.14, 0.20, 0.14), Color("fff0c0"), 10, 7)
 			_hung = _look.put(h, self, HOOK + Vector3(0, 0.10, 0.12))
-		_add_animal("tree_frog", CreatureModels.frog(_look))
-		animals.tree_frog.scale = Vector3.ONE * 1.5
+		_add_animal("tree_frog", Regulars.make(_look, "tree_frog"))
 		var moths := Node3D.new()
 		for i in 3:
-			moths.add_child(CreatureModels.moth(_look))
+			moths.add_child(Regulars.make(_look, "hawk_moth", i))
 		_add_animal("hawk_moths", moths)
 		var lit: String = sim.state.choices.get("c_lamp", "")
 		if not bartle_is_visiting(sim) and Folk.usual_place(sim, "bartle") == place:
@@ -822,7 +821,8 @@ func animal_middle(id: String) -> Vector3:
 func _add_animal(id: String, node: Node3D) -> void:
 	add_child(node)
 	node.position = at(spot(id))
-	Gather.under(node, _look)
+	if id == "crablets":
+		Gather.under(node, _look)
 	animals[id] = node
 
 
@@ -852,24 +852,21 @@ func animate(time: float, dt: float, watcher: Vector3) -> void:
 					c.get_node("claw_r").rotation.x = -1.1 * wave
 			"tree_frog":
 				var near := watcher.distance_to(node.position) < 2.6
-				node.get_node("throat").scale = Vector3.ONE * (0.6 if near else 1.0 + 0.9 * maxf(0.0, sin(time * 3.0)))
+				Regulars.live(node, dt, watcher)
 				if near:
 					var d := watcher - node.position
 					node.rotation.y = lerp_angle(node.rotation.y, atan2(d.x, d.z), 1.0 - exp(-dt * 3.0))
 			"hawk_moths":
 				for i in node.get_child_count():
 					fly_moth(node.get_child(i), time, i, 0.8, Vector3(0, 1.2, 0))
+					Regulars.flutter(node.get_child(i), dt, true)
 			"water_dragon":
-				# One slow push-up for anyone who comes near, and then no more for a while.
-				_push -= dt
-				if _push <= -6.0 and watcher.distance_to(node.position) < 6.0 and _look.night < 0.5:
-					_push = CreatureModels.PUSH_UP
-				CreatureModels.push_up(node, _push)
+				Regulars.live(node, dt, watcher, _look.night < 0.5)
 			"flying_fox":
-				CreatureModels.hang(node, time, _look.night > 0.3)
+				Regulars.live(node, dt, watcher, _look.night > 0.3)
 			"pool_frogs":
 				for i in node.get_child_count():
-					node.get_child(i).get_node("throat").scale = Vector3.ONE * (1.0 + 0.9 * maxf(0.0, sin(time * 3.0 + i * 1.7)))
+					Regulars.live(node.get_child(i), dt, watcher - node.position)
 	if _fern and _pool.get_shader_parameter("steps").z == 0.0:
 		var stir := maxf(0.0, sin(time * 0.9)) * sin(time * 13.0)
 		_fern.rotation = Vector3(0.10 * stir, 0, 0.13 * stir)
@@ -893,6 +890,3 @@ static func fly_moth(moth: Node3D, time: float, i: int, radius: float, about: Ve
 	var a := time * (1.3 + 0.2 * i) + i * 2.1
 	moth.position = about + Vector3(cos(a) * radius, 0.22 * sin(time * 2.3 + i), sin(a) * radius * 0.8)
 	moth.rotation.y = -a
-	var flap := sin(time * 22.0 + i) * 0.9
-	moth.get_node("wing_l").rotation.z = -flap
-	moth.get_node("wing_r").rotation.z = flap
