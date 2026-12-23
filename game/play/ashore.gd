@@ -17,6 +17,8 @@ var _run := 0  ## Goes up when a trip is cut short, so an old one knows to stop.
 var _down := 0.0  ## How far the claw has come down, 0 to 1.
 var _dressed := ""
 var _left := 0  ## Things still lying about.
+var _patted := -99.0  ## When the giant crab was last touched from down here.
+var _patted_at := Vector2.ZERO
 var _lying := 0.0  ## Seconds since one was picked up.
 
 
@@ -489,8 +491,13 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		game.hud.say(game.words.hook.lit if "s_hook" in sim.state.secrets else game.words.hook.below, 5.0)
 		sim.mark_seen("hook")
 		return
-	if on_crab(origin, ray, hit[1]):
-		go_up()
+	if game.screen_gap(game.person.global_position + Vector3(0, 0.8, 0), at) < 26.0:  # Yourself. The view settles behind you.
+		game.sound.play("tap")
+		game.view.recentre()
+		if game.person.action == "":
+			game.person.play("wave")
+	elif on_crab(origin, ray, hit[1]) or hit[0] == null and game.time() - _patted < 8.0 and at.distance_to(_patted_at) < 60.0:
+		_touch_crab(at)  # It moves as it leans in, so the same spot counts twice.
 	elif shore.place == "grass_shoulder" and _touch_old_shell(shore, origin, ray, hit):
 		return
 	elif hit[0] != null:
@@ -498,21 +505,28 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		game.walker.go([hit[0]] as Array[Vector2i], not shore.can_walk(hit[0]))
 	elif sim.walked_in != "" and ray.y < 0.0:
 		game.sound.effect("water", 1.3, 0.5)
-	elif _hill_along(origin, ray):
+	elif land_under(origin, ray) != null:
 		_walk_towards(at)
 	else:
-		look_for_crab()
+		# The sea or the sky. The crab looks that way, too, and comes back into view if it was behind you.
+		game.sound.effect("water" if ray.y < 0.0 else "tap", 1.3, 0.5)
+		game.crab.look_at_point(origin + ray * (origin.y / -ray.y if ray.y < -0.02 else 160.0), 1.6)
+		if not game.view.is_position_in_frustum(game.crab.position + Vector3(0, 6.0, 0)):
+			look_for_crab()
 
 
-## Whether a line of sight ends on land that is too far to walk to. (Anything nearer has been looked at already.)
-func _hill_along(origin: Vector3, ray: Vector3) -> bool:
-	for i in range(8, 160):
-		var p := origin + ray * i
-		if p.y < 0.2:
-			return false
-		if p.y < game.island.height(p.x, p.z):
-			return true
-	return false
+## The giant crab fills half the picture, so one stray touch must not end the visit. The first is a pat, and says what a
+## second does. When going up is what Nipper has just suggested, one is enough.
+func _touch_crab(at: Vector2) -> void:
+	var sure: bool = game.nipper.idea.get("id", "") in ["climb", "back"] and game.ideas_on
+	if sure or game.time() - _patted < 8.0:
+		_patted = -99.0
+		go_up()
+		return
+	_patted = game.time()
+	_patted_at = at
+	game.scratch()
+	game.hud.say((game.words.steps.climb_again as String).format({"crab": game.crab_name()}), 5.0)
 
 
 ## As far that way as there is ground to walk on. Turning round to the crab instead would look like a mistake.
@@ -528,7 +542,11 @@ func _walk_towards(at: Vector2) -> void:
 				if gap < near:
 					near = gap
 					best = t
-	if near < INF:
+	if near < INF and best == game.walker.tile:  # As far as it goes. Turn and look instead.
+		game.sound.play("tap")
+		var way: Vector3 = game.view.global_basis * Vector3(at.x - game.view.get_viewport().get_visible_rect().size.x * 0.5, 0, 0).normalized() - game.view.global_basis.z
+		game.person.rotation.y = atan2(way.x, way.z) - shore.rotation.y
+	elif near < INF:
 		game.sound.play("step")
 		game.walker.go([best] as Array[Vector2i], false)
 

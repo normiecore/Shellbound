@@ -608,15 +608,45 @@ func _look_closely(at: Vector3) -> void:
 func clear_turn(at: Vector3, side: float, base: float) -> float:
 	var best := 0.0
 	var least := INF
+	var near := _standing_near(at)
 	for i in 24:
 		var yaw := i * TAU / 24.0 + side
 		var from_side := minf(absf(wrapf(yaw - side + 0.35, -PI, PI)), absf(wrapf(yaw - side - PI - 0.35, -PI, PI)))
 		var way := wrapf(yaw - base, -PI, PI)
-		var cost := absf(way) * 0.25 + from_side * 1.2 + 6.0 * _in_the_way(at, yaw)
+		var cost := absf(way) * 0.25 + from_side * 1.2 + 6.0 * _in_the_way(at, yaw) + 1.5 * _hidden(at, yaw, near)
 		if cost < least:
 			least = cost
 			best = way
 	return best
+
+
+## Whatever stands on the beach close enough to hide a small crab: washing, grass, rocks, trees. Each is a shape and the
+## way from the beach into it.
+func _standing_near(at: Vector3) -> Array:
+	var ground: Transform3D = _on_beach.global_transform
+	var about := AABB(ground * at - Vector3(5.5, 1.0, 5.5), Vector3(11.0, 4.0, 11.0))
+	var out := []
+	for m: MeshInstance3D in _on_beach.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null or not m.is_visible_in_tree() or shell and (m == shell or shell.is_ancestor_of(m)):
+			continue
+		if about.intersects(m.global_transform * m.get_aabb()):
+			var shape := m.mesh.generate_triangle_mesh()
+			if shape:
+				out.append([shape, m.global_transform.affine_inverse() * ground])
+	return out
+
+
+## How much of a small crab here would be hidden from a camera close by on that side, 0 to 4.
+func _hidden(at: Vector3, yaw: float, near: Array) -> int:
+	var eye := at + Vector3(sin(yaw) * 5.0, 1.8, cos(yaw) * 5.0)
+	var across := Vector3(cos(yaw), 0, -sin(yaw)) * 0.35
+	var n := 0
+	for to: Vector3 in [at + Vector3(0, 0.15, 0), at + Vector3(0, 0.6, 0), at + across + Vector3(0, 0.35, 0), at - across + Vector3(0, 0.35, 0)]:
+		for each: Array in near:
+			if not (each[0] as TriangleMesh).intersect_segment(each[1] * eye, each[1] * to).is_empty():
+				n += 1
+				break
+	return n
 
 
 ## How many of the big crab's parts are between this spot on the beach and a camera close by on that side.

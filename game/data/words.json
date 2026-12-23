@@ -61,6 +61,7 @@
   "stand": "Touch yourself, or the grass behind you, to stand up again.",
   "go_down": "Go down to the beach",
   "stay": "Ask {crab} to stay here a while",
+  "climb_again": "{crab} leans in. Touch again to climb back up.",
   "no_beach": "No beach up there. {crab} keeps to the coast.",
   "unseen": "You haven't been down to {place} yet. Set off all the same?",
   "set_off": "Set off",

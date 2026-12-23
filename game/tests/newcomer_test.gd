@@ -117,7 +117,7 @@ func shore_hill_and_shell() -> void:
 		for x in range(40, 340, 20):
 			var o: Vector3 = main.view.project_ray_origin(Vector2(x, y))
 			var d: Vector3 = main.view.project_ray_normal(Vector2(x, y))
-			if hill == Vector2.ZERO and main.ashore._tile_under(o, d)[0] == null and not touches_crab(Vector2(x, y)) and main.ashore._hill_along(o, d):
+			if hill == Vector2.ZERO and main.ashore._tile_under(o, d)[0] == null and not touches_crab(Vector2(x, y)) and main.ashore.land_under(o, d) != null:
 				hill = Vector2(x, y)
 	check(hill != Vector2.ZERO, "a hill is in sight")
 	await tap_at(hill)

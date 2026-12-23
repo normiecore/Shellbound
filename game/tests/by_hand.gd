@@ -328,8 +328,15 @@ func sweep(cols: int, rows: int) -> void:
 			tell("   silent_%d at %d,%d: %s\n%s" % [silent, at.x, at.y, says, why(at)])
 		await quiet(2.0)
 		for i in 4:
-			if main.hud.is_open():
-				main.hud.close()
+			if main.hud.is_open():  # The last thing to touch always means "not now" or "close".
+				var ways: Array = main.hud.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.is_visible_in_tree())
+				if ways.is_empty():
+					touch(Vector2(195, 120), true)
+					await process_frame
+					_pass_frame()
+					touch(Vector2(195, 120), false)
+				else:
+					ways[-1].pressed.emit()
 			if main.hud.cloth.open:
 				main.hud.cloth.open = false
 			await quiet(0.5)
