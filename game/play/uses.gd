@@ -42,6 +42,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 			_lantern(thing)
 			game.together.tell_builders(thing)
 		"sandcastle", "driftwood_arch", "small_sandcastle", "small_driftwood_arch", "small_feast_table": game.together.tell_builders(thing)
+		Visits.HALF: game.together.neighbours.touch_shell()
 		Friends.PARCEL: game.together.open_parcel(thing)
 		_: return false
 	return true

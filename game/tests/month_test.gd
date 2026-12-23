@@ -19,6 +19,8 @@ func check(ok: bool, what: String) -> void:
 
 
 func _initialize() -> void:
+	if OS.has_environment("VISITS"):  # As it is once friends can visit: half a shell washes up, too.
+		Visits.switched_on = true
 	for test: String in ["words", "one_a_day", "nothing_missed", "letters", "gives", "older_home", "clock_backwards", "month"]:
 		var before := failures
 		call("test_" + test)
@@ -111,8 +113,9 @@ func test_letters() -> void:
 
 func test_gives() -> void:
 	var sim := opening(4)
+	sim.state.created_utc = START - 30.0 * DAY  # Half a shell only comes to a home that has been lived in.
 	for id: String in Tides.all():
-		for time in 3:
+		for time in (3 if id != Visits.HALF else 1):  # And only once.
 			sim.by_night = Tides.all()[id].get("when", "") == "night"
 			sim.state.tides.merge({"now": id, "done": false}, true)
 			var got := meet(sim, START + time)

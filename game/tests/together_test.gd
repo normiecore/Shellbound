@@ -114,6 +114,10 @@ func _initialize() -> void:
 	quit(0 if failures.is_empty() else 1)
 
 
+func new_apple() -> Pretend:
+	return Pretend.new()
+
+
 func turn_on(who: String) -> void:
 	var p := Phone.new()
 	p.who = who
@@ -129,7 +133,7 @@ func turn_on(who: String) -> void:
 	p.view.own_world_3d = true
 	p.view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	root.add_child(p.view)
-	p.apple = Pretend.new()
+	p.apple = new_apple()
 	p.apple.who = who
 	p.apple.wire = wire
 	wire.links[who] = p.apple
@@ -543,7 +547,7 @@ func tap_clear(who: String, at: Callable, but := "", uid := 0) -> void:
 		var p: Vector2 = at.call()
 		var person: String = company(who).at(p)
 		var thing: Dictionary = main.hands.thing_at(p)
-		var group: SmallCrabs = main.crabs.at_home if who == "ann" else away(who).pals
+		var group: SmallCrabs = away(who).pals if away(who).on() else main.crabs.at_home
 		var clear: bool = uid == 0 or int(thing.get("uid", -1)) == uid and not group.pals.any(func(c: SmallCrabs.Pal) -> bool: return main.screen_gap(c.middle(), p) < 32.0)
 		if clear and Rect2(20, 120, 350, 590).has_point(p) and (person == "" or person == but) and not main.hud.satchel_has(p) and not main.together.button_has(p):
 			break
@@ -563,7 +567,7 @@ func can_touch_ground(who: String, tile: Vector2i) -> bool:
 	if not main.open_at_home(tile) or company(who).tiles().has(tile):
 		return false
 	var p := ground(who, tile)
-	var group: SmallCrabs = main.crabs.at_home if who == "ann" else away(who).pals
+	var group: SmallCrabs = away(who).pals if away(who).on() else main.crabs.at_home
 	return Rect2(20, 120, 350, 590).has_point(p) and company(who).at(p) == "" and main.hands.thing_at(p).is_empty() and not main.hud.satchel_has(p) \
 			and not main.together.button_has(p) and not group.pals.any(func(c: SmallCrabs.Pal) -> bool: return main.screen_gap(c.middle(), p) < 40.0)
 

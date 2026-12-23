@@ -14,7 +14,8 @@ static var _all := {}
 static func all() -> Dictionary:
 	if _all.is_empty():
 		for t: Dictionary in _data.tides:
-			_all[t.id] = t
+			if t.get("needs", "") != "visits" or Visits.on():
+				_all[t.id] = t
 	return _all
 
 
@@ -45,8 +46,10 @@ static func waiting(sim: Sim, kind := "") -> String:
 	return t.now if not t.done and all().has(t.now) and kind in ["", kind_of(t.now)] and fits(sim, t.now) else ""
 
 
-## Whether it makes sense at this time of day.
+## Whether it makes sense at this time of day. Half a shell is found once, some days in, by whoever has none from a friend.
 static func fits(sim: Sim, id: String) -> bool:
+	if id == Visits.HALF and (sim.state.last_seen_utc - float(sim.state.created_utc) < _data.half_shell_after_days * 24.0 * HOUR or Visits.has_half(sim)):
+		return false
 	return all()[id].get("when", "") in ["", "night" if sim.by_night else "day"]
 
 
@@ -134,6 +137,8 @@ static func meet(sim: Sim, now: float) -> Dictionary:
 				_give(sim, out, {"stone": 2})
 			"kite":
 				_give(sim, out, {"fibre": 2})
+			"half_shell":
+				sim.state.bag.stored_items.append({"id": Visits.HALF, "from_place": sim.here(), "skin": null})
 	sim.dirty = true
 	return out
 

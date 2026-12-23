@@ -39,7 +39,20 @@ Needed once, for visits while a friend is away. Game Center and iCloud backup wo
 3. **Record type.** [CloudKit Console](https://icloud.developer.apple.com/dashboard) > CloudKit Database > the container >
    Record Types > +. Name `HomeCopy`, one field `home` of type Bytes. Save. Then Deploy Schema Changes to Production.
    The same thing as text is in `native/apple_link/cloudkit.ckdb`.
+   Check that the type's permissions there match that file: anyone may read, anyone signed in to iCloud may create, and
+   only whoever made a record may change it. What a visitor leaves is kept as the same type, so there is no second one.
 4. Set `SHELLBOUND_CLOUDKIT: 1` in `.github/workflows/testflight.yml`.
+5. Set `visits=true` under `[shellbound]` in `game/project.godot`, and send a build. Try it on two phones with different
+   Apple Accounts: one lets friends visit (satchel > Friends), the other types the code, goes over, waters something and
+   leaves a present. Opening the first game again should show the parcel and the tracks. Then choose Stop visits, and
+   check in the console that both kinds of record are gone.
+6. Before it reaches the App Store, change the privacy answers from Data Not Collected. A copy of the home is kept where
+   the developer can read it too, so it counts as Gameplay Content and a User ID, used for how the app works and not for
+   tracking. The game's own privacy page changes by itself when visits are on.
+
+**When somebody writes in to have their copy deleted.** In CloudKit Console > the container > Production > Records, public
+database: open the record `home-` followed by their code without spaces, note Created By, and delete it. Then delete every
+`HomeCopy` record with the same Created By, which are the notes they left for friends.
 
 ## Each build
 

@@ -120,7 +120,7 @@ func fill() -> void:
 	for id: String in bag.keepsakes:
 		add_keepsake(id)
 	_add_made(false)
-	if Friends.on():
+	if Friends.on() or Visits.on():
 		_page("friends", "Friends")
 	if game.sim.seen("made") or game.sim.seen("met_crab"):
 		_page("book", "Crab book")

@@ -17,6 +17,7 @@ var _of: WeakRef
 var rules: Dictionary
 var rarity_names: Dictionary
 var kinds := {}  ## By id, in the order of the book.
+var abroad := {}  ## On a friend's beach: {key, place, tide}. `key` is what whoever waits there is kept under. See core/visits.gd.
 var helped := {}  ## What one of them did while the player was out: {uid, what, thing}. Until it has been mentioned.
 
 
@@ -49,7 +50,13 @@ static func day_of(now: float) -> String:
 
 
 func can_live_at(kind: Dictionary, place: String) -> bool:
+	if is_abroad(place):  # A friend's own kinds turn up on their beach wherever they usually live.
+		return abroad.place in kind.where or abroad.tide.any(func(id: String) -> bool: return is_same(kinds[id], kind))
 	return place in kind.where
+
+
+func is_abroad(place: String) -> bool:
+	return not abroad.is_empty() and place == abroad.key
 
 
 ## The shell that is not empty at a place, or {} if there is none now. A new one comes `new_one_after_hours` after the
@@ -61,13 +68,13 @@ func waiting_at(place: String, now: float, light := "") -> Dictionary:
 	var there: Dictionary = kinds.get(here.get("kind", ""), {})
 	if stale and there and here.met and ORDER.find(there.rarity) >= 2:
 		stale = false
-	var earned := earned_at(place, light)
+	var earned := earned_at(place, light) if not is_abroad(place) else ""
 	if stale or (earned != "" and here.kind != earned and not (there and here.met)):
 		var kind := earned if earned != "" else _draw(place)
 		if kind == "" and not stale:
 			return here
 		var shell: String = here.get("shell", "")
-		if stale and shell == "" and sim.rng.randf() < rules.shell_find_chance_per_beach:
+		if stale and shell == "" and not is_abroad(place) and sim.rng.randf() < rules.shell_find_chance_per_beach:
 			shell = SHELLS[sim.rng.randi() % 2]
 		here = {"kind": kind, "glaze": _new_glaze(kind), "from_utc": now, "met": false, "shell": shell}
 		all[place] = here
@@ -144,7 +151,7 @@ func _draw(place: String) -> String:
 	var unmet: Array = from.filter(func(id: String) -> bool: return not data.book.has(id))
 	if not unmet.is_empty() and sim.rng.randf() < rules.prefer_new_kind_chance:
 		from = unmet
-	var tide := home_tide()
+	var tide: Array = abroad.tide if is_abroad(place) else home_tide()
 	return from[_weighted(from.map(func(id: String) -> float: return float(rules.home_tide_weight) if id in tide else 1.0))]
 
 
@@ -188,7 +195,7 @@ func meet(place: String, now: float) -> Dictionary:
 	var id: String = here.kind
 	var is_new: bool = not data.book.has(id)
 	if is_new:
-		data.book[id] = {"met_utc": now, "met_at": place, "stamps": [], "glazes": []}
+		data.book[id] = {"met_utc": now, "met_at": _said_place(place), "stamps": [], "glazes": []}
 	var page: Dictionary = data.book[id]
 	var new_glaze: bool = int(here.glaze) not in page.glazes
 	if new_glaze:
@@ -206,7 +213,7 @@ func bring_home(place: String, now: float) -> Dictionary:
 	var here: Dictionary = data.waiting.get(place, {})
 	if not kinds.has(here.get("kind", "")):
 		return {}
-	var c := {"uid": int(data.next_uid), "kind": here.kind, "glaze": int(here.glaze), "name": "", "met_utc": now, "met_at": place,
+	var c := {"uid": int(data.next_uid), "kind": here.kind, "glaze": int(here.glaze), "name": "", "met_utc": now, "met_at": _said_place(place),
 		"age": "little", "shell": "", "shared": 0, "last_day": "", "extra_day": "", "out": out().size() < int(rules.out_at_home_max),
 		"ready_utc": null, "for_uid": -1}
 	data.next_uid = int(data.next_uid) + 1
@@ -215,10 +222,15 @@ func bring_home(place: String, now: float) -> Dictionary:
 	_leave_empty(here, now)
 	if not data.nook_given:
 		data.nook_given = true
-		sim.state.bag.stored_items.append({"id": NOOK, "from_place": place, "skin": null})
+		sim.state.bag.stored_items.append({"id": NOOK, "from_place": abroad.place if is_abroad(place) else place, "skin": null})
 	_share(c, now)
 	sim.dirty = true
 	return c
+
+
+## What the book says about where they met.
+func _said_place(place: String) -> String:
+	return "friend" if is_abroad(place) else place
 
 
 ## It goes off along the beach with a wave.

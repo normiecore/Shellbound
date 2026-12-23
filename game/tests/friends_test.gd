@@ -308,7 +308,7 @@ func test_tidy() -> void:
 	check(Friends.tidy_crab({"kind": "moss", "age": "grand", "shell": "gold", "glaze": 99, "name": "Rude Word"}, sim).name == "", "nor a crab's name")
 	var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/friends.json")).words
 	var used := RegEx.create_from_string("[\\s.(]say\\(\"(\\w+)\"[,)]")
-	for file: String in ["friends/together.gd", "friends/away.gd", "friends/door.gd", "play/satchel.gd"]:
+	for file: String in ["friends/together.gd", "friends/away.gd", "friends/door.gd", "friends/neighbours.gd", "core/visits.gd", "play/satchel.gd"]:
 		for hit: RegExMatch in used.search_all(FileAccess.get_file_as_string("res://" + file)):
 			check(words.has(hit.get_string(1)), "%s says %s" % [file, hit.get_string(1)])
 	for why: String in ["left", "dropped", "full", "version", "unreadable"]:

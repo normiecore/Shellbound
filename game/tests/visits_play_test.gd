@@ -1,0 +1,485 @@
+extends "res://tests/together_test.gd"
+## Friends who are never on at the same time: two whole games on pretend phones, with a pretend iCloud between them where
+## only whoever made a record can change it. Ben types Ann's code, goes over while she is out, and she finds what he left.
+##   godot --headless --path game -s res://tests/visits_play_test.gd
+## Takes the same extras as together_test.gd, except ONLY.
+
+
+class Records extends Node:
+	var records := {}  ## Name to {by, text, saved}
+	var down := false
+	var on_way := []
+	var clock: Callable
+
+	func _process(dt: float) -> void:
+		for m: Array in on_way.duplicate():
+			m[0] -= dt
+			if m[0] <= 0.0:
+				on_way.erase(m)
+				if is_instance_valid(m[1]):
+					m[1].happened.emit(m[2])
+
+
+class Cloud extends "res://tests/together_test.gd".Pretend:
+	var shelf: Records
+
+	func ask(what: String, with := {}) -> bool:
+		if what not in ["publish", "visit", "unpublish"]:
+			return super(what, with)
+		asked.append(what)
+		var id: String = with.id
+		var had: Dictionary = shelf.records.get(id, {})
+		var e := {}
+		if shelf.down:
+			e = {"e": "cloud_failed", "about": what, "id": id, "code": 3}
+		elif what == "visit":
+			e = {"e": "visited", "id": id, "found": not had.is_empty(), "text": had.get("text", ""), "saved": had.get("saved", 0.0)}
+		elif not had.is_empty() and had.by != who:
+			e = {"e": "cloud_failed", "about": what, "id": id, "code": 10}
+		elif what == "publish":
+			shelf.records[id] = {"by": who, "text": with.text, "saved": shelf.clock.call()}
+			e = {"e": "published", "id": id}
+		else:
+			shelf.records.erase(id)
+			e = {"e": "unpublished", "id": id}
+		shelf.on_way.append([0.15, self, e])
+		return true
+
+
+var shelf := Records.new()
+
+
+func new_apple() -> Pretend:
+	var c := Cloud.new()
+	c.shelf = shelf
+	return c
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	pictures = args[0] if args.size() else ""
+	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
+	await process_frame
+	root.size = SIZE
+	Engine.time_scale = 4.0
+	Visits.switched_on = true
+	Friends.switched_on = false
+	root.add_child(wire)
+	root.add_child(shelf)
+	shelf.clock = func() -> float: return phones.ann.main.clock.now()
+	for who: String in ["ann", "ben"]:
+		await turn_on(who)
+		phones[who].main.nipper.body.visible = true
+	for step: Callable in [asking, a_code, news, going_over, their_beach, walking_home, found, shells, no_signal, cancelling, both, postcard, new_home, stopping, after]:
+		var before := failures.size()
+		await step.call()
+		print(("ok      " if failures.size() == before else "FAILED  ") + step.get_method())
+		if failures.size() > 8:
+			break
+	for p: Phone in phones.values():
+		DirAccess.remove_absolute(p.path)
+	for f in failures:
+		printerr("FAILED: " + f)
+	print("Visits play test passed" if failures.is_empty() else "Visits play test failed")
+	quit(0 if failures.is_empty() else 1)
+
+
+func near(who: String) -> Neighbours:
+	return phones[who].main.together.neighbours
+
+
+func pal(who: String) -> Dictionary:
+	return Visits.pals(phones[who].sim)[0]
+
+
+func code(who: String) -> String:
+	return Visits.of(phones[who].sim).code
+
+
+func by(who: String) -> Array:
+	return shelf.records.keys().filter(func(id: String) -> bool: return shelf.records[id].by == who)
+
+
+func round_of(who: String) -> void:
+	await until(func() -> bool: return not near(who)._busy, who + " is done with the last round")
+	near(who)._kept_at = -INF
+	near(who)._next = 0.0
+	await until(func() -> bool: return near(who)._busy, who + " starts a round")
+	await until(func() -> bool: return not near(who)._busy, who + "'s round ends", 60.0)
+
+
+func toast(who: String) -> String:
+	return phones[who].main.hud.toast_text()
+
+
+## Closes whatever Nipper or a sheet has up.
+func quiet(who: String) -> void:
+	phones[who].main.hud.close()
+	phones[who].main.hud.hush()
+	await calm(who)
+
+
+func type(who: String, text: String) -> void:
+	phones[who].main.hud.find_children("*", "LineEdit", true, false).filter(func(l: Node) -> bool: return not l.is_queued_for_deletion())[-1].text = text
+
+
+func read_page(who: String) -> String:
+	var out := []
+	for l: Label in phones[who].main.hud.find_children("*", "Label", true, false):
+		if l.is_visible_in_tree() and not l.is_queued_for_deletion():
+			out.append(l.text)
+	return "\n".join(out)
+
+
+## A picture of one thing, from beside it.
+func close_up(who: String, at: Vector3, what: String) -> void:
+	if pictures == "":
+		return
+	var cam := Camera3D.new()
+	phones[who].main.look.stage.add_child(cam)
+	cam.fov = 30.0
+	cam.look_at_from_position(at + Vector3(1.2, 2.0, 2.6), at + Vector3(0, 0.2, 0))
+	cam.make_current()
+	await picture(who, what)
+	phones[who].main.view.make_current()
+	cam.queue_free()
+
+
+# --- What happens -------------------------------------------------------------------------------------------------
+
+
+func asking() -> void:
+	await wait(8.0)
+	check(shelf.records.is_empty(), "nothing is kept before anybody has said yes")
+	for who: String in ["ann", "ben"]:
+		await friends_page(who)
+		await press(who, "Fern" if who == "ann" else "Wren")
+		check(read_page(who).contains("iCloud"), "the page says where the copy goes")
+		await picture(who, "ask")
+		await fits(who, "the question")
+		check(shelf.records.is_empty() or who == "ben", "still nothing")
+		await press(who, "Let friends visit")
+		check(read_page(who).contains(Visits.written(code(who))), "the code is there to read out")
+		await picture(who, "my_code")
+		await fits(who, "my code")
+		await until(func() -> bool: return shelf.records.has(Visits.home_record(code(who))), who + "'s home is kept")
+		await press(who, "Back")
+	for id: String in shelf.records:
+		var all: String = shelf.records[id].text + JSON.stringify(Party.unpack(JSON.parse_string(shelf.records[id].text).home))
+		for secret: String in ["Secret", "Private", "Real Name", "id-ann", "id-ben"]:
+			check(secret not in all, secret + " never leaves a phone")
+
+
+func a_code() -> void:
+	await friends_page("ben")
+	await press("ben", "Type a friend's code")
+	await picture("ben", "type")
+	await fits("ben", "typing a code")
+	type("ben", "K7Q F2M")
+	await press("ben", "Go")
+	check(read_page("ben").contains("isn't quite a code"), "a slip is pointed out")
+	await fits("ben", "a slip")
+	type("ben", code("ben"))
+	await press("ben", "Go")
+	check(read_page("ben").contains("your own code"), "so is his own")
+	type("ben", Visits.new_code())
+	await press("ben", "Go")
+	await until(func() -> bool: return button("ben", "Try again") != null, "nobody has that one")
+	await fits("ben", "nobody there")
+	await press("ben", "Try again")
+	type("ben", Visits.written(code("ann")).to_lower())
+	await press("ben", "Go")
+	await until(func() -> bool: return button("ben", "Later") != null, "Ann's home is found")
+	await picture("ben", "pal_made")
+	await fits("ben", "a new friend")
+	await press("ben", "Later")
+	check(phones.ben.sim.stored_count(Visits.HALF) == 1, "Ben has half a shell")
+	await until(func() -> bool: return shelf.records.has(Visits.door_record(code("ann"), 0)), "his note is at Ann's door")
+
+
+func news() -> void:
+	await round_of("ann")
+	check(Visits.pals(phones.ann.sim).size() == 1 and phones.ann.sim.stored_count(Visits.HALF) == 1, "Ann has a friend and the other half")
+	await until(func() -> bool: return toast("ann").contains("Wren has your friend code"), "Nipper says so", 40.0)
+	await picture("ann", "pal_new")
+	await round_of("ben")
+	check(near("ben").copies.size() == 1 and near("ann").copies.size() == 1, "each knows the other's home")
+	check(phones.ben.sim.shells_glow, "Ben's shell glows, because Ann was home")
+
+
+func going_over() -> void:
+	var main: Node = phones.ben.main
+	await quiet("ben")
+	var plant: Dictionary = phones.ann.sim.state.home.plants[0]
+	plant.merge({"stage": 1, "cared_this_stage": false, "stage_ready_utc": null}, true)
+	phones.ann.main.home.refresh()
+	await round_of("ann")
+	await round_of("ben")
+	phones.ben.sim.state.bag.gifts["ginger"] = 3
+	await until(func() -> bool: return near("ben")._far != null and near("ben")._far.visible, "Ann's home is out at sea")
+	near("ben").look_out()
+	await wait(3.0)
+	await picture("ben", "looking")
+	for i in 24:
+		var at: Vector2 = on_screen("ben", near("ben").far_middle())
+		if not main.view.is_position_behind(near("ben").far_middle()) and Rect2(20, 100, 350, 600).has_point(at):
+			near("ben").tap_far(at)
+			if main.hud.is_open():
+				break
+		main.view.turn += 0.25
+		await wait(0.4)
+	check(button("ben", "Go over") != null, "a touch on it asks whether to go")
+	await picture("ben", "far")
+	await fits("ben", "going over")
+	await press("ben", "Not now")
+	await picture("ben", "horizon")
+	await calm("ben")
+	await tap_at("ben", on_screen("ben", near("ben").far_middle()))
+	await press("ben", "Go over")
+	await until(func() -> bool: return main.mode == main.Mode.VISITING, "Ben is at Ann's")
+	check(away("ben").home.things.size() == phones.ann.main.home.things.size() and not main.home.visible, "with her things about")
+	check(toast("ben").contains("Fern"), "whose home it is: " + toast("ben"))
+	await wait(1.0)
+	await picture("ben", "over")
+	await quiet("ben")
+	var uid := int(plant.uid)
+	check(away("ben").sim.can_care(away("ben").sim.by_uid(uid)), "something wants water")
+	await tap_thing("ben", uid)
+	await until(func() -> bool: return not away("ben").sim.can_care(away("ben").sim.by_uid(uid)), "Ben waters it")
+	await pull_out("ben", "gift", "ginger")
+	await until(func() -> bool: return int(phones.ben.sim.state.bag.gifts.ginger) == 2, "he leaves a present")
+	check(away("ben").sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "parcel"), "and it stands there")
+	await wait(1.0)
+	await picture("ben", "left_gift")
+	await pull_out("ben", "gift", "ginger")
+	await wait(1.0)
+	check(int(phones.ben.sim.state.bag.gifts.ginger) == 2, "one at a time")
+	await quiet("ben")
+	check(phones.ann.sim.can_care(plant), "at Ann's nothing has changed yet")
+
+
+func their_beach() -> void:
+	var main: Node = phones.ben.main
+	var mine: String = JSON.stringify(phones.ben.sim.crabs.data.waiting)
+	await friends_page("ben")
+	await picture("ben", "out_page")
+	await fits("ben", "a friend's home")
+	await press("ben", "Down to the beach")
+	await until(func() -> bool: return main.shore != null and main.mode == main.Mode.VISITING, "Ben is on Ann's beach")
+	await wait(2.0)
+	await picture("ben", "beach")
+	check(main.person.get_parent() == main.shore, "he stands on it")
+	var uid := Visits.BEACH + str(int(pal("ben").uid))
+	await until(func() -> bool: return phones.ben.sim.crabs.data.waiting.has(uid), "somebody waits in a shell")
+	await quiet("ben")
+	var from: Vector2i = main.walker.tile
+	for y in range(from.y - 3, from.y + 4):
+		var to := Vector2i(from.x + 2, y)
+		if main.shore.can_walk(to):
+			main.walker.go([to] as Array[Vector2i], false)
+			await until(func() -> bool: return not main.walker.is_walking(), "he walks")
+			break
+	check(main.walker.tile != from, "he can walk about: %s" % [main.walker.tile])
+	var was: Dictionary = JSON.parse_string(mine)
+	for place: String in was:
+		check(JSON.parse_string(JSON.stringify(phones.ben.sim.crabs.data.waiting.get(place))) == was[place], "his own beach is as it was")
+	await friends_page("ben")
+	await press("ben", "Back up to the garden")
+	await until(func() -> bool: return main.shore == null and main.mode == main.Mode.VISITING, "and back up")
+	check(main.person.get_parent() == away("ben").home and phones.ben.sim.crabs.abroad.is_empty(), "in the garden")
+
+
+func walking_home() -> void:
+	var main: Node = phones.ben.main
+	await friends_page("ben")
+	await press("ben", "Walk home")
+	await until(func() -> bool: return main.mode == main.Mode.HOME, "Ben is home")
+	check(main.home.visible and main.person.get_parent() == main.home and not away("ben").on(), "at his own")
+	check(toast("ben").contains("parcel"), "and hears that it will be found: " + toast("ben"))
+	await round_of("ben")
+	check(pal("ben").sent == pal("ben").n, "his note is sent")
+
+
+func found() -> void:
+	var ann: Sim = phones.ann.sim
+	var plant: Dictionary = ann.state.home.plants[0]
+	await round_of("ann")
+	check(ann.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "parcel" and i.from == "n_wren"), "Ann finds a parcel")
+	check(not ann.can_care(plant), "and a watered plant")
+	await until(func() -> bool: return toast("ann").contains("came by while you were out"), "Nipper tells her", 40.0)
+	await picture("ann", "came_by")
+	await until(func() -> bool: return near("ann")._prints.size() == 1, "there are tracks")
+	await quiet("ann")
+	near("ann").tap_prints(on_screen("ann", near("ann")._prints[0][0].global_position))
+	check(toast("ann").begins_with("Wren was here today"), "they say who and when: " + toast("ann"))
+	await quiet("ann")
+	var at: Vector3 = near("ann")._prints[0][0].global_position
+	await close_up("ann", at, "tracks")
+	check(at.y > 0.0, "on the ground")
+	var parcel: Dictionary = ann.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "parcel")[0]
+	var had := int(ann.state.bag.gifts.get("ginger", 0))
+	await tap_thing("ann", int(parcel.uid))
+	await until(func() -> bool: return int(ann.state.bag.gifts.get("ginger", 0)) == had + 1, "she opens it")
+	await round_of("ann")
+	await round_of("ben")
+	check(Visits.can_leave_gift(pal("ben")), "Ben can leave another")
+	var things: int = ann.state.home.items.size()
+	await round_of("ann")
+	check(ann.state.home.items.size() == things, "nothing comes twice")
+
+
+func shells() -> void:
+	var main: Node = phones.ben.main
+	await quiet("ben")
+	var tile: Variant = Friends.room_for(phones.ben.sim, Visits.HALF, Vector2i(3, 3), {main.walker.tile: true})
+	check(tile != null, "there is room for the shell")
+	if tile == null:
+		return
+	var half: Dictionary = phones.ben.sim.place_stored(Visits.HALF, tile, 0, main.clock.now())
+	main.home.refresh()
+	await wait(1.0)
+	await close_up("ben", main.home.things[int(half.uid)].global_position, "shell_lit")
+	await tap_thing("ben", int(half.uid))
+	await until(func() -> bool: return toast("ben").contains("was home today"), "the shell says who is home")
+	var kept: Variant = pal("ben").seen_utc
+	pal("ben").seen_utc = 5.0
+	await wait(2.5)
+	check(not phones.ben.sim.shells_glow, "it goes out when nobody is")
+	await quiet("ben")
+	main.view.ease_to({"tilt": 0.0}, 0.5)  # Down from the horizon again.
+	await wait(1.0)
+	await picture("ben", "shell_dark")
+	await tap_thing("ben", int(half.uid))
+	await until(func() -> bool: return toast("ben").contains("will turn up"), "and says so")
+	check(not near("ben")._far.visible, "with nothing out at sea")
+	pal("ben").seen_utc = kept
+	await quiet("ben")
+
+
+func no_signal() -> void:
+	shelf.down = true
+	await round_of("ben")
+	check(not near("ben").copies.is_empty(), "Ann's home is still remembered")
+	await friends_page("ben")
+	await press("ben", "Type a friend's code")
+	type("ben", Visits.new_code())
+	await press("ben", "Go")
+	await until(func() -> bool: return button("ben", "Try again") != null, "the code page gives up")
+	check(read_page("ben").contains("isn't answering"), "and says why")
+	await press("ben", "Back")
+	await friends_page("ben")
+	await press("ben", "Fern, with a light on")
+	await press("ben", "Go over")
+	await until(func() -> bool: return phones.ben.main.mode == phones.ben.main.Mode.VISITING, "he can still go over")
+	await friends_page("ben")
+	await press("ben", "Walk home")
+	await until(func() -> bool: return phones.ben.main.mode == phones.ben.main.Mode.HOME, "and home")
+	check(int(pal("ben").sent) != int(pal("ben").n), "what he left waits")
+	shelf.down = false
+	await round_of("ben")
+	check(int(pal("ben").sent) == int(pal("ben").n), "until there is a signal")
+
+
+## The game goes to the pocket in the middle of a visit, on the beach. Nothing is lost.
+func cancelling() -> void:
+	var main: Node = phones.ben.main
+	await quiet("ben")
+	near("ben").go(pal("ben"))
+	await until(func() -> bool: return main.mode == main.Mode.VISITING, "over again")
+	main.together.away.go_down()
+	await until(func() -> bool: return main.shore != null and main.mode == main.Mode.VISITING, "down to the beach")
+	main.save()
+	var kept := SaveFile.new(phones.ben.path).read()
+	check(kept.crab.name == "Secret ben" and kept.home.items.size() == phones.ben.sim.state.home.items.size(), "it is Ben's own home that is saved")
+	main._notification(NOTIFICATION_APPLICATION_PAUSED)
+	await wait(1.0)
+	main._notification(NOTIFICATION_APPLICATION_RESUMED)
+	await wait(2.0)
+	check(main.mode == main.Mode.VISITING, "he is still there")
+	await friends_page("ben")
+	await press("ben", "Walk home")
+	await until(func() -> bool: return main.mode == main.Mode.HOME, "home from the beach")
+	check(main.shore == null and main.person.get_parent() == main.home, "in his own garden")
+	main.ashore.go_down()
+	await until(func() -> bool: return main.mode == main.Mode.SHORE, "his own beach still works", 40.0)
+	await wait(1.0)
+	main.ashore.go_up()
+	await until(func() -> bool: return main.mode == main.Mode.HOME, "and back", 40.0)
+
+
+## With friends at home switched on as well, there is one page for both.
+func both() -> void:
+	Friends.switched_on = true
+	await friends_page("ann")
+	await picture("ann", "both")
+	await fits("ann", "the page for both")
+	await press("ann", "Friends who are away")
+	check(read_page("ann").contains(Visits.written(code("ann"))), "the code is one touch further")
+	await fits("ann", "friends who are away")
+	await press("ann", "Wren, with a light on")
+	await fits("ann", "a friend")
+	await press("ann", "Back")
+	await press("ann", "Back")
+	await press("ann", "Back" if button("ann", "Back") else "Not now")
+	phones.ann.main.hud.close()
+	Friends.switched_on = false
+
+
+func postcard() -> void:
+	await quiet("ann")
+	var cards: Node = phones.ann.main.postcards
+	cards.open()
+	await until(func() -> bool: return cards.framing, "the frame is up")
+	await wait(1.5)
+	cards._do("take")
+	await until(func() -> bool: return cards.page != null, "a postcard is made", 30.0)
+	await wait(1.0)
+	check(cards.page.card.friend_code == Visits.written(code("ann")), "it carries the code")
+	await picture("ann", "postcard")
+	cards.close()
+	await until(func() -> bool: return phones.ann.main.mode == phones.ann.main.Mode.HOME and cards.page == null, "and is put away")
+
+
+## A new home on the same phone. The old one's records are taken away.
+func new_home() -> void:
+	var before := by("ben")
+	check(before.size() == 2, "Ben has a home and a note in iCloud: %s" % [before])
+	var old: Dictionary = phones.ben.sim.state
+	var kept: Array = near("ben").left()
+	phones.ben.sim.start_new(phones.ben.main.clock.now())
+	near("ben").moved_in(kept)
+	await round_of("ben")
+	check(by("ben").is_empty(), "they are gone when he starts afresh: %s" % [by("ben")])
+	kept = near("ben").left()
+	phones.ben.sim.state = old
+	phones.ben.main.home.refresh()
+	near("ben").moved_in(kept)
+	near("ben")._kept = 0
+	await round_of("ben")
+	check(by("ben").has(Visits.home_record(code("ben"))), "and back when the old home is")
+
+
+func stopping() -> void:
+	await quiet("ann")
+	await friends_page("ann")
+	await press("ann", "Stop visits")
+	await picture("ann", "stop")
+	await fits("ann", "stopping")
+	await press("ann", "Stop visits")
+	await until(func() -> bool: return by("ann").is_empty(), "everything of Ann's is gone from iCloud")
+	near("ben").copies.clear()
+	await quiet("ben")
+	near("ben").go(pal("ben"))
+	await until(func() -> bool: return toast("ben").contains("isn't open"), "Ben hears that her home isn't open")
+	check(phones.ben.main.mode == phones.ben.main.Mode.HOME, "and stays at home")
+
+
+func after() -> void:
+	for who: String in phones:
+		var p: Phone = phones[who]
+		p.main.save()
+		var kept := SaveFile.new(p.path).read()
+		check(kept.crab.name == "Secret " + who, who + "'s home is still theirs")
+		var again := Sim.new(p.main.content)
+		again.resume(kept, p.main.clock.now() + 86400.0)
+		check(again.state.home.items.size() == p.sim.state.home.items.size(), "and opens again")

@@ -11,7 +11,7 @@ const MATTER := {"hut": "wood", "cottage": "stone", "perch_post": "wood", "small
 	"sewing_basket": "cloth", "fire_ring": "stone",
 	"driftwood_arch": "wood", "lantern_string": "wood", "feast_table": "wood", "small_sandcastle": "wood", "small_driftwood_arch": "wood",
 	"small_lantern_string": "wood", "small_feast_table": "wood", "parcel": "cloth",
-	"crab_nook": "wood", "shell_smooth": "stone", "shell_ridged": "stone"}
+	"crab_nook": "wood", "shell_smooth": "stone", "shell_ridged": "stone", "half_shell": "stone"}
 const SMALL := ["gift", "dye", "dish", "keepsake"]  ## Small things out of the satchel, carried to someone or something.
 const HEAVY := {"stone": 1.0, "wood": 0.8, "earth": 0.4, "cloth": 0.35}
 

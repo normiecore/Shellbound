@@ -18,6 +18,7 @@ boot_splash/stretch_mode=4
 test_version=true
 home_backup=false
 friends=false
+visits=false
 
 [display]
 

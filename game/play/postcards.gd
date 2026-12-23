@@ -5,7 +5,7 @@ extends Node
 ## Nothing leaves the phone unless the player picks where to send it.
 
 const SHARP := 3.5  ## Pixels for each unit of the card, so a card is 1260 by 1680.
-const FILE := "user://Shellbound postcard.jpg"
+static var FILE := "user://%s postcard.jpg" % GameName.text()
 
 var game: Node
 var page: PostcardPage
@@ -84,6 +84,7 @@ func _make(crab: bool) -> PostcardPage:
 	made.card.border = kept.get("border", "plain") if kept.get("border", "") in ids else ids[0]
 	_line = 0
 	made.card.words = _lines[0]
+	made.card.friend_code = game.together.neighbours.code_text()
 	made.still = game.view.still
 	made.words_touched.connect(_next_words)
 	made.border_chosen.connect(_choose_border)
@@ -343,7 +344,7 @@ func _send() -> void:
 	if game.backup.apple and game.backup.apple.ask("share", {"image": sent}):
 		return
 	if OS.has_feature("web") and card:
-		JavaScriptBridge.download_buffer(card.save_jpg_to_buffer(0.92), "Shellbound postcard.jpg", "image/jpeg")
+		JavaScriptBridge.download_buffer(card.save_jpg_to_buffer(0.92), GameName.text() + " postcard.jpg", "image/jpeg")
 		page.tell(game.words.postcards.saved)
 
 

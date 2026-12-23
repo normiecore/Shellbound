@@ -121,7 +121,7 @@ func _find_ground() -> void:
 		at_home.rung = _rung
 		_greeted.clear()
 		_show_home()
-	var beach: Shore = game.ashore.land() if game.shore or game.mode == game.Mode.MOVING else null
+	var beach: Shore = game.ashore.land() if game.shore or game.mode == game.Mode.MOVING and not game.together.away.on() else null
 	if beach != _on_beach:
 		_leave_beach()
 		if beach:
@@ -252,7 +252,7 @@ func _dress_beach(beach: Shore) -> void:
 	ashore.build(game.look, rules, beach.at, _open_ashore, _way_home)
 	ashore.rung = _rung
 	for part in beach.parts():
-		if part != beach:
+		if part != beach and rules.abroad.is_empty():
 			_lay(part)
 			_others[part] = [_here, shell, _shell_tile, spare, _spare_tile, _where]
 	_lay(beach)
@@ -281,7 +281,7 @@ func _lay(beach: Shore) -> void:
 	_part = beach
 	shell = null
 	spare = null
-	_where = "iceberg" if beach.berg and rules.earned_at("iceberg") != "" else beach.place
+	_where = rules.abroad.key if not rules.abroad.is_empty() else "iceberg" if beach.berg and rules.earned_at("iceberg") != "" else beach.place
 	_here = rules.waiting_at(_where, game.clock.now(), game.light_now())
 	_shell_tile = Vector2i(-99, 0)
 	_spare_tile = Vector2i(-99, 0)
@@ -598,7 +598,8 @@ func _look_closely(at: Vector3) -> void:
 	var turn := clear_turn(at, side, base)
 	var middle := beach.basis * (between * 0.8)
 	var from_where := base + turn
-	game.nipper.stand_back(at, at + Vector3(sin(from_where), 0, cos(from_where)))
+	if rules.abroad.is_empty():  # Nipper stays at home when we are out.
+		game.nipper.stand_back(at, at + Vector3(sin(from_where), 0, cos(from_where)))
 	game.view.ease_to({"turn": game.view.turn + turn, "zoom": 0.25, "tilt": 0.06, "slide": Vector3(middle.x, -1.0, middle.z)}, 1.2)
 
 

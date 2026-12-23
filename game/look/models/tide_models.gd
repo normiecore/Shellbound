@@ -2,15 +2,15 @@ class_name TideModels
 extends RefCounted
 ## What a tide can bring: things lying on a beach, things out at sea, and two visitors. The rules are in core/tides.gd.
 
-const FINDS := ["bottle", "shell_hat", "sea_glass", "crate", "sandcastle", "boot", "kite", "footprints", "hatchlings", "starfish"]
-const OTHERS := ["dolphin", "fish", "boat", "wing", "bell", "star", "bow", "butterfly"]  ## The last four are only for the page in the satchel.
+const FINDS := ["bottle", "shell_hat", "sea_glass", "crate", "sandcastle", "boot", "kite", "footprints", "hatchlings", "starfish", "half_shell"]
+const OTHERS := ["dolphin", "fish", "boat", "wing", "bell", "star", "bow", "butterfly", "prints"]  ## Four are only for the page in the satchel, and prints are what a visitor leaves.
 
 static var _made := {}
 
 
 ## About how wide one is, for pictures.
 static func width(id: String) -> float:
-	return {"bottle": 0.75, "shell_hat": 0.95, "sea_glass": 0.7, "crate": 1.15, "sandcastle": 1.15, "boot": 0.85, "kite": 1.25, "footprints": 1.2, "hatchlings": 0.55, "starfish": 1.15,
+	return {"bottle": 0.75, "shell_hat": 0.95, "sea_glass": 0.7, "crate": 1.15, "sandcastle": 1.15, "boot": 0.85, "kite": 1.25, "footprints": 1.2, "hatchlings": 0.55, "starfish": 1.15, "half_shell": 0.8,
 		"dolphin": 2.5, "fish": 0.80, "boat": 0.85, "bell": 0.85, "star": 1.0, "bow": 1.1, "butterfly": 0.34}.get(id, 1.0)
 
 
@@ -20,7 +20,7 @@ static func find(id: String) -> ArrayMesh:
 
 static func other(id: String) -> ArrayMesh:
 	return _keep("other:" + id, 80 + OTHERS.find(id), func(m: MeshKit) -> void:
-		if id in ["bell", "star", "bow", "butterfly"]:
+		if id in ["bell", "star", "bow", "butterfly", "prints"]:
 			_sign(m, id)
 		else:
 			_other(m, id))
@@ -61,6 +61,9 @@ static func _find(m: MeshKit, id: String) -> void:
 			m.tube([Vector3(0.0, 0.06, 0.078), Vector3(0.0, 0.27, 0.072)], [0.036, 0.036], Color("fbf1d8"), 9, 2)
 			m.tube([Vector3(0.0, 0.155, 0.080), Vector3(0.0, 0.185, 0.080)], [0.041, 0.041], Color("d9694a"), 9, 1)
 			m.xf = Transform3D.IDENTITY
+		"half_shell":
+			_mound(m, Vector3(0, -0.015, 0), Vector3(0.40, 0.05, 0.30))
+			SharedModels._half(m, 0.0)
 		"shell_hat":
 			_mound(m, Vector3(0, -0.015, 0), Vector3(0.44, 0.05, 0.40))
 			m.xf = Transform3D(Basis(Vector3.RIGHT, -0.16) * Basis(Vector3.BACK, 0.12), Vector3(0, 0.05, 0))
@@ -248,6 +251,15 @@ static func _sign(m: MeshKit, id: String) -> void:
 				m.tube([Vector3(0.16, 0.26, 0), Vector3(0.16 + cos(a) * 0.12, 0.26 + sin(a) * 0.12, 0), Vector3(0.16 + cos(a) * 0.22, 0.26 + sin(a) * 0.22, 0)], [0.095, 0.060, 0.012], Color("ffe08a"), 9, 5)
 			for i in 3:
 				m.tube([Vector3(0.02 - i * 0.02, 0.36 + (i - 1) * 0.085, -0.02), Vector3(-0.38 + 0.05 * absf(i - 1.0), 0.62 + (i - 1) * 0.085, -0.02)], [0.030, 0.004], Color("fff3cf"), 7, 3)
+		"prints":  # A small crab went this way: two rows of dots, and the line its shell drew between them.
+			var dent := Color("7d6047")
+			for i in 9:
+				var z := -0.36 + i * 0.09
+				var x := 0.05 * sin(i * 0.7)
+				m.ball(Vector3(x, 0.012, z), Vector3(0.012, 0.005, 0.036), dent.lightened(0.12), 6, 3)
+				for s: float in [-1.0, 1.0]:
+					for k in 2:
+						m.ball(Vector3(x + s * (0.085 + 0.045 * k), 0.012, z + 0.03 * k + 0.02 * s), Vector3(0.018, 0.006, 0.024), dent, 6, 3)
 		"bow":
 			var bands := [Color("d9554c"), Color("f0a24c"), Color("f3dc6a"), Color("7fc47a"), Color("5fa6d9"), Color("8a6fc4")]
 			for i in bands.size():

@@ -35,11 +35,11 @@ func build() -> void:
 
 ## The angle a landing is first seen from. The headland is seen from the sea side, because everything on it stands on a slope.
 func shot() -> String:
-	return "cliff" if game.sim.state.crab.place in ["sounding_caves", "grass_shoulder"] else "shore"
+	return "cliff" if game.here_sim().state.crab.place in ["sounding_caves", "grass_shoulder"] else "shore"
 
 
 func land() -> Shore:
-	return shores[game.sim.state.crab.place]
+	return shores[game.here_sim().state.crab.place]
 
 
 ## The place the player is standing in: the beach, or what lies further in.

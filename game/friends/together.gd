@@ -7,6 +7,7 @@ extends Node
 ##   door.gd           Apple
 ##   company.gd        the other people, as they are seen
 ##   away.gd           the friend's home, while the player is a guest
+##   neighbours.gd     friends who are away, and letters.gd, which carries what they leave
 ##   mirror.gd         keeping the guests' copies the same as the home
 ##
 ## What the phones tell each other through Party.tell: hi (I have your home up, tell me the rest), stance, gesture, say,
@@ -25,6 +26,7 @@ var door := Door.new()
 var party: Party
 var company: Company
 var away: Away
+var neighbours: Neighbours  ## Friends who are away.
 var site := {}  ## What is being built, or {}. See Friends.new_site.
 var _site_node: BuildingSite
 var _button := Control.new()
@@ -60,6 +62,9 @@ func build() -> void:
 	company.build()
 	away = Away.new(game)
 	add_child(away)
+	neighbours = Neighbours.new(game)
+	add_child(neighbours)
+	neighbours.build()
 	_button.size = Vector2.ONE * BUTTON
 	_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_button.modulate.a = 0.0
@@ -106,6 +111,11 @@ func called(id: String) -> String:
 			break
 		before.append(Friends.name_of(_card(other).name))
 	return Friends.say("the_other", {"name": name}) if name in before else name
+
+
+## Whose home the player is at.
+func host_name() -> String:
+	return neighbours.called(away.pal) if not away.pal.is_empty() else called(party.host)
 
 
 func _start_name(text: String) -> String:
@@ -238,6 +248,9 @@ func goodnight() -> void:
 
 
 func go_home() -> void:
+	if not away.pal.is_empty():
+		neighbours.go_home()
+		return
 	if party:
 		party.leave()
 	stop(Friends.say("went_home"))
@@ -245,6 +258,9 @@ func go_home() -> void:
 
 ## Ends whatever is going on. A guest is walked home. Nothing the player has is lost by this.
 func stop(text := "") -> void:
+	if party == null and not away.pal.is_empty() and not _turning:  # At a friend's who is out.
+		neighbours.go_home()
+		return
 	if party == null:
 		return
 	if not party.is_over():
@@ -277,6 +293,7 @@ func stop(text := "") -> void:
 
 
 func woke() -> void:
+	neighbours.woke()
 	if party:
 		party.woke()
 
@@ -285,17 +302,7 @@ func woke() -> void:
 func _go_over() -> void:
 	var state := _coming
 	_coming = {}
-	_turning = true
-	game.hands.cancel()
-	game.crabs.cancel()
-	game.travel.leave()
-	game.ashore.leave_now()
-	game.postcards.close()
-	game.hud.close()
-	game.hud.hush()
-	game.hud.set_goal("")
-	game.save()
-	game.set_mode(game.Mode.MOVING)
+	put_down()
 	await game._turn_page(func() -> void:
 		away.open(state)
 		company.settle(away.home)
@@ -312,6 +319,21 @@ func _go_over() -> void:
 	party.my_tile = Vector2i(-99, 0)
 	party.tell("hi")
 	say("home_of", {"host": called(party.host)}, 5.0)
+
+
+## Whatever the player was doing at home is put away before going out.
+func put_down() -> void:
+	_turning = true
+	game.hands.cancel()
+	game.crabs.cancel()
+	game.travel.leave()
+	game.ashore.leave_now()
+	game.postcards.close()
+	game.hud.close()
+	game.hud.hush()
+	game.hud.set_goal("")
+	game.save()
+	game.set_mode(game.Mode.MOVING)
 
 
 func _walk_home() -> void:
@@ -336,6 +358,7 @@ func step(dt: float) -> void:
 	_time += dt
 	door.step(dt, party != null and not party.hosting and party.host == "" and not party.people.is_empty())
 	_show_button(dt)
+	neighbours.step(dt)
 	if not _listens and Friends.on() and game.mode == game.Mode.HOME and game.sim.state.friends.name != "":
 		_listens = true
 		door.listen()
@@ -459,7 +482,9 @@ func _is_out_of_sight(id: String) -> bool:
 
 
 func ask_host(what: String, with := {}) -> void:
-	if party:
+	if what == "water" and not away.pal.is_empty():
+		neighbours.water(away.sim.by_uid(int(with.uid)))
+	elif party:
 		party.tell(what, with, party.host)
 
 
@@ -694,6 +719,9 @@ func _give(to: String, gift: Dictionary, with: Dictionary, mine: bool) -> void:
 ## A guest pulls something up out of the satchel. It is wrapped and left where they stand.
 func leave_gift(thing: Dictionary, index: int) -> void:
 	var gift := {"kind": thing.kind, "id": thing.id}
+	if not away.pal.is_empty() and Friends.can_be_given(game.content, gift) and _spare(gift) > 0:
+		neighbours.leave_gift(gift, index)
+		return
 	if party == null or not Friends.can_be_given(game.content, gift) or _spare(gift) < 1:
 		game.hud.cloth.refuse(index)
 		return
@@ -868,6 +896,9 @@ func served(dish: String) -> void:
 
 ## A guest at the fire.
 func open_pot(fire: Dictionary) -> void:
+	if not away.pal.is_empty():
+		say("pot_out", {"host": host_name()})
+		return
 	game.walker.go([Sim.tile_of(fire)] as Array[Vector2i], true, func() -> void:
 		if party == null or not away.on():
 			return
@@ -1293,12 +1324,22 @@ func open_page() -> void:
 			goodnight()))
 		parts.append(hud._answer("Back", hud.close, 18))
 		hud.open_parts(parts, hud.close)
+	elif not away.pal.is_empty():
+		var options := [["Stay a while", hud.close], ["Walk home", go_home]]
+		if game.shore:
+			options.push_front(["Back up to the garden", away.go_up])
+		elif away.has_beach():
+			options.push_front(["Down to the beach", away.go_down])
+		hud.open_choice(Friends.say("visiting_copy", {"host": host_name()}), options)
 	elif away.on():
 		hud.open_choice(Friends.say("visiting", {"host": called(party.host)}), [["Stay a while", hud.close], ["Walk home", go_home]])
 	elif party:
 		_wait_page()
+	elif not Friends.on():
+		neighbours.open_page()
 	else:
-		hud.open_parts([hud._line(Friends.say("open"), 19), hud._answer("Open my home", _host_now), hud._answer("Visit a friend", _ask_code),
+		var more := [hud._answer("Friends who are away", neighbours.open_page)] if Visits.on() else []
+		hud.open_parts([hud._line(Friends.say("open"), 19), hud._answer("Open my home", _host_now), hud._answer("Visit a friend", _ask_code)] + more + [
 			hud._answer("I'm called " + Friends.name_of(game.sim.state.friends.name), _choose_name.bind(open_page)), hud._answer("Back", hud.close, 18)], hud.close)
 
 
