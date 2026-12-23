@@ -545,6 +545,9 @@ func _start_bow() -> void:
 		_bow_node = _node(rainbow_mesh(), _bow_paint, "rainbow")
 	var view: View = game.view
 	var way := atan2(-view.global_basis.z.x, -view.global_basis.z.z) + 0.115
+	var sun: Vector3 = game.look.sun_at
+	if absf(angle_difference(way, atan2(sun.x, sun.z))) < deg_to_rad(75.0) and Vector2(sun.x, sun.z).length() > 0.5 * sun.length():
+		way = atan2(-sun.x, -sun.z)
 	_bow_node.position = Vector3(view.global_position.x, 0, view.global_position.z) + Vector3(sin(way), 0, cos(way)) * 540.0 + Vector3(0, -8, 0)
 	_bow_node.rotation.y = way + PI
 	_bow_node.scale = Vector3(112, 112, 1)

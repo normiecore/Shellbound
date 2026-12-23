@@ -44,6 +44,7 @@ var _waited := 0.0
 var _frame := 0
 var _lamps_sent := PackedVector4Array()
 var _light_sent := []
+var sun_at := Vector3.UP  ## Which way the sun stands in the sky, or the moon at night.
 var chill := 0.0  ## 1 when an iceberg is near and the light turns cool.
 var _settle := 6.0
 var _sky := SkyDome.new()
@@ -310,6 +311,7 @@ func light_scene(hour: float, camera: Camera3D, focus_distance: float, yaw: floa
 	var sun_height := 0.30 if dark else 0.14 + 0.75 * sin(day * PI)
 	# One goes down behind the sea before the other comes up, so the disc never jumps across the sky.
 	var disc := _direction(sun_yaw, lerpf(-0.14, sun_height, smoothstep(0.5, 0.95, night) if dark else smoothstep(0.5, 0.05, night)))
+	sun_at = disc
 	RenderingServer.global_shader_parameter_set("g_sun", disc)
 	_sky.paint(HOURS[i][1], HOURS[i + 1][1], k, disc, dark, chill)
 	# From one side all day, a little further behind things in the morning. Light from behind the camera would hide

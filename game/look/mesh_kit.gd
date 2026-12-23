@@ -111,7 +111,7 @@ static func _only(a: Array, tris: PackedInt32Array) -> ArrayMesh:
 	out.resize(Mesh.ARRAY_MAX)
 	for kind: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
 		var from: Variant = a[kind]
-		if from == null:
+		if from == null:  # A copy improved before the kit stored this.
 			continue
 		var to: Variant = from.duplicate()
 		to.resize(keep.size())

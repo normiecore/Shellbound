@@ -11,7 +11,6 @@ global uniform vec3 g_top;
 global uniform vec3 g_deep;
 global uniform vec3 g_sun;
 global uniform float g_night;
-global uniform float g_wet;
 global uniform float g_wind;
 global uniform vec4 g_whale;
 global uniform vec2 g_fog;
@@ -145,7 +144,7 @@ void fragment() {
 	}
 
 	// White slip. Crests come in groups with calm water between them, and swell and fade as they go.
-	float need = 1.0 - 0.70 * smoothstep(0.46, 0.86, calm) * g_wind + 0.45 * smoothstep(0.25, 0.8, px);  // Too thin to draw far off, where they would break into dots.
+	float need = 1.0 - 0.70 * smoothstep(0.46, 0.86, calm) * (1.0 + 0.22 * (g_wind - 1.0)) + 0.45 * smoothstep(0.25, 0.8, px);  // Too thin to draw far off, where they would break into dots.
 	float soft = 0.05 + px * 0.5;
 	float slip = max(smoothstep(need, need + soft, a.b - 0.30 * smoothstep(70.0, 20.0, away)), smoothstep(need + 0.20, need + 0.20 + soft, b.b) * smoothstep(75.0, 45.0, away)) * smoothstep(1.5, 4.0, edge);
 
@@ -169,23 +168,6 @@ void fragment() {
 			float w = 0.075 + px * 0.5;
 			slip = max(slip, smoothstep(w, w * 0.6, abs(d - 1.0 - f.z * 1.9)) * clamp(1.0 - f.z * 0.45, 0.0, 1.0) * f.w);
 			slip = max(slip, smoothstep(w, w * 0.6, abs(d - 0.95)) * f.w);
-		}
-	}
-	if (g_wet > 0.01 && away < 70.0) {  // A ring opens where each drop lands. Three sizes, turned against each other, so that they never line up.
-		for (int i = 0; i < 3; i++) {
-			float k = float(i);
-			float turned = 0.5 + k * 1.1;
-			vec2 q = mat2(vec2(cos(turned), sin(turned)), vec2(-sin(turned), cos(turned))) * p * (0.42 + 0.17 * k) + k * 3.7;
-			vec2 cell = floor(q);
-			float at = TIME * (0.55 + 0.3 * rnd(cell + 2.9)) + rnd(cell + k * 7.0) * 9.0;
-			float t = fract(at);
-			vec2 seed = cell + floor(at) * 1.7;
-			float size = 0.12 + 0.26 * rnd(seed + 8.1);
-			vec2 c = q - cell - 0.5 - (vec2(rnd(seed + 3.1), rnd(seed + 5.7)) - 0.5) * (0.96 - 2.0 * size);
-			float d = length(c);
-			float w = (0.032 * (1.2 - t) + px * 0.45) * (0.42 + 0.17 * k);
-			float ring = smoothstep(w * 1.6, w * 0.6, abs(d - size * t));
-			slip = max(slip, ring * 0.5 * smoothstep(0.08, 0.2, t) * smoothstep(1.0, 0.6, t) * step(rnd(seed + 1.3), g_wet * 0.27) * smoothstep(70.0, 40.0, away));
 		}
 	}
 	col = mix(col, slip_col, clamp(slip, 0.0, 1.0) * mix(0.72, 0.95, smoothstep(9.0, 3.0, edge)));
