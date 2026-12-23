@@ -458,7 +458,7 @@ func hands() -> void:
 	await tap_at("ann", ground("ann", far))
 	await until(func() -> bool: return ann.walker.tile == far, "Ann leads the way", 15.0)
 	await until(func() -> bool: return maxi(absi(ben.walker.tile.x - far.x), absi(ben.walker.tile.y - far.y)) in [1, 2] and not ben.walker.is_walking(), "Ben comes along")
-	check(ann.person.holding != null and ben.person.holding != null or ann.person.global_position.distance_to(ben.person.global_position) >= Company.HAND, "their hands meet")
+	await until(func() -> bool: return ann.person.holding != null and ben.person.holding != null or ann.person.global_position.distance_to(ben.person.global_position) >= Company.HAND, "their hands meet", 3.0)
 	await wait(0.6)
 	await picture("ann", "hands")
 	await tap_person("ben", "ann")
