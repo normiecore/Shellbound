@@ -5,8 +5,7 @@
 
 The camera is always in the middle of the sky and the clouds only ever go round it, so each is seen from one side for
 ever. So a cloud is sculpted in full, as a heap of balls melted into one skin, and then pressed flat like a relief: the
-picture keeps which way its surface faces (red, green), how open it is to the sky (blue) and how thick it stands
-(alpha), and the mesh is only its outline, cut close. The light is worked out while the game runs."""
+picture keeps which way its surface faces (red, green) and how open it is to the sky (blue), and the mesh is only its outline, cut close. The light is worked out while the game runs."""
 import hashlib, os, pickle, struct, subprocess, sys, tempfile
 import bpy, bmesh, numpy as np
 from mathutils import Vector
@@ -31,15 +30,15 @@ PACE = {"low": 1.0, "mid": 1.35, "high": 1.9, "bar": 0.0}
 CLOUDS = [
     # Low over the sea, where the player looks from the shore: long ranges far off with nearer heaps and thin ones before them,
     # in fleets, with a stretch of open sky after each.
-    ("low", "range_a", 8, 2.6, 17.0, 0, 0), ("low", "heap_a", 21, 5.0, 9.5, 0, 0), ("low", "-long_b", 30, 7.6, 8.0, 0, 0),
-    ("low", "-puff", 36, 2.6, 5.0, 0, 0), ("low", "-heap_b", 53, 4.2, 11.0, 0, 0), ("low", "long_c", 64, 2.4, 10.0, 0, 0),
-    ("low", "-range_b", 83, 2.8, 18.0, 0, 0), ("low", "puff", 95, 6.6, 5.6, 0, 0), ("low", "long_a", 106, 4.0, 10.0, 0, 0),
-    ("low", "bank_b", 126, 4.6, 13.0, 0, 0), ("low", "-puff", 138, 2.6, 5.4, 0, 0), ("low", "-range_a", 155, 2.7, 16.0, 0, 0),
-    ("low", "-long_c", 163, 7.0, 7.6, 0, 0), ("low", "heap_b", 176, 4.4, 10.5, 0, 0), ("low", "long_b", 195, 3.4, 11.0, 0, 0),
-    ("low", "-bank_a", 211, 4.4, 14.0, 0, 0), ("low", "puff", 223, 7.4, 5.0, 0, 0), ("low", "range_b", 234, 2.4, 16.0, 0, 0),
-    ("low", "-heap_a", 252, 5.0, 10.0, 0, 0), ("low", "-long_a", 268, 3.2, 11.0, 0, 0), ("low", "puff", 277, 5.4, 6.0, 0, 0),
-    ("low", "range_a", 292, 2.6, 17.0, 0, 0), ("low", "long_c", 304, 7.2, 8.0, 0, 0), ("low", "-tower_b", 318, 5.0, 10.0, 0, 0),
-    ("low", "-puff", 328, 2.8, 5.0, 0, 0), ("low", "-long_b", 341, 4.6, 10.0, 0, 0), ("low", "-puff", 351, 6.8, 4.6, 0, 0),
+    ("low", "range_a", 8, 1.9, 17.0, 0, 0), ("low", "heap_a", 21, 3.7, 9.5, 0, 0), ("low", "-long_b", 30, 7.6, 8.0, 0, 0),
+    ("low", "-puff", 36, 1.3, 5.0, 0, 0), ("low", "-heap_b", 53, 2.9, 11.0, 0, 0), ("low", "long_c", 64, 1.3, 10.0, 0, 0),
+    ("low", "-range_b", 83, 1.9, 18.0, 0, 0), ("low", "puff", 95, 6.6, 5.6, 0, 0), ("low", "long_a", 106, 2.7, 10.0, 0, 0),
+    ("low", "bank_b", 126, 3.3, 13.0, 0, 0), ("low", "-puff", 138, 1.3, 5.4, 0, 0), ("low", "-range_a", 155, 1.9, 16.0, 0, 0),
+    ("low", "-long_c", 163, 7.0, 7.6, 0, 0), ("low", "heap_b", 176, 3.1, 10.5, 0, 0), ("low", "long_b", 195, 2.1, 11.0, 0, 0),
+    ("low", "-bank_a", 211, 3.1, 14.0, 0, 0), ("low", "puff", 223, 7.4, 5.0, 0, 0), ("low", "range_b", 234, 1.9, 16.0, 0, 0),
+    ("low", "-heap_a", 252, 3.7, 10.0, 0, 0), ("low", "-long_a", 268, 1.9, 11.0, 0, 0), ("low", "puff", 277, 4.1, 6.0, 0, 0),
+    ("low", "range_a", 292, 1.9, 17.0, 0, 0), ("low", "long_c", 304, 7.2, 8.0, 0, 0), ("low", "-tower_b", 318, 3.7, 10.0, 0, 0),
+    ("low", "-puff", 328, 1.5, 5.0, 0, 0), ("low", "-long_b", 341, 3.3, 10.0, 0, 0), ("low", "-puff", 351, 6.8, 4.6, 0, 0),
     ("low", "long_a", 45, 9.0, 8.5, 0, 0), ("low", "-puff", 73, 8.0, 5.2, 0, 0), ("low", "-long_c", 118, 9.0, 8.0, 0, 0),
     ("low", "-puff", 187, 8.4, 5.6, 0, 0), ("low", "long_b", 243, 9.2, 8.0, 0, 0), ("low", "-long_a", 284, 9.0, 8.0, 0, 0),
     ("low", "heap_a", 1, 8.4, 7.0, 0, 0),
@@ -163,8 +162,7 @@ def press(kind, seed, across, under):
             if c <= .05: continue
             all_ += c; got = tree.ray_cast(o, Vector(v), .22); free += c if got[0] is None else c * (got[3] / .22) ** 1.3
         open_[j] = free / all_
-    img = np.zeros((H, W, 4)); img[inside] = np.c_[n[:, 0] * .5 + .5, n[:, 1] * .5 + .5, (open_[tris] * k[:, :, 0]).sum(1), Z[inside]]
-    img[inside, 3] = np.clip((img[inside, 3] - Z[inside].min()) / np.ptp(Z[inside]), 0, 1)
+    img = np.zeros((H, W, 3)); img[inside] = np.c_[n[:, 0] * .5 + .5, n[:, 1] * .5 + .5, (open_[tris] * k[:, :, 0]).sum(1)]
     # the colours carried on past the edge, so nothing outside shows at it
     at = ndimage.distance_transform_edt(~inside, return_distances=False, return_indices=True); img = img[at[0], at[1]]
     solid = ndimage.binary_fill_holes(inside)
@@ -205,7 +203,7 @@ if sys.argv[1] == "one":
     pickle.dump(press(*SHAPES[sys.argv[2]]), open(sys.argv[3], "wb")); sys.exit()
 
 # Every shape once, laid on shelves in one picture.
-sheet = np.zeros((SHEET[1], SHEET[0], 4)); sheet[..., :3] = (.5, .5, 1); done = {}; shelves = []
+sheet = np.zeros((SHEET[1], SHEET[0], 3)); sheet[:] = (.5, .5, 1); done = {}; shelves = []
 made = {}; CODE = open(__file__).read(); CODE = CODE[CODE.index("def heap"):CODE.index("# Every shape once")]
 for name, how in SHAPES.items():                            # each by itself, or Blender keeps hold of them all
     kept = os.path.join(tempfile.gettempdir(), "cloud_%s.pkl" % hashlib.md5((repr(how) + CODE).encode()).hexdigest()[:12])
