@@ -29,6 +29,8 @@ func by_hand() -> void:
 	check(sand._things.all(func(n: Node3D) -> bool: return Rect2(10, 300, 370, 480).has_point(on_screen(n.global_position))), "everything beside it is in the picture")
 	for corner: Vector2 in [Vector2(0.03, 0.03), Vector2(0.97, 0.03), Vector2(0.03, 0.97), Vector2(0.97, 0.97)]:
 		check(Rect2(0, 60, 390, 660).has_point(at(corner.x, corner.y)), "all of the sand is in the picture")
+	var him: Vector2 = on_screen(main.nipper.body.global_position)
+	check(not Rect2(0, 100, 390, 610).has_point(him), "Nipper is not standing on any of it: %s" % him)
 	await draw_face()
 	await settled()
 	var lines: Array = sand.kept().lines

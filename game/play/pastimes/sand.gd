@@ -278,6 +278,8 @@ func step(dt: float) -> void:
 	if _check <= 0.0:
 		_check = 1.0
 		_look_after()
+		if on:
+			_make_nipper_room()
 	if _place == "" or game.shore == null and game.ashore.near <= 0.0:
 		_set.visible = false
 		return
@@ -334,6 +336,16 @@ func tap_ashore(_at: Vector2, origin: Vector3, ray: Vector3) -> bool:
 		if game.shore == shore and game.mode == game.Mode.SHORE:
 			start())
 	return true
+
+
+## He likes to look on from beside the drawing, but not from on top of the shells.
+func _make_nipper_room() -> void:
+	if _place == "" or game.shore == null or game.nipper.body.get_parent() != game.shore:
+		return
+	var corner: Vector2 = PLACES[_place].corner
+	var him: Vector3 = game.nipper.body.position
+	if Rect2(-0.4, -1.0, SIZE.x + 0.8, SIZE.y + 1.0).has_point(Vector2(him.x, him.z) - corner) and game.nipper._path.is_empty():
+		game.nipper.stand_back(Vector3(corner.x + 1.4, 0, corner.y + 0.9), Vector3(corner.x + 0.6, 0, corner.y + 20.0))
 
 
 ## From straight above, a tree beside the sand would be in the way, so it sinks as those in front of a player do. And
