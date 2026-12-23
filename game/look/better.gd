@@ -27,21 +27,20 @@ static func of(points: PackedVector3Array, colors: PackedColorArray, corners: in
 		for i in mine.size():
 			off = maxf(off, absf(mine[i] - theirs[i]))
 		if off < 0.002:
-			return _mesh(kept, each[0])
+			return _mesh(kept)
 	return null
 
 
 ## A model that was not made in code.
 static func named(id: String) -> ArrayMesh:
-	var path := "%s/%s.res" % [FOLDER, id]
-	return _mesh(load(path), path)
+	return _mesh(load("%s/%s.res" % [FOLDER, id]))
 
 
 ## The arrays of a mesh and its simpler copies: [arrays, {how far off: corners}]. Those of an improved copy come from its
 ## file, because asking the graphics chip for them holds up the picture.
 static func parts_of(mesh: Mesh) -> Array:
 	if mesh.has_meta("from"):
-		var kept := _open(load(mesh.get_meta("from")))
+		var kept := _open(mesh.get_meta("from"))
 		if mesh.has_meta("colors"):
 			kept[0][Mesh.ARRAY_COLOR] = mesh.get_meta("colors")
 		return kept
@@ -87,10 +86,12 @@ static func _open(kept: Resource) -> Array:
 	return bytes_to_var((kept.get_meta("data") as PackedByteArray).decompress(kept.get_meta("size"), FileAccess.COMPRESSION_ZSTD))
 
 
-static func _mesh(kept: Resource, path: String) -> ArrayMesh:
+## The mesh holds on to its file, still packed small. Reading it again on another thread would leave something behind in
+## Godot 4.8 each time.
+static func _mesh(kept: Resource) -> ArrayMesh:
 	var parts := _open(kept)
 	var m := build(parts[0], parts[1])
-	m.set_meta("from", path)
+	m.set_meta("from", kept)
 	return m
 
 
