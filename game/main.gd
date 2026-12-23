@@ -1417,6 +1417,8 @@ func _on_settings(what: String) -> void:
 			open_settings()
 		"name":
 			ask_name(func() -> void: pass)
+		"looks":
+			dressing.open_looks()
 		"friends":
 			save()
 			get_tree().change_scene_to_file("res://friends/friends_test.tscn")
