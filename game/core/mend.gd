@@ -19,6 +19,7 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 	var usual := Sim.new(content, 1)
 	usual.start_new(now)
 	var fresh := usual.state
+	fresh.bag.erase("potted")  # Newer than the rest of the bag, so it makes itself.
 	for part: String in ALWAYS:
 		if not _alike(state.get(part), fresh[part]):
 			said.append(part)
@@ -27,7 +28,7 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		if part not in ALWAYS and state.has(part) and not _alike(state[part], fresh.get(part, {})):
 			said.append(part)
 			state.erase(part)
-	for part: String in ["crab", "home", "bag", "visit", "wardrobe", "kitchen", "berg", "tales", "tides", "friends"]:
+	for part: String in ["crab", "home", "bag", "visit", "wardrobe", "kitchen", "berg", "tales", "tides", "friends", "folk", "favours"]:
 		if state.has(part):
 			_fill(state[part], fresh[part], part, said)
 	if state.has("crabs"):
@@ -70,7 +71,7 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		said.append("patterns_days")
 		state.erase("patterns_days")
 	_crab(state.crab, content, now, said)
-	_bag(state.bag, said)
+	_bag(state.bag, int(content.rules.growth_stages), said)
 	_garden(state, content, now, said)
 	_only(state.steps_seen, "steps_seen", said, func(v: Variant) -> bool: return v is String)
 	_only(state.secrets, "secrets", said, func(v: Variant) -> bool: return v is String)
@@ -141,13 +142,27 @@ static func _crab(crab: Dictionary, content: Content, now: float, said: PackedSt
 		_keep(crab[group], "crab." + group, said, func(v: Variant) -> bool: return is_number(v))
 
 
-static func _bag(bag: Dictionary, said: PackedStringArray) -> void:
+static func _bag(bag: Dictionary, stages: int, said: PackedStringArray) -> void:
 	for pocket: String in ["materials", "seeds", "gifts"]:
 		_keep(bag[pocket], "bag." + pocket, said, func(v: Variant) -> bool: return is_number(v) and v >= 0)
 	for material: String in ["driftwood", "stone", "fibre"]:
 		if not bag.materials.has(material):
 			bag.materials[material] = 0
 	_only(bag.stored_items, "bag.stored_items", said, func(v: Variant) -> bool: return v is Dictionary and v.get("id") is String)
+	if bag.has("potted"):
+		if not bag.potted is Array:
+			said.append("bag.potted")
+			bag.potted = []
+		_only(bag.potted, "bag.potted", said, func(v: Variant) -> bool:
+			return v is Dictionary and v.get("id") is String and is_number(v.get("stage")) and v.get("cared_this_stage") is bool)
+		for plant: Dictionary in bag.potted:
+			for key: String in MakeSpace.WAITS:
+				if not is_number(plant.get(key)):
+					plant[key] = null
+			if plant.stage_ready_utc == null and plant.gift_ready_utc == null:  # Ready as soon as it is set down.
+				said.append("bag.potted.%s" % plant.id)
+				plant["gift_ready_utc" if int(plant.stage) >= stages else "stage_ready_utc"] = 0.0
+			_fill(plant, {"from_place": "long_sand", "planted_utc": 0.0}, "bag.potted." + plant.id, said)
 	_only(bag.keepsakes, "bag.keepsakes", said, func(v: Variant) -> bool: return v is String)
 
 
