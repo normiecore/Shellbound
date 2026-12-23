@@ -39,6 +39,7 @@ var chill := Chill.new(self)
 var crabs := CrabPlay.new(self)
 var stories := Stories.new(self)
 var backup := Backup.new(self)
+var keeper := Keeper.new(self)
 var postcards := Postcards.new(self)
 var gauge := Gauge.new(self)
 var tides := Tideline.new(self)
@@ -91,13 +92,14 @@ var _bridge_calls := []
 
 func _ready() -> void:
 	words = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
+	save_file.build = build_name()
 	add_child(cover)
 	add_child(look)
 	look.stage.add_child(view)
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill, crabs, stories, backup, postcards, gauge, tides, together]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill, crabs, stories, backup, keeper, postcards, gauge, tides, together]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	_connect_page()
@@ -138,9 +140,12 @@ func _build() -> void:
 	await get_tree().process_frame
 
 
-func _start() -> void:
+func _start(begin_again := false) -> void:
 	var now := clock.now()
-	var saved := save_file.read()
+	var saved := {} if begin_again else save_file.read()
+	if not saved.is_empty() and not Mend.home(saved, content, now).is_empty():
+		save_file.keep_as_it_was()
+	keeper.opened(saved)
 	backup.opened(saved)
 	if saved.is_empty():
 		sim.start_new(now)
@@ -333,9 +338,12 @@ func sentence_name() -> String:
 
 func version_text() -> String:
 	var version: String = ProjectSettings.get_setting("application/config/version")
-	# The build scripts write build.txt. It is absent when running from the editor.
-	var build := FileAccess.get_file_as_string("res://build.txt").strip_edges() if FileAccess.file_exists("res://build.txt") else "dev"
-	return "Version %s (%s)" % [version, build]
+	return "Version %s (%s)" % [version, build_name()]
+
+
+## The build scripts write build.txt. It is absent when running from the editor.
+func build_name() -> String:
+	return FileAccess.get_file_as_string("res://build.txt").strip_edges() if FileAccess.file_exists("res://build.txt") else "dev"
 
 
 # --- Every frame ----------------------------------------------------------------------------------------------
@@ -1383,7 +1391,7 @@ func _label_things() -> void:
 func open_settings() -> void:
 	var testing: bool = ProjectSettings.get_setting("shellbound/test_version", false)
 	hud.open_settings(version_text() + ("\n" + AppleTrouble.found if testing and AppleTrouble.found != "" else ""), {"sound": sound.on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(),
-		"testing": testing, "homes": backup.can(), "privacy": not OS.has_feature("web")}, _on_settings)
+		"testing": testing, "homes": backup.can() or backup.has_kept(), "privacy": not OS.has_feature("web")}, _on_settings)
 
 
 func open_testing() -> void:
@@ -1433,7 +1441,7 @@ func _on_settings(what: String) -> void:
 		"day":
 			skip(24.0)
 		"reset":
-			hud.open_choice("Start again from the beginning? This home will be gone.", [["Start again", start_again], ["Keep this home", hud.close]])
+			hud.open_choice(words.saving.start_again, [["Start again", start_again], ["Keep this home", hud.close]])
 
 
 ## Pretends some hours have gone by with the game closed. Only the test menu uses this.
@@ -1445,14 +1453,17 @@ func skip(hours: float) -> void:
 
 
 func start_again() -> void:
-	save_file.erase()
+	if not backup.put_by():
+		hud.close()
+		hud.say(words.backup.no_room)
+		return
 	backup.began_again()
-	swap_home(0.0)
+	swap_home(0.0, true)
 
 
-## Opens whatever is in the save file now, in place of the home on the screen. Nothing of the one being left is saved on
-## the way out, or it would be written over the one about to be opened.
-func swap_home(skipped: float) -> void:
+## Opens whatever is in the save file now, or a new home, in place of the home on the screen. Nothing of the one being left
+## is saved on the way out, or it would be written over the one about to be opened.
+func swap_home(skipped: float, begin_again := false) -> void:
 	_leaving = true
 	var kept := together.neighbours.left()
 	together.stop()
@@ -1467,7 +1478,7 @@ func swap_home(skipped: float) -> void:
 	mode = Mode.LOADING
 	cover.put_back()
 	_approach = 0.0
-	_start()
+	_start(begin_again)
 	_leaving = false
 	together.neighbours.moved_in(kept)
 	save()
@@ -1475,11 +1486,13 @@ func swap_home(skipped: float) -> void:
 
 func save() -> void:
 	_save_in = 1.5
-	if sim.state.is_empty() or _leaving:
+	if sim.state.is_empty() or _leaving or keeper.holding:
 		return
 	sim.state.test_skip_seconds = clock.skipped
 	backup.saved(sim.dirty)
-	if save_file.write(sim.state):
+	var well := save_file.write(sim.state)
+	keeper.saved(well)
+	if well:
 		sim.dirty = false
 	if _bridge:
 		_bridge.shellboundSave(SaveFile.encode(sim.state))
@@ -1503,10 +1516,10 @@ func _connect_page() -> void:
 		if kept is String:
 			var theirs := SaveFile.decode(kept)
 			var ours := save_file.read()
-			if not theirs.is_empty() and (ours.is_empty() or theirs.last_seen_utc > ours.last_seen_utc):
+			if not theirs.is_empty() and (ours.is_empty() or theirs.get("last_seen_utc", 0.0) > ours.get("last_seen_utc", 0.0)):
 				save_file.write(theirs)
 		var on_hide := JavaScriptBridge.create_callback(func(_args: Array) -> void: save())
 		_bridge_calls.append(on_hide)
 		_bridge.shellboundHide = on_hide
 	var before := save_file.read()
-	clock.skipped = float(before.get("test_skip_seconds", 0.0))
+	clock.skipped = float(before.test_skip_seconds) if Mend.is_number(before.get("test_skip_seconds")) else 0.0
