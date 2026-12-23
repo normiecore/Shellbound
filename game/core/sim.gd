@@ -96,6 +96,7 @@ func _furnish(now: float) -> void:
 	Cups.ensure(self)
 	Hopes.ensure(self)
 	Bond.ensure(self)
+	MakeSpace.ensure(self)
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.
