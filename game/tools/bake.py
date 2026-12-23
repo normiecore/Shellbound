@@ -44,6 +44,7 @@ def simpler(m, off, ease=1.0, least=0, hold=None):
 
 
 SHADE, SHADE_OFF = 2000, .045  # Models with more triangles than this get one more copy, so far off or 1.5% of their size, to throw their shadow with.
+LEAFY_OFF = .13             # The same for trees that sink out of the way.
 
 
 def shade(m, copies):
@@ -54,8 +55,9 @@ def shade(m, copies):
     T = back[I].reshape(-1, 3); T = np.ascontiguousarray(T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])].ravel().astype('u4'))
     # What sinks together moves together, so a corner may only be traded for one with the same foot.
     look = m['custom1'][first].astype('f4') if 'custom1' in m else np.zeros((len(first), 1), 'f4')
+    off = LEAFY_OFF if 'custom1' in m else SHADE_OFF    # Under a tree there is nothing but dapples.
     out = np.zeros(len(T), 'u4')
-    n = simplifier.simplify_with_attributes(out, T, P[first], look, np.full(look.shape[1], 10., 'f4'), vertex_lock=None, target_index_count=0, target_error=min(SHADE_OFF, .015*float(np.ptp(P, axis=0).max())), options=ABSOLUTE | PRUNE)
+    n = simplifier.simplify_with_attributes(out, T, P[first], look, np.full(look.shape[1], 10., 'f4'), vertex_lock=None, target_index_count=0, target_error=min(off, .015*float(np.ptp(P, axis=0).max())), options=ABSOLUTE | PRUNE)
     I = ordered(first[out[:n]].astype('u4'), len(P))
     best = min([len(c) for k, c in copies.items() if float(k.split()[1]) <= SHADE_OFF] + [len(m['index'].ravel())])
     return I if 0 < len(I) < best*.75 else None
