@@ -194,3 +194,15 @@ func case_told_to_turn_only_where_it_turns() -> void:
 	touch(at, false)
 	await wait(0.5)
 	check(not main.hud.toast_text().contains("turn it") and not sim.seen("turned_one"), "nobody is told to turn it yet: %s" % main.hud.toast_text())
+
+
+## A touch on "Rename the crab" could not be taken back: the page only closed on another name, and the old one was not there.
+func case_the_crab_can_keep_its_name() -> void:
+	var state := Homes.early()
+	state.crab.name = "Old Zebedee"
+	state.steps_seen.append_array(["nipper", "packed"])
+	await open_home(state)
+	await tap_at(main.hud.cog.get_global_rect().get_center())
+	await press("Rename the crab")
+	await press("Old Zebedee")
+	check(sim.state.crab.name == "Old Zebedee" and not main.hud.is_open(), "it keeps its name")

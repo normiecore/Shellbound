@@ -1028,6 +1028,9 @@ func _first_water(plant: Dictionary) -> void:
 func ask_name(then: Callable, asks := "") -> void:
 	var names: Array = words.crab_names.duplicate()
 	names.shuffle()
+	if sim.state.crab.name != "":  # Whoever only looked can keep the one it has.
+		names.erase(sim.state.crab.name)
+		names.push_front(sim.state.crab.name)
 	hud.open_naming(names.slice(0, 6), func(chosen: String) -> void:
 		sim.state.crab.name = chosen
 		sim.dirty = true
