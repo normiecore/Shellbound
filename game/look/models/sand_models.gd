@@ -29,9 +29,11 @@ static func _keep(key: String, seed_value: int, draw: Callable) -> ArrayMesh:
 ## paint.gdshader it holds on to; tests/sand_test.gd makes sure they are still there.
 const HOOKS := {
 	"void vertex() {\n": "#include \"res://look/shaders/wet_sand.gdshaderinc\"\nvoid vertex() {\n\talong_x = normalize(MODEL_MATRIX[0].xyz);\n\talong_z = normalize(MODEL_MATRIX[2].xyz);\n",
-	"\tbase = albedo_;\n": "\tbase = albedo_;\n\tvec3 c_ = base;\n\tfloat coat_ = 0.0, wave_ = 0.0;\n\tvec2 slope_ = vec2(0.0);\n\tsand(object_pos.xz, c_, coat_, wave_, slope_);\n\tbase = c_;\n\tcoat_s = coat_;\n\tsea_s = wave_;\n\tslope_s = slope_;\n",
+	"\tbase = albedo_;\n": "\tbase = albedo_;\n\tvec3 c_ = base;\n\tfloat coat_ = 0.0, wave_ = 0.0, white_ = 0.0;\n\tvec2 slope_ = vec2(0.0);\n\tsand(object_pos.xz, c_, coat_, wave_, white_, slope_);\n\tbase = c_;\n\tcoat_s = coat_;\n\tsea_s = wave_;\n\tfoam_s = white_;\n\tslope_s = slope_;\n",
 	"\tvec3 n = normalize(world_normal);\n": "\tvec3 n = sand_normal();\n",
 	"\tfloat shadow = ATTENUATION;\n": "\tcoat = coat_s;\n\tfloat shadow = ATTENUATION * sand_shade(sun);\n",
+	"\t\tvec2 f = texture(speck, uv * 0.22).rg;\n": "\t\tvec2 f = texture(speck, uv * 0.62).rg * (1.0 - sea_s);\n",
+	"\tDIFFUSE_LIGHT = ": "\tcol = sand_sea(col, v);\n\tDIFFUSE_LIGHT = ",
 }
 
 
@@ -55,7 +57,7 @@ static func sheet(high: Callable, color: Color, from: Vector2, to: Vector2) -> A
 	var m := MeshKit.new(5)
 	m.keep_shape = true
 	m.glow = -1.75
-	m.surf(26, 40, func(u: float, v: float) -> Vector3:
+	m.surf(26, 44, func(u: float, v: float) -> Vector3:
 		var p := Vector2(lerpf(from.x, to.x, u), lerpf(from.y, to.y, v))
 		return Vector3(p.x, high.call(p), p.y), color, false, false)
 	return m.mesh()

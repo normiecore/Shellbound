@@ -13,17 +13,18 @@ const PER := SandRelief.W / SandModels.SIZE.x  ## Points of the picture in a met
 ## Where the corner of the drawing is on each beach, the tile somebody sits on beside it, the tiles nobody walks on, and
 ## how high the sand is from the land to the sea, as [metres from the corner, height].
 const PLACES := {
-	"long_sand": {"corner": Vector2(-4.10, 3.86), "seat": Vector2i(5, 11), "keep_off": [[4, 12], [5, 12], [4, 13], [5, 13]],
-		"slope": [[-0.6, 0.262], [0.15, 0.262], [0.95, 0.118], [2.1, 0.112], [2.8, 0.045], [3.5, -0.12]]},
-	"river_mouth": {"corner": Vector2(-8.0, 4.34), "seat": Vector2i(1, 11), "keep_off": [[0, 12], [1, 12], [0, 13], [1, 13], [1, 14]],
-		"slope": [[-0.6, 0.262], [-0.34, 0.262], [0.2, 0.125], [2.4, 0.114], [2.85, 0.045], [3.5, -0.12]]},
-	"washing_cove": {"corner": Vector2(1.15, 2.92), "seat": Vector2i(10, 10), "keep_off": [[9, 11], [10, 11], [9, 12], [10, 12]],
-		"slope": [[-0.6, 0.262], [1.1, 0.262], [1.75, 0.118], [2.1, 0.112], [2.8, 0.045], [3.5, -0.12]]},
+	"long_sand": {"corner": Vector2(-4.47, 3.86), "seat": Vector2i(4, 10), "sits": Vector2(0.80, -1.30), "keep_off": [[3, 12], [4, 12], [5, 12], [3, 13], [4, 13], [5, 13]],
+		"slope": [[-0.6, 0.31], [0.15, 0.262], [2.15, 0.115], [2.8, 0.045], [3.0, 0.014], [3.5, 0.010], [3.62, -0.08]]},
+	"river_mouth": {"corner": Vector2(-8.0, 4.34), "seat": Vector2i(1, 11), "sits": Vector2(1.35, -1.30), "keep_off": [[0, 12], [1, 12], [0, 13], [1, 13], [1, 14]],
+		"slope": [[-0.6, 0.30], [-0.34, 0.262], [0.3, 0.215], [2.7, 0.112], [2.85, 0.045], [3.0, 0.014], [3.5, 0.010], [3.62, -0.08]]},
+	"washing_cove": {"corner": Vector2(1.15, 2.92), "seat": Vector2i(9, 9), "sits": Vector2(0.50, -1.30), "keep_off": [[9, 11], [10, 11], [9, 12], [10, 12]],
+		"slope": [[-0.6, 0.33], [1.09, 0.262], [2.12, 0.112], [2.8, 0.045], [3.0, 0.014], [3.5, 0.010], [3.62, -0.08]]},
 }
-const FROM := Vector2(-0.42, -0.60)  ## How far the sheet of sand goes past the drawing.
-const TO := Vector2(2.62, 3.50)
+const FROM := Vector2(-0.66, -0.60)  ## How far the sheet of sand goes past the drawing.
+const TO := Vector2(2.86, 3.64)
 const EDGE := 9.0  ## A line stays this far inside the picture.
 const SEA := 2.72  ## The edge of the sea at rest, in metres from the corner.
+const WET := 0.34  ## How far above that the sand never dries.
 const TOUCH := 30.0  ## Points round a thing in which a finger picks it up.
 const RUN := 1.25  ## Seconds a wave takes to come up,
 const BACK := 1.45  ## when it begins to go back,
@@ -31,8 +32,8 @@ const OVER := 3.3  ## and when it has gone.
 const MOST := 12000  ## Letters the lines may take up in a save.
 const AWAY := 3600.0  ## How long somebody small needs to find a drawing.
 ## Where the things lie before anyone has moved them: across, towards the sea, and turn.
-const LYING := [[0.16, -0.30, 0.5], [0.40, -0.46, 2.2], [1.02, -0.38, 0.4], [1.98, -0.10, 0.9], [1.14, -0.16, -0.25]]
-const STICK := [Vector2(0.92, -0.10), Vector2(-0.13, -0.16)]  ## Its tip, and where its other end points.
+const LYING := [[1.40, -0.20, 3.5], [1.68, -0.34, 2.2], [2.08, -0.46, 0.5], [2.06, -0.14, 0.9], [1.46, -0.52, -0.25]]
+const STICK := [Vector2(0.17, 1.42), Vector2(0.05, 0.42)]  ## Its tip, and where its other end points.
 ## What each thing leaves in the sand: dents as [across, along, reach, how deep], in points of the picture.
 const PRINTS := [
 	[[0, -9, 5, 1.0], [-7, 2, 5, 1.3], [-3.5, 4, 5, 1.5], [0, 5, 5, 1.6], [3.5, 4, 5, 1.5], [7, 2, 5, 1.3], [-9, 6, 3.5, 1.2], [-3, 10, 3.6, 1.5], [3, 10, 3.6, 1.5], [9, 6, 3.5, 1.2]],
@@ -72,7 +73,7 @@ var _tip := Vector3.ZERO
 var _lean := Vector2.ZERO
 var _wave := -1.0  ## Seconds into a wave.
 var _wiped := false
-var _reached := SEA - 0.10
+var _reached := SEA - WET
 var _lift: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
 
 
@@ -118,7 +119,7 @@ func _high(p: Vector2, place: String) -> float:
 	var y: float = slope[-1][1]
 	for i in slope.size() - 1:
 		if p.y <= slope[i + 1][0]:
-			y = lerpf(slope[i][1], slope[i + 1][1], smoothstep(slope[i][0], slope[i + 1][0], p.y))
+			y = lerpf(slope[i][1], slope[i + 1][1], clampf(inverse_lerp(slope[i][0], slope[i + 1][0], p.y), 0.0, 1.0))
 			break
 	var corner: Vector2 = PLACES[place].corner
 	var under := Shore.tile_height(place, Shore.tile_under(corner.x + p.x, corner.y + p.y))
@@ -279,6 +280,8 @@ func step(dt: float) -> void:
 	relief.send()
 	if on and _hold == "" and _line.is_empty() and game.travel.untouched > 60.0:
 		_hour_check = false
+	if on and game.shore:
+		_clear_view()
 	_paints[_place].set_shader_parameter("lamps", game.look._lamps_sent)
 
 
@@ -292,7 +295,7 @@ func idea() -> Dictionary:
 
 
 func _middle() -> Vector3:
-	return _sheets[_place].global_transform * Vector3(SIZE.x * 0.5, 0.12, 1.14)
+	return _sheets[_place].global_transform * Vector3(SIZE.x * 0.5, 0.12, 1.10)
 
 
 func tap_ashore(_at: Vector2, origin: Vector3, ray: Vector3) -> bool:
@@ -310,13 +313,25 @@ func tap_ashore(_at: Vector2, origin: Vector3, ray: Vector3) -> bool:
 	return true
 
 
+## From straight above, a tree beside the sand would be in the way, so it sinks as those in front of a player do. And
+## nothing glimmers to be picked up while somebody is drawing.
+func _clear_view() -> void:
+	var here: Transform3D = _sheets[_place].global_transform
+	game.look.keep_clear(here * Vector3(SIZE.x * 0.5, 2.0, -4.0), here * Vector3(SIZE.x * 0.5, 0.5, 1.6), true)
+	for node: Node3D in (game.shore as Shore).pickup_nodes:
+		if node.has_node("star"):
+			node.get_node("star").visible = false
+
+
 func began() -> void:
 	_for = 0.0
 	_hold = ""
 	_hour_check = false
 	_press_kept(1000.0)
-	game.uses.sit_here(0.0)
-	look_from = {"at": _middle, "yaw": PI, "pitch": 1.27, "distance": 7.15, "fov": 40.0, "lift": 0.0}
+	var corner: Vector2 = PLACES[_place].corner + PLACES[_place].sits
+	var y: float = game.shore.floor_at(corner.x, corner.y)
+	game.walker.take_seat(Transform3D(Basis.IDENTITY, Vector3(corner.x, y, corner.y) + ObjectModels.SEATS["rug:sit"][0]), "floor")
+	look_from = {"at": _middle, "yaw": PI, "pitch": 1.27, "distance": 7.5, "fov": 40.0, "lift": 0.0}
 	if not game.sim.seen("sand"):
 		game.sim.mark_seen("sand")
 		say("That stick's no good for anything else. The sea will smooth it over if you ask.", 6.0, "Nipper")
@@ -409,7 +424,7 @@ func _put_pen() -> void:
 	_hold = "draw"
 	_ending = false
 	_pen = _in_picture(_finger)
-	_width = 5.6
+	_width = 6.6
 	_line = PackedVector3Array([Vector3(_pen.x, _pen.y, _width)])
 	_pressed = 0
 	relief.begin()
@@ -432,7 +447,7 @@ func _draw_on(dt: float) -> void:
 	var was := _pen
 	_pen = _pen.lerp(to, 1.0 - exp(-dt * (30.0 if _ending else 20.0)))
 	var speed := _pen.distance_to(was) / maxf(dt, 0.001)
-	_width = lerpf(_width, lerpf(5.6, 3.3, smoothstep(30.0, 620.0, speed)), 1.0 - exp(-dt * 7.0))
+	_width = lerpf(_width, lerpf(6.6, 4.0, smoothstep(30.0, 620.0, speed)), 1.0 - exp(-dt * 7.0))
 	var last := _line[-1]
 	var gone := Vector2(last.x, last.y).distance_to(_pen)
 	var pieces := clampi(int(gone / 14.0), 1, 6)
@@ -566,7 +581,7 @@ func _move_sea(dt: float) -> void:
 			_smooth()
 		if _wave >= OVER:
 			_wave = -1.0
-	_reached = minf(_reached + dt * (0.04 if _wave >= 0.0 else 0.35), SEA - 0.09)
+	_reached = minf(_reached + dt * (0.04 if _wave >= 0.0 else 0.35), SEA - WET)
 	_reached = minf(_reached, front)
 	paint.set_shader_parameter("front", front)
 	paint.set_shader_parameter("reached", _reached)

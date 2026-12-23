@@ -120,8 +120,8 @@ func crumbs(a: Vector3, b: Vector3, many := 0.5) -> void:
 		way = Vector2.from_angle(_grain.randf() * TAU)
 	var side := way.normalized().orthogonal() * (1.0 if _grain.randf() < 0.5 else -1.0)
 	for i in _grain.randi_range(1, 3):
-		var at := Vector2(a.x, a.y).lerp(Vector2(b.x, b.y), _grain.randf()) + side * a.z * _grain.randf_range(1.35, 2.7)
-		bump(at, _grain.randf_range(0.9, 2.0), _grain.randf_range(0.5, 1.1))
+		var at := Vector2(a.x, a.y).lerp(Vector2(b.x, b.y), _grain.randf()) + side * a.z * _grain.randf_range(1.45, 2.9)
+		bump(at, _grain.randf_range(1.2, 2.5), _grain.randf_range(0.8, 1.6))
 
 
 ## A round lump, or a dent with `high` below 0.
