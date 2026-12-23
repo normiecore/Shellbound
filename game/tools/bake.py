@@ -19,12 +19,12 @@ simplifier.lib.meshopt_simplifyWithAttributes.argtypes = [POINTER(c_uint), POINT
 
 
 def simpler(m, off):
-    """The corners of a lighter copy that is nowhere more than `off` metres out. A clear change of colour or of light counts
-    as being out of place too, so stripes, faces and folds stay."""
+    """The corners of a lighter copy that is nowhere more than `off` metres out. A clear change of colour, or of the way a
+    surface faces, counts as being out of place too, so stripes, faces and the shine on the glaze stay."""
     P = m['vertex'].astype('f4')
     size = max(float(np.ptp(P, axis=0).max()), 1e-3)
     look = np.c_[m['normal'], m['color'], np.clip(m['uv2'], -3, 1)].astype('f4')
-    weight = np.array([.03]*3 + [.12]*3 + [.05] + [.3, .1]) / size
+    weight = np.array([max(.03, off*4)]*3 + [max(.12, off*10)]*3 + [max(.05, off*5)] + [.3, max(.1, off*5)]) / size
     if 'custom1' in m:
         look = np.c_[look, m['custom1'].astype('f4')]; weight = np.r_[weight, [1/size]*2]
     I = m['index'].astype('u4').ravel()
