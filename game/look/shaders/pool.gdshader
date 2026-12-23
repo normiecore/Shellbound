@@ -95,9 +95,8 @@ void fragment() {
 		col += lit * smoothstep(0.35, 0.6, pow(max(dot(n, normalize(sun + v)), 0.0), 160.0)) * 0.7;
 		col = mix(col, slip, clamp(white, 0.0, 1.0));
 	}
+	col = mix(col, lin(g_horizon), (1.0 - exp(-max(away - g_fog.x, 0.0) * g_fog.y * 1.3)) * 0.92);
 	col = clamp(col, 0.0, 1.0);
-	col = mix(12.92 * col, 1.055 * pow(max(col, vec3(1e-6)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, col));
-	col = mix(col, g_horizon, (1.0 - exp(-max(away - g_fog.x, 0.0) * g_fog.y * 1.3)) * 0.92);
-	if (!OUTPUT_IS_SRGB) col = lin(col);
+	if (OUTPUT_IS_SRGB) col = mix(12.92 * col, 1.055 * pow(max(col, vec3(1e-6)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, col));
 	ALBEDO = col;
 }
