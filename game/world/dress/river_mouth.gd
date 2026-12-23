@@ -35,7 +35,7 @@ static func _trees(shore: Shore, nature: Nature) -> void:
 		nature.stands(foot)
 		shore.block(Shore.tile_under(foot.x, foot.z))
 		shore.shade(Transform3D(Basis.IDENTITY, foot), Vector2.ONE * 0.9 * p[2], 0.6)
-	for p: Array in [[Vector2(0.5, 5.5), 1.25, Vector3.ZERO], [Vector2(3.5, 5.6), 1.5, Vector3.ZERO], [Vector2(1.9, 2.6), 1.0, Vector3(-1.15, 2.05, 1.1)], [Vector2(5.5, 6.6), 1.2, Vector3.ZERO], [Vector2(6.45, 4.5), 0.9, Vector3.ZERO]]:
+	for p: Array in [[Vector2(0.5, 5.5), 1.25, Vector3.ZERO], [Vector2(3.5, 5.6), 1.5, Vector3.ZERO], [Vector2(1.9, 2.6), 1.0, Vector3(-1.15, 2.05, 1.1)], [Vector2(5.5, 6.6), 1.2, Vector3.ZERO], [Vector2(6.5, 4.5), 0.78, Vector3.ZERO]]:
 		var foot := Vector3(p[0].x, maxf(0.0, shore.floor_at(p[0].x, p[0].y)), p[0].y)
 		RiverModels.mangrove(nature.tall, foot, p[1], p[2])
 		nature.stands(foot)

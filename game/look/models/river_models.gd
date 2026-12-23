@@ -16,7 +16,7 @@ static func river_tree(m: MeshKit, p: Vector3, lean: Vector3, s: float) -> void:
 	for i in 5:  # Roots like the fins of a fish.
 		var a := i * TAU / 5.0 + 0.4
 		var out := Vector3(cos(a), 0, sin(a))
-		m.tube([p + Vector3(0, 0.55, 0) * s, p + (out * 0.32 + Vector3(0, 0.16, 0)) * s, p + (out * 0.62 - Vector3(0, 0.14, 0)) * s], [0.12 * s, 0.10 * s, 0.05 * s], moss, 4, 2)
+		m.tube([p + Vector3(0, 0.55, 0) * s, p + (out * 0.32 + Vector3(0, 0.16, 0)) * s, p + (out * 0.62 - Vector3(0, 0.14, 0)) * s], [0.12 * s, 0.10 * s, 0.05 * s], moss, 3, 2)
 	var top := p + lean
 	var c := m.vary(Color("2c6a45"), 0.03)
 	var from := m.rng.randf() * TAU
@@ -26,7 +26,7 @@ static func river_tree(m: MeshKit, p: Vector3, lean: Vector3, s: float) -> void:
 		var out := Vector3(cos(a), 0, sin(a)) * (0.50 if high else 1.12 + 0.18 * sin(i * 2.6))
 		var at := top + (out + Vector3(0, 0.50 + 0.14 * sin(i * 2.0) if high else 0.20 * sin(i * 2.2), 0)) * s
 		if not high:
-			m.tube([fork, fork.lerp(at, 0.55) + Vector3(0, 0.12, 0), at], [0.12 * s, 0.085 * s, 0.05 * s], bark, 4, 3)
+			m.tube([fork, fork.lerp(at, 0.55) + Vector3(0, 0.12, 0), at], [0.12 * s, 0.085 * s, 0.05 * s], bark, 3, 2)
 		_leaves(m, at, Vector3(0.70, 0.40, 0.66) * s, c.lerp(Color("86ad4a"), 0.13 * (i % 3) + 0.18 * float(high)), Color("1d4a38"), 16 if high else 20)
 		for j in 2 if not high else 0:
 			var b := a + (j - 0.5) * 1.1
@@ -36,9 +36,9 @@ static func river_tree(m: MeshKit, p: Vector3, lean: Vector3, s: float) -> void:
 				Color("8f9460"), false, false, func(_u: float, v: float) -> float: return 0.002 + v * v * 0.09)
 
 
-## A pad of leaves: a small lumpy cushion, dark underneath, under a loose coat of single leaves that hides its shape.
+## A pad of leaves: a plain dark cushion (few enough sides that smoothing leaves it alone) under a loose coat of single leaves that hides its shape.
 static func _leaves(m: MeshKit, at: Vector3, half: Vector3, c: Color, under: Color, count: int) -> void:
-	m.ball(at - Vector3(0, half.y * 0.12, 0), half * Vector3(0.84, 0.80, 0.84), func(_u: float, v: float, _q: Vector3) -> Color: return c.darkened(0.12).lerp(under, smoothstep(0.35, 0.8, v)), 7, 4, 0.16)
+	m.ball(at - Vector3(0, half.y * 0.12, 0), half * Vector3(0.84, 0.80, 0.84), func(_u: float, v: float, _q: Vector3) -> Color: return c.darkened(0.12).lerp(under, smoothstep(0.35, 0.8, v)), 5, 3, 0.10)
 	for i in count:
 		var a := i * 2.4 + at.x
 		var up := 0.92 - 1.25 * float(i) / count
@@ -56,10 +56,10 @@ static func mangrove(m: MeshKit, p: Vector3, s: float, bough := Vector3.ZERO) ->
 		var far := 0.62 + 0.30 * float(i % 3) / 2.0
 		var out := Vector3(cos(a), 0, sin(a))
 		m.tube([fork + Vector3(0, 0.05 + 0.10 * (i % 3), 0) * s, fork + (out * far * 0.62 + Vector3(0, -0.12, 0)) * s, p + (out * far + Vector3(0, 0.15, 0)) * s, Vector3(p.x + out.x * far * 1.08 * s, minf(p.y - 0.2, -0.6), p.z + out.z * far * 1.08 * s)],
-				[0.075 * s, 0.055 * s, 0.045 * s, 0.035 * s], func(_u: float, _v: float, q: Vector3) -> Color: return bark.lerp(Color("453b34"), smoothstep(0.42, 0.18, q.y)), 4, 4)
-	m.tube([fork - Vector3(0, 0.1, 0), fork + Vector3(0.12, 0.6, 0.08) * s, fork + Vector3(0, 1.25, 0) * s], [0.14 * s, 0.10 * s, 0.07 * s], bark, 6, 4)
+				[0.075 * s, 0.055 * s, 0.045 * s, 0.035 * s], func(_u: float, _v: float, q: Vector3) -> Color: return bark.lerp(Color("453b34"), smoothstep(0.42, 0.18, q.y)), 3, 3)
+	m.tube([fork - Vector3(0, 0.1, 0), fork + Vector3(0.12, 0.6, 0.08) * s, fork + Vector3(0, 1.25, 0) * s], [0.14 * s, 0.10 * s, 0.07 * s], bark, 5, 3)
 	if bough != Vector3.ZERO:
-		m.tube([fork + Vector3(0.06, 0.35, 0) * s, fork.lerp(p + bough, 0.55) + Vector3(0, 0.18, 0), p + bough], [0.075 * s, 0.05 * s, 0.022 * s], bark, 5, 6)
+		m.tube([fork + Vector3(0.06, 0.35, 0) * s, fork.lerp(p + bough, 0.55) + Vector3(0, 0.18, 0), p + bough], [0.075 * s, 0.05 * s, 0.022 * s], bark, 4, 4)
 	for i in 5:
 		var a := from + i * 2.4
 		_leaves(m, fork + Vector3(cos(a) * 0.58 * float(i > 0), 1.38 + 0.18 * sin(i * 2.0) + 0.22 * float(i == 0), sin(a) * 0.58 * float(i > 0)) * s, Vector3(0.56, 0.32, 0.52) * s,
