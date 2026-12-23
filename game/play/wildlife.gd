@@ -44,6 +44,7 @@ func begin() -> void:
 	if is_instance_valid(at_home):
 		at_home.queue_free()
 	at_home = null
+	_spoke = game.time() - BETWEEN + 8.0  # Nipper has the first word.
 	going_by.begin()
 
 
@@ -227,7 +228,8 @@ func _grows(what: String) -> bool:
 
 ## Whether there is room for a line of words just now.
 func _quiet_enough() -> bool:
-	return game.hud.toast_text() == "" and not game.hud.is_open() and not game.postcards.is_open() and game.time() - _spoke > BETWEEN
+	return game.hud.toast_text() == "" and not game.hud.is_open() and not game.postcards.is_open() and game.time() - _spoke > BETWEEN \
+			and not game.nipper.has_something_to_say()
 
 
 ## It has been seen properly. Returns false if this is a bad moment for it to count.

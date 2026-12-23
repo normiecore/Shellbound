@@ -353,6 +353,10 @@ func later(text: String) -> void:
 	_queue.append(text)
 
 
+func has_something_to_say() -> bool:
+	return not _queue.is_empty()
+
+
 ## Walks through making and planting the first time, one step as each is reached.
 func _coach(dt: float) -> void:
 	var sim: Sim = game.sim
