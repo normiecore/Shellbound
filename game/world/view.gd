@@ -38,6 +38,7 @@ const LIMITS := {
 	"vista": [0.6, 1.5, 0.05, 1.2, 4.0],
 }
 
+const PARTS := ["yaw", "pitch", "distance", "fov", "lift"]
 const STEEPEST := 1.3  ## As far down as it looks to see over something.
 const BLINK := 0.2  ## Seconds a view takes to fade out.
 
@@ -53,6 +54,8 @@ var sight := Callable()  ## How high it must look over at a point, to see whoeve
 var pace := 2.2  ## How quickly it settles into a new scene.
 var still := false  ## For players who want less movement: a new view is faded to, never swung or flown to.
 var veil := 0.0  ## How far the picture has faded out for that.
+var framed := {}  ## A view made up on the spot, used while `shot` is "framed". It has the same parts as those in SHOTS.
+var reach := []  ## How far that one lets the player go, as in LIMITS, or nothing if it can't be moved.
 var _over := 0.0  ## How much higher it has gone to see over a bank or a hill.
 var _fade_in := 0.0
 var _shown_shot := ""
@@ -73,15 +76,23 @@ func cut() -> void:
 
 
 func can_move() -> bool:
-	return LIMITS.has(shot)
+	return not limits().is_empty()
+
+
+func want() -> Dictionary:
+	return SHOTS[shot] if SHOTS.has(shot) else framed
+
+
+func limits() -> Array:
+	return reach if shot == "framed" else LIMITS.get(shot, [])
 
 
 ## One finger: the near side of the scene follows it.
 func spin(by: Vector2) -> void:
 	turn -= by.x * 0.0085
 	tilt += by.y * 0.006
-	var limit: Array = LIMITS[shot]
-	tilt = clampf(tilt, limit[2] - SHOTS[shot].pitch, limit[3] - SHOTS[shot].pitch)
+	var limit := limits()
+	tilt = clampf(tilt, limit[2] - want().pitch, limit[3] - want().pitch)
 
 
 func twist(angle: float) -> void:
@@ -90,9 +101,9 @@ func twist(angle: float) -> void:
 
 ## Returns how far past the end of the zoom the player is pulling: below 1 is closer, above 1 is further.
 func pinch(factor: float) -> float:
-	var want := zoom * factor
-	zoom = clampf(want, LIMITS[shot][0], LIMITS[shot][1])
-	return want / zoom
+	var to := zoom * factor
+	zoom = clampf(to, limits()[0], limits()[1])
+	return to / zoom
 
 
 ## Two fingers: the ground follows them.
@@ -102,7 +113,7 @@ func drag(by: Vector2) -> void:
 	var right := Vector3(cos(yaw), 0, -sin(yaw))
 	var ahead := Vector3(-sin(yaw), 0, -cos(yaw))
 	slide += (-right * by.x + ahead * by.y / maxf(sin(-global_rotation.x), 0.4)) * metres
-	slide = slide.limit_length(LIMITS[shot][4])
+	slide = slide.limit_length(limits()[4])
 
 
 ## Changes what the angle is measured from without moving the camera.
@@ -117,13 +128,42 @@ func reframe(to: String) -> void:
 	if shot == to:
 		return
 	shot = to
+	_let_go()
+	pace = 0.9
+
+
+## To a view made up on the spot, from wherever it is now. See `framed`.
+func frame(what: Dictionary, how_far := []) -> void:
+	framed = what
+	reach = how_far
+	shot = "framed"
+	_let_go()
+	if not _now.is_empty():
+		_now.distance *= _hand.zoom
+		_now.lift *= minf(_hand.zoom, 1.0)
+	_focus += _slide
+	slide = Vector3.ZERO
+	_slide = Vector3.ZERO
+	zoom = 1.0
+	_hand.zoom = 1.0
+	pace = 0.9
+	if still:
+		_fade_in = BLINK
+
+
+## Goes dim for a moment and is then simply there, for places too far apart to swing between.
+func blink() -> void:
+	_fade_in = BLINK
+
+
+## What the player's hand has done becomes part of where the view starts from.
+func _let_go() -> void:
 	if not _now.is_empty():
 		_now.yaw = wrapf(_now.yaw + _hand.turn, -PI, PI)
 		_now.pitch += _hand.tilt
 	for key: String in ["turn", "tilt"]:
 		set(key, 0.0)
 		_hand[key] = 0.0
-	pace = 0.9
 
 
 ## Turns by itself to an angle. The shorter way round.
@@ -177,13 +217,13 @@ func moved() -> bool:
 func follow(dt: float, base_yaw: float, focus: Vector3) -> void:
 	if _fades(dt):
 		return
-	var want: Dictionary = SHOTS[shot]
+	var to := want()
 	if _fresh:
-		_now = want.duplicate()
+		_now = to.duplicate()
 	var k := 1.0 if _fresh else 1.0 - exp(-dt * pace)
 	var quick := 1.0 if _fresh else 1.0 - exp(-dt * 14.0)
-	for key: String in want:
-		_now[key] = lerp_angle(_now[key], want[key], k) if key == "yaw" else lerpf(_now[key], want[key], k)
+	for key: String in PARTS:
+		_now[key] = lerp_angle(_now[key], to[key], k) if key == "yaw" else lerpf(_now[key], to[key], k)
 	for key: String in _hand:
 		_hand[key] = lerpf(_hand[key], get(key), quick)
 	_slide = _slide.lerp(slide, quick)
@@ -251,4 +291,4 @@ func _climb(from: Vector3, flat: Vector3, far: float, pitch: float) -> float:
 
 
 func settled() -> bool:
-	return not _now.is_empty() and absf(_now.distance - SHOTS[shot].distance) < 0.5
+	return not _now.is_empty() and absf(_now.distance - want().distance) < 0.5

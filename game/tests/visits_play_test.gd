@@ -306,6 +306,7 @@ func found() -> void:
 	await round_of("ann")
 	check(ann.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "parcel" and i.from == "n_wren"), "Ann finds a parcel")
 	check(not ann.can_care(plant), "and a watered plant")
+	phones.ann.main.travel.touched()  # While somebody rests, he keeps it for later.
 	await until(func() -> bool: return toast("ann").contains("came by while you were out"), "Nipper tells her", 40.0)
 	await picture("ann", "came_by")
 	await until(func() -> bool: return near("ann")._prints.size() == 1, "there are tracks")

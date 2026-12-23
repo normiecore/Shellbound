@@ -43,6 +43,7 @@ var heat := 0  ## How hot the phone says it is, 0 to 3. Two steps up from normal
 var saving := false  ## In Low Power Mode an iPhone gives 30 frames a second however little there is to draw.
 var rate: Callable = Engine.get_frames_per_second  ## Frames a second just now. Tests say it themselves.
 var _slow := 0.0
+var sun_yaw := 0.0  ## Which way the sun or moon stands.
 var _rest := 0
 var _waited := 0.0
 var _frame := 0
@@ -321,6 +322,11 @@ func set_veil(amount: float) -> void:
 	finish.set_shader_parameter("veil", amount)
 
 
+## The clouds overhead make room, 0 to 1.
+func open_sky(amount: float) -> void:
+	_sky.open_up(amount)
+
+
 ## Up to eight lamps, nearest first: positions in the world with brightness in w.
 func set_lamps(lamps: Array[Vector4]) -> void:
 	var list := PackedVector4Array(lamps.slice(0, 6))
@@ -363,7 +369,7 @@ func light_scene(hour: float, camera: Camera3D, focus_distance: float, yaw: floa
 	RenderingServer.global_shader_parameter_set("g_tone", TONE.lerp(TONE_NIGHT, night))
 	var day := clampf((hour - 5.0) / 15.0, 0.0, 1.0)
 	var dark := night > 0.5
-	var sun_yaw := yaw + PI + (-0.10 if dark else lerpf(-0.9, 0.5, day))
+	sun_yaw = yaw + PI + (-0.10 if dark else lerpf(-0.9, 0.5, day))
 	var sun_height := 0.30 if dark else 0.14 + 0.75 * sin(day * PI)
 	# One goes down behind the sea before the other comes up, so the disc never jumps across the sky.
 	var disc := _direction(sun_yaw, lerpf(-0.14, sun_height, smoothstep(0.5, 0.95, night) if dark else smoothstep(0.5, 0.05, night)))

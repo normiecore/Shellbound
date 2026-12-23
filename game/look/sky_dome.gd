@@ -103,6 +103,11 @@ func paint(from: String, to: String, k: float, disc: Vector3, dark: bool, chill:
 		_glaze.set_shader_parameter(pair[0], _plain(c[pair[1]]))
 
 
+## Clears the sky overhead, 0 to 1, for whoever lies looking up.
+func open_up(amount: float) -> void:
+	_glaze.set_shader_parameter("opened", amount)
+
+
 static func _plain(c: Color) -> Vector3:
 	return Vector3(c.r, c.g, c.b)
 

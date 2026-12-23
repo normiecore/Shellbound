@@ -98,6 +98,7 @@ var _limbs := Rig.new()
 var _drawn_at := PackedVector3Array()  ## Where the hinge of each part of a limb was drawn.
 var _boxes: Array[AABB] = []
 var _head := Transform3D.IDENTITY
+var neck := Node3D.new()  ## Goes wherever the head goes, for what it wears there.
 var _eye_at: Array[Vector3] = [EYE_REST * Vector3(-1, 1, 1), EYE_REST]
 var _feet: Array[Dictionary] = []
 var _feel := PackedFloat32Array(FEELINGS.content)
@@ -138,6 +139,8 @@ func build(look: Look) -> void:
 	_build_face()
 	_build_limbs()
 	_body.add_child(back)
+	_body.add_child(neck)
+	neck.position = HEAD_AT
 	back.scale = Vector3.ONE / SIZE
 
 
@@ -558,6 +561,7 @@ func _pose_body(ease_to: Callable) -> void:
 			HEAD_AT + Vector3(0, -_tuck * 0.6 + sin(_time * 1.1) * 0.04 * (1.0 - asleep) - 0.22 * asleep + 0.07 * deep, -_tuck * 2.0 + 0.35 * near - 0.1 * yawn))
 	_face.aim(HEAD, _head.basis)
 	_face.shift(HEAD, _head.origin)
+	neck.transform = _head
 
 
 func _pose_eyes(dt: float, here: Transform3D, ease_to: Callable) -> void:
