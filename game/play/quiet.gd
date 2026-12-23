@@ -291,10 +291,10 @@ func wake(tell := true) -> void:
 	game.hud.kept = []
 	if not tell:
 		return
+	if not news.is_empty() and long > 4.0:
+		game.hud.say(news[0], news[1], news[2])
 	if _brought != "":
 		game.nipper.later(_brought)
-	elif not news.is_empty() and long > 4.0:
-		game.hud.say(news[0], news[1], news[2])
 
 
 ## Every touch while resting comes here first. Early on it wakes everything and does what it always does. Later the

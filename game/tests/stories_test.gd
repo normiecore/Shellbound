@@ -80,7 +80,7 @@ func story_point(id: String) -> Callable:
 
 func read_on(option := "") -> void:
 	await wait(0.4)
-	for i in 14:
+	for i in 30:
 		if not main.hud.is_open():
 			break
 		if option != "" and button(option):
@@ -96,6 +96,22 @@ func read_on(option := "") -> void:
 func meet(who: String, near: Vector2i) -> void:
 	await touch_point(func() -> Vector3: return main.shore.people[who].global_position + Vector3(0, 0.8, 0), near)
 	await until(func() -> bool: return main.hud.is_open(), "%s talks" % who, 20.0)
+
+
+## Touching something that only stands there gets a word about it, and there is a word for everything.
+func looks(kind: String, tile: Vector2i, near: Vector2i) -> void:
+	var all: Dictionary = main.words.steps.look_at
+	for part: Shore in main.shore.parts():
+		for t: Vector2i in part.kinds:
+			check(not all.get(part.kinds[t], []).is_empty(), "there is something to say about a %s" % part.kinds[t])
+	await touch_point(func() -> Vector3: return main.shore.global_transform * main.shore.at(tile) + Vector3(0, 1.0, 0), near)
+	for again in 6:  # Nipper may be in the middle of a sentence, and is not talked over.
+		await wait(1.0)
+		if main.hud.toast_text() in all[kind]:
+			return
+		await until(func() -> bool: return main.hud.toast_text() == "", "Nipper finishing", 40.0)
+		await tap_at(on_screen(main.shore.global_transform * main.shore.at(tile) + Vector3(0, 1.0, 0)))
+	check(false, "a word about the %s, not %s" % [kind, main.hud.toast_text()])
 
 
 func can_go(to: Vector2i) -> bool:
@@ -143,11 +159,40 @@ func caves() -> void:
 	await wait(6.0)
 	await picture("pushed")
 	check(can_go(Vector2i(4, 7)), "the cave mouth is open once the stone has gone")
+	await roof_aside()
 	await home_again()
+
+
+## On every tile inside, from low down to high up, the roof is either gone or nowhere in front of the player.
+func roof_aside() -> void:
+	var shore: Shore = main.shore
+	var gone := 0
+	var there := 0
+	for y in range(1, 10):
+		for x in 16:
+			if not main.shore.can_walk(Vector2i(x, y)):
+				continue
+			main.walker.enter(Vector2i(x, y), main.shore.at, main.shore.can_walk)
+			main.travel.touched()  # Or they would settle down to rest, and the view with them.
+			for tilt: float in [-0.6, 0.0, 0.6]:
+				for turn: float in [-0.3, 0.3]:
+					for i in 30:
+						main.view.tilt = tilt
+						main.view.turn = turn
+						main.view._fresh = i == 0
+						await wait(0.05)
+					var hides := Headland.roof_hides(shore, main.view.global_position, main.person.global_position, 0.3)
+					var stay: float = shore.extras.stay
+					gone += int(stay == 0.0)
+					there += int(stay == 1.0)
+					check(stay == 0.0 or (stay == 1.0 and not hides), "the roof keeps off the player on %d,%d, tilt %.1f, turn %.1f" % [x, y, tilt, turn])
+	check(gone > 0 and there > 0, "the roof goes and comes back (gone %d times, there %d)" % [gone, there])
+	main.view.recentre()
 
 
 func cove() -> void:
 	await land_at("washing_cove")
+	await looks("hut", Vector2i(3, 6), Vector2i(4, 7))
 	await meet("nell", Vector2i(9, 10))
 	await picture("nell")
 	await read_on()
@@ -215,6 +260,8 @@ func pool() -> void:
 	await land_at("river_mouth")
 	main.walker.enter(Vector2i(2, -7), main.shore.at, main.shore.can_walk)
 	await wait(3.0)
+	await looks("fig", Vector2i(13, -7), Vector2i(13, -6))
+	main.walker.enter(Vector2i(2, -7), main.shore.at, main.shore.can_walk)
 	var area: Shore = main.ashore.part()
 	var spots: Array = sim.state.places.green_pool.spots
 	var now: int = main.clock.now()

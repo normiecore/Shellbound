@@ -71,10 +71,10 @@ class Tiny extends Node3D:
 		pass
 
 	func add(id: String, to: Node3D = self, at := Vector3.ZERO, shadow := false) -> MeshInstance3D:
-		return cup.game.look.put_mesh(CupModels.piece(id), to, at, shadow)
+		return cup.game.look.put_mesh(SeaCupModels.piece(id), to, at, shadow)
 
 	func bed(id: String) -> void:
-		cup.game.look.put_mesh(CupModels.bed(id), self, Vector3.ZERO, false)
+		cup.game.look.put_mesh(SeaCupModels.bed(id), self, Vector3.ZERO, false)
 
 	func water(what: Dictionary) -> void:
 		for key: String in what:
@@ -316,11 +316,11 @@ class Octopus extends Tiny:
 		add_child(body)
 		skin = cup.octopus_skin()
 		var flesh := MeshInstance3D.new()
-		flesh.mesh = CupModels.piece("octopus")
+		flesh.mesh = SeaCupModels.piece("octopus")
 		flesh.material_override = skin
 		flesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		body.add_child(flesh)
-		cup.game.look.put_mesh(CupModels.octopus_eyes(), body, Vector3.ZERO, false)
+		cup.game.look.put_mesh(SeaCupModels.octopus_eyes(), body, Vector3.ZERO, false)
 		body.position = Vector3(0.12, -0.44, -0.10)
 		body.scale = Vector3.ONE * 1.45
 
@@ -416,7 +416,7 @@ class School extends Tiny:
 		water({"tint": Vector3(0.10, 0.42, 0.55), "cover": 0.18})
 		many.multimesh = MultiMesh.new()
 		many.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		many.multimesh.mesh = CupModels.piece("silver")
+		many.multimesh.mesh = SeaCupModels.piece("silver")
 		many.multimesh.instance_count = COUNT
 		many.material_override = cup.game.look.paint
 		many.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -531,7 +531,7 @@ class Storm extends Tiny:
 		water({"storm": amount})
 		at += Vector3(cos(time * 0.23), 0, sin(time * 0.31)) * dt * 0.13
 		at = inside(at, 0.62)
-		var p: Vector2 = Vector2(at.x, at.z) * CupModels.SMALL
+		var p: Vector2 = Vector2(at.x, at.z) * SeaCupModels.SMALL
 		var now: float = cup.now
 		var h := CupScenes.swell(p, now) * 0.26 * amount
 		var e := 0.018
@@ -637,7 +637,7 @@ class Boat extends Tiny:
 		body.rotation.x = heel.x
 		body.rotation.z = heel.z
 		var shines: float = clampf(cup.game.look.night + 0.65, 0.0, 1.0) * (0.92 + 0.08 * sin(time * 7.0) * sin(time * 3.1))
-		water({"lamp": Vector3(body.position.x, body.position.z, 0) * CupModels.SMALL + Vector3(0, 0, shines)})
+		water({"lamp": Vector3(body.position.x, body.position.z, 0) * SeaCupModels.SMALL + Vector3(0, 0, shines)})
 
 
 # --- And once in a long while -----------------------------------------------------------------------------------------

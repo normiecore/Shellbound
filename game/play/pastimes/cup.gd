@@ -106,23 +106,23 @@ func _make() -> void:
 	_rod = Node3D.new()
 	_rod.position = FOOT
 	_root.add_child(_rod)
-	game.look.put_mesh(CupModels.rod(CupModels.LINE), _rod)
-	game.look.put_mesh(CupModels.ledge(CupModels.STAND), _root, FOOT).scale = Vector3.ONE * CupModels.SMALL
-	_string = game.look.put_mesh(CupModels.string(), _root)
-	_sling = game.look.put_mesh(CupModels.sling(), _root)
-	_sling.scale = Vector3.ONE * CupModels.SMALL
+	game.look.put_mesh(SeaCupModels.rod(SeaCupModels.LINE), _rod)
+	game.look.put_mesh(SeaCupModels.ledge(SeaCupModels.STAND), _root, FOOT).scale = Vector3.ONE * SeaCupModels.SMALL
+	_string = game.look.put_mesh(SeaCupModels.string(), _root)
+	_sling = game.look.put_mesh(SeaCupModels.sling(), _root)
+	_sling.scale = Vector3.ONE * SeaCupModels.SMALL
 	_cup = Node3D.new()
-	_cup.scale = Vector3.ONE * CupModels.SMALL
+	_cup.scale = Vector3.ONE * SeaCupModels.SMALL
 	_root.add_child(_cup)
-	game.look.put_mesh(CupModels.cup(), _cup)
+	game.look.put_mesh(SeaCupModels.cup(), _cup)
 	_in = Node3D.new()
-	_in.position.y = CupModels.WATER
+	_in.position.y = SeaCupModels.WATER
 	_in.rotation.y = VIEW - TURNED  # So that +z in there is towards whoever looks in.
 	_cup.add_child(_in)
 	var top := MeshInstance3D.new()
-	top.mesh = CupModels.surface()
+	top.mesh = SeaCupModels.surface()
 	top.material_override = water
-	top.scale = Vector3.ONE / CupModels.SMALL
+	top.scale = Vector3.ONE / SeaCupModels.SMALL
 	top.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	top.extra_cull_margin = 0.1
 	_in.add_child(top)
@@ -135,12 +135,12 @@ func _make() -> void:
 	_rings.material_override = paint
 	_rings.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_root.add_child(_rings)
-	_pour = game.look.put_mesh(CupModels.pour(), _root, Vector3.ZERO, false)
+	_pour = game.look.put_mesh(SeaCupModels.pour(), _root, Vector3.ZERO, false)
 	_pour.visible = false
 	_drops = MultiMeshInstance3D.new()
 	_drops.multimesh = MultiMesh.new()
 	_drops.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	_drops.multimesh.mesh = CupModels.drop()
+	_drops.multimesh.mesh = SeaCupModels.drop()
 	_drops.multimesh.instance_count = 14
 	_drops.material_override = game.look.paint
 	_drops.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -154,7 +154,7 @@ func _make() -> void:
 func octopus_skin() -> ShaderMaterial:
 	var skin: ShaderMaterial = game.look.paint.duplicate()
 	var other := Shader.new()
-	other.code = game.look.paint.shader.code.replace("uniform float bend = 0.0;", "uniform vec3 spot = vec3(0.0);\nuniform float reach = 0.0;\nuniform vec3 own = vec3(0.8, 0.3, 0.2);\nuniform float bend = 0.0;").replace("	base = albedo_;", """
+	other.code = game.look.paint.shader.code.replace("uniform float bend = 0.0;", "uniform vec3 spot = vec3(0.0);\nuniform float reach = 0.0;\nuniform vec3 own = vec3(0.8, 0.3, 0.2);\nvarying vec3 object_pos;\nuniform float bend = 0.0;").replace("	extra = UV2;", "	extra = UV2;\n	object_pos = VERTEX;").replace("	base = paint_.rgb;", """
 	vec3 mine = mix(lin(own), lin(vec3(0.98, 0.76, 0.52)), smoothstep(0.62, 0.72, sin(object_pos.x * 17.0) * sin(object_pos.y * 15.0 + 1.0) * sin(object_pos.z * 16.0 + 0.5) * 2.4) * 0.8);
 	float wave = 0.20 + 0.035 * sin(atan(object_pos.z, object_pos.x) * 7.0);
 	vec3 cups = mix(lin(vec3(1.0, 0.945, 0.84)), lin(vec3(0.42, 0.66, 0.70)), smoothstep(wave - 0.012, wave + 0.012, object_pos.y));
@@ -219,13 +219,13 @@ func _note_down() -> void:
 
 
 func ring(at: Vector3, strength := 1.0) -> void:
-	_marks.push_front(Vector4(at.x * CupModels.SMALL, at.z * CupModels.SMALL, 0.0, strength))
+	_marks.push_front(Vector4(at.x * SeaCupModels.SMALL, at.z * SeaCupModels.SMALL, 0.0, strength))
 	if _marks.size() > 6:
 		_marks.resize(6)
 
 
 func stir(at: Vector3) -> void:
-	var p := Vector2(at.x, at.z) * CupModels.SMALL
+	var p := Vector2(at.x, at.z) * SeaCupModels.SMALL
 	if _trail.is_empty() or Vector2(_trail[0].x, _trail[0].y).distance_to(p) > 0.022 or _trail[0].z > 0.25:
 		_trail.push_front(Vector4(p.x, p.y, 0.0, 1.0))
 		if _trail.size() > 12:
@@ -262,9 +262,9 @@ func tap_home(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 func gap_to(at: Vector2) -> float:
 	var best := INF
 	var points := []
-	for p: Vector3 in CupModels.LINE.slice(1):
+	for p: Vector3 in SeaCupModels.LINE.slice(1):
 		points.append([_rod.global_transform * p, 24.0])
-	points.append([_sling.global_transform * Vector3(0, CupModels.KNOT, 0), 26.0])
+	points.append([_sling.global_transform * Vector3(0, SeaCupModels.KNOT, 0), 26.0])
 	points.append([_cup.global_transform * Vector3(0, 2.0, 0), 40.0])
 	for i in points.size():
 		if game.view.is_position_behind(points[i][0]):
@@ -458,7 +458,7 @@ func _set_out() -> void:
 
 ## Where the cup stands to be looked into. Its handle is towards the garden.
 func _standing() -> Transform3D:
-	return Transform3D(Basis(Vector3.UP, TURNED).scaled(Vector3.ONE * CupModels.SMALL), FOOT + CupModels.STAND + Vector3(0, 0.004, 0))
+	return Transform3D(Basis(Vector3.UP, TURNED).scaled(Vector3.ONE * SeaCupModels.SMALL), FOOT + SeaCupModels.STAND + Vector3(0, 0.004, 0))
 
 
 func _set_down(dt: float) -> void:
@@ -467,7 +467,7 @@ func _set_down(dt: float) -> void:
 	var to := _standing()
 	var at := _from.origin.lerp(to.origin, k) + Vector3(-0.15 * sin(k * PI), 0.42 * sin(k * PI) * (1.0 - 0.4 * k), 0.25 * sin(k * PI))
 	var turned := Quaternion(_from.basis.orthonormalized()).slerp(Quaternion(to.basis.orthonormalized()), k) * Quaternion(Vector3.FORWARD, 0.10 * sin(k * TAU))
-	_cup.transform = Transform3D(Basis(turned).scaled(Vector3.ONE * CupModels.SMALL), at)
+	_cup.transform = Transform3D(Basis(turned).scaled(Vector3.ONE * SeaCupModels.SMALL), at)
 	if _t >= 1.7:
 		stage = OPEN
 		_cup.transform = to
@@ -504,13 +504,13 @@ func _tip(dt: float) -> void:
 	var b := smoothstep(2.0, 3.3, _t)
 	var at := _from.origin.lerp(out, a).lerp(home.origin, b) + Vector3(0, 0.25 * sin(a * PI) + 0.2 * sin(b * PI), 0)
 	var turned := Quaternion(_from.basis.orthonormalized()).slerp(Quaternion(home.basis.orthonormalized()), b)
-	_cup.transform = Transform3D(Basis(Quaternion(Vector3.BACK, 2.05 * over) * turned).scaled(Vector3.ONE * CupModels.SMALL), at)
+	_cup.transform = Transform3D(Basis(Quaternion(Vector3.BACK, 2.05 * over) * turned).scaled(Vector3.ONE * SeaCupModels.SMALL), at)
 	# What was in it goes with the water.
 	var run := clampf((_t - 0.98) / 0.95, 0.0, 1.0)
 	if _t > 0.98 and before <= 0.98:
 		wet(0.7, 0.8)
 	if run > 0.0 and _in.visible:
-		_in.position = Vector3(0, CupModels.WATER + run * 9.0, 0)
+		_in.position = Vector3(0, SeaCupModels.WATER + run * 9.0, 0)
 		_in.scale = Vector3.ONE * maxf(0.02, 1.0 - run * 2.4)
 		if run > 0.4:
 			_show_nobody()
@@ -552,7 +552,7 @@ func _empty() -> void:
 	_filled = false
 	_drip = 0.0
 	_pour.visible = false
-	_in.position = Vector3(0, CupModels.WATER, 0)
+	_in.position = Vector3(0, SeaCupModels.WATER, 0)
 	_in.scale = Vector3.ONE
 	_in.visible = false
 	if on:
@@ -564,7 +564,7 @@ func _empty() -> void:
 
 
 func _tip_of_rod() -> Vector3:
-	return _rod.transform * (CupModels.LINE[-1] as Vector3)
+	return _rod.transform * (SeaCupModels.LINE[-1] as Vector3)
 
 
 ## On its string, wherever that is just now.
@@ -581,7 +581,7 @@ func _hangs_at() -> Transform3D:
 	var at := Vector3(tip_at.x, y, tip_at.z) + _aside_now * low + Vector3(_swing.x, 0, _swing.z) * minf(long, 4.0) * (1.0 - 0.6 * floats)
 	var lean := Basis(Quaternion(Vector3.UP, (Vector3(tip_at.x, tip_at.y, tip_at.z) - at).normalized())) if long > 0.3 else Basis()
 	var rock := Basis.from_euler(Vector3(0.10 * sin(now * 1.2), 0, 0.12 * sin(now * 1.45 + 0.6)) * floats)
-	return Transform3D((lean * rock * Basis(Vector3.UP, 0.9 + 0.35 * sin(now * 0.23) + low * 2.4)).scaled(Vector3.ONE * CupModels.SMALL), at)
+	return Transform3D((lean * rock * Basis(Vector3.UP, 0.9 + 0.35 * sin(now * 0.23) + low * 2.4)).scaled(Vector3.ONE * SeaCupModels.SMALL), at)
 
 
 func _place(dt: float) -> void:
@@ -600,7 +600,7 @@ func _place(dt: float) -> void:
 		var thin := lerpf(0.42, 1.0, open)
 		_sling.transform = Transform3D(free.basis * Basis.from_scale(Vector3(thin, 1.0, thin)), free.origin)
 	var top := _tip_of_rod()
-	var ends := _sling.transform * Vector3(0, CupModels.KNOT + 0.3, 0)
+	var ends := _sling.transform * Vector3(0, SeaCupModels.KNOT + 0.3, 0)
 	var line := top - ends
 	_string.transform = Transform3D(Basis(Quaternion(Vector3.UP, line.normalized())) * Basis.from_scale(Vector3(1, line.length(), 1)), ends)
 	var wet_now := smoothstep(0.965, 0.995, low) if stage == ROD else 0.0
@@ -786,7 +786,7 @@ func _press_water(at: Vector2) -> void:
 	var p := on_water(at)
 	var middle: Vector2 = game.view.unproject_position(_cup.global_transform * Vector3(0, 2.0, 0))
 	var side: Vector2 = game.view.unproject_position(_cup.global_transform * Vector3(0, 2.0, 0) + game.view.global_transform.basis.x * 0.25)
-	if p == Vector3.INF or p.length() > CupModels.WIDE * 1.12:
+	if p == Vector3.INF or p.length() > SeaCupModels.WIDE * 1.12:
 		if at.distance_to(middle) < middle.distance_to(side) * 1.06:  # On the cup itself. It rings, and that is all.
 			_ignore = true
 			game.sound.effect("clay", 1.5, 0.3)
@@ -794,7 +794,7 @@ func _press_water(at: Vector2) -> void:
 		return
 	_stirs = true
 	if is_instance_valid(scene):
-		scene.finger = p.limit_length(CupModels.WIDE * 0.92)
+		scene.finger = p.limit_length(SeaCupModels.WIDE * 0.92)
 		scene.pressed = true
 		scene.held = 0.0
 
@@ -805,7 +805,7 @@ func _drag_water(at: Vector2) -> void:
 	var p := on_water(at)
 	if p == Vector3.INF:
 		return
-	p = p.limit_length(CupModels.WIDE * 0.92)
-	if _marks.is_empty() or Vector2(_marks[0].x, _marks[0].y).distance_to(Vector2(p.x, p.z) * CupModels.SMALL) > 0.045:
+	p = p.limit_length(SeaCupModels.WIDE * 0.92)
+	if _marks.is_empty() or Vector2(_marks[0].x, _marks[0].y).distance_to(Vector2(p.x, p.z) * SeaCupModels.SMALL) > 0.045:
 		ring(p, 0.45)
 	scene.finger = p

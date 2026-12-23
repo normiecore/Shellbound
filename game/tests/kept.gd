@@ -20,12 +20,12 @@ static func _same_list(a: Array, b: Array, key: Callable, what: String, out: Pac
 
 static func lost(a: Dictionary, b: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
-	_same_list(a.home.items, b.home.items, func(i: Dictionary) -> String: return "%d %s %s %d %s %s %s %s" % [i.uid, i.id, i.tile, i.turn, i.get("holds"), i.get("shows"), i.get("on"), i.from_place], "placed", out)
+	_same_list(a.home.items, b.home.items, func(i: Dictionary) -> String: return "%d %s %s %d %s %s %s %s" % [i.uid, i.id, i.tile, i.turn, i.get("holds"), i.get("shows"), i.get("on"), i.from_place], "placed", out, ["doorstep_shell"])
 	_same_list(a.home.plants, b.home.plants, func(i: Dictionary) -> String: return "%d %s %s %s" % [i.uid, i.id, i.tile, i.from_place], "plant", out)
 	for p: Dictionary in a.home.plants:
 		for q: Dictionary in b.home.plants:
 			if int(p.uid) == int(q.uid) and int(q.stage) < int(p.stage): out.append("%s went back a stage" % p.id)
-	_same_list(a.bag.stored_items, b.bag.stored_items, func(i: Dictionary) -> String: return "%s %s %s %s" % [i.id, i.from_place, i.get("fresh"), i.get("memory")], "stored", out, ["sewing_basket", "here_before"])
+	_same_list(a.bag.stored_items, b.bag.stored_items, func(i: Dictionary) -> String: return "%s %s %s %s" % [i.id, i.from_place, i.get("fresh"), i.get("memory")], "stored", out, ["sewing_basket", "here_before", "tea_dresser"])
 	_same_list(a.bag.keepsakes, b.bag.keepsakes, func(i: String) -> String: return i, "keepsake", out, ["k_spoon", "k_key", "k_button"])
 	for pocket: String in ["materials", "seeds", "gifts"]:
 		for k: String in a.bag[pocket]:

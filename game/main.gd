@@ -48,6 +48,10 @@ var quiet := Quiet.new(self)
 var pastimes := Pastimes.new(self)
 var islanders := Islanders.new(self)
 var together := Together.new(self)
+var cups := CupPlay.new(self)
+var sites := SitePlay.new(self)
+var hopes := HopePlay.new(self)
+var bond := BondPlay.new(self)
 var weather := Weather.new(self)
 
 var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
@@ -106,7 +110,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, furniture, chill, crabs, stories, backup, keeper, postcards, gauge, tides, islanders, quiet, pastimes, together]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, furniture, chill, crabs, stories, backup, keeper, postcards, gauge, tides, islanders, quiet, pastimes, together, cups, sites, hopes, bond]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
@@ -190,6 +194,8 @@ func _start(begin_again := false) -> void:
 	pastimes.begin()
 	weather.begin()
 	islanders.begin()
+	cups.begin()
+	bond.begin()
 	if sim.seen("water") and not sim.seen("nipper"):
 		_meet_nipper()
 	cover.lift()
@@ -527,6 +533,7 @@ func _come_back(now: float) -> void:
 	quiet.wake(false)
 	pastimes.leave()
 	travel.leave()
+	bond.cancel()
 	ashore.leave_now()
 	postcards.close()
 	hud.close()
@@ -541,6 +548,8 @@ func _come_back(now: float) -> void:
 	tides.begin()
 	pastimes.begin()
 	islanders.begin()
+	cups.begin()
+	bond.begin()
 	_approach = 0.0  # It has long walked in, and may even have gone on from there.
 	var pose := crab_pose()
 	crab.jump_to(pose[0], pose[1])
@@ -591,11 +600,27 @@ func _move_crab(dt: float) -> void:
 	look.water.set_shader_parameter("crab", Vector2(crab.position.x, crab.position.z))
 
 
+## Height of the ground in the world, for the camera.
+func _floor_under(at: Vector3) -> float:
+	if not shore:
+		return island.height(at.x, at.z)
+	var here := shore.to_local(at)
+	return shore.floor_at(here.x, here.z)
+
+
+## How high the camera must look over at a point in the world.
+func _look_over(at: Vector3) -> float:
+	var here := shore.to_local(at)
+	return shore.sight_floor(here.x, here.z)
+
+
 func _aim_view(dt: float) -> void:
 	var base := Transform3D(Basis(Vector3.UP, crab.yaw()), Vector3(crab.position.x, 0, crab.position.z))
 	if walker.is_walking():  # Setting off brings the player back to the middle.
 		view.slide = view.slide.lerp(Vector3.ZERO, 1.0 - exp(-dt * 2.5))
 	view.keep_out = Vector4(crab.position.x, 6.0, crab.position.z, 9.5) if shore else Vector4.ZERO
+	view.ground = _floor_under
+	view.sight = _look_over if shore else Callable()
 	view.v_offset = lerpf(view.v_offset, -hands.lift_view() * view.zoom if mode == Mode.HOME else 0.0, 1.0 - exp(-dt * 6.0))
 	if quiet.aims(dt):
 		pass
@@ -605,6 +630,8 @@ func _aim_view(dt: float) -> void:
 		travel.aim(dt)
 	elif shore:
 		view.follow(dt, shore.rotation.y, shore.transform * (person.position + Vector3(0, 0.9, 0)))
+	elif view.shot == "lift":
+		view.follow(dt, crab.yaw(), person.global_position + Vector3(0, 0.9, 0))
 	elif view.shot == "claw":
 		view.follow(dt, crab.yaw(), base * Vector3(-2.0, 4.6, 7.0))
 	elif mode == Mode.LOOKING:
@@ -1319,6 +1346,7 @@ func scratch() -> void:
 	sim.scratch()
 	crab.happy = 2.5
 	sound.play("crab")
+	bond.scratched()
 
 
 func give(id: String) -> void:
@@ -1524,6 +1552,10 @@ func _on_settings(what: String) -> void:
 				open_settings(), Privacy.pieces(backup.can()) if what == "privacy" else [])
 		"testing":
 			open_testing()
+		"to_files":
+			backup.save_to_files()
+		"from_files":
+			backup.open_from_files()
 		"runs":
 			gauge.open_page(open_testing)
 		"back":

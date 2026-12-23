@@ -46,11 +46,12 @@ static func paint(look: Look) -> ShaderMaterial:
 		return _paint
 	var code := look.paint.shader.code
 	for change: Array in [
-		["instance uniform float ghost = 0.0;", "instance uniform float ghost = 0.0;\nuniform sampler2D yarn : filter_nearest, repeat_disable;\nuniform float rows = 1.0;\nuniform float wound = 1.0;\nuniform float squash = 1.0;\nuniform vec3 pulled;\n#define FOOT 0.75\nuniform vec3 swing;\nvarying vec3 knit_n;\nvarying vec3 how;\nvarying vec2 st;\n" + KNIT],
-		["	object_pos = VERTEX;", "	object_pos = VERTEX;\n	st = vec2(UV.x * 13.0, UV.y);\n	how = COLOR.rgb;\n	VERTEX.y = mix(FOOT + (VERTEX.y - FOOT) * squash, VERTEX.y, how.r);\n	VERTEX += swing * how.g - pulled * how.r;"],
-		["	base = albedo_;", WORK],
+		["instance uniform float ghost = 0.0;", "instance uniform float ghost = 0.0;\nuniform sampler2D yarn : filter_nearest, repeat_disable;\nuniform float rows = 1.0;\nuniform float wound = 1.0;\nuniform float squash = 1.0;\nuniform vec3 pulled;\n#define FOOT 0.75\nuniform vec3 swing;\nvarying vec3 knit_n;\nvarying vec3 object_pos;\nvarying vec3 sway_;\nvarying vec2 st;\n" + KNIT],
+		["	extra = UV2;", "	extra = UV2;\n	object_pos = VERTEX;\n	st = vec2(UV.x * 13.0, UV.y);\n	sway_ = COLOR.rgb;\n	VERTEX.y = mix(FOOT + (VERTEX.y - FOOT) * squash, VERTEX.y, sway_.r);\n	VERTEX += swing * sway_.g - pulled * sway_.r;"],
+		["	base = paint_.rgb;", WORK],
 		["vec3 n = normalize(world_normal);", "vec3 n = normalize(knit_n);"],
-		["al = mix(al, vec3(0.06, 0.03, 0.02),", "if (false) al = mix(al, vec3(0.06, 0.03, 0.02),"],
+		["float coat = how.z * (1.0 - 0.5 * leaf) * (1.0 - fill * 0.8);", "float coat = 0.10;"],
+		["vec4 h = texture(stuffs, vec3(at, how.w));", "vec4 h = vec4(0.502, 0.502, 0.5, 0.0);"],
 		["float leaf = step(0.0001, extra.x) * (1.0 - step(0.5, bend));", "float leaf = 0.0;"],
 	]:
 		if not code.contains(change[0]):
@@ -60,8 +61,7 @@ static func paint(look: Look) -> ShaderMaterial:
 	_paint = ShaderMaterial.new()
 	_paint.shader = Shader.new()
 	_paint.shader.code = code
-	_paint.set_shader_parameter("brush", look.brush)
-	_paint.set_shader_parameter("speck", load("res://look/tex/speck.png"))
+	Stuffs.give(_paint)
 	return _paint
 
 
@@ -80,7 +80,7 @@ const WORK := "	if (UV.y > wound * rows) discard;
 	vec3 wool = texture(yarn, (vec2(clamp(cell.x, 0.0, 12.0), clamp(cell.y, 0.0, rows - 1.0)) + 0.5) / vec2(13.0, rows)).rgb;
 	wool = lin(wool);
 	wool = max(mix(vec3(dot(wool, vec3(0.3, 0.59, 0.11))), wool, 1.22), vec3(0.0)) * 0.80;
-	vec2 q = how.b > 0.5 ? vec2(st.x, 0.5) : st;
+	vec2 q = sway_.b > 0.5 ? vec2(st.x, 0.5) : st;
 	vec2 step1 = dFdx(q);
 	vec2 step2 = dFdy(q);
 	float near = smoothstep(1.0, 0.35, max(length(step1), length(step2)));

@@ -140,7 +140,7 @@ func by_hand() -> void:
 
 func other_beaches() -> void:
 	main.view.still = true
-	for place: String in ["river_mouth", "washing_cove"]:
+	for place: String in ["washing_cove"]:
 		main.ashore.leave_now()
 		main.set_mode(main.Mode.HOME)
 		await stand_on(place)
@@ -174,7 +174,7 @@ func spot(x: float, y: float) -> Vector2:
 
 
 func show() -> void:
-	for place: String in ["long_sand", "river_mouth", "washing_cove"]:
+	for place: String in ["long_sand", "washing_cove"]:
 		if wants(place):
 			main.pastimes.leave()
 			main.ashore.leave_now()

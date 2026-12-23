@@ -19,6 +19,9 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		return game.cooking.hurry()
 	if game.pastimes.use(thing):
 		return true
+	if Sites.is_site(thing.id):
+		game.sites.touch(thing)
+		return true
 	match thing.id:
 		"washing_line":
 			if not game.stories.hang(thing):
@@ -33,6 +36,8 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		"shell_chime": game.stories.chime(thing)
 		"perch_post": game.stories.whistle(thing)
 		"keepsake_shelf": _shelf(thing)
+		Cups.DRESSER: game.cups.open_page()
+		Bond.SHELL: game.bond.take(thing)
 		"burrow_box": return _burrow(thing)
 		"hammock": game._lie_down(thing)
 		"pot": return _pot(thing)

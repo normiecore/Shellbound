@@ -97,16 +97,27 @@ def outwards(place, lx, lz):
 TILES = {p: tiles(p) for p in ORDER}
 
 
+def ground_heights():
+    """What the ground of each place really is, 8 to a metre: its banks slope and its outlines are rounded."""
+    import json
+    file = os.path.join(WORK, "edges.json")
+    subprocess.run([GODOT, "--headless", "--path", "game", "-s", "res://tests/ground_edges.gd", "--", os.path.abspath(file)], check=True, stdout=subprocess.DEVNULL)
+    all_ = {p: np.array(h).reshape(128, 128) for p, h in json.load(open(file)).items()}
+    return {p: np.concatenate([all_["green_pool"], all_[p]]) if p == "river_mouth" else all_[p] for p in ORDER}
+
+
+GROUND = ground_heights()
+
+
 def edge_height(place, lx, lz):
     """How high the outermost tiles are near a point outside them: exact at the edge, evened out further away."""
-    t, first = TILES[place]
+    t, first = GROUND[place], TILES[place][1]
     rows = len(t)
-    k = (np.arange(4) + 0.5) / 4
-    zs = (np.arange(rows)[:, None] + k).ravel() + first
-    xs = (np.arange(16)[:, None] + k).ravel() - 8.0
-    P = np.concatenate([np.c_[np.full(rows * 4, -8.0), zs], np.c_[np.full(rows * 4, 8.0), zs], np.c_[xs, np.full(64, first)], np.c_[xs, np.full(64, 8.0)]])
-    V = np.concatenate([np.repeat(t[:, 0], 4), np.repeat(t[:, 15], 4), np.repeat(t[0], 4), np.repeat(t[-1], 4)])
-    V = np.where(V > 0, V - 0.05, -1.1)
+    zs = (np.arange(rows) + 0.5) / 8 + first
+    xs = (np.arange(128) + 0.5) / 8 - 8.0
+    P = np.concatenate([np.c_[np.full(rows, -8.0), zs], np.c_[np.full(rows, 8.0), zs], np.c_[xs, np.full(128, first)], np.c_[xs, np.full(128, 8.0)]])
+    V = np.concatenate([t[:, 0], t[:, 127], t[0], t[-1]])
+    V = np.where(V > 0.02, V - 0.02, -1.1)
     out = np.empty(lx.size)
     for at in range(0, lx.size, 20000):
         s = slice(at, at + 20000)
@@ -381,6 +392,12 @@ for p in ORDER:
     row = np.clip(np.floor(lz - first).astype(int), 0, len(t) - 1)
     low = nd.minimum_filter(t, 3)
     H[mine] = np.where(low > 0, low - 0.8, -1.4)[row, col][mine]
+    # The first metre under the ground of a place stays just below it, so that the hill doesn't dip where the two meet.
+    inside = np.minimum(np.minimum(8.0 - np.abs(lx), lz - first), 9.0)
+    rim = mine & (inside < 1.0)
+    g = nd.minimum_filter(GROUND[p], 7)
+    at_ = g[np.clip(((lz[rim] - first) * 8).astype(int), 0, len(g) - 1), np.clip(((lx[rim] + 8) * 8).astype(int), 0, 127)]
+    H[rim] = np.where(at_ > 0.02, at_ - 0.05, H[rim])
 # The land goes under the water with a clear edge, not in a wide shelf that is neither.
 H = H - 0.6 * smooth(0.16, 0.0, nd.gaussian_filter(H, 4)) * smooth(0.6, 2.5, near_landing) * (H < 0.5)
 # No scraps of land in the shallows, too thin to be anything.
@@ -453,6 +470,10 @@ grow("shrub", 150, gentle * edge * (smooth(-0.15, 0.25, grove) * (1 - 0.6 * gS) 
 grow("shrub_flower", 60, gentle * edge * smooth(62, 34, COAST) * smooth(0.0, 0.3, fbm(X, Z, 15, 161, 2)) * (gC + 0.7 * gG + 0.4 * gL + 0.5 * gR), 1.6, (0.7, 1.2), 0.05, seed=7, clear=11)
 foot = smooth(0.4, 1.0, nd.maximum_filter(SLOPE, 17) - SLOPE) * smooth(0.9, 0.5, SLOPE)
 grow("boulder", 95, foot * smooth(4, 8, COAST) * (0.35 + gS + gG) + 0.02 * edge * gG, 2.4, (0.45, 1.5), 0.25, seed=8, clear=12)
+# The dunes behind Long Sand: flowers, driftwood-grey stones and a few more palms.
+behind = gL * smooth(16, 20, near_landing) * smooth(60, 48, near_landing) * gentle
+grow("shrub_flower", 34, behind * smooth(-0.1, 0.3, fbm(X, Z, 9, 181, 2)), 1.7, (0.7, 1.3), 0.05, seed=22)
+grow("boulder", 12, behind, 5.0, (0.5, 1.3), 0.3, seed=23)
 grow("clump", 540, gentle * smooth(6, 12, COAST) * smooth(60, 34, COAST) * smooth(-0.1, 0.4, fbm(X, Z, 7, 171, 3)) * (1.2 * gG + 0.7 * gC + 0.9 * dunes + 0.4 * (gC + gS + gR) + 2.0 * smooth(18, 6, near_landing) * (gC + gG + 0.5 * gS + 0.4 * gR)) * (1 - 0.6 * WOOD), 0.8, (0.8, 1.6), 0.03, seed=9, clear=3)
 
 # Stones along the front of each old field.

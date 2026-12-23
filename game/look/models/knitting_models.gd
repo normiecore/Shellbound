@@ -50,7 +50,7 @@ static var _matt: ShaderMaterial
 ## The paint of everything else without its shine, for stitches so small that a shine on each would glitter.
 static func matt(look: Look) -> ShaderMaterial:
 	if _matt == null:
-		var shiny := "float coat = 1.0 - 0.5 * leaf - fill * 0.8;"
+		var shiny := "float coat = how.z * (1.0 - 0.5 * leaf) * (1.0 - fill * 0.8);"
 		if not look.paint.shader.code.contains(shiny):
 			return look.paint
 		_matt = look.paint.duplicate()

@@ -1,5 +1,5 @@
 extends Pastime
-## Drawing in wet sand. On three beaches the sea has left a smooth patch, with a stick beside it and a few things to press
+## Drawing in wet sand. On two beaches the sea has left a smooth patch, with a stick beside it and a few things to press
 ## into it. What is drawn stays for as long as the crab does, however often the game is closed. Only the sea takes it: a
 ## touch on its edge lets one wave come up, and when the crab has moved on, the tide has been over it.
 ##
@@ -14,13 +14,11 @@ const PER := SandRelief.W / SandModels.SIZE.x  ## Points of the picture in a met
 ## how high the sand is from the land to the sea, as [metres from the corner, height].
 const PLACES := {
 	"long_sand": {"corner": Vector2(-4.47, 3.86), "seat": Vector2i(4, 10), "sits": Vector2(0.80, -1.30), "keep_off": [[3, 12], [4, 12], [5, 12], [3, 13], [4, 13], [5, 13]],
-		"slope": [[-0.6, 0.31], [0.15, 0.262], [2.15, 0.115], [2.8, 0.045], [3.0, 0.014], [3.5, 0.010], [3.62, -0.08]]},
-	"river_mouth": {"corner": Vector2(-8.0, 4.34), "seat": Vector2i(1, 11), "sits": Vector2(1.35, -1.30), "keep_off": [[0, 12], [1, 12], [0, 13], [1, 13], [1, 14]],
-		"slope": [[-0.6, 0.30], [-0.34, 0.262], [0.3, 0.215], [2.7, 0.112], [2.85, 0.045], [3.0, 0.014], [3.5, 0.010], [3.62, -0.08]]},
+		"slope": [[2.0, 0.112], [2.8, 0.045], [3.0, 0.014], [3.5, 0.010], [3.62, -0.08]]},
 	"washing_cove": {"corner": Vector2(1.15, 2.92), "seat": Vector2i(9, 9), "sits": Vector2(0.50, -1.30), "keep_off": [[9, 11], [10, 11], [9, 12], [10, 12]],
-		"slope": [[-0.6, 0.33], [1.09, 0.262], [2.12, 0.112], [2.8, 0.045], [3.0, 0.014], [3.5, 0.010], [3.62, -0.08]]},
+		"slope": [[2.0, 0.112], [2.8, 0.045], [3.0, 0.014], [3.5, 0.010], [3.62, -0.08]]},
 }
-const SAND := {"long_sand": Color("f8d29a"), "river_mouth": Color("d9be8c"), "washing_cove": Color("f6e2c6")}  ## The colour of the sand around it, from tools/make_ground.py.
+const SAND := {"long_sand": Color("f8d29a"), "washing_cove": Color("f6e2c6")}  ## The colour of the sand around it, from tools/make_ground.py.
 const FROM := Vector2(-0.66, -0.60)  ## How far the sheet of sand goes past the drawing.
 const TO := Vector2(2.86, 3.64)
 const EDGE := 9.0  ## A line stays this far inside the picture.
@@ -115,7 +113,7 @@ func build() -> void:
 	_set.visible = false
 
 
-## How high the sand is at (across, towards the sea) from the corner. It thins out to nothing at its sides.
+## How high the sand is at (across, towards the sea) from the corner. 
 func _high(p: Vector2, place: String) -> float:
 	var slope: Array = PLACES[place].slope
 	var y: float = slope[-1][1]
@@ -124,13 +122,16 @@ func _high(p: Vector2, place: String) -> float:
 			y = lerpf(slope[i][1], slope[i + 1][1], clampf(inverse_lerp(slope[i][0], slope[i + 1][0], p.y), 0.0, 1.0))
 			break
 	# Out in the water its end is as ragged as the foam, so that nobody sees where it stops.
-	y -= 0.5 * maxf(0.0, p.y - 3.30 - 0.10 * sin(p.x * 2.7 + 0.6) - 0.06 * sin(p.x * 6.1 + 1.0))
 	var corner: Vector2 = PLACES[place].corner
-	var under := Shore.tile_height(place, Shore.tile_under(corner.x + p.x, corner.y + p.y))
-	under = maxf(under, -0.2) - 0.05
-	var side := maxf(FROM.x + 0.24 - p.x, p.x - (TO.x - 0.24)) / 0.24
-	var back := (FROM.y + 0.16 - p.y) / 0.16
-	return lerpf(y, minf(y, under), smoothstep(0.0, 1.0, maxf(side, back)))
+	if p.y < 2.4:  # It lies on the ground as that is, a little smoother, and never below any part of it.
+		var ground := 0.0
+		var top := 0.0
+		for i in 25:
+			var here := minf(Ground.height(place, corner.x + p.x + (i % 5 - 2) * 0.09, corner.y + p.y + (i / 5 - 2) * 0.09), 0.27)
+			ground += here / 25.0
+			top = maxf(top, here)
+		y = maxf(y, lerpf(ground, top, 0.6) + 0.014)
+	return y
 
 
 # --- What is kept -----------------------------------------------------------------------------------------------------

@@ -50,7 +50,14 @@ static func seats(id: String) -> Array:
 	return [one]
 
 
+static var _sizes := {}  ## Of things that are only staked out, which are as large as whatever they will be.
+
+
 static func drawing(id: String) -> Callable:
+	if Sites.is_site(id):
+		return SiteModels.draw.bind(id, Vector2(_sizes.get(id, Vector2i(3, 3))))
+	if CupModels.has(id):
+		return Callable(CupModels, "_" + id)
 	if FurnitureModels.script_for(id) != null:
 		return Callable(FurnitureModels.script_for(id), "_" + id)
 	if id == "knitting_basket": return KnittingModels._knitting_basket
@@ -175,7 +182,7 @@ static func shown_as(id: String, on: bool) -> String:
 static func height(id: String) -> float:
 	return {"tarp_shelter": 2.1, "lantern": 1.3, "washing_line": 1.7, "pot": 0.5, "hammock": 1.0, "bench": 0.6, "table": 0.6,
 		"fence": 0.6, "water_bowl": 0.35, "fire_ring": 0.95, "sewing_basket": 0.45,
-		"crab_nook": 0.62, "shell_smooth": 0.45, "shell_ridged": 0.45}.get(id, BuildModels.HEIGHT.get(id, SharedModels.HEIGHT.get(id, FurnitureModels.fact("HEIGHT", id) if FurnitureModels.has(id) else 0.15)))
+		"crab_nook": 0.62, "shell_smooth": 0.45, "shell_ridged": 0.45}.get(id, BuildModels.HEIGHT.get(id, SharedModels.HEIGHT.get(id, FurnitureModels.fact("HEIGHT", id) if FurnitureModels.has(id) else CupModels.HEIGHT.get(id, 0.15))))
 
 
 static func _tarp_shelter(m: MeshKit) -> void:
