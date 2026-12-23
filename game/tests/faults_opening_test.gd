@@ -124,3 +124,17 @@ func case_nothing_asked_for_that_is_here() -> void:
 	await open_home(state)
 	for idea: Dictionary in Guide.ideas(sim, main.clock.now()):
 		check(int(idea.need) == 0 or int(idea.have) < int(idea.need), "%s is not all there already (%d of %d)" % [idea.id, idea.have, idea.need])
+
+
+## In a home from before Nipper came, opening Settings or going ashore in the first seconds kept him, and the line at the
+## top, away until the game was next started from nothing, which on a phone may be days.
+func case_nipper_waits_to_be_met() -> void:
+	await open_home(Homes.early())
+	check(not sim.seen("nipper"), "he has not come yet")
+	await tap_at(main.hud.cog.get_global_rect().get_center())
+	await wait(4.0)
+	check(main.hud.is_open() and not sim.seen("nipper"), "Settings is open, and stays open")
+	await tap_at(Vector2(195, 100))
+	await until(func() -> bool: return on_panel().contains("I'm Nipper"), "he comes once it is closed")
+	await end_talk("what he says")
+	await until(func() -> bool: return main.hud.goal_text() != "", "and there is something to do")
