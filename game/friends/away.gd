@@ -325,6 +325,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 
 
 func _use(thing: Dictionary) -> void:
+	if game.together.use(thing):
+		return
 	home.pop(int(thing.uid), 0.10, false)
 	game.hands.thud(thing.id, 0.45)
 	var host: String = game.together.host_name()

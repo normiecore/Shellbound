@@ -2,12 +2,13 @@ extends "res://tests/stories_test.gd"
 ## The tide calendar by touch: everything it can leave on a beach, every sight from home, both visitors, and the page.
 ## godot --headless --path game -s res://tests/tide_test.gd
 ## Add `-- FOLDER` (and a real display) to save a picture of each. ONLY=finds runs one part, ID=kite,boot only those.
+## Also run with: VISITS=1 ID=half_shell
 
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	pictures = args[0] if args.size() else ""
-	seed(7)
+	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
 	if OS.has_environment("VISITS"):  # As it is once friends can visit: half a shell washes up, too.
 		Visits.switched_on = true
 	await process_frame

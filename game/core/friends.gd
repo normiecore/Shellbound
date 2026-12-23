@@ -80,6 +80,11 @@ static func say(what: String, fill := {}) -> String:
 	return GameName.put_in((_data.words[what] as String).format(fill))
 
 
+## The same for one of the things friends do together, which each have words of their own.
+static func say_in(part: String, what: String, fill := {}) -> String:
+	return GameName.put_in((_data[part][what] as String).format(fill))
+
+
 ## "Fern", "Fern and Wren", "Fern, Wren and Pip".
 static func listed(of: Array) -> String:
 	if of.size() < 2:
@@ -314,7 +319,7 @@ static func finish(sim: Sim, site: Dictionary, by: Array, now: float) -> Diction
 
 const DEEPEST := 12  ## Things inside things inside things. No home goes deeper than half of this.
 const MOST_THINGS := 400  ## In one garden. If every tile had a thing, a rug and a plant there would be about 300.
-const LATEST := 4102444800.0  ## The year 2100. Finding the date of a time far beyond it takes the phone for ever.
+const LATEST := 4102444800.0  ## The year 2100. No day that is saved is later.
 
 
 static func yes(value: Variant) -> bool:
@@ -406,7 +411,7 @@ static func _is_keepsake(id: Variant, content: Content) -> bool:
 
 static func _tidy_things(list: Variant, content: Content, plants: bool, most: int, seen: Dictionary) -> Array:
 	var out := []
-	for t: Variant in _list(list):
+	for t: Variant in _list(list).slice(0, MOST_THINGS * 4):
 		if out.size() >= most:
 			break
 		var thing := tidy_thing(t, content)

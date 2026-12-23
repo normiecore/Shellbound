@@ -14,6 +14,7 @@ const PLACES := {"home": "At home", "seat": "Between the eyes", "crab": "The who
 var game: Node
 var phone := {}  ## What the phone last said about itself: heat, saving, battery, charging, model, system, other_sound, less_motion, text.
 var data := {}
+var ticks: Callable = Time.get_ticks_usec  ## A test counts frames instead.
 var _apple: Node
 var _before := 0
 var _look_in := 0.0
@@ -64,7 +65,7 @@ func _here() -> String:
 
 
 func _process(_dt: float) -> void:
-	var now := Time.get_ticks_usec()
+	var now: int = ticks.call()
 	var took := (now - _before) / 1000000.0
 	_before = now
 	if game.mode == game.Mode.LOADING:
