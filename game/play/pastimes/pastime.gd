@@ -44,6 +44,12 @@ func tap_home(_at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 	return false
 
 
+## How far from a touch on a beach the thing lies that begins it, on the screen. Whatever is nearer to the finger, an
+## animal or Nipper, goes first.
+func gap_ashore(_at: Vector2) -> float:
+	return INF
+
+
 ## The same on a beach.
 func tap_ashore(_at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 	return false

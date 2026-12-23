@@ -3,7 +3,7 @@ extends RefCounted
 ## last tide has left a long wandering line of weed, shells and coral across the sand.
 
 ## Left free for what others put here: a smooth wet patch to draw in, and flat stones for skimming.
-const FREE := [Rect2i(3, 12, 3, 2), Rect2i(12, 14, 1, 1)]
+const FREE := [Rect2i(3, 12, 3, 2), Rect2i(12, 14, 1, 1), Rect2i(6, 13, 3, 3), Rect2i(8, 12, 2, 2)]
 
 ## Where the foot of a thing is said to be when it must never sink out of the way.
 const NEVER := Vector3(0, 0, -900)
