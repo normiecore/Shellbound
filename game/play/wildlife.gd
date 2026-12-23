@@ -117,9 +117,12 @@ func _look_after_shore(dt: float) -> void:
 			ashore[beach] = _settle_in(beach)
 	var part: Shore = game.ashore.part() if game.shore else out
 	_look_after_ice(out, dt)
+	var busy := false  # One part of the beach after the other, so that no frame has to wait for both.
 	for beach: Shore in ashore:
 		var c: Critters = ashore[beach]
-		_lay_out(beach, c)
+		if not busy:
+			_lay_out(beach, c)
+		busy = busy or not c.all_here()
 		c.visible = true
 		c.step(dt, _now(game.person.position if game.shore else Vector3(99, 0, 99)))
 	if game.shore and part:

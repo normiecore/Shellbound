@@ -64,7 +64,7 @@ func able(which := "") -> Array:
 	var light: String = game.light_now()
 	var weather: String = game.wildlife.weather()
 	return Wildlife.all().values().filter(func(a: Dictionary) -> bool:
-		if not a.has("passes") or which != "" and which not in [a.id, a.passes.where] or Animal.code(a.id) == null:
+		if not a.has("passes") or which != "" and which not in [a.id, a.passes.where] or not Animal.exists(a.id):
 			return false
 		return (not a.passes.has("light") or light in a.passes.light) and (not a.passes.has("weather") or weather in a.passes.weather))
 

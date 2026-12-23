@@ -62,6 +62,9 @@ static func grass_shoulder(s: Shore, m: MeshKit) -> void:
 
 ## The old shell itself. Hidden under grass until somebody looks, and grown over with flowers if it is left alone.
 static func _shell(s: Shore, how: String) -> void:
+	if s.extras.get("shell_as", "") == how:  # Asked for at every landing, and it seldom changes.
+		return
+	s.extras.shell_as = how
 	var m := MeshKit.new(61)
 	m.usual = "spiral_shell"
 	var soft := MeshKit.new(63)
