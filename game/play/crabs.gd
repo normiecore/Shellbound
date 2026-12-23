@@ -1031,7 +1031,7 @@ func move_house(shell_uid: int) -> void:
 	game.nipper.stand_back(game._close_on, game._close_on + Vector3(sin(from_where), 0, cos(from_where)))
 	game.hud.hush()
 	if n > 1:
-		game.nipper.say(say("line_up", {"count": n}), 3.5)
+		game.nipper.say(Sayings.next(game.sim, "line_up", say("line_up")), 3.5)
 	# Into line.
 	for i in n:
 		var p: SmallCrabs.Pal = line[i]

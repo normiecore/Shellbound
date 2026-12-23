@@ -10,7 +10,7 @@ const SMALL_NEWS := 18.0  ## Seconds nobody has said anything before small news 
 const STAYS := 40.0  ## Seconds an idea keeps its place when something newer comes up.
 const LEADS_TO := {"berg": "ice", "tide_home": "tide", "pool_home": "pool"}  ## An idea at home, and the same one on the beach.
 const PASSING := ["ride", "wait", "rest", "show", "extra", "lift"]  ## Nothing is lost when these make way at once.
-const SKIPS := {"look": 14.0, "sky": 22.0, "wear": 26.0}  ## Nice to try, but nobody has to. He moves on after this many seconds.
+const SKIPS := {"look": 14.0, "sky": 22.0, "wear": 26.0, "choose": 60.0}  ## Nice to try, but nobody has to. He moves on after this many seconds.
 const LOOK_IN := [22.0, 34.0, 60.0]  ## Seconds without getting anywhere before he looks in on the player, each time. Then he lets them be.
 const LOOK_IN_SOON := 13.0  ## The first time, when it is a matter of finding something.
 const LONGER := 9.0  ## Seconds more each time after that. Somebody half watching the news doesn't want telling at every shell.
@@ -199,7 +199,7 @@ func step(dt: float) -> void:
 	_talk(dt)
 	_coach(dt)
 	if SKIPS.has(idea.get("id", "")) and _since > SKIPS[idea.id] and not busy:
-		game.sim.mark_seen({"look": "turned", "sky": "sky", "wear": "dressed"}[idea.id])
+		game.sim.mark_seen({"look": "turned", "sky": "sky", "wear": "dressed", "choose": "hopes"}[idea.id])
 
 
 ## Something out there is better than anything he has to say, so he watches it too: dolphins, a sky full of jellyfish,
