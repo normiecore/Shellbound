@@ -69,6 +69,12 @@ A relaxed mobile game about making a home on the back of a giant hermit crab. Bu
   homes in every way we could think of; `ALL=1 scripts/test.py faults_save` tries every piece.
 - `tests/faults.gd` is a base for tests of single faults: one start of the game, a fresh home for each `case_`, any script
   error fails the case, and the home must be sound afterwards. `tests/homes.gd` makes a new, an early and a full home.
+- What things are made of: every point of a model carries a surface such as wood, stone, cloth or leaf, and the paint reads
+  its grain and where glaze gathers from one picture. Say it before drawing a part: `m.stuff = "wood"` (`""` lets the kit
+  guess, `m.usual = "cloth"` changes its fallback, `m.ground = top` for ground so neighbours join, `m.stuff_at` for a sheet
+  of two surfaces). The list is `game/look/stuffs.json`. Surfaces are sculpted in `game/tools/kiln/stuffs/*.py`; make them
+  again with `python3 game/tools/kiln/stuffs.py NAME`, then look with `tests/stuff_sheet.gd`. All 48 places in the picture
+  are used; `stuffs.py` says how to add a row.
 - `backup/` keeps copies of the home in the player's own iCloud. It is off until the player turns it on in Settings >
   Homes; `shellbound/home_backup` in `project.godot` turns it on for everyone who hasn't chosen. `backup_test.gd` plays
   it on pretend phones that share a pretend iCloud.

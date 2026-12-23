@@ -91,7 +91,6 @@ func finish(look: Look) -> Array[MeshInstance3D]:
 
 static func _join(things: Array, sinks: bool) -> ArrayMesh:
 	var j := Join.new()
-	j.marked = false
 	j.sinks = sinks
 	for thing: Array in things:
 		j.add_parts(thing[0], thing[1], -1, thing[2])
