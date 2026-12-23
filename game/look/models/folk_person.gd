@@ -3,7 +3,7 @@ extends PersonModel
 ## Somebody met ashore, who carries something and has a habit of their own. A thing sits at one place on them for each pose,
 ## and the hand that holds it goes where the thing is, so the two never come apart. Hands never go into a coat, however wide.
 
-## What they are busy with while nothing else is going on: see _habit(). world/folk_habits.gd decides when.
+## What they are busy with while nothing else is going on: see _busy(). world/folk_habits.gd decides when.
 var habit := "":
 	set(to):
 		if to != habit:
@@ -33,6 +33,8 @@ var _puff := 0.0
 func pose_word() -> String:
 	if eating > 0.0:
 		return "eat"
+	if _seated != "":
+		return _seated
 	if action != "":
 		return action
 	return habit if gesture == "" else ""
@@ -44,10 +46,8 @@ func _do(dt: float) -> void:
 	habit_t += dt
 	_puff = move_toward(_puff, 0.0, dt * 3.0)
 	_chest_to.x += stoop
-	if action in ["sit", "floor"] and not outline.is_empty():
-		_legs_out()
 	if action == "":
-		_habit()
+		_busy()
 		_step = move_toward(_step, _step_to, dt * 0.35)
 		_hips_to.x += _step
 		for i in 2:
@@ -55,6 +55,21 @@ func _do(dt: float) -> void:
 		var going := absf(_step_to - _step)
 		if going > 0.001:  # First one foot, then the other.
 			_foot_to[0 if fmod(_time, 0.5) < 0.25 else 1].y += 0.05
+
+
+func _sit_down() -> void:
+	super()
+	if _seated in ["sit", "floor"] and not outline.is_empty():
+		_legs_out()
+
+
+## The small things everybody does, as far as somebody can who is busy or has something under an arm.
+func _pass_time(dt: float, walking: bool) -> void:
+	super(dt, walking or habit != "")
+
+
+func do_habit(what: String, t: float, k: float) -> void:
+	super("sky" if what in ["behind", "sleeve", "cheek", "hands"] and _carries(0) else what, t, k)
 
 
 ## Sitting, long and short people alike rest the hem of what they wear on the seat, and hold their legs nearly straight,
@@ -65,7 +80,7 @@ func _legs_out() -> void:
 	var hip := HIP.y * _tall + _hips_to.y
 	for i in 2:
 		var sway := clampf((_foot_to[i].z - 0.27) * 3.0, -0.2, 0.2)
-		if action == "floor":
+		if _seated == "floor":
 			_foot_to[i].z = sqrt(maxf(0.01, pow(leg * 1.11, 2.0) - pow(hip - _foot_to[i].y, 2.0)))
 		else:
 			var a := minf(0.56, asin(clampf((hip - 0.27) / leg, 0.0, 1.0))) - sway * 0.6
@@ -74,7 +89,7 @@ func _legs_out() -> void:
 
 
 ## The poses of their habits. Hands are measured on somebody of the usual size, as in _do().
-func _habit() -> void:
+func _busy() -> void:
 	var t := habit_t
 	var much := 1.0 - 0.6 * ease_off
 	match habit:
@@ -217,7 +232,6 @@ func _go_along() -> void:
 			_hand[i] = _hand[i].lerp(at / size, smoothstep(0.0, 1.0, _held[i]))
 			if _held[i] > 0.5 and keep.has("pole_" + "ab"[i]):
 				_pole[i] = keep["pole_" + "ab"[i]]
-
 
 
 ## The nearest point to this one where a hand is outside the clothes.
