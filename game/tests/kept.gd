@@ -65,4 +65,16 @@ static func lost(a: Dictionary, b: Dictionary) -> PackedStringArray:
 	if a.has("tales") and a.tales.sock != b.tales.sock: out.append("sock")
 	for part: String in ["options", "postcards", "friends"]:
 		if a.has(part) and str(a[part]) != str(b.get(part)): out.append("%s: %s %s" % [part, a[part], b.get(part)])
+	for n: String in a.get("rooms", {}):
+		var room: Dictionary = b.get("rooms", {}).get(n, {"items": [], "plants": []})
+		_same_list(a.rooms[n].items, room.items, func(i: Dictionary) -> String: return "%d %s %s %d %s" % [i.uid, i.id, i.tile, i.turn, i.get("look")], "in room " + n, out)
+		_same_list(a.rooms[n].plants, room.plants, func(i: Dictionary) -> String: return "%d %s %s" % [i.uid, i.id, i.tile], "plant in room " + n, out)
+	if a.has("rooms"):
+		_same_list(a.home.items, b.home.items, func(i: Dictionary) -> String: return "%d %s %s" % [i.uid, i.get("look"), i.get("room")], "colour or room", out, [" <null> "])
+	for c: String in a.get("cups_utc", {}):
+		if str(a.cups_utc[c]) != str(b.get("cups_utc", {}).get(c)): out.append("cup %s: %s %s" % [c, a.cups_utc[c], b.get("cups_utc", {}).get(c)])
+	if a.has("bond") and (int(b.bond.days) < int(a.bond.days) or int(b.bond["sum"]) < int(a.bond["sum"])): out.append("closeness %s %s" % [a.bond, b.bond])
+	for k: String in a.get("wildlife", {}).get("kinds", {}):
+		for v: String in a.wildlife.kinds[k]:
+			if int(b.wildlife.kinds.get(k, {}).get(v, 0)) < int(a.wildlife.kinds[k][v]): out.append("animal kind %s %s" % [k, v])
 	return out
