@@ -171,9 +171,6 @@ func step(dt: float) -> void:
 	look.set_veil(game.view.veil)
 	look.set_lamps(home.lamps())
 	game.hud.dark = look.night
-	var here: Vector3 = game.person.global_position
-	var eyes := crab.eyes_position()
-	look.keep_crisp([Vector4(here.x, here.y + 0.8, here.z, 6.0), Vector4(eyes.x, eyes.y, eyes.z, 3.0)], game.view)
 	home.animate(game.time(), dt, game.person.position if not down else Vector3(99, 0, 99), light() in ["dusk", "night"], sim.is_walking())
 	game._animate_drops(dt)
 	game.hud.show_labels(_labels())

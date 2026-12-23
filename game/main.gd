@@ -346,6 +346,9 @@ func version_text() -> String:
 
 func _process(dt: float) -> void:
 	_touch_for += minf(dt / maxf(Engine.time_scale, 0.01), 0.1)
+	dt = look.due(dt)
+	if dt <= 0.0:
+		return
 	dt = minf(dt, 0.1)
 	_time += dt
 	if hud.is_open():
@@ -395,9 +398,6 @@ func _process(dt: float) -> void:
 	_cut_shadows()
 	look.set_lamps(_lamps())
 	hud.dark = look.night
-	var here := person.global_position
-	var eyes := crab.eyes_position()
-	look.keep_crisp([Vector4(here.x, here.y + 0.8, here.z, 6.0), Vector4(eyes.x, eyes.y, eyes.z, 3.0)], view)
 	home.animate(_time, dt, person.position if shore == null else Vector3(99, 0, 99), light_now() in ["dusk", "night"], crab_is_moving())
 	_animate_whale(dt)
 	_animate_drops(dt)
