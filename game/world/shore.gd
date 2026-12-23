@@ -215,6 +215,8 @@ func set_far(far: bool) -> void:
 		if part.leaves:
 			part.leaves.visible = true
 	for node: Node in find_children("*", "GeometryInstance3D", true, false):
+		if node.layers == 0:  # Something else draws it, such as a Gather.
+			continue
 		node.layers = 2 if far else 1
 		if node.has_meta("only_shadow"):
 			node.visible = not far

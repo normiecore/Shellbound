@@ -162,11 +162,11 @@ func grow_something() -> void:
 	var room := Rooms.step_out(sim)
 	check(sim.state.home.plants.is_empty() and sim.things_placed() == Rooms.items(sim).size() + 1, "everything in the rooms counts as placed")
 	Rooms.step_in(sim, room)
-	var seeds := int(sim.state.bag.seeds.get("pigface", 0))
 	sim.put_away(sim.item_at(Vector2i(23, 1)))
-	check(sim.plant_at(Vector2i(23, 1)).is_empty() and int(sim.state.bag.seeds.pigface) == seeds + 1, "with the pot put away, nothing grows out of the floorboards and the seed is kept")
+	check(sim.plant_at(Vector2i(23, 1)).is_empty() and MakeSpace.next_potted(sim, "pigface").get("stage") == plant.stage, "with the pot put away, nothing grows out of the floorboards and the plant waits in the satchel")
 	put("pot", Vector2i(23, 1))
-	plant("pigface", Vector2i(23, 1))
+	MakeSpace.set_down(sim, "pigface", Vector2i(23, 1), sim.state.last_seen_utc)
+	main.home.refresh()
 
 
 func out_and_in() -> void:

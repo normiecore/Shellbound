@@ -54,6 +54,8 @@ static func full(content: Content, seed_value := 7) -> Dictionary:
 					break
 			if s.home.plants.any(func(p: Dictionary) -> bool: return p.id == id):
 				break
+	s.bag.potted = [{"id": "taro", "planted_utc": now - 30.0 * DAY, "from_place": "river_mouth", "stage": 1, "stage_ready_utc": 900.0, "cared_this_stage": false, "gift_ready_utc": null},
+			{"id": "pigface", "planted_utc": now - 30.0 * DAY, "from_place": "long_sand", "stage": int(content.rules.growth_stages), "stage_ready_utc": null, "cared_this_stage": true, "gift_ready_utc": 0.0}]
 	for id: String in content.creatures:
 		s.creatures[id] = {"step": "settled", "since_utc": now - 20.0 * DAY, "home_uid": null}
 	for id: String in content.places:

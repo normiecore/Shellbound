@@ -199,4 +199,42 @@ func case_a_potted_plant_does_not_end_up_growing_out_of_a_rug() -> void:
 	check(Sim.tile_of(thing("pot")) != Vector2i(1, 2), "the pot was moved")
 	await put_in_satchel(await lift("pot"))
 	check(sim.stored_count("pot") == 1, "the pot is put away")
-	check(sim.item_at(Sim.tile_of(thing("taro")), true).is_empty(), "the plant is not on the rug")
+	check(sim.state.home.plants.is_empty() and MakeSpace.potted(sim, "taro") == 1, "the plant is not on the rug, and waits in the satchel")
+
+
+## A plant could never be taken out again, so a garden that was once planted full stayed that way for good.
+func case_a_plant_goes_into_the_satchel_and_out_again() -> void:
+	await calm([], [["taro", 2, 3, 2]])
+	await put_in_satchel(await lift("taro"))
+	check(sim.state.home.plants.is_empty() and MakeSpace.potted(sim, "taro") == 1, "the plant is in the satchel")
+	main.satchel.fill()
+	var shown: Array = main.hud.cloth.things.filter(func(t: Dictionary) -> bool: return t.kind == "potted")
+	check(shown.size() == 1 and shown[0].id == "taro", "and can be seen there")
+	main.hands.finger = on_screen(main.home.to_global(main.home.tile_middle(Vector2i(3, 3))))
+	check(main.hands.take_out("potted", "taro"), "it comes out")
+	await wait(0.4)
+	main.hands.let_go()
+	await wait(0.6)
+	check(sim.state.home.plants.size() == 1 and int(thing("taro").stage) == 2 and sim.state.bag.potted.is_empty(), "as grown as it went in")
+
+
+## Something large could not be set down in a full garden, and the only advice was to clear nine places by hand.
+func case_things_make_way_for_a_hut() -> void:
+	var plants := []
+	for x in 6:
+		for y in 6:
+			plants.append(["taro", x, y, 1])
+	plants.remove_at(14)
+	await calm([["bench", 0, -4]], plants)
+	sim.state.bag.stored_items.append({"id": "site_hut", "from_place": "long_sand", "skin": null})
+	main.hands.finger = on_screen(main.home.to_global(main.home.tile_middle(Vector2i(2, 3))))
+	main.hands.take_out("stored", "site_hut")
+	await wait(0.6)
+	check(main.hands.carrying.tile != null, "there is somewhere to set it down")
+	main.hands.let_go()
+	await wait(1.2)
+	check(not Sites.standing(sim).is_empty(), "the hut is marked out")
+	check(sim.state.home.plants.size() + sim.state.bag.potted.size() == 35, "every plant is still somewhere")
+	for plant: Dictionary in sim.state.home.plants:
+		var gap: float = main.home.things[int(plant.uid)].position.distance_to(main.home.rest_of(plant).origin)
+		check(gap < 0.02, "a plant that hopped aside landed where it belongs (%.2f)" % gap)

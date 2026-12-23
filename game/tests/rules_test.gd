@@ -260,6 +260,9 @@ func test_remembering() -> void:
 	check(Guide.last_time(sim).made == "", "this visit is not last time")
 	sim.resume(sim.state, START + 300.0 + 9.0 * 3600.0)
 	check(Guide.last_time(sim) == {"made": "bench", "planted": "taro"}, "last time: %s" % Guide.last_time(sim))
+	sim.state.home.items.append({"uid": 9999, "id": "doorstep_shell", "tile": [0, 0], "turn": 0, "placed_utc": START + 250.0, "placed_at": "long_sand", "memory": null})
+	check(Guide.last_time(sim).made == "bench", "what a crab left on the doorstep was not made by the player")
+	sim.state.home.items.pop_back()
 	var chat := Guide.chat(sim, START + 300.0 + 9.0 * 3600.0)
 	check(not chat.is_empty(), "there is something to chat about")
 	for c: Dictionary in chat:
