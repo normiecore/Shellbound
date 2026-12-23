@@ -111,18 +111,20 @@ static func joined(meshes: Array) -> Mesh:
 	out[Mesh.ARRAY_VERTEX] = PackedVector3Array()
 	out[Mesh.ARRAY_NORMAL] = PackedVector3Array()
 	out[Mesh.ARRAY_COLOR] = PackedColorArray()
+	out[Mesh.ARRAY_TEX_UV] = PackedVector2Array()
 	out[Mesh.ARRAY_TEX_UV2] = PackedVector2Array()
+	out[Mesh.ARRAY_CUSTOM0] = PackedFloat32Array()
 	var indices := PackedInt32Array()
 	for mesh: Mesh in meshes:
 		var a := mesh.surface_get_arrays(0)
 		var base: int = out[Mesh.ARRAY_VERTEX].size()
-		for kind: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV2]:
+		for kind: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_CUSTOM0]:
 			out[kind].append_array(a[kind])
 		for i: int in a[Mesh.ARRAY_INDEX]:
 			indices.append(base + i)
 	out[Mesh.ARRAY_INDEX] = indices
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out, [], {}, MeshKit.FLAGS & ~(7 << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
 	return m
 
 

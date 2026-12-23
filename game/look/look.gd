@@ -50,17 +50,16 @@ func _ready() -> void:
 	brush = load("res://look/tex/glaze.png")
 	for pair: Array in [[paint, "paint"], [water, "water"], [finish, "finish"]]:
 		pair[0].shader = load("res://look/shaders/%s.gdshader" % pair[1])
-		pair[0].set_shader_parameter("brush", brush)
+	for each: ShaderMaterial in [water, finish]:
+		each.set_shader_parameter("brush", brush)
 	for pair: Array in [[tall, "CLEAR"], [land, "LAND"], [joined, "JOINED"]]:
 		var variant := Shader.new()
 		variant.code = paint.shader.code.replace("// VARIANT HERE", "#define " + pair[1])
 		pair[0].shader = variant
-		pair[0].set_shader_parameter("brush", brush)
-		pair[0].set_shader_parameter("speck", load("res://look/tex/speck.png"))
-	paint.set_shader_parameter("speck", load("res://look/tex/speck.png"))
+		Stuffs.give(pair[0])
+	Stuffs.give(paint)
 	_whale_paint = paint.duplicate()
 	_whale_paint.set_shader_parameter("bend", 0.55)
-	_whale_paint.set_shader_parameter("brush_scale", 0.05)
 
 	var sky_paint := ShaderMaterial.new()
 	sky_paint.shader = load("res://look/shaders/sky.gdshader")

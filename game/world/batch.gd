@@ -55,7 +55,7 @@ func step(dt: float, things: Dictionary) -> void:
 			for uid: int in things:
 				if uid % GROUPS == i and things[uid].visible and not held.has(uid):
 					g.parts.append(things[uid])
-			g.arrays = [PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedVector2Array(), PackedVector2Array(), PackedInt32Array()]
+			g.arrays = [PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedVector2Array(), PackedVector2Array(), PackedInt32Array(), PackedFloat32Array()]
 			if g.parts.is_empty():
 				g.done = true
 				continue
@@ -91,27 +91,22 @@ func _append(thing: Node3D, to: Array) -> void:
 		for i in indices.size():
 			indices[i] += base
 		to[5].append_array(indices)
+		to[6].append_array(from[6])
 
 
-## The brush marks follow each thing's own shape, so where they fall is worked out before joining.
 func _read(mesh: Mesh) -> Array:
 	var a := mesh.surface_get_arrays(0)
-	var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var marks := PackedVector2Array()
-	marks.resize(points.size())
-	for i in points.size():
-		marks[i] = Vector2(points[i].x + points[i].y * 0.55, points[i].z + points[i].y * 0.83)
-	return [points, a[Mesh.ARRAY_NORMAL], a[Mesh.ARRAY_COLOR], marks, a[Mesh.ARRAY_TEX_UV2], a[Mesh.ARRAY_INDEX]]
+	return [a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_NORMAL], a[Mesh.ARRAY_COLOR], a[Mesh.ARRAY_TEX_UV], a[Mesh.ARRAY_TEX_UV2], a[Mesh.ARRAY_INDEX], a[Mesh.ARRAY_CUSTOM0]]
 
 
 func _finish(g: Dictionary) -> void:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
-	for pair: Array in [[Mesh.ARRAY_VERTEX, 0], [Mesh.ARRAY_NORMAL, 1], [Mesh.ARRAY_COLOR, 2], [Mesh.ARRAY_TEX_UV, 3], [Mesh.ARRAY_TEX_UV2, 4], [Mesh.ARRAY_INDEX, 5]]:
+	for pair: Array in [[Mesh.ARRAY_VERTEX, 0], [Mesh.ARRAY_NORMAL, 1], [Mesh.ARRAY_COLOR, 2], [Mesh.ARRAY_TEX_UV, 3], [Mesh.ARRAY_TEX_UV2, 4], [Mesh.ARRAY_INDEX, 5], [Mesh.ARRAY_CUSTOM0, 6]]:
 		arrays[pair[0]] = g.arrays[pair[1]]
 	if not g.arrays[0].is_empty():
 		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		g.whole.mesh = mesh
 		g.whole.visible = true
 		for thing: Node3D in g.parts:
