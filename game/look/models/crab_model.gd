@@ -37,6 +37,10 @@ const FEELINGS := {
 enum { HEAD, NECK, EYE = 3, GAZE = 5, PUPIL = 7, LID = 9, LOW_LID = 11, RIDGE = 13, LIP = 15, JAW, CORNER, GAPE = 19, GAPE_SIDE = 20,
 	PALP = 22, PALP_TIP = 24, NIB = 26, FLICKER = 28, FEELER = 30, BUBBLE = 42 }
 const BUBBLES := 5
+# What can get out of the way: six legs, two arms, two feelers.
+const LEGS_ASIDE := 0
+const ARMS_ASIDE := 6
+const FEELERS_ASIDE := 8
 # The joints of the limbs: three for each leg, then four for each arm.
 const ARM := 18
 
@@ -97,6 +101,14 @@ var _beat := 9.0  ## Seconds since the last beat of the music.
 var _beat_hard := 0.0
 var _rising: Array[float] = [-1.0, -1.0, -1.0, -1.0, -1.0]  ## How old each bubble is, or below 0.
 var _next_bubble := 0.0
+var _clear := false
+var _clear_eye := Vector3.ZERO
+var _clear_way := Vector3.FORWARD
+var _clear_person := Vector3.ZERO
+var _aside := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0])  ## How far out of the way each limb is.
+var _aside_for := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0])  ## Seconds it still stays there.
+var _aside_next := 0
+var _bends: Array[PackedVector3Array] = []  ## Hip, knee, ankle and foot of each leg, as if it were not aside.
 var _at := Vector3.ZERO
 var _yaw := 0.0
 var _speed := 0.0
@@ -242,6 +254,7 @@ func _build_limbs() -> void:
 	for i in 6:
 		for each: Mesh in [thigh, shin, toe]:
 			add.call(each)
+		_bends.append(PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]))
 		_feet.append({"foot": Vector3.ZERO, "from": Vector3.ZERO, "lifted": false, "age": 9.0})
 	for i in 2:
 		var s := -1.0 if i == 0 else 1.0
@@ -320,6 +333,15 @@ func beat(strength: float) -> void:
 	_beat_hard = strength
 
 
+## Somebody ashore is being looked at from here. Whatever comes between, or fills the view, gets out of the way: a claw is
+## tucked under the shell, and a leg or a feeler is drawn in.
+func keep_clear(eye_: Vector3, ahead: Vector3, person: Vector3, on: bool) -> void:
+	_clear = on
+	_clear_eye = eye_ / SIZE
+	_clear_way = ahead
+	_clear_person = person / SIZE
+
+
 func yaw() -> float:
 	return _yaw
 
@@ -357,6 +379,7 @@ func step(dt: float, to: Vector3, yaw_to: float) -> void:
 	_lean = lerpf(_lean, lean, ease_to.call(0.8))
 	_sit = lerpf(_sit, sit, ease_to.call(settling))
 	_move_legs(dt, here, forward)
+	_make_way(dt, here)
 	_feel_like(dt)
 	_pose_body(ease_to)
 	_pose_eyes(dt, here, ease_to)
@@ -404,6 +427,49 @@ func _move_legs(dt: float, here: Transform3D, forward: Vector3) -> void:
 			leg.age = 0.0
 		if leg.foot.distance_to(target) > 7.0:
 			leg.foot = target
+
+
+## Looks at two limbs each frame, where they would be if they were not aside.
+func _make_way(dt: float, here: Transform3D) -> void:
+	if _clear:
+		var to_local := here.affine_inverse()
+		for n in 2:
+			var i := _aside_next
+			_aside_next = (i + 1) % _aside.size()
+			if _in_the_way(i, to_local * _clear_eye, to_local.basis * _clear_way, to_local * _clear_person):
+				_aside_for[i] = 1.4
+	for i in _aside.size():
+		if _aside_for[i] <= 0.0 and _aside[i] <= 0.0:
+			continue
+		_aside_for[i] = maxf(0.0, _aside_for[i] - dt) if _clear else 0.0
+		_aside[i] = clampf(_aside[i] + dt * (3.6 if _aside_for[i] > 0.0 else -1.4), 0.0, 1.0)
+
+
+func _in_the_way(i: int, eye_: Vector3, ahead: Vector3, person: Vector3) -> bool:
+	var line: PackedVector3Array
+	var thick := 0.65
+	var close := 2.2
+	if i < ARMS_ASIDE:
+		line = _bends[i]
+	elif i < FEELERS_ASIDE:
+		var side := Vector3(-1.0 if i == ARMS_ASIDE else 1.0, 1, 1)
+		thick = 0.85 * CLAWS[i - ARMS_ASIDE]
+		close = 3.4
+		line = [Vector3(1.75, 2.45, 4.1) * side, Vector3(3.6, 2.6, 5.1) * side, Vector3(2.8, 1.85, 6.7) * side, Vector3(2.0, 1.6, 6.7 + 3.4 * CLAWS[i - ARMS_ASIDE]) * side]
+	else:
+		var side := Vector3(-1.0 if i == FEELERS_ASIDE else 1.0, 1, 1)
+		thick = 0.5
+		close = 3.4
+		for k in [0, 2, 4, 6]:
+			line.append(HEAD_AT + CrabParts.FEELER[k] * side)
+	for k in line.size() - 1:
+		var both := Geometry3D.get_closest_points_between_segments(line[k], line[k + 1], eye_, person)
+		if both[0].distance_to(both[1]) < thick + 0.35:
+			return true
+		var there := Geometry3D.get_closest_point_to_segment(eye_, line[k], line[k + 1]) - eye_
+		if there.length() < thick + close and there.dot(ahead) > -0.8:
+			return true
+	return false
 
 
 ## Moves the whole face a little nearer to what it feels now.
@@ -536,6 +602,7 @@ func _pose_feelers(dt: float) -> void:
 			var lift := free * wave * (1.0 - 0.5 * asleep) + (0.13 if k < 2 else 0.035) * perk - 0.05 * asleep
 			var back_ := s * (_trail[k] * (0.6 + 0.12 * k) + free * drift - 0.05 * near) - clampf(_turning, -0.8, 0.8) * 0.10 * (0.4 + 0.12 * k)
 			_face.turn(FEELER + i * 6 + k, Vector3(0, back_, s * lift))
+		_face.stretch(FEELER + i * 6, Vector3.ONE * (1.0 - smoothstep(0.0, 1.0, _aside[FEELERS_ASIDE + i])))
 		var flick := maxf(0.0, sin(_time * 0.7 + i * 0.4)) * sin(_time * 9.0 + i) * 0.10 * (1.0 - asleep)
 		_face.turn(FLICKER + i, Vector3(0.05 * sin(_time * 1.1 + i) + flick - 0.25 * perk + 0.2 * asleep, s * 0.08 * sin(_time * 0.8 + i), 0))
 
@@ -579,9 +646,13 @@ func _pose_leg(i: int, to_local: Transform3D, out: Vector3, hip: Vector3, foot: 
 	var ankle := foot + (Vector3.UP - out * 0.16).normalized() * TOE
 	var knee := _knee(hip, ankle, THIGH, SHIN, (out * 0.55 + Vector3.UP).normalized())
 	ankle = knee + (ankle - knee).normalized() * SHIN
-	_put(i * 3, to_local * _along(hip, knee, Vector3.UP + out * 0.01))
-	_put(i * 3 + 1, to_local * _along(knee, ankle, out + Vector3.UP * 0.2))
-	_put(i * 3 + 2, to_local * _along(ankle, foot, out + Vector3.UP * 0.2))
+	var parts: Array[Transform3D] = [_along(hip, knee, Vector3.UP + out * 0.01), _along(knee, ankle, out + Vector3.UP * 0.2), _along(ankle, foot, out + Vector3.UP * 0.2)]
+	_bends[i] = PackedVector3Array([to_local * hip, to_local * knee, to_local * ankle, to_local * foot])
+	var left := 1.0 - smoothstep(0.0, 1.0, _aside[LEGS_ASIDE + i])
+	for k in 3:
+		if left < 1.0:  # Drawn in towards the hip.
+			parts[k] = Transform3D(parts[k].basis * maxf(left, 0.001), hip.lerp(parts[k].origin, left))
+		_put(i * 3 + k, to_local * parts[k])
 
 
 func _pose_arm(i: int, to_local: Transform3D, body: Transform3D, side: Vector3) -> void:
@@ -614,7 +685,14 @@ func _pose_arm(i: int, to_local: Transform3D, body: Transform3D, side: Vector3) 
 		var way := (bump_at / SIZE - shoulder).normalized()
 		wrist = wrist.lerp(shoulder + way * 3.7 + Vector3(0, -0.4, 0), bump)
 		tip = tip.lerp(shoulder + way * 7.0, bump)
-	var elbow := _knee(shoulder, wrist, UPPER, FORE, (side * s + Vector3.UP * 0.35).normalized())
+	var bent := (side * s + Vector3.UP * 0.35).normalized()
+	var away := smoothstep(0.0, 1.0, _aside[ARMS_ASIDE + i])
+	if away > 0.0:  # Down and round, never through itself, to lie under the shell.
+		var way := (tip - wrist).normalized() * (1.0 - away) * (1.0 - away) + body.basis * (Vector3(s * 0.4, -0.8, 0.2) * 2.0 * away * (1.0 - away) + Vector3(-s * 0.1, -0.16, -1.0) * away * away)
+		wrist = wrist.lerp(body * Vector3(s * 3.3, -0.65, 3.5), away)
+		tip = wrist + way.normalized() * 3.4
+		bent = bent.slerp((body.basis * Vector3(s, 0.1, 0.8)).normalized(), away)
+	var elbow := _knee(shoulder, wrist, UPPER, FORE, bent)
 	wrist = elbow + (wrist - elbow).limit_length(FORE + 0.25)
 	_put(ARM + i * 4, to_local * _along(shoulder, elbow, Vector3.UP))
 	_put(ARM + i * 4 + 1, to_local * _along(elbow, wrist, Vector3.UP))

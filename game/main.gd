@@ -534,6 +534,7 @@ func _move_crab(dt: float) -> void:
 			crab.stare = 1.0
 			crab.look_at_point(view.global_position, 0.3)
 	crab.offer_at = ashore.claw_at() / CrabModel.SIZE
+	crab.keep_clear(view.global_position, -view.global_basis.z, person.global_position + Vector3(0, 0.8, 0), mode == Mode.SHORE and crab.offer <= 0.0)
 	crab.step(dt, pose[0], pose[1])
 	look.water.set_shader_parameter("feet", crab.feet())
 	look.water.set_shader_parameter("crab", Vector2(crab.position.x, crab.position.z))
