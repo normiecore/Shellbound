@@ -40,7 +40,7 @@ func _init(main: Node) -> void:
 
 ## Whether a touch belongs to the satchel. Call before anything else looks at it.
 func takes(event: InputEvent) -> bool:
-	if game.hud.is_open() or game.mode == game.Mode.SHORE and game.crabs.busy():
+	if game.hud.is_open() or game.crabs.busy():  # Nothing is set down on the shell they are all waiting for.
 		return false
 	if game.hud.cloth.open or _touching:
 		_touch(event)
@@ -76,7 +76,7 @@ func _process(dt: float) -> void:
 ## `show` is something to begin at. Otherwise it is laid out from the start, whatever was looked at last time.
 ## Whoever asked for it may have walked a while first. By now something else may be open, and that comes first.
 func open(what_for := "", show := "") -> void:
-	if game.hud.is_open():
+	if game.hud.is_open() or game.crabs.busy():
 		return
 	mode = what_for
 	only = ""

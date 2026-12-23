@@ -901,6 +901,10 @@ func _walk(dt: float) -> void:
 				_path = game.walker.find_path(_tile, {to: true}, _busy_tiles())
 				if _path.is_empty():
 					_path = [to]
+	if not _path.is_empty() and _path[0] != _tile and not _open(_path[0]):  # Something was put down on his way, or somebody stands there.
+		if life.leads():
+			life.stop()
+		_path = [_tile] as Array[Vector2i]
 	if _path.is_empty() or _rest > 0.0 and _path.size() < 6:
 		return
 	if not life.leads():

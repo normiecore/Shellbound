@@ -332,6 +332,7 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 		things[uid].queue_free()
 	var node := Node3D.new()
 	add_child(node)
+	node.visible = not things.has(uid) or things[uid].visible  # What waits out of the picture still does.
 	if plant and sim.content.plants.has(thing.id):
 		_look.put_mesh(PlantModels.body(thing.id, int(thing.stage), sim.can_care(thing)), node)
 		if sim.has_gift(thing, sim.state.last_seen_utc):

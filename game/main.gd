@@ -1747,6 +1747,7 @@ func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST]:
 		if mode != Mode.LOADING:
 			_lose_fingers()
+			furniture.keep_work()
 			save()
 			backup.put_away()
 			together.neighbours.put_away()
@@ -1764,6 +1765,7 @@ func _lose_fingers() -> void:
 	hands.unpress()
 	crabs.unpress()
 	hands.lay_down()
+	arrange.lose_finger()
 	satchel.lose_finger()
 
 

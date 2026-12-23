@@ -201,6 +201,7 @@ func _shift_pending(by: float) -> void:
 		creature.since_utc += by
 	Wardrobe.shift(self, by)
 	Kitchen.shift(self, by)
+	Holds.shift(self, by)
 	Berg.shift(self, by)
 	Cups.shift(self, by)
 	Bond.shift(self, by)

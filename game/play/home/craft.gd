@@ -18,6 +18,7 @@ var _heard := 0.0
 var _seated := false
 var _redraw := false
 var _was := {}  ## How the view was before it came in close.
+var _back := {}  ## What it last went back to. It may still be on its way.
 var _aim := Vector3.ZERO  ## What the view is in close to, a point of the thing.
 var _slowing := {}  ## Wheels nobody is at any more, uid to how fast they still go.
 var _hidden := []  ## What would stand between the camera and the clay.
@@ -92,6 +93,8 @@ func _come_close(thing: Dictionary, at: Vector3, far: float, side: float, pitch:
 	var view: View = game.view
 	if _was.is_empty():
 		_was = {"zoom": view.zoom, "tilt": view.tilt, "turn": view.turn, "slide": Vector3.ZERO}
+		if _back.has("turn") and view._easing and view._easing.is_valid():
+			_was = _back
 	var node := node_of(thing)
 	var ahead := node.global_basis.z
 	var to: float = atan2(ahead.x, ahead.z) + side - game.crab.yaw() - View.SHOTS.home.yaw
@@ -108,9 +111,13 @@ func _keep_aim(thing: Dictionary, dt: float) -> void:
 func _go_back() -> void:
 	if _was.is_empty():
 		return
-	if game.view.shot == "home" and game.mode == game.Mode.HOME:
-		_was.turn = game.view.turn + wrapf(_was.turn - game.view.turn, -PI, PI)
+	if game.mode == game.Mode.HOME:  # Even if it looks at a whale just now, or it would be this close again afterwards.
+		if game.view.shot == "close":  # What has changed is shown from where it can be seen.
+			_was.erase("turn")
+		else:
+			_was.turn = game.view.turn + wrapf(_was.turn - game.view.turn, -PI, PI)
 		game.view.ease_to(_was, 0.7)
+		_back = _was
 	_was = {}
 
 
@@ -119,7 +126,7 @@ func _go_back() -> void:
 
 func _begin(uid: int) -> void:
 	var wheel: Dictionary = game.sim.by_uid(uid)
-	if wheel.is_empty() or potting != null:
+	if wheel.is_empty() or potting != null or game.hud.is_open() or game.hud.cloth.open:  # What was opened on the way comes first.
 		return
 	_open = 1.0 if own(wheel, "clay") != null else 0.0
 	if own(wheel, "clay") == null:
@@ -235,6 +242,12 @@ func _hands(node: Node3D) -> void:
 	person.look_at_point(node.to_global(Models.HEAD + Vector3(0, y, 0)), 0.3)
 
 
+func keep_work() -> void:
+	if is_instance_valid(potting) and not still(_pot).is_empty():
+		_pot.look.merge({"clay": potting.clay(), "open": 1.0 if _open > 0.0 else 0.0}, true)
+		game.sim.dirty = true
+
+
 ## Gets up. The clay waits on the wheel just as it is.
 func _leave() -> void:
 	var wheel := _pot
@@ -260,7 +273,7 @@ func _leave() -> void:
 	_hidden.clear()
 	game.hud.framing = false
 	game.hud.show_dial(game.mode != game.Mode.VISITING)
-	if _seated and game.person.action == "sit":
+	if not _seated or game.person.action == "sit":  # Or they would still sit down.
 		game.walker.stop()
 	_go_back()
 

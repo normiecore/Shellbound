@@ -208,6 +208,7 @@ func stop() -> void:
 	_sit = Vector3.INF
 	_friend = null
 	_leaf.visible = false
+	_leaf.scale = Vector3.ONE  # It may have been on its way out.
 	body.pose = ""
 	_next = between(QUIET[0], QUIET[1])
 
@@ -322,6 +323,9 @@ func _go_on(dt: float) -> void:
 		return
 	var there := nipper._path.is_empty() and nipper._hop >= 1.0
 	if there:
+		if not nipper._open(nipper._tile):  # Something was put down where he is.
+			stop()
+			return
 		_own_way = false
 		_left -= dt
 	if _left <= 0.0:

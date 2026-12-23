@@ -100,12 +100,14 @@ static func in_the_way(sim: Sim, id: String, tile: Vector2i, turn: int) -> Array
 	return out
 
 
-## Clears the ground for it. Returns {moved: [uid], stowed: [id]}.
-static func clear(sim: Sim, id: String, tile: Vector2i, turn: int, now: float) -> Dictionary:
+## Clears the ground for it. Returns {moved: [uid], stowed: [id]}. `emptied` is called with each thing that is about to go
+## into the satchel.
+static func clear(sim: Sim, id: String, tile: Vector2i, turn: int, now: float, emptied := Callable()) -> Dictionary:
 	var out := {"moved": [], "stowed": []}
 	if not would_fit(sim, id, tile, turn):
 		return out
 	var cells := sim.cells(id, tile, turn)
+	var in_hand := sim.next_stored(id)
 	for thing: Dictionary in in_the_way(sim, id, tile, turn):
 		var plant := thing.has("stage")
 		var to: Variant = _nearest(sim, thing, cells)
@@ -122,7 +124,12 @@ static func clear(sim: Sim, id: String, tile: Vector2i, turn: int, now: float) -
 				if not held.is_empty():
 					out.stowed.append(held.id)
 					lift_out(sim, held, now)
+		if emptied.is_valid():
+			emptied.call(thing)
 		sim.put_away(thing)
+	if not in_hand.is_empty():  # Still the next one out, even if another of its kind has just gone in.
+		sim.state.bag.stored_items.erase(in_hand)
+		sim.state.bag.stored_items.append(in_hand)
 	return out
 
 

@@ -263,6 +263,7 @@ func _sit() -> void:
 	game.set_mode(game.Mode.PROW)
 	game.show_shelter(false)
 	seated = true
+	game.walker._hop.clear()  # Up from a seat right beside it, they are not to be put back on the ground.
 	game.view.shot = "prow"
 	game.person.action = "sit"
 	game.person.position = SEAT

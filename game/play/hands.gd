@@ -70,6 +70,11 @@ func busy() -> bool:
 	return not carrying.is_empty()
 
 
+## Whether this thing is in the hand, by itself or along with others.
+func holds(uid: int) -> bool:
+	return busy() and (int(carrying.uid) == uid or carrying.get("riders", []).any(func(r: Dictionary) -> bool: return r.uid == uid))
+
+
 ## How far the garden is held up the screen, in metres at the usual zoom. It moves up out of the way of the satchel, and
 ## stays there until what came out of it is let go, or the ground would slide away under the finger just as somebody
 ## aims. A present goes to the crab's face, which hangs in front of the garden, so that comes up a little further.
@@ -695,14 +700,14 @@ func _landed(thing: Dictionary, to: Vector3, heavy: float, riders := []) -> void
 	game.home.falling.erase(int(thing.uid))
 	for rider: Dictionary in riders:  # Before they are shaken, which would stop them short.
 		var with: Dictionary = game.sim.by_uid(rider.uid)
-		if not with.is_empty() and game.home.things.has(rider.uid) and not (busy() and rider.uid in [int(carrying.uid)] + carrying.get("riders", []).map(func(r: Dictionary) -> int: return r.uid)):
+		if not with.is_empty() and game.home.things.has(rider.uid) and not holds(rider.uid):
 			game.home.things[rider.uid].transform = game.home.rest_of(with)
 	thud(thing.id, 1.0)
 	puff(game.home.to_global(to), 0.7 + 0.5 * heavy)
 	game.knock(heavy)
 	game.buzz(heavy)
 	for uid: int in game.home.things:
-		if uid != int(thing.uid):
+		if uid != int(thing.uid) and not game.home.falling.has(uid):
 			var gap: float = game.home.things[uid].position.distance_to(to)
 			if gap < 2.3:
 				game.home.pop(uid, 0.05 * heavy * (1.0 - gap / 2.3) + 0.01, false)
@@ -819,6 +824,7 @@ func _use_small(job: Dictionary, at: Vector2) -> bool:
 func cancel() -> void:
 	game.arrange.clear()
 	game.chores.finish_all()
+	_warm_for = 0.0
 	unpress()
 	lay_down()
 

@@ -166,7 +166,7 @@ func picture(id: String, dye: String) -> Texture2D:
 
 func _paint(id: String, dye: String) -> void:
 	await Thumbs.add_garment(game.hud.thumbs, game.look, self, id, dye)
-	if game.hud.cloth.open and game.satchel.mode == "sewing":
+	if game.hud.cloth.open and (game.satchel.mode == "sewing" or game.satchel.mode.begins_with("home:")):
 		game.satchel.fill()
 
 
