@@ -3,7 +3,7 @@ extends "res://tests/together_test.gd"
 ## answers, gives them twice and says no, and a game that is closed at the worst moments. There is one ginger flower in
 ## the world, and at the end of every step there must still be one.
 ##   godot --headless --path game -s res://tests/hard_offline_test.gd
-## Takes the same extras as together_test.gd.
+## Takes the same extras as together_test.gd, and SEED=3 for other days in `any_day`.
 
 
 ## Anything the engine calls a script error, which a test would otherwise step over.
@@ -110,9 +110,10 @@ func _initialize() -> void:
 	await set_up(["ann", "ben"])
 	Friends.switched_on = false
 	Engine.time_scale = 6.0
+	chance.seed = hash("a day " + OS.get_environment("SEED"))
 	for who: String in phones:
 		near(who).letters.patience = 3.0
-	await play([stopping_while_sending, late_after_stopping, unsure_place, someone_elses_answer, answers_twice, closed_and_opened, given_back, she_stops_while_he_is_there, no_signal_going, always_refused, gaps_by_the_door, twelve, strange_home, older_home, closed_while_sending, slow_to_say, one_account, older_overtakes])
+	await play([stopping_while_sending, late_after_stopping, unsure_place, someone_elses_answer, answers_twice, closed_and_opened, given_back, she_stops_while_he_is_there, no_signal_going, always_refused, gaps_by_the_door, twelve, strange_home, older_home, closed_while_sending, slow_to_say, one_account, older_overtakes, any_day, any_day, any_day])
 	for slip: String in slips.said.slice(0, 5):
 		check(false, "a slip: " + slip)
 	finish("Hard offline test")
@@ -580,3 +581,56 @@ func older_overtakes() -> void:
 	check(JSON.parse_string(shelf.records[id].text).acts.size() == 1, "the newer note is there again")
 	await round_of("ann")
 	one_ginger("ann", "an older note overtaking")
+
+
+var chance := RandomNumberGenerator.new()
+
+
+## Whatever happens in whatever order: answers lost, late, doubled and refused, both games closed at any moment, and
+## sometimes a friendship that ends or begins again. When the signal is back there is one ginger, and one of them has it.
+func any_day() -> void:
+	await begin(chance.randf() < 0.5)
+	if Visits.pals(phones.ben.sim).is_empty():
+		await round_of("ann")
+		Visits.greet(Visits.add_pal(phones.ben.sim, code("ann"), "n_fern", 5.0), 5.0)
+	leave_ginger()
+	phones.ben.main.save()
+	var ended := false
+	var story := []
+	for i in 7:
+		var who: String = ["ann", "ben"][chance.randi() % 2]
+		var rule := {"what": ["publish", "visit", "unpublish"][chance.randi() % 3], "id": ["home-", "door-", ""][chance.randi() % 3], "do": ["slow", "unheard", "refused", "twice"][chance.randi() % 4], "secs": chance.randf_range(0.5, 5.0), "times": chance.randi_range(1, 2)}
+		if rule.do == "unheard" and chance.randf() < 0.5:
+			rule.erase("secs")
+		Rough.rules.append(rule)
+		story.append([who, rule])
+		near(who)._kept_at = -INF
+		near(who)._kept = 0
+		near(who)._next = 0.0
+		await wait(chance.randf_range(0.1, 4.0))
+		var next := chance.randf()
+		if next < 0.35:
+			story.append("closed")
+			await reopen(who)
+		elif next < 0.45 and not Visits.pals(phones.ben.sim).is_empty():
+			story.append("ended")
+			Visits.let_go(phones.ben.sim, pal("ben"))
+			ended = true
+		elif next < 0.7 and Visits.pals(phones.ben.sim).is_empty():
+			story.append("again")
+			Visits.greet(Visits.add_pal(phones.ben.sim, code("ann"), "n_fern", 5.0), phones.ben.main.clock.now())
+		for each: String in phones:
+			near(each)._next = 1e9
+		dbg(who)
+	Rough.rules.clear()
+	for i in 3:
+		await round_of("ben")
+		dbg("END ben")
+		await round_of("ann")
+		dbg("END ann")
+	var now := {"ben": int(phones.ben.sim.state.bag.gifts.get("ginger", 0)), "ann": parcels("ann"), "waiting": Visits.of(phones.ben.sim).back.size()}
+	check(now.ben + now.ann == 1 and (ended or now.ann == 1), "one ginger at the end of the day, not %s, after %s" % [now, story])
+	check(Visits.pals(phones.ann.sim).size() <= 1 and phones.ann.sim.stored_count(Visits.HALF) >= 1, "and one friend")
+
+func dbg(w: String) -> void:
+	print("DBG ", w, " BEN ", Visits.of(phones.ben.sim), " bag ", phones.ben.sim.state.bag.gifts.get("ginger", 0), "\n   ANN ", Visits.of(phones.ann.sim), " parcels ", parcels("ann"), "\n    ", shelf.records.keys().map(func(k): return [k, shelf.records[k].saved, shelf.records[k].text if k.begins_with("door") else JSON.parse_string(shelf.records[k].text).read]))
