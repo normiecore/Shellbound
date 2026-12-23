@@ -39,7 +39,7 @@ var _luck := RandomNumberGenerator.new()  ## Our own, so that a sound never chan
 var _voices := {}
 var _pieces := {}
 var _jobs: Array = []  ## Reading to be done away from the frames: [what to do, what to do with the result].
-var _task := -1
+var _reader: Thread  ## Our own: what WorkerThreadPool reads leaves a little behind each time in Godot 4.8. Null while nothing is read.
 var _result: Variant
 var _shelves: Array[Dictionary] = []  ## Sounds of the last two pieces: {"name", "key", "sounds", "files"}.
 var _bells: Array = []  ## Sounds for shimmer, low to high.
@@ -93,9 +93,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if _task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_task)
-		_task = -1
+	if _reader:
+		_reader.wait_to_finish()
+		_reader = null
 
 
 func _process(dt: float) -> void:
@@ -214,18 +214,18 @@ func _later(work: Callable, after: Callable) -> void:
 
 
 func _next_job() -> void:
-	if _task < 0 and not _jobs.is_empty():
-		var work: Callable = _jobs[0][0]
-		_task = WorkerThreadPool.add_task(func() -> void: _result = work.call())
+	if _reader == null and not _jobs.is_empty():
+		_reader = Thread.new()
+		if not OS.has_feature("threads") or _reader.start(_jobs[0][0], Thread.PRIORITY_LOW) != OK:  # On the web there is only one.
+			_result = _jobs[0][0].call()
 
 
 func _collect() -> void:
-	if _task < 0 or not (pretend or WorkerThreadPool.is_task_completed(_task)):
+	if _reader == null or _reader.is_alive() and not pretend:
 		return
-	WorkerThreadPool.wait_for_task_completion(_task)
-	_task = -1
+	var result: Variant = _reader.wait_to_finish() if _reader.is_started() else _result
+	_reader = null
 	var after: Callable = _jobs.pop_front()[1]
-	var result: Variant = _result
 	_result = null
 	after.call(result)
 	_next_job()

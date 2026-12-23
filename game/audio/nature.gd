@@ -156,6 +156,26 @@ func _look_about() -> void:
 		swell.want = _swell_here(what, here.swells)
 		if before <= 0.0 and swell.want > 0.0:
 			swell.path = ""  # New here, so the first should not keep you waiting.
+	_let_go()
+
+
+## What was read for a place we have left before it was its turn. One that is still being read is let go when it is there.
+func _let_go() -> void:
+	var needed := {}
+	for what: String in _beds:
+		if _beds[what].want > 0.0 or _beds[what].level > 0.0:
+			needed[FOLDER + _beds[what].line.file] = true
+	for what: String in _swells:
+		if _swells[what].want > 0.0:
+			needed[_swells[what].path] = true
+	for what: String in _fitting:
+		needed[_calls[what].path] = true
+	for voice: Dictionary in _voices:
+		if voice.what != "":
+			needed[voice.path] = true
+	for path: String in _streams.keys():
+		if not needed.has(path) and _stream(path) != null:
+			_streams.erase(path)
 
 
 ## An empty list is no wish at all.
