@@ -48,7 +48,8 @@ func _look(at: Node3D, up: float, seconds: float) -> void:
 ## One of the living things nearby.
 func _choose() -> void:
 	var some := []
-	for p: SmallCrabs.Pal in (game.crabs.ashore if game.shore else game.crabs.at_home).pals:
+	var crabs: SmallCrabs = game.crabs.ashore if game.shore else game.crabs.at_home
+	for p: SmallCrabs.Pal in crabs.pals if crabs else ([] as Array[SmallCrabs.Pal]):  # None while a home is being built.
 		some.append([p.node, 0.2])
 	for a: Node3D in (game.shore.animals if game.shore else game.home.animals).values():
 		some.append([a, 0.2])
