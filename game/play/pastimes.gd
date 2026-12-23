@@ -3,7 +3,7 @@ extends Node
 ## Keeps the small quiet things to do in play/pastimes/ together: passes touches on to them, holds the view and the
 ## words while one is being done, and has the one button that ends it.
 
-const ALL := ["passing", "cup", "mending", "stars", "stones", "sand", "knitting", "hearth"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
+const ALL := ["passing", "cup", "mending", "stars", "stones", "string", "shell", "plug", "sand", "knitting", "hearth", "chamber"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
 const LEAVE := 54.0  ## Size of the button.
 const CREAM := Color("fff4dc")
 const NONE := -99
@@ -155,7 +155,7 @@ func takes(event: InputEvent) -> bool:
 		if ends and _has_button(event.position):
 			_press = 1.0
 			game.sound.play("tap")
-			leave()
+			now.back()
 		return true
 	now.touched(event)
 	return true
@@ -191,6 +191,10 @@ func tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> bool:
 	if game.together.party:  # With friends about, a touch on the ground is for walking there with them.
 		return false
 	return all.any(func(p: Pastime) -> bool: return p.tap_home(at, origin, ray))
+
+
+func gap_ashore(at: Vector2) -> float:
+	return INF if game.together.party else all.reduce(func(least: float, p: Pastime) -> float: return minf(least, p.gap_ashore(at)), INF)
 
 
 func tap_ashore(at: Vector2, origin: Vector3, ray: Vector3) -> bool:

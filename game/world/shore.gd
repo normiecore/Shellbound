@@ -166,6 +166,8 @@ var _lying: Node3D  ## Holds them, so that they are drawn as one.
 var pickup_nodes: Array[Node3D] = []
 var berg: Iceberg  ## Run aground at the left end, while it is here.
 var _look: Look
+## Where something large of play/pastimes/ stands. Taken from the start, so that nothing is put down there first.
+const STANDING := {"long_sand": [Vector2i(7, 14)], "grass_shoulder": [Vector2i(4, 10)]}
 var _blocked := {}
 var _cut_off := {}  ## Ground with no way to it on foot, such as a ledge behind trees.
 var _lamp_glow: MeshInstance3D
@@ -301,6 +303,8 @@ func build(look: Look, id: String) -> void:
 	_origin = ORIGIN.get(id, Vector2i.ZERO)
 	if not OUTER.has(id):  # Further in, it is a child of its landing.
 		transform = Island.landing(id)
+	for tile: Vector2i in STANDING.get(id, []):
+		block(tile)
 	var m := MeshKit.new(hash(id) % 1000)
 	add_child(Ground.draw(id, look))
 	_tall = MeshKit.new(hash(id) % 1000 + 1)

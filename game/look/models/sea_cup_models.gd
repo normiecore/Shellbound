@@ -356,6 +356,31 @@ static func _piece(m: MeshKit, id: String) -> void:
 			_home_crab(m)
 		"home_legs":
 			_home_legs(m)
+		"turtle":
+			_turtle(m)
+		"turtle_oar":  # A front flipper, reaching along +x from where it joins.
+			m.surf(12, 12, func(u: float, v: float) -> Vector3:
+				var a := u * TAU
+				var w := lerpf(0.085, 0.020, v * v) * sqrt(maxf(0.0, 1.0 - pow(v, 7.0)))
+				return Vector3(v * 0.50, 0.03 * sin(a) * (1.0 - 0.7 * v), 0.10 * sin(v * 2.2) - 0.20 * v * v + cos(a) * w),
+				func(u: float, v: float, _p: Vector3) -> Color: return Color("4d6f64").lerp(Color("eadfba"), smoothstep(0.62, 0.9, absf(cos(u * TAU)))).lerp(Color("36524c"), 0.4 * smoothstep(0.3, 0.7, 0.5 + 0.5 * sin(v * 26.0) * sin(u * TAU * 2.0))), true)
+		"dragon":
+			_dragon(m)
+		"nautilus":
+			_nautilus(m)
+		"nautilus_arms":
+			for i in 14:
+				var a := i * TAU / 14.0
+				var o := Vector3(cos(a) * 0.12, sin(a) * 0.10, 0)
+				var long := 0.24 + 0.07 * (i % 3)
+				m.tube([o * 0.8, o * 1.25 + Vector3(0, -0.02, long * 0.5), o * 1.05 + Vector3(0, -0.05, long)], [0.030, 0.026, 0.010], Color("f3b795").lerp(Color("d97a5c"), 0.4 * (i % 2)), 6, 8)
+		"nautilus_lamp":
+			m.glow = 0.95
+			m.ball(Vector3.ZERO, 0.050, Color("ffd16b"), 10, 8)
+		"village":
+			_village(m)
+		"village_light0", "village_light1", "village_light2", "village_light3", "village_light4":
+			_village_light(m, int(id.right(1)))
 
 
 static func _paper_boat(m: MeshKit) -> void:
@@ -498,7 +523,158 @@ static func _home_legs(m: MeshKit) -> void:
 					func(_u: float, v: float, _p: Vector3) -> Color: return Color("a8443a").lerp(Color("e8855c"), smoothstep(0.1, 0.8, v)), 8, 11)
 
 
-const PIECES := ["shrimp", "fish", "fish_tail", "jelly", "jelly_arms", "pea_shell", "pea_crab", "boat", "boat_light", "ship", "cloud", "whale", "whale_tail", "spout", "seahorse", "weed",
+static func _turtle(m: MeshKit) -> void:
+	m.surf(26, 14, func(u: float, v: float) -> Vector3:  # Its back: seven plates and a pale rim.
+		var a := u * TAU
+		var k := v * PI * 0.5
+		var r := sin(k)
+		var ridge := 0.018 * (1.0 - smoothstep(0.0, 0.12, absf(fposmod(u * 6.0, 1.0) - 0.5) - 0.38)) * smoothstep(0.35, 0.5, v) * smoothstep(0.95, 0.8, v)
+		var z := sin(a) * r
+		return Vector3(cos(a) * r * 0.33 * (1.0 - 0.18 * maxf(0.0, -z)), cos(k) * 0.20 - ridge, z * (0.40 + 0.06 * maxf(0.0, -z))),
+		func(u: float, v: float, _p: Vector3) -> Color:
+			var seam := maxf(smoothstep(0.42, 0.47, absf(fposmod(u * 6.0, 1.0) - 0.5)) * float(v > 0.40), smoothstep(0.045, 0.02, absf(v - 0.40)))
+			var c := Color("7a5a35").lerp(Color("b98a45"), 0.5 + 0.5 * sin(u * TAU * 12.0 + v * 9.0) * 0.8)
+			return c.lerp(Color("e9d9a4"), seam).lerp(Color("eadfba"), smoothstep(0.88, 0.93, v)), true)
+	m.ball(Vector3(0, -0.01, 0.0), Vector3(0.30, 0.09, 0.37), Color("eadfba"), 14, 8)
+	m.ball(Vector3(0, 0.04, 0.47), Vector3(0.115, 0.105, 0.145), func(_u: float, _v: float, p: Vector3) -> Color: return Color("eadfba").lerp(Color("4d6f64"), smoothstep(0.0, 0.05, p.y)), 13, 9)
+	m.tube([Vector3(0, 0.02, 0.30), Vector3(0, 0.03, 0.42)], [0.085, 0.085], Color("6d8c78"), 9, 2)
+	for s: float in [-1.0, 1.0]:
+		_eye(m, Vector3(s * 0.092, 0.070, 0.515), 0.040)
+		m.tube([Vector3(s * 0.18, -0.03, -0.30), Vector3(s * 0.30, -0.04, -0.42), Vector3(s * 0.33, -0.05, -0.52)], [0.060, 0.062, 0.020], Color("4d6f64"), 8, 6)
+	m.tube([Vector3(0, -0.02, -0.38), Vector3(0, -0.03, -0.50)], [0.035, 0.008], Color("4d6f64"), 6, 3)
+
+
+## A leaf of the dragon's, on a stalk, from `at` along `way`.
+static func _frond(m: MeshKit, at: Vector3, way: Vector3, long: float, turned: float) -> void:
+	var side := way.cross(Vector3(cos(turned), 0.2, sin(turned))).normalized()
+	var end := at + way * long
+	m.tube([at, at.lerp(end, 0.5) + Vector3(0, 0.02, 0), end], [0.020, 0.015, 0.010], Color("a8772f"), 5, 4, func(_u: float, v: float) -> float: return v * 0.35)
+	for each: Array in [[0.45, 1.0, 0.50], [0.62, -1.0, 0.55], [1.0, 0.0, 0.70]]:
+		var from := at.lerp(end, each[0])
+		var out := (way + side * float(each[1]) * 0.9).normalized()
+		var flat := out.cross(side if each[1] == 0.0 else way).normalized()
+		var over := out.cross(flat).normalized()
+		var size: float = long * each[2]
+		m.surf(5, 7, func(u: float, v: float) -> Vector3:
+			var x := (u - 0.5) * 2.0
+			return from + out * v * size + over * x * size * 0.27 * sin(minf(v * 1.15, 1.0) * PI * 0.86 + 0.15) + flat * (0.03 * sin(v * 4.0) - 0.03 * x * x),
+			func(u: float, v: float, _p: Vector3) -> Color: return Color("6f8f3a").lerp(Color("d9b94c"), v).lerp(Color("f1e19a"), smoothstep(0.14, 0.04, absf(u - 0.5)) * 0.6), false, false, func(_u: float, v: float) -> float: return 0.35 + v * 0.5)
+
+
+static func _dragon(m: MeshKit) -> void:
+	var skin := func(_u: float, v: float, p: Vector3) -> Color:
+		return Color("d99a3c").lerp(Color("8f5f8a"), smoothstep(0.70, 0.90, 0.5 + 0.5 * sin(v * 70.0)) * 0.75).lerp(Color("f8e2a6"), smoothstep(0.02, -0.08, p.y + 0.02) * 0.6)
+	m.tube([Vector3(0, 0.10, 0.44), Vector3(0, 0.12, 0.34), Vector3(0, 0.02, 0.22), Vector3(0, -0.02, 0.05), Vector3(0, 0.02, -0.14), Vector3(0, 0.0, -0.34), Vector3(0, -0.08, -0.54), Vector3(0, -0.20, -0.68)],
+			[0.050, 0.062, 0.070, 0.115, 0.095, 0.050, 0.034, 0.012], skin, 12, 40)
+	m.ball(Vector3(0, 0.125, 0.45), Vector3(0.068, 0.070, 0.095), Color("d99a3c"), 12, 8)
+	m.tube([Vector3(0, 0.115, 0.50), Vector3(0, 0.095, 0.66), Vector3(0, 0.10, 0.78)], [0.040, 0.026, 0.036], Color("e3ab52"), 8, 7)
+	for s: float in [-1.0, 1.0]:
+		_eye(m, Vector3(s * 0.058, 0.150, 0.480), 0.032)
+		_frond(m, Vector3(s * 0.05, -0.05, 0.16), Vector3(s * 0.75, -0.55, 0.10).normalized(), 0.20, 0.4)
+		_frond(m, Vector3(s * 0.06, 0.06, -0.10), Vector3(s * 0.80, 0.45, -0.25).normalized(), 0.21, 1.4)
+	_frond(m, Vector3(0, 0.18, 0.42), Vector3(0, 0.85, -0.35).normalized(), 0.17, 0.2)
+	_frond(m, Vector3(0, 0.08, 0.06), Vector3(0, 0.95, -0.20).normalized(), 0.23, 0.9)
+	_frond(m, Vector3(0, 0.04, -0.30), Vector3(0, 0.80, -0.55).normalized(), 0.20, 0.3)
+	_frond(m, Vector3(0, -0.10, 0.02), Vector3(0, -0.95, -0.15).normalized(), 0.16, 0.8)
+	_frond(m, Vector3(0, -0.04, -0.42), Vector3(0, -0.75, -0.50).normalized(), 0.18, 1.1)
+	_frond(m, Vector3(0, -0.18, -0.66), Vector3(0, -0.35, -0.85).normalized(), 0.16, 0.1)
+
+
+## Round and round in one plane, seen from the side, growing by the same part each turn. t is 0 inside and 1 at its mouth.
+static func _whorl(t: float) -> Array:
+	var a := (t - 1.0) * TAU * 1.62 - PI * 0.5 + 0.12
+	var r := 0.40 * pow(0.30, (1.0 - t) * 1.62)
+	return [Vector3(0, sin(a) * r * 0.62, cos(a) * r * 0.62), r * 0.44, Vector3(0, sin(a), cos(a))]
+
+
+static func lamp_of_nautilus(i: int) -> Vector3:
+	var at := _whorl(0.80 - i * 0.075)
+	return at[0] + at[2] * at[1] * 1.04
+
+
+static func _nautilus(m: MeshKit) -> void:
+	m.surf(20, 64, func(u: float, v: float) -> Vector3:
+		var at := _whorl(v)
+		var a := u * TAU
+		return at[0] + at[2] * cos(a) * at[1] + Vector3(sin(a) * at[1] * 0.98, 0, 0),
+		func(u: float, v: float, _p: Vector3) -> Color:
+			var stripe := smoothstep(-0.1, 0.15, sin(v * 62.0 + sin(u * TAU) * 0.7)) * smoothstep(1.0, 0.93, v) * smoothstep(-0.75, 0.0, cos(u * TAU))
+			return Color("fbefd8").lerp(Color("b4513f"), stripe), true)
+	var mouth := _whorl(1.0)
+	m.ball(mouth[0] + Vector3(0, -0.015, 0.03), Vector3(mouth[1] * 0.93, mouth[1] * 0.80, 0.10), Color("f3b795"), 14, 9)
+	m.surf(16, 6, func(u: float, v: float) -> Vector3:  # The leathery hood it can shut.
+		var a := lerpf(0.05, 0.95, u) * PI
+		return mouth[0] + Vector3(cos(a) * 0.17, sin(a) * 0.15 + 0.02, 0.02 + v * 0.13),
+		func(u: float, _v: float, _p: Vector3) -> Color: return Color("c96f4a").lerp(CREAM, smoothstep(0.6, 0.85, sin(u * 34.0)) * 0.7), false, false)
+	for s: float in [-1.0, 1.0]:
+		m.ball(mouth[0] + Vector3(s * 0.155, -0.01, 0.075), Vector3(0.045, 0.060, 0.060), CREAM, 10, 8)
+		_eye(m, mouth[0] + Vector3(s * 0.188, -0.005, 0.090), 0.032)
+
+
+## Where each house stands, how wide, high and deep it is, which way it is turned, and the colour of its roof.
+const STREET := [[Vector3(-0.50, 0, -0.02), Vector3(0.30, 0.26, 0.26), 0.35, "b4513f"], [Vector3(0.00, 0, -0.42), Vector3(0.32, 0.30, 0.26), 0.0, "4f8d8c"],
+	[Vector3(0.50, 0, -0.10), Vector3(0.28, 0.24, 0.28), -0.4, "d9964a"], [Vector3(-0.30, 0, 0.42), Vector3(0.26, 0.20, 0.24), 0.6, "7f6fa0"], [Vector3(0.38, 0, 0.42), Vector3(0.18, 0.54, 0.18), -0.25, "b4513f"]]
+
+
+static func _village(m: MeshKit) -> void:
+	m.surf(36, 9, func(u: float, v: float) -> Vector3:
+		var a := u * TAU
+		var r := v * 1.10 * (1.0 + 0.03 * sin(a * 5.0))
+		return Vector3(cos(a) * r, 0.02 - 0.12 * v * v + 0.012 * sin(a * 4.0 + v * 9.0), sin(a) * r),
+		func(u: float, v: float, p: Vector3) -> Color: return Color("8f9d8a").lerp(Color("d8cba6"), smoothstep(0.17, 0.10, absf(p.x - 0.12 * sin(p.z * 5.0)))).lerp(Color("5f8a78"), smoothstep(0.55, 0.8, v) * 0.6 + 0.12 * sin(u * 40.0)).lerp(Color("12305a"), smoothstep(0.80, 1.0, v)), true)
+	for i in STREET.size():
+		var at: Vector3 = STREET[i][0]
+		var size: Vector3 = STREET[i][1]
+		var turned := Basis(Vector3.UP, STREET[i][2])
+		m.box(at + Vector3(0, size.y * 0.5, 0), size, m.vary(Color("efe3c8"), 0.04), Vector3(0, STREET[i][2], 0), 0.006)
+		var tall := size.y
+		var peak := tall + (0.26 if i == 4 else 0.17)
+		var h := Vector3(size.x * 0.62, 0, size.z * 0.62)
+		var roof := Color(STREET[i][3])
+		var middle := at + Vector3(0, tall, 0)
+		var ridge := 0.0 if i == 4 else size.x * 0.48
+		var c := [Vector3(-h.x, tall - 0.02, h.z), Vector3(h.x, tall - 0.02, h.z), Vector3(h.x, tall - 0.02, -h.z), Vector3(-h.x, tall - 0.02, -h.z)].map(func(p: Vector3) -> Vector3: return at + turned * p)
+		var a := at + turned * Vector3(-ridge, peak, 0)
+		var b := at + turned * Vector3(ridge, peak, 0)
+		m.quad(c[0], c[1], b, a, roof, middle)
+		m.quad(c[2], c[3], a, b, roof.darkened(0.12), middle)
+		m.quad(c[1], c[2], b, b, roof.lightened(0.08), middle)
+		m.quad(c[3], c[0], a, a, roof.lightened(0.04), middle)
+		m.quad(c[0], c[3], c[2], c[1], roof.darkened(0.3), middle + Vector3(0, 0.2, 0))
+		if i < 4:
+			m.box(at + turned * Vector3(size.x * 0.28, peak - 0.03, 0), Vector3(0.05, 0.14, 0.05), Color("a9785a"), Vector3(0, STREET[i][2], 0), 0.0)
+		m.box(at + turned * Vector3(-size.x * 0.22 if i < 4 else 0.0, 0.065, size.z * 0.5 + 0.004), Vector3(0.075, 0.13, 0.02), Color("5a86a8"), Vector3(0, STREET[i][2], 0), 0.0)
+		for each: Vector3 in _panes(i):  # Dark, until somebody is in.
+			m.box(at + turned * each, Vector3(0.075, 0.075, 0.016), Color("2f4a5e"), Vector3(0, STREET[i][2], 0), 0.0)
+	for each: Array in [[Vector3(-0.72, 0, 0.36), 0.34], [Vector3(0.74, 0, 0.18), 0.40], [Vector3(-0.24, 0, -0.66), 0.36], [Vector3(0.40, 0, -0.62), 0.30], [Vector3(-0.78, 0, -0.34), 0.28]]:
+		for k in 3:  # Weed, where there would be trees.
+			var o := Vector3(cos(k * 2.1), 0, sin(k * 2.1)) * 0.05
+			m.tube([each[0] + o - Vector3(0, 0.12, 0), each[0] + o * 1.6 + Vector3(0.02, each[1] * 0.5, 0), each[0] + o * 1.2 + Vector3(-0.03, each[1] * (1.0 - 0.15 * k), 0)], [0.036, 0.040, 0.010], Color("4f8a52").lerp(Color("a8bf55"), 0.25 * k), 6, 7, func(_u: float, v: float) -> float: return v * v * 0.4)
+
+
+## The windows of one of the houses, on its front.
+static func _panes(i: int) -> Array:
+	var size: Vector3 = STREET[i][1]
+	if i == 4:
+		return [Vector3(0, 0.24, size.z * 0.5 + 0.004), Vector3(0, 0.42, size.z * 0.5 + 0.004)]
+	return [Vector3(size.x * 0.22, size.y * 0.55, size.z * 0.5 + 0.004)] + ([Vector3(-size.x * 0.22, size.y * 0.80, size.z * 0.5 + 0.004)] if size.y > 0.25 else [])
+
+
+static func _village_light(m: MeshKit, i: int) -> void:
+	var turned := Basis(Vector3.UP, STREET[i][2])
+	m.glow = 0.95
+	for each: Vector3 in _panes(i):
+		m.box(STREET[i][0] + turned * (each + Vector3(0, 0, 0.012)), Vector3(0.098, 0.098, 0.03), Color("ffc65a"), Vector3(0, STREET[i][2], 0), 0.0)
+	# And what falls out of the door onto the street.
+	m.glow = 0.45
+	var size: Vector3 = STREET[i][1]
+	m.surf(12, 3, func(u: float, v: float) -> Vector3:
+		var p: Vector3 = STREET[i][0] + turned * Vector3(-size.x * 0.22 * float(i < 4) + cos(u * TAU) * v * 0.075, 0, size.z * 0.5 + 0.10 + sin(u * TAU) * v * 0.085)
+		return Vector3(p.x, 0.045 - 0.10 * Vector2(p.x, p.z).length_squared(), p.z), Color("e8a550"), true)
+
+
+const PIECES := ["turtle", "turtle_oar", "dragon", "nautilus", "nautilus_arms", "nautilus_lamp", "village", "village_light0", "village_light1", "village_light2", "village_light3", "village_light4",
+	"shrimp", "fish", "fish_tail", "jelly", "jelly_arms", "pea_shell", "pea_crab", "boat", "boat_light", "ship", "cloud", "whale", "whale_tail", "spout", "seahorse", "weed",
 	"octopus", "silver", "home_crab", "home_legs"]
 
 

@@ -5,6 +5,8 @@ extends Node
 const DRINKING := 14.0  ## Seconds small animals stay round a bowl that has just been splashed in.
 
 var game: Node
+var _rung := -99.0
+var _answers := 0
 
 
 func _init(main: Node) -> void:
@@ -36,6 +38,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		"hut", "cottage": game.stories.go_in(thing)
 		"shell_chime": game.stories.chime(thing)
 		"perch_post": game.stories.whistle(thing)
+		"deep_bell": _bell(thing)
 		"keepsake_shelf": _shelf(thing)
 		Cups.DRESSER: game.cups.open_page()
 		Bond.SHELL: game.bond.take(thing)
@@ -61,6 +64,27 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 func _lantern(lantern: Dictionary) -> void:
 	game.sound.effect("tap", 1.3 if game.sim.switch(lantern) else 0.9, 1.0)
 	game.home.refresh()
+
+
+## The crab knows this one. It answers, not always at once, and everybody small looks up.
+func _bell(bell: Dictionary) -> void:
+	game.sound.effect("bell", 0.55, 0.9)
+	game.sound.effect("note", 0.375, 0.4)
+	game.home.pop(int(bell.uid), 0.07, false)
+	game.buzz(0.3)
+	var here: int = game.homes
+	if game.time() - _rung < 9.0:
+		return
+	_rung = game.time()
+	await get_tree().create_timer(1.6).timeout
+	if here != game.homes or game.mode != game.Mode.HOME:
+		return
+	game.crab.happy = 3.0
+	game.sound.effect("crab", 0.5, 0.9)
+	game.sound.effect("pad", 0.375, 0.6)
+	var lines: Array = game.words.chamber.home
+	game.hud.say((lines[_answers % lines.size()] as String) % game.sentence_name(), 4.5)
+	_answers += 1
 
 
 ## An empty pot wants a seed. One with a plant in it is touched as a plant, so it never gets here.

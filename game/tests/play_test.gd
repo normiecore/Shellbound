@@ -255,9 +255,10 @@ func go_home() -> void:
 		_done.sea = true
 	await meet_on_the_way()  # One of the touches so far may have landed on a rocking shell, and whoever is in it waits for an answer.
 	await end_talk("what somebody standing by had to say")
-	if main.mode == main.Mode.PASTIME:  # Or it began a drawing in the wet sand.
+	if main.mode == main.Mode.PASTIME:  # Or it began a drawing in the wet sand, or went to the big shell.
 		main.pastimes.leave()
 		await until(func() -> bool: return main.mode == main.Mode.SHORE, "the drawing is left")
+		await wait(1.0)  # The view goes back first.
 	for turned in 10:
 		for y in range(140, 720, 40):
 			for x in range(20, 380, 40):
@@ -292,6 +293,8 @@ func touches_crab(at: Vector2) -> bool:
 		for id: String in area.animals:
 			if on_screen(area.animal_middle(id)).distance_to(at) < 90.0:
 				return false
+	if main.shore.place == "long_sand" and main.pastimes.named("shell").gap_to(at) <= 1.0:  # The big shell stands in front of it there.
+		return false
 	if main.shore.place == "river_mouth" and main.ashore.hook_gap(at) < 60.0:
 		return false
 	var o: Vector3 = main.view.project_ray_origin(at)

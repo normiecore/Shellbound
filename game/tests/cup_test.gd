@@ -10,6 +10,8 @@ func play() -> void:
 		await rules()
 	if wants("tour") and pictures != "":
 		await tour()
+	if wants("bite") and pictures != "":
+		await a_bite()
 	if wants("film") and pictures != "":
 		await by_thumb()
 	if wants("lives") and pictures != "":
@@ -25,35 +27,77 @@ func rules() -> void:
 	choosing()
 	await not_yet()
 	await by_hand()
+	await bites()
 	await everyone()
 	await left_alone()
 	await halfway()
 	await out_of_the_way()
 
 
-## Nobody comes again until the others of that place and hour have been.
+## Being quick makes the unusual ones likelier and nothing else: each of them can come to anybody.
 func choosing() -> void:
 	for place: String in ["long_sand", "sea"]:
 		for hour: String in ["dawn", "day", "dusk", "night"]:
-			var seen := []
-			var drawn := []
-			for i in 200:
-				var id := CupScenes.choose(place, hour, seen)
-				seen.append(id)
-				drawn.append(id)
 			var kinds := {}
-			for id: String in drawn:
-				kinds[id] = true
-			check(kinds.size() >= 5, "%s at %s has enough to find: %s" % [place, hour, kinds.keys()])
-			for i in range(1, drawn.size()):
-				check(drawn[i] != drawn[i - 1], "%s came twice running at %s" % [drawn[i], hour])
-			var common := drawn.filter(func(id: String) -> bool: return id != CupScenes.RARE)
-			var turn := kinds.size() - int(kinds.has(CupScenes.RARE))
-			for i in range(0, common.size() - turn, turn):
-				var one := {}
-				for id: String in common.slice(i, i + turn):
-					one[id] = true
-				check(one.size() == turn, "everybody has a turn at %s, %s" % [place, hour])
+			var unusual := [0, 0]
+			for quick: bool in [false, true]:
+				var seen := []
+				var plain := 0
+				for i in 600:
+					var id := CupScenes.choose(place, hour, seen, quick)
+					check(CupScenes.ALL[id][1] in ["both", "open" if place == "sea" else "shelter"] and hour in CupScenes.ALL[id][2], "%s belongs there" % id)
+					check(seen.is_empty() or seen[-1] != id, "%s came twice running at %s" % [id, hour])
+					check(i > 0 or CupScenes.kind(id) == 1, "the first is something special: %s" % id)
+					plain = plain + 1 if CupScenes.kind(id) == 0 else 0
+					check(plain <= CupScenes.DRY, "never too many everyday ones on end")
+					seen.append(id)
+					kinds[[id, quick]] = true
+					unusual[int(quick)] += int(CupScenes.kind(id) > 0)
+			var slowly := kinds.keys().filter(func(k: Array) -> bool: return not k[1])
+			check(slowly.size() >= 6, "%s at %s has enough to find: %s" % [place, hour, slowly])
+			for of in 3:
+				for id: String in CupScenes.about(place, hour, of):
+					check(kinds.has([id, false]), "%s comes to those who take their time, too" % id)
+			check(unusual[1] > unusual[0] * 1.8, "quick is better: %s" % [unusual])
+
+
+## Somebody comes to a cup in the water, again and again. A quick touch counts, and so does a late one.
+func bites() -> void:
+	light("day")
+	cup.kept().at = "water"
+	cup.kept().scene = ""
+	cup.kept().erase("nudged")
+	cup.begin()
+	cup.start()
+	await until(func() -> bool: return cup._bite.stage == Bite.NUDGING, "somebody comes", 20.0)
+	await until(func() -> bool: return main.hud.toast_text() == cup.NUDGED, "and Nipper says what that is, once", 10.0)
+	await until(func() -> bool: return cup._bite.stage == Bite.PULLING, "and pulls", 20.0)
+	var high: float = cup._cup.global_position.y
+	await wait(0.4)
+	check(cup._cup.global_position.y < high - 0.04, "the cup is drawn down: %.2f to %.2f" % [high, cup._cup.global_position.y])
+	check(cup._bite.in_time() and cup.inside == "", "there is time to touch it")
+	await until(func() -> bool: return cup._bite.stage == Bite.AWAY, "it is over after a while", 10.0)
+	check(cup.low == 1.0 and not cup._bite.in_time(), "and nothing is lost")
+	await until(func() -> bool: return cup._bite.stage == Bite.PULLING, "it comes back", 40.0)
+	await tap_at(Vector2(200, 400))
+	check(cup._quick and cup.goal == 0.0, "a quick touch counts")
+	await tap_at(Vector2(210, 400))
+	check(cup.goal == 0.0, "and another one does not undo it")
+	await until(func() -> bool: return cup.stage == cup.OPEN, "somebody is in it")
+	check(not cup._quick, "that was used up")
+	cup.tip()
+	await until(func() -> bool: return cup.stage == cup.ROD, "it hangs again")
+	cup._send(true)
+	await until(func() -> bool: return cup.low == 1.0, "it is down again")
+	# Whoever sat watching for more than a minute, and then touches it as it pulls, was not away.
+	cup._idle = 90.0
+	await until(func() -> bool: return cup._bite.stage == Bite.PULLING, "it pulls", 40.0)
+	await tap_at(Vector2(200, 400))
+	check(cup._quick and cup.goal == 0.0, "waiting patiently counts as being there")
+	cup.leave()
+	cup.kept().at = "rod"
+	cup.kept().scene = ""
+	cup.begin()
 
 
 ## Not on the first visit, and an old home without a word about it opens as usual.
@@ -267,6 +311,30 @@ func tour() -> void:
 	await wait(1.4)
 	await picture("tipping")
 	await until(func() -> bool: return cup.stage == cup.ROD, "it hangs empty again")
+
+
+## From the first nudge to the pull and up, as a film and in pictures.
+func a_bite() -> void:
+	light(OS.get_environment("LIGHT") if OS.has_environment("LIGHT") else "day")
+	cup.kept().at = "water"
+	cup.kept().scene = ""
+	cup.begin()
+	cup.start()
+	await quickly(func() -> bool: return main.walker.is_seated(), "sitting down")
+	cup._bite.begin(5.0)
+	show_thumb()
+	await wait(4.0)
+	film("bite")
+	await until(func() -> bool: return cup._bite.stage == Bite.NUDGING, "nudges", 20.0)
+	await until(func() -> bool: return cup._bite.stage == Bite.PULLING, "pulls", 20.0)
+	await wait(0.45)
+	await tap_at(Vector2(200, 400))
+	await until(func() -> bool: return cup.inside != "", "full")
+	cup.inside = OS.get_environment("WHICH") if OS.has_environment("WHICH") else "turtle"
+	await until(func() -> bool: return cup.stage == cup.OPEN, "standing there")
+	await wait(3.0)
+	cut()
+	await wait(0.1)
 
 
 ## One picture of each with nobody touching it, and one with a finger in it.
