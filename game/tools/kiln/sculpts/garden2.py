@@ -129,7 +129,7 @@ def _banana(young):
     parts.append(tube([(0, .02, 0), (.0, .14 * k, 0), (.012 * k, .55 * k, 0), top], np.array([.135, .118, .092, .060]) * (k + .04), lambda u, v, p: mix("8a8a4e", "b2c86a", step(0, .9, v)) * (1 - .13 * (np.sin(u * 2 * np.pi * 2 + v * 9) > .35))[:, None], "smooth", sides=9, rings=8, close=False, bumps=lambda u, v: .007 * k * np.sin(u * 2 * np.pi * 2 + v * 9)))
     parts.append(_leaf(top - UP * .05, 2.2, .52 * k, .030 * k, 1.45, .25, "7fae4a", "e2f09a", "lance", fold=.9, across=2, along=3, sway=.03, stuff="smooth"))
     for i in range(5 if young else 8):
-        a = i * (2 * np.pi / 5 if young else GOLD) + .3; f = i / 8; long = (.78 - .10 * f) * k
+        a = i * (2 * np.pi / 5 if young else GOLD) + .3; f = i / 8; long = ((.78 if young else .67) - .08 * f) * k
         parts.append(_leaf(top - UP * (.02 + .03 * f), a, long, (.158 - .02 * f) * k, 1.22 - .50 * f, 1.95 - .25 * f, mix("4f9e40", "66ae48", 1 - f) * c(), "dcef92", "paddle", fold=.40, roll=.22, along=8, sway=.045, nip=.20 if i % 3 else .06, rib=.5, start=.02))
     return parts
 
