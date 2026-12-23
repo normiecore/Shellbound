@@ -1,0 +1,1153 @@
+{
+ "bag": {
+  "gifts": {
+   "pigface": 88,
+   "sea_spinach": 58,
+   "taro": 11
+  },
+  "keepsakes": [
+   "s_teapot"
+  ],
+  "material_sources": {
+   "driftwood": "long_sand",
+   "fibre": "long_sand",
+   "stone": "long_sand"
+  },
+  "materials": {
+   "driftwood": 8,
+   "fibre": 6,
+   "stone": 1
+  },
+  "seed_sources": {
+   "moonflower": "river_mouth",
+   "pigface": "long_sand",
+   "sea_spinach": "long_sand",
+   "taro": "river_mouth"
+  },
+  "seeds": {
+   "moonflower": 3,
+   "pigface": 5,
+   "sea_spinach": 4,
+   "taro": 4
+  },
+  "stored_items": [
+   {
+    "fresh": true,
+    "from_place": "long_sand",
+    "id": "hammock",
+    "skin": null
+   }
+  ]
+ },
+ "choices": {
+  "c_lamp": "lit"
+ },
+ "content_version": 1,
+ "crab": {
+  "arrived_utc": "2026-12-19T14:03:25Z",
+  "asked_to_stay_until_utc": null,
+  "favourite_area": "headland",
+  "gifts": 15,
+  "last_visit_utc": {
+   "long_sand": "2026-12-19T14:03:25Z",
+   "river_mouth": "2026-12-19T14:00:25Z",
+   "washing_cove": "2026-12-18T18:14:44Z"
+  },
+  "leaves_utc": "2026-12-21T01:30:38Z",
+  "name": "Pebble",
+  "next_place": "washing_cove",
+  "nudged_this_stop": false,
+  "nudges": {},
+  "place": "long_sand",
+  "rest_until_utc": "2026-12-19T14:23:25Z",
+  "scratches": 5,
+  "seed": 91205,
+  "state": "walking",
+  "stay_asked_this_stop": false,
+  "walk_started_utc": "2026-12-21T01:30:38Z",
+  "walks": 10,
+  "whims": {
+   "river_mouth": 1.8975613117218,
+   "washing_cove": 1.75921714305878
+  }
+ },
+ "created_utc": "2026-12-15T04:30:00Z",
+ "creatures": {
+  "crablets": {
+   "home_uid": null,
+   "since_utc": "2026-12-16T04:35:31Z",
+   "step": "settled"
+  },
+  "hawk_moths": {
+   "home_uid": null,
+   "since_utc": "2026-12-19T13:59:24Z",
+   "step": "settled"
+  },
+  "tree_frog": {
+   "home_uid": null,
+   "since_utc": "2026-12-21T01:30:34Z",
+   "step": "settled"
+  }
+ },
+ "events": [
+  {
+   "id": "fence",
+   "t": "2026-12-15T04:31:38Z",
+   "type": "made"
+  },
+  {
+   "id": "pigface",
+   "t": "2026-12-15T04:31:55Z",
+   "type": "grown"
+  },
+  {
+   "id": "crablets",
+   "t": "2026-12-15T04:32:41Z",
+   "type": "creature_passing"
+  },
+  {
+   "id": "table",
+   "t": "2026-12-15T04:32:41Z",
+   "type": "made"
+  },
+  {
+   "id": "river_mouth",
+   "t": "2026-12-15T04:35:41Z",
+   "type": "place"
+  },
+  {
+   "id": "sea_spinach",
+   "t": "2026-12-15T09:32:38Z",
+   "type": "grown"
+  },
+  {
+   "id": "lantern",
+   "t": "2026-12-15T10:38:07Z",
+   "type": "made"
+  },
+  {
+   "id": "crablets",
+   "t": "2026-12-15T18:31:02Z",
+   "type": "creature_visiting"
+  },
+  {
+   "id": "path",
+   "t": "2026-12-15T18:31:32Z",
+   "type": "made"
+  },
+  {
+   "id": "crablets",
+   "t": "2026-12-16T04:35:31Z",
+   "type": "creature_settled"
+  },
+  {
+   "id": "terrace_2",
+   "t": "2026-12-16T04:35:31Z",
+   "type": "terrace"
+  },
+  {
+   "id": "long_sand",
+   "t": "2026-12-16T04:40:32Z",
+   "type": "place"
+  },
+  {
+   "id": "taro",
+   "t": "2026-12-16T08:21:21Z",
+   "type": "grown"
+  },
+  {
+   "id": "s_teapot",
+   "t": "2026-12-16T12:04:10Z",
+   "type": "secret"
+  },
+  {
+   "id": "flat_stone",
+   "t": "2026-12-16T12:04:35Z",
+   "type": "made"
+  },
+  {
+   "id": "washing_cove",
+   "t": "2026-12-16T12:08:38Z",
+   "type": "place"
+  },
+  {
+   "id": "moonflower",
+   "t": "2026-12-16T18:51:21Z",
+   "type": "grown"
+  },
+  {
+   "id": "bench",
+   "t": "2026-12-16T23:49:19Z",
+   "type": "made"
+  },
+  {
+   "id": "whale_over",
+   "t": "2026-12-17T07:42:22Z",
+   "type": "wonder"
+  },
+  {
+   "id": "hawk_moths",
+   "t": "2026-12-18T10:44:38Z",
+   "type": "creature_passing"
+  },
+  {
+   "id": "hawk_moths",
+   "t": "2026-12-19T01:33:45Z",
+   "type": "creature_visiting"
+  },
+  {
+   "id": "c_lamp",
+   "t": "2026-12-19T08:46:17Z",
+   "type": "choice"
+  },
+  {
+   "id": "water_bowl",
+   "t": "2026-12-19T08:47:45Z",
+   "type": "made"
+  },
+  {
+   "id": "tree_frog",
+   "t": "2026-12-19T08:47:48Z",
+   "type": "creature_passing"
+  },
+  {
+   "id": "hawk_moths",
+   "t": "2026-12-19T13:59:24Z",
+   "type": "creature_settled"
+  },
+  {
+   "id": "tree_frog",
+   "t": "2026-12-19T23:11:56Z",
+   "type": "creature_visiting"
+  },
+  {
+   "id": "lilly_pilly",
+   "t": "2026-12-20T04:30:00Z",
+   "type": "grown"
+  },
+  {
+   "id": "tree_frog",
+   "t": "2026-12-21T01:30:34Z",
+   "type": "creature_settled"
+  }
+ ],
+ "home": {
+  "items": [
+   {
+    "from_place": "long_sand",
+    "id": "tarp_shelter",
+    "memory": "here_before",
+    "placed_at": "long_sand",
+    "placed_utc": "2026-12-15T04:30:00Z",
+    "skin": null,
+    "tile": [
+     0,
+     0
+    ],
+    "turn": 0,
+    "uid": 2
+   },
+   {
+    "from_place": "long_sand",
+    "id": "washing_line",
+    "memory": "first_whale",
+    "placed_at": "long_sand",
+    "placed_utc": "2026-12-15T04:30:00Z",
+    "skin": null,
+    "tile": [
+     3,
+     0
+    ],
+    "turn": 0,
+    "uid": 3
+   },
+   {
+    "from_place": "long_sand",
+    "id": "rug",
+    "memory": "here_before",
+    "placed_at": "long_sand",
+    "placed_utc": "2026-12-15T04:30:00Z",
+    "skin": null,
+    "tile": [
+     3,
+     2
+    ],
+    "turn": 0,
+    "uid": 4
+   },
+   {
+    "from_place": "long_sand",
+    "id": "lantern",
+    "memory": "here_before",
+    "placed_at": "long_sand",
+    "placed_utc": "2026-12-15T04:30:00Z",
+    "skin": null,
+    "tile": [
+     5,
+     2
+    ],
+    "turn": 0,
+    "uid": 5
+   },
+   {
+    "from_place": "long_sand",
+    "id": "fence",
+    "memory": null,
+    "placed_at": "long_sand",
+    "placed_utc": "2026-12-15T04:31:38Z",
+    "skin": null,
+    "tile": [
+     4,
+     3
+    ],
+    "turn": 1,
+    "uid": 7
+   },
+   {
+    "from_place": "long_sand",
+    "id": "fence",
+    "memory": null,
+    "placed_at": "long_sand",
+    "placed_utc": "2026-12-15T04:31:38Z",
+    "skin": null,
+    "tile": [
+     2,
+     2
+    ],
+    "turn": 1,
+    "uid": 8
+   },
+   {
+    "from_place": "long_sand",
+    "id": "fence",
+    "memory": null,
+    "placed_at": "long_sand",
+    "placed_utc": "2026-12-15T04:32:41Z",
+    "skin": null,
+    "tile": [
+     0,
+     2
+    ],
+    "turn": 3,
+    "uid": 10
+   },
+   {
+    "from_place": "long_sand",
+    "id": "table",
+    "memory": null,
+    "placed_at": "long_sand",
+    "placed_utc": "2026-12-15T04:32:41Z",
+    "skin": null,
+    "tile": [
+     3,
+     4
+    ],
+    "turn": 2,
+    "uid": 14
+   },
+   {
+    "from_place": "river_mouth",
+    "id": "lantern",
+    "memory": null,
+    "placed_at": "river_mouth",
+    "placed_utc": "2026-12-15T10:38:07Z",
+    "skin": null,
+    "tile": [
+     0,
+     -3
+    ],
+    "turn": 2,
+    "uid": 15
+   },
+   {
+    "from_place": "river_mouth",
+    "id": "path",
+    "memory": null,
+    "placed_at": "river_mouth",
+    "placed_utc": "2026-12-15T18:31:32Z",
+    "skin": null,
+    "tile": [
+     0,
+     -3
+    ],
+    "turn": 0,
+    "uid": 19
+   },
+   {
+    "from_place": "river_mouth",
+    "id": "path",
+    "memory": null,
+    "placed_at": "river_mouth",
+    "placed_utc": "2026-12-15T18:31:32Z",
+    "skin": null,
+    "tile": [
+     5,
+     5
+    ],
+    "turn": 2,
+    "uid": 20
+   },
+   {
+    "from_place": "river_mouth",
+    "id": "path",
+    "memory": null,
+    "placed_at": "river_mouth",
+    "placed_utc": "2026-12-15T18:31:32Z",
+    "skin": null,
+    "tile": [
+     0,
+     0
+    ],
+    "turn": 2,
+    "uid": 21
+   },
+   {
+    "from_place": "long_sand",
+    "id": "flat_stone",
+    "memory": null,
+    "placed_at": "long_sand",
+    "placed_utc": "2026-12-16T12:04:35Z",
+    "skin": null,
+    "tile": [
+     0,
+     -1
+    ],
+    "turn": 1,
+    "uid": 31
+   },
+   {
+    "from_place": "long_sand",
+    "id": "table",
+    "memory": null,
+    "placed_at": "washing_cove",
+    "placed_utc": "2026-12-16T23:47:48Z",
+    "skin": null,
+    "tile": [
+     3,
+     3
+    ],
+    "turn": 1,
+    "uid": 34
+   },
+   {
+    "from_place": "washing_cove",
+    "id": "bench",
+    "memory": null,
+    "placed_at": "washing_cove",
+    "placed_utc": "2026-12-16T23:49:19Z",
+    "skin": null,
+    "tile": [
+     5,
+     -3
+    ],
+    "turn": 0,
+    "uid": 40
+   },
+   {
+    "from_place": "long_sand",
+    "id": "flat_stone",
+    "memory": null,
+    "placed_at": "long_sand",
+    "placed_utc": "2026-12-17T13:52:05Z",
+    "skin": null,
+    "tile": [
+     1,
+     5
+    ],
+    "turn": 1,
+    "uid": 50
+   },
+   {
+    "from_place": "river_mouth",
+    "id": "water_bowl",
+    "memory": null,
+    "placed_at": "river_mouth",
+    "placed_utc": "2026-12-19T08:47:45Z",
+    "skin": null,
+    "tile": [
+     2,
+     0
+    ],
+    "turn": 2,
+    "uid": 52
+   }
+  ],
+  "next_uid": 53,
+  "plants": [
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": "2026-12-20T01:59:54Z",
+    "id": "pigface",
+    "planted_utc": "2026-12-15T04:30:00Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     2,
+     3
+    ],
+    "uid": 1
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "river_mouth",
+    "gift_ready_utc": "2026-12-20T04:30:00Z",
+    "id": "lilly_pilly",
+    "memory": "here_before",
+    "planted_utc": "2026-12-15T04:30:00Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     0,
+     3
+    ],
+    "uid": 6
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": "2026-12-20T11:12:26Z",
+    "id": "sea_spinach",
+    "planted_utc": "2026-12-15T04:31:38Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     5,
+     3
+    ],
+    "uid": 9
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": "2026-12-20T01:59:54Z",
+    "id": "pigface",
+    "planted_utc": "2026-12-15T10:37:39Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     1,
+     2
+    ],
+    "uid": 12
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": "2026-12-20T11:12:26Z",
+    "id": "sea_spinach",
+    "planted_utc": "2026-12-15T10:37:39Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     3,
+     5
+    ],
+    "uid": 13
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": "2026-12-20T11:12:26Z",
+    "id": "sea_spinach",
+    "planted_utc": "2026-12-15T10:38:07Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     5,
+     1
+    ],
+    "uid": 16
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "river_mouth",
+    "gift_ready_utc": "2026-12-20T08:46:14Z",
+    "id": "moonflower",
+    "planted_utc": "2026-12-15T10:38:07Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     3,
+     1
+    ],
+    "uid": 17
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "river_mouth",
+    "gift_ready_utc": "2026-12-20T23:12:26Z",
+    "id": "taro",
+    "planted_utc": "2026-12-15T10:38:07Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     4,
+     5
+    ],
+    "uid": 18
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": "2026-12-20T11:12:26Z",
+    "id": "pigface",
+    "planted_utc": "2026-12-15T18:31:32Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     5,
+     4
+    ],
+    "uid": 22
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": "2026-12-20T11:12:26Z",
+    "id": "pigface",
+    "planted_utc": "2026-12-15T18:32:00Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     1,
+     3
+    ],
+    "uid": 23
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": "2026-12-20T11:12:26Z",
+    "id": "sea_spinach",
+    "planted_utc": "2026-12-16T04:36:01Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     0,
+     4
+    ],
+    "uid": 24
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": "2026-12-20T01:59:54Z",
+    "id": "pigface",
+    "planted_utc": "2026-12-16T04:36:01Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     5,
+     -2
+    ],
+    "uid": 25
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": "2026-12-20T11:12:26Z",
+    "id": "sea_spinach",
+    "planted_utc": "2026-12-16T04:36:29Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     4,
+     4
+    ],
+    "uid": 26
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": "2026-12-20T01:59:54Z",
+    "id": "pigface",
+    "planted_utc": "2026-12-16T04:36:29Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     2,
+     1
+    ],
+    "uid": 27
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": "2026-12-20T11:12:26Z",
+    "id": "sea_spinach",
+    "planted_utc": "2026-12-16T04:37:32Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     4,
+     -3
+    ],
+    "uid": 28
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": "2026-12-20T11:12:26Z",
+    "id": "pigface",
+    "planted_utc": "2026-12-16T12:04:07Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     6,
+     -1
+    ],
+    "uid": 29
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "river_mouth",
+    "gift_ready_utc": "2026-12-20T13:59:54Z",
+    "id": "taro",
+    "planted_utc": "2026-12-16T12:04:07Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     6,
+     -2
+    ],
+    "uid": 30
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": "2026-12-20T11:12:26Z",
+    "id": "pigface",
+    "planted_utc": "2026-12-16T12:04:35Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     1,
+     -1
+    ],
+    "uid": 32
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": "2026-12-20T11:12:26Z",
+    "id": "pigface",
+    "planted_utc": "2026-12-16T12:05:38Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     0,
+     -4
+    ],
+    "uid": 33
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": "2026-12-20T11:12:26Z",
+    "id": "sea_spinach",
+    "planted_utc": "2026-12-16T23:47:48Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     3,
+     -2
+    ],
+    "uid": 35
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "river_mouth",
+    "gift_ready_utc": "2026-12-20T13:59:54Z",
+    "id": "moonflower",
+    "planted_utc": "2026-12-16T23:47:48Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     0,
+     5
+    ],
+    "uid": 36
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": "2026-12-20T01:59:54Z",
+    "id": "pigface",
+    "planted_utc": "2026-12-16T23:47:48Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     4,
+     -1
+    ],
+    "uid": 37
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "washing_cove",
+    "gift_ready_utc": "2026-12-20T11:12:26Z",
+    "id": "sea_spinach",
+    "planted_utc": "2026-12-16T23:48:16Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     1,
+     -3
+    ],
+    "uid": 38
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": "2026-12-20T01:59:54Z",
+    "id": "pigface",
+    "planted_utc": "2026-12-16T23:48:16Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     6,
+     -4
+    ],
+    "uid": 39
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "washing_cove",
+    "gift_ready_utc": "2026-12-20T11:12:26Z",
+    "id": "sea_spinach",
+    "planted_utc": "2026-12-16T23:49:19Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     5,
+     -4
+    ],
+    "uid": 41
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": "2026-12-20T01:59:54Z",
+    "id": "pigface",
+    "planted_utc": "2026-12-16T23:49:19Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     3,
+     -1
+    ],
+    "uid": 42
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "washing_cove",
+    "gift_ready_utc": "2026-12-20T01:59:54Z",
+    "id": "sea_spinach",
+    "planted_utc": "2026-12-17T07:42:22Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     2,
+     5
+    ],
+    "uid": 43
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": "2026-12-20T11:12:26Z",
+    "id": "pigface",
+    "planted_utc": "2026-12-17T07:42:22Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     2,
+     -1
+    ],
+    "uid": 44
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": "2026-12-20T11:12:26Z",
+    "id": "pigface",
+    "planted_utc": "2026-12-17T07:42:50Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     1,
+     -4
+    ],
+    "uid": 45
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": "2026-12-20T11:12:26Z",
+    "id": "pigface",
+    "planted_utc": "2026-12-17T07:43:53Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     2,
+     -4
+    ],
+    "uid": 46
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "river_mouth",
+    "gift_ready_utc": "2026-12-20T13:59:54Z",
+    "id": "taro",
+    "planted_utc": "2026-12-17T07:43:53Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     1,
+     -2
+    ],
+    "uid": 47
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": "2026-12-20T01:59:54Z",
+    "id": "pigface",
+    "planted_utc": "2026-12-17T13:50:34Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     2,
+     -2
+    ],
+    "uid": 48
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "river_mouth",
+    "gift_ready_utc": "2026-12-20T13:59:54Z",
+    "id": "taro",
+    "planted_utc": "2026-12-17T13:51:02Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     3,
+     -4
+    ],
+    "uid": 49
+   },
+   {
+    "cared_this_stage": false,
+    "from_place": "long_sand",
+    "gift_ready_utc": "2026-12-20T11:12:26Z",
+    "id": "pigface",
+    "planted_utc": "2026-12-17T22:32:35Z",
+    "stage": 2,
+    "stage_ready_utc": null,
+    "tile": [
+     4,
+     -4
+    ],
+    "uid": 51
+   }
+  ],
+  "terraces": [
+   "terrace_1",
+   "terrace_2"
+  ]
+ },
+ "home_snapshots": [
+  {
+   "layout": [
+    [
+     "tarp_shelter",
+     0,
+     0,
+     0
+    ],
+    [
+     "washing_line",
+     3,
+     0,
+     0
+    ],
+    [
+     "rug",
+     3,
+     2,
+     0
+    ],
+    [
+     "lantern",
+     5,
+     2,
+     0
+    ],
+    [
+     "fence",
+     4,
+     3,
+     1
+    ],
+    [
+     "fence",
+     2,
+     0,
+     1
+    ],
+    [
+     "fence",
+     0,
+     2,
+     3
+    ],
+    [
+     "table",
+     5,
+     4,
+     0
+    ],
+    [
+     "pigface",
+     2,
+     3,
+     0
+    ],
+    [
+     "lilly_pilly",
+     0,
+     3,
+     0
+    ],
+    [
+     "sea_spinach",
+     5,
+     3,
+     0
+    ]
+   ],
+   "t": "2026-12-15T10:37:09Z",
+   "terraces": [
+    "terrace_1"
+   ]
+  }
+ ],
+ "last_seen_utc": "2026-12-21T01:31:28Z",
+ "people": {
+  "bartle": {
+   "talks": 1
+  }
+ },
+ "places": {
+  "long_sand": {
+   "refills_utc": "2026-12-20T19:12:29Z",
+   "spots": [
+    {
+     "kind": "driftwood",
+     "taken": true
+    },
+    {
+     "kind": "driftwood",
+     "taken": false
+    },
+    {
+     "kind": "stone",
+     "taken": true
+    },
+    {
+     "kind": "fibre",
+     "taken": true
+    },
+    {
+     "kind": "seed:sea_spinach",
+     "taken": true
+    }
+   ],
+   "visits": 7
+  },
+  "river_mouth": {
+   "refills_utc": "2026-12-20T04:46:17Z",
+   "spots": [
+    {
+     "kind": "driftwood",
+     "taken": true
+    },
+    {
+     "kind": "stone",
+     "taken": true
+    },
+    {
+     "kind": "fibre",
+     "taken": true
+    },
+    {
+     "kind": "fibre",
+     "taken": true
+    },
+    {
+     "kind": "seed:taro",
+     "taken": true
+    }
+   ],
+   "visits": 5
+  },
+  "washing_cove": {
+   "refills_utc": "2026-12-18T18:32:38Z",
+   "spots": [
+    {
+     "kind": "driftwood",
+     "taken": true
+    },
+    {
+     "kind": "driftwood",
+     "taken": true
+    },
+    {
+     "kind": "driftwood",
+     "taken": true
+    },
+    {
+     "kind": "fibre",
+     "taken": false
+    },
+    {
+     "kind": "seed:moonflower",
+     "taken": true
+    }
+   ],
+   "visits": 4
+  }
+ },
+ "player": {
+  "look": "look_01"
+ },
+ "save_id": "b7309c1d6649b74c",
+ "save_version": 1,
+ "secrets": [
+  "s_teapot"
+ ],
+ "steps_seen": [
+  "water",
+  "nipper",
+  "packed",
+  "turned",
+  "sky",
+  "shore",
+  "met_crab",
+  "made",
+  "planted",
+  "nudged",
+  "picked"
+ ],
+ "test_skip_seconds": 0.0,
+ "visit": {
+  "creature_stepped": true,
+  "number": 17,
+  "started_utc": "2026-12-20T05:43:47Z",
+  "wonder_rolled": true
+ },
+ "wonders": {
+  "whale_over": "2026-12-17T07:42:22Z"
+ }
+}

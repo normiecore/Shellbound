@@ -193,6 +193,7 @@ var _rain: MultiMeshInstance3D
 var _flies: MultiMeshInstance3D
 var _rain_left := 0.0
 var _push := 0.0
+var kinds := {}  ## What stands on a tile, for whoever touches it: a key of steps.look_at in words.json.
 var extras := {}  ## Named parts that Headland and Cove put here and change: nodes, and small numbers.
 
 
@@ -385,6 +386,7 @@ func _ground(m: MeshKit) -> void:
 
 func _block(m: MeshKit, x: int, y: int, draw: Callable, size: float) -> void:
 	_blocked[Vector2i(x, y) + _origin] = true
+	kinds[Vector2i(x, y) + _origin] = String(draw.get_method()) if draw.is_standard() else "rock"
 	var here := at(Vector2i(x, y) + _origin)
 	draw.call(m, here, size)
 	_contact.add(Transform3D(Basis.IDENTITY, here), Vector2.ONE * 0.75 * size, 0.6)
@@ -836,7 +838,7 @@ func _add_animal(id: String, node: Node3D) -> void:
 
 ## If the lamp was left dark, Bartle comes to sit on the shell some days instead.
 static func bartle_is_visiting(sim: Sim) -> bool:
-	return sim.state.choices.get("c_lamp", "") == "dark" and int(sim.state.visit.number) % 3 == 2
+	return sim.state.choices.get("c_lamp", "") == "dark" and int(sim.state.visit.number) % 3 == 2 and not sim.has_just_chosen("c_lamp")
 
 
 func lamp_position() -> Vector3:

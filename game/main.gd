@@ -40,6 +40,7 @@ var chill := Chill.new(self)
 var crabs := CrabPlay.new(self)
 var stories := Stories.new(self)
 var backup := Backup.new(self)
+var keeper := Keeper.new(self)
 var postcards := Postcards.new(self)
 var gauge := Gauge.new(self)
 var tides := Tideline.new(self)
@@ -54,6 +55,8 @@ var _sweep := 1.0
 var _time := 0.0
 var _tick_in := 0.0
 var _save_in := 0.0
+var _leaving := false  ## One home is being changed for another.
+var homes := 0  ## Goes up each time that happens, so that what was being done in the last one knows to stop.
 var _touch_from := Vector2.ZERO
 var _touch_for := 0.0  ## Seconds the finger has been down. One slow frame counts for little, or a stutter would swallow the tap.
 var _touches := {}
@@ -93,6 +96,7 @@ var _bridge_calls := []
 
 func _ready() -> void:
 	words = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
+	save_file.build = build_name()
 	content.give_words(words)
 	add_child(cover)
 	add_child(look)
@@ -100,9 +104,10 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, furniture, chill, crabs, stories, backup, postcards, gauge, tides, quiet, pastimes, together]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, furniture, chill, crabs, stories, backup, keeper, postcards, gauge, tides, quiet, pastimes, together]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
+	sound.heard.connect(_caption_call)
 	_connect_page()
 	await _build()
 	_start()
@@ -123,6 +128,7 @@ func _build() -> void:
 	add_child(_whale)
 	person.build(look)
 	person.scale = Vector3.ONE * 0.95
+	walker.eye = func() -> Vector3: return person.get_parent().to_local(view.global_position)
 	for i in 10:
 		var drop := MeshKit.new(i)
 		drop.ball(Vector3.ZERO, 0.05, Color("cdeef4"), 6, 4)
@@ -142,21 +148,25 @@ func _build() -> void:
 	await get_tree().process_frame
 
 
-func _start() -> void:
+func _start(begin_again := false) -> void:
 	var now := clock.now()
-	var saved := save_file.read()
+	var saved := {} if begin_again else save_file.read()
+	if not saved.is_empty() and not Mend.home(saved, content, now).is_empty():
+		save_file.keep_as_it_was()
+	keeper.opened(saved)
 	backup.opened(saved)
 	if saved.is_empty():
 		sim.start_new(now)
+	elif "water" not in saved.steps_seen:
+		sim.sleep_on(saved, now)
 	else:
 		sim.by_night = GameClock.light_at(clock.local_hour()) == "night"
 		var changed := _changed_since(saved, func() -> void: sim.resume(saved, now))
 		_build_home()
 		_start_close(changed)
-	if saved.is_empty():
+	if not sim.seen("water"):
 		_build_home()
 	hud.labels_on = option("labels", false)
-	sound.heard.connect(_caption_call)
 	sound.on = option("sound", true)
 	sound.music_on = option("music", true)
 	ideas_on = option("ideas", true)
@@ -244,7 +254,9 @@ func _build_home() -> void:
 ## Someone whose home was begun before Nipper came. He turns up once, with anything that home never had.
 func _meet_nipper() -> void:
 	await get_tree().create_timer(2.6).timeout
-	if sim.seen("nipper") or mode != Mode.HOME or hud.is_open():
+	while not sim.seen("nipper") and (mode != Mode.HOME or hud.is_open() or hud.cloth.open or hands.busy()):  # He waits until they are done.
+		await get_tree().create_timer(1.0).timeout
+	if sim.seen("nipper"):
 		return
 	sim.mark_seen("nipper")
 	nipper.body.visible = true
@@ -275,9 +287,11 @@ func _wake_up() -> void:
 	person.action = "lie"
 	person.position.y += ObjectModels.SEATS.rug[0].y
 	view.shot = "wake"
+	view.recentre()
 	view.cut()
 	travel.touched()
 	hud.show_satchel(false)
+	hud.show_dial(false)
 
 
 ## What changed while the player was away, for the view to start on. One thing only: more garden, then a new animal, then
@@ -332,7 +346,7 @@ func _start_close(changed: Dictionary) -> void:
 		home.animate(_time, 0.0, person.position, light_now() in ["dusk", "night"], false)
 		_close_on = home.to_local(home.animal_middle(changed.animal))
 	if _close_on != Vector3.INF:
-		_close_for = 2.4 if changed.has("terrace") else 1.5
+		_close_for = 4.0  # Long enough to take in and reach for. Any touch moves on.
 		# Nobody stands in front of it.
 		walker.enter(free_tile_near(Vector2i(5, 5) if _close_on.x < 0.0 else Vector2i(0, 4)), home.tile_middle, open_at_home)
 
@@ -348,9 +362,12 @@ func sentence_name() -> String:
 
 func version_text() -> String:
 	var version: String = ProjectSettings.get_setting("application/config/version")
-	# The build scripts write build.txt. It is absent when running from the editor.
-	var build := FileAccess.get_file_as_string("res://build.txt").strip_edges() if FileAccess.file_exists("res://build.txt") else "dev"
-	return "Version %s (%s)" % [version, build]
+	return "Version %s (%s)" % [version, build_name()]
+
+
+## The build scripts write build.txt. It is absent when running from the editor.
+func build_name() -> String:
+	return FileAccess.get_file_as_string("res://build.txt").strip_edges() if FileAccess.file_exists("res://build.txt") else "dev"
 
 
 # --- Every frame ----------------------------------------------------------------------------------------------
@@ -386,7 +403,8 @@ func _process(dt: float) -> void:
 		together.away.step(dt)
 		return
 	_move_crab(dt)
-	walker.step(dt)
+	if not hud.is_covered():  # What they went to do must not begin under a page, or on top of it.
+		walker.step(dt)
 	ashore.step(dt)
 	travel.step(dt)
 	_aim_view(dt)
@@ -492,11 +510,11 @@ func _tick() -> void:
 ## The phone was put away with the game still open.
 func _come_back(now: float) -> void:
 	var state := sim.state
-	light_override = ""
 	backup.opened(state)
-	if mode in [Mode.WAKING, Mode.NAMING]:
-		sim.resume(state, now)
+	if not sim.seen("water"):  # If only the name is missing, Nipper asks for it at home.
+		sim.sleep_on(state, now)
 		return
+	light_override = ""
 	hands.cancel()
 	crabs.cancel()
 	quiet.wake(false)
@@ -506,7 +524,7 @@ func _come_back(now: float) -> void:
 	postcards.close()
 	hud.close()
 	hud.hush()
-	person.action = ""
+	walker.enter(free_tile_near(walker.tile), home.tile_middle, open_at_home)  # Up from any seat, and nowhere to go.
 	sim.by_night = GameClock.light_at(clock.local_hour()) == "night"
 	var changed := _changed_since(state.duplicate(true), func() -> void: sim.resume(state, now))
 	home.refresh()
@@ -515,6 +533,7 @@ func _come_back(now: float) -> void:
 	stories.begin()
 	tides.begin()
 	pastimes.begin()
+	_approach = 0.0  # It has long walked in, and may even have gone on from there.
 	var pose := crab_pose()
 	crab.jump_to(pose[0], pose[1])
 	set_mode(Mode.HOME)
@@ -566,7 +585,7 @@ func _aim_view(dt: float) -> void:
 	if walker.is_walking():  # Setting off brings the player back to the middle.
 		view.slide = view.slide.lerp(Vector3.ZERO, 1.0 - exp(-dt * 2.5))
 	view.keep_out = Vector4(crab.position.x, 6.0, crab.position.z, 9.5) if shore else Vector4.ZERO
-	view.v_offset = lerpf(view.v_offset, -2.6 * view.zoom if hud.cloth.open and mode == Mode.HOME else 0.0, 1.0 - exp(-dt * 6.0))
+	view.v_offset = lerpf(view.v_offset, -hands.lift_view() * view.zoom if mode == Mode.HOME else 0.0, 1.0 - exp(-dt * 6.0))
 	if quiet.aims(dt):
 		pass
 	elif mode == Mode.PASTIME:
@@ -752,8 +771,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		if pastimes.takes(event) or satchel.takes(event):
 			_touches.clear()
 			return
-		if _close_for > 0.0:
-			_open_out(3.0)
+		if _close_for > 0.0:  # It keeps still under the finger, so a touch meets what it was meant for.
+			_close_for = maxf(_close_for, 1.0)
+			if event is InputEventScreenDrag and _slid > TAP_SLIP or event is InputEventScreenTouch and event.pressed and not _touches.is_empty():
+				_open_out(3.0)
+			elif event is InputEventScreenTouch and not event.pressed:
+				_open_out.call_deferred(3.0)
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			_touches[event.index] = event.position
@@ -765,7 +788,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
 				elif mode == Mode.HOME and crabs.press(event.position):
 					pass
-				elif mode == Mode.HOME or (mode == Mode.WAKING and _woken):
+				elif mode == Mode.HOME or (mode == Mode.WAKING and _woken and not _watered):  # Lifting something would stop the walk to the seedling.
 					hands.press(event.position)
 			else:
 				_slid = 999.0
@@ -778,7 +801,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			var was_down := _touches.erase(event.index)
 			_stepped = false
 			_pair = []
-			if was_down and _touches.is_empty() and _slid < TAP_SLIP and _touch_for < TAP_TIME:
+			var brief := _slid < TAP_SLIP and _touch_for < TAP_TIME
+			if was_down and _touches.is_empty() and (brief or mode == Mode.WAKING and not _woken):  # Any touch at all wakes you.
 				_tap(event.position)
 	elif event is InputEventScreenDrag and _touches.has(event.index):
 		_touches[event.index] = event.position
@@ -858,6 +882,9 @@ func _tap(at: Vector2) -> void:
 			postcards.tap(at)
 		return
 	if _time - _words_until < 0.6:  # One touch too many at the end of a talk must not send you anywhere.
+		return
+	if mode == Mode.SHORE and crabs.busy():  # Whatever is touched, somebody coming out is seen first.
+		crabs.tap_ashore(at)
 		return
 	if mode != Mode.WAKING and hud.dial_has(at):
 		turn_light()
@@ -945,7 +972,12 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	# A touch on yourself puts the view back, unless it is nearer the middle of something beside you.
 	var on_me := screen_gap(person.global_position + Vector3(0, 0.9, 0), at)
-	if person.action == "" and on_me < 24.0 and on_me < hands.gap_to_thing:
+	if person.action in ["", "sit", "floor"] and on_me < 24.0 and on_me < hands.gap_to_thing:
+		if person.action != "":  # And gets you up, if you were sitting.
+			walker.stop()
+		else:
+			person.play("wave")
+		sound.play("tap")
 		view.recentre()
 		return
 	# Moths sleep on the lantern and frogs sit in the bowl, and it is mostly the lantern or the bowl that is wanted.
@@ -1027,14 +1059,22 @@ func _first_touch(at: Vector2) -> void:
 func _first_water(plant: Dictionary) -> void:
 	_water(plant)
 	await get_tree().create_timer(3.2).timeout
+	if mode != Mode.WAKING:  # The phone was put away for a while, and they came back to the garden.
+		return
 	shake(2.4)
 	sound.play("rumble")
 	crab.sit = 0.0
 	crab.drowsy = false
 	await get_tree().create_timer(1.6).timeout
+	if mode != Mode.WAKING:
+		return
 	crab.peek = 1.0
 	set_mode(Mode.NAMING)
 	await get_tree().create_timer(2.6).timeout
+	while mode == Mode.NAMING and travel.untouched < 0.7:  # Or somebody still tapping would choose a name they never saw.
+		await get_tree().process_frame
+	if mode != Mode.NAMING:
+		return
 	ask_name(func() -> void:
 		set_mode(Mode.HOME)
 		nipper.later(words.nipper.named), words.nipper.name)
@@ -1043,6 +1083,9 @@ func _first_water(plant: Dictionary) -> void:
 func ask_name(then: Callable, asks := "") -> void:
 	var names: Array = words.crab_names.duplicate()
 	names.shuffle()
+	if sim.state.crab.name != "":  # Whoever only looked can keep the one it has.
+		names.erase(sim.state.crab.name)
+		names.push_front(sim.state.crab.name)
 	hud.open_naming(names.slice(0, 6), func(chosen: String) -> void:
 		sim.state.crab.name = chosen
 		sim.dirty = true
@@ -1105,7 +1148,10 @@ func _water(plant: Dictionary) -> void:
 	person.action = "water"
 	sound.play("water")
 	drip(home.things[int(plant.uid)].global_position)
+	var here := homes
 	await get_tree().create_timer(1.1).timeout
+	if here != homes:
+		return
 	if person.action == "water":
 		person.action = ""
 	if sim.care(plant, clock.now()):
@@ -1122,8 +1168,12 @@ func drip(to: Vector3) -> void:
 
 func _pick(plant: Dictionary) -> void:
 	person.action = "pick"
+	var here := homes
 	await get_tree().create_timer(0.5).timeout
-	person.action = ""
+	if here != homes:
+		return
+	if person.action == "pick":
+		person.action = ""
 	var got := sim.pick(plant, clock.now())
 	if got.is_empty():
 		return
@@ -1136,7 +1186,7 @@ func _pick(plant: Dictionary) -> void:
 	flying.global_transform = home.global_transform * home.rest_of(plant)
 	into_satchel(flying, flying.queue_free)
 	var gift: String = content.plants[plant.id].gift
-	hud.say("%s%s." % [gift.left(1).to_upper() + gift.substr(1), ", and a seed" if got.seed else ""], 2.5)
+	hud.got("%s%s" % [gift.left(1).to_upper() + gift.substr(1), ", and a seed" if got.seed else ""])
 
 
 ## Something picked up flies to the satchel, which takes it with a bump.
@@ -1163,7 +1213,7 @@ func _touch_thing(thing: Dictionary) -> void:
 	if not thing.has("stage") and uses.touch(thing, hands.finger):
 		return
 	var lines := []
-	var day := Time.get_date_dict_from_unix_time(int(thing.get("placed_utc", thing.get("planted_utc", 0)) + Time.get_time_zone_from_system().bias * 60))
+	var day := Time.get_date_dict_from_unix_time(int(thing.get("placed_utc", thing.get("planted_utc", 0)) + GameClock.zone()))
 	var date := "%d %s" % [day.day, ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][day.month]]
 	if thing.has("stage") and content.plants.has(thing.id):
 		lines = [_when_ready(thing), words.plants.get(thing.id, ""), "%s from %s, planted on %s." % [content.name_of(thing.id), content.name_of(thing.from_place), date]]
@@ -1189,7 +1239,7 @@ func _when_ready(plant: Dictionary) -> String:
 	var at: Variant = plant.gift_ready_utc if sim.is_grown(plant) else plant.stage_ready_utc
 	if at == null:
 		return ""
-	var when := Guide.in_words((at - clock.now()) / 3600.0)
+	var when := Guide.in_words((at - clock.now()) / 3600.0, clock.local_hour())
 	return ("More %s %s." % [content.plants[plant.id].gift, when]) if sim.is_grown(plant) else "Bigger %s." % when
 
 
@@ -1349,16 +1399,20 @@ func _animate_whale(dt: float) -> void:
 	_whale.visible = not _whale_hidden
 	crab.look_at_point(_whale.position, 1.0)
 	# Let the shadow cross the garden first, then look up.
-	if not _whale_hidden and _whale_t > 11.0 and _whale_t < 27.0 and mode in [Mode.HOME, Mode.LOOKING] and view.shot != "whale" and not hands.busy() and not postcards.is_open():
+	if not _whale_hidden and _whale_t > 11.0 and _whale_t < 27.0 and mode in [Mode.HOME, Mode.LOOKING] and view.shot != "whale" and not hands.busy() and not hud.is_open() and not postcards.is_open():
 		hud.close()
 		view.shot = "whale"
 		hud.show_satchel(false)
 	elif _whale_t >= 27.0 and view.shot == "whale":
 		set_mode(mode)
 	if u >= 1.0:
-		_whale_t = -1.0
-		_whale.visible = false
-		look.set_whale_shadow(Vector2.ZERO, 0.0, 0.0)
+		_end_whale()
+
+
+func _end_whale() -> void:
+	_whale_t = -1.0
+	_whale.visible = false
+	look.set_whale_shadow(Vector2.ZERO, 0.0, 0.0)
 
 
 func _animate_drops(dt: float) -> void:
@@ -1413,7 +1467,7 @@ func _label_things() -> void:
 func open_settings() -> void:
 	var testing: bool = ProjectSettings.get_setting("shellbound/test_version", false)
 	hud.open_settings(version_text(), {"sound": sound.on, "music": sound.music_on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(),
-		"testing": testing, "homes": backup.can(), "privacy": not OS.has_feature("web")}, _on_settings)
+		"testing": testing, "homes": backup.can() or backup.has_kept(), "privacy": not OS.has_feature("web")}, _on_settings)
 
 
 func open_testing() -> void:
@@ -1465,7 +1519,7 @@ func _on_settings(what: String) -> void:
 		"day":
 			skip(24.0)
 		"reset":
-			hud.open_choice("Start again from the beginning? This home will be gone.", [["Start again", start_again], ["Keep this home", hud.close]])
+			hud.open_choice(words.saving.start_again, [["Start again", start_again], ["Keep this home", hud.close]])
 
 
 ## Pretends some hours have gone by with the game closed. Only the test menu uses this.
@@ -1477,40 +1531,52 @@ func skip(hours: float) -> void:
 
 
 func start_again() -> void:
-	save_file.erase()
+	if not backup.put_by():
+		hud.close()
+		hud.say(words.backup.no_room)
+		return
 	backup.began_again()
-	swap_home(0.0)
+	swap_home(0.0, true)
 
 
-## Opens whatever is in the save file now, in place of the home on the screen.
-func swap_home(skipped: float) -> void:
+## Opens whatever is in the save file now, or a new home, in place of the home on the screen. Nothing of the one being left
+## is saved on the way out, or it would be written over the one about to be opened.
+func swap_home(skipped: float, begin_again := false) -> void:
+	_leaving = true
+	homes += 1
 	var kept := together.neighbours.left()
 	together.stop()
 	hud.close()
+	hud.hush()
 	hands.cancel()
 	crabs.cancel()
 	quiet.wake(false)
 	pastimes.leave()
+	cooking.stop()
 	travel.leave()
 	ashore.leave_now()
 	person.action = ""
+	_end_whale()
 	clock.skipped = skipped
 	light_override = ""
 	mode = Mode.LOADING
 	cover.put_back()
 	_approach = 0.0
-	_start()
+	_start(begin_again)
+	_leaving = false
 	together.neighbours.moved_in(kept)
 	save()
 
 
 func save() -> void:
 	_save_in = 1.5
-	if sim.state.is_empty():
+	if sim.state.is_empty() or _leaving or keeper.holding:
 		return
 	sim.state.test_skip_seconds = clock.skipped
 	backup.saved(sim.dirty)
-	if save_file.write(sim.state):
+	var well := save_file.write(sim.state)
+	keeper.saved(well)
+	if well:
 		sim.dirty = false
 	if _bridge:
 		_bridge.shellboundSave(SaveFile.encode(sim.state))
@@ -1519,11 +1585,23 @@ func save() -> void:
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST]:
 		if mode != Mode.LOADING:
+			_lose_fingers()
 			save()
 			backup.put_away()
 			together.neighbours.put_away()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		together.woke()
+
+
+## Whatever was touching the screen is never heard of again, so nothing may wait for it to let go.
+func _lose_fingers() -> void:
+	_touches.clear()
+	_pair = []
+	_stepped = false
+	hands.unpress()
+	crabs.unpress()
+	hands.lay_down()
+	satchel.lose_finger()
 
 
 ## In a browser, the page keeps a second copy of the save and hands it back if the browser has cleared the first.
@@ -1534,10 +1612,10 @@ func _connect_page() -> void:
 		if kept is String:
 			var theirs := SaveFile.decode(kept)
 			var ours := save_file.read()
-			if not theirs.is_empty() and (ours.is_empty() or theirs.last_seen_utc > ours.last_seen_utc):
+			if not theirs.is_empty() and (ours.is_empty() or theirs.get("last_seen_utc", 0.0) > ours.get("last_seen_utc", 0.0)):
 				save_file.write(theirs)
 		var on_hide := JavaScriptBridge.create_callback(func(_args: Array) -> void: save())
 		_bridge_calls.append(on_hide)
 		_bridge.shellboundHide = on_hide
 	var before := save_file.read()
-	clock.skipped = float(before.get("test_skip_seconds", 0.0))
+	clock.skipped = float(before.test_skip_seconds) if Mend.is_number(before.get("test_skip_seconds")) else 0.0

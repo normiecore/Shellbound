@@ -37,7 +37,7 @@ func _init(main: Node) -> void:
 
 ## Whether a touch belongs to the satchel. Call before anything else looks at it.
 func takes(event: InputEvent) -> bool:
-	if game.hud.is_open():
+	if game.hud.is_open() or game.mode == game.Mode.SHORE and game.crabs.busy():
 		return false
 	if game.hud.cloth.open or _touching:
 		_touch(event)
@@ -70,7 +70,10 @@ func _process(dt: float) -> void:
 
 
 ## `show` is something to begin at. Otherwise it is laid out from the start, whatever was looked at last time.
+## Whoever asked for it may have walked a while first. By now something else may be open, and that comes first.
 func open(what_for := "", show := "") -> void:
+	if game.hud.is_open():
+		return
 	mode = what_for
 	only = ""
 	if mode == "" and Patterns.waits(game.content.objects.get(show, {})):  # Something learnt later lies with its own kind.
@@ -221,6 +224,7 @@ func _add_one_made(id: String) -> void:
 	var short := _short_of(id)
 	if not short.is_empty():
 		thing.short = list(short) + " more"
+		thing.from = short.keys()[0]
 	thing.new = id in Patterns.fresh(game.sim)
 
 
@@ -336,7 +340,7 @@ func _short_of(id: String) -> Dictionary:
 static func list(cost: Dictionary) -> String:
 	var parts := PackedStringArray()
 	for m: String in cost:
-		parts.append("%d %s" % [int(cost[m]), {"driftwood": "wood"}.get(m, m)])
+		parts.append("%d %s" % [int(cost[m]), {"driftwood": "wood", "fibre": "grass"}.get(m, m)])
 	return ", ".join(parts)
 
 
@@ -386,9 +390,22 @@ func _touch(event: InputEvent) -> void:
 					game.hud.hush()
 			elif _pull >= 0:
 				_choose(cloth.things[_pull], _pull)
+			elif cloth.pile_at(_from) >= 0:
+				game.sound.effect("tap", 1.0, 0.5)
+				game.hud.say(game.words.home.stuff[["driftwood", "stone", "fibre"][cloth.pile_at(_from)]], 4.0)
 		_touching = false
 		_pull = -1
 		_page_on = -1
+
+
+## The finger on the cloth is gone without having let go.
+func lose_finger() -> void:
+	var cloth: Cloth = game.hud.cloth
+	cloth.held = -1
+	cloth.page_held = -1
+	_touching = false
+	_pull = -1
+	_page_on = -1
 
 
 ## A touch on something. On a cloth laid out for a job, that does it. In the satchel, it says what the thing is.
@@ -411,7 +428,12 @@ func _choose(thing: Dictionary, index: int) -> void:
 func _refuse(thing: Dictionary, index: int) -> void:
 	game.hud.cloth.refuse(index)
 	game.sound.effect("tap", 0.7, 0.7)
-	game.hud.say("That needs %s." % thing.short, 3.0)
+	_say_short(thing)
+
+
+## What it still needs, and where that comes from.
+func _say_short(thing: Dictionary) -> void:
+	game.hud.say(("That needs %s. %s" % [thing.short, game.words.home.stuff_from.get(thing.get("from", ""), "")]).strip_edges(), 4.0)
 
 
 func _pull_out(thing: Dictionary, index: int) -> void:
@@ -484,6 +506,6 @@ func _tell(thing: Dictionary) -> void:
 		_:
 			Patterns.shown(game.sim, thing.id)
 			if thing.get("short", "") != "":
-				game.hud.say("That needs %s." % thing.short, 3.0)
+				_say_short(thing)
 			else:
 				game.hud.say("%s Pull it up to take it out." % game.words.objects.get(thing.id, ""), 5.0)

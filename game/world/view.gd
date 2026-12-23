@@ -56,7 +56,8 @@ var _hand := {"turn": 0.0, "tilt": 0.0, "zoom": 1.0}
 var _slide := Vector3.ZERO
 var _focus := Vector3.ZERO
 var _fresh := true
-
+var _swinging: Tween  ## What is turning or moving the view by itself just now. It ends when the view is put back.
+var _easing: Tween
 
 func cut() -> void:
 	_fresh = true
@@ -164,7 +165,10 @@ func swing(to: float, seconds: float) -> void:
 			_fade_in = BLINK
 		turn = to
 		return
-	create_tween().tween_property(self, "turn", to, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if _swinging:
+		_swinging.kill()
+	_swinging = create_tween()
+	_swinging.tween_property(self, "turn", to, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 ## Moves the player's own zoom, tilt and slide, and perhaps the angle, to somewhere else.
@@ -174,12 +178,17 @@ func ease_to(where: Dictionary, seconds: float) -> void:
 			set(what, where[what])
 		_fade_in = BLINK
 		return
-	var t := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	if _easing:
+		_easing.kill()
+	_easing = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 	for what: String in where:
-		t.tween_property(self, what, where[what], seconds)
+		_easing.tween_property(self, what, where[what], seconds)
 
 
 func recentre() -> void:
+	for t: Tween in [_swinging, _easing]:
+		if t:
+			t.kill()
 	turn = wrapf(turn, -PI, PI)
 	_hand.turn = wrapf(_hand.turn, turn - PI, turn + PI)
 	turn = 0.0
