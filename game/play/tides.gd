@@ -70,6 +70,7 @@ func begin() -> void:
 	_clear_find()
 	_laid = ""
 	_calm = 0.0
+	_met += 1  # Nothing more is said about what came by before.
 	_end_sight()
 	for guest: Variant in [_butterflies, _pelican]:
 		if is_instance_valid(guest):
@@ -120,7 +121,8 @@ func _look_over_beach() -> void:
 	var sim: Sim = game.sim
 	if _busy or sim.is_walking() or game.is_coming_in():
 		return
-	var stop := "%s %s" % [sim.state.crab.place, Tides.of(sim).drawn_utc]
+	# Not by when it was drawn, which moves a little each time the phone sets its clock right.
+	var stop := "%s %s %s" % [sim.state.crab.place, sim.state.crab.walks, Tides.of(sim).now]
 	if stop == _laid:
 		# Whoever moves in on that spot was not to know.
 		if is_instance_valid(_find) and Tides.waiting(sim, "find") != "" and _on_a_shell(_find_tile):

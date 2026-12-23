@@ -196,5 +196,3 @@ static func shift(sim: Sim, by: float) -> void:
 	var t := of(sim)
 	if t.drawn_utc != null:
 		t.drawn_utc = float(t.drawn_utc) + by
-	for id: String in t.last_utc:
-		t.last_utc[id] = float(t.last_utc[id]) + by

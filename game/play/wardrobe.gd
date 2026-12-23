@@ -73,8 +73,9 @@ func _at_peg(line_uid: int, peg: int) -> void:
 		game.hud.say(game.words.home.nothing_on, 2.6)
 		return
 	game.person.action = "tie"
+	var errand: int = game.walker.errand
 	await get_tree().create_timer(0.4).timeout
-	if game.person.action != "tie":
+	if game.person.action != "tie" or errand != game.walker.errand:
 		return  # Called away.
 	game.person.action = ""
 	var now: float = game.clock.now()
