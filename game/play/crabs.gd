@@ -850,7 +850,9 @@ func _come_home() -> void:
 
 ## A finger has landed. True if it is on one of them.
 func press(at: Vector2) -> bool:
-	if _scene or at_home == null or game.shore:
+	if _scene:  # Nothing is lifted meanwhile, least of all the shell they are all waiting for.
+		return true
+	if at_home == null or game.shore:
 		return false
 	var thing: Dictionary = game.hands.thing_at(at)
 	var within := 28.0
@@ -966,6 +968,7 @@ func move_house(shell_uid: int) -> void:
 		return
 	_scene = true
 	_hurry = false
+	game.hands.unpress()
 	_run += 1
 	var run := _run
 	var n := line.size()

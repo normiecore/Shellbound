@@ -77,3 +77,22 @@ func case_a_plant_that_grows_in_the_hand_stays_in_it() -> void:
 		touch(at + Vector2(50, -60), false)
 		await wait(1.0)
 		check(main.home.things[int(plant.uid)].position.is_equal_approx(main.home.rest_of(plant).origin), "it stands where it was set down")
+
+
+## The shell a small crab was about to move into could still be lifted. Put in the satchel, it was gone when the crab got
+## there, the scene never ended, and every touch at home after that did nothing.
+func case_the_shell_a_crab_is_moving_into_is_not_lifted() -> void:
+	await calm([["shell_smooth", 3, 3]])
+	var uid := int(thing("shell_smooth").uid)
+	sim.crabs.data.mine = [{"uid": 1, "kind": "bell", "glaze": 0, "name": "", "met_utc": 1.0, "met_at": "long_sand", "age": "little", "shell": "", "shared": 90,
+		"last_day": "", "extra_day": "", "out": true, "ready_utc": main.clock.now(), "for_uid": uid}]
+	sim.crabs.data.next_uid = 2
+	await until(func() -> bool: return main.crabs.busy(), "somebody starts to move house", 20.0)
+	var at: Vector2 = on_screen(main.home.things[uid].global_position + Vector3(0, 0.15, 0))
+	touch(at, true)
+	await wait(0.6)
+	slide_to(main.hud.satchel.get_global_rect().get_center(), at)
+	await wait(0.2)
+	touch(main.hud.satchel.get_global_rect().get_center(), false)
+	await until(func() -> bool: return not main.crabs.busy(), "the move comes to an end", 15.0)
+	check(sim.crabs.mine()[0].age == "grown" and thing("shell_smooth").is_empty() and sim.stored_count("shell_smooth") == 0, "the crab has its new shell")
