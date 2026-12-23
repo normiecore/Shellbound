@@ -106,7 +106,6 @@ static func picture(m: MeshKit, which: String, lift: float, place: Callable, swa
 				disc(m, Vector2(s * 0.18, 0.46), 0.115, lift, cream.lightened(0.5), place, on + lift * 0.5, sways, 8)
 				disc(m, Vector2(s * 0.16, 0.45), 0.055, lift, ink, place, on + lift * 0.9, sways, 6)
 			disc(m, Vector2(0, -0.10), Vector2(0.50, 0.37), lift * 1.4, coral, place, on, sways, 14)
-			line.call(arc(Vector2(0, -0.10), Vector2(0.16, 0.12), 210, 330, 3), 0.03, ink, 0.9)
 		"sun":
 			for i in 10:
 				var way := Vector2.from_angle(i * TAU / 10.0 + 0.16)

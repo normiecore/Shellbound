@@ -2,14 +2,14 @@ extends RefCounted
 ## Things that make a home somebody's own: signs, a flag, a statue, a clock, pictures and curious things to look at.
 ## See FurnitureModels for what these constants mean.
 
-const HEIGHT := {"name_sign": 1.42, "welcome_sign": 1.72, "flag": 2.62, "crab_statue": 1.18, "harbour_clock": 2.22, "cabinet": 1.86,
+const HEIGHT := {"name_sign": 1.42, "welcome_sign": 1.72, "flag": 2.62, "crab_statue": 1.02, "harbour_clock": 2.22, "cabinet": 1.86,
 	"picture_frame": 1.22, "fish_bowl": 0.74, "rock_pool": 0.42, "shell_mobile": 1.90, "bottle_tree": 1.86, "photo_line": 2.36}
-const UNDER := {"name_sign": [0.40, 0.30, 0.72], "welcome_sign": [[-0.36, 0.0, 0.26, 0.26, 0.75]], "flag": [[-0.42, 0.0, 0.30, 0.30, 0.78]],
+const UNDER := {"name_sign": [0.40, 0.30, 0.72], "welcome_sign": [[-0.36, 0.0, 0.26, 0.26, 0.75]], "flag": [[-0.37, 0.0, 0.28, 0.28, 0.78]],
 	"crab_statue": [0.52, 0.52, 0.80], "harbour_clock": [0.44, 0.44, 0.80], "cabinet": [1.02, 0.42, 0.80], "picture_frame": [0.56, 0.36, 0.72],
-	"fish_bowl": [0.46, 0.46, 0.80], "rock_pool": [1.08, 0.58, 0.78], "shell_mobile": [[-0.34, 0.0, 0.30, 0.28, 0.78]], "bottle_tree": [0.40, 0.38, 0.76],
+	"fish_bowl": [0.46, 0.46, 0.80], "rock_pool": [1.0, 0.52, 0.78], "shell_mobile": [[-0.34, 0.0, 0.30, 0.28, 0.78]], "bottle_tree": [0.40, 0.38, 0.76],
 	"photo_line": [[-1.34, 0.0, 0.26, 0.26, 0.75], [1.34, 0.0, 0.26, 0.26, 0.75]]}
 const TOUCH := {"name_sign": [Vector3(0, 1.04, 0), Vector3(-0.30, 1.04, 0), Vector3(0.30, 1.04, 0), Vector3(0, 0.4, 0)],
-	"welcome_sign": [Vector3(0.12, 0.98, 0), Vector3(-0.36, 0.6, 0)], "flag": [Vector3(0.10, 2.22, 0), Vector3(-0.42, 1.2, 0), Vector3(-0.42, 0.3, 0)],
+	"welcome_sign": [Vector3(0.12, 0.98, 0), Vector3(-0.36, 0.6, 0)], "flag": [Vector3(0.10, 2.22, 0), Vector3(-0.37, 1.2, 0), Vector3(-0.37, 0.3, 0)],
 	"harbour_clock": [Vector3(0, 1.66, 0), Vector3(0, 0.6, 0)], "cabinet": [Vector3(-0.42, 0.9, 0), Vector3(0.42, 0.9, 0), Vector3(0, 0.5, 0)],
 	"rock_pool": [Vector3(-0.60, 0.2, 0), Vector3(0, 0.15, 0), Vector3(0.60, 0.2, 0)], "shell_mobile": [Vector3(0.06, 1.1, 0), Vector3(-0.34, 0.5, 0)],
 	"bottle_tree": [Vector3(0, 1.25, 0), Vector3(0, 0.5, 0)],
@@ -26,7 +26,7 @@ const MOVES := {"name_sign": {"name": Vector3.ZERO}, "welcome_sign": {"board": V
 
 const DIAL := Vector3(0, 1.66, 0.185)
 const BOWL := Vector3(0, 0.62, 0)
-const ANEMONES := [Vector3(-0.52, 0.15, 0.06), Vector3(0.44, 0.15, -0.14)]
+const ANEMONES := [Vector3(-0.44, 0.15, 0.05), Vector3(0.42, 0.15, -0.09)]
 const FRAME := Vector2(0.80, 0.60)  ## The picture inside the frame.
 const LEAN := 0.13  ## How far the frame leans back.
 ## Where finds stand in things that hold some, see core/shelf.gd.
@@ -75,7 +75,7 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 				look.put_mesh(ObjectModels._dyed(mesh, thing.id, dye), board, -MOVES.welcome_sign.board)
 		"flag":
 			var picture := str(HomeSet.own(thing, "picture", "crab"))
-			_instead(node, "emblem", _once("emblem:" + picture, func(m: MeshKit) -> void: _emblem(m, picture)) if picture in Relief.PICTURES else null, look)
+			_instead(node, "emblem", _once("emblem:" + picture, func(m: MeshKit) -> void: _emblem(m, picture)) if picture in Relief.PICTURES else null, look, thing)
 		"crab_statue":
 			var kind := str(HomeSet.own(thing, "kind", "teacup"))
 			_instead(node, "crab", _once("statue:" + kind, func(m: MeshKit) -> void: _stone_crab(m, kind)) if SmallCrabModels.has(kind) else null, look)
@@ -101,12 +101,12 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 
 ## Puts a mesh where a part that never moves by itself was, straight on the thing, so that it can be drawn along with
 ## everything else that stands still. With null, the part is left as it was drawn, or goes if it has nothing to show.
-static func _instead(node: Node3D, part: String, mesh: Mesh, look: Look) -> MeshInstance3D:
+static func _instead(node: Node3D, part: String, mesh: Mesh, look: Look, dyed := {}) -> MeshInstance3D:
 	var holder := node.get_node(part)
 	var usual := holder.get_child(0) as MeshInstance3D
 	var out: MeshInstance3D
 	if mesh != null:
-		out = look.put_mesh(mesh, node)
+		out = look.put_mesh(mesh if dyed.is_empty() else ObjectModels._dyed(mesh, dyed.id, FurnitureModels.dye_of(dyed)), node)
 	elif usual.mesh != null and usual.mesh.get_surface_count() > 0 and part != "pictures":
 		out = look.put_mesh(usual.mesh, node)
 	node.remove_child(holder)
@@ -141,7 +141,7 @@ static func make_more() -> void:
 static func _stones(m: MeshKit, at: Vector3, count := 5, out := 0.13) -> void:
 	for i in count:
 		var a := i * TAU / count + 0.4
-		m.ball(at + Vector3(cos(a) * out, 0.045, sin(a) * out), Vector3(0.095, 0.075, 0.085), m.vary(HomeKit.STONE, 0.06), 7, 5, 0.06)
+		m.ball(at + Vector3(cos(a) * out, 0.045, sin(a) * out), Vector3(0.080, 0.075, 0.080), m.vary(HomeKit.STONE, 0.06), 7, 5, 0.06)
 
 
 ## A scallop shell standing up, facing +z.
@@ -163,9 +163,9 @@ static func _name_sign(m: MeshKit) -> void:
 	m.part(1, "post")
 	m.tube([Vector3(0.01, 0, -0.09), Vector3(-0.01, 0.6, -0.09), Vector3(0, 1.20, -0.09)], [0.075, 0.066, 0.060], HomeKit.WOOD, 9, 5)
 	m.part(2, "lay")
-	Relief.slab(m, Vector3(0, 1.04, 0), Vector3(1.12, 0.44, 0.085), HomeKit.PALE_WOOD, 5.0, 24)
+	Relief.slab(m, Vector3(0, 1.04, 0), Vector3(1.0, 0.44, 0.085), HomeKit.PALE_WOOD, 5.0, 24)
 	m.part(3, "lay")
-	Relief.slab(m, Vector3(0, 1.04, 0.030), Vector3(1.03, 0.355, 0.06), painted, 5.0, 24)
+	Relief.slab(m, Vector3(0, 1.04, 0.030), Vector3(0.915, 0.355, 0.06), painted, 5.0, 24)
 	m.part(4, "rope")
 	HomeKit.binding(m, Vector3(0, 0.70, -0.09), 0.072, 0.10, 3)
 	for x: float in [-1.0, 1.0]:  # Two pegs, and bands on the back.
@@ -181,23 +181,23 @@ static func _name_sign__name(m: MeshKit) -> void:
 	var cream := Color("fdf3dc")
 	Relief.stroke(m, range(28).map(func(i: int) -> Vector2: return Vector2.from_angle(i * 0.46) * (0.010 + 0.0044 * i)), range(28).map(func(i: int) -> float: return 0.010 + 0.0006 * i), 0.030, cream, place)
 	for s: float in [-1.0, 1.0]:
-		Relief.stroke(m, range(13).map(func(i: int) -> Vector2: return Vector2(s * (0.20 + i * 0.019), 0.024 * sin(i * 0.80))), 0.018, 0.026, cream, place)
+		Relief.stroke(m, range(13).map(func(i: int) -> Vector2: return Vector2(s * (0.18 + i * 0.018), 0.024 * sin(i * 0.80))), 0.018, 0.026, cream, place)
 	m.xf = Transform3D.IDENTITY
 
 
 static func _write_name(m: MeshKit, called: String) -> void:
 	Relief.facing(m, Vector3(0, 1.04, 0.058))
-	CarvedLetters.write(m, called, Vector2(0.94, 0.265), 0.036, Color("fdf3dc"), Relief.flat(1.0))
+	CarvedLetters.write(m, called, Vector2(0.83, 0.265), 0.036, Color("fdf3dc"), Relief.flat(1.0))
 	m.xf = Transform3D.IDENTITY
 
 
 static func _welcome_sign(m: MeshKit) -> void:
-	_stones(m, Vector3(-0.36, 0, 0))
+	_stones(m, Vector3(-0.36, 0, 0), 5, 0.06)
 	m.part(1, "post")
 	m.tube([Vector3(-0.36, 0, 0), Vector3(-0.375, 0.8, 0), Vector3(-0.36, 1.64, 0)], [0.075, 0.066, 0.058], HomeKit.WOOD, 8, 5)
 	m.ball(Vector3(-0.36, 1.66, 0), Vector3(0.080, 0.060, 0.080), HomeKit.DARK_WOOD, 8, 5)
 	m.part(2, "lay")
-	m.tube([Vector3(-0.47, 1.47, 0), Vector3(0.10, 1.50, 0), Vector3(0.50, 1.47, 0)], [0.046, 0.044, 0.038], HomeKit.WOOD, 8, 5)
+	m.tube([Vector3(-0.45, 1.47, 0), Vector3(0.10, 1.50, 0), Vector3(0.48, 1.47, 0)], [0.046, 0.044, 0.038], HomeKit.WOOD, 8, 5)
 	m.tube([Vector3(-0.36, 1.16, 0), Vector3(-0.24, 1.34, 0), Vector3(-0.07, 1.48, 0)], [0.030, 0.032, 0.030], HomeKit.DARK_WOOD, 7, 5)
 	m.part(3, "rope")
 	HomeKit.binding(m, Vector3(-0.36, 1.48, 0), 0.066, 0.13, 3)
@@ -223,7 +223,7 @@ static func _hanging_board(m: MeshKit, picture: String) -> void:
 
 # --- The flag ----------------------------------------------------------------------------------------------------
 
-const CLOTH := Rect2(-0.385, 1.86, 1.00, 0.70)  ## From the pole outwards and upwards.
+const CLOTH := Rect2(-0.335, 1.86, 0.96, 0.69)  ## From the pole outwards and upwards.
 
 
 static func _wave(x: float, y: float) -> Vector3:
@@ -236,32 +236,32 @@ static func _flap(x: float) -> float:
 
 
 static func _flag(m: MeshKit) -> void:
-	var cloth: Color = PAINT.flag
-	_stones(m, Vector3(-0.42, 0, 0), 5, 0.12)
+	_stones(m, Vector3(-0.37, 0, 0), 5, 0.06)
 	m.part(1, "post")
-	m.tube([Vector3(-0.42, 0, 0), Vector3(-0.415, 1.3, 0), Vector3(-0.42, 2.56, 0)], [0.054, 0.045, 0.034], HomeKit.PALE_WOOD, 7, 5)
-	m.ball(Vector3(-0.42, 2.57, 0), 0.058, HomeKit.BRASS, 8, 5)
-	m.part(2, "drape")
-	var us := [0.0, 0.05, 0.05] + range(1, 9).map(func(i: int) -> float: return 0.05 + 0.90 * i / 9.0) + [0.95, 0.95, 1.0]
-	var vs := [0.0, 0.08, 0.08, 0.50, 0.92, 0.92, 1.0]  # Twice where the hem is, so that it is sharp.
-	m.surf(us.size() - 1, vs.size() - 1, func(u: float, v: float) -> Vector3:
-		return _wave(CLOTH.position.x + float(us[roundi(u * (us.size() - 1))]) * CLOTH.size.x, CLOTH.position.y + float(vs[roundi(v * (vs.size() - 1))]) * CLOTH.size.y),
-		func(u: float, v: float, _p: Vector3) -> Color:
-			return cloth if roundi(u * (us.size() - 1)) in range(2, us.size() - 2) and roundi(v * (vs.size() - 1)) in range(2, vs.size() - 2) else HomeKit.CANVAS, false, true,
-		func(u: float, _v: float) -> float: return _flap(CLOTH.position.x + float(us[roundi(u * (us.size() - 1))]) * CLOTH.size.x))
+	m.tube([Vector3(-0.37, 0, 0), Vector3(-0.365, 1.3, 0), Vector3(-0.37, 2.56, 0)], [0.054, 0.045, 0.034], HomeKit.PALE_WOOD, 7, 3)
+	m.ball(Vector3(-0.37, 2.57, 0), 0.058, HomeKit.BRASS, 8, 5)
 	m.part(3, "rope")
 	for y: float in [CLOTH.position.y + 0.06, CLOTH.end.y - 0.06]:
-		HomeKit.binding(m, Vector3(-0.418, y, 0), 0.047, 0.04, 1)
-	m.tube([Vector3(-0.375, 0.98, 0.025), Vector3(-0.350, 1.4, 0.035), Vector3(-0.385, 1.92, 0.015)], [0.009, 0.009, 0.009], HomeKit.ROPE, 4, 2)
-	m.tube([Vector3(-0.42, 0.93, 0.055), Vector3(-0.42, 1.05, 0.055)], [0.022, 0.022], HomeKit.DARK_WOOD, 6, 1)
+		HomeKit.binding(m, Vector3(-0.368, y, 0), 0.047, 0.04, 1)
+	m.tube([Vector3(-0.325, 0.98, 0.025), Vector3(-0.300, 1.4, 0.035), Vector3(-0.335, 1.92, 0.015)], [0.009, 0.009, 0.009], HomeKit.ROPE, 4, 2)
+	m.tube([Vector3(-0.37, 0.93, 0.055), Vector3(-0.37, 1.05, 0.055)], [0.022, 0.022], HomeKit.DARK_WOOD, 6, 1)
 
 
 static func _flag__emblem(m: MeshKit) -> void:
 	_emblem(m, "crab")
 
 
-## Sewn on both sides, and it goes with the cloth.
+## The cloth, with a picture sewn on both sides that goes where the cloth goes.
 static func _emblem(m: MeshKit, picture: String) -> void:
+	var cloth: Color = PAINT.flag
+	m.part(1, "drape")
+	var us := [0.0, 0.05, 0.05] + range(1, 10).map(func(i: int) -> float: return 0.05 + 0.90 * i / 10.0) + [0.95, 0.95, 1.0]
+	var vs := [0.0, 0.08, 0.08, 0.29, 0.50, 0.71, 0.92, 0.92, 1.0]  # Twice where the hem is, so that it is sharp.
+	m.surf(us.size() - 1, vs.size() - 1, func(u: float, v: float) -> Vector3:
+		return _wave(CLOTH.position.x + float(us[roundi(u * (us.size() - 1))]) * CLOTH.size.x, CLOTH.position.y + float(vs[roundi(v * (vs.size() - 1))]) * CLOTH.size.y),
+		func(u: float, v: float, _p: Vector3) -> Color:
+			return cloth if roundi(u * (us.size() - 1)) in range(2, us.size() - 2) and roundi(v * (vs.size() - 1)) in range(2, vs.size() - 2) else HomeKit.CANVAS, false, true,
+		func(u: float, _v: float) -> float: return _flap(CLOTH.position.x + float(us[roundi(u * (us.size() - 1))]) * CLOTH.size.x))
 	var middle := CLOTH.get_center() + Vector2(-0.01, 0)
 	for side: float in [1.0, -1.0]:
 		m.xf = Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI) * Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO)
@@ -509,7 +509,7 @@ static func _rock_pool(m: MeshKit) -> void:
 	m.surf(36, 5, func(u: float, v: float) -> Vector3:
 		var a := u * TAU
 		var k := 1.0 - v
-		return Vector3(cos(a) * 0.86 * k, 0.150 + 0.008 * v, sin(a) * 0.40 * k), func(u: float, v: float, p: Vector3) -> Color:
+		return Vector3(cos(a) * 0.80 * k, 0.150 + 0.008 * v, sin(a) * 0.38 * k), func(u: float, v: float, p: Vector3) -> Color:
 			var c := Color("a9ded0").lerp(Color("2f93a3"), smoothstep(0.05, 0.55, v))
 			return c.lerp(Color("d9f3ea"), 0.30 * smoothstep(0.80, 1.0, sin(p.x * 21.0 + 3.0 * sin(p.z * 17.0)))), true)
 	var rocks := 15
@@ -518,10 +518,10 @@ static func _rock_pool(m: MeshKit) -> void:
 		var a := i * TAU / rocks
 		var big := 0.5 + 0.5 * sin(i * 2.7 + 0.6)
 		var back := smoothstep(0.2, -0.8, sin(a))  # Higher behind, so that the water shows.
-		m.ball(Vector3(cos(a) * 0.90, 0.07 + 0.03 * back, sin(a) * 0.43), Vector3(0.19 + 0.05 * big, 0.115 + 0.05 * big + 0.09 * back, 0.13 + 0.025 * big), m.vary(HomeKit.STONE.lerp(Color("8f8478"), big * 0.7), 0.04), 9, 5, 0.07)
+		m.ball(Vector3(cos(a) * 0.775, 0.07 + 0.03 * back, sin(a) * 0.355), Vector3(0.19 + 0.05 * big, 0.115 + 0.05 * big + 0.09 * back, 0.13 + 0.025 * big), m.vary(HomeKit.STONE.lerp(Color("8f8478"), big * 0.7), 0.04), 9, 5, 0.07)
 	m.part(6, "hang")
 	var star := Color("e8743f")  # A starfish on the front rock, holding on.
-	var on := Transform3D(Basis(Vector3.RIGHT, 0.55) * Basis(Vector3.UP, 0.3), Vector3(0.10, 0.232, 0.435))
+	var on := Transform3D(Basis(Vector3.RIGHT, 0.55) * Basis(Vector3.UP, 0.3), Vector3(0.10, 0.225, 0.355))
 	for i in 5:
 		var way := Vector3(cos(i * TAU / 5.0), 0, sin(i * TAU / 5.0))
 		m.tube([on * (way * 0.02), on * (way * 0.075 + Vector3(0, -0.006, 0)), on * (way * 0.140 + Vector3(0, -0.034, 0))], [0.044, 0.034, 0.014], star, 6, 3)
@@ -529,8 +529,8 @@ static func _rock_pool(m: MeshKit) -> void:
 			m.ball(on * (way * (0.045 + j * 0.04) + Vector3(0, 0.030 - j * 0.008, 0)), 0.010, Color("fbe3b8"), 5, 3)
 	for i in 7:  # Weed and limpets.
 		var a := 3.5 + i * 0.36
-		m.tube([Vector3(cos(a) * 0.80, 0.22, sin(a) * 0.36), Vector3(cos(a) * 0.72, 0.185, sin(a) * 0.29), Vector3(cos(a) * 0.62, 0.160, sin(a) * 0.23 + 0.02)], [0.030, 0.028, 0.012], m.vary(Color("6f8f3f"), 0.06), 5, 3)
-	for p: Vector3 in [Vector3(-0.74, 0.215, 0.33), Vector3(-0.63, 0.205, 0.41), Vector3(0.78, 0.225, 0.29)]:
+		m.tube([Vector3(cos(a) * 0.72, 0.22, sin(a) * 0.30), Vector3(cos(a) * 0.68, 0.185, sin(a) * 0.24), Vector3(cos(a) * 0.60, 0.160, sin(a) * 0.19 + 0.02)], [0.030, 0.028, 0.012], m.vary(Color("6f8f3f"), 0.06), 5, 3)
+	for p: Vector3 in [Vector3(-0.60, 0.215, 0.27), Vector3(-0.48, 0.205, 0.33), Vector3(0.66, 0.225, 0.23)]:
 		HomeKit.turned(m, p, [[0.0, 0.048], [0.026, 0.028], [0.046, 0.0]], m.vary(Color("e9dcc0"), 0.04), 9)
 
 
@@ -570,10 +570,10 @@ static func _rock_pool__shrimp(m: MeshKit) -> void:
 
 
 static func _shell_mobile(m: MeshKit) -> void:
-	_stones(m, Vector3(-0.34, 0, 0), 6, 0.12)
+	_stones(m, Vector3(-0.34, 0, 0), 5, 0.08)
 	m.part(1, "post")
-	m.tube([Vector3(-0.34, 0, 0), Vector3(-0.40, 0.70, 0.01), Vector3(-0.33, 1.42, 0), Vector3(-0.10, 1.82, 0), Vector3(0.12, 1.78, 0)], [0.060, 0.050, 0.042, 0.032, 0.022], HomeKit.PALE_WOOD, 7, 10)
-	m.tube([Vector3(-0.385, 0.98, 0), Vector3(-0.47, 1.12, 0.03), Vector3(-0.50, 1.26, 0.04)], [0.028, 0.022, 0.012], HomeKit.PALE_WOOD, 7, 4)
+	m.tube([Vector3(-0.34, 0, 0), Vector3(-0.40, 0.70, 0.01), Vector3(-0.33, 1.42, 0), Vector3(-0.10, 1.82, 0), Vector3(0.12, 1.78, 0)], [0.060, 0.050, 0.042, 0.032, 0.022], HomeKit.PALE_WOOD, 6, 8)
+	m.tube([Vector3(-0.385, 0.98, 0), Vector3(-0.455, 1.12, 0.03), Vector3(-0.48, 1.26, 0.04)], [0.028, 0.022, 0.012], HomeKit.PALE_WOOD, 7, 4)
 	m.part(2, "rope")
 	HomeKit.binding(m, Vector3(0.10, 1.79, 0), 0.034, 0.05, 2)
 	m.tube([Vector3(0.12, 1.78, 0), Vector3(0.12, 1.68, 0)], [0.011, 0.011], HomeKit.ROPE, 5, 1)
@@ -591,7 +591,7 @@ static func _shell_mobile__ring(m: MeshKit) -> void:
 		var long := 0.24 + 0.17 * (0.5 + 0.5 * sin(i * 2.1))
 		var end := middle + way * 0.27 - Vector3(0, long, 0)
 		m.tube([middle + way * 0.27, end], [0.007, 0.007], HomeKit.ROPE, 4, 1)
-		m.ball(middle + way * 0.27 - Vector3(0, long * 0.45, 0), 0.028, colors[(i + 2) % 6], 6, 4)
+		m.ball(middle + way * 0.27 - Vector3(0, long * 0.45, 0), 0.028, colors[(i + 2) % 6], 5, 4)
 		if i % 2:
 			var stood := m.xf
 			m.xf = Transform3D(Basis(Vector3.UP, -a + PI * 0.5), end) * Transform3D(Basis(Vector3.BACK, PI), Vector3(0, -0.02, 0))
@@ -604,7 +604,7 @@ static func _shell_mobile__ring(m: MeshKit) -> void:
 					return (colors[i] as Color).lerp(Color("fff6e4"), 0.6 * absf(sin(v * PI * 3.5))), true)
 	m.tube([middle + Vector3(0, 0.19, 0), middle - Vector3(0, 0.44, 0)], [0.008, 0.008], HomeKit.ROPE, 4, 1)
 	m.ball(middle - Vector3(0, 0.18, 0), 0.036, Color("fbf0d8"), 9, 6)
-	m.ball(middle - Vector3(0, 0.49, 0), Vector3(0.072, 0.086, 0.072), Color("5fb0b8"), 10, 6)
+	m.ball(middle - Vector3(0, 0.49, 0), Vector3(0.072, 0.086, 0.072), Color("5fb0b8"), 9, 5)
 
 
 ## A flat scallop, thin, with ribs.
@@ -629,14 +629,15 @@ static func _bottle_tree(m: MeshKit) -> void:
 	_stones(m, Vector3.ZERO, 6, 0.15)
 	m.part(1, "post")
 	m.tube([Vector3(0, 0, 0), Vector3(-0.05, 0.45, 0.02), Vector3(0.02, 0.86, 0), Vector3(0, 1.20, 0)], [0.105, 0.080, 0.066, 0.045], bark, 8, 6)
-	for each: Array in BRANCHES:
+	var twigs := BRANCHES.map(func(b: Array) -> Array: return b.map(func(p: Vector3) -> Vector3: return p * Vector3(0.80, 1.0, 0.85)))
+	for each: Array in twigs:
 		m.tube(each, [0.036, 0.026, 0.020], bark.lightened(0.06), 5, 3)
 	var glass := [Color("2f7fc4"), Color("3fa877"), Color("e0923a"), Color("2f7fc4"), Color("d9573f"), Color("8fd0c4"), Color("8a5ab0"), Color("e9b73f")]
 	for i in BRANCHES.size():
 		m.part(2 + i / 2, "hang")
-		var way: Vector3 = (BRANCHES[i][2] - BRANCHES[i][1]).normalized()
+		var way: Vector3 = (twigs[i][2] - twigs[i][1]).normalized()
 		var side := way.cross(Vector3.UP).normalized()
-		m.xf = Transform3D(Basis(side, way, side.cross(way)), BRANCHES[i][2] - way * 0.10)
+		m.xf = Transform3D(Basis(side, way, side.cross(way)), twigs[i][2] - way * 0.10)
 		m.glow = 0.16
 		var fat := 0.062 + 0.012 * sin(i * 2.3)
 		var color: Color = glass[i]
@@ -653,7 +654,7 @@ static func _photo_line(m: MeshKit) -> void:
 	for x: float in [-1.34, 1.34]:
 		var s := signf(x)
 		m.part(1 if s < 0.0 else 2, "post")
-		_stones(m, Vector3(x, 0, 0), 5, 0.11)
+		_stones(m, Vector3(x, 0, 0), 5, 0.075)
 		m.tube([Vector3(x, 0, 0), Vector3(x + s * 0.03, 1.2, 0), Vector3(x + s * 0.01, 2.30, 0)], [0.060, 0.050, 0.040], HomeKit.PALE_WOOD, 8, 7)
 		m.ball(Vector3(x + s * 0.01, 2.31, 0), Vector3(0.056, 0.045, 0.056), HomeKit.CORAL, 9, 6)
 	m.part(3, "rope")

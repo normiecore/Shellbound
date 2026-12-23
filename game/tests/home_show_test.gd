@@ -48,7 +48,7 @@ func signs() -> void:
 	main.home.refresh()
 	await tap_thing("welcome_sign", Vector3(0.12, 0.98, 0))
 	await until(func() -> bool: return look_of("welcome_sign", "picture") == "crab", "the sign shows the next picture")
-	await tap_thing("flag", Vector3(-0.42, 1.2, 0))
+	await tap_thing("flag", Vector3(-0.37, 1.2, 0))
 	await until(func() -> bool: return look_of("flag", "picture") == "sun", "the flag has the next picture")
 	sim.crabs.data.book = {}
 	await wait(1.0)
@@ -155,7 +155,7 @@ func water_and_notes() -> void:
 	check(absf(fish.rotation.y - was) > 0.2, "the fish swims round by itself")
 	await tap_thing("fish_bowl", Vector3(0, 0.5, 0))
 	await until(func() -> bool: return fish.position.y > 0.65, "and comes up to be fed")
-	await tap_thing("rock_pool", Vector3(-0.52, 0.2, 0.06))
+	await tap_thing("rock_pool", Vector3(-0.44, 0.2, 0.05))
 	var soft: Node3D = main.home.part_of(int(thing("rock_pool").uid), "left")
 	await until(func() -> bool: return soft.scale.x < 0.6, "the anemone shuts")
 	await until(func() -> bool: return soft.scale.x > 0.95, "and opens again")
