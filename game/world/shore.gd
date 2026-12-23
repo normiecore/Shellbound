@@ -669,12 +669,15 @@ func show_trees(on: bool) -> void:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
 
-## Fireflies give the bank a little light.
+## Lights of the place's own: fireflies over the bank, or lanterns and lit windows in the cove.
 func lamps() -> Array[Vector4]:
 	var out: Array[Vector4] = []
-	for p: Vector3 in [Vector3(-3.6, 1.3, -11.5), Vector3(4.2, 1.4, -12.0), Vector3(-4.8, 1.8, -16.5)]:
-		var w := global_transform * p
-		out.append(Vector4(w.x, w.y, w.z, 0.42))
+	var from := [Vector4(-3.6, 1.3, -11.5, 0.42), Vector4(4.2, 1.4, -12.0, 0.42), Vector4(-4.8, 1.8, -16.5, 0.42)]
+	if place == "washing_cove":  # Two huts, the washing, both sides of the jetty and its end.
+		from = [Vector4(-4.9, 2.2, -0.9, 0.6), Vector4(4.7, 1.8, 0.1, 0.6), Vector4(0.5, 2.7, 0.7, 0.8), Vector4(2.35, 2.3, 5.2, 0.7), Vector4(-2.65, 2.3, 5.3, 0.7), Vector4(0.95, 1.5, 7.5, 0.6)]
+	for p: Vector4 in from:
+		var w := global_transform * Vector3(p.x, p.y, p.z)
+		out.append(Vector4(w.x, w.y, w.z, p.w))
 	return out
 
 
@@ -686,35 +689,17 @@ func _dress_sounding_caves(m: MeshKit) -> void:
 	Headland.sounding_caves(self, m)
 
 
+## What only stands there is in world/dress/washing_cove.gd. Here is what keeps people off, and what the stories need.
 func _dress_washing_cove(m: MeshKit) -> void:
-	var houses := [[2, 5, 0.35, Color("f2e9d8"), Color("b9573f")], [13, 6, -0.45, Color("e8d2b0"), Color("5f7480")], [14, 2, -0.3, Color("eec7a6"), Color("8c4f42")], [1, 1, 0.3, Color("d9e0dc"), Color("b9573f")]]
-	for h: Array in houses:
+	for h: Array in [[2, 5], [13, 6], [14, 2], [1, 1]]:  # Four huts.
 		for dx in range(-1, 2):
 			for dy in range(-1, 2):
 				_blocked[Vector2i(h[0] + dx, h[1] + dy)] = true
-		Scenery.cottage(_tall, at(Vector2i(h[0], h[1])), h[2], h[3], h[4])
-		_stands(_tall, at(Vector2i(h[0], h[1])))
-	# Washing between two houses. Nobody is ever seen putting it out.
-	var a := at(Vector2i(4, 8)) + Vector3(0, 1.8, 0)
-	var b := at(Vector2i(8, 8)) + Vector3(0, 2.0, 0)
-	for p: Vector3 in [a, b]:
-		m.stick(Vector3(p.x, 0, p.z), p, 0.05, Color("8a6a52"))
 	_keep_off([[4, 8], [5, 8], [6, 8], [7, 8], [8, 8], [0, 4], [3, 3], [12, 4], [13, 0]])  # The posts, the washing, and under three roofs.
-	var line := func(t: float) -> Vector3: return a.lerp(b, t) - Vector3(0, 0.8 * t * (1.0 - t), 0)
-	m.tube([line.call(0.0), line.call(0.33), line.call(0.66), line.call(1.0)], [0.012, 0.012, 0.012, 0.012], Color("f0e8da"), 4, 9)
-	var cloths := [[0.08, 0.15, 0.8, Color("f7f1e4")], [0.27, 0.10, 0.5, Color("d9694a")], [0.42, 0.18, 0.9, Color("f7f1e4")], [0.65, 0.10, 0.5, Color("6fa0a8")], [0.82, 0.05, 0.25, Color("e9b44c")]]
-	for c: Array in cloths:
-		_tall.surf(4, 6, func(u: float, v: float) -> Vector3: return line.call(c[0] + u * c[1]) + Vector3(0, -v * c[2], 0.04 * sin(u * 9.0) * v), c[3], false, false,
-				func(_u: float, v: float) -> float: return v * v * 0.10)
-	_stands(_tall, Vector3(10000, 0, 0))  # The washing never moves aside.
 	Scenery.boat(m, at(Vector2i(13, 12)) + Vector3(0.2, 0.12, 0), 0.7, Color("3d7f8c"))
 	_keep_off([[13, 12], [12, 12], [14, 12], [13, 11], [12, 11], [14, 11]])
 	Scenery.boat(m, Vector3(-3.4, 0.2, 6.4), 0.2, Color("c9533c"))
 	Scenery.boat(m, Vector3(4.2, 0.2, 6.9), -0.5, Color("e8c069"))
-	for p: Array in [[4, 11, 0.8], [15, 11, 1.2], [1, 11, 1.0]]:
-		_block(m, p[0], p[1], Scenery.rock, p[2])
-	_scatter(m, 46, 2, func(p: Vector3) -> void: m.tuft(p, 7, 0.45, Color("6f9a50"), Color("c6db86"), 0.04))
-	_scatter(m, 18, 3, func(p: Vector3) -> void: m.daisy(p + Vector3(0, 0.3, 0), 0.12, Color("f4f0e2"), Color("f6d36b"), 7))
 	for y in [13, 15]:
 		m.stick(Vector3(0.95, 0.4, y - 7.5), Vector3(0.95, 1.1, y - 7.5), 0.07, Color("7a5f48"))
 	m.glow = 1.0
