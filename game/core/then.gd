@@ -9,15 +9,16 @@ extends RefCounted
 ## Keeps a plan of the home as it stands now.
 static func keep(sim: Sim, now: float) -> void:
 	var line := ""
-	for thing: Dictionary in sim.state.home.items:
+	var home := Rooms.garden(sim)
+	for thing: Dictionary in home.items:
 		line += "%s,%d,%d,%d;" % [thing.id, thing.tile[0], thing.tile[1], thing.get("turn", 0)]
-	for plant: Dictionary in sim.state.home.plants:
+	for plant: Dictionary in home.plants:
 		line += "%s,%d,%d,0,%d;" % [plant.id, plant.tile[0], plant.tile[1], plant.stage]
 	var plans: Array = sim.state.home_snapshots
-	if not plans.is_empty() and plans[-1].layout is String and plans[-1].layout == line and plans[-1].terraces.size() == sim.state.home.terraces.size():
+	if not plans.is_empty() and plans[-1].layout is String and plans[-1].layout == line and plans[-1].terraces.size() == home.terraces.size():
 		if now - float(plans[-1].t) < 3600.0:
 			return  # Nothing has moved since.
-	plans.append({"t": now, "terraces": sim.state.home.terraces.duplicate(), "layout": line})
+	plans.append({"t": now, "terraces": home.terraces.duplicate(), "layout": line})
 	sim.dirty = true
 
 
@@ -48,7 +49,7 @@ static func difference(sim: Sim, plan: Dictionary) -> int:
 	for part: Array in parts(plan):
 		then["%s,%d,%d" % [part[0], part[1], part[2]]] = true
 	var changed := 0
-	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
+	for thing: Dictionary in Rooms.garden(sim).items + Rooms.garden(sim).plants:
 		changed += int(not then.erase("%s,%d,%d" % [thing.id, thing.tile[0], thing.tile[1]]))
 	return changed + then.size()
 
@@ -75,6 +76,7 @@ static func home_at(sim: Sim, at: float) -> Sim:
 		return null
 	var out := Sim.new(sim.content, 1)
 	out.start_new(plan.t)
+	var room := Rooms.step_out(sim)  # It is the garden that is looked back on, also from the dresser in a room.
 	out.state.crab.name = sim.state.crab.name
 	out.state.home.terraces = plan.terraces.duplicate()
 	out.state.home.items.clear()
@@ -97,6 +99,7 @@ static func home_at(sim: Sim, at: float) -> Sim:
 	for event: Dictionary in sim.state.events:
 		if event.type == "creature_settled" and event.t <= plan.t and sim.content.creatures.has(event.id):
 			out.state.creatures[event.id] = {"step": "settled", "since_utc": event.t, "home_uid": null}
+	Rooms.step_in(sim, room)
 	return out
 
 

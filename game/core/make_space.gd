@@ -106,12 +106,13 @@ static func in_the_way(sim: Sim, id: String, tile: Vector2i, turn: int) -> Array
 
 
 ## Clears the ground for it. Returns {moved: [uid], stowed: [id], was: [{thing, tile, turn, plant, stowed}]}, where `was` is
-## for `undo`.
-static func clear(sim: Sim, id: String, tile: Vector2i, turn: int, now: float) -> Dictionary:
+## for `undo`. `emptied` is called with each thing that is about to go into the satchel.
+static func clear(sim: Sim, id: String, tile: Vector2i, turn: int, now: float, emptied := Callable()) -> Dictionary:
 	var out := {"moved": [], "stowed": [], "was": []}
 	if not would_fit(sim, id, tile, turn):
 		return out
 	var cells := sim.cells(id, tile, turn)
+	var in_hand := sim.next_stored(id)
 	for thing: Dictionary in in_the_way(sim, id, tile, turn):
 		var plant := thing.has("stage")
 		var to: Variant = _nearest(sim, thing, cells)
@@ -132,8 +133,16 @@ static func clear(sim: Sim, id: String, tile: Vector2i, turn: int, now: float) -
 					out.stowed.append(held.id)
 					lift_out(sim, held, now)
 					out.was.append({"thing": sim.state.bag.potted[-1], "tile": cell, "turn": 0, "plant": true, "stowed": true})
+		if emptied.is_valid():
+			emptied.call(thing)
 		sim.put_away(thing)
 		out.was.append(was.merged({"thing": sim.state.bag.stored_items[-1], "stowed": true}, true))
+	if not in_hand.is_empty():  # Still the next one out, even if another of its kind has just gone in.
+		var stored: Array = sim.state.bag.stored_items
+		for i in stored.size():
+			if is_same(stored[i], in_hand):  # This very one. erase() would take any that is just like it.
+				stored.append(stored.pop_at(i))
+				break
 	return out
 
 

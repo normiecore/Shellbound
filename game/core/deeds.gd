@@ -176,7 +176,7 @@ static func _number(sim: Sim, kind: String) -> int:
 		"presents": return int(sim.state.crab.get("gifts", 0))
 		"scratches": return int(sim.state.crab.get("scratches", 0))
 		"bond": return Bond.days(sim)
-		"garden": return sim.state.home.plants.filter(sim.is_grown).size()
+		"garden": return Rooms.garden(sim).plants.filter(sim.is_grown).size()
 		"things": return sim.things_placed()
 		"crabs": return sim.crabs.data.mine.size()
 	return 0
@@ -190,8 +190,8 @@ static func _of_one(sim: Sim, kind: String, which: Variant) -> int:
 		"placed":
 			return Rooms.items(sim).filter(func(i: Dictionary) -> bool: return i.id in ids).size()
 		"tag":
-			return sim.state.home.items.filter(func(i: Dictionary) -> bool: return _tagged(sim.content.objects, i.id, ids)).size() \
-					+ sim.state.home.plants.filter(func(p: Dictionary) -> bool: return sim.is_grown(p) and _tagged(sim.content.plants, p.id, ids)).size()
+			return Rooms.garden(sim).items.filter(func(i: Dictionary) -> bool: return _tagged(sim.content.objects, i.id, ids)).size() \
+					+ Rooms.garden(sim).plants.filter(func(p: Dictionary) -> bool: return sim.is_grown(p) and _tagged(sim.content.plants, p.id, ids)).size()
 		"have":
 			return ids.reduce(func(sum: int, id: String) -> int: return sum + int(sim.state.bag.gifts.get(id, 0)) + Kitchen.bowls(sim, id) + int(id in sim.state.bag.keepsakes) \
 					+ int(sim.state.bag.materials.get(id, 0)) + sim.stored_count(id), 0)
@@ -206,7 +206,7 @@ static func _tagged(group: Dictionary, id: String, tags: Array) -> bool:
 
 
 static func _standing(sim: Sim, plant: String) -> int:
-	return sim.state.home.plants.filter(func(p: Dictionary) -> bool: return p.id == plant and sim.is_grown(p)).size()
+	return Rooms.garden(sim).plants.filter(func(p: Dictionary) -> bool: return p.id == plant and sim.is_grown(p)).size()
 
 
 ## Everything of a kind that has been done, with when: {id: utc}. 0 where the home never wrote down the day.
@@ -233,7 +233,7 @@ static func _dates(sim: Sim, kind: String) -> Dictionary:
 				if i.get("memory") != "here_before" and not Sites.is_site(i.id) and not out.has(i.id):
 					out[i.id] = float(i.get("placed_utc", 0.0))
 		"terrace":
-			out = _only(s.home.terraces, out)
+			out = _only(Rooms.garden(sim).terraces, out)
 		"settled":
 			out = _only(s.creatures.keys().filter(func(id: String) -> bool: return s.creatures[id].step == "settled"), out)
 		"cooked":

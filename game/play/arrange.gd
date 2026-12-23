@@ -106,7 +106,7 @@ func _wanted() -> int:
 
 func _is_calm() -> bool:
 	return ready() and game.mode == game.Mode.HOME and not game.hands.busy() and not game.hud.is_open() and not game.hud.cloth.open \
-			and not game.hud.framing and not game.travel.busy and not game.travel.seated
+			and not game.hud.framing and not game.crabs.busy() and not game.travel.busy and not game.travel.seated
 
 
 ## At once, for when something else has begun.
@@ -366,6 +366,11 @@ func _hand_on() -> void:
 	_held = {}
 
 
+## Whatever was on a token is never heard of again.
+func lose_finger() -> void:
+	_held = {}
+
+
 ## A tap somewhere in the garden. On the pale one it lays it. Anywhere else but on the thing itself, or on something that
 ## is still being put together, all of this goes.
 func tapped(at: Vector2) -> bool:
@@ -462,6 +467,8 @@ func _put_beside(thing: Dictionary) -> void:
 	for tile: Vector2i in job.fits:
 		var gap: Vector3 = game.home.thing_middle(thing.id, tile, job.turn, false) - from
 		var far := Vector2(gap.x, gap.z).length() + absf(gap.y) * 3.0 - (0.1 if absf(gap.z if int(thing.turn) % 2 == 0 else gap.x) < 0.1 else 0.0) - 0.01 * signf(gap.x + gap.z)
+		if game.space.cost(job, tile) > 0.0:  # Nothing makes way while there is free ground.
+			far += 100.0
 		if far < least:
 			least = far
 			job.tile = tile

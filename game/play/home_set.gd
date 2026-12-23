@@ -44,6 +44,16 @@ func put_away(_thing: Dictionary) -> void:
 	pass
 
 
+## Another home has been opened. Nothing that was going on in the last one goes along, and its nodes are gone already.
+func new_home() -> void:
+	pass
+
+
+## The phone is being put away, and may close the game without another word. Whatever is only half done is written down.
+func keep_work() -> void:
+	pass
+
+
 # --- For the sets to use -------------------------------------------------------------------------------------------
 
 

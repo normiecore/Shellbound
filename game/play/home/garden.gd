@@ -21,6 +21,14 @@ func _ready() -> void:
 	add_child(life)
 
 
+func new_home() -> void:
+	life.new_home()
+	_crows = []
+	_hives = []
+	_jars = {}
+	_look_again = 0.0
+
+
 func touch(thing: Dictionary, at: Vector2) -> bool:
 	if game.content.is_planter(thing.id):
 		if thing.id == "glasshouse_frame":
@@ -148,6 +156,7 @@ func _dip(barrel: Dictionary) -> void:
 	person.action = "splash"
 	_sound("splash", "water")
 	game.drip(node_of(barrel).global_position + Vector3(0, 0.95, 0))
+	var called: int = game.walker.errand
 	await get_tree().create_timer(0.35).timeout
 	if dry.is_empty():
 		if person.action == "splash":
@@ -160,7 +169,6 @@ func _dip(barrel: Dictionary) -> void:
 		var q: Vector3 = game.home.rest_of(b).origin - middle
 		return atan2(p.x, p.z) < atan2(q.x, q.z))
 	used(barrel)
-	var called: int = game.walker.errand
 	if person.action == "splash":
 		person.action = "water"
 	for i in dry.size():
@@ -222,7 +230,11 @@ func _ask_flower(thing: Dictionary) -> void:
 ## The vine becomes whatever it is given. The flower it copied before comes back.
 func _climb(trellis: Dictionary, id: String) -> void:
 	var before := Models.climber(trellis)
-	if before == id or not game.sim.give_away(id):
+	if before == id:
+		game.hud.bump()
+		say("grown_trellis", 4.0, {"flowers": game.content.plants[id].gift})
+		return
+	if not game.sim.give_away(id):
 		return
 	if before != "":
 		_return_flower(before)

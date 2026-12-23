@@ -52,7 +52,7 @@ func _shake(jar: Dictionary) -> void:
 	var uid := int(jar.uid)
 	game.sound.effect("water", 1.6, 0.7)
 	var node := node_of(jar)
-	var t: Tween = game.home.move(uid)
+	var t := node.create_tween()  # Not in place of its other movements, or it would stay squashed, and leaning once touched again.
 	t.tween_method(func(k: float) -> void: node.rotation.z = 0.24 * sin(k * TAU * 3.0) * (1.0 - k), 0.0, 1.0, 0.6)
 	_sparks[uid] = GLOWS
 	_glow(uid)

@@ -128,7 +128,7 @@ static func candidates(place: String, light: String, weather := "clear", seats :
 	var out := {}
 	for id: String in all():
 		for where: Dictionary in all()[id].where:
-			if out.has(id) or not fits(where, place, light, weather) or not (ROOM.has(where.spot) or int(seats.get(where.spot, 0)) > 0):
+			if out.has(id) or not fits(where, place, light, weather) or not (int(seats.get("flowers", 0)) > 0 if where.spot == "flit" else ROOM.has(where.spot) or int(seats.get(where.spot, 0)) > 0):
 				continue
 			if not where.has("likes") or has.is_valid() and (where.likes as Array).any(func(what: String) -> bool: return has.call(what)):
 				out[id] = where

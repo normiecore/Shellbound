@@ -166,13 +166,12 @@ func _on_a_shell(tile: Vector2i) -> bool:
 
 ## Somewhere open near where the player steps ashore, the same for the whole of a stop.
 func _spot(beach: Shore, id: String) -> Vector2i:
-	var free := CrabPlay.free_spots(beach)
+	var free := CrabPlay.free_spots(beach) + CrabPlay.free_spots(beach, 0.6, 14)
 	var open := []
-	for near: Array in free:  # Close by first, further along if that is full.
-		open = near.filter(func(t: Vector2i) -> bool:
-			return not _on_a_shell(t) and (id not in SOLID or _roomy(beach, t)))
-		if not open.is_empty():
-			break
+	for fits: Callable in [_roomy, _can_pass] if id in SOLID else [func(_beach_there: Shore, _tile: Vector2i) -> bool: return true]:
+		for near: Array in free:  # Close by first, further along if that is full.
+			if open.is_empty():
+				open = near.filter(func(t: Vector2i) -> bool: return not _on_a_shell(t) and fits.call(beach, t))
 	return open[hash("%s %s" % [_laid, id]) % open.size()] if not open.is_empty() else Vector2i(-99, 0)
 
 
@@ -182,6 +181,16 @@ func _roomy(beach: Shore, tile: Vector2i) -> bool:
 			if not beach.can_walk(tile + Vector2i(x, y)):
 				return false
 	return true
+
+
+## Whether every side of it can still be walked to with something solid there.
+func _can_pass(beach: Shore, tile: Vector2i) -> bool:
+	var reached := {}
+	var on_foot := Walker.new(null)
+	on_foot._middle = beach.at
+	on_foot._open = beach.can_walk
+	on_foot.find_path(beach.spot("entry"), {}, {tile: true}, reached)
+	return CrabPlay.PLACES.all(func(d: Vector2i) -> bool: return reached.has(tile + d))
 
 
 func _catch_light() -> void:

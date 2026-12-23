@@ -118,7 +118,8 @@ func given(thing: Dictionary, how: String, id: String) -> bool:
 	var on: Array = own(thing, "dishes", []).duplicate()
 	if on.size() >= Models.DISHES.size():
 		say("blanket_full")
-		return false
+		game.hud.bump()  # Back into the satchel it goes.
+		return true
 	if not Kitchen.take_bowl(game.sim, id):
 		return false
 	on.append(id)
@@ -145,7 +146,7 @@ func _eat_from(thing: Dictionary, at: Vector2) -> bool:
 	var up := func() -> void:
 		var now: Dictionary = game.sim.by_uid(uid)
 		var left: Array = own(now, "dishes", []).duplicate()
-		if dish not in left:
+		if dish not in left or game.cooking._bites > 0.0:  # One at a time.
 			return
 		left.erase(dish)
 		Kitchen.give_bowl(game.sim, dish)

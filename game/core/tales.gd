@@ -16,7 +16,7 @@ static func ensure(sim: Sim) -> void:
 static func of(sim: Sim) -> Dictionary:
 	if not sim.state.has("tales"):
 		sim.state.tales = {}
-	sim.state.tales.merge({"sock": "", "sock_visit": 0, "gull_visit": 0, "gull_news": null, "sung_utc": 0.0, "looked_walk": -1})
+	sim.state.tales.merge({"sock": "", "sock_visit": 0, "sock_line": -1, "gull_visit": 0, "gull_news": null, "sung_utc": 0.0, "looked_walk": -1})
 	return sim.state.tales
 
 
@@ -48,11 +48,12 @@ static func take_sock(sim: Sim) -> bool:
 	return true
 
 
-static func hang_sock(sim: Sim) -> bool:
+static func hang_sock(sim: Sim, line := -1) -> bool:
 	if of(sim).sock != "held":
 		return false
 	of(sim).sock = "hung"
 	of(sim).sock_visit = int(sim.state.visit.number)
+	of(sim).sock_line = line
 	sim.dirty = true
 	return true
 
