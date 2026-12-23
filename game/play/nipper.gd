@@ -6,6 +6,7 @@ extends Node
 ## He speaks when things are calm, briefly, never in a box, and never holds the game up. Touch him for another idea.
 
 const SPEED := 3.6
+const BREATH := 5.0  ## Seconds between one thing and the next at home, once someone knows the place.
 const SMALL_NEWS := 18.0  ## Seconds nobody has said anything before small news from home.
 const LEDGE := 0.3  ## Height differences above this are jumped.
 const STAYS := 40.0  ## Seconds an idea keeps its place when something newer comes up.
@@ -435,7 +436,8 @@ func _talk(dt: float) -> void:
 	if _calm < 0.9:
 		return
 	if not _queue.is_empty():
-		say(_queue.pop_front())
+		if _hush > BREATH or game.shore or int(game.sim.state.visit.number) < 2:
+			say(_queue.pop_front())
 		return
 	if not _small_news.is_empty() and has_been_quiet() and not game.shore and game.travel.untouched > 1.2:
 		say(_small_news.pop_front())
@@ -572,8 +574,8 @@ func _greet() -> void:
 	_hush = 0.0
 	if not news.is_empty() and sim.seen("nipper"):  # Instead of what they did last time.
 		life.glad()
-		_queue.append(Sayings.next(sim, "news", game.words.nipper.news.hello) + news[0])
-		_queue.append_array(news.slice(1))
+		_hello(Sayings.next(sim, "news", game.words.nipper.news.hello) + news[0])
+		_small_news.append_array(news.slice(1))
 		news.clear()
 		_said_once.clear()
 		_told = 0
@@ -588,10 +590,17 @@ func _greet() -> void:
 		if did[what] != "":
 			names[what] = sim.content.name_of(did[what]).to_lower()
 	life.glad()
-	_queue.push_front(Sayings.next(sim, "back " + how, game.words.nipper.back[how]).format(names.merged({"crab": game.crab_name()})))
+	_hello(Sayings.next(sim, "back " + how, game.words.nipper.back[how]).format(names.merged({"crab": game.crab_name()})))
 	_said_once.clear()
 	_told = 0
 	_where = true
+
+
+## He says hello before anything else. Whatever was waiting to be said comes later, a little at a time.
+func _hello(text: String) -> void:
+	_small_news = _queue + _small_news
+	_queue = [text]
+	_hush = BREATH + 0.1
 
 
 ## When all is quiet he mentions something: how far along they are, or what to look forward to.
