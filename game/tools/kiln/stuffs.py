@@ -11,7 +11,9 @@ Each stuff is a function in stuffs/*.py that returns a dict:
   whole      the picture is laid once over the whole part, such as one leaf, and does not repeat
   ground     laid by where it is, seen from above, so that neighbouring pieces join
   along      it runs along the part (down the picture), as grain, fur and feathers do
-The order of the list is the number stored in models, so add new ones at the end of ORDER and never move one."""
+The order of the list is the number stored in models, so add new ones at the end of ORDER and never move one.
+The picture holds 48. For more, raise `tall` in main() and slices/vertical in look/tex/stuffs.png.import together (the paint
+takes 64 at most)."""
 import importlib, inspect, json, os, sys
 import numpy as np
 from PIL import Image

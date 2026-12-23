@@ -57,6 +57,12 @@ A relaxed mobile game about making a home on the back of a giant hermit crab. Bu
 - To put finished meshes together as one, use `look/join.gd`, which keeps those copies, and draw it with `look.joined`.
   `world/batch.gd` does this for things standing still at home. Don't use `surface_get_arrays()` in play: it waits for
   the graphics chip. `Better.parts_of(mesh)` reads the file instead.
+- What things are made of: every point of a model carries a surface such as wood, stone, cloth or leaf, and the paint reads
+  its grain and where glaze gathers from one picture. Say it before drawing a part: `m.stuff = "wood"` (`""` lets the kit
+  guess, `m.usual = "cloth"` changes its fallback, `m.ground = top` for ground so neighbours join, `m.stuff_at` for a sheet
+  of two surfaces). The list is `game/look/stuffs.json`. Surfaces are sculpted in `game/tools/kiln/stuffs/*.py`; make them
+  again with `python3 game/tools/kiln/stuffs.py NAME`, then look with `tests/stuff_sheet.gd`. All 48 places in the picture
+  are used; `stuffs.py` says how to add a row.
 - `backup/` keeps copies of the home in the player's own iCloud. It is off until the player turns it on in Settings >
   Homes; `shellbound/home_backup` in `project.godot` turns it on for everyone who hasn't chosen. `backup_test.gd` plays
   it on pretend phones that share a pretend iCloud.
