@@ -20,6 +20,7 @@ class Guest:
 	var stance := {}  ## {a, at, r, eat}
 	var seated := false
 	var eats := ""
+	var goal := Vector2i.ZERO  ## Where they say they are.
 	var down := false  ## Off at the beach, where the others can't see them.
 
 
@@ -73,7 +74,7 @@ func clear() -> void:
 	_mine_until = 0.0
 
 
-func add(id: String, card: Dictionary) -> void:
+func add(id: String, card: Dictionary, tile := Vector2i(99, 99)) -> void:
 	if people.has(id) or not is_instance_valid(_home):
 		return
 	var g := Guest.new()
@@ -83,7 +84,8 @@ func add(id: String, card: Dictionary) -> void:
 	g.person.scale = Vector3.ONE * 0.95
 	_home.add_child(g.person)
 	g.walker = Walker.new(g.person)
-	g.walker.enter(free_near(Vector2i(5, 4)), _home.tile_middle, game.open_at_home)
+	g.goal = tile
+	g.walker.enter(tile if game.open_at_home(tile) else free_near(Vector2i(5, 4)), _home.tile_middle, game.open_at_home)
 	g.name = _label(16)
 	g.words = _label(21)
 	people[id] = g
@@ -145,9 +147,10 @@ func walk(id: String, tile: Vector2i) -> void:
 	if not people.has(id):
 		return
 	var g: Guest = people[id]
-	if not game.open_at_home(tile):
-		return
+	g.goal = tile
 	g.stance = {}
+	if not game.open_at_home(tile):  # Something new here that this phone has yet to hear of. See _hold.
+		return
 	g.seated = false
 	g.walker.go([tile] as Array[Vector2i], false)
 
@@ -265,6 +268,10 @@ func _hold(g: Guest) -> void:
 	if g.walker.is_walking() or not g.walker._hop.is_empty():
 		return
 	var does: String = g.stance.get("a", "")
+	if does not in SITS and g.walker.tile != g.goal and game.open_at_home(g.goal):
+		g.seated = false
+		g.walker.go([g.goal] as Array[Vector2i], false)
+		return
 	if does in SITS:
 		if not g.seated:
 			g.seated = true

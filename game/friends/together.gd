@@ -45,6 +45,7 @@ var _visitors := {}  ## Host: whose crab is whose. ID to crab.
 var _next_visitor := VISITOR
 var _next_meeting := 14.0
 var _pals_told := ""
+var _pals_at := {}  ## Where each was last said to be going, and what it sits on there.
 var _pot_wait := 0.0
 var _pot_shared := false
 var _pot_fire := {}
@@ -148,7 +149,7 @@ func _new_party() -> void:
 	party.post = door.send
 	party.take = _take
 	party.me = _me()
-	party.home_came.connect(func(state: Dictionary) -> void: _coming = state)
+	party.home_came.connect(_home_came)
 	party.person_came.connect(_person_came)
 	party.person_went.connect(_person_went)
 	party.person_moved.connect(func(id: String, tile: Vector2i, _jump: bool) -> void: company.walk(id, tile))
@@ -159,6 +160,14 @@ func _new_party() -> void:
 	_stood = ""
 	_was_down = false
 	_offers.clear()
+
+
+## It comes a second time when something was lost on the way.
+func _home_came(state: Dictionary) -> void:
+	if away.on():
+		away.renew(state)
+	else:
+		_coming = state
 
 
 func _open_home() -> void:
@@ -211,7 +220,13 @@ func _person_came(id: String) -> void:
 		say("came", {"name": called(id)})
 		game.crabs.tune([4, 7, 12], 0.12, 0.4)
 	if hosting() or away.on():
-		company.add(id, _card(id))
+		_show_person(id)
+		_tell_all_to(id)
+
+
+## Stands them where they are, or near the way in until they have said.
+func _show_person(id: String) -> void:
+	company.add(id, _card(id), party.people[id].tile)
 
 
 func _person_changed(id: String) -> void:
@@ -304,10 +319,11 @@ func _go_over() -> void:
 	_coming = {}
 	put_down()
 	await game._turn_page(func() -> void:
-		away.open(state)
+		away.open(state if _coming.is_empty() else _coming)
+		_coming = {}
 		company.settle(away.home)
 		for id: String in others():
-			company.add(id, _card(id)))
+			_show_person(id))
 	_turning = false
 	if party == null:  # They said goodnight while the page was turning.
 		_walk_home()
@@ -404,7 +420,7 @@ func _tell_of_me() -> void:
 		return
 	var person: PersonModel = game.person
 	var eats: String = game.cooking._eating if game.cooking._bites > 0.0 else ""
-	var now := "%s %s %s" % [person.action, eats, tile]
+	var now := "%s %s %s" % [person.action, eats, tile] if person.action + eats != "" else ""  # Whoever has walked is seen standing.
 	if now != _stood:
 		_stood = now
 		party.tell("stance", _stance())
@@ -417,11 +433,11 @@ func _stance() -> Dictionary:
 		"eat": game.cooking._eating if game.cooking._bites > 0.0 else ""}
 
 
-## Two people who end up on one tile: the guest steps aside. Everybody steps off a building site.
+## Two people who end up on one tile: the guest steps aside, as from under whatever is put there. Everybody steps off a building site.
 func _make_room() -> void:
 	if game.walker.is_walking() or not game.walker._hop.is_empty() or game.person.action != "":
 		return
-	if is_building_on(game.walker.tile) or not hosting() and not company.hands.has("me") and company.tiles().has(game.walker.tile):
+	if is_building_on(game.walker.tile) or not hosting() and not game.open_at_home(game.walker.tile) or not hosting() and not company.hands.has("me") and company.tiles().has(game.walker.tile):
 		var to := company.free_near(game.walker.tile)
 		if to != game.walker.tile:
 			game.walker.go([to] as Array[Vector2i], false)
@@ -432,6 +448,8 @@ func _make_room() -> void:
 
 func _told(id: String, what: String, with: Dictionary) -> void:
 	if not (hosting() or away.on()):
+		if what == "now" and id == party.host and not party.home.is_empty():  # The home is here, but not up yet.
+			Mirror.apply(party.home, with)
 		return
 	match what:
 		"hi":
@@ -450,9 +468,12 @@ func _told(id: String, what: String, with: Dictionary) -> void:
 		"hands":
 			_hands(id, str(with.get("l", "")))
 		"down":
-			if company.people.has(id):
+			if company.people.has(id) and company.people[id].down != (with.get("on") == true):
 				company.people[id].down = with.get("on") == true
+				var led: bool = company.hands.get("me", "") == id
 				company.let_go(id)
+				if led:  # Said, because the hand may have been taken just as they went.
+					_tell_hands()
 				say("down" if with.get("on") == true else "back_up", {"name": called(id)}, 3.0)
 		"water", "pet", "help":
 			if hosting():
@@ -462,18 +483,15 @@ func _told(id: String, what: String, with: Dictionary) -> void:
 				_from_host(what, with)
 
 
-## What somebody who has just come can't know yet.
+## What somebody who has just come can't know yet, or may have missed.
 func _tell_all_to(id: String) -> void:
 	party.tell("stance", _stance(), id)
-	if _was_down:
-		party.tell("down", {"on": true}, id)
-	if company.hands.has("me"):
-		_tell_hands()
+	party.tell("down", {"on": _was_down}, id)
+	_tell_hands([id])
 	if hosting():
 		_tell_clock()
 		party.tell("pals", {"list": _pals()}, id)
-		if not site.is_empty():
-			party.tell("site", _site_for_others(), id)
+		party.tell("site", _site_for_others(), id)
 
 
 func _is_out_of_sight(id: String) -> bool:
@@ -500,7 +518,7 @@ func _host(dt: float) -> void:
 		_tell_pals()
 	_next_clock -= dt
 	if _next_clock <= 0.0:
-		_next_clock = 3.0
+		_next_clock = 10.0
 		_tell_clock()
 	if _pot_wait > 0.0:
 		_pot_wait -= dt
@@ -581,7 +599,7 @@ func _pals() -> Array:
 		for p: SmallCrabs.Pal in game.crabs.at_home.pals:
 			var at: Vector2i = p.path[-1] if not p.path.is_empty() else p.tile
 			out.append({"uid": int(p.c.uid), "kind": p.c.kind, "age": p.c.age, "shell": p.c.shell, "glaze": int(p.c.glaze), "tile": [at.x, at.y],
-				"by": p.c.get("by", "")})
+				"by": p.c.get("by", ""), "on": int(p.perch.get("uid", -1))})
 	return out
 
 
@@ -593,12 +611,21 @@ func _tell_pals() -> void:
 	var who := str(group.pals.map(func(p: SmallCrabs.Pal) -> Array: return [p.c.uid, p.looks]))
 	if who != _pals_told:
 		_pals_told = who
-		party.tell("pals", {"list": _pals()})
+		var list := _pals()
+		party.tell("pals", {"list": list})
+		_pals_at.clear()
+		for c: Dictionary in list:
+			_pals_at[c.uid] = [Vector2i(c.tile[0], c.tile[1]), c.on]
+	for p: SmallCrabs.Pal in group.pals:  # Something was in the way, and it is not where it set out for.
+		var on := int(p.perch.get("uid", -1))
+		if p.path.is_empty() and p.hop.is_empty() and _pals_at.get(int(p.c.uid)) != [p.tile, on]:
+			_pal_went(p, p.tile, {"on": on} if on >= 0 else {})
 
 
 func _pal_went(p: SmallCrabs.Pal, to: Vector2i, next: Dictionary) -> void:
 	if party == null:
 		return
+	_pals_at[int(p.c.uid)] = [to, int(next.get("on", -1))]
 	var n := {}
 	for key: String in ["pose", "for", "prop", "on"]:
 		if next.has(key):
@@ -666,6 +693,7 @@ func _from_host(what: String, with: Dictionary) -> void:
 				var tile := Vector2i(int(c.tile[0]), int(c.tile[1]))
 				tidy.uid = int(c.get("uid", 0))
 				tidy.tile = [tile.x, tile.y] if game.open_at_home(tile) else [3, 4]
+				tidy.on = int(c.get("on", -1)) if c.get("on", -1) is float else -1
 				tidy.placed = away.pals != null and away.pals.find_pal(tidy.uid) != null
 				if str(c.get("by", "")) != "":
 					tidy.by = str(c.by).left(24) if Friends.is_said_name(str(c.by)) else "a friend"
@@ -683,6 +711,8 @@ func _from_host(what: String, with: Dictionary) -> void:
 				if with.n.has("on"):
 					next.on = int(with.n.on)
 				var to := Vector2i(int(with.to[0]), int(with.to[1]))
+				p.c.tile = [to.x, to.y]
+				p.c.on = int(next.get("on", -1))
 				if game.open_at_home(to):
 					away.pals.go(p, to, next)
 		"joy":
@@ -1139,17 +1169,21 @@ func _hand(id: String, with: Dictionary) -> void:
 				_let_go()
 
 
-func _tell_hands() -> void:
+func _tell_hands(to := others()) -> void:
 	var leader: String = company.hands.get("me", "")
-	for id: String in others():
+	for id: String in to:
 		party.tell("hands", {"l": "you" if id == leader else leader}, id)
 
 
 func _hands(id: String, leader: String) -> void:
 	company.hands.erase(id)
 	if leader == "you":
-		if company.hands.get("me", "") != id:
-			company.hands[id] = "me"
+		if company.hands.get("me", "") == id:  # Both took the other's hand at once. Each phone picks the same one to lead.
+			if party.my_trip < int(party.people[id].s):
+				return
+			company.hands.erase("me")
+			_tell_hands()
+		company.hands[id] = "me"
 	elif company.people.has(leader) and leader != id:
 		company.hands[id] = leader
 
