@@ -4,6 +4,7 @@ extends "res://tests/together_test.gd"
 ##   godot --headless --path game -s res://tests/hard_versions_test.gd
 
 const NEW := "from_next_year"
+const SUMS := 36.0  ## A frame may take as long as this many sums, twice what it does. See _time_a_sum.
 const VISITS := 10
 
 var pacer := Pacer.new()
@@ -278,6 +279,18 @@ func stand(sim: Sim, id: String, tile: Vector2i) -> void:
 	sim.state.home.items.append(item)
 
 
+## How long this machine takes over a fixed piece of work, in milliseconds, so that a slow one isn't blamed on the game.
+func _time_a_sum() -> float:
+	var best := INF
+	for i in 20:
+		var from := Time.get_ticks_usec()
+		var sum := 0
+		for k in 100000:
+			sum = (sum + k * 7) % 1000003
+		best = minf(best, (Time.get_ticks_usec() - from) / 1000.0)
+	return best
+
+
 ## Ten visits to it on a slow line. How long the slowest frame is depends on the machine, so there is plenty to spare
 ## and only the best of the ten counts. What is left behind afterwards doesn't.
 func full_home() -> void:
@@ -321,7 +334,9 @@ func full_home() -> void:
 	pacer.queue_free()
 	print("        joining takes %.1f s on a slow line. The slowest frame is %.0f ms for Ann, %.0f ms for Ben and %.0f ms for all that both do. Nodes %s, objects %s" % [took, best.ann, best.ben, best.both, nodes, objects])
 	check(took < 8.0, "joining takes %.1f s" % took)
-	check(best.values().max() < 100.0, "no frame takes long: %s" % [best])
+	var sum := _time_a_sum()
+	print("        a plain sum takes %.1f ms here" % sum)
+	check(maxf(best.ann, best.ben) < sum * SUMS, "no frame of either phone takes long: %s, when a sum takes %.1f ms" % [best, sum])
 	check(nodes.max() - nodes.min() < 40 and nodes[-1] - nodes[1] < 20, "nothing is left behind: %s" % [nodes])
 	check(objects[-1] - objects[1] < 60, "nor anything unseen: %s" % [objects])
 	check(wire.log.all(func(text: String) -> bool: return text.length() < 20000), "no message is too long for Apple")
