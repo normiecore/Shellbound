@@ -483,7 +483,8 @@ func _process(dt: float) -> void:
 	_cut_shadows()
 	look.set_lamps(_lamps())
 	hud.dark = look.night
-	hud.no_sky = view.project_ray_normal(hud.hint_at()).y < -0.04 or (mode == Mode.SHORE and sim.walked_in != "")  # The pool has rock all round.
+	if Engine.get_process_frames() % 10 == 0:
+		hud.no_sky = _land_behind(hud.hint_at()) or (mode == Mode.SHORE and sim.walked_in != "")  # The pool has rock all round.
 	home.animate(_time, dt, person.position if shore == null else Vector3(99, 0, 99), light_now() in ["dusk", "night"], crab_is_moving())
 	_animate_whale(dt)
 	_animate_drops(dt)
@@ -1237,6 +1238,19 @@ func ask_name(then: Callable, asks := "") -> void:
 		sim.dirty = true
 		hud.close()
 		then.call(), ["Nipper", asks] if asks != "" else ["", "What will you call it?"])
+
+
+## Whether sea or a hill is behind a point on the screen, and no sky.
+func _land_behind(at: Vector2) -> bool:
+	var way := view.project_ray_normal(at)
+	if way.y < -0.04:
+		return true
+	var p := view.global_position
+	for i in 45:
+		p += way * 4.0
+		if island.height(p.x, p.z) > p.y:
+			return true
+	return false
 
 
 ## The angle nearest to this one from which no part of the giant crab hides the player or what they are being shown,
