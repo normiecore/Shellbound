@@ -11,6 +11,8 @@ on:
       - 'game/project.godot'
       - 'scripts/**'
       - 'native/**'
+      - 'game/friends/apple.gd'
+      - 'game/backup/backup.gd'
 
 permissions:
   contents: read
