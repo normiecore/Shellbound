@@ -218,3 +218,16 @@ func case_nothing_follows_into_a_new_home() -> void:
 	check(not main._whale.visible and not main.stories.is_showing() and main.stories.sea_glow == Vector3.ZERO, "nothing is going over or by")
 	await wait(12.0)
 	check(main.nipper._queue.is_empty() and main.hud.toast_text() == "", "and nobody speaks of it: %s \"%s\"" % [main.nipper._queue, main.hud.toast_text()])
+
+
+## If anything was open two seconds after an old home was, Nipper gave up on coming to live in it.
+func case_nipper_comes_when_there_is_time() -> void:
+	var before := garden([])
+	before.steps_seen.erase("nipper")
+	await open_home(before)
+	main.open_settings()
+	await wait(4.0)
+	check(not sim.seen("nipper") and main.hud.is_open(), "he waits while Settings is open")
+	main.hud.close()
+	await until(func() -> bool: return sim.seen("nipper") and main.nipper.body.visible, "he comes once it is closed")
+	await end_talk("what he has to say")

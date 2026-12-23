@@ -229,7 +229,9 @@ func _build_home() -> void:
 ## Someone whose home was begun before Nipper came. He turns up once, with anything that home never had.
 func _meet_nipper() -> void:
 	await get_tree().create_timer(2.6).timeout
-	if sim.seen("nipper") or mode != Mode.HOME or hud.is_open():
+	while not sim.seen("nipper") and (mode != Mode.HOME or hud.is_open()):
+		await get_tree().create_timer(1.0).timeout
+	if sim.seen("nipper"):
 		return
 	sim.mark_seen("nipper")
 	nipper.body.visible = true
