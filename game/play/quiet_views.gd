@@ -49,7 +49,7 @@ func another(place: String, now: Dictionary) -> Dictionary:
 		"seat": ways.append_array(["crab", "face", "water", "animal", "thing", "sky"] + (["sky"] if night else ["animal"]) as Array[String])
 		"front": ways = ["front", "seated", "crab", "water", "face", "front"]
 		"crab": ways = ["crab", "water", "face", "crab"]
-		"shore": ways.append_array(["shoreface", "sky", "low"] as Array[String])
+		"shore": ways.append_array(["shoreface", "sky", "low", "animal"] as Array[String])
 	ways = ways.filter(func(w: String) -> bool: return w not in _lately or w == "person" and _lately.back() != "person" or place == "crab" and w == "crab")
 	ways.shuffle()
 	for way in ways:
@@ -195,10 +195,13 @@ func _water() -> Dictionary:
 ## Whoever else is at home, close to.
 func _animal() -> Dictionary:
 	var game: Node = quiet.game
-	var ids: Array = game.home.animals.keys().filter(func(id: String) -> bool: return game.home.animals[id].is_visible_in_tree())
-	ids.shuffle()
-	for id: String in ids:
-		var at: Callable = func() -> Vector3: return game.home.animal_middle(id) if game.home.animals.has(id) else _chest()
+	var ones: Array = game.wildlife.in_sight().map(func(n: Node3D) -> Callable: return func() -> Vector3: return n.global_position + Vector3(0, 0.3, 0) if is_instance_valid(n) else _chest())
+	if game.shore == null:
+		for id: String in game.home.animals:
+			if game.home.animals[id].is_visible_in_tree():
+				ones.append(func() -> Vector3: return game.home.animal_middle(id) if game.home.animals.has(id) else _chest())
+	ones.shuffle()
+	for at: Callable in ones:
 		var yaw := _clear_side(at.call(), 0.2, 5.5)
 		if yaw != INF:
 			return {"id": "animal", "at": at, "yaw": yaw, "pitch": 0.20, "distance": 5.5, "fov": 36.0, "lift": 0.35, "drift": _way(), "far": true}
