@@ -381,6 +381,8 @@ for p in ORDER:
     row = np.clip(np.floor(lz - first).astype(int), 0, len(t) - 1)
     low = nd.minimum_filter(t, 3)
     H[mine] = np.where(low > 0, low - 0.8, -1.4)[row, col][mine]
+# The land goes under the water with a clear edge, not in a wide shelf that is neither.
+H = H - 0.6 * smooth(0.16, 0.0, nd.gaussian_filter(H, 4)) * smooth(0.6, 2.5, near_landing) * (H < 0.5)
 # No scraps of land in the shallows, too thin to be anything.
 land_ = (H > -0.15) | under
 disc = np.hypot(*np.mgrid[-7:8, -7:8]) <= 7
