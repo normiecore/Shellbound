@@ -124,7 +124,7 @@ func _think() -> void:
 func _keep() -> void:
 	if not on or not can() or not _looked or game.mode == game.Mode.LOADING or not game.sim.seen("water"):
 		return
-	var copy := copies.wrap(game.sim.state, _this_phone())
+	var copy := copies.wrap(Rooms.whole(game.sim), _this_phone())
 	var text := JSON.stringify(copy)
 	var remove: Variant = copies.to_remove(copy, text.length())
 	told_full = remove == null
@@ -207,7 +207,7 @@ func take(copy: Dictionary) -> void:
 		return
 	game.save()
 	if game.sim.seen("water"):
-		if not _put_by(copies.wrap(game.sim.state, _this_phone())):
+		if not _put_by(copies.wrap(Rooms.whole(game.sim), _this_phone())):
 			game.hud.say(game.words.backup.no_room)
 			return
 		_keep()

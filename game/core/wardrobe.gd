@@ -45,7 +45,7 @@ static func ensure(sim: Sim, now: float) -> void:
 		if item.id == "washing_line":
 			line_placed(sim, int(item.uid), now - SUN_DRIED * 2.0)
 			break
-	if sim.stored_count("sewing_basket") == 0 and not sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "sewing_basket"):
+	if sim.stored_count("sewing_basket") == 0 and not Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == "sewing_basket"):
 		sim.state.bag.stored_items.push_front({"id": "sewing_basket", "from_place": "long_sand", "skin": null, "memory": "here_before"})
 	sim.dirty = true
 
@@ -53,7 +53,7 @@ static func ensure(sim: Sim, now: float) -> void:
 ## Anything said to hang on a line that is no longer there is in the basket after all.
 static func _gather_loose(sim: Sim) -> void:
 	for item: Dictionary in items(sim):
-		if item.at == "line" and not sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "washing_line" and int(i.uid) == int(item.line_uid)):
+		if item.at == "line" and not Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == "washing_line" and int(i.uid) == int(item.line_uid)):
 			item.merge({"at": "basket", "line_uid": null, "hung_utc": null}, true)
 
 

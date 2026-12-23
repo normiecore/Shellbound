@@ -151,7 +151,7 @@ static func shared_dye(a: String, b: String) -> String:
 
 
 static func has_half(sim: Sim) -> bool:
-	return sim.stored_count(HALF) > 0 or sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == HALF)
+	return sim.stored_count(HALF) > 0 or Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == HALF)
 
 
 static func let_go(sim: Sim, pal: Dictionary) -> void:
@@ -234,7 +234,7 @@ static func copy_of(sim: Sim) -> String:
 	for slot: String in d.door:
 		read[slot] = int(d.door[slot].n)
 	var crabs := sim.crabs.out().map(func(c: Dictionary) -> Dictionary: return {"kind": c.kind, "age": c.age, "shell": c.shell, "glaze": int(c.glaze)})
-	return JSON.stringify({"v": 1, "name": sim.state.friends.name, "tide": home_tide(sim), "read": read, "crabs": crabs, "home": Party.pack(Friends.for_friends(sim.state))})
+	return JSON.stringify({"v": 1, "name": sim.state.friends.name, "tide": home_tide(sim), "read": read, "crabs": crabs, "home": Party.pack(Friends.for_friends(Rooms.whole(sim)))})
 
 
 ## Three common kinds that turn up more often on this home's beaches. Of the kinds a home sees more of, only the common
@@ -298,7 +298,7 @@ static func tidy_home(state: Dictionary, sim: Sim) -> Dictionary:
 		return {}
 	var fresh := Sim.new(sim.content, 1)
 	fresh.start_new(0.0)
-	for own: String in ["options", "friends", "crabs", "bag", "events", "home_snapshots"]:  # None of these are for visitors.
+	for own: String in ["options", "friends", "crabs", "bag", "events", "home_snapshots", "rooms"]:  # None of these are for visitors.
 		state.erase(own)
 	_fill(state, fresh.state)
 	_fill(state.crab, fresh.state.crab)

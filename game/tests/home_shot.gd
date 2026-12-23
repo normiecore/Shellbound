@@ -3,7 +3,7 @@ extends SceneTree
 ## VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a -s "-screen 0 780x1688x24" godot --path game --rendering-driver vulkan
 ##   --rendering-method mobile --audio-driver Dummy --resolution 390x844 -s res://tests/home_shot.gd -- OUT.png THING...
 ## THING is an id, or id:turn, or id:turn:x:y, or id:turn:x:y:dye. Without a place it goes where there is room.
-## Also: LIGHT=night, ZOOM=0.5, TILT=60, USE=id (touches it first), WAIT=2 (seconds before the picture), AT=x,y (what the
+## Also: IN=hut or cottage (in its room, STYLE=0 to 2), LIGHT=night, ZOOM=0.5, TILT=60, USE=id (touches it first), WAIT=2 (seconds before the picture), AT=x,y (what the
 ## view turns about, as a tile), YAW=0.6, OPEN=making SHOW=lantern KNOW=5 (the cloth laid out, with five new things learnt), FILM=8 (that many pictures, OUT_0.png and on, a fifth of a second apart).
 
 
@@ -26,13 +26,21 @@ func _initialize() -> void:
 			sim.state.home.terraces.append(id)
 			main.home.open_terrace(id)
 	var last := Vector2i(3, 3)
+	if OS.has_environment("IN"):
+		sim.state.bag.stored_items.append({"id": OS.get_environment("IN"), "from_place": "long_sand", "skin": null})
+		var house := sim.place_stored(OS.get_environment("IN"), Vector2i(1, 1), 0, now)
+		main.home.refresh()
+		var n := Rooms.number_of(sim, house)
+		Rooms.all(sim)[str(n)].style = int(OS.get_environment("STYLE")) if OS.has_environment("STYLE") else 0
+		Rooms.all(sim)[str(n)].items = []
+		main.rooms._put_up(int(house.uid), n)
 	for each: String in args.slice(1):
 		var p := each.split(":")
 		var turn := int(p[1]) if p.size() > 1 else 0
 		sim.state.bag.stored_items.append({"id": p[0], "from_place": "long_sand", "skin": p[4] if p.size() > 4 else null})
 		var to: Variant = Vector2i(int(p[2]), int(p[3])) if p.size() > 3 else null
-		for level: String in ["terrace_1", "terrace_2", "terrace_3"]:
-			var r: Rect2i = Content.TERRACE_RECTS[level]
+		for level: String in sim.state.home.terraces:
+			var r := Content.rect_of(level)
 			for y in r.size.y:
 				for x in r.size.x:
 					if to == null and sim.can_place(p[0], r.position + Vector2i(x, y), turn):

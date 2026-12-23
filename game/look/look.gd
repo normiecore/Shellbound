@@ -285,6 +285,12 @@ func light_scene(hour: float, camera: Camera3D, focus_distance: float, yaw: floa
 	_sea.position = Vector3(camera.global_position.x, 0, camera.global_position.z)
 
 
+## Sky and sea, which nobody sees from inside a room.
+func show_outside(on: bool) -> void:
+	_sky.visible = on
+	_sea.visible = on
+
+
 ## Less haze, for looking along the coast.
 func see_far() -> void:
 	RenderingServer.global_shader_parameter_set("g_fog", Vector2(80.0, 0.0022))

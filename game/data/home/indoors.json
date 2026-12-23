@@ -1,6 +1,37 @@
 {
 "things": [
+{"id": "bed_roll", "name": "Bed-roll", "cost": {"fibre": 3}, "size": [2, 1], "tags": ["rest"], "found": true,
+ "about": "It was behind the door when you moved in. It has been slept in by somebody shorter."},
+{"id": "floor_lamp", "name": "Floor lamp", "cost": {"driftwood": 2, "fibre": 1}, "tags": ["lamp"], "day": 6, "after": [{"made": "lantern"}, {"any": [{"made": "hut"}, {"made": "cottage"}]}],
+ "about": "The stick was bent already. All it needed was a reason.",
+ "idea": "That crooked bit of driftwood is no good for walls. It's leaning like it wants to hold a lamp."},
+{"id": "bed", "name": "Bed", "cost": {"driftwood": 5, "fibre": 4}, "size": [2, 1], "tags": ["rest"], "day": 10, "after": [{"made": "hammock"}],
+ "about": "It creaks once when you get in, to say it has noticed.",
+ "idea": "You sleep in a net. I sleep in a teacup. One of us should have a bed, and I don't have the legs for it."},
+{"id": "armchair", "name": "Armchair", "cost": {"driftwood": 3, "fibre": 3}, "tags": ["rest"], "day": 14, "after": [{"made": "bench"}],
+ "about": "Very easy to sit down in. Nobody has worked out the other part.",
+ "idea": "A bench is for waiting. I've been thinking about a seat for not waiting. It would have arms."},
+{"id": "dresser", "name": "Chest of drawers", "short": "Drawers", "cost": {"driftwood": 4}, "tags": [], "day": 19, "after": [{"made": "sewing_basket"}],
+ "about": "Three drawers. One for clothes, one for other clothes, and one that sticks.",
+ "idea": "Your basket has a sleeve hanging out of it. Mine would too, if I had sleeves. Try drawers."},
+{"id": "stove", "name": "Stove", "cost": {"stone": 6, "driftwood": 1}, "tags": ["lamp"], "day": 23, "after": [{"made": "fire_ring"}],
+ "about": "A fire that stays where it is put. The kettle came with ideas of its own.",
+ "idea": "I like the fire. I'd like it more with a door on. Something round, with a chimney and good manners."},
+{"id": "mirror", "name": "Standing mirror", "short": "Mirror", "cost": {"driftwood": 2, "stone": 2}, "tags": [], "day": 28, "after": [{"been": "green_pool"}],
+ "about": "Polished tin in a wooden frame. It is kind to everyone, slightly.",
+ "idea": "You looked at yourself in the green pool for quite a while. A mirror is that, but you don't fall in."},
+{"id": "bookcase", "name": "Bookcase", "cost": {"driftwood": 4}, "tags": [], "day": 33, "after": [{"letters": 1}],
+ "about": "Letters, tide tables, and four copies of the same book about knots.",
+ "idea": "That letter from the bottle is getting damp. Things people wrote down should have a shelf."}
 ],
 "say": {
+"first": "Whoever built this left a bed-roll behind the door. The rest is up to you.",
+"window_dawn": "The first light is on the water. It gets in here before anybody is up.",
+"window_day": "The sea, from indoors. It looks better behaved.",
+"window_dusk": "The sun is going down in one corner of the window.",
+"window_night": "The moon is out there, keeping the sea company.",
+"kept": "What's inside stays inside, exactly as you left it.",
+"no_tales": "Mostly tide tables, and a book about knots. There is room for letters.",
+"stove": "The stove ticks as it warms up."
 }
 }
