@@ -617,9 +617,7 @@ func _lamps() -> Array[Vector4]:
 	if shore:
 		out.append_array(stories.lamps())
 	if shore and shore.place == "washing_cove":
-		for t: Vector2i in [Vector2i(2, 7), Vector2i(12, 8), Vector2i(8, 15)]:
-			var p := shore.transform * (shore.at(t) + Vector3(0, 1.0, 0))
-			out.append(Vector4(p.x, p.y, p.z, 0.7))
+		out.append_array(shore.lamps())
 	var from := view.position
 	out.sort_custom(func(a: Vector4, b: Vector4) -> bool:
 		return from.distance_squared_to(Vector3(a.x, a.y, a.z)) < from.distance_squared_to(Vector3(b.x, b.y, b.z)))
