@@ -1,0 +1,53 @@
+extends "res://tests/faults.gd"
+## A call comes in, the screen is locked, or the phone ends the game: whatever was going on, nothing is lost or stuck.
+##   scripts/test.py faults_interrupt
+
+
+## An early home with room in it and one more thing standing in the garden.
+func garden_with(id: String, tile: Vector2i) -> Dictionary:
+	var state := Homes.early()
+	state.home.items = [{"id": id, "from_place": "long_sand", "skin": null, "uid": 90, "tile": [tile.x, tile.y], "turn": 0,
+		"placed_utc": state.created_utc, "placed_at": "long_sand", "memory": null}]
+	state.home.plants = []
+	state.home.next_uid = 91
+	state.steps_seen.append_array(["nipper", "packed"])
+	return state
+
+
+func tap_dial(finger := 0) -> void:
+	var at: Vector2 = main.hud.dial.get_global_rect().get_center()
+	touch(at, true, finger)
+	await process_frame
+	touch(at, false, finger)
+	await process_frame
+
+
+## A day goes by with the phone in a pocket, and the game notices at once.
+func a_day_later() -> void:
+	await put_away(24.0)
+	main._tick_in = 0.0
+	await wait(4.0)
+
+
+## Fingers that were down when the game was put away never say that they have let go. They used to count for ever, so that
+## no touch was a tap any more, and what was in the hand stayed there.
+func case_put_away_with_fingers_down() -> void:
+	await open_home(garden_with("bench", Vector2i(2, 4)))
+	touch(Vector2(150, 420), true, 0)
+	touch(Vector2(240, 420), true, 1)
+	await process_frame
+	await put_away()
+	var light: String = main.light_now()
+	await tap_dial()
+	check(main.light_now() != light, "a touch on the sun still turns the light")
+	await wait(1.0)
+	touch(on_screen(main.home.things[90].global_position + Vector3(0, 0.25, 0)), true)
+	await until(func() -> bool: return main.hands.busy(), "holding the bench lifts it")
+	slide_to(Vector2(260, 420), Vector2(180, 440))
+	await wait(0.5)
+	await put_away()
+	await wait(1.0)
+	check(not main.hands.busy() and Sim.tile_of(sim.by_uid(90)) == Vector2i(2, 4), "the bench is back where it stood")
+	light = main.light_now()
+	await tap_dial(1)
+	check(main.light_now() != light, "any finger will do")

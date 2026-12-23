@@ -525,6 +525,11 @@ func _use_small(job: Dictionary, at: Vector2) -> bool:
 func cancel() -> void:
 	game.chores.finish_all()
 	unpress()
+	lay_down()
+
+
+## The hand is empty again, and what was in it is where it came from.
+func lay_down() -> void:
 	if busy():
 		var job := carrying
 		carrying = {}

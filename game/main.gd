@@ -1488,11 +1488,23 @@ func save() -> void:
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST]:
 		if mode != Mode.LOADING:
+			_lose_fingers()
 			save()
 			backup.put_away()
 			together.neighbours.put_away()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		together.woke()
+
+
+## Whatever was touching the screen is never heard of again, so nothing may wait for it to let go.
+func _lose_fingers() -> void:
+	_touches.clear()
+	_pair = []
+	_stepped = false
+	hands.unpress()
+	crabs.unpress()
+	hands.lay_down()
+	satchel.lose_finger()
 
 
 ## In a browser, the page keeps a second copy of the save and hands it back if the browser has cleared the first.
