@@ -83,7 +83,7 @@ static func _slab(m: MeshKit, at: Vector3, wide: Vector2, high: float, stone: Co
 
 
 static func _shallows(m: MeshKit, at: Vector3, wide: Vector2, seed_: float) -> void:
-	for ring: Array in [[0.5, 1.42, 0.05, Color("1c7480"), 0.10], [0.5, 1.22, 0.09, Color("37a08e"), 0.07], [1.0, 1.10, 0.13, Color("fdf6e6"), 0.035]]:
+	for ring: Array in [[0.5, 1.15, 0.07, Color("1d7f7c"), 0.09], [0.98, 1.035, 0.13, Color("fdf6e6"), 0.05]]:
 		m.surf(44, 1, func(u: float, v: float) -> Vector3:
 			var a := u * TAU
 			var r: float = lerpf(ring[0], ring[1] + ring[4] * absf(sin(a * 6.5 + seed_)), v) * _bulge(a, seed_ + 0.6)
