@@ -263,6 +263,7 @@ func _wake_up() -> void:
 	person.action = "lie"
 	person.position.y += ObjectModels.SEATS.rug[0].y
 	view.shot = "wake"
+	view.recentre()
 	view.cut()
 	travel.touched()
 	hud.show_satchel(false)

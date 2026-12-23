@@ -325,3 +325,14 @@ func case_nothing_is_finished_in_a_new_home() -> void:
 		check(s.steps_seen.is_empty() and s.secrets.is_empty() and s.bag.gifts.is_empty() and not main.cooking.busy() and not Kitchen.is_fed(sim, main.clock.now()),
 				"after %s, the new home is new: %s %s %s" % [what, s.steps_seen, s.secrets, s.bag.gifts])
 		check(not main.hud.is_open() and main.hud.toast_text() in ["", main.words.hints.wake], "after %s, it begins without a word: %s" % [what, main.hud.toast_text()])
+
+
+## A new home opened on wherever the view of the last one had been turned and slid to, with nobody in the picture.
+func case_a_new_home_is_seen_from_its_own_side() -> void:
+	await open_home(garden([]))
+	await two_fingers(Vector2(150, 300), Vector2(230, 300), Vector2(150, 600), Vector2(230, 600))
+	await drag(Vector2(60, 400), Vector2(340, 400))
+	check(main.view.slide.length() > 2.0, "the view can be slid away")
+	main.start_again()
+	await wait(1.0)
+	check(main.view.slide == Vector3.ZERO and main.view.turn == 0.0 and main.view.zoom == 1.0, "the view is on whoever is asleep there: %s %s" % [main.view.slide, main.view.turn])
