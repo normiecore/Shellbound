@@ -284,7 +284,10 @@ func touched(event: InputEvent) -> void:
 			_press(event.position)
 		else:
 			_thumb = event.position
-			_lift()
+			if event.canceled:
+				_let_go()
+			else:
+				_lift()
 		return
 	if not _down:
 		return
@@ -292,6 +295,8 @@ func touched(event: InputEvent) -> void:
 	_thumb = event.position
 	_slid = maxf(_slid, _thumb.distance_to(_start))
 	if not _is_night():
+		if _from >= 0:  # Morning has come under the thumb.
+			_light(_from, 0.0)
 		_from = -1
 		_blow(event.relative)
 	elif _from >= 0:

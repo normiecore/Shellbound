@@ -752,7 +752,7 @@ func touched(event: InputEvent) -> void:
 			_held = true
 			goal = clampf(_low_was + (event.position.y - _pressed_at.y) / PULL, 0.0, 1.0)
 	elif event is InputEventScreenTouch:
-		var tapped: bool = _slid <= game.TAP_SLIP
+		var tapped: bool = _slid <= game.TAP_SLIP and not event.canceled
 		if stage == OPEN:
 			if _stirs:
 				_let_go_of_water()

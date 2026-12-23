@@ -56,6 +56,7 @@ var _x := 0.0  ## Where along the row the needles meet.
 
 
 func begin() -> void:
+	_wear_due = _wear_due and worn() and not kept().get("shown", false)  # The one it was for may be in another home.
 	if _scarf == null or not is_instance_valid(_scarf):
 		_scarf = null
 		if game.crab.eye(0).distance_to(game.crab.eye(1)) < 0.5:  # Not standing yet, so there is nothing to measure. See step().
@@ -326,6 +327,8 @@ func touched(event: InputEvent) -> void:
 			_own = false
 	else:
 		_down = false
+		if event.canceled:
+			return
 		if _began_on == "" and _held < QUICK:
 			if _since_tap < TWICE and not _was_own:
 				_own = true

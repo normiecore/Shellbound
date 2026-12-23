@@ -235,10 +235,12 @@ func _rest(dt: float) -> void:
 		_dim = move_toward(_dim, DIM, dt * DIM / 60.0)
 	var now: float = game.clock.now()
 	if _for > 120.0 and now - float(game.sim.state.visit.started_utc) >= Sim.VISIT_GAP and not game.sim.is_walking():
-		Calm.turn_over(game.sim, now)
+		Calm.turn_over(game.sim, now, game.walker.tile)
 		game.stories.begin()
 		game.tides.begin()
 		game.pastimes.begin()
+		game.islanders.begin()
+		game.cups.begin()
 		game.chill.place()
 		game.home.refresh()
 		game.home.show_animals()

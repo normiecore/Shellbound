@@ -281,7 +281,8 @@ func touched(event: InputEvent) -> void:
 	elif event is InputEventScreenTouch and _down:
 		_down = false
 		_trail.append([_clock, event.position])
-		_asked = _read_thumb()
+		if not event.canceled:
+			_asked = _read_thumb()
 
 
 ## What the last tenth of a second of the thumb asks for. Anything slow, short, sideways or downward is a fine way to
