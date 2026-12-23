@@ -185,7 +185,14 @@ func _draw_thing(t: Dictionary, cx: float, up: float) -> void:
 	if t.get("new", false):
 		_draw_new(Vector2(cx + 36.0, 66.0))
 	draw_string(_bold, Vector2(cx - each() * 0.5, 158.0 + 14.0 * Paper.text), t.name, HORIZONTAL_ALIGNMENT_CENTER, each(), _fit(_bold, t.name, 16), Color(CREAM, lerpf(0.55, 1.0, faint)))
-	draw_string(_small, Vector2(cx - each() * 0.5, 158.0 + 33.0 * Paper.text), t.under, HORIZONTAL_ALIGNMENT_CENTER, each(), _fit(_small, t.under, 14), SOFT)
+	var lines := [t.under]
+	var size := _fit(_small, t.under, 14)
+	if ", " in t.under and _small.get_string_size(t.under, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > each() - 4.0:  # Three kinds of things take two lines.
+		var cut: int = t.under.rfind(", ") + 1
+		lines = [t.under.left(cut), t.under.substr(cut + 1)]
+		size = _fit(_small, lines[0], 13)
+	for i in lines.size():
+		draw_string(_small, Vector2(cx - each() * 0.5, 158.0 + 33.0 * Paper.text + i * (size + 1)), lines[i], HORIZONTAL_ALIGNMENT_CENTER, each(), size, SOFT)
 
 
 ## A small daisy pinned to whatever has only just been learnt.
