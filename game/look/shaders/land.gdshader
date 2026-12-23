@@ -113,11 +113,11 @@ void light() {
 	rock = mix(rock, stone * mix(vec3(1.45, 1.55, 1.75), vec3(0.50, 0.42, 0.45), step(0.62, tint)), warm * step(0.34, abs(tint - 0.55)));
 	rock *= (1.0 - 0.38 * smoothstep(0.10, 0.02, f)) * (0.86 + 0.28 * fine);
 	al = mix(al, rock, steep);
-	al *= 1.0 - 0.28 * g_wet;
+	al *= 1.0 - 0.30 * g_wet;
 	vec2 g = (h.rg - 0.502) * (0.10 + 0.30 * near);
 	n = normalize(n - vec3(g.x, g.x * 0.55 + g.y * 0.83, g.y));
 	float shadow = 1.0 - smoothstep(0.35, 0.60, leaves) * 0.8 * (1.0 - steep * 0.5);
-	float coat = 0.18 + 0.22 * steep + 0.5 * g_wet;
+	float coat = 0.18 + 0.22 * steep + 0.12 * g_wet;
 	float nl = max(dot(n, sun), 0.0), nv = max(dot(n, v), 0.0);
 	vec3 col = al * (soft + key_ * nl * shadow);
 	float e = 1.0 - nv;
