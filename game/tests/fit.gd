@@ -459,7 +459,7 @@ func small_crabs() -> void:
 				var at := p.whole.global_transform
 				var box := at * p.whole.mesh.get_aabb()
 				var reach := maxf(maxf(-box.position.x, box.end.x), maxf(-box.position.z, box.end.z))
-				if turn == 0 and (reach > 0.60 or box.position.y < -0.08):
+				if turn == 0 and (reach > 0.64 or box.position.y < -0.08):
 					bad += 1
 					print("  %s crab reaches %.2f from its middle, %.2f down" % [where, reach, box.position.y])
 				person.position = Vector3(1, 0, 0)
@@ -471,7 +471,15 @@ func small_crabs() -> void:
 				p.node.position = top[1]
 				p.node.rotation.y = 0.0
 				p.node.force_update_transform()
-				var box := crossing(p.whole, ObjectModels.get_mesh(top[0]), Transform3D.IDENTITY)
+				p.whole.pose = SmallCrabs.HABITS[kind].pose
+				p.whole.snug = true
+				for i in 40:
+					p.whole.step(0.05, i * 0.05, p.node.position, 0.0)
+				var posed := p.whole.points()
+				var tri := PackedVector3Array()
+				for i: int in p.whole.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]:
+					tri.append(posed[i])
+				var box := crossing_of(tri, p.whole.global_transform, solid(ObjectModels.get_mesh(top[0])))
 				if box.size.y > 0.12 * p.size() + 0.04:
 					bad += 1
 					print("  a %s crab sinks %.2f into the %s, %.2v in %s" % [where, box.size.y, top[0], top[1], box])

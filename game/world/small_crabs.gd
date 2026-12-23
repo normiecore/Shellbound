@@ -39,6 +39,9 @@ const HABITS := {
 const CLOSE_UP := 7.0  ## Nearer to the camera than this, every frame counts.
 const STONE_TOP := 0.20  ## How high the middle of a flat stone is, and how much lower it gets a metre out, by the square.
 const STONE_ROUND := 0.65
+const BESIDE: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1)]
+const CORNERS: Array[Vector2i] = [Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]
+const TO_THE_TOE := {"little": 0.56, "grown": 0.66, "grand": 0.95}  ## How near it can stand with its claws up and touch neither shoe nor coat.
 const AT_EASE := ["", "wait", "peer", "proud"]  ## When there is room for a small habit on top.
 const TRY_ON := ["pot", "cup", "hat"]
 
@@ -292,7 +295,7 @@ func _move(p: Pal, dt: float) -> void:
 		var clear := Shore.out_of_the_way(rest, watcher)
 		var quick := 9.0
 		if p.pose == "foot" and _now.action == "" and rest.distance_to(watcher) < 1.15:  # Right up to the toe of a shoe.
-			clear = watcher + (rest - watcher).normalized() * (0.27 + 0.34 * p.size())
+			clear = watcher + (rest - watcher).normalized() * (TO_THE_TOE[p.c.age] as float)
 			quick = 3.0
 			face(p, watcher)
 		p.offset = p.offset.lerp(clear - rest, 1.0 - exp(-dt * quick))
@@ -505,8 +508,23 @@ func send(p: Pal, way: Array, then: Callable) -> bool:
 
 ## Beside the player, where it will not be trodden on.
 func come(p: Pal, next := {}) -> void:
-	var beside := free_near(_now.tile, p, 1)
-	go(p, beside, {"face": _now.person, "pose": "", "for": 3.0}.merged(next, true))
+	go(p, _way_beside(p, _now.tile), {"face": _now.person, "pose": "", "for": 3.0}.merged(next, true))
+
+
+## The tile next to another that it can get to soonest: straight beside it if there is one, or else at a corner.
+func _way_beside(p: Pal, tile: Vector2i) -> Vector2i:
+	for ring: Array in [BESIDE, CORNERS]:
+		var ends := {}
+		for d: Vector2i in ring:
+			if is_free(tile + d, p) and absf(_middle.call(tile + d).y - _middle.call(tile).y) < 0.3:
+				ends[tile + d] = true
+		if ends.has(p.tile):
+			return p.tile
+		if not ends.is_empty():
+			var way: Array[Vector2i] = _find.call(p.tile, ends, _now.ahead.merged(_now.taken))
+			if not way.is_empty():
+				return way[-1]
+	return free_near(tile, p, 1)
 
 
 func _think(p: Pal) -> void:
@@ -634,7 +652,7 @@ func _hold_pose(p: Pal, time: float, dt: float, eye: Camera3D) -> void:
 	w.sleepy = CrabWays.of(p.c.kind, "sleepy") + (0.35 if _now.light == "night" else 0.0)
 	w.mimic = 1 if _now.crab_moving else 2 if _now.drowsy else 0
 	w.calm = still
-	w.beat = time * 2.0
+	w.beat = time * 1.25  # As the music goes, see Sound.BAR.
 	if idle and p.joy <= 0.0:
 		p.small -= dt
 		if p.small <= 0.0:
