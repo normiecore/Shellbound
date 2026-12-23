@@ -39,7 +39,7 @@ func holds_something(mesh: Mesh) -> bool:
 ## Everything written in the scripts, for what is only named there.
 func all_code() -> String:
 	var out := ""
-	for folder: String in ["core", "play", "ui", "world", "world/dress", "look", "look/models", "friends", "backup", "audio", "."]:
+	for folder: String in ["core", "play", "play/home", "ui", "world", "world/dress", "look", "look/models", "friends", "backup", "audio", "."]:
 		for file: String in DirAccess.get_files_at("res://" + folder):
 			if file.ends_with(".gd"):
 				out += FileAccess.get_file_as_string("res://%s/%s" % [folder, file])
@@ -108,7 +108,7 @@ func test_plants() -> void:
 
 
 func test_objects() -> void:
-	var givers := all_code() + FileAccess.get_file_as_string("res://data/friends.json") + FileAccess.get_file_as_string("res://data/crabs.json")
+	var givers: String = all_code() + ["friends", "crabs", "folk", "favours", "tides"].map(func(file: String) -> String: return FileAccess.get_file_as_string("res://data/%s.json" % file)).reduce(func(a: String, b: String) -> String: return a + b, "")
 	for id: String in content.objects:
 		if Sites.is_site(id):  # Something large that is still being built. It is made from the thing itself.
 			continue
@@ -119,14 +119,14 @@ func test_objects() -> void:
 		for m: String in thing.cost:
 			check(m in MATERIALS and thing.cost[m] > 0, "%s is paid for with what washes up, not %s" % [id, m])
 		if thing.get("found", false):
-			check(thing.cost.is_empty() and ("\"%s\"" % id) in givers, "%s is given by somebody or lies somewhere" % id)
+			check((thing.cost.is_empty() or thing.has("set")) and ("\"%s\"" % id) in givers, "%s is given by somebody or lies somewhere" % id)
 		else:
 			check(not thing.cost.is_empty(), "%s costs something" % id)
 			var most := 0
 			for m: String in thing.cost:
 				most = maxi(most, int(thing.cost[m]))
 			check(most <= 24, "%s does not take more than anybody carries home" % id)
-		if "seat" in thing.tags or "rest" in thing.tags:
+		if "seat" in thing.tags or "rest" in thing.tags and Furniture.SETS.values().all(func(set_: GDScript) -> bool: return ("\"%s\"" % id) not in set_.source_code):
 			check(ObjectModels.is_seat(id), "%s says where to sit" % id)
 		if "lamp" in thing.tags and not BuildModels.PANES.has(id):
 			check(ObjectModels.lamp_point(id) != Vector3.ZERO, "%s says where its light is" % id)
@@ -141,7 +141,7 @@ func _tall(mesh: Mesh) -> float:
 func test_fits_its_tiles() -> void:
 	for id: String in content.objects:
 		var size := content.size_of(id, 0)
-		var box := ObjectModels.get_mesh(id).get_aabb()
+		var box := ObjectModels.whole(id).get_aabb()
 		check(box.end.x < size.x * 0.5 + 0.35 and box.position.x > -size.x * 0.5 - 0.35 and box.end.z < size.y * 0.5 + 0.35 and box.position.z > -size.y * 0.5 - 0.35,
 			"%s stays inside its %d by %d tiles: %.2v to %.2v" % [id, size.x, size.y, box.position, box.end])
 		var said := ObjectModels.height(id)
@@ -276,7 +276,7 @@ func test_tides() -> void:
 func test_ideas() -> void:
 	var code := FileAccess.get_file_as_string("res://core/guide.gd")
 	for id: String in words.guide:
-		check(id.begins_with("hope_") or ("\"%s\"" % id) in code or content.creatures.has(id) or id == "show" or (id.trim_suffix("_some") + "\"") in code, "Nipper can come to say \"%s\"" % words.guide[id].goal)
+		check(id.begins_with("hope_") or content.objects.get(id.trim_prefix("use_"), {}).has("try") or ("\"%s\"" % id) in code or content.creatures.has(id) or id == "show" or (id.trim_suffix("_some") + "\"") in code, "Nipper can come to say \"%s\"" % words.guide[id].goal)
 		check(words.guide[id].get("goal", "") != "" or id == "rest", "%s has something to do" % id)
 	for id: String in words.nipper.chat:
 		check(("\"%s\"" % id) in code or content.creatures.has(id), "Nipper can come to mention %s" % id)

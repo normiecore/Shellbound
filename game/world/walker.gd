@@ -52,7 +52,7 @@ func stop() -> void:
 ## Nobody stays between two tiles: back onto the one they are on, if they had begun to leave it.
 func _way_back() -> Array[Vector2i]:
 	var back: Array[Vector2i] = []
-	if _hop.is_empty() and person.position.distance_to(_middle.call(tile)) > 0.05:
+	if _middle.is_valid() and _hop.is_empty() and person.position.distance_to(_middle.call(tile)) > 0.05:
 		back.append(tile)
 	return back
 

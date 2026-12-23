@@ -53,7 +53,7 @@
     "long_sand",
     "washing_cove"
    ],
-   "look": "Oat-coloured, with crumbs of darker glaze.",
+   "look": "Baked colours, with crumbs of darker glaze.",
    "habit": "Turns up wherever somebody is eating."
   },
   {
@@ -64,7 +64,7 @@
     "long_sand",
     "river_mouth"
    ],
-   "look": "Round grey shell with one white band.",
+   "look": "Round shell with one pale band.",
    "habit": "Sits among stones and believes it is hidden."
   },
   {
@@ -76,7 +76,7 @@
     "washing_cove",
     "green_pool"
    ],
-   "look": "Cream with brown spots, like a glazed bowl.",
+   "look": "Pale, with spots like a glazed bowl.",
    "habit": "Naps in patches of sun and moves when they do."
   },
   {
@@ -96,7 +96,7 @@
    "where": [
     "river_mouth"
    ],
-   "look": "Tall thin green-brown shell.",
+   "look": "Tall thin shell, ringed like a reed.",
    "habit": "Climbs the nearest upright thing."
   },
   {
@@ -117,7 +117,7 @@
    "where": [
     "green_pool"
    ],
-   "look": "Soft green shell, damp shine.",
+   "look": "Soft mossy swirls, damp shine.",
    "habit": "Follows whoever is watering."
   },
   {
@@ -149,7 +149,7 @@
     "long_sand",
     "washing_cove"
    ],
-   "look": "Lives in a blue and white cup.",
+   "look": "Lives in a painted cup.",
    "habit": "Tips its cup to people it knows."
   },
   {
@@ -160,7 +160,7 @@
     "river_mouth",
     "green_pool"
    ],
-   "look": "Deep pink, small leaf on top.",
+   "look": "Shiny as a berry, small leaf on top.",
    "habit": "Sleeps under fruiting plants."
   },
   {
@@ -181,7 +181,7 @@
    "where": [
     "washing_cove"
    ],
-   "look": "A silver thimble, slightly too small.",
+   "look": "A thimble, slightly too small.",
    "habit": "Sits on the washing line and minds the pegs."
   },
   {
@@ -201,7 +201,7 @@
    "where": [
     "grass_shoulder"
    ],
-   "look": "Spiky purple shell, very gentle.",
+   "look": "Spiky shell, very gentle.",
    "habit": "Backs into hugs by mistake."
   },
   {
@@ -211,7 +211,7 @@
    "where": [
     "sounding_caves"
    ],
-   "look": "A small bronze bell.",
+   "look": "A small old bell.",
    "habit": "Rings once when someone comes home."
   },
   {
@@ -245,7 +245,7 @@
    "where": [
     "iceberg"
    ],
-   "look": "Pale blue crackle glaze, breathes mist.",
+   "look": "Pale crackle glaze, breathes mist.",
    "habit": "Leaves small cold footprints that fade.",
    "needs": [
     "iceberg"
@@ -259,7 +259,7 @@
    "where": [
     "sounding_caves"
    ],
-   "look": "A brass drum shell with raised dots.",
+   "look": "A metal drum shell with raised dots.",
    "habit": "Plays one bar, forgets the rest, starts again.",
    "sure_way": "Hang a shell chime at home, then visit the caves."
   },
@@ -283,7 +283,7 @@
     "long_sand",
     "grass_shoulder"
    ],
-   "look": "Deep blue glaze with real constellations.",
+   "look": "Deep night glaze with real constellations.",
    "habit": "Points at things in the sky. It is usually right.",
    "sure_way": "See the whale twice."
   },

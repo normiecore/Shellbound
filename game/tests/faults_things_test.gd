@@ -199,7 +199,7 @@ func case_a_potted_plant_does_not_end_up_growing_out_of_a_rug() -> void:
 	check(Sim.tile_of(thing("pot")) != Vector2i(1, 2), "the pot was moved")
 	await put_in_satchel(await lift("pot"))
 	check(sim.stored_count("pot") == 1, "the pot is put away")
-	check(sim.item_at(Sim.tile_of(thing("taro")), true).is_empty(), "the plant is not on the rug")
+	check(sim.state.home.plants.is_empty() and MakeSpace.potted(sim, "taro") == 1, "the plant is not on the rug, and waits in the satchel")
 
 
 ## A plant could never be taken out again, so a garden that was once planted full stayed that way for good.

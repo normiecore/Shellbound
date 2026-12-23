@@ -40,9 +40,12 @@ func step(dt: float) -> void:
 		_look_in = 0.5
 		refresh()
 		_point_out()
+	var near: Variant = game.person.global_position if game.shore == null and game.person.is_visible_in_tree() else null
 	for who: String in seated:
+		FolkHabits.live(seated[who], who, game.time(), dt, near)
 		seated[who].step(dt, false)
 	if is_instance_valid(_caller):
+		FolkHabits.live(_caller, _caller_who, game.time(), dt, near)
 		_caller.step(dt, false)
 	for who: String in _off.keys():
 		_off[who].step(dt)

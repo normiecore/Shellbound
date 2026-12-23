@@ -65,6 +65,7 @@ func _read_sets() -> void:
 			for pocket: Dictionary in sets:
 				if pocket.id == thing.get("pocket", file):
 					pocket.things.append(thing.id)
+	Sites.add_to(objects)  # Once more, for the large things among these.
 
 
 ## The words that came with the sets, put where the rest of the game looks for them.
@@ -73,6 +74,8 @@ func give_words(words: Dictionary) -> void:
 		var thing: Dictionary = objects[id]
 		if thing.has("about"):
 			words.objects[id] = thing.about
+		if thing.get("big", false) and thing.has("set"):
+			words.objects[Sites.MARK + id] = words.objects.site_hut
 		if thing.has("try"):
 			words.guide["use_" + id] = thing.try
 
@@ -134,10 +137,13 @@ func name_of(id: String) -> String:
 
 
 ## A name inside a sentence with its little word in front: "an arbour", "some stone steps", "some taro", "a grass tree".
-## An object whose name is of several says so with "many" in the data.
+## An object whose name is of several says so with "many" in the data, or gives the words it wants there.
 func some_of(id: String) -> String:
 	var name := name_of(id).to_lower()
-	if objects.get(id, {}).get("many", false) or plants.has(id) and "tree" not in plants[id].tags:
+	var many: Variant = objects.get(id, {}).get("many", false)
+	if many is String:
+		return many
+	if many or plants.has(id) and "tree" not in plants[id].tags:
 		return "some " + name
 	return a(name)
 

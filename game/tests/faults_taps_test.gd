@@ -101,6 +101,13 @@ func case_six_are_out_is_said_once() -> void:
 	main.crabs.close_book()
 
 
+## The full home without the many things that came later, which leave nothing else to be seen.
+func roomy() -> Dictionary:
+	var state := Homes.full(sim.content)
+	state.home.items = state.home.items.filter(func(i: Dictionary) -> bool: return not sim.content.objects[i.id].has("set"))
+	return state
+
+
 ## Whether the first thing of the garden's that this point on the screen shows is this one, by the shape it really has.
 func shows(at: Vector2, uid: int) -> bool:
 	var first := -1
@@ -118,7 +125,7 @@ func shows(at: Vector2, uid: int) -> bool:
 ## Only the middle of a thing, or the ground it stands on, could be touched. A touch on the wall of a house met whatever was
 ## behind it: a doorstep, a shell, something ready to pick, or the sea.
 func case_a_touch_on_a_house_is_not_for_what_is_behind_it() -> void:
-	await open_home(Homes.full(sim.content))
+	await open_home(roomy())
 	var house: Dictionary = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "cottage")[0]
 	for turn: float in [0.39, 0.0, -0.4]:
 		main.walker.enter(main.free_tile_near(Vector2i(3, -7)), main.home.tile_middle, main.open_at_home)
@@ -145,8 +152,10 @@ func case_a_touch_on_a_house_is_not_for_what_is_behind_it() -> void:
 
 ## With two plants ready to pick, a touch on the one in front went to the one whose tile lay behind its leaves.
 func case_a_touch_on_a_ripe_plant_picks_that_one() -> void:
-	var state := Homes.full(sim.content)
+	var state := roomy()
+	state.home.items = state.home.items.filter(func(i: Dictionary) -> bool: return i.tile[1] < -3)
 	for plant: Dictionary in state.home.plants:
+		plant.tile = [1 + state.home.plants.find(plant) % 3, 1 + state.home.plants.find(plant) / 3]  # A bed of them.
 		plant.gift_ready_utc = GameClock.time() - 60.0
 	await open_home(state)
 	for i in 16:

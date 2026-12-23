@@ -5,6 +5,7 @@ extends SceneTree
 func _initialize() -> void:
 	var kit: Variant = load("res://look/mesh_kit.gd")
 	kit.seen = []
+	_furniture(kit)
 	var shots: Variant = load("res://tests/shot.gd")
 	var main: Node = (load("res://main.tscn") as PackedScene).instantiate()
 	main.save_file = SaveFile.new("user://collect.json")
@@ -67,6 +68,21 @@ func _initialize() -> void:
 	print("%d meshes, %d different" % [kit.seen.size(), out.size()])
 	write(OS.get_cmdline_user_args()[0], out)
 	quit()
+
+
+## Everything that can be built, before anything else is drawn. Each of its meshes is told how many triangles it may have,
+## its share of what tests/furniture_test.gd allows the whole thing, because rounder edges soon add up.
+func _furniture(kit: Variant) -> void:
+	var content := Content.new()
+	for id: String in content.objects:
+		var from: int = kit.seen.size()
+		ObjectModels.whole(id)
+		var size := content.size_of(id, 0)
+		var all := 0
+		for i in range(from, kit.seen.size()):
+			all += kit.seen[i].indices.size() / 3
+		for i in range(from, kit.seen.size()):
+			kit.seen[i].most = maxi(12, int((1900.0 if size.x * size.y == 1 else 3800.0) * kit.seen[i].indices.size() / 3 / maxi(all, 1)))
 
 
 ## The other side of tools/mesh_file.py. Every packed array in a model goes along under its own name.
