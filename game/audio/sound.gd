@@ -41,6 +41,12 @@ var wind := 0.0:  ## How much wind there is to hear, 0 to 1.
 	set(value):
 		wind = value
 		nature.wind = value
+var indoors := false:  ## The sea and the birds are heard through a wall.
+	set(value):
+		if value != indoors:
+			indoors = value
+			AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index("Nature"), 0, value)
+			AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Nature"), -7.0 if value else 0.0)
 var small: SmallSounds
 var nature: PlaceSounds
 var music: Node
@@ -86,6 +92,12 @@ static func _make_buses() -> void:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, part)
 			AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
+	var nature_bus := AudioServer.get_bus_index("Nature")
+	if AudioServer.get_bus_effect_count(nature_bus) == 0:
+		var wall := AudioEffectLowPassFilter.new()
+		wall.cutoff_hz = 900.0
+		AudioServer.add_bus_effect(nature_bus, wall)
+		AudioServer.set_bus_effect_enabled(nature_bus, 0, false)
 	if AudioServer.get_bus_effect_count(0) == 0:
 		var guard := AudioEffectHardLimiter.new()
 		guard.ceiling_db = -1.0

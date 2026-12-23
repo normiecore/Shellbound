@@ -7,11 +7,6 @@ const RAKING := 1.25
 var _fluttering := {}  ## Flags still moving: uid to how long they have been.
 
 
-## The person's hands, in a pose that may not have been drawn yet.
-static func pose(_wanted: String, instead: String) -> String:
-	return instead
-
-
 ## A sound that may not have been recorded yet, or the nearest there is.
 func _sound(wanted: String, pitch: float, loud: float, instead: String, instead_pitch: float) -> void:
 	var there: bool = game.sound.has(wanted)
@@ -96,7 +91,7 @@ func _rake(uid: int) -> void:
 		rake.transform = home_at.interpolate_with(Transform3D(lie, sweep), up)
 	var t := rake.create_tween()
 	t.tween_method(over, 0.0, 1.0, RAKING)
-	var action := pose("rake", "stir")
+	var action := "stir"
 	game.person.action = action
 	for i in 3:
 		if not is_instance_valid(node):  # Taken up in the middle of it.
