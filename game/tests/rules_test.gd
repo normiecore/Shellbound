@@ -126,6 +126,11 @@ func test_guide() -> void:
 					var spots: Array = sim.state.places[sim.here()].spots
 					check(idea.need < spots.size() or spots.size() <= 5, "nobody has to find every last thing")
 					sim.take(sim.here(), range(spots.size()).filter(func(n: int) -> bool: return not spots[n].taken).pick_random())
+				"one_more", "one_seed":
+					var spots: Array = sim.state.places[sim.here()].spots
+					var wanted := range(spots.size()).filter(func(n: int) -> bool: return not spots[n].taken and spots[n].kind.begins_with(idea.kind))
+					check(not wanted.is_empty(), "what is still wanted (%s) lies here" % idea.kind)
+					sim.take(sim.here(), wanted[0])
 				"climb", "back": sim.come_home(now)
 				"pool": sim.walk_in(now)
 				"fern": sim.find_secret("s_steps", now)
@@ -159,7 +164,8 @@ func test_guide() -> void:
 				"lift": sim.mark_seen("lifted")
 			now += 5.0
 			sim.tick(now)
-		check(order.slice(0, 4) == ["look", "ashore", "gather", "ring"], "the first steps: %s" % [order])
+		var first := order.filter(func(id: String) -> bool: return id not in ["one_more", "one_seed"])  # Only now and then is something missing.
+		check(first.slice(0, 4) == ["look", "ashore", "gather", "ring"], "the first steps: %s" % [order])
 		for id: String in ["sky", "wear", "make", "plant", "pick", "give", "travel", "ride", "bartle", "lamp", "ring"]:
 			check(id in order, "%s comes up in the first half hour: %s" % [id, order])
 		check(sim.state.places.size() >= 2, "a second beach is reached in the first half hour")

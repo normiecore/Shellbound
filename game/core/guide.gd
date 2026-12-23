@@ -44,7 +44,11 @@ static func _ashore(sim: Sim, out: Array) -> void:
 	var short := enough(sim, place) - got
 	var gather := {"have": got, "need": got + short}
 	if short > 0 and not sim.seen("made"):
-		_add(out, "gather", "pickup", {}, gather)
+		if got < ENOUGH:
+			_add(out, "gather", "pickup", {}, gather)
+		else:  # Plenty, but one thing is still missing. Counting on from five would look like a line that never ends.
+			var kind := still_wanted(sim, place)
+			_add(out, "one_seed" if kind == "seed" else "one_more", "pickup", {}, {"kind": kind})
 	# Whoever is waiting in a shell, unless there is still something to pick up for the first thing to make.
 	var who: Dictionary = sim.crabs.data.waiting.get(place, {})
 	if who.get("kind", "") != "" and not who.met:
@@ -108,6 +112,28 @@ static func enough(sim: Sim, place: String) -> int:
 		if not sim.content.objects.keys().any(sim.can_make) or not sim.seen("planted") and sim.state.bag.seeds.is_empty():
 			return got + 1
 	return need
+
+
+## What would let them make something, or else plant something: "driftwood", "stone", "fibre" or "seed", if it lies here.
+static func still_wanted(sim: Sim, place: String) -> String:
+	var lying := {}
+	for s: Dictionary in sim.state.places[place].spots:
+		if not s.taken:
+			lying[s.kind.get_slice(":", 0)] = true
+	if sim.content.objects.keys().any(sim.can_make):
+		return "seed" if lying.has("seed") else ""
+	var best := ""
+	var least := 99
+	for id: String in sim.content.objects:
+		var cost: Dictionary = sim.content.objects[id].cost
+		var short := cost.keys().filter(func(m: String) -> bool: return int(sim.state.bag.materials.get(m, 0)) < int(cost[m]))
+		if short.is_empty() or not short.all(func(m: String) -> bool: return lying.has(m)):
+			continue
+		var missing: int = short.reduce(func(sum: int, m: String) -> int: return sum + int(cost[m]) - int(sim.state.bag.materials.get(m, 0)), 0)
+		if missing < least:
+			least = missing
+			best = short[0]
+	return best
 
 
 static func left_lying(sim: Sim, place: String) -> int:
@@ -202,6 +228,8 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 			_add(out, "pool_home", "beach")
 		if place == "river_mouth" and sim.seen("made") and sim.content.secrets.has("s_hook") and "s_hook" not in sim.state.secrets and int(here.get("visits", 0)) > (0 if sim.seen("hook") else 1):
 			_add(out, "hook", "hook")
+	if not sim.crabs.mine().is_empty() and not sim.seen("crab_book"):  # Once somebody small lives here, there is a book they are in.
+		_add(out, "book", "satchel")
 	var fresh_seed := sim.seen("planted") and _next_seed(sim) != "" and not _grows_here(sim, _next_seed(sim))
 	if fresh_seed:
 		_add(out, "plant", "satchel", _seed_words(sim), {"show": _next_seed(sim)})
@@ -384,12 +412,27 @@ static func next_event(sim: Sim, now: float) -> Dictionary:
 		var at: Variant = plant.gift_ready_utc if sim.is_grown(plant) else plant.stage_ready_utc
 		if at != null and at > now and at < soonest:
 			soonest = at
-			best = {"thing": sim.content.name_of(plant.id).to_lower(), "when": in_words((at - now) / 3600.0)}
+			best = {"thing": sim.content.name_of(plant.id).to_lower(), "when": in_words((at - now) / 3600.0, GameClock.hour_of(now))}
 	return best
 
 
-static func in_words(hours: float) -> String:
-	return "very soon" if hours < 0.5 else ("in an hour or so" if hours < 1.5 else ("in about %d hours" % roundi(hours) if hours < 20.0 else ("tomorrow" if hours < 36.0 else "in about %d days" % roundi(hours / 24.0))))
+## When something will have happened, the way people say it. `hour` is what the clock says now. Never a count of hours:
+## that is a timer, and nobody should feel they have to be back for it.
+static func in_words(hours: float, hour: float) -> String:
+	if hours < 0.5:
+		return "very soon"
+	if hours < 1.5:
+		return "in an hour or so"
+	var at := hour + hours
+	if at < 24.0:
+		return "later this morning" if at < 12.0 else ("this afternoon" if at < 17.0 else ("this evening" if at < 21.0 else "tonight"))
+	if at < 28.0 and hour < 20.0:
+		return "tonight"
+	if at < 34.0:
+		return "by the morning"
+	if at < 48.0:
+		return "tomorrow"
+	return "the day after tomorrow" if at < 72.0 else "in about %d days" % roundi(hours / 24.0)
 
 
 # --- Remembering and chatting ----------------------------------------------------------------------------------------
