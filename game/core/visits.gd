@@ -168,7 +168,7 @@ static func shared_dye(a: String, b: String) -> String:
 
 
 static func has_half(sim: Sim) -> bool:
-	return sim.stored_count(HALF) > 0 or sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == HALF)
+	return sim.stored_count(HALF) > 0 or Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == HALF)
 
 
 static func let_go(sim: Sim, pal: Dictionary) -> void:
@@ -302,7 +302,7 @@ static func copy_of(sim: Sim) -> String:
 	for slot: String in d.door:
 		read[slot] = {"n": int(d.door[slot].n), "to": _mark(d.door[slot].code, d.code)}
 	var crabs := sim.crabs.out().map(func(c: Dictionary) -> Dictionary: return {"kind": c.kind, "age": c.age, "shell": c.shell, "glaze": int(c.glaze)})
-	return JSON.stringify({"v": 1, "name": _known_name(sim.state.friends.name), "tide": home_tide(sim), "read": read, "crabs": crabs, "home": Party.pack(as_seen(sim.state, sim))})
+	return JSON.stringify({"v": 1, "name": _known_name(sim.state.friends.name), "tide": home_tide(sim), "read": read, "crabs": crabs, "home": Party.pack(as_seen(Rooms.whole(sim), sim))})
 
 
 ## Whose note was read, as a number only they can tell is theirs. Their code would let anybody visit them.
@@ -502,6 +502,13 @@ static func is_from(text: String, code: String) -> bool:
 
 ## Reads one of the notes at my door. Returns what came of it: {pal, new, gifts, watered, printed}, or {} for nothing new.
 static func read_note(sim: Sim, slot: int, text: String, now: float) -> Dictionary:
+	var room := Rooms.step_out(sim)  # They called at the garden, also while the player is in a room.
+	var news := _read_note(sim, slot, text, now)
+	Rooms.step_in(sim, room)
+	return news
+
+
+static func _read_note(sim: Sim, slot: int, text: String, now: float) -> Dictionary:
 	var json := JSON.new()
 	if json.parse(text) != OK or not json.data is Dictionary or _whole(json.data.get("v")) != 1:
 		return {}

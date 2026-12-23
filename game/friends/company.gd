@@ -3,8 +3,8 @@ extends Node
 ## The other people at a home, as they are seen: where they walk, what they do and what they say. It is told by
 ## together.gd, which hears it from their phones, and works the same for a host and for a guest.
 
-const DOES := ["water", "pick", "sit", "floor", "lie", "dig", "hammer", "pat", "tie", "stir", "splash", "hug", "wave", "point", "mend"]
-const SITS := ["sit", "floor", "lie", "mend"]
+const DOES := ["water", "pick", "sit", "floor", "lie", "dig", "hammer", "pat", "tie", "stir", "splash", "hug", "wave", "point", "mend", "swing", "recline"]
+const SITS := ["sit", "floor", "lie", "mend", "swing", "recline"]
 const SPEAKS := 5.0  ## Seconds words stay over a head.
 const HAND := 1.9  ## Metres within which hands can meet.
 

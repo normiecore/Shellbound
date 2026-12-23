@@ -25,7 +25,7 @@ var slips := Slips.new()
 func _initialize() -> void:
 	OS.add_logger(slips)
 	Visits.switched_on = true
-	for test: String in ["codes", "old_home", "private", "pair", "glow", "round_trip", "found", "one_gift", "no_room", "too_many", "goodbye", "stopping", "clock", "nonsense", "tide", "same_beach", "alone", "wrong_types", "their_words", "only_seen", "strange_things", "full_home", "clock_put_back", "somebody_elses_place", "same_door_twice", "never_found", "other_account", "comes_back", "old_copy", "far_future", "newer_present", "huge_numbers", "friends_again", "how_often", "newer_copy", "newer_gift"]:
+	for test: String in ["codes", "old_home", "private", "pair", "glow", "round_trip", "found", "one_gift", "no_room", "too_many", "goodbye", "stopping", "clock", "nonsense", "indoors", "tide", "same_beach", "alone", "wrong_types", "their_words", "only_seen", "strange_things", "full_home", "clock_put_back", "somebody_elses_place", "same_door_twice", "never_found", "other_account", "comes_back", "old_copy", "far_future", "newer_present", "huge_numbers", "friends_again", "how_often", "newer_copy", "newer_gift"]:
 		ann = home("ann", "n_fern")
 		ben = home("ben", "n_wren")
 		var before := failures.size()
@@ -278,6 +278,22 @@ func test_nonsense() -> void:
 		Visits.read_note(ann, 3, JSON.stringify({"v": 1, "from": code, "name": 4, "crab": [], "acts": acts}), NOW)
 		check(ann.state.home.items.size() == things, "nothing comes of %s" % [acts])
 	check(Friends.name_of(str(Visits.find_pal(ann, code).name)) != "4", "a name that isn't on the list is not shown")
+
+
+## Somebody calls while Ann is in her hut: the present stands in the garden, and the copy she sends is of the garden.
+func test_indoors() -> void:
+	var both := meet()
+	ben.state.bag.gifts["ginger"] = 1
+	ann.state.home.items.append({"id": "hut", "uid": ann._uid(), "tile": [0, -4], "turn": 0, "skin": null})
+	var n := Rooms.number_of(ann, ann.state.home.items[-1])
+	var sent := copy()
+	Rooms.enter(ann, n)
+	var inside: int = ann.state.home.items.size()
+	check(copy().state.home == sent.state.home, "a friend sees the garden while she is in")
+	Visits.leave_gift(ben, both[0], {"kind": "gift", "id": "ginger"}, Vector2i(2, 2), NOW)
+	deliver(both[0])
+	check(Rooms.is_inside(ann) and ann.state.home.items.size() == inside, "she stays in, and nothing lands on the floor")
+	check(Rooms.garden(ann).items.any(func(i: Dictionary) -> bool: return i.id == Friends.PARCEL), "the present is in the garden")
 
 
 ## Ben's and Ann's beaches: three kinds more often, none kept from anybody.

@@ -114,7 +114,8 @@ func _every_second() -> void:
 	if sim.shells_glow != _shells_lit:
 		_shells_lit = sim.shells_glow
 		game.home.refresh()
-	_show_prints(now)
+	if not game.rooms.on():
+		_show_prints(now)
 
 
 # --- The round: the door, this home, the friends, the notes ---------------------------------------------------------------

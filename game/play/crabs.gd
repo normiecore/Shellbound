@@ -95,7 +95,7 @@ func step(dt: float) -> void:
 	var walker: Walker = game.walker
 	var on_beach: bool = game.shore != null
 	var here := {"person": game.person.position, "tile": walker.tile, "ahead": walker.way_ahead(), "walking": walker.is_walking(),
-		"action": game.person.action, "seated": game.person.action in ["sit", "floor", "lie"], "light": game.light_now(),
+		"action": game.person.action, "seated": game.person.action in PersonModel.SEATS, "light": game.light_now(),
 		"crab_moving": game.crab_is_moving(), "drowsy": game.crab.drowsy, "music": game.sound.tune_playing(),
 		"taken": {game.nipper._tile: true}.merged(game.nipper._crablets()), "roam": game.mode != game.Mode.MOVING and not _scene}
 	for group: SmallCrabs in [at_home, ashore]:

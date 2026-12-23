@@ -68,7 +68,7 @@ static func _build(sim: Sim) -> String:
 
 
 static func _has(sim: Sim, id: String) -> bool:
-	return sim.stored_count(id) > 0 or sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == id)
+	return sim.stored_count(id) > 0 or Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == id)
 
 
 static func _size(sim: Sim, id: String) -> int:

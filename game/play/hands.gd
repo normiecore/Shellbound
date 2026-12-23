@@ -299,7 +299,7 @@ func _places_for(job: Dictionary) -> Array:
 	var crew: Array = job.get("crew", [])
 	job.whole = {}
 	for level: String in game.sim.state.home.terraces:
-		var r: Rect2i = Content.TERRACE_RECTS.get(level, Rect2i())
+		var r: Rect2i = Content.rect_of(level)
 		for x in range(r.position.x, r.end.x):
 			for y in range(r.position.y, r.end.y):
 				var t := Vector2i(x, y)
@@ -452,6 +452,7 @@ func turn_in_hand() -> void:
 	for i in 4:  # Past any way round for which there is no room at all.
 		job.turn = (int(job.turn) + 1) % 4
 		job.fits = _places_for(job)
+		game.space.begin(job)
 		if not job.fits.is_empty():
 			break
 	job.asked = true
@@ -478,7 +479,7 @@ func _point_over_ground(at: Vector2) -> Vector3:
 			continue
 		var top: float = Home.TOP[level]
 		var p := o + d * ((top + 0.85 - o.y) / minf(d.y, -0.02))
-		var r: Rect2i = Content.TERRACE_RECTS[level]
+		var r: Rect2i = Content.rect_of(level)
 		var low := Home.at(r.position, level)
 		var high := Home.at(r.end - Vector2i.ONE, level)
 		var kept := Vector3(clampf(p.x, low.x - 0.9, high.x + 0.9), top, clampf(p.z, low.z - 0.9, high.z + 0.9))
@@ -862,6 +863,8 @@ func thud(id: String, loud: float) -> void:
 
 
 func puff(at: Vector3, size: float) -> void:
+	if game.rooms.on():  # There is no earth on these floors.
+		return
 	_dust_t = 0.0
 	_dust_at = at
 	_dust_size = size
