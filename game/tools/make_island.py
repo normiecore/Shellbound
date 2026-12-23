@@ -270,6 +270,19 @@ H = H + nd.zoom(nd.gaussian_filter(worn - hc, 0.9), N / hc.shape[0], order=1, gr
 H = -np.logaddexp(-H / 0.8, -(CAP + 0.7 * fbm(X, Z, 12, 97, 3)) / 0.8) * 0.8
 
 
+# No steep bank close behind a landing, so that whoever turns round sees up the hill. The caves keep their cliffs.
+for p in ORDER:
+    if p == "sounding_caves":
+        continue
+    t, first = TILES[p]
+    lx, lz = frame(p, X, Z)
+    e = np.hypot(np.maximum(np.abs(lx) - 8.0, 0), np.maximum(np.maximum(first - lz, lz - 8.0), 0))
+    roof = np.median(t[0][t[0] > 0]) + 0.6 + 0.26 * e + 0.6 * fbm(X, Z, 11, 135, 2) + 0.011 * np.clip(e - 18, 0, None) ** 2
+    lowered = -np.logaddexp(-H / 0.7, -roof / 0.7) * 0.7
+    here = smooth(13, 3, lz) * (smooth(8, 14, np.abs(lx)) * smooth(-20, -8, lz) if p == "river_mouth" else 1.0)
+    H = np.where(e < 80, mix(H, lowered, here), H)
+
+
 # The footpath from landing to landing.
 def path_line():
     ends = {"long_sand": 1.0, "river_mouth": 0.5, "grass_shoulder": 0.5, "sounding_caves": 4.5, "washing_cove": 1.5}
@@ -323,9 +336,9 @@ H = mix(H, level - 0.10 * (gap < 0.9), k * (H > -0.3))
 # Old fields cut into the hillside over Washing Cove.
 W = about["w"]
 lx, lz = frame("washing_cove", X, Z)
-fields = smooth(0.6, 0.85, W["washing_cove"]) * smooth(-17, -20, lz + 0.05 * np.abs(lx)) * smooth(-78, -70, lz) * smooth(46, 38, np.abs(lx + 3 * np.sin(lz * 0.11)))
+fields = smooth(0.6, 0.85, W["washing_cove"]) * smooth(-13, -16, lz + 0.05 * np.abs(lx)) * smooth(-78, -70, lz) * smooth(46, 38, np.abs(lx + 3 * np.sin(lz * 0.11)))
 calm = nd.gaussian_filter(H, 9)
-STEP_UP = 1.7
+STEP_UP = 1.35
 cut = (np.floor(calm / STEP_UP) + smooth(0.80, 1.0, calm / STEP_UP - np.floor(calm / STEP_UP))) * STEP_UP
 H = mix(H, cut, fields * 0.97)
 
@@ -361,14 +374,6 @@ for p in ORDER:
         reach = np.where(lz[pick] < -3, 9.0, reach)
     kk = smooth(0.0, 1.0, e[pick] / reach)
     target = H[pick]
-    if p != "sounding_caves":  # No steep bank close behind it, so that whoever turns round sees up the hill.
-        wide_ = (e > 0) & (e < 46) & (lz < 6)
-        if p == "river_mouth":
-            wide_ &= (np.abs(lx) > 10) & (lz > -14)
-        roof = np.median(t[0][t[0] > 0]) + 0.6 + 0.26 * e + 0.6 * fbm(X, Z, 11, 135, 2)
-        roof = roof + 60 * smooth(24, 46, e)
-        H = np.where(wide_, -np.logaddexp(-H / 0.7, -roof / 0.7) * 0.7, H)
-        target = H[pick]
     H[pick] = mix(E, target, kk) + 0.10 * fbm(X[pick], Z[pick], 3.0, 131, 2) * smooth(0.6, 3, e[pick]) * (E > 0)
     mine = e <= 0
     under |= mine
@@ -441,7 +446,7 @@ grow("shrub", 170, gentle * edge * (smooth(-0.15, 0.25, grove) * (1 - 0.6 * gS) 
 grow("shrub_flower", 60, gentle * edge * smooth(62, 34, COAST) * smooth(0.0, 0.3, fbm(X, Z, 15, 161, 2)) * (gC + 0.7 * gG + 0.4 * gL + 0.5 * gR), 1.6, (0.7, 1.2), 0.05, seed=7, clear=11)
 foot = smooth(0.4, 1.0, nd.maximum_filter(SLOPE, 17) - SLOPE) * smooth(0.9, 0.5, SLOPE)
 grow("boulder", 95, foot * smooth(4, 8, COAST) * (0.35 + gS + gG) + 0.02 * edge * gG, 2.4, (0.45, 1.5), 0.25, seed=8, clear=12)
-grow("clump", 620, gentle * smooth(6, 12, COAST) * smooth(60, 34, COAST) * smooth(-0.1, 0.4, fbm(X, Z, 7, 171, 3)) * (1.2 * gG + 0.9 * dunes + 0.4 * (gC + gS + gR) + 2.0 * smooth(18, 6, near_landing) * (gC + gG + 0.5 * gS + 0.4 * gR)) * (1 - 0.6 * WOOD), 0.8, (0.8, 1.6), 0.03, seed=9, clear=3)
+grow("clump", 700, gentle * smooth(6, 12, COAST) * smooth(60, 34, COAST) * smooth(-0.1, 0.4, fbm(X, Z, 7, 171, 3)) * (1.2 * gG + 0.7 * gC + 0.9 * dunes + 0.4 * (gC + gS + gR) + 2.0 * smooth(18, 6, near_landing) * (gC + gG + 0.5 * gS + 0.4 * gR)) * (1 - 0.6 * WOOD), 0.8, (0.8, 1.6), 0.03, seed=9, clear=3)
 
 # Stones along the front of each old field.
 rise = calm / STEP_UP
@@ -468,7 +473,7 @@ for j, i in cand:
     things.append([KINDS.index("wall"), x, base - 0.1, z, np.arctan2(-g[0], -g[1]), 1.0])
     walls += 1
 print("%5d wall" % walls)
-for x, z, turn, size in [(-13, -39, 0.3, 1.15), (-19, -43.5, -0.2, 1.0), (12, -47, -0.4, 1.1), (20, -56, 0.2, 1.25), (-7, -58, 0.1, 1.0)]:
+for x, z, turn, size in [(-9.5, -27.5, 0.35, 1.05), (9.0, -34.0, -0.35, 1.05), (-13, -43, 0.3, 1.1), (-20, -47.5, -0.2, 1.0), (14, -50, -0.4, 1.1), (21, -58, 0.2, 1.2), (-5, -61, 0.1, 1.0)]:
     a, b = outwards("washing_cove", np.array([float(x)]), np.array([float(z)]))
     y = at_grid(H, a, b)[0]
     things.append([KINDS.index("hut"), a[0], y - 0.15, b[0], ORDER.index("washing_cove") * 2 * np.pi / 5 + turn, size])
@@ -600,7 +605,7 @@ P0, P1 = round_from("grass_shoulder", 15.5, 142.5), round_from("grass_shoulder",
 rocks["grass_shoulder"] = join([
     carve([P0 + up(-3), P0 + up(5), mix(P0, P1, 0.22) + up(10.4), mix(P0, P1, 0.62) + up(11.0), mix(P0, P1, 0.95) + up(6.5), P1 + up(-3)], [4.4, 3.7, 2.5, 2.1, 2.5, 3.2], 620, 11, rough=0.9),
     stack(round_from("grass_shoulder", 26, 147.5), 2.0, 6.0, 170, 12)])
-rocks["sounding_caves"] = join([stack(round_from("sounding_caves", d, r), w, h, n, i + 20) for i, (d, r, w, h, n) in enumerate([(17, 147, 2.7, 12.5, 300), (20.5, 145.5, 1.9, 7.0, 170), (24, 148, 2.3, 9.5, 220), (-20, 147.5, 2.4, 9.0, 220)])])
+rocks["sounding_caves"] = join([stack(round_from("sounding_caves", d, r), w, h, n, i + 20) for i, (d, r, w, h, n) in enumerate([(17, 147, 2.7, 12.5, 300), (20.5, 145.5, 1.9, 7.0, 170), (24, 148, 2.3, 9.5, 220), (-25, 144.5, 2.2, 5.0, 170)])])
 ISLETS = [(33, 262, 15, 13, "arch"), (52, 300, 9, 17, ""), (118, 285, 17, 9, "door"), (186, 268, 8, 21, "nest"), (252, 300, 20, 8, "lamp"), (322, 275, 11, 14, "")]
 parts = []
 for i, (deg, r, w, h, top) in enumerate(ISLETS):
@@ -633,8 +638,8 @@ def hexes(*names):
 
 
 GRASS = {"long_sand": hexes("6a7a48", "879355", "b1b071"), "river_mouth": hexes("3f5639", "536c45", "7a8a57"), "grass_shoulder": hexes("a08a48", "bfa757", "dac67d"),
-    "sounding_caves": hexes("8f8447", "ad9553", "c9ad69"), "washing_cove": hexes("5f7146", "7d8d55", "a8ab70")}
-ROCK = {"long_sand": hexes("a8947a")[0], "river_mouth": hexes("757a6b")[0], "grass_shoulder": hexes("b98f6c")[0], "sounding_caves": hexes("b8704a")[0], "washing_cove": hexes("9c9486")[0]}
+    "sounding_caves": hexes("8f8447", "ad9553", "c9ad69"), "washing_cove": hexes("5c7a42", "7a9850", "9cab62")}
+ROCK = {"long_sand": hexes("a8947a")[0], "river_mouth": hexes("8d8f80")[0], "grass_shoulder": hexes("b98f6c")[0], "sounding_caves": hexes("b8704a")[0], "washing_cove": hexes("9c9486")[0]}
 SAND = {"long_sand": hexes("ecd6a2")[0], "river_mouth": hexes("c9b287")[0], "grass_shoulder": hexes("dcb98a")[0], "sounding_caves": hexes("d3a077")[0], "washing_cove": hexes("e6d6b2")[0]}
 TILE = {"long_sand": hexes("f3deae", "ecd79c", "b9c274"), "river_mouth": hexes("cdb98a", "8fae62", "5f9a55"), "grass_shoulder": hexes("dcb487", "b5a968", "a3a564"),
     "sounding_caves": hexes("cf9a6c", "b98058", "a86c4a"), "washing_cove": hexes("ead7ac", "93b866", "7aa85a")}
@@ -661,8 +666,8 @@ def paint_from_above():
     stroke /= stroke.std()
     patch = fbm(x, z, 11, 211, 4)
     broad = fbm(x, z, 32, 221, 3)
-    tone = np.clip(0.5 + 0.17 * stroke + 0.55 * patch + 0.35 * broad, 0, 1)
-    tone = mix(tone, smooth(0.30, 0.36, tone) * 0.45 + smooth(0.62, 0.68, tone) * 0.45 + 0.05, 0.55)[..., None]  # Flat dabs with edges, not a smear.
+    tone = np.clip(0.5 + 0.10 * stroke + 0.42 * patch + 0.30 * broad, 0, 1)
+    tone = mix(tone, smooth(0.34, 0.37, tone) * 0.36 + smooth(0.62, 0.65, tone) * 0.36 + 0.12, 0.75)[..., None]  # Flat dabs with edges, not a smear.
     ramp = lambda c: np.where(tone < 0.5, mix(c[0], c[1], smooth(0.1, 0.5, tone)), mix(c[1], c[2], smooth(0.5, 0.92, tone)))
     col = sum(ramp(GRASS[p]) * weights[p][..., None] for p in ORDER)
     lay = lambda c, k: mix(col, c, np.clip(k, 0, 1)[..., None])
@@ -670,20 +675,12 @@ def paint_from_above():
     col = lay(ramp(hexes("7d7d52", "989364", "b8ad7c")), smooth(24, 40, h + 5 * patch) * 0.8)
     # Under trees: dark, brown and green.
     col = lay(ramp(hexes("394f2f", "4a5d35", "67663c")), smooth(0.46, 0.54, wood + 0.10 * stroke + 0.35 * patch) * 0.85)
-    # Meadows of flowers.
-    meadow = smooth(0.12, 0.30, fbm(x, z, 17, 231, 3)) * (1 - smooth(0.2, 0.4, wood)) * smooth(0.6, 0.35, slope) * smooth(10, 16, coast) * smooth(34, 22, h)
-    dots = np.random.default_rng(8).random((SIZE, SIZE))
-    near_dots = nd.maximum_filter(dots, (2, 2))
-    which = fbm(x, z, 5, 241, 2)
-    for i, (p, a, b) in enumerate([("long_sand", "fbf0d8", "f0c94e"), ("river_mouth", "f3e7ef", "c77fb0"), ("grass_shoulder", "b78cc4", "fbf3e2"), ("sounding_caves", "e9b04a", "f3e2c0"), ("washing_cove", "fdf6ea", "e8705c")]):
-        c = np.where((which > 0)[..., None], hexes(a)[0], hexes(b)[0])
-        col = np.where(((near_dots > 1 - 0.034 * meadow * smooth(14, 34, landing)) & (weights[p] > 0.5) & (meadow > 0.1))[..., None], c, col)
     # Rock where it is steep.
     rocky = sum(ROCK[p] * weights[p][..., None] for p in ORDER)
     bare = smooth(0.72, 0.95, slope * (1 - 0.7 * at(fields)) - 0.45 * smooth(0.3, 0.6, weights["river_mouth"]) + 0.10 * stroke + 0.15 * patch) * (h > 0.1)
     col = lay(rocky * (0.86 + 0.13 * np.clip(stroke, -1.5, 1.5) * 0.7 + 0.1 * patch)[..., None], bare)
     # Sand: dry, then wet where the sea has been, with the lines it leaves.
-    sand = sum(SAND[p] * weights[p][..., None] for p in ORDER) * (1.0 + 0.045 * np.clip(stroke, -2, 2) + 0.05 * patch)[..., None]
+    sand = sum(SAND[p] * weights[p][..., None] for p in ORDER) * (1.0 + 0.025 * np.clip(stroke, -2, 2) + 0.05 * (patch > 0.1) - 0.04 * (patch < -0.25))[..., None]
     beach = at(BEACH)
     dune = at(dunes)
     col = lay(sand, np.maximum(smooth(0.44, 0.52, beach + 0.07 * stroke + 0.2 * patch) * (1 - smooth(0.8, 1.0, slope)), dune * smooth(0.06, 0.12, 0.30 - 0.9 * patch + 0.10 * stroke + 0.35 * slope)))
@@ -700,7 +697,7 @@ def paint_from_above():
     # The path: pale and worn in the middle, darker where the grass hangs over it.
     wide = 0.62 + 0.22 * fbm(x, z, 3.0, 251, 2) + 0.05 * stroke
     col = col * (1 - 0.30 * smooth(wide + 0.55, wide + 0.05, path_gap) * (h > 0.3))[..., None]
-    col = lay(hexes("dcc594")[0] * mix(1.0, sum(SAND[p] * weights[p][..., None] for p in ORDER) / 220, 0.6) * (0.95 + 0.06 * np.clip(stroke, -2, 2))[..., None], smooth(wide + 0.08, wide - 0.08, path_gap) * (h > 0.25))
+    col = lay(hexes("efdcb0")[0] * mix(1.0, sum(SAND[p] * weights[p][..., None] for p in ORDER) / 220, 0.6) * (0.98 + 0.03 * np.clip(stroke, -2, 2))[..., None], smooth(wide + 0.08, wide - 0.08, path_gap) * (h > 0.25))
     # The stream, white where it runs fast.
     rx2, rz2 = frame("river_mouth", x, z)
     b2 = np.abs(rx2 - stream_x(rz2)) + 0.25 * fbm(x, z, 2.5, 261, 2)
@@ -711,8 +708,8 @@ def paint_from_above():
     col = np.where((in_bed & (b2 < 1.25))[..., None], water, col)
     # Next to a landing the ground has the colours of its tiles.
     for p in ORDER:
-        level = np.clip((h - 0.15) / 0.35, 0, 9)[..., None]
-        c = mix(mix(TILE[p][0], TILE[p][1], np.clip(level * 0.6, 0, 1)), TILE[p][2], np.clip(level * 0.5 - 0.8, 0, 1)) * (0.99 + 0.05 * np.clip(stroke, -2, 2) + 0.06 * patch)[..., None]
+        level = np.clip((h - 0.15) / 0.35, 0, 1.7 if p == "long_sand" else 9)[..., None]
+        c = mix(mix(TILE[p][0], TILE[p][1], np.clip(level * 0.6, 0, 1)), TILE[p][2], np.clip(level * 0.5 - 0.8, 0, 1)) * (1.0 + 0.03 * np.clip(stroke, -2, 2) + 0.05 * (patch > 0.1) - 0.04 * (patch < -0.25))[..., None]
         k = smooth(4.2, 0.6, landing + 1.2 * stroke * smooth(0.5, 3, landing)) * (weights[p] > 0.6) * (1 - bare)
         k = k * (1 - smooth(wide + 0.08, wide - 0.08, path_gap)) * smooth(0.02, 0.08, tide)
         col = lay(c, k)

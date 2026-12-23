@@ -79,7 +79,7 @@ void light() {
 	vec3 key_ = KEY;
 	vec4 h = texture(brush, (world_pos.xz + world_pos.y * vec2(0.55, 0.83)) * 0.14);
 	// The edges between colours are pushed about by the brush, so they stay crisp close up.
-	vec3 al = richer(texture(picture, (world_pos.xz + (h.rg - 0.502) * 2.0) / half_size * 0.5 + 0.5).rgb);
+	vec3 al = richer(texture(picture, (world_pos.xz + (h.rg - 0.502) * 0.7) / half_size * 0.5 + 0.5).rgb);
 	al = mix(al, stone * mix(vec3(0.62, 0.80, 0.38), vec3(0.85, 0.92, 0.55), step(0.5, h.b)), step(half_size, max(abs(world_pos.x), abs(world_pos.z))));  // On the far islets.
 	float near = exp(-away / 40.0);
 	float fine = smoothstep(0.40, 0.46, h.b) * 0.5 + smoothstep(0.56, 0.62, h.b) * 0.5;
