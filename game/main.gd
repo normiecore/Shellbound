@@ -757,7 +757,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			var was_down := _touches.erase(event.index)
 			_stepped = false
 			_pair = []
-			if was_down and _touches.is_empty() and _slid < TAP_SLIP and _touch_for < TAP_TIME:
+			var brief := _slid < TAP_SLIP and _touch_for < TAP_TIME
+			if was_down and _touches.is_empty() and (brief or mode == Mode.WAKING and not _woken):  # Any touch at all wakes you.
 				_tap(event.position)
 	elif event is InputEventScreenDrag and _touches.has(event.index):
 		_touches[event.index] = event.position

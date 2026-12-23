@@ -149,3 +149,15 @@ func case_only_old_things_are_old() -> void:
 	await open_home(state)
 	var asked := Guide.ideas(sim, main.clock.now()).filter(func(i: Dictionary) -> bool: return i.id == "unpack")
 	check(asked.size() == 1 and asked[0].show == "sewing_basket", "the old basket is shown, not the spare fence: %s" % [asked])
+
+
+## "Touch anywhere to wake up" did nothing for a touch that was a little slow or slid a little.
+func case_any_touch_wakes() -> void:
+	await open_home()
+	touch(Vector2(200, 250), true)
+	await wait(4.0)
+	touch(Vector2(200, 250), false)
+	await until(func() -> bool: return main._woken, "a slow touch wakes you", 2.0)
+	await open_home()
+	await drag(Vector2(200, 250), Vector2(260, 250))
+	await until(func() -> bool: return main._woken, "so does one that slides", 2.0)
