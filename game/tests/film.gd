@@ -336,6 +336,8 @@ func habit() -> void:
 	_on = false
 	var what := OS.get_environment("HABIT")
 	main.ideas_on = false
+	if what == "play":
+		(load("res://tests/crab_film.gd") as Script).fill(main, ["biscuit", "teacup", "garden"])
 	main.nipper._place(main.free_tile_near(main.walker.tile + Vector2i(0, 2)))
 	await wait(2.0)
 	_every = float(OS.get_environment("EVERY"))
@@ -346,6 +348,8 @@ func habit() -> void:
 		"glad": main.nipper.life.glad()
 		"floor": main.person.action = "floor"
 		"asleep": main.nipper.asleep = true
+		"down": main.ashore.go_down()
+		"seat": main.travel.go()
 		_: print("%s: %s" % [what, main.nipper.life._begin(what)])
 	await wait(float(OS.get_environment("FOR")))
 	print("%s: %s %s %s at %.2v, sit %.2v" % [what, main.nipper.life.habit, main.nipper._path, main.nipper._tile, main.nipper.body.position, main.nipper.life._sit])

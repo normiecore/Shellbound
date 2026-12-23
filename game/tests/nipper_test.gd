@@ -35,6 +35,7 @@ func _initialize() -> void:
 	await naps()
 	await company()
 	await fingers()
+	await play()
 	for f in failures:
 		printerr("FAILED: " + f)
 	print("Nipper test passed" if failures.is_empty() else "Nipper test failed")
@@ -125,3 +126,14 @@ func fingers() -> void:
 	check(body.is_giggling(), "to and fro tickles")
 	check(is_equal_approx(turn, main.view.turn), "and the view stays where it was")
 	check(not nipper.rub(at + Vector2(0, -260), at + Vector2(9, -260), Vector2(9, 0)), "a finger beside him turns the view")
+
+
+func play() -> void:
+	(load("res://tests/crab_film.gd") as Script).fill(main, ["biscuit", "teacup"])
+	await until(func() -> bool: return nipper.life._playmate() != null, "a small crab has time for him", 60.0)
+	await until(func() -> bool: return nipper.life._playmate() != null and nipper.life._begin("play"), "they play", 60.0)
+	var friend: SmallCrabs.Pal = nipper.life._friend
+	await until(func() -> bool: return nipper.life.habit == "" or nipper.life._stage > 1, "they begin", 60.0)
+	if nipper.life.habit == "play":  # It may have been called away.
+		check(nipper._tile.distance_squared_to(friend.tile) in [2, 4], "with room for four claws between them")
+	await until(func() -> bool: return nipper.life.habit != "play", "and stop", 60.0)

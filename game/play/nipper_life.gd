@@ -303,7 +303,7 @@ func _begin(what: String) -> bool:
 		"play":
 			_left = 6.5
 			_friend = _playmate()
-			can = _friend != null and _go_to(_beside(_friend.tile))
+			can = _friend != null and _across_from(_friend.tile)
 		"with_you":
 			_left = INF
 			can = _go_to(nipper._beside(game.walker.tile, 2))
@@ -364,16 +364,19 @@ func _go_to(tile: Vector2i) -> bool:
 	return _own_way and nipper._path.size() <= FAR + 3
 
 
-## A free tile right beside this one, the nearest to him, or his own if there is none.
-func _beside(tile: Vector2i) -> Vector2i:
+## Goes to the nearest free tile a little way from this one, with room for four claws between them. Not over a ledge.
+func _across_from(tile: Vector2i) -> bool:
 	var best := nipper._tile
 	var near := INF
-	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-		var gap := (tile + d).distance_squared_to(nipper._tile)
-		if gap < near and (nipper._open(tile + d) or tile + d == nipper._tile) and not game.crabs.tiles().has(tile + d):
-			near = gap
-			best = tile + d
-	return best
+	for x in range(-2, 3):
+		for y in range(-2, 3):
+			var t := tile + Vector2i(x, y)
+			var gap := t.distance_squared_to(nipper._tile)
+			if x * x + y * y in [2, 4] and gap < near and (nipper._open(t) or gap == 0) and not game.crabs.tiles().has(t) \
+					and absf(nipper._middle(t).y - nipper._middle(tile).y) < 0.1:
+				near = gap
+				best = t
+	return near < INF and _go_to(best)
 
 
 ## Something of yours to look at closely.
