@@ -249,6 +249,8 @@ func step(dt: float) -> void:
 		_threads.material_override.set_shader_parameter("awake", shown)
 		_move_stars(dt)
 	_there = move_toward(_there, float(on and not night), dt / 1.5)
+	if _there > 0.0 and _clouds.is_empty():  # The morning has come while somebody lay there.
+		_gather_clouds()
 	_balls.visible = _there > 0.0
 	if _balls.visible:
 		_move_clouds(dt)
@@ -284,6 +286,7 @@ func touched(event: InputEvent) -> void:
 	_thumb = event.position
 	_slid = maxf(_slid, _thumb.distance_to(_start))
 	if not _is_night():
+		_from = -1
 		_blow(event.relative)
 	elif _from >= 0:
 		_slide(was)
@@ -629,7 +632,7 @@ func _name(from: Array) -> void:
 
 
 func _gather_clouds() -> void:
-	if _there > 0.0 and not _clouds.is_empty():
+	if _balls.visible and not _clouds.is_empty():
 		return
 	_clouds.clear()
 	for i in CLOUDS:
