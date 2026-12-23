@@ -4,14 +4,17 @@ extends RefCounted
 
 ## Left free for what others put here: a smooth wet patch to draw in, and flat stones for skimming.
 const FREE := [Rect2i(0, 11, 2, 3), Rect2i(1, 14, 1, 1)]
+## Where the foot of a thing is said to be when it must never sink out of the way.
+const NEVER := Vector3(0, 0, -900)
 ## Good spots for animals: what it is, where their feet go, and which way they face.
 const SEATS := {"river_mouth": [["bough", Vector3(0.75, 2.05, 3.7), -1.2], ["post", Vector3(-0.75, 1.15, 5.2), 0.4], ["post", Vector3(-0.35, 0.85, 7.3), 0.0], ["post", Vector3(2.35, 1.35, 1.35), 2.0],
 	["reeds", Vector3(-0.75, 0.0, -4.2), 1.2], ["reeds", Vector3(1.8, 0.0, -2.6), -1.2], ["mud", Vector3(5.3, 0.1, 4.6), 0.5], ["mud", Vector3(-2.6, 0.1, 5.4), 0.5]]}
 
 
 static func dress(shore: Shore, nature: Nature) -> void:
-	_trees(shore, nature)
 	_posts(nature)
+	nature.stands(NEVER)  # Drawn together with the trees, but these stay where they are.
+	_trees(shore, nature)
 	if not Shore.bare:
 		_banks(shore, nature)
 
@@ -43,7 +46,7 @@ static func _trees(shore: Shore, nature: Nature) -> void:
 
 
 static func _posts(nature: Nature) -> void:
-	var m := nature.kit
+	var m := nature.tall
 	# What is left of a landing stage, going out into the sea two by two.
 	RiverModels.pile(m, Vector3(-0.75, 0, 5.2), 1.15, 0.13, true, true)
 	RiverModels.pile(m, Vector3(-1.55, 0, 6.6), 0.75, 0.12)
@@ -71,10 +74,7 @@ static func _banks(shore: Shore, nature: Nature) -> void:
 			var p := Vector3(r[0] + rng.randf_range(-0.16, 0.16), 0, r[1] + (i - r[3] * 0.5) * 0.24)
 			RiverModels.reeds(m, p, r[2] * rng.randf_range(0.65, 1.05))
 	for l: Array in [[0.1, -7.0, 0.32], [0.8, -6.3, 0.40], [0.2, -5.6, 0.26], [1.0, -4.6, 0.30], [0.1, -3.6, 0.40], [0.75, -2.9, 0.28], [0.3, -1.9, 0.34], [-0.2, 2.2, 0.36], [0.55, 2.9, 0.26], [-0.6, 3.3, 0.30], [-1.2, 3.7, 0.36], [2.6, 4.2, 0.34], [1.7, 4.6, 0.28]]:
-		if l[2] > 0.31:
-			nature.put("water_lily", Vector3(l[0], 0.03, l[1]), l[0] * 5.0, l[2] * 2.9, Nature.SMALL)
-		else:
-			RiverModels.lily(m, Vector3(l[0], 0.03, l[1]), l[2], false)
+		RiverModels.lily(m, Vector3(l[0], 0.03, l[1]), l[2], l[2] > 0.33)
 	# Ferns grow under the trees and grass on the open bank.
 	for c: Array in [[-6.8, -2.4, 1.3, 8, 1], [-5.4, -5.2, 1.4, 8, 1], [6.6, -3.4, 1.4, 9, 1], [4.6, -5.6, 1.3, 7, 1], [-6.6, 1.6, 1.0, 5, 1], [-3.6, -6.2, 1.2, 5, 1], [6.8, 0.4, 1.0, 5, 1],
 			[-2.0, -2.6, 1.1, 5, 0], [-2.2, 1.8, 1.0, 5, 0], [3.4, -0.4, 1.0, 5, 0], [5.0, 2.6, 1.1, 5, 0], [-4.8, 0.6, 1.2, 5, 0], [-9.4, -2.0, 1.4, 6, 1], [9.2, -2.0, 1.4, 6, 1], [9.4, 2.4, 1.2, 5, 0], [-9.2, 3.4, 1.2, 5, 0]]:
@@ -85,7 +85,7 @@ static func _banks(shore: Shore, nature: Nature) -> void:
 			if p.y < 0.0 or shore.inside(p.x, p.z) and not _is_clear(shore, p, 0.6):
 				continue
 			if c[4]:
-				nature.put("fern_a" if i % 3 == 0 else "fern_b", p, rng.randf() * TAU, rng.randf_range(0.6, 1.0) * (1.0 if shore.is_blocked(p) or not shore.inside(p.x, p.z) else 0.6), Nature.SMALL)
+				Scenery.fern(m, p, rng.randf_range(0.42, 0.85) * (1.0 if shore.is_blocked(p) or not shore.inside(p.x, p.z) else 0.8))
 			else:
 				m.tuft(p, 7, 0.34, Color("5f8a4a"), Color("c2cf7a"), 0.035)
 	# Yellow leaves come down all year and lie where they fell.
