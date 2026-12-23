@@ -255,6 +255,7 @@ func show_labels(at: Dictionary) -> void:
 			_root.add_child(l)
 			_labels[text] = l
 		var l: Label = _labels[text]
+		l.text = "‹ " + text if at[text].x < 0.0 else (text + " ›" if at[text].x > limit.x else text)  # Which way to turn to see it.
 		l.reset_size()
 		l.position = (at[text] - Vector2(l.size.x * 0.5, l.size.y)).clamp(Vector2(10, _safe.x + 40), limit - l.size - Vector2(10, 40))
 		if _goal.modulate.a > 0.1 and _goal_rect().intersects(l.get_rect()):  # Not across the line at the top.
