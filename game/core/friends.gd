@@ -7,6 +7,10 @@ extends RefCounted
 const KINDS := ["gift", "dish", "seed", "stored"]  ## What can be given: something picked, a bowl, a seed, a thing.
 const PARCEL := "parcel"
 const MOST_PARCELS := 12
+const BLANKET := "patchwork"
+const CUSHION := "patchwork_cushion"
+const PATCHES := 25
+const MOST_SEWERS := 8  ## People whose names a blanket keeps. A patch by anybody after that has a mark of its own.
 
 static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/friends.json"))
 static var switched_on: Variant = null  ## A test sets this. Otherwise it is `shellbound/friends` in project.godot.
@@ -101,13 +105,14 @@ static func listed(of: Array) -> String:
 ## The home as friends get it. Words the player has typed stay on their own phone, and so does whatever is nobody else's
 ## business: the satchel, the diary, the settings.
 static func for_friends(state: Dictionary) -> Dictionary:
-	var out := state.duplicate(true)
+	var out := state.duplicate()
+	for own: String in ["events", "home_snapshots", "options", "friends", "bag", "crabs", "rooms"]:  # Before copying, because years of them take a while.
+		out.erase(own)
+	out = out.duplicate(true)
 	out.crab.name = ""
 	out.events = []
 	out.home_snapshots = []
 	out.save_id = ""
-	out.erase("options")
-	out.erase("friends")
 	out.erase("colours")
 	out.bag = {"materials": {"driftwood": 0, "stone": 0, "fibre": 0}, "seeds": {}, "gifts": {}, "keepsakes": [], "stored_items": [], "material_sources": {}, "seed_sources": {}}
 	for own: String in ["cups_due_utc", "cups_new", "cup_painted_utc", "hope", "bond"]:
@@ -121,7 +126,7 @@ static func for_friends(state: Dictionary) -> Dictionary:
 
 ## What somebody looks like, from what another phone says. Anything unknown is left out.
 static func tidy_card(card: Variant, sim: Sim) -> Dictionary:
-	var out := {"name": "", "worn": {}, "rosy": false, "crab": {}}
+	var out := {"name": "", "worn": {}, "looks": HeadModels.tidy(card.get("looks") if card is Dictionary else null), "rosy": false, "crab": {}}
 	if not card is Dictionary:
 		return out
 	out.name = str(card.get("name", ""))
@@ -160,6 +165,13 @@ static func can_be_given(content: Content, gift: Variant) -> bool:
 	return false
 
 
+## Whether this makes sense but this game hasn't heard of it, because the giver's is newer.
+static func is_too_new(content: Content, gift: Variant) -> bool:
+	if not gift is Dictionary or not gift.get("kind") is String or not gift.get("id") is String or gift.id == "" or can_be_given(content, gift):
+		return false
+	return gift.kind not in KINDS or gift.id != PARCEL
+
+
 ## Takes it out of the giver's satchel. Called once it has arrived, or it could be lost on the way.
 static func let_go(sim: Sim, gift: Dictionary) -> bool:
 	var bag: Dictionary = sim.state.bag
@@ -179,6 +191,40 @@ static func let_go(sim: Sim, gift: Dictionary) -> bool:
 			sim.dirty = sim.dirty or had
 			return had
 	return false
+
+
+## Takes it out of the satchel and keeps it by until the other phone answers, so that nothing on its way can be eaten,
+## planted or given a second time. It is saved with the home. Returns what was taken, or {} if there is none.
+static func send_off(sim: Sim, gift: Dictionary) -> Dictionary:
+	var sent := {"kind": gift.kind, "id": gift.id}
+	if gift.kind == "stored":
+		sent.item = sim._take_stored(gift.id)
+		if sent.item.is_empty():
+			return {}
+	elif not let_go(sim, gift):
+		return {}
+	sim.state.friends.get_or_add("on_way", []).append(sent)
+	sim.dirty = true
+	return sent
+
+
+## The answer has come. What did not arrive goes back where it was.
+static func settle(sim: Sim, sent: Dictionary, arrived: bool) -> void:
+	var on_way: Array = sim.state.friends.get("on_way", [])
+	on_way.erase(sent)
+	if on_way.is_empty():
+		sim.state.friends.erase("on_way")
+	if not arrived and sent.has("item"):
+		sim.state.bag.stored_items.append(sent.item)
+	elif not arrived:
+		receive(sim, sent)
+	sim.dirty = true
+
+
+## Nobody is there to answer any more, for example because the game was closed.
+static func bring_all_back(sim: Sim) -> void:
+	for sent: Dictionary in sim.state.friends.get("on_way", []).duplicate():
+		settle(sim, sent, false)
 
 
 ## How many of it the satchel holds.
@@ -201,15 +247,96 @@ static func receive(sim: Sim, gift: Dictionary) -> void:
 			bag.seed_sources.get_or_add(gift.id, sim.state.crab.place)
 		"stored":
 			var item := {"id": gift.id, "from_place": sim.state.crab.place, "skin": null}
-			if gift.has("by"):
-				item.by = tidy_names(gift.by)
-				item.built_utc = moment(gift.get("built_utc"))
+			item.merge(story_of(gift))
 			bag.stored_items.append(item)
 	sim.dirty = true
 
 
 static func tidy_names(ids: Variant) -> Array:
 	return ids.filter(func(id: Variant) -> bool: return id is String and _find(names(), id) != "").slice(0, 4) if ids is Array else []
+
+
+## The names on something sewn. A patch says whose it is by a place in this list, so a name that isn't known here is
+## left empty and keeps its place.
+static func tidy_sewers(ids: Variant) -> Array:
+	return ids.slice(0, MOST_SEWERS).map(func(id: Variant) -> String: return known_name(id) if id is String else "") if ids is Array else []
+
+
+## The patches on something sewn, as two letters each: a colour from a to h, and which of its sewers from 0 to 8, where 8
+## is nobody in particular. Whatever makes no sense is left out, so that at worst it is a plain cloth.
+static func tidy_sewn(sewn: Variant) -> String:
+	var out := ""
+	var text: String = sewn.left(PATCHES * 2) if sewn is String else ""
+	for i in range(0, text.length() - 1, 2):
+		if text[i] in "abcdefgh" and text[i + 1] in "012345678":
+			out += text.substr(i, 2)
+	return out
+
+
+static func is_sewn(sewn: Variant) -> bool:
+	return tidy_sewn(sewn).length() == PATCHES * 2
+
+
+## Who made a thing, when, what they sewed on it and how it was finished: what stays with it wherever it goes.
+static func story_of(thing: Dictionary) -> Dictionary:
+	if thing.get("id") is String and thing.id in [BLANKET, CUSHION]:
+		return {"by": tidy_sewers(thing.get("by")), "built_utc": moment(thing.get("built_utc")), "sewn": tidy_sewn(thing.get("sewn"))}
+	var out := {"by": tidy_names(thing.by), "built_utc": moment(thing.get("built_utc"))} if thing.has("by") else {}
+	if thing.get("skin") is String and Wardrobe.dyes().has(thing.skin):
+		out.skin = thing.skin
+	var look := _tidy_look(thing)
+	if not look.is_empty():
+		out.look = look
+	return out
+
+
+## What a piece of furniture keeps of its own, such as the shape of a pot or what hangs from a line. Everything a set may
+## keep has to be named here, or friends see the thing without it. Only numbers and words the game knows get through, so
+## that nothing anybody typed ever can. Paintings stay at home, and their frames stand empty.
+static func _tidy_look(thing: Dictionary) -> Dictionary:
+	var look := _group(thing.get("look"))
+	var out := {}
+	for key: Variant in look:
+		var value: Variant = look[key]
+		match key:
+			"up", "hung", "open", "sand", "scoops", "builds", "read":
+				if value is bool:
+					out[key] = value
+				elif is_number(value):
+					out[key] = clampi(whole(value), -1, 999)
+			"lid", "picture", "kind", "flower":
+				if _is_id(value):
+					out[key] = value
+			"honey":
+				if value is String and value.length() == 10 and value.replace("-", "").is_valid_int():
+					out.honey = value
+			"dishes":
+				out.dishes = _list(value).slice(0, 12).filter(func(id: Variant) -> bool: return id is String and Kitchen.dishes().has(id))
+			"flowers", "stripes":
+				out[key] = _list(value).slice(0, 12).map(func(id: Variant) -> String: return id if _is_id(id) else "")
+			"pegs":
+				out.pegs = _list(value).slice(0, 12).map(func(on: Variant) -> String: return on if on is String and on.begins_with("flower:") and _is_id(on.trim_prefix("flower:")) else "")
+			"on":
+				out.on = _list(value).slice(0, 12).map(func(on: Variant) -> Variant:
+					return {"kind": on.kind, "id": on.id, "t": moment(on.get("t"))} if on is Dictionary and _is_id(on.get("kind")) and _is_id(on.get("id")) and Holds.fits(thing, on.kind, on.id) and _is_known(on.kind, on.id) else null)
+			"clay":
+				out.clay = Pottery.tidy(value)
+	if look.has("rings"):
+		out.merge(Pottery.tidy(look))
+	return out
+
+
+static func _is_known(kind: String, id: String) -> bool:
+	return Kitchen.dishes().has(id) if kind == "dish" else Wardrobe.dyes().has(id) or id in Holds.STEMS
+
+
+static func _is_id(what: Variant) -> bool:
+	return what is String and what.length() <= 24 and what.is_valid_ascii_identifier() and what == what.to_lower()
+
+
+## What a sewer's patches are called, by their place in the list: "spotted".
+static func mark_name(place: int) -> String:
+	return _data.marks[place % _data.marks.size()]
 
 
 static func thing_name(content: Content, gift: Dictionary) -> String:
@@ -231,17 +358,19 @@ static func leave_parcel(sim: Sim, gift: Dictionary, near: Vector2i, from: Strin
 	if tile == null:
 		return {}
 	var item := {"id": PARCEL, "from_place": sim.state.crab.place, "skin": null, "uid": sim._uid(), "tile": [tile.x, tile.y], "turn": 0,
-		"placed_utc": now, "placed_at": sim.state.crab.place, "memory": null, "gift": {"kind": gift.kind, "id": gift.id}, "from": known_name(from)}
+		"placed_utc": now, "placed_at": sim.state.crab.place, "memory": null, "gift": {"kind": gift.kind, "id": gift.id}.merged(story_of(gift)), "from": known_name(from)}
 	sim.state.home.items.append(item)
 	sim.dirty = true
 	return item
 
 
-## Opens it into the satchel. Returns the gift, or {} if this is no parcel.
+## Opens it into the satchel. Returns the gift, or {} if this is no parcel or it can't be opened yet.
 static func open_parcel(sim: Sim, item: Dictionary) -> Dictionary:
 	if item.get("id") != PARCEL or not item in sim.state.home.items:
 		return {}
 	var gift: Dictionary = item.get("gift", {})
+	if is_too_new(sim.content, gift):  # A newer game took it in. It waits until this one has caught up.
+		return {}
 	sim.state.home.items.erase(item)
 	if can_be_given(sim.content, gift):
 		receive(sim, gift)
@@ -388,14 +517,14 @@ static func tidy_thing(t: Variant, content: Content) -> Dictionary:
 	var out := {"uid": whole(t.uid), "tile": [at.x, at.y]}
 	if t.has("stage"):
 		return out.merged({"id": t.id if content.plants.has(t.id) else "unknown", "stage": clampi(whole(t.stage), 0, int(content.rules.growth_stages)),
-			"cared_this_stage": yes(t.get("cared_this_stage")), "stage_ready_utc": _moment_or_none(t.get("stage_ready_utc")), "gift_ready_utc": _moment_or_none(t.get("gift_ready_utc"))})
+			"cared_this_stage": yes(t.get("cared_this_stage")), "stage_ready_utc": _moment_or_none(t.get("stage_ready_utc")), "gift_ready_utc": _moment_or_none(t.get("gift_ready_utc"))}).merged(_tidy_story(t, "planted_utc", content))
 	out.merge({"id": t.id if content.objects.has(t.id) else "unknown", "turn": posmod(whole(t.get("turn")), 4)})
+	out.merge(_tidy_story(t, "placed_utc", content))
 	if Sites.is_site(out.id):
 		out.given = Sites.tidy(content, out, t.get("given"))
 	if t.get("on") is bool:
 		out.on = t.on
-	if t.has("by"):
-		out.merge({"by": tidy_names(t.by), "built_utc": moment(t.get("built_utc"))})
+	out.merge(story_of(t))
 	if t.get("from") is String:
 		out.from = known_name(t.from)
 	var held := _group(t.get("holds"))
@@ -403,6 +532,18 @@ static func tidy_thing(t: Variant, content: Content) -> Dictionary:
 		out.holds = {"kind": held.kind, "id": held.id}
 	if Shelf.room(t) > 0:
 		out.shows = _list(t.get("shows")).slice(0, Shelf.room(t)).filter(func(id: Variant) -> bool: return _is_keepsake(id, content))
+	return out
+
+
+## When it was put there and where it is from, for telling visitors.
+static func _tidy_story(t: Dictionary, since: String, content: Content) -> Dictionary:
+	var out := {}
+	if is_number(t.get(since)):
+		out[since] = moment(t[since])
+	if t.get("from_place") is String and content.places.has(t.from_place):
+		out.from_place = t.from_place
+	if _is(t.get("memory"), "here_before"):
+		out.memory = "here_before"
 	return out
 
 
@@ -445,13 +586,18 @@ static func _tidy_line(list: Variant) -> Array:
 	return out
 
 
+## A landing this phone knows. At one that is new to it, a home is shown at the first beach there was.
+static func known_place(id: Variant) -> String:
+	return id if id in Island.ORDER else Island.ORDER[0]
+
+
 ## Where the giant crab is and where it is going, or {}.
 static func _tidy_giant(crab: Variant) -> Dictionary:
 	var c := _group(crab)
-	if c.get("place") not in Island.ORDER:
+	if not c.get("place") is String:
 		return {}
 	var walks: bool = _is(c.get("state"), "walking") and c.get("next_place") in Island.ORDER and is_number(c.get("walk_started_utc"))
-	return {"name": "", "place": c.place, "next_place": c.next_place if c.get("next_place") in Island.ORDER else null, "state": "walking" if walks else "resting",
+	return {"name": "", "place": known_place(c.get("place")), "next_place": c.next_place if c.get("next_place") in Island.ORDER else null, "state": "walking" if walks else "resting",
 		"walk_started_utc": moment(c.walk_started_utc) if walks else null, "leaves_utc": moment(c.get("leaves_utc")), "walks": maxi(whole(c.get("walks")), 0)}
 
 
@@ -508,4 +654,4 @@ static func tidy_site(with: Dictionary) -> Dictionary:
 
 ## What a host's game gives a guest: something held out, a bowl from the pot, or a little one of what was built.
 static func is_given_by_hosts(gift: Dictionary) -> bool:
-	return gift.kind in ["gift", "dish"] or builds().any(func(b: Dictionary) -> bool: return b.copy == gift.id)
+	return gift.kind in ["gift", "dish"] or gift.id == CUSHION or builds().any(func(b: Dictionary) -> bool: return b.copy == gift.id)

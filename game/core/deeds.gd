@@ -93,7 +93,7 @@ static func _when(sim: Sim, want: Dictionary) -> float:
 		"days":
 			return float(sim.state.created_utc) + n * DAY
 		"things":
-			return _nth(sim.state.home.items.map(func(i: Dictionary) -> Variant: return i.get("placed_utc")) + sim.state.home.plants.map(func(p: Dictionary) -> Variant: return p.get("planted_utc")), n)
+			return _nth(Rooms.items(sim).map(func(i: Dictionary) -> Variant: return i.get("placed_utc")) + Rooms.plants(sim).map(func(p: Dictionary) -> Variant: return p.get("planted_utc")), n)
 		"letters":
 			return float(Tides.of(sim).last_utc.get("bottle", 0.0)) if int(Tides.of(sim).letters) == n else 0.0
 		"crabs":
@@ -188,7 +188,7 @@ static func _of_one(sim: Sim, kind: String, which: Variant) -> int:
 		"talks":
 			return ids.reduce(func(sum: int, id: String) -> int: return sum + int(sim.state.people.get(id, {}).get("talks", 0)), 0)
 		"placed":
-			return sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id in ids).size()
+			return Rooms.items(sim).filter(func(i: Dictionary) -> bool: return i.id in ids).size()
 		"tag":
 			return sim.state.home.items.filter(func(i: Dictionary) -> bool: return _tagged(sim.content.objects, i.id, ids)).size() \
 					+ sim.state.home.plants.filter(func(p: Dictionary) -> bool: return sim.is_grown(p) and _tagged(sim.content.plants, p.id, ids)).size()
@@ -225,11 +225,11 @@ static func _dates(sim: Sim, kind: String) -> Dictionary:
 			if out.has("long_sand"):  # Where everybody starts.
 				out.long_sand = float(s.created_utc)
 		"grown":
-			for p: Dictionary in s.home.plants:
+			for p: Dictionary in Rooms.plants(sim):
 				if sim.is_grown(p) and not out.has(p.id):
 					out[p.id] = 0.0
 		"made":
-			for i: Dictionary in s.home.items:
+			for i: Dictionary in Rooms.items(sim):
 				if i.get("memory") != "here_before" and not Sites.is_site(i.id) and not out.has(i.id):
 					out[i.id] = float(i.get("placed_utc", 0.0))
 		"terrace":
@@ -241,7 +241,7 @@ static func _dates(sim: Sim, kind: String) -> Dictionary:
 		"found":
 			for id: String in s.bag.keepsakes:
 				out.get_or_add(id, 0.0)
-			for i: Dictionary in s.home.items:
+			for i: Dictionary in Rooms.items(sim):
 				for id: String in Shelf.shows(i) + ([i.holds.id] if i.get("holds") != null and i.holds.kind == "keepsake" else []):
 					out.get_or_add(id, 0.0)
 		"secret":

@@ -15,12 +15,16 @@ class Pretend extends Node:
 	var kept := {}
 	static var online := {}
 	var host_side := true
+	var silent := false  ## Apple never answers, as on a phone with Game Center off.
 	var _later := []
 
 	func ask(what: String, with := {}) -> bool:
 		asked.append(what)
 		match what:
 			"start":
+				if silent:
+					_soon({"e": "sign_in_failed", "why": "Game Center did not answer.", "silent": true})
+					return true
 				_soon({"e": "signed_in", "id": "me", "name": "Ann", "most": 4, "allowed": true})
 			"invite", "code":
 				_soon({"e": "match"})
@@ -89,7 +93,11 @@ func _initialize() -> void:
 	await _press(page, "Save to iCloud")
 	await _press(page, "Read it back")
 	check(_notes(page).contains("It opens correctly"), "iCloud gives back the same home")
+	apple.silent = true
 	await _press(page, "Open my home to friends")
+	await _picture("no_sign_in")
+	apple.silent = false
+	await _press(page, "Try again")
 	await _until(func() -> bool: return page.home_is_up and page.party != null, "the home is open")
 	var things: int = page.home.sim.state.home.items.size()
 	await _press(page, "Invite")
