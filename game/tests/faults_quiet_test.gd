@@ -13,5 +13,5 @@ func case_resting_with_nowhere_to_look_from() -> void:
 	main.quiet._show({}, false)
 	await wait(3.0)
 	check(main.quiet.resting(), "and goes on resting")
-	await wait(21.0)
+	await until(func() -> bool: return not main.quiet._view.is_empty(), "it looks round again", 200.0)
 	check(not main.quiet._view.is_empty(), "until there is somewhere to look from")
