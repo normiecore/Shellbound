@@ -1,0 +1,9 @@
+{
+"wood": {"files": 3, "db": 0, "gap": 0.0, "spread": 0.0, "loop": false, "at": {}, "as": "", "pitch": 1.0, "from": [], "note": "C4 (261.63 Hz) at pitch 1"},
+"pluck": {"files": 3, "db": 0, "gap": 0.0, "spread": 0.0, "loop": false, "at": {}, "as": "", "pitch": 1.0, "from": [], "note": "C4 (261.63 Hz) at pitch 1"},
+"drum": {"files": 3, "db": 0, "gap": 0.0, "spread": 0.0, "loop": false, "at": {}, "as": "", "pitch": 1.0, "from": [], "note": "C3 (130.81 Hz) at pitch 1"},
+"music_box": {"files": 2, "db": 0, "gap": 0.0, "spread": 0.0, "loop": false, "at": {}, "as": "", "pitch": 1.0, "from": [], "note": "C5 (523.25 Hz) at pitch 1"},
+"splash": {"files": 4, "db": 0, "gap": 0.1, "spread": 0.04, "loop": false, "at": {}, "as": "", "pitch": 1.0, "from": []},
+"rake": {"files": 4, "db": 0, "gap": 0.15, "spread": 0.04, "loop": false, "at": {}, "as": "", "pitch": 1.0, "from": []},
+"wheel": {"files": 0, "db": 0, "gap": 0.0, "spread": 0.0, "loop": true, "at": {}, "as": "", "pitch": 1.0, "from": []}
+}
