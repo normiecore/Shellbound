@@ -145,7 +145,7 @@ static func peg(i: int) -> Vector3:
 ## Where finds stand on a thing that has places for some (core/shelf.gd).
 static func shelf(id: String) -> Array:
 	var later: Variant = FurnitureModels.fact("SHELF", id)
-	return later if later != null else BuildModels.SHELF
+	return later if later != null else (BuildModels.SHELF if not FurnitureModels.has(id) else [])
 
 
 ## Where the thing on a table stands.

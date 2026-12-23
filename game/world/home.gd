@@ -279,8 +279,9 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 			for peg: int in hung:
 				var worn := Wardrobe.look_of(hung[peg])
 				_look.put_mesh(ClothesModels.hung(worn.id, worn.dye), node, ObjectModels.peg(peg))
-		for i in mini(Shelf.shows(thing).size(), Shelf.room(thing)):
-			_look.put_mesh(FoodModels.keepsake(thing.shows[i]), node, ObjectModels.shelf(thing.id)[i]).scale = Vector3.ONE * 0.85
+		var places := ObjectModels.shelf(thing.id)
+		for i in mini(Shelf.shows(thing).size(), places.size()):  # Some things put up their own.
+			_look.put_mesh(FoodModels.keepsake(thing.shows[i]), node, places[i]).scale = Vector3.ONE * 0.85
 		if thing.get("holds") != null:
 			var held: Dictionary = thing.holds
 			var part := _look.put_mesh(FoodModels.bowl(held.id) if held.kind == "dish" else (PlantModels.gift(held.id) if held.kind == "gift" else FoodModels.keepsake(held.id)), node, ObjectModels.PLATE)

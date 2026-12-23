@@ -59,5 +59,12 @@
   {"id": "ferry_supper", "name": "Ferry supper", "from": ["coconut", "sea_spinach", "taro"], "form": "parcels", "color": "6f9a50", "bits": "d9b48a", "say": "It keeps warm in a coat pocket."},
   {"id": "honey", "name": "Honey and bread", "from": [], "form": "honey", "color": "f0a228", "bits": "f6ead0", "say": "You find some on your elbow later."},
   {"id": "pot_luck", "name": "Pot luck", "from": [], "color": "c9a060", "bits": "e8d7a8", "say": "It never comes out the same twice."}
+ ],
+ "baked_note": "These come only out of a bread oven, from the same things that make something else in a pot.",
+ "baked": [
+  {"id": "taro_loaf", "name": "Taro loaf", "from": ["taro"], "oven": true, "form": "loaf", "color": "d3a05a", "bits": "f0dcae", "say": "It has a proper crust. You knock on it to be sure."},
+  {"id": "berry_buns", "name": "Berry buns", "from": ["lilly_pilly", "taro"], "oven": true, "form": "cakes", "color": "e0a860", "bits": "b8405a", "say": "Four came out. Three will be left in a minute."},
+  {"id": "rosemary_flatbread", "name": "Rosemary flatbread", "from": ["coast_rosemary", "taro"], "oven": true, "form": "chips", "color": "e6c486", "bits": "7f9a78", "say": "Tear it. Knives only upset it."},
+  {"id": "coconut_slice", "name": "Coconut slice", "from": ["coconut"], "oven": true, "form": "squares", "color": "d9a860", "bits": "f7efd8", "say": "The corner pieces are the best. They are all corner pieces."}
  ]
 }

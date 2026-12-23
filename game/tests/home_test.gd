@@ -217,7 +217,7 @@ func test_something_new() -> void:
 		var dish := Kitchen.cook(sim, mix, START + i)
 		check(dish != "" and not made.has(dish), "%s is new" % dish)
 		made[dish] = true
-	check(made.size() == Kitchen.dishes().values().filter(func(d: Dictionary) -> bool: return not d.from.is_empty()).size(), "every named dish comes up once, got %d" % made.size())
+	check(made.size() == Kitchen.dishes().values().filter(func(d: Dictionary) -> bool: return not d.from.is_empty() and not d.get("oven", false)).size(), "every named dish comes up once, got %d" % made.size())
 
 
 func test_apron() -> void:
