@@ -9,7 +9,6 @@ const CREAM := Color("fff4dc")
 
 var hour := 12.0
 var own := true  ## Showing the player's own time of day.
-var chosen := false  ## The one of the four that is showing now.
 var wants := 0.0  ## Above 0 while Nipper is pointing it out.
 var _press := 0.0
 
@@ -75,5 +74,5 @@ func _draw() -> void:
 	else:
 		draw_circle(at, 11.0, Color(1.0, 0.85, 0.5, 0.35), true, -1.0, true)
 		draw_circle(at, 7.6, Color("ffc94d"), true, -1.0, true)
-	draw_arc(c, r, 0.0, TAU, 56, Cloth.THREAD if chosen else CREAM, 5.0 if chosen else 3.0, true)
+	draw_arc(c, r, 0.0, TAU, 56, CREAM, 3.0, true)
 	draw_arc(c, r - 4.0, PI * 1.12, PI * 1.42, 12, Color(1, 1, 1, 0.55), 2.2, true)  # The shine on the glaze.

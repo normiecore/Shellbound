@@ -8,17 +8,115 @@ const GLAZE := {"go": Color("2f6c99"), "find": Color("9c6420"), "meet": Color("a
 	"cook": Color("a8502a"), "animal": Color("23736d"), "crab": Color("9c4663"), "try": Color("66549a"), "wait": Color("4a6076")}
 
 
+## Everything here is painted once, into one picture, while the game opens. Drawn from that, all the signs on a cloth cost
+## one drawing together, and not five to ten each.
+const CELL := 72.0  ## Room for one, in points. The largest is a time of day.
+const ACROSS := 8
+const SHARP := 3.0
+const MARKS := ["sound", "music", "labels", "ideas", "text", "still", "down", "right", "left"]
+
+static var sheet: Texture2D
+static var _place := {}
+
+
+static func paint(parent: Node) -> void:
+	if sheet or DisplayServer.get_name() == "headless":
+		return
+	var jobs := {}
+	for kind: String in GLAZE:
+		jobs["button:" + kind] = func(on: CanvasItem, at: Vector2) -> void: _button(on, kind, at, 20.0, GLAZE[kind])
+	for what: String in MARKS:
+		jobs["mark:" + what] = func(on: CanvasItem, at: Vector2) -> void: _mark(on, what, at, 20.0, Color.WHITE, Cloth.DYE)
+	jobs.dot = func(on: CanvasItem, at: Vector2) -> void: on.draw_circle(at, 20.0, Color.WHITE, true, -1.0, true)
+	jobs.ring = func(on: CanvasItem, at: Vector2) -> void: on.draw_arc(at, 18.0, 0, TAU, 40, Color.WHITE, 7.0, true)
+	jobs.chosen = func(on: CanvasItem, at: Vector2) -> void: on.draw_arc(at, SkyDial.SIZE * 0.5 - 3.0, 0, TAU, 64, Cloth.THREAD, 5.0, true)
+	jobs.cog = func(on: CanvasItem, at: Vector2) -> void:
+		on.draw_circle(at + Vector2(0, 2), 23.0, Color(0.02, 0.06, 0.10, 0.28), true, -1.0, true)
+		on.draw_circle(at, 22.0, Cloth.CREAM, true, -1.0, true)
+		on.draw_circle(at, 20.0, Cloth.DYE, true, -1.0, true)
+	var names := jobs.keys() + SkyDial.LIGHTS
+	var size := Vector2(ACROSS, ceili(names.size() / float(ACROSS))) * CELL
+	var first := _view(parent, size)
+	var table := Control.new()
+	first.add_child(table)
+	for i in names.size():
+		_place[names[i]] = Rect2(Vector2(i % ACROSS, i / ACROSS) * CELL * SHARP, Vector2.ONE * CELL * SHARP)
+		var middle := (Vector2(i % ACROSS, i / ACROSS) + Vector2(0.5, 0.5)) * CELL
+		if not jobs.has(names[i]):
+			var dial := SkyDial.new()
+			dial.hour = Look.hour_of(names[i])
+			dial.position = middle - Vector2.ONE * SkyDial.SIZE * 0.5
+			first.add_child(dial)
+	table.draw.connect(func() -> void:
+		for i in names.size():
+			if jobs.has(names[i]):
+				jobs[names[i]].call(table, (Vector2(i % ACROSS, i / ACROSS) + Vector2(0.5, 0.5)) * CELL))
+	# Soft edges come out mixed with the black of an empty picture. The second pass takes that out again.
+	var second := _view(parent, size)
+	var clean := TextureRect.new()
+	clean.texture = first.get_texture()
+	clean.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	clean.size = size
+	var shader := Shader.new()
+	shader.code = "shader_type canvas_item; render_mode blend_disabled; void fragment() { vec4 c = texture(TEXTURE, UV); COLOR = vec4(c.rgb / max(c.a, 0.004), c.a); }"
+	clean.material = ShaderMaterial.new()
+	clean.material.shader = shader
+	second.add_child(clean)
+	for i in 2:
+		await parent.get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var picture: Image = second.get_texture().get_image()
+	if picture:
+		picture.generate_mipmaps()
+		sheet = ImageTexture.create_from_image(picture)
+	first.queue_free()
+	second.queue_free()
+
+
+static func _view(parent: Node, size: Vector2) -> SubViewport:
+	var view := SubViewport.new()
+	view.size = size * SHARP
+	view.size_2d_override = size
+	view.size_2d_override_stretch = true
+	view.transparent_bg = true
+	view.disable_3d = true
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	parent.add_child(view)
+	return view
+
+
+## One of the painted things, `scale` times as large as it was painted.
+static func put(on: CanvasItem, what: String, at: Vector2, scale := 1.0, color := Color.WHITE) -> void:
+	if sheet and _place.has(what):
+		on.draw_texture_rect_region(sheet, Rect2(at - Vector2.ONE * CELL * 0.5 * scale, Vector2.ONE * CELL * scale), _place[what], color)
+
+
 ## A glazed button with a sign on it.
 static func button(on: CanvasItem, what: String, at: Vector2, r: float, glaze: Color, faint := 1.0) -> void:
+	if sheet:
+		put(on, "button:" + what, at, r / 20.0, Color(1, 1, 1, faint))
+	else:
+		_button(on, what, at, r, glaze, faint)
+
+
+## A sign by itself.
+static func mark(on: CanvasItem, what: String, at: Vector2, r: float, ink: Color, behind: Color) -> void:
+	if sheet and _place.has("mark:" + what):
+		put(on, "mark:" + what, at, r / 20.0, ink)
+	else:
+		_mark(on, what, at, r, ink, behind)
+
+
+static func _button(on: CanvasItem, what: String, at: Vector2, r: float, glaze: Color, faint := 1.0) -> void:
 	on.draw_circle(at + Vector2(0, r * 0.10), r + 1.0, Color(0.02, 0.06, 0.10, 0.28 * faint), true, -1.0, true)
 	on.draw_circle(at, r, Color(Cloth.CREAM, faint), true, -1.0, true)
 	on.draw_circle(at, r - 2.0, Color(glaze, faint), true, -1.0, true)
 	on.draw_arc(at, r - 4.5, PI * 1.12, PI * 1.42, 10, Color(1, 1, 1, 0.45 * faint), 1.6, true)
-	mark(on, what, at, r * 0.56, Color(Cloth.CREAM, faint), glaze)
+	_mark(on, what, at, r * 0.56, Color(Cloth.CREAM, faint), glaze)
 
 
 ## `behind` is the colour it is drawn on, for the holes in it.
-static func mark(on: CanvasItem, what: String, at: Vector2, r: float, ink: Color, behind: Color) -> void:
+static func _mark(on: CanvasItem, what: String, at: Vector2, r: float, ink: Color, behind: Color) -> void:
 	var w := maxf(1.6, r * 0.24)
 	var p := func(x: float, y: float) -> Vector2: return at + Vector2(x, y) * r
 	var dot := func(x: float, y: float, size: float, color := ink) -> void: on.draw_circle(p.call(x, y), size * r, color, true, -1.0, true)
@@ -106,7 +204,7 @@ static func mark(on: CanvasItem, what: String, at: Vector2, r: float, ink: Color
 			shape.call([Vector2(-0.58, 0.78), Vector2(0.58, 0.78), Vector2(0.06, 0), Vector2(-0.06, 0)])
 			for y: float in [-0.88, 0.88]:
 				line.call([Vector2(-0.68, y), Vector2(0.68, y)])
-		"sound", "sound_off":
+		"sound":
 			shape.call([Vector2(-0.95, -0.30), Vector2(-0.55, -0.30), Vector2(-0.05, -0.78), Vector2(-0.05, 0.78), Vector2(-0.55, 0.30), Vector2(-0.95, 0.30)])
 			for size: float in [0.42, 0.80]:
 				on.draw_arc(p.call(0.05, 0), r * size, -PI * 0.28, PI * 0.28, 12, ink, w * 0.9, true)

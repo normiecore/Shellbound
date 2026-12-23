@@ -175,35 +175,32 @@ func _draw_pips(of: Dictionary, p: Vector2, clear: float, full: Color, empty: Co
 		return
 	for i in need:
 		var c := p + Vector2(5.0 + i * 14.0, 5.0)
-		draw_circle(c, 5.6, Color(empty, 0.55 * clear), true, -1.0, true)
-		if i < int(of.have):
-			draw_circle(c, 4.0, Color(full, clear), true, -1.0, true)
-		else:
-			draw_arc(c, 3.6, 0, TAU, 16, Color(full, 0.85 * clear), 1.4, true)
+		Glyphs.put(self, "dot", c, 0.28, Color(empty, 0.55 * clear))
+		Glyphs.put(self, "dot" if i < int(of.have) else "ring", c, 0.20, Color(full, clear))
 
 
+## All the signs first, then all the words of each size, so that each lot is drawn in one go.
 func _draw_cloth() -> void:
 	Glyphs.strip(self, _box, smoothstep(0.0, 1.0, out))
 	var down := _box.size.y * smoothstep(0.0, 1.0, out)
-	for i in rows.size():
-		var box: Rect2 = _boxes[i]
-		var clear := there * clampf((down - (box.end.y - top)) / 24.0 + 1.0, 0.0, 1.0)  # Each comes as the roll goes past it.
-		if clear <= 0.0:
-			continue
-		var row: Dictionary = rows[i]
-		if held == row.key:
-			draw_rect(box.grow_individual(-8, 0, -8, 0), Color(Cloth.THREAD, 0.20 * clear))
-		Glyphs.button(self, row.kind, Vector2(box.position.x + 34.0, box.get_center().y), R, Glyphs.GLAZE[row.kind], clear)
-		var y := box.get_center().y - _high(row) * 0.5
-		draw_string(_small, Vector2(box.position.x + 64.0, y + _small.get_ascent(Paper.pt(13))), words.get(row.kind, ""), HORIZONTAL_ALIGNMENT_LEFT, _text_room(), Paper.pt(13), Color(Cloth.THREAD if i == 0 else Cloth.SOFT, clear))
-		y += _small.get_height(Paper.pt(13))
-		draw_multiline_string(_said, Vector2(box.position.x + 64.0, y + _said.get_ascent(Paper.pt(18))), row.text, HORIZONTAL_ALIGNMENT_LEFT, _text_room(), Paper.pt(18), -1, Color(Cloth.CREAM, clear))
-		if int(row.need) > 0:
-			_draw_pips(row, Vector2(box.position.x + 65.0, y + _said.get_multiline_string_size(row.text, HORIZONTAL_ALIGNMENT_LEFT, _text_room(), Paper.pt(18)).y + 2.0), clear, Cloth.CREAM, Cloth.DYE_DARK)
+	var clear := []
+	for i in rows.size():  # Each comes as the roll goes past it.
+		clear.append(there * clampf((down - (_boxes[i].end.y - top)) / 24.0 + 1.0, 0.0, 1.0))
+		if held == rows[i].key:
+			draw_rect(_boxes[i].grow_individual(-8, 0, -8, 0), Color(Cloth.THREAD, 0.20 * clear[i]))
 	var foot := there * clampf((down - (_tidy.end.y - top)) / 24.0 + 1.0, 0.0, 1.0)
-	if foot > 0.0:
-		draw_line(_tidy.position + Vector2(14, 0), _tidy.position + Vector2(_tidy.size.x - 14, 0), Color(Cloth.THREAD, 0.5 * foot), 1.2)
-		if held == TIDY:
-			draw_rect(_tidy.grow_individual(-8, -2, -8, 0), Color(Cloth.THREAD, 0.20 * foot))
-		Glyphs.mark(self, "left", _tidy.position + Vector2(34, 23), 8.0, Color(Cloth.THREAD, foot), Cloth.DYE)
-		draw_string(_said, _tidy.position + Vector2(64, 23.0 + Paper.pt(17) * 0.34), words.get(TIDY, ""), HORIZONTAL_ALIGNMENT_LEFT, _text_room(), Paper.pt(17), Color(Cloth.THREAD, foot))
+	draw_rect(Rect2(_tidy.position + Vector2(14, 0), Vector2(_tidy.size.x - 28.0, 1.2)), Color(Cloth.THREAD, 0.5 * foot))
+	if held == TIDY:
+		draw_rect(_tidy.grow_individual(-8, -2, -8, 0), Color(Cloth.THREAD, 0.20 * foot))
+	Glyphs.mark(self, "left", _tidy.position + Vector2(34, 23), 8.0, Color(Cloth.THREAD, foot), Cloth.DYE)
+	var x := _box.position.x + 64.0
+	for i in rows.size():
+		Glyphs.button(self, rows[i].kind, Vector2(_box.position.x + 34.0, _boxes[i].get_center().y), R, Glyphs.GLAZE[rows[i].kind], clear[i])
+		if int(rows[i].need) > 0:
+			_draw_pips(rows[i], Vector2(x + 1.0, _boxes[i].get_center().y + _high(rows[i]) * 0.5 - 10.0), clear[i], Cloth.CREAM, Cloth.DYE_DARK)
+	for i in rows.size():
+		draw_string(_small, Vector2(x, _boxes[i].get_center().y - _high(rows[i]) * 0.5 + _small.get_ascent(Paper.pt(13))), words.get(rows[i].kind, ""), HORIZONTAL_ALIGNMENT_LEFT, _text_room(), Paper.pt(13), Color(Cloth.THREAD if i == 0 else Cloth.SOFT, clear[i]))
+	for i in rows.size():
+		var y: float = _boxes[i].get_center().y - _high(rows[i]) * 0.5 + _small.get_height(Paper.pt(13))
+		draw_multiline_string(_said, Vector2(x, y + _said.get_ascent(Paper.pt(18))), rows[i].text, HORIZONTAL_ALIGNMENT_LEFT, _text_room(), Paper.pt(18), -1, Color(Cloth.CREAM, clear[i]))
+	draw_string(_said, _tidy.position + Vector2(64, 23.0 + Paper.pt(18) * 0.34), words.get(TIDY, ""), HORIZONTAL_ALIGNMENT_LEFT, _text_room(), Paper.pt(18), Color(Cloth.THREAD, foot))

@@ -188,8 +188,11 @@ func _process(dt: float) -> void:
 	dial.modulate.a = move_toward(dial.modulate.a, float(_dial_on and framing and _sheet == null), dt * 4.0)
 	cog.modulate.a = move_toward(cog.modulate.a, float(_dial_on and (not is_open() or _sheet is SettingsFold) and not cloth.open and not framing), dt * 4.0)
 	_cog_turn = lerpf(_cog_turn, float(_sheet is SettingsFold), 1.0 - exp(-dt * 9.0))
-	if cog.modulate.a > 0.0:
-		cog.queue_redraw()
+	if cog.modulate.a > 0.0:  # Drawn again only while something about it moves.
+		var now := [cog_wants > 0.0, snappedf(_cog_turn, 0.001), Glyphs.sheet != null, thumbs.has("settings")]
+		if cog_wants > 0.0 or cog.get_meta("now", []) != now:
+			cog.set_meta("now", now)
+			cog.queue_redraw()
 	# The goal slips away when it changes, and the new one slides in.
 	_goal_glow = maxf(0.0, _goal_glow - dt / 1.1)
 	var showing: bool = _goal_want != "" and _goal_on == _goal_want and _sheet == null and not cloth.open and not framing
@@ -354,9 +357,7 @@ func _draw_cog() -> void:
 	var c := Vector2.ONE * COG * 0.5
 	cog.draw_set_transform(c, 0.0, Vector2.ONE * (1.0 + 0.09 * cog_wants * (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006))))
 	c = Vector2.ZERO
-	cog.draw_circle(c + Vector2(0, 2), COG * 0.5 + 1.0, Color(0.02, 0.06, 0.10, 0.28), true, -1.0, true)
-	cog.draw_circle(c, COG * 0.5, CREAM, true, -1.0, true)
-	cog.draw_circle(c, COG * 0.5 - 2.0, Cloth.DYE, true, -1.0, true)
+	Glyphs.put(cog, "cog", c)
 	if thumbs.get("settings"):
 		cog.draw_set_transform(Vector2.ONE * COG * 0.5, _cog_turn * TAU / 8.0)  # It turns as the cloth folds out.
 		cog.draw_texture_rect(thumbs.settings, Rect2(c - Vector2.ONE * 21.0, Vector2.ONE * 42.0), false)
@@ -593,7 +594,7 @@ func open_settings(version: String, options: Dictionary, act: Callable) -> void:
 	for row: Array in [["sound", "Sound: " + on.call(options.sound)], ["music", "Music: " + on.call(options.get("music", true))],
 			["labels", "Labels: " + on.call(options.labels)], ["ideas", "Ideas: " + on.call(options.ideas)],
 			["text", "Text: " + ["normal", "larger", "largest"][Paper.nearest(options.text)]], ["still", "Movement: " + ("less" if options.still else "full")]]:
-		fold.add_child(SettingsFold.Row.new(row[0], row[1], act.bind(row[0])))
+		fold.add_switch(row[0], row[1], act.bind(row[0]))
 	fold.add_gap()
 	var links := [_answer("Rename the crab", act.bind("name"), 17)]
 	if options.get("homes", false):
