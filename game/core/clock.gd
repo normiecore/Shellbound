@@ -2,11 +2,20 @@ class_name GameClock
 extends RefCounted
 ## Real time, plus an offset that only the test menu uses to try a later evening early.
 
+const TEST_RATE := 160.0  ## Frames a second in tests, the same as in scripts/test.py.
+
+static var _test_start := OS.get_environment("TEST_CLOCK").to_float()
+
 var skipped := 0.0
 
 
 func now() -> float:
-	return Time.get_unix_time_from_system() + skipped
+	return time() + skipped
+
+
+## The real time. In tests it starts when they say and goes on with the frames, so that they always go the same way.
+static func time() -> float:
+	return Time.get_unix_time_from_system() if _test_start == 0.0 else _test_start + Engine.get_process_frames() / TEST_RATE
 
 
 func local_hour() -> float:

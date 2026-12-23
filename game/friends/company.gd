@@ -181,7 +181,7 @@ func stand(id: String, with: Dictionary) -> void:
 	elif does in SITS:
 		does = ""
 	var turn: Variant = with.get("r")
-	people[id].stance = {"a": does, "at": where, "r": float(turn) if (turn is float or turn is int) and is_finite(turn) else 0.0,
+	people[id].stance = {"a": does, "at": where, "r": fposmod(turn, TAU) if (turn is float or turn is int) and is_finite(turn) else 0.0,
 		"eat": with.eat if with.get("eat") is String and Kitchen.dishes().has(with.eat) else ""}
 
 

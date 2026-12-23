@@ -13,6 +13,8 @@ func _init(main: Node) -> void:
 
 ## Returns whether the touch did something. If not, the thing only has something to say.
 func touch(thing: Dictionary, at: Vector2) -> bool:
+	if game.together.use(thing):
+		return true
 	if game.cooking.is_on(thing):
 		return game.cooking.hurry()
 	match thing.id:

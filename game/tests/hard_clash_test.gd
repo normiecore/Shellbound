@@ -2,14 +2,14 @@ extends "res://tests/together_test.gd"
 ## Four games at one home, and several people reaching for the same thing at the same moment: the last seat, one hand,
 ## one pot, one tile, the last present in the satchel. Nothing may be lost or doubled, and all four screens must agree.
 ##   godot --headless --path game -s res://tests/hard_clash_test.gd
-## ONLY=gather,seats does just those parts. `gather` has to be one of them.
+## ONLY=arrive,seats does just those parts. `arrive` has to be one of them.
 
-const GUESTS := ["ben", "cat", "dan"]
+const GUESTS := ["ben", "cat", "dee"]
 
 
 func _initialize() -> void:
-	await set_up(["ann", "ben", "cat", "dan"])
-	await play([gather, last_one, no_room, watering, seats, moved_seat, feast, one_hand, circle, shared_pot, late_pot, last_step, on_a_tile, petting])
+	await set_up(["ann", "ben", "cat", "dee"])
+	await play([arrive, last_one, no_room, watering, seats, moved_seat, feast, one_hand, circle, shared_pot, late_pot, last_step, on_a_tile, petting])
 	finish("Hard clash test")
 
 
@@ -21,28 +21,18 @@ func together(who: String) -> Together:
 
 
 ## Everybody is at Ann's, which has been cleared so that there is room.
-func gather() -> void:
-	var names := {"ann": "n_fern", "ben": "n_wren", "cat": "n_robin", "dan": "n_pip"}
-	for who: String in names:
-		phones[who].sim.state.friends.name = names[who]
+func arrive() -> void:
 	var ann: Sim = phones.ann.sim
 	for item: Dictionary in ann.state.home.items.duplicate():
 		ann.put_away(item)
 	phones.ann.main.home.refresh()
-	together("ann")._host_now()
-	await until(func() -> bool: return together("ann").hosting(), "Ann's home is open")
-	together("ann").door.share()
-	phones.ann.main.hud.close()
-	for who: String in GUESTS:
-		together(who).visit(together("ann").door.code)
-	await until(func() -> bool: return GUESTS.all(func(who: String) -> bool: return phones[who].main.mode == phones[who].main.Mode.VISITING), "everybody is at Ann's", 40.0)
-	await until(func() -> bool: return phones.keys().all(func(who: String) -> bool: return company(who).people.size() == 3), "and sees the other three")
+	await gather(GUESTS)
 	await stand_apart()
 
 
 ## Each at their own corner, with nobody holding on to anybody.
 func stand_apart() -> void:
-	var near := {"ann": Vector2i(2, 2), "ben": Vector2i(5, 2), "cat": Vector2i(2, 5), "dan": Vector2i(5, 5)}
+	var near := {"ann": Vector2i(2, 2), "ben": Vector2i(5, 2), "cat": Vector2i(2, 5), "dee": Vector2i(5, 5)}
 	for who: String in near:
 		send(who, near[who])
 	await settle()
@@ -223,7 +213,7 @@ func petting() -> void:
 	phones.ann.main.crabs.pet(mine)
 	await wait(0.5)
 	check(mine.joy > 0.0 and int(phones.ann.sim.crabs.mine()[0].shared) >= 4, "a crab petted by three people is happy, and still Ann's")
-	await until(func() -> bool: return away("dan").pals.find_pal(1).joy > 0.0, "Dan sees that it is happy")
+	await until(func() -> bool: return away("dee").pals.find_pal(1).joy > 0.0, "Dee sees that it is happy")
 
 
 # --- Seats --------------------------------------------------------------------------------------------------------
@@ -307,20 +297,20 @@ func moved_seat() -> void:
 	check(to != null, "there is somewhere else for the bench")
 	if to == null:
 		return
-	send("dan", Vector2i(0, 0))
+	send("dee", Vector2i(0, 0))
 	send("ann", Vector2i(3, 3))
 	await settle()
-	phones.dan.main.uses.sit(away("dan").sim.by_uid(uid))  # And Dan is on his way to it.
+	phones.dee.main.uses.sit(away("dee").sim.by_uid(uid))  # And Dee is on his way to it.
 	ann.move_thing(bench, to, 0)
 	phones.ann.main.home.refresh()
 	await wait(4.0)
 	await settle()
 	for who: String in ["ben", "cat"]:
 		check(not is_sitting(who), who + " isn't left sitting in the air")
-	var dan: Node = phones.dan.main
-	check(is_sitting("dan") and dan.person.position.distance_to(away("dan").home.things[uid].position) < 1.0, "Dan follows it to where it is now")
-	var beside: Vector2i = dan.walker.tile - to
-	check(beside.length() < 3.0, "on his feet, not through the air from %s" % beside)
+	var dee: Node = phones.dee.main
+	check(is_sitting("dee") and dee.person.position.distance_to(away("dee").home.things[uid].position) < 1.0, "Dee follows it to where it is now")
+	var beside: Vector2i = dee.walker.tile - to
+	check(beside.length() < 3.0, "on her feet, not through the air from %s" % beside)
 	same_on_all("moved bench")
 	ann.put_away(bench)
 	phones.ann.main.home.refresh()
@@ -382,7 +372,7 @@ func check_hands(what: String, many: int) -> void:
 
 
 func huddle() -> void:
-	var near := {"ann": Vector2i(3, 3), "ben": Vector2i(4, 3), "cat": Vector2i(3, 4), "dan": Vector2i(4, 4)}
+	var near := {"ann": Vector2i(3, 3), "ben": Vector2i(4, 3), "cat": Vector2i(3, 4), "dee": Vector2i(4, 4)}
 	for who: String in near:
 		send(who, near[who])
 	await settle()
@@ -437,9 +427,9 @@ func one_hand() -> void:
 ## A leads B, who leads C, who leads D. Then a ring, which can't go anywhere.
 func circle() -> void:
 	await huddle()
-	await offer("cat", "dan")
-	together("dan")._touch("cat")
-	await until(func() -> bool: return hands_on("ann").size() == 1, "Dan takes Cat's hand")
+	await offer("cat", "dee")
+	together("dee")._touch("cat")
+	await until(func() -> bool: return hands_on("ann").size() == 1, "Dee takes Cat's hand")
 	await offer("ben", "cat")
 	together("cat")._touch("ben")
 	await wait(1.5)
@@ -450,16 +440,16 @@ func circle() -> void:
 	await settle()
 	await wait(1.0)
 	await settle()
-	for pair: Array in [["ben", "cat"], ["cat", "dan"]]:
+	for pair: Array in [["ben", "cat"], ["cat", "dee"]]:
 		var gap: Vector2i = phones[pair[0]].main.walker.tile - phones[pair[1]].main.walker.tile
 		check(maxi(absi(gap.x), absi(gap.y)) in [1, 2], "%s comes along with %s: %s" % [pair[1], pair[0], gap])
-	# Dan, at the end, holds out a hand to Ben, at the front, who takes it.
-	send("dan", Vector2i(1, 5))
+	# Dee, at the end, holds out a hand to Ben, at the front, who takes it.
+	send("dee", Vector2i(1, 5))
 	await let_all_go()
 	await huddle()
-	for pair: Array in [["ben", "cat"], ["cat", "dan"], ["dan", "ben"]]:
+	for pair: Array in [["ben", "cat"], ["cat", "dee"], ["dee", "ben"]]:
 		await offer(pair[0], pair[1])
-	for pair: Array in [["ben", "cat"], ["cat", "dan"], ["dan", "ben"]]:
+	for pair: Array in [["ben", "cat"], ["cat", "dee"], ["dee", "ben"]]:
 		together(pair[1])._touch(pair[0])
 	await wait(4.0)
 	await settle()
@@ -471,13 +461,13 @@ func circle() -> void:
 	check(GUESTS.all(func(who: String) -> bool: return still[who] == phones[who].main.walker.tile), "nobody is walked round and round")
 	# A leader who lets go of one hand lets go of that one.
 	await let_all_go()
-	for led: String in ["cat", "dan"]:
+	for led: String in ["cat", "dee"]:
 		await offer("ben", led)
 		together(led)._touch("ben")
 		await wait(1.0)
 	await settle()
 	check_hands("one on each side", 2)
-	together("ben")._touch("dan")
+	together("ben")._touch("dee")
 	await wait(1.0)
 	check(hands_on("ben") == {"cat": "ben"}, "Ben lets go of whom he touched: %s" % [hands_on("ben")])
 	check_hands("one side", 1)
@@ -526,13 +516,13 @@ func shared_pot() -> void:
 	touch("ann", satchel._from, false)
 	await wait(0.3)
 	check(cooking.pot.size() == 3 and int(ann.state.bag.gifts.get("ginger", 0)) == 1, "what was under her finger has moved, so nothing happens: %s" % [cooking.pot])
-	# Dan would like one more thing in it.
-	phones.dan.sim.state.bag.gifts["taro"] = 1
-	together("dan").act({"kind": "food", "id": "taro"})
-	await until(func() -> bool: return together("dan")._giving.is_empty(), "Dan is answered")
-	var told: String = phones.dan.main.hud.toast_text()
-	check(int(phones.dan.sim.state.bag.gifts.get("taro", 0)) == 1, "it stays with him")
-	check(not told.contains("only lit while"), "and he isn't told that Ann is out: " + told)
+	# Dee would like one more thing in it.
+	phones.dee.sim.state.bag.gifts["taro"] = 1
+	together("dee").act({"kind": "food", "id": "taro"})
+	await until(func() -> bool: return together("dee")._giving.is_empty(), "Dee is answered")
+	var told: String = phones.dee.main.hud.toast_text()
+	check(int(phones.dee.sim.state.bag.gifts.get("taro", 0)) == 1, "it stays with her")
+	check(not told.contains("only lit while"), "and she isn't told that Ann is out: " + told)
 	if not cooking.busy():
 		cooking.start()
 	await until(func() -> bool: return phones.keys().all(func(who: String) -> bool: return Kitchen.bowls(phones[who].sim, "taro_chips") > 0 or not phones[who].sim.state.kitchen.dishes.is_empty()), "everybody has a bowl", 30.0)
@@ -654,29 +644,29 @@ func on_a_tile() -> void:
 	main.hands.take_out("stored", "pot")
 	await wait(0.5)
 	var tile: Vector2i = main.hands.carrying.tile
-	Friends.receive(phones.dan.sim, {"kind": "gift", "id": "ginger"})
-	send("dan", tile)
+	Friends.receive(phones.dee.sim, {"kind": "gift", "id": "ginger"})
+	send("dee", tile)
 	await settle()
-	together("dan").leave_gift({"kind": "gift", "id": "ginger"}, 0)
-	await until(func() -> bool: return parcels().size() == 1, "Dan leaves a parcel")
+	together("dee").leave_gift({"kind": "gift", "id": "ginger"}, 0)
+	await until(func() -> bool: return parcels().size() == 1, "Dee leaves a parcel")
 	await wait(0.2)
 	check(Sim.tile_of(parcels()[0]) not in main.hands.carrying.fits, "the pot in her hand knows where the parcel stands")
 	main.hands.let_go()
 	await wait(0.5)
 	check(ann.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "pot").size() == 1, "and finds a place beside it")
-	# Word of a cleared tile is slow to reach Dan. He still sees Ben where he goes.
+	# Word of a cleared tile is slow to reach Dee. She still sees Ben where he goes.
 	var table := ann.item_at(cat)
-	var late: Sim = away("dan").sim
+	var late: Sim = away("dee").sim
 	var copy := late.by_uid(int(table.uid)).duplicate(true)
 	ann.put_away(table)
 	main.home.refresh()
 	await wait(1.0)
 	late.state.home.items.append(copy)
-	away("dan").home.refresh()
+	away("dee").home.refresh()
 	phones.ben.main.walker.go([cat] as Array[Vector2i], false)
 	await wait(3.0)
 	Mirror.apply(late.state, {"gone": [int(copy.uid)]})
-	away("dan").home.refresh()
+	away("dee").home.refresh()
 	await wait(2.0)
 	await settle()
-	check(company("dan").people.ben.walker.tile == cat, "Dan sees Ben come to where the table was")
+	check(company("dee").people.ben.walker.tile == cat, "Dee sees Ben come to where the table was")
