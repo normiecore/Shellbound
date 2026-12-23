@@ -36,13 +36,13 @@ def ramp(a, b, x): x = np.clip((x-a)/(b-a), 0, 1); return x*x*(3-2*x)
 
 # Colours. `turf` low to high, `patch` lies on it in patches, `worn` where feet go, `earth` the layers under the lip.
 LOOK = {
-    'long_sand': dict(sand='ffdc9e', pale='fff0ca', damp='cfa06c', wet='9a6b50', turf=['b7b76c', 'a3ad60'], patch='c9c56c', worn='f3d79a',
+    'long_sand': dict(sand='f8d29a', pale='fff0ce', damp='cda674', wet='8c6a48', turf=['b7b76c', 'a3ad60'], patch='c9c56c', worn='f3d79a',
                       rim='d3cf90', drip='7f8a48', earth=['e2b878', 'c99a60', 'd9ab6c'], hard=9.0),
     'river_mouth': dict(sand='d9be8c', pale='ecd5a0', damp='a48a62', wet='6d5c42', turf=['93a862', '74955a', '5a8350'], patch='5d7f4c', worn='bfa370',
                         rim='b3bf7c', drip='41603a', earth=['7f5f46', '5f4839', '8d6e50'], hard=.4),
     'green_pool': dict(sand='a09a68', pale='a09a68', damp='6a6a48', wet='4a5038', turf=['74975a', '5a8652', '487650'], patch='3f6b45', worn='8a7f5e',
                        rim='98b46a', drip='2c5238', earth=['5c5a50', '474a45', '6c6656'], hard=0., rock=.5),
-    'grass_shoulder': dict(sand='e9c194', pale='f8dab0', damp='b98a62', wet='85604a', turf=['e2c88c', 'd6ba7c', 'c6ad74'], patch='b59a5e', worn='d9ab7c',
+    'grass_shoulder': dict(sand='e9c194', pale='f8dab0', damp='bd9068', wet='7f5f42', turf=['e2c88c', 'd6ba7c', 'c6ad74'], patch='b59a5e', worn='d9ab7c',
                            rim='f2dfac', drip='85683c', earth=['a57658', '7c5644', 'b98c68'], hard=.4),
     'sounding_caves': dict(sand='dfaa80', pale='f2c496', damp='a26e54', wet='7f4b3e', turf=['bd8262', 'a56c52', '91594a'], patch='9c624c', worn='d59c70',
                            rim='e2b08a', drip='6e3e34', earth=['a5614a', '7a4338', 'c2825c', '8a5242'], hard=.4, rock=1.),
@@ -135,6 +135,7 @@ class Board:
             rings = [pts[off[i]:off[i+1]] for i in range(len(off)-1)]
             polys.append(Polygon(rings[0], [r for r in rings[1:] if Polygon(r).area > least]).buffer(0))
         whole = unary_union([p for p in polys if p.area > least])
+        if whole.is_empty: return Polygon()
         return whole.simplify(fine)
 
     # --- collecting ---
@@ -332,17 +333,23 @@ def make_sand(b, soft, hard_shape):
     if look['hard'] >= 9:                       # low dune turf at the back, in crisp uneven patches
         t = (H-1.16)*1.5+.26*b.noise[.5]+.32*b.noise[1.3]-.55*np.clip(.75-trod, 0, .75)
         turfy = b.outline(t, 0., .35)
-    for s in (dry, damp_gone, turfy):
+    # Paler sand, blown dry and lying in long tongues beside the shore.
+    drift = gaussian_filter(np.random.default_rng(b.seed+5).normal(size=H.shape), (.24/STEP, .85/STEP)); drift /= drift.std()
+    blown = b.outline(np.where((shore > 1.0) & (inland < -.4) & (b.places[-1] in ('long_sand', 'river_mouth')), drift+.22*b.noise[.5]-.72, -1), 0., .35, .015)
+    if not blown.is_empty: blown = blown.difference(turfy.buffer(.1))
+    for s in (dry, damp_gone, turfy, blown):
         lines += [np.array(LineString(l).simplify(.012).segmentize(.6).coords) for l in lines_of(s.boundary.intersection(whole))]
     v, f = sheet(whole, lines, dots_in(b, whole, 1.0, lines))
     mid = v[f].mean(1)
     kind = np.zeros(len(f), int)
+    if not blown.is_empty: kind[shapely.contains_xy(blown, mid[:, 0], mid[:, 1])] = 1
     if not turfy.is_empty: kind[shapely.contains_xy(turfy, mid[:, 0], mid[:, 1])] = 4
     kind[~shapely.contains_xy(damp_gone, mid[:, 0], mid[:, 1])] = 2
     kind[~shapely.contains_xy(dry, mid[:, 0], mid[:, 1])] = 3
     y = b.at(dress, v[:, 0], v[:, 1])
-    smooth = gaussian_filter(dress, 1.0); gz, gx = np.gradient(smooth, STEP)
-    N = np.c_[-1.35*b.at(gx, v[:, 0], v[:, 1]), np.ones(len(v)), -1.35*b.at(gz, v[:, 0], v[:, 1])]; N += pressed(b, v, .05)-[0, 1, 0]
+    smooth = gaussian_filter(H+.3*wave, 1.7)      # full ripples would each catch the sun as a hard white line
+    gz, gx = np.gradient(smooth, STEP)
+    N = np.c_[-1.15*b.at(gx, v[:, 0], v[:, 1]), np.ones(len(v)), -1.15*b.at(gz, v[:, 0], v[:, 1])]; N += pressed(b, v, .05)-[0, 1, 0]
     N /= np.linalg.norm(N, axis=1)[:, None]
     hump = b.at(H-gaussian_filter(H, .30/STEP), v[:, 0], v[:, 1])           # lips stand out pale, feet of banks dark
     crest = b.at(wave, v[:, 0], v[:, 1])/.015; rip = b.at(gaussian_filter((wave > 0).astype(float), 2), v[:, 0], v[:, 1])
@@ -351,6 +358,7 @@ def make_sand(b, soft, hard_shape):
         if not len(t): continue
         used, at_ = np.unique(t, return_inverse=True); t = at_.reshape(-1, 3); p = v[used]
         base = np.array([b.look(z)[name] if name != 'turf' else b.look(z)['turf'][0] for z in p[:, 1]])
+        if k == 1: base = np.clip(np.array([b.look(z)['sand'] for z in p[:, 1]])*[1.03, 1.07, 1.12], 0, 1)
         paler = np.array([b.look(z)['pale' if name != 'turf' else 'rim'] for z in p[:, 1]])
         c = tint(b, p, base, .03)
         if k != 3: c = mix(c, paler, np.clip(hump[used]*9, 0, .8)); c = c*(1-np.clip(-hump[used]*5.0, 0, .30))[:, None]
@@ -392,7 +400,7 @@ def ring_points(b, ring):
     """One outline as points close together on bends and further apart where it runs straight, with a point exactly on each edge of the board."""
     cuts = [LineString([(-8, -99), (-8, 99)]), LineString([(8, -99), (8, 99)]), LineString([(-99, b.z0), (99, b.z0)])]
     if len(b.places) > 1: cuts.append(LineString([(-99, -8), (99, -8)]))
-    line = LineString(ring).simplify(.056 if b.pools else .048).segmentize(.68); at = [line.project(Point(p)) for p in line.coords[:-1]]
+    line = LineString(ring).simplify(.062 if b.pools else .058).segmentize(.8); at = [line.project(Point(p)) for p in line.coords[:-1]]
     for c in cuts:
         for g in getattr(line.intersection(c), 'geoms', [line.intersection(c)]):
             if not g.is_empty and g.geom_type == 'Point': at.append(line.project(g))
@@ -440,10 +448,10 @@ def make_slabs(b, hard, soft_shape):
         if b.places == ['sounding_caves']: worn = Polygon()
         patch = b.outline(b.noise[1.3]*.55+.75*b.noise[.5]+.12*b.noise[.18]-(.75 if len(b.places) == 1 else .9), 0., .14, .03)
         lines = []
-        for s in (worn, patch): lines += [np.array(LineString(l).simplify(.04).segmentize(1.1).coords) for l in lines_of(s.boundary.intersection(top)) if LineString(l).length > .2]
+        for s in (worn, patch): lines += [np.array(LineString(l).simplify(.045).segmentize(1.6).coords) for l in lines_of(s.boundary.intersection(top)) if LineString(l).length > .2]
         if not above.is_empty:
             for d in (.04, .26): lines += [np.array(LineString(l).simplify(.045 if d < .1 else .09).segmentize(1.4).coords) for l in lines_of(above.buffer(d).boundary.intersection(top))]
-        v, f = sheet(top.segmentize(1.8), lines, dots_in(b, top, 1.9, lines))
+        v, f = sheet(top.segmentize(2.4), lines, dots_in(b, top, 2.6, lines))
         mid = v[f].mean(1); kind = np.zeros(len(f), int)
         if not patch.is_empty: kind[shapely.contains_xy(patch, mid[:, 0], mid[:, 1])] = 1
         if not worn.is_empty: kind[shapely.contains_xy(worn, mid[:, 0], mid[:, 1])] = 2
@@ -576,7 +584,7 @@ def sweep(b, h, p, out, above, floor, soft_shape):
     for i in seen:                                # things set in the earth, and grass along the edge
         j = (i+1) % n; span = np.linalg.norm(p[j]-p[i]); s = b.rng.random(); q = p[i]*(1-s)+p[j]*s; o = out[i]; d = min(drop[i], drop[j])
         o3 = np.array([o[0], 0, o[1]])
-        if d > .3 and b.rng.random() < .22*span/.4:
+        if d > .3 and b.rng.random() < .15*span/.4:
             size = b.rng.uniform(.025, .055); y = h-hang[i]-.06-b.rng.uniform(.25, .8)*(min(d, .7)-hang[i]-.08)
             pebble(b, np.array([q[0], y, q[1]])+o3*.012, o3, size, mix(rgb('d8cdb4'), rgb('8f8a7c'), b.rng.random()))
         if d > .3 and b.rng.random() < .10*span/.4:       # a root end
