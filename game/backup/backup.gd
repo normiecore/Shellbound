@@ -244,7 +244,7 @@ func _put_by(copy: Dictionary) -> bool:
 	if FileAccess.get_file_as_string(path) != text:
 		return false
 	var there := Array(DirAccess.get_files_at(folder))
-	there.sort_custom(func(a: String, b: String) -> bool: return a.to_int() < b.to_int())
+	there.sort_custom(func(a: String, b: String) -> bool: return a.get_slice("_", 0).to_int() < b.get_slice("_", 0).to_int())
 	while there.size() > SPARES:
 		DirAccess.remove_absolute(folder + "/" + there.pop_front())
 	return true
