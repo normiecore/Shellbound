@@ -138,6 +138,14 @@ func words() -> void:
 	for id: String in Cups.all():
 		sim.state.cups_utc[id] = float(sim.state.created_utc)
 	sim.state.home_snapshots = [{"t": sim.state.created_utc, "terraces": ["terrace_1"], "layout": "bench,1,1,0;pigface,2,3,0,1;lantern,4,4,0;"}]
+	sim.state.crab.gifts = 1
+	main.hopes.open_page()
+	await fits("things in mind")
+	Hopes.pick(sim, Hopes.offers(sim)[0])
+	main.hopes.page.show_kinds()
+	await fits("one in mind")
+	Hopes.pick(sim, "")
+	main.crabs.close_book()
 	main.cups.open_page()
 	await fits("the cups")
 	var longest: String = Cups.all().keys().reduce(func(a: String, b: String) -> String: return a if Cups.all()[a].says.length() > Cups.all()[b].says.length() else b)

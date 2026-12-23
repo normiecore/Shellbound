@@ -90,6 +90,7 @@ func _furnish(now: float) -> void:
 	Friends.ensure(self)
 	Patterns.ensure(self)
 	Cups.ensure(self)
+	Hopes.ensure(self)
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.
@@ -152,6 +153,7 @@ func tick(now: float) -> void:
 	crabs.tick(now)
 	Patterns.step(self, now)
 	Cups.step(self, now)
+	Hopes.step(self)
 	state.last_seen_utc = now
 
 

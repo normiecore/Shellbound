@@ -129,6 +129,8 @@ func fill() -> void:
 		_page("book", "Crab book")
 	if game.sim.seen("made"):
 		_page("postcard", "Postcard")
+	if int(game.sim.state.crab.gifts) > 0 and not Hopes.offers(game.sim).is_empty():
+		_page("hopes", "In mind")
 	if not Tides.met(game.sim).is_empty():
 		_page("tides", "The tide")
 	_page("settings", "Settings")
@@ -303,6 +305,9 @@ func _tell(thing: Dictionary) -> void:
 		"tides":
 			_touching = false
 			game.tides.open_page()
+		"hopes":
+			_touching = false
+			game.hopes.open_page()
 		"friends":
 			_touching = false
 			game.together.open_page()

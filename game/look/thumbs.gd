@@ -27,6 +27,7 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		jobs[wear_key(id, "")] = _hung_job(id, "")
 	jobs.postcard = [[_postcard_mesh()], 0.92, 0.78]
 	jobs.friends = [[_friends_mesh()], 0.92, 0.72]
+	jobs.hopes = [[CupModels.shelf_cup("", 0)], 0.30, 0.17]
 	jobs.book = [[_book_mesh()], 0.85, 0.35]
 	jobs.tides = [[TideModels.find("bottle")], 0.78, 0.40]
 	var views := {}

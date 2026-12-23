@@ -154,6 +154,7 @@ func test_guide() -> void:
 				"water", "water_some": sim.care(sim.by_uid(idea.uid), now)
 				"give": sim.give_gift(sim.state.bag.gifts.keys()[0])
 				"travel": sim.nudge("river_mouth", now)
+				"choose": sim.mark_seen("hopes")
 				"see": sim.nudge(content.neighbours(sim.state.crab.place)[0], now)
 				"lift": sim.mark_seen("lifted")
 			now += 5.0
