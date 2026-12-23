@@ -321,6 +321,9 @@ func test_tidy() -> void:
 	check(Friends.phrase("Rude Word") == "" and not Friends.is_gesture("Rude Word"), "nor words, nor gestures")
 	check(Friends.tidy_names(["n_fern", "Rude Word", 4, "n_wren"]) == ["n_fern", "n_wren"], "nor names on what was built")
 	check(Friends.tidy_crab({"kind": "moss", "age": "grand", "shell": "gold", "glaze": 99, "name": "Rude Word"}, sim).name == "", "nor a crab's name")
+	var seat := Friends.tidy_thing({"id": "log_stool", "uid": 9, "tile": [3, 3], "skin": Wardrobe.dyes().keys()[0], "look": {"shape": 2, "note": "Typed Words", "Bad Key": 1, "deep": {}}}, sim.content)
+	check(seat.skin == Wardrobe.dyes().keys()[0] and seat.look == {"shape": 2}, "furniture keeps its colour and shape, and nothing typed: %s" % seat)
+	check(not Friends.tidy_thing({"id": "log_stool", "uid": 9, "tile": [3, 3], "skin": "Rude Word", "look": "Rude Word"}, sim.content).has("skin"), "and no colour that isn't one")
 	var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/friends.json")).words
 	var used := RegEx.create_from_string("[\\s.(]say\\(\"(\\w+)\"[,)]")
 	for file: String in ["friends/together.gd", "friends/away.gd", "friends/door.gd", "friends/neighbours.gd", "core/visits.gd", "play/satchel.gd"]:
