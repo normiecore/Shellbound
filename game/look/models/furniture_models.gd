@@ -11,11 +11,16 @@ extends RefCounted
 ##   PAINT   the colour in it that a flower can change
 ##   MOVES   {part: pivot}: parts that move. `static func _x__part(m)` draws each where it belongs on the thing
 ##   SOIL    how high up a plant stands in it
+##   WATER   how high the water in it is, for whoever sits in it
 ##   MATTER  wood, stone or cloth, for how it lands
 ##   STARTS_OFF  true for something that isn't lit until somebody lights it
 ## and, where what it looks like depends on more than that:
 ##   static func state(thing, sim) -> String     changes whenever it has to be drawn again
+##   static func drawn(thing, sim) -> String     which drawing it is now: `x~rings` is drawn by _x_rings()
 ##   static func dress(node, thing, look, sim)   adds whatever else is on it
+##   static func own_look(thing) -> String      for something no two of which are alike, what is its own as text, or "".
+##   static func own_mesh(id, own) -> ArrayMesh  draws it from that. It is used in the garden, the hand and the satchel.
+##   static func room(thing) -> Vector2          for a planter: how high its earth is, and how large a plant is in it
 
 const SETS := {
 	"rest": preload("res://look/models/home/rest.gd"),
@@ -100,8 +105,23 @@ static func state(thing: Dictionary, sim: Sim) -> String:
 	return ""
 
 
+## What to draw for a thing that has more than one look: `usual`, unless its file says otherwise.
+static func drawn(thing: Dictionary, sim: Sim, usual: String) -> String:
+	return _script_of[thing.id].drawn(thing, sim) if _script_of.has(thing.id) and _script_of[thing.id].has_method("drawn") else usual
+
+
+## The flower whose colour a thing has, or "~" and whatever makes this one different from every other.
 static func dye_of(thing: Dictionary) -> String:
+	var file: Variant = _script_of.get(thing.get("id", ""))
+	if file != null and file.has_method("own_look") and file.own_look(thing) != "":
+		return "~" + file.own_look(thing)
 	return "" if thing.get("skin") == null else str(thing.skin)
+
+
+## How high the earth is in a planter, and how large a plant is in it.
+static func room(thing: Dictionary) -> Vector2:
+	var file: Variant = _script_of.get(thing.get("id", ""))
+	return file.room(thing) if file != null and file.has_method("room") else Vector2(ObjectModels.soil(thing.get("id", "")), 1.0)
 
 
 static func script_for(drawn: String) -> Variant:

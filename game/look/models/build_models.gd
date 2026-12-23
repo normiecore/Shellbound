@@ -204,7 +204,16 @@ static func _shell_chime(m: MeshKit) -> void:
 	m.sway = 0.0
 
 
-## Two posts, a lattice with leaves on it, and a board to swing on.
+## The board to swing on, which moves: see look/models/home/rest.gd.
+static func arbour_swing(m: MeshKit) -> void:
+	m.part(4, "rope")
+	for x: float in [-0.56, 0.56]:
+		m.stick(Vector3(x, 2.08, 0), Vector3(x, 0.43, 0), 0.014, ROPE, 5)
+	m.part(5, "lay")
+	m.box(Vector3(0, 0.42, 0), Vector3(1.24, 0.06, 0.34), Color("c4b193"))
+
+
+## Two posts and a lattice with leaves on it.
 static func _arbour(m: MeshKit) -> void:
 	for x: float in [-0.88, 0.88]:
 		m.part(1 if x < 0.0 else 2, "post")
@@ -218,12 +227,7 @@ static func _arbour(m: MeshKit) -> void:
 	for i in 8:
 		var x := -0.84 + i * 0.24
 		m.stick(Vector3(x, 2.12 - 0.09 * absf(x), -0.36), Vector3(x, 2.12 - 0.09 * absf(x), 0.36), 0.022, DARK_WOOD, 5)
-	m.part(4, "rope")
-	for x: float in [-0.56, 0.56]:
-		m.stick(Vector3(x, 2.08, 0), Vector3(x, 0.43, 0), 0.014, ROPE, 5)
-	m.part(5, "lay")
-	m.box(Vector3(0, 0.42, 0), Vector3(1.24, 0.06, 0.34), Color("c4b193"))
-	m.part(6, "drape")
+	m.part(4, "drape")
 	m.sway = 0.012
 	for i in 40:
 		var side := -1.0 if i % 2 else 1.0

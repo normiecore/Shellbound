@@ -154,11 +154,12 @@ def tidied(m):
     return out
 
 
-def finish(m, ease=1.0, most=.012, least=0, hold=None, lighten=True):
+def finish(m, ease=1.0, most=.012, least=0, hold=None, lighten=True, budget=0):
     """Arrays for the game from what improve() gave: a hair lighter, rounded so that they pack small, and with simpler copies.
     For trees and other great leafy things `ease` and `most` (how much of it may look different) let those get much lighter, but not below `least` triangles.
     `hold` is given points and what they are made of, and says true for those that stay put in every copy.
-    `lighten` false keeps every triangle, for models that were already brought down to a budget."""
+    `lighten` false keeps every triangle, for models that were already brought down to a budget.
+    `budget` is how many triangles the finest copy may have: it gives up its smallest roundings until it fits."""
     m = {n: np.asarray(a, 'u4' if n == 'index' else 'f8') for n, a in m.items()}
     m = {n: a for n, a in m.items() if n in ('vertex', 'normal', 'color', 'uv2', 'index') or np.any(a)}
     m['index'] = m['index'].ravel()
@@ -168,6 +169,11 @@ def finish(m, ease=1.0, most=.012, least=0, hold=None, lighten=True):
     if len(lighter) < len(m['index'])*.95:
         m['index'] = lighter
         m = tidied(m)
+    off = min(.0015, .002*size)
+    while budget and len(m['index']) > budget*3 and off < size*.03:
+        off *= 1.3
+        I = simpler(m, off, 1.0, budget*.9)
+        if len(I) < len(m['index']): m['index'] = I; m = tidied(m)
     before = len(m['index'])
     copies = {}
     looks = Looks(m)
@@ -209,7 +215,7 @@ def file_of(m, recipe):
 def work(job):
     from improve_meshes import improve
     file, m = job
-    return finish(improve(m)) | {'file': file, 'sign': signature(m)}
+    return finish(improve(m), budget=m.get('most', 0)) | {'file': file, 'sign': signature(m)}
 
 
 if __name__ == '__main__':

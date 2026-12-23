@@ -108,13 +108,14 @@ static func for_friends(state: Dictionary) -> Dictionary:
 	out.save_id = ""
 	out.erase("options")
 	out.erase("friends")
+	out.erase("colours")
 	out.bag = {"materials": {"driftwood": 0, "stone": 0, "fibre": 0}, "seeds": {}, "gifts": {}, "keepsakes": [], "stored_items": [], "material_sources": {}, "seed_sources": {}}
 	for own: String in ["cups_due_utc", "cups_new", "cup_painted_utc", "hope", "bond"]:
 		out.erase(own)
 	out.cups_utc = Cups.tidy(out.get("cups_utc"))
 	out.erase("crabs")  # Those that are out are told of one by one, without their names.
 	if out.has("wardrobe"):
-		out.wardrobe.items = out.wardrobe.get("items", []).filter(func(i: Dictionary) -> bool: return i.get("at", "") == "line")
+		out.wardrobe.items = out.wardrobe.get("items", []).filter(func(i: Dictionary) -> bool: return i.get("at", "") in ["line", "scarecrow"])
 	return out
 
 
@@ -400,8 +401,8 @@ static func tidy_thing(t: Variant, content: Content) -> Dictionary:
 	var held := _group(t.get("holds"))
 	if _is(held.get("kind"), "keepsake") and _is_keepsake(held.get("id"), content) or held.get("kind") in ["dish", "gift"] and can_be_given(content, held):
 		out.holds = {"kind": held.kind, "id": held.id}
-	if t.id == "keepsake_shelf":
-		out.shows = _list(t.get("shows")).slice(0, Shelf.ROOM).filter(func(id: Variant) -> bool: return _is_keepsake(id, content))
+	if Shelf.room(t) > 0:
+		out.shows = _list(t.get("shows")).slice(0, Shelf.room(t)).filter(func(id: Variant) -> bool: return _is_keepsake(id, content))
 	return out
 
 
