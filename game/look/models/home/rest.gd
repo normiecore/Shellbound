@@ -3,7 +3,7 @@ extends RefCounted
 
 const HEIGHT := {"log_stool": 0.48, "floor_cushion": 0.30}
 const SEATS := {
-	"log_stool": [[Vector3(0, 0.20, 0.06), 0.0, "sit"]],
+	"log_stool": [[Vector3(0, 0.23, 0.10), 0.0, "sit"]],
 	"floor_cushion": [[Vector3(0, 0.00, 0.02), 0.0, "floor"]],
 }
 const UNDER := {"log_stool": [0.44, 0.44, 0.82], "floor_cushion": [0.52, 0.50, 0.75]}
