@@ -3,15 +3,20 @@ extends RefCounted
 ## Paints a small picture of each thing for the satchel, using the real models in daylight.
 
 const PIXELS := 176
+const FILE := "user://small_pictures"  ## Kept from one start to the next, for the same build only.
 
 
 static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 	if DisplayServer.get_name() == "headless":
 		return {}  # Nothing is ever drawn there.
+	var build: String = parent.version_text() if parent.has_method("version_text") else ""
+	var kept := _kept(build)
+	if not kept.is_empty():
+		return kept
 	var jobs := {}
 	for id: String in content.objects:
-		var size := content.size_of(id, 0)
-		jobs[id] = [[ObjectModels.get_mesh(id)], maxf(maxf(size.x, size.y) * 1.0, ObjectModels.height(id) * 1.1), ObjectModels.height(id)]
+		if not content.objects[id].has("set"):  # The rest are painted when they are first wanted.
+			jobs[id] = thing_job(content, id)
 	for id: String in content.plants:
 		jobs["seed:" + id] = [[PlantModels.body(id, 0)], 0.8, 0.3]
 		jobs["gift:" + id] = [[PlantModels.gift(id)], maxf(0.7, PlantModels.height(id, 2) * 0.75), PlantModels.height(id, 2)]
@@ -23,6 +28,7 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		jobs[id] = [[FoodModels.keepsake(id)], 0.95 if id in ["s_teapot", "s_steps", "s_hook"] else 0.55, {"s_teapot": 0.5, "s_steps": 0.3, "s_hook": 0.7}.get(id, 0.42)]
 	for id: String in Wardrobe.garments():
 		jobs[wear_key(id, "")] = _hung_job(id, "")
+	jobs.make = [[_mallet_mesh()], 0.92, 0.70]
 	jobs.postcard = [[_postcard_mesh()], 0.92, 0.78]
 	jobs.friends = [[_friends_mesh()], 0.92, 0.72]
 	jobs.book = [[_book_mesh()], 0.85, 0.35]
@@ -33,12 +39,39 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 	await parent.get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var out := {}
+	var pictures := {}
 	for key: String in views:
 		var picture: Image = views[key].get_texture().get_image()
 		if picture:
 			out[key] = ImageTexture.create_from_image(picture)
+			picture.convert(Image.FORMAT_RGBA8)
+			pictures[key] = picture.get_data()
 		views[key].queue_free()
+	if pictures.size() == jobs.size() and not build.contains("dev"):  # While making the game, models change without a new build.
+		var f := FileAccess.open_compressed(FILE, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+		if f:
+			f.store_var([build, Image.FORMAT_RGBA8, pictures])
 	return out
+
+
+static func _kept(build: String) -> Dictionary:
+	if build == "" or build.contains("dev") or not FileAccess.file_exists(FILE):
+		return {}
+	var f := FileAccess.open_compressed(FILE, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	var kept: Variant = f.get_var() if f else null
+	if not kept is Array or kept.size() != 3 or kept[0] != build or not kept[2] is Dictionary:
+		return {}
+	var out := {}
+	for key: String in kept[2]:
+		if not kept[2][key] is PackedByteArray or kept[2][key].size() != PIXELS * PIXELS * 4:
+			return {}  # Cut short, perhaps. They are painted again.
+		out[key] = ImageTexture.create_from_image(Image.create_from_data(PIXELS, PIXELS, false, kept[1], kept[2][key]))
+	return out
+
+
+static func thing_job(content: Content, id: String, dye := "") -> Array:
+	var size := content.size_of(id, 0)
+	return [[ObjectModels.whole(id, dye)], maxf(maxf(size.x, size.y) * 1.0, ObjectModels.height(id) * 1.1), ObjectModels.height(id)]
 
 
 ## The key a garment's picture is kept under.
@@ -109,6 +142,18 @@ static func _cog_mesh() -> ArrayMesh:
 	for i in 8:
 		var a := i * TAU / 8.0
 		m.box(Vector3(cos(a) * 0.33, 0.36 + sin(a) * 0.33, 0), Vector3(0.13, 0.14, 0.14), brass.lightened(0.12), Vector3(0, 0, a))
+	return m.mesh()
+
+
+## Making things: a mallet leaning on a peg.
+static func _mallet_mesh() -> ArrayMesh:
+	var m := MeshKit.new(3)
+	m.tube([Vector3(-0.24, 0.02, 0), Vector3(0.14, 0.50, 0)], [0.045, 0.040], Color("c4a77f"), 9, 1)
+	var along := Vector3(0.785, -0.620, 0)
+	m.tube([Vector3(0.14, 0.50, 0) - along * 0.24, Vector3(0.14, 0.50, 0) - along * 0.20, Vector3(0.14, 0.50, 0) + along * 0.20, Vector3(0.14, 0.50, 0) + along * 0.24], [0.115, 0.135, 0.135, 0.115], Color("8a5a3c"), 14, 3)
+	for s: float in [-1.0, 1.0]:
+		m.tube([Vector3(0.14, 0.50, 0) + along * s * 0.15, Vector3(0.14, 0.50, 0) + along * s * 0.115], [0.145, 0.145], Color("e0a94e"), 14, 1)
+	m.stick(Vector3(0.28, 0.0, 0.10), Vector3(0.28, 0.26, 0.10), 0.055, Color("a98a66"), 9)
 	return m.mesh()
 
 

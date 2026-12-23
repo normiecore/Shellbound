@@ -174,7 +174,14 @@ func pages() -> void:
 			main.crabs.close_book()
 			main.postcards.close()
 			main.hud.close()
-	check(cloth.widest() > 1500.0, "the satchel really was full")
+	main.satchel.open()
+	var pouches := cloth.things.filter(func(t: Dictionary) -> bool: return t.kind == "pouch" and t.id == "stored")
+	check(pouches.size() == 1 and pouches[0].holds.size() > 40, "the satchel really was full")
+	check(cloth.things.size() <= 20, "a full satchel is still a short cloth: %d things" % cloth.things.size())
+	var last: String = pouches[0].holds[0]
+	main.satchel.open("", last)
+	check(cloth.things.any(func(t: Dictionary) -> bool: return t.id == last and t.kind == "stored"), "asked for something in a pouch, it opens the pouch")
+	cloth.open = false
 	sim.state.bag.stored_items = packed
 	await wait(1.0)
 	await tap_at(main.hud.cog.get_global_rect().get_center())
@@ -215,7 +222,7 @@ func quiet() -> void:
 	await settings("Sound: on")
 	main.hud.close()
 	await wait(3.0)
-	check(main.sound._loops.values().all(func(p: AudioStreamPlayer) -> bool: return not p.playing), "with sound off nothing goes on playing")
+	check(main.sound.find_children("*", "AudioStreamPlayer", true, false).all(func(p: AudioStreamPlayer) -> bool: return not p.playing or p == main.sound.music._clock), "with sound off nothing goes on playing")
 	main.hud.hush()
 	await until(func() -> bool: return main.hud.toast_text() == "", "the last words go")
 	main.caption("whale")
@@ -225,7 +232,7 @@ func quiet() -> void:
 	phone.says.other_sound = true
 	phone.tell()
 	await wait(8.0)
-	check(main.sound._score.is_empty(), "our music waits while the phone plays something else")
+	check(not main.sound.tune_playing(), "our music waits while the phone plays something else")
 	phone.says.other_sound = false
 	phone.tell()
 

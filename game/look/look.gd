@@ -56,17 +56,16 @@ func _ready() -> void:
 	brush = load("res://look/tex/glaze.png")
 	for pair: Array in [[paint, "paint"], [water, "water"], [finish, "finish"]]:
 		pair[0].shader = load("res://look/shaders/%s.gdshader" % pair[1])
-		pair[0].set_shader_parameter("brush", brush)
+	for each: ShaderMaterial in [water, finish]:
+		each.set_shader_parameter("brush", brush)
 	for pair: Array in [[tall, "CLEAR"], [land, "LAND"], [joined, "JOINED"]]:
 		var variant := Shader.new()
 		variant.code = paint.shader.code.replace("// VARIANT HERE", "#define " + pair[1])
 		pair[0].shader = variant
-		pair[0].set_shader_parameter("brush", brush)
-		pair[0].set_shader_parameter("speck", load("res://look/tex/speck.png"))
-	paint.set_shader_parameter("speck", load("res://look/tex/speck.png"))
+		Stuffs.give(pair[0])
+	Stuffs.give(paint)
 	_whale_paint = paint.duplicate()
 	_whale_paint.set_shader_parameter("bend", 0.55)
-	_whale_paint.set_shader_parameter("brush_scale", 0.05)
 
 	var sky_paint := ShaderMaterial.new()
 	sky_paint.shader = load("res://look/shaders/sky.gdshader")
@@ -150,6 +149,13 @@ func _process(dt: float) -> void:
 		_fit()
 
 
+## A page that fills the screen is open, so the world behind it isn't drawn at all, awake or at rest.
+var covered := false:
+	set(on):
+		covered = on
+		stage.render_target_update_mode = SubViewport.UPDATE_DISABLED if on else SubViewport.UPDATE_ALWAYS
+
+
 ## How still things are: 0 is awake, 1 draws the world 30 times a second, 2 draws it 20 times. The screen itself and words
 ## keep their usual rate, and touches are read at once, so call rest(0) with the first one.
 func rest(step: int) -> void:
@@ -159,7 +165,7 @@ func rest(step: int) -> void:
 	_rest = step
 	_waited = 0.0
 	_frame = 0
-	if step == 0:
+	if step == 0 and not covered:
 		stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 
 
@@ -175,7 +181,8 @@ func due(dt: float) -> float:
 	dt = _waited
 	_waited = 0.0
 	_frame = 0
-	stage.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if not covered:
+		stage.render_target_update_mode = SubViewport.UPDATE_ONCE
 	return dt
 
 

@@ -151,7 +151,7 @@ func _sit_down() -> void:
 		var best := {}
 		var near := 5.0
 		for item: Dictionary in game.sim.state.home.items:
-			if item.id not in ["bench", "tarp_shelter", "rug", "arbour", "little_boat", "low_wall", "flat_stone"] or not game.uses.can_sit(item):
+			if item.id == "hammock" or not ObjectModels.is_seat(item.id) or not game.uses.can_sit(item):
 				continue
 			var gap := Vector2(Sim.tile_of(item) - game.walker.tile).length()
 			if gap < near and game.sim.terrace_of(Sim.tile_of(item)) == game.sim.terrace_of(game.walker.tile):
