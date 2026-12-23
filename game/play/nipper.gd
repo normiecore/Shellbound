@@ -248,8 +248,17 @@ func _fill(text: String, about: Dictionary) -> String:
 	if about.get("at", "") == "pickup" and game.shore:
 		gaps.found = game.words.nipper.kinds[_nearest_kind()]
 	gaps.crab = game.crab_name()
+	if about.get("id", "") == "ride":
+		gaps.left = _ride_left()
 	var out := text.format(gaps)
 	return out.left(1).to_upper() + out.substr(1)
+
+
+## How much of a walk is left, the way someone would say it.
+func _ride_left() -> String:
+	var sim: Sim = game.sim
+	var minutes := ceili(sim.walk_seconds() * (1.0 - sim.walk_progress(game.clock.now())) / 60.0 - 0.25)
+	return "nearly there" if minutes < 1 else (["a minute", "two minutes", "three minutes", "four minutes", "five minutes"][mini(minutes, 5) - 1] + " or so")
 
 
 ## Whether an idea went because it was done, and not because the player walked off or he moved on by himself.
@@ -495,7 +504,12 @@ func _greet() -> void:
 	for what: String in did:
 		if did[what] != "":
 			names[what] = sim.content.name_of(did[what]).to_lower()
-	_queue.push_front(game.words.nipper.back[how].format(names.merged({"crab": game.crab_name()})))
+	var hello: String = (game.words.nipper.back.get(how, "") as String).format(names) if how != "neither" else ""
+	if hello == "" or hello == str(sim.state.player.get("last_hello", "")):  # Never the same thing twice running.
+		var others: Array = game.words.nipper.back.neither
+		hello = (others[_visit % others.size()] as String).format({"crab": game.crab_name()})
+	sim.state.player.last_hello = hello
+	_queue.push_front(hello)
 	_said_once.clear()
 	_told = 0
 	_where = true

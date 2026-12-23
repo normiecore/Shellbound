@@ -18,6 +18,7 @@ var _down := 0.0  ## How far the claw has come down, 0 to 1.
 var _dressed := ""
 var _left := 0  ## Things still lying about.
 var _patted := -99.0  ## When the giant crab was last touched from down here.
+var _looked := 0
 var _patted_at := Vector2.ZERO
 var _lying := 0.0  ## Seconds since one was picked up.
 
@@ -500,9 +501,13 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		_touch_crab(at)  # It moves as it leans in, so the same spot counts twice.
 	elif shore.place == "grass_shoulder" and _touch_old_shell(shore, origin, ray, hit):
 		return
+	elif _standing_at(at) != null:
+		var standing: Vector2i = _standing_at(at)
+		game.sound.play("step")
+		game.walker.go([standing] as Array[Vector2i], true, _look_at.bind(standing))
 	elif hit[0] != null:
 		game.sound.play("step")
-		game.walker.go([hit[0]] as Array[Vector2i], not shore.can_walk(hit[0]))
+		game.walker.go([hit[0]] as Array[Vector2i], not shore.can_walk(hit[0]), _look_at.bind(hit[0]))
 	elif sim.walked_in != "" and ray.y < 0.0:
 		game.sound.effect("water", 1.3, 0.5)
 	elif land_under(origin, ray) != null:
@@ -527,6 +532,36 @@ func _touch_crab(at: Vector2) -> void:
 	_patted_at = at
 	game.scratch()
 	game.hud.say((game.words.steps.climb_again as String).format({"crab": game.crab_name()}), 5.0)
+
+
+## The rock or tree a touch is on, or null. A tree counts all the way up its trunk.
+func _standing_at(at: Vector2) -> Variant:
+	var best := 30.0
+	var found: Variant = null
+	for part: Shore in game.shore.parts():
+		for tile: Vector2i in part.kinds:
+			var foot: Vector3 = game.shore.global_transform * game.shore.at(tile) + Vector3(0, 0.3, 0)
+			var top: Vector3 = foot + Vector3(0, 0.3 if part.kinds[tile] in ["rock", "log"] else 2.6, 0)
+			if game.view.is_position_behind(foot) or game.view.is_position_behind(top):
+				continue
+			var wide := 1.7 if part.kinds[tile] in ["rock", "log"] else 1.0  # Rocks are broad, and trunks are not.
+			var gap := at.distance_to(Geometry2D.get_closest_point_to_segment(at, game.view.unproject_position(foot), game.view.unproject_position(top))) / wide
+			if gap < best:
+				best = gap
+				found = tile
+	return found
+
+
+## A word about what stands there, once you are beside it. Never over somebody else's words.
+func _look_at(tile: Vector2i) -> void:
+	if game.shore == null or game.hud.toast_text() != "":
+		return
+	for part: Shore in game.shore.parts():
+		var lines: Array = game.words.steps.look_at.get(part.kinds.get(tile, ""), [])
+		if not lines.is_empty():
+			game.hud.say(lines[_looked % lines.size()])
+			_looked += 1
+			return
 
 
 ## As far that way as there is ground to walk on. Turning round to the crab instead would look like a mistake.
