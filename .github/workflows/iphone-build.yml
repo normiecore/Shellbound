@@ -10,6 +10,8 @@ on:
       - 'game/export_presets.cfg'
       - 'game/project.godot'
       - 'scripts/**'
+      - '!scripts/test.py'
+      - '!scripts/improve-meshes.sh'
       - 'native/**'
 
 permissions:
