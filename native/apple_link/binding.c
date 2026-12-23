@@ -3,6 +3,7 @@
 #include "gdextension_interface.h"
 #include "link.h"
 #include <stdlib.h>
+#include <stdio.h>
 
 typedef struct { void *p; } Text;  // A Godot String or StringName, which is one pointer.
 
@@ -77,6 +78,7 @@ static void take_call(void *u, GDExtensionClassInstancePtr i, const GDExtensionC
 }
 
 static GDExtensionObjectPtr create(void *u, GDExtensionBool notify) {
+	fprintf(stderr, "TRACE create\n");
 	static int instance;  // There is nothing to keep per object. Godot only needs it not to be NULL.
 	Text parent, own;
 	name_new(&parent, "Object");
@@ -120,6 +122,7 @@ static void add_method(Text *class_name, const char *title, GDExtensionClassMeth
 }
 
 static void begin(void *u, GDExtensionInitializationLevel level) {
+	fprintf(stderr, "TRACE begin %d\n", level);
 	if (level != GDEXTENSION_INITIALIZATION_SCENE) return;
 	Text own, parent;
 	name_new(&own, "AppleLink");
@@ -144,6 +147,7 @@ static void end(void *u, GDExtensionInitializationLevel level) {
 }
 
 __attribute__((visibility("default"))) GDExtensionBool apple_link_start(GDExtensionInterfaceGetProcAddress get, GDExtensionClassLibraryPtr lib, GDExtensionInitialization *out) {
+	fprintf(stderr, "TRACE start\n");
 	library = lib;
 	string_new = (GDExtensionInterfaceStringNewWithUtf8Chars)get("string_new_with_utf8_chars");
 	name_new = (GDExtensionInterfaceStringNameNewWithUtf8Chars)get("string_name_new_with_utf8_chars");

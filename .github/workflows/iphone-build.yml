@@ -44,11 +44,6 @@ jobs:
         run: scripts/archive-ios.sh 1.1 CODE_SIGNING_ALLOWED=NO
       - name: Run it in a simulator
         run: scripts/try-in-simulator.sh build/Shellbound.xcarchive/Products/Applications/Shellbound.app
-      - name: Without stripping (temporary)
-        if: always()
-        run: |
-          SHELLBOUND_CLOUDKIT=0 scripts/archive-ios.sh 1.1 CODE_SIGNING_ALLOWED=NO STRIP_STYLE=non-global
-          scripts/try-in-simulator.sh build/Shellbound.xcarchive/Products/Applications/Shellbound.app
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

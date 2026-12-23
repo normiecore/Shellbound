@@ -47,9 +47,9 @@ for way in "--headless" "--rendering-method gl_compatibility --rendering-driver 
   kill $listening $playing 2> /dev/null || true
   if grep -aq "Link to Apple: yes" "$log"; then echo "ok      the game found its link to Apple ($way)"; exit 0; fi
   echo "== $way"
-  tail -4 "$log.out"
+  tail -30 "$log.out"
   echo "$(wc -l < "$log") lines"
-  { grep -avE "\] [0-9]+: |SHA256" "$log" || true; } | cut -c50-700 > "$log.short"
+  { grep -avE "\] [0-9]+: |SHA256|Loading resource|Completed load" "$log" || true; } | cut -c50-700 > "$log.short"
   sed -n 1,90p "$log.short"
   echo ...
   tail -15 "$log.short"
