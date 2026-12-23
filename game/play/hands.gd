@@ -183,6 +183,8 @@ func step(dt: float) -> void:
 	_warm_for -= dt
 	_animate_dust(dt)
 	_look_away(dt)
+	if _press >= 0 and game.hud.is_open():  # What has just opened hears of that finger now, and not the garden.
+		unpress()
 	if _press >= 0:
 		_press_for += dt
 		if _press_for > HOLD:
@@ -837,7 +839,7 @@ func lay_down() -> void:
 		carrying = {}
 		game.hud.eager = false
 		if job.how == "crab":
-			game.crabs.let_go(job)
+			game.crabs.put_back(job)
 			return
 		job.stow = job.how != "move"
 		if job.how in SMALL:

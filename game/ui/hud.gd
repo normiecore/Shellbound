@@ -46,6 +46,7 @@ var _sheet: VBoxContainer
 var _page: Control  ## The crab book, while it is open.
 var _catch := Control.new()  ## Takes touches while a sheet of words is open.
 var _outside := Callable()
+var _fresh := 0.0  ## Seconds in which a sheet that has just opened hears no touch. It may be the second of two quick ones.
 var _reading: Credits  ## The credits or the privacy page, while one is over Settings.
 var _safe := Vector2.ZERO  ## Top and bottom space kept clear of the notch and home bar.
 var still := false  ## The player wants less movement, so cloths are simply there.
@@ -118,8 +119,9 @@ func _ready() -> void:
 	_catch.visible = false
 	_catch.gui_input.connect(func(e: InputEvent) -> void:
 		# A touch arrives twice, as itself and as a mouse click, and would skip every other line. Only the click counts.
-		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed and _outside.is_valid():
-			_outside.call())
+		# It is answered once both have been, or the second would go to the garden behind.
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed and _sheet and _fresh <= 0.0:
+			_touch_outside.call_deferred(_sheet.get_instance_id()))
 	_root.add_child(_catch)
 	_words(_fps, 13)
 	_fps.modulate.a = 0.8
@@ -127,6 +129,11 @@ func _ready() -> void:
 	_root.add_child(_fps)
 	get_viewport().size_changed.connect(_layout)
 	_layout()
+
+
+func _touch_outside(sheet: int) -> void:
+	if _sheet and _sheet.get_instance_id() == sheet and _outside.is_valid():
+		_outside.call()
 
 
 func _words(l: Label, size: int, color := CREAM) -> void:
@@ -194,6 +201,10 @@ func _step_over_keys(dt: float) -> void:
 
 func _process(dt: float) -> void:
 	_step_over_keys(dt)
+	if _fresh > 0.0:
+		_fresh -= dt
+		if _fresh <= 0.0 and _sheet:
+			_root.move_child(_catch, _sheet.get_index())
 	if _fps.visible and Engine.get_process_frames() % 30 == 0:
 		_fps.text = "%d fps" % Engine.get_frames_per_second()
 	var size := _root.get_viewport_rect().size
@@ -431,7 +442,12 @@ func is_open() -> bool:
 
 ## A page hides the whole world. A postcard is a page the world is seen through.
 func is_covered() -> bool:
-	return _page_is_open() and not framing
+	return (_page_is_open() or is_instance_valid(_reading)) and not framing
+
+
+## Whether something is open that nobody's errand may shut or lie on top of: a page, Settings, or a name being given.
+func comes_first() -> bool:
+	return is_covered() or _sheet is SettingsFold or _sheet != null and _sheet.has_meta("naming")
 
 
 func _page_is_open() -> bool:
@@ -468,6 +484,7 @@ func close() -> void:
 
 ## Words low on the screen over a soft dark fade, with no box round them. Tapping elsewhere runs `outside`.
 func _open(parts: Array, outside := Callable(), sheet: VBoxContainer = null) -> void:
+	var again := sheet is SettingsFold and _sheet is SettingsFold
 	close()
 	_sheet = sheet if sheet else VBoxContainer.new()
 	if sheet == null:
@@ -479,6 +496,9 @@ func _open(parts: Array, outside := Callable(), sheet: VBoxContainer = null) -> 
 	_outside = outside
 	_catch.visible = true
 	_root.add_child(_sheet)
+	if not again:
+		_fresh = 0.25
+		_root.move_child(_catch, -1)
 	_place_sheet()
 	_place_sheet.call_deferred()
 
@@ -638,6 +658,7 @@ func open_naming(names: Array, chosen: Callable, asks := ["", "What will you cal
 	field.set_meta("use", use)
 	_open(([_line(asks[0], 18, THREAD)] if asks[0] != "" else []) + [_line(asks[1]), _side_by_side(names.map(func(n: String) -> Control: return _answer(n, chosen.bind(n))), 3 if Paper.text < 1.3 else 2),
 		field, use, _answer("You choose", chosen.bind(names.pick_random()), 18)])
+	_sheet.set_meta("naming", true)
 
 
 ## `options` says how everything stands, and `act` is told what was touched. "light:dusk" and so on choose a time of day.

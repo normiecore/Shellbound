@@ -31,6 +31,7 @@ func _initialize() -> void:
 	legs()
 	habits()
 	await sleeps()
+	await brushed()
 	await stroked()
 	await makes()
 	main.save_file.erase()
@@ -189,6 +190,47 @@ func sleeps() -> void:
 	check(main.crab.asleep == 0.0, "and it is awake by day")
 
 
+## In the garden a thumb lands on its shell, a leg or a claw all the time. It feels that, and says nothing.
+func brushed() -> void:
+	main.moods._petted = 0.0
+	main.crab.happy = 0.0
+	var heard: Dictionary = main.sound.small._last
+	heard.erase("crab")
+	var before: int = sim.state.crab.scratches
+	var tried := {}
+	await until(func() -> bool:
+		if main.hud.is_open():
+			main.hud.close()
+		return not main.hud.is_open(), "nothing is open", 10.0)
+	await wait(0.5)
+	main.hud.hush()
+	for turn: float in [0.0, 1.6, 3.1, 4.7]:
+		main.view.turn = turn
+		await wait(0.6)
+		for y in range(140, 700, 24):
+			for x in range(24, 380, 24):
+				var at := Vector2(x, y)
+				var hit: Dictionary = main.moods._under(at)
+				var from: Vector3 = main.view.project_ray_origin(at)
+				if hit.is_empty() or hit.what in ["eye", "face"] or tried.has(hit.what) or main.travel.eye_gap(at) < 60.0 or main.ashore.crab_along(from, main.view.project_ray_normal(at)) == INF:
+					continue
+				tried[hit.what] = true
+				main.travel.touch_shell(from, main.moods.touch(at))
+				var was: float = main.view.turn
+				finger(at, true)
+				for i in 40:
+					await process_frame
+					slide(at + Vector2(i * 0.8, 0), Vector2(0.8, 0))
+				check(main.moods.stroking == "", "a finger on its %s turns the view" % hit.what)
+				check(absf(main.view.turn - was) > 0.01, "and it does turn")
+				finger(at + Vector2(32, 0), false)
+				await wait(0.3)
+	check(tried.has("shell"), "its shell can be touched: %s" % [tried.keys()])
+	check(sim.state.crab.scratches == before and not heard.has("crab"), "and it makes no sound about it")
+	main.view.turn = 0.0
+	await wait(0.6)
+
+
 ## A slow finger strokes, and a quick one turns the view.
 func stroked() -> void:
 	main.moods._petted = 0.0
@@ -208,6 +250,14 @@ func stroked() -> void:
 	finger(at + Vector2(60, 0), false)
 	await wait(0.2)
 	check(main.moods.stroking == "" and sim.state.crab.scratches == before + 1, "one stroke is one scratch")
+	await wait(2.0)
+	at = on_screen(main.crab.eye(0))
+	finger(at, true)
+	await process_frame
+	finger(at, false)
+	await wait(0.2)
+	check(main.travel.seated and sim.state.crab.scratches == before + 2, "a touch on its eye is one, too")
+	check(main.sound.small._last.has("crab"), "and it answers")
 	main.travel.leave()
 
 
