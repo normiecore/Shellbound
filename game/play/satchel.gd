@@ -12,6 +12,8 @@ const SHORT_NAMES := {"Bitter-sweet greens": "Bitter-sweet", "Everything pot": "
 	"Lime and berry jelly": "Berry jelly", "Pandanus marmalade": "Marmalade", "Lime taro chips": "Taro chips", "Ginger berry crumble": "Crumble",
 	"Ginger taro soup": "Taro soup", "Sore throat tea": "Throat tea"}
 
+const FIRSTS := ["make", "unpack", "give"]  ## Ideas of Nipper's that are about one thing in the satchel, each said until it has been done once.
+
 var game: Node
 const SUGGESTED := 6  ## At most this many things to make lie in the satchel itself. All of them are behind "Make".
 const CROWDED := 12  ## With more than this in the satchel, each kind there is a lot of goes into a pouch, all but the newest.
@@ -94,6 +96,8 @@ func open(what_for := "", show := "") -> void:
 			break
 	if mode == "making":  # The pocket that is open can be seen.
 		cloth.show_page(cloth.pages.find_custom(func(p: Dictionary) -> bool: return p.id == pocket))
+	if mode == "" and show == "" and game.ideas_on and game.nipper.idea.get("id", "") in FIRSTS:  # The first time, what he is on about lies in sight.
+		show = game.nipper.idea.get("show", "")
 	var at := cloth.things.find_custom(func(t: Dictionary) -> bool: return t.id == show)
 	if at > 1:
 		cloth.slide = clampf((at - 1) * Cloth.each(), 0.0, cloth.widest())
