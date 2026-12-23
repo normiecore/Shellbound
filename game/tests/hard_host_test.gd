@@ -85,6 +85,13 @@ func visit(who: String, host: String) -> void:
 	await until(func() -> bool: return is_at(who, host), "%s is at %s's" % [who, host])
 
 
+## A new visit with both of them, wherever they are now.
+func both_at_anns() -> void:
+	await open_home("ann")
+	for who: String in ["ben", "cat"]:
+		await visit(who, "ann")
+
+
 ## Properly there: each sees the other, and the guest stands in the host's home.
 func is_at(who: String, host: String) -> bool:
 	return mode(who) == "VISITING" and together(who).party != null and together(who).party.host == host and company(host).people.has(who) \
@@ -411,8 +418,7 @@ func invite_at_a_neighbours() -> void:
 
 ## The host's phone runs out in the middle of building, hand in hand and at the table. Everybody gets home.
 func cut_short() -> void:
-	await visit("ben", "ann")
-	await visit("cat", "ann")
+	await both_at_anns()
 	hush()
 	var t := together("ann")
 	t.start_building("sandcastle")
@@ -497,7 +503,7 @@ func arrives_in_the_middle() -> void:
 ## Ben sits, then holds Cat's hand, then has the words open, and each time his phone sleeps. Then he and Ann both sleep
 ## for a minute, which nobody but Cat is awake for.
 func both_asleep() -> void:
-	await visit("cat", "ann")
+	await both_at_anns()
 	var bench: Dictionary = put("bench")
 	await until(func() -> bool: return not bench.is_empty() and away("ben").home.things.has(int(bench.uid)), "there is a bench")
 	phones.ben.main.uses.sit(away("ben").sim.by_uid(int(bench.uid)))
@@ -527,7 +533,7 @@ func both_asleep() -> void:
 
 ## The phone puts the game away for good while it is out of sight, and it is opened again afterwards.
 func closed_and_opened() -> void:
-	await visit("cat", "ann")
+	await both_at_anns()
 	hush()
 	var before := all_ginger()
 	for who: String in ["ben", "ann"]:
@@ -575,6 +581,7 @@ func reopen(who: String) -> void:
 ## Ben and Cat have the same code, and nobody is at home there. They find each other and nothing else, and can stop. Then
 ## Ann types the code she has just been given herself.
 func nobody_there() -> void:
+	await both_at_anns()
 	for who: String in ["ben", "cat"]:
 		together(who).go_home()
 		await is_home_and_well(who)
@@ -601,6 +608,7 @@ func nobody_there() -> void:
 
 ## Cat is on her way down to the beach of a friend who is out, or down there, or on her way up, when she is asked over.
 func invite_on_their_beach() -> void:
+	Visits.add_pal(phones.cat.sim, Visits.new_code(), "n_wren", phones.cat.main.clock.now())
 	Visits.switched_on = true
 	var near: Neighbours = together("cat").neighbours
 	var pal: Dictionary = Visits.pals(phones.cat.sim)[0]
