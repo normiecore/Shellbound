@@ -1,11 +1,11 @@
 shader_type spatial;
-// Banks of mist: clouds that have come down to lie on the water and between the hills. Solid, with a crisp upper edge.
-// They come up out of the water one after another and go back into it, and are never thin.
-render_mode unshaded, shadows_disabled, world_vertex_coords;
+// Banks of mist: clouds that have come down to lie on the water and in the hollows of the hills. Each is a heap of
+// solid white lumps with crisp edges, like the clouds above. A lump is one round flat shape turned to the camera and
+// lit as a ball, so that it is perfectly round for very little. They swell up out of the water and sink back into it.
+render_mode unshaded, cull_disabled, shadows_disabled, world_vertex_coords;
 
 #include "res://look/shaders/glaze.gdshaderinc"
 global uniform vec3 g_light;
-global uniform vec3 g_top;
 global uniform vec3 g_horizon;
 global uniform vec3 g_shade;
 global uniform vec3 g_cloud;
@@ -13,38 +13,42 @@ global uniform vec3 g_deep;
 global uniform vec3 g_sun;
 global uniform float g_night;
 uniform float amount = 0.0;
-varying vec3 facing;
-varying vec3 to_eye;
-varying float up_;  // How far up the bank, 0 to 1.
+varying vec2 disc;
+varying vec3 across;
+varying vec3 above;
+varying vec3 ahead;
+varying float high;  // Metres above the foot of its bank.
 
 void vertex() {
-	vec4 own = CUSTOM0;  // Its middle, across and along; the height it lies at; and when it comes.
+	vec4 own = CUSTOM0;  // The middle of the lump, and when it comes.
 	float k = smoothstep(own.w, own.w + 0.45, amount);
-	float t = TIME * 0.05 + own.w * 30.0;
-	vec2 slide = normalize(vec2(own.y, -own.x)) * sin(t) * 5.0;  // To and fro along the coast, over minutes.
-	vec3 p = VERTEX;
-	up_ = UV.x;
-	p.xz = own.xy + (p.xz - own.xy) * mix(0.55, 1.0, k) + slide;
-	p.y = own.z + (p.y - own.z) * k * (1.0 + 0.04 * sin(t * 3.0 + p.x * 0.05)) - 1.5 * (1.0 - k);
-	if (k <= 0.0) p = vec3(0.0, -60.0, 0.0);
-	VERTEX = p;
-	facing = NORMAL;
-	to_eye = CAMERA_POSITION_WORLD - p;
+	float t = TIME * 0.05 + UV2.x * 30.0;
+	vec3 middle = own.xyz;
+	middle.xz += normalize(vec2(own.z, -own.x)) * sin(t) * 4.0;  // The bank goes to and fro along the coast, over minutes.
+	middle.y = UV2.y + (middle.y - UV2.y) * k;
+	vec2 size = UV * k * (1.0 + 0.05 * sin(t * 4.0 + own.x));
+	ahead = normalize(CAMERA_POSITION_WORLD - middle);
+	across = normalize(cross(vec3(0.0, 1.0, 0.0), ahead));
+	above = cross(ahead, across);
+	size.y = length(vec2(size.y * (1.0 - ahead.y * ahead.y), size.x * ahead.y));  // A flat lump looks rounder from above.
+	disc = VERTEX.xy;
+	vec3 p = middle + across * disc.x * size.x + above * disc.y * size.y + ahead * VERTEX.z * size.y * 0.6;
+	high = p.y - UV2.y;
+	VERTEX = k > 0.0 ? p : vec3(0.0, -60.0, 0.0);
 }
 
 void fragment() {
-	vec3 n = normalize(facing);
-	vec3 v = normalize(to_eye);
-	vec3 sun = normalize(vec3(g_sun.x, max(g_sun.y, 0.35), g_sun.z));
-	float d = dot(n, sun);
-	vec3 lit = mix(g_cloud, vec3(1.0, 0.985, 0.95) * max(g_light.r, max(g_light.g, g_light.b)), mix(0.45, 0.15, g_night));
-	vec3 body = mix(mix(g_cloud, g_shade, 0.30), g_horizon, 0.15);
-	vec3 dark = mix(mix(g_cloud, g_shade, 0.62), mix(g_deep, g_cloud, 0.45), g_night);
-	vec3 col = mix(dark, body, smoothstep(0.05, 0.50, d));
-	col = mix(col, lit, smoothstep(0.66, 0.84, d));
-	float rim = 1.0 - max(dot(n, v), 0.0);
-	col = mix(col, lit, smoothstep(0.55, 0.80, rim) * smoothstep(0.35, 0.6, up_));  // Light comes over the top edge.
-	col = mix(mix(dark, g_deep, 0.25), col, smoothstep(0.0, 0.22, up_) * 0.75 + 0.25);
+	vec3 n = across * disc.x + above * disc.y + ahead * sqrt(max(1.0 - dot(disc, disc), 0.0));
+	vec2 from = g_sun.xz / max(length(g_sun.xz), 0.001);
+	vec3 key = normalize(vec3(from.x * 0.55, 1.0, from.y * 0.55) + ahead * 0.25);
+	float d = dot(n, key);
+	float peak = max(g_light.r, max(g_light.g, g_light.b));
+	vec3 lit = mix(mix(g_cloud, g_light, 0.35), vec3(peak), mix(0.55, 0.06, g_night));
+	vec3 body = mix(mix(g_cloud, g_shade, 0.34), g_horizon, 0.12);
+	vec3 dark = mix(mix(g_cloud, g_shade, 0.62), g_deep, 0.18);
+	vec3 col = mix(dark, body, smoothstep(-0.30, 0.45, d));
+	col = mix(col, lit, 0.55 * smoothstep(0.35, 0.80, d) + 0.45 * smoothstep(0.70, 0.98, d));
+	col = mix(mix(dark, g_deep, 0.18), col, 0.45 + 0.55 * smoothstep(0.0, 1.3, high));  // Darker where it lies on the water.
 	if (!OUTPUT_IS_SRGB) col = lin(clamp(col, 0.0, 1.0));
 	ALBEDO = col;
 }
