@@ -149,6 +149,7 @@ func _add_made(ready: bool) -> void:
 		_add("made", id, game.hud.thumbs.get(id), list(content.objects[id].cost), content.name_of(id))
 		if not ready:
 			game.hud.cloth.things[-1].short = list(short) + " more"
+			game.hud.cloth.things[-1].from = short.keys()[0]
 
 
 ## Books and Settings always show along the top, however much the satchel holds.
@@ -190,7 +191,7 @@ func _short_of(id: String) -> Dictionary:
 static func list(cost: Dictionary) -> String:
 	var parts := PackedStringArray()
 	for m: String in cost:
-		parts.append("%d %s" % [int(cost[m]), {"driftwood": "wood"}.get(m, m)])
+		parts.append("%d %s" % [int(cost[m]), {"driftwood": "wood", "fibre": "grass"}.get(m, m)])
 	return ", ".join(parts)
 
 
@@ -238,6 +239,9 @@ func _touch(event: InputEvent) -> void:
 					game.hud.hush()
 			elif _pull >= 0:
 				_choose(cloth.things[_pull], _pull)
+			elif cloth.pile_at(_from) >= 0:
+				game.sound.effect("tap", 1.0, 0.5)
+				game.hud.say(game.words.home.stuff[["driftwood", "stone", "fibre"][cloth.pile_at(_from)]], 4.0)
 		_touching = false
 		_pull = -1
 		_page_on = -1
@@ -261,7 +265,12 @@ func _choose(thing: Dictionary, index: int) -> void:
 func _refuse(thing: Dictionary, index: int) -> void:
 	game.hud.cloth.refuse(index)
 	game.sound.effect("tap", 0.7, 0.7)
-	game.hud.say("That needs %s." % thing.short, 3.0)
+	_say_short(thing)
+
+
+## What it still needs, and where that comes from.
+func _say_short(thing: Dictionary) -> void:
+	game.hud.say(("That needs %s. %s" % [thing.short, game.words.home.stuff_from.get(thing.get("from", ""), "")]).strip_edges(), 4.0)
 
 
 func _pull_out(thing: Dictionary, index: int) -> void:
@@ -317,6 +326,6 @@ func _tell(thing: Dictionary) -> void:
 			game.hud.say("%s Pull it up to plant it." % game.words.plants.get(thing.id, ""), 5.0)
 		_:
 			if thing.get("short", "") != "":
-				game.hud.say("That needs %s." % thing.short, 3.0)
+				_say_short(thing)
 			else:
 				game.hud.say("%s Pull it up to take it out." % game.words.objects.get(thing.id, ""), 5.0)

@@ -119,6 +119,7 @@ func _build() -> void:
 	add_child(_whale)
 	person.build(look)
 	person.scale = Vector3.ONE * 0.95
+	walker.eye = func() -> Vector3: return person.get_parent().to_local(view.global_position)
 	for i in 10:
 		var drop := MeshKit.new(i)
 		drop.ball(Vector3.ZERO, 0.05, Color("cdeef4"), 6, 4)
@@ -544,7 +545,7 @@ func _aim_view(dt: float) -> void:
 	if walker.is_walking():  # Setting off brings the player back to the middle.
 		view.slide = view.slide.lerp(Vector3.ZERO, 1.0 - exp(-dt * 2.5))
 	view.keep_out = Vector4(crab.position.x, 6.0, crab.position.z, 9.5) if shore else Vector4.ZERO
-	view.v_offset = lerpf(view.v_offset, -2.6 * view.zoom if hud.cloth.open and mode == Mode.HOME else 0.0, 1.0 - exp(-dt * 6.0))
+	view.v_offset = lerpf(view.v_offset, -hands.lift_view() * view.zoom if mode == Mode.HOME else 0.0, 1.0 - exp(-dt * 6.0))
 	if travel.seated:
 		travel.aim(dt)
 	elif shore:
@@ -916,7 +917,9 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	# A touch on yourself puts the view back, unless it is nearer the middle of something beside you.
 	var on_me := screen_gap(person.global_position + Vector3(0, 0.9, 0), at)
-	if person.action == "" and on_me < 24.0 and on_me < hands.gap_to_thing:
+	if person.action in ["", "sit", "floor"] and on_me < 24.0 and on_me < hands.gap_to_thing:
+		if person.action != "":  # And gets you up, if you were sitting.
+			walker.stop()
 		view.recentre()
 		return
 	# Moths sleep on the lantern and frogs sit in the bowl, and it is mostly the lantern or the bowl that is wanted.
@@ -1107,7 +1110,7 @@ func _pick(plant: Dictionary) -> void:
 	flying.global_transform = home.global_transform * home.rest_of(plant)
 	into_satchel(flying, flying.queue_free)
 	var gift: String = content.plants[plant.id].gift
-	hud.say("%s%s." % [gift.left(1).to_upper() + gift.substr(1), ", and a seed" if got.seed else ""], 2.5)
+	hud.got("%s%s" % [gift.left(1).to_upper() + gift.substr(1), ", and a seed" if got.seed else ""])
 
 
 ## Something picked up flies to the satchel, which takes it with a bump.
@@ -1160,7 +1163,7 @@ func _when_ready(plant: Dictionary) -> String:
 	var at: Variant = plant.gift_ready_utc if sim.is_grown(plant) else plant.stage_ready_utc
 	if at == null:
 		return ""
-	var when := Guide.in_words((at - clock.now()) / 3600.0)
+	var when := Guide.in_words((at - clock.now()) / 3600.0, clock.local_hour())
 	return ("More %s %s." % [content.plants[plant.id].gift, when]) if sim.is_grown(plant) else "Bigger %s." % when
 
 

@@ -22,8 +22,13 @@ static func time() -> float:
 
 
 func local_hour() -> float:
+	return hour_of(now())
+
+
+## What the clock on the wall says at a moment.
+static func hour_of(at: float) -> float:
 	var minutes: float = Time.get_time_zone_from_system().bias
-	return fposmod((now() + minutes * 60.0) / 3600.0, 24.0)
+	return fposmod((at + minutes * 60.0) / 3600.0, 24.0)
 
 
 static func light_at(hour: float) -> String:

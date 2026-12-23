@@ -809,7 +809,7 @@ func pet(p: SmallCrabs.Pal) -> void:
 
 
 func _when(at: Variant) -> String:
-	return Guide.in_words((float(at) - game.clock.now()) / 3600.0) if at != null else "soon"
+	return Guide.in_words((float(at) - game.clock.now()) / 3600.0, game.clock.local_hour()) if at != null else "soon"
 
 
 ## The nook, and shells left lying about at home. True if it was one of those.

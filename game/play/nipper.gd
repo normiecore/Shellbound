@@ -14,7 +14,8 @@ const AWAY := 90.0  ## Seconds without a touch after which nobody is watching, a
 const CHAT := 55.0  ## Seconds of quiet before he mentions something.
 const CHATS := 5  ## At most this many in one visit.
 const SHY := ["wait", "rest", "terrace", "beach", "pick_some", "water_some"]  ## Ideas he keeps for when he is asked, or says once a visit.
-const ONCE := ["plant", "make_new", "make_for", "pick", "water"]  ## Said once a visit too. After that the line at the top is enough.
+const ONCE := ["plant", "make_new", "make_for", "pick", "water", "book", "cook_new"]  ## Said once a visit too. After that the line at the top is enough.
+const HOW := 2  ## Times he explains each step of making and planting, ever.
 
 var game: Node
 var body: Node3D
@@ -54,6 +55,7 @@ var _visit := 0  ## The visit he has said hello for.
 var _where := false  ## The next idea is one from last time.
 var _quiet := 0.0  ## Seconds to leave the player with something just finished.
 var _lift := 0.0  ## Height of a little jump.
+var _last := ""  ## What he said last, so as not to say it twice running.
 
 
 func _init(main: Node) -> void:
@@ -66,9 +68,11 @@ func build() -> void:
 	for part: String in ["body", "hat", "claw_l", "claw_r"]:
 		body.get_node(part).set_meta("y", body.get_node(part).position.y)
 	body.visible = false
-	game.chores.finished.connect(func(kind: String, _id: String) -> void:
+	game.chores.finished.connect(func(kind: String, id: String) -> void:
 		if kind == "build":  # Time to look at it, and to read how to turn it.
-			_quiet = 3.5)
+			_quiet = 3.5
+		elif kind == "sow":
+			_name_plant(id))
 
 
 ## Lifts him out of a home that is about to be cleared.
@@ -212,6 +216,8 @@ func _rethink() -> void:
 		now.id = "show"
 	if _key(now) != _key(idea):
 		if not idea.is_empty() and _pick == 0:
+			if _is_done(idea):
+				game.hud.warm_goal()
 			_praise(idea.id)
 		_since = 0.0
 		_told = 0
@@ -243,6 +249,43 @@ func _fill(text: String, about: Dictionary) -> String:
 	return out.left(1).to_upper() + out.substr(1)
 
 
+## Whether an idea went because it was done, and not because the player walked off or he moved on by himself.
+func _is_done(what: Dictionary) -> bool:
+	if what.id in ["ride", "wait", "rest", "show", "extra", "lift"] or _since > SKIPS.get(what.id, INF) or _all.any(func(i: Dictionary) -> bool: return _key(i) == _key(what)):
+		return false
+	var ashore: bool = game.shore != null
+	return ashore if what.at == "beach" or is_ashore(what.at) else not ashore
+
+
+## Something larger than the next small thing has been reached. The line at the top warms, three notes go up, and he
+## says so once it is calm. The one place for this, so that it always looks and sounds the same.
+func well_done(words := "") -> void:
+	game.hud.warm_goal()
+	var notes := create_tween()
+	for step: int in [0, 4, 7]:
+		notes.tween_callback(func() -> void: game.sound.effect("note", pow(2.0, step / 12.0), 0.5))
+		notes.tween_interval(0.13)
+	_hop_up()
+	_wave = 2.0
+	if words != "":
+		_queue.append(words)
+
+
+## What has just been planted, and when it is worth another look.
+func _name_plant(id: String) -> void:
+	var sim: Sim = game.sim
+	var when := ""
+	for plant: Dictionary in sim.state.home.plants:
+		if plant.id == id and plant.stage_ready_utc != null:
+			when = Guide.in_words((plant.stage_ready_utc - game.clock.now()) / 3600.0, game.clock.local_hour())
+	if when == "":
+		return
+	var lines: Array = game.words.steps.planted
+	var again: bool = sim.seen("how_planted")
+	game.hud.say((lines[1 if again else 0] as String).format({"thing": sim.content.name_of(id), "when": when}), 3.0 if again else 5.0)
+	sim.mark_seen("how_planted")
+
+
 ## A word when something has been done for the first time.
 func _praise(done: String) -> void:
 	var sim: Sim = game.sim
@@ -259,6 +302,7 @@ func say(text: String, seconds := 0.0) -> void:
 	if text == "":
 		return
 	var line := _fill(text, idea)
+	_last = line
 	var held := seconds if seconds > 0.0 else 2.8 + line.length() * 0.05
 	game.hud.say(line, held, "Nipper")
 	_talking = minf(held, 0.5 + line.length() * 0.035)
@@ -290,7 +334,8 @@ func _coach(dt: float) -> void:
 		if _step in ["carry", "help"]:
 			game.hud.hush()
 		_step = step
-		if step != "":
+		if step != "" and not sim.seen("how_%s_%d" % [step, HOW]):
+			sim.mark_seen("how_%s_%d" % [step, 2 if sim.seen("how_%s_1" % step) else 1])
 			game.hud.say(_fill(game.words.steps[step], idea), 12.0, "Nipper")
 
 
@@ -321,7 +366,7 @@ func _talk(dt: float) -> void:
 		_said_once[_key(idea)] = true
 		_said_once[idea.id] = true
 		var before := ""
-		if _where and idea.id not in ["wait", "rest", "ride"]:
+		if _where and idea.id not in ["wait", "rest", "ride", "book"]:
 			before = game.words.nipper.where
 		_where = false
 		say(before + _fill(game.words.guide[idea.id].say, idea))
@@ -383,7 +428,7 @@ func _look_in() -> void:
 
 ## Whether an idea is for someone sitting between the crab's eyes.
 static func _from_seat(what: Dictionary) -> bool:
-	return what.get("id", "") in ["travel", "see", "show", "ride", "give", "wait", "rest"]
+	return what.get("id", "") in ["travel", "see", "show", "ride", "give", "wait", "rest"] or what.get("at", "") == "beach"
 
 
 ## Whether what he is talking about can already be seen.
@@ -519,7 +564,8 @@ func ask(line := false) -> void:
 			game.satchel.open("", idea.get("show", ""))
 		elif idea.id in ["see", "travel"] and not game.travel.seated and not game.is_coming_in():  # The eyes may be out of sight.
 			game.travel.go()
-	say(game.words.guide[idea.id].say)
+	var lines: Dictionary = game.words.guide[idea.id]
+	say(lines.stuck if _fill(lines.say, idea) == _last and lines.has("stuck") else lines.say)
 	show_it()
 
 
@@ -617,7 +663,7 @@ func _nearest() -> int:
 	var near := INF
 	for i in spots.size():
 		var gap := Vector2(area.pickup_tile(i) - game.walker.tile).length()
-		if not spots[i].taken and gap < near:
+		if not spots[i].taken and gap < near and spots[i].kind.begins_with(idea.get("kind", "")):
 			near = gap
 			best = i
 	return best

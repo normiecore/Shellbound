@@ -615,7 +615,7 @@ func _take(area: Shore, index: int) -> void:
 	var node: Node3D = area.pickup_nodes[index]
 	game.into_satchel(node, node.hide)
 	game.sound.play("pick")
-	game.hud.say("%s seed." % game.content.name_of(kind.trim_prefix("seed:")) if kind.begins_with("seed:") else kind.capitalize() + ".", 1.6)
+	game.hud.got("%s seed" % game.content.name_of(kind.trim_prefix("seed:")) if kind.begins_with("seed:") else {"driftwood": "Wood", "fibre": "Long grass"}.get(kind, kind.capitalize()))
 
 
 func _find(area: Shore) -> void:

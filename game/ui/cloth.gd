@@ -64,6 +64,13 @@ func middle_of(i: int) -> Vector2:
 	return position + Vector2(12.0 + (i + 0.5) * each() - slide, 110.0 + row())
 
 
+## Which of the counts of wood, stone and grass is under a touch, or -1.
+func pile_at(p: Vector2) -> int:
+	var q := p - position
+	var i := floori((q.x - 10.0) / (60.0 + 24.0 * Paper.text))
+	return i if q.y >= 8.0 + row() and q.y < 58.0 + row() and i >= 0 and i < piles.size() else -1
+
+
 func page_at(p: Vector2) -> int:
 	var q := p - position
 	if pages.is_empty() or q.y < -4.0 or q.y > 6.0 + row():
