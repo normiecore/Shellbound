@@ -164,9 +164,18 @@ func rules() -> void:
 			gold[seam.sides[1]] = true
 		check(gold.size() == broken.shapes.size() and broken.sizes.min() > 0.06, "every piece of plate %d touches gold and is large enough for a thumb" % number)
 	# Put away and taken out again.
-	sim.store(int(tray.uid)) if sim.has_method("store") else null
+	var before := str(m.kept())
+	sim.put_away(m._thing())
 	main.home.refresh()
 	await wait(0.5)
+	check(m._tray() == null and m.idea().is_empty(), "it can be put away")
+	tray = sim.place_stored("mending_tray", main.quiet.beside_player("mending_tray"), 1, main.clock.now())
+	main.home.refresh()
+	await wait(0.5)
+	check(str(m.kept()) == before and m._rack.all(func(p: Variant) -> bool: return p != null), "and stood somewhere else with everything on it")
+	await sit()
+	check(absf(on_screen(m._base.global_transform * MendingModels.PLACE).x - 195.0) < 25.0, "turned sideways, it is still seen from its front")
+	main.pastimes.leave()
 
 
 # --- Pictures ---------------------------------------------------------------------------------------------------------

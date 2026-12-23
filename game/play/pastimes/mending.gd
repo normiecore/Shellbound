@@ -19,7 +19,7 @@ const RUN := 0.17  ## Metres of gold in a second.
 enum Now { MENDING, WHOLE, COMING, COVERED, OPENING }
 
 var now := Now.MENDING
-var _set: Node3D  ## Everything here that is not part of the table itself. A child of the tray in the garden.
+var _base: Node3D  ## Everything here that is not part of the table itself. A child of the tray in the garden.
 var _still: MeshInstance3D  ## The pieces as they were left, drawn as one while nobody is mending.
 var _plate: Node3D  ## The plate being mended: its pieces, and the gold.
 var _pieces: Array[MeshInstance3D] = []
@@ -52,8 +52,8 @@ var _notes := []
 func begin() -> void:
 	_check()
 	_number = -1
-	if is_instance_valid(_set):  # Laid out again from what was kept.
-		_set.queue_free()
+	if is_instance_valid(_base):  # Laid out again from what was kept.
+		_base.queue_free()
 
 
 ## Whatever was kept, made whole again if any of it is missing or odd.
@@ -148,15 +148,15 @@ func step(dt: float) -> void:
 
 
 func _is_laid_out(node: Node3D) -> bool:
-	return is_instance_valid(_set) and not _set.is_queued_for_deletion() and _set.get_parent() == node
+	return is_instance_valid(_base) and not _base.is_queued_for_deletion() and _base.get_parent() == node
 
 
 ## Puts everything on the tray as it was kept.
 func _lay_out(node: Node3D) -> void:
-	if is_instance_valid(_set):
-		_set.queue_free()
-	_set = Node3D.new()  # Not a mesh itself, or the garden would join it to the rest without its picture.
-	node.add_child(_set)
+	if is_instance_valid(_base):
+		_base.queue_free()
+	_base = Node3D.new()  # Not a mesh itself, or the garden would join it to the rest without its picture.
+	node.add_child(_base)
 	_still = MeshInstance3D.new()
 	_plate = Node3D.new()
 	_cloth = MeshInstance3D.new()
@@ -165,7 +165,7 @@ func _lay_out(node: Node3D) -> void:
 	_runs.clear()
 	_number = -1
 	for each: Node in [_still, _plate, _cloth]:
-		_set.add_child(each)
+		_base.add_child(each)
 	_plate.add_child(_gold)
 	_cloth.mesh = MendingModels.cloth()
 	_cloth.material_override = game.look.paint
@@ -187,7 +187,7 @@ func _stood_up(i: int) -> MeshInstance3D:
 	node.material_override = PlateModels.paint(kept().plates[i])
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.transform = MendingModels.slot(i)
-	_set.add_child(node)
+	_base.add_child(node)
 	return node
 
 
@@ -377,7 +377,7 @@ func ended() -> void:
 	if _held >= 0 and is_instance_valid(_pieces[_held]):
 		_let_go()
 	_notes.clear()
-	if not is_instance_valid(_set) or _set.is_queued_for_deletion():
+	if not is_instance_valid(_base) or _base.is_queued_for_deletion():
 		_held = -1
 		return
 	for run: Dictionary in _runs:
