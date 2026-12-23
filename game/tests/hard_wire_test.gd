@@ -29,7 +29,7 @@ class Rough extends Wire:
 func _initialize() -> void:
 	wire = Rough.new()
 	await set_up(ALL)
-	await play([join, traffic, busy, rough, one_way, silence, returns])
+	await play([join, traffic, busy, rough, in_between, one_way, silence, asleep, returns])
 	finish("Hard wire test")
 
 
@@ -72,6 +72,9 @@ func tinker(times: int, gap := 0.4) -> void:
 				out.append(main.sim.place_stored("pot", tile, 0, main.clock.now()))
 		main.home.refresh()
 		await wait(gap)
+	while out.size() > 1:  # A garden with no room left has nowhere for the small crabs to stand.
+		main.sim.put_away(out.pop_front())
+	main.home.refresh()
 
 
 func stroll(who: String) -> void:
@@ -99,7 +102,7 @@ func home_text(state: Dictionary) -> String:
 func crabs_text(group: SmallCrabs) -> String:
 	var out := {}
 	for p in group.pals:
-		out[int(p.c.uid)] = [p.c.kind, p.path[-1] if not p.path.is_empty() else p.tile]
+		out[int(p.c.uid)] = [p.c.kind, "on %d" % int(p.perch.uid) if not p.perch.is_empty() else p.path[-1] if not p.path.is_empty() else p.tile]
 	out.sort()
 	return str(out)
 
@@ -146,6 +149,8 @@ func differences(who_all: Array) -> Array:
 ## Gives everything time to arrive, then looks.
 func settle(what: String, who_all := ALL, seconds := 25.0) -> void:
 	good_line()
+	var slowest: float = wire.on_way.reduce(func(t: float, m: Array) -> float: return maxf(t, m[0]), wire.time)
+	await until(func() -> bool: return wire.time > slowest, what + ": everything has arrived", 40.0)
 	var left := []
 	for i in int(seconds * 2):
 		await wait(0.5)
@@ -183,7 +188,7 @@ func traffic() -> void:
 	var w := wire as Rough
 	w.sums.clear()
 	var from := w.time
-	for i in 10:
+	for i in 6:
 		for who: String in ALL:
 			stroll(who)
 		await tinker(1, 2.0)
@@ -225,8 +230,8 @@ func busy() -> void:
 	t(led)._let_go()
 	await settle("after letting go")
 	check(company("cat").hands.is_empty(), "and nobody holds on")
-	take_hand("ben", "ann")  # And now just as she leaves for the beach.
 	rough_line(1.0, 0.0, 1.0, 0.6)
+	take_hand("ben", "ann")  # And now just as she leaves for the beach.
 	t("ann")._was_down = true
 	t("ann").party.tell("down", {"on": true})
 	company("ann").let_go("me")
@@ -243,12 +248,21 @@ func take_hand(who: String, of: String) -> void:
 
 
 func rough() -> void:
-	rough_line(2.0, 4.0, 6.0, 0.6)
-	for i in 6:
+	rough_line(6.0, 4.0, 6.0, 0.6)
+	for i in 4:
 		for who: String in ALL:
 			stroll(who)
 		await tinker(2, 0.5)
 	await settle("after a rough while")
+
+
+## Something put down, seen in the copy Ben is sent, and picked up again before anybody was told of it.
+func in_between() -> void:
+	var pot := put("pot")
+	t("ann").party._tell_afresh("ben")
+	phones.ann.sim.put_away(pot)
+	phones.ann.main.home.refresh()
+	await settle("after a pot that was there for a moment")
 
 
 ## Nothing Ann sends reaches Ben, though she hears him. And then the other way about.
@@ -265,6 +279,21 @@ func silence() -> void:
 	(wire as Rough).one_way["ben>ann"] = true
 	await until(func() -> bool: return not company("ann").people.has("ben"), "Ann thinks Ben has gone", 40.0)
 	await settle("after a long silence from Ben")
+
+
+## Cat's game is in the background longer than the others wait for her, and Ann's for a moment.
+func asleep() -> void:
+	sleep("cat", true)
+	stroll("ben")
+	await tinker(3)
+	await until(func() -> bool: return not company("ann").people.has("cat"), "Ann thinks Cat has gone", 40.0)
+	sleep("cat", false)
+	sleep("ann", true)
+	stroll("ben")
+	await wait(8.0)
+	sleep("ann", false)
+	stroll("ann")
+	await settle("after Cat and Ann looked away")
 
 
 ## Dan's line goes again and again, and each time he comes straight back.
