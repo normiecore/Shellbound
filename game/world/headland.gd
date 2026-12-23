@@ -449,10 +449,16 @@ static func hold_walls(s: Shore, eye: Vector3) -> void:
 	wall.get_node("right").visible = from.x < 5.9
 
 
-## How high something of the headland's stands at a point, for the camera to look over: the old shell. The cave's roof and
-## walls are not counted, because they go away.
+## How high something of the headland's stands at a point, for the camera to look over: the old shell, or the
+## stone over the side cave. The cave's roof and walls are not counted, because they go away.
 static func high(s: Shore, x: float, z: float) -> float:
-	return OldShell.high(SHELL_MIDDLE, x, z) if s.place == "grass_shoulder" else 0.0
+	if s.place == "grass_shoulder":
+		return OldShell.high(SHELL_MIDDLE, x, z)
+	if s.place == "sounding_caves":
+		var side := s.at(s.spot("marks")) + Vector3(0.6, 2.85, 0)
+		if absf(x - side.x) < 0.55 and absf(z - side.z) < 1.5:
+			return side.y
+	return 0.0
 
 
 static func animate(s: Shore, time: float, _dt: float, watcher: Vector3) -> void:

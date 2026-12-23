@@ -280,20 +280,20 @@ static func inside(s: Shore, pushed: bool) -> MeshInstance3D:
 		walls.append(MeshKit.new(83 + i))
 		walls[i].keep_shape = true
 	_curtain(walls[0], Vector3(-6.3, 0.35, -6.75), Vector3(6.3, 0.35, -6.75), Vector3(0, 0, 1), 4.45, 0.42, 84)
-	_curtain(walls[1], Vector3(-6.0, 0.4, -0.95), Vector3(-6.0, 0.4, -6.7), Vector3(1, 0, 0), 3.0, 0.16, 28)
-	_curtain(walls[2], Vector3(6.0, 0.4, -6.7), Vector3(6.0, 0.4, -5.85), Vector3(-1, 0, 0), 3.0, 0.16, 8)
-	_curtain(walls[2], Vector3(6.0, 0.4, -3.1), Vector3(6.0, 0.4, -0.95), Vector3(-1, 0, 0), 3.0, 0.16, 16)
+	_curtain(walls[1], Vector3(-5.985, 0.4, -0.95), Vector3(-5.985, 0.4, -6.7), Vector3(1, 0, 0), 3.0, 0.03, 28)
+	_curtain(walls[2], Vector3(5.985, 0.4, -6.7), Vector3(5.985, 0.4, -5.85), Vector3(-1, 0, 0), 3.0, 0.03, 8)
+	_curtain(walls[2], Vector3(5.985, 0.4, -3.1), Vector3(5.985, 0.4, -0.95), Vector3(-1, 0, 0), 3.0, 0.03, 16)
 	for side: float in [-1.0, 1.0]:  # Round the two corners of rock that stand into the room.
 		var ends: Array[Vector3] = [Vector3(side * 4.95, 0.4, -5.96), Vector3(side * 6.1, 0.4, -5.96), Vector3(side * 4.96, 0.4, -6.75), Vector3(side * 4.96, 0.4, -5.93)]
 		if side < 0.0:
 			ends = [ends[1], ends[0], ends[3], ends[2]]
-		_curtain(walls[1 if side < 0.0 else 2], ends[0], ends[1], Vector3(0, 0, 1), 3.0, 0.14, 8)
-		_curtain(walls[1 if side < 0.0 else 2], ends[2], ends[3], Vector3(-side, 0, 0), 3.0, 0.14, 6)
+		_curtain(walls[1 if side < 0.0 else 2], ends[0], ends[1], Vector3(0, 0, 1), 3.0, 0.03, 8)
+		_curtain(walls[1 if side < 0.0 else 2], ends[2], ends[3], Vector3(-side, 0, 0), 3.0, 0.03, 6)
 	# Stumps under the points overhead, and two that have met.
 	for p: Array in [[-3.9, -6.35, 1.1, 0.26], [-3.4, -6.5, 0.55, 0.19], [0.6, -6.45, 1.5, 0.30], [1.15, -6.4, 0.7, 0.21], [0.2, -6.3, 0.38, 0.15], [-5.5, -5.6, 0.9, 0.24]]:
 		_stump(m, Vector3(p[0], 0.55, p[1]), p[2], p[3])
 	for p: Array in [[2.35, -6.75, 0.26]]:
-		_column(m, Vector3(p[0], 0.5, p[1]), p[2])
+		_column(walls[0], Vector3(p[0], 0.5, p[1]), p[2])
 	var teal := Color("4fb3ad")
 	var violet := Color("8877c4")
 	crystals(m, Vector3(-2.2, 0.58, -6.35), Vector3(0.1, 1, 0.35), 1.55, teal, 11)
