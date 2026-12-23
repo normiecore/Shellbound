@@ -306,6 +306,15 @@ func phones() -> void:
 	var had: int = one.backup.spares().size()
 	one.backup.take(hurt)
 	check(one.sim.state.save_id == id and one.sim.state.crab.name == "Olive" and one.backup.spares().size() == had, "a damaged copy changes nothing")
+	var shelf: String = one.backup._spare_folder()
+	for i in one.backup.SPARES:  # The writer's name can be nearly all digits.
+		one.backup._put_by({"at": 1900000000 + i, "writer": "9999999999"})
+	one.backup._put_by({"at": 1900000099, "writer": "a"})
+	var left := Array(DirAccess.get_files_at(shelf))
+	check(left.size() == one.backup.SPARES and "1900000099_a.json" in left and not "1900000000_9999999999.json" in left, "the oldest home makes room, whatever the writer is called")
+	for name: String in left:
+		if name.begins_with("19000000"):
+			DirAccess.remove_absolute(shelf + "/" + name)
 
 	# Starting again is not a lost home.
 	one.start_again()
