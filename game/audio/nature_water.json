@@ -1,0 +1,306 @@
+{
+ "beds": {
+  "sea_far": {
+   "file": "sea_far.ogg",
+   "db": 0
+  },
+  "lap": {
+   "file": "lap.ogg",
+   "db": 0
+  },
+  "shore": {
+   "file": "shore.ogg",
+   "db": 0
+  },
+  "river": {
+   "file": "river.ogg",
+   "db": 0
+  },
+  "pool": {
+   "file": "pool.ogg",
+   "db": 0
+  },
+  "cave": {
+   "file": "cave.ogg",
+   "db": 0
+  },
+  "rain": {
+   "file": "rain.ogg",
+   "db": 0
+  },
+  "rain_full": {
+   "file": "rain_full.ogg",
+   "db": 0
+  },
+  "rain_roof": {
+   "file": "rain_roof.ogg",
+   "db": 0
+  },
+  "wind": {
+   "file": "wind.ogg",
+   "db": 0
+  },
+  "wind_grass": {
+   "file": "wind_grass.ogg",
+   "db": 0
+  },
+  "ice": {
+   "file": "ice.ogg",
+   "db": 0
+  },
+  "under": {
+   "file": "under.ogg",
+   "db": 0
+  }
+ },
+ "swells": {
+  "wave": {
+   "files": 8,
+   "db": 0,
+   "every": [
+    8,
+    16
+   ]
+  },
+  "wave_home": {
+   "files": 7,
+   "db": 0,
+   "every": [
+    12,
+    26
+   ]
+  },
+  "wave_cove": {
+   "files": 7,
+   "db": 0,
+   "every": [
+    8,
+    15
+   ]
+  },
+  "wave_cave": {
+   "files": 6,
+   "db": 0,
+   "every": [
+    12,
+    26
+   ]
+  },
+  "gust": {
+   "files": 7,
+   "db": 0,
+   "every": [
+    16,
+    45
+   ]
+  },
+  "gust_grass": {
+   "files": 6,
+   "db": 0,
+   "every": [
+    12,
+    32
+   ]
+  },
+  "drops": {
+   "files": 6,
+   "db": 0,
+   "every": [
+    3,
+    11
+   ]
+  },
+  "thunder": {
+   "files": 4,
+   "db": 0,
+   "every": [
+    50,
+    160
+   ]
+  }
+ },
+ "places": {
+  "sea": {
+   "beds": {
+    "sea_far": 0.62,
+    "lap": 0.75
+   },
+   "swells": {
+    "wave_home": 1.0
+   }
+  },
+  "long_sand": {
+   "beds": {
+    "shore": 0.5,
+    "sea_far": 0.3
+   },
+   "swells": {
+    "wave": 1.0
+   }
+  },
+  "river_mouth": {
+   "beds": {
+    "river": 0.85,
+    "shore": 0.2
+   },
+   "swells": {
+    "wave_home": 0.7,
+    "gust": 0.4
+   }
+  },
+  "green_pool": {
+   "beds": {
+    "pool": 0.95
+   },
+   "swells": {
+    "gust": 0.6
+   }
+  },
+  "grass_shoulder": {
+   "beds": {
+    "wind_grass": 0.75,
+    "sea_far": 0.3
+   },
+   "swells": {
+    "gust_grass": 1.0
+   }
+  },
+  "sounding_caves": {
+   "beds": {
+    "cave": 1.0
+   },
+   "swells": {
+    "wave_cave": 0.95
+   }
+  },
+  "washing_cove": {
+   "beds": {
+    "shore": 0.4,
+    "lap": 0.75
+   },
+   "swells": {
+    "wave_cove": 1.0
+   }
+  },
+  "iceberg": {
+   "beds": {
+    "ice": 1.0,
+    "sea_far": 0.3,
+    "lap": 0.35
+   },
+   "swells": {
+    "wave_home": 0.45
+   }
+  }
+ },
+ "from": {
+  "sea_far": [
+   "earshot: waves-rocks (Leon Lin, MIT; from \"Sea of the beach of Dellec #4\" by Joseph Sardin, BigSoundBank s2567, CC0)",
+   "earshot: waves-sand (Leon Lin, MIT; from \"Small Waves, Froth and Beach\" by Joseph Sardin, BigSoundBank s1447, CC0)",
+   "earshot: stream-river (Leon Lin, MIT)",
+   "earshot: waves-pebbles (Leon Lin, MIT; from \"Sea of the beach of Dellec #3\" by Joseph Sardin, BigSoundBank s2566, CC0)"
+  ],
+  "lap": [
+   "earshot: stream-brook (Leon Lin, MIT; from \"Small Stream\" by Joseph Sardin, BigSoundBank s0823, CC0)",
+   "earshot: waves-rocks (Leon Lin, MIT; from \"Sea of the beach of Dellec #4\" by Joseph Sardin, BigSoundBank s2567, CC0)",
+   "mav: Bed-Stream.ogg (Nox_Sound, Freesound 548373, CC0)",
+   "earshot: waves-pebbles (Leon Lin, MIT; from \"Sea of the beach of Dellec #3\" by Joseph Sardin, BigSoundBank s2566, CC0)"
+  ],
+  "shore": [
+   "earshot: waves-sand (Leon Lin, MIT; from \"Small Waves, Froth and Beach\" by Joseph Sardin, BigSoundBank s1447, CC0)",
+   "earshot: waves-rocks (Leon Lin, MIT; from \"Sea of the beach of Dellec #4\" by Joseph Sardin, BigSoundBank s2567, CC0)",
+   "earshot: waves-pebbles (Leon Lin, MIT; from \"Sea of the beach of Dellec #3\" by Joseph Sardin, BigSoundBank s2566, CC0)"
+  ],
+  "river": [
+   "earshot: stream-river (Leon Lin, MIT)",
+   "mav: Bed-Stream.ogg (Nox_Sound, Freesound 548373, CC0)",
+   "earshot: waves-rocks (Leon Lin, MIT; from \"Sea of the beach of Dellec #4\" by Joseph Sardin, BigSoundBank s2567, CC0)",
+   "earshot: stream-brook (Leon Lin, MIT; from \"Small Stream\" by Joseph Sardin, BigSoundBank s0823, CC0)"
+  ],
+  "pool": [
+   "earshot: stream-trickle (Leon Lin, MIT)",
+   "mav: Bed-Stream.ogg (Nox_Sound, Freesound 548373, CC0)",
+   "earshot: stream-brook (Leon Lin, MIT; from \"Small Stream\" by Joseph Sardin, BigSoundBank s0823, CC0)",
+   "earshot: stream-river (Leon Lin, MIT)"
+  ],
+  "cave": [
+   "earshot: waves-rocks (Leon Lin, MIT; from \"Sea of the beach of Dellec #4\" by Joseph Sardin, BigSoundBank s2567, CC0)",
+   "earshot: waves-sand (Leon Lin, MIT; from \"Small Waves, Froth and Beach\" by Joseph Sardin, BigSoundBank s1447, CC0)",
+   "earshot: wind-open (Leon Lin, MIT)"
+  ],
+  "rain": [
+   "mav: Mid-Rain-On-Canopy.ogg (soundrecorder7, Freesound 167034, CC0)",
+   "earshot: rain-leaves (Leon Lin, MIT)"
+  ],
+  "rain_full": [
+   "mav: Mid-Rain-On-Canopy.ogg (soundrecorder7, Freesound 167034, CC0)",
+   "mav: Mid-Rain-Steady-Close.ogg (loopbasedmusic, Freesound 157487, CC0)",
+   "earshot: rain-leaves (Leon Lin, MIT)"
+  ],
+  "rain_roof": [
+   "mav: Mid-Rain-Indoor-Cabin-Roof.ogg (PhilllChabbb, Freesound 232731, CC0)",
+   "earshot: rain-tent (Leon Lin, MIT)",
+   "earshot: rain-wood (Leon Lin, MIT; from \"Rain On Wood Deck (Extreme Quality)\" by cocaine, Freesound 611421, CC0)"
+  ],
+  "wind": [
+   "earshot: wind-open (Leon Lin, MIT)",
+   "mav: Wind-Gust-Corridor.ogg (joseph.larralde, Freesound 352421, CC0)"
+  ],
+  "wind_grass": [
+   "earshot: wind-trees (Leon Lin, MIT; from \"Wind in a cornfield\" by Joseph Sardin, BigSoundBank s1097, CC0)",
+   "earshot: wind-open (Leon Lin, MIT)"
+  ],
+  "ice": [
+   "earshot: wind-open (Leon Lin, MIT)",
+   "earshot: ice-crack (Leon Lin, MIT; from \"Cracking ice #2, #3\" by BigSoundBank s2206, s2207, CC0)",
+   "earshot: ice-cubes (Leon Lin, MIT; from \"Ice cubes in a glass #1, #2, #4\" by BigSoundBank s2123, s2124, s2126, CC0)"
+  ],
+  "under": [
+   "earshot: underwater-deep (Leon Lin, MIT; from \"Underwater\" by Joseph Sardin, BigSoundBank s3430, CC0)",
+   "earshot: stream-river (Leon Lin, MIT)"
+  ],
+  "wave": [
+   "earshot: waves-sand (Leon Lin, MIT; from \"Small Waves, Froth and Beach\" by Joseph Sardin, BigSoundBank s1447, CC0)",
+   "earshot: waves-rocks (Leon Lin, MIT; from \"Sea of the beach of Dellec #4\" by Joseph Sardin, BigSoundBank s2567, CC0)",
+   "earshot: waves-pebbles (Leon Lin, MIT; from \"Sea of the beach of Dellec #3\" by Joseph Sardin, BigSoundBank s2566, CC0)",
+   "earshot: stream-brook (Leon Lin, MIT; from \"Small Stream\" by Joseph Sardin, BigSoundBank s0823, CC0)",
+   "mav: Bed-Stream.ogg (Nox_Sound, Freesound 548373, CC0)"
+  ],
+  "wave_home": [
+   "earshot: waves-rocks (Leon Lin, MIT; from \"Sea of the beach of Dellec #4\" by Joseph Sardin, BigSoundBank s2567, CC0)",
+   "earshot: waves-sand (Leon Lin, MIT; from \"Small Waves, Froth and Beach\" by Joseph Sardin, BigSoundBank s1447, CC0)",
+   "earshot: stream-brook (Leon Lin, MIT; from \"Small Stream\" by Joseph Sardin, BigSoundBank s0823, CC0)",
+   "earshot: waves-pebbles (Leon Lin, MIT; from \"Sea of the beach of Dellec #3\" by Joseph Sardin, BigSoundBank s2566, CC0)",
+   "mav: Bed-Stream.ogg (Nox_Sound, Freesound 548373, CC0)"
+  ],
+  "wave_cove": [
+   "earshot: waves-pebbles (Leon Lin, MIT; from \"Sea of the beach of Dellec #3\" by Joseph Sardin, BigSoundBank s2566, CC0)",
+   "earshot: waves-rocks (Leon Lin, MIT; from \"Sea of the beach of Dellec #4\" by Joseph Sardin, BigSoundBank s2567, CC0)",
+   "earshot: stream-brook (Leon Lin, MIT; from \"Small Stream\" by Joseph Sardin, BigSoundBank s0823, CC0)",
+   "mav: Bed-Stream.ogg (Nox_Sound, Freesound 548373, CC0)",
+   "earshot: step-pebbles (Leon Lin, MIT; from \"Footsteps on gravels #1 to #4\" by BigSoundBank s0510, s1117, s3202, s3216, CC0)"
+  ],
+  "wave_cave": [
+   "earshot: waves-rocks (Leon Lin, MIT; from \"Sea of the beach of Dellec #4\" by Joseph Sardin, BigSoundBank s2567, CC0)",
+   "earshot: waves-sand (Leon Lin, MIT; from \"Small Waves, Froth and Beach\" by Joseph Sardin, BigSoundBank s1447, CC0)",
+   "earshot: stream-brook (Leon Lin, MIT; from \"Small Stream\" by Joseph Sardin, BigSoundBank s0823, CC0)",
+   "earshot: waves-pebbles (Leon Lin, MIT; from \"Sea of the beach of Dellec #3\" by Joseph Sardin, BigSoundBank s2566, CC0)",
+   "mav: Bed-Stream.ogg (Nox_Sound, Freesound 548373, CC0)"
+  ],
+  "gust": [
+   "earshot: wind-open (Leon Lin, MIT)",
+   "mav: Wind-Gust-Corridor.ogg (joseph.larralde, Freesound 352421, CC0)",
+   "earshot: wind-trees (Leon Lin, MIT; from \"Wind in a cornfield\" by Joseph Sardin, BigSoundBank s1097, CC0)",
+   "earshot: rain-leaves (Leon Lin, MIT)"
+  ],
+  "gust_grass": [
+   "earshot: wind-trees (Leon Lin, MIT; from \"Wind in a cornfield\" by Joseph Sardin, BigSoundBank s1097, CC0)",
+   "earshot: wind-open (Leon Lin, MIT)"
+  ],
+  "drops": [],
+  "thunder": [
+   "mav: Thunder-Distant-Rumble.ogg (Kragnour, Freesound 473864, CC0)",
+   "mav: Bed-Storm-Rain-Thunder.ogg (FlatHill, Freesound 237729, CC0)"
+  ]
+ }
+}

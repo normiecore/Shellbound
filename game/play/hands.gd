@@ -204,7 +204,7 @@ func lift(job: Dictionary, node: Node3D) -> void:
 	var t: Tween = game.home.move(job.uid) if job.uid >= 0 else node.create_tween()
 	t.tween_property(node, "scale", Vector3(0.93, 1.12, 0.93), 0.10)
 	t.tween_property(node, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	game.sound.effect("pick", 0.8, 0.8)
+	game.sound.effect("pick", 1.0, 0.8)
 	game.buzz(0.3)
 	if job.how in ["gift", "dish"] and game.mode == game.Mode.HOME and game.view.can_move():
 		_faced_from = game.view.turn if _faced_from == INF else _faced_from
@@ -508,7 +508,7 @@ func _put_back(job: Dictionary) -> void:
 	game.home.refresh()
 	if job.stow or job.how != "move":
 		game.hud.bump()
-		game.sound.effect("pick", 1.1, 0.9)
+		game.sound.effect("pick", 1.0, 0.9)
 	if job.tile == null and not job.stow:
 		game.hud.say(game.words.hints.no_room, 4.0)
 
@@ -534,7 +534,7 @@ func _let_go_gift(job: Dictionary) -> void:
 	if not job.stow and _use_small(job, at):
 		return
 	game.hud.bump()
-	game.sound.effect("pick", 1.1, 0.7)
+	game.sound.effect("pick", 1.0, 0.7)
 	if not job.stow and job.how == "dye":
 		game.hud.say(game.words.home.dye_missed, 3.0)
 	elif not job.stow and job.how == "keepsake":
@@ -620,9 +620,9 @@ func turn(thing: Dictionary) -> void:
 
 func thud(id: String, loud: float) -> void:
 	match matter(id):
-		"stone": game.sound.effect("place", randf_range(0.62, 0.68), loud)
+		"stone": game.sound.effect("place_stone", 1.0, loud)
 		"wood": game.sound.effect("place", randf_range(0.94, 1.04), loud)
-		"cloth": game.sound.effect("step", randf_range(0.70, 0.78), loud)
+		"cloth": game.sound.effect("place_cloth", 1.0, loud)
 		_: game.sound.effect("plant", randf_range(0.95, 1.05), loud)
 
 
