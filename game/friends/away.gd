@@ -177,7 +177,7 @@ func step(dt: float) -> void:
 	var pose := crab_pose()
 	game._light_yaw = lerp_angle(game._light_yaw, pose[1], 1.0 - exp(-dt * 3.0))
 	crab.sit = 0.0
-	crab.lean = 0.0
+	crab.lean = game.together.portrait.lean
 	crab.drowsy = false
 	crab.step(dt, pose[0], pose[1])
 	var look: Look = game.look
@@ -188,6 +188,7 @@ func step(dt: float) -> void:
 	game._aim_view(dt)
 	game.hands._animate_dust(dt)
 	game.cooking.step(dt)
+	game.postcards.step(dt)
 	for id: String in game.ashore.shores:
 		game.ashore.shores[id].visible = Island.landing(id).origin.distance_to(crab.position) < Ashore.SEEN_FROM
 	if game.shore:

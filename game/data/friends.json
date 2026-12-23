@@ -434,7 +434,23 @@
   "before_me": "It was here before you were."
  },
  "portrait": {
-  "_": ""
+  "page": "A picture of us",
+  "in": "Get in the picture",
+  "see": "See the picture",
+  "frame": "Drag and pinch to frame it. Everybody here can step into the picture.",
+  "taking": "{name} is taking a picture of everybody.",
+  "ready": "Here's the picture. There's one for you, too.",
+  "gone": "{name} has put the picture away again.",
+  "may_keep": "Friends can keep a picture of your garden.",
+  "home": "{host}'s home",
+  "us_1": "All of us together",
+  "us_2": "Look who's here",
+  "us_3": "A day with friends",
+  "us_4": "You should have been there",
+  "at_1": "Wish you were here",
+  "at_2": "At {host}'s home",
+  "at_3": "Out visiting",
+  "at_4": "You should see this place"
  },
  "settle": {
   "yours": "Your {crab}. It likes it here.",

@@ -27,7 +27,7 @@ var words := "":  ## What it says, along the bottom.
 	set(to):
 		words = to
 		queue_redraw()
-var under := "":  ## Where and when, smaller.
+var under := "":  ## Where and when, or who and, on a line of its own, when. Smaller.
 	set(to):
 		under = to
 		queue_redraw()
@@ -86,11 +86,14 @@ func _write(ink: Color) -> void:
 	if friend_code != "":
 		draw_string(_small, Vector2(right, middle + 12.0), friend_code, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(ink, 0.8))
 	var room := right - mark - 7.0 - 12.0 - WINDOW.position.x
+	var lines := under.split("\n")
+	var up := 7.0 * (lines.size() - 1)
 	if words != "":
 		var big := _fitting(_bold, words, room, 21, 12)
-		draw_string(_bold, Vector2(WINDOW.position.x, middle - 1.0), words, HORIZONTAL_ALIGNMENT_LEFT, room, big, ink)
-	var small := _fitting(_small, under, room, 12, 8)
-	draw_string(_small, Vector2(WINDOW.position.x, middle + (16.0 if words != "" else 4.5)), under, HORIZONTAL_ALIGNMENT_LEFT, room, small, Color(ink, 0.8))
+		draw_string(_bold, Vector2(WINDOW.position.x, middle - 1.0 - up), words, HORIZONTAL_ALIGNMENT_LEFT, room, big, ink)
+	for i in lines.size():
+		var small := _fitting(_small, lines[i], room, 12, 8)
+		draw_string(_small, Vector2(WINDOW.position.x, middle + (16.0 if words != "" else 4.5) - up + 14.0 * i), lines[i], HORIZONTAL_ALIGNMENT_LEFT, room, small, Color(ink, 0.8))
 
 
 func _fitting(font: Font, text: String, room: float, most: int, least: int) -> int:
