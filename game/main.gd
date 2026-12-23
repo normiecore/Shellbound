@@ -44,6 +44,7 @@ var gauge := Gauge.new(self)
 var tides := Tideline.new(self)
 var together := Together.new(self)
 var cups := CupPlay.new(self)
+var sites := SitePlay.new(self)
 
 var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
 var ideas_on := true  ## Nipper's ideas and the line at the top.
@@ -97,7 +98,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill, crabs, stories, backup, postcards, gauge, tides, together, cups]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill, crabs, stories, backup, postcards, gauge, tides, together, cups, sites]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	_connect_page()

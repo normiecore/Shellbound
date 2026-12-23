@@ -10,6 +10,8 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		return {}  # Nothing is ever drawn there.
 	var jobs := {}
 	for id: String in content.objects:
+		if Sites.is_site(id):
+			continue
 		var size := content.size_of(id, 0)
 		jobs[id] = [[ObjectModels.get_mesh(id)], maxf(maxf(size.x, size.y) * 1.0, ObjectModels.height(id) * 1.1), ObjectModels.height(id)]
 	for id: String in content.plants:

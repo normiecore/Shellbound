@@ -37,7 +37,12 @@ static func seats(id: String) -> Array:
 	return [one]
 
 
+static var _sizes := {}  ## Of things that are only staked out, which are as large as whatever they will be.
+
+
 static func drawing(id: String) -> Callable:
+	if Sites.is_site(id):
+		return SiteModels.draw.bind(id, Vector2(_sizes.get(id, Vector2i(3, 3))))
 	if CupModels.has(id):
 		return Callable(CupModels, "_" + id)
 	return Callable(BuildModels if BuildModels.has(id) else (SharedModels if SharedModels.has(id.trim_suffix("_off")) else ObjectModels), "_" + id)

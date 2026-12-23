@@ -228,7 +228,7 @@ static func _dates(sim: Sim, kind: String) -> Dictionary:
 					out[p.id] = 0.0
 		"made":
 			for i: Dictionary in s.home.items:
-				if i.get("memory") != "here_before" and not out.has(i.id):
+				if i.get("memory") != "here_before" and not Sites.is_site(i.id) and not out.has(i.id):
 					out[i.id] = float(i.get("placed_utc", 0.0))
 		"terrace":
 			out = _only(s.home.terraces, out)

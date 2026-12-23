@@ -120,6 +120,9 @@ func fill() -> void:
 	for id: String in bag.keepsakes:
 		add_keepsake(id)
 	_add_made(false)
+	for id: String in content.objects:
+		if Sites.can_begin(game.sim, id):
+			_add("made", id, pictures.get(Sites.of(id)), "to begin", content.name_of(id))
 	if Friends.on() or Visits.on():
 		_page("friends", "Friends")
 	if game.sim.seen("made") or game.sim.seen("met_crab"):
@@ -139,7 +142,7 @@ func _add_made(ready: bool) -> void:
 		if content.objects[id].get("found", false) or not Patterns.knows(game.sim, id):  # Come upon, or not learnt yet.
 			continue
 		var short := _short_of(id)
-		if short.is_empty() != ready:
+		if short.is_empty() != ready or not ready and Sites.can_begin(game.sim, Sites.MARK + id):  # Large things can be begun with nothing.
 			continue
 		var missing := 0
 		for m: String in short:
@@ -318,5 +321,7 @@ func _tell(thing: Dictionary) -> void:
 		_:
 			if thing.get("short", "") != "":
 				game.hud.say("That needs %s." % thing.short, 3.0)
+			elif Sites.is_site(thing.id):
+				game.hud.say(game.words.sites.begin.format({"wants": list(game.content.objects[Sites.of(thing.id)].cost)}), 6.0)
 			else:
 				game.hud.say("%s Pull it up to take it out." % game.words.objects.get(thing.id, ""), 5.0)

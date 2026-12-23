@@ -17,6 +17,9 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		return true
 	if game.cooking.is_on(thing):
 		return game.cooking.hurry()
+	if Sites.is_site(thing.id):
+		game.sites.touch(thing)
+		return true
 	match thing.id:
 		"washing_line":
 			if not game.stories.hang(thing):

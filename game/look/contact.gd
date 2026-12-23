@@ -47,6 +47,8 @@ func add(at: Transform3D, half: Vector2, dark: float) -> void:
 func add_thing(at: Transform3D, id: String, stage: int) -> void:
 	if stage >= 0:
 		add(at, Vector2.ONE * (0.34 + 0.12 * stage), 0.72)
+	elif Sites.is_site(id):
+		return  # Only string and stakes, for most of its time.
 	elif id in POSTS:
 		for x: float in [-1.3, 1.3]:
 			add(at.translated_local(Vector3(x, 0, 0)), Vector2(0.32, 0.32), 0.75)

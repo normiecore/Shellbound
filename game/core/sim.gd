@@ -580,7 +580,7 @@ func can_make(id: String) -> bool:
 
 ## Turns materials into something in the bag, ready to place.
 func make(id: String) -> bool:
-	if not can_make(id):
+	if not can_make(id) and not Sites.can_begin(self, id):
 		return false
 	for material: String in content.objects[id].cost:
 		state.bag.materials[material] = int(state.bag.materials[material]) - int(content.objects[id].cost[material])
@@ -604,6 +604,8 @@ func unmake(id: String) -> void:
 
 func _source_of(id: String) -> String:
 	var cost: Dictionary = content.objects[id].cost
+	if cost.is_empty():
+		return state.crab.place
 	var main: String = cost.keys().reduce(func(a: String, b: String) -> String: return a if cost[a] >= cost[b] else b)
 	return state.bag.material_sources.get(main, state.crab.place)
 
@@ -639,13 +641,20 @@ func place_stored(id: String, tile: Vector2i, turn: int, now: float) -> Dictiona
 	state.home.items.append(item)
 	if id == "washing_line":
 		Wardrobe.line_placed(self, int(item.uid), now)
-	if not state.events.any(func(e: Dictionary) -> bool: return e.type == "made" and e.id == id):
-		_event("made", id, now)
-	if item.memory != "here_before":
-		mark_seen("made")
+	if not Sites.is_site(id):
+		was_made(id, now, item.memory != "here_before")
 	dirty = true
 	_check_terraces(now)
 	return item
+
+
+## Something stands in the garden that has been made. The first of each is written down.
+func was_made(id: String, now: float, by_hand := true) -> void:
+	if not state.events.any(func(e: Dictionary) -> bool: return e.type == "made" and e.id == id):
+		_event("made", id, now)
+	if by_hand:
+		mark_seen("made")
+	dirty = true
 
 
 func move_thing(thing: Dictionary, tile: Vector2i, turn: int) -> bool:
@@ -669,6 +678,9 @@ func move_thing(thing: Dictionary, tile: Vector2i, turn: int) -> bool:
 ## Back into the bag whole, remembering where it came from.
 func put_away(item: Dictionary) -> void:
 	if item.has("stage"):
+		return
+	if Sites.is_site(item.id):
+		Sites.give_back(self, item)
 		return
 	take_held(item)
 	Shelf.clear(self, item)
@@ -731,7 +743,7 @@ func take_held(table: Dictionary) -> Dictionary:
 func things_placed() -> int:
 	var count := float(state.home.plants.size())
 	for item: Dictionary in state.home.items:
-		if item.id == Friends.PARCEL:
+		if item.id == Friends.PARCEL or Sites.is_site(item.id):
 			continue
 		count += 1.0 / content.objects.get(item.id, {}).get("gives", 1)
 	return int(count + 0.01)

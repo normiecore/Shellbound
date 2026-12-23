@@ -263,6 +263,8 @@
   "steps": "They don't go anywhere yet.",
   "little_boat": "Too small to sail and just right to sit against.",
   "keepsake_shelf": "Room for four things you can't explain.",
+  "site_hut": "Stakes and string, so far.",
+  "site_cottage": "Stakes and string, so far. It'll be a big one.",
   "tea_dresser": "Every cup on it is about a day you were here for.",
   "tarp_shelter": "Somewhere to be when it rains, if it ever does.",
   "bench": "A good log with a view.",
@@ -293,6 +295,12 @@
   "ice": {
     "leans": "It leans on you. It is very warm, for a seal.",
     "too_cold": "It looks at your cold hands, then at you. It shuffles over to make room for next time."
+  },
+  "sites": {
+    "begin": "It wants {wants} in all. Pull it up to mark out where it will stand, and put things in as you find them.",
+    "wants": "Still to go in: {wants}.",
+    "more": "It's coming along. Still to go in: {wants}.",
+    "done": "That's the last of it. The {thing} is up."
   },
   "cups": {
     "title": "The tea dresser",

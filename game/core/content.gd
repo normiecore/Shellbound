@@ -30,6 +30,7 @@ func _init(path := "res://data/content.json", phase := "first") -> void:
 		for entry: Dictionary in data[group]:
 			if phase == "release" or entry.phase == "first":
 				into[entry.id] = entry
+	Sites.add_to(objects)
 	for entry: Dictionary in rules.terraces:
 		if phase == "release" or entry.phase == "first":
 			terraces[entry.id] = entry
