@@ -24,7 +24,7 @@ func _initialize() -> void:
 	check(not sim.state.has("looks") and main.person.looks == HeadModels.USUAL, "an old home shows the usual person")
 	main.satchel.open("sewing")
 	await wait(0.8)
-	await tap_at(main.hud.cloth.get_global_transform() * main.hud.cloth.middle_of_page(0))
+	await tap_at(main.hud.cloth.middle_of_page(0))
 	await wait(0.5)
 	check(page() != null and not main.hud.cloth.open, "the mirror by the sewing opens the page")
 	if page() == null:
