@@ -59,7 +59,7 @@ func build(thing: Dictionary) -> void:
 	for item: Dictionary in game.sim.state.home.items:
 		before += int(item.id == thing.id)
 	# The first of its kind is taken slowly enough to follow. By the fourth, hands know what they are doing.
-	var job := _open("build", thing, ObjectModels.pieces(thing.id), 0.8 if before <= 1 else (1.0 if before < 4 else 1.3))
+	var job := _open("build", thing, ObjectModels.pieces(game.home.drawn(thing)), 0.8 if before <= 1 else (1.0 if before < 4 else 1.3))
 	var size: Vector2 = Vector2(game.content.size_of(thing.id, 0)) * 0.5
 	var cost: Dictionary = game.content.objects[thing.id].cost
 	var stuff := []
@@ -280,7 +280,8 @@ func _begin(job: Dictionary, piece: Dictionary) -> void:
 	var high: Vector3 = piece.box.end
 	var middle := (low + high) * 0.5
 	job.pivot = {"rope": Vector3(low.x, middle.y, middle.z), "drape": Vector3(middle.x, high.y, high.z), "hang": middle, "light": middle}.get(piece.how, Vector3(middle.x, low.y, middle.z))
-	job.now = _hang(job.node, piece.mesh, job.pivot)
+	var dye := FurnitureModels.dye_of(game.sim.by_uid(job.uid))
+	job.now = _hang(job.node, piece.mesh if dye == "" else ObjectModels._dyed(piece.mesh, job.id, dye), job.pivot)
 	job.made.append(job.now)
 	# It comes out of the heap, which runs out as the last piece goes in.
 	job.from = Vector3(0, 0.2, 0)

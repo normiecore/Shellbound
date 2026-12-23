@@ -4,7 +4,11 @@ extends Node
 
 const HOLD := 0.26  ## Seconds a finger rests on a thing before it comes loose.
 const ABOVE := 74.0  ## How far above the finger a carried thing hangs, so the thumb never hides it.
-const WARM := 6.0  ## Seconds after a drop in which a tap turns the thing.
+const WARM := 8.0  ## Seconds after a drop in which a tap turns the thing, and its tokens stay (play/arrange.gd).
+const RUN := 1.0  ## Seconds more, without moving, after which a piece of fence brings the whole run.
+const STILL := 12.0  ## Points a finger may move in that time.
+const EDGE := 44.0  ## Points from a side of the screen within which the view slides that way while something is carried.
+const SLIDE := 430.0  ## How fast it slides at the very edge, in points a second.
 const MATTER := {"hut": "wood", "cottage": "stone", "perch_post": "wood", "small_pond": "stone", "burrow_box": "wood", "shell_chime": "wood", "arbour": "wood",
 	"low_wall": "stone", "steps": "stone", "little_boat": "wood", "keepsake_shelf": "wood", "tea_dresser": "wood", "tarp_shelter": "wood", "bench": "wood", "lantern": "stone", "washing_line": "wood", "water_bowl": "stone",
 	"flat_stone": "stone", "path": "stone", "fence": "wood", "pot": "stone", "rug": "cloth", "table": "wood", "hammock": "cloth",
@@ -25,7 +29,11 @@ var _press := -1
 var _press_for := 0.0
 var _warm := -1
 var _warm_for := 0.0
+var warmed := 0  ## How many times something has been set down or finished.
 var _patch := Node3D.new()  ## The dark patch where a carried thing will land.
+var _patches: Array[Node3D] = []  ## The same for whatever goes along with it.
+var _sliding := Vector2.ZERO
+var _other := {}  ## Another finger, while one is carrying: {index, at, for}.
 var _dust: Array[MeshInstance3D] = []
 var _dust_t := 9.0
 var _dust_at := Vector3.ZERO
@@ -149,15 +157,22 @@ func step(dt: float) -> void:
 		_carry(dt)
 	else:
 		_patch.visible = false
+		_show_patches([])
+		_sliding = Vector2.ZERO
 
 
 # --- Lifting ------------------------------------------------------------------------------------------------------
 
 
-## Something from the satchel is in the hand at once. `how` is seed, stored, made, or one of SMALL.
-func take_out(how: String, id: String) -> bool:
-	if how == "made" and not game.sim.make(id):
-		return false
+## Something from the satchel is in the hand at once. `how` is seed, stored, made, or one of SMALL. It can be `like`
+## another that stands there already: turned the same way, and in its colour if it is made new.
+func take_out(how: String, id: String, like := {}) -> bool:
+	if how == "made":
+		if not game.sim.make(id):
+			return false
+		if like.get("skin") != null:
+			for i in int(game.content.objects[id].get("gives", 1)):
+				game.sim.state.bag.stored_items[-1 - i].skin = like.skin
 	var node := Node3D.new()
 	game.home.add_child(node)
 	var fresh: bool = how in ["made", "stored"] and game.sim.is_fresh(id)
@@ -168,14 +183,14 @@ func take_out(how: String, id: String) -> bool:
 		"gift", "dye": mesh = PlantModels.gift(id)
 		"dish": mesh = FoodModels.bowl(id)
 		"keepsake": mesh = FoodModels.keepsake(id)
-		_: mesh = ObjectModels.whole(id, "" if how == "made" else FurnitureModels.dye_of(game.sim.next_stored(id)))
+		_: mesh = ObjectModels.whole(id, FurnitureModels.dye_of(game.sim.next_stored(id)))
 	var part: MeshInstance3D = game.look.put_mesh(mesh, node)
 	if fresh:  # Pale, like unfired clay, until it has been put together.
 		part.set_instance_shader_parameter("ghost", 1.0)
 	var inv: Transform3D = game.home.global_transform.affine_inverse()
 	var at := finger - Vector2(0, ABOVE)
 	node.position = inv * (game.view.project_ray_origin(at) + game.view.project_ray_normal(at) * game.view.focus_distance * 0.8)
-	lift({"id": id, "how": how, "plant": how in ["seed", "potted"], "turn": 0, "uid": -1, "fresh": fresh}, node)
+	lift({"id": id, "how": how, "plant": how in ["seed", "potted"], "turn": int(like.get("turn", 0)), "uid": -1, "fresh": fresh}, node)
 	return true
 
 
@@ -192,12 +207,17 @@ func lift(job: Dictionary, node: Node3D) -> void:
 	job.tile = null
 	job.fits = []
 	job.can_stow = job.how != "move" or not job.plant or not game.sim.is_first_visit()
+	job.moved = 0.0
+	job.held = 0.0
+	job.riders = []
+	_other = {}
+	if job.how == "move":
+		game.home.hold(job.uid, true)
+		if not job.plant:
+			_bring(job, [job.thing])
 	if job.how not in SMALL:
 		job.fits = _places_for(job)
 	game.space.begin(job)
-	if job.how == "move":
-		game.home.hold(job.uid, true)
-		job.riders = _plants_in(job)
 	game.hud.eager = job.can_stow
 	game.hud.hush()
 	if game.chores._errand != game.walker.errand:  # Whoever is at work keeps at it.
@@ -216,36 +236,75 @@ func lift(job: Dictionary, node: Node3D) -> void:
 		game.sim.mark_seen("lifted")
 
 
-## A pot takes its plant along, and a trough all of them. Each is {uid, node, at}, where `at` is its place in the pot.
-func _plants_in(job: Dictionary) -> Array:
-	var out := []
-	if not game.content.is_planter(job.id):
-		return out
-	var thing: Dictionary = job.thing
-	var rest: Transform3D = game.home.rest_of(thing)
-	for cell: Vector2i in game.sim.cells(thing.id, Sim.tile_of(thing), int(thing.turn)):
-		var plant: Dictionary = game.sim.plant_at(cell)
-		if plant.is_empty():
-			continue
-		game.home.hold(int(plant.uid), true)
-		out.append({"uid": int(plant.uid), "node": game.home.things[int(plant.uid)], "at": rest.affine_inverse() * game.home.rest_of(plant)})
-	return out
+## What comes along with a thing. `crew` is the thing itself and the rest of its run, which go together or not at all.
+## What stands on a rug or a path goes too if there is room for all of it, and otherwise stays. Pots keep their plants.
+## Each rider is {uid, node, at, loose, k}: `at` is its place seen from the thing in the hand, `loose` whether it may
+## stay behind, and `k` how far it has been lifted.
+func _bring(job: Dictionary, crew: Array) -> void:
+	var sim: Sim = game.sim
+	var before := {}
+	for rider: Dictionary in job.riders:
+		before[rider.uid] = rider.k
+	job.crew = crew
+	job.on = Groups.standing_on(sim, crew)
+	job.riders = []
+	var rest: Transform3D = game.home.rest_of(job.thing).affine_inverse()
+	for thing: Dictionary in crew + job.on:
+		var loose: bool = Groups._has(job.on, thing)
+		var all := [thing] if int(thing.uid) != job.uid else []
+		if game.content.is_planter(thing.id):
+			for cell: Vector2i in Groups.cells(sim, thing):
+				if not sim.plant_at(cell).is_empty():
+					all.append(sim.plant_at(cell))
+		for one: Dictionary in all:
+			var uid := int(one.uid)
+			game.chores.finish_now(uid)
+			game.home.hold(uid, true)
+			job.riders.append({"uid": uid, "node": game.home.things[uid], "at": rest * game.home.rest_of(one), "loose": loose,
+				"k": before.get(uid, 1.0 if int(thing.uid) == job.uid else 0.0)})
+	job.way = Groups.in_the_way(sim, crew)
+	job.way_all = Groups.in_the_way(sim, crew + job.on)
+
+
+## Where each of these goes when the thing in the hand is let go on a tile.
+func _moves_to(job: Dictionary, things: Array, tile: Vector2i) -> Array:
+	return things.map(func(t: Dictionary) -> Dictionary: return Groups.along(game.sim, job.thing, t, tile, job.turn))
+
+
+## The finger has stayed where it was, so the whole run is wanted.
+func _lift_run(job: Dictionary) -> void:
+	var run := Groups.run_of(game.sim, job.thing)
+	if run.size() < 2:
+		return
+	_bring(job, run)
+	job.fits = _places_for(job)
+	game.sound.effect("tap", 1.4, 1.0)
+	game.buzz(0.7)
 
 
 func _size_of(job: Dictionary) -> Vector2i:
 	return Vector2i.ONE if job.plant else game.content.size_of(job.id, job.turn)
 
 
-## Everywhere it could go. Worked out once, because nothing else moves while it is carried.
+## Everywhere it could go. Worked out once for each way it is turned, because nothing else moves while it is carried.
+## Afterwards job.whole has the tiles where there is room for what stands on it, too.
 func _places_for(job: Dictionary) -> Array:
 	var out := []
+	var crew: Array = job.get("crew", [])
+	job.whole = {}
 	for level: String in game.sim.state.home.terraces:
 		var r: Rect2i = Content.TERRACE_RECTS.get(level, Rect2i())
 		for x in range(r.position.x, r.end.x):
 			for y in range(r.position.y, r.end.y):
 				var t := Vector2i(x, y)
-				if game.sim.can_plant(t, job.uid) if job.plant else game.sim.can_place(job.id, t, job.turn, job.uid):
-					out.append(t)
+				if crew.size() > 1:
+					if not Groups.fits(game.sim, job.way, _moves_to(job, crew, t)):
+						continue
+				elif not (game.sim.can_plant(t, job.uid) if job.plant else game.sim.can_place(job.id, t, job.turn, job.uid)):
+					continue
+				out.append(t)
+				if not job.get("on", []).is_empty() and Groups.fits(game.sim, job.way_all, _moves_to(job, crew + job.on, t)):
+					job.whole[t] = true
 	return out
 
 
@@ -262,9 +321,15 @@ func _carry(dt: float) -> void:
 	if job.how in SMALL:
 		_carry_gift(dt)
 		return
+	_slide_view(dt)
+	job.held += dt
+	if job.held > RUN and not job.has("asked"):
+		job.asked = true
+		if job.how == "move" and not job.plant and job.moved < STILL and Groups.joins(game.content, job.id):
+			_lift_run(job)
 	var hang := _point_over_ground(finger - Vector2(0, ABOVE))
+	job.moved = maxf(job.moved, finger.distance_to(job.from))
 	if job.how == "move":  # It starts where it stood, and comes to the finger as the finger moves.
-		job.moved = maxf(job.get("moved", 0.0), finger.distance_to(job.from))
 		hang += job.off * (1.0 - smoothstep(10.0, 90.0, job.moved))
 	var half := Vector2(_size_of(job) - Vector2i.ONE) * 0.5
 	var best: Variant = null
@@ -288,8 +353,12 @@ func _carry(dt: float) -> void:
 	node.rotation = Vector3(job.swing.x, yaw, job.swing.z)
 	if job.up > 0.9:
 		node.scale = node.scale.lerp(Vector3.ONE * (0.55 if job.stow else 1.0), 1.0 - exp(-dt * 12.0))
-	for rider: Dictionary in job.get("riders", []):
-		rider.node.transform = node.transform * rider.at
+	var all_go: bool = best != null and job.whole.has(best) and not job.stow
+	for rider: Dictionary in job.riders:
+		rider.k = lerpf(rider.k, float(all_go or not rider.loose), 1.0 - exp(-dt * 11.0))
+		var to: Transform3D = node.transform * rider.at
+		rider.node.transform = to if rider.k > 0.99 else game.home.rest_of(game.sim.by_uid(rider.uid)).interpolate_with(to, rider.k)
+	_show_patches(_moves_to(job, job.crew.slice(1), best) if _shows_run(job) else [])
 	_patch.visible = best != null and not job.stow
 	if _patch.visible:
 		var size := _size_of(job)
@@ -298,6 +367,72 @@ func _carry(dt: float) -> void:
 		job.shown = true
 		_patch.global_rotation = Vector3(0, game.crab.yaw(), 0)
 		_patch.scale = Vector3(size.x, 1, size.y)
+
+
+func _shows_run(job: Dictionary) -> bool:
+	return job.tile != null and not job.stow and job.get("crew", []).size() > 1
+
+
+func _show_patches(moves: Array) -> void:
+	while _patches.size() < moves.size():
+		_patches.append(Node3D.new())
+		Contact.under(_patches[-1], Vector2(0.62, 0.62), 0.9)
+		game.add_child(_patches[-1])
+	for i in _patches.size():
+		var on := i < moves.size()
+		if on:
+			var m: Dictionary = moves[i]
+			var size: Vector2i = game.content.size_of(m.thing.id, m.turn)
+			var to: Vector3 = game.home.to_global(game.home.thing_middle(m.thing.id, m.tile, m.turn, false) + Vector3(0, 0.02, 0))
+			_patches[i].global_position = _patches[i].global_position.lerp(to, 0.35) if _patches[i].visible else to
+			_patches[i].global_rotation = Vector3(0, game.crab.yaw(), 0)
+			_patches[i].scale = Vector3(size.x, 1, size.y)
+		_patches[i].visible = on
+
+
+## A finger held near a side of the screen slides the view that way, faster the nearer it is, so that something can be
+## carried to another terrace. The top is higher up for a finger, because the thing hangs above it.
+func _slide_view(dt: float) -> void:
+	var size: Vector2 = game.view.get_viewport().get_visible_rect().size
+	var way := Vector2.ZERO
+	if game.mode == game.Mode.HOME and carrying.moved > 20.0 and not game.hud.satchel_has(finger) and game.view.can_move():
+		var top := ABOVE + 60.0
+		way.x = clampf((finger.x - size.x + EDGE) / EDGE, 0.0, 1.0) - clampf((EDGE - finger.x) / EDGE, 0.0, 1.0)
+		way.y = clampf((finger.y - size.y + EDGE) / EDGE, 0.0, 1.0) - clampf((top - finger.y) / (top - 40.0), 0.0, 1.0)
+	if way == Vector2.ZERO:
+		if _sliding != Vector2.ZERO:  # At once, with nothing left to ease out.
+			game.view.slide = game.view._slide
+		_sliding = Vector2.ZERO
+		return
+	_sliding = _sliding.lerp(way * SLIDE, 1.0 - exp(-dt * 6.0))
+	game.view.drag(-_sliding * dt)
+
+
+## A second finger while the first is carrying: a tap turns what is in the hand.
+func other_finger(event: InputEvent) -> void:
+	if not event is InputEventScreenTouch:
+		return
+	if event.pressed:
+		_other = {"index": event.index, "at": event.position, "since": carrying.get("held", 0.0)}
+		return
+	var tap: bool = _other.get("index") == event.index and event.position.distance_to(_other.at) < 24.0 and carrying.get("held", 0.0) - _other.since < 0.5
+	_other = {}
+	if tap:
+		turn_in_hand()
+
+
+func turn_in_hand() -> void:
+	var job := carrying
+	if job.is_empty() or job.how in SMALL or job.how == "crab" or job.plant:
+		return
+	for i in 4:  # Past any way round for which there is no room at all.
+		job.turn = (int(job.turn) + 1) % 4
+		job.fits = _places_for(job)
+		if not job.fits.is_empty():
+			break
+	job.asked = true
+	game.sound.effect("tap", 1.1, 0.8)
+	game.buzz(0.3)
 
 
 func _swing(job: Dictionary, rest: Vector3, dt: float) -> void:
@@ -341,7 +476,7 @@ func _carry_gift(dt: float) -> void:
 	node.position = job.at
 	node.rotation = Vector3(job.swing.x, node.rotation.y + dt * 0.4, job.swing.z)
 	job.stow = game.hud.satchel_has(finger)
-	job.face = job.how in ["gift", "dish"] and (near_face(at) or near_face(finger) or _on_crab(finger))
+	job.face = job.how in ["gift", "dish"] and (near_face(at) or thing_at(at).is_empty() and (near_face(finger) or _on_crab(finger) and thing_at(finger).is_empty()))
 	var near_to: float = clampf(far / 14.0, 0.5, 1.0)  # Close to, it needs no help to be seen.
 	node.scale = node.scale.lerp(Vector3.ONE * (0.8 if job.stow else (2.2 if job.face else 1.8)) * near_to, 1.0 - exp(-dt * 12.0))
 	if job.how in ["gift", "dish"]:
@@ -363,7 +498,7 @@ func _look_away(dt: float) -> void:
 	_faced_from = INF
 
 
-## Anywhere on the crab will do for a present. Only the garden on its back is something else.
+## Anywhere on the crab will do for a present. Only the garden on its back is something else, and what stands in it.
 func _on_crab(at: Vector2) -> bool:
 	if game.mode != game.Mode.HOME:
 		return false
@@ -399,7 +534,7 @@ func let_go() -> void:
 	match job.how:
 		"potted": thing = MakeSpace.set_down(sim, job.id, job.tile, now)
 		"seed": thing = sim.plant_seed(job.id, job.tile, now)
-		"move": thing = job.thing if sim.move_thing(job.thing, job.tile, job.turn) else {}
+		"move": thing = job.thing if _move(job) else {}
 		_: thing = sim.place_stored(job.id, job.tile, job.turn, now)
 	if thing.is_empty():
 		_put_back(job)
@@ -407,16 +542,44 @@ func let_go() -> void:
 	_release(job)
 	var node: Node3D = job.node
 	var from := node.transform
+	for rider: Dictionary in job.riders:
+		rider.from = rider.node.position
 	if job.how != "move":
 		node.queue_free()
 	game.home.refresh()
 	var fresh: bool = job.get("fresh", false)
 	game.space.shuffle(shuffled)
-	_drop(thing, from, job.get("riders", []), fresh, job.how == "seed")
+	_drop(thing, from, job.riders, fresh, job.how == "seed")
 	_make_room()
-	if not job.plant and not fresh and not sim.seen("turned_one") and game.mode == game.Mode.HOME:  # Nothing turns in the first scene.
-		sim.mark_seen("turned_one")
-		game.hud.say(game.words.hints.turn_it, 3.5)
+	if not job.plant and not fresh and game.mode == game.Mode.HOME:  # Nothing turns in the first scene.
+		_say_turn()
+	if job.how in ["made", "stored"]:
+		game.arrange.set_down(thing)
+
+
+## With everything that goes along. Where it all was is kept for a while, so that it can be put back.
+func _move(job: Dictionary) -> bool:
+	var sim: Sim = game.sim
+	var things: Array = [job.thing] if job.plant else job.crew + (job.on if job.whole.has(job.tile) else [])
+	var before := things.map(func(t: Dictionary) -> Dictionary: return {"uid": int(t.uid), "tile": Sim.tile_of(t), "turn": int(t.get("turn", 0))})
+	if things.size() == 1:
+		if not sim.move_thing(job.thing, job.tile, job.turn):
+			return false
+	else:
+		var moves := _moves_to(job, things, job.tile)
+		if not Groups.fits(sim, Groups.in_the_way(sim, things), moves):
+			return false
+		Groups.move(sim, moves)
+	game.arrange.moved(before)
+	return true
+
+
+## The first time, unless the tokens are about to say it.
+func _say_turn() -> void:
+	if not game.sim.seen("turned_one"):
+		game.sim.mark_seen("turned_one")
+		if not game.arrange.ready():
+			game.hud.say(game.words.hints.turn_it, 3.5)
 
 
 ## Whoever stands where a thing has just come to be steps off it.
@@ -443,6 +606,7 @@ func _drop(thing: Dictionary, from: Transform3D, riders: Array, fresh := false, 
 	node.rotation.z = lean.z
 	_warm = uid
 	_warm_for = WARM
+	warmed += 1
 	var t: Tween = game.home.move(uid)
 	game.home.falling[uid] = true
 	node.scale = Vector3.ONE
@@ -450,15 +614,15 @@ func _drop(thing: Dictionary, from: Transform3D, riders: Array, fresh := false, 
 	t.parallel().tween_property(node, "rotation:x", 0.0, 0.13)
 	t.parallel().tween_property(node, "rotation:z", 0.0, 0.13)
 	for rider: Dictionary in riders:
-		var plant: Node3D = game.home.things[rider.uid]
-		var at: Vector3 = game.home.rest_of(game.sim.by_uid(rider.uid)).origin
-		plant.position = from * rider.at.origin
-		game.home.move(rider.uid).tween_property(plant, "position", at, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		var part: Node3D = game.home.things[rider.uid]
+		var at: Transform3D = game.home.rest_of(game.sim.by_uid(rider.uid))
+		part.transform = Transform3D(at.basis, rider.from)
+		game.home.move(rider.uid).tween_property(part, "position", at.origin, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	if fresh:
 		for part in node.get_children():
 			if part is MeshInstance3D:
 				part.set_instance_shader_parameter("ghost", 1.0)
-	t.tween_callback(_landed.bind(thing, to, heavy))
+	t.tween_callback(_landed.bind(thing, to, heavy, riders))
 	# On the next frame, because what comes next moves the thing itself.
 	if fresh or sown:
 		t.tween_callback(func() -> void: _hand_over.call_deferred(uid, fresh))
@@ -467,8 +631,12 @@ func _drop(thing: Dictionary, from: Transform3D, riders: Array, fresh := false, 
 	t.tween_property(node, "scale", Vector3.ONE, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
 
-func _landed(thing: Dictionary, to: Vector3, heavy: float) -> void:
+func _landed(thing: Dictionary, to: Vector3, heavy: float, riders := []) -> void:
 	game.home.falling.erase(int(thing.uid))
+	for rider: Dictionary in riders:  # Before they are shaken, which would stop them short.
+		var with: Dictionary = game.sim.by_uid(rider.uid)
+		if not with.is_empty() and game.home.things.has(rider.uid) and not (busy() and rider.uid in [int(carrying.uid)] + carrying.get("riders", []).map(func(r: Dictionary) -> int: return r.uid)):
+			game.home.things[rider.uid].transform = game.home.rest_of(with)
 	thud(thing.id, 1.0)
 	puff(game.home.to_global(to), 0.7 + 0.5 * heavy)
 	game.knock(heavy)
@@ -495,22 +663,24 @@ func _hand_over(uid: int, build_it: bool) -> void:
 func keep_warm(uid: int) -> void:
 	_warm = uid
 	_warm_for = WARM
-	if not game.sim.seen("turned_one"):
-		game.sim.mark_seen("turned_one")
-		game.hud.say(game.words.hints.turn_it, 3.5)
+	warmed += 1
+	_say_turn()
 
 
 ## Into the satchel, or back to where it was if it does not belong there.
 func _put_back(job: Dictionary) -> void:
 	_release(job)
 	var node: Node3D = job.node
+	for rider: Dictionary in job.riders:
+		rider.node.transform = game.home.rest_of(game.sim.by_uid(rider.uid))
 	if job.how == "move" and job.stow and job.id == Friends.PARCEL:
 		game.together.unwrap(job.thing)  # A parcel put in the satchel is opened on the way.
 	elif job.how == "move" and job.stow and job.plant:
 		MakeSpace.lift_out(game.sim, job.thing, game.clock.now())
 	elif job.how == "move" and job.stow:
-		game.furniture.put_away(job.thing)
-		game.sim.put_away(job.thing)
+		for thing: Dictionary in job.crew:
+			game.furniture.put_away(thing)
+			game.sim.put_away(thing)
 	elif job.how == "made":
 		game.sim.unmake(job.id)
 	if job.how != "move":
@@ -565,7 +735,7 @@ func _let_go_gift(job: Dictionary) -> void:
 ## Food over a mouth is eaten, a flower from the basket dyes what it lands on, and a table holds one of anything.
 func _use_small(job: Dictionary, at: Vector2) -> bool:
 	if job.how == "dye":
-		return game.dressing.drop_dye(job.id, at)
+		return game.dressing.drop_dye(job.id, at) or game.arrange.dye_at(job.id, [at, finger])
 	if job.how == "gift" and game.crabs.fed(job.id, at, finger):
 		return true
 	if game.mode != game.Mode.HOME:
@@ -577,6 +747,8 @@ func _use_small(job: Dictionary, at: Vector2) -> bool:
 		var under := thing_at(where)
 		if not under.is_empty() and not under.has("stage") and game.furniture.given(under, job.how, job.id):
 			return true
+	if job.how == "gift" and game.arrange.dye_at(job.id, [at, finger]):
+		return true
 	if job.how == "dish" and game.screen_gap(game.person.global_transform * Vector3(0, 1.0, 0), at) < 60.0:
 		game.cooking.eat(job.id)
 		return true
@@ -585,6 +757,7 @@ func _use_small(job: Dictionary, at: Vector2) -> bool:
 
 ## Something else has happened, such as coming back after hours away. Whatever is in the hand goes back.
 func cancel() -> void:
+	game.arrange.clear()
 	game.chores.finish_all()
 	unpress()
 	lay_down()
@@ -614,6 +787,15 @@ func is_warm(thing: Dictionary) -> bool:
 	return _warm_for > 0.0 and not thing.is_empty() and int(thing.uid) == _warm and not thing.has("stage")
 
 
+## It is still being thought about.
+func stay_warm() -> void:
+	_warm_for = WARM
+
+
+func warm_thing() -> Dictionary:
+	return game.sim.by_uid(_warm) if _warm_for > 0.0 else {}
+
+
 func turn(thing: Dictionary) -> void:
 	var uid := int(thing.uid)
 	for i in 3:
@@ -621,9 +803,13 @@ func turn(thing: Dictionary) -> void:
 		if game.sim.can_place(thing.id, Sim.tile_of(thing), to_turn, uid):
 			var node: Node3D = game.home.things[uid]
 			var was := node.rotation.y
+			var grows: Array = game.sim.cells(thing.id, Sim.tile_of(thing), int(thing.turn)).map(game.sim.plant_at).filter(func(p: Dictionary) -> bool: return not p.is_empty()) if game.content.is_planter(thing.id) else []
+			var stood := grows.map(func(p: Dictionary) -> Vector3: return game.home.things[int(p.uid)].position - node.position)
 			game.sim.move_thing(thing, Sim.tile_of(thing), to_turn)
 			game.home.refresh()
 			var to := node.rotation.y
+			for j in grows.size():
+				_swing_round(game.home.things[int(grows[j].uid)], int(grows[j].uid), stood[j], node.position, wrapf(to - was, -PI, PI))
 			node.rotation.y = was
 			game.home.move(uid).tween_property(node, "rotation:y", was + wrapf(to - was, -PI, PI), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			node.scale = Vector3.ONE
@@ -632,6 +818,12 @@ func turn(thing: Dictionary) -> void:
 			_make_room()
 			return
 	game.home.pop(uid, 0.05)
+
+
+## What grows in a planter goes round with it.
+func _swing_round(plant: Node3D, uid: int, off: Vector3, middle: Vector3, by: float) -> void:
+	plant.position = middle + off
+	game.home.move(uid).tween_method(func(k: float) -> void: plant.position = middle + off.rotated(Vector3.UP, by * k), 0.0, 1.0, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 # --- Sound and earth ----------------------------------------------------------------------------------------------

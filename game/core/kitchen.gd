@@ -20,7 +20,7 @@ static func ensure(sim: Sim) -> void:
 
 static func dishes() -> Dictionary:
 	if _dishes.is_empty():
-		for d: Dictionary in _data.dishes:
+		for d: Dictionary in _data.dishes + _data.baked:
 			_dishes[d.id] = d
 	return _dishes
 
@@ -38,28 +38,29 @@ static func larder(sim: Sim) -> Array:
 	return sim.state.bag.gifts.keys().filter(func(id: String) -> bool: return int(sim.state.bag.gifts[id]) > 0 and is_edible(sim.content, id))
 
 
-static func dish_from(what: Array) -> String:
+## What an `oven` makes of some things is not what a pot does.
+static func dish_from(what: Array, oven := false) -> String:
 	var kinds := {}
 	for id: String in what:
 		kinds[id] = true
 	var in_pot := kinds.keys()
 	in_pot.sort()
 	for id: String in dishes():
-		if dishes()[id].from == in_pot:
+		if dishes()[id].from == in_pot and dishes()[id].get("oven", false) == oven:
 			return id
-	return "pot_luck"
+	return dish_from(what) if oven else "pot_luck"
 
 
 ## Something they hold the makings of and have never made: one thing first, then two, then the threes that have a name.
 ## What they hold most of goes in first. An empty list when there is nothing new to try.
-static func untried(sim: Sim) -> Array:
+static func untried(sim: Sim, oven := false) -> Array:
 	var have := larder(sim)
 	var known: Dictionary = sim.state.kitchen.recipes_utc
 	var best := []
 	var score := 0
 	for id: String in dishes():
 		var from: Array = dishes()[id].from
-		if from.is_empty() or known.has(id) or not from.all(func(f: String) -> bool: return f in have):
+		if from.is_empty() or known.has(id) or dishes()[id].get("oven", false) and not oven or dish_from(from, oven) != id or not from.all(func(f: String) -> bool: return f in have):
 			continue
 		var plenty := 0
 		for f: String in from:
@@ -72,7 +73,7 @@ static func untried(sim: Sim) -> Array:
 
 
 ## Cooks one to three things. Returns the dish, or "" if they are not all there.
-static func cook(sim: Sim, what: Array, now: float) -> String:
+static func cook(sim: Sim, what: Array, now: float, oven := false) -> String:
 	if what.is_empty() or what.size() > MOST:
 		return ""
 	for id: String in what:
@@ -81,7 +82,7 @@ static func cook(sim: Sim, what: Array, now: float) -> String:
 	for id: String in what:
 		sim.give_away(id)
 	var k: Dictionary = sim.state.kitchen
-	var dish := dish_from(what)
+	var dish := dish_from(what, oven)
 	k.dishes[dish] = int(k.dishes.get(dish, 0)) + what.size() + Wardrobe.more_bowls(sim)
 	if not k.recipes_utc.has(dish):
 		k.recipes_utc[dish] = now
