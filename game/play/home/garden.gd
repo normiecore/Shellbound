@@ -90,6 +90,12 @@ func _fly_home(mesh: Mesh, from: Vector3, big := 1.0) -> void:
 	game.sound.play("pick")
 
 
+## A sound of its own where the game has it, and otherwise one that is near enough.
+func _sound(wanted: String, instead: String, pitch := 1.0) -> void:
+	var there: bool = game.sound.has_method("has") and game.sound.has(wanted)
+	game.sound.effect(wanted if there else instead, pitch, 0.8)
+
+
 # --- Planters -----------------------------------------------------------------------------------------------------------
 
 
@@ -122,7 +128,10 @@ func _lid(frame: Dictionary) -> void:
 		t.tween_property(lid, "rotation:x", to, 0.32).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	else:
 		t.tween_property(lid, "rotation:x", to, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	game.sound.effect("knock" if up else "rope", 1.25 if up else 0.9, 0.7)
+	if up:
+		game.sound.effect("knock", 1.25, 0.7)
+	else:
+		_sound("creak", "rope", 0.95)
 
 
 # --- Water --------------------------------------------------------------------------------------------------------------
@@ -137,7 +146,7 @@ func _dip(barrel: Dictionary) -> void:
 	var person: PersonModel = game.person
 	var middle: Vector3 = node_of(barrel).position
 	person.action = "splash"
-	game.sound.play("water")
+	_sound("splash", "water")
 	game.drip(node_of(barrel).global_position + Vector3(0, 0.95, 0))
 	await get_tree().create_timer(0.35).timeout
 	if dry.is_empty():
@@ -174,7 +183,7 @@ func _dip(barrel: Dictionary) -> void:
 
 func _bath(bath: Dictionary) -> void:
 	gesture("splash", 0.9)
-	game.sound.play("water")
+	_sound("splash", "water")
 	game.drip(node_of(bath).global_position + Vector3(0, 0.8, 0))
 	game.home.pop(int(bath.uid), 0.06, false)
 	if game.light_now() == "night":

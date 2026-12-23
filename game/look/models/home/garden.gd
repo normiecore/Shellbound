@@ -5,7 +5,7 @@ const HEIGHT := {"trough": 0.55, "barrow": 0.62, "rain_barrel": 0.95, "bird_bath
 	"flower_stand": 0.96, "stone_planter": 0.50, "glasshouse_frame": 0.68}
 const UNDER := {"trough": [1.55, 0.58, 0.78], "barrow": [1.10, 0.50, 0.70], "rain_barrel": [0.52, 0.50, 0.82], "bird_bath": [0.40, 0.40, 0.80],
 	"trellis": [0.56, 0.30, 0.70], "scarecrow": [0.34, 0.32, 0.72], "beehive": [0.46, 0.44, 0.74], "flower_stand": [0.56, 0.52, 0.76],
-	"stone_planter": [1.22, 1.22, 0.78], "glasshouse_frame": [1.10, 0.56, 0.80]}
+	"stone_planter": [1.06, 1.06, 0.78], "glasshouse_frame": [1.10, 0.56, 0.80]}
 const MATTER := {"trough": "wood", "barrow": "wood", "rain_barrel": "wood", "bird_bath": "stone", "trellis": "wood", "scarecrow": "cloth", "beehive": "wood",
 	"flower_stand": "wood", "stone_planter": "stone", "glasshouse_frame": "wood"}
 const SOIL := {"trough": 0.38, "barrow": 0.46, "stone_planter": 0.36, "glasshouse_frame": 0.24}
@@ -13,7 +13,7 @@ const SOIL := {"trough": 0.38, "barrow": 0.46, "stone_planter": 0.36, "glasshous
 const TOUCH := {
 	"trough": [Vector3(-1.0, 0.18, 0.46), Vector3(0, 0.18, 0.46), Vector3(1.0, 0.18, 0.46), Vector3(-1.0, 0.18, -0.46), Vector3(0, 0.18, -0.46), Vector3(1.0, 0.18, -0.46)],
 	"barrow": [Vector3(-0.5, 0.26, 0.42), Vector3(0.5, 0.26, 0.42), Vector3(-0.5, 0.26, -0.42), Vector3(0.5, 0.26, -0.42)],
-	"stone_planter": [Vector3(0, 0.2, 1.05), Vector3(0, 0.2, -1.05), Vector3(1.05, 0.2, 0), Vector3(-1.05, 0.2, 0), Vector3(0.74, 0.2, 0.74), Vector3(-0.74, 0.2, 0.74)],
+	"stone_planter": [Vector3(0, 0.2, 0.93), Vector3(0, 0.2, -0.93), Vector3(0.93, 0.2, 0), Vector3(-0.93, 0.2, 0), Vector3(0.66, 0.2, 0.66), Vector3(-0.66, 0.2, 0.66)],
 	"glasshouse_frame": [Vector3(-0.5, 0.18, 0.44), Vector3(0.5, 0.18, 0.44), Vector3(0, 0.5, 0), Vector3(-0.5, 0.35, -0.44), Vector3(0.5, 0.35, -0.44)],
 	"scarecrow": [Vector3(0, 1.40, 0), Vector3(0, 0.85, 0)],
 	"trellis": [Vector3(0, 0.45, 0), Vector3(0, 1.05, 0)],
@@ -23,7 +23,7 @@ const PAINT := {"barrow": Color("5f9aa3"), "bird_bath": Color("4f96a0"), "flower
 	"glasshouse_frame": Color("7fa88a"), "rain_barrel": Color("6fa0a8"), "scarecrow": Color("d9694a")}
 const MOVES := {"glasshouse_frame": {"lid": Vector3(0, 0.62, -0.43)}}
 
-const WATER := {"bird_bath": 0.75, "rain_barrel": 0.84}  ## How high a frog sits in it. See Home.
+const WATER := {"bird_bath": 0.75}  ## How high a frog sits in it. See Home.
 
 const SOIL_COLOR := Color("5b3d2d")
 const MOSS := Color("6f9a55")
@@ -35,7 +35,7 @@ const ROOM := 0.46  ## The tallest plant the lid can be shut over.
 
 ## Where the five jars of the stand are, where a bunch comes out of each.
 const JARS := [Vector3(-0.27, 0.36, 0.31), Vector3(0.27, 0.36, 0.31), Vector3(0, 0.60, 0.03), Vector3(-0.25, 0.86, -0.25), Vector3(0.25, 0.86, -0.25)]
-const ARMS := [Vector3(-0.56, 1.125, 0.0), Vector3(0.56, 1.125, 0.0)]  ## Where birds sit on the scarecrow.
+const ARMS := [Vector3(-0.41, 1.125, 0.0), Vector3(0.41, 1.125, 0.0)]  ## Where birds sit on the scarecrow.
 const WATER_AT := 0.765  ## How high the water in the bath is.
 const RAISED := 0.14  ## How much higher than a person the scarecrow stands.
 const DOOR := Vector3(0, 0.56, 0.30)  ## Where bees go in.
@@ -129,9 +129,9 @@ static func _trough(m: MeshKit) -> void:
 				var i := roundi(v * 8)
 				return bark if i in [4, 5] else ([pale, pale.darkened(0.16), pale, pale.darkened(0.10)][i] if i < 4 else pale.darkened(0.06)), true)
 	m.part(4, "hang")  # A side branch that never noticed.
-	m.tube([Vector3(1.02, 0.30, 0.43), Vector3(1.10, 0.37, 0.52), Vector3(1.13, 0.47, 0.55)], [0.055, 0.04, 0.03], bark, 7, 5)
+	m.tube([Vector3(1.00, 0.40, 0.38), Vector3(1.09, 0.49, 0.42), Vector3(1.12, 0.58, 0.42)], [0.055, 0.04, 0.03], bark, 7, 5)
 	for a: float in [0.2, 1.8, 3.4]:
-		m.blade(Vector3(1.13, 0.47, 0.55), Vector3(cos(a) * 0.09, 0.09, sin(a) * 0.05), 0.045, MOSS, Color("b5d47a"), 0.2, 0.01)
+		m.blade(Vector3(1.12, 0.58, 0.42), Vector3(cos(a) * 0.09, 0.09, sin(a) * 0.04), 0.045, MOSS, Color("b5d47a"), 0.2, 0.01)
 	for p: Vector3 in [Vector3(-0.62, 0.13, 0.42), Vector3(-0.44, 0.10, 0.385), Vector3(-0.54, 0.22, 0.455)]:
 		m.ball(p, Vector3(0.085, 0.045, 0.035), m.vary(MOSS, 0.04), 8, 5)
 
@@ -142,40 +142,40 @@ static func _barrow(m: MeshKit) -> void:
 	var worn := HomeKit.WOOD
 	m.part(1, "set")  # The wheel, leaning in under the front.
 	for z: float in [-0.045, 0.045]:
-		m.surf(20, 1, func(u: float, v: float) -> Vector3: return Vector3(-0.86 + cos(u * TAU) * 0.215 * v, 0.225 + sin(u * TAU) * 0.215 * v, z * (1.4 - 0.4 * v)), func(_u: float, v: float, _p: Vector3) -> Color: return HomeKit.DARK_STONE if v < 0.5 else HomeKit.STONE, false, true)
+		m.surf(20, 1, func(u: float, v: float) -> Vector3: return Vector3(-0.765 + cos(u * TAU) * 0.19 * v, 0.225 + sin(u * TAU) * 0.19 * v, z * (1.4 - 0.4 * v)), func(_u: float, v: float, _p: Vector3) -> Color: return HomeKit.DARK_STONE if v < 0.5 else HomeKit.STONE, false, true)
 	m.surf(20, 6, func(u: float, v: float) -> Vector3:
-		var r := 0.215 + 0.035 * cos(v * TAU)
-		return Vector3(-0.86 + cos(u * TAU) * r, 0.25 + sin(u * TAU) * r, 0.062 * sin(v * TAU)), HomeKit.STONE, true)
-	m.ball(Vector3(-0.86, 0.25, 0), Vector3(0.06, 0.06, 0.10), HomeKit.IRON, 9, 6)
+		var r := 0.19 + 0.035 * cos(v * TAU)
+		return Vector3(-0.765 + cos(u * TAU) * r, 0.225 + sin(u * TAU) * r, 0.062 * sin(v * TAU)), HomeKit.STONE, true)
+	m.ball(Vector3(-0.765, 0.225, 0), Vector3(0.06, 0.06, 0.10), HomeKit.IRON, 9, 6)
 	for z: float in [-1.0, 1.0]:  # A long handle each side, from the wheel to the hands.
 		m.part(2, "lay")
-		m.tube([Vector3(-0.92, 0.25, z * 0.12), Vector3(-0.30, 0.25, z * 0.27), Vector3(0.55, 0.36, z * 0.33), Vector3(1.10, 0.52, z * 0.34)], [0.034, 0.040, 0.038, 0.034], worn, 7, 10)
-		m.tube([Vector3(0.98, 0.485, z * 0.34), Vector3(1.13, 0.53, z * 0.34)], [0.046, 0.046], HomeKit.ROPE, 7, 1)
+		m.tube([Vector3(-0.81, 0.225, z * 0.12), Vector3(-0.27, 0.25, z * 0.27), Vector3(0.52, 0.36, z * 0.33), Vector3(0.96, 0.54, z * 0.34)], [0.034, 0.040, 0.038, 0.034], worn, 7, 10)
+		m.tube([Vector3(0.84, 0.49, z * 0.34), Vector3(0.985, 0.55, z * 0.34)], [0.046, 0.046], HomeKit.ROPE, 7, 1)
 		m.part(3, "post")
 		m.stick(Vector3(0.62, 0.36, z * 0.31), Vector3(0.68, 0.0, z * 0.35), 0.040, worn, 7)
 	m.part(4, "set")
-	_tub(m, Vector3(0.0, 0, 0), [[0.27, 0.0, 0.0, paint.darkened(0.2)], [0.27, 0.62, 0.24, paint.darkened(0.2)], [0.30, 0.68, 0.28, paint], [0.42, 0.82, 0.37, paint], [0.535, 0.935, 0.445, paint],
-		[0.545, 0.95, 0.455, Color("e9dcbc")], [0.575, 0.94, 0.45, Color("e9dcbc")], [0.575, 0.90, 0.41, Color("e9dcbc")], [0.47, 0.85, 0.375, SOIL_COLOR], [0.48, 0.0, 0.0, SOIL_COLOR]], 5.0, 32)
+	_tub(m, Vector3(0.05, 0, 0), [[0.27, 0.0, 0.0, paint.darkened(0.2)], [0.27, 0.55, 0.24, paint.darkened(0.2)], [0.30, 0.61, 0.28, paint], [0.42, 0.74, 0.37, paint], [0.535, 0.835, 0.445, paint],
+		[0.545, 0.85, 0.455, Color("e9dcbc")], [0.575, 0.84, 0.45, Color("e9dcbc")], [0.575, 0.80, 0.41, Color("e9dcbc")], [0.47, 0.76, 0.375, SOIL_COLOR], [0.48, 0.0, 0.0, SOIL_COLOR]], 5.0, 32)
 	m.part(5, "hang")
 	for p: Vector3 in [Vector3(-0.42, 0.40, 0.375), Vector3(0.42, 0.40, 0.375), Vector3(-0.42, 0.40, -0.375), Vector3(0.42, 0.40, -0.375)]:
 		m.ball(p, Vector3(0.028, 0.028, 0.02), HomeKit.BRASS, 7, 4)
-	_tufts(m, Vector3(0.80, 0.0, 0.42), 5, 0.15, MOSS)
+	_tufts(m, Vector3(0.80, 0.0, 0.36), 5, 0.15, MOSS)
 
 
 ## Stones set round in two courses, no two alike.
 static func _stone_planter(m: MeshKit) -> void:
 	m.part(1, "dig")
-	_tub(m, Vector3.ZERO, [[0.0, 1.06, 1.06, HomeKit.DARK_STONE.darkened(0.25)], [0.36, 1.03, 1.03, HomeKit.DARK_STONE.darkened(0.25)], [0.385, 0.98, 0.98, SOIL_COLOR], [0.375, 0.60, 0.60, SOIL_COLOR.lightened(0.05)], [0.385, 0.0, 0.0, SOIL_COLOR]], 2.0, 28)
+	_tub(m, Vector3.ZERO, [[0.0, 0.91, 0.91, HomeKit.DARK_STONE.darkened(0.25)], [0.36, 0.88, 0.88, HomeKit.DARK_STONE.darkened(0.25)], [0.385, 0.84, 0.84, SOIL_COLOR], [0.375, 0.52, 0.52, SOIL_COLOR.lightened(0.05)], [0.385, 0.0, 0.0, SOIL_COLOR]], 2.0, 28)
 	var hues := [Color("c4bcac"), Color("a9a49b"), Color("cfb79a"), Color("b4b7ae"), Color("bfa58c")]
 	for course in 2:
-		var count := 13 if course == 0 else 12
+		var count := 12 if course == 0 else 11
 		for i in count:
 			m.part(2 + course * 2 + int(i >= count / 2), "set")
 			var a := (i + 0.5 * course + m.rng.randf_range(-0.06, 0.06)) * TAU / count
 			var spin := Basis(Vector3.UP, -a)
 			var tall := m.rng.randf_range(0.125, 0.145) if course == 0 else m.rng.randf_range(0.10, 0.125)
-			var long := PI / count * 1.06
-			var at := spin * Vector3(1.015 if course == 0 else 1.0, 0.12 if course == 0 else 0.35, 0)
+			var long := PI / count * 0.91
+			var at := spin * Vector3(0.868 if course == 0 else 0.855, 0.12 if course == 0 else 0.35, 0)
 			var hue: Color = m.vary(hues[(i * 3 + course * 2) % 5], 0.03)
 			m.xf = Transform3D(spin, at)
 			m.surf(10, 6, func(u: float, v: float) -> Vector3:
@@ -184,13 +184,13 @@ static func _stone_planter(m: MeshKit) -> void:
 				var s := sin(u * TAU)
 				var k := pow(pow(absf(c), 3.2) + pow(absf(s), 3.2), -1.0 / 3.2)
 				var out := pow(sin(b), 0.55)
-				return Vector3(c * k * out * 0.135, cos(b) * tall, s * k * out * long * 1.0), hue, true)
+				return Vector3(c * k * out * 0.13, cos(b) * tall, s * k * out * long * 1.0), hue, true)
 			m.xf = Transform3D.IDENTITY
 	m.part(6, "hang")
 	for a: float in [0.55, 1.9, 2.4, 4.4]:
-		m.ball(Vector3(cos(a) * 1.07, 0.235, sin(a) * 1.07), Vector3(0.07, 0.04, 0.07), m.vary(MOSS, 0.04), 7, 4)
+		m.ball(Vector3(cos(a) * 0.92, 0.235, sin(a) * 0.92), Vector3(0.07, 0.04, 0.07), m.vary(MOSS, 0.04), 7, 4)
 	for a: float in [0.95, 2.75, 5.2]:
-		_tufts(m, Vector3(cos(a) * 1.09, 0.0, sin(a) * 1.09), 5, 0.15, MOSS)
+		_tufts(m, Vector3(cos(a) * 0.94, 0.0, sin(a) * 0.94), 5, 0.15, MOSS)
 
 
 ## A cold frame: stones below, painted boards above, lower at the front so that the sun gets in.
@@ -199,7 +199,7 @@ static func _glasshouse_frame(m: MeshKit) -> void:
 	for i in 10:
 		m.part(1 + i / 4, "set")
 		var side := -1.0 if i < 5 else 1.0
-		m.ball(Vector3((i % 5 - 2) * 0.43, 0.065, side * 0.37), Vector3(0.235, 0.095, 0.125), m.vary([HomeKit.STONE, Color("c9b9a0"), HomeKit.DARK_STONE.lightened(0.08)][i % 3], 0.03), 10, 6, 0.04)
+		m.ball(Vector3((i % 5 - 2) * 0.39, 0.065, side * 0.37), Vector3(0.215, 0.095, 0.125), m.vary([HomeKit.STONE, Color("c9b9a0"), HomeKit.DARK_STONE.lightened(0.08)][i % 3], 0.03), 10, 6, 0.04)
 	m.part(4, "lay")
 	var dark := paint.darkened(0.12)
 	_tub(m, Vector3.ZERO, [[0.10, 0.98, 0.435, dark], [0.135, 1.0, 0.445, dark], [0.60, 1.0, 0.445, paint, 1], [0.62, 0.985, 0.435, paint.lightened(0.18), 1], [0.62, 0.935, 0.385, paint.lightened(0.18), 1],
@@ -265,8 +265,8 @@ static func _rain_barrel(m: MeshKit) -> void:
 	m.ball(Vector3(-0.02, 0.856, -0.10), Vector3(0.06, 0.010, 0.055), Color("8bbd62"), 9, 4)
 	# The dipper: a cup on a long handle that hooks over the rim.
 	var tin: Color = PAINT.rain_barrel
-	m.tube([Vector3(0.16, 0.90, 0.22), Vector3(0.20, 0.985, 0.28), Vector3(0.245, 0.93, 0.345), Vector3(0.26, 0.74, 0.385), Vector3(0.262, 0.62, 0.395)], [0.017, 0.017, 0.017, 0.017, 0.018], tin, 6, 12)
-	HomeKit.turned(m, Vector3(0.275, 0.45, 0.425), [[0.0, 0.0], [0.0, 0.062], [0.02, 0.078], [0.15, 0.092], [0.165, 0.092], [0.155, 0.076], [0.05, 0.066], [0.04, 0.0]], tin, 12)
+	m.tube([Vector3(0.16, 0.90, 0.22), Vector3(0.20, 0.985, 0.28), Vector3(0.245, 0.93, 0.345), Vector3(0.26, 0.74, 0.375), Vector3(0.262, 0.62, 0.385)], [0.017, 0.017, 0.017, 0.017, 0.018], tin, 6, 12)
+	HomeKit.turned(m, Vector3(0.275, 0.45, 0.412), [[0.0, 0.0], [0.0, 0.062], [0.02, 0.076], [0.15, 0.087], [0.165, 0.087], [0.155, 0.076], [0.05, 0.066], [0.04, 0.0]], tin, 12)
 
 
 ## A shallow scalloped bowl on a turned foot.
@@ -458,8 +458,8 @@ static func _scarecrow(m: MeshKit) -> void:
 	m.ball(Vector3(0, 0.0, 0), Vector3(0.22, 0.07, 0.20), SOIL_COLOR, 12, 5, 0.05)
 	m.stick(Vector3(0.0, 0, 0), Vector3(0, 0.95, 0), 0.050, HomeKit.WOOD, 8)
 	m.part(2, "lay")
-	m.tube([Vector3(-0.64, 1.045, 0), Vector3(0, 1.030, -0.01), Vector3(0.64, 1.045, 0)], [0.030, 0.036, 0.030], HomeKit.WOOD, 7, 4)
-	m.part(3, "shape")  # The body.
+	m.tube([Vector3(-0.47, 1.045, 0), Vector3(0, 1.030, -0.01), Vector3(0.47, 1.045, 0)], [0.030, 0.036, 0.030], HomeKit.WOOD, 7, 4)
+	m.part(3, "drape")  # The body.
 	var body := func(u: float, v: float) -> Vector3:
 		var i := roundi(v * 7)
 		var r: float = [0.13, 0.155, 0.185, 0.215, 0.235, 0.245, 0.225, 0.0][i]
@@ -467,17 +467,17 @@ static func _scarecrow(m: MeshKit) -> void:
 		return up + Vector3(cos(u * TAU) * r, y, sin(u * TAU) * r * 0.86)
 	m.surf(16, 7, body, SACK, true)
 	for s: float in [-1.0, 1.0]:  # Sleeves of the same, along the bar.
-		m.tube([Vector3(s * 0.10, 1.035, 0), Vector3(s * 0.32, 1.045, 0), Vector3(s * 0.50, 1.045, 0)], [0.070, 0.062, 0.058], SACK, 9, 4)
+		m.tube([Vector3(s * 0.10, 1.035, 0), Vector3(s * 0.26, 1.045, 0), Vector3(s * 0.39, 1.045, 0)], [0.070, 0.062, 0.058], SACK, 9, 4)
 	m.part(4, "hang")
 	for s: float in [-1.0, 1.0]:  # Straw for hands, and where legs would be.
 		for i in 7:
 			var a := i * TAU / 7.0
-			m.blade(Vector3(s * 0.49, 1.045, 0), Vector3(s * 0.15, 0.055 * sin(a) - 0.015, 0.055 * cos(a)), 0.026, STRAW.darkened(0.12), m.vary(STRAW.lightened(0.10), 0.05), 0.1, 0.0)
-			m.blade(Vector3(s * 0.49, 1.045, 0), Vector3(s * 0.12, 0.04 * sin(a + 0.4), 0.04 * cos(a + 0.4)), -0.026, STRAW.darkened(0.12), m.vary(STRAW, 0.05), 0.1, 0.0)
+			m.blade(Vector3(s * 0.365, 1.045, 0), Vector3(s * 0.12, 0.055 * sin(a) - 0.015, 0.055 * cos(a)), 0.026, STRAW.darkened(0.12), m.vary(STRAW.lightened(0.10), 0.05), 0.1, 0.0)
+			m.blade(Vector3(s * 0.38, 1.045, 0), Vector3(s * 0.10, 0.04 * sin(a + 0.4), 0.04 * cos(a + 0.4)), -0.026, STRAW.darkened(0.12), m.vary(STRAW, 0.05), 0.1, 0.0)
 	for i in 16:
 		var a := i * TAU / 16.0
 		m.blade(up + Vector3(cos(a) * 0.17, 0.515, sin(a) * 0.15), Vector3(cos(a) * 0.05, -0.17 - 0.03 * (i % 3), sin(a) * 0.05), 0.040, STRAW.darkened(0.10), m.vary(STRAW.lightened(0.10), 0.05), 0.1, 0.0)
-	m.part(5, "shape")  # The head: a sack tied at the neck.
+	m.part(5, "hang")  # The head: a sack tied at the neck.
 	m.glow = -2.62
 	m.ball(up + Vector3(0, 1.235, 0), Vector3(0.295, 0.275, 0.270), SACK.lightened(0.14), 17, 11, 0.012)
 	for s: float in [-1.0, 1.0]:
@@ -521,7 +521,7 @@ static func dressed(worn: Dictionary) -> Mesh:
 			for s: float in [-1.0, 1.0]:
 				parts.append(_empty(ClothesModels.arm(worn.body.id, worn.body.dye, s), INF))
 				# An arm hangs down and a little out. Here it lies along the bar.
-				places.append(Transform3D(Basis(Vector3.BACK, s * 1.32).scaled(Vector3(1.0, 1.0, 1.0)), Vector3(s * 0.165, 0.915, 0.0)))
+				places.append(Transform3D(Basis(Vector3.BACK, s * 1.32).scaled(Vector3(0.74, 1.0, 1.0)), Vector3(s * 0.165, 0.915, 0.0)))
 	if worn.has("neck"):
 		parts.append(ClothesModels.neck(worn.neck.id, worn.neck.dye))
 		places.append(Transform3D())
