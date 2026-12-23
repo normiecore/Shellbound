@@ -94,3 +94,20 @@ func case_the_tide_book_keeps_its_dates() -> void:
 		await clock_moves(away)
 		check(sim.state.tides.last_utc == tides, "the days things came are the same")
 		check(sim.state.created_utc == begun, "and the day the home was begun")
+
+
+## A small correction of the clock counted as the caves having sung, so that nobody heard them for that whole stop.
+func case_the_caves_still_sing_when_the_clock_is_put_right() -> void:
+	var state := Homes.full(sim.content)
+	state.crab.place = "sounding_caves"
+	state.crab.next_place = sim.content.neighbours("sounding_caves")[0]
+	state.wonders.erase("cave_song")
+	state.tales.sung_utc = GameClock.time() - 12.0 * DAY
+	check(state.home.items.any(func(i: Dictionary) -> bool: return i.id == "shell_chime"), "a chime hangs at home")
+	await open_home(state)
+	await clock_moves(-0.5)
+	await clock_moves(30.0)  # They wait until the player has settled in.
+	check(sim.state.wonders.has("cave_song"), "the caves sing")
+	var sung: float = sim.state.crab.arrived_utc
+	await clock_moves(-0.5)
+	check(sim.state.tales.sung_utc == sim.state.crab.arrived_utc and sung > sim.state.crab.arrived_utc, "and once a stop is enough")
