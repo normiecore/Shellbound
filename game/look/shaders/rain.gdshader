@@ -38,7 +38,7 @@ vec3 stroke(vec3 at, vec3 way, vec2 shape, float wide, float len, vec3 eye, floa
 
 // How wide a ring's line is through its life: never less than a dot of the screen, and at the end nothing.
 float thin(float wide, float t, float dot_) {
-	return t > 0.9 ? 0.0 : max(wide * (1.0 - t) * smoothstep(0.0, 0.08, t), dot_ * 0.75);
+	return t > 0.9 ? 0.0 : max(wide * (1.0 - t) * smoothstep(0.0, 0.08, t), dot_ * 1.25);
 }
 
 // A ring lying flat is seen from the side, so its near and far parts look thin. This makes them as wide as the rest.

@@ -43,7 +43,7 @@ void vertex() {
 	p += vec3(sin(t * 0.9), 0.55 * sin(t * 0.7 + own.x * 9.0), cos(t * 0.8 + own.z * 7.0)) * wobble;
 	p.y += abs(sin(t * 2.6)) * hop;
 	p.y += textureLod(ground, (p.xz - corner) / vec2(textureSize(ground, 0)), 0.0).g * 255.0 * 0.05 + low;
-	if (twinkle > 0.0) size *= mix(1.0, 0.35 + 0.65 * pow(abs(sin(t * 1.3 + own.y * 20.0)), 6.0), twinkle);
+	if (twinkle > 0.0) size *= mix(1.0, 0.45 + 0.55 * pow(abs(sin(t * 1.3 + own.y * 20.0)), 6.0), twinkle);
 	vec3 shape = VERTEX * size * mix(0.75, 1.25, own.w);
 	if (face > 0.5) {
 		mat3 back = transpose(mat3(MODEL_MATRIX));

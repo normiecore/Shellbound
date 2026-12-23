@@ -27,9 +27,9 @@ const FEW := 60  ## Tiles looked at in one frame.
 
 ## What can be in the air: how many, the box of air it crosses, which way it goes, and how it moves.
 const DRIFTS := {
-	"seeds": {"count": 46, "box": Vector3(26, 2.6, 24), "from": Vector3(-13, 0.5, -11), "way": Vector3(1.5, 0, 0.35), "wobble": 0.35, "tumble": 0.35, "groups": 9},
+	"seeds": {"count": 110, "box": Vector3(24, 2.4, 20), "from": Vector3(-12, 0.6, -9), "way": Vector3(1.5, 0, 0.35), "wobble": 0.35, "tumble": 0.35, "groups": 10},
 	"petals": {"count": 34, "box": Vector3(22, 6.5, 20), "from": Vector3(-11, 0.1, -24), "way": Vector3(0.22, -0.42, 0.10), "wobble": 0.7, "tumble": 1.1, "groups": 0},
-	"dust": {"count": 60, "box": Vector3(14, 3.4, 11), "from": Vector3(-6.5, 0.4, -8), "way": Vector3(0.05, 0.06, 0.03), "wobble": 0.3, "tumble": 0.5, "groups": 0, "twinkle": 1.0, "shine": 3.0},
+	"dust": {"count": 110, "box": Vector3(14, 3.4, 11), "from": Vector3(-6.5, 0.4, -8), "way": Vector3(0.05, 0.06, 0.03), "wobble": 0.3, "tumble": 0.5, "groups": 0, "twinkle": 1.0, "shine": 3.0},
 	"foam": {"count": 30, "box": Vector3(24, 0.05, 17), "from": Vector3(-12, 0.07, -7), "way": Vector3(1.1, 0, -0.45), "wobble": 0.12, "tumble": 1.5, "groups": 7, "hop": 0.10},
 	"bubbles": {"count": 16, "box": Vector3(15, 5.0, 11), "from": Vector3(-7.5, 0.8, -5), "way": Vector3(0.20, 0.34, 0.12), "wobble": 0.45, "tumble": 0.0, "groups": 5, "face": 1.0},
 	"clocks": {"count": 26, "box": Vector3(24, 3.6, 24), "from": Vector3(-12, 0.7, -13), "way": Vector3(0.55, 0, 0.3), "wobble": 0.5, "tumble": 0.0, "groups": 6, "face": 1.0},
@@ -436,39 +436,18 @@ func _show_mist() -> void:
 		_mist_paint.set_shader_parameter("amount", mist * 1.02)
 
 
-## Low banks that lie well outside the crab's walk at sea, at the foot of the shore inside it, and in a hollow of the hills.
+## Low banks that lie well outside the crab's walk at sea, and in the bays inside it.
 static func mist_mesh() -> ArrayMesh:
 	var m := Bits.new(11)
 	for i in 5:
 		# Round each landing: how far round and out from the middle, how long and how high. Beside the crab as seen from the
 		# beach, further out, where the garden looks down on the water, and in the bays to either side.
-		var fleet := [[-0.075, 216.0, 44.0, 4.2], [0.16, 252.0, 66.0, 6.0], [-0.24, 204.0, 40.0, 3.4], [-0.52, 146.5, 27.0, 2.5], [0.50, 146.5, 24.0, 2.2]]
+		var fleet := [[-0.12, 214.0, 62.0, 4.4], [0.17, 255.0, 90.0, 6.0], [-0.52, 146.0, 34.0, 2.6], [0.50, 146.0, 32.0, 2.3]]
 		for j in fleet.size():
 			var f: Array = fleet[j]
 			var way: float = i * TAU / 5.0 + f[0]
-			m.bank(Vector2(sin(way), cos(way)) * float(f[1]), 0.0, f[2], f[3], 0.5 * fposmod((i * 6 + j) * 0.618, 1.0))
-		var hollow := _hollow(i * TAU / 5.0 - 0.32)
-		m.bank(Vector2(hollow.x, hollow.z), hollow.y, 30.0, 3.2, 0.5 * fposmod((i * 6 + 5) * 0.618, 1.0))
+			m.bank(Vector2(sin(way), cos(way)) * float(f[1]), 0.0, f[2], f[3], 0.5 * fposmod((i * 4 + j) * 0.618, 1.0))
 	return m.mesh()
-
-
-## The place near there where the ground dips most below what is round it, and its height.
-static func _hollow(way: float) -> Vector3:
-	var best := Vector3.ZERO
-	var deep := -INF
-	for i in 7:
-		for j in 7:
-			var a := way + (i - 3) * 0.05
-			var at := Vector2(sin(a), cos(a)) * (88.0 + j * 5.0)
-			var h := Island.ground(at.x, at.y)
-			var round_ := 0.0
-			for k in 8:
-				var by := at + Vector2.from_angle(k * TAU / 8.0) * 13.0
-				round_ += Island.ground(by.x, by.y) / 8.0
-			if h > 0.5 and round_ - h > deep:
-				deep = round_ - h
-				best = Vector3(at.x, h, at.y)
-	return best
 
 
 # --- What drifts ------------------------------------------------------------------------------------------------------
@@ -646,23 +625,32 @@ class Bits:
 			for p: Vector3 in [Vector3(a.x, 0, a.y), Vector3(b.x, 0, b.y), Vector3(a.x, 1, a.y), Vector3(b.x, 0, b.y), Vector3(b.x, 1, b.y), Vector3(a.x, 1, a.y)]:
 				point(p)
 
-	## A bank of mist: fourteen lumps, large ones along the middle and small ones at the feet and the ends.
+	## A bank of mist: six long flat lumps side by side, and three on their backs.
 	func bank(at: Vector2, base: float, long: float, high: float, comes: float) -> void:
 		var out := Vector3(at.x, 0, at.y).normalized()
 		var along := Vector3(out.z, 0, -out.x)
-		for i in 14:
-			var big := i < 6
-			var u := (((i + 0.5) / 6.0) if big else ((i - 5.5) / 8.0)) * 2.0 - 1.0 + rng.randf_range(-0.09, 0.09)
-			var size := high * (1.0 - 0.75 * u * u) * rng.randf_range(0.75, 1.0) * (1.0 if big else 0.5)
-			var wide := maxf(size * rng.randf_range(1.25, 1.6), long * (0.12 if big else 0.08))
-			var side := (rng.randf_range(-0.2, 0.2) if big else (1.0 if i % 2 else -1.0) * rng.randf_range(0.7, 1.1)) * high
-			var middle := Vector3(at.x, base + size * rng.randf_range(0.05, 0.3), at.y) + along * u * long * 0.5 + out * side
+		for i in 9:
+			var top := i >= 6
+			var u := (i - 7.0) * 0.5 if top else (i / 5.0 * 2.0 - 1.0)
+			u += rng.randf_range(-0.12, 0.12)
+			var wide := long * (rng.randf_range(0.10, 0.16) if top else rng.randf_range(0.19, 0.25) * (1.0 - 0.45 * absf(u)))
+			var tall := high * (rng.randf_range(0.45, 0.7) if top else rng.randf_range(0.5, 0.72) * (1.0 - 0.4 * absf(u)))
+			var side := 0.0 if top else (1.0 if i % 2 else -1.0) * rng.randf_range(0.04, 0.09) * long
+			var middle := Vector3(at.x, base + (high * 0.4 if top else 0.0), at.y) + along * u * long * 0.35 + out * side
 			own = Color(middle.x, middle.y, middle.z, comes + absf(u) * 0.05)
-			mark = Vector2(wide, size)
+			mark = Vector2(wide, tall)
 			_st.set_uv2(Vector2(comes, base))
-			for j in 14:
-				for p: Vector2 in [Vector2.ZERO, Vector2.from_angle(j * TAU / 14.0), Vector2.from_angle((j + 1) * TAU / 14.0)]:
-					point(Vector3(p.x, p.y, 1.0 if p == Vector2.ZERO else 0.0))
+			_dome(Color(rng.randf_range(0.5, 0.75), 0, 0))
+
+	## Half a ball, one metre across the middle, open below.
+	func _dome(marks: Color) -> void:
+		for i in 11:
+			var a := Vector2.from_angle(i * TAU / 11.0)
+			var b := Vector2.from_angle((i + 1) * TAU / 11.0)
+			var low := [Vector3(a.x, -0.05, a.y), Vector3(b.x, -0.05, b.y)]
+			var up := [Vector3(a.x * 0.72, 0.69, a.y * 0.72), Vector3(b.x * 0.72, 0.69, b.y * 0.72)]
+			for p: Vector3 in [low[0], up[1], up[0], low[0], low[1], up[1], up[0], up[1], Vector3.UP]:
+				point(p, Vector3.UP, marks)
 
 	func _cup(long: float, wide: float, bend: float, inside: Color, tip: Color) -> void:
 		var a := Vector3(-long * 0.5, 0, 0)
@@ -685,17 +673,17 @@ class Bits:
 
 	func _leaves(i: int) -> void:
 		var c: Color = [Color("c9a13c"), Color("7f9a3e"), Color("b8603a"), Color("dcc070")][i % 4]
-		_cup(0.32, 0.13, 0.05, c, c.darkened(0.12))
+		_cup(0.46, 0.19, 0.08, c, c.darkened(0.12))
 
 	## Grass seed: a dark grain with a long pale plume.
 	func _seeds(_i: int) -> void:
-		var k := Color("8a5a30")
-		var c := Color("f4e2ac")
-		face(Vector3(-0.17, 0, 0), Vector3(-0.09, 0.022, 0), Vector3(-0.09, -0.022, 0), k)
-		face(Vector3(-0.09, 0.022, 0), Vector3(-0.02, 0, 0), Vector3(-0.09, -0.022, 0), k)
+		var k := Color("8a4a26")
+		var c := Color("fffbea")
+		face(Vector3(-0.27, 0, 0), Vector3(-0.14, 0.036, 0), Vector3(-0.14, -0.036, 0), k)
+		face(Vector3(-0.14, 0.036, 0), Vector3(-0.03, 0, 0), Vector3(-0.14, -0.036, 0), k)
 		for a: float in [0.0, 1.2, 2.4]:
-			var o := Vector3(0, cos(a), sin(a)) * 0.055
-			face(Vector3(-0.04, 0, 0), Vector3(0.20, 0, 0) + o, Vector3(0.12, 0, 0) - o * 0.4, c)
+			var o := Vector3(0, cos(a), sin(a)) * 0.095
+			face(Vector3(-0.06, 0, 0), Vector3(0.32, 0, 0) + o, Vector3(0.19, 0, 0) - o * 0.4, c)
 
 	## Dandelion: a grain on a thread under a star of fine hairs.
 	func _clocks(_i: int) -> void:
@@ -735,7 +723,7 @@ class Bits:
 				face(Vector3(0, y, 0) * size, Vector3(a.x, 0, a.y) * size * 0.7, Vector3(b.x, 0, b.y) * size * 0.7, c)
 
 	func _dust(i: int) -> void:
-		_gem(0.036, [Color("9ff2ea"), Color("fff2c8"), Color("bfa8f4")][i % 3])
+		_gem(0.07, [Color("9ff2ea"), Color("fff2c8"), Color("bfa8f4")][i % 3])
 
 	func _foam(i: int) -> void:
 		_gem(0.055 if i % 3 else 0.085, Color("fbfaf2"))
