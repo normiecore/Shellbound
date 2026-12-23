@@ -174,3 +174,10 @@ func case_tapping_on_does_not_choose_a_name() -> void:
 	check(sim.state.crab.name == "", "nobody has named the crab yet, but it is called \"%s\"" % sim.state.crab.name)
 	await until(func() -> bool: return button("You choose") != null, "the crab asks for a name once they pause")
 	await press("You choose")
+
+
+## After "Start again" the sun and the cog of the home before stayed over the first scene, where neither does anything.
+func case_nothing_over_the_first_scene() -> void:
+	await open_home(Homes.early())
+	await open_home()
+	check(main.hud.dial.modulate.a == 0.0 and main.hud.cog.modulate.a == 0.0, "the first scene is bare")

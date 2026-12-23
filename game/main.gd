@@ -267,6 +267,7 @@ func _wake_up() -> void:
 	view.cut()
 	travel.touched()
 	hud.show_satchel(false)
+	hud.show_dial(false)
 
 
 ## What changed while the player was away, for the view to start on. One thing only: more garden, then a new animal, then
