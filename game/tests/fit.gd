@@ -91,6 +91,7 @@ func _initialize() -> void:
 		person.reparent(root, false)
 		shore.free()
 	small_crabs()
+	hair()
 	print("Fit test: %s" % ("nothing goes through anything" if bad == 0 else "%d places where things go through each other" % bad))
 	quit(int(bad > 0))
 
@@ -162,8 +163,8 @@ func crossing_of(tri: PackedVector3Array, to: Transform3D, mesh: TriangleMesh) -
 	return box
 
 
-func check(where: String, into: Mesh, at: Transform3D, arms := true) -> void:
-	for p: Array in parts(arms):
+func check(where: String, into: Mesh, at: Transform3D, arms := true, only := "") -> void:
+	for p: Array in parts(arms, only):
 		var box := crossing_of(p[1], at.affine_inverse() * person.rig.global_transform, solid(into))
 		var deep: Vector3 = box.size
 		var sides := [deep.x, deep.y, deep.z]
@@ -322,6 +323,129 @@ func seats() -> void:
 				print("  %s in the %s: hand in the hat, from %.2v to %.2v" % [g, id_worn, worst.position, worst.end])
 	person.dress({"head": {"id": "rain_hat", "dye": ""}, "body": {"id": "yellow_coat", "dye": ""}})
 	pose("", 1.0)
+
+
+## Every way of wearing hair: under every hat, against every garment as the head turns and tips, beside lifted arms, and in
+## every seat with and without a hat.
+func hair() -> void:
+	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)  # They glance about.
+	var clothes := {}
+	for id: String in Wardrobe.garments():
+		match Wardrobe.about(id).slot:
+			"body": clothes[id] = ClothesModels.torso(id)
+			"neck": clothes[id] = ClothesModels.neck(id)
+	person.position = Vector3.ZERO
+	person.rotation = Vector3.ZERO
+	for style: String in HeadModels.STYLES:
+		person.looks = {"hair": style}
+		person.dress({"body": {"id": "yellow_coat", "dye": ""}})
+		pose("", 1.0)
+		var whole := person.rig.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size() / 3 as int
+		if whole > 5000:
+			bad += 1
+			print("  %s: somebody of %d triangles" % [style, whole])
+		_under_hats(style)
+		_as_it_turns(style, clothes)
+		_beside_arms(style)
+		for hat: String in ["", "rain_hat"]:
+			person.dress({"body": {"id": "yellow_coat", "dye": ""}}.merged({"head": {"id": hat, "dye": ""}} if hat != "" else {}))
+			for place: Array in seat_list():
+				person.rotation = Vector3(0, place[1][1], 0)
+				person.position = place[1][0]
+				pose(place[1][2], 0.8)
+				check("%s in the %s, %s" % [style, place[0], hat], ObjectModels.get_mesh((place[0] as String).get_slice(":", 0)), Transform3D.IDENTITY, false, "head")
+			person.position = Vector3.ZERO
+			person.rotation = Vector3.ZERO
+			pose("", 1.0)
+	person.looks = {}
+	person.dress({"head": {"id": "rain_hat", "dye": ""}, "body": {"id": "yellow_coat", "dye": ""}})
+
+
+## The corners of the triangles of the hair at rest, by joint. `top` is what a hat hides. What is close round the chin, where the
+## head itself sinks into any collar, is left out.
+func _strands(style: String, top: bool) -> Dictionary:
+	var out := {}
+	var parts_of := HeadModels.parts({"hair": style})
+	for part: Array in parts_of:
+		if part[1] == "tail" or part[1] == "top" and top or part == parts_of[1]:  # The first is the face.
+			var all := (part[0] as Mesh).get_faces()
+			out[part[1]] = PackedVector3Array()
+			for i in range(0, all.size(), 3):
+				if all[i].y > 1.10 or ((all[i] - HeadModels.MIDDLE) / Vector3(0.315, 0.30, 0.29)).length() > 1.26:
+					out[part[1]].append_array([all[i], all[i + 1], all[i + 2]])
+	return out
+
+
+## Seen from above, a hat is over all of the hair that is under it. A crown of flowers is not sunk in it.
+func _under_hats(style: String) -> void:
+	for id: String in Wardrobe.garments():
+		if Wardrobe.about(id).slot != "head":
+			continue
+		var worst := 0.0
+		var where := Vector3.ZERO
+		var strands := _strands(style, false)
+		for joint: String in strands:
+			for p: Vector3 in strands[joint]:
+				var at := p - PersonModel.HAT_ON
+				if at.y < -0.12:
+					continue
+				var hit := solid(ClothesModels.hat(id)).intersect_segment(Vector3(at.x, 1.0, at.z), Vector3(at.x, -0.6, at.z))
+				if not hit.is_empty() and at.y - (hit.position as Vector3).y > worst:
+					worst = at.y - (hit.position as Vector3).y
+					where = p
+		if worst > (0.045 if id == "flower_crown" else 0.0):
+			bad += 1
+			print("  %s comes %.3f through the %s at %.2v" % [style, worst, id, where])
+
+
+func _as_it_turns(style: String, clothes: Dictionary) -> void:
+	var strands := _strands(style, true)
+	var arms := {}
+	for arm: String in ["arm a", "arm b"]:
+		arms[arm] = TriangleMesh.new()
+		(arms[arm] as TriangleMesh).create_from_faces(parts(true, arm)[0][1])
+	for yaw: float in [0.0, -1.05, 1.05]:
+		for tip: Vector2 in [Vector2.ZERO, Vector2(0.35, 0), Vector2(-0.35, 0), Vector2(0, 0.18), Vector2(0, -0.18)]:
+			person._gaze = Vector2.ZERO
+			person._nod = Vector3(tip.x, yaw, tip.y)
+			person._bend()
+			person.rig.show_pose()
+			for joint: String in strands:
+				var low := PackedVector3Array()
+				var to := person.rig.of(person.rig.names[joint])
+				for i in range(0, strands[joint].size(), 3):
+					var three := PackedVector3Array([to * strands[joint][i], to * strands[joint][i + 1], to * strands[joint][i + 2]])
+					if minf(three[0].y, minf(three[1].y, three[2].y)) < 1.06:
+						low.append_array(three)
+				for id: String in clothes.keys() + arms.keys():
+					var box := crossing_of(low, Transform3D.IDENTITY, arms[id] if arms.has(id) else solid(clothes[id]))
+					if box.size.y > 0.025 and box.size.length() > 0.05:  # Wool and collars give this much.
+						bad += 1
+						print("  %s turned %.1f, tipped %.2v: %s goes into the %s, from %.2v to %.2v" % [style, yaw, tip, joint, id, box.position, box.end])
+	person._nod = Vector3.ZERO
+
+
+## Hands lifted in a gesture stay clear of a full head of hair.
+func _beside_arms(style: String) -> void:
+	var strands := _strands(style, true)
+	for g: String in PersonModel.GESTURE_FOR:
+		person.play(g)
+		var worst := AABB()
+		while person.gesture != "":
+			person.step(0.2, false)
+			for arm: String in ["arm a", "arm b"]:
+				var tri: PackedVector3Array = parts(true, arm)[0][1]
+				for joint: String in strands:
+					var key := "%s %s" % [style, joint]
+					if not _solid.has(key):
+						_solid[key] = TriangleMesh.new()
+						(_solid[key] as TriangleMesh).create_from_faces(strands[joint])
+					var box := crossing_of(tri, person.rig.of(person.rig.names[joint]).affine_inverse(), _solid[key])
+					if box.size.length() > worst.size.length():
+						worst = box
+		if worst.size.y > 0.05:  # Soft ends may lie on a lifted arm.
+			bad += 1
+			print("  %s, %s: an arm goes into the hair, from %.2v to %.2v" % [style, g, worst.position, worst.end])
 
 
 func beside() -> void:

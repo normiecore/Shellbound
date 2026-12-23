@@ -25,6 +25,7 @@ func _initialize() -> void:
 	for id: String in ["driftwood", "stone", "fibre", "seed"]:
 		Scenery.pickup(id).mesh()
 	ClothesModels.make_all()
+	HeadModels.make_all()
 	IceModels.make_all()
 	TideModels.make_all(main.look)
 	for id: String in Kitchen.dishes():

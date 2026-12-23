@@ -105,10 +105,14 @@ func _ground() -> void:
 
 
 ## person, person:walk, person:sit, person:water, person:wave ...: what they do, or a gesture they make over and over.
+## person:walk:long is somebody without a hat and with that hair.
 func person() -> void:
 	var p := PersonModel.new()
 	stand.add_child(p)
 	p.build(look)
+	if words.size() > 2:  # person:ACTION:STYLE, with their own hair and no hat
+		p.looks = {"hair": word(2)}
+		p.dress({"body": {"id": "striped_shirt", "dye": ""}})
 	_act(p, word(1))
 	middle = Vector3(0, 0.80, 0)
 	wide = 2.1

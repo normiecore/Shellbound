@@ -80,6 +80,7 @@ var _awe := 0.0  ## Seconds left of surprise.
 var _doze := 0.0  ## 1 is eyes closed.
 var _swing := 0.0  ## How far the loose hair and the hat lag behind.
 var _swing_v := 0.0
+var _hangs := false  ## Their loose hair stays down their back when they turn their head.
 
 
 # --- What they are made of ----------------------------------------------------------------------------------------
@@ -185,6 +186,7 @@ func _put_on(torso: Mesh, hat: Mesh, neck: Mesh, arm: Callable, leg: Mesh, shoe:
 	for part: Array in more:
 		parts.append([part[0], part[1], crown if part[1] in ["head", "hat", "tail"] else body])
 	rig.wear(parts)
+	_hangs = looks.get("hair", "") in HeadModels.HANGS
 
 
 ## Puts on what is worn: slot to {id, dye}. With `rosy` cheeks after a meal.
@@ -407,11 +409,11 @@ func _sit(loose: float) -> void:
 
 ## The elbow out at shoulder height, the hand beside the face and under the brim of any hat.
 func _wave(k: float) -> void:
-	var to := Vector3(0.53 + 0.075 * sin(_time * 9.0), 1.14 - 0.02 * absf(sin(_time * 9.0)), 0.10)
+	var to := Vector3(0.56 + 0.065 * sin(_time * 9.0), 1.10 - 0.02 * absf(sin(_time * 9.0)), 0.10)
 	_hand_to[1] = _hand_to[1].lerp(to, k)
 	_pole_to[1] = Vector3(0.9, -0.5, 0.0)
 	_chest_to.z += -0.05 * k
-	_nod_to.z += -0.10 * k
+	_nod_to.z += 0.06 * k  # Away from the arm, so that hair stays clear of it.
 
 
 func _eat() -> void:
@@ -473,8 +475,8 @@ func _gesture(dt: float, walking: bool) -> void:
 			_joy = maxf(_joy, 0.2)
 		"cheer":
 			var pump := absf(sin(t * 6.5))
-			a = Vector3(-0.50, 1.10 + 0.08 * pump, 0.10)
-			b = Vector3(0.50, 1.10 + 0.08 * pump, 0.10)
+			a = Vector3(-0.57, 1.02 + 0.08 * pump, 0.12)
+			b = Vector3(0.57, 1.02 + 0.08 * pump, 0.12)
 			bob = pump * 0.13
 			_joy = maxf(_joy, 0.2)
 			_nod_to.x -= 0.10 * k
@@ -511,8 +513,8 @@ func _gesture(dt: float, walking: bool) -> void:
 			_joy = maxf(_joy, 0.2)
 		"stretch":
 			var up := smoothstep(0.1, 0.9, t)
-			a = Vector3(-0.50, 0.80 + 0.40 * up, -0.02)
-			b = Vector3(0.50, 0.80 + 0.40 * up, -0.02)
+			a = Vector3(-0.58, 0.78 + 0.30 * up, 0.05)
+			b = Vector3(0.58, 0.78 + 0.30 * up, 0.05)
 			_chest_to.x -= 0.14 * k
 			_nod_to.x -= 0.16 * k
 			bob = 0.03 * up
@@ -605,7 +607,7 @@ func _face(dt: float) -> void:
 		to = Vector2.ZERO
 	to = Vector2(clampf(to.x, -1.05, 1.05), clampf(to.y, -0.45, 0.42))
 	_eye = _eye.lerp(to, 1.0 - exp(-dt * 16.0))
-	_gaze = _gaze.lerp(to * (0.82 if gesture not in ["bow", "laugh", "stretch"] else 0.2), 1.0 - exp(-dt * 6.5))
+	_gaze = _gaze.lerp(to * (0.82 if gesture not in ["bow", "laugh", "stretch", "cheer", "dance"] else 0.2), 1.0 - exp(-dt * 6.5))
 	var ahead := (_eye - Vector2(_gaze.x, clampf(_gaze.y, -0.12, 0.20))).limit_length(0.5)
 	# Blinks, now and then two at once.
 	_blink -= dt
@@ -663,7 +665,7 @@ func _bend() -> void:
 	else:
 		rig.shift(HAT, Vector3(0, maxf(0.0, -lag * 0.10), 0))
 		rig.turn(HAT, Vector3(lag * 0.35, 0, 0))
-	rig.turn(TAIL, Vector3(-lag * 2.2 - 0.10 * _walk, 0, 0.05 * sin(_time * 1.3)))
+	_loose_hair(Vector3(clampf(-lag * 2.2, -0.05, 0.15) + 0.08 * _walk, 0, 0.05 * sin(_time * 1.3)), tip)
 	var hips := rig.bent(HIPS)
 	for i in 2:
 		var shoulder := _side(SHOULDER, i) * broad
@@ -674,6 +676,19 @@ func _bend() -> void:
 		var foot := FOOT_A if i == 0 else FOOT_B
 		rig.turn(foot, Vector3(_toe[i], 0.10 * (i * 2 - 1), 0))
 		rig.shift(foot, end - _side(ANKLE, i) * broad)
+
+
+## The tail of hair, a bun or the end of a scarf: it swings a little, and is flat under the head of somebody lying down.
+func _loose_hair(sway: Vector3, tip: float) -> void:
+	rig.stretch(TAIL, Vector3(1, 1, 1.0 - 0.94 * _lie))
+	if not _hangs:
+		rig.turn(TAIL, sway)
+		return
+	# Down the back, whichever way the head is turned. The turning is taken away again about the neck, where the head turns.
+	var upright := Basis.from_euler(Vector3(_nod.x + tip, _nod.y + _gaze.x, _nod.z)).transposed() * Basis(Vector3.UP, (_nod.y + _gaze.x) * 0.15)
+	var from: Vector3 = rig._hinge[TAIL] - rig._hinge[HEAD]
+	rig.shift(TAIL, upright * from - from)
+	rig.aim(TAIL, upright * Basis.from_euler(sway))
 
 
 ## Bends a limb of two parts so that its end is at `to`, with the middle joint pointing the way of `pole`. It gives a little
