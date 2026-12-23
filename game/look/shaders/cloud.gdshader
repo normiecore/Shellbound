@@ -14,7 +14,7 @@ uniform vec3 edge;  // The shine and the lit rim.
 uniform vec3 grey;  // What they all lean towards when it is overcast.
 uniform float drift;  // How far the lowest have gone round, in radians.
 uniform vec4 disc;  // Where the sun stands, and 1 morning and evening, when long thin clouds lie across it.
-uniform sampler2D relief : filter_linear_mipmap;  // Slope in red and green, openness in blue, thickness in alpha.
+uniform sampler2D relief : filter_linear_mipmap;  // Slope in red and green, openness in blue.
 varying vec3 dir;
 varying vec3 right;
 varying vec3 above;
@@ -60,6 +60,7 @@ void fragment() {
 	vec3 col = mix(mix(shade, grey, g_cover * 0.65), mix(lit, grey, g_cover * 0.22), light);
 	col = mix(col, mix(hollow, grey * 0.86, g_cover * 0.65), max(pooled * 0.8, smoothstep(0.1, -0.7, nl) * 0.7));
 	col = mix(col, g_horizon, 0.14 * smoothstep(0.20, 0.0, e.y) + 0.28 * max(-n.y, 0.0));  // The horizon shines up from below.
+	col = mix(col, g_horizon, 0.7 * smoothstep(0.035, 0.0, e.y));  // The farthest stand in the haze with their feet.
 	float k = 1.0 - face;
 	float behind = smoothstep(0.80, 1.0, dot(e, sun));
 	col = mix(col, edge, clamp(k * k * k * (0.35 + 0.9 * behind) * smoothstep(-0.4, 0.5, n.y + behind * 0.6), 0.0, 0.9));
