@@ -62,7 +62,7 @@ static func remove(sim: Sim, id: String) -> void:
 
 ## Whether anything at home or in the satchel shows it. `but` is the uid of a thing that doesn't count.
 static func is_shown(sim: Sim, id: String, but := -2) -> bool:
-	for item: Dictionary in sim.state.home.items + sim.state.bag.stored_items:
+	for item: Dictionary in Rooms.items(sim) + sim.state.bag.stored_items:
 		if item.get("look") is Dictionary and int(item.get("uid", -1)) != but:
 			for value: Variant in item.look.values():
 				if value is String and value == id or value is Array and value.any(func(v: Variant) -> bool: return v is String and (v == id or v.ends_with(":" + id))):

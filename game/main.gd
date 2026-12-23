@@ -41,6 +41,7 @@ var furniture := Furniture.new(self)
 var chill := Chill.new(self)
 var crabs := CrabPlay.new(self)
 var stories := Stories.new(self)
+var rooms := Indoors.new(self)
 var backup := Backup.new(self)
 var keeper := Keeper.new(self)
 var postcards := Postcards.new(self)
@@ -112,12 +113,14 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, chores, arrange, dressing, cooking, uses, furniture, chill, crabs, stories, backup, keeper, postcards, gauge, tides, islanders, together, moods, cups, sites, hopes, bond, space]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, chores, arrange, dressing, cooking, uses, furniture, chill, crabs, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, together, moods, cups, sites, hopes, bond, space]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
 	_connect_page()
+	await cover.begin(self)
 	await _build()
+	cover.end()
 	_start()
 
 
@@ -126,16 +129,20 @@ func _build() -> void:
 	hud.thumbs = await Thumbs.make(look, content, self)
 	hud.satchel.texture = hud.thumbs.get("satchel")
 	add_child(island)
-	island.build(look)
+	await island.build(look)
 	await get_tree().process_frame
 	add_child(crab)
+	await Cover.breath()
 	crab.build(look)
+	await Cover.breath()
 	_whale = CreatureModels.whale(look)
 	_whale.visible = false
 	look.set_far(_whale)
 	add_child(_whale)
 	add_child(weather)
+	await Cover.breath()
 	person.build(look)
+	await Cover.breath()
 	person.scale = Vector3.ONE * 0.95
 	walker.eye = func() -> Vector3: return person.get_parent().to_local(view.global_position)
 	for i in 10:
@@ -144,14 +151,17 @@ func _build() -> void:
 		_drops.append(look.put(drop, self, Vector3.ZERO, false))
 		_drops[-1].visible = false
 	travel.build()
+	await Cover.breath()
 	hands.build()
-	ashore.build()
+	await ashore.build()
 	nipper.build()
 	cooking.build()
 	chill.build()
 	crabs.build()
+	await Cover.breath()
 	stories.build()
 	tides.build()
+	await Cover.breath()
 	together.build()
 	await get_tree().process_frame
 
@@ -424,6 +434,9 @@ func _process(dt: float) -> void:
 	if together.away.on():
 		together.away.step(dt)
 		return
+	if rooms.on():
+		rooms.step(dt)
+		return
 	_move_crab(dt)
 	if not hud.is_covered():  # What they went to do must not begin under a page, or on top of it.
 		walker.step(dt)
@@ -538,6 +551,7 @@ func _come_back(now: float) -> void:
 	if not sim.seen("water"):  # If only the name is missing, Nipper asks for it at home.
 		sim.sleep_on(state, now)
 		return
+	rooms.out_now()
 	light_override = ""
 	hands.cancel()
 	crabs.cancel()
@@ -740,7 +754,7 @@ func set_mode(to: Mode) -> void:
 	hud.show_satchel(to in [Mode.HOME, Mode.SHORE, Mode.VISITING] or (to == Mode.PROW and not sim.state.bag.gifts.is_empty()))
 	match to:
 		Mode.HOME:
-			view.shot = "close" if _close_for > 0.0 else "home"
+			view.shot = "close" if _close_for > 0.0 else rooms.shot()
 			if _close_for > 0.0:
 				view.turn = crabs.clear_view(_close_on, Vector3.ZERO)  # Not from behind a tree.
 				_nipper_aside()
@@ -836,11 +850,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				_slid = 0.0
 				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or postcards.framing:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
-				elif mode == Mode.HOME and crabs.press(event.position):
+				elif mode == Mode.HOME and not rooms.on() and crabs.press(event.position):
 					pass
 				elif mode == Mode.HOME or (mode == Mode.WAKING and _woken and not _watered):  # Lifting something would stop the walk to the seedling.
 					hands.press(event.position)
-				moods.press(event.position)
+				if not rooms.on():
+					moods.press(event.position)
 			else:
 				_slid = 999.0
 				_pair = []
@@ -911,7 +926,10 @@ func _zoom(factor: float) -> void:
 		return
 	var past := view.pinch(factor)
 	var was := mode
-	if mode == Mode.HOME and past > 1.02:
+	if rooms.on():
+		if past > 1.02:
+			rooms.leave()
+	elif mode == Mode.HOME and past > 1.02:
 		set_mode(Mode.LOOKING)
 	elif mode == Mode.LOOKING and past < 0.98:
 		set_mode(Mode.HOME)
@@ -946,6 +964,9 @@ func _tap(at: Vector2) -> void:
 	if mode != Mode.WAKING and hud.cog_has(at):
 		sound.effect("tap", 1.0, 0.5)
 		open_settings()
+		return
+	if rooms.on():
+		rooms.tap(at, view.project_ray_origin(at), view.project_ray_normal(at))
 		return
 	if mode != Mode.WAKING and hud.goal_has(at):
 		nipper.ask(true)
@@ -1029,7 +1050,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	# A touch on yourself puts the view back, unless it is nearer the middle of something beside you.
 	var on_me := screen_gap(person.global_position + Vector3(0, 0.9, 0), at)
-	if person.action in ["", "sit", "floor"] and on_me < 24.0 and on_me < hands.gap_to_thing:
+	if (person.action == "" or person.action in PersonModel.SITS) and on_me < 24.0 and on_me < hands.gap_to_thing:
 		if person.action != "":  # And gets you up, if you were sitting.
 			walker.stop()
 		else:
@@ -1409,7 +1430,7 @@ func give_dish(dish: String) -> void:
 
 
 func _on_happened(kind: String, id: String) -> void:
-	if mode == Mode.LOADING:
+	if mode == Mode.LOADING or rooms.keep(kind, id):
 		return
 	match kind:
 		"grown", "stage":
@@ -1631,6 +1652,7 @@ func swap_home(skipped: float, begin_again := false) -> void:
 	var kept := together.neighbours.left()
 	together.stop()
 	hud.close()
+	rooms.out_now()
 	hud.hush()
 	hands.cancel()
 	crabs.cancel()
@@ -1656,12 +1678,12 @@ func save() -> void:
 		return
 	sim.state.test_skip_seconds = clock.skipped
 	backup.saved(sim.dirty)
-	var well := save_file.write(sim.state)
+	var well := save_file.write(Rooms.whole(sim))
 	keeper.saved(well)
 	if well:
 		sim.dirty = false
 	if _bridge:
-		_bridge.shellboundSave(SaveFile.encode(sim.state))
+		_bridge.shellboundSave(SaveFile.encode(Rooms.whole(sim)))
 
 
 func _notification(what: int) -> void:

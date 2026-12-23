@@ -281,7 +281,9 @@ func build(look: Look, id: String) -> void:
 	add_child(Ground.draw(id, look))
 	_tall = MeshKit.new(hash(id) % 1000 + 1)
 	call("_dress_" + id, m)
-	_dress_more(id)
+	await Cover.breath()
+	await _dress_more(id)
+	await Cover.breath()
 	_contact.finish()
 	add_child(_contact)
 	_look.put(m, self)
@@ -290,7 +292,8 @@ func build(look: Look, id: String) -> void:
 	if INLAND.has(id):
 		inland = Shore.new()
 		add_child(inland)
-		inland.build(look, INLAND[id])
+		await Cover.breath()
+		await inland.build(look, INLAND[id])
 
 
 ## Each place's own plants, stones and small things are put down in world/dress/PLACE.gd: static func dress(shore, nature).
@@ -299,7 +302,10 @@ func _dress_more(id: String) -> void:
 	if not ResourceLoader.exists(path):
 		return
 	var nature := Nature.new(self, hash(id) % 1000 + 7)
-	load(path).dress(self, nature)
+	var place_kit: GDScript = load(path)
+	await Cover.breath()
+	await place_kit.dress(self, nature)
+	await Cover.breath()
 	var nodes := nature.finish(_look)
 	for node: MeshInstance3D in nodes:
 		if node:

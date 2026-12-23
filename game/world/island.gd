@@ -58,10 +58,13 @@ func build(look: Look) -> void:
 		_pieces[land] = i
 		land.material_override = look.land
 		look.set_far(land)
+		await Cover.breath()
 	for node in Growth.build(_stored("things"), look):
 		add_child(node)
 		_pieces[node] = str(node.name).get_slice("_", 1).to_int()
+	await Cover.breath()
 	add_child(Growth.islet_tops(look))
+	await Cover.breath()
 	add_child(Growth.stream(look))
 	_sights = Sights.new()
 	add_child(_sights)

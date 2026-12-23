@@ -63,7 +63,7 @@ func reclining() -> void:
 	put("deck_chair", Vector2i(4, 2))
 	put("parasol", Vector2i(1, 1))
 	await tap_thing("deck_chair", Vector3(0, 0.55, -0.2))
-	await until(func() -> bool: return on_it("deck_chair") and main.person.rotation.x < -0.15, "the deck chair tips whoever sits in it back")
+	await until(func() -> bool: return on_it("deck_chair") and main.person.action == "recline", "whoever sits in the deck chair lies back")
 	await picture("deck_chair")
 	await tap_thing("parasol", Vector3(0.38, 0.05, 0.5))
 	await until(func() -> bool: return main.person.action == "lie", "somebody lies down on the mat")
