@@ -114,6 +114,8 @@ func shows(at: Vector2, uid: int) -> bool:
 	var least := INF
 	for other: int in main.home.things:
 		for part: MeshInstance3D in main.home.things[other].find_children("*", "MeshInstance3D", true, false):
+			if part.mesh == null or part.mesh.get_surface_count() == 0:  # Nothing is drawn there yet, such as the gold on a broken plate.
+				continue
 			var back := part.global_transform.affine_inverse()
 			var hit := part.mesh.generate_triangle_mesh().intersect_ray(back * main.view.project_ray_origin(at), (back.basis * main.view.project_ray_normal(at)).normalized())
 			if not hit.is_empty() and (part.global_transform * hit.position).distance_to(main.view.global_position) < least:

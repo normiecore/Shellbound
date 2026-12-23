@@ -7,6 +7,8 @@ extends Node
 const PLACES := 60  ## Tiles are never further out to sea than this.
 
 const BETWEEN := 22.0  ## Seconds of quiet between two animals being introduced. It is a calm island.
+const ARRIVING := 30.0  ## Seconds.
+const BESIDE := 2.5
 var game: Node
 var page: AnimalBook
 var ashore := {}  ## Shore to its Critters.
@@ -21,6 +23,8 @@ var _was_at := Vector3.ZERO
 var _tile := Vector2i(-99, 0)
 var _glances := {}  ## Seconds that each of the regulars not met yet has been in view.
 var _hint := 0.0  ## Seconds until Nipper may mention somebody new.
+var _landed := -99.0  ## When somebody last came ashore.
+var _was_ashore := false
 var _spoke := -99.0  ## When something was last said about an animal.
 
 
@@ -56,6 +60,9 @@ func step(dt: float) -> void:
 	var person: Vector3 = game.person.global_position
 	_still = _still + dt if person.distance_to(_was_at) < 0.004 and not game.walker.is_walking() else 0.0
 	_was_at = person
+	if (game.shore != null) != _was_ashore:
+		_was_ashore = not _was_ashore
+		_landed = game.time()
 	_look_after_home(dt)
 	_look_after_shore(dt)
 	if not game.rooms.on():
@@ -85,7 +92,7 @@ func _look_round(dt: float) -> void:
 			Wildlife.meet(game.sim, id, 0, game.clock.now())
 			continue
 		_glances[id] = maxf(0.0, float(_glances.get(id, 0.0)) + (dt if near else -dt))
-		if _glances[id] > 1.4 and not saw(id, 0):
+		if _glances[id] > 1.4 and not saw(id, 0, each[1].distance_to(game.person.global_position)):
 			_glances[id] = 0.6
 
 
@@ -243,21 +250,27 @@ func _quiet_enough() -> bool:
 			and not game.nipper.has_something_to_say()
 
 
+## The first moments on a beach belong to Nipper and to looking about. Only an animal that somebody walks up to speaks then.
+func _arriving() -> bool:
+	return game.shore != null and game.time() - _landed < ARRIVING
+
+
 ## It has been seen properly. Returns false if this is a bad moment for it to count.
 func _noted(one: Critters.One) -> bool:
-	return saw(one.id, one.kind)
+	return saw(one.id, one.kind, one.node.global_position.distance_to(game.person.global_position))
 
 
-func saw(id: String, kind: int) -> bool:
+## `off` is how far away it is, in metres.
+func saw(id: String, kind: int, off := INF) -> bool:
 	var sim: Sim = game.sim
 	var fresh := not Wildlife.has_met(sim, id)
 	var new_kind := not Wildlife.kinds_met(sim, id).has(Wildlife.kind_id(id, kind))
-	if (fresh or new_kind) and not _quiet_enough():
+	if (fresh or new_kind) and (not _quiet_enough() or _arriving() and off > BESIDE):
 		return false
 	Wildlife.meet(sim, id, kind, game.clock.now())
 	var a: Dictionary = Wildlife.all()[id]
 	if fresh:
-		game.hud.say(Wildlife.line(sim, id), 5.0)
+		game.hud.say(Wildlife.line(sim, id, game.light_now()), 5.0)
 		game.sound.play("arrive")
 		game.hud.bump()
 		game.save()
@@ -274,11 +287,11 @@ func saw(id: String, kind: int) -> bool:
 ## It came close, or did its small thing for somebody it trusts.
 func _befriended(one: Critters.One) -> void:
 	_call(one.id, 0.8)
-	if not Wildlife.is_friendly(game.sim, one.id) and _quiet_enough():
+	if not Wildlife.is_friendly(game.sim, one.id) and _quiet_enough() and not _arriving():
 		Wildlife.befriend(game.sim, one.id, game.clock.now())
 		if not Wildlife.has_met(game.sim, one.id):
 			Wildlife.meet(game.sim, one.id, one.kind, game.clock.now())
-		game.hud.say(Wildlife.all()[one.id].gentle, 5.5)
+		game.hud.say(Wildlife.words_for(one.id, game.light_now()).gentle, 5.5)
 		game.sound.shimmer(2.0)
 		game.hud.bump()
 		_spoke = game.time()
@@ -326,7 +339,7 @@ func tap_home(at: Vector2, most: float) -> bool:
 ## A line about it, for whoever touches one.
 func tell(id: String, kind: int) -> void:
 	Wildlife.meet(game.sim, id, kind, game.clock.now())
-	game.hud.say(Wildlife.line(game.sim, id), 4.5)
+	game.hud.say(Wildlife.line(game.sim, id, game.light_now()), 4.5)
 	game.sound.play("chirp")
 	_call(id, 0.7)
 	_spoke = game.time()

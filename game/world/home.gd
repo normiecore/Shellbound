@@ -21,6 +21,8 @@ var _grounds := {}
 var _frost: MeshInstance3D
 var _drink_at := Vector2i.ZERO  ## A bowl with fresh water in it, and how long small animals stay round it.
 var _drink_for := 0.0
+var sitter: Node3D  ## Whoever has settled down here and sits quite still, or null.
+var still_for := 0.0  ## And for how many seconds.
 var falling := {}  ## Things on their way down after being let go.
 var rising := {}  ## Things still being put together. Held, but standing on the ground.
 var _tweens := {}
@@ -95,6 +97,7 @@ func _show_terrace(id: String) -> void:
 	if not _lawns.has(id):
 		_lawns[id] = _draw_terrace(id)
 	_grounds[id] = _look.put_mesh(_lawns[id], self)
+	Look.lighten_shadow(_grounds[id])
 
 
 static func _draw_terrace(id: String) -> ArrayMesh:
@@ -173,6 +176,7 @@ func _show_crust(id: String) -> void:
 		var p := Vector3(c.x + cos(a) * r * b.size.x * 0.5, top - 2.45 + sqrt(1.0 - r * r) * 2.7, minf(c.y + sin(a) * r * b.size.y * 0.5, b.end.y - 0.2))
 		m.ball(p, m.rng.randf_range(0.09, 0.22), m.vary(Color("e6dfcc")), 7, 5, 0.1)
 	_crusts[id] = _look.put(m, self)
+	Look.lighten_shadow(_crusts[id])
 
 
 ## The crust falls away and there is a terrace under it.

@@ -624,7 +624,7 @@ func _look_closely(at: Vector3) -> void:
 	var from: Vector3 = game.person.position
 	var between := at - from
 	var side := atan2(between.x, between.z) + PI * 0.5
-	var base: float = View.SHOTS[game.view.shot].yaw + game.view.turn
+	var base: float = game.view.want().yaw + game.view.turn
 	var turn := clear_turn(at, side, base)
 	var middle := beach.basis * (between * 0.8)
 	var from_where := base + turn

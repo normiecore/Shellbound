@@ -177,6 +177,7 @@ func in_sight() -> void:
 			main.walker.enter(Vector2i(x, y), shore.at, shore.can_walk)
 			for tilt: float in [-0.6, 0.0, 0.6]:
 				for turn: float in [-0.3, 0.3, 1.6, 3.1, -1.6]:
+					main.travel.touched()  # Or they would settle down to rest, and the view with them.
 					main.view.tilt = tilt
 					main.view.turn = turn
 					main.view.cut()
@@ -192,6 +193,9 @@ func in_sight() -> void:
 					if not shore.extras.has("roof"):
 						continue
 					await wait(1.0)
+					for i in 10:  # The view may have only just come to rest.
+						if shore.extras.stay not in [0.0, 1.0]:
+							await wait(0.1)
 					var hides := Headland.roof_hides(shore, main.view.global_position, main.person.global_position, 0.3)
 					var stay: float = shore.extras.stay
 					gone += int(stay == 0.0)
