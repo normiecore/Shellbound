@@ -177,6 +177,14 @@ func _begin(what: String) -> void:
 	_show([Paper.label("Signing in to Game Center..."), Paper.button("Back", _back_to_menu)])
 
 
+func _no_sign_in(what: String) -> void:
+	_want = ""
+	_show([Paper.label("Game Center did not sign you in."),
+		Paper.label("Open Apple's Games app and sign in, then come back here. If you have no Games app, look in the iPhone's Settings for Game Center. If you are signed in already, restart the phone and try once more.", 14, Paper.SOFT_INK),
+		Paper.button("Try again", _begin.bind(what), true),
+		Paper.row([Paper.button("Send the notes", _send_notes), Paper.button("Back", _back_to_menu)])])
+
+
 func _signed_in(e: Dictionary) -> void:
 	me = e.id
 	me_name = e.name
@@ -267,9 +275,11 @@ func _on_apple(e: Dictionary) -> void:
 		"signed_in":
 			_signed_in(e)
 		"sign_in_failed":
-			note("Game Center did not sign in: %s (%s %d)" % [e.why, e.domain, int(e.code)])
-			_want = ""
-			_menu()
+			note("Game Center did not sign in: %s (%s %d)" % [e.get("why", ""), e.get("domain", ""), int(e.get("code", 0))])
+			if _want != "":
+				_no_sign_in(_want)
+		"sign_in_page":
+			note("Apple opened its sign-in page")
 		"accepted":
 			note("Invite from %s accepted" % e.name)
 		"match":
