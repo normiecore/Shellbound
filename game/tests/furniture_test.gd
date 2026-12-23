@@ -31,6 +31,8 @@ func _initialize() -> void:
 func test_words() -> void:
 	var names := {}
 	for id: String in content.objects:
+		if Sites.is_site(id):
+			continue  # Something only begun goes by the name of what it will be.
 		check(not names.has(content.objects[id].name), "%s has a name of its own" % id)
 		names[content.objects[id].name] = true
 	for id: String in later():
