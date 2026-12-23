@@ -16,6 +16,7 @@ var riding := false
 var _run := 0  ## Goes up when a trip is cut short, so an old one knows to stop.
 var _moves := {}  ## What is being eased somewhere now, by name. A new move stops the last one of its kind.
 var _down := 0.0  ## How far the claw has come down, 0 to 1.
+var _to_dress: Array[Shore] = []  ## Parts of the beach that are still to be laid out, one each frame.
 var _dressed := ""
 var _left := 0  ## Things still lying about.
 var _patted := -99.0  ## When the giant crab was last touched from down here.
@@ -55,12 +56,22 @@ func part() -> Shore:
 
 ## Puts out what is lying about and who is there. Called when the crab arrives and when the player steps off.
 func dress() -> void:
-	var place: String = game.sim.state.crab.place
-	_dressed = place
-	for shore: Shore in land().parts():
-		shore.show_pickups(game.sim.pickups(shore.place, game.clock.now()))
-		shore.show_life(game.sim)
+	_begin_dressing()
+	while not _to_dress.is_empty():
+		_dress_next()
+
+
+## The same, over the next frames: people, shells and the way across are too much for one.
+func _begin_dressing() -> void:
+	_dressed = game.sim.state.crab.place
+	_to_dress.assign(land().parts())
 	land().set_far(game.shore == null)
+
+
+func _dress_next() -> void:
+	var shore: Shore = _to_dress.pop_front()
+	shore.show_pickups(game.sim.pickups(shore.place, game.clock.now()))
+	shore.show_life(game.sim)
 
 
 func step(dt: float) -> void:
@@ -68,7 +79,9 @@ func step(dt: float) -> void:
 	for id: String in shores:
 		shores[id].visible = Island.landing(id).origin.distance_to(at) < SEEN_FROM
 	if not game.sim.is_walking() and _dressed != game.sim.state.crab.place:
-		dress()
+		_begin_dressing()
+	if not _to_dress.is_empty() and game.take_turn():
+		_dress_next()
 	if land().visible:
 		var left := Guide.left_lying(game.sim, part().place) if game.shore else 0
 		_lying = _lying + dt if left == _left else 0.0
@@ -165,7 +178,7 @@ func go_down() -> void:
 	game.hud.close()
 	game.hud.hush()
 	game.set_mode(game.Mode.MOVING)
-	dress()
+	_begin_dressing()
 	land().set_far(false)
 	game.walker.go([game.free_tile_near(Vector2i(0, 5))] as Array[Vector2i], false, func() -> void: person.rotation.y = 0.0)
 	crab.settling = 2.2
@@ -732,6 +745,9 @@ func _found(id: String, area: Shore) -> void:
 		game.hud.close()
 		game.hud.bump()
 		game.nipper.later(game.words.nipper["teapot" if id == "s_teapot" else id])
+		if id == "s_teapot":  # What the whole island is about, from the first beach on.
+			game.sim.mark_seen("told:question")
+			game.nipper.later(game.words.nipper.question)
 		game.stories.after(id))
 
 

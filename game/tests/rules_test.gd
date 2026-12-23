@@ -146,6 +146,7 @@ func test_guide() -> void:
 				"gap": sim.find_secret("s_old_shell", now)
 				"garden": sim.choose("c_garden", "wild", now)
 				"stones": sim.find_secret("s_marks", now)
+				"below": sim.mark_seen("below")
 				"socks": Tales.take_sock(sim)
 				"sock": Tales.hang_sock(sim)
 				"pair": Tales.find_pair(sim, now)

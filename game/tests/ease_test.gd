@@ -306,7 +306,7 @@ func numbers() -> void:
 	main.gauge.data.played = 800.0
 	main.gauge.data.asked = false  # An earlier run on this computer has answered already.
 	main.gauge.data.heat = [600.0, 200.0, 0.0, 0.0]
-	main.gauge.data.places = {"home": [36000, 600.0, 36, 0.05]}
+	main.gauge.data.places = {"home": [36000, 600.0, 36, 0.05, "opening the satchel"], "long_sand": [36000, 600.0, 36, 0.05]}
 	main.hud.close()
 	main.hud.hush()
 	main.travel.untouched = 5.0
@@ -315,7 +315,7 @@ func numbers() -> void:
 	await press("Show me")
 	await fits("the numbers")
 	var report: String = main.gauge.report()
-	for part: String in ["At home: 60", "0.1% of frames slow", "a little warm for 3 minutes", "iPhone16,1", "Battery: 80%"]:
+	for part: String in ["At home: 60", "longest 50 ms after opening the satchel", "Long Sand: 60", "0.1% of frames slow", "a little warm for 3 minutes", "iPhone16,1", "Battery: 80%"]:
 		check(part in report, "the numbers say \"%s\": %s" % [part, report])
 	check(not "Biscuit" in report and not main.crab_name() in report, "and nothing about the home")
 	await press("Send it")

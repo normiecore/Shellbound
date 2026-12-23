@@ -9,6 +9,8 @@ const SHELL_MIDDLE := Vector3(3.5, 0, -4.5)  ## Under the garden on top of it.
 const SHELL_TOP := OldShell.TOP
 const STONES := {"stone_1": [0, 1.35], "stone_2": [4, 1.05], "stone_3": [7, 0.80]}  ## The note each one rings, in semitones, and its size.
 const HUM := "stone_2"  ## The one the cave answers to.
+const ASIDE := 0.75  ## How far the side cave is turned towards the open side, where people look in from.
+const OUT := Vector3(-0.62, 0, -0.12)  ## And how far out from the wall it stands, so that the wall doesn't hide it.
 const MOUTH := [[3, 7], [4, 7], [5, 7], [4, 8], [5, 8]]  ## Shut by the boulder.
 const ROLLED := [[0, 9], [1, 9], [2, 9], [0, 10], [1, 10], [2, 10]]  ## Where it ends up if it is pushed.
 const STAIR := [[11, 6], [11, 7]]
@@ -62,6 +64,9 @@ static func grass_shoulder(s: Shore, m: MeshKit) -> void:
 
 ## The old shell itself. Hidden under grass until somebody looks, and grown over with flowers if it is left alone.
 static func _shell(s: Shore, how: String) -> void:
+	if s.extras.get("shell_as", "") == how:  # Asked for at every landing, and it seldom changes.
+		return
+	s.extras.shell_as = how
 	var m := MeshKit.new(61)
 	m.usual = "spiral_shell"
 	var soft := MeshKit.new(63)
@@ -168,15 +173,18 @@ static func sounding_caves(s: Shore, m: MeshKit) -> void:
 		s.extras[id] = s._look.put(k, s, here)
 		s._contact.add(Transform3D(Basis.IDENTITY, here), Vector2.ONE * 0.5 * size, 0.7)
 	# A side cave behind a leaning slab.
-	var side := s.at(s.spot("marks"))
+	var side := s.at(s.spot("marks")) + OUT
 	var back := MeshKit.new(75)
-	back.box(Vector3(0.52, 1.05, 0), Vector3(0.10, 2.1, 1.7), Color("4a3236"), Vector3.ZERO, 0.0)
+	back.box(Vector3(0.52, 1.66, 0), Vector3(0.10, 0.92, 1.7), Color("4a3236"), Vector3.ZERO, 0.0)
 	_marks(back)
+	_way_down(back)
 	s.extras.niche = s._look.put(back, s, side)
-	s._blocked[s.spot("marks")] = true
+	s.extras.niche.rotation.y = ASIDE
+	for t: Vector2i in [Vector2i.ZERO, Vector2i(-1, 0), Vector2i(-1, -1)]:
+		s._blocked[s.spot("marks") + t] = true
 	for z: float in [-1.05, 1.05]:
-		CaveModels.knob(s._tall, side + Vector3(0.55, 1.0, z), Vector3(0.36, 1.35, 0.42))
-	CaveModels.knob(s._tall, side + Vector3(0.6, 2.35, 0), Vector3(0.40, 0.42, 1.35))
+		CaveModels.knob(s._tall, side + Vector3(0.55, 1.0, z).rotated(Vector3.UP, ASIDE), Vector3(0.36, 1.35, 0.42))
+	CaveModels.knob(s._tall, side + Vector3(0.6, 2.35, 0).rotated(Vector3.UP, ASIDE), Vector3(0.95, 0.42, 0.95))
 	# The burrow in the rocks where the penguin sleeps the day away.
 	var hole := s.at(s.spot("penguin"))
 	CaveModels.outcrop(s._tall, hole + Vector3(-1.0, 0.1, 0.0), Vector2(0.50, 0.62), 1.15, 0.0)
@@ -186,12 +194,25 @@ static func sounding_caves(s: Shore, m: MeshKit) -> void:
 	_roof(s)
 
 
+## Under the marks, steps that go down into the rock, with a light at the bottom, or nearly. See play/pastimes/chamber.gd.
+static func _way_down(m: MeshKit) -> void:
+	for side: float in [-1.0, 1.0]:
+		m.box(Vector3(0.52, 0.62, 0.68 * side), Vector3(0.14, 1.30, 0.36), Color("5a4044"), Vector3(0, 0, 0.03 * side), 0.03)
+		m.quad(Vector3(0.45, 1.24, 0.52 * side), Vector3(1.55, 1.24, 0.52 * side), Vector3(1.55, -0.9, 0.52 * side), Vector3(0.45, -0.9, 0.52 * side), Color("1d2530"), Vector3(1.0, 0.2, 0.0))
+	m.glow = 0.9
+	m.quad(Vector3(1.55, 1.24, -0.52), Vector3(1.55, 1.24, 0.52), Vector3(1.55, -0.9, 0.52), Vector3(1.55, -0.9, -0.52), Color("2f8f98"), Vector3(0, 0.2, 0))
+	for i in 5:
+		m.glow = 0.12 * i
+		m.box(Vector3(0.40 + 0.24 * i, 0.04 - 0.17 * i, 0), Vector3(0.26, 0.16, 1.04), Color("8a7274").lerp(Color("4fb0b4"), 0.22 * i), Vector3.ZERO, 0.02)
+	m.glow = 0.0
+
+
 ## One mark for every landing somebody made. Six of them, the last not quite finished.
 static func _marks(m: MeshKit) -> void:
 	m.glow = 0.55
 	var pale := Color("f3dcb8")
 	for i in 6:
-		var p := Vector3(0.455, 1.55 - 0.62 * (i / 3), -0.5 + 0.5 * (i % 3))
+		var p := Vector3(0.455, 1.84 - 0.37 * (i / 3), -0.5 + 0.5 * (i % 3))
 		match i:
 			0: # A lot of sky.
 				m.stick(p + Vector3(0, -0.10, -0.16), p + Vector3(0, -0.10, 0.16), 0.016, pale, 5)
@@ -347,14 +368,32 @@ static func boulder_at(pushed: bool) -> Vector3:
 	return Vector3(-7.0, 1.25, 2.1) if pushed else Vector3(-3.0, 1.75, 0.15)
 
 
+## Where the slab stands in front of the way down, or leans once it has rolled aside.
+static func slab_at(s: Shore, open: bool) -> Vector3:
+	return s.at(s.spot("marks")) + OUT + (Vector3(0.22, -0.05, 1.62) if open else Vector3(0.22, 0, 0)).rotated(Vector3.UP, ASIDE)
+
+
 static func _slab(s: Shore, open: bool) -> void:
 	if not s.extras.has("slab"):
 		var m := MeshKit.new(76)
 		m.box(Vector3(0, 1.0, 0), Vector3(0.24, 2.05, 1.75), Color("8d6e64"), Vector3(0, 0, 0.10), 0.05)
 		s.extras.slab = s._look.put(m, s)
+		s.extras.slab.rotation.y = ASIDE
+		var card := PlaneMesh.new()  # The light from below, out over the ground, so that nobody walks past it.
+		card.size = Vector2(2.6, 2.4)
+		var light := MeshInstance3D.new()
+		light.mesh = card
+		light.material_override = ShaderMaterial.new()
+		light.material_override.shader = load("res://look/shaders/way_light.gdshader")
+		light.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		light.set_meta("no_shadow", true)
+		light.position = Vector3(-0.85, 0.05, 0)
+		s.extras.niche.add_child(light)
+		s.extras.way_light = light
+	s.extras.way_light.visible = open
 	if open:
-		s._blocked[s.spot("marks") + Vector2i(0, 2)] = true
-	s.extras.slab.position = s.at(s.spot("marks")) + (Vector3(0.22, -0.05, 1.62) if open else Vector3(0.22, 0, 0))
+		s._blocked[s.spot("marks") + Vector2i(1, 1)] = true
+	s.extras.slab.position = slab_at(s, open)
 
 
 # --- Who is there ---------------------------------------------------------------------------------------------------

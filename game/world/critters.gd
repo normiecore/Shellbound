@@ -40,6 +40,7 @@ class One:
 	var speed := 1.0
 	var size := 0.5
 	var angle := 0.0  ## Round its circle, in the air.
+	var with_last := false  ## It came with the one before it in the list, and stays near it.
 	var asleep := false  ## This is its time to sleep.
 	var hop := 0.0
 	var on_step := {}  ## Hopping up or down a ledge: {from, to, t}
@@ -52,6 +53,7 @@ class One:
 
 var ones: Array[One] = []
 var apart := 3  ## Tiles between where somebody steps ashore and the nearest animal.
+var _due: Array[One] = []  ## Those who are to come and have no place yet. Finding one takes a while too, so that is also done one each frame.
 var _coming: Array[One] = []  ## Those with a place who aren't drawn yet. One is done each frame, so that nothing stops for them.
 var seats: Array = []  ## [{kind, at, yaw}]
 var noted: Callable  ## (one): it has been seen from close by.
@@ -67,6 +69,9 @@ var _now := {}
 var _shade := MultiMeshInstance3D.new()
 var _under := {}  ## Paint for things under water, by the height of its surface.
 var _r := RandomNumberGenerator.new()
+var _free: Array = []  ## Seats nobody has taken, while they are given out.
+var _keep_off := {}
+var _entry := Vector2i.ZERO
 
 
 func build(look: Look, middle: Callable, open: Callable) -> void:
@@ -99,6 +104,7 @@ func clear() -> void:
 	for one in ones:
 		one.node.queue_free()
 	ones.clear()
+	_due.clear()
 	_coming.clear()
 	shut.clear()
 
@@ -116,28 +122,46 @@ func seat_count() -> Dictionary:
 func show_these(list: Array, seed_value: int, keep_off: Dictionary, entry: Vector2i, light: String, friendly: Callable) -> void:
 	clear()
 	_r.seed = seed_value
-	var free: Array = seats.duplicate()
+	_free = seats.duplicate()
+	_keep_off = keep_off
+	_entry = entry
 	for each: Dictionary in list:
 		for n in int(each.count):
 			var one := One.new()
 			one.id = each.id
 			var kinds: int = Wildlife.all()[each.id].kinds.size()
-			one.kind = each.kind if n == 0 else (each.kind + _r.randi_range(0, 1) * _r.randi_range(1, kinds - 1)) % kinds if kinds > 1 else 0
+			one.kind = each.kind if kinds > 1 or n == 0 else 0
 			one.spot = each.spot
 			var data: Dictionary = Wildlife.all()[each.id]
 			one.shy = float(data.get("shy", 0.3))
 			one.asleep = light in data.get("asleep", [])
 			one.ease_ = 0.35 if friendly.call(each.id) else 0.0
-			if not _place(one, free, keep_off, entry, _coming[-1] if n > 0 and not _coming.is_empty() and _coming[-1].id == one.id else null):
-				continue
-			var about: Dictionary = Animal.code(one.id).ABOUT
-			one.size = float(about.size) * Regulars.grown(one.id)
-			one.speed = float(about.get("speed", 1.0)) * sqrt(Regulars.grown(one.id))
-			_coming.append(one)
+			one.with_last = n > 0
+			_due.append(one)
 
 
-## Draws the next one who is due, if its shape has come from storage.
+## Finds a place for the next one who is due. Reading what is known about a kind for the first time is a turn of its own.
+func _place_next() -> void:
+	if not Animal.is_read(_due[0].id):
+		Animal.code(_due[0].id)
+		return
+	var one: One = _due.pop_front()
+	var kinds: int = Wildlife.all()[one.id].kinds.size()
+	if one.with_last and kinds > 1:
+		one.kind = (one.kind + _r.randi_range(0, 1) * _r.randi_range(1, kinds - 1)) % kinds
+	if not _place(one, _free, _keep_off, _entry, _coming[-1] if one.with_last and not _coming.is_empty() and _coming[-1].id == one.id else null):
+		return
+	var about: Dictionary = Animal.code(one.id).ABOUT
+	one.size = float(about.size) * Regulars.grown(one.id)
+	one.speed = float(about.get("speed", 1.0)) * sqrt(Regulars.grown(one.id))
+	_coming.append(one)
+
+
+## Draws the next one who has a place, once everybody has.
 func _bring() -> void:
+	if not _due.is_empty():
+		_place_next()
+		return
 	if _coming.is_empty():
 		return
 	var one: One = _coming.pop_front()
@@ -152,7 +176,7 @@ func _bring() -> void:
 
 ## Whether everybody who is due has been drawn.
 func all_here() -> bool:
-	return _coming.is_empty()
+	return _due.is_empty() and _coming.is_empty()
 
 
 ## Finds it somewhere to be. Returns false if there is nowhere left.

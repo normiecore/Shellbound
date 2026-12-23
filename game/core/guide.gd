@@ -91,6 +91,8 @@ static func _stories(sim: Sim, place: String, out: Array) -> void:
 				_add(out, "ines", "ines")
 			if "s_marks" not in found:
 				_add(out, "stones", "spot:stone_2")
+			elif not sim.seen("below"):
+				_add(out, "below", "spot:marks")
 			if sim.state.people.has("ines") and not chosen.has("c_stone"):
 				_add(out, "stone", "ines")
 		"washing_cove", "long_sand":
