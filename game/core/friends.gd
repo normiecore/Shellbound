@@ -394,8 +394,8 @@ static func tidy_thing(t: Variant, content: Content) -> Dictionary:
 	var held := _group(t.get("holds"))
 	if _is(held.get("kind"), "keepsake") and _is_keepsake(held.get("id"), content) or held.get("kind") in ["dish", "gift"] and can_be_given(content, held):
 		out.holds = {"kind": held.kind, "id": held.id}
-	if t.id == "keepsake_shelf":
-		out.shows = _list(t.get("shows")).slice(0, Shelf.ROOM).filter(func(id: Variant) -> bool: return _is_keepsake(id, content))
+	if Shelf.room(t) > 0:
+		out.shows = _list(t.get("shows")).slice(0, Shelf.room(t)).filter(func(id: Variant) -> bool: return _is_keepsake(id, content))
 	return out
 
 
