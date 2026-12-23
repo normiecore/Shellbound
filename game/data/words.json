@@ -266,7 +266,7 @@
   "garment": "{thing}. It fits.",
   "dish": "{thing}. A bowl of it, in your satchel.",
   "seed": "A {thing} seed, wrapped in newspaper.",
-  "cup": "One of the old cups. It goes with the teapot.",
+  "cup": "One of the old cups. It'll be on the dresser when you're home.",
   "carry": "It's for {who}. It'll keep for as long as it takes."
  },
  "secrets": {
@@ -551,6 +551,8 @@
   "moved_grand": "{name} has moved into the big shell. It's fully grown.",
   "moved_line": "{count} crabs, all moved along one.",
   "watered": "While you were out, {name} watered the {thing}. I only watched.",
-  "stone": "{name} found a stone for you while you were out. It's in the satchel."
+  "stone": "{name} found a stone for you while you were out. It's in the satchel.",
+  "kept": "{name} found {thing}, and has put it on its shell.",
+  "kept_things": {"button": "a button", "fern": "a fern leaf", "bead": "a bead", "star": "a tiny star", "petal": "a petal", "pearl": "a pearl"}
  }
 }

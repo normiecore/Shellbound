@@ -167,8 +167,8 @@ func _me() -> Dictionary:
 	if c.is_empty() and not out.is_empty():
 		c = out[0]
 	if not c.is_empty():
-		crab = {"kind": c.kind, "age": c.age, "shell": c.shell, "glaze": int(c.glaze)}
-	return {"name": game.sim.state.friends.name, "worn": worn, "rosy": Kitchen.is_fed(game.sim, game.clock.now()), "crab": crab}
+		crab = {"kind": c.kind, "age": c.age, "shell": c.shell, "glaze": int(c.glaze), "keeps": c.get("keeps", [])}
+	return {"name": game.sim.state.friends.name, "worn": worn, "looks": HeadModels.tidy(game.sim.state.get("looks")), "rosy": Kitchen.is_fed(game.sim, game.clock.now()), "crab": crab}
 
 
 # --- Opening the home, and going out ------------------------------------------------------------------------------
@@ -716,7 +716,7 @@ func _pals() -> Array:
 	if is_instance_valid(game.crabs.at_home):
 		for p: SmallCrabs.Pal in game.crabs.at_home.pals:
 			var at: Vector2i = p.path[-1] if not p.path.is_empty() else p.tile
-			out.append({"uid": int(p.c.uid), "kind": p.c.kind, "age": p.c.age, "shell": p.c.shell, "glaze": int(p.c.glaze), "tile": [at.x, at.y],
+			out.append({"uid": int(p.c.uid), "kind": p.c.kind, "age": p.c.age, "shell": p.c.shell, "glaze": int(p.c.glaze), "keeps": p.c.get("keeps", []), "tile": [at.x, at.y],
 				"by": p.c.get("by", ""), "on": int(p.perch.get("uid", -1))})
 	return out
 
@@ -822,7 +822,7 @@ func _from_host(what: String, with: Dictionary) -> void:
 			var p: SmallCrabs.Pal = away.pals.find_pal(Friends.whole(with.get("u")))
 			if p and with.get("n") is Dictionary:
 				var next := {"pose": str(with.n.get("pose", "")), "for": clampf(Friends.number(with.n.get("for"), 4.0), 0.0, 60.0), "prop": str(with.n.get("prop", ""))}
-				if next.prop not in ["", "beads", "star", "mound"] + SmallCrabs.TRY_ON:
+				if next.prop not in ["", "beads", "star", "mound", "stone", "drop"] + SmallCrabs.TRY_ON:
 					next.prop = ""
 				if with.n.get("face") is Array and with.n.face.size() == 3 and with.n.face.all(Friends.is_number):
 					next.face = Vector3(with.n.face[0], with.n.face[1], with.n.face[2]).clampf(-99.0, 99.0)

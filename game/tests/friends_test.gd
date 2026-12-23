@@ -316,7 +316,9 @@ func test_tidy() -> void:
 	var sim := a_sim()
 	for bad: Variant in [null, 3, "x", [], {"worn": 4, "crab": []}, {"worn": {"head": {"id": "nothing"}, "body": 5}, "crab": {"kind": "dragon"}}]:
 		var card := Friends.tidy_card(bad, sim)
-		check(card.worn.is_empty() and card.crab.is_empty(), "%s is nobody in particular" % [bad])
+		check(card.worn.is_empty() and card.crab.is_empty() and card.looks == HeadModels.USUAL, "%s is nobody in particular" % [bad])
+	var looks: Dictionary = Friends.tidy_card({"looks": {"skin": 2, "hair": HeadModels.STYLES[1], "shade": "Rude Word", "eyes": [], "extras": ["Rude Word"], "say": "Rude Word"}}, sim).looks
+	check(looks.skin == 2 and looks.hair == HeadModels.STYLES[1] and "Rude" not in str(looks), "a friend's face and hair are as they chose them, and nothing else comes along: %s" % looks)
 	check(Friends.tidy_card({"name": "Rude Word"}, sim).name == "Rude Word" and Friends.name_of("Rude Word") != "Rude Word", "a name that isn't in the list is never shown")
 	check(Friends.phrase("Rude Word") == "" and not Friends.is_gesture("Rude Word"), "nor words, nor gestures")
 	check(Friends.tidy_names(["n_fern", "Rude Word", 4, "n_wren"]) == ["n_fern", "n_wren"], "nor names on what was built")

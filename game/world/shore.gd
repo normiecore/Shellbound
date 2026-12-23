@@ -322,6 +322,11 @@ func floor_at(x: float, z: float) -> float:
 	return Island.ground(w.x, w.z)
 
 
+## How high the camera must look over at a point: the ground, or a wall that stands on it.
+func sight_floor(x: float, z: float) -> float:
+	return floor_at(x, z)
+
+
 func is_blocked(at_: Vector3) -> bool:
 	return _blocked.has(tile_under(at_.x, at_.z))
 
@@ -751,9 +756,8 @@ func show_life(sim: Sim) -> void:
 		_add_animal("hawk_moths", moths)
 		var lit: String = sim.state.choices.get("c_lamp", "")
 		if not bartle_is_visiting(sim) and Folk.usual_place(sim, "bartle") == place:
-			var bartle := PersonModel.new()
+			var bartle := FolkModels.make(_look, "bartle")
 			add_child(bartle)
-			bartle.build_bartle(_look)
 			bartle.position = at(spot("bartle"))
 			bartle.rotation.y = 0.5
 			people.bartle = bartle
@@ -858,11 +862,9 @@ func animate(time: float, dt: float, watcher: Vector3) -> void:
 		_flies.material_override.set_shader_parameter("amount", _look.night)
 	if inland:
 		inland.animate(time, dt, watcher)
-	for person: PersonModel in people.values():
-		person.step(dt, false)
-		var d := watcher - person.position
-		if d.length() < 3.5:
-			person.rotation.y = lerp_angle(person.rotation.y, atan2(d.x, d.z), 1.0 - exp(-dt * 4.0))
+	for who: String in people:
+		FolkHabits.live(people[who], who, time, dt, to_global(watcher))
+		people[who].step(dt, false)
 
 
 static func fly_moth(moth: Node3D, time: float, i: int, radius: float, about: Vector3) -> void:

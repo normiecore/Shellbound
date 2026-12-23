@@ -22,10 +22,26 @@ func refresh() -> void:
 		worn[slot] = Wardrobe.look_of(Wardrobe.worn(game.sim)[slot])
 	worn = game.together.settle.with_scarf("me", worn)
 	var rosy := Kitchen.is_fed(game.sim, game.clock.now())
-	var now := "%s %s" % [worn, rosy]
+	var looks := HeadModels.tidy(game.sim.state.get("looks"))
+	var now := "%s %s %s" % [worn, rosy, looks]
 	if now != _shown:
 		_shown = now
+		game.person.looks = looks
 		game.person.dress(worn, rosy)
+
+
+## The page for choosing how you look, from the sewing basket or from Settings.
+func open_looks() -> void:
+	game.hud.close()
+	game.sound.effect("page", 1.0, 0.8)
+	game.crabs.book = LooksPage.new(game.crabs, game.hud._safe)
+	game.hud.show_page(game.crabs.book)
+
+
+## Back in the garden, in whatever was chosen.
+func show_off() -> void:
+	_flourish()
+	game.person.be_glad(2.0)
 
 
 ## The person gives a small bounce, as a thing does when touched.
@@ -132,6 +148,7 @@ func fill(cloth: Cloth) -> void:
 				cloth.things.append({"kind": "garment", "id": str(int(item.uid)), "picture": picture(worn.id, worn.dye),
 					"under": "wearing" if at == "worn" else "in the basket", "name": short_name(Wardrobe.about(item.id).name)})
 	cloth.things.append_array(later)
+	cloth.pages.append({"kind": "looks", "id": "looks", "picture": game.hud.thumbs.get("looks"), "name": "How you look"})
 
 
 static func short_name(called: String) -> String:

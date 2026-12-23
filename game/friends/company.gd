@@ -95,6 +95,7 @@ func add(id: String, card: Dictionary, tile := Vector2i(99, 99)) -> void:
 
 func dress(id: String, card: Dictionary) -> void:
 	if people.has(id):
+		people[id].person.looks = HeadModels.tidy(card.get("looks"))
 		people[id].person.dress(game.together.settle.with_scarf(id, card.worn), card.rosy)
 
 
@@ -294,6 +295,7 @@ func _hold(g: Guest) -> void:
 		g.walker.tile = g.goal  # Where they get off again, also if this phone never saw them walk there.
 		if not g.seated:
 			g.seated = true
+			g.person.low_roof = game.shore == null and game.here_home().roof_over(g.stance.at, game.here_sim())
 			g.walker.take_seat(Transform3D(Basis(Vector3.UP, g.stance.r), g.stance.at), does)
 	elif g.seated:
 		g.seated = false

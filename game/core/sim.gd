@@ -150,6 +150,7 @@ func resume(saved: Dictionary, now: float) -> void:
 		Bond.new_visit(self, now)
 		Tides.new_visit(self, now)
 		Folk.new_visit(self, now)
+		Favours.new_visit(self)
 	crabs.tick(now)
 	Patterns.step(self, now, true)
 	state.last_seen_utc = now
