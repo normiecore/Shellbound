@@ -208,7 +208,7 @@ func outdoors() -> void:
 		note("%d seconds of the clock go by at once" % by)
 		main.clock.skipped += by
 	elif main.mode != main.Mode.WAKING:
-		await poke_at("a corner", pick([main.hud.dial.get_global_rect().get_center(), main.hud.cog.get_global_rect().get_center(), Vector2(90, 40), Vector2(20, 30)]))
+		await poke_at("a corner", pick([main.hud.note.middle(), Vector2(90, 90), main.hud.cog.get_global_rect().get_center(), Vector2(90, 40), Vector2(20, 30)]))
 
 
 func poke(at: Vector2) -> void:
