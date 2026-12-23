@@ -71,19 +71,22 @@ void sand(vec2 p, inout vec3 c, out float coat, out float water_, out float foam
 	c *= 1.0 - 0.35 * smoothstep(-0.05, 0.0, s) * (1.0 - water_);
 	if (water_ > 0.0) {
 		// Thin over the sand, so that it shows through, and deep where the sea always is.
-		float deep = smoothstep(0.0, 0.9, s) * 0.42 + 0.58 * smoothstep(2.62, 3.02, p.y);
+		float open_sea = smoothstep(2.60, 3.10, p.y + 0.06 * sin(p.x * 3.1 + 0.4) + 0.04 * sin(p.x * 7.3));
+		float deep = smoothstep(0.0, 1.6, s);
 		vec2 way = p + 0.05 * vec2(sin(p.y * 7.0 + TIME * 0.3), sin(p.x * 6.0 - TIME * 0.24));
 		float net = cells(way * vec2(6.0, 4.4));
 		float fine = cells(way * vec2(13.0, 11.0) + 7.0);
 		float lip = smoothstep(0.085 + 0.05 * (broad.b - 0.5), 0.060, s);
 		float torn = 0.10 + 0.10 * sin(p.x * 4.3 + front * 3.0) * sin(p.y * 5.0 + 1.0) + (broad.b - 0.5) * 0.10;  // Here thick, there broken off.
-		float lace = smoothstep(torn, torn - 0.07, net) * smoothstep(0.62, 0.12, s) + smoothstep(0.20, 0.08, fine) * smoothstep(0.34 + torn, 0.10, s);
-		vec3 water = mix(c * vec3(0.62, 0.86, 0.90), lin(g_sea) * 0.95, 0.22 + 0.72 * deep);
+		float lace = smoothstep(torn, torn - 0.07, net) * smoothstep(0.50, 0.12, s) + smoothstep(0.20, 0.08, fine) * smoothstep(0.34 + torn, 0.10, s);
+		vec3 water = mix(c * vec3(0.70, 0.95, 0.95), vec3(0.100, 0.330, 0.390), 0.38 + 0.44 * deep);
+		water = mix(water, lin(g_sea) * 0.95, open_sea);
 		foam = clamp(max(lip, lace), 0.0, 1.0);
 		water = mix(water, vec3(0.86, 0.89, 0.86), foam);
 		water *= 1.0 - 0.22 * smoothstep(0.03, 0.0, abs(s - 0.092)) * (1.0 - lace);
 		c = mix(c, water, water_);
-		vec2 bump = (texture(brush, p * 0.35 + vec2(TIME * 0.012, TIME * 0.02)).rg - 0.502) * 0.5;
+		vec2 bump = (texture(brush, p * 0.35 + vec2(TIME * 0.012, TIME * 0.02)).rg - 0.502) * 0.12;
+		bump += 0.05 * vec2(sin(p.x * 9.0 + p.y * 5.0 + TIME * 1.3), sin(p.y * 11.0 - p.x * 4.0 - TIME * 1.7));
 		bump.y -= 0.9 * smoothstep(0.05, 0.0, s) - 0.35 * smoothstep(0.05, 0.075, s) * smoothstep(0.10, 0.08, s);  // The lip is round.
 		slope = mix(slope, bump, water_);
 		coat = mix(coat, mix(0.9, 0.35, foam), water_);
@@ -112,14 +115,22 @@ float sand_shade(vec3 sun) {
 // Further out it is the sea itself, worked out as in water.gdshader, so that no edge shows where the two meet.
 vec3 sand_sea(vec3 col, vec3 v) {
 	float s = object_pos.z - sea_edge(object_pos.x);
-	float k = sea_s * smoothstep(0.10, 0.50, s) * smoothstep(2.66, 3.04, object_pos.z) * (1.0 - foam_s) * (1.0 - quiet_sea);
+	float k = sea_s * smoothstep(0.10, 0.50, s) * smoothstep(2.60, 3.10, object_pos.z + 0.06 * sin(object_pos.x * 3.1 + 0.4) + 0.04 * sin(object_pos.x * 7.3)) * (1.0 - foam_s) * (1.0 - quiet_sea);
 	if (k <= 0.0) return col;
 	vec4 a = texture(brush, world_pos.xz * 0.055 + vec2(TIME * 0.006, TIME * 0.004));
 	vec4 b = texture(brush, world_pos.xz * 0.17 + vec2(-TIME * 0.011, TIME * 0.008));
 	vec2 g = (a.rg - 0.502) * 0.30 + (b.rg - 0.502) * 0.12;
 	vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
 	vec3 sea = lin(g_sea) * (0.62 + 0.55 * max(dot(n, normalize(g_sun)), 0.0));
-	sea = clamp(mix(sea, lin(g_top), 0.066) * 1.05, 0.0, 1.0);
+	sea = mix(sea, lin(g_top), 0.066);
+	for (int i = 0; i < 4 && g_night > 0.0; i++) {
+		if (lamps[i].w <= 0.0) break;
+		vec3 to = lamps[i].xyz - world_pos;
+		float d = dot(to, to);
+		if (d > 250.0) continue;
+		sea += vec3(1.0, 0.45, 0.14) * lamps[i].w * g_night * exp(-d * 0.02) * (0.03 + 2.5 * pow(max(dot(n, normalize(normalize(to) + v)), 0.0), 90.0));
+	}
+	sea = clamp(sea * 1.05, 0.0, 1.0);
 	sea = mix(12.92 * sea, 1.055 * pow(max(sea, vec3(1e-6)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, sea));
 	return mix(col, sea, k);
 }

@@ -247,6 +247,7 @@ func go_home() -> void:
 		await picture("crab_waits")
 		_done.sea = true
 	await meet_on_the_way()  # One of the touches so far may have landed on a rocking shell, and whoever is in it waits for an answer.
+	await end_talk("what somebody standing by had to say")
 	for turned in 10:
 		for y in range(140, 720, 40):
 			for x in range(20, 380, 40):

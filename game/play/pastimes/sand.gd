@@ -52,6 +52,7 @@ var _stick: MeshInstance3D
 var _things: Array[Node3D] = []
 var _ring: MultiMeshInstance3D
 var _todo: Array = []  ## Kept lines that have still to be pressed in.
+var _pressed_in := 0  ## What is in the picture, to tell whether it has to be drawn again.
 var _check := 0.0
 var _hour_check := false
 var _for := 0.0
@@ -121,6 +122,8 @@ func _high(p: Vector2, place: String) -> float:
 		if p.y <= slope[i + 1][0]:
 			y = lerpf(slope[i][1], slope[i + 1][1], clampf(inverse_lerp(slope[i][0], slope[i + 1][0], p.y), 0.0, 1.0))
 			break
+	# Out in the water its end is as ragged as the foam, so that nobody sees where it stops.
+	y -= 0.5 * maxf(0.0, p.y - 3.30 - 0.10 * sin(p.x * 2.7 + 0.6) - 0.06 * sin(p.x * 6.1 + 1.0))
 	var corner: Vector2 = PLACES[place].corner
 	var under := Shore.tile_height(place, Shore.tile_under(corner.x + p.x, corner.y + p.y))
 	under = maxf(under, -0.2) - 0.05
@@ -133,6 +136,9 @@ func _high(p: Vector2, place: String) -> float:
 
 
 func begin() -> void:
+	if _place != "" and _pressed_in == _all_of_it():  # Another visit begins while somebody sits beside it: it is there already.
+		_hour_check = true
+		return
 	_place = ""
 	_check = 0.0
 	_look_after()
@@ -140,6 +146,11 @@ func begin() -> void:
 
 func _stop() -> String:
 	return "%s %d" % [game.sim.state.crab.place, int(game.sim.state.crab.get("arrived_utc", 0.0))]
+
+
+## Everything that is drawn and where, as one number.
+func _all_of_it() -> int:
+	return hash([_stop(), JSON.stringify(kept().get("lines", []).map(func(line: Array) -> PackedInt32Array: return PackedInt32Array(line))), str(kept().get("things", {}))])
 
 
 ## Where the crab is resting, and whether the drawing belongs to this stay.
@@ -167,6 +178,7 @@ func _look_after() -> void:
 	mine.lines = (mine.get("lines", []) as Array).map(func(line: Array) -> Array: return line.map(func(n: Variant) -> int: return int(n)))
 	_paints[_place].set_shader_parameter("drawn", 1.0)
 	_todo = mine.lines.duplicate()
+	_pressed_in = 0
 	_hour_check = true
 	_set.get_parent().remove_child(_set)
 	_sheets[_place].add_child(_set)
@@ -199,17 +211,22 @@ func _keep_line(line: Array) -> void:
 	mine.lines.append(line)
 	mine.at = game.clock.now()
 	game.sim.dirty = true
-	var size := JSON.stringify(mine.lines).length()
+	_make_room(mine.lines)
+	_pressed_in = _all_of_it()
+
+
+static func _make_room(lines: Array) -> void:
+	var size := JSON.stringify(lines).length()
 	for off: float in [2.0, 5.0]:
-		for i in mine.lines.size() - 1:
+		for i in lines.size() - 1:
 			if size <= MOST:
 				return
-			if mine.lines[i][0] == LINE and mine.lines[i].size() > 10:
-				var was := JSON.stringify(mine.lines[i]).length()
-				mine.lines[i] = SandRelief.line_of(SandRelief.thinned(SandRelief.points_of(mine.lines[i]), off))
-				size += JSON.stringify(mine.lines[i]).length() - was
-	while size > MOST and mine.lines.size() > 1:
-		size -= JSON.stringify(mine.lines.pop_front()).length() + 1
+			if lines[i][0] == LINE and lines[i].size() > 10:
+				var was := JSON.stringify(lines[i]).length()
+				lines[i] = SandRelief.line_of(SandRelief.thinned(SandRelief.points_of(lines[i]), off))
+				size += JSON.stringify(lines[i]).length() - was
+	while size > MOST and lines.size() > 1:
+		size -= JSON.stringify(lines.pop_front()).length() + 1
 
 
 ## Presses kept lines in again, for as long as there is time for in one frame.
@@ -217,6 +234,8 @@ func _press_kept(msec := 5.0) -> void:
 	var until := Time.get_ticks_usec() + int(msec * 1000.0)
 	while not _todo.is_empty() and Time.get_ticks_usec() < until:
 		_press_in(_todo.pop_front())
+	if _pressed_in == 0 and _todo.is_empty():
+		_pressed_in = _all_of_it()
 	relief.send()
 
 
@@ -264,9 +283,8 @@ func step(dt: float) -> void:
 		return
 	if not _set.visible:
 		_set.visible = true
-		for node: GeometryInstance3D in _set.find_children("*", "GeometryInstance3D", true, false):
-			node.layers = 1
-			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		_hour_check = true
+		_cast(on)
 	if not _todo.is_empty():
 		_press_kept()
 	elif _hour_check and game.shore and not on:
@@ -278,11 +296,16 @@ func step(dt: float) -> void:
 	_move_stick(dt)
 	_move_sea(dt)
 	relief.send()
-	if on and _hold == "" and _line.is_empty() and game.travel.untouched > 60.0:
-		_hour_check = false
 	if on and game.shore:
 		_clear_view()
 	_paints[_place].set_shader_parameter("lamps", game.look._lamps_sent)
+
+
+## Lying about, the small things are too flat for anyone to miss their shadows. From close by they are not.
+func _cast(shadows: bool) -> void:
+	for node: GeometryInstance3D in _set.find_children("*", "GeometryInstance3D", true, false):
+		node.layers = 1
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 # --- Beginning and ending ---------------------------------------------------------------------------------------------
@@ -326,23 +349,26 @@ func _clear_view() -> void:
 func began() -> void:
 	_for = 0.0
 	_hold = ""
-	_hour_check = false
 	_press_kept(1000.0)
+	_cast(true)
 	var corner: Vector2 = PLACES[_place].corner + PLACES[_place].sits
 	var y: float = game.shore.floor_at(corner.x, corner.y)
 	game.walker.take_seat(Transform3D(Basis.IDENTITY, Vector3(corner.x, y, corner.y) + ObjectModels.SEATS["rug:sit"][0]), "floor")
 	look_from = {"at": _middle, "yaw": PI, "pitch": 1.27, "distance": 7.5, "fov": 40.0, "lift": 0.0}
 	if not game.sim.seen("sand"):
 		game.sim.mark_seen("sand")
-		say("That stick's no good for anything else. The sea will smooth it over if you ask.", 6.0, "Nipper")
+		say("Draw what you like. When you've seen enough of it, touch the sea.", 6.0, "Nipper")
 
 
 func ended() -> void:
+	if _place == "":
+		return
 	_finish_line()
 	if _hold == "thing":
 		_put_down()
 	_hold = ""
 	_rest = 9.0
+	_cast(false)
 	if game.walker.is_seated() and game.person.action in ["", "floor"]:
 		game.walker.stop()
 
@@ -500,6 +526,7 @@ func _put_down() -> void:
 	kept().things[str(_thing)] = [roundi(p.x * PER * 2.0), roundi(p.y * PER * 2.0), roundi(_things[_thing].rotation.y * 100.0)]
 	kept().at = game.clock.now()
 	game.sim.dirty = true
+	_pressed_in = _all_of_it()
 	_thing = -1
 	sound("place", 0.35, 1.25)
 
@@ -576,6 +603,7 @@ func _move_sea(dt: float) -> void:
 			cover = high
 		else:
 			front = lerpf(idle, -0.30, high)
+		_ring.position.y = -0.14 * smoothstep(0.4, 1.3, _wave)  # The small shells go with it.
 		if _wave > (RUN + BACK) * 0.5 and not _wiped:
 			_wiped = true
 			_smooth()
@@ -596,6 +624,7 @@ func _smooth() -> void:
 	kept().lines = []
 	kept().at = game.clock.now()
 	game.sim.dirty = true
+	_pressed_in = _all_of_it()
 	sound("water", 0.3, 0.7)
 
 
@@ -630,7 +659,7 @@ func add_from_somebody(which: int) -> void:
 		middle = middle.clamp(reach + Vector2(12, 12), Vector2(SandRelief.W, SandRelief.H) - reach - Vector2(12, 12))
 		new = [[FEET, roundi(middle.x * 2), roundi(middle.y * 2), roundi(reach.x * 2), roundi(reach.y * 2), randi_range(60, 200)]]
 	else:
-		var r := 27.0 if which == 1 else 25.0
+		var r := 27.0 if which == 1 else 32.0
 		var at := _clear_spot(r)
 		if which == 1:  # The sea is up and the left is where x is more.
 			for s: float in [-1.0, 1.0]:
@@ -641,7 +670,7 @@ func add_from_somebody(which: int) -> void:
 				smile.append(Vector3(at.x + sin(a) * 19.0, at.y + 7.0 - cos(a) * 19.0, 2.5 + 0.8 * cos(a)))
 			new.append(SandRelief.line_of(smile))
 		else:
-			new = [[RING, roundi(at.x * 2), roundi(at.y * 2), 36, 9]]
+			new = [[RING, roundi(at.x * 2), roundi(at.y * 2), 48, 8]]
 	for line: Array in new:
 		_press_in(line)
 		_keep_line(line)
@@ -672,5 +701,6 @@ func _show_ring(line: Array) -> void:
 	for i in many.instance_count:
 		var a := i * TAU / many.instance_count
 		var p: Vector2 = Vector2(line[1], line[2]) * 0.5 / PER + Vector2.from_angle(a) * (line[3] * 0.5 / PER) * (1.0 + 0.06 * sin(i * 2.6))
-		many.set_instance_transform(i, Transform3D(Basis(Vector3.UP, PI * 0.5 - a + 0.3 * sin(i * 4.1)).scaled(Vector3.ONE * (1.0 + 0.16 * sin(i * 1.9))), _on_sand(p, -0.004)))
+		many.set_instance_transform(i, Transform3D(Basis(Vector3.UP, PI * 0.5 - a + 0.3 * sin(i * 4.1)).scaled(Vector3.ONE * (0.86 + 0.14 * sin(i * 1.9))), _on_sand(p, -0.004)))
+	_ring.position.y = 0.0
 	_ring.visible = true

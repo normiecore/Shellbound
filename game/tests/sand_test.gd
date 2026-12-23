@@ -63,6 +63,8 @@ func by_hand() -> void:
 	check(sand.relief._now == before, "it is as it was")
 	# The game is closed and opened again.
 	var shell_at := shell.position
+	sand._pressed_in = 0  # A game just opened has nothing in the picture.
+	sand._place = ""
 	await through_file()
 	await until(func() -> bool: return sand._todo.is_empty() and main.shore != null, "it is drawn again")
 	var off := 0.0
@@ -104,9 +106,19 @@ func by_hand() -> void:
 		var had: int = sand.kept().lines.size()
 		sand.add_from_somebody(which)
 		check(sand.kept().lines.size() > had, "somebody small can add something (%d)" % which)
+	sand._place = ""
 	await through_file()
 	await until(func() -> bool: return sand._todo.is_empty(), "with what they added")
 	check(sand._ring.visible, "the ring of shells is still there")
+	main.pastimes.leave()
+	sand.kept().at = float(sand.kept().at) - 4000.0
+	var lines_now: int = sand.kept().lines.size()
+	for i in 30:
+		sand.kept().at = float(sand.kept().at) - 4000.0
+		main.pastimes.begin()
+		await process_frame
+		await process_frame
+	check(sand.kept().lines.size() > lines_now, "and now and then does")
 	# The crab moves on, and comes back another day.
 	main.ashore.leave_now()
 	main.set_mode(main.Mode.HOME)
@@ -188,11 +200,88 @@ func show() -> void:
 		await stroke([on_screen(sand._things[4].global_position), at(0.20, 0.12)], 0.5)
 		await wait(0.5)
 		await picture("others")
-	if wants("wave"):
-		film("wave")
-		await tap_at(at(0.5, 1.07))
-		await wait(3.6)
-		cut()
+	if wants("film"):
+		await the_film()
+
+
+## Somebody's thumb, for the film.
+class Thumb extends Node2D:
+	func _draw() -> void:
+		var skin := Color("d99a78")
+		draw_set_transform(Vector2.ZERO, -0.62)
+		for pass_: Array in [[27.0, skin.darkened(0.45)], [25.0, skin]]:
+			draw_circle(Vector2(0, 16), pass_[0], pass_[1], true, -1.0, true)
+			draw_colored_polygon(PackedVector2Array([Vector2(-pass_[0], 16), Vector2(pass_[0], 16), Vector2(pass_[0] + 9, 130), Vector2(pass_[0] + 14, 420), Vector2(-pass_[0] - 12, 420), Vector2(-pass_[0] - 6, 130)]), pass_[1])
+		draw_circle(Vector2(0, 11), 16.0, Color("f2c9b0"), true, -1.0, true)
+		draw_colored_polygon(PackedVector2Array([Vector2(-16, 11), Vector2(16, 11), Vector2(15, 34), Vector2(-15, 34)]), Color("f2c9b0"))
+		draw_arc(Vector2(0, 62), 20.0, PI * 1.2, PI * 1.8, 12, skin.darkened(0.22), 1.6, true)
+
+
+var _thumb: Thumb
+var _thumb_at := Vector2(420, 900)
+
+
+## The thumb goes to a point, and then along the line.
+func thumb(points: Array, seconds: float, first := 0.28) -> void:
+	var from := _thumb_at
+	var t := 0.0
+	while t < first:
+		t += root.get_process_delta_time()
+		_thumb_at = from.lerp(points[0], smoothstep(0.0, 1.0, t / first)) + Vector2(10, 14) * sin(clampf(t / first, 0.0, 1.0) * PI)
+		await process_frame
+	if points.size() == 1:
+		await tap_at(points[0])
+	else:
+		await stroke(points, seconds)
+	_thumb_at = points[-1]
+
+
+func the_film() -> void:
+	main.pastimes.leave()
+	main.ashore.leave_now()
+	main.set_mode(main.Mode.HOME)
+	light("day")
+	await stand_on("long_sand")
+	await bring(func() -> Vector2: return at(0.8, 0.9))
+	await quickly(func() -> bool: return main.hud.toast_text() == "", "the words go")
+	_thumb = Thumb.new()
+	_thumb.z_index = 100
+	var layer := CanvasLayer.new()
+	layer.layer = 90
+	root.add_child(layer)
+	layer.add_child(_thumb)
+	process_frame.connect(func() -> void:
+		var down: Vector2 = main.hands.finger if main.pastimes._finger != Pastimes.NONE else _thumb_at
+		_thumb.position = down + Vector2(0, 0 if main.pastimes._finger != Pastimes.NONE else 6))
+	main.walker.enter(Vector2i(4, 10), main.shore.at, main.shore.can_walk)
+	main.view.recentre()
+	await wait(0.8)
+	film("film")
+	await thumb([at(0.35, 0.75)], 0.0, 0.5)
+	await until(func() -> bool: return sand.on, "it begins")
+	await wait(1.9)
+	# A hermit crab: its shell in one curl, then its face and its legs.
+	var curl := []
+	for i in 46:
+		var k := i / 45.0
+		curl.append(at(0.60 + cos(-0.5 + k * 11.5) * 0.21 * (1.0 - k * 0.88), 0.62 + sin(-0.5 + k * 11.5) * 0.21 * 0.833 * (1.0 - k * 0.88)))
+	await thumb(curl, 1.9)
+	await thumb([at(0.42, 0.66), at(0.33, 0.655), at(0.25, 0.60), at(0.245, 0.53), at(0.31, 0.475), at(0.43, 0.47)], 0.6)
+	await thumb([at(0.27, 0.62), at(0.225, 0.70)], 0.18, 0.2)
+	await thumb([at(0.33, 0.65), at(0.325, 0.74)], 0.18, 0.2)
+	await thumb([at(0.35, 0.475), at(0.30, 0.39)], 0.18, 0.2)
+	await thumb([at(0.46, 0.46), at(0.44, 0.37)], 0.18, 0.2)
+	await thumb([at(0.29, 0.565), at(0.315, 0.535), at(0.35, 0.53)], 0.2, 0.2)
+	await thumb([on_screen(sand._things[0].global_position), at(0.55, 0.12), at(0.76, 0.27)], 0.7, 0.3)
+	await wait(0.4)
+	await picture("crab")
+	await thumb([at(0.45, 1.06)], 0.0, 0.4)
+	_thumb_at = at(0.62, 0.92)
+	for i in 100:
+		_thumb_at = _thumb_at.lerp(Vector2(400, 640), 0.05)
+		await process_frame
+	cut()
+	await picture("after")
 
 
 ## A point on the drawing as it is on the screen: 0 to 1 from left to right, and from the feet up to the sea.
