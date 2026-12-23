@@ -353,6 +353,16 @@ func lamps() -> Array[Vector4]:
 # --- Company --------------------------------------------------------------------------------------------------
 
 
+## Whether this place, in the home's own space, is on a seat with a roof.
+func roof_over(at: Vector3, sim: Sim) -> bool:
+	for uid: int in things:
+		if Vector2(things[uid].position.x - at.x, things[uid].position.z - at.z).length() < 0.9:
+			var item := sim.by_uid(uid)
+			if not item.is_empty() and ObjectModels.roofed(item.id):
+				return true
+	return false
+
+
 func show_animals() -> void:
 	for node: Node3D in animals.values():
 		node.queue_free()

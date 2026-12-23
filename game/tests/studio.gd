@@ -109,7 +109,7 @@ func person() -> void:
 	var p := PersonModel.new()
 	stand.add_child(p)
 	p.build(look)
-	_act(p, word(1))
+	_act(p, ":".join(words.slice(1)))
 	middle = Vector3(0, 0.80, 0)
 	wide = 2.1
 
@@ -118,7 +118,7 @@ func person() -> void:
 func folk() -> void:
 	var p := FolkModels.make(look, word(1))
 	stand.add_child(p)
-	_act(p, word(2))
+	_act(p, ":".join(words.slice(2)))
 	if word(2) == "habit":
 		p.action = ""
 		(p as FolkPerson).habit = word(3)
@@ -149,9 +149,19 @@ func _act(p: PersonModel, what: String) -> void:
 		p.play(what)
 	elif what != "walk":
 		p.action = what
-	if what == "sit":
+	if what.begins_with("sit"):
 		p.position.y = 0.12
+	if what.ends_with("cup"):  # sit:cup, cup
+		p.cup = true
+		p.action = what.trim_suffix("cup").trim_suffix(":")
+		p._sip = 0.4
+	if PersonModel.HABITS.has(what) or what.ends_with("nod"):  # A habit at its height.
+		p.action = "sit" if what.ends_with("nod") else ""
 	tick = func(_time: float, dt: float) -> void:
+		if (PersonModel.HABITS.has(what) or what.ends_with("nod")) and p._habit == "":
+			p._doing_for = 9.0
+			p._habit = what.get_slice(":", what.get_slice_count(":") - 1)
+			p._habit_t = 0.0
 		if PersonModel.GESTURE_FOR.has(what) and p.gesture == "":
 			p.play(what)
 		p.step(dt, what == "walk")
