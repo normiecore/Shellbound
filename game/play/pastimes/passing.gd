@@ -12,7 +12,7 @@ const AT_ONCE := 2
 const AWAKE_BLOW := 14.0  ## Someone standing about without a touch this long is shown bubbles, too.
 const CLIMB := [12, 14, 16, 19, 21, 24, 26, 28, 31]  ## Semitones: one bubble after another goes up the scale.
 const IN_A_ROW := 7.0
-const DROPS := 48
+const DROPS := 34
 const FLIES := 14
 ## How likely each is, by light. What the view has no place for is passed over.
 const KINDS := {
@@ -21,6 +21,7 @@ const KINDS := {
 	"dusk": {"sail": 3, "whale": 2, "fish": 2, "bottle": 2, "petals": 2, "sparkle": 5},
 	"night": {"lanterns": 4, "star": 4, "jellies": 3, "whale": 1, "petals": 1},
 }
+const LARGE := ["lanterns", "jellies", "whale"]  ## One of these at a time is enough for a phone to draw.
 const FLIGHTS := ["petals", "fish", "star"]  ## Left out for whoever wants less movement.
 const ALL := {"sail": 90.0, "whale": 31.0, "fish": 15.0, "bottle": 80.0, "lanterns": 90.0, "star": 6.0, "petals": 17.0, "cloud": 40.0, "sparkle": 42.0, "jellies": 48.0,
 	"bubbles": 60.0}
@@ -130,7 +131,7 @@ func _pick() -> String:
 	var ways: Dictionary = KINDS[game.light_now()]
 	var bag: Array[String] = []
 	for kind: String in ways:
-		if kind in _lately or kind in going() or game.view.still and kind in FLIGHTS:
+		if kind in _lately or kind in going() or kind in LARGE and _is_full() or game.view.still and kind in FLIGHTS:
 			continue
 		for i: int in ways[kind]:
 			bag.append(kind)
@@ -141,9 +142,13 @@ func _pick() -> String:
 			return kind
 	# Better one seen lately than nothing at all.
 	for kind in _lately:
-		if ways.has(kind) and kind not in going() and _has_place(kind):
+		if ways.has(kind) and kind not in going() and not (kind in LARGE and _is_full()) and _has_place(kind):
 			return kind
 	return ""
+
+
+func _is_full() -> bool:
+	return going().any(func(k: String) -> bool: return k in LARGE)
 
 
 ## A quick look before anything is made: most kinds need water in the picture.
@@ -606,8 +611,8 @@ func _run_sparkle(p: Dictionary, dt: float) -> void:
 
 ## Jellyfish come up round the crab's feet and light the water there.
 func _begin_jellies(p: Dictionary) -> void:
-	p.nodes.append(_many(PassingModels.bare("bell"), 24, _paint_flat(), true, true))
-	for i in 24:
+	p.nodes.append(_many(PassingModels.bare("bell"), 21, _paint_flat(), true, true))
+	for i in 21:
 		p.nodes[0].multimesh.set_instance_color(i, [Color(0.46, 0.92, 0.96), Color(0.95, 0.66, 0.96), Color(0.62, 0.74, 1.0), Color(0.55, 0.98, 0.84)][i % 4])
 
 
@@ -615,7 +620,7 @@ func _run_jellies(p: Dictionary, _dt: float) -> void:
 	var many: MultiMesh = p.nodes[0].multimesh
 	var t: float = p.t
 	var middle := Vector3(game.crab.position.x, 0, game.crab.position.z)
-	for i in 24:
+	for i in 21:
 		var here := smoothstep(0.25 * i, 0.25 * i + 4.0, t) * (1.0 - smoothstep(p.all - 9.0 + 0.2 * i, p.all - 4.0 + 0.2 * i, t))
 		var beat := fposmod(t * 0.42 + i * 0.37, 1.0)
 		var push := pow(sin(beat * PI), 2.0)  # Closes quickly, opens slowly.

@@ -6,7 +6,7 @@ extends Pastime
 const NEAR := 3.7  ## Metres from the fire to whoever sits by it.
 const TALL_FOR := 30.0
 const SALT_FOR := 38.0
-const EMBERS := 30
+const EMBERS := 24
 const TWIGS := 4  ## Lying in the fire at once. The first is a log that is always there.
 const FLIGHT := 0.75
 
