@@ -597,7 +597,7 @@ func _water() -> void:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_pool = ShaderMaterial.new()
 	_pool.shader = load("res://look/shaders/pool.gdshader")
-	_pool.set_shader_parameter("brush", _look.brush)
+	_pool.set_shader_parameter("waves", _look.waves)
 	var node := MeshInstance3D.new()
 	node.name = "ground_water"
 	node.mesh = mesh

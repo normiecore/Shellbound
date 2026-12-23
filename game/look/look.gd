@@ -31,6 +31,7 @@ var water := ShaderMaterial.new()
 var stage := SubViewport.new()  ## The world is drawn into this picture. The camera lives in it.
 var finish := ShaderMaterial.new()
 var brush: Texture2D  ## Glaze unevenness: slope in red and green, fine height in blue, broad patches in alpha.
+var waves: Texture2D  ## What moves on all water, from tools/make_waves.py.
 var night := 0.0
 var _dusk := 0.0
 var _sun := DirectionalLight3D.new()
@@ -48,10 +49,11 @@ var _whale_paint: ShaderMaterial
 
 func _ready() -> void:
 	brush = load("res://look/tex/glaze.png")
+	waves = load("res://look/tex/waves.png")
 	for pair: Array in [[paint, "paint"], [water, "water"], [finish, "finish"]]:
 		pair[0].shader = load("res://look/shaders/%s.gdshader" % pair[1])
 		pair[0].set_shader_parameter("brush", brush)
-	water.set_shader_parameter("waves", load("res://look/tex/waves.png"))
+	water.set_shader_parameter("waves", waves)
 	for pair: Array in [[tall, "CLEAR"], [land, "LAND"], [joined, "JOINED"]]:
 		var variant := Shader.new()
 		variant.code = paint.shader.code.replace("// VARIANT HERE", "#define " + pair[1])
@@ -74,9 +76,7 @@ func _ready() -> void:
 	dome.rings = 24
 	_sky.mesh = dome
 	_sky.material_override = sky_paint
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(1600, 1600)
-	_sea.mesh = plane
+	_sea.mesh = _disc(890.0)
 	_sea.material_override = water
 	for node: MeshInstance3D in [_sky, _sea]:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -107,6 +107,19 @@ func _ready() -> void:
 	_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_page.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(_page)
+
+
+## The sea is round, so that the horizon is level whichever way the player looks.
+static func _disc(radius: float) -> ArrayMesh:
+	var m := SurfaceTool.new()
+	m.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for ring: Array in [[0.0, 0.12], [0.12, 1.0]]:  # Small triangles near the eye keep the pattern steady.
+		for i in 64:
+			var a := Vector3(sin(i * TAU / 64), 0, cos(i * TAU / 64)) * radius
+			var b := Vector3(sin((i + 1) * TAU / 64), 0, cos((i + 1) * TAU / 64)) * radius
+			for p: Vector3 in [a * ring[0], b * ring[1], a * ring[1], a * ring[0], b * ring[0], b * ring[1]]:
+				m.add_vertex(p)
+	return m.commit()
 
 
 func _fit() -> void:

@@ -59,7 +59,7 @@ func _initialize() -> void:
 		far = _soften(far)
 	for k in N * N:  # The floor slopes down from every edge, so that the glaze thins out towards it.
 		if far[k] > 0.0:
-			height[k] = maxf(minf(height[k], -0.05), -(0.05 + 0.33 * far[k])) if far[k] < REACH - 0.5 else height[k]
+			height[k] = maxf(minf(height[k], -0.05), -(0.05 + 0.50 * far[k])) if far[k] < 8.5 else height[k]
 	height = _soften(height)
 	var patch := FastNoiseLite.new()
 	patch.seed = 5

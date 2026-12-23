@@ -67,16 +67,16 @@ void fragment() {
 	float down = max(4.0 - bed.r * 5.0, 0.0);
 	vec3 lit = mix(vec3(1.0), lin(g_light), 0.75) * mix(1.0, 0.17, g_night);
 	float net = min(a.a, b.a) + 0.35 * a.a * b.a;
-	vec3 col = mix(lin(g_sea) * vec3(0.45, 1.0, 0.95), lin(g_deep) * vec3(0.40, 0.80, 1.0), smoothstep(1.6, 3.9, down + (a.a - 0.5) * 0.2));
+	vec3 col = mix(lin(g_sea) * vec3(0.25, 1.0, 0.95), lin(g_deep) * vec3(0.20, 0.72, 1.0), smoothstep(1.6, 3.9, down + (a.a - 0.5) * 0.2));
 	col *= 1.0 + 1.5 * g.y + 0.22 * (calm - 0.5);
 	if (down < 3.4) {
-		vec3 sand = vec3(0.60, 0.47, 0.27) * (1.0 - 0.13 * smoothstep(-0.2, 0.5, sin(edge * 15.0 + (a.a + b.r) * 5.0)) * smoothstep(0.12, 0.04, px));
+		vec3 sand = vec3(0.64, 0.50, 0.27) * (1.0 - 0.13 * smoothstep(-0.2, 0.5, sin(edge * 15.0 + (a.a + b.r) * 5.0)) * smoothstep(0.12, 0.04, px));
 		float lies = bed.b + (b.a - 0.5) * 0.16;
 		sand = mix(sand, vec3(0.055, 0.13, 0.06), smoothstep(0.22, 0.27, lies));
 		sand = mix(sand, vec3(0.30, 0.12, 0.10), smoothstep(0.66, 0.71, lies));
 		sand *= 0.85 + 1.1 * smoothstep(0.42, 0.85, net) * smoothstep(0.05, 0.5, down);
-		vec3 thin = exp(-down * vec3(1.55, 0.42, 0.50));  // Red goes first.
-		vec3 clear = sand * lit * thin + vec3(0.012, 0.155, 0.165) * lit * (1.0 - thin.g);
+		vec3 thin = exp(-(down + 0.15) * vec3(2.1, 0.40, 0.62));  // Red goes first.
+		vec3 clear = sand * lit * thin + vec3(0.010, 0.190, 0.200) * lit * (1.0 - thin.g);
 		col = mix(clear, col, smoothstep(1.0, 3.4, down));
 	}
 
@@ -89,14 +89,18 @@ void fragment() {
 
 	// The sky in it. Held back at low angles, or the far sea would be as pale as the sky.
 	float low = 1.0 - max(dot(n, v), 0.0);
-	col = mix(col, mix(lin(g_horizon), lin(g_top), 0.7), 0.02 + 0.20 * low * low * low * low);
+	col = mix(col, mix(lin(g_horizon), lin(g_top), 0.7), 0.01 + 0.11 * low * low * low * low);
 
-	// Glints: small and hard, only where a wave leans the right way.
+	// Glints: small and hard, on the waves that lean the right way. A low sun lays them in a ladder towards itself.
 	vec3 half_way = normalize(sun + v);
 	vec2 lean = half_way.xz / half_way.y;
-	float miss = length(lean * vec2(1.0) - vec2(n.x, n.z) / n.y * 3.2);
-	float glint = smoothstep(0.055, 0.03, miss * (1.15 - 0.5 * b.a)) * (1.0 - shade);
-	col += lin(g_light) * glint * mix(1.0, 0.6, g_night);
+	vec2 ahead = normalize(v.xz);
+	float along = dot(lean, ahead);
+	float side = lean.x * ahead.y - lean.y * ahead.x;
+	float chance = exp(-side * side * 55.0 - along * along * 5.0);
+	float bright = smoothstep(0.0, 0.05, b.g * 0.6 + a.g * 0.4 - mix(0.95, 0.575 - 0.0005 * min(away, 220.0), chance)) * (1.0 - shade);
+	vec3 gold = mix(vec3(1.0, 0.72, 0.36), vec3(1.0), smoothstep(0.35, 0.6, sun.y));
+	col = mix(col, lin(g_light) * mix(gold, vec3(0.75, 0.85, 1.0), smoothstep(0.6, 0.9, g_night)), bright * 0.95);
 
 	if (g_night > 0.0) {
 		for (int i = 0; i < 4; i++) {
@@ -113,16 +117,16 @@ void fragment() {
 	col = mix(12.92 * col, 1.055 * pow(max(col, vec3(1e-6)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, col));
 
 	// White slip. Crests come in groups with calm water between them, and swell and fade as they go.
-	float need = 0.98 - 0.86 * smoothstep(0.42, 0.85, calm) * g_wind + 0.2 * smoothstep(120.0, 260.0, away);
+	float need = 1.0 - 0.80 * smoothstep(0.42, 0.85, calm) * g_wind + 0.2 * smoothstep(120.0, 260.0, away);
 	float soft = 0.05 + px * 0.5;
-	float slip = max(smoothstep(need, need + soft, a.b), smoothstep(need + 0.10, need + 0.10 + soft, b.b)) * smoothstep(1.5, 4.0, edge);
+	float slip = max(smoothstep(need, need + soft, a.b - 0.45 * smoothstep(85.0, 20.0, away)), smoothstep(need + 0.10, need + 0.10 + soft, b.b - 0.12 * smoothstep(45.0, 15.0, away))) * smoothstep(1.5, 4.0, edge);
 
 	// The edge of the land: a scalloped line that breathes, and a thinner, broken one coming in behind it.
 	if (edge < 4.5) {
 		float line = max(px * 0.7, 0.02);
-		float lobes = (1.0 - b.a) * 0.26;
-		float breath = 0.10 * sin(TIME * 0.55 + turn * 90.0);
-		float at_edge = smoothstep(line, -line, edge - 0.10 - breath - lobes);
+		float lobes = (1.0 - b.a) * 0.22;
+		float breath = 0.07 * sin(TIME * 0.55 + turn * 90.0);
+		float at_edge = smoothstep(line, -line, edge - 0.05 - breath - lobes);
 		float t = fract(TIME * 0.075 + 0.35 * sin(turn * 60.0));
 		float in_ = abs(edge - mix(2.6, 0.45, t) - lobes * 1.3);
 		float behind = smoothstep(line, -line, in_ - 0.075 * sin(t * 3.1416)) * step(0.30, a.a * 0.6 + b.g * 0.5);
@@ -149,7 +153,7 @@ void fragment() {
 		}
 	}
 	col = mix(col, mix(vec3(0.95, 0.97, 0.94) * mix(vec3(1.0), g_light, 0.6), g_light * 0.55, g_night), clamp(slip, 0.0, 1.0) * 0.95);
-	col = mix(col, g_horizon, (1.0 - exp(-max(away - g_fog.x, 0.0) * g_fog.y * 0.5)) * 0.16);
+	col = mix(col, g_horizon, (1.0 - exp(-max(away - g_fog.x, 0.0) * g_fog.y * 0.5)) * 0.06);
 	if (!OUTPUT_IS_SRGB) col = lin(col);
 	ALBEDO = col;
 }
