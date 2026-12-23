@@ -1,0 +1,182 @@
+extends "res://tests/play_test.gd"
+## What the tests that keep old faults away share (tests/faults_*_test.gd). The game is opened once, and each case then
+## starts in a home of its own, which takes a moment and not a whole start. Every function whose name begins with case_
+## is run, in the order they are written. A fault in a script fails the case it happens in.
+##   scripts/test.py faults_NAME        ONLY=this,that scripts/test.py faults_NAME runs only case_this and case_that
+
+const Homes := preload("res://tests/homes.gd")
+
+var ear := Ear.new()
+var path := "user://faults_%d.json" % OS.get_process_id()
+
+
+## Hears every error in a script or the engine. Without it a script's fault stops only the function it is in, unseen.
+class Ear extends Logger:
+	var heard := PackedStringArray()
+	var _lock := Mutex.new()
+
+	func _log_error(function: String, file: String, line: int, code: String, why: String, _notify: bool, type: int, traces: Array[ScriptBacktrace]) -> void:
+		if type == Logger.ERROR_TYPE_WARNING:
+			return
+		_lock.lock()
+		heard.append("%s (%s:%d in %s)%s" % [why if why != "" else code, file, line, function, "\n" + traces[0].format(4) if not traces.is_empty() else ""])
+		_lock.unlock()
+
+	func all() -> PackedStringArray:
+		_lock.lock()
+		var out := heard.duplicate()
+		heard.clear()
+		_lock.unlock()
+		return out
+
+
+func _initialize() -> void:
+	OS.add_logger(ear)
+	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
+	await process_frame
+	root.size = Vector2i(390, 844)
+	Engine.time_scale = 6.0
+	Engine.max_fps = 0
+	main = (load("res://main.tscn") as PackedScene).instantiate()
+	main.save_file = SaveFile.new(path)
+	main.save_file.erase()
+	root.add_child(main)
+	sim = main.sim
+	await until(func() -> bool: return main.mode == main.Mode.WAKING, "the game opens")
+	var only := OS.get_environment("ONLY").split(",", false)
+	var bad := 0
+	var ran := 0
+	for method: Dictionary in get_method_list():
+		var name: String = method.name
+		if not name.begins_with("case_") or not only.is_empty() and name.trim_prefix("case_") not in only:
+			continue
+		var before := failures.size()
+		var from := Time.get_ticks_msec()
+		await call(name)
+		for line in odd():
+			failures.append("%s: afterwards, %s" % [name, line])
+		for line in ear.all():
+			failures.append("%s: %s" % [name, line])
+		ran += 1
+		bad += int(failures.size() > before)
+		print("%s%s (%.1f s)" % ["ok      " if failures.size() == before else "FAILED  ", name.trim_prefix("case_").replace("_", " "), (Time.get_ticks_msec() - from) / 1000.0])
+	main.save_file.erase()
+	for f in failures:
+		printerr("FAILED: " + f)
+	print("%d of %d cases passed" % [ran - bad, ran])
+	quit(1 if bad or ran == 0 else 0)
+
+
+## What is wrong with the home as it stands, in words; nothing, if it is sound. Looked at after every case, whatever it was
+## about. Call it sooner to find out when something went wrong.
+func odd() -> PackedStringArray:
+	var out := PackedStringArray()
+	var s: Dictionary = sim.state
+	if main.mode == main.Mode.LOADING or s.is_empty():
+		return ["no home is open"]
+	var uids := {}
+	var filled := {}
+	for item: Dictionary in s.home.items:
+		var ground: bool = sim.content.is_ground(item.id)
+		var level := sim.terrace_of(Sim.tile_of(item))
+		for cell in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
+			if level == "" or sim.terrace_of(cell) != level:
+				out.append("the %s at %s is not on one open terrace" % [item.id, item.tile])
+			if filled.has([cell, ground]):
+				out.append("the %s and the %s are both on %s" % [item.id, filled[[cell, ground]], cell])
+			filled[[cell, ground]] = item.id
+	for plant: Dictionary in s.home.plants:
+		var tile := Sim.tile_of(plant)
+		if sim.terrace_of(tile) == "":
+			out.append("the %s at %s is not on an open terrace" % [plant.id, tile])
+		if filled.get([tile, false], "pot") != "pot" or filled.has([tile, true]) or filled.has([tile, "plant"]):
+			out.append("the %s shares %s with something" % [plant.id, tile])
+		filled[[tile, "plant"]] = plant.id
+	for thing: Dictionary in s.home.items + s.home.plants:
+		if uids.has(int(thing.uid)) or int(thing.uid) >= int(s.home.next_uid):
+			out.append("the %s has a number that is taken, or will be: %s" % [thing.id, thing.uid])
+		uids[int(thing.uid)] = true
+	for pocket: String in ["materials", "seeds", "gifts"]:
+		for id: String in s.bag[pocket]:
+			if int(s.bag[pocket][id]) < 0 or float(s.bag[pocket][id]) != floorf(s.bag[pocket][id]):
+				out.append("the satchel holds %s of %s" % [s.bag[pocket][id], id])
+	if not sim.content.places.has(s.crab.place) or s.crab.next_place not in sim.content.neighbours(s.crab.place):
+		out.append("the crab is at %s and heading for %s" % [s.crab.place, s.crab.next_place])
+	_whole(s, "the save", out)
+	_kept(s, SaveFile.decode(SaveFile.encode(s)), "the save", out)
+	if not main.person.global_position.is_finite() or not main.view.global_transform.is_finite():
+		out.append("the person is at %s and the view at %s" % [main.person.global_position, main.view.global_position])
+	if main.mode == main.Mode.HOME and is_instance_valid(main.home):
+		if sim.terrace_of(main.walker.tile) == "" and not main.travel.seated:
+			out.append("the person stands at %s, off the garden" % main.walker.tile)
+		for uid: int in uids:
+			if not is_instance_valid(main.home.things.get(uid)):
+				out.append("nothing on the screen for the %s" % sim.by_uid(uid).id)
+		for uid: int in main.home.things:
+			if not uids.has(uid):
+				out.append("something on the screen that is not in the home, number %d" % uid)
+	return out
+
+
+func _whole(part: Variant, where: String, out: PackedStringArray) -> void:
+	if part is Dictionary:
+		for key: Variant in part:
+			if not (key is String or key is StringName):
+				out.append("%s has a part named by %s, which can't be saved" % [where, key])
+			_whole(part[key], "%s.%s" % [where, key], out)
+	elif part is Array:
+		for i: int in part.size():
+			_whole(part[i], "%s[%d]" % [where, i], out)
+	elif part is float and not is_finite(part):
+		out.append("%s is %s" % [where, part])
+	elif not (part == null or part is bool or part is int or part is float or part is String or part is StringName):
+		out.append("%s is a %s, which can't be saved" % [where, type_string(typeof(part))])
+
+
+## What is saved must read back the same, but for parts of a second and whether a whole number has a point.
+func _kept(was: Variant, now: Variant, where: String, out: PackedStringArray) -> void:
+	if was is Dictionary and now is Dictionary and was.size() == now.size():
+		for key: Variant in was:
+			_kept(was[key], now.get(key), "%s.%s" % [where, key], out)
+	elif was is Array and now is Array and was.size() == now.size():
+		for i: int in was.size():
+			_kept(was[i], now[i], "%s[%d]" % [where, i], out)
+	elif (was is float or was is int) and (now is float or now is int):
+		if absf(was - now) > (1.0 if was > 1e9 else 1e-6 * maxf(1.0, absf(was))):
+			out.append("%s is %s, and reads back as %s" % [where, was, now])
+	elif str(was) != str(now):
+		out.append("%s is %s, and reads back as %s" % [where, str(was).left(80), str(now).left(80)])
+
+
+## Opens this home in place of the one on the screen, as if the game had just been started with it. Nothing opens a new one.
+func open_home(state := {}) -> void:
+	for id: int in [0, 1]:  # No finger from the last case is still down.
+		touch(Vector2(195, 5), false, id)
+	main.save_file.erase()
+	if not state.is_empty():
+		main.save_file.write(state)
+	main.swap_home(float(state.get("test_skip_seconds", 0.0)))
+	sim = main.sim
+	check(state.is_empty() or sim.state.save_id == state.save_id, "the home that was asked for is the one that opens")
+	await until(func() -> bool: return main.mode in [main.Mode.HOME, main.Mode.WAKING], "the home opens")
+	await wait(1.5)
+
+
+## Closes the game and opens it again from what was saved, a while later if `hours` is given.
+func close_and_open(hours := 0.0) -> void:
+	main.save()
+	var skipped: float = main.clock.skipped + hours * 3600.0
+	main.swap_home(skipped)
+	sim = main.sim
+	await until(func() -> bool: return main.mode in [main.Mode.HOME, main.Mode.WAKING], "the home opens again")
+	await wait(1.5)
+
+
+## Puts the game away and brings it back, as a phone does.
+func put_away(hours := 0.0) -> void:
+	main.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
+	main.notification(MainLoop.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	main.clock.skipped += hours * 3600.0
+	main.notification(MainLoop.NOTIFICATION_APPLICATION_FOCUS_IN)
+	main.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
+	await process_frame
