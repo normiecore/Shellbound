@@ -101,7 +101,7 @@ func fill(cloth: Cloth) -> void:
 	var later := []
 	for id: String in Wardrobe.garments():
 		var about := Wardrobe.about(id)
-		if not about.has("cost"):
+		if not about.has("cost") or not Patterns.knows(sim, id):
 			continue
 		var short := Wardrobe.short_of(sim, id)
 		var cost: Dictionary = about.cost

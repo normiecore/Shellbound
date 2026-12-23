@@ -33,6 +33,7 @@ jobs:
           "$godot" --headless --path game -s res://tests/rules_test.gd
           "$godot" --headless --path game -s res://tests/home_test.gd  # Clothes, cooking, warmth, the iceberg, and an older home.
           "$godot" --headless --path game -s res://tests/crabs_test.gd
+          "$godot" --headless --path game -s res://tests/deeds_test.gd  # What a home gets credit for, and every condition in the data files.
           "$godot" --headless --path game -s res://tests/month_test.gd  # Two months of evenings, and what the tide brings.
           "$godot" --headless --path game -s res://tests/friends_test.gd
           "$godot" --headless --path game -s res://tests/visits_test.gd  # Friend codes, and friends who are out.

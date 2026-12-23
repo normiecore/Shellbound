@@ -4,7 +4,7 @@ extends RefCounted
 ## Times are UTC seconds. `state` is exactly what gets saved.
 
 ## Something worth showing or playing a sound for. `kind` is one of: grown, stage, creature, arrived, standing,
-## left, terrace, wonder, choice, secret.
+## left, terrace, wonder, choice, secret, pattern.
 signal happened(kind: String, id: String)
 
 const HOUR := 3600.0
@@ -87,6 +87,7 @@ func _furnish(now: float) -> void:
 	Tales.ensure(self)
 	Tides.ensure(self)
 	Friends.ensure(self)
+	Patterns.ensure(self)
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.
@@ -129,6 +130,7 @@ func resume(saved: Dictionary, now: float) -> void:
 		Tales.new_visit(self, now)
 		Tides.new_visit(self, now)
 	crabs.tick(now)
+	Patterns.step(self, now)
 	state.last_seen_utc = now
 	dirty = true
 
@@ -145,6 +147,7 @@ func tick(now: float) -> void:
 	Tales.step(self, now)
 	Berg.step(self, now, false)
 	crabs.tick(now)
+	Patterns.step(self, now)
 	state.last_seen_utc = now
 
 
@@ -568,7 +571,7 @@ func _advance_plants(now: float) -> void:
 
 
 func can_make(id: String) -> bool:
-	if content.objects[id].get("found", false):
+	if content.objects[id].get("found", false) or not Patterns.knows(self, id):
 		return false
 	var cost: Dictionary = content.objects[id].cost
 	return cost.keys().all(func(m: String) -> bool: return int(state.bag.materials.get(m, 0)) >= int(cost[m]))
