@@ -486,7 +486,7 @@ func _come_back(now: float) -> void:
 	postcards.close()
 	hud.close()
 	hud.hush()
-	person.action = ""
+	walker.enter(free_tile_near(walker.tile), home.tile_middle, open_at_home)  # Up from any seat, and nowhere to go.
 	sim.by_night = GameClock.light_at(clock.local_hour()) == "night"
 	var changed := _changed_since(state.duplicate(true), func() -> void: sim.resume(state, now))
 	home.refresh()

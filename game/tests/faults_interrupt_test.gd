@@ -80,3 +80,13 @@ func case_a_day_away_indoors() -> void:
 	await until(func() -> bool: return main.stories.inside == 90, "going into the hut", 40.0)
 	await a_day_later()
 	check(main.stories.inside < 0 and main.person.visible, "the player can be seen again")
+
+
+## They used to stand on top of whatever they had been sitting on.
+func case_a_day_away_on_a_bench() -> void:
+	await open_home(garden_with("bench", Vector2i(2, 4)))
+	main.uses.sit(sim.by_uid(90))
+	await until(func() -> bool: return main.person.action == "sit", "sitting down")
+	await wait(0.5)
+	await a_day_later()
+	check(main.person.position.distance_to(main.home.tile_middle(main.walker.tile)) < 0.1, "the player stands on the ground")
