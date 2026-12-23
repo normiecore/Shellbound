@@ -11,6 +11,7 @@ extends RefCounted
 ##   PAINT   the colour in it that a flower can change
 ##   MOVES   {part: pivot}: parts that move. `static func _x__part(m)` draws each where it belongs on the thing
 ##   SOIL    how high up a plant stands in it
+##   WATER   how high the water in it is, for whoever sits in it
 ##   MATTER  wood, stone or cloth, for how it lands
 ##   STARTS_OFF  true for something that isn't lit until somebody lights it
 ## and, where what it looks like depends on more than that:
