@@ -86,7 +86,7 @@ func _initialize() -> void:
 		var pace: float = a.about.get("speed", 1.0) if act in ["go", "run", "swim", "fly", "climb"] else 0.0
 		for n in maxi(int(t / 0.02), 1):
 			a.step(0.02, pace * 0.02)
-		var box := a.frozen().get_aabb()  # As it stands now, without the wings that are put away.
+		var box := a.box_now()  # As it stands now, without the wings that are put away.
 		var across: float = maxf(box.size.length() * 0.62, 0.1) * float(a.about.get("room", 1.0)) / opt.zoom.to_float()
 		var middle := box.get_center()
 		var yaw := deg_to_rad(35.0)

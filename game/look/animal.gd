@@ -29,6 +29,9 @@ var _shown := {}
 var _to_turn := PackedVector3Array()  ## Where act() wants the joints.
 var _to_shift := PackedVector3Array()
 var _to_size := PackedVector3Array()
+var _at_turn := PackedVector3Array()  ## Where they are.
+var _at_shift := PackedVector3Array()
+var _at_size := PackedVector3Array()
 var _from_turn := PackedVector3Array()  ## Where the last change of pose began.
 var _from_shift := PackedVector3Array()
 var _from_size := PackedVector3Array()
@@ -66,9 +69,10 @@ static func make(look: Look, id_: String, kind_ := 0) -> Animal:
 		a.done(look, reach)
 		_made[called] = a.mesh
 	a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if a.about.get("shadow", false) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for list: PackedVector3Array in [a._to_turn, a._to_shift, a._to_size, a._from_turn, a._from_shift, a._from_size]:
+	for list: PackedVector3Array in [a._to_turn, a._to_shift, a._to_size, a._at_turn, a._at_shift, a._at_size, a._from_turn, a._from_shift, a._from_size]:
 		list.resize(a._parent.size())
 	a._from_size.fill(Vector3.ONE)
+	a._at_size.fill(Vector3.ONE)
 	a.step(0.0)
 	return a
 
@@ -77,10 +81,10 @@ static func make(look: Look, id_: String, kind_ := 0) -> Animal:
 func play(what: String, again := false) -> void:
 	if what == doing and not again:
 		return
-	for i in _turn.size():
-		_from_turn[i] = _turn[i]
-		_from_shift[i] = _shift[i]
-		_from_size[i] = _size[i]
+	for i in _at_turn.size():
+		_from_turn[i] = _at_turn[i]
+		_from_shift[i] = _at_shift[i]
+		_from_size[i] = _at_size[i]
 	_part_way = 0.0
 	doing = what
 	since = 0.0
@@ -108,17 +112,14 @@ func step(dt: float, gone := 0.0) -> void:
 			_blink = randf_range(2.4, 6.5)
 		if shut or _blink < 0.13:
 			swell("eyes", Vector3(1.0, 0.10, 1.0))
-	if _part_way < 1.0:
-		var k := smoothstep(0.0, 1.0, _part_way)
-		for i in _to_turn.size():
-			turn(i, _from_turn[i].lerp(_to_turn[i], k))
-			shift(i, _from_shift[i].lerp(_to_shift[i], k))
-			stretch(i, _from_size[i].lerp(_to_size[i], k))
-	else:
-		for i in _to_turn.size():
-			turn(i, _to_turn[i])
-			shift(i, _to_shift[i])
-			stretch(i, _to_size[i])
+	var k := smoothstep(0.0, 1.0, _part_way)
+	for i in _to_turn.size():
+		_at_turn[i] = _to_turn[i] if k >= 1.0 else _from_turn[i].lerp(_to_turn[i], k)
+		_at_shift[i] = _to_shift[i] if k >= 1.0 else _from_shift[i].lerp(_to_shift[i], k)
+		_at_size[i] = _to_size[i] if k >= 1.0 else _from_size[i].lerp(_to_size[i], k)
+		turn(i, _at_turn[i])
+		shift(i, _at_shift[i])
+		stretch(i, _at_size[i])
 	show_pose()
 
 

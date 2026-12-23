@@ -192,6 +192,21 @@ func put_on(ready: Mesh, reach := 0.5) -> void:
 	show_pose()
 
 
+## How much room it takes up as it stands right now, without what is put away.
+func box_now() -> AABB:
+	var a := mesh.surface_get_arrays(0)
+	var points_: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var who: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var shares: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var box := AABB(_bent[who[0]] * points_[0], Vector3.ZERO)
+	for i in points_.size():
+		var at := Vector3.ZERO
+		for k in 2:
+			at += _bent[who[i * 4 + k]] * points_[i] * shares[i * 4 + k]
+		box = box.expand(at)
+	return box
+
+
 func _join() -> ArrayMesh:
 	var all := []
 	if not kit.points.is_empty():
