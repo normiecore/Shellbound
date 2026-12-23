@@ -31,6 +31,7 @@ static func dress(shore: Shore, n: Nature) -> void:
 			_net(fine.tall, at + b * Vector3(-1.36, 1.0, 0.0), b)
 		fine.stands(at)
 		shore.shade(Transform3D(b, at), Vector2(1.75, 1.5), 0.75)
+		await Cover.breath()
 	var node: MeshInstance3D = fine.finish(shore._look)[Nature.SINKS]
 	node.set_meta("no_shadow", true)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
