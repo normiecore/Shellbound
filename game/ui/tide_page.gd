@@ -116,4 +116,10 @@ func show_mine() -> void:
 			gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			list.add_child(gap)
 		list.add_child(l)
+		var answer := Tides.answer_to(play.game.sim, i)
+		if not answer.is_empty():
+			var crab := {"crab": play.game.crab_name()}
+			list.add_child(_words("You wrote: " + answer[0].format(crab), 17, Color(CREAM, 0.8), false))
+			if i + 1 < int(Tides.of(play.game.sim).letters):  # The answer has come.
+				list.add_child(_words(answer[1].format(crab) + " P.", 20, CREAM, false))
 	_column.add_child(_answer("Close", play.close_book))

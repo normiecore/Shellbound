@@ -246,7 +246,7 @@ func go_home() -> void:
 	var ray: Vector3 = main.view.project_ray_normal(sea)
 	var back: Transform3D = main.shore.global_transform.affine_inverse()
 	var on_shell: bool = main.shore.place == "grass_shoulder" and Headland.shell_along(back * eye, (back.basis * ray).normalized()) < INF
-	if main.ashore._tile_under(eye, ray)[0] == null and not touches_crab(sea) and not on_shell and not main.ashore._hill_along(eye, ray):
+	if main.ashore._tile_under(eye, ray)[0] == null and not touches_crab(sea) and not on_shell and not main.ashore.land_under(eye, ray) != null:
 		await tap_at(sea)
 		await wait(1.2)
 		await picture("crab_waits")
@@ -263,6 +263,10 @@ func go_home() -> void:
 		await wait(0.8)
 	check(found != Vector2.ZERO, "some of the crab can be seen from the beach at %s" % main.shore.place)
 	await tap_at(found)
+	if main.mode == main.Mode.SHORE:  # One stray touch does not end a visit.
+		check(main.hud.toast_text() == main.words.steps.climb_again.format({"crab": main.crab_name()}), "the first touch says what a second does: %s" % main.hud.toast_text())
+		await wait(1.0)
+		await tap_at(found)
 	await until(func() -> bool: return main.mode == main.Mode.HOME, "coming back up", 40.0)
 	await wait(1.5)
 	check(sim.ashore == false and main.shore == null and main.person.get_parent() == main.home, "back in the garden")

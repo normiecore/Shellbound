@@ -22,7 +22,12 @@ static func time() -> float:
 
 
 func local_hour() -> float:
-	return fposmod((now() + zone()) / 3600.0, 24.0)
+	return hour_of(now())
+
+
+## What the clock on the wall says at a moment.
+static func hour_of(at: float) -> float:
+	return fposmod((at + zone()) / 3600.0, 24.0)
 
 
 ## How far the phone's own time is ahead of UTC, in seconds. Read off the two clocks, because the engine's own answer is an

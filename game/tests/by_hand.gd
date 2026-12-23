@@ -6,6 +6,8 @@ extends SceneTree
 ##   look NAME (a picture, and the words on it) | text (what is written on screen) | see (what can be touched, and where)
 ##   gather N (touch the nearest N things lying about) | where (what stands where on screen)
 ##   leave HOURS (close, come back later) | evening HOUR (come back when it is next that time)
+##   down (to the beach) | front (to the seat) | go X Y S (walk to a tile, and wait S seconds)
+##   sweep COLS ROWS (touches the whole picture and keeps one of every touch that met nothing)
 ##   gaps (every stretch of the visit so far in which nothing new was met) | why X Y (what a touch there would meet) | quit
 ## The home is kept in user://by_hand.json. NEW=1 starts afresh, HOUR=19.5 moves the clock on to that time, HOME_FILE=x.json
 ## begins with a copy of that home and AWAY=336 comes back to it that many hours after it was last open.
@@ -200,6 +202,17 @@ func obey(w: PackedStringArray) -> void:
 			tell(gaps())
 		"why":
 			tell(why(Vector2(n[0], n[1])))
+		"down":
+			main.ashore.go_down()
+			await quiet(9.0)
+		"go":
+			main.walker.go([Vector2i(int(n[0]), int(n[1]))] as Array[Vector2i], true)
+			await quiet(n[2])
+		"front":
+			main.travel.go()
+			await quiet(6.0)
+		"sweep":
+			await sweep(int(n[0]), int(n[1]))
 		"gather":
 			for i in int(n[0]):
 				await gather()
@@ -286,7 +299,68 @@ func _looks() -> Dictionary:
 		"line": main.hud._goal_want, "things": hash(main.sim.state.home.items), "bag": hash(main.sim.state.bag)}
 
 
-func _answered(was: Dictionary) -> void:
+## Touches the whole picture, a grid of points in a mixed order, and keeps a picture of every touch that met nothing.
+## Whatever opens is closed again, and a touch that leads somewhere else starts over from where it began.
+func sweep(cols: int, rows: int) -> void:
+	var points: Array[Vector2] = []
+	for i in cols * rows:
+		points.append(Vector2(390.0 * (i % cols + 0.5) / cols, 60.0 + 770.0 * (i / cols + 0.5) / rows))
+	points.shuffle()
+	var start: int = main.mode
+	main.save()
+	var kept: Dictionary = main.save_file.read().duplicate(true)
+	var led := {}
+	var silent := 0
+	var tried := 0
+	for at: Vector2 in points:
+		await quiet(0.6)
+		var from := _looks()
+		touch(at, true)
+		await process_frame
+		_pass_frame()
+		touch(at, false)
+		await quiet(0.7)
+		tried += 1
+		var says := _answered(from, false)
+		if says == "NOTHING ANSWERED" or says.begins_with("only a sound"):
+			silent += 1
+			await shot("silent_%d" % silent)
+			var picture := Image.load_from_file("%s/silent_%d.png" % [folder, silent])
+			picture.fill_rect(Rect2i(Vector2i(at) - Vector2i(6, 6), Vector2i(12, 12)), Color.MAGENTA)
+			picture.save_png("%s/silent_%d.png" % [folder, silent])
+			tell("   silent_%d at %d,%d: %s\n%s" % [silent, at.x, at.y, says, why(at)])
+		await quiet(2.0)
+		for i in 4:
+			if main.hud.is_open():  # The last thing to touch always means "not now" or "close".
+				var ways: Array = main.hud.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.is_visible_in_tree())
+				if ways.is_empty():
+					touch(Vector2(195, 120), true)
+					await process_frame
+					_pass_frame()
+					touch(Vector2(195, 120), false)
+				else:
+					ways[-1].pressed.emit()
+			if main.hud.cloth.open:
+				main.hud.cloth.open = false
+			await quiet(0.5)
+		if main.mode != start:
+			led[MODES[main.mode]] = led.get(MODES[main.mode], 0) + 1
+			main.save_file.write(kept.duplicate(true))
+			main.free()
+			await open()
+			await quiet(2.0)
+			if start == main.Mode.SHORE:
+				main.ashore.go_down()
+			elif start == main.Mode.PROW:
+				main.travel.go()
+			await quiet(9.0)
+			if main.mode != start:
+				tell("   could not get back")
+				break
+	tell("   %d of %d touches met nothing. The rest that led elsewhere: %s" % [silent, tried, led])
+
+
+func _answered(was: Dictionary, aloud := true) -> String:
 	var now := {}
 	var heard := _answers.duplicate()
 	now = _looks()
@@ -302,8 +376,10 @@ func _answered(was: Dictionary) -> void:
 	if not heard.is_empty():
 		out.append("sounds: " + " ".join(heard))
 	var says := "NOTHING ANSWERED" if out.is_empty() else ("only a sound: " + " ".join(heard) if out.size() == 1 and not heard.is_empty() else ", ".join(out))
-	tell("   " + says)
+	if aloud:
+		tell("   " + says)
 	_story.store_line("        " + says)
+	return says
 
 
 func shot(what: String) -> void:

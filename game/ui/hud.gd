@@ -7,6 +7,7 @@ const CREAM := Color("fff4dc")
 const INK := Color("1d3a52")
 const NIGHT := Color("0d2230")
 const THREAD := Color("e7c98c")
+const AMBER := Color("a4511b")  ## Thread, for words on a pale sky.
 const SATCHEL := 92.0
 
 var thumbs := {}  ## Picture of each thing, by ID.
@@ -33,6 +34,9 @@ var _goal_want := ""
 var _goal_about := {}  ## The same as a row of the note: key, text, kind, have, need.
 var _goal_on := ""  ## What _goal is showing, with its count.
 var _goal_shift := 0.0
+var _goal_glow := 0.0  ## It warms for a moment when what it asked for has been done.
+var _got := Label.new()  ## What was just picked up, beside the satchel it goes into. It never talks over anybody.
+var _got_left := 0.0
 var _foot := TextureRect.new()  ## A soft darkening low on the screen, under words.
 var _satchel_on := false
 var _bump := 0.0
@@ -83,6 +87,12 @@ func _ready() -> void:
 	_root.add_child(_goal)
 	note.goal = _goal
 	_root.add_child(note)
+	_words(_got, 18)
+	_got.add_theme_constant_override("outline_size", 6)
+	_got.add_theme_color_override("font_outline_color", Color(NIGHT, 0.62))
+	_got.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_got.modulate.a = 0.0
+	_root.add_child(_got)
 	dial.modulate.a = 0.0
 	_root.add_child(dial)
 	cog.size = Vector2.ONE * COG
@@ -117,6 +127,16 @@ func _words(l: Label, size: int, color := CREAM) -> void:
 	l.set_meta("size", size)
 	l.add_theme_color_override("font_color", color)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+## Words straight on the world are ink by day and cream by night, like the names on the sky. `warm` turns them amber.
+func _ink(l: Label, warm: float) -> void:
+	var now := Vector2(snappedf(dark, 0.02), snappedf(warm, 0.05))
+	if l.get_meta("ink", Vector2(-1, -1)) == now:
+		return
+	l.set_meta("ink", now)
+	l.add_theme_color_override("font_color", INK.lerp(CREAM, now.x).lerp(AMBER.lerp(THREAD, now.x), now.y))
+	l.add_theme_color_override("font_outline_color", Color(CREAM.lerp(NIGHT, now.x), 0.72))
 
 
 ## The player has chosen another size for words. Those that are always there change at once, and pages are made anew.
@@ -171,8 +191,18 @@ func _process(dt: float) -> void:
 	if cog.modulate.a > 0.0:
 		cog.queue_redraw()
 	# The goal slips away when it changes, and the new one slides in.
+	_goal_glow = maxf(0.0, _goal_glow - dt / 1.1)
 	var showing: bool = _goal_want != "" and _goal_on == _goal_want and _sheet == null and not cloth.open and not framing
-	_goal.modulate.a = move_toward(_goal.modulate.a, float(showing), dt * 3.5)
+	if _goal_glow <= 0.0 or _sheet or cloth.open or framing:
+		_goal.modulate.a = move_toward(_goal.modulate.a, float(showing), dt * 3.5)
+	_ink(_goal, smoothstep(0.0, 0.25, _goal_glow))
+	note.ink = _goal.get_theme_color("font_color")
+	note.edge = Color(_goal.get_theme_color("font_outline_color"), 1.0)
+	_ink(_got, 0.0)
+	_got_left -= dt
+	_got.modulate.a = move_toward(_got.modulate.a, float(_got_left > 0.0 and _sheet == null and not cloth.open and not framing), dt * 5.0)
+	_got.size = Vector2(size.x - 124, Paper.pt(26))
+	_got.position = Vector2(12, size.y - _safe.y - 44 - _got.size.y * 0.5)
 	if _goal.modulate.a <= 0.0 and _goal_on != _goal_want:
 		_goal_on = _goal_want
 		_goal.text = _goal_about.get("text", _goal_want)
@@ -209,12 +239,14 @@ func add_name(id: String, text: String) -> void:
 
 
 ## Where a place name goes on the sky, and how clearly it should show (0 to 1).
-func set_name_at(id: String, at: Vector2, want: float, dt: float) -> void:
+## `on_land` is for a name with trees and hills behind it, and not the sky.
+func set_name_at(id: String, at: Vector2, want: float, dt: float, on_land := false) -> void:
 	var l: Label = _names[id]
 	l.modulate.a = move_toward(l.modulate.a, want, dt * 2.5)
 	l.visible = l.modulate.a > 0.0 and not framing
-	l.add_theme_color_override("font_color", INK.lerp(CREAM, dark))
-	l.add_theme_color_override("font_outline_color", Color(CREAM.lerp(NIGHT, dark), 0.55))  # Hills behind may be as dark as the words.
+	var pale := 1.0 if on_land else dark
+	l.add_theme_color_override("font_color", INK.lerp(CREAM, pale))
+	l.add_theme_color_override("font_outline_color", Color(CREAM.lerp(NIGHT, pale), 0.55))  # Hills behind may be as dark as the words.
 	if l.visible:
 		l.reset_size()
 		var limit := _root.get_viewport_rect().size
@@ -244,6 +276,11 @@ func show_labels(at: Dictionary) -> void:
 		l.position = (at[text] - Vector2(l.size.x * 0.5, l.size.y)).clamp(Vector2(10, _safe.x + 40), limit - l.size - Vector2(10, 40))
 		if note.there > 0.1 and note.covers().intersects(l.get_rect()):  # Not across the line at the top.
 			l.position.y = note.covers().end.y + 4.0
+		var corner := Rect2(cog.position, cog.size).grow(6)
+		if cog.modulate.a > 0.1 and corner.intersects(l.get_rect()):  # Nor over Settings, which is touched too.
+			l.position.x = corner.position.x - l.size.x
+		if text != "Satchel" and satchel.modulate.a > 0.1 and Rect2(satchel.position, satchel.size).intersects(l.get_rect()):
+			l.position.y = satchel.position.y - l.size.y
 
 
 ## Which label is under a touch, or nothing.
@@ -280,6 +317,21 @@ func set_goal(text: String, about := {}) -> void:
 
 func goal_text() -> String:
 	return _goal_want
+
+
+## What the line at the top asked for has been done. It stays a moment longer, warm, before the next one slides in.
+## A count shows the last one as well.
+func warm_goal(whole := "") -> void:
+	if _goal.modulate.a > 0.5 and _goal_on != "":
+		if whole != "" and _goal_on.get_slice("  ", 0) == whole.get_slice("  ", 0):
+			note.shown = note.shown.merged({"have": note.shown.need}, true)
+		_goal_glow = 1.0
+
+
+## Names what has just gone into the satchel, small and beside it.
+func got(what: String) -> void:
+	_got.text = what
+	_got_left = 1.8
 
 
 func goal_has(at: Vector2) -> bool:
@@ -491,13 +543,13 @@ func open_talk(who: String, lines: Array, done: Callable) -> void:
 	_open([_line(who, 18, THREAD), said] if who != "" else [said], next)
 
 
-func open_choice(question: String, options: Array) -> void:
+func open_choice(question: String, options: Array, outside := Callable()) -> void:
 	var parts := [_line(question)]
 	for o: Array in options:
 		var answer := _answer(o[0], o[1])
 		answer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		parts.append(answer)
-	_open(parts)
+	_open(parts, outside)
 
 
 func open_naming(names: Array, chosen: Callable, asks := ["", "What will you call it?"]) -> void:
