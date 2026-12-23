@@ -53,6 +53,16 @@ func case_put_away_with_fingers_down() -> void:
 	check(main.light_now() != light, "any finger will do")
 
 
+## The crab used to go on wading in after everybody was home again, and stood on the beach with its claw out from then on.
+func case_a_day_away_while_going_ashore() -> void:
+	await open_home(Homes.early())
+	main.ashore.go_down()
+	await until(func() -> bool: return main.crab.offer > 0.1, "the claw comes up")
+	await a_day_later()
+	check(main.mode == main.Mode.HOME, "the player is at home")
+	check(main.ashore.near == 0.0 and main.crab.offer == 0.0, "the crab stands where it rests (%.2f in, claw %.2f)" % [main.ashore.near, main.crab.offer])
+
+
 ## Coming back in the middle of the jump onto the claw used to leave the player hanging in the air, far from home.
 func case_a_day_away_in_the_middle_of_a_jump() -> void:
 	await open_home(Homes.early())

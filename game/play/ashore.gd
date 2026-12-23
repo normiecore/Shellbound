@@ -14,6 +14,7 @@ var shores := {}  ## Every beach in this build, made once.
 var near := 0.0  ## 0 is where the crab rests, 1 is close in, facing the land.
 var riding := false
 var _run := 0  ## Goes up when a trip is cut short, so an old one knows to stop.
+var _eases := {}  ## What is moving now, by name. A new movement of the same thing takes over from the old one.
 var _down := 0.0  ## How far the claw has come down, 0 to 1.
 var _dressed := ""
 var _left := 0  ## Things still lying about.
@@ -129,6 +130,9 @@ func claw_at() -> Vector3:
 
 func reset() -> void:
 	_run += 1
+	for t: Tween in _eases.values():
+		t.kill()
+	_eases.clear()
 	near = 0.0
 	riding = false
 	_down = 0.0
@@ -173,7 +177,7 @@ func go_down() -> void:
 	if run != _run:
 		return
 	_down = 0.0
-	create_tween().tween_property(crab, "offer", 1.0, 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_ease("offer", 1.0, 0.8, Tween.TRANS_SINE, Tween.EASE_IN_OUT, crab)
 	await _wait(0.95)
 	while run == _run and game.walker.is_walking():
 		await get_tree().process_frame
@@ -212,7 +216,7 @@ func go_down() -> void:
 	game.walker.enter(entry, land().at, land().can_walk)
 	game.view.rebase(land().rotation.y)
 	game.set_mode(game.Mode.SHORE)
-	create_tween().tween_property(crab, "offer", 0.0, 1.2).set_trans(Tween.TRANS_SINE)
+	_ease("offer", 0.0, 1.2, Tween.TRANS_SINE, Tween.EASE_IN_OUT, crab)
 	crab.sit = 0.0
 	crab.settling = 0.7
 	_ease("near", 0.45, 3.0, Tween.TRANS_SINE)
@@ -247,7 +251,7 @@ func go_up() -> void:
 	await _wait(1.0)
 	if run != _run:
 		return
-	create_tween().tween_property(crab, "offer", 1.0, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_ease("offer", 1.0, 0.9, Tween.TRANS_SINE, Tween.EASE_IN, crab)
 	await _wait(0.88)
 	if run != _run:
 		return
@@ -284,7 +288,7 @@ func go_up() -> void:
 	game.walker.enter(tile, game.home.tile_middle, game.open_at_home)
 	_home_again()
 	game.set_mode(game.Mode.HOME)
-	create_tween().tween_property(crab, "offer", 0.0, 0.8).set_trans(Tween.TRANS_SINE)
+	_ease("offer", 0.0, 0.8, Tween.TRANS_SINE, Tween.EASE_IN_OUT, crab)
 	crab.sit = 0.0
 	_ease("near", 0.0, 3.4, Tween.TRANS_SINE)
 	game.save()
@@ -320,8 +324,11 @@ func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
 
 
-func _ease(what: String, to: float, seconds: float, curve: Tween.TransitionType, way := Tween.EASE_IN_OUT) -> void:
-	create_tween().tween_property(self, what, to, seconds).set_trans(curve).set_ease(way)
+func _ease(what: String, to: float, seconds: float, curve: Tween.TransitionType, way := Tween.EASE_IN_OUT, on: Object = self) -> void:
+	if _eases.has(what):
+		_eases[what].kill()
+	_eases[what] = create_tween()
+	_eases[what].tween_property(on, what, to, seconds).set_trans(curve).set_ease(way)
 
 
 ## A jump to somewhere that may itself be moving.
