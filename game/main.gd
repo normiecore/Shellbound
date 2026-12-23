@@ -1029,9 +1029,9 @@ func _clear_of_crab(to: float, world: Vector3) -> float:
 		for way: float in [i * 0.2, i * -0.2]:
 			var from := middle + eye.rotated(Vector3.UP, to + way - view.turn)
 			var hidden := 0
-			for part: MeshInstance3D in crab.limbs():
-				var inside := part.global_transform.affine_inverse()
-				var box := part.get_aabb()
+			for part: Array in crab.limbs():
+				var inside: Transform3D = part[0].affine_inverse()
+				var box: AABB = part[1]
 				for p: Vector3 in [middle, world + Vector3(0, 0.4, 0)]:
 					if box.has_point(inside * from) or box.intersects_segment(inside * p, inside * from):
 						hidden += 1

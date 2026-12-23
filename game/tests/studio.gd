@@ -151,25 +151,33 @@ func small() -> void:
 	wide = 1.1
 
 
-## crab, crab:face, crab:walk: the giant one. Its feet are on the ground here, not on the sea floor.
+## crab, crab:face, crab:walk, crab:FEELING, crab:DOING=1: the giant one, standing on the ground as on the sea floor. The last
+## sets anything it has, such as crab:yawn=1 or crab:face:wipe=1. In a strip it goes from nothing to that and back.
 func crab() -> void:
 	var c := CrabModel.new()
 	stand.add_child(c)
 	c.build(look)
-	stand.position.y = 0.0
-	c.position.y = 0.0
+	stand.position.y = 4.0
+	stand.get_child(0).position.y = -4.0
 	var how := word(1)
-	c.jump_to(Vector3(0, 4.0, 0), 0.0)
+	c.jump_to(Vector3.ZERO, 0.0)
 	c.stare = 1.0
 	c.peek = 0.8
 	tick = func(time: float, dt: float) -> void:
 		var z := time * 1.6 if how == "walk" else 0.0
-		c.step(dt, Vector3(0, 4.0, z), 0.0)
+		for each in words.slice(1):
+			if CrabModel.FEELINGS.has(each):
+				c.feeling = each
+			elif "=" in each:
+				var most := each.get_slice("=", 1).to_float()
+				c.set(each.get_slice("=", 0), most * minf(smoothstep(0.5, 1.2, time), smoothstep(3.6, 2.8, time)) if most == 1.0 else most)
+		c.step(dt, Vector3(0, 0, z), 0.0)
 		if how == "walk":
 			middle.z = z + 4.0
-		c.look_at_point(camera.global_position, 0.3)
+		var turn := deg_to_rad(env("TURN", 25.0))
+		c.look_at_point(Vector3(sin(turn) * 30.0, 9.0 + 0.5 * env("UP", 14.0), z + cos(turn) * 30.0), 0.3)
 	middle = Vector3(0, 6.0, 4.0)
 	wide = 26.0
-	if how == "face":
-		middle = Vector3(0, 9.0, 7.5)
-		wide = 12.0
+	if "face" in words:
+		middle = Vector3(0, 10.6, 7.5)
+		wide = 13.0
