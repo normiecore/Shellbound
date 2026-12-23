@@ -14,7 +14,7 @@ func check(ok: bool, what: String) -> void:
 
 
 func _initialize() -> void:
-	for test: String in ["plant", "older", "aside", "full", "stays", "pot"]:
+	for test: String in ["plant", "older", "aside", "full", "stays", "pot", "undo"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -127,7 +127,7 @@ func test_stays() -> void:
 	sim.state.home.items.append({"id": Bond.SHELL, "uid": 900, "tile": [1, 1], "turn": 0})
 	check(not MakeSpace.would_fit(sim, "site_hut", Vector2i(0, 0), 0), "so does a present")
 	check(not MakeSpace.would_fit(sim, "path", Vector2i(2, 2), 0) and not MakeSpace.would_fit(sim, "pot", Vector2i(2, 2), 0), "nothing makes way for a path or a pot")
-	check(MakeSpace.clear(sim, "site_hut", Vector2i(0, 0), 0, START) == {"moved": [], "stowed": []}, "and nothing is moved for something that can't go there")
+	check(MakeSpace.clear(sim, "site_hut", Vector2i(0, 0), 0, START) == {"moved": [], "stowed": [], "was": []}, "and nothing is moved for something that can't go there")
 
 
 func test_pot() -> void:
@@ -145,3 +145,39 @@ func test_pot() -> void:
 	done = MakeSpace.clear(sim, "site_hut", Vector2i(clampi(at.x, 0, 3), clampi(at.y, 0, 3)), 0, START)
 	check(sim.stored_count("pot") == 1 and MakeSpace.potted(sim, "taro") == 1, "with no room, both are in the satchel")
 	check(all_of(sim) == before and is_sound(sim), "and nothing is lost")
+
+
+## Where everything stands, whatever its number.
+func plan(sim: Sim) -> Array:
+	var out: Array = (sim.state.home.items + sim.state.home.plants).map(func(t: Dictionary) -> String: return "%s %s %d %s" % [t.id, t.tile, int(t.get("turn", 0)), t.get("stage", "")])
+	out.sort()
+	return out
+
+
+func test_undo() -> void:
+	for id: String in ["site_hut", "site_cottage"]:
+		for full: bool in [false, true]:
+			var sim := bare()
+			put(sim, "bench", Vector2i(1, 1))
+			put(sim, "pot", Vector2i(3, 2))
+			put(sim, "log_stool", Vector2i(0, 0))
+			for x in 6:
+				for y in 6:
+					if full or (x + y) % 3 == 0:
+						grow(sim, ["taro", "pigface", "ginger"][(x * 5 + y) % 3], Vector2i(x, y))
+			sim.state.home.plants[0].stage = 2
+			var before := plan(sim)
+			var done := MakeSpace.clear(sim, id, Vector2i(0, 0), 0, START)
+			sim.state.bag.stored_items.append({"id": id, "from_place": "long_sand", "skin": null})
+			var large := sim.place_stored(id, Vector2i(0, 0), 0, START)
+			check(not large.is_empty() and plan(sim) != before, "%s stands, and things made way" % id)
+			MakeSpace.undo(sim, large, done.was, START + 5.0)
+			check(plan(sim) == before, "all is as it was before the %s, in a garden that was %s" % [id, "full" if full else "half full"])
+			check(sim.state.bag.potted.is_empty() and Sites.standing(sim).is_empty() and is_sound(sim), "and nothing is left in the satchel")
+	var sim := bare()
+	var taro := grow(sim, "taro", Vector2i(1, 1))
+	var done := MakeSpace.clear(sim, "site_hut", Vector2i(0, 0), 0, START)
+	var large := put(sim, "site_hut", Vector2i(0, 0))
+	MakeSpace.lift_out(sim, taro, START)
+	MakeSpace.undo(sim, large, done.was, START)
+	check(sim.state.home.plants.is_empty() and MakeSpace.potted(sim, "taro") == 1, "what was put away since then stays put away")
