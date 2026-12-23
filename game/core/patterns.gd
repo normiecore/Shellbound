@@ -25,6 +25,7 @@ static func ensure(sim: Sim) -> void:
 
 static func _count_days(sim: Sim, now: float) -> bool:
 	var days: Dictionary = sim.state.patterns_days
+	days.began_utc = minf(float(days.began_utc), now)  # A home from an earlier build may still have a day to come here.
 	if now - float(days.began_utc) < NEW_DAY:
 		return false
 	days.n = int(days.n) + 1
@@ -32,6 +33,11 @@ static func _count_days(sim: Sim, now: float) -> bool:
 	days.left = TWO
 	sim.dirty = true
 	return true
+
+
+## The phone's clock went backwards, and the next day comes no later for it.
+static func shift(sim: Sim, by: float) -> void:
+	sim.state.patterns_days.began_utc = float(sim.state.patterns_days.began_utc) + by
 
 
 ## How many days somebody has come and played.

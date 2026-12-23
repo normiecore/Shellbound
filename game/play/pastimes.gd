@@ -84,6 +84,8 @@ func start(which: Pastime) -> void:
 	if now:
 		leave()
 	game.quiet.wake(false)
+	game.hands.unpress()  # A finger that is still down holds nothing in the garden any more.
+	game.crabs.unpress()
 	game.hud.close()
 	game.hud.note.open = false
 	game.hud.hush()
@@ -168,6 +170,7 @@ func lose_finger() -> void:
 	if held:
 		var up := InputEventScreenTouch.new()
 		up.position = _last
+		up.canceled = true
 		now.touched(up)
 
 
