@@ -8,6 +8,9 @@ extends RefCounted
 ## `<name>_kept/` holds older ones, each a whole home: as it was left on each of the last days it was played, as it was
 ## before each of the last new builds first saved over it, and any file that could not be read. A new save never goes over
 ## something that can't be read.
+##
+## Writing takes longer the older a home is, so while the game goes on it is done beside it, by write_beside(). Everything
+## else here first waits for that to be over, so no two ever happen at once.
 
 const CAN_READ := 1  ## The newest save_version this build can open.
 const DAYS := 7
@@ -21,6 +24,8 @@ enum Went { WELL, BACK, UNREAD, NEWER }  ## BACK: an older copy was opened. UNRE
 var path: String
 var build := ""  ## Goes into the save, so that a home can be kept as it was before a new build.
 var went := Went.WELL  ## How the last read() went.
+var _task := -1  ## The writing that is being done beside the game.
+var _news := []  ## Whether that went well, until somebody asks.
 var _here := {}  ## What is known of the file at `path`: when it was last played and which build saved it. Empty if nothing is.
 
 
@@ -34,6 +39,7 @@ func exists() -> bool:
 
 ## The home, or nothing. Nothing is changed by reading, so it can be tried again.
 func read() -> Dictionary:
+	_wait()
 	went = Went.WELL
 	_here = {}
 	var newer := false
@@ -61,8 +67,37 @@ func read() -> Dictionary:
 	return {}
 
 
+## The same as write(), without holding up the game. news() says how it went.
+func write_beside(state: Dictionary) -> void:
+	_wait()
+	var copy := state.duplicate(true)
+	_task = WorkerThreadPool.add_task(func() -> void: _news = [write(copy)])
+
+
+func is_writing() -> bool:
+	return _task != -1 and not WorkerThreadPool.is_task_completed(_task)
+
+
+## Whether the last write_beside() went well: [true] or [false], once, when it is over. Until then and after that, nothing.
+func news() -> Array:
+	if is_writing():
+		return []
+	_wait()
+	var out := _news
+	_news = []
+	return out
+
+
+func _wait() -> void:
+	if _task != -1 and OS.get_thread_caller_id() == OS.get_main_thread_id():
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+
+
 ## Whether it is safely on the phone. If not, the home that was there before still is.
 func write(state: Dictionary) -> bool:
+	_wait()
+	_news.clear()
 	if build != "":
 		state.saved_by = build
 	var text := encode(state)
@@ -104,11 +139,13 @@ func _make_room() -> bool:
 
 ## The home on the phone had something wrong in it and has been mended. As it was, it stays with the older ones.
 func keep_as_it_was() -> void:
+	_wait()
 	_put_by("mended_%d" % GameClock.time(), "mended_", MENDED)
 
 
 ## Older homes and any that could not be read, the newest first.
 func kept() -> Array[String]:
+	_wait()
 	var out: Array[String] = []
 	for name in DirAccess.get_files_at(_folder()) if DirAccess.dir_exists_absolute(_folder()) else PackedStringArray():
 		if name.ends_with(".json"):
@@ -118,6 +155,7 @@ func kept() -> Array[String]:
 
 
 func erase() -> void:
+	_wait()
 	_here = {}
 	for file: String in [path, path + ".last", path + ".new"]:
 		if FileAccess.file_exists(file):

@@ -244,7 +244,7 @@ func tap(at: Vector2) -> void:
 
 
 func _do(what: String) -> void:
-	if _busy:
+	if _busy or page == null:  # Put away, though its buttons are there until the end of the frame.
 		return
 	match what:
 		"back":

@@ -38,6 +38,7 @@ var _sun := DirectionalLight3D.new()
 var _far_sun := DirectionalLight3D.new()  ## The same light without shadows. Things under the main one are drawn twice, so the island uses this.
 var _sharp := 0  ## Steps down for a phone that is too slow.
 var heat := 0  ## How hot the phone says it is, 0 to 3. Two steps up from normal, less is drawn until it cools.
+var saving := false  ## In Low Power Mode an iPhone gives 30 frames a second however little there is to draw.
 var _slow := 0.0
 var _rest := 0
 var _waited := 0.0
@@ -143,12 +144,23 @@ func set_heat(to: int) -> void:
 	_fit()
 
 
+## What was measured before says nothing about the phone after this.
+func set_saving(to: bool) -> void:
+	if to == saving:
+		return
+	saving = to
+	_sharp = 0
+	_slow = 0.0
+	_settle = 6.0
+	_fit()
+
+
 ## Draws a little less sharply if the phone can't hold a smooth rate for some seconds.
 func _process(dt: float) -> void:
 	_settle -= dt
 	if _settle > 0.0 or dt > 0.5 or heat >= 3:
 		return
-	_slow = maxf(0.0, _slow + (dt if Engine.get_frames_per_second() < 50.0 else -dt))
+	_slow = maxf(0.0, _slow + (dt if Engine.get_frames_per_second() < (25.0 if saving else 50.0) else -dt))
 	if _slow > 6.0 and _sharp < SHARPNESS.size() - 1:
 		_sharp += 1
 		_slow = 0.0

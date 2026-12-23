@@ -206,6 +206,7 @@ func _build_ladder() -> void:
 func refresh() -> void:
 	var now: float = sim.state.last_seen_utc
 	var alive := {}
+	var soils := _soils()
 	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
 		var uid := int(thing.uid)
 		alive[uid] = true
@@ -224,7 +225,7 @@ func refresh() -> void:
 			continue
 		var node: Node3D = things[uid]
 		var before := node.transform
-		var rest := rest_of(thing)
+		var rest := rest_of(thing, soils)
 		node.position = rest.origin
 		node.rotation.y = rest.basis.get_euler().y
 		if not node.transform.is_equal_approx(before):
@@ -259,22 +260,33 @@ func _what_is_on(item: Dictionary) -> String:
 	return out
 
 
-## Where a thing stands when nobody is moving it.
-func rest_of(thing: Dictionary) -> Transform3D:
+## Where a thing stands when nobody is moving it. Whoever asks for many hands over `soils` as well.
+func rest_of(thing: Dictionary, soils := _soils()) -> Transform3D:
 	var tile := Sim.tile_of(thing)
 	var plant := thing.has("stage")
 	var middle := thing_middle(thing.id, tile, int(thing.get("turn", 0)), plant)
-	if plant and sim.content.is_planter(sim.item_at(tile).get("id", "")):
-		middle.y += ObjectModels.soil(sim.item_at(tile).id)
+	if plant:
+		middle.y += soils.get(tile, 0.0)
 	return Transform3D(Basis(Vector3.UP, int(thing.uid) * 1.3 if plant else -int(thing.turn) * PI * 0.5), middle)
+
+
+## How high the soil is in every pot and trough: {tile: height}.
+func _soils() -> Dictionary:
+	var out := {}
+	for item: Dictionary in sim.state.home.items:
+		if sim.content.is_planter(item.id):
+			for cell in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
+				out[cell] = ObjectModels.soil(item.id)
+	return out
 
 
 func _ground_things() -> void:
 	_contact.clear()
+	var soils := _soils()
 	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
 		var node: Node3D = things[int(thing.uid)]
 		if node.visible and (rising.has(int(thing.uid)) or not _batch.held.has(int(thing.uid))):
-			_contact.add_thing(rest_of(thing), thing.id, int(thing.get("stage", -1)))
+			_contact.add_thing(rest_of(thing, soils), thing.id, int(thing.get("stage", -1)))
 	_contact.finish()
 
 
@@ -474,7 +486,8 @@ func _parade() -> Vector3:
 	return Vector3(0, TOP.terrace_1, 2)
 
 
-## The dragon keeps to one stone, away from anybody's feet, with its tail where there is room for it.
+## The dragon keeps to one stone, away from anybody's feet, with its tail where there is room for it. It waits for the
+## only stone while somebody is on it.
 func _bask(node: Node3D, watcher: Vector3) -> void:
 	if not is_basking_on(_basking) or not things.has(_basking):
 		var far := -1.0
@@ -482,7 +495,7 @@ func _bask(node: Node3D, watcher: Vector3) -> void:
 		for item: Dictionary in sim.state.home.items:
 			if item.id == "flat_stone" and things.has(int(item.uid)) and not _batch.held.has(int(item.uid)):
 				var gap := rest_of(item).origin.distance_to(watcher)
-				if gap > far:
+				if gap > far and gap > 0.62:
 					far = gap
 					_basking = int(item.uid)
 	node.visible = _basking >= 0

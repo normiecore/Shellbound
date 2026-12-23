@@ -120,7 +120,7 @@ func _recipes() -> Array:
 		if missing.is_empty():
 			ready.append(thing)
 		else:
-			thing.short = " and ".join(missing.map(_word))
+			thing.short = Content.listed(missing.map(_word))
 			later.append(thing)
 	var out := (ready + later).slice(0, SHOWN)
 	for thing: Dictionary in out:

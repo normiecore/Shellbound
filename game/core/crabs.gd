@@ -86,6 +86,11 @@ func waiting_at(place: String, now: float, light := "") -> Dictionary:
 	return here
 
 
+## Whether somebody is there who has been met, and was left for another time.
+func still_waits(place: String) -> bool:
+	return data.waiting.get(place, {}).get("met", false) and kinds.has(data.waiting[place].kind)
+
+
 ## A kind the player has earned for certain and not met yet, if it lives here.
 func earned_at(place: String, light := "") -> String:
 	for id: String in kinds:

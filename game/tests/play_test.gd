@@ -434,12 +434,26 @@ func tend_all() -> void:
 		var gift := sim.has_gift(plant, now)
 		if not gift and not sim.can_care(plant):
 			continue
-		await show_tile(Sim.tile_of(plant))
-		var spot := on_screen(main.home.global_transform * main.home.tile_middle(Sim.tile_of(plant)) + Vector3(0, 0.1, 0))
+		var spot := await sight_of(plant)
 		var aim := "aimed at %s, tile there %s, touches %s" % [spot.round(), main.home.tile_under(main.view.project_ray_origin(spot), main.view.project_ray_normal(spot)), main._touches]
 		await tap_at(spot)
 		await until(func() -> bool: return not sim.has_gift(plant, now) if gift else not sim.can_care(plant), "tending the %s at %s, %s" % [plant.id, Sim.tile_of(plant), aim], 15.0)
 		await wait(0.8)
+
+
+## Where a touch is on this plant, once the view has been turned until nothing stands in front of it.
+func sight_of(plant: Dictionary) -> Vector2:
+	var spot := Vector2.ZERO
+	for i in 7:
+		if i > 0:
+			await drag(Vector2(140, 300), Vector2(240, 300))
+			await wait(0.8)
+		await show_tile(Sim.tile_of(plant))
+		for up: float in [0.1, 0.5, 0.9]:
+			spot = on_screen(main.home.things[int(plant.uid)].global_position + Vector3(0, PlantModels.height(plant.id, int(plant.stage)) * up, 0))
+			if main.hands.thing_at(spot) in [plant, sim.item_at(Sim.tile_of(plant))] and (main.hands.gap_to_thing < 15.0 or i == 6):  # Not one that only just counts.
+				return spot
+	return spot
 
 
 ## Makes the first thing there is not one of yet: pulls it up out of the satchel, carries it over the garden and lets go.

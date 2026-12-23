@@ -19,6 +19,7 @@ var _safe := Vector2.ZERO
 var _column := VBoxContainer.new()
 var _turning: Node3D  ## The large picture, going slowly round.
 var _views := []
+var _told: Label  ## What _tell last said, while it shows.
 static var _outline: ShaderMaterial
 
 
@@ -216,7 +217,7 @@ func _date(at: float) -> String:
 
 
 func _place(id: String) -> String:
-	return play.game.content.name_of(id) if play.game.content.places.has(id) else FAR.get(id, "somewhere along the coast")
+	return play.game.content.place_in(id) if play.game.content.places.has(id) else FAR.get(id, "somewhere along the coast")
 
 
 # --- All kinds ----------------------------------------------------------------------------------------------------
@@ -315,7 +316,7 @@ func show_kind(id: String) -> void:
 	body.add_child(_words(play.rules.rarity_names[kind.rarity], 17, THREAD))
 	body.add_child(_words("%s %s" % [kind.look, kind.habit], 18))
 	var yours := play.rules.mine().filter(func(c: Dictionary) -> bool: return c.kind == id and c.name != "").map(func(c: Dictionary) -> String: return c.name)
-	body.add_child(_words("Met at %s on %s.%s" % [_place(page.met_at), _date(page.met_utc), (" You call yours %s." % " and ".join(yours)) if not yours.is_empty() else ""], 16, Color(CREAM, 0.8)))
+	body.add_child(_words("Met at %s on %s.%s" % [_place(page.met_at), _date(page.met_utc), (" You call yours %s." % Content.listed(yours)) if not yours.is_empty() else ""], 16, Color(CREAM, 0.8)))
 	# How it has grown with you, and the colours you have seen.
 	var pictures := _paint(FORMS.map(func(f: Array) -> Array: return _job(id, f[0], glaze)))
 	var stamps := HBoxContainer.new()
@@ -354,7 +355,7 @@ func hint(kind: Dictionary) -> String:
 	var open: Array = kind.where.filter(func(p: String) -> bool: return play.game.content.places.has(p))
 	if open.is_empty():
 		return play.say("hint_far", {"place": _place(kind.where[0])})
-	return play.say("hint_at", {"place": " or ".join(open.map(_place))})
+	return play.say("hint_at", {"place": Content.listed(open.map(_place), "or")})
 
 
 ## A picture of one of them on a card, to send. The book waits underneath.
@@ -382,12 +383,26 @@ func show_mine() -> void:
 	if mine.is_empty():
 		list.add_child(_words(play.say("nobody"), 20))
 	else:
-		list.add_child(_words(play.say("choose", {"count": play.rules.out().size()}), 16, Color(CREAM, 0.8)))
+		var out := play.rules.out().size()
+		list.add_child(_words(play.say("choose", {"count": out if out else "nobody"}) + (" " + play.say("resting") if out < mine.size() else ""), 16, Color(CREAM, 0.8)))
 		mine.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.out and not b.out or a.out == b.out and int(a.uid) < int(b.uid))
-		var pictures := _paint(mine.map(func(c: Dictionary) -> Array:
-			return _job(c.kind, Crabs.form_of(c), int(c.glaze))))
-		for i in mine.size():
-			list.add_child(_row(mine[i], pictures[i]))
+		# Each look is painted once. A picture as tall as hundreds of crabs is more than a phone can hold.
+		var looks := {}
+		for c: Dictionary in mine:
+			looks[[c.kind, Crabs.form_of(c), int(c.glaze)]] = null
+		var pictures := _paint(looks.keys().map(func(l: Array) -> Array: return _job(l[0], l[1], l[2])))
+		for i in pictures.size():
+			looks[looks.keys()[i]] = pictures[i]
+		# The first of them are listed now, and more whenever the finger nears the end.
+		var more := func() -> void:
+			var from := list.get_child_count() - 1
+			for c: Dictionary in mine.slice(from, from + 30):
+				list.add_child(_row(c, looks[[c.kind, Crabs.form_of(c), int(c.glaze)]]))
+		more.call()
+		var bar := (list.get_parent() as ScrollContainer).get_v_scroll_bar()
+		bar.value_changed.connect(func(at: float) -> void:
+			if at + bar.page > bar.max_value - 800.0:
+				more.call())
 	_column.add_child(_answer("Close", play.close_book))
 
 
@@ -408,10 +423,11 @@ func _row(c: Dictionary, texture: Texture2D) -> Control:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	l.resized.connect(func() -> void: b.custom_minimum_size.y = maxf(76.0, l.get_line_count() * l.get_line_height()))  # Large words take more lines.
 	inside.add_child(l)
 	row.add_child(b)
 	var where := _answer("Out" if c.out else "Resting", _switch.bind(int(c.uid)), 19)
-	where.custom_minimum_size = Vector2(96 * Paper.text, 76)
+	where.custom_minimum_size = Vector2(minf(96 * Paper.text, 108), 76)
 	where.size_flags_horizontal = Control.SIZE_SHRINK_END
 	if not c.out:
 		where.modulate.a = 0.65
@@ -433,12 +449,13 @@ func _switch(uid: int, then := Callable()) -> void:
 
 ## A line at the bottom of the page for a moment.
 func _tell(text: String) -> void:
+	if is_instance_valid(_told):  # Once is enough, however often it is touched.
+		_told.free()
 	var l := _words(text, 18, THREAD)
+	_told = l
 	_column.add_child(l)
 	_column.move_child(l, _column.get_child_count() - 2)
-	get_tree().create_timer(3.0).timeout.connect(func() -> void:
-		if is_instance_valid(l):
-			l.queue_free())
+	l.create_tween().tween_callback(l.queue_free).set_delay(3.0)
 
 
 func show_crab(uid: int) -> void:
@@ -469,8 +486,12 @@ func show_crab(uid: int) -> void:
 func _name_it(uid: int) -> void:
 	var c := play.rules.by_uid(uid)
 	var names: Array = play.game.words.small_crabs.names.duplicate()
-	names = names.filter(func(n: String) -> bool: return not play.rules.mine().any(func(o: Dictionary) -> bool: return o.name == n))
 	names.shuffle()
+	var free := names.filter(func(n: String) -> bool: return not play.rules.mine().any(func(o: Dictionary) -> bool: return o.name == n))
+	names = free + names.filter(func(n: String) -> bool: return n not in free)  # Two may share one, once all are given out.
+	if c.name != "":  # Whoever only looked can keep the one it has.
+		names.erase(c.name)
+		names.push_front(c.name)
 	visible = false
 	play.game.hud.open_naming(names.slice(0, 6), func(chosen: String) -> void:
 		c.name = chosen

@@ -59,6 +59,7 @@ class Pal:
 	var pose := ""
 	var next := {}  ## What to do on getting there: {face, pose, for, on, prop}.
 	var wait := 0.0
+	var look_in := 0.0  ## Seconds until it looks again for somewhere to stand, when there was nowhere.
 	var then := []  ## Poses to go through after this one: [[pose, seconds], ...].
 	var since: float:  ## Seconds in this pose.
 		get: return whole.since
@@ -302,7 +303,10 @@ func _move(p: Pal, dt: float) -> void:
 			get_down(p)
 			return
 	elif not _open.call(p.tile):  # Something has been put down where it stood.
-		var to := free_near(p.tile, p)
+		p.look_in -= dt
+		var to := free_near(p.tile, p) if p.look_in <= 0.0 else p.tile
+		if p.look_in <= 0.0:  # In a garden with no room left it takes a while to find that out, so not every frame.
+			p.look_in = 2.0 if to == p.tile else 0.0
 		if to != p.tile:
 			p.tile = to
 			hop_to(p, _middle.call(to), 0.35)
@@ -319,7 +323,8 @@ func _move(p: Pal, dt: float) -> void:
 			clear = watcher + (rest - watcher).normalized() * (TO_THE_TOE[p.c.age] as float)
 			quick = 3.0
 			face(p, watcher)
-		p.offset = p.offset.lerp(clear - rest, 1.0 - exp(-dt * (quick if p.nudge == Vector3.ZERO else 2.5)))
+		# From wherever it is: a pat may have stopped it halfway between two tiles.
+		p.offset = (p.node.position - rest).lerp(clear - rest, 1.0 - exp(-dt * (quick if p.nudge == Vector3.ZERO else 2.5)))
 		p.node.position = rest + p.offset
 	p.wait -= dt
 	if p.wait <= 0.0 and not p.then.is_empty():

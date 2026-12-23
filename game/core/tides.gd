@@ -48,9 +48,12 @@ static func waiting(sim: Sim, kind := "") -> String:
 
 
 ## Whether it makes sense at this time of day. Half a shell is found once, some days in, by whoever has none from a friend.
+## The butterflies come for the washing.
 static func fits(sim: Sim, id: String) -> bool:
 	if id == Visits.HALF and (sim.state.last_seen_utc - float(sim.state.created_utc) < _data.half_shell_after_days * 24.0 * HOUR or Visits.has_half(sim)):
 		return false
+	if all()[id].has("needs_out") and not sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == all()[id].needs_out):
+		return false  # Butterflies come to the washing, so there has to be a line for it.
 	if not Deeds.met(sim, all()[id].get("after", [])) or all()[id].has("thing") and not sim.content.objects.has(all()[id].thing):
 		return false
 	return all()[id].get("when", "") in ["", "night" if sim.by_night else "day"]
@@ -71,13 +74,15 @@ static func new_visit(sim: Sim, now: float) -> void:
 
 
 ## Something never seen if there is any that fits, not the same sort of thing twice running if that can be helped, and in
-## an order of this home's own. Otherwise whatever has been away longest.
+## an order of this home's own. Otherwise whatever has been away longest. After something was left lying on the beach
+## comes something seen from home, or whoever stays there for weeks would meet nothing.
 static func draw(sim: Sim, now: float) -> String:
 	var t := of(sim)
-	if _next_letter(sim, now):
+	var left: bool = not t.done and kind_of(t.now) == "find"
+	if _next_letter(sim, now) and not left:
 		return "bottle"
 	var can: Array = all().keys().filter(func(id: String) -> bool:
-		return fits(sim, id) and id != t.now and not (kind_of(id) == "find" and sim.is_walking()))
+		return fits(sim, id) and id != t.now and not (kind_of(id) == "find" and (left or sim.is_walking())))
 	var fresh := can.filter(func(id: String) -> bool: return not t.seen_utc.has(id))
 	if fresh.is_empty():
 		can.sort_custom(func(a: String, b: String) -> bool: return float(t.last_utc.get(a, 0.0)) < float(t.last_utc.get(b, 0.0)))

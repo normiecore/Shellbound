@@ -34,6 +34,7 @@ var choices := {}
 var terraces := {}
 var sets := []  ## The pockets things to make are kept in: {id, name, picture, things}.
 var said := {}  ## Lines that belong to a set of things: {set: {key: line}}.
+var _planters := {}
 
 
 func _init(path := "res://data/content.json", phase := "first") -> void:
@@ -119,7 +120,10 @@ func is_ground(id: String) -> bool:
 
 ## Holds a plant in each of its cells.
 func is_planter(id: String) -> bool:
-	return "planter" in objects.get(id, {}).get("tags", [])
+	if _planters.is_empty():  # Asked of everything in the garden once a second.
+		for known: String in objects:
+			_planters[known] = "planter" in objects[known].get("tags", [])
+	return _planters.get(id, false)
 
 
 func name_of(id: String) -> String:
@@ -127,6 +131,24 @@ func name_of(id: String) -> String:
 		if group.has(id):
 			return group[id].name
 	return "Covered crate"
+
+
+## A name inside a sentence with its little word in front: "an arbour", "some stone steps", "some taro", "a grass tree".
+## An object whose name is of several says so with "many" in the data.
+func some_of(id: String) -> String:
+	var name := name_of(id).to_lower()
+	if objects.get(id, {}).get("many", false) or plants.has(id) and "tree" not in plants[id].tags:
+		return "some " + name
+	return a(name)
+
+
+static func a(name: String) -> String:
+	return ("an " if name.left(1).to_lower() in ["a", "e", "i", "o", "u"] else "a ") + name
+
+
+## "limes", "limes and roots", "limes, roots and berries".
+static func listed(of: Array, last := "and") -> String:
+	return " ".join([", ".join(of.slice(0, -1)), last, of[-1]]) if of.size() > 1 else "".join(of)
 
 
 ## A place's name inside a sentence: "the Sounding Caves".
