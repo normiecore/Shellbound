@@ -49,6 +49,8 @@ func given(thing: Dictionary, how: String, id: String) -> bool:
 
 
 func put_away(thing: Dictionary) -> void:
+	if Rooms.has_room(thing):
+		sets.indoors.say("kept")
 	var one := _set_of(thing)
 	if one != null:
 		one.put_away(thing)

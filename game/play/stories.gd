@@ -430,12 +430,16 @@ func hang(line: Dictionary) -> bool:
 # --- Indoors ----------------------------------------------------------------------------------------------------------
 
 
-## Through the door, and a light comes on.
+## The tile in front of its door.
+func doorstep(house: Dictionary) -> Vector2i:
+	var at: Vector3 = game.home.rest_of(house) * (BuildModels.DOORS[house.id] + Vector3(0, 0, 0.8))
+	return Vector2i(roundi(at.x + 2.8), roundi(at.z + 5.5 - Home.FRONT))
+
+
+## Through the door, into the room behind it (play/indoors.gd). Without one, a light comes on.
 func go_in(house: Dictionary) -> void:
 	var turned := Basis(Vector3.UP, -int(house.turn) * PI * 0.5)
-	var middle: Vector3 = game.home.rest_of(house).origin
-	var step_: Vector3 = middle + turned * (BuildModels.DOORS[house.id] + Vector3(0, 0, 0.8))
-	var tile := Vector2i(roundi(step_.x + 2.8), roundi(step_.z + 5.5 - Home.FRONT))
+	var tile := doorstep(house)
 	if game.sim.terrace_of(tile) != game.sim.terrace_of(Sim.tile_of(house)) or not game.open_at_home(tile):
 		say("no_door", 4.0)
 		return
@@ -444,6 +448,8 @@ func go_in(house: Dictionary) -> void:
 			return
 		game.sound.play("knock")
 		game.home.pop(int(house.uid), 0.03, false)
+		if game.rooms.enter(house):
+			return
 		game.person.rotation.y = turned.get_euler().y + PI
 		game.person.visible = false
 		inside = int(house.uid)

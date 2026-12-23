@@ -130,7 +130,7 @@ func _touch_tray(thing: Dictionary) -> void:
 			lay_out()
 			say("tea_choose", 2.4)
 	# From where they sit, if they can reach it.
-	if game.person.action in ["sit", "floor"] and game.person.position.distance_to(node_of(thing).position) < 2.0 and not game.walker.is_walking():
+	if game.person.action in PersonModel.SITS and game.person.position.distance_to(node_of(thing).position) < 2.0 and not game.walker.is_walking():
 		then.call()
 	else:
 		go_to(thing, then)
@@ -187,12 +187,8 @@ func _take_cup() -> void:
 	say(_tea.line, 3.6)
 
 
-## The person has a way of sipping of their own in later versions. Until then they drink as they eat.
 func _sip(on: bool) -> void:
-	if "sipping" in game.person:
-		game.person.set("sipping", 1.0 if on else 0.0)
-	else:
-		game.person.eating = 1.0 if on else 0.0
+	game.person.sipping = on
 
 
 func _drunk() -> void:

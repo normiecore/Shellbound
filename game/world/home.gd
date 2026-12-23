@@ -3,7 +3,7 @@ extends Node3D
 ## The home on the crab's back: terraces, everything placed on them, and whoever has moved in.
 ## It draws what the rules say is there. Tile (0, 0) is the back left corner of the first terrace.
 
-const TOP := {"terrace_1": 9.7, "terrace_2": 10.75, "terrace_3": 11.8}
+const TOP := {"terrace_1": 9.7, "terrace_2": 10.75, "terrace_3": 11.8, "room_hut": 9.7, "room_cottage": 9.7}
 const FRONT := 4.3  ## Where the front edge of the first terrace is, towards the crab's face.
 const MARGIN := 0.42
 const LADDER := Vector3(3.05, 9.7, 4.0)
@@ -71,7 +71,7 @@ func tile_under(origin: Vector3, direction: Vector3) -> Variant:
 		var t: float = (TOP[id] - o.y) / d.y
 		var p := o + d * t
 		var tile := Vector2i(floori(p.x + 3.3), floori(p.z + 6.0 - FRONT))
-		if t > 0.0 and t < best and Content.TERRACE_RECTS[id].has_point(tile):
+		if t > 0.0 and t < best and Content.rect_of(id).has_point(tile):
 			best = t
 			found = tile
 	return found
@@ -86,7 +86,7 @@ func way_out(thing: Dictionary) -> Basis:
 
 
 func _bounds(id: String) -> Rect2:
-	var r: Rect2i = Content.TERRACE_RECTS[id]
+	var r: Rect2i = Content.rect_of(id)
 	return Rect2(r.position.x - 3.3, r.position.y - 6.0 + FRONT, r.size.x, r.size.y)
 
 

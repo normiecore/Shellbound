@@ -132,7 +132,7 @@ func _think() -> void:
 func _keep() -> void:
 	if not on or not can() or not _looked or game.mode == game.Mode.LOADING or not game.sim.seen("water"):
 		return
-	var copy := copies.wrap(game.sim.state, _this_phone())
+	var copy := copies.wrap(Rooms.whole(game.sim), _this_phone())
 	var text := JSON.stringify(copy)
 	var remove: Variant = copies.to_remove(copy, text.length())
 	told_full = remove == null
@@ -210,7 +210,7 @@ func _stay(copy: Dictionary) -> void:
 func put_by() -> bool:
 	if copies.writer == "":  # Without iCloud nobody has needed a name yet.
 		copies.writer = HomeCopies.new_name()
-	return not game.sim.seen("water") or _put_by(copies.wrap(game.sim.state, _this_phone()))
+	return not game.sim.seen("water") or _put_by(copies.wrap(Rooms.whole(game.sim), _this_phone()))
 
 
 ## Opens a copy in place of the home that is here, which is put by first. If anything goes wrong, nothing changes.

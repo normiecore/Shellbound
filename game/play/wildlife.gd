@@ -58,8 +58,9 @@ func step(dt: float) -> void:
 	_was_at = person
 	_look_after_home(dt)
 	_look_after_shore(dt)
-	going_by.step(dt)
-	_look_round(dt)
+	if not game.rooms.on():
+		going_by.step(dt)
+		_look_round(dt)
 
 
 ## Those with a place of their own count as met too, once they have been seen from close by.
@@ -211,8 +212,8 @@ func _look_after_home(dt: float) -> void:
 		at_home.noted = _noted
 		at_home.befriended = _befriended
 		at_home.called = _called
-	at_home.visible = game.shore == null
-	if game.shore or game.mode in [game.Mode.WAKING, game.Mode.NAMING, game.Mode.LOADING] or not game.sim.seen("water"):
+	at_home.visible = game.shore == null and not game.rooms.on()
+	if game.shore or game.rooms.on() or game.mode in [game.Mode.WAKING, game.Mode.NAMING, game.Mode.LOADING] or not game.sim.seen("water"):
 		return
 	var light: String = game.light_now()
 	var key := "home %d %s" % [int(game.sim.state.visit.number), light]

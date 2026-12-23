@@ -188,6 +188,7 @@ func _home_came(state: Dictionary) -> void:
 
 
 func _open_home() -> void:
+	game.rooms.out_now()
 	stop()
 	_new_party()
 	party.open_home(game.sim.state)

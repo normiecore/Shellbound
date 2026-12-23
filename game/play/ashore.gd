@@ -460,7 +460,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 				if game.shore and shore.people.has(who):
 					game.islanders.talk(who))
 			return
-	if game.wildlife.tap_ashore(at, minf(_secret_gap(secret, at) if secret else INF, game.chill.gap_to_find(at))):
+	var other: float = game.stories.points(shore).reduce(func(least: float, p: Array) -> float: return minf(least, game.screen_gap(p[1], at)), INF)
+	if game.wildlife.tap_ashore(at, minf(minf(_secret_gap(secret, at) if secret else INF, other), game.chill.gap_to_find(at))):
 		return
 	for area: Shore in shore.parts():
 		for id: String in area.animals:
