@@ -222,7 +222,9 @@ func set_far(far: bool) -> void:
 			part._small.visible = not far
 	for node: Node in find_children("*", "GeometryInstance3D", true, false):
 		node.layers = 2 if far else 1
-		if not node is Contact and not node.has_meta("no_shadow"):
+		if node.has_meta("only_shadow"):
+			node.visible = not far
+		elif not node is Contact and not node.has_meta("no_shadow"):
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if far else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 

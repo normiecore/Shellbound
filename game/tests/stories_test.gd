@@ -76,7 +76,7 @@ func story_point(id: String) -> Callable:
 
 func read_on(option := "") -> void:
 	await wait(0.4)
-	for i in 14:
+	for i in 30:
 		if not main.hud.is_open():
 			break
 		if option != "" and button(option):
@@ -139,7 +139,34 @@ func caves() -> void:
 	await wait(6.0)
 	await picture("pushed")
 	check(can_go(Vector2i(4, 7)), "the cave mouth is open once the stone has gone")
+	await roof_aside()
 	await home_again()
+
+
+## On every tile inside, from low down to high up, the roof is either gone or nowhere in front of the player.
+func roof_aside() -> void:
+	var shore: Shore = main.shore
+	var gone := 0
+	var there := 0
+	for y in range(1, 10):
+		for x in 16:
+			if not main.shore.can_walk(Vector2i(x, y)):
+				continue
+			main.walker.enter(Vector2i(x, y), main.shore.at, main.shore.can_walk)
+			for tilt: float in [-0.6, 0.0, 0.6]:
+				for turn: float in [-0.3, 0.3]:
+					for i in 30:
+						main.view.tilt = tilt
+						main.view.turn = turn
+						main.view._fresh = i == 0
+						await wait(0.05)
+					var hides := Headland.roof_hides(shore, main.view.global_position, main.person.global_position, 0.3)
+					var stay: float = shore.extras.stay
+					gone += int(stay == 0.0)
+					there += int(stay == 1.0)
+					check(stay == 0.0 or (stay == 1.0 and not hides), "the roof keeps off the player on %d,%d, tilt %.1f, turn %.1f" % [x, y, tilt, turn])
+	check(gone > 0 and there > 0, "the roof goes and comes back (gone %d times, there %d)" % [gone, there])
+	main.view.recentre()
 
 
 func cove() -> void:
