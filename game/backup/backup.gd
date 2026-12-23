@@ -11,6 +11,7 @@ const ASK_WITHIN := 90.0  ## A question about another home comes near the start 
 const QUIET := 20.0 * 3600.0  ## After "Decide later".
 const SPARES := 10  ## Homes that were swapped out, kept on this phone.
 const PAGE := 4
+const FILE := "user://Teacup Tide home.json"  ## Handed to the share sheet, whose "Save to Files" keeps this name.
 
 var game: Node
 var apple: Node  ## Null where there is no iCloud.
@@ -28,6 +29,7 @@ var _changed := false
 var _on_purpose := false  ## The player asked to start again, so there is no lost home to look for.
 var _page: Node  ## Settings > Homes, while it is on the screen.
 var _next := EVERY
+var _filing := false  ## The share sheet that is open is for a home, not a postcard.
 
 
 func _init(main: Node) -> void:
@@ -106,6 +108,12 @@ func _on_apple(event: Dictionary) -> void:
 				_think()
 			if is_instance_valid(_page) and _page == game.hud._sheet:
 				open_page(false)
+		"shared", "share_failed":
+			if _filing:
+				_filing = false
+				_filed(event.e == "shared" and event.get("done", false))
+		"file":
+			_from_file(event)
 		"kept_changed":
 			if event.why == "full":
 				told_full = true
@@ -244,6 +252,7 @@ func _put_by(copy: Dictionary) -> bool:
 	if FileAccess.get_file_as_string(path) != text:
 		return false
 	var there := Array(DirAccess.get_files_at(folder))
+	# Only the time before the underscore: to_int() on the whole name would run the digits after it on to the end.
 	there.sort_custom(func(a: String, b: String) -> bool: return a.get_slice("_", 0).to_int() < b.get_slice("_", 0).to_int())
 	while there.size() > SPARES:
 		DirAccess.remove_absolute(folder + "/" + there.pop_front())
@@ -356,6 +365,54 @@ func _ask_delete() -> void:
 		last_kept = 0
 		_write_notes()
 		open_page()], [words.back, open_page]])
+
+
+# --- A copy in the Files app, for testers ---------------------------------------------------------------------------
+# It outlives the game being taken off the phone, so iCloud can be tried on one phone with nothing to lose.
+
+
+func save_to_files() -> void:
+	game.save()
+	if copies.writer == "":
+		copies.writer = HomeCopies.new_name()
+	var file := FileAccess.open(FILE, FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify(copies.wrap(game.sim.state, _this_phone())))
+		file.close()
+	var copy := HomeCopies.read(FileAccess.get_file_as_string(FILE))
+	_filing = not copy.is_empty() and not HomeCopies.open(copy).is_empty() \
+			and apple.ask("share", {"image": ProjectSettings.globalize_path(FILE)})
+	if not _filing:
+		_filed(false)
+
+
+func _filed(done: bool) -> void:
+	var words: Dictionary = game.words.backup
+	if done:
+		game.hud.open_choice(words.filed, [[words.check_file, open_from_files], [words.back, game.open_testing]])
+	else:
+		game.hud.open_choice(words.not_filed, [[words.back, game.open_testing]])
+
+
+func open_from_files() -> void:
+	apple.ask("open_file")
+
+
+func _from_file(event: Dictionary) -> void:
+	var words: Dictionary = game.words.backup
+	var back := [words.back, game.open_testing]
+	if not event.get("chosen", false):
+		game.open_testing()
+		return
+	var copy := HomeCopies.read(str(event.get("text", "")))
+	if copy.is_empty():
+		game.hud.open_choice(words.not_a_home, [back])
+	elif not HomeCopies.can_open(copy):
+		game.hud.open_choice(words.too_new, [back])
+	elif HomeCopies.open(copy).is_empty():
+		game.hud.open_choice(words.broken, [back])
+	else:
+		game.hud.open_choice(words.file_opens % [_name_of(copy), _when(copy.at), copy.things], [[words.open_it, take.bind(copy)], back])
 
 
 # --- Words --------------------------------------------------------------------------------------------------------

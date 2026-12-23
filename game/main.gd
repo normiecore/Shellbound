@@ -1520,6 +1520,10 @@ func _on_settings(what: String) -> void:
 				open_settings(), Privacy.pieces(backup.can()) if what == "privacy" else [])
 		"testing":
 			open_testing()
+		"to_files":
+			backup.save_to_files()
+		"from_files":
+			backup.open_from_files()
 		"runs":
 			gauge.open_page(open_testing)
 		"back":

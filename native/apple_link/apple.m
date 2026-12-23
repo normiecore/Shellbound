@@ -4,16 +4,17 @@
 //
 // asks:    start | invite {max} | code {group, max, host} | stop_looking | send {text, to, sure} | leave | share {text, image}
 //          keep {key, text} | kept {key} | all_kept {starts} | forget {key} | publish {id, text} | visit {id} | unpublish {id}
-//          phone {}
+//          phone {} | open_file {}
 // happens: signed_in {id, name, most} | sign_in_failed | closed | looking_failed | match {players} | joined {id, name}
 //          left {id} | heard {from, text} | failed | kept {key, text, found} | all_kept {all} | keeping {ok} | kept_changed {why, keys}
 //          published {id} | visited {id, text, saved, found} | unpublished {id} | cloud_failed {about, id, code}
-//          shared {done, to} | share_failed
+//          shared {done, to} | share_failed | file {text, found, chosen}
 //          phone {heat 0 to 3, saving, battery 0 to 1 or -1, charging, model, system, other_sound, less_motion, text}
 @import Foundation;
 @import UIKit;
 @import GameKit;
 @import AVFAudio;
+@import UniformTypeIdentifiers;
 #if SHELLBOUND_CLOUDKIT
 @import CloudKit;
 #endif
@@ -46,7 +47,7 @@ static UIViewController *front(void) {
 	return top;
 }
 
-@interface AppleLinkSide : NSObject <GKLocalPlayerListener, GKMatchmakerViewControllerDelegate, GKMatchDelegate>
+@interface AppleLinkSide : NSObject <GKLocalPlayerListener, GKMatchmakerViewControllerDelegate, GKMatchDelegate, UIDocumentPickerDelegate>
 @property(nonatomic, strong) GKMatch *match;
 @property(nonatomic) BOOL listening;
 @end
@@ -227,7 +228,7 @@ static UIViewController *front(void) {
 }
 
 - (void)share:(NSDictionary *)with {
-	// `image` is a file. Given as a file, it keeps its name and shows as a picture at the top of the sheet.
+	// `image` is a file of any kind. It keeps its name, and a picture shows at the top of the sheet.
 	NSMutableArray *things = [NSMutableArray new];
 	NSString *path = with[@"image"];
 	if (path.length) {
@@ -252,6 +253,31 @@ static UIViewController *front(void) {
 	page.popoverPresentationController.sourceView = under.view;
 	page.popoverPresentationController.sourceRect = CGRectMake(CGRectGetMidX(under.view.bounds), CGRectGetMaxY(under.view.bounds) - 80, 1, 1);
 	[under presentViewController:page animated:YES completion:nil];
+}
+
+// The player picks one file, from the Files app. Only that one is read, and never changed.
+- (void)openFile {
+	UIViewController *under = front();
+	if (!under) {
+		tell(@"file", @{@"chosen": @NO, @"found": @NO, @"text": @""});
+		return;
+	}
+	UIDocumentPickerViewController *page = [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[UTTypeItem] asCopy:YES];
+	page.delegate = self;
+	[under presentViewController:page animated:YES completion:nil];
+}
+
+- (void)documentPicker:(UIDocumentPickerViewController *)page didPickDocumentsAtURLs:(NSArray<NSURL *> *)files {
+	NSURL *file = files.firstObject;
+	NSNumber *size = nil;
+	[file getResourceValue:&size forKey:NSURLFileSizeKey error:nil];
+	// A home is under 100 KB. Someone may pick a film.
+	NSString *text = size && size.longLongValue < 4000000 ? [NSString stringWithContentsOfURL:file encoding:NSUTF8StringEncoding error:nil] : nil;
+	tell(@"file", @{@"chosen": @YES, @"found": @(text != nil), @"text": text ?: @""});
+}
+
+- (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)page {
+	tell(@"file", @{@"chosen": @NO, @"found": @NO, @"text": @""});
 }
 
 // --- Keeping things in the player's own iCloud -------------------------------------------------------------------
@@ -377,6 +403,7 @@ bool link_ask(const char *what, const char *with) {
 		@"leave": ^{ [side leave]; },
 		@"share": ^{ [side share:more]; },
 		@"phone": ^{ [side phone]; },
+		@"open_file": ^{ [side openFile]; },
 		@"keep": ^{ [side keep:more]; },
 		@"kept": ^{ [side kept:more]; },
 		@"all_kept": ^{ [side allKept:more]; },
