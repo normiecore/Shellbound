@@ -240,7 +240,7 @@ func refresh() -> void:
 
 ## Whether it is lit, what it holds and what hangs from it, as text that changes when any of them does.
 func _what_is_on(item: Dictionary) -> String:
-	var out := str(sim.is_on(item)) + str(item.get("holds", "")) + str(item.get("shows", ""))
+	var out := str(sim.is_on(item)) + str(item.get("holds", "")) + str(item.get("shows", "")) + str(item.get("skin")) + str(item.get("look", "")) + FurnitureModels.state(item, sim)
 	if item.id == "washing_line":
 		var hung := Wardrobe.on_line(sim, int(item.uid))
 		for peg: int in hung:
@@ -253,8 +253,8 @@ func rest_of(thing: Dictionary) -> Transform3D:
 	var tile := Sim.tile_of(thing)
 	var plant := thing.has("stage")
 	var middle := thing_middle(thing.id, tile, int(thing.get("turn", 0)), plant)
-	if plant and sim.item_at(tile).get("id") == "pot":
-		middle.y += 0.36
+	if plant and sim.content.is_planter(sim.item_at(tile).get("id", "")):
+		middle.y += ObjectModels.soil(sim.item_at(tile).id)
 	return Transform3D(Basis(Vector3.UP, int(thing.uid) * 1.3 if plant else -int(thing.turn) * PI * 0.5), middle)
 
 
@@ -278,7 +278,9 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 		if sim.has_gift(thing, sim.state.last_seen_utc):
 			_look.put_mesh(PlantModels.gift(thing.id), node)
 	else:
-		_look.put_mesh(ObjectModels.get_mesh(ObjectModels.shown_as(thing.id, sim.is_on(thing)) if sim.content.objects.has(thing.id) else "unknown"), node)
+		_look.put_mesh(ObjectModels.get_mesh(ObjectModels.shown_as(thing.id, sim.is_on(thing)), FurnitureModels.dye_of(thing)) if sim.content.objects.has(thing.id) else ObjectModels.get_mesh("unknown"), node)
+		if FurnitureModels.has(thing.id):
+			FurnitureModels.furnish(node, thing, _look, sim)
 		if thing.id == "washing_line":
 			var hung := Wardrobe.on_line(sim, uid)
 			for peg: int in hung:
@@ -295,6 +297,11 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 	things[uid] = node
 	_batch.disturb(uid)
 	_shown[uid] = state
+
+
+## One of the moving parts of a thing (FurnitureModels.MOVES), or null while it is being built or is gone.
+func part_of(uid: int, name: String) -> Node3D:
+	return things[uid].get_node_or_null(name) if things.has(uid) and not rising.has(uid) else null
 
 
 ## A little spring, so a touched thing answers at once.
@@ -353,7 +360,7 @@ func lamps() -> Array[Vector4]:
 		var p := ObjectModels.lamp_point(item.id)
 		if p != Vector3.INF and sim.is_on(item) and things.has(int(item.uid)) and not rising.has(int(item.uid)):
 			var w: Vector3 = things[int(item.uid)].global_transform * p
-			out.append(Vector4(w.x, w.y, w.z, 1.0 if item.id == "lantern" else 0.55))
+			out.append(Vector4(w.x, w.y, w.z, ObjectModels.lamp_strength(item.id)))
 	return out
 
 

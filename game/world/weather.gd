@@ -271,6 +271,8 @@ func _water_plants(dt: float) -> void:
 
 
 func _tell_shaders() -> void:
+	game.sound.rain = rain
+	game.sound.wind = clampf((wind - 1.0) / 0.8, 0.0, 1.0)
 	var now := [wet, cover, wind]
 	for i in 3:
 		if not is_equal_approx(_shown[i], now[i]):
