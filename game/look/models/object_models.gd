@@ -142,6 +142,12 @@ static func peg(i: int) -> Vector3:
 	return _line_at(0.14 + 0.24 * i)
 
 
+## Where finds stand on a thing that has places for some (core/shelf.gd).
+static func shelf(id: String) -> Array:
+	var later: Variant = FurnitureModels.fact("SHELF", id)
+	return later if later != null else BuildModels.SHELF
+
+
 ## Where the thing on a table stands.
 const PLATE := Vector3(-0.16, 0.56, -0.06)
 
