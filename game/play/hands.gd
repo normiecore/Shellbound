@@ -559,9 +559,13 @@ func turn(thing: Dictionary) -> void:
 		if game.sim.can_place(thing.id, Sim.tile_of(thing), to_turn, uid):
 			var node: Node3D = game.home.things[uid]
 			var was := node.rotation.y
+			var grows: Array = game.sim.cells(thing.id, Sim.tile_of(thing), int(thing.turn)).map(game.sim.plant_at).filter(func(p: Dictionary) -> bool: return not p.is_empty()) if game.content.is_planter(thing.id) else []
+			var stood := grows.map(func(p: Dictionary) -> Vector3: return game.home.things[int(p.uid)].position - node.position)
 			game.sim.move_thing(thing, Sim.tile_of(thing), to_turn)
 			game.home.refresh()
 			var to := node.rotation.y
+			for j in grows.size():
+				_swing_round(game.home.things[int(grows[j].uid)], int(grows[j].uid), stood[j], node.position, wrapf(to - was, -PI, PI))
 			node.rotation.y = was
 			game.home.move(uid).tween_property(node, "rotation:y", was + wrapf(to - was, -PI, PI), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			node.scale = Vector3.ONE
@@ -569,6 +573,12 @@ func turn(thing: Dictionary) -> void:
 			thud(thing.id, 0.6)
 			return
 	game.home.pop(uid, 0.05)
+
+
+## What grows in a planter goes round with it.
+func _swing_round(plant: Node3D, uid: int, off: Vector3, middle: Vector3, by: float) -> void:
+	plant.position = middle + off
+	game.home.move(uid).tween_method(func(k: float) -> void: plant.position = middle + off.rotated(Vector3.UP, by * k), 0.0, 1.0, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 # --- Sound and earth ----------------------------------------------------------------------------------------------

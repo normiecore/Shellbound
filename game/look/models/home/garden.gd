@@ -412,11 +412,11 @@ static func bunch(id: String) -> Mesh:
 			var a := i * TAU / 5.0 + 0.5
 			m.blade(Vector3(0, -0.03, 0), Vector3(cos(a) * 0.10, 0.11, sin(a) * 0.10), 0.036, leaf.darkened(0.1), leaf.lightened(0.18), 0.3, 0.01)
 		var tall: bool = BLOOMS[id][0] in ["cone", "spike", "torch"]
-		var heads := [Vector3(-0.085, 0.10, 0.045), Vector3(0.090, 0.12, 0.035), Vector3(0.0, 0.19, -0.03)]
+		var heads := [Vector3(-0.100, 0.11, 0.045), Vector3(0.105, 0.13, 0.035), Vector3(0.0, 0.215, -0.03)]
 		for p: Vector3 in heads:
 			m.tube([Vector3(0, -0.04, 0), Vector3(p.x * 0.5, p.y * 0.6, p.z * 0.5), p], [0.010, 0.010, 0.009], leaf, 5, 4)
 			var out := Vector3(p.x * (1.5 if tall else 3.0), 0.22 if tall else 0.13, p.z * 1.2 + (0.03 if tall else 0.11)).normalized()
-			bloom(m, id, p, out, 0.062 if BLOOMS[id][0] == "spike" else (0.080 if tall else 0.098), true))
+			bloom(m, id, p, out, 0.078 if BLOOMS[id][0] == "spike" else (0.110 if tall else 0.122), true))
 
 
 ## A vine all over the trellis, in flower with `id`, or only getting started if that is "".
@@ -436,7 +436,7 @@ static func vine(id: String) -> Mesh:
 			var half := 0.40 if y < 1.06 else 0.40 * sqrt(maxf(0.0, 1.0 - pow((y - 1.06) / 0.44, 2.0)))
 			var x := half * sin(i * 2.4)
 			var front := 1.0 if i % 3 else -1.0
-			m.blade(Vector3(x, y, front * 0.035), Vector3(0.10 * sin(i * 1.7), -0.03 + 0.09 * cos(i * 1.1), front * 0.095), 0.058, m.vary(leaf, 0.04), m.vary(Color("9cc56a"), 0.04), 0.1, 0.012)
+			m.blade(Vector3(x, y, front * 0.035), Vector3(0.10 * sin(i * 1.7), -0.03 + 0.09 * cos(i * 1.1), front * 0.095) * 1.15, 0.080, m.vary(leaf, 0.04), m.vary(Color("9cc56a"), 0.04), 0.1, 0.012)
 		if not full:
 			return
 		var tall: bool = BLOOMS[id][0] in ["cone", "spike", "torch"]
@@ -445,7 +445,7 @@ static func vine(id: String) -> Mesh:
 			var half := 0.37 if y < 1.06 else 0.37 * sqrt(maxf(0.0, 1.0 - pow((y - 1.06) / 0.44, 2.0)))
 			var front := -1.0 if i % 5 == 3 else 1.0
 			var x := half * sin(i * 2.4 + 0.6)
-			bloom(m, id, Vector3(x, y, front * 0.085), Vector3(x * 0.8, 0.9 if tall else 0.35, front * 0.95).normalized(), {"spike": 0.055, "cone": 0.075, "torch": 0.085}.get(BLOOMS[id][0], 0.105), true))
+			bloom(m, id, Vector3(x, y, front * 0.085), Vector3(x * 0.8, 0.9 if tall else 0.35, front * 0.95).normalized(), {"spike": 0.080, "cone": 0.105, "torch": 0.135}.get(BLOOMS[id][0], 0.118), true))
 
 
 # --- The scarecrow -----------------------------------------------------------------------------------------------------

@@ -898,6 +898,9 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if together.neighbours.tap_far(at):
 		return
 	var tile: Variant = home.tile_under(origin, ray)
+	if hands.is_warm(thing) and content.is_planter(thing.id):  # Even when what grows in it is ready to pick.
+		hands.turn(thing)
+		return
 	# Something ready to tend comes first, whatever happens to be sitting beside it.
 	if tile != null:
 		var ready := sim.plant_at(tile)
