@@ -31,5 +31,20 @@ func _initialize() -> void:
 	if main.look.stage.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
 		bad += 1
 		print("The picture did not wake up")
+	main.crabs.open_book()
+	for step: int in [0, 2, 0]:
+		main.look.rest(step)
+		for i in 12:
+			await process_frame
+			if main.look.stage.render_target_update_mode != SubViewport.UPDATE_DISABLED:
+				bad += 1
+				print("At rest %d the world was drawn behind the crab book" % step)
+				break
+	main.crabs.close_book()
+	for i in 3:
+		await process_frame
+	if main.look.stage.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
+		bad += 1
+		print("The picture did not come back after the crab book")
 	print("Rest test: %s" % ("fine" if bad == 0 else "%d problems" % bad))
 	quit(int(bad > 0))

@@ -53,11 +53,11 @@ func _init(from: CrabPlay, page: String, safe: Vector2) -> void:
 
 func _enter_tree() -> void:
 	# The world behind is covered, so it rests. Its light is lent to the pictures, which are always in daylight.
-	_look.stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_look.covered = true
 
 
 func _exit_tree() -> void:
-	_look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_look.covered = false
 
 
 func _process(dt: float) -> void:

@@ -97,6 +97,8 @@ func _open(kind: String, thing: Dictionary, pieces: Array, pace: float) -> Dicti
 		if part is MeshInstance3D:
 			part.visible = false
 			part.set_instance_shader_parameter("ghost", 0.0)
+		elif part.has_meta("stays"):  # It moves once the thing is finished.
+			part.visible = false
 	game.home.rising[uid] = true
 	game.home.hold(uid, true)
 	var job := {"kind": kind, "uid": uid, "id": thing.id, "node": node, "pieces": pieces, "made": [], "heap": [],
@@ -393,7 +395,7 @@ func _close(job: Dictionary, proudly := false) -> void:
 	if _still_there(job):
 		var node: Node3D = job.node
 		for part in node.get_children():
-			if part is MeshInstance3D:
+			if part is MeshInstance3D or part.has_meta("stays"):
 				part.visible = true
 			else:
 				part.queue_free()
