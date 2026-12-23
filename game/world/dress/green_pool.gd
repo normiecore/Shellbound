@@ -57,27 +57,31 @@ static func _rocks(n: Nature, fine: Nature) -> void:
 static func _trees(shore: Shore, n: Nature, fine: Nature) -> void:
 	for t: Array in [[0, 13, 1.35, 3], [0, 10, 1.30, 3], [15, 13, 1.35, 3], [15, 10, 1.30, 3], [0, 4, 1.25, 3], [15, 5, 1.25, 3]]:
 		var p := shore.at(Vector2i(t[0], t[1] - 16))
-		Kit.giant(n.tall, p, t[2], t[3], 0.05 if t[0] else -0.05)
+		n.put("broadleaf", p, 0.7 * (t[0] + t[1]), 1.32 * t[2] / 1.35, Nature.SINKS, Color(0.72, 0.94, 0.86))
 		if t[0] == 0 and t[1] == 10:  # A bough across the path, high enough to walk under.
+			n.tall.stuff = "bark"
 			n.tall.tube([p + Vector3(0.05, 2.0, 0), p + Vector3(0.9, 1.95, 0.12), p + Vector3(1.9, 1.62, 0.2), p + Vector3(2.7, 1.85, 0.1)], [0.10, 0.085, 0.065, 0.02], Kit.BARK, 6, 7)
+			n.tall.stuff = ""
 			Kit.vine(fine.tall, p + Vector3(1.0, 1.9, 0.1), 0.7, true)
 			Kit.crown(n.tall, p + Vector3(2.65, 1.95, 0.1), Vector3(0.42, 0.22, 0.40), 6, Kit.LEAF, 0.5)
 		n.stands(p)
 		var in_ := -signf(p.x)
 		Kit.orchids(fine.tall, p + Vector3(in_ * 0.20, 1.75, 0.12), Vector3(in_, 0, 0.4), 1.15, 2, [Kit.ORCHID, Color("f2a7d0"), Color("f4ecd8")][(t[0] + t[1]) % 3])
 		for i in 2:
-			Kit.vine(fine.tall, p + Vector3(in_ * (0.7 + 0.5 * i), 3.1 * t[2] - 0.65, 0.75 - 1.3 * i), 1.0 + 0.7 * i, i == 1)
+			Kit.vine(fine.tall, p + Vector3(in_ * (0.7 + 0.5 * i), 2.15 * t[2], 0.75 - 1.3 * i), 1.0 + 0.7 * i, i == 1)
 		fine.stands(p)
 		shore.shade(Transform3D(Basis.IDENTITY, p), Vector2.ONE * 1.1, 0.7)
 	for t: Array in [[3, 14, 1.0], [12, 14, 1.05], [1, 6, 1.1], [14, 7, 0.95]]:
 		var p := shore.at(Vector2i(t[0], t[1] - 16))
-		Scenery.tree_fern(n.tall, p, t[2])
-		n.stands(p)
+		n.put("tree_fern", p, t[0] * 1.3, t[2], Nature.SINKS, Color(0.85, 1.0, 0.92))
 		shore.shade(Transform3D(Basis.IDENTITY, p), Vector2.ONE * 0.7 * t[2], 0.6)
 	# The forest behind, which goes on.
 	for t: Array in [[-10.2, -4.0, 1.7, 3], [-11.0, 3.0, 1.55, 3], [10.8, -3.0, 1.7, 3], [10.9, 4.0, 1.55, 3], [-6.0, -11.4, 1.75, 4], [6.2, -11.8, 1.9, 4], [0.4, -13.2, 2.1, 4], [-11.0, -9.4, 1.8, 3], [11.4, -9.6, 1.7, 3]]:
 		var p := Vector3(t[0], 0.0, t[1] + IN)
 		p.y = maxf(0.0, shore.floor_at(p.x, p.z) - 0.1)
+		if t[3] > 3:  # Seen over the top of the fall.
+			n.put("broadleaf", p, t[0], t[2] * 0.95, Nature.SINKS, Color(0.66, 0.90, 0.84))
+			continue
 		Kit.giant(n.tall, p, t[2], t[3], 0.1 * sin(t[0]))
 		n.stands(p)
 
