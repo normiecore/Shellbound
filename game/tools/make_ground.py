@@ -36,19 +36,22 @@ def ramp(a, b, x): x = np.clip((x-a)/(b-a), 0, 1); return x*x*(3-2*x)
 
 # Colours. `turf` low to high, `patch` lies on it in patches, `worn` where feet go, `earth` the layers under the lip.
 LOOK = {
-    'long_sand': dict(sand='ffda98', pale='fff0ca', damp='dba263', wet='a56a48', turf=['b9bd62', 'a3b355'], patch='c9c56c', worn='f3d79a',
-                      rim='dfd98c', drip='7f8a3c', earth=['e2b878', 'c99a60', 'd9ab6c'], hard=9.0),
-    'river_mouth': dict(sand='dcbf88', pale='ecd5a0', damp='a98a5c', wet='74603f', turf=['8fae52', '6d9a48', '4f8745'], patch='5f9048', worn='c2a368',
-                        rim='b7cc6c', drip='3f6334', earth=['7f5a3e', '5f4433', '8d6a48'], hard=.4),
-    'green_pool': dict(sand='a09a68', pale='a09a68', damp='6a6a48', wet='4a5038', turf=['6a9c4a', '4f8b45', '3f7a48'], patch='82ab4a', worn='93855a',
-                       rim='a5c65c', drip='2b5836', earth=['5c5a50', '474a45', '6c6656'], hard=0., rock=.5),
-    'grass_shoulder': dict(sand='ecbd86', pale='f8d3a0', damp='bf8453', wet='8a5a3a', turf=['d6b85e', 'c4aa54', 'a9a052'], patch='a8a24e', worn='d8a468',
-                           rim='ffec9c', drip='86692f', earth=['c0683c', '91472d', 'd58a52'], hard=.4),
-    'sounding_caves': dict(sand='e3a878', pale='f2c496', damp='a86b4c', wet='8a4c3a', turf=['c2805a', 'a9684a', '965a44'], patch='b3704e', worn='d59c70',
-                           rim='efb98a', drip='6e3a2e', earth=['a95a3c', '7c3f31', 'c97f52', '8f4c38'], hard=.4, rock=1.),
-    'washing_cove': dict(sand='ffe0b8', pale='fff6e2', damp='d3a578', wet='8f7450', turf=['86bd56', '6fac4c', '5a9c4c'], patch='a2c860', worn='e2c78c',
-                         rim='dcec92', drip='4c7436', earth=['ad7a50', '86593e', 'c99a68'], hard=.4),
+    'long_sand': dict(sand='ffdc9e', pale='fff0ca', damp='cfa06c', wet='9a6b50', turf=['b7b76c', 'a3ad60'], patch='c9c56c', worn='f3d79a',
+                      rim='d3cf90', drip='7f8a48', earth=['e2b878', 'c99a60', 'd9ab6c'], hard=9.0),
+    'river_mouth': dict(sand='d9be8c', pale='ecd5a0', damp='a48a62', wet='6d5c42', turf=['93a862', '74955a', '5a8350'], patch='5d7f4c', worn='bfa370',
+                        rim='b3bf7c', drip='41603a', earth=['7f5f46', '5f4839', '8d6e50'], hard=.4),
+    'green_pool': dict(sand='a09a68', pale='a09a68', damp='6a6a48', wet='4a5038', turf=['74975a', '5a8652', '487650'], patch='3f6b45', worn='8a7f5e',
+                       rim='98b46a', drip='2c5238', earth=['5c5a50', '474a45', '6c6656'], hard=0., rock=.5),
+    'grass_shoulder': dict(sand='e9c194', pale='f8dab0', damp='b98a62', wet='85604a', turf=['e2c88c', 'd6ba7c', 'c6ad74'], patch='b59a5e', worn='d9ab7c',
+                           rim='f2dfac', drip='85683c', earth=['a57658', '7c5644', 'b98c68'], hard=.4),
+    'sounding_caves': dict(sand='dfaa80', pale='f2c496', damp='a26e54', wet='7f4b3e', turf=['bd8262', 'a56c52', '91594a'], patch='9c624c', worn='d59c70',
+                           rim='e2b08a', drip='6e3e34', earth=['a5614a', '7a4338', 'c2825c', '8a5242'], hard=.4, rock=1.),
+    'washing_cove': dict(sand='f6e2c6', pale='fff8ea', damp='c8a888', wet='85705a', turf=['98b06c', '7f9f62', '698e58'], patch='66875a', worn='eadcbc',
+                         rim='c0cb90', drip='4c6b40', earth=['a57c5a', '80604a', 'c09c74'], hard=.4),
 }
+# Where people live, feet have worn ways to the doors instead, and round the houses (whose middles these are).
+DOORS = {'washing_cove': [(2, 7), (12, 8), (13, 4), (2, 3)]}
+HOUSES = [(2, 5), (13, 6), (14, 2), (1, 1)]
 for each in LOOK.values():
     for k, v in each.items():
         if isinstance(v, str): each[k] = rgb(v)
@@ -99,7 +102,7 @@ class Board:
         inside = self.big >= height-1e-4
         rock = LOOK[self.places[0]].get('rock', 0) == 1.
         blur, wobble = (.46, .085) if soft else (.17, .085) if rock else (.33, .08)
-        f = gaussian_filter(inside.astype(float), blur/STEP)+wobble*self.noise[.5]+wobble*.5*self.noise[.18 if not soft else 1.3]
+        f = gaussian_filter(inside.astype(float), blur/STEP)+wobble*self.noise[.5]+wobble*(.5*self.noise[.18] if not soft else 1.4*self.noise[1.3])
         if self.pools and not soft:              # Banks lean out over a pool, never back from it: its sheet of water ends at the tiles.
             wet = self.big < 0
             if self.places == ['sounding_caves']: wet &= self.Z < 0
@@ -120,6 +123,7 @@ class Board:
             f = np.maximum(f, 1.02-.5*d) if on else np.minimum(f, .5*d-.02)
         shape = self.outline(f, .5)              # without crumbs that hold no tile
         if not soft: shape = shape.buffer(-.13).buffer(.13).simplify(.01)      # nor thin spurs
+        else: shape = shape.buffer(-.16).buffer(.16).simplify(.01)
         own = [Point(x, z) for x, z, h in zip(self.cx.ravel(), self.cz.ravel(), self.tile.ravel()) if h >= height-1e-4]
         return unary_union([g for g in getattr(shape, 'geoms', [shape]) if any(g.contains(p) for p in own)])
 
@@ -200,7 +204,10 @@ def worn_ways(b):
     trod = np.full(b.big.shape, 9.); goals = []
     ways = np.where([[c == '=' for c in r] for p in b.places for r in LAYOUTS[p]], .5, b.real)
     for k, p in enumerate(b.places):
-        goals.append([(x, y+16*k) for x, y in SPOTS.get(p, [])])
+        goals.append([(x, y+16*k) for x, y in DOORS.get(p) or SPOTS.get(p, [])])
+    if b.places == ['washing_cove']:
+        for x, y in HOUSES: ways[y-1:y+2, x-1:x+2] = -9
+        goals[-1].insert(0, (7, 11))
     start = goals[-1][0] if goals[-1] else (7, 10)
     came = {start: None}; q = deque([start])
     while q:
@@ -315,9 +322,12 @@ def make_sand(b, soft, hard_shape):
     for h in heights[1:]: lines += along(soft[h], -.17)+along(soft[h], .02)+along(soft[h], .27)+along(soft[h], .6)
     if hard_shape is not None and not hard_shape.is_empty: lines += along(hard_shape, .03)+along(hard_shape, .20)+along(hard_shape, .55)
     # Where the last waves reached. The wet part shines, and ends in an uneven curve.
-    f = shore+.10*b.noise[1.3]+.03*b.noise[.5]
+    # Each wave leaves a rounded tongue, with a point between it and the next.
+    tongue = np.minimum(np.abs(gaussian_filter(b.noise[.5], .3/STEP)*2.2+.55*b.noise[1.3]+.35*b.noise[2.6]), 1.15)
+    f = shore-.52*tongue+.02*b.noise[.5]
     f = np.where((b.Z > 8.5) | (np.abs(b.X) > 8.6), -2, f)
-    dry = b.outline(f-.46, 0., .3, .012); damp_gone = b.outline(f-.74-.07*b.noise[1.3], 0., .3, .012)
+    dry = b.outline(f-.16, 0., 1., .012); damp_gone = b.outline(f-.30-.16*np.clip(b.noise[2.6]+.4, 0, 1.5), 0., .8, .012)
+    dry = dry.buffer(-.13).buffer(.13).simplify(.012); damp_gone = damp_gone.buffer(-.10).buffer(.10).simplify(.012)
     turfy = Polygon()
     if look['hard'] >= 9:                       # low dune turf at the back, in crisp uneven patches
         t = (H-1.16)*1.5+.26*b.noise[.5]+.32*b.noise[1.3]-.55*np.clip(.75-trod, 0, .75)
@@ -368,21 +378,21 @@ def blades(b, at, way, look, count, size=1.):
               sway=np.array([0, 0, .006, .006, .018]))
 
 
-def pebble(b, at, out, size, c, glow=GLAZED):
+def pebble(b, at, out, size, c, glow=GLAZED, soft=1.):
     side = np.cross([0, 1, 0], out); side /= np.linalg.norm(side)+1e-9; up = np.cross(out, side); P = [at+out*size*.55]
     turn = b.rng.uniform(0, 6)
     for k in range(6): a = turn+k*np.pi/3; P.append(at-out*size*.15+(side*np.cos(a)*1.25+up*np.sin(a)*.8)*size*b.rng.uniform(.85, 1.1))
     P = np.array(P); T = np.array([[0, k+1, (k+1) % 6+1] for k in range(6)])
     if np.dot(np.cross(P[2]-P[0], P[1]-P[0]), out) < 0: T = T[:, ::-1]
     n = P-(at-out*size*.6); n /= np.linalg.norm(n, axis=1)[:, None]
-    b.add(P, T, c, glow, n)
+    b.add(P, T, c, glow, n, soft=soft)
 
 
 def ring_points(b, ring):
     """One outline as points close together on bends and further apart where it runs straight, with a point exactly on each edge of the board."""
     cuts = [LineString([(-8, -99), (-8, 99)]), LineString([(8, -99), (8, 99)]), LineString([(-99, b.z0), (99, b.z0)])]
     if len(b.places) > 1: cuts.append(LineString([(-99, -8), (99, -8)]))
-    line = LineString(ring).simplify(.05 if b.pools else .036).segmentize(.68); at = [line.project(Point(p)) for p in line.coords[:-1]]
+    line = LineString(ring).simplify(.056 if b.pools else .048).segmentize(.68); at = [line.project(Point(p)) for p in line.coords[:-1]]
     for c in cuts:
         for g in getattr(line.intersection(c), 'geoms', [line.intersection(c)]):
             if not g.is_empty and g.geom_type == 'Point': at.append(line.project(g))
@@ -428,12 +438,12 @@ def make_slabs(b, hard, soft_shape):
         trod = np.where(np.abs(b.X) > 7.7, 9, b.trod)
         worn = b.outline(gaussian_filter((trod < .30).astype(float), .20/STEP)+.13*b.noise[1.3]+.05*b.noise[.5]-.53, 0., .7, .02).intersection(inner.buffer(-.05))
         if b.places == ['sounding_caves']: worn = Polygon()
-        patch = b.outline(b.noise[1.3]*.8+.45*b.noise[.5]+.15*b.noise[2.6]-.42, 0., .3, .03)
+        patch = b.outline(b.noise[1.3]*.55+.75*b.noise[.5]+.12*b.noise[.18]-(.75 if len(b.places) == 1 else .9), 0., .14, .03)
         lines = []
         for s in (worn, patch): lines += [np.array(LineString(l).simplify(.04).segmentize(1.1).coords) for l in lines_of(s.boundary.intersection(top)) if LineString(l).length > .2]
         if not above.is_empty:
-            for d in (.04, .26): lines += [np.array(LineString(l).simplify(.045).segmentize(1.0).coords) for l in lines_of(above.buffer(d).boundary.intersection(top))]
-        v, f = sheet(top.segmentize(1.3), lines, dots_in(b, top, 1.4, lines))
+            for d in (.04, .26): lines += [np.array(LineString(l).simplify(.045 if d < .1 else .09).segmentize(1.4).coords) for l in lines_of(above.buffer(d).boundary.intersection(top))]
+        v, f = sheet(top.segmentize(1.8), lines, dots_in(b, top, 1.9, lines))
         mid = v[f].mean(1); kind = np.zeros(len(f), int)
         if not patch.is_empty: kind[shapely.contains_xy(patch, mid[:, 0], mid[:, 1])] = 1
         if not worn.is_empty: kind[shapely.contains_xy(worn, mid[:, 0], mid[:, 1])] = 2
@@ -445,15 +455,48 @@ def make_slabs(b, hard, soft_shape):
             used, at_ = np.unique(t, return_inverse=True); t = at_.reshape(-1, 3); p = v[used]
             c = np.array([top_colour(b, z, h, kk) for z in p[:, 1]])
             c = tint(b, p, c, .05); rim = np.array([b.look(z)['rim'] for z in p[:, 1]])
-            c = mix(c, rim, .10*ramp(.02, 0., edge[used]))
+            c = mix(c, rim, .06*ramp(.02, 0., edge[used]))
             b.add(np.c_[p[:, 0], np.full(len(p), h), p[:, 1]], t, c, MATT, N[used])
+        strokes(b, h, top, patch, worn)
         skirt(b, v, f, np.full(len(v), h), top_colour(b, 0 if len(b.places) == 1 else b.z0, h, 0))
+
+
+def strokes(b, h, top, patch, worn):
+    """Single strokes of a pointed brush: along the edge of every patch, and in small fans on open turf. Pebbles beside the worn ways."""
+    if b.places == ['sounding_caves']: return
+    room = shapely.prepared.prep(top.buffer(-.10)); P, T, C = [], [], []
+    def stroke(x, z, way, long, c, wide=.016):
+        d = np.array([np.cos(way), np.sin(way)]); s = np.array([-d[1], d[0]])*wide; tip = np.array([x, z])+d*long
+        if not room.contains(Point(tip)) or not room.contains(Point(x, z)): return
+        k = len(P); P.extend([[x-s[0], h+.005, z-s[1]], [tip[0], h+.005, tip[1]], [x+s[0], h+.005, z+s[1]]]); T.append([k, k+1, k+2]); C.extend([np.clip(c, 0, 1)]*3)
+    pond = len(b.places) > 1
+    for shape, kind in ((patch, 1), (worn, 0)):       # grass of the patch reaches out, and grass reaches in over the bare earth
+        for l in lines_of(shape.boundary.intersection(top)):
+            l = LineString(l)
+            for s in np.arange(.05, l.length-.05, .24 if not pond else .34):
+                s += b.rng.uniform(-.05, .05); q, e = l.interpolate(s), l.interpolate(s+.02); a = np.arctan2(e.y-q.y, e.x-q.x)+np.pi/2
+                probe = shape.contains(Point(q.x+.05*np.cos(a), q.y+.05*np.sin(a))); a += np.pi*(probe == (kind == 1))
+                a += b.rng.normal()*.45; back = .01
+                stroke(q.x-np.cos(a)*back, q.y-np.sin(a)*back, a, b.rng.uniform(.06, .17), top_colour(b, q.y, h, kind), .026)
+    x0, z0, x1, z1 = top.bounds; bare = shapely.prepared.prep(worn.buffer(.05)) if not worn.is_empty else None
+    for _ in range(int(top.area*(1.1 if not pond else .6))):
+        x, z = b.rng.uniform(x0, x1), b.rng.uniform(z0, z1)
+        if b.at(b.noise[.5], x, z) < .15 or not room.contains(Point(x, z)) or (bare and bare.contains(Point(x, z))): continue
+        look = b.look(z); c = top_colour(b, z, h, 0); c = mix(c, look['rim'], .55) if b.rng.random() < .5 else mix(c, look['drip'], .40); way = b.rng.uniform(0, 6.3)
+        for k in range(b.rng.integers(2, 5)): stroke(x, z, way+(k-1.5)*.5+b.rng.normal()*.1, b.rng.uniform(.07, .16), c)
+    if P: b.add(P, T, np.array(C), normals=np.tile([0, 1., 0], (len(P), 1)), soft=0.)
+    if b.places == ['washing_cove'] and not worn.is_empty:      # white pebbles pressed in on both sides of the way
+        for l in lines_of(worn.boundary.intersection(top)):
+            l = LineString(l); s = .1
+            while s < l.length:
+                q = l.interpolate(s); s += b.rng.uniform(.14, .75)
+                if room.contains(q): pebble(b, np.array([q.x, h+.002, q.y]), np.array([.01, 1., .02]), b.rng.uniform(.03, .058), mix(rgb('fffaf0'), rgb('b9b4a6'), b.rng.random()**2), MATT, 0.)
 
 
 def top_colour(b, z, h, kind):
     look = b.look(z); turf = look['turf']; k = np.clip((h-.45)/.9, 0, len(turf)-1.001); i = int(k)
     base = mix(turf[i], turf[i+1], k-i)
-    if kind == 1: return mix(base, look['patch'], .55)
+    if kind == 1: return mix(base, look['patch'], .50)
     if kind == 2: return mix(base, look['worn'], .80)
     return base
 
@@ -515,11 +558,11 @@ def sweep(b, h, p, out, above, floor, soft_shape):
         return
     # Turf: a rounded lip that hangs a little over, a dark line where the glaze gathers under it, then pressed earth.
     moss = rocky[:, None]
-    hang = np.clip(.115+.034*ni+(.05+.06*np.maximum(ni, 0))*rocky, .06, .30)*k
+    hang = np.clip(.062+.034*ni+.034*nm+(.05+.07*np.maximum(ni, 0))*rocky, .03, .30)*k
     thin = np.clip(.5+.45*nm, 0, 1)            # pressed flat here, thick there
-    r = [(-.07, 0*hang), (.022, -hang*.34), (.036+.012*ni.clip(-1, 1), -hang*.84), (-.012, -hang-.03*k)]
+    r = [(-.07, 0*hang), (.012, -hang*.30), (.024+.014*ni.clip(-1, 1), -hang*.84), (-.012, -hang-.03*k)]
     rows = [P3(o*np.ones(n), y) for o, y in r]
-    cols = [mix(top, rim, .22+.35*thin[:, None]), mix(top, rim, .25+.50*thin[:, None]), mix(top, drip, .45), drip*.8]
+    cols = [mix(top, rim, .08*thin[:, None]), mix(mix(top, drip, .22), rim, .42*thin[:, None]**2), mix(top, drip, .62), drip*.8]
     norms = [slant(1, .10), slant(1, .75), slant(.05, 1), slant(-.6, 1)]
     for i in range(3): strip(rows[i], rows[i+1], cols[i], cols[i+1], normals=np.r_[norms[i], norms[i+1]])
     dark = rows[3]; hang = hang-.025*k
@@ -623,7 +666,7 @@ def step_stone(b, x, z, high):
 def soft_light(b, rays=72, reach=1.6):
     P, T, base = [], [], 0
     for q in b.parts:
-        if q['X'][:, 0].max() == 0: P.append(q['P']); T.append(q['T']+base); base += len(q['P'])
+        if q['X'][:, 0].max() == 0 and q['soft']: P.append(q['P']); T.append(q['T']+base); base += len(q['P'])
     tree = BVHTree.FromPolygons(np.concatenate(P).tolist(), np.concatenate(T).tolist())
     d = np.random.default_rng(1).normal(size=(rays, 3)); d /= np.linalg.norm(d, axis=1)[:, None]; D = [Vector(x) for x in d]; done = {}
     for q in b.parts:
