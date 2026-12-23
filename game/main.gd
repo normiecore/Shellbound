@@ -430,6 +430,7 @@ func _process(dt: float) -> void:
 	_time += dt
 	if hud.is_open():
 		_words_until = _time
+	walker.waits = hud.comes_first()
 	if _pair_moved:
 		_pair_moved = false
 		if _touches.size() == 2 and mode not in [Mode.LOADING, Mode.MOVING]:
@@ -590,6 +591,7 @@ func _come_back(now: float) -> void:
 	ashore.leave_now()
 	postcards.close()
 	hud.close()
+	hud.note.open = false
 	look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS  # It rests under the credits and the privacy page.
 	hud.hush()
 	walker.enter(free_tile_near(walker.tile), home.tile_middle, open_at_home)  # Up from any seat, and nowhere to go.
@@ -853,6 +855,12 @@ func forget_tap() -> void:
 	_slid = 999.0
 
 
+## Pages and sheets keep their touches to themselves, but nobody who has just touched one is about to nod off.
+func _input(event: InputEvent) -> void:
+	if hud.is_open() and (event is InputEventScreenTouch or event is InputEventScreenDrag):
+		travel.touched()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if mode in [Mode.LOADING, Mode.MOVING] or postcards.is_open() and not postcards.framing:
 		_touches.clear()
@@ -898,7 +906,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_slid = 0.0
 				hud.note.held = hud.note.at(event.position)
 				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or together.answers.press(event.position) \
-						or together.sewing.dyes_have(event.position) or postcards.framing:
+						or together.sewing.dyes_have(event.position) or postcards.framing or hud.note.open:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
 				elif mode == Mode.HOME and not rooms.on() and crabs.press(event.position):
 					pass
@@ -932,7 +940,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _slid >= TAP_SLIP:
 			hands.unpress()
 			crabs.unpress()
-			if not nipper.rub(_touch_from, event.position, event.relative) and not moods.strokes(event.position, _slid / maxf(_touch_for, 0.01)):
+			if hud.note.open and hud.note.held != "":  # The cloth of ideas lies over the garden.
+				pass
+			elif not nipper.rub(_touch_from, event.position, event.relative) and not moods.strokes(event.position, _slid / maxf(_touch_for, 0.01)):
 				_drag(event.relative)
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP]:
 		_zoom(1.08 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.92)
@@ -1024,6 +1034,7 @@ func _tap(at: Vector2) -> void:
 		return
 	if hud.note.open:  # A touch anywhere else rolls it up, and does nothing more.
 		hud.note.open = false
+		_one_touch()
 		sound.play("tap")
 		return
 	if mode in [Mode.HOME, Mode.VISITING] and (together.sewing.pick_dye(at) or together.tap(at)):
@@ -1069,9 +1080,21 @@ func _tap(at: Vector2) -> void:
 			together.away.tap(at, origin, ray)
 
 
+## Whether a page or a sheet was still open a moment ago, so that this may be the second of two quick touches on it.
+func just_closed() -> bool:
+	return _time - _words_until < 0.3
+
+
+## The cloth of ideas comes or goes with this touch. A quick second one must not go to what is there now.
+func _one_touch() -> void:
+	_words_until = maxf(_words_until, _time - 0.3)
+
+
 ## A touch on the sign, on the line beside it or on the cloth of ideas under it.
 func _touch_note(what: String) -> void:
 	var note := hud.note
+	if what != "cloth":
+		_one_touch()
 	match what:
 		"cloth":
 			return
@@ -1749,9 +1772,8 @@ func _on_settings(what: String) -> void:
 			backup.open_page()
 		"credits", "privacy":
 			look.covered = true  # The page covers the world, so it rests.
-			hud.open_credits(func() -> void:
-				look.covered = false
-				open_settings(), Privacy.pieces(backup.can()) if what == "privacy" else [])
+			hud.open_credits(open_settings, Privacy.pieces(backup.can()) if what == "privacy" else [])
+			hud._reading.tree_exiting.connect(func() -> void: look.covered = false)  # However it goes.
 		"testing":
 			open_testing()
 		"to_files":
@@ -1858,6 +1880,7 @@ func _lose_fingers() -> void:
 	_touches.clear()
 	_pair = []
 	_stepped = false
+	hud.note.held = ""
 	hands.unpress()
 	crabs.unpress()
 	hands.lay_down()

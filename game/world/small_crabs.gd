@@ -517,8 +517,20 @@ func go(p: Pal, to: Vector2i, next := {}) -> bool:
 		p.next = {}
 		p.wait = 2.0
 		return false
-	p.path = way
+	p.path = _round_the_feet(p.tile, way) if _now.get("action", "") == "floor" else way
 	return true
+
+
+## The same way, but never across a corner of the player's own tile, where the legs of somebody on the ground may be.
+func _round_the_feet(from: Vector2i, way: Array[Vector2i]) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for to in way:
+		for corner: Array in [[Vector2i(from.x, to.y), Vector2i(to.x, from.y)], [Vector2i(to.x, from.y), Vector2i(from.x, to.y)]]:
+			if from.x != to.x and from.y != to.y and corner[0] == _now.tile:
+				out.append(corner[1])
+		out.append(to)
+		from = to
+	return out
 
 
 ## Walks these tiles one after another, whatever stands on them, and then calls `then` with the crab. If it is stopped on the
