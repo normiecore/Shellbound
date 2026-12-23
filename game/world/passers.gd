@@ -28,7 +28,7 @@ var _under: ShaderMaterial
 
 func _init(main: Node) -> void:
 	game = main
-	_r.randomize()
+	_r.seed = randi()  # Not randomize(), so that a test goes the same way each time.
 
 
 func begin() -> void:
