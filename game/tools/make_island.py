@@ -339,7 +339,7 @@ lx, lz = frame("washing_cove", X, Z)
 fields = smooth(0.6, 0.85, W["washing_cove"]) * smooth(-13, -16, lz + 0.05 * np.abs(lx)) * smooth(-78, -70, lz) * smooth(46, 38, np.abs(lx + 3 * np.sin(lz * 0.11)))
 calm = nd.gaussian_filter(H, 9)
 STEP_UP = 1.35
-cut = (np.floor(calm / STEP_UP) + smooth(0.80, 1.0, calm / STEP_UP - np.floor(calm / STEP_UP))) * STEP_UP
+cut = (np.floor(calm / STEP_UP) + smooth(0.86, 1.0, calm / STEP_UP - np.floor(calm / STEP_UP))) * STEP_UP
 H = mix(H, cut, fields * 0.97)
 
 # The stream lies in its bed, down to the pool.
@@ -381,6 +381,11 @@ for p in ORDER:
     row = np.clip(np.floor(lz - first).astype(int), 0, len(t) - 1)
     low = nd.minimum_filter(t, 3)
     H[mine] = np.where(low > 0, low - 0.8, -1.4)[row, col][mine]
+# No scraps of land in the shallows, too thin to be anything.
+land_ = (H > -0.15) | under
+disc = np.hypot(*np.mgrid[-7:8, -7:8]) <= 7
+scrap = land_ & ~nd.binary_dilation(nd.binary_opening(land_, disc), iterations=2) & (near_landing > 0.6)
+H = np.where(scrap, np.minimum(H, -0.9), H)
 print("heights", H.max(), (H > 0).mean() * (2 * HALF) ** 2)
 
 
@@ -454,26 +459,30 @@ tread = np.floor(rise + 0.06)
 line = (tread != np.roll(tread, 2, 0)) | (tread != np.roll(tread, 2, 1))
 cand = np.argwhere(line & (fields > 0.9) & (gap_ok > 1.3) & (beside_ok > 3))
 r9 = np.random.default_rng(77)
-r9.shuffle(cand)
 cz, cx = np.gradient(calm, STEP)
-kept = {}
+CP = np.c_[X[cand[:, 0], cand[:, 1]], Z[cand[:, 0], cand[:, 1]]]
+tree = cKDTree(CP)
+left = np.ones(len(CP), bool)
 walls = 0
-for j, i in cand:
-    x, z = X[j, i], Z[j, i]
-    c = (int(x // 1.9), int(z // 1.9))
-    if any((x - q[0]) ** 2 + (z - q[1]) ** 2 < 1.9 ** 2 for a in (-1, 0, 1) for b in (-1, 0, 1) for q in kept.get((c[0] + a, c[1] + b), [])):
-        continue
-    if fbm(np.array([x]), np.array([z]), 13, 181, 2)[0] > 0.42:  # Some of it has fallen down.
-        continue
-    kept.setdefault(c, []).append((x, z))
-    g = np.array([cx[j, i], cz[j, i]])
-    g /= np.linalg.norm(g) + 1e-9
-    # The wall faces downhill, its foot on the lower field.
-    base = at_grid(H, np.array([x - g[0] * 0.7]), np.array([z - g[1] * 0.7]))[0]
-    things.append([KINDS.index("wall"), x, base - 0.1, z, np.arctan2(-g[0], -g[1]), 1.0])
-    walls += 1
+for start in r9.permutation(len(CP)):  # Follow each line from stone to stone, so that a wall runs on.
+    at = start
+    while left[at]:
+        left[tree.query_ball_point(CP[at], 1.95)] = False
+        x, z = CP[at]
+        if fbm(np.array([x]), np.array([z]), 13, 181, 2)[0] < 0.42:  # Some of it has fallen down.
+            j, i = cand[at]
+            g = np.array([cx[j, i], cz[j, i]])
+            g /= np.linalg.norm(g) + 1e-9
+            # The wall faces downhill, its foot on the lower field.
+            base = at_grid(H, np.array([x - g[0] * 1.1]), np.array([z - g[1] * 1.1]))[0]
+            things.append([KINDS.index("wall"), x - g[0] * 0.4, base - 0.05, z - g[1] * 0.4, np.arctan2(-g[0], -g[1]), 1.0])
+            walls += 1
+        near_ = [q for q in tree.query_ball_point([x, z], 2.5) if left[q]]
+        if not near_:
+            break
+        at = min(near_, key=lambda q: np.hypot(*(CP[q] - [x, z])))
 print("%5d wall" % walls)
-for x, z, turn, size in [(-9.5, -27.5, 0.35, 1.05), (9.0, -34.0, -0.35, 1.05), (-13, -43, 0.3, 1.1), (-20, -47.5, -0.2, 1.0), (14, -50, -0.4, 1.1), (21, -58, 0.2, 1.2), (-5, -61, 0.1, 1.0)]:
+for x, z, turn, size in [(-8.2, -22.0, 0.35, 0.95), (9.0, -34.0, -0.35, 1.05), (-13, -43, 0.3, 1.1), (-20, -47.5, -0.2, 1.0), (14, -50, -0.4, 1.1), (21, -58, 0.2, 1.2), (-5, -61, 0.1, 1.0)]:
     a, b = outwards("washing_cove", np.array([float(x)]), np.array([float(z)]))
     y = at_grid(H, a, b)[0]
     things.append([KINDS.index("hut"), a[0], y - 0.15, b[0], ORDER.index("washing_cove") * 2 * np.pi / 5 + turn, size])

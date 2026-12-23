@@ -17,6 +17,7 @@ uniform vec4 lamps[8];  // x, y, z and brightness of the nearest lamps.
 
 uniform sampler2D brush : repeat_enable, filter_linear_mipmap;  // Slope in red and green, fine height in blue, broad patches in alpha.
 uniform sampler2D picture : source_color, repeat_disable, filter_linear_mipmap;
+uniform sampler2D speck : repeat_enable, filter_linear_mipmap;  // Small cells: how near the middle of one in red, a number of its own in green.
 uniform sampler2D tree_shade : repeat_disable, filter_linear_mipmap;
 uniform vec2 slant;  // How far along the ground a shadow falls for each metre of height.
 uniform float half_size = 154.0;  // Metres each way the two pictures cover.
@@ -32,6 +33,7 @@ varying vec3 stone;
 varying vec3 world_pos;
 varying vec3 world_normal;
 varying float away;
+varying float apart;  // Metres from the nearest landing.
 
 vec3 richer(vec3 c) {  // The same small push every painted thing gets.
 	return max(mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.22), vec3(0.0)) * 0.80;
@@ -55,6 +57,9 @@ void vertex() {
 			lamp_ += lamps[i].w * exp(-d2 * 0.10) * (0.35 + 0.65 * max(dot(world_normal, to * inversesqrt(d2)), 0.0));
 		}
 	}
+	float to_landing = (round(atan(world_pos.x, world_pos.z) / TAU * 5.0)) * TAU / 5.0;
+	vec2 in_landing = mat2(vec2(cos(to_landing), sin(to_landing)), vec2(-sin(to_landing), cos(to_landing))) * world_pos.xz - vec2(0.0, 136.0);
+	apart = length(max(abs(in_landing) - 8.0, vec2(0.0)));
 	away = length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
 }
 
@@ -78,8 +83,22 @@ void light() {
 	float day = 1.0 - g_night;
 	vec3 key_ = KEY;
 	vec4 h = texture(brush, (world_pos.xz + world_pos.y * vec2(0.55, 0.83)) * 0.14);
-	// The edges between colours are pushed about by the brush, so they stay crisp close up.
-	vec3 al = richer(texture(picture, (world_pos.xz + (h.rg - 0.502) * 0.7) / half_size * 0.5 + 0.5).rgb);
+	// Close to a landing the ground is set with small flat dabs, which nobody can see further off. Trees only stand further
+	// off, so a point needs one of the two pictures and never both.
+	vec2 at = world_pos.xz * 0.17, along = dFdx(at), down = dFdy(at);
+	vec2 cell = vec2(0.5);
+	float leaves = 0.0;
+	if (apart < 13.0) {
+		cell = mix(vec2(0.5), textureGrad(speck, at, along, down).rg, smoothstep(13.0, 9.0, apart));
+	} else {
+		at = (world_pos.xz + slant * 4.6 + (h.rg - 0.502) * 1.4) / half_size * 0.5 + 0.5;
+		leaves = textureGrad(tree_shade, at, along / 0.17 / half_size * 0.5, down / 0.17 / half_size * 0.5).r;
+	}
+	// The edges between colours are pushed about by the dabs and the brush, so they stay crisp close up.
+	vec2 push = (h.rg - 0.502) * 0.7 + vec2(cell.g - 0.5, sin(cell.g * 40.0) * 0.5 * step(0.001, abs(cell.g - 0.5))) * 0.5;
+	vec3 al = richer(texture(picture, (world_pos.xz + push) / half_size * 0.5 + 0.5).rgb);
+	al *= 1.0 + (cell.g - 0.5) * 0.13;
+	al = mix(al, vec3(0.06, 0.03, 0.02), smoothstep(0.74, 0.82, cell.r) * step(0.80, cell.g) * 0.55);
 	al = mix(al, stone * mix(vec3(0.62, 0.80, 0.38), vec3(0.85, 0.92, 0.55), step(0.5, h.b)), step(half_size, max(abs(world_pos.x), abs(world_pos.z))));  // On the far islets.
 	float near = exp(-away / 40.0);
 	float fine = smoothstep(0.40, 0.46, h.b) * 0.5 + smoothstep(0.56, 0.62, h.b) * 0.5;
@@ -97,7 +116,6 @@ void light() {
 	al *= 1.0 - 0.28 * g_wet;
 	vec2 g = (h.rg - 0.502) * (0.10 + 0.30 * near);
 	n = normalize(n - vec3(g.x, g.x * 0.55 + g.y * 0.83, g.y));
-	float leaves = texture(tree_shade, (world_pos.xz + slant * 4.6 + (h.rg - 0.502) * 1.4) / half_size * 0.5 + 0.5).r;
 	float shadow = 1.0 - smoothstep(0.35, 0.60, leaves) * 0.8 * (1.0 - steep * 0.5);
 	float coat = 0.18 + 0.22 * steep + 0.5 * g_wet;
 	float nl = max(dot(n, sun), 0.0), nv = max(dot(n, v), 0.0);
