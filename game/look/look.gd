@@ -62,6 +62,7 @@ func _ready() -> void:
 		Stuffs.give(pair[0])
 	Stuffs.give(paint)
 	land.set_shader_parameter("picture", load("res://look/tex/land.png"))
+	land.set_shader_parameter("speck", load("res://look/tex/speck.png"))
 	land.set_shader_parameter("tree_shade", load("res://look/tex/land_shade.png"))
 	_whale_paint = paint.duplicate()
 	_whale_paint.set_shader_parameter("bend", 0.55)

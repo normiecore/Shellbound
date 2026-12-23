@@ -196,8 +196,8 @@ static func _clump(m: MeshKit, which: int) -> void:
 ## A length of dry stone wall, its open side facing +z.
 static func _wall(m: MeshKit) -> void:
 	for s: Array in [[-0.72, 0.42, 0.62], [0.02, 0.5, 0.78], [0.74, 0.44, 0.66]]:
-		var c := m.vary(Color("a59c8b"), 0.06)
-		m.box(Vector3(s[0], s[2] * 0.72, 0.0), Vector3(0.70, s[2] * 1.5, 0.55), c, Vector3(0, m.rng.randf_range(-0.12, 0.12), m.rng.randf_range(-0.05, 0.05)), 0.05)
+		var c := m.vary(Color("b9ac94"), 0.07)
+		m.box(Vector3(s[0], s[2] * 0.78, 0.0), Vector3(0.78, s[2] * 1.62, 0.60), c, Vector3(0, m.rng.randf_range(-0.12, 0.12), m.rng.randf_range(-0.03, 0.03)), 0.07)
 
 
 ## A way into the rock, taller than a person, with a breath of cold light in it after dark.
