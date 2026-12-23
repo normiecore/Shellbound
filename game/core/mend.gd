@@ -75,7 +75,9 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 	_only(state.steps_seen, "steps_seen", said, func(v: Variant) -> bool: return v is String)
 	_only(state.secrets, "secrets", said, func(v: Variant) -> bool: return v is String)
 	_only(state.events, "events", said, func(v: Variant) -> bool: return v is Dictionary and is_number(v.get("t")) and v.get("type") is String and v.get("id") is String)
-	_only(state.home_snapshots, "home_snapshots", said, func(v: Variant) -> bool: return v is Dictionary and is_number(v.get("t")))
+	_only(state.home_snapshots, "home_snapshots", said, func(v: Variant) -> bool:
+		return v is Dictionary and is_number(v.get("t")) and v.get("terraces") is Array and (v.get("layout") is String or v.get("layout") is Array \
+				and v.layout.all(func(p: Variant) -> bool: return p is Array and p.size() >= 4 and p[0] is String and p.slice(1).all(is_number))))
 	_keep(state.creatures, "creatures", said, func(v: Variant) -> bool: return v is Dictionary and v.get("step") in content.rules.creature_steps and is_number(v.get("since_utc")))
 	_keep(state.people, "people", said, func(v: Variant) -> bool: return v is Dictionary and is_number(v.get("talks")))
 	_keep(state.choices, "choices", said, func(v: Variant) -> bool: return v is String)
