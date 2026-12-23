@@ -147,7 +147,7 @@ func _paint(jobs: Array) -> Array:
 	camera.size = rows * 1.06
 	var out := []
 	for i in jobs.size():
-		var at := camera.basis * Vector3((i % COLUMNS) - COLUMNS * 0.5 + 0.5, rows * 0.5 - 0.88 - i / COLUMNS, 0) * 1.06
+		var at := camera.basis * Vector3((i % COLUMNS) - COLUMNS * 0.5 + 0.5, rows * 0.5 - 0.80 - i / COLUMNS, 0) * 1.06
 		var node := _model(jobs[i], view)
 		node.position = at + Vector3(0, 40, 0)
 		var piece := AtlasTexture.new()
@@ -207,7 +207,7 @@ func _large(job: Variant, side: float, outline := false) -> TextureRect:
 
 func _job(kind: String, form: String, glaze: int, part := "all") -> Array:
 	var age := form.get_slice("_", 0)
-	return [SmallCrabModels.get_mesh(kind, age, form.get_slice("_", 1) if age == "grand" else "", glaze, part, play._flower()), 0.86 if part == "all" and age != "grand" else 1.0]
+	return [SmallCrabModels.get_mesh(kind, age, form.get_slice("_", 1) if age == "grand" else "", glaze, part, play._flower()), 0.84 if part == "all" and age != "grand" else 0.96]
 
 
 func _date(at: float) -> String:
