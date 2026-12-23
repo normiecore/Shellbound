@@ -178,5 +178,5 @@ static func _grass(m: MeshKit, c: Vector3, how: String) -> void:
 	for i in 26 if how == "hidden" else 16:  # The garden, gone to grass.
 		var a := i * 2.4
 		var r := 0.62 * sqrt(i)
-		var from: Array = Nature._models["long_grass_%d" % (i % 3)]
+		var from: Array = Nature._models["long_grass_%d" % (i % 3)][0]
 		ShoulderModels.add(m, from, Transform3D(Basis(Vector3.UP, m.rng.randf_range(-0.3, 0.3)).scaled(Vector3.ONE * m.rng.randf_range(0.7, 1.0)), c + Vector3(cos(a) * r, TOP + 0.04, sin(a) * r)))

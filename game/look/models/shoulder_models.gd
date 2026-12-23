@@ -40,7 +40,7 @@ static func add(m: MeshKit, from: Array, at: Transform3D) -> void:
 
 static func _know(id: String, m: MeshKit) -> void:
 	m.keep_shape = true  # Drawn as round as it needs to be.
-	Nature._models[id] = m.mesh().surface_get_arrays(0)
+	Nature._models[id] = Better.parts_of(m.mesh())
 
 
 ## One bent blade in three pieces, dark at the root and pale at the tip.
