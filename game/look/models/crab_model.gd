@@ -98,6 +98,10 @@ func _segment(length: float, r0: float, r1: float, r2: float, c0: Color, c1: Col
 
 
 func _build_shell() -> void:
+	var made := Sculpt.mesh("crab_shell")
+	if made:
+		_look.put_mesh(made, _body)
+		return
 	var axis := Vector3(0.74, 0.34, -0.58).normalized()
 	var e1 := axis.cross(Vector3.UP).normalized()
 	var e2 := e1.cross(axis)
