@@ -15,6 +15,9 @@ var _off := {}  ## Whoever is on their way down: {who: Walker}.
 var _along: Walker  ## Whoever is walking over to the crab, on a beach.
 var _said_here := {}  ## Rides whose stop has been pointed out this visit.
 var _look_in := 0.0
+var _caller: PersonModel  ## Whoever has dropped in for tea.
+var _caller_who := ""
+var _caller_at := Vector2i(-99, 0)
 
 
 func _init(main: Node) -> void:
@@ -27,6 +30,8 @@ func begin() -> void:
 	for line: String in Folk.take_news(game.sim):
 		game.nipper.later(_fill(line))
 	refresh()
+	if Folk.caller(game.sim) != "" and _caller != null:
+		game.nipper.later(Sayings.turn(game.sim, "caller").format({"who": Folk.name_of(Folk.caller(game.sim), game.sim).get_slice(",", 0).get_slice(" the ", 0)}))
 
 
 func step(dt: float) -> void:
@@ -37,6 +42,8 @@ func step(dt: float) -> void:
 		_point_out()
 	for who: String in seated:
 		seated[who].step(dt, false)
+	if is_instance_valid(_caller):
+		_caller.step(dt, false)
 	for who: String in _off.keys():
 		_off[who].step(dt)
 	if _along:
@@ -55,8 +62,10 @@ func refresh() -> void:
 		return
 	if game.home != _home:
 		_home = game.home
+		_caller = null
 		seated.clear()
 		_off.clear()
+	_seat_caller()
 	var there: Array = Folk.of(game.sim).aboard.map(func(seat: Dictionary) -> String: return seat.who)
 	for who: String in seated.keys():
 		if who not in there:
@@ -77,6 +86,56 @@ func refresh() -> void:
 		seated[who] = p
 
 
+## On the ground beside a table, facing it. If something is put down where they sit, they move along.
+func _seat_caller() -> void:
+	var who := Folk.caller(game.sim)
+	var at := _caller_at
+	_caller_at = Vector2i(-99, 0)  # So that they are not in their own way.
+	if who != "" and who == _caller_who and is_instance_valid(_caller) and game.open_at_home(at) and _table_by(at) != {}:
+		_caller_at = at
+		return
+	if is_instance_valid(_caller):
+		_caller.queue_free()
+	_caller = null
+	_caller_who = ""
+	if who == "":
+		return
+	var best := INF
+	for x in range(0, 10):
+		for y in range(-12, 6):
+			var tile := Vector2i(x, y)
+			if game.open_at_home(tile) and tile != game.walker.tile and not _table_by(tile).is_empty():
+				var far := Vector2(tile - Vector2i(3, 5)).length()  # Near the front, where the player comes up.
+				if far < best:
+					best = far
+					_caller_at = tile
+	if best == INF:
+		return
+	_caller_who = who
+	_caller = FolkModels.make(game.look, who)
+	_home.add_child(_caller)
+	_caller.position = _home.tile_middle(_caller_at)
+	var table := _table_by(_caller_at)
+	var cells: Array = game.sim.cells(table.id, Sim.tile_of(table), int(table.turn))
+	var way := (Vector2(cells[0]) + Vector2(cells[-1])) * 0.5 - Vector2(_caller_at)
+	_caller.rotation.y = atan2(way.x, way.y)
+	_caller.action = "floor"
+	_caller.set("cup", true)
+
+
+func _table_by(tile: Vector2i) -> Dictionary:
+	for step: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		var item: Dictionary = game.sim.item_at(tile + step)
+		if not item.is_empty() and "table" in game.content.objects[item.id].get("tags", []) and game.sim.terrace_of(tile + step) == game.sim.terrace_of(tile):
+			return item
+	return {}
+
+
+## Whether somebody is sitting on this tile.
+func is_sitting_at(tile: Vector2i) -> bool:
+	return tile == _caller_at
+
+
 ## Nipper says when it is somebody's stop.
 func _point_out() -> void:
 	if game.mode != game.Mode.HOME or game.crab_is_moving():
@@ -88,6 +147,10 @@ func _point_out() -> void:
 
 
 func tap_home(at: Vector2) -> bool:
+	if is_instance_valid(_caller) and game.screen_gap(_caller.global_position + Vector3(0, 0.6, 0), at) < game.REACH:
+		game.sound.play("tap")
+		talk(_caller_who, "home")
+		return true
 	for who: String in seated:
 		if game.screen_gap(seated[who].global_position + Vector3(0, ALOFT, 0), at) < game.REACH:
 			game.sound.play("tap")
@@ -226,7 +289,7 @@ func _hand_over(who: String, got: Dictionary) -> void:
 			game.hud.say(said, 5.0)
 	if got.has("pattern"):
 		return
-	var from: PersonModel = seated.get(who, game.shore.people.get(who) if game.shore else null)
+	var from: PersonModel = seated.get(who, game.shore.people.get(who) if game.shore else (_caller if who == _caller_who else null))
 	if from == null:
 		game.hud.bump()
 		return

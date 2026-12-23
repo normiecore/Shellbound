@@ -6,11 +6,12 @@ extends RefCounted
 ## for is in the language of core/deeds.gd.
 ## Saved in state.folk as {said: {line: times}, about: {place: [who]}, last: {who: visit}, today: {who or line: n}, visit,
 ## aboard: [{id, who, walks, visit}], rode: {ride: visit}, news: [line]}. `aboard` is who is sitting on the crab for a while,
-## and `news` is what Nipper has yet to pass on.
+## and `news` is what Nipper has yet to pass on. `caller` is who has dropped in for tea: {who, visit}.
 
 const LINES := 2  ## Everyday lines one person has in one visit. After that they have things to get on with, and the rest keeps.
 const NOBODY := 3  ## One beach in this many has nobody extra on it.
 const SEATS := 2
+const TEA := 4  ## Visits between one person dropping in and the next, at the least.
 
 static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/folk.json"))
 static var _rides := {}
@@ -54,8 +55,8 @@ static func of(sim: Sim) -> Dictionary:
 	if not sim.state.has("folk"):
 		sim.state.folk = {}
 	var f: Dictionary = sim.state.folk
-	if f.size() < 8:
-		f.merge({"said": {}, "about": {}, "last": {}, "today": {}, "visit": 0, "aboard": [], "rode": {}, "news": []})
+	if f.size() < 9:
+		f.merge({"said": {}, "about": {}, "last": {}, "today": {}, "visit": 0, "aboard": [], "rode": {}, "news": [], "caller": {}})
 	return f
 
 
@@ -76,7 +77,33 @@ static func new_visit(sim: Sim, now: float) -> void:
 	for id: String in rides():  # Those who come by themselves.
 		if rides()[id].get("comes", false) and _may_ride(sim, id):
 			board(sim, id)
+	_drop_in(sim)
 	sim.dirty = true
+
+
+# --- Dropping in for tea ------------------------------------------------------------------------------------------------
+
+
+## Whoever lives in Washing Cove may walk over and sit at the table for a while. They stay until the player next comes back.
+static func _drop_in(sim: Sim) -> void:
+	var f := of(sim)
+	var last: int = int(f.caller.get("visit", 0))
+	if last > 0 and int(f.visit) - last < TEA or not sim.is_walking() and sim.state.crab.place == "washing_cove":  # They could be seen at home.
+		return
+	if not sim.state.home.items.any(func(i: Dictionary) -> bool: return "table" in sim.content.objects.get(i.id, {}).get("tags", [])):
+		return
+	var can: Array = people().keys().filter(func(who: String) -> bool:
+		return (is_home(sim, who) or who == "nell" and Favours.is_told(sim, "m_packed")) and is_known(sim, who) and not is_aboard(sim, who) and _data.lines.get(who, []).any(func(l: Variant) -> bool: return l is Dictionary and l.get("where", "") is String and l.get("where", "") == "home"))
+	if can.is_empty() or hash([sim.state.save_id, "tea", f.visit]) % 3 == 0:  # So that it isn't like clockwork.
+		return
+	can.sort_custom(func(a: String, b: String) -> bool: return int(f.last.get(a, 0)) < int(f.last.get(b, 0)))
+	f.caller = {"who": can[0], "visit": int(f.visit)}
+
+
+## Who is having tea at home now, or "".
+static func caller(sim: Sim) -> String:
+	var c: Dictionary = of(sim).caller
+	return c.who if int(c.get("visit", -1)) == int(of(sim).visit) and not is_aboard(sim, c.who) else ""
 
 
 # --- Who is where -------------------------------------------------------------------------------------------------------
@@ -111,7 +138,7 @@ static func guests_at(sim: Sim, place: String) -> Array:
 		var cove := place == "washing_cove"
 		var can: Array = people().keys().filter(func(who: String) -> bool:
 			var a := about(who)
-			return who not in elsewhere and (is_home(sim, who) if cove else place in a.get("roams", []) and Deeds.met(sim, a.get("after", []))))
+			return who not in elsewhere and who != caller(sim) and (is_home(sim, who) if cove else place in a.get("roams", []) and Deeds.met(sim, a.get("after", []))))
 		can.sort_custom(func(a: String, b: String) -> bool:
 			var news := [has_news(sim, a, place), has_news(sim, b, place)]
 			return news[0] if news[0] != news[1] else int(f.last.get(a, 0)) < int(f.last.get(b, 0)))
@@ -119,7 +146,7 @@ static func guests_at(sim: Sim, place: String) -> Array:
 			can = []
 		f.about[place] = can.slice(0, 2 if cove else 1)
 		sim.dirty = true
-	return f.about[place].filter(func(who: String) -> bool: return not is_aboard(sim, who))
+	return f.about[place].filter(func(who: String) -> bool: return not is_aboard(sim, who) and who != caller(sim))
 
 
 ## Whether somebody has more to say than the time of day.

@@ -278,7 +278,10 @@ func test_old_home() -> void:
 func test_story() -> void:
 	var spread := []
 	for home in 6:
+		var teas := []
 		var sim := opening(50 + home)
+		if not sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "table"):
+			sim.state.home.items.append({"uid": 9000, "id": "table", "tile": [4, 4], "turn": 0, "skin": null, "from_place": "long_sand"})
 		var r := RandomNumberGenerator.new()
 		r.seed = 90 + home
 		var told_on := {}
@@ -289,6 +292,11 @@ func test_story() -> void:
 			sim.by_night = day % 2 == 0
 			sim.resume(state, now)
 			_live(sim, day, now)
+			var caller := Folk.caller(sim)
+			if caller != "":
+				check(teas.is_empty() or day - teas[-1][0] >= Folk.TEA, "nobody drops in too often")
+				teas.append([day, caller])
+				_chat(sim, caller, "home", now, got, day)
 			for seat: Dictionary in Folk.of(sim).aboard.duplicate():
 				_chat(sim, seat.who, "aboard", now, got, day)
 			if not sim.is_walking() and r.randf() < 0.9 and sim.go_ashore(now):
@@ -307,10 +315,12 @@ func test_story() -> void:
 				if not told_on.has(id):
 					told_on[id] = day
 		spread.append(told_on)
+		check(teas.size() >= 6 and teas.size() <= 22, "somebody drops in now and then: %d times" % teas.size())
 		if OS.has_environment("DAYS"):
 			var by_day := {}
 			for id: String in told_on:
 				by_day.get_or_add(told_on[id], []).append(id)
+			print("  home %d teas: %s" % [home, teas])
 			for day: int in by_day:
 				print("  home %d day %d: %s" % [home, day, ", ".join(by_day[day])])
 	var all: Array = Folk.moments().keys() + Folk.rides().keys() + Favours.all().keys()

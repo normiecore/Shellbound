@@ -260,10 +260,10 @@
    {"after": [{"choice": "c_boat", "is": "move"}], "say": "I hear somebody got a penguin to move house. That's more than I've managed with these cases."},
    {"after": [{"choice": "c_garden"}], "say": ["Somebody's been up on the old shell, I hear. It used to look bigger.", "So I'm told."]},
    {"after": [{"cooked": 3}], "say": "Something smells good up there. I've had a sandwich. I've had several."},
-   {"where": "home", "say": "I'm not moving in. I'm waiting somewhere else for a change."},
+   {"where": "home", "after": [{"not": [{"told": "r_bartle"}]}], "say": "I'm not moving in. I'm waiting somewhere else for a change."},
    {"where": "home", "say": "You feel every step, don't you? It's like living in somebody's pocket."},
    {"where": "home", "say": "Don't get up. I've brought my own biscuit."},
-   {"where": "home", "say": ["You've moved that lantern. No, I like it.", "I mean, I've never seen it before."]},
+   {"where": "home", "after": [{"not": [{"told": "r_bartle"}]}], "say": ["You've moved that lantern. No, I like it.", "I mean, I've never seen it before."]},
    {"where": "aboard", "say": "I always liked this bit. Nothing to do but get there."},
    {"where": "aboard", "say": "It rolls to the left when it's happy. Did you know that?"},
    {"where": "aboard", "after": [{"told": "m_used_to"}], "say": ["Nobody ever thanks the ferry. They wave, though.", "I found that was enough."]},
@@ -276,6 +276,9 @@
    {"where": "cove", "after": [{"told": "m_wet_3"}], "say": "You're better at it than I was. You stop."}
   ],
   "nell": [
+   {"where": "home", "say": "I've left the washing on its own. It'll be fine. It's got the pegs."},
+   {"where": "home", "say": "I've brought my own tea bag. I've had it a while. It knows me."},
+   {"where": "home", "say": "You can see my line from here. I've never seen it from the front."},
    {"after": [{"not": [{"told": "r_hetty"}]}], "say": ["You've just missed the baker. And the choir.", "They'll be sorry."]},
    "These socks? They're everybody's. We share.",
    {"after": [{"not": [{"told": "r_low"}]}], "say": ["There was dancing last night. You could hear it, I expect.", "Well. You'd have heard the sea, mostly."]},
@@ -330,6 +333,9 @@
    {"where": "aboard", "say": "Your small crab talks about you when you're asleep. It's all good. I've got it here."}
   ],
   "baker": [
+   {"where": "home", "say": "I brought a loaf. I've had some of it. It was a long walk."},
+   {"where": "home", "say": "You've got it nice up here. A chimney would finish it. And bread."},
+   {"where": "home", "say": "I only came to sit down. Don't tell the dough."},
    {"after": [{"not": [{"told": "r_hetty"}]}], "say": "I tell people it's the sea air in the bread. It's the sea."},
    "I can't cook for one. I do six and post the other five.",
    {"after": [{"tide": "crate"}], "say": "You had one of my crates, then. Was it still warm?"},
@@ -348,6 +354,9 @@
    {"where": "aboard", "say": "Is that a teapot on your shelf? I thought so. There used to be cups."}
   ],
   "choir_low": [
+   {"where": "home", "say": "I like it up here. My low notes go right down into the shell and come back later."},
+   {"where": "home", "say": "Mabel's got a sore throat. It's very peaceful. I don't like it."},
+   {"where": "home", "say": "Is that thing humming, or is it me? Oh. It's both of us."},
    "I had a drink of water in the spring and I've not been the same since. Lower.",
    {"after": [{"not": [{"told": "r_high"}]}], "say": "She has the other half of this scarf. And the tune."},
    {"after": [{"night": true}], "say": "Low tide, low part. It's the best time for it."},
@@ -361,6 +370,9 @@
    {"where": "aboard", "say": "You can feel the big notes through the floor. That's a proper floor."}
   ],
   "choir_high": [
+   {"where": "home", "say": "Cyril's asleep. It's the only time he's in tune."},
+   {"where": "home", "say": "I'll have it weak, please. Strong tea makes me sharp."},
+   {"where": "home", "say": "What a lovely echo you haven't got."},
    "I can break a glass. I've never needed to. It's nice to know.",
    {"after": [{"not": [{"told": "r_low"}]}], "say": "He'll be humming somewhere. He hums when he's lost, and he's never not humming."},
    {"after": [{"placed": "shell_chime"}], "say": "Is that your shell chime I can hear? It's a touch sharp. Leave it. I like it sharp."},
@@ -388,6 +400,9 @@
    {"where": "aboard", "say": "Could you ask it to stop breathing for a second? Only it makes the coastline wobble."}
   ],
   "postie": [
+   {"where": "home", "say": "No letters. I just came. It feels very odd without the bag."},
+   {"where": "home", "say": "My feet don't know what to do. They think we're between doors."},
+   {"where": "home", "say": "I've walked past this table for weeks in my head."},
    "The post always gets there. I've never said when.",
    "People think it's heavy. It's mostly good news, and that's lighter.",
    "One of these is addressed to 'the tall one'. I've been measuring people.",
@@ -402,6 +417,9 @@
    {"where": "aboard", "say": "It's very smooth. I've had bicycles that walked more than this."}
   ],
   "gardener": [
+   {"where": "home", "say": "I'm not looking at your beds. I'm looking near them."},
+   {"where": "home", "say": "I had a cutting in my pocket when I left. I expect it's happier here."},
+   {"where": "home", "say": "You talk to them, don't you? You can tell. They lean."},
    "They say you should talk to your plants. I let them start.",
    "Water it in the middle of the day, water it at night. It'll forgive you.",
    "I never know what anything's called. We nod.",

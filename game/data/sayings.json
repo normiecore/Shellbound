@@ -149,5 +149,11 @@
   "You can feel the wind off their wings.",
   "One lands on your sleeve, has a think and goes back.",
   "They hum. You have to be this close to hear it."
+ ],
+ "caller": [
+  "{who} has dropped in for tea. I've said it's no trouble.",
+  "We've got {who} at the table. I've used the good cups. Both of them.",
+  "{who} was passing. Nobody passes up here, but that's what they said.",
+  "There's {who}, sitting by the table. Go and say hello."
  ]
 }

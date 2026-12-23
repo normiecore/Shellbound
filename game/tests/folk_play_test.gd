@@ -5,7 +5,7 @@ extends "res://tests/stories_test.gd"
 
 
 func parts() -> Array:
-	return ["visitor", "passenger", "favour"]
+	return ["visitor", "passenger", "favour", "tea"]
 
 
 ## Puts somebody on this beach today, whoever would have been there.
@@ -99,3 +99,38 @@ func favour() -> void:
 	await meet("nell", Vector2i(9, 10))
 	await read_on()
 	await home_again()
+
+
+## Somebody who lives in Washing Cove drops in. Nobody walks through them, and they move along if something is put there.
+func tea() -> void:
+	sim.state.crab.place = "long_sand"
+	if not sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "table"):
+		sim.state.bag.stored_items.append({"id": "table", "from_place": "long_sand", "skin": null})
+		for x in 9:
+			if sim.stored_count("table") > 0 and sim.can_place("table", Vector2i(x, 4), 0):
+				sim.place_stored("table", Vector2i(x, 4), 0, main.clock.now())
+	Folk.of(sim).caller = {"who": "baker", "visit": int(Folk.of(sim).visit)}
+	main.islanders.refresh()
+	var them: PersonModel = main.islanders._caller
+	check(them != null, "Hetty is at the table")
+	if them == null:
+		return
+	await wait(1.0)
+	await picture("tea")
+	var tile: Vector2i = main.islanders._caller_at
+	check(not main.open_at_home(tile), "nobody walks through her")
+	check(not Folk.guests_at(sim, "washing_cove").has("baker"), "and she is not at home as well")
+	var on := func() -> Vector2: return on_screen(main.islanders._caller.global_position + Vector3(0, 0.6, 0))
+	await bring(on)
+	await tap_at(on.call())
+	await until(func() -> bool: return main.hud.is_open(), "she talks", 10.0)
+	await read_on()
+	sim.state.bag.stored_items.append({"id": "flat_stone", "from_place": "long_sand", "skin": null})
+	if sim.can_place("pot", tile, 0):
+		sim.state.bag.stored_items.append({"id": "pot", "from_place": "long_sand", "skin": null})
+		sim.place_stored("pot", tile, 0, main.clock.now())
+		main.islanders.refresh()
+		check(main.islanders._caller_at != tile, "she moves along for a pot")
+	Folk.of(sim).caller.visit = -5
+	main.islanders.refresh()
+	check(main.islanders._caller == null, "and goes home in the end")
