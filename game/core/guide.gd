@@ -303,7 +303,8 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 	for id: String in MET_AT:
 		if sim.creature_step(id) == "" and not sim.needs_met(id) and met(sim, id):
 			var got := creature_parts(sim, id)
-			_add(out, id, "player", {}, {"have": got[0], "need": got[1]})
+			if got[0] < got[1]:  # Or it is all here and still growing.
+				_add(out, id, "player", {}, {"have": got[0], "need": got[1]})
 	# Somebody has outgrown their shell, and there is a bigger one in the satchel.
 	if sim.state.bag.stored_items.any(func(i: Dictionary) -> bool: return i.id in Crabs.SHELLS):
 		for c: Dictionary in sim.crabs.out():

@@ -108,3 +108,19 @@ func case_put_away_for_days_in_the_opening() -> void:
 			await wait(1.0)
 		check(sim.state.crab.place == "long_sand" or heard.is_empty(), "%s: nobody says Long Sand at %s" % [when, sim.state.crab.place])
 		check(main.hud.goal_text() != "", "%s: there is something to do" % when)
+
+
+## With a water bowl out and two taro planted but not yet grown, the line at the top still said "Make a home for a frog
+## 3 of 3" and Nipper asked for the very things that were there.
+func case_nothing_asked_for_that_is_here() -> void:
+	var state := Homes.early()
+	state.steps_seen.append_array(["nipper", "packed"])
+	var now := GameClock.time()
+	state.home.items.append({"id": "water_bowl", "from_place": "long_sand", "skin": null, "uid": 6, "tile": [3, 1], "turn": 0, "placed_utc": now, "placed_at": "long_sand", "memory": null})
+	for i in 2:
+		state.home.plants.append({"uid": 7 + i, "id": "taro", "tile": [2 + i, 2], "planted_utc": now, "from_place": "river_mouth", "stage": 0,
+			"stage_ready_utc": now + 1e5, "cared_this_stage": true, "gift_ready_utc": null})
+	state.home.next_uid = 9
+	await open_home(state)
+	for idea: Dictionary in Guide.ideas(sim, main.clock.now()):
+		check(int(idea.need) == 0 or int(idea.have) < int(idea.need), "%s is not all there already (%d of %d)" % [idea.id, idea.have, idea.need])
