@@ -25,17 +25,19 @@ xcrun simctl bootstatus "$phone" -b > "$work/boot.log"
 trap 'xcrun simctl shutdown "$phone" || true' EXIT
 xcrun simctl install "$phone" "$app"
 id="$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")"
-xcrun simctl launch --console-pty --terminate-running-process "$phone" "$id" > "$work/game.log" 2>&1 &
+# The simulator has no shared Metal heaps, and stops a program that asks for one.
+export SIMCTL_CHILD_MVK_CONFIG_USE_MTLHEAP=0
+xcrun simctl launch --console-pty --terminate-running-process "$phone" "$id" --verbose > "$work/game.log" 2>&1 &
 for _ in $(seq 60); do
   if grep -aqE "Link to Apple: (yes|no)" "$work/game.log"; then break; fi
   sleep 2
 done
-xcrun simctl io "$phone" screenshot "$work/screen.png" || true
+xcrun simctl io "$phone" screenshot --display=1 "$work/screen.png" || true
 xcrun simctl spawn "$phone" log show --last 5m --style compact --predicate 'process == "Shellbound"' > "$work/system.log" 2>&1 || true
-head -c 6000 "$work/game.log"
+head -c 9000 "$work/game.log"
 if ! grep -aq "Link to Apple: yes" "$work/game.log" "$work/system.log"; then
   echo "::error::The game did not find its link to Apple"
   grep -aE "GDExtension|Link to Apple|dyld|crash|ERROR" "$work/system.log" | head -40 || true
-  find ~/Library/Logs/DiagnosticReports -name "Shellbound*" -newer "$work/boot.log" -exec head -c 5000 {} \; || true
+  find ~/Library/Logs/DiagnosticReports -name "Shellbound*" -newer "$work/boot.log" -exec grep -aoE '"symbol":"[^"]*"' {} \; | head -30 || true
   exit 1
 fi
