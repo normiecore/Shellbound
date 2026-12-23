@@ -81,7 +81,9 @@ func begin() -> void:
 	_gull_told = false
 	_socks = -1
 	_step_found = false
-	inside = -1
+	if inside >= 0:
+		inside = -1
+		game.person.visible = true
 
 
 # --- On foot ----------------------------------------------------------------------------------------------------------

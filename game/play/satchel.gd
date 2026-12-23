@@ -243,6 +243,16 @@ func _touch(event: InputEvent) -> void:
 		_page_on = -1
 
 
+## The finger on the cloth is gone without having let go.
+func lose_finger() -> void:
+	var cloth: Cloth = game.hud.cloth
+	cloth.held = -1
+	cloth.page_held = -1
+	_touching = false
+	_pull = -1
+	_page_on = -1
+
+
 ## A touch on something. On a cloth laid out for a job, that does it. In the satchel, it says what the thing is.
 func _choose(thing: Dictionary, index: int) -> void:
 	if mode == "":

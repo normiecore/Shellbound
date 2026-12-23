@@ -477,6 +477,7 @@ func _tick() -> void:
 	cooking.tick()
 	chill.place()
 	dressing.refresh()  # Rosy cheeks fade when the meal has worn off.
+	_ask_name_again()
 
 
 ## The phone was put away with the game still open.
@@ -494,7 +495,7 @@ func _come_back(now: float) -> void:
 	postcards.close()
 	hud.close()
 	hud.hush()
-	person.action = ""
+	walker.enter(free_tile_near(walker.tile), home.tile_middle, open_at_home)  # Up from any seat, and nowhere to go.
 	sim.by_night = GameClock.light_at(clock.local_hour()) == "night"
 	var changed := _changed_since(state.duplicate(true), func() -> void: sim.resume(state, now))
 	home.refresh()
@@ -1030,6 +1031,14 @@ func ask_name(then: Callable, asks := "") -> void:
 		then.call(), ["Nipper", asks] if asks != "" else ["", "What will you call it?"])
 
 
+## The game was closed, or the phone put away, before the crab had its name. Nipper asks as soon as nothing else goes on.
+func _ask_name_again() -> void:
+	if sim.state.crab.name != "" or not sim.seen("nipper") or mode != Mode.HOME or travel.seated or hud.is_open() or hud.cloth.open \
+			or hud.toast_text() != "" or postcards.is_open() or fingers_down() > 0 or hands.busy() or walker.is_walking() or person.action != "" or crabs.busy() or _whale_t >= 0.0:
+		return
+	ask_name(func() -> void: nipper.later(words.nipper.named), words.nipper.met_unnamed)
+
+
 ## The angle nearest to this one from which no part of the giant crab hides the player or what they are being shown.
 func _clear_of_crab(to: float, world: Vector3) -> float:
 	var middle: Vector3 = person.global_position + Vector3(0, 0.9, 0)
@@ -1503,11 +1512,23 @@ func save() -> void:
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST]:
 		if mode != Mode.LOADING:
+			_lose_fingers()
 			save()
 			backup.put_away()
 			together.neighbours.put_away()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		together.woke()
+
+
+## Whatever was touching the screen is never heard of again, so nothing may wait for it to let go.
+func _lose_fingers() -> void:
+	_touches.clear()
+	_pair = []
+	_stepped = false
+	hands.unpress()
+	crabs.unpress()
+	hands.lay_down()
+	satchel.lose_finger()
 
 
 ## In a browser, the page keeps a second copy of the save and hands it back if the browser has cleared the first.
