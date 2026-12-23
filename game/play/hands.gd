@@ -13,9 +13,9 @@ const MATTER := {"hut": "wood", "cottage": "stone", "perch_post": "wood", "small
 	"low_wall": "stone", "steps": "stone", "little_boat": "wood", "keepsake_shelf": "wood", "tea_dresser": "wood", "tarp_shelter": "wood", "bench": "wood", "lantern": "stone", "washing_line": "wood", "water_bowl": "stone",
 	"flat_stone": "stone", "path": "stone", "fence": "wood", "pot": "stone", "rug": "cloth", "table": "wood", "hammock": "cloth",
 	"sewing_basket": "cloth", "fire_ring": "stone",
-	"driftwood_arch": "wood", "lantern_string": "wood", "feast_table": "wood", "small_sandcastle": "wood", "small_driftwood_arch": "wood",
+	"sandcastle": "earth", "driftwood_arch": "wood", "lantern_string": "wood", "feast_table": "wood", "small_sandcastle": "wood", "small_driftwood_arch": "wood",
 	"small_lantern_string": "wood", "small_feast_table": "wood", "parcel": "cloth", "patchwork": "cloth", "patchwork_cushion": "cloth",
-	"crab_nook": "wood", "shell_smooth": "stone", "shell_ridged": "stone", "half_shell": "stone"}
+	"crab_nook": "wood", "shell_smooth": "stone", "shell_ridged": "stone", "half_shell": "stone", "doorstep_shell": "stone"}
 const SMALL := ["gift", "dye", "dish", "keepsake"]  ## Small things out of the satchel, carried to someone or something.
 const FACE_LIFT := 4.4
 const FACE_ON := 0.62  ## The view's turn from which the crab's face can be seen under the garden's edge.
@@ -86,15 +86,24 @@ func lift_view() -> float:
 
 ## How far the last touch asked about was from the thing it met, in points, or INF if it only met the ground there.
 var gap_to_thing := INF
+var _met: Array[MeshInstance3D] = []  ## What that touch met, if it met a thing itself and not only the ground near one.
 
 
-## The thing under a touch: by what you can see of it first, then by the ground it stands on.
+## The thing under a touch: by what you can see of it first, then by the ground it stands on. One that is touched itself is
+## what is meant, unless the middle of something in front of it is nearer to the finger.
 func thing_at(at: Vector2) -> Dictionary:
 	var sim: Sim = game.here_sim()
 	var home: Home = game.here_home()
-	var tile: Variant = home.tile_under(game.view.project_ray_origin(at), game.view.project_ray_normal(at))
+	var origin: Vector3 = game.view.project_ray_origin(at)
+	var ray: Vector3 = game.view.project_ray_normal(at)
+	var tile: Variant = home.tile_under(origin, ray)
 	var best := {}
 	var near := 26.0
+	var met := {}
+	var near_met := INF
+	var gaps := {}  # Whatever is within reach, with how near it is and how far from the eye.
+	var far := INF
+	_met = []
 	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
 		if game.content.is_ground(thing.id):
 			continue
@@ -104,11 +113,30 @@ func thing_at(at: Vector2) -> Dictionary:
 		var points: Array[Vector3] = ObjectModels.touch_points(thing.id)
 		if thing.has("stage"):
 			points = [Vector3(0, PlantModels.height(thing.id, int(thing.stage)) * 0.5, 0)]
+		var skin: Array[MeshInstance3D] = []
+		skin.assign(node.get_children().filter(func(part: Node) -> bool: return part is MeshInstance3D))
+		var reached := Ashore.along(skin, origin, ray)
+		var gap := INF
+		var away := INF
 		for point in points:
-			var gap: float = game.screen_gap(node.global_transform * point, at)
-			if gap < near:
-				near = gap
-				best = thing
+			var place := node.global_transform * point
+			if game.screen_gap(place, at) < gap:
+				gap = game.screen_gap(place, at)
+				away = origin.distance_to(place)
+		if reached < far:
+			far = reached
+			met = thing
+			_met = skin
+			near_met = gap
+		if gap < near:
+			gaps[thing.uid] = [thing, gap, away]
+	if not met.is_empty():
+		best = met
+		near = near_met
+	for one: Array in gaps.values():
+		if one[1] < near and one[2] < far:
+			best = one[0]
+			near = one[1]
 	gap_to_thing = near if not best.is_empty() else INF
 	if best.is_empty() and tile != null:
 		best = sim.plant_at(tile)
@@ -117,6 +145,12 @@ func thing_at(at: Vector2) -> Dictionary:
 		if best.is_empty():
 			best = sim.item_at(tile, true)
 	return best
+
+
+## Whether the thing that was touched last stands in front of somewhere, and so hides it.
+func hides(place: Vector3) -> bool:
+	var eye: Vector3 = game.view.global_position
+	return _met.all(is_instance_valid) and Ashore.along(_met, eye, eye.direction_to(place)) < eye.distance_to(place) - 0.3
 
 
 ## It dips the moment the finger lands.
@@ -607,10 +641,11 @@ func _say_turn() -> void:
 			game.hud.say(game.words.hints.turn_it, 3.5)
 
 
-## Whoever stands where a thing has just come to be steps off it.
+## Whoever stands where a thing has just come to be steps off it. If it lies on the way to what they are doing, they find
+## another way.
 func _make_room() -> void:
-	if not game.open_at_home(game.walker.tile):
-		game.chores.step_aside(game.free_tile_near(game.walker.tile))
+	if not game.walker.is_way_open():
+		game.chores.step_aside(game.free_tile_near(game.walker.next_tile()))
 
 
 func _release(job: Dictionary) -> void:

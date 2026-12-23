@@ -52,7 +52,7 @@ func stop() -> void:
 ## Nobody stays between two tiles: back onto the one they are on, if they had begun to leave it.
 func _way_back() -> Array[Vector2i]:
 	var back: Array[Vector2i] = []
-	if _hop.is_empty() and person.position.distance_to(_middle.call(tile)) > 0.05:
+	if _middle.is_valid() and _hop.is_empty() and person.position.distance_to(_middle.call(tile)) > 0.05:
 		back.append(tile)
 	return back
 
@@ -98,6 +98,16 @@ func way_ahead() -> Dictionary:
 
 func is_walking() -> bool:
 	return not _path.is_empty()
+
+
+## The tile they stand on, or the one they are just stepping onto.
+func next_tile() -> Vector2i:
+	return _path[0] if _t > 0.0 and not _path.is_empty() else tile
+
+
+## Whether nothing has been put where they stand or are about to walk.
+func is_way_open() -> bool:
+	return ([tile] + _path).all(_open)
 
 
 ## Go to a tile, or beside it if `beside`, then face it and call `then`.
@@ -156,9 +166,10 @@ func _not_in_front(ends: Dictionary) -> Dictionary:
 	return out
 
 
-## Shortest way from `start` to any of `ends`, not including `start`. Corners are never cut.
-func find_path(start: Vector2i, ends: Dictionary, avoid := {}) -> Array[Vector2i]:
-	var came := {start: start}
+## Shortest way from `start` to any of `ends`, not including `start`. Corners are never cut. `came` fills with every tile
+## that was reached on the way there.
+func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}) -> Array[Vector2i]:
+	came[start] = start
 	var queue: Array[Vector2i] = [start]
 	var out: Array[Vector2i] = []
 	if ends.has(start):
