@@ -41,6 +41,14 @@ float thin(float wide, float t, float dot_) {
 	return t > 0.9 ? 0.0 : max(wide * (1.0 - t) * smoothstep(0.0, 0.08, t), dot_ * 0.75);
 }
 
+// A ring lying flat is seen from the side, so its near and far parts look thin. This makes them as wide as the rest.
+float seen(vec2 way, vec3 to) {
+	vec2 flat_ = to.xz / max(length(to.xz), 0.001);
+	float c = dot(way, flat_);
+	float low_ = to.y / length(to);
+	return 1.0 / sqrt(max(1.0 - c * c * (1.0 - low_ * low_), 0.03));
+}
+
 void vertex() {
 	vec4 own = CUSTOM0;
 	float kind = UV.x;
@@ -79,7 +87,8 @@ void vertex() {
 			vec3 p = vec3(spot.x + corner.x, tall * 0.05 + low, spot.y + corner.y);
 			if (kind < 1.5) {
 				float r = mix(0.05, 0.23, 1.0 - (1.0 - t) * (1.0 - t));
-				float band = thin(0.040, t, distance(CAMERA_POSITION_WORLD, (space * vec4(p, 1.0)).xyz) * dot_);
+				vec3 to = CAMERA_POSITION_WORLD - (space * vec4(p, 1.0)).xyz;
+				float band = thin(0.040, t, length(to) * dot_ * seen(normalize((space * vec4(shape.x, 0.0, shape.z, 0.0)).xz), to));
 				p += vec3(shape.x, 0.0, shape.z) * (r + (shape.y - 0.5) * band) + vec3(0.0, 0.03, 0.0);
 				at = (space * vec4(p, 1.0)).xyz;
 			} else {
@@ -101,7 +110,7 @@ void vertex() {
 		vec3 p = CAMERA_POSITION_WORLD + vec3(sin(way), 0.0, cos(way)) * far;
 		if (length(p.xz) > 152.0 && UV.y < amount) {
 			float r = mix(0.10, 0.55, 1.0 - (1.0 - t) * (1.0 - t)) * (1.0 + far * 0.012);
-			float band = thin(0.11 * (1.0 + far * 0.012), t, far * dot_ * 1.6);
+			float band = thin(0.09 * (1.0 + far * 0.012), t, far * dot_ * seen(shape.xz, CAMERA_POSITION_WORLD - p));
 			at = vec3(p.x, 0.05, p.z) + vec3(shape.x, 0.0, shape.z) * (r + (shape.y - 0.5) * band);
 		}
 	} else {

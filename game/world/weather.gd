@@ -2,7 +2,8 @@ class_name Weather
 extends Node3D
 ## The weather round the crab, and the few small things that drift in the air at each place.
 ## What it is like comes from the date, the hour and the place alone, so everybody who looks at the same hour finds the
-## same. It is settled when the player arrives and stays for the visit; only a shower passes, and never more than one.
+## same. It is settled when the player or the crab arrives, and again when the hour changes. A shower passes and does not
+## come twice in one hour.
 ## Nothing begins or changes while somebody is ashore, except that a shower goes on and ends there.
 ## The sky, the sea and the paint look after themselves from g_wet, g_cover and g_wind. Here are only the rain, the mist,
 ## the drifting things and the rainbow: never more than three drawings at once.
@@ -19,7 +20,6 @@ const FIRST_DAY := 86400.0  ## A new home has clear weather for this long.
 const COME := 45.0  ## Seconds that any change takes, so that the light never jumps.
 const DRY := 240.0  ## Seconds until the ground is dry again.
 const BOW := 80.0  ## Seconds a rainbow stays.
-const CAN_CHANGE := ["HOME", "LOOKING", "PROW"]
 
 const GRID := Vector2i(40, 48)  ## Tiles in the picture of the ground that the rain falls on.
 const STEP := 0.05  ## Every tile's height is a whole number of these.
@@ -49,6 +49,7 @@ var wind := 1.0
 var mist := 0.0
 var _place := ""
 var _hour := 0  ## The hour the weather was settled in.
+var _rained := ""  ## The hour and place whose shower is over.
 var _luck := RandomNumberGenerator.new()  ## The same for everybody in that hour.
 var _t := 0.0
 var _left := 0.0  ## Seconds of the shower still to come, from when it has begun in earnest.
@@ -127,9 +128,28 @@ func _settle() -> void:
 	_place = game.here_sim().state.crab.place
 	_hour = hour_at(game.clock.now())
 	_luck = _luck_of("shower", _hour, _place)
+	_become(want if want != "" else _expected(game.clock.now(), _place))
+
+
+func _expected(at: float, place: String) -> String:
+	if at - float(game.sim.state.get("created_utc", 0.0)) < FIRST_DAY:
+		return "clear"
+	var out := kind_at(hour_at(at), place)
+	return "clear" if out == "shower" and _rained == "%d %s" % [hour_at(at), place] else out
+
+
+## What it will be that many real minutes from now, where the crab will be by then. A shower lasts only a few minutes;
+## this tells the hour it belongs to.
+func next_kind(minutes: float) -> String:
 	var now: float = game.clock.now()
-	var new_home: bool = now - float(game.sim.state.get("created_utc", 0.0)) < FIRST_DAY
-	_become(want if want != "" else "clear" if new_home else kind_at(_hour, _place))
+	var at := now + maxf(minutes, 0.0) * 60.0
+	var sim: Sim = game.here_sim()
+	var crab: Dictionary = sim.state.crab
+	var leaves: float = crab.walk_started_utc if sim.is_walking() else maxf(crab.leaves_utc, now)
+	var place: String = crab.next_place if crab.next_place and at >= leaves + sim.walk_seconds() else crab.place
+	if place == _place and hour_at(at) == _hour:
+		return "clear" if kind == "shower" and want == "" and at > now + _left + COME * 2.0 else kind
+	return want if want != "" else _expected(at, place)
 
 
 func _become(to: String) -> void:
@@ -188,7 +208,7 @@ func step(dt: float) -> void:
 	_t += dt
 	var ashore: bool = game.shore != null
 	var here: String = game.here_sim().state.crab.place
-	if here != _place and not ashore and not game.sim.is_walking():
+	if (here != _place or want == "" and hour_at(game.clock.now()) != _hour) and not ashore and not game.sim.is_walking():
 		_settle()
 	var rate := dt / COME
 	cover = move_toward(cover, _cover_of(kind), rate)
@@ -223,6 +243,7 @@ func _shower(dt: float, ashore: bool) -> void:
 			if game.light_now() != "night" and not _tide_has_the_sky():
 				_start_bow()
 		if rain == 0.0:
+			_rained = "%d %s" % [_hour, _place]
 			_become("clear")
 	if rain > 0.6:
 		_water_plants(dt)
@@ -415,20 +436,39 @@ func _show_mist() -> void:
 		_mist_paint.set_shader_parameter("amount", mist * 1.02)
 
 
-## Long heaps with flat feet. Out at sea they lie well outside the crab's walk, on land in the dips between the landings.
+## Low banks that lie well outside the crab's walk at sea, at the foot of the shore inside it, and in a hollow of the hills.
 static func mist_mesh() -> ArrayMesh:
 	var m := Bits.new(11)
 	for i in 5:
-		# Round each landing: where the view from the garden meets the water, then beside the crab as seen from the beach.
-		# The last two lie on land, one in the gap between two landings and one behind.
-		var fleet := [[0.40, 199.0, 46.0, 4.0], [0.20, 208.0, 54.0, 4.6], [-0.17, 240.0, 72.0, 6.4], [-0.55, 232.0, 84.0, 7.4], [0.62, 125.0, 34.0, 3.6], [-0.45, 103.0, 38.0, 5.0]]
+		# Round each landing: how far round and out from the middle, how long and how high. Beside the crab as seen from the
+		# beach, further out, where the garden looks down on the water, and in the bays to either side.
+		var fleet := [[-0.075, 216.0, 44.0, 4.2], [0.16, 252.0, 66.0, 6.0], [-0.24, 204.0, 40.0, 3.4], [-0.52, 146.5, 27.0, 2.5], [0.50, 146.5, 24.0, 2.2]]
 		for j in fleet.size():
 			var f: Array = fleet[j]
-			var way: float = i * TAU / 5.0 + f[0] + m.rng.randf_range(-0.03, 0.03)
-			var at := Vector2(sin(way), cos(way)) * float(f[1])
-			var base := maxf(0.0, Island.ground(at.x, at.y) - 0.8) if j > 3 else 0.0
-			m.bank(at, base, f[2] * m.rng.randf_range(0.85, 1.15), f[3] * m.rng.randf_range(0.85, 1.15), 0.5 * fposmod((i * 6 + j) * 0.618, 1.0))
+			var way: float = i * TAU / 5.0 + f[0]
+			m.bank(Vector2(sin(way), cos(way)) * float(f[1]), 0.0, f[2], f[3], 0.5 * fposmod((i * 6 + j) * 0.618, 1.0))
+		var hollow := _hollow(i * TAU / 5.0 - 0.32)
+		m.bank(Vector2(hollow.x, hollow.z), hollow.y, 30.0, 3.2, 0.5 * fposmod((i * 6 + 5) * 0.618, 1.0))
 	return m.mesh()
+
+
+## The place near there where the ground dips most below what is round it, and its height.
+static func _hollow(way: float) -> Vector3:
+	var best := Vector3.ZERO
+	var deep := -INF
+	for i in 7:
+		for j in 7:
+			var a := way + (i - 3) * 0.05
+			var at := Vector2(sin(a), cos(a)) * (88.0 + j * 5.0)
+			var h := Island.ground(at.x, at.y)
+			var round_ := 0.0
+			for k in 8:
+				var by := at + Vector2.from_angle(k * TAU / 8.0) * 13.0
+				round_ += Island.ground(by.x, by.y) / 8.0
+			if h > 0.5 and round_ - h > deep:
+				deep = round_ - h
+				best = Vector3(at.x, h, at.y)
+	return best
 
 
 # --- What drifts ------------------------------------------------------------------------------------------------------
@@ -517,15 +557,16 @@ func _tide_has_the_sky() -> bool:
 	return Tides.waiting(game.sim) == "rainbow" or game.tides._t >= 0.0 or game.stories.is_showing() or game._whale_t >= 0.0
 
 
-## Out at sea, a little to one side, so that from a beach one foot of it stands in the water beside the crab.
+## Far off behind what the player is looking at, a little to the left, so that its right foot comes down in the picture.
+## Never in front of a low sun: a rainbow stands opposite it.
 func _start_bow() -> void:
 	if _bow_node == null:
 		_bow_node = _node(rainbow_mesh(), _bow_paint, "rainbow")
-	var out := Vector3(game.crab.position.x, 0, game.crab.position.z).normalized()
-	var along := Vector3(out.z, 0, -out.x)
-	_bow_node.position = out * 470.0 + along * 20.0 + Vector3(0, -8, 0)
-	_bow_node.rotation.y = atan2(-out.x, -out.z)
-	_bow_node.scale = Vector3(118, 118, 1)
+	var view: View = game.view
+	var way := atan2(-view.global_basis.z.x, -view.global_basis.z.z) + 0.115
+	_bow_node.position = Vector3(view.global_position.x, 0, view.global_position.z) + Vector3(sin(way), 0, cos(way)) * 540.0 + Vector3(0, -8, 0)
+	_bow_node.rotation.y = way + PI
+	_bow_node.scale = Vector3(112, 112, 1)
 	_bow_t = 0.0
 
 
@@ -605,52 +646,23 @@ class Bits:
 			for p: Vector3 in [Vector3(a.x, 0, a.y), Vector3(b.x, 0, b.y), Vector3(a.x, 1, a.y), Vector3(b.x, 0, b.y), Vector3(b.x, 1, b.y), Vector3(a.x, 1, a.y)]:
 				point(p)
 
-	## A bank of mist: many balls along a line, of which only the outside is kept.
+	## A bank of mist: fourteen lumps, large ones along the middle and small ones at the feet and the ends.
 	func bank(at: Vector2, base: float, long: float, high: float, comes: float) -> void:
-		own = Color(at.x, at.y, base, comes)
 		var out := Vector3(at.x, 0, at.y).normalized()
 		var along := Vector3(out.z, 0, -out.x)
-		var balls := []
-		var many := 5 if long < 60.0 else 7
-		for i in many:
-			var u := (i + 0.5) / many * 2.0 - 1.0 + rng.randf_range(-0.05, 0.05)
-			var size := high * (1.0 - 0.72 * pow(absf(u), 1.7)) * (1.0 if i % 2 else 0.62) * rng.randf_range(0.8, 1.0)
-			balls.append([Vector3(u * long * 0.5, 0.0, rng.randf_range(-0.5, 0.5) * high), Vector3(maxf(size * 1.1, long / many * 0.72), size, size * 1.25)])
-		var nu := 20 if long < 60.0 else 26
-		var nv := 4 if long < 60.0 else 5
-		var p := []
-		for i in nu + 1:
-			var x := (float(i) / nu * 2.0 - 1.0) * long * 0.56
-			for j in nv + 1:
-				var a := PI * j / nv
-				var way := Vector3(0, sin(a), cos(a))
-				var far := 0.05
-				for b: Array in balls:
-					var o: Vector3 = (Vector3(x, 0, 0) - b[0]) / b[1]
-					var d: Vector3 = way / b[1]
-					var h := o.dot(d) / d.length_squared()
-					var q := h * h - (o.length_squared() - 1.0) / d.length_squared()
-					if q > 0.0:
-						far = maxf(far, -h + sqrt(q))
-				p.append(Vector3(x, 0, 0) + way * far)
-		var n := []
-		n.resize(p.size())
-		n.fill(Vector3.ZERO)
-		var tris := []
-		for i in nu:
-			for j in nv:
-				var k := i * (nv + 1) + j
-				for t: Vector3i in [Vector3i(k, k + 1, k + nv + 1), Vector3i(k + 1, k + nv + 2, k + nv + 1)]:
-					var cross: Vector3 = (p[t.y] - p[t.x]).cross(p[t.z] - p[t.x])
-					for v: int in [t.x, t.y, t.z]:
-						n[v] += cross
-					tris.append(t)
-		var turn_ := Basis(along, Vector3.UP, out)
-		var sign_ := 1.0 if (n[(nu / 2) * (nv + 1) + nv / 2] as Vector3).y > 0.0 else -1.0
-		for t: Vector3i in tris:
-			for v: int in ([t.x, t.y, t.z] if sign_ < 0.0 else [t.x, t.z, t.y]):
-				mark = Vector2(clampf(p[v].y / high, 0.0, 1.0), 0.0)
-				point(Vector3(at.x, base, at.y) + turn_ * (p[v] as Vector3), (turn_ * (n[v] as Vector3) * sign_).normalized())
+		for i in 14:
+			var big := i < 6
+			var u := (((i + 0.5) / 6.0) if big else ((i - 5.5) / 8.0)) * 2.0 - 1.0 + rng.randf_range(-0.09, 0.09)
+			var size := high * (1.0 - 0.75 * u * u) * rng.randf_range(0.75, 1.0) * (1.0 if big else 0.5)
+			var wide := maxf(size * rng.randf_range(1.25, 1.6), long * (0.12 if big else 0.08))
+			var side := (rng.randf_range(-0.2, 0.2) if big else (1.0 if i % 2 else -1.0) * rng.randf_range(0.7, 1.1)) * high
+			var middle := Vector3(at.x, base + size * rng.randf_range(0.05, 0.3), at.y) + along * u * long * 0.5 + out * side
+			own = Color(middle.x, middle.y, middle.z, comes + absf(u) * 0.05)
+			mark = Vector2(wide, size)
+			_st.set_uv2(Vector2(comes, base))
+			for j in 14:
+				for p: Vector2 in [Vector2.ZERO, Vector2.from_angle(j * TAU / 14.0), Vector2.from_angle((j + 1) * TAU / 14.0)]:
+					point(Vector3(p.x, p.y, 1.0 if p == Vector2.ZERO else 0.0))
 
 	func _cup(long: float, wide: float, bend: float, inside: Color, tip: Color) -> void:
 		var a := Vector3(-long * 0.5, 0, 0)
