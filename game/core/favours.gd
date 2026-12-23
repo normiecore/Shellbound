@@ -174,7 +174,6 @@ static func new_visit(sim: Sim) -> void:
 			Cups.give(sim, cup, float(of(sim).told[id]))
 
 
-static func shift(sim: Sim, by: float) -> void:
-	for list: Dictionary in [of(sim).asked, of(sim).done, of(sim).told]:
-		for id: String in list:
-			list[id] = minf(float(list[id]), float(list[id]) + by)
+## Every day that is written down here, for when the phone's clock was ahead. Nothing waits for them.
+static func dates(sim: Sim) -> Array:
+	return [of(sim).asked, of(sim).done, of(sim).told]
