@@ -52,6 +52,18 @@ func answer(option: String) -> void:
 	check(false, "\"%s\" is offered" % option)
 
 
+## Walks up to one of the things a place has a story about, and touches it.
+func touch_part(id: String) -> void:
+	await wait(1.0)
+	var at := func() -> Vector2:
+		for p: Array in main.stories.points(main.shore):
+			if p[0] == id:
+				return on_screen(p[1])
+		return Vector2.INF
+	await bring(at)
+	await tap_at(at.call())
+
+
 # --- Off and on -------------------------------------------------------------------------------------------------------
 
 
@@ -116,3 +128,28 @@ func case_nobody_vanishes_when_answered() -> void:
 		await put_away(3.0)
 		await wait(1.5)
 		check(not main.ashore.land().people.has(a[1]), "%s goes about on a later visit" % a[1])
+
+
+# --- The caves --------------------------------------------------------------------------------------------------------
+
+
+## How far the player is from the middle of the great stone, along the ground.
+func from_the_stone() -> float:
+	var gap: Vector3 = main.shore.extras.boulder.position - main.person.position
+	return Vector2(gap.x, gap.z).length()
+
+
+## A touch on the great stone walked the player right into it, both before it was pushed and after.
+func case_the_stone_is_solid() -> void:
+	await home_at("sounding_caves", func(s: Dictionary) -> void: s.choices = {})
+	await down()
+	await touch_part("boulder")
+	await until(func() -> bool: return main.hud.is_open(), "the stone is asked about")
+	check(from_the_stone() > 1.2, "the player stands in front of the stone (%.2f m)" % from_the_stone())
+	await wait(0.4)
+	await press("Push it aside")
+	await wait(9.0)
+	await touch_part("boulder")
+	await until(func() -> bool: return main.hud.toast_text() == main.words.tales.boulder_push, "touching it where it is now")
+	check(from_the_stone() > 1.9, "and beside it afterwards (%.2f m)" % from_the_stone())
+	check(main.shore.can_walk(Vector2i(4, 7)) and main.shore.can_walk(Vector2i(4, 8)), "and the way in is open")
