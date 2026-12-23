@@ -412,13 +412,8 @@ func _dress_long_sand(_m: MeshKit) -> void:
 
 
 func _dress_river_mouth(m: MeshKit) -> void:
-	for p: Array in [[0, 6, 1.5], [1, 3, 1.4], [15, 5, 1.5], [14, 3, 1.3], [0, 10, 1.2]]:
-		_block(_tall, p[0], p[1], Scenery.broadleaf, p[2])
-	for p: Array in [[8, 13, 1.3], [11, 13, 1.5], [9, 10, 1.0], [13, 14, 1.2], [14, 12, 1.1]]:
-		_block(_tall, p[0], p[1], Scenery.mangrove, p[2])
+	# Trees, reeds and posts are in world/dress/river_mouth.gd.
 	_keep_off([[0, 9], [10, 9], [14, 2], [14, 13]])  # Under low leaves.
-	_scatter(m, 34, 2, func(p: Vector3) -> void: Scenery.fern(m, p, m.rng.randf_range(0.6, 1.0)))
-	_scatter(m, 30, 1, func(p: Vector3) -> void: m.tuft(p, 7, 0.5, Color("6f9455"), Color("c9d58a"), 0.04))
 	# The old river lamp, and everything Bartle has packed.
 	_blocked[spot("lamp")] = true
 	var lamp := at(spot("lamp"))

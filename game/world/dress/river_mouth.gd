@@ -1,0 +1,110 @@
+extends RefCounted
+## River Mouth: green, sheltered and quiet. Old trees hang over both banks, reeds and lilies crowd the slow water, and
+## tarred posts still wear the ropes of boats that have gone.
+
+## Left free for what others put here: a smooth wet patch to draw in, and flat stones for skimming.
+const FREE := [Rect2i(0, 11, 2, 3), Rect2i(1, 14, 1, 1)]
+## Good spots for animals: what it is, where their feet go, and which way they face.
+const SEATS := {"river_mouth": [["bough", Vector3(0.75, 2.05, 3.7), -1.2], ["post", Vector3(-0.75, 1.15, 5.2), 0.4], ["post", Vector3(-0.35, 0.85, 7.3), 0.0], ["post", Vector3(2.35, 1.35, 1.35), 2.0],
+	["reeds", Vector3(-0.75, 0.0, -4.2), 1.2], ["reeds", Vector3(1.8, 0.0, -2.6), -1.2], ["mud", Vector3(5.3, 0.1, 4.6), 0.5], ["mud", Vector3(-2.6, 0.1, 5.4), 0.5]]}
+
+
+static func dress(shore: Shore, nature: Nature) -> void:
+	_trees(shore, nature)
+	_posts(nature)
+	if not Shore.bare:
+		_banks(shore, nature)
+
+
+static func _is_clear(shore: Shore, p: Vector3, gap := 0.5) -> bool:
+	var tile := Shore.tile_under(p.x, p.z)
+	if FREE.any(func(r: Rect2i) -> bool: return r.has_point(tile)):
+		return false
+	for what: String in Shore.SPOTS.river_mouth:
+		for t: Array in Shore.SPOTS.river_mouth.pickups if what == "pickups" else [Shore.SPOTS.river_mouth[what]]:
+			if Vector2(p.x - t[0] + 7.5, p.z - t[1] + 7.5).length() < gap:
+				return false
+	return true
+
+
+static func _trees(shore: Shore, nature: Nature) -> void:
+	for p: Array in [[Vector2(-7.5, -1.5), Vector3(0.5, 3.6, 0.3), 1.45], [Vector2(-6.7, -4.5), Vector3(0.3, 4.2, -0.2), 1.35],
+			[Vector2(7.95, -2.5), Vector3(-0.7, 3.8, 0.4), 1.2], [Vector2(6.5, -4.5), Vector3(-0.8, 4.0, -0.2), 1.3]]:
+		var foot := Vector3(p[0].x, shore.floor_at(p[0].x, p[0].y), p[0].y)
+		RiverModels.river_tree(nature.tall, foot, p[1], p[2])
+		nature.stands(foot)
+		shore.block(Shore.tile_under(foot.x, foot.z))
+		shore.shade(Transform3D(Basis.IDENTITY, foot), Vector2.ONE * 0.9 * p[2], 0.6)
+	for p: Array in [[Vector2(0.5, 5.5), 1.25, Vector3.ZERO], [Vector2(3.5, 5.6), 1.5, Vector3.ZERO], [Vector2(1.9, 2.6), 1.0, Vector3(-1.15, 2.05, 1.1)], [Vector2(5.5, 6.6), 1.2, Vector3.ZERO], [Vector2(6.45, 4.5), 0.9, Vector3.ZERO]]:
+		var foot := Vector3(p[0].x, maxf(0.0, shore.floor_at(p[0].x, p[0].y)), p[0].y)
+		RiverModels.mangrove(nature.tall, foot, p[1], p[2])
+		nature.stands(foot)
+		shore.block(Shore.tile_under(foot.x, foot.z))
+
+
+static func _posts(nature: Nature) -> void:
+	var m := nature.kit
+	# What is left of a landing stage, going out into the sea two by two.
+	RiverModels.pile(m, Vector3(-0.75, 0, 5.2), 1.15, 0.13, true, true)
+	RiverModels.pile(m, Vector3(-1.55, 0, 6.6), 0.75, 0.12)
+	RiverModels.pile(m, Vector3(-0.35, 0, 7.3), 0.85, 0.13, true)
+	RiverModels.pile(m, Vector3(-1.75, 0, 7.9), 0.42, 0.12)
+	# The footbridge has a rope to hold on its seaward side, and posts at every corner.
+	for x: float in [-1.12, 0.5, 2.35]:
+		for z: float in [-1.12, 1.12] if x != 0.5 else [1.12]:
+			RiverModels.pile(m, Vector3(x, 0, z), 1.12 if x != 0.5 else 1.0, 0.075, z > 0.0)
+	for x: Array in [[-1.12, 0.5], [0.5, 2.35]]:
+		RiverModels.rope(m, Vector3(x[0], 0.86, 1.12), Vector3(x[1], 0.78, 1.12), 0.16)
+	# An old fish trap: two woven fences that close in on a corner.
+	RiverModels.wattle(m, Vector3(1.3, 0, 7.9), Vector3(2.5, 0, 6.5), 0.52)
+	RiverModels.wattle(m, Vector3(4.6, 0, 8.3), Vector3(2.8, 0, 6.6), 0.46)
+	RiverModels.eel_basket(m, Vector3(6.75, 0.10, 4.95), 0.7, 0.0)
+	RiverModels.eel_basket(m, Vector3(6.35, 0.10, 4.15), -0.5, 0.1, 0.9)
+
+
+static func _banks(shore: Shore, nature: Nature) -> void:
+	var m := nature.small
+	var rng := nature.rng
+	# Reeds stand in the water against the banks, thick here and gone there.
+	for r: Array in [[-0.78, -7.4, 1.25, 7], [-0.75, -4.4, 1.35, 8], [1.80, -6.0, 1.3, 7], [1.78, -2.4, 1.2, 7], [-0.80, 1.9, 0.9, 5], [-1.80, 4.2, 0.85, 5], [3.5, 3.45, 1.0, 6], [4.75, 5.3, 0.9, 4], [-2.8, 7.6, 0.8, 4], [-7.7, 6.9, 0.85, 5]]:
+		for i in int(r[3]):
+			var p := Vector3(r[0] + rng.randf_range(-0.16, 0.16), 0, r[1] + (i - r[3] * 0.5) * 0.24)
+			RiverModels.reeds(m, p, r[2] * rng.randf_range(0.65, 1.05))
+	for l: Array in [[0.1, -7.0, 0.32], [0.8, -6.3, 0.40], [0.2, -5.6, 0.26], [1.0, -4.6, 0.30], [0.1, -3.6, 0.40], [0.75, -2.9, 0.28], [0.3, -1.9, 0.34], [-0.2, 2.2, 0.36], [0.55, 2.9, 0.26], [-0.6, 3.3, 0.30], [-1.2, 3.7, 0.36], [2.6, 4.2, 0.34], [1.7, 4.6, 0.28]]:
+		RiverModels.lily(m, Vector3(l[0], 0.03, l[1]), l[2], l[2] > 0.33)
+	# Ferns grow under the trees and grass on the open bank.
+	for c: Array in [[-6.8, -2.4, 1.3, 8, 1], [-5.4, -5.2, 1.4, 8, 1], [6.6, -3.4, 1.4, 9, 1], [4.6, -5.6, 1.3, 7, 1], [-6.6, 1.6, 1.0, 5, 1], [-3.6, -6.2, 1.2, 5, 1], [6.8, 0.4, 1.0, 5, 1],
+			[-2.0, -2.6, 1.1, 5, 0], [-2.2, 1.8, 1.0, 5, 0], [3.4, -0.4, 1.0, 5, 0], [5.0, 2.6, 1.1, 5, 0], [-4.8, 0.6, 1.2, 5, 0], [-9.4, -2.0, 1.4, 6, 1], [9.2, -2.0, 1.4, 6, 1], [9.4, 2.4, 1.2, 5, 0], [-9.2, 3.4, 1.2, 5, 0]]:
+		for i in int(c[3]):
+			var off: Vector2 = Vector2.from_angle(rng.randf() * TAU) * float(c[2]) * sqrt(rng.randf())
+			var p := Vector3(c[0] + off.x, 0, c[1] + off.y)
+			p.y = shore.floor_at(p.x, p.z)
+			if p.y < 0.0 or shore.inside(p.x, p.z) and not _is_clear(shore, p, 0.6):
+				continue
+			if c[4]:
+				Scenery.fern(m, p, rng.randf_range(0.42, 0.85) * (1.0 if shore.is_blocked(p) or not shore.inside(p.x, p.z) else 0.8))
+			else:
+				m.tuft(p, 7, 0.34, Color("5f8a4a"), Color("c2cf7a"), 0.035)
+	# Yellow leaves come down all year and lie where they fell.
+	for i in 90:
+		var p := Vector3(rng.randf_range(-7.8, 7.8), 0, rng.randf_range(-7.8, 4.5))
+		p.y = shore.floor_at(p.x, p.z)
+		if p.y < 0.0 or absf(p.x) < rng.randf_range(1.0, 6.0):
+			continue
+		var a := rng.randf() * TAU
+		var d := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.07, 0.11)
+		var side := d.cross(Vector3.UP) * 0.45
+		var c: Color = [Color("d9962f"), Color("e3b04a"), Color("b9662c")][i % 3]
+		m.quad(p + Vector3(0, 0.02, 0) - d, p + Vector3(0, 0.035, 0) + side, p + Vector3(0, 0.02, 0) + d, p + Vector3(0, 0.025, 0) - side, c, p - Vector3.UP)
+	# Knees that the mangroves send up through the mud.
+	for i in 40:
+		var p := Vector3(rng.randf_range(2.4, 7.4), 0, rng.randf_range(3.6, 7.0)) if i % 3 else Vector3(rng.randf_range(-2.9, -1.9), 0, rng.randf_range(4.2, 7.4))
+		p.y = maxf(0.0, shore.floor_at(p.x, p.z))
+		if _is_clear(shore, p, 0.7) and not (p.y > 0.0 and not shore.is_blocked(p) and Vector2(fposmod(p.x, 1.0) - 0.5, fposmod(p.z, 1.0) - 0.5).length() < 0.33):
+			m.tube([p - Vector3(0, 0.1, 0), p + Vector3(rng.randf_range(-0.03, 0.03), rng.randf_range(0.09, 0.2), 0)], [0.026, 0.010], Color("5a4a3e"), 4, 1)
+	# Fireflies among the reeds, after dark.
+	m.glow = 0.9
+	for i in 16:
+		var p := Vector3([-0.8, 1.8, 3.4, -1.8][i % 4] + rng.randf_range(-0.4, 0.4), rng.randf_range(0.5, 1.5), rng.randf_range(-7.0, 5.5))
+		m.ball(p, 0.022, Color("d9c06a"), 4, 3)
+	m.glow = 0.0
