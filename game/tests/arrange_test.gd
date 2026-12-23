@@ -13,6 +13,7 @@ func play() -> void:
 
 ## An empty garden, and everything as it was at the start.
 func fresh() -> void:
+	main.light_override = OS.get_environment("LIGHT")
 	main.hands.cancel()
 	sim.state.home.items = []
 	sim.state.home.plants = []

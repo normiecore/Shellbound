@@ -231,7 +231,8 @@ func _find_room() -> bool:
 	for uid: int in game.home.things:
 		if uid != _uid and game.home.things[uid].visible:
 			others.append(game.view.unproject_position(game.home.things[uid].global_position + Vector3(0, 0.25, 0)))
-	others.append(game.view.unproject_position(game.person.global_position + Vector3(0, 0.8, 0)))
+	for up: float in [0.3, 0.8, 1.3, 1.3]:
+		others.append(game.view.unproject_position(game.person.global_position + Vector3(0, up, 0)))
 	if game.nipper.body.visible:
 		others.append(game.view.unproject_position(game.nipper.head()))
 	var best := ""
@@ -672,7 +673,7 @@ func _draw() -> void:
 func _disc(glaze: Color, clear: float, rim := 0.0) -> void:
 	_layer.draw_circle(Vector2(0, 3.5), 26.0, Color(0.02, 0.06, 0.10, 0.30 * clear), true, -1.0, true)
 	_blob(Vector2(0, 1.5), 25.0 + rim, Color(Color("b98a5c"), clear))
-	_blob(Vector2.ZERO, 24.5 + rim, Color(Color("fff4dc") if rim == 0.0 else Color("d9694a"), clear))
+	_blob(Vector2.ZERO, 24.5 + rim, Color(Color("fff4dc") if rim == 0.0 else Color("1f4a55"), clear))
 	_blob(Vector2(0, 0.5), 21.5, Color(glaze.darkened(0.22), clear))
 	_blob(Vector2(0, -1.0), 20.0, Color(glaze, clear))
 	_layer.draw_arc(Vector2(0, -0.5), 17.0, PI * 1.08, PI * 1.42, 10, Color(1, 1, 1, 0.55 * clear), 2.6, true)
