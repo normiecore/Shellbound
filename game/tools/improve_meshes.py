@@ -3,7 +3,9 @@ coarse round shapes get one smoother step, thin leaves stay as they are. Then fo
 (square root) goes into the colour's alpha, and how hollow the place is goes beside the number of what it is made of.
 Above 0 glaze gathers there, below 0 it is an edge where glaze runs thin. tools/bake.py calls improve() for every mesh
 that has no improved copy yet."""
-import numpy as np
+import bpy, numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 RECIPE = 2  # Raise this when a change here should rebuild every model.
 
@@ -123,8 +125,6 @@ def soft_box(p, a, f):
 
 def openness(V, N, F, size):
     """How open each point is to the sky all round, and how closed in right beside it."""
-    from mathutils import Vector
-    from mathutils.bvhtree import BVHTree
     tree = BVHTree.FromPolygons(V.tolist(), F.tolist()); reach = max(size * .35, .5); lift = .004 * max(size, .5) ** .5; near = min(max(size * .09, .04), .4)
     key = np.unique(np.round(np.c_[V * 1e3, N * 40]).astype('i8'), axis=0, return_index=True, return_inverse=True)
     first, back = key[1], key[2].reshape(-1); facing = N[first] @ _rays.T; out = np.ones(len(first)); shut = np.zeros(len(first))

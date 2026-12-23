@@ -1,9 +1,9 @@
 [
-	{"name": "clay", "layer": 0, "tile": 0.7, "relief": 1.0, "pool": 0.5, "coat": 1.0, "ink": "#5a3a26", "inked": 0.5, "whole": false, "ground": false, "along": false},
-	{"name": "smooth", "layer": 1, "tile": 1.0, "relief": 0.5, "pool": 0.15, "coat": 1.0, "ink": "#000000", "inked": 0.0, "whole": false, "ground": false, "along": false},
+	{"name": "clay", "layer": 0, "tile": 0.7, "relief": 0.8, "pool": 0.16, "coat": 1.0, "ink": "#000000", "inked": 0.0, "whole": false, "ground": false, "along": false},
+	{"name": "smooth", "layer": 1, "tile": 1.0, "relief": 0.5, "pool": 0.06, "coat": 1.0, "ink": "#000000", "inked": 0.0, "whole": false, "ground": false, "along": false},
 	{"name": "thrown", "layer": 2, "tile": 0.35, "relief": 0.8, "pool": 0.7, "coat": 1.0, "ink": "#4a2c1c", "inked": 0.5, "whole": false, "ground": false, "along": false},
 	{"name": "crackle", "layer": 3, "tile": 0.45, "relief": 1.0, "pool": 0.5, "coat": 1.0, "ink": "#4a3524", "inked": 0.45, "whole": false, "ground": false, "along": false},
-	{"name": "skin", "layer": 4, "tile": 0.4, "relief": 0.35, "pool": 0.25, "coat": 0.55, "ink": "#000000", "inked": 0.0, "whole": false, "ground": false, "along": false},
+	{"name": "skin", "layer": 4, "tile": 0.4, "relief": 0.3, "pool": 0.04, "coat": 0.55, "ink": "#000000", "inked": 0.0, "whole": false, "ground": false, "along": false},
 	{"name": "eye", "layer": 5, "tile": 1.0, "relief": 0.0, "pool": 0.0, "coat": 1.25, "ink": "#000000", "inked": 0.0, "whole": false, "ground": false, "along": false},
 	{"name": "iron", "layer": 6, "tile": 0.4, "relief": 0.9, "pool": 0.8, "coat": 0.8, "ink": "#000000", "inked": 0.0, "whole": false, "ground": false, "along": false},
 	{"name": "wood", "layer": 7, "tile": 0.5, "relief": 0.9, "pool": 1.0, "coat": 0.75, "ink": "#000000", "inked": 0.0, "whole": false, "ground": false, "along": true},

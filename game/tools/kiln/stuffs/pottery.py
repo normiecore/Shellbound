@@ -3,13 +3,13 @@ from tiles import *
 
 
 def clay():
-    u, v = grid()
-    h = 0.0016 * noise(3, seed=1, octaves=3) + 0.0004 * noise(12, seed=2, octaves=3)
-    return dict(tile=0.7, relief=1.0, pool=0.5, coat=1.0, height=h, ink=specks(16, 0.006, 5) * 0.8, ink_color="#5a3a26", inked=0.5)
+    c = Cells(34, seed=5, even=0.5)
+    h = 0.0011 * noise(3, seed=1, octaves=2) - 0.0008 * step(0.02, 0.0, c.near) * (c.each(3) > 0.6)
+    return dict(tile=0.7, relief=0.8, pool=0.16, coat=1.0, height=h)
 
 
 def smooth():
-    return dict(tile=1.0, relief=0.5, pool=0.15, coat=1.0, height=0.0006 * noise(2, seed=3, octaves=2))
+    return dict(tile=1.0, relief=0.5, pool=0.06, coat=1.0, height=0.0006 * noise(2, seed=3, octaves=2))
 
 
 def thrown():
@@ -28,7 +28,7 @@ def crackle():
 
 
 def skin():
-    return dict(tile=0.4, relief=0.35, pool=0.25, coat=0.55, height=0.0008 * noise(4, seed=12, octaves=2))
+    return dict(tile=0.4, relief=0.3, pool=0.04, coat=0.55, height=0.0008 * noise(4, seed=12, octaves=2))
 
 
 def eye():

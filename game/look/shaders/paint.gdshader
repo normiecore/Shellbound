@@ -16,6 +16,8 @@ global uniform vec3 g_deep;
 global uniform float g_night;
 global uniform vec4 g_whale;
 global uniform vec2 g_fog;
+global uniform float g_wind;  // How strong the breeze is: 1 is an ordinary day.
+global uniform float g_wet;  // 1 in the rain: what faces up is darker and shinier.
 global uniform vec4 g_tone;  // Shadow depth, colour strength in light, dark edges, colour strength in shade.
 uniform vec4 lamps[8];  // x, y, z and brightness of the nearest lamps.
 
@@ -71,7 +73,7 @@ void vertex() {
 		vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		vec3 wind = vec3(sin(TIME * 1.3 + w.x * 0.9 + w.z * 1.1) + 0.5 * sin(TIME * 2.9 + w.x * 2.3 + w.z),
 				0.25 * sin(TIME * 2.1 + w.z * 2.0), cos(TIME * 1.1 + w.z * 0.8 + w.x));
-		VERTEX += UV2.x * wind * mat3(MODEL_MATRIX);
+		VERTEX += UV2.x * g_wind * wind * mat3(MODEL_MATRIX);
 	}
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
@@ -139,6 +141,9 @@ void light() {
 	vec3 al = base;
 	float coat = how.z * (1.0 - 0.5 * leaf) * (1.0 - fill * 0.8);
 	if (extra.y < -1.5 && extra.y > -2.0) coat = min(coat, 0.12);  // Lawns and sand are left matt.
+	float wet = g_wet * smoothstep(0.35, 0.85, n.y) * (1.0 - fill);
+	coat = mix(coat, 1.15, wet);
+	al *= 1.0 - 0.15 * wet;
 	float shadow = ATTENUATION;
 	vec2 at = UV;
 	vec4 h = texture(stuffs, vec3(at, how.w));
@@ -150,9 +155,9 @@ void light() {
 	vec3 t1 = a * ux.x + b * uy.x, t2 = a * ux.y + b * uy.y;
 	vec2 slope = (h.rg - 0.502) * 2.0 * how.x * (1.0 - fill);
 	n = normalize(n - (t1 * slope.x + t2 * slope.y) * inversesqrt(max(max(dot(t1, t1), dot(t2, t2)), 1e-12)));
-	float glaze = clamp(0.5 + (0.5 - h.b) * how.y + paint_.a, 0.0, 1.0) * (1.0 - fill) + 0.5 * fill;
-	vec3 thin = sqrt(al) * vec3(0.98, 0.84, 0.68);
-	al = mix(mix(thin, al, min(glaze * 2.0, 1.0)), al * al * 0.92, max(glaze * 2.0 - 1.0, 0.0));
+	// Below 0 the glaze is thin and the warm clay shows through, above 0 it is deep: darker and richer.
+	float glaze = clamp((0.5 - h.b) * 2.0 * how.y + paint_.a * min(how.y * 2.5, 1.0), -1.0, 1.0) * (1.0 - fill);
+	al = mix(al, glaze > 0.0 ? al * (al * 0.6 + 0.4) : al * 1.35 + vec3(0.050, 0.040, 0.028), abs(glaze));
 	al = mix(al, ink.rgb, h.a * ink.a * (1.0 - fill));
 #ifdef LAND
 	vec2 leaves = texture(tree_shade, (world_pos.xz + slant * 6.0 + (h.b - 0.5) * 1.6) / shade_half * 0.5 + 0.5).rg;

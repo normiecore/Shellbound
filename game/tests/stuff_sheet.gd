@@ -20,6 +20,7 @@ func _initialize() -> void:
 		hour = names.pop_front().to_float()
 	var look := Look.new()
 	root.add_child(look)
+	await process_frame
 	if names.is_empty():
 		names = Stuffs.all().map(func(s: Dictionary) -> String: return s.name)
 	var columns := mini(4, names.size())
