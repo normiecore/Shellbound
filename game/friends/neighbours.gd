@@ -152,9 +152,10 @@ func _bring_back() -> void:
 		if got.is_empty() or not Visits.of(game.sim).back.any(func(c: Dictionary) -> bool: return is_same(c, b)):
 			return
 		var copy := Visits.read_copy(got.text, game.sim, b.home) if got.found else {}
-		if got.found and copy.is_empty():
-			continue  # Nobody can tell yet.
-		Visits.bring_back(game.sim, b, copy.get("read", {}))
+		if got.found and not Visits.can_tell(game.sim, b, copy.get("read", {}), got.saved, game.clock.now()):
+			continue
+		if Visits.bring_back(game.sim, b, copy.get("read", {})):
+			game.nipper.later(Friends.say("gift_back"))
 		game.save()
 
 
@@ -277,7 +278,7 @@ func _take_copy(pal: Dictionary, got: Dictionary) -> bool:
 func _send_notes() -> void:
 	var code: String = Visits.of(game.sim).code
 	for pal: Dictionary in Visits.pals(game.sim).duplicate():
-		if int(pal.sent) != int(pal.n) and copies.has(int(pal.uid)) and _may_send(pal, code) and not await _send_note(pal, code):
+		if int(pal.sent) != int(pal.n) and copies.has(int(pal.uid)) and not Visits.is_settling(game.sim, pal.code) and _may_send(pal, code) and not await _send_note(pal, code):
 			return  # No signal. The next round tries again.
 
 
@@ -295,8 +296,18 @@ func _send_note(pal: Dictionary, code: String) -> bool:
 		places.erase(mine)
 		places.push_front(mine)
 	for slot: int in places:
-		Visits.claim(game.sim, pal, slot)
 		var id := Visits.door_record(pal.code, slot)
+		if slot != mine:
+			# iCloud lets us write over whatever is from the same Apple Account, and that may be another home's, on an iPad.
+			var there := await letters.read(id)
+			if there.is_empty():
+				return false
+			if not _may_send(pal, code):
+				return true
+			if there.found and not Visits.is_from(there.text, code):
+				continue
+		Visits.claim(game.sim, pal, slot)
+		game.save()  # Now, because the game may be closed before the answer comes.
 		var got := await letters.write(id, Visits.note(game.sim, pal, game.together._me().crab))
 		if not _may_send(pal, code):
 			return true  # Whoever changed that has seen to the note.

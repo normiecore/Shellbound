@@ -112,7 +112,7 @@ func _initialize() -> void:
 	Engine.time_scale = 6.0
 	for who: String in phones:
 		near(who).letters.patience = 3.0
-	await play([stopping_while_sending, late_after_stopping, unsure_place, someone_elses_answer, answers_twice, closed_and_opened, given_back, she_stops_while_he_is_there, no_signal_going, always_refused, gaps_by_the_door, twelve, strange_home, older_home])
+	await play([stopping_while_sending, late_after_stopping, unsure_place, someone_elses_answer, answers_twice, closed_and_opened, given_back, she_stops_while_he_is_there, no_signal_going, always_refused, gaps_by_the_door, twelve, strange_home, older_home, closed_while_sending, slow_to_say, one_account, older_overtakes])
 	for slip: String in slips.said.slice(0, 5):
 		check(false, "a slip: " + slip)
 	finish("Hard offline test")
@@ -167,6 +167,7 @@ func begin(met := true) -> void:
 func round_of(who: String) -> void:
 	await until(func() -> bool: return not near(who)._busy, who + " is done with the last round")
 	near(who)._kept_at = -INF
+	near(who)._kept = 0  # The clock hardly moves here, and a home looks different a minute later.
 	near(who)._next = 0.0
 	await until(func() -> bool: return near(who)._busy, who + " starts a round")
 	await until(func() -> bool: return not near(who)._busy, who + "'s round ends", 60.0)
@@ -190,6 +191,12 @@ func parcels(who: String) -> int:
 func one_ginger(where: String, what: String) -> void:
 	var with := {"ben": int(phones.ben.sim.state.bag.gifts.get("ginger", 0)), "ann": parcels("ann")}
 	check(int(with[where]) == 1 and int(with.ann) + int(with.ben) == 1, "%s: the ginger is with %s, not %s" % [what, where, with])
+
+
+## Never two of them, and if there is none to be seen Ben's phone still knows about it.
+func one_or_waiting(what: String) -> void:
+	var seen := int(phones.ben.sim.state.bag.gifts.get("ginger", 0)) + parcels("ann")
+	check(seen + Visits.of(phones.ben.sim).back.size() == 1, what)
 
 
 ## The game is closed as it is, with only what was last saved, and opened again.
@@ -234,6 +241,9 @@ func stopping_while_sending() -> void:
 		else:
 			Visits.stop(phones.ben.sim)
 		await round_of("ben")
+		await round_of("ben")
+		one_or_waiting("nobody can tell until Ann's home has been heard from (%s)" % how)
+		await round_of("ann")
 		await round_of("ben")
 		check(by("ben").filter(func(id: String) -> bool: return id.begins_with("door-")).is_empty(), "no note stays behind (%s): %s" % [how, by("ben")])
 		check(how == "friend" or by("ben").is_empty(), "nor his home (%s): %s" % [how, by("ben")])
@@ -342,6 +352,7 @@ func given_back() -> void:
 		if found:
 			await reopen("ben")
 		await round_of("ben")
+		await round_of("ann")
 		await round_of("ben")
 		await round_of("ann")
 		one_ginger("ann" if found else "ben", "stopping, and she had%s found it" % ("" if found else "n't"))
@@ -500,3 +511,72 @@ func older_home() -> void:
 	await round_of("ann")
 	await round_of("ann")
 	one_ginger("ann", "an older copy of Ann's home")
+
+
+## His phone is switched off the moment his first note leaves it. Opened again, it knows that the note may be there.
+func closed_while_sending() -> void:
+	await begin(false)
+	await round_of("ann")
+	Visits.add_pal(phones.ben.sim, code("ann"), "n_fern", 5.0)
+	leave_ginger()
+	phones.ben.main.save()
+	phones.ben.main._save_in = 20.0  # It isn't saved again of its own accord just yet.
+	Rough.rules.append({"what": "publish", "id": "door-", "do": "unheard"})
+	near("ben")._next = 0.0
+	await until(func() -> bool: return near("ben").letters._asking.size() == 2 and near("ben").letters._asking[0] == "publish" and near("ben").letters._asking[1].begins_with("door-"), "his note is on its way")
+	await reopen("ben")
+	await round_of("ann")
+	Visits.let_go(phones.ben.sim, pal("ben"))
+	await round_of("ben")
+	await round_of("ann")
+	await round_of("ben")
+	one_ginger("ann", "closed while sending")
+
+
+## Ann found his present, but her phone lost its signal before it could say so. Ben, who wants it back, has to wait.
+func slow_to_say() -> void:
+	await begin()
+	leave_ginger()
+	await round_of("ben")
+	Rough.rules.append({"what": "publish", "id": "home-", "do": "refused", "who": "ann"})
+	await round_of("ann")
+	Visits.let_go(phones.ben.sim, pal("ben"))
+	await round_of("ben")
+	await round_of("ben")
+	one_ginger("ann", "found, but not yet said")
+	check(Visits.of(phones.ben.sim).back.size() == 1, "Ben's phone is waiting to hear")
+	await round_of("ann")
+	await round_of("ben")
+	one_ginger("ann", "found, and said")
+	check(Visits.of(phones.ben.sim).back.is_empty(), "and that is the end of it")
+
+
+## Two homes under one Apple Account, as on a phone and an iPad. Each keeps to its own place by Ann's door.
+func one_account() -> void:
+	await begin(false)
+	await round_of("ann")
+	var first := Visits.door_record(code("ann"), 0)
+	var other := JSON.stringify({"v": 1, "from": Visits.new_code(), "name": "n_pip", "crab": "", "acts": []})
+	shelf.records[first] = {"by": "ben", "text": other, "saved": 5.0}
+	Visits.add_pal(phones.ben.sim, code("ann"), "n_fern", 5.0)
+	leave_ginger()
+	await round_of("ben")
+	check(shelf.records[first].text == other, "the other home's note is left alone")
+	await round_of("ann")
+	one_ginger("ann", "two homes under one account")
+
+
+## An older note of his was so slow that it lands on top of the newer one. He sends the newer one again.
+func older_overtakes() -> void:
+	await begin()
+	var id := Visits.door_record(code("ann"), int(pal("ben").slot))
+	var older: String = shelf.records[id].text
+	leave_ginger()
+	await round_of("ben")
+	shelf.records[id].text = older
+	shelf.on_way.append([0.1, phones.ben.apple, {"e": "published", "id": id}])
+	await wait(0.5)
+	await round_of("ben")
+	check(JSON.parse_string(shelf.records[id].text).acts.size() == 1, "the newer note is there again")
+	await round_of("ann")
+	one_ginger("ann", "an older note overtaking")

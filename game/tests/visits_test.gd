@@ -25,7 +25,7 @@ var slips := Slips.new()
 func _initialize() -> void:
 	OS.add_logger(slips)
 	Visits.switched_on = true
-	for test: String in ["codes", "old_home", "private", "pair", "glow", "round_trip", "found", "one_gift", "no_room", "too_many", "goodbye", "stopping", "clock", "nonsense", "tide", "same_beach", "alone", "wrong_types", "their_words", "only_seen", "strange_things", "full_home", "clock_put_back", "somebody_elses_place", "same_door_twice", "never_found", "other_account", "comes_back", "old_copy", "far_future"]:
+	for test: String in ["codes", "old_home", "private", "pair", "glow", "round_trip", "found", "one_gift", "no_room", "too_many", "goodbye", "stopping", "clock", "nonsense", "tide", "same_beach", "alone", "wrong_types", "their_words", "only_seen", "strange_things", "full_home", "clock_put_back", "somebody_elses_place", "same_door_twice", "never_found", "other_account", "comes_back", "old_copy", "far_future", "newer_present", "huge_numbers", "friends_again", "how_often"]:
 		ann = home("ann", "n_fern")
 		ben = home("ben", "n_wren")
 		var before := failures.size()
@@ -663,3 +663,54 @@ func test_far_future() -> void:
 	ann.tick(NOW + 20.0)
 	Visits.leave_print(ben, pal, Vector2i(3, 3), NOW + 30.0)
 	check(deliver(pal, NOW + 30.0).get("printed") == true and Visits.prints(ann, NOW + 40.0).size() == 1, "and so it does when hers has been wrong")
+
+
+## Ben's game is newer and knows a present that Ann's doesn't. It waits by her door until hers knows it as well.
+func test_newer_present() -> void:
+	var note := {"v": 1, "from": Visits.of(ben).code, "name": "n_wren", "crab": "", "acts": [{"n": 5, "do": "gift", "gift": {"kind": "gift", "id": "from_next_year"}, "tile": [2, 2]}]}
+	Visits.read_note(ann, 0, JSON.stringify(note), NOW)
+	check(int(Visits.of(ann).door["0"].n) < 5, "Ben isn't told that it was found")
+	note.acts[0].gift.id = "ginger"
+	check(Visits.read_note(ann, 0, JSON.stringify(note), NOW).get("gifts") == 1, "and it comes once it is known")
+
+
+## Numbers no clock would give, in a note or a copy, don't stop what is left after them from counting.
+func test_huge_numbers() -> void:
+	var pal: Dictionary = meet()[0]
+	Visits.read_note(ann, 0, JSON.stringify({"v": 1, "from": Visits.of(ben).code, "name": "n_wren", "acts": [{"n": 1e300, "do": "print", "tile": [2, 2], "at": 1}, {"n": 5e11, "do": "print", "tile": [2, 2], "at": 1}]}), NOW)
+	var c := copy()
+	c.read["0"].n = int(9e11)
+	Visits.take_read(ben, pal, c)
+	ben.state.bag.gifts["ginger"] = 1
+	Visits.leave_gift(ben, pal, {"kind": "gift", "id": "ginger"}, Vector2i(3, 4), NOW + 5.0)
+	check(deliver(pal, NOW + 5.0).get("gifts") == 1, "his present still comes")
+
+
+## Ben stops being friends with a present on its way, and types Ann's code again before anybody knows whether she had it.
+func test_friends_again() -> void:
+	for found: bool in [true, false]:
+		ann = home("ann", "n_fern")
+		ben = home("ben", "n_wren")
+		var pal: Dictionary = meet()[0]
+		ben.state.bag.gifts["ginger"] = 1
+		Visits.leave_gift(ben, pal, {"kind": "gift", "id": "ginger"}, Vector2i(3, 4), NOW + 1.0)
+		Visits.claim(ben, pal, 0)
+		if found:
+			deliver(pal)
+		Visits.let_go(ben, pal)
+		pal = Visits.add_pal(ben, Visits.of(ann).code, "n_fern", NOW + 2.0)
+		Visits.greet(pal, NOW + 2.0)
+		if int(pal.slot) < 0:
+			pal.slot = 0
+		Visits.leave_print(ben, pal, Vector2i(3, 3), NOW + 3.0)
+		deliver(pal, NOW + 3.0)
+		for b: Dictionary in Visits.of(ben).back.duplicate():
+			Visits.bring_back(ben, b, copy().read)
+		var parcels: int = ann.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == Friends.PARCEL).size()
+		check(parcels + int(ben.state.bag.gifts.get("ginger", 0)) == 1, "one of them has it, once (%s): Ann %d, Ben %d" % [found, parcels, int(ben.state.bag.gifts.get("ginger", 0))])
+
+
+## How many times somebody has played isn't in the copy, only which of three ways their beaches look today.
+func test_how_often() -> void:
+	ann.state.visit.number = 4242
+	check(int(copy().state.visit.number) < 10 and int(copy().state.visit.number) % 3 == 4242 % 3, "how often somebody plays is their own business")

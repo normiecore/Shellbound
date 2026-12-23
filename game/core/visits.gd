@@ -16,9 +16,11 @@ extends RefCounted
 ##   let_go  codes of people who are friends no longer
 ##   prints  tracks left by visitors: {tile, from, crab, t, until_utc}
 ##   gone    records of mine in iCloud that are to be taken away
-##   back    presents of mine that were taken away from a door again: {note, home, to, slot, n, gift}. See `bring_back`.
+##   back    presents of mine that were taken away from a door again: {note, home, to, slot, n, gift, tile}, and once their
+##           home was looked at, `saved` for when it was kept and `asked_utc`. See `can_tell`.
 ##   paired  codes that have already brought half a shell and a scarf
 
+const LATEST := int(Friends.LATEST) + 1000000  ## Notes are numbered by the time or a little more. A larger number is nobody's.
 const LETTERS := "23456789BCDFGHJKLMNPQRSTVWXYZ"  ## No vowels, so no code is a word, and nothing that looks like something else.
 const LONG := 9  ## The last letter is worked out from the others, so a slip of the thumb is noticed.
 const PLACES := 12  ## By each door, and so the most friends.
@@ -26,7 +28,7 @@ const HOME_FOR := 20.0 * 3600.0  ## A friend who was at home this recently has a
 const PRINTS_LAST := 3.0 * 86400.0
 const MOST_PRINTS := 3
 const MOST_WATERED := 6
-const MOST := 1e12  ## Larger than any time. A number from another phone is never more.
+const TELLS_WITHIN := 7.0 * 86400.0  ## How long a present waits for a home that nobody opens to say whether it was found.
 const HALF := "half_shell"
 const BEACH := "friend:"  ## Whoever waits on a friend's beach is kept under this and the friend's number.
 const EMPTY := {"code": "", "pals": [], "door": {}, "let_go": [], "prints": [], "paired": [], "gone": [], "back": [], "next_uid": 1}
@@ -139,6 +141,13 @@ static func add_pal(sim: Sim, code: String, name: String, now: float) -> Diction
 	d.next_uid = int(d.next_uid) + 1
 	d.pals.append(pal)
 	d.let_go.erase(code)
+	# A present on its way back from there is by their door again, at the same place, so whichever way it went it counts once.
+	for b: Dictionary in d.back.filter(func(b: Dictionary) -> bool: return b.home == code and int(b.to) == _mark(d.code, code)):
+		pal.slot = int(b.slot)
+		pal.n = maxi(int(pal.n), int(b.n))
+		pal.tried = pal.n
+		pal.acts.append({"n": int(b.n), "do": "gift", "gift": b.gift, "tile": b.tile})
+		d.back.erase(b)
 	if code not in d.paired:
 		d.paired.append(code)
 		sim.state.bag.stored_items.append({"id": HALF, "from_place": sim.state.crab.place, "skin": null})
@@ -214,18 +223,43 @@ static func _take_back(sim: Sim, pal: Dictionary) -> void:
 		if int(pal.slot) < 0 or int(act.n) > int(pal.get("tried", pal.n)):
 			Friends.receive(sim, act.gift)
 		else:
-			d.back.append({"note": door_record(pal.code, int(pal.slot)), "home": pal.code, "to": _mark(d.code, pal.code), "slot": int(pal.slot), "n": int(act.n), "gift": act.gift})
+			d.back.append({"note": door_record(pal.code, int(pal.slot)), "home": pal.code, "to": _mark(d.code, pal.code), "slot": int(pal.slot), "n": int(act.n), "gift": act.gift, "tile": act.tile})
 	pal.acts = []
 	sim.dirty = true
 
 
-## The note is gone from their door. `read` is what their home says it has read, or nothing if there is no home.
-static func bring_back(sim: Sim, b: Dictionary, read: Dictionary) -> void:
+## The note is gone from their door. Whether their home can say yet if the present was found. When it says no, that may be
+## because it was found and there was no signal to say so, and then only a copy made later can be believed. `saved` is
+## when the copy was kept by iCloud's clock, and `now` is ours.
+static func can_tell(sim: Sim, b: Dictionary, read: Dictionary, saved: float, now: float) -> bool:
+	if _was_found(b, read):
+		return true
+	if not b.has("saved"):
+		b.saved = saved
+		b.asked_utc = now
+		sim.dirty = true
+	return float(b.saved) != saved or absf(now - float(b.asked_utc)) > TELLS_WITHIN
+
+
+static func _was_found(b: Dictionary, read: Dictionary) -> bool:
+	var place: Dictionary = read.get(str(int(b.slot)), {})
+	return place.get("to") == int(b.to) and int(place.n) >= int(b.n)
+
+
+## `read` is what their home says it has read, or nothing if there is no home. Returns whether the present is mine again.
+static func bring_back(sim: Sim, b: Dictionary, read: Dictionary) -> bool:
 	of(sim).back.erase(b)
 	sim.dirty = true
-	var place: Dictionary = read.get(str(int(b.slot)), {})
-	if place.get("to") != int(b.to) or int(place.n) < int(b.n):
-		Friends.receive(sim, b.gift)
+	if _was_found(b, read):
+		return false
+	Friends.receive(sim, b.gift)
+	return true
+
+
+## Whether something is on its way back from there that I left under another code. Until that is settled a new note could
+## take the very place that tells.
+static func is_settling(sim: Sim, home_code: String) -> bool:
+	return of(sim).back.any(func(b: Dictionary) -> bool: return b.home == home_code)
 
 
 static func name_of(pal: Dictionary) -> String:
@@ -315,133 +349,59 @@ static func read_copy(text: String, sim: Sim, who: String) -> Dictionary:
 		"tide": common_first(sim.crabs, json.data.tide if json.data.get("tide") is Array else [], hash(who))}
 
 
-## A whole number from somewhere else. `otherwise` is for whatever isn't one.
+## A whole number from somewhere else that may be as large as a time.
 static func _whole(n: Variant, otherwise := 0) -> int:
-	return int(clampf(n, -MOST, MOST)) if n is float or n is int else otherwise
-
-
-## A time from somewhere else, or null.
-static func _time(t: Variant) -> Variant:
-	return clampf(t, -MOST, MOST) if t is float or t is int else null
+	return int(Friends.number(n, otherwise))
 
 
 ## The id of a name on our own list, or "". Nothing else is ever kept or passed on.
 static func _known_name(id: Variant) -> String:
-	return "".join(PackedStringArray(Friends.tidy_names([id])))
-
-
-static func _part(of_what: Dictionary, key: String) -> Dictionary:
-	return of_what[key] if of_what.get(key) is Dictionary else {}
-
-
-static func _list(of_what: Dictionary, key: String) -> Array:
-	return of_what[key] if of_what.get(key) is Array else []
+	return Friends.known_name(id) if id is String else ""
 
 
 ## What a visitor sees of a home, and nothing else. It is put together piece by piece on top of an empty home, both when
 ## it is kept and when it is read. So nothing goes along by accident, and nothing comes that can't be drawn or walked
 ## round. {} if it makes no sense.
 static func as_seen(state: Dictionary, sim: Sim) -> Dictionary:
-	var home := _part(state, "home")
-	var crab := _part(state, "crab")
-	if home.is_empty() or not Island.ORDER.has(crab.get("place")) or "terrace_1" not in _list(home, "terraces") or not home.get("items") is Array or not home.get("plants") is Array:
+	var out := Friends.tidy_visit(state, sim.content)
+	if out.is_empty() or "terrace_1" not in Friends._list(state.home.get("terraces")):
 		return {}
-	var fresh := Sim.new(sim.content, 1)
-	fresh.start_new(0.0)
-	var out := fresh.state
-	out.last_seen_utc = float(_whole(state.get("last_seen_utc")))
-	out.visit = {"started_utc": float(_whole(_part(state, "visit").get("started_utc"))), "number": maxi(_whole(_part(state, "visit").get("number"), 1), 1), "creature_stepped": false}
-	out.bag.stored_items = []
-	out.home.terraces = Content.TERRACE_RECTS.keys().filter(func(id: String) -> bool: return id in home.terraces)
-	out.home.items = _things_seen(home.items, sim.content, out.home.terraces, _item_seen)
-	out.home.plants = _things_seen(home.plants, sim.content, out.home.terraces, _plant_seen)
-	out.crab.merge(_crab_seen(crab), true)
-	for id: String in sim.content.creatures:
-		var c := _part(_part(state, "creatures"), id)
-		if c.get("step") in sim.content.rules.creature_steps:
-			out.creatures[id] = {"step": c.step, "since_utc": float(_whole(c.get("since_utc"))), "home_uid": null}
+	var giant: Dictionary = out.crab
+	giant.leaves_utc = null
+	giant.walks = 0
+	out.visit.number = 3 + int(out.visit.number) % 3  # Every third visit the beaches are a little different. How many there were is nobody's business.
+	out.home.items = _where_there_is_room(out.home.items, sim.content, out.home.terraces)
+	out.home.plants = _where_there_is_room(out.home.plants, sim.content, out.home.terraces)
 	# How their beaches have turned out.
 	for id: String in sim.content.choices:
-		var made: Variant = _part(state, "choices").get(id)
+		var made: Variant = Friends._group(state.get("choices")).get(id)
 		if made in [sim.content.choices[id].a.id, sim.content.choices[id].b.id]:
 			out.choices[id] = made
-	out.secrets = sim.content.secrets.keys().filter(func(id: String) -> bool: return id in _list(state, "secrets"))
-	out.places = {"washing_cove": {"refills_utc": 0.0, "spots": [], "visits": clampi(_whole(_part(_part(state, "places"), "washing_cove").get("visits")), 0, 6)}}
-	out.wardrobe.items = _washing_seen(_list(_part(state, "wardrobe"), "items"))
+	out.secrets = sim.content.secrets.keys().filter(func(id: String) -> bool: return id in Friends._list(state.get("secrets")))
+	var cove := Friends._group(Friends._group(state.get("places")).get("washing_cove"))
+	out.places = {"washing_cove": {"refills_utc": 0.0, "spots": [], "visits": clampi(Friends.whole(cove.get("visits")), 0, 6)}}
 	return out
 
 
-## Where things can't be, or a second one on top of the first, they are left out. So there is an end to how many there are.
-static func _things_seen(from: Array, content: Content, terraces: Array, seen: Callable) -> Array:
-	var out := []
+## Where things can't be, or a second one on top of the first, they are left out. Who a parcel is from is between the two
+## of them.
+static func _where_there_is_room(things: Array, content: Content, terraces: Array) -> Array:
 	var had := {}
-	for thing: Variant in from:
-		if not thing is Dictionary or not thing.get("id") is String or not (thing.get("uid") is int or thing.get("uid") is float) or _list(thing, "tile").size() != 2:
-			continue
-		var tile := _tile(thing)
-		var uid := _whole(thing.uid)
+	return things.filter(func(thing: Dictionary) -> bool:
+		thing.erase("from")
+		var tile := Sim.tile_of(thing)
 		var spot := [tile, content.is_ground(thing.id)]
-		if had.has(uid) or had.has(spot) or not terraces.any(func(id: String) -> bool: return Content.TERRACE_RECTS[id].has_point(tile)):
-			continue
-		var more: Dictionary = seen.call(thing, content)
-		if more.is_empty():
-			continue
-		had[uid] = true
+		if thing.id == "unknown" or had.has(spot) or not terraces.any(func(id: String) -> bool: return Content.TERRACE_RECTS[id].has_point(tile)):
+			return false
 		had[spot] = true
-		more.merge({"id": thing.id, "uid": uid, "tile": [tile.x, tile.y]})
-		out.append(more)
-	return out
-
-
-static func _item_seen(item: Dictionary, content: Content) -> Dictionary:
-	if not content.objects.has(item.id):
-		return {}
-	var out := {"turn": posmod(_whole(item.get("turn")), 4)}
-	if item.get("on") is bool:
-		out.on = item.on
-	var held := _part(item, "holds")
-	if held.get("id") is String and (is_same(held.get("kind"), "keepsake") and _is_keepsake(held.id, content) or held.get("kind") in ["dish", "gift"] and Friends.can_be_given(content, held)):
-		out.holds = {"kind": held.kind, "id": held.id}
-	if item.get("shows") is Array:
-		out.shows = item.shows.filter(_is_keepsake.bind(content)).slice(0, Shelf.ROOM)
-	if item.get("by") is Array:
-		out.by = Friends.tidy_names(item.by)
-		out.built_utc = float(maxi(_whole(item.get("built_utc")), 0))
-	return out
-
-
-static func _is_keepsake(id: Variant, content: Content) -> bool:
-	return id is String and (content.secrets.has(id) or id in Berg.KEEPSAKES or id.begins_with("k_") and id.length() < 20)
-
-
-static func _plant_seen(plant: Dictionary, content: Content) -> Dictionary:
-	if not content.plants.has(plant.id):
-		return {}
-	return {"stage": clampi(_whole(plant.get("stage")), 0, int(content.rules.growth_stages)), "cared_this_stage": is_same(plant.get("cared_this_stage"), true),
-		"stage_ready_utc": _time(plant.get("stage_ready_utc")), "gift_ready_utc": _time(plant.get("gift_ready_utc"))}
-
-
-static func _crab_seen(crab: Dictionary) -> Dictionary:
-	var walks: bool = is_same(crab.get("state"), "walking") and Island.ORDER.has(crab.get("next_place")) and _time(crab.get("walk_started_utc")) != null
-	return {"place": crab.place, "state": "walking" if walks else "resting", "next_place": crab.next_place if walks else null,
-		"walk_started_utc": _time(crab.walk_started_utc) if walks else null}
-
-
-## Only what hangs on a line.
-static func _washing_seen(items: Array) -> Array:
-	var out := []
-	for w: Variant in items.slice(0, 200):
-		if w is Dictionary and is_same(w.get("at"), "line") and w.get("id") is String and Wardrobe.garments().has(w.id) and _whole(w.get("peg"), -1) in range(Wardrobe.PEGS):
-			out.append({"uid": out.size() + 1, "id": w.id, "dye": w.dye if w.get("dye") is String and Wardrobe.dyes().has(w.dye) else null, "at": "line",
-				"line_uid": _whole(w.get("line_uid"), -1), "peg": _whole(w.peg), "hung_utc": 0.0, "worn_utc": null})
-	return out
+		return true)
 
 
 # --- What a visitor leaves ----------------------------------------------------------------------------------------------
 
 
 static func _next_n(pal: Dictionary, now: float) -> int:
-	pal.n = maxi(int(pal.n) + 1, int(now))  # Later than anything from before, even on a new phone.
+	pal.n = maxi(int(pal.n) + 1, int(Friends.moment(now)))  # Later than anything from before, even on a new phone.
 	return pal.n
 
 
@@ -449,7 +409,7 @@ static func _next_n(pal: Dictionary, now: float) -> int:
 ## home was brought back it also knows better than I do which place is mine, and how far I had counted.
 static func take_read(sim: Sim, pal: Dictionary, copy: Dictionary) -> void:
 	var me := _mark(of(sim).code, pal.code)
-	var mine: Array = copy.read.keys().filter(func(slot: String) -> bool: return int(copy.read[slot].to) == me)  # Not those of whoever had my place before.
+	var mine: Array = copy.read.keys().filter(func(slot: String) -> bool: return int(copy.read[slot].to) == me and int(copy.read[slot].n) <= LATEST)  # Not those of whoever had my place before.
 	mine.sort_custom(func(a: String, b: String) -> bool: return int(copy.read[a].n) > int(copy.read[b].n))
 	for slot: String in mine:
 		var place: Dictionary = copy.read[slot]
@@ -485,7 +445,7 @@ static func claim(sim: Sim, pal: Dictionary, slot: int) -> void:
 ## will be found there, so it isn't said again at another place.
 static func move_place(sim: Sim, pal: Dictionary, standing: String) -> void:
 	var json := JSON.new()
-	var there := _list(json.data, "acts") if json.parse(standing) == OK and json.data is Dictionary else []
+	var there := Friends._list(json.data.get("acts")) if json.parse(standing) == OK and json.data is Dictionary else []
 	pal.acts = pal.acts.filter(func(a: Dictionary) -> bool:
 		return not there.any(func(b: Variant) -> bool: return b is Dictionary and _whole(b.get("n")) == int(a.n) and is_same(b.get("do"), a.do)))
 	pal.slot = -1
@@ -530,13 +490,18 @@ static func note(sim: Sim, pal: Dictionary, crab: Dictionary) -> String:
 	return JSON.stringify({"v": 1, "from": of(sim).code, "name": _known_name(sim.state.friends.name), "crab": crab.get("kind", ""), "acts": pal.acts})
 
 
+static func is_from(text: String, code: String) -> bool:
+	var json := JSON.new()
+	return json.parse(text) == OK and json.data is Dictionary and is_same(json.data.get("from"), code)
+
+
 ## Reads one of the notes at my door. Returns what came of it: {pal, new, gifts, watered, printed}, or {} for nothing new.
 static func read_note(sim: Sim, slot: int, text: String, now: float) -> Dictionary:
 	var json := JSON.new()
 	if json.parse(text) != OK or not json.data is Dictionary or _whole(json.data.get("v")) != 1:
 		return {}
 	var d := of(sim)
-	var code := str(json.data.get("from", ""))
+	var code: String = json.data.from if json.data.get("from") is String else ""
 	if d.code == "" or code == d.code or read_code(code) != code or code in d.let_go:
 		return {}
 	var pal := find_pal(sim, code)
@@ -556,15 +521,15 @@ static func read_note(sim: Sim, slot: int, text: String, now: float) -> Dictiona
 		sim.dirty = true
 	var crab: String = json.data.crab if sim.crabs.kinds.has(json.data.get("crab")) else ""
 	var out := {"pal": pal, "new": fresh, "gifts": 0, "watered": [], "printed": false}
-	var acts := _list(json.data, "acts").slice(0, 50)
-	acts = acts.filter(func(a: Variant) -> bool: return a is Dictionary and _whole(a.get("n"), -1) > int(place.n))
+	var acts := Friends._list(json.data.get("acts")).slice(0, 50)
+	acts = acts.filter(func(a: Variant) -> bool: return a is Dictionary and _whole(a.get("n"), -1) > int(place.n) and _whole(a.n) <= LATEST)
 	acts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _whole(a.n) < _whole(b.n))
 	for act: Dictionary in acts.slice(0, MOST_WATERED + 2):
 		match act.get("do"):
 			"gift":
-				# Without room it stays unread, and comes in when there is some.
-				if out.gifts == 0 and Friends.can_be_given(sim.content, act.get("gift")):
-					if Friends.leave_parcel(sim, act.gift, _tile(act), name, now).is_empty():
+				# Without room it stays unread, and comes in when there is some. So does something only a newer game knows.
+				if out.gifts == 0:
+					if not Friends.can_be_given(sim.content, act.get("gift")) or Friends.leave_parcel(sim, act.gift, _tile(act), name, now).is_empty():
 						break
 					out.gifts = 1
 			"water":
@@ -584,7 +549,7 @@ static func read_note(sim: Sim, slot: int, text: String, now: float) -> Dictiona
 
 
 static func _tile(act: Dictionary) -> Vector2i:
-	var t := _list(act, "tile")
+	var t := Friends._list(act.get("tile"))
 	return Vector2i(clampi(_whole(t[0], 2), -40, 40), clampi(_whole(t[1], 4), -40, 40)) if t.size() == 2 else Vector2i(2, 4)
 
 
