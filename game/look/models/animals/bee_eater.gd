@@ -3,10 +3,10 @@ extends RefCounted
 ## relation with a short red bill, comes with it.
 
 const KINDS := [
-	{"id": "male", "name": "Rainbow, male", "cap": "b8855a", "nape": "b07848", "mask": "25222c", "line": "6fb0c8", "throat": "e2c068", "gorget": "25222c", "breast": "8fae7a", "belly": "a3bfa0", "vent": "7fb0c4", "mantle": "6f9464", "rump": "5f9fc0", "wing": "75986a", "flight": "b88458", "tip": "33303a", "under": "cf9468", "tail": "2f3547", "eye": "a8463a", "wires": 1.0},
-	{"id": "female", "name": "Rainbow, female", "cap": "a88c62", "nape": "a07c50", "mask": "2a2830", "line": "7fb4c4", "throat": "dcc27c", "gorget": "2a2830", "breast": "94aa7e", "belly": "abbd9f", "vent": "8cb2c0", "mantle": "728f68", "rump": "68a0b8", "wing": "78936c", "flight": "ac8460", "tip": "38353c", "under": "c99a74", "tail": "333849", "eye": "a04c3e", "wires": 0.52},
+	{"id": "male", "name": "Rainbow, male", "cap": "b08a68", "nape": "a87e5c", "mask": "25222c", "line": "84b0be", "throat": "dcc482", "gorget": "25222c", "breast": "8fae7a", "belly": "a3bfa0", "vent": "92b2be", "mantle": "76906c", "rump": "74a2b6", "wing": "7b9572", "flight": "ac8a6c", "tip": "33303a", "under": "cf9468", "tail": "2f3547", "eye": "8e5046", "wires": 1.0},
+	{"id": "female", "name": "Rainbow, female", "cap": "9c8c6a", "nape": "988060", "mask": "2a2830", "line": "7fb4c4", "throat": "dcc27c", "gorget": "2a2830", "breast": "94aa7e", "belly": "abbd9f", "vent": "8cb2c0", "mantle": "728f68", "rump": "68a0b8", "wing": "78936c", "flight": "ac8460", "tip": "38353c", "under": "c99a74", "tail": "333849", "eye": "8a5448", "wires": 0.52},
 	{"id": "young", "name": "Rainbow, young", "cap": "8c9c74", "nape": "8a9a70", "mask": "3a383c", "line": "a4bcb4", "throat": "e2d6ae", "breast": "b2bc98", "belly": "c6ccb0", "vent": "aac4c4", "mantle": "87997a", "rump": "8aaeb4", "wing": "8b9b7c", "flight": "a88f70", "tip": "4a474a", "under": "c8a88a", "tail": "4a4f58", "eye": "5c4038", "wires": 0.0},
-	{"id": "dollarbird", "name": "Dollarbird", "cap": "5a4c48", "nape": "5a5450", "throat": "5a62a0", "breast": "6b7672", "belly": "87a8a0", "vent": "a2bcb2", "mantle": "527470", "rump": "4f7f80", "wing": "4c7c7c", "flight": "3a4a80", "tip": "2b2c44", "under": "4c6a80", "coin": "d2e8ea", "tail": "33416e", "eye": "4a3430", "bill": "bc5040", "feet": "b46050"},
+	{"id": "dollarbird", "name": "Dollarbird", "cap": "5a4c48", "nape": "5a5450", "throat": "666a98", "breast": "6b7672", "belly": "87a8a0", "vent": "a2bcb2", "mantle": "5b7571", "rump": "4f7f80", "wing": "587c7a", "flight": "454f78", "tip": "2b2c44", "under": "4c6a80", "coin": "d2e8ea", "tail": "3f4a6c", "eye": "4a3430", "bill": "b05e50", "feet": "a8685c"},
 ]
 const ABOUT := {"size": 0.27, "speed": 2.4, "gait": "skip", "stride": 0.10, "leap": 0.020, "perch": true, "hidden": ["bee"], "reach": 0.35,
 		"flap": {"rate": 5.5, "high": 0.8, "low": 0.45, "glide": 0.55, "rhythm": 0.45}}
@@ -30,17 +30,17 @@ static func build(a: Animal, kind: int) -> void:
 static func _rainbow(a: Animal, k: Dictionary, c: Dictionary) -> void:
 	var m := a.kit
 	# Slim, sitting up, chest tapering to the tail.
-	a.joint("body", Vector3(0, 0.040, -0.010))
-	a.loft([Vector3(0, 0.035, -0.050), Vector3(0, 0.055, -0.020), Vector3(0, 0.084, 0.005), Vector3(0, 0.113, 0.014)],
+	a.joint("body", Vector3(0, 0.0320, -0.010))
+	a.loft([Vector3(0, 0.0270, -0.050), Vector3(0, 0.0470, -0.020), Vector3(0, 0.0760, 0.005), Vector3(0, 0.1050, 0.014)],
 			[Vector2(0.0140, 0.0120), Vector2(0.0265, 0.0245), Vector2(0.0290, 0.0275), Vector2(0.0225, 0.0215)],
 			func(u: float, v: float, _p: Vector3) -> Color:
 				var low: Color = c.vent.lerp(c.belly, smoothstep(0.18, 0.34, v)).lerp(c.breast, smoothstep(0.40, 0.62, v))
 				var top: Color = c.rump.lerp(c.mantle, smoothstep(0.34, 0.48, v)).lerp(c.nape, smoothstep(0.80, 0.95, v))
-				return low.lerp(top, smoothstep(0.0, 0.36, Figure.up_of(u))), 14, 9)
-	a.joint("head", Vector3(0, 0.110, 0.013), "body")
-	a.share("body", "head", func(p: Vector3) -> float: return smoothstep(0.104, 0.118, p.y))
+				return low.lerp(top, smoothstep(0.0, 0.36, Figure.up_of(u))), 12, 8)
+	a.joint("head", Vector3(0, 0.1020, 0.013), "body")
+	a.share("body", "head", func(p: Vector3) -> float: return smoothstep(0.096, 0.110, p.y))
 	m.glow = Figure.FACE
-	a.loft([Vector3(0, 0.106, 0.010), Vector3(0, 0.122, 0.014), Vector3(0, 0.134, 0.028), Vector3(0, 0.133, 0.054)],
+	a.loft([Vector3(0, 0.0980, 0.010), Vector3(0, 0.1140, 0.014), Vector3(0, 0.1260, 0.028), Vector3(0, 0.1250, 0.054)],
 			[Vector2(0.0225, 0.0212), Vector3(0.0240, 0.0222, 0.0212), Vector3(0.0230, 0.0195, 0.0190), Vector3(0.0112, 0.0092, 0.0092)],
 			func(_u: float, v: float, p: Vector3) -> Color:
 				var h: Color = c.throat
@@ -48,93 +48,93 @@ static func _rainbow(a: Animal, k: Dictionary, c: Dictionary) -> void:
 					h = c.breast.lerp(c.throat, smoothstep(0.24, 0.30, v))
 				else:
 					h = c.breast.lerp(c.throat, smoothstep(0.15, 0.40, v))
-				return h.lerp(c.nape, smoothstep(0.012, 0.000, p.z)).lerp(c.cap, smoothstep(0.137, 0.141, p.y)), 16, 11)
+				return h.lerp(c.nape, smoothstep(0.012, 0.000, p.z)).lerp(c.cap, smoothstep(0.129, 0.133, p.y)), 16, 9)
 	a.on("head")
 	# The black stripe through the eye, with a thin blue line under it, laid on so that both stay clean.
 	for s: float in [-1.0, 1.0]:
-		a.loft([Vector3(s * 0.0085, 0.1335, 0.0610), Vector3(s * 0.0165, 0.1350, 0.0460), Vector3(s * 0.0212, 0.1325, 0.0290), Vector3(s * 0.0200, 0.1270, 0.0120)],
-				[Vector2(0.0022, 0.0022), Vector2(0.0030, 0.0052), Vector2(0.0032, 0.0058), Vector2(0.0024, 0.0030)], c.mask, 7, 6)
-		a.loft([Vector3(s * 0.0090, 0.1300, 0.0585), Vector3(s * 0.0165, 0.1288, 0.0450), Vector3(s * 0.0216, 0.1255, 0.0290), Vector3(s * 0.0206, 0.1215, 0.0140)],
-				[Vector2(0.0016, 0.0013), Vector2(0.0022, 0.0019), Vector2(0.0022, 0.0019), Vector2(0.0014, 0.0011)], c.line, 5, 5)
+		a.loft([Vector3(s * 0.0085, 0.1255, 0.0610), Vector3(s * 0.0165, 0.1270, 0.0460), Vector3(s * 0.0212, 0.1245, 0.0290), Vector3(s * 0.0200, 0.1190, 0.0120)],
+				[Vector2(0.0022, 0.0022), Vector2(0.0030, 0.0052), Vector2(0.0032, 0.0058), Vector2(0.0024, 0.0030)], c.mask, 6, 5)
+		a.loft([Vector3(s * 0.0090, 0.1220, 0.0585), Vector3(s * 0.0165, 0.1208, 0.0450), Vector3(s * 0.0216, 0.1175, 0.0290), Vector3(s * 0.0206, 0.1135, 0.0140)],
+				[Vector2(0.0016, 0.0013), Vector2(0.0022, 0.0019), Vector2(0.0022, 0.0019), Vector2(0.0014, 0.0011)], c.line, 4, 5)
 	if c.has("gorget"):  # The black patch at the bottom of the throat.
-		a.loft([Vector3(-0.0125, 0.1160, 0.0290), Vector3(0, 0.1130, 0.0335), Vector3(0.0125, 0.1160, 0.0290)], [Vector2(0.0024, 0.0024), Vector2(0.0034, 0.0062), Vector2(0.0024, 0.0024)], c.gorget, 7, 6, Vector3.BACK)
+		a.loft([Vector3(-0.0125, 0.1080, 0.0290), Vector3(0, 0.1050, 0.0335), Vector3(0.0125, 0.1080, 0.0290)], [Vector2(0.0024, 0.0024), Vector2(0.0034, 0.0062), Vector2(0.0024, 0.0024)], c.gorget, 6, 4, Vector3.BACK)
 	# A long thin bill, curved down.
 	var bill := Color("2b272d")
-	a.loft([Vector3(0, 0.1345, 0.059), Vector3(0, 0.1335, 0.080), Vector3(0, 0.1285, 0.1005), Vector3(0, 0.1205, 0.1160)], [Vector2(0.0056, 0.0044), Vector2(0.0042, 0.0032), Vector2(0.0028, 0.0021), Vector2(0.0008, 0.0008)], bill, 7, 6)
-	a.joint("jaw", Vector3(0, 0.1300, 0.056), "head")
-	a.loft([Vector3(0, 0.1305, 0.059), Vector3(0, 0.1295, 0.079), Vector3(0, 0.1248, 0.0985), Vector3(0, 0.1190, 0.1115)], [Vector2(0.0050, 0.0028), Vector2(0.0038, 0.0022), Vector2(0.0024, 0.0016), Vector2(0.0008, 0.0007)], bill.lightened(0.06), 6, 5)
+	a.loft([Vector3(0, 0.1265, 0.059), Vector3(0, 0.1255, 0.079), Vector3(0, 0.1215, 0.0970), Vector3(0, 0.1150, 0.1100)], [Vector2(0.0056, 0.0044), Vector2(0.0042, 0.0032), Vector2(0.0028, 0.0021), Vector2(0.0008, 0.0008)], bill, 6, 5)
+	a.joint("jaw", Vector3(0, 0.1220, 0.056), "head")
+	a.loft([Vector3(0, 0.1225, 0.059), Vector3(0, 0.1215, 0.078), Vector3(0, 0.1188, 0.0955), Vector3(0, 0.1140, 0.1060)], [Vector2(0.0050, 0.0028), Vector2(0.0038, 0.0022), Vector2(0.0024, 0.0016), Vector2(0.0008, 0.0007)], bill.lightened(0.06), 5, 4)
 	m.glow = SMOOTH
-	_eyes(a, Vector3(0.0180, 0.1360, 0.0415), 0.0064, c.eye)
-	_prey(a, Vector3(0, 0.1250, 0.1070), Color("d9a94e"), Color("3a302c"), 1.0)
+	_eyes(a, Vector3(0.0166, 0.1280, 0.0410), 0.0064, c.eye)
+	_prey(a, Vector3(0, 0.1185, 0.1010), Color("d9a94e"), Color("3a302c"), 1.0)
 	for s: float in [-1.0, 1.0]:
-		Plumage.folded(a, s, [Vector3(0.0225, 0.1060, 0.010), Vector3(0.0285, 0.0830, -0.010), Vector3(0.0215, 0.0520, -0.042), Vector3(0.0085, 0.0300, -0.078)],
+		Plumage.folded(a, s, [Vector3(0.0225, 0.0980, 0.010), Vector3(0.0285, 0.0750, -0.010), Vector3(0.0215, 0.0440, -0.042), Vector3(0.0085, 0.0240, -0.078)],
 				[Vector2(0.0050, 0.0085), Vector2(0.0062, 0.0195), Vector2(0.0055, 0.0125), Vector2(0.0018, 0.0026)],
 				func(u: float, v: float, _p: Vector3) -> Color:
-					return c.wing.lerp(c.flight, 0.85 * smoothstep(0.30, 0.10, u) * smoothstep(0.20, 0.40, v) + 0.45 * smoothstep(0.55, 0.75, v)).lerp(c.tip, smoothstep(0.80, 0.94, v)), 8, 7)
+					return c.wing.lerp(c.flight, 0.85 * smoothstep(0.30, 0.10, u) * smoothstep(0.20, 0.40, v) + 0.45 * smoothstep(0.55, 0.75, v)).lerp(c.tip, smoothstep(0.80, 0.94, v)), 7, 6)
 		# Triangles, green above and copper beneath, with a dark hind edge.
 		for under: bool in [false, true]:
-			_triangle(a, s, Vector3(0.018, 0.098 - (0.0022 if under else 0.0), 0.004), 0.135, 0.066, func(along: float, across: float, _p: Vector3) -> Color:
+			_triangle(a, s, Vector3(0.018, 0.090 - (0.0022 if under else 0.0), 0.004), 0.135, 0.066, func(along: float, across: float, _p: Vector3) -> Color:
 				var w: Color = c.under if under else c.wing.lerp(c.flight, smoothstep(0.35, 0.6, across) * smoothstep(0.10, 0.35, along))
-				return w.lerp(c.tip, 0.9 * smoothstep(0.84, 0.95, across)), 9 if not under else 7)
-		Plumage.leg(a, s, Vector3(0.0110, 0.030, -0.010), Vector3(0.0125, 0, -0.002), 0.0024, 0.0130, Color("4a4044"), 0.0085, c.vent)
+				return w.lerp(c.tip, 0.9 * smoothstep(0.84, 0.95, across)), 9 if not under else 5, 4 if not under else 3)
+		Plumage.leg(a, s, Vector3(0.0110, 0.0230, -0.010), Vector3(0.0125, 0, -0.002), 0.0024, 0.0130, Color("4a4044"), 0.0078, c.breast.lerp(c.belly, 0.5))
 	# The tail, and the two long middle feathers that end in little paddles.
 	m.glow = SMOOTH
-	Plumage.tail(a, Vector3(0, 0.038, -0.050), Vector3(0, 0.012, -0.118), 0.015, 0.024, func(x: float, y: float, _p: Vector3) -> Color:
+	Plumage.tail(a, Vector3(0, 0.0300, -0.050), Vector3(0, 0.0075, -0.118), 0.015, 0.024, func(x: float, y: float, _p: Vector3) -> Color:
 		return c.rump.lerp(c.tail, smoothstep(0.10, 0.40, y)).darkened(0.10 * smoothstep(0.3, 0.9, sin(x * 19.0))), 0.1, 6, 4)
 	if k.wires > 0.0:
 		var long: float = k.wires
 		var thick := 1.0 if long > 0.9 else 1.75
 		for s: float in [-1.0, 1.0]:
-			a.loft([Vector3(s * 0.0028, 0.021, -0.098), Vector3(s * 0.0034, 0.010, -0.122 - 0.012 * long), Vector3(s * 0.0044, 0.0065, -0.126 - 0.032 * long), Vector3(s * 0.0060, 0.0055, -0.128 - 0.056 * long)],
-					[Vector2(0.0020 * thick, 0.0014), Vector2(0.0012 * thick, 0.0011), Vector2(0.0012 * thick, 0.0010), Vector2(0.0025 * thick, 0.0009)], c.tail, 6, 6)
+			a.loft([Vector3(s * 0.0028, 0.0140, -0.098), Vector3(s * 0.0034, 0.0075, -0.122 - 0.012 * long), Vector3(s * 0.0044, 0.0055, -0.126 - 0.032 * long), Vector3(s * 0.0060, 0.0048, -0.128 - 0.056 * long)],
+					[Vector2(0.0020 * thick, 0.0014), Vector2(0.0012 * thick, 0.0011), Vector2(0.0012 * thick, 0.0010), Vector2(0.0025 * thick, 0.0009)], c.tail, 5, 4)
 
 
 static func _dollar(a: Animal, c: Dictionary) -> void:
 	var m := a.kit
 	# Thick-set and flat-headed, with hardly a neck.
-	a.joint("body", Vector3(0, 0.044, -0.012))
-	a.loft([Vector3(0, 0.044, -0.056), Vector3(0, 0.066, -0.022), Vector3(0, 0.100, 0.006), Vector3(0, 0.132, 0.014)],
+	a.joint("body", Vector3(0, 0.0360, -0.012))
+	a.loft([Vector3(0, 0.0360, -0.056), Vector3(0, 0.0580, -0.022), Vector3(0, 0.0920, 0.006), Vector3(0, 0.1240, 0.014)],
 			[Vector2(0.0190, 0.0170), Vector2(0.0385, 0.0355), Vector2(0.0415, 0.0395), Vector2(0.0330, 0.0315)],
 			func(u: float, v: float, _p: Vector3) -> Color:
 				var low: Color = c.vent.lerp(c.belly, smoothstep(0.15, 0.35, v)).lerp(c.breast, smoothstep(0.50, 0.72, v))
 				var top: Color = c.rump.lerp(c.mantle, smoothstep(0.35, 0.50, v)).lerp(c.nape, smoothstep(0.78, 0.95, v))
-				return low.lerp(top, smoothstep(0.0, 0.36, Figure.up_of(u))), 14, 9)
-	a.joint("head", Vector3(0, 0.130, 0.012), "body")
-	a.share("body", "head", func(p: Vector3) -> float: return smoothstep(0.122, 0.138, p.y))
+				return low.lerp(top, smoothstep(0.0, 0.36, Figure.up_of(u))), 12, 8)
+	a.joint("head", Vector3(0, 0.1220, 0.012), "body")
+	a.share("body", "head", func(p: Vector3) -> float: return smoothstep(0.114, 0.130, p.y))
 	m.glow = Figure.FACE
-	a.loft([Vector3(0, 0.124, 0.010), Vector3(0, 0.144, 0.014), Vector3(0, 0.157, 0.030), Vector3(0, 0.155, 0.056)],
+	a.loft([Vector3(0, 0.1160, 0.010), Vector3(0, 0.1360, 0.014), Vector3(0, 0.1490, 0.030), Vector3(0, 0.1470, 0.056)],
 			[Vector2(0.0325, 0.0305), Vector3(0.0345, 0.0300, 0.0305), Vector3(0.0335, 0.0245, 0.0285), Vector3(0.0215, 0.0140, 0.0165)],
 			func(u: float, v: float, p: Vector3) -> Color:
 				var h: Color = c.nape.lerp(c.cap, smoothstep(0.15, 0.40, v))
-				return h.lerp(c.throat, 0.92 * smoothstep(-0.45, -0.80, Figure.up_of(u)) * smoothstep(0.10, 0.26, v) * smoothstep(0.062, 0.052, p.z)), 16, 10)
+				return h.lerp(c.throat, 0.92 * smoothstep(-0.45, -0.80, Figure.up_of(u)) * smoothstep(0.10, 0.26, v) * smoothstep(0.062, 0.052, p.z)), 16, 9)
 	a.on("head")
 	# The bill is short, very broad and red, hooked at a black tip. It opens like a purse.
 	var red := func(_u: float, v: float, _p: Vector3) -> Color: return c.bill.lerp(Color("2b262c"), smoothstep(0.80, 0.92, v))
-	a.loft([Vector3(0, 0.1565, 0.060), Vector3(0, 0.1550, 0.078), Vector3(0, 0.1490, 0.0945)], [Vector3(0.0185, 0.0088, 0.0024), Vector3(0.0130, 0.0070, 0.0020), Vector3(0.0022, 0.0024, 0.0030)], red, 9, 6)
-	a.joint("jaw", Vector3(0, 0.1500, 0.056), "head")
-	a.loft([Vector3(0, 0.1515, 0.060), Vector3(0, 0.1500, 0.076), Vector3(0, 0.1475, 0.0890)], [Vector3(0.0172, 0.0020, 0.0070), Vector3(0.0118, 0.0018, 0.0052), Vector3(0.0020, 0.0010, 0.0014)], c.bill.darkened(0.06), 8, 4)
+	a.loft([Vector3(0, 0.1485, 0.060), Vector3(0, 0.1470, 0.078), Vector3(0, 0.1410, 0.0945)], [Vector3(0.0185, 0.0088, 0.0024), Vector3(0.0130, 0.0070, 0.0020), Vector3(0.0022, 0.0024, 0.0030)], red, 8, 5)
+	a.joint("jaw", Vector3(0, 0.1420, 0.056), "head")
+	a.loft([Vector3(0, 0.1435, 0.060), Vector3(0, 0.1420, 0.076), Vector3(0, 0.1395, 0.0890)], [Vector3(0.0172, 0.0020, 0.0070), Vector3(0.0118, 0.0018, 0.0052), Vector3(0.0020, 0.0010, 0.0014)], c.bill.darkened(0.06), 8, 4)
 	a.on("head")
 	for s: float in [-1.0, 1.0]:  # A red rim round the eye.
-		m.ball(Vector3(s * 0.0274, 0.1615, 0.0420), Vector3(0.0046, 0.0100, 0.0100), c.bill, 9, 4)
+		m.ball(Vector3(s * 0.0246, 0.1535, 0.0415), Vector3(0.0054, 0.0092, 0.0092), c.bill, 9, 4)
 	m.glow = SMOOTH
-	_eyes(a, Vector3(0.0276, 0.1615, 0.0424), 0.0082, c.eye)
-	_prey(a, Vector3(0, 0.1500, 0.0900), Color("6a7040"), Color("4a4a34"), 1.35)
+	_eyes(a, Vector3(0.0248, 0.1535, 0.0424), 0.0078, c.eye)
+	_prey(a, Vector3(0, 0.1420, 0.0900), Color("6a7040"), Color("4a4a34"), 1.35)
 	for s: float in [-1.0, 1.0]:
 		# Long wings, reaching the end of the tail, with a glimpse of the coin.
-		Plumage.folded(a, s, [Vector3(0.0345, 0.1240, 0.010), Vector3(0.0415, 0.0950, -0.012), Vector3(0.0315, 0.0560, -0.052), Vector3(0.0110, 0.0230, -0.104)],
+		Plumage.folded(a, s, [Vector3(0.0345, 0.1160, 0.010), Vector3(0.0415, 0.0870, -0.012), Vector3(0.0315, 0.0480, -0.052), Vector3(0.0110, 0.0165, -0.104)],
 				[Vector2(0.0070, 0.0120), Vector2(0.0082, 0.0270), Vector2(0.0072, 0.0180), Vector2(0.0024, 0.0036)],
 				func(u: float, v: float, _p: Vector3) -> Color:
 					var w: Color = c.wing.lerp(c.flight, smoothstep(0.42, 0.60, v)).lerp(c.tip, smoothstep(0.76, 0.92, v))
-					return w.lerp(c.coin, 0.75 * smoothstep(0.10, 0.03, absf(v - 0.66)) * smoothstep(0.36, 0.18, u)), 8, 9)
+					return w.lerp(c.coin, 0.75 * smoothstep(0.10, 0.03, absf(v - 0.66)) * smoothstep(0.36, 0.18, u)), 7, 8)
 		for under: bool in [false, true]:
-			_triangle(a, s, Vector3(0.028, 0.114 - (0.0024 if under else 0.0), 0.004), 0.185, 0.090, func(along: float, across: float, _p: Vector3) -> Color:
+			_triangle(a, s, Vector3(0.028, 0.106 - (0.0024 if under else 0.0), 0.004), 0.185, 0.090, func(along: float, across: float, _p: Vector3) -> Color:
 				var w: Color = c.under.lerp(c.flight, smoothstep(0.35, 0.6, along)) if under else c.wing.lerp(c.flight, maxf(smoothstep(0.38, 0.52, along), smoothstep(0.55, 0.75, across)))
 				w = w.lerp(c.tip, smoothstep(0.86, 1.0, along))
 				# The coin.
-				return w.lerp(c.coin, smoothstep(1.0, 0.72, Vector2((along - 0.68) / 0.13, (across - 0.55) / 0.42).length())), 14 if not under else 10, 6 if not under else 4, 0.55)
-		Plumage.leg(a, s, Vector3(0.0155, 0.034, -0.010), Vector3(0.0175, 0, -0.002), 0.0034, 0.0180, c.feet, 0.0120, c.vent)
+				return w.lerp(c.coin, smoothstep(1.0, 0.72, Vector2((along - 0.68) / 0.13, (across - 0.55) / 0.42).length())), 11 if not under else 8, 5 if not under else 4, 0.55)
+		Plumage.leg(a, s, Vector3(0.0155, 0.0260, -0.010), Vector3(0.0175, 0, -0.002), 0.0034, 0.0180, c.feet, 0.0110, c.belly.lerp(c.breast, 0.5))
 	m.glow = SMOOTH
-	Plumage.tail(a, Vector3(0, 0.046, -0.056), Vector3(0, 0.014, -0.124), 0.024, 0.038, func(x: float, y: float, _p: Vector3) -> Color:
+	Plumage.tail(a, Vector3(0, 0.0380, -0.056), Vector3(0, 0.0085, -0.124), 0.024, 0.038, func(x: float, y: float, _p: Vector3) -> Color:
 		return c.rump.lerp(c.tail, smoothstep(0.15, 0.50, y)).darkened(0.10 * smoothstep(0.3, 0.9, sin(x * 19.0))), 0.0, 6, 4)
 
 
@@ -213,6 +213,10 @@ static func act(a: Animal, what: String, t: float) -> void:
 			a.swell("body", Vector3(1.0 + 0.05 * you, 1.0, 1.0 + 0.05 * you))
 		"fly":  # A few quick beats and then a long glide, leaning as it turns.
 			a.usual(what, t)
+			for leg: String in ["leg_l", "leg_r"]:  # Feet drawn up into the feathers.
+				a.swell(leg, Vector3.ONE * 0.6)
+				a.slide(leg, Vector3(0, 0.018, -0.006))
+				a.tilt(leg, Vector3(0.35, 0, 0))
 			a.tilt("body", Vector3(0.78, 0, 0.16 * sin(a.clock * 0.9)))
 			a.tilt("head", Vector3(-0.62, 0, 0))
 			a.tilt("tail", Vector3(-0.22, 0, 0))

@@ -4,15 +4,15 @@ extends RefCounted
 ## same ponds is smaller and shorter in the leg, with a yellow tip to its bill.
 
 const KINDS := [
-	{"id": "eastern", "name": "Eastern", "front": "44469a", "face": "2b2a48", "crown": "24202a", "back": "26242b", "wing": "26242b", "blue": "44469a", "belly": "25232c", "bill": "c0392f", "tip": "c4574a", "shield": "c0392f", "legs": "c0634f", "joint": "6a5a58", "eye": "b03a2c"},
-	{"id": "western", "name": "South-western", "front": "4c84b8", "face": "4a80b4", "crown": "2c2526", "back": "44372f", "wing": "3f342e", "blue": "4c84b8", "belly": "4a3f82", "bill": "c0392f", "tip": "c4574a", "shield": "c0392f", "legs": "b56a5c", "joint": "66695e", "eye": "b03a2c"},
-	{"id": "young", "name": "Young", "front": "4d587c", "face": "3b3638", "crown": "38322f", "back": "3d352f", "wing": "393230", "blue": "4d587c", "belly": "bdb8b0", "bill": "5d5250", "tip": "4a4342", "shield": "6b5450", "legs": "b48d7e", "joint": "8a736a", "eye": "4a3226"},
-	{"id": "moorhen", "name": "Dusky moorhen", "front": "4a4d53", "face": "2d2f34", "crown": "2b2c31", "back": "574e40", "wing": "473f35", "blue": "4b443a", "belly": "54575d", "bill": "c23f30", "tip": "e3c552", "shield": "cc5538", "legs": "c97048", "joint": "75775f", "eye": "7a4030"},
-	{"id": "flecked", "name": "White-flecked", "front": "44469a", "face": "2b2a48", "crown": "24202a", "back": "26242b", "wing": "26242b", "blue": "44469a", "belly": "25232c", "bill": "c0392f", "tip": "c4574a", "shield": "c0392f", "legs": "c0634f", "joint": "6a5a58", "eye": "b03a2c"},
+	{"id": "eastern", "name": "Eastern", "front": "43457a", "face": "2c2b3e", "crown": "24202a", "back": "26242b", "wing": "26242b", "blue": "43457a", "belly": "25232c", "bill": "aa4a3f", "tip": "b36455", "shield": "aa4a3f", "legs": "ab6957", "joint": "6a5a58", "eye": "93382a"},
+	{"id": "western", "name": "South-western", "front": "57809c", "face": "57809c", "crown": "2c2526", "back": "44372f", "wing": "3f342e", "blue": "57809c", "belly": "4d4869", "bill": "aa4a3f", "tip": "b36455", "shield": "aa4a3f", "legs": "a46e63", "joint": "66695e", "eye": "93382a"},
+	{"id": "young", "name": "Young", "front": "545c74", "face": "3b3638", "crown": "38322f", "back": "3d352f", "wing": "393230", "blue": "545c74", "belly": "bdb8b0", "bill": "5d5250", "tip": "4a4342", "shield": "6b5450", "legs": "b48d7e", "joint": "8a736a", "eye": "4a3226"},
+	{"id": "moorhen", "name": "Dusky moorhen", "front": "4a4d53", "face": "2d2f34", "crown": "2b2c31", "back": "574e40", "wing": "473f35", "blue": "4b443a", "belly": "54575d", "bill": "ad4e40", "tip": "d3ba5e", "shield": "b5603f", "legs": "b27453", "joint": "75775f", "eye": "7a4030"},
+	{"id": "flecked", "name": "White-flecked", "front": "43457a", "face": "2c2b3e", "crown": "24202a", "back": "26242b", "wing": "26242b", "blue": "43457a", "belly": "25232c", "bill": "aa4a3f", "tip": "b36455", "shield": "aa4a3f", "legs": "ab6957", "joint": "6a5a58", "eye": "93382a"},
 ]
 const ABOUT := {"size": 0.46, "speed": 0.42, "gait": "strut", "stride": 0.25, "bob": 0.030, "flap": {"rate": 5.0, "high": 0.55, "low": 0.42, "glide": 0.10}, "perch": true, "hidden": ["reed"], "reach": 0.5}
-const LIFT := -0.98  ## How far the thigh comes up to bring a foot to the bill, and the shin after it.
-const FOLD := -1.22
+const LIFT := -1.22  ## How far the thigh comes up to bring a foot to the bill, and the shin after it.
+const FOLD := -0.98
 
 
 static func build(a: Animal, kind: int) -> void:
@@ -41,8 +41,7 @@ static func build(a: Animal, kind: int) -> void:
 	var fleck := func(p: Vector3) -> float:  # Whole white feathers here and there, as some old birds have.
 		if not flecked:
 			return 0.0
-		var q := (p * 46.0).round()
-		return smoothstep(0.52, 0.62, fposmod(sin(q.dot(Vector3(12.99, 78.23, 37.72))) * 43758.5, 1.0))
+		return smoothstep(0.55, 1.05, sin(p.x * 95.0 + sin(p.y * 60.0) * 2.0) + sin(p.y * 88.0 + p.z * 50.0) + sin(p.z * 104.0 - p.x * 42.0))
 	# Body and neck in one: a deep oval, deeper than it is wide, with a nearly flat back.
 	var neck := [Vector3(0, y + 0.312, 0.082), Vector3(0, y + 0.360, 0.091), Vector3(0, y + 0.405, 0.092)]
 	a.joint("body", Vector3(0, y + 0.215, -0.015))
@@ -62,31 +61,31 @@ static func build(a: Animal, kind: int) -> void:
 					c = c.lerp(Color("d8d2c6"), 0.45 * smoothstep(0.3, 0.9, sin(p.y * 330.0 + sin(u * TAU * 6.0) * 1.6)) * smoothstep(0.1, -0.3, up) * smoothstep(0.34, 0.28, h))
 				c = c.lerp(crown, smoothstep(0.35, 0.8, up) * smoothstep(0.330, 0.372, h))
 				c = c.lerp(face, smoothstep(0.375, 0.405, h) * (1.0 - smoothstep(0.35, 0.8, up)))
-				return c.lerp(white, maxf(0.9 * fleck.call(p), 0.0 if moor else smoothstep(0.05, -0.25, up) * smoothstep(-0.085, -0.100, p.z))), 14, 20)
+				return c.lerp(white, maxf(0.9 * fleck.call(p), 0.0 if moor else smoothstep(0.05, -0.25, up) * smoothstep(-0.085, -0.100, p.z))), 12, 16)
 	# Head: small, with the bill and the shield on its brow one red slab.
 	a.joint("head", Vector3(0, y + 0.408, 0.092), "neck_2")
 	m.glow = Figure.FACE
 	a.loft([Vector3(0, y + 0.415, 0.071), Vector3(0, y + 0.423, 0.098), Vector3(0, y + 0.416, 0.130)], [Vector2(0.0235, 0.0235), Vector3(0.0285, 0.0270, 0.0265), Vector3(0.0165, 0.0170, 0.0165)],
-			func(u: float, _v: float, p: Vector3) -> Color: return face.lerp(crown, smoothstep(0.0, 0.5, Figure.up_of(u))).lerp(white, 0.9 * fleck.call(p * 1.5)), 12, 7)
+			func(u: float, _v: float, p: Vector3) -> Color: return face.lerp(crown, smoothstep(0.0, 0.5, Figure.up_of(u))).lerp(white, 0.9 * fleck.call(p * 1.5)), 12, 5)
 	var big := 0.80 if moor or young else 1.0
 	a.loft([Vector3(0, y + 0.421, 0.116), Vector3(0, y + 0.417, 0.145), Vector3(0, y + 0.408, 0.165), Vector3(0, y + 0.398, 0.179)],
 			[Vector3(0.0155, 0.0190 * big, 0.0080), Vector3(0.0110, 0.0130 * big, 0.0060), Vector3(0.0070, 0.0085 * big, 0.0040), Vector3(0.0020, 0.0028, 0.0020)],
-			func(_u: float, _v: float, p: Vector3) -> Color: return bill.lerp(tip, smoothstep(0.158, 0.164, p.z) if moor else smoothstep(0.155, 0.180, p.z)), 9, 8)
+			func(_u: float, _v: float, p: Vector3) -> Color: return bill.lerp(tip, smoothstep(0.158, 0.164, p.z) if moor else smoothstep(0.155, 0.180, p.z)), 8, 6)
 	a.joint("jaw", Vector3(0, y + 0.411, 0.112), "head")
 	a.loft([Vector3(0, y + 0.411, 0.116), Vector3(0, y + 0.407, 0.142), Vector3(0, y + 0.398, 0.173)], [Vector3(0.0140, 0.004, 0.0095 * big), Vector3(0.0098, 0.003, 0.0070 * big), Vector3(0.0025, 0.001, 0.0020)],
-			func(_u: float, _v: float, p: Vector3) -> Color: return bill.darkened(0.08).lerp(tip, smoothstep(0.152, 0.158, p.z) if moor else 0.0), 8, 5)
+			func(_u: float, _v: float, p: Vector3) -> Color: return bill.darkened(0.08).lerp(tip, smoothstep(0.152, 0.158, p.z) if moor else 0.0), 6, 4)
 	a.on("head")
 	var end := 0.088 if not west else 0.099  # In the west the shield stops square above the eye.
 	if young or moor:
 		end = 0.104
 	a.loft([Vector3(0, y + (0.4500 if end < 0.1 else 0.4470), end), Vector3(0, y + 0.4470, 0.112), Vector3(0, y + 0.4340, 0.131)],
-			[Vector2(0.0135 if west else 0.0105, 0.0045), Vector2(0.0150 * (0.85 if young or moor else 1.0), 0.0060), Vector2(0.0125, 0.0070)], shield, 8, 6)
-	a.eyes(Vector3(0.0222, y + 0.4275, 0.1105), 0.0088, Color(k.eye), Vector3(0.90, 0.05, 0.42), 0.60)
+			[Vector2(0.0135 if west else 0.0105, 0.0045), Vector2(0.0150 * (0.85 if young or moor else 1.0), 0.0060), Vector2(0.0125, 0.0070)], shield, 7, 4)
+	a.eyes(Vector3(0.0208, y + 0.4270, 0.1105), 0.0086, Color(k.eye), Vector3(0.90, 0.05, 0.42), 0.68)
 	m.glow = clean
 	# Folded wings, plain black, with blue along the front edge.
 	a.joint("folded", Vector3(0, y + 0.26, 0.02), "body")
 	for s: float in [-1.0, 1.0]:
-		a.loft([Vector3(0.042 * s, y + 0.281, 0.056), Vector3(0.0585 * s, y + 0.251, 0.004), Vector3(0.0450 * s, y + 0.233, -0.070), Vector3(0.011 * s, y + 0.223, -0.142)],
+		a.loft([Vector3(0.042 * s, y + 0.281, 0.056), Vector3(0.0585 * s, y + 0.251, 0.004), Vector3(0.0450 * s, y + 0.233, -0.070), Vector3(0.017 * s, y + 0.229, -0.122)],
 				[Vector2(0.012, 0.022), Vector2(0.0145, 0.042), Vector2(0.014, 0.031), Vector2(0.004, 0.007)],
 				func(u: float, v: float, p: Vector3) -> Color:
 					var low := 1.0 - absf(u - 0.5) * 2.0
@@ -94,12 +93,12 @@ static func build(a: Animal, kind: int) -> void:
 					c = c.lerp(blue, maxf(smoothstep(0.17, 0.10, v), 0.85 * smoothstep(0.72, 0.88, low) * smoothstep(0.75, 0.55, v)) * (0.7 if young else 1.0))
 					if moor:  # A thin pale line along the flank, on some.
 						c = c.lerp(white, 0.35 * smoothstep(0.86, 0.96, low) * smoothstep(0.7, 0.5, v))
-					return c.lerp(white, 0.95 * fleck.call(p)), 9, 10)
+					return c.lerp(white, 0.95 * fleck.call(p)), 8, 8)
 	# Broad round wings on one joint each: it flies with quick shallow beats.
 	for s: float in [-1.0, 1.0]:
 		var at := Vector3(0.040 * s, y + 0.272, 0.034)
 		a.joint("wing_l" if s < 0.0 else "wing_r", at, "body")
-		a.sheet(10, 4, func(u: float, v: float) -> Vector3:
+		a.sheet(9, 3, func(u: float, v: float) -> Vector3:
 			var w := sin(u * PI * 0.5)  # Closer rows at the end, for a round tip.
 			var wide := 0.150 * lerpf(1.0, 0.80, w) * sqrt(maxf(1.0 - pow(w, 5.0), 0.002))
 			return at + Vector3(s * w * 0.330, 0.018 * sin(w * PI) - 0.012 * v * v - 0.020 * w * w, 0.055 + 0.022 * sin(w * PI) - 0.040 * w * w - v * wide), func(u: float, v: float, p: Vector3) -> Color:
@@ -113,30 +112,30 @@ static func build(a: Animal, kind: int) -> void:
 		var bend := Vector3(0.036 * s, ankle, -0.044)
 		var foot := Vector3(0.038 * s, 0.0075, -0.012)
 		a.joint("leg_" + side, hip, "all")
-		m.tube([hip, hip.lerp(bend, 0.6), bend], [0.012, 0.0085, 0.0080], func(_u: float, v: float, _p: Vector3) -> Color: return legs.lerp(knee, 0.75 * smoothstep(0.90, 1.0, v)), 6, 4)
-		a.loft([hip + Vector3(0, 0.010, 0), hip.lerp(bend, 0.35), hip.lerp(bend, 0.68)], [Vector2(0.022, 0.034), Vector2(0.021, 0.027), Vector2(0.0100, 0.0110)], belly if not young else belly.lerp(front, 0.5), 7, 4)
+		m.tube([hip, hip.lerp(bend, 0.6), bend], [0.012, 0.0085, 0.0080], func(_u: float, v: float, _p: Vector3) -> Color: return legs.lerp(knee, 0.75 * smoothstep(0.90, 1.0, v)), 5, 3)
+		a.loft([hip + Vector3(0, 0.010, 0), hip.lerp(bend, 0.35), hip.lerp(bend, 0.68)], [Vector2(0.022, 0.034), Vector2(0.021, 0.027), Vector2(0.0100, 0.0110)], belly if not young else belly.lerp(front, 0.5), 6, 2)
 		a.joint("shin_leg_" + side, bend, "leg_" + side)
-		m.tube([bend, bend.lerp(foot, 0.5), foot], [0.0088, 0.0068, 0.0072], func(_u: float, v: float, _p: Vector3) -> Color: return legs.lerp(knee, 0.75 * smoothstep(0.16, 0.0, v)), 6, 4)
+		m.tube([bend, bend.lerp(foot, 0.5), foot], [0.0088, 0.0068, 0.0072], func(_u: float, v: float, _p: Vector3) -> Color: return legs.lerp(knee, 0.75 * smoothstep(0.16, 0.0, v)), 6, 3)
 		for j in 3:
-			var turned := Vector3([-0.44, 0.03, 0.50][j] * s, 0, 1.0).normalized() * toe * [0.78, 1.0, 0.85][j]
+			var turned: Vector3 = Vector3([-0.44, 0.03, 0.50][j] * s, 0, 1.0).normalized() * toe * [0.78, 1.0, 0.85][j]
 			m.tube([foot, foot + turned * 0.5 + Vector3(0, 0.001, 0), foot + turned + Vector3(0, -0.0040, 0)], [0.0068, 0.0054, 0.0026], func(_u: float, v: float, _p: Vector3) -> Color:
-				return legs.lerp(knee, 0.7 * smoothstep(0.16, 0.04, absf(v - 0.5))).lerp(knee, smoothstep(0.88, 1.0, v)), 5, 4)
-		m.tube([foot, foot + Vector3(-0.008 * s, -0.0040, -toe * 0.5)], [0.0062, 0.0026], legs, 5, 2)
+				return legs.lerp(knee, 0.7 * smoothstep(0.16, 0.04, absf(v - 0.5))).lerp(knee, smoothstep(0.88, 1.0, v)), 4, 4)
+		m.tube([foot, foot + Vector3(-0.008 * s, -0.0040, -toe * 0.5)], [0.0062, 0.0026], legs, 4, 1)
 	# A reed held in the right foot. It is drawn so that it stands up when the foot is at the bill.
 	a.joint("reed", Vector3(0.038, 0.0075, 0.010), "shin_leg_r")
 	var stands := Basis(Vector3.RIGHT, -(LIFT + FOLD))
 	var hold := Vector3(0.036, 0.0, 0.016)
-	m.tube([hold + stands * Vector3(0.010, -0.085, 0.020), hold, hold + stands * Vector3(-0.024, 0.085, 0.006)], [0.0032, 0.0052, 0.0062],
-			func(_u: float, v: float, _p: Vector3) -> Color: return Color("76894a").lerp(Color("e4dfbe"), smoothstep(0.45, 0.85, v)), 6, 6)
+	m.tube([hold + stands * Vector3(0.010, -0.085, 0.020), hold, hold + stands * Vector3(-0.026, 0.106, 0.024)], [0.0032, 0.0052, 0.0062],
+			func(_u: float, v: float, _p: Vector3) -> Color: return Color("76894a").lerp(Color("e4dfbe"), smoothstep(0.45, 0.85, v)), 5, 4)
 	# Short tail, black on top and pure white under it. A moorhen has only a white stripe down each side.
 	a.joint("tail", Vector3(0, y + 0.214, -0.108), "body")
-	a.loft([Vector3(0, y + 0.212, -0.100), Vector3(0, y + 0.211, -0.140), Vector3(0, y + 0.218, -0.196)], [Vector3(0.024, 0.018, 0.024), Vector3(0.030, 0.010, 0.021), Vector3(0.022, 0.003, 0.003)],
+	a.loft([Vector3(0, y + 0.212, -0.100), Vector3(0, y + 0.211, -0.140), Vector3(0, y + 0.218, -0.196)], [Vector3(0.024, 0.024, 0.018), Vector3(0.030, 0.021, 0.010), Vector3(0.022, 0.003, 0.003)],
 			func(u: float, _v: float, p: Vector3) -> Color:
-				var up := Figure.up_of(u)
+				var up := -Figure.up_of(u)  # The path runs backwards.
 				var under := smoothstep(0.05, -0.15, up)
 				if moor:
 					under *= smoothstep(-0.92, -0.70, up)
-				return back.lerp(white, maxf(under, 0.95 * fleck.call(p))), 12, 6)
+				return back.lerp(white, maxf(under, 0.95 * fleck.call(p))), 9, 5)
 
 
 ## Bends the neck and the head.
@@ -147,7 +146,7 @@ static func bow(a: Animal, one: float, two: float, head: float, k := 1.0) -> voi
 
 
 ## A quick jerk of the tail now and then, which shows the white.
-static func flick(a: Animal, every: float, much := 0.85) -> void:
+static func flick(a: Animal, every: float, much := 0.75) -> void:
 	var beat := a.clock / every
 	var u := (beat - floorf(beat)) * every
 	if a.chance(floorf(beat) + 0.3) > -0.5:
@@ -196,12 +195,12 @@ static func act(a: Animal, what: String, t: float) -> void:
 			var k := Animal.during(t, 0.5, 3.8, 0.7)
 			a.slide("all", Vector3(0, 0, 0.075 * k))
 			var held := Animal.during(t, 0.5, 3.8, 0.6)
-			a.tilt("leg_r", Vector3(-0.62, 0, 0) * held)
-			a.tilt("shin_leg_r", Vector3(1.00, 0, 0) * held)
+			a.tilt("leg_r", Vector3(-0.88, 0, 0) * held)
+			a.tilt("shin_leg_r", Vector3(1.15, 0, 0) * held)
 			a.tilt("all", Vector3(0, 0, -0.05 * held))
 			a.slide("all", Vector3(0.024 * held, 0, 0))
 			for at: float in [0.15, 0.55, 2.4]:
-				a.tilt("tail", Vector3(1.0 * smoothstep(at, at + 0.09, t) * smoothstep(at + 0.42, at + 0.15, t), 0, 0))
+				a.tilt("tail", Vector3(0.8 * smoothstep(at, at + 0.09, t) * smoothstep(at + 0.42, at + 0.15, t), 0, 0))
 			bow(a, 0.16, 0.0, -0.10, k)
 			a.watch("head", 0.8 * k)
 			a.tilt("head", Vector3(0, 0, 0.22 * Animal.during(t, 1.6, 3.2, 0.3)))
@@ -221,9 +220,9 @@ static func act(a: Animal, what: String, t: float) -> void:
 			a.usual(what, t)
 			bow(a, 0.75, 0.35, -0.98)
 			for side: String in ["l", "r"]:
-				a.tilt("leg_" + side, Vector3(0.22, 0, 0))
+				a.tilt("leg_" + side, Vector3(0.05, 0, 0))
 				a.slide("leg_" + side, Vector3(0, 0.004, -0.030))
-				a.tilt("shin_leg_" + side, Vector3(0.50, 0, 0))
+				a.tilt("shin_leg_" + side, Vector3(0.85, 0, 0))
 		"wary":
 			a.usual(what, t)
 			bow(a, -0.10, 0.0, 0.10)

@@ -10,6 +10,7 @@ const KINDS := [
 ]
 const ABOUT := {"size": 0.60, "speed": 1.9, "gait": "strut", "stride": 0.22, "flap": {"rate": 1.15, "high": 0.50, "low": 0.34, "glide": 0.84, "rhythm": 0.10}, "perch": true, "reach": 0.95}
 const PLAIN := -2.51  ## Kit glow without the clay specks, which look like dirt on a white front.
+const UNDER := -2.80  ## For the underside of the wings, which is always in shade and always what is seen.
 const FOOT := 0.050  ## The drawing stands this far up, and act() sets it down.
 const LEVEL := 1.06  ## From upright on a perch to level in the air.
 
@@ -34,7 +35,7 @@ static func build(a: Animal, kind: int) -> void:
 			[Vector2(0.046, 0.038), Vector2(0.092 * slim, 0.080), Vector2(0.112 * slim, 0.096), Vector2(0.102 * slim, 0.086), Vector2(0.074, 0.068), Vector2(0.058, 0.052)],
 			func(u: float, v: float, p: Vector3) -> Color:
 				var up := Figure.up_of(u)
-				m.glow = lerpf(Figure.FACE, PLAIN, smoothstep(-0.6, 0.1, up))
+				m.glow = lerpf(UNDER, PLAIN, smoothstep(-0.6, 0.1, up))
 				var f: Color = c.front
 				var i := roundi(u * 14.0)
 				var j := roundi(v * 18.0)
@@ -177,8 +178,8 @@ static func wing(a: Animal, s: float, root: Vector3, span: float, out: Array, co
 		return at + Vector3(s * x * span, fat - 0.07 * chord * across * across + 0.010 * sin(x * PI) * span, e.x - chord * across),
 		func(u: float, v: float, _p: Vector3) -> Color:
 			var i := roundi(u * n * 2.0)
-			a.kit.glow = was if i <= n else Figure.FACE  # The underside stays readable, seen from below.
-			return color.call(rows[roundi(v * (rows.size() - 1))], cuts[n - i] if i <= n else cuts[i - n], i < n), true)
+			a.kit.glow = was if i <= n else UNDER  # The underside stays readable, seen from below.
+			return color.call(rows[roundi(v * (rows.size() - 1))], cuts[n - i] if i <= n else cuts[i - n], i < n))
 	a.kit.glow = was
 
 
@@ -195,9 +196,9 @@ static func _leg(a: Animal, s: float, hip: Vector3, c: Dictionary, kite: bool, o
 
 
 ## From upright to level, with the wings kept flat, the head up and the feet away under the tail. `fan` opens the tail.
-static func _level(a: Animal, fan := 1.0, neck := 0.0) -> void:
+static func _level(a: Animal, fan := 1.0, look := Vector2.ZERO) -> void:
 	a.tilt("body", Vector3(LEVEL, 0, 0))
-	a.tilt("head", Vector3(-LEVEL + 0.10 + neck, 0, 0))
+	face(a, LEVEL, look.y, 0.08 + look.x)
 	for wing_: String in ["wing_l", "wing_r"]:
 		a.tilt(wing_, Vector3(-LEVEL, 0, 0))
 	a.swell("tail", Vector3(fan, 1, 1))
@@ -219,11 +220,11 @@ static func _hold(a: Animal, glide: float) -> void:
 		a.tilt("tip_" + side, Vector3(0, 0, s * (end * glide + stir)))
 
 
-static func _soar(a: Animal) -> void:
+static func _soar(a: Animal, look := Vector2.ZERO) -> void:
 	a.flap(1.0, 0.5, 0.3, 1.0)
 	for leg: String in ["leg_l", "leg_r"]:
 		a.tilt(leg, Vector3(1.25, 0, 0))
-	_level(a)
+	_level(a, 1.0, look)
 	_hold(a, 1.0)
 
 
@@ -251,11 +252,10 @@ static func act(a: Animal, what: String, t: float) -> void:
 				a.tilt("folded_" + ("l" if s < 0.0 else "r"), Vector3(0.10, 0, s * 0.16) * k)
 		"gentle":
 			if aloft:  # Tips its wings one way and then the other, and looks down at you.
-				_soar(a)
 				var k := Animal.during(t, 0.0, 3.6, 0.6)
+				_soar(a, Vector2(0.30, 0.6 * towards(a)) * k)
 				a.tilt("all", Vector3(0, 0, 0.42 * sin(t * TAU / 1.8) * k))
 				a.tilt("tail", Vector3(0, 0.12 * sin(t * TAU / 1.8 - 0.6) * k, 0))
-				a.watch("head", 0.35 * k)
 				return
 			# On a perch: shakes out every feather, settles, and looks at you with its head on one side.
 			_perched(a)
@@ -267,10 +267,9 @@ static func act(a: Animal, what: String, t: float) -> void:
 			a.tilt("head", Vector3(0, 0, 0.30 * see))
 		"fly":
 			a.usual(what, t)
-			_level(a, 0.85, -0.02)
+			_level(a, 0.85, about(a, 0.40, 2.8, 0.12))
 			var beat := fposmod(a.clock * 0.10 + float(hash(a.id) % 7) * 0.1, 1.0)
 			_hold(a, Animal.during(beat, 0.0, 0.84, 0.06))
-			a.glance("head", 0.35, 2.8, 0.10)
 		"sleep":
 			_perched(a)
 			a.usual(what, t)
@@ -280,6 +279,23 @@ static func act(a: Animal, what: String, t: float) -> void:
 			a.usual(what, t)
 
 
+## Points the head by the horizon, when what it hangs from is pitched forward by `lean`.
+static func face(a: Animal, lean: float, yaw: float, pitch: float) -> void:
+	a.tilt("head", (Basis(Vector3.RIGHT, -lean) * Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)).get_euler())
+
+
+## Looks one way, waits, then another, like Animal.glance: a nod and a turn, for face().
+static func about(a: Animal, much: float, every: float, nod: float) -> Vector2:
+	var beat := a.clock / every
+	var n := floorf(beat)
+	return Vector2(a.chance(n) * nod, a.chance(n + 0.5) * much).lerp(Vector2(a.chance(n + 1.0) * nod, a.chance(n + 1.5) * much), smoothstep(0.0, 0.14, beat - n))
+
+
+## The turn towards whatever it is looking at.
+static func towards(a: Animal, most := 1.1) -> float:
+	return 0.0 if a.near == Vector3.INF else clampf(atan2(a.near.x, a.near.z), -most, most)
+
+
 static func _perched(a: Animal) -> void:
 	a.open_wings(0.0)
 	a.swell("tail", Vector3(0.52, 1, 1))
@@ -287,9 +303,7 @@ static func _perched(a: Animal) -> void:
 
 ## Round and round in no hurry, leaning into it, with its head down and its tail doing the steering.
 static func _circle(a: Animal, t: float) -> void:
-	_soar(a)
 	var k := smoothstep(0.0, 1.2, t)
+	_soar(a, (Vector2(0.55, 0) + about(a, 0.50, 2.3, 0.14)) * k)
 	a.tilt("all", Vector3(0, 0, (0.30 + 0.05 * sin(t * 0.8)) * k))
-	a.tilt("head", Vector3(0.55 * k, 0, 0))
-	a.glance("head", 0.45 * k, 2.3, 0.12)
 	a.tilt("tail", Vector3(0, 0.26 * sin(t * 1.5) * k, 0))

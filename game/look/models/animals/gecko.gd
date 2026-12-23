@@ -3,10 +3,10 @@ extends RefCounted
 ## a leaf behind it, the knob-tailed is nearly all head, and only the two climbers of smooth walls have padded toes.
 
 const KINDS := [
-	{"id": "leaf", "name": "Leaf-tailed", "back": "938a7b", "mark": "4b443f", "light": "bdb29c", "belly": "d3c9b4", "leg": "8a8174", "eye": "a39a86"},
-	{"id": "dtella", "name": "House dtella", "back": "b9aa94", "mark": "81705f", "light": "e2d8c2", "belly": "e8decb", "leg": "bdae98", "eye": "9b8d78", "pads": true},
-	{"id": "velvet", "name": "Velvet gecko", "back": "40332f", "mark": "2a2224", "light": "d8c59c", "belly": "dccfb4", "leg": "4a3b35", "eye": "a89c84", "pads": true},
-	{"id": "knob", "name": "Knob-tailed", "back": "7f675e", "mark": "56443f", "light": "e3cfae", "belly": "eee3cf", "leg": "8f776c", "eye": "7a6a5c"},
+	{"id": "leaf", "name": "Leaf-tailed", "back": "938a7b", "mark": "4b443f", "light": "bdb29c", "belly": "d3c9b4", "leg": "8a8174", "eye": "c0b390"},
+	{"id": "dtella", "name": "House dtella", "back": "b9aa94", "mark": "81705f", "light": "e2d8c2", "belly": "e8decb", "leg": "bdae98", "eye": "bba67c", "pads": true},
+	{"id": "velvet", "name": "Velvet gecko", "back": "40332f", "mark": "2a2224", "light": "d8c59c", "belly": "dccfb4", "leg": "4a3b35", "eye": "c2ae84", "pads": true},
+	{"id": "knob", "name": "Knob-tailed", "back": "7f675e", "mark": "56443f", "light": "e3cfae", "belly": "eee3cf", "leg": "8f776c", "eye": "a18a66"},
 ]
 const ABOUT := {"size": 0.24, "speed": 0.20, "stride": 0.082, "gait": "crawl", "hidden": ["tongue"], "reach": 0.15}
 const OFF := Vector3(0.097, 0, 0.170)  ## Where the glaze has no specks. See _clean().
@@ -42,7 +42,7 @@ const SHAPES := {
 }
 const ROWS := {
 	"leaf": [1, 1, 2, 2, 2, 2, 3, 4, 4, 3, 2, 2, 2, 2, 2, 2, 2, 1],
-	"dtella": [1, 1, 2, 2, 2, 2, 3, 4, 4, 3, 2, 3, 4, 4, 3, 2],
+	"dtella": [1, 1, 2, 2, 2, 2, 3, 4, 4, 3, 2, 3, 3, 3, 2, 2],
 	"velvet": [1, 1, 2, 2, 2, 2, 3, 5, 5, 4, 2, 3, 4, 4, 3, 2],
 	"knob": [1, 1, 2, 3, 2, 2, 3, 4, 4, 3, 2, 2, 2, 2, 1, 1, 1, 1],
 }
@@ -153,10 +153,10 @@ static func _mark(k: Dictionary, z: float, u: float, up: float) -> Color:
 	var back := Color(k.back)
 	var mark := Color(k.mark)
 	var light := Color(k.light)
-	var blotch := sin(z * 310.0 + 2.1 * sin(u * 19.0)) + 0.7 * sin(u * 44.0 + z * 130.0)
+	var blotch := sin(z * 215.0 + 2.1 * sin(u * 19.0)) + 0.7 * sin(u * 25.0 + z * 90.0)
 	match k.id:
 		"leaf":  # Like lichen on sandstone: grey, blotched dark and pale, with a dark bar over the root of the tail.
-			var c := back.lerp(mark, 0.85 * smoothstep(0.35, 1.25, blotch)).lerp(light, 0.75 * smoothstep(-0.45, -1.35, blotch))
+			var c := back.lerp(mark, 0.95 * smoothstep(0.20, 0.85, blotch)).lerp(light, 0.90 * smoothstep(-0.35, -1.0, blotch))
 			c = c.lerp(mark, 0.6 * smoothstep(0.010, 0.004, absf(z + 0.030)))
 			return c.lerp(mark, 0.6 * smoothstep(0.45, 0.8, sin(z * TAU / 0.017)) * smoothstep(-0.066, -0.084, z))
 		"velvet":  # Nearly black, with cream saddles across the back and rings on the tail.
@@ -184,7 +184,7 @@ static func _spots(a: Animal, shape: Array, k: Dictionary) -> void:
 					var u := lerpf(0.31, 0.69, (j + 0.5 * (i % 2)) / 3.5)
 					_spot(a, shape, 0.0225 - i * 0.0092, u, 0.0017 + 0.0004 * a.kit.rng.randf_range(-1, 1), 5, light, light)
 		"dtella":
-			for i in 10:
+			for i in 9:
 				for j in 3:
 					var u := lerpf(0.34, 0.66, (j + 0.5 * (i % 2)) / 2.5)
 					_spot(a, shape, 0.0620 - i * 0.0098, u, 0.0019 + 0.0004 * a.kit.rng.randf_range(-1, 1), 5, Color(k.mark), Color(k.mark))

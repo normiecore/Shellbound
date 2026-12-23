@@ -160,6 +160,10 @@ static func act(a: Animal, what: String, t: float) -> void:
 			a.watch("head", 0.5 * proud)
 		"fly":  # Low, straight and whirring, bill first.
 			a.usual(what, t)
+			for leg: String in ["leg_l", "leg_r"]:  # Feet drawn up into the feathers.
+				a.swell(leg, Vector3.ONE * 0.6)
+				a.slide(leg, Vector3(0, 0.016, -0.006))
+				a.tilt(leg, Vector3(0.35, 0, 0))
 			a.tilt("body", Vector3(0.80, 0, 0))
 			a.tilt("head", Vector3(-0.72, 0, 0))
 			a.tilt("wing_l", Vector3(-0.75, 0, 0))

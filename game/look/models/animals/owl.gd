@@ -3,10 +3,10 @@ extends RefCounted
 ## a plain brown face with dark goggles. The barn and sooty owls have a dished heart of a face and little dark eyes.
 
 const KINDS := [
-	{"id": "boobook", "name": "Southern boobook", "back": "6f5644", "belly": "a5866c", "mark": "ece2d0", "wing": "664e3e", "bar": "a08870", "face": "a78f78", "patch": "42312a", "brow": "e9dfcd", "ruff": "7a604c", "bill": "4a474c", "eye": "c6c25e", "leg": "b39a80"},
+	{"id": "boobook", "name": "Southern boobook", "back": "6f5644", "belly": "a5866c", "mark": "ece2d0", "wing": "664e3e", "bar": "a08870", "face": "a78f78", "patch": "42312a", "brow": "e9dfcd", "ruff": "7a604c", "bill": "4a474c", "eye": "a9ad72", "leg": "b39a80"},
 	{"id": "barn", "name": "Barn owl", "back": "b99b78", "belly": "f7f2e7", "mark": "4f4038", "wing": "bd9f7b", "bar": "a39d99", "face": "fbf7ee", "patch": "d9c3a8", "brow": "fbf7ee", "ruff": "a5805f", "bill": "dcc9ae", "eye": "", "leg": "f1eadc", "tyto": true},
 	{"id": "sooty", "name": "Lesser sooty owl", "back": "4b474d", "belly": "77727a", "mark": "eeebe4", "wing": "49454c", "bar": "6b6770", "face": "b9b4b4", "patch": "5a545a", "brow": "d2cecb", "ruff": "2f2b32", "bill": "cbbda6", "eye": "", "leg": "8d878a", "tyto": true},
-	{"id": "red_boobook", "name": "Red boobook", "back": "6f4a3e", "belly": "8f6757", "mark": "e4c9ae", "wing": "66443a", "bar": "8f6a5a", "face": "957060", "patch": "38221e", "brow": "cfae95", "ruff": "6a3e30", "bill": "4a474c", "eye": "cfc866", "leg": "9a705a"},
+	{"id": "red_boobook", "name": "Red boobook", "back": "6f4a3e", "belly": "8f6757", "mark": "e4c9ae", "wing": "66443a", "bar": "8f6a5a", "face": "957060", "patch": "38221e", "brow": "cfae95", "ruff": "6a3e30", "bill": "4a474c", "eye": "b4b47c", "leg": "9a705a"},
 ]
 const ABOUT := {"size": 0.40, "speed": 3.0, "gait": "skip", "stride": 0.16, "leap": 0.025, "flap": {"rate": 2.0, "high": 0.7, "low": 0.45, "glide": 0.55, "rhythm": 0.28}, "perch": true}
 const LEAN := 1.05  ## How far it tips forward to fly.
@@ -101,9 +101,9 @@ static func build(a: Animal, kind: int) -> void:
 	a.joint("eyes", mid + Vector3(0, eye.y, deep.call(eye.x, eye.y)), "head")
 	for s: float in [-1.0, 1.0]:
 		var out := Vector3(0.30 * s, 0.02, 1.0).normalized()
-		var size := 0.0145 if tyto else 0.0195
-		var at := mid + Vector3(eye.x * s, eye.y, float(deep.call(eye.x, eye.y)) - size * 0.45)
-		_eye(m, at, out, size, Color("3a2a28") if tyto else Color(k.eye), 0.62, Color("2a2024"))
+		var size := 0.0145 if tyto else 0.0190
+		var at := mid + Vector3(eye.x * s, eye.y, float(deep.call(eye.x, eye.y)) - size * 0.55)
+		_eye(m, at, out, size, Color("3a2a28") if tyto else Color(k.eye), 0.62 if tyto else 0.76, Color("2a2024"))
 		m.ball(at + out * size * 0.94 + Vector3(-0.10 * s, 0.36, 0) * size, size * 0.20, Figure.GLINT, 4, 2)
 	m.glow = 0.0
 	# Wings.
@@ -194,7 +194,8 @@ static func act(a: Animal, what: String, t: float) -> void:
 			a.shut = true
 			a.breathe("body", 0.026, 0.2)
 			a.swell("body", Vector3(1.04, 0.98, 1.04))
-			a.tilt("head", Vector3(0.16, 0.10, 0.06))
+			a.tilt("head", Vector3(0.03, 0.12, 0.05))
+			a.slide("head", Vector3(0, 0, 0.004))
 		"rest":  # A long look one way, then a long look another.
 			a.open_wings(0.0)
 			a.breathe("body", 0.016, 0.3)

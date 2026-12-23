@@ -36,7 +36,7 @@ static func build(a: Animal, kind: int) -> void:
 			[Vector2(0.018, 0.013), Vector2(0.044, 0.036), Vector3(0.064, 0.050, 0.056), Vector3(0.063, 0.050, 0.054), Vector2(0.051, 0.045), Vector2(0.040, 0.038), Vector2(0.034, 0.034), Vector2(0.031, 0.032)],
 			func(u: float, v: float, p: Vector3) -> Color:
 				var up := Figure.up_of(u)
-				m.glow = lerpf(Figure.FACE, PLAIN, smoothstep(-0.6, 0.1, up))
+				m.glow = lerpf(Eagle.UNDER, PLAIN, smoothstep(-0.6, 0.1, up))
 				var f: Color = c.belly.lerp(c.back, smoothstep(-0.02, 0.18, up))
 				var spot := float(roundi(u * 14.0) % 2) * float(roundi(v * 21.0) % 2)
 				if young:  # Dark above and pale below, starred all over with white.
@@ -46,6 +46,7 @@ static func build(a: Animal, kind: int) -> void:
 					return f.lerp(c.head, smoothstep(0.082, 0.098, p.z))
 				return f.lerp(c.head, smoothstep(0.125, 0.215, p.z)), 14, 18)
 	a.joint("head", neck[3], "neck_3")
+	a.share("neck_3", "head", func(p: Vector3) -> float: return lerpf(0.5, 1.0, smoothstep(0.198, 0.238, p.z)))
 	m.glow = Figure.FACE
 	# A long flat head that runs into the bill without a step.
 	a.loft([Vector3(0, 0.058, 0.204), Vector3(0, 0.062, 0.238), Vector3(0, 0.058, 0.284)],
@@ -60,6 +61,7 @@ static func build(a: Animal, kind: int) -> void:
 				if brown:
 					from = 0.266
 				return f.lerp(c.face, smoothstep(from - 0.005, from + 0.005, p.z)), 14, 12)
+	a.on("head")
 	# The bill: a long straight dagger, deep at the root.
 	a.loft([Vector3(0, 0.058, 0.276), Vector3(0, 0.055, 0.318), Vector3(0, 0.050, 0.358), Vector3(0, 0.045, 0.388)],
 			[Vector3(0.0200, 0.0185, 0.004), Vector3(0.0140, 0.0130, 0.003), Vector3(0.0080, 0.0085, 0.003), Vector3(0.0018, 0.0022, 0.002)],
@@ -115,11 +117,12 @@ static func _bow(a: Animal, one: float, two: float, three: float, head: float, k
 
 
 ## Riding high on the water with its neck up and its tail cocked.
-static func _afloat(a: Animal) -> void:
+static func _afloat(a: Animal, look: Vector2, tall := 0.0, dip := 0.0) -> void:
 	a.open_wings(0.0)
 	a.slide("body", Vector3(0, 0.012 + 0.004 * sin(a.clock * 1.7), 0))
 	a.tilt("body", Vector3(-0.08 + 0.025 * sin(a.clock * 1.3), 0, 0.03 * sin(a.clock * 0.9)))
-	_bow(a, -0.62, -0.62, -0.02, 1.24)
+	_bow(a, -0.62 - 0.12 * tall + 0.75 * dip, -0.62 - 0.12 * tall + 0.55 * dip, -0.02 + 0.15 * dip, 0.0)
+	Eagle.face(a, -1.34 - 0.24 * tall + 1.45 * dip, look.y * (1.0 - dip), look.x + 1.05 * dip)
 
 
 static func act(a: Animal, what: String, t: float) -> void:
@@ -139,6 +142,7 @@ static func act(a: Animal, what: String, t: float) -> void:
 			a.tilt("all", Vector3(1.20 * over, 0, 0.35 * sin(minf(over, 1.0) * PI)))
 			for s: float in [-1.0, 1.0]:
 				var side := "l" if s < 0.0 else "r"
+				a.slide("wing_" + side, Vector3(-s * 0.034, -0.006, 0.030) * shut_)
 				a.tilt("wing_" + side, Vector3(0, s * 1.42 * shut_, -s * 0.12 * shut_))
 				a.tilt("tip_" + side, Vector3(0, s * 0.08 * shut_, 0.0))
 			a.swell("neck_1", Vector3(1.0 - 0.06 * shut_, 1.0 - 0.06 * shut_, 1.0 + 0.10 * shut_))
@@ -156,20 +160,17 @@ static func act(a: Animal, what: String, t: float) -> void:
 			a.slide("body", Vector3(0, 0.012 + 0.004 * sin(a.clock * 1.2), 0))
 			a.tilt("body", Vector3(0, 0, 0.03 * sin(a.clock * 0.8)))
 			a.breathe("body", 0.02, 0.2)
-			_bow(a, -0.70, -0.60, 0.15, 0.0)
-			a.tilt("head", (Basis(Vector3.RIGHT, 1.15) * Basis(Vector3.UP, 2.80) * Basis(Vector3.RIGHT, 0.22)).get_euler())  # Turned about the upright, whichever way the neck leans.
+			_bow(a, -0.70, -0.60, 0.0, 0.0)
+			a.tilt("neck_3", (Basis(Vector3.RIGHT, 1.30) * Basis(Vector3.UP, 1.30) * Basis(Vector3.RIGHT, -1.15)).get_euler())  # The neck turns half the way and the head the rest, about the upright.
+			a.tilt("head", (Basis(Vector3.RIGHT, 1.15) * Basis(Vector3.UP, 1.50) * Basis(Vector3.RIGHT, 0.22)).get_euler())
 		"wary":
-			_afloat(a)
-			_bow(a, -0.12, -0.12, 0.0, 0.20)
-			a.watch("head", 0.6)
+			_afloat(a, Vector2(-0.05, 0.9 * Eagle.towards(a)), 1.0)
 		_:
-			_afloat(a)
+			var dip := Animal.during(fposmod(a.clock, 11.0), 6.0, 8.2, 0.5) * (1.0 - clampf(a.pace * 3.0, 0.0, 1.0))
+			_afloat(a, Eagle.about(a, 0.75, 2.8, 0.10), 0.0, dip)  # Now and then it puts its face under, to see who is in.
 			var push := sin(a.way * 13.0) * clampf(a.pace * 3.0, 0.0, 1.0)
 			a.slide("all", Vector3(0, 0, 0.010 * push))
 			a.tilt("neck_1", Vector3(-0.04 * push, 0, 0))
-			a.glance("head", 0.70, 2.8, 0.10)
-			var dip := Animal.during(fposmod(a.clock, 11.0), 6.0, 8.2, 0.5) * (1.0 - clampf(a.pace * 3.0, 0.0, 1.0))
-			_bow(a, 0.75, 0.55, 0.15, -0.35, dip)  # Puts its face under, to see who is in.
 
 
 ## Held wings: a long flat line, the hands a little lower than the wrists.
