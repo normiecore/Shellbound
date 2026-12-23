@@ -199,6 +199,7 @@ func movement() -> void:
 	var most := 0.0
 	var jumps := 0
 	for i in 400:
+		main.travel.touched()  # Or they would settle down to rest, and the view with them.
 		await process_frame
 		most = maxf(most, main.view.veil)
 		if main.view.position.distance_to(from) > 0.6:

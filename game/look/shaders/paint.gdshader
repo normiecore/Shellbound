@@ -61,12 +61,12 @@ void vertex() {
 #endif
 #ifdef CLEAR
 	// A tree or house between the camera and the player sinks out of the way. It is always solid or gone, never see-through.
-	vec3 foot = (MODEL_MATRIX * vec4(UV.x, 0.0, UV.y, 1.0)).xyz;
+	vec3 foot = (MODEL_MATRIX * vec4(CUSTOM1.x, 0.0, CUSTOM1.y, 1.0)).xyz;  // Where the thing this point belongs to stands.
 	vec3 ray = person.xyz - eye;
 	float along = dot(foot.xz - eye.xz, ray.xz) / max(dot(ray.xz, ray.xz), 0.01);
 	vec3 over = eye + ray * along;
 	float hides = person.w * smoothstep(3.6, 2.4, distance(foot.xz, over.xz)) * smoothstep(0.98, 0.90, along) * smoothstep(12.0, 9.0, over.y) * step(-0.3, along) * (1.0 - stay);
-	VERTEX = mix(VERTEX, vec3(UV.x, 0.0, UV.y), hides);
+	VERTEX = mix(VERTEX, vec3(CUSTOM1.x, 0.0, CUSTOM1.y), hides);
 #endif
 	if (bend > 0.0) {
 		float k = VERTEX.z * 0.07;

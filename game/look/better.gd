@@ -1,0 +1,138 @@
+class_name Better
+extends RefCounted
+## Improved copies of the models, one file each in look/better/, made by scripts/improve-meshes.sh: rounder, with stored
+## soft light in the colour's alpha, and with simpler copies that are drawn when the model is small on the screen. Each is
+## read when it is first needed. A model made in code is known by its size and a few numbers, one from Blender by its name.
+
+const FOLDER := "res://look/better"
+
+static var _files := {}  ## Points and corners to the files that might be it: [path, tag].
+static var _listed := false
+
+
+## The improved copy of a mesh made in code, or null.
+static func of(points: PackedVector3Array, colors: PackedColorArray, corners: int) -> ArrayMesh:
+	_list()
+	var some: Array = _files.get(Vector2i(points.size(), corners), [])
+	if some.is_empty():
+		return null
+	var mine := signature(points, colors)
+	var tag := tag_of(mine)
+	for each: Array in some:
+		if not _alike(each[1], tag):
+			continue
+		var kept := load(each[0]) as Resource
+		var theirs: PackedFloat32Array = kept.get_meta("sign")
+		var off := 0.0
+		for i in mine.size():
+			off = maxf(off, absf(mine[i] - theirs[i]))
+		if off < 0.002:
+			return _mesh(kept, each[0])
+	return null
+
+
+## A model that was not made in code.
+static func named(id: String) -> ArrayMesh:
+	var path := "%s/%s.res" % [FOLDER, id]
+	return _mesh(load(path), path)
+
+
+## The arrays of a mesh and its simpler copies: [arrays, {how far off: corners}]. Those of an improved copy come from its
+## file, because asking the graphics chip for them holds up the picture.
+static func parts_of(mesh: Mesh) -> Array:
+	if mesh.has_meta("from"):
+		var kept := _open(load(mesh.get_meta("from")))
+		if mesh.has_meta("colors"):
+			kept[0][Mesh.ARRAY_COLOR] = mesh.get_meta("colors")
+		return kept
+	return [mesh.surface_get_arrays(0), mesh.get_meta("simpler", {})]
+
+
+## The same mesh in other colours, still with its simpler copies.
+static func repainted(mesh: Mesh, paint: Callable) -> ArrayMesh:
+	var parts := parts_of(mesh)
+	var colors: PackedColorArray = parts[0][Mesh.ARRAY_COLOR]
+	paint.call(colors)
+	parts[0][Mesh.ARRAY_COLOR] = colors
+	var out := build(parts[0], parts[1])
+	if mesh.has_meta("from"):
+		out.set_meta("from", mesh.get_meta("from"))
+		out.set_meta("colors", colors)
+	return out
+
+
+static func build(arrays: Array, simpler: Dictionary) -> ArrayMesh:
+	var m := ArrayMesh.new()
+	var flags := 0
+	for slot: Array in [[Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT], [Mesh.ARRAY_CUSTOM1, Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT]]:
+		if arrays[slot[0]] != null:
+			flags |= Mesh.ARRAY_CUSTOM_RG_FLOAT << slot[1]
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], simpler, flags)
+	return m
+
+
+# --- The files --------------------------------------------------------------------------------------------------------
+
+
+static func keep(file: String, arrays: Array, simpler: Dictionary, sign: PackedFloat32Array) -> void:
+	var whole := var_to_bytes([arrays, simpler])
+	var out := Resource.new()
+	out.set_meta("sign", sign)
+	out.set_meta("size", whole.size())
+	out.set_meta("data", whole.compress(FileAccess.COMPRESSION_ZSTD))
+	ResourceSaver.save(out, "%s/%s.res" % [FOLDER, file])
+
+
+static func _open(kept: Resource) -> Array:
+	return bytes_to_var((kept.get_meta("data") as PackedByteArray).decompress(kept.get_meta("size"), FileAccess.COMPRESSION_ZSTD))
+
+
+static func _mesh(kept: Resource, path: String) -> ArrayMesh:
+	var parts := _open(kept)
+	var m := build(parts[0], parts[1])
+	m.set_meta("from", path)
+	return m
+
+
+static func _list() -> void:
+	if _listed:
+		return
+	_listed = true
+	if OS.has_environment("PLAIN"):  # For tests/collect.gd.
+		return
+	for file in ResourceLoader.list_directory(FOLDER):
+		var p := file.get_basename().split("_")
+		if p.size() == 4 and p[0].is_valid_int() and p[1].is_valid_int():
+			_files.get_or_add(Vector2i(p[0].to_int(), p[1].to_int()), []).append([FOLDER.path_join(file), p[2]])
+
+
+## A few numbers that tell one mesh from another, compared loosely because phones round sines differently.
+static func signature(p: PackedVector3Array, c: PackedColorArray) -> PackedFloat32Array:
+	var a := Vector3.ZERO
+	var b := Vector3.ZERO
+	var low := Vector3.INF
+	var high := -Vector3.INF
+	for i in p.size():
+		a += p[i]
+		b += Vector3(c[i].r, c[i].g, c[i].b)
+		low = low.min(p[i])
+		high = high.max(p[i])
+	a /= p.size()
+	b /= p.size()
+	return PackedFloat32Array([a.x, a.y, a.z, b.x, b.y, b.z, low.x, low.y, low.z, high.x, high.y, high.z])
+
+
+## The first six of those numbers in short, for the file's name: which files are worth opening.
+static func tag_of(sign: PackedFloat32Array) -> String:
+	var out := ""
+	for i in 6:
+		out += "%02x" % (roundi(sign[i] * (50.0 if i < 3 else 200.0)) & 255)
+	return out
+
+
+static func _alike(a: String, b: String) -> bool:
+	for i in range(0, 12, 2):
+		var off := absi(a.substr(i, 2).hex_to_int() - b.substr(i, 2).hex_to_int())
+		if mini(off, 256 - off) > 1:
+			return false
+	return true
