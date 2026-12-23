@@ -451,8 +451,7 @@ static func _picture_frame__picture(m: MeshKit) -> void:
 ## A round bowl on a stone. Nothing here can be seen through, so what is in the glass is painted on it.
 static func _fish_bowl(m: MeshKit) -> void:
 	m.part(1, "set")
-	m.ball(Vector3(0, 0.06, 0), Vector3(0.38, 0.10, 0.36), HomeKit.STONE, 13, 4, 0.05)
-	m.ball(Vector3(0.0, 0.15, 0), Vector3(0.28, 0.07, 0.27), HomeKit.STONE.lightened(0.08), 13, 4, 0.04)
+	HomeKit.turned(m, Vector3.ZERO, [[0.0, 0.33], [0.045, 0.365], [0.10, 0.345], [0.125, 0.265], [0.17, 0.275], [0.215, 0.24], [0.215, 0.0]], HomeKit.STONE.lightened(0.05), 15)
 	m.part(2, "shape")
 	var sand := Color("ecd3a0")
 	var deep := Color("4aa9b4")

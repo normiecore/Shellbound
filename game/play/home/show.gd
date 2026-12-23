@@ -147,6 +147,10 @@ func _tell_time(thing: Dictionary) -> void:
 	if _striking <= 0.0:
 		var strikes := (int(hour) + 11) % 12 + 1
 		_striking = strikes * 0.30
+		if game.sound.has_method("has") and game.sound.has("bell"):
+			for i in strikes:
+				game.get_tree().create_timer(0.30 * i).timeout.connect(game.sound.effect.bind("bell", 0.75, 0.4))
+			return
 		game.crabs.tune(range(strikes).map(func(_i: int) -> int: return -10), 0.30, 0.45)
 
 
