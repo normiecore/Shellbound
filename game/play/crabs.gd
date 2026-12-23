@@ -92,6 +92,9 @@ func step(dt: float) -> void:
 		"action": game.person.action, "seated": game.person.action in ["sit", "floor", "lie"], "light": game.light_now(),
 		"crab_moving": game.crab_is_moving(), "drowsy": game.crab.drowsy, "music": not game.sound._score.is_empty(),
 		"taken": {game.nipper._tile: true}.merged(game.nipper._crablets()), "roam": game.mode != game.Mode.MOVING and not _scene}
+	for group: SmallCrabs in [at_home, ashore]:
+		if group:
+			group.still = game.view.still
 	if at_home:
 		var away := here
 		if on_beach or game.mode == game.Mode.MOVING:
@@ -309,10 +312,11 @@ func _put_shell(tile: Vector2i) -> void:
 	_on_beach.add_child(shell)
 	shell.position = _on_beach.at(_shell_tile)
 	shell.rotation.y = randf() * TAU
-	var mesh: MeshInstance3D = game.look.put_mesh(SmallCrabModels.get_mesh(_here.kind, "little", "", int(_here.glaze), "shell"), shell)
-	mesh.name = "shell"
-	mesh.scale = Vector3.ONE * SmallCrabModels.size_of("little")
-	mesh.position.y = -0.05
+	var turns := Node3D.new()
+	turns.name = "shell"
+	shell.add_child(turns)
+	var mesh: MeshInstance3D = game.look.put_mesh(SmallCrabModels.get_mesh(_here.kind, "little", "", int(_here.glaze), "shell"), turns)
+	mesh.transform = SmallCrabFigure.shut_shell("little")
 	Contact.under(shell, Vector2(0.28, 0.26), 0.75)
 	var star := Shore._star()
 	shell.add_child(star)
@@ -491,7 +495,7 @@ func _pause(seconds: float) -> void:
 		left -= get_process_delta_time()
 
 
-## You crouch, it goes still, and after a moment it comes out: eyes first, then all of it, turning into the light.
+## You crouch, it goes still, and after a moment it comes out: a claw first, then two eyes, then all of it, turning into the light.
 func _meet() -> void:
 	if shell == null or _scene:
 		return
@@ -515,40 +519,36 @@ func _meet() -> void:
 	p.held = true
 	p.node.rotation.y = shell.rotation.y
 	p.yaw = shell.rotation.y
-	ashore.take_apart(p, true)
+	p.whole.tucked = 1.0
+	p.whole.settle(p.node.position, p.yaw)
 	shell.visible = false
-	var s := p.size()
-	p.shell.position.y = -0.05
-	p.body.position.y = -0.40 * s
-	# Two eyes over the sand, looking about.
+	# A claw feels about on the sand, and then there are two eyes over it, looking round.
 	game.sound.effect("scoop", 1.3, 0.4)
 	var t := create_tween()
-	t.tween_property(p.shell, "rotation:x", -0.16, 0.25)
-	t.parallel().tween_property(p.body, "position:y", -0.24 * s, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.tween_property(p, "yaw", p.yaw + 0.5, 0.25)
-	t.tween_interval(0.25)
-	t.tween_property(p, "yaw", p.yaw - 0.4, 0.3)
-	await _pause(1.35)
+	t.tween_property(p.whole, "tucked", 0.6, 0.35)
+	t.tween_interval(0.2)
+	t.tween_callback(func() -> void:
+		p.whole.tucked = -1.0
+		ashore.set_pose(p, "peep", 99.0))
+	await _pause(1.9)
 	if run != _run:
 		return
 	t.kill()
 	# Up it comes.
+	p.whole.tucked = -1.0
+	ashore.set_pose(p, "", 99.0)
 	var eye: Vector3 = beach.to_local(game.view.global_position)
 	var to_light := atan2(eye.x - p.node.position.x, eye.z - p.node.position.z) + 0.35
 	t = create_tween()
-	t.tween_property(p.body, "position:y", 0.0, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.parallel().tween_property(p.shell, "position:y", 0.0, 0.28)
-	t.parallel().tween_property(p.shell, "rotation:x", 0.0, 0.28)
-	t.parallel().tween_property(p, "yaw", to_light, 0.9 if not _hurry else 0.2).set_trans(Tween.TRANS_SINE)
-	t.parallel().tween_property(p.node, "rotation:y", to_light, 0.9 if not _hurry else 0.2).set_trans(Tween.TRANS_SINE)
+	t.tween_property(p, "yaw", to_light, 0.9 if not _hurry else 0.2).set_trans(Tween.TRANS_SINE)
+	ashore.look_at_person(p, 9.0)
 	tune(TUNES[rare], 0.15 if rare in ["common", "uncommon"] else 0.17, 0.7)
 	if rare in ["rare", "once_in_a_tide"]:
 		game.sound.effect("pad", 1.0, 0.6)
 		sparkle(p.node.global_position)
-	await _pause(0.3)
+	await _pause(0.45)
 	if run != _run:
 		return
-	ashore.take_apart(p, false)
 	p.joy = 1.1
 	p.whole.set_instance_shader_parameter("flash", 0.7)
 	create_tween().tween_method(func(v: float) -> void:
@@ -680,11 +680,9 @@ func _not_now(p: SmallCrabs.Pal, run: int) -> void:
 	game.hud.close()
 	if run != _run:
 		return
-	ashore.take_apart(p, true)
-	var t := create_tween()
-	t.tween_property(p.body, "position:y", -0.4 * p.size(), 0.4).set_ease(Tween.EASE_IN)
-	t.parallel().tween_property(p.shell, "position:y", -0.05, 0.4)
-	await _wait(0.45)
+	p.joy = 0.0
+	p.whole.tucked = 1.0
+	await _wait(0.5)
 	if run != _run:
 		return
 	shell.rotation.y = p.node.rotation.y
@@ -1006,10 +1004,7 @@ func move_house(shell_uid: int) -> void:
 		return
 	# From here it has happened, whatever interrupts the picture of it.
 	var old: Array = line.map(func(p: SmallCrabs.Pal) -> MeshInstance3D:
-		at_home.take_apart(p, true)
-		var left := p.shell
-		left.reparent(at_home)
-		return left)
+		return at_home.leave_shell(p))
 	var big: MeshInstance3D = game.look.put_mesh(ObjectModels.get_mesh(game.sim.by_uid(shell_uid).id), at_home, from)
 	big.rotation = game.home.things[shell_uid].rotation
 	old.push_front(big)  # Now old[i] is the shell that the crab at i is going to.
@@ -1095,7 +1090,7 @@ func _moved_in(p: SmallCrabs.Pal, shells: Array, i: int, n: int, run: int) -> vo
 	if run != _run or not is_instance_valid(p.node):
 		return
 	shells[i].queue_free()
-	at_home.take_apart(p, false)
+	p.whole.bare = false
 	at_home._dress(p)
 	p.squash = 1.0
 	p.joy = 0.7
@@ -1120,6 +1115,7 @@ func _slide(p: SmallCrabs.Pal, to: Vector3, secs: float, high: float, run: int) 
 	var hops := maxf(1.0, roundf(d.length() / 1.1))
 	p.node.create_tween().tween_method(func(k: float) -> void:
 		if run == _run:
+			p.flying = k < 1.0
 			p.node.position = from.lerp(to, k) + Vector3(0, absf(sin(k * PI * hops)) * high * 0.6, 0), 0.0, 1.0, secs)
 
 

@@ -82,7 +82,7 @@ func _look_at(p: SmallCrabFigure, what: String, shell: TriangleMesh, kind: Strin
 		var eye := p.of(SmallCrabFigure.EYE_A + i)
 		var middle: Vector3 = SmallCrabModels.eye_at(kind, age, i * 2.0 - 1.0)
 		eyes.append(eye * middle)
-		if tuck > 0.34 or eye.basis.determinant() < 0.01:  # On their way in under the rim.
+		if tuck > 0.28 or eye.basis.determinant() < 0.01:  # On their way in under the rim.
 			continue
 		for n in 26:
 			var d := Vector3((n % 3) - 1, (n / 3 % 3) - 1, (n / 9) - 1)

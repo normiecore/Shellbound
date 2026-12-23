@@ -216,7 +216,7 @@ func shell_line() -> void:
 	var age: String = c.age
 	await until(func() -> bool: return c.age != age and not main.crabs.busy(), "it moves in", 60.0)
 	await wait(1.0)
-	check(pal().shell == null and pal().whole.visible, "it is one crab again")
+	check(not pal().whole.bare and pal().whole.visible, "it is one crab again")
 
 
 func into_nook() -> void:

@@ -219,6 +219,22 @@ func step(dt: float, time: float, at: Vector3, yaw: float) -> void:
 	show_pose()
 
 
+## The same while nobody can see it: only the clocks go on.
+func rest(dt: float, at: Vector3) -> void:
+	since += dt
+	squash = move_toward(squash, 0.0, dt * 2.6)
+	joy = move_toward(joy, 0.0, dt)
+	if _was != Vector3.INF and at.distance_squared_to(_was) > 0.01:
+		_was = Vector3.INF
+
+
+## How a shell lies when the crab is all the way in, for one of this size: from where it was drawn to the ground.
+static func shut_shell(age: String) -> Transform3D:
+	var on := Basis(Vector3.RIGHT, FLAT)
+	return Transform3D(Basis.from_scale(Vector3.ONE * SmallCrabModels.size_of(age)), Vector3.ZERO) \
+			* Transform3D(on, SmallCrabModels.SEAT + Vector3(0, -0.157, 0.03) - on * SmallCrabModels.SEAT)
+
+
 func _pace(dt: float, at: Vector3, yaw: float) -> void:
 	var gone := at - _was
 	gone.y = 0.0

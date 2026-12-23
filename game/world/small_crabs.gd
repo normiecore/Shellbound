@@ -36,6 +36,7 @@ const HABITS := {
 	"lantern_keeper": {"where": "thing", "of": ["lamp"], "pose": "proud", "for": 6.0, "when": ["night", "dusk"]},
 	"little_giant": {"where": "here", "pose": "copy", "for": 20.0},
 }
+const AT_EASE := ["", "wait", "peer", "proud"]  ## When there is room for a small habit on top.
 const TRY_ON := ["pot", "cup", "hat"]
 
 
@@ -43,9 +44,7 @@ const TRY_ON := ["pot", "cup", "hat"]
 class Pal:
 	var c := {}  ## Its place in the saved home.
 	var node: Node3D  ## Where it stands and which way it faces.
-	var whole: MeshInstance3D  ## Holds its pose. A single mesh, for the times when nothing special happens.
-	var shell: MeshInstance3D  ## Its shell and its body apart, for coming out and moving house.
-	var body: MeshInstance3D
+	var whole := SmallCrabFigure.new()  ## All of it, on joints.
 	var prop: MeshInstance3D
 	var tile := Vector2i.ZERO
 	var path: Array[Vector2i] = []
@@ -54,13 +53,24 @@ class Pal:
 	var pose := ""
 	var next := {}  ## What to do on getting there: {face, pose, for, on, prop}.
 	var wait := 0.0
-	var since := 0.0  ## Seconds in this pose.
+	var then := []  ## Poses to go through after this one: [[pose, seconds], ...].
+	var since: float:  ## Seconds in this pose.
+		get: return whole.since
 	var yaw := 0.0
-	var joy := 0.0
-	var squash := 0.0
+	var joy: float:
+		get: return whole.joy
+		set(v): whole.joy = v
+	var squash: float:
+		get: return whole.squash
+		set(v): whole.squash = v
+	var flying := false  ## Off the ground in somebody else's hops.
+	var small := 3.0  ## Seconds until the next small habit.
+	var watch := ""  ## What it looks at: "" for nothing much, "person", "pal" or "point".
+	var watch_pal: Pal
+	var watch_point := Vector3.ZERO
+	var watch_for := 0.0
 	var held := false  ## Somebody else is moving it: a hand, or a scene.
 	var stay := false  ## Keeps where it is, as when it is about to be petted.
-	var walking := 0.0
 	var turn := 0  ## Counts the things it has gone to, so that it goes round them all.
 	var offset := Vector3.ZERO  ## Out of the way of somebody's feet.
 	var looks := ""
@@ -77,6 +87,7 @@ var home: Home  ## Null on a beach.
 var flower := Color("f3a0b4")  ## What the garden crab grows.
 var went: Callable  ## (pal, where to, what then): told of every walk, so that friends' phones can show the same.
 var rung: Callable  ## (pal, what): a sound it makes by itself.
+var still := false  ## Less movement was asked for.
 var _look: Look
 var _rules: Crabs
 var _middle: Callable
@@ -141,12 +152,15 @@ func add(c: Dictionary, tile: Vector2i) -> Pal:
 	p.c = c
 	p.node = Node3D.new()
 	add_child(p.node)
+	p.node.add_child(p.whole)
 	p.tile = tile
 	p.node.position = _middle.call(tile)
 	p.yaw = randf() * TAU
 	p.wait = randf_range(0.5, 4.0)
+	p.node.rotation.y = p.yaw
 	pals.append(p)
 	_dress(p)
+	p.whole.settle(p.node.position, p.yaw)
 	return p
 
 
@@ -161,29 +175,17 @@ func _dress(p: Pal) -> void:
 	if looks == p.looks:
 		return
 	p.looks = looks
-	var mesh := SmallCrabModels.get_mesh(p.c.kind, p.c.age, p.c.shell, int(p.c.glaze), "all", flower)
-	if p.whole == null:
-		p.whole = _look.put_mesh(mesh, p.node)
-	p.whole.mesh = mesh
-	p.whole.scale = Vector3.ONE * p.size()
+	p.whole.dress(_look, p.c.kind, p.c.age, p.c.shell, int(p.c.glaze), flower, p.c.get("keeps", []))
+	p.whole.perky = CrabWays.of(p.c.kind, "perky")
+	p.whole.bouncy = CrabWays.of(p.c.kind, "bouncy")
 
 
-## The shell and the body as separate things, or one crab again.
-func take_apart(p: Pal, apart: bool) -> void:
-	if apart == (p.shell != null):
-		return
-	p.whole.visible = not apart
-	if apart:
-		p.shell = _look.put_mesh(SmallCrabModels.get_mesh(p.c.kind, p.c.age, p.c.shell, int(p.c.glaze), "shell", flower), p.node)
-		p.body = _look.put_mesh(SmallCrabModels.get_mesh(p.c.kind, p.c.age, p.c.shell, int(p.c.glaze), "body", flower), p.node)
-		p.shell.scale = Vector3.ONE * p.size()
-		p.body.scale = Vector3.ONE * p.size()
-	else:
-		if p.shell.get_parent() == p.node:  # Otherwise it has been left behind for the next one.
-			p.shell.queue_free()
-		p.body.queue_free()
-		p.shell = null
-		p.body = null
+## It climbs out, and its shell stays where it is until somebody takes it.
+func leave_shell(p: Pal) -> MeshInstance3D:
+	var left := _look.put_mesh(SmallCrabModels.get_mesh(p.c.kind, p.c.age, p.c.shell, int(p.c.glaze), "shell", flower, p.c.get("keeps", [])), self)
+	left.transform = p.node.transform * p.whole.transform * p.whole.shell_place()
+	p.whole.bare = true
+	return left
 
 
 ## Tiles with a crab on them, or that one is going to.
@@ -223,16 +225,14 @@ func free_near(tile: Vector2i, but: Pal = null, least := 0) -> Vector2i:
 ## light, crab_moving, drowsy, music, taken (tiles that belong to somebody else), roam (whether anyone goes anywhere).
 func step(time: float, dt: float, now: Dictionary) -> void:
 	_now = now
+	var eye := get_viewport().get_camera_3d()
 	for p in pals:
-		p.since += dt
-		p.squash = move_toward(p.squash, 0.0, dt * 2.6)
-		p.joy = move_toward(p.joy, 0.0, dt)
 		if not p.held:
 			if not p.hop.is_empty():
 				_hop_on(p, dt)
 			else:
 				_move(p, dt)
-		_hold_pose(p, time, dt)
+		_hold_pose(p, time, dt, eye)
 	_lay_shadows()
 
 
@@ -242,7 +242,7 @@ func _lay_shadows() -> void:
 	for p in pals:
 		if n < many.instance_count and p.node.visible:
 			var at := p.node.position
-			if p.held:
+			if p.pose == "held":
 				continue
 			var s := p.size() * (1.0 - 0.5 * clampf(p.whole.position.y * 2.0, 0.0, 1.0))
 			many.set_instance_transform(n, Transform3D(Basis.from_scale(Vector3(s, 1, s)), at))
@@ -252,7 +252,6 @@ func _lay_shadows() -> void:
 
 func _move(p: Pal, dt: float) -> void:
 	var walk := not p.path.is_empty()
-	p.walking = move_toward(p.walking, float(walk), dt * 6.0)
 	if walk:
 		_follow_path(p, dt)
 		return
@@ -278,7 +277,10 @@ func _move(p: Pal, dt: float) -> void:
 		p.offset = p.offset.lerp(clear - rest, 1.0 - exp(-dt * 9.0))
 		p.node.position = rest + p.offset
 	p.wait -= dt
-	if p.wait <= 0.0 and _now.roam and not p.stay:
+	if p.wait <= 0.0 and not p.then.is_empty():
+		var on: Array = p.then.pop_front()
+		_take_pose(p, on[0], on[1])
+	elif p.wait <= 0.0 and _now.roam and not p.stay:
 		_think(p)
 
 
@@ -295,7 +297,7 @@ func _follow_path(p: Pal, dt: float) -> void:
 		hop_to(p, aim, 0.45)
 		return
 	var gap := Vector3(aim.x - p.node.position.x, 0, aim.z - p.node.position.z)
-	var stride := dt * SPEED * (1.9 if p.path.size() > 3 else 1.0)
+	var stride := dt * SPEED * CrabWays.of(p.c.kind, "pace") * (1.9 if p.path.size() > 3 else 1.0)
 	p.node.position.y = lerpf(p.node.position.y, aim.y, 1.0 - exp(-dt * 12.0))
 	if gap.length() <= stride:
 		p.node.position = Vector3(aim.x, p.node.position.y, aim.z)
@@ -322,10 +324,39 @@ func _arrive(p: Pal) -> void:
 
 
 func set_pose(p: Pal, pose: String, seconds: float, prop := "") -> void:
+	p.then.clear()
+	_take_pose(p, pose, seconds * randf_range(0.8, 1.25), prop)
+
+
+func _take_pose(p: Pal, pose: String, seconds: float, prop := "") -> void:
 	p.pose = pose
-	p.since = 0.0
-	p.wait = seconds * randf_range(0.8, 1.25)
+	p.whole.since = 0.0
+	p.wait = seconds
 	_hold(p, prop)
+
+
+## One pose after another: [[pose, seconds], ...].
+func act(p: Pal, scenes: Array) -> void:
+	_take_pose(p, scenes[0][0], scenes[0][1])
+	p.then = scenes.slice(1)
+
+
+## Looks at the player, at another crab or at a point for a while.
+func look_at_person(p: Pal, seconds: float) -> void:
+	p.watch = "person"
+	p.watch_for = seconds
+
+
+func look_at_pal(p: Pal, other: Pal, seconds: float) -> void:
+	p.watch = "pal"
+	p.watch_pal = other
+	p.watch_for = seconds
+
+
+func look_at_spot(p: Pal, at: Vector3, seconds: float) -> void:
+	p.watch = "point"
+	p.watch_point = at
+	p.watch_for = seconds
 
 
 func face(p: Pal, point: Vector3) -> void:
@@ -397,6 +428,7 @@ func go(p: Pal, to: Vector2i, next := {}) -> bool:
 		return true
 	_hold(p, "")
 	p.pose = ""
+	p.then.clear()
 	p.next = next
 	if to == p.tile:
 		_arrive(p)
@@ -527,76 +559,69 @@ func _somewhere(p: Pal, away := 0) -> Vector2i:
 # --- How it holds itself ------------------------------------------------------------------------------------------
 
 
-func _hold_pose(p: Pal, time: float, dt: float) -> void:
+func _hold_pose(p: Pal, time: float, dt: float, eye: Camera3D) -> void:
 	var t := time + int(p.c.uid) * 1.7
-	var lift := 0.0
-	var pitch := 0.0
-	var roll := 0.0
-	var tall := 1.0 + 0.018 * sin(t * 2.0)
-	var beat := 0.0
-	var pose := p.pose if p.path.is_empty() and p.hop.is_empty() else ""
-	match pose:
-		"nap":
-			lift = -0.05
-			tall = 0.92 + 0.02 * sin(t * 1.1)
-		"hide":
-			lift = -0.15
-			tall = 0.97
-		"dig":
-			pitch = 0.24
-			beat = absf(sin(t * 9.0)) * 0.04
-			roll = 0.10 * sin(t * 9.0)
-		"lean": roll = 0.24 + 0.05 * sin(t * 1.3)
-		"tip": pitch = 0.42 * maxf(0.0, sin(p.since * 3.4)) if p.since < 1.9 else 0.0
-		"sway":
-			roll = 0.13 * sin(t * 2.6)
-			tall += 0.05
-		"peer": pitch = 0.16 * maxf(0.0, sin(t * 1.4))
-		"point": pitch = -0.34 + 0.03 * sin(t * 1.5)
-		"proud": tall += 0.03
-		"count": pitch = 0.22 * maxf(0.0, sin(t * 2.1))
-		"try":
-			roll = 0.10 * sin(p.since * 7.0) * float(fmod(p.since, 3.0) < 1.4)
-			pitch = -0.08
-		"copy":  # Whatever the big one does, a moment later.
-			beat = 0.05 * maxf(0.0, sin((t - 1.0) * 5.0)) if _now.crab_moving else 0.0
-			lift = -0.05 if _now.drowsy else 0.0
-		"play":
-			roll = 0.08 * sin(t * 6.0)
-			if p.since - dt <= 0.4 and p.since > 0.4 and rung.is_valid():
-				rung.call(p, "bar")
-		"held":
-			roll = 0.12 * sin(t * 8.0)
-	if p.walking > 0.01:
-		beat += absf(sin(t * 13.0)) * 0.035 * p.walking
-		roll += sin(t * 13.0) * 0.07 * p.walking
-	if p.joy > 0.0:
-		beat += absf(sin(p.joy * 8.5)) * 0.17
-		roll += 0.16 * sin(p.joy * 17.0)
-	var squeeze := 0.20 * sin(p.squash * PI) * p.squash
-	var k := 1.0 - exp(-dt * 11.0)
-	var s := p.size()
-	p.whole.position = Vector3(0, lerpf(p.whole.position.y, (lift + LAID * 0.0) * s, k) if beat == 0.0 else (lift * s + beat), 0)
-	p.whole.rotation = Vector3(lerpf(p.whole.rotation.x, pitch, k), 0, lerpf(p.whole.rotation.z, roll, k))
-	p.whole.scale = Vector3(s * (1.0 + squeeze * 0.5), s * (tall - squeeze), s * (1.0 + squeeze * 0.5))
-	var yaw := p.yaw + (PI if pose == "back" else 0.0)
+	var w := p.whole
+	var walk := not p.path.is_empty() and p.hop.is_empty() and not p.held
+	var idle := p.path.is_empty() and p.hop.is_empty()
+	var before := w.since
+	w.pose = p.pose if idle else ""
+	w.walking = walk
+	w.airborne = p.flying or not p.hop.is_empty() or p.pose == "held"
+	w.snug = not p.perch.is_empty()
+	w.sleepy = CrabWays.of(p.c.kind, "sleepy") + (0.35 if _now.light == "night" else 0.0)
+	w.mimic = 1 if _now.crab_moving else 2 if _now.drowsy else 0
+	w.calm = still
+	w.beat = time * 2.0
+	if idle and p.joy <= 0.0:
+		p.small -= dt
+		if p.small <= 0.0:
+			p.small = CrabWays.pause(p.c.kind)
+			if p.pose in AT_EASE:
+				w.play(CrabWays.small_habit(p.c.kind))
+	var yaw := p.yaw + (PI if w.pose == "back" else 0.0) + (CrabWays.of(p.c.kind, "sidle") if walk else 0.0)
 	p.node.rotation.y = lerp_angle(p.node.rotation.y, yaw, 1.0 - exp(-dt * 9.0))
+	_look_somewhere(p, dt)
+	if eye and not eye.is_position_in_frustum(p.node.global_position + Vector3(0, 0.25, 0)):
+		w.rest(dt, p.node.position)
+	else:
+		w.step(dt, t, p.node.position, p.node.rotation.y)
+	if w.pose == "play" and before <= 0.4 and w.since > 0.4 and rung.is_valid():
+		rung.call(p, "bar")
 	if p.prop:
 		_move_prop(p, t)
 
 
+## Every few seconds its eyes find something else: you, one of the others, or nothing much.
+func _look_somewhere(p: Pal, dt: float) -> void:
+	p.watch_for -= dt
+	if p.watch_for <= 0.0:
+		p.watch_for = randf_range(1.5, 5.0)
+		p.watch = ""
+		var other: Pal = pals.pick_random()
+		if p.node.position.distance_to(_now.person) < 3.2 and randf() < 0.30 + 0.15 * _rules.closeness(p.c):
+			p.watch = "person"
+		elif other != p and p.node.position.distance_to(other.node.position) < 3.0:
+			p.watch = "pal"
+			p.watch_pal = other
+	match p.watch:
+		"person": p.whole.gaze = _now.person + Vector3(0, 1.15, 0)
+		"pal": p.whole.gaze = p.watch_pal.node.position + Vector3(0, 0.3, 0) if is_instance_valid(p.watch_pal.node) else Vector3.INF
+		"point": p.whole.gaze = p.watch_point
+		_: p.whole.gaze = Vector3.INF
+
+
 func _move_prop(p: Pal, t: float) -> void:
-	var s := p.size()
 	match p.prop.name.rstrip("0123456789"):
 		"star":
 			var k := fposmod(t, 2.4) / 0.9
 			p.prop.visible = k < 1.0
 			p.prop.scale = Vector3.ONE * maxf(0.01, sin(k * PI) * 0.6)
 		"mound": p.prop.scale = Vector3.ONE * clampf(p.since * 0.4, 0.05, 1.0)
-		"beads", "food": pass
+		"beads": pass
+		"food": p.prop.position = p.whole.transform * p.whole.of(SmallCrabFigure.HEAD) * Vector3(0, 0.09, 0.40)
 		_:  # Something it is trying on for size.
-			p.prop.position = Vector3(0, p.whole.position.y + 0.40 * s, -0.10 * s)
-			p.prop.rotation = Vector3(-0.35, 0, p.whole.rotation.z * 2.4)
+			p.prop.transform = p.whole.top()
 
 
 ## Something it has with it, or nothing.
@@ -618,7 +643,7 @@ func _hold(p: Pal, what: String, mesh: Mesh = null) -> void:
 
 ## Holds up something to eat for a few seconds.
 func eat(p: Pal, mesh: Mesh) -> void:
-	set_pose(p, "count", 3.0)
+	set_pose(p, "eat", 3.4)
 	_hold(p, "food", mesh)
 
 

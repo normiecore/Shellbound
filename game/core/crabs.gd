@@ -310,7 +310,7 @@ func companion() -> Dictionary:
 
 ## How it feels about the player: 0 hangs back, 1 comes near, 2 follows, 3 sits against them.
 func closeness(c: Dictionary) -> int:
-	return CLOSE.filter(func(days: int) -> bool: return int(c.shared) >= days).size()
+	return CLOSE.filter(func(days: int) -> bool: return int(c.get("shared", 0)) >= days).size()
 
 
 ## Petted, fed or walked with. Any number of times is fine, and the first each day makes that day count twice.
