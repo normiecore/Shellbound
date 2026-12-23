@@ -15,18 +15,26 @@ const SPIRAL := Vector2(1.05, 3.0)
 static func dress(shore: Shore, n: Nature) -> void:
 	for m: MeshKit in [n.kit, n.tall, n.small]:
 		m.keep_shape = true  # Boards and tiles are crisp here, and there are many.
+	var fine := Nature.new(shore, 5)  # Boards, tiles, flowers and nets: many small parts, whose shadows are thrown by what is inside.
+	fine.tall.keep_shape = true
 	for h: Array in HUTS:
 		var at := shore.at(Vector2i(h[0], h[1]))
-		Kit.hut(n.tall, at, h[2], Color(h[3]), Color(h[4]), Color(h[5]))
+		Kit.inside(n.tall, at, h[2], Color(h[3]), Color(h[4]))
+		n.stands(at)
+		Kit.hut(fine.tall, at, h[2], Color(h[3]), Color(h[4]), Color(h[5]))
 		var b := Basis(Vector3.UP, h[2])
 		for p: Array in [[-0.12, 1.34, 0.95], [-1.12 if h[2] < -0.4 else 0.96, 1.28, 1.1]]:
 			var q := at + b * Vector3(p[0], 0, p[1])
 			q.y = shore.floor_at(q.x, q.z)
-			Kit.pot(n.tall, q, p[2], [Kit.CLAY, Kit.SEA, Kit.MUSTARD][n.rng.randi() % 3], Kit.RED if p[2] > 1.0 else Kit.PINK)
+			Kit.pot(fine.tall, q, p[2], [Kit.CLAY, Kit.SEA, Kit.MUSTARD][n.rng.randi() % 3], Kit.RED if p[2] > 1.0 else Kit.PINK)
 		if h[0] in [1, 14]:
-			_net(n.tall, at + b * Vector3(-1.36, 1.0, 0.0), b)
-		n.stands(at)
+			_net(fine.tall, at + b * Vector3(-1.36, 1.0, 0.0), b)
+		fine.stands(at)
 		shore.shade(Transform3D(b, at), Vector2(1.75, 1.5), 0.75)
+	var node: MeshInstance3D = fine.finish(shore._look)[Nature.SINKS]
+	node.set_meta("no_shadow", true)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shore.add_child(node)
 	_washing(shore, n)
 	if not Shore.bare:
 		_way(shore, n)
@@ -166,9 +174,9 @@ static func _shore_line(shore: Shore, n: Nature) -> void:
 	for x: float in [-1.02, 1.02]:
 		var a := Vector3(x, 0.42, 4.7)
 		var b := Vector3(x, 0.42, 7.75)
-		Kit.rope(n.kit, a, b, 0.22, 0.0, 1.0, 0.018)
+		Kit.rope(n.small, a, b, 0.22, 0.0, 1.0, 0.018)
 		for i in 5:
-			Kit.glass_float(n.kit, Kit.along(a, b, 0.22, 0.12 + 0.19 * i) - Vector3(0, 0.12, 0), 0.11 + 0.02 * (i % 2), i)
+			Kit.glass_float(n.small, Kit.along(a, b, 0.22, 0.12 + 0.19 * i) - Vector3(0, 0.12, 0), 0.11 + 0.02 * (i % 2), i)
 	n.scatter(["shell_fan", "shell_spiral", "shell_cone"], 8, Rect2(-7, 3.4, 14, 1.4), func(p: Vector3) -> bool: return absf(p.x) > 1.8, Vector2(0.8, 1.2))
 
 
@@ -191,7 +199,7 @@ static func _green(shore: Shore, n: Nature) -> void:
 		var t := Shore.tile_under(p[1], p[2])
 		if shore.is_blocked(Vector3(p[1], 0, p[2])) or not shore.inside(p[1], p[2]) or t.x in [0, 15] or t.y == 0:
 			shore.block(t)
-			n.put(p[0], Vector3(p[1], 0, p[2]), n.rng.randf() * TAU, p[3])
+			n.put(p[0], Vector3(p[1], 0, p[2]), n.rng.randf() * TAU, p[3], Nature.SMALL)
 	n.put("palm_lean", Vector3(9.4, 0, -4.2), 0.5, 1.35, Nature.SINKS)
 	n.put("palm_tall", Vector3(-9.6, 0, -2.6), 2.2, 1.3, Nature.SINKS)
 	if Shore.bare:

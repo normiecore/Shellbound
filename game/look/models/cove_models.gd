@@ -18,7 +18,6 @@ static func hut(m: MeshKit, p: Vector3, yaw: float, wall: Color, roof: Color, tr
 	m.xf = before * Transform3D(Basis(Vector3.UP, yaw), p)
 	var w := 2.6
 	var h := 1.9
-	m.box(Vector3(0, h * 0.5 - 0.4, 0), Vector3(w - 0.08, h + 0.8, 2.12), wall.darkened(0.45), Vector3.ZERO, 0.0)
 	m.box(Vector3(0, -0.30, 0), Vector3(w + 0.10, 0.76, 2.30), Color("cfc7b4"), Vector3.ZERO, 0.0)
 	var mends := [MUSTARD, BRICK, SEA, LINEN]
 	for i in 6:
@@ -37,7 +36,6 @@ static func hut(m: MeshKit, p: Vector3, yaw: float, wall: Color, roof: Color, tr
 	# The roof: courses of clay tiles, each over the one below, with a few of another colour.
 	var slope := atan2(1.28, 1.32)
 	for s: float in [-1.0, 1.0]:
-		m.quad(Vector3(-w * 0.5 - 0.2, -0.16 + h, s * 1.30), Vector3(w * 0.5 + 0.2, -0.16 + h, s * 1.30), Vector3(w * 0.5 + 0.2, 1.09 + h, 0), Vector3(-w * 0.5 - 0.2, 1.09 + h, 0), roof.darkened(0.45), Vector3(0, 9, 0))
 		m.quad(Vector3(s * w * 0.5, h - 0.05, -1.08), Vector3(s * w * 0.5, h - 0.05, 1.08), Vector3(s * w * 0.5, h + 1.04, 0.02), Vector3(s * w * 0.5, h + 1.04, -0.02), wall.darkened(0.08), Vector3(0, h, 0))
 		for i in 5:
 			var t := (i + 0.42) / 5.0
@@ -75,6 +73,16 @@ static func hut(m: MeshKit, p: Vector3, yaw: float, wall: Color, roof: Color, tr
 	m.xf = before
 
 
+## What is inside a hut's boards and tiles. It throws the shadow for them, at a fraction of the cost.
+static func inside(m: MeshKit, p: Vector3, yaw: float, wall: Color, roof: Color) -> void:
+	var before := m.xf
+	m.xf = before * Transform3D(Basis(Vector3.UP, yaw), p)
+	m.box(Vector3(0, 0.55, 0), Vector3(2.52, 2.7, 2.12), wall.darkened(0.45), Vector3.ZERO, 0.0)
+	for s: float in [-1.0, 1.0]:
+		m.quad(Vector3(-1.5, 1.74, s * 1.30), Vector3(1.5, 1.74, s * 1.30), Vector3(1.5, 2.99, 0), Vector3(-1.5, 2.99, 0), roof.darkened(0.45), Vector3(0, 9, 0))
+	m.xf = before
+
+
 ## One plant of geraniums, standing on `p`. `full` is how many leaves and heads it has.
 static func geranium(m: MeshKit, p: Vector3, s: float, c: Color, full := 3) -> void:
 	var turn := m.rng.randf() * TAU
@@ -105,7 +113,7 @@ static func pebble(m: MeshKit, p: Vector3, r: float, how: int, base: Color, ink:
 			3: on = float(fposmod(d.x * 2.2 + 0.25, 1.0) < 0.45)
 			4: on = float(sin(d.x * 9.0) * sin(d.y * 9.0) > 0.35)
 			_: on = float(fposmod(d.x * 2.6 + absf(d.y) * 1.1, 1.0) < 0.4)
-		return base.lerp(ink, on), 6 if small else 16, 3 if small else 7)
+		return base.lerp(ink, on), 6 if small else 14, 3 if small else 6)
 	m.xf = before
 
 
