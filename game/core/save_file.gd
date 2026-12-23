@@ -57,7 +57,8 @@ static func decode(text: String) -> Dictionary:
 	if json.parse(text) != OK or not json.data is Dictionary:
 		return {}
 	var state: Dictionary = json.data
-	if int(state.get("save_version", 0)) < 1 or not state.has("home") or not state.has("crab"):
+	var version: Variant = state.get("save_version")
+	if not (version is int or version is float) or version < 1 or not state.has("home") or not state.has("crab"):
 		return {}
 	return _times(state, "", false)
 
