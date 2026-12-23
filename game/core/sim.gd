@@ -32,7 +32,7 @@ func _init(c: Content, seed_value := 0) -> void:
 	if seed_value:
 		rng.seed = seed_value
 	else:
-		rng.randomize()
+		rng.seed = randi() << 32 | randi()  # As random as the game, and the same again in a test that sets its seed.
 
 
 # --- Starting and coming back ---------------------------------------------------------------------------------

@@ -2,6 +2,7 @@ extends SceneTree
 ## Plays two months of five-minute visits by the game's own rules, one a day, and counts how many of them met something
 ## new. Also checks the tide calendar's rules. Draws nothing. Run with:
 ## godot --headless --path game -s res://tests/month_test.gd
+## Also run with: VISITS=1
 
 const H := 3600.0
 const DAY := 86400.0

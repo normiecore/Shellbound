@@ -1,6 +1,7 @@
 name: Check game
 
-# Runs on Linux, which is cheap: the rules test and seven evenings played by touch, then the Xcode project export.
+# Runs on Linux, which is cheap: the Xcode project export, then every test in game/tests. scripts/test.py finds them by
+# itself, so a new test needs no line here.
 on:
   pull_request:
   push:
@@ -26,32 +27,6 @@ jobs:
           key: godot-${{ runner.os }}-${{ hashFiles('scripts/install-godot.sh', 'scripts/godot.sha512') }}
       - name: Export the Xcode project
         run: scripts/export-ios.sh
-      - name: Play test
-        shell: bash
-        run: |
-          godot="$(scripts/install-godot.sh)"
-          "$godot" --headless --path game -s res://tests/rules_test.gd
-          "$godot" --headless --path game -s res://tests/home_test.gd  # Clothes, cooking, warmth, the iceberg, and an older home.
-          "$godot" --headless --path game -s res://tests/crabs_test.gd
-          "$godot" --headless --path game -s res://tests/deeds_test.gd  # What a home gets credit for, and every condition in the data files.
-          "$godot" --headless --path game -s res://tests/month_test.gd  # Two months of evenings, and what the tide brings.
-          "$godot" --headless --path game -s res://tests/friends_test.gd
-          "$godot" --headless --path game -s res://tests/visits_test.gd  # Friend codes, and friends who are out.
-          VISITS=1 "$godot" --headless --path game -s res://tests/month_test.gd  # The same months with half a shell to find.
-          "$godot" --headless --path game -s res://tests/friends_page.gd 2>&1 | tee page.log
-          ! grep -A8 "SCRIPT ERROR" page.log
-          "$godot" --headless --path game -s res://tests/backup_test.gd 2>&1 | tee backup.log
-          ! grep -A8 "SCRIPT ERROR" backup.log
-          "$godot" --headless --path game -s res://tests/fit.gd  # Nobody and nothing goes through anything else.
-          "$godot" --headless --path game -s res://tests/play_test.gd 2>&1 | tee play.log
-          "$godot" --headless --path game -s res://tests/crab_play_test.gd 2>&1 | tee -a play.log
-          "$godot" --headless --path game -s res://tests/uses_test.gd 2>&1 | tee -a play.log
-          "$godot" --headless --path game -s res://tests/postcard_test.gd 2>&1 | tee -a play.log
-          "$godot" --headless --path game -s res://tests/ease_test.gd 2>&1 | tee -a play.log  # Larger text, less movement, no sound, a hot phone.
-          "$godot" --headless --path game -s res://tests/stories_test.gd 2>&1 | tee -a play.log
-          "$godot" --headless --path game -s res://tests/tide_test.gd 2>&1 | tee -a play.log
-          "$godot" --headless --path game -s res://tests/newcomer_test.gd 2>&1 | tee -a play.log  # What a week as a newcomer turned up.
-          "$godot" --headless --path game -s res://tests/together_test.gd 2>&1 | tee -a play.log  # Friends at home, on three pretend phones.
-          "$godot" --headless --path game -s res://tests/visits_play_test.gd 2>&1 | tee -a play.log  # Two phones and a pretend iCloud.
-          VISITS=1 ID=half_shell "$godot" --headless --path game -s res://tests/tide_test.gd 2>&1 | tee -a play.log
-          ! grep -A8 "SCRIPT ERROR" play.log  # A fault in a script does not stop the game, so it would pass unseen.
+      - name: Every test, side by side
+        if: success() || failure()  # So one push shows both kinds of trouble.
+        run: scripts/test.py
