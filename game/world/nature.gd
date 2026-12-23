@@ -17,6 +17,7 @@ var rng := RandomNumberGenerator.new()
 var kit: MeshKit  ## For drawing something of this place's own that stands and throws a shadow.
 var tall: MeshKit  ## The same, for something that sinks out of the way. Call stands() after each separate thing.
 var small: MeshKit  ## The same, for small things without a shadow.
+var feet := true  ## Whether things get a dark patch where they stand.
 var _shore: Shore
 var _groups := [[], [], []]
 
@@ -30,16 +31,17 @@ func _init(shore: Shore, from_seed := 1) -> void:
 
 
 ## Puts one down. `at` is in the landing's own space; leave y at 0 to stand it on whatever ground is there. `size` is a
-## number or a Vector3. `tint` multiplies its colours, for small differences between neighbours.
-func put(id: String, at: Vector3, turn := 0.0, size: Variant = 1.0, how := STANDS, tint := Color.WHITE) -> void:
+## number or a Vector3. `tint` multiplies its colours, for small differences between neighbours. `off` is how far it may
+## be from the full shape, in metres at size 1: more than 0 for what is far off, or is only there for its shadow.
+func put(id: String, at: Vector3, turn := 0.0, size: Variant = 1.0, how := STANDS, tint := Color.WHITE, off := 0.0) -> void:
 	if Shore.bare and how == SMALL:
 		return
 	if at.y == 0.0:
 		at.y = _shore.floor_at(at.x, at.z)
 	var by: Vector3 = size if size is Vector3 else Vector3.ONE * float(size)
-	_groups[how].append([_model(id), Transform3D(Basis(Vector3.UP, turn).scaled_local(by), at), tint])
+	_groups[how].append([_model(id, off), Transform3D(Basis(Vector3.UP, turn).scaled_local(by), at), tint])
 	var foot := _foot(id) * maxf(by.x, by.z)
-	if how != SMALL and foot > 0.0 and _shore.inside(at.x, at.z):
+	if feet and how != SMALL and foot > 0.0 and _shore.inside(at.x, at.z):
 		_shore.shade(Transform3D(Basis(Vector3.UP, turn), at), Vector2(foot, foot), 0.6)
 
 
@@ -74,7 +76,7 @@ func finish(look: Look) -> Array[MeshInstance3D]:
 	for how: int in [STANDS, SINKS, SMALL]:
 		var own: MeshKit = [kit, tall, small][how]
 		if not own.points.is_empty():
-			_groups[how].append([Better.parts_of(own.mesh()), Transform3D.IDENTITY, Color.WHITE])
+			_groups[how].append([_fine_enough(Better.parts_of(own.mesh())), Transform3D.IDENTITY, Color.WHITE])
 		if _groups[how].is_empty():
 			out.append(null)
 			continue
@@ -113,10 +115,33 @@ static func mesh(id: String) -> Mesh:
 	return _plain(id).mesh()
 
 
-static func _model(id: String) -> Array:
-	if not _models.has(id):
-		_models[id] = Better.parts_of(mesh(id))
-	return _models[id]
+static func _model(id: String, off := 0.0) -> Array:
+	var key := id if off == 0.0 else "%s %.3f" % [id, off]
+	if not _models.has(key):
+		_models[key] = Better.parts_of(simpler(mesh(id), off))
+	return _models[key]
+
+
+## What was drawn for one place only, without the triangles that change its shape by less than 5 mm.
+static func _fine_enough(parts: Array) -> Array:
+	var best := 0.0
+	for each: float in parts[1]:
+		if each <= 0.0055:
+			best = maxf(best, each)
+	if best > 0.0:
+		parts[0][Mesh.ARRAY_INDEX] = parts[1][best]
+	return parts
+
+
+## The lightest copy of a mesh that is at most `off` metres from its true shape. One joined mesh is drawn in full as
+## soon as the camera is among the things in it, so what needn't be so fine has to go in lighter.
+static func simpler(whole: Mesh, off: float) -> Mesh:
+	var parts := Better.parts_of(whole)
+	var best := 0.0
+	for each: float in parts[1]:
+		if each <= off + 0.0005:
+			best = maxf(best, each)
+	return MeshKit._only(parts[0], parts[1][best]) if best > 0.0 else whole
 
 
 # --- Stand-ins ---------------------------------------------------------------------------------------------------
