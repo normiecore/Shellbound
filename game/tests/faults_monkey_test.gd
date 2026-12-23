@@ -170,3 +170,23 @@ func case_nobody_is_left_in_the_air_when_something_is_lifted() -> void:
 	var off: float = main.person.position.distance_to(main.home.tile_middle(main.walker.tile))
 	check(off < 0.05, "they stand on the ground again, not %.2f m off" % off)
 	touch(held, false)
+
+
+## Sent on their way in the middle of a step and stopped in the same moment, they stayed between two tiles.
+func case_nobody_stops_between_two_tiles() -> void:
+	await open_home(early())
+	var here: Vector2i = main.walker.tile
+	for again in 2:
+		main.walker.go([main.free_tile_near(here + Vector2i(-2, 0) if again == 0 else here)] as Array[Vector2i], false)
+		await until(func() -> bool: return main.walker._t > 0.4 or not main.walker.is_walking(), "they are on their way")
+		var mid: float = main.person.position.distance_to(main.home.tile_middle(main.walker.tile))
+		check(mid > 0.2, "between two tiles")
+		if again == 0:
+			main.walker.go([here] as Array[Vector2i], false)
+			main.walker.stop()
+		else:
+			main.walker.go([main.walker.tile] as Array[Vector2i], false)
+		await until(func() -> bool: return not main.walker.is_walking(), "they come to rest")
+		var off: float = main.person.position.distance_to(main.home.tile_middle(main.walker.tile))
+		check(off < 0.06, "on a tile, not %.2f m off" % off)
+		here = main.walker.tile + Vector2i(2, 0)

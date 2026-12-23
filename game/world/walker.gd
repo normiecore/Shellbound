@@ -39,10 +39,21 @@ func enter(at: Vector2i, middle: Callable, open: Callable) -> void:
 ## Goes no further, but for the step or jump they are in the middle of.
 func stop() -> void:
 	errand += 1
-	_path = _path.slice(0, int(_t > 0.0))
+	if _t > 0.0:
+		_path = _path.slice(0, 1)
+	elif is_walking():  # Sent somewhere a moment ago, perhaps from between two tiles.
+		_path = _way_back()
 	_then = Callable()
 	_face = null
 	get_up()
+
+
+## Nobody stays between two tiles: back onto the one they are on, if they had begun to leave it.
+func _way_back() -> Array[Vector2i]:
+	var back: Array[Vector2i] = []
+	if _hop.is_empty() and person.position.distance_to(_middle.call(tile)) > 0.05:
+		back.append(tile)
+	return back
 
 
 ## Onto a seat, given in the same space the person moves in.
@@ -116,7 +127,7 @@ func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
 				best = e
 		if best != null:
 			path = [best]
-	_path = path
+	_path = path if not path.is_empty() else _way_back()
 	_brisk = 1.0 + 0.6 * smoothstep(8.0, 22.0, path.size())
 	_from = person.position if _hop.is_empty() else _middle.call(tile)
 	_t = 0.0

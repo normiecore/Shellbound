@@ -573,7 +573,7 @@ func words_are_whole(text: String) -> void:
 ## Nothing a player has made, found or been told is ever taken away.
 func nothing_lost() -> void:
 	var s: Dictionary = sim.state
-	var id: String = s.save_id
+	var id := "%s %d" % [s.save_id, main.homes]  # An older copy opened from Settings has less, and should.
 	if _most.get("id") != id:
 		_most = {"id": id}
 	var have: Array = (s.home.items + s.bag.stored_items).map(func(i: Dictionary) -> String: return i.id).filter(func(id: String) -> bool: return not id.begins_with("shell_"))  # A small crab moves into those.
@@ -650,7 +650,10 @@ func come_back() -> void:
 					step = await towards_crab()
 				main.Mode.WAKING:
 					step = "the seedling"
-					await tap_at(on_screen(main.home.things[int(sim.state.home.plants[0].uid)].global_position + Vector3(0, 0.3, 0)).clamp(Vector2(5, 5), Vector2(385, 839)))
+					var seedling := func() -> Vector2: return on_screen(main.home.things[int(sim.state.home.plants[0].uid)].global_position + Vector3(0, 0.3, 0))
+					if main._woken:
+						await bring(seedling)
+					await tap_at(seedling.call().clamp(Vector2(5, 5), Vector2(385, 839)))
 				main.Mode.HOME:
 					if not main.person.visible:
 						step = "the garden, to come out"
