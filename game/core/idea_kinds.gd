@@ -7,7 +7,7 @@ const OF := {
 	"go": ["ashore", "travel", "see", "show", "ride", "climb", "back", "pool", "pool_home", "new_beach", "berg", "ice", "gap"],
 	"find": ["gather", "extra", "more", "beach", "ring", "fern", "tide", "tide_home", "stones", "socks", "hook", "doorstep", "one_seed", "one_more"],
 	"meet": ["bartle", "lamp", "ines", "stone", "nell", "boat", "friends", "postcard", "hope_favour"],
-	"make": ["make", "make_new", "make_for", "pattern", "basket", "sew", "unpack", "terrace", "dresser", "hope_begin", "hope_build"],
+	"make": ["make", "make_new", "make_for", "pattern", "basket", "sew", "unpack", "terrace", "dresser", "hope_begin", "hope_build", "hope_make"],
 	"grow": ["plant", "pick", "pick_some", "water", "water_some", "garden"],
 	"cook": ["cook", "cook_new", "eat"],
 	"crab": ["give", "shell", "big_shell", "book"],
