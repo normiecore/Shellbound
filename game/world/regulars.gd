@@ -9,8 +9,15 @@ const NEAR := 5.5  ## Metres from which one is seen properly.
 const TURN := 21.0  ## Seconds from one of its habits to the next.
 
 
+## The island's people are small and round, and its animals are seen from a way off. So the smallest are drawn larger than
+## life, and those as big as a swan as they are.
+static func grown(id: String) -> float:
+	return clampf(1.0 + (0.9 - float(Animal.code(id).ABOUT.size)) * 1.1, 1.0, 1.7)
+
+
 static func make(look: Look, id: String, kind := 0) -> Animal:
 	var a := Animal.make(look, id, kind)
+	a.scale = Vector3.ONE * grown(id)
 	a.play("rest")
 	if float(a.about.size) < 0.3:  # Too small for a shadow that anyone would miss.
 		a.set_meta("no_shadow", true)

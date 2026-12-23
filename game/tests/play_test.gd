@@ -450,7 +450,12 @@ func make_one() -> void:
 	if wanted == "":
 		return
 	var count: int = sim.state.home.items.size()
+	var before: Dictionary = sim.state.bag.materials.duplicate()
 	if not await pick_from_cloth("made", wanted):
+		return
+	if main.hands.carrying.fits.is_empty():  # Too big for what is left of the garden. It says so, and nothing is used up.
+		await set_down(Vector2(180, 470))
+		check(sim.state.home.items.size() == count and sim.state.bag.materials == before, "with no room for the %s, the materials are kept" % wanted)
 		return
 	await set_down(Vector2(180, 470))
 	check(sim.state.home.items.size() == count + 1, "%s is placed" % wanted)
@@ -558,6 +563,20 @@ func set_down(at: Vector2) -> void:
 	check(not main.hands.busy(), "letting go leaves the hand empty")
 
 
+## In a full satchel, most of what there is a lot of lies in a pouch.
+func open_pouch(kind: String, id: String) -> void:
+	var cloth: Cloth = main.hud.cloth
+	if cloth.things.any(func(t: Dictionary) -> bool: return t.kind == kind and t.id == id):
+		return
+	var at := cloth.things.find_custom(func(t: Dictionary) -> bool: return t.kind == "pouch" and t.id == kind and id in t.holds)
+	if at < 0:
+		return
+	cloth.slide = clampf((at - 1) * Cloth.each(), 0.0, cloth.widest())
+	await process_frame
+	await tap_at(cloth.middle_of(at))
+	await wait(0.3)
+
+
 ## Opens the satchel, slides along the cloth to a thing, and either pulls it up or, for settings, taps it.
 func pick_from_cloth(kind: String, id: String) -> bool:
 	var cloth: Cloth = main.hud.cloth
@@ -577,6 +596,7 @@ func pick_from_cloth(kind: String, id: String) -> bool:
 			await tap_at(cloth.middle_of_page(i))
 			await until(func() -> bool: return main.hud.is_open(), "%s opens" % kind)
 			return true
+	await open_pouch(kind, id)
 	var index := -1
 	for i in cloth.things.size():
 		if cloth.things[i].kind == kind and cloth.things[i].id == id:

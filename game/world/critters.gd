@@ -130,8 +130,8 @@ func show_these(list: Array, seed_value: int, keep_off: Dictionary, entry: Vecto
 			if not _place(one, free, keep_off, entry, _coming[-1] if n > 0 and not _coming.is_empty() and _coming[-1].id == one.id else null):
 				continue
 			var about: Dictionary = Animal.code(one.id).ABOUT
-			one.size = float(about.size)
-			one.speed = float(about.get("speed", 1.0))
+			one.size = float(about.size) * Regulars.grown(one.id)
+			one.speed = float(about.get("speed", 1.0)) * sqrt(Regulars.grown(one.id))
 			_coming.append(one)
 
 
@@ -141,6 +141,7 @@ func _bring() -> void:
 		return
 	var one: One = _coming.pop_front()
 	one.node = Animal.make(_look, one.id, one.kind)
+	one.node.scale = Vector3.ONE * Regulars.grown(one.id)
 	one.node.set_meta("no_shadow", true)
 	add_child(one.node)
 	one.node.rotation.y = one.yaw

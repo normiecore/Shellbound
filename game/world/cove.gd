@@ -27,6 +27,7 @@ static func life(s: Shore, sim: Sim) -> void:
 	if s.place != "washing_cove":
 		return
 	s._add_animal("gull", Regulars.make(s._look, "gull"))
+	s.animals.gull.scale *= 1.2  # He has things to say.
 	s.animals.gull.position = Vector3(0.95, 1.11, 5.5)
 	_nest(s, sim)
 	_socks(s, sim)
@@ -56,13 +57,14 @@ static func _nest(s: Shore, sim: Sim) -> void:
 	var mother := Regulars.make(s._look, "little_penguin")
 	nest.add_child(mother)
 	mother.name = "mother"
-	mother.position = Vector3(0.02, 0.05, -0.05)
+	mother.position = Vector3(0.02, 0.05, -0.10)
 	if chosen != "":
 		for i in 2:
 			var chick := Regulars.make(s._look, "little_penguin", 2)
 			nest.add_child(chick)
 			chick.name = "chick_%d" % i
-			chick.position = Vector3(-0.19 + 0.34 * i, 0.05, 0.20)
+			chick.scale *= 0.62
+			chick.position = Vector3(-0.19 + 0.36 * i, 0.05, 0.20)
 			chick.rotation.y = 0.5 - 0.9 * i
 
 

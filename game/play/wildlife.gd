@@ -79,6 +79,9 @@ func _look_round(dt: float) -> void:
 		if Wildlife.has_met(game.sim, id):
 			continue
 		var near: bool = (each[1] as Vector3).distance_to(game.person.global_position) < Regulars.NEAR and game.view.is_position_in_frustum(each[1])
+		if near and not game.shore:  # Whoever moved in at home was introduced by arriving.
+			Wildlife.meet(game.sim, id, 0, game.clock.now())
+			continue
 		_glances[id] = maxf(0.0, float(_glances.get(id, 0.0)) + (dt if near else -dt))
 		if _glances[id] > 1.4 and not saw(id, 0):
 			_glances[id] = 0.6
