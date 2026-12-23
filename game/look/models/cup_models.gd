@@ -12,18 +12,19 @@ const TALL := 0.17  ## A cup, without its foot in the shelf.
 const ROUND := 0.105
 const ROWS := [0.628, 0.885, 1.145]  ## Where the cups on each board of the dresser stand.
 const ROOM := 15
-const HEIGHT := 1.5
+const HEIGHT := {"tea_dresser": 1.5, "doorstep_shell": 0.3}
 
 static var _printed: Shader
 
 
 static func has(id: String) -> bool:
-	return id == "tea_dresser"
+	return id in ["tea_dresser", "doorstep_shell"]
 
 
 ## Meshes worth smoothing, for tools/improve_meshes.py.
 static func make_all() -> void:
 	ObjectModels.get_mesh("tea_dresser")
+	ObjectModels.get_mesh("doorstep_shell")
 	for style in 6:
 		shelf_cups([["", style]])
 	held("")
@@ -56,6 +57,20 @@ static func _tea_dresser(m: MeshKit) -> void:
 	m.box(Vector3(0, 1.48, -0.10), Vector3(0.96, 0.05, 0.28), WOOD, Vector3.ZERO, 0.005)
 	for i in 5:  # A row of half shells along the top.
 		m.ball(Vector3(-0.36 + i * 0.18, 1.515, -0.03), Vector3(0.085, 0.065, 0.045), m.vary(Color("efe2c8"), 0.02), 10, 6)
+
+
+## A scallop shell lying open, with something small wrapped in a leaf inside.
+static func _doorstep_shell(m: MeshKit) -> void:
+	m.surf(36, 10, func(u: float, v: float) -> Vector3:
+		var a := u * TAU
+		var r := v * (0.30 + 0.018 * absf(sin(a * 7.0)) * v)
+		return Vector3(cos(a) * r, 0.015 + 0.13 * v * v * v, sin(a) * r * 0.92), func(u: float, v: float, _p: Vector3) -> Color:
+			return Color("fbe9df").lerp(Color("e58d72"), smoothstep(0.2, 1.0, v) * (0.45 + 0.4 * absf(sin(u * TAU * 7.0)))), true)
+	m.ball(Vector3(0, 0.09, 0.0), Vector3(0.13, 0.085, 0.10), Color("6f9f52"), 14, 9)
+	m.ball(Vector3(0.05, 0.10, 0.03), Vector3(0.11, 0.07, 0.09), Color("86b45f"), 12, 8)
+	m.tube([Vector3(-0.13, 0.10, 0.02), Vector3(0.0, 0.185, 0.02), Vector3(0.14, 0.10, 0.03)], [0.012, 0.012, 0.012], Color("e9dcc0"), 6, 12)
+	for x: float in [-0.04, 0.04]:
+		m.ball(Vector3(x, 0.195, 0.02), Vector3(0.042, 0.022, 0.026), Color("e9dcc0"), 8, 6)
 
 
 ## How many cups stand on each board when there are `count` of them: evenly, so that nothing looks missing.

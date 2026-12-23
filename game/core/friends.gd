@@ -109,7 +109,7 @@ static func for_friends(state: Dictionary) -> Dictionary:
 	out.erase("options")
 	out.erase("friends")
 	out.bag = {"materials": {"driftwood": 0, "stone": 0, "fibre": 0}, "seeds": {}, "gifts": {}, "keepsakes": [], "stored_items": [], "material_sources": {}, "seed_sources": {}}
-	for own: String in ["cups_due_utc", "cups_new", "cup_painted_utc", "hope"]:
+	for own: String in ["cups_due_utc", "cups_new", "cup_painted_utc", "hope", "bond"]:
 		out.erase(own)
 	out.cups_utc = Cups.tidy(out.get("cups_utc"))
 	out.erase("crabs")  # Those that are out are told of one by one, without their names.
@@ -154,7 +154,7 @@ static func can_be_given(content: Content, gift: Variant) -> bool:
 	match gift.kind:
 		"gift", "seed": return content.plants.has(gift.id)
 		"dish": return Kitchen.dishes().has(gift.id)
-		"stored": return content.objects.has(gift.id) and gift.id != PARCEL
+		"stored": return content.objects.has(gift.id) and gift.id not in [PARCEL, Bond.SHELL]
 	return false
 
 

@@ -11,11 +11,12 @@ extends RefCounted
 ##
 ## Once true, always true: been, grown, made, terrace, settled, cooked, sewed, found, secret, wonder, choice (with "is"),
 ## tide, letters, met, talks, crab, crab_age, favour, told, milestone, cup, walks, visits, days, presents, scratches, seen.
+## "bond" is how many different days have been spent with the giant crab, and once true is always true.
 ## Only while it lasts: placed, tag, garden, things, worn, have, crabs, night, at.
 
 const DAY := 86400.0
 ## Kinds that count something rather than tick things off a list.
-const COUNTS := ["letters", "walks", "visits", "days", "presents", "scratches", "garden", "things", "crabs"]
+const COUNTS := ["letters", "walks", "visits", "days", "presents", "scratches", "garden", "things", "crabs", "bond"]
 ## Kinds where "n" is how many of the same one.
 const OF_ONE := ["talks", "placed", "tag", "have", "crab_age"]
 const LISTS := ["been", "grown", "made", "terrace", "settled", "cooked", "sewed", "found", "secret", "wonder", "choice", "tide", "met",
@@ -174,6 +175,7 @@ static func _number(sim: Sim, kind: String) -> int:
 		"days": return floori((float(sim.state.last_seen_utc) - float(sim.state.created_utc)) / DAY)
 		"presents": return int(sim.state.crab.get("gifts", 0))
 		"scratches": return int(sim.state.crab.get("scratches", 0))
+		"bond": return Bond.days(sim)
 		"garden": return sim.state.home.plants.filter(sim.is_grown).size()
 		"things": return sim.things_placed()
 		"crabs": return sim.crabs.data.mine.size()

@@ -91,6 +91,7 @@ func _furnish(now: float) -> void:
 	Patterns.ensure(self)
 	Cups.ensure(self)
 	Hopes.ensure(self)
+	Bond.ensure(self)
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.
@@ -132,6 +133,7 @@ func resume(saved: Dictionary, now: float) -> void:
 	if int(state.visit.number) != number:
 		Tales.new_visit(self, now)
 		Cups.new_visit(self, now)
+		Bond.new_visit(self, now)
 		Tides.new_visit(self, now)
 	crabs.tick(now)
 	Patterns.step(self, now)
@@ -154,6 +156,7 @@ func tick(now: float) -> void:
 	Patterns.step(self, now)
 	Cups.step(self, now)
 	Hopes.step(self)
+	Bond.step(self, now)
 	state.last_seen_utc = now
 
 
@@ -174,6 +177,7 @@ func _shift_pending(by: float) -> void:
 	Kitchen.shift(self, by)
 	Berg.shift(self, by)
 	Cups.shift(self, by)
+	Bond.shift(self, by)
 	Tales.shift(self, by)
 	Tides.shift(self, by)
 	Visits.shift(self, by)
@@ -684,6 +688,9 @@ func put_away(item: Dictionary) -> void:
 	if Sites.is_site(item.id):
 		Sites.give_back(self, item)
 		return
+	if item.id == Bond.SHELL:
+		Bond.take(self, item)
+		return
 	take_held(item)
 	Shelf.clear(self, item)
 	Wardrobe.line_put_away(self, int(item.uid))
@@ -745,7 +752,7 @@ func take_held(table: Dictionary) -> Dictionary:
 func things_placed() -> int:
 	var count := float(state.home.plants.size())
 	for item: Dictionary in state.home.items:
-		if item.id == Friends.PARCEL or Sites.is_site(item.id):
+		if item.id in [Friends.PARCEL, Bond.SHELL] or Sites.is_site(item.id):
 			continue
 		count += 1.0 / content.objects.get(item.id, {}).get("gives", 1)
 	return int(count + 0.01)

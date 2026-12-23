@@ -278,6 +278,7 @@
   "keepsake_shelf": "Room for four things you can't explain.",
   "site_hut": "Stakes and string, so far.",
   "site_cottage": "Stakes and string, so far. It'll be a big one.",
+  "doorstep_shell": "The big crab left this for you.",
   "tea_dresser": "Every cup on it is about a day you were here for.",
   "tarp_shelter": "Somewhere to be when it rains, if it ever does.",
   "bench": "A good log with a view.",
@@ -308,6 +309,13 @@
   "ice": {
     "leans": "It leans on you. It is very warm, for a seal.",
     "too_cold": "It looks at your cold hands, then at you. It shuffles over to make room for next time."
+  },
+  "bond": {
+    "looks": "See that? {crab} was looking for you.",
+    "leaves": "There's a shell in the garden with something in it. {crab} left it for you.",
+    "took": "From {crab}: {thing}.",
+    "offer": "{crab} is holding its claw out to you.",
+    "up": "This is how {crab} sees your home. Touch when you'd like to go down."
   },
   "hopes": {
     "title": "In mind",
