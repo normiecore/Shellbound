@@ -170,7 +170,9 @@ func step(dt: float) -> void:
 	var hour: float = game.shown_hour(dt)
 	game.hud.dial.hour = hour
 	game.hud.dial.own = game.light_override == ""
-	game.look.light_scene(hour, view, view.focus_distance, room.rotation.y + 0.15)
+	game.look.light_scene(hour, view, view.focus_distance, room.rotation.y - 1.15)
+	# The light falls on the far walls, but its shine is turned aside, or it would lie across every rug.
+	RenderingServer.global_shader_parameter_set("g_sun", Look._direction(room.rotation.y + 0.15 + PI, 0.8))
 	game.look.set_veil(view.veil)
 	game.look.set_lamps(room.lamps())
 	game.hud.dark = game.look.night

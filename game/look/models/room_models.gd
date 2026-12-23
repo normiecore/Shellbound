@@ -7,7 +7,7 @@ extends RefCounted
 const TALL := 2.30
 const SIDES := {"back": 0.0, "right": -PI * 0.5, "left": PI * 0.5, "front": PI}  ## How far each wall is turned from facing +z.
 const SILL := 0.88
-const WHITE := Color("f4ead6")
+const WHITE := Color("fffaf0")
 const HONEY := Color("d6a262")
 const SPILL := {"dawn": Color("ffd2b4"), "day": Color("fff0c4"), "dusk": Color("ffb478"), "night": Color("6f86bd")}
 ## Behind the room there is only a colour, which goes with the hour.
@@ -109,6 +109,8 @@ static func wall(side: String, long: float, door: float, style: String) -> Array
 			"boards": _boards(m, long, holes)
 			"shells": _shells(m, long, holes)
 			"cabin": _cabin(m, long, holes)
+		for s: float in [-1.0, 1.0]:  # Closes the corner.
+			m.box(Vector3(s * (long * 0.5 + 0.02), TALL * 0.5, -0.045), Vector3(0.09, TALL, 0.10), {"boards": WHITE, "shells": Color("f1e2c4"), "cabin": Color("6b4432")}[style], Vector3.ZERO, 0.002)
 		if hole != Vector2.ZERO:
 			_frame(m, at, hole, style)
 		m.glow = 0.0

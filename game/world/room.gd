@@ -98,7 +98,7 @@ func light_up(light: String) -> void:
 func lamps() -> Array[Vector4]:
 	var out := super()
 	var w := global_transform * (middle + Vector3(0, 1.9, 0))
-	out.push_front(Vector4(w.x, w.y, w.z, 0.55 if out.is_empty() else 0.30))
+	out.push_front(Vector4(w.x, w.y, w.z, 0.75 if out.is_empty() else 0.40))
 	return out
 
 

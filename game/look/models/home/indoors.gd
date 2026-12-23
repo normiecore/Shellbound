@@ -313,7 +313,7 @@ static func _mirror(m: MeshKit) -> void:
 	m.surf(28, 2, func(u: float, v: float) -> Vector3:  # Its back.
 		return mid + tip * Vector3(cos(u * TAU) * 0.31 * v, sin(u * TAU) * 0.58 * v, -0.022), wood.darkened(0.22), true, true)
 	m.part(3, "light")
-	m.glow = 0.35
+	m.glow = -2.6  # Clear, without the flecks of the glaze.
 	m.surf(24, 7, func(u: float, v: float) -> Vector3:
 		return mid + tip * Vector3(cos(u * TAU) * 0.30 * (1.0 - v), sin(u * TAU) * 0.57 * (1.0 - v), 0.016), func(_u: float, _v: float, p: Vector3) -> Color:
 			var slant := p.x * 0.9 + (p.y - 0.88)
