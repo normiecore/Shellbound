@@ -52,6 +52,13 @@ A relaxed mobile game about making a home on the back of a giant hermit crab. Bu
   light in them with Blender, into `game/look/better.res`. Run it after changing a model, or that model shows its
   plain shape. It does only what is new or changed, in 10 to 50 seconds (`ALL=1` does everything again). A file in
   `look/models/` with a static `make_all()` is found by itself.
+- A home is never saved over by something worse. `core/save_file.gd` checks each save before it takes the last one's place,
+  keeps the last seven days and the home from before each new build in `<save>_kept/`, and puts aside what it can't read.
+  `core/mend.gd` repairs a home with a missing or wrong piece before it opens. `play/keeper.gd` tells the player when the
+  phone is full. A new part of the save needs an `ensure` that makes it when it is missing. `faults_save_test.gd` damages
+  homes in every way we could think of; `ALL=1 scripts/test.py faults_save` tries every piece.
+- `tests/faults.gd` is a base for tests of single faults: one start of the game, a fresh home for each `case_`, any script
+  error fails the case, and the home must be sound afterwards. `tests/homes.gd` makes a new, an early and a full home.
 - `backup/` keeps copies of the home in the player's own iCloud. It is off until the player turns it on in Settings >
   Homes; `shellbound/home_backup` in `project.godot` turns it on for everyone who hasn't chosen. `backup_test.gd` plays
   it on pretend phones that share a pretend iCloud.

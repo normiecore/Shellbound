@@ -4,7 +4,10 @@ extends RefCounted
 ## and a thing with nowhere to stand goes into the satchel, so that one bad piece never keeps the rest shut away.
 ## A sound home is left exactly as it is, and so is anything this build doesn't know.
 
-const MAKE_THEMSELVES := ["wardrobe", "kitchen", "berg", "tales", "tides", "friends", "crabs", "options", "postcards"]  ## When they are missing.
+## What every home has had from the first build on. Anything newer makes itself when it is missing, so an older home may lack it.
+const ALWAYS := ["content_version", "save_id", "created_utc", "last_seen_utc", "steps_seen", "player", "visit", "crab", "home", "bag",
+	"creatures", "places", "people", "choices", "secrets", "wonders", "events", "home_snapshots"]
+const SINCE := {"wardrobe": {}, "kitchen": {}, "berg": {}, "tales": {}, "tides": {}, "friends": {}, "crabs": {}, "options": {}, "postcards": {}}
 const SMALL_CRAB := {"glaze": 0, "name": "", "met_utc": 0.0, "met_at": "long_sand", "age": "little", "shell": "", "shared": 0, "last_day": "",
 	"extra_day": "", "out": false, "ready_utc": null, "for_uid": -1}
 const GARMENT := {"uid": 0, "dye": null, "at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null}
@@ -16,12 +19,12 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 	var usual := Sim.new(content, 1)
 	usual.start_new(now)
 	var fresh := usual.state
-	for part: String in fresh:
-		if part not in MAKE_THEMSELVES and not _alike(state.get(part), fresh[part]):
+	for part: String in ALWAYS:
+		if not _alike(state.get(part), fresh[part]):
 			said.append(part)
 			state[part] = {"terraces": ["terrace_1"], "items": [], "plants": [], "next_uid": 1} if part == "home" else fresh[part]
-	for part: String in MAKE_THEMSELVES:
-		if state.has(part) and not state[part] is Dictionary:
+	for part: String in SINCE.merged(fresh):
+		if part not in ALWAYS and state.has(part) and not _alike(state[part], fresh.get(part, {})):
 			said.append(part)
 			state.erase(part)
 	for part: String in ["crab", "home", "bag", "visit", "wardrobe", "kitchen", "berg", "tales", "tides", "friends"]:
