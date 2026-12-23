@@ -51,3 +51,18 @@ func case_left_before_the_naming() -> void:
 	await until(func() -> bool: return button("You choose") != null, "the crab still asks for a name")
 	await press("You choose")
 	check(sim.state.crab.name != "" and not main.hud.is_open(), "and gets one")
+
+
+## Holding the seedling, or anything else, while on the way to water it called off the walk. The seedling could then never
+## be watered and the first scene never ended.
+func case_held_on_the_way_to_water() -> void:
+	await open_home()
+	await wake()
+	await tap_at(seedling())
+	var at := seedling()
+	touch(at, true)
+	await wait(0.5)
+	touch(at, false)
+	await until(func() -> bool: return sim.seen("water"), "the seedling is watered all the same")
+	await until(func() -> bool: return button("You choose") != null, "and the crab asks for a name")
+	await press("You choose")
