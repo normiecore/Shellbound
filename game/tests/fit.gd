@@ -176,8 +176,11 @@ func check(where: String, into: Mesh, at: Transform3D, arms := true) -> void:
 			print("  (fine) %s: %s, %.2v" % [where, p[0], deep])
 
 
-func pose(action: String, seconds := 1.2) -> void:
+## `glance` is where the person looks about to, so that luck does not choose it here.
+func pose(action: String, seconds := 1.2, glance := Vector2.ZERO) -> void:
 	person.action = action
+	person._glance = glance
+	person._glance_t = 1e9
 	person._time = float(OS.get_environment("BREATH"))  # The same breath every time, however long loading took.
 	var glance := OS.get_environment("GLANCE").split_floats(",")  # The same for where it looks about: "0.7,-0.1" is as far as it goes.
 	for i in int(seconds / 0.05):
@@ -301,6 +304,12 @@ func seats() -> void:
 			worn[Wardrobe.about(id_worn).slot] = {"id": id_worn, "dye": ""}
 			person.dress(worn)
 			check("in the %s, in the %s" % [id, id_worn], ObjectModels.whole(id.get_slice(":", 0)), Transform3D.IDENTITY)
+			# A brim swings as they look about: as far as a glance goes, to each side, up and down.
+			if Wardrobe.about(id_worn).slot == "head":
+				for glance: Vector2 in [Vector2(-0.7, -0.10), Vector2(0.7, -0.10), Vector2(0, -0.10), Vector2(0, 0.08), Vector2(-0.7, 0.08), Vector2(0.7, 0.08)]:
+					pose(seat[2], 1.0, glance)
+					check("in the %s, in the %s, looking %.2v" % [id, id_worn, glance], ObjectModels.whole(id.get_slice(":", 0)), Transform3D.IDENTITY)
+				pose(seat[2], 1.0)
 		person.dress({"head": {"id": "rain_hat", "dye": ""}, "body": {"id": "yellow_coat", "dye": ""}})
 		pose("", 1.0)
 	# Waving, a hand goes up beside the hat and must stay clear of every brim.
