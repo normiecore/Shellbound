@@ -19,6 +19,7 @@ var _safe := Vector2.ZERO
 var _column := VBoxContainer.new()
 var _turning: Node3D  ## The large picture, going slowly round.
 var _views := []
+var _waiting := []  ## [holder, job, view]: painted a few at a time, so that a page opens at once.
 var _told: Label  ## What _tell last said, while it shows.
 static var _outline: ShaderMaterial
 
@@ -41,15 +42,20 @@ func _init(from: CrabPlay, page: String, safe: Vector2) -> void:
 	add_child(edge)
 	_column.add_theme_constant_override("separation", 6)
 	edge.add_child(_column)
+	if page == "mine":
+		show_mine()
+	else:
+		show_kinds()
+
+
+## Draws a picture as one dark shape.
+static func as_outline() -> ShaderMaterial:
 	if _outline == null:
 		_outline = ShaderMaterial.new()
 		_outline.shader = Shader.new()
 		_outline.shader.code = "shader_type canvas_item;\nuniform vec4 tint : source_color;\nvoid fragment() { COLOR = vec4(tint.rgb, texture(TEXTURE, UV).a * tint.a); }"
 		_outline.set_shader_parameter("tint", DIM)
-	if page == "mine":
-		show_mine()
-	else:
-		show_kinds()
+	return _outline
 
 
 func _enter_tree() -> void:
@@ -62,6 +68,9 @@ func _exit_tree() -> void:
 
 
 func _process(dt: float) -> void:
+	for n in 2:
+		if not _waiting.is_empty():
+			_next_picture()
 	_look.light_scene(12.0, play.game.view, 30.0, 0.0)
 	if _turning and is_instance_valid(_turning):
 		_turning.rotation.y += dt * (0.55 if not play.game.view.still else 0.0)
@@ -74,6 +83,7 @@ func _clear() -> void:
 	for node: Node in _column.get_children() + _views:
 		node.queue_free()
 	_views.clear()
+	_waiting.clear()
 	_turning = null
 
 
@@ -136,21 +146,24 @@ func _picture(texture: Texture2D, side: float, outline := false) -> TextureRect:
 	r.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	r.mouse_filter = Control.MOUSE_FILTER_PASS
 	if outline:
-		r.material = _outline
+		r.material = CrabBook.as_outline()
 	return r
 
 
-## Many small pictures painted at once: each job is a mesh with its size, or null for Nipper. Gives one texture each.
+## Many small pictures on one sheet, filled in over the next frames: each job is a mesh with its size, what _job gives, or
+## null for Nipper. Gives one texture each.
 func _paint(jobs: Array) -> Array:
 	var rows := ceili(jobs.size() / float(COLUMNS))
 	var view := _view(Vector2i(COLUMNS, maxi(rows, 1)) * CELL, SubViewport.UPDATE_ONCE)
 	var camera: Camera3D = view.get_node("camera")
-	camera.size = rows * 1.06
+	camera.size = maxi(rows, 1) * 1.06
 	var out := []
 	for i in jobs.size():
 		var at := camera.basis * Vector3((i % COLUMNS) - COLUMNS * 0.5 + 0.5, rows * 0.5 - 0.80 - i / COLUMNS, 0) * 1.06
-		var node := _model(jobs[i], view)
-		node.position = at + Vector3(0, 40, 0)
+		var holder := Node3D.new()
+		view.add_child(holder)
+		holder.position = at + Vector3(0, 40, 0)
+		_waiting.append([holder, jobs[i], view])
 		var piece := AtlasTexture.new()
 		piece.atlas = view.get_texture()
 		piece.region = Rect2((i % COLUMNS) * CELL, (i / COLUMNS) * CELL, CELL, CELL)
@@ -158,17 +171,27 @@ func _paint(jobs: Array) -> Array:
 	return out
 
 
-func _model(job: Variant, view: SubViewport) -> Node3D:
-	var node: Node3D
+func _next_picture() -> void:
+	var next: Array = _waiting.pop_front()
+	if is_instance_valid(next[0]):
+		_set_out(next[0], next[1])
+		(next[2] as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## Puts whoever the job is about where the holder is.
+func _set_out(holder: Node3D, job: Variant) -> void:
 	if job == null:
-		node = CreatureModels.nipper(_look)
-		view.add_child(node)
-		node.scale = Vector3.ONE * 0.85
-	else:
-		node = Node3D.new()
-		view.add_child(node)
-		_look.put_mesh(job[0], node).scale = Vector3.ONE * job[1]
-	return node
+		var nipper := CreatureModels.nipper(_look)
+		holder.add_child(nipper)
+		nipper.scale = Vector3.ONE * 0.85
+		return
+	if job[0] is Mesh:
+		_look.put_mesh(job[0], holder).scale = Vector3.ONE * job[1]
+		return
+	var form: String = job[1]
+	var age := form.get_slice("_", 0)
+	var mesh := SmallCrabModels.get_mesh(job[0], age, form.get_slice("_", 1) if age == "grand" else "", job[2], job[3], play._flower())
+	_look.put_mesh(mesh, holder).scale = Vector3.ONE * (0.84 if job[3] == "all" and age != "grand" else 0.96)
 
 
 ## A stage in daylight. High up, because things below the sea are tinted like the sea.
@@ -200,15 +223,17 @@ func _view(size_in: Vector2i, how: SubViewport.UpdateMode) -> SubViewport:
 func _large(job: Variant, side: float, outline := false) -> TextureRect:
 	var view := _view(Vector2i(640, 640), SubViewport.UPDATE_ALWAYS)
 	(view.get_node("camera") as Camera3D).size = 1.12
-	_turning = _model(job, view)
+	_turning = Node3D.new()
+	view.add_child(_turning)
+	_set_out(_turning, job)
 	_turning.position = Vector3(0, 40.0 - 0.36, 0)
 	_turning.rotation.y = 0.1
 	return _picture(view.get_texture(), side, outline)
 
 
+## A small crab to picture. It is modelled when its turn comes, which takes a while for a kind nobody has looked at yet.
 func _job(kind: String, form: String, glaze: int, part := "all") -> Array:
-	var age := form.get_slice("_", 0)
-	return [SmallCrabModels.get_mesh(kind, age, form.get_slice("_", 1) if age == "grand" else "", glaze, part, play._flower()), 0.84 if part == "all" and age != "grand" else 0.96]
+	return [kind, form, glaze, part]
 
 
 func _date(at: float) -> String:
@@ -362,7 +387,9 @@ func hint(kind: Dictionary) -> String:
 func _postcard(job: Array, called: String, about: String) -> void:
 	var view := _view(Vector2i((Postcard.WINDOW.size * Postcards.SHARP).round()), SubViewport.UPDATE_ALWAYS)
 	(view.get_node("camera") as Camera3D).size = 1.45
-	var node := _model(job, view)
+	var node := Node3D.new()
+	view.add_child(node)
+	_set_out(node, job)
 	node.position = Vector3(0, 40.0 - 0.43, 0)
 	node.rotation.y = 0.25
 	visible = false

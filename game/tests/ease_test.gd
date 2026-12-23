@@ -258,6 +258,8 @@ func quiet() -> void:
 	check("singing" in main.hud.toast_text(), "the whale's song is put into words")
 	await settings("Sound: off")
 	main.hud.close()
+	check(ProjectSettings.get_setting("audio/general/ios/session_category") == 3 and ProjectSettings.get_setting("audio/general/ios/mix_with_others") == true,
+		"the iPhone is asked to play our sound on silent too, and to leave other sound playing")
 	phone.says.other_sound = true
 	phone.tell()
 	await wait(8.0)

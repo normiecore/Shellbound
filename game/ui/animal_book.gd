@@ -14,7 +14,6 @@ static var tab := "land"
 var _animal: Animal  ## The one on the large picture.
 var _act := 0
 var _act_left := 2.2
-var _to_draw := []  ## [holder, id, colouring, view]: painted a few at a time, so that a page opens at once.
 
 
 func _init(from: CrabPlay, safe: Vector2) -> void:
@@ -23,9 +22,6 @@ func _init(from: CrabPlay, safe: Vector2) -> void:
 
 func _process(dt: float) -> void:
 	super(dt)
-	for n in 2:
-		if not _to_draw.is_empty():
-			_draw_next()
 	if is_instance_valid(_animal):
 		_act_left -= dt
 		if _act_left <= 0.0:
@@ -35,7 +31,6 @@ func _process(dt: float) -> void:
 
 func _clear() -> void:
 	super()
-	_to_draw.clear()
 	_animal = null
 
 
@@ -60,12 +55,8 @@ func _heading(_here: String) -> void:
 # --- Pictures -----------------------------------------------------------------------------------------------------
 
 
-func _draw_next() -> void:
-	var next: Array = _to_draw.pop_front()
-	if not is_instance_valid(next[0]):
-		return
-	_put_in(next[0], next[1], next[2])
-	(next[3] as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
+func _set_out(holder: Node3D, job: Variant) -> void:
+	_put_in(holder, job[0], job[1])
 
 
 ## Stands one in its picture, with its middle where the middle of a crab would be. Long ones are turned to show their length.
@@ -97,18 +88,6 @@ static func _still(a: Animal) -> String:
 	return "swim" if a.about.get("swims", false) or a.about.get("gait", "") == "swim" else "rest"
 
 
-func _model(job: Variant, view: SubViewport) -> Node3D:
-	if job == null or not job[0] is String:
-		return super(job, view)
-	var node := Node3D.new()
-	view.add_child(node)
-	if job.size() > 2 and job[2]:  # Straight away.
-		_put_in(node, job[0], job[1])
-	else:
-		_to_draw.append([node, job[0], job[1], view])
-	return node
-
-
 func _show_act(n: int) -> void:
 	_act = n % ACTS.size()
 	var act: String = ACTS[_act]
@@ -122,7 +101,7 @@ func _show_act(n: int) -> void:
 func show_kinds() -> void:
 	_clear()
 	_heading("kinds")
-	var ids := Wildlife.all().keys().filter(func(id: String) -> bool: return Wildlife.all()[id].tab == tab and Animal.code(id) != null)
+	var ids := Wildlife.all().keys().filter(func(id: String) -> bool: return Wildlife.all()[id].tab == tab and Animal.exists(id))
 	var pictures := _paint(ids.map(func(id: String) -> Array: return [id, _best_kind(id)]))
 	var grid := GridContainer.new()
 	grid.columns = _across()
@@ -159,7 +138,7 @@ func show_kind(id: String, kind := -1) -> void:
 	var w := Wildlife.of(sim)
 	var met := Wildlife.has_met(sim, id)
 	kind = kind if kind >= 0 else _best_kind(id)
-	var large := _large([id, kind, true], 250 if met else 290, not met)
+	var large := _large([id, kind], 250 if met else 290, not met)
 	body.add_child(large)
 	if not met:
 		body.add_child(_words("Not met yet", 28))
@@ -188,7 +167,7 @@ func show_kind(id: String, kind := -1) -> void:
 		body.add_child(_kinds_row(id, kind))
 	_fill()
 	_column.add_child(_answer("Send a postcard", func() -> void:
-		_postcard([id, kind, true], "", a.name if a.kinds.size() < 2 else "%s: %s" % [a.name, called.to_lower()])))
+		_postcard([id, kind], "", a.name if a.kinds.size() < 2 else "%s: %s" % [a.name, called.to_lower()])))
 	_column.add_child(_answer("Back", show_kinds))
 
 

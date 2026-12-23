@@ -77,7 +77,14 @@ func open_home(who: String) -> void:
 	together(who).door.open_home()
 	await until(func() -> bool: return together(who).hosting(), who + "'s home is open")
 	phones[who].main.hud.close()
-	phones[who].apple.ask("code", {"group": together(who).door.code})  # As when the code is shared, without the page.
+	phones[who].apple.ask("code", {"group": Gate.group_of(together(who).door.code)})  # As when the code is shared, without the page.
+
+
+## An invite of the host's is accepted, and the host lets them in.
+func asked_over(who: String, host: String) -> void:
+	phones[who].apple.accept(str(Gate.group_of(together(host).door.code)))
+	await until(func() -> bool: return together(host).door.gate.is_waiting(who) or is_at(who, host), "%s is at %s's door" % [who, host])
+	together(host).door.gate.open(who)
 
 
 func visit(who: String, host: String) -> void:
@@ -300,13 +307,13 @@ func second_invite() -> void:
 	await open_home("ann")
 	await open_home("cat")
 	await visit("ben", "ann")
-	phones.ben.apple.accept(str(together("cat").door.code))
+	asked_over("ben", "cat")
 	await until(func() -> bool: return is_at("ben", "cat"), "Ben is at Cat's", 30.0)
 	await wait(3.0)
 	check(is_at("ben", "cat"), "and stays there")
 	check(not company("ann").people.has("ben"), "Ann doesn't see him any more")
 	hush()
-	phones.cat.apple.accept(str(together("ann").door.code))
+	asked_over("cat", "ann")
 	await until(func() -> bool: return is_at("cat", "ann"), "Cat is at Ann's", 30.0)
 	await is_home_and_well("ben", "said goodnight")
 	await wait(2.0)
@@ -320,7 +327,7 @@ func invite_on_the_way() -> void:
 	await is_home_and_well("cat")
 	together("cat").visit(together("ann").door.code)
 	await until(func() -> bool: return together("cat")._turning, "Cat's page is turning")
-	phones.cat.apple.accept(str(together("ben").door.code))
+	asked_over("cat", "ben")
 	await until(func() -> bool: return is_at("cat", "ben"), "Cat is at Ben's", 30.0)
 	check(away("cat").on() and company("cat").people.keys() == ["ben"], "with Ben and nobody else")
 	together("ben").goodnight()
@@ -334,7 +341,7 @@ func late_match() -> void:
 		together("cat").go_home()
 		await is_home_and_well("cat")
 	hush()
-	together("cat").visit(123456)
+	together("cat").visit("BBBBBBB2")
 	await wait(0.5)
 	await press("cat", "Stop looking")
 	phones.cat.apple.say_later({"e": "joined", "id": "ann", "name": "Real Name"})
@@ -408,7 +415,7 @@ func invite_at_a_neighbours() -> void:
 	for late: bool in [false, true]:
 		near.go(pal)
 		await until(func() -> bool: return together("cat")._turning if not late else mode("cat") == "VISITING", "Cat goes over to a friend who is out")
-		phones.cat.apple.accept(str(together("ann").door.code))
+		asked_over("cat", "ann")
 		await until(func() -> bool: return is_at("cat", "ann"), "Cat is at Ann's", 30.0)
 		check(away("cat").pal.is_empty(), "and nowhere else")
 		together("cat").go_home()
@@ -588,7 +595,7 @@ func nobody_there() -> void:
 		await is_home_and_well(who)
 	hush()
 	for who: String in ["ben", "cat"]:
-		together(who).visit(654321)
+		together(who).visit("BBBBBBB2")
 	await wait(20.0)
 	for who: String in ["ben", "cat"]:
 		check(at_home(who) or mode(who) == "HOME", who + " is at home meanwhile")
@@ -599,7 +606,7 @@ func nobody_there() -> void:
 		var of_people: Array = notes.said.get(who, []).filter(func(t: String) -> bool: return t.contains("home") or t.contains("reach") or t.contains("sight"))  # The crab may have an idea of its own.
 		check(of_people.is_empty(), "and nothing is said about people nobody asked for: %s" % [of_people])
 	hush()
-	var code: int = together("ann").door.code
+	var code: String = together("ann").door.code
 	together("ann").visit(code)
 	await wait(3.0)
 	await press("ann", "Stop looking")
@@ -624,7 +631,7 @@ func invite_on_their_beach() -> void:
 			await until(func() -> bool: return phones.cat.main.shore != null and mode("cat") == "VISITING", "Cat is on their beach")
 		if when == "up":
 			away("cat").go_up()
-		phones.cat.apple.accept(str(together("ann").door.code))
+		asked_over("cat", "ann")
 		await until(func() -> bool: return is_at("cat", "ann"), "Cat is at Ann's from the beach, " + when, 30.0)
 		check(phones.cat.main.shore == null and away("cat").pal.is_empty() and phones.cat.main.person.get_parent() == away("cat").home, "and stands in Ann's garden")
 		await can_walk("cat")
@@ -645,7 +652,7 @@ func brand_new() -> void:
 	together("cat").open_page()
 	await press("cat", "Pip")
 	await until(func() -> bool: return "start" in phones.cat.apple.asked, "until they have picked a name")
-	phones.cat.apple.accept(str(together("ann").door.code))
+	asked_over("cat", "ann")
 	await until(func() -> bool: return is_at("cat", "ann"), "Then the invite is heard", 30.0)
 	check(company("ann").people.cat.name.text == "Pip", "and Ann reads their name")
 	together("ann").goodnight()

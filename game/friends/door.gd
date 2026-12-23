@@ -2,6 +2,7 @@ class_name Door
 extends RefCounted
 ## The way in and out: everything the visits need from Apple, and nothing else. The rest of the game only knows that
 ## somebody has come, has gone or has said something. If Game Center turns out to behave otherwise, it changes here.
+## Nobody is told of before the gate has let them in. See gate.gd.
 
 const LOOK_AGAIN := 15.0  ## Guests with one code can find each other before the host. After this long they look again.
 const SAY_BYE := 0.8  ## Seconds the last words get before the line is cut.
@@ -14,14 +15,23 @@ signal went(id: String)
 signal heard(from: String, text: String)
 signal asked_over  ## An invite was accepted, in the game or from outside it.
 signal trouble(what: String)
+signal knocked(id: String, name: String)  ## Somebody who was asked over is waiting to be let in.
 
 var apple: Node
-var code := 0
+var gate := Gate.new()
+var code := ""  ## The one friends type, or "" when somebody was asked over.
 var _want := ""
 var _signed_in := false
 var _leave_in := -1.0
 var _look_in := -1.0
 var _apart := 0.0
+
+
+func _init() -> void:
+	gate.post = send
+	gate.let_in.connect(func(id: String, name: String) -> void: came.emit(id, name))
+	gate.knocked.connect(func(id: String, name: String) -> void: knocked.emit(id, name))
+	gate.refused.connect(_refused)
 
 
 func attach(to: Node) -> void:
@@ -42,12 +52,14 @@ func listen() -> void:
 
 
 func open_home() -> void:
-	code = randi_range(100000, 999999)
+	code = Gate.new_code()
+	gate.begin(true, code)
 	_start("host")
 
 
-func visit(their_code: int) -> void:
+func visit(their_code: String) -> void:
 	code = their_code
+	gate.begin(false, code)
 	_start("visit")
 
 
@@ -67,7 +79,11 @@ func _go_on() -> void:
 	_want = ""
 	match what:
 		"host": ready_to_host.emit()
-		"visit": apple.ask("code", {"group": code, "max": Party.MOST})
+		"visit": _look()
+
+
+func _look() -> void:
+	apple.ask("code", {"group": Gate.group_of(code), "max": Party.MOST})
 
 
 func invite() -> void:
@@ -76,12 +92,12 @@ func invite() -> void:
 
 ## Lets in whoever types the code, and opens the share sheet with it.
 func share() -> void:
-	apple.ask("code", {"group": code, "max": Party.MOST})
+	_look()
 	apple.ask("share", {"text": Friends.say("share", {"code": code_text()})})
 
 
 func code_text() -> String:
-	return "%03d %03d" % [code / 1000, code % 1000]
+	return Gate.written(code)
 
 
 func send(to: String, sure: bool, text: String) -> void:
@@ -99,23 +115,39 @@ func _cut() -> void:
 	if _leave_in >= 0.0:
 		_leave_in = -1.0
 		apple.ask("leave")
+		gate.left()
 
 
-## `lost` is whether there are only other guests here.
+## Another home had the same number at Apple. We leave its place free and look again for ours.
+func _refused(why: String) -> void:
+	if why == "not_found" and code != "":
+		_look_later()
+	else:
+		trouble.emit(why)
+
+
+func _look_later() -> void:
+	_apart = 0.0
+	_look_in = randf_range(1.0, 4.0)  # Not all at the same moment.
+	apple.ask("leave")
+	gate.left()
+
+
+## `lost` is whether a guest is still without a host.
 func step(dt: float, lost: bool) -> void:
+	gate.step(dt)
 	if _leave_in >= 0.0:
 		_leave_in -= dt
 		if _leave_in < 0.0:
 			apple.ask("leave")
-	_apart = _apart + dt if lost and code > 0 else 0.0
+			gate.left()
+	_apart = _apart + dt if lost and code != "" and not gate.is_alone() else 0.0
 	if _apart > LOOK_AGAIN:
-		_apart = 0.0
-		_look_in = randf_range(1.0, 4.0)  # Not all at the same moment.
-		apple.ask("leave")
+		_look_later()
 	if _look_in >= 0.0:
 		_look_in -= dt
 		if _look_in < 0.0:
-			apple.ask("code", {"group": code, "max": Party.MOST})
+			_look()
 
 
 func _on_apple(e: Dictionary) -> void:
@@ -132,13 +164,22 @@ func _on_apple(e: Dictionary) -> void:
 				_want = ""
 				trouble.emit("no_apple")
 		"accepted":
-			code = 0
+			code = ""
+			gate.begin(false, "")
 			asked_over.emit()
 			_look_in = -1.0
 			_leave_in = -1.0  # Apple lets go of the old match when the new one begins. To leave now would be to leave that.
-		"joined": came.emit(str(e.id), str(e.name))
-		"left": went.emit(str(e.id))
-		"heard": heard.emit(str(e.from), str(e.text))
+		"joined": gate.met(str(e.id), str(e.name))
+		"left":
+			var known := gate.knows(str(e.id))
+			gate.gone(str(e.id))
+			if known:
+				went.emit(str(e.id))
+		"heard":
+			if gate.is_for_me(str(e.text)) or not gate.knows(str(e.from)) and str(e.from) not in gate.before:
+				gate.hear(str(e.from), str(e.text))
+			else:
+				heard.emit(str(e.from), str(e.text))
 		"looking_failed" when e.get("domain", "") == "GKErrorDomain" and int(e.get("code", 0)) == CALLED_OFF:
 			pass  # We stopped looking ourselves, perhaps to look for somebody else.
 		"looking_failed", "failed": trouble.emit("not_found")

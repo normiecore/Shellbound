@@ -10,6 +10,8 @@ signal left
 
 var _scroll := ScrollContainer.new()
 var _back: Button
+var _text := VBoxContainer.new()
+var _to_come := []  ## Pieces further down than anybody has read. They are laid out over the next frames.
 
 
 func _init(back: Button, safe: Vector2, pieces := []) -> void:
@@ -28,13 +30,22 @@ func _init(back: Button, safe: Vector2, pieces := []) -> void:
 	_back = back
 	column.add_child(back)
 	back.pressed.connect(left.emit)
-	var text := VBoxContainer.new()
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.mouse_filter = Control.MOUSE_FILTER_PASS
-	text.add_theme_constant_override("separation", 10)
-	_scroll.add_child(text)
-	for piece: Array in (pieces if not pieces.is_empty() else _pieces()):
-		text.add_child(_words(piece[0], piece[1]))
+	_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_text.mouse_filter = Control.MOUSE_FILTER_PASS
+	_text.add_theme_constant_override("separation", 10)
+	_scroll.add_child(_text)
+	_to_come = pieces.duplicate() if not pieces.is_empty() else _pieces()
+	_lay_out(6)
+
+
+func _process(_dt: float) -> void:
+	_lay_out(2)
+
+
+func _lay_out(some: int) -> void:
+	for piece: Array in _to_come.slice(0, some):
+		_text.add_child(_words(piece[0], piece[1]))
+	_to_come = _to_come.slice(some)
 
 
 func _words(what: String, size: int) -> Label:

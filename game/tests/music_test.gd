@@ -193,13 +193,13 @@ func variety() -> void:
 		twice += int(pieces[i] == pieces[i - 1])
 	check(takes > 40 and again == 0, "a layer is never played the same way twice running (%d of %d)" % [again, takes])
 	check(pieces.size() > 15 and twice == 0, "no piece comes twice running (%s)" % [pieces])
-	check(pieces.all(func(p: String) -> bool: return p in ["morning", "tide"]), "pieces written for a place come before those for anywhere")
+	check(pieces.slice(0, 2).all(func(p: String) -> bool: return p in ["morning", "tide"]) and pieces.count("morning") > 2, "pieces written for a place come first (%s)" % [pieces])
 	check(music._shelves.size() == 2, "the sounds of two pieces are kept (%d)" % music._shelves.size())
 	var louds := heard.filter(func(n: Array) -> bool: return n[0] == "cup" and n[1] == 60).map(func(n: Array) -> float: return n[3])
 	check(louds.max() / louds.min() > 1.2 and louds.max() / louds.min() < 1.42, "notes differ a little in loudness")
 	begin("nowhere_special", "night")
 	go(1500.0)
-	check(begun.size() > 3 and begun.all(func(b: Array) -> bool: return b[0] in ["anywhere", "quiet"]), "elsewhere there is what fits anywhere (%s)" % [begun])
+	check(begun.size() > 3 and begun.slice(0, 2).all(func(b: Array) -> bool: return b[0] in ["anywhere", "quiet"]) and begun.all(func(b: Array) -> bool: return b[0] not in ["morning", "tide", "drops", "strolling"]), "elsewhere there is first what fits anywhere (%s)" % [begun])
 
 
 func an_hour() -> void:
@@ -214,7 +214,7 @@ func an_hour() -> void:
 			sounding += int(music.playing())
 		shares.append(snappedf(sounding * 1.0 / frames, 0.01))
 	print("music in an hour at home: ", shares)
-	check(shares.all(func(s: float) -> bool: return s >= 0.25 and s <= 0.5), "an hour at home has music for a quarter to a half of it (%s)" % [shares])
+	check(shares.all(func(s: float) -> bool: return s >= 0.65 and s <= 0.95), "an hour at home has music for most of it, with short rests (%s)" % [shares])
 
 
 func leaving() -> void:
@@ -257,9 +257,10 @@ func arriving() -> void:
 	begin("sea")
 	until(is_playing)
 	until(func() -> bool: return not is_playing())
-	go(20.0)
+	music.stop_tune()
+	go(8.0)
 	music.play_near("long_sand", "day", false)
-	go(10.0)
+	go(6.0)
 	check(not is_playing(), "arriving soon after music brings none at once")
 	go(25.0)
 	music.play_near("river_mouth", "day", false)
@@ -318,7 +319,7 @@ func resting() -> void:
 		var from := music.time()
 		until(is_playing)
 		rests.append(music.time() - from)
-	check(rests.min() > 199.0 and rests.max() < 421.0, "at rest the silences are long (%.0f to %.0f s)" % [rests.min(), rests.max()])
+	check(rests.min() > 24.0 and rests.max() < 51.5, "at rest the silences are a little longer (%.0f to %.0f s)" % [rests.min(), rests.max()])
 
 
 func raining() -> void:

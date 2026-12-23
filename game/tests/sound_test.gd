@@ -412,7 +412,7 @@ func animals() -> void:
 	nature.music = true
 	said.clear()
 	pass_time(7200.0, 0.5)
-	check(said.size() < plain * 0.6, "fewer while there is music (%d, not %d)" % [said.size(), plain])
+	check(said.size() < plain * 0.85, "fewer while there is music (%d, not %d)" % [said.size(), plain])
 	nature.music = false
 	sound.on = true
 

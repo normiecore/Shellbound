@@ -541,7 +541,8 @@ func _touch_crab(at: Vector2) -> void:
 		return
 	_patted = game.time()
 	_patted_at = at
-	game.scratch()
+	game.crab.slow_blink = 1.5
+	game.sound.play("tap")
 	game.hud.say((game.words.steps.climb_again as String).format({"crab": game.crab_name()}), 5.0)
 
 
@@ -719,7 +720,7 @@ func _found(id: String, area: Shore) -> void:
 	var here: int = game.homes
 	var mode: int = game.mode
 	var shore: Shore = game.shore
-	while here == game.homes and (game.hud.is_open() or game.hud.cloth.open or game.hands.busy()):
+	while here == game.homes and (game.hud.is_open() or game.hud.cloth.open or game.hands.busy() or game.crabs.busy()):
 		await get_tree().process_frame
 	if here != game.homes or mode != game.mode or shore != game.shore:
 		return

@@ -11,6 +11,7 @@ const QUIET := [16.0, 38.0]  ## Seconds between two habits.
 const NEAR := 6.5  ## This close to its face, a sleeping crab knows you are there.
 const LONG_AWAY := 3600.0  ## Seconds away after which it looks for you.
 const SLOW := 420.0  ## Points a second. A hand that moves faster than this is turning the view, not stroking.
+const MEANT := ["eye", "face"]  ## Where a stroke can begin. The rest of it is so large that a finger there is mostly turning the view.
 const STROKE := {"eye": 1.0, "face": 1.0, "claw": 0.6, "shell": 0.45}  ## What can be stroked, and how fast at most.
 
 var game: Node
@@ -296,7 +297,7 @@ func _under(at: Vector2) -> Dictionary:
 ## The finger has begun to move, this fast. Returns whether it strokes the crab, so that the view stays where it is.
 func strokes(at: Vector2, speed: float) -> bool:
 	if stroking == "" and not _hand.is_empty():
-		if speed < SLOW * STROKE.get(_hand.what, 0.0) and is_free():
+		if _hand.what in MEANT and speed < SLOW * STROKE.get(_hand.what, 0.0) and is_free():
 			stroking = _hand.what
 			_side = _hand.side
 			_hum = 0.0
@@ -330,8 +331,8 @@ func _stroked(dt: float) -> void:
 		_offer_for = 0.8
 	_hum -= dt
 	if _hum <= 0.0:  # Low and slow, for as long as the hand is there.
-		_hum = 2.6
-		game.sound.effect("crab", 0.62, 0.55)
+		_hum = 4.5
+		game.sound.effect("crab", 0.62, 0.35)
 		game.buzz(0.12)
 
 
@@ -350,7 +351,6 @@ func touch(at: Vector2) -> String:
 			_petted = 1.8
 		"claw":
 			_offer_for = 1.9
-			game.sound.effect("tap", 0.7, 0.6)
 		"leg":
 			game.crab.slow_blink = 1.5
 	return hit.what

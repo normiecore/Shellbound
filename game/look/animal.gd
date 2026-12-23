@@ -45,6 +45,11 @@ static func code(id_: String) -> GDScript:
 	return _codes[id_]
 
 
+## Whether there is such an animal, without reading it.
+static func exists(id_: String) -> bool:
+	return _codes.get(id_) != null or ResourceLoader.exists(FOLDER + id_ + ".gd")
+
+
 static func kinds(id_: String) -> Array:
 	return code(id_).KINDS
 
