@@ -47,6 +47,8 @@ func open(state: Dictionary) -> void:
 	if game.nipper.body.get_parent() != game.home:  # He keeps an eye on things while we are out.
 		game.nipper.body.reparent(game.home, false)
 	game.home.visible = false
+	game.wildlife.going_by.end()  # Whoever is passing would hang there until we are back.
+	game._end_whale()
 	home = Home.new()
 	game.crab.back.add_child(home)
 	home.build(game.look, sim)

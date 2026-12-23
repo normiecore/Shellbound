@@ -714,7 +714,15 @@ func _find(area: Shore) -> void:
 		_found(Shore.SECRETS[area.place], area)
 
 
+## Told once the hands are free. By then they may be on the way home, and it keeps until next time.
 func _found(id: String, area: Shore) -> void:
+	var here: int = game.homes
+	var mode: int = game.mode
+	var shore: Shore = game.shore
+	while here == game.homes and (game.hud.is_open() or game.hud.cloth.open or game.hands.busy()):
+		await get_tree().process_frame
+	if here != game.homes or mode != game.mode or shore != game.shore:
+		return
 	if not game.sim.find_secret(id, game.clock.now()):
 		return
 	area.show_life(game.sim)

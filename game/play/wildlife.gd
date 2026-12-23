@@ -17,6 +17,8 @@ var on_ice: Critters
 var going_by: GoingBy
 var _home: Home
 var _shown := {}  ## Critters to what they were laid out for.
+var _laid := 0  ## How the garden was laid out when it was last looked at.
+var _look_in := 0.0  ## Seconds until it is looked at again.
 var _drawn := {}  ## Who is about, by place, visit and light, so that looking twice gives the same.
 var _still := 0.0  ## Seconds the player has not moved.
 var _was_at := Vector3.ZERO
@@ -102,6 +104,7 @@ func _look_round(dt: float) -> void:
 func _look_after_shore(dt: float) -> void:
 	var out: Shore = game.shore if game.shore else (game.ashore.land() if game.mode == game.Mode.MOVING and not game.together.away.on() else null)
 	if out == null:
+		_leave_ice()
 		if not ashore.is_empty():
 			for beach: Variant in ashore:
 				if is_instance_valid(ashore[beach]):
@@ -123,12 +126,17 @@ func _look_after_shore(dt: float) -> void:
 		_mention(ashore[part], dt)
 
 
+func _leave_ice() -> void:
+	if is_instance_valid(on_ice):
+		_shown.erase(on_ice)
+		on_ice.queue_free()
+	on_ice = null
+
+
 ## Penguins ride in on an iceberg.
 func _look_after_ice(beach: Shore, dt: float) -> void:
 	if beach.berg == null:
-		if is_instance_valid(on_ice):
-			on_ice.queue_free()
-		on_ice = null
+		_leave_ice()
 		return
 	if not is_instance_valid(on_ice) or on_ice.get_parent() != beach:
 		on_ice = Critters.new()
@@ -229,15 +237,47 @@ func _look_after_home(dt: float) -> void:
 		if not _drawn.has(key):
 			_drawn[key] = [] if game.sim.is_first_visit() else Wildlife.about(game.sim, "home", light, weather(), at_home.seat_count(), -1, _grows)
 		_shown[at_home] = key
+		_laid = 0
 		var list: Array = _drawn[key]
-		at_home.show_these(list, hash(key), {}, Vector2i(2, 5), light, func(id: String) -> bool: return Wildlife.is_friendly(game.sim, id))
+		at_home.show_these(list, hash(key), _not_for_them(), game.free_tile_near(Vector2i(2, 5)), light, func(id: String) -> bool: return Wildlife.is_friendly(game.sim, id))
+	_keep_up(dt)
 	at_home.step(dt, _now(game.person.position))
 
 
-## Whether something grows or stands in the garden: a plant's name, or a thing's name or one of its tags.
+## The garden is moved about while they are in it. Whoever sits on something goes along with it, and whoever stands where
+## something is put down makes room.
+func _keep_up(dt: float) -> void:
+	at_home.seats = at_home.seats.filter(func(s: Dictionary) -> bool: return Haunts.follow(s, _home))
+	for one in at_home.ones:
+		if one.flight.has("seat"):
+			if not Haunts.follow(one.flight.seat, _home):
+				at_home.lose_seat(one)
+		elif not one.flight.has("away") and not Haunts.follow(one.seat, _home):
+			at_home.lose_seat(one)
+	_look_in -= dt
+	if _look_in > 0.0:
+		return
+	_look_in = 0.4
+	var laid := hash([game.sim.state.home.items, game.sim.state.home.plants, _home.parade_tile])
+	if laid == _laid:
+		return
+	_laid = laid
+	at_home.shut = _not_for_them()
+	for one in at_home.ones + at_home._coming:
+		for t: Vector2i in one.range_:
+			if not at_home.shut.has(t) and not game.open_at_home(t):
+				at_home.shut[t] = true
+
+
+## Where the small ones line up.
+func _not_for_them() -> Dictionary:
+	return {_home.parade_tile: true} if _home.animals.has("crablets") else {}
+
+
+## Whether something grows or stands in the garden: its name, or one of its tags.
 func _grows(what: String) -> bool:
 	var state: Dictionary = game.sim.state.home
-	return state.plants.any(func(p: Dictionary) -> bool: return p.id == what and int(p.stage) >= 2) \
+	return state.plants.any(func(p: Dictionary) -> bool: return int(p.stage) >= 2 and (p.id == what or what in game.content.plants.get(p.id, {}).get("tags", []))) \
 			or state.items.any(func(i: Dictionary) -> bool: return i.id == what or what in game.content.objects.get(i.id, {}).get("tags", []))
 
 

@@ -1121,7 +1121,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	# Moths sleep on the lantern and frogs sit in the bowl, and it is mostly the lantern or the bowl that is wanted.
 	for id: String in home.animals:
-		if screen_gap(home.animal_middle(id), at) < minf(REACH * 0.75, hands.gap_to_thing - 12.0) and not hands.hides(home.animal_middle(id)):
+		if home.animals[id].visible and screen_gap(home.animal_middle(id), at) < minf(REACH * 0.75, hands.gap_to_thing - 12.0) and not hands.hides(home.animal_middle(id)):
 			hud.say(Sayings.turn(sim, "touch " + id, words.creatures_home[id][sim.creature_step(id)]))
 			wildlife.touched(id)
 			sound.play("chirp")
@@ -1778,6 +1778,7 @@ func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST]:
 		if mode != Mode.LOADING:
 			_lose_fingers()
+			furniture.keep_work()
 			save()
 			backup.put_away()
 			together.neighbours.put_away()
@@ -1795,6 +1796,7 @@ func _lose_fingers() -> void:
 	hands.unpress()
 	crabs.unpress()
 	hands.lay_down()
+	arrange.lose_finger()
 	satchel.lose_finger()
 	quiet.lose_fingers()
 	pastimes.lose_finger()

@@ -1,0 +1,357 @@
+extends "res://tests/faults.gd"
+## Faults once found in the animals: who comes, where they are put, how they move and what becomes of them.
+##   scripts/test.py faults_animals
+
+const NOBODY := Vector3(99, 0, 99)
+
+
+## A quiet garden some weeks in, holding only these: things as [id, across, along], plants as [id, across, along].
+func garden(items := [], plants := [], edit := Callable()) -> void:
+	var now := GameClock.time()
+	var s := Homes.new_home(sim.content)
+	s.crab.merge({"name": "Biscuit", "place": "long_sand", "state": "resting", "arrived_utc": now - 4.0 * 3600.0, "leaves_utc": now + 20.0 * 3600.0, "rest_until_utc": now - 3600.0, "walks": 9}, true)
+	s.merge({"created_utc": now - 20.0 * 86400.0, "last_seen_utc": now - 5.0}, true)
+	s.visit = {"started_utc": now - 600.0, "number": 20, "creature_stepped": true, "wonder_rolled": true, "flowers_rolled": true}
+	s.steps_seen = Homes.full(sim.content).steps_seen
+	s.wardrobe.items = s.wardrobe.items.filter(func(g: Dictionary) -> bool: return g.at == "worn")
+	s.bag.stored_items = []
+	s.home.items = []
+	s.home.plants = []
+	for i: Array in items:
+		s.home.items.append({"id": i[0], "from_place": "long_sand", "skin": null, "uid": int(s.home.next_uid), "tile": [i[1], i[2]], "turn": 0, "placed_utc": now, "placed_at": "long_sand", "memory": null})
+		s.home.next_uid = int(s.home.next_uid) + 1
+	for p: Array in plants:
+		s.home.plants.append({"uid": int(s.home.next_uid), "id": p[0], "tile": [p[1], p[2]], "planted_utc": now, "from_place": "long_sand", "stage": int(sim.content.rules.growth_stages),
+			"stage_ready_utc": null, "cared_this_stage": true, "gift_ready_utc": now + 90000.0})
+		s.home.next_uid = int(s.home.next_uid) + 1
+	if edit.is_valid():
+		edit.call(s)
+	await open_home(s)
+
+
+## A few evenings in, with the crab at rest at this landing.
+func home_at(place: String, edit := Callable()) -> void:
+	var s: Dictionary = Homes.early()
+	var now := GameClock.time()
+	s.crab.merge({"place": place, "state": "resting", "walk_started_utc": null, "arrived_utc": now - 2.0 * Homes.HOUR, "rest_until_utc": now - Homes.HOUR,
+		"leaves_utc": now + 20.0 * Homes.HOUR, "next_place": main.content.neighbours(place)[0], "nudged_this_stop": false, "stay_asked_this_stop": false}, true)
+	s.last_seen_utc = now - 60.0
+	if edit.is_valid():
+		edit.call(s)
+	await open_home(s)
+	main.hud.close()
+
+
+## Puts these animals in the garden, or on this beach, instead of whoever would come: [id, spot, how many].
+func bring_in(who: Array, light: String, beach: Shore = null) -> Critters:
+	main.light_override = light
+	var list := who.map(func(w: Array) -> Dictionary: return {"id": w[0], "kind": 0, "spot": w[1], "count": w[2]})
+	var number := int(sim.state.visit.number)
+	main.wildlife._drawn["home %d %s" % [number, light] if beach == null else "%s %d %s" % [beach.place, number, light]] = list
+	main.wildlife._shown.clear()
+	await process_frame
+	await process_frame
+	var c: Critters = main.wildlife.at_home if beach == null else main.wildlife.ashore[beach]
+	await until(func() -> bool: return c.all_here(), "they are drawn")
+	return c
+
+
+func item(id: String) -> Dictionary:
+	for t: Dictionary in sim.state.home.items + sim.state.home.plants:
+		if t.id == id:
+			return t
+	return {}
+
+
+## Somebody who isn't there, for moving animals along without the game.
+func alone(person := NOBODY) -> Dictionary:
+	return {"person": person, "tile": Vector2i(-99, 0), "ahead": {}, "still_for": 0.0, "camera": null}
+
+
+## Every beach and what lies further in.
+func beaches() -> Array:
+	var out := []
+	for shore: Shore in main.ashore.shores.values():
+		out.append_array(shore.parts())
+	return out
+
+
+# --- Who comes --------------------------------------------------------------------------------------------------------
+
+
+## Possums, fairy wrens, butterflies and stick insects never came to any garden, whatever grew in it. They like fruit,
+## flowers and trees, and only the names of plants were looked at.
+func case_those_who_like_what_grows_come_to_the_garden() -> void:
+	await garden([["lantern", 1, 1]], [["pigface", 3, 3], ["lilly_pilly", 5, 1], ["coast_rosemary", 0, 4]])
+	for each: Array in [["fairy_wren", "day"], ["butterfly", "day"], ["possum", "night"], ["stick_insect", "night"], ["blue_bee", "day"]]:
+		var came := false
+		for n in 60:
+			sim.state.visit.number = 100 + n
+			main.light_override = each[1]
+			await process_frame
+			await process_frame
+			var c: Critters = main.wildlife.at_home
+			if (c.ones + c._coming).any(func(o: Critters.One) -> bool: return o.id == each[0]):
+				came = true
+				break
+		check(came, "the %s comes to a garden with what it likes in it" % each[0])
+
+
+## Bees and butterflies were sent to gardens with rosemary or daisies in flower, and found nowhere to sit.
+func case_every_flower_has_a_place_for_a_butterfly() -> void:
+	for id: String in sim.content.plants:
+		if "flower" in sim.content.plants[id].tags or "nectar" in sim.content.plants[id].tags:
+			await garden([], [[id, 3, 3]])
+			var c := await bring_in([["butterfly", "flit", 1]], "day")
+			check(c.ones.size() == 1, "there is a place on the %s" % id)
+
+
+## The egret was sent to the beach again and again and there was no place there it would take, so it could never be met.
+## Pelicans and sea lions were missing by the water for the same reason, and butterflies at the river had no flower.
+func case_whoever_is_sent_to_a_beach_finds_a_place_there() -> void:
+	await home_at("long_sand")
+	for beach: Shore in beaches():
+		var c: Critters = main.wildlife._settle_in(beach)
+		for light: String in ["dawn", "day", "dusk", "night"]:
+			var can := Wildlife.candidates(beach.place, light, "clear", c.seat_count())
+			for id: String in can:
+				for n in 4:
+					c.show_these([{"id": id, "kind": 0, "spot": can[id].spot, "count": 1}], n * 77, Haunts.keep_off(beach, main), beach.spot("entry"), light, func(_id: String) -> bool: return false)
+					check(c._coming.size() == 1, "the %s has somewhere to be at %s by %s" % [id, beach.place, light])
+		c.queue_free()
+	for id: String in Wildlife.all():
+		for where: Dictionary in Wildlife.all()[id].where:
+			if where.spot == "flit" and where.place != "home":
+				check(beaches().any(func(b: Shore) -> bool: return b.place == where.place and Haunts.of(b).any(func(s: Dictionary) -> bool: return s.kind == "flowers")), "there are flowers for the %s at %s" % [id, where.place])
+
+
+## With something standing in front of the place they are thought to come from, nobody came to the garden on foot.
+func case_a_garden_with_a_full_front_has_visitors() -> void:
+	await garden([["stool", 2, 5], ["stool", 1, 5], ["stool", 3, 5], ["stool", 2, 4]])
+	var c := await bring_in([["wagtail", "ground", 1]], "day")
+	check(c.ones.size() == 1, "the wagtail finds its way in")
+
+
+# --- What is moved while they are about -------------------------------------------------------------------------------
+
+
+## The owl went on sitting in the empty air when its post was lifted, set down elsewhere or put away.
+func case_a_bird_goes_where_its_post_goes() -> void:
+	await garden([["perch_post", 3, 1]])
+	var c := await bring_in([["owl", "perch", 1]], "night")
+	check(c.ones.size() == 1, "the owl has come")
+	var post := item("perch_post")
+	check(sim.move_thing(post, Vector2i(0, 3), 0), "the post is moved")
+	main.home.refresh()
+	await wait(4.0)
+	var top: Vector3 = main.home.things[int(post.uid)].transform * Vector3(0, 1.225, 0)
+	check(c.ones.size() == 1 and c.ones[0].node.position.distance_to(top) < 0.1, "it sits on its post, which is at %s, and not at %s" % [top, c.ones[0].node.position])
+	sim.put_away(post)
+	main.home.refresh()
+	await wait(12.0)
+	check(c.ones.is_empty(), "without its post it has flown, and isn't in the air at %s" % [c.ones.map(func(o: Critters.One) -> Vector3: return o.node.position)])
+
+
+## Something set down on the tile where an animal stood was put right through it, and it stayed in there.
+func case_nothing_is_set_down_through_an_animal() -> void:
+	for who: String in ["bluetongue", "wagtail"]:
+		await garden([["flat_stone", 5, 5], ["stool", 0, 0]])
+		var c := await bring_in([[who, "ground", 1]], "day")
+		var one := c.ones[0]
+		one.path.clear()
+		one.flight = {}
+		one.on_step = {}
+		one.wait = 60.0
+		one.node.position = main.home.tile_middle(one.tile)
+		check(sim.move_thing(item("stool"), one.tile, 0), "the stool is set down at %s" % one.tile)
+		main.home.refresh()
+		await wait(8.0)
+		var p := one.node.position
+		var under := Vector2i(roundi(p.x + 2.8), roundi(p.z + 5.5 - Home.FRONT))
+		check(main.open_at_home(under) and sim.item_at(one.tile).is_empty(), "the %s has moved out from under it, and isn't at %s" % [who, under])
+
+
+# --- How they move ----------------------------------------------------------------------------------------------------
+
+
+## Whenever the player stepped in front of one, it was back in the middle of the last tile in an instant.
+func case_an_animal_that_stops_half_way_does_not_jump() -> void:
+	await garden()
+	var c := await bring_in([["bluetongue", "ground", 1]], "day")
+	var one := c.ones[0]
+	main.wildlife.set_process(false)
+	main.set_process(false)
+	var most := 0.0
+	for n in 12:
+		one.path.clear()
+		var to: Vector2i = one.range_.keys().filter(func(t: Vector2i) -> bool: return (t - one.tile).length() > 1.9)[n]
+		check(c._go(one, to), "it sets off")
+		var from := one.tile
+		var i := 0
+		while one.node.position.distance_to(main.home.tile_middle(from)) < 0.6 and i < 900:
+			c.step(0.02, alone())
+			i += 1
+		var now := alone()
+		if one.path.is_empty():
+			continue
+		now.tile = one.path[0]
+		for k in 90:
+			var was := one.node.position
+			c.step(0.02, now)
+			most = maxf(most, one.node.position.distance_to(was))
+	main.set_process(true)
+	check(most < 0.1, "it never jumps (%.2f m in one frame)" % most)
+
+
+## Two turtles would end up in the very same place, one inside the other, and two birds on the same post.
+func case_no_two_in_the_same_place() -> void:
+	await garden([["perch_post", 3, 1], ["washing_line", 1, 3]])
+	var c := await bring_in([["owl", "perch", 1], ["kookaburra", "perch", 1]], "night")
+	main.set_process(false)
+	var together := 0
+	if c.ones.size() == 2:
+		for n in 6000:
+			c.step(0.05, alone())
+			var a := c.ones[0]
+			var b := c.ones[1]
+			together += int(a.flight.is_empty() and b.flight.is_empty() and a.node.position.distance_to(b.node.position) < 0.1)
+	else:
+		check(false, "both have come")
+	main.set_process(true)
+	check(together == 0, "never two on one post (%d frames of 6000)" % together)
+	await garden()
+	c = await bring_in([["bluetongue", "ground", 1], ["wagtail", "ground", 1]], "day")
+	main.set_process(false)
+	var a := c.ones[0]
+	var b := c.ones[1]
+	for one in c.ones:
+		one.path.clear()
+		one.on_step = {}
+		one.flight = {}
+		one.wait = 99.0
+	a.tile = Vector2i(0, 3)
+	a.node.position = main.home.tile_middle(a.tile)
+	b.tile = Vector2i(4, 3)
+	b.node.position = main.home.tile_middle(b.tile)
+	a.path = [Vector2i(1, 3), Vector2i(2, 3), Vector2i(3, 3)]
+	b.path = [Vector2i(3, 3), Vector2i(2, 3)]
+	for n in 1600:
+		var now := alone()
+		if a.tile == Vector2i(2, 3):
+			now.tile = Vector2i(3, 3)
+		c.step(0.02, now)
+		a.wait = 99.0
+		b.wait = 99.0
+	main.set_process(true)
+	check(a.node.position.distance_to(b.node.position) > 0.3, "one that had to stop is not walked into (%s and %s)" % [a.node.position, b.node.position])
+
+
+## An animal on its way went right through the player's legs, and the player through it.
+func case_nobody_walks_through_an_animal_on_its_way() -> void:
+	await garden()
+	var c := await bring_in([["bluetongue", "ground", 1]], "day")
+	main.set_process(false)
+	var one := c.ones[0]
+	one.on_step = {}
+	one.flight = {}
+	one.tile = Vector2i(1, 2)
+	one.node.position = main.home.tile_middle(one.tile)
+	one.path = [Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 2)]
+	var least := INF
+	var was := one.node.position
+	var most := 0.0
+	for n in 200:
+		var person: Vector3 = main.home.tile_middle(Vector2i(4, 2)).lerp(main.home.tile_middle(Vector2i(1, 2)), n / 200.0)
+		c.step(0.01, alone(person))
+		most = maxf(most, one.node.position.distance_to(was))
+		was = one.node.position
+		least = minf(least, Vector2(one.node.position.x - person.x, one.node.position.z - person.z).length())
+	main.set_process(true)
+	check(least > 0.4 and most < 0.1, "they keep out of each other (%.2f m)" % least)
+
+
+# --- What stays behind ------------------------------------------------------------------------------------------------
+
+
+## When the iceberg had melted, its penguins stood on nothing above the water, without moving.
+func case_the_penguins_go_with_their_iceberg() -> void:
+	await home_at("long_sand")
+	Berg.arrive(sim, main.clock.now())
+	main.chill.place()
+	main.ashore.go_down()
+	await until(func() -> bool: return main.mode == main.Mode.SHORE, "going ashore")
+	await wait(2.0)
+	check(is_instance_valid(main.wildlife.on_ice), "somebody rides on the ice")
+	main.ashore.go_up()
+	await until(func() -> bool: return main.mode == main.Mode.HOME, "coming back up")
+	sim.state.berg.place = null
+	main.chill.place()
+	await wait(1.0)
+	var beach: Shore = main.ashore.shores.long_sand
+	check(beach.berg == null, "the ice has gone")
+	check(beach.get_children().all(func(n: Node) -> bool: return not n is Critters), "and nobody is left where it was")
+
+
+## Birds going over when a friend's door opened hung still in the sky for as long as the visit lasted.
+func case_nobody_hangs_in_the_sky_over_a_friend() -> void:
+	await garden()
+	main.light_override = "day"
+	check(main.wildlife.passing("sky"), "somebody goes by")
+	main._start_whale()
+	await wait(1.0)
+	main.together.away.open(Homes.early())
+	await wait(1.0)
+	check(main.wildlife.going_by._ones.is_empty() and not main._whale.visible, "the sky over the friend's home is their own")
+	main.together.away.close()
+	await wait(1.0)
+
+
+## A gull that had settled hung in the air when there was no post left, and the frog and the moths beside it did, too.
+func case_nobody_sits_on_what_is_not_there() -> void:
+	await garden([], [], func(s: Dictionary) -> void:
+		for id: String in sim.content.creatures:
+			s.creatures[id] = {"step": "settled", "since_utc": 0.0, "home_uid": null})
+	main.light_override = "day"
+	await wait(1.0)
+	for id: String in ["gull", "tree_frog", "hawk_moths", "penguin"]:
+		check(not main.home.animals[id].visible, "the %s is not to be seen at %s" % [id, main.home.animals[id].position])
+	# None of them answers a touch, either.
+	for id: String in main.home.animals:
+		if main.home.animals[id].visible:
+			continue
+		var at := on_screen(main.home.animal_middle(id))
+		if not in_view(at):
+			continue
+		main.hud.hush()
+		await tap_at(at)
+		check(main.hud.toast_text() not in Sayings.all().get("touch " + id, []) + [main.words.creatures_home[id].settled], "a touch where the %s would be says nothing about it" % id)
+
+
+## Seen from a beach, birds going over flew through the hills behind it and through the giant crab.
+func case_what_flies_over_keeps_out_of_hills_and_the_crab() -> void:
+	for place: String in ["long_sand", "river_mouth"]:
+		await home_at(place)
+		main.light_override = "day"
+		main.ashore.go_down()
+		await until(func() -> bool: return main.mode == main.Mode.SHORE, "going ashore")
+		var g: GoingBy = main.wildlife.going_by
+		var deep := -INF
+		var near := INF
+		var flew := 0
+		for n in 80:
+			main.view.turn = n * TAU / 80.0
+			main.view.cut()
+			await process_frame
+			await process_frame
+			g.end()
+			if not g.pass_by(["albatross", "sea_eagle", "gannet", "pelican", "lorikeet"][n % 5]):
+				continue
+			flew += 1
+			for k in 21:
+				var p := g._middle + g._along * lerpf(-g._half, g._half, k / 20.0)
+				deep = maxf(deep, main.island.height(p.x, p.z) - p.y)
+				if p.y < 15.0:
+					near = minf(near, Vector2(p.x - main.crab.position.x, p.z - main.crab.position.z).length())
+		g.end()
+		check(flew > 25, "%s: they still go over (%d of 80)" % [place, flew])
+		check(deep < 0.0 and near > 8.9, "%s: over the hills (%.1f m under ground) and round the crab (%.1f m)" % [place, deep, near])

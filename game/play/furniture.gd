@@ -17,6 +17,7 @@ const SETS := {
 
 var game: Node
 var sets := {}
+var _homes := 0  ## Which home it was, counted as in main.gd.
 
 
 func _init(main: Node) -> void:
@@ -59,8 +60,17 @@ func put_away(thing: Dictionary) -> void:
 func step(dt: float) -> void:
 	if game.home == null:
 		return
+	if _homes != game.homes:
+		_homes = game.homes
+		for id: String in sets:
+			sets[id].new_home()
 	for id: String in sets:
 		sets[id].step(dt)
+
+
+func keep_work() -> void:
+	for id: String in sets:
+		sets[id].keep_work()
 
 
 ## For a cloth opened with HomeSet.lay_out(), whose mode is "home:" and the set.

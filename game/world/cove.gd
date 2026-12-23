@@ -10,6 +10,8 @@ const SOCKS := [Color("d9694a"), Color("e9b44c"), Color("6fa0a8"), Color("b98fc4
 
 ## Where Nell is today. If the boat is a nursery she walks, and is found on Long Sand every third visit.
 static func nell_place(sim: Sim) -> String:
+	if Folk.caller(sim) == "nell":  # Up at the table, with a cup of tea.
+		return ""
 	if sim.state.choices.get("c_boat", "") == "leave" and int(sim.state.visit.number) % 3 == 1 and not sim.has_just_chosen("c_boat"):
 		return "long_sand"
 	return "washing_cove"
