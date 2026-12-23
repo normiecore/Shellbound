@@ -20,6 +20,7 @@ var _time := 0.0
 var _bubble := 0.0
 var _bites := 0.0  ## Seconds of eating still to go.
 var _eating := ""
+var _first_meal := false
 var _hum := 14.0
 var _notes: Array[float] = []
 
@@ -54,6 +55,14 @@ func _pot_at() -> Vector3:
 func _steam_at() -> Vector3:
 	var node: Node3D = game.home.things[_fire]
 	return node.global_position + (node.global_basis.orthonormalized() * preload("res://look/models/home/kitchen.gd").CHIMNEY if _at_oven() else Vector3(0, 0.66, 0))
+
+
+## The home is being changed for another. Nothing on the fire or in the hand goes along.
+func stop() -> void:
+	_left = 0.0
+	_bites = 0.0
+	pot.clear()
+	game.person.hold_bowl(game.look, null)
 
 
 # --- The fire ---------------------------------------------------------------------------------------------------------
@@ -328,19 +337,19 @@ func _tuck_in(dish: String) -> void:
 		return
 	_eating = dish
 	_bites = 2.6
+	_first_meal = not game.sim.seen("ate")
+	Kitchen.eaten(game.sim, game.clock.now())  # With the bowl gone it has done its good, even if the game ends before the last bite.
 	game.person.hold_bowl(game.look, FoodModels.bowl(dish))
 	game.person.eating = 1.0
 
 
 func _finish_eating() -> void:
-	var first: bool = not game.sim.seen("ate")
-	Kitchen.eaten(game.sim, game.clock.now())
 	game.person.hold_bowl(game.look, null)
 	game.dressing.refresh()
 	for i in 4:
 		_notes_in(0.16 * i, [7, 9, 12, 16][i], 0.35)
 	_hum = 9.0
-	if first:
+	if _first_meal:
 		game.hud.say(game.words.home.ate, 5.0)
 
 

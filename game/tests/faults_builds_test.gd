@@ -1,0 +1,28 @@
+extends "res://tests/faults.gd"
+## Testers' homes come from real builds, and no update may break one. Opens a home from each build that changed what a home holds.
+
+const Kept := preload("res://tests/kept.gd")
+const HOMES := "res://tests/homes/"
+
+
+func case_homes_from_every_build() -> void:
+	for file: String in DirAccess.get_files_at(HOMES):
+		if not file.ends_with(".json"):
+			continue
+		var before := failures.size()
+		var was := SaveFile.decode(FileAccess.get_file_as_string(HOMES + file))
+		check(not was.is_empty(), "it can be read")
+		if was.is_empty():
+			continue
+		await open_home(was.duplicate(true))
+		for change in Kept.lost(was, sim.state) + odd():
+			check(false, change)
+		for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
+			check(main.words.objects.has(thing.id) or main.words.plants.has(thing.id), "no words for " + thing.id)
+			var node: Node3D = main.home.things.get(int(thing.uid))
+			check(node != null and not node.find_children("*", "MeshInstance3D", true, false).is_empty(), "%s cannot be seen" % thing.id)
+		await close_and_open(30.0)
+		for line in odd():
+			check(false, "a day later: " + line)
+		for i in range(before, failures.size()):
+			failures[i] = "%s: %s" % [file, failures[i]]

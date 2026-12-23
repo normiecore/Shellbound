@@ -211,7 +211,7 @@ func _job(kind: String, form: String, glaze: int, part := "all") -> Array:
 
 
 func _date(at: float) -> String:
-	var d := Time.get_date_dict_from_unix_time(int(at + Time.get_time_zone_from_system().bias * 60))
+	var d := Time.get_date_dict_from_unix_time(int(at + GameClock.zone()))
 	return "%d %s %d" % [d.day, MONTHS[d.month], d.year]
 
 

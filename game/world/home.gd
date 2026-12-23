@@ -225,7 +225,8 @@ func refresh() -> void:
 		var state := "%s %s %s %s" % [thing.id, thing.get("stage", ""), sim.has_gift(thing, now) if known else "", sim.can_care(thing) if known else ""]
 		var fits := FurnitureModels.room(sim.item_at(Sim.tile_of(thing))).y if plant else 1.0  # Smaller in a small pot.
 		state += _what_is_on(thing) if not plant else (" %.2f" % fits if fits < 1.0 else "")
-		if _shown.get(uid) != state and not (loose.has(uid) and Joins.joins(thing.id)):
+		var in_hand: bool = _batch.held.has(uid) and not rising.has(uid) and things.has(uid)
+		if _shown.get(uid) != state and not in_hand and not (loose.has(uid) and Joins.joins(thing.id)):  # What grows in the hand shows it once it is down.
 			var fresh := things.has(uid)
 			_make_thing(thing, plant, state)
 			for part: Node3D in things[uid].get_children() if fits < 1.0 else []:
@@ -348,6 +349,8 @@ func pop(uid: int, strength := 0.16, bright := true) -> void:
 ## A new movement for a thing, in place of any it is still making.
 func move(uid: int) -> Tween:
 	_batch.disturb(uid)
+	if falling.has(uid) and _tweens.has(uid):
+		_tweens[uid].custom_step(1.0)  # It lands first, or what was to happen then never would.
 	if _tweens.has(uid):
 		_tweens[uid].kill()
 		for part: Node in things[uid].get_children():
