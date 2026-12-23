@@ -380,8 +380,9 @@ static func tidy_thing(t: Variant, content: Content) -> Dictionary:
 	var out := {"uid": whole(t.uid), "tile": [at.x, at.y]}
 	if t.has("stage"):
 		return out.merged({"id": t.id if content.plants.has(t.id) else "unknown", "stage": clampi(whole(t.stage), 0, int(content.rules.growth_stages)),
-			"cared_this_stage": yes(t.get("cared_this_stage")), "stage_ready_utc": _moment_or_none(t.get("stage_ready_utc")), "gift_ready_utc": _moment_or_none(t.get("gift_ready_utc"))})
+			"cared_this_stage": yes(t.get("cared_this_stage")), "stage_ready_utc": _moment_or_none(t.get("stage_ready_utc")), "gift_ready_utc": _moment_or_none(t.get("gift_ready_utc"))}).merged(_tidy_story(t, "planted_utc", content))
 	out.merge({"id": t.id if content.objects.has(t.id) else "unknown", "turn": posmod(whole(t.get("turn")), 4)})
+	out.merge(_tidy_story(t, "placed_utc", content))
 	if t.get("on") is bool:
 		out.on = t.on
 	if t.has("by"):
@@ -393,6 +394,18 @@ static func tidy_thing(t: Variant, content: Content) -> Dictionary:
 		out.holds = {"kind": held.kind, "id": held.id}
 	if t.id == "keepsake_shelf":
 		out.shows = _list(t.get("shows")).slice(0, Shelf.ROOM).filter(func(id: Variant) -> bool: return _is_keepsake(id, content))
+	return out
+
+
+## When it was put there and where it is from, for telling visitors.
+static func _tidy_story(t: Dictionary, since: String, content: Content) -> Dictionary:
+	var out := {}
+	if is_number(t.get(since)):
+		out[since] = moment(t[since])
+	if t.get("from_place") is String and content.places.has(t.from_place):
+		out.from_place = t.from_place
+	if _is(t.get("memory"), "here_before"):
+		out.memory = "here_before"
 	return out
 
 

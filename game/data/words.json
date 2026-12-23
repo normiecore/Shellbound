@@ -2,7 +2,9 @@
  "crab_names": ["Biscuit", "Pebble", "Marlow", "Olive", "Barnaby", "Tuppence", "Mungo", "Clementine", "Harbour", "Tugboat", "Saltash", "Dumpling"],
  "captions": {
   "whale": "Something very big is singing, a long way up.",
-  "tune": "{name} plays a few small notes."
+  "tune": "{name} plays a few small notes.",
+  "chime": "Somebody rings the shell chime.",
+  "whistle": "Somebody whistles for a bird."
  },
  "hints": {
   "wake": "Touch anywhere to wake up.",
