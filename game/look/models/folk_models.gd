@@ -53,6 +53,7 @@ static var _made := {}
 static func _keep(key: String, draw: Callable, seed_value := 9) -> Mesh:
 	if not _made.has(key):
 		var m := MeshKit.new(seed_value)
+		m.usual = "cloth"
 		draw.call(m)
 		_made[key] = m.mesh()
 	return _made[key]
