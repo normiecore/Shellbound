@@ -12,6 +12,7 @@ func calm(items := [], plants := []) -> void:
 	s.steps_seen = Homes.full(sim.content).steps_seen
 	s.wardrobe.items = s.wardrobe.items.filter(func(g: Dictionary) -> bool: return g.at == "worn")
 	s.bag.materials = {"driftwood": 10, "stone": 10, "fibre": 10}
+	s.bag.stored_items = []
 	s.home.items = []
 	s.home.plants = []
 	for i: Array in items:
@@ -166,3 +167,21 @@ func case_nobody_is_left_standing_inside_a_thing_that_was_turned() -> void:
 	await wait(1.5)
 	check(int(line.turn) == 1, "the line has turned")
 	check(main.open_at_home(main.walker.tile), "nobody stands in the line")
+
+
+## Something flicked up out of the satchel and let go at once was said to have no room, in an empty garden.
+func case_a_quick_flick_is_not_told_there_is_no_room() -> void:
+	await calm()
+	await tap_at(main.hud.satchel.get_global_rect().get_center())
+	var cloth: Cloth = main.hud.cloth
+	await until(func() -> bool: return cloth.out > 0.95, "the cloth rolls out")
+	var index: int = cloth.things.find_custom(func(t: Dictionary) -> bool: return t.kind == "made" and cloth.middle_of(cloth.things.find(t)).x > 20.0)
+	var at := cloth.middle_of(index)
+	touch(at, true)
+	await process_frame
+	slide_to(at - Vector2(0, 50), at)
+	check(main.hands.busy(), "it is in the hand")
+	touch(at - Vector2(0, 60), false)
+	await wait(0.3)
+	check(main.hud.toast_text() != main.words.hints.no_room, "nothing is said about room")
+	check(sim.state.bag.materials.values().all(func(n: Variant) -> bool: return int(n) == 10) and sim.state.bag.stored_items.is_empty(), "it is all back as it was")

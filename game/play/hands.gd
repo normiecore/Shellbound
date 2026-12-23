@@ -469,7 +469,7 @@ func _put_back(job: Dictionary) -> void:
 	if job.stow or job.how != "move":
 		game.hud.bump()
 		game.sound.effect("pick", 1.1, 0.9)
-	if job.tile == null and not job.stow:
+	if job.fits.is_empty() and not job.stow:
 		game.hud.say(game.words.hints.no_room, 4.0)
 
 
