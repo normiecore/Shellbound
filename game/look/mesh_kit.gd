@@ -4,9 +4,7 @@ extends RefCounted
 ## Colour lives on the vertices, so nearly everything shares one material.
 ## UV2.x is how much a point sways in the wind, UV2.y is how much it glows at night.
 
-## Improved copies of the meshes, made by tools/improve_meshes.py: rounder, with stored soft light in the colour's alpha.
-static var better: Dictionary = _load_better()
-static var seen: Variant = null  ## Set to an array to collect every mesh made, for that tool.
+static var seen: Variant = null  ## Set to an array to collect every mesh made, for scripts/improve-meshes.sh.
 
 var points := PackedVector3Array()
 var normals := PackedVector3Array()
@@ -283,9 +281,9 @@ func mesh() -> ArrayMesh:
 	var m := ArrayMesh.new()
 	if points.is_empty():
 		return m
-	if seen != null:
-		seen.append([points, normals, colors, extras, anchors, indices, keep_shape])
-	var found := _find_better()
+	if seen != null:  # Any packed array as long as points goes along to tools/improve_meshes.py under its name here.
+		seen.append({"points": points, "normals": normals, "colors": colors, "extras": extras, "anchors": anchors, "indices": indices, "keep_shape": keep_shape})
+	var found := Better.of(points, colors, indices.size())
 	if found:
 		return found
 	var arrays := []
@@ -296,41 +294,5 @@ func mesh() -> ArrayMesh:
 	arrays[Mesh.ARRAY_TEX_UV2] = extras
 	arrays[Mesh.ARRAY_INDEX] = indices
 	if anchors.size() == points.size():
-		arrays[Mesh.ARRAY_TEX_UV] = anchors
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return m
-
-
-static func _load_better() -> Dictionary:
-	var path := "res://look/better.res"
-	return (load(path) as Resource).get_meta("d") if ResourceLoader.exists(path) and not OS.has_environment("PLAIN") else {}
-
-
-## A few numbers that tell one mesh from another, compared loosely because phones round sines differently.
-static func signature(p: PackedVector3Array, c: PackedColorArray) -> PackedFloat32Array:
-	var a := Vector3.ZERO
-	var b := Vector3.ZERO
-	var low := Vector3.INF
-	var high := -Vector3.INF
-	for i in p.size():
-		a += p[i]
-		b += Vector3(c[i].r, c[i].g, c[i].b)
-		low = low.min(p[i])
-		high = high.max(p[i])
-	a /= p.size()
-	b /= p.size()
-	return PackedFloat32Array([a.x, a.y, a.z, b.x, b.y, b.z, low.x, low.y, low.z, high.x, high.y, high.z])
-
-
-func _find_better() -> ArrayMesh:
-	var some: Array = better.get(Vector2i(points.size(), indices.size()), [])
-	if some.is_empty():
-		return null
-	var mine := signature(points, colors)
-	for each: Array in some:
-		var off := 0.0
-		for i in mine.size():
-			off = maxf(off, absf(mine[i] - each[0][i]))
-		if off < 0.002:
-			return each[1]
-	return null
+		arrays[Mesh.ARRAY_CUSTOM1] = anchors.to_byte_array().to_float32_array()
+	return Better.build(arrays, {})
