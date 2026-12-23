@@ -132,7 +132,7 @@ func _hears_music() -> bool:
 ## Something alive that it can see: birds before anybody else.
 func _somebody() -> Node3D:
 	var all := []
-	var birds := []
+	var birds: Array = game.wildlife.in_sight()
 	var animals: Dictionary = game.shore.animals if game.shore else game.home.animals
 	for id: String in animals:
 		if is_instance_valid(animals[id]) and animals[id].is_visible_in_tree():

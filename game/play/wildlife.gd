@@ -187,6 +187,16 @@ func _mention(c: Critters, dt: float) -> void:
 			return
 
 
+## Who can be seen on this beach, or in the garden, for the giant crab to look at.
+func in_sight() -> Array:
+	var groups: Array = ashore.values() if game.shore else [at_home]
+	var out := []
+	for c: Variant in groups:
+		if is_instance_valid(c) and c.is_visible_in_tree():
+			out.append_array(c.ones.map(func(one: Critters.One) -> Node3D: return one.node))
+	return out
+
+
 # --- At home ------------------------------------------------------------------------------------------------------
 
 
