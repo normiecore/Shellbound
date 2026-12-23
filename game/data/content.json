@@ -1,6 +1,6 @@
 {
  "content_version": 1,
- "note": "Starting numbers for Shellbound. phase: first = first playable, release = release one. Ids are permanent: never rename or reuse one, because saves refer to them.",
+ "note": "Starting numbers for Teacup Tide. phase: first = first playable, release = release one. Ids are permanent: never rename or reuse one, because saves refer to them.",
  "rules": {
   "care_cuts_remaining_stage_by": 0.25,
   "care_per_stage": 1,

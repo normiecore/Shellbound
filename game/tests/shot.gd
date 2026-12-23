@@ -197,7 +197,7 @@ func _set_up(main: Node, shot: String) -> void:
 		"talk":
 			main.nipper.say("We've stopped at a beach. Touch the sand and {crab} will help you down.", 60.0)
 		"choice":
-			main.hud.open_choice("Would you send us how smoothly Shellbound runs on your phone? It's only numbers, and you see them first.", [["Show me", main.hud.close], ["No thanks", main.hud.close]])
+			main.hud.open_choice("Would you send us how smoothly Teacup Tide runs on your phone? It's only numbers, and you see them first.", [["Show me", main.hud.close], ["No thanks", main.hud.close]])
 		"card":
 			main.postcards.open()
 		"sight":  # "sight_answering-lights_night"
