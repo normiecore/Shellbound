@@ -136,3 +136,64 @@ func nook() -> void:
 	_on = true
 	_every = 0.8
 	await wait(2.0)
+
+
+## A crab beside the player is patted: first as a stranger, then as an old friend. DAYS says how many days they have shared.
+func patted() -> void:
+	_on = false
+	fill(main, kinds().slice(0, 2), ["grown", "little"])
+	for c: Dictionary in main.sim.crabs.mine():
+		c.shared = int(OS.get_environment("DAYS")) if OS.has_environment("DAYS") else 9
+	await wait(2.5)
+	var group: SmallCrabs = main.crabs.at_home
+	var p: SmallCrabs.Pal = group.pals[0]
+	var by := Vector2i(1, 5)
+	for y in range(-2, 7):
+		for x in range(0, 6):
+			var t := Vector2i(x, y)
+			if group.is_free(t, p) and group.is_free(t + Vector2i(0, 1), p) and main.sim.terrace_of(t) == main.sim.terrace_of(t + Vector2i(0, 1)):
+				by = t
+	p.tile = by + Vector2i(0, 1)
+	p.node.position = main.home.tile_middle(p.tile)
+	main.walker.enter(by, main.home.tile_middle, main.open_at_home)
+	await wait(0.2)
+	group.come(p, {"for": 30.0})
+	closely(func() -> Vector3: return p.node.position)
+	await wait(2.5)
+	closely(func() -> Vector3: return p.node.position)
+	await wait(1.5)
+	_on = true
+	_every = 0.5
+	if OS.has_environment("FOOT"):
+		group.come(p, {"pose": "foot", "for": 30.0})
+	else:
+		main.crabs.pet(p)
+	await wait(4.0)
+	main.crabs.fed("pigface", on_screen(p.middle()), on_screen(p.middle())) if OS.has_environment("FEED") else null
+	await wait(5.0)
+
+
+## The camera on a place at home, near enough to judge how a crab moves.
+func closely(where: Callable) -> void:
+	main._close_for = 999.0
+	main._close_on = (where.call() as Vector3) + Vector3(0, 0.3, 0)
+	main.view.zoom = float(OS.get_environment("ZOOM")) if OS.has_environment("ZOOM") else 0.7
+	main.view.tilt = 0.2
+
+
+## Whatever they are asked to play together, from start to end: tag, follow, hats, climb, heap, dance, noses or berry.
+func together() -> void:
+	_on = false
+	fill(main, kinds())
+	main.view.zoom = 0.9
+	await wait(3.0)
+	var group: SmallCrabs = main.crabs.at_home
+	print("begins: ", group.games.begin(OS.get_environment("PLAY")))
+	await wait(float(OS.get_environment("AFTER")) if OS.has_environment("AFTER") else 1.0)
+	closely(func() -> Vector3: return group.games.middle())
+	_on = true
+	_every = float(OS.get_environment("EVERY")) if OS.has_environment("EVERY") else 0.5
+	for i in 20:
+		await wait(_every)
+		closely(func() -> Vector3: return group.games.middle())
+	print("now: ", group.games.game, " ", group.pals.map(func(p: SmallCrabs.Pal) -> String: return "%s %s" % [p.c.kind, p.pose]))
