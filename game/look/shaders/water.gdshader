@@ -91,12 +91,14 @@ void fragment() {
 		// Where it is shallow the net is read once more, finer and closer: this is what a player at the edge looks at.
 		float close = textureGrad(waves, fine, fine_x, fine_y).a;
 		net = mix(net, close * (0.72 + 0.55 * b.a), smoothstep(0.20, 0.06, px) * 0.85);
-		vec3 sand = vec3(0.64, 0.50, 0.27) * (1.0 - 0.13 * smoothstep(-0.2, 0.5, sin(edge * 15.0 + (a.a + b.r) * 5.0)) * smoothstep(0.12, 0.04, px));
+		vec3 sand = vec3(0.56, 0.44, 0.235) * (1.0 - 0.13 * smoothstep(-0.2, 0.5, sin(edge * 15.0 + (a.a + b.r) * 5.0)) * smoothstep(0.12, 0.04, px));
 		float lies = bed.b + (b.a - 0.5) * 0.16;
 		sand = mix(sand, vec3(0.055, 0.13, 0.06), smoothstep(0.22, 0.27, lies));
 		sand = mix(sand, vec3(0.30, 0.12, 0.10), smoothstep(0.66, 0.71, lies));
-		sand *= 0.85 + 1.1 * smoothstep(0.42, 0.85, net) * smoothstep(0.05, 0.5, down);
-		vec3 thin = exp(-(down + 0.15) * vec3(2.1, 0.40, 0.62));  // Red goes first.
+		// Light gathers in places, and is thin or missing between them.
+		float gather = smoothstep(0.30, 0.72, a.r * 0.5 + b.r * 0.35 + b.a * 0.25);
+		sand *= 0.80 + 1.25 * smoothstep(0.92 - 0.42 * gather, 1.02, net) * smoothstep(0.05, 0.5, down);
+		vec3 thin = exp(-(down + 0.45) * vec3(2.1, 0.40, 0.62));  // Red goes first.
 		vec3 clear = sand * light_col * thin + vec3(0.008, 0.170, 0.205) * light_col * (1.0 - thin.g);
 		col = mix(clear, col, smoothstep(1.0, 3.4, down));
 	}
@@ -118,7 +120,7 @@ void fragment() {
 	vec2 ahead = normalize(v.xz);
 	float along = dot(lean, ahead);
 	float side = lean.x * ahead.y - lean.y * ahead.x;
-	float chance = exp(-side * side * 55.0 - along * along * 5.0);
+	float chance = exp(-side * side * 55.0 - along * along * 5.0) * smoothstep(12.0, 30.0, away);  // Close by they would be blots.
 	float bright = smoothstep(0.0, 0.05, b.g * 0.6 + a.g * 0.4 - mix(0.95, 0.575 - 0.0005 * min(away, 220.0), chance)) * (1.0 - shade);
 	col = mix(col, glint_col, bright * 0.95);
 
