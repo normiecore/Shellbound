@@ -287,7 +287,7 @@ func _grows(what: String) -> bool:
 ## Whether there is room for a line of words just now.
 func _quiet_enough() -> bool:
 	return game.hud.toast_text() == "" and not game.hud.is_open() and not game.postcards.is_open() and game.time() - _spoke > BETWEEN \
-			and not game.nipper.has_something_to_say()
+			and not game.nipper.has_something_to_say() and game.nipper.leaves_room()
 
 
 ## The first moments on a beach belong to Nipper and to looking about. Only an animal that somebody walks up to speaks then.

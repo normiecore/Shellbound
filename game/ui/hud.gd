@@ -14,6 +14,8 @@ var thumbs := {}  ## Picture of each thing, by ID.
 var satchel := TextureRect.new()
 var cloth := Cloth.new()
 var dark := 0.0  ## Names on the sky are ink by day and cream by night.
+var no_sky := false  ## Sea, land or trees are behind the hint, and no sky.
+var _sea := 0.0  ## Follows it, 0 to 1.
 var eager := false  ## Something that belongs in the satchel is being carried, so it opens to take it.
 var labels_on := false  ## For players who would rather have things named.
 var _root := Control.new()
@@ -126,9 +128,14 @@ func _words(l: Label, size: int, color := CREAM) -> void:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## Words straight on the world are ink by day and cream by night, like the names on the sky. `warm` turns them amber.
+## Where the hint starts, on the screen.
+func hint_at() -> Vector2:
+	return _goal.position + Vector2(60, 12)
+
+
+## Words straight on the world are ink by day and cream by night, like the names on the sky, and cream over the deep sea. `warm` turns them amber.
 func _ink(l: Label, warm: float) -> void:
-	var now := Vector2(snappedf(dark, 0.02), snappedf(warm, 0.05))
+	var now := Vector2(snappedf(maxf(dark, _sea), 0.02), snappedf(warm, 0.05))
 	if l.get_meta("ink", Vector2(-1, -1)) == now:
 		return
 	l.set_meta("ink", now)
@@ -188,8 +195,8 @@ func _process(dt: float) -> void:
 	_said.size = Vector2(size.x - 52, high)
 	_who.size = Vector2(size.x - 52, Paper.pt(24))
 	_who.modulate.a = _said.modulate.a if _who.text != "" else 0.0
-	_who.position = Vector2(26, size.y - _safe.y - 98 - spare - _said.get_line_count() * _said.get_line_height() - Paper.pt(25))
-	_said.position = Vector2(26, size.y - _safe.y - 98 - high - spare)
+	_who.position = Vector2(26, size.y - _safe.y - 114 - spare - _said.get_line_count() * _said.get_line_height() - Paper.pt(25))
+	_said.position = Vector2(26, size.y - _safe.y - 114 - high - spare)
 	var tall := 178.0 + high + (cloth.height() - 60) * cloth.out if _sheet == null else maxf(300.0, _sheet.size.y * _sheet.scale.y + maxf(_safe.y, _over_keys) + 130.0)
 	_foot.position = Vector2(0, size.y - tall)
 	_foot.size = Vector2(size.x, tall)
@@ -206,6 +213,7 @@ func _process(dt: float) -> void:
 	var showing: bool = _goal_want != "" and _goal.text == _goal_want and _sheet == null and not cloth.open and not framing
 	if _goal_glow <= 0.0 or _sheet or cloth.open or framing:
 		_goal.modulate.a = move_toward(_goal.modulate.a, float(showing), dt * 3.5)
+	_sea = move_toward(_sea, 1.0 if no_sky else 0.0, dt * 4.0)
 	_ink(_goal, smoothstep(0.0, 0.25, _goal_glow))
 	_ink(_got, 0.0)
 	_got_left -= dt
@@ -276,6 +284,7 @@ func show_labels(at: Dictionary) -> void:
 			_root.add_child(l)
 			_labels[text] = l
 		var l: Label = _labels[text]
+		l.text = "‹ " + text if at[text].x < 0.0 else (text + " ›" if at[text].x > limit.x else text)  # Which way to turn to see it.
 		l.reset_size()
 		l.position = (at[text] - Vector2(l.size.x * 0.5, l.size.y)).clamp(Vector2(10, _safe.x + 40), limit - l.size - Vector2(10, 40))
 		if _goal.modulate.a > 0.1 and _goal_rect().intersects(l.get_rect()):  # Not across the line at the top.
@@ -534,12 +543,25 @@ func open_talk(who: String, lines: Array, done: Callable) -> void:
 	var said := _line(left.pop_front(), 22)
 	said.custom_minimum_size.y = 92
 	said.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var hint := _line("Touch to go on", 15, THREAD)  # For whoever has read it and is still waiting.
+	hint.modulate.a = 0.0
 	var next := func() -> void:
 		if left.is_empty():
 			done.call()
 		else:
 			said.text = left.pop_front()
-	_open([_line(who, 18, THREAD), said] if who != "" else [said], next)
+			_hint_later(hint)
+	_open([_line(who, 18, THREAD), said, hint] if who != "" else [said, hint], next)
+	_hint_later(hint)
+
+
+func _hint_later(hint: Control) -> void:
+	if hint.has_meta("fade"):
+		(hint.get_meta("fade") as Tween).kill()
+	hint.modulate.a = 0.0
+	var fade := hint.create_tween()
+	fade.tween_property(hint, "modulate:a", 0.75, 0.8).set_delay(6.0)
+	hint.set_meta("fade", fade)
 
 
 func open_choice(question: String, options: Array, outside := Callable()) -> void:

@@ -42,6 +42,7 @@ varying vec2 print_at;
 varying vec3 world_pos;
 varying vec3 world_normal;
 varying vec2 extra;  // Sway and glow.
+varying float across;  // Metres to the side of the middle of a landing, for its lawns and sand.
 varying flat int made;  // What it is made of.
 varying vec3 base;  // Set for each pixel, not carried from the points.
 uniform float bend = 0.0;  // Whale body motion.
@@ -88,6 +89,11 @@ void vertex() {
 	}
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	across = 0.0;
+	if (UV2.y < -1.5 && UV2.y > -2.0 && dot(world_pos.xz, world_pos.xz) < 148.0 * 148.0) {  // Home is further out.
+		float landing = round(atan(world_pos.x, world_pos.z) / TAU * 5.0) * TAU / 5.0;
+		across = world_pos.x * cos(landing) - world_pos.z * sin(landing);
+	}
 	float up = world_normal.y * 0.5 + 0.5;
 	float day = 1.0 - g_night;
 	soft = vec4((mix(sky_lo * vec3(0.44, 0.40, 0.38), sky_hi * 0.35 + vec3(0.18, 0.24, 0.34) * mix(0.35, 1.0, day), up) * COLOR.a * COLOR.a + KEY * 0.06) * mix(2.3, 1.0, day), COLOR.a);
@@ -165,6 +171,7 @@ void light() {
 	coat = mix(coat, max(coat, 0.22), wet);  // More than this turns grass white with sky.
 	al *= 1.0 - 0.24 * wet;
 	float shadow = ATTENUATION;
+	shadow = mix(shadow, 1.0, smoothstep(5.8, 7.9, abs(across)));  // No shadow falls on the hill next to a landing, so none may end at its edge.
 	vec2 at = UV;
 	vec4 h = texture(stuffs, vec3(at, how.w));
 	// The slope is in the picture's own directions. How those lie on the thing is worked out from how both change

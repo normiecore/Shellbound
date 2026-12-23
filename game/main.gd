@@ -483,6 +483,7 @@ func _process(dt: float) -> void:
 	_cut_shadows()
 	look.set_lamps(_lamps())
 	hud.dark = look.night
+	hud.no_sky = view.project_ray_normal(hud.hint_at()).y < -0.04 or (mode == Mode.SHORE and sim.walked_in != "")  # The pool has rock all round.
 	home.animate(_time, dt, person.position if shore == null else Vector3(99, 0, 99), light_now() in ["dusk", "night"], crab_is_moving())
 	_animate_whale(dt)
 	_animate_drops(dt)
