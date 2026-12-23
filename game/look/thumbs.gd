@@ -148,11 +148,11 @@ static func _cog_mesh() -> ArrayMesh:
 	var brass := Color("e0a94e")
 	var ring := []
 	var thick := []
-	for i in 17:
+	for i in 19:  # Past its own beginning, with narrower ends, so no gap shows where they meet.
 		var a := i * TAU / 16.0
 		ring.append(Vector3(cos(a) * 0.21, 0.36 + sin(a) * 0.21, 0))
-		thick.append(0.095)
-	m.tube(ring, thick, brass, 9, 32)
+		thick.append(0.095 if i in range(1, 18) else 0.080)
+	m.tube(ring, thick, brass, 9, 36)
 	for i in 8:
 		var a := i * TAU / 8.0
 		m.box(Vector3(cos(a) * 0.33, 0.36 + sin(a) * 0.33, 0), Vector3(0.13, 0.14, 0.14), brass.lightened(0.12), Vector3(0, 0, a))
