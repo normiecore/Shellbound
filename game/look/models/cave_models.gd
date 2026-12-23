@@ -278,10 +278,16 @@ static func inside(s: Shore, pushed: bool) -> MeshInstance3D:
 	_curtain(m, Vector3(-6.0, 0.4, -0.95), Vector3(-6.0, 0.4, -6.7), Vector3(1, 0, 0), 3.0, 0.16, 28)
 	_curtain(m, Vector3(6.0, 0.4, -6.7), Vector3(6.0, 0.4, -5.85), Vector3(-1, 0, 0), 3.0, 0.16, 8)
 	_curtain(m, Vector3(6.0, 0.4, -3.1), Vector3(6.0, 0.4, -0.95), Vector3(-1, 0, 0), 3.0, 0.16, 16)
+	for side: float in [-1.0, 1.0]:  # Round the two corners of rock that stand into the room.
+		var ends: Array[Vector3] = [Vector3(side * 4.95, 0.4, -5.96), Vector3(side * 6.1, 0.4, -5.96), Vector3(side * 4.96, 0.4, -6.75), Vector3(side * 4.96, 0.4, -5.93)]
+		if side < 0.0:
+			ends = [ends[1], ends[0], ends[3], ends[2]]
+		_curtain(m, ends[0], ends[1], Vector3(0, 0, 1), 3.0, 0.14, 8)
+		_curtain(m, ends[2], ends[3], Vector3(-side, 0, 0), 3.0, 0.14, 6)
 	# Stumps under the points overhead, and two that have met.
-	for p: Array in [[-3.9, -6.35, 1.1, 0.26], [-3.4, -6.5, 0.55, 0.19], [0.6, -6.45, 1.5, 0.30], [1.15, -6.4, 0.7, 0.21], [0.2, -6.3, 0.38, 0.15], [5.4, -6.4, 1.2, 0.28], [-5.5, -5.6, 0.9, 0.24]]:
+	for p: Array in [[-3.9, -6.35, 1.1, 0.26], [-3.4, -6.5, 0.55, 0.19], [0.6, -6.45, 1.5, 0.30], [1.15, -6.4, 0.7, 0.21], [0.2, -6.3, 0.38, 0.15], [-5.5, -5.6, 0.9, 0.24]]:
 		_stump(m, Vector3(p[0], 0.55, p[1]), p[2], p[3])
-	for p: Array in [[-5.35, -6.35, 0.30], [2.35, -6.75, 0.26]]:
+	for p: Array in [[2.35, -6.75, 0.26]]:
 		_column(m, Vector3(p[0], 0.5, p[1]), p[2])
 	var teal := Color("4fb3ad")
 	var violet := Color("8877c4")
@@ -382,23 +388,42 @@ static func _point(m: MeshKit, at: Vector3, way: Vector3, long: float, wide: flo
 	m.glow = 0.0
 
 
-## A pale raised edge round the pool, as still water leaves it.
+## A pale raised edge round the pool, as still water leaves it. It follows the edge of the ground in short pieces.
 static func _rimstone(m: MeshKit) -> void:
-	for y in range(1, 8):
-		for x in range(3, 13):
-			if Shore.tile_height("sounding_caves", Vector2i(x, y)) > 0.0:
-				continue
-			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-				if Shore.tile_height("sounding_caves", Vector2i(x, y) + d) < 0.0:
+	var step := 0.25
+	var level := 0.32
+	var high := {}
+	for j in 32:
+		for i in 46:
+			high[Vector2i(i, j)] = Ground.height("sounding_caves", -5.0 + i * step, -7.4 + j * step) - level
+	for j in 31:
+		for i in 45:
+			var at := Vector2i(i, j)
+			for three: Array in [[at, at + Vector2i(1, 0), at + Vector2i(1, 1)], [at, at + Vector2i(1, 1), at + Vector2i(0, 1)]]:
+				var ends: Array[Vector2] = []
+				for k in 3:
+					var a: Vector2i = three[k]
+					var b: Vector2i = three[(k + 1) % 3]
+					if (high[a] < 0.0) != (high[b] < 0.0):
+						ends.append(Vector2(-5.0, -7.4) + Vector2(a).lerp(Vector2(b), high[a] / (high[a] - high[b])) * step)
+				if ends.size() < 2 or ends[0].distance_to(ends[1]) < 0.01:
 					continue
-				var mid := Vector3(x - 7.5 + d.x * 0.5, 0.585, y - 7.5 + d.y * 0.5)
-				var along := Vector3(absi(d.y), 0, absi(d.x))
-				var o := x * 1.7 + y * 2.3
-				m.surf(4, 4, func(u: float, v: float) -> Vector3:
-					var wave := 0.05 * sin((mid + along * (u - 0.5)).dot(Vector3(5.0, 0, 4.0)) + 1.0)
-					var out := Vector3(d.x, 0, d.y)
-					return mid + along * (u - 0.5) * 1.06 + out * ([-0.13, -0.12, -0.05, 0.03, 0.09][roundi(v * 4.0)] + wave) + Vector3(0, [-0.33, 0.01, 0.075, 0.06, 0.0][roundi(v * 4.0)], 0),
-					func(u: float, v: float, _p: Vector3) -> Color: return Color("7d6668").lerp(Color("bfa796"), smoothstep(0.1, 0.5, v) * (0.8 + 0.2 * sin(u * 9.0 + o))), false, false)
+				if (ends[1] - ends[0]).cross(_up_slope(ends[0].lerp(ends[1], 0.5))) > 0.0:
+					ends.reverse()
+				var out: Array[Vector2] = [_up_slope(ends[0]), _up_slope(ends[1])]
+				m.surf(1, 4, func(u: float, v: float) -> Vector3:
+					var k := roundi(u)
+					var q: Vector2 = ends[k] + out[k] * [-0.10, -0.09, -0.02, 0.06, 0.13][roundi(v * 4.0)]
+					return Vector3(q.x, 0.585 + [-0.33, 0.01, 0.075, 0.06, -0.01][roundi(v * 4.0)], q.y),
+					func(_u: float, v: float, p: Vector3) -> Color: return Color("7d6668").lerp(Color("bfa796"), smoothstep(0.1, 0.5, v) * (0.8 + 0.2 * sin(p.x * 9.0 + p.z * 7.0))), false, false)
+
+
+static func _up_slope(p: Vector2) -> Vector2:
+	var way := Vector2.ZERO
+	for k in 8:
+		var d := Vector2.from_angle(k * TAU / 8.0)
+		way += d * minf(Ground.height("sounding_caves", p.x + d.x * 0.3, p.y + d.y * 0.3), 0.6)
+	return way.normalized()
 
 
 ## A stone that rings, standing on its own middle: tall, smooth and banded, with a pale patch where it has been knocked.
