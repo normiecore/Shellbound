@@ -109,6 +109,16 @@ func is_first_visit() -> bool:
 	return int(state.visit.number) == 1
 
 
+## Nobody has woken up here yet, and nothing goes on without them: the first morning is still to come.
+func sleep_on(saved: Dictionary, now: float) -> void:
+	state = saved
+	_furnish(now)
+	_shift_pending(now - state.last_seen_utc)
+	state.merge({"created_utc": now, "last_seen_utc": now}, true)
+	state.visit.started_utc = now
+	resume(state, now)
+
+
 func resume(saved: Dictionary, now: float) -> void:
 	state = saved
 	ashore = false

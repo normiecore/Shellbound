@@ -361,7 +361,7 @@ func let_go() -> void:
 	_drop(thing, from, _plant_uid(job), fresh, job.how == "seed")
 	if not game.open_at_home(game.walker.tile):
 		game.chores.step_aside(game.free_tile_near(game.walker.tile))
-	if not job.plant and not fresh and not sim.seen("turned_one"):
+	if not job.plant and not fresh and not sim.seen("turned_one") and game.mode == game.Mode.HOME:  # Nothing turns in the first scene.
 		sim.mark_seen("turned_one")
 		game.hud.say(game.words.hints.turn_it, 3.5)
 

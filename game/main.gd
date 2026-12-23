@@ -149,12 +149,14 @@ func _start(begin_again := false) -> void:
 	backup.opened(saved)
 	if saved.is_empty():
 		sim.start_new(now)
+	elif "water" not in saved.steps_seen:
+		sim.sleep_on(saved, now)
 	else:
 		sim.by_night = GameClock.light_at(clock.local_hour()) == "night"
 		var changed := _changed_since(saved, func() -> void: sim.resume(saved, now))
 		_build_home()
 		_start_close(changed)
-	if saved.is_empty():
+	if not sim.seen("water"):
 		_build_home()
 	hud.labels_on = option("labels", false)
 	sound.on = option("sound", true)
@@ -234,7 +236,9 @@ func _build_home() -> void:
 ## Someone whose home was begun before Nipper came. He turns up once, with anything that home never had.
 func _meet_nipper() -> void:
 	await get_tree().create_timer(2.6).timeout
-	if sim.seen("nipper") or mode != Mode.HOME or hud.is_open():
+	while mode != Mode.HOME or hud.is_open() or hud.cloth.open or hands.busy():  # He waits until they are done.
+		await get_tree().create_timer(1.0).timeout
+	if sim.seen("nipper"):
 		return
 	sim.mark_seen("nipper")
 	nipper.body.visible = true
@@ -268,6 +272,7 @@ func _wake_up() -> void:
 	view.cut()
 	travel.touched()
 	hud.show_satchel(false)
+	hud.show_dial(false)
 
 
 ## What changed while the player was away, for the view to start on. One thing only: more garden, then a new animal, then
@@ -483,11 +488,11 @@ func _tick() -> void:
 ## The phone was put away with the game still open.
 func _come_back(now: float) -> void:
 	var state := sim.state
-	light_override = ""
 	backup.opened(state)
-	if mode in [Mode.WAKING, Mode.NAMING]:
-		sim.resume(state, now)
+	if not sim.seen("water"):  # If only the name is missing, Nipper asks for it at home.
+		sim.sleep_on(state, now)
 		return
+	light_override = ""
 	hands.cancel()
 	crabs.cancel()
 	travel.leave()
@@ -503,6 +508,7 @@ func _come_back(now: float) -> void:
 	_start_close(changed)
 	stories.begin()
 	tides.begin()
+	_approach = 0.0  # It has long walked in, and may even have gone on from there.
 	var pose := crab_pose()
 	crab.jump_to(pose[0], pose[1])
 	set_mode(Mode.HOME)
@@ -748,7 +754,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
 				elif mode == Mode.HOME and crabs.press(event.position):
 					pass
-				elif mode == Mode.HOME or (mode == Mode.WAKING and _woken):
+				elif mode == Mode.HOME or (mode == Mode.WAKING and _woken and not _watered):  # Lifting something would stop the walk to the seedling.
 					hands.press(event.position)
 			else:
 				_slid = 999.0
@@ -761,7 +767,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			var was_down := _touches.erase(event.index)
 			_stepped = false
 			_pair = []
-			if was_down and _touches.is_empty() and _slid < TAP_SLIP and _touch_for < TAP_TIME:
+			var brief := _slid < TAP_SLIP and _touch_for < TAP_TIME
+			if was_down and _touches.is_empty() and (brief or mode == Mode.WAKING and not _woken):  # Any touch at all wakes you.
 				_tap(event.position)
 	elif event is InputEventScreenDrag and _touches.has(event.index):
 		_touches[event.index] = event.position
@@ -1008,14 +1015,22 @@ func _first_touch(at: Vector2) -> void:
 func _first_water(plant: Dictionary) -> void:
 	_water(plant)
 	await get_tree().create_timer(3.2).timeout
+	if mode != Mode.WAKING:  # The phone was put away for a while, and they came back to the garden.
+		return
 	shake(2.4)
 	sound.play("rumble")
 	crab.sit = 0.0
 	crab.drowsy = false
 	await get_tree().create_timer(1.6).timeout
+	if mode != Mode.WAKING:
+		return
 	crab.peek = 1.0
 	set_mode(Mode.NAMING)
 	await get_tree().create_timer(2.6).timeout
+	while mode == Mode.NAMING and travel.untouched < 0.7:  # Or somebody still tapping would choose a name they never saw.
+		await get_tree().process_frame
+	if mode != Mode.NAMING:
+		return
 	ask_name(func() -> void:
 		set_mode(Mode.HOME)
 		nipper.later(words.nipper.named), words.nipper.name)
@@ -1024,6 +1039,9 @@ func _first_water(plant: Dictionary) -> void:
 func ask_name(then: Callable, asks := "") -> void:
 	var names: Array = words.crab_names.duplicate()
 	names.shuffle()
+	if sim.state.crab.name != "":  # Whoever only looked can keep the one it has.
+		names.erase(sim.state.crab.name)
+		names.push_front(sim.state.crab.name)
 	hud.open_naming(names.slice(0, 6), func(chosen: String) -> void:
 		sim.state.crab.name = chosen
 		sim.dirty = true
