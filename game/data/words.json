@@ -4,7 +4,8 @@
   "whale": "Something very big is singing, a long way up.",
   "tune": "{name} plays a few small notes.",
   "chime": "Somebody rings the shell chime.",
-  "whistle": "Somebody whistles for a bird."
+  "whistle": "Somebody whistles for a bird.",
+  "rain": "It's coming on to rain."
  },
  "hints": {
   "wake": "Touch anywhere to wake up.",
