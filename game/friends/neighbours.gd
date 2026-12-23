@@ -285,7 +285,7 @@ func tap_far(at: Vector2) -> bool:
 		return false
 	var origin: Vector3 = game.view.project_ray_origin(at)
 	var ray: Vector3 = game.view.project_ray_normal(at)
-	if game.home.tile_under(origin, ray) != null or game.ashore.crab_along(origin, ray, 3.5) < INF or not game.hands.thing_at(at).is_empty():
+	if game.home.tile_under(origin, ray) != null or game.ashore.crab_along(origin, ray) < INF or not game.hands.thing_at(at).is_empty():
 		return false
 	var pal := Visits.by_uid(game.sim, _whose)
 	game.sound.play("tap")

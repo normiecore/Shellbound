@@ -952,7 +952,9 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	elif ashore.coast_under(origin, ray):
 		sound.play("tap")
 		ashore.go_down()
-	elif ray.y < -0.01 and ashore.crab_along(origin, ray) == INF:
+	elif ashore.crab_along(origin, ray) < INF:
+		travel.touch_shell(origin + ray * ashore.crab_along(origin, ray))
+	elif ray.y < -0.01:
 		_touch_sea(origin + ray * (origin.y / -ray.y))
 
 

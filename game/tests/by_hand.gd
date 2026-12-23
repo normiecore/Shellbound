@@ -6,7 +6,7 @@ extends SceneTree
 ##   look NAME (a picture, and the words on it) | text (what is written on screen) | see (what can be touched, and where)
 ##   gather N (touch the nearest N things lying about) | where (what stands where on screen)
 ##   leave HOURS (close, come back later) | evening HOUR (come back when it is next that time)
-##   gaps (every stretch of the visit so far in which nothing new was met) | quit
+##   gaps (every stretch of the visit so far in which nothing new was met) | why X Y (what a touch there would meet) | quit
 ## The home is kept in user://by_hand.json. NEW=1 starts afresh, HOUR=19.5 moves the clock on to that time, HOME_FILE=x.json
 ## begins with a copy of that home and AWAY=336 comes back to it that many hours after it was last open.
 ## The game stands still between commands, so time is only what was played. After each touch it says what answered. With
@@ -198,6 +198,8 @@ func obey(w: PackedStringArray) -> void:
 			tell(where())
 		"gaps":
 			tell(gaps())
+		"why":
+			tell(why(Vector2(n[0], n[1])))
 		"gather":
 			for i in int(n[0]):
 				await gather()
@@ -275,7 +277,11 @@ func _watch() -> void:
 func _looks() -> Dictionary:
 	_answers.clear()
 	var view: View = main.view
-	return {"turn": view.turn, "zoom": view.zoom, "shot": view.shot, "mode": main.mode, "open": main.hud.is_open(), "cloth": main.hud.cloth.open, "light": main.light_override,
+	var talk := ""
+	if main.hud._sheet:
+		for l in main.hud._sheet.get_children():
+			talk += l.text if l is Label or l is Button else ""
+	return {"talk": talk, "turn": view.turn, "zoom": view.zoom, "shot": view.shot, "mode": main.mode, "open": main.hud.is_open(), "cloth": main.hud.cloth.open, "light": main.light_override,
 		"words": main.hud.toast_text(), "at": main.walker.tile, "act": main.person.action, "carry": main.hands.busy(), "errand": main.walker.errand,
 		"line": main.hud._goal_want, "things": hash(main.sim.state.home.items), "bag": hash(main.sim.state.bag)}
 
@@ -288,7 +294,9 @@ func _answered(was: Dictionary) -> void:
 	for what: String in was:
 		var changed: bool = absf(was[what] - now[what]) > 0.02 if was[what] is float else was[what] != now[what]
 		if changed:
-			out.append({"turn": "the view turned", "zoom": "the view zoomed", "shot": "the view changed", "mode": "went " + MODES[main.mode], "open": "a page or talk %s" % ("opened" if now.open else "closed"),
+			if what == "talk" and was.open != now.open:
+				continue
+			out.append({"talk": "the next words", "turn": "the view turned", "zoom": "the view zoomed", "shot": "the view changed", "mode": "went " + MODES[main.mode], "open": "a page or talk %s" % ("opened" if now.open else "closed"),
 				"cloth": "the satchel %s" % ("opened" if now.cloth else "closed"), "light": "the light changed", "words": "words", "at": "walking", "act": "doing \"%s\"" % now.act,
 				"carry": "in the hand" if now.carry else "let go", "errand": "set off", "line": "the line at the top", "things": "something at home changed", "bag": "the satchel's contents changed"}[what])
 	if not heard.is_empty():
@@ -365,6 +373,18 @@ func see() -> String:
 		if main.crabs.spare and is_instance_valid(main.crabs.spare):
 			add.call("a bigger empty shell", main.crabs.spare.global_position)
 		add.call("the giant crab", main.crab.position + Vector3(0, 5, 0))
+	return "\n".join(out)
+
+
+## What a touch there would meet, in the order the game asks.
+func why(at: Vector2) -> String:
+	var from: Vector3 = main.view.project_ray_origin(at)
+	var ray: Vector3 = main.view.project_ray_normal(at)
+	var out := ["   label \"%s\"  mode %s" % [main.hud.label_at(at), MODES[main.mode]]]
+	if main.mode == main.Mode.HOME:
+		var thing: Dictionary = main.hands.thing_at(at)
+		out.append("   thing %s, %.0f away; tile %s; nipper %s; eye %.0f" % [thing.get("id", "none"), main.hands.gap_to_thing, main.home.tile_under(from, ray), main.nipper.touched_by(at, thing), main.travel.eye_gap(at)])
+		out.append("   you %.0f away, doing \"%s\"; beach %s, coast %s, place \"%s\", crab along the way %.1f" % [main.screen_gap(main.person.global_position + Vector3(0, 0.9, 0), at), main.person.action, main.ashore.beach_under(from, ray), main.ashore.coast_under(from, ray), main.travel.place_at(at), main.ashore.crab_along(from, ray)])
 	return "\n".join(out)
 
 
