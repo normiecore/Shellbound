@@ -122,10 +122,11 @@ def _part(p, n, uv, tris, color, stuff, sway, glow):
                 extras=np.stack([_row(sway, p), _row(glow, p)], -1), tris=tris)
 
 
-def cast(d, P, tris=500, color="b8b2a6", stuff="stone", sway=0.0, glow=0.0, detail=.35, keep=None):
+def cast(d, P, tris=500, color="b8b2a6", stuff="stone", sway=0.0, glow=0.0, detail=.35, keep=None, settle=.5, paint=.06, scale=1.0):
     """The skin of a solid, with at most about `tris` triangles. Its shading comes from the full sculpture, so carve finer
-    than the triangles can show. `detail` is how much folds matter against outline when it is lightened. `keep(p, n)` true
-    leaves a point out, such as those under the ground."""
+    than the triangles can show. `detail` and `paint` are how much folds and colours matter against outline when it is lightened. `keep(p, n)` true
+    leaves a point out, such as those under the ground. `settle` (0 to 1) leans the shading toward the triangles that are
+    left, so that the two never disagree at an edge."""
     import meshoptimizer.simplifier as simplifier
     import bake  # Sets the argument types that the package forgets.
     size = P[1, 0, 0, 0] - P[0, 0, 0, 0]
@@ -139,16 +140,19 @@ def cast(d, P, tris=500, color="b8b2a6", stuff="stone", sway=0.0, glow=0.0, deta
         bad = keep(p, n); f = f[~bad[f].all(1)]
     I = np.ascontiguousarray(f.astype("u4").ravel()); span = np.ptp(p, axis=0).max(); out = np.zeros(len(I), "u4")
     c = _paint(color, p, n)
-    look = np.c_[n, c].astype("f4"); weight = (np.array([detail * .12] * 3 + [.06] * 3)).astype("f4")
+    look = np.c_[n, c].astype("f4"); weight = (np.array([detail * .12] * 3 + [paint] * 3)).astype("f4")
     k = simplifier.simplify_with_attributes(out, I, p.astype("f4"), look, weight, target_index_count=int(tris) * 3, target_error=1.0, options=0)
     used, f = np.unique(out[:k], return_inverse=True); f = f.reshape(-1, 3); p, n = p[used], n[used]
-    # Drop points that ended up facing away from every triangle they belong to.
-    return laid(p, n, f, color, stuff, sway, glow)
+    big = np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]]); own = np.zeros_like(n)
+    for i in range(3): np.add.at(own, f[:, i], unit(big) * np.sqrt(np.linalg.norm(big, axis=1, keepdims=True)))
+    n = unit(n * (1 - settle) + unit(own) * settle)
+    return laid(p, n, f, color, stuff, sway, glow, scale)
 
 
-def laid(p, n, f, color, stuff, sway=0.0, glow=0.0):
-    """Lays the stuff's picture on a solid from the side each triangle faces most, upright on the sides."""
-    tile = STUFFS[stuff][1]["tile"]
+def laid(p, n, f, color, stuff, sway=0.0, glow=0.0, scale=1.0):
+    """Lays the stuff's picture on a solid from the side each triangle faces most, upright on the sides.
+    `scale` lays it that many times larger."""
+    tile = STUFFS[stuff][1]["tile"] * scale
     flat = unit(np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]]))
     ax = np.abs(flat * [1, 1.15, 1]).argmax(1)
     key = np.stack([f.ravel(), np.repeat(ax, 3)], -1); u, back = np.unique(key, axis=0, return_inverse=True); f = back.reshape(-1, 3)
@@ -157,18 +161,23 @@ def laid(p, n, f, color, stuff, sway=0.0, glow=0.0):
     return _part(p, n, uv, f, color, stuff, sway, glow)
 
 
-def tube(path, radii, color, stuff, sides=8, rings=12, sway=0.0, glow=0.0, close=True, bumps=None):
-    """A smooth tube through points. `bumps(around, along)` (0 to 1 each) is added to its radius, in metres."""
+def tube(path, radii, color, stuff, sides=8, rings=12, sway=0.0, glow=0.0, close=True, bumps=None, blunt=None):
+    """A smooth tube through points. `bumps(around, along)` (0 to 1 each) is added to its radius, in metres.
+    `blunt` rounds the two ends off over these parts of its length, with rings closer together there."""
     from scipy.interpolate import CubicSpline
     path, radii = np.asarray(path, float), np.asarray(radii, float)
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]; t = np.linspace(0, 1, rings + 1)
+    if blunt: t = .45 * t + .55 * (.5 - .5 * np.cos(t * np.pi))
     c = CubicSpline(s / s[-1], path)(t) if len(path) > 2 else path[0] + (path[1] - path[0]) * t[:, None]
     r = np.interp(t, s / s[-1], radii); d = unit(np.gradient(c, axis=0))
+    round_ = np.ones(rings + 1)
+    if blunt:
+        for x, w in ((t, blunt[0]), (1 - t, blunt[1])): round_ = np.minimum(round_, np.sqrt(np.clip(1 - np.clip(1 - x / w, 0, .9) ** 2, 0, 1)))
     x = np.zeros_like(d); a = np.array([.13, .2, .97]) if abs(d[0, 2]) < .9 else np.array([1, .1, 0]); x[0] = unit(np.cross(d[0], a))
     for i in range(1, len(d)): x[i] = unit(x[i - 1] - d[i] * (x[i - 1] @ d[i]))
     y = np.cross(d, x)
     def shape(u, v):
-        i = np.rint(v * rings).astype(int); rr = r[i] + (bumps(u, v) if bumps else 0)
+        i = np.rint(v * rings).astype(int); rr = (r[i] + (bumps(u, v) if bumps else 0)) * round_[i]
         return c[i] + (x[i] * np.cos(u * 2 * np.pi)[:, None] + y[i] * np.sin(u * 2 * np.pi)[:, None]) * rr[:, None]
     tile = STUFFS[stuff][1]["tile"]; about = max(1, round(2 * np.pi * r.max() / tile))
     p = sheet(shape, sides, rings, color, stuff, sway, glow, wrap=True, repeat=(about, s[-1] / tile))

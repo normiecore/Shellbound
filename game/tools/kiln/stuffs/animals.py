@@ -35,24 +35,22 @@ def fur():  # Locks, each pressed with two or three strokes of the tool.
     return dict(tile=0.42, along=True, relief=0.6, pool=0.55, coat=0.35, height=blur(h, 1.2))
 
 
-def feather():  # Round tips, a quill, and slanting barbs.
+def feather():  # Plump round tips, each standing clear of the next, with one stroke for the quill. Anything finer reads as creases.
     def one(x, t, r):
-        w = 1.12 * np.sqrt(np.clip(1 - np.clip((t - 0.62) / 0.38, 0, 1) ** 2, 0, 1)) + 1e-6
-        d = np.abs(x) / w
-        barb = np.sin((t * 6 - np.abs(x) * 1.5 + r[4]) * 2 * np.pi)
-        quill = np.exp(-(x / 0.09) ** 2)
-        return np.where(d < 1, 0.0045 * np.sqrt(np.clip(1 - d ** 2, 0, 1)) + 0.0022 * quill + 0.0010 * barb * (1 - quill), -np.inf)
-    h = _lapped(5, 6, one, seed=7, wild=0.12, over=1.1, lift=0.012, size=0.05, reach=(1.2, 1.05), lean=0.06)
-    return dict(tile=0.36, along=True, relief=0.6, pool=0.45, coat=0.6, height=blur(h, 1.0))
+        end = np.clip((t - 0.50) / 0.50, 0, 1)
+        d = np.hypot(x / 1.08, end)
+        quill = np.exp(-(x / 0.10) ** 2) * step(0.95, 0.7, t)
+        return np.where(d < 1, 0.0085 * (1 - d ** 4) ** 0.6 - 0.0016 * quill, -np.inf)
+    h = _lapped(6, 6, one, seed=7, wild=0.06, over=0.85, lift=0.016, size=0.04, reach=(1.2, 1.05), lean=0.04)
+    return dict(tile=0.36, along=True, relief=0.85, pool=0.8, coat=0.6, height=blur(h, 1.1))
 
 
 def scale():
     def one(x, t, r):
-        w = 1.10 * np.sqrt(np.clip(1 - np.clip((t - 0.45) / 0.55, 0, 1) ** 2, 0, 1)) + 1e-6
-        d = np.hypot(x / 1.10, np.clip((t - 0.45) / 0.55, 0, 1))
-        return np.where(np.abs(x) < w, 0.007 * np.sqrt(np.clip(1 - d ** 2, 0, 1)), -np.inf)
-    h = _lapped(8, 10, one, seed=3, wild=0.08, over=0.9, lift=0.008, size=0.05, reach=(1.2, 1.05))
-    return dict(tile=0.36, along=True, relief=0.6, pool=0.45, coat=1.0, height=blur(h, 1.2))
+        d = np.hypot(x / 1.08, np.clip((t - 0.45) / 0.55, 0, 1))
+        return np.where(d < 1, 0.009 * np.sqrt(np.clip(1 - d ** 2, 0, 1)), -np.inf)
+    h = _lapped(9, 12, one, seed=3, wild=0.06, over=0.8, lift=0.010, size=0.05, reach=(1.2, 1.05))
+    return dict(tile=0.36, along=True, relief=0.9, pool=0.8, coat=1.0, height=blur(h, 1.2))
 
 
 def wet_skin():  # A frog's back: smooth, with low rounded warts of all sizes here and there.
@@ -95,7 +93,7 @@ def crab_shell():  # Low bumps in loose drifts, largest in the middle of a drift
         stamp(h, p, s * 1.1, bump)
     foot = blur((h > 0).astype(float), 5)  # Glaze lies a little deeper round the foot of each.
     h = blur(h, 1.0) - 0.0012 * foot * (h <= 0) + 0.0006 * swell
-    return dict(tile=1.25, relief=0.58, pool=0.26, coat=1.1, height=h)
+    return dict(tile=1.25, relief=0.32, pool=0.26, coat=1.1, height=h)
 
 
 def wing():  # Veins that fan out from the root and fork, and a dark scalloped rim.
