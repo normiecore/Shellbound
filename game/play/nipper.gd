@@ -96,6 +96,7 @@ func begin() -> void:
 	body.reparent(game.home, false)
 	body.visible = game.sim.seen("nipper") or not game.sim.seen("water")
 	_hop = 1.0
+	body.flying = false
 	life.stop()
 	_place(game.free_tile_near(Vector2i(3, 5)) if game.sim.seen("water") else Vector2i(2, 4))
 
@@ -721,7 +722,7 @@ func _walk(dt: float) -> void:
 			if _open(_tile + d) and not ahead.has(_tile + d) and absf(_middle(_tile + d).y - _middle(_tile).y) < 0.3:
 				_path = [_tile + d] as Array[Vector2i]
 				break
-	if _path.is_empty() and _move_in <= 0.0 and not game.hands.busy() and not game.crabs.busy():
+	if _path.is_empty() and _move_in <= 0.0 and not life.is_away() and not game.hands.busy() and not game.crabs.busy():
 		_move_in = 0.7
 		var making := {} if game.shore else _making()
 		if not making.is_empty():
@@ -744,7 +745,8 @@ func _walk(dt: float) -> void:
 					_path = [to]
 	if _path.is_empty() or _rest > 0.0 and _path.size() < 6:
 		return
-	life.up()
+	if not life.leads():
+		life.up()
 	var aim := _middle(_path[0])
 	if absf(aim.y - _middle(_tile).y) > LEDGE:
 		_tile = _path.pop_front()
@@ -794,6 +796,11 @@ func _hop_up() -> void:
 
 
 # --- For others to ask ------------------------------------------------------------------------------------------------
+
+
+## A finger that came down at `from` has moved: true while it strokes or tickles him, and is not for the view.
+func rub(from: Vector2, at: Vector2, by: Vector2) -> bool:
+	return body.visible and body.get_parent() != game.person and life.rub(from, at, by)
 
 
 ## Something loud and sudden, such as the giant crab sneezing, at this place in the world.

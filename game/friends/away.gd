@@ -88,6 +88,7 @@ func close() -> void:
 	pals = null
 	pals_told = []
 	game.walker.enter(game.free_tile_near(Vector2i(5, 5)), game.home.tile_middle, game.open_at_home)
+	game.nipper.life.glad()
 
 
 ## Something at the friend's home is different now.
