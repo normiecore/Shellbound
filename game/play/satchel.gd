@@ -157,6 +157,7 @@ func fill() -> void:
 	if game.together.away.on():  # Nothing is made at somebody else's home, and the books are on the shelf at one's own.
 		_gather(cloth)
 		_page("friends", "Friends")
+		_page("postcard", "Postcard")
 		cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
 		return
 	_add_made(true)

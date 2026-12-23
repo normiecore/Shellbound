@@ -226,7 +226,7 @@ func for_visitors() -> void:
 	state.home.items.append({"id": "bench", "uid": 900, "tile": [21, 1], "turn": 0})
 	var visit := Friends.tidy_visit(state.duplicate(true), main.content)
 	check(visit.home.terraces == sim.state.home.terraces and not visit.home.items.any(func(i: Dictionary) -> bool: return int(i.uid) == 900), "nor can a friend's home have a floor out there")
-	var kept := Visits.tidy_home(state.duplicate(true), sim)
+	var kept := Visits.as_seen(state.duplicate(true), sim)
 	check(kept.get("rooms", {}).is_empty() and "room_hut" not in kept.home.terraces, "nor one that is kept here")
 
 
