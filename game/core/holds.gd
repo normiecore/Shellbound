@@ -64,6 +64,14 @@ static func is_dry(each: Dictionary, now: float) -> bool:
 	return now - float(each.t) >= DRIES_IN
 
 
+## The phone's clock went back, and what hangs up to dry waits no longer for it.
+static func shift(sim: Sim, by: float) -> void:
+	for item: Dictionary in Rooms.items(sim).filter(func(i: Dictionary) -> bool: return ROOM.has(i.id)):
+		for each: Variant in on(item):
+			if each != null:
+				each.t = float(each.t) + by
+
+
 ## Empty, it is just like any other of its kind again.
 static func _keep(sim: Sim, item: Dictionary, all: Array) -> void:
 	var look: Dictionary = item.look if item.get("look") != null else {}

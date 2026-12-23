@@ -202,6 +202,8 @@ func _blob() -> MeshInstance3D:
 func _steam(dt: float) -> void:
 	var node: Node3D = game.home.things.get(_bath)
 	var there: bool = node != null and _on == _bath and _seated()
+	if not _puffs.is_empty() and not is_instance_valid(_puffs[0]):  # They went with the last home.
+		_puffs.clear()
 	if there and _puffs.is_empty():
 		for i in PUFFS:
 			_puffs.append(_blob())

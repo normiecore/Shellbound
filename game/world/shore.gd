@@ -743,9 +743,12 @@ func pickup_tile(i: int) -> Vector2i:
 
 ## The people, animals and marks that depend on what the player has done.
 func show_life(sim: Sim) -> void:
-	for node: Node3D in people.values() + animals.values():
+	for who: String in people.keys():
+		if not Folk.is_aboard(sim, who):  # Whoever is coming along waits by the crab until the player goes up.
+			people[who].queue_free()
+			people.erase(who)
+	for node: Node3D in animals.values():
 		node.queue_free()
-	people.clear()
 	animals.clear()
 	Headland.life(self, sim)
 	Cove.life(self, sim)

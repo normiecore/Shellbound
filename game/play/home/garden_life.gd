@@ -14,6 +14,13 @@ var _spray: MeshInstance3D
 var _time := 0.0
 
 
+## The birds and bees were in the home that has gone. New ones come when there is something for them.
+func new_home() -> void:
+	birds.clear()
+	bees.clear()
+	_spray = null
+
+
 ## Three birds come down to the bath and stay a good while. Called again, they stay longer.
 func bathe(bath: Dictionary, seconds: float) -> void:
 	for i in 3:
@@ -169,7 +176,7 @@ func _splash(_bird_: Dictionary, at: Vector3, wash: float) -> void:
 
 
 func _process(_dt: float) -> void:
-	if _spray != null:
+	if is_instance_valid(_spray):
 		_spray.visible = _time - _spray_at < 0.05
 
 

@@ -253,6 +253,10 @@ func go_and_show(p: String) -> void:
 func go(then := Callable()) -> void:
 	game.hud.hush()
 	game.hud.close()
+	if game.rooms.on():  # Asked at the map in there.
+		await game.rooms.leave()
+		if game.rooms.on() or game.mode != game.Mode.HOME:
+			return
 	game.walker.go([game.free_tile_near(Vector2i(2, 5))] as Array[Vector2i], false, func() -> void:
 		_sit()
 		if then.is_valid():
@@ -263,6 +267,7 @@ func _sit() -> void:
 	game.set_mode(game.Mode.PROW)
 	game.show_shelter(false)
 	seated = true
+	game.walker._hop.clear()  # Up from a seat right beside it, they are not to be put back on the ground.
 	game.view.shot = "prow"
 	game.person.action = "sit"
 	game.person.position = SEAT
