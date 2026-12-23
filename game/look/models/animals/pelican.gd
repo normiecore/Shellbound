@@ -7,7 +7,7 @@ const KINDS := [
 	{"id": "breeding", "name": "In breeding colours", "coat": "f4efe4", "dark": "26232b", "panel": 1.0, "bill": "dc9d94", "edge": "7388a8", "nail": "dc8a40", "pouch": "b25a50", "throat": "56658c", "ring": "cc9650", "eye": "54382c", "crest": "8f8c90", "breast": "eed796", "legs": "5f6a7a"},
 	{"id": "young", "name": "Young", "coat": "ece5d8", "dark": "6f5645", "panel": 0.35, "bill": "cdb0a8", "edge": "b0a6a4", "nail": "b8a084", "pouch": "d2bab0", "throat": "d2bab0", "ring": "d5cabb", "eye": "3e2c26", "crest": "b8a898", "breast": "ece5d8", "legs": "8b8d92"},
 ]
-const ABOUT := {"size": 1.05, "speed": 0.32, "gait": "waddle", "stride": 0.27, "flap": {"rate": 1.35, "high": 0.50, "low": 0.36, "glide": 0.62, "rhythm": 0.14}, "perch": true, "reach": 0.9}
+const ABOUT := {"size": 1.05, "coat": "feather", "speed": 0.32, "gait": "waddle", "stride": 0.27, "flap": {"rate": 1.35, "high": 0.50, "low": 0.36, "glide": 0.62, "rhythm": 0.14}, "perch": true, "reach": 0.9}
 const SINK := 0.275  ## How far it sits down when afloat.
 const HIP := 0.27
 

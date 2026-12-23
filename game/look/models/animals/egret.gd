@@ -8,7 +8,7 @@ const KINDS := [
 	{"id": "heron", "name": "White-faced heron", "coat": "929aa1", "deep": "6b7682", "belly": "c6c2be", "mask": "f3efe6", "quill": "454b55", "legs": "a3966c", "bill": "2b2b30", "low": "85888c", "skin": "7f8462", "eye": "efe0a0"},
 	{"id": "mottled", "name": "Mottled", "coat": "ece8de", "deep": "686a70", "belly": "e9e5da", "mask": "ece8de", "quill": "ece8de", "legs": "8f8e64", "bill": "b09657", "low": "bca468", "skin": "aaae62", "eye": "ecc846"},
 ]
-const ABOUT := {"size": 0.85, "speed": 0.35, "gait": "strut", "stride": 0.30, "flap": {"rate": 2.5, "high": 0.55, "low": 0.45, "glide": 0.25}, "perch": true, "reach": 0.7}
+const ABOUT := {"size": 0.85, "coat": "feather", "speed": 0.35, "gait": "strut", "stride": 0.30, "flap": {"rate": 2.5, "high": 0.55, "low": 0.45, "glide": 0.25}, "perch": true, "reach": 0.7}
 
 
 static func build(a: Animal, kind: int) -> void:

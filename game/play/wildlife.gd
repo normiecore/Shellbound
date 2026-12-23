@@ -6,6 +6,7 @@ extends Node
 
 const PLACES := 60  ## Tiles are never further out to sea than this.
 
+const BETWEEN := 22.0  ## Seconds of quiet between two animals being introduced. It is a calm island.
 var game: Node
 var page: AnimalBook
 var ashore := {}  ## Shore to its Critters.
@@ -20,7 +21,7 @@ var _was_at := Vector3.ZERO
 var _tile := Vector2i(-99, 0)
 var _glances := {}  ## Seconds that each of the regulars not met yet has been in view.
 var _hint := 0.0  ## Seconds until Nipper may mention somebody new.
-var _spoke := -99.0
+var _spoke := -99.0  ## When something was last said about an animal.
 
 
 func _init(main: Node) -> void:
@@ -156,7 +157,7 @@ func _lay_out(beach: Shore, c: Critters) -> void:
 		_drawn[key] = Wildlife.about(game.sim, beach.place, light, weather(), c.seat_count())
 		Wildlife.landed(game.sim, _drawn[key])
 	_shown[c] = key
-	_hint = 14.0
+	_hint = 24.0
 	c.show_these(_drawn[key], hash(key), Haunts.keep_off(beach, game), beach.spot("entry"), light, func(id: String) -> bool: return Wildlife.is_friendly(game.sim, id))
 
 
@@ -173,7 +174,7 @@ func _mention(c: Critters, dt: float) -> void:
 	if _hint <= 0.0 or not game.ideas_on:
 		return
 	_hint -= dt
-	if _hint > 0.0:
+	if _hint > 0.0 or game.time() - _spoke < BETWEEN:
 		return
 	for one in c.ones:
 		if not Wildlife.has_met(game.sim, one.id) and not one.noted:
@@ -223,7 +224,7 @@ func _grows(what: String) -> bool:
 
 ## Whether there is room for a line of words just now.
 func _quiet_enough() -> bool:
-	return game.hud.toast_text() == "" and not game.hud.is_open() and not game.postcards.is_open() and game.time() - _spoke > 6.0
+	return game.hud.toast_text() == "" and not game.hud.is_open() and not game.postcards.is_open() and game.time() - _spoke > BETWEEN
 
 
 ## It has been seen properly. Returns false if this is a bad moment for it to count.
@@ -286,13 +287,13 @@ func call_from(id: String, at: Vector3, loud: float) -> void:
 # --- Touches ------------------------------------------------------------------------------------------------------
 
 
-func tap_ashore(at: Vector2) -> bool:
+func tap_ashore(at: Vector2, most := INF) -> bool:
 	for where: Critters in ashore.values() + ([on_ice] if is_instance_valid(on_ice) else []):
-		var one: Critters.One = where.nearest(game.screen_gap.bind(at), game.REACH * 1.1)
+		var one: Critters.One = where.nearest(game.screen_gap.bind(at), minf(most, game.REACH * 1.1))
 		if one:
 			_touch(one, where)
 			return true
-	return passers.tap(at)
+	return most == INF and passers.tap(at)
 
 
 ## `most` is how near the touch must be: nearer to the animal than to whatever stands beside it.

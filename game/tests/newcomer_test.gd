@@ -135,8 +135,9 @@ func shore_hill_and_shell() -> void:
 			var d: Vector3 = main.view.project_ray_normal(Vector2(x, y))
 			var back: Transform3D = main.shore.global_transform.affine_inverse()
 			var hit: Array = main.ashore._tile_under(o, d)
+			var animals: bool = main.wildlife.ashore.values().any(func(c: Critters) -> bool: return c.nearest(main.screen_gap.bind(Vector2(x, y)), 60.0) != null)
 			var pickups: bool = main.shore.pickup_nodes.any(func(n: Node3D) -> bool: return n.visible and on_screen(n.global_position).distance_to(Vector2(x, y)) < 70.0)
-			if Headland.shell_along(back * o, (back.basis * d).normalized()) < hit[1] and not touches_crab(Vector2(x, y)) and not pickups \
+			if Headland.shell_along(back * o, (back.basis * d).normalized()) < hit[1] and not touches_crab(Vector2(x, y)) and not pickups and not animals \
 					and main.ashore._secret_gap(main.shore, Vector2(x, y)) > 90.0:
 				side = Vector2(x, y)
 	check(side != Vector2.ZERO, "the side of the old shell is in sight, well away from the way in")

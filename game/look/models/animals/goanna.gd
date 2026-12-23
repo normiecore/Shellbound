@@ -257,17 +257,9 @@ static func _flick(a: Animal, s: float, long: float) -> void:
 # width, and how far it reaches up and down from there. --------------------------------------------------------------
 
 
-## Draws with the glaze's marks taken from somewhere else in their pattern, `off` away, where there are no big clay specks to
-## sit on a small animal like a hole.
-static func _clean(a: Animal, off: Vector3, draw: Callable) -> void:
-	var was := a.kit
-	a.kit = MeshKit.new(7)
-	a.kit.glow = was.glow
-	a.kit.xf = Transform3D(Basis.IDENTITY, off)
+## Draws a part whole.
+static func _clean(_a: Animal, _off: Vector3, draw: Callable) -> void:
 	draw.call()
-	var ready := a.kit.mesh()
-	a.kit = was
-	a.add(ready, Transform3D(Basis.IDENTITY, -off))
 
 
 static func _five(shape: Array, z: float) -> Array:
@@ -301,7 +293,7 @@ static func _skin(a: Animal, shape: Array, each: Array, nu: int, color: Callable
 	var first := a.kit.points.size()
 	a.kit.surf(nu, rows.size() - 1, func(u: float, v: float) -> Vector3: return _on(shape, rows[roundi(v * (rows.size() - 1))], u), color, true)
 	for i in range(first, a.kit.points.size()):
-		a.kit.extras[i].y = lerpf(-2.001, Figure.FACE, smoothstep(face_z - 0.02, face_z, a.kit.points[i].z - a.kit.xf.origin.z))  # Between 0 and -2 means other things to the glaze.
+		a.kit.extras[i].y = lerpf(-2.02, Figure.FACE, smoothstep(face_z - 0.02, face_z, a.kit.points[i].z - a.kit.xf.origin.z))  # Between 0 and -2 means other things to the glaze.
 
 
 ## What is drawn next bends softly along these joints, named from the front: [name, z where it begins, and how soft that is].

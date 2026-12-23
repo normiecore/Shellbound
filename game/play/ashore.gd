@@ -454,7 +454,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 				elif game.shore:
 					game.stories.talk(who))
 			return
-	if game.wildlife.tap_ashore(at):
+	if game.wildlife.tap_ashore(at, _secret_gap(secret, at) if secret else INF):
 		return
 	for area: Shore in shore.parts():
 		for id: String in area.animals:
