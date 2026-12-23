@@ -5,7 +5,9 @@ extends "res://tests/faults.gd"
 ## In a garden so full that there was nowhere to look from, resting stopped halfway with a fault twice a second, and the
 ## view never went anywhere else.
 func case_resting_with_nowhere_to_look_from() -> void:
-	await open_home(Homes.early())
+	var state := Homes.early()
+	state.steps_seen.append_array(["nipper", "rested"])
+	await open_home(state)
 	main.uses.sit_here(0.0)
 	await until(func() -> bool: return main.quiet.resting(), "somebody rests", 120.0)
 	main.quiet._show({}, false)
