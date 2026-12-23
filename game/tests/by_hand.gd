@@ -28,12 +28,19 @@ class HandClock extends GameClock:
 
 ## Remembers what was heard.
 class HandSound extends Sound:
-	var heard: Array[String] = []
+	var played: Array[String] = []
 
-	func _start(file: String, pitch: float, loud: float) -> void:
-		if file not in ["note", "pad"]:
-			heard.append(file)
-		super(file, pitch, loud)
+	func play(what: String) -> void:
+		played.append(what)
+		super(what)
+
+	func effect(what: String, pitch := 1.0, loud := 1.0) -> void:
+		played.append(what)
+		super(what, pitch, loud)
+
+	func creature(id: String, loud := 1.0, pitch := 1.0) -> void:
+		played.append(id)
+		super(id, loud, pitch)
 
 
 var main: Node
@@ -272,9 +279,9 @@ func _watch() -> void:
 	if steps.size() > int(_was.steps):
 		note("first time: " + ", ".join(steps.slice(int(_was.steps))))
 	_was.steps = steps.size()
-	for file: String in main.sound.heard:
+	for file: String in main.sound.played:
 		_answers.append(file)
-	main.sound.heard.clear()
+	main.sound.played.clear()
 	_look_in -= 0.033
 	if _look_in <= 0.0:
 		_look_in = 0.5

@@ -448,6 +448,8 @@ static func last_time(sim: Sim) -> Dictionary:
 		var at: Variant = thing.get("planted_utc" if what == "planted" else "placed_utc")
 		if at == null or thing.get("memory") == "here_before" or at <= sim.state.created_utc or at >= sim.state.visit.started_utc:
 			continue
+		if what == "made" and sim.content.objects.get(thing.id, {}).get("found", false):  # Left on the doorstep, or picked up somewhere.
+			continue
 		if at > newest[what]:
 			newest[what] = at
 			out[what] = thing.id
