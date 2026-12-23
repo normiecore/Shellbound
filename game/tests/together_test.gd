@@ -235,6 +235,22 @@ func meet() -> void:
 	await picture("ben", "visiting")
 
 
+## Ann's home with these people in it, for tests that begin in the middle of a visit. Everybody has picked a name.
+func gather(guests: Array) -> void:
+	for who: String in phones:
+		phones[who].sim.state.friends.name = {"ann": "n_fern", "ben": "n_wren", "cat": "n_pip", "dee": "n_hazel"}[who]
+	phones.ann.main.together._host_now()
+	await until(func() -> bool: return phones.ann.main.together.hosting(), "Ann's home is open")
+	phones.ann.main.together.door.share()
+	phones.ann.main.hud.close()
+	for who: String in guests:
+		phones[who].main.together.visit(phones.ann.main.together.door.code)
+		await until(func() -> bool: return phones[who].main.mode == phones[who].main.Mode.VISITING, who + " is at Ann's", 40.0)
+	await until(func() -> bool: return company("ann").people.size() == guests.size() and guests.all(func(who: String) -> bool: return company(who).people.size() == guests.size()),
+			"everybody sees everybody")
+	await wait(1.0)
+
+
 func walk_about() -> void:
 	var main: Node = phones.ben.main
 	var to := Vector2i(1, 5)
