@@ -301,7 +301,7 @@
   "alone": "Your home is open. Ask up to three friends over.",
   "with": "{names} here with you.",
   "visiting": "You're at {host}'s home.",
-  "home_of": "Welcome to {host}'s home.",
+  "home_of": "Welcome to {host}'s home. Ring, light and splash what you like.",
   "came": "{name} is here.",
   "went": "{name} has gone home.",
   "dropped": "{name} has slipped out of reach. They can come back whenever they like.",
@@ -350,7 +350,7 @@
   "build_copy": "There's a little one in your satchel to remember it by.",
   "build_left": "It wasn't finished, so the pieces went back to the beach.",
   "built_by": "Built by {names}, {date}.",
-  "host_only": "That belongs to {host}. You can look, sit, water and pet.",
+  "host_only": "That's {host}'s, and it stays where it is. Have a good look.",
   "taken": "Somebody's there already.",
   "watered": "{name} watered the {plant} for you.",
   "crab_with": "{crab}, who came with {name}.",
@@ -422,7 +422,16 @@
   "goodbye": "Wave goodbye"
  },
  "showing": {
-  "_": ""
+  "ask": "Touch the thing you mean.",
+  "go": "Go and see",
+  "put": "{host} put this here on {date}.",
+  "put_me": "You put this here on {date}.",
+  "from": "{what} from {place}.",
+  "plant": "{plant} from {place}, planted on {date}.",
+  "plant_from": "{plant} from {place}.",
+  "plant_on": "{plant}, planted on {date}.",
+  "before": "It was here before {host} was.",
+  "before_me": "It was here before you were."
  },
  "portrait": {
   "_": ""

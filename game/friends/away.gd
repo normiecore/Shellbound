@@ -339,6 +339,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if pal:
 		_pet(pal)
 		return
+	if game.together.touches.tap_animal(at):
+		return
 	if game.screen_gap(game.person.global_position + Vector3(0, 0.9, 0), at) < minf(24.0, game.hands.gap_to_thing) and game.person.action == "":
 		game.view.recentre()
 		return
@@ -376,7 +378,7 @@ func _use(thing: Dictionary) -> void:
 			elif thing.id == Visits.HALF:
 				game.hud.say(Friends.say("shell_theirs", {"host": host}), 4.0)
 			else:
-				game.hud.say(game.words.objects.get(thing.id, game.words.plants.get(thing.id, "")), 4.0)
+				game.hud.say(game.together.showing.about(thing), 4.0)
 
 
 var _said_whose := false
