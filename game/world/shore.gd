@@ -181,6 +181,7 @@ var _lamp_glow: MeshInstance3D
 var _tall: MeshKit  ## Trees and houses, which sink out of the way when they are in front of the player.
 var _trees: MeshInstance3D
 var _more_trees: MeshInstance3D  ## Those from world/dress.
+var leaves: MeshInstance3D  ## What a place has on its trees that throws no shadow of its own.
 var _small: MeshInstance3D  ## Shells, grass and flowers. Not drawn from the crab's back, where they are less than a pixel.
 var _ring: Node3D
 var _contact := Contact.new()
@@ -221,9 +222,13 @@ func set_far(far: bool) -> void:
 	for part in parts():
 		if part._small:
 			part._small.visible = not far
+		if part.leaves:
+			part.leaves.visible = true
 	for node: Node in find_children("*", "GeometryInstance3D", true, false):
 		node.layers = 2 if far else 1
-		if not node is Contact and not node.has_meta("no_shadow"):
+		if node.has_meta("only_shadow"):
+			node.visible = not far
+		elif not node is Contact and not node.has_meta("no_shadow"):
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if far else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
@@ -479,6 +484,7 @@ func _dress_green_pool(_m: MeshKit) -> void:
 		m.xf = Transform3D()
 		_contact.add(Transform3D(Basis.IDENTITY, at(t)), Vector2.ONE * 0.62 * p[3], 0.65)
 	var plants := _look.put(m, self)
+	plants.mesh = Nature.simpler(plants.mesh, 0.005)
 	plants.set_meta("no_shadow", true)
 	plants.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_air()
@@ -607,6 +613,8 @@ func is_raining() -> bool:
 ## Its trees are left out while the player is down on the beach and looking out to sea, when none are in the picture.
 ## Their shade stays.
 func show_trees(on: bool) -> void:
+	if leaves:
+		leaves.visible = on or leaves.layers == 2
 	for node: MeshInstance3D in [_trees, _more_trees]:
 		if node and node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:  # Not while they are far.
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
