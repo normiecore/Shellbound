@@ -10,7 +10,7 @@ var cards: Postcards
 
 
 func _initialize() -> void:
-	seed(7)
+	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
 	await process_frame
 	root.size = Vector2i(390, 844)
 	Engine.time_scale = 8.0
