@@ -45,7 +45,7 @@ for way in "--headless" "--rendering-method gl_compatibility --rendering-driver 
   xcrun simctl io "$phone" screenshot --display=1 "$work/screen.png" 2> /dev/null || true
   xcrun simctl terminate "$phone" "$id" 2> /dev/null || true
   kill $listening $playing 2> /dev/null || true
-  if grep -aq "Link to Apple: yes" "$log"; then echo "ok      the game found its link to Apple ($way)"; grep -a TRACE "$log" || true; exit 0; fi
+  if grep -aq "Link to Apple: yes" "$log"; then echo "ok      the game found its link to Apple ($way)"; exit 0; fi
   echo "== $way"
   tail -30 "$log.out"
   echo "$(wc -l < "$log") lines"
