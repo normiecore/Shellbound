@@ -19,6 +19,7 @@ extends Node
 const SOON := 0.5  ## Seconds between looks at what has changed.
 const POT_WAITS := 8.0  ## Seconds after the last thing before a shared pot is cooked.
 const OFFER_FOR := 25.0  ## Seconds a hand is held out.
+const LONG_LOOK := 40.0  ## Seconds of looking for a friend before we say what may be wrong.
 const STEP := 3.0  ## Seconds one pair of hands takes over one step.
 const VISITOR := 900001  ## Friends' crabs are numbered from here, clear of the home's own.
 const BUTTON := 54.0
@@ -66,6 +67,12 @@ var _listens := false  ## Invites can arrive.
 var _parting: Party  ## The last visit, which can still hear that a present did arrive.
 var _parting_names := {}
 var _slept_at := 0.0
+var _looking_for := 0.0
+var _knocks := []  ## Who waits to be let in: [id, their name at Game Center]. Only the host sees that name, and only then.
+var _asked_about := ""
+var _question: Control
+var _wait_line: Control
+var _home_page: Control  ## The first line on the page of my open home.
 var _too_new := {}  ## Whose next answer is no, because their game doesn't know the thing.
 
 
@@ -103,12 +110,14 @@ func build() -> void:
 		if party:
 			party.lost(id))
 	door.heard.connect(func(from: String, text: String) -> void:
-		if party:
+		if party and door.gate.knows(from):
 			party.hear(from, text)
 		if _parting:
 			_parting.hear(from, text))
 	door.asked_over.connect(_asked_over)
 	door.trouble.connect(_trouble)
+	door.knocked.connect(func(id: String, name: String) -> void: _knocks.append([id, name]))
+	door.gate.is_full = func() -> bool: return others().size() >= Party.MOST - 1
 	if Friends.on():
 		door.attach(game.backup.apple)
 
@@ -241,22 +250,23 @@ func _came(id: String, name: String) -> void:
 		party.met(id, name)
 
 
-func visit(code: int) -> void:
+func visit(code: String) -> void:
 	stop()
 	_new_party()
 	door.visit(code)
+	_looking_for = 0.0
 	_wait_page()
 
 
 func _trouble(what: String) -> void:
-	if what == "not_found" and hosting():
+	if what != "no_apple" and hosting():
 		return  # Nobody has come yet. The home stays open.
-	if what == "not_found" and (party == null or not others().is_empty()):
+	if what != "no_apple" and (party == null or not others().is_empty()):
 		return
 	if party:
 		stop()
 	game.hud.close()
-	game.hud.say(Friends.say("no_apple" if what == "no_apple" else "not_found"), 5.0)
+	game.hud.say(Friends.say({"no_apple": "no_apple", "full": "over_full", "version": "over_version", "no": "over_no"}.get(what, "not_found")), 5.0)
 
 
 func _person_came(id: String) -> void:
@@ -448,7 +458,7 @@ func _walk_home() -> void:
 
 func step(dt: float) -> void:
 	_time += dt
-	door.step(dt, party != null and not party.hosting and party.host == "" and not party.people.is_empty())
+	door.step(dt, party != null and not party.hosting and party.host == "")
 	_show_button(dt)
 	neighbours.step(dt)
 	if not _listens and Friends.on() and game.mode == game.Mode.HOME and game.sim.state.friends.name != "":
@@ -466,6 +476,8 @@ func step(dt: float) -> void:
 		_last_names[id] = called(id)
 		_names_of[id] = _card(id).name
 	company.step(dt)
+	_answer_door()
+	_keep_looking(dt)
 	if not (hosting() or away.on()) or _turning:
 		return
 	_tell_of_me()
@@ -1599,6 +1611,7 @@ func open_page() -> void:
 			hud.close()
 			goodnight()))
 		parts.append(hud._answer("Back", hud.close, 18))
+		_home_page = parts[0]
 		hud.open_parts(parts, hud.close)
 	elif not away.pal.is_empty():
 		var options := [["Stay a while", hud.close], ["Walk home", go_home]]
@@ -1632,9 +1645,43 @@ func _ask_goodnight() -> void:
 
 
 func _wait_page() -> void:
-	game.hud.open_choice(Friends.say("looking"), [["Stop looking", func() -> void:
-		game.hud.close()
-		stop()]])
+	var hud: Hud = game.hud
+	_wait_line = hud._line(Friends.say("looking" if _looking_for < LONG_LOOK else "looking_long"))
+	hud.open_parts([_wait_line, hud._answer("Stop looking", func() -> void:
+		hud.close()
+		stop())])
+
+
+## Apple says nothing when a home is closed, or has as many people in it as there can be. So after a while we do.
+func _keep_looking(dt: float) -> void:
+	if hosting() or party.host != "" or door.code == "":
+		return
+	var before := _looking_for
+	_looking_for += dt
+	if before < LONG_LOOK and _looking_for >= LONG_LOOK and is_instance_valid(_wait_line) and _wait_line.is_visible_in_tree():
+		_wait_page()
+
+
+## Somebody came by Apple's invite, which doesn't tell us whom it was for. So the host has a look. The question waits
+## while something else is open, apart from the page the invite was sent from.
+func _answer_door() -> void:
+	_knocks = _knocks.filter(func(k: Array) -> bool: return hosting() and door.gate.is_waiting(k[0]))
+	var asking := is_instance_valid(_question) and _question.is_visible_in_tree()
+	if asking and not _knocks.any(func(k: Array) -> bool: return k[0] == _asked_about):
+		game.hud.close()  # They have gone again.
+		return
+	if asking or _knocks.is_empty() or game.mode == game.Mode.MOVING or game.hud.is_open() and not (is_instance_valid(_home_page) and _home_page.is_visible_in_tree()):
+		return
+	var id: String = _knocks[0][0]
+	var hud: Hud = game.hud
+	var name := str(_knocks[0][1]).replace("\n", " ").left(24)
+	_question = hud._line(Friends.say("knock", {"name": name}))
+	_asked_about = id
+	hud.open_parts([_question, hud._answer("Let them in", func() -> void:
+		hud.close()
+		door.gate.open(id)), hud._answer("Not now", func() -> void:
+		hud.close()
+		door.gate.turn_away(id))])
 
 
 func _choose_name(then: Callable) -> void:
@@ -1654,19 +1701,21 @@ func _choose_build() -> void:
 	game.hud.open_choice(Friends.say("build_what"), options + [["Not now", game.hud.close]])
 
 
-func _ask_code() -> void:
+func _ask_code(words := "code", typed := "") -> void:
 	var hud: Hud = game.hud
 	var field := LineEdit.new()
-	field.placeholder_text = "6 numbers"
-	field.max_length = 7
-	field.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+	field.placeholder_text = "8 letters and numbers"
+	field.max_length = 12
 	field.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	field.custom_minimum_size.y = 54
 	field.add_theme_font_override("font", Paper.font("Alegreya", 700))
 	field.add_theme_font_size_override("font_size", Paper.pt(26))
 	var go := hud._answer("Go", func() -> void:
-		var code := field.text.replace(" ", "")
-		if code.length() == 6 and code.is_valid_int():
+		var code := Gate.read_code(field.text)
+		if code != "":
 			DisplayServer.virtual_keyboard_hide()
-			visit(code.to_int()))
-	hud.open_parts([hud._line(Friends.say("code")), field, go, hud._answer("Back", open_page, 18)], hud.close)
+			visit(code)
+		else:
+			_ask_code("code_not_quite", field.text))
+	field.text = typed
+	hud.open_parts([hud._line(Friends.say(words)), field, go, hud._answer("Back", open_page, 18)], hud.close)

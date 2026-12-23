@@ -11,6 +11,7 @@ var pictures := ""
 class Pretend extends Node:
 	signal happened(event: Dictionary)
 	var friends := {}  ## ID to Party.
+	var gates := {}  ## ID to Gate.
 	var asked := []
 	var kept := {}
 	static var online := {}
@@ -34,7 +35,7 @@ class Pretend extends Node:
 				var to: String = with.to
 				for id: String in friends:
 					if to == "" or to == id:
-						friends[id].hear("me", with.text)
+						hear(id, "me", with.text)
 			"publish":
 				online[with.id] = with.text
 				_soon({"e": "published", "id": with.id})
@@ -56,10 +57,20 @@ class Pretend extends Node:
 			if to in ["", "me"]:
 				_soon({"e": "heard", "from": id, "text": text})
 			for other: String in friends:
-				if other != id and to in ["", other]:
+				if other != id and to in ["", other] and not Gate.is_for_me(text):
 					friends[other].hear(id, text)
 		friends[id] = p
+		var gate := Gate.new()
+		gate.post = p.post
+		gate.let_in.connect(func(_who: String, name: String) -> void: p.met("me", name))
+		gates[id] = gate
 		return p
+
+	func hear(id: String, from: String, text: String) -> void:
+		if Gate.is_for_me(text):
+			gates[id].hear(from, text)
+		else:
+			friends[id].hear(from, text)
 
 	func _process(dt: float) -> void:
 		var now := _later
@@ -102,7 +113,12 @@ func _initialize() -> void:
 	var things: int = page.home.sim.state.home.items.size()
 	await _press(page, "Invite")
 	for id: String in apple.friends:
-		apple.friends[id].met("me", "Ann")
+		apple.gates[id].begin(false, "")
+		apple.gates[id].met("me", "Ann")
+	await _until(func() -> bool: return page.gate.people.keys().filter(page.gate.is_waiting).size() == 3, "all three wait at the door")
+	await _picture("knock")
+	for id: String in ["Sam", "Kim", "Lee"]:
+		await _press(page, "Let %s in" % id)
 	await _until(func() -> bool: return page.guests.size() == 3, "three friends are here")
 	check(apple.friends.sam.home.home.items.size() == things, "a friend has the home")
 	check(apple.friends.sam.home.crab.name == "", "without the typed name")
@@ -133,10 +149,11 @@ func _initialize() -> void:
 	host.key = "home-sam"
 	host.open_home(SaveFile.decode(before))
 	host.place = func(_id: String, _t: Vector2i) -> Dictionary: return {}
-	page._code = 1234
+	apple.gates.sam.begin(true, "K7QF2MW2")
+	page._code = "K7QF2MW2"
 	await _press(page, "Wait for an invite")
 	await _until(func() -> bool: return "code" in apple.asked, "the code is looked for")
-	host.met("me", "Ann")
+	apple.gates.sam.met("me", "Ann")
 	await _until(func() -> bool: return page.home_is_up and page.guests.has("sam"), "we are in Sam's home")
 	await _picture("visiting")
 	host.leave()
