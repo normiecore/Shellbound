@@ -1,0 +1,2 @@
+
+To test a visit, use two devices signed in to Game Center. On both, open the satchel, then Friends, and pick a name. On one, choose Open my home and share the code. On the other, choose Visit a friend and type it. Players talk only in gestures and set phrases. Nothing typed is sent between them.

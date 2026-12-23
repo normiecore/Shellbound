@@ -1,0 +1,37 @@
+name: Friends beta
+
+# Gets TestFlight ready for friends outside the team, one step at a time. The steps are in docs/TESTFLIGHT.md.
+# "report" changes nothing. "send" goes to Apple's reviewers and "open" lets anyone with the link in.
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        description: What to do
+        type: choice
+        options: [report, prepare, send, open, close]
+        default: report
+      value:
+        description: For send, the build number. For open, how many people may join (50 if empty).
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: friends-beta
+
+jobs:
+  step:
+    name: ${{ inputs.step }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      STEP: ${{ inputs.step }}
+      VALUE: ${{ inputs.value }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 scripts/friends_beta.py "$STEP" "$VALUE"
