@@ -355,6 +355,11 @@ func _offer_reply(letter: int) -> void:
 # --- Seen from home ---------------------------------------------------------------------------------------------------
 
 
+## Something is out there to be watched.
+func is_showing() -> bool:
+	return _t >= 0.0
+
+
 ## Whether nothing else is going on.
 func _is_quiet() -> bool:
 	return game.mode in [game.Mode.HOME, game.Mode.LOOKING] and not game.travel.seated and not game.hud.is_open() and not game.hud.cloth.open and not game.hands.busy() \

@@ -206,3 +206,20 @@ func case_the_crab_can_keep_its_name() -> void:
 	await press("Rename the crab")
 	await press("Old Zebedee")
 	check(sim.state.crab.name == "Old Zebedee" and not main.hud.is_open(), "it keeps its name")
+
+
+## "You've enough to make something. Touch the satchel." It opened on seeds and finds, with nothing to make in sight.
+func case_what_to_make_first_lies_in_sight() -> void:
+	var state := Homes.early()
+	state.steps_seen.append_array(["nipper", "sky", "dressed", "turned", "shore", "unpacked"])
+	state.steps_seen.erase("made")
+	state.bag.seeds = {"sea_spinach": 1, "pigface": 1}
+	state.bag.stored_items = []
+	state.bag.materials = {"driftwood": 3, "stone": 3, "fibre": 3}
+	await open_home(state)
+	await until(func() -> bool: return main.nipper.idea.get("id", "") == "make", "he suggests making something")
+	main.satchel.open()
+	await until(func() -> bool: return main.hud.cloth.out > 0.95, "the cloth is out")
+	var cloth: Cloth = main.hud.cloth
+	var at := cloth.things.find_custom(func(t: Dictionary) -> bool: return t.id == main.nipper.idea.show)
+	check(at >= 0 and Rect2(20, 0, 350, 844).has_point(cloth.middle_of(at)), "%s can be seen" % main.nipper.idea.show)

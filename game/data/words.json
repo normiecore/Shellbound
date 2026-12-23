@@ -12,7 +12,7 @@
   "show": "Drag to look along the coast. Touch a place to show it to %s.",
   "turn_it": "Touch it now to turn it.",
   "give": "Pull it up and carry it to %s's big face, at the front.",
-  "no_room": "There is no room for that now. Move something or put it away first.",
+  "no_room": "There is no room for that now. Move something, or put it in your satchel. Plants can go in there too.",
   "only_home": "Those are for the garden. They only stand on %s's back."
  },
  "nipper": {
@@ -361,6 +361,10 @@
     "none": "Nothing in mind just now",
     "let_go": "Let it go for now",
     "true": {"crab": "So that's who it was! I'll cross it off.", "build": "Look at that. You said you'd build one.", "favour": "That's one thing done that you said you'd do."}
+  },
+  "space": {
+    "potted": "The %s is just as you left it, and it can wait as long as you like. Pull it up to plant it again.",
+    "stowed": "There was no room left for everything. In your satchel now: %s."
   },
   "sites": {
     "begin": "It wants {wants} in all. Pull it up to mark out where it will stand, and put things in as you find them.",

@@ -194,7 +194,16 @@ func known(sim: Sim, log: Dictionary) -> void:
 	for p: Dictionary in s.home.plants:
 		log["plant %s %s" % [p.id, "grown" if sim.is_grown(p) else "sown"]] = true
 	for i: Dictionary in s.home.items:
-		log["thing " + i.id] = true
+		if Sites.is_site(i.id):  # String and pegs, then half of it.
+			log["build %s %d" % [Sites.of(i.id), int(Sites.share(sim.content, i) * 2.0)]] = true
+		elif i.id != Bond.SHELL:
+			log["thing " + i.id] = true
+	for id: String in Cups.all():
+		if Cups.has(sim, id):
+			log["cup " + id] = true
+	for days: int in [Bond.LOOKS, Bond.LEAVES, Bond.LIFTS]:
+		if Bond.days(sim) >= days:
+			log["closer %d" % days] = true
 	for id: String in s.crabs.book:
 		log["crab " + id] = true
 		for stamp: String in s.crabs.book[id].stamps:
@@ -235,6 +244,18 @@ func visit(sim: Sim, now: float, r: RandomNumberGenerator, night: bool) -> void:
 		sim.crabs.be_kind(sim.crabs.out()[r.randi() % sim.crabs.out().size()], now)
 	for seat: Dictionary in Folk.of(sim).aboard.duplicate():
 		chat(sim, seat.who, "aboard", now)
+	# The giant crab, and whatever they have in mind.
+	if r.randf() < 0.5:
+		sim.scratch()
+	for left: Dictionary in sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == Bond.SHELL):
+		Bond.take(sim, left)
+	if sim.state.hope == "" and r.randf() < 0.5 and not Hopes.offers(sim).is_empty():
+		Hopes.pick(sim, Hopes.offers(sim)[r.randi() % Hopes.offers(sim).size()])
+	if Hopes.kind_of(sim.state.hope) == "build":
+		if Sites.can_begin(sim, Sites.MARK + Hopes.id_of(sim.state.hope)):
+			sim.state.bag.stored_items.push_front({"id": Sites.MARK + Hopes.id_of(sim.state.hope), "from_place": sim.state.crab.place, "skin": null})
+	if not Sites.standing(sim).is_empty():
+		Sites.put_in(sim, Sites.standing(sim), now)
 	# Down to the beach.
 	if not sim.is_walking() and r.randf() < 0.9:
 		sim.go_ashore(now + 60.0)
@@ -314,13 +335,18 @@ func ashore(sim: Sim, at: String, now: float, r: RandomNumberGenerator, night: b
 
 
 func place(sim: Sim, id: String, now: float, r: RandomNumberGenerator, stored: bool) -> bool:
-	if sim.state.home.items.size() > 40:
-		return false
+	if sim.state.home.items.size() > 40:  # Whatever there are most of goes back in the satchel to make room.
+		var most: Array = sim.state.home.items.filter(func(i: Dictionary) -> bool: return here_count(sim, i.id) > 1 and not Sites.is_site(i.id))
+		if stored or most.is_empty():
+			return false
+		most.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return here_count(sim, a.id) > here_count(sim, b.id))
+		sim.put_away(most[0])
 	for go in 30:
 		var tile := Vector2i(r.randi_range(0, 9), r.randi_range(-12, 5))
-		if sim.can_place(id, tile, 0):
+		if sim.can_place(id, tile, 0) or MakeSpace.is_large(sim, id) and MakeSpace.would_fit(sim, id, tile, 0):
 			if not stored:
 				sim.make(id)
+			MakeSpace.clear(sim, id, tile, 0, now)
 			sim.place_stored(id, tile, 0, now)
 			return true
 	return false

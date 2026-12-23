@@ -68,7 +68,7 @@ func busy() -> bool:
 func lift_view() -> float:
 	if carrying.get("how", "") in ["gift", "dish"] or _facing > 0.0:
 		return FACE_LIFT
-	if game.hud.cloth.open or carrying.get("how", "") in ["seed", "stored", "made", "keepsake", "dye"]:
+	if game.hud.cloth.open or carrying.get("how", "") in ["seed", "potted", "stored", "made", "keepsake", "dye"]:
 		_put_at = game.time()
 	return 2.6 if game.time() - _put_at < 1.2 else 0.0  # The picture stays put until what was let go has landed.
 
@@ -164,6 +164,7 @@ func take_out(how: String, id: String) -> bool:
 	var mesh: Mesh
 	match how:
 		"seed": mesh = PlantModels.body(id, 0, true)
+		"potted": mesh = PlantModels.body(id, int(MakeSpace.next_potted(game.sim, id).stage))
 		"gift", "dye": mesh = PlantModels.gift(id)
 		"dish": mesh = FoodModels.bowl(id)
 		"keepsake": mesh = FoodModels.keepsake(id)
@@ -174,7 +175,7 @@ func take_out(how: String, id: String) -> bool:
 	var inv: Transform3D = game.home.global_transform.affine_inverse()
 	var at := finger - Vector2(0, ABOVE)
 	node.position = inv * (game.view.project_ray_origin(at) + game.view.project_ray_normal(at) * game.view.focus_distance * 0.8)
-	lift({"id": id, "how": how, "plant": how == "seed", "turn": 0, "uid": -1, "fresh": fresh}, node)
+	lift({"id": id, "how": how, "plant": how in ["seed", "potted"], "turn": 0, "uid": -1, "fresh": fresh}, node)
 	return true
 
 
@@ -190,9 +191,10 @@ func lift(job: Dictionary, node: Node3D) -> void:
 	job.stow = false
 	job.tile = null
 	job.fits = []
-	job.can_stow = job.how != "move" or not job.plant
+	job.can_stow = job.how != "move" or not job.plant or not game.sim.is_first_visit()
 	if job.how not in SMALL:
 		job.fits = _places_for(job)
+	game.space.begin(job)
 	if job.how == "move":
 		game.home.hold(job.uid, true)
 		job.riders = _plants_in(job)
@@ -269,12 +271,13 @@ func _carry(dt: float) -> void:
 	var score := INF
 	for t: Vector2i in job.fits:
 		var p: Vector3 = game.home.tile_middle(t) + Vector3(half.x, 0, half.y)
-		var s := Vector2(p.x - hang.x, p.z - hang.z).length() + absf(p.y - hang.y) * 0.8
+		var s: float = Vector2(p.x - hang.x, p.z - hang.z).length() + absf(p.y - hang.y) * 0.8 + game.space.cost(job, t)
 		if s < score:
 			score = s
 			best = t
 	job.tile = best
 	job.stow = job.can_stow and game.hud.satchel_has(finger)
+	game.space.over(job)
 	job.up = lerpf(job.up, 1.0, 1.0 - exp(-dt * 10.0))
 	var rest := hang
 	if best != null:
@@ -392,7 +395,9 @@ func let_go() -> void:
 	var sim: Sim = game.sim
 	var now: float = game.clock.now()
 	var thing := {}
+	var shuffled: Dictionary = game.space.clear(job)
 	match job.how:
+		"potted": thing = MakeSpace.set_down(sim, job.id, job.tile, now)
 		"seed": thing = sim.plant_seed(job.id, job.tile, now)
 		"move": thing = job.thing if sim.move_thing(job.thing, job.tile, job.turn) else {}
 		_: thing = sim.place_stored(job.id, job.tile, job.turn, now)
@@ -406,6 +411,7 @@ func let_go() -> void:
 		node.queue_free()
 	game.home.refresh()
 	var fresh: bool = job.get("fresh", false)
+	game.space.shuffle(shuffled)
 	_drop(thing, from, job.get("riders", []), fresh, job.how == "seed")
 	_make_room()
 	if not job.plant and not fresh and not sim.seen("turned_one") and game.mode == game.Mode.HOME:  # Nothing turns in the first scene.
@@ -500,6 +506,8 @@ func _put_back(job: Dictionary) -> void:
 	var node: Node3D = job.node
 	if job.how == "move" and job.stow and job.id == Friends.PARCEL:
 		game.together.unwrap(job.thing)  # A parcel put in the satchel is opened on the way.
+	elif job.how == "move" and job.stow and job.plant:
+		MakeSpace.lift_out(game.sim, job.thing, game.clock.now())
 	elif job.how == "move" and job.stow:
 		game.furniture.put_away(job.thing)
 		game.sim.put_away(job.thing)

@@ -111,6 +111,8 @@ func sights() -> void:
 			hold_light(id)
 			main.crab.drowsy = false
 			return main.tides._sight == id and main.tides._t > 0.0, "%s comes by" % id, 60.0)
+		main.nipper.step(0.0)
+		check(main.nipper._calm == 0.0, "Nipper keeps quiet while %s is there" % id)
 		for at: float in [3.0, 6.0, 12.0] if pictures else [3.0]:
 			while main.tides._t >= 0.0 and main.tides._t < at:
 				await process_frame
