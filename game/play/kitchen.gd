@@ -20,6 +20,7 @@ var _time := 0.0
 var _bubble := 0.0
 var _bites := 0.0  ## Seconds of eating still to go.
 var _eating := ""
+var _first_meal := false
 var _hum := 14.0
 var _notes: Array[float] = []
 
@@ -39,6 +40,13 @@ func build() -> void:
 func busy() -> bool:
 	return _left > 0.0
 
+
+## The home is being changed for another. Nothing on the fire or in the hand goes along.
+func stop() -> void:
+	_left = 0.0
+	_bites = 0.0
+	pot.clear()
+	game.person.hold_bowl(game.look, null)
 
 # --- The fire ---------------------------------------------------------------------------------------------------------
 
@@ -66,7 +74,7 @@ func _switch(fire: Dictionary) -> void:
 	game.home.refresh()
 	game.sound.effect("water" if not on else "place", 0.8 if not on else 1.5, 0.7)
 	if on:
-		game.sound.effect("grow", 0.7, 0.6)
+		game.sound.effect("grow", 0.5, 0.6)
 		if not game.sim.seen("fire_lit"):
 			game.sim.mark_seen("fire_lit")
 			game.hud.say(game.words.home.fire_lit, 4.0)
@@ -298,7 +306,7 @@ func _seat_near() -> Dictionary:
 	var best := {}
 	var near := SEAT_NEAR
 	for item: Dictionary in game.sim.state.home.items:
-		if item.id in ["bench", "tarp_shelter", "rug", "flat_stone", "feast_table"] and game.sim.terrace_of(Sim.tile_of(item)) == game.sim.terrace_of(game.walker.tile):
+		if (item.id in ["bench", "tarp_shelter", "rug", "flat_stone", "feast_table"] or FurnitureModels.has(item.id) and ObjectModels.is_seat(item.id) and ObjectModels.seat(item.id)[2] != "lie") and game.sim.terrace_of(Sim.tile_of(item)) == game.sim.terrace_of(game.walker.tile):
 			var gap: float = game.home.things[int(item.uid)].position.distance_to(game.person.position)
 			if gap < near and game.uses.can_sit(item):
 				near = gap
@@ -311,19 +319,19 @@ func _tuck_in(dish: String) -> void:
 		return
 	_eating = dish
 	_bites = 2.6
+	_first_meal = not game.sim.seen("ate")
+	Kitchen.eaten(game.sim, game.clock.now())  # With the bowl gone it has done its good, even if the game ends before the last bite.
 	game.person.hold_bowl(game.look, FoodModels.bowl(dish))
 	game.person.eating = 1.0
 
 
 func _finish_eating() -> void:
-	var first: bool = not game.sim.seen("ate")
-	Kitchen.eaten(game.sim, game.clock.now())
 	game.person.hold_bowl(game.look, null)
 	game.dressing.refresh()
 	for i in 4:
 		_notes_in(0.16 * i, [7, 9, 12, 16][i], 0.35)
 	_hum = 9.0
-	if first:
+	if _first_meal:
 		game.hud.say(game.words.home.ate, 5.0)
 
 

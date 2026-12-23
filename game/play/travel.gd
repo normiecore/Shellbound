@@ -19,6 +19,9 @@ var _tuck := 0.0
 var _settle := 0.0
 var _time := 0.0
 var _level := 0.0  ## Height of the seat, for the view.
+var _felt := 0.0  ## Seconds left of looking round at whoever just touched it.
+var _felt_visit := 0  ## The visit in which it last had something said about that.
+var _run := 0  ## Goes up when the player leaves the seat, so that what was going on there knows to stop.
 
 
 func _init(main: Node) -> void:
@@ -87,6 +90,20 @@ func eye_gap(at: Vector2) -> float:
 	return minf(game.screen_gap(game.crab.eye(0), at), game.screen_gap(game.crab.eye(1), at))
 
 
+## The crab was touched from the garden, somewhere other than its eyes. It feels that: a low purr, a little dust, and both
+## eyes come round to see who it was. Once a visit there are words for it.
+func touch_shell(where: Vector3) -> void:
+	game.scratch()
+	game.crab.slow_blink = 1.5
+	_felt = 3.0
+	game.hands.puff(where, 0.6)
+	game.buzz(0.25)
+	if _felt_visit != int(game.sim.state.visit.number) and game.hud.toast_text() == "":
+		_felt_visit = int(game.sim.state.visit.number)
+		var lines: Array = game.words.shell
+		game.hud.say((lines[_felt_visit % lines.size()] as String).format({"crab": game.sentence_name()}), 3.6)
+
+
 # --- Every frame --------------------------------------------------------------------------------------------------
 
 
@@ -98,6 +115,7 @@ func step(dt: float) -> void:
 	untouched += dt
 	_time += dt
 	_settle -= dt
+	_felt -= dt
 	for id: String in Landmarks.nodes:
 		Landmarks.nodes[id].visible = Landmarks.point(id, 0.0).distance_to(game.crab.position) > HIDE_LANDMARK
 	_name_places(dt)
@@ -139,7 +157,7 @@ func pose(dt: float) -> void:
 		crab.lean = clampf(bearing(wish() if minds or there == "" else there), -0.34, 0.34) if _tuck <= 0.0 else 0.0
 	else:
 		crab.lean = clampf(bearing(wish()), -0.22, 0.22)
-		if fmod(_time, 11.0) < 7.0:
+		if fmod(_time, 11.0) < 7.0 and _felt <= 0.0:
 			crab.look_at_point(Landmarks.point(wish(), 14.0), 0.3)
 		else:
 			crab.look_at_point(game.person.global_position + Vector3(0, 1, 0), 0.3)
@@ -217,8 +235,9 @@ func go_and_show(p: String) -> void:
 	go(func() -> void:
 		_sweep = 0.0
 		game.view.turn = bearing(p)
+		var run := _run
 		await _wait(1.1)
-		if seated and not busy and going() == "":
+		if run == _run and seated and not busy and going() == "":
 			_show(p))
 
 
@@ -253,6 +272,9 @@ func leave(then := Callable()) -> void:
 	if not seated:
 		return
 	seated = false
+	_run += 1
+	busy = false
+	facing_it = false
 	_level = 0.0
 	pointing = ""
 	_tuck = 0.0
@@ -303,6 +325,7 @@ func _wait(seconds: float) -> void:
 func _show(p: String) -> void:
 	var crab: CrabModel = game.crab
 	busy = true
+	var run := _run
 	game.hud.hush()
 	_sweep = 0.0
 	pointing = p
@@ -311,18 +334,26 @@ func _show(p: String) -> void:
 	game.view.turn += wrapf(bearing(p) - game.view.turn, -PI, PI) * 0.55
 	_tuck = 0.0
 	await _wait(0.35)
+	if run != _run:
+		return
 	crab.look_at_point(spot(p, 14.0), 1.5)
 	if p != place():
 		crab.lean = clampf(bearing(p), -0.42, 0.42)
 	await _wait(1.3)
+	if run != _run:
+		return
 	_face_it(p, 0.8)  # The view comes round to its face, so the answer is seen and not only read.
 	crab.look_at_point(game.view.global_position, 1.3)
 	await _wait(1.0)
+	if run != _run:
+		return
 	if seated and going() == "":  # It may have set off by itself in the meantime.
-		await _answer(p)
+		await _answer(p, run)
+		if run != _run:
+			return
 	pointing = ""
 	facing_it = false
-	game.person.action = "sit" if seated else ""
+	game.person.action = "sit"
 	untouched = 0.0
 	busy = false
 
@@ -339,7 +370,7 @@ func _face_place(p: String, seconds: float) -> void:
 	game.view.swing(bearing(p), seconds)
 
 
-func _answer(p: String) -> void:
+func _answer(p: String, run: int) -> void:
 	var crab: CrabModel = game.crab
 	var who: String = game.sentence_name()
 	var now: float = game.clock.now()
@@ -356,6 +387,8 @@ func _answer(p: String) -> void:
 			for side: float in [-1.0, 1.0, -0.6]:
 				crab.lean = 0.16 * side
 				await _wait(0.35)
+				if run != _run:
+					return
 			game.hud.say("%s shifts its feet. It wants to go." % who, 4.5)
 			await _wait(0.6)
 		return
@@ -363,20 +396,28 @@ func _answer(p: String) -> void:
 	if not answer.asked:
 		crab.slow_blink = 1.5
 		await _wait(0.9)
+		if run != _run:
+			return
 		game.hud.say("%s heard you the first time. It has not forgotten." % who, 4.0)
 		await _wait(0.6)
 	elif answer.listened:
 		crab.look_at_point(game.view.global_position, 1.4)  # Its eyes stay on you until the claw is down.
 		game.sound.effect("crab", 1.0, 1.0)
-		await _stamp()
+		await _stamp(run)
+		if run != _run:
+			return
 		crab.look_at_point(spot(p, 14.0), 4.0)
 		_face_place(p, 1.2)
 		var resting: bool = now < game.sim.state.crab.rest_until_utc
 		if answer.soon and not resting:
 			await _wait(0.5)
+			if run != _run:
+				return
 			create_tween().tween_property(crab, "rise", 1.0, 0.8).set_trans(Tween.TRANS_SINE)
 			game.shake(0.6)
 			await _wait(0.9)
+			if run != _run:
+				return
 			game.view.turn = wrapf(game.view.turn, -PI, PI)
 			game.sim.set_off(game.clock.now())
 		else:
@@ -387,6 +428,8 @@ func _answer(p: String) -> void:
 		game.sound.effect("crab", 0.72, 0.8)
 		crab.look_at_point(game.view.global_position, 0.7)
 		await _wait(0.7)
+		if run != _run:
+			return
 		crab.look_at_point(Landmarks.point(wish(), 14.0), 3.0)
 		crab.lean = clampf(bearing(wish()), -0.42, 0.42)
 		_face_place(wish(), 1.2)
@@ -395,13 +438,15 @@ func _answer(p: String) -> void:
 
 
 ## One claw up and down. Yes.
-func _stamp() -> void:
+func _stamp(run: int) -> void:
 	game.crab.tap_side = 0 if facing_it else 1 if wrapf(game.view.turn, -PI, PI) > 0.45 else 0  # The one you can see.
 	var t := create_tween()
 	t.tween_property(game.crab, "tap_claw", 1.0, 0.34).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	t.tween_interval(0.3)
 	t.tween_property(game.crab, "tap_claw", 0.0, 0.16).set_ease(Tween.EASE_IN)
 	await _wait(0.8)
+	if run != _run:
+		return
 	game.sound.play("rumble")
 	game.knock(1.0)
 

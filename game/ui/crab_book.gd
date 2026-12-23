@@ -53,11 +53,11 @@ func _init(from: CrabPlay, page: String, safe: Vector2) -> void:
 
 func _enter_tree() -> void:
 	# The world behind is covered, so it rests. Its light is lent to the pictures, which are always in daylight.
-	_look.stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_look.covered = true
 
 
 func _exit_tree() -> void:
-	_look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_look.covered = false
 
 
 func _process(dt: float) -> void:
@@ -211,7 +211,7 @@ func _job(kind: String, form: String, glaze: int, part := "all") -> Array:
 
 
 func _date(at: float) -> String:
-	var d := Time.get_date_dict_from_unix_time(int(at + Time.get_time_zone_from_system().bias * 60))
+	var d := Time.get_date_dict_from_unix_time(int(at + GameClock.zone()))
 	return "%d %s %d" % [d.day, MONTHS[d.month], d.year]
 
 

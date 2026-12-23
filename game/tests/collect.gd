@@ -1,5 +1,5 @@
 extends SceneTree
-## Collects every mesh the game makes, for tools/improve_meshes.py. Run with PLAIN=1 and -- OUT_FILE
+## Collects every mesh the game makes, for tools/bake.py. Run with PLAIN=1 and -- OUT_FILE
 
 
 func _initialize() -> void:
@@ -24,9 +24,13 @@ func _initialize() -> void:
 		PlantModels.gift(id)
 	for id: String in ["driftwood", "stone", "fibre", "seed"]:
 		Scenery.pickup(id).mesh()
-	ClothesModels.make_all()
-	IceModels.make_all()
-	TideModels.make_all(main.look)
+	# Any file in look/models with a static make_all() or make_all(look) is asked for everything it can make.
+	for file: String in ResourceLoader.list_directory("res://look/models"):
+		if file.ends_with(".gd"):
+			var models := load("res://look/models/" + file) as GDScript
+			for m: Dictionary in models.get_script_method_list():
+				if m.name == "make_all":
+					Callable(models, "make_all").callv([main.look] if m.args.size() else [])
 	for id: String in Kitchen.dishes():
 		FoodModels.bowl(id)
 	for id: String in FoodModels.FORMS:
@@ -57,23 +61,30 @@ func _initialize() -> void:
 		await process_frame
 	var out := []
 	var known := {}
-	for m: Array in kit.seen:
-		var key := hash([m[0], m[2], m[5]])
+	for m: Dictionary in kit.seen:
+		var key := hash([m.points, m.colors, m.indices])
 		if not known.has(key):
 			known[key] = true
 			out.append(m)
 	print("%d meshes, %d different" % [kit.seen.size(), out.size()])
-	var f := FileAccess.open(OS.get_cmdline_user_args()[0], FileAccess.WRITE)
-	f.store_32(out.size())
-	for m: Array in out:
-		f.store_32(m[0].size())
-		f.store_32(m[5].size())
-		f.store_32(m[4].size())
-		f.store_32(1 if m[6] else 0)
-		f.store_buffer(m[0].to_byte_array())
-		f.store_buffer(m[1].to_byte_array())
-		f.store_buffer(m[2].to_byte_array())
-		f.store_buffer(m[3].to_byte_array())
-		f.store_buffer(m[4].to_byte_array())
-		f.store_buffer(m[5].to_byte_array())
+	write(OS.get_cmdline_user_args()[0], out)
 	quit()
+
+
+## The other side of tools/mesh_file.py. Every packed array in a model goes along under its own name.
+static func write(path: String, models: Array) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_buffer("MODELS2\n".to_ascii_buffer())
+	f.store_32(models.size())
+	for m: Dictionary in models:
+		var names := m.keys().filter(func(n: String) -> bool: return not (m[n] is Object) and not (typeof(m[n]) >= TYPE_PACKED_BYTE_ARRAY and m[n].is_empty()))
+		f.store_32(names.size())
+		for n: String in names:
+			f.store_8(n.length())
+			f.store_buffer(n.to_ascii_buffer())
+			var across: int = {TYPE_PACKED_VECTOR3_ARRAY: 3, TYPE_PACKED_COLOR_ARRAY: 4, TYPE_PACKED_VECTOR2_ARRAY: 2, TYPE_PACKED_VECTOR4_ARRAY: 4, TYPE_PACKED_FLOAT32_ARRAY: 1, TYPE_PACKED_INT32_ARRAY: 1}.get(typeof(m[n]), 0)
+			var bytes: PackedByteArray = m[n].to_byte_array() if across else JSON.stringify(m[n]).to_utf8_buffer()
+			f.store_8((("i" if m[n] is PackedInt32Array else "f") if across else "j").unicode_at(0))
+			f.store_32(across)
+			f.store_32(bytes.size() / (4 * across) if across else bytes.size())
+			f.store_buffer(bytes)

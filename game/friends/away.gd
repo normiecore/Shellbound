@@ -93,7 +93,7 @@ func close() -> void:
 ## Something at the friend's home is different now.
 func change(with: Dictionary) -> void:
 	var had: Array = sim.state.home.terraces.duplicate()
-	var what := Mirror.apply(sim.state, with)
+	var what := Mirror.apply(sim.state, Friends.tidy_news(with, sim.content))
 	if home == null:
 		return
 	for id: String in sim.state.home.terraces:
@@ -169,9 +169,6 @@ func step(dt: float) -> void:
 	look.set_veil(game.view.veil)
 	look.set_lamps(home.lamps())
 	game.hud.dark = look.night
-	var here: Vector3 = game.person.global_position
-	var eyes := crab.eyes_position()
-	look.keep_crisp([Vector4(here.x, here.y + 0.8, here.z, 6.0), Vector4(eyes.x, eyes.y, eyes.z, 3.0)], game.view)
 	home.animate(game.time(), dt, game.person.position if not down else Vector3(99, 0, 99), light() in ["dusk", "night"], sim.is_walking())
 	game._animate_drops(dt)
 	game.hud.show_labels(_labels())
@@ -260,7 +257,7 @@ func _tap_beach(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if game.crabs.tap_ashore(at):
 		return
 	var hit: Array = game.ashore._tile_under(origin, ray)
-	if game.ashore.crab_along(origin, ray) < hit[1]:
+	if game.ashore.on_crab(origin, ray, hit[1]):
 		go_up()
 	elif hit[0] != null and hit[0].y >= 0:
 		game.sound.play("step")
@@ -317,6 +314,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 
 
 func _use(thing: Dictionary) -> void:
+	if game.together.use(thing):
+		return
 	home.pop(int(thing.uid), 0.10, false)
 	game.hands.thud(thing.id, 0.45)
 	var host: String = game.together.host_name()

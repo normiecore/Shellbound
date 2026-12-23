@@ -1,0 +1,94 @@
+extends RefCounted
+## Homes for tests to start in, each as it would be saved. They are made by the rules from whatever the data files hold,
+## so new things and places are in them without anyone adding them here.
+
+const HOUR := 3600.0
+const DAY := 86400.0
+
+
+## As the app left it on the very first morning.
+static func new_home(content: Content) -> Dictionary:
+	var sim := Sim.new(content, 7)
+	sim.start_new(GameClock.time())
+	return sim.state
+
+
+## A few evenings in: saved by the first build that went to testers' phones, before clothes, cooking or small crabs.
+static func early() -> Dictionary:
+	return SaveFile.decode(FileAccess.get_file_as_string("res://tests/home_20261222.json"))
+
+
+## Three months in, with everything there is: every terrace full, one of each thing (what doesn't fit is in the satchel),
+## every plant, every animal settled, every place seen, every story told, every garment, dish and small crab.
+static func full(content: Content, seed_value := 7) -> Dictionary:
+	var now := GameClock.time()
+	var sim := Sim.new(content, seed_value)
+	sim.start_new(now - 90.0 * DAY)
+	var s := sim.state
+	s.crab.name = "Biscuit"
+	s.visit = {"started_utc": now - 5.0 * HOUR, "number": 80, "creature_stepped": true, "wonder_rolled": true, "flowers_rolled": true}
+	s.steps_seen = ["water", "nipper", "turned", "sky", "dressed", "unpacked", "packed", "shore", "made", "planted", "picked", "nudged", "met", "met_crab", "lifted",
+		"satchel", "sewed", "cooked", "ate", "dyed", "hung", "turned_one", "helped", "built", "sown", "postcard", "hook"]
+	s.home.terraces = Content.TERRACE_RECTS.keys()
+	s.bag.materials = {"driftwood": 40, "stone": 40, "fibre": 40}
+	for id: String in content.objects:
+		if id == Friends.PARCEL or s.home.items.any(func(i: Dictionary) -> bool: return i.id == id):
+			continue
+		s.bag.stored_items.append({"id": id, "from_place": "river_mouth", "skin": null})
+		var at: Variant = Friends.room_for(sim, id, Vector2i(sim.rng.randi_range(-2, 6), sim.rng.randi_range(-10, 5)))
+		if at != null:
+			sim.place_stored(id, at, 0, now - 40.0 * DAY)
+	for id: String in content.plants:
+		s.bag.seeds[id] = 1
+		s.bag.gifts[id] = 3
+		s.bag.seed_sources[id] = "river_mouth"
+		for level: String in s.home.terraces:
+			var r: Rect2i = Content.TERRACE_RECTS[level]
+			for i in 60:
+				var tile := Vector2i(sim.rng.randi_range(r.position.x, r.end.x - 1), sim.rng.randi_range(r.position.y, r.end.y - 1))
+				if sim.can_plant(tile):
+					var plant := sim._add_plant(id, tile, "river_mouth", now - 30.0 * DAY)
+					plant.stage = int(content.rules.growth_stages)
+					plant.stage_ready_utc = null
+					plant.gift_ready_utc = now - HOUR if sim.rng.randf() < 0.5 else now + 5.0 * HOUR
+					break
+			if s.home.plants.any(func(p: Dictionary) -> bool: return p.id == id):
+				break
+	for id: String in content.creatures:
+		s.creatures[id] = {"step": "settled", "since_utc": now - 20.0 * DAY, "home_uid": null}
+	for id: String in content.places:
+		sim.pickups(id, now - 3.0 * HOUR)
+		s.places[id].visits = 9
+	for id: String in content.people:
+		s.people[id] = {"talks": 5}
+	for id: String in content.choices:
+		s.choices[id] = content.choices[id][["a", "b"][s.choices.size() % 2]].id
+	for id: String in content.secrets:
+		s.secrets.append(id)
+		s.bag.keepsakes.append(id)
+	s.bag.keepsakes.append_array(Berg.KEEPSAKES + Tales.ODD)
+	for id: String in content.wonders:
+		s.wonders[id] = now - 10.0 * DAY
+	for id: String in Wardrobe.garments():
+		if not Wardrobe.has(sim, id):
+			Wardrobe.find(sim, id, now - 9.0 * DAY)
+	for id: String in Kitchen.dishes():
+		s.kitchen.recipes_utc[id] = now - 9.0 * DAY
+	for id: String in Kitchen.dishes().keys().slice(0, 9):
+		s.kitchen.dishes[id] = 2
+	for id: String in sim.crabs.kinds:
+		var age: String = ["little", "grown", "grand"][sim.rng.randi() % 3]
+		var c := {"uid": int(sim.crabs.data.next_uid), "kind": id, "glaze": sim.rng.randi() % int(sim.crabs.rules.glazes_per_kind), "name": "", "met_utc": now - 50.0 * DAY,
+			"met_at": "long_sand", "age": age, "shell": "smooth" if age == "grand" else "", "shared": sim.rng.randi_range(1, 60), "last_day": "", "extra_day": "",
+			"out": sim.crabs.out().size() < int(sim.crabs.rules.out_at_home_max), "ready_utc": null, "for_uid": -1}
+		sim.crabs.data.next_uid = int(c.uid) + 1
+		sim.crabs.data.mine.append(c)
+		sim.crabs._stamp(c)
+	for id: String in Tides.all():
+		s.tides.seen_utc[id] = now - 20.0 * DAY
+		s.tides.last_utc[id] = now - 12.0 * DAY
+		s.tides.times[id] = 2
+	s.tides.letters = 6
+	s.crab.merge({"arrived_utc": now - 4.0 * HOUR, "leaves_utc": now + 20.0 * HOUR, "rest_until_utc": now - HOUR, "walks": 60, "gifts": 30, "scratches": 12}, true)
+	s.last_seen_utc = now - 5.0 * HOUR
+	return s

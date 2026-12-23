@@ -317,7 +317,16 @@ func bump() -> void:
 
 
 func is_open() -> bool:
-	return _sheet != null or _page != null and is_instance_valid(_page) and not _page.is_queued_for_deletion()
+	return _sheet != null or _page_is_open()
+
+
+## A page hides the whole world. A postcard is a page the world is seen through.
+func is_covered() -> bool:
+	return _page_is_open() and not framing
+
+
+func _page_is_open() -> bool:
+	return _page != null and is_instance_valid(_page) and not _page.is_queued_for_deletion()
 
 
 ## A page over everything, or null once it has gone.
@@ -337,6 +346,9 @@ func add_over(page: Control) -> void:
 func close() -> void:
 	cloth.open = false
 	if _sheet:
+		# It is there until the end of the frame, and a second touch must not find it. Hiding it would press the button again.
+		for b: BaseButton in _sheet.find_children("*", "BaseButton", true, false):
+			b.disabled = true
 		_sheet.queue_free()
 		_sheet = null
 	_catch.visible = false
@@ -489,6 +501,7 @@ func open_naming(names: Array, chosen: Callable, asks := ["", "What will you cal
 func open_settings(version: String, options: Dictionary, act: Callable) -> void:
 	var on := func(what: bool) -> String: return "on" if what else "off"
 	var rows := [_answer("Sound: " + on.call(options.sound), act.bind("sound")),
+		_answer("Music: " + on.call(options.get("music", true)), act.bind("music")),
 		_answer("Labels: " + on.call(options.labels), act.bind("labels")),
 		_answer("Ideas: " + on.call(options.ideas), act.bind("ideas")),
 		_answer("Text: " + ["normal", "larger", "largest"][Paper.nearest(options.text)], act.bind("text")),
@@ -508,6 +521,7 @@ func open_testing(options: Dictionary, act: Callable) -> void:
 		_side_by_side([_answer("Skip 8 hours", act.bind("skip")), _answer("Skip a day", act.bind("day"))], 2), _answer("Start again", act.bind("reset"))]
 	if options.get("friends", false):
 		parts.append(_answer("Try friends and iCloud", act.bind("friends")))
+		parts.append(_side_by_side([_answer("Save home to Files", act.bind("to_files")), _answer("Open home from Files", act.bind("from_files"))], 2 if Paper.text < 1.3 else 1))
 	parts.append(_answer("Back", act.bind("back")))
 	_open(parts, close)
 

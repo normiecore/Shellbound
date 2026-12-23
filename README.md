@@ -46,9 +46,35 @@ A relaxed mobile game about making a home on the back of a giant hermit crab. Bu
   it, and the policy on the store page, together with anything that alters what leaves the phone.
 - App Store pictures: `tests/store_pictures.gd` takes them from the real game at Apple's size (the command is at the top
   of the file), then `store/captions.py` puts the captions on. The list of pictures and words is in `captions.py`.
+- What a change does to the look: `scripts/places.py build/places` takes 28 places in the iPhone's renderer in under a
+  minute and counts draws and triangles; `--before OLD` compares with an earlier set. It fails when a place costs more
+  than 180 draws or 260k triangles.
 - The look is glazed pottery. Models are made in code, then `scripts/improve-meshes.sh` rounds them and stores soft
-  light in them with Blender, into `game/look/better.res`. Run it after changing a model, or that model shows its
-  plain shape.
+  light in them with Blender. Run it after changing a model, or that model shows its plain shape. Each model has its own
+  file in `game/look/better/`, so commit what it changed there, and run it once more after merging two branches that did.
+  Each also gets simpler copies, no more than 3 mm to 13 cm off, and Godot draws the one that is less than a dot off at
+  its size on the screen. `look/better.gd` finds and reads the files. A file in `look/models/` with a static
+  `make_all()` or `make_all(look)` is found by itself.
+- To put finished meshes together as one, use `look/join.gd`, which keeps those copies, and draw it with `look.joined`.
+  `world/batch.gd` does this for things standing still at home. Don't use `surface_get_arrays()` in play: it waits for
+  the graphics chip. `Better.parts_of(mesh)` reads the file instead. Many small parts that move on their own, such as an
+  animal's, go through `Gather.under(root, look)` in `look/gather.gd`, which draws them as one.
+- `look.rest(step)` draws the world only 30 or 20 times a second, for moments when little moves.
+- `tests/long_test.gd` goes round every place again and again and fails when anything piles up. In Godot 4.8 a file that is
+  read with `load()` on another thread leaves an object behind each time, so load on the main thread and keep hold of it.
+- A home is never saved over by something worse. `core/save_file.gd` checks each save before it takes the last one's place,
+  keeps the last seven days and the home from before each new build in `<save>_kept/`, and puts aside what it can't read.
+  `core/mend.gd` repairs a home with a missing or wrong piece before it opens. `play/keeper.gd` tells the player when the
+  phone is full. A new part of the save needs an `ensure` that makes it when it is missing. `faults_save_test.gd` damages
+  homes in every way we could think of; `ALL=1 scripts/test.py faults_save` tries every piece.
+- `tests/faults.gd` is a base for tests of single faults: one start of the game, a fresh home for each `case_`, any script
+  error fails the case, and the home must be sound afterwards. `tests/homes.gd` makes a new, an early and a full home.
+- What things are made of: every point of a model carries a surface such as wood, stone, cloth or leaf, and the paint reads
+  its grain and where glaze gathers from one picture. Say it before drawing a part: `m.stuff = "wood"` (`""` lets the kit
+  guess, `m.usual = "cloth"` changes its fallback, `m.ground = top` for ground so neighbours join, `m.stuff_at` for a sheet
+  of two surfaces). The list is `game/look/stuffs.json`. Surfaces are sculpted in `game/tools/kiln/stuffs/*.py`; make them
+  again with `python3 game/tools/kiln/stuffs.py NAME`, then look with `tests/stuff_sheet.gd`. All 48 places in the picture
+  are used; `stuffs.py` says how to add a row.
 - `backup/` keeps copies of the home in the player's own iCloud. It is off until the player turns it on in Settings >
   Homes; `shellbound/home_backup` in `project.godot` turns it on for everyone who hasn't chosen. `backup_test.gd` plays
   it on pretend phones that share a pretend iCloud.

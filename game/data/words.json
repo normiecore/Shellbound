@@ -77,6 +77,7 @@
   "friends": {"goal": "Ask a friend over", "say": "It's looking nice up here. We could have somebody over. It's in the satchel, under Friends.", "stuck": "Open the satchel and touch Friends, along the top. Up to three people can come."},
   "tide_home": {"goal": "See what the tide has left", "say": "There's something on the sand down there, and it isn't driftwood. Touch the beach.", "stuck": "The tide left us something. Touch the beach and we'll go and look."},
   "cook_new": {"goal": "Cook something new", "say": "I don't think we've ever put {thing} in that pot. Touch the fire.", "stuck": "The fire's here. Light it, touch it again, and pick the one that says Try new."},
+  "pattern": {"goal": "Look at something new to make", "say": "{idea} It's in the satchel, with a daisy on it.", "stuck": "It's here in the satchel. Look for the daisy."},
   "gap": {"goal": "Follow the gap in the grass", "say": "Something wide came through this grass once. About as wide as {crab}. Shall we follow it?", "stuck": "The gap in the grass goes up this way. Touch the far end of it."},
   "garden": {"goal": "Decide about the old garden", "say": "That garden's been on its own a long time. We could tidy it, or not.", "stuck": "The old shell is up here. Touch it if you've made up your mind about the garden."},
   "ines": {"goal": "Say hello to the woman writing", "say": "Somebody's sitting in the cave, writing things down. Go and see what.", "stuck": "That's Ines, over here with the notebook. Touch her to say hello."},
@@ -150,6 +151,7 @@
   "sounding_caves": "The Sounding Caves. They are already humming."
  },
  "rain": "The rain is going up. The frogs act as if this is normal.",
+ "shell": ["{crab} felt that. Both eyes come round to see who it was.", "The shell is warm, and rougher than it looks.", "A long way down, something hums.", "{crab} holds very still, in case you do that again.", "There is a barnacle just there that likes to be left alone. This was next to it."],
  "hook": {"below": "A lamp hook, on a dead tree. Nobody could reach that. Not from down here.", "lit": "Your lamp, right up there. It shows them where the river is."},
  "creatures_ashore": {
   "gull": ["A silver gull. It is looking at your pockets.", "It would like a post to stand on and some fruit to disapprove of.", "It has put a bottle top down in front of you. This may be payment for something."],
@@ -300,11 +302,24 @@
     "fire_lit": "Touch it again to cook.",
     "eat_it": "It's in your satchel. Touch it there to eat it.",
     "ate": "That's better. Plants you water now will grow a bit faster.",
-    "table": "Somewhere for a dish, a flower or a keepsake.",
+    "table_first": "That would get lost in the grass. It sits well on a table or a shelf.",
+    "table": "There is nothing in your satchel to put on it yet. A dish, a picked flower or a keepsake would sit well here.",
     "pot": "Pull up a seed and let go over the pot.",
     "dish": "Touch it to eat it. Or pull it up, for the table or for %s.",
     "crab_dish": ["%s empties the bowl in one go, then looks into it for more.", "%s eats the %s with great care, a little at a time.", "%s puts the bowl on its own head for a while."]
   },
+ "saving": {
+  "unread": "Your home is on this phone, but it can't be read just now. Nothing will be written over it. Restarting the phone sometimes helps.",
+  "newer": "Your home was last played in a newer version of the game, and this one can't open it. It is safe here. Update the game to go on with it.",
+  "try_again": "Try again",
+  "new_for_now": "Start a new one for now",
+  "older": "The last save couldn't be read, so this is your home as it was %s.",
+  "no_room": "This phone is full, so your home can't be saved. Make a little room on it, and saving carries on by itself. Until then, what you do here may be gone next time.",
+  "all_right": "All right",
+  "room_again": "There is room again, and your home is saved.",
+  "start_again": "Start again from the beginning? This home will be kept in Settings, under Homes.",
+  "homes": "Homes kept on this phone. The one you have now is put here too, if you open another."
+ },
  "backup": {
   "welcome_back": "Welcome back. %s's home is in your iCloud, as you left it %s, with %d things in it. Would you like it?",
   "which": "There is another home in your iCloud: %s's, played %s %s, with %d things in it. The one here was last played %s. Which would you like?",
@@ -331,9 +346,14 @@
   "back": "Back",
   "more": "Older ones",
   "list": "The home you have now is put here too, if you open another.",
-  "none": "Nothing here yet. After putting the game on a new phone, iCloud can take a few minutes.",
+  "none": "No other homes yet. The one you have now is not listed here. On a new phone, iCloud can take a few minutes.",
   "confirm": "%s's home, %s, %s, with %d things in it. The home you have now is kept in this list.",
   "open_it": "Open it",
+  "filed": "Sent. If you chose Save to Files, check that the file opens before you rely on it.",
+  "check_file": "Check the file",
+  "not_filed": "No file was saved. Your home here is just as it was.",
+  "not_a_home": "That file is not a home. Your home here is just as it was.",
+  "file_opens": "This file is whole. It holds %s's home, played %s, with %d things in it. If you open it, the home you have now is kept under Homes.",
   "too_new": "That home was played in a newer version of the game. Update the game to open it.",
   "unnamed": "An unnamed crab"
  },

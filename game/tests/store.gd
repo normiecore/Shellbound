@@ -1,31 +1,34 @@
 extends SceneTree
-## Packs the improved meshes into look/better.res. Run with -- IN_FILE
+## Puts baked models into look/better/, one file each. Run with -- IN_FILE, which tools/bake.py makes.
+
+const SLOTS := {"vertex": [Mesh.ARRAY_VERTEX, "to_vector3_array"], "normal": [Mesh.ARRAY_NORMAL, "to_vector3_array"], "color": [Mesh.ARRAY_COLOR, "to_color_array"],
+	"uv": [Mesh.ARRAY_TEX_UV, "to_vector2_array"], "uv2": [Mesh.ARRAY_TEX_UV2, "to_vector2_array"], "custom0": [Mesh.ARRAY_CUSTOM0, "to_float32_array"],
+	"custom1": [Mesh.ARRAY_CUSTOM1, "to_float32_array"], "index": [Mesh.ARRAY_INDEX, "to_int32_array"]}
 
 
 func _initialize() -> void:
 	var f := FileAccess.open(OS.get_cmdline_user_args()[0], FileAccess.READ)
-	var all := {}
-	for i in f.get_32():
-		var nv := f.get_32()
-		var ni := f.get_32()
-		var nu := f.get_32()
-		var key := Vector2i(f.get_32(), f.get_32())
-		var sign := f.get_buffer(48).to_float32_array()
-		var a := []
-		a.resize(Mesh.ARRAY_MAX)
-		a[Mesh.ARRAY_VERTEX] = f.get_buffer(nv * 12).to_vector3_array()
-		a[Mesh.ARRAY_NORMAL] = f.get_buffer(nv * 12).to_vector3_array()
-		a[Mesh.ARRAY_COLOR] = f.get_buffer(nv * 16).to_color_array()
-		a[Mesh.ARRAY_TEX_UV2] = f.get_buffer(nv * 8).to_vector2_array()
-		if nu > 0:
-			a[Mesh.ARRAY_TEX_UV] = f.get_buffer(nv * 8).to_vector2_array()
-		a[Mesh.ARRAY_INDEX] = f.get_buffer(ni * 4).to_int32_array()
-		var m := ArrayMesh.new()
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-		if not all.has(key):
-			all[key] = []
-		all[key].append([sign, m])
-	var keep := Resource.new()
-	keep.set_meta("d", all)
-	ResourceSaver.save(keep, "res://look/better.res", ResourceSaver.FLAG_COMPRESS)
+	f.get_buffer(8)
+	var count := f.get_32()
+	for i in count:
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		var facts := {}
+		var simpler := {}
+		for n in f.get_32():
+			var named := f.get_buffer(f.get_8()).get_string_from_ascii()
+			var kind := char(f.get_8())
+			var across := f.get_32()
+			var rows := f.get_32()
+			var bytes := f.get_buffer(rows if kind == "j" else rows * across * 4)
+			if kind == "j":
+				facts[named] = JSON.parse_string(bytes.get_string_from_utf8())
+			elif named.begins_with("simpler "):
+				simpler[named.substr(8).to_float()] = bytes.to_int32_array()
+			elif named == "sign":
+				facts.sign = bytes.to_float32_array()
+			else:
+				arrays[SLOTS[named][0]] = Callable.create(bytes, SLOTS[named][1]).call()
+		Better.keep(facts.file, arrays, simpler, facts.get("sign", PackedFloat32Array()))
+	print("%d models stored" % count)
 	quit()

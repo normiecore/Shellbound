@@ -14,6 +14,7 @@ var shores := {}  ## Every beach in this build, made once.
 var near := 0.0  ## 0 is where the crab rests, 1 is close in, facing the land.
 var riding := false
 var _run := 0  ## Goes up when a trip is cut short, so an old one knows to stop.
+var _moves := {}  ## What is being eased somewhere now, by name. A new move stops the last one of its kind.
 var _down := 0.0  ## How far the claw has come down, 0 to 1.
 var _dressed := ""
 var _left := 0  ## Things still lying about.
@@ -129,6 +130,8 @@ func claw_at() -> Vector3:
 
 func reset() -> void:
 	_run += 1
+	for move: Tween in _moves.values():
+		move.kill()
 	near = 0.0
 	riding = false
 	_down = 0.0
@@ -173,7 +176,7 @@ func go_down() -> void:
 	if run != _run:
 		return
 	_down = 0.0
-	create_tween().tween_property(crab, "offer", 1.0, 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_ease("offer", 1.0, 0.8, Tween.TRANS_SINE)
 	await _wait(0.95)
 	while run == _run and game.walker.is_walking():
 		await get_tree().process_frame
@@ -212,7 +215,7 @@ func go_down() -> void:
 	game.walker.enter(entry, land().at, land().can_walk)
 	game.view.rebase(land().rotation.y)
 	game.set_mode(game.Mode.SHORE)
-	create_tween().tween_property(crab, "offer", 0.0, 1.2).set_trans(Tween.TRANS_SINE)
+	_ease("offer", 0.0, 1.2, Tween.TRANS_SINE)
 	crab.sit = 0.0
 	crab.settling = 0.7
 	_ease("near", 0.45, 3.0, Tween.TRANS_SINE)
@@ -247,7 +250,7 @@ func go_up() -> void:
 	await _wait(1.0)
 	if run != _run:
 		return
-	create_tween().tween_property(crab, "offer", 1.0, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_ease("offer", 1.0, 0.9, Tween.TRANS_SINE, Tween.EASE_IN)
 	await _wait(0.88)
 	if run != _run:
 		return
@@ -284,7 +287,7 @@ func go_up() -> void:
 	game.walker.enter(tile, game.home.tile_middle, game.open_at_home)
 	_home_again()
 	game.set_mode(game.Mode.HOME)
-	create_tween().tween_property(crab, "offer", 0.0, 0.8).set_trans(Tween.TRANS_SINE)
+	_ease("offer", 0.0, 0.8, Tween.TRANS_SINE)
 	crab.sit = 0.0
 	_ease("near", 0.0, 3.4, Tween.TRANS_SINE)
 	game.save()
@@ -321,7 +324,10 @@ func _wait(seconds: float) -> void:
 
 
 func _ease(what: String, to: float, seconds: float, curve: Tween.TransitionType, way := Tween.EASE_IN_OUT) -> void:
-	create_tween().tween_property(self, what, to, seconds).set_trans(curve).set_ease(way)
+	if _moves.has(what):
+		_moves[what].kill()
+	_moves[what] = create_tween()
+	_moves[what].tween_property(game.crab if what == "offer" else self, what, to, seconds).set_trans(curve).set_ease(way)
 
 
 ## A jump to somewhere that may itself be moving.
@@ -330,8 +336,10 @@ func _hop(to: Callable, seconds: float, high: float) -> void:
 	var from := person.global_position
 	var run := _run
 	var t := 0.0
-	while t < 1.0 and run == _run:
+	while t < 1.0:
 		await get_tree().process_frame
+		if run != _run:  # Called off since the last frame, and stood somewhere else already.
+			return
 		t = minf(1.0, t + get_process_delta_time() / seconds)
 		var goal: Vector3 = to.call()
 		person.global_position = from.lerp(goal, smoothstep(0.0, 1.0, t)) + Vector3(0, sin(t * PI) * high, 0)
@@ -343,11 +351,39 @@ func _hop(to: Callable, seconds: float, high: float) -> void:
 # --- What is under a touch ----------------------------------------------------------------------------------------
 
 
-## How far along a ray the crab's body is, or INF.
-func crab_along(origin: Vector3, ray: Vector3, radius := 7.0) -> float:
-	var middle: Vector3 = game.crab.position + Vector3(0, 5.0, 0)
+## How far along a ray the crab is, by the shape it really has, or INF. Whatever can be seen past it can be touched.
+func crab_along(origin: Vector3, ray: Vector3) -> float:
+	var best := INF
+	for part: MeshInstance3D in _skin(game.crab):
+		var inv := part.global_transform.affine_inverse()
+		var from := inv * origin
+		var way := inv.basis * ray
+		if part.get_aabb().intersects_ray(from, way) != null:
+			var hit: Dictionary = part.mesh.generate_triangle_mesh().intersect_ray(from, way.normalized())
+			if not hit.is_empty():
+				best = minf(best, from.distance_to(hit.position) / way.length())
+	return best
+
+
+## Every part of the crab that can be seen, without the home on its back.
+func _skin(of: Node3D) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for part in of.get_children():
+		if part is Node3D and part.visible and part != game.crab.back:
+			if part is MeshInstance3D:
+				out.append(part)
+			out.append_array(_skin(part))
+	return out
+
+
+## Whether a touch from the beach is on the crab. `sand` is how far away the ground under it is. With no ground there, near
+## the crab or on the home it carries is close enough.
+func on_crab(origin: Vector3, ray: Vector3, sand: float) -> bool:
+	if crab_along(origin, ray) < sand:
+		return true
+	var middle: Vector3 = game.crab.position + Vector3(0, 6.0, 0)
 	var along := (middle - origin).dot(ray)
-	return along if along > 0.0 and (origin + ray * along).distance_to(middle) < radius else INF
+	return sand == INF and along > 0.0 and (origin + ray * along).distance_to(middle) < 8.0
 
 
 ## Whether a tap from the garden falls on the beach or the sand behind it.
@@ -447,7 +483,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		game.hud.say(game.words.hook.lit if "s_hook" in sim.state.secrets else game.words.hook.below, 5.0)
 		sim.mark_seen("hook")
 		return
-	if crab_along(origin, ray) < hit[1]:
+	if on_crab(origin, ray, hit[1]):
 		go_up()
 	elif shore.place == "grass_shoulder" and _touch_old_shell(shore, origin, ray, hit):
 		return
@@ -541,8 +577,12 @@ func touch_hook(at: Vector2) -> bool:
 		var way: Vector3 = hook - game.person.position
 		game.person.rotation.y = atan2(way.x, way.z)
 		game.person.action = "pick"
+		var here: int = game.homes
 		await _wait(0.8)
-		game.person.action = ""
+		if here != game.homes:
+			return
+		if game.person.action == "pick":
+			game.person.action = ""
 		_found("s_hook", shores.river_mouth))
 	return true
 
@@ -578,16 +618,18 @@ func _tile_under(origin: Vector3, ray: Vector3) -> Array:
 func _take(area: Shore, index: int) -> void:
 	game.person.action = "pick"
 	await _wait(0.35)
-	game.person.action = ""
+	if game.person.action == "pick":
+		game.person.action = ""
 	if game.shore == null:
 		return
 	var kind: String = game.sim.take(area.place, index)
+	var many := Sim.heap(game.sim.state.places[area.place].spots[index])
 	if kind == "":
 		return
 	var node: Node3D = area.pickup_nodes[index]
 	game.into_satchel(node, node.hide)
 	game.sound.play("pick")
-	game.hud.say("%s seed." % game.content.name_of(kind.trim_prefix("seed:")) if kind.begins_with("seed:") else kind.capitalize() + ".", 1.6)
+	game.hud.say("%s seed." % game.content.name_of(kind.trim_prefix("seed:")) if kind.begins_with("seed:") else (Satchel.list({kind: many}) + "." if many > 1 else kind.capitalize() + "."), 1.6)
 
 
 func _find(area: Shore) -> void:
@@ -595,7 +637,8 @@ func _find(area: Shore) -> void:
 	game.person.action = "dig" if digging else "pick"
 	game.sound.play("dig" if digging else "pick")
 	await _wait(1.6 if digging else 0.9)
-	game.person.action = ""
+	if game.person.action in ["dig", "pick"]:
+		game.person.action = ""
 	if game.shore and game.mode == game.Mode.SHORE:  # Or on the way home already, and it keeps until next time.
 		_found(Shore.SECRETS[area.place], area)
 

@@ -4,6 +4,7 @@ extends Node
 ## The rules are in core/wardrobe.gd.
 
 const PEG_REACH := 60.0  ## How near a peg a touch on the line must be, in points.
+const BARE := 12.0  ## An empty peg only counts when it is this much nearer than anything that hangs there, in points.
 const DYE_REACH := 64.0
 
 var game: Node
@@ -32,7 +33,7 @@ func _flourish() -> void:
 	var person: PersonModel = game.person
 	person.scale = Vector3(1.04, 0.86, 1.04)
 	person.create_tween().tween_property(person, "scale", Vector3.ONE * 0.95, 0.55).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	game.sound.effect("step", 0.72, 0.9)
+	game.sound.effect("cloth", 1.0, 0.9)
 
 
 # --- The line ---------------------------------------------------------------------------------------------------------
@@ -45,12 +46,14 @@ func touch_line(line: Dictionary, at: Vector2) -> void:
 	var peg := -1
 	var near := INF
 	for i in Wardrobe.PEGS:
-		var gap: float = game.screen_gap(node.global_transform * (ObjectModels.peg(i) - Vector3(0, 0.32, 0)), at)
+		# What hangs there is nearly always what they are after. Seen from its end the whole line is one place to touch, and
+		# somebody trying on a shirt must not lose their coat to the peg beside it.
+		var gap: float = game.screen_gap(node.global_transform * (ObjectModels.peg(i) - Vector3(0, 0.32, 0)), at) - (BARE if hung.has(i) else 0.0)
 		if gap < near:
 			near = gap
 			peg = i
-	if near > PEG_REACH:  # On a post. Something on the line is still what they are after.
-		peg = hung.keys()[0] if not hung.is_empty() else peg
+	if not hung.is_empty() and not hung.has(peg) and (near > PEG_REACH or not game.sim.seen("dressed")):  # On a post, or before they have ever tried anything on.
+		peg = hung.keys()[0]
 	var tile := Sim.tile_of(line)
 	var cells: Array = game.sim.cells("washing_line", tile, int(line.turn))
 	# The cell under that peg, whichever way round the line stands.
@@ -70,8 +73,9 @@ func _at_peg(line_uid: int, peg: int) -> void:
 		game.hud.say(game.words.home.nothing_on, 2.6)
 		return
 	game.person.action = "tie"
+	var errand: int = game.walker.errand
 	await get_tree().create_timer(0.4).timeout
-	if game.person.action != "tie":
+	if game.person.action != "tie" or errand != game.walker.errand:
 		return  # Called away.
 	game.person.action = ""
 	var now: float = game.clock.now()
