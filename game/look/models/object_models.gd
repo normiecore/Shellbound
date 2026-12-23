@@ -15,7 +15,7 @@ const SEATS := {
 	"tarp_shelter": [Vector3(0, -0.16, 0.17), 0.0, "floor"],
 	"hammock": [Vector3(0.78, 0.80, 0), PI * 0.5, "lie"],
 	"rug": [Vector3(0, 0.23, 0.7), 0.0, "lie"],  # The first morning.
-	"patchwork": [Vector3(0.66, -0.20, 0.66), PI * 1.25, "floor"],  # The first corner, facing the middle. See Sewing.
+	"patchwork": [Vector3(0.78, -0.20, 0.78), PI * 1.25, "floor"],  # The first corner, facing the middle. See Sewing.
 	"rug:sit": [Vector3(0, -0.23, 0), 0.0, "floor"],  # Measured from the middle of whichever tile of it they sit on.
 	"flat_stone": [Vector3(0, -0.09, 0), 0.0, "floor"],
 }

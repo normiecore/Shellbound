@@ -230,7 +230,7 @@ func _sit_down(uid: int, tile: Vector2i) -> void:
 	var home: Home = game.here_home()
 	var middle := home.thing_middle(item.id, Sim.tile_of(item), int(item.turn), false)
 	var corner := home.tile_middle(tile) - middle
-	var seat := Vector3(signf(corner.x) * 0.66, ObjectModels.SEATS.patchwork[0].y, signf(corner.z) * 0.66)
+	var seat: Vector3 = ObjectModels.SEATS.patchwork[0] * Vector3(signf(corner.x), 1.0, signf(corner.z))
 	game.walker.take_seat(Transform3D(Basis(Vector3.UP, atan2(-corner.x, -corner.z)), middle + seat), "floor" if Friends.is_sewn(item.get("sewn")) else SEWS)
 	game.hands.thud(item.id, 0.5)
 	_tell_of(item)

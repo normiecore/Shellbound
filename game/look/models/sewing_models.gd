@@ -5,7 +5,7 @@ extends RefCounted
 ## What is sewn on is text, two letters a patch: its colour, and which of the people it was (see Friends.tidy_sewn).
 
 const SIDE := 5  ## Patches along each side.
-const WIDE := 1.86  ## Metres across all the patches. The hem goes round them.
+const WIDE := 1.74  ## Metres across all the patches. The hem goes round them.
 const PATCH := WIDE / SIDE
 ## The colours of glazed pots. Each has the colour its mark is drawn in, which has to stand out on it.
 const GLAZES := [
@@ -20,7 +20,7 @@ const GLAZES := [
 ]
 ## A mark for each person who can be remembered, in the order they came, and one for anybody after that.
 const MARKS := ["plain", "spot", "stripe", "diamond", "ring", "cross", "check", "star", "half"]
-const LINEN := Color("efe2c6")
+const LINEN := Color("ffefc6")
 const HEM := Color("1f6673")
 const THREAD := Color("fdf4df")
 const SAMPLE := "b1a0c2d3h4g3c0a2e1f0d1b2e3a1c5h2a3f1g0b0d2e0c1f3h1"  ## For the satchel's picture.
@@ -226,7 +226,7 @@ static func _cloth(m: MeshKit) -> void:
 		var z := (v - 0.5) * 2.0 * half
 		var rim := maxf(absf(u - 0.5), absf(v - 0.5)) * 2.0
 		return Vector3(x, _waves(x, z) - 0.030 * smoothstep(0.95, 1.0, rim), z),
-		func(_u: float, _v: float, p: Vector3) -> Color: return LINEN.darkened(0.05 + 0.04 * sin(p.x * 9.0) * sin(p.z * 8.0)), false, false)
+		func(_u: float, _v: float, p: Vector3) -> Color: return LINEN.darkened(0.02 + 0.02 * sin(p.x * 9.0) * sin(p.z * 8.0)), false, false)
 
 
 ## A tacked line wherever two patches will meet, so that it can be seen how much more there is to do.
@@ -258,14 +258,14 @@ static func _edge(m: MeshKit) -> void:
 			var there := m.xf * Vector3(x, 0, z)
 			return Vector3(x, _waves(there.x, there.z) + 0.004 + 0.022 * sin(v * PI) - 0.026 * v * v, z), HEM, false, false)
 		for i in 13:
-			var x := (i - 6) * 0.145
+			var x := (i - 6) * 0.136
 			var there := m.xf * Vector3(x, 0, half)
 			var y := _waves(there.x, there.z) + 0.024
 			m.quad(Vector3(x - 0.04, y, half - 0.011), Vector3(x + 0.04, y, half - 0.011), Vector3(x + 0.04, y, half + 0.011), Vector3(x - 0.04, y, half + 0.011), GLAZES[0][0].lightened(0.25), Vector3(x, -9, half))
 		var corner := Vector3(half + 0.045, 0.045, half + 0.045)
 		m.ball(corner, 0.030, GLAZES[2][0], 8, 5)
 		for i in 7:
-			m.blade(corner, Vector3(0.09 + 0.025 * sin(i * 2.0), -0.035, 0.09 - 0.025 * sin(i * 2.0)).rotated(Vector3.UP, (i - 3) * 0.13), 0.013, GLAZES[2][0], GLAZES[2][0].lightened(0.2), 0.0, 0.0)
+			m.blade(corner, Vector3(0.050, -0.030, 0.050).rotated(Vector3.UP, (i - 3) * 0.16), 0.013, GLAZES[2][0], GLAZES[2][0].lightened(0.2), 0.0, 0.0)
 	m.xf = Transform3D.IDENTITY
 
 

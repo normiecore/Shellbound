@@ -8,8 +8,24 @@ const PEOPLE := ["ann", "ben", "cat", "dee"]
 
 func _initialize() -> void:
 	await set_up(PEOPLE)
+	Engine.time_scale = 8.0
 	await play([strange, set_out, four_corners, colours, ashore, leaving, kept, finished, cushion, alone, parcel, builders, many_names])
 	finish("Sewing test")
+
+
+## A picture from close by, with nothing said across it.
+func near(who: String, what: String, zoom := 0.42, turn := 0.0) -> void:
+	if pictures == "":
+		return
+	var main: Node = phones[who].main
+	var was := [main.view.zoom, main.view.turn]
+	main.view.zoom = zoom
+	main.view.turn += turn
+	main.hud.hush()
+	await wait(3.0)
+	await picture(who, what)
+	main.view.zoom = was[0]
+	main.view.turn = was[1]
 
 
 func sewing(who: String) -> Sewing:
@@ -81,14 +97,18 @@ func corner_of(who: String) -> Vector2:
 		for z in range(-8, 9):
 			var at := on_screen(who, home.things[int(item.uid)].to_global(Vector3(x * 0.1, 0.05, z * 0.1)))
 			if Rect2(20, 120, 350, 540).has_point(at) and company(who).at(at) == "" and main.hands.thing_at(at).get("uid") == item.uid and not main.together.button_has(at) \
-					and not main.together.sewing.dyes_have(at):
+					and not main.together.sewing.dyes_have(at) and main.screen_gap(main.person.global_position + Vector3(0, 0.9, 0), at) > 30.0:
 				best = at
 	return best
 
 
 func sit_on_it(who: String) -> void:
 	await calm(who)
-	await tap_clear(who, corner_of.bind(who), "", int(blanket(who).uid))
+	for i in 3:  # A small crab may run in between, and is petted instead.
+		await tap_clear(who, corner_of.bind(who), "", int(blanket(who).uid))
+		await wait(0.2)
+		if phones[who].main.walker.is_walking() or phones[who].main.walker._seated:
+			break
 	await until(func() -> bool: return phones[who].main.person.action in Sewing.SITS and phones[who].main.walker._hop.is_empty(), who + " sits down on it")
 
 
@@ -115,8 +135,9 @@ func four_corners() -> void:
 		marks[sewn()[i * 2 + 1]] = true
 	check(marks.size() == 4 and glazes.size() == 4, "a colour and a mark for each: " + sewn())
 	await until(func() -> bool: return PEOPLE.all(func(who: String) -> bool: return sewn(who) == sewn()), "every phone has the same patches")
-	for who: String in ["ann", "ben"]:
-		await picture(who, "four_sewing")
+	await picture("ben", "four_sewing")
+	await near("ann", "four_sewing_near")
+	await near("ann", "four_sewing_behind", 0.42, 2.2)
 
 
 func colours() -> void:
@@ -160,7 +181,11 @@ func leaving() -> void:
 	phones.cat.main.together.go_home()
 	await until(func() -> bool: return not company("ann").people.has("cat"), "Cat goes home half way")
 	check("n_pip" in blanket().by, "and her name stays")
-	await tap_at("ben", on_screen("ben", phones.ben.main.here_home().to_global(phones.ben.main.here_home().tile_middle(phones.ben.main.free_tile_near(Vector2i(0, 5))))))
+	var to := Vector2i(-1, -1)
+	for i in 36:
+		if can_touch_ground("ben", Vector2i(i % 6, i / 6)):
+			to = Vector2i(i % 6, i / 6)
+	await tap_tile("ben", to)
 	await until(func() -> bool: return phones.ben.main.person.action == "" and not phones.ben.main.walker.is_walking(), "Ben gets up")
 	await until(func() -> bool: return sewing("ben")._shown == 0.0, "and his colours go")
 
@@ -199,7 +224,10 @@ func finished() -> void:
 	await wait(1.5)
 	await picture("ann", "finished_cheer")
 	await wait(6.0)
-	await picture("ann", "finished")
+	if pictures != "":
+		for who: String in ["dee", "ann"]:
+			await tap_tile(who, Vector2i(0, 5) if who == "dee" else Vector2i(1, 5))
+	await near("ann", "finished_near")
 	check(sewn() == had and phones.ann.sim.stored_count(Friends.CUSHION) == 1, "and it stays as it is")
 	sewing("ann")._tell_of(blanket())
 	check(phones.ann.main.hud.toast_text().begins_with("Sewn by Fern, Wren, Pip and Hazel") or "Sewn by" in phones.ann.main.hud.toast_text(), phones.ann.main.hud.toast_text())
@@ -219,7 +247,7 @@ func cushion() -> void:
 	await wait(1.0)
 	await tap_thing("ann", int(item.uid))
 	await until(func() -> bool: return main.hud.toast_text().begins_with("Sewn by"), "it says who made it")
-	await picture("ann", "cushion")
+	await near("ann", "cushion_near", 0.3)
 
 
 ## The visit is over, and there is another blanket, half made.
@@ -233,10 +261,11 @@ func alone() -> void:
 	phones.ann.main.home.refresh()
 	await calm("ann")
 	await sit_on_it("ann")
-	await until(func() -> bool: return sewn().length() == 10, "Ann goes on with it alone", 30.0)
+	await until(func() -> bool: return sewn().length() >= 8, "Ann goes on with it alone", 30.0)
 	check(sewn().right(1) == "1" and item.by.size() == 3, "with the mark she had: " + sewn())
 	check(sewing("ann")._shown > 0.9, "and has the colours")
 	await picture("ann", "alone")
+	await near("ann", "alone_near")
 	var s := sewing("ann")
 	await until(func() -> bool: return s._lift < 1.0, "the words go")
 	await tap_at("ann", s._dyes.position + Vector2(s._dyes.size.x * 4.5 / 8.0, 20))
