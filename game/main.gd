@@ -734,7 +734,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_touch_from = event.position
 				_touch_for = 0.0
 				_slid = 0.0
-				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or together.answers.press(event.position) or postcards.framing:
+				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or together.answers.press(event.position) \
+						or together.sewing.dyes_have(event.position) or postcards.framing:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
 				elif mode == Mode.HOME and crabs.press(event.position):
 					pass
@@ -842,7 +843,7 @@ func _tap(at: Vector2) -> void:
 	if mode != Mode.WAKING and hud.goal_has(at):
 		nipper.ask(true)
 		return
-	if mode in [Mode.HOME, Mode.VISITING] and together.tap(at):
+	if mode in [Mode.HOME, Mode.VISITING] and (together.sewing.pick_dye(at) or together.tap(at)):
 		return
 	var origin := view.project_ray_origin(at)
 	var ray := view.project_ray_normal(at)
@@ -927,6 +928,9 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 			return
 	if home.bartle and screen_gap(home.bartle.global_position + Vector3(0, 0.7, 0), at) < REACH:
 		ashore.talk_to_bartle(words.bartle_home)
+		return
+	if thing.get("id") == Friends.BLANKET:
+		together.use(thing)
 		return
 	if thing.get("id") == "rug" and tile != null and open_at_home(tile):
 		uses.sit(thing, Callable(), tile)

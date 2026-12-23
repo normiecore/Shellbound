@@ -95,6 +95,8 @@
   {"id": "small_driftwood_arch", "name": "Little arch", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake"]},
   {"id": "small_lantern_string", "name": "Little lanterns", "phase": "first", "found": true, "cost": {}, "tags": ["lamp"]},
   {"id": "small_feast_table", "name": "Little feast table", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake"]},
+  {"id": "patchwork", "name": "Patchwork blanket", "phase": "first", "found": true, "cost": {}, "tags": ["ground"], "size": [2, 2]},
+  {"id": "patchwork_cushion", "name": "Patchwork cushion", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake"]},
   {"id": "half_shell", "name": "Half a shell", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake"]},
   {"id": "parcel", "name": "Parcel", "phase": "first", "found": true, "cost": {}, "tags": ["parcel"]}
  ],

@@ -7,6 +7,10 @@ extends RefCounted
 const KINDS := ["gift", "dish", "seed", "stored"]  ## What can be given: something picked, a bowl, a seed, a thing.
 const PARCEL := "parcel"
 const MOST_PARCELS := 12
+const BLANKET := "patchwork"
+const CUSHION := "patchwork_cushion"
+const PATCHES := 25
+const MOST_SEWERS := 8  ## People whose names a blanket keeps. A patch by anybody after that has a mark of its own.
 
 static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/friends.json"))
 static var switched_on: Variant = null  ## A test sets this. Otherwise it is `shellbound/friends` in project.godot.
@@ -237,15 +241,52 @@ static func receive(sim: Sim, gift: Dictionary) -> void:
 			bag.seed_sources.get_or_add(gift.id, sim.state.crab.place)
 		"stored":
 			var item := {"id": gift.id, "from_place": sim.state.crab.place, "skin": null}
-			if gift.has("by"):
-				item.by = tidy_names(gift.by)
-				item.built_utc = moment(gift.get("built_utc"))
+			item.merge(story_of(gift))
 			bag.stored_items.append(item)
 	sim.dirty = true
 
 
 static func tidy_names(ids: Variant) -> Array:
 	return ids.filter(func(id: Variant) -> bool: return id is String and _find(names(), id) != "").slice(0, 4) if ids is Array else []
+
+
+## The names on something sewn. A patch says whose it is by a place in this list, so a name that isn't known here is
+## left empty and keeps its place.
+static func tidy_sewers(ids: Variant) -> Array:
+	return ids.slice(0, MOST_SEWERS).map(func(id: Variant) -> String: return known_name(id) if id is String else "") if ids is Array else []
+
+
+## The patches on something sewn, as two letters each: a colour from a to h, and which of its sewers from 0 to 8, where 8
+## is nobody in particular. Whatever makes no sense is left out, so that at worst it is a plain cloth.
+static func tidy_sewn(sewn: Variant) -> String:
+	var out := ""
+	var text: String = sewn.left(PATCHES * 2) if sewn is String else ""
+	for i in range(0, text.length() - 1, 2):
+		if text[i] in "abcdefgh" and text[i + 1] in "012345678":
+			out += text.substr(i, 2)
+	return out
+
+
+static func is_sewn(sewn: Variant) -> bool:
+	return tidy_sewn(sewn).length() == PATCHES * 2
+
+
+## Who made a thing, when, and what they sewed on it: what stays with it wherever it goes.
+static func story_of(thing: Dictionary) -> Dictionary:
+	if thing.get("id") is String and thing.id in [BLANKET, CUSHION]:
+		return {"by": tidy_sewers(thing.get("by")), "built_utc": moment(thing.get("built_utc")), "sewn": tidy_sewn(thing.get("sewn"))}
+	return {"by": tidy_names(thing.by), "built_utc": moment(thing.get("built_utc"))} if thing.has("by") else {}
+
+
+## What a sewer's patches are called, by their place in the list: "spotted".
+static func mark_name(place: int) -> String:
+	return _data.marks[place % _data.marks.size()]
+
+
+## The one of these that comes out of the satchel next, or {}.
+static func next_stored(sim: Sim, id: String) -> Dictionary:
+	var at: int = sim.state.bag.stored_items.rfind_custom(func(i: Dictionary) -> bool: return i.id == id)
+	return sim.state.bag.stored_items[at] if at >= 0 else {}
 
 
 static func thing_name(content: Content, gift: Dictionary) -> String:
@@ -267,7 +308,7 @@ static func leave_parcel(sim: Sim, gift: Dictionary, near: Vector2i, from: Strin
 	if tile == null:
 		return {}
 	var item := {"id": PARCEL, "from_place": sim.state.crab.place, "skin": null, "uid": sim._uid(), "tile": [tile.x, tile.y], "turn": 0,
-		"placed_utc": now, "placed_at": sim.state.crab.place, "memory": null, "gift": {"kind": gift.kind, "id": gift.id}, "from": known_name(from)}
+		"placed_utc": now, "placed_at": sim.state.crab.place, "memory": null, "gift": {"kind": gift.kind, "id": gift.id}.merged(story_of(gift)), "from": known_name(from)}
 	sim.state.home.items.append(item)
 	sim.dirty = true
 	return item
@@ -431,8 +472,7 @@ static func tidy_thing(t: Variant, content: Content) -> Dictionary:
 	out.merge(_tidy_story(t, "placed_utc", content))
 	if t.get("on") is bool:
 		out.on = t.on
-	if t.has("by"):
-		out.merge({"by": tidy_names(t.by), "built_utc": moment(t.get("built_utc"))})
+	out.merge(story_of(t))
 	if t.get("from") is String:
 		out.from = known_name(t.from)
 	var held := _group(t.get("holds"))
@@ -561,4 +601,4 @@ static func tidy_site(with: Dictionary) -> Dictionary:
 
 ## What a host's game gives a guest: something held out, a bowl from the pot, or a little one of what was built.
 static func is_given_by_hosts(gift: Dictionary) -> bool:
-	return gift.kind in ["gift", "dish"] or builds().any(func(b: Dictionary) -> bool: return b.copy == gift.id)
+	return gift.kind in ["gift", "dish"] or gift.id == CUSHION or builds().any(func(b: Dictionary) -> bool: return b.copy == gift.id)
