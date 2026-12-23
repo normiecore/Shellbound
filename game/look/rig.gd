@@ -50,55 +50,27 @@ func joint(called: String, hinge := Vector3.ZERO, from := "") -> int:
 ## the last takes a point at rest and gives 0 to 1. A Transform3D anywhere after the first moves a mesh that was drawn round
 ## its own middle into place. Can be called again, as when somebody changes clothes.
 func wear(parts: Array) -> void:
-	var p := PackedVector3Array()
-	var n := PackedVector3Array()
-	var c := PackedColorArray()
-	var sway := PackedVector2Array()
-	var marks := PackedVector2Array()
-	var bones := PackedInt32Array()
-	var weights := PackedFloat32Array()
-	var tris := PackedInt32Array()
+	var whole := Join.new()  # Keeps the simpler copies that are drawn from far off.
 	for part: Array in parts:
 		if part[0] == null or (part[0] as Mesh).get_surface_count() == 0:
 			continue
-		var a: Array = (part[0] as Mesh).surface_get_arrays(0)
-		var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-		var out_: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 		var words := part.slice(1).filter(func(w: Variant) -> bool: return not w is Transform3D)
+		var to := Transform3D.IDENTITY
 		for w: Variant in part.slice(1):
 			if w is Transform3D:
-				var to: Transform3D = w
-				var turned := to.basis.inverse().transposed()
-				for i in points.size():
-					points[i] = to * points[i]
-					out_[i] = (turned * out_[i]).normalized()
-		var base := p.size()
-		p.append_array(points)
-		n.append_array(out_)
-		c.append_array(a[Mesh.ARRAY_COLOR])
-		sway.append_array(a[Mesh.ARRAY_TEX_UV2])
-		for i: int in a[Mesh.ARRAY_INDEX]:
-			tris.append(base + i)
+				to = w * to
+		var base := whole.points.size()
 		var first: int = names[words[0]]
 		var second: int = names[words[1]] if words.size() > 1 else 0
-		for at in points:
-			marks.append(marks_from + Vector2(at.x + at.y * 0.55, at.z + at.y * 0.83) * marks_size)  # Where the glaze's marks go, fixed to the unbent shape.
+		whole.add(part[0], to, first)
+		for i in range(base, whole.points.size()):
+			var at := whole.points[i]
+			whole.marks[i] = marks_from + Vector2(at.x + at.y * 0.55, at.z + at.y * 0.83) * marks_size  # Where the glaze's marks go, fixed to the unbent shape.
 			var share: float = clampf(words[2].call(at), 0.0, 1.0) if words.size() > 2 else 0.0
-			bones.append_array([first, second, 0, 0])
-			weights.append_array([1.0 - share, share, 0.0, 0.0])
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = p
-	arrays[Mesh.ARRAY_NORMAL] = n
-	arrays[Mesh.ARRAY_COLOR] = c
-	arrays[Mesh.ARRAY_TEX_UV] = marks
-	arrays[Mesh.ARRAY_TEX_UV2] = sway
-	arrays[Mesh.ARRAY_BONES] = bones
-	arrays[Mesh.ARRAY_WEIGHTS] = weights
-	arrays[Mesh.ARRAY_INDEX] = tris
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	mesh = m
+			whole.bones[i * 4 + 1] = second
+			whole.weights[i * 4] = 1.0 - share
+			whole.weights[i * 4 + 1] = share
+	mesh = whole.mesh()
 	RenderingServer.skeleton_allocate_data(_bones, _parent.size())
 	if is_inside_tree():
 		RenderingServer.instance_attach_skeleton(get_instance(), _bones)
