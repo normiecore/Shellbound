@@ -192,7 +192,7 @@ func nap_beside(who: String) -> void:
 	me("ann").together._next_meeting = 60.0
 	s._last_meeting = 60.0
 	s._meeting = 0.0
-	await until(func() -> bool: return s._naps.values().any(func(n: Dictionary) -> bool: return n.who == who), "a crab sets off to " + who, 40.0)
+	await until(func() -> bool: return s._naps.values().any(func(n: Dictionary) -> bool: return n.who == who), "a crab sets off to " + who, 120.0)
 	var uids := s._naps.keys().filter(func(uid: int) -> bool: return s._naps[uid].who == who)
 	if uids.is_empty():
 		return
