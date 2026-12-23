@@ -93,7 +93,7 @@ func _process(dt: float) -> void:
 	set_meta("high", size.y)
 	queue_redraw()
 	for part: Control in get_children():
-		if part not in _rows:
+		if not part.has_meta("sign"):
 			part.modulate.a = _clear(part)
 
 
