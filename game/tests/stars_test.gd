@@ -3,6 +3,9 @@ extends "res://tests/pastime_kit.gd"
 ## shapes, film and blow.
 
 const KETTLE := [Vector2(120, 330), Vector2(200, 270), Vector2(285, 330), Vector2(290, 440), Vector2(200, 490), Vector2(115, 440)]
+## The same from the log in the test's garden, by their numbers.
+const BODY := [155, 171, 201, 211, 194, 175, 148, 120, 136, 125, 155, 144]
+const HANDLE := [194, 205, 186, 175]
 
 var it: Pastime
 
@@ -298,11 +301,8 @@ func shots() -> void:
 		it.start()
 		await wait(4.5)
 		main.hud.hush()
-		var way := through(stars_at(KETTLE))
-		way.append(way[0])
-		await stroke(way, 3.0)
-		var spout := through(stars_at([Vector2(285, 330), Vector2(350, 290), Vector2(360, 220)]))
-		await stroke(spout, 1.2)
+		await stroke(through(BODY), 4.0)
+		await stroke(through(HANDLE), 1.2)
 		await wait(0.3)
 		await picture("night")
 		await wait(5.0)
@@ -355,10 +355,10 @@ func shots() -> void:
 		for part in 2:
 			for i in 6:
 				var c: Dictionary = it._clouds[i]
-				c.size = 0.13
+				c.size = 0.115
 				c.to = StarModels.balls(StarModels.SHAPES[names[(part * 4 + i) % 8]])
 				c.at = c.to.duplicate()
-				var ray: Vector3 = main.view.project_ray_normal(Vector2(105 + 185 * (i % 2), 170 + 170 * (i / 2)))
+				var ray: Vector3 = main.view.project_ray_normal(Vector2(105 + 185 * (i % 2), 150 + 190 * (i / 2)))
 				c.round = atan2(ray.x, ray.z)
 				c.high = asin(ray.y)
 				c.home = c.high
@@ -374,9 +374,9 @@ func shots() -> void:
 		await wait(3.5)
 		film("film")
 		await wait(0.5)
-		await stroke(through([155, 171, 201, 211, 194, 175, 148, 120, 136, 125, 155, 144]), 5.4)
+		await stroke(through(BODY), 5.4)
 		await wait(0.5)
-		await stroke(through([194, 205, 186, 175]), 1.6)
+		await stroke(through(HANDLE), 1.6)
 		await wait(4.6)
 		cut()
 		it.leave()
