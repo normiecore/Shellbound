@@ -8,6 +8,7 @@ const QUIET := [45.0, 100.0]  ## Seconds between one game and the next.
 const LONGEST := 60.0
 const NEAR := 6.5  ## How far apart those who play together may start.
 const REACH := {"little": 0.31, "grown": 0.43, "grand": 0.63}  ## How far one comes forward from its middle, claws and feelers and all.
+const SIDE := {"little": 0.29, "grown": 0.39, "grand": 0.49}  ## And how far to the side or behind.
 const ORDER := {"little": 0, "grown": 1, "grand": 2}
 const CARRIES := ["biscuit", "pebble", "dapple", "mudpie", "moss", "berry", "thistle", "ember", "frost", "stargazer", "garden", "little_giant"]  ## Shells round enough to sit on.
 const HATS := ["hat", "pot", "cup"]
@@ -20,6 +21,7 @@ var _time := 0.0  ## Seconds into this game.
 var _part := 0
 var _part_for := 0.0
 var _count := 0
+var _along := Vector3.ZERO  ## Which way a row goes.
 var _trail: Array[Vector2i] = []
 
 
@@ -83,9 +85,14 @@ func begin(what: String) -> bool:
 
 
 func stop() -> void:
+	var here := {}
 	for p in players:
 		if is_instance_valid(p.node):
 			_let_be(p)
+			p.path.clear()
+			if here.has(p.tile):  # They ended up in the same place.
+				group.go(p, group.free_near(p.tile, p, 1), {"for": 3.0})
+			here[p.path[-1] if not p.path.is_empty() else p.tile] = true
 	players.clear()
 	game = ""
 	_quiet = randf_range(QUIET[0], QUIET[1])
@@ -352,7 +359,7 @@ func _follow(_dt: float) -> bool:
 		for i in range(1, players.size()):
 			var p := players[i]
 			var back := _trail.size() - 1 - i
-			if back >= 0 and p.hop.is_empty() and p.path.size() < 2 and p.tile != _trail[back] and group._open.call(_trail[back]) and _trail[back] != group._now.tile:
+			if back >= 0 and p.hop.is_empty() and p.path.size() < 2 and p.tile != _trail[back] and players.all(func(o: SmallCrabs.Pal) -> bool: return o.tile != _trail[back]) and group._open.call(_trail[back]) and _trail[back] != group._now.tile:
 				var way: Array[Vector2i] = group._find.call(p.tile, {_trail[back]: true}, group._now.ahead.merged(group._now.taken))
 				if not way.is_empty():
 					p.pose = ""
@@ -382,9 +389,18 @@ func _hats(_dt: float) -> bool:
 				return false
 			for i in players.size():
 				group.go(players[i], row[i], {"for": 30.0})
+			_along = Vector3(row[1].x - row[0].x, 0, row[1].y - row[0].y)
 			_go_on(1)
 		1:
-			if _all_there() or _part_for > 9.0:
+			if _part_for > 12.0:  # Whoever cannot get there is left out.
+				for p: SmallCrabs.Pal in players.filter(func(o: SmallCrabs.Pal) -> bool: return not _there(o)):
+					leave(p)
+			if _all_there():
+				if players.size() < 2:
+					return false
+				for i in players.size():
+					group.face_us(players[i])
+					players[i].nudge = _along * (i - (players.size() - 1) * 0.5) * 0.22  # Room for their elbows.
 				_go_on(2)
 				_part_for = 9.0
 		2:
@@ -405,7 +421,7 @@ func _hats(_dt: float) -> bool:
 
 ## Free tiles in a straight line, starting near this one.
 func _row(from: Vector2i, n: int) -> Array[Vector2i]:
-	for r in 4:
+	for r in 6:
 		for x in range(-r, r + 1):
 			for y in range(-r, r + 1):
 				if maxi(absi(x), absi(y)) != r:
@@ -435,9 +451,22 @@ func _heap(_dt: float) -> bool:
 	elif _part_for > 1.0 and _all_there() and _part == 1:
 		for p in players.slice(1):  # Up close, but not into each other's shells.
 			var gap: Vector3 = group._middle.call(a.tile) - group._middle.call(p.tile)
-			p.nudge = gap.normalized() * maxf(0.0, gap.length() - REACH[p.c.age] - 0.46 * a.size())
+			var close: float = maxf(0.0, gap.length() - REACH[p.c.age] - SIDE[a.c.age] - 0.02)
+			for by: float in [close, close * 0.5, 0.0, -0.15, -0.3]:
+				p.nudge = gap.normalized() * by
+				if _has_room(p):
+					break
 		_go_on(2)
 	return _time < 55.0
+
+
+## Whether nobody but the one it lies against would be touched where it means to lie.
+func _has_room(p: SmallCrabs.Pal) -> bool:
+	var at: Vector3 = group._middle.call(p.tile) + p.nudge
+	var a := players[0]
+	var forward := Vector3(sin(a.yaw), 0, cos(a.yaw)).dot((at - a.node.position).normalized()) > -0.3  # Where that one's claws are.
+	return at.distance_to(a.node.position) >= REACH[p.c.age] + (REACH if forward else SIDE)[a.c.age] and players.slice(1).all(func(o: SmallCrabs.Pal) -> bool:
+		return o == p or at.distance_to(group._middle.call(o.tile) + o.nudge) >= REACH[p.c.age] + SIDE[o.c.age])
 
 
 func _dance(_dt: float) -> bool:
