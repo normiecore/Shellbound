@@ -11,6 +11,7 @@ var wire: Array = []  ## {at, from, to, text}
 var now := 0.0
 var lag := 0.12
 var cut := {}  ## Phones nobody can hear, and who hear nobody.
+var deaf := {}  ## "from>to" for each way in which nothing arrives.
 var rng := RandomNumberGenerator.new()
 
 
@@ -19,10 +20,13 @@ func _initialize() -> void:
 	OS.add_logger(ears)
 	for test: String in ["pack", "visit", "gifts_once", "too_many", "drop", "host_goes", "comes_back", "early_words", "other_version", "big_home",
 			"told", "presents", "private", "tidy", "parcels", "together",
-			"nonsense", "floods", "one_host", "a_fifth", "strange_homes", "strange_news", "strange_gifts"]:
+			"nonsense", "floods", "one_host", "a_fifth", "strange_homes", "strange_news", "strange_gifts",
+			"missed", "missed_last", "out_of_order", "not_really_gone", "gone_for_good", "comes_and_goes", "pieces_mixed", "asked_again", "all_at_once"]:
 		phones.clear()
 		wire.clear()
 		cut.clear()
+		deaf.clear()
+		lag = 0.12
 		var before := failures.size()
 		call("test_" + test)
 		check(ears.mistakes.is_empty(), "the game stumbles: " + ", ".join(ears.mistakes))
@@ -81,7 +85,7 @@ func run(seconds: float) -> void:
 		var due := wire.filter(func(w: Dictionary) -> bool: return w.at <= now)
 		wire = wire.filter(func(w: Dictionary) -> bool: return w.at > now)
 		for w: Dictionary in due:
-			if phones.has(w.to) and not cut.has(w.to) and not cut.has(w.from):
+			if phones.has(w.to) and not cut.has(w.to) and not cut.has(w.from) and not deaf.has(w.from + ">" + w.to):
 				phones[w.to].party.hear(w.from, w.text)
 		for id: String in phones:
 			phones[id].party.step(0.05)
@@ -584,3 +588,176 @@ func test_strange_gifts() -> void:
 	Friends.leave_parcel(sim, {"kind": "gift", "id": "ginger"}, Vector2i(3, 3), Hostile.RUDE, 1766400000.0)
 	check(not Hostile.RUDE in SaveFile.encode(sim.state), "nobody's own words are saved")
 	check(not Friends.is_given_by_hosts({"kind": "stored", "id": "cottage"}) and Friends.is_given_by_hosts({"kind": "stored", "id": "small_feast_table"}), "a host gives only what the game gives")
+
+
+# --- Bad lines ----------------------------------------------------------------------------------------------------
+
+
+func everybody(guests: Array) -> void:
+	phone("ann", true)
+	for id: String in guests:
+		phone(id)
+	for a: String in phones:
+		for b: String in phones:
+			if a < b:
+				meet(a, b)
+	run(3.0)
+
+
+## Whether a guest's copy holds the same things as the home.
+func same_things(id: String) -> bool:
+	var uids := func(who: String) -> Array:
+		var out: Array = phones[who].party.home.home.items.map(func(i: Dictionary) -> int: return int(i.uid))
+		out.sort()
+		return out
+	return uids.call(id) == uids.call("ann")
+
+
+## Words that fell out of the middle are noticed as soon as the next ones come.
+func test_missed() -> void:
+	everybody(["bob", "cat"])
+	deaf["ann>bob"] = true
+	phones.ann.party.give("pot", Vector2i(3, 1))
+	phones.ann.party.walk(Vector2i(4, 4))
+	phones.ann.party.change_me({"name": "n_wren"})
+	run(5.0)
+	check(not same_things("bob"), "Bob misses it")
+	deaf.clear()
+	phones.ann.party.say(1)
+	run(3.0)
+	check(same_things("bob") and same_things("cat"), "and then has it all the same")
+	check(phones.bob.party.people.ann.me.get("name") == "n_wren" and phones.bob.party.people.ann.tile == Vector2i(4, 4), "and knows who Ann is, and where")
+	check(phones.bob.came.size() == 2 and phones.bob.went.is_empty() and phones.ann.went.is_empty(), "nobody seems to have gone")
+
+
+## The last thing said has nothing after it to show that it is missing.
+func test_missed_last() -> void:
+	everybody(["bob"])
+	deaf["ann>bob"] = true
+	phones.ann.party.give("pot", Vector2i(3, 1))
+	run(1.0)
+	deaf.clear()
+	run(Party.LATE + 5.0)
+	check(same_things("bob"), "Bob finds out")
+	var before: int = phones.ann.party._homes
+	run(60.0)
+	check(phones.ann.party._homes == before, "and is content after that")
+
+
+## Where somebody was a moment ago can arrive after where they are.
+func test_out_of_order() -> void:
+	everybody(["bob"])
+	phones.bob.party.walk(Vector2i(2, 2))
+	run(1.0)
+	var c: int = phones.ann.party.people.bob.sure
+	says("bob", "ann", {"k": "walk", "tile": [5, 5], "c": c + 1})
+	says("bob", "ann", {"k": "here", "tile": [2, 2], "c": c})
+	check(phones.ann.moves.bob == Vector2i(5, 5), "what is old changes nothing")
+	says("bob", "ann", {"k": "here", "tile": [6, 6], "c": c + 2})
+	check(phones.ann.moves.bob == Vector2i(5, 5), "and the walk itself is waited for")
+
+
+## Bob hears everybody but is not heard, until Ann thinks he has gone. He never noticed.
+func test_not_really_gone() -> void:
+	everybody(["bob", "cat"])
+	deaf["bob>ann"] = true
+	run(Party.GONE + 3.0)
+	check(phones.ann.went == [["bob", "dropped"]], "Ann thinks he has gone")
+	phones.ann.party.give("pot", Vector2i(3, 1))
+	run(2.0)
+	deaf.clear()
+	run(Party.STRAY + 5.0)
+	check(phones.ann.party.people.get("bob", {}).get("greeted", false), "and then finds him there")
+	check(phones.bob.over == "" and same_things("bob"), "in the same home, with all that is new")
+	check(phones.ann.came.count("bob") == 2 and phones.cat.came.count("bob") == 1, "Cat never missed him")
+
+
+## Words still on their way from somebody who has gone don't bring them back, nor do answers sent after them do harm.
+func test_gone_for_good() -> void:
+	everybody(["bob", "cat"])
+	lag = 3.0
+	for i in 5:
+		phones.bob.party.walk(Vector2i(i, 1))
+	phones.ann.party.lost("bob")  # Apple says so at once.
+	phones.erase("bob")
+	run(20.0)
+	check(not phones.ann.party.people.has("bob") and phones.ann.came.count("bob") == 1, "Bob stays gone")
+	check(same_things("cat") and phones.cat.over == "", "Cat stays")
+
+
+func test_comes_and_goes() -> void:
+	everybody(["bob", "cat"])
+	for i in 12:
+		lag = [0.05, 1.5, 4.0][i % 3]
+		phones.ann.party.lost("bob")
+		phones.cat.party.lost("bob")
+		phone("bob")
+		meet("ann", "bob")
+		meet("bob", "cat")
+		phones.ann.party.give("pot", Vector2i(i % 6, 1))
+		run(rng.randf_range(0.5, 5.0))
+	lag = 0.12
+	run(Party.GONE)
+	check(same_things("bob") and same_things("cat"), "after coming back twelve times Bob sees what Ann has")
+	check(phones.ann.party.people.size() == 2 and phones.cat.party.people.size() == 2 and phones.bob.party.people.size() == 2, "and three are there")
+	check(phones.ann.came.count("bob") - phones.ann.went.size() == 1, "each coming but the last has its going")
+
+
+## A home that is sent again while the first is still coming is never put together from halves of both.
+func test_pieces_mixed() -> void:
+	phone("bob")
+	var bob: Party = phones.bob.party
+	says("ann", "bob", hello(1, true))
+	var homes := []
+	for name: String in ["lantern", "pot", "bench"]:
+		var home := old_home()
+		home.home.items.clear()
+		for i in 900:
+			home.home.items.append({"id": name, "uid": 1000 + i, "tile": [rng.randi() % 50, rng.randi() % 50], "turn": 0, "placed_utc": 1766400000.0 + rng.randi() % 90000})
+		homes.append(Party.pack(home))
+	var piece := func(which: int, n: int) -> void:
+		says("ann", "bob", {"k": "home", "n": n, "of": ceili(homes[which].length() / float(Party.PIECE)), "id": which + 1, "data": homes[which].substr(n * Party.PIECE, Party.PIECE)})
+	check(homes[0].length() > Party.PIECE, "the home comes in pieces")
+	piece.call(0, 0)
+	for n in 9:
+		piece.call(1, n)
+	check(bob.home.home.items.all(func(i: Dictionary) -> bool: return i.id == "pot") and phones.bob.over == "", "the later home, whole")
+	for n in 9:
+		piece.call(0, n)
+	check(bob.home.home.items[0].id == "pot", "an older one changes nothing")
+	for n in range(8, -1, -1):
+		piece.call(2, n)
+	check(bob.home.home.items[0].id == "bench", "a newer one does, in whatever order")
+	says("ann", "bob", {"k": "home", "n": 0, "of": 1, "id": 9, "data": "9:RUDE"})
+	check(bob.home.home.items[0].id == "bench" and phones.bob.over == "", "one that can't be read is left alone")
+
+
+## Asking for everything over and over doesn't keep a phone sending its home.
+func test_asked_again() -> void:
+	with_eve()
+	var before: int = phones.ann.party._homes
+	for i in 30:
+		for j in 20:
+			says("eve", "ann", {"k": "again"})
+			says("eve", "ann", hello(3).merged({"new": true}))
+		run(1.0)
+	check(phones.ann.party._homes - before <= 7, "the home is sent %d times in half a minute" % (phones.ann.party._homes - before))
+
+
+## Four on a line of six seconds, who all set out at once while Ann puts things down.
+func test_all_at_once() -> void:
+	phone("ann", true)
+	for id: String in ["bob", "cat", "dan"]:
+		phone(id)
+	lag = 6.0
+	for a: String in phones:
+		for b: String in phones:
+			if a < b:
+				meet(a, b)
+	for i in 10:
+		phones.ann.party.give("pot", Vector2i(i % 6, 1))
+		run(2.0)
+	run(20.0)
+	for id: String in phones:
+		check(same_things(id) and phones[id].came.size() == 3 and phones[id].went.is_empty() and phones[id].over == "", id + " has everything and everybody")
+	check(phones.ann.party._homes == 3, "and the home was sent once to each: %d" % phones.ann.party._homes)

@@ -83,7 +83,7 @@ var _middle: Callable
 var _open: Callable
 var _find: Callable  ## (from, ends, avoid) to a path.
 var _shade := MultiMeshInstance3D.new()
-var _now := {}  ## What is going on around them this frame, see step().
+var _now := {"ahead": {}, "taken": {}}  ## What is going on around them this frame, see step(). A friend's phone can say where one goes before the first.
 var _tops := {}
 static var _props := {}
 

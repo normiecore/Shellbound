@@ -93,14 +93,24 @@ func close() -> void:
 ## Something at the friend's home is different now.
 func change(with: Dictionary) -> void:
 	var had: Array = sim.state.home.terraces.duplicate()
-	var what := Mirror.apply(sim.state, Friends.tidy_news(with, sim.content))
+	_show_change(had, "creatures" in Mirror.apply(sim.state, Friends.tidy_news(with, sim.content)))
+
+
+## The whole of it has come again, because something was lost on the way.
+func renew(state: Dictionary) -> void:
+	var had: Array = sim.state.home.terraces
+	sim.state = state
+	_show_change(had, true)
+
+
+func _show_change(had: Array, animals: bool) -> void:
 	if home == null:
 		return
 	for id: String in sim.state.home.terraces:
 		if id not in had and sim.content.terraces.has(id):
 			home.open_terrace(id)
 	home.refresh()
-	if "creatures" in what:
+	if animals:
 		home.show_animals()
 
 
@@ -114,6 +124,24 @@ func show_pals() -> void:
 			c.placed = true
 			p.tile = Vector2i(int(c.tile[0]), int(c.tile[1])) if c.has("tile") else pals.free_near(Vector2i(3, 4), p)
 			p.node.position = home.tile_middle(p.tile)
+
+
+## One that was held up on this phone, or whose walk went unheard, goes where the host's phone has it.
+func _gather_pals() -> void:
+	for p in pals.pals:
+		var on := int(p.c.get("on", -1))
+		if not p.path.is_empty() or not p.hop.is_empty() or int(p.perch.get("uid", -1)) == on and on >= 0 or not p.c.has("tile"):
+			continue
+		var to := Vector2i(int(p.c.tile[0]), int(p.c.tile[1]))
+		if not p.perch.is_empty():
+			pals.get_down(p)
+		elif home.things.has(on) and (to == p.tile or not game.open_at_home(to)):
+			p.tile = to
+			p.next = {"on": on}
+			pals._arrive(p)
+		elif to != p.tile and game.open_at_home(to) and not pals.go(p, to):
+			p.tile = to
+			pals.hop_to(p, home.tile_middle(to), 0.35)
 
 
 # --- Every frame --------------------------------------------------------------------------------------------------
@@ -135,6 +163,8 @@ func step(dt: float) -> void:
 		sim.state.last_seen_utc = now()
 		home.refresh()
 		game.dressing.refresh()
+		if pal.is_empty():
+			_gather_pals()
 	var crab: CrabModel = game.crab
 	var pose := crab_pose()
 	game._light_yaw = lerp_angle(game._light_yaw, pose[1], 1.0 - exp(-dt * 3.0))
