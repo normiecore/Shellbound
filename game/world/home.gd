@@ -416,6 +416,15 @@ func _find(tag: String, plant_id := "") -> Vector3:
 	return Vector3(0, TOP.terrace_1, 2)
 
 
+## How high the water is that _find() finds: a frog in a bird bath sits up there, too.
+func _pool() -> float:
+	for item: Dictionary in sim.state.home.items:
+		if "water" in sim.content.objects.get(item.id, {}).get("tags", []) and things.has(int(item.uid)):
+			var high: Variant = FurnitureModels.fact("WATER", item.id)
+			return 0.17 if high == null else high
+	return 0.17
+
+
 func call_to_drink(bowl: Vector2i, seconds: float) -> void:
 	_drink_at = bowl
 	_drink_for = seconds
@@ -567,7 +576,7 @@ func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_movi
 					c.get_node("claw_l").rotation.x = -1.2 * beat
 					c.get_node("claw_r").rotation.x = -1.2 * maxf(0.0, sin(time * 1.4 - i * 0.4 + 2.0))
 			"tree_frog":
-				node.position = _find("water") + Vector3(0, 0.17, 0)
+				node.position = _find("water") + Vector3(0, _pool(), 0)
 				var looking := watcher.distance_to(node.position) < 1.8
 				node.get_child(0).get_node("throat").scale = Vector3.ONE * (0.6 if looking or not night else 1.0 + 0.9 * maxf(0.0, sin(time * 3.0)))
 			"hawk_moths":

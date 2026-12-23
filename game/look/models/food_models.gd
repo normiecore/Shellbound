@@ -6,7 +6,7 @@ const FINDS := ["s_old_shell", "s_marks", "s_sock", "s_doorway", "k_spoon", "k_k
 
 ## Dishes with a `form` share one drawing in these two colours, repainted for each, so they add little to the download.
 const FORMS := ["soup", "roast", "cakes", "toasted", "sweets", "pudding", "baked", "salad", "tea", "drink", "parcels", "skewers", "squares", "chips", "loaf",
-	"crumble", "cake"]
+	"crumble", "cake", "honey"]
 const FOOD := Color(1.0, 0.0, 0.0)
 const BITS := Color(0.0, 0.0, 1.0)
 const CREAM_STRAW := Color("f2e6cc")
@@ -83,7 +83,7 @@ static func _form(m: MeshKit, id: String) -> void:
 	var leaf := Color("5f9a50")
 	if id in ["tea", "drink"]:
 		_cup(m, 0.17 if id == "tea" else 0.23, FOOD, Color("6fa0a8") if id == "tea" else Color("d98a5a"))
-	elif id in ["parcels", "skewers", "squares", "chips", "loaf", "cake"]:
+	elif id in ["parcels", "skewers", "squares", "chips", "loaf", "cake", "honey"]:
 		_plate(m)
 	else:
 		_clay(m, leaf if id == "salad" else BITS if id == "sweets" else FOOD)
@@ -187,6 +187,16 @@ static func _form(m: MeshKit, id: String) -> void:
 				var a := i * 2.4
 				var far := 0.030 * sqrt(float(i))
 				m.ball(Vector3(cos(a) * far, 0.146 - 0.0009 * i, sin(a) * far), Vector3(0.021, 0.014, 0.019), BITS, 6, 4, 0.12)
+		"honey":  # Two slices, with honey running off them, and the jar it came from.
+			for p: Array in [[Vector3(-0.055, 0.078, 0.045), 0.25], [Vector3(-0.035, 0.108, 0.005), -0.35]]:
+				m.xf = Transform3D(Basis(Vector3.UP, p[1]), p[0])
+				m.ball(Vector3.ZERO, Vector3(0.088, 0.020, 0.066), Color("c98f52"), 14, 5)
+				m.ball(Vector3(0, 0.009, 0), Vector3(0.078, 0.016, 0.057), Color("f3dfb4"), 12, 5)
+				m.ball(Vector3(0.008, 0.019, 0.004), Vector3(0.060, 0.013, 0.044), FOOD, 11, 5)
+				m.ball(Vector3(0.040, 0.004, 0.052), Vector3(0.016, 0.026, 0.012), FOOD, 7, 5)
+			m.xf = Transform3D.IDENTITY
+			m.tube([Vector3(0.088, 0.045, -0.055), Vector3(0.088, 0.060, -0.055), Vector3(0.088, 0.150, -0.055), Vector3(0.088, 0.170, -0.055)], [0.046, 0.058, 0.058, 0.046], FOOD, 12, 6)
+			m.ball(Vector3(0.088, 0.178, -0.055), Vector3(0.060, 0.022, 0.060), BITS, 12, 5)
 		"cake":
 			for tier: Array in [[0.125, 0.045, 0.110], [0.080, 0.118, 0.172]]:
 				m.surf(20, 4, func(u: float, v: float) -> Vector3:

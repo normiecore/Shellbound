@@ -1,5 +1,5 @@
 {
- "note": "What can go in the pot, and what comes out. from is the set of things that went in, whatever the amounts. Every one thing and every two things make a dish of their own, and some threes do. Any other three make pot_luck. form is how it is drawn, in look/models/food_models.gd. say is read out the first time. Plants tagged food in content.json can be cooked too.",
+ "note": "What can go in the pot, and what comes out. from is the set of things that went in, whatever the amounts. Every one thing and every two things make a dish of their own, and some threes do. Any other three make pot_luck. honey comes from a beehive, never from the pot, so nothing goes into it. form is how it is drawn, in look/models/food_models.gd. say is read out the first time. Plants tagged food in content.json can be cooked too.",
  "edible": ["sea_spinach", "taro", "lilly_pilly", "coconut", "finger_lime", "coast_rosemary", "ginger", "pandanus"],
  "dishes": [
   {"id": "green_soup", "name": "Green soup", "from": ["sea_spinach"], "color": "7fae55", "bits": "cfe08a", "say": "It tastes of low tide, in a good way."},
@@ -57,6 +57,7 @@
   {"id": "sore_throat_tea", "name": "Sore throat tea", "from": ["coast_rosemary", "finger_lime", "ginger"], "form": "tea", "color": "d9a83e", "bits": "a9c25a", "say": "You feel better, and you felt fine."},
   {"id": "breakfast_bowl", "name": "Breakfast bowl", "from": ["banana", "coconut", "lilly_pilly"], "form": "salad", "color": "f3ead0", "bits": "c23f63", "say": "It works at any hour. That is the secret."},
   {"id": "ferry_supper", "name": "Ferry supper", "from": ["coconut", "sea_spinach", "taro"], "form": "parcels", "color": "6f9a50", "bits": "d9b48a", "say": "It keeps warm in a coat pocket."},
+  {"id": "honey", "name": "Honey and bread", "from": [], "form": "honey", "color": "f0a228", "bits": "f6ead0", "say": "You find some on your elbow later."},
   {"id": "pot_luck", "name": "Pot luck", "from": [], "color": "c9a060", "bits": "e8d7a8", "say": "It never comes out the same twice."}
  ]
 }
