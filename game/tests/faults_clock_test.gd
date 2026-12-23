@@ -26,3 +26,20 @@ func case_a_first_guest_stays_when_the_clock_is_put_right() -> void:
 	check(main.home.animals.keys() == here, "it is still there")
 	await clock_moves(-3.0 * DAY)
 	check(main.clock.now() - sim.state.visit.started_utc >= since, "the visit is as long as it was")
+
+
+## The same small correction laid what the tide had brought somewhere else on the beach, before the player's eyes.
+func case_a_find_stays_put_when_the_clock_is_put_right() -> void:
+	var state := Homes.full(sim.content)
+	state.crab.place = "long_sand"
+	state.crab.next_place = "river_mouth"
+	state.last_seen_utc = GameClock.time() - 60.0
+	state.tides.merge({"now": "sandcastle", "drawn_utc": GameClock.time() - 3600.0, "done": false}, true)
+	await open_home(state)
+	await go_ashore()
+	var at: Vector2i = main.tides._find_tile
+	check(at.x >= 0, "there is a sandcastle")
+	for i in 3:
+		await clock_moves(-0.3)
+		check(main.tides._find_tile == at, "it stays at %s" % at)
+	await go_home()
