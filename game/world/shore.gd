@@ -324,9 +324,9 @@ func floor_at(x: float, z: float) -> float:
 	return Island.ground(w.x, w.z)
 
 
-## How high the camera must look over at a point: the ground, or a wall that stands on it.
+## How high the camera must look over at a point: the ground, or what stands on it.
 func sight_floor(x: float, z: float) -> float:
-	return floor_at(x, z)
+	return maxf(floor_at(x, z), Headland.high(self, x, z))
 
 
 func is_blocked(at_: Vector3) -> bool:
