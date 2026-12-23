@@ -75,7 +75,7 @@ func step(dt: float) -> void:
 ## Whether it is at rest and nothing is asked of its body just now.
 func is_free() -> bool:
 	return game.mode in [game.Mode.HOME, game.Mode.PROW, game.Mode.LOOKING, game.Mode.SHORE] and not game.travel.busy \
-			and game.ashore.near in [0.0, 1.0] and game.crab.offer <= 0.0 and game.crab.tap_claw <= 0.0 and game.crab.tuck_for <= 0.0
+			and (game.ashore.near <= 0.0 or game.shore != null) and game.crab.offer <= 0.0 and game.crab.tap_claw <= 0.0 and game.crab.tuck_for <= 0.0
 
 
 func _have_habits(dt: float) -> void:
@@ -118,7 +118,9 @@ func _choose() -> String:
 func _begin(which: String) -> void:
 	habit = which
 	_t = 0.0
-	_side = randi() % 2
+	# Mostly with the side that can be seen.
+	var seen := int((game.crab.transform_here().affine_inverse() * (game.view.global_position / CrabModel.SIZE)).x > 0.0)
+	_side = seen if randf() < 0.75 else 1 - seen
 	if which == "watch":
 		_watched = _somebody()
 		if _watched == null:

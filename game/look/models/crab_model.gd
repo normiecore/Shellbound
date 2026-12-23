@@ -716,7 +716,7 @@ func _pose_arm(i: int, to_local: Transform3D, body: Transform3D, side: Vector3) 
 	if i == wipe_side and wipe > 0.0:  # The back of the finger goes over the closed eye.
 		var rub := sin(_time * 5.0)
 		var eye_ := body * _head * _eye_at[i]
-		var touch := eye_ + body.basis * Vector3(-s * 0.25, 0.28 * rub, 1.12)
+		var touch := eye_ + body.basis * Vector3(-s * 0.25, 0.28 * rub, 1.21 + 0.11 * i)  # The larger claw is thicker.
 		wrist = wrist.lerp(touch + body.basis * Vector3(s * 2.35, -2.05 + 0.1 * rub, 1.05) * CLAWS[i], wipe)
 		tip = tip.lerp(touch, wipe)
 	if i == stretch_side and stretch > 0.0:
