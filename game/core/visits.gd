@@ -203,7 +203,7 @@ static func called(sim: Sim, pal: Dictionary) -> String:
 	for other: Dictionary in pals(sim):
 		if other == pal:
 			break
-		if other.name == pal.name:
+		if other.name == pal.name and name_of(pal) != Friends.name_of(""):
 			return Friends.say("the_other", {"name": name_of(pal)})
 	return name_of(pal)
 
@@ -276,7 +276,7 @@ static func read_copy(text: String, sim: Sim, who: String) -> Dictionary:
 
 ## A home from somewhere else, with anything left out that can't be drawn or walked round.
 static func tidy_home(state: Dictionary, sim: Sim) -> Dictionary:
-	if not state.get("home") is Dictionary or not state.get("crab") is Dictionary or not Island.ORDER.has(state.crab.get("place")):
+	if not state.get("home") is Dictionary or not state.get("crab") is Dictionary or not state.crab.get("place") is String:
 		return {}
 	for part: String in ["items", "plants", "terraces"]:
 		if not state.home.get(part) is Array:
@@ -284,13 +284,15 @@ static func tidy_home(state: Dictionary, sim: Sim) -> Dictionary:
 	var stands := func(t: Variant) -> bool:
 		return t is Dictionary and t.get("id") is String and (t.get("uid") is int or t.get("uid") is float) and t.get("tile") is Array and t.tile.size() == 2 \
 				and t.tile.all(func(n: Variant) -> bool: return (n is int or n is float) and absf(n) < 40.0)
-	state.home.items = state.home.items.filter(func(t: Variant) -> bool: return stands.call(t) and sim.content.objects.has(t.id) and t.has("turn"))
-	state.home.plants = state.home.plants.filter(func(t: Variant) -> bool:
-		return stands.call(t) and sim.content.plants.has(t.id) and t.has_all(["stage", "cared_this_stage", "stage_ready_utc", "gift_ready_utc"]))
+	var seen := {}
+	state.home.items = Friends._tidy_things(state.home.items.filter(func(t: Variant) -> bool: return stands.call(t) and sim.content.objects.has(t.id) and t.has("turn")), sim.content, false, Friends.MOST_THINGS, seen)
+	state.home.plants = Friends._tidy_things(state.home.plants.filter(func(t: Variant) -> bool:
+		return stands.call(t) and sim.content.plants.has(t.id) and t.has_all(["stage", "cared_this_stage", "stage_ready_utc", "gift_ready_utc"])), sim.content, true, Friends.MOST_THINGS, seen)
 	state.home.terraces = state.home.terraces.filter(func(id: Variant) -> bool: return id is String and Content.TERRACE_RECTS.has(id))
-	for item: Dictionary in state.home.items:
-		if item.has("by"):
-			item.by = Friends.tidy_names(item.by)
+	state.creatures = Friends._tidy_creatures(state.get("creatures"), sim.content)
+	state.crab.merge(Friends._tidy_giant(state.crab), true)
+	if state.get("wardrobe") is Dictionary:
+		state.wardrobe.items = Friends._tidy_line(state.wardrobe.get("items"))
 	if "terrace_1" not in state.home.terraces:
 		return {}
 	var fresh := Sim.new(sim.content, 1)
@@ -399,6 +401,8 @@ static func read_note(sim: Sim, slot: int, text: String, now: float) -> Dictiona
 	for act: Dictionary in acts.slice(0, MOST_WATERED + 2):
 		match act.get("do"):
 			"gift":
+				if Friends.is_too_new(sim.content, act.get("gift")):  # It stays unread until this game knows it.
+					break
 				# Without room it stays unread, and comes in when there is some.
 				if out.gifts == 0 and Friends.can_be_given(sim.content, act.get("gift")):
 					if Friends.leave_parcel(sim, act.gift, _tile(act), name, now).is_empty():

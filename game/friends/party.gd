@@ -272,7 +272,7 @@ func hear(from: String, text: String) -> void:
 		"say":
 			person_said.emit(from, int(m.get("line", 0)))
 		"gift":
-			if hosting:
+			if hosting and place.is_valid():
 				var n := int(m.get("n", 0))
 				var known := _receipt(from, n)
 				if _taken.has(known):

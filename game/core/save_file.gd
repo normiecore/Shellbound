@@ -4,6 +4,7 @@ extends RefCounted
 ## Writes go to a new file which is read back before it replaces the old one. The last good save is kept.
 
 var path: String
+var _wrote := 0  ## The last save written here, as a hash. The same one on disk is good, without taking it all apart to see.
 
 
 func _init(at := "user://home.json") -> void:
@@ -33,8 +34,11 @@ func write(state: Dictionary) -> bool:
 	file.close()
 	if FileAccess.get_file_as_string(fresh) != text:
 		return false
-	if FileAccess.file_exists(path) and not decode(FileAccess.get_file_as_string(path)).is_empty():
-		DirAccess.rename_absolute(path, path + ".last")
+	if FileAccess.file_exists(path):
+		var before := FileAccess.get_file_as_string(path)
+		if hash(before) == _wrote or not decode(before).is_empty():
+			DirAccess.rename_absolute(path, path + ".last")
+	_wrote = hash(text)
 	return DirAccess.rename_absolute(fresh, path) == OK
 
 

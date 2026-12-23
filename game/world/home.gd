@@ -26,6 +26,7 @@ var falling := {}  ## Things on their way down after being let go.
 var rising := {}  ## Things still being put together. Held, but standing on the ground.
 var _tweens := {}
 var _batch: Batch
+static var _lawns := {}  ## Terrace to mesh. A friend's garden has the same lawns as one's own.
 var _contact := Contact.new()
 
 
@@ -80,12 +81,18 @@ func tile_under(origin: Vector3, direction: Vector3) -> Variant:
 # --- Ground ---------------------------------------------------------------------------------------------------
 
 
-func _bounds(id: String) -> Rect2:
+static func _bounds(id: String) -> Rect2:
 	var r: Rect2i = Content.TERRACE_RECTS[id]
 	return Rect2(r.position.x - 3.3, r.position.y - 6.0 + FRONT, r.size.x, r.size.y)
 
 
 func _show_terrace(id: String) -> void:
+	if not _lawns.has(id):
+		_lawns[id] = _draw_terrace(id)
+	_grounds[id] = _look.put_mesh(_lawns[id], self)
+
+
+static func _draw_terrace(id: String) -> ArrayMesh:
 	var b := _bounds(id)
 	var c := b.get_center()
 	var half := b.size * 0.5 + Vector2.ONE * MARGIN
@@ -131,7 +138,7 @@ func _show_terrace(id: String) -> void:
 				m.tuft(p, 4, 0.17, deep, m.vary(Color("bfd484")), 0.03)
 				if m.rng.randf() < 0.25:
 					m.daisy(p + Vector3(0.05, 0.12, 0), 0.05, Color("fbf6e6"), Color("f6d36b"), 6)
-	_grounds[id] = _look.put(m, self)
+	return m.mesh()
 
 
 ## Old shell crust over a terrace that has not opened yet.
@@ -199,6 +206,7 @@ func _build_ladder() -> void:
 func refresh() -> void:
 	var now: float = sim.state.last_seen_utc
 	var alive := {}
+	var moved := false
 	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
 		var uid := int(thing.uid)
 		alive[uid] = true
@@ -210,6 +218,7 @@ func refresh() -> void:
 		if _shown.get(uid) != state:
 			var fresh := things.has(uid)
 			_make_thing(thing, plant, state)
+			moved = true
 			if fresh:
 				pop(uid)
 		if _batch.held.has(uid) or falling.has(uid):
@@ -221,7 +230,9 @@ func refresh() -> void:
 		node.rotation.y = rest.basis.get_euler().y
 		if not node.transform.is_equal_approx(before):
 			_batch.disturb(uid)
-	_ground_things()
+			moved = true
+	if moved or things.size() != alive.size() or not falling.is_empty() or not _batch.held.is_empty():
+		_ground_things()
 	for uid: int in things.keys():
 		if not alive.has(uid):
 			_batch.disturb(uid)

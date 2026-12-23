@@ -49,7 +49,7 @@ func open(state: Dictionary) -> void:
 	home = Home.new()
 	game.crab.back.add_child(home)
 	home.build(game.look, sim)
-	home.show_animals()
+	_show_animals_soon()
 	game.person.reparent(home, false)
 	game.walker.enter(game.free_tile_near(Vector2i(5, 5)), home.tile_middle, game.open_at_home)
 	pals = SmallCrabs.new()
@@ -66,6 +66,14 @@ func open(state: Dictionary) -> void:
 		home.refresh()
 		last_tile = game.walker.tile
 		_dress_beach()
+
+
+## In a frame of their own. Making them takes as long as all the rest, and nobody can see yet.
+func _show_animals_soon() -> void:
+	var there := home
+	await get_tree().process_frame
+	if is_instance_valid(there) and there == home:
+		home.show_animals()
 
 
 ## Takes it down again and puts the player back at home.
@@ -93,7 +101,7 @@ func close() -> void:
 ## Something at the friend's home is different now.
 func change(with: Dictionary) -> void:
 	var had: Array = sim.state.home.terraces.duplicate()
-	var what := Mirror.apply(sim.state, with)
+	var what := Mirror.apply(sim.state, Friends.tidy_news(with, sim.content))
 	if home == null:
 		return
 	for id: String in sim.state.home.terraces:
