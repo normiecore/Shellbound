@@ -34,6 +34,7 @@ var _open := 0.0
 var _next := {}
 var _left := 0.0  ## Seconds this view has left.
 var _check := 0.0
+var _hold := 0.0  ## Seconds to let them get comfortable first.
 var _goal_gone := 0.0
 var _spoilt := 0.0  ## How long something has been in the way of it.
 var _view := {}
@@ -84,6 +85,7 @@ func still_for() -> float:
 
 func step(dt: float) -> void:
 	_down += dt
+	_hold = maxf(0.0, _hold - dt)
 	var pastime: bool = game.pastimes.is_on()
 	if _on:
 		_for += dt
@@ -96,7 +98,7 @@ func step(dt: float) -> void:
 		if _place() == "stand":
 			if waited > (STAND_NEW if game.sim.is_first_visit() else STAND):
 				_sit_down()
-		elif waited > SETTLE:
+		elif waited > SETTLE and _hold <= 0.0:
 			_settle()
 	words_gone = move_toward(words_gone, float(_on), dt / (1.5 if _on else 0.4))
 	game.hud.set_rest(words_gone)
@@ -157,10 +159,10 @@ func _sit_down() -> void:
 				best = item
 		if not best.is_empty():
 			game.uses.sit(best)
-			game.travel.untouched = SETTLE * 0.4
+			_hold = SETTLE * 0.6
 			return
 	game.uses.sit_here(-0.3 if game.shore == null else 0.0)
-	game.travel.untouched = SETTLE * 0.4
+	_hold = SETTLE * 0.6
 
 
 func _settle() -> void:

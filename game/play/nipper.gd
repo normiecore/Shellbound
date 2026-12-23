@@ -259,12 +259,15 @@ func _praise(done: String) -> void:
 # --- Speaking ---------------------------------------------------------------------------------------------------------
 
 
-func say(text: String, seconds := 0.0) -> void:
+## `aloud` is for the few things that may be said while somebody rests.
+func say(text: String, seconds := 0.0, aloud := false) -> void:
 	if text == "":
 		return
 	var line := _fill(text, idea)
 	var held := seconds if seconds > 0.0 else 2.8 + line.length() * 0.05
-	game.hud.say(line, held, "Nipper")
+	game.hud.say(line, held, "Nipper", aloud)
+	if game.hud.hushed and not aloud:
+		return
 	_talking = minf(held, 0.5 + line.length() * 0.035)
 	_wave = 1.4
 	game.sound.play("chirp")
