@@ -81,6 +81,7 @@ func build(look: Look) -> void:
 
 func _segment(length: float, r0: float, r1: float, r2: float, c0: Color, c1: Color, spines: bool) -> MeshKit:
 	var m := MeshKit.new(5)
+	m.stuff = "crab_shell"
 	m.tube([Vector3(0, 0, -0.18), Vector3(0, 0.08, length * 0.45), Vector3(0, 0, length + 0.1)], [r0, r1, r2],
 			func(_u: float, v: float, _p: Vector3) -> Color:
 				var band := smoothstep(0.75, 0.95, 0.5 + 0.5 * sin(v * 17.0))
@@ -97,6 +98,10 @@ func _segment(length: float, r0: float, r1: float, r2: float, c0: Color, c1: Col
 
 
 func _build_shell() -> void:
+	var made := Sculpt.mesh("crab_shell")
+	if made:
+		_look.put_mesh(made, _body)
+		return
 	var axis := Vector3(0.74, 0.34, -0.58).normalized()
 	var e1 := axis.cross(Vector3.UP).normalized()
 	var e2 := e1.cross(axis)
@@ -104,6 +109,7 @@ func _build_shell() -> void:
 	var growth := log(1.72) / TAU
 	var apex := Vector3(-0.9, 3.5, -0.15) + axis * 9.2
 	var m := MeshKit.new(2)
+	m.stuff = "crab_shell"
 	m.surf(20, 170, func(u: float, v: float) -> Vector3:
 		var th := -turns * TAU * (1.0 - v)
 		var k := exp(growth * th)
@@ -139,6 +145,7 @@ func _build_shell() -> void:
 		func(_u: float, v: float, p: Vector3) -> Color:
 			var c := Color("f3dfc0").lerp(Color("e6b58c"), 0.5 + 0.5 * sin(v * 15.0))
 			return c.lerp(Color("b4513f"), smoothstep(0.55, 0.25, absf(p.y - 3.9)) * 0.75).lerp(Color("5f7f6c"), smoothstep(1.8, 0.4, p.y) * 0.75), true)
+	m.stuff = "smooth"
 	m.ball(Vector3(0, 3.0, 2.3), Vector3(3.2, 2.1, 0.9), Color("5b3440"), 16, 8)
 	for i in 34:
 		var a := m.rng.randf() * TAU
@@ -150,6 +157,7 @@ func _build_shell() -> void:
 func _build_head() -> void:
 	_body.add_child(_head)
 	var m := MeshKit.new(3)
+	m.stuff = "crab_shell"
 	m.ball(Vector3.ZERO, Vector3(2.2, 1.25, 1.9), func(_u: float, _v: float, p: Vector3) -> Color:
 		var c := RED.lerp(DARK, smoothstep(-0.1, -0.9, p.y)).lerp(Color("ec8a5f"), smoothstep(0.3, 1.2, p.y))
 		return c.lerp(PALE, 0.5 * smoothstep(0.86, 0.97, sin(p.x * 7.0) * sin(p.z * 6.0 + 1.0))), 22, 14)
@@ -165,6 +173,7 @@ func _build_head() -> void:
 	for s: float in [-1.0, 1.0]:
 		# One metre of stalk, stretched to whatever height the eye is at.
 		var stalk := MeshKit.new(4)
+		stalk.stuff = "crab_shell"
 		stalk.tube([Vector3(0, 0, 0), Vector3(0, 0.5, 0), Vector3(0, 1, 0)], [0.27, 0.19, 0.22],
 				func(_u: float, v: float, _p: Vector3) -> Color: return RED.lerp(PALE, v * 0.7), 9, 8)
 		var stalk_node := _look.put(stalk, _head, Vector3(s * 0.7, 0.6, 1.05))
@@ -173,6 +182,7 @@ func _build_head() -> void:
 		_head.add_child(eye)
 		_eyes.append(eye)
 		var white := MeshKit.new(4)
+		white.stuff = "smooth"
 		white.ball(Vector3.ZERO, 0.60, PALE, 16, 10)
 		white.surf(18, 8, func(u: float, v: float) -> Vector3:  # A hood round the back, so it reads as an eye from behind too.
 			var a := v * 1.75
@@ -181,11 +191,13 @@ func _build_head() -> void:
 				return Color("d8693f").lerp(Color("a8443a"), smoothstep(0.80, 0.97, v)).lerp(PALE, 0.55 * smoothstep(0.80, 0.95, sin(p.x * 13.0) * sin(p.y * 12.0 + 1.0))), true)
 		_look.put(white, eye)
 		var pupil := MeshKit.new(4)
+		pupil.stuff = "eye"
 		pupil.ball(Vector3.ZERO, Vector3(0.50, 0.54, 0.40), Color("1d1b26"), 16, 10)
 		pupil.ball(Vector3(-0.17, 0.2, 0.315), Vector3(0.14, 0.16, 0.07), Color(1.35, 1.35, 1.3), 8, 6)
 		pupil.ball(Vector3(0.17, -0.14, 0.335), Vector3(0.07, 0.07, 0.045), Color("9fb7c9"), 6, 5)
 		_pupils.append(_look.put(pupil, eye))
 		var lid := MeshKit.new(4)
+		lid.stuff = "crab_shell"
 		lid.surf(16, 7, func(u: float, v: float) -> Vector3:
 			var a := v * PI * 0.5
 			return Vector3(sin(a) * cos(u * TAU) * 0.68, cos(a) * 0.68, sin(a) * sin(u * TAU) * 0.72), Color("e38a5e"), true)
@@ -201,6 +213,7 @@ func _build_claw(s: float, size: float) -> void:
 	_claws.append(claw)
 	var tip_color := func(_u: float, v: float, _p: Vector3) -> Color: return RED.lerp(Color("fbe8d0"), smoothstep(0.2, 0.7, v))
 	var palm := MeshKit.new(6)
+	palm.stuff = "crab_shell"
 	palm.ball(Vector3(0, 0, 1.0), Vector3(0.78, 0.66, 1.25), func(_u: float, _v: float, p: Vector3) -> Color:
 		return RED.lerp(Color("f0a274"), smoothstep(0.0, 0.7, p.y)).lerp(PALE, smoothstep(1.4, 2.4, p.z)), 14, 10, 0.03)
 	palm.tube([Vector3(-s * 0.35, -0.12, 1.7), Vector3(-s * 0.55, -0.1, 2.6), Vector3(-s * 0.1, 0, 3.4)], [0.42, 0.33, 0.05], tip_color, 9, 8)
@@ -212,6 +225,7 @@ func _build_claw(s: float, size: float) -> void:
 	claw.add_child(finger)
 	_fingers.append(finger)
 	var f := MeshKit.new(6)
+	f.stuff = "crab_shell"
 	f.tube([Vector3.ZERO, Vector3(s * 0.22, 0.05, 0.9), Vector3(-s * 0.3, 0, 1.75)], [0.36, 0.3, 0.05], tip_color, 9, 8)
 	_look.put(f, finger)
 

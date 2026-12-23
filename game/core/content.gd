@@ -10,6 +10,18 @@ const TERRACE_RECTS := {
 	"terrace_3": Rect2i(-2, -10, 6, 6),
 }
 
+## Things for the home are kept a set to a file, data/home/SET.json, so that many can be worked on side by side. Each
+## entry is written like one in content.json. What it may also say:
+##   about    one line about it, for the satchel and for a touch that does nothing else
+##   short    a shorter name for the cloth
+##   day      the first day played on which it can be learnt (core/patterns.gd), with "after" for what comes before it
+##   idea     what Nipper says when it has been learnt
+##   try      {goal, say, stuck}: Nipper's idea once it stands in the garden, until it has been used
+##   under    which of its cells can be walked under, counted along x first
+##   big      takes more than a visit to gather for
+##   pocket   the pocket it is kept in, if that is not the one named after its file
+const HOME_SETS := ["rest", "light", "kitchen", "craft", "garden", "ground", "play", "show", "indoors", "island"]
+
 var rules: Dictionary
 var places := {}
 var plants := {}
@@ -20,6 +32,8 @@ var secrets := {}
 var people := {}
 var choices := {}
 var terraces := {}
+var sets := []  ## The pockets things to make are kept in: {id, name, picture, things}.
+var said := {}  ## Lines that belong to a set of things: {set: {key: line}}.
 
 
 func _init(path := "res://data/content.json", phase := "first") -> void:
@@ -33,6 +47,47 @@ func _init(path := "res://data/content.json", phase := "first") -> void:
 	for entry: Dictionary in rules.terraces:
 		if phase == "release" or entry.phase == "first":
 			terraces[entry.id] = entry
+	if path == "res://data/content.json":
+		_read_sets()
+
+
+func _read_sets() -> void:
+	sets = JSON.parse_string(FileAccess.get_file_as_string("res://data/home/sets.json")).sets
+	for file: String in HOME_SETS:
+		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/home/%s.json" % file))
+		said[file] = data.say
+		for thing: Dictionary in data.things:
+			thing.phase = "first"
+			thing.set = file
+			objects[thing.id] = thing
+			for pocket: Dictionary in sets:
+				if pocket.id == thing.get("pocket", file):
+					pocket.things.append(thing.id)
+
+
+## The words that came with the sets, put where the rest of the game looks for them.
+func give_words(words: Dictionary) -> void:
+	for id: String in objects:
+		var thing: Dictionary = objects[id]
+		if thing.has("about"):
+			words.objects[id] = thing.about
+		if thing.has("try"):
+			words.guide["use_" + id] = thing.try
+
+
+var _dated: Variant = null
+
+
+## Everything that is learnt on a day of its own, the earliest first.
+func by_day() -> Array:
+	if _dated == null:
+		var place := {}
+		for id: String in objects:
+			if objects[id].has("day") and objects[id].get("from") != "reward":
+				place[id] = int(objects[id].day) * 1000 + place.size()
+		_dated = place.keys()
+		_dated.sort_custom(func(a: String, b: String) -> bool: return place[a] < place[b])
+	return _dated
 
 
 func neighbours(place: String) -> Array:
@@ -59,6 +114,11 @@ func size_of(id: String, turn: int) -> Vector2i:
 
 func is_ground(id: String) -> bool:
 	return "ground" in objects.get(id, {}).get("tags", [])
+
+
+## Holds a plant in each of its cells.
+func is_planter(id: String) -> bool:
+	return "planter" in objects.get(id, {}).get("tags", [])
 
 
 func name_of(id: String) -> String:

@@ -3,6 +3,9 @@ extends RefCounted
 ## Every plant at each stage: 0 seedling, 1 young, 2 grown. Gifts (flowers, berries, roots) are a separate mesh so
 ## they can disappear when picked. Meshes are made once and shared.
 
+const WET := Color("54382a")
+const DRY := Color("b48e68")
+
 static var _made := {}
 static var _parts := {}
 
@@ -41,6 +44,9 @@ static func drawing(id: String) -> Callable:
 
 static func _mesh(id: String, stage: int, gifts: bool, dry := false) -> ArrayMesh:
 	var key := "%s %d %s %s" % [id, stage, gifts, dry]
+	var sculpted := Sculpt.mesh("plant_%s_%s" % [id, "gift" if gifts else str(stage)]) if stage > 0 else null
+	if sculpted != null and not _made.has(key):
+		_made[key] = Better.repainted(sculpted, _dry_soil) if dry else sculpted
 	if not _made.has(key):
 		var green := MeshKit.new(hash(id) % 1000 + stage)
 		var fruit := MeshKit.new(hash(id) % 1000 + 7)
@@ -49,10 +55,19 @@ static func _mesh(id: String, stage: int, gifts: bool, dry := false) -> ArrayMes
 	return _made[key]
 
 
+## Sculpted beds are WET, lighter or darker, and nothing else in a plant is that brown.
+static func _dry_soil(colors: PackedColorArray) -> void:
+	for i in colors.size():
+		var c := colors[i]
+		var k := c.v / WET.v
+		if absf(c.g - WET.g * k) < 0.012 and absf(c.b - WET.b * k) < 0.012 and absf(c.r - WET.r * k) < 0.012:
+			colors[i] = Color(DRY.r * k, DRY.g * k, DRY.b * k, c.a).clamp()
+
+
 static func _draw_body(green: MeshKit, fruit: MeshKit, id: String, stage: int, dry: bool, soil := true) -> void:
 	if soil:
 		green.part(0, "soil")
-		green.ball(Vector3(0, -0.02, 0), Vector3(0.40, 0.09, 0.38), Color("b48e68") if dry else Color("54382a"), 12, 5, 0.06)
+		green.ball(Vector3(0, -0.02, 0), Vector3(0.40, 0.09, 0.38), DRY if dry else WET, 12, 5, 0.06)
 	green.part(1, "leaves")
 	if stage == 0:
 		_seedling(green, id, dry)
