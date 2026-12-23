@@ -446,13 +446,13 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		if not game.nipper.lead():
 			game.nipper.ask()
 		return
-	for who: String in shore.people:
+	var near: Array = shore.people.keys()
+	near.sort_custom(func(a: String, b: String) -> bool: return game.screen_gap(shore.people[a].global_position + Vector3(0, 0.8, 0), at) < game.screen_gap(shore.people[b].global_position + Vector3(0, 0.8, 0), at))
+	for who: String in near:
 		if game.screen_gap(shore.people[who].global_position + Vector3(0, 0.8, 0), at) < game.REACH * 1.2:
 			game.walker.go([shore.spot(who)] as Array[Vector2i], true, func() -> void:
-				if who == "bartle":
-					talk_to_bartle([])
-				elif game.shore:
-					game.stories.talk(who))
+				if game.shore and shore.people.has(who):
+					game.islanders.talk(who))
 			return
 	for area: Shore in shore.parts():
 		for id: String in area.animals:
@@ -640,25 +640,9 @@ func _found(id: String, area: Shore) -> void:
 		game.stories.after(id))
 
 
-func talk_to_bartle(at_home: Array) -> void:
-	var hud: Hud = game.hud
-	var words: Dictionary = game.words
-	if not at_home.is_empty():
-		hud.open_talk("Bartle", [at_home[int(game.sim.talk("bartle")) % at_home.size()]], hud.close)
-		return
-	var talks: int = game.sim.talk("bartle")
-	var chosen: String = game.sim.state.choices.get("c_lamp", "")
-	if talks == 1:
-		hud.open_talk("Bartle", words.bartle[0], hud.close)
-	elif chosen == "":
-		hud.open_talk("Bartle", words.bartle[1], func() -> void:
-			hud.open_choice("Light the river lamp for Bartle? It stays that way.", [
-				["Light it", _choose_lamp.bind("lit")], ["Leave it dark", _choose_lamp.bind("dark")], ["Decide another day", hud.close]]))
-	elif talks % 2:
-		var more: Array = words.bartle_lit if chosen == "lit" else words.bartle_dark
-		hud.open_talk("Bartle", [more[(talks / 2) % more.size()]], hud.close)
-	else:
-		hud.open_talk("Bartle", words.bartle[2 + (talks / 2) % (words.bartle.size() - 2)], hud.close)
+func ask_lamp() -> void:
+	game.hud.open_choice("Light the river lamp for Bartle? It stays that way.", [
+		["Light it", _choose_lamp.bind("lit")], ["Leave it dark", _choose_lamp.bind("dark")], ["Decide another day", game.hud.close]])
 
 
 func _choose_lamp(option: String) -> void:

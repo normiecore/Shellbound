@@ -42,6 +42,7 @@ var backup := Backup.new(self)
 var postcards := Postcards.new(self)
 var gauge := Gauge.new(self)
 var tides := Tideline.new(self)
+var islanders := Islanders.new(self)
 var together := Together.new(self)
 
 var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
@@ -96,7 +97,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill, crabs, stories, backup, postcards, gauge, tides, together]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill, crabs, stories, backup, postcards, gauge, tides, islanders, together]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	_connect_page()
@@ -167,6 +168,7 @@ func _start() -> void:
 	nipper.begin()
 	stories.begin()
 	tides.begin()
+	islanders.begin()
 	if sim.seen("water") and not sim.seen("nipper"):
 		_meet_nipper()
 	cover.lift()
@@ -378,6 +380,7 @@ func _process(dt: float) -> void:
 	crabs.step(dt)
 	stories.step(dt)
 	tides.step(dt)
+	islanders.step(dt)
 	nipper.step(dt)
 	postcards.step(dt)
 	var hour := shown_hour(dt)
@@ -493,6 +496,7 @@ func _come_back(now: float) -> void:
 	_start_close(changed)
 	stories.begin()
 	tides.begin()
+	islanders.begin()
 	var pose := crab_pose()
 	crab.jump_to(pose[0], pose[1])
 	set_mode(Mode.HOME)
@@ -890,7 +894,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		if thing.has("stage") and sim.can_care(thing):  # Whoever touches a seedling wants it watered, too.
 			chores.tend(thing, "water")
 		return
-	if tides.tap_home(at):
+	if tides.tap_home(at) or islanders.tap_home(at):
 		return
 	if together.neighbours.tap_far(at):
 		return
@@ -926,7 +930,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 			sound.play("chirp")
 			return
 	if home.bartle and screen_gap(home.bartle.global_position + Vector3(0, 0.7, 0), at) < REACH:
-		ashore.talk_to_bartle(words.bartle_home)
+		islanders.talk("bartle", "home")
 		return
 	if thing.get("id") == "rug" and tile != null and open_at_home(tile):
 		uses.sit(thing, Callable(), tile)

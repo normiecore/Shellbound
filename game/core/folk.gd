@@ -1,0 +1,355 @@
+class_name Folk
+extends RefCounted
+## The people of the island: who is about, where, and what they say next. Whoever is met says what is new first, and never
+## repeats a line while there is one they haven't said. Nobody waits for an answer, and nobody has to be looked for.
+## Who they are and every word of theirs is in data/folk.json. What they ask for is in core/favours.gd. What a line waits
+## for is in the language of core/deeds.gd.
+## Saved in state.folk as {said: {line: times}, about: {place: [who]}, last: {who: visit}, today: {who or line: n}, visit,
+## aboard: [{id, who, walks, visit}], rode: {ride: visit}, news: [line]}. `aboard` is who is sitting on the crab for a while,
+## and `news` is what Nipper has yet to pass on.
+
+const LINES := 2  ## Everyday lines one person has in one visit. After that they have things to get on with, and the rest keeps.
+const NOBODY := 3  ## One beach in this many has nobody extra on it.
+const SEATS := 2
+
+static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/folk.json"))
+static var _rides := {}
+static var _moments := {}
+
+
+static func people() -> Dictionary:
+	return _data.people
+
+
+static func moments() -> Dictionary:
+	if _moments.is_empty():
+		for m: Dictionary in _data.moments:
+			_moments[m.id] = m
+	return _moments
+
+
+static func rides() -> Dictionary:
+	if _rides.is_empty():
+		for r: Dictionary in _data.rides:
+			_rides[r.id] = r
+	return _rides
+
+
+static func about(who: String) -> Dictionary:
+	return people().get(who, {"name": "Somebody"})
+
+
+## What is written over their words. One of them can end up with another name for good.
+static func name_of(who: String, sim: Sim = null) -> String:
+	if sim and about(who).has("called") and Deeds.met(sim, about(who).called.after):
+		return about(who).called.name
+	return about(who).name
+
+
+static func ensure(sim: Sim) -> void:
+	of(sim)
+
+
+static func of(sim: Sim) -> Dictionary:
+	if not sim.state.has("folk"):
+		sim.state.folk = {}
+	var f: Dictionary = sim.state.folk
+	if f.size() < 8:
+		f.merge({"said": {}, "about": {}, "last": {}, "today": {}, "visit": 0, "aboard": [], "rode": {}, "news": []})
+	return f
+
+
+## Once at the start of a visit. Everybody may have moved on, and has something to say again.
+static func new_visit(sim: Sim, now: float) -> void:
+	var f := of(sim)
+	f.visit = int(sim.state.visit.number)
+	f.about = {}
+	f.today = {}
+	for seat: Dictionary in f.aboard.duplicate():
+		if not has_landed(sim, seat):
+			seat.erase("landed")
+		elif not seat.has("landed"):
+			seat.landed = f.visit
+		elif not rides()[seat.id].get("waits", false):  # They had a whole visit to be seen off in, so they have seen themselves off.
+			f.news.append(rides()[seat.id].left)
+			get_off(sim, seat, now)
+	for id: String in rides():  # Those who come by themselves.
+		if rides()[id].get("comes", false) and _may_ride(sim, id):
+			board(sim, id)
+	sim.dirty = true
+
+
+# --- Who is where -------------------------------------------------------------------------------------------------------
+
+
+static func is_known(sim: Sim, who: String) -> bool:
+	return int(sim.state.people.get(who, {}).get("talks", 0)) > 0
+
+
+static func is_home(sim: Sim, who: String) -> bool:
+	return about(who).has("home") and Favours.is_told(sim, about(who).home)
+
+
+## Where to look for somebody who keeps to one place, or "".
+static func usual_place(sim: Sim, who: String) -> String:
+	if who == "nell":
+		return Cove.nell_place(sim)
+	if is_aboard(sim, who):
+		return ""
+	return "washing_cove" if is_home(sim, who) else about(who).get("at", "")
+
+
+static func is_aboard(sim: Sim, who: String) -> bool:
+	return of(sim).aboard.any(func(seat: Dictionary) -> bool: return seat.who == who)
+
+
+## Who else is on this beach. It is settled the first time anyone looks, and stays so for the visit.
+static func guests_at(sim: Sim, place: String) -> Array:
+	var f := of(sim)
+	if not f.about.has(place):
+		var elsewhere: Array = f.about.values().reduce(func(all: Array, some: Array) -> Array: return all + some, [])
+		var cove := place == "washing_cove"
+		var can: Array = people().keys().filter(func(who: String) -> bool:
+			var a := about(who)
+			return who not in elsewhere and (is_home(sim, who) if cove else place in a.get("roams", []) and Deeds.met(sim, a.get("after", []))))
+		can.sort_custom(func(a: String, b: String) -> bool:
+			var news := [has_news(sim, a, place), has_news(sim, b, place)]
+			return news[0] if news[0] != news[1] else int(f.last.get(a, 0)) < int(f.last.get(b, 0)))
+		if not cove and not can.is_empty() and not has_news(sim, can[0], place) and hash([sim.state.save_id, place, f.visit]) % NOBODY == 0:
+			can = []
+		f.about[place] = can.slice(0, 2 if cove else 1)
+		sim.dirty = true
+	return f.about[place].filter(func(who: String) -> bool: return not is_aboard(sim, who))
+
+
+## Whether somebody has more to say than the time of day.
+static func has_news(sim: Sim, who: String, place: String) -> bool:
+	return not is_known(sim, who) or Favours.ready_from(sim, who) != "" or Favours.parcel_for(sim, who) != "" \
+			or not _moment_for(sim, who, _around("beach", place)).is_empty() or _ride_for(sim, who) != ""
+
+
+# --- What they say next -------------------------------------------------------------------------------------------------
+
+
+## The next thing somebody has to say, as {kind, id, say}, with `asks` for a question. `where` is "beach", "aboard", or "home"
+## for somebody who has dropped in. Nothing is settled until heard() is called with it.
+static func next(sim: Sim, who: String, where := "beach") -> Dictionary:
+	var a := about(who)
+	if not is_known(sim, who):
+		return _saying(sim, "first", who, a.first)
+	var parcel := Favours.parcel_for(sim, who)
+	if parcel != "":
+		return _saying(sim, "parcel", parcel, Favours.all()[parcel].take)
+	var ready := Favours.ready_from(sim, who)
+	if ready != "":
+		return _saying(sim, "thanks", ready, Favours.all()[ready].thanks)
+	var around := _around(where, sim.state.crab.place)
+	if where == "aboard":
+		var seat := seat_of(sim, who)
+		if not seat.is_empty() and has_landed(sim, seat):
+			var ride: Dictionary = rides()[seat.id]
+			if ride.has("stays") and not Favours.is_told(sim, ride.stays):
+				return _saying(sim, "moment", ride.stays, moments()[ride.stays].say)
+			return _saying(sim, "off", seat.id, ride.off)
+	var moment := _moment_for(sim, who, around)
+	if not moment.is_empty():
+		var out := _saying(sim, "moment", moment.id, moment.say)
+		if moment.has("asks"):
+			out.asks = moment.asks
+		return out
+	if where == "beach":
+		if a.has("choice") and not sim.state.choices.has(a.choice.id) and not _said_today(sim, "choice " + who):
+			return _saying(sim, "choice", "choice " + who, a.choice.say).merged({"asks": a.choice})
+		var ride := _ride_for(sim, who)
+		if ride != "":
+			return _saying(sim, "ride", ride, rides()[ride].ask).merged({"asks": rides()[ride]})
+		var favour := Favours.next_from(sim, who)
+		if favour != "":
+			var f: Dictionary = Favours.all()[favour]
+			if Favours.is_met(sim, favour):  # Done before anybody asked.
+				return _saying(sim, "thanks", favour, f.get("already", f.thanks))
+			return _saying(sim, "ask", favour, f.ask)
+		for id: String in Favours.open_ids(sim):
+			if Favours.all()[id].who == who and not _said_today(sim, "again " + id):
+				return _saying(sim, "again", "again " + id, [Favours.all()[id].again])
+	var today := int(of(sim).today.get(who, 0))
+	if today < LINES:
+		var line := _line_for(sim, who, around)
+		if not line.is_empty():
+			return _saying(sim, "line", _name(who, line), line.say)
+	return _saying(sim, "enough", "", [a.enough[(int(of(sim).visit) + today) % a.enough.size()]])
+
+
+## Some words come in more than one version, of which the first that fits is said.
+static func _saying(sim: Sim, kind: String, id: String, say: Variant) -> Dictionary:
+	if say is Array and not say.is_empty() and say[0] is Dictionary:
+		for version: Dictionary in say:
+			if Deeds.met(sim, version.get("after", [])):
+				say = version.say
+				break
+	return {"kind": kind, "id": id, "say": [say] if say is String else say}
+
+
+## It has been said to the end. Settles whatever comes of it, and returns what was handed over, as Favours.hand_over does.
+## What was asked is settled by its answer.
+static func heard(sim: Sim, who: String, what: Dictionary, now: float) -> Dictionary:
+	var f := of(sim)
+	sim.talk(who)
+	f.last[who] = int(sim.state.visit.number)
+	f.today[who] = int(f.today.get(who, 0)) + int(what.kind == "line")
+	match what.kind:
+		"parcel", "thanks":
+			return Favours.finish(sim, what.id, now)
+		"off":
+			return get_off(sim, seat_of(sim, who), now)
+		"ask":
+			Favours.ask(sim, what.id, now)
+		"moment":
+			f.today["moment " + who] = 1
+			if what.has("asks"):
+				_say(sim, what.id)
+			else:
+				Favours.tell(sim, what.id, now)
+				for seat: Dictionary in f.aboard:
+					if rides()[seat.id].get("stays", "") == what.id:  # Not this time, but the next.
+						seat.walks = int(sim.state.crab.walks)
+						seat.erase("landed")
+				return Favours.hand_over(sim, moments()[what.id].get("gives", {}), who, now)
+		"line", "choice", "again", "ride":
+			_say(sim, what.id)
+	return {}
+
+
+## An answer to what was asked in a moment. What the person says to it is in the option.
+static func answer(sim: Sim, moment: String, option: Dictionary, now: float) -> Dictionary:
+	Favours.tell(sim, moment, now)
+	Favours.tell(sim, "%s:%s" % [moment, option.id], now)
+	return Favours.hand_over(sim, moments()[moment].get("gives", {}), moments()[moment].who, now)
+
+
+## `where` is one place or a list of them.
+static func _is_here(what: Dictionary, around: Array) -> bool:
+	var where: Variant = what.get("where", "beach")
+	return around.any(func(a: String) -> bool: return a in where if where is Array else a == where)
+
+
+static func _around(where: String, place: String) -> Array:
+	return ["beach", "cove"] if where == "beach" and place == "washing_cove" else [where]
+
+
+## The first moment of the story that is due from somebody here and has not been told, one a visit. A question put off comes again next time.
+static func _moment_for(sim: Sim, who: String, around: Array) -> Dictionary:
+	for id: String in moments():
+		var m: Dictionary = moments()[id]
+		if m.who == who and _is_here(m, around) and not Favours.is_told(sim, id) and not _said_today(sim, id) and (m.get("soon", false) or not _said_today(sim, "moment " + who)) \
+				and Deeds.met(sim, m.get("after", [])):
+			return m
+	return {}
+
+
+static func _say(sim: Sim, id: String) -> void:
+	var f := of(sim)
+	f.said[id] = int(f.said.get(id, 0)) + 1
+	f.today[id] = 1
+	sim.dirty = true
+
+
+static func _said_today(sim: Sim, id: String) -> bool:
+	return of(sim).today.has(id)
+
+
+## A line is known by its words, so that lines can be added anywhere without anybody repeating themselves.
+static func _name(who: String, line: Dictionary) -> String:
+	return "%s %s" % [who, str(line.say).md5_text().left(6)]
+
+
+## The line heard least often. Among those, what fits this moment comes before what could be said any day.
+static func _line_for(sim: Sim, who: String, around: Array) -> Dictionary:
+	var said: Dictionary = of(sim).said
+	var best := {}
+	var least := INF
+	for line: Variant in _data.lines.get(who, []):
+		if not line is Dictionary:
+			line = {"say": line}
+		var id := _name(who, line)
+		if not _is_here(line, around) or _said_today(sim, id) or not Deeds.met(sim, line.get("after", [])):
+			continue
+		var worth := 2.0 * int(said.get(id, 0)) + float(not line.has("after"))
+		if worth < least:
+			least = worth
+			best = line
+	return best
+
+
+# --- Coming along for a walk --------------------------------------------------------------------------------------------
+
+
+static func _may_ride(sim: Sim, id: String) -> bool:
+	var f := of(sim)
+	var ride: Dictionary = rides()[id]
+	if f.aboard.size() >= SEATS or is_aboard(sim, ride.who) or not Deeds.met(sim, ride.get("after", [])):
+		return false
+	if Favours.is_told(sim, id):
+		return ride.has("every") and int(f.visit) - int(f.rode.get(id, 0)) >= int(ride.every)
+	return true
+
+
+## A walk this person would like to come along for, or "". It is asked once a visit.
+static func _ride_for(sim: Sim, who: String) -> String:
+	for id: String in rides():
+		if rides()[id].who == who and not rides()[id].get("comes", false) and not _said_today(sim, id) and _may_ride(sim, id):
+			return id
+	return ""
+
+
+static func seat_of(sim: Sim, who: String) -> Dictionary:
+	for seat: Dictionary in of(sim).aboard:
+		if seat.who == who:
+			return seat
+	return {}
+
+
+## They go up and sit down. It costs nothing, and they stay for as long as the crab takes to get there.
+static func board(sim: Sim, id: String) -> void:
+	for place: String in of(sim).about:
+		of(sim).about[place].erase(rides()[id].who)
+	of(sim).aboard.append({"id": id, "who": rides()[id].who, "walks": int(sim.state.crab.walks), "visit": int(of(sim).visit)})
+	sim.dirty = true
+	sim.happened.emit("aboard", rides()[id].who)
+
+
+## Whether the crab has stopped where they get off: somewhere in particular, or anywhere else.
+static func has_landed(sim: Sim, seat: Dictionary) -> bool:
+	var to: String = rides()[seat.id].get("to", "")
+	return not sim.is_walking() and int(sim.state.crab.walks) > int(seat.walks) and to in ["", sim.state.crab.place]
+
+
+## The crab leans a little towards wherever somebody on its back is hoping to go.
+static func wish_for(sim: Sim, place: String) -> float:
+	return 3.0 if of(sim).aboard.any(func(seat: Dictionary) -> bool: return rides()[seat.id].get("to", "") == place) else 0.0
+
+
+static func get_off(sim: Sim, seat: Dictionary, now: float) -> Dictionary:
+	if seat.is_empty():
+		return {}
+	var f := of(sim)
+	var first := not Favours.is_told(sim, seat.id)
+	f.aboard.erase(seat)
+	f.rode[seat.id] = int(f.visit)
+	f.about.erase("washing_cove")  # Whoever has just come home is there to be seen.
+	Favours.tell(sim, seat.id, now)
+	return Favours.hand_over(sim, rides()[seat.id].get("gives", {}) if first else {}, seat.who, now)
+
+
+## How many windows in Washing Cove have somebody behind them again.
+static func windows(sim: Sim) -> Array:
+	return people().keys().filter(func(who: String) -> bool: return about(who).has("window") and is_home(sim, who)).map(func(who: String) -> int: return int(about(who).window))
+
+
+## What there is to pass on, once.
+static func take_news(sim: Sim) -> Array:
+	var out: Array = of(sim).news.duplicate()
+	if not out.is_empty():
+		of(sim).news = []
+		sim.dirty = true
+	return out

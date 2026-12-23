@@ -99,6 +99,8 @@ func fill() -> void:
 			"pot": game.together.fill(cloth)
 		cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
 		return
+	for id: String in Favours.parcels(game.sim):
+		_add("carry", id, pictures.get("carry"), "for " + Folk.name_of(Favours.all()[id].to, game.sim).get_slice(",", 0), Favours.all()[id].carry)
 	for id: String in game.sim.state.kitchen.dishes:
 		add_dish(id)
 	for id: String in bag.seeds:
@@ -170,7 +172,7 @@ func add_gift(id: String) -> void:
 func add_keepsake(id: String) -> void:
 	_add("keepsake", id, game.hud.thumbs.get(id), "kept", {"s_teapot": "Teapot", "s_steps": "Worn tile", "s_hook": "Lamp glass", "k_glass_float": "Glass float", "k_ice_bell": "Ship's bell",
 		"k_blue_feather": "Blue feather", "k_old_mitten": "Old mitten",
-		"s_old_shell": "Old flowerpot", "s_marks": "Sharp stone", "s_sock": "Needle", "s_doorway": "Door knob", "k_spoon": "Teaspoon", "k_key": "Small key", "k_button": "Blue button", "k_sea_glass": "Sea glass", "k_kite_bow": "Kite bow"}.get(id, "Keepsake"))
+		"s_old_shell": "Old flowerpot", "s_marks": "Sharp stone", "s_sock": "Needle", "s_doorway": "Door knob", "k_spoon": "Teaspoon", "k_key": "Small key", "k_button": "Blue button", "k_sea_glass": "Sea glass", "k_kite_bow": "Kite bow", "k_paper_boat": "Paper boat"}.get(id, "Keepsake"))
 
 
 func _add(kind: String, id: String, picture: Texture2D, under: String, called: String) -> void:
@@ -271,6 +273,9 @@ func _pull_out(thing: Dictionary, index: int) -> void:
 	if mode != "" and thing.kind != "dye":
 		_choose(thing, index)
 		return
+	if thing.kind == "carry":  # Somebody's parcel. It goes by itself when they are met.
+		_tell(thing)
+		return
 	if game.together.away.on():
 		_touching = false
 		game.together.leave_gift(thing, index)
@@ -308,6 +313,8 @@ func _tell(thing: Dictionary) -> void:
 			game.postcards.open()
 		"keepsake":
 			game.hud.say(game.words.keepsakes.get(thing.id, "Something you don't recognise."), 6.0)
+		"carry":
+			game.hud.say(game.words.handed.carry.format({"who": Folk.name_of(Favours.all()[thing.id].to, game.sim)}), 5.0)
 		"dish":
 			_touching = false
 			game.cooking.eat(thing.id)

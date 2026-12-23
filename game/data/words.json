@@ -173,10 +173,6 @@
   "tree_frog": {"passing": "Small wet footprints lead to the water bowl. A frog is at the end of them.", "visiting": "The frog is back in the bowl.", "settled": "The frog lives in the water bowl now. There is no discussing it."},
   "hawk_moths": {"passing": "A hawk moth is looking over your lantern.", "visiting": "Two hawk moths tonight.", "settled": "The hawk moths have settled in. By day they pretend to be bark."}
  },
- "bartle": [["Oh, good. Are you waiting for the ferry too?", "I have packed for all weathers. It seemed safest."], ["That lamp used to be lit, I think. The ferry can't be expected to find me in the dark.", "Then again, the river does something rather lovely when there is no light on it."], ["No ferry today. I expect it's the tide.", "I brought two hats, in case the first one got tired."], ["You came on that? Goodness. Does it take luggage?"], ["Somebody told me the last ferry was full. I found that encouraging."], ["I made a sandwich for the journey. Then I made another for the wait."]],
- "bartle_lit": ["Lovely and bright. It can't miss me now.", "I have started waving at stars. It's good practice."],
- "bartle_dark": ["You can see the water think, on a night like this.", "I might come and sit up on your crab sometimes. Only until the ferry."],
- "bartle_home": ["I'm not moving in. I'm waiting somewhere else for a change.", "You feel every step, don't you? It's like living in somebody's pocket."],
  "teapot": ["Under the sand is a chipped teapot. Somebody has scratched a small crab inside the lid.", "There is a home on its back."],
  "tales": {
   "marks": ["One small crab for every landing. The last one has two.", "The newest scratches are still pale."],
@@ -218,9 +214,13 @@
   "c_garden": {"ask": "The old garden has gone wild. Clear a path through it, or let it carry on?", "options": ["Clear a path", "Leave it wild"], "results": ["A path, some steps, and a bench that was there all along. You can see the whole island.", "You leave it be. By the time you look back it is already fuller, and the flowers are starting down the hill."]},
   "c_stone": {"ask": "Your crab could push the big stone out of the cave mouth. Shall it?", "options": ["Push it aside", "Leave it where it is"], "results": ["Daylight goes all the way to the back wall. The caves think about it, then hum lower than before.", "The stone stays, and so does the dark. Look up. The glow worms are pleased."]}
  },
- "people": {
-  "nell": {"first": ["Oh, you've come on a good day. The village is packed.", "Everybody's just popped out, but it's packed."], "asks": ["There's a penguin in my boat. It's my only boat.", "I don't like to disturb it. What would you do?"], "any": [["You've just missed the baker. And the choir.", "They'll be sorry."], ["These socks? They're everybody's. We share."], ["There was dancing last night. You could hear it, I expect.", "Well. You'd have heard the sea, mostly."], ["I'd introduce you to the others, but then we'd never get anything done."]], "leave": [["They've named the boat. I don't speak penguin, but it was a ceremony."], ["I walk now. You see more. I saw a crab yesterday that looked exactly like yours."]], "move": [["If you see a red and white sail, that's me, going the same way by accident."], ["The penguin's forgiven me. It took a fish and an apology."]], "walking": [["I walked. All the way along. The village will be wondering where I am."], ["It's quiet here, isn't it? I like the village, but it is a lot."]]},
-  "ines": {"first": ["Shh. It's in the middle of a sentence.", "I write down what the caves say. I don't agree with most of it."], "asks": ["That boulder has been in the way since before I started.", "I can't decide if the dark is part of what they're saying. Could your crab move it?"], "any": [["Yesterday they said 'moo'. I've put a question mark next to it."], ["This is volume nine. Nothing has happened yet, but it's very well paced."], ["They hum one note over and over. One of those stones has it too, if you have the ear."], ["Somebody was here before me, writing on the walls. Very short sentences."]], "push": [["Much lower, now. They sound like my uncle."], ["I can see what I'm writing. That's turned out to be a mixed blessing."]], "keep": [["The worms are out. I write by them, when I can't sleep."], ["I'm glad it's still dark. You listen better."]]}
+ "handed": {
+  "thing": "{thing}. It's in your satchel, to put out at home.",
+  "garment": "{thing}. It fits.",
+  "dish": "{thing}. A bowl of it, in your satchel.",
+  "seed": "A {thing} seed, wrapped in newspaper.",
+  "cup": "One of the old cups. It goes with the teapot.",
+  "carry": "It's for {who}. It'll keep for as long as it takes."
  },
  "secrets": {
   "s_old_shell": ["The gap leads to a shell as big as yours. Nobody is in it. A garden on top has been getting on without anyone.", "There is a doorframe up there, and a row of pots, and a nail where a lamp would go."],
@@ -400,7 +400,8 @@
   "k_blue_feather": "A blue feather, set in a pebble by the cold.",
   "k_old_mitten": "One mitten. Somebody embroidered a small yellow flower on it.",
   "k_sea_glass": "Six bits of sea glass, rubbed smooth. Hold one up and everything goes underwater.",
-  "k_kite_bow": "A red bow from the tail of a kite. The kite is still using the rest."
+  "k_kite_bow": "A red bow from the tail of a kite. The kite is still using the rest.",
+  "k_paper_boat": "Unsinkable Three. Wren says to keep it out of the water."
  },
  "small_crabs": {
   "hint_at": "Lives around {place}.",

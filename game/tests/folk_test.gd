@@ -1,0 +1,370 @@
+extends SceneTree
+## Plays the people of the island without a screen: that every word they wait for makes sense, that nothing is said twice
+## while there is something new, that no favour can be missed or run out, and that the whole story can be reached by
+## somebody who only looks in once a day and lets the crab go where it likes.
+## Run: godot --headless --path game -s res://tests/folk_test.gd
+
+const DAY := 86400.0
+const H := 3600.0
+const START := 1000000.0 * 60.0
+var failed := 0
+var content := Content.new()
+
+
+func _initialize() -> void:
+	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
+	test_data()
+	test_first_words()
+	test_favour()
+	test_parcel()
+	test_ride()
+	test_old_home()
+	test_story()
+	print("%d problems" % failed)
+	quit(mini(failed, 1))
+
+
+func check(ok: bool, what: String) -> void:
+	if not ok:
+		failed += 1
+	if not ok or OS.has_environment("ALL"):
+		print("%s  %s" % ["ok  " if ok else "FAIL", what])
+
+
+func opening(s := 3) -> Sim:
+	var sim := Sim.new(content, s)
+	sim.start_new(START)
+	sim.state.save_id = "test%d" % s
+	return sim
+
+
+func at(sim: Sim, place: String) -> void:
+	sim.come_home(sim.state.last_seen_utc)
+	sim.state.crab.place = place
+	sim.go_ashore(sim.state.last_seen_utc)
+
+
+## Another visit, on another day.
+func again(sim: Sim, days := 1.0) -> void:
+	sim.state.visit.number = int(sim.state.visit.number) + 1
+	sim.state.last_seen_utc = float(sim.state.last_seen_utc) + days * DAY
+	Folk.new_visit(sim, sim.state.last_seen_utc)
+
+
+func say(sim: Sim, who: String, where := "beach") -> Dictionary:
+	var what := Folk.next(sim, who, where)
+	what.got = Folk.heard(sim, who, what, sim.state.last_seen_utc)
+	return what
+
+
+# --- The data -----------------------------------------------------------------------------------------------------------
+
+
+func wants_in(o: Variant, out: Array) -> Array:
+	if o is Dictionary:
+		for k: String in o:
+			if k in ["after", "want"]:
+				out.append(o[k])
+			else:
+				wants_in(o[k], out)
+	elif o is Array:
+		for x: Variant in o:
+			wants_in(x, out)
+	return out
+
+
+func ids_in(wants: Array, out: Array) -> Array:
+	for w: Dictionary in wants:
+		for joined: String in ["any", "not"]:
+			if w.get(joined) is Array:
+				ids_in(w[joined], out)
+		for kind: String in ["told", "favour"]:
+			if w.has(kind):
+				out.append_array(w[kind] if w[kind] is Array else [w[kind]])
+	return out
+
+
+func lines_in(o: Variant, out: Array) -> Array:
+	if o is String:
+		out.append(o)
+	elif o is Array:
+		for x: Variant in o:
+			lines_in(x, out)
+	elif o is Dictionary:
+		for k: String in o:
+			if k not in ["id", "who", "to", "after", "want", "gives", "note", "at", "roams", "home", "where", "stays"]:
+				lines_in(o[k], out)
+	return out
+
+
+func test_data() -> void:
+	var folk: Dictionary = Folk._data
+	var told := {}
+	for m: Dictionary in folk.moments:
+		check(not told.has(m.id), "%s is there once" % m.id)
+		told[m.id] = true
+		check(folk.people.has(m.who), "%s is somebody's" % m.id)
+		check((m.get("where", "beach") if m.get("where", "beach") is Array else [m.get("where", "beach")]).all(func(w: String) -> bool: return w in ["beach", "cove", "aboard", "home", "never"]), "%s happens somewhere" % m.id)
+		for o: Dictionary in m.get("asks", {}).get("options", []):
+			told["%s:%s" % [m.id, o.id]] = true
+	for r: Dictionary in folk.rides:
+		told[r.id] = true
+		check(r.get("to", "washing_cove") in content.places and folk.people.has(r.who), "%s goes somewhere" % r.id)
+		check(not r.has("stays") or Folk.moments().has(r.stays), "%s stays for something" % r.id)
+	for f: Dictionary in Favours.all().values():
+		told[f.id] = true
+		check(folk.people.has(f.who) and (folk.people.has(f.get("to", f.who))), "%s is asked by somebody" % f.id)
+		check(f.has("to") == f.has("take") and f.has("to") != f.has("want") and f.gives.size() == 1, "%s asks for one thing and gives one thing" % f.id)
+		check(f.has("to") or f.has("already"), "%s has words for being done already" % f.id)
+	for wants: Array in wants_in([folk, Favours._data], []):
+		check(Deeds.fault(content, wants) == "", "%s: %s" % [wants, Deeds.fault(content, wants)])
+		for id: String in ids_in(wants, []):
+			check(told.has(id), "%s waits for '%s', which there is" % [wants, id])
+	for who: String in folk.people:
+		var a: Dictionary = folk.people[who]
+		check(content.people.has(who) and a.has("first") and a.enough.size() >= 3 and folk.lines.has(who), "%s has enough to say" % who)
+		check(not a.has("home") or Folk.rides().has(a.home), "%s has a way home" % who)
+		check(not a.has("home") or Passers.HOME.has(who), "%s has somewhere to stand" % who)
+	for line: String in lines_in([folk, Favours._data], []):
+		check(line.length() <= 112 and not "—" in line and line.strip_edges() == line, "fits: %s" % line)
+	for given: Dictionary in folk.moments.map(func(m: Dictionary) -> Dictionary: return m.get("gives", {})) + folk.rides.map(func(r: Dictionary) -> Dictionary: return r.get("gives", {})) + Favours.all().values().map(func(f: Dictionary) -> Dictionary: return f.gives):
+		for kind: String in given:
+			var there: Dictionary = {"garment": Wardrobe.garments(), "dish": Kitchen.dishes(), "seed": content.plants}.get(kind, {given[kind]: true})
+			check(there.has(given[kind]), "%s %s is a real thing" % [kind, given[kind]])
+			if kind in ["thing", "pattern"] and not content.objects.has(given[kind]):
+				print("     still to come from another thread: %s" % given[kind])
+
+
+# --- One at a time ------------------------------------------------------------------------------------------------------
+
+
+func test_first_words() -> void:
+	var sim := opening()
+	at(sim, "river_mouth")
+	check(say(sim, "bartle").kind == "first", "Bartle says hello first")
+	check(say(sim, "bartle").kind == "choice", "then asks about the lamp")
+	check(say(sim, "bartle").kind == "line", "and doesn't press it")
+	again(sim)
+	check(say(sim, "bartle").kind == "choice", "but asks again another day")
+	sim.choose("c_lamp", "lit", START)
+	var heard := {}
+	for visit in 14:
+		again(sim, 0.0)
+		for i in 5:
+			var what := say(sim, "bartle")
+			if what.kind == "line":
+				check(not heard.has(what.id) or heard.size() >= 15, "nothing twice while there is something new: %s after %d" % [what.say, heard.size()])
+				heard[what.id] = true
+		check(int(Folk.of(sim).today.bartle) <= Folk.LINES, "no more than a few lines a visit")
+	check(heard.size() >= 15, "he has plenty to say: %d" % heard.size())
+
+
+func test_favour() -> void:
+	var sim := opening()
+	at(sim, "washing_cove")
+	say(sim, "nell")
+	sim.choose("c_boat", "leave", START)
+	again(sim, 3.0)
+	var what := say(sim, "nell")
+	check(what.kind == "ask" and what.id == "f_line", "Nell asks for something: %s" % what.kind)
+	check(Favours.open(sim).size() == 1 and Favours.open(sim)[0].need == 2 and Favours.open(sim)[0].place == "washing_cove", "it is on the page")
+	check(say(sim, "nell").kind == "again", "she says it again if asked")
+	check(say(sim, "nell").kind != "again", "once")
+	again(sim, 60.0)
+	check(Favours.is_open(sim, "f_line"), "two months later it is still open")
+	for i in 2:
+		sim.state.bag.materials = {"driftwood": 50, "stone": 50, "fibre": 50}
+		sim.state.bag.gifts = {"pigface": 9, "sea_spinach": 9, "sea_daisy": 9}
+		var can: Array = Wardrobe.garments().keys().filter(func(id: String) -> bool: return Wardrobe.can_sew(sim, id) and not Wardrobe.has(sim, id))
+		Wardrobe.sew(sim, can[0], START)
+	what = say(sim, "nell")
+	check(what.kind == "thanks" and (what.got.get("thing", "") == "peg_basket" or "peg_basket" in Favours.of(sim).owed), "she notices, and hands something over: %s" % what)
+	check(Favours.open(sim).is_empty() and Favours.done(sim).has("f_line"), "and it is done")
+	check(sim.state.events.any(func(e: Dictionary) -> bool: return e.type == "favour" and e.id == "f_line"), "and remembered")
+	# Somebody who had already done it.
+	sim = opening()
+	at(sim, "washing_cove")
+	say(sim, "nell")
+	sim.choose("c_boat", "leave", START)
+	sim.state.events.append({"t": START, "type": "sewed", "id": "shawl"})
+	sim.state.events.append({"t": START, "type": "sewed", "id": "apron"})
+	again(sim, 3.0)
+	what = say(sim, "nell")
+	check(what.kind == "thanks" and what.say == Favours.all().f_line.already and (what.got.has("thing") or "peg_basket" in Favours.of(sim).owed), "what was done before it was asked counts: %s" % what.kind)
+
+
+func test_parcel() -> void:
+	var sim := opening()
+	Folk.of(sim)
+	sim.state.people = {"bartle": {"talks": 3}, "nell": {"talks": 3}, "baker": {"talks": 1}}
+	sim.state.choices.c_lamp = "lit"
+	at(sim, "long_sand")
+	sim.state.last_seen_utc = START + 9 * DAY
+	again(sim)
+	var what := {}
+	for i in 5:
+		what = say(sim, "baker")
+		if what.kind == "ask":
+			break
+	check(what.kind == "ask" and what.id == "f_bun", "Hetty has a bun for Bartle: %s" % what.id)
+	check(Favours.parcels(sim) == ["f_bun"], "it is in the satchel")
+	at(sim, "river_mouth")
+	what = say(sim, "bartle")
+	check(what.kind == "parcel" and what.got.has("dish"), "he takes it, and gives something back: %s" % what.kind)
+	check(Favours.parcels(sim).is_empty(), "and it is out of the satchel")
+
+
+func test_ride() -> void:
+	var sim := opening()
+	sim.state.people = {"nell": {"talks": 3}, "baker": {"talks": 1}}
+	at(sim, "long_sand")
+	sim.state.visit.number = 6
+	again(sim)
+	var what := say(sim, "baker")
+	check(what.kind == "ride" and what.id == "r_hetty", "Hetty would like a lift: %s" % what.kind)
+	Folk.board(sim, "r_hetty")
+	sim.come_home(sim.state.last_seen_utc)
+	check(Folk.is_aboard(sim, "baker") and "baker" not in Folk.guests_at(sim, "long_sand"), "she is on the crab, and not on the beach as well")
+	check(say(sim, "baker", "aboard").id == "m_somebody", "she explains what Somebody is")
+	check(say(sim, "baker", "aboard").kind == "line", "and passes the time")
+	sim.state.crab.walks += 1
+	sim.state.crab.place = "river_mouth"
+	again(sim)
+	check(say(sim, "baker", "aboard").kind != "off", "she stays on at the wrong beach")
+	sim.state.crab.walks += 1
+	sim.state.crab.place = "washing_cove"
+	again(sim)
+	what = say(sim, "baker", "aboard")
+	check(what.kind == "off" and what.got.has("dish"), "she gets off at home, and leaves something: %s" % what.kind)
+	check(Folk.windows(sim) == [0] and "baker" in Folk.guests_at(sim, "washing_cove"), "there is a light on, and she is at her door")
+	# Nobody noticed, so they see themselves off.
+	Folk.board(sim, "r_low")
+	sim.state.crab.walks += 1
+	again(sim)
+	check(Folk.is_aboard(sim, "choir_low"), "a passenger waits a visit to be seen off")
+	again(sim)
+	check(not Folk.is_aboard(sim, "choir_low") and Folk.take_news(sim).size() == 1 and Folk.is_home(sim, "choir_low"), "then goes by themselves, and Nipper passes it on")
+	check(Folk.take_news(sim).is_empty(), "once")
+	sim.state.people.bartle = {"talks": 5}
+	# Bartle, who loses his nerve, and won't be hurried.
+	Folk.board(sim, "r_bartle")
+	sim.state.crab.walks += 1
+	again(sim)
+	check(say(sim, "bartle", "aboard").id == "m_slippers" and Folk.is_aboard(sim, "bartle"), "he can't do it the first time")
+	check(say(sim, "bartle", "aboard").kind != "off", "nor straight after")
+	for i in 4:
+		again(sim)
+	check(Folk.is_aboard(sim, "bartle"), "and he doesn't slip away")
+	sim.state.crab.walks += 1
+	again(sim)
+	check(say(sim, "bartle", "aboard").kind == "off" and Folk.usual_place(sim, "bartle") == "washing_cove", "the next time he gets off")
+
+
+func test_old_home() -> void:
+	var saved := SaveFile.decode(FileAccess.get_file_as_string("res://tests/home_20261222.json"))
+	var sim := Sim.new(content, 2)
+	sim.resume(saved, float(saved.last_seen_utc) + DAY)
+	check(sim.state.has("folk") and sim.state.has("favours") and Favours.open(sim).is_empty(), "a home from before any of this opens")
+	var again_: Dictionary = JSON.parse_string(JSON.stringify(sim.state))
+	Folk.board(sim, "r_low")
+	sim.resume(again_, float(again_.last_seen_utc) + DAY)
+	check(sim.state.folk.aboard.is_empty(), "and is read back as it was saved")
+
+
+# --- Two months ---------------------------------------------------------------------------------------------------------
+
+
+## Somebody who looks in once a day, talks to whoever is on the beach the crab is at, and does most of what comes up.
+func test_story() -> void:
+	var spread := []
+	for home in 6:
+		var sim := opening(50 + home)
+		var r := RandomNumberGenerator.new()
+		r.seed = 90 + home
+		var told_on := {}
+		var got := []
+		for day in range(1, 91):
+			var now := START + day * DAY + r.randf_range(-2.0, 2.0) * H
+			var state: Dictionary = JSON.parse_string(JSON.stringify(sim.state))
+			sim.by_night = day % 2 == 0
+			sim.resume(state, now)
+			_live(sim, day, now)
+			for seat: Dictionary in Folk.of(sim).aboard.duplicate():
+				_chat(sim, seat.who, "aboard", now, got, day)
+			if not sim.is_walking() and r.randf() < 0.9 and sim.go_ashore(now):
+				var place: String = sim.state.crab.place
+				var there: Array = Folk.guests_at(sim, place) + ["bartle", "nell", "ines"].filter(func(who: String) -> bool: return Folk.usual_place(sim, who) == place)
+				for who: String in there:
+					if r.randf() < 0.8:
+						_chat(sim, who, "beach", now, got, day)
+				sim.come_home(now)
+			if r.randf() < 0.5 and not sim.is_walking():
+				var near: Array = content.neighbours(sim.state.crab.place)
+				sim.nudge(near[r.randi() % near.size()], now + 200.0)
+			sim.tick(now + 300.0)
+			check(Favours.open_ids(sim).size() <= Favours.MOST_OPEN, "never more than three things to do")
+			for id: String in Favours.of(sim).told.keys() + Favours.of(sim).done.keys():
+				if not told_on.has(id):
+					told_on[id] = day
+		spread.append(told_on)
+		if OS.has_environment("DAYS"):
+			var by_day := {}
+			for id: String in told_on:
+				by_day.get_or_add(told_on[id], []).append(id)
+			for day: int in by_day:
+				print("  home %d day %d: %s" % [home, day, ", ".join(by_day[day])])
+	var all: Array = Folk.moments().keys() + Folk.rides().keys() + Favours.all().keys()
+	for id: String in all:
+		var days: Array = spread.map(func(t: Dictionary) -> int: return t.get(id, 999))
+		days.sort()
+		if OS.has_environment("DAYS"):
+			print("  %s: %s" % [id, days])
+		check(days[4] < 90 or id in ["m_flour", "m_dropped", "m_from_somebody"], "%s comes up within three months: %s" % [id, days])
+
+
+func _chat(sim: Sim, who: String, where: String, now: float, got: Array, day: int) -> void:
+	for i in 4:
+		var what := Folk.next(sim, who, where)
+		got.append([day, what.kind, what.id])
+		Folk.heard(sim, who, what, now)
+		match what.kind:
+			"choice":
+				sim.choose(what.asks.id, {"c_lamp": "lit", "c_boat": "leave", "c_stone": "push"}[what.asks.id], now)
+			"ride":
+				Folk.board(sim, what.id)
+				return
+			"moment":
+				if what.has("asks"):
+					Folk.answer(sim, what.id, what.asks.options[0], now)
+			"off", "enough":
+				return
+
+
+## What goes on at home meanwhile, roughly as fast as it does for people who play like this.
+func _live(sim: Sim, day: int, now: float) -> void:
+	if day % 4 == 0:
+		var dish: String = Kitchen.dishes().keys()[day / 4]
+		sim.state.kitchen.recipes_utc[dish] = now
+	if day in [6, 12, 20]:
+		sim._event("sewed", ["shawl", "apron", "scarf"][[6, 12, 20].find(day)], now)
+	if day % 5 == 0 and day <= 60:
+		sim._event("grown", content.plants.keys()[day / 5 - 1], now)
+	if day in [9, 18, 27, 40]:
+		sim.state.creatures[["crablets", "gull", "tree_frog", "honeyeater"][[9, 18, 27, 40].find(day)]] = {"step": "settled", "since_utc": now, "home_uid": null}
+	if day == 10:
+		sim._event("made", "hammock", now)
+	if day % 4 == 1:
+		Tides.of(sim).letters = mini(18, int(Tides.of(sim).letters) + 1)
+	if day == 25 and sim.been_to("river_mouth"):
+		sim.state.places.green_pool.visits = 1
+	if day == 38:
+		sim.state.wonders.cave_song = now
+	if day == 44:
+		Tides.of(sim).seen_utc.paper_boats = now
+	if day == 14:
+		sim.state.secrets.append("s_hook")
+	for item: Dictionary in sim.state.bag.stored_items:
+		if item.id == "lighthouse":
+			sim.state.home.items.append({"id": "lighthouse", "uid": 9999, "tile": [0, 0], "turn": 0, "placed_utc": now})
+			sim.state.bag.stored_items.erase(item)
+			break
