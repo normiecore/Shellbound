@@ -519,8 +519,8 @@ func _talk(dt: float) -> void:
 		_where = false
 		life.show_place()
 		say(before + _fill(Sayings.next(game.sim, "guide " + idea.id, game.words.guide[idea.id].say), idea))
-		# The first time, the view comes round to it by itself. On a first visit it does so for whatever lies on the beach.
-		if idea.id == "ashore" or (int(game.sim.state.visit.number) < 2 and is_ashore(idea.get("at", ""))):
+		# The first time, the view comes round to it by itself. On a first visit it does so for the shell and the ring too.
+		if idea.id == "ashore" or (int(game.sim.state.visit.number) < 2 and idea.get("at", "") in ["shell", "secret"]):
 			show_it()
 		return
 	_chat()
