@@ -346,7 +346,10 @@ func _look_in() -> void:
 
 func _look_wants() -> Vector3:
 	if stage in [OPEN, SETTING]:
-		return _standing().origin + Vector3(0, 0.20, 0)
+		var there := _standing().origin + Vector3(0, 0.20, 0)
+		if stage == OPEN:
+			return there
+		return (_cup.position + Vector3(0, 0.20, 0)).lerp(there, smoothstep(0.3, 1.5, _t))  # The cup is kept in sight on its way in.
 	var up := FOOT + Vector3(-1.62, 0.30, 0.2)
 	var here := _cup.position + Vector3(0.0, 0.95, 0)
 	return up.lerp(here, smoothstep(0.02, 0.35, low))
@@ -611,6 +614,7 @@ func _place(dt: float) -> void:
 		paint.set_shader_parameter("now", now if not still else 0.0)
 		paint.set_shader_parameter("amount", maxf(wet_now, clampf(1.3 - _splash, 0.0, 1.0)))
 		paint.set_shader_parameter("splash", _splash)
+		paint.set_shader_parameter("afloat", wet_now)
 
 
 ## A long string swings when the crab sets off and when the cup is started or stopped, and comes to rest again.

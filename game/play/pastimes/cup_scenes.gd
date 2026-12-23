@@ -147,6 +147,9 @@ class Shrimps extends Tiny:
 				var to := inside(node.position + way * randf_range(0.8, 1.15), 1.05)
 				if flat(to - node.position).length() < 0.6:  # Against the wall, so over the finger and past it.
 					to = inside(node.position - way * 1.3, 1.05)
+				var there: Vector3 = all[1 - i].to if all[1 - i].t < 0.62 else all[1 - i].node.position
+				if flat(to - there).length() < 0.7:  # Not down on top of the other one.
+					to = inside(there + flat(to - there).normalized().rotated(Vector3.UP, 0.5) * 0.95, 1.05)
 				s.from = node.position
 				s.to = to
 				s.goal = to
@@ -168,6 +171,9 @@ class Shrimps extends Tiny:
 			step.y = 0.0
 			var go := step.limit_length(0.42 * dt)
 			node.position += go
+			var apart := flat(node.position - all[1 - i].node.position)
+			if apart.length() < 0.62:
+				node.position = inside(node.position + apart.normalized() * 0.5 * dt, 1.05)
 			node.position.y = -0.42 + 0.018 * sin(time * 11.0 + i) * minf(step.length() * 5.0, 1.0)
 			face(node, finger - node.position if touching() else step, 4.0 if step.length() > 0.05 or touching() else 0.0, dt)
 
