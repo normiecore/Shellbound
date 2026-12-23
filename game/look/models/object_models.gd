@@ -15,7 +15,7 @@ const PAINT := {"tarp_shelter": Color("d9694a"), "rug": Color("d9694a"), "hammoc
 
 const SEATS := {
 	"bench": [Vector3(0, 0.18, 0.15), 0.0, "sit"],
-	"tarp_shelter": [Vector3(0, -0.16, 0.22), 0.0, "floor"],
+	"tarp_shelter": [Vector3(0, -0.16, 0.29), 0.0, "floor"],
 	"hammock": [Vector3(0.78, 0.80, 0), PI * 0.5, "lie"],
 	"rug": [Vector3(0, 0.23, 0.7), 0.0, "lie"],  # The first morning.
 	"rug:sit": [Vector3(0, -0.23, 0), 0.0, "floor"],  # Measured from the middle of whichever tile of it they sit on.

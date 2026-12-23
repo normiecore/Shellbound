@@ -65,6 +65,13 @@ func middle_of(i: int) -> Vector2:
 	return position + Vector2(12.0 + (i + 0.5) * each() - slide, 110.0 + row())
 
 
+## Which of the counts of wood, stone and grass is under a touch, or -1.
+func pile_at(p: Vector2) -> int:
+	var q := p - position
+	var i := floori((q.x - 10.0) / (60.0 + 24.0 * Paper.text))
+	return i if q.y >= 8.0 + row() and q.y < 58.0 + row() and i >= 0 and i < piles.size() else -1
+
+
 ## The room one page has. They share the width until they would be too narrow to read, and slide from there on.
 func page_room() -> float:
 	return maxf(size.x / maxi(1, pages.size()), 58.0 * Paper.text)

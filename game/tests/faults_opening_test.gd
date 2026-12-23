@@ -129,7 +129,7 @@ func case_nothing_asked_for_that_is_here() -> void:
 ## In a home from before Nipper came, opening Settings or going ashore in the first seconds kept him, and the line at the
 ## top, away until the game was next started from nothing, which on a phone may be days.
 func case_nipper_waits_to_be_met() -> void:
-	await open_home(Homes.early())
+	await open_home(Homes.early(), true)
 	check(not sim.seen("nipper"), "he has not come yet")
 	await tap_at(main.hud.cog.get_global_rect().get_center())
 	await wait(4.0)
