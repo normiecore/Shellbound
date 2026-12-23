@@ -150,6 +150,7 @@ func step(dt: float) -> void:
 	game._aim_view(dt)
 	game.hands._animate_dust(dt)
 	game.cooking.step(dt)
+	game.postcards.step(dt)
 	for id: String in game.ashore.shores:
 		game.ashore.shores[id].visible = Island.landing(id).origin.distance_to(crab.position) < Ashore.SEEN_FROM
 	if game.shore:

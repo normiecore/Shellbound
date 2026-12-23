@@ -1350,7 +1350,7 @@ func open_words() -> void:
 		return b)
 	for b: Button in acts:
 		b.add_theme_color_override("font_color", Hud.CREAM)
-	hud.open_parts([hud.many(acts, wide, 200.0 if wide == 3 else 175.0), hud.many(says, 2 if Paper.text < 1.2 else 1, 300.0)], hud.close)
+	hud.open_parts(portrait.answers() + [hud.many(acts, wide, 200.0 if wide == 3 else 175.0), hud.many(says, 2 if Paper.text < 1.2 else 1, 300.0)], hud.close)
 
 
 ## `with` is somebody this answers, or "".
