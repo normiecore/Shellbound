@@ -82,6 +82,7 @@ func begin() -> void:
 	_socks = -1
 	_step_found = false
 	inside = -1
+	game.person.visible = true  # They may have been indoors.
 
 
 # --- On foot ----------------------------------------------------------------------------------------------------------
