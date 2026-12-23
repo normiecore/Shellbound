@@ -33,7 +33,8 @@ var _log_label := Label.new()
 var _names := Control.new()
 var _my_words := {"line": -1, "until": 0.0}
 var _want := ""  ## What to do once signed in: "host", "guest" or nothing.
-var _code := 0
+var _code := ""
+var gate := Gate.new()  ## Who may come in. The notes say what it finds, apart from what Apple does.
 var _hostless := 0.0  ## Seconds connected to people none of whom is the host.
 var _time := 0.0
 var _touches := {}
@@ -44,6 +45,7 @@ var _silent_since := {}  ## ID to when they were last heard.
 func _ready() -> void:
 	add_child(apple)
 	apple.happened.connect(_on_apple)
+	_set_up_gate()
 	add_child(_ui)
 	var root := Control.new()
 	root.theme = Paper.theme()
@@ -110,16 +112,17 @@ func _menu() -> void:
 
 func _ask_code() -> void:
 	var field := LineEdit.new()
-	field.placeholder_text = "4 numbers"
-	field.max_length = 4
-	field.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+	field.placeholder_text = "8 letters and numbers"
+	field.max_length = 12
 	field.custom_minimum_size.y = 50
 	_show([Paper.label("The code your friend sent"), field,
 		Paper.button("Go", func() -> void:
-			if field.text.length() == 4 and field.text.is_valid_int():
-				_code = field.text.to_int()
-				DisplayServer.virtual_keyboard_hide()
-				_begin("guest"), true),
+			if Gate.read_code(field.text) == "":
+				note("That isn't quite a code. It has eight letters and numbers")
+				return
+			_code = Gate.read_code(field.text)
+			DisplayServer.virtual_keyboard_hide()
+			_begin("guest"), true),
 		Paper.button("Back", _menu)])
 
 
@@ -127,7 +130,13 @@ func _visiting_page() -> void:
 	var parts := []
 	if party and party.hosting:
 		parts.append(Paper.row([Paper.button("Invite", func() -> void: apple.ask("invite", {"max": Party.MOST}), true),
-			Paper.button("Share code %04d" % _code, _share_code)]))
+			Paper.button("Share code " + Gate.written(_code), _share_code)]))
+		for id: String in gate.people:
+			if gate.is_waiting(id):
+				parts.append(Paper.row([Paper.button("Let %s in" % str(gate.people[id].name).left(16), gate.open.bind(id), true),
+					Paper.button("Not now", func() -> void:
+						gate.turn_away(id)
+						_visiting_page())]))
 	var words: Array = []
 	for i in PHRASES.size():
 		words.append(Paper.button(PHRASES[i], _say.bind(i)))
@@ -193,20 +202,22 @@ func _signed_in(e: Dictionary) -> void:
 		"host":
 			_host()
 		"guest":
-			if _code > 0:
-				apple.ask("code", {"group": _code, "max": Party.MOST})
-				note("Looking for home %04d" % _code)
-			_show([Paper.label("Looking for your friend's home..." if _code > 0 else "Ready. Accept your friend's invite when it arrives."), Paper.button("Stop", _back_to_menu)])
+			gate.begin(false, _code)
+			if _code != "":
+				_look_for()
+				note("Looking for home " + Gate.written(_code))
+			_show([Paper.label("Looking for your friend's home..." if _code != "" else "Ready. Accept your friend's invite when it arrives."), Paper.button("Stop", _back_to_menu)])
 	_want = ""
 
 
 func _back_to_menu() -> void:
 	_want = ""
-	_code = 0
+	_code = ""
 	if party:
 		party.leave()
 		party = null
 	apple.ask("leave")
+	gate.left()
 	_menu()
 
 
@@ -216,7 +227,8 @@ func _host() -> void:
 		note("There is no home to open yet. Play for a minute first")
 		_menu()
 		return
-	_code = randi_range(1000, 9999)
+	_code = Gate.new_code()
+	gate.begin(true, _code)
 	_new_party()
 	party.key = _my_key()
 	party.open_home(mine)
@@ -264,10 +276,47 @@ func _new_party() -> void:
 			_menu())
 
 
+func _look_for() -> void:
+	apple.ask("code", {"group": Gate.group_of(_code), "max": Party.MOST})
+
+
+func _set_up_gate() -> void:
+	gate.post = func(to: String, sure: bool, text: String) -> void: apple.ask("send", {"to": to, "sure": sure, "text": text})
+	gate.is_full = func() -> bool: return guests.size() >= Party.MOST - 1
+	gate.let_in.connect(func(id: String, name: String) -> void:
+		note("%s is let in" % name if gate.hosting else "%s knows the code" % name)
+		if party == null:
+			_new_party()
+		party.met(id, name)
+		if gate.hosting and home_is_up:
+			_visiting_page())
+	gate.knocked.connect(func(_id: String, name: String) -> void:
+		note("%s came by invite and waits to be let in" % name)
+		_visiting_page())
+	gate.refused.connect(func(why: String) -> void:
+		note("Not let in: " + {"full": "that home already has four people", "no": "your friend said not now", "version": "your friend has a different version of the game",
+			"not_found": "that was another home. Looking again"}.get(why, why))
+		if why == "not_found" and _code != "":
+			_leave_and_look()
+		else:
+			_back_to_menu())
+
+
+func _leave_and_look() -> void:
+	if party:
+		party.leave()
+		party = null
+	apple.ask("leave")
+	gate.left()
+	await get_tree().create_timer(randf_range(0.5, 4.0)).timeout
+	if _code != "" and party == null:
+		_look_for()
+
+
 func _share_code() -> void:
-	apple.ask("code", {"group": _code, "max": Party.MOST})
-	note("Letting in anyone with code %04d" % _code)
-	apple.ask("share", {"text": "Come and see my home in %s. In the friends test, my code is %04d." % [GameName.text(), _code]})
+	_look_for()
+	note("Letting in anyone with code " + Gate.written(_code))
+	apple.ask("share", {"text": "Come and see my home in %s. In the friends test, my code is %s." % [GameName.text(), Gate.written(_code)]})
 
 
 func _on_apple(e: Dictionary) -> void:
@@ -282,6 +331,8 @@ func _on_apple(e: Dictionary) -> void:
 			note("Apple opened its sign-in page")
 		"accepted":
 			note("Invite from %s accepted" % e.name)
+			_code = ""
+			gate.begin(false, "")
 		"match":
 			note("Connected through Game Center")
 			if party and not party.hosting:
@@ -290,19 +341,22 @@ func _on_apple(e: Dictionary) -> void:
 			if party == null:
 				_new_party()
 		"joined":
-			if party == null:
-				_new_party()
-			party.met(e.id, e.name)
+			note("%s is on the line. Checking the code" % e.name)
+			gate.met(e.id, e.name)
 		"left":
-			if party:
+			var known := gate.knows(e.id)
+			gate.gone(e.id)
+			if party and known:
 				party.lost(e.id)
 		"heard":
-			if party:
+			if Gate.is_for_me(e.text) or not gate.knows(e.from):
+				gate.hear(e.from, e.text)
+			elif party:
 				party.hear(e.from, e.text)
 		"looking_failed", "failed":
 			note("Apple said: %s (%s %d)" % [e.get("why", ""), e.get("domain", ""), int(e.get("code", 0))])
 			if party == null:
-				_code = 0
+				_code = ""
 				_menu()
 		"published":
 			note("Friends can visit a copy while you are away")
@@ -571,6 +625,7 @@ func _go_home() -> void:
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.1)
 	_time += dt
+	gate.step(dt)
 	if party:
 		party.step(dt)
 		_look_again(dt)
@@ -597,18 +652,14 @@ func _process(dt: float) -> void:
 
 ## Two guests with the same code can be put together without the host. Then both let go and try again.
 func _look_again(dt: float) -> void:
-	if party.hosting or party.host != "" or party.is_over() or party.people.is_empty():
+	if party.hosting or party.host != "" or party.is_over() or gate.is_alone():
 		_hostless = 0.0
 		return
 	_hostless += dt
-	if _hostless > 10.0 and _code > 0:
+	if _hostless > 10.0 and _code != "":
 		note("Met other guests but not the host. Looking again")
-		party.leave()
-		party = null
-		apple.ask("leave")
-		await get_tree().create_timer(randf_range(0.5, 4.0)).timeout
-		if _code > 0 and party == null:
-			apple.ask("code", {"group": _code, "max": Party.MOST})
+		_hostless = 0.0
+		_leave_and_look()
 
 
 func _show_names() -> void:

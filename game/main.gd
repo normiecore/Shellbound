@@ -130,6 +130,7 @@ func _ready() -> void:
 func _build() -> void:
 	look.light_scene(12.0, view, 30.0, 0.0)
 	hud.thumbs = await Thumbs.make(look, content, self)
+	await Thumbs.prepare(look, self)
 	await Glyphs.paint(self)
 	hud.satchel.texture = hud.thumbs.get("satchel")
 	add_child(island)
@@ -792,7 +793,7 @@ func set_mode(to: Mode) -> void:
 	mode = to
 	island.seen_from(shore.place if to in [Mode.SHORE, Mode.PASTIME] and shore else "")
 	travel.touched()
-	hud.show_dial(to not in [Mode.WAKING, Mode.NAMING, Mode.LOADING, Mode.VISITING, Mode.PASTIME])
+	hud.show_dial(to not in [Mode.WAKING, Mode.NAMING, Mode.LOADING, Mode.VISITING])
 	hud.show_satchel(to in [Mode.HOME, Mode.SHORE, Mode.VISITING] or (to == Mode.PROW and not sim.state.bag.gifts.is_empty()))
 	match to:
 		Mode.HOME:
@@ -1764,6 +1765,7 @@ func _on_settings(what: String) -> void:
 		"name":
 			ask_name(func() -> void: pass)
 		"looks":
+			pastimes.leave()  # They get up to be looked at.
 			dressing.open_looks()
 		"friends":
 			save()

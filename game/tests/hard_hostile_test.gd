@@ -107,7 +107,7 @@ func _initialize() -> void:
 	eve.wire = wire
 	wire.links["eve"] = eve
 	eve.happened.connect(func(e: Dictionary) -> void:
-		if e.e == "heard":
+		if e.e == "heard" and not Gate.is_for_me(e.text):
 			var m: Dictionary = JSON.parse_string(e.text)
 			m.from = e.from
 			eve_heard.append(m))
@@ -123,8 +123,16 @@ func eve_says(to: String, message: Variant) -> void:
 	raw(to, Junk.text(message))
 
 
+## Eve has the code here, so the gate has let her in. Those who haven't are in gate_test.gd.
 func raw(to: String, text: String) -> void:
+	let_eve_in(to)
 	wire.links[to].happened.emit({"e": "heard", "from": "eve", "text": text})
+
+
+func let_eve_in(to: String) -> void:
+	var gate: Gate = phones[to].main.together.door.gate
+	if not gate.knows("eve") and gate._meet("eve", "Eve"):
+		gate.people.eve.in = true
 
 
 ## As if all of it had come over a long time, so that every word is looked at.
@@ -173,10 +181,10 @@ func come_in() -> void:
 	await until(func() -> bool: return phones.ann.main.together.hosting(), "Ann's home is open")
 	phones.ann.main.together.door.share()
 	phones.ann.main.hud.close()
-	var code: int = phones.ann.main.together.door.code
+	var code: String = phones.ann.main.together.door.code
 	phones.ben.main.together.visit(code)
 	await until(func() -> bool: return phones.ben.main.mode == phones.ben.main.Mode.VISITING, "Ben is at Ann's", 40.0)
-	wire.enter("eve", str(code))
+	wire.enter("eve", str(Gate.group_of(code)))
 	await wait(0.5)
 	eve_says("ann", hello())
 	eve_says("ben", hello(true))
@@ -328,8 +336,9 @@ func packed(what: Variant, size := -1) -> String:
 func to_eves() -> void:
 	var ben: Node = phones.ben.main
 	await until(func() -> bool: return ben.mode == ben.Mode.HOME and ben.together.party == null and not ben.together._turning, "Ben is at home", 30.0)
-	ben.together.visit(123456)
-	wire.enter("eve", "123456")
+	ben.together.visit("BBBBBBB2")
+	let_eve_in("ben")
+	wire.enter("eve", str(Gate.group_of("BBBBBBB2")))
 	await until(func() -> bool: return ben.together.party != null and ben.together.party.people.has("eve"), "Ben finds Eve")
 	eve_says("ben", hello(true, luck.randi()))
 
