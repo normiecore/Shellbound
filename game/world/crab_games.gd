@@ -74,6 +74,8 @@ func begin(what: String) -> bool:
 		return false
 	if what in ["follow", "hats"]:
 		players.sort_custom(func(a: SmallCrabs.Pal, b: SmallCrabs.Pal) -> bool: return ORDER[a.c.age] > ORDER[b.c.age])
+	if what == "heap":  # The smallest in the middle, where it is warmest and nobody's claws are in the way.
+		players.sort_custom(func(a: SmallCrabs.Pal, b: SmallCrabs.Pal) -> bool: return ORDER[a.c.age] < ORDER[b.c.age])
 	for p in players:
 		p.then.clear()
 	game = what
@@ -451,7 +453,7 @@ func _heap(_dt: float) -> bool:
 	elif _part_for > 1.0 and _all_there() and _part == 1:
 		for p in players.slice(1):  # Up close, but not into each other's shells.
 			var gap: Vector3 = group._middle.call(a.tile) - group._middle.call(p.tile)
-			var close: float = maxf(0.0, gap.length() - REACH[p.c.age] - SIDE[a.c.age] - 0.02)
+			var close: float = maxf(0.0, gap.length() - REACH[p.c.age] - SIDE[a.c.age] - 0.06)
 			for by: float in [close, close * 0.5, 0.0, -0.15, -0.3]:
 				p.nudge = gap.normalized() * by
 				if _has_room(p):
@@ -465,8 +467,8 @@ func _has_room(p: SmallCrabs.Pal) -> bool:
 	var at: Vector3 = group._middle.call(p.tile) + p.nudge
 	var a := players[0]
 	var forward := Vector3(sin(a.yaw), 0, cos(a.yaw)).dot((at - a.node.position).normalized()) > -0.3  # Where that one's claws are.
-	return at.distance_to(a.node.position) >= REACH[p.c.age] + (REACH if forward else SIDE)[a.c.age] and players.slice(1).all(func(o: SmallCrabs.Pal) -> bool:
-		return o == p or at.distance_to(group._middle.call(o.tile) + o.nudge) >= REACH[p.c.age] + SIDE[o.c.age])
+	return at.distance_to(a.node.position) >= REACH[p.c.age] + 0.05 + (REACH if forward else SIDE)[a.c.age] and players.slice(1).all(func(o: SmallCrabs.Pal) -> bool:
+		return o == p or at.distance_to(group._middle.call(o.tile) + o.nudge) >= REACH[p.c.age] + 0.05 + SIDE[o.c.age])
 
 
 func _dance(_dt: float) -> bool:
