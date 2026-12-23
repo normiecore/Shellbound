@@ -65,6 +65,7 @@
   "stay": "Ask {crab} to stay here a while",
   "look_at": {
     "palm": ["Coconut palm. They lean towards the sea so the nuts can float off.", "A palm. Something small is living up there, going by the noise."],
+    "pandanus": ["A pandanus. The fruit looks like a pineapple that has come apart."],
     "rock": ["A good solid rock. Warm on top.", "A rock. The tide has worn one side smooth.", "Little shells are stuck all round the bottom of it."],
     "broadleaf": ["A big old tree. It's cool underneath.", "Leaves as wide as your hand."],
     "mangrove": ["A mangrove. It stands on its own roots to keep its feet dry."],
@@ -423,9 +424,14 @@
   "back": "Back",
   "more": "Older ones",
   "list": "The home you have now is put here too, if you open another.",
-  "none": "Nothing here yet. After putting the game on a new phone, iCloud can take a few minutes.",
+  "none": "No other homes yet. The one you have now is not listed here. On a new phone, iCloud can take a few minutes.",
   "confirm": "%s's home, %s, %s, with %d things in it. The home you have now is kept in this list.",
   "open_it": "Open it",
+  "filed": "Sent. If you chose Save to Files, check that the file opens before you rely on it.",
+  "check_file": "Check the file",
+  "not_filed": "No file was saved. Your home here is just as it was.",
+  "not_a_home": "That file is not a home. Your home here is just as it was.",
+  "file_opens": "This file is whole. It holds %s's home, played %s, with %d things in it. If you open it, the home you have now is kept under Homes.",
   "too_new": "That home was played in a newer version of the game. Update the game to open it.",
   "unnamed": "An unnamed crab"
  },

@@ -211,7 +211,8 @@ static func _marks(m: MeshKit) -> void:
 	m.glow = 0.0
 
 
-## The roof lies on the walls. It goes aside when the camera looks down through it, and stays when you look in from the sea.
+## The roof lies on the walls. All of it goes when it would hide whoever is inside, and all of it stays when you look in
+## from the sea. Its shadow stays either way, so the light inside doesn't change.
 static func _roof(s: Shore) -> void:
 	var m := MeshKit.new(77)
 	CaveModels.brow(s, m)
@@ -219,12 +220,30 @@ static func _roof(s: Shore) -> void:
 	CaveModels.green(s, green)
 	var roof := s._look.put(m, s)
 	roof.material_override = s._look.tall
+	roof.set_meta("no_shadow", true)
+	roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var shade := s._look.put_mesh(roof.mesh, s)
+	shade.material_override = s._look.tall
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	shade.set_meta("only_shadow", true)
+	shade.set_instance_shader_parameter("stay", 1.0)
 	s.extras.roof = roof
+	s.extras.rock = roof.mesh.generate_triangle_mesh()
+	s.extras.clear_for = 1.0
 	if not green.points.is_empty():
 		var leaves := s._look.put(green, roof, Vector3.ZERO, false)
 		leaves.material_override = s._look.tall
 		leaves.set_meta("no_shadow", true)
-	s.extras.stay = 0.0
+	# A tree the wind has bent, on top, and a smaller one. They come and go with the roof.
+	var trees := Nature.new(s, 3)
+	trees.put("banksia", Vector3(-4.6, 6.2, -5.2), 0.3, 1.25, Nature.SINKS)
+	trees.put("banksia", Vector3(5.6, 5.7, -5.8), 0.9, 0.85, Nature.SINKS)
+	for node: MeshInstance3D in trees.finish(s._look):
+		if node:
+			node.set_meta("no_shadow", true)
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			roof.add_child(node)
+	s.extras.stay = 1.0
 
 
 static func _pool_water(s: Shore) -> void:
@@ -393,20 +412,30 @@ static func life(s: Shore, sim: Sim) -> void:
 			s.animals.penguin.scale = Vector3.ONE * 1.35
 
 
-## `seaward` is how far the camera is to the sea side of the player, in metres.
+## Takes the roof away while any of it is between the camera and the player.
 static func hold_roof(s: Shore, eye: Vector3, person: Vector3, dt: float) -> void:
 	if not s.extras.has("roof"):
 		return
-	var from := s.to_local(eye)
-	var at := s.to_local(person)
-	# Low enough to look in under the lip. From higher up the roof would hide whoever is inside.
-	var lip := at.y + 0.8 + (from.y - at.y - 0.8) * clampf((1.2 - at.z) / maxf(from.z - at.z, 0.1), 0.0, 1.0)
-	var under := from.z > 1.5 and at.z < 1.0 and lip < 3.7
-	s.extras.stay = move_toward(s.extras.stay, float(under), dt * 1.6)
+	# Coming back it has to clear them by more, and for a moment, so that it never flickers.
+	var wide := 0.45 if s.extras.stay > 0.5 else 0.8
+	s.extras.clear_for = 0.0 if roof_hides(s, eye, person, wide) else s.extras.clear_for + dt
+	s.extras.stay = move_toward(s.extras.stay, float(s.extras.clear_for > 0.3 or (s.extras.clear_for > 0.0 and s.extras.stay == 1.0)), dt * 3.0)
 	for part: GeometryInstance3D in [s.extras.roof] + s.extras.roof.get_children():
-		part.set_instance_shader_parameter("stay", s.extras.stay)
+		part.set_instance_shader_parameter("stay", 2.0 - s.extras.stay)
+		part.visible = s.extras.stay > 0.0
 	if s.extras.has("worms"):
 		s.extras.worms.visible = s.extras.stay > 0.9
+
+
+## Whether the roof is in front of the player's hat, face, sides or feet. `wide` is how much room they need.
+static func roof_hides(s: Shore, eye: Vector3, person: Vector3, wide: float) -> bool:
+	var from := s.to_local(eye)
+	var at := s.to_local(person)
+	var side := (at - from).cross(Vector3.UP).normalized() * wide
+	for to: Vector3 in [Vector3(0, 1.25 + wide, 0), Vector3(0, 0.1, 0), Vector3(0, 1.4, 0) + side, Vector3(0, 1.4, 0) - side]:
+		if s.extras.rock.intersect_segment(from, at + to):
+			return true
+	return false
 
 
 static func animate(s: Shore, time: float, _dt: float, watcher: Vector3) -> void:
