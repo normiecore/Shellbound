@@ -66,6 +66,14 @@ static func _pieces() -> Array:
 	]
 	for font: String in ["Alegreya", "Nunito"]:
 		all.append([_flow(FileAccess.get_file_as_string("res://fonts/%s-OFL.txt" % font)), 13])
+	all.append(["Sound", 22])
+	all.append(["The music, the animals and many of the other sounds were made for this game. The rest began as sounds that people have given away freely.", 15])
+	all.append(["Sounds by Leon Lin, from earshot (github.com/Leonxlnx/earshot), many of them made from public domain recordings by Joseph Sardin (BigSoundBank), Kenney, Andre_Desartistes, BenjaminNelan, CJspellsfish, dslrguide, KenRT, mhtaylor67, Mrguff, rombart, Stu5748, thatkellytrna, yossirafa100 and others.", 15])
+	all.append([_flow(FileAccess.get_file_as_string("res://audio/earshot-LICENSE.txt")), 13])
+	all.append(["The piano is the Salamander Grand Piano by Alexander Holm, and the harp and the nylon guitar are from tonejs-instruments (github.com/nbrosowsky/tonejs-instruments). Both are used under CC BY 3.0 (creativecommons.org/licenses/by/3.0), trimmed, retuned and softened for this game.", 15])
+	all.append(["The flute, strings, horn, reeds, celesta and double bass are from the MuseScore General soundfont.", 15])
+	all.append([_flow(FileAccess.get_file_as_string("res://audio/soundfont-LICENSE.txt")), 13])
+	all.append(["Public domain recordings by ahriik, amholma, conleec, Fission9, FlatHill, joseph.larralde, Kragnour, leonelmail, loopbasedmusic, Nox_Sound, PhilllChabbb, sengjinn and soundrecorder7, all from Freesound, and from the Versilian Community Sample Library. Public domain sounds by Wyzowl (SFX Kit).", 15])
 	all.append(["Also inside Godot", 22])
 	for part: Dictionary in Engine.get_copyright_info():
 		var lines: Array[String] = [part.name]
