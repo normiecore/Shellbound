@@ -105,6 +105,7 @@ func _ready() -> void:
 	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, furniture, chill, crabs, stories, backup, keeper, postcards, gauge, tides, together]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
+	sound.heard.connect(_caption_call)
 	_connect_page()
 	await _build()
 	_start()
@@ -162,7 +163,6 @@ func _start(begin_again := false) -> void:
 	if not sim.seen("water"):
 		_build_home()
 	hud.labels_on = option("labels", false)
-	sound.heard.connect(_caption_call)
 	sound.on = option("sound", true)
 	sound.music_on = option("music", true)
 	ideas_on = option("ideas", true)
