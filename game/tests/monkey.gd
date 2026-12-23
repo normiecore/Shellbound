@@ -517,7 +517,7 @@ func look_over(closely: bool) -> void:
 		sim = main.sim
 	var person: Node3D = main.person
 	var hud: Hud = main.hud
-	if (main.shore != null) != (main.mode == main.Mode.SHORE) and main.mode != main.Mode.MOVING:
+	if (main.shore != null) != (main.mode == main.Mode.SHORE) and not main.mode in [main.Mode.MOVING, main.Mode.PASTIME]:
 		fault("the player is %s but the game is at %s" % ["ashore" if main.shore else "at home", where()])
 	if main.travel.seated != (main.mode == main.Mode.PROW) and main.mode != main.Mode.MOVING:
 		fault("seated is %s but the game is at %s" % [main.travel.seated, where()])
