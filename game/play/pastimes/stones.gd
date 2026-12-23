@@ -103,9 +103,13 @@ func idea() -> Dictionary:
 	return {"say": IDEA, "at": heap_at(place)}
 
 
+func gap_ashore(at: Vector2) -> float:
+	return game.screen_gap(heap_at(game.shore.place), at) if PLACES.has(game.shore.place) and game.sim.walked_in == "" else INF
+
+
 func tap_ashore(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 	var shore: Shore = game.shore
-	if not PLACES.has(shore.place) or game.sim.walked_in != "" or game.screen_gap(heap_at(shore.place), at) > game.REACH * 1.3:
+	if gap_ashore(at) > game.REACH * 1.3:
 		return false
 	game.sound.play("step")
 	game.walker.go([_tile(shore.place, "stand")] as Array[Vector2i], false, func() -> void:

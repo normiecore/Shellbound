@@ -88,6 +88,7 @@ func step(dt: float) -> void:
 	if not game.sim.seen("water"):
 		return
 	_find_ground()
+	_learn_shapes()
 	_tick -= dt
 	if _tick <= 0.0:
 		_tick = 1.0
@@ -138,7 +139,7 @@ func _find_ground() -> void:
 		if _scene and _on_beach == null:  # Off ashore while they were moving house. They start afresh from what the rules say.
 			cancel()
 		_leave_beach()
-		if beach:
+		if beach and game.take_turn():
 			_dress_beach(beach)
 	if _part and not _scene and game.ashore.part() and game.ashore.part() != _part:
 		_turn_to(game.ashore.part())
@@ -153,6 +154,8 @@ func _find_ground() -> void:
 
 
 var _shown_companion := false
+var _learnt: Node3D  ## The shell whose surroundings are known.
+var _to_learn: Array[Mesh] = []
 
 
 func _way_home(from: Vector2i, ends: Dictionary, avoid: Dictionary) -> Array[Vector2i]:
@@ -274,6 +277,7 @@ func _leave_beach() -> void:
 	shell = null
 	spare = null
 	_on_beach = null
+	_to_learn.clear()
 	_shown_companion = false
 	_scene = false
 
@@ -667,16 +671,31 @@ func clear_turn(at: Vector3, side: float, base: float) -> float:
 ## way from the beach into it.
 func _standing_near(at: Vector3) -> Array:
 	var ground: Transform3D = _on_beach.global_transform
-	var about := AABB(ground * at - Vector3(5.5, 1.0, 5.5), Vector3(11.0, 4.0, 11.0))
 	var out := []
-	for m: MeshInstance3D in _on_beach.find_children("*", "MeshInstance3D", true, false):
-		if m.mesh == null or not m.is_visible_in_tree() or shell and (m == shell or shell.is_ancestor_of(m)):
-			continue
-		if about.intersects(m.global_transform * m.get_aabb()):
-			var shape := m.mesh.generate_triangle_mesh()
-			if shape:
-				out.append([shape, m.global_transform.affine_inverse() * ground])
+	for m in _drawn_near(at):
+		var shape := m.mesh.generate_triangle_mesh()
+		if shape:
+			out.append([shape, m.global_transform.affine_inverse() * ground])
 	return out
+
+
+func _drawn_near(at: Vector3) -> Array[MeshInstance3D]:
+	var about := AABB(_on_beach.global_transform * at - Vector3(5.5, 1.0, 5.5), Vector3(11.0, 4.0, 11.0))
+	var out: Array[MeshInstance3D] = []
+	for m: MeshInstance3D in _on_beach.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh and m.is_visible_in_tree() and not (shell and (m == shell or shell.is_ancestor_of(m))) and about.intersects(m.global_transform * m.get_aabb()):
+			out.append(m)
+	return out
+
+
+## Works out the shapes round the shell ahead of time, one each frame. A mesh keeps its own once it has been asked, and a
+## whole beach of grass and rocks takes too long at the moment somebody taps the shell.
+func _learn_shapes() -> void:
+	if shell and shell != _learnt and is_instance_valid(shell) and _on_beach.is_visible_in_tree() and game.take_turn():
+		_learnt = shell
+		_to_learn.assign(_drawn_near(shell.position).map(func(m: MeshInstance3D) -> Mesh: return m.mesh))
+	elif not _to_learn.is_empty() and game.take_turn():
+		(_to_learn.pop_back() as Mesh).generate_triangle_mesh()
 
 
 ## How much of a small crab here would be hidden from a camera close by on that side, 0 to 4.

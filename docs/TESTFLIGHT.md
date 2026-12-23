@@ -61,7 +61,25 @@ and choose Run workflow, or add the `testflight` label to an open pull request t
 Apple usually takes 5 to 30 minutes to process an upload. The version and build number are shown in
 the game, so a bug report can say which build it came from. A TestFlight build lasts 90 days.
 
-Builds are limited to internal testers, and one uploaded that way can never go to the App Store.
+Builds are limited to internal testers, and one uploaded that way can never go to friends outside the team or the App Store.
+
+## Friends outside the team
+
+Friends join with a public TestFlight link. Apple reviews the first build they get. The
+[Friends beta](https://github.com/normiecore/Shellbound/actions/workflows/friends-beta.yml) workflow does one step each time:
+
+1. **prepare** makes the group Friends, empty and with no link, and fills in the texts from `store/beta`.
+2. By hand, in App Store Connect > the app > TestFlight > Test Information: the contact's name, phone number and email for
+   Apple's reviewer. **report** says whether they are there, never what they are, and prints the page's address.
+3. Run the TestFlight workflow with "Friends outside the team can have it" ticked.
+4. **send** with that build's number gives it to the group and submits it to Apple's beta review.
+5. Once **report** says BETA_APPROVED or IN_BETA_TESTING, **open** turns the link on for up to 50 people, or the number
+   given. The link is in App Store Connect > TestFlight > Friends. This repository's logs are public, so it isn't printed.
+
+**close** turns the link off. People who already joined keep the game. Later builds go to friends the same way, with steps 3
+and 4, and Apple often lets those through without a full review.
+
+`what_to_test_friends.txt` and `review_notes_friends.txt` are added by themselves while `friends=true` in `game/project.godot`.
 
 ## A build for the App Store
 
@@ -69,13 +87,14 @@ Choose Run workflow and type the version, such as 1.0.0, in the box. That build 
 frame count and no pages for testers, and is allowed beyond internal testers. It goes to TestFlight like any other.
 Nothing is submitted to Apple for review: that is done by hand in App Store Connect.
 
-## The three workflows
+## The workflows
 
 | Workflow | Runs | Does |
 | --- | --- | --- |
 | Check game | Every pull request, and `main` | Play test and Xcode project export, on Linux |
 | iPhone build check | When the build setup changes | Compiles the iPhone app unsigned, on a Mac |
 | TestFlight | When started by hand or by label | Builds, signs and uploads |
+| Friends beta | When started by hand | Prepares, sends and opens TestFlight for friends outside the team |
 
 ## Changing things
 

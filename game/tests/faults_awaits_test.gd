@@ -275,13 +275,13 @@ func case_ringing_the_right_stone_twice() -> void:
 	there.crab.next_place = sim.content.neighbours("sounding_caves")[0]
 	await open_home(there)
 	await go_ashore()
-	var was: float = main.shore.extras.slab.position.z
+	check(main.shore.extras.slab.position.is_equal_approx(Headland.slab_at(main.shore, false)), "the slab is shut")
 	main.stories.go_to(Headland.HUM)
 	await until(func() -> bool: return main.person.action == "pat", "ringing the stone")
 	await wait(0.6)
 	main.stories.go_to(Headland.HUM)
 	await wait(4.0)
-	check("s_marks" in sim.state.secrets and is_equal_approx(main.shore.extras.slab.position.z - was, 1.62), "the slab stands open: %s" % (main.shore.extras.slab.position.z - was))
+	check("s_marks" in sim.state.secrets and main.shore.extras.slab.position.is_equal_approx(Headland.slab_at(main.shore, true)), "the slab stands open: %s" % main.shore.extras.slab.position)
 	await end_talk("the story of the marks")
 
 

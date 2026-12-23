@@ -16,6 +16,7 @@ var _held := false
 var _heads: SubViewport
 var _holders: Array[Node3D] = []
 var _to_draw: Array[int] = []  ## Small heads that are out of date.
+var _filled := false  ## Every small head has been drawn once.
 var _picks := []
 var _changed := false
 
@@ -44,8 +45,7 @@ func show_kinds() -> void:
 	_add_row(HeadModels.EYES.keys().map(func(id: String) -> Button: return _eye(id))
 			+ range(HeadModels.EXTRAS.size()).map(func(i: int) -> Button: return _head("extras", HeadModels.EXTRAS[i], HeadModels.STYLES.size() + i)))
 	_column.add_child(_answer("Close", play.close_book))
-	for i in _holders.size():
-		_draw_head(i)
+	_to_draw.assign(range(_holders.size()))
 	_heads.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
@@ -65,7 +65,8 @@ func _process(dt: float) -> void:
 	person.step(minf(dt, 0.05), false)
 	if not _to_draw.is_empty():  # One in each frame, so that a touch is answered at once.
 		_draw_head(_to_draw.pop_front())
-		if _to_draw.is_empty():
+		_filled = _filled or _to_draw.is_empty()
+		if _to_draw.is_empty() or not _filled:  # At first each shows as soon as it is there. After that they all change together.
 			_heads.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 

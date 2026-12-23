@@ -156,6 +156,10 @@ func case_a_touch_on_a_house_is_not_for_what_is_behind_it() -> void:
 func case_a_touch_on_a_ripe_plant_picks_that_one() -> void:
 	var state := roomy()
 	state.home.items = state.home.items.filter(func(i: Dictionary) -> bool: return i.tile[1] < -3)
+	while state.home.plants.size() < 6:  # How many found room in a full garden is up to chance.
+		var more: Dictionary = state.home.plants[state.home.plants.size() % 3].duplicate(true)
+		more.uid = 90000 + state.home.plants.size()
+		state.home.plants.append(more)
 	for plant: Dictionary in state.home.plants:
 		plant.tile = [1 + state.home.plants.find(plant) % 3, 1 + state.home.plants.find(plant) / 3]  # A bed of them.
 		plant.gift_ready_utc = GameClock.time() - 60.0

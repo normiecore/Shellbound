@@ -9,7 +9,8 @@ trap 'rm -rf "$work"' EXIT
 key="$work/AuthKey_$ASC_KEY_ID.p8"
 printf '%s\n' "$ASC_KEY_P8" > "$key"
 # testFlightInternalTestingOnly: a build marked so can never go to outside testers or the App Store.
-if [ -n "${SHELLBOUND_STORE:-}" ]; then internal=false; else internal=true; fi
+# SHELLBOUND_OUTSIDE=true leaves the mark off a testers' build, so friends outside the team can have it.
+if [ -n "${SHELLBOUND_STORE:-}" ] || [ "${SHELLBOUND_OUTSIDE:-}" = true ]; then internal=false; else internal=true; fi
 cat > "$work/ExportOptions.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

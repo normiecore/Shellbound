@@ -44,6 +44,12 @@ func tap_home(_at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 	return false
 
 
+## How far from a touch on a beach the thing lies that begins it, on the screen. Whatever is nearer to the finger, an
+## animal or Nipper, goes first.
+func gap_ashore(_at: Vector2) -> float:
+	return INF
+
+
 ## The same on a beach.
 func tap_ashore(_at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 	return false
@@ -73,6 +79,21 @@ func start() -> void:
 
 func leave() -> void:
 	game.pastimes.leave()
+
+
+## The button in the corner. Somewhere that needs a page turned on the way out does that here.
+func back() -> void:
+	leave()
+
+
+## The hour to light it by. Only somewhere that never sees the sky has one of its own.
+func hour() -> float:
+	return -1.0
+
+
+## The lights there, for a place with an hour of its own: where each is in the world, and how bright.
+func lamps() -> Array[Vector4]:
+	return []
 
 
 ## It has just begun. Set look_from here, and how the person sits or stands.

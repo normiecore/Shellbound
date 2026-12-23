@@ -70,6 +70,7 @@ var _save_in := 0.0
 var _leaving := false  ## One home is being changed for another.
 var homes := 0  ## Goes up each time that happens, so that what was being done in the last one knows to stop.
 var _touch_from := Vector2.ZERO
+var _turn_taken := -1
 var _touch_for := 0.0  ## Seconds the finger has been down. One slow frame counts for little, or a stutter would swallow the tap.
 var _touches := {}
 var _slid := 0.0
@@ -422,6 +423,14 @@ func build_name() -> String:
 # --- Every frame ----------------------------------------------------------------------------------------------
 
 
+## For large pieces of work that can wait a frame or two, such as laying out a beach: true for whoever asks first in a frame.
+func take_turn() -> bool:
+	if _turn_taken == Engine.get_process_frames():
+		return false
+	_turn_taken = Engine.get_process_frames()
+	return true
+
+
 func _process(dt: float) -> void:
 	_touch_for += minf(dt / maxf(Engine.time_scale, 0.01), 0.1)
 	dt = look.due(dt)
@@ -483,7 +492,8 @@ func _process(dt: float) -> void:
 	var hour := shown_hour(dt)
 	hud.dial.hour = hour
 	hud.dial.own = light_override == ""
-	look.light_scene(hour, view, view.focus_distance, _light_yaw - 0.95)
+	var own_hour: float = pastimes.now.hour() if pastimes.now else -1.0
+	look.light_scene(own_hour if own_hour >= 0.0 else hour, view, view.focus_distance, _light_yaw - 0.95)
 	if travel.seated or view.shot == "vista" or quiet.sees_far():
 		look.see_far()
 	look.set_veil(maxf(view.veil, quiet.veil))
@@ -751,6 +761,8 @@ func buzz(how_hard: float) -> void:
 
 
 func _lamps() -> Array[Vector4]:
+	if pastimes.now and pastimes.now.hour() >= 0.0:
+		return pastimes.now.lamps()
 	var out := home.lamps()
 	if shore and shore.place == "river_mouth" and sim.state.choices.get("c_lamp") == "lit":
 		var p := shore.transform * shore.lamp_position()

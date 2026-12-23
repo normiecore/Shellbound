@@ -8,6 +8,8 @@ const FILE := "user://how_it_runs.json"
 const HEAT := ["normal", "a little warm", "hot", "very hot"]
 const SLOW := 0.025  ## A frame longer than this is seen as a stutter at 60 a second.
 const ASK_AFTER := 720.0  ## Seconds of play before a tester is asked, once for each version.
+const JUST := 0.6  ## Seconds for which something that has happened may be the cause of a pause.
+const MOVES := {"HOME": "coming home", "PROW": "sitting down between the eyes", "LOOKING": "looking at the whole crab", "SHORE": "stepping ashore", "MOVING": "leaving", "PASTIME": "beginning a pastime"}
 const PLACES := {"home": "At home", "seat": "Between the eyes", "crab": "The whole crab", "book": "Crab book", "long_sand": "Long Sand", "river_mouth": "River Mouth",
 	"green_pool": "Green Pool", "washing_cove": "Washing Cove", "iceberg": "Near an iceberg", "grass_shoulder": "Grass Shoulder", "sounding_caves": "Sounding Caves"}
 
@@ -21,6 +23,9 @@ var _look_in := 0.0
 var _save_in := 30.0
 var _skip := 30  ## Frames left out, after starting or coming back.
 var _asking := 0.0
+var _was := {}  ## How things stood in the last frame. See _notice.
+var _lately := ""
+var _lately_at := -99.0  ## In seconds of play.
 
 
 func _init(main: Node) -> void:
@@ -81,21 +86,57 @@ func _process(_dt: float) -> void:
 		_skip -= 1
 		return
 	data.played += took
+	_notice()
 	data.heat[clampi(int(phone.get("heat", 0)), 0, 3)] += took
 	if game.look.sharpness() < Look.SHARPNESS[0]:
 		data.less_sharp += took
 	var place := _here()
 	if place != "":
-		var p: Array = data.places.get_or_add(place, [0, 0.0, 0, 0.0])  # Frames, seconds, slow frames, the longest.
+		var p: Array = data.places.get_or_add(place, [0, 0.0, 0, 0.0, ""])  # Frames, seconds, slow frames, the longest, and what had just happened then.
 		p[0] += 1
 		p[1] += took
 		p[2] += int(took > SLOW)
-		p[3] = maxf(p[3], took)
+		if took > p[3]:
+			p[3] = took
+			p.resize(5)
+			p[4] = _lately if data.played - _lately_at < JUST + took else ""
 	_save_in -= took
 	if _save_in <= 0.0:
 		_save_in = 30.0
 		save()
 	_perhaps_ask(took)
+
+
+## What has changed since the last frame, in words for the tester's page, so that a long pause can be traced to its cause.
+func _notice() -> void:
+	var now := {
+		"mode": game.mode,
+		"page": game.hud.is_covered(),
+		"sheet": game.hud.is_open(),
+		"satchel": game.hud.cloth.open,
+		"passing": game.wildlife.going_by.id,
+		"light": game.light_now(),
+		"walking": game.sim.is_walking(),
+		"saving": game.save_file.is_writing(),
+	}
+	for what: String in now:
+		if _was.is_empty() or _was[what] == now[what]:
+			continue
+		var words := ""
+		match what:
+			"mode": words = MOVES.get(game.Mode.find_key(game.mode), "")
+			"page": words = "opening a page" if now.page else "closing a page"
+			"sheet": words = "opening a note" if now.sheet else "closing a note"
+			"satchel": words = "opening the satchel" if now.satchel else "closing the satchel"
+			"passing": words = "an animal passing by" if now.passing != "" else ""
+			"light": words = "the light changing"
+			"walking": words = "the crab setting off" if now.walking else "the crab arriving"
+			"saving": words = "saving" if now.saving else ""
+		if words != "":
+			_lately = words
+			_lately_at = data.played
+			break  # The first in the list is what the others came from.
+	_was = now
 
 
 func save() -> void:
@@ -160,7 +201,7 @@ func report() -> String:
 		if p[1] < 3.0:
 			continue
 		some = true
-		lines.append("%s: %d, %s of frames slow, longest %d ms" % [PLACES.get(id, id), roundi(p[0] / p[1]), _share(p[2] / float(p[0])), roundi(p[3] * 1000.0)])
+		lines.append("%s: %d, %s of frames slow, longest %d ms%s" % [PLACES.get(id, id), roundi(p[0] / p[1]), _share(p[2] / float(p[0])), roundi(p[3] * 1000.0), " after " + p[4] if p.size() > 4 and p[4] else ""])
 	if not some:
 		lines.append("Not counted yet. Play for a minute first.")
 	lines.append("")
