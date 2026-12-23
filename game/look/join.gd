@@ -2,7 +2,7 @@ class_name Join
 extends RefCounted
 ## Puts finished meshes together as one, because a phone slows down with the number of separate things more than with
 ## their detail. Their simpler copies are joined along with them. Where the glaze falls on each is worked out from its
-## own shape and stored in UV, so draw the result with Look.joined.
+## own shape and stored in UV, unless the part has a UV already, so draw the result with Look.joined.
 ##   var j := Join.new()
 ##   j.add(mesh, transform, bone)  # Leave the bone out if nothing in it bends.
 ##   var whole := j.mesh()
@@ -16,6 +16,7 @@ var normals := PackedVector3Array()
 var colors := PackedColorArray()
 var marks := PackedVector2Array()
 var extras := PackedVector2Array()
+var stuffs := PackedFloat32Array()  ## CUSTOM0, two a point. Empty when no part has any.
 var bones := PackedInt32Array()
 var weights := PackedFloat32Array()
 var corners := PackedInt32Array()
@@ -40,7 +41,10 @@ func add_parts(parts: Array, at := Transform3D.IDENTITY, bone := -1) -> void:
 	points.append_array(at * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array))
 	normals.append_array(_turned(a[Mesh.ARRAY_NORMAL], at.basis))
 	colors.append_array(a[Mesh.ARRAY_COLOR])
-	marks.append_array(marks_of(a))
+	marks.append_array(a[Mesh.ARRAY_TEX_UV] if a[Mesh.ARRAY_TEX_UV] != null else marks_of(a))
+	if a[Mesh.ARRAY_CUSTOM0] != null:
+		stuffs.resize(base * 2)  # Nothing for those before it that have none.
+		stuffs.append_array(a[Mesh.ARRAY_CUSTOM0])
 	extras.append_array(a[Mesh.ARRAY_TEX_UV2])
 	if bone >= 0 or not bones.is_empty():
 		var before := bones.size()
@@ -82,6 +86,9 @@ func arrays() -> Array:
 	out[Mesh.ARRAY_TEX_UV] = marks
 	out[Mesh.ARRAY_TEX_UV2] = extras
 	out[Mesh.ARRAY_INDEX] = corners
+	if not stuffs.is_empty():
+		stuffs.resize(points.size() * 2)
+		out[Mesh.ARRAY_CUSTOM0] = stuffs
 	if not bones.is_empty():
 		out[Mesh.ARRAY_BONES] = bones
 		out[Mesh.ARRAY_WEIGHTS] = weights

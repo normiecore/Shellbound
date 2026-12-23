@@ -32,8 +32,7 @@ func part(order: int, how: String) -> void:
 ## The finished mesh cut into the parts marked while drawing, in order: {how, mesh, box}. The improved copy has other
 ## points than this one, so each separate lump of it goes to the part whose lump has nearly the same bounds.
 func split() -> Array:
-	var whole := mesh()
-	var a := whole.surface_get_arrays(0)
+	var a: Array = Better.parts_of(mesh())[0]
 	var mine := _lumps(points, indices)
 	var theirs := _lumps(a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_INDEX])
 	for lump: Dictionary in mine:
@@ -278,9 +277,8 @@ func daisy(at: Vector3, radius: float, petal: Color, middle: Color, count := 8) 
 
 
 func mesh() -> ArrayMesh:
-	var m := ArrayMesh.new()
 	if points.is_empty():
-		return m
+		return ArrayMesh.new()
 	if seen != null:  # Any packed array as long as points goes along to tools/improve_meshes.py under its name here.
 		seen.append({"points": points, "normals": normals, "colors": colors, "extras": extras, "anchors": anchors, "indices": indices, "keep_shape": keep_shape})
 	var found := Better.of(points, colors, indices.size())
