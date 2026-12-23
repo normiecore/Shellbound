@@ -43,6 +43,7 @@ var postcards := Postcards.new(self)
 var gauge := Gauge.new(self)
 var tides := Tideline.new(self)
 var together := Together.new(self)
+var weather := Weather.new(self)
 
 var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
 var ideas_on := true  ## Nipper's ideas and the line at the top.
@@ -117,6 +118,7 @@ func _build() -> void:
 	_whale.visible = false
 	look.set_far(_whale)
 	add_child(_whale)
+	add_child(weather)
 	person.build(look)
 	person.scale = Vector3.ONE * 0.95
 	for i in 10:
@@ -167,6 +169,7 @@ func _start() -> void:
 	nipper.begin()
 	stories.begin()
 	tides.begin()
+	weather.begin()
 	if sim.seen("water") and not sim.seen("nipper"):
 		_meet_nipper()
 	cover.lift()
@@ -363,6 +366,7 @@ func _process(dt: float) -> void:
 	if sim.dirty and _save_in <= 0.0:
 		save()
 	together.step(dt)
+	weather.step(dt)
 	if together.away.on():
 		together.away.step(dt)
 		return
@@ -497,6 +501,7 @@ func _come_back(now: float) -> void:
 	crab.jump_to(pose[0], pose[1])
 	set_mode(Mode.HOME)
 	view.cut()
+	weather.begin()
 
 
 func crab_pose() -> Array:
