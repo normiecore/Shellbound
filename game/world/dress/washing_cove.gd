@@ -7,7 +7,7 @@ const HUTS := [[2, 5, 0.35, "efe3cb", "a2452f", "33687c"], [13, 6, -0.45, "8fb0b
 ## The way up from the jetty, as points on the ground.
 const WAY := [Vector2(-0.45, 4.3), Vector2(-0.6, 3.2), Vector2(-0.9, 2.0), Vector2(-0.7, 0.9), Vector2(0.0, -0.1), Vector2(0.45, -1.2), Vector2(0.3, -2.4), Vector2(-0.3, -3.5), Vector2(-0.6, -4.7), Vector2(-0.2, -6.0), Vector2(0.0, -7.6)]
 ## Where an animal might like to be: the kind of seat, where its feet go, and the way it looks.
-const SEATS := {"washing_cove": [["post", Vector3(6.3, 2.12, 5.95), 0.4], ["post", Vector3(-7.0, 2.02, 5.35), -0.4], ["pool", Vector3(-5.35, 0.16, 6.45), 0.0],
+const SEATS := {"washing_cove": [["post", Vector3(6.3, 2.12, 5.95), 0.4], ["post", Vector3(-7.0, 2.02, 5.35), -0.4], ["pool", Vector3(-4.97, 0.16, 6.62), 0.0],
 	["rock", Vector3(8.7, 0.42, 6.0), 0.3], ["ledge", Vector3(-5.9, 3.05, -1.2), 0.35], ["flowers", Vector3(-4.6, 1.5, -1.0), 0.35]]}
 const SPIRAL := Vector2(1.05, 3.0)
 
@@ -184,7 +184,7 @@ static func _shore_line(shore: Shore, n: Nature) -> void:
 ## A ring of stones that the tide leaves full. Its water stands at `p`.
 static func _rock_pool(n: Nature, p: Vector3) -> void:
 	n.kit.ball(p + Vector3(0, -0.75, 0), Vector3(1.05, 0.62, 0.95), Color("8f8672"), 12, 6, 0.04)
-	n.kit.ball(p + Vector3(0, -0.05, 0), Vector3(0.82, 0.05, 0.74), func(_u: float, v: float, q: Vector3) -> Color:
+	n.kit.ball(p + Vector3(0, -0.20, 0), Vector3(0.82, 0.05, 0.74), func(_u: float, v: float, q: Vector3) -> Color:
 		return Color("3f9d93").lerp(Color("12404a"), smoothstep(0.75, 0.2, Vector2(q.x - p.x, q.z - p.z).length() / 0.8)), 16, 6)
 	for i in 9:
 		var a := i * TAU / 9.0
