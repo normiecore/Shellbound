@@ -11,12 +11,12 @@ CREAM, SEA = "#fdf6e6", "#143040"
 # Which picture, what it says, the paper and the ink. The first three show in search results.
 SET = [
     ("look_t60_z62_day", "Your home is on\na giant hermit crab", "#e4573a", CREAM),
-    ("built_t20_z70_dusk", "Build it up\na little at a time", SEA, CREAM),
-    ("stir_z55_dusk", "Grow your supper,\nthen cook it", "#f2c46b", SEA),
+    ("built_t45_z95_dusk", "Build it up\na little at a time", SEA, CREAM),
+    ("stir_t340_z55_dusk", "Grow your supper,\nthen cook it", "#f2c46b", SEA),
     ("pool_near_ashore_z80_day", "Go ashore\nand look around", "#1f5a4c", CREAM),
     ("book", "Meet 24 kinds\nof small crab", "#e4573a", CREAM),
     ("home_berg_warm_t330_z60_day", "Wrap up warm when\nan iceberg comes", "#cfe3ec", SEA),
-    ("prow_day", "Suggest a place.\nThe crab decides.", "#f2c46b", SEA),
+    ("prow_dusk", "Suggest a place.\nThe crab decides.", "#f2c46b", SEA),
     ("cove_ashore_mid_day", "See who else is\nout on the coast", "#1f5a4c", CREAM),
     ("card_dusk", "Send somebody\na postcard", SEA, CREAM),
 ]
