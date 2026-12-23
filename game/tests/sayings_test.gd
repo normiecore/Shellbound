@@ -21,7 +21,8 @@ func _initialize() -> void:
 			continue
 		var first: String = {"arrive": func() -> String: return words.arrive[part[1]], "back": func() -> String: return words.nipper.back[part[1]],
 			"guide": func() -> String: return words.guide[part[1]].say, "news": func() -> String: return words.nipper.news.hello,
-			"gift": func() -> String: return "%s eats the %s.", "rain": func() -> String: return words.rain}[part[0]].call()
+			"gift": func() -> String: return "%s eats the %s.", "rain": func() -> String: return words.rain,
+			"line_up": func() -> String: return words.small_crabs.line_up}[part[0]].call()
 		var heard := {}
 		var usable: Array = Sayings.all()[key].filter(func(l: String) -> bool: return "{left}" not in l or "{left}" in first)  # See Sayings.next.
 		for i in usable.size() + 1:

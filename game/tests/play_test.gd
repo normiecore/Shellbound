@@ -248,6 +248,9 @@ func go_home() -> void:
 		_done.sea = true
 	await meet_on_the_way()  # One of the touches so far may have landed on a rocking shell, and whoever is in it waits for an answer.
 	await end_talk("what somebody standing by had to say")
+	if main.mode == main.Mode.PASTIME:  # Or it began a drawing in the wet sand.
+		main.pastimes.leave()
+		await until(func() -> bool: return main.mode == main.Mode.SHORE, "the drawing is left")
 	for turned in 10:
 		for y in range(140, 720, 40):
 			for x in range(20, 380, 40):
@@ -462,7 +465,7 @@ func make_one() -> void:
 		check(sim.state.home.items.size() == count and sim.state.bag.materials == before, "with no room for the %s, the materials are kept" % wanted)
 		return
 	await set_down(Vector2(180, 470))
-	check(sim.state.home.items.size() == count + 1, "%s is placed" % wanted)
+	check(sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == wanted), "%s is placed" % wanted)  # Others may have gone into the satchel to make way.
 	await put_together(sim.state.home.items[-1], wanted)
 	await picture("placed_" + wanted)
 	if sim.state.home.items.size() == count + 1:

@@ -164,11 +164,13 @@ func use(thing: Dictionary) -> bool:
 
 
 func tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> bool:
+	if game.together.party:  # With friends about, a touch on the ground is for walking there with them.
+		return false
 	return all.any(func(p: Pastime) -> bool: return p.tap_home(at, origin, ray))
 
 
 func tap_ashore(at: Vector2, origin: Vector3, ray: Vector3) -> bool:
-	return all.any(func(p: Pastime) -> bool: return p.tap_ashore(at, origin, ray))
+	return game.together.party == null and all.any(func(p: Pastime) -> bool: return p.tap_ashore(at, origin, ray))
 
 
 func tap_resting(at: Vector2, origin: Vector3, ray: Vector3) -> bool:

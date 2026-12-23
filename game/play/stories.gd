@@ -70,7 +70,7 @@ func step(dt: float) -> void:
 		var news := Tales.gull_news(game.sim)
 		if not news.is_empty():
 			var left: String = game.words.tales.odd[news.left]
-			game.nipper.later(game.words.tales.gull % [game.content.plants[news.took].gift, left])
+			game.nipper.sometime(game.words.tales.gull % [game.content.plants[news.took].gift, left])
 	if game.shore:
 		_ashore(dt)
 	elif _bench:
