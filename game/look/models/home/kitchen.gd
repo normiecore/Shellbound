@@ -414,9 +414,9 @@ static func _oven(m: MeshKit, lit: bool) -> void:
 			var a := (i + 0.5 * (row % 2)) * TAU / n
 			m.ball(c + Vector3(cos(a) * 0.405, 0.085 + row * 0.155, sin(a) * 0.375), Vector3(0.158, 0.092, 0.120), m.vary(HomeKit.STONE if (i + row) % 3 else HomeKit.DARK_STONE.lightened(0.1), 0.05), 7, 4, 0.04)
 	m.part(2, "lay")
-	slab(m, c + Vector3(0, 0.505, 0.01), Vector3(1.04, 0.075, 0.96), Color("cbbfa8"), 2.6, Vector3.ZERO, 28)
+	slab(m, c + Vector3(0, 0.505, 0.01), Vector3(1.04, 0.075, 0.96), Color("cbbfa8"), 2.6, Vector3.ZERO, 22)
 	m.part(3, "shape")
-	m.surf(22, 9, func(u: float, v: float) -> Vector3:
+	m.surf(20, 8, func(u: float, v: float) -> Vector3:
 		var a := u * TAU
 		var b := v * PI * 0.5
 		var r := pow(cos(b), 0.62)
@@ -438,7 +438,7 @@ static func _oven(m: MeshKit, lit: bool) -> void:
 	for i in 15:
 		var a := -0.12 + i * (PI + 0.24) / 14.0
 		rim.append(Vector3(MOUTH.x + cos(a) * 0.205, 0.56 + maxf(-0.02, sin(a) * 0.295), MOUTH.z + 0.012))
-	m.tube(rim, rim.map(func(_p: Vector3) -> float: return 0.045), Color("b8654a"), 8, 16)
+	m.tube(rim, rim.map(func(_p: Vector3) -> float: return 0.045), Color("b8654a"), 7, 14)
 	for i in 3:
 		var x := MOUTH.x + (i - 1) * 0.085
 		if lit:
@@ -459,7 +459,7 @@ static func _oven(m: MeshKit, lit: bool) -> void:
 	m.part(7, "lay")
 	for p: Vector2 in [Vector2(0.44, 0.06), Vector2(0.54, 0.06), Vector2(0.64, 0.06), Vector2(0.49, 0.145), Vector2(0.59, 0.145), Vector2(0.54, 0.23)]:
 		m.tube([Vector3(p.x, p.y, -0.27), Vector3(p.x, p.y, 0.22)], [0.045, 0.045], func(_u: float, v: float, _p: Vector3) -> Color:
-			return Color("e0c79c") if v < 0.05 or v > 0.95 else HomeKit.DARK_WOOD, 8, 1)
+			return Color("e0c79c") if v < 0.05 or v > 0.95 else HomeKit.DARK_WOOD, 6, 1)
 	m.part(8, "hang")
 	slab(m, Vector3(0.44, 0.475, -0.03), Vector3(0.34, 0.025, 0.42), grain(m, HomeKit.WOOD), 5.0, Vector3(0, 0.2, 0), 16)
 	m.surf(16, 9, func(u: float, v: float) -> Vector3:  # A loaf, cut across the top.
