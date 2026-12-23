@@ -18,6 +18,7 @@ var playing := ""
 var tried := {}  ## How often each thing was done, and each place seen.
 var _most := {}  ## What this home has, which never gets less.
 var _things := []
+var _looks := 0
 var _same := 0  ## Taps in a row that changed nothing at all.
 var _nodes := {}
 
@@ -487,10 +488,17 @@ func start_game(skipped := 0.0) -> void:
 	await wait(rng.randf_range(0.0, 3.0))
 
 
-## What can be pressed: only the page on top, if one lies over the rest.
+## What can be pressed: only what is on top, if one page lies over the rest.
 func answers_shown() -> Array[Button]:
-	var over: Array = main.hud._root.get_children().filter(func(c: Node) -> bool: return (c is Credits or c is CrabBook or c is PostcardPage) and not c.is_queued_for_deletion())
-	return buttons(over[-1]) if not over.is_empty() else buttons()
+	var top: Node = main.hud
+	for c: Node in main.hud._root.get_children():
+		if (c == main.hud._sheet or is_page(c)) and c.visible and not c.is_queued_for_deletion():
+			top = c
+	return buttons(top)
+
+
+func is_page(c: Node) -> bool:
+	return c is Credits or c is CrabBook or c is PostcardPage
 
 
 func panel() -> String:
@@ -517,6 +525,8 @@ func look_over(closely: bool) -> void:
 		fault("the person can't be seen (%s)" % where())
 	if hud.is_open() and hud.cloth.open:
 		fault("a page and the satchel are open at once: %s" % panel())
+	if hud._sheet and hud._page and is_instance_valid(hud._page) and hud._page.visible and not hud._page.is_queued_for_deletion():
+		fault("words lie over a page: %s" % panel())
 	if hud._catch.visible and hud._sheet == null:
 		fault("touches are caught by a sheet that is not there")
 	if hud._sheet and panel() == "" and buttons(hud._sheet).is_empty():
@@ -538,7 +548,8 @@ func look_over(closely: bool) -> void:
 			fault("the person hangs %.1f m from where they stand, %.1f m of it up or down (%s)" % [off, up, where()])
 	if not closely:
 		return
-	for l: Control in hud.find_children("*", "Label", true, false) + hud.find_children("*", "Button", true, false):
+	var small_print: bool = hud._root.get_children().any(func(c: Node) -> bool: return c is Credits)  # Licences have their own ways.
+	for l: Control in [] if small_print else hud.find_children("*", "Label", true, false) + hud.find_children("*", "Button", true, false):
 		if l.is_visible_in_tree() and not l.is_queued_for_deletion():
 			words_are_whole(l.text)
 	for t: Dictionary in hud.cloth.things + hud.cloth.pages:
@@ -608,7 +619,7 @@ func come_back() -> void:
 		var answers := answers_shown().filter(func(b: Button) -> bool: return Rect2(0, 0, 390, 844).has_point(b.get_global_rect().get_center()))
 		if not answers.is_empty():
 			var best: Button
-			for want: String in ["Back", "Close", "Keep this home", "Come out", "Decide another day", "You choose", "Not now", "Now"]:
+			for want: String in ["Back", "Close", "Done", "Keep this home", "Come out", "Decide another day", "You choose", "Not now", "Now"]:
 				for b: Button in answers:
 					if best == null and b.text == want and int(pressed.get(want, 0)) < 5:
 						best = b
@@ -660,5 +671,10 @@ func towards_crab() -> String:
 			if touches_crab(Vector2(x, y)):
 				await tap_at(Vector2(x, y))
 				return "the big crab"
-	await drag(Vector2(110, 380), Vector2(250, 380))
+	if _looks % 6 == 5:  # As anyone would who sees only sand: further out, and up from the ground.
+		await two_fingers(Vector2(80, 420), Vector2(310, 420), Vector2(180, 420), Vector2(210, 420))
+		await drag(Vector2(195, 600), Vector2(195, 420))
+	else:
+		await drag(Vector2(120, 380), Vector2(210, 380))
+	_looks += 1
 	return "look round"
