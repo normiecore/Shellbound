@@ -20,9 +20,6 @@ static func dress(shore: Shore, nature: Nature) -> void:
 		nature.stands(at)
 	for p: Array in [[14, 11, "rock_mid_a", 0.75, 0.3], [0, 12, "rock_mid_b", 0.7, 1.2], [6, 12, "rock_small_a", 1.25, 2.0], [10, 14, "rock_mid_c", 0.62, 0.9], [14, 9, "rock_mid_b", 0.72, 2.6]]:
 		nature.put(p[2], shore.at(Vector2i(p[0], p[1])) - Vector3(0, 0.06, 0), p[4], p[3], Nature.STANDS, Color(0.84, 0.78, 0.80))
-	# A tree the wind has bent, on top, and a smaller one.
-	nature.put("banksia", Vector3(-4.6, 6.2, -5.2), 0.3, 1.25, Nature.SINKS)
-	nature.put("banksia", Vector3(5.6, 5.7, -5.8), 0.9, 0.85, Nature.SINKS)
 	# At the edge of the sea: one big stone with others leaning on it.
 	# None left of the sand: an iceberg can run aground there.
 	nature.put("rock_mid_a", Vector3(-7.6, -0.2, 5.5), 1.9, 0.7, Nature.STANDS, Color(0.80, 0.75, 0.80))
