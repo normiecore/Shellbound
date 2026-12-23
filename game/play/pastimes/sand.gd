@@ -462,7 +462,7 @@ func _put_pen() -> void:
 	_hold = "draw"
 	_ending = false
 	_pen = _in_picture(_finger)
-	_width = 6.6
+	_width = 5.8
 	_line = PackedVector3Array([Vector3(_pen.x, _pen.y, _width)])
 	_pressed = 0
 	relief.begin()
@@ -485,7 +485,7 @@ func _draw_on(dt: float) -> void:
 	var was := _pen
 	_pen = _pen.lerp(to, 1.0 - exp(-dt * (30.0 if _ending else 20.0)))
 	var speed := _pen.distance_to(was) / maxf(dt, 0.001)
-	_width = lerpf(_width, lerpf(6.6, 4.0, smoothstep(30.0, 620.0, speed)), 1.0 - exp(-dt * 7.0))
+	_width = lerpf(_width, lerpf(5.8, 3.5, smoothstep(30.0, 560.0, speed)), 1.0 - exp(-dt * 11.0))
 	var last := _line[-1]
 	var gone := Vector2(last.x, last.y).distance_to(_pen)
 	var pieces := clampi(int(gone / 14.0), 1, 6)

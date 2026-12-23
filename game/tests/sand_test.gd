@@ -213,7 +213,7 @@ class Thumb extends Node2D:
 		draw_set_transform(Vector2.ZERO, -0.62)
 		for pass_: Array in [[27.0, skin.darkened(0.45)], [25.0, skin]]:
 			draw_circle(Vector2(0, 16), pass_[0], pass_[1], true, -1.0, true)
-			draw_colored_polygon(PackedVector2Array([Vector2(-pass_[0], 16), Vector2(pass_[0], 16), Vector2(pass_[0] + 9, 130), Vector2(pass_[0] + 14, 420), Vector2(-pass_[0] - 12, 420), Vector2(-pass_[0] - 6, 130)]), pass_[1])
+			draw_colored_polygon(PackedVector2Array([Vector2(-pass_[0], 16), Vector2(pass_[0], 16), Vector2(pass_[0] + 9, 130), Vector2(pass_[0] + 30, 1100), Vector2(-pass_[0] - 28, 1100), Vector2(-pass_[0] - 6, 130)]), pass_[1])
 		draw_circle(Vector2(0, 11), 16.0, Color("f2c9b0"), true, -1.0, true)
 		draw_colored_polygon(PackedVector2Array([Vector2(-16, 11), Vector2(16, 11), Vector2(15, 34), Vector2(-15, 34)]), Color("f2c9b0"))
 		draw_arc(Vector2(0, 62), 20.0, PI * 1.2, PI * 1.8, 12, skin.darkened(0.22), 1.6, true)
@@ -246,6 +246,7 @@ func the_film() -> void:
 	await stand_on("long_sand")
 	await bring(func() -> Vector2: return at(0.8, 0.9))
 	await quickly(func() -> bool: return main.hud.toast_text() == "", "the words go")
+	main.hud._fps.visible = false
 	_thumb = Thumb.new()
 	_thumb.z_index = 100
 	var layer := CanvasLayer.new()
