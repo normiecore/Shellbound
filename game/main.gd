@@ -1533,10 +1533,17 @@ func _turn_page(change: Callable) -> void:
 # --- The crab -------------------------------------------------------------------------------------------------
 
 
+var _hummed := -99.0
+
+
+## Only for a hand that meant it: a touch on an eye or its face from the seat, or a stroke there. It hums low, and not every
+## time.
 func scratch() -> void:
 	sim.scratch()
 	crab.happy = 2.5
-	sound.play("crab")
+	if time() - _hummed > 6.0:
+		_hummed = time()
+		sound.effect("crab", 0.8, 0.4)
 	bond.scratched()
 
 
