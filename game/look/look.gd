@@ -232,7 +232,8 @@ static func shade_mesh(mesh: Mesh) -> Mesh:
 		var parts := Better.parts_of(mesh)
 		var shade := Better.shade_of(parts)
 		if shade.size() < parts[0][Mesh.ARRAY_INDEX].size():
-			return Better.rough(parts[0], shade)
+			mesh.set_meta("rough", Better.rough(parts[0], shade))
+			return mesh.get_meta("rough")
 	return mesh
 
 

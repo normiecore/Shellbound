@@ -1,0 +1,278 @@
+extends "res://tests/together_test.gd"
+## A picture of everybody. Ben takes it, some step in, and each of them has a card of their own.
+##   scripts/test.py portrait
+## With a folder and a display it also writes the cards themselves, as they would be sent.
+
+
+func _initialize() -> void:
+	await set_up(["ann", "ben", "cat", "dee"])
+	await play([alone, framing, taking, sending, by_host, nonsense, walking_off, last_minute, ending])
+	finish("Portrait test")
+
+
+func cards(who: String) -> Postcards:
+	return phones[who].main.postcards
+
+
+func part(who: String) -> Portrait:
+	return phones[who].main.together.portrait
+
+
+## What the words by the satchel offer.
+func asked(who: String) -> String:
+	return phones[who].main.together.answers.words()
+
+
+func answer(who: String) -> void:
+	var answers: Answers = phones[who].main.together.answers
+	await until(func() -> bool: return answers._cloth.visible and answers._shown > 0.9, "the words can be touched by " + who)
+	await tap_at(who, answers._cloth.position + answers._cloth.size * 0.5)
+
+
+## Whether a person on one phone looks to where the camera is.
+func faces(who: String, other: String, eye: Vector3) -> bool:
+	var person: PersonModel = company(who).body(other) if other != who else phones[who].main.person
+	var d := eye - person.position
+	return absf(angle_difference(person.rotation.y, atan2(d.x, d.z))) < 0.35
+
+
+func open_postcard(who: String) -> void:
+	await open_satchel(who)
+	var cloth: Cloth = phones[who].main.hud.cloth
+	var i := cloth.pages.find_custom(func(p: Dictionary) -> bool: return p.id == "postcard")
+	check(i >= 0, who + " has postcards in the satchel")
+	await tap_at(who, cloth.middle_of_page(i))
+	await until(func() -> bool: return cards(who).framing, who + " looks through a card")
+
+
+func write_card(who: String, name: String) -> void:
+	if pictures == "":
+		return
+	var card: Image = await cards(who).compose()
+	card.save_png("%s/card_%s.png" % [pictures, name])
+
+
+# --- What happens -------------------------------------------------------------------------------------------------
+
+
+func alone() -> void:
+	for who: String in phones:
+		phones[who].main.sim.mark_seen("made")
+	cards("ann").open()
+	check("\n" not in cards("ann").page.card.under, "alone, a card says where and when, as ever: " + cards("ann").page.card.under)
+	cards("ann").close()
+	await gather(["ben", "cat", "dee"])
+
+
+func framing() -> void:
+	await open_postcard("ben")
+	await wait(0.5)
+	check(not phones.ben.main.hud._dial_on, "there is no dial at a friend's")
+	check(cards("ben").page._hint.text.contains("Everybody"), "it says that anybody can step in")
+	await until(func() -> bool: return ["ann", "cat", "dee"].all(func(who: String) -> bool: return asked(who) == "Get in the picture"), "everybody else is asked in")
+	check(phones.ann.main.hud.toast_text().contains("keep a picture"), "Ann hears once that friends can keep one: " + phones.ann.main.hud.toast_text())
+	await picture("ann", "asked")
+	await press_words("cat")
+	await fits("cat", "the page of words")
+	await picture("cat", "words")
+	await press("cat", "Get in the picture")
+	await answer("ann")
+	var spot := func(who: String) -> Vector2i: return company(who).tile_of("me")
+	await until(func() -> bool: return ["ann", "cat"].all(func(who: String) -> bool: return not phones[who].main.walker.is_walking()), "they walk over")
+	await wait(1.0)
+	for who: String in ["ann", "cat"]:
+		var gap: Vector2i = (spot.call(who) - spot.call("ben")).abs()
+		check(maxi(gap.x, gap.y) in [1, 2, 3], "%s stands by Ben, not on him: %s and %s" % [who, spot.call(who), spot.call("ben")])
+	check(spot.call("ann") != spot.call("cat"), "each has a tile of their own")
+	var eye: Vector3 = part("ben")._eye()
+	for who: String in phones:
+		for other: String in ["ann", "ben", "cat"]:
+			await until(func() -> bool: return faces(who, other, eye), "on %s's phone, %s looks at the camera" % [who, other], 5.0)
+	for who: String in ["ben", "dee", "ann"]:
+		check(company(who).body("cat").gesture == "wave", "Cat waves on %s's phone" % who)
+	await frame("ben", ["ann", "cat"])
+	var turned := absf(angle_difference(phones.ann.main.here_home().global_rotation.y, phones.ben.main.here_home().global_rotation.y))
+	check(turned < 0.04, "the same coast lies behind the garden on both phones: %.2f" % turned)
+	eye = part("ben")._eye()
+	for other: String in ["ann", "cat"]:
+		await until(func() -> bool: return faces("dee", other, eye), "%s turns when the camera goes round" % other, 6.0)
+
+
+## Brings the camera round, down and close, by hand, and does it again until all of these are in the picture.
+func frame(who: String, them: Array) -> void:
+	var main: Node = phones[who].main
+	for i in 20:
+		var lens: Dictionary = cards(who).lens_of(cards(who).page.window())
+		var least := 1.0
+		for other: String in them:
+			for high: float in [0.1, 1.5]:
+				var at: Vector2 = Portrait._across(lens, company(who).body(other).global_transform * Vector3(0, high, 0))
+				least = minf(least, minf(minf(at.x, 1.0 - at.x), minf(at.y, 1.0 - at.y)))
+		if i > 0 and least > 0.12:
+			break
+		if i == 0:
+			main.view.tilt = -0.2
+			main.view.zoom = 0.36
+		main.view.zoom = minf(main.view.zoom * 1.12, 1.6)
+		await wait(0.6)
+
+
+func taking() -> void:
+	await wait(1.5)
+	await until(func() -> bool: return cards("ben").page.card.under.contains("Pip"), "the names of whoever is in it are under it")
+	await picture("ben", "framing")
+	await fits("ben", "framing in company")
+	await press("ben", "Take the picture")
+	await until(func() -> bool: return cards("ben").page.taken, "it is taken")
+	for who: String in ["ann", "cat"]:
+		await until(func() -> bool: return asked(who) == "See the picture", who + " can see it")
+	check(part("dee")._mine == null and asked("dee") != "See the picture", "Dee, who did not step in, has none")
+	var names: String = cards("ben").page.card.under
+	for name: String in ["Fern", "Wren", "Pip"]:
+		check(names.contains(name), "%s is named under it: %s" % [name, names])
+	check(names.contains("\n23 December 2026"), "and the day")
+	await wait(1.0)
+	await picture("ben", "taken")
+	await write_card("ben", "ben")
+	await until(func() -> bool: return part("cat")._in == "" and not part("cat")._eyes.has("ben"), "nobody poses any longer")
+	await press("ben", "Done")
+	await wait(0.6)
+	check(phones.ben.main.mode == phones.ben.main.Mode.VISITING and not cards("ben").is_open() and phones.ben.main.hud.satchel_shown(), "and Ben is back in Ann's garden")
+	check(not phones.ben.main.hud._dial_on, "still without a dial")
+
+
+func sending() -> void:
+	phones.ann.main.sim.state.postcards = {"border": "waves", "told": []}
+	await answer("ann")
+	await wait(1.0)
+	check(cards("ann").is_open() and cards("ann").page.card.border == "waves" and cards("ann").page.card.friend_code == "", "Ann's card has her own edge, and no code she hasn't got")
+	check(cards("ann").page.card.under.contains("Wren"), "and the names: " + cards("ann").page.card.under)
+	await picture("ann", "own_card")
+	await fits("ann", "her own card")
+	await write_card("ann", "ann")
+	await press("ann", "Send it")
+	check("share" in phones.ann.apple.asked, "she can send it")
+	await press("ann", "Done")
+	check(phones.ann.main.hud._dial_on and not cards("ann").is_open(), "and has her garden and her dial back")
+	await wait(5.0)
+	await press_words("cat")  # The words by the satchel may have gone by now.
+	await press("cat", "See the picture")
+	await tap_at("cat", cards("cat").page._swatches.shells[0].get_global_rect().get_center())
+	await wait(0.6)
+	check(cards("cat").page.card.border == "shells", "Cat picks another edge")
+	await write_card("cat", "cat")
+	await press("cat", "Done")
+	check(part("cat")._mine == null, "and nothing of it is kept")
+
+
+## Somebody sitting stays where they are.
+func by_host() -> void:
+	var bench := put("bench")
+	if bench.is_empty():
+		return
+	await until(func() -> bool: return away("dee").home.things.has(int(bench.uid)), "there is a bench")
+	await tap_thing("dee", int(bench.uid))
+	await until(func() -> bool: return phones.dee.main.person.action == "sit", "Dee sits")
+	await wait(1.0)
+	await press_words("ann")
+	await press("ann", "A picture of us")
+	await until(func() -> bool: return cards("ann").framing and asked("dee") == "Get in the picture", "Ann takes one")
+	await answer("dee")
+	await until(func() -> bool: return company("ann").people.dee.person.gesture == "wave", "Dee waves")
+	check(phones.dee.main.person.action == "sit" and company("ann").people.dee.person.action == "sit", "from the bench")
+	await answer("ben")
+	await wait(1.0)
+	await picture("ann", "bench")
+	await press("ann", "Back")
+	await until(func() -> bool: return part("dee")._in == "" and part("ben")._in == "", "Ann puts it away, and nobody waits")
+	await until(func() -> bool: return asked("cat") != "Get in the picture", "and the invitation goes, too")
+	part("cat").join("ann")
+	check(phones.cat.main.hud.toast_text().contains("put the picture away"), "touched at the last moment it says so: " + phones.cat.main.hud.toast_text())
+
+
+## Another phone can say anything at all.
+func nonsense() -> void:
+	var t: Together = phones.ann.main.together
+	var odd := [null, true, "x", 5, -1e300, NAN, INF, [], {}, [1, 2], [1, "a", 2], ["a", {}, []], [NAN, 0, 0], [1e300, -1e300, 1e300], [0, 0, 0, 0], [1e9, 1, 1, 1]]
+	for on: Variant in [true, "true", 1, null, []]:
+		for bad: Variant in odd:
+			for what: String in ["picture", "pose"]:
+				t._told("ben", what, {"on": on, "eye": bad})
+	check(part("ann")._eyes.size() <= 1 and part("ann")._framers.size() <= 1, "nothing piles up")
+	part("ann")._framers["ben"] = true
+	part("ann")._eyes["ben"] = Vector3(0, 5, 9)
+	part("ann").join("ben")
+	check(part("ann")._in == "ben", "Ann is in a picture")
+	for bad: Variant in odd:
+		part("ben").told("ann", "leans", {"by": bad, "up": bad})
+		check(absf(part("ben").lean) <= 0.5, "the crab only turns so far")
+		part("ann")._lens({"at": bad, "q": bad, "high": bad, "off": bad})
+		part("ann")._lens({"at": [0, 5, 9], "q": bad, "high": 1, "off": [0, 0]})
+		var lens := part("ann")._lens({"at": [0, 5, 9], "q": [0, 0, 0, 1], "high": bad, "off": [0, 0]})
+		check(lens.high >= 0.05 and lens.high <= 3.0, "the size of a picture is always sensible")
+		for q: String in ["at", "q", "high", "off"]:
+			t._told("ben", "snap", {"at": [0, 5, 9], "q": [0, 0, 0, 1], "high": 0.6, "off": [0, 0]}.merged({q: bad}, true))
+	t._told("ben", "snap", {})
+	await wait(1.0)
+	t._told("cat", "snap", {"at": [0, 5, 9], "q": [0, 0, 0, 1], "high": 0.6, "off": [0, 0]})
+	t._told("ben", "picture", {})
+	check(part("ann")._in == "" and part("ann")._eyes.is_empty(), "and it ends as it should")
+	part("ann")._forget()
+	await wait(4.0)
+
+
+func walking_off() -> void:
+	phones.ann.main.together.answers._pill = {}
+	await open_postcard("cat")
+	await until(func() -> bool: return asked("ann") == "Get in the picture", "Cat asks Ann in")
+	await answer("ann")
+	await until(func() -> bool: return part("ben")._eyes.has("ann"), "she is in it")
+	var main: Node = phones.ann.main
+	await until(func() -> bool: return not main.walker.is_walking() and main.walker._hop.is_empty(), "and has got there")
+	var from: Vector2i = part("ann")._spot
+	var far := from
+	for x in range(0, 6):
+		for y in range(0, 6):
+			if main.open_at_home(Vector2i(x, y)) and (Vector2i(x, y) - from).length() > (far - from).length():
+				far = Vector2i(x, y)
+	main.walker.go([far] as Array[Vector2i], false)
+	await until(func() -> bool: return part("ann")._in == "" and not part("ben")._eyes.has("ann"), "and walks off, which is all right")
+	wire.leave("cat")  # Her line goes while she is framing.
+	wire.links.cat.happened.emit({"e": "left", "id": "ann"})
+	await until(func() -> bool: return phones.cat.main.mode == phones.cat.main.Mode.HOME and not cards("cat").is_open() and not phones.cat.main.hud.framing, "Cat is at home without the card")
+	await until(func() -> bool: return part("ann")._framers.is_empty() and part("dee")._framers.is_empty(), "and nobody waits for her")
+
+
+## A picture taken while people say goodnight.
+func last_minute() -> void:
+	await wait(3.0)
+	await press_words("ben")
+	await press("ben", "A picture of us")
+	await until(func() -> bool: return asked("dee") == "Get in the picture", "Ben takes a last one")
+	await answer("dee")
+	await wait(2.0)
+	await press("ben", "Take the picture")
+	await until(func() -> bool: return part("dee")._mine != null and cards("ben").page.taken, "it is taken")
+	phones.ann.main.together.goodnight()
+	for who: String in ["ben", "dee"]:
+		await until(func() -> bool: return phones[who].main.mode == phones[who].main.Mode.HOME, who + " is at home")
+		await wait(0.6)
+		check(cards(who).is_open() and cards(who).page.taken and cards(who).page.card.picture != null, who + " still has the picture in hand")
+		check(not phones[who].main.hud._dial_on, "and nothing over it")
+		await picture(who, "home_with_it")
+		await press(who, "Done")
+		check(not cards(who).is_open() and phones[who].main.hud._dial_on, "and can put it away")
+	check(phones.dee.main.hud.toast_text().contains("goodnight"), "then she reads what happened: " + phones.dee.main.hud.toast_text())
+
+
+## Ann says goodnight while Ben is framing.
+func ending() -> void:
+	await gather(["ben"])
+	await open_postcard("ben")
+	await wait(1.0)
+	phones.ann.main.together.goodnight()
+	await until(func() -> bool: return phones.ben.main.mode == phones.ben.main.Mode.HOME, "Ben is at home")
+	check(not cards("ben").is_open() and not phones.ben.main.hud.framing and phones.ben.main.hud._dial_on, "with nothing in his hands")
+	cards("ben").open()
+	check(cards("ben").framing and "\n" not in cards("ben").page.card.under, "and can make a card of his own home")
+	cards("ben").close()
