@@ -185,7 +185,7 @@ func step(dt: float) -> void:
 	_since += dt
 	_since_bit += dt
 	var busy: bool = game.hud.toast_text() != "" or game.hud.is_open() or game.hud.cloth.open or game.hands.busy() or game.travel.busy \
-			or game.chores.busy() or game.crabs.busy() or _quiet > 0.0 \
+			or game.chores.busy() or game.crabs.busy() or _quiet > 0.0 or _worth_watching() \
 			or game.mode in [game.Mode.MOVING, game.Mode.LOOKING] or game._whale_t >= 0.0 or game.person.action in ["water", "pick", "dig"]
 	_calm = 0.0 if busy else _calm + dt
 	_hush = 0.0 if game.hud.toast_text() != "" else _hush + dt
@@ -200,6 +200,13 @@ func step(dt: float) -> void:
 	_coach(dt)
 	if SKIPS.has(idea.get("id", "")) and _since > SKIPS[idea.id] and not busy:
 		game.sim.mark_seen({"look": "turned", "sky": "sky", "wear": "dressed"}[idea.id])
+
+
+## Something out there is better than anything he has to say, so he watches it too: dolphins, a sky full of jellyfish,
+## lights in the caves, or the seal while someone sits by it.
+func _worth_watching() -> bool:
+	return game.tides.is_showing() or game.stories.is_showing() \
+			or game.chill.on_ice() and game.person.action == "floor" and game.walker.tile == Iceberg.BESIDE_SEAL
 
 
 func _key(of: Dictionary) -> String:
