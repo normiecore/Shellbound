@@ -1,2 +1,623 @@
 extends HomeSet
-## craft: what these things do when they are touched. See HomeSet.
+## The bench opens "Make", the easel paints what can be seen, the loom weaves a rug a stripe at a time, and at the
+## potter's wheel the player shapes a pot of their own. The rules for pots are in core/pottery.gd, the page in play/potting.gd.
+
+const Models := preload("res://look/models/home/craft.gd")
+const NEAR := 2.15  ## Metres from the camera to the clay.
+const SPIN := 5.5  ## Radians a second.
+const PAINTING := 2.0  ## Seconds.
+const WEAVING := 0.75
+
+var potting: Potting
+var _pot := {}  ## The wheel sat at.
+var _pot_part: MeshInstance3D
+var _open := 1.0
+var _wobble := 0.0
+var _whirl := 0.0
+var _heard := 0.0
+var _seated := false
+var _redraw := false
+var _was := {}  ## How the view was before it came in close.
+var _aim := Vector3.ZERO  ## What the view is in close to, a point of the thing.
+var _slowing := {}  ## Wheels nobody is at any more, uid to how fast they still go.
+var _hidden := []  ## What would stand between the camera and the clay.
+var _web := {}  ## The loom being worked at.
+var _rows := 0.0  ## How much of the newest stripe there is.
+var _weaving := false
+var _easel := {}
+var _easel_at := ""  ## The painting going on.
+var _easel_t := 0.0
+
+
+func _ready() -> void:
+	Models.sim = game.sim
+
+
+func touch(thing: Dictionary, _at: Vector2) -> bool:
+	match thing.id:
+		"workbench":
+			go_to(thing, func() -> void: game.satchel.open("making"))
+			return true
+		"easel":
+			if _easel_t > 0.0:
+				return true
+			go_to(thing, _at_easel.bind(int(thing.uid)))
+			return true
+		"painting":
+			keep(thing, "hung", not own(thing, "hung", false))
+			game.sound.effect("place", 1.25, 0.7)
+			return true
+		"loom":
+			_to_loom(thing)
+			return true
+		"potters_wheel":
+			if own(thing, "clay") == null and not Pottery.can_pay(game.sim):
+				say("no_clay")
+				return true
+			sit(thing, _begin.bind(int(thing.uid)))
+			return true
+		"clay_vase":
+			_vase(thing)
+			return true
+	return false
+
+
+func step(dt: float) -> void:
+	for uid: int in _slowing.keys():
+		_slowing[uid] -= dt * 2.2
+		var head: Node3D = game.home.part_of(uid, "head")
+		if _slowing[uid] <= 0.0 or head == null:
+			_slowing.erase(uid)
+		else:
+			head.rotation.y += _slowing[uid] * dt
+	if not _pot.is_empty():
+		_turn_wheel(dt)
+	if not _web.is_empty():
+		_weave(dt)
+	if _easel_t > 0.0:
+		_paint(dt)
+
+
+## A sound that lasts as long as it is asked for, if there is one of that name.
+func _hum(name: String) -> void:
+	if game.sound.has_method("keep") and game.sound.has_method("has") and game.sound.has(name):
+		game.sound.keep(name)
+
+
+# --- The view -----------------------------------------------------------------------------------------------------
+
+
+## Brings the view in to a point of a thing, seen from `side` of straight ahead of it. _go_back() undoes it.
+func _come_close(thing: Dictionary, at: Vector3, far: float, side: float, pitch: float) -> void:
+	var view: View = game.view
+	if _was.is_empty():
+		_was = {"zoom": view.zoom, "tilt": view.tilt, "turn": view.turn, "slide": Vector3.ZERO}
+	var node := node_of(thing)
+	var ahead := node.global_basis.z
+	var to: float = atan2(ahead.x, ahead.z) + side - game.crab.yaw() - View.SHOTS.home.yaw
+	view.ease_to({"zoom": far / View.SHOTS.home.distance, "tilt": pitch - View.SHOTS.home.pitch, "turn": view.turn + wrapf(to - view.turn, -PI, PI)}, 0.7)
+	_aim = node.to_local(at)
+
+
+## The view circles the player, who may still be on the way to the seat, so the point aimed at is worked out every frame.
+func _keep_aim(thing: Dictionary, dt: float) -> void:
+	var to: Vector3 = node_of(thing).to_global(_aim) - game.person.global_position - Vector3(0, 0.4, 0)
+	game.view.slide = game.view.slide.lerp(to, 1.0 - exp(-dt * 7.0))
+
+
+func _go_back() -> void:
+	if _was.is_empty():
+		return
+	if game.view.shot == "home" and game.mode == game.Mode.HOME:
+		_was.turn = game.view.turn + wrapf(_was.turn - game.view.turn, -PI, PI)
+		game.view.ease_to(_was, 0.7)
+	_was = {}
+
+
+# --- The wheel ----------------------------------------------------------------------------------------------------
+
+
+func _begin(uid: int) -> void:
+	var wheel: Dictionary = game.sim.by_uid(uid)
+	if wheel.is_empty() or potting != null:
+		return
+	_open = 1.0 if own(wheel, "clay") != null else 0.0
+	if own(wheel, "clay") == null:
+		keep(wheel, "clay", Pottery.tidy({}))
+		wheel.look.open = 0.0
+		game.home.refresh()
+	_pot = wheel
+	_seated = false
+	_slowing.erase(uid)
+	game.sound.effect("clay", 0.9, 0.7)
+	potting = Potting.new(Pottery.tidy(own(wheel, "clay")), Pottery.colours(game.sim), game.hud._safe)
+	potting.place = func(y: float) -> Vector2: return game.view.unproject_position(node_of(_pot).to_global(Models.HEAD + Vector3(0, y, 0)))
+	potting.changed.connect(_changed)
+	potting.felt.connect(_felt)
+	potting.done.connect(_leave)
+	potting.kept.connect(_keep_pot)
+	if not game.sim.seen("potted"):
+		potting.help = line("shape")
+	game.hud.hush()
+	game.hud.framing = true
+	game.hud.show_dial(false)
+	game.hud.show_page(potting)
+	_come_close(wheel, node_of(wheel).to_global(Models.HEAD + Vector3(0, 0.02, 0)), NEAR, 0.42, 0.30)
+	_clear_the_way(wheel)
+
+
+## Whatever stands where the camera is going, and what is right in front of it, waits out of the picture.
+func _clear_the_way(wheel: Dictionary) -> void:
+	var node := node_of(wheel)
+	var from := node.position + node.basis.orthonormalized() * Models.HEAD
+	var way := (node.basis.orthonormalized() * Vector3(sin(0.42), 0, cos(0.42))).normalized()
+	for uid: int in game.home.things:
+		if uid == int(wheel.uid) or not game.home.things[uid].visible or game.content.is_ground(game.sim.by_uid(uid).get("id", "")):
+			continue
+		var to: Vector3 = game.home.things[uid].position - from
+		to.y = 0.0
+		var along := to.dot(way)
+		if along > 0.45 and along < NEAR + 1.2 and (to - way * along).length() < 1.25:
+			_hidden.append(uid)
+			game.home.show_thing(uid, false)
+
+
+func _changed() -> void:
+	_redraw = true
+
+
+func _felt(moved: float) -> void:
+	_wobble = minf(1.0, _wobble + moved * 9.0)
+	_heard += moved
+	game.travel.touched()
+	if _heard > 0.030:
+		_heard = 0.0
+		game.sound.effect("clay", 0.85 + 0.5 * Pottery.height(potting.rings) / Pottery.TALL + randf_range(-0.04, 0.04), 0.45)
+		game.buzz(0.05)
+
+
+func _turn_wheel(dt: float) -> void:
+	var node := node_of(_pot)
+	var on := is_on(_pot)
+	_seated = _seated or on
+	if node == null or not is_instance_valid(potting) or _seated and not on or game.view.shot != "home" or game.mode != game.Mode.HOME:  # Called away.
+		_leave()
+		return
+	var head: Node3D = part_of(_pot, "head")
+	if head == null:
+		return
+	_keep_aim(_pot, dt)
+	_hum("wheel")
+	_whirl = lerpf(_whirl, SPIN, 1.0 - exp(-dt * 3.0))
+	head.rotation.y = fposmod(head.rotation.y + _whirl * dt, TAU)
+	var depth: float = maxf(0.6, -(game.view.global_transform.affine_inverse() * node.to_global(Models.HEAD)).z)
+	potting.scale_to = 2.0 * depth * tan(deg_to_rad(game.view.fov) * 0.5) / potting.get_viewport_rect().size.y
+	if _open < 1.0 and (_redraw or _open > 0.0):  # The first touch opens the lump.
+		_open = minf(1.0, _open + dt / 0.5)
+		_redraw = true
+	if not is_instance_valid(_pot_part):
+		_pot_part = head.get_node_or_null("clay")
+		if _pot_part:
+			_pot_part.material_override = game.look.joined  # Finer marks than other things have, for being so close.
+			_redraw = true
+	if _pot_part == null:
+		return
+	if _redraw:
+		_redraw = false
+		_pot_part.mesh = PotteryModels.draw(potting.rings, potting.glaze, potting.bands, {"open": _open, "sides": 40, "before": potting.before, "poured": potting.poured, "marks": true})
+	_wobble = maxf(0.0, _wobble - dt * 2.4)
+	var sway := 0.0045 * _wobble
+	_pot_part.position = Models.HEAD * Vector3(0, 1, 0) + Vector3(sway * sin(game.time() * 21.0), 0, sway * cos(game.time() * 17.0))
+	_pot_part.scale = Vector3(1.0 + sway, 1.0 - sway * 2.0, 1.0 + sway)
+	_hands(node)
+
+
+## Both hands go to the sides of the clay, where the finger is or about the middle. PersonModel has no pose for this yet: when
+## it gets "sit:pat", this can go, and the seat can ask for that.
+func _hands(node: Node3D) -> void:
+	var person: PersonModel = game.person
+	if person.action != "sit":
+		return
+	var tall := Pottery.height(potting.rings)
+	var y := clampf(potting.rings[clampi(roundi(potting._grip), 0, Pottery.RINGS - 1)][0] if potting._down and potting._on == "clay" else tall * 0.55, 0.06, tall)
+	var wide := Pottery.wide_at(Pottery.outline(potting.rings, 24), y) + 0.02
+	person._lean.x = lerpf(person._lean.x, 0.20, 0.5)  # Leaning in, as anybody does.
+	person._chest.x = lerpf(person._chest.x, 0.34, 0.5)
+	person._bend()
+	var to_chest := (person.rig.global_transform * person.rig.of(PersonModel.CHEST)).affine_inverse()
+	for i in 2:
+		var side := -1.0 if i == 0 else 1.0
+		var at: Vector3 = to_chest * node.to_global(Models.HEAD + Vector3(-0.55 * wide, y, side * wide * 0.90))
+		person._hand[i] = person._hand[i].lerp(at, 0.4)
+		person._pole[i] = Vector3(side, -0.35, -0.5)
+	person._bend()
+	person.rig.show_pose()
+	person.look_at_point(node.to_global(Models.HEAD + Vector3(0, y, 0)), 0.3)
+
+
+## Gets up. The clay waits on the wheel just as it is.
+func _leave() -> void:
+	var wheel := _pot
+	var page := potting
+	_pot = {}
+	potting = null
+	_pot_part = null
+	if is_instance_valid(page):
+		page.closing = true
+		page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		game.hud.show_page(null)
+		page.create_tween().tween_callback(page.queue_free).set_delay(0.3)
+		if not still(wheel).is_empty():
+			wheel.look.open = 1.0 if _open > 0.0 else 0.0
+			keep(wheel, "clay", page.clay())
+		if page.help == "":
+			game.sim.mark_seen("potted")
+	_slowing[int(wheel.uid)] = _whirl
+	_whirl = 0.0
+	for uid: int in _hidden:
+		if game.home.things.has(uid):
+			game.home.show_thing(uid, true)
+	_hidden.clear()
+	game.hud.framing = false
+	game.hud.show_dial(game.mode != game.Mode.VISITING)
+	if _seated and game.person.action == "sit":
+		game.walker.stop()
+	_go_back()
+
+
+## Off the wheel and into the satchel.
+func _keep_pot() -> void:
+	var from := node_of(_pot).to_global(Models.HEAD)
+	var wheel := _pot
+	var pot := Pottery.fire(game.sim, potting.clay())
+	if pot.is_empty():
+		potting.help = line("no_clay")
+		return
+	var flying := Node3D.new()
+	game.add_child(flying)
+	game.look.put_mesh(PotteryModels.pot(pot.look), flying).scale = Vector3.ONE / Pottery.GROWS
+	flying.global_position = from
+	_open = 0.0
+	_leave()
+	wheel.look.erase("clay")
+	wheel.look.erase("open")
+	game.sim.dirty = true
+	game.home.refresh()
+	game.sound.effect("make", 1.0, 0.8)
+	game.hands.puff(from, 0.4)
+	game.buzz(0.4)
+	var t := flying.create_tween()
+	t.tween_property(flying, "global_position", from + Vector3(0, 0.22, 0), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_interval(0.25)
+	t.tween_callback(func() -> void: game.into_satchel(flying, flying.queue_free))
+	say("kept_pot" if pot.id == "clay_pot" else "kept_vase")
+
+
+# --- A vase -------------------------------------------------------------------------------------------------------
+
+
+## Takes the flower out, or offers the flowers there are.
+func _vase(vase: Dictionary) -> void:
+	go_to(vase, func() -> void:
+		if own(vase, "flower") != null:
+			_take_flower(vase)
+		elif game.sim.state.bag.gifts.keys().any(func(id: String) -> bool: return PotteryModels.FLOWERS.has(id) and int(game.sim.state.bag.gifts[id]) > 0):
+			_filling = int(vase.uid)
+			_web = {}
+			lay_out()
+		else:
+			say("empty_vase"))
+
+
+var _filling := -1  ## The vase a flower is being chosen for.
+
+
+func _take_flower(vase: Dictionary) -> void:
+	var id: String = own(vase, "flower", "")
+	vase.look.erase("flower")
+	game.sim.state.bag.gifts[id] = int(game.sim.state.bag.gifts.get(id, 0)) + 1
+	game.sim.dirty = true
+	game.home.refresh()
+	game.sound.play("pick")
+	var flying := Node3D.new()
+	game.add_child(flying)
+	game.look.put_mesh(PlantModels.gift(id), flying)
+	flying.global_position = node_of(vase).to_global(Vector3(0, 0.7, 0))
+	game.into_satchel(flying, flying.queue_free)
+
+
+func given(thing: Dictionary, how: String, id: String) -> bool:
+	if thing.id != "clay_vase" or how != "gift" or not PotteryModels.FLOWERS.has(id) or own(thing, "flower") != null or not game.sim.give_away(id):
+		return false
+	if thing.get("look") == null:
+		thing.look = Pottery.tidy(Models.SOME_VASE)
+	keep(thing, "flower", id)
+	game.sound.effect("plant", 1.3, 0.7)
+	return true
+
+
+func put_away(thing: Dictionary) -> void:
+	if thing.id == "clay_vase" and own(thing, "flower") != null:
+		var id: String = thing.look.flower
+		thing.look.erase("flower")
+		game.sim.state.bag.gifts[id] = int(game.sim.state.bag.gifts.get(id, 0)) + 1
+	for busy: Dictionary in [_pot, _web, _easel]:
+		if not busy.is_empty() and int(busy.uid) == int(thing.uid):
+			if busy == _pot:
+				_leave()
+			elif busy == _web:
+				_step_back()
+			else:
+				_easel_t = 0.0
+				_easel = {}
+
+
+# --- The loom -----------------------------------------------------------------------------------------------------
+
+
+## To one end of it if there is room, so as not to stand in front of the cloth.
+func _to_loom(loom: Dictionary) -> void:
+	var own_cells: Array = game.sim.own_cells(loom.id, Sim.tile_of(loom), int(loom.turn))
+	var along: Vector2i = own_cells[1] - own_cells[0]
+	var ends: Array[Vector2i] = []
+	for tile: Vector2i in [own_cells[0] - along, own_cells[1] + along]:
+		if game.open_at_home(tile) and game.sim.terrace_of(tile) == game.sim.terrace_of(own_cells[0]):
+			ends.append(tile)
+	var at_loom := func() -> void:
+		var node := node_of(loom)
+		if still(loom).is_empty() or node == null:
+			return
+		var to: Vector3 = node.position - game.person.position
+		game.person.rotation.y = atan2(to.x, to.z)
+		used(loom)
+		_filling = -1
+		_web = loom
+		_rows = 1.0
+		_come_close(loom, node.to_global(Vector3(0, 0.62, 0)), 5.6, 0.22, 0.30)
+		lay_out()
+		if Models.stripes_of(loom.get("look")).is_empty() and not game.sim.seen("wove"):
+			say("weave")
+	if ends.is_empty() or game.walker.tile not in ends and game.walker.find_path(game.walker.tile, {ends[0]: true, ends[-1]: true}).is_empty():
+		go_to(loom, at_loom)
+	else:
+		game.walker.go(ends, false, at_loom)
+
+
+func fill(cloth: Cloth) -> void:
+	if _filling >= 0:
+		for id: String in game.sim.state.bag.gifts:
+			if PotteryModels.FLOWERS.has(id) and int(game.sim.state.bag.gifts[id]) > 0:
+				game.satchel.add_gift(id)
+		return
+	var stripes: Array = Models.stripes_of(_web.get("look"))
+	if not stripes.is_empty():
+		var rug := {"kind": "take", "id": "woven_rug", "picture": game.satchel.picture_of("woven_rug", "~" + ",".join(stripes)), "paint": "woven_rug:~" + ",".join(stripes),
+			"name": "Take it off", "under": Satchel.list({"fibre": 2})}
+		var short := 2 - int(game.sim.state.bag.materials.get("fibre", 0))
+		if short > 0:
+			rug.short = "%d more fibre" % short
+		cloth.things.append(rug)
+		cloth.things.append({"kind": "unpick", "id": stripes[-1], "picture": _wool(stripes[-1]), "name": "Unpick", "under": "the last one"})
+	if stripes.size() < 5:
+		for id: String in Pottery.colours(game.sim):
+			if id != "":
+				cloth.things.append({"kind": "stripe", "id": id, "picture": _wool(id), "name": "White" if id == Pottery.WHITE else Dressing._first_up(_colour_name(id)), "under": "wool"})
+
+
+func _colour_name(id: String) -> String:
+	return Satchel.SHORT_NAMES.get(game.content.name_of(id), game.content.name_of(id))
+
+
+## A ball of wool in this colour, for the cloth.
+func _wool(id: String) -> Texture2D:
+	var pictures: Dictionary = game.hud.thumbs
+	var key := "wool:" + id
+	if not pictures.has(key) and not pictures.is_empty():
+		var m := MeshKit.new(3)
+		var color := Pottery.colour(id)
+		m.glow = -2.6
+		m.ball(Vector3(0, 0.27, 0), 0.25, color.darkened(0.12), 16, 11)
+		for i in 9:  # Wound every way.
+			var turn := Basis.from_euler(Vector3(i * 0.9, i * 1.7, i * 0.4))
+			m.tube(range(17).map(func(k: int) -> Vector3: return Vector3(0, 0.27, 0) + turn * Vector3(cos(k * TAU / 16.0), sin(k * TAU / 16.0), 0.10 * (i % 3 - 1)) * 0.25), range(17).map(func(_k: int) -> float: return 0.021), m.vary(color, 0.05), 5, 24)
+		_draw_wool(key, m.mesh())
+	return pictures.get(key)
+
+
+func _draw_wool(key: String, mesh: Mesh) -> void:
+	await Thumbs.add(game.hud.thumbs, game.look, self, key, [[mesh], 0.72, 0.62], null)
+	if game.hud.cloth.open and game.satchel.mode == "home:" + set_name:
+		game.satchel.fill()
+
+
+func act(choice: Dictionary) -> void:
+	if choice.kind == "gift":
+		var vase: Dictionary = game.sim.by_uid(_filling)
+		if not vase.is_empty():
+			given(vase, "gift", choice.id)
+		_filling = -1
+		game.hud.cloth.open = false
+		return
+	if _web.is_empty() or still(_web).is_empty():
+		return
+	var stripes: Array = Models.stripes_of(_web.get("look")).duplicate()
+	match choice.kind:
+		"stripe":
+			stripes.append(choice.id)
+			keep(_web, "stripes", stripes)
+			_rows = 0.0
+			_weaving = true
+			game.sim.mark_seen("wove")
+			game.hud.hush()
+			game.sound.effect("cloth", 1.1, 0.6)
+			if stripes.size() == 5:
+				say("no_room", 3.0)
+		"unpick":
+			stripes.pop_back()
+			keep(_web, "stripes", stripes)
+			_rows = 1.0
+			_weaving = false
+			game.sound.effect("rope", 1.2, 0.6)
+		"take":
+			_take_rug(stripes)
+			return
+	game.satchel.fill()
+	game.hud.cloth.slide = 0.0 if stripes.size() == 1 and choice.kind == "stripe" else clampf(game.hud.cloth.slide, 0.0, game.hud.cloth.widest())
+
+
+func _take_rug(stripes: Array) -> void:
+	var bag: Dictionary = game.sim.state.bag
+	if int(bag.materials.get("fibre", 0)) < 2:
+		return
+	bag.materials.fibre = int(bag.materials.fibre) - 2
+	bag.stored_items.append({"id": "woven_rug", "from_place": bag.material_sources.get("fibre", game.sim.state.crab.place), "skin": null, "look": {"stripes": stripes}})
+	var flying := Node3D.new()
+	game.add_child(flying)
+	game.look.put_mesh(ObjectModels.get_mesh("woven_rug", "~" + ",".join(stripes)), flying)
+	flying.global_position = node_of(_web).to_global(Vector3(0, 0.7, 0.35))
+	flying.global_basis = node_of(_web).global_basis.orthonormalized() * Basis(Vector3.RIGHT, 1.25)
+	flying.scale = Vector3.ONE * 0.6
+	_web.look.erase("stripes")
+	game.sim.dirty = true
+	game.home.refresh()
+	game.hud.cloth.open = false
+	game.sound.effect("cloth", 0.85, 0.9)
+	game.into_satchel(flying, flying.queue_free)
+	say("kept_rug", 3.0)
+
+
+## The shuttle goes across once for every row, and the row is there behind it.
+func _weave(dt: float) -> void:
+	var node := node_of(_web)
+	if node == null or not game.hud.cloth.open or game.satchel.mode != "home:" + set_name:
+		_step_back()
+		return
+	_keep_aim(_web, dt)
+	if not _weaving:
+		return
+	_hum("weave")
+	var before := int(_rows * Models.ROWS_EACH)
+	_rows = minf(1.0, _rows + dt / WEAVING)
+	var stripes: Array = Models.stripes_of(_web.get("look"))
+	var cloth: MeshInstance3D = node.get_node_or_null("cloth")
+	if cloth and (int(_rows * Models.ROWS_EACH) != before or _rows <= dt / WEAVING + 0.001):
+		cloth.mesh = Models.on_loom(stripes, _rows)
+		if int(_rows * Models.ROWS_EACH) % 2:
+			game.sound.effect("tap", 0.8 + 0.06 * stripes.size(), 0.4)
+	var shuttle := part_of(_web, "shuttle")
+	if shuttle:
+		var across := pingpong(_rows * Models.ROWS_EACH, 1.0)
+		var y: float = Models.WEB.position.y + 0.05 + (stripes.size() - 1 + _rows) * Models.WEB.size.y * 0.86 / 5.0
+		var rest: Vector3 = Models.MOVES.loom.shuttle
+		shuttle.position = Models._on_web(lerpf(0.60, -0.60, smoothstep(0.0, 1.0, across)), y, 0.12)
+		if _rows >= 1.0:
+			shuttle.position = Models._on_web(rest.x, y, 0.10)
+	game.person.action = "stir" if _rows < 1.0 else ""
+	if _rows >= 1.0:
+		_weaving = false
+		game.sound.effect("pluck" if game.sound.has_method("has") and game.sound.has("pluck") else "note", pow(2.0, [0, 4, 7, 9, 12][clampi(stripes.size() - 1, 0, 4)] / 12.0), 0.4)
+
+
+func _step_back() -> void:
+	if _weaving and node_of(_web) and node_of(_web).has_node("cloth"):
+		node_of(_web).get_node("cloth").mesh = Models.on_loom(Models.stripes_of(_web.get("look")), 1.0)
+	_weaving = false
+	_web = {}
+	if game.person.action == "stir":
+		game.person.action = ""
+	_go_back()
+
+
+# --- The easel ----------------------------------------------------------------------------------------------------
+
+
+func _at_easel(uid: int) -> void:
+	var easel: Dictionary = game.sim.by_uid(uid)
+	if easel.is_empty() or _easel_t > 0.0:
+		return
+	if own(easel, "painting") != null:
+		_take_down(easel)
+		return
+	var image: Image = await _view()
+	if still(easel).is_empty() or node_of(easel) == null or not is_inside_tree():
+		return
+	_easel_at = Paintings.add(game.sim, image, game.clock.now())
+	_easel = easel
+	_easel_t = PAINTING
+	keep(easel, "painting", _easel_at)
+	_show_painted(0.0)
+	game.person.action = pose("paint", "tie")
+
+
+## The pose that is wanted, or another until PersonModel can do it. Give back `wanted` once it can.
+static func pose(_wanted: String, instead: String) -> String:
+	return instead
+
+
+## What the player sees, as a small picture wider than it is high.
+func _view() -> Image:
+	if DisplayServer.get_name() == "headless":  # Nothing is drawn there, so it is made up.
+		var made := Image.create(48, 36, false, Image.FORMAT_RGB8)
+		for y in 36:
+			for x in 48:
+				made.set_pixel(x, y, Color.from_hsv(fposmod(0.55 - y * 0.008, 1.0), 0.4 + 0.01 * x, 0.9 - 0.01 * y))
+		return made
+	var small := SubViewport.new()
+	small.size = Vector2i(192, 144)
+	small.render_target_update_mode = SubViewport.UPDATE_ONCE
+	small.world_3d = game.view.get_world_3d()
+	add_child(small)
+	var eye := Camera3D.new()
+	eye.environment = game.view.environment
+	eye.near = game.view.near
+	eye.far = game.view.far
+	eye.fov = 40.0
+	small.add_child(eye)
+	eye.global_transform = game.view.global_transform
+	eye.global_position += eye.global_basis.z * maxf(0.0, 1.0 - game.view.zoom) * View.SHOTS.home.distance  # A step back, for a view and not a lawn.
+	eye.rotate_object_local(Vector3.RIGHT, 0.12)
+	await RenderingServer.frame_post_draw
+	var image := small.get_texture().get_image()
+	small.queue_free()
+	image.convert(Image.FORMAT_RGB8)
+	image.adjust_bcs(1.22, 1.0, 0.82)  # Out in the light, paint is darker than it was in the tin.
+	return image
+
+
+func _show_painted(much: float) -> void:
+	var node := node_of(_easel)
+	if node and node.has_node("picture"):
+		node.get_node("picture").mesh = Models.begun(game.sim, _easel_at, much)
+
+
+func _paint(dt: float) -> void:
+	if still(_easel).is_empty() or node_of(_easel) == null:
+		_easel_t = 0.0
+		return
+	var before := _easel_t
+	_easel_t -= dt
+	if int(before * 14.0) != int(_easel_t * 14.0) or _easel_t <= 0.0:
+		_show_painted(1.0 - maxf(0.0, _easel_t) / PAINTING)
+		if int(before * 7.0) != int(_easel_t * 7.0):
+			game.sound.effect("tap", randf_range(1.2, 1.6), 0.25)
+	if _easel_t <= 0.0:
+		game.home.pop(int(_easel.uid), 0.06)
+		game.sound.effect("make", 1.1, 0.6)
+		if game.person.action == pose("paint", "tie"):
+			game.person.action = ""
+		_easel = {}
+
+
+func _take_down(easel: Dictionary) -> void:
+	var id: String = own(easel, "painting", "")
+	var flying := Node3D.new()
+	game.add_child(flying)
+	game.look.put_mesh(Paintings.mesh(game.sim, id, Models.CANVAS.x, Models.CANVAS.y), flying)
+	flying.global_transform = node_of(easel).global_transform * Models.canvas()
+	easel.look.erase("painting")
+	game.sim.state.bag.stored_items.append({"id": "painting", "from_place": game.sim.state.crab.place, "skin": null, "look": {"painting": id}})
+	game.sim.dirty = true
+	game.home.refresh()
+	game.sound.play("pick")
+	game.into_satchel(flying, flying.queue_free)
+	say("took_down", 2.6)
