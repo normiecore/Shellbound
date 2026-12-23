@@ -1,0 +1,116 @@
+"""Low plants: dune grass, reeds, ferns, flowering shrubs and a water lily."""
+from clay import *
+from trees import _frond, _leafy
+
+FAR = {"shrub_pink": (.4, .16, 130), "shrub_white": (.4, .16, 130), "water_lily": (.4, .08, 70)}
+GOLD = 2.39996  # The turn between one leaf and the next that never lines up.
+
+
+def _blade(at, yaw, long, wide, lift, bend, low, high, sway, along=3, stuff="leaf"):
+    """A thick bent grass blade with a fold down its middle and a rounded taper."""
+    t = np.linspace(0, 1, 41); a = lift - bend * t ** 1.5
+    r, y = (np.r_[0, np.cumsum(k((a[1:] + a[:-1]) / 2))] * long / 40 for k in (np.cos, np.sin))
+    out, side = np.array([np.sin(yaw), 0, np.cos(yaw)]), np.array([np.cos(yaw), 0, -np.sin(yaw)])
+    def shape(u, v):
+        s = u * 2 - 1; w = wide * np.interp(v, [0, .3, .7, 1], [.62, 1, .80, 0]) * s; b = np.interp(v, t, a); up = .45 * np.abs(w)
+        return np.asarray(at) + out * (np.interp(v, t, r) - np.sin(b) * up)[:, None] + side * w[:, None] + np.array([0, 1, 0]) * (np.interp(v, t, y) + np.cos(b) * up)[:, None]
+    return sheet(shape, 2, along, lambda u, v, p: mix(low, high, v), stuff, sway=lambda u, v: sway * v ** 1.5, up=True)
+
+
+def dune_grass():
+    r = np.random.default_rng(4); parts = []
+    for i in range(14):
+        a = i * GOLD; far = (i / 14) ** .6
+        parts.append(_blade((np.sin(a) * .09 * far, -.03, np.cos(a) * .09 * far), a + .2 * r.normal(), .82 - .20 * far + .05 * r.normal(), .036, 1.50 - .36 * far, .35 + 1.25 * far, "7f9a55", "e6d894" if i % 3 else "c9cd80", .06, along=4))
+    return parts
+
+
+def reeds():
+    r = np.random.default_rng(2); parts = []
+    for i in range(9):
+        a = i * GOLD + .6; far = .4 + .6 * i / 8
+        parts.append(_blade((np.sin(a) * .13 * far, -.05, np.cos(a) * .13 * far), a, 1.22 - .32 * far + .06 * r.normal(), .038, 1.52 - .14 * far, .15 + .75 * far, "4f7d44", "b9c873", .07))
+    for x, z, top, lean in ((-.02, .02, 1.05, -.06), (.10, .05, .86, .13), (-.09, .06, .70, -.15)):
+        foot = np.array([x, -.05, z]); e = np.array([x + lean, top, z + .02]); d = unit(e - foot)
+        parts.append(tube([foot, e], [.013, .011], "7f9350", "smooth", sides=3, rings=1, close=False, sway=lambda u, v, y=top: .05 * (v * y) ** 1.5))
+        def head(u, v):
+            k = np.rint(v * 3).astype(int); q = e + d * np.array([-.025, .0, .19, .235])[k][:, None]; w = np.array([.010, .043, .041, .006])[k]
+            return q + np.stack([np.cos(u * 2 * np.pi) * w, 0 * w, np.sin(u * 2 * np.pi) * w], -1)
+        parts.append(sheet(head, 6, 3, lambda u, v, p: mix("6b3f2a", "95603a", v), "cloth", wrap=True, sway=lambda u, v, y=top: .05 * (y + .2 * v) ** 1.5))
+    return parts
+
+
+def _fern(long, wide, seed, low, high, many=8, lobes=4):
+    r = np.random.default_rng(seed); parts = []
+    for i in range(many):
+        inner = i > many * .6; a = np.radians([17, 89, 161, 233, 305, 55, 197, 271][i] if many == 8 else i * 137.5 + 20) + .1 * r.normal()
+        parts.append(_frond(np.array([0, .0, 0]), a, long * (.98 if inner else 1) * (1 + .05 * r.normal()), wide, 1.42 if inner else 1.08, 1.05 if inner else 1.60, lobes, mix(low, high, .15 * inner), high, .05,
+                            fold=.35, across=2, narrow=.10, swept=.45, lobe=(.68, 1.12)))
+    return parts
+
+
+def fern_a():
+    return _fern(1.05, .165, 1, "3a7d4c", "a3cf66", many=6, lobes=5)
+
+
+def fern_b():
+    return _fern(.66, .10, 6, "3f8450", "b2d670")
+
+
+def _flower(at, n, size, heart, petal, rim, sway):
+    """Five round petals in one dish, with a raised heart."""
+    n = unit(np.asarray(n, float)); x = unit(np.cross(n, [.2, .1, 1])); y = np.cross(n, x)
+    def dish(u, v):
+        k = np.rint(u * 15).astype(int) % 3; r = size * v * np.where(k == 0, .60, 1); h = size * np.where(k == 0, .16, .30) * v
+        return np.asarray(at) + (x * np.cos(u * 2 * np.pi)[:, None] + y * np.sin(u * 2 * np.pi)[:, None]) * r[:, None] + n * h[:, None]
+    def bead(u, v):
+        return np.asarray(at) + (x * np.cos(u * 2 * np.pi)[:, None] + y * np.sin(u * 2 * np.pi)[:, None]) * (size * .30 * (1 - v))[:, None] + n * (size * (.08 + .22 * v))[:, None]
+    out = [sheet(dish, 15, 1, lambda u, v, q: mix(petal, rim, v), "smooth", sway=sway), sheet(bead, 5, 1, heart, "smooth", sway=sway)]
+    for p in out:
+        if (p["normals"] @ n).sum() < 0: p["normals"] *= -1; p["tris"] = p["tris"][:, ::-1]
+        p["normals"] = unit(p["normals"] * .6 + n * .6 + [0, .5, 0])
+    return out
+
+
+def _shrub(seed, heart, petal, rim, low, high):
+    r = np.random.default_rng(seed); P = space((-.65, -.1, -.65), (.65, .7, .65), .02); d = ball(P, (0, .20, 0), (.30, .26, .30)); tops = [(0, .345, 0, .225)]
+    for i in range(6):
+        a = i * np.pi / 3 + .10 * r.normal() + .2; far = .255; tops.append((np.sin(a) * far, .14 + .08 * (i % 2), np.cos(a) * far, .165 + .012 * r.normal()))
+    for x, y, z, s in tops: d = melt(d, ball(P, (x, y, z), (s, s * .95, s)), .035)
+    leaves = cast(d, P, tris=292, color=_leafy(low, high, (.05, .55)), stuff="leaf_clump", detail=.2, keep=lambda p, n: p[:, 1] < -.03, sway=lambda p: .02 * np.clip(p[:, 1] / .5, 0, 1))
+    leaves["uvs"] = leaves["uvs"] * 1.7; parts = [leaves]  # Small leaves for a small bush.
+    # Flowers on the crown of each lump, and a few more in between near the top.
+    spots = [((x, y, z), (x * 2.2, s * 1.1, z * 2.2) if i else (-.05, 1, -.15)) for i, (x, y, z, s) in enumerate(tops)] + [((0, .38, 0), (np.sin(a), .50, np.cos(a))) for a in (2.5, 4.6, 6.6)]
+    for at, n in spots:
+        n = unit(np.asarray(n, float)); far = np.linspace(.05, .5, 200); q = np.asarray(at) + n * far[:, None]
+        from scipy.ndimage import map_coordinates
+        inside = map_coordinates(d, ((q - P[0, 0, 0]) / .02).T, order=1) < 0; edge = far[inside].max()
+        parts += _flower(np.asarray(at) + n * (edge + .007), n, .078 + .008 * r.random(), heart, petal, rim, .02)
+    return parts
+
+
+def shrub_pink():
+    return _shrub(3, "f5cf62", "dd5f90", "f59cbc", "35704a", "86b85c")
+
+
+def shrub_white():
+    return _shrub(8, "f2bf4e", "f6ead0", "fffdf6", "3a7352", "8fb970")
+
+
+def water_lily():
+    turn = .55; cut = .20
+    def pad(u, v):
+        a = turn + cut + u * (2 * np.pi - 2 * cut); j = np.rint(v * 3).astype(int)
+        r = .34 * np.array([0, .55, .95, 1.0])[j] * (1 + .025 * np.sin(a * 5) * v); y = np.array([.012, .014, .034, .004])[j] + .006 * np.sin(a * 3 + 1) * v * (j < 3)
+        return np.stack([np.sin(a) * r, y, np.cos(a) * r], -1)
+    parts = [sheet(pad, 18, 3, lambda u, v, p: mix("76ad58", "4a8a48", np.clip(v * 1.1, 0, 1)) * np.where(np.rint(v * 3) == 3, .82, 1)[:, None], "petal", repeat=(4, 1), sway=.004)]
+    at = np.array([-.05, .02, -.04])
+    for many, long, wide, lift, bend, low, high in ((8, .175, .056, .42, -.45, "ee86ae", "ffe6ee"), (6, .150, .048, .98, -.30, "f29dbd", "fff4f5")):
+        for i in range(many):
+            a = (i + .5 * (many == 6)) * 2 * np.pi / many
+            def one(u, v, a=a):
+                s = u * 2 - 1; q = lift - bend * v; r = .020 + long * v * np.cos(q); y = long * v * np.sin(q); w = wide * np.interp(v, [0, .33, .67, 1], [.50, .95, .85, 0]) * s; y = y + .35 * np.abs(w)
+                return at + np.stack([np.sin(a) * r + np.cos(a) * w, y, np.cos(a) * r - np.sin(a) * w], -1)
+            parts.append(sheet(one, 2, 3, lambda u, v, p: mix(low, high, v), "petal", sway=.004, up=True))
+    parts.append(tube([at + [0, .02, 0], at + [0, .06, 0], at + [0, .08, 0]], [.018, .036, .008], lambda u, v, p: mix("e0a13c", "f8d877", v), "coral", sides=7, rings=3, close=False, sway=.004))
+    return parts

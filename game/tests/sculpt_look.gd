@@ -1,6 +1,6 @@
 extends SceneTree
 ## Draws sculpted models side by side, each filling its place, seen from a little above as in the game.
-## xvfb-run -a godot --path game --rendering-driver vulkan --rendering-method mobile -s res://tests/sculpt_look.gd -- OUT.png [HOUR] [yaw=DEGREES] NAME...
+## xvfb-run -a godot --path game --rendering-driver vulkan --rendering-method mobile -s res://tests/sculpt_look.gd -- OUT.png [HOUR] [yaw=DEGREES] [far=N] NAME...
 
 
 func _initialize() -> void:
@@ -12,6 +12,9 @@ func _initialize() -> void:
 		hour = names.pop_front().to_float()
 	if names[0].begins_with("yaw="):
 		yaw = deg_to_rad(names.pop_front().substr(4).to_float())
+	var far := 0  # Draws the first simpler copy with this many triangles or fewer, else the full model.
+	if names[0].begins_with("far="):
+		far = names.pop_front().substr(4).to_int()
 	var look := Look.new()
 	root.add_child(look)
 	await process_frame
@@ -48,6 +51,14 @@ func _initialize() -> void:
 		if mesh == null:
 			push_error("No sculpture called " + names[i])
 			continue
+		if far > 0:
+			var parts := Better.parts_of(mesh)
+			for off: float in parts[1]:
+				if parts[1][off].size() <= far * 3:
+					var arrays: Array = parts[0].duplicate()
+					arrays[Mesh.ARRAY_INDEX] = parts[1][off]
+					mesh = Better.build(arrays, {})
+					break
 		var box := mesh.get_aabb()
 		var size := 1.7 / maxf(box.size.length() * 0.86, 0.01)
 		var node := look.put_mesh(mesh, stand)
