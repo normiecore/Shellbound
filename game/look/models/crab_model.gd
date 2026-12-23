@@ -30,6 +30,7 @@ var tap_claw := 0.0  ## Raises one claw and brings it down.
 var tap_side := 0
 var offer := 0.0  ## Lays the big claw flat beside the shore, as a step.
 var offer_at := Vector3.ZERO
+var lift := 0.0  ## Raises that claw level above the garden, as far as the arm reaches.
 var _stare := 0.0
 var _duck: Array[float] = [0.0, 0.0]
 var wander := -1  ## The eye that watches something else, or -1.
@@ -431,6 +432,8 @@ func _pose_limbs(here: Transform3D) -> void:
 		if i == 0 and offer > 0.0:
 			wrist = wrist.lerp(offer_at + (shoulder - offer_at).normalized() * 3.6 + Vector3(0, 0.9, 0), offer)
 			tip = tip.lerp(offer_at, offer)
+			wrist = wrist.lerp(body * Vector3(-3.7, 6.2, 4.4), lift)
+			tip = tip.lerp(body * Vector3(-4.5, 6.35, 7.9), lift)
 		var elbow := _knee(shoulder, wrist, 2.5, 1.9, (side * s + Vector3.UP * 0.35).normalized())
 		_aim(_arms[i][0], to_local, shoulder, elbow, Vector3.UP)
 		_aim(_arms[i][1], to_local, elbow, wrist, Vector3.UP)

@@ -1,0 +1,147 @@
+class_name Hopes
+extends RefCounted
+## Something to look forward to, picked by the player from three at most: a favour for somebody, a crab nobody has met
+## and something large to build. It becomes the goal at the top of the screen and stays there until it has come true or
+## is let go. Nothing runs out, and nothing is lost by picking none.
+## Saved as state.hope, "kind:id", or "" for none.
+
+const RARE := ["garden", "moonmilk", "musicbox", "ember", "lantern_keeper", "frost", "stargazer", "little_giant"]  ## In the order they come within reach.
+const COUNTED := {"garden": {"garden": 10}, "moonmilk": {"grown": "moonflower", "n": 4}, "lantern_keeper": {"tag": "lamp", "n": 5}}
+const FIRST := ["new_beach", "tide_home", "berg"]  ## True only just now, so these are said before it.
+const FAVOURS := "res://core/favours.gd"
+
+
+static func ensure(sim: Sim) -> void:
+	sim.state.merge({"hope": ""})
+
+
+static func kind_of(hope: String) -> String:
+	return hope.get_slice(":", 0)
+
+
+static func id_of(hope: String) -> String:
+	return hope.get_slice(":", 1)
+
+
+# --- What there is to pick ----------------------------------------------------------------------------------------
+
+
+## One of each kind, as "kind:id". The one already picked is always among them.
+static func offers(sim: Sim) -> Array:
+	var out := []
+	for kind: String in ["favour", "crab", "build"]:
+		var id: String = id_of(sim.state.hope) if kind_of(sim.state.hope) == kind else {"favour": _favour, "crab": _crab, "build": _build}[kind].call(sim)
+		if id != "":
+			out.append(kind + ":" + id)
+	return out
+
+
+static func favour(sim: Sim, id: String) -> Dictionary:
+	if ResourceLoader.exists(FAVOURS):
+		for f: Dictionary in load(FAVOURS).open(sim):
+			if f.id == id or id == "":
+				return f
+	return {}
+
+
+static func _favour(sim: Sim) -> String:
+	return favour(sim, "").get("id", "")
+
+
+## A rare one that is sure to come once something has been done.
+static func _crab(sim: Sim) -> String:
+	for id: String in RARE:
+		if sim.crabs.kinds.has(id) and not sim.crabs.data.book.has(id):
+			return id
+	return ""
+
+
+## Whatever has been begun, or the smallest large thing there isn't one of.
+static func _build(sim: Sim) -> String:
+	var site := Sites.standing(sim)
+	if not site.is_empty():
+		return Sites.of(site.id)
+	var large: Array = sim.content.objects.keys().filter(func(id: String) -> bool:
+		return sim.content.objects[id].get("big", false) and Patterns.knows(sim, id) and not _has(sim, id))
+	large.sort_custom(func(a: String, b: String) -> bool: return _size(sim, a) < _size(sim, b))
+	return "" if large.is_empty() else large[0]
+
+
+static func _has(sim: Sim, id: String) -> bool:
+	return sim.stored_count(id) > 0 or sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == id)
+
+
+static func _size(sim: Sim, id: String) -> int:
+	return sim.content.objects[id].cost.values().reduce(func(a: int, n: Variant) -> int: return a + int(n), 0)
+
+
+# --- The one that is picked ---------------------------------------------------------------------------------------
+
+
+static func pick(sim: Sim, hope: String) -> void:
+	sim.state.hope = hope
+	sim.dirty = true
+
+
+## False for something from a later version of the game.
+static func _known(sim: Sim, hope: String) -> bool:
+	return {"crab": sim.crabs.kinds, "build": sim.content.objects}.get(kind_of(hope), {id_of(hope): true}).has(id_of(hope))
+
+
+static func _came_true(sim: Sim, hope: String) -> bool:
+	var id := id_of(hope)
+	match kind_of(hope):
+		"crab": return sim.crabs.data.book.has(id)
+		"build": return _has(sim, id)
+		"favour": return favour(sim, id).is_empty()
+	return true
+
+
+## Call about once a second. When it has come true it is let go, and whoever is listening hears of it.
+static func step(sim: Sim) -> void:
+	var hope: String = sim.state.hope
+	if hope != "" and not _known(sim, hope):
+		pick(sim, "")
+	elif hope != "" and _came_true(sim, hope):
+		pick(sim, "")
+		sim.happened.emit("hope", hope)
+
+
+## It as an idea for Nipper, like those in core/guide.gd, or {}.
+static func now(sim: Sim) -> Dictionary:
+	var hope: String = sim.state.hope
+	if hope == "" or not _known(sim, hope) or _came_true(sim, hope):
+		return {}
+	var id := id_of(hope)
+	var out := {"id": "", "at": "player", "uid": -1, "have": 0, "need": 0, "words": {}}
+	match kind_of(hope):
+		"crab":
+			var want: Dictionary = COUNTED.get(id, {})
+			out.id = "hope_" + id
+			if not want.is_empty() and not Deeds.holds(sim, want):
+				out.merge({"have": Deeds.count(sim, want), "need": Deeds.need(want)}, true)
+		"build":
+			var thing := sim.content.name_of(id).to_lower()
+			var site := Sites.standing(sim)
+			if site.is_empty() or Sites.of(site.id) != id:
+				var ready := sim.can_make(id)
+				out.merge({"id": "hope_make" if ready else "hope_begin", "at": "satchel", "words": {"thing": thing}, "show": id if ready else Sites.MARK + id}, true)
+			else:
+				var left: int = Sites.wants(sim, site).values().reduce(func(a: int, n: int) -> int: return a + n, 0)
+				out.merge({"id": "hope_build", "at": "thing", "uid": int(site.uid), "words": {"thing": thing, "wants": Satchel.list(Sites.wants(sim, site))}, "have": _size(sim, id) - left, "need": _size(sim, id)}, true)
+		"favour":
+			var f := favour(sim, id)
+			out.merge({"id": "hope_favour", "words": {"line": f.line}, "have": int(f.get("have", 0)), "need": int(f.get("need", 0))}, true)
+	return out
+
+
+## Puts it before everything the game would have picked by itself, except what is only true just now.
+static func into(sim: Sim, ideas: Array) -> void:
+	var mine := now(sim)
+	if mine.is_empty():
+		return
+	var at := 0
+	for i in ideas.size():
+		if ideas[i].id in FIRST:
+			at = i + 1
+	ideas.insert(at, mine)
