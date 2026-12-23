@@ -103,3 +103,23 @@ func case_away_while_looking_closely() -> void:
 	await put_away(24.0)
 	await wait(3.0)
 	check(main.view.zoom == 1.0 and main.view.slide == Vector3.ZERO, "the view is back in the middle: zoom %s, slide %s" % [main.view.zoom, main.view.slide])
+
+
+## Touched in the moment it was falling, a thing never landed: it stayed pale and in the air, and was never put together.
+func case_touched_as_it_falls() -> void:
+	for id: String in ["bench", "pigface"]:
+		await open_home(garden([]))
+		sim.state.bag.materials = {"driftwood": 9, "stone": 9, "fibre": 9}
+		sim.state.bag.seeds = {"pigface": 2}
+		if not await pick_from_cloth("made" if id == "bench" else "seed", id):
+			return
+		await carry(main.hands.finger, Vector2(180, 470))
+		touch(Vector2(180, 470), false)
+		await process_frame
+		await tap_at(at(id))
+		await wait(0.5)
+		var uid := int(thing(id).uid)
+		check(main.chores.has(uid), "the %s is put together, or planted, once it is down" % id)
+		await until(func() -> bool: return not main.chores.has(uid), "the %s is finished" % id)
+		await wait(1.0)
+		check(main.home.falling.is_empty() and main.home.things[uid].position.is_equal_approx(main.home.rest_of(thing(id)).origin), "the %s stands where it was put" % id)
