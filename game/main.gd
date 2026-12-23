@@ -345,6 +345,9 @@ func version_text() -> String:
 
 func _process(dt: float) -> void:
 	_touch_for += minf(dt / maxf(Engine.time_scale, 0.01), 0.1)
+	dt = look.due(dt)
+	if dt <= 0.0:
+		return
 	dt = minf(dt, 0.1)
 	_time += dt
 	if hud.is_open():
@@ -395,9 +398,6 @@ func _process(dt: float) -> void:
 	_cut_shadows()
 	look.set_lamps(_lamps())
 	hud.dark = look.night
-	var here := person.global_position
-	var eyes := crab.eyes_position()
-	look.keep_crisp([Vector4(here.x, here.y + 0.8, here.z, 6.0), Vector4(eyes.x, eyes.y, eyes.z, 3.0)], view)
 	home.animate(_time, dt, person.position if shore == null else Vector3(99, 0, 99), light_now() in ["dusk", "night"], crab_is_moving())
 	_animate_whale(dt)
 	_animate_drops(dt)
@@ -622,9 +622,7 @@ func _lamps() -> Array[Vector4]:
 	if shore:
 		out.append_array(stories.lamps())
 	if shore and shore.place == "washing_cove":
-		for t: Vector2i in [Vector2i(2, 7), Vector2i(12, 8), Vector2i(8, 15)]:
-			var p := shore.transform * (shore.at(t) + Vector3(0, 1.0, 0))
-			out.append(Vector4(p.x, p.y, p.z, 0.7))
+		out.append_array(shore.lamps())
 	var from := view.position
 	out.sort_custom(func(a: Vector4, b: Vector4) -> bool:
 		return from.distance_squared_to(Vector3(a.x, a.y, a.z)) < from.distance_squared_to(Vector3(b.x, b.y, b.z)))
@@ -1433,9 +1431,9 @@ func _on_settings(what: String) -> void:
 		"homes":
 			backup.open_page()
 		"credits", "privacy":
-			look.stage.render_target_update_mode = SubViewport.UPDATE_DISABLED  # The page covers the world, so it rests.
+			look.covered = true  # The page covers the world, so it rests.
 			hud.open_credits(func() -> void:
-				look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+				look.covered = false
 				open_settings(), Privacy.pieces(backup.can()) if what == "privacy" else [])
 		"testing":
 			open_testing()

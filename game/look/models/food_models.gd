@@ -37,17 +37,12 @@ static func form(id: String) -> ArrayMesh:
 
 ## The same shape with its two stand-in colours changed for real ones. The stored light in the alpha stays.
 static func _painted(mesh: Mesh, food: Color, bits: Color) -> ArrayMesh:
-	var a := mesh.surface_get_arrays(0)
-	var colors: PackedColorArray = a[Mesh.ARRAY_COLOR]
-	for i in colors.size():
-		var c := colors[i]
-		if c.g < 0.02 and maxf(c.r, c.b) > 0.3:
-			var to := food * c.r + bits * c.b
-			colors[i] = Color(to.r, to.g, to.b, c.a)
-	a[Mesh.ARRAY_COLOR] = colors
-	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	return out
+	return Better.repainted(mesh, func(colors: PackedColorArray) -> void:
+		for i in colors.size():
+			var c := colors[i]
+			if c.g < 0.02 and maxf(c.r, c.b) > 0.3:
+				var to := food * c.r + bits * c.b
+				colors[i] = Color(to.r, to.g, to.b, c.a))
 
 
 ## The bowl itself, with what is in it up to a little under the rim.

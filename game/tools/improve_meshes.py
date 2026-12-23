@@ -1,20 +1,21 @@
-"""Rounds the game's meshes and stores soft light in them, with Blender (pip install bpy).
-improve_meshes.py IN OUT, where IN comes from tests/collect.gd. Boxes get soft edges, coarse round shapes get one
-smoother step, thin leaves stay as they are. Colour alpha becomes how open each point is to the sky (square root)."""
-import sys, struct, time, bpy, bmesh, numpy as np
+"""Rounds one of the game's meshes and stores soft light in it, with Blender (pip install bpy). Boxes get soft edges,
+coarse round shapes get one smoother step, thin leaves stay as they are. Colour alpha becomes how open each point is to
+the sky (square root). tools/bake.py calls improve() for every mesh that has no improved copy yet."""
+import bpy, bmesh, numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-raw = open(sys.argv[1], 'rb').read(); at = 0
-def take(n, t):
-    global at
-    a = np.frombuffer(raw, t, n, at); at += a.nbytes; return a
-count = take(1, 'u4')[0]; out = open(sys.argv[2], 'wb'); out.write(struct.pack('I', count))
+
+RECIPE = 1  # Raise this when a change here should rebuild every model.
+
 rng = np.random.default_rng(1); d = rng.normal(size=(56, 3)); d /= np.linalg.norm(d, axis=1)[:, None]; RAYS = [Vector(x) for x in d]
-was = now = 0; T = time.time()
-for m in range(count):
-    nv, ni, nu, distant = take(4, 'u4')
-    P = take(nv*3, 'f4').reshape(-1, 3); N = take(nv*3, 'f4').reshape(-1, 3); C = take(nv*4, 'f4').reshape(-1, 4); X = take(nv*2, 'f4').reshape(-1, 2); U = take(nu*2, 'f4').reshape(-1, 2) if nu else np.zeros((nv, 2), 'f4'); I = take(ni, 'i4').reshape(-1, 3)
-    if nu != nv: nu, U = 0, np.zeros((nv, 2), 'f4')
+
+
+def improve(model):
+    """`model` holds what MeshKit.mesh() put in MeshKit.seen, one row a point. Gives back the arrays for the finished mesh by
+    the names in tests/store.gd: vertex, normal, color, uv2, index, and uv, custom0, custom1 if there are any."""
+    P = model['points']; N = model['normals']; C = model['colors']; X = model['extras']; I = model['indices'].reshape(-1, 3)
+    nv = len(P); U = model.get('anchors'); distant = model['keep_shape']; has_place = U is not None and len(U) == nv
+    if not has_place: U = np.zeros((nv, 2), 'f4')
     D = np.c_[C[:, :3], X, U]                       # carried along: colour, sway and glow, place it belongs to
     # parts: triangles joined through points at the same place
     key = np.unique(np.round(P*2e3).astype('i8'), axis=0, return_inverse=True)[1].reshape(-1)
@@ -72,7 +73,7 @@ for m in range(count):
                 if c0*c1 < 0: ff = ff[:, ::-1]
                 p, n, a, f = pp, nn, aa, ff
         V.append(p); NN.append(n); DD.append(a); FF.append(f+base); base += len(p)
-    V, NN, DD, FF = map(np.concatenate, (V, NN, DD, FF)); was += len(I); now += len(FF)
+    V, NN, DD, FF = map(np.concatenate, (V, NN, DD, FF))
     open_ = np.ones(len(V))
     if not ground and len(FF) > 8:
         tree = BVHTree.FromPolygons(V.tolist(), FF.tolist()); reach = max(size_all*.35, .5); lift = .004*max(size_all, .5)**.5
@@ -87,9 +88,6 @@ for m in range(count):
             open_[i] = np.sqrt(max(0, 1-hit/max(total, 1e-6)))
         e = np.concatenate([FF[:, [0, 1]], FF[:, [1, 2]], FF[:, [2, 0]]]); s = open_.copy(); c = np.ones(len(V))   # soften between neighbours
         np.add.at(s, e[:, 0], open_[e[:, 1]]); np.add.at(c, e[:, 0], 1); open_ = np.clip(s/c, .18, 1)
-    out.write(struct.pack('III', len(V), len(FF)*3, nu)); out.write(struct.pack('II', nv, ni))
-    out.write(np.r_[P.mean(0), C[:, :3].mean(0), P.min(0), P.max(0)].astype('f4').tobytes())
-    out.write(V.astype('f4').tobytes()); out.write(NN.astype('f4').tobytes()); out.write(np.c_[DD[:, :3], open_].astype('f4').tobytes()); out.write(DD[:, 3:5].astype('f4').tobytes())
-    if nu: out.write(DD[:, 5:7].astype('f4').tobytes())
-    out.write(FF.astype('i4').tobytes())
-print(count, 'meshes', was, '->', now, 'triangles', round(time.time()-T), 's')
+    out = {'vertex': V, 'normal': NN, 'color': np.c_[DD[:, :3], open_], 'uv2': DD[:, 3:5], 'index': FF}
+    if has_place: out['custom1'] = DD[:, 5:7]  # Where the thing each point belongs to stands.
+    return out
