@@ -46,6 +46,7 @@ var gauge := Gauge.new(self)
 var tides := Tideline.new(self)
 var islanders := Islanders.new(self)
 var together := Together.new(self)
+var weather := Weather.new(self)
 
 var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
 var ideas_on := true  ## Nipper's ideas and the line at the top.
@@ -129,6 +130,7 @@ func _build() -> void:
 	_whale.visible = false
 	look.set_far(_whale)
 	add_child(_whale)
+	add_child(weather)
 	await Cover.breath()
 	person.build(look)
 	await Cover.breath()
@@ -191,6 +193,7 @@ func _start(begin_again := false) -> void:
 	nipper.begin()
 	stories.begin()
 	tides.begin()
+	weather.begin()
 	islanders.begin()
 	if sim.seen("water") and not sim.seen("nipper"):
 		_meet_nipper()
@@ -406,6 +409,7 @@ func _process(dt: float) -> void:
 	if sim.dirty and _save_in <= 0.0:
 		save()
 	together.step(dt)
+	weather.step(dt)
 	if together.away.on():
 		together.away.step(dt)
 		return
@@ -542,6 +546,7 @@ func _come_back(now: float) -> void:
 	crab.jump_to(pose[0], pose[1])
 	set_mode(Mode.HOME)
 	view.cut()
+	weather.begin()
 
 
 func crab_pose() -> Array:
@@ -689,6 +694,7 @@ func set_mode(to: Mode) -> void:
 	elif to not in [mode, Mode.MOVING]:
 		view.recentre()
 	mode = to
+	island.seen_from(shore.place if to == Mode.SHORE and shore else "")
 	travel.touched()
 	hud.show_dial(to not in [Mode.WAKING, Mode.NAMING, Mode.LOADING, Mode.VISITING])
 	hud.show_satchel(to in [Mode.HOME, Mode.SHORE, Mode.VISITING] or (to == Mode.PROW and not sim.state.bag.gifts.is_empty()))

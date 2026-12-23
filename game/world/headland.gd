@@ -14,15 +14,6 @@ const ROLLED := [[0, 9], [1, 9], [2, 9], [0, 10], [1, 10], [2, 10]]  ## Where it
 const STAIR := [[11, 6], [11, 7]]
 
 
-## A little colour of its own for some of the ground.
-static func ground(place: String, t: Vector2i, top: Color) -> Color:
-	if place == "grass_shoulder" and t.x >= 9 and t.x <= 13 and t.y >= 1 and t.y <= 5:
-		return Color("8a7a52").lerp(top, 0.35)  # Good black soil, once.
-	if place == "sounding_caves" and t.y <= 7:
-		return Color("8a5a48").lerp(top, 0.25 + 0.05 * t.y)
-	return top
-
-
 static func _crag(m: MeshKit, p: Vector3, r: Vector3, green := true, dark := 0.0) -> void:
 	var top := p.y + r.y
 	m.glow = -1.75  # Dry rock and turf, not glazed.
@@ -265,7 +256,7 @@ static func _pool_water(s: Shore) -> void:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var paint := ShaderMaterial.new()
 	paint.shader = load("res://look/shaders/cave_pool.gdshader")
-	paint.set_shader_parameter("brush", s._look.brush)
+	paint.set_shader_parameter("waves", s._look.waves)
 	_plain(s, "ground_pool", mesh, paint)
 
 

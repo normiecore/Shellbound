@@ -1,7 +1,7 @@
 class_name Cover
 extends CanvasLayer
 ## The picture shown while the game starts. The phone shows the same one before the game is running, so the three
-## (phone, Godot, game) look like one picture. Once the game is running it moves a little: the sea swells and the crab
+## (phone, Godot, game) look like one picture. Once the game is running it moves a little: the sea swells, clouds pass and the crab
 ## breathes, looks about and blinks. Then it fades into the first scene. tools/make_cover.py makes the picture.
 ##
 ## Building the island takes seconds. Whatever takes part in that calls `await Cover.breath()` between its steps, which
@@ -9,7 +9,7 @@ extends CanvasLayer
 ## middle of the work (RenderingServer.force_draw), but an iPhone only lends three frames until the work is let go of.
 
 const WORK := 26000  ## Microseconds of building between two frames, so that with the drawing it comes to 30 a second.
-const LAYERS := ["sea", "crab", "head", "half", "shut"]
+const LAYERS := ["sea", "clouds", "name", "crab", "head", "half", "shut"]
 const BLINK := [[0.05, 1.0], [0.15, 2.0], [0.21, 1.0]]  ## Until when, and how far the lids are down.
 
 static var work := WORK  ## A test sets 0, to stop at every breath, which it otherwise never does.
@@ -24,6 +24,7 @@ var _game: Node
 var _paint: ShaderMaterial
 var _time := 0.0
 var _move := 0.0
+var _passed := 0.0  ## How long the clouds have been going.
 var _blink := -0.8  ## Seconds since the last blink began, or below 0 until the next.
 var _blinks := 0
 
@@ -142,6 +143,8 @@ func _step(dt: float) -> void:
 		if _blink >= BLINK[-1][0]:
 			_blinks += 1
 			_blink = -0.12 if _blinks % 3 == 2 else -2.4  # Now and then it blinks twice.
+	_passed += dt * _move
 	_paint.set_shader_parameter("t", _time)
+	_paint.set_shader_parameter("sway", _passed)
 	_paint.set_shader_parameter("move", smoothstep(0.0, 1.0, _move))
 	_paint.set_shader_parameter("lids", lids)
