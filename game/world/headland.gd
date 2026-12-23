@@ -73,7 +73,7 @@ static func _shell(s: Shore, how: String) -> void:
 	var soft := MeshKit.new(63)
 	OldShell.draw(m, soft, SHELL_MIDDLE, how)
 	if how == "wild":
-		_flowers(soft, SHELL_MIDDLE, 3.4, 46)
+		_flowers(soft, SHELL_MIDDLE, 3.4, 40)
 	if how == "clear":
 		_tidy_garden(s, m, soft, SHELL_MIDDLE)
 	else:
@@ -136,7 +136,7 @@ static func _spread(s: Shore) -> void:
 	if s.extras.how != "wild" or Shore.bare:
 		return
 	var m := MeshKit.new(62)
-	for i in 62:
+	for i in 50:
 		var t := Vector2i(m.rng.randi() % 16, 6 + m.rng.randi() % 7)
 		if Shore.tile_height("grass_shoulder", t) < 0.3 or s._blocked.has(t):
 			continue

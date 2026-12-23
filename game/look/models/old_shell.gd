@@ -69,10 +69,10 @@ static func _paint(a: float, f: float, up: float, p: Vector3, how: String) -> Co
 
 
 static func _whorl(m: MeshKit, c: Vector3, how: String) -> void:
-	var rows := 27.0
-	m.surf(64, 31, func(u: float, v: float) -> Vector3:
+	var rows := 22.0
+	m.surf(54, 26, func(u: float, v: float) -> Vector3:
 		var a := u * TAU
-		var k := v * 31.0 / rows
+		var k := v * 26.0 / rows
 		var r := 0.0
 		var y := TOP + 0.03
 		if k <= 1.0:
@@ -86,7 +86,7 @@ static func _whorl(m: MeshKit, c: Vector3, how: String) -> void:
 			p.z = minf(p.z, 2.42)
 		return c + p,
 		func(u: float, v: float, p: Vector3) -> Color:
-			var k := v * 31.0 / rows
+			var k := v * 26.0 / rows
 			if k > 1.0:
 				return Color("8f7f50")
 			return _paint(u * TAU, fposmod(k * RINGS + u, 1.0), smoothstep(0.45, 1.0, k), p, how), true)
@@ -97,7 +97,7 @@ static func _spire(m: MeshKit, c: Vector3, how: String) -> void:
 	var axis: Vector3 = (SPIRE[1] - SPIRE[0]).normalized()
 	var side := axis.cross(Vector3.UP).normalized()
 	var over := side.cross(axis)
-	var each := 9
+	var each := 7
 	var last := pow(SHRINK, COILS + 1.0)
 	var place := func(u: float, v: float) -> Vector3:
 		var w := v * COILS
@@ -105,7 +105,7 @@ static func _spire(m: MeshKit, c: Vector3, how: String) -> void:
 		var q := maxf(0.0, (pow(SHRINK, w + u) - last) / (1.0 - last))
 		var out := side * cos(u * TAU) + over * sin(u * TAU)
 		return c + SPIRE[1].lerp(SPIRE[0], q) + out * SPIRE[2] * q * (0.84 + 0.30 * pow(sin(PI * f), 0.6))
-	m.surf(36, COILS * each, place, func(u: float, v: float, p: Vector3) -> Color:
+	m.surf(28, COILS * each, place, func(u: float, v: float, p: Vector3) -> Color:
 		var f := fposmod(v * COILS, 1.0)
 		var up := clampf(0.55 * sin(u * TAU) + 0.7 * (f - 0.35), -1.0, 1.0)
 		return _paint(u * TAU, f, up, p, how), true)
@@ -121,7 +121,7 @@ static func _mouth(m: MeshKit, c: Vector3, how: String) -> void:
 		var a := lerpf(-0.25, PI + 0.25, i / 10.0)
 		lip.append(middle + side * cos(a) * 1.05 + Vector3(0, sin(a) * 0.86, 0) - MOUTH * 0.22 * sin(a))
 		thick.append(0.17 + 0.09 * sin(a))
-	m.tube(lip, thick, Color("8f8a4c") if how == "hidden" else Color("ecdccb"), 9, 24)
+	m.tube(lip, thick, Color("8f8a4c") if how == "hidden" else Color("ecdccb"), 8, 18)
 	var before := m.glow
 	m.glow = -1.75
 	m.surf(18, 8, func(u: float, v: float) -> Vector3:
@@ -129,7 +129,7 @@ static func _mouth(m: MeshKit, c: Vector3, how: String) -> void:
 		return middle - MOUTH * (0.02 + 0.20 * maxf(0.0, sin(a)) * v) + side * cos(a) * 1.03 * v + Vector3(0, sin(a) * 0.84 * v, 0),
 		func(_u: float, v: float, _p: Vector3) -> Color: return Color("1f1a1e").lerp(Color("5a4640"), smoothstep(0.75, 1.0, v)), true)
 	for i in 5:  # What was carried in, or fell in.
-		ShoulderModels.stone(m, middle + side * [-0.66, -0.28, 0.18, 0.60, 0.86][i] + MOUTH * [0.06, 0.18, 0.08, 0.14, 0.04][i] + Vector3(0, [0.12, 0.02, 0.20, 0.0, 0.05][i], 0), Vector3(0.34, [0.30, 0.18, 0.34, 0.20, 0.24][i], 0.26), ShoulderModels.STONE, 0.8, Vector3(0, i * 1.3, 0.1), 11, 7)
+		ShoulderModels.stone(m, middle + side * [-0.66, -0.28, 0.18, 0.60, 0.86][i] + MOUTH * [0.06, 0.18, 0.08, 0.14, 0.04][i] + Vector3(0, [0.12, 0.02, 0.20, 0.0, 0.05][i], 0), Vector3(0.34, [0.30, 0.18, 0.34, 0.20, 0.24][i], 0.26), ShoulderModels.STONE, 0.8, Vector3(0, i * 1.3, 0.1), 9, 6)
 	m.glow = before
 
 
@@ -142,7 +142,7 @@ static func _jambs(m: MeshKit, c: Vector3, how: String) -> void:
 			path.append(c + Vector3(side * 0.80, lerpf(-0.7, TOP, sin(k * PI * 0.5)) - 0.10 * smoothstep(6.0, 8.0, i), sqrt(pow(_wide(k) - 0.02, 2.0) - 0.64)))
 		path.append(c + Vector3(side * 0.80, TOP - 0.10, 2.35))
 		m.tube(path, [0.17, 0.16, 0.16, 0.15, 0.15, 0.14, 0.14, 0.14, 0.13, 0.12], func(u: float, v: float, p: Vector3) -> Color:
-			return _paint(v * 3.0, 0.2 + 0.1 * sin(u * TAU), 0.4 * v, p, how), 8, 26)
+			return _paint(v * 3.0, 0.2 + 0.1 * sin(u * TAU), 0.4 * v, p, how), 7, 16)
 
 
 ## Where turf or a ledge ends, grass hangs over in handfuls: `root` on the edge, `out` away from the shell.

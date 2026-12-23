@@ -22,7 +22,7 @@ static func dress(shore: Shore, nature: Nature) -> void:
 			[-14.6, -3.6, 2, 1.6], [-15.4, -2.5, 0, 0.8], [-9.4, -8.6, 0, 1.7]]:
 		nature.put("lichen_stone_%d" % s[2], Vector3(s[0], 0, s[1]), rng.randf() * TAU, s[3])
 	# Tall grass where nobody walks: thick against the steps and round the trees, thinner away over the land.
-	nature.scatter(["long_grass_0", "long_grass_1", "long_grass_2"], 95, Rect2(-19, -14, 33, 17), func(p: Vector3) -> bool:
+	nature.scatter(["long_grass_0", "long_grass_1", "long_grass_2"], 70, Rect2(-19, -14, 33, 17), func(p: Vector3) -> bool:
 		if p.y < 0.12 or _on_shell(p) or shore.inside(p.x, p.z) and not shore.is_blocked(p):
 			return false
 		var clump := sin(p.x * 0.75 + 1.0) * cos(p.z * 0.85) + 0.5 * sin(p.x * 0.31 - p.z * 0.4)

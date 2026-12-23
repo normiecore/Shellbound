@@ -92,8 +92,8 @@ static func hang(m: MeshKit, root: Vector3, out: Vector3, long: float, wide: flo
 
 ## Bramble canes across a gap `wide` across, arching over each other, with leaves in threes and a few berries.
 static func brambles(m: MeshKit, at: Vector3, wide: float, deep: float, high: float) -> void:
-	for i in 9:
-		var x := lerpf(-0.5, 0.5, i / 8.0) * wide
+	for i in 7:
+		var x := lerpf(-0.5, 0.5, i / 6.0) * wide
 		var over := 0.35 * (1.0 if i % 2 else -1.0)
 		var path := [at + Vector3(x, 0.0, 0.25), at + Vector3(x + over * 0.4, high * (0.55 + 0.1 * (i % 3)), 0.05), at + Vector3(x + over, high * (0.8 + 0.1 * (i % 2)), -deep * 0.5), at + Vector3(clampf(x + over * 1.8, -wide * 0.5, wide * 0.5), high * 0.62, -deep)]
 		m.tube(path, [0.032, 0.028, 0.022, 0.012], m.vary(Color("7d4f45"), 0.04), 5, 9)
@@ -113,12 +113,12 @@ static func brambles(m: MeshKit, at: Vector3, wide: float, deep: float, high: fl
 static func _long_grass(which: int) -> MeshKit:
 	var m := MeshKit.new(300 + which)
 	var side := Vector3(-WIND.z, 0, WIND.x)
-	for i in 32:
+	for i in 25:
 		var a := i * 2.4
-		var r := sqrt(i / 32.0)
+		var r := sqrt(i / 25.0)
 		var root := WIND * cos(a) * r * 0.42 + side * sin(a) * r * 0.62
 		var high: float = m.rng.randf_range(0.62, 1.0) * (1.0 - 0.35 * r * r) * [1.0, 0.8, 1.15][which]
-		_blade(m, root, high, WIND * m.rng.randf_range(0.65, 1.05) + side * m.rng.randf_range(-0.16, 0.16), m.rng.randf_range(0.032, 0.050), STRAW, 0.10)
+		_blade(m, root, high, WIND * m.rng.randf_range(0.65, 1.05) + side * m.rng.randf_range(-0.16, 0.16), m.rng.randf_range(0.040, 0.062), STRAW, 0.10)
 	for i in 3:  # Heads heavy with seed.
 		var root := side * (0.32 * i - 0.32) + WIND * 0.1
 		var high := 0.95 + 0.08 * i
@@ -247,7 +247,7 @@ static func _pad(m: MeshKit, at: Vector3, size: float, light: float) -> void:
 	var o := m.rng.randf() * 20.0
 	var c := m.vary(Color("757a50").lerp(Color("9a975e"), light * 2.0), 0.03)
 	m.sway = 0.012
-	m.surf(11, 6, func(u: float, v: float) -> Vector3:
+	m.surf(10, 5, func(u: float, v: float) -> Vector3:
 		var d := Vector3(sin(v * PI) * cos(u * TAU), cos(v * PI), sin(v * PI) * sin(u * TAU))
 		var rag := 1.0 + 0.13 * sin(u * TAU * 4.0 + o) * sin(v * PI) + 0.10 * sin(u * TAU * 3.0 + v * 9.0 + o)
 		var tail := smoothstep(-0.3, 1.0, d.x)
@@ -297,14 +297,14 @@ static func cairn(m: MeshKit, at: Vector3) -> void:
 	m.keep_shape = true
 	for i in 7:
 		var a := i * TAU / 7.0 + 0.2 * sin(i * 3.0)
-		stone(m, at + Vector3(cos(a) * 0.80, 0.10, sin(a) * 0.80), Vector3(0.40, 0.34 + 0.08 * sin(i * 2.0), 0.36), STONE.lerp(Color("a8866e"), 0.25 * (i % 3)), 0.8, Vector3(0, a, 0.1), 12, 7)
+		stone(m, at + Vector3(cos(a) * 0.80, 0.10, sin(a) * 0.80), Vector3(0.40, 0.34 + 0.08 * sin(i * 2.0), 0.36), STONE.lerp(Color("a8866e"), 0.25 * (i % 3)), 0.8, Vector3(0, a, 0.1), 10, 6)
 	var y := at.y + 0.12
 	var sizes := [[1.02, 0.30], [0.90, 0.24], [0.94, 0.20], [0.72, 0.25], [0.78, 0.17], [0.56, 0.21], [0.46, 0.16], [0.30, 0.20]]
 	for i in sizes.size():
 		var half: float = sizes[i][1]
 		y += half * 0.80
 		stone(m, Vector3(at.x + 0.09 * sin(i * 2.3), y, at.z + 0.08 * cos(i * 1.9)), Vector3(sizes[i][0], half, sizes[i][0] * 0.82),
-				[STONE, Color("ab8f7a"), Color("8a8689"), Color("b3a99b")][i % 4], 0.9, Vector3(0.05 * sin(i * 1.7), i * 1.3, 0.05 * cos(i * 2.1)), 15, 7)
+				[STONE, Color("ab8f7a"), Color("8a8689"), Color("b3a99b")][i % 4], 0.9, Vector3(0.05 * sin(i * 1.7), i * 1.3, 0.05 * cos(i * 2.1)), 14, 6)
 		y += half * 0.80
 	var foot := at + Vector3(-0.35, 1.2, 0.30)
 	var top := at + Vector3(-0.62, y - at.y + 1.05, 0.42)
