@@ -111,16 +111,19 @@ static func _only(a: Array, tris: PackedInt32Array) -> ArrayMesh:
 	out.resize(Mesh.ARRAY_MAX)
 	for kind: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
 		var from: Variant = a[kind]
+		if from == null:
+			continue
 		var to: Variant = from.duplicate()
 		to.resize(keep.size())
 		for i in keep.size():
 			to[i] = from[keep[i]]
 		out[kind] = to
-	var made := PackedFloat32Array()
-	for i in keep:
-		made.append(a[Mesh.ARRAY_CUSTOM0][i * 2])
-		made.append(a[Mesh.ARRAY_CUSTOM0][i * 2 + 1])
-	out[Mesh.ARRAY_CUSTOM0] = made
+	if a[Mesh.ARRAY_CUSTOM0] != null:
+		var made := PackedFloat32Array()
+		for i in keep:
+			made.append(a[Mesh.ARRAY_CUSTOM0][i * 2])
+			made.append(a[Mesh.ARRAY_CUSTOM0][i * 2 + 1])
+		out[Mesh.ARRAY_CUSTOM0] = made
 	out[Mesh.ARRAY_INDEX] = out_tris
 	return Better.build(out, {})
 
