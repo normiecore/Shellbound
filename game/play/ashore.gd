@@ -643,6 +643,9 @@ func _found(id: String, area: Shore) -> void:
 func talk_to_bartle(at_home: Array) -> void:
 	var hud: Hud = game.hud
 	var words: Dictionary = game.words
+	var bartle: PersonModel = game.shore.people.get("bartle") if game.shore else game.home.bartle
+	if bartle:
+		bartle.talking = 2.6
 	if not at_home.is_empty():
 		hud.open_talk("Bartle", [at_home[int(game.sim.talk("bartle")) % at_home.size()]], hud.close)
 		return

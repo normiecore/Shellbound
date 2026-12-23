@@ -34,6 +34,10 @@ func _initialize() -> void:
 	person = main.person
 	person.reparent(root, false)
 	person.scale = Vector3.ONE * 0.95
+	folk()
+	if OS.has_environment("FOLK"):  # Only those.
+		quit(int(bad > 0))
+		return
 	overhang()
 	seats()
 	beside()
@@ -394,6 +398,107 @@ func hats_at_work() -> void:
 			print("  %s: hand in the hat, from %.2v to %.2v" % [what, worst.position, worst.end])
 	person.cup = false
 	pose("", 1.0)
+
+
+## Everybody met ashore, in all they do: standing, at each of their habits, greeting, eating and sitting. Hands stay out of
+## their clothes and hats, legs under their hems, and what they carry clear of all of them and of the seat.
+func folk() -> void:
+	var on := {}
+	for place: Array in seat_list():
+		if place[1][2] in ["sit", "floor"] and not on.has(place[1][2]) and not ObjectModels.roofed(place[0].get_slice(":", 0)):
+			on[place[1][2]] = place
+	for id: String in FolkModels.ALL:
+		var p: FolkPerson = FolkModels.make(main.look, id)
+		root.add_child(p)
+		var groups := _groups(p)
+		var poses := [["", ""], ["", "wave"], ["sit", ""], ["sit", "wave"], ["floor", ""], ["floor", "wave"], ["eat", ""]]
+		for what: Array in FolkHabits.ROUNDS[id]:
+			if ["habit " + what[0], ""] not in poses:
+				poses.append(["habit " + what[0], ""])
+		poses.append(["habit " + FolkHabits.HELLO[id][1], FolkHabits.HELLO[id][0]])
+		for g: String in PersonModel.GESTURE_FOR:
+			poses.append(["", g])
+		if p.keeps.is_empty():
+			for h: String in PersonModel.HABITS:
+				poses.append(["", "idle " + h])
+		for what: Array in poses:
+			var seat: Array = on.get(what[0], [])
+			p.transform = Transform3D.IDENTITY if seat.is_empty() else Transform3D(Basis(Vector3.UP, seat[1][1]), seat[1][0])
+			p.action = what[0] if what[0] in ["sit", "floor"] else ""
+			p.habit = (what[0] as String).trim_prefix("habit ") if what[0].begins_with("habit") else ""
+			p.eating = float(what[0] == "eat")
+			for i in 30:
+				p.step(0.05, false)
+			var worst := {}
+			for i in 9:
+				if what[1].begins_with("idle") and i == 0:
+					p._doing_for = 9.0
+					p._habit = what[1].trim_prefix("idle ")
+					p._habit_t = 0.0
+				elif what[1] != "" and p.gesture == "" and i % 5 == 0 and not what[1].begins_with("idle"):
+					p.play(what[1])
+				for k in 7:
+					p.step(0.05, false)
+				p.force_update_transform()
+				_inside(p, groups, seat, worst)
+			for pair: String in worst:
+				var box: AABB = worst[pair]
+				var sides := [box.size.x, box.size.y, box.size.z]
+				sides.sort()
+				if sides[1] > EPS and sides[0] > EPS * 0.5 or sides[2] > 0.25:
+					bad += 1
+					print("  %s, %s: %s, from %.2v to %.2v" % [id, " ".join(what), pair, box.position, box.end])
+				elif OS.has_environment("ALL"):
+					print("  (fine) %s, %s: %s, %.2v" % [id, " ".join(what), pair, box.size])
+		p.free()
+
+
+## Which corners belong to the hands, the lower legs, each thing they carry and so on.
+func _groups(p: FolkPerson) -> Dictionary:
+	var rig := p.rig
+	var out := {"body": rig.triangles([PersonModel.HIPS, PersonModel.CHEST]), "head": rig.triangles([PersonModel.HEAD, PersonModel.TOP, PersonModel.TAIL]), "hat": rig.triangles([PersonModel.HAT])}
+	var rest: PackedVector3Array = rig.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var ends := [["hand a", PersonModel.FORE_A, 0.52], ["hand b", PersonModel.FORE_B, 0.52], ["leg a", PersonModel.SHIN_A, 0.30], ["leg b", PersonModel.SHIN_B, 0.30]]
+	for part: Array in ends:
+		var all := rig.triangles([part[1]] if part[0].begins_with("hand") else [part[1], part[1] + 1])
+		var few := PackedInt32Array()
+		for i in range(0, all.size(), 3):
+			if maxf(rest[all[i]].y, maxf(rest[all[i + 1]].y, rest[all[i + 2]].y)) < part[2] * p._tall:
+				few.append_array([all[i], all[i + 1], all[i + 2]])
+		out[part[0]] = few
+	for keep: Dictionary in p.keeps:
+		out["the " + keep.thing] = rig.triangles([rig.names[keep.thing]])
+	return out
+
+
+func _inside(p: FolkPerson, groups: Dictionary, seat: Array, worst: Dictionary) -> void:
+	var points := p.rig.points()
+	var tri := {}
+	for name: String in groups:
+		var t := PackedVector3Array()
+		for i: int in groups[name]:
+			t.append(points[i])
+		tri[name] = t
+	for into: String in ["body", "head", "hat"] + (["seat"] if not seat.is_empty() else []):
+		var mesh: TriangleMesh
+		if into == "seat":
+			mesh = solid(ObjectModels.get_mesh(seat[0].get_slice(":", 0)))
+		elif tri[into].is_empty():
+			continue
+		else:
+			mesh = TriangleMesh.new()
+			mesh.create_from_faces(tri[into])
+		for name: String in tri:
+			if name in ["body", "head", "hat"] and into != "seat" or name == "the glasses" or name == "the pencil" and into == "head":
+				continue
+			if name.begins_with("leg") and into in ["head", "hat"]:
+				continue
+			var box := crossing_of(tri[name], p.rig.global_transform if into == "seat" else Transform3D.IDENTITY, mesh)
+			var pair := name + " in " + into
+			if name.begins_with("leg") and into == "body" and box.end.y < 0.62:  # Sitting, they come out from under the hem.
+				continue
+			if box.size.length() > (worst[pair].size.length() if worst.has(pair) else 0.0):
+				worst[pair] = box
 
 
 func beside() -> void:
