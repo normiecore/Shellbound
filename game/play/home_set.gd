@@ -85,7 +85,7 @@ func sit(thing: Dictionary, then := Callable()) -> void:
 ## Whether the player is on this thing now.
 func is_on(thing: Dictionary) -> bool:
 	var node := node_of(thing)
-	return node != null and game.person.action in ["sit", "floor", "lie"] and game.person.position.distance_to(node.position) < 1.4 and not game.walker.is_walking()
+	return node != null and game.person.action in PersonModel.SEATS and game.person.position.distance_to(node.position) < 1.4 and not game.walker.is_walking()
 
 
 ## It has done what it is for, so Nipper need not suggest it any more.

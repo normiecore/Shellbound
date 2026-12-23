@@ -14,7 +14,7 @@ const MATTER := {"hut": "wood", "cottage": "stone", "perch_post": "wood", "small
 	"flat_stone": "stone", "path": "stone", "fence": "wood", "pot": "stone", "rug": "cloth", "table": "wood", "hammock": "cloth",
 	"sewing_basket": "cloth", "fire_ring": "stone",
 	"driftwood_arch": "wood", "lantern_string": "wood", "feast_table": "wood", "small_sandcastle": "wood", "small_driftwood_arch": "wood",
-	"small_lantern_string": "wood", "small_feast_table": "wood", "parcel": "cloth",
+	"small_lantern_string": "wood", "small_feast_table": "wood", "parcel": "cloth", "patchwork": "cloth", "patchwork_cushion": "cloth",
 	"crab_nook": "wood", "shell_smooth": "stone", "shell_ridged": "stone", "half_shell": "stone"}
 const SMALL := ["gift", "dye", "dish", "keepsake"]  ## Small things out of the satchel, carried to someone or something.
 const FACE_LIFT := 4.4
@@ -183,7 +183,7 @@ func take_out(how: String, id: String, like := {}) -> bool:
 		"gift", "dye": mesh = PlantModels.gift(id)
 		"dish": mesh = FoodModels.bowl(id)
 		"keepsake": mesh = FoodModels.keepsake(id)
-		_: mesh = ObjectModels.whole(id, FurnitureModels.dye_of(game.sim.next_stored(id)))
+		_: mesh = SewingModels.stored(game.sim, id) if SewingModels.has(id) else ObjectModels.whole(id, FurnitureModels.dye_of(game.sim.next_stored(id)))
 	var part: MeshInstance3D = game.look.put_mesh(mesh, node)
 	if fresh:  # Pale, like unfired clay, until it has been put together.
 		part.set_instance_shader_parameter("ghost", 1.0)
@@ -286,17 +286,25 @@ func _size_of(job: Dictionary) -> Vector2i:
 	return Vector2i.ONE if job.plant else game.content.size_of(job.id, job.turn)
 
 
-## Everywhere it could go. Worked out once for each way it is turned, because nothing else moves while it is carried.
-## Afterwards job.whole has the tiles where there is room for what stands on it, too.
+## A friend has left something while a thing is in the hand.
+func look_again() -> void:
+	if busy() and carrying.how not in SMALL and carrying.how != "crab":
+		carrying.fits = _places_for(carrying)
+
+
+## Everywhere it could go. Worked out once for each way it is turned, because hardly anything else moves while it is
+## carried. See look_again. Afterwards job.whole has the tiles where there is room for what stands on it, too.
 func _places_for(job: Dictionary) -> Array:
 	var out := []
 	var crew: Array = job.get("crew", [])
 	job.whole = {}
 	for level: String in game.sim.state.home.terraces:
-		var r: Rect2i = Content.TERRACE_RECTS.get(level, Rect2i())
+		var r: Rect2i = Content.rect_of(level)
 		for x in range(r.position.x, r.end.x):
 			for y in range(r.position.y, r.end.y):
 				var t := Vector2i(x, y)
+				if game.together.is_building_on_any(_would_cover(job, crew, t)):
+					continue
 				if crew.size() > 1:
 					if not Groups.fits(game.sim, job.way, _moves_to(job, crew, t)):
 						continue
@@ -305,6 +313,18 @@ func _places_for(job: Dictionary) -> Array:
 				out.append(t)
 				if not job.get("on", []).is_empty() and Groups.fits(game.sim, job.way_all, _moves_to(job, crew + job.on, t)):
 					job.whole[t] = true
+	return out
+
+
+## The tiles it would stand on there, with the rest of its run.
+func _would_cover(job: Dictionary, crew: Array, tile: Vector2i) -> Array:
+	if job.plant:
+		return [tile]
+	if crew.size() < 2:
+		return game.sim.cells(job.id, tile, job.turn)
+	var out := []
+	for m: Dictionary in _moves_to(job, crew, tile):
+		out.append_array(game.sim.cells(m.thing.id, m.tile, m.turn))
 	return out
 
 
@@ -317,6 +337,10 @@ func _carry(dt: float) -> void:
 		game.crabs.carry(job, dt)
 		_patch.visible = false
 		return
+	if job.how == "move":  # It is made afresh if a friend waters it, or it grows, in the hand.
+		job.node = game.home.things[int(job.uid)]
+		for rider: Dictionary in job.get("riders", []):
+			rider.node = game.home.things[rider.uid]
 	var node: Node3D = job.node
 	if job.how in SMALL:
 		_carry_gift(dt)
@@ -428,6 +452,7 @@ func turn_in_hand() -> void:
 	for i in 4:  # Past any way round for which there is no room at all.
 		job.turn = (int(job.turn) + 1) % 4
 		job.fits = _places_for(job)
+		game.space.begin(job)
 		if not job.fits.is_empty():
 			break
 	job.asked = true
@@ -454,7 +479,7 @@ func _point_over_ground(at: Vector2) -> Vector3:
 			continue
 		var top: float = Home.TOP[level]
 		var p := o + d * ((top + 0.85 - o.y) / minf(d.y, -0.02))
-		var r: Rect2i = Content.TERRACE_RECTS[level]
+		var r: Rect2i = Content.rect_of(level)
 		var low := Home.at(r.position, level)
 		var high := Home.at(r.end - Vector2i.ONE, level)
 		var kept := Vector3(clampf(p.x, low.x - 0.9, high.x + 0.9), top, clampf(p.z, low.z - 0.9, high.z + 0.9))
@@ -838,6 +863,8 @@ func thud(id: String, loud: float) -> void:
 
 
 func puff(at: Vector3, size: float) -> void:
+	if game.rooms.on():  # There is no earth on these floors.
+		return
 	_dust_t = 0.0
 	_dust_at = at
 	_dust_size = size

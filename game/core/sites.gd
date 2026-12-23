@@ -27,7 +27,7 @@ static func add_to(objects: Dictionary) -> void:
 
 
 static func standing(sim: Sim) -> Dictionary:
-	for item: Dictionary in sim.state.home.items:
+	for item: Dictionary in Rooms.items(sim):
 		if is_site(item.id):
 			return item
 	return {}

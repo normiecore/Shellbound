@@ -532,7 +532,7 @@ func _copy(dt: float) -> void:
 				"bow": body.tap_hat()
 				"twirl", "dance", "cheer", "clap": body.hop(0.18)
 				"laugh": body.tickle(1.0)
-	_with_them = _with_them + dt if person.action in ["sit", "floor"] and not game.travel.seated and game.shore == null and game.mode == game.Mode.HOME else 0.0
+	_with_them = _with_them + dt if person.action in PersonModel.SITS and not game.travel.seated and game.shore == null and game.mode == game.Mode.HOME else 0.0
 	if _with_them > 3.0 and habit != "with_you" and not body.asleep and nipper._path.is_empty() and nipper._talking <= 0.0 and nipper._hop >= 1.0:
 		_with_them = 0.0
 		_begin("with_you")

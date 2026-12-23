@@ -41,12 +41,14 @@ var furniture := Furniture.new(self)
 var chill := Chill.new(self)
 var crabs := CrabPlay.new(self)
 var stories := Stories.new(self)
+var rooms := Indoors.new(self)
 var backup := Backup.new(self)
 var keeper := Keeper.new(self)
 var postcards := Postcards.new(self)
 var gauge := Gauge.new(self)
 var tides := Tideline.new(self)
 var islanders := Islanders.new(self)
+var wildlife := AnimalPlay.new(self)
 var together := Together.new(self)
 var moods := CrabMoods.new(self)  ## The giant crab's.
 var cups := CupPlay.new(self)
@@ -112,7 +114,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, chores, arrange, dressing, cooking, uses, furniture, chill, crabs, stories, backup, keeper, postcards, gauge, tides, islanders, together, moods, cups, sites, hopes, bond, space]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, chores, arrange, dressing, cooking, uses, furniture, chill, crabs, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, together, moods, cups, sites, hopes, bond, space]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
@@ -160,6 +162,7 @@ func _build() -> void:
 	await Cover.breath()
 	stories.build()
 	tides.build()
+	wildlife.build()
 	await Cover.breath()
 	together.build()
 	await get_tree().process_frame
@@ -206,6 +209,7 @@ func _start(begin_again := false) -> void:
 	tides.begin()
 	weather.begin()
 	islanders.begin()
+	wildlife.begin()
 	cups.begin()
 	bond.begin()
 	if sim.seen("water") and not sim.seen("nipper"):
@@ -433,6 +437,9 @@ func _process(dt: float) -> void:
 	if together.away.on():
 		together.away.step(dt)
 		return
+	if rooms.on():
+		rooms.step(dt)
+		return
 	_move_crab(dt)
 	if not hud.is_covered():  # What they went to do must not begin under a page, or on top of it.
 		walker.step(dt)
@@ -449,6 +456,7 @@ func _process(dt: float) -> void:
 	stories.step(dt)
 	tides.step(dt)
 	islanders.step(dt)
+	wildlife.step(dt)
 	nipper.step(dt)
 	noticing.step(dt)
 	postcards.step(dt)
@@ -546,6 +554,7 @@ func _come_back(now: float) -> void:
 	if not sim.seen("water"):  # If only the name is missing, Nipper asks for it at home.
 		sim.sleep_on(state, now)
 		return
+	rooms.out_now()
 	light_override = ""
 	hands.cancel()
 	crabs.cancel()
@@ -568,6 +577,7 @@ func _come_back(now: float) -> void:
 	cups.begin()
 	bond.begin()
 	_approach = 0.0  # It has long walked in, and may even have gone on from there.
+	wildlife.begin()
 	var pose := crab_pose()
 	crab.jump_to(pose[0], pose[1])
 	set_mode(Mode.HOME)
@@ -748,7 +758,7 @@ func set_mode(to: Mode) -> void:
 	hud.show_satchel(to in [Mode.HOME, Mode.SHORE, Mode.VISITING] or (to == Mode.PROW and not sim.state.bag.gifts.is_empty()))
 	match to:
 		Mode.HOME:
-			view.shot = "close" if _close_for > 0.0 else "home"
+			view.shot = "close" if _close_for > 0.0 else rooms.shot()
 			if _close_for > 0.0:
 				view.turn = crabs.clear_view(_close_on, Vector3.ZERO)  # Not from behind a tree.
 				_nipper_aside()
@@ -842,13 +852,15 @@ func _unhandled_input(event: InputEvent) -> void:
 				_touch_from = event.position
 				_touch_for = 0.0
 				_slid = 0.0
-				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or postcards.framing:
+				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or together.answers.press(event.position) \
+						or together.sewing.dyes_have(event.position) or postcards.framing:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
-				elif mode == Mode.HOME and crabs.press(event.position):
+				elif mode == Mode.HOME and not rooms.on() and crabs.press(event.position):
 					pass
 				elif mode == Mode.HOME or (mode == Mode.WAKING and _woken and not _watered):  # Lifting something would stop the walk to the seedling.
 					hands.press(event.position)
-				moods.press(event.position)
+				if not rooms.on():
+					moods.press(event.position)
 			else:
 				_slid = 999.0
 				_pair = []
@@ -919,7 +931,10 @@ func _zoom(factor: float) -> void:
 		return
 	var past := view.pinch(factor)
 	var was := mode
-	if mode == Mode.HOME and past > 1.02:
+	if rooms.on():
+		if past > 1.02:
+			rooms.leave()
+	elif mode == Mode.HOME and past > 1.02:
 		set_mode(Mode.LOOKING)
 	elif mode == Mode.LOOKING and past < 0.98:
 		set_mode(Mode.HOME)
@@ -955,10 +970,13 @@ func _tap(at: Vector2) -> void:
 		sound.effect("tap", 1.0, 0.5)
 		open_settings()
 		return
+	if rooms.on():
+		rooms.tap(at, view.project_ray_origin(at), view.project_ray_normal(at))
+		return
 	if mode != Mode.WAKING and hud.goal_has(at):
 		nipper.ask(true)
 		return
-	if mode in [Mode.HOME, Mode.VISITING] and together.tap(at):
+	if mode in [Mode.HOME, Mode.VISITING] and (together.sewing.pick_dye(at) or together.tap(at)):
 		return
 	var origin := view.project_ray_origin(at)
 	var ray := view.project_ray_normal(at)
@@ -1037,7 +1055,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	# A touch on yourself puts the view back, unless it is nearer the middle of something beside you.
 	var on_me := screen_gap(person.global_position + Vector3(0, 0.9, 0), at)
-	if person.action in ["", "sit", "floor"] and on_me < 24.0 and on_me < hands.gap_to_thing:
+	if (person.action == "" or person.action in PersonModel.SITS) and on_me < 24.0 and on_me < hands.gap_to_thing:
 		if person.action != "":  # And gets you up, if you were sitting.
 			walker.stop()
 		else:
@@ -1045,14 +1063,20 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		sound.play("tap")
 		view.recentre()
 		return
+	if wildlife.tap_home(at, minf(REACH * 0.75, hands.gap_to_thing - 12.0)):
+		return
 	# Moths sleep on the lantern and frogs sit in the bowl, and it is mostly the lantern or the bowl that is wanted.
 	for id: String in home.animals:
 		if screen_gap(home.animal_middle(id), at) < minf(REACH * 0.75, hands.gap_to_thing - 12.0):
 			hud.say(Sayings.turn(sim, "touch " + id, words.creatures_home[id][sim.creature_step(id)]))
+			wildlife.touched(id)
 			sound.play("chirp")
 			return
 	if home.bartle and screen_gap(home.bartle.global_position + Vector3(0, 0.7, 0), at) < REACH:
 		islanders.talk("bartle", "home")
+		return
+	if thing.get("id") == Friends.BLANKET:
+		together.use(thing)
 		return
 	if tile != null and furniture.touch_ground(thing, tile, at):
 		return
@@ -1340,12 +1364,18 @@ func _use(item: Dictionary, then := Callable()) -> void:
 			var t: Vector2i = cell + front * side
 			if t not in cells and open_at_home(t) and at.terrace_of(t) == at.terrace_of(cell):
 				from.append(t)
+	var stood := [Sim.tile_of(item), int(item.turn)]
 	var on := func() -> void:
+		var now := at.by_uid(int(item.uid))
+		if not now.is_empty() and [Sim.tile_of(now), int(now.turn)] != stood:  # It has been moved since. Go after it.
+			_use(now, then)
+			return
 		seat = together.free_seat(item)
 		if not here_home().things.has(int(item.uid)) or seat.is_empty():
 			return
 		var node: Node3D = here_home().things[int(item.uid)]
 		walker.take_seat(Transform3D(here_home().way_out(item) * Basis(Vector3.UP, seat[1]), node.position + here_home().way_out(item) * seat[0]), seat[2])
+		together.sat_on(item)
 		here_home().pop(int(item.uid), 0.06, false)
 		if then.is_valid():
 			then.call()
@@ -1417,7 +1447,7 @@ func give_dish(dish: String) -> void:
 
 
 func _on_happened(kind: String, id: String) -> void:
-	if mode == Mode.LOADING:
+	if mode == Mode.LOADING or rooms.keep(kind, id):
 		return
 	match kind:
 		"grown", "stage":
@@ -1639,6 +1669,7 @@ func swap_home(skipped: float, begin_again := false) -> void:
 	var kept := together.neighbours.left()
 	together.stop()
 	hud.close()
+	rooms.out_now()
 	hud.hush()
 	hands.cancel()
 	crabs.cancel()
@@ -1664,12 +1695,12 @@ func save() -> void:
 		return
 	sim.state.test_skip_seconds = clock.skipped
 	backup.saved(sim.dirty)
-	var well := save_file.write(sim.state)
+	var well := save_file.write(Rooms.whole(sim))
 	keeper.saved(well)
 	if well:
 		sim.dirty = false
 	if _bridge:
-		_bridge.shellboundSave(SaveFile.encode(sim.state))
+		_bridge.shellboundSave(SaveFile.encode(Rooms.whole(sim)))
 
 
 func _notification(what: int) -> void:
@@ -1679,6 +1710,8 @@ func _notification(what: int) -> void:
 			save()
 			backup.put_away()
 			together.neighbours.put_away()
+			if what == NOTIFICATION_APPLICATION_PAUSED:
+				together.slept()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		together.woke()
 

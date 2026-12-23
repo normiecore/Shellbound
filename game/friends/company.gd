@@ -3,8 +3,8 @@ extends Node
 ## The other people at a home, as they are seen: where they walk, what they do and what they say. It is told by
 ## together.gd, which hears it from their phones, and works the same for a host and for a guest.
 
-const DOES := ["water", "pick", "sit", "floor", "lie", "dig", "hammer", "pat", "tie", "stir", "splash", "hug", "wave", "point"]
-const SITS := ["sit", "floor", "lie"]
+const DOES := ["water", "pick", "sit", "floor", "lie", "dig", "hammer", "pat", "tie", "stir", "splash", "hug", "wave", "point", "mend", "swing", "recline"]
+const SITS := ["sit", "floor", "lie", "mend", "swing", "recline"]
 const SPEAKS := 5.0  ## Seconds words stay over a head.
 const HAND := 1.9  ## Metres within which hands can meet.
 
@@ -20,6 +20,8 @@ class Guest:
 	var stance := {}  ## {a, at, r, eat}
 	var seated := false
 	var eats := ""
+	var goal := Vector2i.ZERO  ## Where they say they are.
+	var wants: Variant = null  ## A tile they have gone to where something still seems to stand. Word of it is on its way.
 	var down := false  ## Off at the beach, where the others can't see them.
 
 
@@ -73,7 +75,7 @@ func clear() -> void:
 	_mine_until = 0.0
 
 
-func add(id: String, card: Dictionary) -> void:
+func add(id: String, card: Dictionary, tile := Vector2i(99, 99)) -> void:
 	if people.has(id) or not is_instance_valid(_home):
 		return
 	var g := Guest.new()
@@ -83,7 +85,8 @@ func add(id: String, card: Dictionary) -> void:
 	g.person.scale = Vector3.ONE * 0.95
 	_home.add_child(g.person)
 	g.walker = Walker.new(g.person)
-	g.walker.enter(free_near(Vector2i(5, 4)), _home.tile_middle, game.open_at_home)
+	g.goal = tile
+	g.walker.enter(tile if game.open_at_home(tile) else free_near(Vector2i(5, 4)), _home.tile_middle, game.open_at_home)
 	g.name = _label(16)
 	g.words = _label(21)
 	people[id] = g
@@ -93,7 +96,7 @@ func add(id: String, card: Dictionary) -> void:
 func dress(id: String, card: Dictionary) -> void:
 	if people.has(id):
 		people[id].person.looks = HeadModels.tidy(card.get("looks"))
-		people[id].person.dress(card.worn, card.rosy)
+		people[id].person.dress(game.together.settle.with_scarf(id, card.worn), card.rosy)
 
 
 func remove(id: String) -> void:
@@ -113,6 +116,8 @@ func remove(id: String) -> void:
 
 ## Where somebody is, or is going.
 func tile_of(id: String) -> Vector2i:
+	if id != "me" and people[id].wants != null:
+		return people[id].wants
 	var w: Walker = game.walker if id == "me" else people[id].walker
 	return w._path[-1] if w.is_walking() else w.tile
 
@@ -146,11 +151,26 @@ func walk(id: String, tile: Vector2i) -> void:
 	if not people.has(id):
 		return
 	var g: Guest = people[id]
-	if not game.open_at_home(tile):
-		return
+	g.goal = tile
 	g.stance = {}
+	g.wants = null if game.open_at_home(tile) else tile
+	if g.wants != null:
+		return
 	g.seated = false
 	g.walker.go([tile] as Array[Vector2i], false)
+
+
+## What stood in their way has gone from this phone, too.
+func _catch_up(g: Guest) -> void:
+	if g.wants == null or not game.open_at_home(g.wants):
+		return
+	if g.seated:
+		g.walker.tile = g.wants
+		g.wants = null
+		return
+	var does := g.stance
+	walk(g.id, g.wants)
+	g.stance = does
 
 
 ## `with` came from another phone: {a: what they are doing, at, r, eat}.
@@ -255,6 +275,7 @@ func step(dt: float) -> void:
 	for g: Guest in people.values():
 		if not is_instance_valid(g.person):
 			continue
+		_catch_up(g)
 		_hold(g)
 		g.walker.step(dt)
 		g.person.visible = not g.down
@@ -266,7 +287,12 @@ func _hold(g: Guest) -> void:
 	if g.walker.is_walking() or not g.walker._hop.is_empty():
 		return
 	var does: String = g.stance.get("a", "")
+	if does not in SITS and g.walker.tile != g.goal and game.open_at_home(g.goal):
+		g.seated = false
+		g.walker.go([g.goal] as Array[Vector2i], false)
+		return
 	if does in SITS:
+		g.walker.tile = g.goal  # Where they get off again, also if this phone never saw them walk there.
 		if not g.seated:
 			g.seated = true
 			g.person.low_roof = game.shore == null and game.here_home().roof_over(g.stance.at, game.here_sim())
