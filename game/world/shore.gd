@@ -179,6 +179,8 @@ var _blocked := {}
 var _lamp_glow: MeshInstance3D
 var _tall: MeshKit  ## Trees and houses, which sink out of the way when they are in front of the player.
 var _trees: MeshInstance3D
+var _more_trees: MeshInstance3D  ## Those from world/dress.
+var _small: MeshInstance3D  ## Shells, grass and flowers. Not drawn from the crab's back, where they are less than a pixel.
 var _ring: Node3D
 var _contact := Contact.new()
 var inland: Shore  ## The place further in, if there is one.
@@ -214,6 +216,9 @@ static func level_of(c: String) -> int:
 ## From the crab's back it is part of the distance, and is drawn once and without shadows. What lies further in changes
 ## along with it. It must never change while somebody walks about, or the light on the ground jumps between two steps.
 func set_far(far: bool) -> void:
+	for part in parts():
+		if part._small:
+			part._small.visible = not far
 	for node: Node in find_children("*", "GeometryInstance3D", true, false):
 		node.layers = 2 if far else 1
 		if not node is Contact and not node.has_meta("no_shadow"):
@@ -276,6 +281,7 @@ func build(look: Look, id: String) -> void:
 	m.glow = 0.0
 	_tall = MeshKit.new(hash(id) % 1000 + 1)
 	call("_dress_" + id, m)
+	_dress_more(id)
 	_contact.finish()
 	add_child(_contact)
 	_look.put(m, self)
@@ -285,6 +291,52 @@ func build(look: Look, id: String) -> void:
 		inland = Shore.new()
 		add_child(inland)
 		inland.build(look, INLAND[id])
+
+
+## Each place's own plants, stones and small things are put down in world/dress/PLACE.gd: static func dress(shore, nature).
+func _dress_more(id: String) -> void:
+	var path := "res://world/dress/%s.gd" % id
+	if not ResourceLoader.exists(path):
+		return
+	var nature := Nature.new(self, hash(id) % 1000 + 7)
+	load(path).dress(self, nature)
+	var nodes := nature.finish(_look)
+	for node: MeshInstance3D in nodes:
+		if node:
+			add_child(node)
+	_more_trees = nodes[Nature.SINKS]
+	_small = nodes[Nature.SMALL]
+
+
+## Whether a point is over the tiles, and not on the land around them.
+func inside(x: float, z: float) -> bool:
+	return tile_height(place, tile_under(x, z)) > -4.0
+
+
+static func tile_under(x: float, z: float) -> Vector2i:
+	return Vector2i(floori(x + 8.0), floori(z + 8.0))
+
+
+## Height of whatever ground is at a point in this landing's space: a tile, or the land around. Below 0 is water.
+func floor_at(x: float, z: float) -> float:
+	if inside(x, z):
+		return tile_height(place, tile_under(x, z))
+	var w := Island.landing(place) * Vector3(x, 0, z)
+	return Island.ground(w.x, w.z)
+
+
+func is_blocked(at_: Vector3) -> bool:
+	return _blocked.has(tile_under(at_.x, at_.z))
+
+
+## Nobody walks on this tile any more.
+func block(tile: Vector2i) -> void:
+	_blocked[tile] = true
+
+
+## A soft dark patch where something meets the ground.
+func shade(where: Transform3D, half: Vector2, dark: float) -> void:
+	_contact.add(where, half, dark)
 
 
 func _ground(m: MeshKit) -> void:
@@ -612,8 +664,9 @@ func is_raining() -> bool:
 ## Its trees are left out while the player is down on the beach and looking out to sea, when none are in the picture.
 ## Their shade stays.
 func show_trees(on: bool) -> void:
-	if _trees.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:  # Not while they are far.
-		_trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	for node: MeshInstance3D in [_trees, _more_trees]:
+		if node and node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:  # Not while they are far.
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
 
 ## Fireflies give the bank a little light.

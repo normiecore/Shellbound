@@ -9,12 +9,15 @@ var _link: Object
 
 
 func _init() -> void:
-	if is_built_in():
+	if OS.get_name() == "iOS" and ClassDB.class_exists("AppleLink"):
 		_link = ClassDB.instantiate("AppleLink")
 
 
-static func is_built_in() -> bool:
-	return OS.get_name() == "iOS" and (ClassDB.class_exists("AppleLink") or AppleTrouble.try_again())
+## Ask one of these, never a static function here. In the exported iPhone app (Godot 4.8), a static one-liner that
+## read OS.get_name() was false when another script called it by class name and true any other way, so for a day no
+## iPhone had iCloud or Game Center. scripts/try-in-simulator.sh now runs the finished app to check.
+func works() -> bool:
+	return _link != null
 
 
 ## False when this build or this device cannot do it.
