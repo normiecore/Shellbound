@@ -151,6 +151,7 @@
   "sounding_caves": "The Sounding Caves. They are already humming."
  },
  "rain": "The rain is going up. The frogs act as if this is normal.",
+ "shell": ["{crab} felt that. Both eyes come round to see who it was.", "The shell is warm, and rougher than it looks.", "A long way down, something hums.", "{crab} holds very still, in case you do that again.", "There is a barnacle just there that likes to be left alone. This was next to it."],
  "hook": {"below": "A lamp hook, on a dead tree. Nobody could reach that. Not from down here.", "lit": "Your lamp, right up there. It shows them where the river is."},
  "creatures_ashore": {
   "gull": ["A silver gull. It is looking at your pockets.", "It would like a post to stand on and some fruit to disapprove of.", "It has put a bottle top down in front of you. This may be payment for something."],

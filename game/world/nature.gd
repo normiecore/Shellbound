@@ -1,0 +1,264 @@
+class_name Nature
+extends RefCounted
+## What grows, lies and stands about in a place, by name. A name is a model sculpted in Blender (look/sculpt.gd) or,
+## until there is one, a plain stand-in drawn here. Everything put down in one place is joined into three meshes: what
+## stands and throws a shadow, what also sinks away when it hides the player, and small things without a shadow.
+
+enum { STANDS, SINKS, SMALL }
+
+const SCULPT := "res://look/sculpt.gd"
+## Half the width of the dark patch under a thing, in metres at size 1. The rest have none.
+const FOOT := {"rock_small": 0.26, "rock_mid": 0.72, "boulder": 1.35, "palm": 0.34, "broadleaf": 0.40, "mangrove": 0.0, "banksia": 0.36, "tree_fern": 0.36,
+	"driftwood": 0.55, "shrub": 0.42, "coral": 0.26, "dune_grass": 0.30, "fern": 0.34}
+
+static var _models := {}  ## Finished arrays by name, shared by every place.
+
+var rng := RandomNumberGenerator.new()
+var kit: MeshKit  ## For drawing something of this place's own that stands and throws a shadow.
+var tall: MeshKit  ## The same, for something that sinks out of the way. Call stands() after each separate thing.
+var small: MeshKit  ## The same, for small things without a shadow.
+var _shore: Shore
+var _groups := [[], [], []]
+
+
+func _init(shore: Shore, from_seed := 1) -> void:
+	_shore = shore
+	rng.seed = from_seed
+	kit = MeshKit.new(from_seed)
+	tall = MeshKit.new(from_seed + 1)
+	small = MeshKit.new(from_seed + 2)
+
+
+## Puts one down. `at` is in the landing's own space; leave y at 0 to stand it on whatever ground is there. `size` is a
+## number or a Vector3. `tint` multiplies its colours, for small differences between neighbours.
+func put(id: String, at: Vector3, turn := 0.0, size: Variant = 1.0, how := STANDS, tint := Color.WHITE) -> void:
+	if Shore.bare and how == SMALL:
+		return
+	if at.y == 0.0:
+		at.y = _shore.floor_at(at.x, at.z)
+	var by: Vector3 = size if size is Vector3 else Vector3.ONE * float(size)
+	_groups[how].append([_model(id), Transform3D(Basis(Vector3.UP, turn).scaled_local(by), at), tint])
+	var foot := _foot(id) * maxf(by.x, by.z)
+	if how != SMALL and foot > 0.0 and _shore.inside(at.x, at.z):
+		_shore.shade(Transform3D(Basis(Vector3.UP, turn), at), Vector2(foot, foot), 0.6)
+
+
+## Puts down `count` of them, chosen from `ids`, wherever `allowed` (a point in, true or false out) says yes. Blocked
+## tiles and water are left out unless `anywhere`. Sizes lie between the two numbers.
+func scatter(ids: Array, count: int, area: Rect2, allowed := Callable(), sizes := Vector2(0.8, 1.2), how := SMALL, anywhere := false) -> void:
+	for i in count:
+		var id: String = ids[rng.randi() % ids.size()]
+		var turn := rng.randf() * TAU
+		var size := rng.randf_range(sizes.x, sizes.y)
+		for go in 12:
+			var x := rng.randf_range(area.position.x, area.end.x)
+			var z := rng.randf_range(area.position.y, area.end.y)
+			var at := Vector3(x, _shore.floor_at(x, z), z)
+			if not anywhere and (at.y < 0.0 or _shore.is_blocked(at)) or allowed.is_valid() and not allowed.call(at):
+				continue
+			put(id, at, turn, size, how)
+			break
+
+
+## Everything drawn into `tall` since the last call stands here, and sinks as one.
+func stands(at: Vector3) -> void:
+	var from := tall.anchors.size()
+	tall.anchors.resize(tall.points.size())
+	for i in range(from, tall.points.size()):
+		tall.anchors[i] = Vector2(at.x, at.z)
+
+
+## The three finished nodes, or null for a group with nothing in it.
+func finish(look: Look) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for how: int in [STANDS, SINKS, SMALL]:
+		var own: MeshKit = [kit, tall, small][how]
+		if not own.points.is_empty():
+			_groups[how].append([own.mesh().surface_get_arrays(0), Transform3D.IDENTITY, Color.WHITE])
+		if _groups[how].is_empty():
+			out.append(null)
+			continue
+		var node := MeshInstance3D.new()
+		node.name = "nature_%d" % how
+		node.mesh = _join(_groups[how], how == SINKS)
+		node.material_override = look.tall if how == SINKS else look.paint
+		if how == SMALL:
+			node.set_meta("no_shadow", true)
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		out.append(node)
+	return out
+
+
+static func _join(things: Array, sinks: bool) -> ArrayMesh:
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var anchors := PackedVector2Array()
+	var extras := PackedVector2Array()
+	var indices := PackedInt32Array()
+	for thing: Array in things:
+		var a: Array = thing[0]
+		var to: Transform3D = thing[1]
+		var base := points.size()
+		var count: int = a[Mesh.ARRAY_VERTEX].size()
+		points.append_array(to * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array))
+		var straight := to.basis.inverse().transposed()
+		var n: PackedVector3Array = Transform3D(straight, Vector3.ZERO) * (a[Mesh.ARRAY_NORMAL] as PackedVector3Array)
+		if not to.basis.is_equal_approx(Basis.IDENTITY):
+			for i in n.size():
+				n[i] = n[i].normalized()
+		normals.append_array(n)
+		var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+		if thing[2] != Color.WHITE:
+			c = c.duplicate()
+			for i in c.size():
+				c[i] = Color(c[i].r * thing[2].r, c[i].g * thing[2].g, c[i].b * thing[2].b, c[i].a)
+		colors.append_array(c)
+		extras.append_array(a[Mesh.ARRAY_TEX_UV2])
+		if sinks:
+			if a[Mesh.ARRAY_TEX_UV] != null and to == Transform3D.IDENTITY:
+				anchors.append_array(a[Mesh.ARRAY_TEX_UV])
+			else:
+				var foot := PackedVector2Array()
+				foot.resize(count)
+				foot.fill(Vector2(to.origin.x, to.origin.z))
+				anchors.append_array(foot)
+		var from: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		var k := indices.size()
+		indices.resize(k + from.size())
+		for i in from.size():
+			indices[k + i] = from[i] + base
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_TEX_UV2] = extras
+	arrays[Mesh.ARRAY_INDEX] = indices
+	if sinks:
+		arrays[Mesh.ARRAY_TEX_UV] = anchors
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return m
+
+
+static func _foot(id: String) -> float:
+	for kind: String in FOOT:
+		if id.begins_with(kind):
+			return FOOT[kind]
+	return 0.0
+
+
+## The sculpted model, or the stand-in.
+static func mesh(id: String) -> Mesh:
+	if ResourceLoader.exists(SCULPT):
+		var sculpted: Mesh = load(SCULPT).mesh(id)
+		if sculpted:
+			return sculpted
+	return _plain(id).mesh()
+
+
+static func _model(id: String) -> Array:
+	if not _models.has(id):
+		_models[id] = mesh(id).surface_get_arrays(0)
+	return _models[id]
+
+
+# --- Stand-ins ---------------------------------------------------------------------------------------------------
+# Each stands on its foot at the middle, faces +z and is its natural size in metres, as the sculpted ones do.
+
+
+static func _plain(id: String) -> MeshKit:
+	var m := MeshKit.new(hash(id) % 1000)
+	var which := id.unicode_at(id.length() - 1) - 97 if id[-2] == "_" else 0  # The letter at the end: a is 0.
+	var kind := id.substr(0, id.length() - 2) if id[-2] == "_" else id
+	match kind:
+		"rock_small", "rock_mid", "boulder":
+			var s: float = {"rock_small": 0.30, "rock_mid": 0.85, "boulder": 1.7}[kind]
+			var wide := Vector3([1.0, 0.8, 1.15][which % 3], [0.62, 0.85, 0.5][which % 3], [0.85, 0.75, 0.95][which % 3]) * s
+			m.ball(Vector3(0, wide.y * 0.45, 0), wide, m.vary(Color("b0a48f")), 10, 7, 0.10)
+			if kind == "boulder":
+				m.ball(Vector3(s * 0.75, s * 0.18, s * 0.35), wide * 0.42, m.vary(Color("a89c88")), 8, 6, 0.10)
+		"cliff", "cliff_corner":
+			var wide := 1.5 if id == "cliff_corner" else 4.3
+			for i in 4:
+				var y := i * 0.8
+				var back := 0.10 * i + 0.06 * sin(i * 2.3 + which)
+				m.box(Vector3(0, y + 0.42, -0.62 - back), Vector3(wide - 0.08 * (i % 2), 0.86, 1.15), m.vary(Color("a98a6a").lerp(Color("8d6e55"), 0.5 * (i % 2)), 0.03), Vector3(0, 0.02 * sin(i * 3.0 + which), 0), 0.05)
+		"palm_tall", "palm_lean":
+			Scenery.palm(m, Vector3.ZERO, 1.25 if id == "palm_tall" else 1.05)
+		"broadleaf":
+			Scenery.broadleaf(m, Vector3.ZERO, 1.4)
+		"mangrove":
+			Scenery.mangrove(m, Vector3.ZERO, 1.2)
+		"banksia":
+			Scenery.banksia(m, Vector3.ZERO, 1.2)
+		"tree_fern":
+			Scenery.tree_fern(m, Vector3.ZERO, 1.0)
+		"driftwood":
+			var long: float = [0.9, 0.6, 1.3][which % 3]
+			m.tube([Vector3(-long, 0.09, 0.05), Vector3(0, 0.13, -0.05), Vector3(long, 0.10, 0.10)], [0.08, 0.12, 0.05], Color("cdbd9f"), 8, 8)
+			m.tube([Vector3(long * 0.2, 0.16, 0), Vector3(long * 0.45, 0.42, -0.2)], [0.06, 0.02], Color("c2b193"), 6, 3)
+		"shell_fan":
+			m.surf(10, 5, func(u: float, v: float) -> Vector3:
+				var a := lerpf(-1.25, 1.25, u)
+				return Vector3(sin(a) * 0.11 * v, 0.012 + 0.05 * sin(v * PI * 0.85) + 0.006 * cos(u * PI * 10.0) * v, cos(a) * 0.12 * v - 0.04),
+				func(_u: float, v: float, _p: Vector3) -> Color: return Color("e79a86").lerp(Color("fbeadb"), v), false, false)
+		"shell_spiral", "shell_cone":
+			var fat := 0.055 if id == "shell_spiral" else 0.035
+			m.tube([Vector3(-0.09, 0.03, 0), Vector3(-0.02, 0.05, 0.01), Vector3(0.05, 0.045, 0), Vector3(0.12, 0.03, -0.01)], [fat * 0.6, fat, fat * 0.55, 0.006], func(_u: float, v: float, _p: Vector3) -> Color:
+				return Color("f6e6cf").lerp(Color("b9744f"), 0.5 + 0.5 * sin(v * 30.0)), 9, 12)
+		"starfish":
+			for i in 5:
+				var a := i * TAU / 5.0
+				m.tube([Vector3(0, 0.03, 0), Vector3(cos(a) * 0.08, 0.035, sin(a) * 0.08), Vector3(cos(a) * 0.16, 0.015, sin(a) * 0.16)], [0.045, 0.035, 0.010], Color("d9694a"), 6, 4)
+		"urchin":
+			m.ball(Vector3(0, 0.07, 0), Vector3(0.10, 0.075, 0.10), Color("6a4a72"), 10, 6)
+			for i in 22:
+				var d := Vector3(cos(i * 2.4) * 0.8, 0.25 + 0.75 * fposmod(i * 0.37, 1.0), sin(i * 2.4) * 0.8).normalized()
+				m.stick(Vector3(0, 0.07, 0) + d * 0.07, Vector3(0, 0.07, 0) + d * 0.15, 0.006, Color("4b2f55"), 4)
+		"coral":
+			var c: Color = [Color("e2866a"), Color("e9b27a"), Color("c96f86")][which % 3]
+			for i in 6:
+				var a := i * TAU / 6.0 + which
+				m.tube([Vector3.ZERO, Vector3(cos(a) * 0.08, 0.13, sin(a) * 0.08), Vector3(cos(a) * 0.20, 0.26 + 0.05 * sin(i * 2.0), sin(a) * 0.20)], [0.05, 0.04, 0.03], m.vary(c), 6, 5)
+		"seaweed":
+			for i in 5:
+				var a := i * 1.3 + which
+				var long := 0.35 + 0.1 * sin(i * 2.0)
+				m.surf(1, 6, func(u: float, v: float) -> Vector3:
+					return Vector3(cos(a) * long * (v - 0.4) + 0.05 * sin(v * 9.0) * sin(a), 0.02 + 0.015 * sin(v * 12.0 + i), sin(a) * long * (v - 0.4) + (u - 0.5) * 0.06),
+					m.vary(Color("5b6b35") if which == 0 else Color("7a4a3a")), false, false)
+		"dune_grass":
+			m.tuft(Vector3.ZERO, 14, 0.7, Color("93a862"), Color("ece0a0"), 0.035, 0.75)
+		"reeds":
+			for i in 9:
+				var a := i * 2.4
+				var at := Vector3(cos(a), 0, sin(a)) * 0.05 * sqrt(i)
+				m.blade(at, Vector3(cos(a) * 0.12, 1.25 + 0.2 * sin(i * 1.7), sin(a) * 0.12), 0.030, Color("5f8a4a"), Color("c2cf7a"), 0.2, 0.10)
+			for i in 3:
+				var at := Vector3(0.07 * i - 0.07, 1.15 + 0.12 * i, 0.03)
+				m.stick(Vector3(at.x, 0, at.z), at, 0.010, Color("7a8a4a"), 5)
+				m.ball(at, Vector3(0.032, 0.11, 0.032), Color("7a4a32"), 7, 6)
+		"fern":
+			Scenery.fern(m, Vector3.ZERO, 0.9 if which == 0 else 0.65)
+		"shrub_pink", "shrub_white":
+			for i in 5:
+				var a := i * 2.4
+				m.ball(Vector3(cos(a) * 0.2, 0.26 + 0.05 * sin(i * 2.0), sin(a) * 0.2), Vector3(0.30, 0.24, 0.28), m.vary(Color("4f8a50")), 8, 6, 0.12)
+			for i in 14:
+				var a := i * 2.4
+				var r := 0.10 * sqrt(i)
+				m.ball(Vector3(cos(a) * r, 0.50 - 0.35 * r, sin(a) * r), 0.045, Color("ef7fa6") if id == "shrub_pink" else Color("fbf4e6"), 6, 4)
+		"water_lily":
+			m.ball(Vector3(0, 0.02, 0), Vector3(0.34, 0.022, 0.34), m.vary(Color("5d9a4c")), 14, 4)
+			m.daisy(Vector3(0.05, 0.09, 0), 0.16, Color("f7dbe6"), Color("f6d36b"), 9)
+		"arch":
+			m.tube([Vector3(-2.4, -0.5, 0), Vector3(-2.2, 2.6, 0), Vector3(0, 4.4, 0), Vector3(2.2, 2.6, 0), Vector3(2.5, -0.5, 0)], [1.2, 0.95, 0.8, 0.95, 1.3], Color("a9825f"), 10, 16)
+		"stack":
+			var high := 7.5 if which == 0 else 5.5
+			m.tube([Vector3(0, -1.5, 0), Vector3(0.2, high * 0.4, 0), Vector3(-0.1, high * 0.8, 0.1), Vector3(0, high, 0)], [2.0, 1.5, 1.25, 0.7], Color("a08a72"), 9, 8)
+		_:
+			push_error("No natural thing called " + id)
+			m.ball(Vector3(0, 0.1, 0), 0.1, Color("ff00ff"))
+	return m

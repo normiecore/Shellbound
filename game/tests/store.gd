@@ -1,10 +1,12 @@
 extends SceneTree
-## Packs the improved meshes into look/better.res. Run with -- IN_FILE
+## Packs the improved meshes into look/better.res, with the ones kept from before. Run with -- IN_FILE KEEP_FILE
 
 
 func _initialize() -> void:
 	var f := FileAccess.open(OS.get_cmdline_user_args()[0], FileAccess.READ)
-	var all := {}
+	var before := load(OS.get_cmdline_user_args()[1]) as Resource
+	var all: Dictionary = before.get_meta("d")
+	var marks: Array = before.get_meta("marks")
 	for i in f.get_32():
 		var nv := f.get_32()
 		var ni := f.get_32()
@@ -24,7 +26,7 @@ func _initialize() -> void:
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 		if not all.has(key):
 			all[key] = []
-		all[key].append([sign, m])
+		all[key].append([sign, m, marks[i]])
 	var keep := Resource.new()
 	keep.set_meta("d", all)
 	ResourceSaver.save(keep, "res://look/better.res", ResourceSaver.FLAG_COMPRESS)

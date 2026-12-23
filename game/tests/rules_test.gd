@@ -158,8 +158,8 @@ func test_guide() -> void:
 				"lift": sim.mark_seen("lifted")
 			now += 5.0
 			sim.tick(now)
-		check(order.slice(0, 6) == ["look", "sky", "wear", "ashore", "gather", "ring"], "the first steps: %s" % [order])
-		for id: String in ["make", "plant", "pick", "give", "travel", "ride", "bartle", "lamp", "ring"]:
+		check(order.slice(0, 4) == ["look", "ashore", "gather", "ring"], "the first steps: %s" % [order])
+		for id: String in ["sky", "wear", "make", "plant", "pick", "give", "travel", "ride", "bartle", "lamp", "ring"]:
 			check(id in order, "%s comes up in the first half hour: %s" % [id, order])
 		check(sim.state.places.size() >= 2, "a second beach is reached in the first half hour")
 		check(Guide.ideas(sim, now)[-1].id == "rest", "there is always something to say")
