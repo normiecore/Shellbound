@@ -34,6 +34,7 @@ var _open := 0.0
 var _next := {}
 var _left := 0.0  ## Seconds this view has left.
 var _check := 0.0
+var _goal_gone := 0.0
 var _spoilt := 0.0  ## How long something has been in the way of it.
 var _view := {}
 var _dim := 0.0
@@ -99,6 +100,8 @@ func step(dt: float) -> void:
 			_settle()
 	words_gone = move_toward(words_gone, float(_on), dt / (1.5 if _on else 0.4))
 	game.hud.set_rest(words_gone)
+	_goal_gone = move_toward(_goal_gone, float(_on or pastime), dt / 0.6)
+	game.hud._goal.self_modulate.a = 1.0 - _goal_gone  # Nothing else to do is mentioned over a small quiet thing either.
 	game.hud.hushed = hushes()
 	_eyes(dt)
 	var away: bool = _on or pastime and game.travel.untouched > 60.0

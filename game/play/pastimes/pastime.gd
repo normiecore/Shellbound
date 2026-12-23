@@ -85,7 +85,8 @@ func ended() -> void:
 	pass
 
 
-## Every touch and drag, in points, while it is being done. Only one finger matters.
+## Every touch and drag, in points, while it is being done: InputEventScreenTouch and InputEventScreenDrag of one finger.
+## Its index can be any number.
 func touched(_event: InputEvent) -> void:
 	pass
 
@@ -93,6 +94,12 @@ func touched(_event: InputEvent) -> void:
 ## A line under the picture. Few and short: most of the time there should be none.
 func say(text: String, seconds := 0.0, who := "") -> void:
 	game.hud.say(text, seconds, who, true)
+
+
+## A short sound, if there is such a recording yet.
+func sound(what: String, loud := 0.6, pitch := 1.0) -> void:
+	if game.sound._files.has(what):
+		game.sound.effect(what, pitch, loud)
 
 
 ## Something it keeps with the home.

@@ -6,6 +6,7 @@ extends Node
 const ALL := ["cup", "mending", "stars", "stones", "sand", "knitting", "hearth", "passing"]
 const LEAVE := 54.0  ## Size of the button.
 const CREAM := Color("fff4dc")
+const NONE := -99
 
 var game: Node
 var all: Array[Pastime] = []
@@ -15,7 +16,9 @@ var _shown := {}  ## The view being shown, to notice when it changes.
 var _asked := -1
 var _before := {}
 var _press := 0.0
-var _cog := false  ## A finger went down on the button for settings.
+var _finger := NONE  ## The one that is listened to.
+var _on_button := false
+var _on_cog := false
 
 
 func _init(main: Node) -> void:
@@ -84,6 +87,7 @@ func start(which: Pastime) -> void:
 	_before = {"turn": game.view.turn, "tilt": game.view.tilt, "zoom": game.view.zoom, "shot": game.view.shot}
 	now = which
 	now.on = true
+	_finger = NONE
 	_shown = {}
 	game.set_mode(game.Mode.PASTIME)
 	now.began()
@@ -126,19 +130,29 @@ func aim(dt: float) -> void:
 func takes(event: InputEvent) -> bool:
 	if now == null or game.hud.is_open():
 		return false
-	if event is InputEventScreenTouch and event.index == 0 and _has_button(event.position):
-		if not event.pressed:
+	if not (event is InputEventScreenTouch or event is InputEventScreenDrag):
+		return false
+	var ends: bool = event is InputEventScreenTouch and not event.pressed
+	if _finger == NONE and event is InputEventScreenTouch and event.pressed:
+		_finger = event.index
+		_on_button = _has_button(event.position)
+		_on_cog = game.hud.cog_has(event.position)
+	elif event.index != _finger:  # One thumb is all it takes, and all it listens to.
+		return true
+	if ends:
+		_finger = NONE
+	if _on_cog:  # Settings can always be reached.
+		_on_cog = not ends
+		return false
+	if _on_button:
+		_on_button = not ends
+		if ends and _has_button(event.position):
 			_press = 1.0
 			game.sound.play("tap")
 			leave()
 		return true
-	if event is InputEventScreenTouch and event.pressed and game.hud.cog_has(event.position) or _cog:
-		_cog = not (event is InputEventScreenTouch and not event.pressed)
-		return false  # Settings can always be reached.
-	if event is InputEventScreenTouch or event is InputEventScreenDrag:
-		now.touched(event)
-		return true
-	return false
+	now.touched(event)
+	return true
 
 
 func _has_button(at: Vector2) -> bool:
