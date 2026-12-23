@@ -101,6 +101,7 @@ func _set_up(main: Node, shot: String) -> void:
 		if parts[0] == "settings":
 			furnish(main)
 			main.home.refresh()
+			main.set_mode(main.Mode.HOME)
 		main.open_settings()
 		if parts[0] == "credits":
 			var began := Time.get_ticks_msec()
