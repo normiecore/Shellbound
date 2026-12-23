@@ -3,7 +3,7 @@ extends RefCounted
 ## painted sheet folded down round its tail end that it puts up like a fan. The female is plain, and larger behind.
 
 const KINDS := [
-	{"id": "volans", "name": "Rainbow peacock spider", "coat": "6b5a4c", "stripe": "b5553c", "pale": "d9cdb2", "face": "c98f62", "leg": "8a7460", "ring": "d3c6ab", "brush": "2c2830", "sock": "f0e8d8",
+	{"id": "volans", "name": "Rainbow peacock spider", "coat": "6b5a4c", "stripe": "a0563f", "pale": "d9cdb2", "face": "c98f62", "leg": "8a7460", "ring": "d3c6ab", "brush": "2c2830", "sock": "f0e8d8",
 			"fold": "5d9a94", "edge": "d8d2b2", "belly": "bfae92"},
 	{"id": "speciosus", "name": "Coastal peacock spider", "coat": "57483f", "stripe": "8d6a4a", "pale": "cdbb9b", "face": "c9a67e", "leg": "6e594a", "ring": "bda988", "brush": "221e27", "sock": "221e27",
 			"fold": "4c78ad", "edge": "dd8436", "belly": "a98f74"},
@@ -21,6 +21,7 @@ const FUR := -1.9  ## Set kit.glow to this for fur, which has no shine.
 static func build(a: Animal, kind: int) -> void:
 	var k: Dictionary = KINDS[kind]
 	var m := a.kit
+	m.stuff = "skin"
 	var she: bool = k.id == "female"
 	var coat := Color(k.coat)
 	var stripe := Color(k.stripe)
@@ -33,7 +34,9 @@ static func build(a: Animal, kind: int) -> void:
 			func(u: float, v: float, _p: Vector3) -> Color:
 				var up := Figure.up_of(u)
 				var c := coat
-				if up > 0.80:
+				if up > 0.95:  # Dark down the middle, with a coloured stripe either side.
+					c = coat if v < 0.75 else stripe
+				elif up > 0.80:
 					c = stripe if v > 0.30 else coat.lerp(stripe, 0.5)
 				elif up > 0.35:
 					c = coat.darkened(0.12) if v < 0.75 else stripe
@@ -50,9 +53,9 @@ static func build(a: Animal, kind: int) -> void:
 	var fold := Color(k.fold)
 	var edge := Color(k.edge)
 	a.loft([Vector3(0, UP + 0.001, -0.014), Vector3(0, UP + 0.002, -0.030), Vector3(0, UP, -0.044 - (0.004 if she else 0.0)), Vector3(0, UP - 0.003, -0.056 - (0.006 if she else 0.0))],
-			[Vector3(0.0125, 0.0110, 0.0100) * fat, Vector3(0.0185, 0.0150, 0.0140) * fat, Vector3(0.0165, 0.0130, 0.0130) * fat, Vector3(0.0070, 0.0060, 0.0060) * fat],
+			[Vector3(0.0125, 0.0100, 0.0110) * fat, Vector3(0.0185, 0.0140, 0.0150) * fat, Vector3(0.0165, 0.0130, 0.0130) * fat, Vector3(0.0070, 0.0060, 0.0060) * fat],
 			func(u: float, v: float, _p: Vector3) -> Color:
-				var up := Figure.up_of(u)
+				var up := -Figure.up_of(u)  # It is drawn from front to back, which turns it over.
 				if up < -0.35:
 					return Color(k.belly)
 				if she:  # Chevrons down the middle.
@@ -99,49 +102,47 @@ static func _fan(a: Animal, k: Dictionary) -> void:
 	if k.id == "female":
 		return
 	var id: String = k.id
-	a.joint("fan", Vector3(0, UP + 0.004, -0.022), "body")
+	a.joint("fan", Vector3(0, UP + 0.004, -0.012), "body")
 	var nu := 16
 	var nv := 8
 	a.sheet(nu, nv, func(u: float, v: float) -> Vector3: return _on_fan(id, u * 2.0 - 1.0, v), func(u: float, v: float, _p: Vector3) -> Color:
 		var i := absi(roundi(u * nu) - nu / 2)  # 0 in the middle, 8 at the edge.
 		var j := roundi(v * nv)
-		match id:
-			"volans":  # Green-blue ground with red bars down it, blue in the middle, and pale flaps.
-				if i >= 7:
-					return Color("d5cfac")
-				if j == nv:
-					return Color("b04a38")
-				if i in [2, 5]:
-					return Color("b8483a")
-				if i <= 1:
-					return Color("3f6fa8") if j > 1 else Color("b8483a")
-				return Color("6fa58c") if i in [3, 4] else Color("8fb48e")
-			"speciosus":  # Blue with dark red bars, and a deep orange fringe down both sides.
-				if i >= 7:
-					return Color("e08a36") if i == 7 else Color("eaa14c")
-				if i in [2, 5]:
-					return Color("8a3340")
-				return Color("3f78b5") if j < nv else Color("5b93c2")
-			_:  # Shining blue, with a cream fringe.
-				if i == 8 or j == nv:
-					return Color("e8e0cf")
-				return Color("3f86c6").lerp(Color("5f6fc0"), 0.7 * float(i) / 7.0))
+		if id == "volans":  # Green-blue ground with red bars down it, blue in the middle, and pale flaps.
+			if i >= 7:
+				return Color("d5cfac")
+			if j == nv:
+				return Color("b04a38")
+			if i in [2, 5]:
+				return Color("b8483a")
+			if i <= 1:
+				return Color("3f6fa8") if j > 1 else Color("b8483a")
+			return Color("6fa58c") if i in [3, 4] else Color("8fb48e")
+		if id == "speciosus":  # Blue with dark red bars, and a deep orange fringe down both sides.
+			if i >= 7:
+				return Color("e08a36") if i == 7 else Color("eaa14c")
+			if i in [2, 5]:
+				return Color("8a3340")
+			return Color("3f78b5") if j < nv else Color("5b93c2")
+		if i == 8 or j == nv:  # Shining blue, with a cream fringe.
+			return Color("e8e0cf")
+		return Color("3f86c6").lerp(Color("5f6fc0"), 0.7 * float(i) / 7.0))
 	if id == "nigromaculatus":  # Black spots, in two arcs.
-		for at: Vector2 in [Vector2(0.0, 0.42), Vector2(0.30, 0.66), Vector2(0.36, 0.34), Vector2(0.66, 0.62), Vector2(0.70, 0.34)]:
+		for at: Vector2 in [Vector2(0.0, 0.56), Vector2(0.19, 0.80), Vector2(0.34, 0.52), Vector2(0.52, 0.78), Vector2(0.80, 0.70)]:
 			for s: float in ([-1.0, 1.0] if at.x > 0.0 else [1.0]):
 				a.sheet(7, 1, func(u: float, v: float) -> Vector3:
-					return _on_fan(id, at.x * s + cos(u * TAU) * 0.095 * v, at.y + sin(u * TAU) * 0.088 * v) + Vector3(0, 0.0004, 0.0016), Color("241f2a"))
+					return _on_fan(id, at.x * s + cos(u * TAU) * 0.050 / at.y * v, at.y + sin(u * TAU) * 0.085 * v) + Vector3(0, 0.0004, 0.0016), Color("241f2a"))
 
 
 ## `x` is -1 to 1 across, `v` 0 at the root and 1 at the top.
 static func _on_fan(id: String, x: float, v: float) -> Vector3:
-	var wide := 0.047 if id != "speciosus" else 0.043
-	var high := 0.060 if id != "speciosus" else 0.064
-	var flat := 2.8 if id != "nigromaculatus" else 2.3
-	var side := x * wide * lerpf(0.42, 1.0, sin(clampf(v * 1.35, 0.0, 1.0) * PI * 0.5))
-	var top := high * pow(maxf(1.0 - pow(absf(x), flat), 0.0), 1.0 / flat)
-	var low := 0.016 * absf(x)
-	return Vector3(side * lerpf(1.0, 0.90, v * v), UP - 0.002 + lerpf(low, maxf(top, low + 0.012), v), -0.026 - 0.006 * v + 0.010 * x * x)
+	# Rounded all over, with the root low in the middle and the flaps reaching out and a little down at the sides.
+	var wide := 0.046 if id != "speciosus" else 0.041
+	var high := 0.048 if id != "speciosus" else 0.053
+	var flat := 2.5 if id != "nigromaculatus" else 2.15
+	var way := Vector2(sin(x * 1.90), cos(x * 1.90))
+	way /= pow(pow(absf(way.x), flat) + pow(absf(way.y), flat), 1.0 / flat)
+	return Vector3(way.x * wide * v, UP + 0.012 + way.y * high * v, -0.0140 - 0.007 * v * maxf(way.y, 0.0) + 0.004 * way.x * way.x * v)
 
 
 static func _legs(a: Animal, k: Dictionary) -> void:
@@ -182,8 +183,10 @@ static func _patter(a: Animal, much: float) -> void:
 
 ## The third legs: 0 on the ground, 1 straight up with the feet in the air.
 static func _raise(a: Animal, l: float, r: float) -> void:
-	a.tilt("wave_l", Vector3(-0.15 * l, 0, -1.25 * l))
-	a.tilt("wave_r", Vector3(-0.15 * r, 0, 1.25 * r))
+	a.tilt("wave_l", Vector3(-0.10 * l, 0.62 * l, -1.42 * l))
+	a.tilt("wave_r", Vector3(-0.10 * r, -0.62 * r, 1.42 * r))
+	a.swell("wave_l", Vector3.ONE * (1.0 + 0.30 * l))
+	a.swell("wave_r", Vector3.ONE * (1.0 + 0.30 * r))
 
 
 static func _feel(a: Animal, much := 1.0) -> void:
@@ -214,8 +217,9 @@ static func act(a: Animal, what: String, t: float) -> void:
 			var beat := sin(a.clock * TAU * 1.5)
 			_raise(a, up * (0.86 + 0.16 * beat), up * (0.86 + 0.16 * beat))
 			a.tilt("fan", Vector3(0.06 * sin(a.clock * 26.0) * Animal.during(fposmod(t, 3.1), 2.0, 2.8, 0.15), 0, 0.20 * sin(t * 2.5)) * up)
-			a.tilt("tail", Vector3(0.75 * up, 0, 0))
-			a.swell("tail", Vector3(1.0 - 0.12 * up, 1.0 - 0.30 * up, 1.0 - 0.10 * up))
+			a.tilt("tail", Vector3(1.15 * up, 0, 0))  # The fan is the top of its tail end, so the rest stands behind it.
+			a.slide("tail", Vector3(0, 0, -0.008 * up))
+			a.swell("tail", Vector3(1.0 - 0.20 * up, 1.0 - 0.45 * up, 1.0 - 0.25 * up))
 			a.tilt("body", Vector3(-0.10 * up, -0.10 * at * up, 0.05 * at * up))
 			_feel(a, 1.4)
 		"gentle":  # Turns to see you properly with its best eyes, first one way, then the other, and hops once nearer.

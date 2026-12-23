@@ -26,9 +26,8 @@ static func life(s: Shore, sim: Sim) -> void:
 		s.people.nell = nell
 	if s.place != "washing_cove":
 		return
-	s._add_animal("gull", BirdModels.gull(s._look))
+	s._add_animal("gull", Regulars.make(s._look, "gull"))
 	s.animals.gull.position = Vector3(1.10, 1.10, 5.5)
-	s.animals.gull.scale = Vector3.ONE * 1.25
 	_nest(s, sim)
 	_socks(s, sim)
 
@@ -54,16 +53,15 @@ static func _nest(s: Shore, sim: Sim) -> void:
 		for x: float in [-0.17, 0.0]:
 			m.ball(Vector3(x, 0.09, 0.19), Vector3(0.05, 0.06, 0.05), Color("f6efe0"), 9, 7)
 	s._look.put(m, nest)
-	var mother := BirdModels.penguin(s._look)
+	var mother := Regulars.make(s._look, "little_penguin")
 	nest.add_child(mother)
 	mother.name = "mother"
 	mother.position = Vector3(0.02, 0.05, -0.05)
 	if chosen != "":
 		for i in 2:
-			var chick := BirdModels.penguin(s._look, true)
+			var chick := Regulars.make(s._look, "little_penguin", 2)
 			nest.add_child(chick)
 			chick.name = "chick_%d" % i
-			chick.scale = Vector3.ONE * 0.62
 			chick.position = Vector3(-0.19 + 0.34 * i, 0.05, 0.20)
 			chick.rotation.y = 0.5 - 0.9 * i
 
@@ -94,7 +92,7 @@ static func sock(m: MeshKit, p: Vector3, c: Color, size := 1.0) -> void:
 	m.box(p + Vector3(0, 0.02, 0), Vector3(0.025, 0.09, 0.035), Color("e8cf9c"))
 
 
-static func animate(s: Shore, time: float, _dt: float, watcher: Vector3) -> void:
+static func animate(s: Shore, time: float, dt: float, watcher: Vector3) -> void:
 	if s.people.has("nell"):
 		var nell: PersonModel = s.people.nell
 		var way := watcher - nell.position
@@ -105,12 +103,12 @@ static func animate(s: Shore, time: float, _dt: float, watcher: Vector3) -> void
 		nell.action = "wave" if near and sin(time * 0.5) > 0.6 else ""
 	if s.animals.has("gull"):
 		var gull: Node3D = s.animals.gull
-		BirdModels.idle(gull, time, s._look.night < 0.5, 0.39)
+		Regulars.live(gull, dt, watcher, s._look.night < 0.5)
 		gull.rotation.y = lerp_angle(gull.rotation.y, atan2(watcher.x - gull.position.x, watcher.z - gull.position.z) if watcher.distance_to(gull.position) < 5.0 else 0.6, 0.05)
 	if s.extras.has("nest"):
 		for bird: Node3D in s.extras.nest.get_children():
-			if bird.has_node("head"):
+			if bird is Animal:
 				var chick := bird.name.begins_with("chick")
-				BirdModels.idle(bird, time * (1.6 if chick else 1.0) + bird.get_index(), chick or s._look.night > 0.3)
+				Regulars.live(bird, dt, s.extras.nest.transform.affine_inverse() * watcher, chick or s._look.night > 0.3)
 				if chick:
 					bird.position.y = 0.05 + 0.03 * maxf(0.0, sin(time * 5.0 + bird.get_index() * 2.0)) * float(sin(time * 0.7) > 0.3)

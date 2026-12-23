@@ -31,7 +31,7 @@ func _initialize() -> void:
 	main.home.show_animals()
 	main.set_mode(main.Mode.HOME)
 	if place != "home":
-		main.sim.state.crab.place = Shore.OUTER.get(place, place)
+		main.sim.state.crab.place = "long_sand" if place == "iceberg" else Shore.OUTER.get(place, place)
 		main.sim.state.crab.whims = {}
 		main.sim._choose_heading(main.clock.now())
 		var pose: Array = main.crab_pose()
@@ -57,6 +57,8 @@ func _initialize() -> void:
 			await process_frame
 		if place == "green_pool" and opt.stand == "":
 			opt.stand = "7,-4"
+		if place == "iceberg" and opt.stand == "":
+			opt.stand = "-2,13"
 	if opt.stand != "":
 		var tile := Vector2i(opt.stand.get_slice(",", 0).to_int(), opt.stand.get_slice(",", 1).to_int())
 		if place == "home":
@@ -75,9 +77,13 @@ func _initialize() -> void:
 	whole.convert(Image.FORMAT_RGB8)
 	var c: Critters = main.wildlife.at_home
 	if place != "home":
+		if place == "iceberg":
+			c = main.wildlife.on_ice
 		for beach: Shore in main.wildlife.ashore:
 			if beach.place == place:
 				c = main.wildlife.ashore[beach]
+	while not c.all_here():
+		await process_frame
 	print("%d draws, %dk triangles" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0])
 	var side := 320
 	var cols := 5

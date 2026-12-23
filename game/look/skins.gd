@@ -29,6 +29,11 @@ static func fetch(id: String) -> void:
 		ResourceLoader.load_threaded_request(FOLDER + id + ".res")
 
 
+## Whether it has come. True as well if there is nothing to wait for.
+static func is_here(id: String) -> bool:
+	return _files.has(id) or ResourceLoader.load_threaded_get_status(FOLDER + id + ".res") != ResourceLoader.THREAD_LOAD_IN_PROGRESS
+
+
 ## The mesh for one colouring. Two of a kind share it.
 static func mesh(id: String, kind: int) -> ArrayMesh:
 	var called := "%s:%d" % [id, kind]

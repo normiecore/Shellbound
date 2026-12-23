@@ -15,7 +15,7 @@ const KINDS := [
 	{"id": "stag", "name": "Golden stag beetle", "case": "7d9c46", "case_low": "a8973f", "shield": "6f9a48", "shield_low": "b09a44", "head": "8f9a44", "leg": "4f7a5a", "foot": "2f3a34", "under": "4a7a50",
 			"wide": 0.0245, "high": 0.0200, "long": 0.058, "front": 0.88, "most": 0.55, "square": 3.0},
 ]
-const ABOUT := {"size": 0.11, "speed": 0.10, "gait": "crawl", "stride": 0.036, "flap": {"rate": 15.0, "high": 0.85, "low": 0.35, "glide": 0.0}, "reach": 0.25}
+const ABOUT := {"size": 0.11, "coat": "beetle", "speed": 0.10, "gait": "crawl", "stride": 0.036, "flap": {"rate": 15.0, "high": 0.85, "low": 0.35, "glide": 0.0}, "reach": 0.25}
 
 const LOW := 0.0145  ## How high the edge of the wing cases is.
 const BACK := -0.056  ## Where they end.
@@ -25,6 +25,7 @@ static func build(a: Animal, kind: int) -> void:
 	var k: Dictionary = KINDS[kind]
 	var id: String = k.id
 	var m := a.kit
+	m.stuff = "smooth"
 	var wide: float = k.wide
 	var high: float = k.high
 	var long: float = k.long
@@ -36,8 +37,8 @@ static func build(a: Animal, kind: int) -> void:
 	a.on("body")
 	# What the cases cover: soft and dark on top, shining below, with the tail tip just showing.
 	var tip := 0.0035 if id != "ladybird" else -0.002
-	a.loft([Vector3(0, LOW + 0.001, BACK + 0.010 - tip), Vector3(0, LOW + 0.002, root - long * 0.5), Vector3(0, LOW + 0.002, root + 0.004)],
-			[Vector3(wide * 0.50, high * 0.32, 0.006), Vector3(wide * 0.88, high * 0.70, 0.010), Vector3(wide * 0.80, high * 0.55, 0.008)],
+	a.loft([Vector3(0, LOW + 0.001, BACK + 0.010 - tip), Vector3(0, LOW + 0.002, root - long * 0.5), Vector3(0, LOW + 0.002, root + (0.004 if id != "ladybird" else -0.004))],
+			[Vector3(wide * 0.50, high * 0.32, 0.006), Vector3(wide * 0.88, high * 0.70, 0.010), Vector3(wide * 0.80, high * 0.55, 0.008) * (1.0 if id != "ladybird" else 0.72)],
 			func(u: float, _v: float, _p: Vector3) -> Color: return under.lerp(Color("4a3b34"), smoothstep(0.35, 0.8, Figure.up_of(u))), 8, 3)
 	for s: float in [-1.0, 1.0]:
 		_wing(a, k, s, root)
@@ -120,7 +121,7 @@ static func _front(a: Animal, k: Dictionary, root: float) -> void:
 				if up < (-0.15 if not bug else -0.6):
 					return Color(k.under)
 				if bug:  # Cream, with dark marks in the middle.
-					return dark if up > 0.70 and v > 0.05 else top
+					return dark if up > 0.95 or (up > 0.40 and up < 0.60 and v > 0.2 and v < 0.5) else top
 				return low.lerp(top, smoothstep(0.1, 0.75, up)).lerp(Color("d0b060"), 0.35 * smoothstep(0.35, 0.0, absf(up - 0.55)) if id != "jewel" else 0.0), 9 if not bug else 12, 4, Vector3.RIGHT, 0.35)
 	if not bug:  # The small three-sided plate where the cases meet.
 		a.sheet(2, 2, func(u: float, v: float) -> Vector3: return _on_case(k, 1.0 if u > 0.5 else -1.0, absf(u - 0.5) * 0.44 * (1.0 - v), 0.005 + 0.125 * v, 0.045), top.darkened(0.12))

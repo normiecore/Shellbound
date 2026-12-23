@@ -3,12 +3,12 @@ extends RefCounted
 ## gull is small and neat with a fine red bill. The two black-backed ones are big, and the Pacific gull's bill is enormous.
 
 const KINDS := [
-	{"id": "silver", "name": "Silver", "big": 0.93, "mantle": "a4a7ab", "quill": "2a2930", "bill": "a8463a", "tip": "95392f", "legs": "ad4c3e", "eye": "f1ead8", "ring": "ad4a3a", "deep": 1.0, "long": 1.0, "spots": 3},
+	{"id": "silver", "name": "Silver", "big": 0.93, "mantle": "a4a7ab", "quill": "2a2930", "bill": "9d5247", "tip": "8a4139", "legs": "a15a4e", "eye": "f1ead8", "ring": "a05548", "deep": 1.0, "long": 1.0, "spots": 3},
 	{"id": "young_silver", "name": "Young silver", "big": 0.91, "mantle": "a9a59e", "quill": "38322f", "bill": "4a3d3a", "tip": "2c2628", "legs": "86685a", "eye": "", "ring": "", "deep": 0.96, "long": 0.96, "spots": 0},
 	{"id": "pacific", "name": "Pacific", "big": 1.09, "mantle": "35333a", "quill": "26242b", "bill": "cda646", "tip": "b04030", "legs": "c9a352", "eye": "f1ead8", "ring": "c79a48", "deep": 1.95, "long": 1.22, "spots": 0},
-	{"id": "kelp", "name": "Kelp", "big": 1.04, "mantle": "3c3b42", "quill": "28262d", "bill": "cfae52", "tip": "cfae52", "legs": "a9a469", "eye": "efe6cc", "ring": "b8623c", "deep": 1.36, "long": 1.10, "spots": 3},
+	{"id": "kelp", "name": "Kelp", "big": 1.04, "mantle": "3c3b42", "quill": "28262d", "bill": "cfae52", "tip": "cfae52", "legs": "a5a07c", "eye": "efe6cc", "ring": "b8623c", "deep": 1.36, "long": 1.10, "spots": 3},
 ]
-const ABOUT := {"size": 0.52, "speed": 0.65, "gait": "strut", "stride": 0.17, "bob": 0.0, "flap": {"rate": 2.3, "high": 0.62, "low": 0.42, "glide": 0.55, "rhythm": 0.22}, "hidden": ["cap", "cap_down"], "perch": true, "reach": 0.75}
+const ABOUT := {"size": 0.52, "coat": "feather", "speed": 0.65, "gait": "strut", "stride": 0.17, "bob": 0.0, "flap": {"rate": 2.3, "high": 0.62, "low": 0.42, "glide": 0.55, "rhythm": 0.22}, "hidden": ["cap", "cap_down"], "perch": true, "reach": 0.75}
 const WHITE := Color("f4efe4")
 const SPECK := Color("75614f")
 const CAP := Vector3(0, 0.0055, 0.200)  ## Where it puts the bottle top down.
@@ -66,7 +66,7 @@ static func build(a: Animal, kind: int) -> void:
 	if k.ring != "":
 		a.on("eyes")  # The ring shuts with the eye.
 		for s: float in [-1.0, 1.0]:
-			m.ball(Vector3(eye.x * s, eye.y, eye.z), Vector3(0.0052, 0.0106, 0.0106) * g, Color(k.ring), 9, 4)
+			m.ball(Vector3(eye.x * s, eye.y, eye.z), Vector3(0.0052, 0.0100, 0.0100) * g, Color(k.ring), 9, 4)
 	# A bottle top: once in the bill, once on the sand.
 	m.glow = 0.0
 	a.joint("cap", Vector3(0, 0.250, 0.148 + 0.052 * l) * g, "head")

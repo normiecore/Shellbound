@@ -3,12 +3,12 @@ extends RefCounted
 ## "swim" has the water's surface at y = 0.
 
 const KINDS := [
-	{"id": "slate", "name": "Slate blue", "back": "5a748f", "crown": "4f6885", "face": "a9b3b8", "bill": "3a3b44", "feet": "e6bfae", "eye": "c9cdc9", "edge": 0.25},
-	{"id": "indigo", "name": "Indigo", "back": "42599a", "crown": "384c88", "face": "9fa9bd", "bill": "33343f", "feet": "e8c0b0", "eye": "c9cdc9", "edge": 0.25},
-	{"id": "chick", "name": "Fluffy brown chick", "back": "84695a", "crown": "775d50", "face": "93796a", "bill": "4a4347", "feet": "dcb8a8", "eye": "7f8488", "edge": 0.0},
-	{"id": "white_flippered", "name": "White-flippered", "back": "8fa3b3", "crown": "7f94a6", "face": "c6cbc9", "bill": "44454d", "feet": "eac8b8", "eye": "d2d5cf", "edge": 1.0},
+	{"id": "slate", "name": "Slate blue", "back": "67788a", "crown": "5b6c7f", "face": "a9b3b8", "bill": "3a3b44", "feet": "e6bfae", "eye": "a9b0b2", "edge": 0.25},
+	{"id": "indigo", "name": "Indigo", "back": "56638b", "crown": "4d597d", "face": "9fa9bd", "bill": "33343f", "feet": "e8c0b0", "eye": "a9b0b2", "edge": 0.25},
+	{"id": "chick", "name": "Fluffy brown chick", "back": "7d6d63", "crown": "716259", "face": "8a7a6e", "bill": "4a4347", "feet": "dcb8a8", "eye": "7f8488", "edge": 0.0},
+	{"id": "white_flippered", "name": "White-flippered", "back": "9ba6ae", "crown": "8b979f", "face": "c6cbc9", "bill": "44454d", "feet": "eac8b8", "eye": "b4babb", "edge": 1.0},
 ]
-const ABOUT := {"size": 0.42, "speed": 0.32, "stride": 0.15, "gait": "waddle", "reach": 0.4}
+const ABOUT := {"size": 0.42, "coat": "feather", "speed": 0.32, "stride": 0.15, "gait": "waddle", "reach": 0.4}
 const WHITE := Color("f4efe4")
 const CALM := -2.51  ## For kit.glow: without the clay specks, which look like dirt on white.
 const HIP := Vector3(0, 0.070, -0.010)
@@ -21,7 +21,7 @@ static func build(a: Animal, kind: int) -> void:
 	var crown := Color(k.crown)
 	var face := Color(k.face)
 	var feet := Color(k.feet)
-	var front := Color("c2a994") if chick else WHITE
+	var front := Color("b9a999") if chick else WHITE
 	var edge: float = k.edge
 	var m := a.kit
 	m.glow = CALM
@@ -29,9 +29,9 @@ static func build(a: Animal, kind: int) -> void:
 	a.joint("head", Vector3(0, 0.285, 0.016), "body")
 	a.share("body", "head", func(p: Vector3) -> float: return 0.9 * smoothstep(0.235, 0.325, p.y))
 	var spine := [Vector3(0, 0.042, -0.046), Vector3(0, 0.090, -0.020), Vector3(0, 0.158, 0.002), Vector3(0, 0.232, 0.012), Vector3(0, 0.290, 0.016), Vector3(0, 0.340, 0.020)]
-	var sizes := [Vector3(0.050, 0.036, 0.046), Vector3(0.082, 0.062, 0.076), Vector3(0.091, 0.074, 0.088), Vector3(0.080, 0.069, 0.078), Vector3(0.062, 0.056, 0.060), Vector3(0.050, 0.046, 0.048)]
+	var sizes := [Vector3(0.050, 0.036, 0.046), Vector3(0.082, 0.062, 0.076), Vector3(0.091, 0.074, 0.088), Vector3(0.080, 0.069, 0.078), Vector3(0.062, 0.063, 0.060), Vector3(0.052, 0.060, 0.050)]
 	if chick:  # A ball of down, as wide as it is anything.
-		sizes = [Vector3(0.064, 0.050, 0.062), Vector3(0.102, 0.084, 0.096), Vector3(0.112, 0.096, 0.108), Vector3(0.096, 0.086, 0.092), Vector3(0.072, 0.066, 0.068), Vector3(0.054, 0.050, 0.052)]
+		sizes = [Vector3(0.064, 0.050, 0.062), Vector3(0.102, 0.084, 0.096), Vector3(0.112, 0.096, 0.108), Vector3(0.096, 0.086, 0.092), Vector3(0.074, 0.074, 0.069), Vector3(0.057, 0.065, 0.054)]
 	a.loft(spine, sizes, func(u: float, v: float, p: Vector3) -> Color:
 		var b := Figure.up_of(u)
 		if chick:
@@ -47,7 +47,7 @@ static func build(a: Animal, kind: int) -> void:
 			func(u: float, v: float, _p: Vector3) -> Color:
 				var b := Figure.up_of(u)
 				var c := face.lerp(crown, smoothstep(0.02, 0.32, b + 0.30 * smoothstep(0.35, 0.05, v)))
-				return (c if chick else WHITE.lerp(c, smoothstep(-0.55, -0.15, b))), 18, 11)
+				return (c if chick else WHITE.lerp(c, maxf(smoothstep(-0.55, -0.15, b), smoothstep(0.38, 0.22, v)))), 18, 11)
 	var bill := Color(k.bill)
 	var long := 0.118 if chick else 0.134
 	a.loft([Vector3(0, 0.3560, 0.078), Vector3(0, 0.3555, lerpf(0.080, long, 0.6)), Vector3(0, 0.3470, long)],
@@ -57,7 +57,7 @@ static func build(a: Animal, kind: int) -> void:
 			[Vector3(0.0135, 0.004, 0.0105), Vector3(0.0092, 0.003, 0.0070), Vector3(0.0034, 0.002, 0.0028)],
 			func(_u: float, v: float, _p: Vector3) -> Color: return Color("b99a94").lerp(bill, smoothstep(0.15, 0.6, v)), 6, 4)
 	a.on("head")
-	a.eyes(Vector3(0.0465, 0.3735, 0.0525) * Vector3(puff, 1, 1), 0.0128, Color(k.eye), Vector3(0.84, 0.10, 0.50), 0.70)
+	a.eyes(Vector3(0.0345, 0.3720, 0.0565) * Vector3(puff, 1, 1), 0.0130, Color(k.eye), Vector3(0.84, 0.10, 0.50), 0.80)
 	m.glow = CALM
 	for s: float in [-1.0, 1.0]:
 		var side := "l" if s < 0.0 else "r"
@@ -74,7 +74,7 @@ static func build(a: Animal, kind: int) -> void:
 					var c := front.lerp(back.darkened(0.06), smoothstep(-0.35, 0.05, outer))
 					if edge >= 1.0:  # The white-flippered form: a broad band down both edges.
 						return c.lerp(WHITE, smoothstep(0.50, 0.68, absf(across)))
-					return c.lerp(WHITE, 0.9 * smoothstep(0.72, 0.92, -across) if edge > 0.0 else 0.0), 14 if edge >= 1.0 else 11, 7, Vector3.BACK)
+					return c.lerp(WHITE, 0.9 * smoothstep(0.72, 0.92, -across) if edge > 0.0 else 0.0), 12 if edge >= 1.0 else 9, 7, Vector3.BACK)
 		# Short legs set far back, and pale pink feet.
 		var ankle := Vector3(s * 0.036, 0.019, 0.004)
 		a.joint("leg_" + side, Vector3(s * 0.035, 0.070, -0.006), "all")

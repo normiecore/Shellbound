@@ -43,6 +43,7 @@ class One:
 	var hop := 0.0
 	var on_step := {}  ## Hopping up or down a ledge: {from, to, t}
 	var level := 0.0  ## Height of the water it is in.
+	var owed := 0.0  ## Seconds since it was last posed.
 	var off := Vector3.ZERO  ## Out of the way of somebody's feet.
 
 	func middle() -> Vector3:
@@ -50,6 +51,8 @@ class One:
 
 
 var ones: Array[One] = []
+var apart := 3  ## Tiles between where somebody steps ashore and the nearest animal.
+var _coming: Array[One] = []  ## Those with a place who aren't drawn yet. One is done each frame, so that nothing stops for them.
 var seats: Array = []  ## [{kind, at, yaw}]
 var noted: Callable  ## (one): it has been seen from close by.
 var befriended: Callable  ## (one): it came close, or did its small thing.
@@ -95,6 +98,7 @@ func clear() -> void:
 	for one in ones:
 		one.node.queue_free()
 	ones.clear()
+	_coming.clear()
 
 
 ## How many seats there are of each kind.
@@ -122,16 +126,31 @@ func show_these(list: Array, seed_value: int, keep_off: Dictionary, entry: Vecto
 			one.shy = float(data.get("shy", 0.3))
 			one.asleep = light in data.get("asleep", [])
 			one.ease_ = 0.35 if friendly.call(each.id) else 0.0
-			if not _place(one, free, keep_off, entry, ones[-1] if n > 0 else null):
+			if not _place(one, free, keep_off, entry, _coming[-1] if n > 0 and not _coming.is_empty() and _coming[-1].id == one.id else null):
 				continue
-			one.node = Animal.make(_look, one.id, one.kind)
-			one.size = float(one.node.about.size)
-			one.speed = float(one.node.about.get("speed", 1.0))
-			one.node.set_meta("no_shadow", true)
-			add_child(one.node)
-			one.node.rotation.y = one.yaw
-			_settle(one)
-			ones.append(one)
+			var about: Dictionary = Animal.code(one.id).ABOUT
+			one.size = float(about.size)
+			one.speed = float(about.get("speed", 1.0))
+			Skins.fetch(one.id)
+			_coming.append(one)
+
+
+## Draws the next one who is due, if its shape has come from storage.
+func _bring() -> void:
+	if _coming.is_empty() or not Skins.is_here(_coming[0].id):
+		return
+	var one: One = _coming.pop_front()
+	one.node = Animal.make(_look, one.id, one.kind)
+	one.node.set_meta("no_shadow", true)
+	add_child(one.node)
+	one.node.rotation.y = one.yaw
+	_settle(one)
+	ones.append(one)
+
+
+## Whether everybody who is due has been drawn.
+func all_here() -> bool:
+	return _coming.is_empty()
 
 
 ## Finds it somewhere to be. Returns false if there is nowhere left.
@@ -146,12 +165,14 @@ func _place(one: One, free: Array, keep_off: Dictionary, entry: Vector2i, beside
 				if near.is_empty():
 					return false
 				can = near
-			can = can.filter(func(t: Vector2i) -> bool: return ones.all(func(o: One) -> bool: return o.tile != t))
+			can = can.filter(func(t: Vector2i) -> bool: return _coming.all(func(o: One) -> bool: return o.tile != t))
 			if can.is_empty():
 				return false
 			if beside == null:  # Whoever comes first in the list, often somebody new, is near where one steps ashore.
-				can.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - entry).length_squared() < (b - entry).length_squared())
-				can = can.slice(0, maxi(5, can.size() / (6 if ones.is_empty() else 2)))
+				# The view looks out to sea, so what is further inland than the player is out of sight until they walk that way.
+				var off := func(t: Vector2i) -> float: return Vector2(t.x - entry.x, (t.y - entry.y) * (1.7 if t.y > entry.y else 1.0)).length_squared()
+				can.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return off.call(a) < off.call(b))
+				can = can.slice(0, maxi(4, can.size() / (9 if _coming.is_empty() else 2)))
 			one.tile = can[_r.randi() % can.size()]
 			one.range_ = beside.range_ if beside else _reach(one, keep_off)
 			return true
@@ -199,7 +220,7 @@ func _land_tiles(spot: String, keep_off: Dictionary, entry: Vector2i, room: bool
 	var out := []
 	for t in _tiles_from(entry):
 		var far: int = maxi(absi(t.x - entry.x), absi(t.y - entry.y))
-		if far < 3 or keep_off.has(t) or room and not AROUND.all(func(d: Vector2i) -> bool: return _level(t, t + d) and not keep_off.has(t + d)):
+		if far < apart or keep_off.has(t) or room and not AROUND.all(func(d: Vector2i) -> bool: return _level(t, t + d) and not keep_off.has(t + d)):
 			continue
 		var by_water := AROUND.any(func(d: Vector2i) -> bool: return _wet.has(t + d))
 		if spot == "edge" and by_water or spot == "sand" and _middle.call(t).y < 0.5 or spot == "ground" and not by_water:
@@ -305,6 +326,7 @@ func _still_act(one: One) -> String:
 ## about to step on), light, camera (for leaving out what can't be seen), sitter (where somebody rests, or INF).
 func step(dt: float, now: Dictionary) -> void:
 	_now = now
+	_bring()
 	var camera: Camera3D = now.camera
 	var n := 0
 	var many := _shade.multimesh
@@ -318,9 +340,13 @@ func step(dt: float, now: Dictionary) -> void:
 		var seen := camera == null or world.distance_to(camera.global_position) < SEEN * (3.0 if one.spot == "air" else 1.0) + one.size * 4.0 and camera.is_position_in_frustum(world + Vector3(0, one.size * 0.4, 0))
 		if seen:
 			one.node.near = one.node.transform.affine_inverse() * (now.person + Vector3(0, 1.1, 0)) if now.person.distance_to(one.node.position) < 9.0 else Vector3.INF
-			one.node.step(dt, gone)
+			one.owed += dt
+			# Breathing and looking about are slow. Unless somebody is close by, a dozen poses a second are plenty.
+			if one.owed >= 0.08 or gone > 0.0 or one.act not in ["rest", "sleep"] or one.gentle_left > 0.0 or one.node.is_changing() or now.person.distance_to(one.node.position) < 3.0:
+				one.node.step(one.owed, gone)
+				one.owed = 0.0
 		_note(one, seen, dt)
-		if n < many.instance_count and one.flight.is_empty() and one.spot not in ["air", "flit", "shallows", "afloat", "pool", "bough", "ledge", "post"]:
+		if n < many.instance_count and one.flight.is_empty() and one.spot not in ["air", "flit", "shallows", "afloat", "pool", "bough", "ledge", "post", "perch"]:
 			var s := one.size * 0.78 * (1.0 - 0.5 * clampf(one.hop * 3.0, 0.0, 1.0))
 			many.set_instance_transform(n, Transform3D(Basis(Vector3.UP, one.node.rotation.y).scaled_local(Vector3(s * 0.8, 1, s)), one.node.position - Vector3(0, one.hop, 0)))
 			n += 1

@@ -49,7 +49,6 @@ func _model(job: Variant, view: SubViewport) -> Node3D:
 	var node := Node3D.new()
 	view.add_child(node)
 	var bird := TideModels.pelican(_look)
-	bird.get_node("ground").free()
 	node.add_child(bird)
 	bird.scale = Vector3.ONE * job[1]
 	bird.rotation.y = 0.9

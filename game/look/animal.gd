@@ -96,6 +96,11 @@ func play(what: String, again := false) -> void:
 	since = 0.0
 
 
+## Whether it is still on its way from one pose to the next.
+func is_changing() -> bool:
+	return _part_way < 1.0
+
+
 ## Call every frame that it can be seen. `gone` is how far it has moved since the last one.
 func step(dt: float, gone := 0.0) -> void:
 	since += dt

@@ -14,6 +14,8 @@ const POOL := "green_pool"
 const FAR_ROWS := 3  ## Rows of open sea past the edge of the grid that swimmers may use.
 const FLOWERS := {"moonflower": 0.75, "banksia": 0.95, "pigface": 0.30, "finger_lime": 0.80, "passionfruit": 0.9, "flax_lily": 0.7, "ginger": 0.9}
 
+const PERCHES := {"perch_post": [Vector3(0, 1.225, 0)], "washing_line": [Vector3(-1.38, 1.77, 0), Vector3(1.38, 1.77, 0)]}
+
 
 static func seat(kind: String, at: Vector3, yaw := 0.0) -> Dictionary:
 	return {"kind": kind, "at": at, "yaw": yaw}
@@ -79,10 +81,26 @@ static func keep_off(beach: Shore, game: Node) -> Dictionary:
 	return out
 
 
-## Seats in the garden: flowers in bloom, things to perch on, warm stones and lamps.
+## Seats in the garden: flowers in bloom, and what a bird can perch on unless one of the regulars has it already.
 static func home_seats(home: Home, sim: Sim) -> Array:
 	var out := []
 	for plant: Dictionary in sim.state.home.plants:
 		if int(plant.stage) >= 2 and FLOWERS.has(plant.id) and home.things.has(int(plant.uid)):
 			out.append(seat("flowers", home.things[int(plant.uid)].position + Vector3(0, FLOWERS[plant.id], 0), randf() * TAU))
+	for item: Dictionary in sim.state.home.items:
+		if not PERCHES.has(item.id) or not home.things.has(int(item.uid)):
+			continue
+		for on: Vector3 in PERCHES[item.id]:
+			var at: Vector3 = home.things[int(item.uid)].transform * on
+			var taken := home.animals.has("gull") and home._perch().distance_to(at) < 0.4 or home.animals.has("flying_fox") and home._roost().origin.distance_to(at) < 0.8
+			if not taken:
+				out.append(seat("perch", at, 0.6))
+	return out
+
+
+## The ice: everything but the seal's place, what is lying there and where a small crab may be.
+static func keep_off_ice() -> Dictionary:
+	var out := {Iceberg.BESIDE_SEAL: true, Iceberg.SHELL: true}
+	for t: Vector2i in Iceberg.FINDS:
+		out[t] = true
 	return out

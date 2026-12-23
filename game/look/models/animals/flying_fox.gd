@@ -4,12 +4,12 @@ extends RefCounted
 
 ## "ring" is fur round the eyes, "legs" is fur down to the toes, "scale" is how big it is beside the others.
 const KINDS := [
-	{"id": "grey_headed", "name": "Grey-headed", "back": "726d6a", "belly": "8d8780", "collar": "a47a58", "head": "aaa59e", "face": "938d87", "wing": "4a4346", "bone": "786a6a", "ear": "4b4244", "ring": "", "legs": "857d76", "scale": 1.0},
-	{"id": "black", "name": "Black", "back": "332e33", "belly": "413b3f", "collar": "5e3b30", "head": "363136", "face": "39343a", "wing": "2d292e", "bone": "4a4247", "ear": "2c282d", "ring": "", "legs": "", "scale": 1.0},
+	{"id": "grey_headed", "name": "Grey-headed", "back": "726d6a", "belly": "8d8780", "collar": "a47a58", "head": "aaa59e", "face": "938d87", "wing": "554c4f", "bone": "8b7b79", "ear": "4b4244", "ring": "", "legs": "857d76", "scale": 1.0},
+	{"id": "black", "name": "Black", "back": "332e33", "belly": "413b3f", "collar": "5a423b", "head": "363136", "face": "39343a", "wing": "383338", "bone": "5c5358", "ear": "2c282d", "ring": "", "legs": "", "scale": 1.0},
 	{"id": "little_red", "name": "Little red", "back": "7e5647", "belly": "8a6555", "collar": "947260", "head": "85695d", "face": "7b665c", "wing": "6c5953", "bone": "8a736a", "ear": "57463f", "ring": "", "legs": "", "scale": 0.84},
-	{"id": "spectacled", "name": "Spectacled", "back": "423a3a", "belly": "4b4240", "collar": "cfae74", "head": "453d3c", "face": "6b594b", "wing": "393234", "bone": "5b4e4e", "ear": "332d2f", "ring": "dcc08c", "legs": "", "scale": 0.96},
+	{"id": "spectacled", "name": "Spectacled", "back": "423a3a", "belly": "4b4240", "collar": "b3a07e", "head": "453d3c", "face": "6b594b", "wing": "473e40", "bone": "705f5d", "ear": "332d2f", "ring": "d0bd9a", "legs": "", "scale": 0.96},
 ]
-const ABOUT := {"size": 0.38, "speed": 1.9, "gait": "skip", "stride": 0.12, "hidden": ["fruit"], "reach": 0.6, "perch": true, "hangs": true}
+const ABOUT := {"size": 0.38, "coat": "fur", "speed": 1.9, "gait": "skip", "stride": 0.12, "hidden": ["fruit"], "reach": 0.6, "perch": true, "hangs": true}
 
 const BIG := 1.10
 const SPAN := 0.455  ## From the shoulder to the end of a wing.
@@ -44,12 +44,12 @@ static func build(a: Animal, kind: int) -> void:
 			m.tube([Vector3(0.026 * s, -0.013, 0.0), Vector3(x, 0.0015, 0.0100), Vector3(x, 0.0055, -0.0050)], [0.0050, 0.0042, 0.0020], bone, 3, 2)
 	# What it is eating, held in the foot that isn't holding on. Only there while it eats.
 	a.joint("fruit", Vector3(0.026, 0.018, 0.0), "leg_r")
-	m.ball(Vector3(0.026, 0.018, 0.0), Vector3(0.0165, 0.0190, 0.0165), Color("a9573a"), 7, 5)
+	m.ball(Vector3(0.026, 0.018, 0.0), Vector3(0.0165, 0.0190, 0.0165), Color("8a5548"), 7, 5)
 	a.on("body")
 	# The bit of skin between the legs, tucked up behind.
 	a.sheet(4, 2, func(u: float, v: float) -> Vector3:
 		var x := u * 2.0 - 1.0
-		return Vector3(x * lerpf(0.022, 0.032, v), lerpf(-0.085, -0.030 - 0.022 * (1.0 - x * x), v), -0.012 + 0.008 * v - 0.006 * (1.0 - x * x)), skin)
+		return Vector3(x * lerpf(0.016, 0.022, v), lerpf(-0.085, -0.058 - 0.010 * (1.0 - x * x), v), -0.012 + 0.008 * v - 0.006 * (1.0 - x * x)), skin)
 	_head(a, k, head, collar, skin)
 	for s: float in [-1.0, 1.0]:
 		_wings(a, s, skin, bone, back)
@@ -113,7 +113,7 @@ static func _wings(a: Animal, s: float, skin: Color, bone: Color, back: Color) -
 		r *= 1.0 + 0.075 * absf(cos(u * PI * 3.0)) * sin(v * PI) - 0.16 * smoothstep(0.7, 1.0, u)
 		return Vector3(sin(turn) * r * 1.06 * s, y - 0.010 * smoothstep(0.35, 0.0, u) * (1.0 - v), cos(turn) * r)
 	a.sheet(12, 6, cloak, func(u: float, v: float, _p: Vector3) -> Color:
-		return skin.lerp(bone, 0.65 * smoothstep(0.60, 0.98, absf(cos(u * PI * 3.0)))).lerp(back, 0.45 * smoothstep(0.75, 1.0, u)).darkened(0.12 * v))
+		return skin.lerp(bone, 0.85 * smoothstep(0.60, 0.98, absf(cos(u * PI * 3.0)))).lerp(back, 0.45 * smoothstep(0.75, 1.0, u)).darkened(0.12 * v))
 	# The arm along the front edge, with the thumb and its claw at the bottom.
 	var edge := [cloak.call(0.06, 0.02), cloak.call(0.0, 0.33), cloak.call(0.0, 0.68), cloak.call(0.02, 0.98)]
 	m.tube(edge, [0.0090, 0.0072, 0.0052, 0.0030], bone, 4, 5)
@@ -130,7 +130,7 @@ static func _wings(a: Animal, s: float, skin: Color, bone: Color, back: Color) -
 		var lead := lerpf(-0.232, -0.276, sin(clampf(x / bend, 0.0, 1.0) * PI * 0.5)) if x < bend else lerpf(-0.276, -0.165, pow((x - bend) / (SPAN - bend), 1.9))
 		var scallop := sin(fposmod(u * 4.0, 1.0) * PI) * 0.024
 		var trail := lerpf(-0.070, -0.048, smoothstep(0.0, 0.25, u)) - 0.115 * pow(maxf(u - 0.25, 0.0) / 0.75, 2.0) - scallop
-		return Vector3((x + 0.045 * (1.0 - u)) * s, lerpf(lead, maxf(trail, lead + 0.003), v), -0.006 + 0.028 * v * v * sin(u * PI) - 0.012 * sin(u * PI))
+		return Vector3((x + 0.030 + 0.015 * (1.0 - v) * (1.0 - u) - 0.030 * u) * s, lerpf(lead, maxf(trail, lead + 0.003), v), -0.006 + 0.028 * v * v * sin(u * PI) - 0.012 * sin(u * PI))
 	a.sheet(16, 4, place, func(u: float, v: float, _p: Vector3) -> Color:
 		return skin.lerp(back, 0.6 * smoothstep(0.16, 0.0, u)).lerp(bone, 0.22 * v))
 	m.tube([shoulder, Vector3(0.115 * s, -0.246, -0.014), wrist], [0.0145, 0.0095, 0.0072], bone, 5, 3)

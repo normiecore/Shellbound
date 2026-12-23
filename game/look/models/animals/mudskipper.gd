@@ -5,13 +5,13 @@ extends RefCounted
 
 const KINDS := [
 	{"id": "blue", "name": "Blue-spotted", "main": "6f7258", "back": "565a48", "belly": "c4bfa2", "spot": "78bcd2", "fin": "56665a", "edge": "9ed0da", "arm": "7f7f62", "iris": "a59468", "high": 0.056, "wide": 0.94, "tip": 0.022},
-	{"id": "barred", "name": "Barred", "main": "9a8872", "back": "655443", "belly": "e2dccd", "spot": "dfe2dc", "fin": "b05c48", "edge": "efe4d2", "arm": "a08c74", "iris": "b98a5c", "high": 0.046, "wide": 0.95, "tip": 0.0},
-	{"id": "golden", "name": "Golden-spotted", "main": "c2a06a", "back": "96794e", "belly": "ecdfc2", "spot": "e39a35", "fin": "c4693e", "edge": "f0e2c4", "arm": "c69e62", "iris": "c89a4c", "high": 0.040, "wide": 0.95, "tip": 0.026},
-	{"id": "giant", "name": "Giant", "main": "93908a", "back": "77736d", "belly": "ebe6db", "spot": "eeebe2", "fin": "6c6a70", "edge": "f0ece2", "arm": "96928c", "iris": "9c7f62", "high": 0.030, "wide": 1.16, "tip": 0.0},
+	{"id": "barred", "name": "Barred", "main": "9a8872", "back": "655443", "belly": "e2dccd", "spot": "dfe2dc", "fin": "a06a5a", "edge": "efe4d2", "arm": "a08c74", "iris": "b59a78", "high": 0.046, "wide": 0.95, "tip": 0.0},
+	{"id": "golden", "name": "Golden-spotted", "main": "b89f74", "back": "8d7756", "belly": "ecdfc2", "spot": "e39a35", "fin": "b8785a", "edge": "f0e2c4", "arm": "b89c70", "iris": "c0a26c", "high": 0.040, "wide": 0.95, "tip": 0.026},
+	{"id": "giant", "name": "Giant", "main": "a0968a", "back": "83786c", "belly": "ebe6db", "spot": "eeebe2", "fin": "6c6a70", "edge": "f0ece2", "arm": "9f958a", "iris": "9c7f62", "high": 0.030, "wide": 1.16, "tip": 0.0},
 ]
 const HULL := [[-0.078, 0.0225, 0.0050, 0.0035], [-0.060, 0.0255, 0.0035, 0.0065], [-0.030, 0.0335, 0.0030, 0.0110], [0.000, 0.0410, 0.0035, 0.0150], [0.030, 0.0490, 0.0070, 0.0180], [0.055, 0.0560, 0.0120, 0.0205], [0.076, 0.0570, 0.0160, 0.0215], [0.092, 0.0500, 0.0190, 0.0190], [0.102, 0.0400, 0.0220, 0.0130]]
 const ROWS := [-0.077, -0.066, -0.054, -0.042, -0.030, -0.018, -0.006, 0.006, 0.018, 0.030, 0.042, 0.054, 0.066, 0.076, 0.086, 0.094, 0.099, 0.1015]
-const ABOUT := {"size": 0.22, "speed": 0.15, "stride": 0.085, "gait": "crawl", "reach": 0.5}
+const ABOUT := {"size": 0.22, "coat": "wet_skin", "speed": 0.15, "stride": 0.085, "gait": "crawl", "reach": 0.5}
 
 
 # --- The shape of a body ------------------------------------------------------------------------------------------
@@ -179,8 +179,6 @@ static func build(a: Animal, kind: int) -> void:
 				c = c.lerp(back, 0.30 * smoothstep(0.2, 0.8, sin(z * 150.0)) * smoothstep(0.0, 0.5, up))
 			"blue":
 				c = c.lerp(back.darkened(0.15), 0.6 * smoothstep(0.2, 0.9, sin(z * 135.0 + 1.0)) * smoothstep(-0.1, 0.4, up))
-			"giant":  # One dark stripe, from the eye to the tail.
-				c = c.lerp(Color("453a34"), 0.92 * smoothstep(0.24, 0.10, absf(up - 0.44)) * smoothstep(0.082, 0.070, z))
 		return c)
 	# Spots on the sides and cheeks.
 	match k.id:
@@ -195,7 +193,8 @@ static func build(a: Animal, kind: int) -> void:
 			for i in 12:
 				var z := -0.050 + i * 0.0092
 				_mark(m, hull, 1, 3, func(u: float, v: float) -> Vector2: return Vector2(z + (u - 0.5) * 0.0022 * (1.0 - 0.6 * v) + 0.002 * v, lerpf(-0.75, 0.02, v)), spot, 0.0006)
-		"giant":
+		"giant":  # One dark stripe from the eye to the tail, and white spots below it.
+			_mark(m, hull, 1, 14, func(u: float, v: float) -> Vector2: return Vector2(lerpf(-0.068, 0.076, v), 0.44 + (u - 0.5) * (0.30 - 0.06 * sin(v * 26.0)) * sqrt(sin(PI * clampf(v, 0.03, 0.94)))), Color("5a4a40"), 0.0005)
 			for q: Vector2 in [Vector2(0.087, -0.10), Vector2(0.079, 0.06), Vector2(0.078, -0.28), Vector2(0.070, -0.10), Vector2(0.063, -0.34), Vector2(0.060, 0.08), Vector2(0.052, -0.14), Vector2(0.036, 0.00), Vector2(0.022, -0.16), Vector2(0.006, 0.02), Vector2(-0.012, -0.14), Vector2(-0.030, 0.02)]:
 				_dot(m, hull, q.x, q.y, 0.0017, 0.065, spot, 5)
 	# The low second fin, and one to match beneath.
@@ -251,16 +250,16 @@ static func build(a: Animal, kind: int) -> void:
 		m.tube([Vector3(s * 0.0065, 0.0405, 0.1000), Vector3(s * 0.0075, 0.0345, 0.1040)], [0.0017, 0.0010], back, 5, 1)
 	# The eyes, side by side on top like two beads. Each can be drawn down into its socket.
 	for s: float in [-1.0, 1.0]:
-		m.ball(Vector3(s * 0.0098, 0.0550, 0.0755), Vector3(0.0098, 0.0072, 0.0105), main.lerp(back, 0.75), 10, 5)
+		m.ball(Vector3(s * 0.0096, 0.0545, 0.0750), Vector3(0.0104, 0.0086, 0.0110), main.lerp(back, 0.75), 10, 5)
 	a.joint("eyes", _v(0.0545, 0.0755), "head")
 	for s: float in [-1.0, 1.0]:
-		var p := Vector3(s * 0.0102, 0.0630, 0.0760)
+		var p := Vector3(s * 0.0100, 0.0606, 0.0760)
 		a.joint("eye_l" if s < 0.0 else "eye_r", p - _v(0.0085, 0), "eyes")
 		m.xf = Transform3D(Basis.looking_at(-Vector3(0.80 * s, 0.16, 0.58).normalized()), p)
 		var size := 0.0088
-		m.ball(Vector3.ZERO, size, Color(k.iris), 11, 7)
-		m.ball(Vector3(0, 0, size * 0.52), Vector3(0.68, 0.56, 0.56) * size, Figure.DARK, 9, 5)
-		m.ball(Vector3(-0.18 * s, 0.30, 0.98) * size, size * 0.17, Figure.GLINT, 5, 3)
+		m.ball(Vector3.ZERO, size, Color(k.iris), 14, 8)
+		m.ball(Vector3(0, 0, size * 0.60), Vector3(0.66, 0.56, 0.52) * size, Figure.DARK, 12, 6)
+		m.ball(Vector3(-0.18 * s, 0.30, 1.02) * size, size * 0.17, Figure.GLINT, 5, 3)
 		m.xf = Transform3D.IDENTITY
 	m.glow = 0.0
 

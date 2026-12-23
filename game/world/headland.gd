@@ -467,16 +467,14 @@ static func life(s: Shore, sim: Sim) -> void:
 				s._blocked[s.spot("bench")] = true
 			_shell(s, how)
 			_spread(s)
-			s._add_animal("honeyeater", BirdModels.honeyeaters(s._look))
+			s._add_animal("honeyeater", Regulars.pair(s._look))
 			# On the banksia by the way up. More of them come once the garden is left to itself.
 			s.animals.honeyeater.position = s.at(Vector2i(4, 4)) + Vector3(0.55, 2.02, 0.12)
 			s.animals.honeyeater.rotation.y = PI
-			s.animals.honeyeater.scale = Vector3.ONE * 1.5
 			if how == "wild":
 				for i in 2:
-					var more := BirdModels.honeyeaters(s._look)
+					var more := Regulars.pair(s._look)
 					s.animals.honeyeater.add_child(more)
-					more.scale = Vector3.ONE / 1.0
 					more.name = "more_%d" % i
 			if s.extras.has("gap"):
 				s.extras.gap.queue_free()
@@ -496,9 +494,8 @@ static func life(s: Shore, sim: Sim) -> void:
 			if not s.extras.has("lantern"):
 				s.extras.lantern = s._look.put_mesh(ObjectModels.get_mesh("lantern"), s, Vector3(3.85, 0.6, 1.75))
 				s.extras.lantern.scale = Vector3.ONE * 0.6
-			s._add_animal("penguin", BirdModels.penguin(s._look))
+			s._add_animal("penguin", Regulars.make(s._look, "little_penguin"))
 			s.animals.penguin.rotation.y = 0.9
-			s.animals.penguin.scale = Vector3.ONE * 1.35
 
 
 ## `seaward` is how far the camera is to the sea side of the player, in metres.
@@ -513,25 +510,13 @@ static func hold_roof(s: Shore, eye: Vector3, person: Vector3, dt: float) -> voi
 		s.extras.worms.visible = s.extras.stay > 0.9
 
 
-static func animate(s: Shore, time: float, _dt: float, watcher: Vector3) -> void:
+static func animate(s: Shore, time: float, dt: float, watcher: Vector3) -> void:
 	if s.animals.has("honeyeater"):
 		var day: bool = s._look.night < 0.5
-		var i := 0
-		for bird: Node3D in s.animals.honeyeater.find_children("bird_*", "Node3D", true, false):
-			var call := maxf(0.0, sin(time * 0.8 + float(i / 2))) * maxf(0.0, sin(time * 9.0 + i * PI)) if day else 0.0
-			BirdModels.idle(bird, time * 1.7 + i * 2.1, day, 0.185)
-			bird.get_node("head").rotation.x = -0.5 * call if day else 0.6
-			bird.get_node("wing_l").rotation.z = -0.5 * call
-			bird.get_node("wing_r").rotation.z = 0.5 * call
-			bird.position.y = 0.05 * call
-			i += 1
+		for bird: Animal in s.animals.honeyeater.find_children("*", "Animal", true, false):
+			Regulars.live(bird, dt, bird.get_parent().global_transform.affine_inverse() * s.to_global(watcher), day)
 	if s.place == "sounding_caves" and s.animals.has("penguin"):
-		var bird: Node3D = s.animals.penguin
-		var up: bool = s._look.night > 0.3
-		BirdModels.idle(bird, time, up)
-		BirdModels.complain(bird, time, smoothstep(0.86, 1.0, sin(time * 0.55)) if up else 0.0)
-		if not up:
-			bird.get_node("head").rotation.x = 0.55
+		Regulars.live(s.animals.penguin, dt, watcher, s._look.night > 0.3)
 	if s.place == "sounding_caves" and s.people.has("ines"):
 		var ines: PersonModel = s.people.ines
 		var way := watcher - ines.position
