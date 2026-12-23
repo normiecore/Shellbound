@@ -146,7 +146,7 @@ void fragment() {
 	// White slip. Crests come in groups with calm water between them, and swell and fade as they go.
 	float need = 1.0 - 0.70 * smoothstep(0.46, 0.86, calm) * (1.0 + 0.22 * (g_wind - 1.0)) + 0.45 * smoothstep(0.25, 0.8, px);  // Too thin to draw far off, where they would break into dots.
 	float soft = 0.05 + px * 0.5;
-	float slip = max(smoothstep(need, need + soft, a.b - 0.30 * smoothstep(70.0, 20.0, away)), smoothstep(need + 0.20, need + 0.20 + soft, b.b) * smoothstep(75.0, 45.0, away)) * smoothstep(1.5, 4.0, edge);
+	float slip = max(smoothstep(need, need + soft, a.b - 0.30 * smoothstep(70.0, 20.0, away)), smoothstep(need + 0.20, need + 0.20 + soft, b.b) * smoothstep(75.0, 45.0, away)) * smoothstep(4.0, 6.5, edge);
 
 	// The edge of the land: a scalloped line that breathes, and a thinner, broken one coming in behind it.
 	if (edge < 4.5) {
