@@ -158,7 +158,7 @@ func _burn(dt: float) -> void:
 
 
 func _crackle(loud: float) -> void:
-	if game.sound._files.has("fire"):
+	if game.sound.has("fire"):
 		sound("fire", loud, randf_range(0.9, 1.15))
 	else:
 		game.sound.effect("tap", randf_range(1.9, 3.0), loud)

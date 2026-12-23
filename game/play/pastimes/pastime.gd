@@ -98,7 +98,7 @@ func say(text: String, seconds := 0.0, who := "") -> void:
 
 ## A short sound, if there is such a recording yet.
 func sound(what: String, loud := 0.6, pitch := 1.0) -> void:
-	if game.sound._files.has(what):
+	if game.sound.has(what):
 		game.sound.effect(what, pitch, loud)
 
 

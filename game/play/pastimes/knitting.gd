@@ -430,7 +430,7 @@ func _stitch() -> void:
 	var mine := kept()
 	var done := _stitches() + 1
 	var tone: float = 1.0 + 0.05 * (done % 2) + randf_range(-0.02, 0.02)
-	if game.sound._files.has("needles"):
+	if game.sound.has("needles"):
 		sound("needles", 0.35, tone)
 	else:
 		sound("tap", 0.10, tone * 1.7)

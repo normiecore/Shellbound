@@ -726,7 +726,7 @@ func _touch(stone: Dictionary, at: Vector3, i: int) -> void:
 	if stone.what == "beyond" and i > 9:
 		soft *= 0.5
 	var pitch := pow(2.0, (12.0 + NOTES[mini(i, NOTES.size() - 1)]) / 12.0)
-	if game.sound._files.has("skip"):
+	if game.sound.has("skip"):
 		sound("skip", 0.65 * soft, 0.95 + 0.05 * i)
 	else:
 		sound("water", 0.42 * soft, 1.9 + 0.10 * i)
@@ -746,7 +746,7 @@ func _plop(stone: Dictionary, at: Vector3, size: float) -> void:
 		_later.append([0.12, func() -> void:
 			for i in 3:
 				_add_drop(at, Vector3(0, (4.3 - i * 0.7) * size * sqrt(big), 0), (0.075 + 0.028 * i) * size * big)])
-	if game.sound._files.has("plop"):
+	if game.sound.has("plop"):
 		sound("plop", 0.85 * size, 1.15 - 0.2 * size)
 	else:
 		sound("water", 0.75 * size, 0.62)

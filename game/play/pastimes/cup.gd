@@ -233,7 +233,7 @@ func stir(at: Vector3) -> void:
 
 
 func wet(loud: float, pitch := 1.0) -> void:
-	if game.sound._files.has("plop"):
+	if game.sound.has("plop"):
 		sound("plop", loud, pitch)
 	else:
 		game.sound.effect("water", pitch * 1.15, loud * 0.7)

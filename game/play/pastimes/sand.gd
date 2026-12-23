@@ -20,6 +20,7 @@ const PLACES := {
 	"washing_cove": {"corner": Vector2(1.15, 2.92), "seat": Vector2i(9, 9), "sits": Vector2(0.50, -1.30), "keep_off": [[9, 11], [10, 11], [9, 12], [10, 12]],
 		"slope": [[-0.6, 0.33], [1.09, 0.262], [2.12, 0.112], [2.8, 0.045], [3.0, 0.014], [3.5, 0.010], [3.62, -0.08]]},
 }
+const SAND := {"long_sand": Color("f8d29a"), "river_mouth": Color("d9be8c"), "washing_cove": Color("f6e2c6")}  ## The colour of the sand around it, from tools/make_ground.py.
 const FROM := Vector2(-0.66, -0.60)  ## How far the sheet of sand goes past the drawing.
 const TO := Vector2(2.86, 3.64)
 const EDGE := 9.0  ## A line stays this far inside the picture.
@@ -85,7 +86,7 @@ func build() -> void:
 			continue
 		var paint := SandModels.paint(game.look)
 		var tile := Shore.tile_under(PLACES[place].corner.x + 1.0, PLACES[place].corner.y + 1.0)
-		var color := MeshKit.new().vary((Shore.GROUND[place][0] as Color).lerp(Color("cdb287"), 0.20 if tile.y < 12 else 0.30), 0.0)
+		var color := MeshKit.new().vary((SAND[place] as Color).lerp(Color("cdb287"), 0.20 if tile.y < 12 else 0.30), 0.0)
 		var sheet: MeshInstance3D = game.look.put_mesh(SandModels.sheet(_high.bind(place), color, FROM, TO), shore, Vector3(PLACES[place].corner.x, 0, PLACES[place].corner.y), false)
 		sheet.name = "wet_sand"
 		sheet.material_override = paint
@@ -498,7 +499,7 @@ func _draw_on(dt: float) -> void:
 	_rub -= dt
 	if speed > 25.0 and _rub <= 0.0:
 		_rub = randf_range(0.10, 0.15)
-		sound("sand" if game.sound._files.has("sand") else "scoop", clampf(speed / 1500.0, 0.04, 0.22), randf_range(1.25, 1.45) + clampf(speed / 2500.0, 0.0, 0.3))
+		sound("sand" if game.sound.has("sand") else "scoop", clampf(speed / 1500.0, 0.04, 0.22), randf_range(1.25, 1.45) + clampf(speed / 2500.0, 0.0, 0.3))
 	if _ending and _pen.distance_to(to) < 1.0:
 		_finish_line()
 

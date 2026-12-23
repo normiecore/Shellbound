@@ -511,7 +511,7 @@ func _clink(i: int) -> void:
 	_at[i] = _goal[i]
 	_pieces[i].position = _at[i]
 	_shade(i)
-	if game.sound._files.has("clink"):
+	if game.sound.has("clink"):
 		sound("clink", 0.55, randf_range(0.96, 1.05))
 	else:
 		sound("tap", 0.55, 1.75)
@@ -609,7 +609,7 @@ func _into_rack(last: int) -> void:
 	_going = null
 	_rack[last % 4] = _stood_up(last)
 	_plate.visible = false
-	sound("clink" if game.sound._files.has("clink") else "tap", 0.35, 0.9)
+	sound("clink" if game.sound.has("clink") else "tap", 0.35, 0.9)
 	now = Now.COMING
 	_t = 0.0
 
