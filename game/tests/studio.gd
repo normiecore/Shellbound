@@ -136,9 +136,35 @@ func _act(p: PersonModel, what: String) -> void:
 		p.step(dt, what == "walk")
 
 
-## nipper
+## nipper, nipper:walk, nipper:turn, nipper:hop, nipper:sleep ..., or one of his poses or moods.
 func nipper() -> void:
-	stand.add_child(CreatureModels.nipper(look))
+	var n := CreatureModels.nipper(look)
+	stand.add_child(n)
+	print("%d triangles" % (n.rig.mesh.surface_get_array_index_len(0) / 3))
+	var what := word(1)
+	n.pose = what
+	n.mood = what
+	n.asleep = what == "sleep"
+	tick = func(time: float, dt: float) -> void:
+		match what:
+			"walk":
+				n.position.x = time * 2.4 if fmod(time, 1.0) < 0.7 else n.position.x
+				middle.x = n.position.x
+			"turn": n.rotation.y = 2.0 * smoothstep(0.0, 1.2, time)
+			"hop": n.hop()
+			"wave": n.wave()
+			"talk": n.talking = 1.0
+			"point": n.point_at(n.global_transform * Vector3(1.0, 0.3, 1.2))
+			"look": n.look_at_point(n.global_transform * Vector3(-1.5, 2.0, 1.5))
+			"hello":
+				if fmod(time, 2.0) < dt:
+					n.tap_hat()
+			"startle":
+				if fmod(time, 3.0) < dt:
+					n.startle()
+			"stroke": n.stroke(dt * 2.0)
+			"tickle": n.tickle()
+		n.step(dt)
 	middle = Vector3(0, 0.38, 0)
 	wide = 1.35
 
