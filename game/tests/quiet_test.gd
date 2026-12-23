@@ -10,7 +10,7 @@ func play() -> void:
 	main.nipper.say("Something not at all urgent.")
 	check(main.hud.toast_text() == "", "nobody is spoken to while resting")
 	await wait(4.0)
-	check(main.hud.satchel.self_modulate.a < 0.05 and main.hud.dial.self_modulate.a < 0.05 and main.hud._goal.self_modulate.a < 0.05, "words and buttons are gone")
+	check(main.hud.satchel.self_modulate.a < 0.05 and main.hud.dial.self_modulate.a < 0.05 and main.hud._goal.self_modulate.a < 0.05 and not main.hud.note.visible, "words and buttons are gone")
 	check(main.view.turn != from, "the view drifts")
 	var seen := {}
 	for i in 200:  # Four minutes. The person stays put and the view goes elsewhere now and then.
@@ -43,7 +43,7 @@ func play() -> void:
 	check(main.hud.toast_text() == news, "what was said meanwhile is said now (\"%s\")" % main.hud.toast_text())
 	await wait(2.0)
 	check(main.walker.tile == tile and not main.hud.is_open(), "and does nothing else")
-	check(main.hud.satchel.self_modulate.a > 0.95 and main.view.shot == "home", "everything is back")
+	check(main.hud.satchel.self_modulate.a > 0.95 and main.hud.note.there > 0.95 and main.view.shot == "home", "everything is back")
 
 	# Soon after settling a touch does what it always does.
 	await settle("bench")

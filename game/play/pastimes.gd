@@ -85,6 +85,7 @@ func start(which: Pastime) -> void:
 		leave()
 	game.quiet.wake(false)
 	game.hud.close()
+	game.hud.note.open = false
 	game.hud.hush()
 	_before = {"turn": game.view.turn, "tilt": game.view.tilt, "zoom": game.view.zoom, "shot": game.view.shot}
 	now = which

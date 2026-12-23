@@ -201,6 +201,10 @@ func step(dt: float) -> void:
 		_calm = 0.0
 		_still = 0.0
 		return
+	if game.quiet.hushes():  # Someone is sitting quietly, or busy with something small. He keeps them company.
+		_calm = 0.0
+		_still = 0.0
+		return
 	_think -= dt
 	if _think <= 0.0:
 		_think = 0.4
