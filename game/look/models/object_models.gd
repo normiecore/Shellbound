@@ -53,6 +53,7 @@ static func seats(id: String) -> Array:
 static func drawing(id: String) -> Callable:
 	if FurnitureModels.script_for(id) != null:
 		return Callable(FurnitureModels.script_for(id), "_" + id)
+	if id == "knitting_basket": return KnittingModels._knitting_basket
 	return Callable(BuildModels if BuildModels.has(id) else (SharedModels if SharedModels.has(id.trim_suffix("_off")) else ObjectModels), "_" + id)
 
 
