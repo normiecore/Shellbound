@@ -78,7 +78,7 @@ func _initialize() -> void:
 		for i in 40:
 			main.view.pace = 30.0
 			await process_frame
-		var c: Vector3 = root.get_camera_3d().global_position
+		var c: Vector3 = main.view.global_position
 		var near := INF
 		for part: MeshInstance3D in main.crab.limbs():
 			var q: Vector3 = part.global_transform.affine_inverse() * c
