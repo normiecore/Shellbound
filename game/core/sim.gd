@@ -157,6 +157,7 @@ func _shift_pending(by: float) -> void:
 	for key: String in ["arrived_utc", "leaves_utc", "rest_until_utc", "asked_to_stay_until_utc", "walk_started_utc"]:
 		if state.crab.get(key) != null:
 			state.crab[key] += by
+	state.visit.started_utc += by
 	for place: Dictionary in state.places.values():
 		place.refills_utc += by
 	for creature: Dictionary in state.creatures.values():
