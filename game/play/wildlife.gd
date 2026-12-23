@@ -296,7 +296,7 @@ func tap_ashore(at: Vector2, most := INF) -> bool:
 		if one:
 			_touch(one, where)
 			return true
-	return most == INF and passers.tap(at)
+	return most > game.REACH * 1.1 and passers.tap(at)
 
 
 ## `most` is how near the touch must be: nearer to the animal than to whatever stands beside it.

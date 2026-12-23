@@ -626,6 +626,8 @@ func can_touch_ground(who: String, tile: Vector2i) -> bool:
 		return false
 	var p := ground(who, tile)
 	var group: SmallCrabs = away(who).pals if away(who).on() else main.crabs.at_home
+	if not away(who).on() and is_instance_valid(main.wildlife.at_home) and main.wildlife.at_home.nearest(main.screen_gap.bind(p), 40.0):
+		return false
 	return Rect2(20, 120, 350, 590).has_point(p) and company(who).at(p) == "" and main.hands.thing_at(p).is_empty() and not main.hud.satchel_has(p) \
 			and not main.together.button_has(p) and not group.pals.any(func(c: SmallCrabs.Pal) -> bool: return main.screen_gap(c.middle(), p) < 40.0)
 
