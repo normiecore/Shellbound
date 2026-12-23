@@ -15,7 +15,10 @@ func now() -> float:
 
 ## The real time. In tests it starts when they say and goes on with the frames, so that they always go the same way.
 static func time() -> float:
-	return Time.get_unix_time_from_system() if _test_start == 0.0 else _test_start + Engine.get_process_frames() / TEST_RATE
+	var seconds := Time.get_unix_time_from_system()  # In steps on purpose: see works() in friends/apple.gd.
+	if _test_start != 0.0:
+		seconds = _test_start + Engine.get_process_frames() / TEST_RATE
+	return seconds
 
 
 func local_hour() -> float:
