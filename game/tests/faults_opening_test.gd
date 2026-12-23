@@ -138,3 +138,14 @@ func case_nipper_waits_to_be_met() -> void:
 	await until(func() -> bool: return on_panel().contains("I'm Nipper"), "he comes once it is closed")
 	await end_talk("what he says")
 	await until(func() -> bool: return main.hud.goal_text() != "", "and there is something to do")
+
+
+## "Take your old things out of the satchel" opened it at whatever was first in there, such as spare fence made last week,
+## and went on asking after that had been taken out.
+func case_only_old_things_are_old() -> void:
+	var state := Homes.early()
+	state.steps_seen.append_array(["nipper", "packed", "sky"])
+	state.bag.stored_items = [{"id": "fence", "from_place": "long_sand", "skin": null}]
+	await open_home(state)
+	var asked := Guide.ideas(sim, main.clock.now()).filter(func(i: Dictionary) -> bool: return i.id == "unpack")
+	check(asked.size() == 1 and asked[0].show == "sewing_basket", "the old basket is shown, not the spare fence: %s" % [asked])

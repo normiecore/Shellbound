@@ -124,8 +124,9 @@ static func _first_things(sim: Sim, now: float, out: Array) -> void:
 			if not hung.is_empty():
 				_add(out, "wear", "thing", {"thing": Wardrobe.about(hung.values()[0].id).name.to_lower()}, {"uid": int(item.uid)})
 				break
-	if not sim.seen("unpacked") and sim.seen("packed") and not sim.state.bag.stored_items.is_empty():
-		_add(out, "unpack", "satchel", {}, {"show": sim.state.bag.stored_items[0].id})
+	var old: Array = sim.state.bag.stored_items.filter(func(i: Dictionary) -> bool: return i.get("memory") == "here_before")
+	if not sim.seen("unpacked") and sim.seen("packed") and not old.is_empty():
+		_add(out, "unpack", "satchel", {}, {"show": old[0].id})
 	if not sim.seen("shore") and not walking:
 		_add(out, "ashore", "beach")
 	if not sim.seen("made"):
