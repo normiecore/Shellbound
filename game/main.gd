@@ -1015,6 +1015,8 @@ func _first_water(plant: Dictionary) -> void:
 	crab.peek = 1.0
 	set_mode(Mode.NAMING)
 	await get_tree().create_timer(2.6).timeout
+	while mode == Mode.NAMING and travel.untouched < 0.7:  # Or somebody still tapping would choose a name they never saw.
+		await get_tree().process_frame
 	if mode != Mode.NAMING:
 		return
 	ask_name(func() -> void:

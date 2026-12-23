@@ -161,3 +161,16 @@ func case_any_touch_wakes() -> void:
 	await open_home()
 	await drag(Vector2(200, 250), Vector2(260, 250))
 	await until(func() -> bool: return main._woken, "so does one that slides", 2.0)
+
+
+## Whoever went on tapping while the crab stood up tapped straight onto one of the names as they came up, and had named it
+## before seeing any.
+func case_tapping_on_does_not_choose_a_name() -> void:
+	await open_home()
+	await water()
+	for i in 40:
+		await tap_at(Vector2(150, 700))
+		await wait(0.3)
+	check(sim.state.crab.name == "", "nobody has named the crab yet, but it is called \"%s\"" % sim.state.crab.name)
+	await until(func() -> bool: return button("You choose") != null, "the crab asks for a name once they pause")
+	await press("You choose")
