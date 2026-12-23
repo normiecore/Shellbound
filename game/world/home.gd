@@ -252,9 +252,19 @@ func refresh() -> void:
 			_shown.erase(uid)
 
 
+## Joins everything that stands still at once, for a home that is about to be shown whole.
+func join_now() -> void:
+	for i in 4000:
+		if not _batch.step(Batch.CALM + 0.1, things):
+			return
+		OS.delay_usec(200)  # The joining is done beside the game.
+
+
 ## Whether it is lit, what it holds and what hangs from it, as text that changes when any of them does.
 func _what_is_on(item: Dictionary) -> String:
 	var out := str(sim.is_on(item)) + str(item.get("holds", "")) + str(item.get("shows", "")) + str(item.get("sewn", "")) + str(item.get("skin")) + str(item.get("look", "")) + FurnitureModels.state(item, sim)
+	if item.id == Cups.DRESSER:
+		out += str(Cups.on_shelf(sim))
 	if item.id == "washing_line":
 		var hung := Wardrobe.on_line(sim, int(item.uid))
 		for peg: int in hung:
@@ -302,6 +312,11 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 			for peg: int in hung:
 				var worn := Wardrobe.look_of(hung[peg])
 				_look.put_mesh(ClothesModels.hung(worn.id, worn.dye), node, ObjectModels.peg(peg))
+		if Sites.is_site(thing.id):
+			for piece: Dictionary in SiteModels.up(sim.content, thing):
+				_look.put_mesh(piece.mesh, node)
+		if thing.id == Cups.DRESSER and not Cups.on_shelf(sim).is_empty():
+			_look.put_mesh(CupModels.shelf_cups(Cups.on_shelf(sim)), node)
 		for i in Shelf.shows(thing).size():
 			_look.put_mesh(FoodModels.keepsake(thing.shows[i]), node, BuildModels.SHELF[i]).scale = Vector3.ONE * 0.85
 		if thing.get("holds") != null:
