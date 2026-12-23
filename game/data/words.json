@@ -194,15 +194,11 @@
   "honeyeater": {"passing": "Two honeyeaters are going through your flowers, loudly.", "visiting": "The honeyeaters are back, in the middle of the same argument.", "settled": "The honeyeaters have moved in. If you hang a shell chime, they'll learn it."},
   "penguin": {"passing": "There are small damp footprints around the burrow box.", "visiting": "A penguin has come up to look at the burrow box. It has notes.", "settled": "The penguin has moved in. It goes to work at dawn and complains about it at dusk."},
   "water_dragon": {"passing": "A water dragon is trying out your flat stone.", "visiting": "The water dragon is back on its stone. It did one push-up, slowly, at you.", "settled": "The water dragon lives here now. It still pretends you can't see it."},
-  "flying_fox": {"passing": "There is something on the washing line that you didn't hang there.", "visiting": "The flying fox is back on the line. It smells of bananas.", "settled": "The flying fox has moved in. Count the washing twice."},
+  "flying_fox": {"passing": "There's something hanging on the washing line by its feet. It opens one eye. A flying fox, trying it out.", "visiting": "The flying fox is back on the line. It smells of bananas.", "settled": "The flying fox has moved in. Count the washing twice."},
   "crablets": {"passing": "A ghost crablet has climbed all the way up to look at the pigface.", "visiting": "The crablets are back, and there are more of them.", "settled": "The crablets have moved in. They are practising being a crab."},
   "tree_frog": {"passing": "Small wet footprints lead to the water bowl. A frog is at the end of them.", "visiting": "The frog is back in the bowl.", "settled": "The frog lives in the water bowl now. There is no discussing it."},
   "hawk_moths": {"passing": "A hawk moth is looking over your lantern.", "visiting": "Two hawk moths tonight.", "settled": "The hawk moths have settled in. By day they pretend to be bark."}
  },
- "bartle": [["Oh, good. Are you waiting for the ferry too?", "I have packed for all weathers. It seemed safest."], ["That lamp used to be lit, I think. The ferry can't be expected to find me in the dark.", "Then again, the river does something rather lovely when there is no light on it."], ["No ferry today. I expect it's the tide.", "I brought two hats, in case the first one got tired."], ["You came on that? Goodness. Does it take luggage?"], ["Somebody told me the last ferry was full. I found that encouraging."], ["I made a sandwich for the journey. Then I made another for the wait."]],
- "bartle_lit": ["Lovely and bright. It can't miss me now.", "I have started waving at stars. It's good practice."],
- "bartle_dark": ["You can see the water think, on a night like this.", "I might come and sit up on your crab sometimes. Only until the ferry."],
- "bartle_home": ["I'm not moving in. I'm waiting somewhere else for a change.", "You feel every step, don't you? It's like living in somebody's pocket."],
  "teapot": ["Under the sand is a chipped teapot. Somebody has scratched a small crab inside the lid.", "There is a home on its back."],
  "tales": {
   "marks": ["One small crab for every landing. The last one has two.", "The newest scratches are still pale."],
@@ -244,9 +240,13 @@
   "c_garden": {"ask": "The old garden has gone wild. Clear a path through it, or let it carry on?", "options": ["Clear a path", "Leave it wild"], "results": ["A path, some steps, and a bench that was there all along. You can see the whole island.", "You leave it be. By the time you look back it is already fuller, and the flowers are starting down the hill."]},
   "c_stone": {"ask": "Your crab could push the big stone out of the cave mouth. Shall it?", "options": ["Push it aside", "Leave it where it is"], "results": ["Daylight goes all the way to the back wall. The caves think about it, then hum lower than before.", "The stone stays, and so does the dark. Look up. The glow worms are pleased."]}
  },
- "people": {
-  "nell": {"first": ["Oh, you've come on a good day. The village is packed.", "Everybody's just popped out, but it's packed."], "asks": ["There's a penguin in my boat. It's my only boat.", "I don't like to disturb it. What would you do?"], "any": [["You've just missed the baker. And the choir.", "They'll be sorry."], ["These socks? They're everybody's. We share."], ["There was dancing last night. You could hear it, I expect.", "Well. You'd have heard the sea, mostly."], ["I'd introduce you to the others, but then we'd never get anything done."]], "leave": [["They've named the boat. I don't speak penguin, but it was a ceremony."], ["I walk now. You see more. I saw a crab yesterday that looked exactly like yours."]], "move": [["If you see a red and white sail, that's me, going the same way by accident."], ["The penguin's forgiven me. It took a fish and an apology."]], "walking": [["I walked. All the way along. The village will be wondering where I am."], ["It's quiet here, isn't it? I like the village, but it is a lot."]]},
-  "ines": {"first": ["Shh. It's in the middle of a sentence.", "I write down what the caves say. I don't agree with most of it."], "asks": ["That boulder has been in the way since before I started.", "I can't decide if the dark is part of what they're saying. Could your crab move it?"], "any": [["Yesterday they said 'moo'. I've put a question mark next to it."], ["This is volume nine. Nothing has happened yet, but it's very well paced."], ["They hum one note over and over. One of those stones has it too, if you have the ear."], ["Somebody was here before me, writing on the walls. Very short sentences."]], "push": [["Much lower, now. They sound like my uncle."], ["I can see what I'm writing. That's turned out to be a mixed blessing."]], "keep": [["The worms are out. I write by them, when I can't sleep."], ["I'm glad it's still dark. You listen better."]]}
+ "handed": {
+  "thing": "{thing}. It's in your satchel, to put out at home.",
+  "garment": "{thing}. It fits.",
+  "dish": "{thing}. A bowl of it, in your satchel.",
+  "seed": "A {thing} seed, wrapped in newspaper.",
+  "cup": "One of the old cups. It goes with the teapot.",
+  "carry": "It's for {who}. It'll keep for as long as it takes."
  },
  "secrets": {
   "s_old_shell": ["The gap leads to a shell as big as yours. Nobody is in it. A garden on top has been getting on without anyone.", "There is a doorframe up there, and a row of pots, and a nail where a lamp would go."],
@@ -412,6 +412,14 @@
   "hatchlings": {"first": ["Turtles, about an hour old. You stand very still, and they go round you and into the sea."], "again": ["More of them. One stops to look at your shoe.", "The last one takes its time. You wait with it."]},
   "starfish": {"first": ["Five starfish, in order of size. You didn't do it, and there's nobody else here."], "again": ["The same five. They've changed places, except the middle one.", "Five starfish, in order of size, the other way round."]},
   "half_shell": {"first": ["Half a shell, pink inside, and no sign of the other half. Somebody somewhere has it. There's a light in it after dark."], "again": ["Another half. It doesn't fit yours. You leave it for whoever it does fit."]},
+  "board": {"first": ["A long painted board, face down in the sand. TEACUP, it says. SAILS WITH THE TIDE. It would look well at home."], "again": ["A bit more painted board. MIND THE STEP.", "Another piece of board. KINDLY RETURN CUPS."]},
+  "umbrella": {"first": ["An umbrella, upside down and full of rain. A very small crab is having a bath in it. You wait until it's finished, and keep the string off the handle."], "again": ["The umbrella again, the right way up. There's more good string on it.", "The umbrella has blown inside out, and looks pleased with the change. You keep the string."]},
+  "picnic": {"first": ["A rug, two cups of tea and a slice of cake, with a note. BACK IN A MINUTE. The tea is still hot."], "again": ["The rug again. There's a new slice of cake, and a bite out of it.", "BACK IN A MINUTE. The tea's hot. It's always hot."]},
+  "fleet": {"first": ["Five walnut shells with leaves for sails, all lined up to go. The front one has a name on it. UNSINKABLE."], "again": ["The fleet is back. The front one is called UNSINKABLE TWO now.", "The five boats again. One of them has a passenger. It's a ladybird."]},
+  "jar": {"first": ["A jam jar with a candle in it, set down in the sand so it won't tip. Somebody has been sitting here, looking at the sea."], "again": ["The jar is back, with a longer candle in it.", "The jar again. Somebody has brought a cushion this time, and left the dent."]},
+  "wool": {"first": ["A line of red wool, going off along the beach. You wind it up as you go. There's nobody on the other end."], "again": ["More red wool. You wind it up. It's getting to be a good size.", "Red wool again. Somewhere there's half a jumper."]},
+  "clock": {"first": ["A kitchen clock, stopped at ten past four. You give it a shake. It ticks twice, out of politeness."], "again": ["The clock again. Ten past four. It's been a long teatime.", "The clock's here. You check it against the sun. One of them is wrong."]},
+  "drawing": {"first": ["Somebody has drawn a crab in the sand, with a stick. It has a house on its back, and smoke coming out of the chimney."], "again": ["The crab has been drawn again. There are two people on top this time.", "The crab in the sand has washing out today. Whoever does this pays attention."]},
   "dolphins": {"first": ["Three of them, keeping level with the garden. They seem to be showing the small one how it's done."], "again": ["The dolphins have come back to see if you're still here.", "The small one is getting better at it."], "nipper": "Look, look, out there! Dolphins!"},
   "jellyfish": {"first": ["The whole sea is lit up with jellyfish, breathing in and out."], "again": ["The jellyfish are back, and so is their light.", "You could nearly read by it."], "nipper": "The sea's got its lamps on. Come and see."},
   "flying_fish": {"first": ["Fish, out of the water, on purpose. Some of them go a very long way."], "again": ["The flying fish are practising again.", "One nearly clears the crab. It has another go."], "nipper": "Those fish have forgotten which way is down."},
@@ -441,7 +449,8 @@
   "k_blue_feather": "A blue feather, set in a pebble by the cold.",
   "k_old_mitten": "One mitten. Somebody embroidered a small yellow flower on it.",
   "k_sea_glass": "Six bits of sea glass, rubbed smooth. Hold one up and everything goes underwater.",
-  "k_kite_bow": "A red bow from the tail of a kite. The kite is still using the rest."
+  "k_kite_bow": "A red bow from the tail of a kite. The kite is still using the rest.",
+  "k_paper_boat": "Unsinkable Three. Wren says to keep it out of the water."
  },
  "small_crabs": {
   "hint_at": "Lives around {place}.",
@@ -450,7 +459,7 @@
   "nobody": "Nobody yet. Look for a shell that moves when you're on a beach.",
   "choose": "{count} of up to six are out in the garden. The rest are in the nook, quite happy.",
   "six": "Six are out already. Let one rest first.",
-  "names": ["Toast", "Button", "Pickle", "Mabel", "Otis", "Fig", "Sprout", "Hazel", "Bean", "Dot", "Percy", "Nutmeg", "Plum", "Wren", "Moss", "Poppy", "Rusty", "Tilly", "Crumpet", "Gus"],
+  "names": ["Toast", "Button", "Pickle", "Juniper", "Otis", "Fig", "Sprout", "Hazel", "Bean", "Clover", "Percy", "Nutmeg", "Plum", "Pip", "Moss", "Poppy", "Rusty", "Tilly", "Crumpet", "Gus"],
   "first": "It's coming too! There's always room for one more.",
   "nook": "I've put a crab nook in your satchel. Stand it anywhere, and they'll have somewhere to rest.",
   "brought": "{name} is coming home with you.",
@@ -471,7 +480,7 @@
   "eats_0": "{name} eats the {gift} from the edges in.",
   "eats_1": "{name} takes the {gift} in both claws, then eats it all at once.",
   "eats_2": "{name} looks at the {gift}, looks at you, and eats it.",
-  "line_up": "Look at this. {count} of them, lining up by size.",
+  "line_up": "Look at this. They're lining up by size.",
   "moved_grown": "{name} has moved into a bigger shell.",
   "moved_grand": "{name} has moved into the big shell. It's fully grown.",
   "moved_line": "{count} crabs, all moved along one.",

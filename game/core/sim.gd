@@ -89,6 +89,8 @@ func _furnish(now: float) -> void:
 	Tides.ensure(self)
 	Friends.ensure(self)
 	Calm.ensure(self)
+	Favours.ensure(self)
+	Folk.ensure(self)
 	Patterns.ensure(self)
 
 
@@ -142,6 +144,7 @@ func resume(saved: Dictionary, now: float) -> void:
 	if int(state.visit.number) != number:
 		Tales.new_visit(self, now)
 		Tides.new_visit(self, now)
+		Folk.new_visit(self, now)
 	crabs.tick(now)
 	Patterns.step(self, now, true)
 	state.last_seen_utc = now
@@ -176,6 +179,7 @@ func _shift_pending(by: float) -> void:
 	state.visit.started_utc += by
 	for place: Dictionary in state.places.values():
 		place.refills_utc += by
+	Favours.shift(self, by)
 	for creature: Dictionary in state.creatures.values():
 		creature.since_utc += by
 	Wardrobe.shift(self, by)
@@ -240,7 +244,7 @@ func _own_stay() -> float:
 func _score(place: String, now: float) -> float:
 	var crab: Dictionary = state.crab
 	var points: Dictionary = content.rules.crab_choice_points
-	var score: float = crab.whims.get(place, 0.0) + points.each_nudge * crab.nudges.get(place, 0)
+	var score: float = crab.whims.get(place, 0.0) + points.each_nudge * crab.nudges.get(place, 0) + Folk.wish_for(self, place)
 	if crab.last_visit_utc.has(place):
 		score += clampf((now - crab.last_visit_utc[place]) / DAY, 0.0, points.days_cap) * points.per_day_since_last_there
 	else:
