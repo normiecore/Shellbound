@@ -158,7 +158,7 @@ static func orchid(m: MeshKit, p: Vector3, r: float, look: Vector3, color := ORC
 		m.blade(p, (side * cos(a) + up * sin(a) + out * 0.25) * r, r * (0.42 if i in [1, 4] else 0.28), color.lightened(0.18), color, 0.0, 0.02)
 	for i in range(k, m.points.size()):
 		m.normals[i] = m.xf.basis * (out * 0.8 + Vector3.UP * 0.5).normalized()
-	m.ball(p + out * r * 0.22, r * 0.20, Color("ffe08a"), 5, 3)
+	m.ball(p + out * r * 0.22, r * 0.20, Color("ffe08a"), 4, 2)
 	m.stuff = ""
 
 
@@ -189,7 +189,7 @@ static func toadstools(m: MeshKit, p: Vector3, s: float, count := 4, color := Co
 		m.glow = -0.25
 		m.tube([foot, top], [0.028 * k, 0.020 * k], Color("efe9d2"), 5, 1)
 		m.glow = -0.55
-		m.surf(9, 4, func(u: float, v: float) -> Vector3:
+		m.surf(8 if i == 0 else 6, 4, func(u: float, v: float) -> Vector3:
 			var r: float = [0.0, 0.085, 0.135, 0.128, 0.0][roundi(v * 4.0)]
 			var y: float = [0.075, 0.055, 0.0, -0.018, 0.005][roundi(v * 4.0)]
 			return top + Vector3(cos(u * TAU) * r, y, sin(u * TAU) * r) * k,

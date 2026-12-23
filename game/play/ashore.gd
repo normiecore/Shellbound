@@ -18,6 +18,9 @@ var _moves := {}  ## What is being eased somewhere now, by name. A new move stop
 var _down := 0.0  ## How far the claw has come down, 0 to 1.
 var _dressed := ""
 var _left := 0  ## Things still lying about.
+var _patted := -99.0  ## When the giant crab was last touched from down here.
+var _looked := 0
+var _patted_at := Vector2.ZERO
 var _lying := 0.0  ## Seconds since one was picked up.
 
 
@@ -107,7 +110,7 @@ func rain() -> void:
 	game.sound.shimmer(40.0)
 	await _wait(4.0)
 	if game.sim.walked_in != "":
-		game.hud.say(game.words.rain, 6.0)
+		game.hud.say(Sayings.next(game.sim, "rain", game.words.rain), 6.0)
 		game.nipper.later(game.words.nipper.rain)
 
 
@@ -398,11 +401,25 @@ func beach_under(origin: Vector3, ray: Vector3) -> bool:
 ## Whether a touch is anywhere on this stretch of coast. The sand seen from the garden runs on well past the beach, and
 ## anyone asked to touch the shore will touch the part they can see. While the crab walks, it says to wait.
 func coast_under(origin: Vector3, ray: Vector3) -> bool:
-	if ray.y > -0.01 or crab_along(origin, ray) < INF:
-		return false
-	var p := origin + ray * ((0.4 - origin.y) / ray.y)
-	var round_from_here := wrapf(atan2(p.x, p.z) - Island.angle_of(land().place), -PI, PI)
-	return (absf(round_from_here) < TAU / 10.0 or not can_go()) and game.island.height(p.x, p.z) > 0.0
+	var p: Variant = land_under(origin, ray)
+	return p != null and (absf(wrapf(atan2(p.x, p.z) - Island.angle_of(land().place), -PI, PI)) < TAU / 10.0 or not can_go())
+
+
+## Where a touch meets the land, or null for the sea, the sky and the crab. It feels its way along, so a touch on a hill
+## means the hill and not whatever lies behind it.
+func land_under(origin: Vector3, ray: Vector3) -> Variant:
+	if crab_along(origin, ray) < INF:
+		return null
+	var far := 1.0
+	while far < 320.0:
+		var p := origin + ray * far
+		var ground: float = game.island.height(p.x, p.z)
+		if ground > 0.0 and ground >= p.y:
+			return p
+		if p.y < 0.0:
+			return null
+		far += 0.5 + far * 0.015
+	return null
 
 
 ## The middle of the beach, for the name over it.
@@ -455,13 +472,13 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		if not game.nipper.lead():
 			game.nipper.ask()
 		return
-	for who: String in shore.people:
+	var near: Array = shore.people.keys()
+	near.sort_custom(func(a: String, b: String) -> bool: return game.screen_gap(shore.people[a].global_position + Vector3(0, 0.8, 0), at) < game.screen_gap(shore.people[b].global_position + Vector3(0, 0.8, 0), at))
+	for who: String in near:
 		if game.screen_gap(shore.people[who].global_position + Vector3(0, 0.8, 0), at) < game.REACH * 1.2:
 			game.walker.go([shore.spot(who)] as Array[Vector2i], true, func() -> void:
-				if who == "bartle":
-					talk_to_bartle([])
-				elif game.shore:
-					game.stories.talk(who))
+				if game.shore and shore.people.has(who):
+					game.islanders.talk(who))
 			return
 	for area: Shore in shore.parts():
 		for id: String in area.animals:
@@ -484,30 +501,76 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		game.hud.say(game.words.hook.lit if "s_hook" in sim.state.secrets else game.words.hook.below, 5.0)
 		sim.mark_seen("hook")
 		return
-	if on_crab(origin, ray, hit[1]):
-		go_up()
+	if game.screen_gap(game.person.global_position + Vector3(0, 0.8, 0), at) < 26.0:  # Yourself. The view settles behind you.
+		game.sound.play("tap")
+		game.view.recentre()
+		if game.person.action == "":
+			game.person.play("wave")
+	elif on_crab(origin, ray, hit[1]) or hit[0] == null and game.time() - _patted < 8.0 and at.distance_to(_patted_at) < 60.0:
+		_touch_crab(at)  # It moves as it leans in, so the same spot counts twice.
 	elif shore.place == "grass_shoulder" and _touch_old_shell(shore, origin, ray, hit):
 		return
+	elif _standing_at(at) != null:
+		var standing: Vector2i = _standing_at(at)
+		game.sound.play("step")
+		game.walker.go([standing] as Array[Vector2i], true, _look_at.bind(standing))
 	elif hit[0] != null:
 		game.sound.play("step")
-		game.walker.go([hit[0]] as Array[Vector2i], not shore.can_walk(hit[0]))
+		game.walker.go([hit[0]] as Array[Vector2i], not shore.can_walk(hit[0]), _look_at.bind(hit[0]))
 	elif sim.walked_in != "" and ray.y < 0.0:
 		game.sound.effect("water", 1.3, 0.5)
-	elif _hill_along(origin, ray):
+	elif land_under(origin, ray) != null:
 		_walk_towards(at)
 	else:
-		look_for_crab()
+		# The sea or the sky. The crab looks that way, too, and comes back into view if it was behind you.
+		game.sound.effect("water" if ray.y < 0.0 else "tap", 1.3, 0.5)
+		game.crab.look_at_point(origin + ray * (origin.y / -ray.y if ray.y < -0.02 else 160.0), 1.6)
+		if not game.view.is_position_in_frustum(game.crab.position + Vector3(0, 6.0, 0)):
+			look_for_crab()
 
 
-## Whether a line of sight ends on land that is too far to walk to. (Anything nearer has been looked at already.)
-func _hill_along(origin: Vector3, ray: Vector3) -> bool:
-	for i in range(8, 160):
-		var p := origin + ray * i
-		if p.y < 0.2:
-			return false
-		if p.y < game.island.height(p.x, p.z):
-			return true
-	return false
+## The giant crab fills half the picture, so one stray touch must not end the visit. The first is a pat, and says what a
+## second does. When going up is what Nipper has just suggested, one is enough.
+func _touch_crab(at: Vector2) -> void:
+	var sure: bool = game.nipper.idea.get("id", "") in ["climb", "back"] and game.ideas_on
+	if sure or game.time() - _patted < 8.0:
+		_patted = -99.0
+		go_up()
+		return
+	_patted = game.time()
+	_patted_at = at
+	game.scratch()
+	game.hud.say((game.words.steps.climb_again as String).format({"crab": game.crab_name()}), 5.0)
+
+
+## The rock or tree a touch is on, or null. A tree counts all the way up its trunk.
+func _standing_at(at: Vector2) -> Variant:
+	var best := 30.0
+	var found: Variant = null
+	for part: Shore in game.shore.parts():
+		for tile: Vector2i in part.kinds:
+			var foot: Vector3 = game.shore.global_transform * game.shore.at(tile) + Vector3(0, 0.3, 0)
+			var top: Vector3 = foot + Vector3(0, 0.3 if part.kinds[tile] in ["rock", "log"] else 2.6, 0)
+			if game.view.is_position_behind(foot) or game.view.is_position_behind(top):
+				continue
+			var wide := 1.7 if part.kinds[tile] in ["rock", "log"] else 1.0  # Rocks are broad, and trunks are not.
+			var gap := at.distance_to(Geometry2D.get_closest_point_to_segment(at, game.view.unproject_position(foot), game.view.unproject_position(top))) / wide
+			if gap < best:
+				best = gap
+				found = tile
+	return found
+
+
+## A word about what stands there, once you are beside it. Never over somebody else's words.
+func _look_at(tile: Vector2i) -> void:
+	if game.shore == null or game.hud.toast_text() != "":
+		return
+	for part: Shore in game.shore.parts():
+		var lines: Array = game.words.steps.look_at.get(part.kinds.get(tile, ""), [])
+		if not lines.is_empty():
+			game.hud.say(lines[_looked % lines.size()])
+			_looked += 1
+			return
 
 
 ## As far that way as there is ground to walk on. Turning round to the crab instead would look like a mistake.
@@ -523,7 +586,11 @@ func _walk_towards(at: Vector2) -> void:
 				if gap < near:
 					near = gap
 					best = t
-	if near < INF:
+	if near < INF and best == game.walker.tile:  # As far as it goes. Turn and look instead.
+		game.sound.play("tap")
+		var way: Vector3 = game.view.global_basis * Vector3(at.x - game.view.get_viewport().get_visible_rect().size.x * 0.5, 0, 0).normalized() - game.view.global_basis.z
+		game.person.rotation.y = atan2(way.x, way.z) - shore.rotation.y
+	elif near < INF:
 		game.sound.play("step")
 		game.walker.go([best] as Array[Vector2i], false)
 
@@ -630,7 +697,8 @@ func _take(area: Shore, index: int) -> void:
 	var node: Node3D = area.pickup_nodes[index]
 	game.into_satchel(node, node.hide)
 	game.sound.play("pick")
-	game.hud.say("%s seed." % game.content.name_of(kind.trim_prefix("seed:")) if kind.begins_with("seed:") else (Satchel.list({kind: many}) + "." if many > 1 else kind.capitalize() + "."), 1.6)
+	var named: String = {"driftwood": "Wood", "fibre": "Long grass"}.get(kind, kind.capitalize())
+	game.hud.got("%s seed" % game.content.name_of(kind.trim_prefix("seed:")) if kind.begins_with("seed:") else (Satchel.list({kind: many}) if many > 1 else named))
 
 
 func _find(area: Shore) -> void:
@@ -656,25 +724,9 @@ func _found(id: String, area: Shore) -> void:
 		game.stories.after(id))
 
 
-func talk_to_bartle(at_home: Array) -> void:
-	var hud: Hud = game.hud
-	var words: Dictionary = game.words
-	if not at_home.is_empty():
-		hud.open_talk("Bartle", [at_home[int(game.sim.talk("bartle")) % at_home.size()]], hud.close)
-		return
-	var talks: int = game.sim.talk("bartle")
-	var chosen: String = game.sim.state.choices.get("c_lamp", "")
-	if talks == 1:
-		hud.open_talk("Bartle", words.bartle[0], hud.close)
-	elif chosen == "":
-		hud.open_talk("Bartle", words.bartle[1], func() -> void:
-			hud.open_choice("Light the river lamp for Bartle? It stays that way.", [
-				["Light it", _choose_lamp.bind("lit")], ["Leave it dark", _choose_lamp.bind("dark")], ["Decide another day", hud.close]]))
-	elif talks % 2:
-		var more: Array = words.bartle_lit if chosen == "lit" else words.bartle_dark
-		hud.open_talk("Bartle", [more[(talks / 2) % more.size()]], hud.close)
-	else:
-		hud.open_talk("Bartle", words.bartle[2 + (talks / 2) % (words.bartle.size() - 2)], hud.close)
+func ask_lamp() -> void:
+	game.hud.open_choice("Light the river lamp for Bartle? It stays that way.", [
+		["Light it", _choose_lamp.bind("lit")], ["Leave it dark", _choose_lamp.bind("dark")], ["Decide another day", game.hud.close]])
 
 
 func _choose_lamp(option: String) -> void:
@@ -682,4 +734,12 @@ func _choose_lamp(option: String) -> void:
 	game.sim.choose("c_lamp", option, game.clock.now())
 	game.shore.show_life(game.sim)
 	game.sound.play("grow")
-	game.hud.say("The lamp catches on the second try. The landing turns gold." if option == "lit" else "You leave it. Out in the channel, something blue comes and goes.", 5.0)
+	var bartle: PersonModel = game.shore.people.get("bartle")
+	if bartle:  # He looks round at it, whatever time it is.
+		var way: Vector3 = game.shore.lamp_position() - bartle.position
+		bartle.rotation.y = atan2(way.x, way.z)
+		bartle.look_at_point(game.shore.to_global(game.shore.lamp_position()), 6.0)
+		if option == "lit":
+			bartle.play("wave")
+	var by_day: bool = game.light_now() == "day"
+	game.hud.say(("The lamp catches on the second try. You can hardly see it in the sun, but Bartle can." if by_day else "The lamp catches on the second try. The landing turns gold.") if option == "lit" else "You leave it. Out in the channel, something blue comes and goes.", 5.0)
