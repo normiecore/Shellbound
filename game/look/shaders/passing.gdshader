@@ -17,7 +17,7 @@ varying float away;
 void vertex() {
 	vec3 own = INSTANCE_CUSTOM.xyz;
 	paint_ = COLOR;
-	paint_.rgb *= mix(1.0, own.z, COLOR.a);
+	if (own.z > 0.0) paint_.rgb *= mix(1.0, own.z, COLOR.a);
 	if (UV2.y > 0.5) {  // A reflection: bars of light lying on the water towards whoever looks.
 		VERTEX.z *= own.x;
 		VERTEX.x += sin(TIME * 1.7 + own.y * 40.0 + VERTEX.z * 1.3) * 0.13 * UV2.x;

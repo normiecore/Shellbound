@@ -54,7 +54,7 @@ func fire_ring(lit := true) -> Dictionary:
 ## Looks for a view that has a place for this, the way another would come along by itself.
 func call_up(kind: String) -> bool:
 	var place: String = main.quiet._place()
-	for i in 30:
+	for i in 60:
 		if kinds.passing(kind):
 			return true
 		var view: Dictionary = main.quiet.views.make(["person", "crab", "sky", "water", "person", "low"][i % (6 if place == "shore" else 5)])
@@ -175,7 +175,10 @@ func _awake() -> void:
 	await call_up("bubbles")
 	main.quiet.wake(false)
 	main.view.cut()
-	await until(func() -> bool: return not bubble_in_sight().is_empty(), "a bubble comes by someone who is up", 40.0)
+	await until(func() -> bool:
+		main.travel.touched()  # Or they would only settle down again.
+		return not bubble_in_sight().is_empty(), "a bubble comes by someone who is up", 40.0)
+	check(not main.quiet.resting(), "they are up")
 	var b := bubble_in_sight()
 	if b.is_empty():
 		return
@@ -278,6 +281,9 @@ func _pictures() -> void:
 	sim.state.places.washing_cove.visits = 1
 	Engine.time_scale = 1.0
 	for name in only:
+		if name == "film":
+			await _evening()
+			continue
 		var parts := name.split("_")
 		var kind := parts[0]
 		light(parts[1] if parts.size() > 1 else "day")
@@ -297,14 +303,16 @@ func _pictures() -> void:
 			if not view.is_empty():
 				main.quiet._show(view, true)
 		main.quiet._left = 999.0
+		main.quiet._check = 999.0
 		main.quiet.words_gone = 1.0
 		main.view.pace = 30.0
 		for i in 40:
 			await process_frame
 		if where == "fire":
 			var ring := fire_ring()
-			main.quiet._show({"at": main.home.things[int(ring.uid)].global_position + Vector3(0, 0.45, 0), "yaw": 0.5, "pitch": 0.22, "distance": 5.0, "fov": 46.0, "lift": 0.35, "far": true}, true)
+			main.quiet._show({"at": main.home.things[int(ring.uid)].global_position + Vector3(0, 0.45, 0), "yaw": 1.25, "pitch": 0.24, "distance": 5.2, "fov": 46.0, "lift": 0.35, "far": true}, true)
 			main.quiet._left = 999.0
+			main.quiet._check = 999.0
 			await wait(2.0)
 		var came := true
 		if kind == "hearth":
@@ -325,9 +333,81 @@ func _pictures() -> void:
 			RenderingServer.render_loop_enabled = true
 			continue
 		main.quiet._left = 999.0
+		main.quiet._check = 999.0
 		await wait(after)
 		RenderingServer.render_loop_enabled = true
 		for i in 3:
 			await process_frame
 		await picture(name)
 		print("%s: of mine %s, view %s" % [name, kinds.cost() + fire.cost(), main.quiet._view.get("id", "")])
+
+
+## A thumb at dusk: two bubbles, a twig on the fire, and one bubble more.
+func _evening() -> void:
+	light("dusk")
+	kinds.clear()
+	kinds._wait = 9999.0
+	kinds._blow = 9999.0
+	RenderingServer.render_loop_enabled = false
+	var ring := fire_ring()
+	await rest("flat_stone")
+	var hearth: Node3D = main.home.things[int(ring.uid)]
+	main.quiet._show({"at": func() -> Vector3: return hearth.global_position.lerp(main.person.global_position, 0.45) + Vector3(0, 0.9, 0), "yaw": 1.25, "pitch": 0.17, "distance": 7.4, "fov": 46.0, "lift": 1.5, "far": true}, true)
+	main.quiet.words_gone = 1.0
+	main.view.pace = 30.0
+	main.quiet._left = 999.0
+	main.quiet._check = 999.0
+	main.quiet._for = 60.0
+	await wait(3.0)
+	for i in 60:
+		kinds.clear()
+		kinds.passing("bubbles")
+		if kinds._now[0].bubbles.size() >= 7:
+			break
+	fire._settle = 99.0
+	fire._sea_wood = 999.0
+	await wait(9.5)
+	RenderingServer.render_loop_enabled = true
+	for i in 4:
+		await process_frame
+	film("film")
+	await wait(1.6)
+	await _thumb_pops()
+	await wait(1.2)
+	await _thumb_pops()
+	await wait(1.3)
+	await _thumb(on_screen(hearth.global_position + Vector3(0, 0.45, 0)))
+	await wait(4.0)
+	await _thumb_pops()
+	await wait(2.6)
+	cut()
+	await picture("film_end")
+
+
+func _thumb_pops() -> void:
+	var b := bubble_in_sight()
+	if not b.is_empty():
+		await _thumb(on_screen(b.at))
+
+
+## A round mark where the thumb touches, for whoever watches the film.
+func _thumb(at: Vector2) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	root.add_child(layer)
+	var mark := Control.new()
+	layer.add_child(mark)
+	mark.position = at
+	mark.draw.connect(func() -> void:
+		mark.draw_circle(Vector2.ZERO, 23.0, Color(1, 1, 1, 0.45), true, -1.0, true)
+		mark.draw_arc(Vector2.ZERO, 23.0, 0.0, TAU, 40, Color(1, 1, 1, 0.95), 2.5, true))
+	mark.scale = Vector2.ONE * 1.5
+	mark.modulate.a = 0.0
+	var t := mark.create_tween()
+	t.tween_property(mark, "modulate:a", 1.0, 0.14)
+	t.parallel().tween_property(mark, "scale", Vector2.ONE, 0.14)
+	await wait(0.16)
+	await tap_at(at)
+	var gone := mark.create_tween()
+	gone.tween_property(mark, "modulate:a", 0.0, 0.3)
+	gone.tween_callback(layer.queue_free)

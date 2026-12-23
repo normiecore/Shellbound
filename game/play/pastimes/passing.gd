@@ -154,7 +154,7 @@ func _has_place(kind: String) -> bool:
 func _place(kind: String) -> Dictionary:
 	match kind:
 		"sail": return _sea_spot(200.0, 300.0, 26.0, 5.0)
-		"whale": return _sea_spot(75.0, 130.0, 12.0)
+		"whale": return _sea_spot(70.0, 115.0, 16.0)
 		"fish": return _sea_spot(24.0, 50.0, 4.0)
 		"bottle": return _sea_spot(13.0, 42.0, 3.0)
 		"lanterns": return _sea_spot(42.0, 85.0, 14.0)
@@ -253,6 +253,8 @@ func _sea_spot(near: float, far: float, room: float, high := 0.6) -> Dictionary:
 			continue
 		var along := Vector3(way.z, 0, -way.x)
 		if not _is_sea(at) or not _is_sea(at + along * room) or not _is_sea(at - along * room) or not _seen(at + Vector3(0, high, 0)):
+			continue
+		if near < 100.0 and not (_seen(at + along * room * 0.5 + Vector3(0, high, 0)) and _seen(at - along * room * 0.5 + Vector3(0, high, 0))):
 			continue
 		return {"at": at, "along": along * (1.0 if randf() < 0.5 else -1.0), "far": far_off, "away": way}
 	return {}
@@ -374,7 +376,7 @@ func _run_sail(p: Dictionary, _dt: float) -> void:
 func _begin_whale(p: Dictionary) -> void:
 	_one(p, PassingModels.find("whale"))
 	p.go = (p.along + p.away * randf_range(-0.35, 0.35)).normalized()
-	p.at -= p.go * 12.0
+	p.at -= p.go * 17.0  # The long roll at the end comes in the middle.
 	p.blown = 0
 
 
@@ -412,7 +414,7 @@ func _begin_fish(p: Dictionary) -> void:
 	p.nodes.append(_many(PassingModels.find("fish"), 8, game.look.paint, true))
 	for i in 8:
 		p.nodes[0].multimesh.set_instance_color(i, PassingModels.FISH[i % 3])
-	p.size = clampf(p.far * 0.040, 1.2, 2.1)
+	p.size = clampf(p.far * 0.046, 1.3, 2.5)
 	p.wet = [false, false, false, false, false, false, false, false]
 
 
@@ -420,7 +422,7 @@ func _run_fish(p: Dictionary, _dt: float) -> void:
 	var many: MultiMesh = p.nodes[0].multimesh
 	var size: float = p.size
 	for i in 8:
-		var beat: float = p.t - 0.6 - i * 0.42
+		var beat: float = p.t - 0.6 - i * 0.30
 		var round_ := floorf(beat / 4.1)
 		var k := (beat - round_ * 4.1) / 1.25
 		var out := beat > 0.0 and round_ < 3.0 and k < 1.0
@@ -646,9 +648,9 @@ func _run_star(p: Dictionary, _dt: float) -> void:
 
 ## On the wind through the garden, turning over as they go.
 func _begin_petals(p: Dictionary) -> void:
-	p.nodes.append(_many(PassingModels.find("petal"), 22, game.look.paint, true))
+	p.nodes.append(_many(PassingModels.find("petal"), 30, game.look.paint, true))
 	var fluff := randf() < 0.35
-	for i in 22:
+	for i in 30:
 		p.nodes[0].multimesh.set_instance_color(i, [Color(0.98, 0.98, 0.86), Color(1, 1, 1), Color(0.90, 0.95, 0.80)][i % 3] if fluff else [Color(1, 1, 1), Color(1.0, 0.90, 0.84), Color(1.0, 0.97, 0.80)][i % 3])
 	var view: View = game.view
 	var far_off := clampf(view.focus_distance, 5.0, 13.0)
@@ -662,8 +664,8 @@ func _begin_petals(p: Dictionary) -> void:
 
 func _run_petals(p: Dictionary, _dt: float) -> void:
 	var many: MultiMesh = p.nodes[0].multimesh
-	for i in 22:
-		var late := 0.38 * i + 0.9 * fposmod(i * 0.61, 1.0)
+	for i in 30:
+		var late := 0.28 * i + 0.9 * fposmod(i * 0.61, 1.0)
 		var last := 6.2 + 1.2 * fposmod(i * 0.43, 1.0)
 		var k: float = (p.t - late) / last
 		if k < 0.0 or k > 1.0:
@@ -673,7 +675,7 @@ func _run_petals(p: Dictionary, _dt: float) -> void:
 		var high: float = (fposmod(i * 0.377, 1.0) - 0.28) * p.up * 1.5 - k * 0.7 * p.up + 0.26 * sin(k * 11.0 + i * 1.3)
 		var at: Vector3 = p.at + p.side * lerpf(-p.half, p.half, gust) + Vector3(0, high, 0) + p.deep * ((fposmod(i * 0.71, 1.0) - 0.5) * 3.2)
 		var t: float = p.t * (1.6 + 0.3 * (i % 4)) + i * 2.0
-		var size := (0.105 + 0.045 * fposmod(i * 0.29, 1.0)) * smoothstep(0.0, 0.05, k) * smoothstep(1.0, 0.95, k)
+		var size := (0.135 + 0.06 * fposmod(i * 0.29, 1.0)) * smoothstep(0.0, 0.05, k) * smoothstep(1.0, 0.95, k)
 		many.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(t, t * 0.7, 0.8 * sin(t * 0.6))).scaled_local(Vector3.ONE * size), at))
 
 

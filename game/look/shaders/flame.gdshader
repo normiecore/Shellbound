@@ -15,9 +15,9 @@ void vertex() {
 	kind = UV.y;
 	float p = UV.y * 40.0;
 	float beat = 0.5 + 0.5 * sin(TIME * (3.1 + kind * 2.0) + p) * (0.6 + 0.4 * sin(TIME * 1.3 + p * 1.7));
-	float high = mix(0.80, 1.18, beat * lively + 0.5 * (1.0 - lively)) * (1.0 + 0.30 * tall);
+	float high = mix(0.80, 1.18, beat * lively + 0.5 * (1.0 - lively)) * (1.0 + 0.22 * tall);
 	high *= mix(1.0, tall, UV2.y);
-	float wide = mix(1.0, smoothstep(0.0, 0.35, tall), UV2.y);
+	float wide = mix(1.0 + 0.12 * tall, smoothstep(0.0, 0.35, tall), UV2.y);
 	vec3 foot = vec3(CUSTOM0.x, 0.05, CUSTOM0.y);
 	VERTEX = foot + (VERTEX - foot) * vec3(wide, high, wide);
 	float lean = up * up * lively;

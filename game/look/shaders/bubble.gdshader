@@ -19,7 +19,7 @@ void vertex() {
 	turn = INSTANCE_CUSTOM.z;
 	float a = atan(UV.y, UV.x);
 	float w = INSTANCE_CUSTOM.y, p = INSTANCE_CUSTOM.x * 6.283;
-	float r = 1.0 + w * (0.055 * sin(a * 2.0 + p + TIME * 2.1) + 0.030 * sin(a * 3.0 - p - TIME * 2.9));
+	float r = 1.0 + w * (0.055 * sin(a * 2.0 + p + TIME * 2.1) + 0.016 * sin(a * 3.0 - p - TIME * 2.9));
 	VERTEX.xy *= r;
 	float s = length(MODEL_MATRIX[0].xyz);
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * s, INV_VIEW_MATRIX[1] * s, INV_VIEW_MATRIX[2] * s, MODEL_MATRIX[3]);

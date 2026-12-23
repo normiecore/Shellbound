@@ -223,6 +223,7 @@ static func _firefly(m: MeshKit) -> void:
 
 
 static func _petal(m: MeshKit) -> void:
+	m.glow = -2.6  # As bright on its shaded side.
 	m.surf(4, 4, func(u: float, v: float) -> Vector3:
 		var w := pow(sin(PI * clampf(v * 0.86 + 0.07, 0.0, 1.0)), 0.7)
 		return Vector3((u - 0.5) * w, 0.34 * pow(absf(u - 0.5) * 2.0, 2.0) * w + 0.22 * v * v, v * 1.35 - 0.6),
@@ -297,12 +298,12 @@ static func _flames() -> ArrayMesh:
 		var more := i >= 9
 		var a := i * TAU / 9.0 if not more else (i - 9) * TAU / 6.0 + 0.3
 		var r := 0.27 if more else (0.14 if i % 2 else 0.07)
-		var high := 0.66 + 0.10 * (i % 3) if more else (0.33 if i % 2 else 0.38)
-		var fat := 0.095 if more else 0.088
+		var high := 0.44 + 0.09 * (i % 3) if more else (0.33 if i % 2 else 0.38)
+		var fat := 0.108 if more else 0.092
 		var x := cos(a) * r
 		var z := sin(a) * r
 		m.surf(6, 5, func(u: float, v: float) -> Vector3:
-			var w := fat * sin(PI * pow(v, 0.55)) + 0.002
+			var w := fat * sin(PI * pow(v, 0.62)) * (1.0 - 0.25 * v) + 0.002
 			return Vector3(x + cos(u * TAU) * w, 0.045 + high * v, z + sin(u * TAU) * w), Color.WHITE, true)
 		while uv.size() < m.points.size():
 			uv.append(Vector2(clampf((m.points[uv.size()].y - 0.045) / high, 0.0, 1.0), fposmod(i * 0.618, 1.0)))
