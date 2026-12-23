@@ -29,7 +29,8 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		"lantern": _lantern(thing)
 		"water_bowl", "small_pond": _splash(thing)
 		"table": _table(thing)
-		"bench", "tarp_shelter", "flat_stone", "little_boat", "low_wall", "arbour": sit(thing)
+		"bench", "tarp_shelter", "flat_stone", "little_boat", "low_wall": sit(thing)
+		"arbour": game.furniture.sets.rest.ride(thing)
 		"hut", "cottage": game.stories.go_in(thing)
 		"shell_chime": game.stories.chime(thing)
 		"perch_post": game.stories.whistle(thing)
@@ -130,11 +131,11 @@ func _splash(bowl: Dictionary) -> void:
 
 
 func _shelf(shelf: Dictionary) -> void:
-	game.walker.go([Sim.tile_of(shelf)] as Array[Vector2i], true, func() -> void:
+	game.walker.go(game.sim.cells(shelf.id, Sim.tile_of(shelf), int(shelf.turn)), true, func() -> void:
 		if game.sim.by_uid(int(shelf.uid)).is_empty():
 			return
 		var on: Array = Shelf.shows(shelf)
-		if on.size() < Shelf.ROOM and not game.sim.state.bag.keepsakes.is_empty():
+		if on.size() < Shelf.room(shelf) and not game.sim.state.bag.keepsakes.is_empty():
 			_laying = int(shelf.uid)
 			game.satchel.open("table")
 		elif on.is_empty():
@@ -193,7 +194,7 @@ func _take_from(table: Dictionary) -> void:
 ## Everything that would look right on a table: [kind, id].
 func _for_table() -> Array:
 	var out := []
-	var shelf: bool = game.sim.by_uid(_laying).get("id") == "keepsake_shelf"
+	var shelf: bool = Shelf.room(game.sim.by_uid(_laying)) > 0
 	for id: String in game.sim.state.kitchen.dishes if not shelf else []:
 		out.append(["dish", id])
 	for id: String in game.sim.state.bag.keepsakes:
@@ -219,9 +220,9 @@ func act(thing: Dictionary) -> void:
 
 ## Puts one thing on a table. Returns whether it is there now.
 func lay(table: Dictionary, kind: String, id: String) -> bool:
-	if table.get("id") == "keepsake_shelf" and kind == "keepsake" and Shelf.put(game.sim, table, id):
+	if kind == "keepsake" and Shelf.put(game.sim, table, id):
 		game.home.refresh()
-		game.hands.thud("keepsake_shelf", 0.7)
+		game.hands.thud(table.id, 0.7)
 		return true
 	if table.is_empty() or table.id != "table" or not game.sim.set_on(table, kind, id):
 		return false

@@ -184,6 +184,7 @@ var _rain: MultiMeshInstance3D
 var _flies: MultiMeshInstance3D
 var _rain_left := 0.0
 var _push := 0.0
+const REACH := {"log": 0.85, "rock": 0.9, "palm": 3.0, "pandanus": 2.0, "broadleaf": 3.0}  ## How high these reach. Others are about 1.2.
 var kinds := {}  ## What stands on a tile, for whoever touches it: a key of steps.look_at in words.json.
 var extras := {}  ## Named parts that Headland and Cove put here and change: nodes, and small numbers.
 
@@ -215,6 +216,8 @@ func set_far(far: bool) -> void:
 		if part.leaves:
 			part.leaves.visible = true
 	for node: Node in find_children("*", "GeometryInstance3D", true, false):
+		if node.layers == 0:  # Something else draws it, such as a Gather.
+			continue
 		node.layers = 2 if far else 1
 		if node.has_meta("only_shadow"):
 			node.visible = not far
@@ -316,6 +319,19 @@ func inside(x: float, z: float) -> bool:
 	return tile_height(place, tile_under(x, z)) > -4.0
 
 
+## Whether a log, rock or trunk stands between something low on the ground and the eye, both in the world's space.
+func hides(what: Vector3, eye: Vector3) -> bool:
+	var from := to_local(what)
+	var way := (to_local(eye) - from).normalized()
+	var own := tile_under(from.x, from.z)
+	for i in range(1, 40):  # As far as anything reaches up into the line.
+		var p := from + way * i * 0.25
+		var t := tile_under(p.x, p.z)
+		if t != own and kinds.has(t) and p.y < at(t).y + REACH.get(kinds[t], 1.2):
+			return true
+	return false
+
+
 static func tile_under(x: float, z: float) -> Vector2i:
 	return Vector2i(floori(x + 8.0), floori(z + 8.0))
 
@@ -328,9 +344,9 @@ func floor_at(x: float, z: float) -> float:
 	return Island.ground(w.x, w.z)
 
 
-## How high the camera must look over at a point: the ground, or a wall that stands on it.
+## How high the camera must look over at a point: the ground, or what stands on it.
 func sight_floor(x: float, z: float) -> float:
-	return floor_at(x, z)
+	return maxf(floor_at(x, z), Headland.high(self, x, z))
 
 
 func is_blocked(at_: Vector3) -> bool:

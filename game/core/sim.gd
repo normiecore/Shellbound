@@ -92,9 +92,11 @@ func _furnish(now: float) -> void:
 	Favours.ensure(self)
 	Folk.ensure(self)
 	Patterns.ensure(self)
+	Colours.ensure(self)
 	Cups.ensure(self)
 	Hopes.ensure(self)
 	Bond.ensure(self)
+	MakeSpace.ensure(self)
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.
@@ -455,6 +457,8 @@ func item_at(tile: Vector2i, ground := false) -> Dictionary:
 
 ## Whether somebody can walk through a thing here: under the middle of an arch or a string of lanterns.
 func goes_under(item: Dictionary, tile: Vector2i) -> bool:
+	if item.get("id", "") == "gate":
+		return item.get("look") != null and int(item.look.get("open", 0)) != 0
 	var under: Array = content.objects.get(item.get("id", ""), {}).get("under", [])
 	if not under.is_empty():
 		return float(own_cells(item.id, tile_of(item), int(item.turn)).find(tile)) in under
@@ -480,10 +484,6 @@ func by_uid(uid: int) -> Dictionary:
 func can_place(id: String, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
 	var ground := content.is_ground(id)
 	var level := terrace_of(tile)
-	if id == "pot" and ignore_uid >= 0 and not item_at(tile, true).is_empty():
-		var from := tile_of(by_uid(ignore_uid))
-		if from != tile and not plant_at(from).is_empty():
-			return false
 	for cell in cells(id, tile, turn):
 		if level == "" or terrace_of(cell) != level:
 			return false
@@ -496,13 +496,19 @@ func can_place(id: String, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
 
 
 func can_plant(tile: Vector2i, ignore_uid := -1) -> bool:
-	if terrace_of(tile) == "" or not item_at(tile, true).is_empty():
-		return false
 	var item := item_at(tile)
+	if terrace_of(tile) == "" or item.is_empty() and not item_at(tile, true).is_empty():  # A pot may stand on a rug.
+		return false
 	if not item.is_empty() and not content.is_planter(item.id):
 		return false
 	var plant := plant_at(tile)
 	return plant.is_empty() or int(plant.uid) == ignore_uid
+
+
+## What grew in a pot on a rug can't stay there without the pot. It waits in the satchel.
+func _off_the_rug(plant: Dictionary) -> void:
+	if not plant.is_empty() and not item_at(tile_of(plant), true).is_empty():
+		MakeSpace.lift_out(self, plant, state.last_seen_utc)
 
 
 func _uid() -> int:
@@ -577,6 +583,7 @@ func pick(plant: Dictionary, now: float) -> Dictionary:
 	if seed_given:
 		bag.seeds[plant.id] = int(bag.seeds.get(plant.id, 0)) + int(content.rules.harvest_gives.seed)
 		bag.seed_sources[plant.id] = plant.from_place
+	Colours.learn(self, plant.id)
 	plant.gift_ready_utc = now + content.plants[plant.id].bear_hours * HOUR
 	mark_seen("picked")
 	dirty = true
@@ -779,8 +786,12 @@ func put_away(item: Dictionary) -> void:
 		return
 	take_held(item)
 	Shelf.clear(self, item)
+	Holds.clear(self, item)
 	Wardrobe.line_put_away(self, int(item.uid))
 	state.home.items.erase(item)
+	if content.is_planter(item.id):
+		for cell in cells(item.id, tile_of(item), int(item.turn)):
+			_off_the_rug(plant_at(cell))
 	var kept := item.duplicate()
 	for key: String in ["uid", "tile", "turn", "on"]:
 		kept.erase(key)
@@ -792,7 +803,7 @@ func put_away(item: Dictionary) -> void:
 func is_on(item: Dictionary) -> bool:
 	if item.id == Visits.HALF:
 		return shells_glow
-	return item.get("on", item.id != "fire_ring")
+	return item.get("on", item.id != "fire_ring" and FurnitureModels.fact("STARTS_OFF", item.id) != true)
 
 
 func switch(item: Dictionary) -> bool:

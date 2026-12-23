@@ -1,0 +1,132 @@
+extends SceneTree
+## Does everything to a pot that a finger could, and checks that a good pot always comes out. Draws nothing.
+## godot --headless --path game -s res://tests/pottery_test.gd
+
+const START := 1_798_000_000.0
+var failures := 0
+
+
+func check(ok: bool, what: String) -> void:
+	if not ok:
+		failures += 1
+		printerr("FAILED: " + what)
+
+
+func _initialize() -> void:
+	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
+	for test: String in ["lump", "finger", "rough_hands", "saving", "firing", "colours"]:
+		var before := failures
+		call("test_" + test)
+		print(("ok      " if failures == before else "FAILED  ") + test)
+	quit(1 if failures else 0)
+
+
+## Nothing wrong with it as a pot.
+func fault(rings: Array) -> String:
+	if rings.size() != Pottery.RINGS or rings[0][0] != 0.0:
+		return "it has lost a ring"
+	var tall := Pottery.height(rings)
+	if tall < Pottery.LOW - 0.001 or tall > Pottery.TALL + 0.001:
+		return "it is %.3f tall" % tall
+	for i in rings.size():
+		if rings[i][1] < Pottery.NARROW - 0.001 or rings[i][1] > Pottery.WIDE + 0.001:
+			return "ring %d is %.3f wide" % [i, rings[i][1]]
+		if i and rings[i][0] - rings[i - 1][0] < 0.008:
+			return "rings %d and %d lie on each other" % [i - 1, i]
+		if i and absf(rings[i][1] - rings[i - 1][1]) > (rings[i][0] - rings[i - 1][0]) * 1.5 + 0.02:
+			return "there is a shelf at ring %d" % i
+	if rings[0][1] < Pottery.widest(rings) * 0.42:
+		return "it would fall over"
+	var line := Pottery.outline(rings, 60)
+	for i in line.size() - 1:
+		if line[i + 1].y <= line[i].y:
+			return "the outside folds over itself"
+		if line[i].x < Pottery.NARROW * 0.8:
+			return "it is pinched shut"
+	for i in range(1, line.size() - 1):
+		if (line[i + 1] - line[i]).normalized().dot((line[i] - line[i - 1]).normalized()) < 0.80:
+			return "there is a corner at %.2f" % line[i].y
+	return ""
+
+
+func test_lump() -> void:
+	check(fault(Pottery.lump()) == "", "a lump is a good pot already: %s" % fault(Pottery.lump()))
+
+
+## The clay goes where the finger goes, and mostly there.
+func test_finger() -> void:
+	var was := Pottery.lump()
+	var wider := was
+	for i in 10:
+		wider = Pottery.push(wider, 4.0, 0.0, 0.004)
+	check(wider[4][1] > was[4][1] + 0.025, "sliding out makes it wider there (%.3f, was %.3f)" % [wider[4][1], was[4][1]])
+	check(wider[4][1] - was[4][1] > wider[0][1] - was[0][1] + 0.01, "and less so at the foot")
+	check(absf(Pottery.height(wider) - Pottery.height(was)) < 0.001, "and no taller")
+	var taller := was
+	for i in 10:
+		taller = Pottery.push(taller, 7.0, 0.01, 0.0)
+	check(absf(Pottery.height(taller) - Pottery.height(was) - 0.1) < 0.02, "sliding up the rim makes it taller by as much (%.3f)" % (Pottery.height(taller) - Pottery.height(was)))
+	var waist := was
+	for i in 10:
+		waist = Pottery.push(waist, 3.0, 0.004, 0.0)
+	check(waist[3][0] > was[3][0] + 0.02 and absf((waist[7][0] - waist[4][0]) - (was[7][0] - was[4][0])) < 0.03, "sliding up the middle stretches what is under the finger")
+	var lower := taller
+	for i in 30:
+		lower = Pottery.push(lower, 7.0, -0.01, 0.0)
+	check(absf(Pottery.height(lower) - Pottery.LOW) < 0.01, "sliding down flattens it to a bowl, and no further")
+
+
+func test_rough_hands() -> void:
+	for pot in 400:
+		var rings := Pottery.lump()
+		for i in 60:
+			var at := randf_range(0.0, 7.0)
+			var up := randf_range(-0.05, 0.05)
+			var out := randf_range(-0.05, 0.05)
+			for k in randi_range(1, 12):
+				rings = Pottery.push(rings, at, up, out)
+		if fault(rings) != "":
+			check(false, "pot %d: %s, %s" % [pot, fault(rings), rings])
+			return
+
+
+func test_saving() -> void:
+	var rings := Pottery.lump()
+	for i in 20:
+		rings = Pottery.push(rings, 6.0, 0.008, -0.003)
+	var pot := Pottery.tidy({"rings": rings, "glaze": "pigface", "bands": [[0.5, "sea_daisy"], [0.8, Pottery.WHITE], [0.2, "taro"]], "more": 1})
+	check(pot.bands.size() == 2 and not pot.has("more"), "two bands and nothing that doesn't belong")
+	var back: Dictionary = JSON.parse_string(JSON.stringify(pot))
+	check(str(Pottery.tidy(back)) == str(pot), "it is the same pot after saving:\n%s\n%s" % [pot, Pottery.tidy(back)])
+	for bad: Variant in [null, {}, {"rings": []}, {"rings": [[1]]}, {"rings": "x", "glaze": 4, "bands": 3}, {"rings": range(8).map(func(_i: int) -> Array: return [NAN, INF])},
+			{"glaze": "nothing", "bands": [[0.5], [9, "taro"], "x"]}]:
+		check(fault(Pottery.tidy(bad).rings) == "", "a spoilt save is still a pot: %s" % [bad])
+
+
+func test_firing() -> void:
+	var sim := Sim.new(Content.new(), 5)
+	sim.start_new(START)
+	sim.state.bag.stored_items = []
+	sim.state.bag.materials = {"stone": 1}
+	var wide := Pottery.lump()
+	for i in 20:
+		wide = Pottery.push(wide, 7.0, 0.002, 0.004)
+	check(Pottery.fire(sim, {"rings": wide}).id == "clay_pot", "a wide one is to plant in")
+	check(int(sim.state.bag.materials.stone) == 0 and sim.state.bag.stored_items.size() == 1, "it costs a stone and is in the satchel")
+	check(Pottery.fire(sim, {"rings": wide}).is_empty() and sim.state.bag.stored_items.size() == 1, "no clay, no pot")
+	sim.state.bag.materials.stone = 1
+	var slim := Pottery.lump()
+	for i in 20:
+		slim = Pottery.push(slim, 7.0, 0.004, -0.004)
+	check(Pottery.fire(sim, {"rings": slim}).id == "clay_vase", "a narrow one is a vase")
+	var room := Pottery.room({"rings": wide})
+	check(room.x > 0.1 and room.x < Pottery.height(wide) * Pottery.GROWS and room.y > 0.5, "there is earth just under its rim: %s" % room)
+
+
+func test_colours() -> void:
+	var sim := Sim.new(Content.new(), 5)
+	sim.start_new(START)
+	sim.state.bag.gifts = {}
+	check(Pottery.colours(sim).slice(0, 2) == ["", Pottery.WHITE] and "ginger" not in Pottery.colours(sim), "clay and white from the start")
+	sim.state.bag.gifts = {"ginger": 1}
+	check("ginger" in Pottery.colours(sim), "and red once a ginger is picked")
