@@ -11,7 +11,7 @@ void vertex() {
 	float lit = INSTANCE_CUSTOM.x;
 	float own = INSTANCE_CUSTOM.z;
 	float breath = 1.0 + 0.07 * sin(TIME * (0.5 + 0.4 * own) + own * 40.0) * awake;
-	float size = mix(INSTANCE_CUSTOM.y * (0.0022 + 0.16 * INSTANCE_CUSTOM.w), INSTANCE_CUSTOM.w * (breath + 0.10 * INSTANCE_CUSTOM.y + 0.75 * lit), awake);
+	float size = mix(INSTANCE_CUSTOM.y * (0.0026 + 0.18 * INSTANCE_CUSTOM.w), INSTANCE_CUSTOM.w * (breath + 0.10 * INSTANCE_CUSTOM.y + 0.75 * lit), awake);
 	size *= night_() * off_moon(dir);
 	float a = own * 6.28;
 	vec2 p = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * VERTEX.xy * size;

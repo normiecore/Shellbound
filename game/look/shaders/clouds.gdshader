@@ -11,7 +11,7 @@ uniform vec4 balls[132];
 uniform float melt = 3.0;  // How softly they run together, in metres.
 varying vec3 n_;
 varying vec3 dir_;
-varying float low;
+varying float tucked;  // How deep it lies between its balls.
 
 void vertex() {
 	int first = INSTANCE_ID / EACH * EACH;
@@ -35,6 +35,11 @@ void vertex() {
 		}
 	}
 	n_ = grad;
+	tucked = 0.0;
+	for (int i = first; i < first + EACH; i++) {
+		if (balls[i].w > 0.01) tucked += exp(-max(length(p - balls[i].xyz) - balls[i].w, 0.0) / (balls[i].w * 0.35));
+	}
+	tucked = smoothstep(1.4, 4.2, tucked);
 	dir_ = normalize(p);
 	VERTEX = mat3(VIEW_MATRIX) * p;
 }
@@ -43,9 +48,11 @@ void fragment() {
 	vec3 n = normalize(n_);
 	vec3 v = -normalize(dir_);
 	vec3 sun = normalize(g_sun + vec3(0.0, 0.55, 0.0));
-	float lit = smoothstep(-0.55, 0.85, dot(n, sun) * 0.6 + n.y * 0.55);
+	// Light comes down on it from above and from the side of the sun, and a little back up from the sea.
+	float lit = smoothstep(-0.62, 0.72, n.y * 0.62 + dot(n, sun) * 0.34 + dot(n, v) * 0.26);
+	lit *= 1.0 - 0.42 * tucked * (1.0 - lit * 0.6);
 	vec3 pale = mix(g_cloud, g_light, 0.55) * 1.04;
-	vec3 shade = mix(g_shade, g_cloud, 0.50);
+	vec3 shade = mix(g_shade, g_cloud, 0.46);
 	vec3 col = mix(shade, pale, lit);
 	float k = 1.0 - max(dot(n, v), 0.0);
 	col = mix(col, g_shade * 0.9, 0.42 * smoothstep(0.62, 0.98, k));  // The dark edge everything here has.

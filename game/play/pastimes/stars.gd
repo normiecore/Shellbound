@@ -5,7 +5,7 @@ extends Pastime
 
 const SLOTS := 262  ## Places for stars all round. Some stay empty, or it would look like a pattern.
 const LOWEST := 0.13  ## Sines of the lowest and the highest star.
-const HIGHEST := 0.965
+const HIGHEST := 0.985
 const MOST := 300  ## Threads that are kept.
 const NEAR := 48.0  ## Points round a star in which a thumb lights it.
 const PASSING := 31.0  ## The same while it slides from one to the next.
@@ -16,7 +16,7 @@ const SCALE := [0, 2, 4, 7, 9, 12, 14, 16]
 const TINTS := ["fff1c9", "ffe0a6", "d5e4ff", "ffd0b8", "e6dcff", "fff8e8"]
 const CLOUDS := 6
 const AWAY := 460.0  ## Metres to the clouds.
-const WIDE := 0.88  ## Radians to either side in which they drift. More than one can see.
+const WIDE := 0.96  ## Radians to either side in which they drift. More than one can see.
 const LOOSE := 4.5  ## Seconds a cloud stays in bits.
 const GATHER := 11.0
 
@@ -69,6 +69,7 @@ var _idea := -1
 
 var _clouds := []
 var _balls := MultiMeshInstance3D.new()
+var _facing := 0.0
 var _there := 0.0  ## How far the clouds are there at all.
 var _packed := PackedVector4Array()
 var _shapes_left := []
@@ -157,7 +158,7 @@ func began() -> void:
 	var yaw := _best_yaw()
 	if not game.walker.is_seated():
 		game.uses.sit_here(yaw + PI)
-	look_from = {"at": _head, "yaw": yaw, "pitch": 0.03, "distance": 3.3, "fov": 72.0, "lift": 1.95}
+	look_from = {"at": _head, "yaw": yaw, "pitch": 0.03, "distance": 3.3, "fov": 72.0, "lift": 2.85}
 	_rest = 0.0
 	_hint = 2.4
 	_down = false
@@ -426,7 +427,7 @@ func _place_stars() -> void:
 		var flat := sqrt(1.0 - high * high)
 		dirs.append(Vector3(sin(round_) * flat, high, cos(round_) * flat))
 		var k := _part(i, 4)
-		sizes.append(0.0062 + 0.0022 * k + (0.0042 if k > 0.80 else 0.0))
+		sizes.append(0.0074 + 0.0022 * k + (0.0044 if k > 0.80 else 0.0))
 	_lit.resize(dirs.size())
 	_joined.resize(dirs.size())
 
@@ -631,15 +632,21 @@ func _gather_clouds() -> void:
 	if _there > 0.0 and not _clouds.is_empty():
 		return
 	_clouds.clear()
-	var ahead: float = _base() + look_from.yaw + PI
 	for i in CLOUDS:
-		var c := {"round": ahead + lerpf(-WIDE, WIDE, (i + 0.5) / CLOUDS) , "high": [0.62, 0.30, 0.80, 0.40, 0.68, 0.34][i], "size": [0.17, 0.14, 0.15, 0.155, 0.15, 0.165][i],
+		var c := {"round": _ahead() + lerpf(-WIDE, WIDE, (i + 0.5) / CLOUDS), "high": [0.84, 0.52, 0.98, 0.60, 0.88, 0.48][i], "size": [0.17, 0.14, 0.15, 0.155, 0.15, 0.165][i],
 			"drift": Vector2.ZERO, "blown": 0.0, "apart": -1.0, "shape": "", "at": [], "speed": [], "to": StarModels.balls(StarModels.PLAIN[i % 3])}
 		c.home = c.high
 		for b: Vector4 in c.to:
 			c.at.append(b)
 			c.speed.append(Vector3.ZERO)
 		_clouds.append(c)
+
+
+## Which way one looks when lying there. Clouds that drift out on one side come in on the other, both out of sight.
+func _ahead() -> float:
+	if on:
+		_facing = _base() + look_from.yaw + game.view.turn + PI
+	return _facing
 
 
 func _cloud_dir(c: Dictionary) -> Vector3:
@@ -677,9 +684,7 @@ func _scatter(c: Dictionary, way: Vector2) -> void:
 	var next := _next_shape()
 	c.shape = next
 	var to := StarModels.balls(StarModels.SHAPES[next])
-	if way.x < 0.0 and next not in ["teapot"]:  # It faces the way it was blown.
-		pass
-	elif next in ["whale", "rabbit", "snail", "cat"]:
+	if way.x > 0.0 and next in ["whale", "rabbit", "snail", "cat"]:  # It faces the way it was blown.
 		for i in to.size():
 			to[i].x = -to[i].x
 	# Each ball goes to the place most like where it is, so nothing has to cross over.
@@ -707,9 +712,8 @@ func _next_shape() -> String:
 
 
 func _move_clouds(dt: float) -> void:
-	var view: View = game.view
-	var ahead := atan2(-view.global_basis.z.x, -view.global_basis.z.z)
-	var still: bool = view.still
+	var ahead := _ahead()
+	var still: bool = game.view.still
 	var grown := smoothstep(0.0, 1.0, _there)
 	for k in _clouds.size():
 		var c: Dictionary = _clouds[k]
@@ -717,8 +721,8 @@ func _move_clouds(dt: float) -> void:
 		c.drift = c.drift.limit_length(0.30) * exp(-dt * 0.7)
 		var wind := 0.0 if still else 0.0045
 		c.round -= (wind + c.drift.x) * dt / cos(c.high)
-		c.round = ahead + wrapf(c.round - ahead, -WIDE - 0.35, WIDE + 0.35)
-		c.high = clampf(c.high + c.drift.y * dt + (c.home - c.high) * (1.0 - exp(-dt * 0.08)), 0.24, 0.92)
+		c.round = ahead + wrapf(c.round - ahead, -WIDE, WIDE)
+		c.high = clampf(c.high + c.drift.y * dt + (c.home - c.high) * (1.0 - exp(-dt * 0.08)), 0.40, 1.02)
 		# How firmly it is itself: not at all while in bits, then more and more.
 		var firm := 1.0
 		if c.apart >= 0.0:
@@ -757,4 +761,4 @@ func _move_clouds(dt: float) -> void:
 			var p := dir * AWAY + (right * b.x + up * b.y - dir * b.z) * size
 			_packed[k * StarModels.EACH + i] = Vector4(p.x, p.y, p.z, b.w * size * grown)
 	_balls.material_override.set_shader_parameter("balls", _packed)
-	_balls.material_override.set_shader_parameter("melt", 5.0 * grown)
+	_balls.material_override.set_shader_parameter("melt", 3.8 * grown)

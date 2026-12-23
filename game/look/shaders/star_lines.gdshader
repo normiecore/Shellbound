@@ -16,7 +16,7 @@ void vertex() {
 	vec3 dir = normalize(mix(a, b, t));
 	vec3 out_ = normalize(cross(b - a, dir) + vec3(0.0, 0.00001, 0.0));
 	float wiped = INSTANCE_CUSTOM.y;
-	float width = mix(0.00085, 0.0021 + 0.0011 * INSTANCE_CUSTOM.w, awake) * night_();
+	float width = mix(0.00095, 0.0030 + 0.0012 * INSTANCE_CUSTOM.w, awake) * night_();
 	width *= mix(1.0, 0.72, sin(t * 3.14159));  // Drawn out thinner in the middle, as a thread of glaze is.
 	if (wiped > 0.0) width *= smoothstep(wiped * 1.35 - 0.25, wiped * 1.35, abs(t - INSTANCE_CUSTOM.z));
 	clear_ = off_moon(dir);

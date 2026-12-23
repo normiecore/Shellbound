@@ -31,7 +31,7 @@ void fragment() {
 	float angle = acos(clamp(dot(e, normalize(g_sun)), -1.0, 1.0));
 	col += g_light * exp(-angle * angle * 9.0) * 0.20;
 	col = mix(col, mix(g_light, vec3(1.0), 0.55), smoothstep(0.075, 0.062, angle));
-	vec2 s = vec2(az.x * 26.0, e.y * 30.0);
+	vec2 s = vec2(az.x * floor(26.0 * cos(floor(asin(e.y) * 30.0) / 30.0)), asin(e.y) * 30.0);  // Fewer to a row higher up, or they would be drawn out overhead.
 	vec2 id = floor(s);
 	float r = hash(id);
 	vec2 o = fract(s) - 0.5 - (vec2(hash(id + 3.1), hash(id + 7.7)) - 0.5) * 0.7;

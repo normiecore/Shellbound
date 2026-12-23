@@ -297,10 +297,26 @@ func shots() -> void:
 		if wants(when):
 			light(when)
 			it.start()
+			it.kept().day = true
 			await wait(4.5)
 			await picture(when)
 			it.leave()
 			await wait(2.0)
+	if wants("lying"):
+		light("night")
+		var bed := put("hammock", Vector2i(1, 1)) if sim.can_place("hammock", Vector2i(1, 1), 0) else put("hammock", Vector2i(4, 4))
+		main.uses.sit(bed)
+		await until(func() -> bool: return main.person.action == "lie", "lying down")
+		light("night")
+		await wait(2.0)
+		it.start()
+		await wait(4.5)
+		main.hud.hush()
+		await wait(1.0)
+		await picture("lying")
+		it.leave()
+		main.walker.get_up()
+		await wait(1.0)
 	if wants("shapes"):
 		light("day")
 		it.start()
@@ -312,7 +328,7 @@ func shots() -> void:
 				var c: Dictionary = it._clouds[i]
 				c.to = StarModels.balls(StarModels.SHAPES[names[(part * 4 + i) % 8]])
 				c.at = c.to.duplicate()
-				var ray: Vector3 = main.view.project_ray_normal(Vector2(105 + 185 * (i % 2), 200 + 190 * (i / 2)))
+				var ray: Vector3 = main.view.project_ray_normal(Vector2(105 + 185 * (i % 2), 130 + 200 * (i / 2)))
 				c.round = atan2(ray.x, ray.z)
 				c.high = asin(ray.y)
 				c.home = c.high
