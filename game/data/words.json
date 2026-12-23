@@ -42,7 +42,7 @@
   "s_hook": "Exactly the right height. For somebody up here, I mean.",
   "rain": "Is it me, or is that going the wrong way?",
   "news": {"hello": "There you are! ", "terrace": "{crab} rubbed its shell on a rock while you were out. There's more garden now, up at the back.", "animal": "We've had company. "},
-  "back": {"both": "There you are! Last time you made a {made} and planted some {planted}.", "made": "There you are! Last time you made a {made}.", "planted": "There you are! Last time you planted some {planted}.", "neither": ["There you are! {crab} and I have been keeping an eye on things.", "There you are! I kept your spot warm.", "There you are! {crab} heard you before I did.", "There you are! Nothing fell over while you were out. I checked.", "There you are! I was just talking to the plants."]},
+  "back": {"both": "There you are! Last time you made a {made} and planted some {planted}.", "made": "There you are! Last time you made a {made}.", "planted": "There you are! Last time you planted some {planted}.", "neither": "There you are! {crab} and I have been keeping an eye on things."},
   "where": "Where were we? ",
   "or_else": "Or leave that for now. ",
   "here": "I'm about if you get stuck. Touch me and I'll think of something.",
