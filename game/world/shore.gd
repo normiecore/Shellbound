@@ -428,12 +428,16 @@ func _dress_green_pool(_m: MeshKit) -> void:
 	_keep_off([[2, 14], [13, 14], [1, 14], [1, 13], [14, 14], [1, 10], [14, 13], [0, 5], [0, 7], [0, 6], [13, 7], [15, 7], [14, 6], [2, 6], [1, 5], [14, 9], [15, 6], [15, 4]])
 	for x in SIZE:
 		_keep_off([[x, 0], [x, 1], [x, 2], [x, 3]])  # Among the rocks.
+	for t: Array in [["broadleaf", 0, 13], ["broadleaf", 0, 10], ["broadleaf", 15, 13], ["broadleaf", 15, 10], ["broadleaf", 0, 4], ["broadleaf", 15, 5],
+			["tree_fern", 3, 14], ["tree_fern", 12, 14], ["tree_fern", 1, 6], ["tree_fern", 14, 7], ["fig", 13, 9], ["ledges", 1, 3], ["ledges", 2, 3], ["ledges", 13, 3], ["ledges", 14, 3]]:
+		kinds[Vector2i(t[1], t[2]) + _origin] = t[0]
 	var m := MeshKit.new(6)  # In a mesh without a shadow, because they have many leaves and River Mouth is drawn as well.
 	for p: Array in [["banana", 2.4, 13.6, 1.5], ["banana", 12.4, 9.9, 1.35], ["ginger", 1.2, 11.8, 1.25], ["ginger", 14.0, 11.6, 1.3], ["nest_fern", 2.6, 5.4, 1.3], ["nest_fern", 13.2, 12.6, 1.1], ["nest_fern", 9.6, 15.2, 0.9]]:
 		if bare and p[0] != "banana":
 			continue
 		var t := Vector2i(int(p[1]), int(p[2])) + _origin
 		_blocked[t] = true
+		kinds[t] = p[0]
 		m.xf = Transform3D(Basis(Vector3.UP, m.rng.randf() * TAU).scaled(Vector3.ONE * p[3]), at(t))
 		PlantModels.grown(m, p[0])
 		m.xf = Transform3D()
@@ -601,6 +605,7 @@ func _dress_washing_cove(m: MeshKit) -> void:
 		for dx in range(-1, 2):
 			for dy in range(-1, 2):
 				_blocked[Vector2i(h[0] + dx, h[1] + dy)] = true
+				kinds[Vector2i(h[0] + dx, h[1] + dy)] = "hut"
 	_keep_off([[4, 8], [5, 8], [6, 8], [7, 8], [8, 8], [0, 4], [3, 3], [12, 4], [13, 0]])  # The posts, the washing, and under three roofs.
 	Scenery.boat(m, at(Vector2i(13, 12)) + Vector3(0.2, 0.12, 0), 0.7, Color("3d7f8c"))
 	_keep_off([[13, 12], [12, 12], [14, 12], [13, 11], [12, 11], [14, 11]])
