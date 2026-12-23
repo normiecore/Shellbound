@@ -29,6 +29,7 @@ var _dial_on := false
 var note := GuideNote.new()  ## The sign beside the goal, and the cloth of other ideas under it.
 const COG := 44.0
 var cog := Control.new()  ## Settings, top right.
+const COG_FAINT := 0.45  ## How much of it is left during a small quiet thing. It can still be touched.
 var cog_wants := 0.0  ## Above 0 while Nipper is pointing it out.
 var _cog_turn := 0.0
 var _goal := Label.new()  ## The one thing worth doing now, small and out of the way.
@@ -352,10 +353,12 @@ func hush() -> void:
 	_said_left = 0.0
 
 
-## Everything but words fades while somebody rests. 0 is all there, 1 is all gone.
-func set_rest(amount: float) -> void:
-	for part: CanvasItem in [satchel, dial, cog, _fps] + _names.values() + _labels.values():
+## Everything but words fades while somebody rests. 0 is all there, 1 is all gone. The way to Settings stays faintly there
+## while they are `busy` with something small and quiet, and is quite clear again while Settings is out.
+func set_rest(amount: float, busy := 0.0) -> void:
+	for part: CanvasItem in [satchel, dial, _fps] + _names.values() + _labels.values():
 		part.self_modulate.a = 1.0 - amount
+	cog.self_modulate.a = (1.0 - amount) * lerpf(1.0, COG_FAINT, busy * (1.0 - _cog_turn))
 
 
 func toast_text() -> String:
