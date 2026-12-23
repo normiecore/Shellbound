@@ -37,7 +37,7 @@ func _init(main: Node) -> void:
 
 ## Whether a touch belongs to the satchel. Call before anything else looks at it.
 func takes(event: InputEvent) -> bool:
-	if game.hud.is_open():
+	if game.hud.is_open() or game.mode == game.Mode.SHORE and game.crabs.busy():
 		return false
 	if game.hud.cloth.open or _touching:
 		_touch(event)
@@ -70,7 +70,10 @@ func _process(dt: float) -> void:
 
 
 ## `show` is something to begin at. Otherwise it is laid out from the start, whatever was looked at last time.
+## Whoever asked for it may have walked a while first. By now something else may be open, and that comes first.
 func open(what_for := "", show := "") -> void:
+	if game.hud.is_open():
+		return
 	mode = what_for
 	only = ""
 	if mode == "" and Patterns.waits(game.content.objects.get(show, {})):  # Something learnt later lies with its own kind.
@@ -389,6 +392,16 @@ func _touch(event: InputEvent) -> void:
 		_touching = false
 		_pull = -1
 		_page_on = -1
+
+
+## The finger on the cloth is gone without having let go.
+func lose_finger() -> void:
+	var cloth: Cloth = game.hud.cloth
+	cloth.held = -1
+	cloth.page_held = -1
+	_touching = false
+	_pull = -1
+	_page_on = -1
 
 
 ## A touch on something. On a cloth laid out for a job, that does it. In the satchel, it says what the thing is.

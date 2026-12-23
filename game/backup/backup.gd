@@ -83,9 +83,9 @@ func put_away() -> void:
 
 ## Called once the old home is gone and before the new one is saved.
 func began_again() -> void:
+	copies.began_again()
 	if can():
 		_on_purpose = true
-		copies.began_again()
 		_write_notes()
 
 
@@ -198,6 +198,13 @@ func _stay(copy: Dictionary) -> void:
 	game.hud.say(game.words.backup.stayed)
 
 
+## Keeps the home that is open now with the others in Settings > Homes, before another takes its place.
+func put_by() -> bool:
+	if copies.writer == "":  # Without iCloud nobody has needed a name yet.
+		copies.writer = HomeCopies.new_name()
+	return not game.sim.seen("water") or _put_by(copies.wrap(Rooms.whole(game.sim), _this_phone()))
+
+
 ## Opens a copy in place of the home that is here, which is put by first. If anything goes wrong, nothing changes.
 func take(copy: Dictionary) -> void:
 	var state := HomeCopies.open(copy)
@@ -206,10 +213,10 @@ func take(copy: Dictionary) -> void:
 		game.hud.say(game.words.backup.broken)
 		return
 	game.save()
+	if not put_by():
+		game.hud.say(game.words.backup.no_room)
+		return
 	if game.sim.seen("water"):
-		if not _put_by(copies.wrap(Rooms.whole(game.sim), _this_phone())):
-			game.hud.say(game.words.backup.no_room)
-			return
 		_keep()
 	copies.opened(copy)
 	_write_notes()
@@ -252,6 +259,20 @@ func spares() -> Array:
 	return out
 
 
+## Older days of the homes on this phone, which the save file keeps.
+func _older() -> Array:
+	var out := []
+	for file: String in game.save_file.kept():
+		var state := SaveFile.decode(FileAccess.get_file_as_string(file))
+		if not state.is_empty():
+			out.append(copies.wrap(state, _this_phone()))
+	return out
+
+
+func has_kept() -> bool:
+	return not game.save_file.kept().is_empty() or DirAccess.dir_exists_absolute(_spare_folder())
+
+
 func _spare_folder() -> String:
 	return game.save_file.path.get_basename() + "_spares"
 
@@ -260,6 +281,9 @@ func _spare_folder() -> String:
 
 
 func open_page(look := true) -> void:
+	if not can():
+		open_list(0)
+		return
 	var words: Dictionary = game.words.backup
 	var say: String = words.off
 	if on:
@@ -293,6 +317,10 @@ func homes() -> Array:
 	for copy: Dictionary in copies.all.values() + spares():
 		if copy.writer != copies.writer or copy.at < (copies.newest().get(copies.writer, copy) as Dictionary).at:
 			out["%s %d" % [copy.writer, copy.at]] = copy
+	var now := HomeCopies.played_at(game.sim.state)
+	for copy: Dictionary in _older():
+		if (copy.home != game.sim.state.get("save_id") or now - copy.at > 60) and not out.values().any(func(c: Dictionary) -> bool: return c.home == copy.home and c.at == copy.at):
+			out[out.size()] = copy
 	var list := out.values()
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at > b.at)
 	return list
@@ -306,8 +334,8 @@ func open_list(from: int) -> void:
 		options.append(["%s, %s" % [_name_of(copy), _when(copy.at)], _confirm.bind(copy, from)])
 	if list.size() > from + PAGE:
 		options.append([words.more, open_list.bind(from + PAGE)])
-	options.append([words.back, open_page if from == 0 else open_list.bind(maxi(0, from - PAGE))])
-	game.hud.open_choice(words.list if not list.is_empty() else words.none, options)
+	options.append([words.back, (open_page if can() else game.open_settings) if from == 0 else open_list.bind(maxi(0, from - PAGE))])
+	game.hud.open_choice((words.list if can() else game.words.saving.homes) if not list.is_empty() else words.none, options)
 
 
 func _confirm(copy: Dictionary, from: int) -> void:

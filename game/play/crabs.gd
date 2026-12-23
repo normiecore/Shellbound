@@ -123,6 +123,8 @@ func _find_ground() -> void:
 		_show_home()
 	var beach: Shore = game.ashore.land() if game.shore or game.mode == game.Mode.MOVING and not game.together.away.on() else null
 	if beach != _on_beach:
+		if _scene and _on_beach == null:  # Off ashore while they were moving house. They start afresh from what the rules say.
+			cancel()
 		_leave_beach()
 		if beach:
 			_dress_beach(beach)
@@ -470,7 +472,8 @@ func _take_shell() -> void:
 	_spare_tile = Vector2i(-99, 0)
 	game.person.action = "pick"
 	await _wait(0.45)
-	game.person.action = ""
+	if game.person.action == "pick":
+		game.person.action = ""
 	game.sound.play("pick")
 	game.into_satchel(node, node.queue_free)
 	game.hud.say(say("found_" + id), 5.0)
@@ -850,7 +853,9 @@ func _come_home() -> void:
 
 ## A finger has landed. True if it is on one of them.
 func press(at: Vector2) -> bool:
-	if _scene or at_home == null or game.shore:
+	if _scene:  # Nothing is lifted meanwhile, least of all the shell they are all waiting for.
+		return true
+	if at_home == null or game.shore:
 		return false
 	var thing: Dictionary = game.hands.thing_at(at)
 	var within := 28.0
@@ -966,6 +971,8 @@ func move_house(shell_uid: int) -> void:
 		return
 	_scene = true
 	_hurry = false
+	unpress()
+	game.hands.unpress()
 	_run += 1
 	var run := _run
 	var n := line.size()

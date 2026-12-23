@@ -17,6 +17,7 @@ func play() -> void:
 	await house_moves()
 	await opened_again()
 	for_visitors()
+	damaged()
 	await many_houses()
 
 
@@ -249,3 +250,16 @@ func many_houses() -> void:
 	await out()
 
 
+## One bad piece in a room never costs the rest of it.
+func damaged() -> void:
+	var state: Dictionary = Rooms.whole(sim).duplicate(true)
+	var n: String = state.rooms.keys()[0]
+	state.rooms[n].items = [{"id": "armchair", "uid": 901, "tile": "nowhere", "turn": 0}, 7, {"id": "stove", "uid": 902, "tile": [22, 0], "turn": 0}]
+	state.rooms[n].plants = [{"id": "taro", "uid": 903}]
+	state.rooms["what"] = 3
+	var stored: int = state.bag.stored_items.size()
+	var seeds := int(state.bag.seeds.get("taro", 0))
+	var other := Sim.new(sim.content, 4)
+	other.resume(state, main.clock.now())
+	check(state.rooms[n].items.size() == 1 and state.rooms[n].items[0].id == "stove", "what is sound stays in the room")
+	check(state.bag.stored_items.size() == stored + 1 and int(state.bag.seeds.taro) == seeds + 1 and not state.rooms.has("what"), "the rest is in the satchel")

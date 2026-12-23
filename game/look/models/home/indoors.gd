@@ -6,7 +6,7 @@ const HEIGHT := {"bed": 1.02, "bed_roll": 0.26, "armchair": 0.98, "bookcase": 1.
 const SEATS := {
 	"bed": [[Vector3(0.80, 0.73, 0.0), PI * 0.5, "lie"]],
 	"bed_roll": [[Vector3(0.80, 0.36, 0.0), PI * 0.5, "lie"]],
-	"armchair": [[Vector3(0, 0.20, 0.12), 0.0, "sit"]],
+	"armchair": [[Vector3(0, 0.262, 0.14), 0.0, "sit"]],
 }
 const LAMPS := {"stove": [Vector3(0, 0.55, 0.42), 0.75], "floor_lamp": [Vector3(0.10, 1.30, 0.05), 1.0]}
 const UNDER := {"bed": [1.02, 0.50, 0.80], "bed_roll": [0.98, 0.46, 0.70], "armchair": [0.50, 0.48, 0.80], "bookcase": [0.50, 0.32, 0.80], "stove": [0.46, 0.44, 0.80],

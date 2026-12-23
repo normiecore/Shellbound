@@ -27,6 +27,20 @@ static func ensure(sim: Sim) -> void:
 		if not n.is_valid_int() or not room is Dictionary or not room.get("items") is Array or not room.get("plants") is Array \
 				or not room.get("terraces") is Array or room.terraces.size() != 1 or room.terraces[0] not in LEVELS.values():
 			sim.state.rooms.erase(n)
+			continue
+		for list: Array in [room.items, room.plants]:
+			for i in range(list.size() - 1, -1, -1):
+				var thing: Variant = list[i]
+				if not thing is Dictionary or not thing.get("id") is String or not Mend.is_number(thing.get("uid")) or not Mend.is_number(thing.get("turn", 0)) or not thing.get("tile") is Array \
+						or thing.tile.size() != 2 or not thing.tile.all(Mend.is_number):
+					list.remove_at(i)
+					if thing is Dictionary and thing.get("id") is String:  # It goes into the satchel, or its seed does.
+						if is_same(list, room.items):
+							for key: String in ["uid", "tile", "turn", "on"]:
+								thing.erase(key)
+							sim.state.bag.stored_items.append(thing)
+						else:
+							sim.state.bag.seeds[thing.id] = int(sim.state.bag.seeds.get(thing.id, 0)) + 1
 	sweep(sim)
 
 

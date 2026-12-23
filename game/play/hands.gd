@@ -200,7 +200,7 @@ func lift(job: Dictionary, node: Node3D) -> void:
 		job.fits = _places_for(job)
 	game.hud.eager = job.can_stow
 	game.hud.hush()
-	if not game.chores.busy():  # Whoever is at work keeps at it.
+	if game.chores._errand != game.walker.errand:  # Whoever is at work keeps at it.
 		game.walker.stop()
 	# It comes loose: a small stretch, some earth, and it swings free.
 	var t: Tween = game.home.move(job.uid) if job.uid >= 0 else node.create_tween()
@@ -501,9 +501,8 @@ func let_go() -> void:
 	game.home.refresh()
 	var fresh: bool = job.get("fresh", false)
 	_drop(thing, from, job.riders, fresh, job.how == "seed")
-	if not game.open_at_home(game.walker.tile):
-		game.chores.step_aside(game.free_tile_near(game.walker.tile))
-	if not job.plant and not fresh:
+	_make_room()
+	if not job.plant and not fresh and game.mode == game.Mode.HOME:  # Nothing turns in the first scene.
 		_say_turn()
 	if job.how in ["made", "stored"]:
 		game.arrange.set_down(thing)
@@ -534,6 +533,12 @@ func _say_turn() -> void:
 			game.hud.say(game.words.hints.turn_it, 3.5)
 
 
+## Whoever stands where a thing has just come to be steps off it.
+func _make_room() -> void:
+	if not game.open_at_home(game.walker.tile):
+		game.chores.step_aside(game.free_tile_near(game.walker.tile))
+
+
 func _release(job: Dictionary) -> void:
 	for uid: int in [int(job.uid)] + job.get("riders", []).map(func(r: Dictionary) -> int: return r.uid):
 		if uid >= 0:
@@ -548,13 +553,13 @@ func _drop(thing: Dictionary, from: Transform3D, riders: Array, fresh := false, 
 	var lean := from.basis.get_euler()
 	var heavy: float = HEAVY[matter(thing.id)]
 	node.position = from.origin
-	game.home.falling[uid] = true
 	node.rotation.x = lean.x
 	node.rotation.z = lean.z
 	_warm = uid
 	_warm_for = WARM
 	warmed += 1
 	var t: Tween = game.home.move(uid)
+	game.home.falling[uid] = true
 	node.scale = Vector3.ONE
 	t.tween_property(node, "position", to, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	t.parallel().tween_property(node, "rotation:x", 0.0, 0.13)
@@ -636,7 +641,7 @@ func _put_back(job: Dictionary) -> void:
 	if job.stow or job.how != "move":
 		game.hud.bump()
 		game.sound.effect("pick", 1.0, 0.9)
-	if job.tile == null and not job.stow:
+	if job.fits.is_empty() and not job.stow:
 		game.hud.say(game.words.hints.no_room, 4.0)
 
 
@@ -703,6 +708,11 @@ func cancel() -> void:
 	game.arrange.clear()
 	game.chores.finish_all()
 	unpress()
+	lay_down()
+
+
+## The hand is empty again, and what was in it is where it came from.
+func lay_down() -> void:
 	if busy():
 		var job := carrying
 		carrying = {}
@@ -753,6 +763,7 @@ func turn(thing: Dictionary) -> void:
 			node.scale = Vector3.ONE
 			_warm_for = WARM
 			thud(thing.id, 0.6)
+			_make_room()
 			return
 	game.home.pop(uid, 0.05)
 
