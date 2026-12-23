@@ -13,8 +13,8 @@ extends Node
 ##
 ## What the phones tell each other through Party.tell: hi (I have your home up, tell me the rest), stance, gesture, say,
 ## hand and hands, down (off to the beach, or back), water, pet, help (asked of the host), now (what has changed), clock,
-## pals and pal (the small crabs, and where one is going), joy, site and built (building together), pot (who put what in), too_new (no such thing in this game, just before the
-## answer to a present).
+## pals and pal (the small crabs, and where one is going), joy, site and built (building together), pot (who put what in),
+## too_new (no such thing in this game, just before the answer to a present).
 
 const SOON := 0.5  ## Seconds between looks at what has changed.
 const POT_WAITS := 8.0  ## Seconds after the last thing before a shared pot is cooked.
@@ -59,7 +59,7 @@ var _pot_shared := false
 var _pot_fire := {}
 var _waiting_text := ""  ## Said once the player is back at home.
 var _listens := false  ## Invites can arrive.
-var _too_new := false  ## The next answer is no, because their game doesn't know the thing.
+var _too_new := {}  ## Whose next answer is no, because their game doesn't know the thing.
 
 
 func _init(main: Node) -> void:
@@ -306,6 +306,7 @@ func stop(text := "") -> void:
 	_mirror = null
 	_coming = {}
 	_giving.clear()
+	_too_new.clear()
 	_visitors.clear()
 	_offers.clear()
 	_last_names.clear()
@@ -506,7 +507,7 @@ func _told(id: String, what: String, with: Dictionary) -> void:
 				company.let_go(id)
 				say("down" if down else "back_up", {"name": called(id)}, 3.0)
 		"too_new":
-			_too_new = true
+			_too_new[id] = true
 		"water", "pet", "help":
 			if hosting():
 				_asked(id, what, with)
@@ -804,18 +805,17 @@ func hand_to(job: Dictionary, points: Array) -> bool:
 
 ## The other phone has it, or never will.
 func _answered(n: int, ok: bool) -> void:
-	var why_not := _too_new
-	_too_new = false
 	if not _giving.has(n):
 		return
 	var given: Dictionary = _giving[n]
+	var is_too_new := _too_new.erase(given.to)
 	_giving.erase(n)
 	if not given.mine:
 		return
 	if ok:
 		Friends.let_go(game.sim, given.gift)
 	var thing := Friends.thing_name(game.content, given.gift)
-	if not ok and why_not:
+	if not ok and is_too_new:
 		say("too_new", {"host": _name_now(given.to)}, 5.0)
 		return
 	match given.why:

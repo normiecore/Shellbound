@@ -12,9 +12,14 @@ var pacer := Pacer.new()
 ## Runs each game itself, so that it can be timed.
 class Pacer extends Node:
 	var phones := {}
-	var longest := {}  ## Milliseconds of the slowest frame since the last reset, by phone.
+	var longest := {}  ## Milliseconds of the slowest frame since the last reset, by phone, and of all that both did in one.
+	var _last := 0
 
 	func _process(dt: float) -> void:
+		var now := Time.get_ticks_usec()
+		if _last > 0:
+			longest.both = maxf(longest.get("both", 0.0), (now - _last) / 1000.0)
+		_last = now
 		for who: String in phones:
 			var main: Node = phones[who].main
 			main.set_process(false)
@@ -287,8 +292,9 @@ func full_home() -> void:
 	wire.stall = 0.5
 	pacer.phones = phones
 	root.add_child(pacer)
-	await wait(4.0)
-	var best := {"ann": INF, "ben": INF}
+	await wait(2.0)
+	check(sim.state.home.items.size() + sim.state.home.plants.size() < Friends.MOST_THINGS, "even this home is within what a friend's phone shows")
+	var best := {"ann": INF, "ben": INF, "both": INF}
 	var nodes := []
 	var objects := []
 	var took := 0.0
@@ -297,22 +303,25 @@ func full_home() -> void:
 		var from: float = wire.time
 		await ben_goes_over()
 		took = maxf(took, wire.time - from)
-		await wait(3.0)
+		await wait(1.0)
 		if i == 0:
+			await wait(2.0)
 			var there := away("ben")
 			check(there.sim.state.home.items.size() == sim.state.home.items.size() and there.sim.state.home.plants.size() == sim.state.home.plants.size(), "all of it arrives")
 			check(there.home.things.size() == sim.state.home.items.size() + sim.state.home.plants.size(), "and stands there")
 			check(there.pals.pals.size() >= 6, "with every crab that is out")
 		await ben_goes_home()
-		await wait(2.0)
+		await wait(0.6)
+		wire.lag = 0.03  # Once is enough to wait for a slow line.
+		wire.stall = 0.0
 		nodes.append(int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)))
 		objects.append(int(Performance.get_monitor(Performance.OBJECT_COUNT)))
 		for who: String in best:
 			best[who] = minf(best[who], pacer.longest[who])
 	pacer.queue_free()
-	print("        joining takes %.1f s on a slow line. The slowest frame is %.0f ms for Ann and %.0f ms for Ben. Nodes %s, objects %s" % [took, best.ann, best.ben, nodes, objects])
+	print("        joining takes %.1f s on a slow line. The slowest frame is %.0f ms for Ann, %.0f ms for Ben and %.0f ms for all that both do. Nodes %s, objects %s" % [took, best.ann, best.ben, best.both, nodes, objects])
 	check(took < 8.0, "joining takes %.1f s" % took)
-	check(best.ann < 100.0 and best.ben < 100.0, "no frame takes long: %s" % [best])
+	check(best.values().max() < 100.0, "no frame takes long: %s" % [best])
 	check(nodes.max() - nodes.min() < 40 and nodes[-1] - nodes[1] < 20, "nothing is left behind: %s" % [nodes])
 	check(objects[-1] - objects[1] < 60, "nor anything unseen: %s" % [objects])
 	check(wire.log.all(func(text: String) -> bool: return text.length() < 20000), "no message is too long for Apple")
