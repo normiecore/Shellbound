@@ -121,7 +121,7 @@ void fragment() {
 	float along = dot(lean, ahead);
 	float side = lean.x * ahead.y - lean.y * ahead.x;
 	float chance = exp(-side * side * 55.0 - along * along * 5.0) * smoothstep(12.0, 30.0, away);  // Close by they would be blots.
-	float bright = smoothstep(0.0, 0.05, b.g * 0.6 + a.g * 0.4 - mix(0.95, 0.575 - 0.0005 * min(away, 220.0), chance)) * (1.0 - shade) * smoothstep(0.5, 5.0, edge);
+	float bright = smoothstep(0.0, 0.05, b.g * 0.6 + a.g * 0.4 - mix(0.95, 0.608 - 0.0005 * min(away, 220.0), chance)) * (1.0 - shade) * smoothstep(0.5, 5.0, edge);
 	col = mix(col, glint_col, bright * 0.95);
 
 	if (g_night > 0.0) {
@@ -145,9 +145,9 @@ void fragment() {
 	}
 
 	// White slip. Crests come in groups with calm water between them, and swell and fade as they go.
-	float need = 1.0 - 0.62 * smoothstep(0.46, 0.86, calm) * g_wind + 0.45 * smoothstep(0.25, 0.8, px);  // Too thin to draw far off, where they would break into dots.
+	float need = 1.0 - 0.70 * smoothstep(0.46, 0.86, calm) * g_wind + 0.45 * smoothstep(0.25, 0.8, px);  // Too thin to draw far off, where they would break into dots.
 	float soft = 0.05 + px * 0.5;
-	float slip = max(smoothstep(need, need + soft, a.b - 0.30 * smoothstep(70.0, 20.0, away)), smoothstep(need + 0.12, need + 0.12 + soft, b.b) * smoothstep(75.0, 45.0, away)) * smoothstep(1.5, 4.0, edge);
+	float slip = max(smoothstep(need, need + soft, a.b - 0.30 * smoothstep(70.0, 20.0, away)), smoothstep(need + 0.20, need + 0.20 + soft, b.b) * smoothstep(75.0, 45.0, away)) * smoothstep(1.5, 4.0, edge);
 
 	// The edge of the land: a scalloped line that breathes, and a thinner, broken one coming in behind it.
 	if (edge < 4.5) {
