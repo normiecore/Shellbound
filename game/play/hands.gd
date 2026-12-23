@@ -208,7 +208,13 @@ func _size_of(job: Dictionary) -> Vector2i:
 	return Vector2i.ONE if job.plant else game.content.size_of(job.id, job.turn)
 
 
-## Everywhere it could go. Worked out once, because nothing else moves while it is carried.
+## A friend has left something while a thing is in the hand.
+func look_again() -> void:
+	if busy() and carrying.how not in SMALL and carrying.how != "crab":
+		carrying.fits = _places_for(carrying)
+
+
+## Everywhere it could go. Worked out once, because hardly anything else moves while it is carried. See look_again.
 func _places_for(job: Dictionary) -> Array:
 	var out := []
 	for level: String in game.sim.state.home.terraces:
@@ -216,6 +222,8 @@ func _places_for(job: Dictionary) -> Array:
 		for x in range(r.position.x, r.end.x):
 			for y in range(r.position.y, r.end.y):
 				var t := Vector2i(x, y)
+				if game.together.is_building_on_any([t] if job.plant else game.sim.cells(job.id, t, job.turn)):
+					continue
 				if game.sim.can_plant(t, job.uid) if job.plant else game.sim.can_place(job.id, t, job.turn, job.uid):
 					out.append(t)
 	return out
@@ -230,6 +238,10 @@ func _carry(dt: float) -> void:
 		game.crabs.carry(job, dt)
 		_patch.visible = false
 		return
+	if job.how == "move":  # It is made afresh if a friend waters it, or it grows, in the hand.
+		job.node = game.home.things[int(job.uid)]
+		if job.rider:
+			job.rider = game.home.things[job.rider_uid]
 	var node: Node3D = job.node
 	if job.how in SMALL:
 		_carry_gift(dt)

@@ -191,6 +191,11 @@ func _toss(id: String, turn: int, by: PersonModel = null) -> void:
 
 func start(by_hand := true) -> void:
 	game.hud.cloth.open = false
+	var there: Array[String] = []  # What was put in may have been given away since.
+	for id: String in pot:
+		if there.count(id) < int(game.sim.state.bag.gifts.get(id, 0)):
+			there.append(id)
+	pot = there
 	var known: int = game.sim.state.kitchen.recipes_utc.size()
 	_dish = Kitchen.cook(game.sim, pot, game.clock.now())
 	pot.clear()

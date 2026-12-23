@@ -1177,12 +1177,18 @@ func _use(item: Dictionary, then := Callable()) -> void:
 			var t: Vector2i = cell + front * side
 			if t not in cells and open_at_home(t) and at.terrace_of(t) == at.terrace_of(cell):
 				from.append(t)
+	var stood := [Sim.tile_of(item), int(item.turn)]
 	var on := func() -> void:
+		var now := at.by_uid(int(item.uid))
+		if not now.is_empty() and [Sim.tile_of(now), int(now.turn)] != stood:  # It has been moved since. Go after it.
+			_use(now, then)
+			return
 		seat = together.free_seat(item)
 		if not here_home().things.has(int(item.uid)) or seat.is_empty():
 			return
 		var node: Node3D = here_home().things[int(item.uid)]
 		walker.take_seat(Transform3D(node.basis.orthonormalized() * Basis(Vector3.UP, seat[1]), node.position + node.basis.orthonormalized() * seat[0]), seat[2])
+		together.sat_on(item)
 		here_home().pop(int(item.uid), 0.06, false)
 		if then.is_valid():
 			then.call()

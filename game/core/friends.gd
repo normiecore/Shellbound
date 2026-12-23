@@ -163,6 +163,40 @@ static func let_go(sim: Sim, gift: Dictionary) -> bool:
 	return false
 
 
+## Takes it out of the satchel and keeps it by until the other phone answers, so that nothing on its way can be eaten,
+## planted or given a second time. It is saved with the home. Returns what was taken, or {} if there is none.
+static func send_off(sim: Sim, gift: Dictionary) -> Dictionary:
+	var sent := {"kind": gift.kind, "id": gift.id}
+	if gift.kind == "stored":
+		sent.item = sim._take_stored(gift.id)
+		if sent.item.is_empty():
+			return {}
+	elif not let_go(sim, gift):
+		return {}
+	sim.state.friends.get_or_add("on_way", []).append(sent)
+	sim.dirty = true
+	return sent
+
+
+## The answer has come. What did not arrive goes back where it was.
+static func settle(sim: Sim, sent: Dictionary, arrived: bool) -> void:
+	var on_way: Array = sim.state.friends.get("on_way", [])
+	on_way.erase(sent)
+	if on_way.is_empty():
+		sim.state.friends.erase("on_way")
+	if not arrived and sent.has("item"):
+		sim.state.bag.stored_items.append(sent.item)
+	elif not arrived:
+		receive(sim, sent)
+	sim.dirty = true
+
+
+## Nobody is there to answer any more, for example because the game was closed.
+static func bring_all_back(sim: Sim) -> void:
+	for sent: Dictionary in sim.state.friends.get("on_way", []).duplicate():
+		settle(sim, sent, false)
+
+
 ## How many of it the satchel holds.
 static func held(sim: Sim, gift: Dictionary) -> int:
 	match gift.kind:

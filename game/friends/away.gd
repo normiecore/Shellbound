@@ -347,6 +347,10 @@ func _water(plant: Dictionary) -> void:
 	game.walker.go([Sim.tile_of(plant)] as Array[Vector2i], true, func() -> void:
 		if not on() or not home.things.has(uid):
 			return
+		var now := sim.by_uid(uid)
+		if Sim.tile_of(now) != Sim.tile_of(plant):  # It has been moved since. Go after it.
+			_water(now)
+			return
 		game.person.action = "water"
 		game.sound.play("water")
 		game.drip(home.things[uid].global_position)
