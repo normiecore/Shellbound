@@ -105,7 +105,7 @@ func rain() -> void:
 	game.sound.shimmer(40.0)
 	await _wait(4.0)
 	if game.sim.walked_in != "":
-		game.hud.say(game.words.rain, 6.0)
+		game.hud.say(Sayings.next(game.sim, "rain", game.words.rain), 6.0)
 		game.nipper.later(game.words.nipper.rain)
 
 

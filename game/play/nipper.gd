@@ -324,7 +324,7 @@ func _talk(dt: float) -> void:
 		if _where and idea.id not in ["wait", "rest", "ride"]:
 			before = game.words.nipper.where
 		_where = false
-		say(before + _fill(game.words.guide[idea.id].say, idea))
+		say(before + _fill(Sayings.next(game.sim, "guide " + idea.id, game.words.guide[idea.id].say), idea))
 		if idea.id == "ashore":  # The first time, the view comes round to it by itself.
 			show_it()
 		return
@@ -431,7 +431,7 @@ func _greet() -> void:
 	_pointed = 0
 	_hush = 0.0
 	if not news.is_empty() and sim.seen("nipper"):  # Instead of what they did last time.
-		_queue.append(game.words.nipper.news.hello + news[0])
+		_queue.append(Sayings.next(sim, "news", game.words.nipper.news.hello) + news[0])
 		_queue.append_array(news.slice(1))
 		news.clear()
 		_said_once.clear()
@@ -446,7 +446,7 @@ func _greet() -> void:
 	for what: String in did:
 		if did[what] != "":
 			names[what] = sim.content.name_of(did[what]).to_lower()
-	_queue.push_front(game.words.nipper.back[how].format(names.merged({"crab": game.crab_name()})))
+	_queue.push_front(Sayings.next(sim, "back " + how, game.words.nipper.back[how]).format(names.merged({"crab": game.crab_name()})))
 	_said_once.clear()
 	_told = 0
 	_where = true

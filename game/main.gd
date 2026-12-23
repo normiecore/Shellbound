@@ -1240,7 +1240,8 @@ func give(id: String) -> void:
 	sound.play("crab")
 	var gift: String = content.plants.get(id, {}).get("gift", "something")
 	var lines := ["%s tucks the %s behind one eye.", "%s eats the %s slowly, looking at you the whole time.", "%s holds the %s up to the light, then puts it somewhere safe."]
-	hud.say(lines[int(sim.state.crab.gifts) % 3] % [sentence_name(), gift], 4.5)
+	lines += Sayings.all().gift
+	hud.say(lines[int(sim.state.crab.gifts) % lines.size()] % [sentence_name(), gift], 4.5)
 
 
 func give_dish(dish: String) -> void:
@@ -1275,7 +1276,7 @@ func _on_happened(kind: String, id: String) -> void:
 			if not travel.seated:
 				hud.say("%s is off to %s." % [sentence_name(), content.place_in(id)], 5.0)
 		"arrived":
-			hud.say(words.arrive.get(id, content.name_of(id)), 5.0)
+			hud.say(Sayings.next(sim, "arrive " + id, words.arrive.get(id, content.name_of(id))), 5.0)
 			sound.play("arrive")
 			travel.arrived()
 		"terrace":
