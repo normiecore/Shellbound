@@ -51,3 +51,13 @@ func case_put_away_with_fingers_down() -> void:
 	light = main.light_now()
 	await tap_dial(1)
 	check(main.light_now() != light, "any finger will do")
+
+
+## Coming back in the middle of the jump onto the claw used to leave the player hanging in the air, far from home.
+func case_a_day_away_in_the_middle_of_a_jump() -> void:
+	await open_home(Homes.early())
+	main.ashore.go_down()
+	await until(func() -> bool: return main.crab.offer >= 1.0 and not main.walker.is_walking() and main.person.position.distance_to(main.home.tile_middle(main.walker.tile)) > 0.2, "the jump begins")
+	await a_day_later()
+	var off: float = main.person.position.distance_to(main.home.tile_middle(main.walker.tile))
+	check(off < 0.1, "the player stands on the ground, %.1f from it" % off)
