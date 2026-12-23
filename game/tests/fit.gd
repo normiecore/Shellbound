@@ -245,7 +245,7 @@ func around(land: Node3D, place: String, middle: Callable, open: Callable, thing
 			if thing is MeshInstance3D or thing.find_children("*", "MeshInstance3D", true, false).size() > 0:
 				for part: MeshInstance3D in thing.find_children("*", "MeshInstance3D", true, false) + ([thing] if thing is MeshInstance3D else []):
 					var box := crossing(part, crust.mesh, crust.global_transform)
-					if box.size.length() > 0.08 and box.size.y > (0.14 if _name_of(part) == "small_pond" else 0.12):  # Grass comes up between the stones of a pond.
+					if box.size.length() > 0.08 and box.size.y > {"small_pond": 0.14, "tarp_shelter": 0.16}.get(_name_of(part), 0.12):  # Grass comes up between the stones of a pond, and round a blanket.
 						bad += 1
 						print("  %s: %s goes into the shell, %s" % [place, _name_of(part), box])
 	for id: String in main.home.animals:

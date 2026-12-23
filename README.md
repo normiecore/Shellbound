@@ -49,9 +49,20 @@ A relaxed mobile game about making a home on the back of a giant hermit crab. Bu
 - What a change does to the look: `scripts/places.py build/places` takes 28 places in the iPhone's renderer in under a
   minute and counts draws and triangles; `--before OLD` compares with an earlier set.
 - The look is glazed pottery. Models are made in code, then `scripts/improve-meshes.sh` rounds them and stores soft
-  light in them with Blender, into `game/look/better.res`. Run it after changing a model, or that model shows its
-  plain shape. It does only what is new or changed, in 10 to 50 seconds (`ALL=1` does everything again). A file in
-  `look/models/` with a static `make_all()` is found by itself.
+  light in them with Blender. Run it after changing a model, or that model shows its plain shape. Each model has its own
+  file in `game/look/better/`, so commit what it changed there, and run it once more after merging two branches that did.
+  Each also gets simpler copies, no more than 3 mm to 13 cm off, and Godot draws the one that is less than a dot off at
+  its size on the screen. `look/better.gd` finds and reads the files. A file in `look/models/` with a static
+  `make_all()` or `make_all(look)` is found by itself.
+- To put finished meshes together as one, use `look/join.gd`, which keeps those copies, and draw it with `look.joined`.
+  `world/batch.gd` does this for things standing still at home. Don't use `surface_get_arrays()` in play: it waits for
+  the graphics chip. `Better.parts_of(mesh)` reads the file instead.
+- What things are made of: every point of a model carries a surface such as wood, stone, cloth or leaf, and the paint reads
+  its grain and where glaze gathers from one picture. Say it before drawing a part: `m.stuff = "wood"` (`""` lets the kit
+  guess, `m.usual = "cloth"` changes its fallback, `m.ground = top` for ground so neighbours join, `m.stuff_at` for a sheet
+  of two surfaces). The list is `game/look/stuffs.json`. Surfaces are sculpted in `game/tools/kiln/stuffs/*.py`; make them
+  again with `python3 game/tools/kiln/stuffs.py NAME`, then look with `tests/stuff_sheet.gd`. All 48 places in the picture
+  are used; `stuffs.py` says how to add a row.
 - `backup/` keeps copies of the home in the player's own iCloud. It is off until the player turns it on in Settings >
   Homes; `shellbound/home_backup` in `project.godot` turns it on for everyone who hasn't chosen. `backup_test.gd` plays
   it on pretend phones that share a pretend iCloud.

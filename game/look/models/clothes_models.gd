@@ -89,6 +89,7 @@ static func _keep(key: String, id: String, dye: String, draw: Callable, seed_val
 	if not _made.has(full):
 		if dye == "" or not Wardrobe.dyes().has(dye):
 			var m := MeshKit.new(seed_value)
+			m.usual = "cloth"
 			draw.call(m)
 			_made[full] = m.mesh()
 		else:
@@ -98,47 +99,28 @@ static func _keep(key: String, id: String, dye: String, draw: Callable, seed_val
 
 ## Every shade of one colour becomes the same shade of another. Skin, hair and trimmings are left alone.
 static func _repaint(mesh: Mesh, from: Color, to: Color) -> Mesh:
-	var a := mesh.surface_get_arrays(0)
-	var colors: PackedColorArray = a[Mesh.ARRAY_COLOR]
 	var bright := maxf(from.r, maxf(from.g, from.b))
 	var hue := Vector3(from.r, from.g, from.b) / bright
-	for i in colors.size():
-		var c := colors[i]
-		var top := maxf(c.r, maxf(c.g, c.b))
-		if top <= 0.0:
-			continue
-		var like := 1.0 - smoothstep(0.10, 0.17, (Vector3(c.r, c.g, c.b) / top).distance_to(hue))
-		if like > 0.0:
-			var new := to * minf(top / bright, 1.25)
-			colors[i] = Color(lerpf(c.r, new.r, like), lerpf(c.g, new.g, like), lerpf(c.b, new.b, like), c.a)
-	a[Mesh.ARRAY_COLOR] = colors
-	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	return out
+	return Better.repainted(mesh, func(colors: PackedColorArray) -> void:
+		for i in colors.size():
+			var c := colors[i]
+			var top := maxf(c.r, maxf(c.g, c.b))
+			if top <= 0.0:
+				continue
+			var like := 1.0 - smoothstep(0.10, 0.17, (Vector3(c.r, c.g, c.b) / top).distance_to(hue))
+			if like > 0.0:
+				var new := to * minf(top / bright, 1.25)
+				colors[i] = Color(lerpf(c.r, new.r, like), lerpf(c.g, new.g, like), lerpf(c.b, new.b, like), c.a))
 
 
 ## Several meshes as one, so somebody in a scarf costs no more to draw than somebody without.
 static func joined(meshes: Array) -> Mesh:
 	if meshes.size() == 1:
 		return meshes[0]
-	var out := []
-	out.resize(Mesh.ARRAY_MAX)
-	out[Mesh.ARRAY_VERTEX] = PackedVector3Array()
-	out[Mesh.ARRAY_NORMAL] = PackedVector3Array()
-	out[Mesh.ARRAY_COLOR] = PackedColorArray()
-	out[Mesh.ARRAY_TEX_UV2] = PackedVector2Array()
-	var indices := PackedInt32Array()
+	var j := Join.new()
 	for mesh: Mesh in meshes:
-		var a := mesh.surface_get_arrays(0)
-		var base: int = out[Mesh.ARRAY_VERTEX].size()
-		for kind: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV2]:
-			out[kind].append_array(a[kind])
-		for i: int in a[Mesh.ARRAY_INDEX]:
-			indices.append(base + i)
-	out[Mesh.ARRAY_INDEX] = indices
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
-	return m
+		j.add(mesh)
+	return j.mesh()
 
 
 ## Everything a build needs an improved copy of. For tests/collect.gd.
