@@ -2,7 +2,7 @@ extends "res://tests/play_test.gd"
 ## What the tests that keep old faults away share (tests/faults_*_test.gd). The game is opened once, and each case then
 ## starts in a home of its own, which takes a moment and not a whole start. Every function whose name begins with case_
 ## is run, in the order they are written. A fault in a script fails the case it happens in.
-##   godot --headless --path game -s res://tests/faults_NAME_test.gd        ONLY=this,that runs case_this and case_that
+##   scripts/test.py faults_NAME        ONLY=this,that scripts/test.py faults_NAME runs only case_this and case_that
 
 const Homes := preload("res://tests/homes.gd")
 

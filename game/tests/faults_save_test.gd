@@ -1,6 +1,6 @@
 extends "res://tests/faults.gd"
 ## Homes are never lost, and only change for another when the player asks.
-##   godot --headless --path game -s res://tests/faults_save_test.gd
+##   scripts/test.py faults_save
 
 
 ## The home being left used to save itself on its way out, over the one about to be opened, if anything had just changed.

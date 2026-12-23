@@ -9,7 +9,7 @@ const DAY := 86400.0
 ## As the app left it on the very first morning.
 static func new_home(content: Content) -> Dictionary:
 	var sim := Sim.new(content, 7)
-	sim.start_new(Time.get_unix_time_from_system())
+	sim.start_new(GameClock.time())
 	return sim.state
 
 
@@ -21,7 +21,7 @@ static func early() -> Dictionary:
 ## Three months in, with everything there is: every terrace full, one of each thing (what doesn't fit is in the satchel),
 ## every plant, every animal settled, every place seen, every story told, every garment, dish and small crab.
 static func full(content: Content, seed_value := 7) -> Dictionary:
-	var now := Time.get_unix_time_from_system()
+	var now := GameClock.time()
 	var sim := Sim.new(content, seed_value)
 	sim.start_new(now - 90.0 * DAY)
 	var s := sim.state
