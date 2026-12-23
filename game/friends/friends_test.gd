@@ -180,7 +180,7 @@ func _begin(what: String) -> void:
 func _no_sign_in(what: String) -> void:
 	_want = ""
 	_show([Paper.label("Game Center did not sign you in."),
-		Paper.label("Open the iPhone's own Settings app, then Game Center. Check that it is on and shows your name, then come back here. If it is on already, restart the phone and try once more.", 14, Paper.SOFT_INK),
+		Paper.label("Open Apple's Games app and sign in, then come back here. If you have no Games app, look in the iPhone's Settings for Game Center. If you are signed in already, restart the phone and try once more.", 14, Paper.SOFT_INK),
 		Paper.button("Try again", _begin.bind(what), true),
 		Paper.row([Paper.button("Send the notes", _send_notes), Paper.button("Back", _back_to_menu)])])
 
