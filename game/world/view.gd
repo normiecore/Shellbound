@@ -32,7 +32,7 @@ const LIMITS := {
 	"vista": [0.6, 1.5, 0.05, 1.2, 4.0],
 }
 
-const STEEPEST := 1.2  ## As far down as it looks to see over something.
+const STEEPEST := 1.3  ## As far down as it looks to see over something.
 const BLINK := 0.2  ## Seconds a view takes to fade out.
 
 var shot := "home"
@@ -43,7 +43,7 @@ var slide := Vector3.ZERO  ## Metres along the ground from the point being circl
 var focus_distance := 21.0
 var keep_out := Vector4.ZERO  ## A ball the camera may not enter: middle and radius.
 var ground := Callable()  ## Height of the ground under a point.
-var sees_over := false  ## Goes higher when the ground would hide what it looks at.
+var sight := Callable()  ## How high it must look over at a point, to see whoever it looks at. It goes higher when it has to.
 var pace := 2.2  ## How quickly it settles into a new scene.
 var still := false  ## For players who want less movement: a new view is faded to, never swung or flown to.
 var veil := 0.0  ## How far the picture has faded out for that.
@@ -189,8 +189,8 @@ func follow(dt: float, base_yaw: float, focus: Vector3) -> void:
 	var yaw: float = _yaw + _now.yaw + _hand.turn
 	var pitch := clampf(_now.pitch + _hand.tilt, 0.03, 1.4)
 	var middle := _focus + _slide
-	var climb := _climb(middle, Vector3(sin(yaw), 0, cos(yaw)), _now.distance * _hand.zoom, pitch) if sees_over else 0.0
-	_over = climb if begun else lerpf(_over, climb, 1.0 - exp(-dt * 3.0))
+	var climb := _climb(middle, Vector3(sin(yaw), 0, cos(yaw)), _now.distance * _hand.zoom, pitch)
+	_over = climb if begun else lerpf(_over, climb, 1.0 - exp(-dt * 8.0))
 	pitch += _over
 	var way := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 	focus_distance = _clear_distance(middle, way, _now.distance * _hand.zoom)
@@ -229,17 +229,18 @@ func _clear_distance(from: Vector3, way: Vector3, far: float) -> float:
 	return minf(far, maxf(hit, 5.0))
 
 
-## How much steeper it has to look down for the ground not to stand between it and `from`.
+## How much steeper it has to look down for nothing on the ground to stand between it and what it looks at.
 func _climb(from: Vector3, flat: Vector3, far: float, pitch: float) -> float:
-	if not ground.is_valid():
+	if not sight.is_valid():
 		return 0.0
+	var side := Vector3(flat.z, 0, -flat.x) * 0.35
 	var least := pitch
-	var reach := far * cos(pitch)
-	for i in 14:
-		var d := 0.8 + 1.1 * i
-		if d > reach:
-			break
-		least = maxf(least, atan2(float(ground.call(from + flat * d)) + 0.3 - from.y, d))
+	var reach := minf(far * cos(pitch), 13.0)
+	var d := 0.6
+	while d < reach:
+		for k: float in [-1.0, 0.0, 1.0]:
+			least = maxf(least, atan2(float(sight.call(from + flat * d + side * k)) + 0.15 - from.y, d))
+		d += 0.4 if d < 6.0 else 1.0
 	return minf(least, STEEPEST) - pitch if least > pitch and pitch < STEEPEST else 0.0
 
 

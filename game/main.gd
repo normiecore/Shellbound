@@ -588,13 +588,19 @@ func _floor_under(at: Vector3) -> float:
 	return shore.floor_at(here.x, here.z)
 
 
+## How high the camera must look over at a point in the world.
+func _look_over(at: Vector3) -> float:
+	var here := shore.to_local(at)
+	return shore.sight_floor(here.x, here.z)
+
+
 func _aim_view(dt: float) -> void:
 	var base := Transform3D(Basis(Vector3.UP, crab.yaw()), Vector3(crab.position.x, 0, crab.position.z))
 	if walker.is_walking():  # Setting off brings the player back to the middle.
 		view.slide = view.slide.lerp(Vector3.ZERO, 1.0 - exp(-dt * 2.5))
 	view.keep_out = Vector4(crab.position.x, 6.0, crab.position.z, 9.5) if shore else Vector4.ZERO
 	view.ground = _floor_under
-	view.sees_over = shore != null
+	view.sight = _look_over if shore else Callable()
 	view.v_offset = lerpf(view.v_offset, -hands.lift_view() * view.zoom if mode == Mode.HOME else 0.0, 1.0 - exp(-dt * 6.0))
 	if travel.seated:
 		travel.aim(dt)
