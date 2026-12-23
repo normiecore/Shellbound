@@ -97,6 +97,7 @@ func _show_terrace(id: String) -> void:
 	if not _lawns.has(id):
 		_lawns[id] = _draw_terrace(id)
 	_grounds[id] = _look.put_mesh(_lawns[id], self)
+	Look.lighten_shadow(_grounds[id])
 
 
 static func _draw_terrace(id: String) -> ArrayMesh:
@@ -175,6 +176,7 @@ func _show_crust(id: String) -> void:
 		var p := Vector3(c.x + cos(a) * r * b.size.x * 0.5, top - 2.45 + sqrt(1.0 - r * r) * 2.7, minf(c.y + sin(a) * r * b.size.y * 0.5, b.end.y - 0.2))
 		m.ball(p, m.rng.randf_range(0.09, 0.22), m.vary(Color("e6dfcc")), 7, 5, 0.1)
 	_crusts[id] = _look.put(m, self)
+	Look.lighten_shadow(_crusts[id])
 
 
 ## The crust falls away and there is a terrace under it.

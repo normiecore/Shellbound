@@ -147,7 +147,7 @@ func build(look: Look) -> void:
 func _build_shell() -> void:
 	var made := Sculpt.mesh("crab_shell")
 	if made:
-		_look.put_mesh(made, _body)
+		Look.lighten_shadow(_look.put_mesh(made, _body))
 		return
 	var axis := Vector3(0.74, 0.34, -0.58).normalized()
 	var e1 := axis.cross(Vector3.UP).normalized()
@@ -246,6 +246,7 @@ func _build_face() -> void:
 		_face.joint("bubble%d" % i)
 		parts.append([CrabParts.bubble(), "bubble%d" % i])
 		_face.stretch(BUBBLE + i, Vector3.ZERO)
+	_face.lighten_shadow()
 	_face.wear(parts)
 
 
@@ -274,6 +275,7 @@ func _build_limbs() -> void:
 		add.call(CrabParts.shin(FORE, 0.48, 0.42))
 		add.call(CrabParts.palm(s), CLAWS[i])
 		add.call(CrabParts.finger(s), CLAWS[i])
+	_limbs.lighten_shadow()
 	_limbs.wear(parts)
 
 
