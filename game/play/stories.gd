@@ -310,6 +310,7 @@ func talk(who: String) -> void:
 	var person: PersonModel = game.shore.people[who]
 	var way: Vector3 = game.person.position - person.position
 	person.rotation.y = atan2(way.x, way.z)
+	person.talking = 2.6
 	var talks: int = game.sim.talk(who)
 	var chosen: String = game.sim.state.choices.get(choice, "")
 	var name_: String = game.content.people[who].name

@@ -114,7 +114,8 @@ func person() -> void:
 	wide = 2.1
 
 
-## folk:nell, folk:postie:wave, folk:baker:habit:dust ...
+## folk:nell, folk:postie:wave, folk:baker:habit:dust, folk:p:live as they are by themselves, folk:p:meet with somebody
+## coming by after a second.
 func folk() -> void:
 	var p := FolkModels.make(look, word(1))
 	stand.add_child(p)
@@ -122,6 +123,11 @@ func folk() -> void:
 	if word(2) == "habit":
 		p.action = ""
 		(p as FolkPerson).habit = word(3)
+	if word(2) in ["live", "meet"]:
+		p.action = ""
+		tick = func(time: float, dt: float) -> void:
+			FolkHabits.live(p, word(1), time, dt, Vector3(1.0, 0, 1.6) if word(2) == "meet" and time > 1.0 else null)
+			p.step(dt, false)
 	middle = Vector3(0, 0.85, 0)
 	wide = 2.2
 

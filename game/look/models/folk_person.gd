@@ -10,7 +10,7 @@ var habit := "":
 			habit = to
 			habit_t = 0.0
 var habit_t := 0.0  ## Seconds since it began.
-var ease_off := 0.0  ## 1 makes everything they sway or pat smaller, for a player who asked for less movement.
+var minds := {}  ## What world/folk_habits.gd remembers about them from one frame to the next.
 ## Things they carry: {thing: joint name, at: {pose: place}, a: where that hand holds it, b: the same for the other,
 ## free: {pose: [which hands let go of it, 0 or 1]}, stir: func(person) -> Transform3D for what it does by itself}.
 ## A place is a Transform3D on the chest at rest, or [where, Transform3D] on "head", "hand_a", "hand_b", "hands" (half way
@@ -23,9 +23,12 @@ var stoop := 0.0  ## How far they lean over by themselves.
 var _dt := 0.0
 var _place: Array[Transform3D] = []
 var _on: Array[String] = []
+var _shown: Array[float] = []  ## How far each thing has come out, or been put away again.
 var _held := Vector2.ONE  ## How firmly each hand keeps to the thing it holds.
 var _step := 0.0  ## How far they have moved over to one side.
 var _step_to := 0.0
+var _faced := 0.0  ## Which way they faced in the last frame, to see them turn.
+var _turning := 0.0
 var _puff := 0.0
 
 
@@ -52,7 +55,10 @@ func _do(dt: float) -> void:
 		_hips_to.x += _step
 		for i in 2:
 			_foot_to[i].x += _step
-		var going := absf(_step_to - _step)
+		var turn := absf(angle_difference(_faced, rotation.y)) / maxf(dt, 0.001) if gesture != "twirl" else 0.0
+		_turning = lerpf(_turning, minf(turn, 3.0), 1.0 - exp(-dt * 8.0))
+		_faced = rotation.y
+		var going := maxf(absf(_step_to - _step), _turning - 0.35)
 		if going > 0.001:  # First one foot, then the other.
 			_foot_to[0 if fmod(_time, 0.5) < 0.25 else 1].y += 0.05
 
@@ -91,7 +97,6 @@ func _legs_out() -> void:
 ## The poses of their habits. Hands are measured on somebody of the usual size, as in _do().
 func _busy() -> void:
 	var t := habit_t
-	var much := 1.0 - 0.6 * ease_off
 	match habit:
 		"dust":  # Flour off the apron, in short strokes.
 			var k := fposmod(t * 1.9, 1.0)
@@ -113,7 +118,7 @@ func _busy() -> void:
 			_hand_to[1] = Vector3(0.44, 1.10, 0.10)
 			_pole_to[1] = Vector3(0.9, -0.5, 0.0)
 		"hum":  # From one foot to the other, hands on the tummy.
-			var beat := sin(_time * TAU / 4.4) * much
+			var beat := sin(_time * TAU / 4.4)
 			_hands(Vector3(-0.07, 0.62, 0.40), Vector3(0.08, 0.66, 0.40))
 			_pole_to = [Vector3(-1, -0.1, -0.1), Vector3(1, -0.1, -0.1)]
 			_hips_to.x = 0.050 * beat
@@ -121,8 +126,8 @@ func _busy() -> void:
 			_chest_to.z = -0.045 * beat
 			_nod_to = Vector3(0.05, 0, -0.08 * beat)
 		"trill":  # Quick, and up on the toes for the high ones.
-			var beat := sin(_time * TAU / 1.1) * much
-			var up := maxf(0.0, sin(_time * TAU / 4.4)) * much
+			var beat := sin(_time * TAU / 1.1)
+			var up := maxf(0.0, sin(_time * TAU / 4.4))
 			_hands(Vector3(-0.045, 0.80, 0.37), Vector3(0.045, 0.82, 0.38))
 			_pole_to = [Vector3(-1, -0.3, 0), Vector3(1, -0.3, 0)]
 			_hips_to.y = 0.030 * up
@@ -136,14 +141,14 @@ func _busy() -> void:
 			_hand_to[0] = Vector3(-0.10, 0.76, 0.38)
 			_hand_to[1] = Vector3(0.06 + 0.09 * sin(k * PI), 0.80 + 0.05 * sin(k * PI), 0.42 - 0.04 * k)
 			_pole_to[1] = Vector3(0.9, -0.3, -0.2)
-			_nod_to = Vector3(0.20 + 0.035 * sin(k * TAU) * much, 0, 0)
+			_nod_to = Vector3(0.20 + 0.035 * sin(k * TAU), 0, 0)
 		"lost":  # The hand stops in the air.
 			_hand_to[0] = Vector3(-0.10, 0.74, 0.38)
 			_hand_to[1] = Vector3(0.27, 0.92, 0.36)
 			_pole_to[1] = Vector3(0.7, -0.6, -0.1)
 			_nod_to = Vector3(-0.10, 0, 0.16)
 		"turn", "show":  # What was under the arm, out in front.
-			_nod_to = Vector3(0.12, 0, 0.06 * sin(t * 1.4) * much)
+			_nod_to = Vector3(0.12, 0, 0.06 * sin(t * 1.4))
 			_chest_to.x = -0.03
 		"blow":  # A deep breath, and out.
 			var k := fposmod(t, 2.4)
@@ -186,6 +191,11 @@ func _fold(t: float) -> void:
 	_nod_to.x = lerpf(0.16, 0.02, wide)
 
 
+## Half a step to one side, and the next time back again.
+func shuffle() -> void:
+	_step_to = 0.13 if _step_to <= 0.0 else -0.13
+
+
 ## With their hands full they greet with the one that is free.
 func _gesture(dt: float, walking: bool) -> void:
 	super(dt, walking)
@@ -210,12 +220,14 @@ func _go_along() -> void:
 		for keep: Dictionary in keeps:
 			_place.append(Transform3D.IDENTITY)
 			_on.append("?")
+			_shown.append(float(_place_for(keep) != null))
 	for i in 2:
 		_hand[i] = _clear(_hand[i])
 	for n in keeps.size():
 		var keep: Dictionary = keeps[n]
 		var to: Variant = _place_for(keep)
-		var where := "" if to == null else "chest"
+		_shown[n] = move_toward(_shown[n], float(to != null), _dt * 4.0)
+		var where := _on[n] if to == null else "chest"
 		if to is Array:
 			where = to[0]
 			to = to[1]
@@ -226,7 +238,7 @@ func _go_along() -> void:
 			var grip: Variant = keep.get("ab"[i])
 			if grip == null:
 				continue
-			var holds: bool = where == "chest" and not (i == 1 and (gesture != "" or action in ["wave", "point"])) and not (i in keep.get("free", {}).get(pose_word(), []))
+			var holds: bool = to != null and where == "chest" and not (i == 1 and (gesture != "" or action in ["wave", "point"])) and not (i in keep.get("free", {}).get(pose_word(), []))
 			_held[i] = move_toward(_held[i], float(holds), _dt * 4.0)
 			var at: Vector3 = _place[n] * (grip as Vector3)
 			_hand[i] = _hand[i].lerp(at / size, smoothstep(0.0, 1.0, _held[i]))
@@ -269,5 +281,4 @@ func _bend() -> void:
 			"hand_a": to = chest * rig.bent(FORE_A) * Transform3D(Basis.IDENTITY, _side(WRIST, 0) * size) * to
 			"hand_b": to = chest * rig.bent(FORE_B) * Transform3D(Basis.IDENTITY, WRIST * size) * to
 			"hands": to = chest * Transform3D(Basis.IDENTITY, (_hand[0] + _hand[1]) * 0.5 * size) * to
-			"": to = Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), chest * Vector3(0, 0.6, 0))
-		rig.place(i, to)
+		rig.place(i, to.scaled_local(Vector3.ONE * maxf(smoothstep(0.0, 1.0, _shown[n]), 0.0001)))

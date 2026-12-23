@@ -402,9 +402,8 @@ func show_animals() -> void:
 		bartle.queue_free()
 		bartle = null
 	if Shore.bartle_is_visiting(sim):
-		bartle = PersonModel.new()
+		bartle = FolkModels.make(_look, "bartle")
 		add_child(bartle)
-		bartle.build_bartle(_look)
 		bartle.position = Vector3(-2.2, 9.35, FRONT + 0.3)
 		bartle.action = "sit"
 
@@ -602,4 +601,5 @@ func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_movi
 			"penguin":
 				_commute(node, time, watcher, night)
 	if bartle:
+		FolkHabits.live(bartle, "bartle", time, dt, to_global(watcher))
 		bartle.step(dt, false)
