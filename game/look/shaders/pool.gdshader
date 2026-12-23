@@ -79,7 +79,8 @@ void fragment() {
 		// White slip: rings that leave the foot of the fall, broken where the water is rough, and its foam.
 		float t = d * 0.62 - TIME * 0.16;
 		float ring = abs(fract(t) - 0.5) / 0.62 + (a.a - 0.5) * 0.10;
-		float white = smoothstep(0.045 + px, 0.045, ring) * step(0.40, b.g * 0.6 + a.a * 0.4) * step(1.6, d) * step(d, 6.2 - a.a * 1.5);
+		float arc = smoothstep(-0.5, 0.6, sin(atan(out_.x, out_.y) * 2.0 + floor(t) * 2.4));  // None goes all the way round: they taper off.
+		float white = smoothstep(0.055 * arc + px, 0.055 * arc, ring) * step(0.05, arc) * step(0.40, b.g * 0.6 + a.a * 0.4) * step(1.6, d) * step(d, 6.2 - a.a * 1.5);
 		white = max(white, smoothstep(0.0, 0.03 + px, COLOR.b - 0.52 - 0.42 * a.a + 0.10 * sin(TIME * 0.9 + p.x * 2.0)));
 		white = max(white, smoothstep(0.0, 0.03 + px, COLOR.r - 0.80 - 0.18 * b.a) * 0.65);
 		if (rain > 0.0) {  // Each drop leaves from the middle of a ring that closes, instead of starting one that opens.
