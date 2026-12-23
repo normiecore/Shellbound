@@ -75,6 +75,11 @@ static func say(what: String, fill := {}) -> String:
 	return GameName.put_in((_data.words[what] as String).format(fill))
 
 
+## The same for one of the things friends do together, which each have words of their own.
+static func say_in(part: String, what: String, fill := {}) -> String:
+	return GameName.put_in((_data[part][what] as String).format(fill))
+
+
 ## "Fern", "Fern and Wren", "Fern, Wren and Pip".
 static func listed(of: Array) -> String:
 	if of.size() < 2:

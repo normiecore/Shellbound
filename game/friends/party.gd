@@ -19,7 +19,7 @@ extends RefCounted
 ##   x {x, w}                    anything else the game tells: `x` says what, `w` holds the rest. See together.gd
 ##   bye {}
 
-const VERSION := 2
+const VERSION := 3
 const MOST := 4
 const PIECE := 12000  ## Letters in each piece of a home. Apple takes about 87,000 at most, and small pieces travel better.
 const QUIET := 4.0  ## Seconds without a word before someone looks far away.

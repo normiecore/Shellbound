@@ -187,7 +187,7 @@ func turn_on(who: String) -> void:
 	await until(func() -> bool: return p.main.mode == p.main.Mode.HOME, who + "'s home opens")
 	show_screen(p, false)
 	p.sim.mark_seen("nipper")
-	p.sim.crabs.data.mine.append({"uid": 1, "kind": {"ann": "biscuit", "ben": "moss", "cat": "bell"}[who], "glaze": 0, "name": "Private " + who, "age": "little",
+	p.sim.crabs.data.mine.append({"uid": 1, "kind": {"ann": "biscuit", "ben": "moss", "cat": "bell"}.get(who, "biscuit"), "glaze": 0, "name": "Private " + who, "age": "little",
 		"shell": "", "shared": 4, "out": true, "ready_utc": null, "for_uid": -1, "extra_day": "", "last_day": "", "met_utc": 0.0, "met_at": "long_sand"})
 
 
