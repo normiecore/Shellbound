@@ -96,6 +96,7 @@ func _furnish(now: float) -> void:
 	Cups.ensure(self)
 	Hopes.ensure(self)
 	Bond.ensure(self)
+	MakeSpace.ensure(self)
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.
@@ -504,23 +505,10 @@ func can_plant(tile: Vector2i, ignore_uid := -1) -> bool:
 	return plant.is_empty() or int(plant.uid) == ignore_uid
 
 
-## What grew in a pot on a rug can't stay there without the pot. It goes to the nearest free ground, or the rug makes way.
+## What grew in a pot on a rug can't stay there without the pot. It waits in the satchel.
 func _off_the_rug(plant: Dictionary) -> void:
-	if plant.is_empty() or item_at(tile_of(plant), true).is_empty():
-		return
-	var from := tile_of(plant)
-	var best: Variant = null
-	for id: String in state.home.terraces:
-		var r: Rect2i = Content.TERRACE_RECTS.get(id, Rect2i())
-		for y in range(r.position.y, r.end.y):
-			for x in range(r.position.x, r.end.x):
-				var tile := Vector2i(x, y)
-				if item_at(tile).is_empty() and can_plant(tile) and (best == null or (tile - from).length_squared() < (best - from).length_squared()):
-					best = tile
-	if best != null:
-		plant.tile = [best.x, best.y]
-	else:
-		put_away(item_at(from, true))
+	if not plant.is_empty() and not item_at(tile_of(plant), true).is_empty():
+		MakeSpace.lift_out(self, plant, state.last_seen_utc)
 
 
 func _uid() -> int:
