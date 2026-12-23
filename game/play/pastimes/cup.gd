@@ -350,7 +350,7 @@ func _look_wants() -> Vector3:
 		if stage == OPEN:
 			return there
 		return (_cup.position + Vector3(0, 0.20, 0)).lerp(there, smoothstep(0.3, 1.5, _t))  # The cup is kept in sight on its way in.
-	var up := FOOT + Vector3(-1.62, 0.30, 0.2)
+	var up := FOOT + Vector3(-2.05, 0.30, 0.2)
 	var here := _cup.position + Vector3(0.0, 0.95, 0)
 	return up.lerp(here, smoothstep(0.02, 0.35, low))
 
@@ -394,7 +394,7 @@ func step(dt: float) -> void:
 		_look_out()
 	if game.view.pace < 1.5:
 		game.view.pace = 1.5
-	_look = _look.lerp(_look_wants(), 1.0 - exp(-dt * (3.0 if stage != SETTING else 2.2)))
+	_look = _look.lerp(_look_wants(), 1.0 - exp(-dt * (3.0 if stage != SETTING else 6.0)))
 	if game.walker.is_seated():
 		game.person.look_at_point(_cup.global_position + Vector3(0, 0.2, 0), 0.5)
 	if stage in [SETTING, OPEN]:
