@@ -1,0 +1,68 @@
+extends RefCounted
+## What an older home had that the same home, opened now, lacks or has changed. In words. What the game gives is not a loss.
+
+static func _count(list: Array, key: Callable) -> Dictionary:
+	var out := {}
+	for x: Variant in list:
+		var k: String = str(key.call(x))
+		out[k] = int(out.get(k, 0)) + 1
+	return out
+
+static func _same_list(a: Array, b: Array, key: Callable, what: String, out: PackedStringArray, may_add := []) -> void:
+	var x := _count(a, key)
+	var y := _count(b, key)
+	for k: String in x:
+		if int(y.get(k, 0)) != int(x[k]):
+			out.append("%s: %s was %d, is %d" % [what, k, x[k], y.get(k, 0)])
+	for k: String in y:
+		if not x.has(k) and not may_add.any(func(m: String) -> bool: return k.contains(m)):
+			out.append("%s: new %s" % [what, k])
+
+static func lost(a: Dictionary, b: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	_same_list(a.home.items, b.home.items, func(i: Dictionary) -> String: return "%d %s %s %d %s %s %s %s" % [i.uid, i.id, i.tile, i.turn, i.get("holds"), i.get("shows"), i.get("on"), i.from_place], "placed", out, ["doorstep_shell"])
+	_same_list(a.home.plants, b.home.plants, func(i: Dictionary) -> String: return "%d %s %s %s" % [i.uid, i.id, i.tile, i.from_place], "plant", out)
+	for p: Dictionary in a.home.plants:
+		for q: Dictionary in b.home.plants:
+			if int(p.uid) == int(q.uid) and int(q.stage) < int(p.stage): out.append("%s went back a stage" % p.id)
+	_same_list(a.bag.stored_items, b.bag.stored_items, func(i: Dictionary) -> String: return "%s %s %s %s" % [i.id, i.from_place, i.get("fresh"), i.get("memory")], "stored", out, ["sewing_basket", "here_before", "tea_dresser"])
+	_same_list(a.bag.keepsakes, b.bag.keepsakes, func(i: String) -> String: return i, "keepsake", out, ["k_spoon", "k_key", "k_button"])
+	for pocket: String in ["materials", "seeds", "gifts"]:
+		for k: String in a.bag[pocket]:
+			if int(b.bag[pocket].get(k, 0)) < int(a.bag[pocket][k]): out.append("%s: %s was %s, is %s" % [pocket, k, a.bag[pocket][k], b.bag[pocket].get(k, 0)])
+			elif int(b.bag[pocket].get(k, 0)) > int(a.bag[pocket][k]) + 5: out.append("%s: %s was %s, is %s" % [pocket, k, a.bag[pocket][k], b.bag[pocket].get(k, 0)])
+	for t: String in a.home.terraces:
+		if t not in b.home.terraces: out.append("terrace gone " + t)
+	for c: String in a.creatures:
+		var steps := ["passing", "visiting", "settled"]
+		if steps.find(b.creatures.get(c, {}).get("step", "")) < steps.find(a.creatures[c].step): out.append("animal " + c)
+	for part: String in ["choices", "secrets", "people", "wonders"]:
+		if part == "wonders":
+			for w: String in a.wonders:
+				if not b.wonders.has(w): out.append("wonder " + w)
+		elif str(a[part]) != str(b[part]): out.append("%s: %s became %s" % [part, a[part], b[part]])
+	for s: String in a.steps_seen:
+		if s not in b.steps_seen: out.append("step " + s)
+	for p: String in a.places:
+		if int(b.places.get(p, {}).get("visits", -1)) < int(a.places[p].visits): out.append("place " + p)
+	if a.crab.name != b.crab.name or int(a.crab.gifts) != int(b.crab.gifts) or int(a.crab.walks) > int(b.crab.walks) or a.save_id != b.save_id or a.created_utc != b.created_utc and "water" in a.steps_seen:  # Else the first morning is still to come.
+		out.append("the crab, or whose home it is: %s %s" % [a.crab, b.crab])
+	for i in a.events.size():
+		if str(a.events[i]) != str(b.events[i]): out.append("event %s" % a.events[i])
+	if a.has("wardrobe"):
+		_same_list(a.wardrobe.items, b.wardrobe.items, func(i: Dictionary) -> String: return "%d %s %s %s %s %s" % [i.uid, i.id, i.dye, i.at, i.line_uid, i.peg], "clothes", out)
+	if a.has("kitchen"):
+		for part: String in ["dishes", "recipes_utc"]:
+			if str(a.kitchen[part]) != str(b.kitchen[part]): out.append("kitchen %s: %s %s" % [part, a.kitchen[part], b.kitchen[part]])
+	if a.has("crabs"):
+		_same_list(a.crabs.mine, b.crabs.mine, func(c: Dictionary) -> String: return "%d %s %s %s %s %s %s %s" % [c.uid, c.kind, c.glaze, c.name, c.age, c.shell, c.out, c.met_at], "small crab", out)
+		if str(a.crabs.book) != str(b.crabs.book): out.append("the book of crabs changed")
+		for part: String in ["meetings", "walking_uid", "nook_given", "shells_found", "since"]:
+			if str(a.crabs.get(part)) != str(b.crabs.get(part)): out.append("crabs %s: %s %s" % [part, a.crabs.get(part), b.crabs.get(part)])
+	if a.has("tides"):
+		for part: String in ["seen_utc", "last_utc", "times", "letters"]:
+			if str(a.tides[part]) != str(b.tides[part]): out.append("tides %s" % part)
+	if a.has("tales") and a.tales.sock != b.tales.sock: out.append("sock")
+	for part: String in ["options", "postcards", "friends"]:
+		if a.has(part) and str(a[part]) != str(b.get(part)): out.append("%s: %s %s" % [part, a[part], b.get(part)])
+	return out

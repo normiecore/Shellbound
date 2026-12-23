@@ -1,0 +1,230 @@
+class_name Mend
+extends RefCounted
+## Makes sure that a saved home can be opened. A part that is missing or of the wrong kind becomes as it is in a new home,
+## and a thing with nowhere to stand goes into the satchel, so that one bad piece never keeps the rest shut away.
+## A sound home is left exactly as it is, and so is anything this build doesn't know.
+
+## What every home has had from the first build on. Anything newer makes itself when it is missing, so an older home may lack it.
+const ALWAYS := ["content_version", "save_id", "created_utc", "last_seen_utc", "steps_seen", "player", "visit", "crab", "home", "bag",
+	"creatures", "places", "people", "choices", "secrets", "wonders", "events", "home_snapshots"]
+const SINCE := {"wardrobe": {}, "kitchen": {}, "berg": {}, "tales": {}, "tides": {}, "friends": {}, "crabs": {}, "options": {}, "postcards": {}}
+const SMALL_CRAB := {"glaze": 0, "name": "", "met_utc": 0.0, "met_at": "long_sand", "age": "little", "shell": "", "shared": 0, "last_day": "",
+	"extra_day": "", "out": false, "ready_utc": null, "for_uid": -1}
+const GARMENT := {"uid": 0, "dye": null, "at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null}
+
+
+## Changes `state` where it must, and says what was wrong.
+static func home(state: Dictionary, content: Content, now: float) -> PackedStringArray:
+	var said := PackedStringArray()
+	var usual := Sim.new(content, 1)
+	usual.start_new(now)
+	var fresh := usual.state
+	for part: String in ALWAYS:
+		if not _alike(state.get(part), fresh[part]):
+			said.append(part)
+			state[part] = {"terraces": ["terrace_1"], "items": [], "plants": [], "next_uid": 1} if part == "home" else fresh[part]
+	for part: String in SINCE.merged(fresh):
+		if part not in ALWAYS and state.has(part) and not _alike(state[part], fresh.get(part, {})):
+			said.append(part)
+			state.erase(part)
+	for part: String in ["crab", "home", "bag", "visit", "wardrobe", "kitchen", "berg", "tales", "tides", "friends"]:
+		if state.has(part):
+			_fill(state[part], fresh[part], part, said)
+	if state.has("crabs"):
+		_fill(state.crabs, Crabs.EMPTY, "crabs", said)
+		_only(state.crabs.mine, "crabs.mine", said, func(c: Variant) -> bool: return c is Dictionary and c.get("kind") is String and is_number(c.get("uid")))
+		for c: Dictionary in state.crabs.mine:
+			_fill(c, SMALL_CRAB, "crabs.mine.%s" % c.kind, said)
+		_keep(state.crabs.waiting, "crabs.waiting", said, func(w: Variant) -> bool: return w is Dictionary and w.get("kind") is String and is_number(w.get("from_utc")))
+		_keep(state.crabs.book, "crabs.book", said, func(b: Variant) -> bool: return b is Dictionary)
+		for id: String in state.crabs.book:
+			_fill(state.crabs.book[id], {"met_utc": 0.0, "met_at": "long_sand", "stamps": [], "glazes": []}, "crabs.book." + id, said)
+	if state.has("wardrobe"):
+		_only(state.wardrobe.items, "wardrobe.items", said, func(g: Variant) -> bool: return g is Dictionary and g.get("id") is String)
+		for g: Dictionary in state.wardrobe.items:
+			_fill(g, GARMENT, "wardrobe.items.%s" % g.id, said)
+			if g.at == "line" and not is_number(g.line_uid):
+				g.at = "basket"
+	if state.has("bond"):
+		_fill(state.bond, {"days": 0, "last": -1, "sum": 0, "left_utc": null}, "bond", said)
+		if not is_number(state.bond.left_utc):
+			state.bond.left_utc = null
+	for part: String in ["cups_utc", "cups_due_utc"]:
+		if state.has(part):
+			_keep(state[part], part, said, is_number)
+	if state.has("cups_new"):
+		_only(state.cups_new, "cups_new", said, func(v: Variant) -> bool: return v is String)
+	if state.get("cup_painted_utc") != null and not is_number(state.cup_painted_utc):
+		said.append("cup_painted_utc")
+		state.erase("cup_painted_utc")
+	for pair: Array in [["tides", "seen_utc"], ["tides", "last_utc"], ["tides", "times"], ["kitchen", "dishes"], ["kitchen", "recipes_utc"]]:
+		if state.has(pair[0]):
+			_keep(state[pair[0]][pair[1]], ".".join(pair), said, is_number)
+	if state.has("options"):
+		_keep(state.options, "options", said, func(v: Variant) -> bool: return v is bool or is_number(v))
+	if state.has("berg") and state.berg.place != null \
+			and not (state.berg.place in content.landings() and is_number(state.berg.since_utc) and is_number(state.berg.until_utc)):
+		said.append("berg")
+		state.erase("berg")
+	if state.has("patterns_days") and not ["n", "began_utc", "left"].all(func(key: String) -> bool: return is_number(state.patterns_days.get(key))):
+		said.append("patterns_days")
+		state.erase("patterns_days")
+	_crab(state.crab, content, now, said)
+	_bag(state.bag, said)
+	_garden(state, content, now, said)
+	_only(state.steps_seen, "steps_seen", said, func(v: Variant) -> bool: return v is String)
+	_only(state.secrets, "secrets", said, func(v: Variant) -> bool: return v is String)
+	_only(state.events, "events", said, func(v: Variant) -> bool: return v is Dictionary and is_number(v.get("t")) and v.get("type") is String and v.get("id") is String)
+	_only(state.home_snapshots, "home_snapshots", said, func(v: Variant) -> bool: return v is Dictionary and is_number(v.get("t")))
+	_keep(state.creatures, "creatures", said, func(v: Variant) -> bool: return v is Dictionary and v.get("step") in content.rules.creature_steps and is_number(v.get("since_utc")))
+	_keep(state.people, "people", said, func(v: Variant) -> bool: return v is Dictionary and is_number(v.get("talks")))
+	_keep(state.choices, "choices", said, func(v: Variant) -> bool: return v is String)
+	_keep(state.wonders, "wonders", said, func(v: Variant) -> bool: return is_number(v))
+	_keep(state.places, "places", said, func(v: Variant) -> bool:
+		return v is Dictionary and is_number(v.get("refills_utc")) and is_number(v.get("visits")) and v.get("spots") is Array \
+				and v.spots.all(func(s: Variant) -> bool: return s is Dictionary and s.get("kind") is String and s.get("taken") is bool))
+	return said
+
+
+static func is_number(v: Variant) -> bool:
+	return v is int or v is float and is_finite(v) and absf(v) < 1e14
+
+
+static func _alike(given: Variant, usual: Variant) -> bool:
+	if usual == null:
+		return given == null or is_number(given) or given is String
+	if usual is int or usual is float:
+		return is_number(given)
+	return typeof(given) == typeof(usual)
+
+
+static func _fill(part: Dictionary, usual: Dictionary, where: String, said: PackedStringArray) -> void:
+	for key: String in usual:
+		if usual[key] == null and not part.has(key):
+			part[key] = null
+		elif not _alike(part.get(key), usual[key]):
+			said.append("%s.%s" % [where, key])
+			part[key] = usual[key].duplicate(true) if usual[key] is Dictionary or usual[key] is Array else usual[key]
+
+
+static func _only(list: Array, where: String, said: PackedStringArray, sound: Callable) -> void:
+	for i in range(list.size() - 1, -1, -1):
+		if not sound.call(list[i]):
+			said.append("%s[%d]" % [where, i])
+			list.remove_at(i)
+
+
+static func _keep(by_id: Dictionary, where: String, said: PackedStringArray, sound: Callable) -> void:
+	for id: String in by_id.keys():
+		if not sound.call(by_id[id]):
+			said.append("%s.%s" % [where, id])
+			by_id.erase(id)
+
+
+static func _crab(crab: Dictionary, content: Content, now: float, said: PackedStringArray) -> void:
+	if crab.place not in content.landings():
+		said.append("crab.place")
+		crab.merge({"place": "long_sand", "state": "resting", "walk_started_utc": null, "next_place": null}, true)
+	if crab.next_place not in content.neighbours(crab.place):
+		if crab.next_place != null:
+			said.append("crab.next_place")
+		crab.next_place = content.neighbours(crab.place)[0]
+	if crab.state not in ["resting", "walking"] or crab.state == "walking" and not is_number(crab.walk_started_utc):
+		said.append("crab.state")
+		crab.merge({"state": "resting", "walk_started_utc": null, "leaves_utc": maxf(now + Sim.HOUR, crab.leaves_utc)}, true)
+	for key: String in ["asked_to_stay_until_utc", "walk_started_utc"]:
+		if crab[key] != null and not is_number(crab[key]):
+			crab[key] = null
+	for group: String in ["whims", "last_visit_utc", "nudges"]:
+		_keep(crab[group], "crab." + group, said, func(v: Variant) -> bool: return is_number(v))
+
+
+static func _bag(bag: Dictionary, said: PackedStringArray) -> void:
+	for pocket: String in ["materials", "seeds", "gifts"]:
+		_keep(bag[pocket], "bag." + pocket, said, func(v: Variant) -> bool: return is_number(v) and v >= 0)
+	for material: String in ["driftwood", "stone", "fibre"]:
+		if not bag.materials.has(material):
+			bag.materials[material] = 0
+	_only(bag.stored_items, "bag.stored_items", said, func(v: Variant) -> bool: return v is Dictionary and v.get("id") is String)
+	_only(bag.keepsakes, "bag.keepsakes", said, func(v: Variant) -> bool: return v is String)
+
+
+static func _garden(state: Dictionary, content: Content, now: float, said: PackedStringArray) -> void:
+	var g: Dictionary = state.home
+	_only(g.terraces, "home.terraces", said, func(v: Variant) -> bool: return v is String)
+	if "terrace_1" not in g.terraces:
+		said.append("home.terraces")
+		g.terraces.push_front("terrace_1")
+	_only(g.items, "home.items", said, func(v: Variant) -> bool: return v is Dictionary and v.get("id") is String)
+	_only(g.plants, "home.plants", said, func(v: Variant) -> bool: return v is Dictionary and v.get("id") is String)
+	var sim := Sim.new(content, 1)  # To ask what may stand where, one thing after another.
+	sim.state = {"home": {"terraces": g.terraces, "items": [], "plants": []}}
+	var taken := {}
+	var most := int(g.next_uid) - 1
+	for thing: Dictionary in g.items + g.plants:
+		most = maxi(most, int(thing.uid) if is_number(thing.get("uid")) else 0)
+	var number := func(thing: Dictionary) -> void:
+		if not is_number(thing.get("uid")) or taken.has(int(thing.uid)):
+			said.append("%s.uid" % thing.id)
+			most += 1
+			thing.uid = most
+		taken[int(thing.uid)] = true
+	var stands := func(thing: Dictionary) -> bool:
+		return thing.get("tile") is Array and thing.tile.size() == 2 and thing.tile.all(is_number)
+	for item: Dictionary in g.items + state.bag.stored_items:
+		if item.get("memory") != null and not item.memory is String:
+			said.append("%s.memory" % item.id)
+			item.erase("memory")
+		for part: String in ["given", "brought"]:
+			if item.has(part) and not item[part] is Dictionary:
+				said.append("%s.%s" % [item.id, part])
+				item.erase(part)
+	for item: Dictionary in g.items.duplicate():
+		if not is_number(item.get("turn")):
+			item.turn = 0
+		if stands.call(item) and sim.can_place(item.id, Sim.tile_of(item), int(item.turn)):
+			number.call(item)
+			sim.state.home.items.append(item)
+		else:
+			said.append("%s.tile" % item.id)
+			g.items.erase(item)
+			for key: String in ["uid", "tile", "turn", "on"]:
+				item.erase(key)
+			state.bag.stored_items.append(item)
+	var stages := int(content.rules.growth_stages)
+	for plant: Dictionary in g.plants.duplicate():
+		for key: String in {"stage": 0, "cared_this_stage": false, "from_place": "", "planted_utc": 0.0}:
+			if not _alike(plant.get(key), {"stage": 0, "cared_this_stage": false, "from_place": "", "planted_utc": 0.0}[key]):
+				said.append("%s.%s" % [plant.id, key])
+				plant[key] = {"stage": 0, "cared_this_stage": false, "from_place": "long_sand", "planted_utc": now}[key]
+		for key: String in ["stage_ready_utc", "gift_ready_utc"]:
+			if not is_number(plant.get(key)):
+				plant[key] = null
+		var grown := int(plant.stage) >= stages
+		if grown and plant.gift_ready_utc == null or not grown and plant.stage_ready_utc == null and (int(plant.stage) > 0 or plant.cared_this_stage):
+			said.append("%s.waits" % plant.id)
+			plant["gift_ready_utc" if grown else "stage_ready_utc"] = now
+		var tile: Variant = Sim.tile_of(plant) if stands.call(plant) else null
+		if tile == null or not sim.can_plant(tile):
+			said.append("%s.tile" % plant.id)
+			tile = _free_bed(sim)
+		if tile == null:
+			g.plants.erase(plant)
+			state.bag.seeds[plant.id] = int(state.bag.seeds.get(plant.id, 0)) + 1
+			continue
+		plant.tile = [tile.x, tile.y]
+		number.call(plant)
+		sim.state.home.plants.append(plant)
+	for thing: Dictionary in g.items + g.plants:  # Counted again, because a number given just now is not in `most`.
+		most = maxi(most, int(thing.uid))
+	g.next_uid = maxi(int(g.next_uid), most + 1)
+
+
+static func _free_bed(sim: Sim) -> Variant:
+	for id: String in sim.state.home.terraces:
+		var r: Rect2i = Content.TERRACE_RECTS.get(id, Rect2i())
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				if sim.can_plant(Vector2i(x, y)):
+					return Vector2i(x, y)
+	return null

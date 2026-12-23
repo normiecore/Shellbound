@@ -125,8 +125,9 @@ static func _first_things(sim: Sim, now: float, out: Array) -> void:
 		_add(out, "ashore", "beach")
 	if not sim.seen("shore"):
 		_nice_to_try(sim, out)
-	if not sim.seen("unpacked") and sim.seen("packed") and not sim.state.bag.stored_items.is_empty():
-		_add(out, "unpack", "satchel", {}, {"show": sim.state.bag.stored_items[0].id})
+	var old: Array = sim.state.bag.stored_items.filter(func(i: Dictionary) -> bool: return i.get("memory") == "here_before")
+	if not sim.seen("unpacked") and sim.seen("packed") and not old.is_empty():
+		_add(out, "unpack", "satchel", {}, {"show": old[0].id})
 	if not sim.seen("made"):
 		if sim.content.objects.keys().any(sim.can_make):
 			_add(out, "make", "satchel", {}, {"show": sim.content.objects.keys().filter(sim.can_make)[0]})
@@ -323,7 +324,8 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 	for id: String in MET_AT:
 		if sim.creature_step(id) == "" and not sim.needs_met(id) and met(sim, id):
 			var got := creature_parts(sim, id)
-			_add(out, id, "player", {}, {"have": got[0], "need": got[1]})
+			if got[0] < got[1]:  # Or it is all here and still growing.
+				_add(out, id, "player", {}, {"have": got[0], "need": got[1]})
 	# Somebody has outgrown their shell, and there is a bigger one in the satchel.
 	if sim.state.bag.stored_items.any(func(i: Dictionary) -> bool: return i.id in Crabs.SHELLS):
 		for c: Dictionary in sim.crabs.out():

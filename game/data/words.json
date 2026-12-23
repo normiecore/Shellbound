@@ -360,6 +360,18 @@
     "dish": "Touch it to eat it. Or pull it up, for the table or for %s.",
     "crab_dish": ["%s empties the bowl in one go, then looks into it for more.", "%s eats the %s with great care, a little at a time.", "%s puts the bowl on its own head for a while."]
   },
+ "saving": {
+  "unread": "Your home is on this phone, but it can't be read just now. Nothing will be written over it. Restarting the phone sometimes helps.",
+  "newer": "Your home was last played in a newer version of the game, and this one can't open it. It is safe here. Update the game to go on with it.",
+  "try_again": "Try again",
+  "new_for_now": "Start a new one for now",
+  "older": "The last save couldn't be read, so this is your home as it was %s.",
+  "no_room": "This phone is full, so your home can't be saved. Make a little room on it, and saving carries on by itself. Until then, what you do here may be gone next time.",
+  "all_right": "All right",
+  "room_again": "There is room again, and your home is saved.",
+  "start_again": "Start again from the beginning? This home will be kept in Settings, under Homes.",
+  "homes": "Homes kept on this phone. The one you have now is put here too, if you open another."
+ },
  "backup": {
   "welcome_back": "Welcome back. %s's home is in your iCloud, as you left it %s, with %d things in it. Would you like it?",
   "which": "There is another home in your iCloud: %s's, played %s %s, with %d things in it. The one here was last played %s. Which would you like?",
