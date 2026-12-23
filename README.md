@@ -46,6 +46,8 @@ A relaxed mobile game about making a home on the back of a giant hermit crab. Bu
   it, and the policy on the store page, together with anything that alters what leaves the phone.
 - App Store pictures: `tests/store_pictures.gd` takes them from the real game at Apple's size (the command is at the top
   of the file), then `store/captions.py` puts the captions on. The list of pictures and words is in `captions.py`.
+- What a change does to the look: `scripts/places.py build/places` takes 28 places in the iPhone's renderer in under a
+  minute and counts draws and triangles; `--before OLD` compares with an earlier set.
 - The look is glazed pottery. Models are made in code, then `scripts/improve-meshes.sh` rounds them and stores soft
   light in them with Blender, into `game/look/better.res`. Run it after changing a model, or that model shows its
   plain shape. It does only what is new or changed, in 10 to 50 seconds (`ALL=1` does everything again). A file in

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Takes a picture of every place in the iPhone's renderer, with what it costs to draw, and shows what a change did.
 
-    scripts/places.py build/places                          everywhere, about a minute and a half on four cores
+    scripts/places.py build/places                          everywhere, under a minute on four cores
     scripts/places.py build/places --before OLD             the same, beside an earlier set: a table, and changed.jpg
     scripts/places.py build/places home_night caves_ashore_day       only these (names as in tests/shot.gd)
 
-The same code gives the same pictures to the last dot, waves and wind included, so whatever differs is the change.
+Waves and wind are the same each time. Two runs of the same code still differ by up to 0.1% of a picture (an open
+postcard 0.4%), so only more than 0.5% counts as different. A smaller change shows in the draws and triangles, or by eye.
 Needs xvfb-run, a software Vulkan driver (VK_ICD_FILENAMES, or /opt/lavapipe) and Python's Pillow.
 """
 import argparse
@@ -109,7 +110,7 @@ def main() -> int:
         if n in was and (a.before / f"{n}.png").exists():
             gap = differs(a.before / f"{n}.png", out / f"{n}.png")
             line += f"{was[n][0]:>9}{was[n][1] // 1000:>6}k{gap:>16.1f}%"
-            if gap > 0.05:
+            if gap > 0.5:
                 changed.append((n, [a.before / f"{n}.png", out / f"{n}.png"]))
         print(line)
     sheet([(n, [out / f"{n}.png"]) for n in names], out / "all.jpg")
