@@ -23,6 +23,7 @@ const PARTS := {
 
 
 func _initialize() -> void:
+	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)  # Heads glance about and eyes blink by chance.
 	main = (load("res://main.tscn") as PackedScene).instantiate()
 	main.save_file = SaveFile.new("user://fit.json")
 	main.save_file.erase()
