@@ -111,7 +111,7 @@ static func _palm(m: MeshKit, tall: float, lean: float) -> void:
 		var long := 1.75 + 0.35 * (i % 2)
 		var up := 0.75 - 0.35 * (i % 2)
 		var c := m.vary(Color("4f8a3f"), 0.05)
-		m.surf(2, 3, func(u: float, v: float) -> Vector3:
+		m.surf(2, 2 + i % 2, func(u: float, v: float) -> Vector3:
 			return top + d * v * long + Vector3(0, up * sin(v * 2.2) - 1.25 * v * v - absf(u - 0.5) * 0.34, 0) + side * (u - 0.5) * (0.12 + 0.85 * sin(PI * minf(v * 0.85 + 0.12, 1.0))),
 			func(u: float, v: float, _p: Vector3) -> Color: return c.darkened(0.25 * (1.0 - v)).lerp(Color("c9d678"), v * 0.55 + 0.3 * float(absf(u - 0.5) < 0.1)), false, false,
 			func(_u: float, v: float) -> float: return v * 0.08)
@@ -185,7 +185,7 @@ static func _clump(m: MeshKit, which: int) -> void:
 	var low: Color = [Color("6f7d42"), Color("8a7f45"), Color("7d8a4a"), Color("9a8a4c")][which]
 	var tip: Color = [Color("cfd08a"), Color("ead9a0"), Color("dcd796"), Color("f0dfaa")][which]
 	var petal: Color = [Color("fbf3e2"), Color("c79ad2"), Color("f0b64e"), Color("ee8f7a")][which]
-	for i in 7:
+	for i in 6:
 		var a := i * 2.4 + which
 		var d := Vector3(cos(a), 0, sin(a))
 		var side := d.cross(Vector3.UP) * 0.05
