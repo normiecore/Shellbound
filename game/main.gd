@@ -734,7 +734,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_touch_from = event.position
 				_touch_for = 0.0
 				_slid = 0.0
-				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or postcards.framing:
+				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or together.answers.press(event.position) or postcards.framing:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
 				elif mode == Mode.HOME and crabs.press(event.position):
 					pass
