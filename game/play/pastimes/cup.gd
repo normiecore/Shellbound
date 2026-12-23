@@ -615,31 +615,32 @@ func _sway(dt: float, still: bool) -> void:
 	_swing = (_swing + _swinging * dt).limit_length(0.16)
 
 
-## While the crab walks its legs come by below. The string is held out of their way, and drifts back.
+## The crab's legs come by below, when it walks. The string keeps between the middle leg on this side and the hind one:
+## it is held out of the way of either and drifts back.
 func _aside(dt: float) -> void:
-	var want := Vector3.ZERO
-	if low > 0.3 and game.crab_is_moving():
+	var want := 0.0
+	if low > 0.3 and dt > 0.0:
 		var into: Transform3D = game.home.global_transform.affine_inverse()
-		var tip_at := _tip_of_rod()
-		var foot := _hangs_at().origin
-		var long := maxf(tip_at.y - foot.y, 0.5)
-		for limb: MeshInstance3D in game.crab.limbs():
-			var here := into * limb.global_transform
-			if here.origin.x > -1.5:
-				continue
-			var box := limb.mesh.get_aabb()
-			for i in 9:
-				var p: Vector3 = here * Vector3(0, 0, box.position.z + box.size.z * i / 8.0)
-				if p.y > tip_at.y or p.y < foot.y - 0.5 or p.x < -9.5:
+		var top := _tip_of_rod()
+		var long: float = maxf(top.y - _cup.position.y, 0.5)
+		var least := -INF
+		var most := INF
+		var limbs: Array[MeshInstance3D] = game.crab.limbs()
+		limbs = limbs.slice(limbs.size() - 12)  # Thigh and shin of each leg, right and left in turn, from the front.
+		for k: int in [6, 7, 10, 11]:
+			var here := into * limbs[k].global_transform
+			var end: float = limbs[k].mesh.get_aabb().end.z
+			for i in 17:
+				var p: Vector3 = here * Vector3(0, 0, end * i / 16.0)
+				if absf(p.x - top.x) > 1.0 or p.y > top.y or p.y < _cup.position.y - 0.6:
 					continue
-				var part := clampf((tip_at.y - p.y) / long, 0.25, 1.0)
-				var line := tip_at.lerp(foot, part)
-				var off := Vector2(line.x - p.x, line.z - p.z)
-				var room := 1.75 - off.length()
-				if room > 0.0:
-					var push := signf(off.y if absf(off.y) > 0.02 else 1.0) * room / part
-					want.z = push if absf(push) > absf(want.z) else want.z
-	_aside_now = _aside_now.lerp(want.limit_length(1.7) + _aside_now * 0.0, 1.0 - exp(-dt * 2.6))
+				var part := clampf((top.y - p.y) / long, 0.3, 1.0)
+				if k < 8:
+					most = minf(most, (p.z - 1.6 - top.z) / part)
+				else:
+					least = maxf(least, (p.z + 1.6 - top.z) / part)
+		want = (least + most) * 0.5 if least > most else clampf(0.0, least, most)
+	_aside_now.z = lerpf(_aside_now.z, clampf(want, -2.2, 2.2), 1.0 - exp(-dt * 4.0))
 
 
 # --- Drops ------------------------------------------------------------------------------------------------------------
