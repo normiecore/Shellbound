@@ -25,6 +25,7 @@ var only := ""  ## The one kind that is laid out, once a pouch has been opened. 
 var linger := 0.0  ## Seconds the view stays close after the cloth is rolled up.
 var _zoom := -1.0  ## What the view goes back to.
 var _touching := false
+var _finger := -1  ## The one that is on the cloth. Another may be resting somewhere, and what it does is nothing to do with this.
 var _flick := 0.0
 var _from := Vector2.ZERO
 var _moved := false
@@ -39,13 +40,14 @@ func _init(main: Node) -> void:
 
 ## Whether a touch belongs to the satchel. Call before anything else looks at it.
 func takes(event: InputEvent) -> bool:
-	if game.hud.is_open() or game.mode == game.Mode.SHORE and game.crabs.busy():
+	if game.hud.is_open() or game.crabs.busy():  # Nothing is set down on the shell they are all waiting for.
 		return false
 	if game.hud.cloth.open or _touching:
 		_touch(event)
 		return true
 	if event is InputEventScreenTouch and event.pressed and game.hud.satchel_has(event.position):
 		_touching = true
+		_finger = event.index
 		_from = event.position
 		_moved = false
 		_pull = -1
@@ -74,7 +76,7 @@ func _process(dt: float) -> void:
 ## `show` is something to begin at. Otherwise it is laid out from the start, whatever was looked at last time.
 ## Whoever asked for it may have walked a while first. By now something else may be open, and that comes first.
 func open(what_for := "", show := "") -> void:
-	if game.hud.is_open():
+	if game.hud.is_open() or game.crabs.busy():
 		return
 	mode = what_for
 	only = ""
@@ -223,9 +225,10 @@ func _add_made(ready: bool) -> void:
 			had[thing.id] = 1
 		var wanted := Guide.wanted_things(game.sim)
 		var fresh := Patterns.fresh(game.sim)
+		var said := [Guide.next_to_make(game.sim), Hopes.now(game.sim).get("show", "")]  # What Nipper says is in here always is.
 		var place := {}
 		for id: String in some:
-			place[id] = (0 if id in fresh else (100 if id in wanted else (200 if not had.has(id) else 300))) + place.size()
+			place[id] = (-100 if id in said else 0 if id in fresh else (100 if id in wanted else (200 if not had.has(id) else 300))) + place.size()
 		some.sort_custom(func(a: String, b: String) -> bool: return place[a] < place[b])
 		some = some.slice(0, SUGGESTED if ready else 2)
 	for id: String in some:
@@ -376,6 +379,7 @@ func _touch(event: InputEvent) -> void:
 	var cloth: Cloth = game.hud.cloth
 	if event is InputEventScreenTouch and event.pressed:
 		_touching = true
+		_finger = event.index
 		_from = event.position
 		_page_on = cloth.page_at(event.position)
 		_moved = absf(cloth.glide) > 120.0 and _page_on < 0  # A touch that stops a sliding cloth only stops it.
@@ -386,6 +390,8 @@ func _touch(event: InputEvent) -> void:
 		cloth.page_held = _page_on
 		if _pull >= 0 or _page_on >= 0:
 			game.sound.effect("tap", 1.0, 0.5)
+	elif event.index != _finger:
+		return
 	elif event is InputEventScreenDrag:
 		var by: Vector2 = event.position - _from
 		if by.length() > 8.0:

@@ -377,7 +377,7 @@ func save_to_files() -> void:
 		copies.writer = HomeCopies.new_name()
 	var file := FileAccess.open(FILE, FileAccess.WRITE)
 	if file:
-		file.store_string(JSON.stringify(copies.wrap(game.sim.state, _this_phone())))
+		file.store_string(JSON.stringify(copies.wrap(Rooms.whole(game.sim), _this_phone())))
 		file.close()
 	var copy := HomeCopies.read(FileAccess.get_file_as_string(FILE))
 	_filing = not copy.is_empty() and not HomeCopies.open(copy).is_empty() \

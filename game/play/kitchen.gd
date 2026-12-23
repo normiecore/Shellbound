@@ -138,7 +138,7 @@ func _recipes() -> Array:
 		if missing.is_empty():
 			ready.append(thing)
 		else:
-			thing.short = " and ".join(missing.map(_word))
+			thing.short = Content.listed(missing.map(_word))
 			later.append(thing)
 	var out := (ready + later).slice(0, SHOWN)
 	for thing: Dictionary in out:
@@ -156,7 +156,7 @@ func picture(dish: String) -> Texture2D:
 
 func _paint(dish: String) -> void:
 	await Thumbs.add_dish(game.hud.thumbs, game.look, self, dish)
-	if game.hud.cloth.open and game.satchel.mode in ["", "cooking", "table"]:
+	if game.hud.cloth.open and (game.satchel.mode in ["", "cooking", "table"] or game.satchel.mode.begins_with("home:")):
 		game.satchel.fill()
 
 

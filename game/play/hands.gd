@@ -12,10 +12,10 @@ const SLIDE := 430.0  ## How fast it slides at the very edge, in points a second
 const MATTER := {"hut": "wood", "cottage": "stone", "perch_post": "wood", "small_pond": "stone", "burrow_box": "wood", "shell_chime": "wood", "arbour": "wood",
 	"low_wall": "stone", "steps": "stone", "little_boat": "wood", "keepsake_shelf": "wood", "tea_dresser": "wood", "tarp_shelter": "wood", "bench": "wood", "lantern": "stone", "washing_line": "wood", "water_bowl": "stone",
 	"flat_stone": "stone", "path": "stone", "fence": "wood", "pot": "stone", "rug": "cloth", "table": "wood", "hammock": "cloth",
-	"sewing_basket": "cloth", "fire_ring": "stone",
-	"driftwood_arch": "wood", "lantern_string": "wood", "feast_table": "wood", "small_sandcastle": "wood", "small_driftwood_arch": "wood",
+	"sewing_basket": "cloth", "knitting_basket": "cloth", "mending_tray": "wood", "fire_ring": "stone",
+	"sandcastle": "earth", "driftwood_arch": "wood", "lantern_string": "wood", "feast_table": "wood", "small_sandcastle": "wood", "small_driftwood_arch": "wood",
 	"small_lantern_string": "wood", "small_feast_table": "wood", "parcel": "cloth", "patchwork": "cloth", "patchwork_cushion": "cloth",
-	"crab_nook": "wood", "shell_smooth": "stone", "shell_ridged": "stone", "half_shell": "stone"}
+	"crab_nook": "wood", "shell_smooth": "stone", "shell_ridged": "stone", "half_shell": "stone", "doorstep_shell": "stone"}
 const SMALL := ["gift", "dye", "dish", "keepsake"]  ## Small things out of the satchel, carried to someone or something.
 const FACE_LIFT := 4.4
 const FACE_ON := 0.62  ## The view's turn from which the crab's face can be seen under the garden's edge.
@@ -70,6 +70,11 @@ func busy() -> bool:
 	return not carrying.is_empty()
 
 
+## Whether this thing is in the hand, by itself or along with others.
+func holds(uid: int) -> bool:
+	return busy() and (int(carrying.uid) == uid or carrying.get("riders", []).any(func(r: Dictionary) -> bool: return r.uid == uid))
+
+
 ## How far the garden is held up the screen, in metres at the usual zoom. It moves up out of the way of the satchel, and
 ## stays there until what came out of it is let go, or the ground would slide away under the finger just as somebody
 ## aims. A present goes to the crab's face, which hangs in front of the garden, so that comes up a little further.
@@ -86,15 +91,24 @@ func lift_view() -> float:
 
 ## How far the last touch asked about was from the thing it met, in points, or INF if it only met the ground there.
 var gap_to_thing := INF
+var _met: Array[MeshInstance3D] = []  ## What that touch met, if it met a thing itself and not only the ground near one.
 
 
-## The thing under a touch: by what you can see of it first, then by the ground it stands on.
+## The thing under a touch: by what you can see of it first, then by the ground it stands on. One that is touched itself is
+## what is meant, unless the middle of something in front of it is nearer to the finger.
 func thing_at(at: Vector2) -> Dictionary:
 	var sim: Sim = game.here_sim()
 	var home: Home = game.here_home()
-	var tile: Variant = home.tile_under(game.view.project_ray_origin(at), game.view.project_ray_normal(at))
+	var origin: Vector3 = game.view.project_ray_origin(at)
+	var ray: Vector3 = game.view.project_ray_normal(at)
+	var tile: Variant = home.tile_under(origin, ray)
 	var best := {}
 	var near := 26.0
+	var met := {}
+	var near_met := INF
+	var gaps := {}  # Whatever is within reach, with how near it is and how far from the eye.
+	var far := INF
+	_met = []
 	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
 		if game.content.is_ground(thing.id):
 			continue
@@ -104,11 +118,30 @@ func thing_at(at: Vector2) -> Dictionary:
 		var points: Array[Vector3] = ObjectModels.touch_points(thing.id)
 		if thing.has("stage"):
 			points = [Vector3(0, PlantModels.height(thing.id, int(thing.stage)) * 0.5, 0)]
+		var skin: Array[MeshInstance3D] = []
+		skin.assign(node.get_children().filter(func(part: Node) -> bool: return part is MeshInstance3D))
+		var reached := Ashore.along(skin, origin, ray)
+		var gap := INF
+		var away := INF
 		for point in points:
-			var gap: float = game.screen_gap(node.global_transform * point, at)
-			if gap < near:
-				near = gap
-				best = thing
+			var place := node.global_transform * point
+			if game.screen_gap(place, at) < gap:
+				gap = game.screen_gap(place, at)
+				away = origin.distance_to(place)
+		if reached < far:
+			far = reached
+			met = thing
+			_met = skin
+			near_met = gap
+		if gap < near:
+			gaps[thing.uid] = [thing, gap, away]
+	if not met.is_empty():
+		best = met
+		near = near_met
+	for one: Array in gaps.values():
+		if one[1] < near and one[2] < far:
+			best = one[0]
+			near = one[1]
 	gap_to_thing = near if not best.is_empty() else INF
 	if best.is_empty() and tile != null:
 		best = sim.plant_at(tile)
@@ -117,6 +150,12 @@ func thing_at(at: Vector2) -> Dictionary:
 		if best.is_empty():
 			best = sim.item_at(tile, true)
 	return best
+
+
+## Whether the thing that was touched last stands in front of somewhere, and so hides it.
+func hides(place: Vector3) -> bool:
+	var eye: Vector3 = game.view.global_position
+	return _met.all(is_instance_valid) and Ashore.along(_met, eye, eye.direction_to(place)) < eye.distance_to(place) - 0.3
 
 
 ## It dips the moment the finger lands.
@@ -228,7 +267,7 @@ func lift(job: Dictionary, node: Node3D) -> void:
 	t.tween_property(node, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	game.sound.effect("pick", 1.0, 0.8)
 	game.buzz(0.3)
-	if job.how in ["gift", "dish"] and game.mode == game.Mode.HOME and game.view.can_move():
+	if job.how in ["gift", "dish"] and game.mode == game.Mode.HOME and game.view.can_move() and not game.rooms.on():
 		_faced_from = game.view.turn if _faced_from == INF else _faced_from
 		game.view.swing(FACE_ON, 0.7)
 	if job.how == "move":
@@ -501,7 +540,7 @@ func _carry_gift(dt: float) -> void:
 	node.position = job.at
 	node.rotation = Vector3(job.swing.x, node.rotation.y + dt * 0.4, job.swing.z)
 	job.stow = game.hud.satchel_has(finger)
-	job.face = job.how in ["gift", "dish"] and (near_face(at) or thing_at(at).is_empty() and (near_face(finger) or _on_crab(finger) and thing_at(finger).is_empty()))
+	job.face = job.how in ["gift", "dish"] and not game.rooms.on() and (near_face(at) or thing_at(at).is_empty() and (near_face(finger) or _on_crab(finger) and thing_at(finger).is_empty()))
 	var near_to: float = clampf(far / 14.0, 0.5, 1.0)  # Close to, it needs no help to be seen.
 	node.scale = node.scale.lerp(Vector3.ONE * (0.8 if job.stow else (2.2 if job.face else 1.8)) * near_to, 1.0 - exp(-dt * 12.0))
 	if job.how in ["gift", "dish"]:
@@ -607,10 +646,11 @@ func _say_turn() -> void:
 			game.hud.say(game.words.hints.turn_it, 3.5)
 
 
-## Whoever stands where a thing has just come to be steps off it.
+## Whoever stands where a thing has just come to be steps off it. If it lies on the way to what they are doing, they find
+## another way.
 func _make_room() -> void:
-	if not game.open_at_home(game.walker.tile):
-		game.chores.step_aside(game.free_tile_near(game.walker.tile))
+	if not game.walker.is_way_open():
+		game.chores.step_aside(game.free_tile_near(game.walker.next_tile()))
 
 
 func _release(job: Dictionary) -> void:
@@ -660,14 +700,14 @@ func _landed(thing: Dictionary, to: Vector3, heavy: float, riders := []) -> void
 	game.home.falling.erase(int(thing.uid))
 	for rider: Dictionary in riders:  # Before they are shaken, which would stop them short.
 		var with: Dictionary = game.sim.by_uid(rider.uid)
-		if not with.is_empty() and game.home.things.has(rider.uid) and not (busy() and rider.uid in [int(carrying.uid)] + carrying.get("riders", []).map(func(r: Dictionary) -> int: return r.uid)):
+		if not with.is_empty() and game.home.things.has(rider.uid) and not holds(rider.uid):
 			game.home.things[rider.uid].transform = game.home.rest_of(with)
 	thud(thing.id, 1.0)
 	puff(game.home.to_global(to), 0.7 + 0.5 * heavy)
 	game.knock(heavy)
 	game.buzz(heavy)
 	for uid: int in game.home.things:
-		if uid != int(thing.uid):
+		if uid != int(thing.uid) and not game.home.falling.has(uid):
 			var gap: float = game.home.things[uid].position.distance_to(to)
 			if gap < 2.3:
 				game.home.pop(uid, 0.05 * heavy * (1.0 - gap / 2.3) + 0.01, false)
@@ -751,7 +791,7 @@ func _let_go_gift(job: Dictionary) -> void:
 		var small := func(where: Vector3) -> bool: return minf(game.screen_gap(where, at), game.screen_gap(where, finger)) < 44.0
 		if small.call(game.nipper.head()):
 			game.nipper.say(game.words.nipper.not_me)
-		elif game.home.animals.keys().any(func(id: String) -> bool: return small.call(game.home.animal_middle(id))):
+		elif game.home.animals.keys().any(func(id: String) -> bool: return game.home.animals[id].visible and small.call(game.home.animal_middle(id))):
 			game.nipper.say(game.words.nipper.not_them)
 		else:
 			game.hud.say(game.words.hints.give % game.crab_name(), 4.0)
@@ -784,6 +824,7 @@ func _use_small(job: Dictionary, at: Vector2) -> bool:
 func cancel() -> void:
 	game.arrange.clear()
 	game.chores.finish_all()
+	_warm_for = 0.0
 	unpress()
 	lay_down()
 

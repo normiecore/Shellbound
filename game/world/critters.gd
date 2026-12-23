@@ -45,7 +45,6 @@ class One:
 	var on_step := {}  ## Hopping up or down a ledge: {from, to, t}
 	var level := 0.0  ## Height of the water it is in.
 	var owed := 0.0  ## Seconds since it was last posed.
-	var off := Vector3.ZERO  ## Out of the way of somebody's feet.
 
 	func middle() -> Vector3:
 		return node.global_transform * Vector3(0, size * 0.4, 0)
@@ -61,6 +60,7 @@ var called: Callable  ## (one): it makes itself heard.
 var _look: Look
 var _middle: Callable  ## tile to Vector3, in this space.
 var _open: Callable  ## tile to bool: somebody could stand there.
+var shut := {}  ## Tiles that something has been put on since they came.
 var _wet := {}  ## Water tiles, to how far from land they are.
 var _water := 0.0
 var _now := {}
@@ -100,6 +100,7 @@ func clear() -> void:
 		one.node.queue_free()
 	ones.clear()
 	_coming.clear()
+	shut.clear()
 
 
 ## How many seats there are of each kind.
@@ -207,7 +208,8 @@ func _place(one: One, free: Array, keep_off: Dictionary, entry: Vector2i, beside
 				return false
 			one.seat = mine[_r.randi() % mine.size()]
 			if one.seat not in free:  # Several on one bush, each on a flower of its own.
-				one.seat = one.seat.merged({"at": one.seat.at + Vector3(_r.randf_range(0.14, 0.26), _r.randf_range(-0.03, 0.05), 0).rotated(Vector3.UP, _r.randf() * TAU)}, true)
+				var beside_it := Vector3(_r.randf_range(0.14, 0.26), _r.randf_range(-0.03, 0.05), 0).rotated(Vector3.UP, _r.randf() * TAU)
+				one.seat = one.seat.merged({"at": one.seat.at + beside_it, "off": beside_it}, true)
 			free.erase(one.seat)
 			one.yaw = one.seat.yaw
 			one.level = one.seat.at.y
@@ -224,12 +226,18 @@ func _land_tiles(spot: String, keep_off: Dictionary, entry: Vector2i, room: bool
 	var out := []
 	for t in _tiles_from(entry):
 		var far: int = maxi(absi(t.x - entry.x), absi(t.y - entry.y))
-		if far < apart or keep_off.has(t) or room and not AROUND.all(func(d: Vector2i) -> bool: return _level(t, t + d) and not keep_off.has(t + d)):
+		if far < apart or keep_off.has(t) or room and not _has_room(t, spot, keep_off):
 			continue
 		var by_water := AROUND.any(func(d: Vector2i) -> bool: return _wet.has(t + d))
 		if spot == "edge" and by_water or spot == "sand" and _middle.call(t).y < 0.5 or spot == "ground" and not by_water:
 			out.append(t)
 	return out
+
+
+## Whether a large one can turn round there. The water's edge is narrow, so there it may lean over the water, and only what
+## is straight beside it is in its way.
+func _has_room(t: Vector2i, spot: String, keep_off: Dictionary) -> bool:
+	return AROUND.slice(0, 4 if spot == "edge" else 8).all(func(d: Vector2i) -> bool: return (_level(t, t + d) or spot == "edge" and _wet.has(t + d)) and not keep_off.has(t + d))
 
 
 func _level(a: Vector2i, b: Vector2i) -> bool:
@@ -270,7 +278,7 @@ func _reach(one: One, keep_off: Dictionary) -> Dictionary:
 				continue
 			if one.spot == "edge" and not AROUND.any(func(e: Vector2i) -> bool: return _wet.has(t + e)):
 				continue
-			if room and not AROUND.all(func(e: Vector2i) -> bool: return _level(t, t + e) and not keep_off.has(t + e)):
+			if room and not _has_room(t, one.spot, keep_off):
 				continue
 			out[t] = true
 			queue.append(t)
@@ -333,10 +341,13 @@ func step(dt: float, now: Dictionary) -> void:
 	_bring()
 	var camera: Camera3D = now.camera
 	var n := 0
+	var left: Array[One] = []
 	var many := _shade.multimesh
 	for one in ones:
 		var was := one.node.position
 		_live(one, dt)
+		if one.flight.get("away", false) and one.flight.t >= 1.0:
+			left.append(one)
 		var gone := Vector2(one.node.position.x - was.x, one.node.position.z - was.z).length()
 		one.node.climb = (one.node.position.y - was.y) / dt if dt > 0.0 else 0.0
 		one.node.ease_ = one.ease_
@@ -355,6 +366,9 @@ func step(dt: float, now: Dictionary) -> void:
 			many.set_instance_transform(n, Transform3D(Basis(Vector3.UP, one.node.rotation.y).scaled_local(Vector3(s * 0.8, 1, s)), one.node.position - Vector3(0, one.hop, 0)))
 			n += 1
 	many.visible_instance_count = n
+	for one in left:
+		ones.erase(one)
+		one.node.queue_free()
 
 
 ## Seen properly for the first time: near enough, in view and for more than a moment.
@@ -406,11 +420,15 @@ func _live(one: One, dt: float) -> void:
 ## Keeps its place, and gives way to feet.
 func _stand(one: One, dt: float) -> void:
 	if one.spot not in ["ground", "sand", "edge"]:
+		if one.seat.has("uid"):  # What it sits on may be carried about.
+			one.node.position = one.seat.at - (Vector3(0, DEPTH.pool, 0) if one.spot == "pool" else Vector3.ZERO)
+		return
+	if shut.has(one.tile) and _make_room(one):
 		return
 	var rest: Vector3 = _middle.call(one.tile)
 	var clear := Shore.out_of_the_way(rest, now_person())
-	one.off = one.off.lerp(clear - rest, 1.0 - exp(-dt * 8.0))
-	one.node.position = rest + one.off
+	var here := one.node.position  # Off its place if it had to stop on the way there.
+	one.node.position = here.lerp(clear, 1.0 - exp(-dt * 8.0)) if clear != rest else here.move_toward(rest, dt * maxf(one.speed, 0.4))
 	if _now.get("ahead", {}).has(one.tile):
 		_move_off(one, 2)
 
@@ -450,11 +468,48 @@ func _wander(one: One) -> bool:
 		var can := one.range_.keys().filter(func(t: Vector2i) -> bool: return (t - one.tile).length_squared() > 1 and (t - one.tile).length() < 6.0 and _is_free(t, one))
 		return not can.is_empty() and _go(one, can[_r.randi() % can.size()])
 	# From one seat to another of the same sort.
-	var other := seats.filter(func(s: Dictionary) -> bool: return s.kind == one.seat.get("kind") and s != one.seat and ones.all(func(o: One) -> bool: return o.seat != s))
+	var other := seats.filter(func(s: Dictionary) -> bool: return s.kind == one.seat.get("kind") and s != one.seat and _is_seat_free(s, one))
 	if other.is_empty() or not _has_wings(one) or one.spot == "pool":
 		return false
 	_fly_to(one, other[_r.randi() % other.size()])
 	return true
+
+
+## Off a tile that something has been put on: to the nearest one it can get to, or straight out from under it.
+func _make_room(one: One) -> bool:
+	var can := one.range_.keys().filter(func(t: Vector2i) -> bool: return _is_free(t, one))
+	can.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - one.tile).length_squared() < (b - one.tile).length_squared())
+	for t: Vector2i in can.slice(0, 6):
+		if _go(one, t, "run"):
+			return true
+	for far in range(1, 6):
+		for x in range(-far, far + 1):
+			for y in range(-far, far + 1):
+				var t := one.tile + Vector2i(x, y)
+				if _open.call(t) and _is_free(t, one):
+					one.tile = t
+					one.range_ = _reach(one, shut)
+					_launch(one, _middle.call(t))
+					one.flight.tile = t
+					if not _has_wings(one):
+						one.act = "run"
+						one.node.play("run")
+					return true
+	return false
+
+
+## What it sat on is gone. It goes to another seat, or flies off if there is none.
+func lose_seat(one: One) -> void:
+	var other := seats.filter(func(s: Dictionary) -> bool: return s.kind == one.seat.kind and _is_seat_free(s, one))
+	if not other.is_empty():
+		_fly_to(one, other[_r.randi() % other.size()])
+		return
+	_launch(one, one.node.position + Vector3(9, 11, 0).rotated(Vector3.UP, _r.randf() * TAU))
+	one.flight.away = true
+
+
+func _is_seat_free(seat: Dictionary, but: One) -> bool:
+	return ones.all(func(o: One) -> bool: return o == but or o.seat != seat and o.flight.get("seat") != seat)
 
 
 func _has_wings(one: One) -> bool:
@@ -462,7 +517,7 @@ func _has_wings(one: One) -> bool:
 
 
 func _is_free(tile: Vector2i, but: One) -> bool:
-	return tile != _now.get("tile", Vector2i(-99, 0)) and not _now.get("ahead", {}).has(tile) and ones.all(func(o: One) -> bool: return o == but or o.tile != tile and (o.path.is_empty() or o.path[-1] != tile))
+	return not shut.has(tile) and tile != _now.get("tile", Vector2i(-99, 0)) and not _now.get("ahead", {}).has(tile) and ones.all(func(o: One) -> bool: return o == but or o.tile != tile and (o.path.is_empty() or o.path[-1] != tile) and o.flight.get("tile") != tile)
 
 
 ## Sets off for a tile it can get to. Returns whether there is a way.
@@ -475,7 +530,7 @@ func _go(one: One, to: Vector2i, how := "go") -> bool:
 		head += 1
 		for d in AROUND:
 			var t := here + d
-			if came.has(t) or not one.range_.has(t) or t == _now.get("tile", Vector2i(-99, 0)):
+			if came.has(t) or not one.range_.has(t) or shut.has(t) or t == _now.get("tile", Vector2i(-99, 0)):
 				continue
 			if d.x != 0 and d.y != 0 and not (one.range_.has(here + Vector2i(d.x, 0)) and one.range_.has(here + Vector2i(0, d.y))):
 				continue
@@ -495,9 +550,12 @@ func _go(one: One, to: Vector2i, how := "go") -> bool:
 
 func _walk_on(one: One, dt: float) -> void:
 	var aim: Vector3 = _middle.call(one.path[0])
-	if not _open.call(one.path[0]) or one.path[0] == _now.get("tile", Vector2i(-99, 0)):
+	var taken := one.path.size() == 1 and ones.any(func(o: One) -> bool: return o != one and o.tile == one.path[0] and o.path.is_empty() and o.flight.is_empty())
+	if taken or not _open.call(one.path[0]) or one.path[0] == _now.get("tile", Vector2i(-99, 0)):
 		one.path.clear()
 		_do(one, "rest", 1.0)
+		if ones.any(func(o: One) -> bool: return o != one and o.tile == one.tile and o.path.is_empty() and o.flight.is_empty()):
+			_make_room(one)  # It was only going past whoever stands here.
 		return
 	var here := one.node.position
 	if absf(aim.y - here.y) > 0.08:
@@ -509,12 +567,12 @@ func _walk_on(one: One, dt: float) -> void:
 	var stride := dt * one.speed * (1.6 if one.act == "run" else 1.0)
 	one.yaw = atan2(gap.x, gap.z) if gap.length() > 0.02 else one.yaw
 	if gap.length() <= stride:
-		one.node.position = aim
+		one.node.position = here.move_toward(Shore.out_of_the_way(aim, now_person()), maxf(stride, dt * 5.0))
 		one.tile = one.path.pop_front()
 		if one.path.is_empty():
 			_do(one, "rest", _r.randf_range(1.0, 4.0))
 	else:
-		one.node.position = here + gap.normalized() * stride
+		one.node.position = here.move_toward(Shore.out_of_the_way(here + gap.normalized() * stride, now_person()), maxf(stride, dt * 5.0))
 
 
 ## Up or down a ledge, in one hop.
@@ -590,7 +648,7 @@ func _fly_on(one: One, dt: float) -> void:
 	var f := one.flight
 	f.t = minf(1.0, f.t + dt / f.secs)
 	var k := smoothstep(0.0, 1.0, f.t)
-	var to: Vector3 = f.to
+	var to: Vector3 = f.seat.at if f.has("seat") else f.to
 	var from: Vector3 = f.from
 	var at := from.lerp(to, k) + Vector3(0, sin(f.t * PI) * f.high, 0)
 	if f.wobble > 0.0:
@@ -601,7 +659,7 @@ func _fly_on(one: One, dt: float) -> void:
 		one.yaw = atan2(way.x, way.z)
 	one.node.rotation.y = lerp_angle(one.node.rotation.y, one.yaw, 1.0 - exp(-dt * 6.0))
 	one.node.position = at
-	if f.t < 1.0:
+	if f.t < 1.0 or f.has("away"):
 		return
 	if f.has("seat"):
 		one.seat = f.seat

@@ -14,6 +14,16 @@ var _look_again := 0.0
 var _time := 0.0
 
 
+func new_home() -> void:
+	_tea = {}
+	if _sipping:
+		_sipping = false
+		_sip(false)
+	_smoke.clear()  # They were in the home that has gone.
+	_ovens = []
+	_look_again = 0.0
+
+
 func slots_of(id: String) -> Array:
 	return Models.SLOTS.get(id, [])
 
@@ -215,7 +225,7 @@ func step(dt: float) -> void:
 		if _tea.left <= 0.0:
 			if _sipping:
 				_drunk()
-			else:
+			elif game.cooking._bites <= 0.0:  # Not out of the hands of whoever has begun on a dish.
 				_take_cup()
 	_look_again -= dt
 	if _look_again <= 0.0:
@@ -233,7 +243,7 @@ func _step_smoke(dt: float) -> void:
 	while _smoke.size() < 3:
 		var m := MeshKit.new(_smoke.size())
 		m.ball(Vector3.ZERO, 0.075, Color("e9e4da"), 7, 5, 0.1)
-		_smoke.append(game.look.put(m, game, Vector3.ZERO, false))
+		_smoke.append(game.look.put(m, game.home, Vector3.ZERO, false))
 	var node: Node3D = game.home.things.get(_ovens[0])
 	var on: bool = node != null and node.visible and not game.cooking.busy()
 	for i in 3:

@@ -15,10 +15,15 @@ func _initialize() -> void:
 	for shot: String in args.slice(1):
 		seed(7)
 		main.look.stage.render_target_update_mode = SubViewport.UPDATE_DISABLED  # Drawing is slow without a graphics chip.
+		if shot.begins_with("full_") and main.homes < 2:  # A home after sixty days, with nearly everything in it.
+			main.save_file.write(SaveFile.decode(FileAccess.get_file_as_string("res://tests/home_full.json")))
+			main.swap_home(0.0)
+			while main.mode == main.Mode.LOADING:
+				await process_frame
 		await _set_up(main, shot)
 		if shot.get_slice("_", 0) not in ["talk", "first"]:
 			main.hud.hush()
-		for i in 66:  # Nearly five seconds. Things standing still get joined into one, and the view comes to rest.
+		for i in 130 if shot.begins_with("full_") else 66:  # Nearly five seconds. Things standing still get joined into one, and the view comes to rest.
 			await process_frame
 		main.look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		for i in 4:

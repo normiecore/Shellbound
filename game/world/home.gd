@@ -21,6 +21,8 @@ var _grounds := {}
 var _frost: MeshInstance3D
 var _drink_at := Vector2i.ZERO  ## A bowl with fresh water in it, and how long small animals stay round it.
 var _drink_for := 0.0
+var sitter: Node3D  ## Whoever has settled down here and sits quite still, or null.
+var still_for := 0.0  ## And for how many seconds.
 var falling := {}  ## Things on their way down after being let go.
 var rising := {}  ## Things still being put together. Held, but standing on the ground.
 var _tweens := {}
@@ -95,6 +97,7 @@ func _show_terrace(id: String) -> void:
 	if not _lawns.has(id):
 		_lawns[id] = _draw_terrace(id)
 	_grounds[id] = _look.put_mesh(_lawns[id], self)
+	Look.lighten_shadow(_grounds[id])
 
 
 static func _draw_terrace(id: String) -> ArrayMesh:
@@ -173,6 +176,7 @@ func _show_crust(id: String) -> void:
 		var p := Vector3(c.x + cos(a) * r * b.size.x * 0.5, top - 2.45 + sqrt(1.0 - r * r) * 2.7, minf(c.y + sin(a) * r * b.size.y * 0.5, b.end.y - 0.2))
 		m.ball(p, m.rng.randf_range(0.09, 0.22), m.vary(Color("e6dfcc")), 7, 5, 0.1)
 	_crusts[id] = _look.put(m, self)
+	Look.lighten_shadow(_crusts[id])
 
 
 ## The crust falls away and there is a terrace under it.
@@ -218,6 +222,7 @@ func _build_ladder() -> void:
 func refresh() -> void:
 	var now: float = sim.state.last_seen_utc
 	var alive := {}
+	var soils := _soils()
 	var moved := false
 	var loose := {}  # In the hand, and no part of a fence or a path for now.
 	for uid: int in _batch.held:
@@ -230,7 +235,7 @@ func refresh() -> void:
 		var plant := thing.has("stage")
 		var known: bool = plant and sim.content.plants.has(thing.id)
 		var state := "%s %s %s %s" % [thing.id, thing.get("stage", ""), sim.has_gift(thing, now) if known else "", sim.can_care(thing) if known else ""]
-		var fits := FurnitureModels.room(sim.item_at(Sim.tile_of(thing))).y if plant else 1.0  # Smaller in a small pot.
+		var fits: float = soils[Sim.tile_of(thing)].y if plant and soils.has(Sim.tile_of(thing)) else 1.0  # Smaller in a small pot.
 		state += _what_is_on(thing) if not plant else (" %.2f" % fits if fits < 1.0 else "")
 		var in_hand: bool = _batch.held.has(uid) and not rising.has(uid) and things.has(uid)
 		if _shown.get(uid) != state and not in_hand and not (loose.has(uid) and Joins.joins(thing.id)):  # What grows in the hand shows it once it is down.
@@ -247,7 +252,7 @@ func refresh() -> void:
 			continue
 		var node: Node3D = things[uid]
 		var before := node.transform
-		var rest := rest_of(thing)
+		var rest := rest_of(thing, soils)
 		node.position = rest.origin
 		node.rotation.y = rest.basis.get_euler().y
 		if not node.transform.is_equal_approx(before):
@@ -291,26 +296,37 @@ func drawn(item: Dictionary) -> String:
 	return FurnitureModels.drawn(item, sim, ObjectModels.shown_as(item.id, sim.is_on(item)))
 
 
-## Where a thing stands when nobody is moving it.
-func rest_of(thing: Dictionary) -> Transform3D:
+## Where a thing stands when nobody is moving it. Whoever asks for many hands over `soils` as well.
+func rest_of(thing: Dictionary, soils := _soils()) -> Transform3D:
 	var tile := Sim.tile_of(thing)
 	var plant := thing.has("stage")
 	var middle := thing_middle(thing.id, tile, int(thing.get("turn", 0)), plant)
-	if plant and sim.content.is_planter(sim.item_at(tile).get("id", "")):
-		middle.y += FurnitureModels.room(sim.item_at(tile)).x
+	if plant:
+		middle.y += soils.get(tile, Vector2.ZERO).x
 	return Transform3D(Basis(Vector3.UP, int(thing.uid) * 1.3 if plant else -int(_joins.shape_of(thing)[1]) * PI * 0.5), middle)
+
+
+## The earth in every pot and trough, by tile: how high it is, and how large a plant is in it.
+func _soils() -> Dictionary:
+	var out := {}
+	for item: Dictionary in sim.state.home.items:
+		if sim.content.is_planter(item.id):
+			for cell in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
+				out[cell] = FurnitureModels.room(item)
+	return out
 
 
 func _ground_things() -> void:
 	_contact.clear()
+	var soils := _soils()
 	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
 		var node: Node3D = things[int(thing.uid)]
 		if node.visible and (rising.has(int(thing.uid)) or not _batch.held.has(int(thing.uid))):
 			var shape := "" if thing.has("stage") else drawn(thing)
 			if Joins.joins(thing.id) and "~" in shape:
-				Joins.shade(_contact, rest_of(thing), shape)
+				Joins.shade(_contact, rest_of(thing, soils), shape)
 			else:
-				_contact.add_thing(rest_of(thing), thing.id, int(thing.get("stage", -1)))
+				_contact.add_thing(rest_of(thing, soils), thing.id, int(thing.get("stage", -1)))
 	_contact.finish()
 
 
@@ -320,6 +336,7 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 		things[uid].queue_free()
 	var node := Node3D.new()
 	add_child(node)
+	node.visible = not things.has(uid) or things[uid].visible  # What waits out of the picture still does.
 	if plant and sim.content.plants.has(thing.id):
 		_look.put_mesh(PlantModels.body(thing.id, int(thing.stage), sim.can_care(thing)), node)
 		if sim.has_gift(thing, sim.state.last_seen_utc):
@@ -518,6 +535,11 @@ func _find(tag: String, plant_id := "") -> Vector3:
 	return Vector3(0, TOP.terrace_1, 2)
 
 
+## Whether any of these things is there, or one with this tag. Whoever has its place on one is elsewhere meanwhile.
+func _has(tag: String) -> bool:
+	return sim.state.home.items.any(func(i: Dictionary) -> bool: return tag in sim.content.objects.get(i.id, {}).get("tags", []) and things.has(int(i.uid)))
+
+
 ## How high the water is that _find() finds: a frog in a bird bath sits up there, too.
 func _pool() -> float:
 	for item: Dictionary in sim.state.home.items:
@@ -547,10 +569,12 @@ func _parade() -> Vector3:
 					parade_tile = tile + d
 					return tile_middle(tile + d)
 			return tile_middle(tile) + Vector3(0, 0, 0.72)
-	return Vector3(0, TOP.terrace_1, 2)
+	parade_tile = Vector2i(3, 3)
+	return tile_middle(parade_tile)
 
 
-## The dragon keeps to one stone, away from anybody's feet, with its tail where there is room for it.
+## The dragon keeps to one stone, away from anybody's feet, with its tail where there is room for it. It waits for the
+## only stone while somebody is on it.
 func _bask(node: Node3D, watcher: Vector3) -> void:
 	if not is_basking_on(_basking) or not things.has(_basking):
 		var far := -1.0
@@ -558,7 +582,7 @@ func _bask(node: Node3D, watcher: Vector3) -> void:
 		for item: Dictionary in sim.state.home.items:
 			if item.id == "flat_stone" and things.has(int(item.uid)) and not _batch.held.has(int(item.uid)):
 				var gap := rest_of(item).origin.distance_to(watcher)
-				if gap > far:
+				if gap > far and gap > 0.62:
 					far = gap
 					_basking = int(item.uid)
 	node.visible = _basking >= 0
@@ -607,6 +631,7 @@ func _sing_in(node: Node3D, dt: float, watcher: Vector3, night: bool) -> void:
 
 ## By day it is asleep just inside its door. In the evening it stands outside and goes over everything that went wrong.
 func _commute(node: Node3D, dt: float, watcher: Vector3, night: bool) -> void:
+	node.visible = _has("burrow")
 	for item: Dictionary in sim.state.home.items:
 		if item.id != "burrow_box" or not things.has(int(item.uid)):
 			continue
@@ -661,6 +686,7 @@ func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_movi
 				# They line up facing the way the crab faces, and march on the spot when it walks.
 				# Two by two, on a free tile beside the pigface, and they shuffle out of the way of anybody's feet.
 				node.position = node.position.lerp(_parade(), 1.0 if dt == 0.0 or node.position == Vector3.ZERO else 1.0 - exp(-dt * 4.0))
+				node.visible = sim.item_at(parade_tile).is_empty() and sim.plant_at(parade_tile).is_empty()
 				for i in node.get_child_count():
 					var c := node.get_child(i)
 					var beat := maxf(0.0, sin(time * (5.0 if crab_is_moving else 1.4) - i * 0.4))
@@ -671,9 +697,11 @@ func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_movi
 					c.get_node("claw_l").rotation.x = -1.2 * beat
 					c.get_node("claw_r").rotation.x = -1.2 * maxf(0.0, sin(time * 1.4 - i * 0.4 + 2.0))
 			"tree_frog":
+				node.visible = _has("water")
 				node.position = _find("water") + Vector3(0, _pool(), 0)
 				Regulars.live(node.get_child(0), dt, _seen_from(node, watcher), night)
 			"hawk_moths":
+				node.visible = _has("lamp")
 				node.position = _find("lamp") if _lantern().is_empty() else things[int(_lantern().uid)].position
 				for i in node.get_child_count():
 					var moth: Node3D = node.get_child(i)
@@ -692,6 +720,7 @@ func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_movi
 				node.transform = _roost()
 				Regulars.live(node.get_child(0), dt, _seen_from(node, watcher), night)
 			"gull":
+				node.visible = _has("perch")
 				node.position = _perch()
 				Regulars.live(node.get_child(0), dt, _seen_from(node, watcher), not night)
 			"honeyeater":

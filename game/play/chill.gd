@@ -11,6 +11,7 @@ var _hugging := 0.0
 var _breath: Array[MeshInstance3D] = []
 var _breath_t := 2.0
 var _shown_for := ""
+var _shown_warm := false
 var _sat := 0.0
 
 
@@ -59,6 +60,7 @@ func place() -> void:
 	var state := "%s %s %s" % [game.sim.state.berg, is_warm(), game.shore != null]
 	if state != _shown_for:
 		_shown_for = state
+		_shown_warm = is_warm()
 		for shore: Shore in game.ashore.shores.values():
 			if shore.berg:
 				shore.berg.show_finds(game.sim, is_warm())
@@ -178,7 +180,7 @@ func _take(i: int) -> void:
 	var kind := Berg.take(game.sim, i, is_warm())
 	if kind == "":
 		return
-	_shown_for = "%s %s %s" % [game.sim.state.berg, is_warm(), true]
+	_shown_for = "%s %s %s" % [game.sim.state.berg, _shown_warm, true]  # Whoever has only just grown warm is shown the rest in a moment.
 	game.into_satchel(node, node.hide)
 	game.sound.play("pick")
 	game.sound.effect("note", 1.5, 0.4)

@@ -167,6 +167,7 @@ var pickup_nodes: Array[Node3D] = []
 var berg: Iceberg  ## Run aground at the left end, while it is here.
 var _look: Look
 var _blocked := {}
+var _cut_off := {}  ## Ground with no way to it on foot, such as a ledge behind trees.
 var _lamp_glow: MeshInstance3D
 var _tall: MeshKit  ## Trees and houses, which sink out of the way when they are in front of the player.
 var _trees: MeshInstance3D
@@ -216,6 +217,9 @@ func set_far(far: bool) -> void:
 		if part.leaves:
 			part.leaves.visible = true
 	for node: Node in find_children("*", "GeometryInstance3D", true, false):
+		if node.has_meta("shade"):
+			node.visible = not far
+			continue
 		if node.layers == 0:  # Something else draws it, such as a Gather.
 			continue
 		node.layers = 2 if far else 1
@@ -228,6 +232,8 @@ func set_far(far: bool) -> void:
 func can_walk(tile: Vector2i) -> bool:
 	if berg and Iceberg.has(tile):
 		return Iceberg.can_walk(tile)
+	if _cut_off.has(tile):
+		return false
 	if tile.y < 0 and inland:
 		return inland.can_walk(tile)
 	for who: String in people:
@@ -236,6 +242,24 @@ func can_walk(tile: Vector2i) -> bool:
 	if animals.has("tree_frog") and tile == spot("tree_frog") or animals.has("penguin") and tile == spot("penguin"):
 		return false
 	return tile_height(place, tile) > 0.0 and not _blocked.has(tile)
+
+
+func is_cut_off(tile: Vector2i) -> bool:
+	return _cut_off.has(tile)
+
+
+## Whoever was sent to such ground would go straight through whatever is in between, so nobody is.
+func _find_cut_off() -> void:
+	_cut_off.clear()
+	var reached := {}
+	var on_foot := Walker.new(null)
+	on_foot._middle = at
+	on_foot._open = can_walk
+	on_foot.find_path(spot("entry"), {}, {}, reached)
+	for x in SIZE:
+		for y in range(-SIZE if inland else 0, SIZE):
+			if not reached.has(Vector2i(x, y)) and can_walk(Vector2i(x, y)):
+				_cut_off[Vector2i(x, y)] = true
 
 
 func _keep_off(tiles: Array) -> void:
@@ -286,9 +310,10 @@ func build(look: Look, id: String) -> void:
 	await Cover.breath()
 	_contact.finish()
 	add_child(_contact)
-	_look.put(m, self)
+	Look.lighten_shadow(_look.put(m, self))
 	_trees = _look.put(_tall, self)
 	_trees.material_override = _look.tall
+	Look.lighten_shadow(_trees, true)
 	if INLAND.has(id):
 		inland = Shore.new()
 		add_child(inland)
@@ -310,6 +335,8 @@ func _dress_more(id: String) -> void:
 	for node: MeshInstance3D in nodes:
 		if node:
 			add_child(node)
+			if not node.has_meta("no_shadow"):
+				Look.lighten_shadow(node, node == nodes[Nature.SINKS])
 	_more_trees = nodes[Nature.SINKS]
 	_small = nodes[Nature.SMALL]
 
@@ -597,8 +624,8 @@ func show_trees(on: bool) -> void:
 	if leaves:
 		leaves.visible = on or leaves.layers == 2
 	for node: MeshInstance3D in [_trees, _more_trees]:
-		if node and node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:  # Not while they are far.
-			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		if node:
+			node.visible = on or node.layers == 2  # Not left out while they are far.
 
 
 ## Lights of the place's own: fireflies over the bank, or lanterns and lit windows in the cove.
@@ -716,9 +743,12 @@ func pickup_tile(i: int) -> Vector2i:
 
 ## The people, animals and marks that depend on what the player has done.
 func show_life(sim: Sim) -> void:
-	for node: Node3D in people.values() + animals.values():
+	for who: String in people.keys():
+		if not Folk.is_aboard(sim, who):  # Whoever is coming along waits by the crab until the player goes up.
+			people[who].queue_free()
+			people.erase(who)
+	for node: Node3D in animals.values():
 		node.queue_free()
-	people.clear()
 	animals.clear()
 	Headland.life(self, sim)
 	Cove.life(self, sim)
@@ -788,6 +818,7 @@ func show_life(sim: Sim) -> void:
 		glass.glow = 1.0 if lit == "lit" else 0.0
 		glass.ball(Vector3.ZERO, Vector3(0.14, 0.22, 0.14), Color("fff0c0") if lit == "lit" else Color("7d8a88"), 9, 7)
 		_lamp_glow = _look.put(glass, self, lamp_position())
+	(get_parent() as Shore if OUTER.has(place) else self)._find_cut_off()
 
 
 ## The fern on the bank stirs by itself until it is moved aside. Then there are steps, and they go on under the water.

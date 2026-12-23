@@ -105,7 +105,7 @@ func _find_way(how: Dictionary) -> bool:
 		_middle = eye + ray * float(how.get("far", 34.0))
 		_middle.y = maxf(_middle.y, float(how.get("low", 5.0)))
 		_half = float(how.get("far", 34.0)) * 0.62 + 6.0
-		return Vector2(_middle.x - game.crab.position.x, _middle.z - game.crab.position.z).length() > 9.0 or _middle.y > 24.0
+		return _is_open_sky() and (view.is_position_in_frustum(_middle) or _middle.y <= float(how.get("low", 5.0)))
 	for high: float in [0.24, 0.18, 0.30, 0.36, 0.42]:
 		var ray := view.project_ray_normal(Vector2(size.x * 0.5, size.y * high))
 		if ray.y > -0.01:
@@ -119,6 +119,14 @@ func _find_way(how: Dictionary) -> bool:
 		if _is_open_water():
 			return true
 	return false
+
+
+## Goes higher where hills are in the way. The giant crab is not flown through.
+func _is_open_sky() -> bool:
+	var ways := range(21).map(func(i: int) -> Vector3: return _middle + _along * lerpf(-_half, _half, i / 20.0))
+	for p: Vector3 in ways:
+		_middle.y = maxf(_middle.y, game.island.height(p.x, p.z) + 2.5)
+	return _middle.y > 24.0 or ways.all(func(p: Vector3) -> bool: return Vector2(p.x - game.crab.position.x, p.z - game.crab.position.z).length() > 9.0)
 
 
 func _is_open_water() -> bool:

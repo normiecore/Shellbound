@@ -25,7 +25,7 @@ var _step_found := false
 var _sail: MeshInstance3D
 var _lights: MultiMeshInstance3D
 var _light_t := -1.0
-var _light_at: Array[Vector3] = []
+var _light_at := []  ## Which plant each is over, and how far from it.
 var _other: MeshInstance3D
 var _other_t := -1.0
 var _other_from := 0.0
@@ -246,7 +246,7 @@ func _ring_stone(id: String, shore: Shore) -> void:
 	var slab: Node3D = shore.extras.slab
 	create_tween().tween_property(slab, "position:z", shore.at(shore.spot("marks")).z + 1.62, 1.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	await _wait(1.8)
-	if game.shore == shore:
+	if game.shore == shore and game.mode == game.Mode.SHORE:  # Or on the way home already, and it keeps until next time.
 		game.ashore._found("s_marks", shore)
 
 
@@ -300,7 +300,8 @@ func _roll(shore: Shore) -> void:
 		return
 	# Anyone standing where it is going to roll steps out of the way.
 	if game.shore == shore and game.walker.tile.x < 6 and game.walker.tile.y in range(6, 12):
-		game.walker.go([Vector2i(8, 9)] as Array[Vector2i], false)
+		if game.mode == game.Mode.SHORE:  # Or on the way to the claw already.
+			game.walker.go([Vector2i(7, 9)] as Array[Vector2i], false)
 		await _wait(1.0)
 	var t := create_tween()
 	t.tween_property(shore.extras.boulder, "position", Headland.boulder_at(true), 1.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -314,11 +315,16 @@ func _roll(shore: Shore) -> void:
 # --- At home ----------------------------------------------------------------------------------------------------------
 
 
+## The washing line the sock was hung on, or any other once that one is gone.
 func _line() -> Dictionary:
+	var other := {}
 	for item: Dictionary in game.sim.state.home.items:
 		if item.id == "washing_line" and game.home.things.has(int(item.uid)):
-			return item
-	return {}
+			if int(item.uid) == int(Tales.of(game.sim).sock_line):
+				return item
+			if other.is_empty():
+				other = item
+	return other
 
 
 ## The sock from Washing Cove, at the far end of the line, and then the other one.
@@ -377,7 +383,8 @@ func tap_home(at: Vector2) -> bool:
 	if inside >= 0:
 		come_out()
 		return true
-	if is_instance_valid(_doorstep) and game.screen_gap(game.home.global_transform * (step_at() + Vector3(0, 0.1, 0)), at) < game.REACH:
+	var step_: Vector3 = game.home.global_transform * (step_at() + Vector3(0, 0.1, 0))
+	if is_instance_valid(_doorstep) and game.screen_gap(step_, at) < game.REACH and not game.hands.hides(step_):
 		game.walker.go([Vector2i(0, -10), Vector2i(1, -10)] as Array[Vector2i], false, _brush)
 		return true
 	if is_instance_valid(_sock) and _sock.visible and game.screen_gap(_sock.global_transform * Vector3(1.14, 1.42, 0), at) < 20.0:
@@ -403,7 +410,9 @@ func _brush() -> void:
 		return
 	if game.person.action == "dig":
 		game.person.action = ""
-	if game.shore == null and game.sim.find_secret("s_doorway", game.clock.now()):
+	while here == game.homes and (game.hud.is_open() or game.hud.cloth.open or game.hands.busy()):  # It waits until they are done.
+		await get_tree().process_frame
+	if here == game.homes and game.mode == game.Mode.HOME and game.sim.find_secret("s_doorway", game.clock.now()):
 		_told("s_doorway")
 
 
@@ -420,7 +429,7 @@ func hang(line: Dictionary) -> bool:
 	if Tales.of(game.sim).sock != "held":
 		return false
 	game.walker.go([Sim.tile_of(line) + Vector2i(2, 0)] as Array[Vector2i], true, func() -> void:
-		if Tales.hang_sock(game.sim):
+		if Tales.hang_sock(game.sim, int(line.uid)):
 			game.sound.play("cloth")
 			game.home.pop(int(line.uid), 0.05, false)
 			say("sock_hung", 5.0))
@@ -458,7 +467,7 @@ func go_in(house: Dictionary) -> void:
 		_pane.transform = game.home.rest_of(house)
 		say("inside", 4.5)
 		await _wait(1.8)
-		if inside == int(house.uid) and not game.hud.is_open():
+		if inside == int(house.uid) and not game.hud.is_open() and not game.hud.cloth.open and not game.hands.busy():
 			var options := [["Come out", _out]]
 			for l: String in ["dawn", "day", "dusk", "night"]:
 				options.append([{"dawn": "Stay until first light", "day": "Stay until daytime", "dusk": "Stay until evening", "night": "Stay until night"}[l], _until.bind(l)])
@@ -483,7 +492,7 @@ func come_out() -> void:
 
 
 func _indoors(dt: float) -> void:
-	if inside >= 0 and (game.mode != game.Mode.HOME or game.walker.is_walking() or not game.home.things.has(inside)):
+	if inside >= 0 and (game.mode != game.Mode.HOME or game.walker.is_walking() or not game.home.things.has(inside) or game.hands.holds(inside)):
 		inside = -1
 		game.person.visible = true
 	if inside < 0:
@@ -539,7 +548,7 @@ func _answer() -> void:
 		if plant.id == "moonflower" and game.sim.is_grown(plant) and game.home.things.has(int(plant.uid)):
 			for i in 5:
 				var a := i * 2.4 + int(plant.uid)
-				_light_at.append(game.home.things[int(plant.uid)].position + Vector3(cos(a) * 0.20, 0.42 + i * 0.15, sin(a) * 0.20))
+				_light_at.append([int(plant.uid), Vector3(cos(a) * 0.20, 0.42 + i * 0.15, sin(a) * 0.20)])
 	var dot := SphereMesh.new()
 	dot.radius = 0.075
 	dot.height = 0.15
@@ -577,6 +586,12 @@ static func _beat(t: float) -> float:
 	return bright
 
 
+## Where one of the lights over the moonflowers is, or INF once its flower has been put away.
+func light_place(i: int) -> Vector3:
+	var plant: Node3D = game.home.things.get(_light_at[i][0])
+	return plant.position + _light_at[i][1] if plant else Vector3.INF
+
+
 func _shine(_dt: float) -> void:
 	if _light_t < 0.0:
 		return
@@ -584,7 +599,8 @@ func _shine(_dt: float) -> void:
 	var on := _beat(_light_t) * smoothstep(38.0, 34.0, _light_t)
 	if is_instance_valid(_lights):
 		for i in _light_at.size():
-			_lights.multimesh.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * maxf(0.01, on)), _light_at[i]))
+			var at := light_place(i)
+			_lights.multimesh.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * maxf(0.01, on)), at) if at != Vector3.INF else Transform3D(Basis().scaled(Vector3.ONE * 0.01), Vector3.ZERO))
 	var yaw: float = game.crab.yaw()
 	var out: Vector3 = game.crab.position + Vector3(sin(yaw - 0.5), 0, cos(yaw - 0.5)) * 34.0
 	sea_glow = Vector3(out.x, out.z, 2.6 * _beat(_light_t - 4.6) * float(_light_t > 4.6))
