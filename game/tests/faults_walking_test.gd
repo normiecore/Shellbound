@@ -94,6 +94,7 @@ func case_the_dragon_lies_on_nobody() -> void:
 ## they were asked how long to stay while the hut was in the hand.
 func case_whoever_is_indoors_comes_out_when_the_hut_is_lifted() -> void:
 	await open_home(home_with([["hut", [2, 2], 0]]))
+	use_up_the_rooms()
 	var hut: Dictionary = sim.state.home.items[0]
 	var at := on_screen(main.home.things[int(hut.uid)].global_position + Vector3(0, 0.8, 0))
 	await tap_at(at)
