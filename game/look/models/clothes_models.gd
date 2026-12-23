@@ -74,6 +74,7 @@ static func _keep(key: String, id: String, dye: String, draw: Callable, seed_val
 	if not _made.has(full):
 		if dye == "" or not Wardrobe.dyes().has(dye):
 			var m := MeshKit.new(seed_value)
+			m.usual = "cloth"
 			draw.call(m)
 			_made[full] = m.mesh()
 		else:

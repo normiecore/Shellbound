@@ -8,6 +8,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 RECIPE = 2  # Raise this when a change here should rebuild every model.
+MADE = 9    # Which of the numbers carried along says what a point is made of.
 
 _rays = np.random.default_rng(1).normal(size=(56, 3))
 _rays /= np.linalg.norm(_rays, axis=1)[:, None]
@@ -52,7 +53,7 @@ def corner_normals(p, place, f, crease=.58):
 def rounder(p, a, f):
     """Each triangle becomes four, with the new points pushed out onto the curve the normals describe."""
     place = same_place(p); n = corner_normals(p, place, f)
-    q = p[f].astype('f8'); d = a[f].astype('f8')
+    q = p[f].astype('f8'); d = a[f].astype('f8'); d[:, :, MADE] = d[:, :1, MADE]    # each triangle is made of one thing
     def between(i, j):
         m = (q[:, i] + q[:, j]) / 2
         push = sum(((m - q[:, k]) * n[:, k]).sum(1)[:, None] * n[:, k] for k in (i, j))

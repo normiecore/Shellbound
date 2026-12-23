@@ -21,6 +21,8 @@ var sway := 0.0
 var keep_shape := false  ## Round enough already, or drawn far away: the improved copy only adds stored light.
 var glow := 0.0
 var stuff := ""  ## What is drawn from here on is made of. Empty lets the kit guess.
+var usual := "clay"  ## What the kit takes a part for when it can't tell.
+var stuff_at := Callable()  ## For a sheet made of more than one thing: takes (u, v, point) and gives the name. Clear it afterwards.
 var ground := NAN  ## Set to the height of the top when drawing ground, so that neighbouring pieces join without a seam.
 var rng := RandomNumberGenerator.new()
 var _marks := []  ## Where each part begins: first point, order, how.
@@ -176,6 +178,10 @@ func surf(nu: int, nv: int, shape: Callable, color: Variant, wrap := false, face
 			indices.append_array([base + tris[k], base + tris[k + 1], base + tris[k + 2]])
 	_picture(base, "surf" if face_out or wrap else "sheet")
 	_lay(base, nu, nv, wrap)
+	if stuff_at.is_valid():
+		for k in range(base, points.size()):
+			var each := k - base
+			stuffs[k] = Stuffs.number(stuff_at.call(float(each % row) / nu, float(each / row) / nv, p[each]))
 
 
 ## Lays the picture along the two ways a surface runs, at its true size.
@@ -218,6 +224,8 @@ func _lay_ground(base: int, about: Dictionary) -> bool:
 		if not is_nan(ground):
 			var side := Vector2(normals[k].x, normals[k].z)
 			flat += side.normalized() * minf(side.length() * 1.5, 1.0) * maxf(ground - p.y, 0.0)
+		elif absf(normals[k].y) < 0.4:
+			flat = Vector2(p.x + p.z, p.y)
 		uvs[k] = flat / float(about.tile)
 	return true
 
@@ -233,7 +241,7 @@ func _picture(base: int, shape: String) -> void:
 	for k in range(base, points.size()):
 		mean += Vector3(colors[k].r, colors[k].g, colors[k].b)
 	mean /= maxi(points.size() - base, 1)
-	var row := Stuffs.number(stuff if stuff != "" else Stuffs.guess(shape, Color(mean.x, mean.y, mean.z), glow, extras[base].x > 0.0 or extras[-1].x > 0.0))
+	var row := Stuffs.number(stuff if stuff != "" else Stuffs.guess(shape, Color(mean.x, mean.y, mean.z), glow, extras[base].x > 0.0 or extras[-1].x > 0.0, usual))
 	for k in range(base, points.size()):
 		stuffs[k] = row
 

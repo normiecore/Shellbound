@@ -35,6 +35,7 @@ func build_bartle(look: Look) -> void:
 	var coat := Color("4f7391")
 	var hair := Color("cfcac0")
 	var m := MeshKit.new(9)
+	m.usual = "cloth"
 	ClothesModels._cone(m, 0.98, 0.36, 0.17, 0.34, coat)
 	var h := MeshKit.new(9)
 	m.glow = -2.62

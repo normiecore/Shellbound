@@ -60,31 +60,40 @@ static func give(paint: ShaderMaterial) -> void:
 	paint.set_shader_parameter("stuff_ink", ink)
 
 
-## What a part is most likely made of, for the models that don't say.
-static func guess(shape: String, c: Color, glow: float, sways: bool) -> String:
-	if glow > 0.3 or glow < -0.3 and glow > -1.5:
-		return "smooth"  # Lamps, windows and things that glow.
+## Colours the models use for things that are always made of the same.
+const KNOWN := {"a98a66": "wood", "7f624c": "wood", "c9b699": "wood", "b79a76": "wood", "8a6a52": "wood", "d2c3a6": "wood", "7a5f48": "wood", "e2cfa4": "rope", "b8b2a6": "stone",
+	"56605f": "iron", "8b9384": "stone"}
+static var _known: Array = []
+
+
+## What a part is most likely made of, for the models that don't say. Better to say: `m.stuff = "wood"`.
+static func guess(shape: String, c: Color, glow: float, sways: bool, usual := "clay") -> String:
 	if glow <= -2.0:
 		return "skin"
 	var green := c.g > c.r * 1.02 and c.g > c.b * 1.12
 	var grey := absf(c.r - c.g) < 0.07 and absf(c.g - c.b) < 0.09
-	var brown := c.r > c.g and c.g > c.b and c.r - c.b > 0.12 and c.s < 0.72 and c.v < 0.86
-	match shape:
-		"blade":
-			return "leaf" if green or c.s > 0.35 and c.h > 0.09 and c.h < 0.2 else "petal"
-		"sheet":
-			if green and sways:
-				return "leaf"
-			return "cloth" if not green else "clay"
-		"box", "quad":
-			return "wood" if brown else ("stone" if grey and c.v < 0.85 and c.v > 0.4 else "clay")
-		_:
-			if brown and c.v < 0.45:
-				return "soil"
-			if brown:
-				return "wood"
-			if grey and c.v > 0.4 and c.v < 0.82:
-				return "stone"
-			if green and sways:
-				return "leaf_clump"
-	return "clay"
+	if glow < -1.5:  # Matt ground.
+		if green or c.g > c.b * 1.35 and c.g > c.r * 0.97:
+			return "grass"
+		if grey:
+			return "smooth" if c.v > 0.82 else "rock"
+		if shape != "quad" and shape != "box":
+			return "rock"
+		return "soil" if c.v < 0.66 else "sand"
+	if absf(glow) > 0.3:
+		return "smooth"  # Lamps, windows and things that glow.
+	if shape == "blade":
+		return "leaf" if green or c.s > 0.35 and c.h > 0.09 and c.h < 0.2 else "petal"
+	if shape == "sheet":
+		return "leaf" if green and sways else (usual if green else "cloth")
+	if green:
+		return "leaf_clump" if sways and shape == "surf" else usual
+	if _known.is_empty():
+		for code: String in KNOWN:
+			_known.append([Color(code), KNOWN[code]])
+	for each: Array in _known:
+		var k: Color = each[0]
+		var bright := c.v / k.v
+		if bright > 0.8 and bright < 1.2 and Vector3(c.r / c.v - k.r / k.v, c.g / c.v - k.g / k.v, c.b / c.v - k.b / k.v).length() < 0.05:
+			return each[1]
+	return usual
