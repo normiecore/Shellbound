@@ -51,6 +51,7 @@ static func font(family: String, weight: int) -> FontVariation:
 	var f := FontVariation.new()
 	f.base_font = load("res://fonts/%s.ttf" % family)
 	f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): weight}
+	f.opentype_features = {TextServerManager.get_primary_interface().name_to_tag("lnum"): 1}  # Full-height figures. A small 0 reads as an o.
 	return f
 
 

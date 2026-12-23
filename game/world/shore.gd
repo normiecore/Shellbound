@@ -150,17 +150,6 @@ const SPOTS := {
 		"nell": [10, 9], "nest": [13, 12], "gull": [8, 13], "socks": [6, 8],
 	},
 }
-const GROUND := {
-	"long_sand": [Color("f3deae"), Color("ecd79c"), Color("b9c274")],
-	"river_mouth": [Color("cdb98a"), Color("8fae62"), Color("5f9a55")],
-	"grass_shoulder": [Color("dcb487"), Color("b5a968"), Color("a3a564")],
-	"sounding_caves": [Color("cf9a6c"), Color("b98058"), Color("a86c4a")],
-	"washing_cove": [Color("ead7ac"), Color("93b866"), Color("7aa85a")],
-	"green_pool": [Color("a09a68"), Color("6d9a55"), Color("55874f")],
-}
-const SIDE := {"long_sand": Color("d9b27c"), "river_mouth": Color("8f6f54"), "washing_cove": Color("a98a68"), "green_pool": Color("6a5a48"),
-	"grass_shoulder": Color("c07c52"), "sounding_caves": Color("a8623f")}
-
 const SECRETS := {"long_sand": "s_teapot", "green_pool": "s_steps", "grass_shoulder": "s_old_shell"}  ## What a touch at the spot called "secret" finds.
 ## A lamp hook on a dead tree standing in the water, level with the garden of a crab at rest there.
 const HOOK := Vector3(5.2, 11.75, 20.6)
@@ -171,6 +160,7 @@ static var bare := false  ## Without grass and shells, for tests/fit.gd: those m
 static var _star_mesh: ArrayMesh
 var place := ""
 var people := {}
+var stands := {}  ## Where whoever is passing stands today, for those who have no place of their own.
 var animals := {}
 var _lying: Node3D  ## Holds them, so that they are drawn as one.
 var pickup_nodes: Array[Node3D] = []
@@ -181,6 +171,7 @@ var _lamp_glow: MeshInstance3D
 var _tall: MeshKit  ## Trees and houses, which sink out of the way when they are in front of the player.
 var _trees: MeshInstance3D
 var _more_trees: MeshInstance3D  ## Those from world/dress.
+var leaves: MeshInstance3D  ## What a place has on its trees that throws no shadow of its own.
 var _small: MeshInstance3D  ## Shells, grass and flowers. Not drawn from the crab's back, where they are less than a pixel.
 var _ring: Node3D
 var _contact := Contact.new()
@@ -193,6 +184,7 @@ var _rain: MultiMeshInstance3D
 var _flies: MultiMeshInstance3D
 var _rain_left := 0.0
 var _push := 0.0
+var kinds := {}  ## What stands on a tile, for whoever touches it: a key of steps.look_at in words.json.
 var extras := {}  ## Named parts that Headland and Cove put here and change: nodes, and small numbers.
 
 
@@ -220,9 +212,13 @@ func set_far(far: bool) -> void:
 	for part in parts():
 		if part._small:
 			part._small.visible = not far
+		if part.leaves:
+			part.leaves.visible = true
 	for node: Node in find_children("*", "GeometryInstance3D", true, false):
 		node.layers = 2 if far else 1
-		if not node is Contact and not node.has_meta("no_shadow"):
+		if node.has_meta("only_shadow"):
+			node.visible = not far
+		elif not node is Contact and not node.has_meta("no_shadow"):
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if far else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
@@ -254,6 +250,8 @@ static func out_of_the_way(spot: Vector3, watcher: Vector3) -> Vector3:
 
 
 func spot(what: String) -> Vector2i:
+	if stands.has(what):
+		return stands[what] + _origin
 	var t: Array = SPOTS[place][what]
 	return Vector2i(t[0], t[1]) + _origin
 
@@ -277,9 +275,7 @@ func build(look: Look, id: String) -> void:
 	if not OUTER.has(id):  # Further in, it is a child of its landing.
 		transform = Island.landing(id)
 	var m := MeshKit.new(hash(id) % 1000)
-	m.glow = -1.75  # Matt ground.
-	_ground(m)
-	m.glow = 0.0
+	add_child(Ground.draw(id, look))
 	_tall = MeshKit.new(hash(id) % 1000 + 1)
 	call("_dress_" + id, m)
 	_dress_more(id)
@@ -318,10 +314,10 @@ static func tile_under(x: float, z: float) -> Vector2i:
 	return Vector2i(floori(x + 8.0), floori(z + 8.0))
 
 
-## Height of whatever ground is at a point in this landing's space: a tile, or the land around. Below 0 is water.
+## Height of whatever ground is at a point in this landing's space: a bank, a slab, or the land around. Below 0 is water.
 func floor_at(x: float, z: float) -> float:
 	if inside(x, z):
-		return tile_height(place, tile_under(x, z))
+		return Ground.height((INLAND if z < -SIZE * 0.5 else OUTER).get(place, place), x, z)
 	var w := Island.landing(place) * Vector3(x, 0, z)
 	return Island.ground(w.x, w.z)
 
@@ -340,51 +336,9 @@ func shade(where: Transform3D, half: Vector2, dark: float) -> void:
 	_contact.add(where, half, dark)
 
 
-func _ground(m: MeshKit) -> void:
-	for y in SIZE:
-		for x in SIZE:
-			var tile := Vector2i(x, y) + _origin
-			var c: String = LAYOUTS[place][y][x]
-			if c == "=" and place == "green_pool":  # Stepping stones over the outflow.
-				var stone := Vector3(x - 7.5, 0.30, tile.y - 7.5)
-				m.ball(stone, Vector3(0.44, 0.21, 0.40), m.vary(Color("8b9384"), 0.03), 12, 7, 0.05)
-				continue
-			if c == "=":
-				var wood := m.vary(Color("b79a76"), 0.03)
-				var along := c == "=" and place == "washing_cove"
-				for i in 3:
-					var o := -0.33 + i * 0.33
-					m.box(Vector3(x - 7.5 + (0.0 if along else o), 0.45, y - 7.5 + (o if along else 0.0)), Vector3(0.98 if along else 0.30, 0.09, 0.30 if along else 0.98), wood)
-				if (x + y) % 2 == 0:
-					m.stick(Vector3(x - 7.5, -2.0, y - 7.5), Vector3(x - 7.5, 0.42, y - 7.5), 0.09, Color("7a5f48"))
-				continue
-			var h := tile_height(place, tile)
-			if h < 0.0:
-				continue
-			var level := clampi(level_of(c) - 1, 0, 9)
-			var colors: Array = GROUND[place]
-			var top := m.vary(colors[0].lerp(colors[1], clampf(level * 0.6, 0, 1)).lerp(colors[2], clampf(level * 0.5 - 0.8, 0, 1)).darkened(0.035 * ((x + y) & 1)), 0.015)
-			if y >= 12 and place != "green_pool":
-				top = top.lerp(Color("cdb287"), 0.35)
-			top = Headland.ground(place, Vector2i(x, y), top)
-			var a := Vector3(x - 8.0, h, tile.y - 8.0)
-			var inside := a + Vector3(0.5, -3.0, 0.5)
-			m.quad(a, a + Vector3(1, 0, 0), a + Vector3(1, 0, 1), a + Vector3(0, 0, 1), top, inside)
-			for d: Array in [[Vector3(0, 0, 0), Vector3(1, 0, 0), Vector2i(0, -1)], [Vector3(1, 0, 0), Vector3(1, 0, 1), Vector2i(1, 0)],
-					[Vector3(1, 0, 1), Vector3(0, 0, 1), Vector2i(0, 1)], [Vector3(0, 0, 1), Vector3(0, 0, 0), Vector2i(-1, 0)]]:
-				var low := maxf(tile_height(place, tile + d[2]), -1.4)
-				var from := h
-				var lip := level >= 2
-				while from > low + 0.02:
-					var to := maxf(from - (0.16 if lip else 0.35), low)
-					var face := top.darkened(0.12) if lip else m.vary(SIDE[place], 0.04)
-					lip = false
-					m.quad(a + d[0] + Vector3(0, from - h, 0), a + d[1] + Vector3(0, from - h, 0), a + d[1] + Vector3(0, to - h, 0), a + d[0] + Vector3(0, to - h, 0), face, inside)
-					from = to
-
-
 func _block(m: MeshKit, x: int, y: int, draw: Callable, size: float) -> void:
 	_blocked[Vector2i(x, y) + _origin] = true
+	kinds[Vector2i(x, y) + _origin] = String(draw.get_method()) if draw.is_standard() else "rock"
 	var here := at(Vector2i(x, y) + _origin)
 	draw.call(m, here, size)
 	_contact.add(Transform3D(Basis.IDENTITY, here), Vector2.ONE * 0.75 * size, 0.6)
@@ -405,7 +359,10 @@ func _scatter(m: MeshKit, count: int, low: int, draw: Callable) -> void:
 	for i in count:
 		var t := Vector2i(m.rng.randi() % SIZE, m.rng.randi() % 12)
 		if level_of(LAYOUTS[place][t.y][t.x]) >= low and not _blocked.has(t + _origin):
-			draw.call(at(t + _origin) + Vector3(m.rng.randf_range(-0.4, 0.4), 0, m.rng.randf_range(-0.4, 0.4)))
+			var p := at(t + _origin) + Vector3(m.rng.randf_range(-0.4, 0.4), 0, m.rng.randf_range(-0.4, 0.4))
+			p.y = floor_at(p.x, p.z)
+			if p.y > 0.05:
+				draw.call(p)
 
 
 func _dress_long_sand(_m: MeshKit) -> void:
@@ -477,6 +434,7 @@ func _dress_green_pool(_m: MeshKit) -> void:
 		m.xf = Transform3D()
 		_contact.add(Transform3D(Basis.IDENTITY, at(t)), Vector2.ONE * 0.62 * p[3], 0.65)
 	var plants := _look.put(m, self)
+	plants.mesh = Nature.simpler(plants.mesh, 0.005)
 	plants.set_meta("no_shadow", true)
 	plants.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_air()
@@ -538,7 +496,7 @@ func _water() -> void:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_pool = ShaderMaterial.new()
 	_pool.shader = load("res://look/shaders/pool.gdshader")
-	_pool.set_shader_parameter("brush", _look.brush)
+	_pool.set_shader_parameter("waves", _look.waves)
 	var node := MeshInstance3D.new()
 	node.name = "ground_water"
 	node.mesh = mesh
@@ -605,6 +563,8 @@ func is_raining() -> bool:
 ## Its trees are left out while the player is down on the beach and looking out to sea, when none are in the picture.
 ## Their shade stays.
 func show_trees(on: bool) -> void:
+	if leaves:
+		leaves.visible = on or leaves.layers == 2
 	for node: MeshInstance3D in [_trees, _more_trees]:
 		if node and node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:  # Not while they are far.
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
@@ -730,6 +690,7 @@ func show_life(sim: Sim) -> void:
 	animals.clear()
 	Headland.life(self, sim)
 	Cove.life(self, sim)
+	Passers.life(self, sim)
 	if place == "long_sand":
 		var line := Node3D.new()
 		for i in 5:
@@ -784,7 +745,7 @@ func show_life(sim: Sim) -> void:
 			moths.add_child(CreatureModels.moth(_look))
 		_add_animal("hawk_moths", moths)
 		var lit: String = sim.state.choices.get("c_lamp", "")
-		if not bartle_is_visiting(sim):
+		if not bartle_is_visiting(sim) and Folk.usual_place(sim, "bartle") == place:
 			var bartle := PersonModel.new()
 			add_child(bartle)
 			bartle.build_bartle(_look)
@@ -836,7 +797,7 @@ func _add_animal(id: String, node: Node3D) -> void:
 
 ## If the lamp was left dark, Bartle comes to sit on the shell some days instead.
 static func bartle_is_visiting(sim: Sim) -> bool:
-	return sim.state.choices.get("c_lamp", "") == "dark" and int(sim.state.visit.number) % 3 == 2 and not sim.has_just_chosen("c_lamp")
+	return sim.state.choices.get("c_lamp", "") == "dark" and int(sim.state.visit.number) % 3 == 2 and Folk.usual_place(sim, "bartle") == "river_mouth" and not sim.has_just_chosen("c_lamp")
 
 
 func lamp_position() -> Vector3:
