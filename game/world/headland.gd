@@ -170,8 +170,9 @@ static func sounding_caves(s: Shore, m: MeshKit) -> void:
 	# A side cave behind a leaning slab.
 	var side := s.at(s.spot("marks"))
 	var back := MeshKit.new(75)
-	back.box(Vector3(0.52, 1.05, 0), Vector3(0.10, 2.1, 1.7), Color("4a3236"), Vector3.ZERO, 0.0)
+	back.box(Vector3(0.52, 1.66, 0), Vector3(0.10, 0.92, 1.7), Color("4a3236"), Vector3.ZERO, 0.0)
 	_marks(back)
+	_way_down(back)
 	s.extras.niche = s._look.put(back, s, side)
 	s._blocked[s.spot("marks")] = true
 	for z: float in [-1.05, 1.05]:
@@ -186,12 +187,25 @@ static func sounding_caves(s: Shore, m: MeshKit) -> void:
 	_roof(s)
 
 
+## Under the marks, steps that go down into the rock, with a light at the bottom, or nearly. See play/pastimes/chamber.gd.
+static func _way_down(m: MeshKit) -> void:
+	for side: float in [-1.0, 1.0]:
+		m.box(Vector3(0.52, 0.62, 0.68 * side), Vector3(0.14, 1.30, 0.36), Color("5a4044"), Vector3(0, 0, 0.03 * side), 0.03)
+		m.quad(Vector3(0.45, 1.24, 0.52 * side), Vector3(1.55, 1.24, 0.52 * side), Vector3(1.55, -0.9, 0.52 * side), Vector3(0.45, -0.9, 0.52 * side), Color("1d2530"), Vector3(1.0, 0.2, 0.0))
+	m.glow = 0.9
+	m.quad(Vector3(1.55, 1.24, -0.52), Vector3(1.55, 1.24, 0.52), Vector3(1.55, -0.9, 0.52), Vector3(1.55, -0.9, -0.52), Color("2f8f98"), Vector3(0, 0.2, 0))
+	for i in 5:
+		m.glow = 0.12 * i
+		m.box(Vector3(0.40 + 0.24 * i, 0.04 - 0.17 * i, 0), Vector3(0.26, 0.16, 1.04), Color("8a7274").lerp(Color("4fb0b4"), 0.22 * i), Vector3.ZERO, 0.02)
+	m.glow = 0.0
+
+
 ## One mark for every landing somebody made. Six of them, the last not quite finished.
 static func _marks(m: MeshKit) -> void:
 	m.glow = 0.55
 	var pale := Color("f3dcb8")
 	for i in 6:
-		var p := Vector3(0.455, 1.55 - 0.62 * (i / 3), -0.5 + 0.5 * (i % 3))
+		var p := Vector3(0.455, 1.84 - 0.37 * (i / 3), -0.5 + 0.5 * (i % 3))
 		match i:
 			0: # A lot of sky.
 				m.stick(p + Vector3(0, -0.10, -0.16), p + Vector3(0, -0.10, 0.16), 0.016, pale, 5)

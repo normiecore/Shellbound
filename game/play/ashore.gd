@@ -732,6 +732,9 @@ func _found(id: String, area: Shore) -> void:
 		game.hud.close()
 		game.hud.bump()
 		game.nipper.later(game.words.nipper["teapot" if id == "s_teapot" else id])
+		if id == "s_teapot":  # What the whole island is about, from the first beach on.
+			game.sim.mark_seen("told:question")
+			game.nipper.later(game.words.nipper.question)
 		game.stories.after(id))
 
 

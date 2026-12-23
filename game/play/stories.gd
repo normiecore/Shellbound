@@ -4,6 +4,7 @@ extends Node
 ## sights. What can happen is in core/tales.gd. How the places look is in world/headland.gd and world/cove.gd.
 
 const HUM_EVERY := 7.5
+const SHIVER := 2.6
 const CHIME := [0, 4, 7, 12, 9, 7]  ## The tune the shell chime plays, in semitones.
 const CHOICES := {
 	"c_boat": {"place": "washing_cove", "options": ["leave", "move"]},
@@ -17,6 +18,8 @@ var inside := -1  ## The hut or cottage the player has gone into.
 var _pane: MeshInstance3D
 var _puff := 0.0
 var _hum := 3.0
+var _shiver := 0.0  ## Seconds the stone that hums with the cave still trembles.
+var _glow: MeshInstance3D
 var _ring := {}  ## Stones still trembling, and for how long.
 var _sock: MeshInstance3D
 var _socks := -1
@@ -71,6 +74,10 @@ func step(dt: float) -> void:
 		if not news.is_empty():
 			var left: String = game.words.tales.odd[news.left]
 			game.nipper.sometime(game.words.tales.gull % [game.content.plants[news.took].gift, left])
+		var sim: Sim = game.sim  # A home that dug up the teapot before Nipper had thought about it.
+		if "s_teapot" in sim.state.secrets and not sim.seen("told:question") and not sim.seen("below") and int(sim.state.visit.number) > 1:
+			sim.mark_seen("told:question")
+			game.nipper.sometime(game.words.nipper.question_late)
 	if game.shore:
 		_ashore(dt)
 	elif _bench:
@@ -110,6 +117,11 @@ func _ashore(dt: float) -> void:
 		if _hum <= 0.0:
 			_hum = HUM_EVERY
 			_note(Headland.STONES[Headland.HUM][0], 0.30 + 0.25 * float(game.walker.tile.y < 8), true)
+			if "s_marks" not in game.sim.state.secrets:  # Its own stone shivers with it, for whoever can't hear it.
+				_shiver = SHIVER
+				if game.walker.tile.y < 8:
+					game.buzz(0.15)
+		_show_shiver(shore, dt)
 	for id: String in _ring.keys():
 		_ring[id] -= dt
 		var stone: Node3D = shore.extras.get(id)
@@ -117,6 +129,35 @@ func _ashore(dt: float) -> void:
 			_ring.erase(id)
 		if stone:
 			stone.rotation.z = 0.05 * maxf(0.0, _ring.get(id, 0.0)) * sin(game.time() * 46.0)
+
+
+## The stone that hums with the cave trembles for as long as it does, with light running out from its foot.
+func _show_shiver(shore: Shore, dt: float) -> void:
+	_shiver = maxf(0.0, _shiver - dt)
+	if is_instance_valid(_glow) and _glow.get_parent() != shore:
+		_glow.queue_free()
+		_glow = null
+	if _shiver <= 0.0:
+		if is_instance_valid(_glow):
+			_glow.visible = false
+		return
+	if not is_instance_valid(_glow):
+		_glow = MeshInstance3D.new()
+		var card := PlaneMesh.new()
+		card.size = Vector2.ONE * 3.2
+		_glow.mesh = card
+		_glow.material_override = ShaderMaterial.new()
+		_glow.material_override.shader = load("res://look/shaders/shiver.gdshader")
+		_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_glow.set_meta("no_shadow", true)
+		shore.add_child(_glow)
+		_glow.position = shore.at(shore.spot(Headland.HUM)) + Vector3(0, 0.05, 0)
+	var k := 1.0 - _shiver / SHIVER
+	_glow.visible = true
+	_glow.material_override.set_shader_parameter("k", k)
+	var stone: Node3D = shore.extras.get(Headland.HUM)
+	if stone and not _ring.has(Headland.HUM):
+		stone.rotation.z = 0.0 if _shiver <= dt else 0.022 * sin(k * PI) * sin(game.time() * 52.0)
 
 
 ## A stone's note, or the same one from the caves: longer, lower and from everywhere.
@@ -187,7 +228,12 @@ func _touch(id: String, shore: Shore) -> void:
 		"stone_1", "stone_2", "stone_3":
 			_ring_stone(id, shore)
 		"marks":
-			say("marks" if "s_marks" in game.sim.state.secrets else "slab", 5.0)
+			if "s_marks" not in game.sim.state.secrets:
+				say("slab", 5.0)
+			elif game.together.party:
+				say("company", 4.0)
+			else:
+				game.pastimes.named("chamber").enter(shore)
 		"boulder":
 			if game.sim.state.choices.has("c_stone"):
 				say("boulder_" + game.sim.state.choices.c_stone, 4.5)
@@ -236,7 +282,7 @@ func _ring_stone(id: String, shore: Shore) -> void:
 		return
 	if id != Headland.HUM:
 		say("wrong_note", 3.6)
-		_hum = 1.6  # Again, for comparison.
+		_hum = 1.0  # Again, for comparison.
 		return
 	_hum = HUM_EVERY + 5.0
 	_note(Headland.STONES[id][0], 0.9, true)

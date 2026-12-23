@@ -389,6 +389,8 @@ func _live(sim: Sim, day: int, now: float) -> void:
 		Tides.of(sim).letters = mini(18, int(Tides.of(sim).letters) + 1)
 	if day == 25 and sim.been_to("river_mouth"):
 		sim.state.places.green_pool.visits = 1
+	if day >= 16 and sim.been_to("sounding_caves"):
+		sim.mark_seen("below")
 	if day == 38:
 		sim.state.wonders.cave_song = now
 	if day == 44:

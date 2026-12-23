@@ -2,7 +2,7 @@ class_name SharedModels
 extends RefCounted
 ## What friends build together, the little copies they take home, and the parcels they leave. Drawn like ObjectModels.
 
-const HEIGHT := {"sandcastle": 1.05, "driftwood_arch": 2.2, "lantern_string": 2.1, "feast_table": 0.55, "parcel": 0.4, "half_shell": 0.5, "mending_tray": 0.95,
+const HEIGHT := {"sandcastle": 1.05, "driftwood_arch": 2.2, "lantern_string": 2.1, "feast_table": 0.55, "parcel": 0.4, "half_shell": 0.5, "deep_bell": 0.95, "mending_tray": 0.95,
 	"small_sandcastle": 0.5, "small_driftwood_arch": 0.75, "small_lantern_string": 0.75, "small_feast_table": 0.3,
 	"patchwork": SewingModels.HEIGHT.patchwork, "patchwork_cushion": SewingModels.HEIGHT.patchwork_cushion}
 const WOOD := Color("a98a66")
@@ -27,6 +27,18 @@ static func lamp_point(id: String) -> Vector3:
 
 static func _mending_tray(m: MeshKit) -> void:
 	MendingModels.tray(m)
+
+
+## The bell from the quiet chamber, hung in a low frame so that it can ring.
+static func _deep_bell(m: MeshKit) -> void:
+	for side: float in [-0.42, 0.42]:
+		m.stick(Vector3(side, 0, 0.20), Vector3(side * 0.93, 0.92, 0.0), 0.036, DARK_WOOD)
+		m.stick(Vector3(side, 0, -0.20), Vector3(side * 0.93, 0.92, 0.0), 0.036, DARK_WOOD)
+	m.stick(Vector3(-0.48, 0.90, 0), Vector3(0.48, 0.90, 0), 0.042, WOOD)
+	m.xf = Transform3D(Basis.IDENTITY, Vector3(0, 0.17, 0))
+	ChamberModels.bell(m, 0.70)
+	m.xf = Transform3D()
+	m.tube([Vector3(-0.05, 0.94, 0), Vector3(0, 0.955, 0.05), Vector3(0.05, 0.94, 0), Vector3(0, 0.82, 0)], [0.016, 0.016, 0.016, 0.016], ROPE, 5, 10)
 
 
 ## One of the two halves of a cockle, standing on its hinge with its inside to the front. Somewhere there is another that
