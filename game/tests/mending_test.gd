@@ -196,19 +196,32 @@ func garden() -> void:
 	main.pastimes.begin()
 	await wait(1.5)
 	await picture("garden")
+	await near("tray", {"yaw": 0.10, "pitch": 0.42, "distance": 3.4, "fov": 38.0, "lift": 0.0})
+	await sit()
+	main.pastimes.leave()
+	await wait(0.5)
+	main.hud.hush()
+	await near("beside", {"yaw": 0.75, "pitch": 0.35, "distance": 5.0, "fov": 38.0, "lift": 0.0})
+	main.walker.enter(Vector2i(2, 2), main.home.tile_middle, main.open_at_home)
+	m.kept().plates = []
+	main.pastimes.begin()
+	await wait(0.5)
+
+
+## The tray from close by.
+func near(what: String, from: Dictionary) -> void:
 	var node: Node3D = main.home.things[int(tray.uid)]
 	main.set_mode(main.Mode.LOOKING)
-	main.view.frame({"yaw": -0.35, "pitch": 0.42, "distance": 3.4, "fov": 38.0, "lift": 0.0})
-	main.view.cut()
 	main.set_process(false)
+	main.view.frame(from)
+	main.view.cut()
 	for i in 3:
 		main.view.follow(1.0, main.crab.yaw(), node.global_position + Vector3(0, 0.45, 0))
 		await process_frame
-	await picture("tray")
+	await picture(what)
 	main.set_process(true)
+	main.view.shot = "home"
 	main.set_mode(main.Mode.HOME)
-	m.kept().plates = []
-	main.pastimes.begin()
 	await wait(0.5)
 
 

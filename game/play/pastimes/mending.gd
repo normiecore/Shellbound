@@ -13,7 +13,7 @@ const NEAR_LET_GO := 0.5
 const REACH := 26.0  ## Points round a piece that still count as touching it.
 const LEFT := 0.300  ## The board that shows, either side of the middle.
 const FAR := -0.325
-const CLOSE := 0.445
+const CLOSE := 0.436
 const RUN := 0.17  ## Metres of gold in a second.
 
 enum Now { MENDING, WHOLE, COMING, COVERED, OPENING }

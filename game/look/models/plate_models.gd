@@ -47,6 +47,10 @@ static func wood() -> ShaderMaterial:
 ## The dark along the edge of a piece that lies on something, `y` high.
 static func add_under(p: PackedVector3Array, c: PackedColorArray, i: PackedInt32Array, shape: PackedVector2Array, y: float) -> void:
 	var turning := 1.0 if _signed(shape) > 0.0 else -1.0
+	var every := PackedVector2Array()  # Half the points do for something so soft.
+	for k in range(0, shape.size() - 1, 2):
+		every.append(shape[k])
+	shape = every
 	var first := p.size()
 	var n := shape.size()
 	for k in n:
@@ -400,9 +404,9 @@ static func add_gold(to: Sheet, points: PackedVector2Array, from: float, long: f
 ## A whole plate drawn simply, mended or not, for standing in the rack. Its gold is a little broader, to be seen from afar.
 static func whole(number: int, count: int) -> ArrayMesh:
 	var to := Sheet.new()
-	const ROUND := 44
-	var rings := [0.0, 0.56, 0.65, 0.74, 0.90, 0.975, 1.0]
+	const ROUND := 38
 	for up in 2:
+		var rings := [0.0, 0.56, 0.65, 0.74, 0.975, 1.0] if up else [0.0, 0.56, 0.76, 1.0]
 		var first := to.p.size()
 		for s: float in rings:
 			for i in ROUND + 1:

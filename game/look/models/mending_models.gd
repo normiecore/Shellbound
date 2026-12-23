@@ -45,12 +45,12 @@ static func tray(m: MeshKit) -> void:
 		var a := i * TAU / 40.0
 		var k := pow(pow(absf(cos(a)), 9.0) + pow(absf(sin(a)), 9.0), -1.0 / 9.0)
 		rim.append(Vector3(cos(a) * k * 0.463, HIGH + 0.004, sin(a) * k * 0.472))
-	m.tube(rim, rim.map(func(_p: Vector3) -> float: return 0.026), PALE, 8, 80)
+	m.tube(rim, rim.map(func(_p: Vector3) -> float: return 0.026), PALE, 7, 52)
 	m.glow = 0.0
 	# Where the plate goes: a ring turned in the wood, darker inside.
 	m.part(5, "shape")
 	var r := PlateModels.R + 0.009
-	m.surf(56, 7, func(u: float, v: float) -> Vector3:
+	m.surf(48, 7, func(u: float, v: float) -> Vector3:
 		var out: float = [0.0, 0.5, 0.93, 0.97, 1.02, 1.07, 1.10, 1.13][roundi(v * 7.0)] * r
 		var up: float = [-0.004, -0.004, -0.004, 0.004, 0.0075, 0.0060, 0.002, -0.006][roundi(v * 7.0)]
 		return PLACE + Vector3(cos(u * TAU) * out, up, sin(u * TAU) * out),
@@ -69,7 +69,9 @@ static func _rack(m: MeshKit) -> void:
 			m.ball(Vector3(x, 0.995, -0.462), 0.032, PALE, 10, 7)
 	for y: float in [0.262, 0.655]:
 		m.part(8 if y < 0.5 else 9, "lay")
+		m.glow = -3.0
 		m.box(Vector3(0, y - 0.022, -0.420), Vector3(0.93, 0.028, 0.105), PALE, Vector3.ZERO, 0.002)
+		m.glow = 0.0
 		m.tube([Vector3(-0.455, y + 0.008, -0.366), Vector3(0, y + 0.008, -0.366), Vector3(0.455, y + 0.008, -0.366)], [0.013, 0.013, 0.013], DARK, 7, 4)
 		m.tube([Vector3(-0.44, y + 0.225, -0.466), Vector3(0, y + 0.225, -0.466), Vector3(0.44, y + 0.225, -0.466)], [0.013, 0.013, 0.013], DARK, 7, 4)
 
@@ -139,19 +141,27 @@ static func board() -> ArrayMesh:
 static func cloth() -> ArrayMesh:
 	if _cloth == null:
 		var m := MeshKit.new(5)
-		m.surf(34, 34, func(u: float, v: float) -> Vector3:
-			var p := Vector2(u - 0.5, v - 0.5) * 0.43
-			p += Vector2(sin(v * 9.0 + 1.0), sin(u * 8.0)) * 0.007
+		m.glow = -3.0  # Linen doesn't shine.
+		m.surf(40, 40, func(u: float, v: float) -> Vector3:
+			var p := Vector2(u - 0.5, v - 0.5) * 0.44
+			p += Vector2(sin(v * 9.0 + 1.0), sin(u * 8.0)) * 0.008
 			var d := p.length()
-			var lumps := 0.012 * sin(p.x * 38.0 + 0.6) * sin(p.y * 33.0 + 1.9) + 0.010 * sin(p.x * 21.0 - p.y * 27.0)
-			var fold := 0.010 * sin(atan2(p.y, p.x) * 9.0 + 0.7) * smoothstep(0.10, 0.20, d)
-			return Vector3(p.x, 0.014 + (0.058 + lumps) * smoothstep(0.205, 0.105, d) + fold * smoothstep(0.30, 0.19, d) + 0.006, p.y),
-			func(u: float, v: float, _p: Vector3) -> Color:
+			var a := atan2(p.y, p.x)
+			# What lies under it shows as a few soft corners. From there folds run out to the hem.
+			var heap := 0.074 * smoothstep(0.200, 0.060, d * (1.0 + 0.10 * sin(a * 3.0 + 0.8)))
+			for lump: Array in [[-0.070, -0.055, 0.045, 0.020], [0.075, -0.030, 0.050, 0.017], [-0.020, 0.075, 0.050, 0.019], [0.050, 0.070, 0.040, 0.012], [0.005, -0.085, 0.040, 0.013]]:
+				heap += lump[3] * exp(-((p.x - lump[0]) * (p.x - lump[0]) + (p.y - lump[1]) * (p.y - lump[1])) / (lump[2] * lump[2]))
+			var fold := 0.013 * (0.5 + 0.5 * sin(a * 11.0 + 0.7 + 3.0 * d / 0.2)) * smoothstep(0.075, 0.150, d) * smoothstep(0.32, 0.17, d)
+			return Vector3(p.x, 0.012 + heap + fold, p.y),
+			func(u: float, v: float, p: Vector3) -> Color:
 				var line := 0.0
 				for k: float in [u, v]:
-					for at: float in [0.10, 0.90]:
-						line = maxf(line, smoothstep(0.030, 0.016, absf(k - at)))
-				return Color("f3e7cd").lerp(Color("5f86bd"), line), false, false)
+					for at: Array in [[0.085, 0.016], [0.130, 0.006], [0.915, 0.016], [0.870, 0.006]]:
+						line = maxf(line, smoothstep(at[1] + 0.012, at[1], absf(k - at[0])))
+				var a := atan2(p.z, p.x)
+				var d := Vector2(p.x, p.z).length()
+				var low := (0.5 - 0.5 * sin(a * 11.0 + 0.7 + 3.0 * d / 0.2)) * smoothstep(0.075, 0.150, d) * smoothstep(0.32, 0.17, d)
+				return Color("fff6e2").lerp(Color("3f6bb0"), line * 0.92).darkened(0.16 * low), false, false)
 		_cloth = m.mesh()
 	return _cloth
 
