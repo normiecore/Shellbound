@@ -48,6 +48,7 @@ var postcards := Postcards.new(self)
 var gauge := Gauge.new(self)
 var tides := Tideline.new(self)
 var islanders := Islanders.new(self)
+var wildlife := AnimalPlay.new(self)
 var together := Together.new(self)
 var moods := CrabMoods.new(self)  ## The giant crab's.
 var cups := CupPlay.new(self)
@@ -113,7 +114,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, chores, arrange, dressing, cooking, uses, furniture, chill, crabs, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, together, moods, cups, sites, hopes, bond, space]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, chores, arrange, dressing, cooking, uses, furniture, chill, crabs, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, together, moods, cups, sites, hopes, bond, space]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
@@ -161,6 +162,7 @@ func _build() -> void:
 	await Cover.breath()
 	stories.build()
 	tides.build()
+	wildlife.build()
 	await Cover.breath()
 	together.build()
 	await get_tree().process_frame
@@ -207,6 +209,7 @@ func _start(begin_again := false) -> void:
 	tides.begin()
 	weather.begin()
 	islanders.begin()
+	wildlife.begin()
 	cups.begin()
 	bond.begin()
 	if sim.seen("water") and not sim.seen("nipper"):
@@ -453,6 +456,7 @@ func _process(dt: float) -> void:
 	stories.step(dt)
 	tides.step(dt)
 	islanders.step(dt)
+	wildlife.step(dt)
 	nipper.step(dt)
 	noticing.step(dt)
 	postcards.step(dt)
@@ -573,6 +577,7 @@ func _come_back(now: float) -> void:
 	cups.begin()
 	bond.begin()
 	_approach = 0.0  # It has long walked in, and may even have gone on from there.
+	wildlife.begin()
 	var pose := crab_pose()
 	crab.jump_to(pose[0], pose[1])
 	set_mode(Mode.HOME)
@@ -1058,10 +1063,13 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		sound.play("tap")
 		view.recentre()
 		return
+	if wildlife.tap_home(at, minf(REACH * 0.75, hands.gap_to_thing - 12.0)):
+		return
 	# Moths sleep on the lantern and frogs sit in the bowl, and it is mostly the lantern or the bowl that is wanted.
 	for id: String in home.animals:
 		if screen_gap(home.animal_middle(id), at) < minf(REACH * 0.75, hands.gap_to_thing - 12.0):
 			hud.say(Sayings.turn(sim, "touch " + id, words.creatures_home[id][sim.creature_step(id)]))
+			wildlife.touched(id)
 			sound.play("chirp")
 			return
 	if home.bartle and screen_gap(home.bartle.global_position + Vector3(0, 0.7, 0), at) < REACH:

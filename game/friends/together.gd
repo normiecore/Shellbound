@@ -762,6 +762,7 @@ func _let_crabs_meet() -> void:
 	var idle := group.pals.filter(func(p: SmallCrabs.Pal) -> bool: return p.path.is_empty() and p.hop.is_empty() and p.perch.is_empty() and not p.held and not p.stay)
 	var guests := idle.filter(func(p: SmallCrabs.Pal) -> bool: return p.c.has("by"))
 	if guests.is_empty() or idle.size() < 2:
+		_next_meeting = 3.0  # They are walking about. Soon, then.
 		return
 	var a: SmallCrabs.Pal = guests.pick_random()
 	idle.erase(a)
@@ -769,6 +770,7 @@ func _let_crabs_meet() -> void:
 	a.wait = 14.0
 	a.pose = ""
 	if not group.go(b, group.free_near(a.tile, b, 1), {"face": a.node.position, "pose": "", "for": 7.0}):
+		_next_meeting = 3.0
 		return
 	for i in 40:
 		await get_tree().create_timer(0.25).timeout

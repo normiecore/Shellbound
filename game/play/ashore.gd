@@ -460,12 +460,16 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 				if game.shore and shore.people.has(who):
 					game.islanders.talk(who))
 			return
+	var other: float = game.stories.points(shore).reduce(func(least: float, p: Array) -> float: return minf(least, game.screen_gap(p[1], at)), INF)
+	if game.wildlife.tap_ashore(at, minf(minf(_secret_gap(secret, at) if secret else INF, other), game.chill.gap_to_find(at))):
+		return
 	for area: Shore in shore.parts():
 		for id: String in area.animals:
 			if game.screen_gap(area.animal_middle(id), at) < game.REACH * 1.2:
 				var lines: Array = game.words.creatures_ashore[id]
 				var looks := int(sim.state.places[area.place].get("looks", 0))
 				game.hud.say(lines[looks % lines.size()])
+				game.wildlife.touched(id)
 				sim.state.places[area.place].looks = looks + 1
 				game.sound.play("chirp")
 				return
