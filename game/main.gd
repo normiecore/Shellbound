@@ -52,6 +52,7 @@ var _time := 0.0
 var _tick_in := 0.0
 var _save_in := 0.0
 var _leaving := false  ## One home is being changed for another.
+var homes := 0  ## Goes up each time that happens, so that what was being done in the last one knows to stop.
 var _touch_from := Vector2.ZERO
 var _touch_for := 0.0  ## Seconds the finger has been down. One slow frame counts for little, or a stutter would swallow the tap.
 var _touches := {}
@@ -1080,7 +1081,10 @@ func _water(plant: Dictionary) -> void:
 	person.action = "water"
 	sound.play("water")
 	drip(home.things[int(plant.uid)].global_position)
+	var here := homes
 	await get_tree().create_timer(1.1).timeout
+	if here != homes:
+		return
 	if person.action == "water":
 		person.action = ""
 	if sim.care(plant, clock.now()):
@@ -1097,7 +1101,10 @@ func drip(to: Vector3) -> void:
 
 func _pick(plant: Dictionary) -> void:
 	person.action = "pick"
+	var here := homes
 	await get_tree().create_timer(0.5).timeout
+	if here != homes:
+		return
 	if person.action == "pick":
 		person.action = ""
 	var got := sim.pick(plant, clock.now())
@@ -1464,11 +1471,14 @@ func start_again() -> void:
 ## the way out, or it would be written over the one about to be opened.
 func swap_home(skipped: float) -> void:
 	_leaving = true
+	homes += 1
 	var kept := together.neighbours.left()
 	together.stop()
 	hud.close()
+	hud.hush()
 	hands.cancel()
 	crabs.cancel()
+	cooking.stop()
 	travel.leave()
 	ashore.leave_now()
 	person.action = ""

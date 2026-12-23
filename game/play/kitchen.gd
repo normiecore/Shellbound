@@ -40,6 +40,13 @@ func busy() -> bool:
 	return _left > 0.0
 
 
+## The home is being changed for another. Nothing on the fire or in the hand goes along.
+func stop() -> void:
+	_left = 0.0
+	_bites = 0.0
+	pot.clear()
+	game.person.hold_bowl(game.look, null)
+
 # --- The fire ---------------------------------------------------------------------------------------------------------
 
 

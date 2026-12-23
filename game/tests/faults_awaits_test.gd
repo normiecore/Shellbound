@@ -296,3 +296,32 @@ func case_turning_for_home_while_one_comes_out() -> void:
 	await press("Bring it home")
 	main.hud.labels_on = false
 	check(sim.crabs.mine().size() == 1, "it can be brought home")
+
+
+## What the hands were doing in the last home was finished in the new one, which then began with a find of its own and its plant watered.
+func case_nothing_is_finished_in_a_new_home() -> void:
+	for what: String in ["watering", "picking", "digging", "eating", "cooking"]:
+		await open_home(garden([["fire_ring", Vector2i(1, 1)]]))
+		var plant := sim._add_plant("pigface", Vector2i(3, 2), "long_sand", GameClock.time())
+		main.home.refresh()
+		sim.state.bag.gifts = {"ginger": 3, "taro": 3}
+		match what:
+			"watering": main._water(plant)
+			"picking":
+				plant.merge({"stage": int(sim.content.rules.growth_stages), "stage_ready_utc": null, "gift_ready_utc": GameClock.time() - 9.0}, true)
+				main._pick(plant)
+			"digging": main.stories._brush()
+			"eating":
+				sim.state.kitchen.dishes[Kitchen.dishes().keys()[0]] = 1
+				main.cooking._tuck_in(Kitchen.dishes().keys()[0])
+			"cooking":
+				main.cooking._fire = int(thing("fire_ring").uid)
+				main.cooking.pot.assign(["ginger", "taro"])
+				main.cooking.start()
+		await wait(0.2)
+		main.start_again()
+		await wait(5.0)
+		var s := sim.state
+		check(s.steps_seen.is_empty() and s.secrets.is_empty() and s.bag.gifts.is_empty() and not main.cooking.busy() and not Kitchen.is_fed(sim, main.clock.now()),
+				"after %s, the new home is new: %s %s %s" % [what, s.steps_seen, s.secrets, s.bag.gifts])
+		check(not main.hud.is_open() and main.hud.toast_text() in ["", main.words.hints.wake], "after %s, it begins without a word: %s" % [what, main.hud.toast_text()])

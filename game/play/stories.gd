@@ -422,7 +422,10 @@ func _brush() -> void:
 	game.person.rotation.y = PI
 	game.person.action = "dig"
 	game.sound.play("dig")
+	var here: int = game.homes
 	await _wait(1.6)
+	if here != game.homes:
+		return
 	if game.person.action == "dig":
 		game.person.action = ""
 	if game.shore == null and game.sim.find_secret("s_doorway", game.clock.now()):

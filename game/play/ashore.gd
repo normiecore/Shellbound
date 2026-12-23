@@ -547,7 +547,10 @@ func touch_hook(at: Vector2) -> bool:
 		var way: Vector3 = hook - game.person.position
 		game.person.rotation.y = atan2(way.x, way.z)
 		game.person.action = "pick"
+		var here: int = game.homes
 		await _wait(0.8)
+		if here != game.homes:
+			return
 		if game.person.action == "pick":
 			game.person.action = ""
 		_found("s_hook", shores.river_mouth))
