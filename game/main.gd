@@ -130,6 +130,7 @@ func _ready() -> void:
 func _build() -> void:
 	look.light_scene(12.0, view, 30.0, 0.0)
 	hud.thumbs = await Thumbs.make(look, content, self)
+	await Glyphs.paint(self)
 	hud.satchel.texture = hud.thumbs.get("satchel")
 	add_child(island)
 	await island.build(look)
@@ -198,6 +199,9 @@ func _start(begin_again := false) -> void:
 	sound.on = option("sound", true)
 	sound.music_on = option("music", true)
 	ideas_on = option("ideas", true)
+	hud.note.tucked = option("tucked", false)
+	hud.note.open = false
+	hud.note.words = words.note
 	apply_wishes()
 	ashore.reset()
 	chill.place()
@@ -244,6 +248,7 @@ func wishes_changed() -> bool:
 func apply_wishes() -> void:
 	_wished = [text_size(), less_motion()]
 	view.still = less_motion()
+	hud.still = less_motion()
 	FolkHabits.still = view.still
 	if not view.still:
 		view.veil = 0.0
@@ -521,17 +526,22 @@ func shown_hour(dt: float) -> float:
 
 ## Morning, day, evening, night, and round again. The player's own time of day is one of the four.
 func turn_light() -> void:
+	hud.dial.touched()
+	set_light(SkyDial.LIGHTS[(SkyDial.LIGHTS.find(light_now()) + 1) % 4])
+
+
+func light_says() -> String:
+	var own := GameClock.light_at(clock.local_hour())
+	return words.lights[light_now()] + (words.lights.own if light_now() == own else words.lights.other)
+
+
+func set_light(next: String) -> void:
 	_sweep_from = hud.dial.hour
 	_sweep = 0.0
-	var own := GameClock.light_at(clock.local_hour())
-	var next: String = SkyDial.LIGHTS[(SkyDial.LIGHTS.find(light_now()) + 1) % 4]
-	light_override = "" if next == own else next
-	hud.dial.touched()
+	light_override = "" if next == GameClock.light_at(clock.local_hour()) else next
 	sound.play("tap")
 	home.show_animals()
-	if not postcards.framing:  # Seen through the card, the light speaks for itself.
-		hud.say({"dawn": "First light", "day": "Daytime", "dusk": "Evening", "night": "Night"}[next]
-				+ (", the same as where you are." if next == own else (". Only the light changes." if not sim.seen("sky") else ".")), 2.6)
+	hud.show_light(light_now(), light_says())
 	sim.mark_seen("sky")
 
 
@@ -885,6 +895,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_touch_from = event.position
 				_touch_for = 0.0
 				_slid = 0.0
+				hud.note.held = hud.note.at(event.position)
 				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or together.answers.press(event.position) \
 						or together.sewing.dyes_have(event.position) or postcards.framing:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
@@ -907,6 +918,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			var was_down := _touches.erase(event.index)
 			_stepped = false
 			_pair = []
+			hud.note.held = ""
 			var brief := _slid < TAP_SLIP and _touch_for < TAP_TIME
 			if was_down and _touches.is_empty() and (brief or mode == Mode.WAKING and not _woken):  # Any touch at all wakes you.
 				_tap(event.position)
@@ -1007,7 +1019,11 @@ func _tap(at: Vector2) -> void:
 		rooms.tap(at, view.project_ray_origin(at), view.project_ray_normal(at))
 		return
 	if mode != Mode.WAKING and hud.goal_has(at):
-		nipper.ask(true)
+		_touch_note(hud.note.at(at))
+		return
+	if hud.note.open:  # A touch anywhere else rolls it up, and does nothing more.
+		hud.note.open = false
+		sound.play("tap")
 		return
 	if mode in [Mode.HOME, Mode.VISITING] and (together.sewing.pick_dye(at) or together.tap(at)):
 		return
@@ -1050,6 +1066,32 @@ func _tap(at: Vector2) -> void:
 			travel.tap(at, origin, ray)
 		Mode.VISITING:
 			together.away.tap(at, origin, ray)
+
+
+## A touch on the sign, on the line beside it or on the cloth of ideas under it.
+func _touch_note(what: String) -> void:
+	var note := hud.note
+	match what:
+		"cloth":
+			return
+		"button", GuideNote.TIDY:
+			note.tucked = not note.tucked
+			note.open = false
+			_keep_option("tucked", note.tucked)
+			sound.effect("page", 1.2 if note.tucked else 1.0, 0.5)
+		"line":
+			note.unroll(nipper.rows())
+			sound.effect("page", 1.1, 0.6)
+		_:
+			note.open = false
+			nipper.choose(what)
+
+
+func _keep_option(what: String, value: Variant) -> void:
+	if not sim.state.has("options"):
+		sim.state.options = {}
+	sim.state.options[what] = value
+	sim.dirty = true
 
 
 ## Whether the thing touched last stands in front of all of a plant.
@@ -1098,19 +1140,20 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	if crabs.tap_home(at, thing):
 		return
-	if nipper.touched_by(at, thing):
+	var on_me := screen_gap(person.global_position + Vector3(0, 0.9, 0), at)
+	# A touch on yourself puts the view back, unless it is nearer the middle of something beside you.
+	var me: bool = (person.action == "" or person.action in PersonModel.SITS) and on_me < 24.0 and on_me < hands.gap_to_thing and not hands.hides(person.global_position)
+	if nipper.touched_by(at, thing) and not (me and on_me < screen_gap(nipper.head(), at)):
 		nipper.ask()
 		return
 	if thing.is_empty() and pastimes.tap_home(at, origin, ray):
 		return
-	var on_me := screen_gap(person.global_position + Vector3(0, 0.9, 0), at)
 	if travel.eye_gap(at) < minf(Travel.EYE_REACH if thing.is_empty() else 36.0, on_me if on_me < 24.0 else INF) and not hands.hides(crab.eyes_position()):
 		travel.go()
 		return
 	if thing.is_empty() and ashore.touch_hook(at):
 		return
-	# A touch on yourself puts the view back, unless it is nearer the middle of something beside you.
-	if (person.action == "" or person.action in PersonModel.SITS) and on_me < 24.0 and on_me < hands.gap_to_thing and not hands.hides(person.global_position):
+	if me:
 		if person.action != "":  # And gets you up, if you were sitting.
 			walker.stop()
 		else:
@@ -1645,7 +1688,7 @@ func _label_things() -> void:
 func open_settings() -> void:
 	var testing: bool = ProjectSettings.get_setting("shellbound/test_version", false)
 	hud.open_settings(version_text(), {"sound": sound.on, "music": sound.music_on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(),
-		"testing": testing, "homes": backup.can() or backup.has_kept(), "privacy": not OS.has_feature("web")}, _on_settings)
+		"light": light_now(), "light_says": light_says(), "light_wants": hud.cog_wants, "testing": testing, "homes": backup.can() or backup.has_kept(), "privacy": not OS.has_feature("web")}, _on_settings)
 
 
 func open_testing() -> void:
@@ -1653,6 +1696,9 @@ func open_testing() -> void:
 
 
 func _on_settings(what: String) -> void:
+	if what.begins_with("light:"):
+		set_light(what.get_slice(":", 1))
+		return
 	match what:
 		"sound", "music", "labels", "ideas", "text", "still":
 			var value: Variant = false
@@ -1668,10 +1714,7 @@ func _on_settings(what: String) -> void:
 				"ideas": value = ideas_on
 				"text": value = Paper.SIZES[(Paper.nearest(text_size()) + 1) % Paper.SIZES.size()]
 				"still": value = not less_motion()
-			if not sim.state.has("options"):
-				sim.state.options = {}
-			sim.state.options[what] = value
-			sim.dirty = true
+			_keep_option(what, value)
 			apply_wishes()
 			open_settings()
 		"name":

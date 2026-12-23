@@ -196,7 +196,11 @@ func step(dt: float) -> void:
 	var asleep: bool = game.mode in [game.Mode.WAKING, game.Mode.NAMING]
 	if asleep:
 		game.hud.set_goal("")
-		game.hud.dial.wants = 0.0
+		game.hud.cog_wants = 0.0
+		return
+	if game.quiet.hushes():  # Someone is sitting quietly, or busy with something small. He keeps them company.
+		_calm = 0.0
+		_still = 0.0
 		return
 	if game.quiet.hushes():  # Someone is sitting quietly, or busy with something small. He keeps them company.
 		_calm = 0.0
@@ -268,8 +272,39 @@ func _rethink() -> void:
 		_move_in = 0.0
 		_asked = false
 	idea = now
-	game.hud.set_goal(_goal_line(idea, int(idea.have)) if game.ideas_on else "")
-	game.hud.dial.wants = float(idea.id == "sky" and game.ideas_on)
+	game.hud.set_goal(_goal_line(idea, int(idea.have)) if game.ideas_on else "", _row(idea))
+	game.hud.cog_wants = float(idea.id == "sky" and game.ideas_on)
+
+
+## An idea as the note at the top left shows it.
+func _row(of: Dictionary) -> Dictionary:
+	return {"key": _key(of), "text": _fill(game.words.guide[of.id].goal, of), "kind": IdeaKinds.of(of), "have": int(of.have), "need": int(of.need)}
+
+
+## What he is showing now, and then whatever else there is to do. Only the first few of these are ever shown.
+func rows() -> Array:
+	var out := [_row(idea)]
+	for other: Dictionary in _all:
+		var row := _row(other)
+		if row.text != "" and out.all(func(r: Dictionary) -> bool: return r.text != row.text):
+			out.append(row)
+	return out
+
+
+## Picked from the cloth. He shows that one, as if he had been asked about it. By now it may have been done.
+func choose(key: String) -> void:
+	var at := _all.find_custom(func(i: Dictionary) -> bool: return _key(i) == key)
+	if key != _key(idea):
+		if at < 0:
+			return
+		_pick = at
+		idea = _all[at]
+		_since = 0.0
+	if idea.id == "sky":  # That is where the four of them are.
+		game.open_settings()
+		return
+	_asked = false
+	ask(true, true)
 
 
 ## Something newer may matter more, but not in the middle of what he just asked for. That stays first while it can still
@@ -667,11 +702,11 @@ func lead() -> bool:
 
 ## Touched. He says what he is thinking of, and touched again, something else. A touch on the line at the top that is
 ## about the satchel also opens it there, and one about where to go leads there.
-func ask(line := false) -> void:
+func ask(line := false, chosen := false) -> void:
 	_think = 0.0
 	if _all.is_empty():
 		return
-	if line and game.mode == game.Mode.SHORE and idea.get("at", "") == "crab" and _pick == 0:  # It may be round the corner of a cave.
+	if line and game.mode == game.Mode.SHORE and idea.get("at", "") == "crab" and (_pick == 0 or chosen):  # It may be round the corner of a cave.
 		game.ashore.go_up()
 		return
 	if game.travel.seated and not _from_seat(idea):  # It is up in the garden or down on the beach.

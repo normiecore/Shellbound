@@ -1,0 +1,206 @@
+class_name GuideNote
+extends Control
+## What is round the line at the top left: a glazed button with a sign for the kind of idea, dots for how far along it is,
+## and a cloth that unrolls with a few other ideas. A touch on the button tucks the line away behind it, or brings it back.
+## A touch on the line unrolls the cloth. The line itself is a Label of the Hud's.
+
+const R := 20.0
+const LEFT := 12.0
+const MOST := 4  ## Ideas on the cloth. More would be a list of chores.
+const PIPS := 8  ## Up to this many are shown as dots, and beyond that in figures.
+const TIDY := "tidy"  ## What at() says for the foot of the cloth.
+
+var tucked := false
+var open := false
+var out := 0.0  ## How far the cloth is unrolled.
+var rows := []  ## {key, text, kind, have, need}, the first being the one at the top. They keep still while the cloth is open.
+var words := {}  ## words.json, "note".
+var shown := {}  ## The one at the top now, the same way.
+var there := 0.0  ## How clearly any of it shows.
+var goal: Label
+var ink := Cloth.CREAM
+var edge := Color("0d2230")
+var top := 8.0  ## Kept clear of the notch.
+var held := ""  ## What the finger went down on.
+var _tuck := 0.0
+var _said: Font
+var _small: Font
+var _line: Font
+var _boxes := []
+var _tidy := Rect2()
+var _box := Rect2()
+var _drawn := []
+
+
+func _ready() -> void:
+	mouse_filter = MOUSE_FILTER_IGNORE
+	_said = Paper.font("Alegreya", 700)
+	_line = _said
+	_small = Paper.font("Nunito", 750)
+
+
+func middle() -> Vector2:
+	return Vector2(LEFT + R, top + 8.0 + R)
+
+
+## Where the words at the top begin, and how wide they may be on a screen this wide.
+func words_from() -> float:
+	return LEFT + R * 2.0 + 10.0
+
+
+func room(wide: float) -> float:
+	return wide - words_from() - 84.0
+
+
+func step(dt: float, wide: float, still: bool) -> void:
+	size = Vector2(wide, 0)
+	if shown.is_empty():
+		open = false
+	out = float(open) if still else move_toward(out, float(open), dt * 5.0)
+	_tuck = move_toward(_tuck, float(tucked), dt * 6.0)
+	visible = there > 0.01
+	if not visible:
+		open = false
+		out = 0.0
+		return
+	if out > 0.0:
+		_measure(wide)
+	var now := [out, _tuck, there, shown, held, goal.position, goal.size, ink, edge, wide, Paper.text, rows.size()]
+	if now != _drawn:
+		_drawn = now.duplicate(true)
+		queue_redraw()
+
+
+## Words at the top fade as they are tucked away or as the cloth comes down over them.
+func line_shows() -> float:
+	return (1.0 - _tuck) * (1.0 - clampf(out * 3.0, 0.0, 1.0))
+
+
+func unroll(ideas: Array) -> void:
+	rows = ideas.slice(0, MOST)
+	open = not rows.is_empty()
+
+
+## What a touch is on: "" for nothing, "button", "line", TIDY, "cloth" or the key of an idea.
+func at(p: Vector2) -> String:
+	if there < 0.4:
+		return ""
+	if open:
+		for i in _boxes.size():
+			if _boxes[i].has_point(p):
+				return rows[i].key
+		return TIDY if _tidy.has_point(p) else ("cloth" if _box.has_point(p) else "")
+	if p.distance_to(middle()) < R + 8.0:
+		return "button"
+	return "line" if not tucked and _line_box().grow_individual(4, 8, 14, 10).has_point(p) else ""
+
+
+func covers() -> Rect2:
+	if open:
+		return _box
+	var button := Rect2(middle() - Vector2.ONE * R, Vector2.ONE * R * 2.0)
+	return button if tucked else button.merge(_line_box())
+
+
+## The words themselves, and not all the room they were given.
+func _line_box() -> Rect2:
+	var widest := 0.0
+	var points := goal.get_theme_font_size("font_size")
+	if goal.get_line_count() > 1:
+		widest = goal.size.x
+	else:
+		widest = _line.get_string_size(goal.text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
+	var high := goal.get_line_count() * goal.get_line_height()
+	return Rect2(goal.position, Vector2(minf(widest, goal.size.x) + 20.0, high + (14.0 if int(shown.get("need", 0)) > 0 else 0.0)))
+
+
+func _measure(wide: float) -> void:
+	_box = Rect2(8, top, wide - 82.0, 10)
+	_boxes.clear()
+	var y := top + 8.0
+	for row: Dictionary in rows:
+		var high := maxf(56.0, _high(row) + 18.0)
+		_boxes.append(Rect2(_box.position.x, y, _box.size.x, high))
+		y += high
+	_tidy = Rect2(_box.position.x, y + 2.0, _box.size.x, 46.0)
+	_box.size.y = _tidy.end.y + 4.0 - top
+
+
+func _text_room() -> float:
+	return _box.size.x - 76.0
+
+
+func _high(row: Dictionary) -> float:
+	var h := _small.get_height(Paper.pt(13)) + _said.get_multiline_string_size(row.text, HORIZONTAL_ALIGNMENT_LEFT, _text_room(), Paper.pt(18)).y
+	return h + (12.0 if int(row.need) > 0 else 0.0)
+
+
+func _draw() -> void:
+	if shown.is_empty():
+		return
+	if out < 1.0:
+		_draw_line()
+	if out > 0.0:
+		_draw_cloth()
+
+
+func _draw_line() -> void:
+	var clear := there * (1.0 - clampf(out * 3.0, 0.0, 1.0))
+	Glyphs.button(self, shown.kind, middle(), R - 2.0 * float(held == "button"), Glyphs.GLAZE[shown.kind], clear)
+	if _tuck > 0.0:
+		_mark("right", middle() + Vector2(R + 11.0, 0), 6.0, clear * _tuck)
+	var words_clear := clear * (1.0 - _tuck) * goal.modulate.a
+	if words_clear <= 0.0:
+		return
+	var box := _line_box()
+	var last := goal.position.y + (goal.get_line_count() - 0.5) * goal.get_line_height()
+	_mark("down", Vector2(box.end.x - 6.0, last + 1.0), 6.0, words_clear)
+	_draw_pips(shown, goal.position + Vector2(1, goal.get_line_count() * goal.get_line_height() + 3.0), words_clear, ink, edge)
+
+
+## A small mark that can be read on sky, sand or water.
+func _mark(what: String, p: Vector2, r: float, clear: float) -> void:
+	for off: Vector2 in [Vector2(-1.4, 0), Vector2(1.4, 0), Vector2(0, -1.4), Vector2(0, 1.4)]:
+		Glyphs.mark(self, what, p + off, r, Color(edge, 0.45 * clear), edge)
+	Glyphs.mark(self, what, p, r, Color(ink, clear), edge)
+
+
+func _draw_pips(of: Dictionary, p: Vector2, clear: float, full: Color, empty: Color) -> void:
+	var need := int(of.need)
+	if need <= 0:
+		return
+	if need > PIPS:
+		draw_string_outline(_small, p + Vector2(0, 10), "%d of %d" % [of.have, need], HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(13), 5, Color(empty, 0.6 * clear))
+		draw_string(_small, p + Vector2(0, 10), "%d of %d" % [of.have, need], HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(13), Color(full, clear))
+		return
+	for i in need:
+		var c := p + Vector2(5.0 + i * 14.0, 5.0)
+		Glyphs.put(self, "dot", c, 0.28, Color(empty, 0.55 * clear))
+		Glyphs.put(self, "dot" if i < int(of.have) else "ring", c, 0.20, Color(full, clear))
+
+
+## All the signs first, then all the words of each size, so that each lot is drawn in one go.
+func _draw_cloth() -> void:
+	Glyphs.strip(self, _box, smoothstep(0.0, 1.0, out))
+	var down := _box.size.y * smoothstep(0.0, 1.0, out)
+	var clear := []
+	for i in rows.size():  # Each comes as the roll goes past it.
+		clear.append(there * clampf((down - (_boxes[i].end.y - top)) / 24.0 + 1.0, 0.0, 1.0))
+		if held == rows[i].key:
+			draw_rect(_boxes[i].grow_individual(-8, 0, -8, 0), Color(Cloth.THREAD, 0.20 * clear[i]))
+	var foot := there * clampf((down - (_tidy.end.y - top)) / 24.0 + 1.0, 0.0, 1.0)
+	draw_rect(Rect2(_tidy.position + Vector2(14, 0), Vector2(_tidy.size.x - 28.0, 1.2)), Color(Cloth.THREAD, 0.5 * foot))
+	if held == TIDY:
+		draw_rect(_tidy.grow_individual(-8, -2, -8, 0), Color(Cloth.THREAD, 0.20 * foot))
+	Glyphs.mark(self, "left", _tidy.position + Vector2(34, 23), 8.0, Color(Cloth.THREAD, foot), Cloth.DYE)
+	var x := _box.position.x + 64.0
+	for i in rows.size():
+		Glyphs.button(self, rows[i].kind, Vector2(_box.position.x + 34.0, _boxes[i].get_center().y), R, Glyphs.GLAZE[rows[i].kind], clear[i])
+		if int(rows[i].need) > 0:
+			_draw_pips(rows[i], Vector2(x + 1.0, _boxes[i].get_center().y + _high(rows[i]) * 0.5 - 10.0), clear[i], Cloth.CREAM, Cloth.DYE_DARK)
+	for i in rows.size():
+		draw_string(_small, Vector2(x, _boxes[i].get_center().y - _high(rows[i]) * 0.5 + _small.get_ascent(Paper.pt(13))), words.get(rows[i].kind, ""), HORIZONTAL_ALIGNMENT_LEFT, _text_room(), Paper.pt(13), Color(Cloth.THREAD if i == 0 else Cloth.SOFT, clear[i]))
+	for i in rows.size():
+		var y: float = _boxes[i].get_center().y - _high(rows[i]) * 0.5 + _small.get_height(Paper.pt(13))
+		draw_multiline_string(_said, Vector2(x, y + _said.get_ascent(Paper.pt(18))), rows[i].text, HORIZONTAL_ALIGNMENT_LEFT, _text_room(), Paper.pt(18), -1, Color(Cloth.CREAM, clear[i]))
+	draw_string(_said, _tidy.position + Vector2(64, 23.0 + Paper.pt(18) * 0.34), words.get(TIDY, ""), HORIZONTAL_ALIGNMENT_LEFT, _text_room(), Paper.pt(18), Color(Cloth.THREAD, foot))

@@ -204,7 +204,7 @@ func _room() -> Rect2:
 	var size := _layer.get_viewport_rect().size
 	var top := hud._safe.x + 72.0
 	if hud.goal_text() != "":
-		top = maxf(top, hud._goal_rect().end.y + 4.0)
+		top = maxf(top, hud.note.covers().end.y + 4.0)
 	var bottom := size.y - hud._safe.y - 104.0
 	if hud.toast_text() != "":
 		bottom -= hud._said.get_line_count() * hud._said.get_line_height() + (Paper.pt(25) if hud._who.text != "" else 0)

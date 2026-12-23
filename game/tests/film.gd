@@ -234,9 +234,12 @@ func opening() -> void:
 	await wait(7.0)
 	await touch_and_slide(Vector2(150, 380), Vector2(250, 380))
 	await wait(5.0)
-	for i in 4:
-		await tap(main.hud.dial.position + Vector2(29, 29))
+	await tap(main.hud.cog.get_global_rect().get_center())
+	await wait(1.0)
+	for b: Button in main.hud._sheet.find_children("*", "Button", true, false).slice(0, 4):
+		await tap(b.get_global_rect().get_center())
 		await wait(4.0)
+	main.hud.close()
 	await wait(12.0)
 
 

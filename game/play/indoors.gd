@@ -88,7 +88,7 @@ func _put_up(uid: int, n: int) -> void:
 	game.walker.enter(game.free_tile_near(room.door_tile()), room.tile_middle, game.open_at_home)
 	game.person.rotation.y = -PI * 0.5
 	game.hud.set_goal("")
-	game.hud.dial.wants = 0.0
+	game.hud.cog_wants = 0.0
 	game.hud.show_labels({})
 	game.view.recentre()
 	game.view.cut()
