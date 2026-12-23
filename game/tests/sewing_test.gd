@@ -199,7 +199,7 @@ func kept() -> void:
 	check(there.sewn == was and there.by == by, "it is saved")
 	ann.put_away(blanket())
 	phones.ann.main.home.refresh()
-	check(Friends.next_stored(ann, Friends.BLANKET).sewn == was, "put away with its patches")
+	check(ann.next_stored(Friends.BLANKET).sewn == was, "put away with its patches")
 	await until(func() -> bool: return blanket("ben").is_empty(), "and gone from Ben's view")
 	sewing("ann").set_out()
 	check(sewn() == was and blanket().by == by, "setting out a blanket brings the same one out")
@@ -215,7 +215,7 @@ func finished() -> void:
 	await until(func() -> bool: return Friends.is_sewn(sewn()), "Dee sews the last one", 30.0)
 	for who: String in ["ann", "ben", "dee"]:
 		await until(func() -> bool: return phones[who].sim.stored_count(Friends.CUSHION) == 1, who + " has a cushion, sewing or watching")
-		var mine := Friends.next_stored(phones[who].sim, Friends.CUSHION)
+		var mine: Dictionary = phones[who].sim.next_stored(Friends.CUSHION)
 		check(mine.sewn == sewn() and mine.by == blanket().by and float(mine.built_utc) > 0.0, who + "'s has the same patches")
 		await until(func() -> bool: return phones[who].main.hud.toast_text().contains("cushion"), who + " is told")
 	check(phones.cat.sim.stored_count(Friends.CUSHION) == 0, "Cat, who has gone, has none")
@@ -278,11 +278,11 @@ func alone() -> void:
 ## Something sewn or built that is left as a present keeps its story.
 func parcel() -> void:
 	var ann: Sim = phones.ann.sim
-	var gift := {"kind": "stored", "id": Friends.CUSHION}.merged(Friends.story_of(Friends.next_stored(phones.ben.sim, Friends.CUSHION)))
+	var gift := {"kind": "stored", "id": Friends.CUSHION}.merged(Friends.story_of(phones.ben.sim.next_stored(Friends.CUSHION)))
 	var left := Friends.leave_parcel(ann, gift, Vector2i(3, 3), "n_wren", 1000.0)
 	check(not left.is_empty() and left.gift.sewn == gift.sewn, "a parcel holds the patches")
 	Friends.open_parcel(ann, left)
-	var got := Friends.next_stored(ann, Friends.CUSHION)
+	var got: Dictionary = ann.next_stored(Friends.CUSHION)
 	check(got.sewn == gift.sewn and got.by == gift.by and got.built_utc == gift.built_utc, "and they are there when it is opened")
 	left = Friends.leave_parcel(ann, {"kind": "stored", "id": "small_sandcastle", "by": ["n_wren", "Rude"], "built_utc": 77.0}, Vector2i(3, 3), "n_wren", 1000.0)
 	check(left.gift.by == ["n_wren"] and left.gift.built_utc == 77.0, "a little sandcastle keeps its names")

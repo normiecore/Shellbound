@@ -271,22 +271,37 @@ static func is_sewn(sewn: Variant) -> bool:
 	return tidy_sewn(sewn).length() == PATCHES * 2
 
 
-## Who made a thing, when, and what they sewed on it: what stays with it wherever it goes.
+## Who made a thing, when, what they sewed on it and how it was finished: what stays with it wherever it goes.
 static func story_of(thing: Dictionary) -> Dictionary:
 	if thing.get("id") is String and thing.id in [BLANKET, CUSHION]:
 		return {"by": tidy_sewers(thing.get("by")), "built_utc": moment(thing.get("built_utc")), "sewn": tidy_sewn(thing.get("sewn"))}
-	return {"by": tidy_names(thing.by), "built_utc": moment(thing.get("built_utc"))} if thing.has("by") else {}
+	var out := {"by": tidy_names(thing.by), "built_utc": moment(thing.get("built_utc"))} if thing.has("by") else {}
+	if thing.get("skin") is String and Wardrobe.dyes().has(thing.skin):
+		out.skin = thing.skin
+	var look := _tidy_look(thing.get("look"))
+	if not look.is_empty():
+		out.look = look
+	return out
+
+
+## What a piece of furniture keeps of its own, such as its shape. Only numbers and ids go to other phones, so that nothing
+## anybody typed ever can.
+static func _tidy_look(look: Variant) -> Dictionary:
+	var out := {}
+	for key: Variant in _group(look):
+		var value: Variant = look[key]
+		if out.size() < 8 and _is_id(key) and (value is bool or is_number(value) or _is_id(value)):
+			out[key] = value
+	return out
+
+
+static func _is_id(what: Variant) -> bool:
+	return what is String and what.length() <= 24 and what.is_valid_ascii_identifier() and what == what.to_lower()
 
 
 ## What a sewer's patches are called, by their place in the list: "spotted".
 static func mark_name(place: int) -> String:
 	return _data.marks[place % _data.marks.size()]
-
-
-## The one of these that comes out of the satchel next, or {}.
-static func next_stored(sim: Sim, id: String) -> Dictionary:
-	var at: int = sim.state.bag.stored_items.rfind_custom(func(i: Dictionary) -> bool: return i.id == id)
-	return sim.state.bag.stored_items[at] if at >= 0 else {}
 
 
 static func thing_name(content: Content, gift: Dictionary) -> String:

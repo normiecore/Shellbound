@@ -35,6 +35,7 @@ var chores := Chores.new(self)
 var dressing := Dressing.new(self)
 var cooking := Cooking.new(self)
 var uses := Uses.new(self)
+var furniture := Furniture.new(self)
 var chill := Chill.new(self)
 var crabs := CrabPlay.new(self)
 var stories := Stories.new(self)
@@ -90,13 +91,14 @@ var _bridge_calls := []
 
 func _ready() -> void:
 	words = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
+	content.give_words(words)
 	add_child(cover)
 	add_child(look)
 	look.stage.add_child(view)
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill, crabs, stories, backup, postcards, gauge, tides, together]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, furniture, chill, crabs, stories, backup, postcards, gauge, tides, together]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	_connect_page()
@@ -151,7 +153,9 @@ func _start() -> void:
 	if saved.is_empty():
 		_build_home()
 	hud.labels_on = option("labels", false)
+	sound.heard.connect(_caption_call)
 	sound.on = option("sound", true)
+	sound.music_on = option("music", true)
 	ideas_on = option("ideas", true)
 	apply_wishes()
 	ashore.reset()
@@ -204,6 +208,14 @@ func caption(what: String, about := {}) -> void:
 		return
 	_captioned[what] = _time
 	hud.say((words.captions[what] as String).format(about), 4.0)
+
+
+## An animal calls, far off. Told far less often than it is heard, so that reading stays as restful as listening.
+func _caption_call(_what: String, said: String) -> void:
+	if sound.on or said == "" or hud.toast_text() != "" or hud.is_open() or postcards.is_open() or _time - _captioned.get("call", -999.0) < 240.0:
+		return
+	_captioned["call"] = _time
+	hud.say(said, 4.0)
 
 
 ## A setting kept with the save.
@@ -342,6 +354,9 @@ func version_text() -> String:
 
 func _process(dt: float) -> void:
 	_touch_for += minf(dt / maxf(Engine.time_scale, 0.01), 0.1)
+	dt = look.due(dt)
+	if dt <= 0.0:
+		return
 	dt = minf(dt, 0.1)
 	_time += dt
 	if hud.is_open():
@@ -374,6 +389,7 @@ func _process(dt: float) -> void:
 	hands.step(dt)
 	chores.step(dt)
 	cooking.step(dt)
+	furniture.step(dt)
 	chill.step(dt)
 	crabs.step(dt)
 	stories.step(dt)
@@ -390,9 +406,6 @@ func _process(dt: float) -> void:
 	_cut_shadows()
 	look.set_lamps(_lamps())
 	hud.dark = look.night
-	var here := person.global_position
-	var eyes := crab.eyes_position()
-	look.keep_crisp([Vector4(here.x, here.y + 0.8, here.z, 6.0), Vector4(eyes.x, eyes.y, eyes.z, 3.0)], view)
 	home.animate(_time, dt, person.position if shore == null else Vector3(99, 0, 99), light_now() in ["dusk", "night"], crab_is_moving())
 	_animate_whale(dt)
 	_animate_drops(dt)
@@ -617,9 +630,7 @@ func _lamps() -> Array[Vector4]:
 	if shore:
 		out.append_array(stories.lamps())
 	if shore and shore.place == "washing_cove":
-		for t: Vector2i in [Vector2i(2, 7), Vector2i(12, 8), Vector2i(8, 15)]:
-			var p := shore.transform * (shore.at(t) + Vector3(0, 1.0, 0))
-			out.append(Vector4(p.x, p.y, p.z, 0.7))
+		out.append_array(shore.lamps())
 	var from := view.position
 	out.sort_custom(func(a: Vector4, b: Vector4) -> bool:
 		return from.distance_squared_to(Vector3(a.x, a.y, a.z)) < from.distance_squared_to(Vector3(b.x, b.y, b.z)))
@@ -691,7 +702,7 @@ func free_tile_near(tile: Vector2i) -> Vector2i:
 ## Tall things would stand between the camera and the view from the front seat.
 func show_shelter(on: bool) -> void:
 	for item: Dictionary in sim.state.home.items:
-		if item.id in ["tarp_shelter", "washing_line", "hammock", "hut", "cottage", "arbour", "shell_chime", "perch_post"]:
+		if item.id in ["tarp_shelter", "washing_line", "hammock", "hut", "cottage", "arbour", "shell_chime", "perch_post"] or FurnitureModels.has(item.id) and ObjectModels.height(item.id) > 1.0:
 			home.show_thing(int(item.uid), on)
 
 
@@ -932,7 +943,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if thing.get("id") == Friends.BLANKET:
 		together.use(thing)
 		return
-	if thing.get("id") == "rug" and tile != null and open_at_home(tile):
+	if tile != null and content.is_ground(thing.get("id", "")) and ObjectModels.is_seat(thing.id) and open_at_home(tile):
 		uses.sit(thing, Callable(), tile)
 		return
 	if thing.is_empty() and together.neighbours.tap_prints(at):
@@ -1393,7 +1404,7 @@ func _label_things() -> void:
 
 func open_settings() -> void:
 	var testing: bool = ProjectSettings.get_setting("shellbound/test_version", false)
-	hud.open_settings(version_text(), {"sound": sound.on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(),
+	hud.open_settings(version_text(), {"sound": sound.on, "music": sound.music_on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(),
 		"testing": testing, "homes": backup.can(), "privacy": not OS.has_feature("web")}, _on_settings)
 
 
@@ -1403,14 +1414,16 @@ func open_testing() -> void:
 
 func _on_settings(what: String) -> void:
 	match what:
-		"sound", "labels", "ideas", "text", "still":
+		"sound", "music", "labels", "ideas", "text", "still":
 			var value: Variant = false
 			match what:
 				"sound": sound.on = not sound.on
+				"music": sound.music_on = not sound.music_on
 				"labels": hud.labels_on = not hud.labels_on
 				"ideas": ideas_on = not ideas_on
 			match what:
 				"sound": value = sound.on
+				"music": value = sound.music_on
 				"labels": value = hud.labels_on
 				"ideas": value = ideas_on
 				"text": value = Paper.SIZES[(Paper.nearest(text_size()) + 1) % Paper.SIZES.size()]
@@ -1429,9 +1442,9 @@ func _on_settings(what: String) -> void:
 		"homes":
 			backup.open_page()
 		"credits", "privacy":
-			look.stage.render_target_update_mode = SubViewport.UPDATE_DISABLED  # The page covers the world, so it rests.
+			look.covered = true  # The page covers the world, so it rests.
 			hud.open_credits(func() -> void:
-				look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+				look.covered = false
 				open_settings(), Privacy.pieces(backup.can()) if what == "privacy" else [])
 		"testing":
 			open_testing()

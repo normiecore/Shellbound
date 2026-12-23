@@ -3,21 +3,27 @@ extends RefCounted
 ## Small mesh builder. Everything visible in the game is made from these few shapes.
 ## Colour lives on the vertices, so nearly everything shares one material.
 ## UV2.x is how much a point sways in the wind, UV2.y is how much it glows at night.
+## Each part is made of something: wood, stone, cloth, leaf... (the list is look/stuffs.json). That gives it real grain,
+## weave or veins. Set `stuff` before drawing a part, or leave it and the kit guesses from the shape and the colour.
 
-## Improved copies of the meshes, made by tools/improve_meshes.py: rounder, with stored soft light in the colour's alpha.
-static var better: Dictionary = _load_better()
-static var seen: Variant = null  ## Set to an array to collect every mesh made, for that tool.
+static var seen: Variant = null  ## Set to an array to collect every mesh made, for scripts/improve-meshes.sh.
 
 var points := PackedVector3Array()
 var normals := PackedVector3Array()
 var colors := PackedColorArray()
 var extras := PackedVector2Array()
+var uvs := PackedVector2Array()  ## Where each point is on the picture of what it is made of, counted in repeats.
+var stuffs := PackedFloat32Array()  ## What each point is made of, as its number in look/stuffs.json.
 var indices := PackedInt32Array()
 var anchors := PackedVector2Array()  ## Where the thing each point belongs to stands. Only for things that get out of the way.
 var xf := Transform3D.IDENTITY
 var sway := 0.0
 var keep_shape := false  ## Round enough already, or drawn far away: the improved copy only adds stored light.
 var glow := 0.0
+var stuff := ""  ## What is drawn from here on is made of. Empty lets the kit guess.
+var usual := "clay"  ## What the kit takes a part for when it can't tell.
+var stuff_at := Callable()  ## For a sheet made of more than one thing: takes (u, v, point) and gives the name. Clear it afterwards.
+var ground := NAN  ## Set to the height of the top when drawing ground, so that neighbouring pieces join without a seam.
 var rng := RandomNumberGenerator.new()
 var _marks := []  ## Where each part begins: first point, order, how.
 
@@ -34,8 +40,7 @@ func part(order: int, how: String) -> void:
 ## The finished mesh cut into the parts marked while drawing, in order: {how, mesh, box}. The improved copy has other
 ## points than this one, so each separate lump of it goes to the part whose lump has nearly the same bounds.
 func split() -> Array:
-	var whole := mesh()
-	var a := whole.surface_get_arrays(0)
+	var a: Array = Better.parts_of(mesh())[0]
 	var mine := _lumps(points, indices)
 	var theirs := _lumps(a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_INDEX])
 	for lump: Dictionary in mine:
@@ -104,17 +109,20 @@ static func _only(a: Array, tris: PackedInt32Array) -> ArrayMesh:
 		out_tris.append(new_of[i])
 	var out := []
 	out.resize(Mesh.ARRAY_MAX)
-	for kind: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV2]:
+	for kind: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
 		var from: Variant = a[kind]
 		var to: Variant = from.duplicate()
 		to.resize(keep.size())
 		for i in keep.size():
 			to[i] = from[keep[i]]
 		out[kind] = to
+	var made := PackedFloat32Array()
+	for i in keep:
+		made.append(a[Mesh.ARRAY_CUSTOM0][i * 2])
+		made.append(a[Mesh.ARRAY_CUSTOM0][i * 2 + 1])
+	out[Mesh.ARRAY_CUSTOM0] = made
 	out[Mesh.ARRAY_INDEX] = out_tris
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
-	return m
+	return Better.build(out, {})
 
 
 ## A sheet bent into any shape. `shape` takes (u, v) and gives a point. `color` is a Color, or takes (u, v, point).
@@ -168,6 +176,74 @@ func surf(nu: int, nv: int, shape: Callable, color: Variant, wrap := false, face
 			indices.append_array([base + tris[k], base + tris[k + 2], base + tris[k + 1]])
 		else:
 			indices.append_array([base + tris[k], base + tris[k + 1], base + tris[k + 2]])
+	_picture(base, "surf" if face_out or wrap else "sheet")
+	_lay(base, nu, nv, wrap)
+	if stuff_at.is_valid():
+		for k in range(base, points.size()):
+			var each := k - base
+			stuffs[k] = Stuffs.number(stuff_at.call(float(each % row) / nu, float(each / row) / nv, p[each]))
+
+
+## Lays the picture along the two ways a surface runs, at its true size.
+func _lay(base: int, nu: int, nv: int, wrap: bool) -> void:
+	var about: Dictionary = Stuffs.at(int(stuffs[base]))
+	if about.whole:
+		for k in range(base, points.size()):
+			uvs[k] = Vector2(float((k - base) % (nu + 1)) / nu, float((k - base) / (nu + 1)) / nv)
+		return
+	if _lay_ground(base, about):
+		return
+	var wide := 0.0
+	for j in nv + 1:
+		var long := 0.0
+		for i in nu:
+			long += points[base + j * (nu + 1) + i].distance_to(points[base + j * (nu + 1) + i + 1])
+		wide = maxf(wide, long)
+	var high := 0.0
+	for i: int in [0, nu / 3, nu * 2 / 3]:
+		var long := 0.0
+		for j in nv:
+			long += points[base + j * (nu + 1) + i].distance_to(points[base + (j + 1) * (nu + 1) + i])
+		high = maxf(high, long)
+	wide /= float(about.tile)
+	high /= float(about.tile)
+	if wrap:
+		wide = maxf(1.0, roundf(wide))  # A whole number of repeats, so that it meets itself.
+	var from := _shift(base)
+	for k in range(base, points.size()):
+		uvs[k] = from + Vector2(float((k - base) % (nu + 1)) / nu * wide, float((k - base) / (nu + 1)) / nv * high)
+
+
+## Ground is laid by where it is, seen from above, and carries on down the sides. True if this was ground.
+func _lay_ground(base: int, about: Dictionary) -> bool:
+	if not about.ground:
+		return false
+	for k in range(base, points.size()):
+		var p := points[k]
+		var flat := Vector2(p.x, p.z)
+		if not is_nan(ground):
+			var side := Vector2(normals[k].x, normals[k].z)
+			flat += side.normalized() * minf(side.length() * 1.5, 1.0) * maxf(ground - p.y, 0.0)
+		elif absf(normals[k].y) < 0.4:
+			flat = Vector2(p.x + p.z, p.y)
+		uvs[k] = flat / float(about.tile)
+	return true
+
+
+## Where on its picture a part begins, so that parts of the same stuff don't all look alike. It never touches `rng`.
+func _shift(base: int) -> Vector2:
+	return Vector2(fposmod(base * 0.6180339, 1.0), fposmod(base * 0.7548777, 1.0))
+
+
+## Writes down what the points from `base` on are made of.
+func _picture(base: int, shape: String) -> void:
+	var mean := Vector3.ZERO
+	for k in range(base, points.size()):
+		mean += Vector3(colors[k].r, colors[k].g, colors[k].b)
+	mean /= maxi(points.size() - base, 1)
+	var row := Stuffs.number(stuff if stuff != "" else Stuffs.guess(shape, Color(mean.x, mean.y, mean.z), glow, extras[base].x > 0.0 or extras[-1].x > 0.0, usual))
+	for k in range(base, points.size()):
+		stuffs[k] = row
 
 
 func _point(at: Vector3, normal: Vector3, color: Color, sways: float) -> void:
@@ -175,6 +251,8 @@ func _point(at: Vector3, normal: Vector3, color: Color, sways: float) -> void:
 	normals.append((xf.basis * normal).normalized())
 	colors.append(color)
 	extras.append(Vector2(sways, glow))
+	uvs.append(Vector2.ZERO)
+	stuffs.append(0.0)
 
 
 ## The same colour, a little lighter or darker, so repeated things do not look stamped.
@@ -190,6 +268,15 @@ func ball(at: Vector3, radius: Variant, color: Variant, nu := 12, nv := 8, lumps
 		var d := Vector3(sin(b * PI) * cos(a * TAU), cos(b * PI), sin(b * PI) * sin(a * TAU))
 		var k := 1.0 + lumps * (sin(d.x * 5.0 + o) * sin(d.y * 4.0 + o * 2.0) + sin(d.z * 6.0 + o * 3.0) * 0.6)
 		return at + d * r * k, color, true)
+	var base := points.size() - (nu + 1) * (nv + 1)
+	var about: Dictionary = Stuffs.at(int(stuffs[base]))
+	if about.along or about.whole or about.ground:
+		return
+	var from := _shift(base)
+	var size := (r.x + r.y + r.z) / 3.0 / float(about.tile)
+	for k in range(base, points.size()):  # Laid over it from the top like a cloth, so nothing pinches where you see it.
+		var a := float((k - base) % (nu + 1)) / nu * TAU
+		uvs[k] = from + Vector2(cos(a), sin(a)) * float((k - base) / (nu + 1)) / nv * PI * size
 
 
 ## A tube through points, with a radius at each point and closed ends.
@@ -232,8 +319,26 @@ func box(at: Vector3, size: Vector3, color: Color, turn := Vector3.ZERO, wobble 
 		var d := Vector3((i & 1) * 2 - 1, (i >> 1 & 1) * 2 - 1, (i >> 2 & 1) * 2 - 1) * 0.5 * size
 		q.append(at + b * d + Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)) * wobble)
 	var shade := vary(color, 0.02)
+	var base := points.size()
 	for f: Array in [[0, 1, 3, 2], [5, 4, 6, 7], [4, 0, 2, 6], [1, 5, 7, 3], [2, 3, 7, 6], [4, 5, 1, 0]]:
 		quad(q[f[0]], q[f[1]], q[f[2]], q[f[3]], shade, at)
+	_picture(base, "box")
+	var about: Dictionary = Stuffs.at(int(stuffs[base]))
+	var from := _shift(base)
+	for f in 6:
+		var k := base + f * 4
+		if _lay_ground(k, about) or about.whole:
+			break
+		var a := points[k + 1] - points[k]
+		var c := points[k + 3] - points[k]
+		var turned: bool = about.along and a.length() > c.length()  # Grain runs the long way.
+		var wide := a.length() / float(about.tile)
+		var high := c.length() / float(about.tile)
+		var start := from + Vector2(f * 0.37, f * 0.23)
+		for i in 4:
+			var u := float(i == 1 or i == 2) * wide
+			var v := float(i >= 2) * high
+			uvs[k + i] = start + (Vector2(v, u) if turned else Vector2(u, v))
 
 
 ## A flat four-sided face, turned to point away from `inside`.
@@ -247,6 +352,13 @@ func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color, inside: 
 		indices.append_array([k, k + 2, k + 1, k, k + 3, k + 2])
 	else:
 		indices.append_array([k, k + 1, k + 2, k, k + 2, k + 3])
+	_picture(k, "quad")
+	var about: Dictionary = Stuffs.at(int(stuffs[k]))
+	if _lay_ground(k, about):
+		return
+	var size := Vector2.ONE if about.whole else Vector2(a.distance_to(b), b.distance_to(c)) / float(about.tile)
+	for i in 4:
+		uvs[k + i] = Vector2(float(i == 1 or i == 2), float(i >= 2)) * size
 
 
 ## A blade of grass or a leaf: a bent sliver that sways at the tip.
@@ -262,6 +374,11 @@ func blade(at: Vector3, d: Vector3, width: float, color: Color, tip: Color, bend
 	_point(mid + s, normal, color.lerp(tip, 0.5), sways * 0.4)
 	_point(at + d + o, normal, tip, sways)
 	indices.append_array([k, k + 2, k + 1, k + 1, k + 2, k + 3, k + 2, k + 4, k + 3])
+	_picture(k, "blade")
+	var whole: bool = Stuffs.at(int(stuffs[k])).whole
+	for i in 5:
+		var on: Vector2 = [Vector2(0.2, 0), Vector2(0.8, 0), Vector2(0, 0.5), Vector2(1, 0.5), Vector2(0.5, 1)][i]
+		uvs[k + i] = on if whole else on * Vector2(width * 2.0, d.length()) / float(Stuffs.at(int(stuffs[k])).tile)
 
 
 func tuft(at: Vector3, count: int, height: float, color: Color, tip: Color, width := 0.05, spread := 0.5) -> void:
@@ -280,12 +397,11 @@ func daisy(at: Vector3, radius: float, petal: Color, middle: Color, count := 8) 
 
 
 func mesh() -> ArrayMesh:
-	var m := ArrayMesh.new()
 	if points.is_empty():
-		return m
-	if seen != null:
-		seen.append([points, normals, colors, extras, anchors, indices, keep_shape])
-	var found := _find_better()
+		return ArrayMesh.new()
+	if seen != null:  # Any packed array as long as points goes along to tools/improve_meshes.py under its name here.
+		seen.append({"points": points, "normals": normals, "colors": colors, "extras": extras, "uvs": uvs, "stuffs": stuffs, "anchors": anchors, "indices": indices, "keep_shape": keep_shape})
+	var found := Better.of(points, colors, indices.size())
 	if found:
 		return found
 	var arrays := []
@@ -293,44 +409,14 @@ func mesh() -> ArrayMesh:
 	arrays[Mesh.ARRAY_VERTEX] = points
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_TEX_UV2] = extras
 	arrays[Mesh.ARRAY_INDEX] = indices
+	var made := PackedFloat32Array()  # What each point is made of, then how hollow the place is, which only the improved copy knows.
+	made.resize(points.size() * 2)
+	for i in points.size():
+		made[i * 2] = stuffs[i]
+	arrays[Mesh.ARRAY_CUSTOM0] = made
 	if anchors.size() == points.size():
-		arrays[Mesh.ARRAY_TEX_UV] = anchors
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return m
-
-
-static func _load_better() -> Dictionary:
-	var path := "res://look/better.res"
-	return (load(path) as Resource).get_meta("d") if ResourceLoader.exists(path) and not OS.has_environment("PLAIN") else {}
-
-
-## A few numbers that tell one mesh from another, compared loosely because phones round sines differently.
-static func signature(p: PackedVector3Array, c: PackedColorArray) -> PackedFloat32Array:
-	var a := Vector3.ZERO
-	var b := Vector3.ZERO
-	var low := Vector3.INF
-	var high := -Vector3.INF
-	for i in p.size():
-		a += p[i]
-		b += Vector3(c[i].r, c[i].g, c[i].b)
-		low = low.min(p[i])
-		high = high.max(p[i])
-	a /= p.size()
-	b /= p.size()
-	return PackedFloat32Array([a.x, a.y, a.z, b.x, b.y, b.z, low.x, low.y, low.z, high.x, high.y, high.z])
-
-
-func _find_better() -> ArrayMesh:
-	var some: Array = better.get(Vector2i(points.size(), indices.size()), [])
-	if some.is_empty():
-		return null
-	var mine := signature(points, colors)
-	for each: Array in some:
-		var off := 0.0
-		for i in mine.size():
-			off = maxf(off, absf(mine[i] - each[0][i]))
-		if off < 0.002:
-			return each[1]
-	return null
+		arrays[Mesh.ARRAY_CUSTOM1] = anchors.to_byte_array().to_float32_array()
+	return Better.build(arrays, {})

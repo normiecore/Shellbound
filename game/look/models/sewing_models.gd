@@ -59,7 +59,7 @@ static func get_mesh(id: String, sewn: String) -> ArrayMesh:
 
 ## What the next one out of the satchel looks like.
 static func stored(sim: Sim, id: String) -> ArrayMesh:
-	return get_mesh(id, Friends.tidy_sewn(Friends.next_stored(sim, id).get("sewn")))
+	return get_mesh(id, Friends.tidy_sewn(sim.next_stored(id).get("sewn")))
 
 
 static func draw(m: MeshKit, id: String, sewn: String) -> void:
@@ -73,7 +73,7 @@ static func draw(m: MeshKit, id: String, sewn: String) -> void:
 ## One patch by itself, on its way down onto the cloth. The middle of it is at the middle.
 static func patch(sewn: String, i: int) -> ArrayMesh:
 	var m := MeshKit.new()
-	_put(m, _patch(sewn, i, true), Transform3D(Basis.from_scale(Vector3(PATCH, 1, PATCH)), Vector3.ZERO))
+	_put(m, _patch(sewn, i, true), Transform3D(Basis.from_scale(Vector3(PATCH, 1, PATCH)), Vector3.ZERO), PATCH)
 	return _to_mesh(m)
 
 
@@ -120,7 +120,7 @@ static func _blanket(m: MeshKit, sewn: String) -> void:
 		var along := Vector3(0, _waves(at.x, at.z + 0.1) - _waves(at.x, at.z - 0.1), PATCH)
 		across.y *= PATCH / 0.2
 		along.y *= PATCH / 0.2
-		_put(m, _patch(sewn, i, true), Transform3D(Basis(across, Vector3.UP, along), at))
+		_put(m, _patch(sewn, i, true), Transform3D(Basis(across, Vector3.UP, along), at), PATCH)
 	_put(m, _part("edge" if many == SIDE * SIDE else "tacks", true), Transform3D.IDENTITY)
 
 
@@ -139,7 +139,7 @@ static func _cushion(m: MeshKit, sewn: String) -> void:
 			points[k] = _pillow(x, z) + up * (points[k].y * 0.45 + 0.004)
 		a[0] = points
 		a[1] = normals
-		_put(m, a, Transform3D.IDENTITY)
+		_put(m, a, Transform3D.IDENTITY, 0.13)
 
 
 ## The top of a well-filled cushion, for x and z from -1 to 1.
@@ -171,12 +171,16 @@ static func _glaze(mark: String, color: int, fine: bool) -> Array:
 	return _glazed[key]
 
 
-static func _put(m: MeshKit, a: Array, to: Transform3D) -> void:
+## `weave` keeps the threads one size, however small a piece is drawn.
+static func _put(m: MeshKit, a: Array, to: Transform3D, weave := 1.0) -> void:
 	var base := m.points.size()
 	m.points.append_array(to * (a[0] as PackedVector3Array))
 	m.normals.append_array(a[1])
 	m.colors.append_array(a[2])
 	m.extras.append_array(a[3])
+	m.uvs.append_array(Transform2D(0.0, Vector2.ONE * weave, 0.0, Vector2.ZERO) * (a[5] as PackedVector2Array))
+	for k in a[0].size():
+		m.stuffs.append(a[6][k * 2])
 	var indices: PackedInt32Array = a[4].duplicate()
 	for k in indices.size():
 		indices[k] += base
@@ -190,21 +194,26 @@ static func _to_mesh(m: MeshKit) -> ArrayMesh:
 	arrays[Mesh.ARRAY_VERTEX] = m.points
 	arrays[Mesh.ARRAY_NORMAL] = m.normals
 	arrays[Mesh.ARRAY_COLOR] = m.colors
+	arrays[Mesh.ARRAY_TEX_UV] = m.uvs
 	arrays[Mesh.ARRAY_TEX_UV2] = m.extras
 	arrays[Mesh.ARRAY_INDEX] = m.indices
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
+	var made := PackedFloat32Array()  # As in MeshKit.mesh.
+	made.resize(m.points.size() * 2)
+	for i in m.points.size():
+		made[i * 2] = m.stuffs[i]
+	arrays[Mesh.ARRAY_CUSTOM0] = made
+	return Better.build(arrays, {})
 
 
 # --- The pieces ---------------------------------------------------------------------------------------------------
 
 
-## Points, normals, colours, extras and indices of a piece.
+## Points, normals, colours, extras, indices, places on the weave and what it is made of, for one piece.
 static func _part(what: String, fine: bool) -> Array:
 	var key := "%s %s" % [what, fine]
 	if not _parts.has(key):
 		var m := MeshKit.new(hash(what) % 1000)
+		m.stuff = "cloth"
 		m.glow = -1.2  # Cloth doesn't mirror the sky, which would wash its colours out.
 		m.keep_shape = true  # Many of them lie side by side, and cloth has no hard edges to soften.
 		match what:
@@ -214,7 +223,7 @@ static func _part(what: String, fine: bool) -> Array:
 			"back": _back(m)
 			_: _square(m, what, fine)
 		var a := m.mesh().surface_get_arrays(0)
-		_parts[key] = [a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_NORMAL], a[Mesh.ARRAY_COLOR], a[Mesh.ARRAY_TEX_UV2], a[Mesh.ARRAY_INDEX]]
+		_parts[key] = [a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_NORMAL], a[Mesh.ARRAY_COLOR], a[Mesh.ARRAY_TEX_UV2], a[Mesh.ARRAY_INDEX], a[Mesh.ARRAY_TEX_UV], a[Mesh.ARRAY_CUSTOM0]]
 	return _parts[key]
 
 

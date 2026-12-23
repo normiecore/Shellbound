@@ -4,6 +4,8 @@ extends Control
 ## as they always do. Under it are the borders and, in words, what to do next.
 
 const NIGHT := Color("0d2230")
+const SWATCH := 36.0
+const SHARP := 3.0
 
 signal wants(what: String)  ## "take", "again", "send" or "back".
 signal words_touched
@@ -26,6 +28,7 @@ var _dark := 0.0
 var _tilt := 0.0
 var _shown := 0.0
 var _swatches := {}
+var _corners := SubViewport.new()
 
 
 func _init(hud: Hud, borders: Array, crab: bool) -> void:
@@ -53,6 +56,7 @@ func _init(hud: Hud, borders: Array, crab: bool) -> void:
 	card.add_child(_words)
 	_dots.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_dots)
+	_draw_corners()
 	for id: String in borders:
 		_dots.add_child(_swatch(id))
 	_hint = hud._line("", 17)
@@ -63,6 +67,27 @@ func _init(hud: Hud, borders: Array, crab: bool) -> void:
 	show_answers(crab)
 
 
+## The corner of every border, drawn once into one picture. Drawn afresh for each frame they were a thousand small pieces.
+func _draw_corners() -> void:
+	_corners.size = Vector2i(_borders.size(), 1) * int(SWATCH * SHARP)
+	_corners.size_2d_override = Vector2i(_borders.size(), 1) * int(SWATCH)
+	_corners.size_2d_override_stretch = true
+	_corners.disable_3d = true
+	_corners.msaa_2d = Viewport.MSAA_4X
+	_corners.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(_corners)
+	for i in _borders.size():
+		var cut := ColorRect.new()
+		cut.color = Color("a9c4cf")
+		cut.clip_contents = true
+		cut.position.x = i * SWATCH
+		cut.size = Vector2.ONE * SWATCH
+		_corners.add_child(cut)
+		var piece := Postcard.new()
+		piece.border = _borders[i]
+		cut.add_child(piece)
+
+
 ## A corner of the real border, to touch.
 func _swatch(id: String) -> Control:
 	var b := Button.new()
@@ -70,18 +95,14 @@ func _swatch(id: String) -> Control:
 	b.focus_mode = FOCUS_NONE
 	for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
 		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	var inside := Control.new()
+	var inside := TextureRect.new()
 	inside.mouse_filter = MOUSE_FILTER_IGNORE
-	inside.clip_contents = true
-	inside.size = Vector2(36, 36)
-	var back := ColorRect.new()
-	back.color = Color("a9c4cf")
-	back.size = inside.size
-	back.mouse_filter = MOUSE_FILTER_IGNORE
-	inside.add_child(back)
-	var piece := Postcard.new()
-	piece.border = id
-	inside.add_child(piece)
+	inside.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	inside.size = Vector2.ONE * SWATCH
+	var part := AtlasTexture.new()
+	part.atlas = _corners.get_texture()
+	part.region = Rect2(_borders.find(id) * SWATCH * SHARP, 0, SWATCH * SHARP, SWATCH * SHARP)
+	inside.texture = part
 	b.add_child(inside)
 	b.pressed.connect(func() -> void: border_chosen.emit(id))
 	_swatches[id] = [b, inside]

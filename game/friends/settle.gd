@@ -5,7 +5,6 @@ extends VisitPart
 ## the crabs and picks the scarves, and tells each guest with `yours` {u: their own crab} and `scarves` {me, host, others}.
 ## Nothing here is ever saved.
 
-const SEATS := ["bench", "tarp_shelter", "little_boat", "low_wall", "arbour", "feast_table", "flat_stone", "rug"]
 const NEXT_TO := 1.2  ## Metres to another seat that still counts as beside somebody.
 const ON_GRASS := Vector3(0, -0.26, -0.12)  ## From the middle of a tile, low enough for a coat to rest on the ground.
 const TURNED_IN := 0.22  ## On the grass one turns a little towards whoever one sits by.
@@ -173,13 +172,18 @@ func _is_taken(place: Dictionary) -> bool:
 	return visit.company.people.keys().any(func(id: String) -> bool: return _sits(id) and _where(id).distance_to(place.at) < 0.6)
 
 
+## To sit on, for as long as one likes. A bed is for lying in, and the blanket has its own way (sewing.gd).
+func _is_seat(id: String) -> bool:
+	return id == "rug" or id != Friends.BLANKET and ObjectModels.is_seat(id) and ObjectModels.seat(id)[2] != "lie"
+
+
 ## The best free place on a thing near somebody: {at, face, how, from, uid}, or {}.
 func _seat_by(id: String) -> Dictionary:
 	var where := _where(id)
 	var best := {}
 	var least := INF
 	for item: Dictionary in game.here_sim().state.home.items:
-		if item.id not in SEATS or not game.here_home().things.has(int(item.uid)):
+		if not _is_seat(item.id) or not game.here_home().things.has(int(item.uid)):
 			continue
 		var places := _places_on(item, _facing(id))
 		var same := _sits(id) and places.any(func(p: Dictionary) -> bool: return p.at.distance_to(where) < 0.35)
@@ -196,8 +200,8 @@ func _places_on(item: Dictionary, facing: float) -> Array:
 	var home: Home = game.here_home()
 	var sim: Sim = game.here_sim()
 	var cells := sim.cells(item.id, Sim.tile_of(item), int(item.turn))
-	if item.id in ["rug", "flat_stone"]:
-		var seat: Array = ObjectModels.SEATS["rug:sit" if item.id == "rug" else item.id]
+	if game.uses._by_tile(item.id):
+		var seat: Array = ObjectModels.SEATS["rug:sit"] if item.id == "rug" else ObjectModels.seat(item.id)
 		var out := []
 		for t: Vector2i in cells:
 			if game.open_at_home(t):
@@ -239,7 +243,7 @@ func _grass_by(id: String) -> Dictionary:
 			var far := Vector2(gap.x, gap.z).length()
 			var cost := absf(far - 0.95) + 0.6 * absf(gap.z) + (1.5 if far < 0.7 or gap.z > 0.6 else 0.0)
 			var under: Dictionary = game.here_sim().item_at(t)
-			cost += 0.0 if under.is_empty() else (3.0 if under.id in SEATS else 0.4)  # Grass is softer than paving.
+			cost += 0.0 if under.is_empty() else (3.0 if _is_seat(under.id) else 0.4)  # Grass is softer than paving.
 			if cost < least:
 				least = cost
 				best = {"at": at, "face": facing, "how": "floor", "from": [t] as Array[Vector2i], "cell": t}

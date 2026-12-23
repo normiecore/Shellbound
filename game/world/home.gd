@@ -107,6 +107,9 @@ static func _draw_terrace(id: String) -> ArrayMesh:
 		var e := Vector2(x * half.x, z * half.y) * k
 		return e if id == "terrace_1" else Vector2(e.x, minf(e.y, b.size.y * 0.5))  # Not over the garden in front.
 	m.glow = -1.75  # Matt, so the lawn doesn't mirror the sky.
+	m.stuff = "grass"
+	m.ground = top
+	m.stuff_at = func(_u: float, v: float, _p: Vector3) -> String: return "soil" if v > 0.69 else "grass"
 	m.surf(64, 18, func(u: float, v: float) -> Vector3:
 		var e: Vector2 = edge.call(u * TAU)
 		if v < 0.6:
@@ -121,6 +124,9 @@ static func _draw_terrace(id: String) -> ArrayMesh:
 				return Color("9a6f50").lerp(Color("6a4a3c"), t).lightened(0.06 * sin(p.y * 14.0))
 			return m.vary(grass.lerp(deep, 0.5 + 0.5 * sin(p.x * 2.1 + sin(p.z * 1.4) * 2.0)), 0.015), true)
 	m.glow = 0.0
+	m.stuff = ""
+	m.stuff_at = Callable()
+	m.ground = NAN
 	for i in 110:
 		var a := i / 110.0 * TAU
 		var e: Vector2 = edge.call(a)
@@ -147,6 +153,7 @@ func _show_crust(id: String) -> void:
 	var c := b.get_center()
 	var top: float = TOP[id]
 	var m := MeshKit.new(hash(id) % 50)
+	m.stuff = "crab_shell"
 	m.surf(26, 12, func(u: float, v: float) -> Vector3:
 		var a := u * TAU
 		var r := sin(v * PI * 0.5)
@@ -246,7 +253,7 @@ func refresh() -> void:
 
 ## Whether it is lit, what it holds and what hangs from it, as text that changes when any of them does.
 func _what_is_on(item: Dictionary) -> String:
-	var out := str(sim.is_on(item)) + str(item.get("holds", "")) + str(item.get("shows", "")) + str(item.get("sewn", ""))
+	var out := str(sim.is_on(item)) + str(item.get("holds", "")) + str(item.get("shows", "")) + str(item.get("sewn", "")) + str(item.get("skin")) + str(item.get("look", "")) + FurnitureModels.state(item, sim)
 	if item.id == "washing_line":
 		var hung := Wardrobe.on_line(sim, int(item.uid))
 		for peg: int in hung:
@@ -259,8 +266,8 @@ func rest_of(thing: Dictionary) -> Transform3D:
 	var tile := Sim.tile_of(thing)
 	var plant := thing.has("stage")
 	var middle := thing_middle(thing.id, tile, int(thing.get("turn", 0)), plant)
-	if plant and sim.item_at(tile).get("id") == "pot":
-		middle.y += 0.36
+	if plant and sim.content.is_planter(sim.item_at(tile).get("id", "")):
+		middle.y += ObjectModels.soil(sim.item_at(tile).id)
 	return Transform3D(Basis(Vector3.UP, int(thing.uid) * 1.3 if plant else -int(thing.turn) * PI * 0.5), middle)
 
 
@@ -276,9 +283,6 @@ func _ground_things() -> void:
 func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 	var uid := int(thing.uid)
 	if things.has(uid):
-		if thing.has("sewn"):  # Its next look is another mesh, so nothing needs remembering of this one.
-			for part in things[uid].get_children():
-				_batch._cache.erase(part.get("mesh"))
 		things[uid].queue_free()
 	var node := Node3D.new()
 	add_child(node)
@@ -289,7 +293,9 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 	elif SewingModels.has(thing.id):
 		_look.put_mesh(SewingModels.get_mesh(thing.id, Friends.tidy_sewn(thing.get("sewn"))), node)
 	else:
-		_look.put_mesh(ObjectModels.get_mesh(ObjectModels.shown_as(thing.id, sim.is_on(thing)) if sim.content.objects.has(thing.id) else "unknown"), node)
+		_look.put_mesh(ObjectModels.get_mesh(ObjectModels.shown_as(thing.id, sim.is_on(thing)), FurnitureModels.dye_of(thing)) if sim.content.objects.has(thing.id) else ObjectModels.get_mesh("unknown"), node)
+		if FurnitureModels.has(thing.id):
+			FurnitureModels.furnish(node, thing, _look, sim)
 		if thing.id == "washing_line":
 			var hung := Wardrobe.on_line(sim, uid)
 			for peg: int in hung:
@@ -324,6 +330,11 @@ func _sew_on(blanket: Dictionary) -> void:
 	tween.tween_property(part, "scale", Vector3.ONE, 0.6)
 	tween.tween_property(part, "rotation:y", 0.0, 0.6)
 	tween.chain().tween_callback(part.queue_free)
+
+
+## One of the moving parts of a thing (FurnitureModels.MOVES), or null while it is being built or is gone.
+func part_of(uid: int, name: String) -> Node3D:
+	return things[uid].get_node_or_null(name) if things.has(uid) and not rising.has(uid) else null
 
 
 ## A little spring, so a touched thing answers at once.
@@ -382,7 +393,7 @@ func lamps() -> Array[Vector4]:
 		var p := ObjectModels.lamp_point(item.id)
 		if p != Vector3.INF and sim.is_on(item) and things.has(int(item.uid)) and not rising.has(int(item.uid)):
 			var w: Vector3 = things[int(item.uid)].global_transform * p
-			out.append(Vector4(w.x, w.y, w.z, 1.0 if item.id == "lantern" else 0.55))
+			out.append(Vector4(w.x, w.y, w.z, ObjectModels.lamp_strength(item.id)))
 	return out
 
 
@@ -423,6 +434,7 @@ func show_animals() -> void:
 					node.get_child(0).get_child(1).visible = false
 			"penguin":
 				node.add_child(BirdModels.penguin(_look))
+		Gather.under(node, _look)
 		animals[id] = node
 	if bartle:
 		bartle.queue_free()

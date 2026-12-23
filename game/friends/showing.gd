@@ -9,7 +9,6 @@ const FOR := 8.0  ## Seconds in which a touch is what I mean.
 const LASTS := 12.0
 const APART := 2.5  ## Seconds between one person's pointings. People are asked to leave 3, and a line can be uneven.
 const PLAIN_GROUND := ["path", "steps"]  ## Walked on, never pointed out.
-const SEATS := ["bench", "tarp_shelter", "flat_stone", "little_boat", "low_wall", "arbour", "rug", "hammock"]
 const MONTHS := ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 
 var _pointing := 0.0
@@ -172,7 +171,7 @@ func told(id: String, what: String, with: Dictionary) -> bool:
 
 ## A touched seat is sat on, and the first time its story is told on the way.
 func use(thing: Dictionary) -> bool:
-	if visit.away.on() and thing.id in SEATS and not thing.has("by"):
+	if visit.away.on() and ObjectModels.is_seat(thing.id) and not thing.has("by"):
 		tell_once(thing)
 	return false
 
