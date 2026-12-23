@@ -187,7 +187,7 @@ func turn_on(who: String) -> void:
 	await until(func() -> bool: return p.main.mode == p.main.Mode.HOME, who + "'s home opens")
 	show_screen(p, false)
 	p.sim.mark_seen("nipper")
-	p.sim.crabs.data.mine.append({"uid": 1, "kind": {"ann": "biscuit", "ben": "moss", "cat": "bell"}[who], "glaze": 0, "name": "Private " + who, "age": "little",
+	p.sim.crabs.data.mine.append({"uid": 1, "kind": {"ann": "biscuit", "ben": "moss", "cat": "bell"}.get(who, "biscuit"), "glaze": 0, "name": "Private " + who, "age": "little",
 		"shell": "", "shared": 4, "out": true, "ready_utc": null, "for_uid": -1, "extra_day": "", "last_day": "", "met_utc": 0.0, "met_at": "long_sand"})
 
 
@@ -233,6 +233,22 @@ func meet() -> void:
 	check(company("ann").people.ben.name.visible and company("ann").people.ben.name.text == "Wren", "names are over heads")
 	await picture("ann", "company")
 	await picture("ben", "visiting")
+
+
+## Ann's home with these people in it, for tests that begin in the middle of a visit. Everybody has picked a name.
+func gather(guests: Array) -> void:
+	for who: String in phones:
+		phones[who].sim.state.friends.name = {"ann": "n_fern", "ben": "n_wren", "cat": "n_pip", "dee": "n_hazel"}[who]
+	phones.ann.main.together._host_now()
+	await until(func() -> bool: return phones.ann.main.together.hosting(), "Ann's home is open")
+	phones.ann.main.together.door.share()
+	phones.ann.main.hud.close()
+	for who: String in guests:
+		phones[who].main.together.visit(phones.ann.main.together.door.code)
+		await until(func() -> bool: return phones[who].main.mode == phones[who].main.Mode.VISITING, who + " is at Ann's", 40.0)
+	await until(func() -> bool: return company("ann").people.size() == guests.size() and guests.all(func(who: String) -> bool: return company(who).people.size() == guests.size()),
+			"everybody sees everybody")
+	await wait(1.0)
 
 
 func walk_about() -> void:

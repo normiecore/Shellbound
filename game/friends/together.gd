@@ -9,6 +9,7 @@ extends Node
 ##   away.gd           the friend's home, while the player is a guest
 ##   neighbours.gd     friends who are away, and letters.gd, which carries what they leave
 ##   mirror.gd         keeping the guests' copies the same as the home
+##   visit_part.gd     one thing to do together, each in its own file: see `parts`
 ##
 ## What the phones tell each other through Party.tell: hi (I have your home up, tell me the rest), stance, gesture, say,
 ## hand and hands, down (off to the beach, or back), water, pet, help (asked of the host), now (what has changed), clock,
@@ -27,6 +28,13 @@ var party: Party
 var company: Company
 var away: Away
 var neighbours: Neighbours  ## Friends who are away.
+var answers: Answers
+var showing: Showing
+var portrait: Portrait
+var settle: Settle
+var sewing: Sewing
+var touches: Touches
+var parts: Array[VisitPart] = []  ## The six above. A touch goes to the first that wants it.
 var site := {}  ## What is being built, or {}. See Friends.new_site.
 var _site_node: BuildingSite
 var _button := Control.new()
@@ -68,6 +76,16 @@ func build() -> void:
 	neighbours = Neighbours.new(game)
 	add_child(neighbours)
 	neighbours.build()
+	answers = Answers.new(self)
+	showing = Showing.new(self)
+	portrait = Portrait.new(self)
+	settle = Settle.new(self)
+	sewing = Sewing.new(self)
+	touches = Touches.new(self)
+	parts = [answers, showing, portrait, settle, sewing, touches]
+	for part in parts:
+		add_child(part)
+		part.build()
 	_button.size = Vector2.ONE * BUTTON
 	_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_button.modulate.a = 0.0
@@ -102,7 +120,9 @@ func others() -> Array:
 
 
 func _card(id: String) -> Dictionary:
-	return Friends.tidy_card(party.people[id].me if party and party.people.has(id) else {}, game.sim)
+	var card := Friends.tidy_card(party.people[id].me if party and party.people.has(id) else {}, game.sim)
+	card.name = Friends.known_name(card.name)
+	return card
 
 
 ## What somebody is called here. A second person with the same name is "the other Fern".
@@ -157,7 +177,7 @@ func _new_party() -> void:
 			game.save()  # Before the giver hears of it, or it would be nowhere if this phone went out now.
 		return taken
 	party.me = _me()
-	party.home_came.connect(func(state: Dictionary) -> void: _coming = state)
+	party.home_came.connect(_home_came)
 	party.person_came.connect(_person_came)
 	party.person_went.connect(_person_went)
 	party.person_moved.connect(func(id: String, tile: Vector2i, _jump: bool) -> void: company.walk(id, tile))
@@ -172,6 +192,12 @@ func _new_party() -> void:
 	_offers.clear()
 
 
+func _home_came(state: Dictionary) -> void:
+	_coming = Friends.tidy_visit(state, game.content)
+	if _coming.is_empty():
+		party._end("unreadable")
+
+
 func _open_home() -> void:
 	stop()
 	_new_party()
@@ -179,6 +205,8 @@ func _open_home() -> void:
 	_mirror = Mirror.new()
 	_mirror.changes(game.sim.state)
 	company.settle(game.home)
+	for part in parts:
+		part.began()
 	open_page()
 
 
@@ -223,6 +251,8 @@ func _person_came(id: String) -> void:
 		game.crabs.tune([4, 7, 12], 0.12, 0.4)
 	if hosting() or away.on():
 		company.add(id, _card(id))
+		for part in parts:
+			part.came(id)
 
 
 func _person_changed(id: String) -> void:
@@ -236,6 +266,8 @@ func _person_went(id: String, why: String) -> void:
 	_visitors.erase(id)
 	var name := "" if party == null else str(_last_names.get(id, "your friend"))
 	company.remove(id)
+	for part in parts:
+		part.went(id)
 	if party and not party.is_over() and (hosting() or away.on()):
 		say("went" if why == "left" else "dropped", {"name": name})
 
@@ -282,6 +314,8 @@ func stop(text := "") -> void:
 	door.leave(Door.SETTLE if party.is_unsettled() else Door.SAY_BYE)
 	_parting = party
 	party = null
+	for part in parts:
+		part.ended()
 	_mirror = null
 	_coming = {}
 	_giving.clear()
@@ -342,6 +376,8 @@ func _go_over() -> void:
 	_stood = ""
 	party.my_tile = Vector2i(-99, 0)
 	party.tell("hi")
+	for part in parts:
+		part.began()
 	say("home_of", {"host": called(party.host)}, 5.0)
 
 
@@ -428,6 +464,9 @@ func step(dt: float) -> void:
 		_make_room()
 	if hosting():
 		_host(dt)
+	for part in parts:
+		if party:
+			part.step(dt)
 
 
 ## Where I walk, how I sit and what I do with my hands.
@@ -475,8 +514,11 @@ func _make_room() -> void:
 
 
 func _told(id: String, what: String, with: Dictionary) -> void:
-	if not (hosting() or away.on()):
+	if not (hosting() or away.on()) or id != party.host and not party.may(id, "asks", 60.0, 10.0):
 		return
+	for part in parts:
+		if part.told(id, what, with):
+			return
 	match what:
 		"hi":
 			_tell_all_to(id)
@@ -484,20 +526,27 @@ func _told(id: String, what: String, with: Dictionary) -> void:
 			company.stand(id, with)
 		"gesture":
 			company.gesture(id, str(with.get("id", "")))
+			if Friends.is_gesture(str(with.get("id", ""))):
+				for part in parts:
+					part.moved(id, with.id, str(with.get("with", "")))
 		"say":
 			var words := Friends.phrase(str(with.get("id", "")))
 			company.speak(id, words)
 			if words != "" and game.hud.toast_text() == "" and _is_out_of_sight(id):
 				game.hud.say(words, 3.0, _start_name(called(id)))
+			if words != "":
+				for part in parts:
+					part.spoke(id, with.id)
 		"hand":
 			_hand(id, with)
 		"hands":
 			_hands(id, str(with.get("l", "")))
 		"down":
-			if company.people.has(id):
-				company.people[id].down = with.get("on") == true
+			var down := Friends.yes(with.get("on"))
+			if company.people.has(id) and company.people[id].down != down:
+				company.people[id].down = down
 				company.let_go(id)
-				say("down" if with.get("on") == true else "back_up", {"name": called(id)}, 3.0)
+				say("down" if down else "back_up", {"name": called(id)}, 3.0)
 		"water", "pet", "help":
 			if hosting():
 				_asked(id, what, with)
@@ -562,7 +611,7 @@ func _tell_clock() -> void:
 ## A guest would like something done. The rules here say whether it is.
 func _asked(id: String, what: String, with: Dictionary) -> void:
 	var sim: Sim = game.sim
-	var uid := int(with.get("uid", -1)) if with.get("uid", -1) is float or with.get("uid", -1) is int else -1
+	var uid := Friends.whole(with.get("uid"), -1)
 	match what:
 		"water":
 			var plant := sim.by_uid(uid)
@@ -579,7 +628,8 @@ func _asked(id: String, what: String, with: Dictionary) -> void:
 				p.wait = maxf(p.wait, 2.5)
 				party.tell("joy", {"uids": [uid]})
 		"help":
-			_help(id)
+			if party.may(id, "help", 3.0, 1.2 / STEP):  # No faster than hands are, give or take a slow line.
+				_help(id)
 
 
 # --- Small crabs --------------------------------------------------------------------------------------------------
@@ -698,16 +748,16 @@ func _from_host(what: String, with: Dictionary) -> void:
 		"now":
 			away.change(with)
 		"clock":
-			if with.get("now") is float and with.get("hour") is float:
-				away.set_clock(with.now, with.hour)
+			if Friends.is_number(with.get("now")) and Friends.is_number(with.get("hour")):
+				away.set_clock(Friends.moment(with.now), Friends.number(with.hour))
 		"pals":
 			var list := []
 			for c: Variant in with.list.slice(0, 12) if with.get("list") is Array else []:
 				var tidy := Friends.tidy_crab(c, away.sim)
-				if tidy.is_empty() or not c.get("tile") is Array or c.tile.size() != 2:
+				if tidy.is_empty():
 					continue
-				var tile := Vector2i(int(c.tile[0]), int(c.tile[1]))
-				tidy.uid = int(c.get("uid", 0))
+				var tile := Friends.tile(c.get("tile"))
+				tidy.uid = Friends.whole(c.get("uid"))
 				tidy.tile = [tile.x, tile.y] if game.open_at_home(tile) else [3, 4]
 				tidy.placed = away.pals != null and away.pals.find_pal(tidy.uid) != null
 				if str(c.get("by", "")) != "":
@@ -716,27 +766,27 @@ func _from_host(what: String, with: Dictionary) -> void:
 			away.pals_told = list
 			away.show_pals()
 		"pal":
-			var p: SmallCrabs.Pal = away.pals.find_pal(int(with.get("u", 0)))
-			if p and with.get("to") is Array and with.to.size() == 2 and with.get("n") is Dictionary:
-				var next := {"pose": str(with.n.get("pose", "")), "for": clampf(float(with.n.get("for", 4.0)), 0.0, 60.0), "prop": str(with.n.get("prop", ""))}
+			var p: SmallCrabs.Pal = away.pals.find_pal(Friends.whole(with.get("u")))
+			if p and with.get("n") is Dictionary:
+				var next := {"pose": str(with.n.get("pose", "")), "for": clampf(Friends.number(with.n.get("for"), 4.0), 0.0, 60.0), "prop": str(with.n.get("prop", ""))}
 				if next.prop not in ["", "beads", "star", "mound"] + SmallCrabs.TRY_ON:
 					next.prop = ""
-				if with.n.get("face") is Array and with.n.face.size() == 3:
-					next.face = Vector3(with.n.face[0], with.n.face[1], with.n.face[2])
+				if with.n.get("face") is Array and with.n.face.size() == 3 and with.n.face.all(Friends.is_number):
+					next.face = Vector3(with.n.face[0], with.n.face[1], with.n.face[2]).clampf(-99.0, 99.0)
 				if with.n.has("on"):
-					next.on = int(with.n.on)
-				var to := Vector2i(int(with.to[0]), int(with.to[1]))
+					next.on = Friends.whole(with.n.on, -1)
+				var to := Friends.tile(with.get("to"))
 				if game.open_at_home(to):
 					away.pals.go(p, to, next)
 		"joy":
-			for uid: Variant in with.uids if with.get("uids") is Array else []:
-				var p: SmallCrabs.Pal = away.pals.find_pal(int(uid))
+			for uid: Variant in with.uids.slice(0, 12) if with.get("uids") is Array else []:
+				var p: SmallCrabs.Pal = away.pals.find_pal(Friends.whole(uid))
 				if p:
 					p.joy = 1.6 if with.has("meet") else maxf(p.joy, 0.8)
 			if with.has("meet"):
 				_chirps()
 		"site":
-			_set_site(with)
+			_set_site(Friends.tidy_site(with))
 		"built":
 			_celebrate(str(with.get("id", "")), Friends.tidy_names(with.get("by")))
 		"pot":
@@ -846,7 +896,7 @@ func _take(from: String, gift: Dictionary, with: Dictionary) -> bool:
 	var why := str(with.get("why", ""))
 	var thing := Friends.thing_name(game.content, gift)
 	if not hosting():
-		if from != party.host:
+		if from != party.host or not Friends.is_given_by_hosts(gift):
 			return false
 		Friends.receive(game.sim, gift)
 		game.hud.bump()
@@ -1283,6 +1333,14 @@ func free_seat(item: Dictionary, quiet := false) -> Array:
 	return best
 
 
+## Asks each part whether a touched thing is its business. True if one took it.
+func use(thing: Dictionary) -> bool:
+	for part in parts:
+		if part.use(thing):
+			return true
+	return false
+
+
 func say_taken() -> void:
 	say("taken", {}, 3.0)
 
@@ -1302,6 +1360,9 @@ func tap(at: Vector2) -> bool:
 		game.sound.effect("tap", 1.0, 0.5)
 		open_words()
 		return true
+	for part in parts:
+		if part.tap(at):
+			return true
 	var id := company.at(at)
 	if id != "":
 		game.sound.play("tap")
@@ -1358,11 +1419,14 @@ func open_words() -> void:
 	hud.open_parts([hud.many(acts, wide, 200.0 if wide == 3 else 175.0), hud.many(says, 2 if Paper.text < 1.2 else 1, 300.0)], hud.close)
 
 
-func _do(what: String) -> void:
+## `with` is somebody this answers, or "".
+func _do(what: String, with := "") -> void:
 	game.hud.close()
 	game.person.play(what)
 	if party:
-		party.tell("gesture", {"id": what})
+		party.tell("gesture", {"id": what, "with": with} if with != "" else {"id": what})
+		for part in parts:
+			part.moved("me", what, with)
 
 
 func _speak(what: String) -> void:
@@ -1370,6 +1434,8 @@ func _speak(what: String) -> void:
 	company.speak("me", Friends.phrase(what))
 	if party:
 		party.tell("say", {"id": what})
+		for part in parts:
+			part.spoke("me", what)
 
 
 func open_page() -> void:

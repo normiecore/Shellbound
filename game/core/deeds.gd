@@ -1,0 +1,274 @@
+class_name Deeds
+extends RefCounted
+## What a home has done, in one small language shared by favours, milestones and patterns. Everything is read from what
+## the save already holds, so a home from before any of them gets the same credit, with the right date where there is one.
+##
+## A want is {kind: which}, with "n" for how many. `which` is one id, a list of ids, a number, or "any":
+##   {"been": "washing_cove"}         one particular thing
+##   {"cooked": ["broth", "jam"], "n": 1}   one of these. Without "n", all of them.
+##   {"cooked": 10} or {"cooked": "any", "n": 10}   ten different ones, whichever they are
+## A list of wants must all hold. {"any": [...]} holds when one of them does, and {"not": [...]} while they don't all.
+##
+## Once true, always true: been, grown, made, terrace, settled, cooked, sewed, found, secret, wonder, choice (with "is"),
+## tide, letters, met, talks, crab, crab_age, favour, told, milestone, walks, visits, days, presents, scratches, seen.
+## Only while it lasts: placed, tag, garden, things, worn, have, crabs, night, at.
+
+const DAY := 86400.0
+## Kinds that count something rather than tick things off a list.
+const COUNTS := ["letters", "walks", "visits", "days", "presents", "scratches", "garden", "things", "crabs"]
+## Kinds where "n" is how many of the same one.
+const OF_ONE := ["talks", "placed", "tag", "have", "crab_age"]
+const LISTS := ["been", "grown", "made", "terrace", "settled", "cooked", "sewed", "found", "secret", "wonder", "choice", "tide", "met",
+	"crab", "favour", "told", "milestone", "seen", "worn", "at"]
+
+
+## Whether everything asked for is so. Nothing asked for is always so.
+static func met(sim: Sim, wants: Array) -> bool:
+	return wants.all(func(w: Dictionary) -> bool: return holds(sim, w))
+
+
+static func holds(sim: Sim, want: Dictionary) -> bool:
+	if want.has("any") and want.any is Array:
+		return want.any.any(func(w: Dictionary) -> bool: return holds(sim, w))
+	if want.has("not"):
+		return not met(sim, want.not)
+	return count(sim, want) >= need(want)
+
+
+## How many of what is asked for there are, never more than are needed.
+static func count(sim: Sim, want: Dictionary) -> int:
+	if want.has("any") and want.any is Array or want.has("not"):
+		return int(holds(sim, want))
+	var kind := kind_of(want)
+	var which: Variant = want.get(kind)
+	var most := need(want)
+	if kind in COUNTS:
+		return mini(_number(sim, kind), most)
+	if kind in OF_ONE:
+		return mini(_of_one(sim, kind, which), most)
+	if kind == "night":
+		return int(sim.by_night == bool(which))
+	if kind == "choice" and want.has("is"):
+		return int(sim.state.choices.get(which, "") == want.is)
+	if kind == "grown" and which is String and which != "any" and most > 1:  # So many of one plant, in flower now.
+		return mini(maxi(_standing(sim, which), int(_dates(sim, kind).has(which))), most)
+	var done := _dates(sim, kind)
+	if which is String and which != "any":
+		return int(done.has(which))
+	if which is Array:
+		return mini(which.filter(func(id: String) -> bool: return done.has(id)).size(), most)
+	return mini(done.size(), most)
+
+
+static func need(want: Dictionary) -> int:
+	if want.has("any") and want.any is Array or want.has("not"):
+		return 1
+	var which: Variant = want.get(kind_of(want))
+	if which is int or which is float:
+		return int(which)
+	return int(want.get("n", which.size() if which is Array else 1))
+
+
+## When it first held, as well as the home remembers. 0 if it hasn't, or if there is no telling.
+static func when(sim: Sim, wants: Array) -> float:
+	var last := 0.0
+	for want: Dictionary in wants:
+		if not holds(sim, want):
+			return 0.0
+		last = maxf(last, _when(sim, want))
+	return last
+
+
+static func _when(sim: Sim, want: Dictionary) -> float:
+	if want.has("any") and want.any is Array:
+		var times: Array = want.any.filter(func(w: Dictionary) -> bool: return holds(sim, w)).map(func(w: Dictionary) -> float: return _when(sim, w))
+		return times.filter(func(t: float) -> bool: return t > 0.0).reduce(func(a: float, b: float) -> float: return minf(a, b), INF) if times.any(func(t: float) -> bool: return t > 0.0) else 0.0
+	if want.has("not"):
+		return 0.0
+	var kind := kind_of(want)
+	var which: Variant = want.get(kind)
+	var n := need(want)
+	match kind:
+		"days":
+			return float(sim.state.created_utc) + n * DAY
+		"things":
+			return _nth(sim.state.home.items.map(func(i: Dictionary) -> Variant: return i.get("placed_utc")) + sim.state.home.plants.map(func(p: Dictionary) -> Variant: return p.get("planted_utc")), n)
+		"letters":
+			return float(Tides.of(sim).last_utc.get("bottle", 0.0)) if int(Tides.of(sim).letters) == n else 0.0
+		"crabs":
+			return _nth(sim.crabs.data.mine.map(func(c: Dictionary) -> Variant: return c.met_utc), n)
+	if kind not in LISTS or kind in ["worn", "at", "seen"]:
+		return 0.0
+	var done := _dates(sim, kind)
+	if which is String and which != "any":
+		return float(done.get(which, 0.0))
+	return _nth((which.filter(func(id: String) -> bool: return done.has(id)).map(func(id: String) -> float: return done[id]) if which is Array else done.values()), n)
+
+
+## The nth time in a list, once it is in order.
+static func _nth(times: Array, n: int) -> float:
+	var known := times.filter(func(t: Variant) -> bool: return t != null and float(t) > 0.0).map(func(t: Variant) -> float: return float(t))
+	known.sort()
+	return known[n - 1] if n >= 1 and known.size() >= n else 0.0
+
+
+static func kind_of(want: Dictionary) -> String:
+	for key: String in want:
+		if key not in ["n", "is"]:
+			return key
+	return ""
+
+
+## What is wrong with some wants, or "". For tests, so that a slip of the pen in a data file is found before a player finds it.
+static func fault(content: Content, wants: Array) -> String:
+	for want: Dictionary in wants:
+		for joined: String in ["any", "not"]:
+			if want.get(joined) is Array:
+				var inside := fault(content, want[joined])
+				if inside != "":
+					return inside
+		if want.has("any") and want.any is Array or want.has("not"):
+			continue
+		var kind := kind_of(want)
+		if kind not in COUNTS + OF_ONE + LISTS + ["night"]:
+			return "nobody knows what '%s' is" % kind
+		var which: Variant = want[kind]
+		if kind in COUNTS and not (which is float or which is int):
+			return "'%s' wants a number" % kind
+		var known := _known(content, kind)
+		if known.is_empty():
+			continue
+		for id: Variant in which if which is Array else [which]:
+			if id is String and id != "any" and id not in known:
+				return "there is no %s called '%s'" % [kind, id]
+	return ""
+
+
+## Every id there is of a kind, or nothing where there is no list to check against.
+static func _known(content: Content, kind: String) -> Array:
+	match kind:
+		"been", "at": return content.places.keys()
+		"grown": return content.plants.keys()
+		"made", "placed": return content.objects.keys()
+		"terrace": return content.terraces.keys()
+		"settled": return content.creatures.keys()
+		"cooked": return Kitchen.dishes().keys()
+		"sewed", "worn": return Wardrobe.garments().keys()
+		"secret": return content.secrets.keys()
+		"wonder": return content.wonders.keys()
+		"choice": return content.choices.keys()
+		"tide": return Tides.all().keys() + [Visits.HALF]
+		"met", "talks": return content.people.keys()
+	return []
+
+
+# --- Where each kind is kept ------------------------------------------------------------------------------------------
+
+
+static func _number(sim: Sim, kind: String) -> int:
+	match kind:
+		"letters": return int(Tides.of(sim).letters)
+		"walks": return int(sim.state.crab.get("walks", 0))
+		"visits": return int(sim.state.visit.number)
+		"days": return floori((float(sim.state.last_seen_utc) - float(sim.state.created_utc)) / DAY)
+		"presents": return int(sim.state.crab.get("gifts", 0))
+		"scratches": return int(sim.state.crab.get("scratches", 0))
+		"garden": return sim.state.home.plants.filter(sim.is_grown).size()
+		"things": return sim.things_placed()
+		"crabs": return sim.crabs.data.mine.size()
+	return 0
+
+
+static func _of_one(sim: Sim, kind: String, which: Variant) -> int:
+	var ids: Array = which if which is Array else [which]
+	match kind:
+		"talks":
+			return ids.reduce(func(sum: int, id: String) -> int: return sum + int(sim.state.people.get(id, {}).get("talks", 0)), 0)
+		"placed":
+			return sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id in ids).size()
+		"tag":
+			return sim.state.home.items.filter(func(i: Dictionary) -> bool: return _tagged(sim.content.objects, i.id, ids)).size() \
+					+ sim.state.home.plants.filter(func(p: Dictionary) -> bool: return sim.is_grown(p) and _tagged(sim.content.plants, p.id, ids)).size()
+		"have":
+			return ids.reduce(func(sum: int, id: String) -> int: return sum + int(sim.state.bag.gifts.get(id, 0)) + Kitchen.bowls(sim, id) + int(id in sim.state.bag.keepsakes) \
+					+ int(sim.state.bag.materials.get(id, 0)) + sim.stored_count(id), 0)
+		"crab_age":  # How many of the small crabs have come this far. A grand one has been grown.
+			var least := int(Crabs.ORDER_OF_AGE.get(ids[0], 0))
+			return sim.crabs.data.mine.filter(func(c: Dictionary) -> bool: return int(Crabs.ORDER_OF_AGE.get(c.age, 0)) >= least).size()
+	return 0
+
+
+static func _tagged(group: Dictionary, id: String, tags: Array) -> bool:
+	return group.get(id, {}).get("tags", []).any(func(t: String) -> bool: return t in tags)
+
+
+static func _standing(sim: Sim, plant: String) -> int:
+	return sim.state.home.plants.filter(func(p: Dictionary) -> bool: return p.id == plant and sim.is_grown(p)).size()
+
+
+## Everything of a kind that has been done, with when: {id: utc}. 0 where the home never wrote down the day.
+static func _dates(sim: Sim, kind: String) -> Dictionary:
+	var out := {}
+	var event: String = {"been": "place", "grown": "grown", "made": "made", "terrace": "terrace", "settled": "creature_settled", "cooked": "cooked", "sewed": "sewed",
+		"found": "found", "secret": "secret", "wonder": "wonder", "choice": "choice", "tide": "tide", "favour": "favour"}.get(kind, "")
+	if event != "":
+		for e: Dictionary in sim.state.events:
+			if e.type == event and not out.has(e.id):
+				out[e.id] = float(e.t)
+	var s := sim.state
+	match kind:
+		"been":
+			out = _only(sim.content.places.keys().filter(sim.been_to), out)
+			if out.has("long_sand"):  # Where everybody starts.
+				out.long_sand = float(s.created_utc)
+		"grown":
+			for p: Dictionary in s.home.plants:
+				if sim.is_grown(p) and not out.has(p.id):
+					out[p.id] = 0.0
+		"made":
+			for i: Dictionary in s.home.items:
+				if i.get("memory") != "here_before" and not out.has(i.id):
+					out[i.id] = float(i.get("placed_utc", 0.0))
+		"terrace":
+			out = _only(s.home.terraces, out)
+		"settled":
+			out = _only(s.creatures.keys().filter(func(id: String) -> bool: return s.creatures[id].step == "settled"), out)
+		"cooked":
+			out.merge(s.get("kitchen", {}).get("recipes_utc", {}))
+		"found":
+			for id: String in s.bag.keepsakes:
+				out.get_or_add(id, 0.0)
+			for i: Dictionary in s.home.items:
+				for id: String in Shelf.shows(i) + ([i.holds.id] if i.get("holds") != null and i.holds.kind == "keepsake" else []):
+					out.get_or_add(id, 0.0)
+		"secret":
+			out = _only(s.secrets, out)
+		"wonder":
+			out.merge(s.wonders)
+		"choice":
+			out = _only(s.choices.keys(), out)
+		"tide":
+			out.merge(Tides.of(sim).seen_utc)
+		"met":
+			out = _only(s.people.keys().filter(func(id: String) -> bool: return int(s.people[id].get("talks", 0)) > 0), {})
+		"crab":
+			for id: String in sim.crabs.data.book:
+				out[id] = float(sim.crabs.data.book[id].met_utc)
+		"told":
+			out.merge(s.get("favours", {}).get("told", {}))
+		"milestone":
+			out.merge(s.get("milestones_utc", {}))
+		"seen":
+			out = _only(s.steps_seen, {})
+		"worn":
+			out = _only(Wardrobe.worn(sim).values().map(func(i: Dictionary) -> String: return i.id), {})
+		"at":
+			out = {sim.here(): 0.0} if sim.ashore else {}
+	return out
+
+
+static func _only(ids: Array, dates: Dictionary) -> Dictionary:
+	var out := {}
+	for id: String in ids:
+		out[id] = float(dates.get(id, 0.0))
+	return out
