@@ -37,12 +37,14 @@ static func _trees(shore: Shore, nature: Nature) -> void:
 		RiverModels.river_tree(nature.tall, foot, p[1], p[2])
 		nature.stands(foot)
 		shore.block(Shore.tile_under(foot.x, foot.z))
+		shore.kinds[Shore.tile_under(foot.x, foot.z)] = "broadleaf"
 		shore.shade(Transform3D(Basis.IDENTITY, foot), Vector2.ONE * 0.9 * p[2], 0.6)
 	for p: Array in [[Vector2(0.5, 5.5), 1.25, Vector3.ZERO], [Vector2(3.5, 5.6), 1.5, Vector3.ZERO], [Vector2(1.9, 2.6), 1.0, Vector3(-1.15, 2.05, 1.1)], [Vector2(5.5, 6.6), 1.2, Vector3.ZERO], [Vector2(6.5, 4.5), 0.78, Vector3.ZERO]]:
 		var foot := Vector3(p[0].x, maxf(0.0, shore.floor_at(p[0].x, p[0].y)), p[0].y)
 		RiverModels.mangrove(nature.tall, foot, p[1], p[2])
 		nature.stands(foot)
 		shore.block(Shore.tile_under(foot.x, foot.z))
+		shore.kinds[Shore.tile_under(foot.x, foot.z)] = "mangrove"
 
 
 static func _posts(nature: Nature) -> void:
@@ -74,7 +76,10 @@ static func _banks(shore: Shore, nature: Nature) -> void:
 			var p := Vector3(r[0] + rng.randf_range(-0.16, 0.16), 0, r[1] + (i - r[3] * 0.5) * 0.24)
 			RiverModels.reeds(m, p, r[2] * rng.randf_range(0.65, 1.05))
 	for l: Array in [[0.1, -7.0, 0.32], [0.8, -6.3, 0.40], [0.2, -5.6, 0.26], [1.0, -4.6, 0.30], [0.1, -3.6, 0.40], [0.75, -2.9, 0.28], [0.3, -1.9, 0.34], [-0.2, 2.2, 0.36], [0.55, 2.9, 0.26], [-0.6, 3.3, 0.30], [-1.2, 3.7, 0.36], [2.6, 4.2, 0.34], [1.7, 4.6, 0.28]]:
-		RiverModels.lily(m, Vector3(l[0], 0.03, l[1]), l[2], l[2] > 0.33)
+		if l[2] > 0.31:
+			nature.put("water_lily", Vector3(l[0], 0.03, l[1]), l[0] * 5.0, l[2] * 2.9, Nature.SMALL)
+		else:
+			RiverModels.lily(m, Vector3(l[0], 0.03, l[1]), l[2], false)
 	# Ferns grow under the trees and grass on the open bank.
 	for c: Array in [[-6.8, -2.4, 1.3, 8, 1], [-5.4, -5.2, 1.4, 8, 1], [6.6, -3.4, 1.4, 9, 1], [4.6, -5.6, 1.3, 7, 1], [-6.6, 1.6, 1.0, 5, 1], [-3.6, -6.2, 1.2, 5, 1], [6.8, 0.4, 1.0, 5, 1],
 			[-2.0, -2.6, 1.1, 5, 0], [-2.2, 1.8, 1.0, 5, 0], [3.4, -0.4, 1.0, 5, 0], [5.0, 2.6, 1.1, 5, 0], [-4.8, 0.6, 1.2, 5, 0], [-9.4, -2.0, 1.4, 6, 1], [9.2, -2.0, 1.4, 6, 1], [9.4, 2.4, 1.2, 5, 0], [-9.2, 3.4, 1.2, 5, 0]]:
@@ -85,7 +90,11 @@ static func _banks(shore: Shore, nature: Nature) -> void:
 			if p.y < 0.0 or shore.inside(p.x, p.z) and not _is_clear(shore, p, 0.6):
 				continue
 			if c[4]:
-				Scenery.fern(m, p, rng.randf_range(0.42, 0.85) * (1.0 if shore.is_blocked(p) or not shore.inside(p.x, p.z) else 0.8))
+				var here := 1.0 if shore.is_blocked(p) or not shore.inside(p.x, p.z) else 0.7
+				if i % 4 == 0:  # One fine big one to a clump, with plain small ones round it. It costs five times as much.
+					nature.put("fern_a", p, rng.randf() * TAU, rng.randf_range(0.7, 1.0) * here, Nature.SMALL)
+				else:
+					Scenery.fern(m, p, rng.randf_range(0.42, 0.75) * here)
 			else:
 				m.tuft(p, 7, 0.34, Color("5f8a4a"), Color("c2cf7a"), 0.035)
 	# Yellow leaves come down all year and lie where they fell.
