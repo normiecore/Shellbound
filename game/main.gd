@@ -130,6 +130,7 @@ func _ready() -> void:
 func _build() -> void:
 	look.light_scene(12.0, view, 30.0, 0.0)
 	hud.thumbs = await Thumbs.make(look, content, self)
+	await Thumbs.prepare(look, self)
 	await Glyphs.paint(self)
 	hud.satchel.texture = hud.thumbs.get("satchel")
 	add_child(island)
