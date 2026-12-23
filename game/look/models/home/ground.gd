@@ -110,7 +110,7 @@ static func _deck(m: MeshKit) -> void:
 			for x: float in [span.x + 0.055, span.y - 0.055]:
 				for dz: float in [-0.05, 0.05]:
 					m.ball(Vector3(x, 0.053, z + dz), Vector3(0.011, 0.004, 0.011), HomeKit.IRON.lightened(0.1), 5, 3)
-	m.box(Vector3(0, 0.012, 0), Vector3(1.0, 0.02, 0.98), HomeKit.DARK_WOOD.darkened(0.35), Vector3.ZERO, 0.0)
+	m.box(Vector3(0, 0.012, 0), Vector3(1.0, 0.02, 1.0), HomeKit.DARK_WOOD.darkened(0.35), Vector3.ZERO, 0.0)
 
 
 ## A plank with rounded long edges and a little grain.
