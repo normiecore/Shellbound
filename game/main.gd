@@ -107,7 +107,9 @@ func _ready() -> void:
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
 	_connect_page()
+	await cover.begin(self)
 	await _build()
+	cover.end()
 	_start()
 
 
@@ -116,15 +118,19 @@ func _build() -> void:
 	hud.thumbs = await Thumbs.make(look, content, self)
 	hud.satchel.texture = hud.thumbs.get("satchel")
 	add_child(island)
-	island.build(look)
+	await island.build(look)
 	await get_tree().process_frame
 	add_child(crab)
+	await Cover.breath()
 	crab.build(look)
+	await Cover.breath()
 	_whale = CreatureModels.whale(look)
 	_whale.visible = false
 	look.set_far(_whale)
 	add_child(_whale)
+	await Cover.breath()
 	person.build(look)
+	await Cover.breath()
 	person.scale = Vector3.ONE * 0.95
 	for i in 10:
 		var drop := MeshKit.new(i)
@@ -132,14 +138,17 @@ func _build() -> void:
 		_drops.append(look.put(drop, self, Vector3.ZERO, false))
 		_drops[-1].visible = false
 	travel.build()
+	await Cover.breath()
 	hands.build()
-	ashore.build()
+	await ashore.build()
 	nipper.build()
 	cooking.build()
 	chill.build()
 	crabs.build()
+	await Cover.breath()
 	stories.build()
 	tides.build()
+	await Cover.breath()
 	together.build()
 	await get_tree().process_frame
 

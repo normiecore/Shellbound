@@ -29,9 +29,10 @@ func build() -> void:
 	for id: String in game.content.landings():
 		var shore := Shore.new()
 		game.add_child(shore)
-		shore.build(game.look, id)
+		await shore.build(game.look, id)
 		shore.set_far(true)
 		shores[id] = shore
+		await Cover.breath()
 
 
 ## The angle a landing is first seen from. The headland is seen from the sea side, because everything on it stands on a slope.

@@ -14,10 +14,13 @@ const SEATS := {"long_sand": [["pool", Vector3(6.45, 0.29, 7.35), 0.0], ["pool",
 
 static func dress(shore: Shore, nature: Nature) -> void:
 	_pools(nature)
+	await Cover.breath()
 	_log(shore, nature)
 	nature.stands(NEVER)  # Drawn together with the palms, but these stay where they are.
 	_palms(shore, nature)
+	await Cover.breath()
 	_dunes(shore, nature)
+	await Cover.breath()
 	if not Shore.bare:
 		_tideline(shore, nature)
 

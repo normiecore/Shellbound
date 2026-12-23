@@ -38,6 +38,10 @@ A relaxed mobile game about making a home on the back of a giant hermit crab. Bu
   `tide_test.gd` as they are with it on.
 - The game's name in anything a player reads comes from `config/name` in `project.godot` by way of `core/game_name.gd`.
   Words in `data/` write it as `{game}`. The photo, camera and microphone lines in `export_presets.cfg` name it as well.
+- The picture shown while the game starts moves (`ui/cover.gd`, `look/shaders/cover.gdshader`), which needs frames while
+  the island is built. Anything slow that joins the start says `await Cover.breath()` between its steps. It does nothing at
+  any other time. After the crab or the home changes its looks, take the picture again: `tests/cover.gd` at 2160 wide, then
+  `tools/make_cover.py`. The first frame must match the phone's own still picture. `loading_test.gd` checks the rest.
 - `tests/walk_light.gd` takes a picture on each of a line of tiles, to find light that jumps between two steps.
 - Postcards are `play/postcards.gd` (framing, taking, sending) with `ui/postcard.gd` (the card) and
   `ui/postcard_page.gd` (the screen). `postcard_test.gd` makes them by touch and `tests/postcard_shot.gd` saves the

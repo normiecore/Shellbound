@@ -1,6 +1,10 @@
 extends SceneTree
-## Makes the picture shown while the game starts, from the game itself. The words are added by tools/make_cover.py.
-## xvfb-run godot --path game --rendering-driver opengl3 --resolution 390x844 -s res://tests/cover.gd -- OUT.png [LIGHT] [WIDTH]
+## Makes the picture shown while the game starts, from the game itself, in the layers ui/cover.gd moves: sea.png with only
+## the crab's shadow, crab without its head, head, and half and shut with the lids down. whole.png is all
+## of it at once, to compare with. tools/make_cover.py puts them together and adds the words.
+## xvfb-run godot --path game --rendering-driver vulkan --rendering-method mobile --resolution 390x844 -s res://tests/cover.gd -- FOLDER [LIGHT] [WIDTH]
+
+var _plain := StandardMaterial3D.new()
 
 
 func _initialize() -> void:
@@ -51,8 +55,59 @@ func _initialize() -> void:
 	var wide := int(args[2]) if args.size() > 2 else 390
 	main.look.stage.size = Vector2i(wide, wide * 13 / 6)
 	main.look.stage.size_2d_override = Vector2i(390, 845)
-	await process_frame
-	await process_frame
-	await RenderingServer.frame_post_draw
-	main.look.stage.get_texture().get_image().save_png(args[0])
+	Engine.time_scale = 0.0  # The wind waits, or grass and feelers would not be in the same place in every layer.
+	await _take(main, "whole")
+	var all: Array[Node] = main.crab.find_children("*", "GeometryInstance3D", true, false)
+	var shadows := {}
+	for node: GeometryInstance3D in all:
+		shadows[node] = node.cast_shadow
+		if node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			node.layers = 0
+		else:
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	await _take(main, "sea")
+	# The rest is taken twice, before black and before white, and tools/make_cover.py works out from the two what is
+	# see-through. The sea stays, in the same plain colour, because it hides what is under water.
+	for node in main.get_children():
+		if node is Node3D and node not in [main.crab, main.look]:
+			node.visible = false
+	main.look._sky.visible = false
+	_plain.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	main.look._sea.material_override = _plain
+	main.view.environment = main.view.environment.duplicate()
+	var head: Array[Node] = main.crab._head.find_children("*", "GeometryInstance3D", true, false)
+	for node: GeometryInstance3D in all:
+		node.cast_shadow = shadows[node] if node not in head or shadows[node] == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		if node.layers == 0 and node not in head:
+			node.layers = 1
+	await _take_twice(main, "crab")
+	for node: GeometryInstance3D in all:
+		if node in head:
+			node.cast_shadow = shadows[node]
+			node.layers = 1
+		elif shadows[node] == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			node.layers = 0
+		else:
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	await _take_twice(main, "head")
+	for lid: Array in [["half", 0.5], ["shut", 1.0]]:
+		for i in 2:
+			main.crab._lids[i].visible = true
+			main.crab._pupils[i].visible = lid[1] < 0.93
+			main.crab._lids[i].rotation.x = lerpf(-0.9, 1.15, lid[1])
+		await _take_twice(main, lid[0])
 	quit()
+
+
+func _take_twice(main: Node, what: String) -> void:
+	for back: Array in [["_black", Color.BLACK], ["_white", Color.WHITE]]:
+		_plain.albedo_color = back[1]
+		main.view.environment.background_color = back[1]
+		await _take(main, what + back[0])
+
+
+func _take(main: Node, what: String) -> void:
+	for i in 3:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	main.look.stage.get_texture().get_image().save_png(OS.get_cmdline_user_args()[0].path_join(what + ".png"))

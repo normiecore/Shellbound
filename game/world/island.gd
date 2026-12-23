@@ -51,8 +51,9 @@ func build(look: Look) -> void:
 	_look = look
 	for sector in 10:
 		_build_sector(sector)
-	_look.set_depth_map(_depth_map())
-	_look.set_tree_shade(_tree_shade(), SHADE_HALF)
+		await Cover.breath()
+	_look.set_depth_map(await _depth_map())
+	_look.set_tree_shade(await _tree_shade(), SHADE_HALF)
 
 
 static func _make_noise() -> FastNoiseLite:
@@ -151,6 +152,7 @@ func _tree_shade() -> ImageTexture:
 	bytes.resize(n * n * 2)
 	var per := n / (SHADE_HALF * 2.0)
 	for tree in _trees:
+		await Cover.breath()
 		var size := tree.basis.x.length()
 		var mid := Vector2(tree.origin.x + SHADE_HALF, tree.origin.z + SHADE_HALF) * per
 		var reach := 2.6 * size * per
@@ -170,6 +172,7 @@ func _depth_map() -> ImageTexture:
 	var bytes := PackedByteArray()
 	bytes.resize(n * n)
 	for j in n:
+		await Cover.breath()
 		for i in n:
 			var x := ((i + 0.5) / n * 2.0 - 1.0) * Look.SEA_HALF
 			var z := ((j + 0.5) / n * 2.0 - 1.0) * Look.SEA_HALF
