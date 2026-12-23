@@ -235,7 +235,7 @@ func poke_at(what: String, at: Vector2) -> void:
 func fingerprint() -> Array:
 	return [main.mode, main.hud.toast_text(), main.hud._sheet, main.hud._page, panel(), main.hud.cloth.open, main.walker.errand, main.person.position.snappedf(0.01), main.person.action, main.crab.happy > 0.0,
 		snappedf(main.view.turn, 0.01), main.view.zoom, main.light_override, main.postcards.page, main.sound.small._last.duplicate(),
-		main.travel.busy, main.travel._sweep > 0.0, main._page > 0.0, main.hud._root.get_child_count(), main.sim.state.hash()]
+		main.travel.busy, main.travel._sweep > 0.0, main._page > 0.0, main.hud._root.get_child_count(), main.hud._page.find_children("*", "Control", true, false).size() if main.hud._page else 0, main.sim.state.hash()]
 
 
 ## Where the things a player would aim at are on the screen, as [name, point].
@@ -644,6 +644,10 @@ func come_back() -> void:
 					step = "the crab, to go home"
 					await tap_at(Vector2(195, 420))
 				main.Mode.PROW:
+					if main.quiet.resting():
+						step = "a touch to wake"
+						await tap_at(Vector2(195, 420))
+						await wait(1.5)
 					step = "pinch out"
 					await two_fingers(Vector2(80, 420), Vector2(310, 420), Vector2(180, 420), Vector2(210, 420))
 				main.Mode.SHORE:
