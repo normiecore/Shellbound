@@ -201,6 +201,8 @@ func clouds() -> void:
 	var c: Dictionary = nearest_cloud()
 	await blow(c)
 	check(c.apart >= 0.0, "a hard breath blows a cloud apart (%.2f)" % c.blown)
+	await wait(1.5)
+	check(gap_of(c) > 0.4, "it is in bits")
 	var into: String = c.shape
 	await wait(20.0)
 	check(c.apart < 0.0, "within half a minute it has gathered again")
@@ -309,8 +311,10 @@ func shots() -> void:
 		await wait(3.0)
 		if wants("garden"):
 			await picture("garden_after")
-			main.view.frame({"at": it._head, "yaw": it._best_yaw(), "pitch": 0.11, "distance": 8.0, "fov": 50.0, "lift": 2.6}, [0.5, 1.6, -0.3, 1.2, 0.0])
+			main.view.frame({"at": it._head, "yaw": it._best_yaw(), "pitch": 0.06, "distance": 7.0, "fov": 58.0, "lift": 3.6}, [0.5, 1.6, -0.3, 1.2, 0.0])
 			await wait(4.0)
+			main.hud.hush()
+			await wait(1.0)
 			await picture("garden")
 			main.set_mode(main.Mode.LOOKING)
 			await wait(4.0)
@@ -351,9 +355,10 @@ func shots() -> void:
 		for part in 2:
 			for i in 6:
 				var c: Dictionary = it._clouds[i]
+				c.size = 0.13
 				c.to = StarModels.balls(StarModels.SHAPES[names[(part * 4 + i) % 8]])
 				c.at = c.to.duplicate()
-				var ray: Vector3 = main.view.project_ray_normal(Vector2(105 + 185 * (i % 2), 130 + 200 * (i / 2)))
+				var ray: Vector3 = main.view.project_ray_normal(Vector2(105 + 185 * (i % 2), 170 + 170 * (i / 2)))
 				c.round = atan2(ray.x, ray.z)
 				c.high = asin(ray.y)
 				c.home = c.high

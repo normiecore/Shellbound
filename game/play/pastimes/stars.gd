@@ -17,8 +17,8 @@ const TINTS := ["fff1c9", "ffe0a6", "d5e4ff", "ffd0b8", "e6dcff", "fff8e8"]
 const CLOUDS := 6
 const AWAY := 460.0  ## Metres to the clouds.
 const WIDE := 0.96  ## Radians to either side in which they drift. More than one can see.
-const LOOSE := 4.5  ## Seconds a cloud stays in bits.
-const GATHER := 11.0
+const LOOSE := 3.0  ## Seconds a cloud stays in bits.
+const GATHER := 9.0
 
 const NIGHT_FIRST := "Join a few up. They stay where you put them."
 const DAY_FIRST := "Blow on one. Go on, nobody is looking."
@@ -30,8 +30,9 @@ const SEES := {
 	"wide": ["A long boat. Room for a cup.", "That's a cat, stretching.", "The hills over by the river. Good likeness.", "A caterpillar. Early for the time of year."],
 	"three": ["A slice of cake. Mine, I believe.", "That's a tent. Two could sleep in it.", "A sail. Going nowhere, nicely."],
 	"four": ["A kite. No string to worry about.", "That's a window. Someone left the light on.", "A biscuit tin. Let's not open it."],
-	"round": ["That's a kettle.", "A pond. With the moon's own ducks.", "A teacup. I have looked into it.", "That's a loaf. Still warm.", "A turnip. A proud one."],
-	"handle": ["That's a ladle. Soup for everybody.", "A frying pan. Useful.", "A teapot, if you squint. Squint more.", "A balloon. Hold on to it."],
+	"round": ["That's a cushion. It has been sat on.", "A pond. With the moon's own ducks.", "A teacup. I have looked into it.", "That's a loaf. Still warm.", "A turnip. A proud one."],
+	"handle": ["That's a ladle. Soup for everybody.", "A frying pan. Useful.", "A magnifying glass. For the small stars.", "A balloon. Hold on to it."],
+	"pot": ["That's a kettle.", "A teapot. Handle and all.", "A watering can. For the rain, I suppose."],
 	"loops": ["Spectacles. So that's where they went.", "A butterfly. It has settled.", "That's a snail with two houses."],
 	"branch": ["A crab. Obviously.", "That's a tree in winter.", "A gull's footprint. A big gull.", "A starfish. In the right place at last.", "An umbrella, after the wind."],
 	"many": ["That's the whole village. I can see your roof.", "A dragon. The kind that knits.", "Bartle's beard. To the life."],
@@ -160,6 +161,8 @@ func began() -> void:
 	if not game.walker.is_seated():
 		game.uses.sit_here(yaw + PI)
 	look_from = {"at": _head, "yaw": yaw, "pitch": 0.03, "distance": 3.3, "fov": 72.0, "lift": 2.85}
+	if game.person.action == "lie":  # Lower down, so the hammock still shows.
+		look_from.merge({"distance": 2.7, "fov": 77.0, "lift": 1.55}, true)
 	_rest = 0.0
 	_hint = 2.4
 	_down = false
@@ -606,8 +609,8 @@ func kind_of(shape: Dictionary) -> String:
 		box = box.expand(Vector2(dirs[i].dot(right), dirs[i].dot(up)))
 	if n >= 15:
 		return "many"
-	if loops >= 2 and n >= 5 and ends == 0:
-		return "loops"
+	if loops >= 2 and n >= 5:
+		return "pot" if ends > 0 else "loops"
 	if loops >= 1:
 		return "three" if n == 3 else ("handle" if ends > 0 else ("four" if n == 4 else "round"))
 	if stars.values().max() >= 3:
@@ -683,9 +686,9 @@ func _blow(by: Vector2) -> void:
 			var near := exp(-pow(here.distance_to(Vector2(b.x, b.y)) / 0.62, 2.0))
 			felt += near
 			if not game.view.still:
-				c.speed[i] += Vector3(push.x, push.y, 0) * near * 2.6
+				c.speed[i] = (c.speed[i] + Vector3(push.x, push.y, 0) * near * 1.7).limit_length(1.9)
 		felt /= StarModels.EACH
-		c.drift += push * felt * float(c.size) * 0.22
+		c.drift += push * felt * float(c.size) * 0.40
 		c.blown += push.length() * felt
 		if c.blown > 0.42 and c.apart < 0.0:
 			_scatter(c, push.normalized())
@@ -712,7 +715,7 @@ func _scatter(c: Dictionary, way: Vector2) -> void:
 	for i in StarModels.EACH:
 		var a := i * 2.39996
 		var out := Vector2(c.at[i].x, c.at[i].y) * 0.9 + Vector2(cos(a), sin(a)) * 0.5
-		c.speed[i] += Vector3(out.x + way.x * 0.7, out.y + way.y * 0.7, sin(a * 3.0) * 0.4) * randf_range(0.7, 1.3)
+		c.speed[i] += Vector3(out.x + way.x * 0.7, out.y + way.y * 0.7, sin(a * 3.0) * 0.4) * randf_range(0.5, 0.9)
 
 
 func _next_shape() -> String:
@@ -735,7 +738,7 @@ func _move_clouds(dt: float) -> void:
 		c.drift = c.drift.limit_length(0.30) * exp(-dt * 0.7)
 		var wind := 0.0 if still else 0.0045
 		c.round -= (wind + c.drift.x) * dt / cos(c.high)
-		c.round = ahead + wrapf(c.round - ahead, -WIDE, WIDE)
+		c.round = ahead + wrapf(wrapf(c.round - ahead, -PI, PI), -WIDE, WIDE)
 		c.high = clampf(c.high + c.drift.y * dt + (c.home - c.high) * (1.0 - exp(-dt * 0.08)), 0.40, 1.02)
 		# How firmly it is itself: not at all while in bits, then more and more.
 		var firm := 1.0
@@ -757,7 +760,7 @@ func _move_clouds(dt: float) -> void:
 			var to: Vector4 = c.to[i]
 			var r := to.w
 			if c.apart >= 0.0:
-				r = lerpf(0.17 + 0.05 * sin(i * 2.7), to.w, smoothstep(0.25, 0.95, firm))
+				r = lerpf(0.19 + 0.06 * sin(i * 2.7), to.w, smoothstep(0.25, 0.95, firm))
 				if still:  # Goes small and comes back as something else, where it is.
 					r = to.w * smoothstep(LOOSE + 1.0, LOOSE + 5.0, c.apart)
 			if still:
@@ -767,7 +770,12 @@ func _move_clouds(dt: float) -> void:
 				var v: Vector3 = c.speed[i]
 				var off := Vector3(to.x - b.x, to.y - b.y, to.z - b.z)
 				v += off * dt * (5.0 * firm * firm if c.apart >= 0.0 else 7.0)
-				v *= exp(-dt * lerpf(1.5, 3.6, firm))
+				if firm < 1.0:  # In bits they go slowly round each other, and none goes far.
+					var loose := (1.0 - firm) * dt
+					var pull := 1.5 * smoothstep(0.6, 1.6, Vector2(b.x, b.y).length())
+					v += Vector3(-b.y * 0.32 - b.x * pull, b.x * 0.32 - b.y * pull * 1.3, -b.z * 0.6) * loose
+					v += Vector3(sin(game.time() * 0.6 + i * 1.9), cos(game.time() * 0.5 + i * 2.6), 0.0) * 0.16 * loose
+				v *= exp(-dt * lerpf(1.1, 3.6, firm))
 				c.speed[i] = v
 				b += Vector4(v.x, v.y, v.z, 0.0) * dt
 			b.w = lerpf(b.w, r, 1.0 - exp(-dt * 1.6))
