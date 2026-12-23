@@ -549,6 +549,7 @@ func let_go() -> void:
 	game.home.refresh()
 	var fresh: bool = job.get("fresh", false)
 	game.space.shuffle(shuffled)
+	game.space.keep(shuffled, thing)
 	_drop(thing, from, job.riders, fresh, job.how == "seed")
 	_make_room()
 	if not job.plant and not fresh and game.mode == game.Mode.HOME:  # Nothing turns in the first scene.

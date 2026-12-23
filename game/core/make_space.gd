@@ -46,7 +46,12 @@ static func set_down(sim: Sim, id: String, tile: Vector2i, now: float) -> Dictio
 	var plant := next_potted(sim, id)
 	if plant.is_empty() or not sim.can_plant(tile):
 		return {}
-	sim.state.bag.potted.erase(plant)
+	return _set_down(sim, plant, tile, now)
+
+
+static func _set_down(sim: Sim, plant: Dictionary, tile: Vector2i, now: float) -> Dictionary:
+	var bag: Array = sim.state.bag.potted  # Two may be alike in everything, so this very one is looked for.
+	bag.remove_at(bag.find_custom(func(p: Dictionary) -> bool: return is_same(p, plant)))
 	for key: String in WAITS:
 		if plant.get(key) != null:
 			plant[key] = now + float(plant[key])
@@ -100,21 +105,25 @@ static func in_the_way(sim: Sim, id: String, tile: Vector2i, turn: int) -> Array
 	return out
 
 
-## Clears the ground for it. Returns {moved: [uid], stowed: [id]}.
+## Clears the ground for it. Returns {moved: [uid], stowed: [id], was: [{thing, tile, turn, plant, stowed}]}, where `was` is
+## for `undo`.
 static func clear(sim: Sim, id: String, tile: Vector2i, turn: int, now: float) -> Dictionary:
-	var out := {"moved": [], "stowed": []}
+	var out := {"moved": [], "stowed": [], "was": []}
 	if not would_fit(sim, id, tile, turn):
 		return out
 	var cells := sim.cells(id, tile, turn)
 	for thing: Dictionary in in_the_way(sim, id, tile, turn):
 		var plant := thing.has("stage")
 		var to: Variant = _nearest(sim, thing, cells)
+		var was := {"thing": thing, "tile": Sim.tile_of(thing), "turn": 0 if plant else int(thing.turn), "plant": plant, "stowed": false}
 		if to != null and sim.move_thing(thing, to, 0 if plant else int(thing.turn)):
 			out.moved.append(int(thing.uid))
+			out.was.append(was)
 			continue
 		out.stowed.append(thing.id)
 		if plant:
 			lift_out(sim, thing, now)
+			out.was.append(was.merged({"thing": sim.state.bag.potted[-1], "stowed": true}, true))
 			continue
 		if sim.content.is_planter(thing.id):  # A pot goes away without its plant.
 			for cell: Vector2i in sim.cells(thing.id, Sim.tile_of(thing), int(thing.turn)):
@@ -122,8 +131,37 @@ static func clear(sim: Sim, id: String, tile: Vector2i, turn: int, now: float) -
 				if not held.is_empty():
 					out.stowed.append(held.id)
 					lift_out(sim, held, now)
+					out.was.append({"thing": sim.state.bag.potted[-1], "tile": cell, "turn": 0, "plant": true, "stowed": true})
 		sim.put_away(thing)
+		out.was.append(was.merged({"thing": sim.state.bag.stored_items[-1], "stowed": true}, true))
 	return out
+
+
+## The large thing goes back into the satchel, and all that made way for it goes back to where it was. Whatever has been
+## moved or used since then stays where it is now.
+static func undo(sim: Sim, large: Dictionary, was: Array, now: float) -> void:
+	sim.put_away(large)
+	var left := was.duplicate()
+	left.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.plant) < int(b.plant))  # A pot before its plant.
+	for go in was.size():  # One may be standing where another belongs, so whoever can goes first.
+		var rest := left.filter(func(w: Dictionary) -> bool: return not _goes_back(sim, w, now))
+		if rest.is_empty() or rest.size() == left.size():
+			return
+		left = rest
+
+
+static func _goes_back(sim: Sim, was: Dictionary, now: float) -> bool:
+	var thing: Dictionary = was.thing
+	if not was.stowed:
+		return is_same(sim.by_uid(int(thing.uid)), thing) and sim.move_thing(thing, was.tile, was.turn)
+	var bag: Array = sim.state.bag.potted if was.plant else sim.state.bag.stored_items
+	var at := bag.find_custom(func(t: Dictionary) -> bool: return is_same(t, thing))
+	if at < 0 or not (sim.can_plant(was.tile) if was.plant else sim.can_place(thing.id, was.tile, was.turn)):
+		return false
+	bag.append(bag.pop_at(at))  # The last of a kind comes out first.
+	if was.plant:
+		return not _set_down(sim, thing, was.tile, now).is_empty()
+	return not sim.place_stored(thing.id, was.tile, was.turn, now).is_empty()
 
 
 static func _nearest(sim: Sim, thing: Dictionary, but_not: Array[Vector2i]) -> Variant:

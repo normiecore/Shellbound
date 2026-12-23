@@ -141,7 +141,7 @@ func _fill() -> void:
 				want.append({"kind": "another"})
 			elif _is_made(thing.id):
 				want.append({"kind": "another", "faint": true})
-		if _undo_of == _uid:
+		if _undo_of == _uid or game.space.can_undo(_uid):
 			want.append({"kind": "back"})
 	var had := tokens.duplicate()
 	tokens.clear()
@@ -482,6 +482,9 @@ func moved(before: Array) -> void:
 
 
 func put_back() -> void:
+	if game.space.can_undo(_uid):
+		game.space.undo()
+		return
 	var sim: Sim = game.sim
 	var things := _undo.map(func(u: Dictionary) -> Dictionary: return sim.by_uid(u.uid))
 	var moves := []
