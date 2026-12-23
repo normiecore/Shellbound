@@ -1547,7 +1547,11 @@ func _do(what: String, with := "") -> void:
 	game.hud.close()
 	game.person.play(what)
 	if party:
-		party.tell("gesture", {"id": what, "with": with} if with != "" else {"id": what})
+		if with == "":
+			party.tell("gesture", {"id": what})
+		else:
+			for id: String in others():  # Nobody knows their own id, so to them it is "you".
+				party.tell("gesture", {"id": what, "with": "you" if id == with else with}, id)
 		for part in parts:
 			part.moved("me", what, with)
 

@@ -402,7 +402,24 @@
   "not_found": "Nobody answered. Check the code with your friend, and try again while their home is open."
  },
  "answers": {
-  "_": ""
+  "wave_to": "Wave to {name}",
+  "wave": "Wave back",
+  "clap": "Clap too",
+  "cheer": "Cheer too",
+  "laugh": "Laugh too",
+  "bow": "Bow back",
+  "dance": "Dance too",
+  "hand": "Take {name}'s hand",
+  "go_with": "Go with {name}",
+  "sit": "Sit with {name}",
+  "see": "Go and see",
+  "build": "Choose what to build",
+  "fire": "To the fire",
+  "build_with": "Lend a hand",
+  "sew": "Sit and sew",
+  "yes": "Yes, please",
+  "welcome": "You're welcome",
+  "goodbye": "Wave goodbye"
  },
  "showing": {
   "_": ""
