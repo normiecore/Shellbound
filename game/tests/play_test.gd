@@ -562,6 +562,20 @@ func set_down(at: Vector2) -> void:
 	check(not main.hands.busy(), "letting go leaves the hand empty")
 
 
+## Only a few things to make lie in the satchel itself. The rest are behind "Make", each kind in its pocket.
+func find_pocket(id: String) -> void:
+	var cloth: Cloth = main.hud.cloth
+	for page: String in ["make", main.satchel._pocket_of(id)]:
+		var at := cloth.pages.find_custom(func(p: Dictionary) -> bool: return p.id == page)
+		check(at >= 0, "%s is along the top" % page)
+		if at < 0:
+			return
+		cloth.show_page(at)
+		await process_frame
+		await tap_at(cloth.middle_of_page(at))
+		await wait(0.3)
+
+
 ## In a full satchel, most of what there is a lot of lies in a pouch.
 func open_pouch(kind: String, id: String) -> void:
 	var cloth: Cloth = main.hud.cloth
@@ -596,6 +610,8 @@ func pick_from_cloth(kind: String, id: String) -> bool:
 			await until(func() -> bool: return main.hud.is_open(), "%s opens" % kind)
 			return true
 	await open_pouch(kind, id)
+	if kind == "made" and not cloth.things.any(func(t: Dictionary) -> bool: return t.id == id and t.kind == kind):
+		await find_pocket(id)
 	var index := -1
 	for i in cloth.things.size():
 		if cloth.things[i].kind == kind and cloth.things[i].id == id:

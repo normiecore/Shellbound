@@ -386,7 +386,7 @@ func _play(thing: Dictionary, piece: Dictionary, times: int, wait: float) -> voi
 		for n: Array in notes:
 			n[0] = wait + (n[0] - wait) * (1.0 + 0.42 * pow((n[0] - wait) / all, 4.0))
 	_song = {"uid": int(thing.uid), "notes": notes, "at": 0.0, "until": notes[-1][0] + 1.6}
-	game.sound.make_room(_song.until)
+	game.sound.stop_tune()  # The music of the place waits its turn.
 
 
 ## Whether something here is playing, and what.
@@ -396,9 +396,8 @@ func playing() -> int:
 
 func _stop_song() -> void:
 	if _song.get("theirs", false):
-		game.sound.call("stop_tune")
+		game.sound.stop_tune()
 	_song = {}
-	game.sound.make_room(4.0)
 
 
 func _play_on(dt: float) -> void:

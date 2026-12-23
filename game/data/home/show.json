@@ -1,7 +1,7 @@
 {"things": [
-{"id": "name_sign", "name": "Name sign", "cost": {"driftwood": 2}, "tags": ["display"], "from": "reward",
+{"id": "name_sign", "name": "Name sign", "cost": {"driftwood": 2}, "tags": ["display"], "after": [{"days": 5}],
  "about": "For somebody with a whole island on their back, a name is easy to lose."},
-{"id": "crab_statue", "name": "Crab statue", "cost": {"stone": 4}, "tags": ["display"], "from": "reward",
+{"id": "crab_statue", "name": "Crab statue", "cost": {"stone": 4}, "tags": ["display"], "after": [{"crab_age": "grand", "n": 1}],
  "about": "Whoever sat for this kept very still. They were asleep."},
 {"id": "welcome_sign", "name": "Welcome sign", "cost": {"driftwood": 2}, "tags": ["display"], "day": 2, "after": [{"made": "fence"}],
  "about": "It says what sort of place this is without using any words.",
