@@ -7,6 +7,7 @@ extends Node
 
 const SPEED := 3.6
 const BREATH := 5.0  ## Seconds between one thing and the next at home, once someone knows the place.
+const ROOM := 10.0  ## Seconds nobody has said anything before a caption nobody asked for.
 const SMALL_NEWS := 18.0  ## Seconds nobody has said anything before small news from home.
 const LEDGE := 0.3  ## Height differences above this are jumped.
 const STAYS := 40.0  ## Seconds an idea keeps its place when something newer comes up.
@@ -395,6 +396,11 @@ func sometime(text: String) -> void:
 ## Nobody has said anything for a while, so small news would be welcome.
 func has_been_quiet() -> bool:
 	return _hush > SMALL_NEWS
+
+
+## Whether captions that come by themselves, such as for an animal nobody has met, have room. Touches are always answered.
+func leaves_room() -> bool:
+	return _hush > ROOM and (int(game.sim.state.visit.number) > 1 or game.sim.seen("met_crab"))
 
 
 ## Walks through making and planting the first time, one step as each is reached.

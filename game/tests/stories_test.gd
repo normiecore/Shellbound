@@ -192,6 +192,10 @@ func in_sight() -> void:
 					if not shore.extras.has("roof"):
 						continue
 					await wait(1.0)
+					for i in 10:  # It may be half way through coming back. One that keeps coming and going still fails.
+						if shore.extras.stay in [0.0, 1.0]:
+							break
+						await wait(0.1)
 					var hides := Headland.roof_hides(shore, main.view.global_position, main.person.global_position, 0.3)
 					var stay: float = shore.extras.stay
 					gone += int(stay == 0.0)
