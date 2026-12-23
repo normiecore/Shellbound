@@ -624,9 +624,9 @@ func _in_the_way(at: Vector3, yaw: float) -> int:
 	var ground: Transform3D = _on_beach.global_transform
 	var eye := ground * (at + Vector3(sin(yaw) * 5.0, 1.8, cos(yaw) * 5.0))
 	var n := 0
-	for part: MeshInstance3D in game.crab.limbs():
-		var to_part := part.global_transform.affine_inverse()
-		var box := part.get_aabb().grow(1.1 / part.global_transform.basis.get_scale().x)
+	for part: Array in game.crab.limbs():
+		var to_part: Transform3D = part[0].affine_inverse()
+		var box: AABB = part[1].grow(1.1 / part[0].basis.get_scale().x)
 		for h: float in [0.2, 1.4]:
 			var from := to_part * (ground * (at + Vector3(0, h, 0)))
 			if box.has_point(from) or box.has_point(to_part * eye) or box.intersects_segment(from, to_part * eye):

@@ -91,9 +91,11 @@ func eye_gap(at: Vector2) -> float:
 
 ## The crab was touched from the garden, somewhere other than its eyes. It feels that: a low purr, a little dust, and both
 ## eyes come round to see who it was. Once a visit there are words for it.
-func touch_shell(where: Vector3) -> void:
+## Its moods have already answered for a claw, a leg, an eye or its face.
+func touch_shell(where: Vector3, what := "shell") -> void:
 	game.scratch()
-	game.crab.slow_blink = 1.5
+	if what not in ["eye", "claw"]:
+		game.crab.slow_blink = 1.5
 	_felt = 3.0
 	game.hands.puff(where, 0.6)
 	game.buzz(0.25)
@@ -302,6 +304,10 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 				_show(p)
 				return
 	if eye_gap(at) < EYE_REACH:
+		game.moods.touch(at)
+		game.scratch()
+		return
+	if game.moods.touch(at) != "":
 		game.scratch()
 		return
 	var tile: Variant = game.home.tile_under(origin, ray)

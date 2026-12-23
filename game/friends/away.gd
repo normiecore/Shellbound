@@ -58,6 +58,7 @@ func open(state: Dictionary) -> void:
 	show_pals()
 	var pose := crab_pose()
 	game.crab.jump_to(pose[0], pose[1])
+	game.moods.stop()
 	game._light_yaw = pose[1]
 	game._close_for = 0.0
 	game.view.cut()
