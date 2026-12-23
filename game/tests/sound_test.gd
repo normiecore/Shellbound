@@ -110,12 +110,12 @@ func tables() -> void:
 				check(ResourceLoader.exists("%s%s_%d.wav" % [SmallSounds.FOLDER, what, i + 1]), "%s_%d.wav is there" % [what, i + 1])
 	var nature := sound.nature
 	for what: String in nature._beds:
-		var path: String = Nature.FOLDER + nature._beds[what].line.file
+		var path: String = PlaceSounds.FOLDER + nature._beds[what].line.file
 		check(ResourceLoader.exists(path) and load(path).get_length() > 20.0, "%s is there, and long enough to melt into itself" % path)
 	for kind: Dictionary in [nature._swells, nature._calls]:
 		for what: String in kind:
 			for i in int(kind[what].line.files):
-				var path := "%s%s_%d.ogg" % [Nature.FOLDER, what, i + 1]
+				var path := "%s%s_%d.ogg" % [PlaceSounds.FOLDER, what, i + 1]
 				check(ResourceLoader.exists(path) and load(path) != null, "%s is there" % path)
 	for place: String in nature._places:
 		for what: String in nature._places[place].beds:
@@ -245,7 +245,7 @@ func places() -> void:
 		pass_time(4.0, 0.05)
 		for what: String in nature._beds:
 			var here: float = nature._places[place].beds.get(what, 0.0)
-			var fits: bool = Nature._suits(nature._beds[what].line.get("light", []), "day")
+			var fits: bool = PlaceSounds._suits(nature._beds[what].line.get("light", []), "day")
 			check(is_equal_approx(bed_level(what), here if fits else 0.0), "%s in %s (%.2f)" % [what, place, bed_level(what)])
 			check((nature._beds[what].now != null) == (bed_level(what) > 0.0), "%s has players only while it is heard" % what)
 		await process_frame
@@ -294,7 +294,7 @@ func melting() -> void:
 	check(parts.size() >= 8, "a bed melts into other parts of itself (%d in ten minutes)" % parts.size())
 	for i in range(1, parts.size()):
 		check(parts[i][2] != parts[i - 1][2], "never the same part again")
-	check(most <= Nature.VOICES + 2 * sound.nature._beds.size(), "and players do not pile up (%d)" % most)
+	check(most <= PlaceSounds.VOICES + 2 * sound.nature._beds.size(), "and players do not pile up (%d)" % most)
 
 
 func weather() -> void:
@@ -384,12 +384,12 @@ func animals() -> void:
 			pass_time(1800.0, 0.5)
 			usual += said.size()
 			for i in range(1, said.size()):
-				check(said[i][0] - said[i - 1][0] >= Nature.APART + 4.0, "%s and %s are apart (%.1f s)" % [said[i - 1][1], said[i][1], said[i][0] - said[i - 1][0]])
+				check(said[i][0] - said[i - 1][0] >= PlaceSounds.APART + 4.0, "%s and %s are apart (%.1f s)" % [said[i - 1][1], said[i][1], said[i][0] - said[i - 1][0]])
 			var each := {}
 			for s: Array in said:
 				each[s[1]] = each.get(s[1], 0) + 1
 				var line: Dictionary = nature._calls[s[1]].line
-				check(Nature._suits(line.where, place) and Nature._suits(line.light, light), "a %s belongs in %s at %s" % [s[1], place, light])
+				check(PlaceSounds._suits(line.where, place) and PlaceSounds._suits(line.light, light), "a %s belongs in %s at %s" % [s[1], place, light])
 			for what: String in each:
 				check(each[what] <= ceili((now - from) / nature._calls[what].line.every[0]) + 1, "the %s keeps to its line (%d in half an hour)" % [what, each[what]])
 			check(said.size() <= 40, "there is room between them in %s at %s (%d in half an hour)" % [place, light, said.size()])

@@ -42,14 +42,14 @@ var wind := 0.0:  ## How much wind there is to hear, 0 to 1.
 		wind = value
 		nature.wind = value
 var small: SmallSounds
-var nature: Nature
+var nature: PlaceSounds
 var music: Node
 
 
 func _init() -> void:
 	_make_buses()
 	small = SmallSounds.new()
-	nature = Nature.new()
+	nature = PlaceSounds.new()
 	music = _music()
 
 
@@ -80,6 +80,17 @@ static func _make_buses() -> void:
 		var guard := AudioEffectHardLimiter.new()
 		guard.ceiling_db = -1.0
 		AudioServer.add_bus_effect(0, guard)
+
+
+## Chance for sounds alone. The game's own is not even asked for a number to begin with, so everything else goes as it
+## would without them. In tests it is the same each time.
+static func own_luck(who: String) -> RandomNumberGenerator:
+	var luck := RandomNumberGenerator.new()
+	if OS.has_environment("TEST_CLOCK") or OS.has_environment("SEED"):
+		luck.seed = hash(who + OS.get_environment("SEED"))
+	else:
+		luck.randomize()
+	return luck
 
 
 static func _music() -> Node:

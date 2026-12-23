@@ -1,4 +1,4 @@
-class_name Nature
+class_name PlaceSounds
 extends Node
 ## The place itself: a bed of steady sea, river, rain or insects, single waves and gusts that come when they like, and now
 ## and then an animal, far off. Beds never go round: each melts into another part of itself. Files and tables come from
@@ -30,7 +30,7 @@ var rain := 0.0
 var wind := 0.0
 var music := false  ## Our music is playing, so animals mostly listen.
 var at_once := OS.has_environment("TEST_CLOCK")  ## In tests files are read at once, so that every run goes the same way.
-var luck := RandomNumberGenerator.new()
+var luck := RandomNumberGenerator.new()  ## Our own, so that a sound never changes what else chance brings.
 var place := ""
 var light := ""
 var walking := false
@@ -51,7 +51,7 @@ var _calm_until := 8.0  ## No animal before this.
 
 
 func _init() -> void:
-	luck.seed = randi()  # Its own luck, so that a wave never changes what happens in the game.
+	luck = Sound.own_luck("nature")
 	for path: String in TABLES:
 		if FileAccess.file_exists(path):
 			var read: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))

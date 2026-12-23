@@ -25,7 +25,7 @@ var on := true:
 var others := false
 var resting := 0.0
 var place := "sea"
-var luck := RandomNumberGenerator.new()
+var luck := RandomNumberGenerator.new()  ## Our own, so that a sound never changes what else chance brings.
 var _table := {}
 var _streams := {}  ## Name to its takes, once they are loaded.
 var _bags := {}  ## Name to the takes that have not had their turn yet. The last one played is kept too.
@@ -38,7 +38,7 @@ var _time := 0.0
 
 
 func _init() -> void:
-	luck.seed = randi()  # Its own luck, so that another sound never changes what happens in the game.
+	luck = Sound.own_luck("small")
 	for path: String in TABLES:
 		if FileAccess.file_exists(path):
 			var read: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))

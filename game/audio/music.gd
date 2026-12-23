@@ -32,7 +32,7 @@ var _others := false
 var _place := ""
 var _light := ""
 var _walking := false
-var _luck := RandomNumberGenerator.new()  ## Our own, so that music never changes what else chance brings.
+var _luck := RandomNumberGenerator.new()  ## Our own, so that a sound never changes what else chance brings.
 
 var _voices := {}
 var _pieces := {}
@@ -75,7 +75,7 @@ var _fade_times := PackedFloat64Array()  ## And how long that takes.
 
 
 func _ready() -> void:
-	_luck.seed = randi()
+	_luck = Sound.own_luck("music")
 	for i in PLAYERS:
 		_players.append(_new_player(&"Music"))
 	_started.resize(PLAYERS)

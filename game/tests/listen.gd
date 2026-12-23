@@ -18,6 +18,7 @@ func _initialize() -> void:
 	plan = JSON.parse_string(FileAccess.get_file_as_string(given[0]))
 	out = FileAccess.open(given[1], FileAccess.WRITE)
 	seed(int(plan.get("seed", 1)))
+	OS.set_environment("SEED", str(int(plan.get("seed", 1))))
 	sound = Sound.new()
 	root.add_child(sound)
 	ear.buffer_length = 4.0
