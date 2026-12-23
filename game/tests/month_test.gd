@@ -272,9 +272,9 @@ func visit(sim: Sim, now: float, r: RandomNumberGenerator, night: bool) -> void:
 	var want := Guide.next_to_make(sim)
 	if want != "":
 		can.push_front(want)
-	for id: String in can.slice(0, made):
-		if sim.can_make(id) and place(sim, id, now, r, false):
-			pass
+	for id: String in can.slice(0, made + 4):  # With no room for one thing, people make another.
+		if made > 0 and sim.can_make(id) and place(sim, id, now, r, false):
+			made -= 1
 	for item: Dictionary in sim.state.bag.stored_items.duplicate().slice(0, 2):
 		place(sim, item.id, now, r, true)
 	var seeds: Array = sim.state.bag.seeds.keys()
@@ -334,21 +334,26 @@ func ashore(sim: Sim, at: String, now: float, r: RandomNumberGenerator, night: b
 			Berg.take(sim, i, true)
 
 
+## Somewhere there is room. With none, somebody who wants a thing puts away what they have the most of, or what has
+## stood there longest, as people do.
 func place(sim: Sim, id: String, now: float, r: RandomNumberGenerator, stored: bool) -> bool:
-	if sim.state.home.items.size() > 40:  # Whatever there are most of goes back in the satchel to make room.
-		var most: Array = sim.state.home.items.filter(func(i: Dictionary) -> bool: return here_count(sim, i.id) > 1 and not Sites.is_site(i.id))
-		if stored or most.is_empty():
+	for go in 1 if stored else 4:
+		if sim.state.home.items.size() <= 40:
+			for look in 60:
+				var tile := Vector2i(r.randi_range(0, 9), r.randi_range(-12, 5))
+				if sim.can_place(id, tile, 0) or MakeSpace.is_large(sim, id) and MakeSpace.would_fit(sim, id, tile, 0):
+					if not stored:
+						sim.make(id)
+					MakeSpace.clear(sim, id, tile, 0, now)
+					sim.place_stored(id, tile, 0, now)
+					return true
+		var most := {}
+		for item: Dictionary in sim.state.home.items:
+			if not Sites.is_site(item.id) and (most.is_empty() or here_count(sim, item.id) > here_count(sim, most.id)):
+				most = item
+		if most.is_empty() or here_count(sim, most.id) < 2 and here_count(sim, id) > 0:  # Something new may take the place of anything.
 			return false
-		most.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return here_count(sim, a.id) > here_count(sim, b.id))
-		sim.put_away(most[0])
-	for go in 30:
-		var tile := Vector2i(r.randi_range(0, 9), r.randi_range(-12, 5))
-		if sim.can_place(id, tile, 0) or MakeSpace.is_large(sim, id) and MakeSpace.would_fit(sim, id, tile, 0):
-			if not stored:
-				sim.make(id)
-			MakeSpace.clear(sim, id, tile, 0, now)
-			sim.place_stored(id, tile, 0, now)
-			return true
+		sim.put_away(most)
 	return false
 
 

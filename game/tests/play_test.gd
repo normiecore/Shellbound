@@ -138,6 +138,7 @@ func camera_moves() -> void:
 ## A tap on yourself puts the view back.
 func recentre() -> void:
 	var v: View = main.view
+	await until(func() -> bool: return main.hands._faced_from == INF and main.hands.lift_view() == 0.0 or main.mode != main.Mode.HOME or main.hud.cloth.open, "the view has gone back")
 	for i in 3:
 		await wait(0.8)
 		if v.turn == 0.0 and v.slide.length() == 0.0 and v.zoom == 1.0:
@@ -500,7 +501,7 @@ func put_together(item: Dictionary, id: String) -> void:
 			touch(at, false)
 			await wait(0.6)
 	await until(func() -> bool: return not main.chores.has(uid), "the %s is finished" % id, 15.0)
-	check(node == main.home.things[uid] and node.visible and node.get_children().all(func(c: Node) -> bool: return c.is_queued_for_deletion() or (c is MeshInstance3D and c.visible)), "the finished %s is whole" % id)
+	check(node == main.home.things[uid] and node.visible and node.get_children().all(func(c: Node) -> bool: return c.is_queued_for_deletion() or (c is Node3D and c.visible)), "the finished %s is whole" % id)
 	check(not main.home.rising.has(uid), "the %s is an ordinary thing now" % id)
 
 
@@ -566,6 +567,20 @@ func set_down(at: Vector2) -> void:
 	check(not main.hands.busy(), "letting go leaves the hand empty")
 
 
+## Only a few things to make lie in the satchel itself. The rest are behind "Make", each kind in its pocket.
+func find_pocket(id: String) -> void:
+	var cloth: Cloth = main.hud.cloth
+	for page: String in ["make", main.satchel._pocket_of(id)]:
+		var at := cloth.pages.find_custom(func(p: Dictionary) -> bool: return p.id == page)
+		check(at >= 0, "%s is along the top" % page)
+		if at < 0:
+			return
+		cloth.show_page(at)
+		await process_frame
+		await tap_at(cloth.middle_of_page(at))
+		await wait(0.3)
+
+
 ## In a full satchel, most of what there is a lot of lies in a pouch.
 func open_pouch(kind: String, id: String) -> void:
 	var cloth: Cloth = main.hud.cloth
@@ -600,6 +615,8 @@ func pick_from_cloth(kind: String, id: String) -> bool:
 			await until(func() -> bool: return main.hud.is_open(), "%s opens" % kind)
 			return true
 	await open_pouch(kind, id)
+	if kind == "made" and not cloth.things.any(func(t: Dictionary) -> bool: return t.id == id and t.kind == kind):
+		await find_pocket(id)
 	var index := -1
 	for i in cloth.things.size():
 		if cloth.things[i].kind == kind and cloth.things[i].id == id:

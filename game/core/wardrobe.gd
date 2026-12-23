@@ -1,6 +1,6 @@
 class_name Wardrobe
 extends RefCounted
-## The rules for clothes. A garment is worn, on a washing line, or in the sewing basket, and is never lost.
+## The rules for clothes. A garment is worn, on a washing line, on a scarecrow, or in the sewing basket, and is never lost.
 ## Saved in state.wardrobe as {items: [{uid, id, dye, at, line_uid, peg, hung_utc, worn_utc}], next_uid}.
 
 const PEGS := 4
@@ -53,7 +53,8 @@ static func ensure(sim: Sim, now: float) -> void:
 ## Anything said to hang on a line that is no longer there is in the basket after all.
 static func _gather_loose(sim: Sim) -> void:
 	for item: Dictionary in items(sim):
-		if item.at == "line" and not sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "washing_line" and int(i.uid) == int(item.line_uid)):
+		var on: String = {"line": "washing_line", "scarecrow": "scarecrow"}.get(item.at, "")
+		if on != "" and not sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == on and int(i.uid) == int(item.line_uid)):
 			item.merge({"at": "basket", "line_uid": null, "hung_utc": null}, true)
 
 
@@ -94,6 +95,24 @@ static func on_line(sim: Sim, line_uid: int) -> Dictionary:
 	return out
 
 
+## What a scarecrow has on. `line_uid` says which scarecrow.
+static func on_scarecrow(sim: Sim, uid: int) -> Array:
+	return items(sim).filter(func(i: Dictionary) -> bool: return i.at == "scarecrow" and int(i.line_uid) == uid)
+
+
+## Lends something to a scarecrow. What it had on there goes into the basket.
+static func lend(sim: Sim, uid: int, scarecrow_uid: int) -> bool:
+	var item := by_uid(sim, uid)
+	if item.is_empty() or item.at == "worn" or item.at == "scarecrow":
+		return false
+	for other: Dictionary in on_scarecrow(sim, scarecrow_uid):
+		if about(other.id).slot == about(item.id).slot:
+			take_off(sim, int(other.uid))
+	item.merge({"at": "scarecrow", "line_uid": scarecrow_uid, "peg": null, "hung_utc": null, "worn_utc": null, "sunny": null}, true)
+	sim.dirty = true
+	return true
+
+
 static func in_basket(sim: Sim) -> Array:
 	return items(sim).filter(func(i: Dictionary) -> bool: return i.at == "basket")
 
@@ -114,7 +133,7 @@ static func wear(sim: Sim, uid: int, now: float) -> bool:
 	var before: Dictionary = worn(sim).get(about(item.id).slot, {})
 	var sunny: bool = item.at == "line" and item.hung_utc != null and now - float(item.hung_utc) >= SUN_DRIED
 	if not before.is_empty():
-		before.merge({"at": item.at, "line_uid": item.line_uid if item.at == "line" else null, "peg": item.peg if item.at == "line" else null,
+		before.merge({"at": "line" if item.at == "line" else "basket", "line_uid": item.line_uid if item.at == "line" else null, "peg": item.peg if item.at == "line" else null,
 			"hung_utc": now if item.at == "line" else null, "worn_utc": null, "sunny": null}, true)
 	item.merge({"at": "worn", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": now,
 		"sunny": int(sim.state.visit.number) if sunny else null}, true)
@@ -155,6 +174,8 @@ static func take_off(sim: Sim, uid: int) -> void:
 static func line_put_away(sim: Sim, line_uid: int) -> void:
 	for item: Dictionary in on_line(sim, line_uid).values():
 		item.merge({"at": "basket", "line_uid": null, "hung_utc": null}, true)
+	for item: Dictionary in on_scarecrow(sim, line_uid):
+		take_off(sim, int(item.uid))
 
 
 static func line_placed(sim: Sim, line_uid: int, now: float) -> void:

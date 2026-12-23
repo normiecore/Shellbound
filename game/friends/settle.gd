@@ -208,7 +208,7 @@ func _places_on(item: Dictionary, facing: float) -> Array:
 				out.append({"at": home.tile_middle(t) + seat[0], "face": facing, "how": seat[2], "from": [t] as Array[Vector2i], "cell": t, "uid": int(item.uid)})
 		return out
 	var node: Node3D = home.things[int(item.uid)]
-	var turn := node.basis.orthonormalized()
+	var turn := home.way_out(item)
 	return ObjectModels.seats(item.id).map(func(seat: Array) -> Dictionary:
 		var at: Vector3 = node.position + turn * (seat[0] as Vector3)
 		var from: Array[Vector2i] = []

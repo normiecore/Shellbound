@@ -1431,7 +1431,7 @@ func free_seat(item: Dictionary, quiet := false) -> Array:
 	var best := []
 	var near := INF
 	for seat: Array in all:
-		var at: Vector3 = node.position + node.basis.orthonormalized() * (seat[0] as Vector3)
+		var at: Vector3 = node.position + home.way_out(item) * (seat[0] as Vector3)
 		var taken := company.people.values().any(func(g: Company.Guest) -> bool: return g.stance.get("a", "") in Company.SITS and (g.stance.at as Vector3).distance_to(at) < 0.6)
 		var gap: float = at.distance_to(game.person.position)
 		if not taken and gap < near:
@@ -1466,8 +1466,8 @@ func _keep_seat() -> void:
 	if item.id in ["bench", "tarp_shelter"] and not others().is_empty():
 		var node: Node3D = game.here_home().things[int(item.uid)]
 		var seat := free_seat(item, true)
-		if not seat.is_empty() and (node.position + node.basis.orthonormalized() * (ObjectModels.seat(item.id)[0] as Vector3)).distance_to(here) < 0.3:
-			game.walker.take_seat(Transform3D(Basis(Vector3.UP, game.person.rotation.y), node.position + node.basis.orthonormalized() * seat[0]), seat[2])
+		if not seat.is_empty() and (node.position + game.here_home().way_out(item) * (ObjectModels.seat(item.id)[0] as Vector3)).distance_to(here) < 0.3:
+			game.walker.take_seat(Transform3D(Basis(Vector3.UP, game.person.rotation.y), node.position + game.here_home().way_out(item) * seat[0]), seat[2])
 
 
 ## Asks each part whether a touched thing is its business. True if one took it.

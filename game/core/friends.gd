@@ -113,13 +113,14 @@ static func for_friends(state: Dictionary) -> Dictionary:
 	out.events = []
 	out.home_snapshots = []
 	out.save_id = ""
+	out.erase("colours")
 	out.bag = {"materials": {"driftwood": 0, "stone": 0, "fibre": 0}, "seeds": {}, "gifts": {}, "keepsakes": [], "stored_items": [], "material_sources": {}, "seed_sources": {}}
 	for own: String in ["cups_due_utc", "cups_new", "cup_painted_utc", "hope", "bond"]:
 		out.erase(own)
 	out.cups_utc = Cups.tidy(out.get("cups_utc"))
 	out.erase("crabs")  # Those that are out are told of one by one, without their names.
 	if out.has("wardrobe"):
-		out.wardrobe.items = out.wardrobe.get("items", []).filter(func(i: Dictionary) -> bool: return i.get("at", "") == "line")
+		out.wardrobe.items = out.wardrobe.get("items", []).filter(func(i: Dictionary) -> bool: return i.get("at", "") in ["line", "scarecrow"])
 	return out
 
 
@@ -283,21 +284,50 @@ static func story_of(thing: Dictionary) -> Dictionary:
 	var out := {"by": tidy_names(thing.by), "built_utc": moment(thing.get("built_utc"))} if thing.has("by") else {}
 	if thing.get("skin") is String and Wardrobe.dyes().has(thing.skin):
 		out.skin = thing.skin
-	var look := _tidy_look(thing.get("look"))
+	var look := _tidy_look(thing)
 	if not look.is_empty():
 		out.look = look
 	return out
 
 
-## What a piece of furniture keeps of its own, such as its shape. Only numbers and ids go to other phones, so that nothing
-## anybody typed ever can.
-static func _tidy_look(look: Variant) -> Dictionary:
+## What a piece of furniture keeps of its own, such as the shape of a pot or what hangs from a line. Everything a set may
+## keep has to be named here, or friends see the thing without it. Only numbers and words the game knows get through, so
+## that nothing anybody typed ever can. Paintings stay at home, and their frames stand empty.
+static func _tidy_look(thing: Dictionary) -> Dictionary:
+	var look := _group(thing.get("look"))
 	var out := {}
-	for key: Variant in _group(look):
+	for key: Variant in look:
 		var value: Variant = look[key]
-		if out.size() < 8 and _is_id(key) and (value is bool or is_number(value) or _is_id(value)):
-			out[key] = value
+		match key:
+			"up", "hung", "open", "sand", "scoops", "builds", "read":
+				if value is bool:
+					out[key] = value
+				elif is_number(value):
+					out[key] = clampi(whole(value), -1, 999)
+			"lid", "picture", "kind", "flower":
+				if _is_id(value):
+					out[key] = value
+			"honey":
+				if value is String and value.length() == 10 and value.replace("-", "").is_valid_int():
+					out.honey = value
+			"dishes":
+				out.dishes = _list(value).slice(0, 12).filter(func(id: Variant) -> bool: return id is String and Kitchen.dishes().has(id))
+			"flowers", "stripes":
+				out[key] = _list(value).slice(0, 12).map(func(id: Variant) -> String: return id if _is_id(id) else "")
+			"pegs":
+				out.pegs = _list(value).slice(0, 12).map(func(on: Variant) -> String: return on if on is String and on.begins_with("flower:") and _is_id(on.trim_prefix("flower:")) else "")
+			"on":
+				out.on = _list(value).slice(0, 12).map(func(on: Variant) -> Variant:
+					return {"kind": on.kind, "id": on.id, "t": moment(on.get("t"))} if on is Dictionary and _is_id(on.get("kind")) and _is_id(on.get("id")) and Holds.fits(thing, on.kind, on.id) and _is_known(on.kind, on.id) else null)
+			"clay":
+				out.clay = Pottery.tidy(value)
+	if look.has("rings"):
+		out.merge(Pottery.tidy(look))
 	return out
+
+
+static func _is_known(kind: String, id: String) -> bool:
+	return Kitchen.dishes().has(id) if kind == "dish" else Wardrobe.dyes().has(id) or id in Holds.STEMS
 
 
 static func _is_id(what: Variant) -> bool:
@@ -500,8 +530,8 @@ static func tidy_thing(t: Variant, content: Content) -> Dictionary:
 	var held := _group(t.get("holds"))
 	if _is(held.get("kind"), "keepsake") and _is_keepsake(held.get("id"), content) or held.get("kind") in ["dish", "gift"] and can_be_given(content, held):
 		out.holds = {"kind": held.kind, "id": held.id}
-	if t.id == "keepsake_shelf":
-		out.shows = _list(t.get("shows")).slice(0, Shelf.ROOM).filter(func(id: Variant) -> bool: return _is_keepsake(id, content))
+	if Shelf.room(t) > 0:
+		out.shows = _list(t.get("shows")).slice(0, Shelf.room(t)).filter(func(id: Variant) -> bool: return _is_keepsake(id, content))
 	return out
 
 
