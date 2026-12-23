@@ -153,7 +153,9 @@ func _start() -> void:
 	if saved.is_empty():
 		_build_home()
 	hud.labels_on = option("labels", false)
+	sound.heard.connect(_caption_call)
 	sound.on = option("sound", true)
+	sound.music_on = option("music", true)
 	ideas_on = option("ideas", true)
 	apply_wishes()
 	ashore.reset()
@@ -206,6 +208,14 @@ func caption(what: String, about := {}) -> void:
 		return
 	_captioned[what] = _time
 	hud.say((words.captions[what] as String).format(about), 4.0)
+
+
+## An animal calls, far off. Told far less often than it is heard, so that reading stays as restful as listening.
+func _caption_call(_what: String, said: String) -> void:
+	if sound.on or said == "" or hud.toast_text() != "" or hud.is_open() or postcards.is_open() or _time - _captioned.get("call", -999.0) < 240.0:
+		return
+	_captioned["call"] = _time
+	hud.say(said, 4.0)
 
 
 ## A setting kept with the save.
@@ -1384,7 +1394,7 @@ func _label_things() -> void:
 
 func open_settings() -> void:
 	var testing: bool = ProjectSettings.get_setting("shellbound/test_version", false)
-	hud.open_settings(version_text(), {"sound": sound.on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(),
+	hud.open_settings(version_text(), {"sound": sound.on, "music": sound.music_on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(),
 		"testing": testing, "homes": backup.can(), "privacy": not OS.has_feature("web")}, _on_settings)
 
 
@@ -1394,14 +1404,16 @@ func open_testing() -> void:
 
 func _on_settings(what: String) -> void:
 	match what:
-		"sound", "labels", "ideas", "text", "still":
+		"sound", "music", "labels", "ideas", "text", "still":
 			var value: Variant = false
 			match what:
 				"sound": sound.on = not sound.on
+				"music": sound.music_on = not sound.music_on
 				"labels": hud.labels_on = not hud.labels_on
 				"ideas": ideas_on = not ideas_on
 			match what:
 				"sound": value = sound.on
+				"music": value = sound.music_on
 				"labels": value = hud.labels_on
 				"ideas": value = ideas_on
 				"text": value = Paper.SIZES[(Paper.nearest(text_size()) + 1) % Paper.SIZES.size()]
