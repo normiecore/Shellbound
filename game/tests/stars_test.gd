@@ -272,7 +272,24 @@ func less_movement() -> void:
 # --- Pictures ---------------------------------------------------------------------------------------------------------------
 
 
+## Shows where the thumb is, for the films.
+class Tip extends Control:
+	var test: SceneTree
+	var a := 0.0
+	func _process(dt: float) -> void:
+		position = test.pastime("stars")._thumb
+		a = move_toward(a, float(test.pastime("stars")._down), dt * 5.0)
+		queue_redraw()
+	func _draw() -> void:
+		draw_circle(Vector2(0, 0), 21.0, Color(1, 0.95, 0.88, 0.34 * a), true, -1.0, true)
+		draw_arc(Vector2(0, 0), 21.0, 0, TAU, 40, Color(1, 0.97, 0.9, 0.8 * a), 2.0, true)
+
+
 func shots() -> void:
+	if only.has("film") or only.has("blow"):
+		var tip := Tip.new()
+		tip.test = self
+		main.hud.add_over(tip)
 	if wants("garden") or wants("night"):
 		light("night")
 		await sit_down()
@@ -310,7 +327,9 @@ func shots() -> void:
 			await wait(2.0)
 	if wants("lying"):
 		light("night")
-		var bed := put("hammock", Vector2i(1, 1)) if sim.can_place("hammock", Vector2i(1, 1), 0) else put("hammock", Vector2i(4, 4))
+		sim.state.home.items = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "lantern")
+		sim.state.home.plants = []
+		var bed := put("hammock", Vector2i(3, 3))
 		main.uses.sit(bed)
 		await until(func() -> bool: return main.person.action == "lie", "lying down")
 		light("night")
@@ -326,7 +345,7 @@ func shots() -> void:
 	if wants("shapes"):
 		light("day")
 		it.start()
-		await wait(4.0)
+		await wait(9.0)
 		main.hud.hush()
 		var names: Array = StarModels.SHAPES.keys()
 		for part in 2:
@@ -350,11 +369,9 @@ func shots() -> void:
 		await wait(3.5)
 		film("film")
 		await wait(0.5)
-		var way := through(stars_at(KETTLE))
-		way.append(way[0])
-		await stroke(way, 4.6)
+		await stroke(through([155, 171, 201, 211, 194, 175, 148, 120, 136, 125, 155, 144]), 5.4)
 		await wait(0.5)
-		await stroke(through(stars_at([Vector2(285, 330), Vector2(350, 290), Vector2(360, 220)])), 1.4)
+		await stroke(through([194, 205, 186, 175]), 1.6)
 		await wait(4.6)
 		cut()
 		it.leave()
@@ -367,5 +384,5 @@ func shots() -> void:
 		film("blow")
 		await wait(0.4)
 		await blow(nearest_cloud())
-		await wait(13.0)
+		await wait(12.5)
 		cut()

@@ -52,7 +52,7 @@ void fragment() {
 	float lit = smoothstep(-0.62, 0.72, n.y * 0.62 + dot(n, sun) * 0.34 + dot(n, v) * 0.26);
 	lit *= 1.0 - 0.42 * tucked * (1.0 - lit * 0.6);
 	vec3 pale = mix(g_cloud, g_light, 0.55) * 1.04;
-	vec3 shade = mix(g_shade, g_cloud, 0.46);
+	vec3 shade = mix(mix(g_shade, g_top, 0.45), g_cloud, 0.32);
 	vec3 col = mix(shade, pale, lit);
 	float k = 1.0 - max(dot(n, v), 0.0);
 	col = mix(col, g_shade * 0.9, 0.42 * smoothstep(0.62, 0.98, k));  // The dark edge everything here has.

@@ -29,7 +29,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 c = mix(vec3(0.80, 0.78, 0.86), vec3(1.0, 0.86, 0.58), warm);
+	vec3 c = mix(vec3(0.92, 0.85, 0.72), vec3(1.0, 0.85, 0.52), warm);
 	c = mix(c, c * vec3(0.74, 0.70, 0.80), smoothstep(0.35, 0.75, abs(side_)));  // A darker rim.
 	ALBEDO = shown(mix(behind, c, mix(0.50, 0.92, awake)), OUTPUT_IS_SRGB);
 }

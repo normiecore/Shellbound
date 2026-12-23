@@ -3,7 +3,7 @@ extends Pastime
 ## blow along: pushed apart they gather again as something else. Stars belong to the world, not to the crab, so the sky
 ## turns when it does. The clouds are only there while somebody lies looking at them.
 
-const SLOTS := 262  ## Places for stars all round. Some stay empty, or it would look like a pattern.
+const SLOTS := 340  ## Places for stars all round. Some stay empty, or it would look like a pattern.
 const LOWEST := 0.13  ## Sines of the lowest and the highest star.
 const HIGHEST := 0.985
 const MOST := 300  ## Threads that are kept.
@@ -53,6 +53,7 @@ var _plucks := []  ## Threads that still tremble: {pair, t}.
 var _wipes := []  ## Threads on their way out: {pair, at, t}.
 var _tense := false  ## Whether anything drawn as a thread has moved.
 var _from := -1  ## The star the thumb hangs on to.
+var _seen := PackedVector2Array()
 var _thumb := Vector2.ZERO
 var _start := Vector2.ZERO
 var _down := false
@@ -293,7 +294,7 @@ func touched(event: InputEvent) -> void:
 	elif _slid > SLIP:
 		if not _on_thread.is_empty():  # Not a touch on the thread after all.
 			_on_thread = []
-			_from = _star_at(_start, NEAR)
+			_from = _star_at(_start, NEAR, true)
 			if _from >= 0:
 				_ring(_from, 0.45)
 				_slide(_start)
@@ -310,7 +311,7 @@ func _press(at: Vector2) -> void:
 	_from = -1
 	if not _is_night():
 		return
-	_from = _star_at(at, NEAR * 0.5)
+	_from = _star_at(at, NEAR * 0.5, true)
 	if _from < 0:
 		_on_thread = _thread_at(at)
 		if _on_thread.is_empty():
@@ -321,6 +322,7 @@ func _press(at: Vector2) -> void:
 
 ## All the way from where the thumb was, because a quick one passes several stars between two frames.
 func _slide(was: Vector2) -> void:
+	_look()
 	var steps := clampi(ceili(was.distance_to(_thumb) / 14.0), 1, 24)
 	for i in steps:
 		var to := _star_at(was.lerp(_thumb, (i + 1.0) / steps), PASSING)
@@ -337,7 +339,7 @@ func _lift() -> void:
 	if not _on_thread.is_empty() and _slid <= SLIP:
 		_wipe(_on_thread[0], _on_thread[1])
 	elif _from >= 0:
-		var to := _star_at(_thumb, NEAR)
+		var to := _star_at(_thumb, NEAR, true)
 		if to >= 0 and to != _from and _slid > SLIP and _screen(_from).distance_to(_thumb) > PASSING:
 			_join(_from, to)
 		elif _slid > SLIP:
@@ -378,12 +380,21 @@ func _is_by_moon(dir: Vector3) -> bool:
 	return dir.angle_to(Look._direction(game.look.sun_yaw, 0.30)) < 0.13
 
 
-func _star_at(at: Vector2, reach: float) -> int:
+## Where every star is on the screen just now. Worked out once for a whole stroke between two frames.
+func _look() -> void:
+	_seen.resize(dirs.size())
+	for i in dirs.size():
+		_seen[i] = Vector2.INF if _is_by_moon(dirs[i]) else _screen(i)
+
+
+func _star_at(at: Vector2, reach: float, look_again := false) -> int:
+	if look_again:
+		_look()
 	var best := -1
 	var near := reach
-	for i in dirs.size():
-		var gap := _screen(i).distance_to(at)
-		if gap < near and not _is_by_moon(dirs[i]):
+	for i in _seen.size():
+		var gap := _seen[i].distance_to(at)
+		if gap < near:
 			near = gap
 			best = i
 	return best
@@ -424,7 +435,7 @@ func _place_stars() -> void:
 	for i in SLOTS:
 		if _part(i, 1) < 0.17:
 			continue
-		var high := lerpf(LOWEST, HIGHEST, (i + 0.5 + (_part(i, 2) - 0.5) * 20.0) / SLOTS)
+		var high := lerpf(LOWEST, HIGHEST, (i + 0.5 + (_part(i, 2) - 0.5) * 24.0) / SLOTS)
 		high = clampf(high, LOWEST, HIGHEST)
 		var round_ := i * 2.39996323 + (_part(i, 3) - 0.5) * 0.16 / sqrt(1.0 - high * high)
 		var flat := sqrt(1.0 - high * high)
@@ -593,9 +604,9 @@ func kind_of(shape: Dictionary) -> String:
 	var box := Rect2(dirs[stars.keys()[0]].dot(right), dirs[stars.keys()[0]].dot(up), 0, 0)
 	for i: int in stars:
 		box = box.expand(Vector2(dirs[i].dot(right), dirs[i].dot(up)))
-	if n >= 13:
+	if n >= 15:
 		return "many"
-	if loops >= 2 and n >= 5:
+	if loops >= 2 and n >= 5 and ends == 0:
 		return "loops"
 	if loops >= 1:
 		return "three" if n == 3 else ("handle" if ends > 0 else ("four" if n == 4 else "round"))
@@ -764,4 +775,4 @@ func _move_clouds(dt: float) -> void:
 			var p := dir * AWAY + (right * b.x + up * b.y - dir * b.z) * size
 			_packed[k * StarModels.EACH + i] = Vector4(p.x, p.y, p.z, b.w * size * grown)
 	_balls.material_override.set_shader_parameter("balls", _packed)
-	_balls.material_override.set_shader_parameter("melt", 3.8 * grown)
+	_balls.material_override.set_shader_parameter("melt", 3.3 * grown)
