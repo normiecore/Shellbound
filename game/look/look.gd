@@ -330,6 +330,11 @@ func see_far() -> void:
 	RenderingServer.global_shader_parameter_set("g_fog", Vector2(80.0, 0.0022))
 
 
+## Which way the light falls just now, for pictures with a light of their own.
+func sun_basis() -> Basis:
+	return _sun.basis
+
+
 static func _direction(yaw: float, height: float) -> Vector3:
 	return Vector3(sin(yaw) * cos(height), sin(height), cos(yaw) * cos(height))
 

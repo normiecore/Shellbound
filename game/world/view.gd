@@ -12,6 +12,7 @@ const SHOTS := {
 	"whale": {"yaw": -0.56, "pitch": 0.10, "distance": 34.0, "fov": 58.0, "lift": 11.0},
 	"close": {"yaw": -0.42, "pitch": 0.42, "distance": 6.5, "fov": 40.0, "lift": 0.0},
 	"claw": {"yaw": -0.95, "pitch": 0.20, "distance": 25.0, "fov": 46.0, "lift": 0.0},
+	"lift": {"yaw": -0.42, "pitch": 0.44, "distance": 18.0, "fov": 52.0, "lift": 2.6},
 	"prow": {"yaw": PI, "pitch": 0.20, "distance": 9.5, "fov": 58.0, "lift": 2.6},
 	"shore": {"yaw": 2.95, "pitch": 0.40, "distance": 18.0, "fov": 48.0, "lift": 1.7},
 	"pool": {"yaw": -0.10, "pitch": 0.38, "distance": 17.0, "fov": 48.0, "lift": 1.9},
@@ -22,6 +23,7 @@ const SHOTS := {
 ## How far each scene lets the player go: nearest and furthest zoom, lowest and highest angle, and how far to slide.
 const LIMITS := {
 	"home": [0.34, 1.7, 0.16, 1.35, 8.0],
+	"lift": [0.7, 1.6, 0.05, 1.0, 0.0],
 	"wake": [0.5, 1.6, 0.16, 1.35, 5.0],
 	"prow": [0.8, 1.3, 0.05, 0.6, 0.0],
 	"look": [0.55, 1.5, 0.05, 1.2, 0.0],
