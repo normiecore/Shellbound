@@ -31,7 +31,7 @@ var _other_t := -1.0
 var _other_from := 0.0
 var _gull_told := false
 var _bench := false
-
+var _run := 0  ## Goes up with each new visit or home, so that a sight from before knows to stop.
 
 func _init(main: Node) -> void:
 	game = main
@@ -83,6 +83,13 @@ func begin() -> void:
 	_step_found = false
 	inside = -1
 	game.person.visible = true  # They may have been indoors.
+	_run += 1
+	_light_t = -1.0
+	_other_t = -1.0
+	sea_glow = Vector3.ZERO
+	for node: Variant in [_lights, _other]:
+		if is_instance_valid(node):
+			node.queue_free()
 
 
 # --- On foot ----------------------------------------------------------------------------------------------------------
@@ -605,19 +612,28 @@ func _shine(_dt: float) -> void:
 
 
 func _sing() -> void:
+	var run := _run
 	await _wait(1.0)
-	say("song", 6.0)
+	if run == _run:
+		say("song", 6.0)
 	for round_ in 2:
+		if run != _run:
+			return
 		game.crabs.tune(CHIME.map(func(n: int) -> int: return n + 12), 0.42, 0.45)
 		await _wait(2.8)
+		if run != _run:
+			return
 		for i in CHIME.size():
 			_note(CHIME[i], 0.45, true)
 			if i % 2 == 0:  # The low part, badly.
 				game.sound.effect("crab", pow(2.0, (CHIME[i] - 7 + [0, 1, -1][i / 2]) / 12.0), 0.8)
 				game.crab.happy = 1.5
 			await _wait(0.42)
+			if run != _run:
+				return
 		await _wait(1.0)
-	game.nipper.later(game.words.nipper.cave_song)
+	if run == _run:
+		game.nipper.later(game.words.nipper.cave_song)
 
 
 ## Far out, another one, going the other way, with somebody's window lit.
@@ -633,8 +649,10 @@ func _look_out() -> void:
 	if game.mode == game.Mode.HOME:
 		game.turn_towards(_other.position)
 		game.view.ease_to({"tilt": View.LIMITS.home[2] - View.SHOTS.home.pitch}, 1.4)
+	var run := _run
 	await _wait(7.0)
-	say("other", 6.0)
+	if run == _run:
+		say("other", 6.0)
 
 
 ## Another giant crab with a house on it and its windows lit, as it looks from a long way off.

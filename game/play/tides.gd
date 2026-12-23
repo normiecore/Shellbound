@@ -70,6 +70,7 @@ func begin() -> void:
 	_clear_find()
 	_laid = ""
 	_calm = 0.0
+	_met += 1  # Nothing more is said about what came by before.
 	_end_sight()
 	for guest: Variant in [_butterflies, _pelican]:
 		if is_instance_valid(guest):

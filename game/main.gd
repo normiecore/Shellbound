@@ -1327,9 +1327,13 @@ func _animate_whale(dt: float) -> void:
 	elif _whale_t >= 27.0 and view.shot == "whale":
 		set_mode(mode)
 	if u >= 1.0:
-		_whale_t = -1.0
-		_whale.visible = false
-		look.set_whale_shadow(Vector2.ZERO, 0.0, 0.0)
+		_end_whale()
+
+
+func _end_whale() -> void:
+	_whale_t = -1.0
+	_whale.visible = false
+	look.set_whale_shadow(Vector2.ZERO, 0.0, 0.0)
 
 
 func _animate_drops(dt: float) -> void:
@@ -1463,6 +1467,7 @@ func swap_home(skipped: float) -> void:
 	travel.leave()
 	ashore.leave_now()
 	person.action = ""
+	_end_whale()
 	clock.skipped = skipped
 	light_override = ""
 	mode = Mode.LOADING

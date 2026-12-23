@@ -204,3 +204,17 @@ func case_sitting_down_after_picking() -> void:
 	await wait(2.0)
 	check(int(sim.state.bag.gifts.get("pigface", 0)) > 0, "it is picked")
 	check(main.walker._seated and main.person.action == "sit", "they are sitting: %s \"%s\"" % [main.walker._seated, main.person.action])
+
+
+## A whale, another crab far out and Nipper's words about them went on into a home that had only just begun.
+func case_nothing_follows_into_a_new_home() -> void:
+	await open_home(garden([]))
+	main._start_whale()
+	for id: String in ["other_shell", "answering_lights", "cave_song"]:
+		main.stories.sight(id)
+	await wait(6.0)
+	main.start_again()
+	await wait(0.5)
+	check(not main._whale.visible and not main.stories.is_showing() and main.stories.sea_glow == Vector3.ZERO, "nothing is going over or by")
+	await wait(12.0)
+	check(main.nipper._queue.is_empty() and main.hud.toast_text() == "", "and nobody speaks of it: %s \"%s\"" % [main.nipper._queue, main.hud.toast_text()])
