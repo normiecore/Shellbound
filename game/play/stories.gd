@@ -98,6 +98,7 @@ func begin() -> void:
 func _ashore(dt: float) -> void:
 	var shore: Shore = game.shore
 	Headland.hold_roof(shore, game.view.global_position, game.person.global_position, dt)
+	Headland.hold_walls(shore, game.view.global_position)
 	if game.mode != game.Mode.SHORE:
 		return
 	if _bench and (game.walker.is_walking() or game.person.action == ""):

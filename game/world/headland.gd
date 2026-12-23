@@ -438,6 +438,23 @@ static func roof_hides(s: Shore, eye: Vector3, person: Vector3, wide: float) -> 
 	return false
 
 
+## A wall of the cave goes while the camera is behind it.
+static func hold_walls(s: Shore, eye: Vector3) -> void:
+	if not s.extras.has("wall"):
+		return
+	var from := s.to_local(eye)
+	var wall: Node3D = s.extras.wall
+	wall.get_node("back").visible = from.z > -6.6
+	wall.get_node("left").visible = from.x > -5.9
+	wall.get_node("right").visible = from.x < 5.9
+
+
+## How high something of the headland's stands at a point, for the camera to look over: the old shell. The cave's roof and
+## walls are not counted, because they go away.
+static func high(s: Shore, x: float, z: float) -> float:
+	return OldShell.high(SHELL_MIDDLE, x, z) if s.place == "grass_shoulder" else 0.0
+
+
 static func animate(s: Shore, time: float, _dt: float, watcher: Vector3) -> void:
 	if s.animals.has("honeyeater"):
 		var day: bool = s._look.night < 0.5

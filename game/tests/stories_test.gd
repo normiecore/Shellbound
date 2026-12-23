@@ -120,6 +120,7 @@ func grass() -> void:
 	main.walker.go([Vector2i(11, 8)] as Array[Vector2i], false)
 	await wait(2.0)
 	check(main.view.shot != "vista", "the view comes back after the bench")
+	await in_sight()
 	await home_again()
 
 
@@ -143,33 +144,45 @@ func caves() -> void:
 	await wait(6.0)
 	await picture("pushed")
 	check(can_go(Vector2i(4, 7)), "the cave mouth is open once the stone has gone")
-	await roof_aside()
+	await in_sight()
 	await home_again()
 
 
-## On every tile inside, from low down to high up, the roof is either gone or nowhere in front of the player.
-func roof_aside() -> void:
+## On every tile, from all round and from low down to high up, the player can be seen: the view looks over whatever stands
+## behind them, and the cave's roof is either gone or nowhere in front of them.
+func in_sight() -> void:
 	var shore: Shore = main.shore
 	var gone := 0
 	var there := 0
-	for y in range(1, 10):
+	for y in 14:
 		for x in 16:
-			if not main.shore.can_walk(Vector2i(x, y)):
+			if not shore.can_walk(Vector2i(x, y)):
 				continue
-			main.walker.enter(Vector2i(x, y), main.shore.at, main.shore.can_walk)
+			main.walker.enter(Vector2i(x, y), shore.at, shore.can_walk)
 			for tilt: float in [-0.6, 0.0, 0.6]:
-				for turn: float in [-0.3, 0.3]:
-					for i in 30:
-						main.view.tilt = tilt
-						main.view.turn = turn
-						main.view._fresh = i == 0
-						await wait(0.05)
+				for turn: float in [-0.3, 0.3, 1.6, 3.1, -1.6]:
+					main.view.tilt = tilt
+					main.view.turn = turn
+					main.view.cut()
+					await wait(0.05)
+					var where := "%d,%d, tilt %.1f, turn %.1f" % [x, y, tilt, turn]
+					var eye := shore.to_local(main.view.global_position)
+					var over: String = ""
+					for k in range(1, 60):
+						var p := eye.lerp(main.person.position + Vector3(0, 1.35, 0), k / 60.0)
+						if over == "" and Vector2(p.x, p.z).distance_to(Vector2(main.person.position.x, main.person.position.z)) > 0.6 and p.y < shore.sight_floor(p.x, p.z):
+							over = "%.1v" % p
+					check(over == "", "nothing hides the player on %s (at %s)" % [where, over])
+					if not shore.extras.has("roof"):
+						continue
+					await wait(1.0)
 					var hides := Headland.roof_hides(shore, main.view.global_position, main.person.global_position, 0.3)
 					var stay: float = shore.extras.stay
 					gone += int(stay == 0.0)
 					there += int(stay == 1.0)
-					check(stay == 0.0 or (stay == 1.0 and not hides), "the roof keeps off the player on %d,%d, tilt %.1f, turn %.1f" % [x, y, tilt, turn])
-	check(gone > 0 and there > 0, "the roof goes and comes back (gone %d times, there %d)" % [gone, there])
+					check(stay == 0.0 or (stay == 1.0 and not hides), "the roof keeps off the player on " + where)
+	if shore.extras.has("roof"):
+		check(gone > 0 and there > 0, "the roof goes and comes back (gone %d times, there %d)" % [gone, there])
 	main.view.recentre()
 
 

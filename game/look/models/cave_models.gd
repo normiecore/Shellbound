@@ -274,16 +274,21 @@ static func boulder(m: MeshKit) -> void:
 static func inside(s: Shore, pushed: bool) -> MeshInstance3D:
 	var m := MeshKit.new(80)
 	m.keep_shape = true
-	_curtain(m, Vector3(-6.3, 0.35, -6.75), Vector3(6.3, 0.35, -6.75), Vector3(0, 0, 1), 4.45, 0.42, 84)
-	_curtain(m, Vector3(-6.0, 0.4, -0.95), Vector3(-6.0, 0.4, -6.7), Vector3(1, 0, 0), 3.0, 0.16, 28)
-	_curtain(m, Vector3(6.0, 0.4, -6.7), Vector3(6.0, 0.4, -5.85), Vector3(-1, 0, 0), 3.0, 0.16, 8)
-	_curtain(m, Vector3(6.0, 0.4, -3.1), Vector3(6.0, 0.4, -0.95), Vector3(-1, 0, 0), 3.0, 0.16, 16)
+	# The wall at the back and the one on each side are apart, so whichever the camera is behind can go. See Headland.hold_walls.
+	var walls: Array[MeshKit] = []
+	for i in 3:
+		walls.append(MeshKit.new(83 + i))
+		walls[i].keep_shape = true
+	_curtain(walls[0], Vector3(-6.3, 0.35, -6.75), Vector3(6.3, 0.35, -6.75), Vector3(0, 0, 1), 4.45, 0.42, 84)
+	_curtain(walls[1], Vector3(-6.0, 0.4, -0.95), Vector3(-6.0, 0.4, -6.7), Vector3(1, 0, 0), 3.0, 0.16, 28)
+	_curtain(walls[2], Vector3(6.0, 0.4, -6.7), Vector3(6.0, 0.4, -5.85), Vector3(-1, 0, 0), 3.0, 0.16, 8)
+	_curtain(walls[2], Vector3(6.0, 0.4, -3.1), Vector3(6.0, 0.4, -0.95), Vector3(-1, 0, 0), 3.0, 0.16, 16)
 	for side: float in [-1.0, 1.0]:  # Round the two corners of rock that stand into the room.
 		var ends: Array[Vector3] = [Vector3(side * 4.95, 0.4, -5.96), Vector3(side * 6.1, 0.4, -5.96), Vector3(side * 4.96, 0.4, -6.75), Vector3(side * 4.96, 0.4, -5.93)]
 		if side < 0.0:
 			ends = [ends[1], ends[0], ends[3], ends[2]]
-		_curtain(m, ends[0], ends[1], Vector3(0, 0, 1), 3.0, 0.14, 8)
-		_curtain(m, ends[2], ends[3], Vector3(-side, 0, 0), 3.0, 0.14, 6)
+		_curtain(walls[1 if side < 0.0 else 2], ends[0], ends[1], Vector3(0, 0, 1), 3.0, 0.14, 8)
+		_curtain(walls[1 if side < 0.0 else 2], ends[2], ends[3], Vector3(-side, 0, 0), 3.0, 0.14, 6)
 	# Stumps under the points overhead, and two that have met.
 	for p: Array in [[-3.9, -6.35, 1.1, 0.26], [-3.4, -6.5, 0.55, 0.19], [0.6, -6.45, 1.5, 0.30], [1.15, -6.4, 0.7, 0.21], [0.2, -6.3, 0.38, 0.15], [-5.5, -5.6, 0.9, 0.24]]:
 		_stump(m, Vector3(p[0], 0.55, p[1]), p[2], p[3])
@@ -306,6 +311,11 @@ static func inside(s: Shore, pushed: bool) -> MeshInstance3D:
 	node.material_override = paint
 	node.set_meta("no_shadow", true)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in 3:
+		var wall := s._look.put(walls[i], node, Vector3.ZERO, false)
+		wall.name = ["back", "left", "right"][i]
+		wall.material_override = paint
+		wall.set_meta("no_shadow", true)
 	return node
 
 
