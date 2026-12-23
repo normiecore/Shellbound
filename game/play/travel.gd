@@ -8,12 +8,15 @@ const EYE_REACH := 66.0  ## Points from either eye that still count as touching 
 const PLACE_REACH := 84.0  ## Points either side of a landmark.
 const HIDE_LANDMARK := 62.0  ## A landmark this close is not needed: you are there.
 
+const RISE := 7.0  ## Seconds a landmark takes to come up out of the sea, or to go down.
+
 var game: Node
 var seated := false
 var busy := false  ## The crab is making up its mind.
 var untouched := 0.0  ## Seconds since the last touch.
 var pointing := ""
 var facing_it := false
+var _up := {}  ## How far each landmark is up.
 var _sweep := 0.0
 var _tuck := 0.0
 var _settle := 0.0
@@ -117,7 +120,10 @@ func step(dt: float) -> void:
 	_settle -= dt
 	_felt -= dt
 	for id: String in Landmarks.nodes:
-		Landmarks.nodes[id].visible = Landmarks.point(id, 0.0).distance_to(game.crab.position) > HIDE_LANDMARK
+		var far := float(Landmarks.point(id, 0.0).distance_to(game.crab.position) > HIDE_LANDMARK)
+		var moved: bool = game.crab_is_moving() and _up.has(id)  # Otherwise nobody saw it there a moment ago.
+		_up[id] = move_toward(_up[id], far, dt / RISE) if moved else far
+		Landmarks.raise(id, _up[id])
 	_name_places(dt)
 
 
