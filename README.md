@@ -44,7 +44,8 @@ A relaxed mobile game about making a home on the back of a giant hermit crab. Bu
   of the file), then `store/captions.py` puts the captions on. The list of pictures and words is in `captions.py`.
 - The look is glazed pottery. Models are made in code, then `scripts/improve-meshes.sh` rounds them and stores soft
   light in them with Blender, into `game/look/better.res`. Run it after changing a model, or that model shows its
-  plain shape.
+  plain shape. It does only what is new or changed, in 10 to 50 seconds (`ALL=1` does everything again). A file in
+  `look/models/` with a static `make_all()` is found by itself.
 - `backup/` keeps copies of the home in the player's own iCloud. It is off until the player turns it on in Settings >
   Homes; `shellbound/home_backup` in `project.godot` turns it on for everyone who hasn't chosen. `backup_test.gd` plays
   it on pretend phones that share a pretend iCloud.
