@@ -1,10 +1,27 @@
 class_name SaveFile
 extends RefCounted
-## Reads and writes the save. Times are numbers in memory and UTC text on disk, as in the design's save example.
-## Writes go to a new file which is read back before it replaces the old one. The last good save is kept.
+## Reads and writes the home, and never loses one. Times are numbers in memory and UTC text on disk, as in the design's
+## save example.
+##
+## The home is at `path`. A new save goes to `.new`, is read back, and only then takes its place, and the one it replaces
+## becomes `.last`. So whenever the game is ended, one of the three is whole.
+## `<name>_kept/` holds older ones, each a whole home: as it was left on each of the last days it was played, as it was
+## before each of the last new builds first saved over it, and any file that could not be read. A new save never goes over
+## something that can't be read.
+
+const CAN_READ := 1  ## The newest save_version this build can open.
+const DAYS := 7
+const BUILDS := 3
+const UNREAD := 10
+const MENDED := 3
+const OLD := 6.0 * 3600.0  ## A home brought back from longer ago than this is worth a word to the player.
+
+enum Went { WELL, BACK, UNREAD, NEWER }  ## BACK: an older copy was opened. UNREAD and NEWER: none could be.
 
 var path: String
-var _wrote := 0  ## The last save written here, as a hash. The same one on disk is good, without taking it all apart to see.
+var build := ""  ## Goes into the save, so that a home can be kept as it was before a new build.
+var went := Went.WELL  ## How the last read() went.
+var _here := {}  ## What is known of the file at `path`: when it was last played and which build saved it. Empty if nothing is.
 
 
 func _init(at := "user://home.json") -> void:
@@ -15,37 +32,150 @@ func exists() -> bool:
 	return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".last")
 
 
+## The home, or nothing. Nothing is changed by reading, so it can be tried again.
 func read() -> Dictionary:
-	for file: String in [path, path + ".last"]:
-		if FileAccess.file_exists(file):
-			var state := decode(FileAccess.get_file_as_string(file))
-			if not state.is_empty():
-				return state
+	went = Went.WELL
+	_here = {}
+	var newer := false
+	var there := false
+	for file: String in [path, path + ".new", path + ".last"]:
+		if not FileAccess.file_exists(file):
+			continue
+		var text := FileAccess.get_file_as_string(file)
+		var state := decode(text)
+		if not state.is_empty():
+			if file == path:
+				_here = _about(state)
+			return state
+		if not file.ends_with(".new"):  # Only half written, if it can't be read. That is no home lost.
+			there = true
+			newer = newer or is_newer(text)
+	if not there:
+		return {}
+	for file in kept():
+		var state := decode(FileAccess.get_file_as_string(file))
+		if not state.is_empty():
+			went = Went.BACK
+			return state
+	went = Went.NEWER if newer else Went.UNREAD
 	return {}
 
 
+## Whether it is safely on the phone. If not, the home that was there before still is.
 func write(state: Dictionary) -> bool:
+	if build != "":
+		state.saved_by = build
 	var text := encode(state)
+	if not _is_home(JSON.parse_string(text)):
+		push_error("This home would not open again, so the last good one stays.")
+		return false
 	var fresh := path + ".new"
-	var file := FileAccess.open(fresh, FileAccess.WRITE)
+	if not _put_down(text, fresh) and not (_make_room() and _put_down(text, fresh)):
+		return false
+	if FileAccess.file_exists(path):
+		if _here.is_empty():
+			_here = _about(decode(FileAccess.get_file_as_string(path)))
+		if not _here.is_empty():
+			_keep_older(state)
+			DirAccess.rename_absolute(path, path + ".last")
+		elif not _set_aside(path):
+			return false
+	if DirAccess.rename_absolute(fresh, path) != OK:
+		_here = {}
+		return false
+	_here = _about(state)
+	return true
+
+
+func _put_down(text: String, at: String) -> bool:
+	var file := FileAccess.open(at, FileAccess.WRITE)
 	if file == null:
 		return false
 	file.store_string(text)
 	file.close()
-	if FileAccess.get_file_as_string(fresh) != text:
-		return false
-	if FileAccess.file_exists(path):
-		var before := FileAccess.get_file_as_string(path)
-		if hash(before) == _wrote or not decode(before).is_empty():
-			DirAccess.rename_absolute(path, path + ".last")
-	_wrote = hash(text)
-	return DirAccess.rename_absolute(fresh, path) == OK
+	return FileAccess.get_file_as_string(at) == text
+
+
+## On a full phone, today matters more than the oldest of the kept days. The last two always stay.
+func _make_room() -> bool:
+	var days := kept().filter(func(f: String) -> bool: return f.get_file().begins_with("day_"))
+	return days.size() > 2 and DirAccess.remove_absolute(days[-1]) == OK
+
+
+## The home on the phone had something wrong in it and has been mended. As it was, it stays with the older ones.
+func keep_as_it_was() -> void:
+	_put_by("mended_%d" % GameClock.time(), "mended_", MENDED)
+
+
+## Older homes and any that could not be read, the newest first.
+func kept() -> Array[String]:
+	var out: Array[String] = []
+	for name in DirAccess.get_files_at(_folder()) if DirAccess.dir_exists_absolute(_folder()) else PackedStringArray():
+		if name.ends_with(".json"):
+			out.append(_folder() + "/" + name)
+	out.sort_custom(func(a: String, b: String) -> bool: return [FileAccess.get_modified_time(a), a] > [FileAccess.get_modified_time(b), b])
+	return out
 
 
 func erase() -> void:
+	_here = {}
 	for file: String in [path, path + ".last", path + ".new"]:
 		if FileAccess.file_exists(file):
 			DirAccess.remove_absolute(file)
+
+
+func _folder() -> String:
+	return path.get_basename() + "_kept"
+
+
+static func _about(state: Dictionary) -> Dictionary:
+	return {} if state.is_empty() else {"at": state.get("last_seen_utc", 0.0), "by": state.get("saved_by", "")}
+
+
+## Before the first save of a new day or by a new build, the home that is still on the phone is put by.
+func _keep_older(state: Dictionary) -> void:
+	var day := Crabs.day_of(_here.at)
+	if day != Crabs.day_of(state.get("last_seen_utc", 0.0)):
+		_put_by("day_" + day, "day_", DAYS)
+	if build != "" and _here.by != build:
+		_put_by("before_" + build.validate_filename(), "before_", BUILDS)
+
+
+func _put_by(name: String, kind: String, most: int) -> void:
+	var to := "%s/%s.json" % [_folder(), name]
+	DirAccess.make_dir_recursive_absolute(_folder())
+	if DirAccess.copy_absolute(path, to + ".part") != OK or FileAccess.get_file_as_string(to + ".part") != FileAccess.get_file_as_string(path):
+		DirAccess.remove_absolute(to + ".part")  # A full phone, which has more need of the room.
+	elif DirAccess.rename_absolute(to + ".part", to) == OK:
+		_thin_out(kind, most)
+
+
+## Out of the way of the next save, but still there for a later build to make sense of.
+func _set_aside(file: String) -> bool:
+	DirAccess.make_dir_recursive_absolute(_folder())
+	var at := int(GameClock.time())
+	while FileAccess.file_exists("%s/unread_%d.json" % [_folder(), at]):
+		at += 1
+	if DirAccess.rename_absolute(file, "%s/unread_%d.json" % [_folder(), at]) != OK:
+		return false
+	_thin_out("unread_", UNREAD)
+	return true
+
+
+func _thin_out(kind: String, most: int) -> void:
+	for file in kept().filter(func(f: String) -> bool: return f.get_file().begins_with(kind)).slice(most):
+		DirAccess.remove_absolute(file)
+
+
+static func _is_home(read: Variant) -> bool:
+	return read is Dictionary and read.get("save_version") is float and read.save_version >= 1.0 and read.save_version <= CAN_READ \
+			and read.get("home") is Dictionary and read.get("crab") is Dictionary
+
+
+## A home saved by a later build than this one, which must be left for that build.
+static func is_newer(text: String) -> bool:
+	var json := JSON.new()
+	return json.parse(text) == OK and json.data is Dictionary and json.data.get("save_version") is float and json.data.save_version > CAN_READ
 
 
 static func encode(state: Dictionary) -> String:
@@ -54,13 +184,9 @@ static func encode(state: Dictionary) -> String:
 
 static func decode(text: String) -> Dictionary:
 	var json := JSON.new()
-	if json.parse(text) != OK or not json.data is Dictionary:
+	if json.parse(text) != OK or not _is_home(json.data):
 		return {}
-	var state: Dictionary = json.data
-	var version: Variant = state.get("save_version")
-	if not (version is int or version is float) or version < 1 or not state.has("home") or not state.has("crab"):
-		return {}
-	return _times(state, "", false)
+	return _times(json.data, "", false)
 
 
 ## Whole numbers and times as the rules want them, for a piece of a home that came from elsewhere as plain JSON.

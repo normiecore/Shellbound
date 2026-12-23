@@ -98,6 +98,8 @@ func moved_in(before: Array) -> void:
 	_shown_prints = ""
 	_whole_door = true
 	_sent_after.clear()
+	if not Visits.on():
+		return
 	for pal: Dictionary in Visits.pals(game.sim):
 		pal.sent = -1  # My notes may have been taken away while another home was open here.
 	if not before.is_empty():

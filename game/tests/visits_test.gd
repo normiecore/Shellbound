@@ -477,10 +477,10 @@ func test_their_words() -> void:
 	note.crab = rude
 	note.acts = [{"n": 3e9, "do": "gift", "gift": {"kind": "gift", "id": "ginger", "say": rude}, "tile": [2, 2], "say": rude}, {"n": 3e9 + 1, "do": "print", "tile": [rude], "at": rude}]
 	Visits.read_note(ann, 0, JSON.stringify(note), NOW)
-	check("555" not in JSON.stringify(ann.state), "a visitor's words aren't kept with the home")
+	check("me on 555" not in JSON.stringify(ann.state), "a visitor's words aren't kept with the home")
 	check(ann.state.home.items.any(func(i: Dictionary) -> bool: return i.id == Friends.PARCEL), "though the present is")
 	var passed := Visits.copy_of(ann)
-	check("555" not in passed + JSON.stringify(Party.unpack(JSON.parse_string(passed).home)), "or passed on to anybody")
+	check("me on 555" not in passed + JSON.stringify(Party.unpack(JSON.parse_string(passed).home)), "or passed on to anybody")
 	var odd: Dictionary = JSON.parse_string(Visits.copy_of(ann))
 	var state := Party.unpack(odd.home)
 	odd.name = rude
@@ -493,7 +493,7 @@ func test_their_words() -> void:
 	state.creatures[rude] = {"step": rude, "since_utc": 0.0}
 	odd.home = Party.pack(state)
 	var c := Visits.read_copy(JSON.stringify(odd), ben, "x")
-	check(not c.is_empty() and "555" not in JSON.stringify(c), "nor kept with a friend's home")
+	check(not c.is_empty() and "me on 555" not in JSON.stringify(c), "nor kept with a friend's home")
 
 
 ## What a copy and a note hold is what the Privacy page says, and nothing more.

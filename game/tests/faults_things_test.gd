@@ -1,0 +1,202 @@
+extends "res://tests/faults.gd"
+## Faults once found in lifting, carrying, setting down and putting away what the player owns.
+
+
+## A quiet home some weeks in, holding only these: things as [id, across, along], plants as [id, across, along, stage].
+func calm(items := [], plants := []) -> void:
+	var now := GameClock.time()
+	var s := Homes.new_home(sim.content)
+	s.crab.merge({"name": "Biscuit", "arrived_utc": now - 4.0 * 3600.0, "leaves_utc": now + 20.0 * 3600.0, "rest_until_utc": now - 3600.0, "walks": 9}, true)
+	s.merge({"created_utc": now - 20.0 * 86400.0, "last_seen_utc": now - 5.0}, true)
+	s.visit = {"started_utc": now - 600.0, "number": 20, "creature_stepped": true, "wonder_rolled": true, "flowers_rolled": true}
+	s.steps_seen = Homes.full(sim.content).steps_seen
+	s.wardrobe.items = s.wardrobe.items.filter(func(g: Dictionary) -> bool: return g.at == "worn")
+	s.bag.materials = {"driftwood": 10, "stone": 10, "fibre": 10}
+	s.bag.stored_items = []
+	s.home.items = []
+	s.home.plants = []
+	for i: Array in items:
+		s.home.items.append({"id": i[0], "from_place": "long_sand", "skin": null, "uid": int(s.home.next_uid), "tile": [i[1], i[2]], "turn": 0, "placed_utc": now, "placed_at": "long_sand", "memory": null})
+		s.home.next_uid = int(s.home.next_uid) + 1
+	for p: Array in plants:
+		s.home.plants.append({"uid": int(s.home.next_uid), "id": p[0], "tile": [p[1], p[2]], "planted_utc": now, "from_place": "long_sand", "stage": p[3],
+			"stage_ready_utc": now + 9000.0, "cared_this_stage": true, "gift_ready_utc": null})
+		s.home.next_uid = int(s.home.next_uid) + 1
+	await open_home(s)
+
+
+func thing(id: String) -> Dictionary:
+	for t: Dictionary in sim.state.home.items + sim.state.home.plants:
+		if t.id == id:
+			return t
+	return {}
+
+
+## A point on the screen where a touch meets this very thing.
+func spot(uid: int) -> Vector2:
+	var at := func() -> Vector2: return on_screen(main.home.things[uid].global_position + Vector3(0, 0.15, 0))
+	await bring(at)
+	for r in 10:
+		for i in 12:
+			var p: Vector2 = at.call() + Vector2.from_angle(i * TAU / 12.0) * r * 7.0
+			if in_view(p) and int(main.hands.thing_at(p).get("uid", -1)) == uid:
+				return p
+	check(false, "the %s can be touched" % sim.by_uid(uid).id)
+	return at.call()
+
+
+## Holds a thing until it is in the hand, and returns where the finger is.
+func lift(id: String) -> Vector2:
+	var at: Vector2 = await spot(int(thing(id).uid))
+	touch(at, true)
+	await until(func() -> bool: return main.hands.busy(), "holding the %s lifts it" % id, 3.0)
+	return at
+
+
+func put_in_satchel(from: Vector2) -> void:
+	var bag: Vector2 = main.hud.satchel.get_global_rect().get_center()
+	await carry(from, bag)
+	touch(bag, false)
+	await wait(0.5)
+
+
+# --- Cases ------------------------------------------------------------------------------------------------------------
+
+
+## The plant was drawn anew as it grew and the hand kept hold of the old picture, so it froze in the air and every frame
+## was a script fault until it was let go. A plant in a carried pot vanished.
+func case_a_plant_that_grows_in_the_hand_stays_in_it() -> void:
+	for held: String in ["taro", "pot"]:
+		await calm([["pot", 2, 3]], [["taro", 2 if held == "pot" else 4, 3, 1]])
+		var at: Vector2 = await lift(held)
+		var plant := thing("taro")
+		plant.stage_ready_utc = main.clock.now()
+		await until(func() -> bool: return int(plant.stage) == 2, "it grows", 3.0)
+		await carry(at, at + Vector2(50, -60))
+		var node: Node3D = main.home.things[int(plant.uid)]
+		check(node.position.y > 10.2, "it is up in the hand, and not at %s" % node.position)
+		touch(at + Vector2(50, -60), false)
+		await wait(1.0)
+		check(main.home.things[int(plant.uid)].position.is_equal_approx(main.home.rest_of(plant).origin), "it stands where it was set down")
+
+
+## The shell a small crab was about to move into could still be lifted. Put in the satchel, it was gone when the crab got
+## there, the scene never ended, and every touch at home after that did nothing.
+func case_the_shell_a_crab_is_moving_into_is_not_lifted() -> void:
+	await calm([["shell_smooth", 3, 3]])
+	var uid := int(thing("shell_smooth").uid)
+	sim.crabs.data.mine = [{"uid": 1, "kind": "bell", "glaze": 0, "name": "", "met_utc": 1.0, "met_at": "long_sand", "age": "little", "shell": "", "shared": 90,
+		"last_day": "", "extra_day": "", "out": true, "ready_utc": main.clock.now(), "for_uid": uid}]
+	sim.crabs.data.next_uid = 2
+	await until(func() -> bool: return main.crabs.busy(), "somebody starts to move house", 20.0)
+	var at: Vector2 = on_screen(main.home.things[uid].global_position + Vector3(0, 0.15, 0))
+	touch(at, true)
+	await wait(0.6)
+	slide_to(main.hud.satchel.get_global_rect().get_center(), at)
+	await wait(0.2)
+	touch(main.hud.satchel.get_global_rect().get_center(), false)
+	await until(func() -> bool: return not main.crabs.busy(), "the move comes to an end", 15.0)
+	check(sim.crabs.mine()[0].age == "grown" and thing("shell_smooth").is_empty() and sim.stored_count("shell_smooth") == 0, "the crab has its new shell")
+
+
+## A touch in the instant after letting go stopped the fall. The thing hung in the air, and one just made stayed a pale
+## shape that nobody put together.
+func case_a_thing_touched_as_it_falls_still_lands() -> void:
+	await calm()
+	await pick_from_cloth("made", "lantern")
+	await carry(main.hands.finger, Vector2(170, 480))
+	touch(Vector2(170, 480), false)
+	var item := thing("lantern")
+	await process_frame
+	var at: Vector2 = on_screen(main.home.things[int(item.uid)].global_position + Vector3(0, 0.3, 0))
+	check(int(main.hands.thing_at(at).get("uid", -1)) == int(item.uid), "the touch meets it on its way down")
+	await tap_at(at)
+	await until(func() -> bool: return main.chores.has(int(item.uid)), "it is put together", 3.0)
+	await until(func() -> bool: return not main.chores.busy(), "it is finished")
+	check(main.home.things[int(item.uid)].position.is_equal_approx(main.home.rest_of(item).origin), "it stands on the ground")
+
+
+## Makes something, leaves it to finish by itself, and sends the person to use `id` instead.
+func leave_work_for(id: String) -> void:
+	await pick_from_cloth("made", "tarp_shelter")
+	await carry(main.hands.finger, Vector2(130, 520))
+	touch(Vector2(130, 520), false)
+	await until(main.chores.busy, "something is being put together", 3.0)
+	await tap_at(await spot(int(thing(id).uid)))
+
+
+## While something else was still putting itself together, a bench could be taken from under somebody, who went on
+## sitting in the air.
+func case_whoever_sits_on_a_thing_gets_up_when_it_is_lifted() -> void:
+	await calm([["bench", 2, 2]])
+	await leave_work_for("bench")
+	await until(func() -> bool: return main.person.action == "sit", "they sit down")
+	check(main.chores.busy(), "the other thing is not finished yet")
+	await put_in_satchel(await lift("bench"))
+	check(main.person.action == "" and absf(main.person.position.y - Home.TOP.terrace_1) < 0.01, "nobody sits where the bench was (%s, \"%s\")" % [main.person.position, main.person.action])
+
+
+## In the same way a washing line could be put away while somebody was hanging their coat on it. The coat then hung on a
+## line that was not there: neither worn, nor in the basket.
+func case_a_coat_is_not_hung_on_a_line_that_was_put_away() -> void:
+	await calm([["washing_line", 1, 1]])
+	await leave_work_for("washing_line")
+	var at: Vector2 = await lift("washing_line")
+	var bag: Vector2 = main.hud.satchel.get_global_rect().get_center()
+	slide_to(bag, at)
+	for i in 600:
+		if main.person.action == "tie" and main.walker.tile.distance_to(Vector2i(2, 1)) < 3.0:
+			break
+		await process_frame
+	touch(bag, false)
+	await wait(1.0)
+	for garment: Dictionary in sim.state.wardrobe.items:
+		check(garment.at == "worn", "the %s is still worn, and not on a line in the satchel" % garment.id)
+
+
+## A long thing turned where somebody stood beside it went straight through them, and they stayed there.
+func case_nobody_is_left_standing_inside_a_thing_that_was_turned() -> void:
+	await calm([["washing_line", 1, 2]])
+	var line := thing("washing_line")
+	touch(await lift("washing_line"), false)
+	await wait(0.6)
+	var beside := Sim.tile_of(line) + Vector2i(0, 1)
+	main.walker.go([beside] as Array[Vector2i], false)
+	await until(func() -> bool: return main.walker.tile == beside and not main.walker.is_walking(), "they stand beside it", 5.0)
+	await tap_at(await spot(int(line.uid)))
+	await wait(1.5)
+	check(int(line.turn) == 1, "the line has turned")
+	check(main.open_at_home(main.walker.tile), "nobody stands in the line")
+
+
+## Something flicked up out of the satchel and let go at once was said to have no room, in an empty garden.
+func case_a_quick_flick_is_not_told_there_is_no_room() -> void:
+	await calm()
+	await tap_at(main.hud.satchel.get_global_rect().get_center())
+	var cloth: Cloth = main.hud.cloth
+	await until(func() -> bool: return cloth.out > 0.95, "the cloth rolls out")
+	var index: int = cloth.things.find_custom(func(t: Dictionary) -> bool: return t.kind == "made" and cloth.middle_of(cloth.things.find(t)).x > 20.0)
+	var at := cloth.middle_of(index)
+	touch(at, true)
+	await process_frame
+	slide_to(at - Vector2(0, 50), at)
+	check(main.hands.busy(), "it is in the hand")
+	touch(at - Vector2(0, 60), false)
+	await wait(0.3)
+	check(main.hud.toast_text() != main.words.hints.no_room, "nothing is said about room")
+	check(sim.state.bag.materials.values().all(func(n: Variant) -> bool: return int(n) == 10) and sim.state.bag.stored_items.is_empty(), "it is all back as it was")
+
+
+## A pot with a plant in it could be set down on a rug, where nothing may be planted. With the pot put away, the plant
+## grew out of the rug.
+func case_a_potted_plant_does_not_end_up_growing_out_of_a_rug() -> void:
+	await calm([["pot", 1, 2], ["rug", 3, 2]], [["taro", 1, 2, 0]])
+	var at: Vector2 = await lift("pot")
+	var rug: Vector2 = on_screen(main.home.global_transform * (main.home.tile_middle(Vector2i(3, 3)) + Vector3(0, 0.85, 0))) + Vector2(0, Hands.ABOVE)  # Where the finger is, with the pot over the rug.
+	await carry(at, rug)
+	touch(rug, false)
+	await wait(1.0)
+	check(Sim.tile_of(thing("pot")) != Vector2i(1, 2), "the pot was moved")
+	await put_in_satchel(await lift("pot"))
+	check(sim.stored_count("pot") == 1, "the pot is put away")
+	check(sim.item_at(Sim.tile_of(thing("taro")), true).is_empty(), "the plant is not on the rug")
