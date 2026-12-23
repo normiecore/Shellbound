@@ -14,7 +14,7 @@ class Rough extends Wire:
 	var most_sure := 0
 
 	func carry(from: String, to: String, text: String, sure: bool) -> void:
-		var m: Dictionary = JSON.parse_string(text)
+		var m: Dictionary = JSON.parse_string(text.trim_prefix("@"))
 		var sum: Array = sums.get_or_add(str(m.get("x", m.k)), [0, 0])
 		sum[0] += 1
 		sum[1] += text.length()

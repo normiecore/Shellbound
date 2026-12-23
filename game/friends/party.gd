@@ -22,7 +22,7 @@ extends RefCounted
 ##   x {x, w}                    anything else the game tells: `x` says what, `w` holds the rest. See together.gd
 ##   bye {}
 
-const VERSION := 3
+const VERSION := 4
 const MOST := 4
 const LONGEST := 90000  ## Letters in one message. Apple carries no more, and only a host has reason to say this much.
 const LONG := 4000  ## Letters in what anybody else has to say.

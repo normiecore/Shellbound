@@ -208,8 +208,8 @@ func meet() -> void:
 	await until(func() -> bool: return button("ann", "Say goodnight") != null, "Ann's home is open")
 	await picture("ann", "open")
 	await fits("ann", "the open home")
-	var code: int = phones.ann.main.together.door.code
-	check(code >= 100000, "the code has six numbers")
+	var code: String = phones.ann.main.together.door.code
+	check(Gate.read_code(code.to_lower().insert(4, " ")) == code, "the code can be typed as it is read out: " + code)
 	await press("ann", "Share your code, " + phones.ann.main.together.door.code_text())
 	check("share" in phones.ann.apple.asked, "the share sheet opens")
 	await press("ann", "Back")
