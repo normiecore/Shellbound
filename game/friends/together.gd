@@ -200,6 +200,7 @@ func _home_came(state: Dictionary) -> void:
 
 func _open_home() -> void:
 	stop()
+	door._cut()  # Now, or the end of the last visit would cut the line of this one.
 	_new_party()
 	party.open_home(game.sim.state)
 	_mirror = Mirror.new()

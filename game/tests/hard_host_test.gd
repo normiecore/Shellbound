@@ -45,7 +45,8 @@ func _initialize() -> void:
 	root.add_child(notes)
 	await play([meet, short_nap, get_up_late, beach_and_site, saved_at_once, long_nap, parcel_and_goodnight, pot_and_goodnight,
 			second_invite, invite_on_the_way, late_match, another_home,
-			asleep_in_the_middle, invite_at_a_neighbours, cut_short])
+			asleep_in_the_middle, invite_at_a_neighbours,
+			host_elsewhere, arrives_in_the_middle, both_asleep, closed_and_opened, nobody_there, invite_on_their_beach, brand_new, cut_short])
 	finish("Hard host test")
 
 
@@ -430,3 +431,212 @@ func cut_short() -> void:
 		var again := Sim.new(phones.ann.main.content)
 		again.resume(SaveFile.new(phones[who].path).read(), phones[who].main.clock.now())
 		check(not again.state.home.items.is_empty() and again.state.crab.name == "Secret " + who, who + "'s home opens again")
+
+
+## Ann is on the seat between the crab's eyes and sends it off, looks in her satchel and frames a postcard, all with people
+## in her garden. Nobody is moved, and she isn't told that they left.
+func host_elsewhere() -> void:
+	await open_home("ann")
+	await visit("ben", "ann")
+	hush()
+	var ann: Node = phones.ann.main
+	ann.travel.go()
+	await until(func() -> bool: return mode("ann") == "PROW", "Ann sits down in front")
+	await wait(1.0)
+	ann.sim.set_off(ann.clock.now())
+	ann.postcards.open()
+	check(ann.postcards.is_open(), "and frames a postcard")
+	await wait(1.0)
+	await can_walk("ben")
+	ann.postcards.close()
+	ann.travel.leave()
+	check(mode("ann") == "HOME", "Ann gets up again")
+	await open_satchel("ann")
+	await nap("ann", 10.0)
+	ann.hud.cloth.open = false
+	check(is_at("ben", "ann"), "and Ben is still there: %s" % [notes.said])
+	await can_walk("ann")
+	await until(func() -> bool: return company("ben").people.ann.walker.tile == ann.walker.tile and not company("ben").people.ann.down, "and sees Ann where she is")
+
+
+## A friend's home arrives while Cat is in the middle of something of her own: on the seat, on her beach, framing a
+## postcard, with a thing in her hand, with the satchel open, fast asleep.
+func arrives_in_the_middle() -> void:
+	var cat: Node = phones.cat.main
+	var things: int = cat.sim.state.home.items.size()
+	for what: String in ["seat", "beach", "way down", "postcard", "hand", "satchel", "words"]:
+		hush()
+		match what:
+			"seat":
+				cat.travel.go()
+				await until(func() -> bool: return mode("cat") == "PROW", "Cat sits down in front")
+			"beach", "way down":
+				cat.ashore.go_down()
+				await until(func() -> bool: return mode("cat") == ("SHORE" if what == "beach" else "MOVING"), "Cat goes to her beach", 40.0)
+			"postcard": cat.postcards.open()
+			"hand":
+				await calm("cat")
+				var thing: Dictionary = cat.sim.state.home.items.filter(func(i: Dictionary) -> bool: return not cat.content.is_ground(i.id))[0]
+				cat.hands.lift({"how": "move", "uid": int(thing.uid), "id": thing.id, "thing": thing, "plant": false, "turn": int(thing.turn)}, cat.home.things[int(thing.uid)])
+				await wait(0.3)
+				check(cat.hands.busy(), "Cat lifts something")
+			"satchel": await open_satchel("cat")
+			"words": cat._on_settings("text")
+		together("cat").visit(together("ann").door.code)
+		await until(func() -> bool: return is_at("cat", "ann"), "Cat gets to Ann's from the " + what, 40.0)
+		check(not cat.postcards.is_open() and not cat.hands.busy() and not cat.hud.is_open() and not cat.hud.cloth.open and cat.shore == null, "with everything put down: " + what)
+		await can_walk("cat")
+		together("cat").go_home()
+		await is_home_and_well("cat")
+	check(cat.sim.state.home.items.size() == things, "nothing of hers is lost or doubled")
+	cat._on_settings("text")
+	cat._on_settings("text")
+	cat.hud.close()
+
+
+## Ben sits, then holds Cat's hand, then has the words open, and each time his phone sleeps. Then he and Ann both sleep
+## for a minute, which nobody but Cat is awake for.
+func both_asleep() -> void:
+	await visit("cat", "ann")
+	var bench: Dictionary = put("bench")
+	await until(func() -> bool: return not bench.is_empty() and away("ben").home.things.has(int(bench.uid)), "there is a bench")
+	phones.ben.main.uses.sit(away("ben").sim.by_uid(int(bench.uid)))
+	await until(func() -> bool: return phones.ben.main.person.action == "sit", "Ben sits down")
+	await nap("ben", 20.0, 10.0)
+	await wait(1.0)
+	check(phones.ben.main.person.action == "sit" and company("cat").people.ben.person.action == "sit", "and is sitting there still")
+	await can_walk("ben")
+	company("ben").hands["me"] = "cat"
+	together("ben")._tell_hands()
+	await until(func() -> bool: return company("cat").hands.get("ben", "") == "me", "Cat has him by the hand")
+	await nap("cat", 20.0, 10.0)
+	await wait(1.0)
+	check(company("cat").hands.get("ben", "") == "me" and company("ben").hands.get("me", "") == "cat", "and still has")
+	hush()
+	sleep("ann", true)
+	sleep("ben", true)
+	await is_home_and_well("cat", "lost sight of")
+	for who: String in ["ann", "ben"]:
+		phones[who].main.clock.skipped += 60.0
+		sleep(who, false)
+	await is_home_and_well("ben", "lost sight of")
+	await wait(2.0)
+	check(together("ann").hosting() and company("ann").people.is_empty(), "Ann is alone, with her home open")
+	await visit("ben", "ann")
+
+
+## The phone puts the game away for good while it is out of sight, and it is opened again afterwards.
+func closed_and_opened() -> void:
+	await visit("cat", "ann")
+	hush()
+	var before := all_ginger()
+	for who: String in ["ben", "ann"]:
+		sleep(who, true)
+		await reopen(who)
+		check(together(who).party == null and at_home(who), who + " is in their own home")
+		check(phones[who].sim.state.crab.name == "Secret " + who, "which is as it was")
+		await can_walk(who)
+		if who == "ben":
+			await wait(1.0)
+			check(is_at("cat", "ann"), "Cat and Ann go on without him")
+	await is_home_and_well("cat", "lost sight of")
+	check(all_ginger() == before, "nothing is lost or doubled: %d, not %d" % [all_ginger(), before])
+	await open_home("ann")
+	await visit("ben", "ann")
+	await visit("cat", "ann")
+
+
+## The same phone and the same file, with the game started afresh. Apple tells the others.
+func reopen(who: String) -> void:
+	var p: Phone = phones[who]
+	var skipped: float = p.main.clock.skipped
+	p.main.queue_free()
+	p.main = null
+	wire.leave(who)
+	wire.on_way = wire.on_way.filter(func(m: Array) -> bool: return m[1] != who)
+	wire.asleep.erase(who)
+	await process_frame
+	await process_frame
+	p.main = (load("res://main.tscn") as PackedScene).instantiate()
+	p.main.save_file = SaveFile.new(p.path)
+	p.apple = new_apple()
+	p.apple.who = who
+	p.apple.wire = wire
+	wire.links[who] = p.apple
+	p.main.backup.apple = p.apple
+	p.view.add_child(p.main)
+	p.main.clock.skipped = skipped
+	await until(func() -> bool: return p.main.mode == p.main.Mode.HOME, who + "'s home opens")
+	p.main.hud.close()
+	await wait(1.0)
+	p.main.hud.close()
+
+
+## Ben and Cat have the same code, and nobody is at home there. They find each other and nothing else, and can stop. Then
+## Ann types the code she has just been given herself.
+func nobody_there() -> void:
+	for who: String in ["ben", "cat"]:
+		together(who).go_home()
+		await is_home_and_well(who)
+	hush()
+	for who: String in ["ben", "cat"]:
+		together(who).visit(654321)
+	await wait(20.0)
+	for who: String in ["ben", "cat"]:
+		check(at_home(who) or mode(who) == "HOME", who + " is at home meanwhile")
+		await press(who, "Stop looking")
+	await wait(3.0)
+	for who: String in ["ben", "cat"]:
+		await is_home_and_well(who)
+		check(notes.said.get(who, []).is_empty(), "and nothing is said about people nobody asked for: %s" % [notes.said.get(who, [])])
+	hush()
+	var code: int = together("ann").door.code
+	together("ann").visit(code)
+	await wait(3.0)
+	await press("ann", "Stop looking")
+	await wait(1.0)
+	check(together("ann").party == null and not together("ann").hosting(), "Ann's home is closed")
+	await is_home_and_well("ann")
+
+
+## Cat is on her way down to the beach of a friend who is out, or down there, or on her way up, when she is asked over.
+func invite_on_their_beach() -> void:
+	Visits.switched_on = true
+	var near: Neighbours = together("cat").neighbours
+	var pal: Dictionary = Visits.pals(phones.cat.sim)[0]
+	near.copies[int(pal.uid)] = {"name": "n_wren", "tide": [], "read": "", "crabs": [], "state": Friends.for_friends(phones.ben.sim.state)}
+	await open_home("ann")
+	for when: String in ["down", "there", "up"]:
+		near.go(pal)
+		await until(func() -> bool: return mode("cat") == "VISITING", "Cat is at a friend's who is out")
+		away("cat").go_down()
+		if when != "down":
+			await until(func() -> bool: return phones.cat.main.shore != null and mode("cat") == "VISITING", "Cat is on their beach")
+		if when == "up":
+			away("cat").go_up()
+		phones.cat.apple.accept(str(together("ann").door.code))
+		await until(func() -> bool: return is_at("cat", "ann"), "Cat is at Ann's from the beach, " + when, 30.0)
+		check(phones.cat.main.shore == null and away("cat").pal.is_empty() and phones.cat.main.person.get_parent() == away("cat").home, "and stands in Ann's garden")
+		await can_walk("cat")
+		together("cat").go_home()
+		await is_home_and_well("cat")
+	Visits.switched_on = false
+
+
+## Somebody who has never been here before isn't shown Apple's page out of nowhere. Once they look at Friends and say who
+## they are, an invite they have already accepted is heard.
+func brand_new() -> void:
+	var cat: Node = phones.cat.main
+	cat.sim.state.friends.name = ""
+	cat.save()
+	sleep("cat", true)
+	await reopen("cat")
+	check(not "start" in phones.cat.apple.asked, "nobody is asked to sign in")
+	together("cat").open_page()
+	await press("cat", "Pip")
+	await until(func() -> bool: return "start" in phones.cat.apple.asked, "until they have picked a name")
+	phones.cat.apple.accept(str(together("ann").door.code))
+	await until(func() -> bool: return is_at("cat", "ann"), "Then the invite is heard", 30.0)
+	check(company("ann").people.cat.name.text == "Pip", "and Ann reads their name")
+	together("ann").goodnight()
+	await is_home_and_well("cat", "said goodnight")
