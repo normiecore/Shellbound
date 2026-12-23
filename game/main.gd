@@ -3,7 +3,7 @@ extends Node3D
 ## The rules are in core/sim.gd. How things look is in look/ and world/. What the player does by hand is in play/:
 ## travel.gd (the crab and where it goes), hands.gd (lifting and dropping), satchel.gd, ashore.gd and nipper.gd (the guide).
 
-const TAP_TIME := 450  ## Milliseconds.
+const TAP_TIME := 0.45  ## Seconds.
 const TAP_SLIP := 14.0  ## Points a finger may slide and still be a tap.
 const REACH := 32.0  ## How near a tap must be to a thing, in points.
 
@@ -52,7 +52,7 @@ var _time := 0.0
 var _tick_in := 0.0
 var _save_in := 0.0
 var _touch_from := Vector2.ZERO
-var _touch_at := 0
+var _touch_for := 0.0  ## Seconds the finger has been down. One slow frame counts for little, or a stutter would swallow the tap.
 var _touches := {}
 var _slid := 0.0
 var _holder := 0  ## The finger that is carrying something. Safari numbers its touches from anywhere, not from 0.
@@ -341,6 +341,7 @@ func version_text() -> String:
 
 
 func _process(dt: float) -> void:
+	_touch_for += minf(dt / maxf(Engine.time_scale, 0.01), 0.1)
 	dt = minf(dt, 0.1)
 	_time += dt
 	if hud.is_open():
@@ -731,7 +732,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_touches[event.index] = event.position
 			if _touches.size() == 1:
 				_touch_from = event.position
-				_touch_at = Time.get_ticks_msec()
+				_touch_for = 0.0
 				_slid = 0.0
 				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or postcards.framing:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
@@ -750,7 +751,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			var was_down := _touches.erase(event.index)
 			_stepped = false
 			_pair = []
-			if was_down and _touches.is_empty() and _slid < TAP_SLIP and Time.get_ticks_msec() - _touch_at < TAP_TIME:
+			if was_down and _touches.is_empty() and _slid < TAP_SLIP and _touch_for < TAP_TIME:
 				_tap(event.position)
 	elif event is InputEventScreenDrag and _touches.has(event.index):
 		_touches[event.index] = event.position
