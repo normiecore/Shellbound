@@ -16,7 +16,7 @@ const PALETTES := {
 const HOURS := [[0.0, "night"], [4.6, "night"], [6.0, "dawn"], [8.5, "day"], [16.0, "day"], [18.3, "dusk"], [19.4, "dusk"],
 	[20.6, "night"], [24.0, "night"]]
 const HOUR_OF := {"dawn": 6.4, "day": 12.0, "dusk": 18.8, "night": 22.5}
-const SEA_HALF := 190.0
+const SEA_HALF := 256.0  ## Half the width of the coast map, see tools/bake_coast.gd.
 ## Shadow depth, colour strength in light, dark edges, colour strength in shade.
 const TONE := Vector4(1.0, 0.92, 0.35, 0.95)
 const TONE_NIGHT := Vector4(0.76, 1.0, 0.15, 1.0)
@@ -51,6 +51,7 @@ func _ready() -> void:
 	for pair: Array in [[paint, "paint"], [water, "water"], [finish, "finish"]]:
 		pair[0].shader = load("res://look/shaders/%s.gdshader" % pair[1])
 		pair[0].set_shader_parameter("brush", brush)
+	water.set_shader_parameter("waves", load("res://look/tex/waves.png"))
 	for pair: Array in [[tall, "CLEAR"], [land, "LAND"], [joined, "JOINED"]]:
 		var variant := Shader.new()
 		variant.code = paint.shader.code.replace("// VARIANT HERE", "#define " + pair[1])
@@ -218,8 +219,9 @@ func whale_paint() -> ShaderMaterial:
 	return _whale_paint
 
 
+## The sea floor, the edge of the land and what lies on the bottom, from tools/bake_coast.gd.
 func set_depth_map(texture: Texture2D) -> void:
-	water.set_shader_parameter("depth_map", texture)
+	water.set_shader_parameter("coast", texture)
 	water.set_shader_parameter("world_half", SEA_HALF)
 
 
