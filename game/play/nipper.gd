@@ -42,6 +42,7 @@ var _ride_in := 9.0
 var _asked := false  ## This idea has already been explained by touching him.
 var _asked_at := 0.0
 var _step := ""  ## Which step of making or planting is being explained.
+var _showing_how := ""  ## The words that go with it.
 var _beckon := 0.0
 var _watched := -1  ## The thing being made that he has already stepped back from.
 var _still := 0.0  ## Seconds since the player last got anywhere.
@@ -217,18 +218,20 @@ func _rethink() -> void:
 	if _key(now) != _key(idea):
 		if not idea.is_empty() and _pick == 0:
 			if _is_done(idea):
-				game.hud.warm_goal()
+				game.hud.warm_goal(_goal_line(idea, int(idea.need)))
 			_praise(idea.id)
 		_since = 0.0
 		_told = 0
 		_move_in = 0.0
 		_asked = false
 	idea = now
-	var text := _fill(game.words.guide[idea.id].goal, idea)
-	if int(idea.need) > 0:
-		text += "  %d of %d" % [idea.have, idea.need]
-	game.hud.set_goal(text if game.ideas_on else "")
+	game.hud.set_goal(_goal_line(idea, int(idea.have)) if game.ideas_on else "")
 	game.hud.dial.wants = float(idea.id == "sky")
+
+
+func _goal_line(what: Dictionary, have: int) -> String:
+	var text := _fill(game.words.guide[what.id].goal, what)
+	return text + "  %d of %d" % [have, what.need] if int(what.need) > 0 else text
 
 
 ## While the giant crab is what is meant, its name shows over its eyes, so nobody mistakes which crab that is.
@@ -331,12 +334,13 @@ func _coach(dt: float) -> void:
 	if game.ideas_on and not sim.seen("helped") and not sim.seen("built") and not _making().is_empty():
 		step = "help"
 	if step != _step:
-		if _step in ["carry", "help"]:
+		if _step in ["carry", "help"] and game.hud.toast_text() == _showing_how:  # Never what has been said since.
 			game.hud.hush()
 		_step = step
 		if step != "" and not sim.seen("how_%s_%d" % [step, HOW]):
 			sim.mark_seen("how_%s_%d" % [step, 2 if sim.seen("how_%s_1" % step) else 1])
-			game.hud.say(_fill(game.words.steps[step], idea), 12.0, "Nipper")
+			_showing_how = _fill(game.words.steps[step], idea)
+			game.hud.say(_showing_how, 12.0, "Nipper")
 
 
 func _talk(dt: float) -> void:

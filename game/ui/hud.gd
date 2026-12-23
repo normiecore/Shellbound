@@ -222,12 +222,14 @@ func add_name(id: String, text: String) -> void:
 
 
 ## Where a place name goes on the sky, and how clearly it should show (0 to 1).
-func set_name_at(id: String, at: Vector2, want: float, dt: float) -> void:
+## `on_land` is for a name with trees and hills behind it, and not the sky.
+func set_name_at(id: String, at: Vector2, want: float, dt: float, on_land := false) -> void:
 	var l: Label = _names[id]
 	l.modulate.a = move_toward(l.modulate.a, want, dt * 2.5)
 	l.visible = l.modulate.a > 0.0 and not framing
-	l.add_theme_color_override("font_color", INK.lerp(CREAM, dark))
-	l.add_theme_color_override("font_outline_color", Color(CREAM.lerp(NIGHT, dark), 0.55))  # Hills behind may be as dark as the words.
+	var pale := 1.0 if on_land else dark
+	l.add_theme_color_override("font_color", INK.lerp(CREAM, pale))
+	l.add_theme_color_override("font_outline_color", Color(CREAM.lerp(NIGHT, pale), 0.55))  # Hills behind may be as dark as the words.
 	if l.visible:
 		l.reset_size()
 		var limit := _root.get_viewport_rect().size
@@ -299,8 +301,10 @@ func goal_text() -> String:
 
 
 ## What the line at the top asked for has been done. It stays a moment longer, warm, before the next one slides in.
-func warm_goal() -> void:
+## A count shows the last one as well.
+func warm_goal(whole := "") -> void:
 	if _goal.modulate.a > 0.5 and _goal.text != "":
+		_goal.text = whole if whole != "" and _goal.text.get_slice("  ", 0) == whole.get_slice("  ", 0) else _goal.text
 		_goal_glow = 1.0
 
 

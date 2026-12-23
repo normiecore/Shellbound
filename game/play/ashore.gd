@@ -389,11 +389,25 @@ func beach_under(origin: Vector3, ray: Vector3) -> bool:
 ## Whether a touch is anywhere on this stretch of coast. The sand seen from the garden runs on well past the beach, and
 ## anyone asked to touch the shore will touch the part they can see. While the crab walks, it says to wait.
 func coast_under(origin: Vector3, ray: Vector3) -> bool:
-	if ray.y > -0.01 or crab_along(origin, ray) < INF:
-		return false
-	var p := origin + ray * ((0.4 - origin.y) / ray.y)
-	var round_from_here := wrapf(atan2(p.x, p.z) - Island.angle_of(land().place), -PI, PI)
-	return (absf(round_from_here) < TAU / 10.0 or not can_go()) and game.island.height(p.x, p.z) > 0.0
+	var p: Variant = land_under(origin, ray)
+	return p != null and (absf(wrapf(atan2(p.x, p.z) - Island.angle_of(land().place), -PI, PI)) < TAU / 10.0 or not can_go())
+
+
+## Where a touch meets the land, or null for the sea, the sky and the crab. It feels its way along, so a touch on a hill
+## means the hill and not whatever lies behind it.
+func land_under(origin: Vector3, ray: Vector3) -> Variant:
+	if crab_along(origin, ray) < INF:
+		return null
+	var far := 1.0
+	while far < 320.0:
+		var p := origin + ray * far
+		var ground: float = game.island.height(p.x, p.z)
+		if ground > 0.0 and ground >= p.y:
+			return p
+		if p.y < 0.0:
+			return null
+		far += 0.5 + far * 0.015
+	return null
 
 
 ## The middle of the beach, for the name over it.

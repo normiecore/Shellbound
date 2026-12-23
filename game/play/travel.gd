@@ -210,7 +210,7 @@ func _name_places(dt: float) -> void:
 	for id: String in game.content.landings():
 		var top := spot(id, Landmarks.TOP[id] + 1.0)
 		var behind: bool = game.view.is_position_behind(top)
-		game.hud.set_name_at(id, Vector2.ZERO if behind else game.view.unproject_position(top) - Vector2(0, 8), float(id == there and not behind), dt)
+		game.hud.set_name_at(id, Vector2.ZERO if behind else game.view.unproject_position(top) - Vector2(0, 8), float(id == there and not behind), dt, top.y < game.view.global_position.y + 3.0)
 
 
 # --- Coming and going ---------------------------------------------------------------------------------------------
@@ -317,11 +317,16 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	var tile: Variant = game.home.tile_under(origin, ray)
 	if tile != null and at.y > view.get_viewport().get_visible_rect().size.y * 0.5:
 		leave(func() -> void: game.walker.go([tile] as Array[Vector2i], false))
-	elif going() == "" and game.ashore.coast_under(origin, ray):
+		return
+	var land: Variant = game.ashore.land_under(origin, ray)
+	if land != null and going() == "" and land.y < 5.0 and game.ashore.coast_under(origin, ray):
 		_here()
-	else:  # Sea, sky or a hill far off. It looks that way, too.
-		game.sound.play("tap")
-		game.crab.look_at_point(origin + ray * 160.0, 1.6)
+		return
+	# Sea, sky or a hill. It looks that way, too, and hills get a word about why nobody goes there.
+	game.sound.play("tap")
+	game.crab.look_at_point(land if land != null else origin + ray * 160.0, 1.6)
+	if land != null:
+		game.hud.say((game.words.steps.no_beach as String).format({"crab": game.crab_name()}), 3.0)
 
 
 ## The beach they are stopped at was touched from up here. That may mean going down to it, or staying a while.
