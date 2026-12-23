@@ -90,3 +90,22 @@ func case_a_day_away_on_a_bench() -> void:
 	await wait(0.5)
 	await a_day_later()
 	check(main.person.position.distance_to(main.home.tile_middle(main.walker.tile)) < 0.1, "the player stands on the ground")
+
+
+## Between the first water and the crab's name there are some seconds. Ended in them, the game never asked again.
+func case_closed_before_the_crab_has_a_name() -> void:
+	await open_home()
+	await tap_at(Vector2(200, 250))
+	await until(func() -> bool: return main._woken and main.person.action == "", "the first touch wakes you")
+	await wait(1.0)
+	await tap_at(on_screen(main.home.things[int(sim.state.home.plants[0].uid)].global_position))
+	await until(func() -> bool: return sim.seen("water"), "the seedling is watered")
+	main.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
+	var kept: Dictionary = main.save_file.read()
+	await until(func() -> bool: return button("You choose") != null, "the crab asks for a name")
+	await press("You choose")
+	await open_home(kept)
+	check(sim.state.crab.name == "", "it was closed before that")
+	await until(func() -> bool: return button("You choose") != null, "Nipper asks what the crab is called", 15.0)
+	await press("You choose")
+	check(sim.state.crab.name != "" and not main.hud.is_open(), "the crab has its name")
