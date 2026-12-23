@@ -19,26 +19,48 @@ const ALL := {
 	"boat": [Boat, "both", "dusk night"],
 	"moon": [Moon, "both", "night"],
 	"plankton": [Plankton, "both", "night"],
+	"turtle": [Turtle, "both", "dawn day dusk"],
+	"dragon": [Dragon, "shelter", "dawn day dusk"],
+	"nautilus": [Nautilus, "both", "dawn dusk night"],
+	"village": [Village, "both", "dusk night"],
 	"home": [TinyHome, "both", "dawn day dusk night"],
 }
-const RARE := "home"
+const SELDOM := ["octopus", "seahorse", "whale", "turtle", "dragon"]
+const RARE := ["home", "nautilus", "village"]
+## How often one of the seldom and one of the rare ones comes, for those who take their time and for those who were quick.
+const SLOW := [0.17, 0.04]
+const QUICK := [0.48, 0.13]
+const DRY := 6  ## After this many everyday ones a seldom one comes by itself.
 const OPEN := ["grass_shoulder", "sounding_caves", "sea"]
 const ROOM := 1.55  ## How far from the middle anything swims.
 
 
-## Which one is in it this time: any that belongs to this place and light and has not been seen since the others were.
-static func choose(place: String, light: String, seen: Array) -> String:
+static func kind(id: String) -> int:
+	return 2 if id in RARE else int(id in SELDOM)
+
+
+## Who can come here at this hour, of one kind: 0 everyday, 1 seldom, 2 rare.
+static func about(place: String, light: String, of: int) -> Array:
 	var here := "open" if place in OPEN else "shelter"
-	var fit := ALL.keys().filter(func(id: String) -> bool: return ALL[id][1] in [here, "both"] and light in (ALL[id][2] as String).split(" ") and id != RARE)
-	if RARE not in seen and seen.size() > 3 and randf() < 0.09:
-		return RARE
-	var fresh := fit.filter(func(id: String) -> bool: return id not in seen)
-	if fresh.is_empty():  # All of these have been here, so they begin again, except whoever was here last.
-		var last: String = seen[-1] if seen.size() else ""
-		for id: String in fit + [RARE]:
-			seen.erase(id)
-		fresh = fit.filter(func(id: String) -> bool: return id != last)
-	return fresh.pick_random()
+	return ALL.keys().filter(func(id: String) -> bool: return kind(id) == of and ALL[id][1] in [here, "both"] and light in (ALL[id][2] as String).split(" "))
+
+
+## Which one is in it this time. `quick` is for a cup drawn up just as somebody pulled at it. Those who were seen
+## longest ago are likeliest, and nobody comes twice running. The very first is always one of the seldom ones.
+static func choose(place: String, light: String, seen: Array, quick := false) -> String:
+	var odds: Array = QUICK if quick else SLOW
+	var luck := randf()
+	var of := 2 if luck < odds[1] else int(luck < odds[1] + odds[0])
+	var lately := seen.slice(-DRY)
+	if seen.is_empty() or lately.size() == DRY and lately.all(func(id: String) -> bool: return kind(id) == 0):
+		of = maxi(of, 1) if seen.size() else 1
+	var last: String = seen[-1] if seen.size() else ""
+	var fit := about(place, light, of).filter(func(id: String) -> bool: return id != last)
+	if fit.is_empty():
+		fit = about(place, light, 0).filter(func(id: String) -> bool: return id != last)
+	fit.shuffle()
+	fit.sort_custom(func(a: String, b: String) -> bool: return seen.rfind(a) < seen.rfind(b))
+	return fit.slice(0, maxi(1, ceili(fit.size() * 0.5))).pick_random()
 
 
 static func make(id: String, cup: Node) -> Tiny:
@@ -640,6 +662,94 @@ class Boat extends Tiny:
 		water({"lamp": Vector3(body.position.x, body.position.z, 0) * SeaCupModels.SMALL + Vector3(0, 0, shines)})
 
 
+# --- Now and then -----------------------------------------------------------------------------------------------------
+
+
+## New to all this. It comes up to breathe, goes round whatever is put in its way, and rows as if the cup were the sea.
+class Turtle extends Tiny:
+	var body := Node3D.new()
+	var oars: Array[Node3D] = []
+	var way := 0.6
+	var row := 0.0
+	var breath := 4.0
+	var eager := 0.0
+
+	func build() -> void:
+		bed("clear")
+		water({"tint": Vector3(0.13, 0.50, 0.55), "cover": 0.12})
+		add_child(body)
+		add("turtle", body, Vector3.ZERO, true)
+		for s: float in [1.0, -1.0]:
+			var oar := add("turtle_oar", body, Vector3(s * 0.24, -0.02, 0.22))
+			oar.scale.x = s
+			oars.append(oar)
+		body.scale = Vector3.ONE * 1.35
+		body.position = Vector3(0.4, -0.42, 0)
+
+	func live(dt: float) -> void:
+		breath -= dt
+		if breath < -2.6:
+			breath = randf_range(7.0, 11.0)
+		var up := smoothstep(0.0, -0.9, breath) * smoothstep(-2.6, -1.8, breath)
+		if breath < -1.0 and breath + dt >= -1.0:
+			ring(body.position + basis_way() * 0.5, 0.8)
+			cup.wet(0.16, 1.7)
+		eager = lerpf(eager, float(touching()), near(2.0, dt))
+		var middle := finger if touching() else Vector3.ZERO  # Round the finger, close by, or round the cup.
+		var off := flat(body.position - middle)
+		var wide := lerpf(0.78, 0.62, eager)
+		var round := Vector3(off.z, 0, -off.x).normalized()
+		var want := round + off.normalized() * clampf((wide - off.length()) * 2.5, -1.2, 1.2)
+		if flat(body.position).length() > 0.95:
+			want -= flat(body.position).normalized() * 2.0
+		way = lerp_angle(way, atan2(want.x, want.z), near(2.2, dt))
+		var speed := (0.30 + 0.22 * eager) * (1.0 - 0.55 * up)
+		row += dt * (2.6 + 2.4 * eager) * (1.0 - 0.5 * up)
+		body.position = inside(body.position + basis_way() * speed * dt * (0.8 + 0.5 * maxf(0.0, sin(row))), 1.02)
+		body.position.y = lerpf(-0.42, -0.10, up) + 0.03 * sin(row)
+		body.rotation = Vector3(-0.30 * up + 0.05 * sin(row), way, 0.10 * sin(time * 0.8))
+		for i in 2:
+			var s := 1.0 if i == 0 else -1.0
+			oars[i].rotation = Vector3(0.25 * cos(row), -s * 0.45 * sin(row), -s * (0.12 + 0.55 * sin(row + 0.8)))
+
+	func basis_way() -> Vector3:
+		return Vector3(sin(way), 0, cos(way))
+
+
+## More leaf than fish. It drifts with the weed, and it is only when it looks round that anyone sees which is which.
+class Dragon extends Tiny:
+	var body := Node3D.new()
+	var weed: Node3D
+	var turn := 1.2
+	var still := 0.0
+	var at := Vector3(0.0, -0.42, 0.12)
+
+	func build() -> void:
+		bed("reef")
+		water({"tint": Vector3(0.15, 0.54, 0.52), "cover": 0.12})
+		weed = add("weed", self, Vector3(-0.15, 0.34, -0.55))
+		add_child(body)
+		add("dragon", body)
+		body.scale = Vector3.ONE * 1.42
+		body.position = at
+
+	func live(dt: float) -> void:
+		var close := gap(body.position) < 1.0
+		still = move_toward(still, float(close), dt * (1.4 if close else 0.35))
+		var k := smoothstep(0.0, 1.0, still)
+		var wave := sin(time * 0.75)
+		at = at.lerp(Vector3(0.24 * sin(time * 0.23), 0, 0.14 + 0.16 * cos(time * 0.19)) if not touching() else flat(finger) * 0.35, near(0.6, dt))
+		body.position = Vector3(at.x, -0.40 + 0.05 * sin(time * 0.9) * (1.0 - 0.7 * k), at.z)
+		var yaw := 1.35 + 0.5 * sin(time * 0.17)
+		if k > 0.1:  # It comes round to face whoever that is.
+			yaw = lerp_angle(yaw, atan2(finger.x - at.x, finger.z - at.z) if touching() and gap(at) > 0.2 else 0.5, k)
+		turn = lerp_angle(turn, yaw, near(1.4, dt))
+		body.rotation = Vector3(0.05 * sin(time * 1.1), turn, 0.12 * wave * (1.0 - 0.6 * k))
+		weed.rotation = Vector3(0.05 * sin(time * 0.8), 0, 0.10 * wave)
+		if pressed:
+			ring(finger, 0.7)
+
+
 # --- And once in a long while -----------------------------------------------------------------------------------------
 
 
@@ -676,3 +786,102 @@ class TinyHome extends Tiny:
 		legs.rotation.z = 0.05 * sin(ends * 1.3)
 		if fmod(ends, 2.4) < dt and walks > 0.9:
 			ring(body.position + Vector3(0.9 * (1.0 if fmod(ends, 4.8) < 2.4 else -1.0), 0, 0.2), 0.35)
+
+
+## Older than fish. There is a lamp for every room of its shell, and a touch lights them one after another.
+class Nautilus extends Tiny:
+	const LAMPS := 7
+	const TUNE := [12, 16, 19, 21, 24, 28, 31]
+	var body := Node3D.new()
+	var arms: Node3D
+	var lamps: Array[Node3D] = []
+	var lit := 0.0
+	var to := 0.0
+	var speed := Vector3.ZERO
+	var turn := 0.9
+
+	func build() -> void:
+		bed("night")
+		water({"tint": Vector3(0.06, 0.20, 0.36), "cover": 0.16})
+		add_child(body)
+		add("nautilus", body)
+		arms = add("nautilus_arms", body, Vector3(0, -0.262, 0.10))
+		for i in LAMPS:
+			lamps.append(add("nautilus_lamp", body, SeaCupModels.lamp_of_nautilus(i)))
+		body.scale = Vector3.ONE * 1.95
+		body.position = Vector3(0, -0.55, 0)
+
+	func live(dt: float) -> void:
+		if pressed:
+			ring(finger, 0.8)
+			if gap(body.position) < 1.0:
+				to = 0.0 if to > 0.5 else 1.0
+		var before := lit
+		lit = move_toward(lit, to * LAMPS, dt * 4.0)
+		if to > 0.5 and int(before) < int(lit):
+			cup.note(TUNE[mini(int(before), LAMPS - 1)], 0.16)
+		for i in LAMPS:
+			var on := clampf(lit - i, 0.0, 1.0)
+			lamps[i].scale = Vector3.ONE * lerpf(0.35, 1.0, on) * (1.0 + 0.06 * on * sin(time * 2.0 + i))
+			lamps[i].visible = on > 0.02
+		if touching():
+			speed += flat(body.position - finger).normalized() * dt * 0.10
+		speed += Vector3(sin(time * 0.31), 0, cos(time * 0.24)) * dt * 0.035
+		speed *= exp(-dt * 0.8)
+		body.position += speed * dt
+		body.position = inside(body.position, 0.55)
+		body.position.y = -0.55 + 0.05 * sin(time * 0.7)
+		turn = lerp_angle(turn, 1.05 + 0.45 * sin(time * 0.21), near(1.0, dt))
+		body.basis = Basis(Vector3.RIGHT, -0.62) * Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, 0.09 * sin(time * 0.7 + 0.5)) * Basis.from_scale(Vector3.ONE * 1.95)  # Leaning back, so its side can be seen from above.
+		arms.rotation = Vector3(0.06 * sin(time * 1.3), 0.08 * sin(time * 0.9), 0)
+		arms.scale = Vector3(1, 1, 0.94 + 0.08 * sin(time * 1.6))
+
+
+## A street at the bottom of a cup. Somebody is in: put a finger over it and the lamps are lit, house by house.
+class Village extends Tiny:
+	const HOUSES := 5
+	const FLOOR := -1.08
+	const BIG := 1.28
+	var lights: Array[Node3D] = []
+	var bell := 0.0
+	var next := 0.0
+	var on := 1
+	var fish: Node3D
+
+	func build() -> void:
+		bed("night")
+		water({"tint": Vector3(0.06, 0.22, 0.38), "cover": 0.14})
+		add("village", self, Vector3(0, FLOOR, 0), true)
+		for i in HOUSES:
+			lights.append(add("village_light%d" % i, self, Vector3(0, FLOOR, 0)))
+			lights[i].visible = i == 0
+		for each: Node3D in get_children():
+			if is_equal_approx(each.position.y, FLOOR):
+				each.scale = Vector3.ONE * BIG
+		fish = add("silver", self)
+		fish.scale = Vector3.ONE * 1.1
+
+	func live(dt: float) -> void:
+		next -= dt
+		if pressed:
+			ring(finger, 0.8)
+		if touching() and next <= 0.0 and on < HOUSES:
+			next = 0.55
+			lights[on].visible = true
+			on += 1
+			cup.note([12, 16, 19, 24][on - 2], 0.14)
+		elif not touching() and held > 0.0 and on == HOUSES and bell <= 0.0:
+			bell = 24.0  # Later, with nobody touching it, they go to bed again.
+		if bell > 0.0:
+			bell -= dt
+			if bell <= 0.0:
+				on = 1
+				held = 0.0
+				for i in range(1, HOUSES):
+					lights[i].visible = false
+		for i in HOUSES:
+			lights[i].position.y = FLOOR + 0.002 * sin(time * 3.0 + i)
+		# Above the roofs, where birds would be.
+		var a := time * 0.32
+		fish.position = Vector3(sin(a) * 0.85, -0.38 + 0.06 * sin(time * 0.5), cos(a) * 0.70)
+		fish.rotation.y = a + PI * 0.5 + 0.12 * sin(time * 8.0)

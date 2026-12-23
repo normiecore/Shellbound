@@ -1,6 +1,8 @@
 extends Pastime
 ## A cup of sea. A teacup hangs from a bent rod at the open side of the garden. Let it down, leave it there for as long
 ## as you like, draw it up, and somebody has got in. Look for a while, tip it back. Who it can be is in cup_scenes.gd.
+## While it floats somebody comes and nudges it, and then pulls. Being quick then makes the unusual ones likelier, and
+## that is all it does: there is always somebody in it, and every one of them can come to those who take their time.
 ## Only this is kept: who was seen lately, where the cup is and what is in it.
 
 const FOOT := Vector3(-3.55, 9.66, 2.2)  ## Of the rod, in the home. Where the legs leave the most room, see _aside().
@@ -15,6 +17,9 @@ const TURNED := VIEW - 0.85  ## The handle is towards them.
 const HELLO := 60.0  ## After this long the first touch only says hello.
 const NIPPER := "There's a cup on a string at the edge, out over the sea. Same set as my hat. Let it down some time. Somebody always gets in."
 const FIRST := "Let it down as far as it goes. The sea does the rest."
+const NUDGED := "Feel that? Somebody's having a look at it. When it pulls, be quick."
+const HANDS_OFF := 45.0  ## After this long untouched it is only seen to be nudged, not felt or heard.
+const PULLED := 0.115  ## How far down a pull takes it.
 
 enum { ROD, SETTING, OPEN, TIPPING }  ## On its string, on its way to the stone, standing there to be looked into, being tipped.
 
@@ -61,6 +66,9 @@ var _ignore := false
 var _marks: Array[Vector4] = []
 var _trail: Array[Vector4] = []
 var _still_for := -1.0
+var _bite := Bite.new(_nudged)
+var _quick := false  ## It was drawn up just as somebody pulled.
+var _again := 0.0
 
 
 # --- Making it --------------------------------------------------------------------------------------------------------
@@ -165,6 +173,43 @@ func octopus_skin() -> ShaderMaterial:
 	return skin
 
 
+# --- Somebody at it ---------------------------------------------------------------------------------------------------
+
+
+## They come while the player sits there with the cup in the water, for as long as it is.
+func _wait_for_them(dt: float) -> void:
+	if not on or stage != ROD or low < 1.0 or goal < 1.0:
+		if _bite.stage != Bite.AWAY or _bite.dip > 0.0:
+			_bite.dip = maxf(0.0, _bite.dip - dt * 4.0)
+			_bite.near = maxf(0.0, _bite.near - dt * 1.5)
+			if _bite.dip + _bite.near == 0.0:
+				_bite.begin()
+		return
+	_bite.step(dt)
+	if _again > 0.0:  # A pull is felt twice, like a tug.
+		_again -= dt
+		if _again <= 0.0 and _idle < HANDS_OFF:
+			game.buzz(0.8)
+
+
+func _nudged(how_hard: float) -> void:
+	_splash = 0.0 if how_hard == 1.0 else 0.55
+	if not game.view.still:
+		_swinging += Vector3(randf_range(-0.05, 0.05), 0, randf_range(-0.05, 0.05)) * (1.0 + how_hard)
+	if _idle > HANDS_OFF:
+		return
+	game.buzz(0.3 + 0.7 * how_hard)
+	if how_hard == 1.0:
+		_again = 0.16
+		wet(0.75, 0.75)
+		game.sound.effect("rope", 0.85, 0.5)
+	else:
+		wet(0.22, 1.5)
+		if not kept().has("nudged"):
+			kept().nudged = true
+			say(NUDGED, 5.0)
+
+
 # --- What is in it ----------------------------------------------------------------------------------------------------
 
 
@@ -175,8 +220,11 @@ func _place_name() -> String:
 ## The sea has filled it. Who got in is only settled now.
 func _fill() -> void:
 	var seen: Array = kept().get_or_add("seen", [])
-	inside = CupScenes.choose(_place_name(), game.light_now(), seen)
+	inside = CupScenes.choose(_place_name(), game.light_now(), seen, _quick)
 	seen.append(inside)
+	while seen.size() > 40:
+		seen.pop_front()
+	_quick = false
 	_note_down()
 
 
@@ -315,6 +363,8 @@ func _sit() -> void:
 
 func ended() -> void:
 	dim = 0.0
+	_quick = false
+	_bite.begin()
 	_held = false
 	_let_go_of_water()
 	if stage == TIPPING:
@@ -334,7 +384,7 @@ func ended() -> void:
 func _look_out() -> void:
 	_deep = low > (0.28 if _deep else 0.40)
 	if _deep:
-		look_from = {"at": _look_point, "yaw": -2.30, "pitch": 0.30, "distance": 6.0, "fov": 50.0, "lift": 0.0}
+		look_from = {"at": _look_point, "yaw": -2.30, "pitch": 0.36, "distance": 4.9, "fov": 50.0, "lift": 0.0}
 	else:
 		look_from = {"at": _look_point, "yaw": -2.72, "pitch": 0.16, "distance": 10.2, "fov": 50.0, "lift": 0.0}
 
@@ -406,6 +456,7 @@ func step(dt: float) -> void:
 func _move(dt: float) -> void:
 	if absf(_rod.rotation.y) > 0.25 and not game.view.still:  # Not before the rod is out over open water.
 		return
+	_wait_for_them(dt)
 	if low == goal and _speed == 0.0:
 		if low == 0.0 and inside != "" and on and not _held:
 			_set_out()
@@ -573,7 +624,7 @@ func _hangs_at() -> Transform3D:
 	var out: Transform3D = game.home.global_transform
 	var under := out * Vector3(tip_at.x, 0.0, tip_at.z)
 	var bob := 0.028 * sin(now * 1.45) + 0.014 * sin(now * 2.3 + 1.0)
-	under.y = AFLOAT + bob
+	under.y = AFLOAT + bob - (PULLED * _bite.dip if not game.view.still else 0.0)
 	var sea := out.affine_inverse() * under
 	var floats := smoothstep(0.96, 1.0, low)
 	var y := lerpf(HANGS, sea.y - bob * (1.0 - floats), low)
@@ -588,7 +639,8 @@ func _place(dt: float) -> void:
 	var still: bool = game.view.still
 	# The rod gives under a full cup, and springs when the cup is in the water.
 	var load := 0.030 if inside != "" and stage == ROD else (-0.030 * smoothstep(0.96, 1.0, low) if stage == ROD else -0.02)
-	_rod.rotation.z = lerpf(_rod.rotation.z, load + (0.0 if still else 0.006 * sin(now * 1.1) + _speed * 0.05), 1.0 - exp(-dt * 3.0))
+	load += 0.075 * _bite.dip
+	_rod.rotation.z = lerpf(_rod.rotation.z, load + (0.0 if still else 0.006 * sin(now * 1.1) + _speed * 0.05), 1.0 - exp(-dt * (3.0 if _bite.dip < 0.05 else 12.0)))
 	_sway(dt, still)
 	if stage == ROD:
 		_aside(dt)
@@ -615,6 +667,8 @@ func _place(dt: float) -> void:
 		paint.set_shader_parameter("amount", maxf(wet_now, clampf(1.3 - _splash, 0.0, 1.0)))
 		paint.set_shader_parameter("splash", _splash)
 		paint.set_shader_parameter("afloat", wet_now)
+		var r := lerpf(1.45, 0.42, smoothstep(0.0, 1.0, _bite.near))
+		paint.set_shader_parameter("visitor", Vector4(cos(_bite.round) * r, sin(_bite.round) * r, _bite.round, smoothstep(0.05, 0.45, _bite.near)))
 
 
 ## A long string swings when the crab sets off and when the cup is started or stopped, and comes to rest again.
@@ -734,9 +788,11 @@ func touched(event: InputEvent) -> void:
 		if stage == OPEN:
 			_press_water(event.position)
 		elif stage == ROD:
-			_ignore = away > HELLO
+			if goal == 1.0:
+				_quick = low == 1.0 and _bite.in_time()
+			_ignore = away > HELLO and not _quick  # Whoever sat waiting for the pull has been looking all along.
 			_low_was = low
-		if away > HELLO and not _stirs:
+		if away > HELLO and not _stirs and not _quick:
 			_ignore = true
 	elif event is InputEventScreenDrag:
 		_slid = maxf(_slid, event.position.distance_to(_pressed_at))
@@ -771,6 +827,14 @@ func _send(down: bool) -> void:
 	var to := float(down)
 	if inside != "" and stage == ROD:  # It is full already and on its way up.
 		to = 0.0
+	if _quick and goal == 0.0:  # On its way up with it. One more tap out of joy does not send it back.
+		to = 0.0
+	if to > 0.0:
+		_quick = false
+	elif _quick and goal > 0.0:  # Got it. It comes up with a jerk.
+		_speed = -FASTEST * 1.6
+		_drip = 3.2
+		game.buzz(0.6)
 	if to != goal or _held:
 		game.sound.effect("rope", 1.0 if down else 1.12, 0.45)
 	goal = to
