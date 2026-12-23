@@ -377,6 +377,7 @@ static func _curls(m: MeshKit, under_hat: bool) -> void:
 ## Rows of points from one step to another. A step is a third of a curl, up from the crease that a hat comes down to.
 static func _curl_rows(m: MeshKit, round_: int, steps: Array, under_hat: bool) -> void:
 	var last := steps.size() - 1
+	var first := m.points.size()
 	m.surf(round_, last, func(u: float, v: float) -> Vector3:
 		var f := (u - 0.5) * TAU
 		var step: float = steps[roundi(v * last)]
@@ -395,6 +396,9 @@ static func _curl_rows(m: MeshKit, round_: int, steps: Array, under_hat: bool) -
 		return at, func(u: float, v: float, _p: Vector3) -> Color:
 			var step: float = steps[roundi(v * last)]
 			return _tone(0.0 if step in [-1.0, -7.0] and (step == -7.0 or not under_hat) else _curl((u - 0.5) * TAU, step)), true)
+	for i in range(first, m.points.size()):  # Shaded half as the round they all make together, so that it is soft and not a bag of stones.
+		var out := (m.points[i] - Vector3(0, 1.30, CROWN.z)).normalized()
+		m.normals[i] = m.normals[i].lerp(out, 0.55).normalized()
 
 
 ## How near the middle of a curl this is, from -1 to 1, going round. A step is a third of a curl, up from the crease at 0.
