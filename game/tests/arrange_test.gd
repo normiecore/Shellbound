@@ -446,7 +446,8 @@ func row() -> void:
 		if main.arrange.lay.is_empty():
 			return
 		var next: Vector2i = main.arrange.lay.tile
-		if i == 1:
+		check(main.arrange._layer.visible, "a bead shows where, even behind somebody")
+		if i > 0:
 			await picture("row")
 		await tap_at(ground(next))
 		await wait(0.4)
@@ -480,6 +481,9 @@ func large() -> void:
 	await wait(0.4)
 	check(main.arrange.tokens.size() == 4, "all four")
 	well_placed("largest text")
+	for t: Dictionary in main.arrange.tokens:
+		var wide: float = main.arrange._bold.get_string_size(Arrange.SAYS[t.kind], HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(15)).x
+		check(t.at.x - wide * 0.5 >= 2.0 and t.at.x + wide * 0.5 <= 388.0, "the words under %s are on the screen" % t.kind)
 	await picture("largest")
 	await tap_token("colour")
 	await wait(0.6)

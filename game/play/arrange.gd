@@ -84,7 +84,7 @@ func step(dt: float) -> void:
 	if _out <= 0.0 and not here:
 		_uid = -1
 		_held = {}
-	_layer.visible = _out > 0.0
+	_layer.visible = _out > 0.0 or _shows_next()
 	if _layer.visible:
 		_layer.queue_redraw()
 
@@ -273,10 +273,13 @@ func _spots(rect: Rect2, side: String, off: float) -> Array[Vector2]:
 	var r := radius()
 	var gap := (DABS if _colours else GAP) * _scale()
 	var under := 0.0
+	var side_room := r
 	if _named():
 		under = Paper.pt(17)
 		for token in tokens:
 			gap = maxf(gap, _bold.get_string_size(SAYS[token.kind], HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(15)).x + 10.0)
+		side_room = maxf(r, gap * 0.5 - 4.0)  # The words are wider than the tokens, and stay on the screen too.
+		gap = minf(gap, (room.size.x - side_room * 2.0) / maxf(1.0, tokens.size() - 1.0))
 	if side in ["right", "left"]:
 		var way := 1.0 if side == "right" else -1.0
 		var x := (rect.end.x if way > 0.0 else rect.position.x) + way * (r + 10.0 + off)
@@ -286,14 +289,14 @@ func _spots(rect: Rect2, side: String, off: float) -> Array[Vector2]:
 			var k := (i - (tokens.size() - 1) * 0.5) / maxf(0.5, (tokens.size() - 1) * 0.5)
 			out.append(Vector2(x + way * 9.0 * (1.0 - k * k), y + gap * i))
 		return out
-	var most := maxi(1, floori((room.size.x - r * 2.0) / gap) + 1)
+	var most := maxi(1, floori((room.size.x - side_room * 2.0) / gap + 0.01) + 1)
 	var rows := ceili(tokens.size() / float(most))
 	var each := ceili(tokens.size() / float(rows))
 	for i in tokens.size():
 		var row := i / each
 		var many := mini(each, tokens.size() - row * each)
 		var wide := gap * (each - 1)
-		var middle := clampf(rect.get_center().x, room.position.x + r + wide * 0.5, room.end.x - r - wide * 0.5)
+		var middle := clampf(rect.get_center().x, room.position.x + side_room + wide * 0.5, room.end.x - side_room - wide * 0.5)
 		var k := (i % each - (many - 1) * 0.5) / maxf(0.5, (each - 1) * 0.5)
 		var y := 9.0 * (1.0 - k * k) + row * gap
 		match side:
@@ -609,6 +612,10 @@ func _step_lay(dt: float) -> void:
 	lay.node.position.y = Home.TOP[game.sim.terrace_of(lay.tile)] + 0.07 + 0.04 * sin(lay.age * 3.5)
 
 
+func _shows_next() -> bool:
+	return is_instance_valid(lay.get("node")) and lay.get("age", 0.0) > 0.0
+
+
 func _is_on_ghost(at: Vector2) -> bool:
 	if not is_instance_valid(lay.get("node")) or not _is_calm():
 		return false
@@ -639,6 +646,11 @@ func _lay_next() -> void:
 func _draw() -> void:
 	var r := radius()
 	var thing: Dictionary = game.sim.by_uid(_uid)
+	if _shows_next():  # A bead over the pale one, which is often behind whoever is at work.
+		var over: Vector3 = lay.node.global_position + Vector3(0, ObjectModels.height(lay.id) * 0.5 + 0.1, 0)
+		if not game.view.is_position_behind(over):
+			_layer.draw_set_transform(game.view.unproject_position(over), 0.0, Vector2.ONE * lay.node.scale.x * 1.25 * _scale())
+			_plus(Vector2.ZERO, 1.0)
 	for token in tokens:
 		if token.at == Vector2.INF or thing.is_empty():
 			continue
@@ -737,10 +749,14 @@ func _more(thing: Dictionary, clear: float, faint: bool) -> void:
 		_layer.draw_texture_rect(picture, Rect2(-19, -20, 38, 38), false, Color(1, 1, 1, clear))
 	if faint:
 		return
-	_layer.draw_circle(Vector2(14, 13), 8.6, Color(Hud.CREAM, clear), true, -1.0, true)
-	_layer.draw_circle(Vector2(14, 13), 7.0, Color(Color("d9694a"), clear), true, -1.0, true)
+	_plus(Vector2(14, 13), clear)
+
+
+func _plus(at: Vector2, clear: float) -> void:
+	_layer.draw_circle(at, 8.6, Color(Hud.CREAM, clear), true, -1.0, true)
+	_layer.draw_circle(at, 7.0, Color(Color("d9694a"), clear), true, -1.0, true)
 	for way: Vector2 in [Vector2(4, 0), Vector2(0, 4)]:
-		_layer.draw_line(Vector2(14, 13) - way, Vector2(14, 13) + way, Color(Hud.CREAM, clear), 2.4, true)
+		_layer.draw_line(at - way, at + way, Color(Hud.CREAM, clear), 2.4, true)
 
 
 ## A colour: a flower, or a plain drop of glaze for the one the thing was made in.
