@@ -141,7 +141,7 @@
    "say": ["We got off the ferry with a cup each. It seemed fair at the time.", "choir_low: They won't stand up straight unless they're side by side.", "Well. Nor would we."], "gives": {"cup": "choir"}},
 
   {"id": "m_cup_fitch", "who": "mapmaker", "after": [{"told": "r_fitch"}, {"days": 27}],
-   "say": ["I've been using this to draw round. It's how I do lakes.", "There's a crab inside it. I'd like it on the map, but it won't keep still."], "gives": {"cup": "mapmaker"}},
+   "say": ["I've been using this to draw round. It's how I do lakes.", "There's a crab on it. I'd like it on the map, but it won't keep still."], "gives": {"cup": "mapmaker"}},
   {"id": "m_wrong_way", "who": "mapmaker", "after": [{"favour": "f_map"}],
    "say": ["I've had the whole island upside down for eleven years.", "It explains the walk home."]},
 
@@ -154,7 +154,7 @@
    "say": ["There's a lot growing up there now. I can see it over the roofs when you come in.", "Every bit of it came off somebody else's plant. That's all a garden is."]},
 
   {"id": "m_p_cup", "who": "p", "where": "aboard",
-   "say": ["I've brought you something. It was on the shelf when I moved in, and it doesn't match a thing.", "It matches yours. Look, it's got your crab in the bottom.", "nipper: That's all of them. I counted them out, you know. I just didn't like to say."], "gives": {"cup": "p"}},
+   "say": ["I've brought you something. It was on the shelf when I moved in, and it doesn't match a thing.", "It matches yours. Look, it's got your crab on it.", "nipper: That's all of them. I counted them out, you know. I just didn't like to say."], "gives": {"cup": "p"}},
   {"id": "m_p_rugs", "who": "p", "where": "aboard", "soon": true, "after": [{"told": "m_p_cup"}],
    "say": ["So. How do you keep the rugs straight?"],
    "asks": {"question": "How do you?", "options": [

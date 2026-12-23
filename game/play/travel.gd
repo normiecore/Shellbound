@@ -8,12 +8,15 @@ const EYE_REACH := 66.0  ## Points from either eye that still count as touching 
 const PLACE_REACH := 84.0  ## Points either side of a landmark.
 const HIDE_LANDMARK := 62.0  ## A landmark this close is not needed: you are there.
 
+const RISE := 7.0  ## Seconds a landmark takes to come up out of the sea, or to go down.
+
 var game: Node
 var seated := false
 var busy := false  ## The crab is making up its mind.
 var untouched := 0.0  ## Seconds since the last touch.
 var pointing := ""
 var facing_it := false
+var _up := {}  ## How far each landmark is up.
 var _sweep := 0.0
 var _tuck := 0.0
 var _settle := 0.0
@@ -92,9 +95,11 @@ func eye_gap(at: Vector2) -> float:
 
 ## The crab was touched from the garden, somewhere other than its eyes. It feels that: a low purr, a little dust, and both
 ## eyes come round to see who it was. Once a visit there are words for it.
-func touch_shell(where: Vector3) -> void:
+## Its moods have already answered for a claw, a leg, an eye or its face.
+func touch_shell(where: Vector3, what := "shell") -> void:
 	game.scratch()
-	game.crab.slow_blink = 1.5
+	if what not in ["eye", "claw"]:
+		game.crab.slow_blink = 1.5
 	_felt = 3.0
 	game.hands.puff(where, 0.6)
 	game.buzz(0.25)
@@ -117,7 +122,10 @@ func step(dt: float) -> void:
 	_settle -= dt
 	_felt -= dt
 	for id: String in Landmarks.nodes:
-		Landmarks.nodes[id].visible = Landmarks.point(id, 0.0).distance_to(game.crab.position) > HIDE_LANDMARK
+		var far := float(Landmarks.point(id, 0.0).distance_to(game.crab.position) > HIDE_LANDMARK)
+		var moved: bool = game.crab_is_moving() and _up.has(id)  # Otherwise nobody saw it there a moment ago.
+		_up[id] = move_toward(_up[id], far, dt / RISE) if moved else far
+		Landmarks.raise(id, _up[id])
 	_name_places(dt)
 
 
@@ -310,6 +318,10 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 					_show(p)
 				return
 	if eye_gap(at) < EYE_REACH:
+		game.moods.touch(at)
+		game.scratch()
+		return
+	if game.moods.touch(at) != "":
 		game.scratch()
 		return
 	if game.nipper.touched_by(at):

@@ -16,5 +16,13 @@
   {"id": "slow_one", "name": "The slow one flowered", "after": [{"grown": "grass_tree"}], "paint": "plant:grass_tree", "says": "Three weeks of nothing much, and then this. You had nearly stopped looking."},
   {"id": "birthday", "name": "Whose birthday was it", "after": [{"cooked": "birthday_cake"}], "paint": "dish:birthday_cake", "says": "Nobody owned up to a birthday, so everybody had one."},
   {"id": "other_window", "name": "The other window", "after": [{"wonder": "other_shell"}], "paint": "giant", "says": "Another crab was going the other way, very far off, with one window lit. You waved anyway."},
-  {"id": "a_year", "name": "A year on the crab", "after": [{"days": 365}], "paint": "thing:bench", "shows": "moved_in", "says": "It has been a year since you moved in. This is how it looked then."}
+  {"id": "a_year", "name": "A year on the crab", "after": [{"days": 365}], "paint": "thing:bench", "shows": "moved_in", "says": "It has been a year since you moved in. This is how it looked then."},
+  {"id": "baker", "name": "Hetty's cup", "from": "baker", "glaze": "c98a4b", "paint": "tide:picnic", "says": "It smells of bread and always will. She says it kept the dough warm for years, and that it was never hers."},
+  {"id": "choir", "name": "The choir's cup", "from": "choir_high", "glaze": "4f8f6a", "paint": "thing:bench", "says": "There are two of these, really, and this is the one that leans. It stands up straight now that it's got company."},
+  {"id": "mapmaker", "name": "Fitch's cup", "from": "mapmaker", "glaze": "3f6fb0", "paint": "crab", "says": "Every lake on the map is the size of this cup. There's a crab on it that never would keep still to be drawn."},
+  {"id": "postie", "name": "The cup with no address", "from": "postie", "glaze": "d9a93a", "paint": "tide:bottle", "says": "It rode about at the bottom of the bag for years, under the letters. There's a chip in it. Everybody it was shown to said it wasn't theirs."},
+  {"id": "nell", "name": "The cup on the hook", "from": "nell", "glaze": "c9543f", "paint": "thing:washing_line", "says": "Somebody left it on the jetty on a wet day. It hung on Nell's hook after that, clean, and never used."},
+  {"id": "bartle", "name": "The cup under the hat", "from": "bartle", "glaze": "35557f", "paint": "thing:lantern", "says": "Thirty years of tea came out of this. It was the last thing he took with him when he got off, and he didn't mention it."},
+  {"id": "p", "name": "P.'s cup", "from": "p", "glaze": "3f9d8c", "paint": "giant", "says": "It was on the shelf when P. moved in, and it never matched a thing. It does here. That's your crab on it."},
+  {"id": "ines", "name": "The pencil cup", "from": "ines", "glaze": "7f5f93", "paint": "tide:drawing", "says": "It held the pencils for nine volumes. If you hold it up you can still read where one of them rolled round and round."}
 ]}

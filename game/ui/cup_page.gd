@@ -117,7 +117,7 @@ func _in_hand(id: String, side: float) -> TextureRect:
 	var cup := _look.put_mesh(CupModels.held(about.get("glaze", "")), node)
 	cup.scale = Vector3.ONE * 3.5
 	cup.position.x = -0.09  # Room for the handle.
-	cup.material_override = CupModels.printed(_look, art.get_texture())
+	cup.material_override = CupModels.printed(_look, art.get_texture(), about.get("glaze", ""))
 	node.position = Vector3(0, 40.0 - 0.34, 0)
 	node.rotation.y = 0.24
 	_held = {"node": node, "t": 0.0}

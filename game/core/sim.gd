@@ -95,6 +95,7 @@ func _furnish(now: float) -> void:
 	Cups.ensure(self)
 	Hopes.ensure(self)
 	Bond.ensure(self)
+	MakeSpace.ensure(self)
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.
@@ -150,6 +151,7 @@ func resume(saved: Dictionary, now: float) -> void:
 		Bond.new_visit(self, now)
 		Tides.new_visit(self, now)
 		Folk.new_visit(self, now)
+		Favours.new_visit(self)
 	crabs.tick(now)
 	Patterns.step(self, now, true)
 	state.last_seen_utc = now

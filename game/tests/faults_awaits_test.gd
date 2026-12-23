@@ -174,7 +174,7 @@ func movers() -> Dictionary:
 
 func have_moved() -> bool:
 	return sim.crabs.data.mine.map(func(c: Dictionary) -> String: return c.age) == ["grand", "grown"] and main.crabs.at_home \
-			and main.crabs.at_home.pals.all(func(p: SmallCrabs.Pal) -> bool: return not p.held and p.shell == null and p.whole.visible)
+			and main.crabs.at_home.pals.all(func(p: SmallCrabs.Pal) -> bool: return not p.held and not p.whole.bare and p.whole.visible)
 
 
 ## Lifting the shell they were lining up for froze the picture, or left them and the view standing there for good.
