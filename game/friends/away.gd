@@ -39,6 +39,7 @@ func set_clock(theirs: float, their_hour: float) -> void:
 
 ## Puts up the friend's home in place of the player's own. Called while the page is turned.
 func open(state: Dictionary) -> void:
+	game.rooms.out_now()
 	sim = Sim.new(game.content)
 	sim.state = state
 	sim.crabs.data  # An empty book, because small crabs are looked up there.

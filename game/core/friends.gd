@@ -107,6 +107,7 @@ static func for_friends(state: Dictionary) -> Dictionary:
 	out.home_snapshots = []
 	out.save_id = ""
 	out.erase("options")
+	out.erase("rooms")  # Doors stay shut to visitors.
 	out.erase("friends")
 	out.erase("colours")
 	out.bag = {"materials": {"driftwood": 0, "stone": 0, "fibre": 0}, "seeds": {}, "gifts": {}, "keepsakes": [], "stored_items": [], "material_sources": {}, "seed_sources": {}}

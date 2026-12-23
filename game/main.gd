@@ -40,6 +40,7 @@ var furniture := Furniture.new(self)
 var chill := Chill.new(self)
 var crabs := CrabPlay.new(self)
 var stories := Stories.new(self)
+var rooms := Indoors.new(self)
 var backup := Backup.new(self)
 var postcards := Postcards.new(self)
 var gauge := Gauge.new(self)
@@ -99,7 +100,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, arrange, dressing, cooking, uses, furniture, chill, crabs, stories, backup, postcards, gauge, tides, together]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, arrange, dressing, cooking, uses, furniture, chill, crabs, stories, rooms, backup, postcards, gauge, tides, together]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	_connect_page()
@@ -372,6 +373,9 @@ func _process(dt: float) -> void:
 	if together.away.on():
 		together.away.step(dt)
 		return
+	if rooms.on():
+		rooms.step(dt)
+		return
 	_move_crab(dt)
 	walker.step(dt)
 	ashore.step(dt)
@@ -483,6 +487,7 @@ func _come_back(now: float) -> void:
 	if mode in [Mode.WAKING, Mode.NAMING]:
 		sim.resume(state, now)
 		return
+	rooms.out_now()
 	hands.cancel()
 	crabs.cancel()
 	travel.leave()
@@ -654,7 +659,7 @@ func set_mode(to: Mode) -> void:
 	hud.show_satchel(to in [Mode.HOME, Mode.SHORE, Mode.VISITING] or (to == Mode.PROW and not sim.state.bag.gifts.is_empty()))
 	match to:
 		Mode.HOME:
-			view.shot = "close" if _close_for > 0.0 else "home"
+			view.shot = "close" if _close_for > 0.0 else rooms.shot()
 		Mode.VISITING:
 			view.shot = "home"
 		Mode.NAMING:
@@ -743,7 +748,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_slid = 0.0
 				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or postcards.framing:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
-				elif mode == Mode.HOME and crabs.press(event.position):
+				elif mode == Mode.HOME and not rooms.on() and crabs.press(event.position):
 					pass
 				elif mode == Mode.HOME or (mode == Mode.WAKING and _woken):
 					hands.press(event.position)
@@ -813,7 +818,10 @@ func _zoom(factor: float) -> void:
 		return
 	var past := view.pinch(factor)
 	var was := mode
-	if mode == Mode.HOME and past > 1.02:
+	if rooms.on():
+		if past > 1.02:
+			rooms.leave()
+	elif mode == Mode.HOME and past > 1.02:
 		set_mode(Mode.LOOKING)
 	elif mode == Mode.LOOKING and past < 0.98:
 		set_mode(Mode.HOME)
@@ -845,6 +853,9 @@ func _tap(at: Vector2) -> void:
 	if mode != Mode.WAKING and hud.cog_has(at):
 		sound.effect("tap", 1.0, 0.5)
 		open_settings()
+		return
+	if rooms.on():
+		rooms.tap(at, view.project_ray_origin(at), view.project_ray_normal(at))
 		return
 	if mode != Mode.WAKING and hud.goal_has(at):
 		nipper.ask(true)
@@ -1266,7 +1277,7 @@ func give_dish(dish: String) -> void:
 
 
 func _on_happened(kind: String, id: String) -> void:
-	if mode == Mode.LOADING:
+	if mode == Mode.LOADING or rooms.keep(kind, id):
 		return
 	match kind:
 		"grown", "stage":
@@ -1470,6 +1481,7 @@ func swap_home(skipped: float) -> void:
 	var kept := together.neighbours.left()
 	together.stop()
 	hud.close()
+	rooms.out_now()
 	hands.cancel()
 	crabs.cancel()
 	travel.leave()
@@ -1491,10 +1503,10 @@ func save() -> void:
 		return
 	sim.state.test_skip_seconds = clock.skipped
 	backup.saved(sim.dirty)
-	if save_file.write(sim.state):
+	if save_file.write(Rooms.whole(sim)):
 		sim.dirty = false
 	if _bridge:
-		_bridge.shellboundSave(SaveFile.encode(sim.state))
+		_bridge.shellboundSave(SaveFile.encode(Rooms.whole(sim)))
 
 
 func _notification(what: int) -> void:

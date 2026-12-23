@@ -1,0 +1,230 @@
+class_name Indoors
+extends Node
+## Being in the room behind a door. The room stands in for the garden (core/rooms.gd, world/room.gd), so things are lifted,
+## placed, turned and used in it by the same hands. Everything outside is out of sight and rests, and waits as it was.
+
+var game: Node
+var room: Room  ## The one the player is in, or null.
+var _garden: Home
+var _house := -1  ## The uid of the house it is in.
+var _hidden := []
+var _missed := []  ## What happened outside meanwhile, to be told at the door.
+
+
+func _init(main: Node) -> void:
+	game = main
+
+
+func on() -> bool:
+	return room != null
+
+
+func shot() -> String:
+	return room.level if on() else "home"
+
+
+# --- In and out -----------------------------------------------------------------------------------------------------------
+
+
+## From the doorstep. Returns whether this house has a room to go into. With friends about it stays a house to look into,
+## because they only know the garden.
+func enter(house: Dictionary) -> bool:
+	if on() or game.together.party != null:
+		return false
+	var first := not Rooms.has_room(house)
+	var n := Rooms.number_of(game.sim, house)
+	if n == 0:
+		return false
+	_go_in(house, n, first)
+	return true
+
+
+func _go_in(house: Dictionary, n: int, first: bool) -> void:
+	game.hands.cancel()
+	game.crabs.cancel()
+	game.hud.hush()
+	game.set_mode(game.Mode.MOVING)
+	var uid := int(house.uid)
+	await game._turn_page(func() -> void:
+		if game.together.party == null and not on() and Rooms.all(game.sim).has(str(n)):
+			_put_up(uid, n))
+	game.set_mode(game.Mode.HOME)
+	if on() and first:
+		game.hud.say(game.content.said.indoors.first, 5.0)
+
+
+func _put_up(uid: int, n: int) -> void:
+	_house = uid
+	_missed.clear()
+	_garden = game.home
+	_hidden.clear()
+	for node: Node in game.get_children():
+		if node is Node3D and node.visible and node != game.look:
+			_hidden.append(node)
+			node.visible = false
+	game.look.show_outside(false)
+	Rooms.enter(game.sim, n)
+	room = Room.new()
+	game.add_child(room)
+	room.build(game.look, game.sim)
+	# It faces the way the crab does, as the light and the shade under a carried thing expect.
+	room.global_transform = Transform3D(Basis(Vector3.UP, game.crab.yaw()), Vector3(game.crab.position.x, 0, game.crab.position.z))
+	game.home = room
+	game.person.action = ""
+	game.person.visible = true
+	game.person.reparent(room, false)
+	game.walker.enter(game.free_tile_near(room.door_tile()), room.tile_middle, game.open_at_home)
+	game.person.rotation.y = -PI * 0.5
+	game.hud.set_goal("")
+	game.hud.dial.wants = 0.0
+	game.hud.show_labels({})
+	game.view.recentre()
+	game.view.cut()
+	game.view.environment.background_color = RoomModels.BEHIND[game.light_now()]
+
+
+## Through the door again.
+func leave() -> void:
+	if not on() or game.mode == game.Mode.MOVING:
+		return
+	game.hands.cancel()
+	game.hud.close()
+	game.hud.hush()
+	game.sound.play("knock")
+	game.set_mode(game.Mode.MOVING)
+	await game._turn_page(out_now)
+	game.set_mode(game.Mode.HOME)
+
+
+## At once, for when something else begins, such as a friend arriving or the game opening after some hours.
+func out_now() -> void:
+	if not on():
+		return
+	game.hands.cancel()
+	game.hud.cloth.open = false
+	game.walker.stop()
+	game.person.action = ""
+	Rooms.leave(game.sim)
+	game.home = _garden
+	game.person.reparent(_garden, false)
+	room.queue_free()
+	room = null
+	for node: Variant in _hidden:
+		if is_instance_valid(node):
+			node.visible = true
+	_hidden.clear()
+	game.look.show_outside(true)
+	game.home.refresh()
+	game.home.show_animals()
+	game.chill._shown_for = ""
+	game.chill.place()
+	var pose: Array = game.crab_pose()
+	game.crab.jump_to(pose[0], pose[1])
+	game._light_yaw = pose[1]
+	var house: Dictionary = game.sim.by_uid(_house)
+	var step: Vector2i = game.stories.doorstep(house) if not house.is_empty() else Vector2i(5, 5)
+	game.walker.enter(game.free_tile_near(step), game.home.tile_middle, game.open_at_home)
+	if not house.is_empty():
+		game.person.rotation.y = -int(house.turn) * PI * 0.5
+	game.view.recentre()
+	game.view.cut()
+	for each: Array in _missed:
+		game._on_happened(each[0], each[1])
+	_missed.clear()
+
+
+## Something happened by itself. Whatever belongs outside keeps until the player is there. Returns whether it was kept.
+func keep(kind: String, id: String) -> bool:
+	if not on():
+		return false
+	if kind in ["creature", "arrived", "terrace", "wonder"]:
+		_missed = _missed.filter(func(m: Array) -> bool: return m[0] != kind or kind == "terrace") + [[kind, id]]
+	return true  # A plant that has grown is seen at the next tick, and a walk begun shows by itself.
+
+
+# --- Every frame ----------------------------------------------------------------------------------------------------------
+
+
+func step(dt: float) -> void:
+	if game.together.party != null:
+		out_now()
+		return
+	game.walker.step(dt)
+	var light: String = game.light_now()
+	room.light_up(light)
+	var view: View = game.view
+	view.v_offset = lerpf(view.v_offset, -1.5 * view.zoom if game.hud.cloth.open else 0.0, 1.0 - exp(-dt * 6.0))
+	view.keep_out = Vector4.ZERO
+	# The whole room from further off, and the person from close by.
+	var there: Vector3 = room.to_global(room.middle).lerp(game.person.global_position, smoothstep(1.0, 0.5, view.zoom))
+	view.follow(dt, room.rotation.y, there + Vector3(0, 0.75, 0))
+	room.look_from(view.global_position)
+	view.environment.background_color = view.environment.background_color.lerp(RoomModels.BEHIND[light], 1.0 - exp(-dt * 2.0))
+	game.hands.step(dt)
+	game.chores.step(dt)
+	game.cooking.step(dt)
+	game.furniture.step(dt)
+	game.postcards.step(dt)
+	if not on():
+		return
+	var hour: float = game.shown_hour(dt)
+	game.hud.dial.hour = hour
+	game.hud.dial.own = game.light_override == ""
+	game.look.light_scene(hour, view, view.focus_distance, room.rotation.y - 1.15)
+	# The light falls on the far walls, but its shine is turned aside, or it would lie across every rug.
+	RenderingServer.global_shader_parameter_set("g_sun", Look._direction(room.rotation.y + 0.15 + PI, 0.8))
+	game.look.set_veil(view.veil)
+	game.look.set_lamps(room.lamps())
+	game.hud.dark = game.look.night
+	var here: Vector3 = game.person.global_position
+	game.look.keep_crisp([Vector4(here.x, here.y + 0.8, here.z, 8.0)] as Array[Vector4], view)
+	room.animate(game.time(), dt, game.person.position, light in ["dusk", "night"], false)
+	game._animate_drops(dt)
+	game.sound.set_scene("sea", light, false)
+	game.sound._want.sea = 0.25  # The sea, through a wall.
+
+
+# --- Touch ----------------------------------------------------------------------------------------------------------------
+
+
+func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
+	var sim: Sim = game.sim
+	var thing: Dictionary = game.hands.thing_at(at)
+	var near: float = game.hands.gap_to_thing
+	if not thing.is_empty() and game.chores.help(int(thing.uid)):
+		return
+	var tile: Variant = room.tile_under(origin, ray)
+	if tile != null:
+		var ready := sim.plant_at(tile)
+		if not ready.is_empty() and game.content.plants.has(ready.id) and (sim.has_gift(ready, game.clock.now()) or sim.can_care(ready)):
+			game._tend(ready)
+			return
+	if game.hands.is_warm(thing):
+		game.hands.turn(thing)
+		return
+	for point in room.door_points():
+		if game.screen_gap(room.to_global(point), at) < minf(30.0, near):
+			_to_door()
+			return
+	if game.person.action == "" and game.screen_gap(game.person.global_position + Vector3(0, 0.9, 0), at) < minf(24.0, near):
+		game.view.recentre()
+		return
+	var ground: bool = game.content.is_ground(thing.get("id", ""))
+	if tile != null and ground and ObjectModels.is_seat(thing.id) and game.open_at_home(tile):
+		game.uses.sit(thing, Callable(), tile)
+		return
+	if thing.has("stage"):
+		game._tend(thing)
+	elif not thing.is_empty() and not (ground and game.walker.tile != tile):
+		game._touch_thing(thing)
+	elif tile != null:
+		game.sound.play("step")
+		game.walker.go([tile] as Array[Vector2i], false)
+	elif room.window_near(at, game.view) < 40.0:
+		game.sound.play("tap")
+		game.hud.say(game.content.said.indoors["window_" + game.light_now()], 4.0)
+
+
+func _to_door() -> void:
+	var to: Array[Vector2i] = [room.door_tile()]
+	game.walker.go(to, not game.open_at_home(to[0]), leave)
