@@ -66,3 +66,45 @@ func case_held_on_the_way_to_water() -> void:
 	await until(func() -> bool: return sim.seen("water"), "the seedling is watered all the same")
 	await until(func() -> bool: return button("You choose") != null, "and the crab asks for a name")
 	await press("You choose")
+
+
+## Installed, looked at and opened again days later: the crab had wandered off meanwhile, yet the first scene still walked
+## in to Long Sand, which then turned into some other beach. The time asleep does not count.
+func case_woken_days_later() -> void:
+	await open_home()
+	await end_and_open(30.0 * 24.0)
+	check(main.mode == main.Mode.WAKING, "still asleep")
+	await water()
+	await until(func() -> bool: return button("You choose") != null, "the crab asks for a name")
+	await press("You choose")
+	await until(func() -> bool: return main.hud.toast_text().begins_with("Long Sand"), "it walks in to Long Sand", 60.0)
+	check(sim.state.crab.place == "long_sand", "and that is where it is (%s)" % sim.state.crab.place)
+	check(sim.is_first_visit() and main._whale_t < 0.0, "it is the first visit")
+
+
+## The same with the phone put away: in the first scene the light also jumped from morning to whatever it was outside,
+## and at the naming or on the walk in, the crab came to Long Sand in words only.
+func case_put_away_for_days_in_the_opening() -> void:
+	for when: String in ["asleep", "watered", "naming", "walking in"]:
+		await open_home()
+		if when != "asleep":
+			await water()
+		if when in ["naming", "walking in"]:
+			await until(func() -> bool: return button("You choose") != null, "the crab asks for a name")
+		if when == "walking in":
+			await press("You choose")
+		await put_away(60.0)
+		await wait(2.0)
+		if when == "asleep":
+			check(main.mode == main.Mode.WAKING and main.light_now() == "dawn", "the first morning is still a morning")
+			continue
+		if when != "walking in":
+			await until(func() -> bool: return button("You choose") != null, "%s: the crab still asks for a name" % when)
+			await press("You choose")
+		var heard := []
+		for i in 26:
+			if main.hud.toast_text().begins_with("Long Sand"):
+				heard.append(i)
+			await wait(1.0)
+		check(sim.state.crab.place == "long_sand" or heard.is_empty(), "%s: nobody says Long Sand at %s" % [when, sim.state.crab.place])
+		check(main.hud.goal_text() != "", "%s: there is something to do" % when)

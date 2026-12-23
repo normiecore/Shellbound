@@ -144,12 +144,14 @@ func _start() -> void:
 	backup.opened(saved)
 	if saved.is_empty():
 		sim.start_new(now)
+	elif "water" not in saved.steps_seen:
+		sim.sleep_on(saved, now)
 	else:
 		sim.by_night = GameClock.light_at(clock.local_hour()) == "night"
 		var changed := _changed_since(saved, func() -> void: sim.resume(saved, now))
 		_build_home()
 		_start_close(changed)
-	if saved.is_empty():
+	if not sim.seen("water"):
 		_build_home()
 	hud.labels_on = option("labels", false)
 	sound.on = option("sound", true)
@@ -474,11 +476,11 @@ func _tick() -> void:
 ## The phone was put away with the game still open.
 func _come_back(now: float) -> void:
 	var state := sim.state
-	light_override = ""
 	backup.opened(state)
-	if mode in [Mode.WAKING, Mode.NAMING]:
-		sim.resume(state, now)
+	if not sim.seen("water"):  # If only the name is missing, Nipper asks for it at home.
+		sim.sleep_on(state, now)
 		return
+	light_override = ""
 	hands.cancel()
 	crabs.cancel()
 	travel.leave()
@@ -494,6 +496,7 @@ func _come_back(now: float) -> void:
 	_start_close(changed)
 	stories.begin()
 	tides.begin()
+	_approach = 0.0  # It has long walked in, and may even have gone on from there.
 	var pose := crab_pose()
 	crab.jump_to(pose[0], pose[1])
 	set_mode(Mode.HOME)
@@ -997,14 +1000,20 @@ func _first_touch(at: Vector2) -> void:
 func _first_water(plant: Dictionary) -> void:
 	_water(plant)
 	await get_tree().create_timer(3.2).timeout
+	if mode != Mode.WAKING:  # The phone was put away for a while, and they came back to the garden.
+		return
 	shake(2.4)
 	sound.play("rumble")
 	crab.sit = 0.0
 	crab.drowsy = false
 	await get_tree().create_timer(1.6).timeout
+	if mode != Mode.WAKING:
+		return
 	crab.peek = 1.0
 	set_mode(Mode.NAMING)
 	await get_tree().create_timer(2.6).timeout
+	if mode != Mode.NAMING:
+		return
 	ask_name(func() -> void:
 		set_mode(Mode.HOME)
 		nipper.later(words.nipper.named), words.nipper.name)
