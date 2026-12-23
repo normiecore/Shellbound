@@ -17,6 +17,7 @@ static func dress(shore: Shore, nature: Nature) -> void:
 	_trees(shore, nature)
 	if not Shore.bare:
 		_banks(shore, nature)
+		_edge(shore, nature)
 
 
 static func _is_clear(shore: Shore, p: Vector3, gap := 0.5) -> bool:
@@ -120,3 +121,32 @@ static func _banks(shore: Shore, nature: Nature) -> void:
 		var p := Vector3([-0.8, 1.8, 3.4, -1.8][i % 4] + rng.randf_range(-0.4, 0.4), rng.randf_range(0.5, 1.5), rng.randf_range(-7.0, 5.5))
 		m.ball(p, 0.022, Color("d9c06a"), 4, 3)
 	m.glow = 0.0
+
+
+## Where the bank meets the water: grass on the lip, and stones the river has rolled against its foot, so that no
+## long stretch of it is bare mud. All of it is low and stays off the middle of the tiles.
+static func _edge(shore: Shore, nature: Nature) -> void:
+	var m := nature.small
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 31
+	for x in 16:
+		for y in 16:
+			var tile := Vector2i(x, y)
+			var high := Shore.tile_height(shore.place, tile)
+			if high < 0.0 or y == 7 and x in [7, 8, 9] or FREE.any(func(r: Rect2i) -> bool: return r.grow(1).has_point(tile)):
+				continue
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var next := Shore.tile_height(shore.place, tile + d)
+				if next >= 0.0 or next < -4.0:
+					continue
+				var out := Vector3(d.x, 0, d.y)
+				var along := Vector3(-d.y, 0, d.x)
+				var middle := Vector3(x - 7.5, 0, y - 7.5) + out * 0.5
+				for i in 4:  # The lip slopes, so each is rooted well below the top of the tile.
+					var up := rng.randf()
+					var lip := middle + along * rng.randf_range(-0.5, 0.5) - out * lerpf(0.04, 0.34, up) + Vector3(0, lerpf(maxf(high - 0.26, 0.0), high - 0.05, up), 0)
+					if _is_clear(shore, lip, 0.5):
+						m.tuft(lip, 5, rng.randf_range(0.24, 0.36), Color("4f7f45"), Color("a9bf62"), 0.032)
+				if rng.randf() < 0.4:
+					var p := middle + along * rng.randf_range(-0.5, 0.5) + out * rng.randf_range(0.14, 0.34)
+					nature.put(["rock_small_a", "rock_small_b", "rock_small_c"][rng.randi() % 3], p + Vector3(0, 0.01, 0), rng.randf() * TAU, rng.randf_range(0.5, 0.95), Nature.SMALL, Color("b9b7a2"))

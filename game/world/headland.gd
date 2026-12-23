@@ -442,11 +442,3 @@ static func animate(s: Shore, time: float, dt: float, watcher: Vector3) -> void:
 			Regulars.live(bird, dt, bird.get_parent().global_transform.affine_inverse() * s.to_global(watcher), day)
 	if s.place == "sounding_caves" and s.animals.has("penguin"):
 		Regulars.live(s.animals.penguin, dt, watcher, s._look.night > 0.3)
-	if s.place == "sounding_caves" and s.people.has("ines"):
-		var ines: PersonModel = s.people.ines
-		var way := watcher - ines.position
-		var near := Vector2(way.x, way.z).length() < 2.6
-		ines.action = "draw"
-		if near and sin(time * 0.6) > -0.2:  # Up from the notebook, and down to it again.
-			ines.look_at_point(s.to_global(watcher) + Vector3(0, 1.1, 0), 0.5)
-		ines.rotation.y = lerp_angle(ines.rotation.y, atan2(way.x, way.z) if near else PI + 0.45, 0.06)

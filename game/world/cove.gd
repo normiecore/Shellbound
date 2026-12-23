@@ -95,14 +95,6 @@ static func sock(m: MeshKit, p: Vector3, c: Color, size := 1.0) -> void:
 
 
 static func animate(s: Shore, time: float, dt: float, watcher: Vector3) -> void:
-	if s.people.has("nell"):
-		var nell: PersonModel = s.people.nell
-		var way := watcher - nell.position
-		var near := Vector2(way.x, way.z).length() < 3.0
-		nell.rotation.y = lerp_angle(nell.rotation.y, atan2(way.x, way.z) if near else PI - 0.5, 0.06)
-		if near:
-			nell.look_at_point(s.to_global(watcher) + Vector3(0, 1.1, 0), 0.5)
-		nell.action = "wave" if near and sin(time * 0.5) > 0.6 else ""
 	if s.animals.has("gull"):
 		var gull: Node3D = s.animals.gull
 		Regulars.live(gull, dt, watcher, s._look.night < 0.5)

@@ -509,6 +509,9 @@ func _tell(thing: Dictionary) -> void:
 		"animals":
 			_touching = false
 			game.wildlife.open_page()
+		"looks":
+			_touching = false
+			game.dressing.open_looks()
 		"tides":
 			_touching = false
 			game.tides.open_page()

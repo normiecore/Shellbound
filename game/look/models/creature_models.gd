@@ -24,49 +24,9 @@ static func crablet(look: Look) -> Node3D:
 	return n
 
 
-## Nipper: a small blue crab who wears a chipped teacup for a hat. Bigger and brighter than the crablets, so nobody
-## mixes them up, and blue so nobody takes him for the giant crab either.
-static func nipper(look: Look) -> Node3D:
-	var n := Node3D.new()
-	var blue := Color("3f8fb5")
-	var pale := Color("f3e6cf")
-	var m := MeshKit.new(3)
-	m.ball(Vector3(0, 0.25, 0), Vector3(0.32, 0.19, 0.25), func(_u: float, _v: float, p: Vector3) -> Color:
-		return blue.lerp(pale, smoothstep(0.20, 0.12, p.y)), 20, 13)
-	for s: float in [-1.0, 1.0]:
-		for i in 3:
-			m.tube([Vector3(s * 0.25, 0.22, -0.13 + i * 0.10), Vector3(s * 0.39, 0.25, -0.17 + i * 0.15), Vector3(s * 0.44, 0.02, -0.18 + i * 0.17)],
-					[0.062, 0.056, 0.036], blue.darkened(0.12), 7, 8)
-	m.glow = -2.62  # Keeps the face out of deep shade, as on people.
-	for s: float in [-1.0, 1.0]:
-		m.stick(Vector3(s * 0.105, 0.36, 0.17), Vector3(s * 0.125, 0.52, 0.21), 0.032, blue, 8)
-		m.ball(Vector3(s * 0.125, 0.58, 0.215), 0.092, Color("fdf8ec"), 14, 10)
-		m.ball(Vector3(s * 0.118, 0.583, 0.272), Vector3(0.050, 0.060, 0.045), Color("2b2430"), 12, 9)
-		m.ball(Vector3(s * 0.118 - 0.018, 0.607, 0.310), 0.014, Color(1.3, 1.3, 1.25), 6, 5)
-		m.ball(Vector3(s * 0.17, 0.235, 0.205), Vector3(0.045, 0.028, 0.02), Color("ea8c74"), 8, 5)
-	m.tube([Vector3(-0.06, 0.245, 0.245), Vector3(0, 0.222, 0.256), Vector3(0.06, 0.245, 0.245)], [0.011, 0.014, 0.011], Color("25465e"), 6, 7)
-	m.glow = 0.0
-	look.put(m, n).name = "body"
-	# The cup, upside down and a little crooked, with a handle and a chip out of its rim.
-	var cup := MeshKit.new(5)
-	cup.surf(28, 10, func(u: float, v: float) -> Vector3:
-		var a := u * TAU
-		var chip := 0.05 * smoothstep(0.90, 1.0, cos(a - 0.9)) * smoothstep(0.8, 1.0, v)
-		var r := lerpf(0.0, 0.10, v / 0.25) if v < 0.25 else lerpf(0.10, 0.185, pow((v - 0.25) / 0.75, 0.6))
-		return Vector3(cos(a) * r, 0.20 - (0.0 if v < 0.25 else (v - 0.25) / 0.75 * 0.20) + chip, sin(a) * r),
-		func(_u: float, v: float, _p: Vector3) -> Color: return Color("4f93a3") if v > 0.55 and v < 0.78 else Color("fbf3e2"), true)
-	cup.tube([Vector3(-0.15, 0.15, 0), Vector3(-0.27, 0.15, 0), Vector3(-0.27, 0.05, 0), Vector3(-0.17, 0.04, 0)], [0.02, 0.022, 0.022, 0.02], Color("fbf3e2"), 7, 12)
-	var hat := look.put(cup, n, Vector3(0.0, 0.40, -0.03))
-	hat.name = "hat"
-	hat.rotation = Vector3(-0.16, 0.3, 0.14)
-	for s: float in [-1.0, 1.0]:
-		var claw := MeshKit.new(4)
-		claw.tube([Vector3.ZERO, Vector3(s * 0.12, 0.03, 0.10)], [0.045, 0.045], blue.darkened(0.08), 7, 3)
-		claw.ball(Vector3(s * 0.15, 0.06, 0.20), Vector3(0.095, 0.075, 0.13), pale, 13, 9)
-		claw.blade(Vector3(s * 0.12, 0.10, 0.28), Vector3(s * -0.02, 0.05, 0.13), 0.06, pale, Color("e8a58c"), 0.0, 0.0)
-		look.put(claw, n, Vector3(s * 0.24, 0.24, 0.13)).name = "claw_l" if s < 0 else "claw_r"
-	Contact.under(n, Vector2(0.5, 0.42), 0.62).name = "ground"
-	return n
+## Nipper, who has a file of his own.
+static func nipper(look: Look) -> NipperModel:
+	return NipperModel.make(look)
 
 
 static func whale(look: Look) -> MeshInstance3D:

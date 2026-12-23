@@ -28,6 +28,7 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		jobs[id] = [[FoodModels.keepsake(id)], 0.95 if id in ["s_teapot", "s_steps", "s_hook"] else 0.55, {"s_teapot": 0.5, "s_steps": 0.3, "s_hook": 0.7}.get(id, 0.42)]
 	for id: String in Wardrobe.garments():
 		jobs[wear_key(id, "")] = _hung_job(id, "")
+	jobs.looks = [[_mirror_mesh()], 0.92, 0.78]
 	jobs.make = [[_mallet_mesh()], 0.92, 0.70]
 	jobs.postcard = [[_postcard_mesh()], 0.92, 0.78]
 	jobs.friends = [[_friends_mesh()], 0.92, 0.72]
@@ -145,6 +146,18 @@ static func _cog_mesh() -> ArrayMesh:
 	for i in 8:
 		var a := i * TAU / 8.0
 		m.box(Vector3(cos(a) * 0.33, 0.36 + sin(a) * 0.33, 0), Vector3(0.13, 0.14, 0.14), brass.lightened(0.12), Vector3(0, 0, a))
+	return m.mesh()
+
+
+## A hand mirror in a coral frame, for how you look.
+static func _mirror_mesh() -> ArrayMesh:
+	var m := MeshKit.new(3)
+	var coral := Color("d9694a")
+	m.ball(Vector3(0, 0.50, -0.01), Vector3(0.27, 0.30, 0.055), coral, 20, 8)
+	m.ball(Vector3(0, 0.50, 0.035), Vector3(0.20, 0.23, 0.030), Color("bfe0e2"), 18, 6)
+	m.stick(Vector3(-0.09, 0.47, 0.066), Vector3(0.03, 0.62, 0.066), 0.016, Color("f4fbfa"), 6)
+	m.tube([Vector3(0, 0.24, 0), Vector3(0, 0.10, 0), Vector3(0, -0.04, 0)], [0.050, 0.042, 0.058], coral, 10, 5)
+	m.ball(Vector3(0, -0.05, 0), 0.062, Color("f0a078"), 10, 6)
 	return m.mesh()
 
 
