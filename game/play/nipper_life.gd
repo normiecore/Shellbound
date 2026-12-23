@@ -11,6 +11,7 @@ const FAR := 6  ## He goes no further than this many tiles for fun.
 const LEAF_FOR := 0.85  ## Seconds a leaf takes to its next place.
 const OFF_HIM := 62.0  ## Points of screen: a finger further away than this is no longer stroking him.
 const SPOT := Vector3(0, 0.38, 0)  ## The middle of him, for fingers.
+const BRINK := 0.5 + Home.MARGIN - 0.40  ## From the middle of the last tile to where he sits, with only his claws over the edge.
 
 var nipper: Nipper
 var game: Node
@@ -404,7 +405,7 @@ func _to_the_edge() -> bool:
 				var beside := Vector2i(way.y, way.x)
 				if _ground(t + way) or not _ground(t + beside) or not _ground(t - beside):
 					continue
-				if (nipper._middle(t) + Vector3(way.x, 0, way.y) * 0.4).distance_to(Home.LADDER) < 1.1:
+				if (nipper._middle(t) + Vector3(way.x, 0, way.y) * BRINK).distance_to(Home.LADDER) < 1.2:
 					continue
 				var cost := Vector2(x, y).length() + between(0.0, 2.0) + (0.0 if way.y else 2.0)
 				if cost < least:
@@ -413,7 +414,7 @@ func _to_the_edge() -> bool:
 					out = way
 	if least == INF or not _go_to(best):
 		return false
-	_sit = nipper._middle(best) + Vector3(out.x, 0, out.y) * 0.26
+	_sit = nipper._middle(best) + Vector3(out.x, 0, out.y) * BRINK
 	_face = game.home.to_global(_sit + Vector3(out.x, 0, out.y) * 20.0)
 	return true
 
