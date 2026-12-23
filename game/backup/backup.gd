@@ -43,6 +43,11 @@ func _ready() -> void:
 			link.free()
 	if OS.get_name() == "iOS":
 		print("Link to Apple: ", "yes" if apple else "no")  # scripts/try-in-simulator.sh waits for this.
+		var by_hand: Variant = load("res://core/clock.gd")
+		print("TRACE first ", GameClock.time())
+		OS.delay_msec(1500)
+		print("TRACE clock ", GameClock.time(), " by hand ", by_hand.time(), " system ", Time.get_unix_time_from_system())
+		print("TRACE name ", GameName.text(), " friends ", Friends.on(), " visits ", Visits.on(), " tag ", OS.get_model_name())
 	if apple:
 		add_child(apple)
 		apple.happened.connect(_on_apple)
