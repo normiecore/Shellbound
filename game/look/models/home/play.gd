@@ -632,9 +632,9 @@ static func _telescope(m: MeshKit) -> void:
 	m.xf = Transform3D(Basis(Vector3.RIGHT, PI * 0.5 - 0.30), Vector3(0, 1.13, 0))  # +y runs along the tube, up and out.
 	HomeKit.turned(m, Vector3.ZERO, [[-0.50, 0.0], [-0.50, 0.050], [-0.47, 0.058], [-0.44, 0.042], [-0.34, 0.044], [-0.33, 0.062], [-0.29, 0.062], [-0.28, 0.054], [-0.08, 0.056]], HomeKit.BRASS, 16)
 	HomeKit.turned(m, Vector3.ZERO, [[-0.10, 0.056], [-0.09, 0.076], [0.22, 0.080], [0.23, 0.060]], Color("7d3f2f"), 16)
-	HomeKit.turned(m, Vector3.ZERO, [[0.21, 0.060], [0.215, 0.092], [0.25, 0.095], [0.26, 0.086], [0.44, 0.092], [0.45, 0.112], [0.50, 0.114], [0.505, 0.094], [0.46, 0.088]], HomeKit.BRASS, 16)
+	HomeKit.turned(m, Vector3.ZERO, [[0.21, 0.060], [0.215, 0.092], [0.25, 0.095], [0.26, 0.086], [0.42, 0.092], [0.43, 0.112], [0.475, 0.114], [0.48, 0.094], [0.44, 0.088]], HomeKit.BRASS, 16)
 	m.glow = 0.25
-	m.ball(Vector3(0, 0.465, 0), Vector3(0.090, 0.022, 0.090), Color("8fd0dc"), 14, 5)
+	m.ball(Vector3(0, 0.442, 0), Vector3(0.090, 0.022, 0.090), Color("8fd0dc"), 14, 5)
 	m.glow = 0.0
 	m.xf = Transform3D()
 
@@ -669,12 +669,12 @@ static func _gramophone(m: MeshKit) -> void:
 		var way: Vector3 = (along.call(minf(t + 0.03, 1.0)) - along.call(t - 0.03)).normalized()
 		var side := way.cross(Vector3.UP if absf(way.y) < 0.9 else Vector3.BACK).normalized() if t > 0.3 else way.cross(Vector3.BACK).normalized()
 		var r := lerpf(0.035, 0.135, smoothstep(0.0, 0.75, t)) + 0.185 * pow(t, 5.0)
-		r *= 1.0 + 0.055 * cos(u * TAU * 9.0) * smoothstep(0.35, 1.0, t)
+		r *= 1.0 - 0.07 * cos(u * TAU * 9.0) * smoothstep(0.35, 1.0, t)
 		return at + (side * cos(u * TAU) + side.cross(way) * sin(u * TAU)) * maxf(0.004, r - less)
-	m.surf(18, 11, func(u: float, v: float) -> Vector3: return ring.call(u, v, 0.0), func(u: float, v: float, _p: Vector3) -> Color:
-		return Color("f4dfc0").lerp(Color("d98a63"), 0.65 * pow(0.5 - 0.5 * cos(u * TAU * 9.0), 1.5) * smoothstep(0.2, 0.8, v) + 0.25 * (0.5 + 0.5 * sin(v * 38.0)) * (1.0 - v)), true, true)
+	m.surf(27, 8, func(u: float, v: float) -> Vector3: return ring.call(u, v, 0.0), func(u: float, v: float, _p: Vector3) -> Color:
+		return Color("f4dfc0").lerp(Color("d98a63"), 0.65 * pow(0.5 + 0.5 * cos(u * TAU * 9.0), 1.5) * smoothstep(0.2, 0.8, v) + 0.25 * (0.5 + 0.5 * sin(v * 38.0)) * (1.0 - v)), true, true)
 	var base := m.indices.size()
-	m.surf(18, 7, func(u: float, v: float) -> Vector3: return ring.call(u, 1.0 - 0.72 * v, 0.014 * minf(1.0, v * 8.0)), func(_u: float, v: float, _p: Vector3) -> Color:
+	m.surf(27, 5, func(u: float, v: float) -> Vector3: return ring.call(u, 1.0 - 0.72 * v, 0.014 * minf(1.0, v * 8.0)), func(_u: float, v: float, _p: Vector3) -> Color:
 		return Color("f6b7a0").lerp(Color("8a4238"), smoothstep(0.05, 0.75, v)), true, true)
 	_face_middle(m, base)
 	m.ball(Vector3(0.24, 0.68, -0.29), Vector3(0.060, 0.045, 0.060), HomeKit.BRASS, 8, 5)

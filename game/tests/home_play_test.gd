@@ -6,6 +6,31 @@ extends "res://tests/home_base.gd"
 var play_set: HomeSet
 
 
+## Sound as it will be once there is more of it: more voices, and music that can be asked for.
+class Fuller extends Sound:
+	var asked := []
+	var going := false
+
+	func has(what: String) -> bool:
+		return what in ["wood", "pluck", "drum", "music_box", "bubble"] or _files.has(what)
+
+	func effect(what: String, _pitch := 1.0, _loud := 1.0) -> void:
+		asked.append(what)
+
+	func next_tune() -> void:
+		going = true
+		asked.append("next_tune")
+
+	func stop_tune() -> void:
+		going = false
+
+	func tune_name() -> String:
+		return "Salt and Butter"
+
+	func tune_playing() -> bool:
+		return going
+
+
 func play() -> void:
 	play_set = main.furniture.sets.play
 	var parts := {"wind": wind, "ball": ball, "beats": beats, "tunes": tunes, "bubbles": bubbles, "sand": sand, "telescope": telescope, "saved": saved}
@@ -199,6 +224,7 @@ func tunes() -> void:
 	await wait(1.0)
 	check(node("music_box").get_node("crab").rotation.y != turned, "and the crab turns")
 	await until(func() -> bool: return play_set.playing() == -1, "until it has run down", 40.0)
+	await fuller()
 	for piece: Dictionary in play_set.RECORDS + [play_set.WOUND]:
 		check(piece.tune.split("|").size() == piece.under.size(), "every bar of a record has something under it")
 		for b: String in piece.tune.split("|"):
@@ -206,6 +232,31 @@ func tunes() -> void:
 			for word: String in b.split(" "):
 				beats_in += word.get_slice(":", 1).to_int()
 			check(beats_in == piece.bar, "a bar of %d has %d beats: %s" % [piece.bar, beats_in, b])
+
+
+## The same with more sound in the game: the gramophone plays its music, and each instrument has a voice of its own.
+func fuller() -> void:
+	var usual: Sound = main.sound
+	var more := Fuller.new()
+	root.add_child(more)
+	main.sound = more
+	await bring_back("gramophone", Vector2i(2, 2))
+	var uid := int(thing("gramophone").uid)
+	for i in 3:
+		await tap_thing("gramophone", Vector3(0, 0.45, 0))
+		await until(func() -> bool: return more.asked.count("next_tune") == i + 1 and play_set.playing() == uid, "the gramophone plays the game's own music")
+	await until(func() -> bool: return main.hud.toast_text() == "Salt and Butter.", "and says its name")
+	await tap_thing("gramophone", Vector3(0, 0.45, 0))
+	await until(func() -> bool: return play_set.playing() == -1 and not more.going, "then it is quiet")
+	await tap_thing("gramophone", Vector3(0, 0.45, 0))
+	await until(func() -> bool: return more.going, "it starts again")
+	more.going = false
+	await until(func() -> bool: return play_set.playing() == -1, "a piece that ends by itself stops the record")
+	await tap_thing("music_box", Vector3(0, 0.35, 0))
+	await until(func() -> bool: return "music_box" in more.asked, "the music box has a voice of its own", 20.0)
+	await stow("music_box")
+	main.sound = usual
+	more.queue_free()
 
 
 func bubbles() -> void:

@@ -133,6 +133,11 @@ func _later(wait: float, sound: String, pitch: float, loud: float) -> void:
 	_notes.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 
 
+## The voice made for something, or the one that does for it until there is one.
+func _voice(wanted: String, instead: String) -> String:
+	return wanted if game.sound.has_method("has") and game.sound.call("has", wanted) else instead
+
+
 static func _pitch(semitones: float) -> float:
 	return pow(2.0, semitones / 12.0)
 
@@ -259,7 +264,11 @@ func _strike(thing: Dictionary, at: Vector2) -> void:
 	var way: Vector3 = inside.basis * game.view.project_ray_normal(at)
 	var p := from + way * ((Models.SKIN - from.y) / minf(way.y, -0.01))
 	var low := Vector2(p.x, p.z).length() < Models.SKIN_WIDE * 0.55
-	if low:
+	if _voice("drum", "") == "drum":
+		game.sound.effect("drum", 1.0 if low else 1.5, 1.0 if low else 0.8)
+		if not low:
+			game.sound.effect("tap", 0.8, 0.4)
+	elif low:
 		game.sound.effect("place", 0.42, 1.0)
 		game.sound.effect("knock", 0.42, 0.9)
 	else:
@@ -276,8 +285,9 @@ var last_bar := -1
 
 func _strike_bar(marimba: Dictionary, i: int) -> void:
 	last_bar = i
-	game.sound.effect("note", _pitch(NOTES[i]), 0.85)
-	game.sound.effect("knock", 1.5 + i * 0.09, 0.22)
+	game.sound.effect(_voice("wood", "note"), _pitch(NOTES[i]), 0.85)
+	if _voice("wood", "") == "":
+		game.sound.effect("knock", 1.5 + i * 0.09, 0.22)
 	game.home.pop(int(marimba.uid), 0.012, false)
 	game.person.strike = 1.0
 	var bar := node_of(marimba).get_node_or_null("bar_%d" % i) as MeshInstance3D
@@ -301,7 +311,7 @@ func _hum(harp: Dictionary) -> void:
 	var chord: Array = HUMS[_hummed]
 	game.sound.effect("pad", _pitch(chord[0]), 0.8)
 	for i in chord.size():
-		_later(0.02 + 0.075 * i, "note", _pitch(chord[i]), 0.55 - 0.05 * i)
+		_later(0.02 + 0.075 * i, _voice("pluck", "note"), _pitch(chord[i]), 0.55 - 0.05 * i)
 	_later(0.9, "pad", _pitch(chord[2]), 0.35)
 	_humming[int(harp.uid)] = 0.9
 	_once("harp", 4.5)
@@ -369,7 +379,8 @@ func _play(thing: Dictionary, piece: Dictionary, times: int, wait: float) -> voi
 	var notes := []
 	for i in times:
 		for n: Array in _written(piece):
-			notes.append([wait + n[0] + i * _length(piece), n[1], n[2], n[3]])
+			var sound: String = _voice("music_box", "note") if piece.feel == "box" else n[1]
+			notes.append([wait + n[0] + i * _length(piece), sound, n[2], n[3]])
 	if piece.feel == "box":  # It runs down.
 		var all := _length(piece)
 		for n: Array in notes:
@@ -384,6 +395,8 @@ func playing() -> int:
 
 
 func _stop_song() -> void:
+	if _song.get("theirs", false):
+		game.sound.call("stop_tune")
 	_song = {}
 	game.sound.make_room(4.0)
 
@@ -393,9 +406,23 @@ func _play_on(dt: float) -> void:
 	if game.sim.by_uid(_song.uid).is_empty() or game.mode not in [game.Mode.HOME, game.Mode.LOOKING, game.Mode.PROW] or _song.at > _song.until:
 		_stop_song()
 		return
+	if _song.get("theirs", false):
+		_hear_out()
+		return
 	while not _song.notes.is_empty() and _song.notes[0][0] <= _song.at:
 		var n: Array = _song.notes.pop_front()
 		game.sound.effect(n[1], _pitch(n[2]), n[3])
+
+
+## A piece of the game's own music says its name a moment after it has begun, and can come to its end by itself.
+func _hear_out() -> void:
+	if not _song.named and _song.at > 0.4 and game.sound.has_method("tune_name"):
+		var its_name := str(game.sound.call("tune_name"))
+		if its_name != "":
+			_song.named = true
+			game.hud.say(its_name.trim_suffix(".") + ".", 3.5)
+	if _song.at > 4.0 and game.sound.has_method("tune_playing") and not game.sound.call("tune_playing"):
+		_song = {}
 
 
 ## The next record each time, and after the last one it is quiet.
@@ -413,6 +440,10 @@ func _next_record(gramophone: Dictionary) -> void:
 		return
 	game.sound.effect("page", 0.7, 0.4)
 	game.sound.effect("tap", 1.1, 0.6)
+	if game.sound.has_method("next_tune") and game.sound.has_method("stop_tune"):  # Music written for the game, rather than these.
+		_song = {"uid": int(gramophone.uid), "notes": [], "at": 0.0, "until": 600.0, "theirs": true, "named": false}
+		game.sound.call("next_tune")
+		return
 	_play(gramophone, RECORDS[_record], 2 if _record == 0 else 3, 0.6)
 	say("record_%d" % _record, 3.5)
 
@@ -841,7 +872,7 @@ func _press(event: InputEventScreenTouch) -> void:
 	for one: Dictionary in _bubbles:
 		if one.pop == 0.0 and one.age > 0.0 and one.node.visible and game.screen_gap(one.node.global_position, event.position) < 24.0:
 			one.pop = 0.001
-			game.sound.effect("tap", 2.0, 0.6)
+			game.sound.effect(_voice("bubble", "tap"), 1.4 if _voice("bubble", "") else 2.0, 0.6)
 			game.buzz(0.1)
 			_caught = {"bubble": true}
 			return
