@@ -308,11 +308,7 @@ static func _hair(m: MeshKit, style: String) -> void:
 				func(f: float, y: float) -> float: return 0.09 * _lobes(f, 13.0, 0.12) * _past(-absf(f), -0.95, 0.15) * smoothstep(1.50, 1.42, y) + 0.015 * _lobes(f, 9.0) + 0.02 * smoothstep(1.35, 1.45, y),
 				func(f: float, _y: float) -> float: return _lobes(f, 13.0 if absf(f) < 0.9 else 9.0, 0.12), true)
 		"curls":
-			_cloud(m, 1.585)
-			for c: Array in [[1.22, 1.28], [1.95, 1.27], [2.68, 1.28], [1.58, 1.18], [2.30, 1.18]]:
-				_curl(m, c[0], c[1])
-				_curl(m, -c[0], c[1])
-			_curl(m, PI, 1.18)
+			_curls(m, true)
 		"ponytail":
 			_swept(m)
 		"braids":
@@ -357,35 +353,54 @@ static func _hair(m: MeshKit, style: String) -> void:
 				func(f: float, _y: float) -> float: return _lobes(f, 13.0 if absf(f) < 0.95 else 9.0))
 
 
-## A round cloud for curls to sit on. A small one is always there, and a larger one swallows it when there is no hat to press it flat.
-static func _cloud(m: MeshKit, top: float) -> void:
-	m.keep_shape = true  # Many small rounds: smoother ones would cost more than they show.
-	var hat := top < 1.6
-	m.surf(16, 5, func(u: float, v: float) -> Vector3:
+## A round head of curls: one soft mass in rows of them, each sitting between two of the row below. What is always there is the
+## lower two rows, with a plain cap to go under a hat. What a hat hides goes on from the crease above those.
+static func _curls(m: MeshKit, under_hat: bool) -> void:
+	if under_hat:
+		m.surf(18, 4, func(u: float, v: float) -> Vector3:
+			var f := (u - 0.5) * TAU
+			var w := sin(v * PI * 0.5) * lerpf(0.90, 1.04, _past(absf(f), 0.95, 0.16))
+			return CROWN + Vector3(sin(f) * CAP.x * w, lerpf(CAP.y, lerpf(0.158, 0.060, _past(absf(f), 1.0, 0.16)), 1.0 - cos(v * PI * 0.5)), cos(f) * CAP.z * w), _tone(0.3), true)
+		_curl_rows(m, 48, [0.0, -1.0, -2.0, -3.0, -4.5, -6.0, -7.0], true)
+	else:
+		_curl_rows(m, 48, [-1.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0], false)
+		_curl_rows(m, 24, [6.0, 7.5, 9.0, 10.0], false)
+
+
+## Rows of points from one step to another. A step is a third of a curl, up from the crease that a hat comes down to.
+static func _curl_rows(m: MeshKit, round_: int, steps: Array, under_hat: bool) -> void:
+	var last := steps.size() - 1
+	m.surf(round_, last, func(u: float, v: float) -> Vector3:
 		var f := (u - 0.5) * TAU
-		var row := roundi(v * 5)
-		var edge := lerpf(1.425, 1.115, _past(absf(f), 1.04, 0.16))
-		var y := lerpf(edge, top, cos(minf(1.0, row / 4.0) * PI * 0.5))
-		var k := _full(y, top) if not hat else minf(_full(y, 1.73), sqrt(maxf(0.0, 1.0 - pow((y - CROWN.y) / (top - CROWN.y), 2.0))))
-		k *= 0.80 if row == 5 else 1.0
-		return CROWN + Vector3(sin(f) * CAP.x * k, y - CROWN.y, cos(f) * CAP.z * k * 0.97), _tone(0.15), true)
+		var step: float = steps[roundi(v * last)]
+		var turned_in := step == (-7.0 if under_hat else -1.0)
+		var on := (-6.0 if under_hat else 0.0) if turned_in else step
+		var t := 0.155 + on * 0.147 - (0.105 * _curl_lean(f, on) if fposmod(on, 3.0) == 0.0 and on < 9.0 else 0.0)
+		if on == 10.0:
+			t = PI * 0.5
+		var out := Vector3(sin(f) * cos(t), sin(t), cos(f) * cos(t))
+		var at := out * (Vector3(CAP.x * 1.07, 0.365 if t > 0.0 else 0.41, CAP.z * 1.03) + Vector3.ONE * 0.052 * _curl(f, on)) + Vector3(0, 1.345, CROWN.z)
+		var edge := lerpf(1.425, 1.115, _past(absf(f), 1.04, 0.16)) - 0.022 * absf(_curl_lean(f, on))
+		if at.y < edge:  # Close over the brow, so that it is not a brim.
+			at = Vector3(at.x, edge, at.z) if not under_hat else CROWN + Vector3(sin(f) * CAP.x * 0.90, edge - CROWN.y, cos(f) * CAP.z * 0.90)
+		if turned_in and (under_hat or absf(f) < 1.5):  # Only over the face: the rest rests on the rows below.
+			at = (at - CROWN) * Vector3(0.70, 1, 0.70) + CROWN + Vector3(0, 0.012, 0)
+		return at, func(u: float, v: float, _p: Vector3) -> Color:
+			var step: float = steps[roundi(v * last)]
+			return _tone(0.0 if step in [-1.0, -7.0] and (step == -7.0 or not under_hat) else _curl((u - 0.5) * TAU, step)), true)
 
 
-## How far out a cloud of curls comes at this height, as a share of the usual.
-static func _full(y: float, top: float) -> float:
-	return 1.05 * sqrt(maxf(0.0, 1.0 - pow((y - 1.345) / (top - 1.345 if y > 1.345 else 0.42), 2.0)))
+## How near the middle of a curl this is, from -1 to 1, going round. A step is a third of a curl, up from the crease at 0.
+static func _curl_lean(f: float, step: float) -> float:
+	var row := floori(step / 3.0)
+	return cos((f + (PI / 12.0 if posmod(row, 2) == 1 else 0.0)) * (12.0 if row < 2 else 6.0))
 
 
-## One round curl, half sunk in that cloud.
-static func _curl(m: MeshKit, f: float, y: float, size := 0.140) -> void:
-	var k := _full(y, 1.73)
-	var at := CROWN + Vector3(sin(f) * CAP.x * k, y - CROWN.y, cos(f) * CAP.z * k * 0.97)
-	var out := ((at - Vector3(0, 1.33, CROWN.z)) * Vector3(1, 0.8, 1)).normalized()
-	var side := out.cross(Vector3.FORWARD if absf(out.y) > 0.9 else Vector3.UP).normalized()
-	m.surf(8, 3, func(u: float, v: float) -> Vector3:
-		var t := v * PI * 0.56
-		return at - out * 0.082 + (out * cos(t) + (side * cos(u * TAU) + side.cross(out) * sin(u * TAU)) * sin(t)) * size, func(_u: float, v: float, _p: Vector3) -> Color:
-			return _tone(1.0 - 0.8 * v), true, false)
+## 1 on top of a curl and 0 in the crease between two.
+static func _curl(f: float, step: float) -> float:
+	if step in [9.0, 10.0]:
+		return 0.8 if step == 10.0 else 0.3
+	return 0.0 if fposmod(step, 3.0) == 0.0 else pow(0.5 + 0.5 * _curl_lean(f, step), 0.22)
 
 
 ## "top" is what a hat hides, and "tail" is what swings.
@@ -393,14 +408,7 @@ static func _hair_more(m: MeshKit, style: String, part: String) -> void:
 	var band := Color("e07a5a")
 	match style + " " + part:
 		"curls top":
-			_cloud(m, 1.72)
-			for c: Array in [[0.0, 1.475], [0.80, 1.455], [1.58, 1.44], [2.32, 1.44], [0.42, 1.61], [1.72, 1.60]]:
-				_curl(m, c[0], c[1])
-				if c[0] > 0.0:
-					_curl(m, -c[0], c[1])
-			_curl(m, PI, 1.45)
-			_curl(m, PI, 1.61)
-			_curl(m, 0.0, 1.72)
+			_curls(m, false)
 		"quiff top":  # Rolled up and back from the brow, higher on one side.
 			m.xf = Transform3D(Basis.from_euler(Vector3(-0.42, 0, -0.10)), Vector3(0.01, 1.515, 0.075))
 			m.surf(10, 20, func(u: float, v: float) -> Vector3:
