@@ -1119,17 +1119,18 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	if crabs.tap_home(at, thing):
 		return
-	if nipper.touched_by(at, thing):
+	var on_me := screen_gap(person.global_position + Vector3(0, 0.9, 0), at)
+	# A touch on yourself puts the view back, unless it is nearer the middle of something beside you.
+	var me: bool = (person.action == "" or person.action in PersonModel.SITS) and on_me < 24.0 and on_me < hands.gap_to_thing and not hands.hides(person.global_position)
+	if nipper.touched_by(at, thing) and not (me and on_me < screen_gap(nipper.head(), at)):
 		nipper.ask()
 		return
-	var on_me := screen_gap(person.global_position + Vector3(0, 0.9, 0), at)
 	if travel.eye_gap(at) < minf(Travel.EYE_REACH if thing.is_empty() else 36.0, on_me if on_me < 24.0 else INF) and not hands.hides(crab.eyes_position()):
 		travel.go()
 		return
 	if thing.is_empty() and ashore.touch_hook(at):
 		return
-	# A touch on yourself puts the view back, unless it is nearer the middle of something beside you.
-	if (person.action == "" or person.action in PersonModel.SITS) and on_me < 24.0 and on_me < hands.gap_to_thing and not hands.hides(person.global_position):
+	if me:
 		if person.action != "":  # And gets you up, if you were sitting.
 			walker.stop()
 		else:
