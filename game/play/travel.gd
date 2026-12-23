@@ -93,15 +93,19 @@ func eye_gap(at: Vector2) -> float:
 	return minf(game.screen_gap(game.crab.eye(0), at), game.screen_gap(game.crab.eye(1), at))
 
 
-## The crab was touched from the garden, somewhere other than its eyes. It feels that: a low purr, a little dust, and both
-## eyes come round to see who it was. Once a visit there are words for it.
+## The crab was touched from the garden, somewhere other than its eyes. It is so large that this is mostly a slip of the thumb,
+## so it makes no sound and says nothing: a little dust, and both eyes come round to see who it was.
 ## Its moods have already answered for a claw, a leg, an eye or its face.
 func touch_shell(where: Vector3, what := "shell") -> void:
-	game.scratch()
 	if what not in ["eye", "claw"]:
 		game.crab.slow_blink = 1.5
 	_felt = 3.0
 	game.hands.puff(where, 0.6)
+
+
+## A hand on its eye or its face, from the seat in front of it. Once a visit there are words for that.
+func pet() -> void:
+	game.scratch()
 	game.buzz(0.25)
 	if _felt_visit != int(game.sim.state.visit.number) and game.hud.toast_text() == "":
 		_felt_visit = int(game.sim.state.visit.number)
@@ -324,10 +328,12 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 				return
 	if eye_gap(at) < EYE_REACH:
 		game.moods.touch(at)
-		game.scratch()
+		pet()
 		return
-	if game.moods.touch(at) != "":
-		game.scratch()
+	var part: String = game.moods.touch(at)
+	if part == "face":
+		pet()
+	if part != "":
 		return
 	if game.nipper.touched_by(at):
 		game.nipper.ask()

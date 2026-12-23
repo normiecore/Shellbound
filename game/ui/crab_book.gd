@@ -156,7 +156,7 @@ func _paint(jobs: Array) -> Array:
 	var rows := ceili(jobs.size() / float(COLUMNS))
 	var view := _view(Vector2i(COLUMNS, maxi(rows, 1)) * CELL, SubViewport.UPDATE_ONCE)
 	var camera: Camera3D = view.get_node("camera")
-	camera.size = rows * 1.06
+	camera.size = maxi(rows, 1) * 1.06
 	var out := []
 	for i in jobs.size():
 		var at := camera.basis * Vector3((i % COLUMNS) - COLUMNS * 0.5 + 0.5, rows * 0.5 - 0.80 - i / COLUMNS, 0) * 1.06
