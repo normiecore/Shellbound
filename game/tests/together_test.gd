@@ -22,9 +22,27 @@ class Wire extends Node:
 	var lag := 0.10
 	var rng := RandomNumberGenerator.new()
 	var log := []
+	var loss := 0.3  ## How many of the unsure messages never arrive.
+	var jitter := 0.1  ## Seconds an unsure message may be later than a sure one, so that they overtake each other.
+	var stall := 0.0  ## Sure messages wait up to this long, and then come all at once, in order.
+	var cut := {}  ## Names nobody hears and who hear nobody, though no phone has been told so.
+	var asleep := {}  ## Names whose game is in the background. What is sent to them waits.
+	var _last := {}  ## When the last sure message between two phones arrives.
 
 	func post(to: String, e: Dictionary, late := 0.0) -> void:
 		on_way.append([time + lag + late, to, e])
+
+	## Sure messages keep their order, as Game Center promises. Unsure ones promise nothing.
+	func carry(from: String, to: String, text: String, sure: bool) -> void:
+		if cut.has(from) or cut.has(to) or not sure and rng.randf() < loss:
+			return
+		var late := rng.randf() * (stall if sure else jitter)
+		if sure:
+			var pair := from + ">" + to
+			late = maxf(late, _last.get(pair, 0.0) - time - lag)
+			_last[pair] = time + lag + late
+		post(to, {"e": "heard", "from": from, "text": text}, late)
+		log.append(text)
 
 	func enter(who: String, room: String) -> void:
 		if rooms.get(who, "") == room:
@@ -45,8 +63,8 @@ class Wire extends Node:
 
 	func _process(dt: float) -> void:
 		time += dt
-		var now := on_way.filter(func(m: Array) -> bool: return m[0] <= time)
-		on_way = on_way.filter(func(m: Array) -> bool: return m[0] > time)
+		var now := on_way.filter(func(m: Array) -> bool: return m[0] <= time and not asleep.has(m[1]))
+		on_way = on_way.filter(func(m: Array) -> bool: return m[0] > time or asleep.has(m[1]))
 		for m: Array in now:
 			if links.has(m[1]):
 				links[m[1]].happened.emit(m[2])
@@ -69,9 +87,7 @@ class Pretend extends Node:
 				var text: String = with.text
 				for other: String in wire.rooms:
 					if other != who and with.to in ["", other] and wire.rooms[other] == wire.rooms.get(who, "-"):
-						if with.sure or wire.rng.randf() > 0.3:
-							wire.post(other, {"e": "heard", "from": who, "text": text}, 0.0 if with.sure else wire.rng.randf() * 0.1)
-							wire.log.append(text)
+						wire.carry(who, other, text, with.sure)
 		return true
 
 
@@ -87,6 +103,13 @@ class Phone:
 
 
 func _initialize() -> void:
+	await set_up(["ann", "ben", "cat"])
+	await play([meet, walk_about, words, gifts, water, sit, crabs, pot, build, hands, beach, dropping, goodnight, after])
+	finish("Together test")
+
+
+## For every test with pretend phones: opens a game for each of these people.
+func set_up(names: Array) -> void:
 	var args := OS.get_cmdline_user_args()
 	pictures = args[0] if args.size() else ""
 	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
@@ -96,9 +119,12 @@ func _initialize() -> void:
 	Engine.time_scale = 4.0
 	Friends.switched_on = true
 	root.add_child(wire)
-	for who: String in ["ann", "ben", "cat"]:
+	for who: String in names:
 		await turn_on(who)
-	for step: Callable in [meet, walk_about, words, gifts, water, sit, crabs, pot, build, hands, beach, dropping, goodnight, after]:
+
+
+func play(steps: Array) -> void:
+	for step: Callable in steps:
 		if OS.has_environment("ONLY") and step.get_method() not in OS.get_environment("ONLY").split(","):
 			continue
 		var before := failures.size()
@@ -106,12 +132,28 @@ func _initialize() -> void:
 		print(("ok      " if failures.size() == before else "FAILED  ") + step.get_method())
 		if failures.size() > 8:
 			break
+
+
+func finish(what: String) -> void:
 	for p: Phone in phones.values():
 		DirAccess.remove_absolute(p.path)
 	for f in failures:
 		printerr("FAILED: " + f)
-	print("Together test passed" if failures.is_empty() else "Together test failed")
+	print(what + (" passed" if failures.is_empty() else " failed"))
 	quit(0 if failures.is_empty() else 1)
+
+
+## The game goes to the background, as when somebody answers a call, and comes back when `on` is false.
+func sleep(who: String, on: bool) -> void:
+	var p: Phone = phones[who]
+	if on:
+		wire.asleep[who] = true
+		p.main.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
+		p.main.process_mode = Node.PROCESS_MODE_DISABLED
+	else:
+		wire.asleep.erase(who)
+		p.main.process_mode = Node.PROCESS_MODE_INHERIT
+		p.main.notification(MainLoop.NOTIFICATION_APPLICATION_RESUMED)
 
 
 func new_apple() -> Pretend:
