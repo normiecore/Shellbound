@@ -22,7 +22,7 @@ def all_():
 
 
 def fire(name, make):
-    """FAR = {"palm_tall": (.3, .08, 240)} in the file of the model gives it lighter copies: see ease, most and least in bake.finish."""
+    """FAR = {"palm_tall": (.3, .08, 240)} in the file of the model gives it lighter copies: see ease, most, least and hold in bake.finish."""
     import clay, bake
     from improve_meshes import improve
     m = clay.together(make[0](*make[1:]))

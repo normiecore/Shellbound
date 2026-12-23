@@ -4,6 +4,35 @@ from clay import *
 FAR = {k: (.3, .08, 250) for k in ("palm_tall", "palm_lean", "broadleaf", "mangrove", "banksia", "tree_fern")}
 
 
+def _corners(p, groups, many=3):
+    """True for a few points spread round the outside of each group (rows of point numbers)."""
+    out = np.zeros(len(p), bool)
+    for g in groups:
+        q = p[g] - p[g].mean(0); have = [int(np.linalg.norm(q, axis=1).argmax())]
+        while len(have) < min(many, len(g)): have.append(int(np.min([np.linalg.norm(q - q[h], axis=1) for h in have], axis=0).argmax()))
+        out[g[have]] = True
+    return out
+
+
+def _root_ends(p, made):
+    """The feet of a mangrove stay blunt."""
+    low = np.flatnonzero(p[:, 1] < p[:, 1].min() + .05); groups = []
+    while len(low): near = np.linalg.norm(p[low] - p[low[0]], axis=1) < .28; groups.append(low[near]); low = low[~near]
+    return _corners(p, groups)
+
+
+def _candles(p, made):
+    """Flower candles stay round: three points near the foot, three near the top, and the tip."""
+    c = np.flatnonzero(np.rint(made) == STUFFS["cone_scale"][0]); groups = []
+    while len(c):
+        near = np.linalg.norm(p[c] - p[c[p[c, 1].argmax()]], axis=1) < .36; g = c[near]; c = c[~near]
+        y = p[g, 1]; k = (y - y.min()) / np.ptp(y); groups += [g[(k > .1) & (k < .42)], g[(k > .55) & (k < .85)], g[k > .97][:1]]
+    return _corners(p, [g for g in groups if len(g)])
+
+
+FAR["mangrove"], FAR["banksia"] = (.3, .08, 325, _root_ends), (.3, .08, 325, _candles)
+
+
 def _bent(P, path, radii, n=9):
     """A limb with a smooth bend instead of corners."""
     from scipy.interpolate import CubicSpline

@@ -9,7 +9,7 @@ import numpy as np
 import meshoptimizer.simplifier as simplifier, meshoptimizer.optimizer as optimizer
 import mesh_file
 
-COPIES = 1  # Raise this when a change in this file should rebuild every model.
+COPIES = 2  # Raise this when a change in this file should rebuild every model.
 STEPS = [.003, .005, .009, .015, .026, .045, .075, .13]  # Metres a simpler copy may be off. The same list is in look/join.gd.
 ABSOLUTE, PRUNE = 4, 8
 
@@ -18,7 +18,7 @@ simplifier.lib.meshopt_simplifyWithAttributes.restype = c_size_t
 simplifier.lib.meshopt_simplifyWithAttributes.argtypes = [POINTER(c_uint), POINTER(c_uint), c_size_t, POINTER(c_float), c_size_t, c_size_t, POINTER(c_float), c_size_t, POINTER(c_float), c_size_t, POINTER(c_ubyte), c_size_t, c_float, c_uint, POINTER(c_float)]
 
 
-def simpler(m, off, ease=1.0, least=0):
+def simpler(m, off, ease=1.0, least=0, hold=None):
     """The corners of a lighter copy that is nowhere more than `off` metres out. A clear change of colour, or of the way a
     surface faces, counts as being out of place too, so stripes, faces and the shine on the glaze stay. `ease` below 1 makes less of those."""
     P = m['vertex'].astype('f4')
@@ -37,8 +37,9 @@ def simpler(m, off, ease=1.0, least=0):
         P_, I = P[first], back[I].astype('u4'); look_ = np.zeros((len(first), look.shape[1])); np.add.at(look_, back, look); look_ /= np.bincount(back)[:, None]
         T = I.reshape(-1, 3); I = np.ascontiguousarray(T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])].ravel())
     else: P_, look_ = P, look
+    lock = None if hold is None else np.ascontiguousarray(np.asarray(hold(P_, (m['custom0'][:, 0] if ease == 1 else m['custom0'][first, 0]) if 'custom0' in m else np.zeros(len(P_))), 'u1'))
     out = np.zeros(len(I), 'u4')
-    n = simplifier.simplify_with_attributes(out, I, P_, look_.astype('f4'), weight.astype('f4'), target_index_count=int(least)*3, target_error=float(off), options=ABSOLUTE | PRUNE)
+    n = simplifier.simplify_with_attributes(out, I, P_, look_.astype('f4'), weight.astype('f4'), vertex_lock=lock, target_index_count=int(least)*3, target_error=float(off), options=ABSOLUTE | PRUNE)
     return ordered(out[:n] if back is None else unwelded(out[:n], back, m), len(P))
 
 
@@ -55,37 +56,59 @@ def unwelded(I, back, m):
 
 
 class Looks:
-    """What colour a model shows from just outside, at some hundreds of places. A hat's band or a pupil lies so close over
-    another surface that a copy only slightly off can swallow it."""
+    """Whether a copy looks like the model itself from the distance where it takes over. Some hundreds of glances are aimed at
+    places on both, from all round. What a glance meets in one (nothing, or a colour and a slope) must be met in the other
+    within one dot of the same place. So a torn roof, a swallowed hat band or a sliver between two legs is caught."""
 
     def __init__(self, m):
-        rng = np.random.default_rng(1)
-        T = m['index'].reshape(-1, 3); P = m['vertex']
-        area = np.linalg.norm(np.cross(P[T[:, 1]]-P[T[:, 0]], P[T[:, 2]]-P[T[:, 0]]), axis=1)
-        self.m, reach = m, .02 + .1*np.ptp(P, axis=0).max()
-        # Half spread by size and half by triangle, because what matters is often small.
-        pick = np.r_[rng.choice(len(T), 300, p=area/area.sum()), rng.choice(len(T), 300)]
-        w = rng.dirichlet((1, 1, 1), len(pick))[:, :, None]
-        N = (m['normal'][T[pick]]*w).sum(1); N /= np.linalg.norm(N, axis=1)[:, None] + 1e-9
-        self.start, self.way, self.reach = (P[T[pick]]*w).sum(1) + N*reach, -N, reach*1.3
-        self.was = self.seen(m['index'])
+        self.m = m
+        self.whole = self.tree(m['index'])
+        self.aims = self.aim(m['index'], 400)
 
-    def seen(self, I):
+    def tree(self, I):
         from mathutils.bvhtree import BVHTree
-        T = I.reshape(-1, 3); P, C = self.m['vertex'], self.m['color'][:, :3]
-        tree = BVHTree.FromPolygons(P.tolist(), T.tolist(), all_triangles=True)
-        out = np.full((len(self.start), 3), np.nan)
-        for i, (a, d) in enumerate(zip(self.start.tolist(), self.way.tolist())):
-            at, _, t, _ = tree.ray_cast(a, d, self.reach)
-            if at is not None:
-                a, b, c = P[T[t]]; q = np.array(at)
-                n = np.cross(b-a, c-a); w = np.array([np.cross(c-b, q-b) @ n, np.cross(a-c, q-c) @ n, np.cross(b-a, q-a) @ n]) / max(n @ n, 1e-18)
-                out[i] = np.clip(w, 0, 1) @ C[T[t]]
-        return out
+        T = I.reshape(-1, 3).astype('i8')
+        return BVHTree.FromPolygons(self.m['vertex'].tolist(), T.tolist(), all_triangles=True), T
 
-    def same(self, I, most=.015):
-        off = np.abs(self.seen(I)-self.was).max(1); off = off[~np.isnan(off)]
-        return len(off) == 0 or (off > .2).mean() < most
+    def aim(self, I, many):
+        """Where glances start and which way they go. Half are spread by size and half by triangle: what matters is often small."""
+        rng = np.random.default_rng(1)
+        T = I.reshape(-1, 3); P = self.m['vertex']
+        area = np.linalg.norm(np.cross(P[T[:, 1]]-P[T[:, 0]], P[T[:, 2]]-P[T[:, 0]]), axis=1) + 1e-12
+        pick = np.r_[rng.choice(len(T), many//2, p=area/area.sum()), rng.choice(len(T), many//2)]
+        w = rng.dirichlet((1, 1, 1), many)[:, :, None]
+        way = rng.normal(size=(many, 3)); way[:, 1] = np.abs(way[:, 1])*.8; way /= np.linalg.norm(way, axis=1)[:, None]  # Seldom from below.
+        far = 2*np.linalg.norm(np.ptp(P, axis=0)) + .1
+        return (P[T[pick]]*w).sum(1) + way*far, -way, far*2
+
+    def meet(self, tree, aims, dot):
+        """For each glance and four beside it: colour and slope of what it meets, or zeros."""
+        start, way, far = aims
+        side = np.cross(way, (.36, .48, .8)); side /= np.linalg.norm(side, axis=1)[:, None]; up = np.cross(way, side)
+        starts = np.stack([start] + [start + d*dot for d in (side, -side, up, -up)], 1).reshape(-1, 3)
+        ways = np.repeat(way, 5, 0)
+        bvh, T = tree
+        at = np.zeros((len(starts), 3)); tri = np.full(len(starts), -1)
+        for i, (a, d) in enumerate(zip(starts.tolist(), ways.tolist())):
+            hit = bvh.ray_cast(a, d, far)
+            if hit[0] is not None: at[i] = hit[0]; tri[i] = hit[2]
+        P, V = self.m['vertex'], T[tri]
+        a, b, c = P[V[:, 0]], P[V[:, 1]], P[V[:, 2]]
+        n = np.cross(b-a, c-a); size = np.maximum((n*n).sum(1), 1e-18)
+        w = np.stack([(np.cross(c-b, at-b)*n).sum(1), (np.cross(a-c, at-c)*n).sum(1), (np.cross(b-a, at-a)*n).sum(1)], 1)/size[:, None]
+        w = np.clip(w, 0, 1)[:, :, None]
+        seen = np.c_[(self.m['color'][V][:, :, :3]*w).sum(1)/.2, (self.m['normal'][V]*w).sum(1)/.8]
+        seen[tri < 0] = -100
+        return seen.reshape(-1, 5, 6)
+
+    def same(self, I, dot, most=.012):
+        copy = self.tree(I)
+        for aims, one, other in ((self.aims, self.whole, copy), (self.aim(I, 200), copy, self.whole)):
+            a, b = self.meet(one, aims, dot), self.meet(other, aims, dot)
+            gap = np.abs(b-a[:, :1])
+            alike = (np.maximum(gap[:, :, :3].max(2), np.linalg.norm(gap[:, :, 3:], axis=2)) < 1).any(1)
+            if (~alike).mean() > most: return False
+        return True
 
 
 def ordered(I, many):
@@ -113,9 +136,10 @@ def tidied(m):
     return out
 
 
-def finish(m, ease=1.0, most=.015, least=0, lighten=True):
+def finish(m, ease=1.0, most=.012, least=0, hold=None, lighten=True):
     """Arrays for the game from what improve() gave: a hair lighter, rounded so that they pack small, and with simpler copies.
-    For trees and other great leafy things `ease` and `most` (how much of it may change colour) let those get much lighter, but not below `least` triangles.
+    For trees and other great leafy things `ease` and `most` (how much of it may look different) let those get much lighter, but not below `least` triangles.
+    `hold` is given points and what they are made of, and says true for those that stay put in every copy.
     `lighten` false keeps every triangle, for models that were already brought down to a budget."""
     m = {n: np.asarray(a, 'u4' if n == 'index' else 'f8') for n, a in m.items()}
     m = {n: a for n, a in m.items() if n in ('vertex', 'normal', 'color', 'uv2', 'index') or np.any(a)}
@@ -132,9 +156,10 @@ def finish(m, ease=1.0, most=.015, least=0, lighten=True):
     for off in STEPS:
         if off > size*.4: break
         for less in (1, .5, .25):
-            I = simpler(m, off*less, ease, least)
-            if not 0 < len(I) < before*.84: break
-            if looks.same(I, most):
+            I = simpler(m, off*less, ease, least, hold)
+            floor = before > least*3 + 9 and len(I) <= least*3 + 9    # Down to the least, however small the step.
+            if not (0 < len(I) < before*.84 or least and floor): break
+            if looks.same(I, off, most):
                 copies['simpler %g' % off] = I; before = len(I)
                 break
     m['vertex'] = np.round(m['vertex']*4096)/4096

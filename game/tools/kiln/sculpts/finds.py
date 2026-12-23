@@ -25,9 +25,10 @@ def driftwood(which):
         return [_bough([(-.90, .06, .10), (-.45, .10, -.03), (.05, .11, -.06), (.50, .09, .03), (.90, .10, .14)], [.075, .115, .125, .085, .05], 9, 10, (1.2, 1.2), 1),
                 _bough([(.02, .10, -.05), (.24, .22, -.16), (.46, .36, -.21), (.60, .40, -.33)], [.10, .075, .055, .04], 7, 5, (.2, 1.3), 2),
                 _bough([(-.42, .10, -.02), (-.55, .20, .07), (-.62, .24, .15)], [.075, .055, .045], 6, 3, (.2, 1.2), 3)]
-    if which == 1:  # A stout stump of a log with a knot.
-        return [_bough([(-.60, .11, .04), (-.2, .14, -.02), (.2, .14, -.02), (.60, .10, .05)], [.135, .165, .155, .12], 12, 10, (.7, .7), 5),
-                _bough([(.06, .16, .0), (.13, .30, .05), (.17, .36, .08)], [.10, .075, .065], 8, 4, (.2, .9), 6)]
+    if which == 1:  # A short crooked branch with two arms.
+        return [_bough([(-.60, .06, .12), (-.32, .10, .02), (-.02, .12, -.04), (.26, .11, .03), (.60, .16, -.06)], [.085, .098, .092, .070, .042], 9, 10, (1.0, 1.2), 5),
+                _bough([(-.10, .12, -.03), (.06, .23, .07), (.20, .33, .12), (.34, .37, .22)], [.078, .058, .046, .034], 7, 5, (.2, 1.3), 6),
+                _bough([(.20, .10, .02), (.34, .06, .14), (.47, .045, .27)], [.060, .046, .034], 6, 4, (.2, 1.2), 4)]
     # A long root end: it swings about and splits in two.
     return [_bough([(-1.30, .08, -.12), (-.8, .16, .08), (-.2, .10, .10), (.35, .12, -.06), (.8, .24, -.10), (1.22, .30, .10)], [.06, .10, .13, .145, .10, .05], 9, 11, (1.2, 1.3), 7),
             _bough([(.42, .13, -.06), (.78, .09, -.26), (1.14, .06, -.42)], [.115, .08, .05], 6, 5, (.2, 1.3), 8),
@@ -105,7 +106,7 @@ def shell_spiral():
     def paint(u, v, q):
         c = mix("e2bf9c", "f5e8d8", step(.2, .9, v)); band = np.exp(-((u - .55) / .20) ** 2) + np.exp(-((u - 1.35) / .2) ** 2)
         return mix(c, "c58f72", .7 * np.clip(band, 0, 1))
-    parts = _whorl(3, .0092, .0125, 1.85, .80, .85, 11, 3, paint)
+    parts = _whorl(3, .0092, .0125, 1.85, .80, .85, 16, 3, paint, base=3)
     return _lie(parts, turning(.5, 0, 0) @ turning(0, 0, 1.15) @ turning(3.6, 0, 0), .008)
 
 
@@ -114,7 +115,7 @@ def shell_cone():
         c = mix("d3a288", "f1e0cc", step(.0, .75, v)); band = np.exp(-((u - .30) / .22) ** 2) + np.exp(-((u - 1.3) / .3) ** 2)
         return mix(c, "b98370", .6 * np.clip(band, 0, 1))
     parts = _whorl(6, .0066, .029, 1.35, .42, .75, 8, 2, paint, base=1)
-    return _lie(parts, turning(-.3, 0, 0) @ turning(0, 0, 1.42) @ turning(3.4, 0, 0), .006)
+    return _lie(parts, turning(-.3, 0, 0) @ turning(0, 0, 1.42) @ turning(4.55, 0, 0), .006)
 
 
 # --- Creatures of the rock pool ---------------------------------------------------------------------------------------
@@ -185,21 +186,29 @@ def coral(which):
 # --- Weed -------------------------------------------------------------------------------------------------------------
 
 
+def _float(at, r, color, light):
+    """A bladder of the weed: the upper part of a ball."""
+    def shape(u, v):
+        a, b = u * 2 * np.pi, (.02 + .98 * v) * 1.75
+        return np.stack([np.cos(a) * np.sin(b) * r, np.cos(b) * r * 1.05, np.sin(a) * np.sin(b) * r], -1) + at
+    return sheet(shape, 6, 2, lambda u, v, q: mix(light, color, v), "wet_skin", wrap=True)
+
+
 def seaweed(which):
-    out = []
-    if which == 0:  # Kelp: broad wavy straps from one stalk.
-        for i, (a, long, wide, bend) in enumerate([(.1, .42, .062, .4), (1.45, .35, .056, -.4), (2.6, .40, .060, .4), (3.85, .32, .054, -.35), (5.1, .37, .058, .4)]):
-            def shape(u, v, a=a, long=long, wide=wide, bend=bend, i=i):
-                b = a + bend * v; s = v * long - .02; e = np.abs(u * 2 - 1); w = wide * (.16 + .90 * np.sin(v ** .8 * np.pi * .96) ** .7) * np.sqrt(1.02 - v ** 8)
-                x, z = np.cos(b), np.sin(b); side = (u - .5) * 2 * w
-                y = .010 + .004 * i * (1 - v) + .014 * (1 - e) + .012 * np.sin(v * 9 + i * 2) * v * (2 * u - 1) + .010 * np.sin(v * 7 + i) ** 2
-                return np.stack([x * s - z * side, y, z * s + x * side], -1)
-            out.append(sheet(shape, 2, 10, lambda u, v, q: mix(mix("6f7350", "8c8d66", v), "abab80", .6 * (1 - np.abs(u * 2 - 1))), "smooth", up=True))
-    else:  # Two crossing strings of fat beads, as Neptune's necklace.
-        for a, long, bend, many, off, lift in [(.35, .44, .9, 5, .19, 0), (2.0, .35, -.9, 4, .16, .012)]:
-            def shape(u, v, a=a, long=long, bend=bend, many=many, off=off, lift=lift):
-                k = np.rint(v * many * 3).astype(int) % 3; v = v + (k == 1) * -.10 / many + (k == 2) * .10 / many; b = a + bend * (v - .5); s = v * long - off; r = np.where((v < .001) | (v > .999), .003, np.where(k == 0, .013, .034)) * (1 - .3 * v); t = u * np.pi
-                x, z = np.cos(b), np.sin(b); side = np.cos(t) * r
-                return np.stack([x * s - z * side, -.004 + lift + np.sin(t) * r * 1.15, z * s + x * side], -1)
-            out.append(sheet(shape, 4, many * 3, lambda u, v, q, many=many: mix("76594a", "b08c72", (np.rint(v * many * 3).astype(int) % 3 > 0) * (.35 + .65 * np.sin(u * np.pi))), "wet_skin", up=True))
+    """Wrack as the tide leaves it: a tangle of ruffled ribbons with a few round floats."""
+    r = np.random.default_rng((3, 11)[which]); out = []; many = 7
+    dark, mid, light = [("3f4630", "666b45", "949665"), ("4e3730", "7c5747", "ad8068")][which]
+    for i in range(many):
+        a = i * 2 * np.pi / many * (1, 1.5)[which] + r.uniform(-.5, .5); long = r.uniform(.34, .46); wide = r.uniform(.028, .038); bend = r.uniform(1.2, 2.2) * (-1) ** i; phase = r.uniform(0, 6)
+        t = np.linspace(0, 1, 60); way = a + bend * (t - .3) + .35 * np.sin(t * 5 + phase); start = -np.array([np.cos(a), np.sin(a)]) * r.uniform(.14, .22) + np.array([-np.sin(a), np.cos(a)]) * r.uniform(.03, .10) * (-1) ** (i // 2)
+        line = start + np.concatenate([[[0, 0]], np.cumsum(np.stack([np.cos(way), np.sin(way)], -1)[1:] * long / 59, 0)])
+        def shape(u, v, line=line, way=way, wide=wide, phase=phase, i=i):
+            c = np.stack([np.interp(v, t, line[:, k]) for k in (0, 1)], -1); w = np.interp(v, t, way); e = 2 * u - 1
+            half = wide * np.minimum(1, .35 + 3 * v) * np.sqrt(np.clip(1.02 - v ** 4, 0, 1)) * (1 + .24 * np.sin(v * 4 * np.pi + phase + (e > 0) * 2.2)); lie = np.exp(-(np.linalg.norm(c, axis=1) / .10) ** 2)
+            y = .006 + lie * (.008 + .0045 * i) + .010 * (1 - e ** 2) + .011 * np.sin(v * 4 * np.pi + phase + (e > 0) * 2.2) * np.abs(e) + .008 * np.abs(e)
+            return np.stack([c[:, 0] - np.sin(w) * half * e, y, c[:, 1] + np.cos(w) * half * e], -1)
+        shade = r.uniform(0, .5)  # "skin", because wetter surfaces mirror the sky in white patches when they lie flat.
+        out.append(sheet(shape, 2, 8, lambda u, v, q, shade=shade: mix(mix(dark, mid, .35 + shade * .6 + .3 * v), light, .35 * (1 - np.abs(2 * u - 1))), "skin"))
+        if i % 2 == 0:
+            k = int(r.uniform(28, 50)); out.append(_float(np.array([line[k, 0], .020, line[k, 1]]), r.uniform(.019, .025), mid, light))
     return out

@@ -39,6 +39,11 @@ var _far_sun := DirectionalLight3D.new()  ## The same light without shadows. Thi
 var _sharp := 0  ## Steps down for a phone that is too slow.
 var heat := 0  ## How hot the phone says it is, 0 to 3. Two steps up from normal, less is drawn until it cools.
 var _slow := 0.0
+var _rest := 0
+var _waited := 0.0
+var _frame := 0
+var _lamps_sent := PackedVector4Array()
+var _light_sent := []
 var chill := 0.0  ## 1 when an iceberg is near and the light turns cool.
 var _settle := 6.0
 var _sky := SkyDome.new()
@@ -150,6 +155,43 @@ func _process(dt: float) -> void:
 		_fit()
 
 
+## A page that fills the screen is open, so the world behind it isn't drawn at all, awake or at rest.
+var covered := false:
+	set(on):
+		covered = on
+		stage.render_target_update_mode = SubViewport.UPDATE_DISABLED if on else SubViewport.UPDATE_ALWAYS
+
+
+## How still things are: 0 is awake, 1 draws the world 30 times a second, 2 draws it 20 times. The screen itself and words
+## keep their usual rate, and touches are read at once, so call rest(0) with the first one.
+func rest(step: int) -> void:
+	step = clampi(step, 0, 2)
+	if step == _rest:
+		return
+	_rest = step
+	_waited = 0.0
+	_frame = 0
+	if step == 0 and not covered:
+		stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+
+
+## Asked once at the start of each frame: how much time the game should move on by, or 0 in a frame that keeps the last
+## picture. main.gd does nothing in such a frame, so it saves the working out as well as the drawing.
+func due(dt: float) -> float:
+	if _rest == 0:
+		return dt
+	_waited += dt
+	_frame += 1
+	if _frame <= _rest and _waited < 0.045:  # A phone that is slow already draws each frame.
+		return 0.0
+	dt = _waited
+	_waited = 0.0
+	_frame = 0
+	if not covered:
+		stage.render_target_update_mode = SubViewport.UPDATE_ONCE
+	return dt
+
+
 static func environment() -> Environment:
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
@@ -199,21 +241,6 @@ func set_casting(root: Node, on: bool) -> void:
 			node.set_meta("casts", true)
 
 
-## Up to two balls in the world whose edges should stay crisp, as middle and radius.
-func keep_crisp(balls: Array[Vector4], camera: Camera3D) -> void:
-	var list := PackedVector4Array()
-	var size := camera.get_viewport().get_visible_rect().size
-	for ball in balls:
-		var at := Vector3(ball.x, ball.y, ball.z)
-		if camera.is_position_behind(at):
-			continue
-		var middle := camera.unproject_position(at)
-		var half := (camera.unproject_position(at + camera.global_basis.x * ball.w) - middle).length() / size.y
-		list.append(Vector4(middle.x / size.x, middle.y / size.y, half, half))
-	list.resize(2)
-	finish.set_shader_parameter("detail", list)
-
-
 func whale_paint() -> ShaderMaterial:
 	return _whale_paint
 
@@ -243,12 +270,21 @@ func set_lamps(lamps: Array[Vector4]) -> void:
 	if night < 0.01 and _dusk < 0.01:
 		list.clear()  # By day they add nothing, so the shaders can skip them.
 	list.resize(8)
+	if list == _lamps_sent:
+		return
+	_lamps_sent = list
 	for material: ShaderMaterial in [paint, joined, tall, water, land]:
 		material.set_shader_parameter("lamps", list)
 
 
 ## Repaints everything for an hour of the day, as seen by this camera.
 func light_scene(hour: float, camera: Camera3D, focus_distance: float, yaw: float) -> void:
+	_sky.position = camera.global_position
+	_sea.position = Vector3(camera.global_position.x, 0, camera.global_position.z)
+	var asked := [snappedf(hour, 0.002), focus_distance, yaw, chill]  # Seven seconds of the day: no eye sees the step.
+	if asked == _light_sent:
+		return
+	_light_sent = asked
 	var i := 0
 	while hour > HOURS[i + 1][0]:
 		i += 1
@@ -285,12 +321,10 @@ func light_scene(hour: float, camera: Camera3D, focus_distance: float, yaw: floa
 	_sun.directional_shadow_max_distance = focus_distance + 26.0
 	RenderingServer.global_shader_parameter_set("g_fog", Vector2(focus_distance + 30.0, 0.0055))
 
-	_sky.position = camera.global_position
-	_sea.position = Vector3(camera.global_position.x, 0, camera.global_position.z)
-
 
 ## Less haze, for looking along the coast.
 func see_far() -> void:
+	_light_sent = []  # So that the usual haze comes back.
 	RenderingServer.global_shader_parameter_set("g_fog", Vector2(80.0, 0.0022))
 
 
