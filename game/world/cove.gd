@@ -100,8 +100,9 @@ static func animate(s: Shore, time: float, _dt: float, watcher: Vector3) -> void
 		var way := watcher - nell.position
 		var near := Vector2(way.x, way.z).length() < 3.0
 		nell.rotation.y = lerp_angle(nell.rotation.y, atan2(way.x, way.z) if near else PI - 0.5, 0.06)
-		nell._limbs[2].rotation.z = 0.35
-		nell._limbs[3].rotation = Vector3(-2.6, 0, 0.35 * sin(time * 7.0)) if near and sin(time * 0.5) > 0.6 else Vector3(0, 0, -0.35)  # A wave.
+		if near:
+			nell.look_at_point(s.to_global(watcher) + Vector3(0, 1.1, 0), 0.5)
+		nell.action = "wave" if near and sin(time * 0.5) > 0.6 else ""
 	if s.animals.has("gull"):
 		var gull: Node3D = s.animals.gull
 		BirdModels.idle(gull, time, s._look.night < 0.5, 0.39)
