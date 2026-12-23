@@ -109,3 +109,16 @@ func case_closed_before_the_crab_has_a_name() -> void:
 	await until(func() -> bool: return button("You choose") != null, "Nipper asks what the crab is called", 15.0)
 	await press("You choose")
 	check(sim.state.crab.name != "" and not main.hud.is_open(), "the crab has its name")
+
+
+## The bowl was gone from the first bite and did good only with the last one.
+func case_closed_in_the_middle_of_a_meal() -> void:
+	var state := garden_with("bench", Vector2i(2, 4))
+	state.kitchen = {"dishes": {"berry_cakes": 1}, "recipes_utc": {}, "fed_until_utc": null, "hot_until_utc": null}
+	await open_home(state)
+	main.cooking.eat("berry_cakes")
+	await until(func() -> bool: return Kitchen.bowls(sim, "berry_cakes") == 0, "the first bite")
+	main.notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
+	check(main.save_file.read().kitchen.fed_until_utc != null, "a bowl that is gone has been eaten")
+	await wait(3.0)
+	check(not main.person.eating > 0.0, "and the bowl is put down")
