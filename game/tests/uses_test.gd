@@ -7,7 +7,7 @@ extends "res://tests/play_test.gd"
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	pictures = args[0] if args.size() else ""
-	seed(7)
+	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
 	await process_frame
 	root.size = Vector2i(390, 844)
 	Engine.time_scale = 2.0 if pictures else 12.0

@@ -5,13 +5,17 @@ A relaxed mobile game about making a home on the back of a giant hermit crab. Bu
 - `game/` is the Godot 4.8 project. The rules are in `core/`,
   what the player does by touch in `play/`, the picture in `look/` and `world/`, and words and the satchel in `ui/`.
   Each can change without the others.
-- Tests: `godot --headless --path game -s res://tests/rules_test.gd`, and `play_test.gd`, which plays seven
-  evenings by touch. `stories_test.gd` goes through every find, choice and person at the headland, the caves and the
-  cove. `crabs_test.gd` checks the odds of meeting small crabs, and `crab_play_test.gd` plays with them in
-  an older home. `together_test.gd` plays a visit between three
-  pretend phones on a slow line (friends are switched off for players in `project.godot`, `shellbound/friends`). After changing a model, a pose or a beach, run `fit.gd`, which finds anything that goes through
-  something else. `tests/shot.gd` takes pictures of any place at any time of day, and
-  `tests/film.gd` films one moment as a strip of frames.
+- Tests: `scripts/test.py` plays them all side by side in about a minute, `scripts/test.py play tide` only those with
+  these words in their names, `scripts/test.py --failed` what failed last time. Frames, clock and chance are the same each
+  time, so a failure comes from the change and can be seen again. Any new `game/tests/*_test.gd` is found by itself, here
+  and on GitHub. Before believing that something works for everyone, `scripts/test.py --soak 4` plays the touch tests with
+  other luck at other times of day.
+- `play_test.gd` plays seven evenings by touch. `stories_test.gd` goes through every find, choice and person at the
+  headland, the caves and the cove. `crabs_test.gd` checks the odds of meeting small crabs, and `crab_play_test.gd` plays
+  with them in an older home. `together_test.gd` plays a visit between three pretend phones on a slow line (friends are
+  switched off for players in `project.godot`, `shellbound/friends`). `fit.gd` finds anything that goes through something
+  else: run it after changing a model, a pose or a beach. `tests/shot.gd` takes pictures of any place at any time of day,
+  and `tests/film.gd` films one moment as a strip of frames.
 - `play/gauge.gd` counts frames, stutters and the phone's heat by place. Testers read and send it from Settings > For
   testing. `tests/perf.gd` counts what a place costs to draw, with `who` to list what the cost is made of.
 - Words are sized with `Paper.pt(size)`, so they grow with the text setting. Move the camera with `view.swing` or
