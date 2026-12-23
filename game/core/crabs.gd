@@ -376,11 +376,15 @@ func _help(now: float) -> void:
 
 ## The phone's clock went backwards. Days already shared stay shared.
 func shift(by: float) -> void:
+	var today := day_of(sim.state.last_seen_utc + by)
 	for w: Dictionary in data.waiting.values():
 		w.from_utc += by
 	for c: Dictionary in data.mine:
 		if c.ready_utc != null:
 			c.ready_utc += by
+		for key: String in ["last_day", "extra_day"]:  # Or a day gone back over would count twice.
+			if c.get(key, "") > today:
+				c[key] = today
 
 
 # --- Growing ------------------------------------------------------------------------------------------------------

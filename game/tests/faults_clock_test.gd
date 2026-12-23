@@ -111,3 +111,19 @@ func case_the_caves_still_sing_when_the_clock_is_put_right() -> void:
 	var sung: float = sim.state.crab.arrived_utc
 	await clock_moves(-0.5)
 	check(sim.state.tales.sung_utc == sim.state.crab.arrived_utc and sung > sim.state.crab.arrived_utc, "and once a stop is enough")
+
+
+## A clock put back over midnight made the same day with a small crab count twice, so it grew sooner than it should.
+func case_a_day_gone_back_over_counts_once() -> void:
+	await open_home(Homes.full(sim.content))
+	var c: Dictionary = sim.crabs.out()[0]
+	sim.crabs.be_kind(c, main.clock.now())
+	await clock_moves(DAY)
+	sim.crabs.be_kind(c, main.clock.now())
+	var had := int(c.shared)
+	await clock_moves(-DAY)
+	sim.crabs.be_kind(c, main.clock.now())
+	check(int(c.shared) == had, "nothing is added for the day before")
+	await clock_moves(DAY)
+	sim.crabs.be_kind(c, main.clock.now())
+	check(int(c.shared) == had + 2, "the next day counts as it always did")
