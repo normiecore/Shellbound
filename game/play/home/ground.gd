@@ -92,6 +92,8 @@ func _rake(uid: int) -> void:
 	var action := pose("rake", "stir")
 	game.person.action = action
 	for i in 3:
+		if not is_instance_valid(node):  # Taken up in the middle of it.
+			break
 		game.sound.effect("scoop", 1.35 + 0.1 * i, 0.55)
 		if i == 1:
 			game.hands.puff(node.global_position + Vector3(0, 0.1, 0), 0.5)

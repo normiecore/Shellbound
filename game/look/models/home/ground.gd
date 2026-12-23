@@ -67,10 +67,10 @@ static func _hedge(m: MeshKit) -> void:
 static func _gate(m: MeshKit) -> void:
 	for s: float in [-1.0, 1.0]:
 		m.part(1 if s < 0.0 else 2, "post")
-		m.tube([Vector3(s * 0.445, 0, 0), Vector3(s * 0.445, 0.84, 0)], [0.060, 0.052], HomeKit.PALE_WOOD, 9, 1)
-		m.ball(Vector3(s * 0.445, 0.875, 0), Vector3(0.075, 0.070, 0.075), HomeKit.PALE_WOOD.lightened(0.10), 11, 7)
-		HomeKit.binding(m, Vector3(s * 0.445, 0.22, 0), 0.064, 0.05, 2)
-		HomeKit.binding(m, Vector3(s * 0.445, 0.60, 0), 0.062, 0.05, 2)
+		m.tube([Vector3(s * 0.445, 0, 0), Vector3(s * 0.445, 0.84, 0)], [0.052, 0.046], HomeKit.PALE_WOOD, 9, 1)
+		m.ball(Vector3(s * 0.445, 0.875, 0), Vector3(0.058, 0.064, 0.058), HomeKit.PALE_WOOD.lightened(0.10), 11, 7)
+		HomeKit.binding(m, Vector3(s * 0.445, 0.22, 0), 0.053, 0.05, 2)
+		HomeKit.binding(m, Vector3(s * 0.445, 0.60, 0), 0.051, 0.05, 2)
 
 
 static func _gate__left(m: MeshKit) -> void:
@@ -256,12 +256,14 @@ static func _broken(m: MeshKit, line: Array, ok: Callable) -> void:
 ## One raised line that the rake leaves between its teeth.
 static func _ridge(m: MeshKit, line: Array) -> void:
 	var n := line.size() - 1
+	m.glow = -1.75
 	m.surf(n, 2, func(u: float, v: float) -> Vector3:
 		var i := roundi(u * n)
 		var along: Vector3 = (line[mini(i + 1, n)] - line[maxi(i - 1, 0)]).normalized()
 		var thin := smoothstep(0.0, 0.12, minf(u, 1.0 - u) + 0.03)
 		return line[i] + along.cross(Vector3.UP) * (v - 0.5) * 0.070 * thin + Vector3(0, 0.094 + 0.024 * thin * (1.0 - absf(v - 0.5) * 2.0), 0),
-		func(_u: float, v: float, _p: Vector3) -> Color: return Color("fff6df") if absf(v - 0.5) < 0.1 else Color("d3bb8c"), false, false)
+		func(_u: float, v: float, _p: Vector3) -> Color: return Color("fff6df") if absf(v - 0.5) < 0.1 else Color("cfae74"), false, false)
+	m.glow = 0.0
 
 
 ## A shallow box of pale sand with three mossy rocks in it.
@@ -275,7 +277,9 @@ static func _tray(m: MeshKit) -> void:
 	for s: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		m.ball(Vector3(s.x * 0.905, 0.085, s.y * 0.905), Vector3(0.092, 0.095, 0.092), HomeKit.DARK_WOOD, 9, 6)
 	m.part(3, "set")
-	m.surf(8, 8, func(u: float, v: float) -> Vector3: return Vector3((u - 0.5) * 1.72, 0.095, (v - 0.5) * 1.72), func(_u: float, _v: float, _p: Vector3) -> Color: return m.vary(Color("ead6ab"), 0.012), false, false)
+	m.glow = -1.75
+	m.surf(8, 8, func(u: float, v: float) -> Vector3: return Vector3((u - 0.5) * 1.72, 0.095, (v - 0.5) * 1.72), func(_u: float, _v: float, _p: Vector3) -> Color: return m.vary(Color("f3deae"), 0.012), false, false)
+	m.glow = 0.0
 	m.part(4, "set")
 	for rock: Array in ROCKS:
 		var r: float = rock[1]
@@ -296,39 +300,44 @@ static func _sand_garden__rake(m: MeshKit) -> void:
 # --- Cloth --------------------------------------------------------------------------------------------------------------
 
 
-## A rope of rags, wound round and round and stitched flat.
+## Wound out of a rope of rags, with one big daisy worked into the middle.
 static func _round_rug(m: MeshKit) -> void:
-	var bands := [HomeKit.GOLD, HomeKit.CREAM, RUG, RUG, HomeKit.CREAM, Color("4f7f86"), HomeKit.CREAM, RUG, RUG]
-	for part in 3:
-		m.part(1 + part, "rope")
-		m.surf(44, 6, func(u: float, v: float) -> Vector3:
-			var r := (part * 3 + v * 3.0) / 9.0 * 0.93
-			var ring := absf(sin(v * 3.0 * PI))
-			return Vector3(cos(u * TAU) * r, 0.022 + 0.026 * ring if part < 2 or v < 1.0 else 0.004, sin(u * TAU) * r), func(u: float, v: float, _p: Vector3) -> Color:
-				var band := mini(part * 3 + int(v * 2.99), 8)
-				var c: Color = bands[band]
-				return c.darkened(0.09 if int(u * 44.0 + band) % 2 else 0.0), true, false)
+	m.glow = -1.75
+	var bands := [RUG, RUG, RUG, RUG, RUG, RUG, HomeKit.CREAM, HomeKit.GOLD, HomeKit.SEA]
+	for band in 9:
+		m.part(1 + band / 3, "rope")
+		m.surf(40, 2, func(u: float, v: float) -> Vector3:
+			var r := (band + v) / 9.0 * 0.93
+			if band == 8 and v == 1.0:  # A scalloped edge.
+				r += 0.045 * absf(sin(u * 20.0 * PI))
+			return Vector3(cos(u * TAU) * r, 0.026 + (0.018 if roundi(v * 2.0) == 1 else 0.0) - (0.018 if band == 8 and v == 1.0 else 0.0), sin(u * TAU) * r), m.vary(bands[band], 0.03), true, false)
 	m.part(4, "hang")
-	for i in 30:  # A short fringe all round.
-		var a := i * TAU / 30.0
-		var d := Vector3(cos(a), 0, sin(a))
-		m.stick(d * 0.90 + Vector3(0, 0.02, 0), d * 0.985 + Vector3(0, 0.014, 0), 0.016, HomeKit.CREAM, 4)
+	for i in 10:
+		var a := i * TAU / 10.0
+		var way := Vector3(cos(a), 0, sin(a))
+		m.surf(8, 2, func(u: float, v: float) -> Vector3:
+			var b := u * TAU
+			return way * (0.33 + cos(b) * 0.20 * v) + way.cross(Vector3.UP) * sin(b) * 0.080 * v * (1.0 + 0.25 * cos(b)) + Vector3(0, 0.050 - 0.004 * v, 0), HomeKit.CREAM, true, false)
+	m.surf(16, 2, func(u: float, v: float) -> Vector3: return Vector3(cos(u * TAU) * 0.155 * v, 0.058 - 0.008 * v, sin(u * TAU) * 0.155 * v), HomeKit.GOLD, true, false)
 
 
-## A long woven runner with diamonds down the middle.
+## A long woven runner with diamonds down the middle. Each colour is a piece of its own, so that the edges are clean.
 static func _long_mat(m: MeshKit) -> void:
+	m.glow = -1.75
 	m.part(1, "rope")
-	m.surf(54, 12, func(u: float, v: float) -> Vector3:
-		return Vector3((u - 0.5) * 2.70, 0.036 + 0.008 * sin(u * 17.0) * sin(v * PI), (v - 0.5) * 0.84), func(u: float, v: float, _p: Vector3) -> Color:
-			var x := (u - 0.5) * 2.70
-			var side := absf(v - 0.5) * 2.0
-			var end := 1.35 - absf(x)
-			if side > 0.80:
-				return HomeKit.CREAM if side < 0.92 else HomeKit.SEA.darkened(0.12)
-			if end < 0.32:
-				return [HomeKit.GOLD, HomeKit.CREAM, HomeKit.CORAL][int(end / 0.107) % 3]
-			var d := absf(fposmod(x + 0.25, 0.5) - 0.25) / 0.25 + side / 0.80
-			return HomeKit.GOLD if d < 0.42 else HomeKit.CREAM if d < 1.0 else HomeKit.SEA, false, false)
+	var strip := func(x0: float, x1: float, z0: float, z1: float, color: Color, lift: float) -> void:
+		m.surf(maxi(1, roundi((x1 - x0) * 12.0)), maxi(1, roundi((z1 - z0) * 5.0)), func(u: float, v: float) -> Vector3: return _mat_at(lerpf(x0, x1, u), lerpf(z0, z1, v), lift), color, false, false)
+	strip.call(-1.35, 1.35, -0.42, 0.42, HomeKit.SEA, 0.0)
+	for s: float in [-1.0, 1.0]:
+		strip.call(-1.35, 1.35, minf(s * 0.38, s * 0.33), maxf(s * 0.38, s * 0.33), HomeKit.CREAM, 0.004)
+		for i in 3:
+			var x := s * (1.27 - i * 0.10)
+			strip.call(x - 0.05, x + 0.05, -0.42, 0.42, [HomeKit.CORAL, HomeKit.CREAM, HomeKit.GOLD][i], 0.007)
+	for i in 4:
+		var middle := -0.75 + i * 0.5
+		for ring: Array in [[1.0, HomeKit.CREAM, 0.004], [0.60, HomeKit.CORAL, 0.007], [0.28, HomeKit.GOLD, 0.010]]:
+			m.surf(4, 4, func(u: float, v: float) -> Vector3:  # A square stood on its corner.
+				return _mat_at(middle + (u - v) * 0.235 * ring[0], (u + v - 1.0) * 0.29 * ring[0], ring[2]), ring[1], false, false)
 	m.part(2, "hang")
 	for i in 13:
 		for s: float in [-1.0, 1.0]:
@@ -336,18 +345,26 @@ static func _long_mat(m: MeshKit) -> void:
 			m.stick(Vector3(s * 1.34, 0.032, z), Vector3(s * 1.46, 0.014, z + 0.01 * sin(i * 3.0)), 0.013, HomeKit.CREAM, 4)
 
 
+static func _mat_at(x: float, z: float, lift: float) -> Vector3:
+	return Vector3(x, 0.034 + 0.005 * sin(x * 5.0 + z * 3.0) + lift, z)
+
+
+static func _cloth_at(u: float, v: float) -> Vector3:
+	var x := (u - 0.5) * 1.88
+	var z := (v - 0.5) * 1.88
+	var edge := maxf(absf(u - 0.5), absf(v - 0.5)) * 2.0
+	return Vector3(x + 0.015 * sin(z * 9.0) * edge, 0.028 + 0.010 * sin(x * 6.0 + z * 3.0) + 0.006 * sin(z * 11.0) - 0.010 * smoothstep(0.9, 1.0, edge), z + 0.015 * sin(x * 8.0) * edge)
+
+
 ## A checked cloth thrown down not quite straight, and a basket with a lid at the back corner.
 static func _picnic_blanket(m: MeshKit) -> void:
 	m.part(1, "drape")
-	m.surf(32, 32, func(u: float, v: float) -> Vector3:
-		var x := (u - 0.5) * 1.88
-		var z := (v - 0.5) * 1.88
-		var edge := maxf(absf(u - 0.5), absf(v - 0.5)) * 2.0
-		return Vector3(x + 0.015 * sin(z * 9.0) * edge, 0.028 + 0.010 * sin(x * 6.0 + z * 3.0) + 0.006 * sin(z * 11.0) - 0.010 * smoothstep(0.9, 1.0, edge), z + 0.015 * sin(x * 8.0) * edge),
-		func(u: float, v: float, _p: Vector3) -> Color:
-			var a := int(minf(u, 0.999) * 8.0) % 2
-			var b := int(minf(v, 0.999) * 8.0) % 2
-			return HomeKit.CORAL if a and b else HomeKit.CORAL.lerp(HomeKit.CREAM, 0.42) if a or b else HomeKit.CREAM, false, false)
+	m.glow = -1.75
+	for a in 8:  # A square at a time, so that the checks have clean edges.
+		for b in 8:
+			var color := HomeKit.CORAL if a % 2 and b % 2 else HomeKit.CORAL.lerp(HomeKit.CREAM, 0.50) if a % 2 or b % 2 else HomeKit.CREAM
+			m.surf(3, 3, func(u: float, v: float) -> Vector3: return _cloth_at((a + u) / 8.0, (b + v) / 8.0), m.vary(color, 0.01), false, false)
+	m.glow = 0.0
 	m.xf = Transform3D(Basis(Vector3.UP, 0.62), Vector3(-0.765, 0.03, -0.765))
 	var cane := Color("c08a4c")
 	m.part(2, "shape")

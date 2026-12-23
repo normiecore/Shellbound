@@ -165,7 +165,7 @@ static func _draw_low_wall(m: MeshKit, shape: String) -> void:
 		var deep := 0.165 - 0.012 * row
 		var stone := func(at: Vector3, along: Vector3, long: float, n: int) -> void:
 			var across := Vector3(absf(along.z), 0, absf(along.x))
-			var r := Vector3(absf(along.x), 0, absf(along.z)) * long + across * deep + Vector3(0, 0.095, 0)
+			var r := Vector3(absf(along.x), 0, absf(along.z)) * long + across * deep + Vector3(0, 0.099, 0)
 			m.ball(at + Vector3(0, y, 0) + across * 0.018 * sin(n * 2.0 + row), r, m.vary(WALL.lerp(Color("cdbb9c"), 0.4 * float((n + row) % 2)), 0.04), 12, 8, 0.04)
 		if shape in ["end", "straight"]:
 			var xs: Array = [-0.385, -0.13, 0.13, 0.375] if row == 1 else [-0.335, 0.0, 0.335]
@@ -173,14 +173,14 @@ static func _draw_low_wall(m: MeshKit, shape: String) -> void:
 				if shape == "end" and i == 0:
 					stone.call(Vector3(-0.355 if row == 1 else -0.315, 0, 0), E, 0.125 if row == 1 else 0.158, i)
 				else:
-					stone.call(Vector3(xs[i], 0, 0), E, 0.140 if row == 1 else 0.172, i)
+					stone.call(Vector3(xs[i], 0, 0), E, 0.155 if row == 1 else 0.186, i)
 			continue
 		if row == 1:
 			m.ball(Vector3(0, y, 0), Vector3(0.20, 0.095, 0.20), m.vary(WALL, 0.04), 12, 8, 0.04)
 		else:
 			m.ball(Vector3(0, y, 0), Vector3(0.178, 0.095, 0.178), m.vary(WALL.lerp(Color("cdbb9c"), 0.4 * float(row == 0)), 0.04), 12, 8, 0.05)
 		for i in ways.size():
-			stone.call(ways[i] * (0.345 if row == 1 else 0.335), ways[i], 0.165 if row == 1 else 0.172, i + 1 - int(row == 1))
+			stone.call(ways[i] * (0.345 if row == 1 else 0.335), ways[i], 0.172 if row == 1 else 0.182, i + 1 - int(row == 1))
 
 
 ## One stone to step on: a rounded, uneven outline with a worn top.
@@ -233,7 +233,7 @@ static func _draw_path(m: MeshKit, shape: String) -> void:
 		flag(m, one[0], Vector2(one[2], one[3]), atan2(-one[1].z, one[1].x) + m.rng.randf_range(-0.22, 0.22), m.vary(Color("c9c1b0").lerp([Color("b9b3a8"), Color("d2c3a4"), Color("c9c1b0")][m.rng.randi() % 3], 0.6), 0.03))
 	m.part(4, "set")
 	for one: Array in small:
-		m.ball(one[0] + Vector3(0, 0.004, 0), Vector3(one[1], 0.032, one[1] * 0.85), m.vary(Color("bdb5a6"), 0.04), 8, 4, 0.05)
+		m.ball(one[0], Vector3(one[1], 0.028, one[1] * 0.85), m.vary(Color("bdb5a6"), 0.04), 8, 4, 0.05)
 
 
 ## One upright of a picket fence, with a rounded top.
@@ -356,7 +356,7 @@ static func _draw_hedge(m: MeshKit, shape: String) -> void:
 	var span := func(from: Vector3, to: Vector3) -> Callable: return func(t: float) -> Array: return [from.lerp(to, t), (to - from).normalized()]
 	m.part(1, "shape")
 	match shape:
-		"alone": _hedge_run(m, span.call(W * 0.46, E * 0.46), 0.92, false, false, 7)
+		"alone": _hedge_run(m, span.call(W * 0.44, E * 0.44), 0.92, false, false, 7)
 		"end": _hedge_run(m, span.call(W * 0.46, E * 0.5), 0.96, false, true, 6)
 		"straight": _hedge_run(m, span.call(W * 0.5, E * 0.5), 1.0, true, true, 6)
 		"corner": _hedge_run(m, func(t: float) -> Array:
