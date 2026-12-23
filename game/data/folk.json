@@ -121,6 +121,8 @@
 
   {"id": "m_late", "who": "ines", "after": [{"talks": "ines", "n": 4}, {"choice": "c_stone"}],
    "say": ["I think it says whatever's been said along the coast. Late, and in no order.", "It would explain the arguing."]},
+  {"id": "m_below", "who": "ines", "after": [{"seen": "below"}, {"choice": "c_stone"}],
+   "say": ["There's a downstairs? I've been sitting on it all this time.", ": She writes down everything you say about it. It takes both sides of the page.", "A small person in a scarf. I'll leave a gap for the name."]},
   {"id": "m_page", "who": "ines", "after": [{"told": "r_hetty"}, {"choice": "c_stone"}, {"days": 33}],
    "say": ["Something's happened in volume nine. Page two hundred and six.", "It rains. Somebody goes up a ladder. Then there are forty pages of snoring.", "nipper: That's you. I'd know it anywhere."]},
   {"id": "m_ten", "who": "ines", "after": [{"told": "m_wet_1"}, {"days": 47}],
@@ -327,6 +329,8 @@
    {"after": [{"choice": "c_boat", "is": "leave"}], "say": "'Both captain.' I thought it was a metaphor. Then I heard about the penguins."},
    {"after": [{"met": "bartle"}], "say": "Somebody down the coast keeps asking if it takes luggage. I've stopped writing it down."},
    {"after": [{"told": "m_scarf"}], "say": "That was the choir, warming up. I've had to go back and cross out 'moo'."},
+   {"after": [{"seen": "below"}], "say": "There's a bell in it, some nights. I'd been putting it down as punctuation."},
+   {"after": [{"placed": "deep_bell"}], "say": "They've gone up half a tone since the bell left. It's more cheerful. I'm getting used to it."},
    {"after": [{"told": "r_ines"}], "say": "It said 'that was very loud, I enjoyed it'. I recognised the voice. Sensible woman."},
    {"where": "aboard", "say": "It's much quicker in person. I had no idea people paused."},
    {"where": "aboard", "say": ["Say something.", "No, that's perfect. How do you spell it?"]},
