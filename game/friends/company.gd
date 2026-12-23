@@ -92,6 +92,7 @@ func add(id: String, card: Dictionary) -> void:
 
 func dress(id: String, card: Dictionary) -> void:
 	if people.has(id):
+		people[id].person.looks = HeadModels.tidy(card.get("looks"))
 		people[id].person.dress(card.worn, card.rosy)
 
 

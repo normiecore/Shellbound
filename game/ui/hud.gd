@@ -493,7 +493,8 @@ func open_settings(version: String, options: Dictionary, act: Callable) -> void:
 		_answer("Ideas: " + on.call(options.ideas), act.bind("ideas")),
 		_answer("Text: " + ["normal", "larger", "largest"][Paper.nearest(options.text)], act.bind("text")),
 		_answer("Movement: " + ("less" if options.still else "full"), act.bind("still")),
-		_answer("Rename the crab", act.bind("name"))]
+		_answer("Rename the crab", act.bind("name")),
+		_answer("How you look", act.bind("looks"))]
 	if options.get("homes", false):
 		rows.append(_answer("Homes", act.bind("homes")))
 	if options.get("privacy", false):

@@ -122,6 +122,13 @@ static func tinted(key: String, draw: Callable, from: Color, to: Color) -> Mesh:
 	return _made[full]
 
 
+## Lets go of every repainted copy, after somebody has tried on many shades. What is worn has copies of its own.
+static func forget_shades() -> void:
+	for key: String in _made.keys():
+		if "/" in key:
+			_made.erase(key)
+
+
 ## Everything a build needs an improved copy of. For tests/collect.gd.
 static func make_all() -> void:
 	parts(USUAL)
