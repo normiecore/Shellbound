@@ -177,6 +177,7 @@ func check(where: String, into: Mesh, at: Transform3D, arms := true) -> void:
 
 func pose(action: String, seconds := 1.2) -> void:
 	person.action = action
+	person._time = float(OS.get_environment("BREATH"))  # The same breath every time, however long loading took.
 	for i in int(seconds / 0.05):
 		person.step(0.05, false)
 	person.force_update_transform()
