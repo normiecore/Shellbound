@@ -95,7 +95,7 @@ def crab_shell():  # Low bumps in loose drifts, largest in the middle of a drift
         stamp(h, p, s * 1.1, bump)
     foot = blur((h > 0).astype(float), 5)  # Glaze lies a little deeper round the foot of each.
     h = blur(h, 1.0) - 0.0012 * foot * (h <= 0) + 0.0006 * swell
-    return dict(tile=1.25, relief=0.58, pool=0.26, coat=1.1, height=h)
+    return dict(tile=1.25, relief=0.32, pool=0.26, coat=1.1, height=h)
 
 
 def wing():  # Veins that fan out from the root and fork, and a dark scalloped rim.
