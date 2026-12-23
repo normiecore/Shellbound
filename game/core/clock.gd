@@ -22,8 +22,14 @@ static func time() -> float:
 
 
 func local_hour() -> float:
-	var minutes: float = Time.get_time_zone_from_system().bias
-	return fposmod((now() + minutes * 60.0) / 3600.0, 24.0)
+	return fposmod((now() + zone()) / 3600.0, 24.0)
+
+
+## How far the phone's own time is ahead of UTC, in seconds. Read off the two clocks, because the engine's own answer is an
+## hour out in Newfoundland and the Marquesas, which are some hours and a half behind. Zones go by quarters of an hour.
+static func zone() -> float:
+	var here := Time.get_unix_time_from_datetime_string(Time.get_datetime_string_from_system())
+	return snappedf(here - Time.get_unix_time_from_system(), 900.0)
 
 
 static func light_at(hour: float) -> String:
