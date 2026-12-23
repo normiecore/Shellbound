@@ -54,6 +54,9 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 			and not (state.berg.place in content.landings() and is_number(state.berg.since_utc) and is_number(state.berg.until_utc)):
 		said.append("berg")
 		state.erase("berg")
+	if state.has("patterns_days") and not ["n", "began_utc", "left"].all(func(key: String) -> bool: return is_number(state.patterns_days.get(key))):
+		said.append("patterns_days")
+		state.erase("patterns_days")
 	_crab(state.crab, content, now, said)
 	_bag(state.bag, said)
 	_garden(state, content, now, said)
@@ -156,6 +159,10 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 		taken[int(thing.uid)] = true
 	var stands := func(thing: Dictionary) -> bool:
 		return thing.get("tile") is Array and thing.tile.size() == 2 and thing.tile.all(is_number)
+	for item: Dictionary in g.items + state.bag.stored_items:
+		if item.get("memory") != null and not item.memory is String:
+			said.append("%s.memory" % item.id)
+			item.erase("memory")
 	for item: Dictionary in g.items.duplicate():
 		if not is_number(item.get("turn")):
 			item.turn = 0
