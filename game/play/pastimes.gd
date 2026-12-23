@@ -40,6 +40,7 @@ func build() -> void:
 	_button.draw.connect(_draw_button)
 	game.hud.add_over(_button)
 	for each in all:
+		await Cover.breath()
 		each.build()
 
 

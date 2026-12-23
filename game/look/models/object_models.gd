@@ -62,6 +62,8 @@ static var _sizes := {}  ## Of things that are only staked out, which are as lar
 
 
 static func drawing(id: String) -> Callable:
+	if "~" in id:  # A piece that joins its neighbours, or one of several ways a thing can look.
+		return Joins.drawing(id)
 	if Sites.is_site(id):
 		return SiteModels.draw.bind(id, Vector2(_sizes.get(id, Vector2i(3, 3))))
 	if CupModels.has(id):
@@ -96,7 +98,9 @@ static func get_mesh(id: String, dye := "") -> ArrayMesh:
 
 ## What a flower's colour does to a mesh of this thing.
 static func _dyed(mesh: ArrayMesh, id: String, dye: String) -> ArrayMesh:
-	var from: Variant = paint(id.get_slice("__", 0).trim_suffix("_off").trim_suffix("_lit"))
+	if dye.begins_with("~"):  # One of a kind, see FurnitureModels.
+		return FurnitureModels.script_for(id).own_mesh(id, dye.substr(1))
+	var from: Variant = paint(id.get_slice("~", 0).get_slice("__", 0).trim_suffix("_off").trim_suffix("_lit"))
 	return ClothesModels._repaint(mesh, from, Color(Wardrobe.dyes()[dye])) if from != null and Wardrobe.dyes().has(dye) else mesh
 
 
@@ -156,6 +160,12 @@ const PEGS := 4
 ## Where peg `i` of a washing line is.
 static func peg(i: int) -> Vector3:
 	return _line_at(0.14 + 0.24 * i)
+
+
+## Where finds stand on a thing that has places for some (core/shelf.gd).
+static func shelf(id: String) -> Array:
+	var later: Variant = FurnitureModels.fact("SHELF", id)
+	return later if later != null else (BuildModels.SHELF if not FurnitureModels.has(id) else [])
 
 
 ## Where the thing on a table stands.

@@ -277,12 +277,12 @@ func _climb(from: Vector3, flat: Vector3, far: float, pitch: float) -> float:
 		return 0.0
 	var side := Vector3(flat.z, 0, -flat.x) * 0.35
 	var least := pitch
-	var reach := minf(far * cos(pitch), 13.0)
+	var reach := minf(far * cos(pitch), 24.0)
 	var d := 0.6
 	while d < reach:
 		for k: float in [-1.0, 0.0, 1.0]:
 			least = maxf(least, atan2(float(sight.call(from + flat * d + side * k)) + 0.15 - from.y, d))
-		d += 0.4 if d < 6.0 else 1.0
+		d += 0.4 if d < 6.0 else (0.6 if d < 14.0 else 1.2)
 	return minf(least, STEEPEST) - pitch if least > pitch and pitch < STEEPEST else 0.0
 
 
