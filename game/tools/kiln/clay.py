@@ -122,7 +122,7 @@ def _part(p, n, uv, tris, color, stuff, sway, glow):
                 extras=np.stack([_row(sway, p), _row(glow, p)], -1), tris=tris)
 
 
-def cast(d, P, tris=500, color="b8b2a6", stuff="stone", sway=0.0, glow=0.0, detail=.35, keep=None, settle=.5, paint=.06):
+def cast(d, P, tris=500, color="b8b2a6", stuff="stone", sway=0.0, glow=0.0, detail=.35, keep=None, settle=.5, paint=.06, scale=1.0):
     """The skin of a solid, with at most about `tris` triangles. Its shading comes from the full sculpture, so carve finer
     than the triangles can show. `detail` and `paint` are how much folds and colours matter against outline when it is lightened. `keep(p, n)` true
     leaves a point out, such as those under the ground. `settle` (0 to 1) leans the shading toward the triangles that are
@@ -146,12 +146,13 @@ def cast(d, P, tris=500, color="b8b2a6", stuff="stone", sway=0.0, glow=0.0, deta
     big = np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]]); own = np.zeros_like(n)
     for i in range(3): np.add.at(own, f[:, i], unit(big) * np.sqrt(np.linalg.norm(big, axis=1, keepdims=True)))
     n = unit(n * (1 - settle) + unit(own) * settle)
-    return laid(p, n, f, color, stuff, sway, glow)
+    return laid(p, n, f, color, stuff, sway, glow, scale)
 
 
-def laid(p, n, f, color, stuff, sway=0.0, glow=0.0):
-    """Lays the stuff's picture on a solid from the side each triangle faces most, upright on the sides."""
-    tile = STUFFS[stuff][1]["tile"]
+def laid(p, n, f, color, stuff, sway=0.0, glow=0.0, scale=1.0):
+    """Lays the stuff's picture on a solid from the side each triangle faces most, upright on the sides.
+    `scale` lays it that many times larger."""
+    tile = STUFFS[stuff][1]["tile"] * scale
     flat = unit(np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]]))
     ax = np.abs(flat * [1, 1.15, 1]).argmax(1)
     key = np.stack([f.ravel(), np.repeat(ax, 3)], -1); u, back = np.unique(key, axis=0, return_inverse=True); f = back.reshape(-1, 3)

@@ -22,39 +22,47 @@ def _stone(P, at, half, seed, faces=10, soft=.22, turn=0.0, cut=.90):
     return d
 
 
-def _stone_paint(tall, warm="a08e78", light="d9cdb6"):
-    return lambda p, n: mix(mix(warm, "b9ab94", step(-.02 * tall, .45 * tall, p[:, 1])), light, .85 * step(.25, .95, n[:, 1]))
+# Foot, side and sun-bleached top: warm tan, cool grey, ochre.
+STONES = [("7f7a60", "bba688", "eadfc9"), ("747a6c", "aaa9a0", "e2dfd5"), ("7f7a62", "bfa782", "eaddc2")]
 
 
-def _stones(list_, wide, tall, tris, fold=.10):
+def _stone_paint(tall, which):
+    foot, side, top = STONES[which]
+    def paint(p, n):
+        h = p[:, 1] / tall + .10 * noise(p, .45 * tall, which, 1)
+        return mix(mix(foot, side, step(-.04, .36, h)), top, step(.30, .95, n[:, 1]) * step(.25, .75, h))
+    return paint
+
+
+def _stones(list_, wide, tall, tris, which, fold=.10, scale=1.0):
     P = space([-wide, -.06 * tall - .02, -wide], [wide, tall * 1.1, wide], wide / 30)
     d = None
     for s in list_:
         e = _stone(P, **s); d = e if d is None else melt(d, e, fold * tall)
     d = gaussian_filter(d, 1.3, mode="nearest"); sink = max(.03, .05 * tall)
     d = np.maximum(d, -(P[..., 1] + sink + wide / 30))
-    return [cast(d, P, tris=tris, color=_stone_paint(tall), stuff="stone", detail=.22, keep=lambda p, n: p[:, 1] < -sink)]
+    return [cast(d, P, tris=tris, color=_stone_paint(tall, which), stuff="stone", detail=.22, scale=scale, keep=lambda p, n: p[:, 1] < -sink)]
 
 
 def rock_small(which):
     s = [[dict(at=(0, .06, 0), half=(.30, .17, .25), seed=3, faces=7)],
          [dict(at=(0, .07, 0), half=(.24, .22, .22), seed=5, faces=7)],
          [dict(at=(-.05, .05, -.02), half=(.26, .15, .22), seed=9, faces=7), dict(at=(.17, .02, .12), half=(.16, .10, .14), seed=2, faces=6)]][which]
-    return _stones(s, .42, .32, 120)
+    return _stones(s, .42, .32, 120, which)
 
 
 def rock_mid(which):
     s = [[dict(at=(0, .16, 0), half=(.85, .52, .70), seed=21, faces=8)],
          [dict(at=(-.12, .24, -.05), half=(.60, .72, .58), seed=34, faces=8), dict(at=(.34, .06, .26), half=(.46, .32, .42), seed=8, faces=7)],
          [dict(at=(0, .08, 0), half=(.97, .32, .78), seed=27, faces=8), dict(at=(-.20, .28, -.12), half=(.64, .40, .54), seed=12, faces=8, turn=.4)]][which]
-    return _stones(s, 1.1, 1.05, 350)
+    return _stones(s, 1.1, 1.05, 350, which, scale=1.7)
 
 
 def boulder(which):
     s = [[dict(at=(-.18, .42, -.08), half=(1.48, 1.15, 1.28), seed=41, faces=9), dict(at=(.92, .12, .55), half=(.84, .62, .80), seed=17, faces=7)],
          [dict(at=(-.42, .55, -.1), half=(1.12, 1.50, 1.10), seed=52, faces=9), dict(at=(.66, .25, .18), half=(1.04, .92, .98), seed=23, faces=8)],
          [dict(at=(0, .22, 0), half=(1.80, .72, 1.42), seed=63, faces=9), dict(at=(.30, .62, -.15), half=(1.30, .82, 1.10), seed=31, faces=8, turn=.5)]][which]
-    return _stones(s, 2.1, 2.1, 700)
+    return _stones(s, 2.1, 2.1, 700, which, scale=2.5)
 
 
 # --- Laid rock --------------------------------------------------------------------------------------------------------
