@@ -18,6 +18,10 @@ static func _same_list(a: Array, b: Array, key: Callable, what: String, out: Pac
 		if not x.has(k) and not may_add.any(func(m: String) -> bool: return k.contains(m)):
 			out.append("%s: new %s" % [what, k])
 
+## Its colour and what lies on it, but not since when, which moves with the clock.
+static func _worn(i: Dictionary) -> String:
+	return RegEx.create_from_string("\"t\": ?[0-9.]+").sub(str(i.get("look")), "", true)
+
 static func lost(a: Dictionary, b: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	_same_list(a.home.items, b.home.items, func(i: Dictionary) -> String: return "%d %s %s %d %s %s %s %s" % [i.uid, i.id, i.tile, i.turn, i.get("holds"), i.get("shows"), i.get("on"), i.from_place], "placed", out, ["doorstep_shell"])
@@ -67,10 +71,10 @@ static func lost(a: Dictionary, b: Dictionary) -> PackedStringArray:
 		if a.has(part) and str(a[part]) != str(b.get(part)): out.append("%s: %s %s" % [part, a[part], b.get(part)])
 	for n: String in a.get("rooms", {}):
 		var room: Dictionary = b.get("rooms", {}).get(n, {"items": [], "plants": []})
-		_same_list(a.rooms[n].items, room.items, func(i: Dictionary) -> String: return "%d %s %s %d %s" % [i.uid, i.id, i.tile, i.turn, i.get("look")], "in room " + n, out)
+		_same_list(a.rooms[n].items, room.items, func(i: Dictionary) -> String: return "%d %s %s %d %s" % [i.uid, i.id, i.tile, i.turn, _worn(i)], "in room " + n, out)
 		_same_list(a.rooms[n].plants, room.plants, func(i: Dictionary) -> String: return "%d %s %s" % [i.uid, i.id, i.tile], "plant in room " + n, out)
 	if a.has("rooms"):
-		_same_list(a.home.items, b.home.items, func(i: Dictionary) -> String: return "%d %s %s" % [i.uid, i.get("look"), i.get("room")], "colour or room", out, [" <null> "])
+		_same_list(a.home.items, b.home.items, func(i: Dictionary) -> String: return "%d %s %s" % [i.uid, _worn(i), i.get("room")], "colour or room", out, [" <null> "])
 	for c: String in a.get("cups_utc", {}):
 		if str(a.cups_utc[c]) != str(b.get("cups_utc", {}).get(c)): out.append("cup %s: %s %s" % [c, a.cups_utc[c], b.get("cups_utc", {}).get(c)])
 	if a.has("bond") and (int(b.bond.days) < int(a.bond.days) or int(b.bond["sum"]) < int(a.bond["sum"])): out.append("closeness %s %s" % [a.bond, b.bond])
