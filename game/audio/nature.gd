@@ -297,7 +297,7 @@ func _animals() -> float:
 		return 0.08
 	var pace := 1.0 - 0.95 * smoothstep(0.3, 0.8, rain)
 	if music:
-		pace *= 0.4
+		pace *= 0.7
 	if resting > 0.5:
 		pace *= 0.5
 	return pace

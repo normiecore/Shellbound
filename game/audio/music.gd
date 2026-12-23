@@ -1,7 +1,7 @@
 class_name Music
 extends Node
 ## The music. It is written beforehand, note by note, in audio/music.json. This picks a piece that suits the place and the
-## light, chooses between the ways each part was written, and starts every note at its exact moment. Then a long rest.
+## light, chooses between the ways each part was written, and starts every note at its exact moment. Then a short rest.
 ##
 ## Godot starts sounds only at the beginning of a block of sound, 12 to 23 thousandths of a second apart, and we only get to ask once
 ## a frame. Notes started when they are due would stumble. So every note file begins with a little silence, its lead. A note is
@@ -15,8 +15,10 @@ const LATE := 0.06  ## Seconds. A note later than this is left out.
 const REACH := 0.3  ## No lead is longer than this, in seconds.
 const AHEAD := 3.0  ## How long before a part begins its notes are written down.
 const CLOCK := 10  ## Seconds of silence, round and round, that we tell the time by.
-const REST := [100.0, 220.0]
-const LONG_REST := [200.0, 420.0]  ## Settled down to rest.
+const REST := [12.0, 28.0]
+const LONG_REST := [25.0, 50.0]  ## Settled down to rest.
+const AGAIN := 1200.0  ## Pieces from other places take a turn before one is heard again sooner than this.
+const STOPPED := [120.0, 240.0]  ## After somebody stopped it.
 const REST_AFTER_LEAVING := [12.0, 25.0]
 const RINGS := 3.0  ## A line may go on this long after the music has stopped. A longer one is faded.
 const FIVE := [0, 2, 4, 7, 9]  ## C D E G A, which are in every key the music is written in.
@@ -49,6 +51,7 @@ var _clock_at := 0.0
 var _piece := ""  ## The one being played.
 var _last := ""
 var _wanted := ""  ## A piece somebody asked for, and not only because it suits.
+var _guest := ""  ## A piece from somewhere else, because those written for here were all heard not long ago.
 var _heard := {}  ## When each piece was last begun.
 var _heard_until := -INF  ## When the last music stopped.
 var _next := INF  ## When the next piece begins.
@@ -124,9 +127,9 @@ func play_near(place: String, light: String, walking: bool) -> void:
 	_place = place
 	_light = light
 	if _piece != "":
-		if _cut == INF and (arrived if _wanted != "" else not _fits(_pieces[_piece])):
+		if _cut == INF and (arrived if _wanted != "" or _piece == _guest else not _fits(_pieces[_piece])):
 			_stop_at_bar()
-	elif arrived and _time - _heard_until > 40.0:
+	elif arrived and _time - _heard_until > 15.0:
 		_next = minf(_next, _time + 4.0)
 		_next_resting = minf(_next_resting, _time + 4.0)
 
@@ -175,11 +178,11 @@ func next_tune() -> void:
 	_later(_read_piece.bind(best, 0, _shelves.duplicate()), _begin)
 
 
-## Silence, and then a rest as long as after any piece.
+## Silence, and for a good while, because somebody asked for it.
 func stop_tune() -> void:
 	_hush()
 	_hushed = false
-	_rest(_draw(REST), _draw(LONG_REST))
+	_rest(_draw(STOPPED), _draw(STOPPED))
 
 
 ## What to call it, for people. Nothing while there is no music.
@@ -407,6 +410,22 @@ func _choose() -> String:
 		if worth > most:
 			most = worth
 			best = id
+	_guest = "" if best == "" or _time - _heard.get(best, -INF) > AGAIN else _choose_guest()
+	return _guest if _guest != "" else best
+
+
+## A piece from another place that suits the hour and has not been heard for a while, or "".
+func _choose_guest() -> String:
+	var best := ""
+	var most := AGAIN
+	for id: String in _pieces:
+		var piece: Dictionary = _pieces[id]
+		if piece.get("rain", false) or piece.get("walking") == true or not _in(_light, piece.get("light", [])) or resting > 0.5 and not piece.get("calm", false):
+			continue
+		var worth: float = _time - _heard[id] if _heard.has(id) else 1e5 + _luck.randf()
+		if worth > most:
+			most = worth
+			best = id
 	return best
 
 
@@ -455,7 +474,7 @@ func _begin(shelf: Dictionary) -> void:
 	_shelves.push_front(shelf)
 	_shelves.resize(mini(_shelves.size(), 2))
 	var piece: Dictionary = _pieces[shelf.name]
-	if _others or not on or _time < _wait_until or not (_wanted != "" or _may_begin(piece)):  # Things changed while it was fetched.
+	if _others or not on or _time < _wait_until or not (_wanted != "" or shelf.name == _guest and _in(_light, piece.get("light", [])) or _may_begin(piece)):  # Things changed while it was fetched.
 		if _next == INF:
 			_rest(6.0, 6.0)
 		return
