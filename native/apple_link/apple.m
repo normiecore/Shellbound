@@ -5,7 +5,7 @@
 // asks:    start | invite {max} | code {group, max, host} | stop_looking | send {text, to, sure} | leave | share {text, image}
 //          keep {key, text} | kept {key} | all_kept {starts} | forget {key} | publish {id, text} | visit {id} | unpublish {id}
 //          phone {} | open_file {}
-// happens: signed_in {id, name, most} | sign_in_failed | closed | looking_failed | match {players} | joined {id, name}
+// happens: signed_in {id, name, most} | sign_in_page | sign_in_failed {why, silent} | closed | looking_failed | match {players} | joined {id, name}
 //          left {id} | heard {from, text} | failed | kept {key, text, found} | all_kept {all} | keeping {ok} | kept_changed {why, keys}
 //          published {id} | visited {id, text, saved, found} | unpublished {id} | cloud_failed {about, id, code}
 //          shared {done, to} | share_failed | file {text, found, chosen}
@@ -50,7 +50,12 @@ static UIViewController *front(void) {
 @interface AppleLinkSide : NSObject <GKLocalPlayerListener, GKMatchmakerViewControllerDelegate, GKMatchDelegate, UIDocumentPickerDelegate>
 @property(nonatomic, strong) GKMatch *match;
 @property(nonatomic) BOOL listening;
+@property(nonatomic, strong) NSTimer *waiting;
+@property(nonatomic) double waited;
+@property(nonatomic, weak) UIViewController *page;
 @end
+
+static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front with no word from Apple.
 
 @implementation AppleLinkSide
 
@@ -64,16 +69,47 @@ static UIViewController *front(void) {
 	}
 	GKLocalPlayer.localPlayer.authenticateHandler = ^(UIViewController *page, NSError *error) {
 		if (page) {
-			[front() presentViewController:page animated:YES completion:nil];
+			UIViewController *under = front();
+			if (!under) {
+				[me noSignIn:@{@"why": @"There was nowhere to show Apple's sign-in page."}];
+				return;
+			}
+			me.page = page;
+			tell(@"sign_in_page", nil);
+			[under presentViewController:page animated:YES completion:nil];
 		} else if (GKLocalPlayer.localPlayer.isAuthenticated) {
 			[me signedIn];
 		} else {
-			tell(@"sign_in_failed", trouble(error));
+			[me noSignIn:trouble(error)];
 		}
 	};
+	// Apple does not always call back: not on every phone with Game Center off, nor after every Cancel. So look as well.
+	[self.waiting invalidate];
+	self.waited = 0;
+	self.waiting = [NSTimer timerWithTimeInterval:0.5 repeats:YES block:^(NSTimer *timer) { [me look]; }];
+	[NSRunLoop.mainRunLoop addTimer:self.waiting forMode:NSRunLoopCommonModes];
+}
+
+- (void)look {
+	if (GKLocalPlayer.localPlayer.isAuthenticated) {
+		[self signedIn];
+		return;
+	}
+	// Someone typing a password on Apple's page, or away in Settings, is not silence.
+	if (self.page.presentingViewController || UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
+	self.waited += 0.5;
+	if (self.waited >= SILENT_AFTER) [self noSignIn:@{@"why": @"Game Center did not answer.", @"silent": @YES}];
+}
+
+- (void)noSignIn:(NSDictionary *)why {
+	[self.waiting invalidate];
+	self.waiting = nil;
+	tell(@"sign_in_failed", why);
 }
 
 - (void)signedIn {
+	[self.waiting invalidate];
+	self.waiting = nil;
 	GKLocalPlayer *player = GKLocalPlayer.localPlayer;
 	if (!self.listening) {
 		self.listening = YES;

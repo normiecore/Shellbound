@@ -37,7 +37,7 @@ var _wet := {}
 var _butterflies: Node3D
 var _flights := []
 var _shooed := -9.0
-var _pelican: Node3D
+var _pelican: Animal
 var _pelican_at := Vector2i(-99, 0)
 var _pelican_from := Vector3.ZERO
 var _pelican_to := Vector3.ZERO
@@ -628,7 +628,7 @@ func tap_home(at: Vector2) -> bool:
 		_pelican.set_meta("touches", touches + 1)
 		game.sound.effect("chirp", 0.5, 0.9)
 		if touches < _said("pelican").touch.size():
-			_pelican.get_node("head").rotation.x = -0.6
+			_pelican.play("habit", true)
 			game.hud.say(_said("pelican").touch[touches], 4.0)
 		else:
 			_take_off()
@@ -718,7 +718,12 @@ func _flutter(dt: float) -> void:
 
 
 func _is_free(tile_: Vector2i) -> bool:
-	return game.open_at_home(tile_) and game.walker.tile != tile_ and (tile_ - game.nipper._tile).length_squared() > 1
+	return game.open_at_home(tile_) and game.walker.tile != tile_ and (tile_ - game.nipper._tile).length_squared() > 1 and not game.crabs.tiles().has(tile_)
+
+
+## The tile the pelican has, for the smaller ones to go round.
+func pelican_tile() -> Dictionary:
+	return {_pelican_at: true} if is_instance_valid(_pelican) and _pelican_way != "out" and not game.shore else {}
 
 
 func _landing_place() -> Vector2i:
@@ -760,8 +765,6 @@ func _take_off() -> void:
 
 
 func _step_pelican(dt: float) -> void:
-	var time: float = game.time()
-	var wings := 0.0  # 0 is folded, 1 is spread.
 	_pelican_t += dt
 	match _pelican_way:
 		"in", "out":
@@ -771,7 +774,6 @@ func _step_pelican(dt: float) -> void:
 			_pelican.position = _pelican_from.lerp(_pelican_to, eased)
 			var way := _pelican_to - _pelican_from
 			_pelican.rotation = Vector3(-0.25 * (1.0 - k) if _pelican_way == "in" else -0.3 * k, atan2(way.x, way.z), 0)
-			wings = 1.0 - smoothstep(0.88, 1.0, k) if _pelican_way == "in" else smoothstep(0.0, 0.08, k)
 			if k >= 1.0:
 				if _pelican_way == "out":
 					_pelican.queue_free()
@@ -796,18 +798,13 @@ func _step_pelican(dt: float) -> void:
 		"hop":
 			var k := clampf(_pelican_t / 0.7, 0.0, 1.0)
 			_pelican.position = _pelican_from.lerp(_pelican_to, k) + Vector3(0, 0.7 * sin(k * PI), 0)
-			wings = 0.7 * sin(k * PI)
 			if k >= 1.0:
 				_pelican_way = "stay"
-	for s: float in [-1.0, 1.0]:
-		var wing: Node3D = _pelican.get_node("wing_l" if s < 0.0 else "wing_r")
-		wing.rotation = Vector3(0.45 * (1.0 - wings), 0, s * wings * (1.5 + 0.55 * sin(time * 9.0)))
-		wing.scale = Vector3(1.0, 1.0 + 0.7 * wings, 1.0)
-	var head: Node3D = _pelican.get_node("head")
-	var turned := 0.8 * signf(sin(time * 0.5)) * smoothstep(0.3, 0.6, absf(sin(time * 0.5))) if wings == 0.0 else 0.0
-	head.rotation.y = lerpf(head.rotation.y, turned, 1.0 - exp(-dt * 3.0))
-	head.rotation.x = lerpf(head.rotation.x, 0.10, 1.0 - exp(-dt * 1.2))
-	(_pelican.get_node("ground") as Node3D).visible = _pelican_way == "stay"
+	if _pelican_way == "stay":
+		Regulars.live(_pelican, dt, game.person.position if not game.shore else Vector3(99, 0, 99))
+	else:
+		_pelican.play("fly")
+		_pelican.step(dt)
 
 
 # --- The page ---------------------------------------------------------------------------------------------------------

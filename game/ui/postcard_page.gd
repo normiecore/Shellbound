@@ -131,9 +131,9 @@ func tell(text: String) -> void:
 
 
 ## A blink of light as the picture is taken, and the card settles as if put down on a table.
-func take() -> void:
+func take(blink := true) -> void:
 	taken = true
-	_flash = 1.0 if not still else 0.0
+	_flash = 1.0 if blink and not still else 0.0
 	_tilt = 1.0 if not still else 0.0
 	show_answers(false)
 

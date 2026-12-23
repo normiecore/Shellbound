@@ -234,7 +234,7 @@ func poke_at(what: String, at: Vector2) -> void:
 ## Everything a tap can change that a player would notice. While anything moves by itself this differs anyway.
 func fingerprint() -> Array:
 	return [main.mode, main.hud.toast_text(), main.hud._sheet, main.hud._page, panel(), main.hud.cloth.open, main.walker.errand, main.person.position.snappedf(0.01), main.person.action, main.crab.happy > 0.0,
-		snappedf(main.view.turn, 0.01), main.view.zoom, main.light_override, main.postcards.page, main.sound._last.duplicate(),
+		snappedf(main.view.turn, 0.01), main.view.zoom, main.light_override, main.postcards.page, main.sound.small._last.duplicate(),
 		main.travel.busy, main.travel._sweep > 0.0, main._page > 0.0, main.hud._root.get_child_count(), main.sim.state.hash()]
 
 
@@ -576,8 +576,8 @@ func nothing_lost() -> void:
 	var id := "%s %d" % [s.save_id, main.homes]  # An older copy opened from Settings has less, and should.
 	if _most.get("id") != id:
 		_most = {"id": id}
-	var have: Array = (s.home.items + s.bag.stored_items).map(func(i: Dictionary) -> String: return i.id).filter(func(id: String) -> bool: return not id.begins_with("shell_"))  # A small crab moves into those.
-	var now := {"things": have.size(), "plants": s.home.plants.size(), "secrets": s.secrets.size(), "choices": s.choices.size(), "terraces": s.home.terraces.size(),
+	var have: Array = (s.home.items + s.bag.stored_items).map(func(i: Dictionary) -> String: return i.id).filter(func(id: String) -> bool: return not id.begins_with("shell_") and id != Bond.SHELL)  # A small crab moves into those, and a present is opened.
+	var now := {"things": have.size(), "plants": s.home.plants.size() + s.bag.get("potted", []).size(), "secrets": s.secrets.size(), "choices": s.choices.size(), "terraces": s.home.terraces.size(),
 		"small crabs": sim.crabs.data.mine.size(), "recipes": s.kitchen.recipes_utc.size(), "tides": s.tides.seen_utc.size(), "wonders": s.wonders.size(), "animals": s.creatures.size(),
 		"keepsakes": s.bag.keepsakes.size() + s.home.items.reduce(func(n: int, i: Dictionary) -> int: return n + (Shelf.shows(i).size() if i.id == "keepsake_shelf" else int(i.get("holds") != null and i.holds.kind == "keepsake")), 0)
 			+ s.bag.stored_items.reduce(func(n: int, i: Dictionary) -> int: return n + (i.shows.size() if i.has("shows") else 0), 0)}
@@ -671,7 +671,7 @@ func towards_crab() -> String:
 		return "a small crab, to hurry it"
 	for y in range(130, 700, 30):
 		for x in range(20, 380, 30):
-			if touches_crab(Vector2(x, y)):
+			if touches_crab(Vector2(x, y)) and not main.hud.cog_has(Vector2(x, y)) and not main.hud.goal_has(Vector2(x, y)) and not main.hud.dial_has(Vector2(x, y)):
 				await tap_at(Vector2(x, y))
 				return "the big crab"
 	if _looks % 6 == 5:  # As anyone would who sees only sand: further out, and up from the ground.

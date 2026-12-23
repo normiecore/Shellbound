@@ -38,6 +38,7 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 	jobs.hopes = [[CupModels.shelf_cup("", 0)], 0.30, 0.17]
 	jobs.book = [[_book_mesh()], 0.85, 0.35]
 	jobs.tides = [[TideModels.find("bottle")], 0.78, 0.40]
+	jobs.animals = [[Skins.mesh("quokka", 0)], 0.86, 0.60]
 	jobs.carry = [[Islanders.parcel().mesh()], 0.55, 0.1]
 	var views := {}
 	for key: String in jobs:
@@ -101,6 +102,11 @@ static func add_garment(into: Dictionary, look: Look, parent: Node, id: String, 
 ## Paints a dish the first time it is needed. There are too many to paint them all while the game opens.
 static func add_dish(into: Dictionary, look: Look, parent: Node, id: String) -> void:
 	await add(into, look, parent, "dish:" + id, [[FoodModels.bowl(id)], 0.50, 0.24], into.get("fire_ring"))
+
+
+## Paints a piece of a room in one of its looks.
+static func add_room(into: Dictionary, look: Look, parent: Node, style: String) -> void:
+	await add(into, look, parent, "room:" + style, [[RoomModels.sample(style)], 2.5, 2.3], into.get("hut"))
 
 
 static func add(into: Dictionary, look: Look, parent: Node, key: String, job: Array, meanwhile: Variant) -> void:

@@ -49,11 +49,6 @@ var _sight := -1
 var _iris: Control
 
 
-## Pictures of a person with a better way to hold themselves come later. Until then this is the one there is.
-static func pose(_wanted: String, instead: String) -> String:
-	return instead
-
-
 func touch(thing: Dictionary, at: Vector2) -> bool:
 	match thing.id:
 		"pinwheel":
@@ -66,7 +61,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 			if _struck != int(thing.uid):
 				_strike(thing, at)
 			_struck = -1
-			_come(thing, pose("play", "pat"))
+			_come(thing, "pat")
 			if thing.id == "drum":
 				_once("drum")
 		"music_box": go_to(thing, _wind_up.bind(thing))
@@ -217,7 +212,7 @@ func _toggle_kite(kite: Dictionary) -> void:
 	game.sound.effect("rope", 1.3 if up else 0.8, 0.5)
 	if up:
 		_once("kite_up", 4.5)
-	_come(kite, pose("reel", "tie"))
+	_come(kite, "haul")
 
 
 ## Which way a weathervane points, in its own space: towards the place the crab means to go to next.
@@ -315,7 +310,7 @@ func _hum(harp: Dictionary) -> void:
 	_later(0.9, "pad", _pitch(chord[2]), 0.35)
 	_humming[int(harp.uid)] = 0.9
 	_once("harp", 4.5)
-	_come(harp, pose("play", "pat"))
+	_come(harp, "pat")
 
 
 ## The strings can be seen to move, a little less each time.
@@ -429,7 +424,7 @@ func _next_record(gramophone: Dictionary) -> void:
 	if playing() != int(gramophone.uid):
 		_record = -1
 	_record += 1
-	gesture(pose("play", "pat"), 0.45)
+	gesture("pat", 0.45)
 	game.person.strike = 1.0
 	game.home.pop(int(gramophone.uid), 0.03, false)
 	if _record >= RECORDS.size():
@@ -448,7 +443,7 @@ func _next_record(gramophone: Dictionary) -> void:
 
 
 func _wind_up(box: Dictionary) -> void:
-	gesture(pose("wind", "tie"), 0.6)
+	gesture("tie", 0.6)
 	for i in 5:
 		_later(i * 0.11, "tap", 1.5 + i * 0.1, 0.45)
 	if part_of(box, "key"):
@@ -496,7 +491,7 @@ func _kick(ball: Dictionary) -> void:
 	var stuck := to_tile == Sim.tile_of(ball)
 	game.sound.effect("clay", 0.8, 1.0)
 	game.sound.effect("place", 1.25, 0.5)
-	gesture(pose("kick", "pat"), 0.3)
+	gesture("pat", 0.3)
 	game.home.pop(uid, 0.14, false)
 	if stuck:
 		_once("ball_stuck", 3.6)
@@ -542,7 +537,7 @@ func _roll(dt: float) -> void:
 
 
 func _blow(bowl: Dictionary) -> void:
-	gesture(pose("blow", "tie"), 0.7)
+	gesture("tie", 0.7)
 	if not is_instance_valid(_air) or _air.get_parent() != game.home:  # A home that has been opened again starts with clear air.
 		_bubbles.clear()
 		_air = Node3D.new()
@@ -918,5 +913,5 @@ func _lift(event: InputEventScreenTouch) -> void:
 		game.forget_tap()
 		var thing: Dictionary = game.sim.by_uid(_playing)
 		if not thing.is_empty():
-			_come(thing, pose("play", "pat"))
+			_come(thing, "pat")
 	_let_be()

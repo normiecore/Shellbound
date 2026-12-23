@@ -25,11 +25,12 @@ static func is_near(sim: Sim) -> bool:
 	return not sim.is_walking() and is_at(sim, sim.state.crab.place)
 
 
-## It arrives only at the start of a visit, so nobody sees it appear, and never leaves with somebody standing on it.
+## It arrives only at the start of a visit, so nobody sees it appear, and never leaves with somebody standing on it, or
+## while the crab is still walking away from it.
 static func step(sim: Sim, now: float, new_visit: bool) -> void:
 	var b: Dictionary = sim.state.berg
 	if b.place != null:
-		if now >= float(b.until_utc) and not sim.ashore and (new_visit or not is_near(sim)):
+		if now >= float(b.until_utc) and not sim.ashore and (new_visit or not sim.is_walking() and not is_near(sim)):
 			b.next_utc = float(b.since_utc) + EVERY
 			b.place = null
 			sim.dirty = true
@@ -54,7 +55,7 @@ static func arrive(sim: Sim, now: float) -> void:
 
 ## In the satchel, or out on a table.
 static func has_keepsake(sim: Sim, id: String) -> bool:
-	return id in sim.state.bag.keepsakes or sim.state.home.items.any(func(i: Dictionary) -> bool:
+	return id in sim.state.bag.keepsakes or Rooms.items(sim).any(func(i: Dictionary) -> bool:
 		return i.get("holds") != null and i.holds.id == id or id in Shelf.shows(i))
 
 

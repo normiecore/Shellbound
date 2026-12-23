@@ -9,7 +9,6 @@ const CREAM := Color("fff4dc")
 
 var hour := 12.0
 var own := true  ## Showing the player's own time of day.
-var wants := 0.0  ## Above 0 while Nipper is pointing it out.
 var _press := 0.0
 
 
@@ -25,7 +24,7 @@ func touched() -> void:
 
 func _process(dt: float) -> void:
 	_press = move_toward(_press, 0.0, dt * 3.5)
-	scale = Vector2.ONE * (1.0 - 0.14 * sin(_press * PI) + 0.07 * wants * (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)))
+	scale = Vector2.ONE * (1.0 - 0.14 * sin(_press * PI))
 	if modulate.a > 0.0:
 		queue_redraw()
 

@@ -9,6 +9,8 @@ const TERRACE_RECTS := {
 	"terrace_2": Rect2i(0, -4, 7, 4),
 	"terrace_3": Rect2i(-2, -10, 6, 6),
 }
+## The floors inside the houses, on tiles no garden has. See core/rooms.gd. Kept apart, so that no friend's garden can have them.
+const ROOM_RECTS := {"room_hut": Rect2i(20, 0, 4, 4), "room_cottage": Rect2i(28, 0, 6, 5)}
 
 ## Things for the home are kept a set to a file, data/home/SET.json, so that many can be worked on side by side. Each
 ## entry is written like one in content.json. What it may also say:
@@ -34,6 +36,7 @@ var choices := {}
 var terraces := {}
 var sets := []  ## The pockets things to make are kept in: {id, name, picture, things}.
 var said := {}  ## Lines that belong to a set of things: {set: {key: line}}.
+var _planters := {}
 
 
 func _init(path := "res://data/content.json", phase := "first") -> void:
@@ -94,6 +97,10 @@ func by_day() -> Array:
 	return _dated
 
 
+static func rect_of(level: String) -> Rect2i:
+	return TERRACE_RECTS.get(level, ROOM_RECTS.get(level, Rect2i()))
+
+
 func neighbours(place: String) -> Array:
 	return places[place].neighbours.filter(func(id: String) -> bool: return places.has(id))
 
@@ -122,7 +129,10 @@ func is_ground(id: String) -> bool:
 
 ## Holds a plant in each of its cells.
 func is_planter(id: String) -> bool:
-	return "planter" in objects.get(id, {}).get("tags", [])
+	if _planters.is_empty():  # Asked of everything in the garden once a second.
+		for known: String in objects:
+			_planters[known] = "planter" in objects[known].get("tags", [])
+	return _planters.get(id, false)
 
 
 func name_of(id: String) -> String:
@@ -130,6 +140,27 @@ func name_of(id: String) -> String:
 		if group.has(id):
 			return group[id].name
 	return "Covered crate"
+
+
+## A name inside a sentence with its little word in front: "an arbour", "some stone steps", "some taro", "a grass tree".
+## An object whose name is of several says so with "many" in the data, or gives the words it wants there.
+func some_of(id: String) -> String:
+	var name := name_of(id).to_lower()
+	var many: Variant = objects.get(id, {}).get("many", false)
+	if many is String:
+		return many
+	if many or plants.has(id) and "tree" not in plants[id].tags:
+		return "some " + name
+	return a(name)
+
+
+static func a(name: String) -> String:
+	return ("an " if name.left(1).to_lower() in ["a", "e", "i", "o", "u"] else "a ") + name
+
+
+## "limes", "limes and roots", "limes, roots and berries".
+static func listed(of: Array, last := "and") -> String:
+	return " ".join([", ".join(of.slice(0, -1)), last, of[-1]]) if of.size() > 1 else "".join(of)
 
 
 ## A place's name inside a sentence: "the Sounding Caves".

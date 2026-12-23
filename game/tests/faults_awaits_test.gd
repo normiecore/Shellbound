@@ -39,14 +39,14 @@ func case_away_while_indoors() -> void:
 	for ends: String in ["a day away", "starting again"]:
 		await open_home(garden([["hut", Vector2i(0, 1)]]))
 		main.stories.go_in(thing("hut"))
-		await until(func() -> bool: return main.stories.inside >= 0, "going into the hut")
+		await until(func() -> bool: return main.rooms.on() and main.mode == main.Mode.HOME, "going into the hut")
 		await wait(1.0)
 		if ends == "a day away":
 			await put_away(24.0)
 		else:
 			main.start_again()
 		await wait(1.0)
-		check(main.person.visible, "after %s the person is there to be seen" % ends)
+		check(not main.rooms.on() and main.person.visible and main.home.visible, "after %s the person is there to be seen" % ends)
 
 
 ## A trip cut short used to go on moving the crab, which then stood far off at the shore with the player at home on its back.

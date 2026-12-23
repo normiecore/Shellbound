@@ -11,6 +11,7 @@ var _hugging := 0.0
 var _breath: Array[MeshInstance3D] = []
 var _breath_t := 2.0
 var _shown_for := ""
+var _shown_warm := false
 var _sat := 0.0
 
 
@@ -59,6 +60,7 @@ func place() -> void:
 	var state := "%s %s %s" % [game.sim.state.berg, is_warm(), game.shore != null]
 	if state != _shown_for:
 		_shown_for = state
+		_shown_warm = is_warm()
 		for shore: Shore in game.ashore.shores.values():
 			if shore.berg:
 				shore.berg.show_finds(game.sim, is_warm())
@@ -132,6 +134,15 @@ func _step_breath(dt: float, cold: bool) -> void:
 # --- Touching ---------------------------------------------------------------------------------------------------------
 
 
+## How far a touch is from the nearest thing lying on the ice.
+func gap_to_find(at: Vector2) -> float:
+	var best := INF
+	if berg():
+		for i: int in Berg.lying(game.sim, is_warm()):
+			best = minf(best, game.screen_gap(berg().finds[i].global_position + Vector3(0, 0.15, 0), at))
+	return best
+
+
 ## A touch on the ice or something on it. Returns whether that is what it was.
 func tap(at: Vector2, origin: Vector3, ray: Vector3) -> bool:
 	if berg() == null:
@@ -169,7 +180,7 @@ func _take(i: int) -> void:
 	var kind := Berg.take(game.sim, i, is_warm())
 	if kind == "":
 		return
-	_shown_for = "%s %s %s" % [game.sim.state.berg, is_warm(), true]
+	_shown_for = "%s %s %s" % [game.sim.state.berg, _shown_warm, true]  # Whoever has only just grown warm is shown the rest in a moment.
 	game.into_satchel(node, node.hide)
 	game.sound.play("pick")
 	game.sound.effect("note", 1.5, 0.4)
