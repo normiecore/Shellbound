@@ -136,7 +136,7 @@ func fill() -> void:
 func _add_made(ready: bool) -> void:
 	var content: Content = game.content
 	for id: String in content.objects:
-		if content.objects[id].get("found", false):  # These are come upon, not made.
+		if content.objects[id].get("found", false) or not Patterns.knows(game.sim, id):  # Come upon, or not learnt yet.
 			continue
 		var short := _short_of(id)
 		if short.is_empty() != ready:
