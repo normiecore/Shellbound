@@ -15,6 +15,7 @@ extends RefCounted
 ##   STARTS_OFF  true for something that isn't lit until somebody lights it
 ## and, where what it looks like depends on more than that:
 ##   static func state(thing, sim) -> String     changes whenever it has to be drawn again
+##   static func drawn(thing, sim) -> String     which drawing it is now: `x~rings` is drawn by _x_rings()
 ##   static func dress(node, thing, look, sim)   adds whatever else is on it
 
 const SETS := {
@@ -98,6 +99,11 @@ static func state(thing: Dictionary, sim: Sim) -> String:
 	if _script_of.has(thing.id) and _script_of[thing.id].has_method("state"):
 		return _script_of[thing.id].state(thing, sim)
 	return ""
+
+
+## What to draw for a thing that has more than one look: `usual`, unless its file says otherwise.
+static func drawn(thing: Dictionary, sim: Sim, usual: String) -> String:
+	return _script_of[thing.id].drawn(thing, sim) if _script_of.has(thing.id) and _script_of[thing.id].has_method("drawn") else usual
 
 
 static func dye_of(thing: Dictionary) -> String:

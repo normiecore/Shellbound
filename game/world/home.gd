@@ -27,6 +27,7 @@ var rising := {}  ## Things still being put together. Held, but standing on the 
 var _tweens := {}
 var _batch: Batch
 var _contact := Contact.new()
+var _joins := Joins.new()  ## Which way fences, walls and paths run on into each other.
 
 
 func build(look: Look, rules: Sim) -> void:
@@ -75,6 +76,11 @@ func tile_under(origin: Vector3, direction: Vector3) -> Variant:
 			best = t
 			found = tile
 	return found
+
+
+## Which way somebody on a thing faces. Where four walls meet, that is out between two of them.
+func way_out(thing: Dictionary) -> Basis:
+	return rest_of(thing).basis * Basis(Vector3.UP, PI * 0.25 if drawn(thing).ends_with("~cross") else 0.0)
 
 
 # --- Ground ---------------------------------------------------------------------------------------------------
@@ -199,6 +205,11 @@ func _build_ladder() -> void:
 func refresh() -> void:
 	var now: float = sim.state.last_seen_utc
 	var alive := {}
+	var loose := {}  # In the hand, and no part of a fence or a path for now.
+	for uid: int in _batch.held:
+		if not rising.has(uid):
+			loose[uid] = true
+	_joins.read(sim, loose)
 	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
 		var uid := int(thing.uid)
 		alive[uid] = true
@@ -207,7 +218,7 @@ func refresh() -> void:
 		var state := "%s %s %s %s" % [thing.id, thing.get("stage", ""), sim.has_gift(thing, now) if known else "", sim.can_care(thing) if known else ""]
 		if not plant:
 			state += _what_is_on(thing)
-		if _shown.get(uid) != state:
+		if _shown.get(uid) != state and not (loose.has(uid) and Joins.joins(thing.id)):
 			var fresh := things.has(uid)
 			_make_thing(thing, plant, state)
 			if fresh:
@@ -233,12 +244,19 @@ func refresh() -> void:
 
 ## Whether it is lit, what it holds and what hangs from it, as text that changes when any of them does.
 func _what_is_on(item: Dictionary) -> String:
-	var out := str(sim.is_on(item)) + str(item.get("holds", "")) + str(item.get("shows", "")) + str(item.get("skin")) + str(item.get("look", "")) + FurnitureModels.state(item, sim)
+	var out := drawn(item) + str(sim.is_on(item)) + str(item.get("holds", "")) + str(item.get("shows", "")) + str(item.get("skin")) + str(item.get("look", "")) + FurnitureModels.state(item, sim)
 	if item.id == "washing_line":
 		var hung := Wardrobe.on_line(sim, int(item.uid))
 		for peg: int in hung:
 			out += " %d%s" % [peg, Wardrobe.look_of(hung[peg])]
 	return out
+
+
+## The name of what is drawn for a thing: itself, lit or not, or the shape in which it joins its neighbours.
+func drawn(item: Dictionary) -> String:
+	if Joins.joins(item.id):
+		return _joins.shape_of(item)[0]
+	return FurnitureModels.drawn(item, sim, ObjectModels.shown_as(item.id, sim.is_on(item)))
 
 
 ## Where a thing stands when nobody is moving it.
@@ -248,7 +266,7 @@ func rest_of(thing: Dictionary) -> Transform3D:
 	var middle := thing_middle(thing.id, tile, int(thing.get("turn", 0)), plant)
 	if plant and sim.content.is_planter(sim.item_at(tile).get("id", "")):
 		middle.y += ObjectModels.soil(sim.item_at(tile).id)
-	return Transform3D(Basis(Vector3.UP, int(thing.uid) * 1.3 if plant else -int(thing.turn) * PI * 0.5), middle)
+	return Transform3D(Basis(Vector3.UP, int(thing.uid) * 1.3 if plant else -int(_joins.shape_of(thing)[1]) * PI * 0.5), middle)
 
 
 func _ground_things() -> void:
@@ -256,7 +274,11 @@ func _ground_things() -> void:
 	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
 		var node: Node3D = things[int(thing.uid)]
 		if node.visible and (rising.has(int(thing.uid)) or not _batch.held.has(int(thing.uid))):
-			_contact.add_thing(rest_of(thing), thing.id, int(thing.get("stage", -1)))
+			var shape := "" if thing.has("stage") else drawn(thing)
+			if Joins.joins(thing.id) and "~" in shape:
+				Joins.shade(_contact, rest_of(thing), shape)
+			else:
+				_contact.add_thing(rest_of(thing), thing.id, int(thing.get("stage", -1)))
 	_contact.finish()
 
 
@@ -271,7 +293,7 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 		if sim.has_gift(thing, sim.state.last_seen_utc):
 			_look.put_mesh(PlantModels.gift(thing.id), node)
 	else:
-		_look.put_mesh(ObjectModels.get_mesh(ObjectModels.shown_as(thing.id, sim.is_on(thing)), FurnitureModels.dye_of(thing)) if sim.content.objects.has(thing.id) else ObjectModels.get_mesh("unknown"), node)
+		_look.put_mesh(ObjectModels.get_mesh(drawn(thing), FurnitureModels.dye_of(thing)) if sim.content.objects.has(thing.id) else ObjectModels.get_mesh("unknown"), node)
 		if FurnitureModels.has(thing.id):
 			FurnitureModels.furnish(node, thing, _look, sim)
 		if thing.id == "washing_line":
@@ -332,6 +354,11 @@ func hold(uid: int, on: bool) -> void:
 	else:
 		_batch.held.erase(uid)
 	_batch.disturb(uid)
+	var item := sim.by_uid(uid)
+	if on and not rising.has(uid) and Joins.joins(item.get("id", "")):  # It comes away from its neighbours, and they close up.
+		(things[uid].get_child(0) as MeshInstance3D).mesh = ObjectModels.get_mesh(item.id, FurnitureModels.dye_of(item))
+		_shown[uid] = ""
+		refresh()
 	_ground_things()
 
 
