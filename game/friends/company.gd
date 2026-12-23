@@ -21,6 +21,7 @@ class Guest:
 	var seated := false
 	var eats := ""
 	var goal := Vector2i.ZERO  ## Where they say they are.
+	var wants: Variant = null  ## A tile they have gone to where something still seems to stand. Word of it is on its way.
 	var down := false  ## Off at the beach, where the others can't see them.
 
 
@@ -114,6 +115,8 @@ func remove(id: String) -> void:
 
 ## Where somebody is, or is going.
 func tile_of(id: String) -> Vector2i:
+	if id != "me" and people[id].wants != null:
+		return people[id].wants
 	var w: Walker = game.walker if id == "me" else people[id].walker
 	return w._path[-1] if w.is_walking() else w.tile
 
@@ -149,10 +152,24 @@ func walk(id: String, tile: Vector2i) -> void:
 	var g: Guest = people[id]
 	g.goal = tile
 	g.stance = {}
-	if not game.open_at_home(tile):  # Something new here that this phone has yet to hear of. See _hold.
+	g.wants = null if game.open_at_home(tile) else tile
+	if g.wants != null:
 		return
 	g.seated = false
 	g.walker.go([tile] as Array[Vector2i], false)
+
+
+## What stood in their way has gone from this phone, too.
+func _catch_up(g: Guest) -> void:
+	if g.wants == null or not game.open_at_home(g.wants):
+		return
+	if g.seated:
+		g.walker.tile = g.wants
+		g.wants = null
+		return
+	var does := g.stance
+	walk(g.id, g.wants)
+	g.stance = does
 
 
 ## `with` came from another phone: {a: what they are doing, at, r, eat}.
@@ -257,6 +274,7 @@ func step(dt: float) -> void:
 	for g: Guest in people.values():
 		if not is_instance_valid(g.person):
 			continue
+		_catch_up(g)
 		_hold(g)
 		g.walker.step(dt)
 		g.person.visible = not g.down

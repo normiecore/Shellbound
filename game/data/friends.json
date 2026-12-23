@@ -338,6 +338,8 @@
   "pot_in": "{name} puts {thing} in the pot.",
   "pot_done": "{dish}. There's a bowl for everybody.",
   "pot_out": "The fire is only lit while {host} is up here.",
+  "pot_full": "The pot can't take any more just now. Your {thing} can wait in the satchel.",
+  "fire_out": "The fire has gone out.",
   "build_what": "What shall we build? It takes two people or more, costs nothing and stays here afterwards.",
   "build_no_room": "There's no clear ground for that. It needs {wide} by {deep}.",
   "build_go": "Touch it to lend a hand, all of you.",
