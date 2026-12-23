@@ -920,6 +920,9 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if person.action in ["", "sit", "floor"] and on_me < 24.0 and on_me < hands.gap_to_thing:
 		if person.action != "":  # And gets you up, if you were sitting.
 			walker.stop()
+		else:
+			person.play("wave")
+		sound.play("tap")
 		view.recentre()
 		return
 	# Moths sleep on the lantern and frogs sit in the bowl, and it is mostly the lantern or the bowl that is wanted.
