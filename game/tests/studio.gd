@@ -35,6 +35,9 @@ func _initialize() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 60.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL  # As in the game itself.
+	sun.shadow_bias = 0.12
+	sun.shadow_normal_bias = 2.0
 	view.add_child(sun)
 	camera = Camera3D.new()
 	camera.fov = 24.0
@@ -143,12 +146,41 @@ func nipper() -> void:
 	wide = 1.35
 
 
-## small:KIND:AGE:SHELL
+## small:KIND:AGE:SHELL:WHAT, where WHAT is a pose, a small habit, joy, squash, walk, run, turn, still, tuck or out.
 func small() -> void:
-	var node := look.put_mesh(SmallCrabModels.get_mesh(word(1, "biscuit"), word(2, "grown"), word(3), 0), stand)
-	node.scale = Vector3.ONE * SmallCrabModels.size_of(word(2, "grown"))
+	var age := word(2, "grown")
+	var what := word(4)
 	middle = Vector3(0, 0.28, 0)
 	wide = 1.1
+	if what == "still":
+		look.put_mesh(SmallCrabModels.get_mesh(word(1, "biscuit"), age, word(3), 0), stand).scale = Vector3.ONE * SmallCrabModels.size_of(age)
+		return
+	var p := SmallCrabFigure.new()
+	stand.add_child(p)
+	p.dress(look, word(1, "biscuit"), age, word(3), 0, Color("f3a0b4"), Array(word(5).split("+", false)))
+	p.pose = what
+	p.settle(Vector3.ZERO, 0.0)
+	if what in ["", "greet"]:
+		p.gaze = Vector3(1.2, 0.9, 3.0)
+	tick = func(time: float, dt: float) -> void:
+		var fast: float = {"walk": 0.9, "run": 1.8, "turn": 0.8}.get(what, 0.0)
+		p.walking = fast > 0.0 and time < 1.5
+		if SmallCrabFigure.LASTS.has(what) and p.playing() == "":
+			p.play(what)
+		match what:
+			"joy": p.joy = maxf(p.joy, 0.3)
+			"squash": p.squash = p.squash if p.squash > 0.0 else 1.0
+			"tuck": p.tucked = clampf(time * 0.8, 0.0, 1.0)
+			"out": p.tucked = clampf(1.0 - time * 0.8, 0.0, 1.0)
+			"dance": p.beat = time * 2.0
+		p.airborne = what == "held"
+		if p.walking:
+			p.position += Basis(Vector3.UP, p.rotation.y).z * fast * dt
+			if what == "turn":
+				p.rotation.y += dt * 1.8
+			middle.z = p.position.z
+			middle.x = p.position.x
+		p.step(dt, time, Vector3(p.position.x, 0, p.position.z), p.rotation.y)
 
 
 ## crab, crab:face, crab:walk: the giant one. Its feet are on the ground here, not on the sea floor.
