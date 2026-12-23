@@ -36,6 +36,10 @@ GROUPS = [
 SIZE = (390, 844)
 
 
+# The most any place may cost with everybody's work in it. Counted here, not measured on a phone.
+MOST_DRAWS = 180
+MOST_TRIANGLES = 260_000
+
 def take(program: str, game: Path, out: Path, shots: list) -> dict:
     env = {**os.environ, "TZ": "UTC", "TEST_CLOCK": "1798020000", "LP_NUM_THREADS": "2"}
     if "VK_ICD_FILENAMES" not in env and Path("/opt/lavapipe/lvp_icd.json").exists():
@@ -119,7 +123,10 @@ def main() -> int:
     if was:
         print(f"{len(changed)} of {len(names)} places look different" + (f": {out / 'changed.jpg'} (before, after)" if changed else "."))
     print(f"Pictures in {out}, all together in all.jpg. {time.time() - began:.0f} s.")
-    return 0 if len(cost) == sum(len(g) for g in groups) else 1
+    heavy = [n for n in names if cost[n][0] > MOST_DRAWS or cost[n][1] > MOST_TRIANGLES]
+    if heavy:
+        print(f"TOO HEAVY for a phone to run cool (at most {MOST_DRAWS} draws and {MOST_TRIANGLES // 1000}k triangles): {', '.join(heavy)}")
+    return 0 if len(cost) == sum(len(g) for g in groups) and not heavy else 1
 
 
 if __name__ == "__main__":
