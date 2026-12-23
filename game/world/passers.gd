@@ -8,7 +8,7 @@ const SPOT := {"long_sand": [Vector2i(7, 10), 0.5], "river_mouth": [Vector2i(3, 
 ## In Washing Cove everybody has a place of their own.
 const HOME := {"baker": [Vector2i(3, 7), 0.4], "choir_low": [Vector2i(4, 10), 0.5], "choir_high": [Vector2i(5, 10), 0.1], "gardener": [Vector2i(11, 7), -0.4],
 	"postie": [Vector2i(9, 12), -0.2], "boat_child": [Vector2i(10, 12), 0.2], "bartle": [Vector2i(12, 9), -0.8]}
-const HOUSES := [[Vector2i(2, 5), 0.35], [Vector2i(13, 6), -0.45], [Vector2i(14, 2), -0.3], [Vector2i(1, 1), 0.3]]  ## As Shore puts them down.
+const HOUSES := [[Vector2i(2, 5), 0.35], [Vector2i(13, 6), -0.45], [Vector2i(14, 2), -0.3], [Vector2i(1, 1), 0.3]]  ## As Shore puts them down. The panes are where CoveModels.hut has them.
 
 
 static func life(s: Shore, sim: Sim) -> void:
@@ -43,5 +43,5 @@ static func _windows(s: Shore, sim: Sim) -> void:
 	for i: int in lit:
 		m.xf = Transform3D(Basis(Vector3.UP, HOUSES[i][1]), s.at(HOUSES[i][0]))
 		for z: float in [1.18, -1.18]:
-			m.box(Vector3(-0.62, 1.05, z), Vector3(0.50, 0.46, 0.05), Color("ffd98a"), Vector3.ZERO, 0.0)
+			m.box(Vector3(-0.58, 1.10, z), Vector3(0.485, 0.485, 0.05), Color("ffd98a"), Vector3.ZERO, 0.0)
 	s.extras.windows = s._look.put(m, s)
