@@ -273,8 +273,6 @@ static func next_to_make(sim: Sim) -> String:
 		had[thing.id] = true
 	var can: Array = sim.content.objects.keys().filter(func(id: String) -> bool: return not had.has(id) and sim.can_make(id))
 	for use: String in ["water", "fire", "rest", "table"]:  # Things that do something come before fences and paths.
-		if had.keys().any(func(id: String) -> bool: return use in sim.content.objects.get(id, {}).get("tags", [])):
-			continue  # One of each comes first, or a second pool would keep the fire waiting.
 		for id: String in can:
 			if use in sim.content.objects[id].tags:
 				return id
