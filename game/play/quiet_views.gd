@@ -195,7 +195,7 @@ func _water() -> Dictionary:
 ## Whoever else is at home, close to.
 func _animal() -> Dictionary:
 	var game: Node = quiet.game
-	var ones: Array = game.wildlife.in_sight().map(func(n: Node3D) -> Callable: return func() -> Vector3: return n.global_position + Vector3(0, 0.3, 0) if is_instance_valid(n) else _chest())
+	var ones: Array = game.wildlife.in_sight().map(func(n: Node3D) -> Callable: return _over.bind(n.get_instance_id(), 0.3))
 	if game.shore == null:
 		for id: String in game.home.animals:
 			if game.home.animals[id].is_visible_in_tree():
@@ -206,6 +206,12 @@ func _animal() -> Dictionary:
 		if yaw != INF:
 			return {"id": "animal", "at": at, "yaw": yaw, "pitch": 0.20, "distance": 5.5, "fov": 36.0, "lift": 0.35, "drift": _way(), "far": true}
 	return {}
+
+
+## A little above something that may be gone by now.
+func _over(id: int, high: float) -> Vector3:
+	var node := instance_from_id(id) as Node3D
+	return node.global_position + Vector3(0, high, 0) if node else _chest()
 
 
 ## Something in the garden: a flower, the washing, a lantern.
@@ -219,7 +225,8 @@ func _thing() -> Dictionary:
 		if not node.is_visible_in_tree():
 			continue
 		var high := 0.9 if thing.id == "washing_line" else (PlantModels.height(thing.id, int(thing.stage)) * 0.6 if thing.has("stage") else 0.5)
-		var at := func() -> Vector3: return node.global_position + Vector3(0, high, 0) if is_instance_valid(node) else _chest()
+		var uid := int(thing.uid)
+		var at := func() -> Vector3: return game.home.things[uid].global_position + Vector3(0, high, 0) if game.home.things.has(uid) else _chest()  # What grows is made anew.
 		var yaw := _clear_side(at.call(), 0.18, 6.0)
 		if yaw != INF:
 			return {"id": "thing", "at": at, "yaw": yaw, "pitch": 0.18, "distance": 6.0, "fov": 38.0, "lift": 0.5, "drift": _way(), "far": true}

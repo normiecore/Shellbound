@@ -34,11 +34,16 @@ static func moved(sim: Sim, was: String) -> void:
 		sand.stop = stay(sim)
 
 
-## The game has been left open for hours, so the next visit begins without anyone having gone away.
-static func turn_over(sim: Sim, now: float) -> void:
+## The game has been left open for hours, so the next visit begins without anyone having gone away. The same is due as in
+## Sim.resume. `here` is where the player sits, and nothing is left on top of them.
+static func turn_over(sim: Sim, now: float, here: Vector2i) -> void:
 	sim.state.visit = {"started_utc": now, "number": int(sim.state.visit.number) + 1, "creature_stepped": false}
 	sim._snapshot(now)
 	Berg.step(sim, now, true)
 	Tales.new_visit(sim, now)
+	Cups.new_visit(sim, now)
+	Bond.new_visit(sim, now, {here: true})
 	Tides.new_visit(sim, now)
+	Folk.new_visit(sim, now)
+	Favours.new_visit(sim)
 	sim.dirty = true

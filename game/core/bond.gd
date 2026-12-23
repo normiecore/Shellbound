@@ -45,11 +45,11 @@ static func step(sim: Sim, now: float) -> void:
 
 
 ## Once at the start of a visit. Returns what it has left, or {}.
-static func new_visit(sim: Sim, now: float) -> Dictionary:
+static func new_visit(sim: Sim, now: float, avoid := {}) -> Dictionary:
 	var b: Dictionary = sim.state.bond
 	if days(sim) < LEAVES or b.left_utc != null and now - float(b.left_utc) < BETWEEN or sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == SHELL):
 		return {}
-	var tile: Variant = Friends.room_for(sim, SHELL, Vector2i(1, 5))
+	var tile: Variant = Friends.room_for(sim, SHELL, Vector2i(1, 5), avoid)
 	if tile == null:
 		return {}
 	b.left_utc = now
