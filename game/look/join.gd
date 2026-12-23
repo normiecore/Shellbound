@@ -11,12 +11,15 @@ extends RefCounted
 ## How far the simpler copies may be from the full shape, in metres. tools/bake.py makes one of each for every model.
 const STEPS := [0.003, 0.005, 0.009, 0.015, 0.026, 0.045, 0.075, 0.13]
 
+var marked := true  ## Set to false for something drawn with a material that works the glaze out by itself.
+var sinks := false  ## Set to true for look.tall: each thing remembers where it stands, to sink there as one.
 var points := PackedVector3Array()
 var normals := PackedVector3Array()
 var colors := PackedColorArray()
 var marks := PackedVector2Array()
 var extras := PackedVector2Array()
 var stuffs := PackedFloat32Array()  ## CUSTOM0, two a point. Empty when no part has any.
+var feet := PackedFloat32Array()  ## CUSTOM1, two a point: where the thing it belongs to stands.
 var bones := PackedInt32Array()
 var weights := PackedFloat32Array()
 var corners := PackedInt32Array()
@@ -34,14 +37,23 @@ func add(mesh: Mesh, at := Transform3D.IDENTITY, bone := -1) -> void:
 
 
 ## The same, from arrays that have been read already: what Better.parts_of gives.
-func add_parts(parts: Array, at := Transform3D.IDENTITY, bone := -1) -> void:
+func add_parts(parts: Array, at := Transform3D.IDENTITY, bone := -1, tint := Color.WHITE) -> void:
 	var a: Array = parts[0]
 	var base := points.size()
 	var many: int = a[Mesh.ARRAY_VERTEX].size()
 	points.append_array(at * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array))
 	normals.append_array(_turned(a[Mesh.ARRAY_NORMAL], at.basis))
-	colors.append_array(a[Mesh.ARRAY_COLOR])
-	marks.append_array(a[Mesh.ARRAY_TEX_UV] if a[Mesh.ARRAY_TEX_UV] != null else marks_of(a))
+	colors.append_array(a[Mesh.ARRAY_COLOR] if tint == Color.WHITE else _tinted(a[Mesh.ARRAY_COLOR], tint))
+	if marked or a[Mesh.ARRAY_TEX_UV] != null:
+		marks.resize(base)  # Nothing for those before it that have none.
+		marks.append_array(a[Mesh.ARRAY_TEX_UV] if a[Mesh.ARRAY_TEX_UV] != null else marks_of(a))
+	if sinks:
+		if a[Mesh.ARRAY_CUSTOM1] != null and at == Transform3D.IDENTITY:
+			feet.append_array(a[Mesh.ARRAY_CUSTOM1])
+		else:
+			for i in many:
+				feet.append(at.origin.x)
+				feet.append(at.origin.z)
 	if a[Mesh.ARRAY_CUSTOM0] != null:
 		stuffs.resize(base * 2)  # Nothing for those before it that have none.
 		stuffs.append_array(a[Mesh.ARRAY_CUSTOM0])
@@ -83,7 +95,11 @@ func arrays() -> Array:
 	out[Mesh.ARRAY_VERTEX] = points
 	out[Mesh.ARRAY_NORMAL] = normals
 	out[Mesh.ARRAY_COLOR] = colors
-	out[Mesh.ARRAY_TEX_UV] = marks
+	if not marks.is_empty():
+		marks.resize(points.size())
+		out[Mesh.ARRAY_TEX_UV] = marks
+	if sinks:
+		out[Mesh.ARRAY_CUSTOM1] = feet
 	out[Mesh.ARRAY_TEX_UV2] = extras
 	out[Mesh.ARRAY_INDEX] = corners
 	if not stuffs.is_empty():
@@ -121,7 +137,21 @@ static func marks_of(a: Array) -> PackedVector2Array:
 
 
 static func _turned(from: PackedVector3Array, by: Basis) -> PackedVector3Array:
-	return from if by.is_equal_approx(Basis.IDENTITY) else Transform3D(by, Vector3.ZERO) * from
+	if by.is_equal_approx(Basis.IDENTITY):
+		return from
+	var out := Transform3D(by.inverse().transposed(), Vector3.ZERO) * from
+	if not by.get_scale().is_equal_approx(Vector3.ONE):
+		for i in out.size():
+			out[i] = out[i].normalized()
+	return out
+
+
+static func _tinted(from: PackedColorArray, by: Color) -> PackedColorArray:
+	var out := from.duplicate()
+	for i in out.size():
+		var c := out[i]
+		out[i] = Color(c.r * by.r, c.g * by.g, c.b * by.b, c.a)
+	return out
 
 
 static func _shifted(from: PackedInt32Array, by: int) -> PackedInt32Array:
