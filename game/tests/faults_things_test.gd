@@ -185,3 +185,18 @@ func case_a_quick_flick_is_not_told_there_is_no_room() -> void:
 	await wait(0.3)
 	check(main.hud.toast_text() != main.words.hints.no_room, "nothing is said about room")
 	check(sim.state.bag.materials.values().all(func(n: Variant) -> bool: return int(n) == 10) and sim.state.bag.stored_items.is_empty(), "it is all back as it was")
+
+
+## A pot with a plant in it could be set down on a rug, where nothing may be planted. With the pot put away, the plant
+## grew out of the rug.
+func case_a_potted_plant_does_not_end_up_growing_out_of_a_rug() -> void:
+	await calm([["pot", 1, 2], ["rug", 3, 2]], [["taro", 1, 2, 0]])
+	var at: Vector2 = await lift("pot")
+	var rug: Vector2 = on_screen(main.home.global_transform * (main.home.tile_middle(Vector2i(3, 3)) + Vector3(0, 0.85, 0))) + Vector2(0, Hands.ABOVE)  # Where the finger is, with the pot over the rug.
+	await carry(at, rug)
+	touch(rug, false)
+	await wait(1.0)
+	check(Sim.tile_of(thing("pot")) != Vector2i(1, 2), "the pot was moved")
+	await put_in_satchel(await lift("pot"))
+	check(sim.stored_count("pot") == 1, "the pot is put away")
+	check(sim.item_at(Sim.tile_of(thing("taro")), true).is_empty(), "the plant is not on the rug")

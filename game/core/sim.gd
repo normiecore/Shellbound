@@ -412,10 +412,15 @@ func by_uid(uid: int) -> Dictionary:
 	return {}
 
 
-## Rugs and paths may lie under other things. A pot may hold one plant. Otherwise it is one thing to a tile.
+## Rugs and paths may lie under other things, but not under a plant, in a pot or out of it. A pot may hold one plant.
+## Otherwise it is one thing to a tile.
 func can_place(id: String, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
 	var ground := content.is_ground(id)
 	var level := terrace_of(tile)
+	if id == "pot" and ignore_uid >= 0 and not item_at(tile, true).is_empty():
+		var from := tile_of(by_uid(ignore_uid))
+		if from != tile and not plant_at(from).is_empty():
+			return false
 	for cell in cells(id, tile, turn):
 		if level == "" or terrace_of(cell) != level:
 			return false
