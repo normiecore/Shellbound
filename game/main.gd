@@ -485,7 +485,6 @@ func _tick() -> void:
 	cooking.tick()
 	chill.place()
 	dressing.refresh()  # Rosy cheeks fade when the meal has worn off.
-	_ask_name_again()
 
 
 ## The phone was put away with the game still open.
@@ -1053,14 +1052,6 @@ func ask_name(then: Callable, asks := "") -> void:
 		sim.dirty = true
 		hud.close()
 		then.call(), ["Nipper", asks] if asks != "" else ["", "What will you call it?"])
-
-
-## The game was closed, or the phone put away, before the crab had its name. Nipper asks as soon as nothing else goes on.
-func _ask_name_again() -> void:
-	if sim.state.crab.name != "" or not sim.seen("nipper") or mode != Mode.HOME or travel.seated or hud.is_open() or hud.cloth.open \
-			or hud.toast_text() != "" or postcards.is_open() or fingers_down() > 0 or hands.busy() or walker.is_walking() or person.action != "" or crabs.busy() or _whale_t >= 0.0:
-		return
-	ask_name(func() -> void: nipper.later(words.nipper.named), words.nipper.met_unnamed)
 
 
 ## The angle nearest to this one from which no part of the giant crab hides the player or what they are being shown.
