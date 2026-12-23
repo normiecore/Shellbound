@@ -55,9 +55,10 @@ func build(look: Look) -> void:
 		land.name = "land_%d" % i
 		land.material_override = look.land
 		look.set_far(land)
-	for node in Growth.build(_stored("things"), look) + Growth.shallows(look):
+	for node in Growth.build(_stored("things"), look):
 		add_child(node)
-	add_child(Growth.islets(look))
+	add_child(Growth.islet_tops(look))
+	add_child(Growth.stream(look))
 	look.set_depth_map(_depth_map())
 
 

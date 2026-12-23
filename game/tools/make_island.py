@@ -323,7 +323,7 @@ H = mix(H, level - 0.10 * (gap < 0.9), k * (H > -0.3))
 # Old fields cut into the hillside over Washing Cove.
 W = about["w"]
 lx, lz = frame("washing_cove", X, Z)
-fields = smooth(0.6, 0.85, W["washing_cove"]) * smooth(-19, -24, lz + 0.05 * np.abs(lx)) * smooth(-78, -70, lz) * smooth(46, 38, np.abs(lx + 3 * np.sin(lz * 0.11)))
+fields = smooth(0.6, 0.85, W["washing_cove"]) * smooth(-17, -20, lz + 0.05 * np.abs(lx)) * smooth(-78, -70, lz) * smooth(46, 38, np.abs(lx + 3 * np.sin(lz * 0.11)))
 calm = nd.gaussian_filter(H, 9)
 STEP_UP = 1.7
 cut = (np.floor(calm / STEP_UP) + smooth(0.80, 1.0, calm / STEP_UP - np.floor(calm / STEP_UP))) * STEP_UP
@@ -342,7 +342,7 @@ gz, gx = np.gradient(nd.gaussian_filter(H, 4), STEP)
 steep = np.hypot(gx, gz)
 rock = smooth(0.75, 1.15, steep) * smooth(0.2, 1.2, H) * (1 - 0.8 * smooth(0.3, 0.6, W["river_mouth"]))
 warp = H + 1.8 * fbm(X, Z, 14, 101, 3)
-H = mix(H, H + (terrace(warp, 3.4, 0.6) - warp) * 0.55, rock * (about["side"] > 0))
+H = mix(H, H + (terrace(warp, 2.8, 0.75) - warp) * mix(0.5, 0.9, W["grass_shoulder"]), rock * (about["side"] > 0))
 H = H + rock * 0.55 * fbm(X, Z, 4.5, 111, 3) + 0.14 * fbm(X, Z, 5, 121, 2) * smooth(0.6, 1.5, H) * (1 - k) * (gap > 1.6)
 
 # How each landing meets the land: level with its outermost tiles, and running on from there.
@@ -361,6 +361,14 @@ for p in ORDER:
         reach = np.where(lz[pick] < -3, 9.0, reach)
     kk = smooth(0.0, 1.0, e[pick] / reach)
     target = H[pick]
+    if p != "sounding_caves":  # No steep bank close behind it, so that whoever turns round sees up the hill.
+        wide_ = (e > 0) & (e < 46) & (lz < 6)
+        if p == "river_mouth":
+            wide_ &= (np.abs(lx) > 10) & (lz > -14)
+        roof = np.median(t[0][t[0] > 0]) + 0.6 + 0.26 * e + 0.6 * fbm(X, Z, 11, 135, 2)
+        roof = roof + 60 * smooth(24, 46, e)
+        H = np.where(wide_, -np.logaddexp(-H / 0.7, -roof / 0.7) * 0.7, H)
+        target = H[pick]
     H[pick] = mix(E, target, kk) + 0.10 * fbm(X[pick], Z[pick], 3.0, 131, 2) * smooth(0.6, 3, e[pick]) * (E > 0)
     mine = e <= 0
     under |= mine
@@ -433,7 +441,7 @@ grow("shrub", 170, gentle * edge * (smooth(-0.15, 0.25, grove) * (1 - 0.6 * gS) 
 grow("shrub_flower", 60, gentle * edge * smooth(62, 34, COAST) * smooth(0.0, 0.3, fbm(X, Z, 15, 161, 2)) * (gC + 0.7 * gG + 0.4 * gL + 0.5 * gR), 1.6, (0.7, 1.2), 0.05, seed=7, clear=11)
 foot = smooth(0.4, 1.0, nd.maximum_filter(SLOPE, 17) - SLOPE) * smooth(0.9, 0.5, SLOPE)
 grow("boulder", 95, foot * smooth(4, 8, COAST) * (0.35 + gS + gG) + 0.02 * edge * gG, 2.4, (0.45, 1.5), 0.25, seed=8, clear=12)
-grow("clump", 620, gentle * smooth(6, 12, COAST) * smooth(60, 34, COAST) * smooth(-0.1, 0.4, fbm(X, Z, 7, 171, 3)) * (1.2 * gG + 0.9 * dunes + 0.25 * (gC + gS + gR)) * (1 - 0.6 * WOOD), 0.8, (0.8, 1.6), 0.03, seed=9, clear=3)
+grow("clump", 620, gentle * smooth(6, 12, COAST) * smooth(60, 34, COAST) * smooth(-0.1, 0.4, fbm(X, Z, 7, 171, 3)) * (1.2 * gG + 0.9 * dunes + 0.4 * (gC + gS + gR) + 2.0 * smooth(18, 6, near_landing) * (gC + gG + 0.5 * gS + 0.4 * gR)) * (1 - 0.6 * WOOD), 0.8, (0.8, 1.6), 0.03, seed=9, clear=3)
 
 # Stones along the front of each old field.
 rise = calm / STEP_UP
@@ -482,6 +490,138 @@ for i in np.random.default_rng(12).permutation(np.flatnonzero((face_ > 0.6) & (h
         break
 things = np.array(things, "f4")
 
+# --- Rock standing in the sea --------------------------------------------------------------------------------------------
+
+
+def skin(f, low, cell):
+    """The surface where a field on a grid passes nought, as points and triangles."""
+    inside = f < 0
+    corners = [(i, j, k) for i in (0, 1) for j in (0, 1) for k in (0, 1)]
+    shape_ = tuple(n - 1 for n in f.shape)
+    cut = lambda a, c: a[c[0]:c[0] + shape_[0], c[1]:c[1] + shape_[1], c[2]:c[2] + shape_[2]]
+    total, count = np.zeros(shape_ + (3,)), np.zeros(shape_)
+    for a in corners:
+        for ax in range(3):
+            if a[ax]:
+                continue
+            b = tuple(1 if i == ax else a[i] for i in range(3))
+            va, vb = cut(f, a), cut(f, b)
+            cross = cut(inside, a) != cut(inside, b)
+            t = np.where(cross, va / np.where(cross, va - vb, 1), 0)
+            for i in range(3):
+                total[..., i] += cross * (a[i] + (t if i == ax else 0))
+            count += cross
+    has = count > 0
+    number = np.full(shape_, -1)
+    number[has] = np.arange(has.sum())
+    points = (np.argwhere(has) + total[has] / count[has][:, None]) * cell + low
+    quads = []
+    for ax in range(3):
+        u, v = [(1, 2), (2, 0), (0, 1)][ax]
+        a = np.moveaxis(inside, ax, 0)
+        change = np.moveaxis(a[:-1] != a[1:], 0, ax)
+        for at in np.argwhere(change):
+            if at[u] == 0 or at[v] == 0 or at[u] >= shape_[u] or at[v] >= shape_[v] or at[ax] >= shape_[ax]:
+                continue
+            q = []
+            for du, dv in ((0, 0), (1, 0), (1, 1), (0, 1)):
+                c = at.copy()
+                c[u] -= du
+                c[v] -= dv
+                q.append(number[tuple(c)])
+            quads.append(q if inside[tuple(at)] else q[::-1])
+    return points, np.array(quads)
+
+
+def fewer(points, quads, target):
+    import bpy
+    me = bpy.data.meshes.new("rock")
+    me.from_pydata(points.tolist(), [], quads.tolist())
+    ob = bpy.data.objects.new("rock", me)
+    bpy.context.collection.objects.link(ob)
+    mod = ob.modifiers.new("fewer", "DECIMATE")
+    mod.ratio = min(1.0, target / (len(quads) * 2))
+    done = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+    done.calc_loop_triangles()
+    v = np.array([p.co[:] for p in done.vertices])
+    t = np.array([q.vertices[:] for q in done.loop_triangles])
+    bpy.data.objects.remove(ob)
+    return v, t
+
+
+def carve(line, radii, target, seed, layer=1.5, rough=1.0, cell=0.45, flat=None):
+    """Rock along a line of points in the world, thick as `radii`, worn in layers by the sea."""
+    line, radii = np.array(line, float), np.array(radii, float)
+    low = line.min(0) - radii.max() * 1.5
+    high = line.max(0) + radii.max() * 1.5
+    low[1] = max(low[1], -1.6)
+    g = [np.arange(low[i], high[i] + cell, cell) for i in range(3)]
+    x, y, z = np.meshgrid(*g, indexing="ij")
+    best = np.full(x.shape, 1e9)
+    bulge = np.random.default_rng(seed).uniform(-0.17, 0.17, 40)
+    k = (y + 0.5 * perlin(x * 0.12 + seed, z * 0.12, 5) + 4) / layer
+    ledge = bulge[np.clip(np.floor(k).astype(int), 0, 39)] - 0.10 * smooth(0.2, 0.0, k - np.floor(k))
+    n = 0.30 * perlin(x * 0.21 + y * 0.13 + seed, z * 0.21 - y * 0.11, 7) + 0.16 * perlin(x * 0.5 - y * 0.06, z * 0.5 + y * 0.05 + seed, 8)
+    for a, b, ra, rb in zip(line[:-1], line[1:], radii[:-1], radii[1:]):
+        e = b - a
+        t = np.clip(((x - a[0]) * e[0] + (y - a[1]) * e[1] + (z - a[2]) * e[2]) / (e @ e), 0, 1)
+        d = np.sqrt((x - a[0] - e[0] * t) ** 2 + (0.8 * (y - a[1] - e[1] * t)) ** 2 + (z - a[2] - e[2] * t) ** 2)
+        best = np.minimum(best, d - mix(ra, rb, t) * (1 + rough * (ledge + n)))
+    if flat is not None:
+        best = np.maximum(best, y - flat - 0.35 * perlin(x * 0.3 + seed, z * 0.3, 9))
+    v, q = skin(best, np.array([g[0][0], g[1][0], g[2][0]]), cell)
+    return fewer(v, q, target)
+
+
+def round_from(place, degrees, r):
+    a = ORDER.index(place) * 2 * np.pi / 5 + np.radians(degrees)
+    return np.array([np.sin(a) * r, 0, np.cos(a) * r])
+
+
+def stack(at, wide, high, target, seed, **more):
+    at = np.array(at, float)
+    lean = np.array([0.08 * high, 0, 0]) * np.sin(seed)
+    up = lambda y: np.array([0, y, 0]) + lean * max(y, 0) / high
+    return carve([at + up(-3), at + up(high * 0.45), at + up(high)], [wide * 1.1, wide * 0.9, wide * 0.78], target, seed, flat=high, **more)
+
+
+def join(parts):
+    v, t, n = [], [], 0
+    for a, b in parts:
+        v.append(a)
+        t.append(b + n)
+        n += len(a)
+    return np.concatenate(v), np.concatenate(t)
+
+
+up = lambda y: np.array([0, y, 0.0])
+rocks = {}
+P0, P1 = round_from("grass_shoulder", 15.5, 142.5), round_from("grass_shoulder", 22.5, 147.5)
+rocks["grass_shoulder"] = join([
+    carve([P0 + up(-3), P0 + up(5), mix(P0, P1, 0.22) + up(10.4), mix(P0, P1, 0.62) + up(11.0), mix(P0, P1, 0.95) + up(6.5), P1 + up(-3)], [4.4, 3.7, 2.5, 2.1, 2.5, 3.2], 620, 11, rough=0.9),
+    stack(round_from("grass_shoulder", 26, 147.5), 2.0, 6.0, 170, 12)])
+rocks["sounding_caves"] = join([stack(round_from("sounding_caves", d, r), w, h, n, i + 20) for i, (d, r, w, h, n) in enumerate([(17, 147, 2.7, 12.5, 300), (20.5, 145.5, 1.9, 7.0, 170), (24, 148, 2.3, 9.5, 220), (-20, 147.5, 2.4, 9.0, 220)])])
+ISLETS = [(33, 262, 15, 13, "arch"), (52, 300, 9, 17, ""), (118, 285, 17, 9, "door"), (186, 268, 8, 21, "nest"), (252, 300, 20, 8, "lamp"), (322, 275, 11, 14, "")]
+parts = []
+for i, (deg, r, w, h, top) in enumerate(ISLETS):
+    c = np.array([np.sin(np.radians(deg)) * r, 0, np.cos(np.radians(deg)) * r])
+    side_ = np.array([np.cos(np.radians(deg) + 0.4), 0, -np.sin(np.radians(deg) + 0.4)])
+    big = dict(layer=2.2, cell=0.8)
+    if top == "arch":
+        parts.append(carve([c - side_ * w + up(-4), c - side_ * w * 0.8 + up(h * 0.5), c - side_ * w * 0.3 + up(h * 0.9), c + side_ * w * 0.35 + up(h * 0.8), c + side_ * w * 0.8 + up(h * 0.35), c + side_ * w * 0.9 + up(-4)], [6.0, 5.2, 3.6, 2.6, 2.8, 3.6], 420, 31, **big))
+        parts.append(stack(c + side_ * w * 1.5, 2.6, h * 0.5, 120, 32, **big))
+    elif top == "door":
+        parts += [stack(c - side_ * 5, w * 0.60, h * 0.5, 220, 41, **big), stack(c, w * 0.42, h, 220, 42, **big)]
+    elif top == "nest":
+        parts += [stack(c, w * 0.62, h, 300, 43, **big), stack(c + side_ * w * 1.2, 2.2, h * 0.3, 90, 44, **big)]
+    elif top == "lamp":
+        parts += [stack(c - side_ * 4, w * 0.55, h * 0.55, 240, 45, **big), stack(c, w * 0.32, h, 200, 46, **big), stack(c - side_ * w, 2.4, h * 0.35, 90, 47, **big)]
+    else:
+        parts += [stack(c, w * 0.50, h, 260, 48 + i, **big), stack(c - side_ * w * 0.85, w * 0.32, h * 0.6, 140, 58 + i, **big), stack(c + side_ * w * 0.9, w * 0.24, h * 0.3, 90, 68 + i, **big)]
+rocks["out at sea"] = join(parts)
+for name, (v, t) in rocks.items():
+    print("%5d triangles %s" % (len(t), name))
+
 # --- The picture ----------------------------------------------------------------------------------------------------
 
 SIZE = 2048
@@ -492,8 +632,8 @@ def hexes(*names):
     return np.array([[int(n[i:i + 2], 16) for i in (0, 2, 4)] for n in names], "f4")
 
 
-GRASS = {"long_sand": hexes("6d8a41", "8ba351", "adb765"), "river_mouth": hexes("3d6439", "50793f", "76964c"), "grass_shoulder": hexes("a08a48", "bfa757", "dac67d"),
-    "sounding_caves": hexes("8f8447", "ad9553", "c9ad69"), "washing_cove": hexes("648a42", "80a24f", "a5b862")}
+GRASS = {"long_sand": hexes("6a7a48", "879355", "b1b071"), "river_mouth": hexes("3f5639", "536c45", "7a8a57"), "grass_shoulder": hexes("a08a48", "bfa757", "dac67d"),
+    "sounding_caves": hexes("8f8447", "ad9553", "c9ad69"), "washing_cove": hexes("5f7146", "7d8d55", "a8ab70")}
 ROCK = {"long_sand": hexes("a8947a")[0], "river_mouth": hexes("757a6b")[0], "grass_shoulder": hexes("b98f6c")[0], "sounding_caves": hexes("b8704a")[0], "washing_cove": hexes("9c9486")[0]}
 SAND = {"long_sand": hexes("ecd6a2")[0], "river_mouth": hexes("c9b287")[0], "grass_shoulder": hexes("dcb98a")[0], "sounding_caves": hexes("d3a077")[0], "washing_cove": hexes("e6d6b2")[0]}
 TILE = {"long_sand": hexes("f3deae", "ecd79c", "b9c274"), "river_mouth": hexes("cdb98a", "8fae62", "5f9a55"), "grass_shoulder": hexes("dcb487", "b5a968", "a3a564"),
@@ -537,10 +677,10 @@ def paint_from_above():
     which = fbm(x, z, 5, 241, 2)
     for i, (p, a, b) in enumerate([("long_sand", "fbf0d8", "f0c94e"), ("river_mouth", "f3e7ef", "c77fb0"), ("grass_shoulder", "b78cc4", "fbf3e2"), ("sounding_caves", "e9b04a", "f3e2c0"), ("washing_cove", "fdf6ea", "e8705c")]):
         c = np.where((which > 0)[..., None], hexes(a)[0], hexes(b)[0])
-        col = np.where(((near_dots > 1 - 0.055 * meadow) & (weights[p] > 0.5) & (meadow > 0.1))[..., None], c, col)
+        col = np.where(((near_dots > 1 - 0.034 * meadow * smooth(14, 34, landing)) & (weights[p] > 0.5) & (meadow > 0.1))[..., None], c, col)
     # Rock where it is steep.
     rocky = sum(ROCK[p] * weights[p][..., None] for p in ORDER)
-    bare = smooth(0.72, 0.95, slope - 0.45 * smooth(0.3, 0.6, weights["river_mouth"]) + 0.10 * stroke + 0.15 * patch) * (h > 0.1)
+    bare = smooth(0.72, 0.95, slope * (1 - 0.7 * at(fields)) - 0.45 * smooth(0.3, 0.6, weights["river_mouth"]) + 0.10 * stroke + 0.15 * patch) * (h > 0.1)
     col = lay(rocky * (0.86 + 0.13 * np.clip(stroke, -1.5, 1.5) * 0.7 + 0.1 * patch)[..., None], bare)
     # Sand: dry, then wet where the sea has been, with the lines it leaves.
     sand = sum(SAND[p] * weights[p][..., None] for p in ORDER) * (1.0 + 0.045 * np.clip(stroke, -2, 2) + 0.05 * patch)[..., None]
@@ -548,8 +688,8 @@ def paint_from_above():
     dune = at(dunes)
     col = lay(sand, np.maximum(smooth(0.44, 0.52, beach + 0.07 * stroke + 0.2 * patch) * (1 - smooth(0.8, 1.0, slope)), dune * smooth(0.06, 0.12, 0.30 - 0.9 * patch + 0.10 * stroke + 0.35 * slope)))
     tide = h + 0.10 * patch + 0.03 * stroke
-    col = col * mix(1.0, np.array([0.70, 0.66, 0.62]), (smooth(0.46, 0.38, tide) * (1 - bare))[..., None])
-    for line, dark in ((0.50, 0.80), (0.62, 0.90)):
+    col = col * mix(1.0, np.array([0.70, 0.66, 0.62]), (smooth(0.10, 0.04, tide) * (1 - bare))[..., None])
+    for line, dark in ((0.13, 0.82), (0.42, 0.88)):
         col = col * (1 - (1 - dark) * smooth(0.035, 0.012, np.abs(tide - line)) * (1 - bare))[..., None]
     # Old fields: each a slightly different green, mown in lines.
     f = at(fields) * (1 - bare)
@@ -573,9 +713,16 @@ def paint_from_above():
     for p in ORDER:
         level = np.clip((h - 0.15) / 0.35, 0, 9)[..., None]
         c = mix(mix(TILE[p][0], TILE[p][1], np.clip(level * 0.6, 0, 1)), TILE[p][2], np.clip(level * 0.5 - 0.8, 0, 1)) * (0.99 + 0.05 * np.clip(stroke, -2, 2) + 0.06 * patch)[..., None]
-        k = smooth(7.0, 1.0, landing + 1.2 * stroke * smooth(0.5, 3, landing)) * (weights[p] > 0.6) * (1 - bare)
-        k = k * (1 - smooth(wide + 0.08, wide - 0.08, path_gap)) * smooth(0.40, 0.48, tide)
+        k = smooth(4.2, 0.6, landing + 1.2 * stroke * smooth(0.5, 3, landing)) * (weights[p] > 0.6) * (1 - bare)
+        k = k * (1 - smooth(wide + 0.08, wide - 0.08, path_gap)) * smooth(0.02, 0.08, tide)
         col = lay(c, k)
+    # Whatever grows on top of the rocks in the sea.
+    per = SIZE / (2 * SPAN)
+    for p in ("grass_shoulder", "sounding_caves"):
+        v = rocks[p][0]
+        for q_ in v[v[:, 1] > 4]:
+            a, b = int((q_[2] + SPAN) * per), int((q_[0] + SPAN) * per)
+            col[a - 9:a + 10, b - 9:b + 10] = (ramp(GRASS[p]) * 0.95)[a - 9:a + 10, b - 9:b + 10]
     # Soft shade in hollows, and under every tree and stone.
     dark = np.ones((SIZE, SIZE), "f4")
     per = SIZE / (2 * SPAN)
@@ -717,6 +864,7 @@ earth /= np.linalg.norm(earth, axis=1, keepdims=True)
 mid = pts[tris].mean(1)
 stony = (face[:, 1] < 0.80 - 0.18 * smooth(0.3, 0.6, at_grid(W["river_mouth"], mid[:, 0], mid[:, 1]))) & (at_grid(near_landing, mid[:, 0], mid[:, 1]) > 0.7)
 rock_col = sum(ROCK[p][None] / 255 * at_grid(W[p], pts[:, 0], pts[:, 1])[:, None] for p in ORDER)
+rock_col = mix(rock_col, np.array([0.47, 0.49, 0.32]), at_grid(fields, pts[:, 0], pts[:, 1])[:, None])  # The banks between the old fields are earth.
 open_ = at_grid(OPEN, pts[:, 0], pts[:, 1])
 print("%d points, %d triangles, %d of them rock" % (len(pts), len(tris), stony.sum()))
 
@@ -726,9 +874,25 @@ gap5 = 2 * np.pi / 5
 near_i = np.round(ang / gap5).astype(int) % 5
 off = (ang - near_i * gap5 + np.pi) % (2 * np.pi) - np.pi
 piece = np.where(rad < 84, 10 + near_i, np.where(np.abs(off) < np.radians(13), near_i, 5 + np.where(off > 0, near_i, (near_i - 1) % 5)))
+# The rocks in the sea count as land for whoever asks how high the ground is, so that the sea breaks round them.
+KNOWN = H.copy()
+for p in ("grass_shoulder", "sounding_caves"):
+    v = rocks[p][0]
+    foot_ = v[(v[:, 1] > -0.6) & (v[:, 1] < 0.7)]
+    for q_ in foot_:
+        KNOWN[np.hypot(X - q_[0], Z - q_[2]) < 0.8] = 0.6
+
+
+def put_piece(f, v, n, c, idx):
+    np.array([len(v), idx.size], "<u4").tofile(f)
+    for a in (v, n, c):
+        a.astype("<f4").tofile(f)
+    idx.astype("<u4").tofile(f)
+
+
 with open(os.path.join(WORK, "land.bin"), "wb") as f:
-    small = H[::2, ::2].astype("<f2")
-    np.array([small.shape[0], 15, len(things)], "<u4").tofile(f)
+    small = KNOWN[::2, ::2].astype("<f2")
+    np.array([small.shape[0], 15 + len(rocks), len(things)], "<u4").tofile(f)
     small.tofile(f)
     for p in range(15):
         t, s = tris[piece == p], stony[piece == p]
@@ -742,11 +906,21 @@ with open(os.path.join(WORK, "land.bin"), "wb") as f:
         n = np.r_[earth[used], sharp]
         c = np.c_[np.r_[rock_col[used], rock_col[rk]], np.r_[open_[used], open_[rk]]]
         idx = np.r_[back.ravel(), len(used) + np.arange(len(rk))].reshape(-1, 3)[:, [0, 2, 1]]
-        np.array([len(v), idx.size], "<u4").tofile(f)
-        v.astype("<f4").tofile(f)
-        n.astype("<f4").tofile(f)
-        c.astype("<f4").tofile(f)
-        idx.astype("<u4").tofile(f)
+        put_piece(f, v, n, c, idx)
+    for name, (v, t) in rocks.items():
+        a, b, c = v[t[:, 0]], v[t[:, 1]], v[t[:, 2]]
+        fn = np.cross(b - a, c - a)
+        fn /= np.linalg.norm(fn, axis=1, keepdims=True) + 1e-9
+        vn = np.zeros_like(v)
+        for i in range(3):
+            np.add.at(vn, t[:, i], fn)
+        vn /= np.linalg.norm(vn, axis=1, keepdims=True) + 1e-9
+        p = v[t].reshape(-1, 3)
+        n = np.repeat(fn, 3, 0) * 0.75 + vn[t].reshape(-1, 3) * 0.25
+        n /= np.linalg.norm(n, axis=1, keepdims=True)
+        open_ = np.clip(0.62 + 0.38 * n[:, 1] + 0.05 * p[:, 1], 0.45, 1.0) * mix(0.6, 1.0, smooth(0.2, 1.6, p[:, 1]))
+        col = np.tile((ROCK[name] if name in ROCK else hexes("948673")[0]) / 255, (len(p), 1))
+        put_piece(f, p, n, np.c_[col, open_], np.arange(len(p)).reshape(-1, 3)[:, [0, 2, 1]])
     things.astype("<f4").tofile(f)
 if GODOT:
     subprocess.run([GODOT, "--headless", "--path", "game", "-s", "res://tests/store_island.gd", "--", os.path.abspath(os.path.join(WORK, "land.bin"))], check=True)

@@ -77,12 +77,13 @@ void light() {
 	vec3 n = normalize(world_normal);
 	float day = 1.0 - g_night;
 	vec3 key_ = KEY;
-	vec4 h = texture(brush, (world_pos.xz + world_pos.y * vec2(0.55, 0.83)) * 0.085);
+	vec4 h = texture(brush, (world_pos.xz + world_pos.y * vec2(0.55, 0.83)) * 0.14);
 	// The edges between colours are pushed about by the brush, so they stay crisp close up.
 	vec3 al = richer(texture(picture, (world_pos.xz + (h.rg - 0.502) * 2.0) / half_size * 0.5 + 0.5).rgb);
+	al = mix(al, stone * mix(vec3(0.62, 0.80, 0.38), vec3(0.85, 0.92, 0.55), step(0.5, h.b)), step(half_size, max(abs(world_pos.x), abs(world_pos.z))));  // On the far islets.
 	float near = exp(-away / 40.0);
 	float fine = smoothstep(0.40, 0.46, h.b) * 0.5 + smoothstep(0.56, 0.62, h.b) * 0.5;
-	al *= 1.0 + (fine - 0.5) * (0.12 + 0.30 * near);
+	al *= 1.0 + (fine - 0.5) * (0.10 + 0.12 * near);
 	// Rock lies in layers, each a little lighter or darker, with a dark line where one ends.
 	float steep = smoothstep(0.80, 0.72, n.y + (h.b - 0.5) * 0.10);
 	float warm = clamp((stone.r - stone.b * 2.2) * 5.0, 0.0, 1.0);
@@ -94,7 +95,7 @@ void light() {
 	rock *= (1.0 - 0.38 * smoothstep(0.10, 0.02, f)) * (0.86 + 0.28 * fine);
 	al = mix(al, rock, steep);
 	al *= 1.0 - 0.28 * g_wet;
-	vec2 g = (h.rg - 0.502) * mix(0.10, 0.16, steep);
+	vec2 g = (h.rg - 0.502) * (0.10 + 0.30 * near);
 	n = normalize(n - vec3(g.x, g.x * 0.55 + g.y * 0.83, g.y));
 	float leaves = texture(tree_shade, (world_pos.xz + slant * 4.6 + (h.rg - 0.502) * 1.4) / half_size * 0.5 + 0.5).r;
 	float shadow = 1.0 - smoothstep(0.35, 0.60, leaves) * 0.8 * (1.0 - steep * 0.5);

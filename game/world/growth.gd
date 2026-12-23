@@ -128,15 +128,17 @@ static func _banksia(m: MeshKit, which: int) -> void:
 
 ## A dark heart with leaves standing out of it all round.
 static func _shrub(m: MeshKit, green: Color, flowers: bool, petal := Color.WHITE) -> void:
-	_crown(m, Vector3(0, 0.22, 0), Vector3(0.52, 0.42, 0.50), green.darkened(0.55), green.darkened(0.1), 6, 3, 0.15)
+	m.sway = 0.004
+	_crown(m, Vector3(0, 0.24, 0), Vector3(0.50, 0.42, 0.48), green.darkened(0.6), green.darkened(0.2), 6, 3, 0.15)
+	m.sway = 0.0
 	for i in 17:
 		var a := i * 2.4
 		var up := 0.15 + 0.85 * fposmod(i * 0.618, 1.0)
 		var out := Vector3(cos(a) * sqrt(1.0 - up * up * 0.9), up * 0.95, sin(a) * sqrt(1.0 - up * up * 0.9))
-		var side := out.cross(Vector3.UP).normalized() * 0.15
-		var root := Vector3(0, 0.12, 0) + out * 0.30
-		var tip := Vector3(0, 0.12, 0) + out * (0.80 + 0.12 * (i % 3))
-		var mid := root.lerp(tip, 0.55) + Vector3(0, 0.05, 0)
+		var side := out.cross(Vector3.UP).normalized() * 0.17
+		var root := Vector3(0, 0.06, 0) + out * 0.42
+		var tip := root + Vector3(0, 0.30, 0) + out * (0.22 + 0.06 * (i % 3))
+		var mid := root.lerp(tip, 0.5) + out * 0.07
 		var c := m.vary(green.lerp(Color("c6d27c"), 0.15 + 0.45 * up), 0.05)
 		if flowers and i % 5 < 3 and up > 0.35:
 			c = petal
@@ -160,6 +162,7 @@ static func _boulder(m: MeshKit, which: int) -> void:
 static func _clump(m: MeshKit, which: int) -> void:
 	var low: Color = [Color("6f7d42"), Color("8a7f45"), Color("7d8a4a"), Color("9a8a4c")][which]
 	var tip: Color = [Color("cfd08a"), Color("ead9a0"), Color("dcd796"), Color("f0dfaa")][which]
+	var petal: Color = [Color("fbf3e2"), Color("c79ad2"), Color("f0b64e"), Color("ee8f7a")][which]
 	for i in 7:
 		var a := i * 2.4 + which
 		var d := Vector3(cos(a), 0, sin(a))
@@ -174,6 +177,14 @@ static func _clump(m: MeshKit, which: int) -> void:
 			m.colors.append(p[1])
 			m.extras.append(Vector2(p[2], 0.0))
 		m.indices.append_array([from, from + 1, from + 2, from + 1, from + 3, from + 2, from + 2, from + 3, from + 4])
+		if i % 3 == which % 3:  # Some carry a flower.
+			from = m.points.size()
+			for k in 4:
+				m.points.append(end + Vector3(cos(k * TAU / 4.0), 0.25 * sin(k * TAU / 4.0) + 0.1, sin(k * TAU / 4.0)) * 0.085)
+				m.normals.append(Vector3.UP)
+				m.colors.append(petal)
+				m.extras.append(Vector2(0.11, 0.0))
+			m.indices.append_array([from, from + 1, from + 2, from, from + 2, from + 3])
 
 
 ## A length of dry stone wall, its open side facing +z.
@@ -219,54 +230,79 @@ static func islet_height(x: float, z: float) -> float:
 	return Island.SEA_FLOOR
 
 
-## Rock worn by the sea: layers of different width, a dark wet foot and whatever grows on top.
-static func _stack(m: MeshKit, at: Vector3, wide: float, high: float, low: Color, pale: Color, green: Color, nu := 11, steps := 7) -> void:
-	var seed_ := m.rng.randf() * 50.0
-	var widths := []
-	for i in steps + 1:
-		widths.append(m.rng.randf_range(0.86, 1.10) * lerpf(1.12, 0.74, float(i) / steps))
-	m.surf(nu, steps * 2 + 2, func(u: float, v: float) -> Vector3:
-		var k := v * (steps * 2 + 2)
-		var a := u * TAU
-		var ring := int(minf(k, steps * 2)) / 2
-		var r: float = widths[ring] * wide * (1.0 + 0.16 * sin(a * 2.0 + seed_) + 0.09 * sin(a * 5.0 + seed_ * 2.0))
-		var y := -2.0 + (high + 2.0) * (ring + 0.92 * (int(k) % 2)) / steps
-		if k > steps * 2 + 0.5:
-			y = high * (1.02 if k < steps * 2 + 1.5 else 1.10)
-			r *= 0.72 if k < steps * 2 + 1.5 else 0.0
-		return at + Vector3(cos(a) * r, minf(y, high * 1.1), sin(a) * r * 0.86),
-		func(_u: float, v: float, p: Vector3) -> Color:
-			var k := v * (steps * 2 + 2)
-			var c := low.lerp(pale, fposmod(sin(floorf(k / 2.0) * 12.9 + seed_) * 43.7, 1.0))
-			c = c.darkened(0.45 * smoothstep(1.3, 0.5, p.y - at.y))
-			return green if k > steps * 2 - 0.5 else c, true)
-
-
-## A bridge of rock from one foot to the other.
-static func _bridge(m: MeshKit, path: Array, radii: Array, low: Color, pale: Color, green: Color) -> void:
-	m.tube(path, radii, func(u: float, _v: float, p: Vector3) -> Color:
-		var c := low.lerp(pale, 0.5 + 0.5 * sin(p.y * 1.7 + sin(p.x * 0.7) * 0.6))
-		c = c.darkened(0.4 * smoothstep(1.4, 0.4, p.y))
-		return c.lerp(green, smoothstep(0.72, 0.8, p.y / 10.5)), 9, 22)
-
-
-## Rocks standing in the sea near the landings, close enough to belong to them.
-static func shallows(look: Look) -> Array[MeshInstance3D]:
-	var out: Array[MeshInstance3D] = []
-	var m := MeshKit.new(31)
+## What stands on top of three of the islets. The rocks themselves are part of the land.
+static func islet_tops(look: Look) -> MeshInstance3D:
+	var m := MeshKit.new(33)
 	m.keep_shape = true
-	m.xf = Island.landing("grass_shoulder")
-	# The arch the headland ends in.
-	_bridge(m, [Vector3(25, -3, 7), Vector3(26, 5, 9), Vector3(30, 10, 11), Vector3(36, 10.6, 12), Vector3(41, 6.5, 12.5), Vector3(42.5, -3, 13)], [4.2, 3.3, 2.5, 2.3, 2.6, 3.4], Color("a9734e"), Color("d8ab80"), Color("c9b468"))
-	_stack(m, Vector3(50, 0, 7), 2.2, 6.5, Color("a9734e"), Color("d8ab80"), Color("c9b468"), 9, 5)
-	out.append(_node(m, look))
-	m = MeshKit.new(32)
-	m.keep_shape = true
-	m.xf = Island.landing("sounding_caves")
-	for s: Array in [[23, 11.5, 2.4, 9.5], [28.5, 8.5, 1.9, 6.0], [33, 11, 2.9, 13.0], [-31, 10, 2.2, 8.0]]:
-		_stack(m, Vector3(s[0], 0, s[1]), s[2], s[3], Color("a55c3c"), Color("e0a877"), Color("b3a25c"), 10, 6)
-	out.append(_node(m, look))
-	return out
+	for i: Array in ISLETS:
+		var a := deg_to_rad(i[0])
+		m.xf = Transform3D(Basis(Vector3.UP, a + PI), Vector3(sin(a) * i[1], i[3] - 0.5, cos(a) * i[1]))
+		match i[4]:
+			"door":  # A door, and no house.
+				m.box(Vector3(0, 1.8, 0), Vector3(1.9, 3.8, 0.25), Color("c2503c"))
+				m.box(Vector3(0, 3.9, 0), Vector3(2.9, 0.45, 0.6), Color("efe2c8"))
+				for s: float in [-1.0, 1.0]:
+					m.box(Vector3(s * 1.15, 1.8, 0), Vector3(0.38, 3.9, 0.5), Color("efe2c8"))
+				m.ball(Vector3(0.6, 1.7, 0.2), 0.16, Color("e9b44c"), 6, 4)
+			"nest":
+				m.tube([Vector3(0, 0, 0), Vector3(0, 1.4, 0), Vector3(0, 1.5, 0), Vector3(0, 0.9, 0)], [2.4, 3.6, 3.0, 0.1], func(u: float, v: float, _p: Vector3) -> Color:
+					return Color("7d6044").lerp(Color("b59468"), fposmod(sin(floorf(u * 20.0) * 7.0 + floorf(v * 9.0) * 3.0) * 43.0, 1.0)), 14, 9)
+			"lamp":  # Somebody lights it.
+				m.tube([Vector3(0, 0, 0), Vector3(0, 6.0, 0)], [1.25, 0.85], func(_u: float, v: float, _p: Vector3) -> Color:
+					return Color("f3e8d2") if fposmod(v * 2.0, 1.0) < 0.5 else Color("b8553f"), 10, 12)
+				m.tube([Vector3(0, 6.0, 0), Vector3(0, 6.3, 0)], [1.25, 1.25], Color("4b6470"), 10, 1)
+				m.glow = 1.0
+				m.tube([Vector3(0, 6.3, 0), Vector3(0, 7.7, 0)], [0.75, 0.75], Color("f2dd9c"), 8, 1)
+				m.glow = 0.0
+				m.tube([Vector3(0, 7.7, 0), Vector3(0, 9.0, 0)], [1.15, 0.05], Color("4b6470"), 10, 1)
+	return _node(m, look)
+
+
+## The stream from high in the valley, over a fall of its own, down to the pool. The same water as in the pool.
+static func stream(look: Look) -> MeshInstance3D:
+	var way := [[-23.6, 0.1], [-27.0, 0.4], [-34.0, 2.6], [-42.0, 1.2], [-50.0, -0.6], [-54.0, -0.4], [-62.0, -3.5], [-74.0, -1.0], [-88.0, 4.0]]
+	var points := PackedVector3Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	var z := -23.6
+	var landing := Island.landing("river_mouth")
+	var last := 0.0
+	while z > -86.0:
+		var k := 0
+		while k < way.size() - 2 and z < way[k + 1][0]:
+			k += 1
+		var x := lerpf(way[k][1], way[k + 1][1], (way[k][0] - z) / (way[k][0] - way[k + 1][0]))
+		var here := landing * Vector3(x, 0, z)
+		var y := Island.ground(here.x, here.z)
+		var falls := clampf((y - last) * 1.2 - 0.25, 0.0, 1.0) if last > 0.0 else 0.4
+		last = y
+		for i in 5:
+			var u := i / 2.0 - 1.0
+			var p := Vector3(x + u * (1.15 + 0.25 * sin(z * 0.9) + 0.5 * falls), 0, z)
+			p.y = y + 0.18 + 0.15 * falls
+			points.append(p)
+			colors.append(Color(absf(u), falls, 0.3 + 0.7 * falls))
+		if points.size() > 5:
+			var b := points.size() - 10
+			for i in 4:
+				indices.append_array([b + i, b + i + 1, b + i + 5, b + i + 1, b + i + 6, b + i + 5])
+		z -= 0.5 if z < -48.0 and z > -55.0 else 1.0
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var node := MeshInstance3D.new()
+	node.name = "stream"
+	node.transform = landing
+	node.mesh = mesh
+	node.material_override = ShaderMaterial.new()
+	node.material_override.shader = load("res://look/shaders/pool.gdshader")
+	node.material_override.set_shader_parameter("brush", look.brush)
+	look.set_far(node)
+	return node
 
 
 static func _node(m: MeshKit, look: Look) -> MeshInstance3D:
@@ -275,47 +311,3 @@ static func _node(m: MeshKit, look: Look) -> MeshInstance3D:
 	node.material_override = look.paint
 	look.set_far(node)
 	return node
-
-
-## Six islets, each with its own outline against the sky, all in one mesh.
-static func islets(look: Look) -> MeshInstance3D:
-	var m := MeshKit.new(33)
-	m.keep_shape = true
-	var low := Color("7f7466")
-	var pale := Color("b8a98d")
-	var green := Color("7f9150")
-	for i: Array in ISLETS:
-		var a := deg_to_rad(i[0])
-		m.xf = Transform3D(Basis(Vector3.UP, a + 0.5), Vector3(sin(a), 0, cos(a)) * i[1])
-		var w: float = i[2]
-		var h: float = i[3]
-		match i[4]:
-			"arch":
-				_bridge(m, [Vector3(-w, -3, 0), Vector3(-w * 0.85, h * 0.5, 0), Vector3(-w * 0.3, h * 0.92, 0), Vector3(w * 0.3, h * 0.85, 1), Vector3(w * 0.7, h * 0.4, 1), Vector3(w * 0.8, -3, 1)], [5.0, 4.4, 3.2, 2.4, 2.6, 3.2], low, pale, green)
-				_stack(m, Vector3(w * 1.25, 0, -2), 2.4, h * 0.45, low, pale, green, 8, 4)
-			"door":  # A door, and no house.
-				_stack(m, Vector3.ZERO, w * 0.62, h * 0.55, low, pale, green)
-				_stack(m, Vector3(w * 0.25, 0, 1), w * 0.36, h, low, pale, green, 10, 6)
-				var top := Vector3(w * 0.25, h * 1.02, 1)
-				m.box(top + Vector3(0, 1.5, 0), Vector3(1.7, 3.2, 0.22), Color("c2503c"), Vector3(0, -1.0, 0))
-				m.box(top + Vector3(0, 3.2, 0), Vector3(2.4, 0.35, 0.5), Color("efe2c8"), Vector3(0, -1.0, 0))
-				for s: float in [-1.0, 1.0]:
-					m.box(top + Vector3(cos(-1.0) * s, 1.55, -sin(-1.0) * s), Vector3(0.3, 3.3, 0.45), Color("efe2c8"), Vector3(0, -1.0, 0))
-			"nest":
-				_stack(m, Vector3.ZERO, w * 0.62, h, low, pale, Color("a08a62"), 10, 9)
-				m.tube([Vector3(0, h * 1.03, 0), Vector3(0, h * 1.03 + 0.9, 0)], [w * 0.42, w * 0.52], Color("8a6a48"), 10, 1)
-				_stack(m, Vector3(w * 1.1, 0, 2), 2.0, h * 0.3, low, pale, green, 8, 4)
-			"lamp":  # Somebody lights it.
-				_stack(m, Vector3.ZERO, w * 0.6, h * 0.5, low, pale, green)
-				_stack(m, Vector3(-w * 0.2, 0, 0), w * 0.3, h, low, pale, green, 9, 5)
-				m.tube([Vector3(-w * 0.2, h, 0), Vector3(-w * 0.2, h + 4.6, 0)], [0.9, 0.62], func(_u: float, v: float, _p: Vector3) -> Color:
-					return Color("f3e8d2") if fposmod(v * 2.0, 1.0) < 0.5 else Color("b8553f"), 9, 8)
-				m.glow = 1.0
-				m.tube([Vector3(-w * 0.2, h + 4.6, 0), Vector3(-w * 0.2, h + 5.7, 0)], [0.55, 0.55], Color("f2dd9c"), 8, 1)
-				m.glow = 0.0
-				m.tube([Vector3(-w * 0.2, h + 5.7, 0), Vector3(-w * 0.2, h + 6.7, 0)], [0.85, 0.05], Color("4b6470"), 8, 1)
-			_:
-				_stack(m, Vector3.ZERO, w * 0.5, h, low, pale, green)
-				_stack(m, Vector3(-w * 0.75, 0, 1), w * 0.3, h * 0.55, low, pale, green, 9, 5)
-				_stack(m, Vector3(w * 0.8, 0, -1), w * 0.22, h * 0.3, low, pale, green, 8, 4)
-	return _node(m, look)
