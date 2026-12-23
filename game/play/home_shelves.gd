@@ -15,6 +15,12 @@ func words_for(_id: String) -> Dictionary:
 	return {}
 
 
+## A sound that may not have been recorded yet, or one that will do instead.
+func sound(wanted: String, instead: String, pitch: float, loud: float, usual := 1.0) -> void:
+	var there: bool = game.sound.has_method("has") and game.sound.call("has", wanted)
+	game.sound.effect(wanted if there else instead, usual if there else pitch, loud)
+
+
 static func room(thing: Dictionary) -> int:
 	return Shelf.ROOM if thing.id in Shelf.HOLDERS else Holds.ROOM.get(thing.id, 0)
 

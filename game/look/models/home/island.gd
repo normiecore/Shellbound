@@ -293,7 +293,7 @@ static func _map_table(m: MeshKit) -> void:
 		var a := i * TAU / 32.0
 		var k := pow(pow(absf(cos(a)), 2.6) + pow(absf(sin(a)), 2.6), -1.0 / 2.6)
 		rim.append(Vector3(cos(a) * k * 0.885, 0.755, sin(a) * k * 0.400))
-	m.tube(rim, rim.map(func(_p: Vector3) -> float: return 0.030), HomeKit.DARK_WOOD.lightened(0.06), 6, 32)
+	m.tube(rim, rim.map(func(_p: Vector3) -> float: return 0.030), HomeKit.DARK_WOOD.lightened(0.06), 6, 30)
 	m.part(3, "set")  # The sea, with a line of foam round the land.
 	m.surf(30, 5, func(u: float, v: float) -> Vector3:
 		var a := u * TAU

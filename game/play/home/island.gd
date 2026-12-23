@@ -121,7 +121,7 @@ func _set_lid(thing: Dictionary, open: bool) -> void:
 	_look_again = 1.0
 	if open and int(thing.uid) not in _cases:
 		_cases.append(int(thing.uid))
-	game.sound.effect("knock", 1.2 if open else 0.9, 0.7)
+	sound("creak", "knock", 1.2 if open else 0.9, 0.7, 1.1 if open else 0.9)
 	var lid := part_of(thing, "lid")
 	if lid:
 		lid.rotation.x = 0.0 if open else Models.LID_OPEN

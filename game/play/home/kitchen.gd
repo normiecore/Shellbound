@@ -168,7 +168,7 @@ func _tip(thing: Dictionary, color: Color) -> void:
 	t.tween_property(pot, "position", rest + Vector3(-0.06, 0.20, 0.09), 0.18).set_ease(Tween.EASE_OUT)
 	t.parallel().tween_property(pot, "rotation:z", -0.62, 0.22).set_ease(Tween.EASE_OUT)
 	t.tween_callback(func() -> void:
-		game.sound.effect("water", 1.5, 0.8)
+		sound("pour", "water", 1.5, 0.8)
 		var cup: Vector3 = Models.CUPS[0]
 		var stream: MeshInstance3D = game.look.put_mesh(Models.stream(pot.transform * Models.SPOUT, cup + Vector3(0, 0.07, 0), color), pot.get_parent())
 		var s := stream.create_tween()

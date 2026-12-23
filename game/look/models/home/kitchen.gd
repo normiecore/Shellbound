@@ -438,7 +438,7 @@ static func _oven(m: MeshKit, lit: bool) -> void:
 	for i in 15:
 		var a := -0.12 + i * (PI + 0.24) / 14.0
 		rim.append(Vector3(MOUTH.x + cos(a) * 0.205, 0.56 + maxf(-0.02, sin(a) * 0.295), MOUTH.z + 0.012))
-	m.tube(rim, rim.map(func(_p: Vector3) -> float: return 0.045), Color("b8654a"), 7, 14)
+	m.tube(rim, rim.map(func(_p: Vector3) -> float: return 0.045), Color("b8654a"), 6, 14)
 	for i in 3:
 		var x := MOUTH.x + (i - 1) * 0.085
 		if lit:
@@ -447,7 +447,7 @@ static func _oven(m: MeshKit, lit: bool) -> void:
 			m.glow = 0.0
 		m.stick(Vector3(x - 0.05, 0.565, MOUTH.z + 0.045), Vector3(x + 0.05, 0.575, MOUTH.z + 0.030), 0.018, Color("6a4a3c"), 6)
 	m.part(5, "set")
-	m.tube([Vector3(CHIMNEY.x, 0.95, CHIMNEY.z), Vector3(CHIMNEY.x, 1.30, CHIMNEY.z), Vector3(CHIMNEY.x, 1.52, CHIMNEY.z)], [0.125, 0.095, 0.090], clay.darkened(0.06), 12, 4)
+	m.tube([Vector3(CHIMNEY.x, 0.95, CHIMNEY.z), Vector3(CHIMNEY.x, 1.30, CHIMNEY.z), Vector3(CHIMNEY.x, 1.52, CHIMNEY.z)], [0.125, 0.095, 0.090], clay.darkened(0.06), 11, 3)
 	HomeKit.turned(m, Vector3(CHIMNEY.x, 1.50, CHIMNEY.z), [[0.0, 0.09], [0.02, 0.125], [0.09, 0.125], [0.11, 0.105], [0.10, 0.07], [0.02, 0.0]], func(_u: float, v: float, _p: Vector3) -> Color:
 		return Color("3f3335") if v > 0.78 else Color("b8654a"), 14)
 	m.part(6, "set")  # Beside it, a ledge.
