@@ -98,7 +98,7 @@ func tap_ashore(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 		return false
 	game.sound.play("step")
 	game.walker.go([STAND] as Array[Vector2i], false, func() -> void:
-		if game.shore == _shore and game.mode == game.Mode.SHORE:
+		if may_begin(_shore):
 			start())
 	return true
 

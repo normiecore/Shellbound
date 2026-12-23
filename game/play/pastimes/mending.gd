@@ -119,7 +119,7 @@ func use(thing: Dictionary) -> bool:
 		return false
 	game.walker.go([Sim.tile_of(thing)] as Array[Vector2i], true, func() -> void:
 		var node := _tray()
-		if node == null or game.mode != game.Mode.HOME:
+		if node == null or game.mode != game.Mode.HOME or game.hud.is_open():
 			return
 		var way: Vector3 = node.position - game.person.position
 		way.y = 0.0
