@@ -135,3 +135,41 @@ func case_whale_while_reading() -> void:
 	check(main._whale_t > 11.0 and main.hud.is_open(), "what was found is still there to be read")
 	await end_talk("the story of the doorstep")
 	check(main.view.shot == "whale", "and then there is time to look up")
+
+
+## The garden with two small crabs in it who are about to move house, all in one line.
+func movers() -> Dictionary:
+	var now := GameClock.time()
+	var made := Sim.new(sim.content, 7)
+	made.resume(garden([["shell_ridged", Vector2i(3, 3)]]), now)
+	for i in 2:
+		made.crabs.data.mine.append({"uid": 1 + i, "kind": made.crabs.kinds.keys()[i], "glaze": 0, "name": "", "met_utc": now - 500000.0, "met_at": "long_sand",
+			"age": ["grown", "little"][i], "shell": "", "shared": 90, "last_day": "", "extra_day": "", "out": true, "ready_utc": now - 5.0, "for_uid": int(made.state.home.items[0].uid)})
+		made.crabs._stamp(made.crabs.data.mine[i])
+	made.crabs.data.next_uid = 3
+	made.crabs.data.nook_given = true
+	return made.state
+
+
+func have_moved() -> bool:
+	return sim.crabs.data.mine.map(func(c: Dictionary) -> String: return c.age) == ["grand", "grown"] and main.crabs.at_home \
+			and main.crabs.at_home.pals.all(func(p: SmallCrabs.Pal) -> bool: return not p.held and p.shell == null and p.whole.visible)
+
+
+## Lifting the shell they were lining up for froze the picture, or left them and the view standing there for good.
+func case_lifting_the_shell_they_line_up_for() -> void:
+	for early: bool in [true, false]:
+		await open_home(movers())
+		if early:  # The finger is on it already when they begin.
+			main.crabs._calm = 5.0
+			main.crabs._tick = 0.1
+		else:
+			await until(func() -> bool: return main.crabs.busy(), "the line forms")
+			await wait(0.2)
+		touch(at("shell_ridged"), true)
+		await wait(0.5)
+		check(main.crabs.busy() and not main.hands.busy(), "the shell stays where it is while they line up")
+		await carry(at("shell_ridged"), Vector2(200, 400))
+		touch(Vector2(200, 400), false)
+		await until(func() -> bool: return not main.crabs.busy(), "everyone has moved", 30.0)
+		check(have_moved(), "each is in its new shell")
