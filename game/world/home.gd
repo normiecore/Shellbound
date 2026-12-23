@@ -392,6 +392,8 @@ func show_animals() -> void:
 					node.get_child(0).get_child(1).visible = false
 			"penguin":
 				node.add_child(Regulars.make(_look, "little_penguin"))
+		if id == "crablets":  # The others are drawn as one each already.
+			Gather.under(node, _look)
 		animals[id] = node
 	if bartle:
 		bartle.queue_free()
