@@ -10,6 +10,7 @@ const LEDGE := 0.3  ## Height differences above this are jumped.
 const SKIPS := {"look": 14.0, "sky": 22.0, "wear": 26.0}  ## Nice to try, but nobody has to. He moves on after this many seconds.
 const LOOK_IN := [22.0, 34.0, 60.0]  ## Seconds without getting anywhere before he looks in on the player, each time. Then he lets them be.
 const LOOK_IN_SOON := 13.0  ## The first time, when it is a matter of finding something.
+const LONGER := 9.0  ## Seconds more each time after that. Somebody half watching the news doesn't want telling at every shell.
 const AWAY := 90.0  ## Seconds without a touch after which nobody is watching, and he keeps quiet.
 const CHAT := 55.0  ## Seconds of quiet before he mentions something.
 const CHATS := 5  ## At most this many in one visit.
@@ -51,6 +52,7 @@ var _watched := -1  ## The thing being made that he has already stepped back fro
 var _still := 0.0  ## Seconds since the player last got anywhere.
 var _so_far := 0  ## A fingerprint of everything the player can change, to tell when they have.
 var _looked_in := 0  ## How often he has looked in since then.
+var _pointed := 0  ## How often he has pointed out something to find in this visit.
 var _calling := 0.0  ## Seconds left of waving the player over.
 var _hush := 0.0  ## Seconds since anyone said anything.
 var _chatted := {}
@@ -148,6 +150,10 @@ func touched_by(at: Vector2, thing := {}) -> bool:
 		if game.screen_gap(game.home.things[int(thing.uid)].global_position + Vector3(0, 0.3, 0), at) < gap:
 			return false
 	return gap < 30.0
+
+
+func is_talking() -> bool:
+	return _talking > 0.0
 
 
 func head() -> Vector3:
@@ -331,6 +337,8 @@ func _talk(dt: float) -> void:
 		_where = false
 		life.show_place()
 		say(before + _fill(game.words.guide[idea.id].say, idea))
+		if idea.id == "ashore":  # The first time, the view comes round to it by itself.
+			show_it()
 		return
 	_chat()
 
@@ -357,11 +365,12 @@ func _look_in() -> void:
 		return
 	var patience: float = LOOK_IN[_looked_in]
 	if _looked_in == 0 and is_ashore(idea.get("at", "")) and idea.at not in ["shell", "berg", "tide"]:
-		patience = LOOK_IN_SOON
+		patience = minf(LOOK_IN_SOON + LONGER * _pointed, LOOK_IN[-1])
 	if _still < patience or _calm < 0.9 or not _queue.is_empty() or _told == 0:
 		return
 	_still = 0.0
 	_looked_in += 1
+	_pointed += int(is_ashore(idea.get("at", "")))
 	var before := ""
 	if _looked_in == 2 and not game.shore and not game.travel.seated:
 		var other := _all.find_custom(func(i: Dictionary) -> bool: return i.id not in SHY + ["ride", "look"] and _key(i) != _key(idea))
@@ -432,6 +441,7 @@ func _greet() -> void:
 		return
 	_visit = int(visit.number)
 	_chatted.clear()
+	_pointed = 0
 	_hush = 0.0
 	if not news.is_empty() and sim.seen("nipper"):  # Instead of what they did last time.
 		life.glad()

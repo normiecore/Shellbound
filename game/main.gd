@@ -31,6 +31,7 @@ var hands := Hands.new(self)
 var satchel := Satchel.new(self)
 var ashore := Ashore.new(self)
 var nipper := Nipper.new(self)
+var noticing := Noticing.new(self)
 var chores := Chores.new(self)
 var dressing := Dressing.new(self)
 var cooking := Cooking.new(self)
@@ -96,7 +97,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill, crabs, stories, backup, postcards, gauge, tides, together]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, chores, dressing, cooking, uses, chill, crabs, stories, backup, postcards, gauge, tides, together]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	_connect_page()
@@ -379,6 +380,7 @@ func _process(dt: float) -> void:
 	stories.step(dt)
 	tides.step(dt)
 	nipper.step(dt)
+	noticing.step(dt)
 	postcards.step(dt)
 	var hour := shown_hour(dt)
 	hud.dial.hour = hour
@@ -918,6 +920,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	# A touch on yourself puts the view back, unless it is nearer the middle of something beside you.
 	var on_me := screen_gap(person.global_position + Vector3(0, 0.9, 0), at)
 	if person.action == "" and on_me < 24.0 and on_me < hands.gap_to_thing:
+		noticing.greet()
 		view.recentre()
 		return
 	# Moths sleep on the lantern and frogs sit in the bowl, and it is mostly the lantern or the bowl that is wanted.
@@ -953,7 +956,9 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	elif ashore.coast_under(origin, ray):
 		sound.play("tap")
 		ashore.go_down()
-	elif ray.y < -0.01 and ashore.crab_along(origin, ray) == INF:
+	elif ashore.crab_along(origin, ray) < INF:
+		travel.touch_shell(origin + ray * ashore.crab_along(origin, ray))
+	elif ray.y < -0.01:
 		_touch_sea(origin + ray * (origin.y / -ray.y))
 
 
@@ -1382,12 +1387,12 @@ func _label_things() -> void:
 
 func open_settings() -> void:
 	var testing: bool = ProjectSettings.get_setting("shellbound/test_version", false)
-	hud.open_settings(version_text() + ("\n" + AppleTrouble.found if testing and AppleTrouble.found != "" else ""), {"sound": sound.on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(),
+	hud.open_settings(version_text(), {"sound": sound.on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(),
 		"testing": testing, "homes": backup.can(), "privacy": not OS.has_feature("web")}, _on_settings)
 
 
 func open_testing() -> void:
-	hud.open_testing({"friends": Apple.is_built_in()}, _on_settings)
+	hud.open_testing({"friends": backup.can()}, _on_settings)
 
 
 func _on_settings(what: String) -> void:

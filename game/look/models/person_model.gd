@@ -18,14 +18,23 @@ const KNEE := Vector3(0.12, 0.255, 0.0)
 const ANKLE := Vector3(0.12, 0.09, 0.0)
 const HANGS := Vector3(0.7, -0.45, -0.6)  ## Which way an elbow points when nothing else is said: out, down and back.
 const GESTURE_FOR := {"wave": 2.2, "bow": 1.7, "clap": 2.0, "cheer": 2.0, "dance": 4.4, "twirl": 1.5, "point": 2.0, "laugh": 2.0, "stretch": 2.4, "shrug": 1.5}
+const SEATS := ["sit", "floor", "recline", "swing", "lie", "point"]
+## What they do when nothing is asked of them, and for how long. The last three also suit somebody sitting down.
+const HABITS := {"lean": 5.0, "heels": 3.2, "behind": 7.0, "toe": 3.6, "sleeve": 2.4, "sky": 4.2, "cheek": 2.6, "hands": 3.0}
+const SIP := 2.6  ## Seconds a sip takes.
 
-var action := ""  ## What they are doing: see _do(). Nothing is standing or walking.
+## What they are doing: a word from _work() or _seat(), or both as in "sit:pat", which sits like the first and works like the
+## second. Nothing is standing or walking.
+var action := ""
 var strike := 0.0  ## Set to 1 at the moment a hammer or a hand comes down. In "throw" it is set here when the stone leaves the hand.
 var eating := 0.0  ## Set above 0 while eating, whatever else they are doing.
 var gesture := ""  ## One of the ten in data/friends.json, on top of whatever else they are doing. See play().
 var holding: Variant = null  ## The shoulder of whoever they hold hands with, in world space, or null.
 var at_rest := 0.0  ## 1 when they have sat still for a while and nobody is touching the screen.
 var cup := false  ## Holds a small cup and sips from it now and then.
+var sipping := false  ## Drinks from whatever hold_bowl() put in the hand, every few seconds.
+var sway := 0.0  ## Where a swing or a rocking chair is, from -1 at the back to 1 at the front.
+var low_roof := false  ## Sits under something. The head and the back keep still enough for any hat to clear it.
 var talking := 0.0  ## Seconds left of saying something.
 var looks := {}  ## Skin, hair and face, see HeadModels.
 var rig := Rig.new()
@@ -46,6 +55,15 @@ var _contact: Contact
 var _can: Node3D
 var _mallet: Node3D
 var _bowl: Node3D
+var _cup: Node3D
+var _sip := 0.0  ## Seconds into a sip, or below 0 until the next.
+var _seated := ""  ## The two halves of `action`, and how long it has been the same.
+var _work := ""
+var _doing := ""
+var _doing_for := 0.0
+var _habit := ""  ## A small thing done for no reason, see HABITS.
+var _habit_t := 0.0
+var _habit_next := 11.0
 var _hat_shown := true
 # Where things are now, and where they should be. Hands are measured in the chest's own space, feet in the person's.
 var _hips := Vector3.ZERO
@@ -151,6 +169,11 @@ func _start(look: Look) -> void:
 	mallet.tube([Vector3(0.11, -0.56, 0.36), Vector3(0.11, -0.26, 0.36)], [0.085, 0.085], Color("7f624c"), 9, 1)
 	_mallet = look.put(mallet, self)
 	_mallet.visible = false
+	var small := MeshKit.new(2)
+	small.tube([Vector3(0, -0.045, 0), Vector3(0, 0.045, 0)], [0.036, 0.050], Color("f3ead8"), 10, 1)
+	small.ball(Vector3(0, 0.044, 0), Vector3(0.042, 0.006, 0.042), Color("7a4a30"), 10, 3)
+	_cup = look.put(small, self)
+	_cup.visible = false
 
 
 static func _side(at: Vector3, i: int) -> Vector3:
@@ -269,13 +292,42 @@ func step(dt: float, walking: bool) -> void:
 	strike = move_toward(strike, 0.0, dt * 3.4)
 	_pace(dt, walking)
 	_stand()
-	_do(dt)
+	if action != _doing:
+		_doing = action
+		_doing_for = 0.0
+	_doing_for += dt
+	var both := action.split(":")
+	_seated = both[0] if both[0] in SEATS else ""
+	_work = both[both.size() - 1] if both[both.size() - 1] not in SEATS else ""
+	if _seated == "" and _work in ["mend", "knit"]:
+		_seated = "floor"
+	_sit_down()
+	if _seated == "":
+		_do(dt)
+	else:  # Only the arms and the head work.
+		var hips := _hips_to
+		var lean := _lean_to
+		var feet := _foot_to.duplicate()
+		var toes := _toe_to.duplicate()
+		_do(dt)
+		_hips_to = hips
+		_lean_to = lean
+		_foot_to = feet
+		_toe_to = toes
+	_pass_time(dt, walking)
 	if gesture != "":
 		_gesture(dt, walking)
 	if eating > 0.0:
 		_eat()
-	if holding != null and is_inside_tree() and eating <= 0.0 and action != "lie":
+	if holding != null and is_inside_tree() and eating <= 0.0 and _seated != "lie":
 		_reach()
+	if _seated == "" and _work == "" or _seated in ["sit", "floor", "recline"]:
+		_drink(dt)
+	if low_roof and _seated != "":
+		_hips_to.y = minf(_hips_to.y, 0.0)
+		_lean_to = Vector3.ZERO
+		_chest_to *= Vector3(0.0, 1.0, 0.0)
+		_nod_to *= Vector3(0.0, 1.0, 0.0)
 	_ease(dt)
 	_go_along()
 	_face(dt)
@@ -327,10 +379,46 @@ func _crouch(down := 1.0) -> void:
 	_foot_to[1] = Vector3(0.15, 0.09, -0.03)
 
 
+## Where the hips and legs are when they are not standing, with the hands in the lap.
+func _sit_down() -> void:
+	var t := _time
+	match _seated:
+		"sit": _sit(1.0)
+		"point": _sit(0.6)
+		"swing":
+			_sit(0.0)
+			for i in 2:
+				_foot_to[i] += Vector3(0, 0.05 * absf(sway), 0.17 * sway)
+				_toe_to[i] = -0.25 - 0.45 * sway
+			_lean_to.x = -0.13 * sway
+			_nod_to.x = 0.10 * sway
+			_hands(Vector3(-0.45, 0.96, 0.10), Vector3(0.45, 0.96, 0.10))
+			_pole_to = [Vector3(-1, -0.5, -0.4), Vector3(1, -0.5, -0.4)]
+		"recline":
+			_lean_to.x = -0.34
+			_chest_to.x = -0.27
+			_nod_to.x = 0.30
+			_foot_to[0] = Vector3(-0.13, 0.37, 0.36)
+			_foot_to[1] = Vector3(0.11, 0.40, 0.35)
+			_toe_to = [-0.95, -1.05 - 0.10 * maxf(0.0, sin(t * 1.1))]
+			_hands(Vector3(-0.17, 0.62, 0.27), Vector3(0.17, 0.62, 0.27))
+		"floor":
+			var toes := 0.12 * sin(t * 0.9)
+			_foot_to[0] = Vector3(-0.15, 0.41, 0.33)
+			_foot_to[1] = Vector3(0.15, 0.41, 0.33)
+			_toe_to = [-1.25 - toes, -1.25 + toes]
+			_hands(Vector3(-0.27, 0.52, 0.17), Vector3(0.27, 0.52, 0.17))
+			_chest_to.x = -0.02
+		"lie":
+			_hands(Vector3(-0.22, 0.66, 0.30), Vector3(0.22, 0.66, 0.30))
+			_foot_to[0] = Vector3(-0.13, 0.085, 0.0)
+			_foot_to[1] = Vector3(0.13, 0.085, 0.0)
+
+
 func _do(_dt: float) -> void:
 	var t := _time
 	var hit := smoothstep(0.1, 0.8, strike)
-	match action:
+	match _work if _seated != "point" else "point":
 		"water":
 			_hands(Vector3(-0.27, 0.60, 0.16), Vector3(0.25, 0.74 + 0.012 * sin(t * 3.0), 0.33))
 			_pole_to[1] = Vector3(0.9, 0.1, -0.3)
@@ -375,23 +463,50 @@ func _do(_dt: float) -> void:
 			_nod_to.x = 0.20 * float(_look_for <= 0.0)
 		"wave": _wave(1.0)
 		"point":
-			_sit(0.6)
 			_hands(Vector3(-0.27, 0.55, 0.20), Vector3(0.23, 0.96, 0.42))
 			_pole_to[1] = Vector3(0.6, -0.6, -0.2)
 			_nod_to.x = -0.06
-		"sit": _sit(1.0)
-		"floor":
-			var toes := 0.12 * sin(t * 0.9)
-			_foot_to[0] = Vector3(-0.15, 0.41, 0.33)
-			_foot_to[1] = Vector3(0.15, 0.41, 0.33)
-			_toe_to[0] = -1.25 - toes
-			_toe_to[1] = -1.25 + toes
-			_hands(Vector3(-0.27, 0.52, 0.17), Vector3(0.27, 0.52, 0.17))
-			_chest_to.x = -0.02
-		"lie":
-			_hands(Vector3(-0.22, 0.66, 0.30), Vector3(0.22, 0.66, 0.30))
-			_foot_to[0] = Vector3(-0.13, 0.085, 0.0)
-			_foot_to[1] = Vector3(0.13, 0.085, 0.0)
+		"paint":  # A dab, a look, another dab somewhere else.
+			var dab := smoothstep(0.35, 0.9, sin(t * 4.2)) * smoothstep(-0.4, 0.0, sin(t * 0.7))
+			_hands(Vector3(-0.23, 0.70, 0.27), Vector3(0.17 + 0.07 * sin(t * 0.53), 0.93 + 0.08 * sin(t * 0.81), 0.35 + 0.07 * dab))
+			_pole_to[1] = Vector3(0.9, -0.5, -0.2)
+			_nod_to.z = 0.10 * sin(t * 0.35)
+		"mend":  # The needle hand comes up and away with the thread.
+			var pull := smoothstep(-0.2, 0.9, sin(t * 2.6))
+			_hands(Vector3(-0.08, 0.62, 0.33), Vector3(0.06 + 0.13 * pull, 0.64 + 0.12 * pull, 0.35 - 0.02 * pull))
+			_chest_to.x = 0.07
+			_nod_to.x = 0.22
+		"knit":
+			_hands(Vector3(-0.075 - 0.015 * sin(t * 7.0), 0.64 + 0.012 * sin(t * 7.0), 0.33), Vector3(0.075 + 0.015 * sin(t * 7.0 + 1.6), 0.64 + 0.018 * cos(t * 7.0), 0.33))
+			_nod_to.x = 0.12
+		"haul":  # Hand over hand on a rope that comes from in front.
+			var q := sin(t * 3.2)
+			_hands(Vector3(-0.06, 0.78, 0.31 + 0.10 * q), Vector3(0.06, 0.78, 0.31 - 0.10 * q))
+			_hips_to = Vector3(0, -0.05, -0.07)
+			_lean_to.x = -0.10
+			_chest_to = Vector3(0.02, 0.16 * q, 0)
+			_foot_to[0].z = 0.10
+			_foot_to[1].z = -0.10
+		"hold": _hands(Vector3(-0.13, 0.68, 0.33), Vector3(0.13, 0.68, 0.33))
+		"throw":
+			var back := smoothstep(0.0, 0.30, _doing_for) * (1.0 - smoothstep(0.34, 0.48, _doing_for))
+			var on := smoothstep(0.34, 0.48, _doing_for) * (1.0 - smoothstep(0.75, 1.3, _doing_for))
+			_hand_to[1] = WRIST.lerp(Vector3(0.50, 0.80, -0.16), back).lerp(Vector3(0.24, 0.92, 0.44), on)
+			_pole_to[1] = Vector3(1.0, -0.2, -0.4)
+			_chest_to.y = -0.42 * back + 0.30 * on
+			_hips_to = Vector3(0, -0.04 * back, -0.05 * back + 0.05 * on)
+			_foot_to[0].z = 0.12 * maxf(back, on)
+			if _doing_for >= 0.44 and _doing_for - _dt < 0.44:
+				strike = 1.0
+		"give":
+			var k := smoothstep(0.0, 0.5, _doing_for)
+			_hands(Vector3(-0.12, 0.72 + 0.06 * k, 0.33 + 0.09 * k), Vector3(0.12, 0.72 + 0.06 * k, 0.33 + 0.09 * k))
+			_chest_to.x = 0.10 * k
+		"take":
+			var k := smoothstep(0.0, 0.5, _doing_for) * (1.0 - smoothstep(0.9, 1.5, _doing_for))
+			_hands(Vector3(-0.12, 0.70 + 0.08 * k, 0.33 + 0.09 * k), Vector3(0.12, 0.70 + 0.08 * k, 0.33 + 0.09 * k))
+			_chest_to.x = 0.10 * k
+			_joy = maxf(_joy, 0.1 * float(_doing_for > 0.9 and _doing_for < 2.4))
 
 
 ## On something, with the legs over its edge. `loose` is how much they swing.
@@ -438,19 +553,105 @@ func _reach() -> void:
 	_low[i] = true
 
 
+## A sip now and then. The cup is in the hand they work with.
+func _drink(dt: float) -> void:
+	if not cup and not (sipping and _bowl):
+		_sip = -2.0
+		return
+	_sip += dt
+	if _sip > SIP:
+		_sip = -randf_range(14.0, 28.0) if cup else -randf_range(3.0, 6.0)
+	var up := smoothstep(0.0, 0.8, _sip) * (1.0 - smoothstep(SIP - 0.7, SIP, _sip))
+	_hand_to[1] = Vector3(0.15, 0.70, 0.31).lerp(Vector3(0.05, 1.03, 0.36), up)
+	_pole_to[1] = Vector3(1.0, -0.4, -0.1)
+	_low[1] = false
+	_nod_to.x -= 0.08 * smoothstep(0.5, 1.0, up)
+	_doze = maxf(_doze, 0.9 * smoothstep(0.8, 1.0, up))
+
+
+## Standing or sitting with nothing to do, people shift about, look at the sky, or nod off.
+func _pass_time(dt: float, walking: bool) -> void:
+	var free := not walking and _work == "" and _seated in ["", "sit", "floor", "recline"] and gesture == "" and eating <= 0.0 and holding == null
+	if not free or _doing_for < 4.0:
+		_habit = ""
+		_habit_next = maxf(_habit_next, 6.0)
+		return
+	_habit_next -= dt
+	if _habit == "" and _habit_next <= 0.0:
+		_habit_next = randf_range(9.0, 20.0)
+		_habit_t = 0.0
+		_habit = "nod" if _seated != "" and at_rest > 0.7 and randf() < 0.5 else HABITS.keys()[randi() % HABITS.size() if _seated == "" else HABITS.size() - 1 - randi() % 3]
+	if _habit == "":
+		return
+	_habit_t += dt
+	var last: float = HABITS.get(_habit, 7.0)
+	if _habit_t >= last:
+		_habit = ""
+		return
+	do_habit(_habit, _habit_t, smoothstep(0.0, 0.6, _habit_t) * (1.0 - smoothstep(last - 0.6, last, _habit_t)))
+
+
+## One moment of a habit, `t` seconds in and `k` of the way into it.
+func do_habit(what: String, t: float, k: float) -> void:
+	var hands := not cup and not sipping
+	match what:
+		"lean":  # On one leg, then the other.
+			var s := 1.0 if sin(t * 1.3) > 0.0 else -1.0
+			_hips_to += Vector3(0.035 * s, -0.006, 0) * k
+			_lean_to.z -= 0.035 * s * k
+			_chest_to.z += 0.05 * s * k
+			_nod_to.z += 0.06 * s * k
+		"heels":
+			var up := maxf(0.0, sin(t * 3.6)) * k
+			_hips_to += Vector3(0, 0.035, 0.015) * up
+			for i in 2:
+				_foot_to[i].y += 0.035 * up
+				_toe_to[i] += 0.45 * up
+		"behind":
+			if hands:
+				_hands(_hand_to[0].lerp(Vector3(-0.09, 0.58, -0.335), k), _hand_to[1].lerp(Vector3(0.09, 0.58, -0.335), k))
+				_pole_to = [Vector3(-1, 0, -0.3), Vector3(1, 0, -0.3)]
+			_chest_to.x -= 0.05 * k
+		"toe":
+			_toe_to[1] -= 0.40 * maxf(0.0, sin(t * 8.0)) * k
+			_foot_to[1].z += 0.05 * k
+		"sleeve":
+			if hands:
+				_hands(_hand_to[0].lerp(Vector3(-0.14, 0.70, 0.30), k), _hand_to[1].lerp(Vector3(-0.05 + 0.06 * absf(sin(t * 5.0)), 0.74, 0.33), k))
+			_nod_to += Vector3(0.18, -0.20, 0) * k
+		"sky":
+			_nod_to.x -= 0.20 * k
+			_eye.y = lerpf(_eye.y, -0.4, k)
+		"cheek":
+			if hands:
+				_hand_to[0] = _hand_to[0].lerp(Vector3(-0.23, 1.02 + 0.012 * sin(t * 13.0), 0.27), k)
+				_pole_to[0] = Vector3(-0.9, -0.6, 0.1)
+			_nod_to.z += 0.12 * k
+		"hands":
+			if hands:
+				var rub := 0.03 * sin(t * 11.0)
+				_hands(_hand_to[0].lerp(Vector3(-0.045, 0.72 + rub, 0.33), k), _hand_to[1].lerp(Vector3(0.045, 0.72 - rub, 0.33), k))
+		"nod":  # The head sinks, and comes up with a start.
+			var asleep := smoothstep(0.5, 5.2, t) * (1.0 - smoothstep(5.5, 5.75, t))
+			_nod_to.x += 0.38 * asleep
+			_doze = maxf(_doze, minf(1.0, asleep * 1.6))
+			if t > 5.6 and t < 5.8:
+				be_amazed(0.7)
+
+
 # --- Gestures -----------------------------------------------------------------------------------------------------
 
 
 ## The arms and the body for a gesture, over what they are doing. Sitting down, only the top half joins in.
 func _gesture(dt: float, walking: bool) -> void:
-	if walking or action == "lie" or _gesture_t >= GESTURE_FOR[gesture]:
+	if walking or _seated == "lie" or _gesture_t >= GESTURE_FOR[gesture]:
 		_stop_gesture()
 		return
 	_gesture_t += dt
 	var t := _gesture_t
 	var last: float = GESTURE_FOR[gesture]
 	var k := smoothstep(0.0, 0.2, t) * (1.0 - smoothstep(last - 0.25, last, t))
-	var stands := action not in ["sit", "floor", "point"]
+	var stands := _seated == ""
 	var a := _hand_to[0]
 	var b := _hand_to[1]
 	var bob := 0.0
@@ -533,7 +734,7 @@ func _gesture(dt: float, walking: bool) -> void:
 
 func _ease(dt: float) -> void:
 	var soft := 1.0 - exp(-dt * 10.0)
-	var quick := 1.0 - exp(-dt * (26.0 if action in ["hammer", "pat", "tie"] or gesture != "" else 14.0))
+	var quick := 1.0 - exp(-dt * (26.0 if _work in ["hammer", "pat", "tie", "throw"] or gesture != "" else 14.0))
 	_hips = _hips.lerp(_hips_to, soft)
 	_lean = _lean.lerp(_lean_to, soft)
 	_chest = _chest.lerp(_chest_to, soft)
@@ -546,9 +747,9 @@ func _ease(dt: float) -> void:
 		_pole[i] = _pole[i].lerp(_pole_to[i], soft)
 		_foot[i] = _foot[i].lerp(_foot_to[i], quick)
 		_toe[i] = lerpf(_toe[i], _toe_to[i], quick)
-	_lie = lerpf(_lie, float(action == "lie"), soft)
+	_lie = lerpf(_lie, float(_seated == "lie"), soft)
 	rotation.x = LYING * _lie if _lie > 0.002 else 0.0
-	_hat_off = lerpf(_hat_off, float(action == "lie"), soft)
+	_hat_off = lerpf(_hat_off, float(_seated == "lie"), soft)
 
 
 ## Feet that step, hips that roll and arms that swing, over whatever else is going on.
@@ -601,7 +802,7 @@ func _face(dt: float) -> void:
 		if _glance_t <= 0.0:
 			_glance_t = randf_range(1.6, 5.0)
 			_glance = Vector2.ZERO if randf() < 0.45 else Vector2(randf_range(-0.7, 0.7), randf_range(-0.10, 0.08))
-	if action in ["lie", "pick", "dig", "pat", "hammer", "tie", "splash", "stir"] and _look_for <= 0.0:
+	if (_seated == "lie" or _work not in ["", "wave", "hold", "give", "take"]) and _look_for <= 0.0:
 		to = Vector2.ZERO
 	to = Vector2(clampf(to.x, -1.05, 1.05), clampf(to.y, -0.45, 0.42))
 	_eye = _eye.lerp(to, 1.0 - exp(-dt * 16.0))
@@ -611,7 +812,7 @@ func _face(dt: float) -> void:
 	_blink -= dt
 	if _blink < -0.13:
 		_blink = 0.16 if randf() < 0.15 else randf_range(2.2, 5.5)
-	var asleep := action == "lie" and _look_for <= 0.0
+	var asleep := _seated == "lie" and _look_for <= 0.0
 	_doze = move_toward(_doze, float(asleep), dt * (1.2 if asleep else 5.0))
 	var glad := _joy > 0.0 or gesture in ["laugh", "cheer"]
 	var open := 1.0 - _doze
@@ -650,7 +851,7 @@ func _bend() -> void:
 	rig.turn(HIPS, _lean)
 	rig.turn(CHEST, _chest + Vector3(0.006 * breath, 0, 0))
 	rig.stretch(CHEST, Vector3(1.0 + 0.004 * breath, 1.0 + 0.005 * breath, 1.0 + 0.012 * breath))
-	var tip := clampf(_gaze.y, -0.12, 0.20)  # No more than this, for the sake of hats under low roofs. The eyes do the rest.
+	var tip := 0.0 if low_roof and _seated != "" else clampf(_gaze.y, -0.12, 0.20)  # No more than this, for the sake of hats under low roofs. The eyes do the rest.
 	rig.turn(HEAD, Vector3(_nod.x + tip, _nod.y + _gaze.x, _nod.z))
 	var lag := clampf((_hips.y - _swing) * 1.6, -0.12, 0.12)
 	if _hat_off > 0.002:  # On the tummy, held with both hands.
@@ -710,15 +911,26 @@ static func _across(dir: Vector3, side: Vector3) -> Basis:
 	return Basis(x, dir, x.cross(dir))
 
 
+## Beside the hand they work with, tipped towards the mouth in the middle of a sip.
+func _in_hand(off: Vector3) -> Transform3D:
+	var up := smoothstep(0.8, 1.3, _sip) * (1.0 - smoothstep(SIP - 1.0, SIP - 0.6, _sip))
+	return Transform3D(Basis(Vector3.RIGHT, -0.75 * up), rig.of(CHEST) * (_hand[1] * Vector3(_broad, _tall, 1.0)) + off)
+
+
 ## What they hold goes where the hand goes.
 func _carry() -> void:
-	_can.visible = action == "water"
-	_mallet.visible = action == "hammer"
+	_can.visible = _work == "water"
+	_mallet.visible = _work == "hammer"
+	_cup.visible = cup and _work == "" and _seated != "lie"
 	if _can.visible or _mallet.visible:
 		var tool := _can if _can.visible else _mallet
 		var arm := Transform3D(Basis.IDENTITY, SHOULDER * Vector3(_broad, _tall, 1.0))  # They are drawn hanging from a straight arm.
 		tool.transform = rig.of(FORE_B) * arm
-	if _bowl:
+	if _cup.visible:
+		_cup.transform = _in_hand(Vector3(-0.055, 0.035, 0.045))
+	if _bowl and sipping:
+		_bowl.transform = _in_hand(Vector3(-0.055, 0.02, 0.045))
+	elif _bowl:
 		var at := rig.of(CHEST) * (_hand[1] * Vector3(_broad, _tall, 1.0))
 		_bowl.transform = Transform3D(Basis(Vector3.UP, 0.0), at + Vector3(-0.07, 0.055, 0.05))
 	_contact.visible = rotation.x > -0.4  # It would stand on edge when the person lies down.
