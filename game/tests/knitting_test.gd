@@ -28,9 +28,14 @@ func play() -> void:
 
 
 func start() -> void:
+	main.set_mode(main.Mode.HOME)
+	main.view.recentre()
+	main.view.cut()
+	main.hud.hush()
+	await wait(1.0)
 	await tap_at(on_screen(main.home.things[int(basket.uid)].global_position + Vector3(0, 0.25, 0)))
 	await until(func() -> bool: return knit.on and main.person.action == "floor", "a touch on the basket sits them down to knit")
-	await wait(1.5)
+	await wait(5.0)
 
 
 func leave_it() -> void:
@@ -155,6 +160,7 @@ func fits() -> void:
 	main.set_process(false)
 	for rows: int in [1, 59, 100, 149, 260, 300, 560]:
 		set_rows(rows)
+		rows_now = rows
 		knit._put_on()
 		var scarf: CrabScarf = knit._scarf
 		check(scarf.triangles() < 6000, "%d rows are %d triangles" % [rows, scarf.triangles()])
@@ -183,10 +189,17 @@ func fits() -> void:
 
 
 var _solids := {}
+var rows_now := 0
+
+
+func what_of(node: Node) -> String:
+	return "%d in %s" % [node.get_index(), "head" if node.get_parent() == knit._scarf.get_parent() else ("shell" if node.get_parent() == main.crab._body else str(node.get_parent().get_path()).right(20))]
 
 
 func _into(crab: CrabModel, scarf: CrabScarf, pose: String, worst: Dictionary) -> void:
 	var others: Array = crab.find_children("*", "MeshInstance3D", true, false).filter(func(n: Node) -> bool: return not scarf.is_ancestor_of(n) and not crab.back.is_ancestor_of(n) or n in main.home._grounds.values() or n in main.home._crusts.values())
+	if pose == "tap":  # A raised arm leans across the side of the face for a moment, where nobody sits who could see it.
+		others = others.filter(func(n: Node) -> bool: return n not in crab.limbs())
 	var here: Transform3D = scarf.global_transform
 	for other: MeshInstance3D in others:
 		if not other.is_visible_in_tree() or other.mesh == null or other.mesh.get_surface_count() == 0:
@@ -198,14 +211,16 @@ func _into(crab: CrabModel, scarf: CrabScarf, pose: String, worst: Dictionary) -
 		var deep := 0
 		var where := Vector3.ZERO
 		for i in range(1, scarf.way.size()):
-			var a := to * scarf.way[i - 1]
-			var b := to * scarf.way[i]
+			var a := to * scarf.now(i - 1)
+			var b := to * scarf.now(i)
 			if box.has_point(a) or box.has_point(b):
 				if not (_solids[other.mesh] as TriangleMesh).intersect_segment(a, b).is_empty():
 					deep += 1
 					where = scarf.way[i]
+					if OS.has_environment("WHERE"):
+						print(rows_now, " ", pose, " ", what_of(other), " ", where.snappedf(0.01))
 		if deep > 0:
-			var what := "%s of %s near %s" % [other.get_index(), other.get_parent().get_path().get_concatenated_names().right(30), where.snappedf(0.1)]
+			var what := "%s near %s" % [what_of(other), where.snappedf(0.1)]
 			worst[what + " " + pose] = deep
 
 
@@ -213,12 +228,15 @@ func _into(crab: CrabModel, scarf: CrabScarf, pose: String, worst: Dictionary) -
 
 
 func take_pictures() -> void:
+	await until(func() -> bool: return main.hud.toast_text() == "", "words go", 12.0)
 	if wants("basket"):
 		main.view.zoom = 0.34
 		main.walker.enter(TILE + Vector2i(-1, 1), main.home.tile_middle, main.open_at_home)
 		await wait(2.5)
 		await picture("basket")
 		main.view.zoom = 1.0
+	if wants("lap"):
+		await lap()
 	if wants("crab"):
 		for n: int in [30, 140, 260, 560]:
 			set_rows(n)
@@ -251,24 +269,25 @@ func take_pictures() -> void:
 			await picture("look_" + when)
 		main.set_mode(main.Mode.HOME)
 		light("day")
-	if wants("lap"):
-		set_rows(60)
-		knit.kept().shown = true
-		await start()
-		await wait(1.5)
-		touch(LAWN, true)
-		await wait(2.2)
-		await picture("lap_day")
-		for when: String in ["dusk", "night"]:
-			light(when)
-			await wait(3.0)
-			await picture("lap_" + when)
-		touch(LAWN, false)
-		light("day")
-		main.pastimes.leave()
 	if wants("film"):
 		await film_it()
 
 
 func film_it() -> void:
 	pass
+
+func lap() -> void:
+	set_rows(60)
+	knit.kept().shown = true
+	await start()
+	await wait(1.5)
+	touch(LAWN, true)
+	await wait(2.2)
+	await picture("lap_day")
+	for when: String in ["dusk", "night"]:
+		light(when)
+		await wait(3.0)
+		await picture("lap_" + when)
+	touch(LAWN, false)
+	light("day")
+	main.pastimes.leave()

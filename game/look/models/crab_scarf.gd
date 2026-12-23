@@ -15,6 +15,7 @@ const TAIL_ROWS := 260.0
 const TAIL := 6.6
 const END := Vector2(1.0, 2.1)  ## How far an end hangs down, at first and at most.
 const AROUND := 10
+const FOOT := 0.75  ## Below this the turns do not give way.
 
 static var _paint: ShaderMaterial
 
@@ -35,7 +36,7 @@ var _lamps := PackedVector4Array()
 var _swing := Vector3.ZERO
 var _speed := Vector3.ZERO
 var _was := Vector3.INF
-var _wound := 1.0
+var _squash := 1.0
 
 
 ## The paint of everything else, with stitches in it. The picture `yarn` says the colour of each stitch; across it are the
@@ -45,8 +46,8 @@ static func paint(look: Look) -> ShaderMaterial:
 		return _paint
 	var code := look.paint.shader.code
 	for change: Array in [
-		["instance uniform float ghost = 0.0;", "instance uniform float ghost = 0.0;\nuniform sampler2D yarn : filter_nearest, repeat_disable;\nuniform float rows = 1.0;\nuniform float wound = 1.0;\nuniform vec3 pulled;\nuniform vec3 swing;\nvarying vec3 knit_n;\nvarying vec3 how;\nvarying vec2 st;\n" + KNIT],
-		["	object_pos = VERTEX;", "	object_pos = VERTEX;\n	st = vec2(UV.x * 13.0, UV.y);\n	how = COLOR.rgb;\n	VERTEX += swing * how.g - pulled * how.r;"],
+		["instance uniform float ghost = 0.0;", "instance uniform float ghost = 0.0;\nuniform sampler2D yarn : filter_nearest, repeat_disable;\nuniform float rows = 1.0;\nuniform float wound = 1.0;\nuniform float squash = 1.0;\nuniform vec3 pulled;\n#define FOOT 0.75\nuniform vec3 swing;\nvarying vec3 knit_n;\nvarying vec3 how;\nvarying vec2 st;\n" + KNIT],
+		["	object_pos = VERTEX;", "	object_pos = VERTEX;\n	st = vec2(UV.x * 13.0, UV.y);\n	how = COLOR.rgb;\n	VERTEX.y = mix(FOOT + (VERTEX.y - FOOT) * squash, VERTEX.y, how.r);\n	VERTEX += swing * how.g - pulled * how.r;"],
 		["	base = albedo_;", WORK],
 		["vec3 n = normalize(world_normal);", "vec3 n = normalize(knit_n);"],
 		["float leaf = step(0.0001, extra.x) * (1.0 - step(0.5, bend));", "float leaf = 0.0;"],
@@ -170,20 +171,22 @@ func _ring(turn: float, out: float) -> Vector3:
 
 
 ## The turns: points with the way out from the stalks at each.
-func _turns(count: float, lift_first: bool) -> Array:
+func _turns(count: float, tail: bool) -> Array:
 	var many := roundi(count * 44.0)
 	var feet := PackedFloat32Array()
 	for i in many + 1:
 		var turn := count * i / many
 		var out := 0.27 + 0.10 + OFF + LOOSE * turn
 		var most := -1.0
-		for d: float in [-0.13, 0.0, 0.13]:
-			for along: float in [-0.02, 0.0, 0.02]:
+		for d: float in [-0.17, 0.0, 0.17]:
+			for along: float in [-0.035, 0.0, 0.035]:
 				var p := _ring(turn + along, out + d)
 				most = maxf(most, _under(p.x, p.z))
-		if lift_first and turn > 0.6:  # Over the end that comes up from below.
+		if turn > 0.6:  # Over the end that comes up from below.
 			var near := absf(wrapf(turn, -0.5, 0.5))
 			most += 0.20 * smoothstep(0.16, 0.05, near)
+		if tail:  # On its way up to the rim.
+			most += 0.35 * smoothstep(count - 0.22, count, turn)
 		feet.append(most)
 	for pass_ in 3:
 		var before := feet.duplicate()
@@ -230,17 +233,18 @@ func _tail(from: Vector3, far: float) -> Array:
 	var to_head := -_rest
 	var spots := []
 	var tip := Vector3(-1, 1.35, 0).normalized()
-	for i in 24:
-		var z := -0.05 - i * 0.32
-		var start := Vector3(-2.35 - 0.5 * smoothstep(0.0, 5.0, float(i)), 1.75, z) - to_head
+	for i in 48:
+		var z := 0.0 - i * 0.16
+		var start := Vector3(-2.35 - 0.5 * smoothstep(0.0, 10.0, float(i)), 1.75, z) - to_head
 		var hit := _shell.intersect_ray(start + tip * 4.0, -tip)
-		if not hit.is_empty():
-			spots.append([hit.position + to_head + tip * (OFF + 0.05), tip])
+		if not hit.is_empty() and hit.position.y + to_head.y > _top * 0.75:  # The upper half of the rim, not what lies below it.
+			var before := smoothstep(-1.0, -0.2, z)  # In front of the rim it lies on what faces forwards.
+			spots.append([hit.position + to_head + tip * (OFF + 0.13 + 0.12 * before) + Vector3(0, 0, 0.28 * before), (tip + Vector3(0, 0, 0.9 * before)).normalized()])
 	if spots.is_empty():
 		return []
 	for i in range(1, 4):  # Slung across the gap between.
 		var k := i / 4.0
-		out.append([from.lerp(spots[0][0], k) - Vector3(0, 0.22 * sin(k * PI), 0), Vector3(-0.35, 1, 0.1).normalized().lerp(tip, k)])
+		out.append([from.lerp(spots[0][0], k) + Vector3(0, 0.32 * sin(k * PI), 0), Vector3(-0.35, 1, 0.1).normalized().lerp(tip, k)])
 	out.append_array(spots)
 	var gone := 0.0
 	for i in range(1, out.size()):
@@ -258,8 +262,8 @@ func _lay(rows: int) -> Array:
 	var since := rows - int(STAGES[stage])
 	var k := clampf(float(since) / (float(STAGES[stage + 1] - STAGES[stage]) if stage < 3 else TAIL_ROWS), 0.0, 1.0)
 	var ends := lerpf(END.x, END.y, k) if stage < 3 else END.y
-	var count := float(mini(stage, 2)) + (1.5 if stage < 3 else 1.34)
-	var turns := _turns(count, count > 2.0)
+	var count := float(mini(stage, 2)) + (1.5 if stage < 3 else 1.32)
+	var turns := _turns(count, stage == 3)
 	_top = 0.0
 	middle = Vector3.ZERO
 	for each: Array in turns:
@@ -458,6 +462,12 @@ func wound_to(amount: float) -> Vector3:
 	return to_global(way[clampi(roundi(amount * (way.size() - 1)), 0, way.size() - 1)]) if way.size() else _head.global_position
 
 
+## Where a point of its way is just now, in the head's space, as the shader has it.
+func now(i: int) -> Vector3:
+	var p := way[i]
+	return p if p.z < -0.35 else Vector3(p.x, FOOT + (p.y - FOOT) * _squash, p.z)
+
+
 func step(dt: float, still: bool) -> void:
 	if not _shape.visible or dt <= 0.0:
 		return
@@ -467,9 +477,8 @@ func step(dt: float, still: bool) -> void:
 		mat.set_shader_parameter("lamps", _lamps)
 	# The turns give way under an eye that is lowered onto them.
 	var low := minf(_head.to_local(_crab.eye(0)).y, _head.to_local(_crab.eye(1)).y) - 0.62
-	var foot := 0.75
-	scale.y = lerpf(scale.y, clampf((low - foot) / maxf(_top - foot, 0.1), 0.35, 1.0), 1.0 - exp(-dt * 12.0))
-	position.y = foot * (1.0 - scale.y)
+	_squash = lerpf(_squash, clampf((low - FOOT) / maxf(_top - FOOT, 0.1), 0.72, 1.0), 1.0 - exp(-dt * 12.0))
+	mat.set_shader_parameter("squash", _squash)
 	mat.set_shader_parameter("pulled", _head.position - Vector3(0, _head.position.y, 0) - Vector3(_rest.x, 0, _rest.z))
 	# The ends lag behind the head and swing a little.
 	var here := _head.global_transform

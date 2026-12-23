@@ -191,7 +191,7 @@ func began() -> void:
 	home.show_thing(_uid, false)
 	_set_out(node.position, node.rotation.y, turned)
 	_clear_view(seat, turned)
-	look_from = {"at": _eye_on, "yaw": turned + 0.16, "pitch": 0.47, "distance": 2.5, "fov": 40.0, "lift": 0.02}
+	look_from = {"at": _eye_on, "yaw": turned + 0.16, "pitch": 0.47, "distance": 3.0, "fov": 40.0, "lift": -0.10}
 	if not kept().get("told", false):
 		kept().told = true
 		say("Hold anywhere and they knit. Let go and they rest. Any wool you fancy.", 7.0, "Nipper")
