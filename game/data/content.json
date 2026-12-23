@@ -96,7 +96,8 @@
   {"id": "small_lantern_string", "name": "Little lanterns", "phase": "first", "found": true, "cost": {}, "tags": ["lamp"]},
   {"id": "small_feast_table", "name": "Little feast table", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake"]},
   {"id": "half_shell", "name": "Half a shell", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake"]},
-  {"id": "parcel", "name": "Parcel", "phase": "first", "found": true, "cost": {}, "tags": ["parcel"]}
+  {"id": "parcel", "name": "Parcel", "phase": "first", "found": true, "cost": {}, "tags": ["parcel"]},
+  {"id": "mending_tray", "name": "Mending tray", "phase": "first", "found": true, "cost": {}, "tags": ["mending"]}
  ],
  "creatures": [
   {"id": "crablets", "name": "Ghost crablets", "phase": "first", "seen_at": "long_sand", "awake": "always", "needs": [{"plant": "pigface", "count": 1}], "needs_text": "pigface in flower", "does": "Line up and copy the big crab. They seem to think it is in charge."},

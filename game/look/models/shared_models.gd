@@ -2,7 +2,7 @@ class_name SharedModels
 extends RefCounted
 ## What friends build together, the little copies they take home, and the parcels they leave. Drawn like ObjectModels.
 
-const HEIGHT := {"sandcastle": 1.05, "driftwood_arch": 2.2, "lantern_string": 2.1, "feast_table": 0.55, "parcel": 0.4, "half_shell": 0.5,
+const HEIGHT := {"sandcastle": 1.05, "driftwood_arch": 2.2, "lantern_string": 2.1, "feast_table": 0.55, "parcel": 0.4, "half_shell": 0.5, "mending_tray": 0.95,
 	"small_sandcastle": 0.5, "small_driftwood_arch": 0.75, "small_lantern_string": 0.75, "small_feast_table": 0.3}
 const WOOD := Color("a98a66")
 const PALE := Color("c9b699")
@@ -21,7 +21,11 @@ static func has(id: String) -> bool:
 
 
 static func lamp_point(id: String) -> Vector3:
-	return {"lantern_string": Vector3(0, 1.75, 0), "small_lantern_string": Vector3(0, 0.5, 0), "half_shell": Vector3(0, 0.27, 0.12)}.get(id, Vector3.INF)
+	return {"lantern_string": Vector3(0, 1.75, 0), "small_lantern_string": Vector3(0, 0.5, 0), "half_shell": Vector3(0, 0.27, 0.12), "mending_tray": MendingModels.LAMP}.get(id, Vector3.INF)
+
+
+static func _mending_tray(m: MeshKit) -> void:
+	MendingModels.tray(m)
 
 
 ## One of the two halves of a cockle, standing on its hinge with its inside to the front. Somewhere there is another that

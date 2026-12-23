@@ -262,7 +262,7 @@ static func add_piece(to: Sheet, shape: PackedVector2Array, middle: Vector2, mov
 	var n := 0
 	for ring: Array in [[0.0, 1], [0.20, 6], [0.40, 11], [0.56, 16], [0.65, 20], [0.74, 24], [0.86, 26], [0.95, 48], [0.975, 60]]:
 		for i: int in ring[1]:
-			var p := Vector2.from_angle((i + 0.5 * (n % 2)) * TAU / ring[1]) * R * ring[0]
+			var p: Vector2 = Vector2.from_angle((i + 0.5 * (n % 2)) * TAU / ring[1]) * R * ring[0]
 			if Geometry2D.is_point_in_polygon(p, edge) and _gap(p, edge) > STEP * 0.55:
 				inside.append(p)
 		n += 1
