@@ -85,6 +85,11 @@ func keep(what: String, loud := 1.0) -> void:
 		_kept[what] = _time
 
 
+## The voice of an animal, by its name. Nothing happens for one whose voice isn't made yet.
+func creature(id: String, loud := 1.0, pitch := 1.0) -> void:
+	effect("creature_" + id, pitch, loud)
+
+
 func set_scene(place: String, light: String, walking: bool) -> void:
 	_light = light
 	_want.sea = {"sea": 0.75, "long_sand": 1.0, "washing_cove": 0.7, "grass_shoulder": 0.55, "sounding_caves": 0.6, "river_mouth": 0.25, "green_pool": 0.0}.get(place, 0.8)
