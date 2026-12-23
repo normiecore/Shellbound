@@ -453,6 +453,9 @@ func _heap(_dt: float) -> bool:
 	elif _part_for > 1.0 and _all_there() and _part == 1:
 		for p in players.slice(1):  # Up close, but not into each other's shells.
 			var gap: Vector3 = group._middle.call(a.tile) - group._middle.call(p.tile)
+			if gap.length() > 1.6:  # It did not get there.
+				leave(p)
+				continue
 			var close: float = maxf(0.0, gap.length() - REACH[p.c.age] - SIDE[a.c.age] - 0.06)
 			for by: float in [close, close * 0.5, 0.0, -0.15, -0.3]:
 				p.nudge = gap.normalized() * by
