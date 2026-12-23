@@ -27,6 +27,7 @@ func _initialize() -> void:
 	await until(func() -> bool: return main.moods._waking < 0.0, "it has found you", 20.0)
 	touched()
 	aside()
+	apart()
 	habits()
 	await sleeps()
 	await stroked()
@@ -75,6 +76,39 @@ func aside() -> void:
 		c.keep_clear(eye, Vector3.FORWARD, person, false)
 		c.step(DT, Vector3.ZERO, 0.0)
 	check(range(10).all(func(i: int) -> bool: return c._aside[i] == 0.0), "and everything comes back")
+	c.free()
+
+
+## A raised claw goes through neither a feeler, nor an eye, nor whoever sits in front.
+func apart() -> void:
+	var c := CrabModel.new()
+	main.add_child(c)
+	c.build(main.look)
+	c.peek = 1.0
+	for what: String in ["wipe", "stretch", "bump", "tap_claw"]:
+		for side in 2:
+			c.jump_to(Vector3.ZERO, 0.0)
+			c.set("tap_side" if what == "tap_claw" else what + "_side", side)
+			c.bump_at = main.moods.bump_place(side, Transform3D.IDENTITY)
+			var feeler := INF
+			var eye := INF
+			var seat := INF
+			for i in 24:
+				c.set(what, minf(i / 20.0, 1.0))
+				c.step(0.1, Vector3.ZERO, 0.0)
+				var limbs := c._limbs.points()
+				var face := c._face.points()
+				var arm := c._limbs.triangles(range(CrabModel.ARM + side * 4, CrabModel.ARM + 4 + side * 4))
+				var line := c._face.triangles(range(CrabModel.FEELER + side * 6, CrabModel.FEELER + 6 + side * 6))
+				for a in range(0, arm.size(), 9):
+					var at := limbs[arm[a]] * CrabModel.SIZE
+					for e in 2:
+						eye = minf(eye, at.distance_to(c.eye(e)) - CrabParts.LID * CrabModel.SIZE)
+					seat = minf(seat, at.distance_to(Travel.SEAT + Vector3(0, 0.6, 0)))
+					for b in range(0, line.size(), 60):
+						feeler = minf(feeler, at.distance_to(c._body.transform * face[line[b]] * CrabModel.SIZE))
+			check(feeler > 0.3 and eye > -0.05 and seat > 2.0, "%s %d touches nothing: feeler %.2f, eye %.2f, seat %.2f" % [what, side, feeler, eye, seat])
+			c.set(what, 0.0)
 	c.free()
 
 
