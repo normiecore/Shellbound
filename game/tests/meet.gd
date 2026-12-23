@@ -1,15 +1,15 @@
 extends SceneTree
 ## Pictures of animals where they live, in the game itself: the view that a player has, then each of them from close by.
 ## VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path game --rendering-driver vulkan --rendering-method mobile
-##   --resolution 400x860 -s res://tests/meet.gd -- OUT.png PLACE_LIGHT [who=id,id:kind,...] [after=seconds] [turn=degrees] [stand=x,y]
-## PLACE is a landing, green_pool or home. Without `who` it is whoever the rules send.
+##   --resolution 400x860 -s res://tests/meet.gd -- OUT.png PLACE_LIGHT [who=id,id:kind,...] [after=seconds] [turn=degrees] [stand=x,y] [regulars=yes]
+## PLACE is a landing, green_pool or home. Without `who` it is whoever the rules send. `regulars` pictures those who live there.
 
 
 func _initialize() -> void:
 	var args := Array(OS.get_cmdline_user_args())
 	var out: String = args.pop_front()
 	var name_: String = args.pop_front()
-	var opt := {"who": "", "after": "3", "turn": "", "stand": "", "seed": "7", "new": "no"}
+	var opt := {"who": "", "after": "3", "turn": "", "stand": "", "seed": "7", "regulars": "no"}
 	for a: String in args:
 		opt[a.get_slice("=", 0)] = a.get_slice("=", 1)
 	seed(int(opt.seed))
@@ -85,9 +85,23 @@ func _initialize() -> void:
 	while not c.all_here():
 		await process_frame
 	print("%d draws, %dk triangles" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0])
+	var them := []  # Each its middle, which way it faces, its size and a name.
+	for one: Critters.One in c.ones:
+		them.append([one.middle(), one.node.global_basis.z, one.size, "%s:%d %s %s at %s" % [one.id, one.kind, one.spot, one.act, one.node.position]])
+	if opt.regulars == "yes":
+		them.clear()
+		var life: Dictionary = main.home.animals if place == "home" else {}
+		for beach: Shore in main.wildlife.ashore:
+			if beach.place == place:
+				life = beach.animals
+		for id: String in life:
+			for a: Animal in (life[id] as Node3D).find_children("*", "Animal", true, false) + ([life[id]] if life[id] is Animal else []):
+				if a.is_visible_in_tree():
+					var size := float(a.about.size) * a.scale.x
+					them.append([a.global_transform * Vector3(0, float(a.about.size) * (-0.5 if id == "flying_fox" else 0.4), 0), a.global_basis.z, size, "%s at %s" % [id, a.global_position]])
 	var side := 320
 	var cols := 5
-	var sheet := Image.create(400 + cols * side, maxi(860, ceili(c.ones.size() / float(cols)) * side), false, Image.FORMAT_RGB8)
+	var sheet := Image.create(400 + cols * side, maxi(860, ceili(them.size() / float(cols)) * side), false, Image.FORMAT_RGB8)
 	sheet.blit_rect(whole, Rect2i(0, 0, 400, 860), Vector2i.ZERO)
 	var camera := Camera3D.new()
 	camera.fov = 26.0
@@ -95,13 +109,10 @@ func _initialize() -> void:
 	camera.current = true
 	main.hud.visible = false
 	main.set_process(false)  # Everybody holds still for their picture.
-	for i in c.ones.size():
-		var one: Critters.One = c.ones[i]
-		var p := one.middle()
-		var away := one.size * 2.6 + 0.9
-		var face := one.node.global_basis.z.normalized()
-		var to := (face.rotated(Vector3.UP, 0.7) + Vector3(0, 0.42, 0)).normalized()
-		camera.look_at_from_position(p + to * away, p)
+	for i in them.size():
+		var p: Vector3 = them[i][0]
+		var to := ((them[i][1] as Vector3).normalized().rotated(Vector3.UP, 0.7) + Vector3(0, 0.42, 0)).normalized()
+		camera.look_at_from_position(p + to * (float(them[i][2]) * 2.6 + 0.9), p)
 		for n in 3:
 			await process_frame
 		await RenderingServer.frame_post_draw
@@ -112,6 +123,6 @@ func _initialize() -> void:
 		picture = picture.get_region(Rect2i(0, (h - w) / 2, w, w))
 		picture.resize(side, side)
 		sheet.blit_rect(picture, Rect2i(0, 0, side, side), Vector2i(400 + (i % cols) * side, (i / cols) * side))
-		print("%d %s:%d %s %s at %s" % [i, one.id, one.kind, one.spot, one.act, one.node.position])
+		print(i, " ", them[i][3])
 	sheet.save_png(out)
 	quit()

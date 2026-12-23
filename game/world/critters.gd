@@ -131,13 +131,12 @@ func show_these(list: Array, seed_value: int, keep_off: Dictionary, entry: Vecto
 			var about: Dictionary = Animal.code(one.id).ABOUT
 			one.size = float(about.size)
 			one.speed = float(about.get("speed", 1.0))
-			Skins.fetch(one.id)
 			_coming.append(one)
 
 
 ## Draws the next one who is due, if its shape has come from storage.
 func _bring() -> void:
-	if _coming.is_empty() or not Skins.is_here(_coming[0].id):
+	if _coming.is_empty():
 		return
 	var one: One = _coming.pop_front()
 	one.node = Animal.make(_look, one.id, one.kind)
