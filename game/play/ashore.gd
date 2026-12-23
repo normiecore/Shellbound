@@ -590,12 +590,13 @@ func _take(area: Shore, index: int) -> void:
 	if game.shore == null:
 		return
 	var kind: String = game.sim.take(area.place, index)
+	var many := Sim.heap(game.sim.state.places[area.place].spots[index])
 	if kind == "":
 		return
 	var node: Node3D = area.pickup_nodes[index]
 	game.into_satchel(node, node.hide)
 	game.sound.play("pick")
-	game.hud.say("%s seed." % game.content.name_of(kind.trim_prefix("seed:")) if kind.begins_with("seed:") else kind.capitalize() + ".", 1.6)
+	game.hud.say("%s seed." % game.content.name_of(kind.trim_prefix("seed:")) if kind.begins_with("seed:") else (Satchel.list({kind: many}) + "." if many > 1 else kind.capitalize() + "."), 1.6)
 
 
 func _find(area: Shore) -> void:
