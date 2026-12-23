@@ -32,6 +32,10 @@ func refresh() -> void:
 func _flourish() -> void:
 	refresh()
 	var person: PersonModel = game.person
+	var out: Vector3 = person.get_parent().to_local(game.view.global_position) - person.position
+	var round_to := person.rotation.y + wrapf(atan2(out.x, out.z) - person.rotation.y, -PI, PI)
+	if not game.walker.is_walking():  # Round to whoever is watching, to be looked at.
+		person.create_tween().tween_property(person, "rotation:y", round_to, 0.45).set_trans(Tween.TRANS_SINE)
 	person.scale = Vector3(1.04, 0.86, 1.04)
 	person.create_tween().tween_property(person, "scale", Vector3.ONE * 0.95, 0.55).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	game.sound.effect("cloth", 1.0, 0.9)
