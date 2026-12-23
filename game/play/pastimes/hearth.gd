@@ -240,7 +240,7 @@ func _puff(count: int) -> void:
 			return
 		var a := randf() * TAU
 		var out := Vector3(cos(a), 0, sin(a))
-		_spark.append([out * randf_range(0.16, 0.30) + Vector3(0, 0.22, 0), out * randf_range(0.10, 0.45) + Vector3(0, randf_range(1.0, 2.1), 0), randf_range(0.016, 0.034), 0.0, randf_range(1.1, 2.6)])
+		_spark.append([out * randf_range(0.16, 0.30) + Vector3(0, 0.22, 0), out * randf_range(0.10, 0.45) + Vector3(0, randf_range(1.0, 2.1), 0), randf_range(0.012, 0.025), 0.0, randf_range(1.1, 2.6)])
 
 
 func _rise(dt: float) -> void:

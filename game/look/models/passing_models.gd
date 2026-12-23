@@ -187,7 +187,7 @@ static func _bell(m: MeshKit) -> void:
 
 
 static func _drop(m: MeshKit) -> void:
-	m.ball(Vector3.ZERO, 1.0, func(_u: float, v: float, _p: Vector3) -> Color: return Color(0.97, 1.0, 1.0, 0.0).lerp(Color(0.48, 0.70, 0.86, 0.0), smoothstep(0.25, 0.85, v)), 6, 3)
+	m.ball(Vector3.ZERO, 1.0, func(_u: float, v: float, _p: Vector3) -> Color: return Color(0.97, 1.0, 1.0, 0.7).lerp(Color(0.52, 0.76, 0.92, 0.4), smoothstep(0.25, 0.85, v)), 7, 4)
 
 
 ## Four points, for the sun on the water.
@@ -216,8 +216,8 @@ static func _star(m: MeshKit) -> void:
 
 ## A dark little beetle with a lamp at the end of it.
 static func _firefly(m: MeshKit) -> void:
-	m.ball(Vector3(0, 0, 0.62), Vector3(0.34, 0.30, 0.52), Color(0.20, 0.13, 0.12, 0.0), 5, 3)
-	m.ball(Vector3(0, -0.05, -0.30), Vector3(0.62, 0.56, 0.72), func(_u: float, v: float, _p: Vector3) -> Color: return _shines(Color(1.0, 0.98, 0.62).lerp(Color(0.86, 0.86, 0.22), v)), 6, 4)
+	m.ball(Vector3(0, 0, 0.62), Vector3(0.30, 0.27, 0.46), Color(0.20, 0.13, 0.12, 0.0), 5, 3)
+	m.ball(Vector3(0, -0.05, -0.30), Vector3(0.78, 0.72, 0.84), func(_u: float, v: float, _p: Vector3) -> Color: return _shines(Color(1.0, 1.0, 0.74).lerp(Color(1.0, 0.88, 0.26), smoothstep(0.3, 0.9, v))), 6, 4)
 	for s: float in [-1.0, 1.0]:
 		m.surf(2, 1, func(u: float, v: float) -> Vector3: return Vector3(s * (0.15 + 0.75 * u), 0.28 + 0.38 * u, 0.55 - 0.50 * v * (0.4 + u)), Color(0.72, 0.74, 0.70, 0.3), false, false)
 

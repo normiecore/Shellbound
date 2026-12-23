@@ -154,7 +154,7 @@ func _has_place(kind: String) -> bool:
 func _place(kind: String) -> Dictionary:
 	match kind:
 		"sail": return _sea_spot(200.0, 300.0, 26.0, 5.0)
-		"whale": return _sea_spot(70.0, 115.0, 16.0)
+		"whale": return _sea_spot(62.0, 125.0, 15.0)
 		"fish": return _sea_spot(24.0, 50.0, 4.0)
 		"bottle": return _sea_spot(13.0, 42.0, 3.0)
 		"lanterns": return _sea_spot(42.0, 85.0, 14.0)
@@ -226,6 +226,9 @@ func _seen(at: Vector3) -> bool:
 	for box: AABB in [AABB(Vector3(-3.6, 4.0, -7.6), Vector3(7.2, 5.6, 12.0)), AABB(Vector3(-2.6, 2.6, 4.0), Vector3(5.2, 5.4, 4.6))]:  # Its body and its head.
 		if box.intersects_segment(into * eye, into * at):
 			return false
+	var body: Vector3 = game.person.global_position + Vector3(0, 0.95, 0)
+	if Geometry3D.get_closest_point_to_segment(body, eye, at).distance_to(body) < 1.15:
+		return false
 	for i in range(1, 22):
 		var q := eye.lerp(at, i / 22.0)
 		if q.y < game.island.height(q.x, q.z) - 0.1:
@@ -256,8 +259,14 @@ func _sea_spot(near: float, far: float, room: float, high := 0.6) -> Dictionary:
 			continue
 		if near < 100.0 and not (_seen(at + along * room * 0.5 + Vector3(0, high, 0)) and _seen(at - along * room * 0.5 + Vector3(0, high, 0))):
 			continue
-		return {"at": at, "along": along * (1.0 if randf() < 0.5 else -1.0), "far": far_off, "away": way}
+		# With the way the view wanders round, so that it stays in the picture longer.
+		return {"at": at, "along": along * (signf(_pan()) if _pan() != 0.0 else (1.0 if randf() < 0.5 else -1.0)), "far": far_off, "away": way}
 	return {}
+
+
+## How fast the resting view turns by itself, in radians a second.
+func _pan() -> float:
+	return float(game.quiet._view.get("drift", 0.0)) if game.quiet.resting() and not game.view.still else 0.0
 
 
 func _is_sea(at: Vector3) -> bool:
@@ -360,13 +369,19 @@ func _begin_sail(p: Dictionary) -> void:
 	p.half = _half(p.far) + 9.0
 	p.all = clampf(p.half * 2.0 / 1.45, 62.0, 118.0)
 	p.middle = p.at
+	# The picture itself moves along the horizon, often faster than so distant a boat. Then the boat is the one that is
+	# overtaken, and it comes in at the side the view turns towards.
+	var sweep := absf(_pan()) * float(p.far)
 	p.pace = p.half * 2.0 / p.all
+	var falls_behind: bool = sweep - p.pace > 0.6
+	p.from = p.half if falls_behind else -p.half
+	p.pace = sweep - p.pace if falls_behind else sweep + p.pace
 	boat.scale = Vector3.ONE * 1.25
 
 
 func _run_sail(p: Dictionary, _dt: float) -> void:
 	var boat: MeshInstance3D = p.nodes[0]
-	p.at = p.middle + p.along * (p.pace * p.t - p.half)
+	p.at = p.middle + p.along * (p.pace * p.t + p.from)
 	# Over the swell: the bow lifts, and the whole boat leans a little away from the wind.
 	boat.position = p.at + Vector3(0, 0.12 * sin(p.t * 0.9), 0)
 	boat.rotation = Vector3(0.05 + 0.025 * sin(p.t * 0.7), atan2(-p.along.z, p.along.x), 0.03 * sin(p.t * 0.9 + 0.8))
@@ -376,7 +391,7 @@ func _run_sail(p: Dictionary, _dt: float) -> void:
 func _begin_whale(p: Dictionary) -> void:
 	_one(p, PassingModels.find("whale"))
 	p.go = (p.along + p.away * randf_range(-0.35, 0.35)).normalized()
-	p.at -= p.go * 17.0  # The long roll at the end comes in the middle.
+	p.at -= p.go * 17.0 - p.along * absf(_pan()) * p.far * 20.0  # The long roll at the end comes in the middle.
 	p.blown = 0
 
 
@@ -684,11 +699,11 @@ func _begin_cloud(p: Dictionary) -> void:
 	var over := MeshInstance3D.new()
 	over.mesh = PassingModels.find("cloud")
 	over.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	over.material_override = _shade_paint()
+	over.material_override = game.look.paint  # What is see-through throws no shadow.
 	game.add_child(over)
 	var on_sea := MeshInstance3D.new()
 	on_sea.mesh = over.mesh
-	on_sea.material_override = _shade
+	on_sea.material_override = _shade_paint()
 	on_sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	game.add_child(on_sea)
 	p.nodes.append_array([over, on_sea])
@@ -826,7 +841,7 @@ func _burst(b: Dictionary, loud: float) -> void:
 	for i in 6:
 		var a: float = i * TAU / 6.0 + b.seed
 		var out: Vector3 = game.view.global_basis * Vector3(cos(a), sin(a), 0.25)
-		_toss(b.at + out * b.size * 0.92, out * 1.1 * sqrt(b.size) + Vector3(0, 0.9, 0), b.size * (0.13 + 0.035 * (i % 3)), 0.0, 4.6)
+		_toss(b.at + out * b.size * 0.92, out * 0.7 * sqrt(b.size) + Vector3(0, 0.7, 0), b.size * (0.15 + 0.04 * (i % 3)), 0.0, 4.2)
 
 
 func _pop(b: Dictionary) -> void:
@@ -898,8 +913,8 @@ func _gather(dt: float, rests: bool) -> void:
 		var way: Vector3 = at.call(t + 0.1) - now
 		var turn := Basis.looking_at(-way.normalized(), Vector3.UP) if way.length() > 0.001 and absf(way.normalized().y) < 0.98 else Basis.IDENTITY
 		var glow := smoothstep(-0.55, 0.35, sin(_time * (0.9 + 0.12 * (i % 5)) + i * 1.9))
-		_flies.multimesh.set_instance_transform(i, Transform3D(turn.scaled_local(Vector3.ONE * maxf(0.001, (0.040 + 0.012 * glow) * smoothstep(0.0, 0.25, _fly[i]))), now))
-		_flies.multimesh.set_instance_custom_data(i, Color(0, 0, 0.30 + 0.75 * glow, 0))
+		_flies.multimesh.set_instance_transform(i, Transform3D(turn.scaled_local(Vector3.ONE * maxf(0.001, (0.034 + 0.020 * glow) * smoothstep(0.0, 0.25, _fly[i]))), now))
+		_flies.multimesh.set_instance_custom_data(i, Color(0, 0, 0.66 + 0.40 * glow, 0))
 	if not any and want == 0:
 		_fly.clear()
 		_flies.queue_free()

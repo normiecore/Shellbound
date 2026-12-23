@@ -54,7 +54,7 @@ func fire_ring(lit := true) -> Dictionary:
 ## Looks for a view that has a place for this, the way another would come along by itself.
 func call_up(kind: String) -> bool:
 	var place: String = main.quiet._place()
-	for i in 60:
+	for i in 120:
 		if kinds.passing(kind):
 			return true
 		var view: Dictionary = main.quiet.views.make(["person", "crab", "sky", "water", "person", "low"][i % (6 if place == "shore" else 5)])
