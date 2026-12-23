@@ -167,8 +167,8 @@ func _process(dt: float) -> void:
 	_said.size = Vector2(size.x - 52, high)
 	_who.size = Vector2(size.x - 52, Paper.pt(24))
 	_who.modulate.a = _said.modulate.a if _who.text != "" else 0.0
-	_who.position = Vector2(26, size.y - _safe.y - 98 - spare - _said.get_line_count() * _said.get_line_height() - Paper.pt(25))
-	_said.position = Vector2(26, size.y - _safe.y - 98 - high - spare)
+	_who.position = Vector2(26, size.y - _safe.y - 114 - spare - _said.get_line_count() * _said.get_line_height() - Paper.pt(25))
+	_said.position = Vector2(26, size.y - _safe.y - 114 - high - spare)
 	var tall := 178.0 + high + (cloth.height() - 60) * cloth.out if _sheet == null else maxf(300.0, _sheet.size.y * _sheet.scale.y + _safe.y + 130.0)
 	_foot.position = Vector2(0, size.y - tall)
 	_foot.size = Vector2(size.x, tall)
