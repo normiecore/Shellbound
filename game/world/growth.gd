@@ -6,8 +6,8 @@ extends RefCounted
 enum { PALM_TALL, PALM_LEAN, BROADLEAF, TREE_FERN, BANKSIA, SHRUB, SHRUB_FLOWER, BOULDER, CLUMP, WALL, HUT, MOUTH }
 
 ## The sculpted models for each, where there are some. The rest are drawn here.
-const SCULPTED := {PALM_TALL: ["palm_tall"], PALM_LEAN: ["palm_lean"], BROADLEAF: ["broadleaf"], TREE_FERN: ["tree_fern"], BANKSIA: ["banksia"], SHRUB: ["shrub_white"],
-	SHRUB_FLOWER: ["shrub_pink", "shrub_white"], BOULDER: ["boulder_a", "boulder_b", "boulder_c"]}
+const SCULPTED := {PALM_TALL: ["palm_tall"], PALM_LEAN: ["palm_lean"], BROADLEAF: ["broadleaf"], TREE_FERN: ["tree_fern"], BANKSIA: ["banksia"],
+	BOULDER: ["boulder_a", "boulder_b", "boulder_c"]}
 const LOOKS := 4  ## Different shapes of each, so that no two neighbours match.
 const INNER := 84.0  ## The land is in pieces: five in the middle, and round them one at each landing and one between.
 

@@ -53,6 +53,23 @@ static func along(c: Vector3, origin: Vector3, ray: Vector3) -> float:
 	return INF
 
 
+## How high the shell or its spire stands over a point on the ground, or 0 beside them.
+static func high(c: Vector3, x: float, z: float) -> float:
+	var top := TOP * sin(pow(clampf((4.70 - Vector2(x - c.x, z - c.z).length()) / (4.70 - RIM), 0.0, 1.0), 1.0 / 1.9) * PI * 0.5)
+	var from: Vector3 = c + SPIRE[0]
+	var axis: Vector3 = SPIRE[1] - SPIRE[0]
+	var flat := Vector2(axis.x, axis.z)
+	var gap := Vector2(x - from.x, z - from.z)
+	if absf(gap.cross(flat)) / flat.length() < SPIRE[2] and gap.length() < flat.length() + SPIRE[2]:
+		for i in 10:
+			var t := i / 10.0
+			var r: float = SPIRE[2] * (1.0 - t)
+			var off := (gap - flat * t).length()
+			if off < r:
+				top = maxf(top, from.y + axis.y * t + sqrt(r * r - off * off))
+	return top
+
+
 static func _wide(k: float) -> float:
 	return lerpf(4.70, RIM, pow(k, 1.9))
 

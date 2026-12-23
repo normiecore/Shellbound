@@ -33,6 +33,7 @@ var ashore := Ashore.new(self)
 var nipper := Nipper.new(self)
 var noticing := Noticing.new(self)
 var chores := Chores.new(self)
+var arrange := Arrange.new(self)
 var dressing := Dressing.new(self)
 var cooking := Cooking.new(self)
 var uses := Uses.new(self)
@@ -112,12 +113,14 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, chores, dressing, cooking, uses, furniture, chill, crabs, stories, backup, keeper, postcards, gauge, tides, islanders, wildlife, together, moods, cups, sites, hopes, bond, space]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, chores, arrange, dressing, cooking, uses, furniture, chill, crabs, stories, backup, keeper, postcards, gauge, tides, islanders, wildlife, together, moods, cups, sites, hopes, bond, space]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
 	_connect_page()
+	await cover.begin(self)
 	await _build()
+	cover.end()
 	_start()
 
 
@@ -126,16 +129,20 @@ func _build() -> void:
 	hud.thumbs = await Thumbs.make(look, content, self)
 	hud.satchel.texture = hud.thumbs.get("satchel")
 	add_child(island)
-	island.build(look)
+	await island.build(look)
 	await get_tree().process_frame
 	add_child(crab)
+	await Cover.breath()
 	crab.build(look)
+	await Cover.breath()
 	_whale = CreatureModels.whale(look)
 	_whale.visible = false
 	look.set_far(_whale)
 	add_child(_whale)
 	add_child(weather)
+	await Cover.breath()
 	person.build(look)
+	await Cover.breath()
 	person.scale = Vector3.ONE * 0.95
 	walker.eye = func() -> Vector3: return person.get_parent().to_local(view.global_position)
 	for i in 10:
@@ -144,15 +151,18 @@ func _build() -> void:
 		_drops.append(look.put(drop, self, Vector3.ZERO, false))
 		_drops[-1].visible = false
 	travel.build()
+	await Cover.breath()
 	hands.build()
-	ashore.build()
+	await ashore.build()
 	nipper.build()
 	cooking.build()
 	chill.build()
 	crabs.build()
+	await Cover.breath()
 	stories.build()
 	tides.build()
 	wildlife.build()
+	await Cover.breath()
 	together.build()
 	await get_tree().process_frame
 
@@ -434,6 +444,7 @@ func _process(dt: float) -> void:
 	_aim_view(dt)
 	hands.step(dt)
 	chores.step(dt)
+	arrange.step(dt)
 	cooking.step(dt)
 	furniture.step(dt)
 	chill.step(dt)
@@ -628,7 +639,7 @@ func _look_over(at: Vector3) -> float:
 
 func _aim_view(dt: float) -> void:
 	var base := Transform3D(Basis(Vector3.UP, crab.yaw()), Vector3(crab.position.x, 0, crab.position.z))
-	if walker.is_walking():  # Setting off brings the player back to the middle.
+	if walker.is_walking() and not hands.busy():  # Setting off brings the player back to the middle.
 		view.slide = view.slide.lerp(Vector3.ZERO, 1.0 - exp(-dt * 2.5))
 	view.keep_out = Vector4(crab.position.x, 6.0, crab.position.z, 9.5) if shore else Vector4.ZERO
 	view.ground = _floor_under
@@ -812,12 +823,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.index == _holder:
 			hands.finger = event.position
 		if hands.busy():
-			if event is InputEventScreenTouch and not event.pressed and event.index == _holder:
+			if event.index != _holder:
+				hands.other_finger(event)
+			elif event is InputEventScreenTouch and not event.pressed:
 				_touches.clear()
 				hands.let_go()
 			return
 		if satchel.takes(event):
 			_touches.clear()
+			return
+		if arrange.takes(event):
 			return
 		if _close_for > 0.0:  # It keeps still under the finger, so a touch meets what it was meant for.
 			_close_for = maxf(_close_for, 1.0)
@@ -988,6 +1003,8 @@ func _tap(at: Vector2) -> void:
 
 
 func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
+	if arrange.tapped(at):
+		return
 	# A touch on something being put together or planted lends a hand.
 	if stories.tap_home(at):
 		return
@@ -1001,6 +1018,9 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if together.neighbours.tap_far(at):
 		return
 	var tile: Variant = home.tile_under(origin, ray)
+	if hands.is_warm(thing) and content.is_planter(thing.id):  # Even when what grows in it is ready to pick.
+		hands.turn(thing)
+		return
 	# Something ready to tend comes first, whatever happens to be sitting beside it.
 	if tile != null:
 		var ready := sim.plant_at(tile)
@@ -1041,6 +1061,8 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 			return
 	if home.bartle and screen_gap(home.bartle.global_position + Vector3(0, 0.7, 0), at) < REACH:
 		islanders.talk("bartle", "home")
+		return
+	if tile != null and furniture.touch_ground(thing, tile, at):
 		return
 	if tile != null and content.is_ground(thing.get("id", "")) and ObjectModels.is_seat(thing.id) and open_at_home(tile):
 		uses.sit(thing, Callable(), tile)
@@ -1146,10 +1168,12 @@ func ask_name(then: Callable, asks := "") -> void:
 		then.call(), ["Nipper", asks] if asks != "" else ["", "What will you call it?"])
 
 
-## The angle nearest to this one from which no part of the giant crab hides the player or what they are being shown.
+## The angle nearest to this one from which no part of the giant crab hides the player or what they are being shown,
+## and no log or rock on the beach hides that either.
 func _clear_of_crab(to: float, world: Vector3) -> float:
 	var middle: Vector3 = person.global_position + Vector3(0, 0.9, 0)
 	var eye := view.global_position - middle
+	var half := 1.0 / view.get_camera_projection().x.x  # Of the picture's width, one step away.
 	var best := to
 	var fewest := 99
 	for i in range(0, 8):
@@ -1162,10 +1186,23 @@ func _clear_of_crab(to: float, world: Vector3) -> float:
 				for p: Vector3 in [middle, world + Vector3(0, 0.4, 0)]:
 					if box.has_point(inside * from) or box.intersects_segment(inside * p, inside * from):
 						hidden += 1
+			hidden += int(shore.hides(world + Vector3(0, 0.15, 0), from)) + int(is_behind_us(world, from))
+			var ahead := Vector2(middle.x - from.x, middle.z - from.z)
+			if absf(ahead.angle_to(Vector2(world.x - from.x, world.z - from.z))) > atan(0.8 * half):  # Out of the picture.
+				hidden += 3
 			if hidden < fewest:
 				fewest = hidden
 				best = to + way
 	return best
+
+
+## Whether the player or Nipper stands between something low and the eye.
+func is_behind_us(world: Vector3, from: Vector3) -> bool:
+	for who: Array in [[person.global_position, 1.8, 0.6], [nipper.stands_at(), 0.7, 0.65]]:
+		var near := Geometry3D.get_closest_points_between_segments(world + Vector3(0, 0.15, 0), from, who[0], who[0] + Vector3(0, who[1], 0))
+		if near[0].distance_to(near[1]) < who[2] and near[0].distance_to(world) > 0.5:
+			return true
+	return false
 
 
 ## Brings something into the picture by turning round the player.
@@ -1303,7 +1340,7 @@ func _use(item: Dictionary, then := Callable()) -> void:
 	var seat := together.free_seat(item)
 	if seat.is_empty():
 		return
-	var out := (Basis(Vector3.UP, -int(item.turn) * PI * 0.5) * Vector3(0, 0, 1)).round()
+	var out := (here_home().way_out(item) * Vector3(0, 0, 1)).round()
 	var front := Vector2i(int(out.x), int(out.z))
 	var from: Array[Vector2i] = []
 	for side: int in [1, -1] if item.id in ["hammock", "feast_table"] else [1]:
@@ -1316,7 +1353,7 @@ func _use(item: Dictionary, then := Callable()) -> void:
 		if not here_home().things.has(int(item.uid)) or seat.is_empty():
 			return
 		var node: Node3D = here_home().things[int(item.uid)]
-		walker.take_seat(Transform3D(node.basis.orthonormalized() * Basis(Vector3.UP, seat[1]), node.position + node.basis.orthonormalized() * seat[0]), seat[2])
+		walker.take_seat(Transform3D(here_home().way_out(item) * Basis(Vector3.UP, seat[1]), node.position + here_home().way_out(item) * seat[0]), seat[2])
 		here_home().pop(int(item.uid), 0.06, false)
 		if then.is_valid():
 			then.call()

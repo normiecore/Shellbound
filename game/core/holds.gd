@@ -1,0 +1,78 @@
+class_name Holds
+extends RefCounted
+## Dishes and picked things kept on furniture, each in a place of its own: a pantry, a drying rack. Saved on the thing
+## itself as look.on, a list as long as there are places, with null or {kind, id, t} in each. Keepsakes are in core/shelf.gd.
+
+const ROOM := {"pantry": 6, "kitchen_counter": 2, "drying_rack": 4, "flower_boots": 3}
+const KINDS := {"pantry": ["dish"], "kitchen_counter": ["dish", "gift"], "drying_rack": ["gift"], "flower_boots": ["gift"]}
+## What has a stem to hang it by or stand it up on.
+const STEMS := ["pigface", "sea_spinach", "beach_glory", "sea_daisy", "moonflower", "nest_fern", "ginger", "silver_grass", "paper_daisy", "coast_rosemary", "banksia", "grass_tree"]
+const DRIES_IN := 86400.0
+
+
+static func on(item: Dictionary) -> Array:
+	var look: Variant = item.get("look")
+	var all: Array = [] if look == null else look.get("on", [])
+	all = all.duplicate()
+	all.resize(ROOM.get(item.get("id", ""), 0))
+	return all
+
+
+static func count(item: Dictionary) -> int:
+	return on(item).filter(func(each: Variant) -> bool: return each != null).size()
+
+
+static func fits(item: Dictionary, kind: String, id: String) -> bool:
+	return kind in KINDS.get(item.get("id", ""), []) and (item.id not in ["drying_rack", "flower_boots"] or id in STEMS)
+
+
+## Out of the satchel and into place `slot`, or the first that is free. Returns where it is now, or -1.
+static func put(sim: Sim, item: Dictionary, kind: String, id: String, now: float, slot := -1) -> int:
+	var all := on(item)
+	if slot < 0 or slot >= all.size() or all[slot] != null:
+		slot = all.find(null)
+	if slot < 0 or not fits(item, kind, id):
+		return -1
+	if not (Kitchen.take_bowl(sim, id) if kind == "dish" else sim.give_away(id)):
+		return -1
+	all[slot] = {"kind": kind, "id": id, "t": now}
+	_keep(sim, item, all)
+	return slot
+
+
+## Back into the satchel. Returns what it was, or {}.
+static func take(sim: Sim, item: Dictionary, slot: int) -> Dictionary:
+	var all := on(item)
+	if slot < 0 or slot >= all.size() or all[slot] == null:
+		return {}
+	var was: Dictionary = all[slot]
+	all[slot] = null
+	if was.kind == "dish":
+		Kitchen.give_bowl(sim, was.id)
+	else:
+		sim.state.bag.gifts[was.id] = int(sim.state.bag.gifts.get(was.id, 0)) + 1
+	_keep(sim, item, all)
+	return was
+
+
+static func clear(sim: Sim, item: Dictionary) -> void:
+	for i in on(item).size():
+		take(sim, item, i)
+
+
+static func is_dry(each: Dictionary, now: float) -> bool:
+	return now - float(each.t) >= DRIES_IN
+
+
+## Empty, it is just like any other of its kind again.
+static func _keep(sim: Sim, item: Dictionary, all: Array) -> void:
+	var look: Dictionary = item.look if item.get("look") != null else {}
+	if all.any(func(each: Variant) -> bool: return each != null):
+		look.on = all
+	else:
+		look.erase("on")
+	if look.is_empty():
+		item.erase("look")
+	else:
+		item.look = look
+	sim.dirty = true

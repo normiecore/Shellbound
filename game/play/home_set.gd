@@ -13,6 +13,11 @@ func touch(_thing: Dictionary, _at: Vector2) -> bool:
 	return false
 
 
+## A touch on something that lies on the ground, before anybody walks or sits there. Returns whether that was all it was.
+func touch_ground(_thing: Dictionary, _tile: Vector2i, _at: Vector2) -> bool:
+	return false
+
+
 ## Every frame while the home is there. Give work back as soon as there is none: see `moving` in Furniture.
 func step(_dt: float) -> void:
 	pass
