@@ -77,3 +77,18 @@ func case_down_again_at_once() -> void:
 		await until(func() -> bool: return main.ashore.riding, "stepping onto the claw", 30.0)
 		check(main.ashore.near > 0.99, "it is close in to be climbed: %s" % main.ashore.near)
 		await until(func() -> bool: return main.mode == main.Mode.HOME, "coming up", 30.0)
+
+
+## The crab went on making up its mind after the player had gone, and could walk off with a home that had only just begun.
+func case_leaving_while_it_makes_up_its_mind() -> void:
+	for into: float in [1.0, 3.2, 4.3]:
+		await open_home(garden([]))
+		main.travel.go()
+		await until(func() -> bool: return main.travel.seated, "sitting between its eyes")
+		sim.state.steps_seen.erase("nudged")  # The first time it is shown somewhere, it always goes.
+		main.travel._show(main.travel.ring()[0])
+		await wait(into)
+		main.start_again()
+		await wait(4.0)
+		check(main.person.action == "lie" and main.mode == main.Mode.WAKING, "%s s in, a new home begins with someone asleep: \"%s\"" % [into, main.person.action])
+		check(not sim.is_walking(), "%s s in, and with the crab at rest" % into)
