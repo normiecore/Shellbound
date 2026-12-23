@@ -207,7 +207,7 @@ func refresh() -> void:
 		var state := "%s %s %s %s" % [thing.id, thing.get("stage", ""), sim.has_gift(thing, now) if known else "", sim.can_care(thing) if known else ""]
 		if not plant:
 			state += _what_is_on(thing)
-		if _shown.get(uid) != state:
+		if _shown.get(uid) != state and (not _batch.held.has(uid) or rising.has(uid)):  # What is in the hand changes when it is let go.
 			var fresh := things.has(uid)
 			_make_thing(thing, plant, state)
 			if fresh:

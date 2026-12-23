@@ -28,6 +28,7 @@ func _init(who: PersonModel) -> void:
 func enter(at: Vector2i, middle: Callable, open: Callable) -> void:
 	_seated = false
 	stop()
+	_path.clear()
 	_hop.clear()
 	tile = at
 	_middle = middle
@@ -35,10 +36,12 @@ func enter(at: Vector2i, middle: Callable, open: Callable) -> void:
 	person.position = middle.call(at)
 
 
+## Goes no further, but for the step or jump they are in the middle of.
 func stop() -> void:
 	errand += 1
-	_path.clear()
+	_path = _path.slice(0, int(_t > 0.0))
 	_then = Callable()
+	_face = null
 	get_up()
 
 

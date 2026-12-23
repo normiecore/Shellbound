@@ -317,7 +317,16 @@ func bump() -> void:
 
 
 func is_open() -> bool:
-	return _sheet != null or _page != null and is_instance_valid(_page) and not _page.is_queued_for_deletion()
+	return _sheet != null or _page_is_open()
+
+
+## A page hides the whole world. A postcard is a page the world is seen through.
+func is_covered() -> bool:
+	return _page_is_open() and not framing
+
+
+func _page_is_open() -> bool:
+	return _page != null and is_instance_valid(_page) and not _page.is_queued_for_deletion()
 
 
 ## A page over everything, or null once it has gone.
