@@ -3,6 +3,8 @@ extends PersonModel
 ## Somebody met ashore, who carries something and has a habit of their own. A thing sits at one place on them for each pose,
 ## and the hand that holds it goes where the thing is, so the two never come apart. Hands never go into a coat, however wide.
 
+const CLEAR := 0.085  ## From their clothes to the middle of a hand.
+
 ## What they are busy with while nothing else is going on: see _busy(). world/folk_habits.gd decides when.
 var habit := "":
 	set(to):
@@ -18,6 +20,7 @@ var minds := {}  ## What world/folk_habits.gd remembers about them from one fram
 var keeps := []
 var outline := []  ## Of the clothes, see FolkClothes, and how deep they are for their width.
 var deep := 0.86
+var forward := 0.0  ## How far from the back of a seat they sit, for a broad back or something across it.
 var stoop := 0.0  ## How far they lean over by themselves.
 
 var _dt := 0.0
@@ -75,7 +78,9 @@ func _pass_time(dt: float, walking: bool) -> void:
 
 
 func do_habit(what: String, t: float, k: float) -> void:
-	super("sky" if what in ["behind", "sleeve", "cheek", "hands"] and _carries(0) else what, t, k)
+	super("sky" if what in ["cheek", "sleeve"] or what in ["behind", "hands"] and (_carries(0) or _broad > 1.1) else what, t, k)
+	if what == "hands":
+		_pole_to = [Vector3(-1, -0.1, 0.1), Vector3(1, -0.1, 0.1)]  # Elbows out, past a wide coat.
 
 
 ## Sitting, long and short people alike rest the hem of what they wear on the seat, and hold their legs nearly straight,
@@ -83,11 +88,12 @@ func do_habit(what: String, t: float, k: float) -> void:
 func _legs_out() -> void:
 	var leg := (HIP.y - ANKLE.y) * _tall
 	_hips_to.y = 0.365 - outline[-1][0] * _tall
+	_hips_to.z += forward
 	var hip := HIP.y * _tall + _hips_to.y
 	for i in 2:
 		var sway := clampf((_foot_to[i].z - 0.27) * 3.0, -0.2, 0.2)
 		if _seated == "floor":
-			_foot_to[i].z = sqrt(maxf(0.01, pow(leg * 1.11, 2.0) - pow(hip - _foot_to[i].y, 2.0)))
+			_foot_to[i].z = sqrt(maxf(0.01, pow(leg * 1.11, 2.0) - pow(hip - _foot_to[i].y, 2.0))) + _hips_to.z
 		else:
 			var a := minf(0.56, asin(clampf((hip - 0.27) / leg, 0.0, 1.0))) - sway * 0.6
 			_foot_to[i].y = hip - sin(a) * leg
@@ -119,7 +125,7 @@ func _busy() -> void:
 			_pole_to[1] = Vector3(0.9, -0.5, 0.0)
 		"hum":  # From one foot to the other, hands on the tummy.
 			var beat := sin(_time * TAU / 4.4)
-			_hands(Vector3(-0.07, 0.62, 0.40), Vector3(0.08, 0.66, 0.40))
+			_hands(Vector3(-0.32, 0.70, 0.34), Vector3(0.18, 0.70, 0.40))
 			_pole_to = [Vector3(-1, -0.1, -0.1), Vector3(1, -0.1, -0.1)]
 			_hips_to.x = 0.050 * beat
 			_lean_to.z = -0.070 * beat
@@ -201,6 +207,11 @@ func _gesture(dt: float, walking: bool) -> void:
 	super(dt, walking)
 	if gesture in ["clap", "laugh"] and _carries(0):
 		_hand_to[1] = Vector3(0.17, _hand_to[1].y, _hand_to[1].z)
+	elif gesture == "clap" and _broad > 1.1:  # Over the tummy.
+		for i in 2:
+			_hand_to[i] += Vector3(0, 0.09, 0.03)
+	elif gesture == "laugh" and _broad > 1.1:
+		_hands(Vector3(-0.32, 0.68, 0.32), Vector3(0.32, 0.68, 0.32))
 
 
 func _carries(i: int) -> bool:
@@ -223,6 +234,14 @@ func _go_along() -> void:
 			_shown.append(float(_place_for(keep) != null))
 	for i in 2:
 		_hand[i] = _clear(_hand[i])
+		if _broad > 1.1:  # Short arms don't meet in front of a round tummy. They rest on the side of it.
+			var shoulder := _side(SHOULDER, i) * size
+			for k in 5:
+				if (_hand[i] * size).distance_to(shoulder) < 0.57 * _tall:
+					break
+				_hand[i] = _clear(_hand[i] + Vector3(0.045 * (i * 2 - 1), 0, 0))
+	if eating > 0.0:
+		_hand[0].z += 0.045
 	for n in keeps.size():
 		var keep: Dictionary = keeps[n]
 		var to: Variant = _place_for(keep)
@@ -248,10 +267,10 @@ func _go_along() -> void:
 
 ## The nearest point to this one where a hand is outside the clothes.
 func _clear(at: Vector3) -> Vector3:
-	if outline.is_empty() or at.y > 0.86:
+	if outline.is_empty() or at.y > 0.90:
 		return at
-	var r := FolkClothes.girth(outline, at.y) + 0.062
-	var wide := Vector2(r, (r - 0.062) * deep * _broad + 0.062)
+	var r := FolkClothes.girth(outline, at.y) + CLEAR
+	var wide := Vector2(r, (r - CLEAR) * deep * _broad + CLEAR)
 	var off := (Vector2(at.x, at.z) / wide).length()
 	if off >= 1.0 or off < 0.01:
 		return at

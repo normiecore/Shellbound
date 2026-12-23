@@ -67,6 +67,7 @@ static func _fit(p: PersonModel, look: Look, own: Dictionary) -> void:
 		p.stoop = own.get("stoop", 0.0)
 		p.outline = own.outline
 		p.deep = own.get("deep", 0.86)
+		p.forward = own.get("forward", maxf(0.0, FolkClothes.girth(own.outline, 0.62) * p.deep * own.get("broad", 1.0) - 0.25))
 
 
 static func _head(who: String, part: String, draw: Callable) -> Mesh:
@@ -252,7 +253,7 @@ static func _mapmaker(p: PersonModel, look: Look) -> void:
 	var hair := Color("2f2831")
 	var outline := [[0.985, 0.140], [0.92, 0.195], [0.78, 0.232], [0.62, 0.240], [0.46, 0.275], [0.345, 0.312], [0.332, 0.28]]
 	var deep := 0.86
-	_fit(p, look, {"looks": {"eyes": "dark"}, "tall": 1.16, "broad": 0.92, "outline": outline, "deep": deep,
+	_fit(p, look, {"looks": {"eyes": "dark"}, "tall": 1.16, "broad": 0.92, "outline": outline, "deep": deep, "forward": 0.16,
 		"torso": _keep("mapmaker", func(m: MeshKit) -> void:
 			FolkClothes.body(m, outline, coat, deep)
 			FolkClothes.panel(m, outline, deep, 0.95, 0.80, Vector2(0.34, 0.10), Color("f6ecd6"), 0.012, PI * 0.5, 6, 3)

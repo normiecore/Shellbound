@@ -35,7 +35,7 @@ const OUT_THERE := ["measure", "sun", "watch", "lantern"]  ## They look up and a
 ## One frame of somebody's life. `near` is the feet of whoever has come by, in the world, or null. The caller steps them.
 static func live(p: PersonModel, id: String, time: float, dt: float, near: Variant) -> void:
 	var folk := p as FolkPerson
-	if folk == null or not ROUNDS.has(id):
+	if folk == null or not folk.is_inside_tree() or not ROUNDS.has(id):
 		return
 	var m := folk.minds
 	if m.is_empty():
