@@ -41,7 +41,7 @@ func bench() -> void:
 
 
 func sit_at_wheel() -> void:
-	await tap_thing("potters_wheel", Vector3(-0.56, 0.4, 0))
+	await tap_thing("potters_wheel", Vector3(-0.66, 0.4, 0))
 	await until(func() -> bool: return page() != null and main.person.action == "sit", "sitting at the wheel")
 	await wait(1.6)
 
@@ -114,7 +114,7 @@ func wheel() -> void:
 	check(int(sim.state.bag.materials.stone) == stone - 1 and stored("clay_vase").size() == 1, "one stone, one vase: %s" % [sim.state.bag.stored_items])
 	check(not thing("potters_wheel").look.has("clay"), "the wheel is empty again")
 	sim.state.bag.materials.stone = 0
-	await tap_thing("potters_wheel", Vector3(-0.56, 0.4, 0))
+	await tap_thing("potters_wheel", Vector3(-0.66, 0.4, 0))
 	await wait(1.0)
 	check(page() == null and "stone" in main.hud.toast_text(), "without clay it says where to find some")
 	sim.state.bag.materials.stone = 9

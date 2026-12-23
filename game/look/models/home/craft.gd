@@ -2,13 +2,13 @@ extends RefCounted
 ## Making your own: a bench, an easel, a loom and a potter's wheel, and what comes off them. See FurnitureModels for what
 ## these constants mean.
 
-const HEIGHT := {"workbench": 1.02, "easel": 1.52, "loom": 1.50, "potters_wheel": 0.80, "clay_pot": 0.26, "clay_vase": 0.50, "painting": 0.86, "woven_rug": 0.06}
+const HEIGHT := {"workbench": 1.02, "easel": 1.52, "loom": 1.50, "potters_wheel": 0.58, "clay_pot": 0.26, "clay_vase": 0.50, "painting": 0.86, "woven_rug": 0.06}
 const SEATS := {
-	"potters_wheel": [[Vector3(-0.56, 0.155, 0), PI * 0.5, "sit"]],
+	"potters_wheel": [[Vector3(-0.66, 0.155, 0), PI * 0.5, "sit"]],
 	"woven_rug": [[Vector3(0, -0.23, 0), 0.0, "floor"]],  # Measured from the middle of whichever tile of it they sit on.
 }
 const UNDER := {"workbench": [[-0.74, 0, 0.22, 0.42, 0.7], [0.74, 0, 0.22, 0.42, 0.7], [0, 0, 0.8, 0.34, 0.45]], "easel": [0.42, 0.40, 0.55], "loom": [[-0.72, 0, 0.20, 0.42, 0.7], [0.72, 0, 0.20, 0.42, 0.7], [0, 0.05, 0.7, 0.26, 0.4]],
-	"potters_wheel": [[-0.56, 0, 0.30, 0.30, 0.8], [0.18, 0, 0.44, 0.42, 0.75], [0.74, 0, 0.22, 0.26, 0.7]], "clay_pot": [0.36, 0.36, 0.85], "clay_vase": [0.30, 0.30, 0.85], "painting": [0.36, 0.24, 0.6], "woven_rug": []}
+	"potters_wheel": [[-0.66, 0, 0.30, 0.30, 0.8], [0.18, 0, 0.44, 0.42, 0.75], [0.74, 0, 0.22, 0.26, 0.7]], "clay_pot": [0.36, 0.36, 0.85], "clay_vase": [0.30, 0.30, 0.85], "painting": [0.36, 0.24, 0.6], "woven_rug": []}
 const TOUCH := {"workbench": [Vector3(-0.5, 0.8, 0), Vector3(0.5, 0.8, 0)], "loom": [Vector3(-0.4, 0.8, 0), Vector3(0.4, 0.8, 0), Vector3(0, 0.4, 0.1)],
 	"potters_wheel": [Vector3(-0.56, 0.4, 0), Vector3(0.18, 0.6, 0), Vector3(0.74, 0.5, 0)], "clay_pot": [Vector3(0, 0.22, 0)], "clay_vase": [Vector3(0, 0.3, 0)]}
 const PAINT := {"workbench": HomeKit.CORAL, "easel": HomeKit.SEA, "potters_wheel": HomeKit.SEA}
@@ -113,12 +113,12 @@ static func _workbench(m: MeshKit) -> void:
 		var x := lerpf(-0.27, 0.27, u)
 		var beam := 0.105 * pow(maxf(0.0, 1.0 - pow(absf(u - 0.45) / 0.56, 2.4)), 0.7) + 0.004
 		var a := lerpf(-PI * 0.5, PI * 0.5, v)
-		return hull + Vector3(x, 0.10 - cos(a) * 0.10 * (0.55 + 0.45 * beam / 0.109) + 0.035 * pow(absf(u - 0.5) * 2.0, 3.0), sin(a) * beam), Color("f0dcb4"), false, true)
+		return hull + Vector3(x, 0.10 - cos(a) * 0.10 * (0.55 + 0.45 * beam / 0.109) + 0.035 * pow(absf(u - 0.5) * 2.0, 3.0), sin(a) * beam), HomeKit.CORAL, false, true)
 	m.surf(16, 3, func(u: float, v: float) -> Vector3:
 		var beam := 0.105 * pow(maxf(0.0, 1.0 - pow(absf(u - 0.45) / 0.56, 2.4)), 0.7) + 0.004
 		return hull + Vector3(lerpf(-0.26, 0.26, u), 0.088 + 0.035 * pow(absf(u - 0.5) * 2.0, 3.0), (v - 0.5) * 2.0 * beam), HomeKit.WOOD, false, false)
 	m.stick(hull + Vector3(-0.03, 0.08, 0), hull + Vector3(-0.03, 0.29, 0), 0.010, HomeKit.DARK_WOOD, 6)
-	m.quad(hull + Vector3(-0.015, 0.12, 0.004), hull + Vector3(0.16, 0.12, 0.012), hull + Vector3(-0.015, 0.275, 0.004), hull + Vector3(-0.015, 0.275, 0.004), HomeKit.CORAL, hull + Vector3(0, 0.1, -1))
+	m.quad(hull + Vector3(-0.015, 0.12, 0.004), hull + Vector3(0.16, 0.12, 0.012), hull + Vector3(-0.015, 0.275, 0.004), hull + Vector3(-0.015, 0.275, 0.004), HomeKit.CREAM, hull + Vector3(0, 0.1, -1))
 	for i in 7:
 		var a := i * 2.4
 		m.ball(Vector3(0.34 + cos(a) * 0.24, top + 0.052, 0.02 + sin(a) * 0.15), Vector3(0.036, 0.014, 0.026), m.vary(Color("f3dfb2"), 0.04), 6, 4)
@@ -368,11 +368,11 @@ static func _rug(m: MeshKit, stripes: Array) -> void:
 ## A stool, a wheel in a splashed tray that a foot keeps going, and a shelf with water, a sponge and more clay.
 static func _potters_wheel(m: MeshKit) -> void:
 	m.part(1, "set")  # The stool.
-	m.xf = Transform3D(Basis.IDENTITY, Vector3(-0.60, 0, 0))
+	m.xf = Transform3D(Basis.IDENTITY, Vector3(-0.735, 0, 0))
 	for i in 3:
 		var a := i * TAU / 3.0 + 0.5
 		m.tube([Vector3(cos(a) * 0.24, 0, sin(a) * 0.24), Vector3(cos(a) * 0.15, 0.36, sin(a) * 0.15)], [0.036, 0.034], HomeKit.DARK_WOOD, 8, 2)
-	HomeKit.turned(m, Vector3(0, 0.345, 0), [[0.0, 0.0], [0.0, 0.225], [0.03, 0.255], [0.065, 0.245], [0.082, 0.20], [0.075, 0.0]], Color("c9a36c"), 18)
+	HomeKit.turned(m, Vector3(0, 0.345, 0), [[0.0, 0.0], [0.0, 0.200], [0.03, 0.235], [0.060, 0.225], [0.082, 0.18], [0.075, 0.0]], Color("c9a36c"), 18)
 	m.xf = Transform3D.IDENTITY
 	m.part(2, "post")  # Three legs and the tray on them.
 	for p: Vector2 in [Vector2(0.08, -0.40), Vector2(0.08, 0.40), Vector2(0.56, 0.0)]:
@@ -382,7 +382,8 @@ static func _potters_wheel(m: MeshKit) -> void:
 		var a := u * TAU
 		var p: Vector2 = [Vector2(0.08, 0.455), Vector2(0.33, 0.445), Vector2(0.405, 0.47), Vector2(0.435, 0.56), Vector2(0.420, 0.565), Vector2(0.385, 0.49), Vector2(0.06, 0.475)][roundi(v * 6)]
 		if p.x > 0.35 and cos(a) < -0.55:  # Cut low where the potter's knees are.
-			p.y = lerpf(p.y, minf(p.y, 0.49), smoothstep(0.55, 0.8, -cos(a)))
+			var near := smoothstep(0.55, 0.8, -cos(a))
+			p = Vector2(p.x - 0.075 * near, lerpf(p.y, minf(p.y, 0.50), near))
 		return Vector3(0.18 + cos(a) * p.x, p.y, sin(a) * p.x), HomeKit.SEA, true)
 	m.part(4, "post")  # The shelf at the far side.
 	m.tube([Vector3(0.78, 0, 0), Vector3(0.78, 0.44, 0)], [0.07, 0.055], HomeKit.DARK_WOOD, 9, 2)

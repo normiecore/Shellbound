@@ -6,7 +6,7 @@ extends RefCounted
 const ROWS := 18  ## From the foot to the rim.
 const FOOT_LINE := 0.085  ## How far up the glaze stops, as it does on a real pot.
 const BAND := 0.075  ## How tall a band is, as a part of the whole.
-const WET := -2.5  ## Glazed and shining, without the dark specks other things have: on something this small they look like dirt.
+const WET := -2.55  ## (At exactly -2.5 the paint cannot decide, dot by dot.) Glazed and shining, without the dark specks other things have: on something this small they look like dirt.
 const DRY := -2.75
 
 static var _made := {}

@@ -78,6 +78,12 @@ func step(dt: float) -> void:
 		_paint(dt)
 
 
+## A sound that lasts as long as it is asked for, if there is one of that name.
+func _hum(name: String) -> void:
+	if game.sound.has_method("keep") and game.sound.has_method("has") and game.sound.has(name):
+		game.sound.keep(name)
+
+
 # --- The view -----------------------------------------------------------------------------------------------------
 
 
@@ -181,6 +187,7 @@ func _turn_wheel(dt: float) -> void:
 	if head == null:
 		return
 	_keep_aim(_pot, dt)
+	_hum("wheel")
 	_whirl = lerpf(_whirl, SPIN, 1.0 - exp(-dt * 3.0))
 	head.rotation.y = fposmod(head.rotation.y + _whirl * dt, TAU)
 	var depth: float = maxf(0.6, -(game.view.global_transform.affine_inverse() * node.to_global(Models.HEAD)).z)
@@ -214,6 +221,9 @@ func _hands(node: Node3D) -> void:
 	var tall := Pottery.height(potting.rings)
 	var y := clampf(potting.rings[clampi(roundi(potting._grip), 0, Pottery.RINGS - 1)][0] if potting._down and potting._on == "clay" else tall * 0.55, 0.06, tall)
 	var wide := Pottery.wide_at(Pottery.outline(potting.rings, 24), y) + 0.02
+	person._lean.x = lerpf(person._lean.x, 0.20, 0.5)  # Leaning in, as anybody does.
+	person._chest.x = lerpf(person._chest.x, 0.34, 0.5)
+	person._bend()
 	var to_chest := (person.rig.global_transform * person.rig.of(PersonModel.CHEST)).affine_inverse()
 	for i in 2:
 		var side := -1.0 if i == 0 else 1.0
@@ -485,6 +495,7 @@ func _weave(dt: float) -> void:
 	_keep_aim(_web, dt)
 	if not _weaving:
 		return
+	_hum("weave")
 	var before := int(_rows * Models.ROWS_EACH)
 	_rows = minf(1.0, _rows + dt / WEAVING)
 	var stripes: Array = Models.stripes_of(_web.get("look"))
@@ -504,7 +515,7 @@ func _weave(dt: float) -> void:
 	game.person.action = "stir" if _rows < 1.0 else ""
 	if _rows >= 1.0:
 		_weaving = false
-		game.sound.effect("note", pow(2.0, [0, 4, 7, 9, 12][clampi(stripes.size() - 1, 0, 4)] / 12.0), 0.4)
+		game.sound.effect("pluck" if game.sound.has_method("has") and game.sound.has("pluck") else "note", pow(2.0, [0, 4, 7, 9, 12][clampi(stripes.size() - 1, 0, 4)] / 12.0), 0.4)
 
 
 func _step_back() -> void:
