@@ -199,8 +199,7 @@ func case_nothing_begins_on_top_of_settings() -> void:
 	await wait(8.0)
 	check(main.hud._sheet is SettingsFold and button("First light") == null, "Settings are still there")
 	await tap_at(on_cog())
-	await wait(1.0)
-	check(button("First light") != null, "then comes the hammock")
+	await until(func() -> bool: return button("First light") != null, "then comes the hammock", 10.0)
 	await press("Now")
 
 
@@ -212,8 +211,7 @@ func case_nothing_begins_on_top_of_a_name() -> void:
 	await wait(8.0)
 	check(button("You choose") != null, "the names are still there")
 	await press("You choose")
-	await wait(1.0)
-	check(button("First light") != null, "then comes the hammock")
+	await until(func() -> bool: return button("First light") != null, "then comes the hammock", 10.0)
 	await press("Now")
 
 
@@ -227,8 +225,7 @@ func case_nothing_begins_on_top_of_the_credits() -> void:
 	await press("Back")
 	check(not main.look.covered and main.hud._sheet is SettingsFold, "Back leads to Settings")
 	await tap_at(on_cog())
-	await wait(1.0)
-	check(button("First light") != null, "then comes the hammock")
+	await until(func() -> bool: return button("First light") != null, "then comes the hammock", 10.0)
 	await press("Now")
 
 
@@ -302,3 +299,30 @@ func case_two_quick_touches_on_close_do_not_open_the_satchel() -> void:
 	var at := Vector2(bag.x, button("Close").get_global_rect().get_center().y)
 	await twice(at)
 	check(not main.hud.is_open() and not main.hud.cloth.open, "the page is closed, and nothing else opened")
+
+
+## After hours away the cloth of ideas was still out, with those of the evening before.
+func case_the_cloth_is_rolled_up_after_hours_away() -> void:
+	await calm()
+	await cloth()
+	await put_away(9.0)
+	await wait(2.0)
+	check(not note().open, "a new visit begins without it")
+
+
+## Two quick touches on the satchel opened it and ate whatever dish lay under the finger.
+func case_two_quick_touches_on_the_satchel_eat_nothing() -> void:
+	await calm()
+	main.ideas_on = false  # Then the satchel begins at the beginning.
+	sim.state.options = {"text": 1.45, "ideas": false}
+	main.apply_wishes()
+	for id: String in Kitchen.dishes().keys().slice(0, 3):
+		sim.state.kitchen.dishes[id] = 2
+	var before := str(sim.state.kitchen.dishes)
+	var at: Vector2 = main.hud.satchel.get_global_rect().get_center()
+	await twice(at)
+	check(main.hud.cloth.open and main.hud.cloth.things[main.hud.cloth.at_point(at)].kind == "dish", "it is open, with a dish under the finger")
+	await wait(8.0)
+	check(str(sim.state.kitchen.dishes) == before, "nothing is eaten")
+	sim.state.options = {"text": 1.0}
+	main.apply_wishes()

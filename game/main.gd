@@ -591,6 +591,7 @@ func _come_back(now: float) -> void:
 	ashore.leave_now()
 	postcards.close()
 	hud.close()
+	hud.note.open = false
 	look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS  # It rests under the credits and the privacy page.
 	hud.hush()
 	walker.enter(free_tile_near(walker.tile), home.tile_middle, open_at_home)  # Up from any seat, and nowhere to go.

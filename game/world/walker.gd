@@ -10,7 +10,7 @@ var tile := Vector2i.ZERO
 var errand := 0  ## Goes up each time it is sent somewhere, so that whoever sent it can tell if it was called away.
 var _path: Array[Vector2i] = []
 var _then := Callable()
-var waits := false  ## Something is open that comes first. Whoever arrives meanwhile begins once it has gone.
+var waits := false  ## Something is open that comes first. They stand on the next tile, and go on once it has gone.
 var _brisk := 1.0  ## A long way is walked a little faster.
 var _face: Variant = null
 var _from := Vector3.ZERO
@@ -219,9 +219,12 @@ func _turn_to(point: Vector3, amount: float) -> void:
 
 
 func step(dt: float) -> void:
-	person.step(dt, is_walking())
+	var stands := waits and _t == 0.0
+	person.step(dt, is_walking() and not stands)
 	if not _hop.is_empty():
 		_get_on_with(dt)
+		return
+	if stands:
 		return
 	if _path.is_empty():
 		if _then.is_valid():

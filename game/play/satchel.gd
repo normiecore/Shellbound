@@ -29,6 +29,7 @@ var _finger := -1  ## The one that is on the cloth. Another may be resting somew
 var _flick := 0.0
 var _from := Vector2.ZERO
 var _moved := false
+var _opened := -9.0  ## When the cloth was last laid out.
 var _pull := -1
 var _page_on := -1  ## The page under the finger.
 var _to_paint := []  ## Pictures of things nobody has looked at yet: [id, dye, key].
@@ -104,6 +105,7 @@ func open(what_for := "", show := "") -> void:
 	if at > 1:
 		cloth.slide = clampf((at - 1) * Cloth.each(), 0.0, cloth.widest())
 	cloth.open = true
+	_opened = game.time()
 	cloth.held = -1
 	game.hud.bump()
 	game.hud.hush()
@@ -383,6 +385,8 @@ func _touch(event: InputEvent) -> void:
 		_from = event.position
 		_page_on = cloth.page_at(event.position)
 		_moved = absf(cloth.glide) > 120.0 and _page_on < 0  # A touch that stops a sliding cloth only stops it.
+		if game.time() - _opened < 0.25 and game.hud.satchel.get_global_rect().has_point(event.position):  # The second of two quick ones on the satchel.
+			_moved = true
 		cloth.glide = 0.0
 		_flick = 0.0
 		_pull = cloth.at_point(event.position)
