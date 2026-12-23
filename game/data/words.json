@@ -547,6 +547,8 @@
   "moved_grand": "{name} has moved into the big shell. It's fully grown.",
   "moved_line": "{count} crabs, all moved along one.",
   "watered": "While you were out, {name} watered the {thing}. I only watched.",
-  "stone": "{name} found a stone for you while you were out. It's in the satchel."
+  "stone": "{name} found a stone for you while you were out. It's in the satchel.",
+  "kept": "{name} found {thing}, and has put it on its shell.",
+  "kept_things": {"button": "a button", "fern": "a fern leaf", "bead": "a bead", "star": "a tiny star", "petal": "a petal", "pearl": "a pearl"}
  }
 }
