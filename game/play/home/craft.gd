@@ -18,6 +18,7 @@ var _heard := 0.0
 var _seated := false
 var _redraw := false
 var _was := {}  ## How the view was before it came in close.
+var _aim := Vector3.ZERO  ## What the view is in close to, a point of the thing.
 var _slowing := {}  ## Wheels nobody is at any more, uid to how fast they still go.
 var _hidden := []  ## What would stand between the camera and the clay.
 var _web := {}  ## The loom being worked at.
@@ -88,8 +89,14 @@ func _come_close(thing: Dictionary, at: Vector3, far: float, side: float, pitch:
 	var node := node_of(thing)
 	var ahead := node.global_basis.z
 	var to: float = atan2(ahead.x, ahead.z) + side - game.crab.yaw() - View.SHOTS.home.yaw
-	view.ease_to({"zoom": far / View.SHOTS.home.distance, "tilt": pitch - View.SHOTS.home.pitch, "turn": view.turn + wrapf(to - view.turn, -PI, PI),
-			"slide": at - game.person.global_position - Vector3(0, 0.4, 0)}, 0.7)
+	view.ease_to({"zoom": far / View.SHOTS.home.distance, "tilt": pitch - View.SHOTS.home.pitch, "turn": view.turn + wrapf(to - view.turn, -PI, PI)}, 0.7)
+	_aim = node.to_local(at)
+
+
+## The view circles the player, who may still be on the way to the seat, so the point aimed at is worked out every frame.
+func _keep_aim(thing: Dictionary, dt: float) -> void:
+	var to: Vector3 = node_of(thing).to_global(_aim) - game.person.global_position - Vector3(0, 0.4, 0)
+	game.view.slide = game.view.slide.lerp(to, 1.0 - exp(-dt * 7.0))
 
 
 func _go_back() -> void:
@@ -173,6 +180,7 @@ func _turn_wheel(dt: float) -> void:
 	var head: Node3D = part_of(_pot, "head")
 	if head == null:
 		return
+	_keep_aim(_pot, dt)
 	_whirl = lerpf(_whirl, SPIN, 1.0 - exp(-dt * 3.0))
 	head.rotation.y = fposmod(head.rotation.y + _whirl * dt, TAU)
 	var depth: float = maxf(0.6, -(game.view.global_transform.affine_inverse() * node.to_global(Models.HEAD)).z)
@@ -474,6 +482,7 @@ func _weave(dt: float) -> void:
 	if node == null or not game.hud.cloth.open or game.satchel.mode != "home:" + set_name:
 		_step_back()
 		return
+	_keep_aim(_web, dt)
 	if not _weaving:
 		return
 	var before := int(_rows * Models.ROWS_EACH)

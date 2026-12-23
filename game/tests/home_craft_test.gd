@@ -223,14 +223,14 @@ func loom() -> void:
 	await tap_thing("loom", Vector3(-0.4, 0.8, 0))
 	await until(func() -> bool: return main.hud.cloth.open, "the wool is laid out")
 	await picture("loom")
-	for id: String in ["pigface", "white", "beach_glory"]:
+	for id: String in ["pigface", "white", "sea_spinach"]:
 		await tap_on_cloth("stripe", id)
 		if id == "white":
 			await picture("weaving")
-	check(it.look.stripes == ["pigface", "white", "beach_glory"], "three stripes: %s" % [it.look.stripes])
+	check(it.look.stripes == ["pigface", "white", "sea_spinach"], "three stripes: %s" % [it.look.stripes])
 	await tap_on_cloth("unpick")
 	check(it.look.stripes.size() == 2, "the last can be unpicked")
-	for id: String in ["lilly_pilly", "taro", "pigface"]:
+	for id: String in ["moonflower", "taro", "pigface"]:
 		await tap_on_cloth("stripe", id)
 	check(it.look.stripes.size() == 5 and main.hud.cloth.things.all(func(t: Dictionary) -> bool: return t.kind != "stripe"), "five is as many as fit")
 	await wait(1.0)
