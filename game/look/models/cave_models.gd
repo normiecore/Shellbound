@@ -225,7 +225,7 @@ static func pier(m: MeshKit) -> void:
 		var row := roundi(v * 18.0)
 		var y := minf(row / 16.0, 1.0) * 3.0
 		var corner := pow(pow(absf(cos(a)), 24.0) + pow(absf(sin(a)), 24.0), -1.0 / 24.0)
-		var r := 0.542 + 0.03 * smoothstep(0.35, 0.0, y) + 0.65 * pow(smoothstep(1.85, 3.0, y), 1.6)
+		var r := 0.526 + 0.03 * smoothstep(0.35, 0.0, y) + 0.65 * pow(smoothstep(2.0, 3.0, y), 1.6)
 		r += (0.006 + 0.008 * sin(y * 9.0) + 0.006 * _n(cos(a) * 2.0, y * 1.7, sin(a) * 2.0)) * smoothstep(0.0, 0.5, y)
 		if row > 16:  # Closed on top, for when the roof is out of the way.
 			r *= [0.7, 0.0][row - 17]
