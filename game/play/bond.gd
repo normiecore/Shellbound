@@ -6,6 +6,7 @@ const STAYS := 40.0  ## Seconds up there before it brings them down by itself.
 
 var game: Node
 var up := false
+var _waits := false
 var _asked := -1  ## The visit in which it last held out its claw.
 var _run := 0
 var _slid := 0.0
@@ -65,6 +66,12 @@ func _fill(text: String) -> String:
 
 ## After a scratch, once a visit, it holds out its claw.
 func scratched() -> void:
+	if game.travel.seated and not _waits:  # Petted from the seat, it asks once you are back in the garden.
+		_waits = true
+		while game.travel.seated:
+			await get_tree().process_frame
+		await get_tree().create_timer(1.6).timeout
+		_waits = false
 	if Bond.days(game.sim) < Bond.LIFTS or _asked == int(game.sim.state.visit.number) or game.mode != game.Mode.HOME or game.rooms.on() or not game.ashore.can_go() or game.travel.seated or game.hands.busy():
 		return
 	_asked = int(game.sim.state.visit.number)
