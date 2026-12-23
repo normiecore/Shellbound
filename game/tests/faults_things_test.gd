@@ -113,3 +113,41 @@ func case_a_thing_touched_as_it_falls_still_lands() -> void:
 	await until(func() -> bool: return main.chores.has(int(item.uid)), "it is put together", 3.0)
 	await until(func() -> bool: return not main.chores.busy(), "it is finished")
 	check(main.home.things[int(item.uid)].position.is_equal_approx(main.home.rest_of(item).origin), "it stands on the ground")
+
+
+## Makes something, leaves it to finish by itself, and sends the person to use `id` instead.
+func leave_work_for(id: String) -> void:
+	await pick_from_cloth("made", "tarp_shelter")
+	await carry(main.hands.finger, Vector2(130, 520))
+	touch(Vector2(130, 520), false)
+	await until(main.chores.busy, "something is being put together", 3.0)
+	await tap_at(await spot(int(thing(id).uid)))
+
+
+## While something else was still putting itself together, a bench could be taken from under somebody, who went on
+## sitting in the air.
+func case_whoever_sits_on_a_thing_gets_up_when_it_is_lifted() -> void:
+	await calm([["bench", 2, 2]])
+	await leave_work_for("bench")
+	await until(func() -> bool: return main.person.action == "sit", "they sit down")
+	check(main.chores.busy(), "the other thing is not finished yet")
+	await put_in_satchel(await lift("bench"))
+	check(main.person.action == "" and absf(main.person.position.y - Home.TOP.terrace_1) < 0.01, "nobody sits where the bench was (%s, \"%s\")" % [main.person.position, main.person.action])
+
+
+## In the same way a washing line could be put away while somebody was hanging their coat on it. The coat then hung on a
+## line that was not there: neither worn, nor in the basket.
+func case_a_coat_is_not_hung_on_a_line_that_was_put_away() -> void:
+	await calm([["washing_line", 1, 1]])
+	await leave_work_for("washing_line")
+	var at: Vector2 = await lift("washing_line")
+	var bag: Vector2 = main.hud.satchel.get_global_rect().get_center()
+	slide_to(bag, at)
+	for i in 600:
+		if main.person.action == "tie" and main.walker.tile.distance_to(Vector2i(2, 1)) < 3.0:
+			break
+		await process_frame
+	touch(bag, false)
+	await wait(1.0)
+	for garment: Dictionary in sim.state.wardrobe.items:
+		check(garment.at == "worn", "the %s is still worn, and not on a line in the satchel" % garment.id)
