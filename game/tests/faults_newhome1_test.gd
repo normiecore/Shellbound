@@ -155,10 +155,14 @@ func case_the_wheel_waits_for_what_is_open() -> void:
 		check(main.walker.is_walking(), "they are on their way")
 		await tap_at((main.hud.cog if what == "settings" else main.hud.satchel).get_global_rect().get_center())
 		check(main.hud.is_open() or main.hud.cloth.open, "the %s opens" % what)
-		await until(func() -> bool: return not main.walker.is_walking(), "they get there")
-		await wait(1.0)
+		if what == "satchel":
+			await until(func() -> bool: return not main.walker.is_walking(), "they get there")
+			await wait(1.0)
+		else:
+			await wait(6.0)  # They stand and wait while Settings are out, and go on afterwards.
 		check(page() == null, "nothing comes up over the %s" % what)
 		main.hud.close()
+		await until(func() -> bool: return not main.walker.is_walking(), "they get there afterwards")
 		await wait(1.0)
 		if page() == null:
 			await sit_at_wheel()
