@@ -63,6 +63,7 @@ func start_new(now: float) -> void:
 	_add_plant("pigface", Vector2i(2, 3), "long_sand", now)
 	state.home.plants[0].stage_ready_utc = null
 	_leave_belongings(now)
+	Then.keep(self, now)
 	_furnish(now)
 	_choose_heading(now)
 	dirty = true
@@ -88,6 +89,7 @@ func _furnish(now: float) -> void:
 	Tides.ensure(self)
 	Friends.ensure(self)
 	Patterns.ensure(self)
+	Cups.ensure(self)
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.
@@ -128,6 +130,7 @@ func resume(saved: Dictionary, now: float) -> void:
 	_check_terraces(now)
 	if int(state.visit.number) != number:
 		Tales.new_visit(self, now)
+		Cups.new_visit(self, now)
 		Tides.new_visit(self, now)
 	crabs.tick(now)
 	Patterns.step(self, now)
@@ -148,6 +151,7 @@ func tick(now: float) -> void:
 	Berg.step(self, now, false)
 	crabs.tick(now)
 	Patterns.step(self, now)
+	Cups.step(self, now)
 	state.last_seen_utc = now
 
 
@@ -167,6 +171,7 @@ func _shift_pending(by: float) -> void:
 	Wardrobe.shift(self, by)
 	Kitchen.shift(self, by)
 	Berg.shift(self, by)
+	Cups.shift(self, by)
 	Tales.shift(self, by)
 	Tides.shift(self, by)
 	Visits.shift(self, by)
@@ -188,14 +193,10 @@ func _event(kind: String, id: String, now: float) -> void:
 	dirty = true
 
 
+## A plan of the home about once a week, for looking back.
 func _snapshot(now: float) -> void:
-	var shots: Array = state.home_snapshots
-	if not shots.is_empty() and now - shots[-1].t < 7 * DAY:
-		return
-	var layout := []
-	for thing: Dictionary in state.home.items + state.home.plants:
-		layout.append([thing.id, thing.tile[0], thing.tile[1], thing.get("turn", 0)])
-	shots.append({"t": now, "terraces": state.home.terraces.duplicate(), "layout": layout})
+	if state.home_snapshots.is_empty() or now - state.home_snapshots[-1].t >= 7 * DAY:
+		Then.keep(self, now)
 
 
 # --- The crab -------------------------------------------------------------------------------------------------

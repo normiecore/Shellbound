@@ -38,8 +38,9 @@ func disturb(uid: int) -> void:
 		g.joined = []
 
 
-## Call every frame. `things` is uid to node, all children of the same parent as this.
-func step(dt: float, things: Dictionary) -> void:
+## Call every frame. `things` is uid to node, all children of the same parent as this. Returns whether there was
+## anything left to do.
+func step(dt: float, things: Dictionary) -> bool:
 	for i in GROUPS:
 		var g := _groups[i]
 		if g.done:
@@ -64,7 +65,8 @@ func step(dt: float, things: Dictionary) -> void:
 			g.next += 1
 		else:
 			_finish(g)
-		return  # A little each frame, so that joining never shows as a stutter.
+		return true  # A little each frame, so that joining never shows as a stutter.
+	return _groups.any(func(g: Dictionary) -> bool: return not g.done)
 
 
 func _show_parts(thing: Node3D, on: bool) -> void:

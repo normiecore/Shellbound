@@ -109,6 +109,9 @@ static func for_friends(state: Dictionary) -> Dictionary:
 	out.erase("options")
 	out.erase("friends")
 	out.bag = {"materials": {"driftwood": 0, "stone": 0, "fibre": 0}, "seeds": {}, "gifts": {}, "keepsakes": [], "stored_items": [], "material_sources": {}, "seed_sources": {}}
+	for own: String in ["cups_due_utc", "cups_new", "cup_painted_utc"]:
+		out.erase(own)
+	out.cups_utc = Cups.tidy(out.get("cups_utc"))
 	out.erase("crabs")  # Those that are out are told of one by one, without their names.
 	if out.has("wardrobe"):
 		out.wardrobe.items = out.wardrobe.get("items", []).filter(func(i: Dictionary) -> bool: return i.get("at", "") == "line")
@@ -464,6 +467,7 @@ static func tidy_visit(state: Dictionary, content: Content) -> Dictionary:
 	out.crab.merge(giant, true)
 	out.creatures = _tidy_creatures(state.get("creatures"), content)
 	out.wardrobe.items = _tidy_line(_group(state.get("wardrobe")).get("items"))
+	out.cups_utc = Cups.tidy(state.get("cups_utc"))
 	out.last_seen_utc = moment(state.get("last_seen_utc"))
 	var visit := _group(state.get("visit"))
 	out.visit = {"started_utc": moment(visit.get("started_utc")), "number": maxi(whole(visit.get("number")), 1), "creature_stepped": true}

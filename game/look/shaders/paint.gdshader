@@ -37,6 +37,10 @@ varying vec3 object_pos;
 #ifdef JOINED
 varying vec2 marks;
 #endif
+#ifdef PRINTED
+uniform sampler2D picture : filter_linear, repeat_disable;  // Painted on in blue. See-through where there is nothing.
+varying vec2 print_at;
+#endif
 varying vec3 world_pos;
 varying vec3 world_normal;
 varying vec3 base;
@@ -58,6 +62,9 @@ void vertex() {
 	extra = UV2;
 #ifdef JOINED
 	marks = UV;
+#endif
+#ifdef PRINTED
+	print_at = UV;
 #endif
 #ifdef CLEAR
 	// A tree or house between the camera and the player sinks out of the way. It is always solid or gone, never see-through.
@@ -149,6 +156,15 @@ void light() {
 	float fill = clamp(-extra.y - 2.0, 0.0, 1.0);  // Keeps faces readable in shade.
 	float over = bend > 0.0 || g_whale.w <= 0.0 ? 1.0 : 1.0 - whale(world_pos.xz) * 0.85;
 	vec3 al = base;
+#ifdef PRINTED
+	if (print_at.x > 0.0 && print_at.x < 1.0 && print_at.y > 0.0 && print_at.y < 1.0) {
+		vec2 px = vec2(0.006, 0.0);
+		vec4 here = texture(picture, print_at);
+		float line = abs(texture(picture, print_at + px.xy).a - texture(picture, print_at - px.xy).a) + abs(texture(picture, print_at + px.yx).a - texture(picture, print_at - px.yx).a);
+		float wash = here.a * (0.22 + 0.78 * smoothstep(0.85, 0.15, dot(here.rgb, vec3(0.30, 0.59, 0.11))));
+		al = mix(al, vec3(0.035, 0.085, 0.33), clamp(wash + line * 0.5, 0.0, 0.92));
+	}
+#endif
 	float coat = 1.0 - 0.5 * leaf - fill * 0.8;
 	if (extra.y < -1.5 && extra.y > -2.0) coat = 0.12;  // Lawns and sand are left matt.
 	float shadow = ATTENUATION;

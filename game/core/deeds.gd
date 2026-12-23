@@ -10,7 +10,7 @@ extends RefCounted
 ## A list of wants must all hold. {"any": [...]} holds when one of them does, and {"not": [...]} while they don't all.
 ##
 ## Once true, always true: been, grown, made, terrace, settled, cooked, sewed, found, secret, wonder, choice (with "is"),
-## tide, letters, met, talks, crab, crab_age, favour, told, milestone, walks, visits, days, presents, scratches, seen.
+## tide, letters, met, talks, crab, crab_age, favour, told, milestone, cup, walks, visits, days, presents, scratches, seen.
 ## Only while it lasts: placed, tag, garden, things, worn, have, crabs, night, at.
 
 const DAY := 86400.0
@@ -19,7 +19,7 @@ const COUNTS := ["letters", "walks", "visits", "days", "presents", "scratches", 
 ## Kinds where "n" is how many of the same one.
 const OF_ONE := ["talks", "placed", "tag", "have", "crab_age"]
 const LISTS := ["been", "grown", "made", "terrace", "settled", "cooked", "sewed", "found", "secret", "wonder", "choice", "tide", "met",
-	"crab", "favour", "told", "milestone", "seen", "worn", "at"]
+	"crab", "favour", "told", "milestone", "cup", "seen", "worn", "at"]
 
 
 ## Whether everything asked for is so. Nothing asked for is always so.
@@ -159,6 +159,7 @@ static func _known(content: Content, kind: String) -> Array:
 		"choice": return content.choices.keys()
 		"tide": return Tides.all().keys() + [Visits.HALF]
 		"met", "talks": return content.people.keys()
+		"cup": return Cups.all().keys()
 	return []
 
 
@@ -258,6 +259,8 @@ static func _dates(sim: Sim, kind: String) -> Dictionary:
 			out.merge(s.get("favours", {}).get("told", {}))
 		"milestone":
 			out.merge(s.get("milestones_utc", {}))
+		"cup":
+			out.merge(s.get("cups_utc", {}))
 		"seen":
 			out = _only(s.steps_seen, {})
 		"worn":

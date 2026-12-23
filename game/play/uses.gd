@@ -31,6 +31,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		"shell_chime": game.stories.chime(thing)
 		"perch_post": game.stories.whistle(thing)
 		"keepsake_shelf": _shelf(thing)
+		Cups.DRESSER: game.cups.open_page()
 		"burrow_box": return _burrow(thing)
 		"hammock": game._lie_down(thing)
 		"pot": return _pot(thing)
