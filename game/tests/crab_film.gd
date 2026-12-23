@@ -188,7 +188,7 @@ func together() -> void:
 	main.view.zoom = 0.9
 	await wait(3.0)
 	var group: SmallCrabs = main.crabs.at_home
-	print("begins: ", group.games.begin(OS.get_environment("GAME")))
+	print("begins: ", group.games.begin(OS.get_environment("PLAY")))
 	await wait(float(OS.get_environment("AFTER")) if OS.has_environment("AFTER") else 1.0)
 	closely(func() -> Vector3: return group.games.middle())
 	_on = true

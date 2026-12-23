@@ -125,6 +125,7 @@ func _find_ground() -> void:
 		game.home.add_child(at_home)
 		at_home.build(game.look, rules, game.home.tile_middle, game.open_at_home, _way_home, game.home)
 		at_home.rung = _rung
+		at_home.games = CrabGames.new(at_home)
 		_greeted.clear()
 		_show_home()
 	var beach: Shore = game.ashore.land() if game.shore or game.mode == game.Mode.MOVING and not game.together.away.on() else null
@@ -193,13 +194,14 @@ func _every_second() -> void:
 			game.nipper.later(say(rules.helped.what, {"name": rules.name_of(who), "thing": game.content.name_of(rules.helped.thing).to_lower()}))
 			var p := at_home.find_pal(int(who.uid))
 			if p and not p.held:
+				at_home.games.leave(p)
 				at_home.come(p, {"pose": "offer", "for": 7.0, "prop": "stone" if rules.helped.what == "stone" else "drop"})
 				at_home.look_at_person(p, 9.0)
 		rules.helped = {}
 	elif not rules.found.is_empty() and _calm > 3.0:
 		var who := rules.by_uid(rules.found.uid)
 		var p := at_home.find_pal(int(rules.found.uid))
-		if p and not p.held and p.perch.is_empty():
+		if p and not p.held and p.perch.is_empty() and at_home.games.game == "":
 			p.path.clear()
 			at_home.set_pose(p, "admire", 5.0)
 			at_home.face_us(p)
@@ -784,6 +786,8 @@ func pet(p: SmallCrabs.Pal) -> void:
 	var group := ashore if game.shore else at_home
 	var first: bool = c.get("extra_day", "") != Crabs.day_of(game.clock.now())
 	rules.be_kind(c, game.clock.now())
+	if group.games:
+		group.games.leave(p)
 	p.path.clear()
 	p.next = {}
 	p.squash = 1.0
@@ -903,6 +907,7 @@ func unpress() -> void:
 func _lift(p: SmallCrabs.Pal) -> void:
 	unpress()
 	game.forget_tap()
+	at_home.games.leave(p)
 	p.held = true
 	p.path.clear()
 	p.next = {}
@@ -970,6 +975,7 @@ func fed(plant_id: String, at: Vector2, finger: Vector2) -> bool:
 		p = _pal_at(finger, 40.0)
 	if p == null or p.c.has("by") or not rules.feed(p.c, plant_id, game.clock.now()):
 		return false
+	at_home.games.leave(p)
 	at_home.eat(p, PlantModels.gift(plant_id))
 	p.joy = 1.0
 	p.squash = 0.6
@@ -984,6 +990,7 @@ func fed(plant_id: String, at: Vector2, finger: Vector2) -> bool:
 
 ## Everyone waiting for a shell lines up by size, biggest nearest. The first moves in, and the rest each move along one.
 func move_house(shell_uid: int) -> void:
+	at_home.games.stop()
 	var line := []
 	for c: Dictionary in rules.line_for(shell_uid):
 		var p := at_home.find_pal(int(c.uid))

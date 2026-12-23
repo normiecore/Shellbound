@@ -71,6 +71,8 @@ class Pal:
 		set(v): whole.squash = v
 	var owed := 0.0  ## Time its body has not been moved on by yet.
 	var turn_at := randi() % 2
+	var nudge := Vector3.ZERO  ## From the middle of its tile, to be close to somebody.
+	var rides: Pal  ## Whose shell it sits on.
 	var sent := Callable()  ## Called when it gets to the end of the way it was sent.
 	var flying := false  ## Off the ground in somebody else's hops.
 	var small := 3.0  ## Seconds until the next small habit.
@@ -94,6 +96,7 @@ class Pal:
 var pals: Array[Pal] = []
 var home: Home  ## Null on a beach.
 var flower := Color("f3a0b4")  ## What the garden crab grows.
+var games: CrabGames  ## What they do together. Only at home, and not at a friend's.
 var went: Callable  ## (pal, where to, what then): told of every walk, so that friends' phones can show the same.
 var rung: Callable  ## (pal, what): a sound it makes by itself.
 var still := false  ## Less movement was asked for.
@@ -176,6 +179,8 @@ func add(c: Dictionary, tile: Vector2i) -> Pal:
 
 
 func remove(p: Pal) -> void:
+	if games:
+		games.leave(p)
 	pals.erase(p)
 	p.node.queue_free()
 
@@ -240,9 +245,13 @@ func step(time: float, dt: float, now: Dictionary) -> void:
 	if _stones_in <= 0.0:
 		_stones_in = 0.5
 		_find_stones()
+	if games:
+		games.step(dt)
 	var eye := _look.stage.get_camera_3d()
 	for p in pals:
-		if not p.held:
+		if p.rides:
+			_ride(p, dt)
+		elif not p.held:
 			if not p.hop.is_empty():
 				_hop_on(p, dt)
 			else:
@@ -261,12 +270,24 @@ func _lay_shadows() -> void:
 	for p in pals:
 		if n < many.instance_count and p.node.visible:
 			var at := p.node.position
-			if p.pose == "held":
+			if p.pose == "held" or p.rides:
 				continue
 			var s := p.size() * (1.0 - 0.5 * clampf(p.whole.lifted() * 2.0, 0.0, 1.0))
 			many.set_instance_transform(n, Transform3D(Basis.from_scale(Vector3(s, 1, s)), at + Vector3(0, p.whole.stand, 0)))
 			n += 1
 	many.visible_instance_count = n
+
+
+## On top of somebody else's shell, wherever that goes.
+func _ride(p: Pal, dt: float) -> void:
+	var top := p.rides.node.transform * p.rides.whole.top().origin
+	if not p.hop.is_empty():
+		p.hop.to = top
+		_hop_on(p, dt)
+	else:
+		p.node.position = top
+		p.yaw = p.rides.node.rotation.y
+	p.tile = p.rides.tile
 
 
 func _move(p: Pal, dt: float) -> void:
@@ -292,13 +313,13 @@ func _move(p: Pal, dt: float) -> void:
 	var rest: Vector3 = p.node.position
 	if p.perch.is_empty():
 		rest = _middle.call(p.tile)
-		var clear := Shore.out_of_the_way(rest, watcher)
+		var clear := Shore.out_of_the_way(rest + p.nudge, watcher)
 		var quick := 9.0
 		if p.pose == "foot" and _now.action == "" and rest.distance_to(watcher) < 1.15:  # Right up to the toe of a shoe.
 			clear = watcher + (rest - watcher).normalized() * (TO_THE_TOE[p.c.age] as float)
 			quick = 3.0
 			face(p, watcher)
-		p.offset = p.offset.lerp(clear - rest, 1.0 - exp(-dt * quick))
+		p.offset = p.offset.lerp(clear - rest, 1.0 - exp(-dt * (quick if p.nudge == Vector3.ZERO else 2.5)))
 		p.node.position = rest + p.offset
 	p.wait -= dt
 	if p.wait <= 0.0 and not p.then.is_empty():
@@ -466,6 +487,7 @@ func top_of(thing: Node3D, uid: int) -> Vector3:
 
 func go(p: Pal, to: Vector2i, next := {}) -> bool:
 	p.sent = Callable()
+	p.nudge = Vector3.ZERO
 	if went.is_valid():
 		went.call(p, to, next)
 	if not p.perch.is_empty():
@@ -495,6 +517,8 @@ func go(p: Pal, to: Vector2i, next := {}) -> bool:
 func send(p: Pal, way: Array, then: Callable) -> bool:
 	if p.held or not p.perch.is_empty() or way.is_empty():
 		return false
+	if games:
+		games.leave(p)
 	if went.is_valid():
 		went.call(p, way[-1], {})
 	_hold(p, "")
@@ -647,8 +671,8 @@ func _hold_pose(p: Pal, time: float, dt: float, eye: Camera3D) -> void:
 	w.airborne = p.flying or not p.hop.is_empty() or p.pose == "held"
 	var stone := _on_stone(p)
 	w.stand = STONE_TOP * stone
-	w.dome = STONE_ROUND * stone
-	w.snug = not p.perch.is_empty() or stone > 0.7
+	w.dome = STONE_ROUND * stone if p.rides == null else 1.2
+	w.snug = not p.perch.is_empty() or stone > 0.7 or p.rides != null
 	w.sleepy = CrabWays.of(p.c.kind, "sleepy") + (0.35 if _now.light == "night" else 0.0)
 	w.mimic = 1 if _now.crab_moving else 2 if _now.drowsy else 0
 	w.calm = still
@@ -675,6 +699,8 @@ func _hold_pose(p: Pal, time: float, dt: float, eye: Camera3D) -> void:
 			p.owed = 0.0
 	if w.pose == "play" and before <= 0.4 and w.since > 0.4 and rung.is_valid():
 		rung.call(p, "bar")
+		if games and games.game == "":
+			games.begin("dance")
 	if p.prop:
 		_move_prop(p, t)
 
@@ -682,7 +708,7 @@ func _hold_pose(p: Pal, time: float, dt: float, eye: Camera3D) -> void:
 ## How far up on a flat stone it is, 0 to 1. They are walked over like the grass, but its feet belong on top.
 func _on_stone(p: Pal) -> float:
 	var most := 0.0
-	if p.held or not p.perch.is_empty():
+	if p.held or p.rides or not p.perch.is_empty():
 		return most
 	for tile: Vector2i in [p.tile, p.path[0]] if not p.path.is_empty() else [p.tile]:
 		if _stones.has(tile):
@@ -727,8 +753,8 @@ func _move_prop(p: Pal, t: float) -> void:
 			p.prop.scale = Vector3.ONE * maxf(0.01, sin(k * PI) * 0.6)
 		"mound": p.prop.scale = Vector3.ONE * clampf(p.since * 0.4, 0.05, 1.0)
 		"beads": pass
-		"stone", "drop": p.prop.position = p.whole.transform * p.whole.of(SmallCrabFigure.HEAD) * Vector3(0, 0.02, 0.47)
-		"food": p.prop.position = p.whole.transform * p.whole.of(SmallCrabFigure.HEAD) * Vector3(0, 0.09, 0.40)
+		"stone", "drop", "berry": p.prop.position = p.whole.transform * p.whole.of(SmallCrabFigure.HEAD) * Vector3(0, 0.02, 0.47)
+		"food", "bite": p.prop.position = p.whole.transform * p.whole.of(SmallCrabFigure.HEAD) * Vector3(0, 0.09, 0.40)
 		_:  # Something it is trying on for size.
 			p.prop.transform = p.whole.top()
 
@@ -766,6 +792,8 @@ static func _prop(what: String) -> ArrayMesh:
 			"mound": m.ball(Vector3(0, 0.0, 0.05), Vector3(0.15, 0.08, 0.12), Color("8a6a50"), 9, 4, 0.12)
 			"stone": m.ball(Vector3.ZERO, Vector3(0.09, 0.07, 0.08), Color("9aa0a6"), 9, 6, 0.10)
 			"drop": m.ball(Vector3.ZERO, Vector3(0.06, 0.075, 0.06), Color("8fd0e6"), 9, 6)
+			"berry": m.ball(Vector3.ZERO, Vector3(0.085, 0.08, 0.085), Color("c8324f"), 10, 7)
+			"bite": m.ball(Vector3.ZERO, Vector3(0.05, 0.045, 0.05), Color("c8324f"), 8, 5)
 			"hat":
 				m.ball(Vector3(0, 0.02, 0), Vector3(0.24, 0.03, 0.24), Color("f2b632"), 12, 4)
 				m.ball(Vector3(0, 0.05, 0), Vector3(0.15, 0.12, 0.15), Color("f2b632"), 11, 6)
