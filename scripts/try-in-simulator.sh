@@ -24,8 +24,9 @@ xcrun simctl boot "$phone" || true
 xcrun simctl bootstatus "$phone" -b > "$work/boot.log"
 trap 'xcrun simctl shutdown "$phone" || true' EXIT
 
-# Godot's words go to the phone's log, not to the terminal. The simulator lacks some Metal features, so more than one way to draw is tried.
-for way in "--rendering-driver vulkan" "--rendering-method gl_compatibility --rendering-driver opengl3" "--headless"; do
+# Godot's words go to the phone's log, not to the terminal. The simulator lacks Metal features the game draws with, so it is
+# started without drawing, or with OpenGL if that fails.
+for way in "--headless" "--rendering-method gl_compatibility --rendering-driver opengl3"; do
   log="$work/$(echo "$way" | tr -dc a-z0-9).log"
   plutil -remove godot_cmdline "$app/Info.plist" 2> /dev/null || true
   plutil -insert godot_cmdline -json "$(echo "--verbose $way" | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read().split()))')" "$app/Info.plist"
@@ -34,7 +35,7 @@ for way in "--rendering-driver vulkan" "--rendering-method gl_compatibility --re
   xcrun simctl spawn "$phone" log stream --level debug --style compact --predicate 'process == "Shellbound" AND subsystem == "'"$id"'"' > "$log" 2>&1 &
   listening=$!
   sleep 3
-  SIMCTL_CHILD_MVK_CONFIG_USE_MTLHEAP=0 xcrun simctl launch --console-pty --terminate-running-process "$phone" "$id" > "$log.out" 2>&1 &
+  xcrun simctl launch --console-pty --terminate-running-process "$phone" "$id" > "$log.out" 2>&1 &
   playing=$!
   for _ in $(seq 40); do
     sleep 2
@@ -47,10 +48,14 @@ for way in "--rendering-driver vulkan" "--rendering-method gl_compatibility --re
   if grep -aq "Link to Apple: yes" "$log"; then echo "ok      the game found its link to Apple ($way)"; exit 0; fi
   echo "== $way"
   tail -4 "$log.out"
-  cut -c1-300 "$log" | head -60
+  echo "$(wc -l < "$log") lines"
+  { grep -avE "\] [0-9]+: |SHA256" "$log" || true; } | cut -c50-700 > "$log.short"
+  sed -n 1,90p "$log.short"
+  echo ...
+  tail -15 "$log.short"
   if grep -aq "Link to Apple: no" "$log"; then
     echo "== what Godot says about it"
-    grep -aE "GDExtension|to Apple|extension" "$log" | cut -c1-900 | head -30
+    grep -aE "GDExtension|to Apple|extension" "$log" | cut -c1-900 | sed -n 1,30p
     break
   fi
 done
