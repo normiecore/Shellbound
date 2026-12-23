@@ -96,3 +96,20 @@ func case_the_shell_a_crab_is_moving_into_is_not_lifted() -> void:
 	touch(main.hud.satchel.get_global_rect().get_center(), false)
 	await until(func() -> bool: return not main.crabs.busy(), "the move comes to an end", 15.0)
 	check(sim.crabs.mine()[0].age == "grown" and thing("shell_smooth").is_empty() and sim.stored_count("shell_smooth") == 0, "the crab has its new shell")
+
+
+## A touch in the instant after letting go stopped the fall. The thing hung in the air, and one just made stayed a pale
+## shape that nobody put together.
+func case_a_thing_touched_as_it_falls_still_lands() -> void:
+	await calm()
+	await pick_from_cloth("made", "lantern")
+	await carry(main.hands.finger, Vector2(170, 480))
+	touch(Vector2(170, 480), false)
+	var item := thing("lantern")
+	await process_frame
+	var at: Vector2 = on_screen(main.home.things[int(item.uid)].global_position + Vector3(0, 0.3, 0))
+	check(int(main.hands.thing_at(at).get("uid", -1)) == int(item.uid), "the touch meets it on its way down")
+	await tap_at(at)
+	await until(func() -> bool: return main.chores.has(int(item.uid)), "it is put together", 3.0)
+	await until(func() -> bool: return not main.chores.busy(), "it is finished")
+	check(main.home.things[int(item.uid)].position.is_equal_approx(main.home.rest_of(item).origin), "it stands on the ground")

@@ -384,12 +384,12 @@ func _drop(thing: Dictionary, from: Transform3D, rider: int, fresh := false, sow
 	var lean := from.basis.get_euler()
 	var heavy: float = HEAVY[matter(thing.id)]
 	node.position = from.origin
-	game.home.falling[uid] = true
 	node.rotation.x = lean.x
 	node.rotation.z = lean.z
 	_warm = uid
 	_warm_for = WARM
 	var t: Tween = game.home.move(uid)
+	game.home.falling[uid] = true
 	node.scale = Vector3.ONE
 	t.tween_property(node, "position", to, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	t.parallel().tween_property(node, "rotation:x", 0.0, 0.13)
