@@ -17,6 +17,7 @@ var _asked := -1
 var _before := {}
 var _press := 0.0
 var _finger := NONE  ## The one that is listened to.
+var _last := Vector2.ZERO  ## And where it was last.
 var _on_button := false
 var _on_cog := false
 
@@ -140,6 +141,7 @@ func takes(event: InputEvent) -> bool:
 		_on_cog = game.hud.cog_has(event.position)
 	elif event.index != _finger:  # One thumb is all it takes, and all it listens to.
 		return true
+	_last = event.position
 	if ends:
 		_finger = NONE
 	if _on_cog:  # Settings can always be reached.
@@ -154,6 +156,18 @@ func takes(event: InputEvent) -> bool:
 		return true
 	now.touched(event)
 	return true
+
+
+## The phone has taken the finger away. Whatever it held is put down where it was, and a button is not pressed.
+func lose_finger() -> void:
+	var held := _finger != NONE and now != null and not _on_button and not _on_cog
+	_finger = NONE
+	_on_button = false
+	_on_cog = false
+	if held:
+		var up := InputEventScreenTouch.new()
+		up.position = _last
+		now.touched(up)
 
 
 func _has_button(at: Vector2) -> bool:

@@ -39,9 +39,12 @@ var _sheet: VBoxContainer
 var _page: Control  ## The crab book, while it is open.
 var _catch := Control.new()  ## Takes touches while a sheet of words is open.
 var _outside := Callable()
+var _reading: Credits  ## The credits or the privacy page, while one is over Settings.
 var _safe := Vector2.ZERO  ## Top and bottom space kept clear of the notch and home bar.
 var hushed := false  ## Someone is sitting quietly. Words wait, and only the last of them is kept.
 var kept := []  ## That one: the words, for how long and whose.
+var keyboard := _keyboard_now  ## How much of the screen the phone's keyboard covers. A test puts its own here.
+var _over_keys := 0.0
 var framing := false  ## A postcard is being made. Everything drawn over the world waits, and so do any words.
 var _fps := Label.new()  ## Shown in test versions only.
 
@@ -157,7 +160,23 @@ func _layout() -> void:
 	_place_sheet()
 
 
+## In the same measure as everything drawn here.
+func _keyboard_now() -> float:
+	if not OS.has_feature("ios"):
+		return 0.0
+	return DisplayServer.virtual_keyboard_get_height() / float(DisplayServer.window_get_size().y) * _root.get_viewport_rect().size.y
+
+
+## A sheet with a name to type rides on top of the keyboard, or it would be typed unseen.
+func _step_over_keys(dt: float) -> void:
+	var to: float = keyboard.call() if _sheet else 0.0
+	if _over_keys != to and not (_sheet and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):  # Never from under a finger.
+		_over_keys = to if absf(_over_keys - to) < 0.5 else lerpf(_over_keys, to, 1.0 - exp(-dt * 16.0))
+		_place_sheet()
+
+
 func _process(dt: float) -> void:
+	_step_over_keys(dt)
 	if _fps.visible and Engine.get_process_frames() % 30 == 0:
 		_fps.text = "%d fps" % Engine.get_frames_per_second()
 	var size := _root.get_viewport_rect().size
@@ -171,7 +190,7 @@ func _process(dt: float) -> void:
 	_who.modulate.a = _said.modulate.a if _who.text != "" else 0.0
 	_who.position = Vector2(26, size.y - _safe.y - 98 - spare - _said.get_line_count() * _said.get_line_height() - Paper.pt(25))
 	_said.position = Vector2(26, size.y - _safe.y - 98 - high - spare)
-	var tall := 178.0 + high + (cloth.height() - 60) * cloth.out if _sheet == null else maxf(300.0, _sheet.size.y * _sheet.scale.y + _safe.y + 130.0)
+	var tall := 178.0 + high + (cloth.height() - 60) * cloth.out if _sheet == null else maxf(300.0, _sheet.size.y * _sheet.scale.y + maxf(_safe.y, _over_keys) + 130.0)
 	_foot.position = Vector2(0, size.y - tall)
 	_foot.size = Vector2(size.x, tall)
 	_foot.modulate.a = move_toward(_foot.modulate.a, 1.0 if _sheet else _said.modulate.a, dt * 4.0)
@@ -413,6 +432,8 @@ func close() -> void:
 		_sheet = null
 	_catch.visible = false
 	_outside = Callable()
+	if is_instance_valid(_reading):
+		_reading.queue_free()
 
 
 ## Words low on the screen over a soft dark fade, with no box round them. Tapping elsewhere runs `outside`.
@@ -436,12 +457,13 @@ func _place_sheet() -> void:
 		return
 	var size := _root.get_viewport_rect().size
 	var width := minf(size.x - 52.0, 440.0)
+	var below := maxf(_safe.y, _over_keys)
 	_sheet.custom_minimum_size.x = width
 	_sheet.reset_size()
 	# Large words may not all fit. Then the whole sheet is made just small enough.
-	var fits := minf(1.0, minf((size.x - 24.0) / _sheet.size.x, (size.y - _safe.x - _safe.y - 40.0) / _sheet.size.y))
+	var fits := minf(1.0, minf((size.x - 24.0) / _sheet.size.x, (size.y - _safe.x - below - 40.0) / _sheet.size.y))
 	_sheet.scale = Vector2.ONE * fits
-	_sheet.position = Vector2((size.x - _sheet.size.x * fits) * 0.5, size.y - _sheet.size.y * fits - _safe.y - 14)
+	_sheet.position = Vector2((size.x - _sheet.size.x * fits) * 0.5, size.y - _sheet.size.y * fits - below - 14)
 
 
 func _line(text: String, size := 21, color := CREAM) -> Label:
@@ -550,7 +572,9 @@ func open_naming(names: Array, chosen: Callable, asks := ["", "What will you cal
 	field.text_submitted.connect(func(_t: String) -> void:
 		if field.text.strip_edges() != "":
 			chosen.call(field.text.strip_edges()))
-	field.text_changed.connect(func(t: String) -> void: field.get_meta("use").visible = t.strip_edges() != "")
+	field.text_changed.connect(func(t: String) -> void:
+		field.get_meta("use").visible = t.strip_edges() != ""
+		_place_sheet.call_deferred())  # One line more, or one less.
 	var use := _answer("Use this name", func() -> void: chosen.call(field.text.strip_edges()))
 	use.visible = false
 	field.set_meta("use", use)
@@ -595,8 +619,8 @@ func open_note(text: String, answers: Array) -> void:
 
 
 func open_credits(done: Callable, pieces := []) -> void:
-	var page := Credits.new(_answer("Back", func() -> void: pass), _safe, pieces)
-	page.left.connect(func() -> void:
-		page.queue_free()
+	_reading = Credits.new(_answer("Back", func() -> void: pass), _safe, pieces)
+	_reading.left.connect(func() -> void:
+		_reading.queue_free()
 		done.call())
-	_root.add_child(page)
+	_root.add_child(_reading)

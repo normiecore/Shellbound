@@ -348,6 +348,11 @@ func takes(event: InputEvent) -> bool:
 	return true
 
 
+## The phone has taken the fingers away. That is no touch, so the rest goes on.
+func lose_fingers() -> void:
+	_fingers.clear()
+
+
 ## A free place for something beside whoever is resting, or far away when there is none.
 func beside_player(id: String) -> Vector2i:
 	var here: Vector2i = game.walker.tile

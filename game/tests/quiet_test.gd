@@ -24,6 +24,17 @@ func play() -> void:
 	# A finger that slides looks round. A tap only says hello.
 	await stroke([Vector2(100, 400), Vector2(260, 400)], 0.4)
 	check(quiet.resting(), "looking round does not end it")
+	# The phone takes the finger away, as for a call. Nothing is held on to, and it counts as no touch.
+	touch(Vector2(195, 500), true)
+	await wait(0.1)
+	var gone := InputEventScreenTouch.new()
+	gone.index = 5
+	gone.position = Vector2(-1, -1)
+	gone.canceled = true
+	Input.parse_input_event(gone)
+	Input.flush_buffered_events()
+	await wait(0.1)
+	check(quiet.resting() and quiet._fingers.is_empty(), "a finger taken away does not end it")
 	var tile: Vector2i = main.walker.tile
 	var news: String = main.hud.kept[0]  # Nipper's words, or whichever animal called since.
 	await tap_at(Vector2(195, 600))

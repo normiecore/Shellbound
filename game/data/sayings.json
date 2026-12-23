@@ -48,9 +48,9 @@
   "There's an empty shell going, and they've all heard."
  ],
  "back made": [
-  "Hello again! I've been admiring that {made}.",
-  "You're back! The {made} is just where you put it. I checked.",
-  "Oh good, it's you. I've got used to that {made} now.",
+  "Hello again! I've been admiring the {made}.",
+  "You're back! I've been round to check on the {made}. All in order.",
+  "Oh good, it's you. I've got used to the {made} now.",
   "There you are. {crab} hasn't bumped the {made} once."
  ],
  "back planted": [
@@ -62,7 +62,7 @@
  "back both": [
   "Hello again! I've been sitting by the {made}, watching the {planted}.",
   "You're back! The {made} and the {planted} are both still here. So am I.",
-  "Oh good, it's you. You put in a {made} and some {planted}, and I've been showing them to {crab}."
+  "Oh good, it's you. You left {some_made} and {some_planted}, and I've been showing them to {crab}."
  ],
  "news": [
   "You're back! ",

@@ -45,6 +45,7 @@ func _on_apple(event: Dictionary) -> void:
 	var first := phone.is_empty()
 	phone = event
 	game.look.set_heat(clampi(int(event.get("heat", 0)), 0, 3))
+	game.look.set_saving(event.get("saving", false))
 	game.sound.others = event.get("other_sound", false)
 	if first:
 		data["battery_from"] = [event.get("battery", -1.0), data.played]

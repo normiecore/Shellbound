@@ -39,6 +39,7 @@ var _calm := 0.0
 var _since := 0.0  ## Seconds this idea has been the one.
 var _told := 0
 var _said_once := {}
+var _greeting := ""  ## The last one, in the queue until there is a calm moment.
 var _queue: Array[String] = []  ## Small things to say as soon as it is calm, before any idea.
 var _small_news: Array[String] = []
 var news: Array[String] = []  ## What happened while the player was away, told first thing.
@@ -149,7 +150,7 @@ func _crablets() -> Dictionary:
 
 ## Tiles he goes round.
 func _busy_tiles() -> Dictionary:
-	return game.walker.way_ahead().merged(_crablets()).merged(game.crabs.tiles())
+	return game.walker.way_ahead().merged(_crablets()).merged(game.crabs.tiles()).merged(game.tides.pelican_tile())
 
 
 ## Climbs into view for the first time, up the ladder.
@@ -167,7 +168,7 @@ func touched_by(at: Vector2, thing := {}) -> bool:
 		return false
 	var gap: float = game.screen_gap(head(), at)
 	if not thing.is_empty() and game.home.things.has(int(thing.uid)):
-		if game.screen_gap(game.home.things[int(thing.uid)].global_position + Vector3(0, 0.3, 0), at) < gap:
+		if game.screen_gap(game.home.things[int(thing.uid)].global_position + Vector3(0, 0.3, 0), at) < gap or game.hands.hides(head()):
 			return false
 	return gap < 30.0
 
@@ -267,7 +268,7 @@ func _rethink() -> void:
 		_asked = false
 	idea = now
 	game.hud.set_goal(_goal_line(idea, int(idea.have)) if game.ideas_on else "")
-	game.hud.dial.wants = float(idea.id == "sky")
+	game.hud.dial.wants = float(idea.id == "sky" and game.ideas_on)
 
 
 ## Something newer may matter more, but not in the middle of what he just asked for. That stays first while it can still
@@ -302,12 +303,14 @@ func points_at_crab() -> bool:
 
 
 func _fill(text: String, about: Dictionary) -> String:
-	var gaps: Dictionary = about.get("words", {}).duplicate()
-	gaps.have = about.get("have", 0)
-	gaps.need = about.get("need", 0)
+	var gaps := {"have": about.get("have", 0), "need": about.get("need", 0)}
+	gaps.merge(about.get("words", {}), true)
 	if about.get("at", "") == "pickup" and game.shore:
 		gaps.found = game.words.nipper.kinds[_nearest_kind()]
 	gaps.crab = game.crab_name()
+	gaps.Crab = game.sentence_name()
+	for end: String in [". ", "? ", "! "]:
+		text = text.replace(end + "{crab}", end + "{Crab}")
 	if about.get("id", "") == "ride":
 		gaps.left = _ride_left()
 	var out := text.format(gaps)
@@ -414,7 +417,7 @@ func _coach(dt: float) -> void:
 		if int(sim.state.visit.number) < 3:
 			later(game.words.nipper.way_back.format({"crab": game.sentence_name()}))
 	var first: bool = not sim.seen("made") or not sim.seen("planted")
-	if idea.get("at", "") == "satchel" and _beckon <= 0.0 and game.hud.satchel_shown() and not game.hands.busy():
+	if game.ideas_on and idea.get("at", "") == "satchel" and _beckon <= 0.0 and game.hud.satchel_shown() and not game.hands.busy():
 		_beckon = 2.6
 		game.hud.bump()
 	var step := ""
@@ -585,7 +588,7 @@ func _greet() -> void:
 	_hush = 0.0
 	if not news.is_empty() and sim.seen("nipper"):  # Instead of what they did last time.
 		life.glad()
-		_hello(Sayings.next(sim, "news", game.words.nipper.news.hello) + news[0])
+		_hello(Sayings.next(sim, "news", game.words.nipper.news.hello), news[0])
 		_small_news.append_array(news.slice(1))
 		news.clear()
 		_said_once.clear()
@@ -600,17 +603,21 @@ func _greet() -> void:
 	for what: String in did:
 		if did[what] != "":
 			names[what] = sim.content.name_of(did[what]).to_lower()
+			names["some_" + what] = sim.content.some_of(did[what])
 	life.glad()
-	_hello(Sayings.next(sim, "back " + how, game.words.nipper.back[how]).format(names.merged({"crab": game.crab_name()})))
+	_hello(Sayings.next(sim, "back " + how, game.words.nipper.back[how]).format(names))  # The crab may get its name before he says it.
 	_said_once.clear()
 	_told = 0
 	_where = true
 
 
-## He says hello before anything else. Whatever was waiting to be said comes later, a little at a time.
-func _hello(text: String) -> void:
-	_small_news = _queue + _small_news
-	_queue = [text]
+## He says hello before anything else. Whatever was waiting to be said comes later, a little at a time, without the hello
+## that nobody had time for.
+func _hello(text: String, more := "") -> void:
+	var waiting := (_queue + _small_news).map(func(l: String) -> String: return l.trim_prefix(_greeting)).filter(func(l: String) -> bool: return l != "")
+	_small_news.assign(waiting)
+	_greeting = text
+	_queue = [text + more]
 	_hush = BREATH + 0.1
 
 
@@ -621,8 +628,7 @@ func _chat() -> void:
 	for c: Dictionary in Guide.chat(game.sim, game.clock.now()):
 		if not _chatted.has(c.id) and c.id != idea.get("id", ""):
 			_chatted[c.id] = true
-			c.words.crab = game.crab_name()
-			say(game.words.nipper.chat[c.id].format(c.words))
+			say(_fill(game.words.nipper.chat[c.id], c))
 			return
 
 

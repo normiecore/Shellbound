@@ -725,7 +725,12 @@ func _flutter(dt: float) -> void:
 
 
 func _is_free(tile_: Vector2i) -> bool:
-	return game.open_at_home(tile_) and game.walker.tile != tile_ and (tile_ - game.nipper._tile).length_squared() > 1
+	return game.open_at_home(tile_) and game.walker.tile != tile_ and (tile_ - game.nipper._tile).length_squared() > 1 and not game.crabs.tiles().has(tile_)
+
+
+## The tile the pelican has, for the smaller ones to go round.
+func pelican_tile() -> Dictionary:
+	return {_pelican_at: true} if is_instance_valid(_pelican) and _pelican_way != "out" and not game.shore else {}
 
 
 func _landing_place() -> Vector2i:
