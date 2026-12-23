@@ -28,6 +28,7 @@ func _initialize() -> void:
 	touched()
 	aside()
 	apart()
+	legs()
 	habits()
 	await sleeps()
 	await stroked()
@@ -109,6 +110,31 @@ func apart() -> void:
 						feeler = minf(feeler, at.distance_to(c._body.transform * face[line[b]] * CrabModel.SIZE))
 			check(feeler > 0.3 and eye > -0.05 and seat > 2.0, "%s %d touches nothing: feeler %.2f, eye %.2f, seat %.2f" % [what, side, feeler, eye, seat])
 			c.set(what, 0.0)
+	c.free()
+
+
+## Its legs come out of the opening of its shell, round the lip, and never through the side of it.
+func legs() -> void:
+	var c := CrabModel.new()
+	main.add_child(c)
+	c.build(main.look)
+	c.jump_to(Vector3.ZERO, 0.0)
+	var shell := Sculpt.mesh("crab_shell").generate_triangle_mesh()
+	var through := {}
+	var at := Vector3.ZERO
+	for i in 200:
+		var turn := 0.0 if i < 80 else (i - 80) * 0.01
+		if i > 20:
+			at += Vector3(sin(turn), 0, cos(turn)) * 0.09
+		c.step(0.05, at, turn)
+		var into: Transform3D = (c.transform_here() * c._body.transform).affine_inverse() * c.transform_here()
+		for leg in 6:
+			var b: PackedVector3Array = c._bends[leg]
+			for k in 2:
+				for off: Vector3 in [Vector3.ZERO, Vector3(0, 0, -0.4), Vector3(0, -0.4, 0), Vector3(0, 0.4, 0)]:
+					if not shell.intersect_segment(into * b[k] + off, into * b[k + 1] + off).is_empty():
+						through["leg %d, bone %d" % [leg, k]] = through.get("leg %d, bone %d" % [leg, k], 0) + 1
+	check(through.is_empty(), "no leg goes through the shell: %s" % through)
 	c.free()
 
 

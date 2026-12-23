@@ -33,8 +33,7 @@ var _peep_for := 0.0
 var _watched: Node3D
 var _made_at := Vector3.ZERO  ## Where something was last being made.
 var _admire := 0.0
-var _pad := -1.0  ## When the last beat it heard was played.
-var _half := -1.0
+var _half := -1  ## The half bar it last tapped to.
 var _love := 0.0
 
 
@@ -89,10 +88,8 @@ func _have_habits(dt: float) -> void:
 	if not is_free() or stroking != "" or _petted > 0.0 or _waking >= 0.0 or game.crab.happy > 0.0 or game.crab.asleep > 0.0 or not game.chores.jobs.is_empty():
 		return
 	_next -= dt
-	if _hears_music() and _last != "listen" and _can("listen"):
-		_begin("listen")
-	elif _next <= 0.0:
-		_begin(_choose())
+	if _next <= 0.0:
+		_begin("listen" if _hears_music() and _last != "listen" and _can("listen") else _choose())
 
 
 func _can(which: String) -> bool:
@@ -129,7 +126,7 @@ func _begin(which: String) -> void:
 
 
 func _hears_music() -> bool:
-	return game.sound._score.any(func(n: Array) -> bool: return n[1] == "pad")
+	return game.sound.tune_playing()
 
 
 ## Something alive that it can see: birds before anybody else.
@@ -405,15 +402,10 @@ static func bump_place(side: int, here: Transform3D) -> Vector3:
 
 ## A claw goes down on the first beat of each bar and again half way.
 func _keep_time() -> void:
-	var now: float = game.sound._time
-	for n: Array in game.sound._score.slice(0, 3):
-		if n[1] == "pad" and n[0] - now < 0.05 and n[0] > _pad:
-			_pad = n[0]
-			_half = now + game.sound.BAR * 0.5
-			game.crab.beat(1.0)
-	if _half > 0.0 and now >= _half:
-		_half = -1.0
-		game.crab.beat(0.6)
+	var now: int = game.sound.music.half_bars()
+	if now != _half and now >= 0:
+		game.crab.beat(0.6 if now % 2 else 1.0)
+	_half = now
 
 
 ## Somebody else's crab is being visited, or the home is being changed: nothing of this carries over.

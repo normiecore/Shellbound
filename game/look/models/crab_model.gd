@@ -13,8 +13,9 @@ const TOE := 2.1
 const UPPER := 2.5
 const FORE := 1.9
 const CLAWS := [1.0, 1.32]  ## How big each claw is. The player rides on the smaller one.
-const HOMES := [Vector3(6.6, 0, 6.4), Vector3(-6.6, 0, 6.4), Vector3(7.8, 0, 1.6), Vector3(-7.8, 0, 1.6), Vector3(6.9, 0, -3.4), Vector3(-6.9, 0, -3.4)]
-const HIPS := [Vector3(1.9, 2.5, 3.6), Vector3(-1.9, 2.5, 3.6), Vector3(2.2, 2.2, 2.4), Vector3(-2.2, 2.2, 2.4), Vector3(2.1, 1.9, 1.2), Vector3(-2.1, 1.9, 1.2)]
+const HOMES := [Vector3(6.0, 0, 8.0), Vector3(-6.0, 0, 8.0), Vector3(7.9, 0, 5.3), Vector3(-7.9, 0, 5.3), Vector3(7.6, 0, 2.3), Vector3(-7.6, 0, 2.3)]
+const HIPS := [Vector3(1.8, 2.2, 4.4), Vector3(-1.8, 2.2, 4.4), Vector3(2.2, 1.8, 4.3), Vector3(-2.2, 1.8, 4.3), Vector3(2.5, 1.5, 4.3), Vector3(-2.5, 1.5, 4.3)]  ## Inside the opening of the shell. Its lip reaches 4.2 to the side and 3.75 forward.
+const AHEAD := [0.2, 0.5, 0.9]  ## How far forward the knees of each pair bend, to come round the lip and not through it.
 const PHASES := [0.0, 0.5, 0.67, 0.17, 0.33, 0.83]
 const EYE_REST := Vector3(0.88, 3.1, 1.12)  ## Where an eye was drawn, from the middle of the head.
 const HEAD_AT := Vector3(0, 2.7, 3.7)
@@ -690,15 +691,15 @@ func _pose_limbs(here: Transform3D) -> void:
 	for i in 6:
 		var s := signf(HOMES[i].x)
 		var hip: Vector3 = body * (HIPS[i] + Vector3(0, 0, -1.2 * _tuck))
-		_pose_leg(i, to_local, side * s, hip, _feet[i].foot)
+		_pose_leg(i, to_local, side * s, hip, _feet[i].foot, body.basis.z * AHEAD[i / 2])
 	for i in 2:
 		_pose_arm(i, to_local, body, side)
 
 
 ## The toe stands nearly upright on its point, and the rest bends to reach the top of it.
-func _pose_leg(i: int, to_local: Transform3D, out: Vector3, hip: Vector3, foot: Vector3) -> void:
+func _pose_leg(i: int, to_local: Transform3D, out: Vector3, hip: Vector3, foot: Vector3, ahead: Vector3) -> void:
 	var ankle := foot + (Vector3.UP - out * 0.16).normalized() * TOE
-	var knee := _knee(hip, ankle, THIGH, SHIN, (out * 0.55 + Vector3.UP).normalized())
+	var knee := _knee(hip, ankle, THIGH, SHIN, (out * 0.55 + Vector3.UP + ahead).normalized())
 	ankle = knee + (ankle - knee).normalized() * SHIN
 	var parts: Array[Transform3D] = [_along(hip, knee, Vector3.UP + out * 0.01), _along(knee, ankle, out + Vector3.UP * 0.2), _along(ankle, foot, out + Vector3.UP * 0.2)]
 	_bends[i] = PackedVector3Array([to_local * hip, to_local * knee, to_local * ankle, to_local * foot])
