@@ -21,7 +21,8 @@ sys.path[:0] = [here, here + "/stuffs"]
 game = os.path.normpath(here + "/../..")
 ORDER = ["clay", "smooth", "thrown", "crackle", "skin", "eye", "iron", "wood", "bark", "cloth", "knit", "wicker", "rope", "hair", "straw",
          "stone", "rock", "shingle", "sand", "wet_sand", "soil", "grass", "moss", "dry_grass", "leaf", "petal", "leaf_clump", "frond",
-         "spiral_shell", "crab_shell", "coral", "ice", "fur", "feather", "scale", "wet_skin", "wing"]
+         "spiral_shell", "crab_shell", "coral", "ice", "fur", "feather", "scale", "wet_skin", "wing",
+         "thatch", "brick", "tiles", "plaster", "boards", "brass", "cactus", "spines", "cone_scale", "turtle_plate", "beetle"]
 SIZE, WIDE = 256, 8
 
 

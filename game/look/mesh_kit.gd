@@ -331,7 +331,7 @@ func box(at: Vector3, size: Vector3, color: Color, turn := Vector3.ZERO, wobble 
 			break
 		var a := points[k + 1] - points[k]
 		var c := points[k + 3] - points[k]
-		var turned := a.length() > c.length()  # The picture's long way is up.
+		var turned: bool = about.along and a.length() > c.length()  # Grain runs the long way.
 		var wide := a.length() / float(about.tile)
 		var high := c.length() / float(about.tile)
 		var start := from + Vector2(f * 0.37, f * 0.23)
