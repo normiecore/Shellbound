@@ -100,6 +100,8 @@ func framing() -> void:
 	for who: String in ["ben", "dee", "ann"]:
 		check(company(who).body("cat").gesture == "wave", "Cat waves on %s's phone" % who)
 	await frame("ben", ["ann", "cat"])
+	var turned := absf(angle_difference(phones.ann.main.here_home().global_rotation.y, phones.ben.main.here_home().global_rotation.y))
+	check(turned < 0.04, "the same coast lies behind the garden on both phones: %.2f" % turned)
 	eye = part("ben")._eye()
 	for other: String in ["ann", "cat"]:
 		await until(func() -> bool: return faces("dee", other, eye), "%s turns when the camera goes round" % other, 6.0)
@@ -210,6 +212,8 @@ func nonsense() -> void:
 	part("ann").join("ben")
 	check(part("ann")._in == "ben", "Ann is in a picture")
 	for bad: Variant in odd:
+		part("ben").told("ann", "leans", {"by": bad, "up": bad})
+		check(absf(part("ben").lean) <= 0.5, "the crab only turns so far")
 		part("ann")._lens({"at": bad, "q": bad, "high": bad, "off": bad})
 		part("ann")._lens({"at": [0, 5, 9], "q": bad, "high": 1, "off": [0, 0]})
 		var lens := part("ann")._lens({"at": [0, 5, 9], "q": [0, 0, 0, 1], "high": bad, "off": [0, 0]})

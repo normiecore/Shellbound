@@ -6,6 +6,7 @@ extends VisitPart
 ##   picture  {on, eye}          I am framing one, seen from here in the garden. Or no longer.
 ##   pose     {on, eye}          I am in one, looking there. Or no longer.
 ##   snap     {at, q, high, off} It is taken: where the camera was, which way it looked and how much it saw.
+##   leans    {by, up}           Host: how far the crab has turned towards what it wants, and how high its eyes are.
 
 const SEE_FOR := 60.0  ## Seconds the words "See the picture" wait.
 const WAVES_FOR := 20.0  ## Nobody waves for ever.
@@ -13,6 +14,9 @@ const FAR := 120.0  ## Metres from the garden a camera can be.
 const TURNED := 1.5  ## Metres the camera goes before the others hear of it again.
 const HEAD := Vector3(0, 1.2, 0)
 
+var lean := 0.0  ## Guest: the host's crab turns, and the garden and everything behind it with it. See away.gd.
+var _up := 0.8
+var _leans := []  ## Host: what the others were last told of that.
 var _framers := {}  ## Who else is framing a picture.
 var _eyes := {}  ## Everybody else who faces a camera, and where it is, in the garden's own space.
 var _since := {}  ## When each of them, or "me", began to wave.
@@ -114,6 +118,12 @@ func answers() -> Array:
 # --- The visit ----------------------------------------------------------------------------------------------------
 
 
+func began() -> void:
+	lean = 0.0
+	_up = 0.8
+	_leans = []
+
+
 func ended() -> void:
 	var cards: Postcards = game.postcards
 	var goes: bool = visit.away.on() or visit._turning
@@ -142,6 +152,7 @@ func step(dt: float) -> void:
 	_time += dt
 	if _mine and _time > _mine_until + SEE_FOR:  # Long enough to come across it on the page of words.
 		_forget()
+	_same_garden()
 	_tell_of_mine(dt)
 	if _in != "":
 		_stay_in()
@@ -151,8 +162,21 @@ func step(dt: float) -> void:
 			_face(id, g.person, g.walker, _eyes[id], dt)
 	if _in != "" and _eyes.has(_in):
 		_face("me", game.person, game.walker, _eyes[_in], dt)
-	elif _told_eye != null:  # Whoever takes it is in it, too, and waves when touched. See Postcards.wave.
-		_turn(game.person, game.walker, _told_eye, dt)
+	elif _told_eye != null:  # Whoever takes it is in it, too, and waves again when touched. See Postcards.wave.
+		_face("me", game.person, game.walker, _told_eye, dt)
+
+
+## The same picture on every phone needs the same coast behind the garden, and the crab's eyes in the same place.
+func _same_garden() -> void:
+	var crab: CrabModel = game.crab
+	if not visit.hosting():
+		crab.peek = _up
+		crab.stare = 0.55
+		return
+	var now := [snappedf(crab.lean, 0.02), snappedf(crab.peek, 0.1)]
+	if now != _leans and game.mode == game.Mode.HOME:
+		_leans = now
+		visit.party.tell("leans", {"by": now[0], "up": now[1]})
 
 
 ## The others hear when I begin to frame a picture, when I am done, and when I have gone round to the other side.
@@ -161,6 +185,7 @@ func _tell_of_mine(dt: float) -> void:
 	if not game.postcards.framing or not in_company():
 		if _told_eye != null:
 			_told_eye = null
+			_since.erase("me")
 			visit.party.tell("picture", {"on": false})
 		return
 	var eye := _eye()
@@ -214,6 +239,8 @@ func _turn(person: PersonModel, walker: Walker, eye: Vector3, dt: float) -> bool
 func told(id: String, what: String, with: Dictionary) -> bool:
 	match what:
 		"hi":  # Somebody new hears of a picture that is being framed. The rest is said by together.gd.
+			if visit.hosting() and not _leans.is_empty():
+				visit.party.tell("leans", {"by": _leans[0], "up": _leans[1]}, id)
 			if _told_eye != null:
 				visit.party.tell("picture", {"on": true, "eye": _short(_told_eye)}, id)
 			if _in != "":
@@ -230,6 +257,10 @@ func told(id: String, what: String, with: Dictionary) -> bool:
 		"snap":
 			if id == _in and visit.party.may(id, "snap", 2.0, 0.1):
 				_draw_mine(id, _lens(with))
+		"leans":
+			if id == visit.party.host:
+				lean = clampf(Friends.number(with.get("by")), -0.5, 0.5)
+				_up = clampf(Friends.number(with.get("up")), 0.0, 1.0)
 		_:
 			return false
 	return true
