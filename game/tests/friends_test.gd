@@ -306,6 +306,13 @@ func test_tidy() -> void:
 	check(Friends.phrase("Rude Word") == "" and not Friends.is_gesture("Rude Word"), "nor words, nor gestures")
 	check(Friends.tidy_names(["n_fern", "Rude Word", 4, "n_wren"]) == ["n_fern", "n_wren"], "nor names on what was built")
 	check(Friends.tidy_crab({"kind": "moss", "age": "grand", "shell": "gold", "glaze": 99, "name": "Rude Word"}, sim).name == "", "nor a crab's name")
+	var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/friends.json")).words
+	var used := RegEx.create_from_string("[\\s.(]say\\(\"(\\w+)\"[,)]")
+	for file: String in ["friends/together.gd", "friends/away.gd", "friends/door.gd", "play/satchel.gd"]:
+		for hit: RegExMatch in used.search_all(FileAccess.get_file_as_string("res://" + file)):
+			check(words.has(hit.get_string(1)), "%s says %s" % [file, hit.get_string(1)])
+	for why: String in ["left", "dropped", "full", "version", "unreadable"]:
+		check(words.has("over_" + why), "a visit that ends says why: " + why)
 	check(Friends.gestures().size() == 10 and Friends.phrases().size() == 20 and Friends.builds().size() == 4, "ten gestures, twenty phrases, four things to build")
 
 

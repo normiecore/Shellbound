@@ -84,7 +84,7 @@ func sit(item: Dictionary, then := Callable(), on: Variant = null) -> void:
 	var free := _free_cells(item, on if on != null else game.walker.tile)
 	if free.is_empty():
 		if game.together.party:
-			game.hud.say(Friends.say("taken"), 3.0)
+			game.together.say_taken()
 		return
 	var tile: Vector2i = free[0]
 	game.walker.go([tile] as Array[Vector2i], false, func() -> void:

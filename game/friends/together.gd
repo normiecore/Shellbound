@@ -1182,8 +1182,12 @@ func free_seat(item: Dictionary, quiet := false) -> Array:
 			near = gap
 			best = seat
 	if best.is_empty() and not quiet:
-		say("taken", {}, 3.0)
+		say_taken()
 	return best
+
+
+func say_taken() -> void:
+	say("taken", {}, 3.0)
 
 
 # --- Touch --------------------------------------------------------------------------------------------------------
