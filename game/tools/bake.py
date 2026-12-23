@@ -18,7 +18,7 @@ simplifier.lib.meshopt_simplifyWithAttributes.restype = c_size_t
 simplifier.lib.meshopt_simplifyWithAttributes.argtypes = [POINTER(c_uint), POINTER(c_uint), c_size_t, POINTER(c_float), c_size_t, c_size_t, POINTER(c_float), c_size_t, POINTER(c_float), c_size_t, POINTER(c_ubyte), c_size_t, c_float, c_uint, POINTER(c_float)]
 
 
-def simpler(m, off, ease=1.0, least=0):
+def simpler(m, off, ease=1.0, least=0, hold=None):
     """The corners of a lighter copy that is nowhere more than `off` metres out. A clear change of colour, or of the way a
     surface faces, counts as being out of place too, so stripes, faces and the shine on the glaze stay. `ease` below 1 makes less of those."""
     P = m['vertex'].astype('f4')
@@ -37,8 +37,9 @@ def simpler(m, off, ease=1.0, least=0):
         P_, I = P[first], back[I].astype('u4'); look_ = np.zeros((len(first), look.shape[1])); np.add.at(look_, back, look); look_ /= np.bincount(back)[:, None]
         T = I.reshape(-1, 3); I = np.ascontiguousarray(T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])].ravel())
     else: P_, look_ = P, look
+    lock = None if hold is None else np.ascontiguousarray(np.asarray(hold(P_, (m['custom0'][:, 0] if ease == 1 else m['custom0'][first, 0]) if 'custom0' in m else np.zeros(len(P_))), 'u1'))
     out = np.zeros(len(I), 'u4')
-    n = simplifier.simplify_with_attributes(out, I, P_, look_.astype('f4'), weight.astype('f4'), target_index_count=int(least)*3, target_error=float(off), options=ABSOLUTE | PRUNE)
+    n = simplifier.simplify_with_attributes(out, I, P_, look_.astype('f4'), weight.astype('f4'), vertex_lock=lock, target_index_count=int(least)*3, target_error=float(off), options=ABSOLUTE | PRUNE)
     return ordered(out[:n] if back is None else unwelded(out[:n], back, m), len(P))
 
 
@@ -113,9 +114,10 @@ def tidied(m):
     return out
 
 
-def finish(m, ease=1.0, most=.015, least=0, lighten=True):
+def finish(m, ease=1.0, most=.015, least=0, hold=None, lighten=True):
     """Arrays for the game from what improve() gave: a hair lighter, rounded so that they pack small, and with simpler copies.
     For trees and other great leafy things `ease` and `most` (how much of it may change colour) let those get much lighter, but not below `least` triangles.
+    `hold` is given points and what they are made of, and says true for those that stay put in every copy.
     `lighten` false keeps every triangle, for models that were already brought down to a budget."""
     m = {n: np.asarray(a, 'u4' if n == 'index' else 'f8') for n, a in m.items()}
     m = {n: a for n, a in m.items() if n in ('vertex', 'normal', 'color', 'uv2', 'index') or np.any(a)}
@@ -132,8 +134,9 @@ def finish(m, ease=1.0, most=.015, least=0, lighten=True):
     for off in STEPS:
         if off > size*.4: break
         for less in (1, .5, .25):
-            I = simpler(m, off*less, ease, least)
-            if not 0 < len(I) < before*.84: break
+            I = simpler(m, off*less, ease, least, hold)
+            floor = before > least*3 + 9 and len(I) <= least*3 + 9    # Down to the least, however small the step.
+            if not (0 < len(I) < before*.84 or least and floor): break
             if looks.same(I, most):
                 copies['simpler %g' % off] = I; before = len(I)
                 break
