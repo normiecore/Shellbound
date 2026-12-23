@@ -118,7 +118,9 @@ func _ready() -> void:
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
 	_connect_page()
+	await cover.begin(self)
 	await _build()
+	cover.end()
 	_start()
 
 
@@ -127,16 +129,20 @@ func _build() -> void:
 	hud.thumbs = await Thumbs.make(look, content, self)
 	hud.satchel.texture = hud.thumbs.get("satchel")
 	add_child(island)
-	island.build(look)
+	await island.build(look)
 	await get_tree().process_frame
 	add_child(crab)
+	await Cover.breath()
 	crab.build(look)
+	await Cover.breath()
 	_whale = CreatureModels.whale(look)
 	_whale.visible = false
 	look.set_far(_whale)
 	add_child(_whale)
 	add_child(weather)
+	await Cover.breath()
 	person.build(look)
+	await Cover.breath()
 	person.scale = Vector3.ONE * 0.95
 	walker.eye = func() -> Vector3: return person.get_parent().to_local(view.global_position)
 	for i in 10:
@@ -145,14 +151,17 @@ func _build() -> void:
 		_drops.append(look.put(drop, self, Vector3.ZERO, false))
 		_drops[-1].visible = false
 	travel.build()
+	await Cover.breath()
 	hands.build()
-	ashore.build()
+	await ashore.build()
 	nipper.build()
 	cooking.build()
 	chill.build()
 	crabs.build()
+	await Cover.breath()
 	stories.build()
 	tides.build()
+	await Cover.breath()
 	together.build()
 	await get_tree().process_frame
 
@@ -1163,10 +1172,12 @@ func ask_name(then: Callable, asks := "") -> void:
 		then.call(), ["Nipper", asks] if asks != "" else ["", "What will you call it?"])
 
 
-## The angle nearest to this one from which no part of the giant crab hides the player or what they are being shown.
+## The angle nearest to this one from which no part of the giant crab hides the player or what they are being shown,
+## and no log or rock on the beach hides that either.
 func _clear_of_crab(to: float, world: Vector3) -> float:
 	var middle: Vector3 = person.global_position + Vector3(0, 0.9, 0)
 	var eye := view.global_position - middle
+	var half := 1.0 / view.get_camera_projection().x.x  # Of the picture's width, one step away.
 	var best := to
 	var fewest := 99
 	for i in range(0, 8):
@@ -1179,10 +1190,23 @@ func _clear_of_crab(to: float, world: Vector3) -> float:
 				for p: Vector3 in [middle, world + Vector3(0, 0.4, 0)]:
 					if box.has_point(inside * from) or box.intersects_segment(inside * p, inside * from):
 						hidden += 1
+			hidden += int(shore.hides(world + Vector3(0, 0.15, 0), from)) + int(is_behind_us(world, from))
+			var ahead := Vector2(middle.x - from.x, middle.z - from.z)
+			if absf(ahead.angle_to(Vector2(world.x - from.x, world.z - from.z))) > atan(0.8 * half):  # Out of the picture.
+				hidden += 3
 			if hidden < fewest:
 				fewest = hidden
 				best = to + way
 	return best
+
+
+## Whether the player or Nipper stands between something low and the eye.
+func is_behind_us(world: Vector3, from: Vector3) -> bool:
+	for who: Array in [[person.global_position, 1.8, 0.6], [nipper.stands_at(), 0.7, 0.65]]:
+		var near := Geometry3D.get_closest_points_between_segments(world + Vector3(0, 0.15, 0), from, who[0], who[0] + Vector3(0, who[1], 0))
+		if near[0].distance_to(near[1]) < who[2] and near[0].distance_to(world) > 0.5:
+			return true
+	return false
 
 
 ## Brings something into the picture by turning round the player.
