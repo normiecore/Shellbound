@@ -27,7 +27,9 @@ func _initialize() -> void:
 			if OS.has_environment("EACH"):
 				print("%s %s" % [shot, _count()])
 		main.hud.hush()
+		await _put_sounds_away(main.sound)
 		last = _count()
+		main.sound.on = true
 		if i == 2:
 			first = last
 		print("round %d: %s" % [i + 1, last])
@@ -38,6 +40,27 @@ func _initialize() -> void:
 			print("%s grow by %.1f a round" % [what, each])
 	print("Long test: %s" % ("fine" if bad == 0 else "%d problems" % bad))
 	quit(int(bad > 0))
+
+
+## The music keeps the notes of its last two pieces, some of which have twice as many as others, and the place keeps the next
+## few waves and calls. That is chance and not growth, so they are let go before counting. Whatever else is left behind counts.
+func _put_sounds_away(sound: Sound) -> void:
+	sound.on = false
+	while not sound.music._jobs.is_empty():
+		await process_frame
+	for path: String in sound.nature._streams.keys():
+		while sound.nature._streams.get(path, sound) == null and sound.nature._stream(path) == null:
+			await process_frame
+	sound.nature._streams.clear()
+	sound.music._shelves.clear()
+	sound.music._bells = []  # Read once, at the first shimmer, whichever round that is in.
+	for p: AudioStreamPlayer in sound.music._players + sound.nature._voices.map(func(v: Dictionary) -> AudioStreamPlayer: return v.player):
+		p.stream = null
+	# What was sounding is let go by the sound thread, which goes by the real clock.
+	for i in 3:
+		await process_frame
+		OS.delay_msec(150)
+	await process_frame
 
 
 func _count() -> Dictionary:
