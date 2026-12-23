@@ -262,3 +262,24 @@ func case_ringing_the_right_stone_twice() -> void:
 	await wait(4.0)
 	check("s_marks" in sim.state.secrets and is_equal_approx(main.shore.extras.slab.position.z - was, 1.62), "the slab stands open: %s" % (main.shore.extras.slab.position.z - was))
 	await end_talk("the story of the marks")
+
+
+## On a beach with somebody waiting in a shell, crouched down to it, so many seconds in.
+func meeting(into: float) -> void:
+	await open_home(garden([]))
+	await go_ashore()
+	main.crabs._meet()
+	await wait(into)
+
+
+## Two touches before the next picture was drawn both counted, on a sheet that had already been answered.
+func case_two_touches_on_one_answer() -> void:
+	await meeting(0.0)
+	await until(func() -> bool: return main.hud.is_open(), "it comes out")
+	await wait(0.4)
+	var on := button("Bring it home").get_global_rect().get_center()
+	for i in 2:
+		touch(on, true)
+		touch(on, false)
+	await wait(1.0)
+	check(sim.crabs.mine().size() == 1 and not main.crabs.busy(), "it comes home once")
