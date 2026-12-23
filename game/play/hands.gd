@@ -30,6 +30,7 @@ var _dust: Array[MeshInstance3D] = []
 var _dust_t := 9.0
 var _dust_at := Vector3.ZERO
 var _dust_size := 1.0
+var _put_at := -99.0  ## When something from the satchel was last in the hand.
 var _facing := 0.0
 var _faced_from := INF  ## The turn the view goes back to afterwards.
 
@@ -66,7 +67,9 @@ func busy() -> bool:
 func lift_view() -> float:
 	if carrying.get("how", "") in ["gift", "dish"] or _facing > 0.0:
 		return FACE_LIFT
-	return 2.6 if game.hud.cloth.open or carrying.get("how", "") in ["seed", "stored", "made", "keepsake", "dye"] else 0.0
+	if game.hud.cloth.open or carrying.get("how", "") in ["seed", "stored", "made", "keepsake", "dye"]:
+		_put_at = game.time()
+	return 2.6 if game.time() - _put_at < 1.2 else 0.0  # The picture stays put until what was let go has landed.
 
 
 # --- Pressing -----------------------------------------------------------------------------------------------------

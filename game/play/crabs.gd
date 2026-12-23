@@ -403,7 +403,9 @@ func _rock(_dt: float) -> void:
 	var mesh: Node3D = shell.get_node("shell")
 	var wake := fposmod(t, 3.4)
 	var k := sin(wake * 15.0) * 0.16 * maxf(0.0, 1.0 - wake / 0.9)
-	mesh.rotation = Vector3(k * 0.6, 0, k)
+	var meant: bool = game.nipper.idea.get("id", "") == "shell" and game.ideas_on  # Being talked about, it gives itself away: two small hops.
+	mesh.rotation = Vector3(k * 0.6, 0, k) * (1.8 if meant else 1.0)
+	mesh.position.y = 0.14 * absf(sin(wake * 9.0)) * float(wake < 0.7) if meant else 0.0
 	var star: MeshInstance3D = shell.get_node("star")
 	var s := (wake - 1.1) / 0.85
 	star.visible = s > 0.0 and s < 1.0
