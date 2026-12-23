@@ -19,6 +19,7 @@ func refresh() -> void:
 	var worn := {}
 	for slot: String in Wardrobe.worn(game.sim):
 		worn[slot] = Wardrobe.look_of(Wardrobe.worn(game.sim)[slot])
+	worn = game.together.settle.with_scarf("me", worn)
 	var rosy := Kitchen.is_fed(game.sim, game.clock.now())
 	var now := "%s %s" % [worn, rosy]
 	if now != _shown:

@@ -368,5 +368,9 @@ func _pet(p: SmallCrabs.Pal) -> void:
 	game.sound.effect("chirp", 0.85 + 0.5 * fposmod(hash(p.c.kind) * 0.618, 1.0), 0.8)
 	var kind: Dictionary = sim.crabs.kinds[p.c.kind]
 	var by: String = p.c.get("by", "")
+	if int(p.c.uid) == game.together.settle.mine:
+		game.hud.say(Friends.say_in("settle", "yours", {"crab": kind.name.to_lower()}), 4.0)
+		game.together.ask_host("pet", {"uid": int(p.c.uid)})
+		return
 	game.hud.say(Friends.say("crab_with", {"crab": kind.name, "name": by}) if by != "" else "%s. %s" % [kind.name.trim_suffix("."), kind.habit], 4.0)
 	game.together.ask_host("pet", {"uid": int(p.c.uid)})
