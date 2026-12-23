@@ -114,13 +114,34 @@ func person() -> void:
 	wide = 2.1
 
 
-## folk:nell, folk:postie:wave ...
+## folk:nell, folk:postie:wave, folk:baker:habit:dust ...
 func folk() -> void:
 	var p := FolkModels.make(look, word(1))
 	stand.add_child(p)
 	_act(p, word(2))
+	if word(2) == "habit":
+		p.action = ""
+		(p as FolkPerson).habit = word(3)
 	middle = Vector3(0, 0.85, 0)
 	wide = 2.2
+
+
+## everybody: all twelve in a row, for telling them apart.
+func everybody() -> void:
+	var all: Array = ["bartle", "nell", "ines"] + FolkModels.PLAIN.keys()
+	var people := []
+	for i in all.size():
+		var p := FolkModels.make(look, all[i])
+		stand.add_child(p)
+		p.position.x = (i % 6 - 2.5) * 1.5
+		p.position.z = -2.4 * (i / 6)
+		p.action = word(1)
+		people.append(p)
+	tick = func(_time: float, dt: float) -> void:
+		for p: PersonModel in people:
+			p.step(dt, false)
+	middle = Vector3(0, 0.6, 0)
+	wide = 9.6
 
 
 func _act(p: PersonModel, what: String) -> void:
