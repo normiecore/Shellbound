@@ -6,6 +6,7 @@ extends RefCounted
 
 const SKIN := Color("ecbd98")
 const AID := Color("2f8f9a")
+const FRECKLE := Color("a8613f")
 const HAIR := Color("5a3b33")
 const MIDDLE := Vector3(0, 1.24, 0)
 const CROWN := Vector3(0, 1.27, -0.03)  ## The middle of a head of hair, and how far it goes from there.
@@ -97,7 +98,10 @@ static func parts(looks: Dictionary, rosy := false) -> Array:
 		if extras is Array and id in extras:
 			# Over the hair, for whoever has their ears covered.
 			var over_hair := "_over" if id == "hearing_aid" and style not in BARE_EARS else ""
-			out.append([drawn("extra:" + id + over_hair, _extra.bind(id + over_hair)), "head"])
+			var made := drawn("extra:" + id + over_hair, _extra.bind(id + over_hair))
+			if id == "freckles" and not of.is_equal_approx(SKIN):  # A shade darker than whatever skin they are on.
+				made = tinted("extra:freckles", _extra.bind(id), FRECKLE, of.darkened(0.42))
+			out.append([made, "head"])
 	if rosy:
 		out.append([ClothesModels.cheeks(), "head"])
 	return out
@@ -204,7 +208,7 @@ static func _extra(m: MeshKit, id: String) -> void:
 		"freckles":
 			for s: float in [-1.0, 1.0]:
 				for p: Vector2 in [Vector2(0.085, 1.196), Vector2(0.115, 1.182), Vector2(0.142, 1.200), Vector2(0.165, 1.186), Vector2(0.128, 1.206)]:
-					m.ball(Vector3(s * p.x, p.y, 0.288 - 0.9 * p.x * p.x), Vector3(0.0065, 0.0065, 0.004), Color("a8613f"), 5, 3)
+					m.ball(Vector3(s * p.x, p.y, 0.288 - 0.9 * p.x * p.x), Vector3(0.0085, 0.0085, 0.004), FRECKLE, 5, 3)
 		"glasses":
 			var brass := Color("d9ab4a")
 			for s: float in [-1.0, 1.0]:
