@@ -607,6 +607,7 @@ func test_tales() -> void:
 ## Everything that can turn up has words for it.
 func test_everything_said() -> void:
 	var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
+	content.give_words(words)
 	for group: String in ["plants", "objects", "secrets"]:
 		for id: String in content.get(group):
 			check(words[group].has(id) or id == "s_teapot", "words for %s" % id)
@@ -634,7 +635,7 @@ func test_pieces() -> void:
 	for id: String in content.objects:
 		if content.objects[id].phase != "first":
 			continue
-		var whole: int = ObjectModels.get_mesh(id).surface_get_array_index_len(0)
+		var whole: int = ObjectModels.whole(id).surface_get_array_index_len(0)
 		var began := Time.get_ticks_usec()
 		var pieces := ObjectModels.pieces(id)
 		slowest = maxi(slowest, Time.get_ticks_usec() - began)

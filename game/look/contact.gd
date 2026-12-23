@@ -53,7 +53,11 @@ func add_thing(at: Transform3D, id: String, stage: int) -> void:
 		for x: float in [-1.3, 1.3]:
 			add(at.translated_local(Vector3(x, 0, 0)), Vector2(0.32, 0.32), 0.75)
 	else:
-		var u: Array = UNDER.get(id, [0.45, 0.45, 0.6])
+		var u: Array = UNDER.get(id, [0.45, 0.45, 0.6]) if FurnitureModels.fact("UNDER", id) == null else FurnitureModels.fact("UNDER", id)
+		if u.is_empty() or u[0] is Array:  # Several feet, or none.
+			for foot: Array in u:
+				add(at.translated_local(Vector3(foot[0], 0, foot[1])), Vector2(foot[2], foot[3]), foot[4])
+			return
 		add(at, Vector2(u[0], u[1]), u[2])
 
 

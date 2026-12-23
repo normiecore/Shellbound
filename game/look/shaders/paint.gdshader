@@ -1,5 +1,7 @@
 shader_type spatial;
-// Glazed pottery on solid things: soft stored light, sun with shadows, a clear shiny coat and clay specks.
+// Glazed pottery on solid things. What a part is made of (wood, stone, cloth...) comes from one picture in `stuffs`:
+// slope in red and green, height in blue, ink in alpha. The glaze gathers in hollows, where it is deeper and darker,
+// and thins on edges and high places, where the warm clay shows. Then soft stored light, sun with shadows and a clear coat.
 // VARIANT HERE
 render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 
@@ -14,38 +16,36 @@ global uniform vec3 g_deep;
 global uniform float g_night;
 global uniform vec4 g_whale;
 global uniform vec2 g_fog;
+global uniform float g_wind;  // How strong the breeze is: 1 is an ordinary day.
+global uniform float g_wet;  // 1 in the rain: what faces up is darker and shinier.
 global uniform vec4 g_tone;  // Shadow depth, colour strength in light, dark edges, colour strength in shade.
 uniform vec4 lamps[8];  // x, y, z and brightness of the nearest lamps.
 
-uniform sampler2D brush : repeat_enable, filter_linear_mipmap;  // Slope in red and green, fine height in blue, broad patches in alpha.
-uniform sampler2D speck : repeat_enable, filter_linear_mipmap;
+uniform sampler2DArray stuffs : repeat_enable, filter_linear_mipmap;
+uniform vec4 stuff_how[64];  // How strong the relief is, how much glaze gathers, how shiny, and which picture.
+uniform vec4 stuff_ink[64];  // Colour of the ink, and how strong.
+#ifdef SKIN
+uniform sampler2D skin : repeat_disable, filter_linear_mipmap;  // A picture of its own: colour, and stored light in alpha.
+#endif
 #define KEY (lin(g_light) * mix(1.12, 0.30, g_night))
 #define sky_lo lin(g_horizon)
 #define sky_hi lin(g_top)
 #define sea_ lin(g_deep)
-varying vec3 soft;  // Light from all round, times how open the point is to the sky.
-varying float open_;
-varying vec2 lamp_;  // Lamplight at this point, and which way it mostly comes from.
-varying vec3 lamp_way;
-varying vec3 albedo_;
-uniform float bend = 0.0;  // Whale body motion.
-uniform float brush_scale = 0.16;
-instance uniform float flash = 0.0;  // Brightens a thing for a moment when it is touched.
-instance uniform float ghost = 0.0;  // 1 shows a thing you are about to place, -1 one that does not fit.
-
-varying vec3 object_pos;
-#ifdef JOINED
-varying vec2 marks;
-#endif
+varying vec4 soft;  // Light from all round times how open the point is to the sky, and how open.
+varying vec4 paint_;  // Colour, and how hollow the place is: above 0 glaze gathers, below 0 it thins.
+varying vec4 lamp_;  // Which way lamplight mostly comes from times how near, and how much falls on this point.
 #ifdef PRINTED
 uniform sampler2D picture : filter_linear, repeat_disable;  // Painted on in blue. See-through where there is nothing.
 varying vec2 print_at;
 #endif
 varying vec3 world_pos;
 varying vec3 world_normal;
-varying vec3 base;
-varying vec2 extra;
-varying float away;
+varying vec2 extra;  // Sway and glow.
+varying flat int made;  // What it is made of.
+varying vec3 base;  // Set for each pixel, not carried from the points.
+uniform float bend = 0.0;  // Whale body motion.
+instance uniform float flash = 0.0;  // Brightens a thing for a moment when it is touched.
+instance uniform float ghost = 0.0;  // 1 shows a thing you are about to place, -1 one that does not fit.
 #ifdef CLEAR
 uniform vec3 eye;
 uniform vec4 person;  // Where the player is, and 1 when they are ashore.
@@ -58,46 +58,39 @@ uniform float shade_half;
 #endif
 
 void vertex() {
-	object_pos = VERTEX;
 	extra = UV2;
-#ifdef JOINED
-	marks = UV;
-#endif
+	made = int(CUSTOM0.x + 0.5);
 #ifdef PRINTED
-	print_at = UV;
+	print_at = CUSTOM1.xy;
 #endif
 #ifdef CLEAR
 	// A tree or house between the camera and the player sinks out of the way. It is always solid or gone, never see-through.
-	vec3 foot = (MODEL_MATRIX * vec4(UV.x, 0.0, UV.y, 1.0)).xyz;
+	vec3 foot = (MODEL_MATRIX * vec4(CUSTOM1.x, 0.0, CUSTOM1.y, 1.0)).xyz;
 	vec3 ray = person.xyz - eye;
 	float along = dot(foot.xz - eye.xz, ray.xz) / max(dot(ray.xz, ray.xz), 0.01);
 	vec3 over = eye + ray * along;
 	float hides = person.w * smoothstep(3.6, 2.4, distance(foot.xz, over.xz)) * smoothstep(0.98, 0.90, along) * smoothstep(12.0, 9.0, over.y) * step(-0.3, along) * (1.0 - stay);
-	VERTEX = mix(VERTEX, vec3(UV.x, 0.0, UV.y), hides);
+	VERTEX = mix(VERTEX, vec3(CUSTOM1.x, 0.0, CUSTOM1.y), hides);
 #endif
 	if (bend > 0.0) {
 		float k = VERTEX.z * 0.07;
 		VERTEX.y += sin(TIME * 0.7 + k) * bend * (0.3 + k * k * 1.4) + UV2.x * sin(TIME * 0.7 - 0.9) * 3.0;
-	} else {
+	} else if (UV2.x > 0.0) {
 		// Worked out in the world, so a thing sways the same whether it is drawn alone or joined to others.
 		vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		vec3 wind = vec3(sin(TIME * 1.3 + w.x * 0.9 + w.z * 1.1) + 0.5 * sin(TIME * 2.9 + w.x * 2.3 + w.z),
 				0.25 * sin(TIME * 2.1 + w.z * 2.0), cos(TIME * 1.1 + w.z * 0.8 + w.x));
-		VERTEX += UV2.x * wind * mat3(MODEL_MATRIX);
+		VERTEX += UV2.x * g_wind * wind * mat3(MODEL_MATRIX);
 	}
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
-	open_ = COLOR.a;
 	float up = world_normal.y * 0.5 + 0.5;
 	float day = 1.0 - g_night;
-	vec3 key_ = KEY;
-	soft = (mix(sky_lo * vec3(0.44, 0.40, 0.38), sky_hi * 0.35 + vec3(0.18, 0.24, 0.34) * mix(0.35, 1.0, day), up) * open_ * open_ + key_ * 0.06) * mix(2.3, 1.0, day);
-	albedo_ = lin(clamp(COLOR.rgb, 0.0, 1.0));
-	albedo_ = max(mix(vec3(dot(albedo_, vec3(0.3, 0.59, 0.11))), albedo_, 1.22), vec3(0.0)) * 0.80 + max(COLOR.rgb - 1.0, 0.0) * 4.0;
-	lamp_ = vec2(0.0);
-	lamp_way = vec3(0.0, 1.0, 0.0);
+	soft = vec4((mix(sky_lo * vec3(0.44, 0.40, 0.38), sky_hi * 0.35 + vec3(0.18, 0.24, 0.34) * mix(0.35, 1.0, day), up) * COLOR.a * COLOR.a + KEY * 0.06) * mix(2.3, 1.0, day), COLOR.a);
+	vec3 c = lin(clamp(COLOR.rgb, 0.0, 1.0));
+	paint_ = vec4(max(mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.22), vec3(0.0)) * 0.80 + max(COLOR.rgb - 1.0, 0.0) * 4.0, CUSTOM0.y);
+	lamp_ = vec4(0.0);
 	if (g_night > 0.0) {
-		vec3 way = vec3(0.0, 0.001, 0.0);
 		for (int i = 0; i < 6; i++) {
 			if (lamps[i].w <= 0.0) break;
 			vec3 to = lamps[i].xyz - world_pos;
@@ -105,13 +98,10 @@ void vertex() {
 			if (d2 > 60.0) continue;
 			to *= inversesqrt(d2);
 			float near = lamps[i].w * exp(-d2 * 0.10);
-			lamp_.x += near * (0.35 + 0.65 * abs(dot(world_normal, to)) * step(-0.12, dot(world_normal, to)));
-			lamp_.y += near;
-			way += near * to;
+			float facing = dot(world_normal, to);
+			lamp_ += near * vec4(to, 0.35 + 0.65 * abs(facing) * step(-0.12, facing));
 		}
-		lamp_way = way;
 	}
-	away = length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
 }
 
 float whale(vec2 p) {
@@ -125,7 +115,10 @@ float whale(vec2 p) {
 }
 
 void fragment() {
-	base = albedo_;
+	base = paint_.rgb;
+#ifdef SKIN
+	base = texture(skin, UV).rgb;
+#endif
 	if (ghost > 0.5) base = mix(base, vec3(0.80, 0.76, 0.56), 0.45);
 	if (ghost < -0.5) base = mix(base, vec3(0.70, 0.05, 0.03), 0.6);
 	ALBEDO = vec3(1.0);
@@ -140,11 +133,6 @@ vec3 around(vec3 r, float day, vec3 key_) {  // What the glaze reflects: sky abo
 }
 
 void light() {
-#ifdef JOINED
-	vec2 uv = marks;
-#else
-	vec2 uv = object_pos.xz + object_pos.y * vec2(0.55, 0.83);
-#endif
 	mat3 turn = mat3(INV_VIEW_MATRIX);
 	vec3 v = turn * VIEW;
 	vec3 sun = turn * LIGHT;
@@ -155,6 +143,8 @@ void light() {
 	vec3 key_ = KEY;
 	float fill = clamp(-extra.y - 2.0, 0.0, 1.0);  // Keeps faces readable in shade.
 	float over = bend > 0.0 || g_whale.w <= 0.0 ? 1.0 : 1.0 - whale(world_pos.xz) * 0.85;
+	vec4 how = stuff_how[made];
+	vec4 ink = stuff_ink[made];
 	vec3 al = base;
 #ifdef PRINTED
 	if (print_at.x > 0.0 && print_at.x < 1.0 && print_at.y > 0.0 && print_at.y < 1.0) {
@@ -165,38 +155,46 @@ void light() {
 		al = mix(al, vec3(0.035, 0.085, 0.33), clamp(wash + line * 0.5, 0.0, 0.92));
 	}
 #endif
-	float coat = 1.0 - 0.5 * leaf - fill * 0.8;
-	if (extra.y < -1.5 && extra.y > -2.0) coat = 0.12;  // Lawns and sand are left matt.
+	float coat = how.z * (1.0 - 0.5 * leaf) * (1.0 - fill * 0.8);
+	if (extra.y < -1.5 && extra.y > -2.0) coat = min(coat, 0.12);  // Lawns and sand are left matt.
+	float wet = g_wet * smoothstep(0.35, 0.85, n.y) * (1.0 - fill);
+	coat = mix(coat, 1.15, wet);
+	al *= 1.0 - 0.15 * wet;
 	float shadow = ATTENUATION;
+	vec2 at = UV;
+	vec4 h = texture(stuffs, vec3(at, how.w));
+	// The slope is in the picture's own directions. How those lie on the thing is worked out from how both change
+	// from one pixel to the next.
+	vec3 px = dFdx(world_pos), py = dFdy(world_pos);
+	vec2 ux = dFdx(at), uy = dFdy(at);
+	vec3 a = cross(py, n), b = cross(n, px);
+	vec3 t1 = a * ux.x + b * uy.x, t2 = a * ux.y + b * uy.y;
+	vec2 slope = (h.rg - 0.502) * 2.0 * how.x * (1.0 - fill);
+	n = normalize(n - (t1 * slope.x + t2 * slope.y) * inversesqrt(max(max(dot(t1, t1), dot(t2, t2)), 1e-12)));
+	// Below 0 the glaze is thin and the warm clay shows through, above 0 it is deep: darker and richer.
+	float glaze = clamp((0.5 - h.b) * 2.0 * how.y + paint_.a * min(how.y * 2.5, 1.0), -1.0, 1.0) * (1.0 - fill);
+	al = mix(al, glaze > 0.0 ? al * (al * 0.6 + 0.4) : al * 1.35 + vec3(0.050, 0.040, 0.028), abs(glaze));
+	al = mix(al, ink.rgb, h.a * ink.a * (1.0 - fill));
 #ifdef LAND
-	uv *= 0.25;
-	coat = 0.22;
+	vec2 leaves = texture(tree_shade, (world_pos.xz + slant * 6.0 + (h.b - 0.5) * 1.6) / shade_half * 0.5 + 0.5).rg;
+	float trunk = texture(tree_shade, world_pos.xz / shade_half * 0.5 + 0.5).g;
+	shadow = 1.0 - max(smoothstep(0.25, 0.6, leaves.r) * 0.75, trunk * 0.8);
 #endif
-	if (fill < 0.5) {
-		vec4 h = texture(brush, uv * brush_scale * 1.9);
-		al *= mix(vec3(1.0), vec3(0.34, 0.24, 0.24), 0.28 * smoothstep(0.42, 0.72, h.a)) * (0.90 + 0.20 * h.b);
-		vec2 g = (h.rg - 0.502) * 0.06;
-		n = normalize(n - vec3(g.x, g.x * 0.55 + g.y * 0.83, g.y));
-		vec2 f = texture(speck, uv * 0.22).rg;
-		al = mix(al, vec3(0.06, 0.03, 0.02), smoothstep(0.74, 0.82, f.r) * step(0.72, f.g) * 0.8 * (1.0 - leaf));
-#ifdef LAND
-		vec2 leaves = texture(tree_shade, (world_pos.xz + slant * 6.0 + (h.b - 0.5) * 1.6) / shade_half * 0.5 + 0.5).rg;
-		float trunk = texture(tree_shade, world_pos.xz / shade_half * 0.5 + 0.5).g;
-		shadow = 1.0 - max(smoothstep(0.25, 0.6, leaves.r) * 0.75, trunk * 0.8);
-#endif
-	}
 	shadow *= over;
 	float nl = dot(n, sun), nv = max(dot(n, v), 0.0);
 	float dif = mix(max(nl, 0.0), clamp(nl * 0.65 + 0.35, 0.0, 1.0), max(leaf, fill));
-	vec3 col = al * (soft + key_ * dif * max(shadow, fill * 0.7));
+	vec3 col = al * (soft.rgb + key_ * dif * max(shadow, fill * 0.7));
 	col += al * al * vec3(1.7, 1.6, 0.5) * key_ * max(-nl, 0.0) * shadow * 0.8 * leaf;
-	float k = 1.0 - nv;
-	col = mix(col, around(reflect(-v, n), day, key_), (0.05 + 0.75 * k * k * k * k * k) * coat * mix(0.35, 1.0, open_));
-	float q = max(dot(n, normalize(sun + v)), 0.0);
-	col += key_ * (pow(q, 900.0) * 9.0 + pow(q, 90.0) * 0.35) * coat * shadow;
-	if (lamp_.y > 0.002) {
-		float shine = pow(max(dot(n, normalize(normalize(lamp_way) + v)), 0.0), 120.0);
-		col += (al * lamp_.x + coat * 0.8 * lamp_.y * shine) * vec3(1.0, 0.50, 0.18) * 1.7 * g_night;
+	if (coat > 0.15) {
+		float k = 1.0 - nv;
+		col = mix(col, around(reflect(-v, n), day, key_), (0.05 + 0.75 * k * k * k * k * k) * coat * mix(0.35, 1.0, soft.a));
+		float q = max(dot(n, normalize(sun + v)), 0.0);
+		col += key_ * (pow(q, 900.0) * 9.0 + pow(q, 90.0) * 0.35) * coat * shadow;
+	}
+	if (lamp_.w > 0.002) {
+		float near = length(lamp_.xyz);
+		float shine = pow(max(dot(n, normalize(lamp_.xyz / max(near, 1e-4) + v)), 0.0), 120.0);
+		col += (al * lamp_.w + coat * 0.8 * near * shine) * vec3(1.0, 0.50, 0.18) * 1.7 * g_night;
 	}
 	float dark = smoothstep(0.1, 0.7, g_night);
 	if (extra.y > 0.0) col = mix(col, vec3(1.6, 0.85, 0.24), extra.y * dark);
@@ -204,6 +202,6 @@ void light() {
 	if (world_pos.y < 0.0) col = mix(col, sea_, clamp(-world_pos.y * 0.55, 0.0, 0.85));
 	col = tone(col);
 	col = mix(col, vec3(1.0, 0.97, 0.88), flash * 0.6);
-	col = mix(col, g_horizon, (1.0 - exp(-max(away - g_fog.x, 0.0) * g_fog.y)) * 0.92);
+	col = mix(col, g_horizon, (1.0 - exp(-max(length(world_pos - INV_VIEW_MATRIX[3].xyz) - g_fog.x, 0.0) * g_fog.y)) * 0.92);
 	DIFFUSE_LIGHT = lin(clamp(col, 0.0, 1.0));  // The renderer encodes lit colours for the screen itself.
 }

@@ -1,7 +1,9 @@
 extends SceneTree
 ## Draws every dish, garment or find of the tide on one sheet, for looking at. In the iPhone's own renderer:
 ## VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path game --rendering-driver vulkan --rendering-method mobile
-##   --resolution 390x844 -s res://tests/things_sheet.gd -- OUT.png dishes|worn|behind|hung|dyed|tide|together|gestures [HOUR]
+##   --resolution 390x844 -s res://tests/things_sheet.gd -- OUT.png dishes|worn|behind|hung|dyed|tide|together|gestures|SET [HOUR]
+## SET is a set of furniture, such as rest or kitchen (data/home). DYE=pigface shows it in a flower's colour, and
+## ONLY=bench,table or ONLY=table SIZE=700 shows some of it larger.
 
 
 func _initialize() -> void:
@@ -53,10 +55,19 @@ func _initialize() -> void:
 				var node := Node3D.new()
 				look.put_mesh(ClothesModels.hung(id), node)
 				things.append([node, 1.0, -0.4])
-	var columns := 8
+	if FurnitureModels.SETS.has(what) or OS.has_environment("ONLY"):
+		var ids: Array = OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else FurnitureModels.SETS[what].HEIGHT.keys()
+		for id: String in ids:
+			var node := Node3D.new()
+			look.put_mesh(ObjectModels.whole(id, OS.get_environment("DYE")), node)
+			var size := Content.new().size_of(id.trim_suffix("_off"), 0)
+			var wide := maxf(maxf(size.x, size.y) * 1.15, ObjectModels.height(id) * 1.3)
+			things.append([node, wide, ObjectModels.height(id) * 0.42])
+			print("%s: %d triangles" % [id, ObjectModels.whole(id).surface_get_array_index_len(0) / 3])
+	var columns := mini(8, maxi(1, things.size()))
 	var rows := ceili(things.size() / float(columns))
 	var view := SubViewport.new()
-	view.size = Vector2i(columns, rows) * 230
+	view.size = Vector2i(columns, rows) * (int(OS.get_environment("SIZE")) if OS.has_environment("SIZE") else 230)
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	view.msaa_3d = Viewport.MSAA_4X
 	view.own_world_3d = true

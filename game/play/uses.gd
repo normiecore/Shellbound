@@ -51,7 +51,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		"sandcastle", "driftwood_arch", "small_sandcastle", "small_driftwood_arch", "small_feast_table": game.together.tell_builders(thing)
 		Visits.HALF: game.together.neighbours.touch_shell()
 		Friends.PARCEL: game.together.open_parcel(thing)
-		_: return false
+		_: return game.furniture.touch(thing, at)
 	return true
 
 
@@ -80,13 +80,18 @@ func _free_cells(item: Dictionary, near: Vector2i) -> Array:
 	return free
 
 
+## Whether it is sat on a tile at a time, like a rug.
+func _by_tile(id: String) -> bool:
+	return id == "flat_stone" or game.content.is_ground(id)
+
+
 func can_sit(item: Dictionary) -> bool:
-	return not (_free_cells(item, game.walker.tile) if item.id in ["rug", "flat_stone"] else game.together.free_seat(item, true)).is_empty()
+	return not (_free_cells(item, game.walker.tile) if _by_tile(item.id) else game.together.free_seat(item, true)).is_empty()
 
 
 ## Goes to a seat, sits, then does `then`. On a rug it is the tile `on`, or the nearest free one.
 func sit(item: Dictionary, then := Callable(), on: Variant = null) -> void:
-	if item.id not in ["rug", "flat_stone"]:
+	if not _by_tile(item.id):
 		game._use(item, then)
 		return
 	var free := _free_cells(item, on if on != null else game.walker.tile)
@@ -96,7 +101,7 @@ func sit(item: Dictionary, then := Callable(), on: Variant = null) -> void:
 		return
 	var tile: Vector2i = free[0]
 	game.walker.go([tile] as Array[Vector2i], false, func() -> void:
-		var seat: Array = ObjectModels.SEATS["rug:sit" if item.id == "rug" else item.id]
+		var seat: Array = ObjectModels.SEATS["rug:sit"] if item.id == "rug" else ObjectModels.seat(item.id)
 		# Facing out, away from the shell, unless they came in on the other side.
 		game.walker.take_seat(Transform3D(Basis(Vector3.UP, seat[1]), game.here_home().tile_middle(tile) + seat[0]), seat[2])
 		game.here_home().pop(int(item.uid), 0.03, false)

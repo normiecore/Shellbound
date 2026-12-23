@@ -74,7 +74,7 @@ func finish(look: Look) -> Array[MeshInstance3D]:
 	for how: int in [STANDS, SINKS, SMALL]:
 		var own: MeshKit = [kit, tall, small][how]
 		if not own.points.is_empty():
-			_groups[how].append([own.mesh().surface_get_arrays(0), Transform3D.IDENTITY, Color.WHITE])
+			_groups[how].append([Better.parts_of(own.mesh()), Transform3D.IDENTITY, Color.WHITE])
 		if _groups[how].is_empty():
 			out.append(null)
 			continue
@@ -90,56 +90,11 @@ func finish(look: Look) -> Array[MeshInstance3D]:
 
 
 static func _join(things: Array, sinks: bool) -> ArrayMesh:
-	var points := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var colors := PackedColorArray()
-	var anchors := PackedVector2Array()
-	var extras := PackedVector2Array()
-	var indices := PackedInt32Array()
+	var j := Join.new()
+	j.sinks = sinks
 	for thing: Array in things:
-		var a: Array = thing[0]
-		var to: Transform3D = thing[1]
-		var base := points.size()
-		var count: int = a[Mesh.ARRAY_VERTEX].size()
-		points.append_array(to * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array))
-		var straight := to.basis.inverse().transposed()
-		var n: PackedVector3Array = Transform3D(straight, Vector3.ZERO) * (a[Mesh.ARRAY_NORMAL] as PackedVector3Array)
-		if not to.basis.is_equal_approx(Basis.IDENTITY):
-			for i in n.size():
-				n[i] = n[i].normalized()
-		normals.append_array(n)
-		var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
-		if thing[2] != Color.WHITE:
-			c = c.duplicate()
-			for i in c.size():
-				c[i] = Color(c[i].r * thing[2].r, c[i].g * thing[2].g, c[i].b * thing[2].b, c[i].a)
-		colors.append_array(c)
-		extras.append_array(a[Mesh.ARRAY_TEX_UV2])
-		if sinks:
-			if a[Mesh.ARRAY_TEX_UV] != null and to == Transform3D.IDENTITY:
-				anchors.append_array(a[Mesh.ARRAY_TEX_UV])
-			else:
-				var foot := PackedVector2Array()
-				foot.resize(count)
-				foot.fill(Vector2(to.origin.x, to.origin.z))
-				anchors.append_array(foot)
-		var from: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-		var k := indices.size()
-		indices.resize(k + from.size())
-		for i in from.size():
-			indices[k + i] = from[i] + base
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = points
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_COLOR] = colors
-	arrays[Mesh.ARRAY_TEX_UV2] = extras
-	arrays[Mesh.ARRAY_INDEX] = indices
-	if sinks:
-		arrays[Mesh.ARRAY_TEX_UV] = anchors
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return m
+		j.add_parts(thing[0], thing[1], -1, thing[2])
+	return j.mesh()
 
 
 static func _foot(id: String) -> float:
@@ -160,7 +115,7 @@ static func mesh(id: String) -> Mesh:
 
 static func _model(id: String) -> Array:
 	if not _models.has(id):
-		_models[id] = mesh(id).surface_get_arrays(0)
+		_models[id] = Better.parts_of(mesh(id))
 	return _models[id]
 
 

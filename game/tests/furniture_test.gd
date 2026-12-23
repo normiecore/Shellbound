@@ -1,0 +1,166 @@
+extends SceneTree
+## Checks the data and models of everything in data/home, and how fast it arrives. Draws nothing. Run with:
+## godot --headless --path game -s res://tests/furniture_test.gd
+
+const DAY := 86400.0
+const START := 1_798_000_000.0
+const SEAMS := 0.16  ## How far a thing may reach over the edge of its tiles, in metres.
+var failures := 0
+var content := Content.new()
+
+
+func check(ok: bool, what: String) -> void:
+	if not ok:
+		failures += 1
+		printerr("FAILED: " + what)
+
+
+func later() -> Array:
+	return content.objects.keys().filter(func(id: String) -> bool: return content.objects[id].has("set"))
+
+
+func _initialize() -> void:
+	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
+	for test: String in ["words", "learning", "models", "colours", "pace", "older_home", "planters", "piles"]:
+		var before := failures
+		call("test_" + test)
+		print(("ok      " if failures == before else "FAILED  ") + test)
+	quit(1 if failures else 0)
+
+
+func test_words() -> void:
+	var names := {}
+	for id: String in content.objects:
+		if Sites.is_site(id):
+			continue  # Something only begun goes by the name of what it will be.
+		check(not names.has(content.objects[id].name), "%s has a name of its own" % id)
+		names[content.objects[id].name] = true
+	for id: String in later():
+		var about: Dictionary = content.objects[id]
+		check(about.get("about", "") != "", "%s has a line about it" % id)
+		check(about.get("cost", {}) != {}, "%s is made of something" % id)
+		for text: String in [about.name, about.get("about", ""), about.get("idea", "")] + about.get("try", {}).values():
+			check("—" not in text and "–" not in text and "!" not in text.trim_suffix("!"), "plain words about %s: %s" % [id, text])
+		check(about.get("about", "").length() <= 110, "the line about %s is short enough to read in passing" % id)
+		if about.has("try"):
+			check(about.try.has("goal") and about.try.has("say") and about.try.has("stuck"), "all three lines for trying %s" % id)
+
+
+func test_learning() -> void:
+	for id: String in later():
+		var about: Dictionary = content.objects[id]
+		if about.get("found", false):
+			continue
+		check(Patterns.waits(about), "%s says when it can be learnt" % id)
+		check(about.get("from") == "reward" or about.get("idea", "") != "", "somebody says where the idea for %s came from" % id)
+		check(Deeds.fault(content, about.get("after", [])) == "", "%s waits for something that exists: %s" % [id, Deeds.fault(content, about.get("after", []))])
+
+
+func test_models() -> void:
+	for id: String in later():
+		check(FurnitureModels.has(id), "%s has a model" % id)
+		if not FurnitureModels.has(id):
+			continue
+		var size := content.size_of(id, 0)
+		var mesh := ObjectModels.whole(id)
+		var count := mesh.surface_get_array_index_len(0) / 3
+		check(count <= (2000 if size.x * size.y == 1 else 4000), "%s is light enough to draw: %d triangles" % [id, count])
+		var box := mesh.get_aabb()
+		check(box.position.x > -size.x * 0.5 - SEAMS and box.end.x < size.x * 0.5 + SEAMS and box.position.z > -size.y * 0.5 - SEAMS and box.end.z < size.y * 0.5 + SEAMS,
+				"%s keeps to its tiles: %s" % [id, box])
+		check(absf(box.end.y - ObjectModels.height(id)) < 0.12, "%s is as tall as it says: %.2f, not %.2f" % [id, box.end.y, ObjectModels.height(id)])
+		check(ObjectModels.pieces(id).size() in range(1, 13), "%s goes together in a few steps: %d" % [id, ObjectModels.pieces(id).size()])
+
+
+func test_colours() -> void:
+	for id: String in later() + ObjectModels.PAINT.keys():
+		if ObjectModels.paint(id) == null:
+			continue
+		var plain: PackedColorArray = ObjectModels.whole(id).surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+		var dyed: PackedColorArray = ObjectModels.whole(id, "beach_glory").surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+		var changed := range(plain.size()).filter(func(i: int) -> bool: return not plain[i].is_equal_approx(dyed[i])).size()
+		check(changed > plain.size() * 0.03, "a flower changes the colour of %s (%d of %d points)" % [id, changed, plain.size()])
+
+
+## Somebody who comes once a day and does everything there is to do is never given more than two things in a day.
+func test_pace() -> void:
+	var sim := Sim.new(content, 5)
+	sim.start_new(START)
+	check(Patterns.days_played(sim) == 1, "the first day is a day")
+	var a_day := {}
+	for day in 60:
+		var now := START + day * DAY
+		if day:
+			sim.resume(SaveFile.decode(SaveFile.encode(sim.state)), now)
+		for id: String in content.objects:  # Everything asked for by what is waiting has happened.
+			sim._event("made", id, now)
+		for place: String in content.places:
+			sim.state.places.get_or_add(place, {"visits": 1, "refills_utc": now, "spots": []}).visits = 1
+		for i in 40:
+			sim.tick(now + i)
+		check(Patterns.days_played(sim) == day + 1, "day %d is counted" % (day + 1))
+		for id: String in sim.state.patterns_utc:
+			if content.objects.get(id, {}).has("day") and float(sim.state.patterns_utc[id]) >= now:
+				a_day.get_or_add(day + 1, []).append(id)
+	for day: int in a_day:
+		check(a_day[day].size() <= Patterns.TWO, "at most two new things on day %d: %s" % [day, a_day[day]])
+		for id: String in a_day[day]:
+			check(int(content.objects[id].day) <= day, "%s waits for day %d" % [id, int(content.objects[id].day)])
+	var left := content.by_day().filter(func(id: String) -> bool: return not sim.state.patterns_utc.has(id))
+	print("        new things by day: ", a_day)
+	print("        not reached by this test: ", left)
+	check(a_day.is_empty() or a_day.keys().max() <= 45, "everything with a day has come by the forty-fifth: %s" % [a_day.keys().max() if not a_day.is_empty() else 0])
+
+
+## A home from before any of this gets a handful, and nothing it could make is taken away.
+func test_older_home() -> void:
+	var sim := Sim.new(content, 5)
+	var old := SaveFile.decode(FileAccess.get_file_as_string("res://tests/home_20261222.json"))
+	var before: Array = content.objects.keys().filter(func(id: String) -> bool: return not content.objects[id].has("set"))
+	sim.resume(old, float(old.last_seen_utc) + 10.0 * DAY)
+	for id: String in before:
+		check(Patterns.knows(sim, id) or Patterns.waits(content.objects[id]), "%s can still be made" % id)
+	var got: Array = sim.state.patterns_utc.keys().filter(func(id: String) -> bool: return content.objects.get(id, {}).has("day"))
+	check(got.size() <= Patterns.HANDFUL, "an older home gets a handful at first: %s" % [got])
+
+
+## Whatever is planted in a trough goes where the trough goes, whichever way it is turned.
+func test_planters() -> void:
+	for id: String in content.objects:
+		if not content.is_planter(id):
+			continue
+		var size := content.size_of(id, 0)
+		for turn in 4:
+			var sim := Sim.new(content, 3)
+			sim.start_new(START)
+			sim.state.home.items = []
+			sim.state.home.plants = []
+			sim.state.bag.stored_items = [{"id": id, "from_place": "long_sand", "skin": null}]
+			var thing := sim.place_stored(id, Vector2i(1, 1), 0, START)
+			var kinds := ["taro", "pigface", "moonflower", "sea_spinach", "ginger", "banana"]
+			var cells := sim.own_cells(id, Vector2i(1, 1), 0)
+			check(cells == cells.duplicate() and cells.size() == size.x * size.y, "%s has a cell for each tile" % id)
+			for i in cells.size():
+				sim.state.bag.seeds[kinds[i % 6]] = 1
+				check(not sim.plant_seed(kinds[i % 6], cells[i], START).is_empty(), "%s takes a seed in cell %d" % [id, i])
+			check(sim.move_thing(thing, Vector2i(2, 2), turn), "%s can be moved and turned with plants in it" % id)
+			var now_at := sim.own_cells(id, Vector2i(2, 2), turn)
+			var there := sim.cells(id, Vector2i(2, 2), turn)
+			for i in cells.size():
+				check(sim.plant_at(now_at[i]).get("id", "") == kinds[i % 6] and now_at[i] in there, "plant %d of %s went along, turned %d" % [i, id, turn])
+
+
+## Two of a kind that look different are two piles in the satchel, and the one that is asked for comes out.
+func test_piles() -> void:
+	var sim := Sim.new(content, 3)
+	sim.start_new(START)
+	sim.state.home.items = []
+	sim.state.bag.stored_items = []
+	for skin: Variant in [null, "pigface", null, "ginger"]:
+		sim.state.bag.stored_items.append({"id": "rug", "from_place": "long_sand", "skin": skin})
+	var keys := {}
+	for item: Dictionary in sim.state.bag.stored_items:
+		keys[Sim.look_key(item)] = true
+	check(keys.size() == 3, "three piles: %s" % [keys.keys()])
+	check(sim.pick_stored("rug:pigface").skin == "pigface" and sim.place_stored("rug", Vector2i(0, 0), 0, START).skin == "pigface", "the pink one comes out")
+	check(sim.stored_count("rug") == 3 and sim.pick_stored("rug:pigface").is_empty(), "and there was only one of it")
