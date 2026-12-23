@@ -123,14 +123,86 @@ func _pictures() -> void:
 		light("day")
 		await _begin_quick(place)
 		await picture(place + "_idle")
-		await stroke([Vector2(200, 700), Vector2(205, 420)], 0.13)
-		await wait(1.6)
+		await _flick()
+		await _until_skip(3)
 		await picture(place + "_skim")
+	for when: String in ["dusk", "night"]:
+		if wants(when):
+			light(when)
+			await _begin_quick("long_sand")
+			await wait(1.0)
+			await _flick()
+			await _until_skip(4)
+			await picture(when)
+			await wait(1.2)
+			await tap_at(Vector2(230, 470))
+			await until(func() -> bool: return it._flying.any(func(s: Dictionary) -> bool: return s.lob and s.phase == "sink"), "a plop")
+			await wait(0.25)
+			await picture(when + "_plop")
+	for what: String in ["fish", "crab", "back", "gull", "beyond"]:
+		if not wants(what):
+			continue
+		light("day")
+		await _begin_quick("long_sand")
+		await _flick(1300.0)
+		await until(func() -> bool: return not it._flying.is_empty(), "thrown")
+		var stone: Dictionary = it._flying[-1]
+		stone.what = what
+		if what == "gull":
+			it._send_gull(stone)
+		if what == "beyond":
+			stone.hops = it._skim(it._palm(main.person), it._aim, 1.0, 1.0, true)
+		for i in 5:
+			await wait({"fish": 1.6, "crab": 1.3, "back": 1.4, "gull": 0.6, "beyond": 1.3}[what])
+			await picture("%s_%d" % [what, i])
+	if wants("throw"):
+		await _begin_quick("long_sand")
+		touch(Vector2(200, 700), true)
+		await wait(0.5)
+		await picture("throw_0")
+		it._asked = {"lob": false, "power": 0.9, "flat": 1.0, "side": 0.0}
+		it._down = false
+		for i in 7:
+			await wait(0.07 if i < 4 else 0.2)
+			await picture("throw_%d" % (i + 1))
+	if wants("stones"):
+		await _begin_quick("long_sand")
+		for kind in StonesModels.KINDS:
+			it._kind = kind
+			it._show_stone()
+			await wait(0.6)
+			await picture("stone_%d" % kind)
 	if wants("heap"):
+		main.pastimes.leave()
 		main.ashore.leave_now()
 		await stand_on("long_sand")
+		main.view.frame({"yaw": 0.6 + PI, "pitch": 0.5, "distance": 3.0, "fov": 40.0, "lift": 0.0})
+		main.walker.enter(Vector2i(12, 13), main.shore.at, main.shore.can_walk)
 		await wait(3.0)
 		await picture("heap")
+	if wants("film"):
+		light("day")
+		await _begin_quick("long_sand")
+		film("stones")
+		await wait(0.7)
+		await _flick(2300.0)
+		await wait(4.4)
+		await _flick(1100.0, 30.0)
+		await wait(3.0)
+		await tap_at(Vector2(240, 450))
+		await wait(2.2)
+		light("dusk")
+		cut()
+
+
+## A real stroke of the thumb, at so many points a second.
+func _flick(speed := 2300.0, aside := 6.0) -> void:
+	await stroke([Vector2(210, 690), Vector2(210, 715), Vector2(212, 700), Vector2(210 + aside, 440)], 260.0 * 3.0 / speed)
+
+
+func _until_skip(i: int) -> void:
+	await until(func() -> bool: return it._flying.any(func(s: Dictionary) -> bool: return s.i >= i), "it skips")
+	await wait(0.12)
 
 
 func _begin_quick(place: String) -> void:

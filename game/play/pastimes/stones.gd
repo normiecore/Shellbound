@@ -8,8 +8,8 @@ extends Pastime
 ## throw may stray to the left and right before it would meet the crab or a boat, `near` how close in the crab waits.
 const PLACES := {
 	"long_sand": {"heap": [12, 14], "stand": [11, 15], "out": 0.82, "side": -1.0, "lane": [0.34, 0.12], "near": 0.0, "claw": [13.6, 24.6]},
-	"river_mouth": {"heap": [0, 13], "stand": [1, 14], "out": -0.48, "side": -1.0, "lane": [0.10, 0.30], "near": 0.0},
-	"washing_cove": {"heap": [1, 12], "stand": [2, 12], "out": -0.48, "side": -1.0, "lane": [0.08, 0.30], "near": 0.0},
+	"river_mouth": {"heap": [0, 13], "stand": [1, 14], "out": -0.36, "side": -1.0, "lane": [0.06, 0.32], "near": 0.0},
+	"washing_cove": {"heap": [2, 12], "stand": [3, 12], "out": -0.40, "side": -1.0, "lane": [0.06, 0.32], "near": 0.0},
 }
 const NEAR := 0.45  ## Where the crab waits for somebody ashore, see Ashore.go_down.
 const FIRST := "Flat ones like to be sent out low. Round ones would rather just go plop."
@@ -137,7 +137,7 @@ func began() -> void:
 	_kind = int(kept().get("stone", 0)) % StonesModels.KINDS
 	_show_stone()
 	var out: float = PLACES[_place].out
-	look_from = {"at": _middle, "yaw": out + PI, "pitch": 0.20, "distance": 7.2, "fov": 56.0, "lift": 0.35}
+	look_from = {"at": _middle, "yaw": out + PI, "pitch": 0.25, "distance": 7.4, "fov": 56.0, "lift": 0.30}
 	if not kept().get("told", false):
 		kept().told = true
 		say(FIRST, 5.5, "Nipper")
@@ -394,7 +394,7 @@ func pose_crab(crab: CrabModel) -> void:
 const POSES := {
 	"ready": [Vector3(0, -0.01, 0), Vector3(0.03, -0.10, 0.02), Vector3(-0.36, 0.66, 0.20), Vector3(0.30, 0.50, 0.05), Vector3(-0.14, 0.09, -0.03), Vector3(0.13, 0.09, 0.05)],
 	"wind": [Vector3(-0.03, -0.11, -0.09), Vector3(0.16, -0.72, 0.24), Vector3(-0.56, 0.72, -0.16), Vector3(0.34, 0.78, 0.30), Vector3(-0.17, 0.09, -0.17), Vector3(0.15, 0.09, 0.19)],
-	"let": [Vector3(0.01, -0.13, 0.08), Vector3(0.20, 0.30, 0.22), Vector3(-0.46, 0.80, 0.36), Vector3(0.42, 0.66, -0.06), Vector3(-0.17, 0.10, -0.17), Vector3(0.15, 0.09, 0.19)],
+	"let": [Vector3(0.01, -0.13, 0.08), Vector3(0.20, 0.30, 0.22), Vector3(-0.48, 0.66, 0.36), Vector3(0.42, 0.66, -0.06), Vector3(-0.17, 0.10, -0.17), Vector3(0.15, 0.09, 0.19)],
 	"past": [Vector3(0.03, -0.07, 0.10), Vector3(0.16, 0.86, 0.10), Vector3(-0.06, 0.96, 0.42), Vector3(0.44, 0.62, -0.18), Vector3(-0.15, 0.12, -0.18), Vector3(0.15, 0.09, 0.17)],
 	"low": [Vector3(0, -0.06, -0.08), Vector3(0.10, -0.25, 0.06), Vector3(-0.36, 0.50, -0.26), Vector3(0.30, 0.62, 0.16), Vector3(-0.14, 0.09, -0.08), Vector3(0.14, 0.09, 0.10)],
 	"lob": [Vector3(0, 0.0, 0.05), Vector3(-0.06, 0.20, 0.0), Vector3(-0.26, 1.04, 0.42), Vector3(0.33, 0.55, -0.05), Vector3(-0.14, 0.10, -0.08), Vector3(0.14, 0.09, 0.10)],
@@ -514,8 +514,8 @@ func _carry_stone(person: PersonModel, still: bool) -> void:
 			spin = t * TAU
 	_hand.position = _palm(person) + Vector3(0, up, 0)
 	var flat := 0.0 if _doing != "wind" and _doing != "throw" else 0.35
-	_hand.basis = Basis(Vector3.UP, _turn + 0.4) * Basis(Vector3.RIGHT, spin + 0.45 - flat)
-	_hand.scale = Vector3.ONE * minf(1.0, _hand.scale.x + 0.12)
+	_hand.basis = Basis(Vector3.UP, _turn + 0.4) * Basis(Vector3.RIGHT, spin + (0.0 if flat > 0.0 else -0.75))
+	_hand.scale = Vector3.ONE * minf(1.2, _hand.scale.x + 0.12)
 
 
 func _show_stone() -> void:
