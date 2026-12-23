@@ -215,6 +215,9 @@ func set_far(far: bool) -> void:
 		if part.leaves:
 			part.leaves.visible = true
 	for node: Node in find_children("*", "GeometryInstance3D", true, false):
+		if node.has_meta("shade"):
+			node.visible = not far
+			continue
 		if node.layers == 0:  # Something else draws it, such as a Gather.
 			continue
 		node.layers = 2 if far else 1
@@ -283,9 +286,10 @@ func build(look: Look, id: String) -> void:
 	_dress_more(id)
 	_contact.finish()
 	add_child(_contact)
-	_look.put(m, self)
+	Look.lighten_shadow(_look.put(m, self))
 	_trees = _look.put(_tall, self)
 	_trees.material_override = _look.tall
+	Look.lighten_shadow(_trees, true)
 	if INLAND.has(id):
 		inland = Shore.new()
 		add_child(inland)
@@ -303,6 +307,8 @@ func _dress_more(id: String) -> void:
 	for node: MeshInstance3D in nodes:
 		if node:
 			add_child(node)
+			if not node.has_meta("no_shadow"):
+				Look.lighten_shadow(node, node == nodes[Nature.SINKS])
 	_more_trees = nodes[Nature.SINKS]
 	_small = nodes[Nature.SMALL]
 
@@ -577,8 +583,8 @@ func show_trees(on: bool) -> void:
 	if leaves:
 		leaves.visible = on or leaves.layers == 2
 	for node: MeshInstance3D in [_trees, _more_trees]:
-		if node and node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:  # Not while they are far.
-			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		if node:
+			node.visible = on or node.layers == 2  # Not left out while they are far.
 
 
 ## Lights of the place's own: fireflies over the bank, or lanterns and lit windows in the cove.

@@ -43,6 +43,24 @@ def simpler(m, off, ease=1.0, least=0, hold=None):
     return ordered(out[:n] if back is None else unwelded(out[:n], back, m), len(P))
 
 
+SHADE, SHADE_OFF = 2000, .045  # Models with more triangles than this get one more copy, so far off or 1.5% of their size, to throw their shadow with.
+
+
+def shade(m, copies):
+    """The corners of a copy that only has the right outline, for a large model's shadow. None if a simpler copy does as well."""
+    P = m['vertex'].astype('f4'); I = np.ascontiguousarray(m['index']).astype('u4').ravel()
+    if len(I) <= SHADE*3: return None
+    first, back = np.unique(np.round(P*2e3).astype('i8'), axis=0, return_index=True, return_inverse=True)[1:]; back = back.reshape(-1)
+    T = back[I].reshape(-1, 3); T = np.ascontiguousarray(T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])].ravel().astype('u4'))
+    # What sinks together moves together, so a corner may only be traded for one with the same foot.
+    look = m['custom1'][first].astype('f4') if 'custom1' in m else np.zeros((len(first), 1), 'f4')
+    out = np.zeros(len(T), 'u4')
+    n = simplifier.simplify_with_attributes(out, T, P[first], look, np.full(look.shape[1], 10., 'f4'), vertex_lock=None, target_index_count=0, target_error=min(SHADE_OFF, .015*float(np.ptp(P, axis=0).max())), options=ABSOLUTE | PRUNE)
+    I = ordered(first[out[:n]].astype('u4'), len(P))
+    best = min([len(c) for k, c in copies.items() if float(k.split()[1]) <= SHADE_OFF] + [len(m['index'].ravel())])
+    return I if 0 < len(I) < best*.75 else None
+
+
 def unwelded(I, back, m):
     """Corners of a mesh whose points at one place were taken as one, given back as points of the real mesh: of those at each
     place the three that lie closest together in the picture."""
@@ -162,6 +180,8 @@ def finish(m, ease=1.0, most=.012, least=0, hold=None, lighten=True):
             if looks.same(I, off, most):
                 copies['simpler %g' % off] = I; before = len(I)
                 break
+    rough = shade(m, copies)
+    if rough is not None: copies['shade'] = rough
     m['vertex'] = np.round(m['vertex']*4096)/4096
     m['normal'] = np.round(m['normal']*512)/512
     m['color'] = np.round(m['color']*255)/255

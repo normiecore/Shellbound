@@ -2,11 +2,15 @@ class_name Batch
 extends Node3D
 ## Draws many things that are standing still as one, because a phone slows down with the number of separate things
 ## more than with their detail. While a thing moves, its group is drawn separately again.
+## A group is a strip of the home from side to side, so that those further off can be drawn from their simpler copies.
 
-const GROUPS := 4
+const GROUPS := 6
+const FRONT := 2.0  ## Where the first strip ends, towards the sea.
+const DEEP := 2.6  ## How deep each strip is.
 const CALM := 1.0  ## Seconds without change before a group is joined up.
 
 var _groups: Array[Dictionary] = []
+var _in := {}  ## The group each thing is in, by uid.
 var held := {}  ## Things in the hand. They are never joined.
 
 
@@ -15,6 +19,7 @@ func _init(look: Look) -> void:
 		var whole := MeshInstance3D.new()
 		whole.material_override = look.joined
 		whole.visible = false
+		Look.lighten_shadow(whole)
 		add_child(whole)
 		_groups.append({"whole": whole, "wait": 0.0, "parts": [], "job": {}, "done": false})
 
@@ -24,15 +29,27 @@ func _exit_tree() -> void:
 		_drop(g)
 
 
-## Something in this thing's group is about to change or move.
+## Something about this thing is about to change, or it is about to move.
 func disturb(uid: int) -> void:
-	var g := _groups[uid % GROUPS]
+	if _in.has(uid):
+		_open(_groups[_in[uid]])
+		_in.erase(uid)
+
+
+## Which strip a place at home is in.
+static func strip(z: float) -> int:
+	return clampi(ceili((FRONT - z) / DEEP), 0, GROUPS - 1)
+
+
+## Its things are drawn one by one again, until it has been calm for a while.
+func _open(g: Dictionary) -> void:
 	g.wait = CALM
 	_drop(g)
 	if g.done:
 		g.done = false
 		g.whole.visible = false
 		g.whole.mesh = null
+		Look.shade_of(g.whole).mesh = null
 		for thing: Variant in g.parts:  # At once, or the whole group would be missing for one frame.
 			if is_instance_valid(thing):
 				_show_parts(thing, true)
@@ -42,16 +59,23 @@ func disturb(uid: int) -> void:
 ## Call every frame. `things` is uid to node, all children of the same parent as this. Returns whether there was
 ## anything left to do.
 func step(dt: float, things: Dictionary) -> bool:
+	if _in.size() < things.size():
+		for uid: int in things:
+			if not _in.has(uid):
+				_in[uid] = strip(things[uid].position.z)
+				_open(_groups[_in[uid]])
 	for i in GROUPS:
 		var g := _groups[i]
 		if g.done:
 			continue
 		if g.wait == CALM:
 			for uid: int in things:
-				if uid % GROUPS == i:
+				if _in.get(uid, -1) == i:
 					_show_parts(things[uid], true)
 		g.wait -= dt
-		if g.wait > 0.0:
+	for i in GROUPS:
+		var g := _groups[i]
+		if g.done or g.wait > 0.0:
 			continue
 		if g.job.is_empty():
 			_begin(g, i, things)
@@ -71,7 +95,7 @@ func _show_parts(thing: Node3D, on: bool) -> void:
 func _begin(g: Dictionary, i: int, things: Dictionary) -> void:
 	var from := []
 	for uid: int in things:
-		if uid % GROUPS != i or not things[uid].visible or held.has(uid):
+		if _in.get(uid, -1) != i or not things[uid].visible or held.has(uid):
 			continue
 		g.parts.append(things[uid])
 		for part in things[uid].get_children():
@@ -102,6 +126,7 @@ func _drop(g: Dictionary) -> void:
 func _finish(g: Dictionary) -> void:
 	WorkerThreadPool.wait_for_task_completion(g.job.task)
 	g.whole.mesh = g.job.whole.mesh()
+	Look.shade_of(g.whole).mesh = g.whole.mesh
 	g.whole.visible = true
 	for thing: Node3D in g.parts:
 		_show_parts(thing, false)
