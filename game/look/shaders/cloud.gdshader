@@ -56,13 +56,14 @@ void fragment() {
 	vec3 key = normalize(vec3(0.0, 0.72 - 0.45 * e.y, 0.0) + aside * 0.85 * way / sqrt(way * way + 0.12) - e * (0.42 + 0.35 * e.y));
 	float nl = dot(n, key);
 	float light = (0.65 * smoothstep(0.22, 0.66, nl) + 0.35 * smoothstep(0.50, 0.98, nl)) * mix(0.30, 1.0, smoothstep(0.35, 0.80, r.b));
+	float behind = smoothstep(0.80, 1.0, dot(e, sun));
+	light *= 1.0 - 0.45 * behind;  // In front of the sun it is mostly its shaded side that shows.
 	float pooled = smoothstep(0.85, 0.30, r.b);  // Glaze gathers darker in the hollows.
 	vec3 col = mix(mix(shade, grey, g_cover * 0.65), mix(lit, grey, g_cover * 0.22), light);
 	col = mix(col, mix(hollow, grey * 0.86, g_cover * 0.65), max(pooled * 0.8, smoothstep(0.1, -0.7, nl) * 0.7));
 	col = mix(col, g_horizon, 0.14 * smoothstep(0.20, 0.0, e.y) + 0.28 * max(-n.y, 0.0));  // The horizon shines up from below.
 	col = mix(col, g_horizon, 0.7 * smoothstep(0.035, 0.0, e.y));  // The farthest stand in the haze with their feet.
 	float k = 1.0 - face;
-	float behind = smoothstep(0.80, 1.0, dot(e, sun));
 	col = mix(col, edge, clamp(k * k * k * (0.35 + 0.9 * behind) * smoothstep(-0.4, 0.5, n.y + behind * 0.6), 0.0, 0.9));
 	float q = max(dot(n, normalize(key - e)), 0.0);
 	col = mix(col, edge, smoothstep(0.970, 0.988, q) * 0.45 * r.b);  // One crisp patch of shine on each lump.

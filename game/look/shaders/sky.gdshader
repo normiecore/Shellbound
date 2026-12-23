@@ -53,7 +53,7 @@ void fragment() {
 		float h = up + stroke * 0.10 * smoothstep(0.03, 0.22, up);
 		float dull = g_cover * 0.85;
 		col = mix(g_horizon, mix(middle, grey, dull), smoothstep(-0.015, 0.10, h));
-		col = mix(col, mix(top, grey_top, dull), smoothstep(0.10, 0.95, h));
+		col = mix(col, mix(top, grey_top, dull), smoothstep(0.06, 0.82, h));
 		col *= 1.0 + stroke * 0.05;
 		float away = length(e - disc.xyz);
 		float open_ = 1.0 - 0.75 * g_cover;
