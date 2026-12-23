@@ -1,0 +1,758 @@
+class_name Arrange
+extends Node
+## Arranging with one thumb. For a few seconds after something has been set down, small glazed tokens lie beside it: turn
+## it, colour it, have another, put it back. Nothing needs them, and they go by themselves. While pieces that belong in a
+## row are being set down, a pale one waits where the next would go, and a touch lays it.
+
+const SIZE := 25.0  ## Half as wide as a token, in points. With larger text they are larger too.
+const GAP := 60.0  ## From the middle of one to the middle of the next.
+const DAB := 24.5  ## The same two for the colours, which lie closer.
+const DABS := 52.0
+const LAID := 14.0  ## Seconds the pale one waits.
+const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else.
+const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back"}
+const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a")}
+const WAYS := [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]
+
+var game: Node
+var tokens: Array[Dictionary] = []  ## {kind, id, at, age, faint}: what lies beside the thing now.
+var lay := {}  ## The pale one: {id, tile, turn, way, after, count, left, node}.
+var _uid := -1  ## What they lie beside.
+var _colours := false  ## The colours are laid out instead.
+var _out := 0.0  ## 0 is gone, 1 is there.
+var _side := ""
+var _gone := -1  ## They were sent away, and stay away until something else is set down.
+var _held := {}  ## A finger on a token: {finger, i, from}.
+var _naming := false  ## They are here for the first time, so they say what they are.
+var _look_in := 0.0
+var _undo := []  ## Where things were before the last move: {uid, tile, turn}.
+var _undo_of := -1
+var _way := Vector2i.ZERO  ## Which way the row is going, while the next piece is being laid.
+var _layer := Control.new()
+var _bold: Font
+
+
+func _init(main: Node) -> void:
+	game = main
+
+
+func _ready() -> void:
+	_bold = Paper.font("Alegreya", 700)
+	_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_layer.draw.connect(_draw)
+	_layer.visible = false
+	game.hud._root.add_child(_layer)
+	game.hud._root.move_child(_layer, 1)  # Words and the satchel lie over them.
+
+
+## Nothing of this shows on the first visit until something has been made.
+func ready() -> bool:
+	return not game.sim.is_first_visit() or game.sim.seen("made")
+
+
+# --- Every frame --------------------------------------------------------------------------------------------------
+
+
+func step(dt: float) -> void:
+	_step_lay(dt)
+	var want := _wanted()
+	var here := want >= 0 and want == _uid
+	if want >= 0 and want != _uid and _out <= 0.0:
+		_uid = want
+		_colours = false
+		_side = ""
+		_naming = not game.sim.seen("tokens")
+		_look_in = 0.0
+		_fill()
+		here = not tokens.is_empty()
+	if here:
+		_look_in -= dt
+		if _look_in <= 0.0 and _held.is_empty():
+			_look_in = 0.25
+			_fill()
+			here = _find_room()
+		if here:
+			_follow(dt)
+	if not _held.is_empty():
+		game.hands.stay_warm()
+	_out = move_toward(_out, float(here), dt * (5.0 if here else 4.0))
+	for token in tokens:
+		token.age += dt
+	if _naming and _out >= 1.0 and not tokens.is_empty() and tokens[0].age > 2.0:
+		game.sim.mark_seen("tokens")
+	if _out <= 0.0 and not here:
+		_uid = -1
+		_held = {}
+	_layer.visible = _out > 0.0
+	if _layer.visible:
+		_layer.queue_redraw()
+
+
+## The thing they belong beside now, or -1.
+func _wanted() -> int:
+	if not _is_calm() or _gone == game.hands.warmed:
+		return -1
+	var thing: Dictionary = game.hands.warm_thing()
+	if thing.is_empty():
+		return -1
+	var uid := int(thing.uid)
+	if game.chores.has(uid) or game.home.falling.has(uid) or not game.home.things.has(uid) or not game.home.things[uid].visible:
+		return -1
+	if not lay.is_empty() and lay.count > 0 and lay.after != uid:  # An earlier piece of the row has just been finished.
+		return -1
+	return uid
+
+
+func _is_calm() -> bool:
+	return ready() and game.mode == game.Mode.HOME and not game.hands.busy() and not game.hud.is_open() and not game.hud.cloth.open \
+			and not game.hud.framing and not game.travel.busy and not game.travel.seated
+
+
+## At once, for when something else has begun.
+func clear() -> void:
+	_out = 0.0
+	_uid = -1
+	_held = {}
+	_layer.visible = false
+	_undo = []
+	_undo_of = -1
+	stop_laying()
+
+
+# --- What there is ------------------------------------------------------------------------------------------------
+
+
+func _fill() -> void:
+	var thing: Dictionary = game.sim.by_uid(_uid)
+	var want := []
+	if thing.is_empty():
+		pass
+	elif _colours:
+		want.append({"kind": "dab", "id": ""})
+		for id: String in Colours.known(game.sim):
+			want.append({"kind": "dab", "id": id})
+	else:
+		if not thing.has("stage"):
+			want.append({"kind": "turn"})
+			if can_colour(thing) and not Colours.known(game.sim).is_empty():
+				want.append({"kind": "colour"})
+			if can_more(thing.id):
+				want.append({"kind": "another"})
+			elif _is_made(thing.id):
+				want.append({"kind": "another", "faint": true})
+		if _undo_of == _uid:
+			want.append({"kind": "back"})
+	var had := tokens.duplicate()
+	tokens.clear()
+	for one: Dictionary in want:
+		var same: Array = had.filter(func(t: Dictionary) -> bool: return t.kind == one.kind and t.id == one.get("id", ""))
+		var token: Dictionary = same[0] if not same.is_empty() else {"kind": one.kind, "id": one.get("id", ""), "at": Vector2.INF, "age": -0.045 * tokens.size(), "press": 0.0}
+		token.faint = one.get("faint", false)
+		tokens.append(token)
+	if want.size() != had.size():
+		_side = ""
+
+
+static func can_colour(thing: Dictionary) -> bool:
+	return not thing.is_empty() and not thing.has("stage") and ObjectModels.paint(thing.id) != null
+
+
+## Whether there could be another of these at once, from the satchel or from materials.
+func can_more(id: String) -> bool:
+	return game.sim.stored_count(id) > 0 or _is_made(id) and game.sim.can_make(id)
+
+
+func _is_made(id: String) -> bool:
+	var about: Dictionary = game.content.objects.get(id, {})
+	return not about.is_empty() and not about.get("found", false) and not about.cost.is_empty() and Patterns.knows(game.sim, id)
+
+
+# --- Where they lie -----------------------------------------------------------------------------------------------
+
+
+func _scale() -> float:
+	return 1.0 + 0.35 * (Paper.text - 1.0)
+
+
+func radius() -> float:
+	return (DAB if _colours else SIZE) * _scale()
+
+
+func _named() -> bool:
+	return (_naming or game.hud.labels_on) and not _colours
+
+
+## What a thing takes up on the screen, or nothing if it is behind.
+func _rect_of(node: Node3D, id: String, high: float) -> Rect2:
+	var size := Vector2(game.content.size_of(id, 0)) * 0.5
+	var out := Rect2()
+	for x: float in [-size.x, size.x]:
+		for z: float in [-size.y, size.y]:
+			for y: float in [0.0, high]:
+				var p: Vector3 = node.global_transform * Vector3(x * 0.92, y, z * 0.92)
+				if game.view.is_position_behind(p):
+					return Rect2()
+				var at: Vector2 = game.view.unproject_position(p)
+				out = Rect2(at, Vector2.ONE * 0.01) if out.size == Vector2.ZERO else out.expand(at)
+	return out
+
+
+## The screen without its edges, the line at the top, the satchel and whatever is being said.
+func _room() -> Rect2:
+	var hud: Hud = game.hud
+	var size := _layer.get_viewport_rect().size
+	var top := hud._safe.x + 72.0
+	if hud.goal_text() != "":
+		top = maxf(top, hud._goal_rect().end.y + 4.0)
+	var bottom := size.y - hud._safe.y - 104.0
+	if hud.toast_text() != "":
+		bottom -= hud._said.get_line_count() * hud._said.get_line_height() + (Paper.pt(25) if hud._who.text != "" else 0)
+	return Rect2(8, top, size.x - 16, bottom - top)
+
+
+func _thing_rect() -> Rect2:
+	var thing: Dictionary = game.sim.by_uid(_uid)
+	if thing.is_empty() or not game.home.things.has(_uid):
+		return Rect2()
+	var plant := thing.has("stage")
+	return _rect_of(game.home.things[_uid], thing.id if not plant else "", PlantModels.height(thing.id, int(thing.stage)) if plant else ObjectModels.height(thing.id))
+
+
+## Below the thing, beside it or above it, in that order, and rather where nothing else is.
+func _find_room() -> bool:
+	var rect := _thing_rect()
+	if tokens.is_empty() or rect.size == Vector2.ZERO or not _room().intersects(rect):
+		return false
+	var keep := [rect.grow(2.0)]
+	if lay.get("node") != null and lay.node.visible:
+		keep.append(_rect_of(lay.node, lay.id, ObjectModels.height(lay.id)))
+	var others: Array[Vector2] = []
+	for uid: int in game.home.things:
+		if uid != _uid and game.home.things[uid].visible:
+			others.append(game.view.unproject_position(game.home.things[uid].global_position + Vector3(0, 0.25, 0)))
+	others.append(game.view.unproject_position(game.person.global_position + Vector3(0, 0.8, 0)))
+	if game.nipper.body.visible:
+		others.append(game.view.unproject_position(game.nipper.head()))
+	var best := ""
+	var least := INF
+	for side: String in ["below", "right", "left", "above"] if tokens.size() <= 4 and not _named() else ["below", "above"]:
+		for off: int in [0, 36, 76, 120]:
+			var spots := _spots(rect, side, off)
+			if not _is_free(spots, keep):
+				continue
+			var cost: float = off * 0.5 + {"below": 0.0, "right": 25.0, "left": 30.0, "above": 40.0}[side] - (35.0 if _side == "%s %d" % [side, off] else 0.0)
+			for spot in spots:
+				for other in others:
+					cost += 22.0 if spot.distance_to(other) < radius() + 4.0 else 0.0
+			if cost < least:
+				least = cost
+				best = "%s %d" % [side, off]
+	if best == "" and _colours:  # Close up to something large. The colours were asked for, so they lie low on the screen.
+		best = "low 0"
+	_side = best
+	return best != ""
+
+
+func _is_free(spots: Array[Vector2], keep: Array) -> bool:
+	var room := _room()
+	var r := radius()
+	var under := Paper.pt(17) if _named() else 0
+	for spot in spots:
+		var round_it := Rect2(spot - Vector2(r, r), Vector2(r * 2.0, r * 2.0 + under))
+		if not room.encloses(round_it) or keep.any(func(k: Rect2) -> bool: return k.intersects(round_it)):
+			return false
+	return true
+
+
+## A shallow curve round the thing, open towards it.
+func _spots(rect: Rect2, side: String, off: float) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var room := _room()
+	var r := radius()
+	var gap := (DABS if _colours else GAP) * _scale()
+	var under := 0.0
+	if _named():
+		under = Paper.pt(17)
+		for token in tokens:
+			gap = maxf(gap, _bold.get_string_size(SAYS[token.kind], HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(15)).x + 10.0)
+	if side in ["right", "left"]:
+		var way := 1.0 if side == "right" else -1.0
+		var x := (rect.end.x if way > 0.0 else rect.position.x) + way * (r + 10.0 + off)
+		var tall := gap * (tokens.size() - 1)
+		var y := clampf(rect.get_center().y - tall * 0.5, room.position.y + r, maxf(room.position.y + r, room.end.y - r - tall))
+		for i in tokens.size():
+			var k := (i - (tokens.size() - 1) * 0.5) / maxf(0.5, (tokens.size() - 1) * 0.5)
+			out.append(Vector2(x + way * 9.0 * (1.0 - k * k), y + gap * i))
+		return out
+	var most := maxi(1, floori((room.size.x - r * 2.0) / gap) + 1)
+	var rows := ceili(tokens.size() / float(most))
+	var each := ceili(tokens.size() / float(rows))
+	for i in tokens.size():
+		var row := i / each
+		var many := mini(each, tokens.size() - row * each)
+		var wide := gap * (each - 1)
+		var middle := clampf(rect.get_center().x, room.position.x + r + wide * 0.5, room.end.x - r - wide * 0.5)
+		var k := (i % each - (many - 1) * 0.5) / maxf(0.5, (each - 1) * 0.5)
+		var y := 9.0 * (1.0 - k * k) + row * gap
+		match side:
+			"below": y = rect.end.y + r + 10.0 + off + y
+			"above": y = rect.position.y - r - 10.0 - off - under - y
+			_: y = room.end.y - r - (rows - 1) * gap - 12.0 + y
+		out.append(Vector2(middle + k * wide * 0.5, y))
+	return out
+
+
+func _follow(dt: float) -> void:
+	if not _held.is_empty() or _side == "":
+		return
+	var spots := _spots(_thing_rect(), _side.get_slice(" ", 0), float(_side.get_slice(" ", 1)))
+	for i in tokens.size():
+		tokens[i].at = spots[i] if tokens[i].at == Vector2.INF else tokens[i].at.lerp(spots[i], 1.0 - exp(-dt * 20.0))
+		tokens[i].press = move_toward(tokens[i].press, 0.0, dt * 5.0)
+
+
+# --- Touch --------------------------------------------------------------------------------------------------------
+
+
+## The token under a finger, or -1.
+func token_at(at: Vector2) -> int:
+	if _out < 0.6:
+		return -1
+	for i in tokens.size():
+		if tokens[i].at != Vector2.INF and tokens[i].age > 0.12 and tokens[i].at.distance_to(at) <= radius() + 1.0:
+			return i
+	return -1
+
+
+## Whether a touch belongs to a token. One that slides, or gets company, was meant for the view and is handed on.
+func takes(event: InputEvent) -> bool:
+	if event is InputEventScreenTouch and event.pressed:
+		if not _held.is_empty():
+			_hand_on()
+			return false
+		if game.fingers_down() > 0 or not _is_calm() or token_at(event.position) < 0:
+			return false
+		_held = {"finger": event.index, "i": token_at(event.position), "from": event.position}
+		tokens[_held.i].press = 1.0
+		return true
+	if _held.get("finger") != event.index:
+		return false
+	if event is InputEventScreenDrag:
+		if event.position.distance_to(_held.from) <= SLIP:
+			return true
+		var token: Dictionary = tokens[_held.i]
+		if token.kind == "another" and not token.faint:  # Pulled out, as from the satchel.
+			_held = {}
+			_one_more(game.sim.by_uid(_uid))
+			return true
+		_hand_on()
+		return false
+	var i: int = _held.i
+	_held = {}
+	_act(tokens[i])
+	return true
+
+
+## The finger on a token turns the view from here on.
+func _hand_on() -> void:
+	game._touches[_held.finger] = _held.from
+	game._touch_from = _held.from
+	game.forget_tap()
+	_held = {}
+
+
+## A tap somewhere in the garden. On the pale one it lays it. Anywhere else but on the thing itself, or on something that
+## is still being put together, all of this goes.
+func tapped(at: Vector2) -> bool:
+	if _is_on_ghost(at):
+		_lay_next()
+		return true
+	var thing: Dictionary = game.hands.thing_at(at)
+	var uid := int(thing.get("uid", -1))
+	if game.chores.has(uid):
+		return false
+	stop_laying()
+	if uid < 0 or uid != int(game.hands.warm_thing().get("uid", -2)):
+		_gone = game.hands.warmed
+	return false
+
+
+func _act(token: Dictionary) -> void:
+	var thing: Dictionary = game.sim.by_uid(_uid)
+	if thing.is_empty():
+		return
+	game.sim.mark_seen("tokens")
+	game.hands.stay_warm()
+	_look_in = 0.0
+	match token.kind:
+		"turn":
+			game.hands.turn(thing)
+			if not lay.is_empty() and lay.after == _uid:  # The row goes on from how it stands now.
+				_look_ahead(thing, 0, Vector2i.ZERO)
+		"colour":
+			game.sound.effect("page", 1.3, 0.5)
+			_colours = true
+			_side = ""
+			_fill()
+		"dab":
+			paint(thing, token.id)
+		"another":
+			if token.faint:
+				game.sound.effect("tap", 0.7, 0.7)
+				game.hud.say("Another needs %s more." % Satchel.list(game.satchel._short_of(thing.id)), 3.0)
+			else:
+				_one_more(thing)
+				_put_beside(thing)
+		"back":
+			put_back()
+
+
+# --- Colour -------------------------------------------------------------------------------------------------------
+
+
+## Gives a thing the colour of a flower, or its own again for "".
+func paint(thing: Dictionary, dye: String) -> void:
+	if FurnitureModels.dye_of(thing) == dye:
+		game.home.pop(int(thing.uid), 0.05)
+		return
+	thing.skin = dye if dye != "" else null
+	game.sim.dirty = true
+	game.home.refresh()
+	game.hands.puff(game.home.things[int(thing.uid)].global_position, 0.35)
+	game.sound.effect("water", 1.5, 0.45)
+	game.buzz(0.2)
+
+
+## A picked flower was let go over something. It gives its colour and is kept, because a colour once known is free.
+func dye_at(plant: String, points: Array) -> bool:
+	if game.mode != game.Mode.HOME or not Wardrobe.dyes().has(plant):
+		return false
+	for at: Vector2 in points:
+		var thing: Dictionary = game.hands.thing_at(at)
+		if can_colour(thing) and not game.chores.has(int(thing.uid)):
+			Colours.learn(game.sim, plant)
+			paint(thing, plant)
+			return true
+	return false
+
+
+# --- One more -----------------------------------------------------------------------------------------------------
+
+
+## Another of these is in the hand: one that looks the same if there is one, then any, then a new one.
+func _one_more(thing: Dictionary) -> bool:
+	if thing.is_empty() or not can_more(thing.id):
+		return false
+	game.sim.pick_stored(Sim.look_key(thing))
+	return game.hands.take_out("stored" if game.sim.stored_count(thing.id) > 0 else "made", thing.id, thing)
+
+
+## A tap needs nowhere to carry it to: it goes on the nearest free ground, in line with the first if it can.
+func _put_beside(thing: Dictionary) -> void:
+	if not game.hands.busy():
+		return
+	var job: Dictionary = game.hands.carrying
+	var from: Vector3 = game.home.rest_of(thing).origin
+	var least := INF
+	for tile: Vector2i in job.fits:
+		var gap: Vector3 = game.home.thing_middle(thing.id, tile, job.turn, false) - from
+		var far := Vector2(gap.x, gap.z).length() + absf(gap.y) * 3.0 - (0.1 if absf(gap.z if int(thing.turn) % 2 == 0 else gap.x) < 0.1 else 0.0) - 0.01 * signf(gap.x + gap.z)
+		if far < least:
+			least = far
+			job.tile = tile
+	game.hands.let_go()
+
+
+# --- Put it back --------------------------------------------------------------------------------------------------
+
+
+## Things have just been moved, the one in the hand first. `before` is where they were.
+func moved(before: Array) -> void:
+	stop_laying()
+	var first: Dictionary = game.sim.by_uid(before[0].uid)
+	_undo = before
+	_undo_of = int(before[0].uid)
+	if Sim.tile_of(first) == before[0].tile and int(first.get("turn", 0)) == before[0].turn:
+		_undo_of = -1
+
+
+func put_back() -> void:
+	var sim: Sim = game.sim
+	var things := _undo.map(func(u: Dictionary) -> Dictionary: return sim.by_uid(u.uid))
+	var moves := []
+	for i in _undo.size():
+		moves.append({"thing": things[i], "tile": _undo[i].tile, "turn": _undo[i].turn})
+	_undo_of = -1
+	var was := {}
+	for uid: int in game.home.things:
+		was[uid] = game.home.things[uid].position
+	var done := false
+	if things.all(func(t: Dictionary) -> bool: return not t.is_empty()):
+		if things[0].has("stage"):
+			done = sim.move_thing(things[0], moves[0].tile, 0)
+		elif Groups.fits(sim, Groups.in_the_way(sim, things), moves):
+			Groups.move(sim, moves)
+			done = true
+	if not done:
+		game.home.pop(_uid, 0.05)
+		return
+	game.home.refresh()
+	game.sound.effect("pick", 0.9, 0.7)
+	for uid: int in was:
+		if game.home.things.has(uid) and was[uid].distance_to(game.home.things[uid].position) > 0.01:
+			_hop(uid, was[uid])
+	if not game.open_at_home(game.walker.tile):
+		game.chores.step_aside(game.free_tile_near(game.walker.tile))
+
+
+func _hop(uid: int, from: Vector3) -> void:
+	var node: Node3D = game.home.things[uid]
+	var to := node.position
+	game.home.falling[uid] = true
+	node.position = from
+	var t: Tween = game.home.move(uid)
+	t.tween_method(func(k: float) -> void: node.position = from.lerp(to, k) + Vector3(0, 0.7 * sin(k * PI), 0), 0.0, 1.0, 0.3)
+	t.tween_callback(func() -> void:
+		game.home.falling.erase(uid)
+		var thing: Dictionary = game.sim.by_uid(uid)
+		if not thing.has("stage") and not thing.is_empty():
+			game.hands.thud(thing.id, 0.7)
+		game.hands.puff(game.home.to_global(to), 0.5))
+
+
+# --- Laying a row -------------------------------------------------------------------------------------------------
+
+
+## Something out of the satchel has been set down. If it belongs in a row, the next one is offered.
+func set_down(thing: Dictionary) -> void:
+	_undo_of = -1
+	var way := _way
+	var count: int = lay.get("count", 0) + 1 if way != Vector2i.ZERO else 0
+	_way = Vector2i.ZERO
+	stop_laying()
+	if ready() and Groups.joins(game.content, thing.id):
+		_look_ahead(thing, count, way)
+
+
+func stop_laying() -> void:
+	if is_instance_valid(lay.get("node")):
+		lay.node.queue_free()
+	lay = {}
+
+
+## Finds where the next would go: on from the piece before, or along the piece itself, whichever side has more room.
+func _look_ahead(thing: Dictionary, count: int, way: Vector2i) -> void:
+	stop_laying()
+	if not can_more(thing.id):
+		return
+	var tile := Sim.tile_of(thing)
+	var turn := int(thing.turn)
+	var size: Vector2i = game.content.size_of(thing.id, turn)
+	var free := func(to: Vector2i) -> int:
+		var n := 0
+		while n < 6 and game.sim.can_place(thing.id, tile + to * size * (n + 1), turn):
+			n += 1
+		return n
+	if way == Vector2i.ZERO:
+		var most := 0
+		for to: Vector2i in WAYS:
+			var ground: bool = game.content.is_ground(thing.id)
+			if not ground and (to.x != 0) != (turn % 2 == 0):  # A fence goes on at its ends, not at its side.
+				continue
+			var room: int = free.call(to)
+			if room > 0 and _is_same(tile - to * size, thing):
+				room += 10
+			if room > most:
+				most = room
+				way = to
+		if most == 0:
+			return
+	elif free.call(way) == 0:
+		return
+	lay = {"id": thing.id, "tile": tile + way * size, "turn": turn, "way": way, "after": int(thing.uid), "count": count, "left": LAID, "wait": 0.3, "node": null}
+
+
+func _is_same(tile: Vector2i, thing: Dictionary) -> bool:
+	return game.sim.item_at(tile, game.content.is_ground(thing.id)).get("id", "") == thing.id
+
+
+func _step_lay(dt: float) -> void:
+	if lay.is_empty():
+		return
+	lay.left -= dt
+	lay.wait -= dt
+	if lay.left <= 0.0 or not _is_calm() or not can_more(lay.id) or not game.sim.can_place(lay.id, lay.tile, lay.turn):
+		stop_laying()
+		return
+	if lay.node == null:
+		if lay.wait > 0.0:
+			return
+		var before: Dictionary = game.sim.by_uid(lay.after)
+		if before.is_empty():
+			stop_laying()
+			return
+		lay.node = Node3D.new()
+		game.home.add_child(lay.node)
+		var part: MeshInstance3D = game.look.put_mesh(ObjectModels.whole(lay.id, FurnitureModels.dye_of(before)), lay.node, Vector3.ZERO, false)
+		part.set_instance_shader_parameter("ghost", 1.0)
+		lay.node.position = game.home.thing_middle(lay.id, lay.tile, lay.turn, false)
+		lay.node.rotation.y = -lay.turn * PI * 0.5
+		lay.age = 0.0
+	if not is_instance_valid(lay.node):
+		lay = {}
+		return
+	lay.age += dt
+	var grow := minf(1.0, minf(lay.age * 5.0, lay.left * 4.0))
+	lay.node.scale = Vector3.ONE * maxf(0.02, grow * (0.90 + 0.04 * sin(lay.age * 3.5)))
+	lay.node.position.y = Home.TOP[game.sim.terrace_of(lay.tile)] + 0.07 + 0.04 * sin(lay.age * 3.5)
+
+
+func _is_on_ghost(at: Vector2) -> bool:
+	if not is_instance_valid(lay.get("node")) or not _is_calm():
+		return false
+	var thing: Dictionary = game.hands.thing_at(at)
+	var tile: Variant = game.home.tile_under(game.view.project_ray_origin(at), game.view.project_ray_normal(at))
+	var gap: float = game.screen_gap(lay.node.global_transform * Vector3(0, ObjectModels.height(lay.id) * 0.5, 0), at)
+	if gap < 28.0 and gap < game.hands.gap_to_thing:
+		return true
+	return tile != null and tile in game.sim.cells(lay.id, lay.tile, lay.turn) and (thing.is_empty() or game.hands.gap_to_thing > 16.0)
+
+
+func _lay_next() -> void:
+	var before: Dictionary = game.sim.by_uid(lay.after)
+	var tile: Vector2i = lay.tile
+	_way = lay.way
+	if before.is_empty() or not _one_more(before):
+		_way = Vector2i.ZERO
+		stop_laying()
+		return
+	game.hands.carrying.tile = tile
+	game.hands.let_go()
+	_way = Vector2i.ZERO
+
+
+# --- Drawing ------------------------------------------------------------------------------------------------------
+
+
+func _draw() -> void:
+	var r := radius()
+	var thing: Dictionary = game.sim.by_uid(_uid)
+	for token in tokens:
+		if token.at == Vector2.INF or thing.is_empty():
+			continue
+		var k := clampf(token.age * 5.0, 0.0, 1.0)
+		var pop: float = (1.0 + 2.7 * pow(k - 1.0, 3.0) + 1.7 * pow(k - 1.0, 2.0)) * (0.7 + 0.3 * _out) * (1.0 - 0.12 * token.press)
+		if pop <= 0.02:
+			continue
+		var clear := _out * (0.5 if token.faint else 1.0)
+		_layer.draw_set_transform(token.at, 0.0, Vector2.ONE * pop * r / 25.0)
+		if token.kind == "dab":
+			var own: bool = token.id == FurnitureModels.dye_of(thing)
+			_disc(Color("e7c98c") if own else Color("f7ecd2"), clear, 3.0 if own else 0.0)
+			_dab(token.id, ObjectModels.paint(thing.id) if token.id == "" else Color(Wardrobe.dyes()[token.id]), clear)
+			continue
+		_disc(GLAZE[token.kind], clear)
+		match token.kind:
+			"turn": _arrow(clear)
+			"back": _back(clear)
+			"colour": _flowers(clear)
+			"another": _more(thing, clear, token.faint)
+		if _named():
+			var says: String = SAYS[token.kind]
+			var points := Paper.pt(15)
+			var wide := _bold.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
+			_layer.draw_set_transform(token.at + Vector2(-wide * 0.5, r + points * 0.95))
+			_layer.draw_string_outline(_bold, Vector2.ZERO, says, HORIZONTAL_ALIGNMENT_LEFT, -1, points, 6, Color(Hud.NIGHT, 0.75 * clear))
+			_layer.draw_string(_bold, Vector2.ZERO, says, HORIZONTAL_ALIGNMENT_LEFT, -1, points, Color(Hud.CREAM, clear))
+	_layer.draw_set_transform(Vector2.ZERO)
+
+
+## A thumb-pressed disc of glazed clay, 25 points from middle to rim, not quite round.
+func _disc(glaze: Color, clear: float, rim := 0.0) -> void:
+	_layer.draw_circle(Vector2(0, 3.5), 26.0, Color(0.02, 0.06, 0.10, 0.30 * clear), true, -1.0, true)
+	_blob(Vector2(0, 1.5), 25.0 + rim, Color(Color("b98a5c"), clear))
+	_blob(Vector2.ZERO, 24.5 + rim, Color(Color("fff4dc") if rim == 0.0 else Color("d9694a"), clear))
+	_blob(Vector2(0, 0.5), 21.5, Color(glaze.darkened(0.22), clear))
+	_blob(Vector2(0, -1.0), 20.0, Color(glaze, clear))
+	_layer.draw_arc(Vector2(0, -0.5), 17.0, PI * 1.08, PI * 1.42, 10, Color(1, 1, 1, 0.55 * clear), 2.6, true)
+
+
+func _blob(at: Vector2, r: float, color: Color) -> void:
+	var edge := PackedVector2Array()
+	for i in 36:
+		var a := i * TAU / 36.0
+		edge.append(at + Vector2(cos(a), sin(a)) * r * (1.0 + 0.012 * sin(a * 3.0 + 0.7) + 0.008 * sin(a * 5.0)))
+	_layer.draw_colored_polygon(edge, color)
+	edge.append(edge[0])
+	_layer.draw_polyline(edge, color, 1.0, true)
+
+
+func _stroke(points: PackedVector2Array, head: Vector2, way: Vector2, clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		var moved_by: Vector2 = pass_[0]
+		var line := PackedVector2Array()
+		for p in points:
+			line.append(p + moved_by)
+		_layer.draw_polyline(line, pass_[1], 4.2, true)
+		_layer.draw_circle(line[0], 2.1, pass_[1], true, -1.0, true)
+		var side := way.orthogonal() * 6.8
+		_layer.draw_colored_polygon(PackedVector2Array([head + moved_by + way * 7.5, head + moved_by + side, head + moved_by - side]), pass_[1])
+
+
+func _arrow(clear: float) -> void:
+	var line := PackedVector2Array()
+	for i in 25:
+		var a := lerpf(-0.15 * PI, 1.35 * PI, i / 24.0)
+		line.append(Vector2(cos(a), sin(a)) * 10.0)
+	var end := 1.35 * PI
+	_stroke(line, line[-1], Vector2(-sin(end), cos(end)), clear)
+
+
+func _back(clear: float) -> void:
+	var line := PackedVector2Array([Vector2(-5, 9)])
+	for i in 15:
+		var a := lerpf(PI * 0.5, -PI * 0.5, i / 14.0)
+		line.append(Vector2(4.0 + cos(a) * 7.0, 2.0 + sin(a) * 7.0))
+	line.append(Vector2(-5, -5))
+	_stroke(line, Vector2(-5, -5), Vector2.LEFT, clear)
+
+
+## Petals in the colours that are known.
+func _flowers(clear: float) -> void:
+	var known := Colours.known(game.sim)
+	for i in 6:
+		var a := i * TAU / 6.0 - PI * 0.5
+		var at := Vector2(cos(a), sin(a)) * 9.2
+		_layer.draw_circle(at + Vector2(0, 0.8), 5.8, Color(0.25, 0.16, 0.08, 0.35 * clear), true, -1.0, true)
+		_layer.draw_circle(at, 5.4, Color(Color(Wardrobe.dyes()[known[i % known.size()]]), clear), true, -1.0, true)
+	_layer.draw_circle(Vector2.ZERO, 4.4, Color(Color("f6d36b"), clear), true, -1.0, true)
+
+
+## The thing itself, with a small plus.
+func _more(thing: Dictionary, clear: float, faint: bool) -> void:
+	var picture: Texture2D = game.satchel.picture_of(thing.id, FurnitureModels.dye_of(thing))
+	if picture:
+		_layer.draw_texture_rect(picture, Rect2(-19, -20, 38, 38), false, Color(1, 1, 1, clear))
+	if faint:
+		return
+	_layer.draw_circle(Vector2(14, 13), 8.6, Color(Hud.CREAM, clear), true, -1.0, true)
+	_layer.draw_circle(Vector2(14, 13), 7.0, Color(Color("d9694a"), clear), true, -1.0, true)
+	for way: Vector2 in [Vector2(4, 0), Vector2(0, 4)]:
+		_layer.draw_line(Vector2(14, 13) - way, Vector2(14, 13) + way, Color(Hud.CREAM, clear), 2.4, true)
+
+
+## A colour: a flower, or a plain drop of glaze for the one the thing was made in.
+func _dab(id: String, color: Color, clear: float) -> void:
+	var edge := color.darkened(0.28)
+	if id == "":
+		_blob(Vector2(0, 1), 13.0, Color(edge, clear))
+		_blob(Vector2(0, 0), 12.2, Color(color, clear))
+		_layer.draw_circle(Vector2(-4, -5), 2.8, Color(1, 1, 1, 0.6 * clear), true, -1.0, true)
+		return
+	for shade: Array in [[edge, 7.0], [color, 6.1]]:
+		for i in 5:
+			var a := i * TAU / 5.0 - PI * 0.5
+			_layer.draw_circle(Vector2(cos(a), sin(a)) * 8.6, shade[1], Color(shade[0], clear), true, -1.0, true)
+	_layer.draw_circle(Vector2.ZERO, 5.0, Color(color, clear), true, -1.0, true)
+	_layer.draw_circle(Vector2.ZERO, 3.8, Color(Color("8a5a2c") if color.get_luminance() > 0.45 else Color("f6d36b"), clear), true, -1.0, true)

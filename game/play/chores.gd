@@ -275,7 +275,8 @@ func _begin(job: Dictionary, piece: Dictionary) -> void:
 	var high: Vector3 = piece.box.end
 	var middle := (low + high) * 0.5
 	job.pivot = {"rope": Vector3(low.x, middle.y, middle.z), "drape": Vector3(middle.x, high.y, high.z), "hang": middle, "light": middle}.get(piece.how, Vector3(middle.x, low.y, middle.z))
-	job.now = _hang(job.node, piece.mesh, job.pivot)
+	var dye := FurnitureModels.dye_of(game.sim.by_uid(job.uid))
+	job.now = _hang(job.node, piece.mesh if dye == "" else ObjectModels._dyed(piece.mesh, job.id, dye), job.pivot)
 	job.made.append(job.now)
 	# It comes out of the heap, which runs out as the last piece goes in.
 	job.from = Vector3(0, 0.2, 0)

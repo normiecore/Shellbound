@@ -88,6 +88,7 @@ func _furnish(now: float) -> void:
 	Tides.ensure(self)
 	Friends.ensure(self)
 	Patterns.ensure(self)
+	Colours.ensure(self)
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.
@@ -449,9 +450,9 @@ func can_place(id: String, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
 
 
 func can_plant(tile: Vector2i, ignore_uid := -1) -> bool:
-	if terrace_of(tile) == "" or not item_at(tile, true).is_empty():
-		return false
 	var item := item_at(tile)
+	if terrace_of(tile) == "" or item.is_empty() and not item_at(tile, true).is_empty():  # A pot may stand on a rug.
+		return false
 	if not item.is_empty() and not content.is_planter(item.id):
 		return false
 	var plant := plant_at(tile)
@@ -530,6 +531,7 @@ func pick(plant: Dictionary, now: float) -> Dictionary:
 	if seed_given:
 		bag.seeds[plant.id] = int(bag.seeds.get(plant.id, 0)) + int(content.rules.harvest_gives.seed)
 		bag.seed_sources[plant.id] = plant.from_place
+	Colours.learn(self, plant.id)
 	plant.gift_ready_utc = now + content.plants[plant.id].bear_hours * HOUR
 	mark_seen("picked")
 	dirty = true

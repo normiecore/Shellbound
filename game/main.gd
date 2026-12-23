@@ -32,6 +32,7 @@ var satchel := Satchel.new(self)
 var ashore := Ashore.new(self)
 var nipper := Nipper.new(self)
 var chores := Chores.new(self)
+var arrange := Arrange.new(self)
 var dressing := Dressing.new(self)
 var cooking := Cooking.new(self)
 var uses := Uses.new(self)
@@ -98,7 +99,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, furniture, chill, crabs, stories, backup, postcards, gauge, tides, together]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, arrange, dressing, cooking, uses, furniture, chill, crabs, stories, backup, postcards, gauge, tides, together]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	_connect_page()
@@ -375,6 +376,7 @@ func _process(dt: float) -> void:
 	_aim_view(dt)
 	hands.step(dt)
 	chores.step(dt)
+	arrange.step(dt)
 	cooking.step(dt)
 	furniture.step(dt)
 	chill.step(dt)
@@ -544,7 +546,7 @@ func _move_crab(dt: float) -> void:
 
 func _aim_view(dt: float) -> void:
 	var base := Transform3D(Basis(Vector3.UP, crab.yaw()), Vector3(crab.position.x, 0, crab.position.z))
-	if walker.is_walking():  # Setting off brings the player back to the middle.
+	if walker.is_walking() and not hands.busy():  # Setting off brings the player back to the middle.
 		view.slide = view.slide.lerp(Vector3.ZERO, 1.0 - exp(-dt * 2.5))
 	view.keep_out = Vector4(crab.position.x, 6.0, crab.position.z, 9.5) if shore else Vector4.ZERO
 	view.v_offset = lerpf(view.v_offset, -2.6 * view.zoom if hud.cloth.open and mode == Mode.HOME else 0.0, 1.0 - exp(-dt * 6.0))
@@ -721,12 +723,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.index == _holder:
 			hands.finger = event.position
 		if hands.busy():
-			if event is InputEventScreenTouch and not event.pressed and event.index == _holder:
+			if event.index != _holder:
+				hands.other_finger(event)
+			elif event is InputEventScreenTouch and not event.pressed:
 				_touches.clear()
 				hands.let_go()
 			return
 		if satchel.takes(event):
 			_touches.clear()
+			return
+		if arrange.takes(event):
 			return
 		if _close_for > 0.0:
 			_open_out(3.0)
@@ -885,6 +891,8 @@ func _tap(at: Vector2) -> void:
 
 
 func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
+	if arrange.tapped(at):
+		return
 	# A touch on something being put together or planted lends a hand.
 	if stories.tap_home(at):
 		return
