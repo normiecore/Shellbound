@@ -601,7 +601,7 @@ func _face(dt: float) -> void:
 		if _glance_t <= 0.0:
 			_glance_t = randf_range(1.6, 5.0)
 			_glance = Vector2.ZERO if randf() < 0.45 else Vector2(randf_range(-0.7, 0.7), randf_range(-0.10, 0.08))
-	if action in ["lie", "pick", "dig", "pat", "hammer", "tie", "splash", "stir"] and _look_for <= 0.0:
+	if action in ["lie", "pick", "dig", "pat", "hammer", "tie", "splash", "stir", "water"] and _look_for <= 0.0:
 		to = Vector2.ZERO
 	to = Vector2(clampf(to.x, -1.05, 1.05), clampf(to.y, -0.45, 0.42))
 	_eye = _eye.lerp(to, 1.0 - exp(-dt * 16.0))
