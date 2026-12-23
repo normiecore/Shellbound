@@ -1,9 +1,11 @@
-"""Rounds the game's meshes and stores in them what the paint needs (pip install bpy numpy).
-improve_meshes.py IN OUT, where IN comes from tests/collect.gd.
-Boxes get soft edges, coarse round shapes get one smoother step, thin leaves stay as they are. Then for every point:
-how open it is to the sky (square root) goes into the colour's alpha, and how hollow the place is goes beside the number
-of what it is made of. Above 0 glaze gathers there, below 0 it is an edge where glaze runs thin."""
-import sys, struct, time, numpy as np
+"""Rounds one of the game's meshes and stores in it what the paint needs (pip install bpy numpy). Boxes get soft edges,
+coarse round shapes get one smoother step, thin leaves stay as they are. Then for every point: how open it is to the sky
+(square root) goes into the colour's alpha, and how hollow the place is goes beside the number of what it is made of.
+Above 0 glaze gathers there, below 0 it is an edge where glaze runs thin. tools/bake.py calls improve() for every mesh
+that has no improved copy yet."""
+import numpy as np
+
+RECIPE = 2  # Raise this when a change here should rebuild every model.
 
 _rays = np.random.default_rng(1).normal(size=(56, 3))
 _rays /= np.linalg.norm(_rays, axis=1)[:, None]
@@ -150,10 +152,12 @@ def bulge(V, N, F, size):
     return (total / many)[place] * min(max(size * .05, .012), .12)
 
 
-def improve(P, N, C, X, U, S, A, I, distant=False):
-    """One mesh: points, normals, colours, sway and glow, picture coordinates, stuffs, anchors (or none) and triangles.
-    Returns the same with colour's alpha and a (stuff, hollow) pair filled in."""
-    I = I.reshape(-1, 3); anchored = A is not None and len(A) == len(P)
+def improve(model):
+    """`model` holds what MeshKit.mesh() put in MeshKit.seen, one row a point. Gives back the arrays for the finished mesh by
+    the names in tests/store.gd: vertex, normal, color, uv, uv2, index, custom0 (what it is made of, how hollow the place is)
+    and custom1 (where the thing each point belongs to stands) if there is one."""
+    P = model['points']; N = model['normals']; C = model['colors']; X = model['extras']; U = model['uvs']; S = model['stuffs']; A = model.get('anchors')
+    I = model['indices'].reshape(-1, 3); distant = model['keep_shape']; anchored = A is not None and len(A) == len(P)
     D = np.c_[C[:, :3], X, A if anchored else np.zeros((len(P), 2)), U, S, np.zeros(len(P))].astype('f8')
     place = same_place(P); part = pieces(place, I); size = np.ptp(P, axis=0).max(); ground = size > 60
     V, NN, DD, FF = [], [], [], []; base = 0
@@ -188,39 +192,6 @@ def improve(P, N, C, X, U, S, A, I, distant=False):
         sky = np.clip(soften(sky), .18, 1); shut = soften(shut)
         edge = np.where(DD[:, -1] < -.5, 1, np.clip((bend - .22) / .8, 0, 1))
         hollow = np.clip(shut * .9 + np.clip(-bend, 0, .6) * .5, 0, .45) - edge * .3 * (1 - np.clip(shut * 2, 0, 1))
-    out = {'points': V, 'normals': NN, 'colors': np.c_[DD[:, :3], sky], 'extras': DD[:, 3:5], 'uvs': DD[:, 7:9], 'made': np.c_[np.round(DD[:, 9]), hollow], 'triangles': FF}
-    if anchored: out['anchors'] = DD[:, 5:7]
+    out = {'vertex': V, 'normal': NN, 'color': np.c_[DD[:, :3], sky], 'uv': DD[:, 7:9], 'uv2': DD[:, 3:5], 'custom0': np.c_[np.round(DD[:, 9]), hollow], 'index': FF}
+    if anchored: out['custom1'] = DD[:, 5:7]
     return out
-
-
-def _one(m):
-    return improve(*m)
-
-
-def main(source, goal):
-    raw = open(source, 'rb').read(); at = 0
-    def take(n, t):
-        nonlocal at
-        a = np.frombuffer(raw, t, n, at); at += a.nbytes; return a
-    count = take(1, 'u4')[0]; begun = time.time(); all_ = []
-    for _ in range(count):
-        nv, ni, nu, distant = take(4, 'u4')
-        all_.append([take(nv * 3, 'f4').reshape(-1, 3), take(nv * 3, 'f4').reshape(-1, 3), take(nv * 4, 'f4').reshape(-1, 4), take(nv * 2, 'f4').reshape(-1, 2),
-            take(nv * 2, 'f4').reshape(-1, 2), take(nv, 'f4'), take(nu * 2, 'f4').reshape(-1, 2) if nu else None, take(ni, 'i4'), bool(distant)])
-    import multiprocessing as mp
-    order = sorted(range(count), key=lambda i: -len(all_[i][0]))
-    with mp.Pool() as pool: done = dict(zip(order, pool.imap(_one, [all_[i] for i in order], 4)))
-    was = now = many = 0
-    with open(goal, 'wb') as out:
-        out.write(struct.pack('I', count))
-        for i, (P, _, C, _, _, _, A, I, _) in enumerate(all_):
-            m = done[i]; was += len(I) // 3; now += len(m['triangles']); many += len(m['points'])
-            out.write(struct.pack('IIIII', len(m['points']), m['triangles'].size, 1 if 'anchors' in m else 0, len(P), len(I)))
-            out.write(np.r_[P.mean(0), C[:, :3].mean(0), P.min(0), P.max(0)].astype('f4').tobytes())
-            for k in ('points', 'normals', 'colors', 'extras', 'uvs', 'made') + (('anchors',) if 'anchors' in m else ()): out.write(np.ascontiguousarray(m[k]).astype('f4').tobytes())
-            out.write(m['triangles'].astype('i4').tobytes())
-    print(count, 'meshes', was, '->', now, 'triangles,', many, 'points', round(time.time() - begun), 's')
-
-
-if __name__ == '__main__':
-    main(*sys.argv[1:3])

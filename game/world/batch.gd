@@ -6,36 +6,37 @@ extends Node3D
 const GROUPS := 4
 const CALM := 1.0  ## Seconds without change before a group is joined up.
 
-var _look: Look
 var _groups: Array[Dictionary] = []
 var held := {}  ## Things in the hand. They are never joined.
-var _cache := {}  ## Mesh to its arrays.
 
 
 func _init(look: Look) -> void:
-	_look = look
 	for i in GROUPS:
 		var whole := MeshInstance3D.new()
 		whole.material_override = look.joined
 		whole.visible = false
 		add_child(whole)
-		_groups.append({"whole": whole, "wait": 0.0, "parts": [], "next": 0, "arrays": [], "done": false, "joined": []})
+		_groups.append({"whole": whole, "wait": 0.0, "parts": [], "job": {}, "done": false})
+
+
+func _exit_tree() -> void:
+	for g in _groups:
+		_drop(g)
 
 
 ## Something in this thing's group is about to change or move.
 func disturb(uid: int) -> void:
 	var g := _groups[uid % GROUPS]
 	g.wait = CALM
-	g.next = 0
-	g.parts = []
+	_drop(g)
 	if g.done:
 		g.done = false
 		g.whole.visible = false
 		g.whole.mesh = null
-		for thing: Variant in g.joined:  # At once, or the whole group would be missing for one frame.
+		for thing: Variant in g.parts:  # At once, or the whole group would be missing for one frame.
 			if is_instance_valid(thing):
 				_show_parts(thing, true)
-		g.joined = []
+	g.parts = []
 
 
 ## Call every frame. `things` is uid to node, all children of the same parent as this.
@@ -51,20 +52,11 @@ func step(dt: float, things: Dictionary) -> void:
 		g.wait -= dt
 		if g.wait > 0.0:
 			continue
-		if g.parts.is_empty():
-			for uid: int in things:
-				if uid % GROUPS == i and things[uid].visible and not held.has(uid):
-					g.parts.append(things[uid])
-			g.arrays = [PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedVector2Array(), PackedVector2Array(), PackedInt32Array(), PackedFloat32Array()]
-			if g.parts.is_empty():
-				g.done = true
-				continue
-		if g.next < g.parts.size():
-			_append(g.parts[g.next], g.arrays)
-			g.next += 1
-		else:
+		if g.job.is_empty():
+			_begin(g, i, things)
+		elif WorkerThreadPool.is_task_completed(g.job.task):
 			_finish(g)
-		return  # A little each frame, so that joining never shows as a stutter.
+		return
 
 
 func _show_parts(thing: Node3D, on: bool) -> void:
@@ -73,44 +65,43 @@ func _show_parts(thing: Node3D, on: bool) -> void:
 			part.layers = 1 if on else 0
 
 
-func _append(thing: Node3D, to: Array) -> void:
-	for part in thing.get_children():
-		if not part is MeshInstance3D or part.mesh == null or part.mesh.get_surface_count() == 0:
+## The joining itself is done beside the game, so that it never shows as a stutter.
+func _begin(g: Dictionary, i: int, things: Dictionary) -> void:
+	var from := []
+	for uid: int in things:
+		if uid % GROUPS != i or not things[uid].visible or held.has(uid):
 			continue
-		if not _cache.has(part.mesh):
-			_cache[part.mesh] = _read(part.mesh)
-		var from: Array = _cache[part.mesh]
-		var place: Transform3D = thing.transform * part.transform
-		var base: int = to[0].size()
-		to[0].append_array(place * (from[0] as PackedVector3Array))
-		to[1].append_array(Transform3D(place.basis, Vector3.ZERO) * (from[1] as PackedVector3Array))
-		to[2].append_array(from[2])
-		to[3].append_array(from[3])
-		to[4].append_array(from[4])
-		var indices: PackedInt32Array = from[5].duplicate()
-		for i in indices.size():
-			indices[i] += base
-		to[5].append_array(indices)
-		to[6].append_array(from[6])
+		g.parts.append(things[uid])
+		for part in things[uid].get_children():
+			if part is MeshInstance3D and part.mesh and part.mesh.get_surface_count() > 0:
+				# Reading the improved copies from their files can wait for the other thread. Anything else has to be asked for here.
+				from.append([part.mesh if part.mesh.has_meta("from") else Better.parts_of(part.mesh), things[uid].transform * part.transform])
+	if from.is_empty():
+		g.done = true
+		return
+	var whole := Join.new()
+	g.job = {"whole": whole, "task": WorkerThreadPool.add_task(func() -> void:
+		var read := {}
+		for each: Array in from:
+			if each[0] is Mesh:
+				if not read.has(each[0]):
+					read[each[0]] = Better.parts_of(each[0])
+				each[0] = read[each[0]]
+			whole.add_parts(each[0], each[1])
+		whole.copies())}
 
 
-func _read(mesh: Mesh) -> Array:
-	var a := mesh.surface_get_arrays(0)
-	return [a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_NORMAL], a[Mesh.ARRAY_COLOR], a[Mesh.ARRAY_TEX_UV], a[Mesh.ARRAY_TEX_UV2], a[Mesh.ARRAY_INDEX], a[Mesh.ARRAY_CUSTOM0]]
+func _drop(g: Dictionary) -> void:
+	if not g.job.is_empty():
+		WorkerThreadPool.wait_for_task_completion(g.job.task)
+		g.job = {}
 
 
 func _finish(g: Dictionary) -> void:
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	for pair: Array in [[Mesh.ARRAY_VERTEX, 0], [Mesh.ARRAY_NORMAL, 1], [Mesh.ARRAY_COLOR, 2], [Mesh.ARRAY_TEX_UV, 3], [Mesh.ARRAY_TEX_UV2, 4], [Mesh.ARRAY_INDEX, 5], [Mesh.ARRAY_CUSTOM0, 6]]:
-		arrays[pair[0]] = g.arrays[pair[1]]
-	if not g.arrays[0].is_empty():
-		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, MeshKit.ONE)
-		g.whole.mesh = mesh
-		g.whole.visible = true
-		for thing: Node3D in g.parts:
-			_show_parts(thing, false)
-		g.joined = g.parts.duplicate()
-	g.arrays = []
+	WorkerThreadPool.wait_for_task_completion(g.job.task)
+	g.whole.mesh = g.job.whole.mesh()
+	g.whole.visible = true
+	for thing: Node3D in g.parts:
+		_show_parts(thing, false)
+	g.job = {}
 	g.done = true
