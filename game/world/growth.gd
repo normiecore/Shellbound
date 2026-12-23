@@ -31,10 +31,10 @@ static func build(things: PackedFloat32Array, look: Look) -> Array[MeshInstance3
 	var groups := {}
 	for i in range(0, things.size(), 6):
 		var what := int(things[i])
-		var key := Vector2i(what, (i / 6) % LOOKS)
-		if not models.has(key):
-			models[key] = _model(what, key.y)
 		var at := Vector3(things[i + 1], things[i + 2], things[i + 3])
+		var key := Vector3i(what, (i / 6) % LOOKS, int(_beside_landing(at)))
+		if not models.has(key):
+			models[key] = _simpler(_model(what, key.y), 0.045 if key.z else INF)
 		var size := things[i + 5]
 		var by := Vector3(1.0, 0.88 + 0.24 * fposmod(i * 0.137, 1.0), 1.0) * size
 		var p := piece_at(at.x, at.z)
@@ -50,6 +50,24 @@ static func build(things: PackedFloat32Array, look: Look) -> Array[MeshInstance3
 		look.set_far(node)
 		out.append(node)
 	return out
+
+
+## One stretch is one mesh, which the graphics chip draws in full as soon as any of it is near. So each thing on it is
+## put in as the simplest copy that will do: `off` is how far that may be from the true shape.
+static func _simpler(parts: Array, off: float) -> Array:
+	var best: float = 0.0
+	for each: float in parts[1]:
+		if each <= off + 0.001:
+			best = maxf(best, each)
+	return [MeshKit._only(parts[0], parts[1][best]).surface_get_arrays(0), {}] if best > 0.0 else [parts[0], {}]
+
+
+static func _beside_landing(at: Vector3) -> bool:
+	for i in 5:
+		var a := i * TAU / 5.0
+		if Vector2(at.x - sin(a) * Island.SHORE_AT, at.z - cos(a) * Island.SHORE_AT).length() < 24.0:
+			return true
+	return false
 
 
 ## The model sculpted for far away, once there is one, or the one drawn here.
