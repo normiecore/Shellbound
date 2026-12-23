@@ -204,8 +204,8 @@ static func _ines(p: PersonModel, look: Look) -> void:
 # --- The baker ----------------------------------------------------------------------------------------------------
 
 
-## Broad and in no hurry: a cream apron over a shirt the colour of crust, sleeves rolled up, a soft cap, a dark moustache,
-## flour on both hands and one cheek, and a flat round basket on the hip with a cloth over what is in it.
+## Broad and in no hurry: a cream apron over a shirt the colour of crust, sleeves rolled up, dark hair to the
+## jaw under a soft cap, flour on both hands and one cheek, and a flat round basket on the hip with a cloth over what is in it.
 static func _baker(p: PersonModel, look: Look) -> void:
 	var skin := Color("c68a5e")
 	var shirt := Color("b5573a")
@@ -228,11 +228,10 @@ static func _baker(p: PersonModel, look: Look) -> void:
 			m.ball(Vector3(0.02, 0.135, -0.030), Vector3(0.345, 0.125, 0.315), cream, 17, 7, 0.03)
 			m.tube(range(13).map(func(i: int) -> Vector3: return Vector3(cos(i * TAU / 12.0) * 0.315, 0.045, -0.035 + sin(i * TAU / 12.0) * 0.285)), range(13).map(func(_i: int) -> float: return 0.040), cream.darkened(0.09), 5, 14)),
 		"face": _head("baker", "face", func(m: MeshKit) -> void:
-			FolkHeads.face(m, skin, Vector3(0.046, 0.038, 0.040), 1.05, true)
-			FolkHeads.moustache(m, dark, 0.110, 0.034)
+			FolkHeads.face(m, skin, Vector3(0.036, 0.028, 0.030), 1.05, true, false, 1.15)
 			m.ball(Vector3(0.205, 1.205, 0.222), Vector3(0.056, 0.036, 0.018), flour, 8, 4)),
-		"hair": _head("baker", "hair", func(m: MeshKit) -> void: FolkHeads.short(m, dark, true, true)),
-		"brows": _head("baker", "brows", func(m: MeshKit) -> void: FolkHeads.brows(m, dark, 0.017, 0.090, 0.004, 0.012)),
+		"hair": _head("baker", "hair", func(m: MeshKit) -> void: FolkHeads.bob(m, dark, true)),
+		"brows": _head("baker", "brows", func(m: MeshKit) -> void: FolkHeads.brows(m, dark, 0.013, 0.085, 0.006, 0.008)),
 		"arm": func(s: float) -> Mesh: return _keep("baker arm %d" % s, func(m: MeshKit) -> void:
 			FolkClothes.arm(m, s, shirt, skin, true, shirt.lightened(0.14), 1.10, skin.lerp(flour, 0.72))),
 		"leg": _keep("baker leg", func(m: MeshKit) -> void: FolkClothes.leg(m, Color("6a5a52"))),
