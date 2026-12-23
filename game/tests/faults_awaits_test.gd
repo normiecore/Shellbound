@@ -336,3 +336,22 @@ func case_a_new_home_is_seen_from_its_own_side() -> void:
 	main.start_again()
 	await wait(1.0)
 	check(main.view.slide == Vector3.ZERO and main.view.turn == 0.0 and main.view.zoom == 1.0, "the view is on whoever is asleep there: %s %s" % [main.view.slide, main.view.turn])
+
+
+## With something else putting itself together, whoever was on the way to a seat sat down on it while it was in the hand, and stayed in the air.
+func case_lifting_the_seat_they_are_walking_to() -> void:
+	await open_home(garden([["bench", Vector2i(0, 1)], ["table", Vector2i(5, 5)]]))
+	main.walker.enter(Vector2i(4, 4), main.home.tile_middle, main.open_at_home)
+	main.chores.build(thing("table"))
+	await wait(1.2)
+	main.uses.touch(thing("bench"), at("bench"))
+	await wait(0.4)
+	var from := at("bench")
+	touch(from, true)
+	await until(func() -> bool: return main.hands.busy(), "lifting the bench")
+	check(main.chores.busy(), "while the table is still being put together")
+	await carry(from, from + Vector2(90, 0))
+	await wait(3.0)
+	touch(from + Vector2(90, 0), false)
+	await wait(1.0)
+	check(not main.walker._seated and main.person.position.y == main.home.tile_middle(main.walker.tile).y, "they stand on the ground: %s" % main.person.position)

@@ -179,7 +179,7 @@ func lift(job: Dictionary, node: Node3D) -> void:
 		job.rider = _plant_in(job)
 	game.hud.eager = job.can_stow
 	game.hud.hush()
-	if not game.chores.busy():  # Whoever is at work keeps at it.
+	if game.chores._errand != game.walker.errand:  # Whoever is at work keeps at it.
 		game.walker.stop()
 	# It comes loose: a small stretch, some earth, and it swings free.
 	var t: Tween = game.home.move(job.uid) if job.uid >= 0 else node.create_tween()
