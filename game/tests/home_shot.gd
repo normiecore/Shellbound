@@ -4,7 +4,7 @@ extends SceneTree
 ##   --rendering-method mobile --audio-driver Dummy --resolution 390x844 -s res://tests/home_shot.gd -- OUT.png THING...
 ## THING is an id, or id:turn, or id:turn:x:y, or id:turn:x:y:dye. Without a place it goes where there is room.
 ## Also: LIGHT=night, ZOOM=0.5, TILT=60, USE=id (touches it first), WAIT=2 (seconds before the picture), AT=x,y (what the
-## view turns about, as a tile), YAW=0.6, OPEN=making SHOW=lantern KNOW=5 (the cloth laid out, with five new things learnt), FILM=8 (that many pictures, OUT_0.png and on, a fifth of a second apart).
+## view turns about, as a tile), YAW=0.6, FULL=1 (a full satchel), OPEN=making SHOW=lantern KNOW=5 (the cloth laid out, with five new things learnt), FILM=8 (that many pictures, OUT_0.png and on, a fifth of a second apart).
 
 
 func _initialize() -> void:
@@ -72,6 +72,15 @@ func _initialize() -> void:
 		if OS.has_environment("KNOW"):  # So many of the things that are learnt later.
 			for id: String in sim.content.by_day().slice(0, int(OS.get_environment("KNOW"))):
 				Patterns.learn(sim, id, now)
+		if OS.has_environment("FULL"):  # As it is after some weeks.
+			for id: String in sim.content.plants:
+				sim.state.bag.seeds[id] = 2
+				sim.state.bag.gifts[id] = 1
+			for id: String in ["bench", "table", "lantern", "rug", "pot"]:
+				sim.state.bag.stored_items.append({"id": id})
+			sim.state.bag.keepsakes = ["s_teapot", "k_spoon", "k_key", "k_button"]
+			sim.state.kitchen.dishes = {"taro_pudding": 2, "herbed_coconut": 1, "toasted_coconut": 1, "storm_soup": 1}
+			sim.state.bag.materials = {"driftwood": 9, "stone": 4, "fibre": 7}
 		main.satchel.open(OS.get_environment("OPEN"), OS.get_environment("SHOW"))
 	main.hud.hush()
 	await create_timer(float(OS.get_environment("WAIT")) if OS.has_environment("WAIT") else 1.0).timeout

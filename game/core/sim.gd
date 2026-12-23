@@ -810,6 +810,8 @@ func pickups(place: String, now: float) -> Array:
 		for kind: String in content.places[place].spots:
 			for i in int(content.places[place].spots[kind]):
 				here.spots.append({"kind": _pick_seed(place) if kind == "seed" else kind, "taken": false})
+				if kind != "seed" and not (first and place in ["long_sand", "river_mouth"]):  # The first evening is measured out by hand.
+					here.spots[-1].n = HEAP
 		if first and place == "long_sand":
 			# The first landing always holds enough for a choice of things to make, plus a second seed.
 			for kind: String in ["driftwood", "driftwood", "fibre", _pick_seed(place)]:
@@ -861,6 +863,14 @@ func new_seed(areas: Array, place := "") -> String:
 	return "seed:" + from[rng.randi() % from.size()]
 
 
+const HEAP := 2  ## How much wood, stone or grass lies in one heap.
+
+
+## How much there is in what lies there. Heaps were single until 2026-12-23, and homes from before still have some.
+static func heap(spot: Dictionary) -> int:
+	return int(spot.get("n", 1))
+
+
 func take(place: String, index: int) -> String:
 	var spot: Dictionary = state.places[place].spots[index]
 	if spot.taken:
@@ -873,7 +883,7 @@ func take(place: String, index: int) -> String:
 		bag.seeds[id] = int(bag.seeds.get(id, 0)) + 1
 		bag.seed_sources[id] = place
 	else:
-		bag.materials[spot.kind] = int(bag.materials.get(spot.kind, 0)) + 1
+		bag.materials[spot.kind] = int(bag.materials.get(spot.kind, 0)) + heap(spot)
 		bag.material_sources[spot.kind] = place
 	return spot.kind
 

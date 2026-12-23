@@ -302,7 +302,8 @@
     "fire_lit": "Touch it again to cook.",
     "eat_it": "It's in your satchel. Touch it there to eat it.",
     "ate": "That's better. Plants you water now will grow a bit faster.",
-    "table": "Somewhere for a dish, a flower or a keepsake.",
+    "table_first": "That would get lost in the grass. It sits well on a table or a shelf.",
+    "table": "There is nothing in your satchel to put on it yet. A dish, a picked flower or a keepsake would sit well here.",
     "pot": "Pull up a seed and let go over the pot.",
     "dish": "Touch it to eat it. Or pull it up, for the table or for %s.",
     "crab_dish": ["%s empties the bowl in one go, then looks into it for more.", "%s eats the %s with great care, a little at a time.", "%s puts the bowl on its own head for a while."]

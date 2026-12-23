@@ -168,7 +168,12 @@ func _draw_thing(t: Dictionary, cx: float, up: float) -> void:
 		draw_circle(Vector2.ZERO, r - up * 0.5, Color(0.02, 0.07, 0.09, 0.20 * faint))
 	draw_set_transform(Vector2(0, row()))
 	var s := 98.0 + up
-	if t.picture:
+	if t.kind == "pouch":  # Two of what is in it, one behind the other.
+		if t.behind:
+			draw_texture_rect(t.behind, Rect2(cx - 48.0, 58.0 - up * 1.4, 62.0, 62.0), false, Color(0.78, 0.84, 0.86))
+		if t.picture:
+			draw_texture_rect(t.picture, Rect2(cx - 20.0, 72.0 - up * 1.4, 70.0, 70.0), false)
+	elif t.picture:
 		draw_texture_rect(t.picture, Rect2(cx - s * 0.5, 102.0 - s * 0.5 - up * 1.4, s, s), false, Color(1, 1, 1, faint))
 	if t.get("new", false):
 		_draw_new(Vector2(cx + 36.0, 66.0))

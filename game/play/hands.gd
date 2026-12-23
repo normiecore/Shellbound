@@ -494,7 +494,7 @@ func _let_go_gift(job: Dictionary) -> void:
 	if not job.stow and job.how == "dye":
 		game.hud.say(game.words.home.dye_missed, 3.0)
 	elif not job.stow and job.how == "keepsake":
-		game.hud.say(game.words.home.table, 3.0)
+		game.hud.say(game.words.home.table_first, 4.0)
 	elif not job.stow:
 		var small := func(where: Vector3) -> bool: return minf(game.screen_gap(where, at), game.screen_gap(where, finger)) < 44.0
 		if small.call(game.nipper.head()):

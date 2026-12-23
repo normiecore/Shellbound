@@ -7,16 +7,19 @@ const CLOSE := 0.5  ## How far the view comes in while somebody works at the bas
 const SHORT_NAMES := {"Bitter-sweet greens": "Bitter-sweet", "Everything pot": "Everything", "Driftwood bench": "Bench", "Stepping path": "Path", "Woven rug": "Rug", "Beach morning glory": "Glory", "Hut with a window": "Hut", "Low stone wall": "Stone wall", "Little upturned boat": "Little boat", "Keepsake shelf": "Shelf", "Toasted coconut": "Coconut", "Pandanus sweets": "Sweets",
 	"Coconut lime pudding": "Lime pudding", "Banana coconut cakes": "Coconut cakes", "Greens with lime": "Lime greens",
 	"Rosemary bananas": "Bananas", "Banana lime fool": "Lime fool", "Ginger banana loaf": "Banana loaf", "Berry banana split": "Banana split",
-	"Banana taro fritters": "Fritters", "Herbed coconut": "Coconut", "Rosemary limeade": "Limeade", "Pandanus skewers": "Skewers",
+	"Banana taro fritters": "Fritters", "Herbed coconut": "Herbed", "Rosemary limeade": "Limeade", "Pandanus skewers": "Skewers",
 	"Coconut ginger soup": "Coconut soup", "Pink coconut ice": "Coconut ice", "Pandanus custard": "Custard", "Ginger lime fizz": "Lime fizz",
 	"Lime and berry jelly": "Berry jelly", "Pandanus marmalade": "Marmalade", "Lime taro chips": "Taro chips", "Ginger berry crumble": "Crumble",
 	"Ginger taro soup": "Taro soup", "Sore throat tea": "Throat tea"}
 
 var game: Node
 const SUGGESTED := 6  ## At most this many things to make lie in the satchel itself. All of them are behind "Make".
+const CROWDED := 12  ## With more than this in the satchel, each kind there is a lot of goes into a pouch, all but the newest.
+const POUCHES := {"dish": "Food", "seed": "Seeds", "gift": "Picked", "stored": "To place", "keepsake": "Keepsakes"}
 
 var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "cooking", "table", or "home:" and a set of furniture.
 var pocket := ""  ## Which kind of thing to make is laid out.
+var only := ""  ## The one kind that is laid out, once a pouch has been opened. Goes with mode "".
 var linger := 0.0  ## Seconds the view stays close after the cloth is rolled up.
 var _zoom := -1.0  ## What the view goes back to.
 var _touching := false
@@ -69,6 +72,7 @@ func _process(dt: float) -> void:
 ## `show` is something to begin at. Otherwise it is laid out from the start, whatever was looked at last time.
 func open(what_for := "", show := "") -> void:
 	mode = what_for
+	only = ""
 	if mode == "" and Patterns.waits(game.content.objects.get(show, {})):  # Something learnt later lies with its own kind.
 		mode = "making"
 	if mode == "making":
@@ -80,6 +84,11 @@ func open(what_for := "", show := "") -> void:
 	cloth.glide = 0.0
 	cloth.page_slide = 0.0
 	fill()
+	if show != "" and not cloth.things.any(func(t: Dictionary) -> bool: return t.id == show):
+		for pouch: Dictionary in cloth.things.filter(func(t: Dictionary) -> bool: return t.kind == "pouch" and show in t.holds):
+			only = pouch.id
+			fill()
+			break
 	if mode == "making":  # The pocket that is open can be seen.
 		cloth.show_page(cloth.pages.find_custom(func(p: Dictionary) -> bool: return p.id == pocket))
 	var at := cloth.things.find_custom(func(t: Dictionary) -> bool: return t.id == show)
@@ -132,6 +141,7 @@ func fill() -> void:
 			if FurnitureModels.dye_of(one) != "":
 				cloth.things[-1].paint = one.id + ":" + FurnitureModels.dye_of(one)
 	if game.together.away.on():  # Nothing is made at somebody else's home, and the books are on the shelf at one's own.
+		_gather(cloth)
 		_page("friends", "Friends")
 		cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
 		return
@@ -139,6 +149,7 @@ func fill() -> void:
 	for id: String in bag.keepsakes:
 		add_keepsake(id)
 	_add_made(false)
+	_gather(cloth)
 	if game.sim.seen("made"):
 		_page("make", "Make")
 	if Friends.on() or Visits.on():
@@ -151,6 +162,27 @@ func fill() -> void:
 		_page("tides", "The tide")
 	_page("settings", "Settings")
 	cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
+
+
+## A full satchel would take many slides of the thumb to look through. The newest of each kind lies there, and the others
+## are in a pouch beside it that a touch opens.
+func _gather(cloth: Cloth) -> void:
+	if only != "":
+		cloth.things = cloth.things.filter(func(t: Dictionary) -> bool: return t.kind == only)
+		return
+	if cloth.things.size() <= CROWDED:
+		return
+	var out := []
+	for kind: String in POUCHES.keys() + ["made"]:
+		var of_kind := cloth.things.filter(func(t: Dictionary) -> bool: return t.kind == kind)
+		if kind == "made" or of_kind.size() <= 3:
+			out.append_array(of_kind)
+			continue
+		var newest: Dictionary = of_kind.pop_back()
+		out.append(newest)
+		out.append({"kind": "pouch", "id": kind, "name": POUCHES[kind], "under": "%d more" % of_kind.size(), "picture": of_kind[-1].picture,
+			"behind": of_kind[-2].picture, "holds": of_kind.map(func(t: Dictionary) -> String: return t.id)})
+	cloth.things = out
 
 
 ## What can be made now, or what is only a little short of it: a handful, with the newest and what has never been made
@@ -386,7 +418,7 @@ func _pull_out(thing: Dictionary, index: int) -> void:
 	if thing.get("short", "") != "":
 		_refuse(thing, index)
 		return
-	if mode not in ["", "making"] and thing.kind != "dye":
+	if mode not in ["", "making"] and thing.kind != "dye" or thing.kind == "pouch":
 		_choose(thing, index)
 		return
 	if game.together.away.on():
@@ -407,6 +439,11 @@ func _pull_out(thing: Dictionary, index: int) -> void:
 
 
 func _tell(thing: Dictionary) -> void:
+	if thing.kind == "pouch":
+		game.sound.effect("page", 1.15, 0.5)
+		only = thing.id
+		_lay_out_pocket()
+		return
 	if game.together.away.on() and thing.kind in ["gift", "seed", "stored"]:
 		game.hud.say(Friends.say("satchel"), 4.0)
 		return
