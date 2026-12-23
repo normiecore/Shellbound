@@ -20,11 +20,25 @@ const SEATS := {
 }
 
 static func seat(id: String) -> Array:
-	return SEATS[id] if SEATS.has(id) else BuildModels.SEATS[id]
+	return SEATS[id] if SEATS.has(id) else (BuildModels.SEATS[id] if BuildModels.SEATS.has(id) else SharedModels.SEATS[id])
+
+
+## Every place somebody can take on a thing, for when there is company. Someone alone sits in the middle.
+static func seats(id: String) -> Array:
+	var one := seat(id)
+	if id == "feast_table":
+		var out := []
+		for side: float in [1.0, -1.0]:
+			for x: float in SharedModels.CUSHIONS:
+				out.append([Vector3(x, one[0].y, one[0].z * side), one[1] if side > 0.0 else 0.0, one[2]])
+		return out
+	if id in ["bench", "tarp_shelter"]:  # The log is thicker at its ends.
+		return [-0.45, 0.45].map(func(x: float) -> Array: return [one[0] + Vector3(x, 0.035 if id == "bench" else 0.0, 0), one[1], one[2]])
+	return [one]
 
 
 static func drawing(id: String) -> Callable:
-	return Callable(BuildModels if BuildModels.has(id) else ObjectModels, "_" + id)
+	return Callable(BuildModels if BuildModels.has(id) else (SharedModels if SharedModels.has(id.trim_suffix("_off")) else ObjectModels), "_" + id)
 
 
 static var _made := {}
@@ -61,7 +75,7 @@ static func pieces(id: String) -> Array:
 
 ## Where the light is, for things that give light. Vector3.INF if it gives none.
 static func lamp_point(id: String) -> Vector3:
-	return {"lantern": Vector3(0.18, 1.12, 0), "tarp_shelter": Vector3(0, 1.35, 0.35), "fire_ring": Vector3(0, 0.35, 0), "hut": Vector3(0.78, 1.05, 1.5), "cottage": Vector3(0.65, 1.05, 1.6)}.get(id, Vector3.INF)
+	return {"lantern": Vector3(0.18, 1.12, 0), "tarp_shelter": Vector3(0, 1.35, 0.35), "fire_ring": Vector3(0, 0.35, 0), "hut": Vector3(0.78, 1.05, 1.5), "cottage": Vector3(0.65, 1.05, 1.6)}.get(id, SharedModels.lamp_point(id))
 
 
 const PEGS := 4
@@ -90,13 +104,14 @@ static func touch_points(id: String) -> Array[Vector3]:
 
 ## A thing that is switched on or off looks different.
 static func shown_as(id: String, on: bool) -> String:
-	return {"lantern": "lantern" if on else "lantern_off", "fire_ring": "fire_ring_lit" if on else "fire_ring"}.get(id, id)
+	return {"lantern": "lantern" if on else "lantern_off", "fire_ring": "fire_ring_lit" if on else "fire_ring",
+		"lantern_string": id if on else "lantern_string_off", "small_lantern_string": id if on else "small_lantern_string_off"}.get(id, id)
 
 
 static func height(id: String) -> float:
 	return {"tarp_shelter": 2.1, "lantern": 1.3, "washing_line": 1.7, "pot": 0.5, "hammock": 1.0, "bench": 0.6, "table": 0.6,
 		"fence": 0.6, "water_bowl": 0.35, "fire_ring": 0.95, "sewing_basket": 0.45,
-		"crab_nook": 0.62, "shell_smooth": 0.45, "shell_ridged": 0.45}.get(id, BuildModels.HEIGHT.get(id, 0.15))
+		"crab_nook": 0.62, "shell_smooth": 0.45, "shell_ridged": 0.45}.get(id, BuildModels.HEIGHT.get(id, SharedModels.HEIGHT.get(id, 0.15)))
 
 
 static func _tarp_shelter(m: MeshKit) -> void:

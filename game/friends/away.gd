@@ -1,0 +1,239 @@
+class_name Away
+extends Node
+## Being at somebody else's home. The player's own home waits, saved and out of sight, and nothing here can change
+## it. What is shown is a copy that the host's phone keeps up to date. Touches here only ask: see together.gd.
+
+var game: Node
+var sim: Sim  ## Holds the copy, for looking things up. It never runs. Null while at home.
+var home: Home
+var pals: SmallCrabs
+var pals_told := []  ## The host's small crabs, as last heard.
+var hour := 12.0
+var _hour_to := 12.0
+var _ahead := 0.0  ## The host's clock less this one.
+var _second := 0.0
+
+
+func _init(main: Node) -> void:
+	game = main
+
+
+func on() -> bool:
+	return sim != null
+
+
+func now() -> float:
+	return game.clock.now() + _ahead
+
+
+func set_clock(theirs: float, their_hour: float) -> void:
+	_ahead = theirs - game.clock.now()
+	_hour_to = fposmod(their_hour, 24.0)
+
+
+# --- Coming and going ---------------------------------------------------------------------------------------------
+
+
+## Puts up the friend's home in place of the player's own. Called while the page is turned.
+func open(state: Dictionary) -> void:
+	sim = Sim.new(game.content)
+	sim.state = state
+	sim.crabs.data  # An empty book, because small crabs are looked up there.
+	hour = _hour_to
+	if game.nipper.body.get_parent() != game.home:  # He keeps an eye on things while we are out.
+		game.nipper.body.reparent(game.home, false)
+	game.home.visible = false
+	home = Home.new()
+	game.crab.back.add_child(home)
+	home.build(game.look, sim)
+	home.show_animals()
+	game.person.reparent(home, false)
+	game.walker.enter(game.free_tile_near(Vector2i(5, 5)), home.tile_middle, game.open_at_home)
+	pals = SmallCrabs.new()
+	home.add_child(pals)
+	pals.build(game.look, sim.crabs, home.tile_middle, game.open_at_home, game.walker.find_path, home)
+	show_pals()
+	var pose := crab_pose()
+	game.crab.jump_to(pose[0], pose[1])
+	game._light_yaw = pose[1]
+	game._close_for = 0.0
+	game.view.cut()
+
+
+## Takes it down again and puts the player back at home.
+func close() -> void:
+	if not on():
+		return
+	sim = null
+	game.person.holding = null
+	game.person.reparent(game.home, false)
+	game.home.visible = true
+	home.queue_free()
+	home = null
+	pals = null
+	pals_told = []
+	game.walker.enter(game.free_tile_near(Vector2i(5, 5)), game.home.tile_middle, game.open_at_home)
+
+
+## Something at the friend's home is different now.
+func change(with: Dictionary) -> void:
+	var had: Array = sim.state.home.terraces.duplicate()
+	var what := Mirror.apply(sim.state, with)
+	if home == null:
+		return
+	for id: String in sim.state.home.terraces:
+		if id not in had and sim.content.terraces.has(id):
+			home.open_terrace(id)
+	home.refresh()
+	if "creatures" in what:
+		home.show_animals()
+
+
+func show_pals() -> void:
+	if pals == null:
+		return
+	pals.show_these(pals_told, Vector2i(3, 4))
+	for c: Dictionary in pals_told:
+		var p := pals.find_pal(int(c.uid))
+		if p and not c.get("placed", false):
+			c.placed = true
+			p.tile = Vector2i(int(c.tile[0]), int(c.tile[1]))
+			p.node.position = home.tile_middle(p.tile)
+
+
+# --- Every frame --------------------------------------------------------------------------------------------------
+
+
+func crab_pose() -> Array:
+	var c: Dictionary = sim.state.crab
+	return Island.crab_pose(c.place, c.next_place if sim.is_walking() else "", sim.walk_progress(now()))
+
+
+func light() -> String:
+	return GameClock.light_at(hour)
+
+
+func step(dt: float) -> void:
+	_second -= dt
+	if _second <= 0.0:
+		_second = 1.0
+		sim.state.last_seen_utc = now()
+		home.refresh()
+		game.dressing.refresh()
+	var crab: CrabModel = game.crab
+	var pose := crab_pose()
+	game._light_yaw = lerp_angle(game._light_yaw, pose[1], 1.0 - exp(-dt * 3.0))
+	crab.sit = 0.0
+	crab.lean = 0.0
+	crab.drowsy = false
+	crab.step(dt, pose[0], pose[1])
+	var look: Look = game.look
+	look.water.set_shader_parameter("feet", crab.feet())
+	look.water.set_shader_parameter("crab", Vector2(crab.position.x, crab.position.z))
+	game.walker.step(dt)
+	game.travel.untouched += dt
+	game._aim_view(dt)
+	game.hands._animate_dust(dt)
+	game.cooking.step(dt)
+	game.crabs._play_notes(dt)
+	game.crabs._animate_stars(dt)
+	var walker: Walker = game.walker
+	pals.step(game.time(), dt, {"person": game.person.position, "tile": walker.tile, "ahead": walker.way_ahead(), "walking": walker.is_walking(),
+		"action": game.person.action, "seated": game.person.action in Company.SITS, "light": light(), "crab_moving": sim.is_walking(),
+		"drowsy": false, "music": false, "taken": {}, "roam": false})
+	hour = fposmod(hour + wrapf(_hour_to - hour, -12.0, 12.0) * (1.0 - exp(-dt * 1.5)), 24.0)
+	look.light_scene(hour, game.view, game.view.focus_distance, game._light_yaw - 0.95)
+	look.set_veil(game.view.veil)
+	look.set_lamps(home.lamps())
+	game.hud.dark = look.night
+	var here: Vector3 = game.person.global_position
+	var eyes := crab.eyes_position()
+	look.keep_crisp([Vector4(here.x, here.y + 0.8, here.z, 6.0), Vector4(eyes.x, eyes.y, eyes.z, 3.0)], game.view)
+	home.animate(game.time(), dt, game.person.position, light() in ["dusk", "night"], sim.is_walking())
+	game._animate_drops(dt)
+	game.hud.show_labels({})
+	game.sound.set_scene("sea", light(), sim.is_walking())
+
+
+# --- Touch --------------------------------------------------------------------------------------------------------
+
+
+func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
+	var thing: Dictionary = game.hands.thing_at(at)
+	var tile: Variant = home.tile_under(origin, ray)
+	for plant: Dictionary in [sim.plant_at(tile) if tile != null else {}, thing]:
+		if plant.has("stage") and game.content.plants.has(plant.id) and sim.can_care(plant):
+			_water(plant)
+			return
+	var near := 30.0
+	var pal: SmallCrabs.Pal = null
+	for p in pals.pals:
+		var gap: float = game.screen_gap(p.middle(), at)
+		if gap < minf(near, game.hands.gap_to_thing):
+			near = gap
+			pal = p
+	if pal:
+		_pet(pal)
+		return
+	if game.screen_gap(game.person.global_position + Vector3(0, 0.9, 0), at) < minf(24.0, game.hands.gap_to_thing) and game.person.action == "":
+		game.view.recentre()
+		return
+	if not thing.is_empty() and game.content.is_ground(thing.id) and (thing.id != "rug" or game.walker.tile != tile):
+		thing = {}
+	if not thing.is_empty():
+		_use(thing)
+	elif tile != null:
+		game.sound.play("step")
+		game.walker.go([tile] as Array[Vector2i], false)
+
+
+func _use(thing: Dictionary) -> void:
+	home.pop(int(thing.uid), 0.10, false)
+	game.hands.thud(thing.id, 0.45)
+	var host: String = game.together.called(game.together.party.host)
+	match thing.id:
+		"bench", "tarp_shelter", "flat_stone", "little_boat", "low_wall", "arbour", "rug", "feast_table", "hammock":
+			game.uses.sit(thing)
+			if thing.has("by"):
+				game.together.tell_builders(thing)
+		"fire_ring": game.together.open_pot(thing)
+		Friends.PARCEL: game.hud.say(Friends.say("parcel_host", {"host": host}), 3.5)
+		_:
+			if thing.has("by"):
+				game.together.tell_builders(thing)
+			elif not _said_whose:
+				_said_whose = true
+				game.hud.say(Friends.say("host_only", {"host": host}), 4.5)
+			else:
+				game.hud.say(game.words.objects.get(thing.id, game.words.plants.get(thing.id, "")), 4.0)
+
+
+var _said_whose := false
+
+
+func _water(plant: Dictionary) -> void:
+	var uid := int(plant.uid)
+	game.walker.go([Sim.tile_of(plant)] as Array[Vector2i], true, func() -> void:
+		if not on() or not home.things.has(uid):
+			return
+		game.person.action = "water"
+		game.sound.play("water")
+		game.drip(home.things[uid].global_position)
+		await get_tree().create_timer(1.1).timeout
+		if game.person.action == "water":
+			game.person.action = ""
+		if on():
+			game.together.ask_host("water", {"uid": uid})
+			game.sound.play("grow"))
+
+
+func _pet(p: SmallCrabs.Pal) -> void:
+	p.squash = 1.0
+	p.joy = maxf(p.joy, 0.8)
+	pals.face(p, game.person.position)
+	game.buzz(0.2)
+	game.sound.effect("chirp", 0.85 + 0.5 * fposmod(hash(p.c.kind) * 0.618, 1.0), 0.8)
+	var kind: Dictionary = sim.crabs.kinds[p.c.kind]
+	var by: String = p.c.get("by", "")
+	game.hud.say(Friends.say("crab_with", {"crab": kind.name, "name": by}) if by != "" else "%s. %s" % [kind.name.trim_suffix("."), kind.habit], 4.0)
+	game.together.ask_host("pet", {"uid": int(p.c.uid)})

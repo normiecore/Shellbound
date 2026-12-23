@@ -96,6 +96,7 @@ func fill() -> void:
 			"sewing": game.dressing.fill(cloth)
 			"cooking": game.cooking.fill(cloth)
 			"table": game.uses.fill(cloth)
+			"pot": game.together.fill(cloth)
 		cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
 		return
 	for id: String in game.sim.state.kitchen.dishes:
@@ -111,10 +112,16 @@ func fill() -> void:
 	for id: String in stored:
 		if content.objects.has(id):
 			_add("stored", id, pictures.get(id), "to place" if stored[id] == 1 else "%d to place" % stored[id], content.name_of(id))
+	if game.together.away.on():  # Nothing is made at somebody else's home, and the books are on the shelf at one's own.
+		_page("friends", "Friends")
+		cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
+		return
 	_add_made(true)
 	for id: String in bag.keepsakes:
 		add_keepsake(id)
 	_add_made(false)
+	if Friends.on():
+		_page("friends", "Friends")
 	if game.sim.seen("made") or game.sim.seen("met_crab"):
 		_page("book", "Crab book")
 	if game.sim.seen("made"):
@@ -248,6 +255,7 @@ func _choose(thing: Dictionary, index: int) -> void:
 		"sewing": game.dressing.act(thing)
 		"cooking": game.cooking.act(thing)
 		"table": game.uses.act(thing)
+		"pot": game.together.act(thing)
 
 
 func _refuse(thing: Dictionary, index: int) -> void:
@@ -263,6 +271,10 @@ func _pull_out(thing: Dictionary, index: int) -> void:
 	if mode != "" and thing.kind != "dye":
 		_choose(thing, index)
 		return
+	if game.together.away.on():
+		_touching = false
+		game.together.leave_gift(thing, index)
+		return
 	if game.mode == game.Mode.SHORE:
 		game.hud.cloth.refuse(index)
 		game.hud.say(game.words.hints.only_home % game.crab_name(), 3.0)
@@ -275,6 +287,9 @@ func _pull_out(thing: Dictionary, index: int) -> void:
 
 
 func _tell(thing: Dictionary) -> void:
+	if game.together.away.on() and thing.kind in ["gift", "seed", "stored"]:
+		game.hud.say(Friends.say("satchel"), 4.0)
+		return
 	match thing.kind:
 		"settings":
 			_touching = false
@@ -285,6 +300,9 @@ func _tell(thing: Dictionary) -> void:
 		"tides":
 			_touching = false
 			game.tides.open_page()
+		"friends":
+			_touching = false
+			game.together.open_page()
 		"postcard":
 			_touching = false
 			game.postcards.open()

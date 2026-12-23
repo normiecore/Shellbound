@@ -7,7 +7,7 @@ const TAP_TIME := 450  ## Milliseconds.
 const TAP_SLIP := 14.0  ## Points a finger may slide and still be a tap.
 const REACH := 32.0  ## How near a tap must be to a thing, in points.
 
-enum Mode { LOADING, WAKING, NAMING, HOME, PROW, LOOKING, SHORE, MOVING }
+enum Mode { LOADING, WAKING, NAMING, HOME, PROW, LOOKING, SHORE, MOVING, VISITING }
 
 var clock := GameClock.new()
 var content := Content.new()
@@ -42,6 +42,7 @@ var backup := Backup.new(self)
 var postcards := Postcards.new(self)
 var gauge := Gauge.new(self)
 var tides := Tideline.new(self)
+var together := Together.new(self)
 
 var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
 var ideas_on := true  ## Nipper's ideas and the line at the top.
@@ -95,7 +96,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill, crabs, stories, backup, postcards, gauge, tides]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, chores, dressing, cooking, uses, chill, crabs, stories, backup, postcards, gauge, tides, together]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	_connect_page()
@@ -132,6 +133,7 @@ func _build() -> void:
 	crabs.build()
 	stories.build()
 	tides.build()
+	together.build()
 	await get_tree().process_frame
 
 
@@ -355,9 +357,14 @@ func _process(dt: float) -> void:
 	_save_in -= dt
 	if _tick_in <= 0.0:
 		_tick_in = 1.0
-		_tick()
+		if not together.away.on():
+			_tick()
 	if sim.dirty and _save_in <= 0.0:
 		save()
+	together.step(dt)
+	if together.away.on():
+		together.away.step(dt)
+		return
 	_move_crab(dt)
 	walker.step(dt)
 	ashore.step(dt)
@@ -559,8 +566,8 @@ func _aim_view(dt: float) -> void:
 			_open_out(1.5)
 	else:
 		# Between the player and the middle of their terrace, and all the way to the player when close.
-		var r: Rect2i = Content.TERRACE_RECTS.get(sim.terrace_of(walker.tile), Content.TERRACE_RECTS.terrace_1)
-		var middle := home.to_global((home.tile_middle(r.position) + home.tile_middle(r.end - Vector2i.ONE)) * 0.5)
+		var r: Rect2i = Content.TERRACE_RECTS.get(here_sim().terrace_of(walker.tile), Content.TERRACE_RECTS.terrace_1)
+		var middle := here_home().to_global((here_home().tile_middle(r.position) + here_home().tile_middle(r.end - Vector2i.ONE)) * 0.5)
 		var there := middle.lerp(person.global_position, clampf(1.5 - view.zoom, 0.5, 1.0))
 		view.follow(dt, crab.yaw(), there + Vector3(0, 0.4, 0))
 	view.pace = lerpf(view.pace, 2.2, 1.0 - exp(-dt * 0.8))
@@ -639,11 +646,13 @@ func set_mode(to: Mode) -> void:
 		view.recentre()
 	mode = to
 	travel.touched()
-	hud.show_dial(to not in [Mode.WAKING, Mode.NAMING, Mode.LOADING])
-	hud.show_satchel(to in [Mode.HOME, Mode.SHORE] or (to == Mode.PROW and not sim.state.bag.gifts.is_empty()))
+	hud.show_dial(to not in [Mode.WAKING, Mode.NAMING, Mode.LOADING, Mode.VISITING])
+	hud.show_satchel(to in [Mode.HOME, Mode.SHORE, Mode.VISITING] or (to == Mode.PROW and not sim.state.bag.gifts.is_empty()))
 	match to:
 		Mode.HOME:
 			view.shot = "close" if _close_for > 0.0 else "home"
+		Mode.VISITING:
+			view.shot = "home"
 		Mode.NAMING:
 			view.shot = "crab"
 		Mode.LOOKING:
@@ -652,11 +661,21 @@ func set_mode(to: Mode) -> void:
 			view.shot = ashore.shot()
 
 
+## The home the player is standing in, and the rules that go with it: their own, or a friend's.
+func here_sim() -> Sim:
+	return together.away.sim if together.away.on() else sim
+
+
+func here_home() -> Home:
+	return together.away.home if together.away.on() else home
+
+
 func open_at_home(tile: Vector2i) -> bool:
-	if sim.terrace_of(tile) == "":
+	var at := here_sim()
+	if at.terrace_of(tile) == "" or together.is_building_on(tile):
 		return false
-	var item := sim.item_at(tile)
-	return (item.is_empty() or item.id == "flat_stone" and not home.is_basking_on(int(item.uid))) and sim.plant_at(tile).is_empty()
+	var item := at.item_at(tile)
+	return (item.is_empty() or item.id == "flat_stone" and not here_home().is_basking_on(int(item.uid)) or at.goes_under(item, tile)) and at.plant_at(tile).is_empty()
 
 
 func free_tile_near(tile: Vector2i) -> Vector2i:
@@ -714,7 +733,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_touch_from = event.position
 				_touch_at = Time.get_ticks_msec()
 				_slid = 0.0
-				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.goal_has(event.position) or postcards.framing:
+				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or postcards.framing:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
 				elif mode == Mode.HOME and crabs.press(event.position):
 					pass
@@ -822,6 +841,8 @@ func _tap(at: Vector2) -> void:
 	if mode != Mode.WAKING and hud.goal_has(at):
 		nipper.ask(true)
 		return
+	if mode in [Mode.HOME, Mode.VISITING] and together.tap(at):
+		return
 	var origin := view.project_ray_origin(at)
 	var ray := view.project_ray_normal(at)
 	match hud.label_at(at):
@@ -848,6 +869,8 @@ func _tap(at: Vector2) -> void:
 			set_mode(Mode.HOME)
 		Mode.PROW:
 			travel.tap(at, origin, ray)
+		Mode.VISITING:
+			together.away.tap(at, origin, ray)
 
 
 func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
@@ -1129,22 +1152,26 @@ func _when_ready(plant: Dictionary) -> String:
 
 ## Walks round to the open side, then gets on. Things you lie on can be reached from either side.
 func _use(item: Dictionary, then := Callable()) -> void:
-	var cells := sim.cells(item.id, Sim.tile_of(item), int(item.turn))
+	var at := here_sim()
+	var cells := at.cells(item.id, Sim.tile_of(item), int(item.turn))
+	var seat := together.free_seat(item)
+	if seat.is_empty():
+		return
 	var out := (Basis(Vector3.UP, -int(item.turn) * PI * 0.5) * Vector3(0, 0, 1)).round()
 	var front := Vector2i(int(out.x), int(out.z))
 	var from: Array[Vector2i] = []
-	for side: int in [1, -1] if item.id == "hammock" else [1]:
+	for side: int in [1, -1] if item.id in ["hammock", "feast_table"] else [1]:
 		for cell in cells:
 			var t: Vector2i = cell + front * side
-			if t not in cells and open_at_home(t) and sim.terrace_of(t) == sim.terrace_of(cell):
+			if t not in cells and open_at_home(t) and at.terrace_of(t) == at.terrace_of(cell):
 				from.append(t)
 	var on := func() -> void:
-		if not home.things.has(int(item.uid)):
+		seat = together.free_seat(item)
+		if not here_home().things.has(int(item.uid)) or seat.is_empty():
 			return
-		var node: Node3D = home.things[int(item.uid)]
-		var seat := ObjectModels.seat(item.id)
+		var node: Node3D = here_home().things[int(item.uid)]
 		walker.take_seat(Transform3D(node.basis.orthonormalized() * Basis(Vector3.UP, seat[1]), node.position + node.basis.orthonormalized() * seat[0]), seat[2])
-		home.pop(int(item.uid), 0.06, false)
+		here_home().pop(int(item.uid), 0.06, false)
 		if then.is_valid():
 			then.call()
 	walker.go(from if not from.is_empty() else cells, from.is_empty(), on)
@@ -1412,6 +1439,7 @@ func start_again() -> void:
 
 ## Opens whatever is in the save file now, in place of the home on the screen.
 func swap_home(skipped: float) -> void:
+	together.stop()
 	hud.close()
 	hands.cancel()
 	crabs.cancel()
@@ -1444,6 +1472,8 @@ func _notification(what: int) -> void:
 		if mode != Mode.LOADING:
 			save()
 			backup.put_away()
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		together.woke()
 
 
 ## In a browser, the page keeps a second copy of the save and hands it back if the browser has cleared the first.

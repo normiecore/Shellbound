@@ -148,7 +148,7 @@ func _way_home(from: Vector2i, ends: Dictionary, avoid: Dictionary) -> Array[Vec
 func _show_home() -> void:
 	at_home.flower = _flower()
 	var away := _walking_with()
-	at_home.show_these(rules.out().filter(func(c: Dictionary) -> bool: return int(c.uid) != away), Vector2i(3, 4))
+	at_home.show_these(rules.out().filter(func(c: Dictionary) -> bool: return int(c.uid) != away) + game.together.visiting_crabs(), Vector2i(3, 4))
 
 
 func _walking_with() -> int:
@@ -762,6 +762,9 @@ func pet(p: SmallCrabs.Pal) -> void:
 	var c := p.c
 	if int(c.uid) < 0:
 		return
+	if c.has("by"):  # A friend's.
+		game.together.pet_visitor(p)
+		return
 	var group := ashore if game.shore else at_home
 	var first: bool = c.get("extra_day", "") != Crabs.day_of(game.clock.now())
 	rules.be_kind(c, game.clock.now())
@@ -854,6 +857,9 @@ func press(at: Vector2) -> bool:
 		within = minf(within, game.screen_gap(game.home.things[int(thing.uid)].global_position + Vector3(0, 0.25, 0), at))
 	_pressed = _pal_at(at, within)
 	_pressed_for = 0.0
+	if _pressed and _pressed.c.has("by"):  # A friend's crab is petted, not lifted.
+		_pressed = null
+		return true
 	if _pressed:
 		_pressed.stay = true
 		_pressed.squash = 0.5
@@ -934,7 +940,7 @@ func fed(plant_id: String, at: Vector2, finger: Vector2) -> bool:
 	var p := _pal_at(at, 46.0)
 	if p == null:
 		p = _pal_at(finger, 40.0)
-	if p == null or not rules.feed(p.c, plant_id, game.clock.now()):
+	if p == null or p.c.has("by") or not rules.feed(p.c, plant_id, game.clock.now()):
 		return false
 	at_home.eat(p, PlantModels.gift(plant_id))
 	p.joy = 1.0

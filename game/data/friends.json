@@ -1,0 +1,359 @@
+{
+ "names": [
+  [
+   "n_juniper",
+   "Juniper"
+  ],
+  [
+   "n_clover",
+   "Clover"
+  ],
+  [
+   "n_fern",
+   "Fern"
+  ],
+  [
+   "n_wren",
+   "Wren"
+  ],
+  [
+   "n_robin",
+   "Robin"
+  ],
+  [
+   "n_hazel",
+   "Hazel"
+  ],
+  [
+   "n_rowan",
+   "Rowan"
+  ],
+  [
+   "n_sorrel",
+   "Sorrel"
+  ],
+  [
+   "n_poppy",
+   "Poppy"
+  ],
+  [
+   "n_bramble",
+   "Bramble"
+  ],
+  [
+   "n_pip",
+   "Pip"
+  ],
+  [
+   "n_teal",
+   "Teal"
+  ],
+  [
+   "n_sandy",
+   "Sandy"
+  ],
+  [
+   "n_coral",
+   "Coral"
+  ],
+  [
+   "n_finch",
+   "Finch"
+  ],
+  [
+   "n_heron",
+   "Heron"
+  ],
+  [
+   "n_skipper",
+   "Skipper"
+  ],
+  [
+   "n_cocoa",
+   "Cocoa"
+  ],
+  [
+   "n_maple",
+   "Maple"
+  ],
+  [
+   "n_basil",
+   "Basil"
+  ],
+  [
+   "n_nutmeg",
+   "Nutmeg"
+  ],
+  [
+   "n_kelp",
+   "Kelp"
+  ],
+  [
+   "n_limpet",
+   "Limpet"
+  ],
+  [
+   "n_breeze",
+   "Breeze"
+  ],
+  [
+   "n_misty",
+   "Misty"
+  ],
+  [
+   "n_sunny",
+   "Sunny"
+  ],
+  [
+   "n_tully",
+   "Tully"
+  ],
+  [
+   "n_dune",
+   "Dune"
+  ],
+  [
+   "n_willow",
+   "Willow"
+  ],
+  [
+   "n_aster",
+   "Aster"
+  ],
+  [
+   "n_plum",
+   "Plum"
+  ],
+  [
+   "n_quill",
+   "Quill"
+  ],
+  [
+   "n_linnet",
+   "Linnet"
+  ],
+  [
+   "n_marram",
+   "Marram"
+  ],
+  [
+   "n_cricket",
+   "Cricket"
+  ],
+  [
+   "n_bay",
+   "Bay"
+  ]
+ ],
+ "gestures": [
+  [
+   "wave",
+   "Wave"
+  ],
+  [
+   "bow",
+   "Bow"
+  ],
+  [
+   "clap",
+   "Clap"
+  ],
+  [
+   "cheer",
+   "Cheer"
+  ],
+  [
+   "dance",
+   "Dance"
+  ],
+  [
+   "twirl",
+   "Twirl"
+  ],
+  [
+   "point",
+   "Point"
+  ],
+  [
+   "laugh",
+   "Laugh"
+  ],
+  [
+   "stretch",
+   "Stretch"
+  ],
+  [
+   "shrug",
+   "Shrug"
+  ]
+ ],
+ "phrases": [
+  [
+   "hello",
+   "Hello!"
+  ],
+  [
+   "lovely",
+   "It's lovely here"
+  ],
+  [
+   "look_at",
+   "Come and look at this"
+  ],
+  [
+   "sit",
+   "Shall we sit down?"
+  ],
+  [
+   "cook",
+   "Shall we cook something?"
+  ],
+  [
+   "build",
+   "Shall we build something?"
+  ],
+  [
+   "help",
+   "Can I help?"
+  ],
+  [
+   "this_way",
+   "This way"
+  ],
+  [
+   "wait",
+   "Wait for me"
+  ],
+  [
+   "crab",
+   "Look, a crab!"
+  ],
+  [
+   "made_this",
+   "I made this"
+  ],
+  [
+   "where",
+   "Where did you find that?"
+  ],
+  [
+   "thanks",
+   "Thank you"
+  ],
+  [
+   "welcome",
+   "You're welcome"
+  ],
+  [
+   "yes",
+   "Yes, please"
+  ],
+  [
+   "not_now",
+   "Not just now"
+  ],
+  [
+   "funny",
+   "That made me laugh"
+  ],
+  [
+   "resting",
+   "I'm just resting"
+  ],
+  [
+   "go_soon",
+   "I have to go soon"
+  ],
+  [
+   "goodnight",
+   "Goodnight, sleep well"
+  ]
+ ],
+ "builds": [
+  {
+   "id": "sandcastle",
+   "copy": "small_sandcastle",
+   "steps": 8,
+   "say": "A sandcastle, with a moat and a flag."
+  },
+  {
+   "id": "driftwood_arch",
+   "copy": "small_driftwood_arch",
+   "steps": 7,
+   "say": "An arch to walk up to and stand under."
+  },
+  {
+   "id": "lantern_string",
+   "copy": "small_lantern_string",
+   "steps": 7,
+   "say": "Six lanterns on one string."
+  },
+  {
+   "id": "feast_table",
+   "copy": "small_feast_table",
+   "steps": 8,
+   "say": "A long table with room for everybody."
+  }
+ ],
+ "words": {
+  "open": "Open your home to friends, or go and see one of theirs. Everybody who comes is somebody you asked.",
+  "who": "What should your friends call you? Only names from this list are ever shown to them.",
+  "alone": "Your home is open. Ask up to three friends over.",
+  "with": "{names} here with you.",
+  "visiting": "You're at {host}'s home.",
+  "home_of": "Welcome to {host}'s home.",
+  "came": "{name} is here.",
+  "went": "{name} has gone home.",
+  "dropped": "{name} has slipped out of reach. They can come back whenever they like.",
+  "far": "far away",
+  "down": "{name} is down on the beach.",
+  "back_up": "{name} is back.",
+  "over_left": "{host} has said goodnight. Time to walk home.",
+  "over_dropped": "You've lost sight of {host}'s home. Here is your own, just as you left it.",
+  "over_full": "That home already has four people in it.",
+  "over_version": "Your friend has a different version of the game. Update both, and try again.",
+  "over_unreadable": "Their home didn't arrive in one piece. Try once more.",
+  "went_home": "Home again. Everything is as you left it.",
+  "looking": "Looking for your friend's home. This can take a minute.",
+  "signing_in": "Asking Game Center who you are.",
+  "no_apple": "Game Center isn't answering. Everything else works as usual.",
+  "code": "What is the code your friend sent?",
+  "share": "Come and see my home in Shellbound. My code is {code}.",
+  "invited": "A friend has asked you over.",
+  "goodnight": "Say goodnight? Everyone goes home with what they picked up.",
+  "go_home": "Go home now?",
+  "offer": "{name} is holding out a hand. Touch them to take it.",
+  "offered": "You hold out a hand to {name}.",
+  "holding": "Hand in hand with {name}. Whoever offered leads the way.",
+  "let_go": "You let go.",
+  "left_gift": "Left for {host}, wrapped up.",
+  "gift_back": "It's still in your satchel. {host}'s phone didn't answer.",
+  "no_room": "There's no room to leave anything here just now, so it's back in your satchel.",
+  "parcel_from": "{name} left you a parcel. Touch it to open it.",
+  "parcel_open": "{thing}, from {name}.",
+  "parcel_host": "A parcel for {host}.",
+  "given": "{name} gives you {thing}.",
+  "gave": "You give {name} {thing}.",
+  "pot_empty": "You have nothing to put in the pot. Things you pick at home would do.",
+  "pot_in": "{name} puts {thing} in the pot.",
+  "pot_done": "{dish}. There's a bowl for everybody.",
+  "pot_out": "The fire is only lit while {host} is up here.",
+  "build_what": "What shall we build? It takes two people or more, costs nothing and stays here afterwards.",
+  "build_no_room": "There's no clear ground for that. It needs {wide} by {deep}.",
+  "build_go": "Touch it to lend a hand, all of you.",
+  "build_more": "It needs somebody else's hands as well.",
+  "build_done": "{thing}. Built by {names}.",
+  "build_copy": "There's a little one in your satchel to remember it by.",
+  "build_left": "It wasn't finished, so the pieces went back to the beach.",
+  "built_by": "Built by {names}, {date}.",
+  "host_only": "That belongs to {host}. You can look, sit, water and pet.",
+  "taken": "Somebody's there already.",
+  "watered": "{name} watered the {plant} for you.",
+  "crab_with": "{crab}, who came with {name}.",
+  "the_other": "the other {name}",
+  "crab": "their giant crab",
+  "seat_far": "Nobody is near enough for a hand.",
+  "satchel": "Pull something up to leave it here as a present.",
+  "not_found": "Nobody answered. Check the code with your friend, and try again while their home is open."
+ }
+}

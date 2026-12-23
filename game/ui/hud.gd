@@ -412,6 +412,28 @@ func _side_by_side(parts: Array, columns: int) -> GridContainer:
 	return g
 
 
+## A sheet made by somebody else out of the pieces above.
+func open_parts(parts: Array, outside := Callable()) -> void:
+	_open(parts, outside)
+
+
+## Many answers in little room: they slide under the finger.
+func many(parts: Array, columns: int, high: float) -> ScrollContainer:
+	var s := ScrollContainer.new()
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	s.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	s.scroll_deadzone = 12
+	s.custom_minimum_size.y = high
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var g := _side_by_side(parts, columns)
+	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	g.mouse_filter = Control.MOUSE_FILTER_PASS
+	for part: Control in parts:
+		part.mouse_filter = Control.MOUSE_FILTER_PASS
+	s.add_child(g)
+	return s
+
+
 ## One line of talk at a time. Tap anywhere for the next.
 func open_talk(who: String, lines: Array, done: Callable) -> void:
 	var left := lines.duplicate()  # Changed in place, because the function below only gets a copy of plain values.

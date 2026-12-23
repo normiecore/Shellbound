@@ -52,7 +52,8 @@ func touch_fire(fire: Dictionary) -> void:
 			return
 		_fire = int(fire.uid)
 		if game.sim.is_on(fire):
-			pot.clear()
+			if not game.together.sharing_pot():
+				pot.clear()
 			game.satchel.open("cooking")
 			if Kitchen.larder(game.sim).is_empty():
 				game.hud.say(game.words.home.no_food, 4.5)
@@ -169,7 +170,7 @@ func act(thing: Dictionary) -> void:
 
 
 ## Something hops from the hand into the pot.
-func _toss(id: String, turn: int) -> void:
+func _toss(id: String, turn: int, by: PersonModel = null) -> void:
 	if not game.home.things.has(_fire):
 		return
 	var node := Node3D.new()
@@ -177,7 +178,7 @@ func _toss(id: String, turn: int) -> void:
 	var mesh: MeshInstance3D = game.look.put_mesh(PlantModels.gift(id), node)
 	mesh.position.y = -PlantModels.gift(id).get_aabb().get_center().y
 	var to: Vector3 = game.home.things[_fire].position + Vector3(0, 0.66, 0)
-	var from: Vector3 = game.person.position + Vector3(0, 0.9, 0)
+	var from: Vector3 = (by if by else game.person).position + Vector3(0, 0.9, 0)
 	var t := node.create_tween()
 	t.tween_method(func(k: float) -> void:
 		node.position = from.lerp(to, k) + Vector3(0, 0.7 * sin(k * PI), 0)
@@ -188,7 +189,7 @@ func _toss(id: String, turn: int) -> void:
 		game.home.pop(_fire, 0.05, false))
 
 
-func start() -> void:
+func start(by_hand := true) -> void:
 	game.hud.cloth.open = false
 	var known: int = game.sim.state.kitchen.recipes_utc.size()
 	_dish = Kitchen.cook(game.sim, pot, game.clock.now())
@@ -198,8 +199,9 @@ func start() -> void:
 	_new = game.sim.state.kitchen.recipes_utc.size() > known
 	_left = TAKES
 	_bubble = 0.4
-	game.satchel.linger = 9.0
-	game.person.action = "stir"
+	if by_hand:
+		game.satchel.linger = 9.0
+		game.person.action = "stir"
 
 
 ## A touch while it cooks. Returns whether there was anything to hurry.
@@ -253,6 +255,7 @@ func _serve() -> void:
 	var stayed := person.action == "stir"
 	if stayed:
 		person.action = ""
+	game.together.served(_dish)
 	for i in 3:
 		_notes_in(0.11 * i, [0, 4, 7][i], 0.6)
 	if game.home.things.has(_fire):
@@ -282,7 +285,7 @@ func eat(dish: String) -> void:
 	if _bites > 0.0 or Kitchen.bowls(game.sim, dish) < 1:
 		return
 	game.hud.cloth.open = false
-	var seat := {} if game.shore or game.travel.seated or game.person.action in ["sit", "floor"] else _seat_near()
+	var seat := {} if game.shore or game.together.away.on() or game.travel.seated or game.person.action in ["sit", "floor"] else _seat_near()
 	if seat.is_empty():
 		if game.walker.is_walking():
 			game.walker.stop()
@@ -295,7 +298,7 @@ func _seat_near() -> Dictionary:
 	var best := {}
 	var near := SEAT_NEAR
 	for item: Dictionary in game.sim.state.home.items:
-		if item.id in ["bench", "tarp_shelter", "rug", "flat_stone"] and game.sim.terrace_of(Sim.tile_of(item)) == game.sim.terrace_of(game.walker.tile):
+		if item.id in ["bench", "tarp_shelter", "rug", "flat_stone", "feast_table"] and game.sim.terrace_of(Sim.tile_of(item)) == game.sim.terrace_of(game.walker.tile):
 			var gap: float = game.home.things[int(item.uid)].position.distance_to(game.person.position)
 			if gap < near and game.uses.can_sit(item):
 				near = gap

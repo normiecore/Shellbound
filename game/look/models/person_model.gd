@@ -15,6 +15,10 @@ var _can: Node3D
 var _mallet: Node3D
 var _bowl: Node3D
 var eating := 0.0  ## Set above 0 while eating, whatever else they are doing.
+var gesture := ""  ## One of the ten in data/friends.json, on top of whatever else they are doing. See play().
+var holding: Variant = null  ## The shoulder of whoever they hold hands with, in world space, or null.
+var _gesture_t := 0.0
+var _spun := 0.0
 var _contact: Contact
 var _time := 0.0
 var _walk := 0.0
@@ -117,6 +121,110 @@ func hold_bowl(look: Look, dish: Mesh) -> void:
 	look.put_mesh(dish, _bowl, Vector3.ZERO, false)
 
 
+const GESTURE_FOR := {"wave": 2.2, "bow": 1.7, "clap": 2.0, "cheer": 2.0, "dance": 4.4, "twirl": 1.5, "point": 2.0, "laugh": 2.0, "stretch": 2.4, "shrug": 1.5}
+
+
+## Starts a gesture. It ends by itself, or when they walk off.
+func play(what: String) -> void:
+	_stop_gesture()
+	gesture = what if GESTURE_FOR.has(what) else ""
+
+
+func _stop_gesture() -> void:
+	rotation.y -= _spun  # Never left facing half way round.
+	_spun = 0.0
+	gesture = ""
+	_gesture_t = 0.0
+
+
+## The arms and the body for a gesture, over what the rest of step() has set. Sitting down, only the top half joins in.
+func _gesture(dt: float, walking: bool) -> void:
+	if walking or action == "lie" or _gesture_t >= GESTURE_FOR[gesture]:
+		_stop_gesture()
+		return
+	_gesture_t += dt
+	var t := _gesture_t
+	var last: float = GESTURE_FOR[gesture]
+	var k := smoothstep(0.0, 0.25, t) * (1.0 - smoothstep(last - 0.25, last, t))
+	var stands := action not in ["sit", "floor", "point"]
+	var left := Vector2.ZERO  # Forwards and up is below 0 in x. In y, more is further out from the body.
+	var right := Vector2.ZERO
+	var bob := 0.0
+	var lean := 0.0
+	var roll := 0.0
+	match gesture:
+		"wave": right = Vector2(-2.75, 0.62 + 0.30 * sin(t * 9.0))
+		"bow":
+			lean = 0.34 if stands else 0.16
+			left = Vector2(-0.35, -0.25)
+			right = Vector2(-0.35, -0.25)
+		"clap":
+			var apart := 0.10 + 0.26 * absf(sin(t * 8.0))
+			left = Vector2(-1.30, -0.36 + apart)
+			right = left
+		"cheer":
+			left = Vector2(-2.75, 0.70 + 0.12 * sin(t * 12.0))
+			right = left
+			bob = absf(sin(t * 6.5)) * 0.13
+		"dance":
+			left = Vector2(-0.9 - 0.6 * sin(t * 5.6), 0.35)
+			right = Vector2(-0.9 + 0.6 * sin(t * 5.6), 0.35)
+			roll = 0.10 * sin(t * 5.6)
+			bob = absf(sin(t * 5.6)) * 0.07
+		"twirl":
+			left = Vector2(0.0, 1.25)
+			right = left
+			bob = 0.04 * sin(clampf(t / last, 0.0, 1.0) * PI)
+			if stands:
+				var to := TAU * smoothstep(0.1, last - 0.2, t)
+				rotation.y += to - _spun
+				_spun = to
+		"point": right = Vector2(-1.65, 0.05)
+		"laugh":
+			left = Vector2(-0.95, -0.45)
+			right = left
+			bob = 0.022 * absf(sin(t * 17.0))
+			lean = -0.07
+		"stretch":
+			left = Vector2(-2.95, 0.62)
+			right = left
+			lean = -0.05
+			bob = 0.03
+		"shrug":
+			left = Vector2(-0.75, 0.75)
+			right = left
+			bob = 0.035
+	if eating <= 0.0:
+		_limbs[2].rotation.x = lerpf(_limbs[2].rotation.x, left.x, k)
+		_limbs[2].rotation.z = lerpf(_limbs[2].rotation.z, -left.y, k)
+		_limbs[3].rotation.x = lerpf(_limbs[3].rotation.x, right.x, k)
+		_limbs[3].rotation.z = lerpf(_limbs[3].rotation.z, right.y, k)
+	_torso.rotation.x = lerpf(_torso.rotation.x, lean, k)
+	_torso.rotation.z = roll * k if stands else 0.0
+	_torso.position.z = lerpf(_torso.position.z, -0.75 * lean if lean > 0.0 else 0.0, k)
+	if stands:
+		_torso.position.y += bob * k
+		if gesture == "dance":
+			_limbs[0].rotation.x = 0.35 * maxf(0.0, sin(t * 5.6)) * -k
+			_limbs[1].rotation.x = 0.35 * maxf(0.0, -sin(t * 5.6)) * -k
+	else:
+		_torso.position.y += minf(bob, 0.03) * k
+
+
+## The arm nearest somebody else's hand reaches for it.
+func _reach(dt: float) -> void:
+	var to: Vector3 = global_transform.affine_inverse() * (holding as Vector3)
+	var i := 2 if to.x < 0.0 else 3
+	var from := _limbs[i].position
+	var d := to - from
+	var flat := maxf(0.05, Vector2(d.x, d.z).length() * 0.5)
+	var arm := 0.46
+	var dir := Vector3(d.x, 0, d.z).normalized() * minf(flat, arm * 0.96)
+	dir.y = -sqrt(maxf(0.01, arm * arm - flat * flat)) if flat < arm else -0.12
+	var q := Quaternion(Vector3.DOWN, dir.normalized())
+	_limbs[i].quaternion = _limbs[i].quaternion.slerp(q, 1.0 - exp(-dt * 12.0))
+
+
 func step(dt: float, walking: bool) -> void:
 	_time += dt
 	_walk = move_toward(_walk, float(walking), dt * 6.0)
@@ -149,6 +257,7 @@ func step(dt: float, walking: bool) -> void:
 		_limbs[3].rotation.x = lerpf(_limbs[3].rotation.x, -1.42, ease_in)
 		_limbs[2].rotation.x = lerpf(_limbs[2].rotation.x, -1.45 - 0.45 * maxf(0.0, sin(_time * 7.0)), ease_in)
 		_limbs[2].rotation.z = lerpf(_limbs[2].rotation.z, 0.45, ease_in)
+	_torso.rotation.z = 0.0
 	_can.visible = action == "water"
 	_mallet.visible = action == "hammer"
 	# Bending down, they lean back as much as forward, so the hat stays on their own side of what they are doing.
@@ -161,4 +270,8 @@ func step(dt: float, walking: bool) -> void:
 	_hat.position = _hat.position.lerp(HAT_OFF if off else HAT_ON, ease_in)
 	_hat.rotation.x = lerpf(_hat.rotation.x, PI * 0.5 * off, ease_in)
 	rotation.x = lerp_angle(rotation.x, LYING if action == "lie" else 0.0, ease_in)
+	if gesture != "":
+		_gesture(dt, walking)
+	if holding != null and is_inside_tree() and eating <= 0.0 and action != "lie":
+		_reach(dt)
 	_contact.visible = rotation.x > -0.4  # It would stand on edge when the person lies down.

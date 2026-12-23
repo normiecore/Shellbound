@@ -75,6 +75,7 @@ class Pal:
 var pals: Array[Pal] = []
 var home: Home  ## Null on a beach.
 var flower := Color("f3a0b4")  ## What the garden crab grows.
+var went: Callable  ## (pal, where to, what then): told of every walk, so that friends' phones can show the same.
 var rung: Callable  ## (pal, what): a sound it makes by itself.
 var _look: Look
 var _rules: Crabs
@@ -388,6 +389,8 @@ func top_of(thing: Node3D, uid: int) -> Vector3:
 
 
 func go(p: Pal, to: Vector2i, next := {}) -> bool:
+	if went.is_valid():
+		went.call(p, to, next)
 	if not p.perch.is_empty():
 		p.next = next
 		get_down(p)

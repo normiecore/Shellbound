@@ -1,0 +1,1350 @@
+class_name Together
+extends Node
+## Friends at home: opening the home, going to somebody else's, and what people do there together. The host's phone holds
+## the home and decides. A guest's phone asks and shows. Switched off for players until `shellbound/friends` is on.
+##   core/friends.gd   what may be said, given and built, and what is kept
+##   party.gd          who is here, and getting words across
+##   door.gd           Apple
+##   company.gd        the other people, as they are seen
+##   away.gd           the friend's home, while the player is a guest
+##   mirror.gd         keeping the guests' copies the same as the home
+##
+## What the phones tell each other through Party.tell: hi (I have your home up, tell me the rest), stance, gesture, say,
+## hand and hands, down (off to the beach, or back), water, pet, help (asked of the host), now (what has changed), clock,
+## pals and pal (the small crabs, and where one is going), joy, site and built (building together), pot (who put what in).
+
+const SOON := 0.5  ## Seconds between looks at what has changed.
+const POT_WAITS := 8.0  ## Seconds after the last thing before a shared pot is cooked.
+const OFFER_FOR := 25.0  ## Seconds a hand is held out.
+const STEP := 1.7  ## Seconds one pair of hands takes over one step.
+const VISITOR := 900001  ## Friends' crabs are numbered from here, clear of the home's own.
+const BUTTON := 54.0
+
+var game: Node
+var door := Door.new()
+var party: Party
+var company: Company
+var away: Away
+var site := {}  ## What is being built, or {}. See Friends.new_site.
+var _site_node: BuildingSite
+var _button := Control.new()
+var _mirror: Mirror
+var _coming := {}  ## A friend's home that has arrived and is waiting for the player to be free.
+var _turning := false
+var _time := 0.0
+var _next_look := 0.0
+var _next_clock := 0.0
+var _next_second := 0.0
+var _stood := ""  ## The last stance told, as text.
+var _was_down := false
+var _giving := {}  ## Presents on their way: n to {gift, mine, to, place}.
+var _offers := {}  ## Who holds out a hand, and until when.
+var _visitors := {}  ## Host: whose crab is whose. ID to crab.
+var _next_visitor := VISITOR
+var _next_meeting := 14.0
+var _pals_told := ""
+var _pot_wait := 0.0
+var _pot_shared := false
+var _pot_fire := {}
+var _waiting_text := ""  ## Said once the player is back at home.
+var _listens := false  ## Invites can arrive.
+
+
+func _init(main: Node) -> void:
+	game = main
+
+
+func build() -> void:
+	company = Company.new(game)
+	add_child(company)
+	company.build()
+	away = Away.new(game)
+	add_child(away)
+	_button.size = Vector2.ONE * BUTTON
+	_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_button.modulate.a = 0.0
+	_button.draw.connect(_draw_button)
+	game.hud.add_over(_button)
+	door.ready_to_host.connect(_open_home)
+	door.came.connect(_came)
+	door.went.connect(func(id: String) -> void:
+		if party:
+			party.lost(id))
+	door.heard.connect(func(from: String, text: String) -> void:
+		if party:
+			party.hear(from, text))
+	door.asked_over.connect(_asked_over)
+	door.trouble.connect(_trouble)
+	if Friends.on():
+		door.attach(game.backup.apple)
+
+
+# --- Who is here --------------------------------------------------------------------------------------------------
+
+
+func hosting() -> bool:
+	return party != null and party.hosting
+
+
+## Everybody whose phone has said hello.
+func others() -> Array:
+	return party.people.keys().filter(func(id: String) -> bool: return party.people[id].greeted) if party else []
+
+
+func _card(id: String) -> Dictionary:
+	return Friends.tidy_card(party.people[id].me if party and party.people.has(id) else {}, game.sim)
+
+
+## What somebody is called here. A second person with the same name is "the other Fern".
+func called(id: String) -> String:
+	if party == null or not party.people.has(id):
+		return "your friend"
+	var name := Friends.name_of(_card(id).name)
+	var before := [Friends.name_of(party.me.get("name", ""))]
+	for other: String in others():
+		if other == id:
+			break
+		before.append(Friends.name_of(_card(other).name))
+	return Friends.say("the_other", {"name": name}) if name in before else name
+
+
+func _start_name(text: String) -> String:
+	return text.left(1).to_upper() + text.substr(1)
+
+
+func say(what: String, fill := {}, seconds := 4.0) -> void:
+	game.hud.say(_start_name(Friends.say(what, fill)), seconds)
+
+
+func _me() -> Dictionary:
+	var worn := {}
+	for slot: String in Wardrobe.worn(game.sim):
+		worn[slot] = Wardrobe.look_of(Wardrobe.worn(game.sim)[slot])
+	var crab := {}
+	var out: Array = game.sim.crabs.out()
+	var c: Dictionary = game.sim.crabs.companion()
+	if c.is_empty() and not out.is_empty():
+		c = out[0]
+	if not c.is_empty():
+		crab = {"kind": c.kind, "age": c.age, "shell": c.shell, "glaze": int(c.glaze)}
+	return {"name": game.sim.state.friends.name, "worn": worn, "rosy": Kitchen.is_fed(game.sim, game.clock.now()), "crab": crab}
+
+
+# --- Opening the home, and going out ------------------------------------------------------------------------------
+
+
+func _new_party() -> void:
+	party = Party.new()
+	party.post = door.send
+	party.take = _take
+	party.me = _me()
+	party.home_came.connect(func(state: Dictionary) -> void: _coming = state)
+	party.person_came.connect(_person_came)
+	party.person_went.connect(_person_went)
+	party.person_moved.connect(func(id: String, tile: Vector2i, _jump: bool) -> void: company.walk(id, tile))
+	party.person_changed.connect(_person_changed)
+	party.told.connect(_told)
+	party.present_answered.connect(_answered)
+	party.over.connect(_over)
+	_stood = ""
+	_was_down = false
+	_offers.clear()
+
+
+func _open_home() -> void:
+	stop()
+	_new_party()
+	party.open_home(game.sim.state)
+	_mirror = Mirror.new()
+	_mirror.changes(game.sim.state)
+	company.settle(game.home)
+	open_page()
+
+
+func _asked_over() -> void:
+	if hosting():
+		goodnight()
+	stop()
+	_new_party()
+	game.hud.say(Friends.say("invited"), 5.0)
+
+
+func _came(id: String, name: String) -> void:
+	if party == null:
+		_new_party()
+	party.met(id, name)
+
+
+func visit(code: int) -> void:
+	stop()
+	_new_party()
+	door.visit(code)
+	_wait_page()
+
+
+func _trouble(what: String) -> void:
+	if what == "not_found" and hosting():
+		return  # Nobody has come yet. The home stays open.
+	if what == "not_found" and party and not others().is_empty():
+		return
+	stop()
+	game.hud.close()
+	game.hud.say(Friends.say("no_apple" if what == "no_apple" else "not_found"), 5.0)
+
+
+func _person_came(id: String) -> void:
+	if hosting():
+		if others().size() == 1:
+			game.sim.state.friends.hosted = int(game.sim.state.friends.hosted) + 1
+			game.sim.dirty = true
+		_show_visitor(id)
+		say("came", {"name": called(id)})
+		game.crabs.tune([4, 7, 12], 0.12, 0.4)
+	if hosting() or away.on():
+		company.add(id, _card(id))
+
+
+func _person_changed(id: String) -> void:
+	company.dress(id, _card(id))
+	if hosting():
+		_show_visitor(id)
+
+
+func _person_went(id: String, why: String) -> void:
+	_offers.erase(id)
+	_visitors.erase(id)
+	var name := "" if party == null else str(_last_names.get(id, "your friend"))
+	company.remove(id)
+	if party and not party.is_over() and (hosting() or away.on()):
+		say("went" if why == "left" else "dropped", {"name": name})
+
+
+var _last_names := {}  ## What each was called, for when they have gone.
+var _names_of := {}  ## And the ids of their names.
+
+
+## The visit has ended from the other side.
+func _over(why: String) -> void:
+	var host := str(_last_names.get(party.host, "your friend"))
+	var text := Friends.say("over_" + why if why in ["left", "dropped", "full", "version", "unreadable"] else "over_dropped", {"host": host})
+	stop(text)
+
+
+## The host ends the visit.
+func goodnight() -> void:
+	if party:
+		party.leave()
+	stop()
+
+
+func go_home() -> void:
+	if party:
+		party.leave()
+	stop(Friends.say("went_home"))
+
+
+## Ends whatever is going on. A guest is walked home. Nothing the player has is lost by this.
+func stop(text := "") -> void:
+	if party == null:
+		return
+	if not party.is_over():
+		party.leave()
+	door.leave()
+	party = null
+	_mirror = null
+	_coming = {}
+	_giving.clear()
+	_visitors.clear()
+	_offers.clear()
+	_last_names.clear()
+	_pals_told = ""
+	_pot_shared = false
+	_pot_wait = 0.0
+	if not site.is_empty() and not away.on():
+		text = Friends.say("build_left")
+	_set_site({})
+	if is_instance_valid(game.crabs.at_home):
+		game.crabs.at_home.went = Callable()
+	_waiting_text = text
+	if away.on() or _turning:
+		if not _turning:
+			_walk_home()
+	else:
+		company.clear()
+		if text != "":
+			game.hud.close()
+			game.hud.say(text, 6.0)
+
+
+func woke() -> void:
+	if party:
+		party.woke()
+
+
+## Out of the player's own home and into a friend's, once whatever they were doing is put down.
+func _go_over() -> void:
+	var state := _coming
+	_coming = {}
+	_turning = true
+	game.hands.cancel()
+	game.crabs.cancel()
+	game.travel.leave()
+	game.ashore.leave_now()
+	game.postcards.close()
+	game.hud.close()
+	game.hud.hush()
+	game.hud.set_goal("")
+	game.save()
+	game.set_mode(game.Mode.MOVING)
+	await game._turn_page(func() -> void:
+		away.open(state)
+		company.settle(away.home)
+		for id: String in others():
+			company.add(id, _card(id)))
+	_turning = false
+	if party == null:  # They said goodnight while the page was turning.
+		_walk_home()
+		return
+	game.set_mode(game.Mode.VISITING)
+	game.sim.state.friends.visits = int(game.sim.state.friends.visits) + 1
+	game.sim.dirty = true
+	_stood = ""
+	party.my_tile = Vector2i(-99, 0)
+	party.tell("hi")
+	say("home_of", {"host": called(party.host)}, 5.0)
+
+
+func _walk_home() -> void:
+	_turning = true
+	game.hud.close()
+	game.set_mode(game.Mode.MOVING)
+	await game._turn_page(func() -> void:
+		company.clear()
+		away.close()
+		game._come_back(game.clock.now())
+		game.set_mode(game.Mode.MOVING))
+	_turning = false
+	game.set_mode(game.Mode.HOME)
+	if _waiting_text != "":
+		game.hud.say(_waiting_text, 6.0)
+
+
+# --- Every frame --------------------------------------------------------------------------------------------------
+
+
+func step(dt: float) -> void:
+	_time += dt
+	door.step(dt, party != null and not party.hosting and party.host == "" and not party.people.is_empty())
+	_show_button(dt)
+	if not _listens and Friends.on() and game.mode == game.Mode.HOME and game.sim.state.friends.name != "":
+		_listens = true
+		door.listen()
+	if party == null:
+		return
+	party.step(dt)
+	if party == null:
+		return
+	if not _coming.is_empty() and not _turning and not away.on() and game.mode in [game.Mode.HOME, game.Mode.PROW, game.Mode.LOOKING, game.Mode.SHORE] and not game.travel.busy:
+		_go_over()
+	for id: String in others():
+		_last_names[id] = called(id)
+		_names_of[id] = _card(id).name
+	company.step(dt)
+	if not (hosting() or away.on()) or _turning:
+		return
+	_tell_of_me()
+	_follow()
+	_next_second -= dt
+	if _next_second <= 0.0:
+		_next_second = 1.0
+		party.change_me(_me())
+		_make_room()
+	if hosting():
+		_host(dt)
+
+
+## Where I walk, how I sit and what I do with my hands.
+func _tell_of_me() -> void:
+	var down: bool = hosting() and (game.shore != null or game.mode == game.Mode.MOVING)
+	if down != _was_down:
+		_was_down = down
+		party.tell("down", {"on": down})
+		company.let_go("me")
+	if down:
+		return
+	var walker: Walker = game.walker
+	var tile := company.tile_of("me")
+	if tile != party.my_tile:
+		party.walk(tile)
+		_stood = ""
+	if walker.is_walking() or not walker._hop.is_empty():
+		return
+	var person: PersonModel = game.person
+	var eats: String = game.cooking._eating if game.cooking._bites > 0.0 else ""
+	var now := "%s %s %s" % [person.action, eats, tile]
+	if now != _stood:
+		_stood = now
+		party.tell("stance", _stance())
+
+
+func _stance() -> Dictionary:
+	var person: PersonModel = game.person
+	var p := person.position
+	return {"a": person.action, "at": [snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01)], "r": snappedf(person.rotation.y, 0.01),
+		"eat": game.cooking._eating if game.cooking._bites > 0.0 else ""}
+
+
+## Two people who end up on one tile: the guest steps aside. Everybody steps off a building site.
+func _make_room() -> void:
+	if game.walker.is_walking() or not game.walker._hop.is_empty() or game.person.action != "":
+		return
+	if is_building_on(game.walker.tile) or not hosting() and not company.hands.has("me") and company.tiles().has(game.walker.tile):
+		var to := company.free_near(game.walker.tile)
+		if to != game.walker.tile:
+			game.walker.go([to] as Array[Vector2i], false)
+
+
+# --- What the others say ------------------------------------------------------------------------------------------
+
+
+func _told(id: String, what: String, with: Dictionary) -> void:
+	if not (hosting() or away.on()):
+		return
+	match what:
+		"hi":
+			_tell_all_to(id)
+		"stance":
+			company.stand(id, with)
+		"gesture":
+			company.gesture(id, str(with.get("id", "")))
+		"say":
+			var words := Friends.phrase(str(with.get("id", "")))
+			company.speak(id, words)
+			if words != "" and game.hud.toast_text() == "" and _is_out_of_sight(id):
+				game.hud.say(words, 3.0, _start_name(called(id)))
+		"hand":
+			_hand(id, with)
+		"hands":
+			_hands(id, str(with.get("l", "")))
+		"down":
+			if company.people.has(id):
+				company.people[id].down = with.get("on") == true
+				company.let_go(id)
+				say("down" if with.get("on") == true else "back_up", {"name": called(id)}, 3.0)
+		"water", "pet", "help":
+			if hosting():
+				_asked(id, what, with)
+		_:
+			if id == party.host and away.on():
+				_from_host(what, with)
+
+
+## What somebody who has just come can't know yet.
+func _tell_all_to(id: String) -> void:
+	party.tell("stance", _stance(), id)
+	if _was_down:
+		party.tell("down", {"on": true}, id)
+	if company.hands.has("me"):
+		_tell_hands()
+	if hosting():
+		_tell_clock()
+		party.tell("pals", {"list": _pals()}, id)
+		if not site.is_empty():
+			party.tell("site", _site_for_others(), id)
+
+
+func _is_out_of_sight(id: String) -> bool:
+	var where := company.body(id).global_position + Vector3(0, 1.0, 0)
+	return game.view.is_position_behind(where) or not game.hud._root.get_viewport_rect().has_point(game.view.unproject_position(where))
+
+
+func ask_host(what: String, with := {}) -> void:
+	if party:
+		party.tell(what, with, party.host)
+
+
+# --- The host's side ----------------------------------------------------------------------------------------------
+
+
+func _host(dt: float) -> void:
+	_next_look -= dt
+	if _next_look <= 0.0:
+		_next_look = SOON
+		for some: Dictionary in _mirror.changes(game.sim.state):
+			party.tell("now", some)
+		_tell_pals()
+	_next_clock -= dt
+	if _next_clock <= 0.0:
+		_next_clock = 3.0
+		_tell_clock()
+	if _pot_wait > 0.0:
+		_pot_wait -= dt
+		if _pot_wait <= 0.0:
+			_cook_together()
+	_next_meeting -= dt
+	if _next_meeting <= 0.0:
+		_next_meeting = randf_range(12.0, 22.0)
+		_let_crabs_meet()
+
+
+func _tell_clock() -> void:
+	party.tell("clock", {"now": game.clock.now(), "hour": game.hud.dial.hour})
+
+
+## A guest would like something done. The rules here say whether it is.
+func _asked(id: String, what: String, with: Dictionary) -> void:
+	var sim: Sim = game.sim
+	var uid := int(with.get("uid", -1)) if with.get("uid", -1) is float or with.get("uid", -1) is int else -1
+	match what:
+		"water":
+			var plant := sim.by_uid(uid)
+			if plant.has("stage") and game.content.plants.has(plant.id) and sim.can_care(plant) and sim.care(plant, game.clock.now()):
+				game.home.refresh()
+				game.home.pop(uid, 0.22)
+				if game.shore == null:
+					say("watered", {"name": called(id), "plant": game.content.name_of(plant.id).to_lower()}, 3.0)
+		"pet":
+			var p: SmallCrabs.Pal = game.crabs.at_home.find_pal(uid) if game.crabs.at_home else null
+			if p:
+				p.joy = maxf(p.joy, 0.8)
+				p.squash = 1.0
+				p.wait = maxf(p.wait, 2.5)
+				party.tell("joy", {"uids": [uid]})
+		"help":
+			_help(id)
+
+
+# --- Small crabs --------------------------------------------------------------------------------------------------
+
+
+func visiting_crabs() -> Array:
+	return _visitors.values()
+
+
+## Everybody brings one. It goes where it likes, as the home's own do.
+func _show_visitor(id: String) -> void:
+	var c: Dictionary = _card(id).crab
+	if c.is_empty():
+		_visitors.erase(id)
+		return
+	var had: Dictionary = _visitors.get(id, {})
+	if had.is_empty():
+		c.uid = _next_visitor
+		_next_visitor += 1
+	else:
+		c.uid = had.uid
+	c.by = called(id)
+	c.out = true
+	_visitors[id] = c
+
+
+func pet_visitor(p: SmallCrabs.Pal) -> void:
+	p.squash = 1.0
+	p.joy = maxf(p.joy, 0.8)
+	p.wait = maxf(p.wait, 3.0)
+	game.crabs.at_home.face(p, game.person.position)
+	game.buzz(0.2)
+	game.sound.effect("chirp", 0.85 + 0.5 * fposmod(hash(p.c.kind) * 0.618, 1.0), 0.8)
+	say("crab_with", {"crab": game.sim.crabs.kinds[p.c.kind].name, "name": p.c.by})
+	if party:
+		party.tell("joy", {"uids": [int(p.c.uid)]})
+
+
+func _pals() -> Array:
+	var out := []
+	if is_instance_valid(game.crabs.at_home):
+		for p: SmallCrabs.Pal in game.crabs.at_home.pals:
+			var at: Vector2i = p.path[-1] if not p.path.is_empty() else p.tile
+			out.append({"uid": int(p.c.uid), "kind": p.c.kind, "age": p.c.age, "shell": p.c.shell, "glaze": int(p.c.glaze), "tile": [at.x, at.y],
+				"by": p.c.get("by", "")})
+	return out
+
+
+func _tell_pals() -> void:
+	var group: SmallCrabs = game.crabs.at_home
+	if not is_instance_valid(group):
+		return
+	group.went = _pal_went
+	var who := str(group.pals.map(func(p: SmallCrabs.Pal) -> Array: return [p.c.uid, p.looks]))
+	if who != _pals_told:
+		_pals_told = who
+		party.tell("pals", {"list": _pals()})
+
+
+func _pal_went(p: SmallCrabs.Pal, to: Vector2i, next: Dictionary) -> void:
+	if party == null:
+		return
+	var n := {}
+	for key: String in ["pose", "for", "prop", "on"]:
+		if next.has(key):
+			n[key] = next[key]
+	if next.get("face") is Vector3:
+		n.face = [snappedf(next.face.x, 0.01), snappedf(next.face.y, 0.01), snappedf(next.face.z, 0.01)]
+	party.tell("pal", {"u": int(p.c.uid), "to": [to.x, to.y], "n": n})
+
+
+## Now and then somebody's crab and another one go up to each other and play.
+func _let_crabs_meet() -> void:
+	var group: SmallCrabs = game.crabs.at_home
+	if not is_instance_valid(group) or game.shore:
+		return
+	var idle := group.pals.filter(func(p: SmallCrabs.Pal) -> bool: return p.path.is_empty() and p.hop.is_empty() and p.perch.is_empty() and not p.held and not p.stay)
+	var guests := idle.filter(func(p: SmallCrabs.Pal) -> bool: return p.c.has("by"))
+	if guests.is_empty() or idle.size() < 2:
+		return
+	var a: SmallCrabs.Pal = guests.pick_random()
+	idle.erase(a)
+	var b: SmallCrabs.Pal = idle.pick_random()
+	a.wait = 14.0
+	a.pose = ""
+	if not group.go(b, group.free_near(a.tile, b, 1), {"face": a.node.position, "pose": "", "for": 7.0}):
+		return
+	for i in 40:
+		await get_tree().create_timer(0.25).timeout
+		if party == null or not is_instance_valid(group) or a not in group.pals or b not in group.pals:
+			return
+		if b.path.is_empty() and b.hop.is_empty():
+			break
+	if a.node.position.distance_to(b.node.position) > 2.2:
+		return
+	group.face(a, b.node.position)
+	group.face(b, a.node.position)
+	a.joy = 1.6
+	b.joy = 1.6
+	a.wait = 5.0
+	party.tell("joy", {"uids": [int(a.c.uid), int(b.c.uid)], "meet": true})
+	_chirps()
+
+
+func _chirps() -> void:
+	for i in 4:
+		game.sound.effect("chirp", [1.0, 1.25, 1.1, 1.4][i], 0.35)
+		await get_tree().create_timer(0.24).timeout
+
+
+# --- The guest's side ---------------------------------------------------------------------------------------------
+
+
+func _from_host(what: String, with: Dictionary) -> void:
+	match what:
+		"now":
+			away.change(with)
+		"clock":
+			if with.get("now") is float and with.get("hour") is float:
+				away.set_clock(with.now, with.hour)
+		"pals":
+			var list := []
+			for c: Variant in with.list.slice(0, 12) if with.get("list") is Array else []:
+				var tidy := Friends.tidy_crab(c, away.sim)
+				if tidy.is_empty() or not c.get("tile") is Array or c.tile.size() != 2:
+					continue
+				var tile := Vector2i(int(c.tile[0]), int(c.tile[1]))
+				tidy.uid = int(c.get("uid", 0))
+				tidy.tile = [tile.x, tile.y] if game.open_at_home(tile) else [3, 4]
+				tidy.placed = away.pals != null and away.pals.find_pal(tidy.uid) != null
+				if str(c.get("by", "")) != "":
+					tidy.by = str(c.by).left(24) if Friends.is_said_name(str(c.by)) else "a friend"
+				list.append(tidy)
+			away.pals_told = list
+			away.show_pals()
+		"pal":
+			var p: SmallCrabs.Pal = away.pals.find_pal(int(with.get("u", 0)))
+			if p and with.get("to") is Array and with.to.size() == 2 and with.get("n") is Dictionary:
+				var next := {"pose": str(with.n.get("pose", "")), "for": clampf(float(with.n.get("for", 4.0)), 0.0, 60.0), "prop": str(with.n.get("prop", ""))}
+				if next.prop not in ["", "beads", "star", "mound"] + SmallCrabs.TRY_ON:
+					next.prop = ""
+				if with.n.get("face") is Array and with.n.face.size() == 3:
+					next.face = Vector3(with.n.face[0], with.n.face[1], with.n.face[2])
+				if with.n.has("on"):
+					next.on = int(with.n.on)
+				var to := Vector2i(int(with.to[0]), int(with.to[1]))
+				if game.open_at_home(to):
+					away.pals.go(p, to, next)
+		"joy":
+			for uid: Variant in with.uids if with.get("uids") is Array else []:
+				var p: SmallCrabs.Pal = away.pals.find_pal(int(uid))
+				if p:
+					p.joy = 1.6 if with.has("meet") else maxf(p.joy, 0.8)
+			if with.has("meet"):
+				_chirps()
+		"site":
+			_set_site(with)
+		"built":
+			_celebrate(str(with.get("id", "")), Friends.tidy_names(with.get("by")))
+		"pot":
+			var gift := {"kind": "gift", "id": str(with.get("id", ""))}
+			if Friends.can_be_given(game.content, gift):
+				say("pot_in", {"name": str(with.name).left(24) if Friends.is_said_name(str(with.get("name", ""))) else "Somebody", "thing": "some " + Friends.thing_name(game.content, gift)}, 3.0)
+
+
+# --- Giving -------------------------------------------------------------------------------------------------------
+
+
+## How many of a thing are still to be given, leaving out those already on their way.
+func _spare(gift: Dictionary) -> int:
+	return Friends.held(game.sim, gift) - _giving.values().filter(func(g: Dictionary) -> bool: return g.mine and g.gift.kind == gift.kind and g.gift.id == gift.id).size()
+
+
+func _give(to: String, gift: Dictionary, with: Dictionary, mine: bool) -> void:
+	var n := party._gift_n + 1  # Known beforehand, because the answer can come before present() returns.
+	_giving[n] = {"gift": gift, "mine": mine, "to": to, "why": with.get("why", "")}
+	party.present(to, gift, with)
+
+
+## A guest pulls something up out of the satchel. It is wrapped and left where they stand.
+func leave_gift(thing: Dictionary, index: int) -> void:
+	var gift := {"kind": thing.kind, "id": thing.id}
+	if party == null or not Friends.can_be_given(game.content, gift) or _spare(gift) < 1:
+		game.hud.cloth.refuse(index)
+		return
+	if gift.kind == "stored":  # Something built together keeps its names.
+		for item: Dictionary in game.sim.state.bag.stored_items:
+			if item.id == gift.id and item.has("by"):
+				gift.by = item.by
+				gift.built_utc = item.get("built_utc", 0.0)
+	game.hud.cloth.open = false
+	game.sound.effect("page", 1.2, 0.7)
+	game.person.action = ""
+	_give(party.host, gift, {"tile": [game.walker.tile.x, game.walker.tile.y], "why": "parcel"}, true)
+
+
+## Something held out to somebody and let go over them. Returns whether it was taken for them.
+func hand_to(job: Dictionary, points: Array) -> bool:
+	if not hosting() or job.how not in ["gift", "dish"]:
+		return false
+	for point: Vector2 in points:
+		var id := company.at(point, 46.0)
+		if id != "":
+			_give(id, {"kind": job.how, "id": job.id}, {"why": "gift"}, true)
+			return true
+	return false
+
+
+## The other phone has it, or never will.
+func _answered(n: int, ok: bool) -> void:
+	if not _giving.has(n):
+		return
+	var given: Dictionary = _giving[n]
+	_giving.erase(n)
+	if not given.mine:
+		return
+	if ok:
+		Friends.let_go(game.sim, given.gift)
+	var thing := Friends.thing_name(game.content, given.gift)
+	match given.why:
+		"parcel":
+			if ok:
+				say("left_gift", {"host": _name_now(given.to)})
+			else:
+				say("no_room" if party and not party.is_over() else "gift_back", {"host": _name_now(given.to)}, 5.0)
+		"gift":
+			if ok:
+				say("gave", {"name": _name_now(given.to), "thing": thing})
+			else:
+				say("gift_back", {"host": _name_now(given.to)}, 5.0)
+		"pot":
+			if ok:
+				game.hud.say("In goes the %s." % thing, 2.5)
+			else:
+				say("pot_out", {"host": _name_now(given.to)})
+
+
+func _name_now(id: String) -> String:
+	return called(id) if party and party.people.has(id) else str(_last_names.get(id, "your friend"))
+
+
+## Something somebody hands over. Returns whether there was somewhere to put it. Called once for each present.
+func _take(from: String, gift: Dictionary, with: Dictionary) -> bool:
+	if not Friends.can_be_given(game.content, gift):
+		return false
+	var why := str(with.get("why", ""))
+	var thing := Friends.thing_name(game.content, gift)
+	if not hosting():
+		if from != party.host:
+			return false
+		Friends.receive(game.sim, gift)
+		game.hud.bump()
+		match why:
+			"copy": game.hud.say(Friends.say("build_copy"), 5.0)
+			"bowl": say("pot_done", {"dish": Kitchen.about(gift.id).name}, 5.0)
+			_: say("given", {"name": called(from), "thing": thing})
+		return true
+	if why == "pot":
+		return _into_pot(from, gift)
+	var at := company.tile_of(from) if company.people.has(from) else Vector2i(4, 4)
+	var parcel := Friends.leave_parcel(game.sim, gift, at, _card(from).name, game.clock.now(), company.tiles().merged({company.tile_of("me"): "me"}))
+	if parcel.is_empty():
+		return false
+	game.home.refresh()
+	game.home.pop(int(parcel.uid), 0.25)
+	if game.shore == null:
+		game.hands.thud(Friends.PARCEL, 0.8)
+	say("parcel_from", {"name": called(from)}, 4.5)
+	return true
+
+
+## The host opens one, today or any other day.
+func open_parcel(item: Dictionary) -> void:
+	game.walker.go([Sim.tile_of(item)] as Array[Vector2i], true, func() -> void: unwrap(item))
+
+
+func unwrap(item: Dictionary) -> void:
+	var node: Node3D = game.home.things.get(int(item.uid))
+	var at: Vector3 = node.global_position + Vector3(0, 0.4, 0) if node else game.person.global_position
+	var gift := Friends.open_parcel(game.sim, item)
+	if gift.is_empty():
+		return
+	game.home.refresh()
+	game.crabs.sparkle(at)
+	game.crabs.tune([0, 4, 7, 12], 0.09, 0.4)
+	var mesh := _mesh_of(gift)
+	if mesh:
+		var flying := Node3D.new()
+		game.add_child(flying)
+		game.look.put_mesh(mesh, flying)
+		flying.global_position = at
+		flying.scale = Vector3.ONE * (0.6 if gift.kind == "stored" else 1.0)
+		game.into_satchel(flying, flying.queue_free)
+	say("parcel_open", {"thing": _start_name(Friends.thing_name(game.content, gift)), "name": Friends.name_of(str(item.get("from", "")))}, 5.0)
+
+
+func _mesh_of(gift: Dictionary) -> Mesh:
+	match gift.kind:
+		"gift": return PlantModels.gift(gift.id)
+		"seed": return PlantModels.body(gift.id, 0)
+		"dish": return FoodModels.bowl(gift.id)
+		"stored": return ObjectModels.get_mesh(gift.id)
+	return null
+
+
+# --- One pot for everybody ----------------------------------------------------------------------------------------
+
+
+## Whether friends have put things in the pot that is waiting. Then the host's own go in with them.
+func sharing_pot() -> bool:
+	return _pot_shared and not game.cooking.pot.is_empty()
+
+
+func _into_pot(from: String, gift: Dictionary) -> bool:
+	var fires: Array = game.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "fire_ring" and game.sim.is_on(i))
+	var cooking: Cooking = game.cooking
+	if fires.is_empty() or gift.kind != "gift" or not Kitchen.is_edible(game.content, gift.id) or game.shore or cooking.busy() or cooking.pot.size() >= Kitchen.MOST:
+		return false
+	if cooking.pot.is_empty() or not _pot_shared and not game.hud.cloth.open:
+		cooking.pot.clear()
+		cooking._fire = int(fires[0].uid)
+	_pot_shared = true
+	Friends.receive(game.sim, gift)
+	cooking.pot.append(gift.id)
+	cooking._toss(gift.id, cooking.pot.size(), company.people[from].person if company.people.has(from) else null)
+	if game.hud.cloth.open and game.satchel.mode == "cooking":
+		game.satchel.fill()
+	var thing := "some " + game.content.plants[gift.id].gift as String
+	say("pot_in", {"name": called(from), "thing": thing}, 3.0)
+	for id: String in others():
+		if id != from:
+			party.tell("pot", {"name": called(from), "id": gift.id}, id)
+	_pot_wait = POT_WAITS if cooking.pot.size() < Kitchen.MOST else 1.2
+	return true
+
+
+func _cook_together() -> void:
+	if not sharing_pot() or game.cooking.busy():
+		return
+	if game.hud.cloth.open and game.satchel.mode == "cooking":  # The host is still choosing.
+		_pot_wait = 2.0
+		return
+	game.cooking.start(false)
+
+
+## A pot is ready. Whoever is here gets a bowl.
+func served(dish: String) -> void:
+	_pot_shared = false
+	_pot_wait = 0.0
+	if hosting():
+		for id: String in others():
+			_give(id, {"kind": "dish", "id": dish}, {"why": "bowl"}, false)
+
+
+## A guest at the fire.
+func open_pot(fire: Dictionary) -> void:
+	game.walker.go([Sim.tile_of(fire)] as Array[Vector2i], true, func() -> void:
+		if party == null or not away.on():
+			return
+		if not away.sim.is_on(fire) or not company.people.has(party.host) or company.people[party.host].down:
+			say("pot_out", {"host": called(party.host)})
+		elif Kitchen.larder(game.sim).is_empty():
+			say("pot_empty")
+		else:
+			game.satchel.open("pot"))
+
+
+func fill(cloth: Cloth) -> void:
+	for id: String in Kitchen.larder(game.sim):
+		var left := _spare({"kind": "gift", "id": id})
+		if left > 0:
+			var gift: String = "ginger" if id == "ginger" else game.content.plants[id].gift
+			cloth.things.append({"kind": "food", "id": id, "picture": game.hud.thumbs.get("gift:" + id), "under": "%d picked" % left, "name": _start_name(gift)})
+
+
+func act(thing: Dictionary) -> void:
+	game.hud.cloth.open = false
+	var gift := {"kind": "gift", "id": thing.id}
+	if party and _spare(gift) > 0:
+		_give(party.host, gift, {"why": "pot"}, true)
+
+
+# --- Building together --------------------------------------------------------------------------------------------
+
+
+func is_building_on(tile: Vector2i) -> bool:
+	return not site.is_empty() and tile in _site_cells()
+
+
+func _site_cells() -> Array[Vector2i]:
+	return game.here_sim().cells(site.id, Vector2i(int(site.tile[0]), int(site.tile[1])), int(site.turn))
+
+
+## The host has picked something. It is set out on the nearest clear ground.
+func start_building(id: String) -> void:
+	game.hud.close()
+	if not hosting():
+		return
+	var tile: Variant = Friends.room_for(game.sim, id, game.walker.tile, company.tiles().merged({company.tile_of("me"): "me"}))
+	if tile == null:  # Only where somebody stands. They step aside.
+		tile = Friends.room_for(game.sim, id, game.walker.tile)
+	if tile == null:
+		var size: Vector2i = game.content.size_of(id, 0)
+		say("build_no_room", {"wide": size.x, "deep": size.y}, 5.0)
+		return
+	_set_site(Friends.new_site(id, tile))
+	party.tell("site", _site_for_others())
+	game.hud.say(Friends.build(id).say + " " + Friends.say("build_go"), 6.0)
+
+
+func _site_for_others() -> Dictionary:
+	return {"id": site.id, "tile": site.tile, "turn": site.turn, "done": site.done, "need": site.need, "many": site.by.size()} if not site.is_empty() else {}
+
+
+func _set_site(to: Dictionary) -> void:
+	var known: Dictionary = Friends.build(str(to.get("id", "")))
+	if known.is_empty() or not to.get("tile") is Array or to.tile.size() != 2:
+		site = {}
+		if is_instance_valid(_site_node):
+			_site_node.queue_free()
+		_site_node = null
+		return
+	var fresh: bool = site.is_empty() or site.id != to.id or not is_instance_valid(_site_node)
+	site = to
+	site.need = int(known.steps)
+	site.done = clampi(int(to.get("done", 0)), 0, site.need)
+	site.turn = 0
+	if fresh:
+		if is_instance_valid(_site_node):
+			_site_node.queue_free()
+		_site_node = BuildingSite.new()
+		game.here_home().add_child(_site_node)
+		_site_node.build(game.look, site)
+		_site_node.position = game.here_home().thing_middle(site.id, Vector2i(int(site.tile[0]), int(site.tile[1])), 0, false)
+		if not hosting():
+			game.hud.say(known.say + " " + Friends.say("build_go"), 5.0)
+	else:
+		_site_node.site = site
+		_show_progress()
+
+
+func _show_progress() -> void:
+	_site_node.show_done(int(site.done))
+	game.hands.thud(site.id if site.id != "sandcastle" else "earth", 0.6)
+	game.crabs.tune([Chores.TUNE[mini(int(site.done), Chores.TUNE.size() - 1)]], 0.1, 0.3)
+
+
+func _site_has(at: Vector2) -> bool:
+	if site.is_empty() or not is_instance_valid(_site_node):
+		return false
+	var tile: Variant = game.here_home().tile_under(game.view.project_ray_origin(at), game.view.project_ray_normal(at))
+	return tile != null and tile in _site_cells() or game.screen_gap(_site_node.global_position + Vector3(0, 0.4, 0), at) < 40.0
+
+
+## Goes over and keeps at it until it is done or the player walks off.
+func _lend_a_hand() -> void:
+	game.walker.go(_site_cells(), true, func() -> void: _work(game.walker.errand))
+
+
+func _work(errand: int) -> void:
+	while party and not site.is_empty() and errand == game.walker.errand:
+		var person: PersonModel = game.person
+		person.action = Chores.action_for(_site_node.how())
+		for i in 3:
+			person.strike = 1.0
+			await get_tree().create_timer(STEP / 3.0).timeout
+			if party == null or site.is_empty() or errand != game.walker.errand:
+				break
+		if party == null or site.is_empty() or errand != game.walker.errand:
+			break
+		if hosting():
+			_help("me")
+		else:
+			ask_host("help")
+			if int(site.done) == int(site.need) - 1 and int(site.get("many", 2)) < 2:
+				say("build_more")
+				break
+		if hosting() and not site.is_empty() and int(site.done) == int(site.need) - 1 and site.by.size() < 2:
+			say("build_more")
+			break
+	if errand == game.walker.errand and game.person.action in ["hammer", "pat", "tie", "dig"]:
+		game.person.action = ""
+
+
+## Host only: somebody has done a step's worth.
+func _help(id: String) -> void:
+	if site.is_empty():
+		return
+	var many: int = site.by.size()
+	var counted := Friends.help(site, id)
+	if not counted and site.by.size() == many:
+		return
+	if counted:
+		_show_progress()
+	if not Friends.is_done(site):
+		party.tell("site", _site_for_others())
+		return
+	var names := []
+	for who: String in site.by:
+		var name: String = game.sim.state.friends.name if who == "me" else _names_of.get(who, "")
+		if name not in names:
+			names.append(name)
+	var now: float = game.clock.now()
+	var built := site
+	_set_site({})
+	party.tell("site", {})
+	var item := Friends.finish(game.sim, built, names, now)
+	var copy := {"kind": "stored", "id": Friends.build(built.id).copy, "by": names, "built_utc": now}
+	for who: String in built.by:
+		if who == "me":
+			Friends.receive(game.sim, copy)
+		elif party.people.has(who):
+			_give(who, copy, {"why": "copy"}, false)
+	for some: Dictionary in _mirror.changes(game.sim.state):  # So that it stands there as the site goes.
+		party.tell("now", some)
+	game.home.refresh()
+	if item.has("uid"):
+		game.home.pop(int(item.uid), 0.2)
+	party.tell("built", {"id": built.id, "by": names})
+	_celebrate(built.id, names)
+
+
+func _celebrate(id: String, names: Array) -> void:
+	if Friends.build(id).is_empty():
+		return
+	game.crabs.tune([0, 4, 7, 12, 16, 19], 0.11, 0.5)
+	game.buzz(0.6)
+	game.person.play("cheer")
+	for g: Company.Guest in company.people.values():
+		g.person.play("cheer")
+	for item: Dictionary in game.here_sim().state.home.items:
+		if item.id == id and item.has("by") and game.here_home() and game.here_home().things.has(int(item.uid)):
+			game.crabs.sparkle(game.here_home().things[int(item.uid)].global_position + Vector3(0, 0.6, 0))
+	game.hud.say(Friends.say("build_done", {"thing": game.content.name_of(id), "names": Friends.listed(names.map(Friends.name_of))}) + (" " + Friends.say("build_copy") if hosting() else ""), 6.0)
+
+
+## Who made this, and when.
+func tell_builders(thing: Dictionary) -> void:
+	var words: String = game.words.objects.get(thing.id, "")
+	if not thing.get("by", []).is_empty():
+		var day := Time.get_date_dict_from_unix_time(int(float(thing.get("built_utc", 0.0)) + Time.get_time_zone_from_system().bias * 60))
+		var date := "%d %s" % [day.day, ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][day.month]]
+		words = Friends.say("built_by", {"names": Friends.listed(thing.by.map(Friends.name_of)), "date": date}) + " " + words
+	game.hud.say(words, 5.0)
+
+
+# --- Hands --------------------------------------------------------------------------------------------------------
+
+
+## A touch on somebody. From far off it walks up to them. Close by it holds out a hand, takes theirs or lets go.
+func _touch(id: String) -> void:
+	if company.partner("me") == id:
+		_let_go()
+		return
+	if _time < float(_offers.get(id, 0.0)):
+		_offers.erase(id)
+		_walk_up(id, func() -> void:
+			party.tell("hand", {"do": "take"}, id)
+			company.let_go("me")
+			company.hands["me"] = id
+			_tell_hands()
+			say("holding", {"name": called(id)}))
+		return
+	var near: bool = company.body(id).global_position.distance_to(game.person.global_position) < 2.4
+	if not near:
+		_walk_up(id, Callable())
+		return
+	_walk_up(id, func() -> void:
+		party.tell("hand", {"do": "offer"}, id)
+		say("offered", {"name": called(id)}))
+
+
+func _walk_up(id: String, then: Callable) -> void:
+	if game.person.action in Company.SITS or company.people[id].seated:
+		if then.is_valid() and game.person.global_position.distance_to(company.body(id).global_position) < 2.4:
+			then.call()
+			return
+	game.walker.go([company.tile_of(id)] as Array[Vector2i], true, func() -> void:
+		if then.is_valid() and party and company.people.has(id):
+			then.call())
+
+
+func _hand(id: String, with: Dictionary) -> void:
+	match with.get("do"):
+		"offer":
+			_offers[id] = _time + OFFER_FOR
+			company.gesture(id, "point")
+			game.buzz(0.2)
+			say("offer", {"name": called(id)}, 5.0)
+		"take":
+			say("holding", {"name": called(id)})
+		"drop":
+			if company.hands.get("me", "") == id:
+				_let_go()
+
+
+func _tell_hands() -> void:
+	var leader: String = company.hands.get("me", "")
+	for id: String in others():
+		party.tell("hands", {"l": "you" if id == leader else leader}, id)
+
+
+func _hands(id: String, leader: String) -> void:
+	company.hands.erase(id)
+	if leader == "you":
+		if company.hands.get("me", "") != id:
+			company.hands[id] = "me"
+	elif company.people.has(leader) and leader != id:
+		company.hands[id] = leader
+
+
+func _let_go() -> void:
+	var id := company.partner("me")
+	if id == "":
+		return
+	if company.hands.has("me"):
+		company.hands.erase("me")
+		_tell_hands()
+	else:
+		company.hands.erase(id)
+		party.tell("hand", {"do": "drop"}, id)
+	say("let_go", {}, 2.0)
+
+
+## Whoever is led keeps beside whoever leads.
+func _follow() -> void:
+	var leader: String = company.hands.get("me", "")
+	if leader == "" or not company.people.has(leader):
+		return
+	var to := company.tile_of(leader)
+	var mine := company.tile_of("me")
+	if maxi(absi(to.x - mine.x), absi(to.y - mine.y)) <= 1 and to != mine or game.person.action in Company.SITS and not company.people[leader].walker.is_walking():
+		return
+	var taken := company.tiles()
+	for r in [1, 2]:  # In a tight corner, a step further off.
+		var beside := {}
+		for x in range(-r, r + 1):
+			for y in range(-r, r + 1):
+				var t := to + Vector2i(x, y)
+				if t != to and game.open_at_home(t) and not taken.has(t):
+					beside[t] = true
+		if beside.has(mine):
+			return
+		if not beside.is_empty():
+			var tiles: Array[Vector2i] = []
+			tiles.assign(beside.keys())
+			game.walker.go(tiles, false)  # Things built in the way don't part them: go squeezes through.
+			return
+
+
+# --- Seats --------------------------------------------------------------------------------------------------------
+
+
+## A place on this that nobody is sitting on, the nearest first: [where, which way, how]. [] if there is none.
+func free_seat(item: Dictionary, quiet := false) -> Array:
+	var home: Home = game.here_home()
+	if not home.things.has(int(item.uid)):
+		return []
+	var node: Node3D = home.things[int(item.uid)]
+	var all := ObjectModels.seats(item.id) if not others().is_empty() or item.id == "feast_table" else [ObjectModels.seat(item.id)]
+	var best := []
+	var near := INF
+	for seat: Array in all:
+		var at: Vector3 = node.position + node.basis.orthonormalized() * (seat[0] as Vector3)
+		var taken := company.people.values().any(func(g: Company.Guest) -> bool: return g.stance.get("a", "") in Company.SITS and (g.stance.at as Vector3).distance_to(at) < 0.6)
+		var gap: float = at.distance_to(game.person.position)
+		if not taken and gap < near:
+			near = gap
+			best = seat
+	if best.is_empty() and not quiet:
+		say("taken", {}, 3.0)
+	return best
+
+
+# --- Touch --------------------------------------------------------------------------------------------------------
+
+
+func button_has(at: Vector2) -> bool:
+	return _button.modulate.a > 0.4 and Rect2(_button.position, _button.size).grow(10).has_point(at)
+
+
+## Whether a touch was for somebody, for the building site or for the speech button.
+func tap(at: Vector2) -> bool:
+	if party == null or not (hosting() or away.on()):
+		return false
+	if button_has(at):
+		game.sound.effect("tap", 1.0, 0.5)
+		open_words()
+		return true
+	var id := company.at(at)
+	if id != "":
+		game.sound.play("tap")
+		_touch(id)
+		return true
+	if _site_has(at):
+		game.sound.play("tap")
+		_lend_a_hand()
+		return true
+	if company.hands.has("me") and game.here_home().tile_under(game.view.project_ray_origin(at), game.view.project_ray_normal(at)) != null:
+		_let_go()  # Going one's own way.
+	return false
+
+
+func _show_button(dt: float) -> void:
+	var on: bool = party != null and not others().is_empty() and (hosting() and game.mode == game.Mode.HOME or game.mode == game.Mode.VISITING) \
+			and not game.hud.is_open() and not game.hud.cloth.open and not game.hud.framing and not _turning
+	_button.modulate.a = move_toward(_button.modulate.a, float(on), dt * 5.0)
+	_button.visible = _button.modulate.a > 0.0
+	var size: Vector2 = game.hud._root.get_viewport_rect().size
+	_button.position = Vector2(18, size.y - game.hud._safe.y - 84)
+
+
+## A speech bubble on the same round of cloth as the cog.
+func _draw_button() -> void:
+	var c := Vector2.ONE * BUTTON * 0.5
+	_button.draw_circle(c + Vector2(0, 2), BUTTON * 0.5 + 1.0, Color(0.02, 0.06, 0.10, 0.28), true, -1.0, true)
+	_button.draw_circle(c, BUTTON * 0.5, Hud.CREAM, true, -1.0, true)
+	_button.draw_circle(c, BUTTON * 0.5 - 2.0, Cloth.DYE, true, -1.0, true)
+	var bubble := PackedVector2Array()
+	for i in 24:
+		var a := i * TAU / 24.0
+		bubble.append(c + Vector2(cos(a) * 15.5, sin(a) * 11.5 - 2.0))
+	_button.draw_colored_polygon(bubble, Hud.CREAM)
+	_button.draw_colored_polygon(PackedVector2Array([c + Vector2(-9, 5), c + Vector2(1, 8), c + Vector2(-10, 16)]), Hud.CREAM)
+	for x: float in [-6.5, 0.0, 6.5]:
+		_button.draw_circle(c + Vector2(x, -2), 1.9, Cloth.DYE, true, -1.0, true)
+
+
+# --- Pages --------------------------------------------------------------------------------------------------------
+
+
+## Ten things to do and twenty to say. There is no way to type anything.
+func open_words() -> void:
+	var hud: Hud = game.hud
+	var wide := 3 if Paper.text < 1.2 else 2
+	var acts := Friends.gestures().map(func(g: Array) -> Control: return hud._answer(g[1], _do.bind(g[0]), 19))
+	var says := Friends.phrases().map(func(p: Array) -> Control:
+		var b := hud._answer(p[1], _speak.bind(p[0]), 19)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		return b)
+	for b: Button in acts:
+		b.add_theme_color_override("font_color", Hud.CREAM)
+	hud.open_parts([hud.many(acts, wide, 200.0 if wide == 3 else 175.0), hud.many(says, 2 if Paper.text < 1.2 else 1, 300.0)], hud.close)
+
+
+func _do(what: String) -> void:
+	game.hud.close()
+	game.person.play(what)
+	if party:
+		party.tell("gesture", {"id": what})
+
+
+func _speak(what: String) -> void:
+	game.hud.close()
+	company.speak("me", Friends.phrase(what))
+	if party:
+		party.tell("say", {"id": what})
+
+
+func open_page() -> void:
+	var hud: Hud = game.hud
+	if game.sim.state.friends.name == "":
+		_choose_name(open_page)
+		return
+	var names := others().map(called)
+	if hosting():
+		var parts := [hud._line(_start_name(Friends.say("with", {"names": Friends.listed(names) + (" is" if names.size() == 1 else " are")})) if not names.is_empty() else Friends.say("alone"))]
+		if names.size() < Party.MOST - 1:
+			parts.append(hud._answer("Invite a friend", door.invite))
+			parts.append(hud._answer("Share your code, " + door.code_text(), door.share))
+		if not names.is_empty() and site.is_empty() and game.mode == game.Mode.HOME:
+			parts.append(hud._answer("Build something together", _choose_build))
+		parts.append(hud._answer("Say goodnight", _ask_goodnight if not names.is_empty() else func() -> void:
+			hud.close()
+			goodnight()))
+		parts.append(hud._answer("Back", hud.close, 18))
+		hud.open_parts(parts, hud.close)
+	elif away.on():
+		hud.open_choice(Friends.say("visiting", {"host": called(party.host)}), [["Stay a while", hud.close], ["Walk home", go_home]])
+	elif party:
+		_wait_page()
+	else:
+		hud.open_parts([hud._line(Friends.say("open"), 19), hud._answer("Open my home", _host_now), hud._answer("Visit a friend", _ask_code),
+			hud._answer("I'm called " + Friends.name_of(game.sim.state.friends.name), _choose_name.bind(open_page)), hud._answer("Back", hud.close, 18)], hud.close)
+
+
+func _host_now() -> void:
+	game.hud.close()
+	game.hud.say(Friends.say("signing_in"), 8.0)
+	door.open_home()
+
+
+func _ask_goodnight() -> void:
+	game.hud.open_choice(Friends.say("goodnight"), [["Goodnight", func() -> void:
+		game.hud.close()
+		goodnight()], ["Not yet", game.hud.close]])
+
+
+func _wait_page() -> void:
+	game.hud.open_choice(Friends.say("looking"), [["Stop looking", func() -> void:
+		game.hud.close()
+		stop()]])
+
+
+func _choose_name(then: Callable) -> void:
+	var hud: Hud = game.hud
+	var parts := Friends.names().map(func(n: Array) -> Control: return hud._answer(n[1], func() -> void:
+		game.sim.state.friends.name = n[0]
+		game.sim.dirty = true
+		if party:
+			party.change_me(_me())
+		then.call(), 20))
+	hud.open_parts([hud._line(Friends.say("who"), 19), hud.many(parts, 3 if Paper.text < 1.2 else 2, 375.0)], hud.close)
+
+
+func _choose_build() -> void:
+	var options := Friends.builds().map(func(b: Dictionary) -> Array: return [game.content.name_of(b.id), start_building.bind(b.id)])
+	game.hud.open_choice(Friends.say("build_what"), options + [["Not now", game.hud.close]])
+
+
+func _ask_code() -> void:
+	var hud: Hud = game.hud
+	var field := LineEdit.new()
+	field.placeholder_text = "6 numbers"
+	field.max_length = 7
+	field.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+	field.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	field.custom_minimum_size.y = 54
+	field.add_theme_font_override("font", Paper.font("Alegreya", 700))
+	field.add_theme_font_size_override("font_size", Paper.pt(26))
+	var go := hud._answer("Go", func() -> void:
+		var code := field.text.replace(" ", "")
+		if code.length() == 6 and code.is_valid_int():
+			DisplayServer.virtual_keyboard_hide()
+			visit(code.to_int()))
+	hud.open_parts([hud._line(Friends.say("code")), field, go, hud._answer("Back", open_page, 18)], hud.close)

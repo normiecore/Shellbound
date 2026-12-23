@@ -9,6 +9,8 @@ const MATTER := {"hut": "wood", "cottage": "stone", "perch_post": "wood", "small
 	"low_wall": "stone", "steps": "stone", "little_boat": "wood", "keepsake_shelf": "wood", "tarp_shelter": "wood", "bench": "wood", "lantern": "stone", "washing_line": "wood", "water_bowl": "stone",
 	"flat_stone": "stone", "path": "stone", "fence": "wood", "pot": "stone", "rug": "cloth", "table": "wood", "hammock": "cloth",
 	"sewing_basket": "cloth", "fire_ring": "stone",
+	"driftwood_arch": "wood", "lantern_string": "wood", "feast_table": "wood", "small_sandcastle": "wood", "small_driftwood_arch": "wood",
+	"small_lantern_string": "wood", "small_feast_table": "wood", "parcel": "cloth",
 	"crab_nook": "wood", "shell_smooth": "stone", "shell_ridged": "stone"}
 const SMALL := ["gift", "dye", "dish", "keepsake"]  ## Small things out of the satchel, carried to someone or something.
 const HEAVY := {"stone": 1.0, "wood": 0.8, "earth": 0.4, "cloth": 0.35}
@@ -62,14 +64,15 @@ var gap_to_thing := INF
 
 ## The thing under a touch: by what you can see of it first, then by the ground it stands on.
 func thing_at(at: Vector2) -> Dictionary:
-	var sim: Sim = game.sim
-	var tile: Variant = game.home.tile_under(game.view.project_ray_origin(at), game.view.project_ray_normal(at))
+	var sim: Sim = game.here_sim()
+	var home: Home = game.here_home()
+	var tile: Variant = home.tile_under(game.view.project_ray_origin(at), game.view.project_ray_normal(at))
 	var best := {}
 	var near := 26.0
 	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
 		if game.content.is_ground(thing.id):
 			continue
-		var node: Node3D = game.home.things[int(thing.uid)]
+		var node: Node3D = home.things[int(thing.uid)]
 		if not node.visible:
 			continue
 		var points: Array[Vector3] = ObjectModels.touch_points(thing.id)
@@ -446,7 +449,9 @@ func keep_warm(uid: int) -> void:
 func _put_back(job: Dictionary) -> void:
 	_release(job)
 	var node: Node3D = job.node
-	if job.how == "move" and job.stow:
+	if job.how == "move" and job.stow and job.id == Friends.PARCEL:
+		game.together.unwrap(job.thing)  # A parcel put in the satchel is opened on the way.
+	elif job.how == "move" and job.stow:
 		game.sim.put_away(job.thing)
 	elif job.how == "made":
 		game.sim.unmake(job.id)
@@ -465,6 +470,9 @@ func _put_back(job: Dictionary) -> void:
 
 func _let_go_gift(job: Dictionary) -> void:
 	var node: Node3D = job.node
+	if not job.stow and game.together.hand_to(job, [finger - Vector2(0, ABOVE * 0.6), finger]):
+		node.queue_free()
+		return
 	if job.get("face", false) and not job.stow:
 		if job.how == "dish":
 			game.give_dish(job.id)

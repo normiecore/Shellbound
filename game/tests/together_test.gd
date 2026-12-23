@@ -1,0 +1,757 @@
+extends SceneTree
+## Three whole games at once, each on its own pretend phone, joined by a pretend Game Center that is slow and loses
+## things. Ann opens her home, Ben and Cat come over, and everything is done by touching their screens.
+##   godot --headless --path game -s res://tests/together_test.gd
+## Add `-- FOLDER` (and a real display) for pictures. ONLY=meet,hands does just those parts. TEXT=1.45 plays it with the largest words.
+
+const SIZE := Vector2i(390, 844)
+
+var failures := PackedStringArray()
+var pictures := ""
+var wire := Wire.new()
+var phones := {}  ## Name to Phone.
+var _shots := 0
+
+
+## Carries what is sent from one phone to the others.
+class Wire extends Node:
+	var links := {}  ## Name to Pretend.
+	var rooms := {}  ## Name to the room they are in.
+	var on_way := []  ## [when, to, event]
+	var time := 0.0
+	var lag := 0.10
+	var rng := RandomNumberGenerator.new()
+	var log := []
+
+	func post(to: String, e: Dictionary, late := 0.0) -> void:
+		on_way.append([time + lag + late, to, e])
+
+	func enter(who: String, room: String) -> void:
+		if rooms.get(who, "") == room:
+			return
+		rooms[who] = room
+		for other: String in rooms:
+			if other != who and rooms[other] == room:
+				post(who, {"e": "joined", "id": other, "name": "Real Name Of " + other})
+				post(other, {"e": "joined", "id": who, "name": "Real Name Of " + who})
+
+	func leave(who: String) -> void:
+		var room: String = rooms.get(who, "")
+		rooms.erase(who)
+		if room != "":
+			for other: String in rooms:
+				if rooms[other] == room:
+					post(other, {"e": "left", "id": who})
+
+	func _process(dt: float) -> void:
+		time += dt
+		var now := on_way.filter(func(m: Array) -> bool: return m[0] <= time)
+		on_way = on_way.filter(func(m: Array) -> bool: return m[0] > time)
+		for m: Array in now:
+			if links.has(m[1]):
+				links[m[1]].happened.emit(m[2])
+
+
+## One phone's Apple.
+class Pretend extends Node:
+	signal happened(event: Dictionary)
+	var who := ""
+	var wire: Wire
+	var asked := []
+
+	func ask(what: String, with := {}) -> bool:
+		asked.append(what)
+		match what:
+			"start": wire.post(who, {"e": "signed_in", "id": who, "name": "Real Name Of " + who, "most": 4, "allowed": true})
+			"code": wire.enter(who, str(int(with.group)))
+			"leave": wire.leave(who)
+			"send":
+				var text: String = with.text
+				for other: String in wire.rooms:
+					if other != who and with.to in ["", other] and wire.rooms[other] == wire.rooms.get(who, "-"):
+						if with.sure or wire.rng.randf() > 0.3:
+							wire.post(other, {"e": "heard", "from": who, "text": text}, 0.0 if with.sure else wire.rng.randf() * 0.1)
+							wire.log.append(text)
+		return true
+
+
+## One player's phone and the game on it.
+class Phone:
+	var who := ""
+	var view: SubViewport
+	var main: Node
+	var apple: Pretend
+	var path := ""
+	var sim: Sim:
+		get: return main.sim
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	pictures = args[0] if args.size() else ""
+	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
+	wire.rng.seed = 11
+	await process_frame
+	root.size = SIZE
+	Engine.time_scale = 4.0
+	Friends.switched_on = true
+	root.add_child(wire)
+	for who: String in ["ann", "ben", "cat"]:
+		await turn_on(who)
+	for step: Callable in [meet, walk_about, words, gifts, water, sit, crabs, pot, build, hands, beach, dropping, goodnight, after]:
+		if OS.has_environment("ONLY") and step.get_method() not in OS.get_environment("ONLY").split(","):
+			continue
+		var before := failures.size()
+		await step.call()
+		print(("ok      " if failures.size() == before else "FAILED  ") + step.get_method())
+		if failures.size() > 8:
+			break
+	for p: Phone in phones.values():
+		DirAccess.remove_absolute(p.path)
+	for f in failures:
+		printerr("FAILED: " + f)
+	print("Together test passed" if failures.is_empty() else "Together test failed")
+	quit(0 if failures.is_empty() else 1)
+
+
+func turn_on(who: String) -> void:
+	var p := Phone.new()
+	p.who = who
+	p.path = "user://together_%s_%d.json" % [who, OS.get_process_id()]
+	var state := SaveFile.decode(FileAccess.get_file_as_string("res://tests/home_20261222.json"))
+	state.crab.name = "Secret " + who
+	state.save_id = "id-" + who
+	if OS.has_environment("TEXT"):
+		state.options = {"text": OS.get_environment("TEXT").to_float()}
+	FileAccess.open(p.path, FileAccess.WRITE).store_string(SaveFile.encode(state))
+	p.view = SubViewport.new()
+	p.view.size = SIZE
+	p.view.own_world_3d = true
+	p.view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	root.add_child(p.view)
+	p.apple = Pretend.new()
+	p.apple.who = who
+	p.apple.wire = wire
+	wire.links[who] = p.apple
+	p.main = (load("res://main.tscn") as PackedScene).instantiate()
+	p.main.save_file = SaveFile.new(p.path)
+	p.main.backup.apple = p.apple
+	p.view.add_child(p.main)
+	phones[who] = p
+	await until(func() -> bool: return p.main.mode == p.main.Mode.HOME, who + "'s home opens")
+	show_screen(p, false)
+	p.sim.mark_seen("nipper")
+	p.sim.crabs.data.mine.append({"uid": 1, "kind": {"ann": "biscuit", "ben": "moss", "cat": "bell"}[who], "glaze": 0, "name": "Private " + who, "age": "little",
+		"shell": "", "shared": 4, "out": true, "ready_utc": null, "for_uid": -1, "extra_day": "", "last_day": "", "met_utc": 0.0, "met_at": "long_sand"})
+
+
+# --- What happens -------------------------------------------------------------------------------------------------
+
+
+func meet() -> void:
+	var names := {"ann": "Fern", "ben": "Wren", "cat": "Fern"}
+	for who: String in names:
+		await friends_page(who)
+		await picture(who, "names")
+		await fits(who, "the names")
+		await press(who, names[who])
+		check(phones[who].sim.state.friends.name == "n_" + names[who].to_lower(), who + " has picked a name")
+		await picture(who, "friends")
+		await fits(who, "the friends page")
+	await press("ann", "Open my home")
+	await until(func() -> bool: return button("ann", "Say goodnight") != null, "Ann's home is open")
+	await picture("ann", "open")
+	await fits("ann", "the open home")
+	var code: int = phones.ann.main.together.door.code
+	check(code >= 100000, "the code has six numbers")
+	await press("ann", "Share your code, " + phones.ann.main.together.door.code_text())
+	check("share" in phones.ann.apple.asked, "the share sheet opens")
+	await press("ann", "Back")
+	for who: String in ["ben", "cat"]:
+		await press(who, "Visit a friend")
+		var field: LineEdit = phones[who].main.hud.find_children("*", "LineEdit", true, false)[-1]
+		field.text = str(code)
+		await fits(who, "the code page")
+		await press(who, "Go")
+	await until(func() -> bool: return phones.ben.main.mode == phones.ben.main.Mode.VISITING and phones.cat.main.mode == phones.cat.main.Mode.VISITING, "Ben and Cat are at Ann's", 40.0)
+	await until(func() -> bool: return company("ann").people.size() == 2 and company("ben").people.size() == 2 and company("cat").people.size() == 2, "everybody sees the other two")
+	for text: String in wire.log:
+		for secret: String in ["Secret", "Private", "Real Name", "id-ann", "id-ben"]:
+			if secret in text:
+				check(false, "\"%s\" must never leave a phone: %s" % [secret, text.left(120)])
+				return
+	check(away("ben").sim.state.crab.name == "", "the crab's typed name stays with Ann")
+	check(phones.ben.main.together.called("ann") == "Fern" and phones.ben.main.together.called("cat") == "the other Fern", "two people called Fern are told apart")
+	check(not phones.ben.main.home.visible, "Ben's own home is out of sight")
+	await wait(2.0)
+	check(company("ann").people.ben.name.visible and company("ann").people.ben.name.text == "Wren", "names are over heads")
+	await picture("ann", "company")
+	await picture("ben", "visiting")
+
+
+func walk_about() -> void:
+	var main: Node = phones.ben.main
+	var to := Vector2i(1, 5)
+	to = main.free_tile_near(to)
+	await tap_tile("ben", to)
+	await until(func() -> bool: return main.walker.tile == to, "Ben walks where he touched")
+	await until(func() -> bool: return company("ann").people.ben.walker.tile == to and company("cat").people.ben.walker.tile == to, "and the others see him there")
+	var stand: Vector3 = company("ann").people.ben.person.position
+	check(stand.distance_to(main.person.position) < 0.2, "in the same place")
+
+
+func words() -> void:
+	await press_words("ben")
+	await picture("ben", "words")
+	await fits("ben", "the words")
+	check(phones.ben.main.hud.find_children("*", "LineEdit", true, false).filter(func(l: Node) -> bool: return not l.is_queued_for_deletion()).is_empty(), "there is nowhere to type")
+	await press("ben", "Wave")
+	check(phones.ben.main.person.gesture == "wave", "Ben waves")
+	await until(func() -> bool: return company("ann").people.ben.person.gesture == "wave" and company("cat").people.ben.person.gesture == "wave", "and is seen waving")
+	await press_words("ann")
+	await press("ann", "It's lovely here")
+	await until(func() -> bool: return company("ben").is_speaking("ann") and company("ben").people.ann.words.text == "It's lovely here", "Ann's words are over her head on Ben's phone")
+	await picture("ben", "speaking")
+	await wait(5.5)
+	check(not company("ben").is_speaking("ann"), "and go after a while")
+
+
+func gifts() -> void:
+	var ben: Sim = phones.ben.sim
+	var ann: Sim = phones.ann.sim
+	ben.state.bag.gifts["ginger"] = 3
+	var things: int = ann.state.home.items.size()
+	await pull_out("ben", "gift", "ginger")
+	await until(func() -> bool: return ann.state.home.items.size() == things + 1, "a parcel stands in Ann's home")
+	await until(func() -> bool: return int(ben.state.bag.gifts.ginger) == 2, "one has left Ben's satchel, once")
+	await until(func() -> bool: return away("cat").sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "parcel"), "and Cat sees the parcel")
+	var parcel: Dictionary = ann.state.home.items[-1]
+	check(parcel.id == "parcel" and parcel.from == "n_wren", "it says who it is from")
+	await wait(1.0)
+	await picture("ann", "parcel")
+	var had := int(ann.state.bag.gifts.get("ginger", 0))
+	await tap_thing("ann", int(parcel.uid))
+	await until(func() -> bool: return int(ann.state.bag.gifts.get("ginger", 0)) == had + 1, "Ann opens it")
+	check(phones.ann.main.hud.toast_text().contains("Wren"), "and reads who gave it: " + phones.ann.main.hud.toast_text())
+	await until(func() -> bool: return not away("cat").sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "parcel"), "it is gone from Cat's view, too")
+	# Ann holds something out to Cat.
+	var cats := int(phones.cat.sim.state.bag.gifts.get("ginger", 0))
+	await open_satchel("ann")
+	await carry("ann", "gift", "ginger", func() -> Vector2: return at_person("ann", "cat"))
+	await until(func() -> bool: return int(phones.cat.sim.state.bag.gifts.get("ginger", 0)) == cats + 1, "Cat has what Ann held out")
+	await until(func() -> bool: return int(ann.state.bag.gifts.get("ginger", 0)) == had, "and Ann no longer does")
+
+
+func water() -> void:
+	var ann: Sim = phones.ann.sim
+	var plant: Dictionary = ann.state.home.plants[0]
+	for p: Dictionary in ann.state.home.plants:
+		if ann.can_care(p):
+			plant = p
+	if not ann.can_care(plant):
+		plant.cared = false
+		plant.stage = 1
+		plant.erase("cared_utc")
+	await wait(1.5)
+	check(ann.can_care(plant), "there is something to water")
+	await until(func() -> bool: return away("ben").sim.can_care(away("ben").sim.by_uid(int(plant.uid))), "Ben sees that it wants water")
+	await tap_thing("ben", int(plant.uid))
+	await until(func() -> bool: return not ann.can_care(plant), "Ben waters Ann's plant")
+	# What a guest may not do.
+	var before := str(ann.state.home.items.map(func(i: Dictionary) -> Array: return [i.uid, i.tile]))
+	var item: Dictionary = ann.state.home.items.filter(func(i: Dictionary) -> bool: return i.id not in ["rug", "path", "bench", "fire_ring"])[0]
+	await press_long("ben", on_screen("ben", away("ben").home.things[int(item.uid)].global_position + Vector3(0, 0.3, 0)))
+	check(not phones.ben.main.hands.busy(), "Ben can't lift Ann's things")
+	check(str(ann.state.home.items.map(func(i: Dictionary) -> Array: return [i.uid, i.tile])) == before, "and nothing has moved")
+
+
+func sit() -> void:
+	var ann: Sim = phones.ann.sim
+	var bench := put("bench")
+	if bench.is_empty():
+		return
+	await until(func() -> bool: return away("ben").home.things.has(int(bench.uid)) and away("cat").home.things.has(int(bench.uid)), "the guests see what Ann puts out")
+	await tap_thing("ben", int(bench.uid))
+	await until(func() -> bool: return phones.ben.main.person.action == "sit", "Ben sits down")
+	await until(func() -> bool: return company("ann").people.ben.person.action == "sit", "Ann sees him sit")
+	await tap_thing("cat", int(bench.uid))
+	await until(func() -> bool: return phones.cat.main.person.action == "sit", "there is room for Cat beside him")
+	check(phones.cat.main.person.position.distance_to(phones.ben.main.person.position) > 0.6, "and not on his knee")
+	await wait(1.0)
+	await picture("ann", "bench")
+	phones.ben.sim.state.kitchen.dishes["pot_luck"] = 1
+	await open_satchel("ben")
+	await tap_cloth("ben", "dish", "pot_luck")
+	await until(func() -> bool: return company("ann").people.ben.person.eating > 0.0, "Ann sees Ben eat what he brought")
+	await until(func() -> bool: return phones.ben.main.person.eating == 0.0, "he finishes it")
+	var tile: Vector2i = phones.ben.main.walker.tile
+	await tap_tile("ben", phones.ben.main.free_tile_near(tile + Vector2i(0, 2)))
+	await until(func() -> bool: return company("ann").people.ben.person.action == "", "he gets up")
+
+
+func crabs() -> void:
+	var group: SmallCrabs = phones.ann.main.crabs.at_home
+	check(group.pals.size() == 3, "each guest has brought a crab: %d" % group.pals.size())
+	await until(func() -> bool: return away("ben").pals.pals.size() == 3, "and Ben sees them all")
+	phones.ann.main.together._next_meeting = 0.1
+	await until(func() -> bool: return group.pals.filter(func(p: SmallCrabs.Pal) -> bool: return p.joy > 0.5).size() >= 2, "crabs that meet play", 40.0)
+	await until(func() -> bool: return away("ben").pals.pals.filter(func(p: SmallCrabs.Pal) -> bool: return p.joy > 0.2).size() >= 2, "Ben sees them play")
+	await picture("ann", "crabs")
+	var mine: SmallCrabs.Pal = away("cat").pals.find_pal(1)
+	mine.path.clear()
+	await tap_clear("cat", func() -> Vector2: return on_screen("cat", mine.middle()))
+	await until(func() -> bool: return mine.joy > 0.0 or phones.cat.main.hud.toast_text() != "", "Cat pets Ann's crab")
+	var visitor: SmallCrabs.Pal = group.pals.filter(func(p: SmallCrabs.Pal) -> bool: return p.c.has("by"))[0]
+	phones.ann.main.crabs.pet(visitor)
+	check(phones.ann.main.hud.toast_text().contains("who came with"), "Ann is told whose crab it is: " + phones.ann.main.hud.toast_text())
+	check(phones.ann.sim.crabs.mine().size() == 1, "and it isn't hers")
+
+
+func pot() -> void:
+	var ann: Sim = phones.ann.sim
+	var fire: Dictionary = put("fire_ring")
+	if fire.is_empty():
+		return
+	fire.on = true
+	phones.ann.main.home.refresh()
+	await until(func() -> bool: return away("ben").home.things.has(int(fire.uid)) and away("cat").sim.is_on(away("cat").sim.by_uid(int(fire.uid))), "the fire is lit on every phone")
+	for who: String in ["ben", "cat"]:
+		phones[who].sim.state.bag.gifts["taro" if who == "ben" else "ginger"] = 2
+	var bowls := func(who: String) -> int: return phones[who].sim.state.kitchen.dishes.values().reduce(func(a: int, b: Variant) -> int: return a + int(b), 0)
+	var had := {"ann": bowls.call("ann"), "ben": bowls.call("ben"), "cat": bowls.call("cat")}
+	for who: String in ["ben", "cat"]:
+		await tap_thing(who, int(fire.uid))
+		await until(func() -> bool: return phones[who].main.hud.cloth.open and phones[who].main.satchel.mode == "pot", who + " looks for something for the pot")
+		await wait(0.6)
+		if who == "ben":
+			await picture("ben", "pot")
+		await tap_cloth(who, "food", "taro" if who == "ben" else "ginger")
+	await until(func() -> bool: return phones.ann.main.cooking.pot.size() == 2 or phones.ann.main.cooking.busy(), "both things are in Ann's pot")
+	await until(func() -> bool: return ["ann", "ben", "cat"].all(func(who: String) -> bool: return bowls.call(who) > had[who]), "everybody has a bowl", 40.0)
+	check(int(phones.ben.sim.state.bag.gifts.taro) == 1 and int(phones.cat.sim.state.bag.gifts.ginger) == 1, "for one thing each")
+	fire.on = false
+
+
+func build() -> void:
+	var ann: Sim = phones.ann.sim
+	for item: Dictionary in ann.state.home.items.filter(func(i: Dictionary) -> bool: return i.id in ["bench", "fire_ring"]):
+		ann.put_away(item)  # It is a small home, and a feast needs room.
+	phones.ann.main.home.refresh()
+	for id: String in ["sandcastle", "feast_table"]:
+		await friends_page("ann")
+		await press("ann", "Build something together")
+		await picture("ann", "what_to_build")
+		await fits("ann", "what to build")
+		await press("ann", phones.ann.main.content.name_of(id))
+		var t: Together = phones.ann.main.together
+		if t.site.is_empty():
+			check(false, "no room to build a %s: %s" % [id, phones.ann.main.hud.toast_text()])
+			return
+		await until(func() -> bool: return not phones.ben.main.together.site.is_empty() and not phones.cat.main.together.site.is_empty(), "the guests see where it goes")
+		if id == "sandcastle":
+			await tap_site("ann")
+			await until(func() -> bool: return int(t.site.get("done", 0)) == int(t.site.need) - 1, "Ann gets nearly all the way alone", 40.0)
+			await wait(3.0)
+			check(not t.site.is_empty() and phones.ann.main.hud.toast_text().contains("somebody else"), "but the last of it takes a friend")
+			await picture("ann", "nearly")
+		else:
+			await tap_site("cat")
+			await until(func() -> bool: return int(t.site.get("done", 0)) >= 2, "Cat starts on the table", 30.0)
+			await picture("cat", "building")
+		var helper := "ben"
+		await tap_site(helper)
+		await until(func() -> bool: return t.site.is_empty() and ann.state.home.items.any(func(i: Dictionary) -> bool: return i.id == id), "the %s is finished" % id, 60.0)
+		var made: Dictionary = ann.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == id)[0]
+		check(made.by.size() == 2 and "n_wren" in made.by, "it keeps the names of those who built it: %s" % [made.by])
+		await until(func() -> bool: return phones.ben.sim.stored_count("small_" + id) == 1, "Ben has a little one to take home")
+		await until(func() -> bool: return away("cat").home.things.has(int(made.uid)) and phones.cat.main.together.site.is_empty(), "Cat sees it standing")
+		await wait(1.0)
+		await picture("ann", id)
+	check(phones.ann.sim.stored_count("small_sandcastle") == 1 and phones.cat.sim.stored_count("small_sandcastle") == 0, "a little one for those who helped")
+	var castle: Dictionary = ann.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "sandcastle")[0]
+	phones.ben.main.together.tell_builders(away("ben").sim.by_uid(int(castle.uid)))
+	check(phones.ben.main.hud.toast_text().begins_with("Built by Fern and Wren"), phones.ben.main.hud.toast_text())
+
+
+func hands() -> void:
+	var ann: Node = phones.ann.main
+	var ben: Node = phones.ben.main
+	await tap_person("ann", "ben")
+	await until(func() -> bool: return company("ann").body("ben").global_position.distance_to(ann.person.global_position) < 2.3 and not ann.walker.is_walking(), "Ann goes up to Ben")
+	await wait(0.6)
+	if ben.together._offers.is_empty():
+		await tap_person("ann", "ben")
+	await until(func() -> bool: return ben.together._offers.has("ann"), "she holds out a hand")
+	await tap_person("ben", "ann")
+	await until(func() -> bool: return company("ann").hands.get("ben", "") == "me" and company("ben").hands.get("me", "") == "ann", "Ben takes it")
+	await until(func() -> bool: return company("cat").hands.get("ben", "") == "ann", "and Cat sees it")
+	await calm("ann")
+	var far := ann.walker.tile as Vector2i
+	for x in range(0, 7):
+		for y in range(0, 7):
+			var t := Vector2i(x, y)
+			if (t - ann.walker.tile).length() > (far - ann.walker.tile).length() and can_touch_ground("ann", t):
+				far = t
+	check(far != ann.walker.tile, "there is somewhere to go")
+	await tap_at("ann", ground("ann", far))
+	await until(func() -> bool: return ann.walker.tile == far, "Ann leads the way", 15.0)
+	await until(func() -> bool: return maxi(absi(ben.walker.tile.x - far.x), absi(ben.walker.tile.y - far.y)) in [1, 2] and not ben.walker.is_walking(), "Ben comes along")
+	check(ann.person.holding != null and ben.person.holding != null or ann.person.global_position.distance_to(ben.person.global_position) >= Company.HAND, "their hands meet")
+	await wait(0.6)
+	await picture("ann", "hands")
+	await tap_person("ben", "ann")
+	await until(func() -> bool: return company("ann").hands.is_empty() and company("cat").hands.is_empty() and ann.person.holding == null, "and he lets go")
+
+
+func beach() -> void:
+	var ann: Node = phones.ann.main
+	ann.ashore.go_down()
+	await until(func() -> bool: return company("ben").people.ann.down, "the others see that she has gone")
+	check(phones.ben.main.hud.toast_text().contains("beach"), "and where: " + phones.ben.main.hud.toast_text())
+	await until(func() -> bool: return ann.mode == ann.Mode.SHORE, "Ann goes down to the beach", 40.0)
+	await wait(1.0)
+	ann.ashore.go_up()
+	await until(func() -> bool: return ann.mode == ann.Mode.HOME, "Ann comes back up", 40.0)
+	await until(func() -> bool: return not company("ben").people.ann.down, "and is seen again")
+
+
+## Cat's line goes with a present on its way. The present stays with her, and she can come back.
+func dropping() -> void:
+	var cat: Sim = phones.cat.sim
+	cat.state.bag.gifts["ginger"] = 2
+	wire.lag = 5.0
+	await pull_out("cat", "gift", "ginger")
+	wire.on_way = wire.on_way.filter(func(m: Array) -> bool: return m[2].get("from", "") != "cat")
+	wire.leave("cat")
+	wire.links.cat.happened.emit({"e": "left", "id": "ann"})
+	wire.lag = 0.1
+	await until(func() -> bool: return phones.cat.main.mode == phones.cat.main.Mode.HOME, "Cat is back at her own home")
+	check(int(cat.state.bag.gifts.ginger) == 2, "with what she hadn't given")
+	check(phones.cat.main.home.visible and phones.cat.main.person.get_parent() == phones.cat.main.home, "standing in it")
+	check(cat.stored_count("small_feast_table") == 1, "and with what she got")
+	await until(func() -> bool: return not company("ann").people.has("cat"), "Ann sees her gone")
+	check(phones.ann.main.crabs.at_home.pals.size() <= 3, "her crab too")
+	await friends_page("cat")
+	await press("cat", "Visit a friend")
+	phones.cat.main.hud.find_children("*", "LineEdit", true, false)[-1].text = str(phones.ann.main.together.door.code)
+	await press("cat", "Go")
+	await until(func() -> bool: return phones.cat.main.mode == phones.cat.main.Mode.VISITING and company("ann").people.has("cat"), "she comes back with the same code", 40.0)
+
+
+func goodnight() -> void:
+	await friends_page("ann")
+	await press("ann", "Say goodnight")
+	await picture("ann", "goodnight")
+	await fits("ann", "goodnight")
+	await press("ann", "Goodnight")
+	for who: String in ["ben", "cat"]:
+		await until(func() -> bool: return phones[who].main.mode == phones[who].main.Mode.HOME, who + " walks home")
+		check(phones[who].main.hud.toast_text().contains("goodnight"), "and is told why: " + phones[who].main.hud.toast_text())
+	await picture("ben", "home_again")
+	check(phones.ann.main.together.party == null and company("ann").people.is_empty(), "Ann is by herself")
+	check(phones.ann.main.crabs.visiting_none() if phones.ann.main.crabs.has_method("visiting_none") else phones.ann.main.together.visiting_crabs().is_empty(), "the visiting crabs have gone")
+
+
+## Every home is saved, opens again and still works.
+func after() -> void:
+	await wait(3.0)
+	check(int(phones.ann.sim.state.friends.hosted) == 1 and int(phones.ben.sim.state.friends.visits) == 1, "the visit is counted")
+	for who: String in phones:
+		var p: Phone = phones[who]
+		p.main.save()
+		var kept := SaveFile.new(p.path).read()
+		check(kept.crab.name == "Secret " + who, who + "'s home is still theirs")
+		check(not str(kept).contains("Real Name"), "nobody's own name is kept")
+		var again := Sim.new(p.main.content)
+		again.resume(kept, p.main.clock.now() + 86400.0)
+		check(again.state.home.items.size() == p.sim.state.home.items.size(), "and opens again")
+	var ben: Sim = phones.ben.sim
+	var spot: Variant = Friends.room_for(ben, "small_sandcastle", Vector2i(3, 3))
+	if spot != null:
+		var little := ben.place_stored("small_sandcastle", spot, 0, phones.ben.main.clock.now())
+		phones.ben.main.home.refresh()
+		check(little.get("by", []).size() == 2, "the little one remembers who built it")
+		ben.put_away(little)
+		check(ben.stored_count("small_sandcastle") == 1, "and can be put away")
+		phones.ben.main.home.refresh()
+
+
+# --- Hands on a phone ---------------------------------------------------------------------------------------------
+
+
+func company(who: String) -> Company:
+	return phones[who].main.together.company
+
+
+func away(who: String) -> Away:
+	return phones[who].main.together.away
+
+
+func on_screen(who: String, world: Vector3) -> Vector2:
+	return phones[who].main.view.unproject_position(world)
+
+
+## A touch arrives as itself and as a mouse click, as Godot gives them on a phone.
+func touch(who: String, at: Vector2, down: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = 5
+	e.position = at
+	e.pressed = down
+	phones[who].view.push_input(e, true)
+	var m := InputEventMouseButton.new()
+	m.button_index = MOUSE_BUTTON_LEFT
+	m.position = at
+	m.global_position = at
+	m.pressed = down
+	phones[who].view.push_input(m, true)
+
+
+func tap_at(who: String, at: Vector2) -> void:
+	check(Rect2(0, 0, 390, 844).has_point(at), "%s's touch at %s is on the screen" % [who, at])
+	touch(who, at, true)
+	await process_frame
+	touch(who, at, false)
+	await process_frame
+
+
+func slide(who: String, from: Vector2, to: Vector2) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = 5
+	e.position = to
+	e.relative = to - from
+	phones[who].view.push_input(e, true)
+
+
+func press_long(who: String, at: Vector2) -> void:
+	touch(who, at, true)
+	await wait(0.7)
+	touch(who, at, false)
+	await process_frame
+
+
+## Until words are closed and nobody is walking, a touch might mean something else.
+func calm(who: String) -> void:
+	var main: Node = phones[who].main
+	await until(func() -> bool: return main._time - main._words_until > 0.7 and not main.walker.is_walking() and not main.hud.cloth.open, who + " is standing still")
+
+
+## Turns the view until the point can be touched and nobody stands in the way of it, then touches it.
+func tap_clear(who: String, at: Callable, but := "", uid := 0) -> void:
+	await calm(who)
+	var main: Node = phones[who].main
+	for i in 28:
+		var p: Vector2 = at.call()
+		var person: String = company(who).at(p)
+		var thing: Dictionary = main.hands.thing_at(p)
+		var group: SmallCrabs = main.crabs.at_home if who == "ann" else away(who).pals
+		var clear: bool = uid == 0 or int(thing.get("uid", -1)) == uid and not group.pals.any(func(c: SmallCrabs.Pal) -> bool: return main.screen_gap(c.middle(), p) < 32.0)
+		if clear and Rect2(20, 120, 350, 590).has_point(p) and (person == "" or person == but) and not main.hud.satchel_has(p) and not main.together.button_has(p):
+			break
+		main.view.turn += 0.45
+		await wait(0.5)
+	await tap_at(who, at.call())
+
+
+func ground(who: String, tile: Vector2i) -> Vector2:
+	var home: Home = phones[who].main.here_home()
+	return on_screen(who, home.to_global(home.tile_middle(tile)))
+
+
+## Whether a touch there means the ground, and nothing or nobody on it.
+func can_touch_ground(who: String, tile: Vector2i) -> bool:
+	var main: Node = phones[who].main
+	if not main.open_at_home(tile) or company(who).tiles().has(tile):
+		return false
+	var p := ground(who, tile)
+	var group: SmallCrabs = main.crabs.at_home if who == "ann" else away(who).pals
+	return Rect2(20, 120, 350, 590).has_point(p) and company(who).at(p) == "" and main.hands.thing_at(p).is_empty() and not main.hud.satchel_has(p) \
+			and not main.together.button_has(p) and not group.pals.any(func(c: SmallCrabs.Pal) -> bool: return main.screen_gap(c.middle(), p) < 40.0)
+
+
+func tap_tile(who: String, tile: Vector2i) -> void:
+	await tap_clear(who, func() -> Vector2: return on_screen(who, phones[who].main.here_home().to_global(phones[who].main.here_home().tile_middle(tile))), "", -1)
+
+
+func tap_thing(who: String, uid: int) -> void:
+	var main: Node = phones[who].main
+	var thing: Dictionary = main.here_sim().by_uid(uid)
+	var high := 0.3
+	await tap_clear(who, func() -> Vector2:
+		var points: Array = ObjectModels.touch_points(thing.id) if not thing.has("stage") else [Vector3(0, high, 0)]
+		for point: Vector3 in points + points.map(func(p: Vector3) -> Vector3: return p + Vector3(0.4, 0, 0)) + points.map(func(p: Vector3) -> Vector3: return p - Vector3(0.4, 0, 0)):
+			var at := on_screen(who, main.here_home().things[uid].global_transform * point)
+			if company(who).at(at) == "":
+				return at
+		return on_screen(who, main.here_home().things[uid].global_transform * points[0]), "", uid)
+
+
+func at_person(who: String, other: String) -> Vector2:
+	return on_screen(who, company(who).people[other].person.global_transform * Vector3(0, 0.9, 0))
+
+
+func tap_person(who: String, other: String) -> void:
+	await tap_clear(who, at_person.bind(who, other), other)
+
+
+func tap_site(who: String) -> void:
+	await tap_clear(who, func() -> Vector2: return on_screen(who, phones[who].main.together._site_node.global_position + Vector3(0, 0.2, 0)))
+
+
+func buttons(who: String) -> Array:
+	return phones[who].main.hud.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.is_visible_in_tree() and not b.is_queued_for_deletion())
+
+
+func button(who: String, text: String) -> Button:
+	for b: Button in buttons(who):
+		if b.text == text:
+			return b
+	return null
+
+
+func press(who: String, text: String) -> void:
+	await wait(0.4)
+	var b := button(who, text)
+	if b == null:
+		check(false, "%s has no \"%s\" button, only %s. Toast: %s" % [who, text, buttons(who).map(func(x: Button) -> String: return x.text).slice(0, 8), phones[who].main.hud.toast_text()])
+		return
+	var above := b.get_parent()
+	while above and not above is ScrollContainer:
+		above = above.get_parent()
+	if above:
+		(above as ScrollContainer).ensure_control_visible(b)
+		await process_frame
+		await process_frame
+	await tap_at(who, b.get_global_rect().get_center())
+	await wait(0.4)
+
+
+func open_satchel(who: String) -> void:
+	await calm(who)
+	var hud: Hud = phones[who].main.hud
+	await until(func() -> bool: return hud.satchel_shown(), who + "'s satchel is there")
+	await tap_at(who, hud.satchel.position + hud.satchel.size * 0.5)
+	await until(func() -> bool: return hud.cloth.out > 0.95, "it opens")
+
+
+func friends_page(who: String) -> void:
+	await open_satchel(who)
+	var cloth: Cloth = phones[who].main.hud.cloth
+	var i := cloth.pages.find_custom(func(p: Dictionary) -> bool: return p.id == "friends")
+	check(i >= 0, "there is a Friends page")
+	await picture(who, "satchel")
+	await tap_at(who, cloth.middle_of_page(i))
+	await wait(0.4)
+
+
+func press_words(who: String) -> void:
+	await calm(who)
+	var t: Together = phones[who].main.together
+	await until(func() -> bool: return t._button.modulate.a > 0.9, "the speech button shows")
+	await tap_at(who, t._button.position + t._button.size * 0.5)
+	await wait(0.4)
+
+
+func show_on_cloth(who: String, kind: String, id: String) -> Vector2:
+	var cloth: Cloth = phones[who].main.hud.cloth
+	var i := cloth.things.find_custom(func(t: Dictionary) -> bool: return t.kind == kind and t.id == id)
+	check(i >= 0, "%s has %s on the cloth" % [who, id])
+	cloth.slide = clampf((i - 1) * Cloth.each(), 0.0, cloth.widest())
+	return cloth.middle_of(i)
+
+
+func tap_cloth(who: String, kind: String, id: String) -> void:
+	await tap_at(who, show_on_cloth(who, kind, id))
+
+
+func pull_out(who: String, kind: String, id: String) -> void:
+	await open_satchel(who)
+	await carry(who, kind, id, func() -> Vector2: return Vector2(195, 400))
+
+
+func carry(who: String, kind: String, id: String, to: Callable) -> void:
+	var from := show_on_cloth(who, kind, id)
+	touch(who, from, true)
+	await process_frame
+	var last := from
+	for i in 12:
+		var next := from.lerp(to.call() + Vector2(0, 40), (i + 1) / 12.0)
+		slide(who, last, next)
+		last = next
+		await process_frame
+	await wait(0.4)
+	touch(who, last, false)
+	await process_frame
+
+
+## Ann has one of these out, near the middle.
+func put(id: String) -> Dictionary:
+	var main: Node = phones.ann.main
+	for item: Dictionary in main.sim.state.home.items:
+		if item.id == id:
+			return item
+	var tile: Variant = Friends.room_for(main.sim, id, Vector2i(3, 3), company("ann").tiles("ann"))
+	check(tile != null, "there is room for a " + id)
+	if tile == null:
+		return {}
+	main.sim.state.bag.stored_items.append({"id": id, "from_place": "long_sand", "skin": null})
+	var item: Dictionary = main.sim.place_stored(id, tile, 0, main.clock.now())
+	main.home.refresh()
+	return item
+
+
+# --- Checking -----------------------------------------------------------------------------------------------------
+
+
+func check(good: bool, what: String) -> void:
+	if not good:
+		failures.append(what)
+
+
+func wait(seconds: float) -> void:
+	await create_timer(seconds).timeout
+
+
+func until(done: Callable, what: String, limit := 20.0) -> void:
+	var left := limit
+	while left > 0.0:
+		if done.call():
+			return
+		await process_frame
+		left -= root.get_process_delta_time()
+	var where := phones.values().map(func(p: Phone) -> String: return "%s: mode %d at %s doing \"%s\", \"%s\"" % [p.who, p.main.mode, p.main.walker.tile, p.main.person.action, p.main.hud.toast_text()])
+	failures.append("%s (gave up after %d seconds. %s)" % [what, limit, "; ".join(where)])
+
+
+## Everything on the open sheet is on the screen.
+func fits(who: String, what: String) -> void:
+	await wait(0.5)
+	for c: Control in phones[who].main.hud.find_children("*", "Control", true, false):
+		if (c is Button or c is Label) and c.is_visible_in_tree() and c.text != "" and not c.is_queued_for_deletion() and not _in_scroll(c):
+			check(Rect2(-1, -1, 392, 846).encloses(c.get_global_rect()), "%s: \"%s\" is on the screen (%s)" % [what, c.text.left(30), c.get_global_rect()])
+
+
+func _in_scroll(c: Node) -> bool:
+	while c:
+		if c is ScrollContainer:
+			return true
+		c = c.get_parent()
+	return false
+
+
+func picture(who: String, what: String) -> void:
+	if pictures == "":
+		return
+	await wait(0.5)
+	show_screen(phones[who], true)
+	for i in 4:
+		await RenderingServer.frame_post_draw
+	_shots += 1
+	phones[who].view.get_texture().get_image().save_png("%s/%02d_%s_%s.png" % [pictures, _shots, who, what])
+	show_screen(phones[who], false)
+
+
+## Only the phone being photographed is drawn, or three at once would take all day.
+func show_screen(p: Phone, on: bool) -> void:
+	var how := SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
+	p.view.render_target_update_mode = how
+	p.main.look.stage.render_target_update_mode = how

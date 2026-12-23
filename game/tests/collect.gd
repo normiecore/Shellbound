@@ -33,7 +33,7 @@ func _initialize() -> void:
 		FoodModels.form(id)
 	for id: String in Berg.KEEPSAKES + FoodModels.FINDS:
 		FoodModels.keepsake(id)
-	for id: String in ["lantern_off", "fire_ring_lit"]:
+	for id: String in ["lantern_off", "fire_ring_lit", "lantern_string_off", "small_lantern_string_off"]:
 		ObjectModels.get_mesh(id)
 	main.home.show_frost(true)
 	Iceberg.new().build(main.look)

@@ -7,8 +7,10 @@ const UNDER := {"tarp_shelter": [1.15, 1.05, 0.70], "bench": [1.0, 0.36, 0.75], 
 	"water_bowl": [0.52, 0.52, 0.80], "pot": [0.52, 0.52, 0.80], "flat_stone": [0.50, 0.46, 0.72], "path": [0.56, 0.56, 0.42], "rug": [1.10, 1.10, 0.45],
 	"fence": [0.58, 0.2, 0.65], "fire_ring": [0.62, 0.62, 0.80], "sewing_basket": [0.46, 0.44, 0.80],
 	"hut": [1.45, 1.30, 0.85], "cottage": [1.95, 1.35, 0.85], "small_pond": [1.10, 1.10, 0.70], "burrow_box": [0.56, 0.52, 0.80], "arbour": [1.15, 0.50, 0.50],
-	"low_wall": [0.60, 0.30, 0.75], "steps": [0.58, 0.56, 0.42], "little_boat": [1.05, 0.55, 0.82], "keepsake_shelf": [0.60, 0.34, 0.70]}
-const POSTS := ["washing_line", "hammock"]  ## These touch the ground at two ends.
+	"low_wall": [0.60, 0.30, 0.75], "steps": [0.58, 0.56, 0.42], "little_boat": [1.05, 0.55, 0.82], "keepsake_shelf": [0.60, 0.34, 0.70],
+	"sandcastle": [1.05, 1.05, 0.70], "feast_table": [1.50, 0.62, 0.70], "parcel": [0.34, 0.30, 0.80],
+	"small_sandcastle": [0.52, 0.34, 0.75], "small_driftwood_arch": [0.52, 0.34, 0.75], "small_lantern_string": [0.52, 0.34, 0.75], "small_feast_table": [0.52, 0.34, 0.75]}
+const POSTS := ["washing_line", "hammock", "driftwood_arch", "lantern_string"]  ## These touch the ground at two ends.
 
 static var _paint: ShaderMaterial
 var _points := PackedVector3Array()
