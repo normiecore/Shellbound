@@ -18,7 +18,7 @@ extends Node
 const SOON := 0.5  ## Seconds between looks at what has changed.
 const POT_WAITS := 8.0  ## Seconds after the last thing before a shared pot is cooked.
 const OFFER_FOR := 25.0  ## Seconds a hand is held out.
-const STEP := 1.7  ## Seconds one pair of hands takes over one step.
+const STEP := 3.0  ## Seconds one pair of hands takes over one step.
 const VISITOR := 900001  ## Friends' crabs are numbered from here, clear of the home's own.
 const BUTTON := 54.0
 
@@ -585,7 +585,10 @@ func _asked(id: String, what: String, with: Dictionary) -> void:
 				p.wait = maxf(p.wait, 2.5)
 				party.tell("joy", {"uids": [uid]})
 		"help":
-			if party.may(id, "help", 3.0, 1.2 / STEP):  # No faster than hands are, give or take a slow line.
+			if Friends.yes(with.get("coming")):
+				if party.may(id, "coming", 5.0, 0.5):
+					_count_in(id)
+			elif party.may(id, "help", 3.0, 1.2 / STEP):  # No faster than hands are, give or take a slow line.
 				_help(id)
 
 
@@ -769,17 +772,14 @@ func _give(to: String, gift: Dictionary, with: Dictionary, mine: bool) -> void:
 ## A guest pulls something up out of the satchel. It is wrapped and left where they stand.
 func leave_gift(thing: Dictionary, index: int) -> void:
 	var gift := {"kind": thing.kind, "id": thing.id}
+	if gift.kind == "stored":  # Something built together keeps its names.
+		gift.merge(Friends.story_of(Friends.next_stored(game.sim, gift.id)))
 	if not away.pal.is_empty() and Friends.can_be_given(game.content, gift) and _spare(gift) > 0:
 		neighbours.leave_gift(gift, index)
 		return
 	if party == null or not Friends.can_be_given(game.content, gift) or _spare(gift) < 1:
 		game.hud.cloth.refuse(index)
 		return
-	if gift.kind == "stored":  # Something built together keeps its names.
-		for item: Dictionary in game.sim.state.bag.stored_items:
-			if item.id == gift.id and item.has("by"):
-				gift.by = item.by
-				gift.built_utc = item.get("built_utc", 0.0)
 	game.hud.cloth.open = false
 	game.sound.effect("page", 1.2, 0.7)
 	game.person.action = ""
@@ -844,6 +844,7 @@ func _take(from: String, gift: Dictionary, with: Dictionary) -> bool:
 		game.hud.bump()
 		match why:
 			"copy": game.hud.say(Friends.say("build_copy"), 5.0)
+			"sewn": pass  # The blanket says it.
 			"bowl": say("pot_done", {"dish": Kitchen.about(gift.id).name}, 5.0)
 			_: say("given", {"name": called(from), "thing": thing})
 		return true
@@ -1047,8 +1048,13 @@ func _site_has(at: Vector2) -> bool:
 	return tile != null and tile in _site_cells() or game.screen_gap(_site_node.global_position + Vector3(0, 0.4, 0), at) < 40.0
 
 
-## Goes over and keeps at it until it is done or the player walks off.
+## Goes over and keeps at it until it is done or the player walks off. Whoever sets out to help is one of the builders, so
+## that somebody with far to walk isn't left out of it.
 func _lend_a_hand() -> void:
+	if hosting():
+		_count_in("me")
+	else:
+		ask_host("help", {"coming": true})
 	game.walker.go(_site_cells(), true, func() -> void: _work(game.walker.errand))
 
 
@@ -1075,6 +1081,13 @@ func _work(errand: int) -> void:
 			break
 	if errand == game.walker.errand and game.person.action in ["hammer", "pat", "tie", "dig"]:
 		game.person.action = ""
+
+
+## Host only: somebody is on their way to help.
+func _count_in(id: String) -> void:
+	if not site.is_empty() and id not in site.by:
+		site.by.append(id)
+		party.tell("site", _site_for_others())
 
 
 ## Host only: somebody has done a step's worth.
@@ -1440,6 +1453,7 @@ func _choose_name(then: Callable) -> void:
 
 func _choose_build() -> void:
 	var options := Friends.builds().map(func(b: Dictionary) -> Array: return [game.content.name_of(b.id), start_building.bind(b.id)])
+	options.append([game.content.name_of(Friends.BLANKET), sewing.set_out])
 	game.hud.open_choice(Friends.say("build_what"), options + [["Not now", game.hud.close]])
 
 

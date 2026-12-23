@@ -15,6 +15,7 @@ const SEATS := {
 	"tarp_shelter": [Vector3(0, -0.16, 0.17), 0.0, "floor"],
 	"hammock": [Vector3(0.78, 0.80, 0), PI * 0.5, "lie"],
 	"rug": [Vector3(0, 0.23, 0.7), 0.0, "lie"],  # The first morning.
+	"patchwork": [Vector3(0.66, -0.20, 0.66), PI * 1.25, "floor"],  # The first corner, facing the middle. See Sewing.
 	"rug:sit": [Vector3(0, -0.23, 0), 0.0, "floor"],  # Measured from the middle of whichever tile of it they sit on.
 	"flat_stone": [Vector3(0, -0.09, 0), 0.0, "floor"],
 }
@@ -32,6 +33,8 @@ static func seats(id: String) -> Array:
 			for x: float in SharedModels.CUSHIONS:
 				out.append([Vector3(x, one[0].y, one[0].z * side), one[1] if side > 0.0 else 0.0, one[2]])
 		return out
+	if id == "patchwork":
+		return range(4).map(func(i: int) -> Array: return [(one[0] as Vector3).rotated(Vector3.UP, i * PI * 0.5), one[1] + i * PI * 0.5, one[2]])
 	if id in ["bench", "tarp_shelter"]:  # The log is thicker at its ends.
 		return [-0.45, 0.45].map(func(x: float) -> Array: return [one[0] + Vector3(x, 0.035 if id == "bench" else 0.0, 0), one[1], one[2]])
 	return [one]

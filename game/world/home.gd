@@ -210,7 +210,9 @@ func refresh() -> void:
 		if _shown.get(uid) != state:
 			var fresh := things.has(uid)
 			_make_thing(thing, plant, state)
-			if fresh:
+			if fresh and thing.id == Friends.BLANKET:
+				_sew_on(thing)
+			elif fresh:
 				pop(uid)
 		if _batch.held.has(uid) or falling.has(uid):
 			continue
@@ -233,7 +235,7 @@ func refresh() -> void:
 
 ## Whether it is lit, what it holds and what hangs from it, as text that changes when any of them does.
 func _what_is_on(item: Dictionary) -> String:
-	var out := str(sim.is_on(item)) + str(item.get("holds", "")) + str(item.get("shows", ""))
+	var out := str(sim.is_on(item)) + str(item.get("holds", "")) + str(item.get("shows", "")) + str(item.get("sewn", ""))
 	if item.id == "washing_line":
 		var hung := Wardrobe.on_line(sim, int(item.uid))
 		for peg: int in hung:
@@ -263,6 +265,9 @@ func _ground_things() -> void:
 func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 	var uid := int(thing.uid)
 	if things.has(uid):
+		if thing.has("sewn"):  # Its next look is another mesh, so nothing needs remembering of this one.
+			for part in things[uid].get_children():
+				_batch._cache.erase(part.get("mesh"))
 		things[uid].queue_free()
 	var node := Node3D.new()
 	add_child(node)
@@ -270,6 +275,8 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 		_look.put_mesh(PlantModels.body(thing.id, int(thing.stage), sim.can_care(thing)), node)
 		if sim.has_gift(thing, sim.state.last_seen_utc):
 			_look.put_mesh(PlantModels.gift(thing.id), node)
+	elif SewingModels.has(thing.id):
+		_look.put_mesh(SewingModels.get_mesh(thing.id, Friends.tidy_sewn(thing.get("sewn"))), node)
 	else:
 		_look.put_mesh(ObjectModels.get_mesh(ObjectModels.shown_as(thing.id, sim.is_on(thing)) if sim.content.objects.has(thing.id) else "unknown"), node)
 		if thing.id == "washing_line":
@@ -288,6 +295,24 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 	things[uid] = node
 	_batch.disturb(uid)
 	_shown[uid] = state
+
+
+## The newest patch comes down onto the blanket, which lies still under whoever sits there.
+func _sew_on(blanket: Dictionary) -> void:
+	var sewn := Friends.tidy_sewn(blanket.get("sewn"))
+	if sewn == "":
+		return
+	var last := sewn.length() / 2 - 1
+	var part := _look.put_mesh(SewingModels.patch(sewn, last), things[int(blanket.uid)])
+	var to := SewingModels.place(last) + Vector3(0, 0.004, 0)
+	part.position = to + Vector3(0, 0.24, 0)
+	part.scale = Vector3(1.3, 1.0, 1.3)
+	part.rotation.y = 0.35
+	var tween := part.create_tween().set_parallel()
+	tween.tween_property(part, "position", to, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(part, "scale", Vector3.ONE, 0.6)
+	tween.tween_property(part, "rotation:y", 0.0, 0.6)
+	tween.chain().tween_callback(part.queue_free)
 
 
 ## A little spring, so a touched thing answers at once.

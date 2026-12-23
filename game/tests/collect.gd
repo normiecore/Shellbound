@@ -26,6 +26,7 @@ func _initialize() -> void:
 		Scenery.pickup(id).mesh()
 	ClothesModels.make_all()
 	IceModels.make_all()
+	SewingModels.make_all()
 	TideModels.make_all(main.look)
 	for id: String in Kitchen.dishes():
 		FoodModels.bowl(id)

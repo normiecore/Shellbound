@@ -289,8 +289,7 @@ static func tidy_home(state: Dictionary, sim: Sim) -> Dictionary:
 		return stands.call(t) and sim.content.plants.has(t.id) and t.has_all(["stage", "cared_this_stage", "stage_ready_utc", "gift_ready_utc"]))
 	state.home.terraces = state.home.terraces.filter(func(id: Variant) -> bool: return id is String and Content.TERRACE_RECTS.has(id))
 	for item: Dictionary in state.home.items:
-		if item.has("by"):
-			item.by = Friends.tidy_names(item.by)
+		item.merge(Friends.story_of(item), true)
 	if "terrace_1" not in state.home.terraces:
 		return {}
 	var fresh := Sim.new(sim.content, 1)
