@@ -101,15 +101,20 @@ static func fig(m: MeshKit, p: Vector3, bough: Vector3) -> void:
 		m.tube([p + Vector3(cos(a) * 0.46, -0.1, sin(a) * 0.46), p + Vector3(cos(a + 0.8) * 0.26, 1.2, sin(a + 0.8) * 0.26), p + Vector3(cos(a + 1.9) * 0.24 - 0.1, 2.5, sin(a + 1.9) * 0.24), fork + Vector3(cos(a + 2.6) * 0.12, 0.1, sin(a + 2.6) * 0.12)], [0.13, 0.10, 0.08, 0.09], mossy, 5, 8)
 	_roots(m, p, 0.78, 0.8, 5, 0.6, bark)
 	m.tube([fork + Vector3(0.1, -0.25, 0), fork + Vector3(-0.8, 0.55, -0.15), bough + Vector3(0.6, 0.10, 0.2), bough + Vector3(-1.2, 0.05, -0.2), bough + Vector3(-2.6, 0.5, -0.3)], [0.24, 0.20, 0.14, 0.10, 0.03], bark, 7, 16)
+	for i in 5:  # Roots let down from the bough.
+		var x := 0.9 + i * 0.62 - 1.2 * float(i > 2)
+		m.tube([bough + Vector3(x, 0.0, 0.1), bough + Vector3(x + 0.05, -1.4 - 0.3 * sin(i * 2.0), 0.15), bough + Vector3(x, -2.3 - 0.5 * sin(i * 2.0), 0.1)], [0.03, 0.025, 0.01], bark.lightened(0.1), 4, 4, func(_u: float, v: float) -> float: return 0.05 * v * v)
+
+
+## Its top, apart from the rest, because it sinks away when somebody walks behind them.
+static func fig_crown(m: MeshKit, p: Vector3) -> void:
+	var fork := p + Vector3(-0.35, 3.5, -0.15)
 	for i in 3:
-		m.tube([fork, fork + Vector3([0.9, -0.2, 0.3][i], 0.9, [0.2, -0.9, 0.8][i])], [0.16, 0.07], bark, 5, 2)
+		m.tube([fork, fork + Vector3([0.9, -0.2, 0.3][i], 0.9, [0.2, -0.9, 0.8][i])], [0.16, 0.07], Color("85705a"), 5, 2)
 	for i in 7:
 		var a := i * 2.4
 		var r := 0.62 * sqrt(i)
 		crown(m, fork + Vector3(0.1 + cos(a) * r, 1.55 - 0.16 * i + 0.25 * sin(i * 2.0), sin(a) * r - 0.1), Vector3(1.15, 0.52, 1.05), 7, Color("2f7449"), 0.42 - 0.04 * i)
-	for i in 5:  # Roots let down from the bough.
-		var x := 0.9 + i * 0.62 - 1.2 * float(i > 2)
-		m.tube([bough + Vector3(x, 0.0, 0.1), bough + Vector3(x + 0.05, -1.4 - 0.3 * sin(i * 2.0), 0.15), bough + Vector3(x, -2.3 - 0.5 * sin(i * 2.0), 0.1)], [0.03, 0.025, 0.01], bark.lightened(0.1), 4, 4, func(_u: float, v: float) -> float: return 0.05 * v * v)
 
 
 ## A vine let down from `p`, with leaves in pairs. `flower` gives it blossom.

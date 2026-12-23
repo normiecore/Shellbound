@@ -85,6 +85,8 @@ static func _trees(shore: Shore, n: Nature, fine: Nature) -> void:
 static func _fig(n: Nature, fine: Nature) -> void:
 	var p := Vector3(6.0, 0.9, -14.6)
 	Kit.fig(n.kit, p, Shore.BOUGH)
+	Kit.fig_crown(n.tall, p)
+	n.stands(p)
 	Kit.orchids(fine.kit, p + Vector3(-0.22, 1.55, 0.20), Vector3(-0.8, 0, 0.9), 1.3, 3)
 	Kit.orchids(fine.kit, p + Vector3(-0.28, 2.6, 0.12), Vector3(-1.0, 0, 0.5), 1.1, 2, Color("f2a7d0"))
 	for x: float in [-1.5, 1.35]:
