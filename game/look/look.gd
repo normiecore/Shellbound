@@ -266,6 +266,11 @@ func set_veil(amount: float) -> void:
 	finish.set_shader_parameter("veil", amount)
 
 
+## The clouds overhead make room, 0 to 1.
+func open_sky(amount: float) -> void:
+	_sky.open_up(amount)
+
+
 ## Up to eight lamps, nearest first: positions in the world with brightness in w.
 func set_lamps(lamps: Array[Vector4]) -> void:
 	var list := PackedVector4Array(lamps.slice(0, 6))

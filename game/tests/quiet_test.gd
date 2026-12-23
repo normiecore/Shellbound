@@ -95,6 +95,16 @@ func play() -> void:
 	await until(func() -> bool: return quiet.resting(), "looking at the crab too", 60.0)
 	quiet.wake()
 
+	# In the hammock, no answer to when to get up means looking at the sky.
+	main.set_mode(main.Mode.HOME)
+	sim.state.home.items = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "lantern")
+	sim.state.home.plants = []
+	main._lie_down(put("hammock", Vector2i(3, 3)))
+	await until(func() -> bool: return main.hud.is_open(), "they are asked when to get up", 30.0)
+	await until(func() -> bool: return main.pastimes.now == main.pastimes.named("stars"), "and left to look up", 30.0)
+	check(not main.hud.is_open() and main.person.action == "lie", "lying as they were")
+	main.pastimes.leave()
+
 	# An old home knows nothing of all this.
 	sim.state.erase("quiet")
 	Calm.ensure(sim)

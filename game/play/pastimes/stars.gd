@@ -243,7 +243,9 @@ func _is_hidden(eye: Vector3, ray: Vector3, measure: bool) -> bool:
 
 func step(dt: float) -> void:
 	var night: bool = _is_night()
-	_awake = move_toward(_awake, float(on), dt / 1.6)
+	if _awake != float(on):
+		_awake = move_toward(_awake, float(on), dt / 1.6)
+		game.look.open_sky(_awake)
 	var show_night: bool = game.look.night > 0.3 and (on or _awake > 0.0 or not lines.is_empty())
 	_stars.visible = show_night
 	_threads.visible = show_night

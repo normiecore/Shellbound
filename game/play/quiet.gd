@@ -7,6 +7,7 @@ extends Node
 
 const SETTLE := 8.0  ## Seconds without a touch before someone sitting down has settled.
 const STAND := 45.0  ## The same for someone standing about, who sits down first.
+const LIE := 15.0  ## Seconds in the hammock before the question of when to get up goes away by itself.
 const STAND_NEW := 150.0  ## And on the very first visit, when they may be waiting for Nipper.
 const HELLO := 20.0  ## Rest longer than this, and the first touch does nothing but bring everything back.
 const FRESH := 25.0  ## Seconds since a touch in which somebody is certainly still looking.
@@ -34,6 +35,7 @@ var _open := 0.0
 var _next := {}
 var _left := 0.0  ## Seconds this view has left.
 var _check := 0.0
+var _asked := false  ## Somebody in the hammock has been asked when to get up.
 var _dozes := false  ## Nipper has fallen asleep beside them.
 var _hold := 0.0  ## Seconds to let them get comfortable first.
 var _goal_gone := 0.0
@@ -58,6 +60,11 @@ func _init(main: Node) -> void:
 
 
 ## Whether somebody has settled down.
+func lies_down() -> void:
+	_asked = true
+	game.travel.touched()
+
+
 func resting() -> bool:
 	return _on
 
@@ -85,6 +92,11 @@ func still_for() -> float:
 
 
 func step(dt: float) -> void:
+	if _asked:
+		_asked = game.hud.is_open() and game.person.action == "lie"
+		if _asked and game.travel.untouched > LIE:  # No answer is an answer: they have put the phone aside.
+			_asked = false
+			game.lie_back()
 	_down += dt
 	_hold = maxf(0.0, _hold - dt)
 	var pastime: bool = game.pastimes.is_on()

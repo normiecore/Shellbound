@@ -9,7 +9,6 @@ extends Pastime
 const PLACES := {
 	"long_sand": {"heap": [12, 14], "stand": [11, 15], "out": 0.82, "side": -1.0, "lane": [0.34, 0.12], "near": 0.0, "claw": [12.0, 23.6]},
 	"river_mouth": {"heap": [0, 13], "stand": [1, 14], "out": -0.36, "side": -1.0, "lane": [0.06, 0.32], "near": 0.0},
-	"washing_cove": {"heap": [2, 12], "stand": [3, 12], "out": -0.40, "side": -1.0, "lane": [0.06, 0.32], "near": 0.0},
 }
 const NEAR := 0.45  ## Where the crab waits for somebody ashore, see Ashore.go_down.
 const FIRST := "Flat ones like to be sent out low. Round ones would rather just go plop."

@@ -1388,11 +1388,18 @@ func _use(item: Dictionary, then := Callable()) -> void:
 
 func _lie_down(item: Dictionary) -> void:
 	_use(item, func() -> void:
-		var options := [["Just lie here", hud.close]]
+		var options := [["Just lie here", lie_back]]
 		for l: String in ["dawn", "day", "dusk", "night"]:
 			options.append([{"dawn": "First light", "day": "Daytime", "dusk": "Evening", "night": "Night"}[l], _get_up.bind(l)])
 		options.append(["Now", _get_up.bind("")])
-		hud.open_choice("When would you like to get up? Only the light changes.", options))
+		hud.open_choice("When would you like to get up? Only the light changes.", options)
+		quiet.lies_down())
+
+
+## Whoever stays in the hammock looks up at the sky.
+func lie_back() -> void:
+	hud.close()
+	pastimes.named("stars").start()
 
 
 func _get_up(to_light: String) -> void:
