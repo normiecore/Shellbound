@@ -13,7 +13,6 @@ var things := {}  ## uid to node
 var animals := {}
 var bartle: PersonModel
 var _basking := -1  ## The flat stone the water dragon has taken.
-var _push := 0.0
 var _look: Look
 var _shown := {}
 var _crusts := {}
@@ -26,6 +25,7 @@ var falling := {}  ## Things on their way down after being let go.
 var rising := {}  ## Things still being put together. Held, but standing on the ground.
 var _tweens := {}
 var _batch: Batch
+static var _lawns := {}  ## Terrace to mesh. A friend's garden has the same lawns as one's own.
 var _contact := Contact.new()
 var _joins := Joins.new()  ## Which way fences, walls and paths run on into each other.
 
@@ -86,12 +86,18 @@ func way_out(thing: Dictionary) -> Basis:
 # --- Ground ---------------------------------------------------------------------------------------------------
 
 
-func _bounds(id: String) -> Rect2:
+static func _bounds(id: String) -> Rect2:
 	var r: Rect2i = Content.rect_of(id)
 	return Rect2(r.position.x - 3.3, r.position.y - 6.0 + FRONT, r.size.x, r.size.y)
 
 
 func _show_terrace(id: String) -> void:
+	if not _lawns.has(id):
+		_lawns[id] = _draw_terrace(id)
+	_grounds[id] = _look.put_mesh(_lawns[id], self)
+
+
+static func _draw_terrace(id: String) -> ArrayMesh:
 	var b := _bounds(id)
 	var c := b.get_center()
 	var half := b.size * 0.5 + Vector2.ONE * MARGIN
@@ -143,7 +149,7 @@ func _show_terrace(id: String) -> void:
 				m.tuft(p, 4, 0.17, deep, m.vary(Color("bfd484")), 0.03)
 				if m.rng.randf() < 0.25:
 					m.daisy(p + Vector3(0.05, 0.12, 0), 0.05, Color("fbf6e6"), Color("f6d36b"), 6)
-	_grounds[id] = _look.put(m, self)
+	return m.mesh()
 
 
 ## Old shell crust over a terrace that has not opened yet.
@@ -212,6 +218,8 @@ func _build_ladder() -> void:
 func refresh() -> void:
 	var now: float = sim.state.last_seen_utc
 	var alive := {}
+	var soils := _soils()
+	var moved := false
 	var loose := {}  # In the hand, and no part of a fence or a path for now.
 	for uid: int in _batch.held:
 		if not rising.has(uid):
@@ -223,26 +231,31 @@ func refresh() -> void:
 		var plant := thing.has("stage")
 		var known: bool = plant and sim.content.plants.has(thing.id)
 		var state := "%s %s %s %s" % [thing.id, thing.get("stage", ""), sim.has_gift(thing, now) if known else "", sim.can_care(thing) if known else ""]
-		var fits := FurnitureModels.room(sim.item_at(Sim.tile_of(thing))).y if plant else 1.0  # Smaller in a small pot.
+		var fits: float = soils[Sim.tile_of(thing)].y if plant and soils.has(Sim.tile_of(thing)) else 1.0  # Smaller in a small pot.
 		state += _what_is_on(thing) if not plant else (" %.2f" % fits if fits < 1.0 else "")
 		var in_hand: bool = _batch.held.has(uid) and not rising.has(uid) and things.has(uid)
 		if _shown.get(uid) != state and not in_hand and not (loose.has(uid) and Joins.joins(thing.id)):  # What grows in the hand shows it once it is down.
 			var fresh := things.has(uid)
 			_make_thing(thing, plant, state)
+			moved = true
 			for part: Node3D in things[uid].get_children() if fits < 1.0 else []:
 				part.scale *= fits
-			if fresh:
+			if fresh and thing.id == Friends.BLANKET:
+				_sew_on(thing)
+			elif fresh:
 				pop(uid)
 		if _batch.held.has(uid) or falling.has(uid):
 			continue
 		var node: Node3D = things[uid]
 		var before := node.transform
-		var rest := rest_of(thing)
+		var rest := rest_of(thing, soils)
 		node.position = rest.origin
 		node.rotation.y = rest.basis.get_euler().y
 		if not node.transform.is_equal_approx(before):
 			_batch.disturb(uid)
-	_ground_things()
+			moved = true
+	if moved or things.size() != alive.size() or not falling.is_empty() or not _batch.held.is_empty():
+		_ground_things()
 	for uid: int in things.keys():
 		if not alive.has(uid):
 			_batch.disturb(uid)
@@ -262,7 +275,7 @@ func join_now() -> void:
 
 ## Whether it is lit, what it holds and what hangs from it, as text that changes when any of them does.
 func _what_is_on(item: Dictionary) -> String:
-	var out := drawn(item) + str(sim.is_on(item)) + str(item.get("holds", "")) + str(item.get("shows", "")) + str(item.get("skin")) + str(item.get("look", "")) + FurnitureModels.state(item, sim)
+	var out := drawn(item) + str(sim.is_on(item)) + str(item.get("holds", "")) + str(item.get("shows", "")) + str(item.get("sewn", "")) + str(item.get("skin")) + str(item.get("look", "")) + FurnitureModels.state(item, sim)
 	if item.id == Cups.DRESSER:
 		out += str(Cups.on_shelf(sim))
 	if item.id == "washing_line":
@@ -279,26 +292,37 @@ func drawn(item: Dictionary) -> String:
 	return FurnitureModels.drawn(item, sim, ObjectModels.shown_as(item.id, sim.is_on(item)))
 
 
-## Where a thing stands when nobody is moving it.
-func rest_of(thing: Dictionary) -> Transform3D:
+## Where a thing stands when nobody is moving it. Whoever asks for many hands over `soils` as well.
+func rest_of(thing: Dictionary, soils := _soils()) -> Transform3D:
 	var tile := Sim.tile_of(thing)
 	var plant := thing.has("stage")
 	var middle := thing_middle(thing.id, tile, int(thing.get("turn", 0)), plant)
-	if plant and sim.content.is_planter(sim.item_at(tile).get("id", "")):
-		middle.y += FurnitureModels.room(sim.item_at(tile)).x
+	if plant:
+		middle.y += soils.get(tile, Vector2.ZERO).x
 	return Transform3D(Basis(Vector3.UP, int(thing.uid) * 1.3 if plant else -int(_joins.shape_of(thing)[1]) * PI * 0.5), middle)
+
+
+## The earth in every pot and trough, by tile: how high it is, and how large a plant is in it.
+func _soils() -> Dictionary:
+	var out := {}
+	for item: Dictionary in sim.state.home.items:
+		if sim.content.is_planter(item.id):
+			for cell in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
+				out[cell] = FurnitureModels.room(item)
+	return out
 
 
 func _ground_things() -> void:
 	_contact.clear()
+	var soils := _soils()
 	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
 		var node: Node3D = things[int(thing.uid)]
 		if node.visible and (rising.has(int(thing.uid)) or not _batch.held.has(int(thing.uid))):
 			var shape := "" if thing.has("stage") else drawn(thing)
 			if Joins.joins(thing.id) and "~" in shape:
-				Joins.shade(_contact, rest_of(thing), shape)
+				Joins.shade(_contact, rest_of(thing, soils), shape)
 			else:
-				_contact.add_thing(rest_of(thing), thing.id, int(thing.get("stage", -1)))
+				_contact.add_thing(rest_of(thing, soils), thing.id, int(thing.get("stage", -1)))
 	_contact.finish()
 
 
@@ -312,6 +336,8 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 		_look.put_mesh(PlantModels.body(thing.id, int(thing.stage), sim.can_care(thing)), node)
 		if sim.has_gift(thing, sim.state.last_seen_utc):
 			_look.put_mesh(PlantModels.gift(thing.id), node)
+	elif SewingModels.has(thing.id):
+		_look.put_mesh(SewingModels.get_mesh(thing.id, Friends.tidy_sewn(thing.get("sewn"))), node)
 	else:
 		_look.put_mesh(ObjectModels.get_mesh(drawn(thing), FurnitureModels.dye_of(thing)) if sim.content.objects.has(thing.id) else ObjectModels.get_mesh("unknown"), node)
 		if FurnitureModels.has(thing.id):
@@ -338,6 +364,24 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 	things[uid] = node
 	_batch.disturb(uid)
 	_shown[uid] = state
+
+
+## The newest patch comes down onto the blanket, which lies still under whoever sits there.
+func _sew_on(blanket: Dictionary) -> void:
+	var sewn := Friends.tidy_sewn(blanket.get("sewn"))
+	if sewn == "":
+		return
+	var last := sewn.length() / 2 - 1
+	var part := _look.put_mesh(SewingModels.patch(sewn, last), things[int(blanket.uid)])
+	var to := SewingModels.place(last) + Vector3(0, 0.004, 0)
+	part.position = to + Vector3(0, 0.24, 0)
+	part.scale = Vector3(1.3, 1.0, 1.3)
+	part.rotation.y = 0.35
+	var tween := part.create_tween().set_parallel()
+	tween.tween_property(part, "position", to, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(part, "scale", Vector3.ONE, 0.6)
+	tween.tween_property(part, "rotation:y", 0.0, 0.6)
+	tween.chain().tween_callback(part.queue_free)
 
 
 ## One of the moving parts of a thing (FurnitureModels.MOVES), or null while it is being built or is gone.
@@ -445,24 +489,26 @@ func show_animals() -> void:
 				for i in count:
 					node.add_child(CreatureModels.crablet(_look))
 			"tree_frog":
-				node.add_child(CreatureModels.frog(_look))
+				node.add_child(Regulars.make(_look, "tree_frog"))
 			"hawk_moths":
 				for i in mini(count, 3):
-					node.add_child(CreatureModels.moth(_look))
+					node.add_child(Regulars.make(_look, "hawk_moth", i))
 			"water_dragon":
-				node.add_child(CreatureModels.water_dragon(_look))
-				node.scale = Vector3.ONE * 0.92
+				node.add_child(Regulars.make(_look, "water_dragon"))
 			"flying_fox":
-				node.add_child(CreatureModels.flying_fox(_look))
+				node.add_child(Regulars.make(_look, "flying_fox"))
 			"gull":
-				node.add_child(BirdModels.gull(_look))
+				node.add_child(Regulars.make(_look, "gull"))
 			"honeyeater":
-				node.add_child(BirdModels.honeyeaters(_look))
+				node.add_child(Regulars.pair(_look))
 				if count == 1:
 					node.get_child(0).get_child(1).visible = false
 			"penguin":
-				node.add_child(BirdModels.penguin(_look))
-		Gather.under(node, _look)
+				node.add_child(Regulars.make(_look, "little_penguin"))
+		if id == "crablets":  # The others are drawn as one each already.
+			Gather.under(node, _look)
+		for part: GeometryInstance3D in node.find_children("*", "GeometryInstance3D", true, false):
+			part.visibility_range_end = 42.0  # From far along a beach they would be specks.
 		animals[id] = node
 	if bartle:
 		bartle.queue_free()
@@ -516,7 +562,8 @@ func _parade() -> Vector3:
 	return Vector3(0, TOP.terrace_1, 2)
 
 
-## The dragon keeps to one stone, away from anybody's feet, with its tail where there is room for it.
+## The dragon keeps to one stone, away from anybody's feet, with its tail where there is room for it. It waits for the
+## only stone while somebody is on it.
 func _bask(node: Node3D, watcher: Vector3) -> void:
 	if not is_basking_on(_basking) or not things.has(_basking):
 		var far := -1.0
@@ -524,7 +571,7 @@ func _bask(node: Node3D, watcher: Vector3) -> void:
 		for item: Dictionary in sim.state.home.items:
 			if item.id == "flat_stone" and things.has(int(item.uid)) and not _batch.held.has(int(item.uid)):
 				var gap := rest_of(item).origin.distance_to(watcher)
-				if gap > far:
+				if gap > far and gap > 0.62:
 					far = gap
 					_basking = int(item.uid)
 	node.visible = _basking >= 0
@@ -560,7 +607,7 @@ func _lantern() -> Dictionary:
 
 
 ## In the first nectar plant there is, both talking at once.
-func _sing_in(node: Node3D, time: float, night: bool) -> void:
+func _sing_in(node: Node3D, dt: float, watcher: Vector3, night: bool) -> void:
 	node.visible = false
 	for plant: Dictionary in sim.state.home.plants:
 		if sim.is_grown(plant) and "nectar" in sim.content.plants.get(plant.id, {}).get("tags", []) and things.has(int(plant.uid)):
@@ -568,17 +615,11 @@ func _sing_in(node: Node3D, time: float, night: bool) -> void:
 			node.position = things[int(plant.uid)].position + Vector3(0, ShorePlants.PERCH.get(plant.id, 1.0), 0)
 			break
 	for i in 2:
-		var bird: Node3D = node.get_child(0).get_child(i)
-		BirdModels.idle(bird, time * 1.7 + i * 2.1, not night, 0.185)
-		var loud := 0.0 if night else maxf(0.0, sin(time * 0.5)) * maxf(0.0, sin(time * 9.0 + i * PI))
-		if not night:
-			bird.get_node("head").rotation.x = -0.45 * loud
-		bird.get_node("wing_l").rotation.z = -0.5 * loud
-		bird.get_node("wing_r").rotation.z = 0.5 * loud
+		Regulars.live(node.get_child(0).get_child(i), dt, _seen_from(node, watcher), not night)
 
 
 ## By day it is asleep just inside its door. In the evening it stands outside and goes over everything that went wrong.
-func _commute(node: Node3D, time: float, watcher: Vector3, night: bool) -> void:
+func _commute(node: Node3D, dt: float, watcher: Vector3, night: bool) -> void:
 	for item: Dictionary in sim.state.home.items:
 		if item.id != "burrow_box" or not things.has(int(item.uid)):
 			continue
@@ -589,13 +630,12 @@ func _commute(node: Node3D, time: float, watcher: Vector3, night: bool) -> void:
 		goal = Shore.out_of_the_way(goal, watcher) if night else goal
 		node.position = goal if node.position == Vector3.ZERO or _moved_house(node, goal) else node.position.move_toward(goal, 0.02)
 		node.rotation.y = turned.get_euler().y
-		var bird: Node3D = node.get_child(0)
-		BirdModels.idle(bird, time, night)
-		BirdModels.complain(bird, time, smoothstep(0.80, 1.0, sin(time * 0.45)) if night else 0.0)
-		bird.position.x = 0.0
-		if not night:
-			bird.get_node("head").rotation.x = 0.55
+		Regulars.live(node.get_child(0), dt, _seen_from(node, watcher), night)
 		return
+
+
+static func _seen_from(node: Node3D, watcher: Vector3) -> Vector3:
+	return node.transform.affine_inverse() * watcher
 
 
 ## Whether it has been picked up and put somewhere else altogether, rather than having walked.
@@ -645,36 +685,32 @@ func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_movi
 					c.get_node("claw_r").rotation.x = -1.2 * maxf(0.0, sin(time * 1.4 - i * 0.4 + 2.0))
 			"tree_frog":
 				node.position = _find("water") + Vector3(0, _pool(), 0)
-				var looking := watcher.distance_to(node.position) < 1.8
-				node.get_child(0).get_node("throat").scale = Vector3.ONE * (0.6 if looking or not night else 1.0 + 0.9 * maxf(0.0, sin(time * 3.0)))
+				Regulars.live(node.get_child(0), dt, _seen_from(node, watcher), night)
 			"hawk_moths":
 				node.position = _find("lamp") if _lantern().is_empty() else things[int(_lantern().uid)].position
 				for i in node.get_child_count():
 					var moth: Node3D = node.get_child(i)
 					if night:
 						Shore.fly_moth(moth, time, i, 0.55 + 0.1 * i, Vector3(0.1, 1.15, 0))
+						Regulars.flutter(moth, dt, true)
 					else:
 						# By day they could be bark.
 						moth.position = Vector3(0.05, 0.45 + i * 0.22, 0.05)
 						moth.rotation = Vector3(-PI * 0.5, 0, 0)
-						moth.get_node("wing_l").rotation.z = 0.5
-						moth.get_node("wing_r").rotation.z = -0.5
+						Regulars.flutter(moth, dt, false)
 			"water_dragon":
 				_bask(node, watcher)
-				_push -= dt
-				if _push <= -14.0 and not night and watcher.distance_to(node.position) < 4.0:
-					_push = CreatureModels.PUSH_UP
-				CreatureModels.push_up(node.get_child(0), _push)
+				Regulars.live(node.get_child(0), dt, _seen_from(node, watcher), not night)
 			"flying_fox":
 				node.transform = _roost()
-				CreatureModels.hang(node.get_child(0), time, night)
+				Regulars.live(node.get_child(0), dt, _seen_from(node, watcher), night)
 			"gull":
 				node.position = _perch()
-				BirdModels.idle(node.get_child(0), time, not night, 0.39)
+				Regulars.live(node.get_child(0), dt, _seen_from(node, watcher), not night)
 			"honeyeater":
-				_sing_in(node, time, night)
+				_sing_in(node, dt, watcher, night)
 			"penguin":
-				_commute(node, time, watcher, night)
+				_commute(node, dt, watcher, night)
 	if bartle:
 		FolkHabits.live(bartle, "bartle", time, dt, to_global(watcher))
 		bartle.step(dt, false)

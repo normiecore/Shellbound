@@ -97,7 +97,7 @@ func step(dt: float) -> void:
 	var here := {"person": game.person.position, "tile": walker.tile, "ahead": walker.way_ahead(), "walking": walker.is_walking(),
 		"action": game.person.action, "seated": game.person.action in PersonModel.SEATS, "light": game.light_now(),
 		"crab_moving": game.crab_is_moving(), "drowsy": game.crab.drowsy, "music": game.sound.tune_playing(),
-		"taken": {game.nipper._tile: true}.merged(game.nipper._crablets()), "roam": game.mode != game.Mode.MOVING and not _scene}
+		"taken": {game.nipper._tile: true}.merged(game.nipper._crablets()).merged(game.tides.pelican_tile()), "roam": game.mode != game.Mode.MOVING and not _scene}
 	for group: SmallCrabs in [at_home, ashore]:
 		if group:
 			group.still = game.view.still
@@ -310,7 +310,7 @@ func _lay(beach: Shore) -> void:
 	_part = beach
 	shell = null
 	spare = null
-	_where = rules.abroad.key if not rules.abroad.is_empty() else "iceberg" if beach.berg and rules.earned_at("iceberg") != "" else beach.place
+	_where = rules.abroad.key if not rules.abroad.is_empty() else "iceberg" if beach.berg and (rules.earned_at("iceberg") != "" or rules.still_waits("iceberg")) else beach.place
 	_here = rules.waiting_at(_where, game.clock.now(), game.light_now())
 	_shell_tile = Vector2i(-99, 0)
 	_spare_tile = Vector2i(-99, 0)
@@ -325,6 +325,7 @@ func _lay(beach: Shore) -> void:
 		beach.add_child(spare)
 		spare.position = beach.at(_spare_tile)
 		spare.rotation.y = randf() * TAU
+		spare.set_meta("place", _where)  # Who waits here may change while it lies there.
 		game.look.put_mesh(ObjectModels.get_mesh(_here.shell), spare)
 		Contact.under(spare, Vector2(0.42, 0.42), 0.75)
 
@@ -494,7 +495,7 @@ func tap_ashore(at: Vector2) -> bool:
 func _take_shell() -> void:
 	if spare == null:
 		return
-	var id := rules.take_shell(_where)
+	var id := rules.take_shell(spare.get_meta("place"))
 	if id == "":
 		return
 	var node := spare
@@ -794,10 +795,15 @@ func _pal_at(at: Vector2, within := 28.0) -> SmallCrabs.Pal:
 	if group and is_instance_valid(group):
 		for p in group.pals:
 			var gap: float = game.screen_gap(p.middle(), at)
-			if gap < within and p.node.visible:
+			if gap < within and p.node.visible and (game.shore or not game.hands.hides(p.middle())):
 				within = gap
 				best = p
 	return best
+
+
+## Whether one of them is nearer to a touch than this many points.
+func is_touched(at: Vector2, within: float) -> bool:
+	return _pal_at(at, within) != null
 
 
 ## Whether a touch at home was for one of them. `thing` is what else is under the finger.
@@ -826,6 +832,8 @@ func pet(p: SmallCrabs.Pal) -> void:
 	var group := ashore if game.shore else at_home
 	var first: bool = c.get("extra_day", "") != Crabs.day_of(game.clock.now())
 	rules.be_kind(c, game.clock.now())
+	if group == at_home:
+		game.together.petted(p)
 	if group.games:
 		group.games.leave(p)
 	p.path.clear()
@@ -851,7 +859,7 @@ func pet(p: SmallCrabs.Pal) -> void:
 	var habit: String = rules.kinds[c.kind].habit
 	var named := rules.name_of(c)
 	if c.name != "":
-		named = say("called", {"name": c.name, "kind": rules.kinds[c.kind].name})
+		named = say("called", {"name": c.name, "kind": Content.a(rules.kinds[c.kind].name)})
 	if not _greeted.has(uid):
 		_greeted[uid] = 1
 		game.hud.say("%s. %s" % [named.trim_suffix("."), habit], 4.5)
@@ -870,13 +878,19 @@ func _answer(group: SmallCrabs, p: SmallCrabs.Pal, first: bool) -> void:
 		1: group.act(p, [["peep", 1.3], ["shy", 1.4], ["peer", 2.6], ["", 1.5]])
 		2:
 			group.act(p, [["finger", 2.6], ["", 2.0]] if p.c.kind not in OWN_ANSWER else [["finger", 1.4], [OWN_ANSWER[p.c.kind], 2.6]])
-			get_tree().create_timer(1.8).timeout.connect(func() -> void: p.joy = maxf(p.joy, 1.3 if first else 0.0))
+			get_tree().create_timer(1.8).timeout.connect(_glad.bind(p, 1.3 if first else 0.0))
 		3:
 			var near: bool = p.perch.is_empty() and p.node.position.distance_to(game.person.position) < 7.0
 			var last := ["come", 6.0] if near else [OWN_ANSWER.get(p.c.kind, "peer"), 3.0]
 			group.act(p, [["finger", 2.0], ["", 1.2 if first else 0.1], last])
 			if first:
-				get_tree().create_timer(2.0).timeout.connect(func() -> void: p.joy = maxf(p.joy, 1.1))
+				get_tree().create_timer(2.0).timeout.connect(_glad.bind(p, 1.1))
+
+
+## It may have gone off to the nook meanwhile, or the home been closed.
+func _glad(p: SmallCrabs.Pal, much: float) -> void:
+	if is_instance_valid(p.node):
+		p.joy = maxf(p.joy, much)
 
 
 func _when(at: Variant) -> String:
@@ -1231,8 +1245,10 @@ func _line_way(tile: Vector2i, n: int) -> Array[Vector2i]:
 				var steps: Array[Vector2i] = []
 				var room := 0.2 * absi(d.x) + (1.5 if turn == d else 0.0)
 				var t := tile
-				for i in n:
-					steps.append(d if i < corner else turn)
+				var back := false
+				for i in n:  # Where even the bent line would run off the edge, it bends once more and comes back.
+					back = back or i > corner and game.sim.terrace_of(t + turn) != level
+					steps.append(d if i < corner else (-d if back else turn))
 					t += steps[-1]
 					if game.sim.terrace_of(t) != level:
 						room -= 10.0

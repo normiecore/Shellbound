@@ -1,0 +1,204 @@
+class_name Wildlife
+extends RefCounted
+## The animals that can be met, who is about just now, and who has been met so far. data/wildlife.json has each kind: where
+## and when it is really seen, how often, its colourings and its words. Nobody needs looking after, nothing is lost by not
+## going, and whoever isn't met today comes round again.
+## Saved in state.wildlife as {met_utc: {id: first time}, last_utc: {id: latest}, gentle_utc: {id: first time it came close},
+## kinds: {id: {colouring: times}}, lines: {id: which was said last}, dry: landings in a row with nobody new}.
+
+const OFTEN := {"common": 10.0, "sometimes": 5.0, "rare": 1.6}
+const HOW_MANY := {"long_sand": 4, "river_mouth": 5, "green_pool": 5, "grass_shoulder": 5, "sounding_caves": 3, "washing_cove": 5, "iceberg": 2, "home": 2}
+const ROOM := {"ground": 2, "sand": 2, "edge": 2, "shallows": 1, "afloat": 1, "air": 1, "flit": 2}  ## How many sorts share one kind of ground. Seats are counted.
+const DRY := 3  ## After so many landings with nobody new, a rare one comes if there is one.
+const MOON := 24.0 * 3600.0 + 50.0 * 60.0  ## The tides come 50 minutes later each day, two of each.
+
+static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/wildlife.json"))
+static var _all := {}
+
+
+static func all() -> Dictionary:
+	if _all.is_empty():
+		for a: Dictionary in _data.animals:
+			_all[a.id] = a
+	return _all
+
+
+static func ensure(sim: Sim) -> void:
+	of(sim)
+
+
+static func of(sim: Sim) -> Dictionary:
+	if not sim.state.has("wildlife"):
+		sim.state.wildlife = {}
+	var w: Dictionary = sim.state.wildlife
+	if w.size() < 6:
+		w.merge({"met_utc": {}, "last_utc": {}, "gentle_utc": {}, "kinds": {}, "lines": {}, "dry": 0})
+	return w
+
+
+## The phone's clock went backwards. Only the latest meetings are used for waiting.
+static func shift(sim: Sim, by: float) -> void:
+	var w := of(sim)
+	for id: String in w.last_utc:
+		w.last_utc[id] = float(w.last_utc[id]) + by
+
+
+## How high the water is: 0 at low water, 1 at high. It goes by the real clock, so that it changes from day to day.
+static func tide(now: float) -> float:
+	return 0.5 + 0.5 * cos(now / MOON * 2.0 * TAU)
+
+
+# --- Who has been met ---------------------------------------------------------------------------------------------
+
+
+static func has_met(sim: Sim, id: String) -> bool:
+	return of(sim).met_utc.has(id)
+
+
+## Those met so far, in the order of the book.
+static func met(sim: Sim) -> Array:
+	return all().keys().filter(func(id: String) -> bool: return has_met(sim, id))
+
+
+static func is_friendly(sim: Sim, id: String) -> bool:
+	return of(sim).gentle_utc.has(id)
+
+
+## How often each colouring has been seen: {id: times}.
+static func kinds_met(sim: Sim, id: String) -> Dictionary:
+	return of(sim).kinds.get(id, {})
+
+
+static func kind_id(id: String, kind: int) -> String:
+	return all()[id].kinds[kind].id
+
+
+## It has been seen from close by. Returns {first, new_kind}.
+static func meet(sim: Sim, id: String, kind: int, now: float) -> Dictionary:
+	var w := of(sim)
+	var out := {"first": not w.met_utc.has(id), "new_kind": not kinds_met(sim, id).has(kind_id(id, kind))}
+	if out.first:
+		w.met_utc[id] = now
+		sim._event("animal", id, now)
+	if not w.kinds.has(id):
+		w.kinds[id] = {}
+	w.kinds[id][kind_id(id, kind)] = int(w.kinds[id].get(kind_id(id, kind), 0)) + 1
+	w.last_utc[id] = now
+	sim.dirty = true
+	return out
+
+
+## It came close of its own accord. Returns whether that was the first time.
+static func befriend(sim: Sim, id: String, now: float) -> bool:
+	var w := of(sim)
+	if w.gentle_utc.has(id):
+		return false
+	w.gentle_utc[id] = now
+	sim.dirty = true
+	return true
+
+
+## Where its meet, lines and gentle are. One that sleeps at some hours can have others under "awake", for when it is up.
+static func words_for(id: String, light: String) -> Dictionary:
+	var a: Dictionary = all()[id]
+	return a.awake if a.has("awake") and light != "" and light not in a.get("asleep", []) else a
+
+
+## What is said on touching it: the words for the first time, then each of the others in turn.
+static func line(sim: Sim, id: String, light := "") -> String:
+	var w := of(sim)
+	var n := int(w.lines.get(id, -1)) + 1
+	w.lines[id] = n
+	sim.dirty = true
+	var a := words_for(id, light)
+	return a.meet if n == 0 else a.lines[(n - 1) % a.lines.size()]
+
+
+# --- Who is about -------------------------------------------------------------------------------------------------
+
+
+## Whether this one is really seen in such a place, light and weather.
+static func fits(where: Dictionary, place: String, light: String, weather := "clear") -> bool:
+	return where.place == place and (not where.has("light") or light in where.light) and (not where.has("weather") or weather in where.weather)
+
+
+## Everything that can be there, as {id: the entry in its `where` that fits}. `seats` is {kind: how many} for this place.
+## `has` is asked about each thing it likes, such as "banksia" or "lamp", and one of them is enough.
+static func candidates(place: String, light: String, weather := "clear", seats := {}, has := Callable()) -> Dictionary:
+	var out := {}
+	for id: String in all():
+		for where: Dictionary in all()[id].where:
+			if out.has(id) or not fits(where, place, light, weather) or not (ROOM.has(where.spot) or int(seats.get(where.spot, 0)) > 0):
+				continue
+			if not where.has("likes") or has.is_valid() and (where.likes as Array).any(func(what: String) -> bool: return has.call(what)):
+				out[id] = where
+	return out
+
+
+## Who is about in a place: [{id, kind, spot, count}]. The same all through one visit in the same light, and different at the
+## next. Half of them are the regulars of the place. One is somebody not met yet, whenever there is anybody left who fits.
+static func about(sim: Sim, place: String, light: String, weather := "clear", seats := {}, how_many := -1, has := Callable()) -> Array:
+	var w := of(sim)
+	var can := candidates(place, light, weather, seats, has)
+	var r := RandomNumberGenerator.new()
+	r.seed = hash("%s %s %d %s" % [sim.state.save_id, place, int(sim.state.visit.number), light])
+	var most: int = how_many if how_many >= 0 else HOW_MANY.get(place, 3)
+	var left := {}
+	for spot: String in ROOM:
+		left[spot] = ROOM[spot]
+	left.merge(seats)
+	var out := []
+	var add := func(id: String) -> void:
+		var spot: String = can[id].spot
+		left[spot] = int(left[spot]) - 1
+		out.append({"id": id, "kind": _kind(sim, id, r), "spot": spot, "count": r.randi_range(int(can[id].get("least", 1)), int(can[id].get("most", 1)))})
+		can.erase(id)
+	var pick := func(ids: Array, weight: Callable) -> String:
+		var open := ids.filter(func(id: String) -> bool: return can.has(id) and int(left.get(can[id].spot, 0)) > 0)
+		var total := 0.0
+		for id: String in open:
+			total += weight.call(id)
+		var at := r.randf() * total
+		for id: String in open:
+			at -= weight.call(id)
+			if at <= 0.0:
+				return id
+		return open[-1] if not open.is_empty() else ""
+	var usual := func(id: String) -> float: return OFTEN[all()[id].often]
+	# Somebody new comes first, so that there is always a place for them. A rare one only now and then, or after a dry spell.
+	var fresh := can.keys().filter(func(id: String) -> bool: return not w.met_utc.has(id))
+	var easy := fresh.filter(func(id: String) -> bool: return all()[id].often != "rare")
+	var newcomer: String = pick.call(easy, usual)
+	if newcomer == "" and not fresh.is_empty() and (int(w.dry) >= DRY or r.randf() < 0.3):
+		newcomer = pick.call(fresh, usual)
+	if newcomer != "" and most > 0:
+		add.call(newcomer)
+	while out.size() < most:
+		# The last place is anybody's, so that a rare one may turn up on any day.
+		var next: String = pick.call(can.keys(), usual if out.size() < most - 1 else func(id: String) -> float: return sqrt(OFTEN[all()[id].often]))
+		if next == "":
+			break
+		add.call(next)
+	return out
+
+
+## Call once for each landing, after about(): keeps count of how long nobody new has come.
+static func landed(sim: Sim, here: Array) -> void:
+	var w := of(sim)
+	w.dry = 0 if here.any(func(a: Dictionary) -> bool: return not w.met_utc.has(a.id)) else int(w.dry) + 1
+	sim.dirty = true
+
+
+## Which colouring comes. Those not seen yet are likelier, and on the first meeting it is mostly the usual one.
+static func _kind(sim: Sim, id: String, r: RandomNumberGenerator) -> int:
+	var kinds: Array = all()[id].kinds
+	if not has_met(sim, id) and r.randf() < 0.75:
+		return 0
+	var known := kinds_met(sim, id)
+	var weights := kinds.map(func(k: Dictionary) -> float: return float(k.share) * (1.0 if known.has(k.id) else 2.6) + (0.0 if known.has(k.id) else 4.0))
+	var at: float = r.randf() * weights.reduce(func(a: float, b: float) -> float: return a + b, 0.0)
+	for i in kinds.size():
+		at -= weights[i]
+		if at <= 0.0:
+			return i
+	return 0

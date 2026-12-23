@@ -300,7 +300,7 @@ func _roll(shore: Shore) -> void:
 		return
 	# Anyone standing where it is going to roll steps out of the way.
 	if game.shore == shore and game.walker.tile.x < 6 and game.walker.tile.y in range(6, 12):
-		game.walker.go([Vector2i(8, 9)] as Array[Vector2i], false)
+		game.walker.go([Vector2i(7, 9)] as Array[Vector2i], false)
 		await _wait(1.0)
 	var t := create_tween()
 	t.tween_property(shore.extras.boulder, "position", Headland.boulder_at(true), 1.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -377,7 +377,8 @@ func tap_home(at: Vector2) -> bool:
 	if inside >= 0:
 		come_out()
 		return true
-	if is_instance_valid(_doorstep) and game.screen_gap(game.home.global_transform * (step_at() + Vector3(0, 0.1, 0)), at) < game.REACH:
+	var step_: Vector3 = game.home.global_transform * (step_at() + Vector3(0, 0.1, 0))
+	if is_instance_valid(_doorstep) and game.screen_gap(step_, at) < game.REACH and not game.hands.hides(step_):
 		game.walker.go([Vector2i(0, -10), Vector2i(1, -10)] as Array[Vector2i], false, _brush)
 		return true
 	if is_instance_valid(_sock) and _sock.visible and game.screen_gap(_sock.global_transform * Vector3(1.14, 1.42, 0), at) < 20.0:
@@ -483,7 +484,7 @@ func come_out() -> void:
 
 
 func _indoors(dt: float) -> void:
-	if inside >= 0 and (game.mode != game.Mode.HOME or game.walker.is_walking() or not game.home.things.has(inside)):
+	if inside >= 0 and (game.mode != game.Mode.HOME or game.walker.is_walking() or not game.home.things.has(inside) or int(game.hands.carrying.get("uid", -1)) == inside):
 		inside = -1
 		game.person.visible = true
 	if inside < 0:

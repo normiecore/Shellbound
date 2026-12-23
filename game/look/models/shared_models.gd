@@ -3,7 +3,8 @@ extends RefCounted
 ## What friends build together, the little copies they take home, and the parcels they leave. Drawn like ObjectModels.
 
 const HEIGHT := {"sandcastle": 1.05, "driftwood_arch": 2.2, "lantern_string": 2.1, "feast_table": 0.55, "parcel": 0.4, "half_shell": 0.5,
-	"small_sandcastle": 0.5, "small_driftwood_arch": 0.75, "small_lantern_string": 0.75, "small_feast_table": 0.3}
+	"small_sandcastle": 0.5, "small_driftwood_arch": 0.75, "small_lantern_string": 0.75, "small_feast_table": 0.3,
+	"patchwork": SewingModels.HEIGHT.patchwork, "patchwork_cushion": SewingModels.HEIGHT.patchwork_cushion}
 const WOOD := Color("a98a66")
 const PALE := Color("c9b699")
 const DARK_WOOD := Color("7f624c")
@@ -199,6 +200,15 @@ static func _feast_table(m: MeshKit) -> void:
 		m.glow = 1.0
 		m.ball(Vector3(x, 0.635, 0), Vector3(0.018, 0.034, 0.018), Color("ffd27a"), 7, 6)
 		m.glow = 0.0
+
+
+## Finished ones, for their pictures. In the garden each is drawn as it was sewn: see Home._make_thing.
+static func _patchwork(m: MeshKit) -> void:
+	SewingModels.draw(m, "patchwork", SewingModels.SAMPLE)
+
+
+static func _patchwork_cushion(m: MeshKit) -> void:
+	SewingModels.draw(m, "patchwork_cushion", SewingModels.SAMPLE)
 
 
 # --- The little ones ----------------------------------------------------------------------------------------------

@@ -138,7 +138,7 @@ func _recipes() -> Array:
 		if missing.is_empty():
 			ready.append(thing)
 		else:
-			thing.short = " and ".join(missing.map(_word))
+			thing.short = Content.listed(missing.map(_word))
 			later.append(thing)
 	var out := (ready + later).slice(0, SHOWN)
 	for thing: Dictionary in out:
@@ -217,6 +217,11 @@ func _toss(id: String, turn: int, by: PersonModel = null) -> void:
 
 func start(by_hand := true) -> void:
 	game.hud.cloth.open = false
+	var there: Array[String] = []  # What was put in may have been given away since.
+	for id: String in pot:
+		if there.count(id) < int(game.sim.state.bag.gifts.get(id, 0)):
+			there.append(id)
+	pot = there
 	var known: int = game.sim.state.kitchen.recipes_utc.size()
 	_dish = Kitchen.cook(game.sim, pot, game.clock.now(), _at_oven())
 	pot.clear()
@@ -311,7 +316,7 @@ func eat(dish: String) -> void:
 	if _bites > 0.0 or Kitchen.bowls(game.sim, dish) < 1:
 		return
 	game.hud.cloth.open = false
-	var seat := {} if game.shore or game.together.away.on() or game.travel.seated or game.person.action in PersonModel.SITS else _seat_near()
+	var seat := {} if game.shore or game.travel.seated or game.person.action in PersonModel.SITS else _seat_near()
 	if seat.is_empty():
 		if game.walker.is_walking():
 			game.walker.stop()
@@ -323,9 +328,10 @@ func eat(dish: String) -> void:
 func _seat_near() -> Dictionary:
 	var best := {}
 	var near := SEAT_NEAR
-	for item: Dictionary in game.sim.state.home.items:
-		if (item.id in ["bench", "tarp_shelter", "rug", "flat_stone", "feast_table"] or FurnitureModels.has(item.id) and ObjectModels.is_seat(item.id) and ObjectModels.seat(item.id)[2] != "lie") and game.sim.terrace_of(Sim.tile_of(item)) == game.sim.terrace_of(game.walker.tile):
-			var gap: float = game.home.things[int(item.uid)].position.distance_to(game.person.position)
+	for item: Dictionary in game.here_sim().state.home.items:
+		if (item.id in ["bench", "tarp_shelter", "rug", "flat_stone", "feast_table"] or FurnitureModels.has(item.id) and ObjectModels.is_seat(item.id) and ObjectModels.seat(item.id)[2] != "lie") \
+				and game.here_sim().terrace_of(Sim.tile_of(item)) == game.here_sim().terrace_of(game.walker.tile):
+			var gap: float = game.here_home().things[int(item.uid)].position.distance_to(game.person.position)
 			if gap < near and game.uses.can_sit(item):
 				near = gap
 				best = item

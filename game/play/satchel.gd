@@ -25,6 +25,7 @@ var only := ""  ## The one kind that is laid out, once a pouch has been opened. 
 var linger := 0.0  ## Seconds the view stays close after the cloth is rolled up.
 var _zoom := -1.0  ## What the view goes back to.
 var _touching := false
+var _finger := -1  ## The one that is on the cloth. Another may be resting somewhere, and what it does is nothing to do with this.
 var _flick := 0.0
 var _from := Vector2.ZERO
 var _moved := false
@@ -46,6 +47,7 @@ func takes(event: InputEvent) -> bool:
 		return true
 	if event is InputEventScreenTouch and event.pressed and game.hud.satchel_has(event.position):
 		_touching = true
+		_finger = event.index
 		_from = event.position
 		_moved = false
 		_pull = -1
@@ -157,6 +159,7 @@ func fill() -> void:
 	if game.together.away.on():  # Nothing is made at somebody else's home, and the books are on the shelf at one's own.
 		_gather(cloth)
 		_page("friends", "Friends")
+		_page("postcard", "Postcard")
 		cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
 		return
 	_add_made(true)
@@ -177,6 +180,8 @@ func fill() -> void:
 		_page("postcard", "Postcard")
 	if int(game.sim.state.crab.gifts) > 0 and not Hopes.offers(game.sim).is_empty():
 		_page("hopes", "In mind")
+	if not Wildlife.met(game.sim).is_empty():
+		_page("animals", "Animals")
 	if not Tides.met(game.sim).is_empty():
 		_page("tides", "The tide")
 	_page("settings", "Settings")
@@ -373,6 +378,7 @@ func _touch(event: InputEvent) -> void:
 	var cloth: Cloth = game.hud.cloth
 	if event is InputEventScreenTouch and event.pressed:
 		_touching = true
+		_finger = event.index
 		_from = event.position
 		_page_on = cloth.page_at(event.position)
 		_moved = absf(cloth.glide) > 120.0 and _page_on < 0  # A touch that stops a sliding cloth only stops it.
@@ -383,6 +389,8 @@ func _touch(event: InputEvent) -> void:
 		cloth.page_held = _page_on
 		if _pull >= 0 or _page_on >= 0:
 			game.sound.effect("tap", 1.0, 0.5)
+	elif event.index != _finger:
+		return
 	elif event is InputEventScreenDrag:
 		var by: Vector2 = event.position - _from
 		if by.length() > 8.0:
@@ -513,6 +521,9 @@ func _tell(thing: Dictionary) -> void:
 		"book":
 			_touching = false
 			game.crabs.open_book()
+		"animals":
+			_touching = false
+			game.wildlife.open_page()
 		"looks":
 			_touching = false
 			game.dressing.open_looks()
