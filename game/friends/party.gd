@@ -3,8 +3,10 @@ extends RefCounted
 ## Who is at whose home, and what they tell each other. The host's phone holds the home and decides what happens to it;
 ## guests say what they would like and show what the host answers. It knows nothing of Apple: `post` sends, `hear` receives.
 ## Messages are small dictionaries. `k` says which kind:
-##   hello {v, host, look, s, key} everyone, on meeting. `s` is new each time someone sets out. `key` is the host's only:
-##                               it opens the copy of their home that friends can visit while they are away
+##   hello {v, host, look, s, key, me} everyone, on meeting. `s` is new each time someone sets out. `key` is the host's
+##                               only: it opens the copy of their home that friends can visit while they are away. `me` is
+##                               who they are to others, which this file passes on without looking at it
+##   me {me}                     everyone, when that changes
 ##   home {n, of, data}          host to one guest: the whole home, packed and cut into pieces
 ##   full                        host to a guest who is one too many
 ##   here {tile, t}              everyone, once a second, may be lost
@@ -12,9 +14,12 @@ extends RefCounted
 ##   walk {tile}, do {what}, say {line}
 ##   gift {id, tile, n}          guest to host, and again until the host answers
 ##   thing {thing, from, n}      host to everyone: this now stands in the home. To the giver, it is also the receipt
+##   present {n, gift, with}     one to one, and again until the answer comes, so that no gift is lost or doubled
+##   got {n, ok}                 the answer. When `ok` is false the giver keeps it
+##   x {x, w}                    anything else the game tells: `x` says what, `w` holds the rest. See together.gd
 ##   bye {}
 
-const VERSION := 1
+const VERSION := 2
 const MOST := 4
 const PIECE := 12000  ## Letters in each piece of a home. Apple takes about 87,000 at most, and small pieces travel better.
 const QUIET := 4.0  ## Seconds without a word before someone looks far away.
@@ -28,6 +33,9 @@ signal person_did(id: String, what: String)
 signal person_said(id: String, line: int)
 signal thing_came(thing: Dictionary, from: String)
 signal gift_kept(n: int)
+signal person_changed(id: String)
+signal told(id: String, what: String, with: Dictionary)
+signal present_answered(n: int, ok: bool)
 signal over(why: String)
 
 var hosting := false
@@ -36,6 +44,8 @@ var key := ""  ## Opens the copy of the host's home kept online.
 var people := {}  ## ID to {name, look, tile, heard, quiet, trip, greeted}
 var post: Callable  ## func(to: String, sure: bool, text: String). An empty `to` means everyone.
 var place: Callable  ## Host only. func(id, tile) -> the thing as it now stands in the home, or {}.
+var take: Callable  ## func(from: String, gift: Dictionary, with: Dictionary) -> bool: whether there is somewhere to put it.
+var me := {}  ## Who I am to the others.
 var home := {}  ## The home as it is now. The host's own, or the guest's copy.
 var my_look := 0
 var my_trip := randi() % 1000000  ## Tells a friend who has come back apart from one who never left.
@@ -45,6 +55,8 @@ var got := 0
 var _pieces := {}
 var _gifts := {}  ## Guest: gifts the host has not answered yet.
 var _taken := {}  ## Host: gifts already placed, so one sent twice stands there once.
+var _presents := {}  ## Given and not yet answered: n to {to, message}.
+var _answers := {}  ## Presents already answered, so that one sent twice is taken once.
 var _gift_n := 0
 var _next_here := 0.0
 var _next_gifts := 0.0
@@ -73,8 +85,8 @@ func met(id: String, name: String) -> void:
 	if people.has(id):
 		people[id].name = name
 		return
-	people[id] = {"name": name, "look": 0, "tile": Vector2i(99, 99), "heard": _clock, "quiet": false, "trip": -1.0, "greeted": false, "s": 0}
-	_tell(id, {"k": "hello", "v": VERSION, "host": hosting, "look": my_look, "s": my_trip, "key": key if hosting else ""})
+	people[id] = {"name": name, "look": 0, "tile": Vector2i(99, 99), "heard": _clock, "quiet": false, "trip": -1.0, "greeted": false, "s": 0, "me": {}}
+	_tell(id, {"k": "hello", "v": VERSION, "host": hosting, "look": my_look, "me": me, "s": my_trip, "key": key if hosting else ""})
 
 
 func lost(id: String, why := "dropped") -> void:
@@ -83,6 +95,10 @@ func lost(id: String, why := "dropped") -> void:
 	var greeted: bool = people[id].greeted
 	people.erase(id)
 	_pieces.erase(id)
+	for n: int in _presents.keys():
+		if _presents.has(n) and _presents[n].to == id:
+			_presents.erase(n)
+			present_answered.emit(n, false)
 	if greeted:
 		person_went.emit(id, why)
 	if id == host and not hosting:
@@ -93,12 +109,22 @@ func leave() -> void:
 	if not _finished:
 		_tell("", {"k": "bye"})
 		_finished = true
+		_drop_presents()
+
+
+## Nobody will answer now, so whatever was on its way stays with the giver.
+func _drop_presents() -> void:
+	var left := _presents.keys()
+	_presents.clear()
+	for n: int in left:
+		present_answered.emit(n, false)
 
 
 func _end(why: String) -> void:
 	if _finished:
 		return
 	_finished = true
+	_drop_presents()
 	for id: String in people.keys():
 		var greeted: bool = people[id].greeted
 		people.erase(id)
@@ -142,6 +168,28 @@ func give(id: String, tile: Vector2i) -> int:
 	return _gift_n
 
 
+## Tells the others I look different now.
+func change_me(to: Dictionary) -> void:
+	if to == me:
+		return
+	me = to
+	_tell("", {"k": "me", "me": me})
+
+
+## Anything the game wants to pass on. An empty `to` means everyone.
+func tell(what: String, with := {}, to := "", sure := true) -> void:
+	if not _finished and not people.is_empty():
+		_tell(to, {"k": "x", "x": what, "w": with}, sure)
+
+
+## Hands somebody a present. `present_answered` says later, with the same number, whether they have it.
+func present(to: String, gift: Dictionary, with := {}) -> int:
+	_gift_n += 1
+	_presents[_gift_n] = {"to": to, "message": {"k": "present", "n": _gift_n, "gift": gift, "with": with}}
+	_tell(to, _presents[_gift_n].message)
+	return _gift_n
+
+
 func gifts_waiting() -> int:
 	return _gifts.size()
 
@@ -181,6 +229,25 @@ func hear(from: String, text: String) -> void:
 	who.heard = _clock
 	who.quiet = false
 	match m.get("k"):
+		"me":
+			if m.get("me") is Dictionary:
+				who.me = m.me
+				if who.greeted:
+					person_changed.emit(from)
+		"x":
+			if who.greeted and m.get("w") is Dictionary:
+				told.emit(from, str(m.get("x", "")), m.w)
+		"present":
+			if who.greeted and m.get("gift") is Dictionary:
+				var known := _receipt(from, int(m.get("n", 0)))
+				if not _answers.has(known):
+					_answers[known] = take.is_valid() and take.call(from, m.gift, m.get("with", {})) == true
+				_tell(from, {"k": "got", "n": int(m.get("n", 0)), "ok": _answers[known]})
+		"got":
+			var n := int(m.get("n", 0))
+			if _presents.has(n) and _presents[n].to == from:
+				_presents.erase(n)
+				present_answered.emit(n, m.get("ok") == true)
 		"hello":
 			_greet(from, m)
 		"home":
@@ -243,6 +310,7 @@ func _greet(from: String, m: Dictionary) -> void:
 	if hosting and their_home:
 		return  # Two hosts: each stays at home.
 	who.look = int(m.get("look", 0))
+	who.me = m.me if m.get("me") is Dictionary else {}
 	if their_home:
 		host = from
 		key = str(m.get("key", ""))
@@ -266,11 +334,12 @@ func _send_home(to: String) -> void:
 
 func _piece(from: String, m: Dictionary) -> void:
 	var have: Dictionary = _pieces.get_or_add(from, {})
-	have[int(m.n)] = str(m.data)
-	if have.size() < int(m.of):
+	have[int(m.get("n", 0))] = str(m.get("data", ""))
+	var of := int(m.get("of", 1))
+	if have.size() < of:
 		return
 	var data := ""
-	for n in int(m.of):
+	for n in of:
 		data += have.get(n, "")
 	_pieces.erase(from)
 	var state := unpack(data)
@@ -309,6 +378,8 @@ func step(dt: float) -> void:
 		_next_gifts = _clock + 3.0
 		for gift: Dictionary in _gifts.values():
 			_tell(host, gift)
+		for p: Dictionary in _presents.values():
+			_tell(p.to, p.message)
 	for id: String in people.keys():
 		if not people.has(id):
 			continue
@@ -329,10 +400,7 @@ func woke() -> void:
 
 ## What friends may see. Words the player has typed stay on their own phone.
 static func for_friends(state: Dictionary) -> Dictionary:
-	var out := state.duplicate(true)
-	out.crab.name = ""
-	out.events = []
-	return out
+	return Friends.for_friends(state)
 
 
 static func pack(state: Dictionary) -> String:

@@ -24,6 +24,7 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 	for id: String in Wardrobe.garments():
 		jobs[wear_key(id, "")] = _hung_job(id, "")
 	jobs.postcard = [[_postcard_mesh()], 0.92, 0.78]
+	jobs.friends = [[_friends_mesh()], 0.92, 0.72]
 	jobs.book = [[_book_mesh()], 0.85, 0.35]
 	jobs.tides = [[TideModels.find("bottle")], 0.78, 0.40]
 	var views := {}
@@ -121,6 +122,20 @@ static func _book_mesh() -> ArrayMesh:
 	m.ball(Vector3(0.03, 0.28, -0.02), Vector3(0.08, 0.04, 0.07), Color("d98a6e"), 9, 4)
 	for s: float in [-1.0, 1.0]:
 		m.ball(Vector3(s * 0.06, 0.26, 0.17), 0.03, Color("2b2430"), 6, 4)
+	return m.mesh()
+
+
+## Two small people side by side, in two different hats.
+static func _friends_mesh() -> ArrayMesh:
+	var m := MeshKit.new(3)
+	for s: float in [-1.0, 1.0]:
+		var coat := Color("e0a52e") if s < 0.0 else Color("3f8790")
+		var hat := Color("d9694a") if s < 0.0 else Color("f0d9a6")
+		var x := s * 0.19
+		m.tube([Vector3(x, 0.02, 0), Vector3(x, 0.34, 0)], [0.17, 0.10], coat, 12, 2)
+		m.ball(Vector3(x, 0.45, 0), Vector3(0.135, 0.125, 0.125), Color("d9a07a"), 12, 8)
+		m.ball(Vector3(x, 0.545, 0), Vector3(0.20, 0.03, 0.20), hat, 14, 4)
+		m.ball(Vector3(x, 0.575, 0), Vector3(0.12, 0.085, 0.12), hat, 12, 6)
 	return m.mesh()
 
 

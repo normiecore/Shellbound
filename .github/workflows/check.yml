@@ -48,4 +48,5 @@ jobs:
           "$godot" --headless --path game -s res://tests/stories_test.gd 2>&1 | tee -a play.log
           "$godot" --headless --path game -s res://tests/tide_test.gd 2>&1 | tee -a play.log
           "$godot" --headless --path game -s res://tests/newcomer_test.gd 2>&1 | tee -a play.log  # What a week as a newcomer turned up.
+          "$godot" --headless --path game -s res://tests/together_test.gd 2>&1 | tee -a play.log  # Friends at home, on three pretend phones.
           ! grep -A8 "SCRIPT ERROR" play.log  # A fault in a script does not stop the game, so it would pass unseen.

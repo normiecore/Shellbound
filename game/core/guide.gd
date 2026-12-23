@@ -312,6 +312,8 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 				break
 	if sim.seen("made") and not sim.seen("postcard") and sim.things_placed() >= 8:
 		_add(out, "postcard", "satchel")
+	if Friends.on() and sim.things_placed() >= 10 and int(sim.state.friends.visits) + int(sim.state.friends.hosted) == 0:
+		_add(out, "friends", "satchel")
 	if sim.seen("made") and not sim.seen("lifted"):
 		_add(out, "lift", "player")
 	var more := next_terrace(sim)

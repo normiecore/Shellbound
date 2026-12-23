@@ -85,6 +85,7 @@ func _furnish(now: float) -> void:
 	Berg.ensure(self)
 	Tales.ensure(self)
 	Tides.ensure(self)
+	Friends.ensure(self)
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.
@@ -388,6 +389,11 @@ func item_at(tile: Vector2i, ground := false) -> Dictionary:
 		if content.is_ground(item.id) == ground and tile in cells(item.id, tile_of(item), int(item.turn)):
 			return item
 	return {}
+
+
+## Whether somebody can walk through a thing here: under the middle of an arch or a string of lanterns.
+func goes_under(item: Dictionary, tile: Vector2i) -> bool:
+	return item.get("id", "") in ["driftwood_arch", "lantern_string"] and tile == cells(item.id, tile_of(item), int(item.turn))[1]
 
 
 func plant_at(tile: Vector2i) -> Dictionary:
@@ -717,6 +723,8 @@ func take_held(table: Dictionary) -> Dictionary:
 func things_placed() -> int:
 	var count := float(state.home.plants.size())
 	for item: Dictionary in state.home.items:
+		if item.id == Friends.PARCEL:
+			continue
 		count += 1.0 / content.objects.get(item.id, {}).get("gives", 1)
 	return int(count + 0.01)
 

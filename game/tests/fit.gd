@@ -222,9 +222,22 @@ func _name_of(node: Node) -> String:
 	return "%s of %s %s%s" % [node.name, node.get_parent().name, node.get_aabb(), " (going)" if node.is_queued_for_deletion() else ""]
 
 
+## Every seat, and every place on it when there is company.
+func seat_list() -> Array:
+	var out := []
+	for id: String in ObjectModels.SEATS.keys() + BuildModels.SEATS.keys() + SharedModels.SEATS.keys():
+		out.append([id, ObjectModels.seat(id)])
+		if ":" not in id:
+			for s: Array in ObjectModels.seats(id):
+				if s != ObjectModels.seat(id):
+					out.append([id, s])
+	return out
+
+
 func seats() -> void:
-	for id: String in ObjectModels.SEATS.keys() + BuildModels.SEATS.keys():
-		var seat: Array = ObjectModels.seat(id)
+	for place: Array in seat_list():
+		var id: String = place[0]
+		var seat: Array = place[1]
 		person.rotation = Vector3(0, seat[1], 0)
 		person.position = seat[0]
 		pose(seat[2])
@@ -247,6 +260,20 @@ func seats() -> void:
 			if into.size.length() > EPS:
 				bad += 1
 				print("  waving in the %s: hand in the hat, from %.2v to %.2v" % [id_worn, into.position, into.end])
+		person.action = ""
+		for g: String in PersonModel.GESTURE_FOR:
+			person.play(g)
+			var worst := AABB()
+			while person.gesture != "":
+				person.step(0.1, false)
+				person.force_update_transform()
+				for arm in [2, 3]:
+					var into := crossing(person._limbs[arm].get_child(0), person._hat.mesh, person._hat.global_transform)
+					if into.size.length() > worst.size.length():
+						worst = into
+			if worst.size.length() > EPS:
+				bad += 1
+				print("  %s in the %s: hand in the hat, from %.2v to %.2v" % [g, id_worn, worst.position, worst.end])
 	person.dress({"head": {"id": "rain_hat", "dye": ""}, "body": {"id": "yellow_coat", "dye": ""}})
 	pose("", 1.0)
 

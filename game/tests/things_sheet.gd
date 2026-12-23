@@ -1,7 +1,7 @@
 extends SceneTree
 ## Draws every dish, garment or find of the tide on one sheet, for looking at. In the iPhone's own renderer:
 ## VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path game --rendering-driver vulkan --rendering-method mobile
-##   --resolution 390x844 -s res://tests/things_sheet.gd -- OUT.png dishes|worn|behind|hung|dyed|tide [HOUR]
+##   --resolution 390x844 -s res://tests/things_sheet.gd -- OUT.png dishes|worn|behind|hung|dyed|tide|together|gestures [HOUR]
 
 
 func _initialize() -> void:
@@ -35,6 +35,19 @@ func _initialize() -> void:
 				worn[Wardrobe.about(id).slot] = {"id": id, "dye": "banksia" if what == "dyed" else ""}
 				node.dress(worn)
 				things.append([node, 1.9, 0.85])
+		"together":
+			for id: String in SharedModels.HEIGHT:
+				var node := Node3D.new()
+				look.put_mesh(ObjectModels.get_mesh(id), node)
+				things.append([node, maxf(2.9 if not id.begins_with("small") and id != "parcel" else 1.0, SharedModels.HEIGHT[id] * 1.2), SharedModels.HEIGHT[id] * 0.4])
+		"gestures":
+			for id: String in PersonModel.GESTURE_FOR:
+				var node := PersonModel.new()
+				node.build(look)
+				things.append([node, 2.3, 0.95])
+				node.play(id)
+				for i in int(PersonModel.GESTURE_FOR[id] * 0.55 / 0.05):
+					node.step(0.05, false)
 		"hung":
 			for id: String in Wardrobe.garments():
 				var node := Node3D.new()

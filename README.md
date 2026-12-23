@@ -8,7 +8,8 @@ A relaxed mobile game about making a home on the back of a giant hermit crab. Bu
 - Tests: `godot --headless --path game -s res://tests/rules_test.gd`, and `play_test.gd`, which plays seven
   evenings by touch. `stories_test.gd` goes through every find, choice and person at the headland, the caves and the
   cove. `crabs_test.gd` checks the odds of meeting small crabs, and `crab_play_test.gd` plays with them in
-  an older home. After changing a model, a pose or a beach, run `fit.gd`, which finds anything that goes through
+  an older home. `together_test.gd` plays a visit between three
+  pretend phones on a slow line (friends are switched off for players in `project.godot`, `shellbound/friends`). After changing a model, a pose or a beach, run `fit.gd`, which finds anything that goes through
   something else. `tests/shot.gd` takes pictures of any place at any time of day, and
   `tests/film.gd` films one moment as a strip of frames.
 - `play/gauge.gd` counts frames, stutters and the phone's heat by place. Testers read and send it from Settings > For

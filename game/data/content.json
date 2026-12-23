@@ -86,7 +86,16 @@
   {"id": "keepsake_shelf", "name": "Keepsake shelf", "phase": "first", "cost": {"driftwood": 4}, "tags": ["display"]},
   {"id": "crab_nook", "name": "Crab nook", "phase": "first", "found": true, "cost": {}, "tags": ["nook"]},
   {"id": "shell_smooth", "name": "Big smooth shell", "phase": "first", "found": true, "cost": {}, "tags": ["shell"]},
-  {"id": "shell_ridged", "name": "Big ridged shell", "phase": "first", "found": true, "cost": {}, "tags": ["shell"]}
+  {"id": "shell_ridged", "name": "Big ridged shell", "phase": "first", "found": true, "cost": {}, "tags": ["shell"]},
+  {"id": "sandcastle", "name": "Sandcastle", "phase": "first", "found": true, "cost": {}, "tags": ["castle"], "size": [2, 2]},
+  {"id": "driftwood_arch", "name": "Driftwood arch", "phase": "first", "found": true, "cost": {}, "tags": ["climb"], "size": [3, 1]},
+  {"id": "lantern_string", "name": "String of lanterns", "phase": "first", "found": true, "cost": {}, "tags": ["lamp"], "size": [3, 1]},
+  {"id": "feast_table", "name": "Feast table", "phase": "first", "found": true, "cost": {}, "tags": ["table", "seat"], "size": [3, 2]},
+  {"id": "small_sandcastle", "name": "Little sandcastle", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake"]},
+  {"id": "small_driftwood_arch", "name": "Little arch", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake"]},
+  {"id": "small_lantern_string", "name": "Little lanterns", "phase": "first", "found": true, "cost": {}, "tags": ["lamp"]},
+  {"id": "small_feast_table", "name": "Little feast table", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake"]},
+  {"id": "parcel", "name": "Parcel", "phase": "first", "found": true, "cost": {}, "tags": ["parcel"]}
  ],
  "creatures": [
   {"id": "crablets", "name": "Ghost crablets", "phase": "first", "seen_at": "long_sand", "awake": "always", "needs": [{"plant": "pigface", "count": 1}], "needs_text": "pigface in flower", "does": "Line up and copy the big crab. They seem to think it is in charge."},
