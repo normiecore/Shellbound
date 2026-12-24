@@ -53,6 +53,7 @@ var _outside := Callable()
 var _fresh := 0.0  ## Seconds in which a sheet that has just opened hears no touch. It may be the second of two quick ones.
 var _reading: Credits  ## The credits or the privacy page, while one is over Settings.
 var _safe := Vector2.ZERO  ## Top and bottom space kept clear of the notch and home bar.
+var left_hand := false  ## The satchel and what goes with it are at the left thumb.
 var still := false  ## The player wants less movement, so cloths are simply there.
 var hushed := false  ## Someone is sitting quietly. Words wait, and only the last of them is kept.
 var goal_gone := 0.0  ## How far the guide has faded because of that, or for a small quiet thing being done.
@@ -186,9 +187,9 @@ func _layout() -> void:
 		var screen := Vector2(DisplayServer.window_get_size())
 		var safe := DisplayServer.get_display_safe_area()
 		_safe = Vector2(maxf(8, safe.position.y / screen.y * size.y), maxf(10, (screen.y - safe.end.y) / screen.y * size.y))
-	satchel.position = Vector2(size.x - 104, size.y - _safe.y - 100)
+	satchel.position = Vector2(12.0 if left_hand else size.x - 104, size.y - _safe.y - 100)
 	cloth.size = Vector2(size.x, cloth.height() + _safe.y)
-	_fps.position = Vector2(12, size.y - _safe.y - 22)
+	_fps.position = Vector2(size.x - 62 if left_hand else 12.0, size.y - _safe.y - 22)
 	dial.position = Vector2(size.x - SkyDial.SIZE - 14, _safe.x + 6)
 	cog.position = Vector2(size.x - COG - 14, _safe.x + 6)
 	note.top = _safe.x
@@ -257,7 +258,8 @@ func _process(dt: float) -> void:
 	_got_left -= dt
 	_got.modulate.a = move_toward(_got.modulate.a, float(_got_left > 0.0 and _sheet == null and not cloth.open and not framing), dt * 5.0)
 	_got.size = Vector2(size.x - 124 - beside, Paper.pt(26))
-	_got.position = Vector2(12, size.y - _safe.y - 44 - _got.size.y * 0.5)
+	_got.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if left_hand else HORIZONTAL_ALIGNMENT_RIGHT
+	_got.position = Vector2(112 + beside if left_hand else 12.0, size.y - _safe.y - 44 - _got.size.y * 0.5)
 	if _goal.modulate.a <= 0.0 and _goal_on != _goal_want:
 		_goal_on = _goal_want
 		_goal.text = _goal_about.get("text", _goal_want)
@@ -359,7 +361,7 @@ func say(text: String, seconds := 0.0, who := "", aloud := false, names := []) -
 	_said.text = text
 	_said.names = names
 	_who.text = who
-	_said_left = seconds if seconds > 0.0 else 2.6 + text.length() * 0.05
+	_said_left = seconds if seconds > 0.0 else (2.6 + text.length() * 0.05) * Paper.text  # Whoever wants larger words may want longer to read them.
 
 
 func hush() -> void:
@@ -688,7 +690,8 @@ func open_settings(version: String, options: Dictionary, act: Callable) -> void:
 	fold.add_gap()
 	for row: Array in [["sound", "Sound: " + on.call(options.sound)], ["music", "Music: " + on.call(options.get("music", true))],
 			["labels", "Labels: " + on.call(options.labels)], ["ideas", "Ideas: " + on.call(options.ideas)],
-			["text", "Text: " + ["normal", "larger", "largest"][Paper.nearest(options.text)]], ["still", "Movement: " + ("less" if options.still else "full")]]:
+			["text", "Text: " + ["normal", "larger", "largest"][Paper.nearest(options.text)]], ["still", "Movement: " + ("less" if options.still else "full")],
+			["hand", "Satchel: " + ("left" if options.get("left_hand", false) else "right")]]:
 		fold.add_switch(row[0], row[1], act.bind(row[0]))
 	fold.add_gap()
 	var links := [_answer("Rename the crab", act.bind("name"), 17), _answer("How you look", act.bind("looks"), 17)]

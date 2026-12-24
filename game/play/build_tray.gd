@@ -104,7 +104,7 @@ func is_shown() -> bool:
 
 
 func middle() -> Vector2:
-	return game.hud.satchel.position + Vector2(-R - 6.0, 52.0)
+	return game.hud.satchel.position + Vector2(game.hud.satchel.size.x + R + 6.0 if game.hud.left_hand else -R - 6.0, 52.0)
 
 
 func bump() -> void:

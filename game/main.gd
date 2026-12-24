@@ -7,6 +7,7 @@ const TAP_TIME := 0.45  ## Seconds.
 const TAP_SLIP := 14.0  ## Points a finger may slide and still be a tap.
 const SURE_SLIP := 8.0  ## The same for a tap that takes the player somewhere else. See is_sure().
 const TURNING := 0.6  ## Seconds after the view was turned by hand in which the next touch is most likely more of that.
+const AGAIN := 0.3  ## Seconds after a tap in which a second touch near it may slide to zoom, for one thumb.
 const REACH := 32.0  ## How near a tap must be to a thing, in points.
 
 enum Mode { LOADING, WAKING, NAMING, HOME, PROW, LOOKING, SHORE, MOVING, VISITING, PASTIME }
@@ -103,6 +104,9 @@ var _drop_to := Vector3.ZERO
 var _woken := false  ## The first touch has been made.
 var _watered := false
 var _shake := 0.0
+var _tapped_at := Vector2.INF  ## Where the last quick tap was, and when.
+var _tapped := -9.0
+var _zooms := false  ## This touch came so soon after a tap in the same spot that sliding it zooms.
 var _knock := 0.0
 var _light_yaw := 0.0
 var _shades := [true, true]  ## Whether the home and the crab throw shadows just now.
@@ -123,6 +127,7 @@ func _ready() -> void:
 	add_child(cover)
 	add_child(look)
 	look.stage.add_child(view)
+	view.keep = look.keep_picture
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
@@ -263,8 +268,8 @@ func apply_wishes() -> void:
 	view.still = less_motion()
 	hud.still = less_motion()
 	FolkHabits.still = view.still
-	if not view.still:
-		view.veil = 0.0
+	hud.left_hand = option("hand", false)
+	hud._layout()
 	if Paper.text != text_size():
 		Paper.text = text_size()
 		hud.resize_words()
@@ -518,7 +523,7 @@ func _process(dt: float) -> void:
 	look.light_scene(own_hour if own_hour >= 0.0 else hour, view, view.focus_distance, _light_yaw - 0.95)
 	if travel.seated or view.shot == "vista" or quiet.sees_far():
 		look.see_far()
-	look.set_veil(maxf(view.veil, quiet.veil))
+	look.set_veil(maxf(view.veil, quiet.veil), view.held)
 	_cut_shadows()
 	look.set_lamps(_lamps())
 	hud.dark = look.night
@@ -954,6 +959,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_touches[event.index] = event.position
 			if _touches.size() == 1:
 				_touch_from = event.position
+				_zooms = _time - _tapped < AGAIN and _tapped_at.distance_to(event.position) < 40.0
 				_touch_from_turn = _time - _turned_at
 				_touch_for = 0.0
 				_slid = 0.0
@@ -985,6 +991,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_slid = maxf(_slid, event.position.distance_to(_touch_from))
 			var brief := _slid < TAP_SLIP and _touch_for < TAP_TIME and (_slid <= SURE_SLIP or _touch_from_turn >= TURNING)
 			if was_down and _touches.is_empty() and (brief or mode == Mode.WAKING and not _woken) and not build.on:  # Any touch at all wakes you.
+				_tapped = _time
+				_tapped_at = event.position
 				_tap(event.position)
 	elif event is InputEventScreenDrag and _touches.has(event.index):
 		_touches[event.index] = event.position
@@ -998,7 +1006,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			if hud.note.open and hud.note.held != "":  # The cloth of ideas lies over the garden.
 				pass
 			elif not nipper.rub(_touch_from, event.position, event.relative) and not moods.strokes(event.position, _slid / maxf(_touch_for, 0.01)):
-				_drag(event.relative)
+				if _zooms:
+					_slide_zoom(event.relative.y)
+				else:
+					_drag(event.relative)
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP]:
 		_zoom(1.08 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.92)
 
@@ -1010,6 +1021,19 @@ func _drag(by: Vector2) -> void:
 		_turned_at = _time
 		view.spin(by)
 		sim.mark_seen("turned")
+
+
+## A tap and then a slide on the same spot does what a pinch does, as in map apps, for whoever has one thumb free. Down is
+## closer. It stops where a pinch would step into another view.
+func _slide_zoom(by: float) -> void:
+	if not view.can_move():
+		return
+	travel.dragged()
+	_turned_at = _time
+	var was := mode
+	_zoom(exp(-by * 0.008))
+	if mode != was:
+		_zooms = false
 
 
 ## Two fingers do three things at once, as in map apps: pinch to zoom, twist to turn, and slide to look further off.
@@ -1857,7 +1881,7 @@ func _label_things() -> void:
 
 func open_settings() -> void:
 	var testing: bool = ProjectSettings.get_setting("shellbound/test_version", false)
-	hud.open_settings(version_text(), {"sound": sound.on, "music": sound.music_on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(),
+	hud.open_settings(version_text(), {"sound": sound.on, "music": sound.music_on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(), "left_hand": hud.left_hand,
 		"light": light_now(), "light_says": light_says(), "light_wants": hud.cog_wants, "testing": testing, "homes": backup.can() or backup.has_kept(), "privacy": not OS.has_feature("web")}, _on_settings)
 
 
@@ -1870,7 +1894,7 @@ func _on_settings(what: String) -> void:
 		set_light(what.get_slice(":", 1))
 		return
 	match what:
-		"sound", "music", "labels", "ideas", "text", "still":
+		"sound", "music", "labels", "ideas", "text", "still", "hand":
 			var value: Variant = false
 			match what:
 				"sound": sound.on = not sound.on
@@ -1884,6 +1908,7 @@ func _on_settings(what: String) -> void:
 				"ideas": value = ideas_on
 				"text": value = Paper.SIZES[(Paper.nearest(text_size()) + 1) % Paper.SIZES.size()]
 				"still": value = not less_motion()
+				"hand": value = not hud.left_hand
 			_keep_option(what, value)
 			apply_wishes()
 			open_settings()

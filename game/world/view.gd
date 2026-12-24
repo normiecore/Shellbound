@@ -52,7 +52,10 @@ const LIMITS := {
 
 const PARTS := ["yaw", "pitch", "distance", "fov", "lift"]
 const STEEPEST := 1.3  ## As far down as it looks to see over something.
-const BLINK := 0.2  ## Seconds a view takes to fade out.
+const BLINK := 0.2  ## Seconds the old picture is held while the next view is made ready behind it.
+const MELT := 0.5  ## Seconds it then takes to melt into that.
+const WIDE := 1.3  ## Radians. A view never swings further than this in one quick sweep, which makes people dizzy. It melts instead.
+const QUICK := 1.1  ## Radians a second, above which a sweep is quick.
 
 var shot := "home"
 var turn := 0.0  ## Radians round from the starting angle.
@@ -65,8 +68,12 @@ var keep_out := Vector4.ZERO  ## A ball the camera may not enter: middle and rad
 var ground := Callable()  ## Height of the ground under a point.
 var sight := Callable()  ## How high it must look over at a point, to see whoever it looks at. It goes higher when it has to.
 var pace := 2.2  ## How quickly it settles into a new scene.
-var still := false  ## For players who want less movement: a new view is faded to, never swung or flown to.
-var veil := 0.0  ## How far the picture has faded out for that.
+var still := false  ## For players who want less movement: a new view melts in, and is never swung or flown to.
+var veil := 0.0  ## How dark the picture is, for something that dims the light.
+var held := 0.0  ## How much of the old picture still lies over the new one, 1 to 0. See Look.keep_picture().
+var keep := Callable()  ## Keeps the picture as it is now.
+var _keeps := false
+var _anew := false  ## A view has been made up on the spot since the last frame.
 var framed := {}  ## A view made up on the spot, used while `shot` is "framed". It has the same parts as those in SHOTS.
 var reach := []  ## How far that one lets the player go, as in LIMITS, or nothing if it can't be moved.
 var _over := 0.0  ## How much higher it has gone to see over a bank or a hill.
@@ -161,11 +168,13 @@ func frame(what: Dictionary, how_far := []) -> void:
 	zoom = 1.0
 	_hand.zoom = 1.0
 	pace = 0.9
+	_anew = true
 	if still:
-		_fade_in = BLINK
+		blink()
 
 
-## Goes dim for a moment and is then simply there, for places too far apart to swing between.
+## The picture melts into the next view, for places too far apart to swing between. It never goes dark on the way: a quick
+## dark moment is a flash, and those are worse for some people than the movement.
 func blink() -> void:
 	_fade_in = BLINK
 
@@ -183,13 +192,14 @@ func _let_go() -> void:
 ## Turns by itself to an angle. The shorter way round.
 func swing(to: float, seconds: float) -> void:
 	to = turn + wrapf(to - turn, -PI, PI)
-	if still:
-		if absf(to - turn) > 0.05:
-			_fade_in = BLINK
-		turn = to
-		return
 	if _swinging:
 		_swinging.kill()
+	var far := absf(to - turn)
+	if still or far > WIDE and far > QUICK * seconds:
+		if far > 0.05:
+			blink()
+		turn = to
+		return
 	_swinging = create_tween()
 	_swinging.tween_property(self, "turn", to, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
@@ -199,7 +209,7 @@ func ease_to(where: Dictionary, seconds: float) -> void:
 	if still:
 		for what: String in where:
 			set(what, where[what])
-		_fade_in = BLINK
+		blink()
 		return
 	if _easing:
 		_easing.kill()
@@ -229,7 +239,7 @@ func moved() -> bool:
 
 ## `base_yaw` is which way the crab or landing faces, `focus` the point to circle.
 func follow(dt: float, base_yaw: float, focus: Vector3) -> void:
-	if _fades(dt):
+	if _melts(dt, base_yaw):
 		return
 	if not _fresh and focus.distance_to(_focus) > 60.0:  # The crab came a long way while the phone was away.
 		_fresh = true
@@ -264,18 +274,27 @@ func follow(dt: float, base_yaw: float, focus: Vector3) -> void:
 	look_at(middle + Vector3(0, _now.lift * minf(_hand.zoom, 1.0), 0))
 
 
-## With less movement, a new scene waits behind a short fade and is then simply there. True while the old one is fading.
-func _fades(dt: float) -> bool:
-	if still and not _fresh and shot != _shown_shot and _shown_shot != "" and _fade_in <= 0.0:
-		_fade_in = BLINK
+## With less movement, or when it would be a wide sweep, the old picture is held while the new scene is made ready, and then
+## melts into it. True while it is held.
+func _melts(dt: float, base_yaw: float) -> bool:
+	veil = move_toward(veil, 0.0, dt / 0.30)
+	if (_anew or shot != _shown_shot) and _shown_shot != "" and not _fresh and _fade_in <= 0.0:
+		if still or absf(wrapf(base_yaw + want().yaw + turn - _yaw - _now.yaw - _hand.turn, -PI, PI)) > WIDE:
+			blink()
 	_shown_shot = shot
+	_anew = false
 	if _fade_in <= 0.0:
-		veil = move_toward(veil, 0.0, dt / 0.30)
+		held = move_toward(held, 0.0, dt / MELT)
 		return false
+	if not _keeps:
+		_keeps = true
+		if keep.is_valid():
+			keep.call()
+		held = 1.0
 	_fade_in -= dt
-	veil = move_toward(veil, 1.0, dt / (BLINK * 0.9))
 	if _fade_in > 0.0:
 		return true
+	_keeps = false
 	_fresh = true
 	return false
 

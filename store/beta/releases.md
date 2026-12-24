@@ -24,6 +24,8 @@ New
 - Plants that are ready to pick are easier to spot.
 - What you do ashore can turn up at home.
 - Some of the animals have more of a face. Go up to one and see how it looks at you.
+- The view no longer sweeps round quickly or goes dark for a moment. One picture melts into the next.
+- Play with one thumb: tap, then slide on the same spot to come closer or go further out. In Settings, the satchel can be on the left.
 
 Fixed
 - Homes are safer if you play on two devices and only one has the update, or if the phone's clock was wrong.
