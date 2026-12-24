@@ -203,6 +203,8 @@ func tap_ashore(at: Vector2, origin: Vector3, ray: Vector3) -> bool:
 		return false
 	var order := range(all.size()).map(func(i: int) -> Array: return [all[i].gap_ashore(at), i])
 	order.sort()
+	if not game.is_sure() and order[0][0] <= game.REACH:
+		return true
 	return order.any(func(o: Array) -> bool: return all[o[1]].tap_ashore(at, origin, ray))
 
 

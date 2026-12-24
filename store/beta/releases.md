@@ -17,6 +17,7 @@ New
 
 Fixed
 - The fishing rod no longer catches touches meant for what is behind it. Touch the cup to begin.
+- Turning the view no longer starts things or takes you away by accident.
 
 Please try
 - Touch around the rod, then begin on purpose. Does each do what you meant?
