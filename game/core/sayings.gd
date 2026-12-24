@@ -4,6 +4,8 @@ extends RefCounted
 ## take turns, and none comes back until the others have been said. The other versions are in data/sayings.json.
 ## Saved in state.sayings as {key: times said}.
 
+const TOLD := "~ "  ## A line that begins with this tells about somebody. Any other is what they say themselves. See ui/bubble.gd.
+
 static var _more: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/sayings.json"))
 
 

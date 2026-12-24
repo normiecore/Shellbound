@@ -1191,9 +1191,9 @@ func where_is(kind: String, now: float) -> Dictionary:
 			return {"how": "heading", "place": landing, "when": ""}
 	elif has_lying(landing, kind, now):
 		return {"how": "here", "place": landing, "when": ""}
-	var inland := content.inland_of(landing)
-	if not is_walking() and inland != "" and been_to(inland) and has_lying(inland, kind, now):
-		return {"how": "dunes" if inland == "dunes" else "pool", "place": inland, "when": ""}
+	for inland: String in content.further(landing):
+		if not is_walking() and been_to(inland) and has_lying(inland, kind, now):
+			return {"how": "pool" if inland == "green_pool" else inland, "place": inland, "when": ""}
 	var near := content.neighbours(landing)
 	if not is_walking():
 		for place: String in near:
@@ -1223,8 +1223,8 @@ func go_ashore(now: float) -> bool:
 	pickups(state.crab.place, now)
 	_leave_extras(state.crab.place, now)
 	state.places[state.crab.place].visits = int(state.places[state.crab.place].visits) + 1
-	if content.inland_of(state.crab.place) != "":
-		pickups(content.inland_of(state.crab.place), now)
+	for further: String in content.further(state.crab.place):
+		pickups(further, now)
 	mark_seen("shore")
 	return true
 
@@ -1238,12 +1238,17 @@ func been_to(place: String) -> bool:
 	return int(state.places.get(place, {}).get("visits", 0)) > 0
 
 
-## On foot from the landing to the place behind it. Returns whether it is the first time ever.
-func walk_in(now: float) -> bool:
-	var place := content.inland_of(state.crab.place)
-	if not ashore or place == "" or walked_in == place:
+## On foot to the next place along, or to one further in. Returns whether it is the first time ever. On the way back
+## out it only says where they are.
+func walk_in(now: float, to := "") -> bool:
+	var ways := content.further(state.crab.place)
+	var place: String = to if to != "" else (ways[0] if not ways.is_empty() else "")
+	if not ashore or place not in ways or walked_in == place:
 		return false
+	var back := walked_in != "" and ways.find(place) < ways.find(walked_in)
 	walked_in = place
+	if back:
+		return false
 	var first := not been_to(place)
 	state.places[place].visits = int(state.places[place].visits) + 1
 	if first:
@@ -1264,10 +1269,28 @@ func walk_out() -> void:
 	walked_in = ""
 
 
+## Through a door to a place behind another landing (core/ways.gd). The crab has walked round meanwhile, and rests there.
+## Returns whether they have never been to that place.
+func come_out(at: String, now: float) -> bool:
+	var landing := content.landing_of(at)
+	if not ashore or landing == "" or is_walking():
+		return false
+	if landing != state.crab.place:
+		state.crab.next_place = landing
+		state.crab.walk_started_utc = now
+		_arrive(now)
+	walked_in = ""
+	for place: String in [landing] + content.further(landing):
+		pickups(place, now)
+	dirty = true
+	return walk_in(now, at) if at != landing else false
+
+
 func come_home(now: float) -> void:
 	ashore = false
 	walked_in = ""
 	_advance_crab(now, false)
+	_bring_crablets(now)
 
 
 func talk(person: String) -> int:
@@ -1323,7 +1346,20 @@ func needs_met(id: String) -> bool:
 	return true
 
 
+## The four crablets come all together, once there is a pigface in flower and the player is home to see it.
+func _bring_crablets(now: float) -> void:
+	var id := Residents.CRABLETS
+	if ashore or creature_step(id) == "settled" or creature_step(id) == "" and not needs_met(id):
+		return
+	state.creatures[id] = {"step": "settled", "since_utc": state.creatures.get(id, {}).get("since_utc", now), "home_uid": null}
+	state.visit.creature_stepped = true  # They are enough company for one visit.
+	_event("creature_settled", id, now)
+	dirty = true
+	happened.emit("creature", id)
+
+
 func _check_creatures(now: float) -> void:
+	_bring_crablets(now)
 	if state.visit.creature_stepped:
 		return
 	var steps: Array = content.rules.creature_steps
@@ -1332,6 +1368,8 @@ func _check_creatures(now: float) -> void:
 	ids.sort_custom(func(a: String, b: String) -> bool:
 		return state.creatures.get(a, {}).get("since_utc", 0.0) < state.creatures.get(b, {}).get("since_utc", 0.0))
 	for id: String in ids:
+		if id == Residents.CRABLETS:
+			continue
 		var step := steps.find(creature_step(id))
 		if step == steps.size() - 1 or not needs_met(id):
 			continue

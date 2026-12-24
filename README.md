@@ -23,6 +23,11 @@ first two change, and players see none of them.
 - `explain_test.gd` checks what the world shows before anybody says it: where the person looks, how the big crab asks to be
   touched, and the word about shells and weed that stay on the beach (`steps.bits` in `words.json`; `Nature.lies` remembers
   where each lies).
+- Talking to somebody is `game.close.talk(node, name, lines, done)` in `play/close_up.gd`, which measures whoever it
+  is and says at its top what else it can do. The bubble is `ui/bubble.gd`. A line that begins with `~ ` is about them and
+  has no tail; any other is what they say. An animal that speaks has `says` in `wildlife.json` or `crabs.json`. Who has
+  something new to say gets a small bubble with dots from `play/beckon.gd`. `close_test.gd` plays all of it, and
+  `tests/close_shot.gd` takes pictures or a film.
 - `play/gauge.gd` counts frames, stutters and the phone's heat by place. Testers read and send it from Settings > For
   testing. `tests/perf.gd` counts what a place costs to draw, with `who` to list what the cost is made of.
 - Words are sized with `Paper.pt(size)`, so they grow with the text setting. Move the camera with `view.swing` or
@@ -83,6 +88,9 @@ first two change, and players see none of them.
   `world/batch.gd` does this for things standing still at home. Don't use `surface_get_arrays()` in play: it waits for
   the graphics chip. `Better.parts_of(mesh)` reads the file instead. Many small parts that move on their own, such as an
   animal's, go through `Gather.under(root, look)` in `look/gather.gd`, which draws them as one.
+- Animals with a name are in `data/neighbours.json` and `core/named.gd`. The first are the four ghost crablets, who climb up
+  when the pigface flowers: `core/residents.gd` has what is only theirs, `world/crablets.gd` how they stand, march and find
+  room, and `play/residents.gd` how the player meets them. `tests/residents_test.gd` meets them in a new and an older home.
 - Animals: `data/wildlife.json` says who there is, where, when, how rarely and what is said. Each is drawn and moved in
   `look/models/animals/ID.gd` on `look/animal.gd`, and drawn beforehand into `look/skins/ID.res`. After changing one, run
   `godot --headless --path game -s res://tools/animal_skins.gd`. `core/wildlife.gd` picks who comes and remembers who was

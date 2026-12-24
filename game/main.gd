@@ -43,6 +43,7 @@ var uses := Uses.new(self)
 var furniture := Furniture.new(self)
 var chill := Chill.new(self)
 var crabs := CrabPlay.new(self)
+var residents := ResidentPlay.new(self)
 var stories := Stories.new(self)
 var rooms := Indoors.new(self)
 var backup := Backup.new(self)
@@ -67,6 +68,8 @@ var links := LinkPlay.new(self)
 var space := SpacePlay.new(self)
 var build := BuildTray.new(self)
 var weather := Weather.new(self)
+var close := CloseUp.new(self)
+var beckon := Beckon.new(self)
 
 var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
 var ideas_on := true  ## Nipper's ideas and the line at the top.
@@ -127,7 +130,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, bond, links, space]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, bond, links, space, close, beckon]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
@@ -183,6 +186,8 @@ func _build() -> void:
 	await pastimes.build()
 	await Cover.breath()
 	together.build()
+	beckon.build()
+	beckon.asks.append(residents.about)
 	hud.add_over(crab_button)
 	await get_tree().process_frame
 
@@ -319,8 +324,7 @@ func _meet_nipper() -> void:
 	nipper.body.visible = true
 	nipper.arrive()
 	var given := sim.hand_over_belongings()
-	hud.open_talk("Nipper", words.nipper.met, func() -> void:
-		hud.close()
+	close.talk(nipper.body, "Nipper", words.nipper.met, func() -> void:
 		if given > 0:
 			nipper.later(words.nipper.packed)
 			hud.bump()
@@ -372,7 +376,7 @@ func _changed_since(before: Dictionary, bring_up_to_date: Callable) -> Dictionar
 			nipper.news.append(words.nipper.news.terrace)
 			first = {"terrace": id}
 	for id: String in sim.state.creatures:
-		if content.creatures.has(id) and sim.state.creatures[id].step != steps.get(id, ""):
+		if content.creatures.has(id) and sim.state.creatures[id].step != steps.get(id, "") and id != Residents.CRABLETS:  # Those say who they are themselves.
 			nipper.news.append(words.nipper.news.animal + words.creatures_home[id][sim.state.creatures[id].step])
 			if first.is_empty():
 				first = {"animal": id}
@@ -492,6 +496,8 @@ func _process(dt: float) -> void:
 		walker.step(dt)
 	ashore.step(dt)
 	travel.step(dt)
+	close.step(dt)
+	beckon.step(dt)
 	_aim_view(dt)
 	hands.step(dt)
 	chores.step(dt)
@@ -501,6 +507,7 @@ func _process(dt: float) -> void:
 	furniture.step(dt)
 	chill.step(dt)
 	crabs.step(dt)
+	residents.step(dt)
 	stories.step(dt)
 	tides.step(dt)
 	pastimes.step(dt)
@@ -537,7 +544,7 @@ func _process(dt: float) -> void:
 	_guide()
 	_label_things()
 	var heard: String = ashore.part().place if shore else "sea"
-	sound.set_scene("long_sand" if heard == "dunes" else heard, light_now(), crab_is_moving())
+	sound.set_scene({"dunes": "long_sand", "middle": "green_pool", "burrows": "grass_shoulder"}.get(heard, heard), light_now(), crab_is_moving())
 
 
 ## From a beach the garden's shadows fall where nobody can see them, and from further inland so do the crab's. Each of
@@ -761,7 +768,7 @@ func _aim_view(dt: float) -> void:
 		var there := middle.lerp(person.global_position, clampf(1.5 - view.zoom, 0.5, 1.0))
 		view.follow(dt, crab.yaw(), dressing.look_at_them(there + Vector3(0, 0.4, 0), dt))
 	view.pace = lerpf(view.pace, 2.2, 1.0 - exp(-dt * 0.8))
-	look.keep_clear(view.position, shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO, view.shot in ["shore", "pool", "dunes", "frogs", "lamps", "vanes", "hut", "behind", "cliff", "cave"] or view.shot == "framed" and view.framed.get("clear", false))
+	look.keep_clear(view.position, shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO, view.shot in ["shore", "pool", "dunes", "middle", "burrows", "frogs", "lamps", "vanes", "hut", "behind", "cliff", "cave"] or view.shot == "framed" and view.framed.get("clear", false))
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - dt)
 		view.position += Vector3(sin(_time * 31.0), sin(_time * 37.0 + 1.0), 0) * 0.07 * minf(_shake, 1.0)
@@ -804,8 +811,9 @@ func _lamps() -> Array[Vector4]:
 	if sim.state.crab.place == "river_mouth" and "s_hook" in sim.state.secrets:
 		var p: Vector3 = ashore.land().transform * (Shore.HOOK + Vector3(0, -0.3, 0.12))
 		out.append(Vector4(p.x, p.y, p.z, 1.2))
-	if shore and shore.inland:
-		out.append_array(shore.inland.lamps())
+	if shore:
+		for part: Shore in shore.parts().slice(1):
+			out.append_array(part.lamps())
 	if shore:
 		out.append_array(stories.lamps())
 		out.append_array(pastimes.named("lamps").lights())
@@ -1097,6 +1105,8 @@ func _tap(at: Vector2) -> void:
 	if crab_button.has(at):
 		crab_button.tap()
 		return
+	if not hud.note.open and beckon.tap(at):
+		return
 	if hud.note.open:  # A touch anywhere else rolls it up, and does nothing more.
 		hud.note.open = false
 		_one_touch()
@@ -1225,6 +1235,8 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	if together.neighbours.tap_far(at):
 		return
+	if residents.is_hailed(at):  # They stand right beside a plant that is ready, and are what the player came to touch.
+		return
 	var pot: Dictionary = sim.item_at(Sim.tile_of(thing)) if thing.has("stage") else thing
 	if hands.is_warm(pot) and content.is_planter(pot.id):  # Even when what grows in it is ready to pick.
 		hands.turn(pot)
@@ -1236,7 +1248,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if hands.is_warm(thing):
 		hands.turn(thing)
 		return
-	if crabs.tap_home(at, thing):
+	if residents.tap_home(at) or crabs.tap_home(at, thing):
 		return
 	var on_me := screen_gap(person.global_position + Vector3(0, 0.9, 0), at)
 	# A touch on yourself puts the view back, unless it is nearer the middle of something beside you.
@@ -1266,11 +1278,10 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	# Moths sleep on the lantern and frogs sit in the bowl, and it is mostly the lantern or the bowl that is wanted.
 	for id: String in home.animals:
-		if home.animals[id].visible and screen_gap(home.animal_middle(id), at) < minf(REACH * 0.75, hands.gap_to_thing - 12.0) and not hands.hides(home.animal_middle(id)):
+		if id != Residents.CRABLETS and home.animals[id].visible and screen_gap(home.animal_middle(id), at) < minf(REACH * 0.75, hands.gap_to_thing - 12.0) and not hands.hides(home.animal_middle(id)):
 			if kin.touch_settled(id):
 				return
-			hud.say(Sayings.turn(sim, "touch " + id, words.creatures_home[id][sim.creature_step(id)]))
-			wildlife.touched(id)
+			wildlife.regular(home.animals[id], id, Sayings.turn(sim, "touch " + id, words.creatures_home[id][sim.creature_step(id)]))
 			sound.play("chirp")
 			return
 	if home.bartle and screen_gap(home.bartle.global_position + Vector3(0, 0.7, 0), at) < REACH:
@@ -1736,7 +1747,11 @@ func _on_happened(kind: String, id: String) -> void:
 		"grown", "stage":
 			home.refresh()
 		"creature":
-			if mode not in [Mode.WAKING, Mode.NAMING] and not shore:
+			if id == Residents.CRABLETS:
+				residents.arrive()
+				if not shore:
+					home.show_animals()
+			elif mode not in [Mode.WAKING, Mode.NAMING] and not shore:
 				home.show_animals()
 				hud.say(words.creatures_home[id][sim.creature_step(id)], 6.0)
 				sound.play("chirp")
@@ -1749,6 +1764,8 @@ func _on_happened(kind: String, id: String) -> void:
 			if not travel.seated:
 				hud.say("%s is off to %s." % [sentence_name(), content.place_in(id)], 5.0)
 		"arrived":
+			if sim.is_first_visit() and quiet.resting():  # They sat and watched the whole way, and would go on waiting.
+				quiet.wake()
 			hud.say(Sayings.next(sim, "arrive " + id, words.arrive.get(id, content.name_of(id))), 5.0)
 			sound.play("arrive")
 			travel.arrived()

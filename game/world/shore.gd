@@ -134,11 +134,50 @@ const LAYOUTS := {
 		"6554444344445566",
 		"5554443334445566",
 	],
+	# Reached on foot over the low point at the back of the dunes: a sheltered hollow where the ways across the island meet.
+	"middle": [
+		"eedcbbaaabbcdeee",
+		"eedca988889acdee",
+		"edcb98777789bcde",
+		"dcb9876666789bcd",
+		"cb987655556789bc",
+		"ba9765555555789b",
+		"a98655555555589b",
+		"a98655555555555b",
+		"a98655555555589b",
+		"ba9765555555689b",
+		"ba987655556789ab",
+		"aa988655566789ab",
+		"aa998755556899aa",
+		"aa99876566789aaa",
+		"9a99886677899aa9",
+		"9a99887788899aa9",
+	],
+	# Reached on foot from the back of Grass Shoulder: rooms and passages inside the hill. The far door comes out in the Middle.
+	"burrows": [
+		"cccccccccccccccc",
+		"cccc555cccc555cc",
+		"ccc55555cc55555c",
+		"ccc55555cc55555c",
+		"ccc55555cc55555c",
+		"cccc555cccc555cc",
+		"ccccc5cccccc5ccc",
+		"ccccc5cccccc5ccc",
+		"c555c555555c555c",
+		"c55555555555555c",
+		"c555c555555c555c",
+		"ccccc555555ccccc",
+		"cccccc5555cccccc",
+		"cc55555555cccccc",
+		"cc66555555cccccc",
+		"cc77cccccccccccc",
+	],
 }
 ## Places further in, walked to from a landing. They share its grid: their tiles are the rows above its first one.
-const INLAND := {"river_mouth": "green_pool", "long_sand": "dunes"}
-const OUTER := {"green_pool": "river_mouth", "dunes": "long_sand"}
-const ORIGIN := {"green_pool": Vector2i(0, -SIZE), "dunes": Vector2i(0, -SIZE)}
+## One may lie behind another. Doors that lead somewhere that is not the next place along are in core/ways.gd.
+const INLAND := {"river_mouth": "green_pool", "long_sand": "dunes", "dunes": "middle", "grass_shoulder": "burrows"}
+const OUTER := {"green_pool": "river_mouth", "dunes": "long_sand", "middle": "dunes", "burrows": "grass_shoulder"}
+const ORIGIN := {"green_pool": Vector2i(0, -SIZE), "dunes": Vector2i(0, -SIZE), "middle": Vector2i(0, -SIZE * 2), "burrows": Vector2i(0, -SIZE)}
 const POOL_AT := 0.30  ## Height of the pool's water.
 const POOL_FALLS := 1.12  ## How far it sinks once the frogs have sent it elsewhere (play/pastimes/frogs.gd).
 const FALL := Vector3(0, 5.4, -22.4)  ## Where the water comes over.
@@ -163,6 +202,15 @@ const SPOTS := {
 	"dunes": {
 		"entry": [7, 15], "pickups": [[3, 8], [8, 6], [12, 11], [6, 13], [10, 13], [12, 6]], "patch_grass": [11, 13],
 		"plot_1": [6, 11], "plot_2": [10, 11], "plot_3": [4, 9], "plot_4": [12, 9], "plot_5": [6, 7], "plot_6": [10, 7],
+	},
+	"middle": {
+		"entry": [7, 15], "pickups": [[5, 8], [10, 9], [9, 4], [6, 11], [11, 6]], "patch_grass": [5, 10],
+		"burrow": [13, 7], "doris": [12, 8], "seat": [5, 6], "meet_1": [6, 9], "meet_2": [8, 9], "meet_3": [9, 7], "meet_4": [7, 5],
+	},
+	"burrows": {
+		"entry": [3, 15], "pickups": [[8, 10], [2, 10], [5, 3], [3, 3]],
+		"far_door": [12, 1], "inner_door": [11, 9], "doris": [8, 8], "bedroom": [2, 8], "pantry": [4, 2], "ninth": [13, 8],
+		"dig_1": [4, 13], "dig_2": [3, 8], "dig_3": [6, 1],
 	},
 	"grass_shoulder": {
 		"entry": [6, 13], "pickups": [[3, 12], [8, 11], [4, 9], [12, 10], [6, 7], [2, 9], [10, 12], [9, 8], [13, 8]],
@@ -236,10 +284,7 @@ var extras := {}  ## Named parts that Headland and Cove put here and change: nod
 static func tile_height(at_place: String, tile: Vector2i) -> float:
 	if not raised.is_empty() and raised.has(tile) and (at_place == "river_mouth" or at_place == "green_pool"):
 		return raised[tile]
-	if tile.y < 0 and INLAND.has(at_place):
-		return tile_height(INLAND[at_place], tile)
-	if tile.y >= 0 and OUTER.has(at_place):
-		return tile_height(OUTER[at_place], tile)
+	at_place = part_at(at_place, tile.y)
 	tile -= ORIGIN.get(at_place, Vector2i.ZERO)
 	if tile.x < 0 or tile.y < 0 or tile.x >= SIZE or tile.y >= SIZE:
 		return -4.0
@@ -247,6 +292,31 @@ static func tile_height(at_place: String, tile: Vector2i) -> float:
 	if c == "~":
 		return -1.0
 	return 0.5 if c == "=" else 0.1 + 0.35 * (level_of(c) - 1) + (0.15 if tile.y < 12 or OUTER.has(at_place) else 0.0)
+
+
+## The landing in front of a place, or the place itself.
+static func landing_of(any_place: String) -> String:
+	while OUTER.has(any_place):
+		any_place = OUTER[any_place]
+	return any_place
+
+
+## Which place of those that lie behind one another a row of their shared grid belongs to.
+static func part_at(any_place: String, row: int) -> String:
+	while INLAND.has(any_place) and row < ORIGIN.get(any_place, Vector2i.ZERO).y:
+		any_place = INLAND[any_place]
+	while OUTER.has(any_place) and row >= ORIGIN[any_place].y + SIZE:
+		any_place = OUTER[any_place]
+	return any_place
+
+
+## How many places lie behind one.
+static func how_deep(any_place: String) -> int:
+	var n := 0
+	while INLAND.has(any_place):
+		any_place = INLAND[any_place]
+		n += 1
+	return n
 
 
 static func level_of(c: String) -> int:
@@ -257,7 +327,7 @@ static func level_of(c: String) -> int:
 ## along with it. It must never change while somebody walks about, or the light on the ground jumps between two steps.
 func set_far(far: bool) -> void:
 	is_far = far
-	for part: Shore in parts() + ([behind] if behind else []):
+	for part: Shore in drawn():
 		if part._small:
 			part._small.visible = not far
 		if part.leaves:
@@ -285,7 +355,7 @@ func can_walk(tile: Vector2i) -> bool:
 			return false
 	if patch_tiles.has(tile):
 		return false
-	if tile.y < 0 and INLAND.has(place):
+	if tile.y < _origin.y and INLAND.has(place):
 		return inland != null and inland.can_walk(tile)
 	if raised.has(tile) and place == "green_pool":
 		return true
@@ -307,7 +377,7 @@ func _find_cut_off() -> void:
 	on_foot._open = can_walk
 	on_foot.find_path(spot("entry"), {}, {}, reached)
 	for x in SIZE:
-		for y in range(-SIZE if inland else 0, SIZE):
+		for y in range(first_row(), SIZE):
 			if not reached.has(Vector2i(x, y)) and can_walk(Vector2i(x, y)):
 				_cut_off[Vector2i(x, y)] = true
 
@@ -337,7 +407,29 @@ func spot(what: String) -> Vector2i:
 
 ## The tile the player steps ashore on belongs to the landing, so that is this place, then what lies further in.
 func parts() -> Array[Shore]:
-	return [self, inland] if inland else [self]
+	var out: Array[Shore] = [self]
+	if inland:
+		out.append_array(inland.parts())
+	return out
+
+
+## The same with those that are not open yet, which are only something to look at.
+func drawn() -> Array[Shore]:
+	var out: Array[Shore] = [self]
+	var further := inland if inland else behind
+	if further:
+		out.append_array(further.drawn())
+	return out
+
+
+## The landing this belongs to.
+func landing() -> Shore:
+	return (get_parent() as Shore).landing() if OUTER.has(place) else self
+
+
+## The first row that can be walked on, counted on the landing's grid.
+func first_row() -> int:
+	return inland.first_row() if inland else _origin.y
 
 
 ## Middle of a tile, on the ground, in this landing's space.
@@ -347,8 +439,8 @@ func at(tile: Vector2i) -> Vector3:
 	return Vector3(tile.x - 7.5, tile_height(place, tile), tile.y - 7.5)
 
 
-## With `open` off, what lies further in is only something to look at.
-func build(look: Look, id: String, open := true) -> void:
+## `open` is how many of the places behind this one can be gone to. The others are only something to look at.
+func build(look: Look, id: String, open := 99) -> void:
 	_look = look
 	place = id
 	_origin = ORIGIN.get(id, Vector2i.ZERO)
@@ -372,12 +464,12 @@ func build(look: Look, id: String, open := true) -> void:
 	if INLAND.has(id):
 		var further := Shore.new()
 		add_child(further)
-		if open:
+		if open > 0:
 			inland = further
 		else:
 			behind = further
 		await Cover.breath()
-		await further.build(look, INLAND[id])
+		await further.build(look, INLAND[id], open - 1)
 
 
 ## Each place's own plants, stones and small things are put down in world/dress/PLACE.gd: static func dress(shore, nature).
@@ -425,7 +517,7 @@ static func tile_under(x: float, z: float) -> Vector2i:
 ## Height of whatever ground is at a point in this landing's space: a bank, a slab, or the land around. Below 0 is water.
 func floor_at(x: float, z: float) -> float:
 	if inside(x, z):
-		return Ground.height((INLAND if z < -SIZE * 0.5 else OUTER).get(place, place), x, z)
+		return Ground.height(part_at(place, floori(z + 8.0)), x, z)
 	var w := Island.landing(place) * Vector3(x, 0, z)
 	return Island.ground(w.x, w.z)
 
@@ -584,6 +676,25 @@ func _dress_dunes(_m: MeshKit) -> void:
 		kinds[spot(id)] = "plot"
 
 
+# --- The Middle, and the burrows ---------------------------------------------------------------------------------------
+
+
+## What stands there is in world/dress/middle.gd, with the tiles it stands on: [column, row, what a touch says it is].
+func _dress_middle(_m: MeshKit) -> void:
+	_stand_on(Middle.SOLID)
+
+
+func _dress_burrows(_m: MeshKit) -> void:
+	_stand_on(Burrows.SOLID)
+
+
+func _stand_on(tiles: Array) -> void:
+	for t: Array in tiles:
+		_keep_off([[t[0], t[1]]])
+		if t[2] != "":
+			kinds[Vector2i(t[0], t[1]) + _origin] = t[2]
+
+
 ## Shows how far a place has come back to life (core/revive.gd). `quietly` lets it grow in over some seconds, for
 ## somebody who is standing there.
 func show_revive(sim: Sim, now: float, quietly := false) -> void:
@@ -736,6 +847,18 @@ func show_trees(on: bool) -> void:
 			node.visible = on or node.layers == 2  # Not left out while they are far.
 
 
+## Under the hill nothing of the landing outside can be seen, so it isn't drawn.
+func show_outside(on: bool) -> void:
+	for node: Node in get_children():
+		if node is Node3D and not node is Shore and not node is PersonModel and (not on or node.has_meta("outside")):
+			if not on and node.visible:
+				node.set_meta("outside", true)
+				node.visible = false
+			elif on:
+				node.remove_meta("outside")
+				node.visible = true
+
+
 ## What is too small to be made out from the beach is left out until the player comes up the river.
 func show_details(on: bool) -> void:
 	for node in details:
@@ -750,7 +873,10 @@ func show_details(on: bool) -> void:
 ## Lights of the place's own: fireflies over the bank, or lanterns and lit windows in the cove.
 func lamps() -> Array[Vector4]:
 	var out: Array[Vector4] = []
-	if place == Dunes.PLACE:
+	if place in [Dunes.PLACE, "middle", "burrows"]:
+		for l: Vector4 in extras.get("lights", []):
+			var there := global_transform * Vector3(l.x, l.y, l.z)
+			out.append(Vector4(there.x, there.y, there.z, l.w))
 		return out
 	var from := [Vector4(-3.6, 1.3, -11.5, 0.42), Vector4(4.2, 1.4, -12.0, 0.42), Vector4(-4.8, 1.8, -16.5, 0.42)]
 	if place == "washing_cove":  # Two huts, the washing, both sides of the jetty and its end.
@@ -927,12 +1053,10 @@ func show_life(sim: Sim) -> void:
 	Cove.life(self, sim)
 	Passers.life(self, sim)
 	if place == "long_sand":
-		var line := Node3D.new()
-		for i in 5:
-			var c := CreatureModels.crablet(_look)
-			c.position = Vector3(i * 0.42 - 0.8, 0, 0.1 * sin(i * 2.0))
-			line.add_child(c)
-		_add_animal("crablets", line)
+		if not Residents.are_here(sim):  # They live on the crab from then on.
+			var line := Crablets.new(_look)
+			line.stand()
+			_add_animal("crablets", line)
 		if _ring:
 			_ring.queue_free()
 		_ring = Node3D.new()
@@ -997,7 +1121,7 @@ func show_life(sim: Sim) -> void:
 		glass.glow = 1.0 if lit == "lit" else 0.0
 		glass.ball(Vector3.ZERO, Vector3(0.14, 0.22, 0.14), Color("fff0c0") if lit == "lit" else Color("7d8a88"), 9, 7)
 		_lamp_glow = _look.put(glass, self, lamp_position())
-	(get_parent() as Shore if OUTER.has(place) else self)._find_cut_off()
+	landing()._find_cut_off()
 
 
 ## The fern on the bank stirs by itself until it is moved aside. Then there are steps, and they go on under the water.
@@ -1030,8 +1154,6 @@ func animal_middle(id: String) -> Vector3:
 func _add_animal(id: String, node: Node3D) -> void:
 	add_child(node)
 	node.position = at(spot(id))
-	if id == "crablets":
-		Gather.under(node, _look)
 	animals[id] = node
 
 
@@ -1051,14 +1173,7 @@ func animate(time: float, dt: float, watcher: Vector3) -> void:
 		var node: Node3D = animals[id]
 		match id:
 			"crablets":
-				for i in node.get_child_count():
-					var wave := maxf(0.0, sin(time * 1.6 - i * 0.5))
-					var c := node.get_child(i)
-					var spot := out_of_the_way(node.position + Vector3(i * 0.42 - 0.8, 0, 0.1 * sin(i * 2.0)), watcher) - node.position
-					c.position = c.position.lerp(spot, 1.0 - exp(-dt * 9.0))
-					c.position.y = 0.05 * wave
-					c.get_node("claw_l").rotation.x = -1.1 * wave
-					c.get_node("claw_r").rotation.x = -1.1 * wave
+				(node as Crablets).step(time, dt, watcher)
 			"tree_frog":
 				var near := watcher.distance_to(node.position) < 2.6
 				Regulars.live(node, dt, watcher)
