@@ -36,6 +36,7 @@ New
 - Plant a row of seeds with one touch each.
 - When several plants want something, touch one, and the button beside it does the rest.
 - Somebody at the Sounding Caves gets about more than they used to.
+- There is a round door in the hill on Grass Shoulder.
 
 Fixed
 - Homes are safer if you play on two devices and only one has the update, or if the phone's clock was wrong.
