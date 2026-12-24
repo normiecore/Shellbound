@@ -347,7 +347,14 @@ func sit() -> void:
 	await until(func() -> bool: return company("ann").people.ben.person.eating > 0.0, "Ann sees Ben eat what he brought")
 	await until(func() -> bool: return phones.ben.main.person.eating == 0.0, "he finishes it")
 	var tile: Vector2i = phones.ben.main.walker.tile
-	await tap_tile("ben", phones.ben.main.free_tile_near(tile + Vector2i(0, 2)))
+	var garden: Node3D = away("ben").home
+	var to: Vector2i = phones.ben.main.free_tile_near(tile + Vector2i(0, 2))
+	for by: Vector2i in [Vector2i(0, 2), Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, -2)]:  # Not where one of the animals stands, or the touch is for them.
+		var free: Vector2i = phones.ben.main.free_tile_near(tile + by)
+		if garden.animals.keys().all(func(id: String) -> bool: return not garden.animals[id].visible or garden.animal_middle(id).distance_to(garden.to_global(garden.tile_middle(free))) > 1.4):
+			to = free
+			break
+	await tap_tile("ben", to)
 	await until(func() -> bool: return company("ann").people.ben.person.action == "", "he gets up")
 
 
@@ -639,6 +646,9 @@ func can_touch_ground(who: String, tile: Vector2i) -> bool:
 	var group: SmallCrabs = away(who).pals if away(who).on() else main.crabs.at_home
 	if not away(who).on() and is_instance_valid(main.wildlife.at_home) and main.wildlife.at_home.nearest(main.screen_gap.bind(p), 40.0):
 		return false
+	var line: Crablets = main.home.crablets() if not away(who).on() else null
+	if line and Residents.LINE.any(func(id: String) -> bool: return main.screen_gap(line.one(id).global_transform * Vector3(0, 0.2, 0), p) < 50.0):
+		return false  # Whoever is touched there has something to say.
 	return Rect2(20, 120, 350, 590).has_point(p) and company(who).at(p) == "" and main.hands.thing_at(p).is_empty() and not main.hud.satchel_has(p) \
 			and not main.together.button_has(p) and not group.pals.any(func(c: SmallCrabs.Pal) -> bool: return main.screen_gap(c.middle(), p) < 40.0)
 

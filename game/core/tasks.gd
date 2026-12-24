@@ -29,6 +29,7 @@ static func all(sim: Sim, words: Dictionary) -> Array:
 	_favours(sim, words, out)
 	_home(sim, words, out)
 	_links(sim, words, out)
+	_beds(sim, words, out)
 	_unseen(sim, words, out)
 	return out
 
@@ -108,7 +109,7 @@ static func _animals(sim: Sim, words: Dictionary, out: Array) -> void:
 		var steps := []
 		for want: Dictionary in Names.wants(sim, id):
 			var text: String = words.cards.wants[want.tag] if want.tag != "" else sim.content.name_of(want.id)
-			if at != "":  # It has come. What was there for it may have been moved since.
+			if at == "settled":  # It lives here. What was there for it may have been moved since.
 				want.have = want.need
 			steps.append(_step(text, want.have >= want.need, id, want.have, want.need))
 		if steps.all(func(s: Dictionary) -> bool: return s.done):
@@ -217,7 +218,7 @@ static func _favours(sim: Sim, words: Dictionary, out: Array) -> void:
 			var need := Deeds.need(want) if not want.is_empty() else 0
 			steps.append(_step(about.line, done or Favours.is_met(sim, id), "hope_favour", need if done else (Deeds.count(sim, want) if need > 0 else 0), need if need > 1 else 0))
 			steps.append(_step(words.mind.tell.format({"who": from}), done, "hope_favour"))
-		var place := Folk.usual_place(sim, about.get("to", about.who))
+		var place := Folk.look_for(sim, about.get("to", about.who))
 		_add(out, id, place if place != "" else HOME, "meet", about.line, steps, {"note": words.mind.favour.format({"who": from}), "done": done,
 			"when": float(f.done.get(id, 0.0)), "pin": "" if done else "favour:" + id})
 
@@ -245,7 +246,7 @@ static func _home(sim: Sim, words: Dictionary, out: Array) -> void:
 				_add(out, "built_" + item.id, HOME, "make", line, [_step(line, true)], {"when": float(item.get("placed_utc", 0.0))})
 	for c: Dictionary in sim.crabs.out():
 		if sim.crabs.wants_shell(c) and int(c.for_uid) < 0:
-			var has: bool = sim.state.bag.stored_items.any(func(i: Dictionary) -> bool: return i.id in Crabs.SHELLS)
+			var has: bool = (sim.state.bag.stored_items + Rooms.items(sim)).any(func(i: Dictionary) -> bool: return i.id in Crabs.SHELLS)
 			_add(out, "big_shell", HOME, "crab", words.mind.shell.title.format({"thing": sim.crabs.name_of(c)}),
 				[_step(words.mind.shell.find, has, ""), _step(words.mind.shell.put, false, "big_shell")])
 			break
@@ -258,6 +259,21 @@ static func _links(sim: Sim, words: Dictionary, out: Array) -> void:
 		if found and sim.seen("link:" + link) or not found and sim.seen("link:one_" + ("flower" if link == "bees" else "pond")):
 			var said: Dictionary = words.mind.links[link]
 			_add(out, "link_" + link, HOME, "grow", said.title, [_step(said.step, found)], {"when": float(Links.of(sim).found.get(link, 0.0)), "note": said.after if found else ""})
+
+
+## The dunes, one step at a time.
+static func _beds(sim: Sim, words: Dictionary, out: Array) -> void:
+	var place := "dunes"
+	if not sim.content.places.has(place) or not sim.been_to(place):
+		return
+	var said: Dictionary = words.mind.beds
+	var at := Revive.step(sim, place)
+	var steps := []
+	for i in at:
+		steps.append(_step(said.steps[i], true))
+	for w: Dictionary in Revive.wants(sim, place, float(sim.state.last_seen_utc)):
+		steps.append(_step(said[w.what], w.have >= w.need, "beds", w.have if w.need > 1 else 0, w.need if w.need > 1 else 0))
+	_add(out, "dunes", place, "grow", said.title, steps, {"when": Deeds.when(sim, [{"revived": "dunes:3"}]) if at >= Revive.LAST else 0.0})
 
 
 ## Places along the coast nobody has set foot in, once the crab can be asked to go there.

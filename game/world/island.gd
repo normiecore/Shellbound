@@ -2,6 +2,7 @@ class_name Island
 extends Node3D
 ## The island the crab walks around: hills, trees and coast seen from the water, and where each landing is.
 
+const LAND := "res://look/land.res"
 const ORDER := ["long_sand", "river_mouth", "grass_shoulder", "sounding_caves", "washing_cove"]
 const SHORE_AT := 136.0  ## Middle of each landing, from the middle of the island.
 const WALK_AT := 171.0  ## How far out the crab walks.
@@ -48,8 +49,10 @@ static func crab_pose(from: String, to: String, t: float) -> Array:
 
 
 func build(look: Look) -> void:
-	for i in _stored("pieces").size():
-		var land := look.put_mesh(_stored("pieces")[i], self)
+	var kept := load(LAND)  # Held until all of it is used, or every _stored() would read the whole file again.
+	var pieces: Array = _stored("pieces")
+	for i in pieces.size():
+		var land := look.put_mesh(pieces[i], self)
 		land.name = "land_%d" % i
 		_pieces[land] = i
 		land.material_override = look.land
@@ -65,6 +68,8 @@ func build(look: Look) -> void:
 	_sights = Sights.new()
 	add_child(_sights)
 	_sights.build(look)
+	heights()  # Asked for on every frame, and from the same file.
+	kept = null
 	look.set_depth_map(load("res://look/tex/coast.png") as Texture2D)
 
 
@@ -135,7 +140,7 @@ static func heights() -> PackedFloat32Array:
 
 ## What tools/make_island.py worked out: "heights", "pieces" of land, and "things" that grow on it.
 static func _stored(what: String) -> Variant:
-	return (load("res://look/land.res") as Resource).get_meta(what)
+	return (load(LAND) as Resource).get_meta(what)
 
 
 ## A point in the space of the nearest landing, whose name is left in `_spot_place`: along the shore, and out to sea.

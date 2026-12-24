@@ -86,6 +86,19 @@ func case_the_word_satchel_opens_the_satchel() -> void:
 	main.hud.close()
 
 
+## The word "Build" did the same.
+func case_the_word_build_opens_the_tray() -> void:
+	var state := Homes.full(sim.content)
+	state.get_or_add("options", {}).labels = true
+	await open_home(state)
+	await until(func() -> bool: return main.hud._labels.has("Build") and main.hud._labels.Build.is_visible_in_tree(), "the button has its name over it")
+	var word: Rect2 = main.hud._labels.Build.get_global_rect()
+	await tap_at(word.get_center() - Vector2(0, 4))
+	await wait(0.5)
+	check(main.build.on and not main.travel.busy and not main.travel.seated, "the tray opens, and nobody goes anywhere")
+	main.build.close()
+
+
 ## Each touch on "Resting" added the same line again, until they had pushed the list of crabs off the page.
 func case_six_are_out_is_said_once() -> void:
 	await open_home(Homes.full(sim.content))
@@ -308,3 +321,22 @@ func case_a_resting_thumb_does_not_empty_the_satchel() -> void:
 	check(cloth.open, "lifting the thumb does nothing")
 	main.hands.cancel()
 	main.hud.close()
+
+
+## When somebody began to talk while a finger was on the satchel, its lifting was never heard, and the next touch was lost.
+func case_words_over_a_finger_on_the_satchel_lose_no_touch() -> void:
+	await open_home(Homes.full(sim.content))
+	var at: Vector2 = main.hud.satchel.get_global_rect().get_center()
+	touch(at, true)
+	await wait(0.1)
+	main.hud.cloth.open = false
+	main.hud.open_choice("Well?", [["Yes", func() -> void: pass]])
+	await wait(0.3)
+	touch(at, false)
+	await wait(0.3)
+	main.hud.close()
+	await wait(1.0)
+	check(not main.satchel._touching, "the satchel knows the finger is gone")
+	touch(Vector2(200, 300), true)
+	check(main.fingers_down() == 1, "and the next touch is heard")
+	touch(Vector2(200, 300), false)

@@ -16,8 +16,10 @@ func _initialize() -> void:
 	await open(path, fresh)
 	if failures.is_empty():
 		await they_come()
+		await nobody_in_the_way()
 		await hello("here")
 		await afterwards()
+		await a_hat_for_pim()
 	main.queue_free()
 	await wait(1.0)
 	await open(path)
@@ -32,6 +34,22 @@ func _initialize() -> void:
 		printerr("FAILED: " + f)
 	print("Residents test passed" if failures.is_empty() else "Residents test failed")
 	quit(0 if failures.is_empty() else 1)
+
+
+
+## A red hat out of the sewing basket, let go over the one in front.
+func a_hat_for_pim() -> void:
+	main.hud.close()
+	await wait(1.0)
+	var hat := Wardrobe.find(sim, "woolly_hat", main.clock.now())
+	var pim := func() -> Vector2: return on_screen(main.home.crablets().one("pim").global_position + Vector3(0, 0.2, 0))
+	await until(func() -> bool: return not main.home.crablets().is_marching(), "they stand still", 40.0)
+	await bring(pim, Vector2(195, 330))
+	check(main.dressing.who_at(pim.call(), pim.call()).get("who") == "named:pim", "she is found by touch: %s" % main.dressing.who_at(pim.call(), pim.call()))
+	check(main.dressing.drop_garment(int(hat.uid), pim.call(), pim.call()), "the hat is let go")
+	await wait(0.5)
+	check(main.home.crablets().one("pim").get_meta("worn", {}).get("head", {}).get("id") == "woolly_hat", "and she has it on")
+	check(main.dressing.offer({"who": "pim"}).is_empty(), "but nobody asks about clothes after each talk with her")
 
 
 func written() -> void:
@@ -87,6 +105,32 @@ func go_to(id: String) -> void:
 	await wait(2.0)
 	await tap_at(main.view.unproject_position(line.one(id).global_transform * Vector3(0, 0.2, 0)))
 	await wait(0.6)
+
+
+## Every plant gets what it wants with a touch on its middle, though Pim waves in front of it with a bubble over her.
+func nobody_in_the_way() -> void:
+	var line: Crablets = main.home.crablets()
+	var tried := 0
+	for plant: Dictionary in sim.state.home.plants.duplicate():
+		if not main._is_ready(plant):
+			continue
+		var middle := func() -> Vector2: return main.view.unproject_position(main.home.things[int(plant.uid)].global_transform * Vector3(0, PlantModels.height(plant.id, int(plant.stage)) * 0.5, 0))
+		var at: Vector2 = middle.call()
+		if not in_view(at) or main.hands.thing_at(at) != plant or main.arrange.token_at(at) >= 0:
+			continue
+		line.position = main.home.tile_middle(Sim.tile_of(plant)) + Vector3(-line._spot(0).x, 0, 0.6)
+		await process_frame
+		tried += 1
+		await tap_at(middle.call())
+		await wait(0.3)
+		check(not main.close.is_on() and not Named.is_met(sim, "pim"), "a touch on the %s is for the %s" % [plant.id, plant.id])
+		await read()
+		await until(func() -> bool: return not main._is_ready(plant), "it is seen to")
+		await wait(1.0)
+		main.hud.hush()
+	check(tried > 0, "some plant wanted something")
+	line.settle(line.middle)
+	await wait(1.0)
 
 
 func hello(how: String) -> void:

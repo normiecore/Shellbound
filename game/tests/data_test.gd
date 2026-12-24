@@ -19,7 +19,7 @@ func check(ok: bool, what: String) -> void:
 
 func _initialize() -> void:
 	content.give_words(words)
-	for test: String in ["better_meshes", "places", "plants", "objects", "fits_its_tiles", "animals", "people_and_choices", "secrets_and_wonders", "small_crabs", "dishes", "garments", "tides",
+	for test: String in ["better_meshes", "places", "room_to_stand", "plants", "objects", "can_be_made", "fits_its_tiles", "animals", "people_and_choices", "secrets_and_wonders", "small_crabs", "dishes", "garments", "tides",
 			"ideas", "cards", "nothing_left_over", "every_line_reads_well"]:
 		var before := failures
 		var began := Time.get_ticks_msec()
@@ -96,6 +96,30 @@ func test_places() -> void:
 				check(Shore.tile_height(id, Vector2i(tile[0], tile[1]) + Shore.ORIGIN.get(id, Vector2i.ZERO)) > 0.0 or what in ["socks", "stone_1", "stone_2", "stone_3", "nest", "tree_frog", "flying_fox", "pool_frogs", "water_dragon"], "%s at %s is on dry ground" % [what, id])
 
 
+## Nobody stands in what is there to be picked up, on a beach or further in from it.
+func test_room_to_stand() -> void:
+	for id: String in Shore.SPOTS:
+		if Shore.OUTER.has(id):  # Looked at with its landing.
+			continue
+		var lies := {}
+		var stands := {}
+		for part: String in [id, Shore.INLAND.get(id, "")]:
+			for what: String in Shore.SPOTS.get(part, {}):
+				for tile: Array in (Shore.SPOTS[part][what] if what == "pickups" else [Shore.SPOTS[part][what]]):
+					var t: Vector2i = Vector2i(tile[0], tile[1]) + Shore.ORIGIN.get(part, Vector2i.ZERO)
+					if what == "pickups" or what.begins_with("patch_"):
+						lies[t] = what
+					elif what in FolkModels.ALL:
+						stands[what] = t
+		if Passers.SPOT.has(id):
+			stands["whoever is passing"] = Passers.SPOT[id][0]
+		if id == "washing_cove":
+			for who: String in Passers.HOME:
+				stands[who] = Passers.HOME[who][0]
+		for who: String in stands:
+			check(not lies.has(stands[who]), "%s at %s stands clear of the %s at %s" % [who, id, lies.get(stands[who], ""), stands[who]])
+
+
 func test_plants() -> void:
 	for id: String in content.plants:
 		var plant: Dictionary = content.plants[id]
@@ -120,6 +144,7 @@ func test_objects() -> void:
 		check(ObjectModels.drawing(id).is_valid() and holds_something(ObjectModels.get_mesh(id)), "%s has a drawing of its own" % id)
 		check(words.objects.has(id) and words.objects[id] != "", "%s has a line for being touched" % id)
 		check(Hands.MATTER.has(id) or FurnitureModels.fact("MATTER", id) != null, "%s sounds like what it is made of when it is put down" % id)
+		check(Hands.HEAVY.has(Hands.matter(id)), "%s has a weight, or it never lands" % id)
 		for m: String in thing.cost:
 			check(m in MATERIALS and thing.cost[m] > 0, "%s is paid for with what washes up, not %s" % [id, m])
 		if Groundwork.is_surface(id):
@@ -137,6 +162,23 @@ func test_objects() -> void:
 		if "lamp" in thing.tags and not BuildModels.PANES.has(id):
 			check(ObjectModels.lamp_point(id) != Vector3.ZERO, "%s says where its light is" % id)
 			check(ObjectModels.shown_as(id, false) != id, "%s looks different when it is out" % id)
+
+
+## A thing to make is learnt by some route that the game follows, and then lies in one pocket of the satchel.
+func test_can_be_made() -> void:
+	var sim := Sim.new(content, 5)
+	sim.start_new(1_798_000_000.0)
+	var comes: Array = Patterns.all(sim).keys() + content.by_day()
+	for group: Dictionary in [content.objects, Wardrobe.garments()]:
+		for id: String in group:
+			if group[id].get("found", false):
+				continue
+			var fault := Deeds.fault(content, group[id].get("after", []))
+			check((not Patterns.waits(group[id]) or id in comes) and fault == "", "%s can be learnt some day %s" % [id, fault])
+	for id: String in content.objects:
+		if not content.objects[id].get("found", false):
+			var pockets: Array = content.sets.filter(func(pocket: Dictionary) -> bool: return id in pocket.things)
+			check(pockets.size() == 1, "%s lies in one pocket of the satchel, not %d" % [id, pockets.size()])
 
 
 func _tall(mesh: Mesh) -> float:

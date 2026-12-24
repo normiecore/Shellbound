@@ -19,12 +19,13 @@ const SUGGESTED := 6  ## At most this many things to make lie in the satchel its
 const CROWDED := 12  ## With more than this in the satchel, each kind there is a lot of goes into a pouch, all but the newest.
 const POUCHES := {"dish": "Food", "seed": "Seeds", "potted": "Plants", "gift": "Picked", "stored": "To place", "keepsake": "Keepsakes"}
 
-var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "cooking", "table", or "home:" and a set of furniture.
+var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "cooking", "table", "bed", or "home:" and a set of furniture.
 var pocket := ""  ## Which kind of thing to make is laid out.
 var only := ""  ## The one kind that is laid out, once a pouch has been opened. Goes with mode "".
 var linger := 0.0  ## Seconds the view stays close after the cloth is rolled up.
 var _zoom := -1.0  ## What the view goes back to.
 var _touching := false
+var _read := "book"  ## The book that was read last.
 var _finger := -1  ## The one that is on the cloth. Another may be resting somewhere, and what it does is nothing to do with this.
 var _flick := 0.0
 var _from := Vector2.ZERO
@@ -42,6 +43,7 @@ func _init(main: Node) -> void:
 ## Whether a touch belongs to the satchel. Call before anything else looks at it.
 func takes(event: InputEvent) -> bool:
 	if game.hud.is_open() or game.crabs.busy():  # Nothing is set down on the shell they are all waiting for.
+		_touching = false  # Somebody may have begun to talk under the finger. Its end isn't heard here, and the next touch is a new one.
 		return false
 	if game.hud.cloth.open or _touching:
 		_touch(event)
@@ -120,9 +122,12 @@ func fill() -> void:
 	var content: Content = game.content
 	var bag: Dictionary = game.sim.state.bag
 	var pictures: Dictionary = game.hud.thumbs
+	cloth.busy = mode == "cooking" and not game.cooking.pot.is_empty()
 	cloth.things = []
 	cloth.piles = []
 	cloth.pages = []
+	cloth.stuff = pictures
+	cloth.purse_of = bag.materials
 	for m: String in Materials.shown(game.sim):
 		cloth.piles.append([pictures.get(m), int(bag.materials.get(m, 0))])
 	if mode != "":
@@ -132,6 +137,7 @@ func fill() -> void:
 			"cooking": game.cooking.fill(cloth)
 			"table": game.uses.fill(cloth)
 			"pot": game.together.fill(cloth)
+			"bed": game.beds.fill(cloth)
 			"making": _fill_pocket(cloth)
 			_: game.furniture.fill(mode, cloth)
 		cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
@@ -142,12 +148,10 @@ func fill() -> void:
 		add_dish(id)
 	for id: String in bag.seeds:
 		if int(bag.seeds[id]) > 0:
-			_add("seed", id, pictures.get("seed:" + id), "seed" if int(bag.seeds[id]) == 1 else "%d seeds" % int(bag.seeds[id]), content.name_of(id))
+			add_seed(id)
 	for id: String in content.plants:
-		var many := MakeSpace.potted(game.sim, id)
-		if many > 0:
-			var grown: bool = game.sim.is_grown(MakeSpace.next_potted(game.sim, id))
-			_add("potted", id, pictures.get(("gift:" if grown else "seed:") + id), ("grown" if grown else "growing") if many == 1 else "%d plants" % many, content.name_of(id))
+		if MakeSpace.potted(game.sim, id) > 0:
+			add_potted(id)
 	for id: String in bag.gifts:
 		add_gift(id)
 	var stored := {}  # One pile for all that look the same.
@@ -175,6 +179,8 @@ func fill() -> void:
 		if Sites.can_begin(game.sim, id):
 			_add_begun(id)
 	_gather(cloth)
+	if only != "":
+		_back_page()
 	if game.sim.seen("made"):
 		_page("make", "Make")
 	if game.hopes.is_ready():
@@ -182,15 +188,10 @@ func fill() -> void:
 		cloth.pages[-1].new = game.hopes.has_new()
 	if Friends.on() or Visits.on():
 		_page("friends", "Friends")
-	if game.sim.seen("made") or game.sim.seen("met_crab"):
-		_page("book", "Crab book")
+	if not shelf().is_empty():
+		_page("book", "Books")
 	if game.sim.seen("made"):
 		_page("postcard", "Postcard")
-	if not Wildlife.met(game.sim).is_empty():
-		_page("animals", "Animals")
-	if not Tides.met(game.sim).is_empty():
-		_page("tides", "The tide")
-	_page("settings", "Settings")
 	cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
 
 
@@ -203,9 +204,9 @@ func _gather(cloth: Cloth) -> void:
 	if cloth.things.size() <= CROWDED:
 		return
 	var out := []
-	for kind: String in POUCHES.keys() + ["made"]:
+	for kind: String in ["carry"] + POUCHES.keys() + ["made"]:
 		var of_kind := cloth.things.filter(func(t: Dictionary) -> bool: return t.kind == kind)
-		if kind == "made" or of_kind.size() <= 3:
+		if kind in ["carry", "made"] or of_kind.size() <= 3:
 			out.append_array(of_kind)
 			continue
 		var newest: Dictionary = of_kind.pop_back()
@@ -258,6 +259,7 @@ func _add_one_made(id: String) -> void:
 	var about: Dictionary = game.content.objects[id]
 	_add("made", id, picture_of(id), list(about.cost), about.get("short", about.name))
 	var thing: Dictionary = game.hud.cloth.things[-1]
+	thing.cost = about.cost
 	var short := _short_of(id)
 	if not short.is_empty():
 		thing.short = list(short) + " more"
@@ -286,6 +288,7 @@ func _fill_pocket(cloth: Cloth) -> void:
 	var known := _known()
 	var fresh := Patterns.fresh(game.sim)
 	var things := []
+	_back_page()
 	for each: Dictionary in _pockets():
 		cloth.pages.append({"kind": "pocket", "id": each.id, "paint": each.picture, "picture": picture_of(each.picture), "name": each.name,
 			"on": each.id == pocket, "new": each.things.any(func(id: String) -> bool: return id in fresh)})
@@ -338,7 +341,39 @@ func _paint(id: String, dye: String, key: String) -> void:
 			each.picture = pictures.get(key)
 
 
-## Books and Settings always show along the top, however much the satchel holds.
+## The books there are something in, in the order they stand: [id, name]. They are one page of the satchel together, and
+## each has the others along its top. A new book goes here, and never along the top of the satchel, which has to fit.
+func shelf() -> Array:
+	var out := []
+	if game.known.is_ready():
+		out.append(["neighbours", "Who's who"])
+	if game.sim.seen("made") or game.sim.seen("met_crab"):
+		out.append(["book", "Crabs"])
+	if not Wildlife.met(game.sim).is_empty():
+		out.append(["animals", "Animals"])
+	if not Tides.met(game.sim).is_empty():
+		out.append(["tides", "The tide"])
+	return out
+
+
+## Opens one of them, or the one that was read last.
+func open_shelf(id := "") -> void:
+	var there := shelf().map(func(b: Array) -> String: return b[0])
+	if id == "":
+		id = _read if _read in there else (there[0] if not there.is_empty() else "book")
+	_read = id
+	match id:
+		"neighbours": game.known.open_page()
+		"animals": game.wildlife.open_page()
+		"tides": game.tides.open_page()
+		_: game.crabs.open_book()
+
+
+func _back_page() -> void:
+	game.hud.cloth.pages.append({"kind": "back", "id": "back", "picture": null, "name": "Satchel"})
+
+
+## These always show along the top, however much the satchel holds. No more than five, or they wouldn't all fit.
 func _page(id: String, called: String) -> void:
 	game.hud.cloth.pages.append({"kind": id, "id": id, "picture": game.hud.thumbs.get(id), "name": called})
 
@@ -346,6 +381,17 @@ func _page(id: String, called: String) -> void:
 func add_dish(id: String) -> void:
 	var left := Kitchen.bowls(game.sim, id)
 	_add("dish", id, game.cooking.picture(id), "one bowl" if left == 1 else "%d bowls" % left, Kitchen.about(id).name)
+
+
+func add_seed(id: String) -> void:
+	var count := int(game.sim.state.bag.seeds[id])
+	_add("seed", id, game.hud.thumbs.get("seed:" + id), "seed" if count == 1 else "%d seeds" % count, game.content.name_of(id))
+
+
+func add_potted(id: String) -> void:
+	var many := MakeSpace.potted(game.sim, id)
+	var grown: bool = game.sim.is_grown(MakeSpace.next_potted(game.sim, id))
+	_add("potted", id, game.hud.thumbs.get(("gift:" if grown else "seed:") + id), ("grown" if grown else "growing") if many == 1 else "%d plants" % many, game.content.name_of(id))
 
 
 func add_gift(id: String) -> void:
@@ -405,6 +451,13 @@ func _touch(event: InputEvent) -> void:
 		if by.length() > 8.0:
 			_moved = true
 			cloth.page_held = -1
+		if by.y > Tray.PULLED and by.y > absf(by.x) * 1.2 and _from.y > cloth.position.y:  # Pulled down out of the way.
+			lose_finger()
+			_touching = true
+			_moved = true
+			cloth.open = false
+			game.hud.hush()
+			return
 		if _pull >= 0 and by.y < -PULL and -by.y > absf(by.x) * 0.8:
 			var thing: Dictionary = cloth.things[_pull]
 			var index := _pull
@@ -466,6 +519,7 @@ func _choose(thing: Dictionary, index: int) -> void:
 		"cooking": game.cooking.act(thing)
 		"table": game.uses.act(thing)
 		"pot": game.together.act(thing)
+		"bed": game.beds.act(thing)
 		_: game.furniture.act(mode, thing)
 
 
@@ -519,9 +573,11 @@ func _tell(thing: Dictionary) -> void:
 		game.hud.say(Friends.say("satchel"), 4.0)
 		return
 	match thing.kind:
-		"settings":
-			_touching = false
-			game.open_settings()
+		"back":
+			game.sound.effect("page", 1.0, 0.5)
+			mode = ""
+			only = ""
+			_lay_out_pocket()
 		"make":
 			game.sound.effect("page", 1.1, 0.6)
 			mode = "making"
@@ -533,16 +589,10 @@ func _tell(thing: Dictionary) -> void:
 			_lay_out_pocket()
 		"book":
 			_touching = false
-			game.crabs.open_book()
-		"animals":
-			_touching = false
-			game.wildlife.open_page()
+			open_shelf()
 		"looks":
 			_touching = false
 			game.dressing.open_looks()
-		"tides":
-			_touching = false
-			game.tides.open_page()
 		"hopes":
 			_touching = false
 			game.hopes.open_page()

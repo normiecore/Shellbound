@@ -136,6 +136,7 @@ func by_hand() -> void:
 		await process_frame
 		await process_frame
 	check(sand.kept().lines.size() > lines_now, "and now and then does")
+	check(sand.kept().lines.filter(func(l: Array) -> bool: return l[0] == sand.RING).size() == 1, "one ring of shells is enough, as only one can be shown")
 	# The crab moves on, and comes back another day.
 	main.ashore.leave_now()
 	main.set_mode(main.Mode.HOME)

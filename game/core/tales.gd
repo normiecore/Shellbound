@@ -6,6 +6,7 @@ const HOUR := 3600.0
 const DAY := 86400.0
 const ODD := ["k_spoon", "k_key", "k_button"]  ## What the gull leaves first, in this order. After that, something useful.
 const FLOWERS := 5  ## Moonflowers in bloom before the sea answers them.
+const ROUND := ["long_sand", "river_mouth", "green_pool", "grass_shoulder", "sounding_caves", "washing_cove"]  ## All of these have to be known first. What lies further in can wait.
 const OTHER_AFTER := 14.0 * DAY
 
 
@@ -64,6 +65,18 @@ static func socks_at_home(sim: Sim) -> int:
 		"hung": return 2 if int(sim.state.visit.number) > int(of(sim).sock_visit) else 1
 		"pair": return 2
 	return 0
+
+
+## The washing line here that they hang on, or any other here once that one is gone. {} while they hang behind another door.
+static func line_of(sim: Sim) -> Dictionary:
+	var own := func(i: Dictionary) -> bool: return i.id == "washing_line" and int(i.uid) == int(of(sim).sock_line)
+	var other := {}
+	for item: Dictionary in sim.state.home.items:
+		if own.call(item):
+			return item
+		if item.id == "washing_line" and other.is_empty():
+			other = item
+	return {} if other.is_empty() or Rooms.items(sim).any(own) else other
 
 
 static func find_pair(sim: Sim, now: float) -> bool:
@@ -138,8 +151,9 @@ static func _song(sim: Sim, now: float) -> void:
 		_seen(sim, "cave_song", now)
 
 
+## Hung in a house counts too: that is at home as well.
 static func has_chime(sim: Sim) -> bool:
-	return sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "shell_chime")
+	return Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == "shell_chime")
 
 
 static func _other_shell(sim: Sim, now: float) -> void:
@@ -148,7 +162,7 @@ static func _other_shell(sim: Sim, now: float) -> void:
 	var along := sim.walk_progress(now)
 	if int(t.looked_walk) == walk or along < 0.22 or along > 0.6 or now - float(sim.state.created_utc) < OTHER_AFTER or not sim.content.wonders.has("other_shell"):
 		return
-	if not sim.content.places.keys().all(sim.been_to):
+	if not ROUND.all(sim.been_to):
 		return
 	t.looked_walk = walk
 	if not sim.state.wonders.has("other_shell") or sim.rng.randf() < 0.12:

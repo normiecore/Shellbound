@@ -465,7 +465,7 @@ func _rock(_dt: float) -> void:
 	mesh.position.y = 0.14 * absf(sin(wake * 9.0)) * float(wake < 0.7) if meant else 0.0
 	var star: MeshInstance3D = shell.get_node("star")
 	var s := (wake - 1.1) / 0.85
-	star.visible = s > 0.0 and s < 1.0
+	star.visible = s > 0.0 and s < 1.0 and not game.close.has_view()
 	if star.visible:
 		star.scale = Vector3.ONE * maxf(0.01, sin(s * PI))
 
@@ -1070,6 +1070,7 @@ func let_go(job: Dictionary) -> void:
 			at_home.remove(p)
 			game.home.pop(int(item.uid), 0.14)
 			game.sound.effect("place", 1.2, 0.6)
+			game.buzz(0.3)
 			game.hud.say(say("rests", {"name": sentence(rules.name_of(p.c))}), 4.0)
 			return
 	var best := p.tile
@@ -1122,6 +1123,8 @@ func fed(plant_id: String, at: Vector2, finger: Vector2) -> bool:
 	p.squash = 0.6
 	at_home.face(p, game.person.position)
 	game.sound.effect("chirp", 1.15, 0.8)
+	game.munch(3, 1.5, 0.35)
+	game.buzz(0.3)
 	game.hud.say(say("eats_%d" % (randi() % 3), {"name": sentence(rules.name_of(p.c)), "gift": game.content.plants.get(plant_id, {}).get("gift", "flower")}), 4.0)
 	return true
 
@@ -1168,6 +1171,8 @@ func move_house(shell_uid: int) -> void:
 	# Into line.
 	for i in n:
 		var p: SmallCrabs.Pal = line[i]
+		at_home.put_down(p)  # It may be up on somebody's shell.
+		p.hop = {}
 		p.path.clear()
 		p.next = {}
 		p.perch = {}
@@ -1354,6 +1359,7 @@ func open_book(page := "kinds") -> void:
 	game.sound.effect("page", 1.0, 0.8)
 	book = CrabBook.new(self, page, game.hud._safe)
 	game.hud.show_page(book)
+	book.stand_among(game.satchel.shelf(), "book")
 
 
 func close_book() -> void:

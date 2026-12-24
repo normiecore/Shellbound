@@ -20,7 +20,7 @@ static func ideas(sim: Sim, now: float) -> Array:
 		_ashore(sim, now, out)
 	else:
 		_newcomers(sim, out)
-		if int(sim.state.crab.gifts) > 0 and sim.seen("made") and sim.seen("nudged") and not sim.seen("hopes"):  # The first walk is a good time to choose what comes next.
+		if may_hope(sim) and sim.seen("made") and sim.seen("nudged") and not sim.seen("hopes"):  # The first walk is a good time to choose what comes next.
 			_add(out, "choose", "satchel")
 		if sim.is_walking():
 			_add(out, "ride", "sky", {"place": sim.content.place_in(sim.bound_for())})
@@ -44,6 +44,7 @@ static func _newcomers(sim: Sim, out: Array) -> void:
 		_add(out, "line_rest", "line", {}, {"have": Residents.LINE.size() - left.size(), "need": Residents.LINE.size()})
 
 
+const GIVE_FOR := 3  ## Visits. Whoever hasn't given a present by then knows they can, and other things come first.
 const TOP := 4  ## As many as the note at the top left ever shows.
 const TENDING := ["pick", "pick_some", "water", "water_some"]
 const NOT_NOW := ["wait", "rest", "terrace", "lift", "ride"]  ## Nothing anybody could go and do.
@@ -62,6 +63,11 @@ static func _something_now(sim: Sim, out: Array) -> void:
 			return
 	_add(out, "cup", "cup")
 	out.insert(mini(at, TOP - 1), out.pop_back())
+
+
+## Hopes come with the first present, or by themselves to somebody who never gives one.
+static func may_hope(sim: Sim) -> bool:
+	return int(sim.state.crab.gifts) > 0 or int(sim.state.visit.number) > GIVE_FOR
 
 
 static func _add(out: Array, id: String, at: String, words := {}, more := {}) -> void:
@@ -109,12 +115,21 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 	if pool == "dunes":
 		if not sim.been_to(pool) and sim.seen("made"):
 			_add(out, "dunes", "spot:way_in")
+		elif sim.been_to(pool) and _can_plant_there(sim, pool):
+			_add(out, "beds_back", "spot:way_in")
+	elif pool == "burrows":
+		if not sim.been_to(pool) and sim.seen("made") and Named.is_told(sim, "doris", "wants"):
+			_add(out, "burrows", "spot:burrow_door")
 	elif pool != "" and not sim.been_to(pool):
 		_add(out, "pool", "path")
 	elif pool == "green_pool" and not sim.state.people.has("olive"):
 		_add(out, "pool_again", "path")
 	if place == "green_pool":
 		_pool(sim, out)
+	if place == "dunes" and _can_plant_there(sim, place):
+		_add(out, "beds", "spot:" + _free_bed(sim, place))
+	if place == "burrows" and Named.is_told(sim, "doris", "wants") and Named.did(sim, "doris", "dug") < Burrows.DIGS.size():
+		_add(out, "earth", "spot:" + Burrows.DIGS[Named.did(sim, "doris", "dug")])
 	if Berg.is_at(sim, place) and not Berg.lying(sim, false).is_empty():
 		_add(out, "ice", "berg")
 	if lying == 0 and got > 0:  # Nobody should go on looking for what isn't there.
@@ -123,6 +138,20 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 		_add(out, "back" if sim.walked_in != "" else "climb", "crab")
 	if short <= 0 and lying > 0:
 		_add(out, "extra", "pickup")
+
+
+static func _free_bed(sim: Sim, place: String) -> String:
+	for spot: String in Dunes.PLOTS:
+		if not Revive.planted(sim, place).has(spot):
+			return spot
+	return ""
+
+
+## A bed is free there, and there is something in the satchel that would grow in it.
+static func _can_plant_there(sim: Sim, place: String) -> bool:
+	var bag: Dictionary = sim.state.bag
+	return Revive.step(sim, place) < Revive.LAST and _free_bed(sim, place) != "" and sim.content.plants.keys().any(func(id: String) -> bool:
+		return Revive.suits(sim, place, id) and (int(bag.seeds.get(id, 0)) > 0 or MakeSpace.potted(sim, id) > 0))
 
 
 ## The old landing at River Mouth: the first lamp that doesn't show what the water shows, then the door they open.
@@ -267,6 +296,8 @@ static func _stories(sim: Sim, place: String, out: Array) -> void:
 				_add(out, "below", "spot:marks")
 			if sim.state.people.has("ines") and not chosen.has("c_stone"):
 				_add(out, "stone", "ines")
+			if sim.seen("made") and not sim.seen("flag") and int(sim.state.places[place].visits) > 1 and not Berg.is_at(sim, place):
+				_add(out, "flag", "spot:stop")
 		"washing_cove", "long_sand":
 			if place == "washing_cove" and not sim.state.people.has("nell"):
 				_add(out, "nell", "nell")
@@ -359,7 +390,7 @@ static func _first_things(sim: Sim, now: float, out: Array) -> void:
 		_add(out, "plant", "satchel", _seed_words(sim), {"show": _next_seed(sim), "names": Names.called(sim.content, _next_seed(sim))})
 	if not sim.seen("picked"):
 		_garden(sim, now, out)
-	if int(sim.state.crab.gifts) == 0 and not sim.state.bag.gifts.is_empty():
+	if int(sim.state.crab.gifts) == 0 and not sim.state.bag.gifts.is_empty() and int(sim.state.visit.number) <= GIVE_FOR:
 		_add(out, "give", "face", {"gift": _picked(sim)}, {"show": sim.state.bag.gifts.keys()[0]})
 	if not sim.seen("nudged") and sim.seen("shore") and not walking:
 		_add(out, "travel", "face")
@@ -405,10 +436,9 @@ static func _finds_at_home(sim: Sim, out: Array) -> void:
 		_add(out, "doorstep", "doorstep")
 	var sock: String = Tales.of(sim).sock
 	if sock == "held" or sock == "hung" and Tales.socks_at_home(sim) == 2:
-		for item: Dictionary in sim.state.home.items:
-			if item.id == "washing_line":
-				_add(out, "sock" if sock == "held" else "pair", "thing", {}, {"uid": int(item.uid)})
-				break
+		var line := Tales.line_of(sim)
+		if not line.is_empty():
+			_add(out, "sock" if sock == "held" else "pair", "thing", {}, {"uid": int(line.uid)})
 
 
 # --- Any other time ---------------------------------------------------------------------------------------------------
@@ -426,10 +456,15 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 		if here.is_empty() or int(here.get("visits", 0)) == 0:
 			_add(out, "new_beach", "beach", {"place": sim.content.place_in(place)})
 		elif sim.content.inland_of(place) != "" and not sim.been_to(sim.content.inland_of(place)):
-			if sim.content.inland_of(place) != "dunes":
-				_add(out, "pool_home", "beach")
-			elif sim.seen("made"):
-				_add(out, "dunes_home", "beach")
+			match sim.content.inland_of(place):
+				"dunes":
+					if sim.seen("made"):
+						_add(out, "dunes_home", "beach")
+				"burrows":  # A door in a hill is found by whoever goes up there, until somebody has spoken of it.
+					if sim.seen("made") and Named.is_told(sim, "doris", "wants"):
+						_add(out, "burrows_home", "beach")
+				_:
+					_add(out, "pool_home", "beach")
 		if place == "river_mouth" and sim.seen("made") and sim.content.secrets.has("s_hook") and "s_hook" not in sim.state.secrets and int(here.get("visits", 0)) > (0 if sim.seen("hook") else 1):
 			_add(out, "hook", "hook")
 	if not sim.crabs.mine().is_empty() and not sim.seen("crab_book"):  # Once somebody small lives here, there is a book they are in.
@@ -465,7 +500,7 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 			_add(out, "story_here", "beach", {"place": sim.content.place_in(place)})
 	if sim.seen("picked"):
 		_garden(sim, now, out)
-	if sim.seen("planted") and not fresh_seed and _next_seed(sim) != "":  # More of the same can wait.
+	if sim.seen("planted") and not fresh_seed and _next_seed(sim) != "" and sim.state.home.plants.size() < LEAFY:  # More of the same can wait.
 		_add(out, "plant", "satchel", _seed_words(sim), {"show": _next_seed(sim), "names": Names.called(sim.content, _next_seed(sim))})
 
 
@@ -760,7 +795,7 @@ static func chat(sim: Sim, now: float) -> Array:
 		if sim.crabs.wants_shell(c) and int(c.for_uid) < 0:
 			out.append({"id": "outgrown", "words": {"thing": sim.crabs.name_of(c)}})
 			break
-	if not sim.state.bag.gifts.is_empty() and int(sim.state.crab.gifts) > 0:
+	if not sim.state.bag.gifts.is_empty() and (int(sim.state.crab.gifts) > 0 or int(sim.state.visit.number) > GIVE_FOR):
 		out.append({"id": "gift", "words": {"gift": _picked(sim)}})
 	var next := next_event(sim, now)
 	if not next.is_empty():

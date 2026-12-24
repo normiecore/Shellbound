@@ -142,16 +142,16 @@ func case_the_touch_that_folds_settings_away_lifts_nothing() -> void:
 	var uid := int(sim.state.home.items[0].uid)
 	await spot(uid)
 	var at := func() -> Vector2: return on_screen(main.home.things[uid].global_position + Vector3(0, 0.15, 0))
-	for i in 6:  # Low on the screen, clear of Settings.
-		if at.call().y > 650.0 and at.call().y < 720.0:
+	for i in 6:  # High on the screen, clear of Settings.
+		if at.call().y > 330.0 and at.call().y < 420.0:
 			break
-		var by := Vector2(0, clampf(685.0 - at.call().y, -120.0, 120.0))
+		var by := Vector2(0, clampf(380.0 - at.call().y, -120.0, 120.0))
 		await two_fingers(Vector2(150, 400), Vector2(240, 400), Vector2(150, 400) + by, Vector2(240, 400) + by)
 		await wait(1.0)
 	var down: Vector2 = at.call()
 	check(int(main.hands.thing_at(down).get("uid", -1)) == uid, "a touch at %s meets the bench" % down)
 	await settings()
-	check(not main.hud._sheet.get_global_rect().grow(16).has_point(down), "it is beside Settings")
+	check(not main.hud._sheet.get_global_rect().grow(16).has_point(down), "%s is beside Settings, %s" % [down, main.hud._sheet.get_global_rect()])
 	touch(down, true)
 	await wait(0.6)
 	check(not main.hud.is_open(), "Settings are away")
@@ -166,7 +166,18 @@ func case_the_touch_that_folds_settings_away_does_not_open_the_satchel() -> void
 	await settings()
 	await tap_at(main.hud.satchel.get_global_rect().get_center())
 	await wait(0.6)
-	check(not main.hud.is_open() and not main.hud.cloth.open, "only Settings go")
+	check(not main.hud.cloth.open, "the satchel is under Settings, and stays shut")
+	main.hud.close()
+	await wait(1.0)
+	await settings()
+	await tap_at(Vector2(195, 200))
+	await wait(0.6)
+	check(not main.hud.is_open() and not main.hud.cloth.open, "a touch above only puts Settings away")
+	await wait(0.6)
+	await settings()
+	await drag(Vector2(195, main.hud._dish_top + 10.0), Vector2(195, main.hud._dish_top + 120.0))
+	await wait(0.6)
+	check(not main.hud.is_open(), "and so does a pull downwards")
 	await tap_at(main.hud.satchel.get_global_rect().get_center())
 	await wait(0.6)
 	check(main.hud.cloth.open, "and the next touch opens it")
@@ -207,6 +218,7 @@ func case_nothing_begins_on_top_of_settings() -> void:
 func case_nothing_begins_on_top_of_a_name() -> void:
 	await on_the_way()
 	await settings()
+	await press("More")
 	await press("Rename the crab")
 	await wait(8.0)
 	check(button("You choose") != null, "the names are still there")
@@ -219,6 +231,7 @@ func case_nothing_begins_on_top_of_a_name() -> void:
 func case_nothing_begins_on_top_of_the_credits() -> void:
 	await on_the_way()
 	await settings()
+	await press("More")
 	await press("Credits")
 	await wait(8.0)
 	check(is_instance_valid(main.hud._reading), "the credits are still there")
@@ -233,6 +246,7 @@ func case_nothing_begins_on_top_of_the_credits() -> void:
 func case_the_world_is_there_again_when_the_credits_go_by_themselves() -> void:
 	await calm()
 	await settings()
+	await press("More")
 	await press("Credits")
 	check(main.look.covered, "the credits cover the world")
 	await put_away(5.0)
@@ -252,6 +266,7 @@ func case_two_quick_touches_do_not_start_again() -> void:
 		main.apply_wishes()
 		await settings()
 		var home: int = main.homes
+		await press("More")
 		await twice(button("Start again").get_global_rect().get_center())
 		check(main.homes == home and button("Keep this home") != null, "the question waits at size %s" % size)
 		if main.homes != home:

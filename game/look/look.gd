@@ -46,7 +46,8 @@ var saving := false  ## In Low Power Mode an iPhone gives 30 frames a second how
 var rate: Callable = Engine.get_frames_per_second  ## Frames a second just now. Tests say it themselves.
 var _slow := 0.0
 var sun_yaw := 0.0  ## Which way the sun or moon stands.
-var _rest := 0
+var _rest := 0  ## How still things are drawn just now, 0 to 2. See rest().
+var _still := 0
 var _waited := 0.0
 var _frame := 0
 var _lamps_sent := PackedVector4Array()
@@ -59,6 +60,9 @@ var _sky := SkyDome.new()
 var _sea := MeshInstance3D.new()
 var _holed := {}  ## Land and sea with a pool left out of them.
 var _page := ColorRect.new()
+var _kept: Array[SubViewport] = []  ## Two, so that a picture can be kept while the last is still melting.
+var _kept_in := 0
+var _held := 0.0
 var _whale_paint: ShaderMaterial
 
 
@@ -198,7 +202,19 @@ var covered := false:
 ## How still things are: 0 is awake, 1 draws the world 30 times a second, 2 draws it 20 times. The screen itself and words
 ## keep their usual rate, and touches are read at once, so call rest(0) with the first one.
 func rest(step: int) -> void:
-	step = clampi(step, 0, 2)
+	_still = clampi(step, 0, 2)
+	_slow_down()
+
+
+## The same for a world that is only the background of something being read. The stiller of the two counts.
+var behind := 0:
+	set(step):
+		behind = clampi(step, 0, 2)
+		_slow_down()
+
+
+func _slow_down() -> void:
+	var step := maxi(_still, behind)
 	if step == _rest:
 		return
 	_rest = step
@@ -333,9 +349,42 @@ func set_page(amount: float) -> void:
 	finish.set_shader_parameter("fade", amount)
 
 
-## The picture going dim and coming back, in place of a moving camera.
-func set_veil(amount: float) -> void:
-	finish.set_shader_parameter("veil", amount)
+## `veil` is how dark the picture is, and `held` how much of the one kept last still lies over it.
+func set_veil(veil: float, held := 0.0) -> void:
+	finish.set_shader_parameter("veil", veil)
+	held = smoothstep(0.0, 1.0, held)
+	if held == _held:
+		return
+	_held = held
+	finish.set_shader_parameter("held", held)
+	if held == 0.0:
+		for each in _kept:
+			each.size = Vector2i(8, 8)  # They would take as much memory as the screen.
+
+
+## Keeps what is on the screen now, to melt into whatever is drawn next. See View.blink().
+func keep_picture() -> void:
+	if _kept.is_empty():
+		for i in 2:
+			var copy := SubViewport.new()
+			copy.disable_3d = true
+			copy.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			var all := ColorRect.new()
+			all.material = ShaderMaterial.new()
+			all.material.shader = load("res://look/shaders/melt.gdshader")
+			all.material.set_shader_parameter("world", stage.get_texture())
+			all.set_anchors_preset(Control.PRESET_FULL_RECT)
+			copy.add_child(all)
+			add_child(copy)
+			_kept.append(copy)
+		for i in 2:
+			_kept[i].get_child(0).material.set_shader_parameter("old", _kept[1 - i].get_texture())
+	_kept_in = 1 - _kept_in
+	var into := _kept[_kept_in]
+	into.size = stage.size
+	into.get_child(0).material.set_shader_parameter("held", _held)
+	into.render_target_update_mode = SubViewport.UPDATE_ONCE
+	finish.set_shader_parameter("old", into.get_texture())
 
 
 ## The clouds overhead make room, 0 to 1.

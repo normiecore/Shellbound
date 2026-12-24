@@ -7,11 +7,12 @@ extends RefCounted
 ## them:
 ##   who {v, n, host, asked}   on meeting, and again until there is trust. `n` is a number used once. `asked`: I have no
 ##                             code, I came by invite
-##   pass {p, to, n}           the answer: `p` can only be worked out from the code and both numbers
+##   pass {p, to, n, host}     the answer: `p` can only be worked out from the code and both numbers, and says who made it
+##                             and for whom: a host or a guest
 ##   in {code}                 host to somebody who was asked in
 ##   full, no                  host to somebody who can't come in
 
-const VERSION := 1
+const VERSION := 2
 const LONG := 8  ## Letters in a code. The last is worked out from the others, so a slip of the thumb is noticed.
 const LONGEST := 300
 const MOST_PEOPLE := 8
@@ -164,9 +165,14 @@ func _trust(id: String) -> void:
 		let_in.emit(id, people[id].name)
 
 
-## Worked out by the one who says it from their own number and the other's, in that order.
-func _proof(first: String, second: String) -> String:
-	return ("%s %s %s" % [code, first, second]).sha256_text()
+## Worked out by the one who says it from their own number and the other's, in that order. It says who made it and for whom.
+func _proof(first: String, by_host: bool, second: String, for_host: bool) -> String:
+	return ("%s %s %s %s %s" % [code, "host" if by_host else "guest", first, "host" if for_host else "guest", second]).sha256_text()
+
+
+## Whether I have given this number to anybody. Theirs is always another.
+func _is_mine(n: String) -> bool:
+	return people.values().any(func(p: Dictionary) -> bool: return p.mine == n)
 
 
 static func is_for_me(text: String) -> bool:
@@ -196,9 +202,12 @@ func hear(from: String, text: String) -> void:
 		"who": _who(from, m)
 		"pass":
 			# A pass worked out from another number of mine is an old one, and says nothing.
-			if code == "" or who.in or not is_same(m.get("to"), who.mine) or not _is_number(m.get("n")) or m.n == who.mine:
+			if code == "" or who.in or not is_same(m.get("to"), who.mine) or not _is_number(m.get("n")) or _is_mine(m.n):
 				return
-			if is_same(m.get("p"), _proof(m.n, who.mine)):
+			var by_host := is_same(m.get("host"), true)
+			if hosting and by_host:  # A home has one host.
+				return
+			if is_same(m.get("p"), _proof(m.n, by_host, who.mine, hosting)):
 				_trust(from)
 			elif hosting:
 				_say(from, "no", {"code": true})
@@ -238,12 +247,12 @@ func _who(from: String, m: Dictionary) -> void:
 		if not hosting and m.get("host") is bool and m.host and not _knows_somebody():
 			refused.emit("version")
 		return
-	if not _is_number(m.get("n")) or m.n == who.mine:  # My own number sent back to me would have me work out their pass.
+	if not _is_number(m.get("n")) or _is_mine(m.n):
 		return
 	var is_back: bool = who.in and who.theirs != m.n
 	who.theirs = m.n
 	if code != "":
-		_say(from, "pass", {"p": _proof(who.mine, who.theirs), "to": who.theirs, "n": who.mine})
+		_say(from, "pass", {"p": _proof(who.mine, hosting, who.theirs, is_same(m.get("host"), true)), "to": who.theirs, "n": who.mine, "host": hosting})
 	if is_back:  # They have been away and know nothing of us. What we said before our pass has passed them by.
 		if hosting and m.get("asked") is bool and m.asked:
 			_say(from, "in", {"code": code})

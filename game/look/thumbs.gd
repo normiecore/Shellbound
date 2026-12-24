@@ -42,6 +42,7 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 	for kind: String in SignModels.KINDS:
 		jobs["sign:" + kind] = [[_mallet_mesh()], 0.86, 0.72] if kind == "make" else SignModels.job(kind)
 	jobs.book = [[_book_mesh()], 0.85, 0.35]
+	jobs.neighbours = SignModels.job("meet")
 	jobs.tides = [[TideModels.find("bottle")], 0.62, 0.40]
 	jobs.animals = [[Skins.mesh("quokka", 0)], 0.86, 0.60]
 	jobs.carry = [[Islanders.parcel().mesh()], 0.55, 0.1]
@@ -177,6 +178,9 @@ static func add(into: Dictionary, look: Look, parent: Node, key: String, job: Ar
 	await RenderingServer.frame_post_draw
 	var picture: Image = view.get_texture().get_image()
 	if picture:
+		if look.night > 0.0:  # The light of the garden falls on these as well, and at night they would hardly show on a tray.
+			picture.convert(Image.FORMAT_RGBA8)
+			picture.adjust_bcs(1.0 + 0.8 * look.night, 1.0, 1.0 + 0.2 * look.night)
 		into[key] = ImageTexture.create_from_image(picture)
 	view.queue_free()
 

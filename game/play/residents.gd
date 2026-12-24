@@ -28,6 +28,12 @@ func line() -> Crablets:
 	return game.home.crablets()
 
 
+## One of the four, once it has said who it is, or null.
+func node_of(who: String) -> Animal:
+	var here := line() if who in Residents.LINE and Named.is_met(game.sim, who) else null
+	return here.one(who) if here != null else null
+
+
 ## The rules have just let them in.
 func arrive() -> void:
 	_coming = true
@@ -89,9 +95,17 @@ func _waiting() -> Array:
 	return ["pim"] if "pim" in all else all
 
 
-## A touch on them while they are waiting to be spoken to, which goes before anything beside them.
-func is_hailed(at: Vector2) -> bool:
-	return not _waiting().is_empty() and _tap(at, minf(HAILS, game.hands.gap_to_thing), true)
+## A touch on them while they are waiting to be spoken to, which goes before anything beside them. A plant that is `ready`
+## for something only gives way to a finger that is plainly on one of them: it wants one touch and is content, and they wave
+## for as long as it takes.
+func is_hailed(at: Vector2, ready := {}) -> bool:
+	if _waiting().is_empty():
+		return false
+	var reach := minf(HAILS, game.hands.gap_to_thing)
+	if not ready.is_empty():
+		var plant: Vector3 = game.home.things[int(ready.uid)].global_transform * Vector3(0, PlantModels.height(ready.id, int(ready.stage)) * 0.5, 0)
+		reach = minf(HAILS, game.screen_gap(plant, at) * 0.5)
+	return _tap(at, reach, true)
 
 
 ## Any other touch in the garden. Returns whether it was for one of them.
@@ -104,7 +118,8 @@ func _tap(at: Vector2, reach: float, hailed := false) -> bool:
 	var here := line()
 	if here == null or not here.is_visible_in_tree():
 		return false
-	var who := _touched(here, at, reach)
+	var pal: SmallCrabs.Pal = game.crabs._pal_at(at, reach)
+	var who := _touched(here, at, reach if pal == null else game.screen_gap(pal.middle(), at))  # A small crab right under the finger is the one that is meant.
 	if hailed and Named.is_met(game.sim, who):  # Somebody who has said hello waits their turn behind a plant like anyone else.
 		return false
 	if who == "":

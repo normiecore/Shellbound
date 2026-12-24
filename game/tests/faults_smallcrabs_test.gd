@@ -37,6 +37,9 @@ func icy() -> Dictionary:
 	s.crabs.waiting = {"long_sand": {"kind": "biscuit", "glaze": 0, "from_utc": now, "met": false, "shell": "shell_smooth"}}
 	s.berg = {"place": "long_sand", "since_utc": now - 3600.0, "until_utc": now + 90000.0, "next_utc": null, "taken": [0, 1, 2], "told": true,
 		"finds": ["fibre", "stone", "driftwood"]}
+	# Whoever lives on the ice has said hello before. Until then the small bubble over her head takes a touch before the seal.
+	s.neighbours = s.get("neighbours", {})
+	s.neighbours.ingrid = {"told": {"hello": now - 86400.0}, "days": 1, "last_day": "", "choice": {}, "at": "", "said": {}}
 	return s
 
 
@@ -68,6 +71,25 @@ func case_the_empty_shell_on_the_sand_can_be_taken_after_the_frost_crab_comes() 
 	await touch_ashore(main.crabs._spare_tile, func() -> Vector3: return main.crabs.spare.global_position + Vector3(0, 0.15, 0),
 		func() -> bool: return main.crabs.spare == null, "the empty shell can be taken")
 	check([sim.stored_count("shell_smooth"), sim.stored_count("shell_ridged")] == [had[0] + 1, had[1]], "it is the shell that lay there")
+
+
+## Nipper went on about a shell on the sand that had made way for the one on the ice, and stood where nothing was.
+func case_nipper_speaks_only_of_a_shell_that_is_there() -> void:
+	await open_home(icy())
+	await go_ashore()
+	var has_shell := func() -> bool: return main.nipper._all.any(func(i: Dictionary) -> bool: return i.id == "shell")
+	await until(has_shell, "he has seen the shell on the sand")
+	main.crabs.someone_on_the_ice()
+	main.nipper._rethink()
+	main.nipper.idea = main.nipper._all.filter(func(i: Dictionary) -> bool: return i.id == "shell")[0]
+	check(main.crabs.waiting_tile() == Iceberg.SHELL and main.nipper._goal_tile() == Iceberg.SHELL, "he goes to the one on the ice: %s" % main.nipper._goal_tile())
+	sim.crabs.meet("iceberg", main.clock.now())
+	sim.crabs.bring_home("iceberg", main.clock.now())
+	main.crabs.shell.queue_free()
+	main.crabs.shell = null
+	main.crabs._shell_tile = Vector2i(-99, 0)
+	main.nipper._rethink()
+	check(not has_shell.call(), "with that one gone he says nothing of a shell")
 
 
 ## Picking something up just as a meal made them warm, the find that only shows for the warm stayed hidden for that trip.

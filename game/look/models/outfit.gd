@@ -14,19 +14,32 @@ const HANGS := ["scarf", "neckerchief"]  ## Long enough in front to touch the gr
 
 ## Where clothes sit on each kind of animal, at rest, in its own space.
 ##   head   [joint, where the hat's rim is, half the width of the head there, how far it tips back in radians]
+##          and for somebody with feathers standing up on top, how high they reach under a hat
 ##   neck   [joint, middle of the neck, how far it reaches to the side and to the front, which way the neck leans forward]
 ##          and for somebody low to the ground, where the front of it goes instead: [place, size, how much of its length hangs down, lean]
 ## Without a "head", hats don't stay on.
 const SEATS := {
 	"quokka": {"head": ["head", Vector3(0, 0.468, 0.135), 0.100, -0.10], "neck": ["body", Vector3(0, 0.300, 0.098), Vector2(0.112, 0.112), 0.62]},
-	"tree_frog": {"head": ["head", Vector3(0, 0.112, 0.050), 0.040, -0.20], "neck": ["body", Vector3(0, 0.076, 0.036), Vector2(0.062, 0.046), 0.95]},
+	"tree_frog": {"head": ["head", Vector3(0, 0.1145, 0.034), 0.035, -0.14], "neck": ["body", Vector3(0, 0.076, 0.036), Vector2(0.062, 0.046), 0.95]},
 	"gull": {"head": ["head", Vector3(0, 0.274, 0.100), 0.031, -0.06], "neck": ["neck", Vector3(0, 0.215, 0.080), Vector2(0.042, 0.040), 0.35]},
-	"water_dragon": {"head": ["head", Vector3(0, 0.140, 0.212), 0.026, -0.10], "neck": ["neck", Vector3(0, 0.116, 0.176), Vector2(0.031, 0.034), 1.15]},
+	"water_dragon": {"head": ["head", Vector3(0, 0.140, 0.212), 0.026, -0.10], "neck": ["neck", Vector3(0, 0.113, 0.178), Vector2(0.026, 0.028), 1.15]},
 	"honeyeater": {"head": ["head", Vector3(0, 0.155, 0.036), 0.021, -0.12], "neck": ["head", Vector3(0, 0.127, 0.027), Vector2(0.0245, 0.0245), 0.45]},
 	"flying_fox": {"neck": ["head", Vector3(0, -0.268, 0.002), Vector2(0.050, 0.046), PI]},
-	"little_penguin": {"head": ["head", Vector3(0, 0.400, 0.022), 0.052, -0.10], "neck": ["body", Vector3(0, 0.288, 0.012), Vector2(0.070, 0.066), 0.12]},
+	"little_penguin": {"head": ["head", Vector3(0, 0.400, 0.022), 0.052, -0.10], "neck": ["body", Vector3(0, 0.291, 0.019), Vector2(0.062, 0.062), 0.12]},
 	"wombat": {"head": ["head", Vector3(0, 0.292, 0.150), 0.092, -0.12], "neck": ["body", Vector3(0, 0.196, 0.085), Vector2(0.140, 0.120), 1.05]},
 	"bowerbird": {"head": ["head", Vector3(0, 0.202, 0.056), 0.031, -0.10], "neck": ["head", Vector3(0, 0.158, 0.048), Vector2(0.040, 0.040), 0.40]},
+	# Those with a name. What they came in is drawn on them, and only where there is room is there a place for something more.
+	"button": {"head": ["head", Vector3(0, 0.196, 0.062), 0.048, -0.16]},
+	"walter": {"head": ["head", Vector3(0, 0.366, 0.082), 0.092, -0.10]},
+	"pearl": {"head": ["head", Vector3(0, 0.366, 0.040), 0.062, -0.10]},
+	"doris": {"neck": ["body", Vector3(0, 0.205, 0.108), Vector2(0.140, 0.122), 1.10]},
+	"norris": {"head": ["head", Vector3(0, 0.400, 0.022), 0.060, -0.10, 0.416]},
+	"ingrid": {"neck": ["body", Vector3(0, 0.395, 0.0), Vector2(0.090, 0.080), 0.10]},
+	"sid": {"head": ["head", Vector3(0, 0.300, 0.102), 0.034, -0.06, 0.317], "neck": ["neck", Vector3(0, 0.232, 0.086), Vector2(0.036, 0.036), 0.35]},
+	"pim": {"head": ["head", Vector3(0, 0.333, 0.078), 0.082, -0.08]},
+	"bo": {"head": ["head", Vector3(0, 0.333, 0.078), 0.082, -0.08]},
+	"dilly": {"neck": ["body", Vector3(0, 0.118, 0.0), Vector2(0.140, 0.112), 0.30, [Vector3(0, 0.086, 0.112), 0.070, 0.5, 0.0]]},
+	"tuck": {"neck": ["body", Vector3(0, 0.118, 0.0), Vector2(0.140, 0.112), 0.30, [Vector3(0, 0.086, 0.112), 0.070, 0.5, 0.0]]},
 }
 
 static var _made := {}
@@ -36,6 +49,13 @@ static var _worn := {}
 ## Which slots stay on this kind of animal.
 static func slots(id: String) -> Array:
 	return SEATS.get(id, {}).keys()
+
+
+## Who an animal is drawn as: its own name if it has one, or its kind.
+static func who(a: Animal) -> String:
+	var kinds: Array = Animal.code(a.id).KINDS
+	var called: String = kinds[a.kind].get("id", a.id) if a.kind < kinds.size() else a.id
+	return called if SEATS.has(called) and not Named.about(called).is_empty() else a.id
 
 
 ## Everything somebody has on, as [mesh, joint, where it goes]. `seats` is a line of SEATS.
@@ -68,7 +88,7 @@ static func put_on(a: Animal, worn: Dictionary) -> void:
 		return
 	var key := "%s:%d %s" % [a.id, a.kind, worn]
 	if not _worn.has(key):
-		var on := parts(SEATS.get(a.id, {}), worn)
+		var on := parts(SEATS.get(who(a), {}), worn)
 		if _worn.size() > 40:
 			_worn.clear()
 		_worn[key] = Skins.mesh(a.id, a.kind) if on.is_empty() else _joined(a, on)
@@ -80,12 +100,24 @@ static func _joined(a: Animal, on: Array) -> ArrayMesh:
 	var own := Skins.parts(a.id, a.kind)
 	var j := Join.new()
 	j.add_parts(own, Transform3D.IDENTITY, 0)
+	var head: Array = SEATS[who(a)].get("head", [])
+	if head.size() > 4 and on.any(func(part: Array) -> bool: return part[1] == head[0] and part[2].origin == head[1]):
+		_tuck(j, head[4], head[1])
 	j.bones = own[0][Mesh.ARRAY_BONES].duplicate()
 	j.weights = own[0][Mesh.ARRAY_WEIGHTS].duplicate()
 	j.least = FINE
 	for part: Array in on:
 		j.add(part[0], part[2], a.names[part[1]])
 	return j.mesh()
+
+
+## Presses down and in whatever stands up higher than this, so that it doesn't come through the hat.
+static func _tuck(j: Join, high: float, under: Vector3) -> void:
+	for i in j.points.size():
+		var p := j.points[i]
+		if p.y > high:
+			j.points[i] = p.lerp(under, minf(1.0, (p.y - high) * 40.0))
+			j.points[i].y = high
 
 
 ## The hats people wear. Only the crown is drawn again, with fewer and larger flowers: on a frog the nine small ones are a

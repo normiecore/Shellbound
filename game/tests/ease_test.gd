@@ -9,12 +9,15 @@ class Pretend extends Node:
 	var says := {"e": "phone", "heat": 0, "saving": false, "battery": 0.8, "charging": false, "model": "iPhone16,1", "system": "20.1",
 		"other_sound": false, "less_motion": false, "text": 1.0}
 	var shared := []
+	var touched := []
 
 	func ask(what: String, with := {}) -> bool:
 		if what == "phone":
 			tell.call_deferred()
 		elif what == "share":
 			shared.append(with)
+		elif what == "touch":
+			touched.append(with.hard)
 		return true
 
 	func tell() -> void:
@@ -38,7 +41,9 @@ func _initialize() -> void:
 	if failures.is_empty():
 		await words()
 		await movement()
+		await one_thumb()
 		await quiet()
+		await in_the_hand()
 		await hot()
 		await steady_light()
 		await numbers()
@@ -85,6 +90,15 @@ func settings(first: String) -> void:
 	await press(first)
 
 
+## Behind Settings the world is drawn in every other frame. See main._is_background.
+func drawn_soon() -> bool:
+	for i in 4:
+		if main.look.stage.render_target_update_mode in [SubViewport.UPDATE_ONCE, SubViewport.UPDATE_ALWAYS]:
+			return true
+		await process_frame
+	return false
+
+
 func words() -> void:
 	check(Paper.text == 1.0, "an older home opens with normal text")
 	check(sim.state.get("options", {}).get("text") == null, "and nothing is chosen yet")
@@ -97,14 +111,16 @@ func words() -> void:
 	main.open_testing()
 	await fits("testing")
 	await press("Back")
-	check(button("Credits") != null, "back from testing is settings")
+	check(button("More") != null, "back from testing is settings")
+	await press("More")
 	for file: String in ["licences/instruments", "licences/cereal", "licences/shaders", "audio/earshot-LICENSE", "audio/soundfont-LICENSE", "fonts/Alegreya-OFL", "fonts/Nunito-OFL"]:
 		check(not Credits._file("res://%s.txt" % file).is_empty(), "the credits page has the notice in " + file)
 	check(Engine.get_license_info().has("Apache-2.0"), "and the licence MoltenVK is under")
 	await press("Credits")
 	check(main.look.stage.render_target_update_mode == SubViewport.UPDATE_DISABLED, "the world rests behind the credits")
 	await press("Back")
-	check(main.look.stage.render_target_update_mode == SubViewport.UPDATE_ALWAYS, "and is drawn again after them")
+	check(not main.look.covered and await drawn_soon(), "and is drawn again after them")
+	await press("More")
 	await press("Privacy")
 	await fits("privacy")
 	var shown := "\n".join(main.hud.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.is_visible_in_tree()).map(func(l: Label) -> String: return l.text))
@@ -187,6 +203,7 @@ func pages() -> void:
 		sim.state.bag.stored_items.append({"id": id})
 	sim.mark_seen("made")
 	Wildlife.meet(sim, "quokka", 0, main.clock.now())
+	sim.state.people.bartle = {"talks": 1}
 	for id: String in Tides.all():
 		sim.state.tides.last_utc[id] = main.clock.now()
 		break
@@ -194,7 +211,7 @@ func pages() -> void:
 	for size: float in Paper.SIZES:
 		sim.state.options.text = size
 		main.apply_wishes()
-		for id: String in ["book", "postcard", "animals", "tides", "settings"]:
+		for id: String in ["make", "hopes", "book", "postcard"]:
 			await until(func() -> bool: return main.hud.satchel_shown(), "the satchel is there before " + id)
 			for i in 3:  # On a slow computer the last page may still be there, and would take the touch.
 				await process_frame
@@ -203,9 +220,19 @@ func pages() -> void:
 			await until(func() -> bool: return cloth.open and cloth.out > 0.95, "the cloth rolls out")
 			var at := cloth.pages.map(func(p: Dictionary) -> String: return p.id).find(id)
 			check(at >= 0, "%s is on the cloth" % id)
-			cloth.show_page(at)  # There are more than fit when the text is large.
+			check(cloth.widest_pages() == 0.0, "all the pages fit at size %s" % size)
 			await tap_at(cloth.middle_of_page(at))
-			await until(func() -> bool: return button("Credits") != null if id == "settings" else main.postcards.is_open() if id == "postcard" else main.hud.is_open(), "%s opens at size %s" % [id, size])
+			await until(func() -> bool: return main.satchel.mode == "making" if id == "make" else main.postcards.is_open() if id == "postcard" else main.hud.is_open(), "%s opens at size %s" % [id, size])
+			if id == "make":
+				await wait(0.3)
+				await tap_at(cloth.middle_of_page(0))
+				check(main.satchel.mode == "" and cloth.open, "and there is a way back to the satchel")
+			if id == "book":
+				check(main.satchel.shelf().size() == 4, "all four books are there")
+				for other: Array in main.satchel.shelf():
+					await press(other[1])
+					check(main.satchel._read == other[0] and main.hud.is_open(), "%s is one touch from the other books" % other[1])
+				await fits("four books at size %s" % size)
 			main.crabs.close_book()
 			main.postcards.close()
 			main.hud.close()
@@ -220,7 +247,7 @@ func pages() -> void:
 	sim.state.bag.stored_items = packed
 	await wait(1.0)
 	await tap_at(main.hud.cog.get_global_rect().get_center())
-	await until(func() -> bool: return button("Credits") != null, "the cog opens settings in one touch")
+	await until(func() -> bool: return button("More") != null, "the cog opens settings in one touch")
 	await fits("the fold at the largest size")
 	main.hud.close()
 	await wait(1.0)
@@ -240,14 +267,81 @@ func movement() -> void:
 	for i in 400:
 		main.travel.touched()  # Or they would settle down to rest, and the view with them.
 		await process_frame
-		most = maxf(most, main.view.veil)
+		most = maxf(most, main.view.held)
+		check(main.view.veil == 0.0, "and never goes dark")
 		if main.view.position.distance_to(from) > 0.6:
 			jumps += 1
-			check(main.view.veil > 0.8, "the view only changes place while it is faded out (veil %.2f)" % main.view.veil)
+			check(main.view.held > 0.8, "the view only changes place behind the old picture (held %.2f)" % main.view.held)
 		from = main.view.position
-	check(jumps == 1 and most > 0.8 and main.view.veil == 0.0, "one fade out and in to the new view (%d changes, %.2f, %.2f)" % [jumps, most, main.view.veil])
+	check(jumps == 1 and most > 0.8 and main.view.held == 0.0, "the old picture melts once into the new view (%d changes, %.2f, %.2f)" % [jumps, most, main.view.held])
 	main.set_mode(main.Mode.HOME)
 	await wait(2.0)
+
+
+## The satchel at either thumb, zooming without a pinch, and no wide quick sweep for anybody.
+func one_thumb() -> void:
+	await settings("More")
+	await press("Satchel: right")
+	check(button("Satchel: left") != null, "the satchel can be at the left thumb")
+	await fits("settings for the left hand")
+	main.hud.close()
+	await wait(1.0)
+	check(main.hud.satchel.get_global_rect().get_center().x < 195.0, "it moves to the left")
+	check(main.build.middle().x > main.hud.satchel.get_global_rect().end.x, "and Build is on its inner side")
+	await tap_at(main.hud.satchel.get_global_rect().get_center())
+	await until(func() -> bool: return main.hud.cloth.open, "it opens there")
+	await wait(0.6)
+	check(main.hud._closer.visible and main.hud._closer.position.x < 60.0, "and closes at the same thumb")
+	main.hud.cloth.open = false
+	await settings("More")
+	await press("Satchel: left")
+	await settings("Movement: less")
+	main.hud.close()
+	await wait(1.5)
+	var view: View = main.view
+	view.recentre()
+	await wait(1.0)
+	var was := view.zoom
+	var turned := view.turn
+	main._tapped = main._time
+	main._tapped_at = Vector2(200, 300)
+	slide(Vector2(200, 300), 100.0)
+	check(view.zoom < was * 0.7 and is_equal_approx(view.turn, turned), "a tap and a slide down comes closer without turning (%.2f)" % view.zoom)
+	main._tapped = -9.0
+	slide(Vector2(200, 300), 100.0)
+	check(view.zoom < was * 0.7 and view.tilt != 0.0, "a slide by itself still looks round")
+	view.recentre()
+	await wait(1.0)
+	view.swing(view.turn + 2.6, 0.9)
+	await process_frame
+	await process_frame
+	check(view.held == 1.0, "a wide quick sweep melts for everybody")
+	await wait(2.0)
+	view.recentre()
+	await wait(1.0)
+	view.swing(view.turn + 0.6, 0.9)
+	await process_frame
+	await process_frame
+	check(view.held == 0.0, "a small turn is still a turn")
+	await wait(1.0)
+	view.recentre()
+	await wait(1.0)
+	await settings("Movement: full")
+	main.hud.close()
+	await wait(1.0)
+
+
+func slide(from: Vector2, down: float) -> void:
+	for i in 12:
+		var e: InputEvent
+		if i in [0, 11]:
+			e = InputEventScreenTouch.new()
+			e.pressed = i == 0
+		else:
+			e = InputEventScreenDrag.new()
+			e.relative = Vector2(0, down / 10.0)
+		e.position = from + Vector2(0, down * clampf(i / 10.0, 0.0, 1.0))
+		main._unhandled_input(e)
 
 
 func quiet() -> void:
@@ -269,6 +363,40 @@ func quiet() -> void:
 	check(not main.sound.tune_playing(), "our music waits while the phone plays something else")
 	phone.says.other_sound = false
 	phone.tell()
+
+
+## Taps for the hand: a switch where there is something to feel, none for a rattle, and softer when many come at once.
+func in_the_hand() -> void:
+	main.open_settings()
+	await wait(0.4)
+	check(button("Vibration: on") == null, "no switch where nothing can be felt")
+	main.hud.close()
+	main.buzz(0.5)
+	check(phone.touched.is_empty(), "and nothing is sent there")
+	main.feel.here = true
+	await wait(3.0)
+	main.buzz(0.5)
+	main.buzz(0.4)
+	check(phone.touched == [0.5], "two at the same moment are one: %s" % [phone.touched])
+	for i in 12:
+		await wait(0.15)
+		main.buzz(0.5)
+	check(phone.touched[-1] < 0.4 and phone.touched[-1] >= 0.25, "many in a row grow softer, down to half: %s" % [phone.touched])
+	await wait(4.0)
+	main.buzz(0.5)
+	check(phone.touched[-1] == 0.5, "and are whole again after a rest")
+	await settings("Vibration: on")
+	check(is_equal_approx(Paper.text, 1.45), "with the largest words, %.2f" % Paper.text)
+	await fits("Settings with vibration")
+	main.hud.close()
+	var many := phone.touched.size()
+	await wait(1.0)
+	main.buzz(0.9)
+	check(phone.touched.size() == many and sim.state.options.touch == false, "off is off, and is kept")
+	await settings("Vibration: off")
+	check(phone.touched.size() == many + 1, "switching it on can be felt")
+	main.hud.close()
+	main.feel.here = false
 
 
 func hot() -> void:

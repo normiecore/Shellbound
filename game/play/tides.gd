@@ -738,7 +738,8 @@ func _flutter(dt: float) -> void:
 
 
 func _is_free(tile_: Vector2i) -> bool:
-	return game.open_at_home(tile_) and game.walker.tile != tile_ and (tile_ - game.nipper._tile).length_squared() > 1 and not game.crabs.tiles().has(tile_)
+	return game.open_at_home(tile_) and game.walker.tile != tile_ and (tile_ - game.nipper._tile).length_squared() > 1 and not game.crabs.tiles().has(tile_) \
+		and not game.crabs.at_home.pals.any(func(p: SmallCrabs.Pal) -> bool: return p.path.has(tile_))  # Nor where one is about to walk past.
 
 
 ## The tile the pelican has, for the smaller ones to go round.
@@ -836,3 +837,4 @@ func open_page() -> void:
 	page = TidePage.new(game.crabs, game.hud._safe)
 	game.crabs.book = page
 	game.hud.show_page(page)
+	page.stand_among(game.satchel.shelf(), "tides")

@@ -89,7 +89,12 @@ func scratched() -> void:
 
 
 func _lower() -> void:
-	if game.ashore.near <= 0.0 and game.mode != game.Mode.MOVING:
+	var run := _run
+	while game.mode == game.Mode.MOVING:  # Such as through a door.
+		await get_tree().process_frame
+	if run != _run:
+		return
+	if game.ashore.near <= 0.0:
 		create_tween().tween_property(game.crab, "offer", 0.0, 0.9).set_trans(Tween.TRANS_SINE)
 
 

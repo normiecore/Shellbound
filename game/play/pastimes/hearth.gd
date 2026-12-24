@@ -158,10 +158,7 @@ func _burn(dt: float) -> void:
 
 
 func _crackle(loud: float) -> void:
-	if game.sound.has("fire"):
-		sound("fire", loud, randf_range(0.9, 1.15))
-	else:
-		game.sound.effect("tap", randf_range(1.9, 3.0), loud)
+	game.sound.effect("tap", randf_range(1.9, 3.0), loud)  # "fire" is a sound that goes on, and this is one crack.
 
 
 ## Whether there is wood here that has lain in salt water.

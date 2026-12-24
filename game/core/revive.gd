@@ -13,7 +13,7 @@ static func ensure(sim: Sim, place: String) -> Dictionary:
 		sim.state.revive = {}
 	var all: Dictionary = sim.state.revive
 	if not all.has(place):
-		all[place] = {"step": 0, "since_utc": 0.0, "planted": {}}
+		all[place] = {"step": 0, "since_utc": null, "planted": {}}
 	return all[place]
 
 
@@ -48,3 +48,167 @@ static func stage(sim: Sim, plant_: Dictionary, now: float) -> int:
 	var hours: float = sim.content.plants.get(plant_.id, {}).get("grow_hours", 24.0)
 	var k := (now - float(plant_.t)) / 3600.0 / hours
 	return 2 if k >= 1.0 else (1 if k >= 0.5 else 0)
+
+
+# --- What brings it back ----------------------------------------------------------------------------------------------
+## The first three steps come from what stands in the beds, all of it grown: how many, how many kinds, and for the last
+## something for the bees and something tall enough to give shade. The step is kept, so anything can be dug up again.
+
+const NEEDS := [
+	{"grown": 2},
+	{"grown": 4, "kinds": 3},
+	{"grown": 6, "kinds": 4, "flower": 1, "shade": 1},
+]
+const TAGS := {"flower": ["flower", "nectar"], "shade": ["tall", "tree"]}
+const HARDY := ["beach", "headland"]  ## Where plants come from that stand the wind. The others wait until there is shelter,
+const SHELTER := 2  ## which is from this step on.
+const WATERED := 0.25  ## Of what is left of a stage, as at home.
+
+
+static func suits(sim: Sim, place: String, id: String) -> bool:
+	return sim.content.plants.has(id) and (sim.content.plants[id].area in HARDY or step(sim, place) >= SHELTER)
+
+
+static func grown(sim: Sim, place: String, now: float) -> Array:
+	return planted(sim, place).values().filter(func(p: Dictionary) -> bool: return sim.content.plants.has(p.id) and stage(sim, p, now) == 2)
+
+
+## What the next step waits for: [{what, have, need}], or nothing once it thrives.
+static func wants(sim: Sim, place: String, now: float) -> Array:
+	var at := step(sim, place)
+	if at >= LAST:
+		return []
+	var up := grown(sim, place, now)
+	var kinds := {}
+	for p: Dictionary in up:
+		kinds[p.id] = true
+	var out := []
+	for what: String in NEEDS[at]:
+		var have := up.size() if what == "grown" else kinds.size()
+		if TAGS.has(what):
+			have = up.filter(func(p: Dictionary) -> bool: return (sim.content.plants[p.id].tags as Array).any(func(t: String) -> bool: return t in TAGS[what])).size()
+		out.append({"what": what, "have": mini(have, int(NEEDS[at][what])), "need": int(NEEDS[at][what])})
+	return out
+
+
+## Call about once a second. Returns the places that have got further.
+static func look_after(sim: Sim, now: float) -> Array:
+	var out := []
+	for place: String in sim.state.get("revive", {}):
+		while step(sim, place) < LAST and wants(sim, place, now).all(func(w: Dictionary) -> bool: return w.have >= w.need):
+			set_step(sim, place, step(sim, place) + 1, now)
+			sim._event("revived", "%s:%d" % [place, step(sim, place)], now)
+			if place == "dunes" and step(sim, place) == LAST:
+				Named.do(sim, "marram", "way", now)  # There is shelter now for whoever used to live there.
+			if place not in out:
+				out.append(place)
+	return out
+
+
+# --- The beds ---------------------------------------------------------------------------------------------------------
+
+
+## Puts in a seed, or a plant that was dug up and is in the satchel.
+static func put_in(sim: Sim, place: String, spot: String, kind: String, id: String, now: float) -> bool:
+	if planted(sim, place).has(spot) or not suits(sim, place, id):
+		return false
+	var bag: Dictionary = sim.state.bag
+	if kind == "seed":
+		if int(bag.seeds.get(id, 0)) < 1:
+			return false
+		bag.seeds[id] = int(bag.seeds[id]) - 1
+		if bag.seeds[id] == 0:
+			bag.seeds.erase(id)
+		plant(sim, place, spot, id, now)
+		planted(sim, place)[spot].from = bag.seed_sources.get(id, sim.state.crab.place)
+		return true
+	var was := MakeSpace.next_potted(sim, id)
+	if was.is_empty():
+		return false
+	bag.potted.remove_at(bag.potted.find_custom(func(p: Dictionary) -> bool: return is_same(p, was)))
+	var half := _half(sim, id)
+	var left := half if was.stage_ready_utc == null else clampf(float(was.stage_ready_utc), 0.0, half)
+	plant(sim, place, spot, id, now - half * mini(int(was.stage), 2) - (half - left if int(was.stage) < 2 else 0.0))
+	var here: Dictionary = planted(sim, place)[spot]
+	here.from = was.get("from_place", place)
+	if was.get("cared_this_stage", false):
+		here.cared = stage(sim, here, now)
+	if was.get("gift_ready_utc") != null:
+		here.gift_utc = now + float(was.gift_ready_utc)
+	return true
+
+
+## Whether something stands there that this build knows. A newer one may have put in more, and that is left alone.
+static func _known(sim: Sim, p: Dictionary) -> bool:
+	return sim.content.plants.has(p.get("id", ""))
+
+
+## Seconds in each of its two stages.
+static func _half(sim: Sim, id: String) -> float:
+	return float(sim.content.plants[id].grow_hours) * 1800.0
+
+
+static func can_water(sim: Sim, place: String, spot: String, now: float) -> bool:
+	var p: Dictionary = planted(sim, place).get(spot, {})
+	return _known(sim, p) and stage(sim, p, now) < 2 and int(p.get("cared", -1)) < stage(sim, p, now)
+
+
+## Works once in each stage.
+static func water(sim: Sim, place: String, spot: String, now: float) -> bool:
+	if not can_water(sim, place, spot, now):
+		return false
+	var p: Dictionary = planted(sim, place)[spot]
+	var at := stage(sim, p, now)
+	p.t = float(p.t) - WATERED * maxf(0.0, _half(sim, p.id) * (at + 1) - (now - float(p.t)))
+	p.cared = at
+	sim.dirty = true
+	return true
+
+
+static func has_gift(sim: Sim, place: String, spot: String, now: float) -> bool:
+	var p: Dictionary = planted(sim, place).get(spot, {})
+	return _known(sim, p) and stage(sim, p, now) == 2 and now >= float(p.get("gift_utc", 0.0))
+
+
+## Picks what a grown one offers, and one more once the whole place thrives. Returns {gift, seed, n} or nothing.
+static func pick(sim: Sim, place: String, spot: String, now: float) -> Dictionary:
+	if not has_gift(sim, place, spot, now):
+		return {}
+	var p: Dictionary = planted(sim, place)[spot]
+	var bag: Dictionary = sim.state.bag
+	var n := 2 if step(sim, place) >= LAST else 1
+	bag.gifts[p.id] = int(bag.gifts.get(p.id, 0)) + n
+	var with_seed: bool = int(bag.seeds.get(p.id, 0)) < sim.content.rules.harvest_seed_only_if_holding_fewer_than
+	if with_seed:
+		bag.seeds[p.id] = int(bag.seeds.get(p.id, 0)) + 1
+		bag.seed_sources[p.id] = place
+	Colours.learn(sim, p.id)
+	p.gift_utc = now + float(sim.content.plants[p.id].bear_hours) * 3600.0
+	sim.dirty = true
+	return {"gift": p.id, "seed": with_seed, "n": n}
+
+
+## Back into the satchel as it is. The place stays as far as it has come.
+static func dig_up(sim: Sim, place: String, spot: String, now: float) -> String:
+	var p: Dictionary = planted(sim, place).get(spot, {})
+	if not _known(sim, p):
+		return ""
+	var at := stage(sim, p, now)
+	var up := at >= 2
+	sim.state.bag.potted.append({"id": p.id, "planted_utc": float(p.t), "from_place": p.get("from", place), "stage": at, "cared_this_stage": int(p.get("cared", -1)) >= at,
+		"stage_ready_utc": null if up else roundf(maxf(0.0, _half(sim, p.id) * (at + 1) - (now - float(p.t)))),
+		"gift_ready_utc": roundf(maxf(0.0, float(p.get("gift_utc", 0.0)) - now)) if up else null})
+	planted(sim, place).erase(spot)
+	sim.dirty = true
+	return p.id
+
+
+## The phone's clock went backwards.
+static func shift(sim: Sim, by: float) -> void:
+	for it: Dictionary in sim.state.get("revive", {}).values():
+		if it.since_utc != null:
+			it.since_utc += by
+		for p: Dictionary in it.planted.values():
+			p.t += by
+			if p.has("gift_utc"):
+				p.gift_utc += by

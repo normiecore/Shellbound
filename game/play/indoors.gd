@@ -63,6 +63,7 @@ func _go_in(house: Dictionary, n: int, first: bool) -> void:
 
 func _put_up(uid: int, n: int) -> void:
 	game.arrange.clear()
+	game.furniture.finish()
 	_house = uid
 	_missed.clear()
 	_garden = game.home
@@ -102,7 +103,7 @@ func leave() -> void:
 	game.hands.cancel()
 	game.hud.close()
 	game.hud.hush()
-	game.sound.play("knock")
+	game.sound.play("door")
 	game.set_mode(game.Mode.MOVING)
 	await game._turn_page(out_now)
 	if game.mode == game.Mode.MOVING:
@@ -197,13 +198,17 @@ func step(dt: float) -> void:
 	game.postcards.step(dt)
 	if not on():
 		return
+	game.crabs._play_notes(dt)  # The music stand and the bottles sound in here too.
+	game.travel.untouched += dt
+	game.quiet._keep_awake(false)
+	game.stories._at_the_line()
 	var hour: float = game.shown_hour(dt)
 	game.hud.dial.hour = hour
 	game.hud.dial.own = game.light_override == ""
 	game.look.light_scene(hour, view, view.focus_distance, room.rotation.y - 1.15)
 	# The light falls on the far walls, but its shine is turned aside, or it would lie across every rug.
 	RenderingServer.global_shader_parameter_set("g_sun", Look._direction(room.rotation.y + 0.15 + PI, 0.8))
-	game.look.set_veil(view.veil)
+	game.look.set_veil(view.veil, view.held)
 	game.look.set_lamps(room.lamps())
 	game.hud.dark = game.look.night
 	room.animate(game.time(), dt, game.person.position, light in ["dusk", "night"], false)
@@ -215,7 +220,7 @@ func step(dt: float) -> void:
 
 
 func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
-	if game.arrange.tapped(at):
+	if game.arrange.tapped(at) or game.stories.tap_sock(at):
 		return
 	var sim: Sim = game.sim
 	var thing: Dictionary = game.hands.thing_at(at)

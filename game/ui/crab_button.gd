@@ -1,13 +1,14 @@
 class_name CrabButton
 extends Control
 ## A strip of cloth at the bottom of the screen for what the giant crab can be asked for. While it walks, "Skip the walk",
-## for whoever would rather be there: after a few seconds, so that a walk begins as a walk, not with friends about, whose
+## for whoever would rather be there: after a few seconds, so that a walk begins as a walk, sooner on the way back to a place, not with friends about, whose
 ## walk it is too, and not on the first ride until the large thing has gone over. While you sit between its eyes,
 ## "Where to?", which lists every place in words.
 
 const HIGH := 50.0  ## At least, for thumbs.
 const SIDE := 18.0
-const WAITS := 6.0  ## Seconds of a walk before it comes.
+const WAITS := 6.0  ## Seconds of a walk before it comes,
+const WAITS_KNOWN := 2.5  ## and on the way to somewhere they have been.
 
 var game: Node
 var _font: Font
@@ -40,7 +41,7 @@ func step(dt: float) -> void:
 func _offers() -> String:
 	if game.travel.seated and not game.travel.busy and game.travel.going() == "" and game.mode == game.Mode.PROW and _clear():
 		return "where_button"
-	return "skip_walk" if _for > WAITS and _may() else ""
+	return "skip_walk" if _for > (WAITS_KNOWN if game.sim.been_to(game.sim.bound_for()) else WAITS) and _may() else ""
 
 
 func _clear() -> bool:
@@ -61,11 +62,12 @@ func _lay() -> void:
 		_words = game.words.steps[_what]
 		size = Vector2(_font.get_string_size(_words, HORIZONTAL_ALIGNMENT_LEFT, -1, _letters).x + SIDE * 2.0, maxf(HIGH, _letters * 1.1 + 18.0)).round()
 		queue_redraw()
-	position = Vector2(18.0, game.hud.satchel.position.y + (game.hud.satchel.size.y - size.y) * 0.5).round()
+	position = Vector2(get_viewport_rect().size.x - 18.0 - size.x if game.hud.left_hand else 18.0, game.hud.satchel.position.y + (game.hud.satchel.size.y - size.y) * 0.5).round()
 
 
 func _draw() -> void:
-	Glyphs.strip(self, Rect2(Vector2.ZERO, size), 1.0)
+	draw_style_box(Paper.box(Color(0.02, 0.06, 0.10, 0.28), 16), Rect2(Vector2(0, 3), size))
+	Tray.well(self, Rect2(Vector2.ZERO, size), true)
 	draw_string(_font, Vector2(SIDE, size.y * 0.5 + _letters * 0.31), _words, HORIZONTAL_ALIGNMENT_LEFT, -1, _letters, Cloth.CREAM)
 
 

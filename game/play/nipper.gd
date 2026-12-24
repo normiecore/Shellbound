@@ -11,7 +11,7 @@ const ROOM := 10.0  ## Seconds nobody has said anything before a caption nobody 
 const SMALL_NEWS := 18.0  ## Seconds nobody has said anything before small news from home.
 const LEDGE := 0.3  ## Height differences above this are jumped.
 const STAYS := 40.0  ## Seconds an idea keeps its place when something newer comes up.
-const LEADS_TO := {"berg": "ice", "tide_home": "tide", "pool_home": "pool", "dunes_home": "dunes"}  ## An idea at home, and the same one on the beach.
+const LEADS_TO := {"berg": "ice", "tide_home": "tide", "pool_home": "pool", "dunes_home": "dunes", "burrows_home": "burrows", "beds_back": "beds"}  ## An idea at home, and the same one on the beach.
 const PASSING := ["ride", "wait", "rest", "show", "extra", "lift"]  ## Nothing is lost when these make way at once.
 const SKIPS := {"look": 14.0, "sky": 22.0, "wear": 26.0, "choose": 60.0}  ## Nice to try, but nobody has to. He moves on after this many seconds.
 const LOOK_IN := [22.0, 34.0, 60.0]  ## Seconds without getting anywhere before he looks in on the player, each time. Then he lets them be.
@@ -139,6 +139,11 @@ func _middle(tile: Vector2i) -> Vector3:
 
 func _open(tile: Vector2i) -> bool:
 	return (game.shore.can_walk(tile) if game.shore else game.open_at_home(tile)) and tile != game.walker.tile and not _crablets().has(tile) and not game.crabs.tiles().has(tile)
+
+
+## Whether a wall stands between him and the tile this way.
+func _is_walled(way: Vector2i) -> bool:
+	return game.shore == null and not House.can_cross(game.here_sim(), _tile, way)
 
 
 ## Whether he is down on the ground, and not on somebody's hat, on the front seat or out of sight.
@@ -277,6 +282,8 @@ func _rethink() -> void:
 	_all = Guide.ideas(sim, game.clock.now())
 	if game.is_coming_in():  # The first walk in to Long Sand. There is no beach to go down to yet.
 		_all = _all.filter(func(i: Dictionary) -> bool: return i.id in ["look", "sky", "wear", "pick", "water", "pick_some", "water_some", "rest"])
+	if game.shore and game.crabs.waiting_tile().x <= -90:  # Whoever waits at this beach keeps away while the one from the iceberg is here.
+		_all = _all.filter(func(i: Dictionary) -> bool: return i.id != "shell")
 	if game.travel.seated:  # Up here, where to go comes first, unless it has just brought them somewhere new.
 		var about_going := func(i: Dictionary) -> bool: return i.id in ["new_beach", "ride", "travel", "see", "see_again"]
 		_all = _all.filter(about_going) + _all.filter(func(i: Dictionary) -> bool: return not about_going.call(i))
@@ -640,6 +647,10 @@ func _look_in() -> void:
 		patience = minf(LOOK_IN_SOON + LONGER * _pointed, LOOK_IN[-1])
 	if _still < patience or _calm < 0.9 or not _queue.is_empty() or _told == 0:
 		return
+	if _looked_in == 0 and int(game.sim.state.visit.number) > Guide.GIVE_FOR:  # Once a visit for each idea is a hand. More is nagging.
+		if _said_once.has("stuck " + _key(idea)):
+			return
+		_said_once["stuck " + _key(idea)] = true
 	_still = 0.0
 	_looked_in += 1
 	_pointed += int(is_ashore(idea.get("at", "")))
@@ -729,6 +740,7 @@ func _greet() -> void:
 		_said_once.clear()
 		_told = 0
 		_where = true
+		_remind()
 		return
 	if _visit < 2 or not game.ideas_on or not sim.seen("nipper") or game.clock.now() - visit.started_utc > 120.0:
 		return
@@ -744,6 +756,18 @@ func _greet() -> void:
 	_said_once.clear()
 	_told = 0
 	_where = true
+	_remind()
+
+
+## After some days away he also says where they are and what they were in the middle of, once, and then leaves it at that.
+func _remind() -> void:
+	var where: String = game.known.reminder()
+	if where != "":
+		_queue.append(where)
+		_where = false
+	var names: String = game.known.names()
+	if names != "":
+		_small_news.append(names)
 
 
 ## He says hello before anything else. Whatever was waiting to be said comes later, a little at a time, without the hello
@@ -1062,7 +1086,7 @@ func _goal_tile() -> Vector2i:
 		"tide":
 			return game.tides.tile() if game.tides.tile().x >= 0 else here
 		"shell":
-			return game.crabs.waiting_tile() if game.crabs.waiting_tile().x >= 0 else here
+			return game.crabs.waiting_tile() if game.crabs.waiting_tile().x > -90 else here
 	if at.begins_with("spot:") and Shore.SPOTS[game.ashore.part().place].has(at.trim_prefix("spot:")):
 		return game.ashore.part().spot(at.trim_prefix("spot:"))
 	return here
@@ -1080,10 +1104,10 @@ func _walk(dt: float) -> void:
 	if _path.is_empty() and game.walker.is_walking() and game.walker.way_ahead().has(_tile):
 		var ahead: Dictionary = game.walker.way_ahead()
 		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
-			if _open(_tile + d) and not ahead.has(_tile + d) and absf(_middle(_tile + d).y - _middle(_tile).y) < 0.3:
+			if _open(_tile + d) and not _is_walled(d) and not ahead.has(_tile + d) and absf(_middle(_tile + d).y - _middle(_tile).y) < 0.3:
 				_path = [_tile + d] as Array[Vector2i]
 				break
-	if _path.is_empty() and _move_in <= 0.0 and not life.is_away() and not game.hands.busy() and not game.crabs.busy():
+	if _path.is_empty() and _move_in <= 0.0 and not life.is_away() and not game.hands.busy() and not game.crabs.busy() and not game.close.has_view():
 		_move_in = 0.7
 		var making := {} if game.shore else _making()
 		if not making.is_empty():
@@ -1095,6 +1119,8 @@ func _walk(dt: float) -> void:
 			if _path.is_empty():
 				return
 		var goal := _tile if not _path.is_empty() else _goal_tile()
+		if House.is_up(goal):  # He leaves the stairs to whoever lives here, as the small crabs do.
+			goal = House.down(goal)
 		# He waits by the thing, or stays within a few steps of the player if it is nothing in particular.
 		var far := Vector2(goal - _tile).length()
 		var pointing: bool = is_ashore(idea.get("at", "")) or idea.get("at", "") in ["thing", "kin", "beach", "face", "hook", "doorstep"]
@@ -1102,10 +1128,12 @@ func _walk(dt: float) -> void:
 			var to := _beside(goal)
 			if to != _tile:
 				_path = game.walker.find_path(_tile, {to: true}, _busy_tiles())
+				if _path.is_empty() and _tile != game.walker.tile and not game.walker.find_path(_tile, {to: true}).is_empty():
+					return  # Somebody is in the doorway. He waits, rather than going through the wall.
 				if _path.is_empty():  # Things all round him, so he goes over them.
 					_spring(to)
 					return
-	if not _path.is_empty() and _path[0] != _tile and not _open(_path[0]):  # Something was put down on his way, or somebody stands there.
+	if not _path.is_empty() and _path[0] != _tile and (not _open(_path[0]) or _is_walled(_path[0] - _tile)):  # Something was put down or drawn on his way, or somebody stands there.
 		if life.leads():
 			life.stop()
 		_path = [_tile] as Array[Vector2i]
@@ -1138,8 +1166,10 @@ func stand_back(middle: Vector3, eye: Vector3, at_once := false) -> void:
 	var front := Vector2(eye.x - middle.x, eye.z - middle.z).normalized()
 	var best := _tile
 	var least := INF
-	for x in range(-2, 7):  # Anywhere at home: in a full garden there may be nothing free close by.
-		for y in range(-10, 7):
+	# Anywhere at home: in a full garden there may be nothing free close by.
+	var where := Rect2i(_tile - Vector2i(6, 6), Vector2i(13, 13)) if game.shore else Rect2i(-2, -10, 9, 17)
+	for x in range(where.position.x, where.end.x):
+		for y in range(where.position.y, where.end.y):
 			var t := Vector2i(x, y)
 			if not _open(t) or game.crabs.tiles().has(t):
 				continue

@@ -220,6 +220,11 @@ func _drunk() -> void:
 
 
 func step(dt: float) -> void:
+	if not _smoke.is_empty() and (not is_instance_valid(_smoke[0]) or _smoke[0].get_parent() != game.home):  # It stayed on the other side of a door.
+		for puff: Variant in _smoke:
+			if is_instance_valid(puff):
+				puff.queue_free()
+		_smoke.clear()
 	if not _tea.is_empty():
 		_tea.left -= dt
 		if _tea.left <= 0.0:

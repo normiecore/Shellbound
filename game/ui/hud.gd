@@ -48,6 +48,12 @@ var _satchel_on := false
 var _bump := 0.0
 var _sheet: VBoxContainer
 var _page: Control  ## The crab book, while it is open.
+var _dish := Control.new()  ## The tray under a sheet, unless the sheet is what somebody says.
+var _dish_out := 0.0
+var _dish_top := 0.0  ## Where its rim is on the screen once it is out.
+var _closer := Control.new()  ## The button over the corner of whatever tray is out.
+var _pull_from := Vector2.INF  ## Where a finger went down on that tray.
+var _pull_finger := -1
 var _catch := Control.new()  ## Takes touches while a sheet of words is open.
 var _outside := Callable()
 var _aside: Bubble  ## The same words as _said, over the head of whoever was touched, while that can be seen.
@@ -55,12 +61,17 @@ var touched_at := Vector2.ZERO  ## Where the last touch outside a sheet was.
 var _fresh := 0.0  ## Seconds in which a sheet that has just opened hears no touch. It may be the second of two quick ones.
 var _reading: Credits  ## The credits or the privacy page, while one is over Settings.
 var _safe := Vector2.ZERO  ## Top and bottom space kept clear of the notch and home bar.
+var left_hand := false:  ## The satchel and what goes with it are at the left thumb.
+	set(yes):
+		left_hand = yes
+		Tray.left = yes
 var still := false  ## The player wants less movement, so cloths are simply there.
 var hushed := false  ## Someone is sitting quietly. Words wait, and only the last of them is kept.
 var goal_gone := 0.0  ## How far the guide has faded because of that, or for a small quiet thing being done.
 var kept := []  ## That one: the words, for how long and whose.
 var keyboard := _keyboard_now  ## How much of the screen the phone's keyboard covers. A test puts its own here.
 var _over_keys := 0.0
+var notch := Vector2.ZERO  ## What to keep clear instead, for pictures of how it looks on an iPhone.
 var framing := false  ## A postcard is being made. Everything drawn over the world waits, and so do any words.
 var _fps := Label.new()  ## Shown in test versions only.
 
@@ -128,9 +139,17 @@ func _ready() -> void:
 		# A touch arrives twice, as itself and as a mouse click, and would skip every other line. Only the click counts.
 		# It is answered once both have been, or the second would go to the garden behind.
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed and _sheet and _fresh <= 0.0:
-			touched_at = e.global_position
-			_touch_outside.call_deferred(_sheet.get_instance_id()))
+			if not (_dish.visible and e.global_position.y > _dish_top):  # Between two answers is not outside.
+				touched_at = e.global_position
+				_touch_outside.call_deferred(_sheet.get_instance_id()))
 	_root.add_child(_catch)
+	for part: Control in [_dish, _closer]:
+		part.set_anchors_preset(Control.PRESET_FULL_RECT)
+		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		part.visible = false
+		_root.add_child(part)
+	_dish.draw.connect(func() -> void: Tray.lay(_dish, Rect2(0, 0, _dish.size.x, _dish.size.y - _dish_top + 30.0)))
+	_closer.draw.connect(func() -> void: Glyphs.closer(_closer, Vector2.ZERO, "down"))
 	_words(_fps, 13)
 	_fps.modulate.a = 0.8
 	_fps.visible = ProjectSettings.get_setting("shellbound/test_version", false)
@@ -189,12 +208,16 @@ func _layout() -> void:
 		var screen := Vector2(DisplayServer.window_get_size())
 		var safe := DisplayServer.get_display_safe_area()
 		_safe = Vector2(maxf(8, safe.position.y / screen.y * size.y), maxf(10, (screen.y - safe.end.y) / screen.y * size.y))
-	satchel.position = Vector2(size.x - 104, size.y - _safe.y - 100)
+	if notch != Vector2.ZERO:
+		_safe = notch
+	satchel.position = Vector2(12.0 if left_hand else size.x - 104, size.y - _safe.y - 100)
 	cloth.size = Vector2(size.x, cloth.height() + _safe.y)
-	_fps.position = Vector2(12, size.y - _safe.y - 22)
+	_fps.position = Vector2(size.x - 62 if left_hand else 12.0, size.y - _safe.y - 22)
 	dial.position = Vector2(size.x - SkyDial.SIZE - 14, _safe.x + 6)
 	cog.position = Vector2(size.x - COG - 14, _safe.x + 6)
 	note.top = _safe.x
+	note.foot = _safe.y
+	note.tall = size.y
 	_place_sheet()
 
 
@@ -227,7 +250,7 @@ func _process(dt: float) -> void:
 	_said.modulate.a = move_toward(_said.modulate.a, float(_said_left > 0.0 and _sheet == null and not framing), dt * 3.0)
 	_lay_aside(dt)
 	var high := maxf(78.0, _said.get_line_count() * _said.get_line_height())
-	var spare := maxf((cloth.height() - 90) * cloth.out, under - 90.0)
+	var spare := maxf((cloth.height() - 56) * cloth.out, under - 56.0)  # Over the button that closes it, too.
 	_said.size = Vector2(size.x - 52, high)
 	_who.size = Vector2(size.x - 52, Paper.pt(24))
 	_who.self_modulate.a = _said.self_modulate.a
@@ -237,12 +260,13 @@ func _process(dt: float) -> void:
 	var tall := 178.0 + high + (cloth.height() - 60) * cloth.out if _sheet == null else maxf(300.0, _sheet.size.y * _sheet.scale.y + maxf(_safe.y, _over_keys) + 130.0)
 	_foot.position = Vector2(0, size.y - tall)
 	_foot.size = Vector2(size.x, tall)
-	_foot.modulate.a = move_toward(_foot.modulate.a, 1.0 if _sheet and not _sheet is SettingsFold and not _sheet is Bubble else _said.modulate.a * _said.self_modulate.a, dt * 4.0)
+	_foot.modulate.a = move_toward(_foot.modulate.a, 1.0 if _sheet and not _sheet.has_meta("tray") and not _sheet is Bubble else _said.modulate.a * _said.self_modulate.a, dt * 4.0)
 	if _sheet is Bubble:
 		_sheet.dark = dark
 		_sheet.lay(_bubble_room(), dt)
 	if _sheet:
-		_sheet.modulate.a = move_toward(_sheet.modulate.a, 1.0, dt * 4.0)
+		_sheet.modulate.a = 0.0 if _sheet is Bubble and _sheet.is_early() else move_toward(_sheet.modulate.a, 1.0, dt * 5.0)
+	_step_tray(dt)
 	_bump = move_toward(_bump, 0.0, dt * 3.0)
 	dial.modulate.a = move_toward(dial.modulate.a, float(_dial_on and framing and _sheet == null), dt * 4.0)
 	cog.modulate.a = move_toward(cog.modulate.a, float(_dial_on and (not is_open() or _sheet is SettingsFold) and not cloth.open and not building and not framing), dt * 4.0)
@@ -265,7 +289,8 @@ func _process(dt: float) -> void:
 	_got_left -= dt
 	_got.modulate.a = move_toward(_got.modulate.a, float(_got_left > 0.0 and _sheet == null and not cloth.open and not framing), dt * 5.0)
 	_got.size = Vector2(size.x - 124 - beside, Paper.pt(26))
-	_got.position = Vector2(12, size.y - _safe.y - 44 - _got.size.y * 0.5)
+	_got.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if left_hand else HORIZONTAL_ALIGNMENT_RIGHT
+	_got.position = Vector2(112 + beside if left_hand else 12.0, size.y - _safe.y - 44 - _got.size.y * 0.5)
 	if _goal.modulate.a <= 0.0 and _goal_on != _goal_want:
 		_goal_on = _goal_want
 		_goal.text = _goal_about.get("text", _goal_want)
@@ -278,14 +303,61 @@ func _process(dt: float) -> void:
 	note.there = move_toward(note.there, float(_goal_want != "" and goal_gone <= 0.0 and _sheet == null and not cloth.open and not building and not framing), dt * 4.0)
 	note.step(dt, size.x, still)
 	_goal.self_modulate.a = note.line_shows() * (1.0 - goal_gone)
-	_fps.modulate.a = 0.8 * (1.0 - cloth.out)  # Or it would lie over the names of things.
-	satchel.modulate.a = move_toward(satchel.modulate.a, float(_satchel_on and not cloth.open and not building and _sheet == null and not framing), dt * 6.0)
+	_fps.modulate.a = 0.8 * (1.0 - maxf(cloth.out, float(building or note.open or _dish.visible)))  # Or it would lie over the names of things.
+	satchel.modulate.a = move_toward(satchel.modulate.a, float(_satchel_on and not cloth.open and not building and not note.open and _sheet == null and not framing), dt * 6.0)
 	var s := 1.0 + 0.22 * sin(_bump * PI) + (0.12 if eager else 0.0)
 	satchel.scale = satchel.scale.lerp(Vector2(s, 2.0 - s if _bump > 0.0 else s), 1.0 - exp(-dt * 18.0))
 	cloth.out = lerpf(cloth.out, float(cloth.open), 1.0 - exp(-dt * 11.0))
 	cloth.size.y = cloth.height() + _safe.y
 	cloth.position = Vector2(0, size.y - cloth.size.y * cloth.out + 8.0 * (1.0 - cloth.out))
 	cloth.visible = cloth.out > 0.01
+
+
+## The tray under a sheet comes up, and the button that closes whatever is out goes with it.
+func _step_tray(dt: float) -> void:
+	var size := _root.get_viewport_rect().size
+	var on := _sheet != null and _sheet.has_meta("tray")
+	_dish_out = 0.0 if not on else (1.0 if still else move_toward(_dish_out, 1.0, dt * 5.0))
+	_dish.visible = on
+	if on:
+		var top := _sheet.position.y - Tray.LIP - 6.0
+		if top != _dish_top:
+			_dish_top = top
+			_dish.queue_redraw()
+		_dish.position.y = lerpf(size.y, _dish_top, 1.0 - pow(1.0 - _dish_out, 3.0))
+	var rim := INF
+	if on and _outside.is_valid():
+		rim = _dish.position.y
+	elif cloth.open and cloth.out > 0.3 and not cloth.busy:
+		rim = cloth.position.y
+	elif note.open and note.out > 0.3:
+		rim = note.rim()
+	_closer.visible = rim < size.y
+	if _closer.visible:
+		_closer.position = Tray.closer_at(size.x, rim)
+
+
+## A tray can be pulled down out of the way. One with a list that slides, or a question that needs an answer, stays.
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventScreenTouch or event is InputEventScreenDrag):
+		return
+	if event is InputEventScreenTouch and event.pressed and _pull_from != Vector2.INF:  # A second finger.
+		return
+	if not (_sheet and _dish.visible and _outside.is_valid()):
+		_pull_from = Vector2.INF
+	elif event is InputEventScreenTouch:
+		_pull_finger = event.index
+		_pull_from = event.position if event.pressed and event.position.y > _dish_top and _sheet.find_children("*", "ScrollContainer", true, false).is_empty() else Vector2.INF
+	elif _pull_from != Vector2.INF and event.index == _pull_finger:
+		var by: Vector2 = event.position - _pull_from
+		if by.y > Tray.PULLED and by.y > absf(by.x) * 1.2:
+			_pull_from = Vector2.INF
+			_touch_outside.call_deferred(_sheet.get_instance_id())
+
+
+## How far the garden is held up over a tray that isn't the satchel's, in metres, like Hands.lift_view.
+func lift_view() -> float:
+	return 2.2 if note.open or _sheet is SettingsFold else 0.0
 
 
 ## Words low on the screen take over as soon as the head they belong to is out of sight.
@@ -338,7 +410,7 @@ func name_shown(id: String) -> bool:
 ## Names of the things that can be tapped, if the player has asked for them. `at` is text to a point on the screen.
 func show_labels(at: Dictionary) -> void:
 	for text: String in _labels:
-		_labels[text].visible = at.has(text) and _sheet == null and not cloth.open and not framing
+		_labels[text].visible = at.has(text) and _sheet == null and not cloth.open and not note.open and not framing
 	var limit := _root.get_viewport_rect().size
 	for text: String in at:
 		if not _labels.has(text):
@@ -381,7 +453,7 @@ func say(text: String, seconds := 0.0, who := "", aloud := false, names := [], h
 	_said.text = text
 	_said.names = names
 	_who.text = who
-	_said_left = seconds if seconds > 0.0 else 2.6 + text.length() * 0.05
+	_said_left = seconds if seconds > 0.0 else (2.6 + text.length() * 0.05) * Paper.text  # Whoever wants larger words may want longer to read them.
 	if _aside:
 		_aside.queue_free()
 		_aside = null
@@ -472,7 +544,7 @@ func show_satchel(on: bool) -> void:
 
 
 func satchel_shown() -> bool:
-	return _satchel_on and not cloth.open and not building and _sheet == null
+	return _satchel_on and not cloth.open and not building and not note.open and _sheet == null
 
 
 func satchel_has(at: Vector2) -> bool:
@@ -493,6 +565,12 @@ func is_open() -> bool:
 ## A page hides the whole world. A postcard is a page the world is seen through.
 func is_covered() -> bool:
 	return (_page_is_open() or is_instance_valid(_reading)) and not framing
+
+
+## Whether something is open that holds the eye, with the world behind it: the satchel, Settings or a page. Not words that
+## somebody out there is saying, a question about something in view, or the cup's page, which looks out at the world.
+func is_reading() -> bool:
+	return not framing and (cloth.open or _sheet is SettingsFold or is_instance_valid(_reading) or _page_is_open() and not _page is CupPage)
 
 
 ## Whether something is open that nobody's errand may shut or lie on top of: a page, Settings, or a name being given.
@@ -532,19 +610,29 @@ func close() -> void:
 		_reading.queue_free()
 
 
-## Words low on the screen over a soft dark fade, with no box round them. Tapping elsewhere runs `outside`.
-func _open(parts: Array, outside := Callable(), sheet: VBoxContainer = null) -> void:
+## Words and answers low on the screen. Tapping elsewhere runs `outside`.
+## They lie on the tray, unless `spoken` is said: talk has no box.
+func _open(parts: Array, outside := Callable(), sheet: VBoxContainer = null, spoken := false) -> void:
 	var again := sheet is SettingsFold and _sheet is SettingsFold
 	close()
 	_sheet = sheet if sheet else VBoxContainer.new()
 	if sheet == null:
-		_sheet.add_theme_constant_override("separation", 4)
+		_sheet.add_theme_constant_override("separation", 4 if spoken else 7)
 		_sheet.modulate.a = 0.0
 		_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for part: Control in parts:
 		_sheet.add_child(part)
 	_outside = outside
 	_catch.visible = true
+	if not spoken and (sheet == null or sheet is SettingsFold):
+		_sheet.set_meta("tray", true)
+		if not again:
+			_dish_out = 0.0
+		_root.move_child(_dish, -1)
+		_root.move_child(_closer, -1)
+		for b: Button in _sheet.find_children("*", "Button", true, false):
+			if b.text != "" and b.modulate.a > 0.0:
+				Tray.dress(b)
 	_root.add_child(_sheet)
 	if not again:
 		_fresh = 0.25
@@ -573,15 +661,13 @@ func _place_sheet() -> void:
 	_sheet.position = Vector2((size.x - _sheet.size.x * fits) * 0.5, size.y - _sheet.size.y * fits - below - 14)
 
 
-## From under the cog downwards, made smaller only if large words wouldn't fit otherwise.
+## As wide as the tray, made smaller only if large words wouldn't fit otherwise.
 func _place_fold(size: Vector2) -> void:
-	var pad := SettingsFold.PAD
-	_sheet.custom_minimum_size.x = minf(size.x - 20.0, SettingsFold.WIDE * minf(Paper.text, 1.2)) - pad * 2.0
+	_sheet.custom_minimum_size.x = minf(size.x - Tray.PAD * 2.0, SettingsFold.WIDE)
 	_sheet.reset_size()
-	var from := cog.position.y + COG + 8.0
-	var fits := minf(1.0, minf((size.x - 20.0) / (_sheet.size.x + pad * 2.0), (size.y - _safe.y - from - 6.0) / (_sheet.size.y + pad * 2.0)))
+	var fits := minf(1.0, (size.y - _safe.x - _safe.y - 90.0) / _sheet.size.y)
 	_sheet.scale = Vector2.ONE * fits
-	_sheet.position = Vector2(size.x - 10.0 - (_sheet.size.x + pad) * fits, from + pad * fits)
+	_sheet.position = Vector2((size.x - _sheet.size.x * fits) * 0.5, size.y - _sheet.size.y * fits - maxf(_safe.y, 12.0))
 
 
 func _line(text: String, size := 21, color := CREAM) -> Label:
@@ -618,7 +704,7 @@ func _side_by_side(parts: Array, columns: int) -> GridContainer:
 	g.columns = columns
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	g.add_theme_constant_override("h_separation", 6)
-	g.add_theme_constant_override("v_separation", 0)
+	g.add_theme_constant_override("v_separation", 6)
 	for part: Control in parts:
 		g.add_child(part)
 	return g
@@ -660,7 +746,7 @@ func open_talk(who: String, lines: Array, done: Callable) -> void:
 		else:
 			said.text = left.pop_front()
 			_hint_later(hint)
-	_open([_line(who, 18, THREAD), said, hint] if who != "" else [said, hint], next)
+	_open([_line(who, 18, THREAD), said, hint] if who != "" else [said, hint], next, null, true)
 	_hint_later(hint)
 
 
@@ -748,30 +834,43 @@ func open_naming(names: Array, chosen: Callable, asks := ["", "What will you cal
 
 
 ## `options` says how everything stands, and `act` is told what was touched. "light:dusk" and so on choose a time of day.
-func open_settings(version: String, options: Dictionary, act: Callable) -> void:
+func open_settings(version: String, options: Dictionary, act: Callable, more := false) -> void:
 	var on := func(what: bool) -> String: return "on" if what else "off"
 	var fold := SettingsFold.new()
 	fold.still = still
 	fold.out = _sheet.out if _sheet is SettingsFold else 0.0  # Something on it was changed. It is out already.
-	fold.add_lights(func(light: String) -> void: act.call("light:" + light), _line("", 16, Cloth.SOFT))
-	fold.show_light(options.get("light", ""), options.get("light_says", ""), options.get("light_wants", 0.0))
-	fold.add_gap()
-	for row: Array in [["sound", "Sound: " + on.call(options.sound)], ["music", "Music: " + on.call(options.get("music", true))],
-			["labels", "Labels: " + on.call(options.labels)], ["ideas", "Ideas: " + on.call(options.ideas)],
-			["text", "Text: " + ["normal", "larger", "largest"][Paper.nearest(options.text)]], ["still", "Movement: " + ("less" if options.still else "full")]]:
-		fold.add_switch(row[0], row[1], act.bind(row[0]))
-	fold.add_gap()
-	var links := [_answer("Rename the crab", act.bind("name"), 17), _answer("How you look", act.bind("looks"), 17)]
-	if options.get("homes", false):
-		links.append(_answer("Homes", act.bind("homes"), 17))
-	if options.get("privacy", false):
-		links.append(_answer("Privacy", act.bind("privacy"), 17))
-	links.append(_answer("Credits", act.bind("credits"), 17))
-	links.append(_answer("For testing", act.bind("testing"), 17) if options.testing else _answer("Start again", act.bind("reset"), 17))
-	for link: Button in links:
-		link.custom_minimum_size.y = 44
-	fold.add_child(_side_by_side(links, 2 if Paper.text < 1.3 else 1))
-	_open([_line(version, 13, Color(CREAM, 0.7))], close, fold)
+	if more:
+		var up_close := _answer("Talking up close: " + ("zoom" if options.get("zoom", false) else "melt"), act.bind("zoom"), 17)  # Too long for a switch.
+		up_close.custom_minimum_size.y = 48
+		fold.add_child(up_close)
+		var links := [_answer("Rename the crab", act.bind("name"), 17), _answer("How you look", act.bind("looks"), 17),
+				_answer("Satchel: " + ("left" if options.get("left_hand", false) else "right"), act.bind("hand"), 17)]
+		if options.get("homes", false):
+			links.append(_answer("Homes", act.bind("homes"), 17))
+		if options.get("privacy", false):
+			links.append(_answer("Privacy", act.bind("privacy"), 17))
+		links.append(_answer("Credits", act.bind("credits"), 17))
+		links.append(_answer("For testing", act.bind("testing"), 17) if options.testing else _answer("Start again", act.bind("reset"), 17))
+		for link: Button in links:
+			link.custom_minimum_size.y = 48
+		fold.add_child(_side_by_side(links, 2 if Paper.text < 1.3 else 1))
+		fold.add_child(_line(version, 13, Color(CREAM, 0.8)))
+	else:
+		fold.add_lights(func(light: String) -> void: act.call("light:" + light), _line("", 15, Cloth.SOFT))
+		fold.show_light(options.get("light", ""), options.get("light_says", ""), options.get("light_wants", 0.0))
+		for row: Array in [["sound", "Sound: " + on.call(options.sound)], ["music", "Music: " + on.call(options.get("music", true))],
+				["touch", "Vibration: " + on.call(options.get("touch", true))], ["labels", "Labels: " + on.call(options.labels)], ["ideas", "Ideas: " + on.call(options.ideas)],
+				["text", "Text: " + ["normal", "larger", "largest"][Paper.nearest(options.text)]], ["still", "Movement: " + ("less" if options.still else "full")]]:
+			if row[0] != "touch" or options.has("touch"):  # Only where there is something to feel.
+				fold.add_switch(row[0], row[1], act.bind(row[0]))
+	var turn := func() -> void: open_settings(version, options, act, not more)
+	if more:
+		var back := _answer("Back", turn, 17)
+		back.custom_minimum_size.y = 46
+		fold.add_child(back)
+	else:
+		fold.add_switch("more", "More", turn)
+	_open([], close, fold)
 
 
 ## The light has changed while Settings is out.

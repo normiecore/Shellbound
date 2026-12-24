@@ -7,6 +7,8 @@ const TAP_TIME := 0.45  ## Seconds.
 const TAP_SLIP := 14.0  ## Points a finger may slide and still be a tap.
 const SURE_SLIP := 8.0  ## The same for a tap that takes the player somewhere else. See is_sure().
 const TURNING := 0.6  ## Seconds after the view was turned by hand in which the next touch is most likely more of that.
+const AGAIN := 0.3  ## Seconds after a tap in which a second touch near it may slide to zoom, for one thumb.
+const READING := 0.6  ## Seconds a page has been open before the world behind it slows down, so that it has come in.
 const REACH := 32.0  ## How near a tap must be to a thing, in points.
 
 enum Mode { LOADING, WAKING, NAMING, HOME, PROW, LOOKING, SHORE, MOVING, VISITING, PASTIME }
@@ -28,6 +30,7 @@ var walker := Walker.new(person)
 var hud := Hud.new()
 var cover := Cover.new()
 var sound := Sound.new()
+var feel := Feel.new(self)
 var travel := Travel.new(self)
 var hands := Hands.new(self)
 var satchel := Satchel.new(self)
@@ -62,8 +65,10 @@ var moods := CrabMoods.new(self)  ## The giant crab's.
 var cups := CupPlay.new(self)
 var sites := SitePlay.new(self)
 var hopes := HopePlay.new(self)
+var known := KnownPlay.new(self)
 var cards := NameCard.new(self)
 var bond := BondPlay.new(self)
+var beds := BedPlay.new(self)
 var links := LinkPlay.new(self)
 var space := SpacePlay.new(self)
 var build := BuildTray.new(self)
@@ -79,6 +84,7 @@ var _sweep_from := 0.0  ## The hour the light is moving on from, after a touch o
 var _sweep := 1.0
 var _time := 0.0
 var _tick_in := 0.0
+var _reading_for := 0.0
 var _save_in := 0.0
 var _leaving := false  ## One home is being changed for another.
 var homes := 0  ## Goes up each time that happens, so that what was being done in the last one knows to stop.
@@ -109,6 +115,9 @@ var _drop_to := Vector3.ZERO
 var _woken := false  ## The first touch has been made.
 var _watered := false
 var _shake := 0.0
+var _tapped_at := Vector2.INF  ## Where the last quick tap was, and when.
+var _tapped := -9.0
+var _zooms := false  ## This touch came so soon after a tap in the same spot that sliding it zooms.
 var _knock := 0.0
 var _light_yaw := 0.0
 var _shades := [true, true]  ## Whether the home and the crab throw shadows just now.
@@ -127,13 +136,16 @@ func _ready() -> void:
 	save_file.build = build_name()
 	content.give_words(words)
 	add_child(cover)
+	add_child(feel)
 	add_child(look)
 	look.stage.add_child(view)
+	view.keep = look.keep_picture
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, bond, links, space, close, beckon, whereabouts, neighbours]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, bond, links, beds, space, close, beckon, whereabouts, neighbours]:
 		add_child(part)
+	add_child(known)
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
 	_connect_page()
@@ -190,6 +202,9 @@ func _build() -> void:
 	together.build()
 	beckon.build()
 	neighbours.build()
+	close.also.append(dressing.offer)
+	dressing.cast.append(neighbours.node_of)
+	dressing.cast.append(residents.node_of)
 	beckon.asks.append(residents.about)
 	hud.add_over(crab_button)
 	await get_tree().process_frame
@@ -200,6 +215,8 @@ func _start(begin_again := false) -> void:
 	var saved := {} if begin_again else save_file.read()
 	if not saved.is_empty() and not Mend.home(saved, content, now).is_empty():
 		save_file.keep_as_it_was()
+	if begin_again:  # Nothing was read, so how the last reading went is not about this home.
+		save_file.went = SaveFile.Went.WELL
 	keeper.opened(saved)
 	backup.opened(saved)
 	if saved.is_empty():
@@ -211,15 +228,17 @@ func _start(begin_again := false) -> void:
 		sim.sleep_on(saved, now)
 	else:
 		sim.by_night = GameClock.light_at(clock.local_hour()) == "night"
+		var away: float = now - saved.last_seen_utc  # Resuming puts it to now.
 		var changed := _changed_since(saved, func() -> void: sim.resume(saved, now))
 		_build_home()
 		_start_close(changed)
-		moods.opened(now - saved.last_seen_utc)
+		moods.opened(away)
 	if not sim.seen("water"):
 		_build_home()
 	hud.labels_on = option("labels", false)
 	sound.on = option("sound", true)
 	sound.music_on = option("music", true)
+	feel.on = option("touch", true)
 	ideas_on = option("ideas", true)
 	hud.note.tucked = option("tucked", false)
 	hud.note.open = false
@@ -265,6 +284,11 @@ func less_motion() -> bool:
 	return option("still", gauge.phone.get("less_motion", false))
 
 
+## Whether the view flies in to whoever is talked to. Usually it melts, and with less movement it always does.
+func talks_by_zoom() -> bool:
+	return option("zoom", false) and not less_motion()
+
+
 func wishes_changed() -> bool:
 	return _wished != [text_size(), less_motion()]
 
@@ -274,8 +298,8 @@ func apply_wishes() -> void:
 	view.still = less_motion()
 	hud.still = less_motion()
 	FolkHabits.still = view.still
-	if not view.still:
-		view.veil = 0.0
+	hud.left_hand = option("hand", false)
+	hud._layout()
 	if Paper.text != text_size():
 		Paper.text = text_size()
 		hud.resize_words()
@@ -459,8 +483,18 @@ func take_turn() -> bool:
 	return true
 
 
+## Whether the player is in the satchel, Settings or a page, and the world is only what lies behind it. It is drawn half
+## as often then, and not at all under a page that hides it, which is worked out a third as often. That saves battery, and
+## the page itself stays smooth. Not while somebody talks, or while anything out there is being moved.
+func _is_background() -> bool:
+	return hud.is_reading() and mode in [Mode.HOME, Mode.PROW, Mode.LOOKING, Mode.SHORE] and _touches.is_empty() \
+			and not hands.busy() and not postcards.is_open() and not hud.building
+
+
 func _process(dt: float) -> void:
 	_touch_for += minf(dt / maxf(Engine.time_scale, 0.01), 0.1)
+	_reading_for = _reading_for + dt if _is_background() else 0.0
+	look.behind = 0 if _reading_for < READING else (2 if look.covered else 1)
 	dt = look.due(dt)
 	if dt <= 0.0:
 		return
@@ -524,6 +558,7 @@ func _process(dt: float) -> void:
 	kin.step(dt)
 	dressing.step(dt)
 	links.step(dt)
+	beds.step(dt)
 	nipper.step(dt)
 	noticing.step(dt)
 	hints.step(dt)
@@ -536,7 +571,7 @@ func _process(dt: float) -> void:
 	look.light_scene(own_hour if own_hour >= 0.0 else hour, view, view.focus_distance, _light_yaw - 0.95)
 	if travel.seated or view.shot == "vista" or quiet.sees_far():
 		look.see_far()
-	look.set_veil(maxf(view.veil, quiet.veil))
+	look.set_veil(maxf(view.veil, quiet.veil), view.held)
 	_cut_shadows()
 	look.set_lamps(_lamps())
 	hud.dark = look.night
@@ -750,8 +785,8 @@ func _aim_view(dt: float) -> void:
 	view.keep_out = Vector4(crab.position.x, 6.0, crab.position.z, 9.5) if shore else Vector4.ZERO
 	view.ground = _floor_under
 	view.sight = _look_over if shore else Callable()
-	view.v_offset = lerpf(view.v_offset, -maxf(hands.lift_view(), build.lift_view()) * view.zoom if mode == Mode.HOME else 0.0, 1.0 - exp(-dt * 6.0))
-	if quiet.aims(dt):
+	view.v_offset = lerpf(view.v_offset, -maxf(maxf(hands.lift_view(), hud.lift_view()), build.lift_view()) * view.zoom if mode == Mode.HOME else 0.0, 1.0 - exp(-dt * 6.0))
+	if quiet.aims(dt) or close.aims(dt):
 		pass
 	elif mode == Mode.PASTIME:
 		pastimes.aim(dt)
@@ -786,7 +821,9 @@ func _aim_view(dt: float) -> void:
 		var there := middle.lerp(person.global_position, clampf(1.5 - view.zoom, 0.5, 1.0))
 		view.follow(dt, crab.yaw(), dressing.look_at_them(there + Vector3(0, 0.4, 0), dt))
 	view.pace = lerpf(view.pace, 2.2, 1.0 - exp(-dt * 0.8))
-	look.keep_clear(view.position, shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO, view.shot in ["shore", "pool", "dunes", "middle", "burrows", "frogs", "lamps", "vanes", "hut", "behind", "cliff", "cave"] or view.shot == "framed" and view.framed.get("clear", false))
+	var close_to: bool = close.has_view() and is_instance_valid(close.node)
+	var seen := close.node.global_position + Vector3(0, 0.4, 0) if close_to else shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO
+	look.keep_clear(view.position, seen, close_to or view.shot in ["shore", "pool", "dunes", "middle", "burrows", "frogs", "lamps", "vanes", "hut", "behind", "cliff", "cave"] or view.shot == "framed" and view.framed.get("clear", false))
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - dt)
 		view.position += Vector3(sin(_time * 31.0), sin(_time * 37.0 + 1.0), 0) * 0.07 * minf(_shake, 1.0)
@@ -813,10 +850,9 @@ func shake(seconds: float) -> void:
 	_shake = seconds if not view.still else 0.0
 
 
-## A small tap in the hand. Phones' browsers don't allow it.
+## A small tap in the hand. When to ask for one, and how hard, is at the top of play/feel.gd.
 func buzz(how_hard: float) -> void:
-	if OS.has_feature("ios"):
-		Input.vibrate_handheld(int(lerpf(12.0, 38.0, how_hard)), clampf(0.25 + 0.6 * how_hard, 0.0, 1.0))
+	feel.tap(how_hard)
 
 
 func _lamps() -> Array[Vector4]:
@@ -985,6 +1021,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_touches[event.index] = event.position
 			if _touches.size() == 1:
 				_touch_from = event.position
+				_zooms = _time - _tapped < AGAIN and _tapped_at.distance_to(event.position) < 40.0
 				_touch_from_turn = _time - _turned_at
 				_touch_for = 0.0
 				_slid = 0.0
@@ -1016,6 +1053,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_slid = maxf(_slid, event.position.distance_to(_touch_from))
 			var brief := _slid < TAP_SLIP and _touch_for < TAP_TIME and (_slid <= SURE_SLIP or _touch_from_turn >= TURNING)
 			if was_down and _touches.is_empty() and (brief or mode == Mode.WAKING and not _woken) and not build.on:  # Any touch at all wakes you.
+				_tapped = _time
+				_tapped_at = event.position
 				_tap(event.position)
 	elif event is InputEventScreenDrag and _touches.has(event.index):
 		_touches[event.index] = event.position
@@ -1026,10 +1065,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _slid >= TAP_SLIP:
 			hands.unpress()
 			crabs.unpress()
-			if hud.note.open and hud.note.held != "":  # The cloth of ideas lies over the garden.
-				pass
+			if hud.note.open and hud.note.held != "":  # The tray of ideas lies over the garden, and can be pulled down.
+				if event.position.y - _touch_from.y > Tray.PULLED and event.position.y - _touch_from.y > absf(event.position.x - _touch_from.x) * 1.2:
+					hud.note.open = false
 			elif not nipper.rub(_touch_from, event.position, event.relative) and not moods.strokes(event.position, _slid / maxf(_touch_for, 0.01)):
-				_drag(event.relative)
+				if _zooms:
+					_slide_zoom(event.relative.y)
+				else:
+					_drag(event.relative)
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP]:
 		_zoom(1.08 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.92)
 
@@ -1041,6 +1084,19 @@ func _drag(by: Vector2) -> void:
 		_turned_at = _time
 		view.spin(by)
 		sim.mark_seen("turned")
+
+
+## A tap and then a slide on the same spot does what a pinch does, as in map apps, for whoever has one thumb free. Down is
+## closer. It stops where a pinch would step into another view.
+func _slide_zoom(by: float) -> void:
+	if not view.can_move():
+		return
+	travel.dragged()
+	_turned_at = _time
+	var was := mode
+	_zoom(exp(-by * 0.008))
+	if mode != was:
+		_zooms = false
 
 
 ## Two fingers do three things at once, as in map apps: pinch to zoom, twist to turn, and slide to look further off.
@@ -1153,6 +1209,9 @@ func _tap(at: Vector2) -> void:
 			if hud.satchel_shown():
 				satchel.open()
 			return
+		"Build":
+			build.open()
+			return
 		_:
 			if mode == Mode.HOME:
 				travel.go()
@@ -1253,7 +1312,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	if together.neighbours.tap_far(at):
 		return
-	if residents.is_hailed(at):  # They stand right beside a plant that is ready, and are what the player came to touch.
+	if residents.is_hailed(at, ready):  # They may stand right beside a plant that is ready, and be what the player came to touch.
 		return
 	var pot: Dictionary = sim.item_at(Sim.tile_of(thing)) if thing.has("stage") else thing
 	if hands.is_warm(pot) and content.is_planter(pot.id):  # Even when what grows in it is ready to pick.
@@ -1562,6 +1621,7 @@ func _water(plant: Dictionary) -> void:
 		home.refresh()
 		home.pop(int(plant.uid), 0.22)
 		sound.play("grow")
+		buzz(0.15)
 
 
 ## A second of drops falling somewhere.
@@ -1598,6 +1658,7 @@ func into_satchel(node: Node3D, then: Callable) -> void:
 	var from := node.global_position
 	var corner := hud.satchel.position + hud.satchel.size * 0.5
 	var to := view.project_ray_origin(corner) + view.project_ray_normal(corner) * view.focus_distance * 0.6
+	buzz(0.18)
 	var t := node.create_tween()
 	t.tween_method(func(k: float) -> void:
 		node.global_position = from.lerp(to, k * k) + Vector3(0, 1.2 * sin(k * PI), 0), 0.0, 1.0, 0.5)
@@ -1692,10 +1753,11 @@ func _lie_down(item: Dictionary) -> void:
 		quiet.lies_down())
 
 
-## Whoever stays in the hammock looks up at the sky.
+## Whoever stays in the hammock looks up at the sky. In a room there is none, and they just lie there.
 func lie_back() -> void:
 	hud.close()
-	pastimes.named("stars").start()
+	if not rooms.on():
+		pastimes.named("stars").start()
 
 
 func _get_up(to_light: String) -> void:
@@ -1735,12 +1797,23 @@ func scratch() -> void:
 	bond.scratched()
 
 
+## Somebody eats: a few bites, one after another. Low for somebody large, high for somebody small.
+func munch(bites: int, pitch: float, loud: float) -> void:
+	var here := homes
+	for i in bites:
+		if here == homes:
+			sound.effect("munch", pitch * (1.0 + 0.05 * i), loud)
+		await get_tree().create_timer(0.55).timeout
+
+
 func give(id: String) -> void:
 	if not sim.give_gift(id):
 		return
 	crab.happy = 3.0
 	moods.eat()
 	sound.play("crab")
+	munch(3, 0.62, 0.45)
+	buzz(0.35)
 	var gift: String = content.plants.get(id, {}).get("gift", "something")
 	var lines := ["%s tucks the %s behind one eye.", "%s eats the %s slowly, looking at you the whole time.", "%s holds the %s up to the light. Then it all goes somewhere safe."]
 	lines += Sayings.all().gift
@@ -1753,6 +1826,8 @@ func give_dish(dish: String) -> void:
 	crab.happy = 3.5
 	moods.eat()
 	sound.play("crab")
+	munch(3, 0.62, 0.45)
+	buzz(0.35)
 	var line: String = words.home.crab_dish[int(sim.state.crab.gifts) % 3]
 	hud.say(line % ([sentence_name(), Kitchen.about(dish).name.to_lower()] if line.count("%s") == 2 else [sentence_name()]), 4.5)
 
@@ -1835,7 +1910,7 @@ func _animate_whale(dt: float) -> void:
 	_whale.visible = not _whale_hidden
 	crab.look_at_point(_whale.position, 1.0)
 	# Let the shadow cross the garden first, then look up.
-	if not _whale_hidden and _whale_t > 11.0 and _whale_t < 27.0 and mode in [Mode.HOME, Mode.LOOKING] and view.shot != "whale" and not hands.busy() and not hud.is_open() and not postcards.is_open():
+	if not _whale_hidden and _whale_t > 11.0 and _whale_t < 27.0 and mode in [Mode.HOME, Mode.LOOKING] and view.shot != "whale" and not hands.busy() and not build.on and not hud.is_open() and not postcards.is_open():
 		hud.close()
 		view.shot = "whale"
 		hud.show_satchel(false)
@@ -1902,10 +1977,13 @@ func _label_things() -> void:
 # --- Settings, saving and the web page ------------------------------------------------------------------------
 
 
-func open_settings() -> void:
+func open_settings(more := false) -> void:
 	var testing: bool = ProjectSettings.get_setting("shellbound/test_version", false)
-	hud.open_settings(version_text(), {"sound": sound.on, "music": sound.music_on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(),
-		"light": light_now(), "light_says": light_says(), "light_wants": hud.cog_wants, "testing": testing, "homes": backup.can() or backup.has_kept(), "privacy": not OS.has_feature("web")}, _on_settings)
+	var options := {"sound": sound.on, "music": sound.music_on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(), "zoom": talks_by_zoom(), "left_hand": hud.left_hand,
+		"light": light_now(), "light_says": light_says(), "light_wants": hud.cog_wants, "testing": testing, "homes": backup.can() or backup.has_kept(), "privacy": not OS.has_feature("web")}
+	if feel.can():
+		options.touch = feel.on
+	hud.open_settings(version_text(), options, _on_settings, more)
 
 
 func open_testing() -> void:
@@ -1917,23 +1995,29 @@ func _on_settings(what: String) -> void:
 		set_light(what.get_slice(":", 1))
 		return
 	match what:
-		"sound", "music", "labels", "ideas", "text", "still":
+		"sound", "music", "touch", "labels", "ideas", "text", "still", "zoom", "hand":
 			var value: Variant = false
 			match what:
 				"sound": sound.on = not sound.on
 				"music": sound.music_on = not sound.music_on
+				"touch":
+					feel.on = not feel.on
+					buzz(0.5)  # So that whoever switches it on knows what it is.
 				"labels": hud.labels_on = not hud.labels_on
 				"ideas": ideas_on = not ideas_on
 			match what:
 				"sound": value = sound.on
 				"music": value = sound.music_on
+				"touch": value = feel.on
 				"labels": value = hud.labels_on
 				"ideas": value = ideas_on
 				"text": value = Paper.SIZES[(Paper.nearest(text_size()) + 1) % Paper.SIZES.size()]
 				"still": value = not less_motion()
+				"zoom": value = not option("zoom", false) and not less_motion()
+				"hand": value = not hud.left_hand
 			_keep_option(what, value)
 			apply_wishes()
-			open_settings()
+			open_settings(what in ["hand", "zoom"])
 		"name":
 			ask_name(func() -> void: pass)
 		"looks":
