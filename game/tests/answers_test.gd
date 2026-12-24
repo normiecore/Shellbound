@@ -111,11 +111,11 @@ func hand() -> void:
 	await fresh()
 	var t: Together = phones.ben.main.together
 	t.party.tell("hand", {"do": "offer"}, "ann")
-	await offered("ann", "Take Wren's hand")
+	await offered("ann", "Take Pip's hand")
 	await picture("ann", "hand")
 	await says("cat", "Wave")
 	await wait(0.8)
-	check(answers("ann").words() == "Take Wren's hand", "a wave doesn't push a hand away")
+	check(answers("ann").words() == "Take Pip's hand", "a wave doesn't push a hand away")
 	check(answers("dee").words() == "Wave back", "though others can answer it")
 	await touch_pill("ann")
 	await until(func() -> bool: return company("ann").hands.get("me", "") == "ben" and company("ben").hands.get("ann", "") == "me", "Ann takes Ben's hand")
@@ -126,7 +126,7 @@ func hand() -> void:
 func hands_first() -> void:
 	await fresh()
 	await says("cat", "This way")
-	await offered("dee", "Go with Pip")
+	await offered("dee", "Go with Teal")
 	await touch_pill("dee")
 	await until(func() -> bool: return company("dee").hands.get("me", "") == "cat" and company("ann").hands.get("dee", "") == "cat", "Dee goes with Cat")
 	check(phones.dee.main.together.company.partner("me") == "cat", "hand in hand")
@@ -166,7 +166,7 @@ func asks() -> void:
 func sits() -> void:
 	await fresh()
 	await says("cat", "Shall we sit down?")
-	await offered("ben", "Sit with Pip")
+	await offered("ben", "Sit with Teal")
 	await touch_pill("ben")
 	await until(func() -> bool: return phones.ben.main.person.action in Company.SITS, "Ben sits down")
 	await until(func() -> bool: return company("ann").people.ben.person.action in Company.SITS, "and Ann sees it")
@@ -290,7 +290,7 @@ func fits_in() -> void:
 				check(not box.intersects(Rect2(button.position, button.size).grow(10)) and not box.intersects(Rect2(hud.satchel.position, hud.satchel.size).grow(8)), what + " leaves the buttons clear")
 				check(box.position.y > 844.0 - hud._safe.y - 99.0 and box.end.y < 840.0, "%s is under the messages (%s)" % [what, box])
 				check(ann._letters >= Paper.pt(16.5), "%s is large enough to read (%d)" % [what, ann._letters])
-	hud.say("Fern, Wren and Pip are building a little something together. Give them a hand whenever you like.", 8.0)
+	hud.say("Fern, Pip and Teal are building a little something together. Give them a hand whenever you like.", 8.0)
 	await wait(0.8)
 	ann._pill = {}
 	ann.offer("ben", "Take the other Skipper's hand", func() -> void: pass)
