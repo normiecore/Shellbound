@@ -71,6 +71,8 @@ first two change, and players see none of them.
 - What a change does to the look: `scripts/places.py build/places` takes 28 places in the iPhone's renderer in under a
   minute and counts draws and triangles; `--before OLD` compares with an earlier set. It fails when a place costs more
   than 180 draws or 260k triangles.
+- Before a major release `scripts/speed.py` measures the whole game against its limits: every place, the fullest gardens, script
+  time, what piles up in a long sitting and the size. `--before OLD.json` sets it beside the last one.
 - The look is glazed pottery. Models are made in code, then `scripts/improve-meshes.sh` rounds them and stores soft
   light in them with Blender. Run it after changing a model, or that model shows its plain shape. Each model has its own
   file in `game/look/better/`, so commit what it changed there, and run it once more after merging two branches that did.
