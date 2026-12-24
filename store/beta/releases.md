@@ -17,6 +17,7 @@ New
 - The animals and crabs at home are easier to get to know.
 - More going on along the coast.
 - A tidier satchel, and more you can do with one thumb.
+- Visit a friend while you're both playing. We'd love to hear how it goes.
 
 Fixed
 - Fewer touches land on the wrong thing.
