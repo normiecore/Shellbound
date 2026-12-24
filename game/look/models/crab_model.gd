@@ -339,6 +339,25 @@ func limbs() -> Array:
 	return out
 
 
+## Its face and its limbs are each one drawing, which the graphics chip takes on whole however little of it is in the picture.
+## So whichever has nothing in the picture is left out. Its shadow stays.
+func leave_out_unseen(camera: Camera3D) -> void:
+	var sides := camera.get_frustum()
+	var seen := func(at: Vector3, wide: float) -> bool:
+		return sides.all(func(side: Plane) -> bool: return side.distance_to(at) < wide * SIZE)
+	var face_in: bool = seen.call(_face.spot(HEAD, Vector3.ZERO), 3.2) or seen.call(eye(0), 1.6) or seen.call(eye(1), 1.6)
+	for i in 2:
+		for k: int in range(1, 7):
+			face_in = face_in or seen.call(_face.spot(_face.names["feeler%d_%d" % [i, mini(k, 5)]], CrabParts.FEELER[k] * Vector3(i * 2.0 - 1.0, 1, 1)), 1.6)
+	_face.layers = int(face_in)
+	_limbs.layers = int(limbs().any(func(each: Array) -> bool:
+		var to: Transform3D = each[0]
+		var half := (each[1] as AABB).size * 0.5
+		var middle := to * (each[1] as AABB).get_center()
+		return sides.all(func(side: Plane) -> bool:
+			return side.distance_to(middle) < absf(side.normal.dot(to.basis.x)) * half.x + absf(side.normal.dot(to.basis.y)) * half.y + absf(side.normal.dot(to.basis.z)) * half.z + 0.1)))
+
+
 ## What a ray meets first: {"what": eye, face, claw, leg or shell, "side": 0 or 1, "along": how far}, or nothing.
 ## The shell is asked for its true shape. What moves is asked for as balls and boxes that sit close round it.
 func touched(origin: Vector3, ray: Vector3) -> Dictionary:
