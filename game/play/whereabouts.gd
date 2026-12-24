@@ -158,7 +158,7 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 			one.yaw = to.get("yaw", 0.0)
 			one.act = to.get("act", "")
 			one.acts = to.get("acts", [])
-			one.mood = to.get("mood", "")
+		one.mood = to.get("mood", "")
 		one.live = to.get("live", Callable())
 		if fresh and inside is Shore:
 			Whereabouts.match_far(one.node, inside.is_far)
@@ -259,6 +259,9 @@ func talk(id: String) -> bool:
 			return false
 		game.sound.play("chirp")
 		var shy := PI * 0.8 if s.ones[id].manner == "not_yet" else 0.0  # Whoever won't talk shows their back.
+		if shy > 0.0 and node.can("turn_away"):  # In their own way, for some.
+			s.ones[id].act = "turn_away"
+			shy = 0.0
 		s.hold(id, shy + (game.close.faces(s) if game.close.has_view() else atan2(s.to_local(game.person.global_position).x - node.position.x, s.to_local(game.person.global_position).z - node.position.z)))
 		_talked = id
 		_walk_over(s, node)

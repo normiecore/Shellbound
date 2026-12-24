@@ -11,8 +11,9 @@ const JETTY := Vector3(0.95, 1.11, 5.5)
 const LINE_END := Vector3(-1.38, 1.77, 0)
 const TOO_NEAR := 2.7  ## Metres from which he has had enough of being looked at.
 const WAITS := 40.0  ## Seconds on the line, if nobody comes.
-const GRAB := 1.9  ## He looks the other way first.
-const DAY := [["", 13.0], ["strut", 6.0], ["", 9.0], ["laugh", 3.5], ["", 11.0], ["sulk", 7.0]]
+const GRAB := 2.0  ## He looks the other way first.
+const HOLDS := 1.3  ## And stands there with it for a moment, as if it had always been his.
+const DAY := [["perch", 17.0], ["", 5.0], ["strut", 6.0], ["perch", 14.0], ["laugh", 3.5], ["", 6.0], ["sulk", 7.0]]
 const WINGS := 5.5  ## How much faster he flies than he walks.
 
 
@@ -106,28 +107,19 @@ static func _on_the_line(spots: NeighbourSpots, one: NeighbourSpots.One, dt: flo
 			one.act = "snatch"
 		return
 	m.grab = float(m.grab) + dt
-	if m.grab > GRAB:
-		m.gone = true
-		if Hoard.take(sim):
-			carry(one.node, spots._look)
+	if m.grab > GRAB and not m.has("took"):
+		m.took = Hoard.take(sim)
+		if m.took:
 			sim.happened.emit("peg", Hoard.WHO)
-		_away(spots, one)
+	if m.grab > GRAB + HOLDS:
+		m.gone = true
+		_away(spots, one, "fly_peg" if m.took else "fly")
 
 
-static func _away(spots: NeighbourSpots, one: NeighbourSpots.One) -> void:
+static func _away(spots: NeighbourSpots, one: NeighbourSpots.One, how := "fly") -> void:
 	one.act = ""
 	var from := one.node.position
 	var out := Vector3(from.x, 0, from.z + 4.0).normalized()
-	spots.along(one.id, [from + out * 1.2 + Vector3(0, 0.5, 0), from + out * 7.0 + Vector3(0, 2.6, 0), from + out * 26.0 + Vector3(0, 7.0, 0)], "fly", NeighbourSpots.NOWHERE, func() -> void:
+	spots.along(one.id, [from + out * 1.2 + Vector3(0, 0.5, 0), from + out * 7.0 + Vector3(0, 2.6, 0), from + out * 26.0 + Vector3(0, 7.0, 0)], how, NeighbourSpots.NOWHERE, func() -> void:
 		one.node.visible = false
 		Whereabouts.ask_again = true, WINGS * 1.6)
-
-
-## A peg in his bill, for as long as he can be seen with it.
-static func carry(a: Animal, look: Look) -> void:
-	var m := MeshKit.new(5)
-	HoardModels.peg(m, Vector3(0, -0.04, 0))
-	var peg := look.put(m, a, Vector3(0, 0.250, 0.205), false)
-	peg.rotation = Vector3(0, 0, PI * 0.5)
-	peg.scale = Vector3.ONE * 0.85
-	peg.name = "peg"

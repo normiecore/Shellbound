@@ -24,5 +24,5 @@ static func _come_up(spots: NeighbourSpots, one: NeighbourSpots.One, _dt: float,
 			way.append(Vector3(p.x, maxf(0.0, shore.floor_at(p.x, p.y)), p.y))
 	var from := way.size() / 2
 	one.node.position = way[from]
-	var able := ACTS.filter(func(each: Array) -> bool: return each[0] in ["", "sleep"] or one.node.can(each[0]))
-	spots.along(one.id, way.slice(from + 1), "go", Strand.NEST_TILE, func() -> void: one.acts = able, 0.8)
+
+	spots.along(one.id, way.slice(from + 1), "haul", Strand.NEST_TILE, func() -> void: one.acts = ACTS, 0.8)

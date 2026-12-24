@@ -6,7 +6,7 @@ const WHO := "keith"
 const PLACES := [Vector2i(14, 10), Vector2i(12, 10), Vector2i(13, 11)]
 const YAW := [0.5, -0.4, 0.1]  ## Out over the water.
 const STAYS := 38.0  ## Seconds.
-const ACTS := [["", 8.0], ["ignore", 4.0], ["", 6.0], ["habit", 4.6], ["", 10.0]]
+const ACTS := [["stand", 14.0], ["ignore", 11.0], ["", 6.0], ["stand", 9.0]]
 
 
 static func here(_sim: Sim, place: String, light: String) -> Dictionary:
@@ -20,10 +20,10 @@ static func _move_along(spots: NeighbourSpots, one: NeighbourSpots.One, dt: floa
 	if not m.has("left"):
 		m.left = STAYS
 		m.stop = 0
-		one.acts = ACTS.filter(func(each: Array) -> bool: return each[0] in ["", "habit"] or one.node.can(each[0]))
 	if one.is_busy():
 		return
 	one.act = "sleep" if night else ""
+	one.acts = [] if night else ACTS
 	if night:
 		return
 	one.yaw = YAW[m.stop]
