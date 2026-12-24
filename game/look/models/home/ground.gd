@@ -34,6 +34,8 @@ const GRID := Color("efe4cd")
 static func state(thing: Dictionary, sim: Sim) -> String:
 	if thing.id == Groundwork.WATER:
 		return str(banks(thing, sim))
+	if Groundwork.is_surface(thing.id):
+		return "under" if _is_under(thing, sim) else ""
 	if thing.id not in [Land.BOARDS, Land.LAWN]:
 		return ""
 	return "%s %s" % [Land.edges(sim, Sim.tile_of(thing)), thing.id == Land.LAWN and Land.is_thin(thing, sim.state.last_seen_utc)]
@@ -44,7 +46,14 @@ static func banks(thing: Dictionary, sim: Sim) -> Array:
 	return range(4).filter(func(i: int) -> bool: return not Groundwork.is_wet(sim, tile + Land.WAYS[i]) or sim.terrace_of(tile + Land.WAYS[i]) != sim.terrace_of(tile))
 
 
+## Whether something stands or grows on this ground, so that little of it is seen.
+static func _is_under(thing: Dictionary, sim: Sim) -> bool:
+	return thing.id != Groundwork.WATER and not sim.is_bare(Sim.tile_of(thing))
+
+
 static func drawn(thing: Dictionary, sim: Sim) -> String:
+	if Groundwork.is_surface(thing.id) and _is_under(thing, sim):
+		return thing.id + "~under"
 	if thing.id == Land.LAWN and not sim.item_at(Sim.tile_of(thing), true).is_empty():  # Nothing comes up through a rug.
 		return "lawn~flat"
 	if thing.id == Land.LAWN and Land.is_thin(thing, sim.state.last_seen_utc):
@@ -87,7 +96,7 @@ static func swing(gate: Node3D, k: float) -> void:
 
 static func make_more() -> void:
 	Joins.make_all()
-	for part: String in ["boards~edge", "lawn~edge", "lawn~new", "lawn~flat", "ground_water~bank", "ground_water~lily"]:
+	for part: String in ["boards~edge", "lawn~edge", "lawn~new", "lawn~flat", "ground_water~bank", "ground_water~lily", "ground_boards~under", "ground_sand~under", "ground_stone~under", "ground_moss~under", "ground_soil~under"]:
 		ObjectModels.get_mesh(part)
 	for how: String in PATTERNS.slice(1):
 		ObjectModels.get_mesh("sand_garden~" + how)
@@ -230,6 +239,8 @@ static func _checker_tile(m: MeshKit) -> void:
 # --- More garden --------------------------------------------------------------------------------------------------------
 
 const SOD := -0.065  ## How far the boards lie below the top of the grass on them.
+const FLAG_TONES := [Color("c9c1af"), Color("bdb5a3"), Color("d3cbb9"), Color("b6b0a2"), Color("c4b8a0")]
+const FLAGS: Array[Rect2] = [Rect2(0.0, 0.0, 0.58, 0.36), Rect2(0.58, 0.0, 0.42, 0.66), Rect2(0.0, 0.36, 0.30, 0.64), Rect2(0.30, 0.36, 0.28, 0.30), Rect2(0.30, 0.66, 0.70, 0.34)]
 const PLANKS := [Color("b9925f"), Color("c49d6c"), Color("ad8757"), Color("bf9664"), Color("b48d5e")]
 
 
@@ -325,13 +336,11 @@ static func _ground_sand(m: MeshKit) -> void:
 
 static func _ground_stone(m: MeshKit) -> void:
 	_sheet(m, "soil", Color("9c9484"), 0.006)
-	var tones := [Color("c9c1af"), Color("bdb5a3"), Color("d3cbb9"), Color("b6b0a2"), Color("c4b8a0")]
-	var flags := [Rect2(0.0, 0.0, 0.58, 0.36), Rect2(0.58, 0.0, 0.42, 0.66), Rect2(0.0, 0.36, 0.30, 0.64), Rect2(0.30, 0.36, 0.28, 0.30), Rect2(0.30, 0.66, 0.70, 0.34)]
-	for i in flags.size():
+	for i in FLAGS.size():
 		m.part(2 + i / 2, "set")
-		var r: Rect2 = flags[i].grow(-0.012)
+		var r: Rect2 = FLAGS[i].grow(-0.012)
 		m.stuff = "stone"
-		m.box(Vector3(r.get_center().x - 0.5, 0.004, r.get_center().y - 0.5), Vector3(r.size.x, 0.028, r.size.y), m.vary(tones[i % 5], 0.03), Vector3.ZERO, 0.004)
+		m.box(Vector3(r.get_center().x - 0.5, 0.004, r.get_center().y - 0.5), Vector3(r.size.x, 0.028, r.size.y), m.vary(FLAG_TONES[i], 0.03), Vector3.ZERO, 0.004)
 	m.stuff = ""
 
 
@@ -650,3 +659,36 @@ static func _ground_water_lily(m: MeshKit) -> void:
 			var a := 0.35 + u * (TAU - 0.7)
 			return each[0] + Vector3(cos(a), 0.05 * (1.0 - v), sin(a)) * (each[1] as float) * (1.0 - v), Color("5f9a4a"), false, false)
 	m.daisy(Vector3(-0.10, 0.05, 0.08), 0.055, Color("fbdce4"), Color("f6d36b"), 7)
+
+
+# The same grounds with something on them: flat, without what lies about, because a full garden has a hundred of them.
+
+
+static func _ground_sand_under(m: MeshKit) -> void:
+	_sheet(m, "sand", Color("ecd3a0"), 0.012)
+
+
+static func _ground_moss_under(m: MeshKit) -> void:
+	_sheet(m, "moss", Color("5f8a4c"), 0.012)
+
+
+static func _ground_soil_under(m: MeshKit) -> void:
+	_sheet(m, "soil", Color("7a5540"), 0.012)
+
+
+static func _ground_boards_under(m: MeshKit) -> void:
+	_sheet(m, "soil", Color("5d4630"), 0.004)
+	for i in 5:
+		_flat(m, "wood", Rect2(0.0, 0.006 + i * 0.2, 1.0, 0.188), m.vary(PLANKS[i], 0.03))
+
+
+static func _ground_stone_under(m: MeshKit) -> void:
+	_sheet(m, "soil", Color("9c9484"), 0.006)
+	for i in FLAGS.size():
+		_flat(m, "stone", FLAGS[i].grow(-0.012), m.vary(FLAG_TONES[i], 0.03))
+
+
+static func _flat(m: MeshKit, stuff: String, r: Rect2, tone: Color) -> void:
+	m.stuff = stuff
+	m.surf(1, 1, func(u: float, v: float) -> Vector3: return Vector3(r.position.x - 0.5 + u * r.size.x, 0.018, r.position.y - 0.5 + v * r.size.y), tone, false, false)
+	m.stuff = ""

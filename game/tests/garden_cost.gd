@@ -3,7 +3,7 @@ extends "res://tests/shot.gd"
 ## planted. From all round, near and far, standing in two places. Prints each view and the worst.
 ##   xvfb-run godot --path game --rendering-driver vulkan --rendering-method mobile -s res://tests/garden_cost.gd -- OUT [bare] [things] [pictures] [night] [drawn] [houses]
 ## "bare" leaves the squares out. "things" puts one of everything there is in the garden in place of what the home has.
-## "houses" puts up as many rooms as there can be, in every kind of wall and roof. "drawn" covers every tile with ground from the Build tray, a different kind on each.
+## "houses" puts up as many rooms as there can be, in every kind of wall and roof. "drawn" covers every tile with ground from the Build tray, in pieces of four, so that animals come.
 
 const TURNS := 10
 const ZOOMS := [1.0, 0.6, 0.34]  ## As it opens, nearer, and as near as it goes.
@@ -27,13 +27,11 @@ func _initialize() -> void:
 		lay_all(main)
 	if "drawn" in args:
 		main.sim.state.bag.materials = {"driftwood": 999, "stone": 999, "fibre": 999}
-		var i := 0
 		for level: String in main.sim.state.home.terraces:
 			for tile: Vector2i in main.sim.tiles_of(level):
-				for what: String in [["sand", "stone", "moss", "soil", "boards"][i % 5], "moss"]:
+				for what: String in [["sand", "stone", "moss", "soil", "boards"][posmod(tile.x / 2 + tile.y / 2 * 2 + 20, 5)], "moss"]:
 					if Groundwork.change(main.sim, what, tile, main.clock.now() - 9000.0) in ["", "same"]:
 						break
-				i += 1
 		main.home.refresh()
 	if "houses" in args:
 		main.sim.state.bag.materials = {"driftwood": 999, "stone": 999, "fibre": 999}
@@ -81,6 +79,7 @@ func _initialize() -> void:
 				if "pictures" in args:
 					root.get_texture().get_image().save_png("%s/%s.png" % [args[0], name])
 				main.look.stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	print("%d animals" % main.wildlife.at_home.ones.size())
 	print("WORST %d draws, %d triangles" % worst)
 	quit()
 
