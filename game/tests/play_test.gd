@@ -394,16 +394,27 @@ func walk_to_pool() -> void:
 	if main.shore.place != "river_mouth":
 		return
 	for to: Vector2i in [Vector2i(5, 3), Vector2i(5, -1), Vector2i(4, -4), Vector2i(3, -6)]:
-		var at := func() -> Vector2: return on_screen(main.shore.transform * main.shore.at(to))
-		for i in 4:
-			if main.walker.tile.distance_to(to) < 1.5:
+		var near: Array = [to]  # Where to touch: there, or beside it when an animal stands in front.
+		for by: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if main.shore.can_walk(to + by):
+				near.append(to + by)
+		var aim := [0]
+		var at := func() -> Vector2: return on_screen(main.shore.transform * main.shore.at(near[aim[0] % near.size()]))
+		var tries := 0
+		for i in 12:
+			if main.walker.tile.distance_to(to) < 1.5 or tries == 4:
 				break
 			await bring(at)
 			await tap_at(at.call())
 			await until(func() -> bool: return not main.walker.is_walking(), "walking to %s" % to, 25.0)
 			await wait(1.5)
 			await meet_on_the_way()
-		check(main.walker.tile.distance_to(to) < 1.5, "the way up the river is open at %s, stopped at %s" % [to, main.walker.tile])
+			if main.hud.is_open():  # The animal answered instead. It is heard out, and the ground beside it touched.
+				await end_talk("what they had to say")
+				aim[0] += 1
+			else:
+				tries += 1
+		check(main.walker.tile.distance_to(to) < 1.5, "the way up the river is open at %s, stopped at %s, panel \"%s\", %s" % [to, main.walker.tile, on_panel(), _last_tap])
 	check(sim.here() == "green_pool" and main.view.shot == "pool", "the Green Pool is reached on foot")
 	if sim.here() != "green_pool":
 		return
