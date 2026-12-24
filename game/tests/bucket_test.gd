@@ -98,6 +98,7 @@ func called_away() -> void:
 		await wait(0.4)
 		check(main.home.things[int(thing.uid)].visible and main.crab.give == 0.0 and bucket._root == null, "left at %.1f and all is in its place" % g)
 		check((bucket._holds() == "") == (g < 0.0), "left at %.1f with what it was given" % g)
+		check(g < 0.0 or bucket._holds() == "chalk" and bucket._seen().size() == 1, "left at %.1f and it is the chalk, once" % g)
 	bucket.kept().holds = "something that was taken out of the game"
 	await begin_it()
 	await wait(1.0)

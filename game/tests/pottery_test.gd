@@ -130,3 +130,5 @@ func test_colours() -> void:
 	check(Pottery.colours(sim).slice(0, 2) == ["", Pottery.WHITE] and "ginger" not in Pottery.colours(sim), "clay and white from the start")
 	sim.state.bag.gifts = {"ginger": 1}
 	check("ginger" in Pottery.colours(sim), "and red once a ginger is picked")
+	Colours.learn(sim, "sea_daisy")  # Picked ashore, and given away since.
+	check("sea_daisy" in Pottery.colours(sim), "a flower that was picked once keeps its colour")
