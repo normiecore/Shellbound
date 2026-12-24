@@ -205,6 +205,7 @@
   "crab_named": ["Meet {name}", "{name} says hello", "Look who lives with me", "{name} misses you"],
   "frame": "Drag and pinch to frame it.",
   "taken": "Pick an edge. Touch the words to change them.",
+  "then_now": "As we found it, and as it is. Touch the picture for only today.",
   "turn": "Drag to turn it. Touch the words to change them.",
   "fresh": {"ferns": "A new edge: ferns, from the Green Pool.", "ice": "A new edge: ice, from the iceberg."},
   "sent": "Sent. Somebody will be pleased with that.",

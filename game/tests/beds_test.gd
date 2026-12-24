@@ -136,6 +136,37 @@ func by_hand() -> void:
 	check(on_page.size() == 1 and on_page[0].steps[0].done and on_page[0].steps.size() == 3, "it is on the page, with the first step done")
 	await wait(8.0)
 	await picture("beds_first")
+	await a_card()
+
+
+## A picture taken there has the bare sand on it as well.
+func a_card() -> void:
+	Revive.set_step(sim, HERE, 3, main.clock.now())
+	for i in Dunes.PLOTS.size():
+		if not Revive.planted(sim, HERE).has(Dunes.PLOTS[i]):
+			Revive.plant(sim, HERE, Dunes.PLOTS[i], ["pigface", "sea_daisy", "silver_grass", "coconut", "sea_spinach", "beach_glory"][i], main.clock.now() - 100.0 * H)
+	await wait(Dunes.SLOW + 2.0)
+	var cards: Postcards = main.postcards
+	cards.open()
+	await wait(1.0)
+	await picture("beds_frame")
+	await cards._do("take")
+	await wait(1.0)
+	check(cards.page.card.before != null and cards.page.card.picture != null, "a card from there has then and now")
+	check(main.person.visible and main.shore.inland.extras.sheets.all(func(s: Array) -> bool: return s[2].visible == (s[0] <= 3 and s[1] >= 3)), "and the place is as it was")
+	check(main.shore.inland.extras.beds.values().all(func(b: Array) -> bool: return b[1] == null or b[1].visible), "with everything in its beds")
+	await picture("beds_card")
+	await tap_at(cards.page.window().get_center())
+	check(cards.page.card.before == null, "a touch on the picture leaves only today")
+	await picture("beds_card_today")
+	await tap_at(cards.page.window().get_center())
+	check(cards.page.card.before != null, "and another brings it back")
+	var made: Image = await cards.compose()
+	if made and not OS.get_cmdline_user_args().is_empty():
+		made.save_png(OS.get_cmdline_user_args()[0] + "/card.png")
+	cards._do("again")
+	check(cards.page.card.before == null and cards.framing, "another can be taken")
+	cards.close()
 
 
 func touch_bed(spot: String) -> void:
