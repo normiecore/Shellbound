@@ -1,8 +1,9 @@
 #!/bin/bash
 # Makes the improved copies of the game's models in game/look/better/: rounder, with stored soft light, and with simpler
-# copies for when they are small on the screen. Their rough copies for shadows go in game/look/shades/. Run it after changing any model, or that model falls back to its plain
-# shape. Only models that changed are baked, and each has its own file, so branches that both ran this can be merged; run
-# it once more after such a merge. Needs Python with `pip install bpy numpy meshoptimizer`, and xvfb-run on Linux.
+# copies for when they are small on the screen. Rough copies that only throw a shadow go in game/look/shades/. Run it after
+# changing any model, or that model falls back to its plain shape. Only models that changed are baked, and each has its own
+# file, so branches that both ran this can be merged; run it once more after such a merge. Needs Python with
+# `pip install bpy numpy meshoptimizer`, and xvfb-run on Linux.
 #   scripts/improve-meshes.sh [all]
 set -euo pipefail
 cd "$(dirname "$0")/.."

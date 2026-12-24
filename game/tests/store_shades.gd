@@ -21,9 +21,12 @@ func _initialize() -> void:
 	var after := 0
 	for file: String in wanted:
 		var to := Better.SHADES.path_join(file)
+		var kept := load(Better.FOLDER.path_join(file)) as Resource
 		if FileAccess.file_exists(to):
-			continue
-		var parts := Better.read(load(Better.FOLDER.path_join(file)))
+			if load(to).get_meta("size") == kept.get_meta("size"):
+				continue
+			DirAccess.remove_absolute(to)
+		var parts := Better.read(kept)
 		if parts[0][Mesh.ARRAY_CUSTOM1] != null:  # These sink into the ground piece by piece, and have their own.
 			continue
 		var full := Better.shade_of(parts)
@@ -32,6 +35,7 @@ func _initialize() -> void:
 			continue
 		var out := Resource.new()
 		out.set_meta("corners", corners)
+		out.set_meta("size", kept.get_meta("size"))
 		ResourceSaver.save(out, to, ResourceSaver.FLAG_COMPRESS)
 		made += 1
 		before += full.size() / 3

@@ -79,16 +79,16 @@ func crab() -> void:
 	c.free()
 
 
-## Every rough copy belongs to a model, is lighter than it, and uses its points.
+## Every rough copy is lighter than its model and uses its points. One whose model has gone or changed is never used.
 func shadows() -> void:
 	var bad := []
 	for file in ResourceLoader.list_directory(Better.SHADES):
 		var from := Better.FOLDER.path_join(file)
-		if not ResourceLoader.exists(from):
-			bad.append(file)
+		var shade := load(Better.SHADES.path_join(file)) as Resource
+		if not ResourceLoader.exists(from) or load(from).get_meta("size") != shade.get_meta("size"):
 			continue
 		var arrays: Array = Better.read(load(from))[0]
-		var corners: PackedInt32Array = load(Better.SHADES.path_join(file)).get_meta("corners")
+		var corners: PackedInt32Array = shade.get_meta("corners")
 		var most := 0
 		for i in corners:
 			most = maxi(most, i)

@@ -144,7 +144,7 @@ static func read(kept: Resource) -> Array:
 ## Godot 4.8 each time.
 static func _mesh(kept: Resource) -> ArrayMesh:
 	var shade := SHADES.path_join(kept.resource_path.get_file())
-	if ResourceLoader.exists(shade):
+	if ResourceLoader.exists(shade) and load(shade).get_meta("size") == kept.get_meta("size"):  # Or the model has changed since.
 		kept.set_meta("shade", load(shade).get_meta("corners"))
 	var parts := read(kept)
 	var m := build(parts[0], parts[1])
