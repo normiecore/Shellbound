@@ -226,6 +226,12 @@ func go_ashore() -> void:
 				at.y += up
 				break
 	await tap_at(at)
+	for more: Vector2 in [Vector2(-80, 0), Vector2(80, 0), Vector2(0, -80), Vector2(0, 80)]:  # A visitor in the garden may have been in front of it.
+		await wait(0.5)
+		if main.mode != main.Mode.HOME:
+			break
+		if in_view(at + more) and touches_beach(at + more):
+			await tap_at(at + more)
 	await until(func() -> bool: return main.mode == main.Mode.SHORE, "tapping the beach goes ashore at %s, tapped %s" % [sim.state.crab.place, at], 40.0)
 	await wait(1.5)
 	await picture("ashore_" + str(sim.state.crab.place))
@@ -243,7 +249,6 @@ func touches_beach(at: Vector2) -> bool:
 func go_home() -> void:
 	await until(func() -> bool: return not main.walker.is_walking(), "standing still")
 	await recentre()
-	var found := Vector2.ZERO
 	var sea := Vector2(20, 760)  # A tap on the water looks round to the crab.
 	var eye: Vector3 = main.view.project_ray_origin(sea)
 	var ray: Vector3 = main.view.project_ray_normal(sea)
@@ -260,24 +265,43 @@ func go_home() -> void:
 		main.pastimes.leave()
 		await until(func() -> bool: return main.mode == main.Mode.SHORE, "the drawing is left")
 		await wait(1.0)  # The view goes back first.
-	for turned in 10:
-		for y in range(140, 720, 40):
-			for x in range(20, 380, 40):
-				if found == Vector2.ZERO and touches_crab(Vector2(x, y)):
-					found = Vector2(x, y)
-		if found != Vector2.ZERO:
+	# An animal that comes past, or a shell that rocks, takes a touch meant for the crab behind it. Then a player touches the
+	# crab somewhere else, and that has to be enough.
+	var leant := false
+	var tried: Array[Vector2] = []
+	while main.mode == main.Mode.SHORE and tried.size() < 8:
+		var found := await find_crab(tried)
+		check(found != Vector2.ZERO, "some of the crab can be seen from the beach at %s" % main.shore.place)
+		if found == Vector2.ZERO:
 			break
-		await drag(Vector2(120, 380), Vector2(200, 380))
-		await wait(0.8)
-	check(found != Vector2.ZERO, "some of the crab can be seen from the beach at %s" % main.shore.place)
-	await tap_at(found)
-	if main.mode == main.Mode.SHORE:  # One stray touch does not end a visit.
-		check(main.hud.toast_text() == main.words.steps.climb_again.format({"crab": main.crab_name()}), "the first touch says what a second does: %s" % main.hud.toast_text())
-		await wait(1.0)
+		tried.append(found)
 		await tap_at(found)
+		if main.mode == main.Mode.SHORE and main.time() - main.ashore._patted < 1.0:  # One stray touch does not end a visit.
+			leant = true
+			check(main.hud.toast_text() == main.words.steps.climb_again.format({"crab": main.crab_name()}), "the first touch says what a second does: %s" % main.hud.toast_text())
+			await wait(1.0)
+			await tap_at(found)
+		if main.mode == main.Mode.SHORE:
+			await until(func() -> bool: return not main.walker.is_walking(), "standing still after a touch that was not for the crab")
+			await meet_on_the_way()
+			await end_talk("what the touch began")
+	check(leant or main.mode != main.Mode.SHORE, "the crab answers one of %d touches at %s" % [tried.size(), main.shore.place if main.shore else ""])
 	await until(func() -> bool: return main.mode == main.Mode.HOME, "coming back up", 40.0)
 	await wait(1.5)
 	check(sim.ashore == false and main.shore == null and main.person.get_parent() == main.home, "back in the garden")
+
+
+## Somewhere on the screen that shows the crab and is well away from the touches that did not reach it, turning to look for it.
+func find_crab(tried: Array[Vector2]) -> Vector2:
+	for turned in 10:
+		for y in range(140, 720, 40):
+			for x in range(20, 380, 40):
+				var at := Vector2(x, y)
+				if touches_crab(at) and tried.all(func(was: Vector2) -> bool: return was.distance_to(at) > 70.0):
+					return at
+		await drag(Vector2(120, 380), Vector2(200, 380))
+		await wait(0.8)
+	return Vector2.ZERO
 
 
 func touches_crab(at: Vector2) -> bool:
