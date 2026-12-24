@@ -561,6 +561,86 @@ func case_damaged_rooms_lose_nothing() -> void:
 				Rooms.leave(rules)
 
 
+## After birds had bathed in a room, or an oven had smoked in one, no bird and no smoke was ever seen again.
+func case_birds_bees_and_smoke_come_again_outside() -> void:
+	await calm([["bird_bath", 20, 1], ["bread_oven", 21, 0]], [["bird_bath", 4, 4], ["bread_oven", 3, 0]])
+	var life: Node = main.furniture.sets.garden.life
+	var kitchen: Node = main.furniture.sets.kitchen
+	for where: String in ["in the room", "outside", "in the room again"]:
+		if where == "outside":
+			await go_out()
+		else:
+			await go_in()
+		var oven := thing("bread_oven")
+		oven.on = true
+		main.home.refresh()
+		life.bathe(thing("bird_bath"), 20.0)
+		await wait(4.0)
+		check(life.are_at(thing("bird_bath")) == 3 and life.birds.all(func(b: Dictionary) -> bool: return b.node.get_parent() == main.home), "birds bathe %s" % where)
+		check(kitchen._smoke.size() == 3 and kitchen._smoke.all(func(p: Node3D) -> bool: return p.get_parent() == main.home and p.visible), "the oven smokes %s" % where)
+	await go_out()
+
+
+## The same for bees, whose hive had flowers beside it in the room.
+func case_bees_come_again_outside() -> void:
+	await calm([["beehive", 21, 1], ["pot", 20, 2], ["pot", 22, 2]], [["beehive", 4, 4]])
+	for at: Array in [[20, 2], [22, 2]]:
+		var pot := _thing(sim.state, ["pigface", at[0], at[1]], main.clock.now())
+		pot.merge({"stage": 3, "stage_ready_utc": null, "watered": false, "gift_ready_utc": null}, true)
+		sim.state.rooms["1"].plants.append(pot)
+	await go_in()
+	var life: Node = main.furniture.sets.garden.life
+	await until(func() -> bool: return life.bees.size() == 1, "bees fly in the room")
+	await go_out()
+	await wait(2.0)
+	check(life.bees.is_empty(), "and none are left over outside")
+
+
+## A music stand in a room was silent, and all of its notes were heard at once at the door.
+func case_music_is_heard_in_a_room() -> void:
+	await calm([["music_stand", 21, 1]])
+	await go_in()
+	main.crabs.tune([0, 4, 7], 0.2)
+	await wait(1.5)
+	check(main.crabs._notes.is_empty(), "every note has been played: %d left" % main.crabs._notes.size())
+	await go_out()
+
+
+## The phone was kept from locking for as long as somebody had left it in a room.
+func case_the_phone_may_lock_in_a_room() -> void:
+	await calm([["armchair", 21, 1]])
+	await go_in()
+	check(main.quiet.keeps_awake(), "it stays awake while somebody plays")
+	await wait(100.0)
+	check(main.rooms.on() and not main.quiet.keeps_awake(), "and may lock once nobody has touched it for a while")
+	main.travel.touched()
+	await wait(0.2)
+	check(main.quiet.keeps_awake(), "a touch keeps it awake again")
+	await go_out()
+
+
+## The odd sock hung on a line in a room was never seen again, or hung on another line in the garden.
+func case_the_sock_hangs_on_a_line_in_a_room() -> void:
+	await calm([["washing_line", 20, 1]], [["washing_line", 3, 4]])
+	await go_in()
+	Tales.of(sim).sock = "held"
+	main.stories.hang(thing("washing_line"))
+	await until(func() -> bool: return Tales.of(sim).sock == "hung", "it is hung up")
+	await wait(0.5)
+	check(is_instance_valid(main.stories._sock) and main.stories._sock.get_parent() == main.home and main.stories._sock.visible, "it hangs there")
+	await go_out()
+	check(not is_instance_valid(main.stories._sock), "and not on the line in the garden")
+	sim.state.visit.number += 1
+	check(not Guide.ideas(sim, main.clock.now()).any(func(i: Dictionary) -> bool: return i.id == "pair"), "Nipper doesn't point at the wrong line")
+	await go_in()
+	var sock := func() -> Vector2: return on_screen(main.stories._sock.global_transform * Vector3(1.14, 1.42, 0))
+	await bring(sock)
+	await tap_at(sock.call())
+	await until(func() -> bool: return Tales.of(sim).sock == "pair" and main.hud.is_open(), "the second one is found")
+	main.hud.close()
+	await go_out()
+
+
 ## The same in the game itself, with fingers all over a room: things carried about, houses put away around the player, the
 ## phone put away and the game closed in the middle of anything.
 func case_nothing_is_lost_by_playing_in_rooms() -> void:
@@ -612,3 +692,67 @@ func case_nothing_is_lost_by_playing_in_rooms() -> void:
 		main.rooms.out_now()
 		for line in odd():
 			check(false, line)
+
+
+## "Just lie here", chosen in a room, began to watch the stars, which doesn't work in there: nothing could be touched any
+## more, and nothing led out.
+func case_lying_down_in_a_room_ends_with_a_touch() -> void:
+	for what: Array in [["hammock", 30, 1, "cottage"], ["bed", 20, 2, "hut"]]:
+		await calm([what.slice(0, 3)], [], what[3])
+		await go_in()
+		main.uses.touch(thing(what[0]), Vector2(195, 400))
+		await until(func() -> bool: return main.hud.is_open(), "it is asked when to get up from the %s" % what[0], 12.0)
+		main.lie_back()
+		await wait(4.0)
+		check(main.mode == main.Mode.HOME and main.walker.is_seated() and not main.hud.is_open(), "they stay lying in the %s" % what[0])
+		await tap_at(floor_spot())
+		await until(func() -> bool: return not main.walker.is_seated(), "a touch on the floor gets them up from the %s" % what[0], 6.0)
+		main.pastimes.leave()
+		await go_out()
+
+
+## A point on the screen where a touch meets nothing but floor.
+func floor_spot() -> Vector2:
+	var room: Room = main.rooms.room
+	for x in range(18, 36):
+		for y in 8:
+			var tile := Vector2i(x, y)
+			if main.open_at_home(tile):
+				var p := on_screen(room.to_global(room.tile_middle(tile)))
+				if in_view(p) and main.hands.thing_at(p).is_empty() and room.tile_under(main.view.project_ray_origin(p), main.view.project_ray_normal(p)) == tile:
+					return p
+	check(false, "there is some floor to touch")
+	return Vector2.ZERO
+
+
+## Whoever went in while the easel was painting found the picture half done ever after.
+func case_a_picture_begun_at_the_door_is_finished() -> void:
+	await calm([], [["easel", 5, 5]])
+	var craft: Node = main.furniture.sets.craft
+	var easel := thing("easel")
+	craft._at_easel(int(easel.uid))
+	await wait(0.4)
+	check(craft._easel_t > 0.0, "it is being painted")
+	main.rooms._put_up(int(thing("hut").uid), 1)
+	main.set_mode(main.Mode.HOME)
+	await wait(1.0)
+	await go_out()
+	var shown: Mesh = main.home.things[int(easel.uid)].get_node("picture").mesh
+	var whole: Mesh = craft.Models.begun(sim, easel.look.painting, 1.0)
+	check(shown.get_aabb().is_equal_approx(whole.get_aabb()) and shown.surface_get_array_index_len(0) == whole.surface_get_array_index_len(0), "and is whole when they come out")
+
+
+## A ball kicked just before going in hung in the air ever after.
+func case_a_ball_kicked_at_the_door_comes_to_rest() -> void:
+	await calm([], [["beach_ball", 5, 4]])
+	var play: Node = main.furniture.sets.play
+	var ball := thing("beach_ball")
+	play._kick(ball)
+	await wait(0.2)
+	check(not play._ball.is_empty(), "it is on its way")
+	main.rooms._put_up(int(thing("hut").uid), 1)
+	main.set_mode(main.Mode.HOME)
+	await wait(1.0)
+	await go_out()
+	check(main.home.things[int(ball.uid)].position.distance_to(main.home.rest_of(ball).origin) < 0.01, "it lies where the home has it")
+	check(not main.home._batch.held.has(int(ball.uid)), "and nobody holds it")

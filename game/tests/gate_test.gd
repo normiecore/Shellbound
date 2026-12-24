@@ -98,6 +98,22 @@ func proofs() -> void:
 	lane.meet()
 	check(lane.let.is_empty() and lane.no == {"ben": "not_found"}, "another code isn't let in, and looks on: %s %s" % [lane.let, lane.no])
 	check(not lane.said.any(func(m: Array) -> bool: return CODE in m[2] or "Name" in m[2]), "and is told nothing")
+	# Two who both keep the home. Each says so, and a guest is somebody else.
+	lane = Lane.new()
+	lane.add("ann", true, CODE)
+	lane.add("dee", true, CODE)
+	lane.meet()
+	lane.run(20.0)
+	check(lane.let.is_empty(), "a home's own proof is for its guests: %s" % [lane.let])
+	# Every number is for one person.
+	for hosting: bool in [true, false]:
+		lane = Lane.new()
+		var one := lane.add("ann", hosting, CODE)
+		one.met("ben", "Ben")
+		one.met("cat", "Cat")
+		var before := lane.said.size()
+		one.hear("ben", "@" + JSON.stringify({"k": "who", "v": Gate.VERSION, "n": one.people.cat.mine, "host": not hosting, "asked": false}))
+		check(lane.said.size() == before, "only a number of their own is answered")
 	# By invite.
 	lane = Lane.new()
 	host = lane.add("ann", true, CODE)
@@ -131,10 +147,10 @@ func attacks() -> void:
 	check(not host.knows("eve") and host.people.size() <= 2, "nor does nonsense")
 	var before := lane.said.size()
 	for i in 500:
-		host.hear("eve", "@" + JSON.stringify({"k": "who", "v": 1, "n": "1".repeat(32), "host": false, "asked": false}))
+		host.hear("eve", "@" + JSON.stringify({"k": "who", "v": Gate.VERSION, "n": "1".repeat(32), "host": false, "asked": false}))
 	check(lane.said.size() - before <= 21, "and nobody can keep the phone busy: %d" % (lane.said.size() - before))
 	for i in 100:
-		host.hear("eve%d" % i, "@" + JSON.stringify({"k": "who", "v": 1, "n": "1".repeat(32), "host": false, "asked": true}))
+		host.hear("eve%d" % i, "@" + JSON.stringify({"k": "who", "v": Gate.VERSION, "n": "1".repeat(32), "host": false, "asked": true}))
 	check(host.people.size() <= Gate.MOST_PEOPLE, "or fill it")
 	# A guest isn't turned away by anybody once they are in.
 	lane = Lane.new()

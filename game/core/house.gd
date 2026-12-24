@@ -345,7 +345,7 @@ static func change(sim: Sim, what: String, tile: Vector2i, now: float) -> String
 			return "full"
 		if not is_up(tile) and not at(sim, up(tile)).is_empty():
 			return "above"
-		if is_up(tile) and _cuts_off(sim, tile):
+		if is_up(tile) and _loses_stairs(sim, there):
 			return "stairs"
 		take_down(sim, there)
 		return ""
@@ -415,20 +415,21 @@ static func change(sim: Sim, what: String, tile: Vector2i, now: float) -> String
 	return ""
 
 
-## Whether taking up this square would leave a floor beside it that no stairs lead to any more. One that has none now is no worse for it.
-static func _cuts_off(sim: Sim, tile: Vector2i) -> bool:
-	var left := floors(sim).duplicate()
-	for floor: Array in _joined(sim, left.keys()):
-		if tile in floor and not floor.any(func(t: Vector2i) -> bool: return is_stair(sim, t)):
-			return false
-	left.erase(tile)
-	var tiles := map(sim).duplicate()
-	tiles.erase(tile)
-	var there := sim.standing()
-	_solid = there[0]
-	_flat = there[1]
-	return _joined(sim, left.keys()).any(func(f: Array) -> bool:
-		return f.size() > 1 and f.any(func(t: Vector2i) -> bool: return t - tile in Rims.SIDES) and _best_stair(tiles, f) == null)
+## Whether what is left of a floor would have nowhere for its stairs without this square. Tried and put back.
+static func _loses_stairs(sim: Sim, square: Dictionary) -> bool:
+	var tile := Sim.tile_of(square)
+	var beside := Rims.SIDES.map(func(way: Vector2i) -> Vector2i: return tile + way)
+	var is_shut := func(f: Array) -> bool: return f.size() > 1 and not f.any(func(t: Vector2i) -> bool: return is_stair(sim, t))
+	if _joined(sim, floors(sim).keys()).any(func(f: Array) -> bool: return tile in f and is_shut.call(f)):  # It has none now either.
+		return false
+	var items: Array = sim.state.home.items
+	var i := items.find_custom(func(item: Dictionary) -> bool: return is_same(item, square))
+	items.remove_at(i)
+	forget()
+	var out := _joined(sim, floors(sim).keys()).any(func(f: Array) -> bool: return f.any(func(t: Vector2i) -> bool: return t in beside) and is_shut.call(f))
+	items.insert(i, square)
+	forget()
+	return out
 
 
 ## A room that grows keeps its roof.

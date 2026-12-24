@@ -416,10 +416,9 @@ static func _finds_at_home(sim: Sim, out: Array) -> void:
 		_add(out, "doorstep", "doorstep")
 	var sock: String = Tales.of(sim).sock
 	if sock == "held" or sock == "hung" and Tales.socks_at_home(sim) == 2:
-		for item: Dictionary in sim.state.home.items:
-			if item.id == "washing_line":
-				_add(out, "sock" if sock == "held" else "pair", "thing", {}, {"uid": int(item.uid)})
-				break
+		var line := Tales.line_of(sim)
+		if not line.is_empty():
+			_add(out, "sock" if sock == "held" else "pair", "thing", {}, {"uid": int(line.uid)})
 
 
 # --- Any other time ---------------------------------------------------------------------------------------------------

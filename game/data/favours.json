@@ -2,9 +2,9 @@
  "note": "What people ask for. Ids are permanent, because saves refer to them. 'after' is when it may be asked and 'want' is what settles it, both in the language of core/deeds.gd. One with 'to' is carried to somebody and is settled when they are given it. 'line' is what the page and the top of the screen say. 'already' is said instead when it was done before anybody asked. 'gives' is handed over on the spot; a 'pattern' waits for this favour in the data of the thing itself. None of them runs out, and none is the only way to a plant, an animal or a kind of crab.",
  "favours": [
   {"id": "f_line", "who": "nell", "after": [{"choice": "c_boat"}, {"days": 2}], "want": [{"sewed": "any", "n": 2}],
-   "line": "Sew two things to wear, so Nell stops worrying",
-   "ask": ["You can't live in the one coat, love.", "Make yourself something. Then make another, for when that's in the wash."],
-   "again": "Two things. One can be a hat.",
+   "line": "Sew two different things to wear, so Nell stops worrying",
+   "ask": ["You can't live in the one coat, love.", "Make yourself something. Then make something else, for when that's in the wash."],
+   "again": "Two different things. One can be a hat.",
    "thanks": ["Look at you. I'd hang that out where everybody could see it.", "Have these pegs. They're spare. Everything here is spare."],
    "already": ["You've been sewing. I can always tell. It's the thread on your sleeve.", "Have these pegs. They're spare. Everything here is spare."],
    "gives": {"thing": "peg_basket"}},

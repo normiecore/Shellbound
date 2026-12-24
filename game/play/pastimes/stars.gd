@@ -719,7 +719,7 @@ func _blow(by: Vector2) -> void:
 
 func _scatter(c: Dictionary, way: Vector2) -> void:
 	c.apart = 0.0
-	sound("sand", 0.3, 0.7)
+	sound("scoop", 0.12, 0.7)
 	sound("cloth", 0.35, 0.55)
 	var next := _next_shape()
 	c.shape = next
