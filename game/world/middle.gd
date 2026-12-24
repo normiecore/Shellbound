@@ -16,4 +16,5 @@ const SOLID := [[4, 2, "great_fig"], [5, 2, "great_fig"], [6, 2, "great_fig"], [
 	[1, 7, "mound"], [9, 1, "mound"],
 	[2, 5, "bush"], [1, 9, "bush"], [3, 11, "bush"], [11, 11, "bush"], [14, 11, "bush"], [10, 2, "bush"], [12, 4, "bush"], [2, 14, "bush"], [12, 14, "bush"], [7, 1, "bush"],
 	[1, 2, "broadleaf"], [14, 1, "broadleaf"], [0, 6, "tree_fern"], [11, 1, "tree_fern"], [15, 4, "tree_fern"],
-	[3, 7, "rock"], [3, 13, "mound"]]
+	[3, 7, "rock"], [3, 13, "mound"],
+	[2, 13, ""], [1, 6, ""], [3, 2, ""], [12, 1, ""], [11, 0, ""], [0, 2, ""]]  # Room for a hat, and for elbows.

@@ -97,7 +97,7 @@ func _initialize() -> void:
 			if reach.find_path(reach.tile, {t: true}).is_empty():
 				bad += 1
 				print("  %s: cannot walk to %s on the ice" % [place, t])
-		around(shore, place, shore.at, shore.can_walk, [])
+		around(shore, place, shore.at, shore.can_walk if place != "grass_shoulder" else func(t: Vector2i) -> bool: return t.y >= -1 and shore.can_walk(t), [])
 		for part: Shore in shore.drawn():  # The rooms in the hill, as they are seen by whoever is in there.
 			if part.place == Burrows.PLACE:
 				Burrows.cover(part, false)
