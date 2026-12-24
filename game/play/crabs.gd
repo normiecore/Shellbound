@@ -504,6 +504,9 @@ func tap_ashore(at: Vector2) -> bool:
 		for node in part.pickup_nodes:
 			if node.visible:
 				lying_near = minf(lying_near, game.screen_gap(node.global_position + Vector3(0, 0.15, 0), at))
+		for id: String in part.patches:  # Nor may a shell behind a wild plant take the touches meant for what it bears.
+			if part.patches[id].gift.visible:
+				lying_near = minf(lying_near, game.screen_gap(part.patch_middle(id), at))
 	lying_near = minf(lying_near, game.tides.gap(at))
 	var p := _pal_at(at, minf(minf(best, 34.0), lying_near))
 	if p:

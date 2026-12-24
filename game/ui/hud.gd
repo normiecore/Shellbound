@@ -434,6 +434,11 @@ func show_labels(at: Dictionary) -> void:
 			l.position.y = satchel.position.y - l.size.y
 
 
+## What the label with these words covers, or nothing if there is none now.
+func label_rect(text: String) -> Rect2:
+	return _labels[text].get_global_rect() if _labels.has(text) and _labels[text].is_visible_in_tree() else Rect2()
+
+
 ## Which label is under a touch, or nothing.
 func label_at(at: Vector2) -> String:
 	for text: String in _labels:
