@@ -48,6 +48,8 @@ jobs:
     env:
       SHELLBOUND_STORE: ${{ inputs.store_version }}
       SHELLBOUND_OUTSIDE: ${{ inputs.outside }}
+    outputs:
+      build: ${{ steps.number.outputs.build }}
     concurrency:
       group: testflight
       cancel-in-progress: false
@@ -58,8 +60,12 @@ jobs:
           path: ~/.cache/shellbound-godot
           key: godot-${{ runner.os }}-${{ hashFiles('scripts/install-godot.sh', 'scripts/godot.sha512') }}
       - name: Build number
+        id: number
         # From the clock (UTC), so it always goes up. Apple rejects a repeated or lower number.
-        run: echo "BUILD_NUMBER=$(date -u +%Y%m%d).$((10#$(date -u +%H%M)))" >> "$GITHUB_ENV"
+        run: |
+          number="$(date -u +%Y%m%d).$((10#$(date -u +%H%M)))"
+          echo "BUILD_NUMBER=$number" >> "$GITHUB_ENV"
+          echo "build=$number" >> "$GITHUB_OUTPUT"
       - name: Use the released Xcode
         # Apple does not accept uploads from beta versions.
         run: |
@@ -89,3 +95,32 @@ jobs:
           name: testflight-logs
           path: build/*.log
           retention-days: 7
+
+  label:
+    # A job of its own, so the one that may write here never sees Apple's keys.
+    name: Label the code with the build number
+    needs: upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: build-${{ needs.upload.outputs.build }}
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" --jq .ref
+
+  crashes:
+    # A new build is the moment to look at how the last ones went. Trouble here never spoils the build.
+    name: How earlier builds went
+    needs: upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 scripts/tester_crashes.py

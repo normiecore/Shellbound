@@ -64,6 +64,11 @@ that exact commit. If they are still running, wait for them and start it again.
 Apple usually takes 5 to 30 minutes to process an upload. The version and build number are shown in
 the game, so a bug report can say which build it came from. A TestFlight build lasts 90 days.
 
+Once a build is uploaded, its commit gets a label such as `build-20261224.346`, so `git checkout build-20261224.346` is
+exactly the code a tester has. The run ends with how often the last builds crashed and where, from Tester crashes. A new
+build has no numbers yet, so start [Tester crashes](https://github.com/normiecore/teacuptide/actions/workflows/tester-crashes.yml)
+by hand a day later. Apple counts every crash, but the place in the code is known only when a tester chose to send a report.
+
 Builds are limited to internal testers, and one uploaded that way can never go to friends outside the team or the App Store.
 
 ## Friends outside the team
@@ -95,9 +100,10 @@ Nothing is submitted to Apple for review: that is done by hand in App Store Conn
 
 | Workflow | Runs | Does |
 | --- | --- | --- |
-| Check game | Every pull request, and `main` | Play test and Xcode project export, on Linux |
+| Check game | Every pull request, and `main` | Play test, Xcode project export, and a look for anything private, on Linux |
 | iPhone build check | When the build setup changes | Compiles the iPhone app unsigned, on a Mac |
 | TestFlight | When started by hand, on tested code on `main` | Builds, signs and uploads |
+| Tester crashes | After every build, or when started by hand | Says how often the newest builds crashed, and where |
 | Friends beta | When started by hand | Prepares, sends and opens TestFlight for friends outside the team |
 
 ## Changing things

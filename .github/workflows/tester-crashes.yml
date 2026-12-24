@@ -1,0 +1,22 @@
+name: Tester crashes
+
+# Says how often the newest TestFlight builds crashed, and where. It changes nothing. The
+# TestFlight workflow does the same after every upload. The log is public, so it holds nothing about testers or their phones.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    name: Look
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 scripts/tester_crashes.py
