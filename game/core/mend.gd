@@ -8,7 +8,7 @@ extends RefCounted
 const ALWAYS := ["content_version", "save_id", "created_utc", "last_seen_utc", "steps_seen", "player", "visit", "crab", "home", "bag",
 	"creatures", "places", "people", "choices", "secrets", "wonders", "events", "home_snapshots"]
 const SINCE := {"wardrobe": {}, "kitchen": {}, "berg": {}, "tales": {}, "tides": {}, "friends": {}, "crabs": {}, "options": {}, "postcards": {},
-	"rooms": {}, "links": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": []}
+	"rooms": {}, "links": {}, "revive": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": []}
 const SMALL_CRAB := {"glaze": 0, "name": "", "met_utc": 0.0, "met_at": "long_sand", "age": "little", "shell": "", "shared": 0, "last_day": "",
 	"extra_day": "", "out": false, "ready_utc": null, "for_uid": -1}
 const GARMENT := {"uid": 0, "dye": null, "at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null}
@@ -124,10 +124,11 @@ static func _newer_parts(state: Dictionary, said: PackedStringArray) -> void:
 		if lying != null and not (lying is Dictionary and lying.get("id") is String and lying.get("tile") is Array and lying.tile.size() == 2 and lying.tile.all(is_number)):
 			said.append("links.seed")
 			state.links.seed = null
-		if state.links.get("seed_utc") != null and not is_number(state.links.seed_utc):
-			said.append("links.seed_utc")
-			state.links.seed_utc = null
-		state.links.merge({"seed": null, "seed_utc": null})
+		for key: String in ["seed_utc", "shells_utc"]:
+			if state.links.get(key) != null and not is_number(state.links[key]):
+				said.append("links." + key)
+				state.links[key] = null
+		state.links.merge({"seed": null, "seed_utc": null, "shells_utc": null})
 	if state.has("paintings"):
 		_only(state.paintings, "paintings", said, func(v: Variant) -> bool: return v is Dictionary and v.get("id") is String and is_number(v.get("w")) and is_number(v.get("h")) and v.get("dabs") is String)
 		if not is_number(state.get("paintings_made")):  # Counted on from the last, so that no two are ever the same one.
