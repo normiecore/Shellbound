@@ -202,7 +202,7 @@ func tap_ashore(at: Vector2) -> bool:
 		if gap < best:
 			best = gap
 			found = p
-	if found.is_empty():
+	if found.is_empty() or found[0] == "boulder" and game.pastimes.gap_ashore(at) < best:  # From inside it is seen through, to the shells that ring.
 		return false
 	_go(found, shore)
 	return true

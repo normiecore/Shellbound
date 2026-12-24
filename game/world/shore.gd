@@ -149,7 +149,7 @@ const SPOTS := {
 	},
 	"sounding_caves": {
 		"entry": [11, 13], "pickups": [[4, 12], [12, 10], [8, 7], [11, 7], [3, 4], [12, 4], [3, 10], [13, 12], [10, 9]],
-		"patch_wood": [5, 11], "patch_flower": [14, 11], "patch_found": [5, 13], "ines": [12, 9], "stone_1": [9, 6], "stone_2": [11, 5], "stone_3": [11, 2], "marks": [13, 3], "boulder": [4, 8], "penguin": [2, 11],
+		"patch_wood": [5, 11], "patch_flower": [14, 11], "patch_found": [5, 13], "ines": [12, 9], "stone_1": [9, 6], "stone_2": [11, 5], "stone_3": [11, 2], "marks": [13, 3], "boulder": [4, 8], "penguin": [2, 11], "pearl": [5, 5],
 	},
 	"washing_cove": {
 		"entry": [7, 14], "pickups": [[3, 11], [11, 11], [6, 9], [9, 7], [12, 10], [2, 10], [6, 10]],
@@ -946,6 +946,8 @@ func show_life(sim: Sim) -> void:
 		glass.glow = 1.0 if lit == "lit" else 0.0
 		glass.ball(Vector3.ZERO, Vector3(0.14, 0.22, 0.14), Color("fff0c0") if lit == "lit" else Color("7d8a88"), 9, 7)
 		_lamp_glow = _look.put(glass, self, lamp_position())
+	if place == "sounding_caves":
+		PearlPlace.dress(self, sim)
 	(get_parent() as Shore if OUTER.has(place) else self)._find_cut_off()
 
 
