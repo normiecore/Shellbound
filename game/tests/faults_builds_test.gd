@@ -18,6 +18,9 @@ func case_homes_from_every_build() -> void:
 		for change in Kept.lost(was, sim.state) + odd():
 			check(false, change)
 		for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
+			if House.is_house(thing):  # HouseView draws whole houses, and nobody reads a word about one square.
+				check(drawn(Sim.tile_of(thing)), "a room at %s cannot be seen" % Sim.tile_of(thing))
+				continue
 			check(main.words.objects.has(thing.id) or main.words.plants.has(thing.id), "no words for " + thing.id)
 			var node: Node3D = main.home.things.get(int(thing.uid))
 			check(node != null and not node.find_children("*", "MeshInstance3D", true, false).is_empty(), "%s cannot be seen" % thing.id)
@@ -26,3 +29,10 @@ func case_homes_from_every_build() -> void:
 			check(false, "a day later: " + line)
 		for i in range(before, failures.size()):
 			failures[i] = "%s: %s" % [file, failures[i]]
+
+
+func drawn(tile: Vector2i) -> bool:
+	for group: Dictionary in main.home.houses._groups.values():
+		if tile in group.tiles:
+			return not group.node.find_children("*", "MeshInstance3D", true, false).is_empty()
+	return false
