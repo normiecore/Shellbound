@@ -428,7 +428,7 @@ static func _cuts_off(sim: Sim, tile: Vector2i) -> bool:
 	_solid = there[0]
 	_flat = there[1]
 	return _joined(sim, left.keys()).any(func(f: Array) -> bool:
-		return f.size() > 1 and f.any(func(t: Vector2i) -> bool: return t - tile in Rims.SIDES) and _best_stair(sim, tiles, f) == null)
+		return f.size() > 1 and f.any(func(t: Vector2i) -> bool: return t - tile in Rims.SIDES) and _best_stair(tiles, f) == null)
 
 
 ## A room that grows keeps its roof.
