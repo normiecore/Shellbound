@@ -10,6 +10,8 @@ func play() -> void:
 	vanes = pastime("vanes")
 	light("dusk" if wants("dusk") and not only.is_empty() else "day")
 	sim.state.secrets.append("s_old_shell")
+	if wants("home"):
+		await at_home()
 	sim.state.choices.c_garden = "wild"
 	await stand_on("grass_shoulder")
 	hill = main.shore
@@ -31,7 +33,7 @@ func the_vanes() -> void:
 	await picture("before")
 	for i in [1, 0, 2]:
 		main.view.reframe("vanes")
-		await wait(2.0)
+		await wait(3.5)
 		await tap_at(on_screen(hill.to_global(vanes.top(i) + Vector3(0, 0.2, 0))))
 		await until(func() -> bool: return vanes.on, "a touch on vane %d goes to it" % (i + 1), 20.0)
 		await wait(2.0)
@@ -120,7 +122,7 @@ func inside() -> void:
 
 func the_rest() -> void:
 	var doors := pastime("doors")
-	main.walker.enter(Vector2i(6, 8), hill.at, hill.can_walk)
+	main.walker.enter(Vector2i(6, 7), hill.at, hill.can_walk)
 	main.hud.close()
 	await wait(2.0)
 	await picture("beside")
@@ -137,3 +139,27 @@ func the_rest() -> void:
 	doors.back()
 	await wait(1.0)
 	check(not doors.on and main.person.visible, "and it can be left")
+
+
+## The lamp goes out when they go, and lights itself when they are back.
+func at_home() -> void:
+	var house := pastime("house")
+	house.kept().lamp = true
+	var lamp := put("door_lamp", main.free_tile_near(Vector2i(3, 4)))
+	await wait(2.0)
+	check(sim.is_on(lamp), "it is lit when it is put down")
+	main.uses.touch(lamp, Vector2.ZERO)
+	await until(func() -> bool: return not sim.is_on(lamp), "a touch puts it out", 6.0)
+	main.uses.touch(lamp, Vector2.ZERO)
+	await until(func() -> bool: return sim.is_on(lamp), "and lights it", 6.0)
+	await picture("lamp_home")
+	await stand_on("grass_shoulder")
+	await wait(1.0)
+	check(not sim.is_on(lamp), "it is out while they are ashore")
+	main.ashore.go_up()
+	await quickly(func() -> bool: return main.mode == main.Mode.HOME, "going up again")
+	main.hud.close()
+	await until(func() -> bool: return sim.is_on(lamp), "and has lit itself when they are home", 20.0)
+	await wait(1.0)
+	await picture("lamp_welcome")
+	house.kept().lamp = false

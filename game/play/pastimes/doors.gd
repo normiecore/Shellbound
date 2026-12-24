@@ -95,7 +95,7 @@ func _here() -> bool:
 
 
 func gap_ashore(at: Vector2) -> float:
-	return game.screen_gap(_shore.to_global(_homes[2].origin), at) * 1.4 if _here() else INF
+	return game.screen_gap(_shore.to_global(_homes[2].origin), at) if _here() else INF
 
 
 func tap_ashore(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:

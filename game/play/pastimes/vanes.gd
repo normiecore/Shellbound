@@ -171,6 +171,20 @@ func _points() -> Array:
 	return out
 
 
+## The nearest vane the wind hasn't got yet, and after that the door.
+func to_see() -> Vector3:
+	if _shore == null or game.shore != _shore or game.sim.walked_in != "" or is_open() and game.sim.seen("told:shell"):
+		return Vector3.INF
+	if is_open():
+		return _shore.to_global(VaneModels.DOOR + Vector3(0, 0.55, 0))
+	var best := Vector3.INF
+	for i in 3:
+		var there := _shore.to_global(top(i))
+		if not is_right(i) and there.distance_to(game.person.global_position) < best.distance_to(game.person.global_position):
+			best = there
+	return best
+
+
 func gap_ashore(at: Vector2) -> float:
 	return _points().reduce(func(least: float, p: Array) -> float: return minf(least, game.screen_gap(p[1], at)), INF)
 
