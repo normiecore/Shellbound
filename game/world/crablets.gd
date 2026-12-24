@@ -1,12 +1,12 @@
 class_name Crablets
 extends Node3D
 ## The four ghost crablets, Pim, Bo, Dilly and Tuck, always in that order and always in a line, with room left between
-## Dilly and Tuck. At home they stand near the pigface copying the big crab, and now and then Pim marches them somewhere
+## Dilly and Tuck until their story has come to where nobody is missing. At home they stand near the pigface copying the big crab, and now and then Pim marches them somewhere
 ## else. Each has its own way of going about it. What they say is in play/residents.gd.
 
 const WHO := Residents.LINE
 const ALONG := [0.0, 0.5, 1.0, 1.95]  ## How far behind Pim each has its place, in metres. One place is left free.
-const GAP := 1.48  ## Where that is.
+const CLOSE := [0.0, 0.5, 1.0, 1.5]  ## The same once there is nobody to leave it for.
 const PACE := 0.75
 const STAY := [26.0, 55.0]  ## Seconds in one spot.
 const SHY := 1.7  ## This near, Tuck is only two eyes.
@@ -18,6 +18,7 @@ var middle := Vector2i(-99, 0)  ## The middle tile of the three they stand on, o
 var hails := {}  ## Those who would like to be spoken to.
 var talking := ""  ## Whoever is saying something. Nobody marches meanwhile.
 var faces := 0.0  ## Which way whoever is talking has turned, to be seen up close.
+var is_whole := false  ## Nobody is missing any more, so there is no gap.
 var copies := false  ## The big crab is doing something worth copying.
 var _way := -1.0  ## Which way along the row Pim is from the others: -1 left, 1 right.
 var _wide := false  ## Room for a proper line. Otherwise they stand two by two.
@@ -60,7 +61,11 @@ func is_marching() -> bool:
 
 ## The place nobody stands in, in this node's own space, or Vector3.INF when there isn't one just now.
 func gap() -> Vector3:
-	return (one("dilly").position + one("tuck").position) * 0.5 if _wide and not is_marching() else Vector3.INF
+	return (one("dilly").position + one("tuck").position) * 0.5 if _wide and not is_whole and not is_marching() else Vector3.INF
+
+
+func _behind(i: int) -> float:
+	return CLOSE[i] if is_whole else ALONG[i]
 
 
 ## The tiles that are theirs, for everybody else to keep off.
@@ -155,7 +160,7 @@ func stand() -> void:
 
 func _spot(i: int) -> Vector3:
 	if _wide:
-		return Vector3(_way * (0.975 - ALONG[i]), 0, 0)
+		return Vector3(_way * (0.5 * _behind(WHO.size() - 1) - _behind(i)), 0, 0)
 	return Vector3(((i % 2) - 0.5) * 0.5, 0, (i / 2) * 0.44 - 0.22)
 
 
@@ -192,7 +197,7 @@ func _march() -> void:
 		behind.append(position + one(WHO[i]).position * Vector3(1, 0, 1))
 	middle = to
 	_begin(behind, route)
-	_far = ALONG[-1]
+	_far = _behind(WHO.size() - 1)
 
 
 ## `behind` is the line as it stands, last first, so that each goes where the one in front has been.
@@ -201,7 +206,7 @@ func _begin(behind: PackedVector3Array, route: Array[Vector2i]) -> void:
 	_trail = behind
 	for t in route.slice(0, -3):
 		_trail.append(home.tile_middle(t))
-	for x: float in [-1.0, 0.975]:  # Along the row, until Pim is where the line begins.
+	for x: float in [-1.0, 0.5 * _behind(WHO.size() - 1)]:  # Along the row, until Pim is where the line begins.
 		_trail.append(home.tile_middle(middle) + Vector3(_way * x, 0, 0))
 	_long = 0.0
 	for i in range(1, _trail.size()):
@@ -262,7 +267,7 @@ func _walk_on(dt: float) -> void:
 		return
 	_far = minf(_far + dt * PACE, _long)
 	_lag = move_toward(_lag, 0.32 if _far < _long - 1.0 else 0.0, dt * 0.09 if _far < _long - 1.0 else dt * 0.4)
-	if not _looked and _far > maxf(_long * 0.55, ALONG[-1] + 0.4):
+	if not _looked and _far > maxf(_long * 0.55, _behind(WHO.size() - 1) + 0.4):
 		_looked = true
 		_looks = 1.7
 	if _far >= _long and _lag <= 0.0:
@@ -298,7 +303,7 @@ func _move(i: int, who: String, time: float, dt: float, watcher: Vector3, crab_m
 	var walks := is_marching()
 	var up := 0.0
 	if walks:
-		var far: float = _far - ALONG[i] - (_lag if who in ["dilly", "tuck"] else 0.0)
+		var far: float = _far - _behind(i) - (_lag if who in ["dilly", "tuck"] else 0.0)
 		c.visible = far > 0.0 or not _arriving
 		spot = _on_trail(maxf(far, 0.0)) - position
 		var ahead := _on_trail(maxf(far, 0.0) + 0.25) - position

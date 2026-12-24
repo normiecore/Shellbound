@@ -159,7 +159,7 @@ func short_nap() -> void:
 	await nap("ben", 5.0, 5.0)
 	await nap("ann", 20.0, 18.0)
 	sleep("ann", true)
-	await nap("ben", 10.0, 6.0)
+	await nap("ben", 10.0, 4.0)  # Well short of Party.GONE since Ann was last heard, even if that word got lost.
 	sleep("ann", false)
 	await wait(1.5)
 	for who: String in ["ben", "cat"]:

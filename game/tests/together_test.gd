@@ -164,7 +164,7 @@ func turn_on(who: String) -> void:
 	var p := Phone.new()
 	p.who = who
 	p.path = "user://together_%s_%d.json" % [who, OS.get_process_id()]
-	var state := SaveFile.decode(FileAccess.get_file_as_string("res://tests/home_20261222.json"))
+	var state: Dictionary = preload("res://tests/homes.gd").early()  # With the four small crabs known, who would answer touches meant for a friend.
 	state.crab.name = "Secret " + who
 	state.save_id = "id-" + who
 	if OS.has_environment("TEXT"):
