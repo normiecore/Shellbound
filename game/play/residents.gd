@@ -169,10 +169,10 @@ func _say(who: String, lines: Array, done: Callable) -> void:
 	game.sound.play("chirp")
 	game.close.talk(here.one(who), Named.about(who).name, lines.map(func(l: String) -> String: return l.format({"crab": game.crab_name()})), done, {
 		"who": who,
-		"cast": func(id: String) -> Dictionary: return {"node": here.one(id), "name": Named.about(id).name} if id in Residents.LINE else {},
+		"cast": func(id: String) -> Dictionary: return {"node": line().one(id), "name": Named.about(id).name} if id in Residents.LINE and line() else {},
 		"ended": func() -> void:
-			if is_instance_valid(here):
-				here.talking = ""})
+			if line():
+				line().talking = ""})
 	here.talking = who
 	here.faces = game.close.faces(here)
 
