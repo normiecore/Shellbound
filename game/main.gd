@@ -546,7 +546,7 @@ func _process(dt: float) -> void:
 	_guide()
 	_label_things()
 	var heard: String = ashore.part().place if shore else "sea"
-	sound.set_scene("long_sand" if heard == "dunes" else heard, light_now(), crab_is_moving())
+	sound.set_scene({"dunes": "long_sand", "middle": "green_pool", "burrows": "grass_shoulder"}.get(heard, heard), light_now(), crab_is_moving())
 
 
 ## From a beach the garden's shadows fall where nobody can see them, and from further inland so do the crab's. Each of
@@ -771,7 +771,7 @@ func _aim_view(dt: float) -> void:
 		var there := middle.lerp(person.global_position, clampf(1.5 - view.zoom, 0.5, 1.0))
 		view.follow(dt, crab.yaw(), dressing.look_at_them(there + Vector3(0, 0.4, 0), dt))
 	view.pace = lerpf(view.pace, 2.2, 1.0 - exp(-dt * 0.8))
-	look.keep_clear(view.position, shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO, view.shot in ["shore", "pool", "dunes", "frogs", "lamps", "vanes", "hut", "behind", "cliff", "cave"] or view.shot == "framed" and view.framed.get("clear", false))
+	look.keep_clear(view.position, shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO, view.shot in ["shore", "pool", "dunes", "middle", "burrows", "frogs", "lamps", "vanes", "hut", "behind", "cliff", "cave"] or view.shot == "framed" and view.framed.get("clear", false))
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - dt)
 		view.position += Vector3(sin(_time * 31.0), sin(_time * 37.0 + 1.0), 0) * 0.07 * minf(_shake, 1.0)
@@ -814,8 +814,9 @@ func _lamps() -> Array[Vector4]:
 	if sim.state.crab.place == "river_mouth" and "s_hook" in sim.state.secrets:
 		var p: Vector3 = ashore.land().transform * (Shore.HOOK + Vector3(0, -0.3, 0.12))
 		out.append(Vector4(p.x, p.y, p.z, 1.2))
-	if shore and shore.inland:
-		out.append_array(shore.inland.lamps())
+	if shore:
+		for part: Shore in shore.parts().slice(1):
+			out.append_array(part.lamps())
 	if shore:
 		out.append_array(stories.lamps())
 		out.append_array(pastimes.named("lamps").lights())

@@ -116,6 +116,11 @@ func _look_after_shore(dt: float) -> void:
 					_shown.erase(ashore[beach])
 			ashore.clear()
 		return
+	for beach: Shore in ashore.keys():
+		if beach not in out.parts():  # They went through a hill and came out behind another landing.
+			ashore[beach].queue_free()
+			_shown.erase(ashore[beach])
+			ashore.erase(beach)
 	for beach: Shore in out.parts():
 		if not ashore.has(beach):
 			ashore[beach] = _settle_in(beach)
