@@ -52,7 +52,7 @@ static func _fig(shore: Shore, n: Nature, thin: Nature) -> void:
 		Pool.crown(n.tall, fork + Vector3(cos(a) * 0.85, 2.55 + 0.12 * sin(i * 2.0), sin(a) * 0.80), Vector3(1.20, 0.62, 1.15), 7, Kit.LEAF.lightened(0.07), 0.62)
 	Pool.crown(n.tall, fork + Vector3(0, 3.0, 0), Vector3(1.05, 0.55, 1.0), 7, Kit.LEAF.lightened(0.10), 0.70)
 	# Roots let down all round, thickest under the limbs. Over a path they stop well above anybody's hat.
-	for i in 44:
+	for i in 38:
 		var l: Array = LIMBS[i % LIMBS.size()]
 		var a: float = l[0] + n.rng.randf_range(-0.42, 0.42)
 		var far: float = n.rng.randf_range(0.42, 1.12) * l[1]
@@ -114,7 +114,7 @@ static func _rims(shore: Shore, n: Nature, thin: Nature) -> void:
 		if (t[2] as String).begins_with("shrub"):
 			thin.put(t[2], p, t[0] * 2.1, t[3], Nature.SINKS, Color.WHITE, 0.026)
 		else:
-			thin.put_wild(t[2], 2, Transform3D(Basis(Vector3.UP, t[0] * 2.1).scaled(Vector3.ONE * t[3]), p), 0.012, false)
+			thin.put_wild(t[2], 2, Transform3D(Basis(Vector3.UP, t[0] * 2.1).scaled(Vector3.ONE * t[3]), p), 0.015, false)
 	for r: Array in [["rock_mid_a", 3, 7, 0.75]]:
 		n.put(r[0], shore.at(Vector2i(r[1], r[2]) + shore._origin), r[1] * 1.3, r[3], Nature.STANDS, Color(1, 1, 0.95), 0.015)
 
@@ -128,27 +128,27 @@ static func _green(shore: Shore, n: Nature) -> void:
 		var p := Vector3(n.rng.randf_range(-7.8, 7.8), 0, IN + n.rng.randf_range(-0.3, 15.0))
 		if not _may_grow(shore, p, 0.55) or shore.floor_at(p.x, p.z) < 1.9 or _drift(p) < -0.05:
 			continue
-		n.put(["fern_a", "fern_b"][i % 2], p, n.rng.randf() * TAU, n.rng.randf_range(0.55, 0.95), Nature.SMALL, Color.WHITE.lerp(Color(0.92, 1.0, 0.80), n.rng.randf()), 0.045)
-	for i in 390:  # Long grass over every lip.
+		n.put(["fern_a", "fern_b"][i % 2], p, n.rng.randf() * TAU, n.rng.randf_range(0.55, 0.95), Nature.SMALL, Color.WHITE.lerp(Color(0.92, 1.0, 0.80), n.rng.randf()), 0.075)
+	for i in 320:  # Long grass over every lip.
 		var p := Vector3(n.rng.randf_range(-7.9, 7.9), 0, IN + n.rng.randf_range(-0.4, 15.4))
 		p.y = shore.floor_at(p.x, p.z)
 		if not _may_grow(shore, p, 0.30) or p.y < 1.9 and n.rng.randf() < 0.72:
 			continue
 		var tall := n.rng.randf_range(0.20, 0.42) if p.y > 1.9 else n.rng.randf_range(0.12, 0.20)
 		m.tuft(p - Vector3(0, 0.02, 0), 6, tall, Color("6f8a48"), m.vary(Color("c3c878"), 0.05), 0.030, 0.75)
-	for i in 54:
+	for i in 42:
 		var p := Vector3(n.rng.randf_range(-7.6, 7.6), 0, IN + n.rng.randf_range(0.0, 15.0))
 		if not _may_grow(shore, p, 0.45) or _drift(p + Vector3(3, 0, 5)) < -0.15:
 			continue
 		m.glow = 0.0
 		Kit.flowers(m, p, n.rng.randi_range(3, 6), colours[(roundi(p.x * 0.35 + p.z * 0.5) % 5 + 5) % 5], shore.floor_at)
-	n.scatter(["rock_small_a", "rock_small_b", "rock_small_c"], 26, Rect2(-7.8, IN, 15.6, 15), func(p: Vector3) -> bool: return p.y > 1.9 and _may_grow(shore, p, 0.5), Vector2(0.5, 1.1), Nature.SMALL, true)
+	n.scatter(["rock_small_a", "rock_small_b", "rock_small_c"], 15, Rect2(-7.8, IN, 15.6, 15), func(p: Vector3) -> bool: return p.y > 1.9 and _may_grow(shore, p, 0.5), Vector2(0.5, 1.1), Nature.SMALL, true)
 	m.glow = Kit.MATT
 	for i in 46:  # Where this hollow and the next lie against each other, and along the back, no edge shows.
 		var x := n.rng.randf_range(-7.9, 7.9)
 		var z := -23.95 if i % 2 else IN - 0.42
 		if absf(x + 0.9) > 0.7:
-			m.tuft(Vector3(x, shore.floor_at(x, z) - 0.04, z + n.rng.randf_range(-0.15, 0.1)), 9, n.rng.randf_range(0.28, 0.5), Color("6f8a48"), m.vary(Color("c3c878"), 0.05), 0.036, 1.0)
+			m.tuft(Vector3(x, shore.floor_at(x, z) - 0.04, z + n.rng.randf_range(-0.15, 0.1)), 7, n.rng.randf_range(0.28, 0.5), Color("6f8a48"), m.vary(Color("c3c878"), 0.05), 0.036, 1.0)
 	m.glow = 0.0
 	for t: Array in [[-3.95, -35.2, 0.8, 4], [-1.15, -35.55, 0.7, 3], [-6.1, -31.2, 0.8, 4]]:
 		Pool.toadstools(m, Vector3(t[0], shore.floor_at(t[0], t[1]) - 0.01, t[1]), t[2], t[3])

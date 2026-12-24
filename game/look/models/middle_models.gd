@@ -128,6 +128,7 @@ static func burrow(m: MeshKit, p: Vector3, out: Vector3, r: float, floor_y: floa
 	m.stuff = "brass"
 	m.ball(Vector3(d * 0.55, -0.135, d * 0.18), 0.045, Color("e8b84a"), 8, 6)
 	m.stuff = ""
+	m.glow = MATT
 	# The turf hangs over the top of the lip a little, and grows on the brow.
 	for i in 44:
 		var a := lerpf(PI + 0.05, TAU - 0.05, (i + 0.5) / 44.0) + m.rng.randf_range(-0.03, 0.03)
@@ -141,6 +142,7 @@ static func burrow(m: MeshKit, p: Vector3, out: Vector3, r: float, floor_y: floa
 		var back := m.rng.randf_range(0.10, 0.75)
 		var k := r * lerpf(1.80, 2.16, smoothstep(0.1, 0.7, back))
 		m.tuft(p + side * cos(a) * k - out * back + Vector3(0, sin(a) * k - 0.03, 0), 5, 0.24, TURF.darkened(0.12), SUNNY, 0.028, 0.6)
+	m.glow = 0.0
 	for i in 9:
 		var a := lerpf(0.35, PI - 0.35, m.rng.randf())
 		_flower(m, p + side * cos(a) * r * 1.84 - out * 0.16 + Vector3(0, sin(a) * r * 1.88, 0), 0.14, 0.050, Color("fbf3e2") if i % 3 else Color("f6c84c"))
