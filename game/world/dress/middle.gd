@@ -3,6 +3,8 @@ extends RefCounted
 ## round door in the bank. The banks are thick with fern and flowers, and the middle is worn bare by sitting about.
 
 const Kit := preload("res://look/models/middle_models.gd")
+const Rope := preload("res://look/models/rope_models.gd")
+const ROPE_WAY := Vector3(-0.88, 0, -0.475)  ## Over the hill to the Green Pool.
 const Pool := preload("res://look/models/pool_models.gd")
 const IN := -39.5  ## Row 0 of this place is this far in, in the landing's space.
 const RING := Vector3(-0.5, 1.65, -31.4)
@@ -25,6 +27,10 @@ static func dress(shore: Shore, n: Nature) -> void:
 	await Cover.breath()
 	_middle(shore, n)
 	_burrow(shore, n)
+	var at := shore.at(shore.spot("rope")) + Vector3(-0.42, 0, -0.30)
+	at.y = shore.floor_at(at.x, at.z)
+	shore.extras["rope"] = [at, ROPE_WAY]
+	Rope.post(n.kit, at, ROPE_WAY)
 	await Cover.breath()
 	_rims(shore, n, thin)
 	var low := thin.finish(shore._look)[Nature.SINKS]

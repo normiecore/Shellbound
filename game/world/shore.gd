@@ -192,21 +192,22 @@ const SPOTS := {
 	},
 	"river_mouth": {
 		"entry": [2, 13], "pickups": [[3, 11], [5, 9], [11, 9], [12, 6], [4, 5], [2, 8], [13, 9], [5, 7], [12, 8]],
-		"patch_grass": [3, 6], "patch_flower": [3, 9], "tree_frog": [12, 11], "hawk_moths": [12, 7], "bartle": [4, 12], "lamp": [5, 11], "path": [5, 1], "olive": [12, -4],
+		"patch_grass": [3, 6], "patch_flower": [3, 9], "patch_found": [6, 10], "tree_frog": [12, 11], "hawk_moths": [12, 7], "bartle": [4, 12], "lamp": [5, 11], "path": [5, 1], "olive": [12, -4],
 		"lamp_1": [8, 12], "lamp_2": [9, 12], "lamp_3": [11, 12], "ferry_door": [12, 12],
 	},
 	"green_pool": {
 		"entry": [5, 15], "pickups": [[3, 10], [12, 10], [3, 12], [13, 11], [8, 12]], "patch_grass": [10, 15], "patch_flower": [14, 10], "patch_found": [3, 14], "secret": [2, 8],
 		"water_dragon": [10, 6], "flying_fox": [10, 8], "pool_frogs": [5, 10],
-		"frog_1": [11, 10], "frog_2": [5, 11], "frog_3": [10, 11], "frog_4": [4, 10], "steps": [3, 9],
+		"frog_1": [11, 10], "frog_2": [5, 11], "frog_3": [10, 11], "frog_4": [4, 10], "steps": [3, 9], "rope": [1, 12],
 	},
 	"dunes": {
-		"entry": [7, 15], "pickups": [[3, 8], [8, 6], [12, 11], [6, 13], [10, 13], [12, 6]], "patch_grass": [11, 13],
+		"entry": [7, 15], "pickups": [[3, 8], [8, 6], [12, 11], [6, 13], [10, 13], [12, 6]], "patch_grass": [11, 13], "patch_flower": [2, 9], "patch_found": [13, 13],
 		"plot_1": [6, 11], "plot_2": [10, 11], "plot_3": [4, 9], "plot_4": [12, 9], "plot_5": [6, 7], "plot_6": [10, 7],
 	},
 	"middle": {
-		"entry": [7, 15], "pickups": [[5, 8], [10, 9], [9, 4], [6, 11], [11, 6]], "patch_grass": [5, 10],
+		"entry": [7, 15], "pickups": [[5, 8], [10, 9], [9, 4], [6, 11], [11, 6]], "patch_grass": [5, 10], "patch_flower": [11, 10], "patch_found": [4, 12],
 		"burrow": [13, 7], "doris": [12, 8], "seat": [5, 6], "meet_1": [6, 9], "meet_2": [8, 9], "meet_3": [9, 7], "meet_4": [7, 5],
+		"rope": [3, 9],
 	},
 	"burrows": {
 		"entry": [3, 15], "pickups": [[8, 10], [2, 10], [5, 3], [3, 3]],
@@ -215,7 +216,7 @@ const SPOTS := {
 	},
 	"grass_shoulder": {
 		"entry": [6, 13], "pickups": [[3, 12], [8, 11], [4, 9], [12, 10], [6, 7], [2, 9], [10, 12], [9, 8], [13, 8]],
-		"patch_grass": [1, 11], "patch_flower": [12, 12],
+		"patch_grass": [1, 11], "patch_flower": [12, 12], "patch_found": [1, 9],
 		"secret": [11, 8], "honeyeater": [3, 6], "bench": [11, 2],
 		"vane_1": [5, 8], "vane_2": [10, 10], "vane_3": [12, 9], "front_door": [8, 8], "burrow_door": [3, 0],
 	},

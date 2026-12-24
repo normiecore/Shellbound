@@ -12,7 +12,7 @@ var potting: Potting
 var making: Making
 var _bench := {}  ## The workbench stood at.
 var _piece: Node3D  ## What is being made, on the bench.
-var _turned := 0.4
+var _turned := 0.0
 var _pot := {}  ## The wheel sat at.
 var _pot_part: MeshInstance3D
 var _open := 1.0
@@ -319,11 +319,12 @@ func _to_bench(uid: int) -> void:
 	var node := node_of(bench)
 	var side := 0.30 if node.to_local(game.person.global_position).z < 0.35 else PI - 0.30
 	var kept: Variant = own(bench, "last")
-	making = Making.new(Workshop.tidy(kept), Workshop.materials(game.sim), Pottery.colours(game.sim), game.hud._safe)
-	if kept is Dictionary and kept.get("job") in Workshop.JOBS:
-		making.job = kept.job
-	if making.look.of not in making.materials:
-		making.look.of = making.materials[0]
+	var offers := {}
+	for job: String in Workshop.jobs(game.sim):
+		offers[job] = Workshop.materials(game.sim, job)
+	var last: String = kept.job if kept is Dictionary and offers.has(kept.get("job")) else Workshop.JOBS[0]
+	making = Making.new(Workshop.tidy(kept, last), offers, Pottery.colours(game.sim), game.hud._safe)
+	making.choose(last)
 	making.counts = func(of: String) -> int: return int(game.sim.state.bag.materials.get(of, 0))
 	making.picture = func(of: String) -> Texture2D: return game.hud.thumbs.get(of)
 	making.place = func() -> Vector2: return game.view.unproject_position(node_of(_bench).to_global(Models.BENCH + Vector3(0, 0.30, 0)))
@@ -334,6 +335,8 @@ func _to_bench(uid: int) -> void:
 	_piece = Node3D.new()
 	node.add_child(_piece)
 	_piece.position = Models.BENCH
+	_turned = side + 0.35  # Its front to the player, whichever side that is.
+	_piece.rotation.y = _turned
 	_on_bench(false)
 	making.help = game.content.said.workshop["job_" + making.job]
 	game.hud.hush()
@@ -349,14 +352,18 @@ func _on_bench(anew: bool) -> void:
 	for old in _piece.get_children():
 		old.queue_free()
 	var channel := making.job == "channel"
-	var made := FurnitureModels.SETS.workshop.own_mesh("feeder", "%s,%s,%s,0,0" % [making.look.of, making.look.paint, making.look.mark]) if not channel \
-			else ObjectModels.get_mesh("channel_%s~straight" % making.look.of, making.look.paint)
-	game.look.put_mesh(made, _piece)
-	_piece.scale = Vector3.ONE * (0.85 if channel else 0.62)
+	if making.job == "feeder":
+		game.look.put_mesh(FurnitureModels.SETS.workshop.own_mesh("feeder", "%s,%s,%s,0,0" % [making.look.of, making.look.paint, making.look.mark]), _piece)
+	else:
+		var id := Workshop.thing_of(making.job, making.look.of)
+		game.look.put_mesh(ObjectModels.get_mesh(id + ("~straight" if channel else ""), making.look.paint), _piece)
+		for part: String in FurnitureModels.moves(id):
+			game.look.put_mesh(ObjectModels.get_mesh(id + "__" + part, making.look.paint), _piece)
+	_piece.scale = Vector3.ONE * (0.85 if channel else 0.30 if making.job == "glasshouse" else 0.62)
 	if not anew:
 		return
 	making.help = game.content.said.workshop["of_%s_%s" % [making.look.of, making.job]]
-	if not channel and making.look.mark == "" and making.look.paint != "":
+	if making.job == "feeder" and making.look.mark == "" and making.look.paint != "":
 		making.help = game.content.said.workshop.turn_it
 	game.sound.effect("place", 1.15 + randf() * 0.1, 0.5)
 	var t := _piece.create_tween()

@@ -5,6 +5,7 @@ extends RefCounted
 ##
 ## bees  Two different plants side by side that have grown up, both with something for a bee and one of them a flower: each
 ##       gives one more when it is picked.
+## moths  A flower of the night close to a wax lamp that is lit: moths see to it, and it gives one more.
 ## pond  A pond with a plant beside it that likes its feet wet, or grass: a bird stops there and leaves a seed.
 ##
 ## Saved in state.links as {found: {link: when it was first there}, seed: {id, tile} or null, seed_utc: when the next one
@@ -79,6 +80,21 @@ static func has_bees(sim: Sim, plant: Dictionary) -> bool:
 	return plants.has(plant) and plants.any(func(p: Dictionary) -> bool: return _suit(sim, plant, p))
 
 
+const BY_LAMP := 2  ## How many squares from a wax lamp the moths go.
+
+
+## The night flowers that moths come to.
+static func by_a_lamp(sim: Sim) -> Array:
+	var garden := Rooms.garden(sim)
+	var lamps: Array = garden.items.filter(func(i: Dictionary) -> bool: return i.id == "wax_lamp" and sim.is_on(i))
+	if lamps.is_empty():
+		return []
+	return garden.plants.filter(func(p: Dictionary) -> bool:
+		return sim.is_grown(p) and _any(sim, p, ["night"]) and lamps.any(func(l: Dictionary) -> bool:
+			var off := (Sim.tile_of(l) - Sim.tile_of(p)).abs()
+			return maxi(off.x, off.y) <= BY_LAMP))
+
+
 ## There is a grown flower, and no bees yet.
 static func wants_a_neighbour(sim: Sim) -> bool:
 	return not has(sim, "bees") and Rooms.garden(sim).plants.any(func(p: Dictionary) -> bool: return sim.is_grown(p) and _any(sim, p, FLOWERS))
@@ -151,6 +167,8 @@ static func step(sim: Sim, now: float) -> void:
 	var l := of(sim)
 	if not l.found.has("bees") and not bee_pairs(sim).is_empty():
 		_find(sim, "bees", now)
+	if not l.found.has("moths") and not by_a_lamp(sim).is_empty():
+		_find(sim, "moths", now)
 	if l.seed != null and not _is_free(sim, _tile(l.seed)):  # Something was put there. It is moved over rather than lost.
 		var by := by_the_pond(sim)
 		var to: Variant = _beside(sim, by) if not by.is_empty() else null

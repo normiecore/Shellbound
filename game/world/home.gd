@@ -468,11 +468,17 @@ func join_now() -> void:
 		OS.delay_usec(200)  # The joining is done beside the game.
 
 
+const CARRIES := ["holds", "shows", "sewn", "skin", "look"]
+
+
 ## Whether it is lit, what it holds and what hangs from it, as text that changes when any of them does.
 func _what_is_on(item: Dictionary) -> String:
 	if Groundwork.is_surface(item.id) or item.id in [Land.BOARDS, Land.LAWN]:
 		return FurnitureModels.drawn(item, sim, item.id) + FurnitureModels.state(item, sim)
-	var out := drawn(item) + str([sim.is_on(item), item.get("holds"), item.get("shows"), item.get("sewn"), item.get("skin"), item.get("look")]) + FurnitureModels.state(item, sim)
+	var out := drawn(item) + ("+" if sim.is_on(item) else "-") + FurnitureModels.state(item, sim)
+	for part: String in CARRIES:  # Most things have none of these, and this is asked of everything in the garden.
+		if item.get(part) != null:
+			out += part + str(item[part])
 	if item.id == Cups.DRESSER:
 		out += str(Cups.on_shelf(sim))
 	if item.id == "washing_line":

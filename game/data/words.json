@@ -14,7 +14,7 @@
   "show": "Show me",
   "back": "Back",
   "close": "Close",
-  "stuff": {"driftwood": "Driftwood", "stone": "Stones", "fibre": "Long grass", "shells": "Shells", "clay": "Clay", "glass": "Sea glass", "copper": "Old copper"},
+  "stuff": {"driftwood": "Driftwood", "stone": "Stones", "fibre": "Long grass", "shells": "Shells", "clay": "Clay", "glass": "Sea glass", "copper": "Old copper", "reeds": "Reeds", "wax": "Beeswax", "sandstone": "Sandstone", "bark": "Paperbark"},
   "wants": {"water": "Some water", "damp": "A plant that likes the damp", "lamp": "A lamp", "fruit": "Something with fruit", "perch": "Somewhere to perch", "stone": "A flat stone", "nectar": "Flowers with nectar", "line": "A line to hang from", "burrow": "A burrow box", "grass": "Silver grass"},
   "animals": {
    "crablets": "Very small, very pale, and very keen on doing whatever the big one does.",
@@ -185,6 +185,10 @@
    "clay": ["You've dug as far as it's soft. It won't take long to settle."],
    "glass": ["No more glass just now. The sea is still working on the rest."],
    "copper": ["The rest won't come loose yet. The waves are seeing to it."],
+   "reeds": ["Cut down to the water. Reeds don't need asking twice."],
+   "wax": ["That's the old comb gone. They leave a bit more each time they move house."],
+   "sandstone": ["The rest is still holding up the dune. The wind will loosen some."],
+   "bark": ["The tree has let go of all it wants to. It peels again before long."],
    "plant": ["You've just picked this one. It won't be long until there's more."]
   },
   "look_at": {
@@ -374,6 +378,9 @@
  },
  "ways": {
   "hill": "The burrow goes in a little way and stops at a door. The door is shut.",
+  "rope": "A rope goes up through the trees and over the hill. Whatever runs on it is somewhere else.",
+  "rope_away": "The basket is at the other end, by the Green Pool. Somebody there would have to pull.",
+  "rope_pull": ["You pull, hand over hand. Something creaks, a long way up.", "There it is, coming down through the leaves. It has a cushion.", "It bumps against the post and waits for you."],
   "dug": ["The earth falls away, and there is lamplight on the other side.", "Through. There's a draught along it, and a smell of toast.", "Through again. Somebody has hung a lamp in there already."]
  },
  "arrive": {
@@ -806,6 +813,7 @@
     "rain": "Those are our clouds, from the kettle. They've come to do the watering.",
     "bees": "Bees! They can't choose between those two, so they've taken both. There'll be more to pick.",
     "pond": "A bird has been at the pond. It's left a seed on the side, as if it was paying.",
+    "moths": "Moths, round the wax lamp. They're seeing to the night flowers on the way. There'll be more to pick.",
     "one_flower": "A bee came, had one look and went. I think they like two sorts, side by side.",
     "one_pond": "Birds go straight over that pond. There's nothing beside it to stand in.",
     "sand": "The sea liked that one. It's kept it, and left you something.",
@@ -859,7 +867,8 @@
     "line": {"title": "The four in a line", "first": "Say hello to whoever goes first", "rest": "Meet the rest of the line"},
     "links": {
       "bees": {"title": "Bees in the garden", "step": "Two sorts of flower side by side, both in bloom", "after": "They keep coming, and there is more to pick from both."},
-      "pond": {"title": "Company for the pond", "step": "Grass or something leafy that likes the damp, right beside the water", "after": "A bird leaves a seed there now and then."}
+      "pond": {"title": "Company for the pond", "step": "Grass or something leafy that likes the damp, right beside the water", "after": "A bird leaves a seed there now and then."},
+      "moths": {"title": "Moths in the garden", "step": "A lit wax lamp close to a night flower in bloom", "after": "They come after dark, and there is more to pick from it."}
     },
     "crosses": {"title": "Another new colour", "made": "Grow a %s"},
     "sock": {"title": "The odd sock", "take": "Look at the odd socks on the line", "hang": "Hang it on your own line", "look": "Look at the line again another day"},
@@ -886,10 +895,10 @@
   },
   "home": {
     "nothing_on": "There's nothing left to hang.",
-    "stuff": {"driftwood": "Wood, for nearly everything.", "stone": "Stones, for paths and bowls and walls.", "fibre": "Long grass, for rope and rugs and sewing.", "shells": "Shells, to press into walls.", "clay": "Clay, for brick walls.", "glass": "Sea glass, for walls and roofs that let the light in.", "copper": "Old copper, for a roof that has gone green."},
+    "stuff": {"driftwood": "Wood, for nearly everything.", "stone": "Stones, for paths and bowls and walls.", "fibre": "Long grass, for rope and rugs and sewing.", "shells": "Shells, to press into walls.", "clay": "Clay, for brick walls.", "glass": "Sea glass, for walls and roofs that let the light in.", "copper": "Old copper, for a green roof, or a bell from the workbench.", "reeds": "Reeds, to weave a nest at the workbench.", "wax": "Beeswax, for a lamp from the workbench.", "sandstone": "Sandstone, soft enough to carve at the workbench.", "bark": "Paperbark, to roll into a hollow at the workbench."},
     "stuff_where": {
-      "there_is": {"driftwood": "There's wood", "stone": "There are stones", "fibre": "There's long grass", "shells": "There are shells", "clay": "There's clay", "glass": "There's sea glass", "copper": "There's old copper"},
-      "what": {"driftwood": "wood", "stone": "stones", "fibre": "long grass", "shells": "shells", "clay": "clay", "glass": "sea glass", "copper": "copper"},
+      "there_is": {"driftwood": "There's wood", "stone": "There are stones", "fibre": "There's long grass", "shells": "There are shells", "clay": "There's clay", "glass": "There's sea glass", "copper": "There's old copper", "reeds": "There are reeds", "wax": "There's beeswax", "sandstone": "There's sandstone", "bark": "There's paperbark"},
+      "what": {"driftwood": "wood", "stone": "stones", "fibre": "long grass", "shells": "shells", "clay": "clay", "glass": "sea glass", "copper": "copper", "reeds": "reeds", "wax": "beeswax", "sandstone": "sandstone", "bark": "paperbark"},
       "down_here": "{there_is} lying about down here.",
       "here": "{there_is} on the beach right here. Touch the shore to go down.",
       "pool": "None left on this beach. {there_is} up the river, at {place}.",

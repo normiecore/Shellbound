@@ -246,7 +246,7 @@ func _look_after_home(dt: float) -> void:
 		if not _drawn.has(key) and game.sim.is_first_visit():
 			_drawn[key] = []
 		elif not _drawn.has(key):
-			_drawn[key] = Wildlife.about(game.sim, "home", light, weather(), at_home.seat_count(), Wildlife.HOW_MANY.home + mini(_patches.size(), 2) + int(Workshop.OF.any(func(of: String) -> bool: return Workshop.is_fed(game.sim, of))), _grows)
+			_drawn[key] = Wildlife.about(game.sim, "home", light, weather(), at_home.seat_count(), Wildlife.HOW_MANY.home + mini(_patches.size(), 2) + int(Workshop.OF.any(func(of: String) -> bool: return Workshop.is_fed(game.sim, of))) + int(at_home.seats.any(func(s: Dictionary) -> bool: return s.kind.ends_with("_door"))), _grows)
 			Wildlife.landed(game.sim, _drawn[key])
 		_shown[at_home] = key
 		_laid = 0

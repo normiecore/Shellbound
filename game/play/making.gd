@@ -14,14 +14,18 @@ signal turned(by: float)
 const CREAM := Potting.CREAM
 const NIGHT := Potting.NIGHT
 const LACKS := Color("ffb27a")
-const NAMES := {"feeder": "A feeder", "channel": "A channel"}
+const NAMES := {"feeder": "A feeder", "channel": "A channel", "shelter": "A shelter", "lamp": "A lamp", "bell": "A bell", "glasshouse": "A glasshouse"}
+const EACH := 118.0  ## How wide a job is, when they don't all fit.
 const SLIP := 12.0
 const DROP := 54.0
 const PICK := 64.0
 
 var job := "feeder"
 var look := {}  ## {of, paint, mark}
-var materials := []
+var jobs := []
+var offers := {}  ## {job: the materials for it that have been found}
+var materials: Array:
+	get: return offers[job]
 var counts := Callable()  ## A material to how many there are.
 var picture := Callable()  ## A material to its picture.
 var colours := []
@@ -33,15 +37,17 @@ var _down := false
 var _from := Vector2.ZERO
 var _slid := 0.0
 var _slide := 0.0
+var _along := 0.0  ## How far the jobs have been pulled along.
 var _shown := 0.0
 var _press := 0.0
 var _safe := Vector2.ZERO
 var _font := Paper.font("Alegreya", 700)
 
 
-func _init(with: Dictionary, of: Array, paints: Array, safe: Vector2) -> void:
+func _init(with: Dictionary, of: Dictionary, paints: Array, safe: Vector2) -> void:
 	look = with
-	materials = of
+	offers = of
+	jobs = of.keys()
 	colours = paints
 	_safe = safe
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -83,12 +89,12 @@ func closer() -> Vector2:
 
 
 func jobs_box() -> Rect2:
-	return Rect2(10, of_box().position.y - 52.0, minf(size.x - 20.0, 270.0), 44.0)
+	return Rect2(10, of_box().position.y - 52.0, size.x - 20.0, 44.0)
 
 
 func job_box(i: int) -> Rect2:
-	var each := jobs_box().size.x / Workshop.JOBS.size()
-	return Rect2(jobs_box().position + Vector2(each * i, 0), Vector2(each, 44.0)).grow_individual(-3, 0, -3, 0)
+	var each := minf(EACH, 270.0 if jobs.size() < 3 else INF)
+	return Rect2(jobs_box().position + Vector2(each * i - _along, 0), Vector2(each, 44.0)).grow_individual(-3, 0, -3, 0)
 
 
 # --- Touch --------------------------------------------------------------------------------------------------------
@@ -116,6 +122,8 @@ func _gui_input(event: InputEvent) -> void:
 			done.emit()
 		elif _on == "colours":
 			_slide = clampf(_slide - event.relative.x, 0.0, maxf(0.0, colours.size() * DROP + 24.0 - size.x))
+		elif _on == "jobs":
+			_along = clampf(_along - event.relative.x, 0.0, maxf(0.0, jobs.size() * EACH - jobs_box().size.x))
 		elif _on in ["thing", "away"]:
 			turned.emit(event.relative.x)
 
@@ -154,14 +162,25 @@ func _end(at: Vector2) -> void:
 			look.of = materials[clampi(floori((at.x - of_box().position.x) / PICK), 0, materials.size() - 1)]
 			changed.emit()
 		"jobs":
-			job = Workshop.JOBS[clampi(floori((at.x - jobs_box().position.x) / jobs_box().size.x * Workshop.JOBS.size()), 0, Workshop.JOBS.size() - 1)]
-			changed.emit()
+			for i in jobs.size():
+				if job_box(i).has_point(at):
+					choose(jobs[i])
+					changed.emit()
 		"thing":
 			if job == "feeder":  # A channel is too narrow for one.
 				look.mark = Workshop.MARKS[(Workshop.MARKS.find(look.mark) + 1) % Workshop.MARKS.size()]
 				changed.emit()
 		"make": made.emit()
 		"away": done.emit()
+
+
+func choose(what: String) -> void:
+	job = what
+	if look.of not in materials:
+		look.of = materials[0]
+	var at := jobs.find(job)
+	if size.x > 0.0:  # The one after it shows as well, so that it is seen that there are more.
+		_along = clampf(_along, minf((at + 1.6) * EACH, jobs.size() * EACH) - jobs_box().size.x, maxf(0.0, (at - 0.6) * EACH)) if jobs.size() * EACH > jobs_box().size.x else 0.0
 
 
 func _process(dt: float) -> void:
@@ -175,9 +194,10 @@ func _process(dt: float) -> void:
 
 func _draw() -> void:
 	Tray.lay(self, Rect2(0, tray_top(), size.x, size.y - tray_top()))
-	for i in Workshop.JOBS.size():
-		Tray.well(self, job_box(i), Workshop.JOBS[i] == job)
-		_middle(NAMES[Workshop.JOBS[i]], job_box(i), 18, Tray.RIM)
+	for i in jobs.size():
+		if job_box(i).end.x > 0.0 and job_box(i).position.x < size.x:
+			Tray.well(self, job_box(i), jobs[i] == job)
+			_middle(NAMES[jobs[i]], job_box(i), 18, Tray.RIM)
 	for i in materials.size():
 		var at := of_middle(i)
 		Tray.well(self, Rect2(at - Vector2(PICK * 0.5 - 2.0, 33), Vector2(PICK - 4.0, 72)), look.of == materials[i])
