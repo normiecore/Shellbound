@@ -14,6 +14,8 @@ if [ "${SHELLBOUND_CLOUDKIT:-0}" = 1 ]; then
     plutil -insert 'com\.apple\.developer\.icloud-container-environment' -string Production "$file"
   done
 fi
+# The project file is still called Shellbound, and iOS would take the app's short name from it.
+plutil -replace CFBundleName -string "$(sed -n 's/^config\/name="\(.*\)"$/\1/p' game/project.godot)" build/ios/Shellbound/Shellbound-Info.plist
 xcodebuild -project build/ios/Shellbound.xcodeproj -scheme Shellbound -configuration Release \
   -destination 'generic/platform=iOS' -archivePath build/Shellbound.xcarchive \
   CURRENT_PROJECT_VERSION="$build_number" "$@" archive > build/archive.log 2>&1 \

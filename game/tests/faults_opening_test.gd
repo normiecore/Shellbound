@@ -20,8 +20,12 @@ func wake() -> void:
 	await wait(1.0)
 
 
+## The young tree nearby is easily taken for the seedling, so a touch on it says which one is meant.
 func water() -> void:
 	await wake()
+	main.hud.hush()
+	await tap_at(on_screen(main.home.things[int(sim.state.home.plants[1].uid)].global_position + Vector3(0, 0.3, 0)))
+	check(main.hud.toast_text() == main.words.nipper.nudge and not sim.seen("water"), "a touch on the tree says which one is thirsty")
 	await tap_at(seedling())
 	await until(func() -> bool: return sim.seen("water"), "the seedling is watered")
 

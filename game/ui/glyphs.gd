@@ -192,13 +192,6 @@ static func _mark(on: CanvasItem, what: String, at: Vector2, r: float, ink: Colo
 				line.call([Vector2(s * 0.20, 0.0), Vector2(s * 0.22, -0.34)], w * 0.6)
 				dot.call(s * 0.22, -0.40, 0.14)
 				line.call([Vector2(s * 0.50, 0.52), Vector2(s * 0.92, 0.80)], w * 0.7)
-		"try":  # A sparkle.
-			for star: Array in [[Vector2(-0.16, 0.10), 0.92], [Vector2(0.70, -0.68), 0.38]]:
-				var points := []
-				for i in 8:
-					var a := i * TAU / 8.0 - PI * 0.5
-					points.append(star[0] + Vector2(cos(a), sin(a)) * star[1] * (1.0 if i % 2 == 0 else 0.30))
-				shape.call(points)
 		"wait":  # Sand running through a glass.
 			shape.call([Vector2(-0.58, -0.78), Vector2(0.58, -0.78), Vector2(0.06, 0), Vector2(-0.06, 0)])
 			shape.call([Vector2(-0.58, 0.78), Vector2(0.58, 0.78), Vector2(0.06, 0), Vector2(-0.06, 0)])
@@ -216,7 +209,7 @@ static func _mark(on: CanvasItem, what: String, at: Vector2, r: float, ink: Colo
 		"labels":
 			shape.call([Vector2(-0.95, 0), Vector2(-0.45, -0.58), Vector2(0.95, -0.58), Vector2(0.95, 0.58), Vector2(-0.45, 0.58)])
 			dot.call(-0.42, 0, 0.17, behind)
-		"ideas":
+		"ideas", "try":  # A light bulb. Not a star: on a beach that means something to take.
 			dot.call(0, -0.26, 0.64)
 			shape.call([Vector2(-0.36, 0.14), Vector2(0.36, 0.14), Vector2(0.28, 0.52), Vector2(-0.28, 0.52)])
 			line.call([Vector2(-0.22, 0.84), Vector2(0.22, 0.84)], w * 0.9)
