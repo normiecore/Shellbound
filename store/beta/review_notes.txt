@@ -9,4 +9,4 @@ To see the main parts in about five minutes:
 
 Plants and the crab's walk follow the real clock, so some things change between visits. The game was built with Godot, which includes camera and microphone code. The game uses neither and never asks for permission.
 
-Settings has a page called For testing. It is only in test versions.
+Settings, under More, has a page called For testing. It is only in test versions.
