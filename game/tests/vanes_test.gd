@@ -18,6 +18,8 @@ func play() -> void:
 	main.hud.hush()
 	if wants("vanes"):
 		await the_vanes()
+	if wants("inside"):
+		await inside()
 
 
 func the_vanes() -> void:
@@ -26,6 +28,8 @@ func the_vanes() -> void:
 	await wait(3.0)
 	await picture("before")
 	for i in [1, 0, 2]:
+		main.view.reframe("vanes")
+		await wait(2.0)
 		await tap_at(on_screen(hill.to_global(vanes.top(i) + Vector3(0, 0.2, 0))))
 		await until(func() -> bool: return vanes.on, "a touch on vane %d goes to it" % (i + 1), 20.0)
 		await wait(2.0)
@@ -48,3 +52,65 @@ func the_vanes() -> void:
 	await wait(1.0)
 	await picture("open")
 	check(sim.seen("shell_open"), "and is kept")
+
+
+## A touch on something in the room, from where the view is now.
+func touch_in(at: Vector3) -> void:
+	await tap_at(on_screen(pastime("house")._root.global_transform * at))
+
+
+func inside() -> void:
+	var house := pastime("house")
+	if not vanes.is_open():
+		vanes.kept().merge({"right": [true, true, true], "open": true}, true)
+		sim.mark_seen("shell_open")
+		vanes.begin()
+	main.walker.enter(Vector2i(8, 9), hill.at, hill.can_walk)
+	main.hud.close()
+	await wait(3.0)
+	await tap_at(on_screen(hill.to_global(VaneModels.DOOR + Vector3(0, 0.55, 0))))
+	await until(func() -> bool: return house.on, "a touch on the door goes in", 20.0)
+	await wait(2.5)
+	await picture("room")
+	await touch_in(OldHouseModels.NAIL + Vector3(0, -0.35, 0))
+	await wait(3.0)
+	check(not main.hud.is_open(), "the lamp isn't offered yet")
+	for i in 3:
+		await until(func() -> bool: return house._waits, "somebody knocks", 30.0)
+		await wait(0.4)
+		if i == 0:
+			await picture("knock")
+			await wait(1.5)
+		if i == 1:  # A thumb does as well as a touch.
+			await stroke([on_screen(house._root.global_transform * (OldHouseModels.DOOR + Vector3(0.6, 0, 0))), on_screen(house._root.global_transform * (OldHouseModels.DOOR + Vector3(-0.7, 0, 0)))], 0.8)
+		else:
+			await touch_in(OldHouseModels.DOOR)
+		await until(func() -> bool: return house.told() == i + 1, "evening %d is seen" % (i + 1), 15.0)
+		await wait(3.6)
+		await picture("evening_%d" % (i + 1))
+		await touch_in(OldHouseModels.DOOR)
+		await wait(1.0)
+		await picture("waves_%d" % (i + 1))
+		await wait(2.0)
+		if i == 2:
+			await wait(6.0)
+		await tap_at(on_screen(house._root.global_transform * Vector3(0.3, 0, 1.4)))
+		await until(func() -> bool: return house._ajar == 0.0, "and the door shuts", 25.0)
+		await wait(2.0)
+		if i == 0:
+			check(house._lit == 1.0, "the lamp has lit itself")
+			await picture("lit")
+	await touch_in(OldHouseModels.NAIL + Vector3(0, -0.35, 0))
+	await until(func() -> bool: return main.hud.is_open(), "now the lamp comes off its nail", 12.0)
+	await wait(0.5)
+	await picture("asks")
+	house._take()
+	await wait(3.0)
+	await picture("taken")
+	check(sim.state.bag.stored_items.any(func(i: Dictionary) -> bool: return i.id == "door_lamp"), "and is in the satchel")
+	house.back()
+	await until(func() -> bool: return not house.on, "the way out", 10.0)
+	await wait(1.5)
+	await picture("back_out")
+	check(sim.seen("told:shell"), "and it is all told")
+	check(main.shore == hill and main.walker.tile == Vector2i(8, 8), "in front of the door")
