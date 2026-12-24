@@ -138,7 +138,31 @@ func _middle(tile: Vector2i) -> Vector3:
 
 
 func _open(tile: Vector2i) -> bool:
-	return (game.shore.can_walk(tile) if game.shore else game.open_at_home(tile)) and tile != game.walker.tile and not _crablets().has(tile)
+	return (game.shore.can_walk(tile) if game.shore else game.open_at_home(tile)) and tile != game.walker.tile and not _crablets().has(tile) and not game.crabs.tiles().has(tile)
+
+
+## Whether he is down on the ground, and not on somebody's hat, on the front seat or out of sight.
+func _on_foot() -> bool:
+	return body.visible and body.get_parent() != game.person and not game.travel.seated
+
+
+## The tiles that are his, for the small crabs to keep off: where he stands and, if `ahead`, where he is going.
+func tiles(ahead := true) -> Dictionary:
+	if not _on_foot():
+		return {}
+	var out := {_tile: true}
+	if ahead and not _path.is_empty():
+		out[_path[0]] = true
+		out[_path[-1]] = true
+	return out
+
+
+## Where he is and where his next step goes, in the space he walks about in. Nothing while he is not down there.
+func place() -> Dictionary:
+	if not _on_foot():
+		return {}
+	var goes := not _path.is_empty()
+	return {"at": body.position if _hop >= 1.0 else _middle(_tile), "to": _middle(_path[0]) if goes else _middle(_tile), "moves": goes}
 
 
 ## Where the crablets are. They are small and he would tread on them.
@@ -1040,8 +1064,9 @@ func _walk(dt: float) -> void:
 			var to := _beside(goal)
 			if to != _tile:
 				_path = game.walker.find_path(_tile, {to: true}, _busy_tiles())
-				if _path.is_empty():
-					_path = [to]
+				if _path.is_empty():  # Things all round him, so he goes over them.
+					_spring(to)
+					return
 	if not _path.is_empty() and _path[0] != _tile and not _open(_path[0]):  # Something was put down on his way, or somebody stands there.
 		if life.leads():
 			life.stop()
@@ -1092,7 +1117,15 @@ func stand_back(middle: Vector3, eye: Vector3, at_once := false) -> void:
 	elif best != _tile:
 		_path = game.walker.find_path(_tile, {best: true}, _busy_tiles())
 		if _path.is_empty():
-			_path = [best] as Array[Vector2i]
+			_spring(best)
+
+
+## In one hop to a tile there is no way to on foot.
+func _spring(to: Vector2i) -> void:
+	_hop_from = body.global_position
+	_hop_high = 0.7 + 0.1 * _middle(to).distance_to(_middle(_tile))
+	_hop = 0.0
+	_tile = to
 
 
 func _hop_up() -> void:
