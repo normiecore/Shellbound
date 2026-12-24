@@ -122,8 +122,8 @@ first two change, and players see none of them.
   of two surfaces). The list is `game/look/stuffs.json`. Surfaces are sculpted in `game/tools/kiln/stuffs/*.py`; make them
   again with `python3 game/tools/kiln/stuffs.py NAME`, then look with `tests/stuff_sheet.gd`. All 48 places in the picture
   are used; `stuffs.py` says how to add a row.
-- `backup/` keeps copies of the home in the player's own iCloud. It is off until the player turns it on in Settings > More >
-  Homes; `shellbound/home_backup` in `project.godot` turns it on for everyone who hasn't chosen. `backup_test.gd` plays
+- `backup/` keeps copies of the home in the player's own iCloud. It is off until the player turns on Save to iCloud on the first page
+  of Settings; other homes are under More > Homes. `shellbound/home_backup` in `project.godot` turns it on for everyone who hasn't chosen. `backup_test.gd` plays
   it on pretend phones that share a pretend iCloud.
 - The game stands upright on an iPhone and turns any way with an iPad, where it runs as an iPhone app in a window of any
   shape. Godot has one setting for both (`handheld/orientation`, any way up), so `scripts/archive-ios.sh` keeps the iPhone
