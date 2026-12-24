@@ -11,7 +11,7 @@ const ROOM := 10.0  ## Seconds nobody has said anything before a caption nobody 
 const SMALL_NEWS := 18.0  ## Seconds nobody has said anything before small news from home.
 const LEDGE := 0.3  ## Height differences above this are jumped.
 const STAYS := 40.0  ## Seconds an idea keeps its place when something newer comes up.
-const LEADS_TO := {"berg": "ice", "tide_home": "tide", "pool_home": "pool", "dunes_home": "dunes", "burrows_home": "burrows"}  ## An idea at home, and the same one on the beach.
+const LEADS_TO := {"berg": "ice", "tide_home": "tide", "pool_home": "pool", "dunes_home": "dunes", "burrows_home": "burrows", "beds_back": "beds"}  ## An idea at home, and the same one on the beach.
 const PASSING := ["ride", "wait", "rest", "show", "extra", "lift"]  ## Nothing is lost when these make way at once.
 const SKIPS := {"look": 14.0, "sky": 22.0, "wear": 26.0, "choose": 60.0}  ## Nice to try, but nobody has to. He moves on after this many seconds.
 const LOOK_IN := [22.0, 34.0, 60.0]  ## Seconds without getting anywhere before he looks in on the player, each time. Then he lets them be.
@@ -740,6 +740,7 @@ func _greet() -> void:
 		_said_once.clear()
 		_told = 0
 		_where = true
+		_remind()
 		return
 	if _visit < 2 or not game.ideas_on or not sim.seen("nipper") or game.clock.now() - visit.started_utc > 120.0:
 		return
@@ -755,6 +756,18 @@ func _greet() -> void:
 	_said_once.clear()
 	_told = 0
 	_where = true
+	_remind()
+
+
+## After some days away he also says where they are and what they were in the middle of, once, and then leaves it at that.
+func _remind() -> void:
+	var where: String = game.known.reminder()
+	if where != "":
+		_queue.append(where)
+		_where = false
+	var names: String = game.known.names()
+	if names != "":
+		_small_news.append(names)
 
 
 ## He says hello before anything else. Whatever was waiting to be said comes later, a little at a time, without the hello
@@ -1094,7 +1107,7 @@ func _walk(dt: float) -> void:
 			if _open(_tile + d) and not _is_walled(d) and not ahead.has(_tile + d) and absf(_middle(_tile + d).y - _middle(_tile).y) < 0.3:
 				_path = [_tile + d] as Array[Vector2i]
 				break
-	if _path.is_empty() and _move_in <= 0.0 and not life.is_away() and not game.hands.busy() and not game.crabs.busy():
+	if _path.is_empty() and _move_in <= 0.0 and not life.is_away() and not game.hands.busy() and not game.crabs.busy() and not game.close.has_view():
 		_move_in = 0.7
 		var making := {} if game.shore else _making()
 		if not making.is_empty():
@@ -1153,8 +1166,10 @@ func stand_back(middle: Vector3, eye: Vector3, at_once := false) -> void:
 	var front := Vector2(eye.x - middle.x, eye.z - middle.z).normalized()
 	var best := _tile
 	var least := INF
-	for x in range(-2, 7):  # Anywhere at home: in a full garden there may be nothing free close by.
-		for y in range(-10, 7):
+	# Anywhere at home: in a full garden there may be nothing free close by.
+	var where := Rect2i(_tile - Vector2i(6, 6), Vector2i(13, 13)) if game.shore else Rect2i(-2, -10, 9, 17)
+	for x in range(where.position.x, where.end.x):
+		for y in range(where.position.y, where.end.y):
 			var t := Vector2i(x, y)
 			if not _open(t) or game.crabs.tiles().has(t):
 				continue

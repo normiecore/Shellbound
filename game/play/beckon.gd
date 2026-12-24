@@ -103,11 +103,15 @@ func tap(at: Vector2) -> bool:
 	return false
 
 
-## How far a touch is from the nearest thing on the beach that can be picked up. A bubble may hang right in front of one.
+## How far a touch is from the nearest thing that may be meant instead. A bubble may hang right in front of one. A plant that
+## is ready for something counts as twice as near: it wants one touch and is content, and the bubble stays.
 func _lying(at: Vector2) -> float:
 	if game.shore == null:
-		return INF
+		var thing: Dictionary = game.hands.thing_at(at)
+		return game.hands.gap_to_thing * (0.5 if game._is_ready(thing) else 1.0)
 	var near: float = game.tides.gap(at)
+	if is_instance_valid(game.crabs.shell) and game.crabs.shell.visible:
+		near = minf(near, game.screen_gap(game.crabs.shell.global_position + Vector3(0, 0.15, 0), at))
 	for part: Shore in game.shore.parts():
 		for node: Node3D in part.pickup_nodes:
 			if node.visible:

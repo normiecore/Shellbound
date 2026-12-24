@@ -6,6 +6,8 @@
    {"text": "Follow the footprints in the wet sand", "after": [{"secret": "s_teapot"}, {"seen": "made"}, {"visits": 2}], "done": {"seen": "hut_open"}, "idea": "prints"},
    {"text": "Look inside the buried hut", "after": [{"seen": "hut_open"}], "done": {"seen": "hut"}, "idea": "hut", "names_it": true},
    {"text": "Look at what was left in there", "after": [{"seen": "hut"}], "done": {"seen": "told:hut"}, "idea": "hut"}]},
+  {"id": "fence", "place": "long_sand", "kind": "go", "title": "Behind the beach", "after": [{"been": "long_sand"}, {"seen": "made"}], "steps": [
+   {"text": "Go through the gap in the old fence", "done": {"been": "dunes"}, "idea": "dunes"}]},
   {"id": "landing", "place": "river_mouth", "kind": "meet", "title": "The old landing", "after": [{"been": "river_mouth"}], "steps": [
    {"text": "Say hello to Bartle", "done": {"met": "bartle"}, "idea": "bartle"},
    {"text": "Talk to Bartle about the lamp", "after": [{"met": "bartle"}], "done": {"choice": "c_lamp"}, "idea": "lamp"},
@@ -38,6 +40,9 @@
   {"id": "ines", "place": "sounding_caves", "kind": "meet", "title": "Ines and the big stone", "early": "The woman writing", "after": [{"been": "sounding_caves"}], "steps": [
    {"text": "Say hello to the woman writing", "done": {"met": "ines"}, "idea": "ines"},
    {"text": "Ask Ines about the big stone", "after": [{"met": "ines"}], "done": {"choice": "c_stone"}, "idea": "stone", "names_it": true}]},
+  {"id": "ice", "place": "sounding_caves", "kind": "go", "title": "The stop by the water", "after": [{"seen": "made"}, {"twice": "sounding_caves"}], "steps": [
+   {"text": "See what the post with the flag is for", "done": {"any": [{"seen": "flag"}, {"berg": "been"}]}, "idea": "flag"},
+   {"text": "Put the flag up, then come back another time and step onto the ice", "after": [{"seen": "flag"}], "done": {"berg": "been"}, "idea": "ice"}]},
   {"id": "nell", "place": "washing_cove", "kind": "meet", "title": "Nell's boat", "early": "Somebody at the cove", "after": [{"been": "washing_cove"}], "steps": [
    {"text": "Say hello to Nell", "done": {"met": "nell"}, "idea": "nell"},
    {"text": "Ask Nell about her boat", "after": [{"met": "nell"}], "done": {"choice": "c_boat"}, "idea": "boat", "names_it": true}]},

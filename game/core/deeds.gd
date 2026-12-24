@@ -16,6 +16,8 @@ extends RefCounted
 ## what the player answered in it. {"did": "bo:wave", "n": 3} is something done by hand for them, so many times. {"chapter": "bo:wave"} is one chapter that has been told, and {"heard": "bo:wave"} is the same
 ## a night later, when word has got round. That one also takes a moment of the people's: {"heard": "m_case"}. {"view": "bo:easy"}
 ## is how somebody sees the player and {"tie": "bo_pim:speaking"} how two of them get on, from that stage on. All of these stay true.
+## {"berg": "been"} is having stood on the iceberg, and stays true. {"berg": "near"} is while it is aground where the crab rests
+## and {"berg": "on"} while the player stands on it.
 ## Only while it lasts: placed, tag, garden, things, worn, have, crabs, night, at.
 
 const DAY := 86400.0
@@ -24,9 +26,9 @@ const COUNTS := ["letters", "walks", "visits", "days", "presents", "scratches", 
 ## Kinds where "n" is how many of the same one.
 const OF_ONE := ["talks", "placed", "tag", "have", "crab_age", "neighbour", "did"]
 const LISTS := ["been", "grown", "made", "terrace", "settled", "cooked", "sewed", "found", "secret", "wonder", "choice", "tide", "met",
-	"crab", "favour", "told", "milestone", "cup", "seen", "worn", "at", "chapter", "heard"]
+	"crab", "favour", "told", "milestone", "cup", "seen", "worn", "at", "chapter", "heard", "revived"]
 ## Kinds that are asked for one at a time, by name.
-const BY_NAME := ["chose", "view", "tie"]
+const BY_NAME := ["chose", "view", "tie", "berg"]
 ## Kinds that can stop being so.
 const PASSING := ["placed", "tag", "garden", "things", "worn", "have", "crabs", "crab_age", "night", "at"]
 
@@ -62,6 +64,8 @@ static func count(sim: Sim, want: Dictionary) -> int:
 		return int(answer != "" and answer == want.get("is", answer))
 	if kind in ["view", "tie"]:
 		return int(Ties.has_come(sim, kind, which))
+	if kind == "berg":
+		return int({"near": Berg.is_near(sim), "on": sim.on_ice, "been": Berg.has_been(sim)}.get(which, false))
 	if kind == "choice" and want.has("is"):
 		return int(sim.state.choices.get(which, "") == want.is)
 	if kind == "grown" and which is String and which != "any" and most > 1:  # So many of one plant, in flower now.
@@ -165,12 +169,13 @@ static func is_lasting(wants: Array) -> bool:
 	return wants.all(func(w: Dictionary) -> bool:
 		if w.has("any") and w.any is Array:
 			return is_lasting(w.any)
-		return not w.has("not") and kind_of(w) not in PASSING + ["view", "tie"])
+		return not w.has("not") and kind_of(w) not in PASSING + ["view", "tie"] and w.get("berg") not in ["near", "on"])
 
 
 ## Every id there is of a kind, or nothing where there is no list to check against.
 static func _known(content: Content, kind: String) -> Array:
 	match kind:
+		"revived": return content.places.keys().map(func(p: String) -> Array: return range(1, Revive.LAST + 1).map(func(n: int) -> String: return "%s:%d" % [p, n])).reduce(func(a: Array, b: Array) -> Array: return a + b, [])
 		"been", "at": return content.places.keys()
 		"grown": return content.plants.keys()
 		"made", "placed": return content.objects.keys()
@@ -187,6 +192,7 @@ static func _known(content: Content, kind: String) -> Array:
 		"neighbour": return Named.all().keys()
 		"chapter": return _chapters()
 		"heard": return _chapters() + Folk.moments().keys() + Folk.rides().keys()
+		"berg": return ["near", "on", "been"]
 		"chose": return _questions()
 	return []
 
@@ -260,7 +266,7 @@ static func _standing(sim: Sim, plant: String) -> int:
 static func _dates(sim: Sim, kind: String) -> Dictionary:
 	var out := {}
 	var event: String = {"been": "place", "grown": "grown", "made": "made", "terrace": "terrace", "settled": "creature_settled", "cooked": "cooked", "sewed": "sewed",
-		"found": "found", "secret": "secret", "wonder": "wonder", "choice": "choice", "tide": "tide", "favour": "favour"}.get(kind, "")
+		"found": "found", "secret": "secret", "wonder": "wonder", "choice": "choice", "tide": "tide", "favour": "favour", "revived": "revived"}.get(kind, "")
 	if event != "":
 		for e: Dictionary in sim.state.events:
 			if e.type == event and not out.has(e.id):

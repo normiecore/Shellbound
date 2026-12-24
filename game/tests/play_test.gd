@@ -142,6 +142,7 @@ func camera_moves() -> void:
 
 ## A tap on yourself puts the view back.
 func recentre() -> void:
+	await hear_out()
 	var v: View = main.view
 	await until(func() -> bool: return main.hands._faced_from == INF and main.hands.lift_view() == 0.0 or main.mode != main.Mode.HOME or main.hud.cloth.open, "the view has gone back")
 	for i in 3:
@@ -153,7 +154,23 @@ func recentre() -> void:
 			v.recentre()
 			continue
 		await tap_at(at)
+		await hear_out()
 	await wait(0.8)
+
+
+## A touch may have been for somebody who stood in front, and then the view is close to them. Whoever plays hears them out
+## before going on, and by then the view is back.
+func hear_out() -> void:
+	for i in 20:
+		if not main.close.is_on():
+			break
+		await wait(0.4)
+		if main.hud.has_bubble():
+			await tap_at(Vector2(195, 800))
+		elif main.hud.is_open():
+			main.hud.close()
+	if main.view.held > 0.0 or main.view.is_leaving():
+		await until(func() -> bool: return main.view.held == 0.0 and not main.view.is_leaving(), "the view is back after a talk")
 
 
 func later_visit(evening: int) -> void:
@@ -233,6 +250,7 @@ func go_ashore() -> void:
 	await tap_at(at)
 	for more: Vector2 in [Vector2(-80, 0), Vector2(80, 0), Vector2(0, -80), Vector2(0, 80)]:  # A visitor in the garden may have been in front of it.
 		await wait(0.5)
+		await hear_out()
 		if main.mode != main.Mode.HOME:
 			break
 		if in_view(at + more) and touches_beach(at + more):
@@ -394,16 +412,27 @@ func walk_to_pool() -> void:
 	if main.shore.place != "river_mouth":
 		return
 	for to: Vector2i in [Vector2i(5, 3), Vector2i(5, -1), Vector2i(4, -4), Vector2i(3, -6)]:
-		var at := func() -> Vector2: return on_screen(main.shore.transform * main.shore.at(to))
-		for i in 4:
-			if main.walker.tile.distance_to(to) < 1.5:
+		var near: Array = [to]  # Where to touch: there, or beside it when an animal stands in front.
+		for by: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if main.shore.can_walk(to + by):
+				near.append(to + by)
+		var aim := [0]
+		var at := func() -> Vector2: return on_screen(main.shore.transform * main.shore.at(near[aim[0] % near.size()]))
+		var tries := 0
+		for i in 12:
+			if main.walker.tile.distance_to(to) < 1.5 or tries == 4:
 				break
 			await bring(at)
 			await tap_at(at.call())
 			await until(func() -> bool: return not main.walker.is_walking(), "walking to %s" % to, 25.0)
 			await wait(1.5)
 			await meet_on_the_way()
-		check(main.walker.tile.distance_to(to) < 1.5, "the way up the river is open at %s, stopped at %s" % [to, main.walker.tile])
+			if main.hud.is_open():  # The animal answered instead. It is heard out, and the ground beside it touched.
+				await end_talk("what they had to say")
+				aim[0] += 1
+			else:
+				tries += 1
+		check(main.walker.tile.distance_to(to) < 1.5, "the way up the river is open at %s, stopped at %s, panel \"%s\", %s" % [to, main.walker.tile, on_panel(), _last_tap])
 	check(sim.here() == "green_pool" and main.view.shot == "pool", "the Green Pool is reached on foot")
 	if sim.here() != "green_pool":
 		return
@@ -473,20 +502,15 @@ func water_in_a_row() -> void:
 		return
 	_done.queue = true
 	for p: Dictionary in dry:
-		await tap_at(spot.call(p))
+		for again in 4:
+			await tap_at(spot.call(p))
+			if not main.close.is_on():
+				break
+			await hear_out()  # Somebody stood there. It is touched again once they have gone on.
+			await wait(4.0)
 	await until(func() -> bool: return not dry.any(sim.can_care), "%d plants asked for in a row are all watered" % dry.size(), 25.0)
 	await until(func() -> bool: return not main.chores.busy(), "the jobs come to an end")
 	await wait(1.0)
-
-
-## Hears out whoever was touched instead, because the next touch belongs to the talk.
-func said_enough() -> void:
-	for i in 6:
-		if not main.hud.is_open():
-			return
-		await tap_at(Vector2(200, 800))
-		await wait(0.5)
-	main.hud.close()
 
 
 func tend_all() -> void:
@@ -514,13 +538,14 @@ func tend_all() -> void:
 			if done.call() or main.chores.busy() or main.hud.toast_text() != "":
 				break
 			await process_frame
-		# Somebody standing in front may have answered instead, or another plant. Then they are heard out and it is touched
-		# again, as a player would. A touch that nothing answered is never tried again, because that is what this looks for.
-		for i in 4:
-			if done.call() or main.chores.busy() or main.hud.toast_text() == "" and i == 0:
+		# Somebody standing in front may have answered instead, or another plant. Then it is touched again once they have gone,
+		# as a player would. A touch that nothing answered is never tried again, because that is what this looks for.
+		for again in 4:
+			if done.call() or main.chores.busy() or main.hud.toast_text() == "":
 				break
 			print("the %s at %s was not reached: \"%s\"" % [plant.id, Sim.tile_of(plant), main.hud.toast_text()])
-			await said_enough()
+			await hear_out()  # They stay as long as they are talked to, and go on afterwards.
+			main.hud.hush()
 			await wait(5.0)
 			await tap_at(await sight_of(plant))
 			await wait(1.0)
@@ -530,6 +555,7 @@ func tend_all() -> void:
 
 ## Where a touch is on this plant, once the view has been turned until nothing stands in front of it.
 func sight_of(plant: Dictionary) -> Vector2:
+	await hear_out()
 	var spot := Vector2.ZERO
 	var ways: Array[Vector2] = []
 	for off: float in [1.0, 2.0, 4.0]:  # Close by as well: between the leaves of one plant a table may show for a point or two.
@@ -886,6 +912,7 @@ func in_view(at: Vector2) -> bool:
 
 ## Slides the view with two fingers until a thing can be reached.
 func bring(at: Callable, middle := Vector2(195, 460)) -> void:
+	await hear_out()
 	for i in 12:
 		if in_view(at.call()):
 			return

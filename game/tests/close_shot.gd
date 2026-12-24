@@ -2,7 +2,7 @@ extends SceneTree
 ## Pictures of talking to somebody up close: before, on the way in, close, and back again.
 ## xvfb-run -a godot --path game --rendering-driver vulkan --rendering-method mobile --resolution 400x860 --fixed-fps 30
 ##   -s res://tests/close_shot.gd -- OUT_FOLDER PLACE_LIGHT WHO[,WHO...] [film]
-## WHO is an animal in wildlife.json, crab:KIND, folk:ID or regular:ID. `film` keeps every frame. STILL=1 is for less movement, TEXT=1.45 for larger words.
+## WHO is an animal in wildlife.json, crab:KIND, folk:ID or regular:ID. `film` keeps every frame. STILL=1 is for less movement, ZOOM=1 for the view that flies, TEXT=1.45 for larger words.
 
 var main: Node
 var out := ""
@@ -25,7 +25,7 @@ func _initialize() -> void:
 	main.light_override = light
 	var shot: GDScript = load("res://tests/shot.gd")
 	shot.furnish(main)
-	main.sim.state.options = {"still": OS.has_environment("STILL"), "text": float(OS.get_environment("TEXT")) if OS.has_environment("TEXT") else 1.0}
+	main.sim.state.options = {"still": OS.has_environment("STILL"), "zoom": OS.has_environment("ZOOM"), "text": float(OS.get_environment("TEXT")) if OS.has_environment("TEXT") else 1.0}
 	main.apply_wishes()
 	main.sim.state.visit.number = 7
 	main.cover.visible = false

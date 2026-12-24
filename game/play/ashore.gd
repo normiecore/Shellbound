@@ -135,7 +135,7 @@ func step(dt: float) -> void:
 		_left = left
 		var busy: bool = game.crabs.busy() or game.hud.is_open() or game.mode != game.Mode.SHORE  # Never over somebody being met, or a talk.
 		for shore: Shore in land().parts():
-			shore.glimmer(game.time(), _lying if shore == part() and not busy else 0.0, _wants, game.less_motion())
+			shore.glimmer(game.time(), _lying if shore == part() and not busy and not game.close.has_view() else 0.0, _wants, game.less_motion())
 		land().animate(game.time(), dt, game.person.position if game.shore else Vector3(99, 0, 99))
 	_mark_hook()
 	if game.mode == game.Mode.SHORE:
@@ -203,8 +203,8 @@ static func shot_in(to: String) -> String:
 	return "pool" if to == "green_pool" else to
 
 
-## Through a door (core/ways.gd) and out at another place, behind another landing. The picture goes dark on the way, and
-## the crab is there when it comes back.
+## Through a door (core/ways.gd) and out at another place, behind another landing. The picture is held on the way, and
+## melts into the other side.
 func go_through(way: String) -> void:
 	if game.mode != game.Mode.SHORE or not game.content.places.has(game.sim.here()):
 		return
@@ -656,7 +656,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 			go_and_talk(who)
 			return
 	var other: float = game.stories.points(shore).reduce(func(least: float, p: Array) -> float: return minf(least, game.screen_gap(p[1], at)), INF)
-	if game.whereabouts.tap(at, minf(game.REACH * 1.2, minf(quiet, other))):
+	if game.whereabouts.tap(at, minf(minf(game.REACH * 1.2, game.chill.gap_to_find(at)), minf(quiet, other))):
 		return
 	if game.wildlife.tap_ashore(at, minf(minf(minf(_secret_gap(secret, at) if secret else INF, other), quiet), game.chill.gap_to_find(at))):
 		return
@@ -675,7 +675,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if secret:
 		game.walker.go([secret.spot("secret")] as Array[Vector2i], true, _find.bind(secret))
 		return
-	if game.stories.tap_ashore(at):
+	if game.stories.tap_ashore(at) or game.beds.tap(at):
 		return
 	if game.pastimes.tap_ashore(at, origin, ray):
 		return

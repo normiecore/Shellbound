@@ -69,7 +69,8 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 
 
 func _lantern(lantern: Dictionary) -> void:
-	game.sound.effect("tap", 1.3 if game.sim.switch(lantern) else 0.9, 1.0)
+	game.sound.effect("lamp_on" if game.sim.switch(lantern) else "lamp_off", 1.0, 0.9)
+	game.buzz(0.15)
 	game.home.refresh()
 
 

@@ -17,6 +17,7 @@ extends Node
 ## if there is a way, and otherwise waits until nobody is looking.
 
 const HERE: Array[GDScript] = [
+	preload("res://world/neighbours/ingrid.gd"),  # First, because the first answer for an id counts: whoever is on the ice isn't ashore.
 	preload("res://world/neighbours/norris.gd"),
 	preload("res://core/pool_days.gd"),
 	preload("res://world/neighbours/doris.gd"),
@@ -145,7 +146,7 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 				node.visible = false
 				node = null
 			one = s.put(id, to.at, to.get("yaw", 0.0), node)
-		elif not is_same(one.minds.get("at"), to.at):
+		elif not is_same(one.minds.get("at"), to.at):  # A tile or a point: != can't compare the two.
 			if to.at is Vector2i and s.go(id, to.at):
 				pass
 			elif _is_seen(s, id) and not to.get("now", false):
