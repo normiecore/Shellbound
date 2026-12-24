@@ -189,7 +189,7 @@ func at_home() -> void:
 	load("res://tests/crab_film.gd").fill(main, ["garden", "teacup", "berry", "reed"])
 	await quickly(func() -> bool: return small.pals.size() >= 3, "small crabs about")
 	main.hud.hush()
-	check(small.pals.any(func(p: SmallCrabs.Pal) -> bool: return small._waits_for_the_pot(p) and (p.next.has("on") or int(p.perch.get("uid", -1)) == int(pot.uid))), "there is a way to it, or one stood beside it and is on it already")
+	check(small.pals.any(func(p: SmallCrabs.Pal) -> bool: return small._waits_for_the_pot(p) and (p.next.has("on") or int(p.perch.get("uid", -1)) == int(pot.uid))), "there is a way to it")
 	await until(func() -> bool: return small.is_taken(int(pot.uid)), "somebody small gets in", 20.0)
 	var others := small.pals.filter(func(p: SmallCrabs.Pal) -> bool: return int(p.perch.get("uid", -1)) != int(pot.uid))
 	if not others.is_empty():

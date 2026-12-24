@@ -207,11 +207,6 @@ func accept(who: String, host: String) -> void:
 	wire.enter(who, str(Gate.group_of(door(host).code)))
 
 
-## What has gone from one phone to another.
-func sent_by(who: String) -> Array:
-	return wire.log.filter(func(t: String) -> bool: return not Gate.is_for_me(t) and who in t)
-
-
 ## Cat types a code that Apple can't tell from Ann's.
 func stranger() -> void:
 	for who: String in ["ann", "ben", "cat"]:

@@ -19,6 +19,7 @@ static func ideas(sim: Sim, now: float) -> Array:
 	if sim.ashore:
 		_ashore(sim, now, out)
 	else:
+		_newcomers(sim, out)
 		if may_hope(sim) and sim.seen("made") and sim.seen("nudged") and not sim.seen("hopes"):  # The first walk is a good time to choose what comes next.
 			_add(out, "choose", "satchel")
 		if sim.is_walking():
@@ -32,6 +33,15 @@ static func ideas(sim: Sim, now: float) -> Array:
 		out.append_array(rest)
 		_something_now(sim, out)
 	return out
+
+
+## Somebody who has come to live here and hasn't said who they are. It comes first: they are waving.
+static func _newcomers(sim: Sim, out: Array) -> void:
+	var left := Residents.unmet(sim)
+	if left.size() == Residents.LINE.size():
+		_add(out, "line_late" if Residents.first_words(sim) == "late" else "line_new", "line")
+	elif not left.is_empty():
+		_add(out, "line_rest", "line", {}, {"have": Residents.LINE.size() - left.size(), "need": Residents.LINE.size()})
 
 
 const GIVE_FOR := 3  ## Visits. Whoever hasn't given a present by then knows they can, and other things come first.

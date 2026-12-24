@@ -1,0 +1,118 @@
+class_name NamedTalk
+extends Node
+## Talking to the animals with a name. What they say and how far their stories have come is in core/named.gd, and the
+## closer view is play/close_up.gd. Whoever draws them calls talk() when one is touched, and adds a function to `cast` that
+## takes an id and gives the node of that animal if it is about, or null. That is also how it is known who can chime in, and
+## who gets the small bubble with dots (play/beckon.gd).
+
+var game: Node
+var cast: Array[Callable] = []
+var talking_to := ""  ## Whoever has the player's attention: they stay where they are until this is "" again.
+var _before := {}  ## How often somebody who won't talk yet was touched, so that they don't do the same thing twice running.
+
+
+func _init(main: Node) -> void:
+	game = main
+
+
+func build() -> void:
+	game.beckon.asks.append(about)
+
+
+## Where somebody is, if they are about and in sight.
+func node_of(id: String) -> Node3D:
+	for each in cast:
+		var there: Variant = each.call(id)
+		if is_instance_valid(there) and there is Node3D and there.is_visible_in_tree():
+			return there
+	return null
+
+
+## For Beckon: everybody who is here, and whether they have something new to say.
+func about() -> Array:
+	var out := []
+	for id: String in Named.all():
+		var there := node_of(id)
+		if there:
+			out.append({"node": there, "new": Named.manner(game.sim, id, game.clock.now()) == "news", "touch": talk.bind(id, there)})
+	return out
+
+
+## Somebody was touched. Gives whether they had anything to say or do.
+func talk(id: String, node: Node3D) -> bool:
+	var now: float = game.clock.now()
+	var next := {}
+	match Named.manner(game.sim, id, now):
+		"":
+			return false
+		"not_yet":
+			var does: Array = Named.about(id).before
+			_say(id, node, [does[int(_before.get(id, 0)) % does.size()]])
+			_before[id] = int(_before.get(id, 0)) + 1
+			return true
+		"news":
+			next = Named.ready(game.sim, id, now)
+	if next.is_empty():
+		return _small_talk(id, node)
+	if next.get("tender", "") != "":
+		_say(id, node, [next.tender], func() -> void:
+			game.hud.open_choice(Named.about(id).name, [["Go on", _tell.bind(id, node, next)], ["Another day", game.hud.close]], game.hud.close))
+	else:
+		_tell(id, node, next)
+	return true
+
+
+func _small_talk(id: String, node: Node3D) -> bool:
+	var words := Named.small_talk(game.sim, id)
+	if words == "":
+		return false
+	Named.heard(game.sim, id, words)
+	Named.share(game.sim, id, game.clock.now())
+	_say(id, node, [words], Callable(), func() -> String:
+		var more := Named.small_talk(game.sim, id)
+		if more != "":
+			Named.heard(game.sim, id, more)
+		return more)
+	return true
+
+
+## A chapter counts once all of it has been heard, and one with a question once that has its answer.
+func _tell(id: String, node: Node3D, chapter: Dictionary) -> void:
+	_say(id, node, Named.lines(game.sim, chapter), func() -> void:
+		if not chapter.has("choice"):
+			_told(id)
+			return
+		game.hud.open_choice(chapter.choice.ask, chapter.choice.options.map(func(o: Dictionary) -> Array:
+			return [o.label, _answer.bind(id, node, o)]), game.hud.close))
+
+
+func _answer(id: String, node: Node3D, option: Dictionary) -> void:
+	_told(id, option.id)
+	game.hud.close()
+	_say(id, node, option.get("says", []))
+
+
+func _told(id: String, answer := "") -> void:
+	if Named.tell(game.sim, id, game.clock.now(), answer):
+		game.hud.bump()
+		game.save()
+
+
+func _say(id: String, node: Node3D, lines: Array, done := Callable(), again := Callable()) -> void:
+	if lines.is_empty() or not is_instance_valid(node):
+		if done.is_valid():
+			done.call()
+		return
+	var with := {"cast": _who, "who": id, "ended": func() -> void: talking_to = ""}
+	if again.is_valid():
+		with.again = again
+	game.close.talk(node, Named.about(id).name, lines, done, with)
+	talking_to = id  # After the call: it may have ended a talk with somebody else.
+
+
+## Whoever an "id: " in front of a line stands for: another named animal, an islander or Nipper.
+func _who(id: String) -> Dictionary:
+	if Named.all().has(id):
+		var there := node_of(id)
+		return {"node": there, "name": Named.about(id).name}
+	return game.islanders._cast(id)

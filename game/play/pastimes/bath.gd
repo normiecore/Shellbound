@@ -183,7 +183,7 @@ func enter(shore: Shore) -> void:
 		if game.mode == game.Mode.MOVING and game.shore == shore:
 			game.set_mode(game.Mode.SHORE)
 		return
-	await _wait(0.9)
+	await pause(0.9)
 	if run != _run:
 		return
 	var first: bool = not game.sim.seen("bath")
@@ -336,10 +336,6 @@ func _ring(at: Vector3, strong: float) -> void:
 	_rings.append({"at": Vector2(at.x, at.z), "t": 0.0, "strong": strong})
 
 
-func _wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
-
-
 # --- Touches ----------------------------------------------------------------------------------------------------------
 
 
@@ -486,13 +482,13 @@ func _turn_tap() -> void:
 	game.hud.hush()
 	sound("creak", 0.5, 1.4)
 	game.buzz(0.2)
-	await _wait(0.45)
+	await pause(0.45)
 	if run != _run:
 		return
 	if game.person.action == "pat":
 		game.person.action = ""
 	sound("bubble", 0.7, 0.6)
-	await _wait(0.8)
+	await pause(0.8)
 	if run != _run:
 		return
 	if _told() == 0:
@@ -504,7 +500,7 @@ func _turn_tap() -> void:
 	_fog_to = 1.0
 	_wiping = true
 	_look(NEAR, BathModels.WALL + Vector3(0, -0.35, 0))
-	await _wait(1.6)
+	await pause(1.6)
 	if run != _run:
 		return
 	var next := _told() + 1 if _told() < 3 else _side % 3 + 1
@@ -518,7 +514,7 @@ func _turn_tap() -> void:
 	for i in 12:  # They can be heard doing it.
 		sound("clink", 0.10 + 0.22 * sin(i / 11.0 * PI), randf_range(1.1, 1.5))
 		game.buzz(0.06)
-		await _wait((1.0 if game.view.still else 2.4) / 12.0)
+		await pause((1.0 if game.view.still else 2.4) / 12.0)
 		if run != _run:
 			return
 	_runs = false
@@ -579,7 +575,7 @@ func _runs_clear() -> void:
 	sound("water", 0.4, 1.2)
 	game.sound.play("found")
 	game.buzz(0.3)
-	await _wait(1.1)
+	await pause(1.1)
 	if run != _run:
 		return
 	var first := _side > _told()
@@ -589,12 +585,12 @@ func _runs_clear() -> void:
 		game.save()
 	say(words.pictures[_side - 1], 7.5)
 	_busy = false
-	await _wait(9.0)
+	await pause(9.0)
 	if run != _run or not _wiping or _fog_to > 0.0:
 		return
 	_step_back()
 	if first:
-		await _wait(1.0)
+		await pause(1.0)
 		if run == _run and not _busy:
 			say(words.more if _told() < 3 else words.done, 5.5)
 
@@ -628,7 +624,7 @@ func _take() -> void:
 	game.into_satchel(tin, tin.hide)
 	game.hud.got(words.got)
 	var run := _run
-	await _wait(1.2)
+	await pause(1.2)
 	if run == _run:
 		say(words.taken, 6.0)
 
@@ -653,7 +649,7 @@ func _get_in() -> void:
 		sound("splash", 0.7, 1.1)
 		game.buzz(0.3)
 		_look(SITTING, Vector3(0, 0.8, -0.2))
-		await _wait(2.2)
+		await pause(2.2)
 		if run == _run and _sits:
 			say(words.sit if not game.sim.seen("told:bath_sit") else words.sit_again, 5.0)
 			game.sim.mark_seen("told:bath_sit"))

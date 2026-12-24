@@ -341,7 +341,6 @@ class Whale extends End:
 	var body := Node3D.new()
 	var tail: Node3D
 	var way := 2.4
-	var warm := 0.0
 
 	func build() -> void:
 		add_child(body)

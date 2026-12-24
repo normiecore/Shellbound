@@ -31,13 +31,6 @@ func calm(items := [], plants := [], at_once := false) -> void:
 	main.nipper.body.visible = false
 
 
-func thing(id: String) -> Dictionary:
-	for t: Dictionary in sim.state.home.items + sim.state.home.plants:
-		if t.id == id:
-			return t
-	return {}
-
-
 ## A point on the screen where a touch meets this very thing.
 func spot(id: String) -> Vector2:
 	var uid := int(thing(id).uid)
