@@ -176,7 +176,7 @@ func _me() -> Dictionary:
 		c = out[0]
 	if not c.is_empty():
 		crab = {"kind": c.kind, "age": c.age, "shell": c.shell, "glaze": int(c.glaze), "keeps": c.get("keeps", [])}
-	return {"name": game.sim.state.friends.name, "worn": worn, "looks": HeadModels.tidy(game.sim.state.get("looks")), "rosy": Kitchen.is_fed(game.sim, game.clock.now()), "crab": crab}
+	return {"name": Friends.shown(game.sim), "worn": worn, "looks": HeadModels.tidy(game.sim.state.get("looks")), "rosy": Kitchen.is_fed(game.sim, game.clock.now()), "crab": crab}
 
 
 # --- Opening the home, and going out ------------------------------------------------------------------------------
@@ -460,7 +460,7 @@ func step(dt: float) -> void:
 	door.step(dt, party != null and not party.hosting and party.host == "")
 	_show_button(dt)
 	neighbours.step(dt)
-	if not _listens and Friends.on() and game.mode == game.Mode.HOME and game.sim.state.friends.name != "":
+	if not _listens and Friends.on() and game.mode == game.Mode.HOME and Friends.shown(game.sim) != "":
 		_listens = true
 		door.listen()
 	if party == null:
@@ -749,7 +749,12 @@ func _tell_pals() -> void:
 	for p: SmallCrabs.Pal in group.pals:  # Something was in the way, and it is not where it set out for.
 		var on := int(p.perch.get("uid", -1))
 		if p.path.is_empty() and p.hop.is_empty() and _pals_at.get(int(p.c.uid)) != [p.tile, on]:
-			_pal_went(p, p.tile, {"on": on} if on >= 0 else {})
+			var next := {"pose": p.pose, "for": maxf(p.wait, 0.0)} if p.pose != "" else {}  # And goes on with what it is doing there.
+			if on >= 0:
+				next.on = on
+			if p.pose != "":
+				next.face = p.node.position + Vector3(sin(p.yaw), 0, cos(p.yaw))
+			_pal_went(p, p.tile, next)
 
 
 func _pal_went(p: SmallCrabs.Pal, to: Vector2i, next: Dictionary) -> void:
@@ -845,6 +850,7 @@ func _from_host(what: String, with: Dictionary) -> void:
 				var to := Friends.tile(with.get("to"))
 				p.c.tile = [to.x, to.y]
 				p.c.on = int(next.get("on", -1))
+				p.c.next = next
 				if game.open_at_home(to):
 					away.pals.go(p, to, next)
 		"joy":
@@ -1017,6 +1023,8 @@ func unwrap(item: Dictionary) -> void:
 	game.home.refresh()
 	game.crabs.sparkle(at)
 	game.crabs.tune([0, 4, 7, 12], 0.09, 0.4)
+	game.sound.effect("gift", 1.0, 0.8)
+	game.buzz(0.4)
 	var mesh := _mesh_of(gift)
 	if mesh:
 		var flying := Node3D.new()
@@ -1268,7 +1276,7 @@ func _help(id: String) -> void:
 		return
 	var names := []
 	for who: String in site.by:
-		var name: String = game.sim.state.friends.name if who == "me" else _names_of.get(who, "")
+		var name: String = Friends.shown(game.sim) if who == "me" else _names_of.get(who, "")
 		if name not in names:
 			names.append(name)
 	var now: float = game.clock.now()
@@ -1595,7 +1603,7 @@ func _speak(what: String) -> void:
 
 func open_page() -> void:
 	var hud: Hud = game.hud
-	if game.sim.state.friends.name == "":
+	if Friends.shown(game.sim) == "":
 		_choose_name(open_page)
 		return
 	var names := others().map(called)
@@ -1606,6 +1614,8 @@ func open_page() -> void:
 			parts.append(hud._answer("Share your code, " + door.code_text(), door.share))
 		if not names.is_empty() and site.is_empty() and game.mode == game.Mode.HOME:
 			parts.append(hud._answer("Build something together", _choose_build))
+		if not typed_names().is_empty():
+			parts.append(hud._answer("Report a name", report.bind(typed_names(), open_page), 18))
 		parts.append(hud._answer("Say goodnight", _ask_goodnight if not names.is_empty() else func() -> void:
 			hud.close()
 			goodnight()))
@@ -1620,7 +1630,7 @@ func open_page() -> void:
 			options.push_front(["Down to the beach", away.go_down])
 		hud.open_choice(Friends.say("visiting_copy", {"host": host_name()}), options)
 	elif away.on():
-		hud.open_choice(Friends.say("visiting", {"host": called(party.host)}), [["Stay a while", hud.close], ["Walk home", go_home]])
+		hud.open_choice(Friends.say("visiting", {"host": called(party.host)}), [["Stay a while", hud.close], ["Walk home", go_home]] + ([["Report a name", report.bind(typed_names(), open_page)]] if not typed_names().is_empty() else []))
 	elif party:
 		_wait_page()
 	elif not Friends.on():
@@ -1628,7 +1638,7 @@ func open_page() -> void:
 	else:
 		var more := [hud._answer("Friends who are away", neighbours.open_page)] if Visits.on() else []
 		hud.open_parts([hud._line(Friends.say("open"), 19), hud._answer("Open my home", _host_now), hud._answer("Visit a friend", _ask_code)] + more + [
-			hud._answer("I'm called " + Friends.name_of(game.sim.state.friends.name), _choose_name.bind(open_page)), hud._answer("Back", hud.close, 18)], hud.close)
+			hud._answer("I'm called " + Friends.name_of(Friends.shown(game.sim)), _choose_name.bind(open_page)), hud._answer("Back", hud.close, 18)], hud.close)
 
 
 func _host_now() -> void:
@@ -1683,15 +1693,50 @@ func _answer_door() -> void:
 		door.gate.turn_away(id))])
 
 
-func _choose_name(then: Callable) -> void:
+## Before the first friend, the player hears who sees their name, also if Nipper has asked for it already.
+func _choose_name(then: Callable, asks := "who") -> void:
+	game.ask_you(Friends.say(asks), func(chosen: String) -> void:
+		if not FitName.is_fit(Friends.tidy_call(chosen)):
+			_choose_name(then, "who_not")
+			return
+		Friends.call_me(game.sim, chosen)
+		game.sim.state.friends.shown = true
+		tell_name()
+		game.save()
+		then.call())
+
+
+## Friends who are here hear of another name.
+func tell_name() -> void:
+	if party:
+		party.change_me(_me())
+
+
+## Names that were typed, by those who are here.
+func typed_names() -> Array:
+	var out := []
+	for id: String in others():
+		var name: String = _card(id).name
+		if Friends.is_typed(name) and name not in out:
+			out.append(name)
+	return out
+
+
+## A name nobody should have to read. The player writes to us from their own mail, and sees another in its place.
+func report(names: Array, back: Callable) -> void:
 	var hud: Hud = game.hud
-	var parts := Friends.names().map(func(n: Array) -> Control: return hud._answer(n[1], func() -> void:
-		game.sim.state.friends.name = n[0]
-		game.sim.dirty = true
-		if party:
-			party.change_me(_me())
-		then.call(), 20))
-	hud.open_parts([hud._line(Friends.say("who"), 19), hud.many(parts, 3 if Paper.text < 1.2 else 2, 375.0)], hud.close)
+	if names.size() > 1:
+		hud.open_choice(Friends.say("report_which"), names.map(func(n: String) -> Array: return [Friends.name_of(n), report.bind([n], back)]) + [["Back", back]])
+		return
+	var name: String = names[0]
+	hud.open_choice(Friends.say("report", {"name": Friends.name_of(name)}), [["Write the email", func() -> void:
+		OS.shell_open("mailto:%s?subject=%s&body=%s" % [Friends._data.report_to, "A name in the game".uri_encode(), ("The name: " + Friends.name_of(name)).uri_encode()])
+		Friends.hide(game.sim, name)
+		game.save()
+		back.call()], ["Only hide it", func() -> void:
+		Friends.hide(game.sim, name)
+		game.save()
+		back.call()], ["Back", back]])
 
 
 func _choose_build() -> void:

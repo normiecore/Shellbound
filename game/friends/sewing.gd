@@ -309,7 +309,7 @@ func _place_of(item: Dictionary, id: String) -> int:
 
 
 func _name_of(id: String) -> String:
-	return Friends.known_name(game.sim.state.friends.name) if id == "me" else str(visit._card(id).name)
+	return Friends.shown(game.sim) if id == "me" else str(visit._card(id).name)
 
 
 ## Which colour somebody has here, and which mark once they have one.
@@ -401,7 +401,7 @@ func _tell_of(item: Dictionary) -> void:
 	if names.is_empty():
 		_say("begun" if not Friends.is_sewn(item.get("sewn")) else "by", {"names": "somebody"})
 	elif not Friends.is_sewn(item.get("sewn")):
-		if by == [Friends.known_name(game.sim.state.friends.name)]:
+		if by == [Friends.shown(game.sim)]:
 			_say("sewing_alone")
 		else:
 			_say("sewing_one" if names.size() == 1 else "sewing", {"names": Friends.listed(names), "name": names[0]})

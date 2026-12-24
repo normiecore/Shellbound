@@ -1,14 +1,14 @@
 class_name AnimalPlay
 extends Node
-## Meeting animals: who is put out where, what is said when one is first seen, and what comes of keeping still beside it.
+## Meeting animals: who is put out where, what is said when one is touched, and what comes of keeping still beside it.
 ## Who comes is decided in core/wildlife.gd, and what they do by themselves is in world/critters.gd.
-## Nothing here ever asks for anything. An animal that isn't noticed is simply there.
+## Nothing here ever asks for anything. An animal that isn't noticed is simply there, and nobody announces one: seen from
+## close by it goes in the book without a word.
 
 const PLACES := 60  ## Tiles are never further out to sea than this.
 
-const BETWEEN := 22.0  ## Seconds of quiet between two animals being introduced. It is a calm island.
+const BETWEEN := 22.0  ## Seconds of quiet after something was said about an animal. It is a calm island.
 const ARRIVING := 30.0  ## Seconds.
-const BESIDE := 2.5
 const MOST_AT_HOME := 6
 var game: Node
 var page: AnimalBook
@@ -27,7 +27,6 @@ var _still := 0.0  ## Seconds the player has not moved.
 var _was_at := Vector3.ZERO
 var _tile := Vector2i(-99, 0)
 var _glances := {}  ## Seconds that each of the regulars not met yet has been in view.
-var _hint := 0.0  ## Seconds until Nipper may mention somebody new.
 var _landed := -99.0  ## When somebody last came ashore.
 var _was_ashore := false
 var _spoke := -99.0  ## When something was last said about an animal.
@@ -98,8 +97,8 @@ func _look_round(dt: float) -> void:
 			Wildlife.meet(game.sim, id, 0, game.clock.now())
 			continue
 		_glances[id] = maxf(0.0, float(_glances.get(id, 0.0)) + (dt if near else -dt))
-		if _glances[id] > 1.4 and not saw(id, 0, each[1].distance_to(game.person.global_position)):
-			_glances[id] = 0.6
+		if _glances[id] > 1.4:
+			saw(id, 0)
 
 
 # --- Ashore -------------------------------------------------------------------------------------------------------
@@ -124,7 +123,6 @@ func _look_after_shore(dt: float) -> void:
 	for beach: Shore in out.parts():
 		if not ashore.has(beach):
 			ashore[beach] = _settle_in(beach)
-	var part: Shore = game.ashore.part() if game.shore else out
 	_look_after_ice(out, dt)
 	var busy := false  # One part of the beach after the other, so that no frame has to wait for both.
 	for beach: Shore in ashore:
@@ -134,8 +132,6 @@ func _look_after_shore(dt: float) -> void:
 		busy = busy or not c.all_here()
 		c.visible = true
 		c.step(dt, _now(game.person.position if game.shore else Vector3(99, 0, 99)))
-	if game.shore and part:
-		_mention(ashore[part], dt)
 
 
 func _leave_ice() -> void:
@@ -188,11 +184,11 @@ func _lay_out(beach: Shore, c: Critters) -> void:
 	if first:
 		_drawn[key] = Wildlife.about(game.sim, beach.place, light, weather(), c.seat_count())
 		Wildlife.landed(game.sim, _drawn[key])
-		if Links.fuller(game.sim, beach.place, Wildlife.room(game.sim, beach.place)) and not game.sim.seen("fuller"):
+		var most := Wildlife.room(game.sim, beach.place)  # Nothing is said until there really are so many.
+		if _drawn[key].size() >= most and Links.fuller(game.sim, beach.place, most) and not game.sim.seen("fuller"):
 			game.sim.mark_seen("fuller")
 			game.nipper.later_here(game.words.links.fuller)
 	_shown[c] = key
-	_hint = 24.0
 	c.show_these(_drawn[key], hash(key), Haunts.keep_off(beach, game), beach.spot("entry"), light, func(id: String) -> bool: return Wildlife.is_friendly(game.sim, id))
 
 
@@ -201,21 +197,7 @@ func _in_sight(c: Critters) -> bool:
 
 
 func _now(person: Vector3) -> Dictionary:
-	return {"person": person, "tile": game.walker.tile, "ahead": game.walker.way_ahead() if game.walker.is_walking() else {}, "still_for": _still, "camera": game.view}
-
-
-## Nipper has good eyes. Now and then, when somebody new is about and hasn't been noticed, he says so, once for each landing.
-func _mention(c: Critters, dt: float) -> void:
-	if _hint <= 0.0 or not game.ideas_on:
-		return
-	_hint -= dt
-	if _hint > 0.0 or game.time() - _spoke < BETWEEN:
-		return
-	for one in c.ones:
-		if not Wildlife.has_met(game.sim, one.id) and not one.noted:
-			var lines: Array = Wildlife._data.words.somebody
-			game.nipper.later_here(lines[hash(one.id) % lines.size()])
-			return
+	return {"person": person, "tile": game.walker.tile, "ahead": game.walker.way_ahead() if game.walker.is_walking() else {}, "still_for": _still, "camera": game.view, "in_front": game.close.is_in_front if game.close.has_view() else Callable()}
 
 
 ## Who can be seen on this beach, or in the garden, for the giant crab to look at.
@@ -261,8 +243,11 @@ func _look_after_home(dt: float) -> void:
 		at_home.seats = Haunts.home_seats(_home, game.sim)
 		_patches = Groundwork.patches(game.sim)
 		at_home.set_grounds(_patches, _pond())
-		if not _drawn.has(key):
-			_drawn[key] = [] if game.sim.is_first_visit() else Wildlife.about(game.sim, "home", light, weather(), at_home.seat_count(), Wildlife.HOW_MANY.home + mini(_patches.size(), 2), _grows)
+		if not _drawn.has(key) and game.sim.is_first_visit():
+			_drawn[key] = []
+		elif not _drawn.has(key):
+			_drawn[key] = Wildlife.about(game.sim, "home", light, weather(), at_home.seat_count(), Wildlife.HOW_MANY.home + mini(_patches.size(), 2) + int(Workshop.OF.any(func(of: String) -> bool: return Workshop.is_fed(game.sim, of))), _grows)
+			Wildlife.landed(game.sim, _drawn[key])
 		_shown[at_home] = key
 		_laid = 0
 		var list: Array = _drawn[key]
@@ -320,7 +305,7 @@ func _look_at_ground() -> void:
 		if who.is_empty() or here.size() >= MOST_AT_HOME:
 			continue
 		at_home.add_one(who, _not_for_them(), Wildlife.is_friendly(game.sim, who.id), game.light_now())
-		if not game.sim.seen("came_" + ground):
+		if Wildlife.has_met(game.sim, who.id) and not game.sim.seen("came_" + ground):  # Somebody new comes without a word.
 			game.sim.mark_seen("came_" + ground)
 			var words: Dictionary = Wildlife._data.words
 			game.nipper.later_here((words.came as String).format({"name": Wildlife.all()[who.id].name, "ground": words.short[ground]}))
@@ -335,6 +320,8 @@ func _not_for_them() -> Dictionary:
 func _grows(what: String) -> bool:
 	if what.begins_with("on:"):
 		return _patches.has(what.trim_prefix("on:"))
+	if what.begins_with("feeder:"):
+		return Workshop.is_fed(game.sim, what.trim_prefix("feeder:"))
 	var state: Dictionary = game.sim.state.home
 	return state.plants.any(func(p: Dictionary) -> bool: return int(p.stage) >= 2 and (p.id == what or what in game.content.plants.get(p.id, {}).get("tags", []))) \
 			or state.items.any(func(i: Dictionary) -> bool: return i.id == what or what in game.content.objects.get(i.id, {}).get("tags", []))
@@ -354,32 +341,14 @@ func _arriving() -> bool:
 	return game.shore != null and game.time() - _landed < ARRIVING
 
 
-## It has been seen properly. Returns false if this is a bad moment for it to count.
+## It has been seen properly.
 func _noted(one: Critters.One) -> bool:
-	return saw(one.id, one.kind, one.node.global_position.distance_to(game.person.global_position))
+	return saw(one.id, one.kind)
 
 
-## `off` is how far away it is, in metres.
-func saw(id: String, kind: int, off := INF) -> bool:
-	var sim: Sim = game.sim
-	var fresh := not Wildlife.has_met(sim, id)
-	var new_kind := not Wildlife.kinds_met(sim, id).has(Wildlife.kind_id(id, kind))
-	if (fresh or new_kind) and (not _quiet_enough() or _arriving() and off > BESIDE):
-		return false
-	Wildlife.meet(sim, id, kind, game.clock.now())
-	var a: Dictionary = Wildlife.all()[id]
-	if fresh:
-		game.hud.say(Wildlife.line(sim, id, game.light_now()), 5.0)
-		game.sound.play("arrive")
-		game.hud.bump()
-		game.save()
-	elif new_kind:
-		game.hud.say((Wildlife._data.words.another as String).format({"name": (a.name as String).to_lower(), "kind": (a.kinds[kind].name as String).to_lower()}), 4.0)
-		game.sound.play("chirp")
-		game.hud.bump()
-	else:
-		return true
-	_spoke = game.time()
+## It goes in the book, and that is all. What there is to say about it is said when it is touched.
+func saw(id: String, kind: int) -> bool:
+	Wildlife.meet(game.sim, id, kind, game.clock.now())
 	return true
 
 
@@ -455,10 +424,10 @@ func touched(called: String) -> void:
 func regular(node: Node3D, called: String, line: String) -> void:
 	touched(called)
 	var its: String = Wildlife.all()[Regulars.IDS[called]].name if Regulars.IDS.has(called) else game.content.creatures[called].name if game.content.creatures.has(called) else ""
-	game.close.talk(node, its, [Sayings.TOLD + line], Callable(), {"who": called})
+	game.close.talk(node, its, [Sayings.TOLD + line], Callable(), {"who": called, "view": false})
 
 
-## Up close, if it is somewhere that the view can go. Whoever is on the wing gets a line at the foot of the screen.
+## In a bubble over its head. The view stays as it is: it only comes in to those who speak. Whoever is on the wing gets a line at the foot of the screen.
 func _meet_up_close(one: Critters.One, where: Critters) -> bool:
 	if one.spot in ["air", "flit"] or not one.flight.is_empty() or one.node.global_position.distance_to(game.person.global_position) > CloseUp.FAR:
 		return false
@@ -469,7 +438,7 @@ func _meet_up_close(one: Critters.One, where: Critters) -> bool:
 		var more := Wildlife.talk(game.sim, id, game.light_now())
 		return more[-1]
 	game.close.talk(one.node, Wildlife.all()[id].name, Wildlife.talk(game.sim, id, game.light_now()), Callable(),
-			{"again": next, "who": id, "ended": func() -> void: one.held = false})
+			{"again": next, "who": id, "view": false, "ended": func() -> void: one.held = false})
 	where.hold(one, game.close.faces(where))
 	game.sound.play("chirp")
 	_call(id, 0.7)

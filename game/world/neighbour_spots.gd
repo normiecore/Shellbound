@@ -12,6 +12,7 @@ extends Node3D
 ##   spots.put("norris", Vector2i(4, 13), 0.4)
 ##   spots.go("norris", Vector2i(2, 11), func() -> void: ...)
 
+const EASY := 0.6  ## How finely they are drawn, unless somebody is talking to them up close.
 const SEES := 6.0  ## Metres from which they notice somebody.
 const BESIDE := 2.6
 const COMES := 1.7  ## As near as somebody with news comes by themselves.
@@ -221,6 +222,7 @@ func _live(one: One, dt: float, person: Vector3) -> void:
 	var sees := off < SEES and one.manner != "" and what != "sleep"
 	if one.held:
 		turn = one.faces
+		what = one.act if one.act != "" else "rest"  # And whatever they were busy with waits.
 	elif one.is_busy():
 		turn = a.rotation.y
 		what = one.how
@@ -235,7 +237,7 @@ func _live(one: One, dt: float, person: Vector3) -> void:
 				what = "rest" if off < BESIDE else what
 			"not_yet":
 				turn = way + PI * 0.72 if off < maxf(BESIDE, one.keeps) else one.yaw
-				what = "wary" if off < maxf(BESIDE, one.keeps) else what
+				what = ("ignore" if a.can("ignore") else "wary") if off < maxf(BESIDE, one.keeps) else what
 				_keep_away(one, off, person)
 	elif one.came and one.wait <= 0.0:  # Back to where they were.
 		one.came = false
@@ -253,6 +255,7 @@ func _live(one: One, dt: float, person: Vector3) -> void:
 		if wet:
 			one.paint = a.material_override
 		a.material_override = _under_water(0.0) if wet else one.paint
+	a.lod_bias = 1.0 if one.held else EASY
 	a.play(what if one.how != "swim" or not one.is_busy() else "swim")
 	a.step(dt, Vector2(a.position.x - from.x, a.position.z - from.z).length() / a.scale.x)
 

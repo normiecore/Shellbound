@@ -14,6 +14,7 @@ extends RefCounted
 ## A line can also be {after, say}: it is said only if that holds. "bo: " in front means Bo says it, "~ " that it happens.
 ## `at` is where they live from then on, or {who: place} if others move too.
 ## `aside` is a chapter that nothing after it waits for: it is told whenever it fits, or never.
+## `do` is how the page "In mind" puts what a chapter waits for, if that is something done by hand.
 ## `tender` is what they say before something sad, so that the player can say "another day". Then it is asked again.
 ##
 ## `lines` is what they say on a day with no news. `before` is what they do when touched before they'll talk: somebody who
@@ -228,7 +229,7 @@ static func _key(words: String) -> String:
 static func manner(sim: Sim, id: String, now: float) -> String:
 	if is_met(sim, id):
 		return "talks" if ready(sim, id, now).is_empty() else "news"
-	var may_come := arriving(sim, now) == id if about(id).has("turn") else not ready(sim, id, now).is_empty()
+	var may_come := arriving(sim, now, place_of(sim, id)) == id if about(id).has("turn") else not ready(sim, id, now).is_empty()
 	return "news" if may_come else "not_yet" if about(id).has("before") else ""
 
 
@@ -252,19 +253,38 @@ static func in_turn() -> Array:
 	return ids
 
 
-## Whoever may be found for the first time now, or "". One new face at a time: the last must have said what they want,
-## and a night has gone by since. Somebody who can't come yet doesn't keep the next one away.
-static func arriving(sim: Sim, now: float) -> String:
+## Whoever may be found for the first time now, or "", in one place or anywhere. Each place has its own, so that somebody
+## the player hasn't gone to see keeps nobody else away, and once one has been met the rest wait: the last must have said
+## what they want, and a night has gone by since they were met.
+static func arriving(sim: Sim, now: float, place := "") -> String:
 	var met := in_turn().filter(func(id: String) -> bool: return is_met(sim, id))
 	if met.filter(func(id: String) -> bool: return not ready(sim, id, now).is_empty()).size() >= OPEN:
 		return ""
 	for id: String in met:
-		if step(sim, id) < mini(KNOWN, chapters(id).size()) or nights(of(sim)[id].told.values().max(), now) < 1:
+		if step(sim, id) < mini(KNOWN, chapters(id).size()) or nights(of(sim)[id].told.values().min(), now) < 1:
 			return ""
 	for id: String in in_turn():
-		if not is_met(sim, id) and not ready(sim, id, now).is_empty():
+		if not is_met(sim, id) and (place == "" or place_of(sim, id) == place) and not ready(sim, id, now).is_empty():
 			return id
 	return ""
+
+
+## What somebody the player knows would have to tell once it is dark, or {}.
+static func after_dark(sim: Sim, id: String, now: float) -> Dictionary:
+	if sim.by_night or not is_met(sim, id):
+		return {}
+	sim.by_night = true
+	var next := ready(sim, id, now)
+	sim.by_night = false
+	return next
+
+
+## The chapter that waits for something to be done by hand, once all before it has been told, or {}. `do` is what it is.
+static func to_do(sim: Sim, id: String) -> Dictionary:
+	for c: Dictionary in chapters(id) if is_met(sim, id) else []:
+		if not is_told(sim, id, c.id) and not c.get("aside", false):
+			return c if c.has("do") else {}
+	return {}
 
 
 ## What is wrong with the data, or "". For tests.

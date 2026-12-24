@@ -2,14 +2,17 @@ class_name Wildlife
 extends RefCounted
 ## The animals that can be met, who is about just now, and who has been met so far. data/wildlife.json has each kind: where
 ## and when it is really seen, how often, its colourings and its words. Nobody needs looking after, nothing is lost by not
-## going, and whoever isn't met today comes round again.
+## going, and whoever isn't met today comes round again. They are quiet company: those already known are about most days, and
+## somebody new turns up only now and then, one at a time, and never while an animal with a name has news (core/named.gd).
+## A larger one has "after" in the data, which is what a home has to have done (core/deeds.gd) before it first comes.
 ## Saved in state.wildlife as {met_utc: {id: first time}, last_utc: {id: latest}, gentle_utc: {id: first time it came close},
-## kinds: {id: {colouring: times}}, lines: {id: which was said last}, dry: landings in a row with nobody new}.
+## kinds: {id: {colouring: times}}, lines: {id: which was said last}, dry: times in a row that nobody new was about}.
 
 const OFTEN := {"common": 10.0, "sometimes": 5.0, "rare": 1.6}
 const HOW_MANY := {"long_sand": 4, "river_mouth": 5, "green_pool": 5, "grass_shoulder": 5, "sounding_caves": 3, "washing_cove": 5, "iceberg": 2, "home": 2}
 const ROOM := {"ground": 2, "sand": 2, "edge": 2, "shallows": 1, "afloat": 1, "air": 1, "flit": 2}  ## How many sorts share one kind of ground. Seats are counted.
-const DRY := 3  ## After so many landings with nobody new, a rare one comes if there is one.
+const NEW := 0.3  ## How likely it is that somebody new is about, when there is anybody who could be.
+const DRY := 5  ## After so many times with nobody new, somebody comes for certain, so that everybody is met in the end.
 const MOON := 24.0 * 3600.0 + 50.0 * 60.0  ## The tides come 50 minutes later each day, two of each.
 
 static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/wildlife.json"))
@@ -147,7 +150,19 @@ static func candidates(place: String, light: String, weather := "clear", seats :
 	return out
 
 
-## How many sorts are about there at once: few at first, and more as things from there are grown at home.
+## Whether it isn't time for this one yet. Whoever has been met always may come.
+static func is_held_back(sim: Sim, id: String) -> bool:
+	return not has_met(sim, id) and not Deeds.met(sim, all()[id].get("after", []))
+
+
+## Whether an animal with a name has something to tell in this place, or could be met there for the first time. One new thing
+## at a time.
+static func has_news(sim: Sim, place: String) -> bool:
+	var now := float(sim.state.last_seen_utc)
+	return Named.all().keys().any(func(id: String) -> bool: return Named.place_of(sim, id) == place and Named.manner(sim, id, now) == "news" and (Named.is_met(sim, id) or Named.about(id).has("turn")))
+
+
+## How many sorts may be about there at once: few at first, and more as things from there are grown at home.
 static func room(sim: Sim, place: String) -> int:
 	if place == "dunes":  # Empty until something grows there.
 		return Revive.step(sim, place)
@@ -155,7 +170,7 @@ static func room(sim: Sim, place: String) -> int:
 
 
 ## Who is about in a place: [{id, kind, spot, count}]. The same all through one visit in the same light, and different at the
-## next. Half of them are the regulars of the place. One is somebody not met yet, whenever there is anybody left who fits.
+## next. They are ones already known, except that now and then one of them is somebody new.
 static func about(sim: Sim, place: String, light: String, weather := "clear", seats := {}, how_many := -1, has := Callable()) -> Array:
 	var w := of(sim)
 	var can := candidates(place, light, weather, seats, has)
@@ -184,39 +199,52 @@ static func about(sim: Sim, place: String, light: String, weather := "clear", se
 				return id
 		return open[-1] if not open.is_empty() else ""
 	var usual := func(id: String) -> float: return OFTEN[all()[id].often]
-	# Somebody new comes first, so that there is always a place for them. A rare one only now and then, or after a dry spell.
-	var fresh := can.keys().filter(func(id: String) -> bool: return not w.met_utc.has(id))
-	var easy := fresh.filter(func(id: String) -> bool: return all()[id].often != "rare")
-	var newcomer: String = pick.call(easy, usual)
-	if newcomer == "" and not fresh.is_empty() and (int(w.dry) >= DRY or r.randf() < 0.3):
-		newcomer = pick.call(fresh, usual)
-	if newcomer != "" and most > 0:
-		add.call(newcomer)
+	# Somebody new is chosen before the others, so that there is a seat for them. A rare one once the rest here are known.
+	var fresh := can.keys().filter(func(id: String) -> bool: return not has_met(sim, id))
+	var comes := r.randf() < NEW and int(w.dry) > 0 or int(w.dry) >= DRY  # Never twice running, so not on both parts of one beach.
+	if most > 0 and comes and not has_news(sim, place):
+		var ready := fresh.filter(func(id: String) -> bool: return not is_held_back(sim, id))
+		var newcomer: String = pick.call(ready.filter(func(id: String) -> bool: return all()[id].often != "rare"), usual)
+		if newcomer == "":
+			newcomer = pick.call(ready, usual)
+		if newcomer != "":
+			add.call(newcomer)
+	for id: String in fresh:
+		can.erase(id)
+	# Then whoever a full feeder is for, who may have been here often.
+	var guests := can.keys().filter(func(id: String) -> bool: return can[id].get("likes", []).any(func(l: String) -> bool: return l.begins_with("feeder:")))
+	if out.size() < most and not guests.is_empty():
+		var guest: String = pick.call(guests, usual)
+		if guest != "":
+			add.call(guest)
 	while out.size() < most:
 		# The last place is anybody's, so that a rare one may turn up on any day.
 		var next: String = pick.call(can.keys(), usual if out.size() < most - 1 else func(id: String) -> float: return sqrt(OFTEN[all()[id].often]))
 		if next == "":
 			break
 		add.call(next)
+	if not out.is_empty() and out[0].id in fresh:
+		out.append(out.pop_front())
 	return out
 
 
-## Somebody who comes for a piece of ground that has just been drawn, as about() gives it, or {}. Those not met yet are first.
+## Somebody who comes for a piece of ground that has just been drawn, as about() gives it, or {}. One already known, if there is any.
+## The player asked for this one, so somebody new may come while others have news, but nobody who is still held back.
 static func who_comes_for(sim: Sim, ground: String, light: String, weather: String, but: Array, seed_: int) -> Dictionary:
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_
 	var can := []
 	for id: String in all():
 		for where: Dictionary in all()[id].where:
-			if where.get("on") == ground and id not in but and fits(where, "home", light, weather):
-				can.append([(0.0 if all()[id].often == "rare" else 2.0 if not has_met(sim, id) else 1.0) + 0.5 * r.randf(), id, where])
+			if where.get("on") == ground and id not in but and fits(where, "home", light, weather) and not is_held_back(sim, id):
+				can.append([(0.0 if all()[id].often == "rare" else 2.0 if has_met(sim, id) else 1.0) + 0.5 * r.randf(), id, where])
 	if can.is_empty():
 		return {}
 	can.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	return {"id": can[0][1], "kind": _kind(sim, can[0][1], r), "spot": can[0][2].spot, "on": ground, "count": 1}
 
 
-## Call once for each landing, after about(): keeps count of how long nobody new has come.
+## Call each time after about() has been asked who is there: keeps count of how long nobody new has come.
 static func landed(sim: Sim, here: Array) -> void:
 	var w := of(sim)
 	w.dry = 0 if here.any(func(a: Dictionary) -> bool: return not w.met_utc.has(a.id)) else int(w.dry) + 1

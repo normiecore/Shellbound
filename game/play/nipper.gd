@@ -11,7 +11,7 @@ const ROOM := 10.0  ## Seconds nobody has said anything before a caption nobody 
 const SMALL_NEWS := 18.0  ## Seconds nobody has said anything before small news from home.
 const LEDGE := 0.3  ## Height differences above this are jumped.
 const STAYS := 40.0  ## Seconds an idea keeps its place when something newer comes up.
-const LEADS_TO := {"berg": "ice", "tide_home": "tide", "pool_home": "pool", "dunes_home": "dunes", "burrows_home": "burrows"}  ## An idea at home, and the same one on the beach.
+const LEADS_TO := {"berg": "ice", "tide_home": "tide", "pool_home": "pool", "dunes_home": "dunes", "burrows_home": "burrows", "beds_back": "beds"}  ## An idea at home, and the same one on the beach.
 const PASSING := ["ride", "wait", "rest", "show", "extra", "lift"]  ## Nothing is lost when these make way at once.
 const SKIPS := {"look": 14.0, "sky": 22.0, "wear": 26.0, "choose": 60.0}  ## Nice to try, but nobody has to. He moves on after this many seconds.
 const LOOK_IN := [22.0, 34.0, 60.0]  ## Seconds without getting anywhere before he looks in on the player, each time. Then he lets them be.
@@ -68,6 +68,7 @@ var _looked_in := 0  ## How often he has looked in since then.
 var _pointed := 0  ## How often he has pointed out something to find in this visit.
 var _calling := 0.0  ## Seconds left of waving the player over.
 var _wanted := false  ## Something is going on that is more important than a habit of his. News in passing is not.
+var _wonders := false  ## He has just said that he doesn't know what to call the player.
 var _hush := 0.0  ## Seconds since anyone said anything.
 var _chatted := {}
 var _visit := 0  ## The visit he has said hello for.
@@ -138,7 +139,7 @@ func _middle(tile: Vector2i) -> Vector3:
 
 
 func _open(tile: Vector2i) -> bool:
-	return (game.shore.can_walk(tile) if game.shore else game.open_at_home(tile)) and tile != game.walker.tile and not _crablets().has(tile) and not game.crabs.tiles().has(tile)
+	return (game.shore.can_walk(tile) if game.shore else game.open_at_home(tile)) and tile != game.walker.tile and not _crablets().has(tile) and not game.crabs.tiles().has(tile) and not game.whereabouts.tiles().has(tile)
 
 
 ## Whether a wall stands between him and the tile this way.
@@ -182,7 +183,7 @@ func _crablets() -> Dictionary:
 
 ## Tiles he goes round.
 func _busy_tiles() -> Dictionary:
-	return game.walker.way_ahead().merged(_crablets()).merged(game.crabs.tiles()).merged(game.tides.pelican_tile())
+	return game.walker.way_ahead().merged(_crablets()).merged(game.crabs.tiles()).merged(game.tides.pelican_tile()).merged(game.whereabouts.tiles())
 
 
 ## Climbs into view for the first time, up the ladder.
@@ -404,6 +405,7 @@ func _fill(text: String, about: Dictionary) -> String:
 		gaps.found = game.words.nipper.kinds[_nearest_kind()]
 	gaps.crab = game.crab_name()
 	gaps.Crab = game.sentence_name()
+	gaps.you = Friends.me(game.sim)
 	for end: String in [". ", "? ", "! "]:
 		text = text.replace(end + "{crab}", end + "{Crab}")
 	if about.get("id", "") == "ride":
@@ -579,6 +581,11 @@ func _talk(dt: float) -> void:
 	if game.sim.state.crab.name == "" and _calm >= 0.9 and game.mode == game.Mode.HOME and game.travel.untouched > 0.7:
 		game.ask_name(later.bind(game.words.nipper.named), game.words.nipper.met_unnamed)
 		return
+	if _may_ask_you():
+		game.sim.mark_seen("asked_you")
+		_wonders = true
+		say(game.words.nipper.you_hint)
+		return
 	if not game.ideas_on and _queue.is_empty() and _small_news.is_empty():
 		return
 	if game.sim.is_walking() and int(game.sim.state.crab.walks) == 0:
@@ -734,12 +741,13 @@ func _greet() -> void:
 	_hush = 0.0
 	if not news.is_empty() and sim.seen("nipper"):  # Instead of what they did last time.
 		life.glad()
-		_hello(Sayings.next(sim, "news", game.words.nipper.news.hello), news[0])
+		_hello(_by_name(Sayings.next(sim, "news", game.words.nipper.news.hello)), news[0])
 		_small_news.append_array(news.slice(1))
 		news.clear()
 		_said_once.clear()
 		_told = 0
 		_where = true
+		_remind()
 		return
 	if _visit < 2 or not game.ideas_on or not sim.seen("nipper") or game.clock.now() - visit.started_utc > 120.0:
 		return
@@ -751,10 +759,23 @@ func _greet() -> void:
 			names[what] = sim.content.name_of(did[what]).to_lower()
 			names["some_" + what] = sim.content.some_of(did[what])
 	life.glad()
-	_hello(Sayings.next(sim, "back " + how, game.words.nipper.back[how]).format(names))  # The crab may get its name before he says it.
+	names.you = Friends.me(sim)
+	_hello(_by_name(Sayings.next(sim, "back " + how, game.words.nipper.back[how])).format(names))  # The crab may get its name before he says it.
 	_said_once.clear()
 	_told = 0
 	_where = true
+	_remind()
+
+
+## After some days away he also says where they are and what they were in the middle of, once, and then leaves it at that.
+func _remind() -> void:
+	var where: String = game.known.reminder()
+	if where != "":
+		_queue.append(where)
+		_where = false
+	var names: String = game.known.names()
+	if names != "":
+		_small_news.append(names)
 
 
 ## He says hello before anything else. Whatever was waiting to be said comes later, a little at a time, without the hello
@@ -765,6 +786,22 @@ func _hello(text: String, more := "") -> void:
 	_greeting = text
 	_queue = [text + more]
 	_hush = BREATH + 0.1
+
+
+## He says once that he doesn't know what to call the player, when the first things to do are done. A touch on him then asks.
+## Nothing opens by itself, because an open page holds up everything else. After that it is in Settings.
+func _may_ask_you() -> bool:
+	var sim: Sim = game.sim
+	return not sim.seen("asked_you") and Friends.me(sim) == "" and sim.seen("nipper") and sim.seen("made") and sim.seen("planted") and _calm >= 0.9 \
+			and _queue.is_empty() and _hush > ROOM and game.mode == game.Mode.HOME and game.shore == null and game.travel.untouched > 1.2 and not game.hud.is_open()
+
+
+## With the player's name in it, once they have said it.
+func _by_name(text: String) -> String:
+	if Friends.me(game.sim) != "":
+		for plain: String in game.words.nipper.by_name:
+			text = text.replace(plain, game.words.nipper.by_name[plain])
+	return text
 
 
 ## When all is quiet he mentions something: how far along they are, or what to look forward to.
@@ -808,6 +845,11 @@ func lead() -> bool:
 ## Touched. He says what he is thinking of, and touched again, something else. A touch on the line at the top that is
 ## about the satchel also opens it there, and one about where to go leads there.
 func ask(line := false, chosen := false) -> void:
+	if _wonders and not line and game.mode == game.Mode.HOME and game.shore == null:
+		_wonders = false
+		game.hud.hush()
+		game.ask_you(game.words.nipper.you)
+		return
 	_think = 0.0
 	if _all.is_empty():
 		return
@@ -1094,7 +1136,7 @@ func _walk(dt: float) -> void:
 			if _open(_tile + d) and not _is_walled(d) and not ahead.has(_tile + d) and absf(_middle(_tile + d).y - _middle(_tile).y) < 0.3:
 				_path = [_tile + d] as Array[Vector2i]
 				break
-	if _path.is_empty() and _move_in <= 0.0 and not life.is_away() and not game.hands.busy() and not game.crabs.busy():
+	if _path.is_empty() and _move_in <= 0.0 and not life.is_away() and not game.hands.busy() and not game.crabs.busy() and not game.close.has_view():
 		_move_in = 0.7
 		var making := {} if game.shore else _making()
 		if not making.is_empty():
@@ -1153,8 +1195,10 @@ func stand_back(middle: Vector3, eye: Vector3, at_once := false) -> void:
 	var front := Vector2(eye.x - middle.x, eye.z - middle.z).normalized()
 	var best := _tile
 	var least := INF
-	for x in range(-2, 7):  # Anywhere at home: in a full garden there may be nothing free close by.
-		for y in range(-10, 7):
+	# Anywhere at home: in a full garden there may be nothing free close by.
+	var where := Rect2i(_tile - Vector2i(6, 6), Vector2i(13, 13)) if game.shore else Rect2i(-2, -10, 9, 17)
+	for x in range(where.position.x, where.end.x):
+		for y in range(where.position.y, where.end.y):
 			var t := Vector2i(x, y)
 			if not _open(t) or game.crabs.tiles().has(t):
 				continue

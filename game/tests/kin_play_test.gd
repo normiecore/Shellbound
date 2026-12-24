@@ -56,12 +56,10 @@ func bowl() -> void:
 	check(item.look.full, "there is water in the first one")
 	await wait(1.5)
 	await picture("drinks")
-	await until(func() -> bool: return main.hud.is_open(), "and then wants a name")
+	await until(func() -> bool: return dot().name == Kin.own_name(dot()), "and then Nipper says what it is called")
 	await wait(0.6)
 	await picture("naming")
-	await press("You choose")
-	await until(func() -> bool: return dot().name != "", "it has one")
-	check(not main.hud.is_open(), "and the game goes on")
+	check(not main.hud.is_open(), "which nobody is asked for")
 	await wait(1.0)
 
 
@@ -144,9 +142,13 @@ func frog() -> void:
 	await tap_thing("water_bowl", Vector3(0, 0.1, 0))
 	await until(func() -> bool: return main.person.action == "splash", "a touch on the bowl is still for the bowl")
 	main.kin.open_page(int(Kin.settled(sim, "tree_frog").uid))
-	await press(Kin.data.page.give_name)
-	await until(func() -> bool: return main.hud.is_open(), "a frog that lives here can have a name, on its page")
-	await press("You choose")
-	await until(func() -> bool: return Kin.settled(sim, "tree_frog").name != "", "and gets it")
+	var had: String = Kin.settled(sim, "tree_frog").name
+	await press(Kin.data.page.change_name)
+	await until(func() -> bool: return main.hud.is_open(), "a frog that lives here can have another name, on its page")
+	var field: LineEdit = main.hud._sheet.find_children("*", "LineEdit", true, false)[0]
+	field.text = "Zed"
+	field.text_changed.emit(field.text)
+	await press("Use this name")
+	await until(func() -> bool: return Kin.settled(sim, "tree_frog").name == "Zed", "instead of " + had)
 	await wait(1.0)
 	await picture("frog")

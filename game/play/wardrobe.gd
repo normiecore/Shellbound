@@ -117,6 +117,8 @@ func _at_peg(line_uid: int, peg: int) -> void:
 			game.hud.say(game.words.home.sunny, 2.6)
 	else:
 		Wardrobe.hang(sim, line_uid, peg, now)
+	game.sound.effect("peg", 1.0, 0.6)
+	game.buzz(0.2)
 	game.home.refresh()
 	_flourish()
 
@@ -245,7 +247,9 @@ func sew(id: String) -> void:
 	node.scale = Vector3.ONE * 0.05
 	var t := node.create_tween()
 	for i in 5:
-		t.tween_callback(func() -> void: game.sound.effect("note", pow(2.0, [0, 4, 7, 9, 12][i] / 12.0), 0.5))
+		t.tween_callback(func() -> void:
+			game.sound.effect("stitch", 1.0, 0.6)
+			game.sound.effect("note", pow(2.0, [0, 4, 7, 9, 12][i] / 12.0), 0.4))
 		t.tween_property(node, "scale", Vector3.ONE * 0.62 * (i + 1) / 5.0, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_interval(0.25)
 	t.tween_property(node, "position", person.position + Vector3(0, 1.0, 0), 0.2)
@@ -255,6 +259,7 @@ func sew(id: String) -> void:
 		if person.action == "tie":
 			person.action = ""
 		_flourish()
+		game.buzz(0.4)
 		game.hands.puff(person.global_position + Vector3(0, 0.6, 0), 0.7)
 		game.hud.say(Wardrobe.about(id).name + ".", 2.0))
 
@@ -299,6 +304,7 @@ func drop_dye(plant: String, at: Vector2) -> bool:
 	if best.is_empty() or not Wardrobe.dye(sim, int(best.uid), plant):
 		return false
 	game.sound.play("water")
+	game.buzz(0.25)
 	game.home.refresh()
 	if best.at == "worn":
 		_flourish()
@@ -519,7 +525,7 @@ func _animals_of(c: Dictionary) -> Array:
 func show_friends() -> void:
 	for id: String in Named.all():
 		var a := _named(id)
-		if a != null and Named.all().has(a.id):  # Not on somebody who is only drawn as one of their kind so far.
+		if a != null and Outfit.who(a) == id:  # Not on somebody who is only drawn as one of their kind so far.
 			_show(a, Wardrobe.on(game.sim, "named:" + id))
 	if game.shore != null:
 		return
@@ -565,12 +571,12 @@ func dress_up(who: String) -> void:
 
 
 ## For CloseUp.also: after a talk with one of the animals with a name who has nothing on, something to wear is offered, once
-## in a sitting. Those at home have a page for it, and one touch must be enough to be done with them.
+## in a sitting. At home one touch must be enough to be done with somebody.
 func offer(about: Dictionary) -> Array:
 	var id: String = about.get("who", "")
 	var who := "named:" + id
 	var a := _named(id) if Named.is_met(game.sim, id) else null
-	if a == null or a.id != id or _asked.has(id) or not Wardrobe.items_on(game.sim, who).is_empty():
+	if a == null or Outfit.who(a) != id or id in Residents.LINE or _asked.has(id) or not Wardrobe.items_on(game.sim, who).is_empty():
 		return []
 	var likes := Wardrobe.taste(who, who)
 	if likes.get("bare", false) or not Deeds.met(game.sim, likes.get("after", [])) or not Wardrobe.in_basket(game.sim).any(func(i: Dictionary) -> bool: return Wardrobe.about(i.id).slot in _known(who).slots):

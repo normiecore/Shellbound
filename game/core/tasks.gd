@@ -24,11 +24,13 @@ static func all(sim: Sim, words: Dictionary) -> Array:
 	_newcomers(sim, words, out)
 	_kin(sim, out)
 	_animals(sim, words, out)
+	_named(sim, words, out)
 	_places(sim, out)
 	_sock(sim, words, out)
 	_favours(sim, words, out)
 	_home(sim, words, out)
 	_links(sim, words, out)
+	_beds(sim, words, out)
 	_unseen(sim, words, out)
 	return out
 
@@ -138,13 +140,34 @@ static func _kin(sim: Sim, out: Array) -> void:
 						steps.append(_step(said[what], there or sim.stored_count(Kin.HOUSE[what]) > 0, "kin_" + what))
 						if not there and sim.stored_count(Kin.HOUSE[what]) > 0:
 							steps.append(_step(said["put_" + what], false, "kin_put"))
-				if what == "bowl" and there:
-					steps.append(_step(said.name, c.name != "", ""))
 			if said.has(wish) and wish in ["water", "food", "stroke"]:
 				steps.append(_step(said[wish], false, "kin_" + wish))
 		var grown: Array = c.moments.filter(func(m: Dictionary) -> bool: return m.what == "grown")
 		_add(out, "kin_%d" % int(c.uid), HOME, "animal", said.raise.format({"name": called}) if c.met else said.title, steps,
 			{"note": said.note if c.met else "", "done": c.age == "grown", "when": float(grown[-1].t) if not grown.is_empty() else 0.0})
+
+
+# --- Animals with a name ----------------------------------------------------------------------------------------------
+
+
+## Whoever has something to tell, and where they are, and what somebody is waiting for. Only those who have been met.
+static func _named(sim: Sim, words: Dictionary, out: Array) -> void:
+	var now := float(sim.state.last_seen_utc)
+	var said: Dictionary = words.mind.named
+	for id: String in Named.all():
+		var place := Named.place_of(sim, id)
+		if not Named.is_met(sim, id) or place != HOME and not sim.content.places.has(place):
+			continue
+		var called := {"who": Named.about(id).name}
+		var waits := Named.to_do(sim, id)
+		for want: Dictionary in waits.get("after", []):
+			if want.has("did"):
+				var have := mini(Deeds.count(sim, want), Deeds.need(want))
+				if have < Deeds.need(want):
+					_add(out, "do_%s_%s" % [id, waits.id], place, "meet", said.with.format(called), [_step(waits.do, false, "", have, Deeds.need(want))])
+		var by_day := not Named.ready(sim, id, now).is_empty()
+		if by_day or not Named.after_dark(sim, id, now).is_empty():
+			_add(out, "news_" + id, place, "meet", said.news.format(called), [_step(said.see.format(called), false)], {"note": "" if by_day else said.dark.format(called)})
 
 
 # --- What goes on at each place ---------------------------------------------------------------------------------------
@@ -258,6 +281,21 @@ static func _links(sim: Sim, words: Dictionary, out: Array) -> void:
 		if found and sim.seen("link:" + link) or not found and sim.seen("link:one_" + ("flower" if link == "bees" else "pond")):
 			var said: Dictionary = words.mind.links[link]
 			_add(out, "link_" + link, HOME, "grow", said.title, [_step(said.step, found)], {"when": float(Links.of(sim).found.get(link, 0.0)), "note": said.after if found else ""})
+
+
+## The dunes, one step at a time.
+static func _beds(sim: Sim, words: Dictionary, out: Array) -> void:
+	var place := "dunes"
+	if not sim.content.places.has(place) or not sim.been_to(place):
+		return
+	var said: Dictionary = words.mind.beds
+	var at := Revive.step(sim, place)
+	var steps := []
+	for i in at:
+		steps.append(_step(said.steps[i], true))
+	for w: Dictionary in Revive.wants(sim, place, float(sim.state.last_seen_utc)):
+		steps.append(_step(said[w.what], w.have >= w.need, "beds", w.have if w.need > 1 else 0, w.need if w.need > 1 else 0))
+	_add(out, "dunes", place, "grow", said.title, steps, {"when": Deeds.when(sim, [{"revived": "dunes:3"}]) if at >= Revive.LAST else 0.0})
 
 
 ## Places along the coast nobody has set foot in, once the crab can be asked to go there.

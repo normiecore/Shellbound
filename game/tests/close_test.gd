@@ -69,6 +69,7 @@ func case_the_view_goes_back_as_it_was() -> void:
 	main.crabs.pet(crab_)
 	await wait(2.0)
 	check(main.close.is_on() and main.hud.has_bubble(), "it answers")
+	check(not main.close.has_view() and same(view_now(), was), "the view only comes in to those who speak")
 	var words: String = main.hud.toast_text()
 	main.hud.touched_at = main.close._on_screen(crab_.node.global_position)
 	main.hud._outside.call()
@@ -80,6 +81,40 @@ func case_the_view_goes_back_as_it_was() -> void:
 	check(same(view_now(), was), "the view is as it was: %s, %s" % [view_now(), was])
 	check(main.view.position.distance_to(stood) < 0.6, "and in the same place: %.2f m off" % main.view.position.distance_to(stood))
 	check(not crab_.stay, "it may go about again")
+	main.close.talk(crab_.node, "Somebody", ["Hello."])
+	await wait(2.0)
+	check(main.close.has_view() and main.view.shot == "framed", "up close to somebody who speaks")
+	await next_line()
+	await wait(3.0)
+	check(same(view_now(), was), "and back as it was: %s, %s" % [view_now(), was])
+	check(main.view.position.distance_to(stood) < 0.6, "from the same place: %.2f m off" % main.view.position.distance_to(stood))
+
+
+## Those who speak are met up close, on a beach and in the garden, where Bartle has a seat of his own.
+func case_all_who_speak_are_met_up_close() -> void:
+	await calm_home()
+	sim.state.visit.number = 32
+	sim.state.choices.c_lamp = "dark"
+	if main.home.bartle == null:
+		main.home.bartle = FolkModels.make(main.look, "bartle")
+		main.home.add_child(main.home.bartle)
+		main.home.bartle.position = Vector3(-2.2, 9.35, Home.FRONT + 0.3)
+	main.islanders.talk("bartle", "home")
+	await wait(2.0)
+	check(main.close.has_view() and main.close.node == main.home.bartle, "Bartle, at home")
+	main.hud.close()
+	await wait(2.0)
+	for each: Array in [["bartle", "river_mouth"], ["ines", "sounding_caves"], ["baker", "long_sand"]]:
+		var who: String = each[0]
+		var where: String = each[1]
+		await calm_home()
+		await go_out(where, who if who == "baker" else "")
+		main.ashore.go_and_talk(who)
+		await until(func() -> bool: return main.close.is_on(), "%s says something" % who, 30.0)
+		await wait(0.5)
+		check(main.close.has_view(), "%s, on %s" % [who, where])
+		main.hud.close()
+		await wait(1.0)
 
 
 func case_an_animal_waits_and_goes_on() -> void:
@@ -92,11 +127,47 @@ func case_an_animal_waits_and_goes_on() -> void:
 	await wait(1.0)
 	check(main.close.is_on() and one.held, "it stays to be talked to")
 	check(main.hud._sheet.told, "words about it have no tail")
-	var on: Vector2 = main.close._head_on_screen()
-	check(on != Vector2.INF and on.y > 200.0 and on.y < 600.0, "its head is in the picture: %s" % on)
+	check(not main.close.has_view() and main.view.shot != "framed", "the view stays as it was, because it doesn't speak")
 	main.hud.close()  # Something else shut it.
 	await wait(0.5)
 	check(not main.close.is_on() and not one.held and main.view.shot != "framed", "it is let go however it ends")
+
+
+## Another one stands right in front of the view. It is left out of the picture, comes back afterwards, and nobody else walks in.
+func case_nobody_stands_in_front() -> void:
+	for zoom: bool in [false, true]:
+		await calm_home()
+		sim.state.options = {"still": false, "zoom": zoom}
+		await go_out("grass_shoulder", "", "quokka")
+		var group: Critters = main.wildlife.ashore[main.ashore.part()]
+		await until(func() -> bool: return not group.ones.is_empty() and group.all_here(), "somebody is about")
+		var one: Critters.One = group.ones[0]
+		one.held = true
+		main.close.talk(one.node, "Quokka", ["Hello."])
+		await wait(2.5)
+		var eye: Vector3 = main.view.global_position
+		var from := one.node.global_position
+		var before := from + Vector3(eye.x - from.x, 0, eye.z - from.z).normalized() * 0.5
+		check(main.close.is_in_front(before), "that is in front")
+		check(not main.close.is_in_front(from * 2.0 - before), "and behind them isn't")
+		check(not main.close.is_in_front(from + (before - from).rotated(Vector3.UP, PI / 2.0) * 2.0), "nor beside them")
+		main.hud.close()
+		await wait(2.5)
+		var also := group._one({"id": "quokka", "kind": 0, "spot": "ground"}, 0, "", true)
+		also.node = Regulars.make(main.look, "quokka")
+		group.add_child(also.node)
+		also.tile = Vector2i(99, 99)
+		also.held = true
+		also.spot = "bough"  # So that it keeps still where it is put.
+		also.node.global_position = before
+		group.ones.append(also)
+		main.close.talk(one.node, "Quokka", ["Hello."])
+		check(also.node.visible, "nobody vanishes while the old view is there")
+		await wait(2.5)
+		check(not also.node.visible and one.node.visible, "it is left out while they talk")
+		main.hud.close()
+		await wait(2.5)
+		check(also.node.visible, "and is there again afterwards")
 
 
 ## The dots are over whoever has something new, a touch on them is a touch on that person, and they go once it is heard.
@@ -187,26 +258,69 @@ func case_everybody_has_a_voice() -> void:
 	check(heard == ["voice_olive", "voice_bartle_ask"], "who is heard: %s" % [heard])
 
 
-## The view is the player's own, and stays as it is through all of it.
-func case_the_view_stays() -> void:
-	await calm_home()
+## Talks from start to finish and returns {travelled, longest, jumps, close, turned, dim, off}: metres the view moved in front of the
+## player's eyes, the most in one frame, how often it leapt behind the old picture, whether it was close and how far it had
+## turned, how dark it got, and how far from where it began it ended.
+func _watch_a_talk() -> Dictionary:
 	var body: Node3D = main.nipper.body
 	var other: Node3D = main.crabs.at_home.pals[0].node
 	await wait(4.0)
-	var was: Transform3D = main.view.global_transform
+	var view: View = main.view
+	var was := view.global_position
+	var last := was
+	var out := {"travelled": 0.0, "dim": 0.0, "jumps": 0, "close": false, "turned": 0.0, "longest": 0.0}
+	var yaw := view.global_rotation.y
 	main.close.talk(body, "Nipper", ["Hello.", "two: Mine.", "And mine."], Callable(),
 			{"cast": func(id: String) -> Dictionary: return {"node": other, "name": "Two"} if id == "two" else {}})
-	var moved := 0.0
-	var dim := 0.0
-	for i in 300:
-		if i in [100, 160, 220]:
+	for i in 720:
+		if i in [240, 300, 360]:
 			main.hud.touched_at = Vector2.ZERO
 			main.hud._outside.call()
 		await process_frame
-		moved = maxf(moved, main.view.global_transform.origin.distance_to(was.origin) + main.view.global_transform.basis.z.distance_to(was.basis.z))
-		dim = maxf(dim, main.view.veil)
-	check(moved < 0.25 and dim == 0.0, "it doesn't move or go dark: %.2f, %.2f" % [moved, dim])
-	check(not main.close.is_on(), "it is over")
+		var step := view.global_position.distance_to(last)
+		last = view.global_position
+		if step > 0.8 and view.held > 0.9:
+			out.jumps += 1  # Behind the old picture.
+		else:
+			out.travelled += step
+			out.longest = maxf(out.longest, step)
+		out.dim = maxf(out.dim, view.veil)
+		if i == 230:
+			out.close = main.close.has_view() and view.shot == "framed"
+			out.turned = absf(wrapf(view.global_rotation.y - yaw, -PI, PI))
+	out.off = view.global_position.distance_to(was)
+	check(not main.close.is_on() and not main.close.has_view(), "it is over")
+	return out
+
+
+## Unless the player asks for the zoom, the view never travels: it melts there, holds still, and melts back.
+func case_the_view_melts() -> void:
+	await calm_home()
+	for less: bool in [false, true]:
+		sim.state.options = {"still": less, "zoom": less}  # With less movement it melts whatever was chosen.
+		main.apply_wishes()
+		var seen := await _watch_a_talk()
+		check(seen.close and seen.jumps == 2, "it is close, and back: %s" % seen)
+		check(seen.longest < 0.05 and seen.dim == 0.0, "it doesn't travel or go dark: %s" % seen)
+		check(seen.turned < CloseUp.TURN + 0.1, "it turns only a little: %s" % seen)
+		check(seen.off < 0.6, "it ends where it was: %s" % seen)
+	sim.state.options = {}
+	main.apply_wishes()
+
+
+func case_the_zoom_can_be_chosen() -> void:
+	await calm_home()
+	check(not main.talks_by_zoom(), "it melts for everybody until they choose")
+	main._on_settings("zoom")
+	check(main.talks_by_zoom(), "chosen in Settings")
+	main.hud.close()
+	var seen := await _watch_a_talk()
+	check(seen.close and seen.jumps == 0 and seen.travelled > 4.0 and seen.dim == 0.0, "it flies all the way: %s" % seen)
+	check(seen.longest < seen.travelled * 0.1, "and never leaps: %s" % seen)
+	check(seen.off < 0.6, "it ends where it was: %s" % seen)
+	main._on_settings("zoom")
+	check(not main.talks_by_zoom(), "and back again")
+	main.hud.close()
 
 
 ## Every line there is, in the largest letters: inside the screen, whole, and not over the head.

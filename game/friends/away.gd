@@ -154,8 +154,9 @@ func _gather_pals() -> void:
 			p.tile = to
 			p.next = {"on": on}
 			pals._arrive(p)
-		elif to != p.tile and game.open_at_home(to) and not pals.go(p, to):
+		elif to != p.tile and game.open_at_home(to) and not pals.go(p, to, p.c.get("next", {})):
 			p.tile = to
+			p.next = p.c.get("next", {})  # What it went there to do.
 			pals.hop_to(p, home.tile_middle(to), 0.35)
 
 
@@ -212,7 +213,7 @@ func step(dt: float) -> void:
 		"drowsy": false, "music": false, "taken": {}, "roam": not pal.is_empty() and not down})
 	hour = fposmod(hour + wrapf(_hour_to - hour, -12.0, 12.0) * (1.0 - exp(-dt * 1.5)), 24.0)
 	look.light_scene(hour, game.view, game.view.focus_distance, game._light_yaw - 0.95)
-	look.set_veil(game.view.veil)
+	look.set_veil(game.view.veil, game.view.held)
 	look.set_lamps(home.lamps())
 	game.hud.dark = look.night
 	home.animate(game.time(), dt, game.person.position if not down else Vector3(99, 0, 99), light() in ["dusk", "night"], sim.is_walking())

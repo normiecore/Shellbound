@@ -11,17 +11,27 @@ extends Node
 ##   yaw, act, acts, mood   as in NeighbourSpots.One
 ##   as      an animal that stands there already and turns out to be them, by its name in Shore.animals
 ##   live    func(spots, one, dt, person), called every frame that nobody talks to them
+##   now     they are there at once, behind a short blink, because the story has just said so
 ##   high    how far over their feet to look for them, if it isn't by their size
 ## It is asked again when the light changes, after every talk, and at each visit. Somebody who should be elsewhere walks there
 ## if there is a way, and otherwise waits until nobody is looking.
 
 const HERE: Array[GDScript] = [
+	preload("res://world/strand_night.gd"),  # First, because whoever comes to that is nowhere else.
+	preload("res://world/neighbours/ingrid.gd"),  # Before the others too: whoever is on the ice isn't ashore.
 	preload("res://world/neighbours/norris.gd"),
+	preload("res://world/neighbours/sid.gd"),
+	preload("res://world/neighbours/agnes.gd"),
+	preload("res://world/neighbours/keith.gd"),
+	preload("res://core/pool_days.gd"),
 	preload("res://world/neighbours/doris.gd"),
 ]
 const EVERY := 1.0
 const NEAR := 3.2  ## Metres from which nobody walks up to them first.
+const SMALL := 24.0  ## Points round somebody very small.
 const FAR := 26.0  ## Out of sight.
+
+static var ask_again := false  ## Somebody has gone, and may be somewhere else now.
 
 var game: Node
 var spots := {}  ## Place to its NeighbourSpots.
@@ -48,6 +58,9 @@ func step(dt: float) -> void:
 	var again := _look_in <= 0.0
 	if again:
 		_look_in = EVERY
+	if ask_again:
+		ask_again = false
+		_asked.clear()
 	var talks := talking_to()
 	if talks != _talked:
 		if _talked != "":
@@ -71,9 +84,14 @@ func step(dt: float) -> void:
 			continue
 		if again:
 			_settle(place, s)
+			if talks == "" and not game.close.is_on() and place in [PoolDays.POOL, PoolDays.HOME]:
+				PoolYoung.dress(s, place, game.sim)
 		s.keep_off = game.walker.way_ahead().merged({game.walker.tile: true})
 		var person: Vector3 = s.to_local(game.person.global_position) if (game.shore == null) == (place == "home") else Vector3(99, 0, 99)
 		s.step(dt, person)
+		var young := s.get_node_or_null("young") as PoolYoung
+		if young:
+			young.step(dt, person, game.light_now())
 
 
 func talking_to() -> String:
@@ -112,7 +130,7 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 	for one: NeighbourSpots.One in s.ones.values():
 		one.manner = Named.manner(game.sim, one.id, now)
 		one.keeps = float(Ties.view(game.sim, one.id).get("keeps", 0.0))
-	var asked := "%s %d" % [game.light_now(), int(game.sim.state.visit.number)]
+	var asked := "%s %d %s" % [game.light_now(), int(game.sim.state.visit.number), game.sim.ashore]
 	var inside := s.get_parent()
 	if inside is Shore:  # Dressed anew, its animals are other ones.
 		asked += " %s" % [inside.animals.values().map(func(n: Node) -> int: return n.get_instance_id())]
@@ -137,19 +155,22 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 				node.visible = false
 				node = null
 			one = s.put(id, to.at, to.get("yaw", 0.0), node)
-		elif one.minds.get("at") != to.at:
+		elif not is_same(one.minds.get("at"), to.at):  # A tile or a point: != can't compare the two.
 			if to.at is Vector2i and s.go(id, to.at):
 				pass
-			elif _is_seen(s, id):
+			elif _is_seen(s, id) and not to.get("now", false):
 				continue
 			else:
+				if _is_seen(s, id):
+					game.view.blink()
 				var minds := one.minds
 				one = s.put(id, to.at, to.get("yaw", 0.0), null if one.mine else one.node)
 				one.minds = minds
 		one.minds.at = to.at
-		one.yaw = to.get("yaw", 0.0)
-		one.act = to.get("act", "")
-		one.acts = to.get("acts", [])
+		if fresh or not to.has("live"):  # Otherwise their own day decides from here on.
+			one.yaw = to.get("yaw", 0.0)
+			one.act = to.get("act", "")
+			one.acts = to.get("acts", [])
 		one.mood = to.get("mood", "")
 		one.live = to.get("live", Callable())
 		if fresh and inside is Shore:
@@ -177,7 +198,7 @@ func _is_seen(s: NeighbourSpots, id: String) -> bool:
 # --- Those who live in the garden already ----------------------------------------------------------------------------
 
 ## Animals of the garden (core/content.gd, "creatures") who turn out to be somebody, once they have moved in.
-const AT_HOME := {"penguin": "norris"}
+const AT_HOME := {"penguin": "norris", "gull": "sid"}
 
 
 ## Whether one of the garden's own animals is out just now, because the player can meet them down on the beach instead.
@@ -214,9 +235,27 @@ func node_of(id: String) -> Node3D:
 	return null
 
 
+## Tiles that somebody with a name stands on, where the player is, for others to walk round.
+func tiles() -> Dictionary:
+	var place: String = game.ashore.part().place if game.shore else "home"
+	return spots[place].tiles() if is_instance_valid(spots.get(place)) else {}
+
+
 func _high(place: String, id: String) -> Vector3:
 	var high: float = _told.get(place, {}).get(id, {}).get("high", 0.0)
 	return spots[place].ones[id].node.global_position + Vector3(0, high, 0) if high > 0.0 else spots[place].middle_of(id)
+
+
+## How far a touch is from the nearest of them, on the screen.
+func gap(at: Vector2) -> float:
+	var least := INF
+	for place: String in spots:
+		var s: NeighbourSpots = spots[place]
+		if is_instance_valid(s) and s.is_visible_in_tree() and (place == "home") == (game.shore == null):
+			for id: String in s.ones:
+				if s.has(id) and s.ones[id].node.is_visible_in_tree():
+					least = minf(least, game.screen_gap(_high(place, id), at))
+	return least
 
 
 ## A touch on one of them. `most` is how near it has to be. Returns whether it was.
@@ -235,6 +274,13 @@ func tap(at: Vector2, most: float) -> bool:
 					best = id
 		if best != "" and talk(best):
 			return true
+		var young := s.get_node_or_null("young") as PoolYoung
+		var small: Array = young.nearest(game, at) if young else [-1, INF]
+		if small[1] < minf(near, SMALL):
+			young.touched(small[0])
+			game.sound.play("chirp")
+			game.buzz(0.10)
+			return true
 	return false
 
 
@@ -247,7 +293,11 @@ func talk(id: String) -> bool:
 		if not game.neighbours.talk(id, node):
 			return false
 		game.sound.play("chirp")
-		s.hold(id, game.close.faces(s))
+		var shy := PI * 0.8 if s.ones[id].manner == "not_yet" else 0.0  # Whoever won't talk shows their back.
+		if shy > 0.0 and node.can("turn_away"):  # In their own way, for some.
+			s.ones[id].act = "turn_away"
+			shy = 0.0
+		s.hold(id, shy + game.close.faces(s))
 		_talked = id
 		_walk_over(s, node)
 		return true

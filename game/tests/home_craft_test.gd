@@ -35,8 +35,9 @@ func back_to_normal(after: String) -> void:
 func bench() -> void:
 	put("workbench", Vector2i(2, 2))
 	await tap_thing("workbench", Vector3(-0.5, 0.8, 0))
-	await until(func() -> bool: return main.hud.cloth.open and main.satchel.mode == "making", "the bench opens Make")
-	await close_cloth()
+	await until(func() -> bool: return main.furniture.sets.craft.making != null, "the bench is worked at")
+	await tap_at(Vector2(195, 90))
+	await back_to_normal("the bench")
 	await clear()
 
 

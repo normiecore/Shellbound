@@ -25,8 +25,12 @@ var ashore := false
 var walked_in := ""  ## The place further in from the landing, while the player is there.
 var outdoors := {}  ## The garden, while the player is in a room and that stands in state.home. See core/rooms.gd.
 var shells_glow := false  ## Halves of a shell are lit while a friend is home. See core/visits.gd.
+var on_ice := false  ## Whether the player stands on the iceberg.
+var came_across := {}  ## Who has come onto the ice on this visit, by id. They stay for the rest of it.
 var by_night := false  ## Whether it is dark where the player is, by their own clock. Some places are cold then.
+var by_dusk := false  ## Whether the sun is going down there. For whoever comes out in the evening, and not for cold or tides.
 var dirty := false
+var away_for := 0.0  ## Seconds between the last visit and this one. Not saved.
 var _standing_told := false
 
 
@@ -103,9 +107,11 @@ func _furnish(now: float) -> void:
 	Hopes.ensure(self)
 	Bond.ensure(self)
 	Links.ensure(self)
+	Revive.ensure(self, Dunes.PLACE)
 	MakeSpace.ensure(self)
 	Kin.ensure(self)
 	Named.ensure(self)
+	Hoard.ensure(self)
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.
@@ -142,6 +148,7 @@ func resume(saved: Dictionary, now: float) -> void:
 	walked_in = ""
 	_furnish(now)
 	var last: float = state.last_seen_utc
+	away_for = maxf(0.0, now - last)
 	var number := int(state.visit.number)
 	if now < last:
 		_shift_pending(now - last)
@@ -150,6 +157,8 @@ func resume(saved: Dictionary, now: float) -> void:
 			"creature_stepped": false}
 	_bring_back(now)  # A home from before this was done may still hold such dates.
 	_advance_crab(now, true)
+	if int(state.visit.number) != number:
+		came_across.clear()
 	Berg.step(self, now, int(state.visit.number) != number)
 	_advance_plants(now)
 	_check_creatures(now)
@@ -163,6 +172,8 @@ func resume(saved: Dictionary, now: float) -> void:
 		Folk.new_visit(self, now)
 		Favours.new_visit(self)
 	crabs.tick(now)
+	Revive.look_after(self, now)
+	Workshop.step(self, now)
 	Kin.step(self, now)
 	Patterns.step(self, now, true)
 	state.last_seen_utc = now
@@ -188,6 +199,8 @@ func tick(now: float) -> void:
 	Hopes.step(self)
 	Bond.step(self, now)
 	Links.step(self, now)
+	Revive.look_after(self, now)
+	Workshop.step(self, now)
 	Rooms.step_in(self, room)
 	state.last_seen_utc = now
 
@@ -216,6 +229,8 @@ func _shift_pending(by: float) -> void:
 	Cups.shift(self, by)
 	Bond.shift(self, by)
 	Links.shift(self, by)
+	Revive.shift(self, by)
+	Workshop.shift(self, by)
 	Tales.shift(self, by)
 	Tides.shift(self, by)
 	Visits.shift(self, by)
@@ -808,6 +823,7 @@ func give_dish(dish: String) -> bool:
 
 
 func _advance_plants(now: float) -> void:
+	var wet := Workshop.watered(self)
 	for plant: Dictionary in Rooms.plants(self):
 		if not content.plants.has(plant.id):
 			continue
@@ -824,7 +840,11 @@ func _advance_plants(now: float) -> void:
 				happened.emit("grown", str(plant.uid))
 			else:
 				plant.stage_ready_utc = at + _stage_seconds(plant.id)
+				if wet.has(tile_of(plant)):  # Watered the moment it can be, also while nobody was here.
+					Workshop.soak(self, plant, at)
 				happened.emit("stage", str(plant.uid))
+		if wet.has(tile_of(plant)):
+			Workshop.soak(self, plant, now)
 
 
 # --- Making and placing ---------------------------------------------------------------------------------------

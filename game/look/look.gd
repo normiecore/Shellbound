@@ -43,6 +43,8 @@ var _far_sun := DirectionalLight3D.new()  ## The same light without shadows. Thi
 var _sharp := 0  ## Steps down for a phone that is too slow.
 var heat := 0  ## How hot the phone says it is, 0 to 3. Two steps up from normal, less is drawn until it cools.
 var saving := false  ## In Low Power Mode an iPhone gives 30 frames a second however little there is to draw.
+var wanted := 0  ## Frames a second the player asked for: 30 or 60, or 0 to leave it to the game.
+var _tired := false  ## It couldn't hold 60 even with the least to draw, so it does a steady 30, which looks smoother than a rate that jumps.
 var rate: Callable = Engine.get_frames_per_second  ## Frames a second just now. Tests say it themselves.
 var _slow := 0.0
 var sun_yaw := 0.0  ## Which way the sun or moon stands.
@@ -55,10 +57,14 @@ var _light_sent := []
 var sun_at := Vector3.UP  ## Which way the sun stands in the sky, or the moon at night.
 var chill := 0.0  ## 1 when an iceberg is near and the light turns cool.
 var _settle := 6.0
+var budget := Budget.new()
 var _sky := SkyDome.new()
 var _sea := MeshInstance3D.new()
 var _holed := {}  ## Land and sea with a pool left out of them.
 var _page := ColorRect.new()
+var _kept: Array[SubViewport] = []  ## Two, so that a picture can be kept while the last is still melting.
+var _kept_in := 0
+var _held := 0.0
 var _whale_paint: ShaderMaterial
 
 
@@ -147,10 +153,30 @@ func set_heat(to: int) -> void:
 	if to == heat:
 		return
 	heat = to
-	Engine.max_fps = 30 if heat >= 3 else 0
 	_slow = 0.0
 	_settle = 6.0
+	_pace()
 	_fit()
+
+
+## What the player chose in Settings.
+func want(frames: int) -> void:
+	if frames == wanted:
+		return
+	wanted = frames
+	_tired = false
+	_slow = 0.0
+	_settle = 6.0
+	_pace()
+
+
+## Whether it gives 30 frames a second by the player's choice or its own, however hot the phone is.
+func is_halved() -> bool:
+	return wanted == 30 or _tired
+
+
+func _pace() -> void:
+	Engine.max_fps = 30 if heat >= 3 or is_halved() else 0
 
 
 ## What was measured before says nothing about the phone after this.
@@ -159,6 +185,8 @@ func set_saving(to: bool) -> void:
 		return
 	saving = to
 	_sharp = 0
+	_tired = false
+	_pace()
 	_slow = 0.0
 	_settle = 6.0
 	_fit()
@@ -166,15 +194,31 @@ func set_saving(to: bool) -> void:
 
 ## Draws a little less sharply if the phone can't hold a smooth rate for some seconds.
 func _process(dt: float) -> void:
+	if not covered:
+		_keep_to_budget(dt)
 	_settle -= dt
 	if _settle > 0.0 or dt > 0.5 or heat >= 3:
 		return
-	_slow = maxf(0.0, _slow + (dt if rate.call() < (25.0 if saving else 50.0) else -dt))
-	if _slow > 6.0 and _sharp < SHARPNESS.size() - 1:
+	_slow = maxf(0.0, _slow + (dt if rate.call() < (25.0 if saving or is_halved() else 50.0) else -dt))
+	if _slow <= 6.0:
+		return
+	if _sharp < SHARPNESS.size() - 1:
 		_sharp += 1
-		_slow = 0.0
-		_settle = 4.0
 		_fit()
+	elif wanted == 0 and not saving and not _tired:
+		_tired = true
+		_pace()
+	_slow = 0.0
+	_settle = 4.0
+
+
+func _keep_to_budget(dt: float) -> void:
+	var triangles := 0
+	for kind: int in [RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW]:
+		triangles += RenderingServer.viewport_get_render_info(stage.get_viewport_rid(), kind, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
+	var off := budget.step(dt, triangles, heat >= 2)
+	if off != stage.mesh_lod_threshold:
+		stage.mesh_lod_threshold = off
 
 
 ## A page that fills the screen is open, so the world behind it isn't drawn at all, awake or at rest.
@@ -216,7 +260,7 @@ func due(dt: float) -> float:
 		return dt
 	_waited += dt
 	_frame += 1
-	if _frame <= _rest and _waited < 0.045:  # A phone that is slow already draws each frame.
+	if _frame <= (_rest - 1 if is_halved() else _rest) and _waited < 0.045:  # A phone that is slow already draws each frame.
 		return 0.0
 	dt = _waited
 	_waited = 0.0
@@ -334,9 +378,42 @@ func set_page(amount: float) -> void:
 	finish.set_shader_parameter("fade", amount)
 
 
-## The picture going dim and coming back, in place of a moving camera.
-func set_veil(amount: float) -> void:
-	finish.set_shader_parameter("veil", amount)
+## `veil` is how dark the picture is, and `held` how much of the one kept last still lies over it.
+func set_veil(veil: float, held := 0.0) -> void:
+	finish.set_shader_parameter("veil", veil)
+	held = smoothstep(0.0, 1.0, held)
+	if held == _held:
+		return
+	_held = held
+	finish.set_shader_parameter("held", held)
+	if held == 0.0:
+		for each in _kept:
+			each.size = Vector2i(8, 8)  # They would take as much memory as the screen.
+
+
+## Keeps what is on the screen now, to melt into whatever is drawn next. See View.blink().
+func keep_picture() -> void:
+	if _kept.is_empty():
+		for i in 2:
+			var copy := SubViewport.new()
+			copy.disable_3d = true
+			copy.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			var all := ColorRect.new()
+			all.material = ShaderMaterial.new()
+			all.material.shader = load("res://look/shaders/melt.gdshader")
+			all.material.set_shader_parameter("world", stage.get_texture())
+			all.set_anchors_preset(Control.PRESET_FULL_RECT)
+			copy.add_child(all)
+			add_child(copy)
+			_kept.append(copy)
+		for i in 2:
+			_kept[i].get_child(0).material.set_shader_parameter("old", _kept[1 - i].get_texture())
+	_kept_in = 1 - _kept_in
+	var into := _kept[_kept_in]
+	into.size = stage.size
+	into.get_child(0).material.set_shader_parameter("held", _held)
+	into.render_target_update_mode = SubViewport.UPDATE_ONCE
+	finish.set_shader_parameter("old", into.get_texture())
 
 
 ## The clouds overhead make room, 0 to 1.

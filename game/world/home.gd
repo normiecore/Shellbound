@@ -15,6 +15,7 @@ var bartle: PersonModel
 var _basking := -1  ## The flat stone the water dragon has taken.
 var _look: Look
 var _shown := {}
+var _stood := 0  ## What House went by when this home was last looked at.
 var _rests := {}  ## uid to where it was put when it was last looked at.
 var _crusts := {}
 var _sprouts := {}  ## What grows through the next crust: {id, count, node}.
@@ -394,7 +395,9 @@ func refresh() -> void:
 	var alive := {}
 	var soils := _soils()
 	var moved := false
-	var stirred := House.look_again(sim) or not _batch.held.is_empty()
+	House.look_again(sim)
+	var stirred := _stood != House._stood or not _batch.held.is_empty()  # Kept here as well: more than one home can be drawn at a time.
+	_stood = House._stood
 	FurnitureModels.SETS.ground.there = sim.standing()
 	houses.refresh(sim, _look)
 	var loose := {}  # In the hand, and no part of a fence or a path for now.
@@ -940,7 +943,7 @@ func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_movi
 				node.transform = _roost()
 				Regulars.live(node.get_child(0), dt, _seen_from(node, watcher), night)
 			"gull":
-				node.visible = _has("perch")
+				node.visible = _has("perch") and not Hoard.is_out(sim, night)
 				node.position = _perch()
 				Regulars.live(node.get_child(0), dt, _seen_from(node, watcher), not night)
 			"honeyeater":

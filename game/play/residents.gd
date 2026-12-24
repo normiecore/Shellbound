@@ -28,6 +28,12 @@ func line() -> Crablets:
 	return game.home.crablets()
 
 
+## One of the four, once it has said who it is, or null.
+func node_of(who: String) -> Animal:
+	var here := line() if who in Residents.LINE and Named.is_met(game.sim, who) else null
+	return here.one(who) if here != null else null
+
+
 ## The rules have just let them in.
 func arrive() -> void:
 	_coming = true
@@ -41,6 +47,7 @@ func step(_dt: float) -> void:
 	var here := line()
 	if here == null:
 		return
+	here.is_whole = Named.is_told(game.sim, "pim", "place")
 	here.copies = game.crab.happy > 0.0 or game.moods.habit in ["wipe", "yawn", "stretch"]
 	if game.shore:
 		return
@@ -89,9 +96,17 @@ func _waiting() -> Array:
 	return ["pim"] if "pim" in all else all
 
 
-## A touch on them while they are waiting to be spoken to, which goes before anything beside them.
-func is_hailed(at: Vector2) -> bool:
-	return not _waiting().is_empty() and _tap(at, minf(HAILS, game.hands.gap_to_thing), true)
+## A touch on them while they are waiting to be spoken to, which goes before anything beside them. A plant that is `ready`
+## for something only gives way to a finger that is plainly on one of them: it wants one touch and is content, and they wave
+## for as long as it takes.
+func is_hailed(at: Vector2, ready := {}) -> bool:
+	if _waiting().is_empty():
+		return false
+	var reach := minf(HAILS, game.hands.gap_to_thing)
+	if not ready.is_empty():
+		var plant: Vector3 = game.home.things[int(ready.uid)].global_transform * Vector3(0, PlantModels.height(ready.id, int(ready.stage)) * 0.5, 0)
+		reach = minf(HAILS, game.screen_gap(plant, at) * 0.5)
+	return _tap(at, reach, true)
 
 
 ## Any other touch in the garden. Returns whether it was for one of them.
@@ -104,7 +119,8 @@ func _tap(at: Vector2, reach: float, hailed := false) -> bool:
 	var here := line()
 	if here == null or not here.is_visible_in_tree():
 		return false
-	var who := _touched(here, at, reach)
+	var pal: SmallCrabs.Pal = game.crabs._pal_at(at, reach)
+	var who := _touched(here, at, reach if pal == null else game.screen_gap(pal.middle(), at))  # A small crab right under the finger is the one that is meant.
 	if hailed and Named.is_met(game.sim, who):  # Somebody who has said hello waits their turn behind a plant like anyone else.
 		return false
 	if who == "":
@@ -150,11 +166,21 @@ func talk(who: String) -> void:
 		_say(who, [_small_talk(who)], Callable())
 		return
 	_say(who, Residents.lines(sim, who, chapter), func() -> void:
+		if chapter.has("choice"):  # Closed without an answer, it is asked again another time.
+			game.hud.open_choice(chapter.choice.ask, chapter.choice.options.map(func(o: Dictionary) -> Array: return [o.label, _answer.bind(who, o)]), game.hud.close)
+			return
 		var all_met := Residents.unmet(sim).is_empty()
 		Named.tell(sim, who, now)
 		game.save()
 		if not all_met and Residents.unmet(sim).is_empty():
 			game.nipper.well_done(Residents.words().all))
+
+
+func _answer(who: String, option: Dictionary) -> void:
+	game.hud.close()
+	if Named.tell(game.sim, who, game.clock.now(), option.id):
+		game.save()
+		_say(who, option.says, Callable())
 
 
 func _small_talk(who: String) -> String:
@@ -168,7 +194,7 @@ func _say(who: String, lines: Array, done: Callable) -> void:
 	if here == null:
 		return
 	game.sound.play("chirp")
-	game.close.talk(here.one(who), Named.about(who).name, lines.map(func(l: String) -> String: return l.format({"crab": game.crab_name()})), done, {
+	game.close.talk(here.one(who), Named.about(who).name, lines.map(func(l: String) -> String: return l.format({"crab": game.crab_name(), "you": Friends.me(game.sim)})), done, {
 		"who": who,
 		"cast": func(id: String) -> Dictionary: return {"node": line().one(id), "name": Named.about(id).name} if id in Residents.LINE and line() else {},
 		"ended": func() -> void:
@@ -189,6 +215,6 @@ func about() -> Array:
 ## On the beach nobody has a name yet.
 func look_ashore() -> void:
 	var lines: Array = Residents.words().beach
-	game.hud.say((lines[_at % lines.size()] as String).format({"crab": game.crab_name()}), 5.0)
+	game.hud.say((lines[_at % lines.size()] as String).format({"crab": game.crab_name(), "you": Friends.me(game.sim)}), 5.0)
 	game.sound.play("chirp")
 	_at += 1

@@ -1,0 +1,99 @@
+extends HomeSet
+## What the things made at the workbench do when they are touched. The bench itself is in craft.gd, the rules are in
+## core/workshop.gd, and who comes to a feeder is in data/wildlife.json.
+
+var _filling := {}  ## The feeder the cloth was opened for.
+var _count := -1  ## Helpings in all the feeders, to see that one is gone.
+var _look_again := 0.0
+
+
+func new_home() -> void:
+	_filling = {}
+	_count = -1
+
+
+func touch(thing: Dictionary, _at: Vector2) -> bool:
+	if thing.id == "feeder":
+		go_to(thing, _at_feeder.bind(thing))
+		return true
+	return false
+
+
+## A channel is walked on like a path. A touch right on one says whether it runs.
+func touch_ground(thing: Dictionary, _tile: Vector2i, _at: Vector2) -> bool:
+	if not Workshop.is_channel(thing.id) or game.sim.seen("channel_told"):
+		return false
+	var runs := Workshop.running(game.sim).has(Sim.tile_of(thing))
+	say("runs" if runs else "dry", 5.0)
+	if runs:
+		game.sim.mark_seen("channel_told")
+	return false
+
+
+func _at_feeder(feeder: Dictionary) -> void:
+	if not Workshop.left(feeder).is_empty():
+		_collect(feeder)
+	elif Workshop.food(feeder) >= Workshop.HOLDS:
+		say("full")
+	elif Kitchen.larder(game.sim).is_empty():
+		say("empty" if Workshop.food(feeder) == 0 else "filled")
+	else:
+		_filling = feeder
+		lay_out()
+
+
+func fill(_cloth: Cloth) -> void:
+	for id: String in Kitchen.larder(game.sim):
+		game.satchel.add_gift(id)
+
+
+func act(choice: Dictionary) -> void:
+	game.hud.cloth.open = false
+	if not still(_filling).is_empty():
+		_put_in(_filling, choice.id)
+
+
+func given(thing: Dictionary, how: String, id: String) -> bool:
+	return thing.id == "feeder" and how == "gift" and _put_in(thing, id)
+
+
+func _put_in(feeder: Dictionary, id: String) -> bool:
+	if Workshop.fill(game.sim, feeder, id) == 0:
+		say("full" if Workshop.food(feeder) >= Workshop.HOLDS else "empty")
+		return false
+	used(feeder)
+	gesture("pick", 0.6)
+	game.sound.effect("place", 1.2, 0.7)
+	say("filled")
+	game.home.refresh()
+	return true
+
+
+func _collect(feeder: Dictionary) -> void:
+	var from := node_of(feeder).global_position + Vector3(0, 0.7, 0)
+	var got := Workshop.collect(game.sim, feeder)
+	gesture("pick", 0.6)
+	for id: String in got:
+		var flying := Node3D.new()
+		game.add_child(flying)
+		game.look.put(Scenery.pickup("seed"), flying)
+		flying.global_position = from
+		game.into_satchel(flying, flying.queue_free)
+	game.sound.play("pick")
+	if not got.is_empty():
+		say("collected", 5.0, {"what": "a seed" if got.size() == 1 else "some seeds"})
+	game.home.refresh()
+
+
+## Somebody has eaten, so the heap is lower and there may be something in the dish.
+func step(dt: float) -> void:
+	_look_again -= dt
+	if _look_again > 0.0:
+		return
+	_look_again = 1.0
+	var now := 0
+	for f: Dictionary in Workshop.feeders(game.sim):
+		now += Workshop.food(f)
+	if now != _count:
+		_count = now
+		game.home.refresh()

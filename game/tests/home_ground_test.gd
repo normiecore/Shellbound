@@ -45,7 +45,7 @@ func play() -> void:
 func joined() -> void:
 	for kind: String in Joins.KINDS:
 		clear()
-		var ground: bool = kind == "path"
+		var ground := sim.content.is_ground(kind)
 		put(kind, Vector2i(2, 2), 1)
 		check(shape(Vector2i(2, 2), ground) == "alone" and is_equal_approx(main.home.rest_of(at(Vector2i(2, 2), ground)).basis.get_euler().y, -PI * 0.5), "one %s alone keeps its turn" % kind)
 		# All sixteen ways to have neighbours, whatever turn anything was given.

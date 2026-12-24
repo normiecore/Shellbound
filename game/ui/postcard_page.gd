@@ -10,6 +10,7 @@ const SHARP := 3.0
 signal wants(what: String)  ## "take", "again", "send" or "back".
 signal words_touched
 signal border_chosen(id: String)
+signal picture_touched
 signal turned(by: float)  ## A finger drawn across a picture of a crab.
 
 var card := Postcard.new()
@@ -43,7 +44,9 @@ func _init(hud: Hud, borders: Array, crab: bool) -> void:
 	_handle.mouse_filter = MOUSE_FILTER_STOP if crab else MOUSE_FILTER_IGNORE
 	_handle.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventScreenDrag:
-			turned.emit(e.relative.x))
+			turned.emit(e.relative.x)
+		elif e is InputEventScreenTouch and not e.pressed and not crab:
+			picture_touched.emit())
 	card.add_child(_handle)
 	_handle.position = Postcard.WINDOW.position
 	_handle.size = Postcard.WINDOW.size
@@ -140,8 +143,14 @@ func take(blink := true) -> void:
 
 func again() -> void:
 	taken = false
+	answers_touch(false)
 	_tilt = 0.0
 	show_answers(false)
+
+
+## Whether a touch on the picture does something.
+func answers_touch(does: bool) -> void:
+	_handle.mouse_filter = MOUSE_FILTER_STOP if does else MOUSE_FILTER_IGNORE
 
 
 ## Where the window of the card is on the screen, with the card lying straight.

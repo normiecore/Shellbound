@@ -16,8 +16,11 @@ func _initialize() -> void:
 	await open(path, fresh)
 	if failures.is_empty():
 		await they_come()
+		await nobody_in_the_way()
 		await hello("here")
 		await afterwards()
+		await a_hat_for_pim()
+		await later()
 	main.queue_free()
 	await wait(1.0)
 	await open(path)
@@ -34,11 +37,27 @@ func _initialize() -> void:
 	quit(0 if failures.is_empty() else 1)
 
 
+
+## A red hat out of the sewing basket, let go over the one in front.
+func a_hat_for_pim() -> void:
+	main.hud.close()
+	await wait(1.0)
+	var hat := Wardrobe.find(sim, "woolly_hat", main.clock.now())
+	var pim := func() -> Vector2: return on_screen(main.home.crablets().one("pim").global_position + Vector3(0, 0.2, 0))
+	await until(func() -> bool: return not main.home.crablets().is_marching(), "they stand still", 40.0)
+	await bring(pim, Vector2(195, 330))
+	check(main.dressing.who_at(pim.call(), pim.call()).get("who") == "named:pim", "she is found by touch: %s" % main.dressing.who_at(pim.call(), pim.call()))
+	check(main.dressing.drop_garment(int(hat.uid), pim.call(), pim.call()), "the hat is let go")
+	await wait(0.5)
+	check(main.home.crablets().one("pim").get_meta("worn", {}).get("head", {}).get("id") == "woolly_hat", "and she has it on")
+	check(main.dressing.offer({"who": "pim"}).is_empty(), "but nobody asks about clothes after each talk with her")
+
+
 func written() -> void:
 	for id: String in Residents.LINE:
 		var first: Dictionary = Named.chapters(id)[0]
 		var said: Array = Named.about(id).lines + first.says + first.get("new", []) + first.get("late", [])
-		check(said.all(func(l: String) -> bool: return l.length() <= 110), "%s keeps it short" % id)
+		check(Named._words(said).all(func(l: String) -> bool: return l.length() <= 110), "%s keeps it short" % id)
 		check([first.says, first.get("new", []), first.get("late", [])].all(func(l: Array) -> bool: return l.size() <= 4), "%s says no more than four things at once" % id)
 
 
@@ -89,6 +108,32 @@ func go_to(id: String) -> void:
 	await wait(0.6)
 
 
+## Every plant gets what it wants with a touch on its middle, though Pim waves in front of it with a bubble over her.
+func nobody_in_the_way() -> void:
+	var line: Crablets = main.home.crablets()
+	var tried := 0
+	for plant: Dictionary in sim.state.home.plants.duplicate():
+		if not main._is_ready(plant):
+			continue
+		var middle := func() -> Vector2: return main.view.unproject_position(main.home.things[int(plant.uid)].global_transform * Vector3(0, PlantModels.height(plant.id, int(plant.stage)) * 0.5, 0))
+		var at: Vector2 = middle.call()
+		if not in_view(at) or main.hands.thing_at(at) != plant or main.arrange.token_at(at) >= 0:
+			continue
+		line.position = main.home.tile_middle(Sim.tile_of(plant)) + Vector3(-line._spot(0).x, 0, 0.6)
+		await process_frame
+		tried += 1
+		await tap_at(middle.call())
+		await wait(0.3)
+		check(not main.close.is_on() and not Named.is_met(sim, "pim"), "a touch on the %s is for the %s" % [plant.id, plant.id])
+		await read()
+		await until(func() -> bool: return not main._is_ready(plant), "it is seen to")
+		await wait(1.0)
+		main.hud.hush()
+	check(tried > 0, "some plant wanted something")
+	line.settle(line.middle)
+	await wait(1.0)
+
+
 func hello(how: String) -> void:
 	await go_to("tuck")
 	var said := await read()
@@ -120,3 +165,29 @@ func afterwards() -> void:
 		for l: String in await read():
 			heard[l] = true
 	check(heard.size() == 3 and Named.step(sim, "bo") == 1, "after that each has something else to say: %s" % [heard.keys()])
+
+
+## A question of Pim's waits until it is answered, and the place in the line is there until the story has filled it.
+func later() -> void:
+	var line: Crablets = main.home.crablets()
+	var long_ago: float = main.clock.now() - 9.0 * 86400.0
+	var pim: Dictionary = sim.state.neighbours.pim
+	pim.told = {"met": long_ago, "three": long_ago}
+	sim.state.neighbours.dilly.told.petal = long_ago
+	main.residents.talk("pim")
+	await read()
+	check(not pim.told.has("charge"), "closing a question leaves it for another time")
+	main.hud.close()
+	main.residents.talk("pim")
+	for i in 2:
+		await wait(0.6)
+		await tap_at(Vector2(195, 300))
+	await wait(0.6)
+	main.residents._answer("pim", Named.ready(sim, "pim", main.clock.now()).choice.options[0])
+	await read()
+	check(Named.chosen(sim, "pim", "charge") == "garden" and pim.told.has("charge"), "an answer is kept")
+	var apart := line.one("dilly").position.distance_to(line.one("tuck").position)
+	pim.told.place = main.clock.now()
+	await wait(2.5)
+	check(line.gap() == Vector3.INF and (not line._wide or line.is_marching() or line.one("dilly").position.distance_to(line.one("tuck").position) < apart - 0.2), "in the end nobody is missing")
+	pim.told.erase("place")

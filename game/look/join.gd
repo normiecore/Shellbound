@@ -9,7 +9,8 @@ extends RefCounted
 ## To make soft joints, change `bones` and `weights` (four a point) before mesh(). Never change the order of the points.
 
 ## How far the simpler copies may be from the full shape, in metres. tools/bake.py makes one of each for every model.
-const STEPS := [0.003, 0.005, 0.009, 0.015, 0.026, 0.045, 0.075, 0.13]
+## 0.1 and 0.25 are the spare ones of tools/spares.py, which are nearer than that but have lost something.
+const STEPS := [0.003, 0.005, 0.009, 0.015, 0.026, 0.045, 0.075, 0.1, 0.13, 0.25]
 
 var marked := true  ## Set to false for something drawn with a material that works the glaze out by itself.
 var shaded := false  ## Set to true for what Look.lighten_shadow() is used on: the mesh brings a rough one for its shadow.

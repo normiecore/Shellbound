@@ -103,7 +103,7 @@ func leave() -> void:
 	game.hands.cancel()
 	game.hud.close()
 	game.hud.hush()
-	game.sound.play("knock")
+	game.sound.play("door")
 	game.set_mode(game.Mode.MOVING)
 	await game._turn_page(out_now)
 	if game.mode == game.Mode.MOVING:
@@ -208,7 +208,7 @@ func step(dt: float) -> void:
 	game.look.light_scene(hour, view, view.focus_distance, room.rotation.y - 1.15)
 	# The light falls on the far walls, but its shine is turned aside, or it would lie across every rug.
 	RenderingServer.global_shader_parameter_set("g_sun", Look._direction(room.rotation.y + 0.15 + PI, 0.8))
-	game.look.set_veil(view.veil)
+	game.look.set_veil(view.veil, view.held)
 	game.look.set_lamps(room.lamps())
 	game.hud.dark = game.look.night
 	room.animate(game.time(), dt, game.person.position, light in ["dusk", "night"], false)

@@ -8,7 +8,7 @@ const FREE := [Rect2i(0, 11, 2, 3), Rect2i(1, 14, 1, 1)]
 const NEVER := Vector3(0, 0, -900)
 ## Good spots for animals: what it is, where their feet go, and which way they face.
 const SEATS := {"river_mouth": [["post", Vector3(4.9, 3.42, 6.05), -0.6], ["post", Vector3(-2.35, 0.85, 8.3), 0.0], ["post", Vector3(2.35, 1.35, 1.35), 2.0],
-	["reeds", Vector3(-0.75, 0.0, -4.2), 1.2], ["reeds", Vector3(1.8, 0.0, -2.6), -1.2], ["mud", Vector3(5.3, 0.1, 4.6), 0.5], ["mud", Vector3(-2.6, 0.1, 5.4), 0.5],
+	["reeds", Vector3(-0.75, 0.0, -4.2), 1.2], ["reeds", Vector3(1.8, 0.0, -2.6), -1.2], ["mud", Vector3(5.3, 0.1, 4.6), 0.5],
 	["flowers", Vector3(-0.75, 0.16, 1.4), 0.4]]}  ## A lily.
 
 

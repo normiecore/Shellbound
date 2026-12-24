@@ -71,6 +71,7 @@ func beaches() -> Array:
 func case_those_who_like_what_grows_come_to_the_garden() -> void:
 	await garden([["lantern", 1, 1]], [["pigface", 3, 3], ["lilly_pilly", 5, 1], ["coast_rosemary", 0, 4]])
 	for each: Array in [["fairy_wren", "day"], ["butterfly", "day"], ["possum", "night"], ["stick_insect", "night"], ["blue_bee", "day"]]:
+		Wildlife.meet(sim, each[0], 0, main.clock.now())  # Somebody new comes only now and then: core/wildlife.gd.
 		var came := false
 		for n in 60:
 			sim.state.visit.number = 100 + n
@@ -83,6 +84,21 @@ func case_those_who_like_what_grows_come_to_the_garden() -> void:
 				came = true
 				break
 		check(came, "the %s comes to a garden with what it likes in it" % each[0])
+
+
+## Every new animal was announced, so that a week in there had been a parade of them. Now one goes in the book without a word,
+## and what there is to say about it is said when it is touched.
+func case_nobody_announces_a_new_animal() -> void:
+	await garden()
+	var c := await bring_in([["bluetongue", "ground", 1]], "day")
+	check(not Wildlife.has_met(sim, "bluetongue") and main.wildlife.strangers().size() == 1, "it is new")
+	var one: Critters.One = c.ones[0]
+	var before := [main.nipper.has_something_to_say(), main.hud.toast_text()]
+	main.wildlife._noted(one)
+	main.wildlife._spoke = -99.0
+	check(Wildlife.has_met(sim, "bluetongue") and [main.nipper.has_something_to_say(), main.hud.toast_text()] == before, "seen from close by, it is in the book and nothing is said")
+	main.wildlife.tell("bluetongue", 0)
+	check(main.hud.toast_text() == Wildlife.all().bluetongue.meet, "touched, it has its first words: %s" % main.hud.toast_text())
 
 
 ## Bees and butterflies were sent to gardens with rosemary or daisies in flower, and found nowhere to sit.
@@ -109,6 +125,9 @@ func case_whoever_is_sent_to_a_beach_finds_a_place_there() -> void:
 						c._place_next()
 					check(c._coming.size() == 1, "the %s has somewhere to be at %s by %s" % [id, beach.place, light])
 		c.queue_free()
+	Revive.set_step(main.sim, Dunes.PLACE, Revive.LAST, main.clock.now())  # Nothing flowers there before it has come back.
+	for beach: Shore in beaches():
+		beach.show_revive(main.sim, main.clock.now())
 	for id: String in Wildlife.all():
 		for where: Dictionary in Wildlife.all()[id].where:
 			if where.spot == "flit" and where.place != "home" and main.content.places.has(where.place):

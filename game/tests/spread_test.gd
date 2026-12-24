@@ -23,6 +23,8 @@ func _initialize() -> void:
 	check(main.wildlife.going_by.able().size() > 5, "several animals could pass by")
 	check(Animal._codes.size() == read, "asking who could pass by reads nobody's file")
 
+	for id: String in Wildlife.all():  # So that the beach is as full as it can be.
+		Wildlife.meet(main.sim, id, 0, main.clock.now())
 	main.crabs.cancel()
 	main.ashore.go_down()
 	check(main.mode == main.Mode.MOVING, "the player is on the way down")

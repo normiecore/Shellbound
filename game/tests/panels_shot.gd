@@ -1,7 +1,7 @@
 extends "res://tests/places.gd"
 ## A picture of every panel, with the notch and the home bar of an iPhone: panels_satchel, panels_make, panels_guide,
 ## panels_settings, panels_more, panels_build, panels_walls, panels_undo, panels_dress, panels_choice, panels_name, panels_card, panels_mind, panels_book, panels_home.
-## Run through scripts/places.py. A "_night" at the end is for the light, as in shot.gd.
+## Run through scripts/places.py. "_left" is for the left hand. A "_night" at the end is for the light, as in shot.gd.
 
 
 func _set_up(main: Node, shot: String) -> void:
@@ -23,6 +23,9 @@ func _set_up(main: Node, shot: String) -> void:
 		sim.mark_seen(step)
 	await create_timer(1.5).timeout
 	main.hud.hush()
+	if "left" in parts:
+		main.hud.left_hand = true
+		main.hud._layout()
 	match parts[1]:
 		"satchel": main.satchel.open()
 		"make": main.satchel.open("making")

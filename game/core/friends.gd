@@ -3,6 +3,9 @@ extends RefCounted
 ## What people who visit each other may say, do, give and build, and what the home keeps of it. Everything that comes
 ## from somebody else's phone is checked against the lists here before it is shown or kept. Lists are in data/friends.json.
 ## Saved in state.friends as {name, visits, hosted}. `name` is an id from the list, never something typed.
+## `called`, once there is one, is what the player typed as their own name. Friends get it only once the player has been told
+## so (`shown`), and only if it is fit to be seen (core/fit_name.gd). `hidden` are names of others the player reported.
+## A name goes from phone to phone, and is kept on things, as an id from the list or as "=" and what was typed.
 
 const KINDS := ["gift", "dish", "seed", "stored"]  ## What can be given: something picked, a bowl, a seed, a thing.
 const PARCEL := "parcel"
@@ -10,9 +13,13 @@ const MOST_PARCELS := 12
 const BLANKET := "patchwork"
 const CUSHION := "patchwork_cushion"
 const PATCHES := 25
+const TYPED := "="
+const MOST_HIDDEN := 60
+const MOST_LETTERS := 16  ## In what the player is called.
 const MOST_SEWERS := 8  ## People whose names a blanket keeps. A patch by anybody after that has a mark of its own.
 
 static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/friends.json"))
+static var _hidden := []  ## Reported names, of every home opened since the game was.
 static var switched_on: Variant = null  ## A test sets this. Otherwise it is `shellbound/friends` in project.godot.
 
 
@@ -26,10 +33,73 @@ static func on() -> bool:
 static func ensure(sim: Sim) -> void:
 	if not sim.state.has("friends"):
 		sim.state.friends = {"name": "", "visits": 0, "hosted": 0}
+	for name: Variant in _list(sim.state.friends.get("hidden")):  # A friend's home is opened too, and has none, so none are taken away.
+		if name is String and name not in _hidden:
+			_hidden.append(name)
 
 
 static func names() -> Array:
 	return _data.names
+
+
+## The names to choose from. The others are somebody's on the island, and stay known because a home may already have one.
+static func offered() -> Array:
+	return names().filter(func(n: Array) -> bool: return n[0] not in _data.taken)
+
+
+## What the player is called, or "" as long as they haven't said.
+static func me(sim: Sim) -> String:
+	var typed := tidy_call(sim.state.friends.get("called"))
+	return typed if typed != "" else _find(names(), sim.state.friends.name)
+
+
+## The player's name as friends get it, or "" as long as they haven't been asked.
+static func shown(sim: Sim) -> String:
+	var own: Dictionary = sim.state.friends
+	if not is_same(own.get("shown"), true):
+		return own.name
+	var typed := tidy_call(own.get("called"))
+	return TYPED + typed if FitName.is_fit(typed) else outside(sim)
+
+
+## Another one off the list for whoever hasn't been let in, because a code may reach anybody.
+static func outside(sim: Sim) -> String:
+	if _find(names(), sim.state.friends.name) != "":
+		return sim.state.friends.name
+	return _off_the_list(str(sim.state.save_id)) if is_same(sim.state.friends.get("shown"), true) else ""
+
+
+static func _off_the_list(instead_of: String) -> String:
+	var all := offered()
+	return all[absi(hash(instead_of)) % all.size()][0]
+
+
+static func is_typed(name: String) -> bool:
+	return name.begins_with(TYPED) and known_name(name) == name
+
+
+## The player would rather not see this one again. They see one off the list in its place from now on.
+static func hide(sim: Sim, name: String) -> void:
+	sim.state.friends.hidden = (_list(sim.state.friends.get("hidden")) + [name]).slice(-MOST_HIDDEN)
+	_hidden.append(name)
+	sim.dirty = true
+
+
+static func call_me(sim: Sim, typed: String) -> void:
+	sim.state.friends.called = tidy_call(typed)
+	sim.dirty = true
+
+
+## A name as it can stand in a sentence, in any script: one line, nothing that means something in our words, and not long.
+static func tidy_call(typed: Variant) -> String:
+	if not typed is String:
+		return ""
+	var out := ""
+	for letter: String in typed.left(100):
+		var code := letter.unicode_at(0)
+		if code == 0x200D or code >= 0x20 and letter not in "{}[]%<>\\\"" and code != 0x7F and not (code >= 0x80 and code < 0xA0) and not (code >= 0x2028 and code <= 0x202E) and not (code >= 0x2060 and code <= 0x206F):
+			out += letter
+	return out.strip_edges().left(MOST_LETTERS).strip_edges()
 
 
 static func gestures() -> Array:
@@ -51,21 +121,26 @@ static func _find(list: Array, id: String) -> String:
 	return ""
 
 
-## The word for a name's id. Somebody whose name isn't on this phone's list is "A friend".
-static func name_of(id: String) -> String:
-	var found := _find(names(), id)
-	return found if found != "" else "A friend"
+## What somebody is called. Somebody whose name makes no sense here is "A friend".
+static func name_of(name: String) -> String:
+	var known := known_name(name)
+	if known.begins_with(TYPED):
+		return known.trim_prefix(TYPED)
+	return _find(names(), known) if known != "" else "A friend"
 
 
-## The same id if it is on the list, otherwise "". What is kept or passed on is never anybody's own words.
-static func known_name(id: String) -> String:
-	return id if _find(names(), id) != "" else ""
+## The same name if it can be shown, or "". For a typed one that can't, one off the list, always the same.
+static func known_name(name: String) -> String:
+	if name.begins_with(TYPED):
+		var typed := name.trim_prefix(TYPED).left(MOST_LETTERS * 4)
+		return name if name not in _hidden and FitName.is_fit(typed) and TYPED + typed == name else _off_the_list(typed)
+	return name if _find(names(), name) != "" else ""
 
 
-## Whether a name another phone puts in a sentence could have come from the list.
+## Whether a name another phone puts in a sentence is fit to stand there.
 static func is_said_name(text: String) -> bool:
 	var name := text.trim_prefix("the other ")
-	return name == "A friend" or names().any(func(n: Array) -> bool: return n[1] == name)
+	return name == "A friend" or FitName.is_fit(name) and TYPED + name not in _hidden or names().any(func(n: Array) -> bool: return n[1] == name)
 
 
 static func phrase(id: String) -> String:
@@ -110,6 +185,9 @@ static func for_friends(state: Dictionary) -> Dictionary:
 		out.erase(own)
 	out = out.duplicate(true)
 	out.crab.name = ""
+	for c: Variant in _list(_group(out.get("kin")).get("mine")):  # Only a name that is the same in every home goes along.
+		if c is Dictionary:
+			c.name = Kin.own_name(Kin.USUAL.merged(c, true)) if str(c.get("name", "")) != "" else ""
 	out.events = []
 	out.home_snapshots = []
 	out.save_id = ""
@@ -253,7 +331,7 @@ static func receive(sim: Sim, gift: Dictionary) -> void:
 
 
 static func tidy_names(ids: Variant) -> Array:
-	return ids.filter(func(id: Variant) -> bool: return id is String and _find(names(), id) != "").slice(0, 4) if ids is Array else []
+	return ids.slice(0, 40).map(func(id: Variant) -> String: return known_name(id) if id is String else "").filter(func(id: String) -> bool: return id != "").slice(0, 4) if ids is Array else []
 
 
 ## The names on something sewn. A patch says whose it is by a place in this list, so a name that isn't known here is
@@ -321,8 +399,14 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 					return {"kind": on.kind, "id": on.id, "t": moment(on.get("t"))} if on is Dictionary and _is_id(on.get("kind")) and _is_id(on.get("id")) and Holds.fits(thing, on.kind, on.id) and _is_known(on.kind, on.id) else null)
 			"clay":
 				out.clay = Pottery.tidy(value)
+			"last":  # On the workbench: only what is made next time starts from it.
+				out.last = Workshop.tidy(value)
 	if look.has("rings"):
 		out.merge(Pottery.tidy(look))
+	if thing.get("id") == "feeder":
+		out.merge(Workshop.tidy(look))
+		for part: String in ["food", "left"]:
+			out[part] = _list(look.get(part)).slice(0, Workshop.HOLDS).filter(_is_id)
 	return out
 
 

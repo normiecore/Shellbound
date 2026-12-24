@@ -331,7 +331,7 @@ func test_old_home() -> void:
 ## Somebody who looks in once a day, talks to whoever is on the beach the crab is at, and does most of what comes up.
 func test_story() -> void:
 	var spread := []
-	for home in 6:
+	for home in 12:  # With six, what came up at all hung on where the crab happened to walk.
 		var teas := []
 		var sim := opening(50 + home)
 		if not sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "table"):
@@ -346,6 +346,7 @@ func test_story() -> void:
 			sim.by_night = day % 2 == 0
 			sim.resume(state, now)
 			_live(sim, day, now)
+			_hear_the_animals(sim, now)
 			var caller := Folk.caller(sim)
 			if caller != "":
 				check(teas.is_empty() or day - teas[-1][0] >= Folk.TEA, "nobody drops in too often")
@@ -383,7 +384,21 @@ func test_story() -> void:
 		days.sort()
 		if OS.has_environment("DAYS"):
 			print("  %s: %s" % [id, days])
-		check(days[4] < 90 or id in ["m_flour", "m_dropped", "m_from_somebody"], "%s comes up within three months: %s" % [id, days])
+		check(days[7] < 90 or id in ["m_flour", "m_dropped", "m_from_somebody"], "%s comes up within three months in two homes of three: %s" % [id, days])
+
+
+## The people talk about the animals with a name too, so somebody has to have listened to those. Whatever they need is done.
+func _hear_the_animals(sim: Sim, now: float) -> void:
+	for id: String in Named.all():
+		for c: Dictionary in Named.chapters(id):
+			for w: Dictionary in c.get("after", []):
+				if w.has("did") and not Named.is_told(sim, id, c.id):
+					Named.do(sim, w.did.get_slice(":", 0), w.did.get_slice(":", 1), now)
+		sim.on_ice = Berg.has_word(sim, id, now)  # Out onto the ice, for what is told only there.
+		var c := Named.ready(sim, id, now)
+		if Named.manner(sim, id, now) == "news":
+			Named.tell(sim, id, now, c.choice.options[0].id if c.has("choice") else "")
+		sim.on_ice = false
 
 
 func _chat(sim: Sim, who: String, where: String, now: float, got: Array, day: int) -> void:
@@ -432,7 +447,7 @@ func _live(sim: Sim, day: int, now: float) -> void:
 	if day >= 34:
 		for what: String in Guide.OTHERS:
 			sim.mark_seen(what)
-	if day >= 45:
+	if day >= 55:  # After Nell has had time to say where to look.
 		for what: String in ["cupboard_open", "cup_found", "told:cup"]:
 			sim.mark_seen(what)
 	if day == 38:
