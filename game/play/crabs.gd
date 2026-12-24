@@ -873,6 +873,14 @@ func pet(p: SmallCrabs.Pal) -> void:
 	p.path.clear()
 	p.next = {}
 	p.squash = 1.0
+	if not game.close.is_on() or game.close.node != p.node:
+		var lines := _words_of(p)
+		game.close.talk(p.node, sentence(rules.name_of(c)), lines, Callable(), {"who": "crab:%d" % int(c.uid), "ended": func() -> void: p.stay = false,
+			"again": func() -> String:
+				if is_instance_valid(p.node):
+					pet(p)
+				return _words_of(p)[-1]})
+	p.stay = game.close.is_on()
 	group.face_us(p)
 	_answer(group, p, first)
 	game.buzz(0.2)
@@ -889,18 +897,29 @@ func pet(p: SmallCrabs.Pal) -> void:
 		get_tree().create_timer(0.9).timeout.connect(func() -> void:
 			if person.action == "pat" and errand == game.walker.errand and not _scene:
 				person.action = "")
+
+
+## What there is to say about it now. `says` in the data is what it says itself, one after another.
+func _words_of(p: SmallCrabs.Pal) -> Array:
+	var c := p.c
 	var uid := int(c.uid)
-	var habit: String = rules.kinds[c.kind].habit
-	var named := rules.name_of(c)
-	if c.name != "":
-		named = say("called", {"name": c.name, "kind": Content.a(rules.kinds[c.kind].name)})
-	if not _greeted.has(uid):
-		_greeted[uid] = 1
-		game.hud.say("%s. %s" % [named.trim_suffix("."), habit], 4.5)
-	elif rules.wants_shell(c) and int(c.for_uid) < 0:
-		game.hud.say(say("wants", {"name": sentence(rules.name_of(c))}), 4.5)
-	elif int(c.for_uid) >= 0:
-		game.hud.say(say("chosen", {"name": sentence(rules.name_of(c)), "when": _when(c.ready_utc)}), 4.5)
+	var kind: Dictionary = rules.kinds[c.kind]
+	var times: int = _greeted.get(uid, 0)
+	_greeted[uid] = times + 1
+	var says: Array = kind.get("says", [])
+	var out := []
+	if times == 0:
+		out.append(Sayings.TOLD + (say("called", {"name": c.name, "kind": Content.a(kind.name)}).trim_suffix(".") + ". " if c.name != "" else "") + kind.habit)
+	elif says.is_empty() or times % 2 == 0:
+		if int(c.for_uid) >= 0:
+			out.append(Sayings.TOLD + say("chosen", {"name": sentence(rules.name_of(c)), "when": _when(c.ready_utc)}))
+		elif rules.wants_shell(c):
+			out.append(Sayings.TOLD + say("wants", {"name": sentence(rules.name_of(c))}))
+		elif says.is_empty():
+			out.append(Sayings.TOLD + (kind.habit if times % 2 == 0 else kind.look))
+	if not says.is_empty():
+		out.append(says[times % says.size()])
+	return out
 
 
 ## What it does when it is touched depends on its kind and on how well it knows you: it hides, peeps out, leans into the
