@@ -293,6 +293,7 @@ func in_the_hand() -> void:
 	main.buzz(0.5)
 	check(phone.touched[-1] == 0.5, "and are whole again after a rest")
 	await settings("Vibration: on")
+	check(is_equal_approx(Paper.text, 1.45), "with the largest words, %.2f" % Paper.text)
 	await fits("Settings with vibration")
 	main.hud.close()
 	var many := phone.touched.size()
@@ -301,10 +302,6 @@ func in_the_hand() -> void:
 	check(phone.touched.size() == many and sim.state.options.touch == false, "off is off, and is kept")
 	await settings("Vibration: off")
 	check(phone.touched.size() == many + 1, "switching it on can be felt")
-	await press("Text: normal")
-	await press("Text: larger")
-	await fits("Settings with vibration and the largest words")
-	await press("Text: largest")
 	main.hud.close()
 	main.feel.here = false
 
