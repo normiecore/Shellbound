@@ -23,6 +23,11 @@ first two change, and players see none of them.
 - `explain_test.gd` checks what the world shows before anybody says it: where the person looks, how the big crab asks to be
   touched, and the word about shells and weed that stay on the beach (`steps.bits` in `words.json`; `Nature.lies` remembers
   where each lies).
+- Talking to somebody is `game.close.talk(node, name, lines, done)` in `play/close_up.gd`, which measures whoever it
+  is and says at its top what else it can do. The bubble is `ui/bubble.gd`. A line that begins with `~ ` is about them and
+  has no tail; any other is what they say. An animal that speaks has `says` in `wildlife.json` or `crabs.json`. Who has
+  something new to say gets a small bubble with dots from `play/beckon.gd`. `close_test.gd` plays all of it, and
+  `tests/close_shot.gd` takes pictures or a film.
 - `play/gauge.gd` counts frames, stutters and the phone's heat by place. Testers read and send it from Settings > More > For
   testing. `tests/perf.gd` counts what a place costs to draw, with `who` to list what the cost is made of.
 - Words are sized with `Paper.pt(size)`, so they grow with the text setting. Move the camera with `view.swing` or
