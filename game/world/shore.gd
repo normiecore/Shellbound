@@ -875,6 +875,7 @@ func show_life(sim: Sim) -> void:
 	Headland.life(self, sim)
 	Cove.life(self, sim)
 	Passers.life(self, sim)
+	Strand.life(self, sim)
 	if place == "long_sand":
 		var line := Node3D.new()
 		for i in 5:
