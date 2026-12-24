@@ -43,6 +43,13 @@ func own(id: String) -> Dictionary:
 	return Wardrobe.items(sim).filter(func(i: Dictionary) -> bool: return i.id == id)[0]
 
 
+## Closes the basket and turns to somebody, so that they are in the picture and stay near it.
+func see(place: Callable) -> void:
+	main.hud.close()
+	await wait(1.0)
+	await bring(func() -> Vector2: return on_screen(place.call()), Vector2(195, 330))
+
+
 ## Opens the basket and pulls something up out of it. It is in the hand afterwards.
 func pull(kind: String, id: String) -> void:
 	if not main.hud.cloth.open:
@@ -83,7 +90,7 @@ func over(place: Callable, shot := "") -> void:
 
 
 func a_hat_on_a_crab() -> void:
-	await bring(func() -> Vector2: return on_screen(pal("dapple").middle()), Vector2(195, 330))
+	await see(func() -> Vector3: return pal("dapple").middle())
 	await pull("garment", str(int(own("straw_hat").uid)))
 	await over(func() -> Vector3: return pal("dapple").middle(), "over")
 	var who := CrabPlay.key(pal("dapple").c)
@@ -95,6 +102,7 @@ func a_hat_on_a_crab() -> void:
 
 
 func one_it_turns_down() -> void:
+	await see(func() -> Vector3: return pal("pebble").middle())
 	await pull("garment", str(int(own("bell_ribbon").uid)))
 	await over(func() -> Vector3: return pal("pebble").middle())
 	check(own("bell_ribbon").at == "basket" and Wardrobe.on(sim, CrabPlay.key(pal("pebble").c)).is_empty(), "it hands back what it doesn't care for")
@@ -111,17 +119,16 @@ func missed() -> void:
 
 
 func a_colour() -> void:
+	await see(func() -> Vector3: return pal("dapple").middle())
 	await pull("dye", "pigface")
 	await over(func() -> Vector3: return pal("dapple").middle())
 	check(own("straw_hat").dye == "pigface", "a flower dyes the hat it has on")
 
 
 func the_frog() -> void:
-	main.hud.close()
-	await wait(1.0)
 	var frog := Kin.settled(sim, "tree_frog")
 	check(not frog.is_empty(), "the frog lives here")
-	await bring(func() -> Vector2: return on_screen(main.home.animal_middle("tree_frog")), Vector2(195, 330))
+	await see(func() -> Vector3: return main.home.animal_middle("tree_frog"))
 	await pull("garment", str(int(own("gumnut_hat").uid)))
 	await over(func() -> Vector3: return main.home.animal_middle("tree_frog"))
 	check(Wardrobe.on(sim, Kin.key(frog)).get("head", {}).get("id") == "gumnut_hat", "a frog can have a hat")

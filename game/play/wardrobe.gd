@@ -261,6 +261,7 @@ func sew(id: String) -> void:
 
 ## Whatever the flower was let go over, worn or hanging, takes its colour.
 func drop_dye(plant: String, at: Vector2) -> bool:
+	_over = ""
 	var sim: Sim = game.sim
 	var friend := who_at(at, at)
 	if not friend.is_empty():
@@ -341,10 +342,20 @@ func in_hand(uid: int) -> Mesh:
 	return ClothesModels.hung(look.id, look.dye)
 
 
-## Whoever is under the garment stretches up to it.
+## Whether what is in the hand could go to somebody other than the player: clothes, or a flower for clothes somebody has on.
+func is_for_others() -> bool:
+	match game.hands.carrying.get("how", ""):
+		"garment": return true
+		"dye": return Wardrobe.items(game.sim).any(func(i: Dictionary) -> bool: return i.at == "friend")
+	return false
+
+
+## Whoever is under the garment, or the flower for it, stretches up to it.
 func held_over(at: Vector2, finger: Vector2, node: Node3D) -> void:
 	var friend := who_at(at, finger)
 	var who: String = friend.get("who", "")
+	if who != "" and game.hands.carrying.how == "dye" and Wardrobe.items_on(game.sim, who).is_empty():
+		return
 	if who == _over:
 		return
 	_over = who

@@ -609,7 +609,7 @@ func _carry_gift(dt: float) -> void:
 	job.face = job.how in ["gift", "dish"] and not game.rooms.on() and (near_face(at) or thing_at(at).is_empty() and (near_face(finger) or _on_crab(finger) and thing_at(finger).is_empty()))
 	var near_to: float = clampf(far / 14.0, 0.5, 1.0)  # Close to, it needs no help to be seen.
 	node.scale = node.scale.lerp(Vector3.ONE * (0.8 if job.stow else (2.2 if job.face else 1.8)) * near_to, 1.0 - exp(-dt * 12.0))
-	if job.how == "garment":
+	if job.how in ["garment", "dye"]:
 		game.dressing.held_over(at, finger, node)
 	if job.how in ["gift", "dish"]:
 		game.crab.look_at_point(node.global_position, 0.4)

@@ -68,7 +68,7 @@ func _process(dt: float) -> void:
 		linger = maxf(linger, 0.3)
 	linger -= dt
 	var to := minf(_zoom, game.dressing.CLOSE_TO if mode == "dress" else CLOSE) if linger > 0.0 else _zoom
-	if game.hands.carrying.get("how", "") == "garment":  # Somebody to put it on has to be in the picture.
+	if game.dressing.is_for_others():  # Whoever it could go to has to be in the picture.
 		to = maxf(_zoom, 0.8)
 	if linger <= 0.0 and (game.fingers_down() > 1 or absf(game.view.zoom - to) < 0.01):
 		_zoom = -1.0
