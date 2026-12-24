@@ -717,6 +717,8 @@ func show_animals() -> void:
 				node.add_child(Regulars.make(_look, "little_penguin"))
 		for part: GeometryInstance3D in node.find_children("*", "GeometryInstance3D", true, false):
 			part.visibility_range_end = 42.0  # From far along a beach they would be specks.
+			if part is Animal and not Kin.settled(sim, id).is_empty():
+				part.nature = Kin.nature_of(Kin.settled(sim, id))
 		animals[id] = node
 	if bartle:
 		bartle.queue_free()
