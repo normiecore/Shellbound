@@ -690,8 +690,8 @@ func let_go() -> void:
 	_make_room()
 	if not job.plant and not fresh and game.mode == game.Mode.HOME:  # Nothing turns in the first scene.
 		_say_turn()
-	if job.how in ["made", "stored"]:
-		game.arrange.set_down(thing)
+	if job.how in ["made", "stored", "seed"]:
+		game.arrange.set_down(thing, job.how, fresh)
 
 
 ## Grass over boards. They stay where they are, and so does whatever stands on them.

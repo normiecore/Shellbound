@@ -1514,6 +1514,7 @@ func _tend(plant: Dictionary) -> void:
 		return
 	home.pop(int(plant.uid), 0.06, false)
 	chores.tend(plant, "pick" if sim.has_gift(plant, now) else "water")
+	arrange.tending(plant)
 
 
 func _water(plant: Dictionary) -> void:

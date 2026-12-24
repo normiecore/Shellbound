@@ -10,8 +10,9 @@ const DAB := 24.5  ## The same two for the colours, which lie closer.
 const DABS := 52.0
 const LAID := 14.0  ## Seconds the pale one waits.
 const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else.
-const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up"}
-const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45")}
+const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest"}
+const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8")}
+const REST := 2  ## This many others have to want something before one touch does for all of them.
 const WAYS := [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]
 
 var game: Node
@@ -27,6 +28,8 @@ var _naming := false  ## They are here for the first time, so they say what they
 var _look_in := 0.0
 var _undo := []  ## Where things were before the last move: {uid, tile, turn}.
 var _undo_of := -1
+var _new := {}  ## What was last set down out of the satchel, sown or coloured: {uid, how, fresh, skin}.
+var _tended := {}  ## The plant that was just touched for water or for what it bears, while others want something too: {uid, warmed}.
 var _way := Vector2i.ZERO  ## Which way the row is going, while the next piece is being laid.
 var _layer := Control.new()
 var _bold: Font
@@ -62,7 +65,7 @@ func step(dt: float) -> void:
 		_uid = want
 		_colours = false
 		_side = ""
-		_naming = not game.sim.seen("dug" if game.sim.by_uid(want).has("stage") else "tokens")
+		_naming = not game.sim.seen("tended_rest" if _is_tending(want) else ("dug" if game.sim.by_uid(want).has("stage") else "tokens"))
 		_look_in = 0.0
 		_fill()
 		here = not tokens.is_empty()
@@ -117,6 +120,8 @@ func clear() -> void:
 	_layer.visible = false
 	_undo = []
 	_undo_of = -1
+	_new = {}
+	_tended = {}
 	stop_laying()
 
 
@@ -142,9 +147,12 @@ func _fill() -> void:
 				want.append({"kind": "another"})
 			elif _is_made(Land.more(thing.id)):
 				want.append({"kind": "another", "faint": true})
-		elif not game.sim.is_first_visit():
+		elif _is_tending(_uid):
+			if rest().size() >= REST:
+				want.append({"kind": "rest"})
+		elif not game.sim.is_first_visit() and not _is_new(_uid):
 			want.append({"kind": "dig"})
-		if _undo_of == _uid or game.space.can_undo(_uid):
+		if _undo_of == _uid or game.space.can_undo(_uid) or _is_new(_uid):
 			want.append({"kind": "back"})
 	var had := tokens.duplicate()
 	tokens.clear()
@@ -230,7 +238,7 @@ func _find_room() -> bool:
 		return false
 	var keep := [rect.grow(2.0)]
 	if lay.get("node") != null and lay.node.visible:
-		keep.append(_rect_of(lay.node, lay.id, ObjectModels.height(lay.id)))
+		keep.append(_rect_of(lay.node, "" if lay.has("plant") else lay.id, _lay_height()))
 	var others: Array[Vector2] = []
 	for uid: int in game.home.things:
 		if uid != _uid and game.home.things[uid].visible:
@@ -426,6 +434,50 @@ func _act(token: Dictionary) -> void:
 			put_back()
 		"dig":
 			game.hands.dig_up(thing)
+		"rest":
+			tend_rest()
+
+
+# --- The rest of the garden ---------------------------------------------------------------------------------------
+
+
+## A plant has been touched for water or for what it bears. If more of them want something, one touch does for them all.
+func tending(plant: Dictionary) -> void:
+	_tended = {}
+	if ready() and rest(plant).size() >= REST:
+		game.hands.keep_warm(int(plant.uid))
+		_tended = {"uid": int(plant.uid), "warmed": game.hands.warmed}
+
+
+func _is_tending(uid: int) -> bool:
+	return _tended.get("uid", -1) == uid and _tended.warmed == game.hands.warmed
+
+
+## The others that want water or have something to pick, and are not yet to be seen to. The nearest comes first, and then the
+## nearest to that one, so that nobody walks to and fro.
+func rest(from := {}) -> Array:
+	var left: Array = game.sim.state.home.plants.filter(func(p: Dictionary) -> bool:
+		return int(p.uid) != int(from.get("uid", -1)) and game._is_ready(p) and not game.chores.has(int(p.uid)) and not game.chores.is_tending(int(p.uid)))
+	var at: Vector2i = Sim.tile_of(from) if not from.is_empty() else (Sim.tile_of(game.sim.by_uid(_uid)) if not game.sim.by_uid(_uid).is_empty() else game.walker.tile)
+	var out := []
+	while not left.is_empty():
+		var next: Dictionary = left.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return b if (Sim.tile_of(b) - at).length_squared() < (Sim.tile_of(a) - at).length_squared() else a)
+		left.erase(next)
+		out.append(next)
+		at = Sim.tile_of(next)
+	return out
+
+
+## They are done one after another, as if each had been touched. A touch anywhere else ends it.
+func tend_rest() -> void:
+	for plant: Dictionary in rest():
+		game.home.pop(int(plant.uid), 0.06, false)
+		game.chores.tend(plant, "pick" if game.sim.has_gift(plant, game.clock.now()) else "water")
+	_tended = {}
+	_gone = game.hands.warmed
+	game.sim.mark_seen("tended_rest")
+	game.sound.effect("tap", 1.2, 0.5)
+	game.buzz(0.3)
 
 
 # --- Colour -------------------------------------------------------------------------------------------------------
@@ -436,7 +488,13 @@ func paint(thing: Dictionary, dye: String) -> void:
 	if FurnitureModels.dye_of(thing) == dye:
 		game.home.pop(int(thing.uid), 0.05)
 		return
-	thing.skin = dye if dye != "" else null
+	_new = {"uid": int(thing.uid), "how": "paint", "skin": thing.get("skin")}
+	_undo_of = -1
+	_colour(thing, dye if dye != "" else null)
+
+
+func _colour(thing: Dictionary, skin: Variant) -> void:
+	thing.skin = skin
 	game.sim.dirty = true
 	game.home.refresh()
 	game.hands.puff(game.home.things[int(thing.uid)].global_position, 0.35)
@@ -503,6 +561,7 @@ func _put_beside(thing: Dictionary) -> void:
 ## Things have just been moved, the one in the hand first. `before` is where they were.
 func moved(before: Array) -> void:
 	stop_laying()
+	_new = {}
 	var first: Dictionary = game.sim.by_uid(before[0].uid)
 	_undo = before
 	_undo_of = int(before[0].uid)
@@ -511,8 +570,19 @@ func moved(before: Array) -> void:
 
 
 func put_back() -> void:
+	var new := _new if _is_new(_uid) else {}
+	_new = {}
+	if new.get("how") == "paint":
+		_colour(game.sim.by_uid(_uid), new.skin)
+		return
 	if game.space.can_undo(_uid):
+		var id: String = game.sim.by_uid(_uid).get("id", "")
 		game.space.undo()
+		if new.get("how") == "made" and id != "":
+			game.sim.unmake(id)
+		return
+	if not new.is_empty():
+		_take_up(new)
 		return
 	var sim: Sim = game.sim
 	var things := _undo.map(func(u: Dictionary) -> Dictionary: return sim.by_uid(u.uid))
@@ -542,6 +612,32 @@ func put_back() -> void:
 		game.chores.step_aside(game.free_tile_near(game.walker.tile))
 
 
+func _is_new(uid: int) -> bool:
+	var thing: Dictionary = game.sim.by_uid(uid) if _new.get("uid", -1) == uid else {}
+	return not thing.is_empty() and (not thing.has("stage") or int(thing.stage) == 0)
+
+
+## What has just come out of the satchel goes back in as what it was: a seed, or a thing, or the materials it was made of.
+func _take_up(new: Dictionary) -> void:
+	var sim: Sim = game.sim
+	var thing: Dictionary = sim.by_uid(int(new.uid))
+	stop_laying()
+	game.chores.finish_now(int(new.uid))
+	game.hands.puff(game.home.things[int(new.uid)].global_position, 0.6)
+	if new.how == "seed":
+		sim.unplant(thing)
+	else:
+		game.furniture.put_away(thing)
+		sim.put_away(thing)
+		if new.fresh:  # Still to be put together, the next time.
+			sim.state.bag.stored_items[-1].fresh = true
+		if new.how == "made":
+			sim.unmake(thing.id)
+	game.home.refresh()
+	game.hud.bump()
+	game.sound.effect("pick", 0.9, 0.7)
+
+
 func _hop(uid: int, from: Vector3) -> void:
 	var node: Node3D = game.home.things[uid]
 	var to := node.position
@@ -561,13 +657,19 @@ func _hop(uid: int, from: Vector3) -> void:
 
 
 ## Something out of the satchel has been set down. If it belongs in a row, the next one is offered.
-func set_down(thing: Dictionary) -> void:
+func set_down(thing: Dictionary, how := "stored", fresh := false) -> void:
 	_undo_of = -1
+	_new = {}
+	if game.content.layer_of(thing.id) != Content.LAND and not Sites.is_site(thing.id) and thing.id not in [Friends.PARCEL, Bond.SHELL] and not (how == "seed" and game.sim.is_first_visit()):
+		_new = {"uid": int(thing.uid), "how": how, "fresh": fresh}
 	var way := _way
 	var count: int = lay.get("count", 0) + 1 if way != Vector2i.ZERO else 0
 	_way = Vector2i.ZERO
 	stop_laying()
-	if ready() and Groups.joins(game.content, thing.id):
+	if how == "seed":
+		if ready():
+			_look_for_bed(thing, count, way)
+	elif ready() and Groups.joins(game.content, thing.id):
 		_look_ahead(thing, count, way)
 
 
@@ -613,6 +715,41 @@ func _look_ahead(thing: Dictionary, count: int, way: Vector2i) -> void:
 	lay = {"id": id, "tile": tile + way * size, "turn": turn, "way": way, "after": int(thing.uid), "count": count, "left": LAID, "wait": 0.3, "node": null}
 
 
+## The same for seeds: the next goes beside the last while there are any, and on in the same line while there is room.
+func _look_for_bed(plant: Dictionary, count: int, way: Vector2i) -> void:
+	var tile := Sim.tile_of(plant)
+	var most := 0
+	for to: Vector2i in ([way] if way != Vector2i.ZERO else []) + WAYS:
+		var n := 0
+		while n < 6 and _takes_seed(tile + to * (n + 1), tile):
+			n += 1
+		if n > most:
+			most = n
+			way = to
+		if n > 0 and count > 0 and to == way:  # It goes on as it began.
+			break
+	if most > 0 and _has_seed(plant.id):
+		lay = {"id": plant.id, "tile": tile + way, "turn": 0, "way": way, "after": int(plant.uid), "count": count, "left": LAID, "wait": 0.3, "node": null, "plant": true}
+
+
+func _takes_seed(tile: Vector2i, beside: Vector2i) -> bool:
+	return game.sim.can_plant(tile) and game.sim.terrace_of(tile) == game.sim.terrace_of(beside)
+
+
+func _has_seed(id: String) -> bool:
+	return int(game.sim.state.bag.seeds.get(id, 0)) > 0
+
+
+func _can_lay() -> bool:
+	if lay.has("plant"):
+		return _has_seed(lay.id) and game.sim.can_plant(lay.tile)
+	return can_more(lay.id) and game.sim.can_place(lay.id, lay.tile, lay.turn)
+
+
+func _lay_height() -> float:
+	return PlantModels.height(lay.id, 0) if lay.has("plant") else ObjectModels.height(lay.id)
+
+
 func _is_same(tile: Vector2i, thing: Dictionary) -> bool:
 	return game.sim.item_at(tile, game.content.is_ground(thing.id)).get("id", "") == thing.id
 
@@ -622,7 +759,7 @@ func _step_lay(dt: float) -> void:
 		return
 	lay.left -= dt
 	lay.wait -= dt
-	if lay.left <= 0.0 or not _is_calm() or not can_more(lay.id) or not game.sim.can_place(lay.id, lay.tile, lay.turn):
+	if lay.left <= 0.0 or not _is_calm() or not _can_lay():
 		stop_laying()
 		return
 	if lay.node == null:
@@ -634,9 +771,15 @@ func _step_lay(dt: float) -> void:
 			return
 		lay.node = Node3D.new()
 		game.home.add_child(lay.node)
-		var part: MeshInstance3D = game.look.put_mesh(ObjectModels.whole(lay.id, FurnitureModels.dye_of(before)), lay.node, Vector3.ZERO, false)
+		var mesh: Mesh = PlantModels.body(lay.id, 0) if lay.has("plant") else ObjectModels.whole(lay.id, FurnitureModels.dye_of(before))
+		var part: MeshInstance3D = game.look.put_mesh(mesh, lay.node, Vector3.ZERO, false)
 		part.set_instance_shader_parameter("ghost", 1.0)
-		lay.node.position = game.home.thing_middle(lay.id, lay.tile, lay.turn, false)
+		if lay.has("plant"):
+			lay.node.position = game.home.rest_of({"id": lay.id, "tile": [lay.tile.x, lay.tile.y], "stage": 0, "uid": 0}).origin
+			lay.low = lay.node.position.y
+		else:
+			lay.node.position = game.home.thing_middle(lay.id, lay.tile, lay.turn, false)
+			lay.low = game.home.tile_middle(lay.tile).y
 		lay.node.rotation.y = -lay.turn * PI * 0.5
 		lay.age = 0.0
 	if not is_instance_valid(lay.node):
@@ -645,7 +788,7 @@ func _step_lay(dt: float) -> void:
 	lay.age += dt
 	var grow := minf(1.0, minf(lay.age * 5.0, lay.left * 4.0))
 	lay.node.scale = Vector3.ONE * maxf(0.02, grow * (0.90 + 0.04 * sin(lay.age * 3.5)))
-	lay.node.position.y = game.home.tile_middle(lay.tile).y + 0.07 + 0.04 * sin(lay.age * 3.5)
+	lay.node.position.y = lay.low + 0.07 + 0.04 * sin(lay.age * 3.5)
 
 
 func _shows_next() -> bool:
@@ -657,17 +800,17 @@ func _is_on_ghost(at: Vector2) -> bool:
 		return false
 	var thing: Dictionary = game.hands.thing_at(at)
 	var tile: Variant = game.home.tile_under(game.view.project_ray_origin(at), game.view.project_ray_normal(at))
-	var gap: float = game.screen_gap(lay.node.global_transform * Vector3(0, ObjectModels.height(lay.id) * 0.5, 0), at)
+	var gap: float = game.screen_gap(lay.node.global_transform * Vector3(0, _lay_height() * 0.5, 0), at)
 	if gap < 28.0 and gap < game.hands.gap_to_thing:
 		return true
-	return tile != null and tile in game.sim.cells(lay.id, lay.tile, lay.turn) and (thing.is_empty() or game.hands.gap_to_thing > 16.0)
+	return tile != null and (tile == lay.tile if lay.has("plant") else tile in game.sim.cells(lay.id, lay.tile, lay.turn)) and (thing.is_empty() or game.hands.gap_to_thing > 16.0)
 
 
 func _lay_next() -> void:
 	var before: Dictionary = game.sim.by_uid(lay.after)
 	var tile: Vector2i = lay.tile
 	_way = lay.way
-	if before.is_empty() or not _one_more(before):
+	if before.is_empty() or not (game.hands.take_out("seed", lay.id) if lay.has("plant") else _one_more(before)):
 		_way = Vector2i.ZERO
 		stop_laying()
 		return
@@ -683,7 +826,7 @@ func _draw() -> void:
 	var r := radius()
 	var thing: Dictionary = game.sim.by_uid(_uid)
 	if _shows_next():  # A bead over the pale one, which is often behind whoever is at work.
-		var over: Vector3 = lay.node.global_position + Vector3(0, ObjectModels.height(lay.id) * 0.5 + 0.1, 0)
+		var over: Vector3 = lay.node.global_position + Vector3(0, _lay_height() * 0.5 + 0.1, 0)
 		if not game.view.is_position_behind(over):
 			_layer.draw_set_transform(game.view.unproject_position(over), 0.0, Vector2.ONE * lay.node.scale.x * 1.25 * _scale())
 			_plus(Vector2.ZERO, 1.0)
@@ -706,6 +849,7 @@ func _draw() -> void:
 			"turn": _arrow(clear)
 			"back": _back(clear)
 			"dig": _spade(clear)
+			"rest": _drops(clear)
 			"colour": _flowers(clear)
 			"another": _more(thing, clear, token.faint)
 		if _named():
@@ -780,6 +924,16 @@ func _spade(clear: float) -> void:
 		_layer.draw_colored_polygon(PackedVector2Array([tip, tip + way * 4.0 + side * 5.2, neck + side * 4.6, neck - side * 4.6, tip + way * 4.0 - side * 5.2]), pass_[1])
 		_layer.draw_line(neck, neck + way * 12.0, pass_[1], 3.4, true)
 		_layer.draw_line(neck + way * 12.0 - side * 4.4, neck + way * 12.0 + side * 4.4, pass_[1], 3.6, true)
+
+
+## Three drops of water.
+func _drops(clear: float) -> void:
+	for drop: Array in [[Vector2(0, -5), 5.0], [Vector2(-7.5, 6), 4.2], [Vector2(7.5, 6), 4.2]]:
+		for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+			var at: Vector2 = drop[0] + pass_[0]
+			var r: float = drop[1]
+			_layer.draw_circle(at, r, pass_[1], true, -1.0, true)
+			_layer.draw_colored_polygon(PackedVector2Array([at + Vector2(-r * 0.86, -r * 0.5), at + Vector2(0, -r * 2.0), at + Vector2(r * 0.86, -r * 0.5)]), pass_[1])
 
 
 ## Petals in the colours that are known.
