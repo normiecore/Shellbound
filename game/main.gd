@@ -186,6 +186,7 @@ func _build() -> void:
 	await Cover.breath()
 	together.build()
 	beckon.build()
+	close.also.append(dressing.offer)
 	hud.add_over(crab_button)
 	await get_tree().process_frame
 
