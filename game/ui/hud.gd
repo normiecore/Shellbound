@@ -844,12 +844,12 @@ func open_settings(version: String, options: Dictionary, act: Callable, more := 
 		up_close.custom_minimum_size.y = 48
 		fold.add_child(up_close)
 		var links := [_answer("Rename the crab", act.bind("name"), 17), _answer("How you look", act.bind("looks"), 17),
-				_answer("Satchel: " + ("left" if options.get("left_hand", false) else "right"), act.bind("hand"), 17),
-				_answer("Frames: %d a second" % (30 if options.get("halved", false) else 60), act.bind("rate"), 17)]
+				_answer("Satchel: " + ("left" if options.get("left_hand", false) else "right"), act.bind("hand"), 17)]
 		if options.get("homes", false):
 			links.append(_answer("Homes", act.bind("homes"), 17))
 		if options.get("privacy", false):
 			links.append(_answer("Privacy", act.bind("privacy"), 17))
+		links.append(_answer("Frames: %d a second" % (30 if options.get("halved", false) else 60), act.bind("rate"), 17))
 		links.append(_answer("Credits", act.bind("credits"), 17))
 		links.append(_answer("For testing", act.bind("testing"), 17) if options.testing else _answer("Start again", act.bind("reset"), 17))
 		for link: Button in links:
