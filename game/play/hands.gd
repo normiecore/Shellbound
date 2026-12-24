@@ -110,7 +110,8 @@ func thing_at(at: Vector2) -> Dictionary:
 	var far := INF
 	_met = []
 	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
-		if game.content.is_ground(thing.id):
+		var layer: int = game.content.layer_of(thing.id)
+		if layer == Content.GROUND or layer == Content.LAND:
 			continue
 		var node: Node3D = home.things[int(thing.uid)]
 		if not node.visible:
@@ -133,7 +134,7 @@ func thing_at(at: Vector2) -> Dictionary:
 			met = thing
 			_met = skin
 			near_met = gap
-		if gap < near:
+		if gap < (near if layer != Content.RIM else 11.0):  # Edging is thin, and whatever is in the bed is wanted more often.
 			gaps[thing.uid] = [thing, gap, away]
 	if not met.is_empty():
 		best = met
@@ -149,6 +150,8 @@ func thing_at(at: Vector2) -> Dictionary:
 			best = sim.item_at(tile)
 		if best.is_empty():
 			best = sim.item_at(tile, true)
+		if best.is_empty():
+			best = Land.at(sim, tile)
 	return best
 
 
@@ -190,7 +193,11 @@ func step(dt: float) -> void:
 		if _press_for > HOLD:
 			var thing: Dictionary = game.sim.by_uid(_press)
 			_press = -1
-			if not thing.is_empty():
+			if game.content.layer_of(thing.get("id", "")) == Content.LAND and not Land.can_lift(game.sim, thing):
+				game.forget_tap()
+				game.sound.effect("tap", 0.7, 0.7)
+				game.hud.say(game.words.hints.land_used if Land.is_bare(game.sim, thing) else game.words.hints.land_full, 4.0)
+			elif not thing.is_empty():
 				game.forget_tap()
 				game.chores.finish_now(int(thing.uid))
 				lift({"id": thing.id, "how": "move", "thing": thing, "plant": thing.has("stage"), "turn": int(thing.get("turn", 0)), "uid": int(thing.uid)}, game.home.things[int(thing.uid)])
@@ -258,6 +265,8 @@ func lift(job: Dictionary, node: Node3D) -> void:
 			_bring(job, [job.thing])
 	if job.how not in SMALL:
 		job.fits = _places_for(job)
+	if not job.plant and game.content.layer_of(job.id) == Content.LAND:
+		game.home.stake_out(job.fits)
 	game.space.begin(job)
 	game.hud.eager = job.can_stow
 	game.hud.hush()
@@ -339,22 +348,42 @@ func _places_for(job: Dictionary) -> Array:
 	var out := []
 	var crew: Array = job.get("crew", [])
 	job.whole = {}
+	if not job.plant and game.content.layer_of(job.id) == Content.RIM:
+		job.rims = _lines_for(job)
+		for one: Array in job.rims:
+			if one[0] not in out:
+				out.append(one[0])
+		return out
 	for level: String in game.sim.state.home.terraces:
-		var r: Rect2i = Content.rect_of(level)
-		for x in range(r.position.x, r.end.x):
-			for y in range(r.position.y, r.end.y):
-				var t := Vector2i(x, y)
-				if game.together.is_building_on_any(_would_cover(job, crew, t)):
+		for t: Vector2i in game.sim.tiles_of(level) if job.plant else game.sim.tiles_for(job.id, level):
+			if game.together.is_building_on_any(_would_cover(job, crew, t)):
+				continue
+			if crew.size() > 1:
+				if not Groups.fits(game.sim, job.way, _moves_to(job, crew, t)):
 					continue
-				if crew.size() > 1:
-					if not Groups.fits(game.sim, job.way, _moves_to(job, crew, t)):
-						continue
-				elif not (game.sim.can_plant(t, job.uid) if job.plant else game.sim.can_place(job.id, t, job.turn, job.uid)):
-					continue
-				out.append(t)
-				if not job.get("on", []).is_empty() and Groups.fits(game.sim, job.way_all, _moves_to(job, crew + job.on, t)):
-					job.whole[t] = true
+			elif not (game.sim.can_plant(t, job.uid) if job.plant else game.sim.can_place(job.id, t, job.turn, job.uid)):
+				continue
+			out.append(t)
+			if not job.get("on", []).is_empty() and Groups.fits(game.sim, job.way_all, _moves_to(job, crew + job.on, t)):
+				job.whole[t] = true
 	return out
+
+
+## Every line edging could lie on, as [tile, which side of it].
+func _lines_for(job: Dictionary) -> Array:
+	var out := []
+	for level: String in game.sim.state.home.terraces:
+		for t: Vector2i in game.sim.tiles_of(level):
+			for side in 4:
+				# A line between two tiles is only counted from one of them.
+				if (side == 0 or side == 3 or game.sim.terrace_of(t + Rims.SIDES[side]) != level) and game.sim.can_place(job.id, t, side, job.uid):
+					out.append([t, side])
+	return out
+
+
+## The middle of a side of a tile.
+func rim_at(tile: Vector2i, side: int) -> Vector3:
+	return game.home.tile_middle(tile) + Vector3(Rims.SIDES[side].x, 0, Rims.SIDES[side].y) * 0.5
 
 
 ## The tiles it would stand on there, with the rest of its run.
@@ -390,7 +419,7 @@ func _carry(dt: float) -> void:
 	job.held += dt
 	if job.held > RUN and not job.has("asked"):
 		job.asked = true
-		if job.how == "move" and not job.plant and job.moved < STILL and Groups.joins(game.content, job.id):
+		if job.how == "move" and not job.plant and not job.has("rims") and game.content.layer_of(job.id) != Content.LAND and job.moved < STILL and Groups.joins(game.content, job.id):
 			_lift_run(job)
 	var hang := _point_over_ground(finger - Vector2(0, ABOVE))
 	job.moved = maxf(job.moved, finger.distance_to(job.from))
@@ -399,7 +428,16 @@ func _carry(dt: float) -> void:
 	var half := Vector2(_size_of(job) - Vector2i.ONE) * 0.5
 	var best: Variant = null
 	var score := INF
-	for t: Vector2i in job.fits:
+	for one: Array in job.get("rims", []):  # It turns itself to lie along the nearest line.
+		var p := rim_at(one[0], one[1])
+		var s: float = Vector2(p.x - hang.x, p.z - hang.z).length() + absf(p.y - hang.y) * 0.8 - (0.08 if one[0] == job.tile and one[1] == job.turn else 0.0)
+		if s < score:
+			score = s
+			best = one
+	if best != null:
+		job.turn = best[1]
+		best = best[0]
+	for t: Vector2i in job.fits if not job.has("rims") else []:
 		var p: Vector3 = game.home.tile_middle(t) + Vector3(half.x, 0, half.y)
 		var s: float = Vector2(p.x - hang.x, p.z - hang.z).length() + absf(p.y - hang.y) * 0.8 + game.space.cost(job, t)
 		if s < score:
@@ -432,6 +470,9 @@ func _carry(dt: float) -> void:
 		job.shown = true
 		_patch.global_rotation = Vector3(0, game.crab.yaw(), 0)
 		_patch.scale = Vector3(size.x, 1, size.y)
+		if job.has("rims"):
+			_patch.global_position = game.home.to_global(rim_at(best, job.turn) + Vector3(0, 0.02, 0))
+			_patch.scale = Vector3(1.0, 1, 0.3) if int(job.turn) % 2 == 0 else Vector3(0.3, 1, 1.0)
 
 
 func _shows_run(job: Dictionary) -> bool:
@@ -488,7 +529,7 @@ func other_finger(event: InputEvent) -> void:
 
 func turn_in_hand() -> void:
 	var job := carrying
-	if job.is_empty() or job.how in SMALL or job.how == "crab" or job.plant:
+	if job.is_empty() or job.how in SMALL or job.how == "crab" or job.plant or job.has("rims") or game.content.layer_of(job.id) == Content.LAND:
 		return
 	for i in 4:  # Past any way round for which there is no room at all.
 		job.turn = (int(job.turn) + 1) % 4
@@ -521,6 +562,9 @@ func _point_over_ground(at: Vector2) -> Vector3:
 		var top: float = Home.TOP[level]
 		var p := o + d * ((top + 0.85 - o.y) / minf(d.y, -0.02))
 		var r: Rect2i = Content.rect_of(level)
+		for tile: Vector2i in Content.land_tiles(level) if carrying.get("id") == Land.BOARDS else Land.map(game.sim).keys():
+			if Content.land_level(tile) == level:
+				r = r.expand(tile).expand(tile + Vector2i.ONE)
 		var low := Home.at(r.position, level)
 		var high := Home.at(r.end - Vector2i.ONE, level)
 		var kept := Vector3(clampf(p.x, low.x - 0.9, high.x + 0.9), top, clampf(p.z, low.z - 0.9, high.z + 0.9))
@@ -584,6 +628,7 @@ func let_go() -> void:
 	var job := carrying
 	carrying = {}
 	game.hud.eager = false
+	game.home.stake_out([])
 	if job.how == "crab":
 		game.crabs.let_go(job)
 		return
@@ -616,12 +661,28 @@ func let_go() -> void:
 	var fresh: bool = job.get("fresh", false)
 	game.space.shuffle(shuffled)
 	game.space.keep(shuffled, thing)
-	_drop(thing, from, job.riders, fresh, job.how == "seed")
+	if job.id == Land.SEED:
+		_spread(thing, fresh)
+	else:
+		_drop(thing, from, job.riders, fresh, job.how == "seed")
 	_make_room()
 	if not job.plant and not fresh and game.mode == game.Mode.HOME:  # Nothing turns in the first scene.
 		_say_turn()
 	if job.how in ["made", "stored"]:
 		game.arrange.set_down(thing)
+
+
+## Grass over boards. They stay where they are, and so does whatever stands on them.
+func _spread(square: Dictionary, fresh: bool) -> void:
+	var uid := int(square.uid)
+	_warm = uid
+	_warm_for = WARM
+	warmed += 1
+	thud(square.id, 0.8)
+	puff(game.home.things[uid].global_position, 0.7)
+	game.buzz(0.4)
+	if fresh:
+		_hand_over.call_deferred(uid, true)
 
 
 ## With everything that goes along. Where it all was is kept for a while, so that it can be put back.
@@ -757,11 +818,25 @@ func _put_back(job: Dictionary) -> void:
 		node.scale = Vector3.ONE
 		node.rotation = Vector3.ZERO
 	game.home.refresh()
+	if not job.plant and game.content.layer_of(job.id) == Content.LAND:  # Nobody stays where there is nothing to stand on.
+		_make_room()
 	if job.stow or job.how != "move":
 		game.hud.bump()
 		game.sound.effect("pick", 1.0, 0.9)
 	if job.fits.is_empty() and not job.stow:
-		game.hud.say(game.words.hints.no_room, 4.0)
+		game.hud.say(_why_not(job), 5.0)
+
+
+## Why nothing in the hand fits anywhere, and what would help.
+func _why_not(job: Dictionary) -> String:
+	var hints: Dictionary = game.words.hints
+	if job.id == Land.SEED:
+		return hints.no_boards if Land.map(game.sim).is_empty() else hints.all_sown
+	if job.id == Land.BOARDS:
+		return hints.land_all
+	if not game.rooms.on() and Land.can_grow(game.sim) and (Patterns.knows(game.sim, Land.BOARDS) or game.sim.stored_count(Land.BOARDS) > 0):
+		return hints.no_room_boards
+	return hints.no_room
 
 
 func _let_go_gift(job: Dictionary) -> void:
@@ -838,6 +913,7 @@ func lay_down() -> void:
 		var job := carrying
 		carrying = {}
 		game.hud.eager = false
+		game.home.stake_out([])
 		if job.how == "crab":
 			game.crabs.put_back(job)
 			return
@@ -853,7 +929,7 @@ func lay_down() -> void:
 
 ## The thing just put down turns when tapped, while it is still in mind.
 func is_warm(thing: Dictionary) -> bool:
-	return _warm_for > 0.0 and not thing.is_empty() and int(thing.uid) == _warm and not thing.has("stage")
+	return _warm_for > 0.0 and not thing.is_empty() and int(thing.uid) == _warm and not thing.has("stage") and game.content.layer_of(thing.id) != Content.LAND
 
 
 ## It is still being thought about.

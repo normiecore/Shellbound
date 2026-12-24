@@ -94,6 +94,8 @@ func _open(kind: String, thing: Dictionary, pieces: Array, pace: float) -> Dicti
 	var uid := int(thing.uid)
 	var node: Node3D = game.home.things[uid]
 	for part in node.get_children():
+		if part.has_meta("bed"):  # What is being laid goes over it.
+			continue
 		if part is MeshInstance3D:
 			part.visible = false
 			part.set_instance_shader_parameter("ghost", 0.0)

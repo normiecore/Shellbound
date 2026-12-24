@@ -1041,14 +1041,11 @@ func let_go(job: Dictionary) -> void:
 	var best := p.tile
 	var least := INF
 	for level: String in game.sim.state.home.terraces:
-		var r: Rect2i = Content.TERRACE_RECTS.get(level, Rect2i())
-		for x in range(r.position.x, r.end.x):
-			for y in range(r.position.y, r.end.y):
-				var t := Vector2i(x, y)
-				var gap: float = game.home.tile_middle(t).distance_to(at)
-				if gap < least and at_home.is_free(t, p):
-					least = gap
-					best = t
+		for t: Vector2i in game.sim.tiles_of(level):
+			var gap: float = game.home.tile_middle(t).distance_to(at)
+			if gap < least and at_home.is_free(t, p):
+				least = gap
+				best = t
 	p.tile = best
 	at_home.hop_to(p, game.home.tile_middle(best), 0.12, 0.24)
 	p.joy = 0.4
@@ -1219,7 +1216,7 @@ func clear_view(middle: Vector3, way: Vector3) -> float:
 func _tile_at(p: SmallCrabs.Pal) -> Vector2i:
 	var best := p.tile
 	var least := INF
-	for x in range(-2, 7):
+	for x in range(-3, 9):
 		for y in range(-10, 6):
 			var t := Vector2i(x, y)
 			if game.sim.terrace_of(t) != "" and at_home.is_free(t, p):

@@ -77,8 +77,14 @@ func odd() -> PackedStringArray:
 	var uids := {}
 	var filled := {}
 	for item: Dictionary in s.home.items:
-		var ground: bool = sim.content.is_ground(item.id)
+		var ground := sim.content.layer_of(item.id)  # One thing to a tile in each layer, and one piece of edging to a line.
 		var level := sim.terrace_of(Sim.tile_of(item))
+		if ground == Content.RIM:
+			var line := Rims.line(Sim.tile_of(item), int(item.turn))
+			if filled.has(line) or level == "":
+				out.append("the %s at %s lies on another, or nowhere" % [item.id, item.tile])
+			filled[line] = item.id
+			continue
 		for cell in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
 			if level == "" or sim.terrace_of(cell) != level:
 				out.append("the %s at %s is not on one open terrace" % [item.id, item.tile])
@@ -89,8 +95,8 @@ func odd() -> PackedStringArray:
 		var tile := Sim.tile_of(plant)
 		if sim.terrace_of(tile) == "":
 			out.append("the %s at %s is not on an open terrace" % [plant.id, tile])
-		if filled.has([tile, false]) and not sim.content.is_planter(filled[[tile, false]]) or not filled.has([tile, false]) and filled.has([tile, true]) or filled.has([tile, "plant"]):
-			out.append("the %s shares %s with the %s" % [plant.id, tile, filled.get([tile, false], filled.get([tile, true], filled.get([tile, "plant"])))])
+		if filled.has([tile, Content.SOLID]) and not sim.content.is_planter(filled[[tile, Content.SOLID]]) or not filled.has([tile, Content.SOLID]) and filled.has([tile, Content.GROUND]) or filled.has([tile, "plant"]):
+			out.append("the %s shares %s with the %s" % [plant.id, tile, filled.get([tile, Content.SOLID], filled.get([tile, Content.GROUND], filled.get([tile, "plant"])))])
 		filled[[tile, "plant"]] = plant.id
 	for thing: Dictionary in s.home.items + s.home.plants:
 		if uids.has(int(thing.uid)) or int(thing.uid) >= int(s.home.next_uid):

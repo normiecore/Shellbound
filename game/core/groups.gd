@@ -48,7 +48,7 @@ static func standing_on(sim: Sim, grounds: Array) -> Array:
 	if under.is_empty():
 		return []
 	return sim.state.home.items.filter(func(item: Dictionary) -> bool:
-		return not sim.content.is_ground(item.id) and not _has(grounds, item) and cells(sim, item).all(func(c: Vector2i) -> bool: return under.has(c)))
+		return sim.content.layer_of(item.id) == Content.SOLID and not _has(grounds, item) and cells(sim, item).all(func(c: Vector2i) -> bool: return under.has(c)))
 
 
 static func cells(sim: Sim, thing: Dictionary) -> Array[Vector2i]:
@@ -81,6 +81,8 @@ static func in_the_way(sim: Sim, things: Array) -> Dictionary:
 		own[int(thing.uid)] = true
 	var stay := {}  # Cells of whatever is going. A plant there goes along in its pot, or stands on the rug already.
 	for item: Dictionary in sim.state.home.items:
+		if sim.content.layer_of(item.id) in [Content.LAND, Content.RIM]:
+			continue
 		var layer: String = "ground" if sim.content.is_ground(item.id) else "solid"
 		for cell in cells(sim, item):
 			if own.has(int(item.uid)):
@@ -100,6 +102,8 @@ static func fits(sim: Sim, way: Dictionary, moves: Array) -> bool:
 		for cell in sim.cells(m.thing.id, m.tile, m.turn):
 			if level == "" or sim.terrace_of(cell) != level or layer.has(cell) or way.plant.has(cell):
 				return false
+		if not Rims.under(sim, sim.cells(m.thing.id, m.tile, m.turn)).is_empty():
+			return false
 	return true
 
 
@@ -114,6 +118,7 @@ static func move(sim: Sim, moves: Array) -> void:
 				var plant := sim.plant_at(was[i])
 				if not plant.is_empty():
 					plants.append([plant, to[i]])
+	Land.forget()
 	for m: Dictionary in moves:
 		m.thing.tile = [m.tile.x, m.tile.y]
 		m.thing.turn = m.turn

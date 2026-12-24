@@ -17,9 +17,11 @@ var _look: Look
 var _shown := {}
 var _crusts := {}
 var parade_tile := Vector2i(-99, 0)  ## Where the crablets line up.
+var _sprouts := {}  ## What grows through the next crust: {id, count, node}.
 var _grounds := {}
 var _covered := {}  ## Tiles with something flat on them.
 var _tufts := {}  ## By terrace: the tufts where its tiles meet, and the corners that are covered, as text.
+var _fringes := {}  ## By terrace: the long grass along its edge, and what has been laid against that, as text.
 var _frost: MeshInstance3D
 var _drink_at := Vector2i.ZERO  ## A bowl with fresh water in it, and how long small animals stay round it.
 var _drink_for := 0.0
@@ -27,6 +29,7 @@ var sitter: Node3D  ## Whoever has settled down here and sits quite still, or nu
 var still_for := 0.0  ## And for how many seconds.
 var falling := {}  ## Things on their way down after being let go.
 var rising := {}  ## Things still being put together. Held, but standing on the ground.
+var _stakes: MeshInstance3D  ## Where boards could be laid, while some are in the hand.
 var _tweens := {}
 var _batch: Batch
 static var _lawns := {}  ## Terrace to mesh. A friend's garden has the same lawns as one's own.
@@ -54,7 +57,8 @@ static func at(tile: Vector2i, level: String) -> Vector3:
 
 
 func tile_middle(tile: Vector2i) -> Vector3:
-	return at(tile, sim.terrace_of(tile))
+	var level := sim.terrace_of(tile)
+	return at(tile, level if level != "" else Content.land_level(tile))  # Or where boards could go.
 
 
 ## Middle of everything a thing covers.
@@ -76,7 +80,7 @@ func tile_under(origin: Vector3, direction: Vector3) -> Variant:
 		var t: float = (TOP[id] - o.y) / d.y
 		var p := o + d * t
 		var tile := Vector2i(floori(p.x + 3.3), floori(p.z + 6.0 - FRONT))
-		if t > 0.0 and t < best and Content.rect_of(id).has_point(tile):
+		if t > 0.0 and t < best and sim.terrace_of(tile) == id:
 			best = t
 			found = tile
 	return found
@@ -100,23 +104,64 @@ func _show_terrace(id: String) -> void:
 		_lawns[id] = _draw_terrace(id)
 	_grounds[id] = _look.put_mesh(_lawns[id], self)
 	Look.lighten_shadow(_grounds[id])
+	_show_fringe(id)
 	_show_tufts(id)
+
+
+## The outline of a terrace, from its middle, a little ragged.
+static func _edge(a: float, id: String) -> Vector2:
+	var b := _bounds(id)
+	var half := b.size * 0.5 + Vector2.ONE * MARGIN
+	var x := cos(a)
+	var z := sin(a)
+	var k := pow(pow(absf(x), 7.0) + pow(absf(z), 7.0), -1.0 / 7.0) * (1.0 + 0.012 * sin(a * 9.0) + 0.012 * sin(a * 17.0 + 1.0))
+	var e := Vector2(x * half.x, z * half.y) * k
+	return e if id == "terrace_1" else Vector2(e.x, minf(e.y, b.size.y * 0.5))  # Not over the garden in front.
+
+
+## The long grass along the outline, but for where more ground has been laid against it.
+func _show_fringe(id: String) -> void:
+	var laid := Land.map(sim).keys().filter(func(t: Vector2i) -> bool: return Content.land_level(t) == id)
+	laid.sort()
+	var now := str(laid)
+	if _fringes.has(id):
+		if _fringes[id][1] == now:
+			return
+		_fringes[id][0].queue_free()
+	var part := _look.put_mesh(_draw_fringe(id, laid), self)
+	Look.lighten_shadow(part)
+	_fringes[id] = [part, now]
+
+
+static func _draw_fringe(id: String, laid: Array) -> ArrayMesh:
+	var b := _bounds(id)
+	var c := b.get_center()
+	var top: float = TOP[id]
+	var m := MeshKit.new(hash(id) % 100 + 1)
+	var deep := Color("6b9450")
+	for i in 110:
+		var a := i / 110.0 * TAU
+		var e := _edge(a, id)
+		var o := Vector3(e.x, 0, e.y).normalized()
+		if id != "terrace_1" and e.y >= b.size.y * 0.5 - 0.01:
+			e.y -= 0.16  # Its grass stays off whatever stands against it.
+		for j in 3:
+			var p := Vector3(c.x + e.x * 0.99, top - 0.04, c.y + e.y * 0.99) + Vector3(m.rng.randf_range(-0.15, 0.15), 0, m.rng.randf_range(-0.15, 0.15))
+			var d := o * 0.22 + Vector3(0, m.rng.randf_range(-0.45, 0.22), 0)
+			var tip := m.vary(Color("b3ca74"))
+			if Vector2i(floori(p.x + 3.3), floori(p.z + 6.0 - FRONT)) not in laid:
+				m.blade(p, d, 0.06, deep, tip, 0.2, 0.03)
+	return m.mesh()
 
 
 static func _draw_terrace(id: String) -> ArrayMesh:
 	var b := _bounds(id)
 	var c := b.get_center()
-	var half := b.size * 0.5 + Vector2.ONE * MARGIN
 	var top: float = TOP[id]
 	var m := MeshKit.new(hash(id) % 100)
 	var grass := Color("8fb161")
 	var deep := Color("6b9450")
-	var edge := func(a: float) -> Vector2:
-		var x := cos(a)
-		var z := sin(a)
-		var k := pow(pow(absf(x), 7.0) + pow(absf(z), 7.0), -1.0 / 7.0) * (1.0 + 0.012 * sin(a * 9.0) + 0.012 * sin(a * 17.0 + 1.0))
-		var e := Vector2(x * half.x, z * half.y) * k
-		return e if id == "terrace_1" else Vector2(e.x, minf(e.y, b.size.y * 0.5))  # Not over the garden in front.
+	var edge := _edge.bind(id)
 	m.glow = -1.75  # Matt, so the lawn doesn't mirror the sky.
 	m.stuff = "grass"
 	m.ground = top
@@ -138,15 +183,6 @@ static func _draw_terrace(id: String) -> ArrayMesh:
 	m.stuff = ""
 	m.stuff_at = Callable()
 	m.ground = NAN
-	for i in 110:
-		var a := i / 110.0 * TAU
-		var e: Vector2 = edge.call(a)
-		var o := Vector3(e.x, 0, e.y).normalized()
-		if id != "terrace_1" and e.y >= b.size.y * 0.5 - 0.01:
-			e.y -= 0.16  # Its grass stays off whatever stands against it.
-		for j in 3:
-			m.blade(Vector3(c.x + e.x * 0.99, top - 0.04, c.y + e.y * 0.99) + Vector3(m.rng.randf_range(-0.15, 0.15), 0, m.rng.randf_range(-0.15, 0.15)),
-					o * 0.22 + Vector3(0, m.rng.randf_range(-0.45, 0.22), 0), 0.06, deep, m.vary(Color("b3ca74")), 0.2, 0.03)
 	return m.mesh()
 
 
@@ -205,12 +241,59 @@ func _show_crust(id: String) -> void:
 	Look.lighten_shadow(_crusts[id])
 
 
+## Grass comes up through the crust that is next to go: the fuller the garden, the more of it. So anyone can see that there
+## is garden under there, and that it wants out.
+func _show_sprouts() -> void:
+	var id := Guide.next_terrace(sim)
+	if not _crusts.has(id):
+		return
+	var need := float(sim.content.terraces[id].opens.things_placed)
+	var count := roundi(6.0 + 22.0 * clampf(sim.things_placed() / need, 0.0, 1.0))
+	if _sprouts.get("id") == id and _sprouts.count == count:
+		return
+	if is_instance_valid(_sprouts.get("node")):
+		_sprouts.node.queue_free()
+	var b := _bounds(id)
+	var c := b.get_center()
+	var m := MeshKit.new(hash(id) % 50 + 3)
+	for i in count:
+		var a := lerpf(0.12, 0.88, fposmod(i * 0.618, 1.0)) * PI  # On the side towards the garden.
+		var v := lerpf(0.10, 0.62, fposmod(i * 0.414 + 0.2, 1.0))
+		var r := sin(v * PI * 0.5)
+		var bump := 0.18 * sin(a * 5.0 + v * 6.0) + 0.12 * sin(a * 9.0 - v * 9.0)
+		var p := Vector3(c.x + cos(a) * r * (b.size.x * 0.5 + 0.2), TOP[id] - 2.4 + cos(v * PI * 0.5) * 2.7 + bump * r - 0.03, minf(c.y + sin(a) * r * (b.size.y * 0.5 + 0.2), b.end.y - 0.02 - 0.05 * bump))
+		m.ball(p, Vector3(0.15, 0.035, 0.12), Color("6a4a3c"), 7, 4, 0.1)
+		m.tuft(p, 5, m.rng.randf_range(0.16, 0.30), Color("6b9450"), m.vary(Color("bfd484")), 0.04)
+		if i % 6 == 5:
+			m.daisy(p + Vector3(0.03, 0.22, 0.02), 0.07, Color("fbf6e6"), Color("f6d36b"), 7)
+	_sprouts = {"id": id, "count": count, "node": _look.put(m, _crusts[id], Vector3.ZERO, false)}
+
+
+## The crust a ray meets, or "".
+func crust_under(origin: Vector3, direction: Vector3) -> String:
+	for id: String in _crusts:
+		var skin: Array[MeshInstance3D] = [_crusts[id]]
+		if Ashore.along(skin, origin, direction) < INF:
+			return id
+	return ""
+
+
+## It gives a little, and settles again.
+func rattle(id: String) -> void:
+	var crust: MeshInstance3D = _crusts[id]
+	var t := crust.create_tween()
+	for i in 6:
+		t.tween_property(crust, "position", Vector3(0.05 * (1 if i % 2 else -1), 0.03, 0) * (1.0 - i / 6.0), 0.06)
+	t.tween_property(crust, "position", Vector3.ZERO, 0.08)
+
+
 ## The crust falls away and there is a terrace under it.
 func open_terrace(id: String) -> void:
 	_show_terrace(id)
 	if _crusts.has(id):
 		var crust: MeshInstance3D = _crusts[id]
 		_crusts.erase(id)
+		_show_sprouts()
 		var tween := create_tween()
 		for i in 8:
 			tween.tween_property(crust, "position:x", 0.06 * (1 if i % 2 else -1), 0.07)
@@ -240,6 +323,25 @@ func _build_ladder() -> void:
 		m.box(LADDER + Vector3(0, -0.15 - i * 0.45, 0.84), Vector3(0.72, 0.06, 0.08), Color("a98a66"))
 	m.tube([LADDER + Vector3(-0.34, 0.62, 0.45), LADDER + Vector3(0, 0.50, 0.47), LADDER + Vector3(0.34, 0.62, 0.45)], [0.02, 0.02, 0.02], Color("d9694a"), 5, 6)
 	_look.put(m, self)
+
+
+## Pegs and string round every square where the boards in the hand could go, or nothing.
+func stake_out(tiles: Array) -> void:
+	if is_instance_valid(_stakes):
+		_stakes.queue_free()
+	_stakes = null
+	if tiles.is_empty():
+		return
+	var m := MeshKit.new(5)
+	for tile: Vector2i in tiles:
+		var middle := tile_middle(tile)
+		var corners := [Vector3(-0.42, 0, -0.42), Vector3(0.42, 0, -0.42), Vector3(0.42, 0, 0.42), Vector3(-0.42, 0, 0.42)]
+		for i in 4:
+			var p: Vector3 = middle + corners[i]
+			var q: Vector3 = middle + corners[(i + 1) % 4]
+			m.stick(p - Vector3(0, 0.10, 0), p + Vector3(0, 0.16, 0), 0.028, Color("d8cbb0"), 6)
+			m.tube([p + Vector3(0, 0.12, 0), (p + q) * 0.5 + Vector3(0, 0.09, 0), q + Vector3(0, 0.12, 0)], [0.014, 0.014, 0.014], Color("f4ede0"), 4, 4)
+	_stakes = _look.put(m, self, Vector3.ZERO, false)
 
 
 # --- Things ---------------------------------------------------------------------------------------------------
@@ -272,7 +374,7 @@ func refresh() -> void:
 				part.scale *= fits
 			if fresh and thing.id == Friends.BLANKET:
 				_sew_on(thing)
-			elif fresh:
+			elif fresh and sim.content.layer_of(thing.id) != Content.LAND:  # The ground stays where it is under what stands on it.
 				pop(uid)
 		if _batch.held.has(uid) or falling.has(uid):
 			continue
@@ -293,6 +395,8 @@ func refresh() -> void:
 					_covered[cell] = true
 		for id: String in _tufts:
 			_show_tufts(id)
+			_show_fringe(id)
+		_show_sprouts()
 	for uid: int in things.keys():
 		if not alive.has(uid):
 			_batch.disturb(uid)
@@ -355,6 +459,8 @@ func _ground_things() -> void:
 	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
 		var node: Node3D = things[int(thing.uid)]
 		if node.visible and (rising.has(int(thing.uid)) or not _batch.held.has(int(thing.uid))):
+			if sim.content.layer_of(thing.id) == Content.LAND:
+				continue
 			var shape := "" if thing.has("stage") else drawn(thing)
 			if Joins.joins(thing.id) and "~" in shape:
 				Joins.shade(_contact, rest_of(thing, soils), shape)

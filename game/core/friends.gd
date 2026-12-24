@@ -383,23 +383,20 @@ static func room_for(sim: Sim, id: String, near: Vector2i, avoid := {}) -> Varia
 	var best: Variant = null
 	var least := INF
 	for level: String in sim.state.home.terraces:
-		var r: Rect2i = Content.TERRACE_RECTS.get(level, Rect2i())
-		for x in range(r.position.x, r.end.x):
-			for y in range(r.position.y, r.end.y):
-				var t := Vector2i(x, y)
-				if not sim.can_place(id, t, 0):
-					continue
-				var cells := sim.cells(id, t, 0)
-				if cells.any(func(c: Vector2i) -> bool: return avoid.has(c)):
-					continue
-				var far := INF
-				for c in cells:
-					far = minf(far, (c - near).length_squared())
-				if sim.terrace_of(near) != level:
-					far += 30.0
-				if far < least:
-					least = far
-					best = t
+		for t in sim.tiles_of(level):
+			if not sim.can_place(id, t, 0):
+				continue
+			var cells := sim.cells(id, t, 0)
+			if cells.any(func(c: Vector2i) -> bool: return avoid.has(c)):
+				continue
+			var far := INF
+			for c in cells:
+				far = minf(far, (c - near).length_squared())
+			if sim.terrace_of(near) != level:
+				far += 30.0
+			if far < least:
+				least = far
+				best = t
 	return best
 
 
@@ -446,7 +443,7 @@ static func finish(sim: Sim, site: Dictionary, by: Array, now: float) -> Diction
 
 
 const DEEPEST := 12  ## Things inside things inside things. No home goes deeper than half of this.
-const MOST_THINGS := 400  ## In one garden. If every tile had a thing, a rug and a plant there would be about 300.
+const MOST_THINGS := 600  ## In one garden. If every tile had a thing, a rug, a plant and edging, with all the boards there can be, there would be about 520.
 const LATEST := 4102444800.0  ## The year 2100. No day that is saved is later.
 
 
@@ -487,7 +484,7 @@ static func tile(value: Variant) -> Vector2i:
 
 
 static func _in_garden(at: Vector2i) -> bool:
-	return Content.TERRACE_RECTS.values().any(func(r: Rect2i) -> bool: return r.has_point(at))
+	return Content.TERRACE_RECTS.values().any(func(r: Rect2i) -> bool: return r.has_point(at)) or Content.land_level(at) != ""
 
 
 static func is_shallow(value: Variant, left := DEEPEST) -> bool:
