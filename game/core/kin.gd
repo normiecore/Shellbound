@@ -99,9 +99,15 @@ static func _plain(c: Dictionary) -> String:
 	return one + "s" if is_many(c) else one
 
 
-## Whether it is an animal with a name of its own (core/named.gd), which nobody asks the player for.
+## The name that whoever has a part in the story has in every home, so that players can talk about them, or "".
+static func own_name(c: Dictionary) -> String:
+	var who: String = c.who if c.who != "" else data.settled.get(c.creature, {}).get("who", "")
+	return data.characters.get(who, Named.about(who)).get("name", "")
+
+
+## Whether it is an animal with a name of its own, which nobody asks the player for.
 static func is_somebody(c: Dictionary) -> bool:
-	return Named.all().has(data.settled.get(c.creature, {}).get("who", ""))
+	return own_name(c) != ""
 
 
 static func is_many(c: Dictionary) -> bool:
@@ -314,8 +320,13 @@ static func step(sim: Sim, now: float) -> void:
 	for c: Dictionary in mine(sim):
 		if c.day != today:
 			_new_day(sim, c, today, now)
-		if c.name == "" and is_somebody(c) and Named.is_met(sim, data.settled[c.creature].who):
-			give_name(sim, c, Named.about(data.settled[c.creature].who).name, now)
+		if not is_somebody(c):
+			continue
+		if c.name == "" and c.from == "settled" and Named.is_met(sim, data.settled[c.creature].who):
+			give_name(sim, c, own_name(c), now)
+		elif c.name not in ["", own_name(c)]:  # Players could name the little one themselves for a while.
+			c.name = own_name(c)
+			sim.dirty = true
 	_seen_in_the_dunes(sim, now)
 
 

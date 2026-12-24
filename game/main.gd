@@ -1477,6 +1477,19 @@ func ask_name(then: Callable, asks := "") -> void:
 		then.call(), ["Nipper", asks] if asks != "" else ["", "What will you call it?"])
 
 
+## What the player is called: whatever they type, or one of a few names. Nothing has to be chosen.
+func ask_you(asks: String) -> void:
+	var names: Array = Friends.offered().map(func(n: Array) -> String: return n[1])
+	names.shuffle()
+	hud.open_naming(names.slice(0, 6), func(chosen: String) -> void:
+		if Friends.tidy_call(chosen) == "":
+			return
+		Friends.call_me(sim, chosen)
+		hud.close()
+		nipper.say(words.nipper.you_are)
+		save(), ["Nipper", asks], hud.close)
+
+
 ## Whether sea or a hill is behind a point on the screen, and no sky.
 func _land_behind(at: Vector2) -> bool:
 	var way := view.project_ray_normal(at)
@@ -1948,6 +1961,9 @@ func _on_settings(what: String) -> void:
 			open_settings()
 		"name":
 			ask_name(func() -> void: pass)
+		"you":
+			var now_called := Friends.me(self.sim)
+			ask_you(words.nipper.you if now_called == "" else (words.nipper.you_again as String).format({"you": now_called}))
 		"looks":
 			pastimes.leave()  # They get up to be looked at.
 			dressing.open_looks()

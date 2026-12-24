@@ -56,12 +56,10 @@ func bowl() -> void:
 	check(item.look.full, "there is water in the first one")
 	await wait(1.5)
 	await picture("drinks")
-	await until(func() -> bool: return main.hud.is_open(), "and then wants a name")
+	await until(func() -> bool: return dot().name == Kin.own_name(dot()), "and then Nipper says what it is called")
 	await wait(0.6)
 	await picture("naming")
-	await press("You choose")
-	await until(func() -> bool: return dot().name != "", "it has one")
-	check(not main.hud.is_open(), "and the game goes on")
+	check(not main.hud.is_open(), "which nobody is asked for")
 	await wait(1.0)
 
 

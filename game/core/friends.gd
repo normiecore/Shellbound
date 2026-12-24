@@ -3,6 +3,7 @@ extends RefCounted
 ## What people who visit each other may say, do, give and build, and what the home keeps of it. Everything that comes
 ## from somebody else's phone is checked against the lists here before it is shown or kept. Lists are in data/friends.json.
 ## Saved in state.friends as {name, visits, hosted}. `name` is an id from the list, never something typed.
+## `called`, once there is one, is what the player typed as their own name. It is used on this phone and sent to nobody.
 
 const KINDS := ["gift", "dish", "seed", "stored"]  ## What can be given: something picked, a bowl, a seed, a thing.
 const PARCEL := "parcel"
@@ -10,6 +11,7 @@ const MOST_PARCELS := 12
 const BLANKET := "patchwork"
 const CUSHION := "patchwork_cushion"
 const PATCHES := 25
+const MOST_LETTERS := 16  ## In what the player is called.
 const MOST_SEWERS := 8  ## People whose names a blanket keeps. A patch by anybody after that has a mark of its own.
 
 static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/friends.json"))
@@ -30,6 +32,34 @@ static func ensure(sim: Sim) -> void:
 
 static func names() -> Array:
 	return _data.names
+
+
+## The names to choose from. The others are somebody's on the island, and stay known because a home may already have one.
+static func offered() -> Array:
+	return names().filter(func(n: Array) -> bool: return n[0] not in _data.taken)
+
+
+## What the player is called, or "" as long as they haven't said.
+static func me(sim: Sim) -> String:
+	var typed := tidy_call(sim.state.friends.get("called"))
+	return typed if typed != "" else _find(names(), sim.state.friends.name)
+
+
+static func call_me(sim: Sim, typed: String) -> void:
+	sim.state.friends.called = tidy_call(typed)
+	sim.dirty = true
+
+
+## A name as it can stand in a sentence, in any script: one line, nothing that means something in our words, and not long.
+static func tidy_call(typed: Variant) -> String:
+	if not typed is String:
+		return ""
+	var out := ""
+	for letter: String in typed.left(100):
+		var code := letter.unicode_at(0)
+		if code == 0x200D or code >= 0x20 and letter not in "{}[]%<>\\\"" and code != 0x7F and not (code >= 0x80 and code < 0xA0) and not (code >= 0x2028 and code <= 0x202E) and not (code >= 0x2060 and code <= 0x206F):
+			out += letter
+	return out.strip_edges().left(MOST_LETTERS).strip_edges()
 
 
 static func gestures() -> Array:

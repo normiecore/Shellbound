@@ -168,7 +168,7 @@ func _say(who: String, lines: Array, done: Callable) -> void:
 	if here == null:
 		return
 	game.sound.play("chirp")
-	game.close.talk(here.one(who), Named.about(who).name, lines.map(func(l: String) -> String: return l.format({"crab": game.crab_name()})), done, {
+	game.close.talk(here.one(who), Named.about(who).name, lines.map(func(l: String) -> String: return l.format({"crab": game.crab_name(), "you": Friends.me(game.sim)})), done, {
 		"who": who,
 		"cast": func(id: String) -> Dictionary: return {"node": line().one(id), "name": Named.about(id).name} if id in Residents.LINE and line() else {},
 		"ended": func() -> void:
@@ -189,6 +189,6 @@ func about() -> Array:
 ## On the beach nobody has a name yet.
 func look_ashore() -> void:
 	var lines: Array = Residents.words().beach
-	game.hud.say((lines[_at % lines.size()] as String).format({"crab": game.crab_name()}), 5.0)
+	game.hud.say((lines[_at % lines.size()] as String).format({"crab": game.crab_name(), "you": Friends.me(game.sim)}), 5.0)
 	game.sound.play("chirp")
 	_at += 1

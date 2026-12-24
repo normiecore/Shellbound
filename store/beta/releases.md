@@ -13,6 +13,7 @@ page is not about it.
 ## Next build
 
 New
+- Nipper would like to know what to call you. It's in Settings too.
 - Animals that live at your home can have a name, and each has a page. Somebody may turn up who needs a little looking after.
 - The sewing basket isn't only for you any more, and there are new things to sew. Somebody at home may have opinions about it.
 - A potter's wheel comes sooner, and makes more than pots.

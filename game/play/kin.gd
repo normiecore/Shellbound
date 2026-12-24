@@ -412,7 +412,7 @@ func _twice_a_second() -> void:
 				_home.refresh()
 			_send(one, "drink", bowl)
 		elif c.made.has("bowl") and c.name == "" and _here > 6.0 and _lines.is_empty() and game.hud.toast_text() == "":
-			ask_name(c)
+			_name(c)
 		elif not nest.is_empty() and c.name != "" and (_is_new(c, "nest", nest) or one.spot != "nest" and _idle[int(c.uid)] > NAP_AFTER):
 			_send(one, "nest", nest)
 		elif one.spot == "ground" and one.path.is_empty():
@@ -505,7 +505,25 @@ func _name_after(c: Dictionary, seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
 	_naming = false
 	if here == game.homes and is_inside_tree() and c.name == "" and _calm():
+		_name(c)
+
+
+## Whoever has a part in the story is called the same in every home, and Nipper is the one who says it first.
+func _name(c: Dictionary) -> void:
+	if not Kin.is_somebody(c):
 		ask_name(c)
+		return
+	Kin.give_name(game.sim, c, Kin.own_name(c), game.clock.now())
+	game.nipper.say(Kin.data.characters[c.who].says)
+	game.sound.shimmer(1.6)
+	_tell_of_page(c)
+	game.save()
+
+
+func _tell_of_page(c: Dictionary) -> void:
+	if not game.sim.seen("kin_page"):
+		game.sim.mark_seen("kin_page")
+		game.nipper.later(say("page", c))
 
 
 ## Asks what somebody is to be called, and then does `then`.
@@ -520,7 +538,7 @@ func ask_name(c: Dictionary, then := Callable()) -> void:
 	var many := Kin.is_many(c)
 	var asks := "What will you call %s?" % ("them" if many else "it")
 	if first:
-		asks = say("ask_many" if many else ("ask_settled" if c.from == "settled" else "ask_name"), c)
+		asks = say("ask_many" if many else "ask_settled", c)
 	game.hud.open_naming(names.slice(0, 6), func(chosen: String) -> void:
 		Kin.give_name(game.sim, c, chosen, game.clock.now())
 		game.hud.close()
@@ -529,9 +547,7 @@ func ask_name(c: Dictionary, then := Callable()) -> void:
 			return
 		_tell(say("named_many" if many else "named", c))
 		game.sound.shimmer(1.6)
-		if not game.sim.seen("kin_page"):
-			game.sim.mark_seen("kin_page")
-			game.nipper.later(say("page", c))
+		_tell_of_page(c)
 		game.save(), ["", asks])
 
 

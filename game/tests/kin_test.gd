@@ -25,6 +25,7 @@ func _init() -> void:
 	seen_in_the_dunes()
 	damaged()
 	old_homes()
+	one_name_each()
 	print("Kin test %s" % ("passed" if fails == 0 else "failed"))
 	quit(int(fails > 0))
 
@@ -103,9 +104,11 @@ func raising() -> void:
 	in_mind(sim, now)
 	sim.state.bag.stored_items.clear()
 	check("the first drink is the first", Kin.use(sim, c, "bowl", {}, now) and not Kin.use(sim, c, "bowl", {}, now))
-	check("then a name", Kin.wish(sim, c) == "name")
+	check("then a name, which is for Nipper to say", Kin.wish(sim, c) == "name" and Kin.is_somebody(c) and Kin.own_name(c) != "")
+	check("and not a thing for the player to do", not str(Tasks.all(sim, words)).contains(Kin.data.tasks.name))
 	Kin.give_name(sim, c, "Dot", now)
-	check("Dot", Kin.called(c) == "Dot" and Kin.wish(sim, c) == "")
+	Kin.step(sim, now)
+	check("one named by the player has its own name now", Kin.called(c) == Kin.own_name(c) and Kin.wish(sim, c) == "")
 	for n in 7:  # A week of somebody coming by.
 		now += DAY
 		Kin.step(sim, now)
@@ -130,7 +133,7 @@ func raising() -> void:
 	check("the favourite is found out once", Kin.feed(sim, c, c.favourite, now) == "favourite" and Kin.feed(sim, c, c.favourite, now) == "favourite_again")
 	var again := Sim.new(content, 7)
 	again.resume(SaveFile.decode(SaveFile.encode(sim.state)), now + 60)
-	check("it is all in the save", Kin.mine(again)[0].name == "Dot" and Kin.mine(again)[0].moments.size() == c.moments.size())
+	check("it is all in the save", Kin.mine(again)[0].name == Kin.own_name(c) and Kin.mine(again)[0].moments.size() == c.moments.size())
 
 
 ## Nothing is lost by being away, and nobody is told so.
@@ -140,7 +143,7 @@ func away() -> void:
 	var c := Kin.arrive(sim, now)
 	Kin.meet(sim, c, now)
 	Kin.use(sim, c, "bowl", {}, now)
-	Kin.give_name(sim, c, "Dot", now)
+	Kin.give_name(sim, c, Kin.own_name(c), now)
 	Kin.step(sim, now + DAY)
 	Kin.use(sim, c, "nest", {}, now + DAY)
 	Kin.step(sim, now + 2 * DAY)
@@ -236,3 +239,17 @@ func old_homes() -> void:
 		sim.resume(state, now)
 		var there: Array = sim.state.creatures.keys().filter(func(id: String) -> bool: return Kin.data.settled.has(id) and sim.creature_step(id) == "settled")
 		check("%s opens, with %d who settled" % [file, there.size()], Kin.mine(sim).size() == there.size())
+
+
+## Players talk about whoever lives on the island by name, so nobody is offered one of those for anybody else.
+func one_name_each() -> void:
+	var taken: Array = Named.all().values().map(func(a: Dictionary) -> String: return a.name) + Kin.data.characters.values().map(func(a: Dictionary) -> String: return a.name)
+	for about: Dictionary in Folk.people().values():
+		taken.append(about.name.get_slice(",", 0).get_slice(" the ", 0))
+	var offered := {"the giant crab": words.crab_names, "small crabs": words.small_crabs.names, "animals": Kin.data.names, "players": Friends.offered().map(func(n: Array) -> String: return n[1])}
+	for whom: String in offered:
+		check("no name of somebody's for %s: %s" % [whom, offered[whom].filter(func(n: String) -> bool: return n in taken)], offered[whom].all(func(n: String) -> bool: return n not in taken))
+	var sim := begin(1782000000.0)
+	check("the player has no name yet", Friends.me(sim) == "" and not Deeds.holds(sim, {"called": true}))
+	sim.state.friends.name = "n_wren"
+	check("one that isn't offered any more is still theirs", Friends.me(sim) == "Wren" and Deeds.holds(sim, {"called": true}))
