@@ -5,7 +5,7 @@ extends Pastime
 ## no longer fits through its own door. Nobody has to answer, the door can be shut and opened, and the lamp may go home.
 ## Kept with the home: `told`, how many of the evenings they have seen, `turn`, which comes round next after that, and
 ## `lamp`, once that has gone home. What the lamp does there is here too: it goes out when they leave and lights itself
-## when they are back.
+## when they are back. `away` is kept from the one to the other, for when the game is closed in between.
 
 const UP := 260.0  ## It stands this far over the grass, where nothing else is.
 const VIEW := {"yaw": 0.0, "pitch": 0.05, "distance": 8.5, "fov": 50.0, "lift": 0.0}
@@ -64,7 +64,7 @@ func begin() -> void:
 	_run += 1
 	if told() == 3:  # The game was closed in here.
 		count_told("told:shell")
-	_was_home = true
+	_was_home = not kept().get("away", false)
 	_light_in = -1.0
 
 
@@ -705,6 +705,8 @@ func _at_home(dt: float) -> void:
 	if ashore:
 		if _was_home:
 			_was_home = false
+			kept().away = true
+			game.sim.dirty = true
 			_light_in = -1.0
 			for lamp: Dictionary in _home_lamps():
 				if game.sim.is_on(lamp):
@@ -724,6 +726,8 @@ func _home_lamps() -> Array:
 
 
 func _welcome() -> void:
+	kept().erase("away")
+	game.sim.dirty = true
 	for lamp: Dictionary in _home_lamps():
 		if game.sim.is_on(lamp):
 			continue

@@ -192,6 +192,30 @@ func case_a_steamed_wall_can_be_gone_back_to() -> void:
 	it.leave()
 
 
+## The lamp from the old shell goes out while they are ashore. If the game was closed there, it never lit itself again.
+func case_the_door_lamp_welcomes_them_after_a_break() -> void:
+	for how: String in ["put away", "closed"]:
+		await calm([["door_lamp", 3, 4]], [], "grass_shoulder")
+		Calm.part(sim, "house").lamp = true
+		check(sim.is_on(thing("door_lamp")), "it is lit")
+		await go_ashore()
+		check(not sim.is_on(thing("door_lamp")), "it is out while they are ashore")
+		if how == "closed":
+			await close_and_open()
+		else:
+			await put_away(1.0)
+		await wait(1.0)
+		while main.hud.is_open():
+			main.hud.close()
+			await wait(0.5)
+		await wait(3.0)
+		check(sim.is_on(thing("door_lamp")), how + " ashore: it lights itself once they are home")
+	sim.switch(thing("door_lamp"))
+	await close_and_open()
+	await wait(4.0)
+	check(not sim.is_on(thing("door_lamp")), "put out by hand at home, it stays out")
+
+
 ## Taken home, and up the steps at once.
 func case_the_bell_comes_along() -> void:
 	var it: Pastime = await ashore_for("chamber", func() -> void: Calm.part(sim, "chamber").merge({"told": 3, "answered": true}, true))
