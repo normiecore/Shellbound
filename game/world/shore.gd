@@ -153,7 +153,7 @@ const SPOTS := {
 	},
 	"washing_cove": {
 		"entry": [7, 14], "pickups": [[3, 11], [11, 11], [6, 9], [9, 7], [12, 10], [2, 10], [6, 10]],
-		"patch_wood": [5, 11], "patch_flower": [13, 9], "nell": [10, 9], "nest": [13, 12], "gull": [8, 13], "socks": [6, 8], "line": [8, 7], "cupboard": [11, 5],
+		"patch_wood": [4, 10], "patch_flower": [13, 9], "nell": [10, 9], "nest": [13, 12], "gull": [8, 13], "socks": [6, 8], "line": [8, 7], "cupboard": [11, 5],
 	},
 }
 const SECRETS := {"long_sand": "s_teapot", "green_pool": "s_steps", "grass_shoulder": "s_old_shell"}  ## What a touch at the spot called "secret" finds.

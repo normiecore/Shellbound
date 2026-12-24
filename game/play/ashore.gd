@@ -520,6 +520,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		if secret:
 			others = minf(others, _secret_gap(secret, at))
 		if patch != "":  # These stand behind things, being large.
+			others = minf(others, game.pastimes.gap_ashore(at))
 			for p: Array in game.stories.points(shore):
 				others = minf(others, game.screen_gap(p[1], at))
 		if others < best:
