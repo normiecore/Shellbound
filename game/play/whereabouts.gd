@@ -16,8 +16,8 @@ extends Node
 ## if there is a way, and otherwise waits until nobody is looking.
 
 const HERE: Array[GDScript] = [
+	preload("res://world/neighbours/ingrid.gd"),  # First, because the first answer for an id counts: whoever is on the ice isn't ashore.
 	preload("res://world/neighbours/norris.gd"),
-	preload("res://world/neighbours/ingrid.gd"),
 ]
 const EVERY := 1.0
 const NEAR := 3.2  ## Metres from which nobody walks up to them first.

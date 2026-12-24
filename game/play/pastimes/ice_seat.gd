@@ -21,7 +21,7 @@ func step(dt: float) -> void:
 
 func began() -> void:
 	var yaw: float = game.shore.rotation.y
-	look_from = {"at": func() -> Vector3: return game.person.global_position + Vector3(0, 0.9, 0), "yaw": wrapf(PI + 0.35, -PI, PI), "pitch": -0.02, "distance": 5.6, "fov": 58.0, "lift": 1.7, "clear": true}
+	look_from = {"at": func() -> Vector3: return game.person.global_position + Vector3(0, 0.9, 0), "yaw": wrapf(PI - 0.3, -PI, PI), "pitch": -0.08, "distance": 4.6, "fov": 62.0, "lift": 1.9, "clear": true}
 	game.person.look_at_point(game.person.global_position + Vector3(sin(yaw), 0.9, cos(yaw)) * 6.0, 4.0)
 
 
