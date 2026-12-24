@@ -29,6 +29,7 @@ var walker := Walker.new(person)
 var hud := Hud.new()
 var cover := Cover.new()
 var sound := Sound.new()
+var feel := Feel.new(self)
 var travel := Travel.new(self)
 var hands := Hands.new(self)
 var satchel := Satchel.new(self)
@@ -63,8 +64,10 @@ var moods := CrabMoods.new(self)  ## The giant crab's.
 var cups := CupPlay.new(self)
 var sites := SitePlay.new(self)
 var hopes := HopePlay.new(self)
+var known := KnownPlay.new(self)
 var cards := NameCard.new(self)
 var bond := BondPlay.new(self)
+var beds := BedPlay.new(self)
 var links := LinkPlay.new(self)
 var space := SpacePlay.new(self)
 var build := BuildTray.new(self)
@@ -129,13 +132,15 @@ func _ready() -> void:
 	save_file.build = build_name()
 	content.give_words(words)
 	add_child(cover)
+	add_child(feel)
 	add_child(look)
 	look.stage.add_child(view)
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, bond, links, space, close, beckon, whereabouts, neighbours]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, bond, links, beds, space, close, beckon, whereabouts, neighbours]:
 		add_child(part)
+	add_child(known)
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
 	_connect_page()
@@ -228,6 +233,7 @@ func _start(begin_again := false) -> void:
 	hud.labels_on = option("labels", false)
 	sound.on = option("sound", true)
 	sound.music_on = option("music", true)
+	feel.on = option("touch", true)
 	ideas_on = option("ideas", true)
 	hud.note.tucked = option("tucked", false)
 	hud.note.open = false
@@ -542,6 +548,7 @@ func _process(dt: float) -> void:
 	kin.step(dt)
 	dressing.step(dt)
 	links.step(dt)
+	beds.step(dt)
 	nipper.step(dt)
 	noticing.step(dt)
 	hints.step(dt)
@@ -837,10 +844,9 @@ func shake(seconds: float) -> void:
 	_shake = seconds if not view.still else 0.0
 
 
-## A small tap in the hand. Phones' browsers don't allow it.
+## A small tap in the hand. When to ask for one, and how hard, is at the top of play/feel.gd.
 func buzz(how_hard: float) -> void:
-	if OS.has_feature("ios"):
-		Input.vibrate_handheld(int(lerpf(12.0, 38.0, how_hard)), clampf(0.25 + 0.6 * how_hard, 0.0, 1.0))
+	feel.tap(how_hard)
 
 
 func _lamps() -> Array[Vector4]:
@@ -1590,6 +1596,7 @@ func _water(plant: Dictionary) -> void:
 		home.refresh()
 		home.pop(int(plant.uid), 0.22)
 		sound.play("grow")
+		buzz(0.15)
 
 
 ## A second of drops falling somewhere.
@@ -1626,6 +1633,7 @@ func into_satchel(node: Node3D, then: Callable) -> void:
 	var from := node.global_position
 	var corner := hud.satchel.position + hud.satchel.size * 0.5
 	var to := view.project_ray_origin(corner) + view.project_ray_normal(corner) * view.focus_distance * 0.6
+	buzz(0.18)
 	var t := node.create_tween()
 	t.tween_method(func(k: float) -> void:
 		node.global_position = from.lerp(to, k * k) + Vector3(0, 1.2 * sin(k * PI), 0), 0.0, 1.0, 0.5)
@@ -1764,12 +1772,23 @@ func scratch() -> void:
 	bond.scratched()
 
 
+## Somebody eats: a few bites, one after another. Low for somebody large, high for somebody small.
+func munch(bites: int, pitch: float, loud: float) -> void:
+	var here := homes
+	for i in bites:
+		if here == homes:
+			sound.effect("munch", pitch * (1.0 + 0.05 * i), loud)
+		await get_tree().create_timer(0.55).timeout
+
+
 func give(id: String) -> void:
 	if not sim.give_gift(id):
 		return
 	crab.happy = 3.0
 	moods.eat()
 	sound.play("crab")
+	munch(3, 0.62, 0.45)
+	buzz(0.35)
 	var gift: String = content.plants.get(id, {}).get("gift", "something")
 	var lines := ["%s tucks the %s behind one eye.", "%s eats the %s slowly, looking at you the whole time.", "%s holds the %s up to the light. Then it all goes somewhere safe."]
 	lines += Sayings.all().gift
@@ -1782,6 +1801,8 @@ func give_dish(dish: String) -> void:
 	crab.happy = 3.5
 	moods.eat()
 	sound.play("crab")
+	munch(3, 0.62, 0.45)
+	buzz(0.35)
 	var line: String = words.home.crab_dish[int(sim.state.crab.gifts) % 3]
 	hud.say(line % ([sentence_name(), Kitchen.about(dish).name.to_lower()] if line.count("%s") == 2 else [sentence_name()]), 4.5)
 
@@ -1933,8 +1954,11 @@ func _label_things() -> void:
 
 func open_settings() -> void:
 	var testing: bool = ProjectSettings.get_setting("shellbound/test_version", false)
-	hud.open_settings(version_text(), {"sound": sound.on, "music": sound.music_on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(),
-		"light": light_now(), "light_says": light_says(), "light_wants": hud.cog_wants, "testing": testing, "homes": backup.can() or backup.has_kept(), "privacy": not OS.has_feature("web")}, _on_settings)
+	var options := {"sound": sound.on, "music": sound.music_on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(),
+		"light": light_now(), "light_says": light_says(), "light_wants": hud.cog_wants, "testing": testing, "homes": backup.can() or backup.has_kept(), "privacy": not OS.has_feature("web")}
+	if feel.can():
+		options.touch = feel.on
+	hud.open_settings(version_text(), options, _on_settings)
 
 
 func open_testing() -> void:
@@ -1946,16 +1970,20 @@ func _on_settings(what: String) -> void:
 		set_light(what.get_slice(":", 1))
 		return
 	match what:
-		"sound", "music", "labels", "ideas", "text", "still":
+		"sound", "music", "touch", "labels", "ideas", "text", "still":
 			var value: Variant = false
 			match what:
 				"sound": sound.on = not sound.on
 				"music": sound.music_on = not sound.music_on
+				"touch":
+					feel.on = not feel.on
+					buzz(0.5)  # So that whoever switches it on knows what it is.
 				"labels": hud.labels_on = not hud.labels_on
 				"ideas": ideas_on = not ideas_on
 			match what:
 				"sound": value = sound.on
 				"music": value = sound.music_on
+				"touch": value = feel.on
 				"labels": value = hud.labels_on
 				"ideas": value = ideas_on
 				"text": value = Paper.SIZES[(Paper.nearest(text_size()) + 1) % Paper.SIZES.size()]

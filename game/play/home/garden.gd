@@ -138,6 +138,7 @@ func _lid(frame: Dictionary) -> void:
 		t.tween_property(lid, "rotation:x", to, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if up:
 		game.sound.effect("knock", 1.25, 0.7)
+		game.buzz(0.25)
 	else:
 		_sound("creak", "rope", 0.95)
 
@@ -248,6 +249,7 @@ func _climb(trellis: Dictionary, id: String) -> void:
 	keep(trellis, "flower", id)
 	game.home.pop(int(trellis.uid), 0.12)
 	game.sound.play("grow")
+	game.buzz(0.25)
 	game.hands.puff(node_of(trellis).global_position, 0.6)
 
 
@@ -301,6 +303,7 @@ func _stand_in(stand: Dictionary, jar: int, id: String) -> void:
 	_keep_flowers(stand, on)
 	game.home.pop(int(stand.uid), 0.05, false)
 	game.sound.effect("place", 1.4, 0.6)
+	game.buzz(0.2)
 
 
 ## An empty stand has nothing of its own, so that it lies with the others in the satchel.

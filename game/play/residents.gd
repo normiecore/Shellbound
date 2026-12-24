@@ -110,7 +110,8 @@ func _tap(at: Vector2, reach: float, hailed := false) -> bool:
 	var here := line()
 	if here == null or not here.is_visible_in_tree():
 		return false
-	var who := _touched(here, at, reach)
+	var pal: SmallCrabs.Pal = game.crabs._pal_at(at, reach)
+	var who := _touched(here, at, reach if pal == null else game.screen_gap(pal.middle(), at))  # A small crab right under the finger is the one that is meant.
 	if hailed and Named.is_met(game.sim, who):  # Somebody who has said hello waits their turn behind a plant like anyone else.
 		return false
 	if who == "":

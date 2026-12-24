@@ -103,7 +103,7 @@ func leave() -> void:
 	game.hands.cancel()
 	game.hud.close()
 	game.hud.hush()
-	game.sound.play("knock")
+	game.sound.play("door")
 	game.set_mode(game.Mode.MOVING)
 	await game._turn_page(out_now)
 	if game.mode == game.Mode.MOVING:

@@ -6,6 +6,9 @@ extends Control
 const CARD := Vector2(360, 480)
 const WINDOW := Rect2(22, 22, 316, 380)
 const RING := 14.0  ## How wide the pattern round the edge is.
+const GAP := 6.0  ## Between then and now.
+const STRIP := 0.36  ## Where the strip begins that each of them shows, down the picture.
+const THEN_NOW := ["Then", "Now"]
 const INK := Color("1d3a52")
 const CREAM := Color("fff4dc")
 ## Card, pattern and second pattern colours round the edge, then the paper inside it and the ink on that.
@@ -39,6 +42,10 @@ var picture: Texture2D:
 	set(to):
 		picture = to
 		queue_redraw()
+var before: Texture2D:  ## The same view as it was long ago. With it the picture is in two halves, then over now.
+	set(to):
+		before = to
+		queue_redraw()
 var backdrop := false  ## Paints a calm shore behind a picture that is see-through round its edges.
 var _bold := Paper.font("Alegreya", 700)
 var _small := Paper.font("Nunito", 750)
@@ -56,7 +63,9 @@ func _draw() -> void:
 	var hole := WINDOW
 	if backdrop:
 		_shore()
-	if picture:
+	if picture and before:
+		_two(hole, c)
+	elif picture:
 		draw_texture_rect(picture, hole, false)
 	# Card, then paper, each as four strips round the window.
 	_frame(Rect2(Vector2.ZERO, CARD), hole, c[0])
@@ -65,6 +74,22 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ONE * RING, CARD - Vector2.ONE * RING * 2.0), Color(c[2], 0.7), false, 1.0)
 	draw_rect(hole.grow(0.5), Color(c[4], 0.55), false, 1.0)
 	_write(c[4])
+
+
+## Both cut to the same broad strip, a little below the middle, where the ground is.
+func _two(hole: Rect2, c: Array) -> void:
+	var high := (hole.size.y - GAP) * 0.5
+	var tops := [hole.position.y, hole.position.y + high + GAP]
+	for i in 2:
+		var from: Texture2D = [before, picture][i]
+		var whole := from.get_size()
+		var at := Rect2(hole.position.x, tops[i], hole.size.x, high)
+		draw_texture_rect_region(from, at, Rect2(0, whole.y * STRIP, whole.x, whole.y * high / hole.size.y))
+		var said: String = THEN_NOW[i]
+		var wide := _bold.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 18.0
+		draw_rect(Rect2(at.position.x, at.end.y - 22.0, wide, 22.0), c[3])
+		draw_string(_bold, Vector2(at.position.x + 9.0, at.end.y - 6.5), said, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, c[4])
+	draw_rect(Rect2(hole.position.x, hole.position.y + high, hole.size.x, GAP), c[3])
 
 
 func _frame(outer: Rect2, hole: Rect2, color: Color) -> void:

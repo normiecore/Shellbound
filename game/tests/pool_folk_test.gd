@@ -1,0 +1,166 @@
+extends "res://tests/pastime_kit.gd"
+## The neighbours beside the Green Pool: that everybody is somewhere they can be met at every hour and in every part of their
+## stories, and what the player does for them by hand.
+
+const ALL := ["walter", "pearl", "button", "monty"]
+
+var river: Shore
+
+
+func play() -> void:
+	light("day")
+	await stand_on("river_mouth")
+	river = main.shore
+	main.walker.enter(Vector2i(11, -1), river.at, river.can_walk)
+	await wait(2.5)
+	if wants("days"):
+		the_days()
+	if wants("pour"):
+		await the_jug()
+	if wants("nurse"):
+		await the_bed()
+	if wants("talk"):
+		await the_talks()
+	if wants("looks"):
+		await the_looks()
+
+
+## A home where these chapters have been told, days ago, and these things done.
+func told(chapters: Dictionary, done := {}) -> void:
+	sim.state.neighbours = {}
+	for who: String in chapters:
+		var kept: Dictionary = Named.NEW.duplicate(true)
+		for c: String in chapters[who]:
+			kept.told[c] = main.clock.now() - 86400.0 * 20
+		for thing: String in done.get(who, []):
+			kept.did.get_or_add(thing, []).append(main.clock.now() - 86400.0 * 20)
+		sim.state.neighbours[who] = kept
+	Named.ensure(sim)
+	river.show_life(sim)
+	for id: String in ALL:  # Wherever they were seen last.
+		for s: Variant in main.whereabouts.spots.values():
+			if is_instance_valid(s):
+				s.take_away(id)
+	main.whereabouts.begin()
+
+
+func upto(who: String, last: String) -> Array:
+	var out := []
+	for c: Dictionary in Named.chapters(who):
+		out.append(c.id)
+		if c.id == last:
+			break
+	return out
+
+
+## However far each story is, everybody is in exactly one place at a time.
+func the_days() -> void:
+	for who: String in ALL:
+		for c: String in [""] + Named.chapters(who).map(func(e: Dictionary) -> String: return e.id):
+			told({who: upto(who, c) if c != "" else []})
+			for l: String in ["dawn", "day", "dusk", "night"]:
+				var at := []
+				for place: String in [PoolDays.POOL, PoolDays.CAVES, PoolDays.HOME]:
+					var here := PoolDays.here(sim, place, l)
+					if here.has(who):
+						at.append(place)
+						check(here[who].at is Vector3 or here[who].at is Vector2i, "%s stands somewhere" % who)
+				check(at.size() == 1, "%s after '%s' at %s is in one place: %s" % [who, c, l, at])
+	told({})
+
+
+## A touch on each finds that one, however close they sit, and every chapter there can be heard in its place.
+func the_talks() -> void:
+	# They turn up in this order, each once the one before is known.
+	for each: Array in [["button", Vector2i(12, -3), {}], ["walter", Vector2i(11, -1), {"button": ["met", "wants"]}], ["monty", Vector2i(4, -2), {"button": ["met", "wants"], "walter": ["met", "bath"]}]]:
+		told(each[2])
+		main.walker.enter(each[1], river.at, river.can_walk)
+		await wait(4.0)
+		var node: Node3D = main.whereabouts.node_of(each[0])
+		check(node != null, "%s is there" % each[0])
+		if node:
+			var to := on_screen(main.whereabouts._high(PoolDays.POOL, each[0]))
+			await picture("before_" + each[0])
+			await tap_at(to)
+			await until(func() -> bool: return main.whereabouts.talking_to() == each[0], "a touch on %s talks to them" % each[0], 12.0)
+			await wait(1.5)
+			await picture("talk_" + each[0])
+			for i in 14:
+				if Named.is_told(sim, each[0], "met") and main.whereabouts.talking_to() == "":
+					break
+				await tap_at(Vector2(195, 300))
+				await wait(0.8)
+			check(Named.is_told(sim, each[0], "met"), "and %s is met" % each[0])
+
+
+func the_jug() -> void:
+	told({"walter": ["met"]})
+	await wait(2.0)
+	check(main.whereabouts.node_of("walter") != null, "somebody sits in the spring")
+	check(river.can_walk(PoolHome.JUG_STAND) and not river.is_cut_off(PoolHome.JUG_STAND), "there is a way to the jug")
+	check(not river.is_cut_off(Vector2i(11, -6)) and not river.is_cut_off(Vector2i(13, -5)), "and past it")
+	await picture("cool")
+	var jug: Vector3 = river.extras.spring.global_transform * (SpringModels.JUG + Vector3(0, 0.2, 0))
+	await tap_at(on_screen(jug))
+	await until(func() -> bool: return Named.did(sim, "walter", "warm") == 1, "a touch on the jug pours it", 20.0)
+	await wait(1.6)
+	await picture("pouring")
+	await until(func() -> bool: return not pastime("warm")._busy, "and it is put back", 12.0)
+	check(Named.ready(sim, "walter", main.clock.now()).get("id", "") == "bath", "and he has something to say to that")
+	await through_file()
+	check(Named.did(sim, "walter", "warm") == 1, "it is kept with the home")
+
+
+func the_bed() -> void:
+	told({"button": upto("button", "fall"), "walter": ["met"]})
+	await wait(2.0)
+	var nurse := pastime("nurse")
+	main.beckon.asks = [main.neighbours.about] as Array[Callable]  # Olive, whose bubble hangs over the bed, has said it all.
+	main.walker.enter(PoolHome.BED_STAND, river.at, river.can_walk)
+	check(river.extras.has("bed") and main.whereabouts.node_of("button") != null, "he lies on the towels")
+	check(absf(main.whereabouts.node_of("button").global_position.y - river.extras.bed.global_position.y - 0.07) < 0.04, "and not in the ground under them")
+	await picture("bed")
+	await wait(2.0)
+	var spoon := on_screen(river.extras.bed.global_transform * Vector3(-0.50, 0.10, 0.30))
+	print("spoon at ", spoon, " gap ", main.pastimes.gap_ashore(spoon), " needs ", nurse._needs(), " neighbours ", main.whereabouts.gap(spoon))
+	await tap_at(spoon)
+	await until(func() -> bool: return nurse.on and nurse._laid, "a touch on the spoon begins it", 25.0)
+	await wait(1.0)
+	await picture("spoon")
+	for i in 6:
+		if nurse._wound < nurse.WINDS:
+			await stroke([Vector2(120, 380), Vector2(270, 420), Vector2(120, 460), Vector2(270, 500)], 0.6)
+	check(Named.did(sim, "button", "splint") == 1, "any movement winds it on")
+	await wait(1.0)
+	await picture("wound")
+	await until(func() -> bool: return not nurse.on, "and then it is done", 10.0)
+	told({"button": upto("button", "splint"), "walter": ["met"]}, {"button": ["splint"]})
+	light("night")
+	await wait(2.0)
+	await tap_at(on_screen(river.extras.bed.global_transform * Vector3(-0.42, 0.12, 0.42)))
+	await until(func() -> bool: return nurse.on, "sitting down beside him", 25.0)
+	await until(func() -> bool: return nurse._asleep, "company sends him to sleep", nurse.COMPANY * 3.0)
+	check(Named.did(sim, "button", "sat") == 1, "after a while he is asleep")
+	await picture("asleep")
+	nurse.back()
+	await wait(0.5)
+	check(not nurse.on and main.mode == main.Mode.SHORE, "and the player can go")
+	light("day")
+
+
+func the_looks() -> void:
+	main.hud.hush()
+	for each: Array in [["first", {}, {}, "day", Vector2i(11, -2)], ["stage", {}, {}, "day", Vector2i(4, -2)], ["known", {"walter": ["met", "bath"], "button": ["met"], "monty": ["met"]}, {"walter": ["warm"]}, "dusk", Vector2i(10, -4)],
+			["low", {"walter": upto("walter", "quiet"), "button": upto("button", "up"), "pearl": ["met"]}, {"walter": ["warm"]}, "day", Vector2i(11, -2)],
+			["together", {"walter": upto("walter", "after"), "button": upto("button", "up"), "pearl": upto("pearl", "home")}, {"walter": ["warm"]}, "day", Vector2i(11, -2)]]:
+		told(each[1], each[2])
+		if each[0] == "together":
+			for who: String in ["walter", "pearl"]:
+				sim.state.neighbours[who].at = PoolDays.POOL
+		light(each[3])
+		main.walker.enter(each[4], river.at, river.can_walk)
+		await wait(4.0)
+		main.hud.hush()
+		await wait(0.4)
+		await picture("look_" + each[0])
+		print(each[0], " cost ", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " ", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
