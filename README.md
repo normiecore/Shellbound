@@ -94,6 +94,9 @@ first two change, and players see none of them.
   met, `world/critters.gd` moves them, `world/haunts.gd` knows where they can be (a place's dress file may list `SEATS`),
   `world/regulars.gd` makes those with a fixed home, and `play/wildlife.gd` ties it to the game. `tests/meet.gd` takes
   pictures of them where they live, and `tests/wildlife_test.gd` checks the rules.
+- Animals who know you: `core/kin.gd` keeps who lives at home (name, age, favourite, what was made for them, what happened),
+  `play/kin.gd` shows it, `ui/kin_book.gd` is their page and `data/kin.json` has the words. `play/potting.gd` shapes a bowl
+  or a nest on the potter's wheel once there is somebody to make it for. `tests/kin_test.gd` and `tests/kin_play_test.gd`.
 - `look.rest(step)` draws the world only 30 or 20 times a second, for moments when little moves.
 - `tests/long_test.gd` goes round every place again and again and fails when anything piles up. In Godot 4.8 a file that is
   read with `load()` on another thread leaves an object behind each time, so load on the main thread and keep hold of it.
