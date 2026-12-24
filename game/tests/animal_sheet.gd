@@ -5,6 +5,7 @@ extends SceneTree
 ##   [stored=yes, for the finished ones with soft light in look/skins] WHAT...
 ## WHAT is one picture each: id, or id:kind, then any of
 ##   @act or @act=1.5   what it is doing and for how many seconds (@go=2.0 also moves its feet)
+##   !glad              its mood, for those with a face, or !talk for saying something
 ##   /side /front /back /top /low /far or /30 (degrees round from the front), three-quarter view if left out
 ## "id:all" is every colouring, "id:turn" is one animal from all sides, and "id@act=0..3" is eight moments of one act.
 
@@ -20,6 +21,8 @@ func _initialize() -> void:
 			continue
 		var view := arg.get_slice("/", 1) if "/" in arg else "35"
 		var what := arg.get_slice("/", 0)
+		var mood := what.get_slice("!", 1) if "!" in what else ""
+		what = what.get_slice("!", 0)
 		var act := what.get_slice("@", 1) if "@" in what else "rest=1.0"
 		what = what.get_slice("@", 0)
 		var id := what.get_slice(":", 0)
@@ -28,15 +31,15 @@ func _initialize() -> void:
 			var from := act.get_slice("=", 1).get_slice("..", 0).to_float()
 			var to := act.get_slice("..", 1).to_float()
 			for i in 8:
-				cells.append([id, kind.to_int(), "%s=%s" % [act.get_slice("=", 0), lerpf(from, to, i / 7.0)], view])
+				cells.append([id, kind.to_int(), "%s=%s" % [act.get_slice("=", 0), lerpf(from, to, i / 7.0)], view, mood])
 		elif kind == "all":
 			for k in Animal.kinds(id).size():
-				cells.append([id, k, act, view])
+				cells.append([id, k, act, view, mood])
 		elif kind == "turn":
 			for v: String in ["front", "35", "side", "back", "top"]:
-				cells.append([id, 0, act, v])
+				cells.append([id, 0, act, v, mood])
 		else:
-			cells.append([id, kind.to_int(), act, view])
+			cells.append([id, kind.to_int(), act, view, mood])
 	var look := Look.new()
 	root.add_child(look)
 	await process_frame
@@ -82,7 +85,9 @@ func _initialize() -> void:
 		var t: float = c[2].get_slice("=", 1).to_float() if "=" in c[2] else 1.0
 		a.clock = 1.0 + a.kind * 0.7
 		a._blink = 99.0
-		a.near = Vector3(0.6, 0.8, 2.0)
+		a.near = Vector3(0.6, 0.8, 2.0) if c[3] not in ["20", "front"] else Vector3(0.7, 0.9, 1.9)
+		a.mood = c[4] if c[4] != "talk" else ""
+		a.talking = 9.0 if c[4] == "talk" else 0.0
 		a.play(act)
 		var pace: float = a.about.get("speed", 1.0) if act in ["go", "run", "swim", "fly", "climb"] else 0.0
 		for n in maxi(int(t / 0.02), 1):
@@ -112,7 +117,7 @@ func _initialize() -> void:
 		await RenderingServer.frame_post_draw
 		sheet.blit_rect(_plain(view.get_texture().get_image()), Rect2i(0, 0, size, size), Vector2i(i % cols, i / cols) * size)
 		var tris: int = a.mesh.surface_get_array_index_len(0) / 3
-		print("%d: %s:%d %s /%s  %d triangles, %d joints, %.2f wide %.2f high %.2f long%s" % [i, c[0], c[1], c[2], c[3], tris, a._parent.size(), box.size.x, box.size.y, box.size.z, "  TOO MANY TRIANGLES" if tris > 3000 else ""])
+		print("%d: %s:%d %s /%s  %d triangles, %d joints, %.2f wide %.2f high %.2f long%s" % [i, c[0], c[1], c[2], c[3], tris, a._parent.size(), box.size.x, box.size.y, box.size.z, "  TOO MANY TRIANGLES" if tris > (4600 if a.names.has("lid_l") else 3000) else ""])
 		a.free()
 	sheet.save_png(out)
 	print("saved ", out, " ", sheet.get_size())
