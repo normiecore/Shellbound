@@ -22,7 +22,7 @@ func new_home() -> void:
 
 
 ## Where a bird sits on the rim of each: how far out both ways, how high, and how high the water in it is.
-const BATHS := {"bird_bath": [0.40, 0.40, 0.845, Models.WATER_AT], "tin_bath": [0.485, 0.31, 0.445, SharedModels.WATER.tin_bath]}
+const BATHS := {"bird_bath": [0.40, 0.40, 0.845, Models.WATER_AT], "tin_bath": [0.417, 0.267, 0.383, SharedModels.WATER.tin_bath]}
 
 
 ## Three birds come down to the bath and stay a good while. Called again, they stay longer.

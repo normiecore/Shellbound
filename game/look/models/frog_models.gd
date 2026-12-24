@@ -11,7 +11,7 @@ const HEAD := Vector3(0, 0.84, 0.06)  ## Where water that comes from another lan
 const BOWL := Vector3(-5.25, 0.95, -14.45)
 const BOWL_HIGH := 0.98  ## Of its rim over its foot, while it is empty.
 const BOWL_LOW := 0.42
-const RAIL := Vector3(5.75, 0.95, -11.35)
+const RAIL := Vector3(5.55, 0.95, -11.35)
 const DOOR := Vector3(-2.5, -0.78, -20.98)  ## The middle of the sill of the way in.
 const STONE := Color("a7ab9b")
 const DARK := Color("6d766c")
@@ -87,9 +87,9 @@ static func around(m: MeshKit) -> void:
 ## A rail of towels that have been dry for years.
 static func rail(m: MeshKit) -> void:
 	var wood := Color("9a7554")
-	for x: float in [-0.70, 0.70]:
+	for x: float in [-0.58, 0.58]:
 		m.stick(RAIL + Vector3(x, 0, 0), RAIL + Vector3(x * 0.95, 1.30, 0), 0.040, wood)
-	m.stick(RAIL + Vector3(-0.80, 1.25, 0), RAIL + Vector3(0.80, 1.25, 0), 0.036, wood)
+	m.stick(RAIL + Vector3(-0.68, 1.25, 0), RAIL + Vector3(0.68, 1.25, 0), 0.036, wood)
 	m.stuff = "cloth"
 	for t: Array in [[-0.42, 0.46, 0.72, Color("f4ecd9"), Color("d9694a")], [0.08, 0.42, 0.60, Color("dfeef0"), Color("3f83a8")], [0.50, 0.32, 0.78, Color("f6e3a8"), Color("c98a2e")]]:
 		m.surf(3, 12, func(u: float, v: float) -> Vector3:

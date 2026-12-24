@@ -109,7 +109,7 @@ var _open: Callable
 var _find: Callable  ## (from, ends, avoid) to a path.
 var _shade := MultiMeshInstance3D.new()
 var _now := {"ahead": {}, "taken": {}}  ## What is going on around them this frame, see step(). A friend's phone can say where one goes before the first.
-var _tops := {"tin_bath": Vector3(0, 0.17, 0)}  ## In the water, up to its eyes.
+var _tops := {"tin_bath": Vector3(0, 0.13, 0)}  ## In the water, up to its eyes.
 var _stones := {}  ## Tiles with a flat stone on, and where their middles are.
 var _stones_in := 0.0
 static var _props := {}
