@@ -21,8 +21,10 @@ var way := 0.0  ## Metres gone, so that feet keep up with the ground.
 var pace := 0.0  ## Metres a second just now.
 var climb := 0.0  ## Metres a second upwards, for wings.
 var near := Vector3.INF  ## What it is looking at, in its own space, or INF for nothing.
+var lids := 0.0  ## How far they are down, 0 to 1. For act() to set, for those with a face.
 var shut := false  ## Eyes closed. Set by act() while it sleeps.
 var mood := ""  ## One of Face.MOODS, for those with a face. "" is its usual self. It may be left on.
+var nature := ""  ## One of Face.NATURES: what this one is like, whatever its mood. "" is neither one thing nor another.
 var talking := 0.0  ## Seconds it will go on saying something.
 var ease_ := 0.0  ## 0 is wary and 1 is quite at home with whoever is watching.
 var _code: GDScript
@@ -115,6 +117,11 @@ func play(what: String, again := false) -> void:
 	since = 0.0
 
 
+## Gives it a nature that goes with a number that stays the same, such as who it is at home.
+func be_somebody(uid: int) -> void:
+	nature = Face.NATURES.keys()[absi(hash("%s %d" % [id, uid])) % Face.NATURES.size()]
+
+
 ## Whether it is still on its way from one pose to the next.
 func is_changing() -> bool:
 	return _part_way < 1.0
@@ -123,12 +130,13 @@ func is_changing() -> bool:
 ## Call every frame that it can be seen. `gone` is how far it has moved since the last one.
 func step(dt: float, gone := 0.0) -> void:
 	since += dt
-	clock += dt
+	clock += dt * float(Face.NATURES.get(nature, {}).get("tempo", 1.0))
 	way += gone
 	if dt > 0.0:
 		pace = lerpf(pace, gone / dt, 1.0 - exp(-dt * 8.0))
 	_part_way = minf(1.0, _part_way + dt / BLEND)
 	shut = false
+	lids = 0.0
 	_to_turn.fill(Vector3.ZERO)
 	_to_shift.fill(Vector3.ZERO)
 	_to_size.fill(Vector3.ONE)
@@ -174,7 +182,7 @@ func put_on(ready: Mesh, reach := 0.5) -> void:
 
 func _feel(dt: float) -> void:
 	talking = maxf(0.0, talking - dt)
-	var to := Face.aims(mood, about.get("face", {}))
+	var to := Face.aims(mood if mood != "" else Face.DOING.get(doing, ""), about.get("face", {}), Face.NATURES.get(nature, {}))
 	var ease_to := 1.0 - exp(-dt * 6.0)
 	for i in to.size():
 		_face[i] = lerpf(_face[i], to[i], ease_to)
@@ -203,8 +211,7 @@ func _look_out(dt: float) -> void:
 		if absf(at.x) < 1.3:
 			to = to.lerp(at.clamp(Vector2(-0.8, -Face.REACH.y), Vector2(0.8, Face.REACH.y)), clampf(_face[Face.LOOK], 0.0, 1.0))
 	_look = _look.lerp(to, 1.0 - exp(-dt * 14.0))
-	var lids := 1.0 if shut else smoothstep(0.0, 0.05, 0.16 - _blink)
-	Face.pose(self, _face, _look, lids)
+	Face.pose(self, _face, _look, 1.0 if shut else maxf(lids, smoothstep(0.0, 0.05, 0.16 - _blink)))
 
 
 # --- For act(): where the joints are at this moment. Whatever is not mentioned is at rest, and joints that a creature

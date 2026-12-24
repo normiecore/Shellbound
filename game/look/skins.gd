@@ -84,6 +84,7 @@ static func signature(id: String) -> String:
 	var all := ""
 	for path: String in [Animal.FOLDER + id + ".gd", "res://look/figure.gd", "res://look/plumage.gd"]:
 		all += FileAccess.get_file_as_string(path)
-	if "Face." in all:
-		all += FileAccess.get_file_as_string("res://look/face.gd").get_slice("# --- Every frame", 0)
+	if "Face.eyes(" in all:
+		var face := FileAccess.get_file_as_string("res://look/face.gd")  # Only what is about drawing, not the moods.
+		all += face.get_slice("## What a mood does", 0) + face.get_slice("# --- Drawing", 1).get_slice("# --- Every frame", 0)
 	return all.md5_text()
