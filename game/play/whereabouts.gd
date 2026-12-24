@@ -95,6 +95,12 @@ func step(dt: float) -> void:
 			young.step(dt, person, game.light_now())
 
 
+## Nobody is about any more, until the next step.
+func hide() -> void:
+	for s: NeighbourSpots in _all():
+		s.visible = false
+
+
 func talking_to() -> String:
 	return game.neighbours.talking_to
 
@@ -204,6 +210,8 @@ const AT_HOME := {"penguin": "norris", "gull": "sid"}
 
 ## Whether one of the garden's own animals is out just now, because the player can meet them down on the beach instead.
 static func is_out(sim: Sim, called: String, light: String) -> bool:
+	if called == "gull" and Hoard.is_stopping(sim):  # He is on the baker's step, wherever the crab is.
+		return true
 	return AT_HOME.has(called) and Named.all().has(AT_HOME[called]) and not sim.is_walking() \
 			and HERE.any(func(who: GDScript) -> bool: return who.here(sim, sim.state.crab.place, light).has(AT_HOME[called]))
 

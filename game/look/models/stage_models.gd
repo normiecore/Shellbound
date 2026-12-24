@@ -14,7 +14,7 @@ const DEEP := Color("1f3f9a")
 
 const HIGH := 0.98  ## Of the arch.
 const HOOPS := [-0.17, 0.0, 0.17]  ## How far back each of its three ribs stands.
-const ROW := [Vector3(0.12, 0, 1.12), Vector3(0.43, 0, 1.20), Vector3(0.72, 0, 1.26)]  ## The seats. The middle one is kept.
+const ROW := [Vector3(0.12, 0, 1.12), Vector3(0.72, 0, 1.26), Vector3(0.43, 0, 1.20)]  ## The seats. The one on the end is kept.
 const KEPT := 1
 const SEAT_TOP := 0.165
 ## Where the blue things lie round the edge, and in a row once everything has been taken apart.

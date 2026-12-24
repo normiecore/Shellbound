@@ -188,10 +188,11 @@ func animals() -> void:
 			await wait(0.5)
 		await tap_at("ben", at.call())
 		await wait(1.0)
-		if phones.ben.main.hud.toast_text().contains("crablet"):
+		if phones.ben.main.close.is_on():
 			break
 		await calm("ben")
-	await until(func() -> bool: return phones.ben.main.hud.toast_text().contains("crablet"), "Ben hears about it: " + phones.ben.main.hud.toast_text())
+	check(phones.ben.main.close.is_on(), "whoever is touched has a word for Ben: " + phones.ben.main.hud.toast_text())
+	await calm("ben")
 	for id: String in phones.ben.main.content.creatures:
 		for step: String in ["passing", "visiting", "settled"]:
 			away("ben").sim.state.creatures[id] = {"step": step}

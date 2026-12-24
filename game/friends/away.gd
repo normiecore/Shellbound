@@ -7,6 +7,7 @@ var game: Node
 var sim: Sim  ## Holds the copy, for looking things up. It never runs. Null while at home.
 var home: Home
 var pals: SmallCrabs
+var locals: LocalsAway  ## Whoever else lives there.
 var pals_told := []  ## The host's small crabs, as last heard.
 var pal := {}  ## The friend, when they are out and this is the kept copy of their home. See neighbours.gd.
 var tide := []  ## The kinds of crab their beach sees more of.
@@ -19,6 +20,8 @@ var _second := 0.0
 
 func _init(main: Node) -> void:
 	game = main
+	locals = LocalsAway.new(main)
+	add_child(locals)
 
 
 func on() -> bool:
@@ -59,10 +62,12 @@ func open(state: Dictionary) -> void:
 	pals.follows = true
 	home.add_child(pals)
 	pals.build(game.look, sim.crabs, home.tile_middle, game.open_at_home, game.walker.find_path, home)
+	locals.began(home)
 	show_pals()
 	var pose := crab_pose()
 	game.crab.jump_to(pose[0], pose[1])
 	game.moods.stop()
+	game.hud.set_goal("")  # What there is to do at home waits there.
 	game._light_yaw = pose[1]
 	game._close_for = 0.0
 	game.view.cut()
@@ -89,8 +94,10 @@ func close() -> void:
 	if not pal.is_empty():
 		beach().show_pickups([])
 		game.ashore._dressed = ""
+	locals.ended()
 	sim = null
 	pal = {}
+	game.wildlife.step_ashore(0.0)
 	game.person.holding = null
 	if game.person.get_parent() != game.home:
 		game.person.reparent(game.home, false)
@@ -193,12 +200,19 @@ func step(dt: float) -> void:
 	look.water.set_shader_parameter("crab", Vector2(crab.position.x, crab.position.z))
 	game.walker.step(dt)
 	game.travel.untouched += dt
+	game.close.step(dt)
 	game._aim_view(dt)
+	game._leave_out_hidden()
+	game._cut_shadows()
+	crab.leave_out_unseen(game.view)
+	game._look_into_houses(game.shore == null)
 	game.hands._animate_dust(dt)
 	game.cooking.step(dt)
 	game.postcards.step(dt)
+	game.build.step(dt)
 	for id: String in game.ashore.shores:
 		game.ashore.shores[id].visible = Island.landing(id).origin.distance_to(crab.position) < Ashore.SEEN_FROM
+	game.wildlife.step_ashore(dt)
 	if game.shore:
 		game.crabs.step(dt)
 		game.shore.animate(game.time(), dt, game.person.position)
@@ -217,6 +231,7 @@ func step(dt: float) -> void:
 	look.set_lamps(home.lamps())
 	game.hud.dark = look.night
 	home.animate(game.time(), dt, game.person.position if not down else Vector3(99, 0, 99), light() in ["dusk", "night"], sim.is_walking())
+	locals.step(dt)
 	game._animate_drops(dt)
 	game.hud.show_labels(_labels())
 	game.sound.set_scene(game.shore.place if game.shore else "sea", light(), sim.is_walking())
@@ -241,6 +256,7 @@ func _dress_beach() -> void:
 	beach().show_life(sim)
 	for who: Node3D in beach().people.values():
 		who.visible = false
+	game.whereabouts.hide()
 	if is_instance_valid(game.tides._find):  # What the tide brought is on the player's own beach.
 		game.tides._find.visible = false
 
@@ -301,7 +317,7 @@ func _leave_beach() -> void:
 
 
 func _tap_beach(at: Vector2, origin: Vector3, ray: Vector3) -> void:
-	if game.crabs.tap_ashore(at):
+	if game.crabs.tap_ashore(at) or game.wildlife.tap_ashore(at):
 		return
 	var hit: Array = game.ashore._tile_under(origin, ray)
 	if game.ashore.on_crab(origin, ray, hit[1]):
@@ -335,6 +351,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		if plant.has("stage") and game.content.plants.has(plant.id) and sim.can_care(plant):
 			_water(plant)
 			return
+	if thing.is_empty() and tile != null and game._go_in(tile):  # Whoever is under the roof can't be meant.
+		return
 	var near := 30.0
 	var pal: SmallCrabs.Pal = null
 	for p in pals.pals:
@@ -342,6 +360,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		if gap < minf(near, game.hands.gap_to_thing):
 			near = gap
 			pal = p
+	if locals.tap(at, minf(near, game.hands.gap_to_thing - 6.0)):
+		return
 	if pal:
 		_pet(pal)
 		return
@@ -354,6 +374,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		thing = {}
 	if not thing.is_empty():
 		_use(thing)
+	elif tile != null and game._climb(tile):
+		pass
 	elif tile != null:
 		game.sound.play("step")
 		game.walker.go([tile] as Array[Vector2i], false)

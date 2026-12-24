@@ -5,7 +5,7 @@ extends "res://tests/stories_test.gd"
 
 
 func parts() -> Array:
-	return ["visitor", "passenger", "favour", "tea"]
+	return ["visitor", "passenger", "favour", "tea", "asked_first"]
 
 
 ## Puts somebody on this beach today, whoever would have been there.
@@ -134,3 +134,26 @@ func tea() -> void:
 	Folk.of(sim).caller.visit = -5
 	main.islanders.refresh()
 	check(main.islanders._caller == null, "and goes home in the end")
+
+
+## Something sad waits until the player says so, and until then they talk as usual.
+func asked_first() -> void:
+	sim.talk("tam")
+	sim.talk("tam")
+	Folk.moments().m_tam_well.tender = ["Can I tell you something?"]
+	put("tam", "grass_shoulder")
+	await land_at("grass_shoulder")
+	check(Folk.next(sim, "tam").get("tender", []).size() == 1, "Tam has something to ask first: %s" % Folk.next(sim, "tam"))
+	await meet("tam", beside("tam"))
+	await picture("asks_first")
+	await read_on("Another day")
+	await until(func() -> bool: return not main.hud.is_open() and not main.close.is_on(), "that was all", 10.0)
+	check(not Favours.is_told(sim, "m_tam_well"), "it hasn't been told")
+	check(Folk.next(sim, "tam").kind == "line", "and Tam talks as usual: %s" % Folk.next(sim, "tam").kind)
+	Folk.of(sim).today.clear()
+	await meet("tam", beside("tam"))
+	await read_on("Go on")
+	await read_on()
+	check(Favours.is_told(sim, "m_tam_well"), "on another day it is told")
+	Folk.moments().m_tam_well.erase("tender")
+	await home_again()

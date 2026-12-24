@@ -665,7 +665,7 @@ func test_strange_homes() -> void:
 	var news: Dictionary = Hostile.said_by_hosts()[2].w
 	base.home.items.append_array(news.put)
 	base.creatures = news.parts.creatures
-	base.wardrobe = {"items": news.parts.line}
+	base.wardrobe = {"items": news.parts.clothes}
 	for i in 500:
 		var bad := base
 		for j in 2:

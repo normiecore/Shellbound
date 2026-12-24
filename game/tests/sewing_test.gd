@@ -96,7 +96,7 @@ func corner_of(who: String) -> Vector2:
 	for x in range(-8, 9):
 		for z in range(-8, 9):
 			var at := on_screen(who, home.things[int(item.uid)].to_global(Vector3(x * 0.1, 0.05, z * 0.1)))
-			if Rect2(20, 120, 350, 540).has_point(at) and company(who).at(at) == "" and main.hands.thing_at(at).get("uid") == item.uid and not main.together.button_has(at) \
+			if Rect2(20, 120, 350, 540).has_point(at) and company(who).at(at) == "" and not (away(who).on() and away(who).locals.has(at)) and main.hands.thing_at(at).get("uid") == item.uid and not main.together.button_has(at) \
 					and not main.together.sewing.dyes_have(at) and main.screen_gap(main.person.global_position + Vector3(0, 0.9, 0), at) > 30.0:
 				best = at
 	return best

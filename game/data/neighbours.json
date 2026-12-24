@@ -128,7 +128,18 @@
     }
    ],
    "lines": [
-    "I count everybody every morning. It's always four. You still have to check.",
+    {
+     "after": [
+      {
+       "not": [
+        {
+         "chapter": "pim:place"
+        }
+       ]
+      }
+     ],
+     "say": "I count everybody every morning. It's always four. You still have to check."
+    },
     "One claw up when it puts one claw up. That's the main thing.",
     "If you see it yawn, tell us. We haven't done yawning.",
     "Straight line, eyes up, garden on. We've got two of those.",
@@ -243,7 +254,7 @@
     {
      "after": [
       {
-       "heard": "button:splint"
+       "heard": "button:up"
       }
      ],
      "say": "I waved at Button the whole time his leg was bad. I don't know if it helped. My arm got better at it."
@@ -336,7 +347,7 @@
        "heard": "walter:quiet"
       }
      ],
-     "say": "I sat with the frog for a bit. He didn't sing and I didn't mind. It was the right speed."
+     "say": "I sat with the old one in the bath for a bit. He didn't hum and I didn't mind. It was the right speed."
     },
     {
      "after": [
@@ -556,7 +567,7 @@
      "nights": 3,
      "says": [
       "Look! Look. No spoon. Watch.",
-      "~ He walks to the fig and back. He limps on the way back, because he'd forgotten to on the way there.",
+      "~ He walks to the fig and back. He'd like it known that he did the back bit as well.",
       "Walter's teaching me swimming. I can do four strokes. He says five, but one was sinking."
      ]
     },
@@ -612,7 +623,7 @@
      "id": "front_row",
      "after": [
       {
-       "chapter": "monty:opening"
+       "chapter": "monty:after"
       }
      ],
      "says": [
@@ -643,6 +654,13 @@
      "after": [
       {
        "heard": "norris:presents"
+      },
+      {
+       "not": [
+        {
+         "heard": "norris:told"
+        }
+       ]
       }
      ],
      "say": "Norris is getting married to an iceberg. No. To somebody on one."
@@ -651,6 +669,13 @@
      "after": [
       {
        "heard": "button:splint"
+      },
+      {
+       "not": [
+        {
+         "chapter": "button:up"
+        }
+       ]
       }
      ],
      "say": "Do you want to sign my spoon? There's room by the P."
@@ -695,10 +720,41 @@
      ],
      "say": "{you}! I said you'd come. I told Walter twice."
     },
-    {"after": [{"heard": "m_olive_back"}], "say": "Olive's been on your crab. She told me what was after the first bit. It's on the list, under mine."},
-    {"after": [{"heard": "m_fitch_yes"}, {"told": "m_fitch_yes:ask"}], "say": "Fitch asked me about my mum. Straight out! Nobody does that. I did all the voices."},
-    {"after": [{"heard": "m_fitch_way"}], "say": "I found the caves! Fitch told me the way. There WAS a penguin. It WAS a bad time."},
-    {"after": [{"heard": "m_tam_well"}], "say": "Tam's been all the way over there. I asked what the best bit was. Tam's still thinking."}
+    {
+     "after": [
+      {
+       "heard": "m_olive_back"
+      }
+     ],
+     "say": "Olive's been on your crab. She told me what was after the first bit. It's on the list, under mine."
+    },
+    {
+     "after": [
+      {
+       "heard": "m_fitch_yes"
+      },
+      {
+       "told": "m_fitch_yes:ask"
+      }
+     ],
+     "say": "Fitch asked me about my mum. Straight out! Nobody does that. I did all the voices."
+    },
+    {
+     "after": [
+      {
+       "heard": "m_fitch_way"
+      }
+     ],
+     "say": "I found the caves! Fitch told me the way. There WAS a penguin. It WAS a bad time."
+    },
+    {
+     "after": [
+      {
+       "heard": "m_tam_well"
+      }
+     ],
+     "say": "Tam's been all the way over there. I asked what the best bit was. Tam's still thinking."
+    }
    ]
   },
   "walter": {
@@ -778,7 +834,7 @@
        "heard": "pearl:knows"
       }
      ],
-     "tender": "I'll tell you something, if you've nothing on. It's not one of my funny ones.",
+     "tender": "I'll tell you about my wife, if you've nothing on. It's not one of my funny ones.",
      "says": [
       "There were two tickets. Me and June. She'd wanted to come here for years. I said, what's wrong with our bath?",
       "She died the week before. I came anyway. I didn't like to waste it.",
@@ -852,6 +908,7 @@
     {
      "id": "little",
      "nights": 6,
+     "tender": "pearl: There's news. There are three of it, and they're very small. Now, or another day?",
      "says": [
       "~ There are three of them, asleep in the flannel.",
       "That one's June. That was Pearl's idea. I said are you sure, and I got a look.",
@@ -894,7 +951,7 @@
     {
      "after": [
       {
-       "heard": "button:splint"
+       "heard": "button:up"
       }
      ],
      "say": "Four strokes, he can do. I've told him five."
@@ -1054,7 +1111,7 @@
      "id": "len",
      "after": [
       {
-       "chapter": "walter:little"
+       "chapter": "walter:len"
       }
      ],
      "nights": 2,
@@ -1073,6 +1130,13 @@
      "after": [
       {
        "heard": "norris:wants"
+      },
+      {
+       "not": [
+        {
+         "heard": "norris:told"
+        }
+       ]
       }
      ],
      "say": "He's lovely about her, that Norris. He's never once said what colour her eyes are."
@@ -1200,7 +1264,7 @@
      "with": [
       "button"
      ],
-     "tender": "Button's here. He's asked me a question. I'd as soon you stayed.",
+     "tender": "Button's here. He's asked about his mum, and it's the sad one. I'd as soon you stayed.",
      "says": [
       "button: Monty. What was my mum like?",
       "~ Monty takes off his bow tie and folds it up. 'Tilly. She laughed in the wrong places.'",
@@ -1310,7 +1374,7 @@
      ],
      "nights": 2,
      "says": [
-      "He's brought my lids back. Eleven. He'd polished them.",
+      "He's brought my lids back. Ten. He'd polished them. I've not asked about the eleventh.",
       "I know he's sorry. I'm glad for him. I'm not there, and I might not get there.",
       "I've told him he can stand at the back. He said he likes the back. So that's that."
      ]
@@ -1324,6 +1388,13 @@
      "after": [
       {
        "heard": "norris:presents"
+      },
+      {
+       "not": [
+        {
+         "heard": "norris:told"
+        }
+       ]
       }
      ],
      "say": "I've offered to do the wedding. I've done a bow specially. It takes four minutes."
@@ -1352,7 +1423,22 @@
      ],
      "say": "Little Olive wants to be a dancer. She's got no rhythm and eight feet. She'll go far."
     },
-    {"after": [{"heard": "r_olive"}], "say": "I minded the towels for Olive. A small part. No lines. I was very good in it."}
+    {
+     "after": [
+      {
+       "heard": "r_olive"
+      }
+     ],
+     "say": "I minded the towels for Olive. A small part. No lines. I was very good in it."
+    },
+    {
+     "after": [
+      {
+       "heard": "monty:told"
+      }
+     ],
+     "say": "Button asked was it because of him. I said, you? You'd only just got here. You hadn't had time to do anything."
+    }
    ]
   },
   "sid": {
@@ -1522,7 +1608,7 @@
      "id": "brother",
      "after": [
       {
-       "chapter": "agnes:night"
+       "heard": "agnes:night"
       }
      ],
      "says": [
@@ -1540,6 +1626,20 @@
      "after": [
       {
        "heard": "norris:presents"
+      },
+      {
+       "not": [
+        {
+         "heard": "norris:told"
+        }
+       ]
+      },
+      {
+       "not": [
+        {
+         "chapter": "sid:stops"
+        }
+       ]
       }
      ],
      "say": "Three presents he's had for that wedding. I've had two of them back off him. He didn't notice."
@@ -1587,9 +1687,33 @@
      ],
      "say": "{you}. It's not much of a name. I've heard worse. I've got worse."
     },
-    {"after": [{"heard": "m_olive_cat"}], "say": "There was a cat, after all. It does towels."},
-    {"after": [{"heard": "m_fitch_glasses"}], "say": "I gave the map one his glasses back. He put them on and said, 'Oh, you're a gull.' Nine years."},
-    {"after": [{"heard": "sid:shrug"}, {"heard": "m_tam_well"}], "say": "Tam told me there's nothing to do here. It took an hour. I've had shorter afternoons."}
+    {
+     "after": [
+      {
+       "heard": "m_olive_cat"
+      }
+     ],
+     "say": "There was a cat, after all. It does towels."
+    },
+    {
+     "after": [
+      {
+       "heard": "m_fitch_glasses"
+      }
+     ],
+     "say": "I gave the map one his glasses back. He put them on and said, 'Oh, you're a gull.' Nine years."
+    },
+    {
+     "after": [
+      {
+       "heard": "sid:shrug"
+      },
+      {
+       "heard": "m_tam_well"
+      }
+     ],
+     "say": "Tam told me there's nothing to do here. It took an hour. I've had shorter afternoons."
+    }
    ],
    "things": {
     "row": "~ Things, laid out in a row. Nobody's meant to touch them. That's what the row is for.",
@@ -1705,14 +1829,14 @@
       }
      ],
      "nights": 2,
-     "tender": "I've done a thing, a long time back. Can I say it to you first, to see how it sounds?",
+     "tender": "I've done a thing, a long time back. It's about Agnes, and some eggs. Can I say it to you first?",
      "choice": {
       "id": "agnes",
       "ask": "What should she do?",
       "options": [
        {
         "id": "face",
-        "label": "Tell her. I'll come with you",
+        "label": "Tell her. Say it to her face",
         "says": [
          "Yes. Right. I'll put a clean apron on."
         ]
@@ -1760,6 +1884,13 @@
      "after": [
       {
        "heard": "agnes:met"
+      },
+      {
+       "not": [
+        {
+         "chapter": "doris:sorry"
+        }
+       ]
       }
      ],
      "say": "You've seen Agnes? How did she look? Did she say anything about digging? No reason."
@@ -1850,7 +1981,7 @@
     {
      "id": "wants",
      "says": [
-      "Nell's knitted us a blanket. The choir's doing something in four parts. People are very kind.",
+      "Nell's knitted us a blanket. Cyril's doing something in four parts. People are very kind.",
       "The date? It moves. It's an iceberg. It's all very fluid.",
       "ines: I've four volumes of him. I haven't one word of her."
      ]
@@ -1939,7 +2070,26 @@
        ],
        "say": "I stood on a chair and told them. Then nobody knew what to do, so Cyril did the four parts by himself."
       },
-      "I'd thought they'd laugh. Bartle did, and then he blew his nose. He said, 'Thirty years, I waved at mine.'",
+      {
+       "after": [
+        {
+         "told": "m_wave"
+        }
+       ],
+       "say": "I'd thought they'd laugh. Bartle did, and then he blew his nose. He said, 'Thirty years, I waved at mine.'"
+      },
+      {
+       "after": [
+        {
+         "not": [
+          {
+           "told": "m_wave"
+          }
+         ]
+        }
+       ],
+       "say": "I'd thought they'd laugh. Bartle did, and then he blew his nose. He said he'd tell me why another time."
+      },
       "It's awful for about a day. Then it's Wednesday."
      ]
     },
@@ -1947,7 +2097,7 @@
      "id": "after",
      "after": [
       {
-       "chapter": "ingrid:chair"
+       "heard": "ingrid:chair"
       }
      ],
      "nights": 2,
@@ -1974,6 +2124,13 @@
      "after": [
       {
        "chapter": "norris:wants"
+      },
+      {
+       "not": [
+        {
+         "chapter": "norris:ice"
+        }
+       ]
       }
      ],
      "say": "She's very well, thank you. She's... tall."
@@ -1990,6 +2147,9 @@
      "after": [
       {
        "heard": "sid:stops"
+      },
+      {
+       "chapter": "norris:told"
       }
      ],
      "say": "Sid gave me back two presents. He said sorry. I said they weren't mine either."
@@ -2021,7 +2181,26 @@
     {
      "id": "hello",
      "says": [
-      "Hello! Is it people? It's people! Mind, it's all slippery, there isn't a good bit!",
+      {
+       "after": [
+        {
+         "not": [
+          {
+           "chapter": "norris:ice"
+          }
+         ]
+        }
+       ],
+       "say": "Hello! Is it people? It's people! Mind, it's all slippery, there isn't a good bit!"
+      },
+      {
+       "after": [
+        {
+         "chapter": "norris:ice"
+        }
+       ],
+       "say": "Hello again! I never said it properly, with the cake. Hello! Mind, it's all slippery, there isn't a good bit!"
+      },
       "I'm just going by. I'm always just going by. It's a lovely life, you see everything once."
      ]
     },
@@ -2072,6 +2251,13 @@
      "after": [
       {
        "chapter": "ingrid:met"
+      },
+      {
+       "not": [
+        {
+         "chapter": "ingrid:chair"
+        }
+       ]
       }
      ],
      "say": "Is he the one with the timetable? I've never been on time for anything. I don't know what day I'm in."
@@ -2125,6 +2311,7 @@
        "evening": true
       }
      ],
+     "tender": "It's about some eggs, and it's an old sadness. I can say it, or we can just sit.",
      "says": [
       "I'd lay here, if it was left alone. A soft bank, a dark night, nobody digging.",
       "I lost a year of them to digging. I know who. She knows I know.",
@@ -2346,6 +2533,7 @@
       }
      ],
      "nights": 2,
+     "tender": "It's about where your little one sleeps. Nobody's taking anything. Is now all right?",
      "says": [
       "It could come home to us. There's room. I've been making the room every night.",
       "~ Pocket leans on her for a long time. Then it comes and sits on your foot."
@@ -2387,7 +2575,18 @@
     }
    ],
    "lines": [
-    "One, two. And you. Good.",
+    {
+     "after": [
+      {
+       "not": [
+        {
+         "chapter": "marram:short"
+        }
+       ]
+      }
+     ],
+     "say": "One, two. And you. Good."
+    },
     "It's going to blow later. I say that every day, and one day you'll thank me.",
     "Sit down a minute. The sand'll still be there. That's the trouble with it.",
     {
@@ -2396,7 +2595,7 @@
        "chapter": "marram:short"
       }
      ],
-     "say": "Pocket's still so small. It never did grow when it was worried. Give it a week of that bowl."
+     "say": "It never did grow when it was worried. It's that bowl that's doing it. I'd like a look at that bowl."
     },
     {
      "after": [
@@ -2488,6 +2687,7 @@
       }
      ],
      "says": [
+      "~ Pocket came down with you today. It has sat down in the sand to look at Nettle.",
       "Your Pocket looked at me the whole time. I did the falling-over one. It didn't laugh.",
       "Everybody laughs at the falling-over one.",
       "~ She does it again. She looks to see if you're laughing. She doesn't look as if she's having fun."
@@ -2501,7 +2701,7 @@
       }
      ],
      "nights": 2,
-     "tender": "Can I say something that isn't a joke? I've only got the one. You can say no.",
+     "tender": "Can I say something that isn't a joke? It's about the night we lost Pocket. You can say no.",
      "says": [
       "Mum thinks she lost count. She didn't. I was holding its hand.",
       "The hill was steep and I needed both of mine. I was going to take it again at the top.",

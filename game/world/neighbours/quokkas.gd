@@ -35,11 +35,39 @@ static func here(sim: Sim, place: String, light: String) -> Dictionary:
 			out[id] = {"at": now[0] + Shore.ORIGIN[PLACE], "yaw": now[1], "acts": now[2]}
 	if out.has("marram"):
 		out.marram.live = _with_burr.bind(light == "night", out.marram.acts, out.marram.yaw)
+	var beside := with_little_one(sim)
+	if out.has(beside):
+		out[beside].live = _with_both.bind(out[beside].get("live", Callable()), light == "night")
 	return out
 
 
 static func are_back(sim: Sim) -> bool:
 	return Named.did(sim, "marram", "way") > 0 or Named.is_met(sim, "marram")
+
+
+## Who the little one from home has come down to see, as what they are about to tell says it has, or "".
+static func with_little_one(sim: Sim) -> String:
+	var now := float(sim.state.last_seen_utc)
+	if Named.ready(sim, "marram", now).get("id", "") == "room":
+		return "marram"
+	return "nettle" if Named.ready(sim, "nettle", now).get("id", "") in ["joke", "hand"] else ""
+
+
+static func _with_both(spots: NeighbourSpots, one: NeighbourSpots.One, dt: float, person: Vector3, usual: Callable, night: bool) -> void:
+	if usual.is_valid():
+		usual.call(spots, one, dt, person)
+	var pocket: Animal = one.minds.get("pocket")
+	if not is_instance_valid(pocket):
+		pocket = Regulars.make(spots._look, "quokka", 0)
+		pocket.scale *= 0.80
+		pocket.young = 0.5
+		pocket.name = "pocket"
+		spots.add_child(pocket)
+		pocket.position = _on_ground(spots, one.node.position + Basis(Vector3.UP, one.node.rotation.y) * Vector3(-0.70, 0, 0.25))
+		pocket.rotation.y = one.node.rotation.y + 1.1
+		one.minds.pocket = pocket
+		one.node.tree_exiting.connect(pocket.queue_free)
+	Regulars.live(pocket, dt, person, not night)
 
 
 ## He hops after her when she has gone on, and otherwise eats, looks about, or licks whoever is near.

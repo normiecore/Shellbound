@@ -58,6 +58,7 @@ var _visitors := {}  ## Host: whose crab is whose. ID to crab.
 var _next_visitor := VISITOR
 var _next_meeting := 14.0
 var _pals_told := ""
+var _about_told := 0
 var _pals_at := {}  ## Where each was last said to be going, and what it sits on there.
 var _pot_wait := 0.0
 var _pot_shared := false
@@ -175,7 +176,7 @@ func _me() -> Dictionary:
 	if c.is_empty() and not out.is_empty():
 		c = out[0]
 	if not c.is_empty():
-		crab = {"kind": c.kind, "age": c.age, "shell": c.shell, "glaze": int(c.glaze), "keeps": c.get("keeps", [])}
+		crab = {"kind": c.kind, "age": c.age, "shell": c.shell, "glaze": int(c.glaze), "keeps": c.get("keeps", []), "worn": Wardrobe.on(game.sim, CrabPlay.key(c))}
 	return {"name": Friends.shown(game.sim), "worn": worn, "looks": HeadModels.tidy(game.sim.state.get("looks")), "rosy": Kitchen.is_fed(game.sim, game.clock.now()), "crab": crab}
 
 
@@ -603,6 +604,7 @@ func _tell_all_to(id: String) -> void:
 	_tell_hands([id])
 	if hosting():
 		_tell_clock()
+		party.tell("about", LocalsAway.scene(game), id)
 		party.tell("pals", {"list": _pals()}, id)
 		party.tell("site", _site_for_others(), id)  # Also when there is none, for somebody who missed the end of it.
 
@@ -628,6 +630,7 @@ func _host(dt: float) -> void:
 		_next_look = SOON
 		_tell_changes()
 		_tell_pals()
+		_tell_about()
 	_next_clock -= dt
 	if _next_clock <= 0.0:
 		_next_clock = 10.0
@@ -645,6 +648,14 @@ func _host(dt: float) -> void:
 func _tell_changes() -> void:
 	for some: Dictionary in _mirror.changes(game.sim.state):
 		party.tell("now", some)
+
+
+## Where those who live here are just now, so that everybody sees them in the same place.
+func _tell_about() -> void:
+	var now := LocalsAway.scene(game)
+	if now.hash() != _about_told:
+		_about_told = now.hash()
+		party.tell("about", now)
 
 
 func _tell_clock() -> void:
@@ -729,7 +740,7 @@ func _pals() -> Array:
 		for p: SmallCrabs.Pal in game.crabs.at_home.pals:
 			var at: Vector2i = p.path[-1] if not p.path.is_empty() else p.tile
 			out.append({"uid": int(p.c.uid), "kind": p.c.kind, "age": p.c.age, "shell": p.c.shell, "glaze": int(p.c.glaze), "keeps": p.c.get("keeps", []), "tile": [at.x, at.y],
-				"by": p.c.get("by", ""), "on": int(p.perch.get("uid", -1))})
+				"by": p.c.get("by", ""), "worn": p.c.get("worn", {}), "on": int(p.perch.get("uid", -1))})
 	return out
 
 
@@ -821,6 +832,8 @@ func _from_host(what: String, with: Dictionary) -> void:
 		"clock":
 			if Friends.is_number(with.get("now")) and Friends.is_number(with.get("hour")):
 				away.set_clock(Friends.moment(with.now), Friends.number(with.hour))
+		"about":
+			away.locals.hear(with)
 		"pals":
 			var list := []
 			for c: Variant in with.list.slice(0, 12) if with.get("list") is Array else []:
