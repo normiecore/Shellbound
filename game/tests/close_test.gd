@@ -5,7 +5,7 @@ extends "res://tests/faults.gd"
 
 
 func garden() -> Dictionary:
-	return Homes.full()
+	return Homes.full(main.content)
 
 
 func calm_home() -> void:
@@ -110,6 +110,11 @@ func case_somebody_has_something_new() -> void:
 	var her: Array = main.beckon._here.filter(func(e: Dictionary) -> bool: return e.node == main.shore.people.baker)
 	if her.is_empty():
 		return
+	for i in 12:  # She may be behind.
+		if in_view(main.beckon._spot(her[0]) + BeckonMarks.MIDDLE):
+			break
+		main.view.turn += 0.5
+		await wait(0.6)
 	await bring(func() -> Vector2: return main.beckon._spot(her[0]) + BeckonMarks.MIDDLE)
 	await tap_at(main.beckon._spot(her[0]) + BeckonMarks.MIDDLE)
 	await until(func() -> bool: return main.hud.has_bubble(), "a touch on the dots goes to her", 15.0)
@@ -160,7 +165,6 @@ func case_a_choice_keeps_the_view() -> void:
 	main.close.talk(body, "Nipper", ["Good."])
 	await wait(0.5)
 	check(main.close.has_view() and main.hud.toast_text() == "Good.", "and while it is answered")
-	main.home.queue_redraw() if main.home.has_method("queue_redraw") else null
 	await next_line()
 	await wait(1.0)
 	check(not main.close.is_on() and main.view.shot == "home", "then back")
@@ -168,7 +172,7 @@ func case_a_choice_keeps_the_view() -> void:
 
 func case_less_movement_fades() -> void:
 	await calm_home()
-	sim.state.options.still = true
+	sim.state.options = {"still": true}
 	main.apply_wishes()
 	await wait(1.0)
 	var body: Node3D = main.nipper.body
@@ -186,7 +190,7 @@ func case_less_movement_fades() -> void:
 		dim = maxf(dim, main.view.veil)
 	check(dim > 0.8 and moved < 0.3, "it fades and doesn't fly: %.2f m seen, veil %.2f" % [moved, dim])
 	main.hud.close()
-	sim.state.options.still = false
+	sim.state.options = {}
 	main.apply_wishes()
 
 
@@ -203,19 +207,19 @@ func case_the_longest_words_fit() -> void:
 		_lines(Folk.about(who), all)
 	all.sort_custom(func(a: String, b: String) -> bool: return a.length() > b.length())
 	for size: float in Paper.SIZES:
-		sim.state.options.text = size
+		sim.state.options = {"text": size}
 		main.apply_wishes()
 		for line: String in all.slice(0, 6):
 			main.close.talk(main.nipper.body, "Somebody", [line])
 			await wait(1.2)
 			var b: Bubble = main.hud._sheet
 			var box := Rect2(b.position - Bubble.PAD * b.scale, (b.size + Bubble.PAD * 2.0) * b.scale)
-			check(main.root.get_visible_rect().encloses(box) if "root" in main else Rect2(Vector2.ZERO, main.get_viewport().get_visible_rect().size).encloses(box), "at %.2f it is on the screen: %s" % [size, box])
+			check(main.get_viewport().get_visible_rect().encloses(box), "at %.2f it is on the screen: %s" % [size, box])
 			check(b.scale.x > 0.99, "at %.2f it isn't made smaller: %s" % [size, line])
 			check(box.end.y < main.close._head_on_screen().y + 4.0, "at %.2f it leaves the head free: %s, %s" % [size, box, main.close._head_on_screen()])
 			main.hud.close()
 			await wait(0.2)
-	sim.state.options.text = 1.0
+	sim.state.options = {}
 	main.apply_wishes()
 
 
