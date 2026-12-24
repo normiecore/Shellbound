@@ -4,7 +4,8 @@ extends RefCounted
 ## something has been done and a night or more has gone by. It waits as long as anybody likes, nothing in it runs out, and
 ## nothing here ever goes down. Who they are and every word of theirs is in data/neighbours.json. What they think of each
 ## other and of the player is in core/ties.gd. (friends/neighbours.gd is something else: friends who are away.)
-## Saved in state.neighbours as {id: {told: {chapter: utc}, days, last_day, choice: {question: answer}, at, said: {line: times}}}.
+## Saved in state.neighbours as {id: {told: {chapter: utc}, days, last_day, choice: {question: answer}, at, said: {line: times},
+## did: {thing: [utc]}}}.
 ## `days` is how many different days were shared, and `at` where they live now if the story has moved them. Whoever has no
 ## chapter told hasn't been met. Ids are permanent, because saves refer to them. Chapters can be put in anywhere later on.
 ##
@@ -18,9 +19,9 @@ extends RefCounted
 ## `lines` is what they say on a day with no news. `before` is what they do when touched before they'll talk: somebody who
 ## seemed to be part of the scenery, until something the player did changed their mind.
 
-const OPEN := 3  ## How many stories go on at once, at the most.
+const OPEN := 3  ## With so many who have something new to tell, nobody else turns up.
 const KNOWN := 2  ## Chapters after which somebody has said what they want, and there is room for another face.
-const NEW := {"told": {}, "days": 0, "last_day": "", "choice": {}, "at": "", "said": {}}
+const NEW := {"told": {}, "days": 0, "last_day": "", "choice": {}, "at": "", "said": {}, "did": {}}
 
 static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/neighbours.json"))
 
@@ -113,7 +114,18 @@ static func ready(sim: Sim, id: String, now: float) -> Dictionary:
 static func _fits(sim: Sim, id: String, chapter: Dictionary, now: float) -> bool:
 	if is_met(sim, id) and nights(of(sim)[id].told.values().max(), now) < int(chapter.get("nights", 1)):
 		return false
+	if chapter.has("tender") and _was_tender(sim, now):
+		return false
 	return chapter.get("with", []).all(func(other: String) -> bool: return is_met(sim, other)) and Deeds.met(sim, chapter.get("after", []))
+
+
+## Whether something sad has been told since yesterday, by anybody. One is enough for a day.
+static func _was_tender(sim: Sim, now: float) -> bool:
+	for id: String in of(sim):
+		for c: Dictionary in chapters(id):
+			if c.has("tender") and is_told(sim, id, c.id) and nights(of(sim)[id].told[c.id], now) < 1:
+				return true
+	return false
 
 
 ## The lines of a chapter that hold for this home, in order.
@@ -214,6 +226,16 @@ static func manner(sim: Sim, id: String, now: float) -> String:
 	return "news" if may_come else "not_yet" if about(id).has("before") else ""
 
 
+## Something done by hand for somebody, such as {"did": "hen:egg", "n": 3} waits for. It counts even before they have been met.
+static func do(sim: Sim, id: String, thing: String, now: float) -> void:
+	_kept(sim, id).did.get_or_add(thing, []).append(now)
+	sim.dirty = true
+
+
+static func did(sim: Sim, id: String, thing: String) -> int:
+	return of(sim).get(id, NEW).did.get(thing, []).size()
+
+
 # --- Who turns up next --------------------------------------------------------------------------------------------
 
 
@@ -228,7 +250,7 @@ static func in_turn() -> Array:
 ## and a night has gone by since. Somebody who can't come yet doesn't keep the next one away.
 static func arriving(sim: Sim, now: float) -> String:
 	var met := in_turn().filter(func(id: String) -> bool: return is_met(sim, id))
-	if met.filter(func(id: String) -> bool: return not is_over(sim, id)).size() >= OPEN:
+	if met.filter(func(id: String) -> bool: return not ready(sim, id, now).is_empty()).size() >= OPEN:
 		return ""
 	for id: String in met:
 		if step(sim, id) < mini(KNOWN, chapters(id).size()) or nights(of(sim)[id].told.values().max(), now) < 1:

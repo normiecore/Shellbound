@@ -86,6 +86,1928 @@
      ]
     }
    ]
+  },
+  "button": {
+   "name": "Button",
+   "they": "he",
+   "animal": "possum",
+   "turn": 1,
+   "at": "green_pool",
+   "moves": "upside_down",
+   "loves": [
+    "buttons",
+    "lists"
+   ],
+   "wont": [
+    "shoes"
+   ],
+   "chapters": [
+    {
+     "id": "met",
+     "after": [
+      {
+       "been": "green_pool"
+      }
+     ],
+     "says": [
+      "~ A small possum is hanging upside down, looking at you the right way up.",
+      "Are you Somebody? Olive says somebody's coming. She says it every day.",
+      "I'm Button. This is my button. It's off a coat."
+     ]
+    },
+    {
+     "id": "wants",
+     "says": [
+      "Where do you go, when you go round?",
+      "I've been as far as the fig. And back. And then the fig.",
+      "I'm going to see all of it. I've started a list. It says 'all of it'.",
+      "Monty won't let me up on his stage. He says I'll fall off it. I've never fallen off anything."
+     ]
+    },
+    {
+     "id": "reasons",
+     "after": [
+      {
+       "heard": "sid:rude"
+      }
+     ],
+     "says": [
+      "You met Sid! Was he horrible? He's ever so good at it.",
+      "Olive says he's grumpy because of a cat. Monty says he was born like it. Walter says he's shy.",
+      "I asked Doris. She said, 'Is that the time?'"
+     ]
+    },
+    {
+     "id": "fall",
+     "after": [
+      {
+       "chapter": "button:reasons"
+      },
+      {
+       "chapter": "monty:nearly"
+      }
+     ],
+     "nights": 2,
+     "tender": "olive: Have you got a minute, love? It's Button. He's all right. He's not quite all right.",
+     "says": [
+      "~ Button is under the fig, very still, with one leg the wrong way.",
+      "I only wanted to see it from the top.",
+      "olive: Take that end, love. Gently, now. On to the towels.",
+      "~ He holds on to your thumb the whole way."
+     ]
+    },
+    {
+     "id": "splint",
+     "after": [
+      {
+       "did": "button:splint",
+       "n": 1
+      }
+     ],
+     "nights": 0,
+     "says": [
+      "It only hurts when I laugh, and Olive's not being funny.",
+      "olive: It wants something straight. That teaspoon wasn't here last night. I count things.",
+      "It's got a P on it. Does P want it back? I'm using it."
+     ]
+    },
+    {
+     "id": "sits",
+     "after": [
+      {
+       "did": "button:sat",
+       "n": 1
+      }
+     ],
+     "says": [
+      "Walter let me have the warm end. He says I'm bothering him.",
+      "He's been bothered every night till I'm asleep.",
+      "Will you do the list with me? Put 'fig'. I've been there. Put 'down'. I've been there as well."
+     ]
+    },
+    {
+     "id": "up",
+     "nights": 3,
+     "says": [
+      "Look! Look. No spoon. Watch.",
+      "~ He walks to the fig and back. He limps on the way back, because he'd forgotten to on the way there.",
+      "Walter's teaching me swimming. I can do four strokes. He says five, but one was sinking."
+     ]
+    },
+    {
+     "id": "asks",
+     "after": [
+      {
+       "chapter": "monty:crooked"
+      }
+     ],
+     "nights": 2,
+     "tender": "Can I ask you something? It's a big one.",
+     "choice": {
+      "id": "monty",
+      "ask": "What do you tell him?",
+      "options": [
+       {
+        "id": "ask",
+        "label": "Ask Monty. I'll come too",
+        "says": [
+         "Will you? You can hold my list."
+        ]
+       },
+       {
+        "id": "wait",
+        "label": "Give Monty time",
+        "says": [
+         "I'll wait, then. I'm good at waiting.",
+         "~ He waits for nearly a minute."
+        ]
+       }
+      ]
+     },
+     "says": [
+      "Everybody's got a mum, or had one. When I ask about mine they all go and count towels.",
+      "I think Monty knows. He goes quiet, and he's never quiet."
+     ]
+    },
+    {
+     "id": "leaf",
+     "after": [
+      {
+       "heard": "sid:leaf"
+      }
+     ],
+     "says": [
+      "Somebody's had the leaf off my mum's seat. Sid says it was you.",
+      "I said no it wasn't. I went home. I didn't even shout.",
+      "I've put another one there. It's the wrong sort of leaf. Monty says it's staying."
+     ]
+    },
+    {
+     "id": "front_row",
+     "after": [
+      {
+       "chapter": "monty:opening"
+      }
+     ],
+     "says": [
+      "I sat in her seat. I asked it first.",
+      "I've done the list again. It still says 'all of it'. I've put who I'm going with."
+     ]
+    },
+    {
+     "id": "sid",
+     "after": [
+      {
+       "heard": "sid:stops"
+      }
+     ],
+     "aside": true,
+     "says": [
+      "Sid gave me a lid. He said he found it. It's Monty's. We both knew it was Monty's.",
+      "I said thank you. He looked as if I'd trodden on him."
+     ]
+    }
+   ],
+   "lines": [
+    "What's the furthest you've been? What was after that?",
+    "A frog told me a secret. It was mostly 'frog'.",
+    "I can see your whole crab from the fig. It's got a face like Olive's.",
+    "Do you have to brush your teeth on a crab?",
+    {
+     "after": [
+      {
+       "heard": "norris:presents"
+      }
+     ],
+     "say": "Norris is getting married to an iceberg. No. To somebody on one."
+    },
+    {
+     "after": [
+      {
+       "heard": "button:splint"
+      }
+     ],
+     "say": "Do you want to sign my spoon? There's room by the P."
+    },
+    {
+     "after": [
+      {
+       "heard": "doris:hers"
+      }
+     ],
+     "say": "I went right through the hill. In one side and out the other. It's on the list. I ticked it twice."
+    },
+    {
+     "after": [
+      {
+       "heard": "walter:little"
+      }
+     ],
+     "say": "I'm the oldest now. I've told them about the fig."
+    },
+    {
+     "after": [
+      {
+       "heard": "agnes:night"
+      }
+     ],
+     "say": "One of them looked at me. Before it went in. It had sand on its nose."
+    }
+   ]
+  },
+  "walter": {
+   "name": "Walter",
+   "they": "he",
+   "animal": "crab",
+   "turn": 2,
+   "at": "green_pool",
+   "moves": "soaking",
+   "loves": [
+    "towels",
+    "striped"
+   ],
+   "wont": [
+    "fuss"
+   ],
+   "chapters": [
+    {
+     "id": "met",
+     "after": [
+      {
+       "been": "green_pool"
+      }
+     ],
+     "says": [
+      "~ An old crab is sitting in the warm water with a flannel on his head.",
+      "Don't get up. Well, you're up. Don't get down, then.",
+      "Walter. I'm only in for the one bath.",
+      "olive: He's been in for the one bath since before I did towels."
+     ]
+    },
+    {
+     "id": "bath",
+     "after": [
+      {
+       "did": "walter:warm",
+       "n": 1
+      }
+     ],
+     "says": [
+      "Oh, that's better. That's the good warm. You've done that before.",
+      "I'm fine here on my own. I say, I'm fine here on my own.",
+      "There's somebody sings, nights. It comes down the pipe. You don't go up by the caves, do you?"
+     ]
+    },
+    {
+     "id": "message",
+     "after": [
+      {
+       "heard": "pearl:met"
+      }
+     ],
+     "says": [
+      "Pearl, is it? It would be. She sounds like a Pearl.",
+      "Tell her... no. Tell her the pipe carries. No. Just say good evening.",
+      "~ He puts the flannel back on. It's inside out."
+     ]
+    },
+    {
+     "id": "reply",
+     "after": [
+      {
+       "chapter": "pearl:answer"
+      }
+     ],
+     "says": [
+      "She said that? 'Flat on Thursdays'?",
+      "I'll have to listen to myself on a Thursday. What's today?",
+      "~ He has combed the flannel."
+     ]
+    },
+    {
+     "id": "june",
+     "after": [
+      {
+       "heard": "pearl:knows"
+      }
+     ],
+     "tender": "I'll tell you something, if you've nothing on. It's not one of my funny ones.",
+     "says": [
+      "There were two tickets. Me and June. She'd wanted to come here for years. I said, what's wrong with our bath?",
+      "She died the week before. I came anyway. I didn't like to waste it.",
+      "One bath, I thought, and then home. But there's nobody in, you see. So I've not got out."
+     ]
+    },
+    {
+     "id": "quiet",
+     "says": [
+      "I like her. That's what's the matter. It feels like leaving June at the bus stop.",
+      "~ Olive puts down her towels, rolls up her skirt and gets in beside him.",
+      "olive: Shove up, Walter. I'll do your back."
+     ]
+    },
+    {
+     "id": "voice",
+     "after": [
+      {
+       "chapter": "pearl:brings"
+      }
+     ],
+     "at": "sounding_caves",
+     "tender": "pearl: He's come. He's walked all that way. Come and stand with us.",
+     "says": [
+      "~ Walter is at the caves. He's out of the bath. His legs are very clean.",
+      "~ 'Two, please,' says the wall, in a voice you don't know. 'He'll say he's fine.'",
+      "That's her. That's June, buying the tickets. She'd got me down, hadn't she?",
+      "pearl: Stop as long as you like. I'll be just outside. I've only this minute sat down."
+     ]
+    },
+    {
+     "id": "after",
+     "nights": 3,
+     "with": [
+      "pearl"
+     ],
+     "choice": {
+      "id": "home",
+      "ask": "Where should they live?",
+      "options": [
+       {
+        "id": "bath_house",
+        "label": "By the warm water",
+        "says": [
+         "We'll do it up. She can have the deep end."
+        ],
+        "at": {
+         "walter": "green_pool",
+         "pearl": "green_pool"
+        }
+       },
+       {
+        "id": "crab",
+        "label": "Here on the crab",
+        "says": [
+         "What, with a view? I'd have to look at it.",
+         "Go on, then."
+        ],
+        "at": {
+         "walter": "home",
+         "pearl": "home"
+        }
+       }
+      ]
+     },
+     "says": [
+      "I'm out, then. Four days, I've been out. It's cold, isn't it? Nobody says.",
+      "pearl: He wants to ask you where we ought to live. He'll go all round the houses first."
+     ]
+    },
+    {
+     "id": "little",
+     "nights": 6,
+     "says": [
+      "~ There are three of them, asleep in the flannel.",
+      "That one's June. That was Pearl's idea. I said are you sure, and I got a look.",
+      "pearl: The loud one's Olive. Don't tell Olive.",
+      "pearl: And this is Len. People forget Len. Say hello to Len."
+     ]
+    },
+    {
+     "id": "len",
+     "nights": 4,
+     "says": [
+      "June and little Olive told me Len broke the soap dish. Then they both said they did it.",
+      "Len did break it. They'd got together on it. I was that proud I had to go and look out of the window.",
+      "pearl: He'd made us a shelf. That's what the soap dish was for."
+     ]
+    },
+    {
+     "id": "gone",
+     "nights": 8,
+     "says": [
+      "They've gone off. Only round the headland. You'd think it was the moon.",
+      "I'm fine.",
+      "pearl: He is, actually. He's packed a flask. He's going to see them Thursday."
+     ]
+    }
+   ],
+   "lines": [
+    "I don't prune. It's the water.",
+    "Button's bothering me again. If you see him, tell him I'm in.",
+    "You want to do between your toes. I've eight sets. I know what I'm talking about.",
+    "It was a very reasonable ticket.",
+    {
+     "after": [
+      {
+       "heard": "sid:rude"
+      }
+     ],
+     "say": "Sid? He's only shy. He was shy at me for a quarter of an hour once."
+    },
+    {
+     "after": [
+      {
+       "heard": "button:splint"
+      }
+     ],
+     "say": "Four strokes, he can do. I've told him five."
+    },
+    {
+     "after": [
+      {
+       "heard": "norris:low"
+      }
+     ],
+     "say": "Norris came and sat by the water. I said I'm fine as well. We were both fine for an hour."
+    },
+    {
+     "after": [
+      {
+       "heard": "walter:voice"
+      }
+     ],
+     "say": "'He'll say he's fine.' Cheek."
+    },
+    {
+     "after": [
+      {
+       "heard": "doris:hers"
+      }
+     ],
+     "say": "There's a draught from that hill now. It smells of toast. I don't mind it."
+    },
+    {
+     "after": [
+      {
+       "chose": "walter:home",
+       "is": "crab"
+      }
+     ],
+     "say": "It moves! You might have said it moves."
+    }
+   ]
+  },
+  "pearl": {
+   "name": "Pearl",
+   "they": "she",
+   "animal": "crab",
+   "at": "sounding_caves",
+   "moves": "singing",
+   "loves": [
+    "gold",
+    "quiet"
+   ],
+   "wont": [
+    "requests"
+   ],
+   "chapters": [
+    {
+     "id": "met",
+     "after": [
+      {
+       "chapter": "walter:bath"
+      }
+     ],
+     "says": [
+      "~ The singing stops. A crab with one gold claw looks at you as if you hadn't wiped your feet.",
+      "I don't do requests.",
+      "The pipe carries? All the way to the baths? How much of me?"
+     ]
+    },
+    {
+     "id": "answer",
+     "after": [
+      {
+       "chapter": "walter:message"
+      },
+      {
+       "did": "pearl:song",
+       "n": 1
+      }
+     ],
+     "nights": 0,
+     "says": [
+      "'Good evening.' That's it? He's had all week.",
+      "Tell him he hums along, and he's flat on Thursdays.",
+      "And don't tell him I wait for it."
+     ]
+    },
+    {
+     "id": "knows",
+     "after": [
+      {
+       "heard": "walter:reply"
+      }
+     ],
+     "nights": 2,
+     "says": [
+      "I went down. He'd put a bow tie on. He was still in the bath.",
+      "We talked till the water went cold. It doesn't go cold. That's how long.",
+      "Now he's gone quiet. I've been over what I said. It was mostly about soap."
+     ]
+    },
+    {
+     "id": "brings",
+     "after": [
+      {
+       "heard": "walter:quiet"
+      }
+     ],
+     "tender": "Come in and shut the door. There isn't one. Come in anyway.",
+     "choice": {
+      "id": "tell",
+      "ask": "She could keep it to herself. What do you say?",
+      "options": [
+       {
+        "id": "bring",
+        "label": "Bring him to hear it",
+        "says": [
+         "I was going to. I wanted somebody else to say it out loud."
+        ]
+       },
+       {
+        "id": "first",
+        "label": "Tell him first",
+        "says": [
+         "Yes. You don't spring a voice on a person.",
+         "I'll go down now, before I think about it."
+        ]
+       }
+      ]
+     },
+     "says": [
+      "The caves say things late. Ines writes them down. There's one that keeps coming round.",
+      "~ 'Two, please,' says the wall, a long way in.",
+      "It's somebody buying tickets for the baths. That's his wife. Isn't it?"
+     ]
+    },
+    {
+     "id": "home",
+     "after": [
+      {
+       "chapter": "walter:after"
+      }
+     ],
+     "nights": 2,
+     "says": [
+      "He folds the flannel now. I never asked him to. I had to sit down.",
+      "I still sing nights. June gets the first one. We're both used to it."
+     ]
+    },
+    {
+     "id": "len",
+     "after": [
+      {
+       "chapter": "walter:little"
+      }
+     ],
+     "nights": 2,
+     "aside": true,
+     "says": [
+      "Two of mine shout and one of mine doesn't. I'd stopped hearing him not shouting.",
+      "So now it's Len first. Len's turn, Len's soup, Len's song. He says could it please be somebody else's turn."
+     ]
+    }
+   ],
+   "lines": [
+    "Three offers, I've had. One of them had a boat.",
+    "It's the damp that gives it the tone.",
+    "Ines has me in volume six. She's put 'draught'.",
+    {
+     "after": [
+      {
+       "heard": "norris:wants"
+      }
+     ],
+     "say": "He's lovely about her, that Norris. He's never once said what colour her eyes are."
+    },
+    {
+     "after": [
+      {
+       "heard": "sid:rude"
+      }
+     ],
+     "say": "Sid said I sounded like a door. I said, a good one? He hadn't an answer."
+    },
+    {
+     "after": [
+      {
+       "heard": "norris:told"
+      }
+     ],
+     "say": "I gave Norris a job. He turns my pages. I don't have pages."
+    },
+    {
+     "after": [
+      {
+       "heard": "sid:stops"
+      }
+     ],
+     "say": "Sid came and listened. He stood at the back and said it was all right. I nearly fell over."
+    },
+    {
+     "after": [
+      {
+       "heard": "walter:little"
+      }
+     ],
+     "say": "They've all got his eyebrows. Crabs don't have eyebrows. You'll see."
+    }
+   ]
+  },
+  "monty": {
+   "name": "Monty",
+   "they": "he",
+   "animal": "bowerbird",
+   "turn": 3,
+   "at": "green_pool",
+   "moves": "bowing",
+   "loves": [
+    "blue"
+   ],
+   "wont": [
+    "any_other_colour"
+   ],
+   "chapters": [
+    {
+     "id": "met",
+     "after": [
+      {
+       "been": "green_pool"
+      }
+     ],
+     "says": [
+      "Stop there. That's my good side. You may come closer.",
+      "Monty. Builder, director, principal dancer. You'll have heard.",
+      "~ You haven't. He waits.",
+      "It's the finest stage on the island. Nobody's seen it yet. That's how I know."
+     ]
+    },
+    {
+     "id": "wants",
+     "says": [
+      "What it needs is an audience. And blue. You've nothing blue about you?",
+      "Things go missing. I had eleven lids. I've spoken to the frog.",
+      "Not there! That seat's taken. The one on the end, with the leaf on."
+     ]
+    },
+    {
+     "id": "nearly",
+     "after": [
+      {
+       "heard": "sid:met"
+      }
+     ],
+     "says": [
+      "It's nearly ready. It's been nearly ready since Button was the size of a fig.",
+      "Sid says nobody will come. He says it where people can hear.",
+      "He was born like that. Every place has one. We don't discuss it."
+     ]
+    },
+    {
+     "id": "stage_down",
+     "after": [
+      {
+       "heard": "button:splint"
+      }
+     ],
+     "tender": "You can sit there, if you like. There's nothing to see.",
+     "says": [
+      "~ The stage has gone. There's a square of flat grass, and Monty sitting in it.",
+      "He was looking at my stage. He fell off looking at my stage.",
+      "I took it down in the night. It can come down for nothing. It went up for nothing."
+     ]
+    },
+    {
+     "id": "crooked",
+     "after": [
+      {
+       "did": "monty:plank",
+       "n": 3
+      }
+     ],
+     "nights": 0,
+     "says": [
+      "Who did this? It leans. That's a towel rail. That's an oar.",
+      "olive: You've moaned about our noise for years. We thought you'd like some.",
+      "~ He straightens one stick. Then he puts it back how they had it."
+     ]
+    },
+    {
+     "id": "told",
+     "after": [
+      {
+       "chapter": "button:asks"
+      }
+     ],
+     "with": [
+      "button"
+     ],
+     "tender": "Button's here. He's asked me a question. I'd as soon you stayed.",
+     "says": [
+      "button: Monty. What was my mum like?",
+      "~ Monty takes off his bow tie and folds it up. 'Tilly. She laughed in the wrong places.'",
+      "She'd said, opening night, keep me the one on the end. She died the night you were born.",
+      "She did see you. She said, 'Oh, he's got ears.'"
+     ]
+    },
+    {
+     "id": "opening",
+     "after": [
+      {
+       "chapter": "button:leaf"
+      }
+     ],
+     "nights": 2,
+     "choice": {
+      "id": "show",
+      "ask": "What's on?",
+      "options": [
+       {
+        "id": "play",
+        "label": "A play",
+        "says": [
+         "A play! I'll be Tilly. I'll need ears."
+        ]
+       },
+       {
+        "id": "music",
+        "label": "Music",
+        "says": [
+         "Music. Cyril can be the wind. He's been practising for years without knowing."
+        ]
+       }
+      ]
+     },
+     "says": [
+      "I never opened because I'd have had to start without her. It's a silly reason. It's a good one, too.",
+      "So it's tonight. What do I give them?"
+     ]
+    },
+    {
+     "id": "after",
+     "says": [
+      "They came. All of them. Fitch thought it was a harbour, but he clapped.",
+      {
+       "after": [
+        {
+         "chose": "monty:show",
+         "is": "play"
+        }
+       ],
+       "say": "I laughed in the wrong place. On purpose. Then not on purpose."
+      },
+      {
+       "after": [
+        {
+         "chose": "monty:show",
+         "is": "music"
+        }
+       ],
+       "say": "There was a bit in the middle where nobody played. That was hers."
+      },
+      "Nobody sat on the end. Then Button did."
+     ]
+    },
+    {
+     "id": "not_yet",
+     "after": [
+      {
+       "heard": "sid:stops"
+      }
+     ],
+     "nights": 2,
+     "says": [
+      "He's brought my lids back. Eleven. He'd polished them.",
+      "I know he's sorry. I'm glad for him. I'm not there, and I might not get there.",
+      "I've told him he can stand at the back. He said he likes the back. So that's that."
+     ]
+    }
+   ],
+   "lines": [
+    "Is that blue? In this light? No. Never mind.",
+    "I rehearse alone. The others would only be upset.",
+    "You've a performer's walk. You should do something about it.",
+    {
+     "after": [
+      {
+       "heard": "norris:presents"
+      }
+     ],
+     "say": "I've offered to do the wedding. I've done a bow specially. It takes four minutes."
+    },
+    {
+     "after": [
+      {
+       "heard": "monty:crooked"
+      }
+     ],
+     "say": "It leans to the left. I've written a dance that leans to the left."
+    },
+    {
+     "after": [
+      {
+       "heard": "monty:after"
+      }
+     ],
+     "say": "Second night. The frog came. We've made it up."
+    },
+    {
+     "after": [
+      {
+       "heard": "walter:little"
+      }
+     ],
+     "say": "Little Olive wants to be a dancer. She's got no rhythm and eight feet. She'll go far."
+    }
+   ]
+  },
+  "sid": {
+   "name": "Sid",
+   "they": "he",
+   "animal": "gull",
+   "turn": 4,
+   "at": "river_mouth",
+   "moves": "staring",
+   "loves": [
+    "shiny"
+   ],
+   "wont": [
+    "anything"
+   ],
+   "views": [
+    {
+     "id": "against",
+     "keeps": 5
+    },
+    {
+     "id": "watching",
+     "after": [
+      {
+       "chapter": "sid:spoon"
+      }
+     ],
+     "keeps": 3
+    },
+    {
+     "id": "easy",
+     "after": [
+      {
+       "chapter": "sid:stops"
+      }
+     ],
+     "keeps": 1
+    }
+   ],
+   "chapters": [
+    {
+     "id": "met",
+     "after": [
+      {
+       "any": [
+        {
+         "heard": "button:wants"
+        },
+        {
+         "heard": "walter:bath"
+        },
+        {
+         "heard": "monty:wants"
+        }
+       ]
+      }
+     ],
+     "says": [
+      "~ A gull with a crooked wing looks you up and down. It doesn't take long.",
+      "Oh, look. It's the one who takes stuff off beaches.",
+      "They're all very nice here, aren't they? Give it time."
+     ]
+    },
+    {
+     "id": "rude",
+     "says": [
+      "Still here? They like you, do they? They like anybody. They liked me for a week.",
+      "Ask them what happened to my wing. Go on. Ask two of them.",
+      "~ He goes off with something of somebody's."
+     ]
+    },
+    {
+     "id": "shrug",
+     "after": [
+      {
+       "chapter": "button:reasons"
+      }
+     ],
+     "says": [
+      "How many did you get? A cat? Born like it? There's never been a cat.",
+      "Nobody knows, because nobody came to look.",
+      "I shouted for two nights. It's a small island. It carries."
+     ]
+    },
+    {
+     "id": "spoon",
+     "after": [
+      {
+       "heard": "button:splint"
+      }
+     ],
+     "says": [
+      "What spoon?",
+      "I haven't got a spoon. That's my point. I had one.",
+      "You tell anybody, and I'll say it was you."
+     ]
+    },
+    {
+     "id": "leaf",
+     "after": [
+      {
+       "heard": "monty:told"
+      }
+     ],
+     "says": [
+      "~ There's a leaf in Sid's row. It's off the seat on the end.",
+      "It's a leaf. All that fuss, and it's a leaf.",
+      "I told Button you'd had it. He said, 'No, it wasn't,' and went home.",
+      "He didn't even shout."
+     ]
+    },
+    {
+     "id": "cold",
+     "after": [
+      {
+       "chapter": "monty:after"
+      }
+     ],
+     "says": [
+      "~ You can hear Monty's music from here. Sid has his back to it.",
+      "Nobody's put anything out for me. Four days. I'm not bothered.",
+      "Only the baker. There's a bun, every morning. I don't know what she's after."
+     ]
+    },
+    {
+     "id": "burrow",
+     "after": [
+      {
+       "chapter": "doris:ninth"
+      }
+     ],
+     "says": [
+      "Who dug what? I did. I've always said I did.",
+      "I'd gone to sleep in the wind. I woke up with a roof on, and somebody's dinner next to me. Eleven nights.",
+      "I never saw who. I thought it was meant for somebody else.",
+      "~ He looks at the sand by his feet for a long time."
+     ]
+    },
+    {
+     "id": "stops",
+     "after": [
+      {
+       "heard": "doris:hers"
+      }
+     ],
+     "tender": "Are you stopping? I might say something. Don't make a thing of it.",
+     "says": [
+      "~ There's a row of things on the step. Lids, pegs, a key, half a clock. He's put them in order of size.",
+      "I've been cross for nine years. I was going to get even. It turns out nobody was ahead.",
+      "It's heavy. I'm tired. I'd like to put it down now, if there's room.",
+      "baker: Budge up, then. There's a bun going begging."
+     ]
+    },
+    {
+     "id": "back",
+     "nights": 3,
+     "says": [
+      "That's the last of it. A thimble. She'd stopped looking for it. She cried on my foot.",
+      "I'm not nice now. Don't put that about.",
+      "I had one of Olive's towels this morning. I'd put it back by dinner. It's exhausting."
+     ]
+    },
+    {
+     "id": "brother",
+     "after": [
+      {
+       "chapter": "agnes:night"
+      }
+     ],
+     "says": [
+      "He came over, after. My brother. He said, 'We did mean to come back for you.'",
+      "I said, 'I know you did.' I don't know that he did. It just seemed late to be cross.",
+      "He said, 'Nice place.' I said, 'It's all right.'"
+     ]
+    }
+   ],
+   "lines": [
+    "What?",
+    "You've got crumbs on you. I'm only saying it because I want them.",
+    "I don't like the sea. It's all wet and it goes on about it.",
+    {
+     "after": [
+      {
+       "heard": "norris:presents"
+      }
+     ],
+     "say": "Three presents he's had for that wedding. I've had two of them back off him. He didn't notice."
+    },
+    {
+     "after": [
+      {
+       "heard": "norris:ice"
+      }
+     ],
+     "say": "I knew about Ingrid. I've got wings. Well, a wing. I never said. Even I never said."
+    },
+    {
+     "after": [
+      {
+       "chapter": "sid:stops"
+      }
+     ],
+     "say": "I'm being good. It's like having a stone in your shoe."
+    },
+    {
+     "after": [
+      {
+       "chapter": "sid:stops"
+      }
+     ],
+     "say": "Keep the spoon, she wrote. Keep it! What am I supposed to do with that?"
+    },
+    {
+     "after": [
+      {
+       "chapter": "sid:brother"
+      }
+     ],
+     "say": "I've had a bun, a towel and a chat, and it's not even ten."
+    }
+   ]
+  },
+  "doris": {
+   "name": "Doris",
+   "they": "she",
+   "animal": "wombat",
+   "turn": 5,
+   "at": "long_sand",
+   "moves": "digging",
+   "loves": [
+    "pockets",
+    "brown"
+   ],
+   "wont": [
+    "hats"
+   ],
+   "chapters": [
+    {
+     "id": "met",
+     "says": [
+      "~ The sand goes up, and then a wombat does.",
+      "Whoops. Was that yours? I dig first. It saves asking.",
+      "Doris. I've nine burrows. Well, eight. Come in, any time. Mind your head, that's the ceiling."
+     ]
+    },
+    {
+     "id": "wants",
+     "says": [
+      "I could get you right through that hill, if I had the ninth. Come out the other side with your hat on.",
+      "It's somewhere between here and there. I've lost it. It happens, with nine.",
+      "Sid? Grumpy? Is that the time?"
+     ]
+    },
+    {
+     "id": "digs",
+     "after": [
+      {
+       "did": "doris:dug",
+       "n": 3
+      }
+     ],
+     "nights": 0,
+     "says": [
+      "Eight, all joined up. You can hear Maud's pots from in here. They go 'tick'.",
+      "The next bit's the ninth. We'd be through by supper.",
+      "I'd rather not, if it's all the same. Have a scone."
+     ]
+    },
+    {
+     "id": "ninth",
+     "after": [
+      {
+       "heard": "sid:cold"
+      },
+      {
+       "chapter": "doris:digs"
+      }
+     ],
+     "tender": "I've told a fib. A long one. Sit there, on the good chair.",
+     "says": [
+      "I've not lost it. I know just where it is. There's somebody living in it.",
+      "He was only young. He was shouting at the wind, and he was ever so rude. So I dug it under him while he slept.",
+      "If I'd said, he'd have had to say thank you, and he'd have moved out in the rain sooner than do that.",
+      "And then it had been years. You don't turn a person out of a thing you've lost."
+     ]
+    },
+    {
+     "id": "hers",
+     "after": [
+      {
+       "heard": "sid:burrow"
+      }
+     ],
+     "with": [
+      "sid"
+     ],
+     "says": [
+      "~ Sid is standing at the ninth door. He's wiped his feet.",
+      "sid: It's a sound roof. I've always said so.",
+      "It is, isn't it? Mind the step. I never did see to that step.",
+      "sid: People can come through. I'd want them to knock."
+     ]
+    },
+    {
+     "id": "sorry",
+     "after": [
+      {
+       "heard": "agnes:nest"
+      },
+      {
+       "chapter": "doris:hers"
+      }
+     ],
+     "nights": 2,
+     "tender": "I've done a thing, a long time back. Can I say it to you first, to see how it sounds?",
+     "choice": {
+      "id": "agnes",
+      "ask": "What should she do?",
+      "options": [
+       {
+        "id": "face",
+        "label": "Tell her. I'll come with you",
+        "says": [
+         "Yes. Right. I'll put a clean apron on."
+        ]
+       },
+       {
+        "id": "leave",
+        "label": "Leave her something, and wait",
+        "says": [
+         "I'll take her the good rock. She'll know. She always knows, it's very hard to bear."
+        ]
+       }
+      ]
+     },
+     "says": [
+      "I dug through Agnes's nest. Years ago, in the dark, the wrong side of the rock. That was all her eggs, that year.",
+      "I took her kelp for a month and never said why. Then I stopped going."
+     ]
+    },
+    {
+     "id": "friends",
+     "after": [
+      {
+       "chapter": "agnes:enough"
+      }
+     ],
+     "says": [
+      "She talked for four hours. Mostly about what I'd missed.",
+      "I've missed ever such a lot. There was a whole business with a whale."
+     ]
+    }
+   ],
+   "lines": [
+    "If you find a boot, it's mine. If you find two, one's Maud's.",
+    "I never get lost. I get longer.",
+    "Eat something. You look like you've been above ground all day.",
+    {
+     "after": [
+      {
+       "chapter": "doris:wants"
+      }
+     ],
+     "say": "I had a hat once. It's still in the tunnel. It's holding up a bit of the tunnel."
+    },
+    {
+     "after": [
+      {
+       "heard": "agnes:met"
+      }
+     ],
+     "say": "You've seen Agnes? How did she look? Did she say anything about digging? No reason."
+    },
+    {
+     "after": [
+      {
+       "heard": "button:splint"
+      }
+     ],
+     "say": "I sent soup up to that Button. I sent it by tunnel. It got there before he'd finished falling."
+    },
+    {
+     "after": [
+      {
+       "heard": "doris:hers"
+      }
+     ],
+     "say": "He knocks now. It's his front door, and he knocks to come out."
+    },
+    {
+     "after": [
+      {
+       "heard": "doris:friends"
+      }
+     ],
+     "say": "I'm not allowed to dig on Long Sand on a wet night. She's drawn me a map with a line on it."
+    }
+   ]
+  },
+  "norris": {
+   "name": "Norris",
+   "they": "he",
+   "animal": "penguin",
+   "turn": 6,
+   "at": "sounding_caves",
+   "moves": "commuting",
+   "loves": [
+    "grey",
+    "timetables"
+   ],
+   "wont": [
+    "bright_colours"
+   ],
+   "chapters": [
+    {
+     "id": "met",
+     "after": [
+      {
+       "been": "sounding_caves"
+      }
+     ],
+     "says": [
+      "Is this the queue? There ought to be a queue. I've been first in it for years.",
+      "Norris. I commute. Out at dawn, back by six. I don't enjoy it.",
+      "My fiancée says I work too hard. Ingrid. She's on the iceberg. You won't know her."
+     ]
+    },
+    {
+     "id": "wants",
+     "says": [
+      "Nell's knitted us a blanket. The choir's doing something in four parts. People are very kind.",
+      "The date? It moves. It's an iceberg. It's all very fluid.",
+      "ines: I've four volumes of him. I haven't one word of her."
+     ]
+    },
+    {
+     "id": "presents",
+     "nights": 2,
+     "says": [
+      "There's a pile now. There's a cake. Hetty's put INGRID on it, in icing.",
+      "Somebody ought to take it all over to her, they say. That's you, isn't it? Somebody?",
+      "~ He has gone a funny colour, for a penguin.",
+      "We could leave it till spring."
+     ]
+    },
+    {
+     "id": "ice",
+     "after": [
+      {
+       "did": "norris:over",
+       "n": 1
+      }
+     ],
+     "nights": 0,
+     "says": [
+      "ingrid: Hello! Is that a cake? It's got my name on! Whose is it?",
+      "~ Norris is standing behind the cake.",
+      "ingrid: I don't think we've met. What's he called?",
+      "~ Norris looks at the sea for some time."
+     ]
+    },
+    {
+     "id": "low",
+     "after": [
+      {
+       "chapter": "norris:ice"
+      }
+     ],
+     "tender": "You needn't sit this side. People don't.",
+     "choice": {
+      "id": "right",
+      "ask": "How does he put it right?",
+      "options": [
+       {
+        "id": "back",
+        "label": "Take the presents back",
+        "says": [
+         "All of them? Door to door?",
+         "Well. I do know the route."
+        ]
+       },
+       {
+        "id": "party",
+        "label": "Have the party anyway",
+        "says": [
+         "I'd have to make a speech.",
+         "'Unaccustomed as I am to being engaged.' That's not bad."
+        ]
+       }
+      ]
+     },
+     "says": [
+      "I saw her once. She went by. She waved, or she might have been shaking off water.",
+      "Nell asked was I on my own, and it just came out. And then there was a blanket.",
+      "~ He's folded the blanket very small."
+     ]
+    },
+    {
+     "id": "told",
+     "nights": 2,
+     "says": [
+      {
+       "after": [
+        {
+         "chose": "norris:right",
+         "is": "back"
+        }
+       ],
+       "say": "I went round every door. Nell wouldn't have the blanket. She said it was never for Ingrid."
+      },
+      {
+       "after": [
+        {
+         "chose": "norris:right",
+         "is": "party"
+        }
+       ],
+       "say": "I stood on a chair and told them. Then nobody knew what to do, so Cyril did the four parts by himself."
+      },
+      "I'd thought they'd laugh. Bartle did, and then he blew his nose. He said, 'Thirty years, I waved at mine.'",
+      "It's awful for about a day. Then it's Wednesday."
+     ]
+    },
+    {
+     "id": "after",
+     "after": [
+      {
+       "chapter": "ingrid:chair"
+      }
+     ],
+     "nights": 2,
+     "says": [
+      "She comes Thursdays. She's very loud. We play cards. She cheats, and she tells you.",
+      "It isn't that. Before you ask. It's not going to be that.",
+      "It's better. It's Thursdays."
+     ]
+    }
+   ],
+   "lines": [
+    "You've come at a bad time. It's all bad, till about four.",
+    "I had a fish this morning. It was the wrong fish. I ate it, but I said so.",
+    "They've moved the tide again. Nobody consulted me.",
+    {
+     "after": [
+      {
+       "night": true
+      }
+     ],
+     "say": "This is the good bit. Don't tell anybody I said there was a good bit."
+    },
+    {
+     "after": [
+      {
+       "chapter": "norris:wants"
+      }
+     ],
+     "say": "She's very well, thank you. She's... tall."
+    },
+    {
+     "after": [
+      {
+       "heard": "button:splint"
+      }
+     ],
+     "say": "I walked past that Button's twice today. It's on my way. It's on my way now."
+    },
+    {
+     "after": [
+      {
+       "heard": "sid:stops"
+      }
+     ],
+     "say": "Sid gave me back two presents. He said sorry. I said they weren't mine either."
+    },
+    {
+     "after": [
+      {
+       "chapter": "norris:told"
+      }
+     ],
+     "say": "I told somebody the truth about the weather today. I'm getting a taste for it."
+    }
+   ]
+  },
+  "ingrid": {
+   "name": "Ingrid",
+   "they": "she",
+   "animal": "chinstrap",
+   "at": "iceberg",
+   "moves": "waving",
+   "loves": [
+    "cards",
+    "cake"
+   ],
+   "wont": [
+    "whispering"
+   ],
+   "chapters": [
+    {
+     "id": "hello",
+     "says": [
+      "Hello! Is it people? It's people! Mind, it's all slippery, there isn't a good bit!",
+      "I'm just going by. I'm always just going by. It's a lovely life, you see everything once."
+     ]
+    },
+    {
+     "id": "met",
+     "after": [
+      {
+       "chapter": "norris:ice"
+      }
+     ],
+     "says": [
+      "So I was engaged! Nobody's ever knitted for me before. Was it a nice blanket?",
+      "What's he like, when he isn't behind a cake?"
+     ]
+    },
+    {
+     "id": "chair",
+     "after": [
+      {
+       "chapter": "norris:told"
+      }
+     ],
+     "says": [
+      "I've put a chair out for him. It's ice. You can't stop long in it, but it's the thought.",
+      "It's a good iceberg. It's just all me.",
+      "Tell him Thursday. Tell him I can't cook, and I'm no good at secrets, either."
+     ]
+    },
+    {
+     "id": "thursday",
+     "after": [
+      {
+       "chapter": "norris:after"
+      }
+     ],
+     "says": [
+      "He told me off for shouting, and he'd brought me a scarf. Both at once!",
+      "I waved, you know. That first time. I wasn't shaking off water. I wave at everybody.",
+      "Nobody'd ever built a wedding on it."
+     ]
+    }
+   ],
+   "lines": [
+    "The seal says hello! He doesn't. He never says anything. I do his bits.",
+    "I knew a rock once that was better company than some.",
+    "You smell of land! It's nice! It's like soup!",
+    {
+     "after": [
+      {
+       "chapter": "ingrid:met"
+      }
+     ],
+     "say": "Is he the one with the timetable? I've never been on time for anything. I don't know what day I'm in."
+    },
+    {
+     "after": [
+      {
+       "chapter": "ingrid:thursday"
+      }
+     ],
+     "say": "I let him win on Thursday. No, I didn't."
+    }
+   ]
+  },
+  "agnes": {
+   "name": "Agnes",
+   "they": "she",
+   "animal": "turtle",
+   "turn": 7,
+   "at": "long_sand",
+   "moves": "slowly",
+   "loves": [
+    "quiet",
+    "dark"
+   ],
+   "wont": [
+    "clothes"
+   ],
+   "chapters": [
+    {
+     "id": "met",
+     "after": [
+      {
+       "night": true
+      },
+      {
+       "neighbour": "doris",
+       "n": 2
+      }
+     ],
+     "says": [
+      "~ What you took for a rock opens one eye.",
+      "You've a light on. Put it down a bit. There.",
+      "Agnes. I come for the quiet. There used to be more of it."
+     ]
+    },
+    {
+     "id": "nest",
+     "after": [
+      {
+       "night": true
+      }
+     ],
+     "says": [
+      "I'd lay here, if it was left alone. A soft bank, a dark night, nobody digging.",
+      "I lost a year of them to digging. I know who. She knows I know.",
+      "I'm waiting for her to say. I've time. It's most of what I've got."
+     ]
+    },
+    {
+     "id": "enough",
+     "after": [
+      {
+       "night": true
+      },
+      {
+       "heard": "doris:sorry"
+      }
+     ],
+     "says": [
+      {
+       "after": [
+        {
+         "chose": "doris:agnes",
+         "is": "face"
+        }
+       ],
+       "say": "She came and said it to my face. Her apron was on straight. That's how I knew it was serious."
+      },
+      {
+       "after": [
+        {
+         "chose": "doris:agnes",
+         "is": "leave"
+        }
+       ],
+       "say": "There was a rock on the bank. The good one. She'd carried it over the hill in her teeth."
+      },
+      "I said, 'I know, Doris.' She said, 'I know you know.' Then we had our tea.",
+      "All those years I could have had that tea. The eggs were her doing. The years were mine."
+     ]
+    },
+    {
+     "id": "eggs",
+     "after": [
+      {
+       "night": true
+      },
+      {
+       "heard": "sid:stops"
+      }
+     ],
+     "nights": 2,
+     "says": [
+      "They're in. Don't ask how many. You'd only count, and then you'd count again.",
+      "It takes as long as it takes.",
+      "It's gulls I mind about. Don't tell Sid I said so. No. Do tell him."
+     ]
+    },
+    {
+     "id": "night",
+     "after": [
+      {
+       "night": true
+      }
+     ],
+     "nights": 6,
+     "with": [
+      "sid",
+      "doris"
+     ],
+     "tender": "It's tonight. You might want to sit down for it.",
+     "says": [
+      "~ The sand moves. Then all of it's moving. Everybody's here, right along, with their lamps turned down.",
+      "~ There are gulls out on the water. A lot of them. Nobody says anything.",
+      "~ Sid walks out in front, and stops. He looks very small.",
+      "sid: That's far enough, Trevor. I live here."
+     ]
+    },
+    {
+     "id": "after",
+     "after": [
+      {
+       "night": true
+      }
+     ],
+     "says": [
+      "They got to the water. Every one. After that it's the sea, and the sea doesn't promise anybody anything.",
+      "Some will come back. Thirty years, about. I've put you down to be here.",
+      "He stood there till it got light, that bird. Then he asked was there any breakfast."
+     ]
+    }
+   ],
+   "lines": [
+    "Sit if you're sitting.",
+    "I've been round the outside of everything. It's mostly outside.",
+    "No, thank you. I've got a shell.",
+    {
+     "after": [
+      {
+       "heard": "sid:rude"
+      }
+     ],
+     "say": "That gull was rude to me. I waited. He ran out."
+    },
+    {
+     "after": [
+      {
+       "heard": "norris:ice"
+      }
+     ],
+     "say": "I've passed that iceberg. She waved. I nodded. It's plenty."
+    },
+    {
+     "after": [
+      {
+       "chapter": "agnes:enough"
+      }
+     ],
+     "say": "Doris is asleep on my left. She snores into the ground. You can feel it in Washing Cove."
+    },
+    {
+     "after": [
+      {
+       "chapter": "agnes:after"
+      }
+     ],
+     "say": "I'm off, some time soon. And then I'm back. That's how it's always gone."
+    }
+   ]
+  },
+  "keith": {
+   "name": "Keith",
+   "they": "he",
+   "animal": "penguin",
+   "at": "river_mouth",
+   "moves": "away",
+   "loves": [
+    "his_own_business"
+   ],
+   "wont": [
+    "you"
+   ],
+   "before": [
+    "~ Keith looks at you. Then he looks at something better.",
+    "~ Keith has turned his back. He's very thorough about it.",
+    "~ Keith moves two steps to the left. It isn't about you. It is, a bit.",
+    "~ You say good morning. Keith thinks about whose.",
+    "~ Keith is busy. He's just started being busy."
+   ],
+   "chapters": []
+  }
+ },
+ "ties": {
+  "walter_pearl": {
+   "between": [
+    "walter",
+    "pearl"
+   ],
+   "stages": [
+    {
+     "id": "strangers"
+    },
+    {
+     "id": "talking",
+     "after": [
+      {
+       "chapter": "walter:reply"
+      }
+     ]
+    },
+    {
+     "id": "quiet",
+     "after": [
+      {
+       "chapter": "walter:quiet"
+      }
+     ]
+    },
+    {
+     "id": "together",
+     "after": [
+      {
+       "chapter": "walter:after"
+      }
+     ]
+    }
+   ]
+  },
+  "walter_olive": {
+   "between": [
+    "walter",
+    "olive"
+   ],
+   "stages": [
+    {
+     "id": "had_his_bath"
+    },
+    {
+     "id": "friends",
+     "after": [
+      {
+       "chapter": "walter:quiet"
+      }
+     ]
+    }
+   ]
+  },
+  "walter_button": {
+   "between": [
+    "walter",
+    "button"
+   ],
+   "stages": [
+    {
+     "id": "bothering_him"
+    },
+    {
+     "id": "teaching",
+     "after": [
+      {
+       "chapter": "button:sits"
+      }
+     ]
+    }
+   ]
+  },
+  "monty_button": {
+   "between": [
+    "monty",
+    "button"
+   ],
+   "stages": [
+    {
+     "id": "something_unsaid"
+    },
+    {
+     "id": "told",
+     "after": [
+      {
+       "chapter": "monty:told"
+      }
+     ]
+    }
+   ]
+  },
+  "monty_sid": {
+   "between": [
+    "monty",
+    "sid"
+   ],
+   "stages": [
+    {
+     "id": "not_discussed"
+    },
+    {
+     "id": "at_the_back",
+     "after": [
+      {
+       "chapter": "monty:not_yet"
+      }
+     ]
+    }
+   ]
+  },
+  "sid_doris": {
+   "between": [
+    "sid",
+    "doris"
+   ],
+   "stages": [
+    {
+     "id": "unsaid"
+    },
+    {
+     "id": "said",
+     "after": [
+      {
+       "chapter": "doris:hers"
+      }
+     ]
+    }
+   ]
+  },
+  "hetty_sid": {
+   "between": [
+    "baker",
+    "sid"
+   ],
+   "stages": [
+    {
+     "id": "a_bun"
+    },
+    {
+     "id": "budge_up",
+     "after": [
+      {
+       "chapter": "sid:stops"
+      }
+     ]
+    }
+   ]
+  },
+  "doris_agnes": {
+   "between": [
+    "doris",
+    "agnes"
+   ],
+   "stages": [
+    {
+     "id": "not_speaking"
+    },
+    {
+     "id": "friends",
+     "after": [
+      {
+       "chapter": "agnes:enough"
+      }
+     ]
+    }
+   ]
+  },
+  "sid_agnes": {
+   "between": [
+    "sid",
+    "agnes"
+   ],
+   "stages": [
+    {
+     "id": "wary"
+    },
+    {
+     "id": "stood_there",
+     "after": [
+      {
+       "chapter": "agnes:night"
+      }
+     ]
+    }
+   ]
+  },
+  "norris_ingrid": {
+   "between": [
+    "norris",
+    "ingrid"
+   ],
+   "stages": [
+    {
+     "id": "engaged"
+    },
+    {
+     "id": "oh",
+     "after": [
+      {
+       "chapter": "norris:ice"
+      }
+     ]
+    },
+    {
+     "id": "thursdays",
+     "after": [
+      {
+       "chapter": "norris:after"
+      }
+     ]
+    }
+   ]
+  },
+  "norris_nell": {
+   "between": [
+    "norris",
+    "nell"
+   ],
+   "stages": [
+    {
+     "id": "a_blanket"
+    },
+    {
+     "id": "still_a_blanket",
+     "after": [
+      {
+       "chapter": "norris:told"
+      }
+     ]
+    }
+   ]
   }
  }
 }
