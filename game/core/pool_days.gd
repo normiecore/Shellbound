@@ -4,6 +4,7 @@ extends RefCounted
 ## Asked by play/whereabouts.gd. They keep hours of their own, but whoever wants to talk is always to be found at any time.
 ## Places are in the landing's own space, as the pool shares River Mouth's.
 
+const ROOM := 12  ## Tiles from the water at home that they look for a place.
 const POOL := "green_pool"
 const CAVES := "sounding_caves"
 const HOME := "home"
@@ -98,13 +99,45 @@ static func _at_home(sim: Sim, which: int, acts: Array) -> Dictionary:
 			near = Sim.tile_of(item)
 			break
 	var free := []
-	for x in range(-3, 4):
-		for y in range(-3, 4):
-			var t := near + Vector2i(x, y)
-			if sim.terrace_of(t) != "" and sim.item_at(t).is_empty() and sim.plant_at(t).is_empty() and not Groundwork.is_wet(sim, t) and not House.is_stair(sim, t):
-				free.append([Vector2(x, y).length() + 0.01 * (x + 3), t])
-	free.sort()
-	return {"at": free[which][1], "yaw": 0.3 - 0.6 * which, "acts": acts} if free.size() > which else {}
+	for r in ROOM + 1:  # A full garden may have none any nearer.
+		var ring := []
+		for x in range(-r, r + 1):
+			for y in range(-r, r + 1):
+				if maxi(absi(x), absi(y)) == r and _is_free(sim, near + Vector2i(x, y)):
+					ring.append([Vector2(x, y).length() + 0.01 * (x + 3), near + Vector2i(x, y)])
+		ring.sort()
+		free.append_array(ring)
+		if free.size() > which:
+			return {"at": free[which][1], "yaw": 0.3 - 0.6 * which, "acts": acts}
+	return {}
+
+
+static func _is_free(sim: Sim, tile: Vector2i) -> bool:
+	if sim.terrace_of(tile) == "" or Groundwork.is_wet(sim, tile) or House.is_stair(sim, tile) or not sim.plant_at(tile).is_empty():
+		return false
+	var item := sim.item_at(tile)
+	return item.is_empty() or sim.goes_under(item, tile)
+
+
+## The three small ones, wherever those two have their home: "asleep" on the day they are first seen, "about" after that, and
+## "" before and once they have gone.
+static func young(sim: Sim, place: String) -> String:
+	if place != Named.place_of(sim, "walter") or not told(sim, "walter:after"):
+		return ""
+	if not told(sim, "walter:little"):
+		return "asleep" if next(sim, "walter") == "little" else ""
+	return "" if told(sim, "walter:gone") else "about"
+
+
+## What one of them has made. It stays.
+static func has_shelf(sim: Sim, place: String) -> bool:
+	return told(sim, "walter:len") and place == Named.place_of(sim, "walter")
+
+
+## Beside those two, in the garden: a tile, or null if there is no room. They stay at `last` for as long as it is free, since
+## looking for another takes a while and this is asked often.
+static func young_tile(sim: Sim, last: Variant = null) -> Variant:
+	return last if last != null and _is_free(sim, last) else _at_home(sim, 2, []).get("at")
 
 
 # --- Button -------------------------------------------------------------------------------------------------------------

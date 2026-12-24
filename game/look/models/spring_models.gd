@@ -143,3 +143,23 @@ static func pour(from: Vector3, to: Vector3) -> ArrayMesh:
 	m.glow = 0.25
 	m.tube([from, from.lerp(to, 0.35) + Vector3(0, 0.02, 0), to], [0.030, 0.024, 0.034], Color("d8f1ee"), 7, 7)
 	return m.mesh()
+
+
+## A shelf somebody small has made: a bit of board on the two halves of a broken soap dish, with what belongs on it.
+static func shelf(m: MeshKit) -> void:
+	m.keep_shape = true
+	m.stuff = "wood"
+	m.box(Vector3(0, 0.150, 0), Vector3(0.46, 0.026, 0.17), Color("b98a57"), Vector3(0, 0, 0.035), 0.008)
+	m.stuff = "smooth"
+	for s: float in [-1.0, 1.0]:  # The halves, on end.
+		m.surf(10, 3, func(u: float, v: float) -> Vector3:
+			var a := u * PI
+			var row := roundi(v * 3.0)
+			var r: float = [0.082, 0.078, 0.066, 0.0][row]
+			return Vector3(s * (0.145 + 0.020 * v), 0.138 - 0.138 * sin(a) * r / 0.082 if row < 3 else 0.09, -cos(a) * r), func(_u: float, v: float, _p: Vector3) -> Color: return Color("dfeef0") if v < 0.2 else BLUE, false, false)
+	m.ball(Vector3(-0.12, 0.183, 0.01), Vector3(0.050, 0.022, 0.035), Color("f3d9d2"), 9, 5)  # What is left of the soap.
+	m.tube([Vector3(0.02, 0.160, 0), Vector3(0.02, 0.215, 0)], [0.026, 0.031], COPPER, 9, 1)
+	m.stuff = "cloth"
+	for i in 2:
+		m.box(Vector3(0.145, 0.186 + 0.024 * i, 0), Vector3(0.12, 0.022, 0.10), [CREAM, CORAL][i], Vector3(0, 0.15 * i, 0.03), 0.007)
+	m.stuff = ""
