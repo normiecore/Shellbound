@@ -3,24 +3,6 @@ extends "res://tests/faults.gd"
 ##   scripts/test.py faults_ashore
 
 
-## A few evenings in, with the crab at rest at this landing and in no hurry. `edit` changes the home before it opens.
-func home_at(place: String, edit := Callable()) -> void:
-	var s: Dictionary = Homes.early()
-	var now := GameClock.time()
-	s.crab.merge({"place": place, "state": "resting", "walk_started_utc": null, "arrived_utc": now - 2.0 * Homes.HOUR, "rest_until_utc": now - Homes.HOUR,
-		"leaves_utc": now + 20.0 * Homes.HOUR, "next_place": main.content.neighbours(place)[0], "nudged_this_stop": false, "stay_asked_this_stop": false}, true)
-	s.last_seen_utc = now - 60.0
-	if edit.is_valid():
-		edit.call(s)
-	await open_home(s)
-	main.hud.close()
-
-
-func down() -> void:
-	main.ashore.go_down()
-	await until(func() -> bool: return main.mode == main.Mode.SHORE, "going ashore")
-
-
 func up() -> void:
 	main.ashore.go_up()
 	await until(func() -> bool: return main.mode == main.Mode.HOME, "coming back up")

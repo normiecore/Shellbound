@@ -45,7 +45,6 @@ var _pelican_t := 0.0
 var _pelican_way := ""  ## "in", "stay", "hop" or "out".
 var _stayed := 0.0
 var _met := 0
-static var _bright: StandardMaterial3D
 static var _seen_through: StandardMaterial3D
 
 

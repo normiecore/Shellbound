@@ -5,12 +5,6 @@ extends "res://tests/faults.gd"
 const DAY := 86400.0
 
 
-## Moves the phone's clock while the game is open, and lets the game notice.
-func clock_moves(by: float) -> void:
-	main.clock.skipped += by
-	await wait(2.5)
-
-
 ## A phone sets its clock right by part of a second now and then. An animal on its first look round was then taken to have
 ## come on an earlier visit, and was gone the next time the garden was drawn. The whale waited for the old date as well.
 func case_a_first_guest_stays_when_the_clock_is_put_right() -> void:

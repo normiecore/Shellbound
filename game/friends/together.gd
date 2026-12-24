@@ -61,7 +61,6 @@ var _pals_told := ""
 var _pals_at := {}  ## Where each was last said to be going, and what it sits on there.
 var _pot_wait := 0.0
 var _pot_shared := false
-var _pot_fire := {}
 var _waiting_text := ""  ## Said once the player is back at home.
 var _listens := false  ## Invites can arrive.
 var _parting: Party  ## The last visit, which can still hear that a present did arrive.
