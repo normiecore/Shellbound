@@ -77,7 +77,7 @@ func step(dt: float) -> void:
 		_look_in = 0.4
 		_make_way()
 	for one in out.ones:
-		_grow(one)
+		grow(one)
 		_go_on(one, dt)
 		if not one.flight.is_empty():  # One long hop, with its legs as they are in a short one.
 			one.node.way = float(Animal.code(one.id).ABOUT.get("stride", 0.6)) * 0.72 * one.flight.t
@@ -112,20 +112,26 @@ func _bring_out(arrives := false) -> void:
 		var uid := int(c.uid)
 		if _one_of(uid) != null or out._coming.any(func(o: Critters.One) -> bool: return int(o.own.uid) == uid):
 			continue
-		var one := out._one({"id": c.id, "kind": Kin.colouring(c), "spot": "ground"}, 0, "", true)
-		one.own = c
-		one.as_big = SIZE[c.age]
-		one.ease_ = 0.6 if c.met else 0.1
-		one.noted = true
+		var one := make(out, c)
 		one.arrives = arrives
 		one.tile = _edge() if not c.met else _roomy(_beginning(c))
 		one.range_ = {one.tile: true}
-		one.yaw = 0.4
-		var about: Dictionary = Animal.code(c.id).ABOUT
-		one.size = float(about.size) * Regulars.grown(c.id) * one.as_big
-		one.speed = float(about.get("speed", 1.0)) * sqrt(Regulars.grown(c.id))
 		out._coming.append(one)
 		_idle[uid] = 0.0
+
+
+## One of them, still to be given a place.
+static func make(among: Critters, c: Dictionary) -> Critters.One:
+	var one := among._one({"id": c.id, "kind": Kin.colouring(c), "spot": "ground"}, 0, "", true)
+	one.own = c
+	one.as_big = SIZE[c.age]
+	one.ease_ = 0.6 if c.met else 0.1
+	one.noted = true
+	one.yaw = 0.4
+	var about: Dictionary = Animal.code(c.id).ABOUT
+	one.size = float(about.size) * Regulars.grown(c.id) * one.as_big
+	one.speed = float(about.get("speed", 1.0)) * sqrt(Regulars.grown(c.id))
+	return one
 
 
 ## Whoever has just hatched is by the nest, and anybody else out in the garden.
@@ -164,7 +170,7 @@ func _edge() -> Vector2i:
 	return best
 
 
-func _grow(one: Critters.One) -> void:
+static func grow(one: Critters.One) -> void:
 	var big: float = SIZE[one.own.age]
 	if one.as_big != big and one.path.is_empty():
 		one.size *= big / one.as_big
@@ -308,13 +314,7 @@ func _begin(one: Critters.One, job: Dictionary) -> void:
 			game.sound.effect("water", 1.4, 0.35)
 			job.t = DRINKS
 		"nest":
-			var thing: Dictionary = game.sim.by_uid(job.uid)
-			var high := PotteryModels.filled_to(Kin.HOUSE.nest, thing.get("look", {})) + 0.03
-			one.seat = Haunts._on_thing("nest", thing, _home, Vector3(0, high, 0), 0.5)
-			one.spot = "nest"
-			_hop(one, one.seat.at)
-			one.flight.seat = one.seat
-			one.asleep = true
+			into_nest(out, one, game.sim.by_uid(job.uid), _home)
 			job.t = 0.8
 		"job":
 			out._do(one, "habit", 2.4)
@@ -362,7 +362,20 @@ func _done(one: Critters.One, job: Dictionary) -> void:
 
 
 func _hop(one: Critters.One, to: Vector3, secs := 0.5) -> void:
-	out._launch(one, to)
+	hop(out, one, to, secs)
+
+
+static func into_nest(among: Critters, one: Critters.One, nest: Dictionary, home: Home) -> void:
+	var high := PotteryModels.filled_to(Kin.HOUSE.nest, nest.get("look", {})) + 0.03
+	one.seat = Haunts._on_thing("nest", nest, home, Vector3(0, high, 0), 0.5)
+	one.spot = "nest"
+	hop(among, one, one.seat.at)
+	one.flight.seat = one.seat
+	one.asleep = true
+
+
+static func hop(among: Critters, one: Critters.One, to: Vector3, secs := 0.5) -> void:
+	among._launch(one, to)
 	one.flight.secs = secs
 	one.flight.high = 0.45
 	one.node.play("go", true)

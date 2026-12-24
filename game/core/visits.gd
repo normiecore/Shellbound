@@ -28,6 +28,7 @@ extends RefCounted
 ##           home was looked at, `saved` for when it was kept and `asked_utc`. See `can_tell`.
 ##   paired  codes that have already brought half a shell and a scarf
 
+const OTHERS := 800001  ## Small crabs in a copy that came without a number of their own are numbered from here.
 const KEY_LONG := 24
 const SHUT_LONG := 88  ## Letters in the half of a lock that is given out.
 const TURNS := 2000  ## Each makes it as many times slower to search for a lock that fits somebody's code.
@@ -516,8 +517,11 @@ static func _seal(of_what: String) -> String:
 
 ## What is kept for friends who were let in. Nothing typed is in it but what the player calls themselves.
 static func copy_of(sim: Sim) -> String:
-	var crabs := sim.crabs.out().map(func(c: Dictionary) -> Dictionary: return {"kind": c.kind, "age": c.age, "shell": c.shell, "glaze": int(c.glaze)})
-	return JSON.stringify({"v": 1, "name": Friends.shown(sim), "tide": home_tide(sim), "crabs": crabs, "home": Party.pack(as_seen(Rooms.whole(sim), sim))})
+	var home := Rooms.whole(sim).duplicate()
+	if Folk.caller(sim) == "" and home.get("folk") is Dictionary:  # Somebody who was here for tea, and has gone.
+		home.folk = home.folk.merged({"caller": {}}, true)
+	var crabs := sim.crabs.out().map(func(c: Dictionary) -> Dictionary: return {"uid": int(c.uid), "kind": c.kind, "age": c.age, "shell": c.shell, "glaze": int(c.glaze)})
+	return JSON.stringify({"v": 1, "name": Friends.shown(sim), "tide": home_tide(sim), "crabs": crabs, "home": Party.pack(as_seen(home, sim))})
 
 
 ## Whose note was read, as a number only they can tell is theirs. Their code would let anybody visit them.
@@ -555,7 +559,9 @@ static func read_copy(text: String, sim: Sim, who: String) -> Dictionary:
 	for c: Variant in (json.data.crabs if json.data.get("crabs") is Array else []).slice(0, int(sim.crabs.rules.out_at_home_max)):
 		var known := Friends.tidy_crab(c, sim)
 		if not known.is_empty():
-			known.uid = crabs.size() + 1
+			var uid := _whole(c.get("uid"))  # What it wears is kept by its number.
+			var taken := crabs.any(func(other: Dictionary) -> bool: return other.uid == uid)
+			known.uid = uid if uid > 0 and uid < OTHERS and not taken else OTHERS + crabs.size()
 			crabs.append(known)
 	return {"name": _known_name(json.data.get("name")), "crabs": crabs, "state": state,
 		"tide": common_first(sim.crabs, json.data.tide if json.data.get("tide") is Array else [], hash(who))}

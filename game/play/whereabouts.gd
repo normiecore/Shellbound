@@ -95,6 +95,12 @@ func step(dt: float) -> void:
 			young.step(dt, person, game.light_now())
 
 
+## Nobody is about any more, until the next step.
+func hide() -> void:
+	for s: NeighbourSpots in _all():
+		s.visible = false
+
+
 func talking_to() -> String:
 	return game.neighbours.talking_to
 

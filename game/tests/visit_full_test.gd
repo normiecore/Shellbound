@@ -1,0 +1,139 @@
+extends "res://tests/together_test.gd"
+## Ann's home has one of everything there is, drawn ground, water and rooms, with a floor above. Ben visits, and every single
+## thing must look on his phone as it does on hers. Then he touches a good many of them. Whatever is new in the game is in
+## that home by itself, so a thing that friends can't see properly fails here.
+##   godot --headless --path game -s res://tests/visit_full_test.gd
+## Takes the same extras as together_test.gd.
+
+const Homes := preload("res://tests/homes.gd")
+const OWN := ["painting", "easel", "mending_tray"]  ## What a player has on the easel or the tray stays on their own phone.
+
+
+func _initialize() -> void:
+	await set_up(["ann", "ben"])
+	build_up()
+	await play([over_there, looks_the_same, stays_the_same, touches_all, on_foot, home_again])
+	finish("Visit full test")
+
+
+func home_for(who: String) -> Dictionary:
+	return Homes.full(Content.new()) if who == "ann" else super(who)
+
+
+## Ground, water and rooms from the Build tray, wherever there is room.
+func build_up() -> void:
+	var main: Node = phones.ann.main
+	var sim: Sim = main.sim
+	for id: String in ["driftwood", "stone", "fibre", "shells", "clay", "glass", "copper"]:
+		sim.state.bag.materials[id] = 900
+	var now: float = main.clock.now()
+	var brushes := ["moss", "sand", "water", "boards", "stone", "wall_timber+shingle", "wall_glass+copper", "wall_reed+thatch"]
+	var n := 0
+	var said := {}
+	for level: String in sim.state.home.terraces:
+		for tile: Vector2i in sim.tiles_of(level):
+			n += 1
+			var answer := Groundwork.change(sim, brushes[(n / 2) % brushes.size()], tile, now - 9000.0)
+			said[answer] = int(said.get(answer, 0)) + 1
+			if n % 2:
+				Groundwork.change(sim, "wall_lime+tile", House.up(tile), now - 9000.0)
+	print("Built: %s, with %d squares of house" % [said, House.map(sim).size()])
+	main.home.refresh()
+
+
+func over_there() -> void:
+	var data := Party.pack(Friends.for_friends(phones.ann.sim.state))
+	print("The home is %d letters packed, and %d unpacked" % [data.length(), data.get_slice(":", 0).to_int()])
+	check(data.get_slice(":", 0).to_int() < Party.MOST_UNPACKED * 0.6, "there is room to spare for the largest home")
+	await gather(["ben"])
+	var drawn := {}
+	for thing: Dictionary in phones.ann.sim.state.home.items:
+		if Groundwork.is_surface(thing.id):
+			drawn[thing.id] = true
+	check(House.map(phones.ann.sim).size() > 6 and drawn.size() > 3, "there are rooms and drawn ground: %s" % [drawn.keys()])
+
+
+## Everything a thing is made of, as text.
+func looks(home: Home, uid: int) -> String:
+	var out := PackedStringArray()
+	var node: Node3D = home.things[uid]
+	for part: Node in [node] + node.find_children("*", "MeshInstance3D", true, false):
+		if part is MeshInstance3D and part.mesh:
+			var box: AABB = part.mesh.get_aabb()
+			out.append("%s %d %s" % [box.size.snapped(Vector3.ONE * 0.01), part.mesh.get_surface_count(), (node.global_transform.affine_inverse() * part.global_position * 50.0).round() + Vector3.ZERO if part.is_inside_tree() else Vector3.ZERO])
+	out.sort()
+	return "\n".join(out)
+
+
+func looks_the_same() -> void:
+	await wait(3.0)
+	var ann: Node = phones.ann.main
+	var ben: Node = phones.ben.main
+	var theirs: Sim = away("ben").sim
+	var all: Array = ann.sim.state.home.items + ann.sim.state.home.plants
+	check(theirs.state.home.items.size() + theirs.state.home.plants.size() == all.size(), "all %d things are there" % all.size())
+	var other := {}
+	for thing: Dictionary in all:
+		var seen := theirs.by_uid(int(thing.uid))
+		if seen.is_empty() or seen.id != thing.id:
+			other[thing.id] = "missing"
+		elif thing.id not in OWN and ann.home.things.has(int(thing.uid)) and ben.here_home().things.has(int(thing.uid)) and looks(ann.home, int(thing.uid)) != looks(ben.here_home(), int(thing.uid)):
+			other[thing.id] = "%s, and at Ben's %s" % [looks(ann.home, int(thing.uid)), looks(ben.here_home(), int(thing.uid))]
+	check(other.is_empty(), "looks the same on both phones: %s" % [other])
+	check(ann.home.houses._groups.size() == ben.here_home().houses._groups.size(), "and so do the rooms")
+	check(ann.home.animals.keys() == ben.here_home().animals.keys(), "and the same animals live there: %s %s" % [ann.home.animals.keys(), ben.here_home().animals.keys()])
+
+
+## Nothing is told again and again while nothing changes.
+func stays_the_same() -> void:
+	await wait(3.0)
+	wire.log.clear()
+	await wait(6.0)
+	var told := {}
+	var letters := 0
+	for text: String in wire.log:
+		letters += text.length()
+		var m: Variant = JSON.parse_string(text)
+		var what := "%s %s" % [m.get("k", ""), m.get("x", "")] if m is Dictionary else "?"
+		told[what] = int(told.get(what, 0)) + 1
+	print("In 6 quiet seconds: %d letters, %s" % [letters, told])
+	check(letters < 20000, "a quiet garden is quiet on the line")
+
+
+func touches_all() -> void:
+	var main: Node = phones.ben.main
+	var before := phones.ann.sim.state.home.items.size() as int
+	for thing: Dictionary in away("ben").sim.state.home.items.duplicate():
+		if House.is_house(thing) or thing.id == "parcel":
+			continue
+		main.together.away._use(thing)
+		await process_frame
+		if main.hud.is_open():
+			main.hud.close()
+	main.walker.stop()
+	await wait(2.0)
+	main.hud.close()
+	check(main.mode == main.Mode.VISITING, "Ben is still there")
+	check(phones.ann.sim.state.home.items.size() == before, "and has moved nothing")
+
+
+## Through the garden and up onto every floor he can get to.
+func on_foot() -> void:
+	var main: Node = phones.ben.main
+	var been := 0
+	for foot: Vector2i in House.plan(away("ben").sim).stairs.keys():
+		if House.is_up(foot) or not main._climb(foot):
+			continue
+		await until(func() -> bool: return not main.walker.is_walking(), "Ben has got there")
+		been += int(House.is_up(main.walker.tile))
+		if been >= 2:
+			break
+	print("%d floors walked on" % been)
+	await picture("ben", "full")
+	await picture("ann", "full")
+
+
+func home_again() -> void:
+	phones.ben.main.together.go_home()
+	await until(func() -> bool: return phones.ben.main.mode == phones.ben.main.Mode.HOME, "Ben walks home")
+	check(phones.ben.sim.state.crab.name == "Secret ben", "to his own")

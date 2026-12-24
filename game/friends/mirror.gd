@@ -13,7 +13,9 @@ func _part(state: Dictionary, what: String) -> Variant:
 	match what:
 		"creatures": return state.creatures
 		"terraces": return state.home.terraces
-		"line": return state.get("wardrobe", {}).get("items", []).filter(func(i: Dictionary) -> bool: return i.get("at", "") == "line")
+		"clothes": return Friends.clothes_out(state)
+		"kin": return Friends.tidy_kin(state.get("kin"))
+		"folk": return Friends.tidy_folk(state.get("folk"))
 		"crab":
 			var c: Dictionary = state.crab.duplicate()
 			c.name = ""  # Typed by the player, so it stays here.
@@ -34,7 +36,7 @@ func changes(state: Dictionary) -> Array:
 	var gone := _told.keys().filter(func(uid: int) -> bool: return not now.has(uid))
 	_told = now
 	var parts := {}
-	for what: String in ["creatures", "terraces", "line", "crab"]:
+	for what: String in ["creatures", "terraces", "clothes", "kin", "folk", "crab"]:
 		var value: Variant = _part(state, what)
 		if _parts.get(what) != hash(value):
 			_parts[what] = hash(value)
@@ -68,13 +70,17 @@ static func apply(state: Dictionary, with: Dictionary) -> Array:
 			list[at] = thing
 		elif state.home.items.size() + state.home.plants.size() < Friends.MOST_THINGS:
 			list.append(thing)
+	House.forget()  # A wall may be another one now, with nothing else moved.
 	var parts: Dictionary = news.parts if news.get("parts") is Dictionary else {}
 	if parts.get("creatures") is Dictionary:
 		state.creatures = parts.creatures
 	if parts.get("terraces") is Array:
 		state.home.terraces = parts.terraces
-	if parts.get("line") is Array and state.has("wardrobe"):
-		state.wardrobe.items = parts.line
+	if parts.get("clothes") is Array and state.has("wardrobe"):
+		state.wardrobe.items = parts.clothes
+	for part: String in ["kin", "folk"]:
+		if parts.get(part) is Dictionary:
+			state[part] = parts[part]
 	if parts.get("crab") is Dictionary and parts.crab.get("place") in Island.ORDER and parts.crab.get("next_place", parts.crab.place) in Island.ORDER + ["", null]:
 		state.crab.merge(parts.crab, true)
 	return parts.keys()

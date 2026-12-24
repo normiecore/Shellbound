@@ -16,6 +16,8 @@ const PATCHES := 25
 const TYPED := "="
 const MOST_HIDDEN := 60
 const MOST_LETTERS := 16  ## In what the player is called.
+const MOST_KIN := 60
+const MOST_CLOTHES := 200
 const MOST_SEWERS := 8  ## People whose names a blanket keeps. A patch by anybody after that has a mark of its own.
 
 static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/friends.json"))
@@ -181,13 +183,12 @@ static func listed(of: Array) -> String:
 ## business: the satchel, the diary, the settings.
 static func for_friends(state: Dictionary) -> Dictionary:
 	var out := state.duplicate()
-	for own: String in ["events", "home_snapshots", "options", "friends", "bag", "crabs", "rooms"]:  # Before copying, because years of them take a while.
+	for own: String in ["events", "home_snapshots", "options", "friends", "bag", "crabs", "rooms", "neighbours", "wildlife", "sayings", "tales", "paintings", "crosses"]:  # Before copying, because years of them take a while.
 		out.erase(own)
 	out = out.duplicate(true)
 	out.crab.name = ""
-	for c: Variant in _list(_group(out.get("kin")).get("mine")):  # Only a name that is the same in every home goes along.
-		if c is Dictionary:
-			c.name = Kin.own_name(Kin.USUAL.merged(c, true)) if str(c.get("name", "")) != "" else ""
+	out.kin = tidy_kin(out.get("kin"))  # Only a name that is the same in every home goes along.
+	out.folk = tidy_folk(out.get("folk"))
 	out.events = []
 	out.home_snapshots = []
 	out.save_id = ""
@@ -198,7 +199,48 @@ static func for_friends(state: Dictionary) -> Dictionary:
 	out.cups_utc = Cups.tidy(out.get("cups_utc"))
 	out.erase("crabs")  # Those that are out are told of one by one, without their names.
 	if out.has("wardrobe"):
-		out.wardrobe.items = out.wardrobe.get("items", []).filter(func(i: Dictionary) -> bool: return i.get("at", "") in ["line", "scarecrow"])
+		out.wardrobe.items = clothes_out(out)
+	return out
+
+
+## The clothes that can be seen in a home: on a line, on a scarecrow, or on somebody who lives there.
+static func clothes_out(state: Dictionary) -> Array:
+	return state.get("wardrobe", {}).get("items", []).filter(func(i: Dictionary) -> bool: return i.get("at", "") in ["line", "scarecrow", "friend"])
+
+
+## The animals that live in a home, with only what is needed to draw them.
+static func tidy_kin(kin: Variant) -> Dictionary:
+	var out := []
+	var seen := {}
+	for c: Variant in _list(_group(kin).get("mine")).slice(0, MOST_KIN):
+		if not c is Dictionary or not c.get("id") is String or not Wildlife.all().has(c.id) or whole(c.get("uid")) < 1 or seen.has(whole(c.uid)) or not yes(c.get("met")):
+			continue
+		var from: String = c.from if c.get("from") is String and c.from in ["settled", "born"] else "alone"
+		if from != "alone" and not Kin.data.settled.has(c.get("creature")) or from != "settled" and not _is(c.get("lives"), "home"):
+			continue
+		seen[whole(c.uid)] = true
+		var kinds: Array = Wildlife.all()[c.id].kinds.map(func(k: Dictionary) -> String: return k.id)
+		var one: Dictionary = Kin.USUAL.duplicate(true)
+		one.merge({"uid": whole(c.uid), "id": c.id, "kind": c.kind if c.get("kind") in kinds else "", "from": from, "creature": c.creature if from != "alone" else "",
+			"age": c.age if c.get("age") in ["little", "young"] else "grown", "nature": c.nature if c.get("nature") is String and Face.NATURES.has(c.nature) else "",
+			"who": c.who if c.get("who") is String and Kin.data.characters.has(c.who) else ""}, true)
+		if c.get("name") is String and c.name != "":
+			one.name = Kin.own_name(one)
+		out.append(one)
+	return {"mine": out, "next_uid": 1, "news": [], "came": true}
+
+
+## Who sits on somebody's crab, and who has come for tea.
+static func tidy_folk(folk: Variant) -> Dictionary:
+	var f := _group(folk)
+	var out := {"said": {}, "about": {}, "last": {}, "today": {}, "visit": whole(f.get("visit")), "aboard": [], "rode": {}, "news": [], "caller": {}}
+	for seat: Variant in _list(f.get("aboard")).slice(0, 20):
+		var id: Variant = _group(seat).get("id")
+		if id is String and Folk.rides().has(id) and Folk.rides()[id].who not in Locals.LEFT_OUT and not out.aboard.any(func(s: Dictionary) -> bool: return s.id == id):
+			out.aboard.append({"id": id, "who": Folk.rides()[id].who, "walks": 0, "visit": out.visit})
+	var caller := _group(f.get("caller"))
+	if caller.get("who") is String and Folk.people().has(caller.who) and caller.who not in Locals.LEFT_OUT and whole(caller.get("visit"), -1) == out.visit:
+		out.caller = {"who": caller.who, "visit": out.visit}
 	return out
 
 
@@ -209,12 +251,7 @@ static func tidy_card(card: Variant, sim: Sim) -> Dictionary:
 		return out
 	out.name = str(card.get("name", ""))
 	out.rosy = yes(card.get("rosy"))
-	var worn: Variant = card.get("worn")
-	if worn is Dictionary:
-		for slot: String in ["head", "neck", "body", "feet"]:
-			var w: Variant = worn.get(slot)
-			if w is Dictionary and Wardrobe.garments().has(str(w.get("id", ""))) and Wardrobe.about(w.id).slot == slot:
-				out.worn[slot] = {"id": w.id, "dye": w.dye if w.get("dye") is String and Wardrobe.dyes().has(w.dye) else ""}
+	out.worn = tidy_worn(card.get("worn"), ["head", "neck", "body", "feet"])
 	out.crab = tidy_crab(card.get("crab"), sim)
 	return out
 
@@ -225,8 +262,22 @@ static func tidy_crab(c: Variant, sim: Sim) -> Dictionary:
 		return {}
 	var age: String = c.age if str(c.get("age", "")) in ["little", "grown", "grand"] else "little"
 	var shell: String = c.shell if age == "grand" and str(c.get("shell", "")) in ["smooth", "ridged"] else ("smooth" if age == "grand" else "")
-	return {"kind": c.kind, "age": age, "shell": shell, "glaze": clampi(whole(c.get("glaze")), 0, int(sim.crabs.rules.glazes_per_kind) - 1), "name": "", "for_uid": -1, "ready_utc": null, "shared": 0, "last_day": "", "extra_day": "",
+	var out := {"kind": c.kind, "age": age, "shell": shell, "glaze": clampi(whole(c.get("glaze")), 0, int(sim.crabs.rules.glazes_per_kind) - 1), "name": "", "for_uid": -1, "ready_utc": null, "shared": 0, "last_day": "", "extra_day": "",
 		"keeps": (c.keeps as Array).filter(func(k: Variant) -> bool: return k in Crabs.KEEPSAKES).slice(0, 4) if c.get("keeps") is Array else []}
+	var worn := tidy_worn(c.get("worn"), Wardrobe.FITS_ANYONE)
+	if not worn.is_empty():
+		out.worn = worn
+	return out
+
+
+## What somebody has on, by slot.
+static func tidy_worn(worn: Variant, slots: Array) -> Dictionary:
+	var out := {}
+	for slot: String in slots:
+		var w: Variant = _group(worn).get(slot)
+		if w is Dictionary and w.get("id") is String and Wardrobe.garments().has(w.id) and Wardrobe.about(w.id).slot == slot:
+			out[slot] = {"id": w.id, "dye": w.dye if w.get("dye") is String and Wardrobe.dyes().has(w.dye) else ""}
+	return out
 
 
 # --- Giving -------------------------------------------------------------------------------------------------------
@@ -664,14 +715,32 @@ static func _tidy_creatures(all: Variant, content: Content) -> Dictionary:
 	return out
 
 
-## What hangs on the washing lines.
-static func _tidy_line(list: Variant) -> Array:
+## The clothes that can be seen there: on the washing lines, on a scarecrow, and on whoever lives there.
+static func _tidy_clothes(list: Variant) -> Array:
 	var out := []
-	for w: Variant in _list(list).slice(0, 80):
-		if w is Dictionary and w.get("id") is String and Wardrobe.garments().has(w.id) and _is(w.get("at"), "line"):
-			out.append({"uid": whole(w.get("uid")), "id": w.id, "dye": w.dye if w.get("dye") is String and Wardrobe.dyes().has(w.dye) else null, "at": "line",
-				"line_uid": whole(w.get("line_uid")), "peg": clampi(whole(w.get("peg")), 0, Wardrobe.PEGS - 1), "hung_utc": null, "worn_utc": null})
+	for w: Variant in _list(list).slice(0, MOST_CLOTHES):
+		if not w is Dictionary or not w.get("id") is String or not Wardrobe.garments().has(w.id) or not w.get("at") is String:
+			continue
+		var one := {"uid": whole(w.get("uid")), "id": w.id, "dye": w.dye if w.get("dye") is String and Wardrobe.dyes().has(w.dye) else null, "at": w.at,
+			"line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null}
+		match w.at:
+			"line": one.merge({"line_uid": whole(w.get("line_uid")), "peg": clampi(whole(w.get("peg")), 0, Wardrobe.PEGS - 1)}, true)
+			"scarecrow": one.line_uid = whole(w.get("line_uid"))
+			"friend":
+				if not _is_wearer(w.get("who")) or Wardrobe.about(w.id).slot not in Wardrobe.FITS_ANYONE:
+					continue
+				one.who = w.who
+			_: continue
+		out.append(one)
 	return out
+
+
+## "crab:12", "animal:3" or "named:sid", as core/wardrobe.gd writes who wears something.
+static func _is_wearer(who: Variant) -> bool:
+	if not who is String or who.length() > 40 or who.get_slice_count(":") != 2:
+		return false
+	var which: String = who.get_slice(":", 1)
+	return who.begins_with("named:") and Named.all().has(which) or (who.begins_with("crab:") or who.begins_with("animal:")) and which.is_valid_int()
 
 
 ## A landing this phone knows. At one that is new to it, a home is shown at the first beach there was.
@@ -704,7 +773,11 @@ static func tidy_visit(state: Dictionary, content: Content) -> Dictionary:
 	out.home.terraces = _tidy_terraces(home.get("terraces"))
 	out.crab.merge(giant, true)
 	out.creatures = _tidy_creatures(state.get("creatures"), content)
-	out.wardrobe.items = _tidy_line(_group(state.get("wardrobe")).get("items"))
+	out.kin = tidy_kin(state.get("kin"))
+	out.folk = tidy_folk(state.get("folk"))
+	if _group(_group(state.get("favours")).get("told")).has("r_bartle"):  # He has moved, and doesn't come to sit up here any more.
+		Favours.of(sim).told["r_bartle"] = 1.0
+	out.wardrobe.items = _tidy_clothes(_group(state.get("wardrobe")).get("items"))
 	out.cups_utc = Cups.tidy(state.get("cups_utc"))
 	out.last_seen_utc = moment(state.get("last_seen_utc"))
 	var visit := _group(state.get("visit"))
@@ -724,8 +797,12 @@ static func tidy_news(with: Dictionary, content: Content) -> Dictionary:
 		parts.creatures = _tidy_creatures(from.creatures, content)
 	if from.get("terraces") is Array:
 		parts.terraces = _tidy_terraces(from.terraces)
-	if from.get("line") is Array:
-		parts.line = _tidy_line(from.line)
+	if from.get("clothes") is Array:
+		parts.clothes = _tidy_clothes(from.clothes)
+	if from.get("kin") is Dictionary:
+		parts.kin = tidy_kin(from.kin)
+	if from.get("folk") is Dictionary:
+		parts.folk = tidy_folk(from.folk)
 	var giant := _tidy_giant(from.get("crab"))
 	if not giant.is_empty():
 		parts.crab = giant
