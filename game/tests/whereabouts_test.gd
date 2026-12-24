@@ -4,6 +4,9 @@ extends "res://tests/faults.gd"
 ## scripts/test.py whereabouts
 
 
+var his_own: Dictionary = Named.all().norris
+
+
 func _init() -> void:
 	Named._data.neighbours.norris = {"name": "Norris", "they": "he", "animal": "little_penguin", "at": "sounding_caves",
 		"chapters": [{"id": "met", "says": ["Hello."]}, {"id": "presents", "says": ["These."]}, {"id": "ice", "says": ["Oh."]}, {"id": "told", "says": ["Well."]}], "lines": ["Late again."]}
@@ -128,3 +131,49 @@ func case_he_shows_how_he_is() -> void:
 		await wait(3.0)
 		check(load("res://world/neighbours/norris.gd").state(sim) == story[chapter], "after '%s' he is '%s'" % [chapter, story[chapter]])
 		check((norris().mood == "sad") == (story[chapter] == "quiet"), "and it shows")
+
+
+## With his real words: each part of his story can be heard where he is, and the one that Ines chimes in on is told beside her.
+func case_his_story_can_be_heard() -> void:
+	var made_up: Dictionary = Named._data.neighbours.norris
+	Named._data.neighbours.norris = his_own.duplicate()
+	Named.all().norris.erase("turn")  # As if everybody before him had been met.
+	await go_out("sounding_caves", "day")
+	sim.state.creatures.erase("penguin")
+	sim.state.neighbours.erase("norris")
+	sim.state.places.get_or_add("sounding_caves", {}).visits = 1
+	main.whereabouts.begin()
+	await wait(2.0)
+	for part: Dictionary in his_own.chapters.slice(0, 5):
+		if part.id == "ice":  # That one is out on the ice.
+			Named.do(sim, "norris", "over", main.clock.now())
+			Named.tell(sim, "norris", main.clock.now())
+			await wait(1.5)
+			check(norris().mood == "sad", "it has got to him")
+		else:
+			await until(func() -> bool: return norris().manner == "news", "he has something to say: %s" % part.id, 10.0)
+			if part.id == "wants":
+				await until(func() -> bool: return norris().tile == Vector2i(11, 10) and not norris().is_busy(), "he goes over to Ines to say it", 60.0)
+			main.whereabouts.talk("norris")
+			await hear_out()
+			check(Named.is_told(sim, "norris", part.id), "he has told %s" % part.id)
+		for each: String in sim.state.neighbours.norris.told:
+			sim.state.neighbours.norris.told[each] -= 4 * 86400.0
+		main.whereabouts.begin()
+	check(Named.chosen(sim, "norris", "right") != "", "and he was answered")
+	Named._data.neighbours.norris = made_up
+
+
+## Taps on through a talk, and gives the first answer to a question.
+func hear_out() -> void:
+	for i in 60:
+		await wait(0.4)
+		if main.neighbours.talking_to == "" and not main.hud.is_open():
+			return
+		var answers: Array = main.hud._root.find_children("*", "Button", true, false).filter(func(b: Button) -> bool:
+			return b.is_visible_in_tree() and b.text in ["Go on", "Take the presents back"])
+		if answers.is_empty():
+			await tap_at(Vector2(200, 800))
+		else:
+			answers[0].pressed.emit()
+	check(false, "the talk comes to an end")
