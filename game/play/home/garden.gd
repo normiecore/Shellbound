@@ -189,6 +189,12 @@ func _dip(barrel: Dictionary) -> void:
 		say("barrel_all")
 
 
+## For the tin bath, which is no part of the garden set but has the same callers.
+func birds_to(bath: Dictionary) -> void:
+	if game.light_now() != "night":
+		life.bathe(bath, BATH)
+
+
 func _bath(bath: Dictionary) -> void:
 	gesture("splash", 0.9)
 	_sound("splash", "water")

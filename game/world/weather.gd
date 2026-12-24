@@ -313,7 +313,7 @@ func _look_at_ground() -> bool:
 			air = maxf(h, 0.0)
 			var tiles: bool = game.shore.inside(x, z)
 			if h < 0.0 and (tiles or z > 8.0):
-				lies = Shore.POOL_AT if tiles and (z < -8.0 or game.shore.place == "sounding_caves" and z < 0.0) else 0.02
+				lies = Shore.pool_at() if tiles and (z < -8.0 or game.shore.place == "sounding_caves" and z < 0.0) else 0.02
 			elif tiles and not game.shore.is_blocked(Vector3(x, 0, z)) and not (game.shore.place == "sounding_caves" and z < 0.0):
 				lies = h
 		else:
