@@ -12,6 +12,8 @@ func play() -> void:
 		await eyes()
 	if wants("bits") or wants("looks") or wants("shell"):
 		await stand_on("long_sand")
+		if pictures == "":
+			await quiet_stars()
 		if wants("looks"):
 			await looks()
 		if wants("bits"):
@@ -128,3 +130,22 @@ func eyes() -> void:
 		was = main.moods._asking
 	check(times >= 2 and times <= main.moods.ASKS, "it looks at the player now and then, and not for ever (%d)" % times)
 	check(shown, "it blinks slowly")
+
+
+## A star never covers a talk, and what was said about somebody on the beach is not said at home.
+func quiet_stars() -> void:
+	var stars := func() -> bool: return main.shore.pickup_nodes.any(func(n: Node3D) -> bool: return n.visible and n.get_node("star").visible)
+	main.ashore._lying = 60.0
+	await until(stars, "a star shows on what lies about")
+	main.hud.open_talk("Nipper", ["One."], main.hud.close)
+	await wait(0.3)
+	for i in 40:
+		await wait(0.1)
+		check(not stars.call(), "no star during a talk")
+	main.hud.close()
+	main.nipper.later_here("Over there.")
+	var was: Node3D = main.shore
+	main.shore = null
+	main.nipper._drop_what_is_past()
+	main.shore = was
+	check("Over there." not in main.nipper._queue, "what is about the beach stays there")
