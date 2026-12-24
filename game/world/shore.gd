@@ -128,7 +128,7 @@ const BOUGH := Vector3(2.6, 4.45, -15.6)  ## The branch over the pool, where the
 const SPOTS := {
 	"long_sand": {
 		"entry": [10, 13], "pickups": [[4, 11], [8, 9], [12, 12], [6, 6], [13, 8], [3, 8], [10, 5], [9, 14], [7, 12], [2, 11], [11, 7]],
-		"patch_wood": [3, 10], "patch_flower": [14, 10], "crablets": [11, 10], "secret": [4, 5], "nell": [5, 9],
+		"patch_wood": [3, 10], "patch_flower": [14, 10], "patch_found": [1, 9], "crablets": [11, 10], "secret": [4, 5], "nell": [5, 9],
 		"prints_0": [11, 13], "prints_1": [11, 11], "prints_2": [9, 8], "prints_3": [6, 7], "hut": [8, 5],
 	},
 	"river_mouth": {
@@ -137,7 +137,7 @@ const SPOTS := {
 		"lamp_1": [8, 12], "lamp_2": [9, 12], "lamp_3": [11, 12], "ferry_door": [12, 12],
 	},
 	"green_pool": {
-		"entry": [5, 15], "pickups": [[3, 10], [12, 12], [1, 8], [13, 11], [10, 13]], "patch_grass": [10, 14], "patch_flower": [11, 13], "secret": [2, 8],
+		"entry": [5, 15], "pickups": [[3, 10], [12, 12], [1, 8], [13, 11], [10, 13]], "patch_grass": [10, 14], "patch_flower": [11, 13], "patch_found": [3, 14], "secret": [2, 8],
 		"water_dragon": [10, 6], "flying_fox": [10, 8], "pool_frogs": [5, 10],
 		"frog_1": [11, 10], "frog_2": [5, 11], "frog_3": [10, 11], "frog_4": [4, 10], "steps": [3, 9],
 	},
@@ -149,11 +149,11 @@ const SPOTS := {
 	},
 	"sounding_caves": {
 		"entry": [11, 13], "pickups": [[4, 12], [12, 10], [8, 7], [11, 7], [3, 4], [12, 4], [3, 10], [13, 12], [10, 9]],
-		"patch_wood": [5, 11], "patch_flower": [14, 11], "ines": [12, 9], "stone_1": [9, 6], "stone_2": [11, 5], "stone_3": [11, 2], "marks": [13, 3], "boulder": [4, 8], "penguin": [2, 11],
+		"patch_wood": [5, 11], "patch_flower": [14, 11], "patch_found": [5, 13], "ines": [12, 9], "stone_1": [9, 6], "stone_2": [11, 5], "stone_3": [11, 2], "marks": [13, 3], "boulder": [4, 8], "penguin": [2, 11],
 	},
 	"washing_cove": {
 		"entry": [7, 14], "pickups": [[3, 11], [11, 11], [6, 9], [9, 7], [12, 10], [2, 10], [6, 10]],
-		"patch_wood": [4, 10], "patch_flower": [13, 9], "nell": [10, 9], "nest": [13, 12], "gull": [8, 13], "socks": [6, 8], "line": [8, 7], "cupboard": [11, 5],
+		"patch_wood": [4, 10], "patch_flower": [13, 9], "patch_found": [5, 12], "nell": [10, 9], "nest": [13, 12], "gull": [8, 13], "socks": [6, 8], "line": [8, 7], "cupboard": [11, 5],
 	},
 }
 const SECRETS := {"long_sand": "s_teapot", "green_pool": "s_steps", "grass_shoulder": "s_old_shell"}  ## What a touch at the spot called "secret" finds.
@@ -774,7 +774,7 @@ func _show_patches(growing: Dictionary) -> void:
 	add_child(_stands_there)
 	for id: String in growing:
 		var kind: String = growing[id][0]
-		var turn := hash(place + id) % 7 * 0.9
+		var turn := 0.25 if kind in Materials.FOUND else hash(place + id) % 7 * 0.9  # Those have a front.
 		var stem := _look.put_mesh(PatchModels.stem(kind), _stands_there, at(spot(id)), false)
 		stem.rotation.y = turn
 		var gift := Node3D.new()
@@ -786,7 +786,7 @@ func _show_patches(growing: Dictionary) -> void:
 		star.position.y = PatchModels.high(kind)
 		gift.add_child(star)
 		gift.visible = growing[id][1]
-		gift.set_meta("kind", kind if kind in ["driftwood", "fibre"] else "seed:" + kind)
+		gift.set_meta("kind", kind if kind in Materials.ALL else "seed:" + kind)
 		patches[id] = {"stem": stem, "gift": gift, "kind": kind}
 		patch_tiles[spot(id)] = true
 	Gather.under(_stands_there, _look)

@@ -13,11 +13,11 @@ extends RefCounted
 ## {"0" to "3", as in Rims: one of SIDES}. `back` and `roof_back` are what is handed back for the walls and for the roof.
 
 const ID := "house"
-const WALLS := ["timber", "stone", "lime", "reed"]
-const ROOFS := ["shingle", "tile", "thatch", "turf", "shell"]
+const WALLS := ["timber", "stone", "lime", "reed", "shells", "clay", "glass"]  ## The last three, and the last two roofs, are of what is found at one place only (core/materials.gd).
+const ROOFS := ["shingle", "tile", "thatch", "turf", "shell", "copper", "glass"]
 const SIDES := ["door", "window", "wall", "open"]
-const COST := {"timber": {"driftwood": 2}, "stone": {"stone": 2}, "lime": {"driftwood": 1, "stone": 1}, "reed": {"fibre": 2}}
-const ROOF_COST := {"shingle": {"driftwood": 1}, "tile": {"stone": 1}, "thatch": {"fibre": 2}, "turf": {"fibre": 1}, "shell": {"stone": 1, "fibre": 1}}
+const COST := {"timber": {"driftwood": 2}, "stone": {"stone": 2}, "lime": {"driftwood": 1, "stone": 1}, "reed": {"fibre": 2}, "shells": {"shells": 2}, "clay": {"clay": 2}, "glass": {"glass": 2}}
+const ROOF_COST := {"shingle": {"driftwood": 1}, "tile": {"stone": 1}, "thatch": {"fibre": 2}, "turf": {"fibre": 1}, "shell": {"stone": 1, "fibre": 1}, "copper": {"copper": 1}, "glass": {"glass": 1}}
 const BALCONY := "wall_open"  ## To draw with, on the floor above.
 const FLOOR := {"driftwood": 1}  ## What a room on the floor above takes besides its walls and roof.
 const ABOVE := 100

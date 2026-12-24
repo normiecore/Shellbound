@@ -14,7 +14,7 @@
   "show": "Show me",
   "back": "Back",
   "close": "Close",
-  "stuff": {"driftwood": "Driftwood", "stone": "Stones", "fibre": "Long grass"},
+  "stuff": {"driftwood": "Driftwood", "stone": "Stones", "fibre": "Long grass", "shells": "Shells", "clay": "Clay", "glass": "Sea glass", "copper": "Old copper"},
   "wants": {"water": "Some water", "damp": "A plant that likes the damp", "lamp": "A lamp", "fruit": "Something with fruit", "perch": "Somewhere to perch", "stone": "A flat stone", "nectar": "Flowers with nectar", "line": "A line to hang from", "burrow": "A burrow box", "grass": "Silver grass"},
   "animals": {
    "crablets": "Very small, very pale, and very keen on doing whatever the big one does.",
@@ -158,11 +158,15 @@
    "starfish": ["A starfish. It's holding on, so you leave it be."],
    "coral": ["A bit of old coral. It weighs next to nothing. You put it back."],
    "sand_dollar": ["A sand dollar. There's nothing here to spend it on, so it stays."],
-   "glass": ["Glass, worn smooth by the sea. It looks best where it is."]
+   "glass": ["One bit of glass, worn smooth by the sea. It looks best where it is."]
   },
   "patch": {
    "driftwood": ["That's all the loose wood for now. The sea keeps bringing more."],
    "fibre": ["Cut short. Long grass is quick to grow back here."],
+   "shells": ["That's the best of the shells. Each tide brings a few more."],
+   "clay": ["You've dug as far as it's soft. It won't take long to settle."],
+   "glass": ["No more glass just now. The sea is still working on the rest."],
+   "copper": ["The rest won't come loose yet. The waves are seeing to it."],
    "plant": ["You've just picked this one. It won't be long until there's more."]
   },
   "look_at": {
@@ -788,15 +792,16 @@
   },
   "home": {
     "nothing_on": "There's nothing left to hang.",
-    "stuff": {"driftwood": "Wood, for nearly everything.", "stone": "Stones, for paths and bowls and walls.", "fibre": "Long grass, for rope and rugs and sewing."},
+    "stuff": {"driftwood": "Wood, for nearly everything.", "stone": "Stones, for paths and bowls and walls.", "fibre": "Long grass, for rope and rugs and sewing.", "shells": "Shells, to press into walls.", "clay": "Clay, for brick walls.", "glass": "Sea glass, for walls and roofs that let the light in.", "copper": "Old copper, for a roof that has gone green."},
     "stuff_where": {
-      "there_is": {"driftwood": "There's wood", "stone": "There are stones", "fibre": "There's long grass"},
-      "what": {"driftwood": "wood", "stone": "stones", "fibre": "long grass"},
+      "there_is": {"driftwood": "There's wood", "stone": "There are stones", "fibre": "There's long grass", "shells": "There are shells", "clay": "There's clay", "glass": "There's sea glass", "copper": "There's old copper"},
+      "what": {"driftwood": "wood", "stone": "stones", "fibre": "long grass", "shells": "shells", "clay": "clay", "glass": "sea glass", "copper": "copper"},
       "down_here": "{there_is} lying about down here.",
       "here": "{there_is} on the beach right here. Touch the shore to go down.",
       "pool": "None left on this beach. {there_is} up the river, at {place}.",
       "heading": "{there_is} at {place}, where {crab} is heading.",
       "near": "None on this beach just now. {there_is} at {place}. Touch {crab}'s eyes and pick it.",
+      "far": "{there_is} at {place}.",
       "later": "None nearby just now. There will be more {what} at {place} {when}."
     },
     "plant_where": "{thing} seedlings turn up at {places}.",

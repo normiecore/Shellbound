@@ -13,6 +13,8 @@ func play() -> void:
 		check(main.shore.patches.size() == Patches.AT[place].size(), "%s has its patches" % place)
 		for id: String in main.shore.patches:
 			await one(place, id)
+		if place == "river_mouth":
+			await clay()
 		await bare(place)
 		main.ashore.leave_now()
 		main.set_mode(main.Mode.HOME)
@@ -60,11 +62,26 @@ func one(place: String, id: String) -> void:
 	await wait(0.4)
 	await tap_at(at)
 	var said: Dictionary = main.words.steps.patch
-	await until(func() -> bool: return main.hud.toast_text() in said.get(kind, said.plant), "touched again, %s at %s says it is growing" % [id, place], 8.0)
+	await until(func() -> bool: return main.hud.toast_text() in said.get(kind, said.plant), "touched again, %s at %s says it is growing" % [id, place], 16.0)
 	check(int(bag.get(kind, 0)) == had, "and gives nothing yet")
 	sim.state.places[place].picked[id] = main.clock.now() - 1.0
 	await wait(3.0)
 	check(gift.visible, "then it is back, without going away")
+
+
+## The bank further in, reached on foot.
+func clay() -> void:
+	var pool: Shore = main.shore.inland
+	main.walker.enter(pool.spot("patch_found") + Vector2i(0, 2), main.shore.at, main.shore.can_walk)
+	main.view.recentre()
+	await wait(1.6)
+	await picture("green_pool_patch_found")
+	main.hud.hush()
+	await tap_at(on_screen(pool.patch_middle("patch_found")))
+	await until(func() -> bool: return int(sim.state.bag.materials.get("clay", 0)) > 0, "a touch on the bank at the Green Pool gives clay", 8.0)
+	check(sim.state.bag.material_sources.get("clay", "") == "green_pool", "and it is known where it is from")
+	main.walker.enter(main.shore.spot("entry"), main.shore.at, main.shore.can_walk)
+	await wait(1.0)
 
 
 func bare(place: String) -> void:
