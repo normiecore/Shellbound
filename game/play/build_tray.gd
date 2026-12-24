@@ -43,6 +43,7 @@ var _out := 0.0  ## How far out the tray is, from 0 to 1.
 var _here := 0.0  ## And how clearly the button shows.
 var _bump := 0.0
 var _was_zoom := -1.0
+var undo := BuildUndo.new()  ## What was drawn, to go back over.
 var _ghosts := {}  ## Tile to a pale square of what is being drawn there.
 var _layer := Control.new()
 var _button := Control.new()
@@ -272,7 +273,7 @@ func _touch(event: InputEventScreenTouch) -> bool:
 			return false
 		return true
 	_at = event.position
-	if _box().has_point(event.position) or _spot(event.position) in ["done", "floor"]:
+	if _box().has_point(event.position) or _spot(event.position) in ["done", "floor", "undo"]:
 		_finger = event.index
 		_from = event.position
 		_slid = false
@@ -323,7 +324,9 @@ func _set_side() -> void:
 	if found.is_empty() or found[0] == _line:
 		return
 	_line = found[0]
+	var before := BuildUndo.look(game.sim)
 	if House.set_side(game.sim, found[1][0], found[1][1], what.trim_prefix("side_")):
+		undo.keep(game.sim, before)
 		game.sim.mark_seen("house_drawn")
 		game.home.refresh()
 		game.home.houses.pop([found[1][0]])
@@ -339,7 +342,9 @@ func _move_stairs() -> void:
 	if tile == null or _line == Vector3i(tile.x, tile.y, -1):
 		return
 	_line = Vector3i(tile.x, tile.y, -1)
+	var before := BuildUndo.look(game.sim)
 	if House.set_stair(game.sim, tile):
+		undo.keep(game.sim, before)
 		game.home.refresh()
 		game.home.houses.pop([tile])
 		game.sound.effect("place", 1.0, 0.9)
@@ -434,7 +439,9 @@ func _drop_stroke() -> void:
 
 
 func _finish() -> void:
+	var before := BuildUndo.look(game.sim)
 	var done := stroke.finish(game.sim, game.clock.now())
+	undo.keep(game.sim, before)
 	var why := _why()
 	_drop_stroke()
 	if not done.is_empty():
@@ -462,6 +469,28 @@ func _finish() -> void:
 		game.sound.effect("tap", 0.7, 0.7)
 	if why != "":
 		game.hud.say(why, 4.0)
+	_mark_out()
+
+
+## The last thing drawn is as it was before, and what it took or gave with it.
+func go_back() -> void:
+	var tiles := undo.back(game.sim)
+	if tiles.is_empty():
+		game.sound.effect("tap", 0.7, 0.7)
+		game.hud.say(game.words.hints.undo_not, 4.0)
+		return
+	game.home.refresh()
+	game.home.houses.pop(tiles)
+	var where := Vector3.ZERO
+	for tile in tiles:
+		where += game.home.tile_middle(tile) / tiles.size()
+	game.hands.puff(game.home.to_global(where), 0.6)
+	game.sound.effect("pick", 0.9, 0.7)
+	game.buzz(0.3)
+	if not game.open_at_home(game.walker.tile):
+		game.chores.step_aside(game.free_tile_near(game.walker.tile))
+	if what not in choices() and not is_removing():
+		what = choices()[0]
 	_mark_out()
 
 
@@ -493,6 +522,9 @@ func _choose(spot: String) -> void:
 		return
 	if spot == "floor":
 		set_high(not high)
+		return
+	if spot == "undo":
+		go_back()
 		return
 	if spot.begins_with("tab"):
 		show_tab(int(spot.trim_prefix("tab")))
@@ -581,10 +613,25 @@ func _floor_box() -> Rect2:
 	return Rect2(_done_box().end.x + 10.0 if Tray.left else _done_box().position.x - 10.0 - wide, _box().position.y - 10.0 - high, wide, high)
 
 
-## What on the tray lies under a finger: "done", "remove", "tab0" and on, something to draw with or "".
+## The button that takes back what was drawn last, across from that one, or nothing while there is nothing to take back.
+func _undo_box() -> Rect2:
+	if not undo.can(game.sim):
+		return Rect2()
+	var b := _box()
+	var tall := maxf(Tray.CLOSER * 2.0, Paper.pt(17) + 18.0)
+	var wide := _bold.get_string_size("Undo", HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(17)).x + 48.0
+	var box := Rect2(b.size.x - Tray.PAD - wide if Tray.left else Tray.PAD, b.position.y - 10.0 - tall, wide, tall)
+	if _floor_box().has_area() and _floor_box().grow(8.0).intersects(box):  # Large words leave no room for both side by side.
+		box.position.y = _floor_box().position.y - 10.0 - tall
+	return box
+
+
+## What on the tray lies under a finger: "done", "undo", "remove", "tab0" and on, something to draw with or "".
 func _spot(at: Vector2) -> String:
 	if _floor_box().has_area() and _floor_box().grow(4.0).has_point(at):
 		return "floor"
+	if _undo_box().has_area() and _undo_box().grow(4.0).has_point(at):
+		return "undo"
 	for i in TABS.size():
 		if _tab_box(i).grow_individual(3, 6, 3, 2).has_point(at):
 			return "tab%d" % i
@@ -618,6 +665,17 @@ func _draw_tray() -> void:
 		var way := 5.0 if high else -5.0
 		_layer.draw_polyline(PackedVector2Array([tip + Vector2(-6, -way * 0.6), tip + Vector2(0, way * 0.6), tip + Vector2(6, -way * 0.6)]), Cloth.CREAM, 2.6, true)
 		_text(_bold, Vector2(other.position.x + 20.0, other.get_center().y + Paper.pt(17) * 0.33), FLOORS[int(not high)], Paper.pt(17), Cloth.CREAM, other.size.x - 24.0)
+	var back := _undo_box()
+	if back.has_area():
+		Tray.well(_layer, back, true, _pressed == "undo")
+		var c := Vector2(back.position.x + 20.0, back.get_center().y)
+		var bend := PackedVector2Array([c + Vector2(-5, -4)])
+		for i in 9:
+			bend.append(c + Vector2(2, 1) + Vector2.from_angle(lerpf(-PI * 0.5, PI * 0.5, i / 8.0)) * 5.0)
+		bend.append(c + Vector2(-4, 6))
+		_layer.draw_polyline(bend, Cloth.CREAM, 2.6, true)
+		_layer.draw_polyline(PackedVector2Array([c + Vector2(-2, -8), c + Vector2(-6, -4), c + Vector2(-2, 0)]), Cloth.CREAM, 2.6, true)
+		_text(_bold, Vector2(back.position.x + 32.0, back.get_center().y + Paper.pt(17) * 0.33), "Undo", Paper.pt(17), Cloth.CREAM)
 	Glyphs.closer(_layer, _done_box().get_center(), "tick", _pressed == "done")
 	# What there is to pay with.
 	var bag: Dictionary = game.sim.state.bag.materials

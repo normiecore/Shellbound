@@ -37,7 +37,7 @@ func show_kinds() -> void:
 
 
 func _job_of(c: Dictionary) -> Array:
-	return [c.id, Kin.colouring(c), c.age]
+	return [c.id, Kin.colouring(c), c.age, Wardrobe.on(play.game.sim, Kin.key(c))]
 
 
 func _set_out(holder: Node3D, job: Variant) -> void:
@@ -50,6 +50,8 @@ func _set_out(holder: Node3D, job: Variant) -> void:
 		a.basis = a.basis.scaled_local(Vector3.ONE * lerpf(1.0, LOOKS[job[2]], 0.6))
 		a.position *= lerpf(1.0, LOOKS[job[2]], 0.6)
 		a.step(0.1)
+	if job.size() > 3:
+		Outfit.put_on(a, job[3])
 
 
 func _line_of(c: Dictionary, texture: Texture2D) -> Control:
@@ -114,10 +116,13 @@ func show_one(uid: int) -> void:
 		body.add_child(_words(_said.favourite.format({"gift": Kin.thing_name(play.game.sim, c.favourite)}), 18))
 	else:
 		body.add_child(_words(_said.unknown_many if many else _said.unknown, 17, Color(CREAM, 0.85)))
+	_add_clothes(body, Kin.key(c), c.id)
 	if not c.made.is_empty():
 		_add_made(body, c)
 	_add_days(body, c)
 	_column.add_child(_answer(_said.change_name if c.name != "" else (_said.give_name_many if many else _said.give_name), _ask_name.bind(c)))
+	if play.game.shore == null and not play.game.together.away.on():
+		_column.add_child(_dress_button(Kin.key(c)))
 	_column.add_child(_answer(_said.postcard, func() -> void:
 		_postcard(_job_of(c), c.name, _what(c))))
 	_column.add_child(_answer(_said.back, show_kinds))

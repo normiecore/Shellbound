@@ -1,6 +1,6 @@
 extends "res://tests/places.gd"
 ## A picture of every panel, with the notch and the home bar of an iPhone: panels_satchel, panels_make, panels_guide,
-## panels_settings, panels_more, panels_build, panels_walls, panels_choice, panels_name, panels_card, panels_mind, panels_book, panels_home.
+## panels_settings, panels_more, panels_build, panels_walls, panels_undo, panels_dress, panels_choice, panels_name, panels_card, panels_mind, panels_book, panels_home.
 ## Run through scripts/places.py. A "_night" at the end is for the light, as in shot.gd.
 
 
@@ -27,6 +27,12 @@ func _set_up(main: Node, shot: String) -> void:
 		"satchel": main.satchel.open()
 		"make": main.satchel.open("making")
 		"sew": main.satchel.open("sewing")
+		"dress":
+			sim.crabs.data.waiting["long_sand"] = {"kind": "pebble", "glaze": 0, "from_utc": main.clock.now(), "met": false, "shell": "shell_ridged"}
+			sim.crabs.bring_home("long_sand", main.clock.now())
+			main.crabs._show_home()
+			await create_timer(2.0).timeout
+			main.dressing.dress_up(CrabPlay.key(main.crabs.at_home.pals[0].c))
 		"guide": main._touch_note("line")
 		"settings": main.open_settings()
 		"more":
@@ -40,6 +46,18 @@ func _set_up(main: Node, shot: String) -> void:
 			main.build.open()
 			if parts[1] == "walls":
 				main.build.show_tab(1)
+		"undo":
+			main.build.open()
+			main.build.show_tab(1)
+			var before := BuildUndo.look(sim)
+			var stroke := Groundwork.Stroke.new(sim, "wall_timber+shingle", main.clock.now())
+			for y in range(-2, 8):
+				for x in range(-2, 10):
+					if stroke.tiles.size() < 2:
+						stroke.add(Vector2i(x, y))
+			stroke.finish(sim, main.clock.now())
+			main.build.undo.keep(sim, before)
+			main.home.refresh()
 		"choice": main.hud.open_choice("Would you like to look round the boathouse?", [["Go in", main.hud.close], ["Not now", main.hud.close]])
 		"name": main.ask_name(func() -> void: pass)
 		"card": main.cards.open("grass_tree")

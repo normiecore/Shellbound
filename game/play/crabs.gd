@@ -132,6 +132,7 @@ func _find_ground() -> void:
 		game.home.add_child(at_home)
 		at_home.build(game.look, rules, game.home.tile_middle, game.open_at_home, _way_home, game.home)
 		at_home.rung = _rung
+		at_home.clothes = worn_by
 		at_home.games = CrabGames.new(at_home)
 		_greeted.clear()
 		_show_home()
@@ -167,6 +168,16 @@ func _show_home() -> void:
 	at_home.flower = _flower()
 	var away := _walking_with()
 	at_home.show_these(rules.out().filter(func(c: Dictionary) -> bool: return int(c.uid) != away) + game.together.visiting_crabs(), Vector2i(3, 4))
+
+
+## What one of ours has on. A friend's come as they are.
+func worn_by(c: Dictionary) -> Dictionary:
+	return {} if c.has("by") else Wardrobe.on(game.sim, key(c))
+
+
+## What it is called where clothes are kept.
+static func key(c: Dictionary) -> String:
+	return "crab:%d" % int(c.uid)
 
 
 func _walking_with() -> int:
@@ -289,6 +300,7 @@ func _dress_beach(beach: Shore) -> void:
 	beach.add_child(ashore)
 	ashore.build(game.look, rules, beach.at, _open_ashore, _way_home)
 	ashore.rung = _rung
+	ashore.clothes = worn_by
 	for part in beach.parts():
 		if part != beach and rules.abroad.is_empty():
 			_lay(part)
@@ -1069,13 +1081,21 @@ func put_back(job: Dictionary) -> void:
 
 
 ## Something picked was held out and let go here. True if one of them took it.
-func fed(plant_id: String, at: Vector2, finger: Vector2) -> bool:
-	if game.rooms.on():  # They are all outside.
-		return false
+## One of ours that something is held over, or null.
+func under(at: Vector2, finger: Vector2) -> SmallCrabs.Pal:
+	if game.rooms.on() or at_home == null or game.shore:
+		return null
 	var p := _pal_at(at, 46.0)
 	if p == null:
 		p = _pal_at(finger, 40.0)
-	if p == null or p.c.has("by") or not rules.feed(p.c, plant_id, game.clock.now()):
+	return null if p == null or p.c.has("by") else p
+
+
+func fed(plant_id: String, at: Vector2, finger: Vector2) -> bool:
+	if game.rooms.on():  # They are all outside.
+		return false
+	var p := under(at, finger)
+	if p == null or not rules.feed(p.c, plant_id, game.clock.now()):
 		return false
 	at_home.games.leave(p)
 	at_home.eat(p, PlantModels.gift(plant_id))

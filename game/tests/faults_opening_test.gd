@@ -138,7 +138,7 @@ func case_nipper_waits_to_be_met() -> void:
 	await tap_at(main.hud.cog.get_global_rect().get_center())
 	await wait(4.0)
 	check(main.hud.is_open() and not sim.seen("nipper"), "Settings is open, and stays open")
-	await tap_at(Vector2(40, 760))
+	await tap_at(Vector2(40, 300))
 	await until(func() -> bool: return on_panel().contains("I'm Nipper"), "he comes once it is closed")
 	await end_talk("what he says")
 	await until(func() -> bool: return main.hud.goal_text() != "", "and there is something to do")

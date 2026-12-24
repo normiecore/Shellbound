@@ -96,7 +96,7 @@ func light_dial() -> void:
 		seen[main.light_now()] = true
 		check(main.light_now() == light and main.hud.is_open(), "%s is one touch, and Settings stays out" % light)
 	check(seen.size() == 4, "all four times of day are there: %s" % [seen.keys()])
-	await tap_at(Vector2(40, 760))
+	await tap_at(Vector2(40, 300))
 	check(not main.hud.is_open(), "a touch beside it folds it away")
 	await wait(0.5)
 	main.light_override = ""
