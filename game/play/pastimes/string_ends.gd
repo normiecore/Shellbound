@@ -120,6 +120,7 @@ class Kite extends End:
 	var body := Node3D.new()
 	var tail: Array[Node3D] = []
 	var trail: Array[Vector3] = []
+	var by := 1.0  ## Which way round it goes: the other way each time.
 
 	func build() -> void:
 		add_child(body)
@@ -133,6 +134,7 @@ class Kite extends End:
 	func touch() -> void:
 		if since > 1.6:
 			since = 0.0
+			by = -by
 			sound("cloth", 0.9, 0.8)
 			sound("flap", 0.8, 0.5)
 
@@ -142,7 +144,6 @@ class Kite extends End:
 	func live(dt: float) -> void:
 		var k := smoothstep(0.0, 1.0, clampf(since / 1.6, 0.0, 1.0)) if since < 1.6 else 0.0
 		var round_ := Vector3(sin(k * TAU), 1.0 - cos(k * TAU), 0) * 0.85 * (0.0 if still else 1.0)
-		var by := 1.0 - 2.0 * float(times % 2)
 		body.position = Vector3(calm(0.45 * sin(time * 0.52)) + round_.x * by, 2.55 + calm(0.16 * sin(time * 0.83)) + round_.y, calm(0.3 * sin(time * 0.37)))
 		body.rotation = Vector3(-0.22 + calm(0.10 * sin(time * 0.9)), calm(0.25 * sin(time * 0.41)), calm(0.16 * sin(time * 0.67)) - k * TAU * by * float(not still))
 		var from: Vector3 = body.transform * Vector3(0, -1.55, 0)

@@ -100,7 +100,8 @@
   "name": "Ah. That. We live on a giant crab. What shall we call it?",
   "named": "{crab}. Suits it. Everything up here is yours now.",
   "met": ["Oh! Hello. I'm Nipper. I've been asleep in the shell.", "I know this crab rather well. If you're ever stuck, touch me."],
-  "you": "I've never asked. What shall I call you? A nickname will do.",
+  "you_hint": "I've never asked what to call you. Touch me, if you'd like to say.",
+  "you": "What shall I call you? A nickname will do.",
   "you_again": "You're {you}. Did you want to be somebody else?",
   "you_are": "{you}. Good. I'll let everybody know.",
   "by_name": {"There you are!": "There you are, {you}!", "There you are.": "There you are, {you}.", "Hello again!": "Hello again, {you}!", "Hello, you.": "Hello, {you}."},
@@ -813,7 +814,7 @@
       "pond": {"title": "Company for the pond", "step": "Grass or something leafy that likes the damp, right beside the water", "after": "A bird leaves a seed there now and then."}
     },
     "sock": {"title": "The odd sock", "take": "Look at the odd socks on the line", "hang": "Hang it on your own line", "look": "Look at the line again another day"},
-    "shell": {"title": "A bigger shell for {thing}", "find": "Find a big shell. They wash up on beaches now and then", "put": "Put it on the ground at home"}
+    "shell": {"title": "A bigger shell for {thing}", "find": "Find a big shell. They wash up on beaches now and then", "put": "Put it on the ground in the garden"}
   },
   "space": {
     "potted": "The %s is just as you left it, and it can wait as long as you like. Pull it up to plant it again.",

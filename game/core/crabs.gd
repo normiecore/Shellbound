@@ -110,7 +110,7 @@ func is_earned(id: String, light := "") -> bool:
 		"garden": return s.home.plants.filter(sim.is_grown).size() >= 10
 		"ember": return data.saw.get("dishes", []).size() >= 5
 		"frost": return times_seen("iceberg_warm") >= 1
-		"musicbox": return s.home.items.any(func(i: Dictionary) -> bool: return i.id == "shell_chime")
+		"musicbox": return Tales.has_chime(sim)
 		"moonmilk": return light in ["dusk", "night"] and s.home.plants.filter(func(p: Dictionary) -> bool: return p.id == "moonflower" and sim.is_grown(p)).size() >= 4
 		"stargazer": return times_seen("whale_over") >= 2
 		"lantern_keeper": return s.choices.has("c_lamp") and s.home.items.filter(func(i: Dictionary) -> bool: return "lamp" in sim.content.objects.get(i.id, {}).get("tags", [])).size() >= 5

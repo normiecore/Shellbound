@@ -192,6 +192,8 @@ func _build() -> void:
 	together.build()
 	beckon.build()
 	neighbours.build()
+	close.also.append(dressing.offer)
+	dressing.cast.append(neighbours.node_of)
 	beckon.asks.append(residents.about)
 	hud.add_over(crab_button)
 	await get_tree().process_frame
@@ -202,6 +204,8 @@ func _start(begin_again := false) -> void:
 	var saved := {} if begin_again else save_file.read()
 	if not saved.is_empty() and not Mend.home(saved, content, now).is_empty():
 		save_file.keep_as_it_was()
+	if begin_again:  # Nothing was read, so how the last reading went is not about this home.
+		save_file.went = SaveFile.Went.WELL
 	keeper.opened(saved)
 	backup.opened(saved)
 	if saved.is_empty():
@@ -213,10 +217,11 @@ func _start(begin_again := false) -> void:
 		sim.sleep_on(saved, now)
 	else:
 		sim.by_night = GameClock.light_at(clock.local_hour()) == "night"
+		var away: float = now - saved.last_seen_utc  # Resuming puts it to now.
 		var changed := _changed_since(saved, func() -> void: sim.resume(saved, now))
 		_build_home()
 		_start_close(changed)
-		moods.opened(now - saved.last_seen_utc)
+		moods.opened(away)
 	if not sim.seen("water"):
 		_build_home()
 	hud.labels_on = option("labels", false)
@@ -1165,6 +1170,9 @@ func _tap(at: Vector2) -> void:
 			if hud.satchel_shown():
 				satchel.open()
 			return
+		"Build":
+			build.open()
+			return
 		_:
 			if mode == Mode.HOME:
 				travel.go()
@@ -1717,10 +1725,11 @@ func _lie_down(item: Dictionary) -> void:
 		quiet.lies_down())
 
 
-## Whoever stays in the hammock looks up at the sky.
+## Whoever stays in the hammock looks up at the sky. In a room there is none, and they just lie there.
 func lie_back() -> void:
 	hud.close()
-	pastimes.named("stars").start()
+	if not rooms.on():
+		pastimes.named("stars").start()
 
 
 func _get_up(to_light: String) -> void:
@@ -1860,7 +1869,7 @@ func _animate_whale(dt: float) -> void:
 	_whale.visible = not _whale_hidden
 	crab.look_at_point(_whale.position, 1.0)
 	# Let the shadow cross the garden first, then look up.
-	if not _whale_hidden and _whale_t > 11.0 and _whale_t < 27.0 and mode in [Mode.HOME, Mode.LOOKING] and view.shot != "whale" and not hands.busy() and not hud.is_open() and not postcards.is_open():
+	if not _whale_hidden and _whale_t > 11.0 and _whale_t < 27.0 and mode in [Mode.HOME, Mode.LOOKING] and view.shot != "whale" and not hands.busy() and not build.on and not hud.is_open() and not postcards.is_open():
 		hud.close()
 		view.shot = "whale"
 		hud.show_satchel(false)

@@ -68,6 +68,7 @@ var _looked_in := 0  ## How often he has looked in since then.
 var _pointed := 0  ## How often he has pointed out something to find in this visit.
 var _calling := 0.0  ## Seconds left of waving the player over.
 var _wanted := false  ## Something is going on that is more important than a habit of his. News in passing is not.
+var _wonders := false  ## He has just said that he doesn't know what to call the player.
 var _hush := 0.0  ## Seconds since anyone said anything.
 var _chatted := {}
 var _visit := 0  ## The visit he has said hello for.
@@ -277,6 +278,8 @@ func _rethink() -> void:
 	_all = Guide.ideas(sim, game.clock.now())
 	if game.is_coming_in():  # The first walk in to Long Sand. There is no beach to go down to yet.
 		_all = _all.filter(func(i: Dictionary) -> bool: return i.id in ["look", "sky", "wear", "pick", "water", "pick_some", "water_some", "rest"])
+	if game.shore and game.crabs.waiting_tile().x <= -90:  # Whoever waits at this beach keeps away while the one from the iceberg is here.
+		_all = _all.filter(func(i: Dictionary) -> bool: return i.id != "shell")
 	if game.travel.seated:  # Up here, where to go comes first, unless it has just brought them somewhere new.
 		var about_going := func(i: Dictionary) -> bool: return i.id in ["new_beach", "ride", "travel", "see", "see_again"]
 		_all = _all.filter(about_going) + _all.filter(func(i: Dictionary) -> bool: return not about_going.call(i))
@@ -575,7 +578,8 @@ func _talk(dt: float) -> void:
 		return
 	if _may_ask_you():
 		game.sim.mark_seen("asked_you")
-		game.ask_you(game.words.nipper.you)
+		_wonders = true
+		say(game.words.nipper.you_hint)
 		return
 	if not game.ideas_on and _queue.is_empty() and _small_news.is_empty():
 		return
@@ -762,7 +766,8 @@ func _hello(text: String, more := "") -> void:
 	_hush = BREATH + 0.1
 
 
-## What the player is called is asked once, by the way, when the first things to do are done. After that it is in Settings.
+## He says once that he doesn't know what to call the player, when the first things to do are done. A touch on him then asks.
+## Nothing opens by itself, because an open page holds up everything else. After that it is in Settings.
 func _may_ask_you() -> bool:
 	var sim: Sim = game.sim
 	return not sim.seen("asked_you") and Friends.me(sim) == "" and sim.seen("nipper") and sim.seen("made") and sim.seen("planted") and _calm >= 0.9 \
@@ -818,6 +823,11 @@ func lead() -> bool:
 ## Touched. He says what he is thinking of, and touched again, something else. A touch on the line at the top that is
 ## about the satchel also opens it there, and one about where to go leads there.
 func ask(line := false, chosen := false) -> void:
+	if _wonders and not line and game.mode == game.Mode.HOME and game.shore == null:
+		_wonders = false
+		game.hud.hush()
+		game.ask_you(game.words.nipper.you)
+		return
 	_think = 0.0
 	if _all.is_empty():
 		return
@@ -1083,7 +1093,7 @@ func _goal_tile() -> Vector2i:
 		"tide":
 			return game.tides.tile() if game.tides.tile().x >= 0 else here
 		"shell":
-			return game.crabs.waiting_tile() if game.crabs.waiting_tile().x >= 0 else here
+			return game.crabs.waiting_tile() if game.crabs.waiting_tile().x > -90 else here
 	if at.begins_with("spot:") and Shore.SPOTS[game.ashore.part().place].has(at.trim_prefix("spot:")):
 		return game.ashore.part().spot(at.trim_prefix("spot:"))
 	return here

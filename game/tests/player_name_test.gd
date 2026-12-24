@@ -12,7 +12,11 @@ func play() -> void:
 	main.nipper._hush = 99.0
 	await until(func() -> bool:
 		main.nipper._hush = maxf(main.nipper._hush, 99.0)
-		return main.hud.is_open(), "he asks")
+		return main.hud.toast_text() == main.words.nipper.you_hint, "he wonders")
+	check(not main.hud.is_open(), "and nothing opens by itself")
+	await picture("wonders")
+	main.nipper.ask()
+	check(main.hud.is_open(), "a touch on him, and he asks")
 	await wait(0.6)
 	await picture("asks")
 	await press("Not now")
