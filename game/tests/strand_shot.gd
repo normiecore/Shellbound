@@ -25,6 +25,7 @@ func _initialize() -> void:
 		main.light_override = "night" if name_ == "turtle" else "dawn" if name_ == "tracks" else "day"
 		if name_ == "talk":
 			Named._kept(sim, "button").told["wants"] = 5.0
+			Named._kept(sim, "button").told["met"] = 5.0
 		if place != "home":
 			sim.state.crab.place = place
 			Hoard.of(sim).visit = 20
