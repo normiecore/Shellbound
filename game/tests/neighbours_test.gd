@@ -72,6 +72,13 @@ func case_a_story_from_start_to_small_talk() -> void:
 	await press("Another day")
 	await wait(1.0)
 	check(news("test_one") and not main.close.is_on(), "another day leaves it as it was")
+	check(main.neighbours.manner("test_one") == "talks", "and until then One only talks as usual")
+	main.neighbours.talk("test_one", who)
+	await wait(0.2)
+	check(not main.hud.toast_text().contains("look at the sea"), "without asking again")
+	await on()
+	await wait(1.0)
+	main.neighbours._another_day.test_one -= 86400.0
 	main.neighbours.talk("test_one", who)
 	await on()
 	await press("Go on")

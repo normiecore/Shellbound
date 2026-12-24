@@ -18,7 +18,8 @@ static func state(sim: Sim) -> String:
 		return "opening"
 	if Named.is_told(sim, WHO, "crooked"):
 		return "mended"
-	return "down" if Named.is_told(sim, WHO, "stage_down") else "whole"
+	var down: bool = Named.is_told(sim, WHO, "stage_down") or Named.ready(sim, WHO, float(sim.state.last_seen_utc)).get("id", "") == "stage_down"  # He did it in the night, before anybody was told.
+	return "down" if down else "whole"
 
 
 ## What lies on the seat that is kept: "leaf", "empty" or "wrong_leaf".

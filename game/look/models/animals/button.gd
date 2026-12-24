@@ -88,9 +88,12 @@ static func build(a: Animal, _kind: int) -> void:
 		m.ball(Vector3(s * 0.045, 0.053, -0.054), Vector3(0.029, 0.044, 0.044), limb.lerp(back, 0.4), 9, 5)
 		a.loft([Vector3(s * 0.052, 0.022, -0.064), Vector3(s * 0.053, 0.0110, -0.040), Vector3(s * 0.055, 0.0085, -0.004)], [Vector2(0.0140, 0.0140), Vector2(0.0135, 0.0100), Vector2(0.0125, 0.0075)],
 				func(_u: float, v: float, _p: Vector3) -> Color: return limb.lerp(hand, smoothstep(0.3, 0.6, v)), 7, 4)
-	# A flat stick, and a strip of cloth wound round it and the foot.
+	# A teaspoon with its bowl at his toes, and a strip of cloth wound round it and the foot.
 	a.joint("splint", Vector3(0.053, 0.012, -0.036), "leg_br")
-	m.box(Vector3(0.0705, 0.0125, -0.032), Vector3(0.0040, 0.0105, 0.082), Color("d8b98a"), Vector3.ZERO, 0.0015)
+	var silver := Color("cfd6da")
+	m.stuff = "smooth"
+	m.tube([Vector3(0.0715, 0.0125, -0.112), Vector3(0.0725, 0.0125, -0.040), Vector3(0.0715, 0.0125, 0.026)], [0.0075, 0.0048, 0.0058], silver, 5, 4)
+	m.ball(Vector3(0.0715, 0.0150, 0.044), Vector3(0.0075, 0.0135, 0.0230), silver.lightened(0.12), 7, 4)
 	m.stuff = "cloth"
 	for z: float in [-0.052, -0.039, -0.022]:
 		m.surf(10, 3, func(u: float, v: float) -> Vector3:
