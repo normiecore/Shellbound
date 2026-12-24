@@ -2,6 +2,7 @@ extends SceneTree
 ## Draws every kind of small crab in every age and form on one sheet, for looking at. In the iPhone's own renderer:
 ## VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path game --rendering-driver vulkan --rendering-method mobile
 ##   --resolution 390x844 -s res://tests/crab_sheet.gd -- OUT.png [HOUR] [GLAZE or all] [KIND...]
+## A KIND may have clothes on: biscuit+straw_hat+bow
 
 
 func _initialize() -> void:
@@ -36,10 +37,14 @@ func _initialize() -> void:
 	var env := Look.environment()
 	env.background_color = Color("8fb161")
 	camera.environment = env
-	for kind: String in kinds:
+	for wearer: String in kinds:
+		var kind := wearer.get_slice("+", 0)
+		var worn := {}
+		for on: String in wearer.split("+").slice(1):
+			worn[Wardrobe.about(on).slot] = {"id": on, "dye": ""}
 		for glaze: int in glazes:
 			for f: Array in forms:
-				var mesh := SmallCrabModels.get_mesh(kind, f[0], f[1], glaze)
+				var mesh := SmallCrabModels.get_mesh(kind, f[0], f[1], glaze, "all", Color("f3a0b4"), [], worn)
 				var tris := mesh.surface_get_array_index_len(0) / 3
 				most = maxi(most, tris)
 				if tris > 1600:
