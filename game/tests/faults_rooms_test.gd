@@ -692,3 +692,34 @@ func case_nothing_is_lost_by_playing_in_rooms() -> void:
 		main.rooms.out_now()
 		for line in odd():
 			check(false, line)
+
+
+## "Just lie here", chosen in a room, began to watch the stars, which doesn't work in there: nothing could be touched any
+## more, and nothing led out.
+func case_lying_down_in_a_room_ends_with_a_touch() -> void:
+	for what: Array in [["hammock", 30, 1, "cottage"], ["bed", 20, 2, "hut"]]:
+		await calm([what.slice(0, 3)], [], what[3])
+		await go_in()
+		main.uses.touch(thing(what[0]), Vector2(195, 400))
+		await until(func() -> bool: return main.hud.is_open(), "it is asked when to get up from the %s" % what[0], 12.0)
+		main.lie_back()
+		await wait(4.0)
+		check(main.mode == main.Mode.HOME and main.walker.is_seated() and not main.hud.is_open(), "they stay lying in the %s" % what[0])
+		await tap_at(floor_spot())
+		await until(func() -> bool: return not main.walker.is_seated(), "a touch on the floor gets them up from the %s" % what[0], 6.0)
+		main.pastimes.leave()
+		await go_out()
+
+
+## A point on the screen where a touch meets nothing but floor.
+func floor_spot() -> Vector2:
+	var room: Room = main.rooms.room
+	for x in range(18, 36):
+		for y in 8:
+			var tile := Vector2i(x, y)
+			if main.open_at_home(tile):
+				var p := on_screen(room.to_global(room.tile_middle(tile)))
+				if in_view(p) and main.hands.thing_at(p).is_empty() and room.tile_under(main.view.project_ray_origin(p), main.view.project_ray_normal(p)) == tile:
+					return p
+	check(false, "there is some floor to touch")
+	return Vector2.ZERO

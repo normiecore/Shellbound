@@ -1678,10 +1678,11 @@ func _lie_down(item: Dictionary) -> void:
 		quiet.lies_down())
 
 
-## Whoever stays in the hammock looks up at the sky.
+## Whoever stays in the hammock looks up at the sky. In a room there is none, and they just lie there.
 func lie_back() -> void:
 	hud.close()
-	pastimes.named("stars").start()
+	if not rooms.on():
+		pastimes.named("stars").start()
 
 
 func _get_up(to_light: String) -> void:
