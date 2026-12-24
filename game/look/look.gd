@@ -59,6 +59,9 @@ var _sky := SkyDome.new()
 var _sea := MeshInstance3D.new()
 var _holed := {}  ## Land and sea with a pool left out of them.
 var _page := ColorRect.new()
+var _kept: Array[SubViewport] = []  ## Two, so that a picture can be kept while the last is still melting.
+var _kept_in := 0
+var _held := 0.0
 var _whale_paint: ShaderMaterial
 
 
@@ -334,9 +337,42 @@ func set_page(amount: float) -> void:
 	finish.set_shader_parameter("fade", amount)
 
 
-## The picture going dim and coming back, in place of a moving camera.
-func set_veil(amount: float) -> void:
-	finish.set_shader_parameter("veil", amount)
+## `veil` is how dark the picture is, and `held` how much of the one kept last still lies over it.
+func set_veil(veil: float, held := 0.0) -> void:
+	finish.set_shader_parameter("veil", veil)
+	held = smoothstep(0.0, 1.0, held)
+	if held == _held:
+		return
+	_held = held
+	finish.set_shader_parameter("held", held)
+	if held == 0.0:
+		for each in _kept:
+			each.size = Vector2i(8, 8)  # They would take as much memory as the screen.
+
+
+## Keeps what is on the screen now, to melt into whatever is drawn next. See View.blink().
+func keep_picture() -> void:
+	if _kept.is_empty():
+		for i in 2:
+			var copy := SubViewport.new()
+			copy.disable_3d = true
+			copy.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			var all := ColorRect.new()
+			all.material = ShaderMaterial.new()
+			all.material.shader = load("res://look/shaders/melt.gdshader")
+			all.material.set_shader_parameter("world", stage.get_texture())
+			all.set_anchors_preset(Control.PRESET_FULL_RECT)
+			copy.add_child(all)
+			add_child(copy)
+			_kept.append(copy)
+		for i in 2:
+			_kept[i].get_child(0).material.set_shader_parameter("old", _kept[1 - i].get_texture())
+	_kept_in = 1 - _kept_in
+	var into := _kept[_kept_in]
+	into.size = stage.size
+	into.get_child(0).material.set_shader_parameter("held", _held)
+	into.render_target_update_mode = SubViewport.UPDATE_ONCE
+	finish.set_shader_parameter("old", into.get_texture())
 
 
 ## The clouds overhead make room, 0 to 1.

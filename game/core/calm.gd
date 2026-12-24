@@ -39,6 +39,7 @@ static func moved(sim: Sim, was: String) -> void:
 static func turn_over(sim: Sim, now: float, here: Vector2i) -> void:
 	sim.state.visit = {"started_utc": now, "number": int(sim.state.visit.number) + 1, "creature_stepped": false}
 	sim._snapshot(now)
+	sim.came_across.clear()
 	Berg.step(sim, now, true)
 	Tales.new_visit(sim, now)
 	Cups.new_visit(sim, now)

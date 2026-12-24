@@ -37,6 +37,9 @@ func icy() -> Dictionary:
 	s.crabs.waiting = {"long_sand": {"kind": "biscuit", "glaze": 0, "from_utc": now, "met": false, "shell": "shell_smooth"}}
 	s.berg = {"place": "long_sand", "since_utc": now - 3600.0, "until_utc": now + 90000.0, "next_utc": null, "taken": [0, 1, 2], "told": true,
 		"finds": ["fibre", "stone", "driftwood"]}
+	# Whoever lives on the ice has said hello before. Until then the small bubble over her head takes a touch before the seal.
+	s.neighbours = s.get("neighbours", {})
+	s.neighbours.ingrid = {"told": {"hello": now - 86400.0}, "days": 1, "last_day": "", "choice": {}, "at": "", "said": {}}
 	return s
 
 
