@@ -1,7 +1,8 @@
 """Recorded instruments, one note at a time: note(midi, velocity 0..1) -> stereo array that starts at its attack.
 
-Where they come from, all free for commercial use and all named in ui/credits.gd:
-  the harp and the nylon guitar   tonejs-instruments, CC-BY 3.0
+Where they come from, all free for commercial use and all named on the credits page (ui/credits.gd):
+  the nylon guitar                quartertone on Freesound, CC-BY 4.0, by way of tonejs-instruments
+  the harp                        VSCO 2 Community Edition, by way of tonejs-instruments, CC-BY 3.0
   the piano                       Salamander Grand Piano by Alexander Holm, CC-BY 3.0
   the rest                        MuseScore General soundfont, MIT
 """

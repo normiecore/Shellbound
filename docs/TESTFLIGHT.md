@@ -4,14 +4,14 @@ GitHub builds, signs and uploads the game. No Mac or certificate files are neede
 
 ## One-time setup
 
-Needs the paid Apple Developer Program membership already used for Dashcam and Hassy Natural.
+Needs the paid Apple Developer Program membership.
 
-1. **API key.** The `.p8` key file used for Dashcam works here too. If you no longer have it, make a
+1. **API key.** The `.p8` key file of another app on the same team works here too. If you no longer have it, make a
    new one: [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api) > Users and
    Access > Integrations > Team Keys > +, access **Admin**. Apple lets you download the file once.
 2. **Secrets.** In this repository's
    [Actions secrets](https://github.com/normiecore/teacuptide/settings/secrets/actions), add these four.
-   GitHub never shows a saved secret, so they cannot be copied from the Dashcam repository.
+   GitHub never shows a saved secret, so they cannot be copied from another repository.
 
    | Name | Value |
    | --- | --- |
