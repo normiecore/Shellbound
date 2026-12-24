@@ -51,6 +51,16 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 			_fill(g, GARMENT, "wardrobe.items.%s" % g.id, said)
 			if g.at == "line" and not is_number(g.line_uid):
 				g.at = "basket"
+			if g.at == "friend" and not g.get("who") is String:
+				said.append("wardrobe.items.%s.who" % g.id)
+				g.at = "basket"
+			if g.at != "friend":
+				g.erase("who")
+		if state.wardrobe.has("loved"):
+			if not state.wardrobe.loved is Array:
+				said.append("wardrobe.loved")
+				state.wardrobe.loved = []
+			_only(state.wardrobe.loved, "wardrobe.loved", said, func(kind: Variant) -> bool: return kind is String)
 	if state.has("bond"):
 		_fill(state.bond, {"days": 0, "last": -1, "sum": 0, "left_utc": null}, "bond", said)
 		if not is_number(state.bond.left_utc):

@@ -21,6 +21,7 @@ func _init() -> void:
 	raising()
 	away()
 	settled()
+	seen_in_the_dunes()
 	damaged()
 	old_homes()
 	print("Kin test %s" % ("passed" if fails == 0 else "failed"))
@@ -162,6 +163,30 @@ func settled() -> void:
 	check("somebody small may still turn up", Kin.is_due(sim))
 
 
+## Somebody in the dunes is told of the little one once, and not before it has a name.
+func seen_in_the_dunes() -> void:
+	for way: String in ["by going there", "by the day after"]:
+		var now := 1782000000.0
+		var sim := begin(now)
+		var c := Kin.arrive(sim, now)
+		Kin.meet(sim, c, now)
+		if way == "by going there":
+			sim.walked_in = "dunes"
+		else:
+			Revive.set_step(sim, "dunes", Revive.LAST, now - 3 * DAY)
+		Kin.step(sim, now)
+		check("nobody hears of one without a name, %s" % way, Named.did(sim, "marram", "saw") == 0)
+		Kin.give_name(sim, c, "Dot", now)
+		if way == "by the day after":
+			sim.state.revive.dunes.since_utc = now
+			Kin.step(sim, now)
+			check("nor on the same day", Named.did(sim, "marram", "saw") == 0)
+			now += DAY
+		Kin.step(sim, now)
+		Kin.step(sim, now + 60.0)
+		check("seen once, %s" % way, Named.did(sim, "marram", "saw") == 1)
+
+
 func damaged() -> void:
 	var now := 1782000000.0
 	var sim := begin(now)
@@ -180,6 +205,9 @@ func damaged() -> void:
 	var c: Dictionary = again.state.kin.mine[0]
 	check("a damaged one is made whole", again.state.kin.mine.size() == 1 and c.age == "little" and c.made is Dictionary and c.moments.size() == 1 and again.state.kin.news is Array)
 	check("what a later version wrote is kept", c.nature == "" and c.from_later is Dictionary)
+	var natures := range(1, 30).map(func(uid: int) -> String: return Kin.nature_of({"id": "quokka", "uid": uid, "nature": ""}))
+	check("everybody has a nature, and they aren't all alike", natures.all(func(n: String) -> bool: return Face.NATURES.has(n)) and natures.any(func(n: String) -> bool: return n != natures[0]))
+	check("one that was given is kept to", Kin.nature_of({"id": "quokka", "uid": 1, "nature": "grave"}) == "grave" and Kin.nature_of(c) == Kin.nature_of(c.duplicate()))
 
 
 ## Homes from before this had none of it. Those who had settled there have pages from the start.
