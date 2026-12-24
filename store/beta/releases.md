@@ -27,6 +27,8 @@ New
 - A small bubble over somebody's head means they have something new to say.
 - Some of the animals have more of a face. Go up to one and see how it looks at you.
 - Somebody at the Sounding Caves gets about more than they used to.
+- The gull at River Mouth has opinions. Mind your washing line.
+- Long Sand isn't always empty at night.
 
 Fixed
 - Homes are safer if you play on two devices and only one has the update, or if the phone's clock was wrong.
