@@ -23,6 +23,7 @@ extends RefCounted
 
 const OPEN := 3  ## With so many who have something new to tell, nobody else turns up.
 const KNOWN := 2  ## Chapters after which somebody has said what they want, and there is room for another face.
+const MISSED := 4  ## Nights without a word, after which they have two things to tell in one visit.
 const NEW := {"told": {}, "days": 0, "last_day": "", "choice": {}, "at": "", "said": {}, "did": {}}
 
 static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/neighbours.json"))
@@ -119,20 +120,27 @@ static func ready(sim: Sim, id: String, now: float) -> Dictionary:
 
 
 static func _fits(sim: Sim, id: String, chapter: Dictionary, now: float) -> bool:
-	if is_met(sim, id) and nights(of(sim)[id].told.values().max(), now) < int(chapter.get("nights", 1)):
+	if is_met(sim, id) and nights(of(sim)[id].told.values().max(), now) < int(chapter.get("nights", 1)) and (chapter.has("nights") or chapter.has("tender") or not _has_missed(sim, id, now)):
 		return false
-	if chapter.has("tender") and _was_tender(sim, now):
+	if chapter.has("tender") and was_tender(sim, now):
 		return false
 	return chapter.get("with", []).all(func(other: String) -> bool: return is_met(sim, other)) and Deeds.met(sim, chapter.get("after", []))
 
 
+## Whether they have told one thing today, after some days without the player. Then they go on, or somebody who plays once a
+## week would need years for it all. Not with something sad, nor with a chapter that says itself how long it waits.
+static func _has_missed(sim: Sim, id: String, now: float) -> bool:
+	var before: Array = of(sim)[id].told.values().filter(func(at: float) -> bool: return nights(at, now) > 0)
+	return before.size() == step(sim, id) - 1 and not before.is_empty() and nights(before.max(), now) >= MISSED
+
+
 ## Whether something sad has been told since yesterday, by anybody. One is enough for a day.
-static func _was_tender(sim: Sim, now: float) -> bool:
+static func was_tender(sim: Sim, now: float) -> bool:
 	for id: String in of(sim):
 		for c: Dictionary in chapters(id):
 			if c.has("tender") and is_told(sim, id, c.id) and nights(of(sim)[id].told[c.id], now) < 1:
 				return true
-	return false
+	return Folk.was_tender(sim, now)
 
 
 ## The lines of a chapter that hold for this home, in order.

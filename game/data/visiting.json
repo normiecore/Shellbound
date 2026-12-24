@@ -19,7 +19,8 @@
 "postie": {"hello": ["Nothing for you, I'm afraid. I didn't know you'd be here."], "chat": ["You're a long way from your letterbox.", "I've looked twice. It's all for other people."], "back": "I knew I knew you. You were visiting on that other crab. I'd nothing for you then, either."},
 "gardener": {"hello": ["Mind your feet. Something's coming up there, or it's about to."], "chat": ["You've mud on your knees. Good. I like a person with mud on.", "I'm only looking. If a cutting falls off, that's another matter."], "back": "We've met. You were looking at somebody else's garden. So was I."},
 "holiday": {"hello": ["Are you on your holidays as well? It's a good spot, this."], "chat": ["You're back. So am I. I never left.", "I was going to write a postcard. Then I sat down."], "back": "I know you. You came by when I was on somebody else's crab."},
-"boat_child": {"hello": ["Did you come on a crab? I've only got boats."], "chat": ["This one floats. I mean, it will.", "Your crab could do with a flag. I can do flags."], "back": "You were visiting when I was up on that other crab. I remember your shoes."}
+"boat_child": {"hello": ["Did you come on a crab? I've only got boats."], "chat": ["This one floats. I mean, it will.", "Your crab could do with a flag. I can do flags."], "back": "You were visiting when I was up on that other crab. I remember your shoes."},
+"tam": {"hello": ["Hi. Are you visiting? Me too. I'm just not staying. Sorry. Hi."], "chat": ["Oh, hi. You again. That came out wrong. Hi.", "I only came up to look. I've looked. I might look a bit longer."], "back": "We've met. On the other crab. I said hi about three times. Hi."}
 },
 "animal": ["It looks you over from the side, and then from the other side.", "It has heard about you. It isn't saying what.", "It lets you say hello, and goes back to being {host}'s."]
 }

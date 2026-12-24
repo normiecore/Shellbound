@@ -23,7 +23,7 @@ static func life(s: Shore, sim: Sim) -> void:
 		var at: Array = HOME[who] if s.place == "washing_cove" else SPOT.get(s.place, [])
 		if at.is_empty() or s.people.has(who):
 			continue
-		var p := FolkModels.make(s._look, who)
+		var p := FolkModels.today(FolkModels.make(s._look, who), who, sim)
 		s.add_child(p)
 		s.stands[who] = at[0]
 		s.people[who] = p

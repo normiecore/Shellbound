@@ -191,7 +191,7 @@ func _seat_people() -> void:
 
 
 func _put_up(who: String) -> PersonModel:
-	var p := FolkModels.make(game.look, who)
+	var p := FolkModels.make(game.look, who)  # As anybody knows them. How they look today tells of a story.
 	_home.add_child(p)
 	return p
 

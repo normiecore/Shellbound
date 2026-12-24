@@ -93,7 +93,7 @@ func refresh() -> void:
 		var free := _free_seats()
 		if free.is_empty():
 			continue
-		var p := FolkModels.make(game.look, who)
+		var p := FolkModels.today(FolkModels.make(game.look, who), who, game.sim)
 		_home.add_child(p)
 		p.position = SEATS[free[0]]
 		p.action = "sit"
@@ -128,7 +128,7 @@ func _seat_caller() -> void:
 	if _caller_at.x <= -99:
 		return
 	_caller_who = who
-	_caller = FolkModels.make(game.look, who)
+	_caller = FolkModels.today(FolkModels.make(game.look, who), who, game.sim)
 	_home.add_child(_caller)
 	sit_down(_caller, _caller_at, _home)
 
@@ -257,7 +257,14 @@ func talk(who: String, where := "beach") -> void:
 		var way: Vector3 = game.person.position - person.position
 		person.rotation.y = atan2(way.x, way.z)
 	var what := Folk.next(game.sim, who, where)
-	_play(who, what.say, _heard.bind(who, what, where))
+	var tell := _play.bind(who, what.say, _heard.bind(who, what, where))
+	if what.has("tender"):  # Something sad. They ask first.
+		_play(who, what.tender, func() -> void:
+			game.hud.open_choice(Folk.name_of(who, game.sim), [["Go on", tell], ["Another day", func() -> void:
+				Folk.put_off(game.sim, what.id)
+				game.hud.close()]], game.hud.close))
+	else:
+		tell.call()
 
 
 ## Lines one after another, with a new name over them whenever somebody else speaks.

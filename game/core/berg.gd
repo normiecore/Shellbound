@@ -16,8 +16,7 @@ const FOR_THE_WARM := 2  ## The find that only turns up for someone who is warm.
 
 
 static func ensure(sim: Sim) -> void:
-	if not sim.state.has("berg"):
-		sim.state.berg = {"place": null, "since_utc": null, "until_utc": null, "next_utc": null, "taken": [], "finds": [], "asked": false, "waits": false}
+	sim.state.get_or_add("berg", {}).merge({"place": null, "since_utc": null, "until_utc": null, "next_utc": null, "taken": [], "finds": [], "asked": false, "waits": false})
 
 
 static func is_at(sim: Sim, place: String) -> bool:

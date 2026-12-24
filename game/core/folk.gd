@@ -158,7 +158,7 @@ static func guests_at(sim: Sim, place: String) -> Array:
 
 ## Whether somebody has more to say than the time of day.
 static func has_news(sim: Sim, who: String, place: String) -> bool:
-	return not is_known(sim, who) or Favours.ready_from(sim, who) != "" or Favours.parcel_for(sim, who) != "" \
+	return not is_known(sim, who) or Favours.next_from(sim, who) != "" or Favours.ready_from(sim, who) != "" or Favours.parcel_for(sim, who) != "" \
 			or not _moment_for(sim, who, _around("beach", place)).is_empty() or _ride_for(sim, who) != ""
 
 
@@ -190,6 +190,8 @@ static func next(sim: Sim, who: String, where := "beach") -> Dictionary:
 		var out := _saying(sim, "moment", moment.id, moment.say)
 		if moment.has("asks"):
 			out.asks = moment.asks
+		if moment.has("tender"):
+			out.tender = moment.tender
 		return out
 	if where == "beach":
 		if a.has("choice") and not sim.state.choices.has(a.choice.id) and not _said_today(sim, "choice " + who):
@@ -211,7 +213,8 @@ static func next(sim: Sim, who: String, where := "beach") -> Dictionary:
 		var line := _line_for(sim, who, around)
 		if not line.is_empty():
 			return _saying(sim, "line", _name(who, line), line.say)
-	return _saying(sim, "enough", "", [a.enough[(int(of(sim).visit) + today) % a.enough.size()]])
+	var enough: Array = a.get("enough_aboard", a.enough) if where == "aboard" else a.enough
+	return _saying(sim, "enough", "", [enough[(int(of(sim).visit) + today) % enough.size()]])
 
 
 ## Some words come in more than one version, of which the first that fits is said.
@@ -222,6 +225,17 @@ static func _saying(sim: Sim, kind: String, id: String, say: Variant) -> Diction
 				say = version.say
 				break
 	return {"kind": kind, "id": id, "say": [say] if say is String else say}
+
+
+## The player would rather hear it another day. It is asked again on another visit.
+static func put_off(sim: Sim, moment: String) -> void:
+	_say(sim, moment)
+
+
+## Whether one of the people has told something sad since yesterday. See Named.was_tender, which asks this too.
+static func was_tender(sim: Sim, now: float) -> bool:
+	return moments().values().any(func(m: Dictionary) -> bool:
+		return m.has("tender") and Favours.is_told(sim, m.id) and Named.nights(Favours.of(sim).told[m.id], now) < 1)
 
 
 ## It has been said to the end. Settles whatever comes of it, and returns what was handed over, as Favours.hand_over does.
@@ -282,7 +296,7 @@ static func _moment_for(sim: Sim, who: String, around: Array) -> Dictionary:
 	for id: String in moments():
 		var m: Dictionary = moments()[id]
 		if m.who == who and _is_here(m, around) and not Favours.is_told(sim, id) and not _said_today(sim, id) and (m.get("soon", false) or int(of(sim).today.get("moment " + who, 0)) < _at_once(sim)) \
-				and Deeds.met(sim, m.get("after", [])):
+				and Deeds.met(sim, m.get("after", [])) and not (m.has("tender") and Named.was_tender(sim, float(sim.state.last_seen_utc))):
 			return m
 	return {}
 

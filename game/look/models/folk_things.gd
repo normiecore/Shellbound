@@ -142,6 +142,30 @@ static func dark_glasses(m: MeshKit) -> void:
 	m.tube([Vector3(-0.030, 0.012, 0.004), Vector3(0.030, 0.012, 0.004)], [0.013, 0.013], Color("fbf6ea"), 5, 1)
 
 
+## Thin round glasses, somewhat bent, by the middle of the head at the height of the eyes.
+static func round_glasses(m: MeshKit) -> void:
+	var brass := Color("e2bc62")
+	for s: float in [-1.0, 1.0]:
+		m.tube(range(9).map(func(i: int) -> Vector3:
+			var a := i * TAU / 8.0
+			return Vector3(s * 0.115 + cos(a) * 0.080, sin(a) * 0.080, 0.318 - 0.03 * absf(cos(a) * s + 0.4))), range(9).map(func(_i: int) -> float: return 0.0125), brass, 4, 14)
+		m.tube([Vector3(s * 0.193, 0.010, 0.287), Vector3(s * 0.285, 0.005, 0.15), Vector3(s * 0.318, -0.015, 0.02)], [0.010, 0.010, 0.010], brass, 4, 3)
+	m.tube([Vector3(-0.037, 0.010, 0.305), Vector3(0, 0.022, 0.312), Vector3(0.037, 0.010, 0.305)], [0.010, 0.010, 0.010], brass, 4, 2)
+
+
+## A mug from an office, with room for a name on it. By its middle, with the handle to the left of whoever holds it.
+static func mug(m: MeshKit) -> void:
+	m.usual = "clay"
+	var blue := Color("3f8fa8")
+	var cream := Color("fbf1da")
+	m.surf(14, 5, func(u: float, v: float) -> Vector3:
+		var at: Array = [[0.0, -0.070], [0.062, -0.070], [0.068, 0.0], [0.070, 0.070], [0.058, 0.070], [0.0, 0.048]][roundi(v * 5.0)]
+		return Vector3(cos(u * TAU) * at[0], at[1], -sin(u * TAU) * at[0]), blue, true)
+	m.ball(Vector3(0, 0.050, 0), Vector3(0.056, 0.006, 0.056), Color("6b4028"), 10, 3)
+	m.ball(Vector3(0, 0.002, 0.060), Vector3(0.044, 0.026, 0.012), cream, 8, 4)
+	m.tube([Vector3(-0.064, 0.040, 0), Vector3(-0.112, 0.030, 0), Vector3(-0.112, -0.030, 0), Vector3(-0.064, -0.040, 0)], [0.013, 0.014, 0.014, 0.013], blue, 6, 7)
+
+
 ## A lantern hanging from its handle, which glows after dark.
 static func lantern(m: MeshKit) -> void:
 	m.usual = "brass"
