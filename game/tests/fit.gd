@@ -94,10 +94,13 @@ func _initialize() -> void:
 		shore.add_child(shore.berg)
 		shore.berg.build(main.look)
 		reach.enter(shore.spot("entry"), shore.at, shore.can_walk)
-		for t: Vector2i in Iceberg.FINDS + [Iceberg.BESIDE_SEAL]:
-			if reach.find_path(reach.tile, {t: true}).is_empty():
-				bad += 1
-				print("  %s: cannot walk to %s on the ice" % [place, t])
+		onto_the_ice(shore, reach, place)
+		if place == "sounding_caves":  # The great stone comes to lie near the ice.
+			main.sim.state.choices.c_stone = "push"
+			shore.show_life(main.sim)
+			onto_the_ice(shore, reach, place + " with the stone pushed")
+			main.sim.state.choices.erase("c_stone")
+			shore.show_life(main.sim)
 		around(shore, place, shore.at, shore.can_walk if place != "grass_shoulder" else func(t: Vector2i) -> bool: return t.y >= -1 and shore.can_walk(t), [])
 		for part: Shore in shore.drawn():  # The rooms in the hill, as they are seen by whoever is in there.
 			if part.place == Burrows.PLACE:
@@ -112,6 +115,13 @@ func _initialize() -> void:
 	hair()
 	print("Fit test: %s" % ("nothing goes through anything" if bad == 0 else "%d places where things go through each other" % bad))
 	quit(int(bad > 0))
+
+
+func onto_the_ice(shore: Shore, reach: Walker, where: String) -> void:
+	for t: Vector2i in Iceberg.FINDS + [Iceberg.BESIDE_SEAL]:
+		if reach.find_path(reach.tile, {t: true}).is_empty():
+			bad += 1
+			print("  %s: cannot walk to %s on the ice" % [where, t])
 
 
 func solid(mesh: Mesh) -> TriangleMesh:
