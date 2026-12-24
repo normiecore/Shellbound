@@ -227,7 +227,7 @@ static func _date(at: float) -> String:
 
 func step(dt: float) -> void:
 	if page:
-		_white.color.a = page.flash() * page.flash()
+		_white.color.a = 0.35 * page.flash() * page.flash()  # A shutter, and never a whole white screen.
 		if page.taken and _crab_view == null:  # Coming home behind the card would bring the dial back.
 			game.hud.show_dial(false)
 	if game.mode == game.Mode.HOME:
