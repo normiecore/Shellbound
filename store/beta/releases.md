@@ -22,7 +22,7 @@ New
 - Things in the garden do each other good. It matters what stands beside what.
 - Beaches begin quieter, and fill up as your garden does.
 - Plants that are ready to pick are easier to spot.
-- What you do ashore can turn up at home.
+- What you do ashore can turn up at home, or leave you something.
 
 Fixed
 - The fishing rod no longer catches touches meant for what is behind it. Touch the cup to begin.
