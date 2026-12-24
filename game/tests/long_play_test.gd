@@ -5,7 +5,7 @@ const WEEK := 7.0 * 86400.0
 
 
 func _initialize() -> void:
-	for test: String in ["on_the_way", "clock_back", "plan_after_growing", "passenger", "handful", "letters", "last_stair", "turf", "never_gives", "where_they_are"]:
+	for test: String in ["on_the_way", "clock_back", "plan_after_growing", "passenger", "handful", "letters", "last_stair", "turf", "never_gives", "where_they_are", "no_room"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -161,3 +161,18 @@ func test_where_they_are() -> void:
 	told.call("sid", "stops")
 	check(task.call("news_sid").get("place") == "washing_cove", "he has gone to the baker's step to say it: %s" % [task.call("news_sid")])
 	check(Tasks.landing(content, {"place": "middle"}) == "long_sand", "the crab stops at the beach, however far in it is")
+
+
+## With something growing on every tile, whoever lives here still has somewhere to be.
+func test_no_room() -> void:
+	var sim := rich()
+	for id: String in ["walter", "pearl"]:
+		sim.state.neighbours[id] = Named.NEW.merged({"at": PoolDays.HOME}, true).duplicate(true)
+		for c: Dictionary in Named.chapters(id):
+			sim.state.neighbours[id].told[c.id] = START - 9.0 * WEEK
+	for x in range(-20, 21):
+		for y in range(-20, 21):
+			if PoolDays._is_free(sim, Vector2i(x, y)):
+				sim.state.home.plants.append({"id": "beach_daisy", "tile": [x, y], "stage": 0 if x == 2 else 3})
+	var at: Array = ["walter", "pearl"].map(func(id: String) -> Dictionary: return PoolDays.here(sim, PoolDays.HOME, "day").get(id, {}))
+	check(at.all(func(h: Dictionary) -> bool: return not h.is_empty() and h.at.x == 2) and at[0].get("at") != at[1].get("at"), "each has a place, where least is grown: %s" % [at])

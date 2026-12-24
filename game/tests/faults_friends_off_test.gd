@@ -1,6 +1,7 @@
 extends "res://tests/faults.gd"
-## Friends and visits are switched off until they have worked between two real iPhones. Until then a player sees nothing of
-## them: no row, card, button or word, wherever they look and whatever they touch.
+## Visits to friends who are out are switched off until they have worked between two real iPhones. Visits together are on,
+## and can be switched off again in project.godot. Then a player sees nothing of either: no row, card, button or word,
+## wherever they look and whatever they touch.
 
 const ONLY_WITH_FRIENDS: Array[String] = [Visits.HALF, "patchwork", "patchwork_cushion", "parcel", "sandcastle", "driftwood_arch", "lantern_string", "feast_table",
 	"small_sandcastle", "small_driftwood_arch", "small_lantern_string", "small_feast_table"]
@@ -21,7 +22,7 @@ func _look() -> void:
 ## What the game says of friends, as patterns, so that "Wave to {name}" is known whoever it is.
 func _friends_words() -> Array:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/friends.json"))
-	var out := ["Friends", "Friends who are away", "Say goodnight", "Open my home"]
+	var out := ["Friends", "Friends who are away", "Say goodnight", "Open my home", "Play with friends"]
 	for part: String in ["words", "answers", "showing", "portrait", "settle", "sewing", "touches"]:
 		for key: String in data[part]:
 			if data[part][key] is String and data[part][key].length() > 3 and not key.ends_with("from"):  # "{what} from {place}." could be anything.
@@ -33,7 +34,8 @@ func _friends_words() -> Array:
 
 
 func case_nothing_of_friends() -> void:
-	check(not Friends.on() and not Visits.on(), "friends and visits are switched off")
+	check(Friends.on() and not Visits.on(), "friends can come over, but not while the player is out")
+	Friends.switched_on = false
 	var s := Homes.full(sim.content)
 	s.home.items = s.home.items.filter(func(t: Dictionary) -> bool: return t.id not in ONLY_WITH_FRIENDS)
 	s.bag.stored_items = s.bag.stored_items.filter(func(t: Dictionary) -> bool: return t.id not in ONLY_WITH_FRIENDS)

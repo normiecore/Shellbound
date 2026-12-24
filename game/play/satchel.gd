@@ -19,7 +19,7 @@ const SUGGESTED := 6  ## At most this many things to make lie in the satchel its
 const CROWDED := 12  ## With more than this in the satchel, each kind there is a lot of goes into a pouch, all but the newest.
 const POUCHES := {"dish": "Food", "seed": "Seeds", "potted": "Plants", "gift": "Picked", "stored": "To place", "keepsake": "Keepsakes"}
 
-var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "cooking", "table", "bed", or "home:" and a set of furniture.
+var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "hang", "cooking", "table", "bed", or "home:" and a set of furniture.
 var pocket := ""  ## Which kind of thing to make is laid out.
 var only := ""  ## The one kind that is laid out, once a pouch has been opened. Goes with mode "".
 var linger := 0.0  ## Seconds the view stays close after the cloth is rolled up.
@@ -134,6 +134,7 @@ func fill() -> void:
 		match mode:
 			"sewing": game.dressing.fill(cloth)
 			"dress": game.dressing.fill_for(cloth)
+			"hang": game.dressing.fill_line(cloth)
 			"cooking": game.cooking.fill(cloth)
 			"table": game.uses.fill(cloth)
 			"pot": game.together.fill(cloth)
@@ -516,6 +517,7 @@ func _choose(thing: Dictionary, index: int) -> void:
 		"making": _tell(thing)
 		"sewing": game.dressing.act(thing)
 		"dress": game.dressing.act_for(thing)
+		"hang": game.dressing.act_line(thing)
 		"cooking": game.cooking.act(thing)
 		"table": game.uses.act(thing)
 		"pot": game.together.act(thing)

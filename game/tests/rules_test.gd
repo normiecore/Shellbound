@@ -646,6 +646,10 @@ func test_tales() -> void:
 	check(Tales.socks_at_home(sim) == 2 and Tales.find_pair(sim, now) and "s_sock" in sim.state.secrets, "the other one is there on the next visit")
 	reopen(sim, now + 9.0 * H)
 	check(Tales.socks_at_home(sim) == 2 and not Tales.find_pair(sim, now), "and stays")
+	var boots: Dictionary = Wardrobe.find(sim, "rain_boots", now)
+	Wardrobe.wear(sim, int(boots.uid), now)
+	check(Tales.wear_pair(sim, now) and Wardrobe.worn(sim).feet.id == "odd_socks" and boots.at == "basket", "the pair can be worn, and the boots are kept")
+	check(Tales.socks_at_home(sim) == 0 and not Tales.wear_pair(sim, now), "once, and they are no longer on the line")
 
 	# The gull takes one ripe fruit a visit, and leaves three odd things and after that something useful.
 	sim = fresh()

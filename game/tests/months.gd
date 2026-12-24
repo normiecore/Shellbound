@@ -4,7 +4,8 @@ extends "res://tests/month_test.gd"
 ## up. Not one of the tests, because it takes minutes; month_test.gd is the short one of these. Draws nothing. Run with:
 ##   KIND=daily godot --headless --path game -s res://tests/months.gd
 ## KIND is one of KINDS, a list with commas, or left out for all of them. HOMES=n plays so many homes of each (4), SEED=n the first,
-## LONG=n multiplies how long it goes on, FROM=res://tests/homes/x.json starts in a saved home, OUT=file writes all of it down,
+## LONG=n multiplies how long it goes on, BUSY=n is how much they do in a visit (about that many beaches),
+## FROM=res://tests/homes/x.json starts in a saved home, OUT=file writes all of it down,
 ## and LOG=1 prints every visit. Ends with 1 if there was a fault; what is only dull or slow is listed and is no fault.
 ##
 ## Something new in the game that people do by hand: let them do it in `day` or, on a beach, in `down`. What they are shown to do
@@ -67,7 +68,9 @@ func _initialize() -> void:
 			printerr("There is no '%s' among %s" % [name, KINDS.keys()])
 			quit(2)
 			return
-		kind = KINDS[name]
+		kind = KINDS[name].duplicate()
+		if OS.has_environment("BUSY"):
+			kind.busy = float(OS.get_environment("BUSY"))
 		report[name] = []
 		var from := saved_homes() if kind.has("older") or OS.has_environment("FROM") else [""]
 		for file: String in from:
@@ -312,9 +315,21 @@ func tend(busy: float) -> void:
 		if picked < 6.0 * busy and sim.has_gift(p, t):
 			sim.pick(p, t)
 			picked += 1
+			Jobs.watched(sim, "pick")
 		elif sim.can_care(p) and r.randf() < 0.6 * busy:
 			sim.care(p, t)
+			Jobs.watched(sim, "water")
 		t += 1.0
+	for c: Dictionary in Kin.about(sim):  # And what those who have learnt it do while somebody is at home.
+		for go in 9:
+			var bed := Jobs.next(sim, c, t)
+			if bed.is_empty():
+				break
+			if c.job == "pick":
+				sim.pick(bed, t)
+			else:
+				sim.care(bed, t)
+			Jobs.did(sim, c)
 
 
 func talk_to(who: String, where: String) -> void:
@@ -324,6 +339,9 @@ func talk_to(who: String, where: String) -> void:
 			return
 		if what.say.is_empty() or what.say.any(func(l: Variant) -> bool: return not l is String or l == ""):
 			fault("%s says nothing: %s %s" % [who, what.kind, what.id], "")
+		if what.has("tender") and r.randf() < 0.2:
+			Folk.put_off(sim, what.id)  # "Another day."
+			return
 		Folk.heard(sim, who, what, t)
 		t += 8.0
 		match what.kind:
@@ -421,13 +439,33 @@ func raise() -> void:
 				var stands: Array = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == made)
 				Kin.use(sim, c, wish, stands[0].get("look", {}), t)
 		elif wish == "name":
-			Kin.give_name(sim, c, Kin.own_name(c), t)
+			Kin.give_name(sim, c, Kin.own_name(c) if Kin.is_somebody(c) else str(pick(Kin.data.names)), t)
 		elif wish == "food":
 			var can: Array = sim.state.bag.gifts.keys().filter(func(id: String) -> bool: return id in Kin.likes(c))
 			if not can.is_empty():
 				Kin.feed(sim, c, pick(can), t)
 		elif r.randf() < 0.7:
 			Kin.be_kind(sim, c, wish if wish != "" else "stroke")
+	family()
+
+
+## Those who have settled are fed and stroked too, and whoever would lay finds a second nest and a warm hand.
+func family() -> void:
+	for c: Dictionary in Kin.mine(sim):
+		if c.from == "settled" and c.name != "" and r.randf() < 0.7:
+			var can: Array = sim.state.bag.gifts.keys().filter(func(id: String) -> bool: return id in Kin.likes(c))
+			if can.is_empty():
+				Kin.be_kind(sim, c, "stroke")
+			else:
+				Kin.feed(sim, c, pick(can), t)
+	if not Young.egg(sim).is_empty():
+		Young.warm(sim)
+	elif not Young.parent(sim).is_empty() and Young.nest(sim).is_empty():
+		var made: String = Kin.HOUSE.nest
+		if sim.stored_count(made) == 0 and here_count(sim, Kin.WHEEL) > 0:
+			Pottery.fire(sim, {}, "nest")
+		if sim.stored_count(made) > 0:
+			place(sim, made, t, r, true)
 
 
 func with_crabs() -> void:
@@ -740,6 +778,8 @@ func owned(id: String) -> int:
 
 
 func garden(busy: float) -> void:
+	if likes("follow"):
+		cross()
 	var hoped: String = Hopes.COUNTED.get(Hopes.id_of(sim.state.hope), {}).get("grown", "")
 	if likes("follow") and sim.state.bag.seeds.has(hoped):
 		plant(sim, hoped, t, r)
@@ -754,6 +794,31 @@ func garden(busy: float) -> void:
 	for id: String in seeds.slice(0, maxi(1, roundi(2.0 * busy))):
 		if sim.state.bag.seeds.has(id):
 			plant(sim, id, t, r)
+
+
+## Two flowers side by side, for a new colour that is In mind, and then the seed that comes of them.
+func cross() -> void:
+	for id: String in Crosses.ALL:
+		if not Tasks.open(sim, words).any(func(task: Dictionary) -> bool: return task.id == "cross_" + id):
+			continue
+		var beds: Array = sim.state.home.plants.duplicate()
+		if sim.state.bag.seeds.has(id):
+			if grown_count(sim, id) == 0:
+				if beds.size() >= BEDS:
+					MakeSpace.lift_out(sim, beds[0], t)
+				plant(sim, id, t, r)
+			continue
+		var of: Array = Crosses.ALL[id].of
+		if beds.any(func(p: Dictionary) -> bool: return p.id == of[0] and beds.any(func(o: Dictionary) -> bool: return o.id == of[1] and Crosses._with(p, {Sim.tile_of(o): o}) == [id])):
+			continue  # They stand together, and it takes a while.
+		for p: Dictionary in beds:
+			var other: String = of[1 - of.find(p.id)] if p.id in of else ""
+			if other == "" or not sim.state.bag.seeds.has(other):
+				continue
+			for x in [-1, 0, 1]:
+				for y in [-1, 0, 1]:
+					if not sim.plant_seed(other, Sim.tile_of(p) + Vector2i(x, y), t).is_empty():
+						return
 
 
 func draw_ground() -> void:
@@ -797,6 +862,14 @@ func met_by(home: Sim, log: Dictionary) -> void:
 			log["chapter %s:%s" % [id, chapter]] = true
 	for id: String in Wildlife.of(home).met_utc:
 		log["wild " + id] = true
+	for c: Dictionary in Kin.of(home).mine:
+		if c.from == "born":
+			log["born %d" % int(c.uid)] = true
+		for job: String in c.can:
+			log["job %d %s" % [int(c.uid), job]] = true
+	for id: String in home.state.get("crosses", {}):
+		if home.state.bag.seeds.has(id) or home.state.home.plants.any(func(p: Dictionary) -> bool: return p.id == id):
+			log["cross " + id] = true
 	for id: String in home.state.steps_seen:
 		if id.begins_with("told:") or id.ends_with("_open") or id == "pool_low":
 			log["seen " + id] = true

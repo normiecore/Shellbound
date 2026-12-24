@@ -15,7 +15,7 @@ static var _made := {}
 
 ## What a garment is made of, if it isn't cloth. Oilskin is as shiny as a glazed pot.
 const STUFFS := {"straw_hat": "straw", "yellow_coat": "smooth", "rain_hat": "smooth", "rain_boots": "smooth", "shell_hat": "spiral_shell",
-	"woolly_hat": "knit", "fishers_jumper": "knit", "scarf": "knit", "shawl": "knit", "gumnut_hat": "smooth", "night_cap": "knit"}
+	"woolly_hat": "knit", "fishers_jumper": "knit", "scarf": "knit", "shawl": "knit", "gumnut_hat": "smooth", "night_cap": "knit", "odd_socks": "knit"}
 
 
 ## What colours a body garment gives the arms and legs: [sleeve, trousers]. Sleeves of the garment's own colour are dyed with it.
@@ -55,7 +55,7 @@ static func drawn(key: String, id: String, dye: String, draw: Callable) -> Mesh:
 
 ## Over the shoe of one leg.
 static func boot(id: String, dye := "") -> Mesh:
-	return _keep("boot:" + id, id, dye, func(m: MeshKit) -> void: _boot(m), 9)
+	return _keep("boot:" + id, id, dye, func(m: MeshKit) -> void: _sock(m) if id == "odd_socks" else _boot(m), 9)
 
 
 ## Hanging from a peg at its own middle, facing +z.
@@ -404,6 +404,19 @@ static func _boot(m: MeshKit) -> void:
 	m.ball(Vector3(0, -0.402, 0.060), Vector3(0.118, 0.022, 0.166), Color("7f624c"), 12, 4)
 
 
+## Pulled up over the trousers, in the stripes they had on the line.
+static func _sock(m: MeshKit) -> void:
+	var wool := Color(Wardrobe.about("odd_socks").base)
+	# Forward at the top, so that the edge of a seat has room behind it.
+	m.tube([Vector3(0, -0.34, 0.012), Vector3(0, -0.27, 0.010), Vector3(0, -0.20, 0.014), Vector3(0, -0.150, 0.018)], [0.092, 0.090, 0.091, 0.092],
+		func(_u: float, v: float, _p: Vector3) -> Color: return CREAM if fposmod(v * 3.0, 1.0) > 0.62 else wool, 14, 18)
+	m.ball(Vector3(0, -0.350, 0.052), Vector3(0.108, 0.080, 0.160), func(_u: float, _v: float, p: Vector3) -> Color:
+		return CREAM if p.z > 0.150 or p.z > 0.045 and p.z < 0.080 else wool, 16, 12)
+	m.surf(14, 6, func(u: float, v: float) -> Vector3:
+		var a := v * TAU
+		return Vector3(cos(u * TAU) * (0.094 + 0.008 * cos(a)), -0.156 + 0.016 * sin(a), 0.020 + sin(u * TAU) * (0.092 + 0.008 * cos(a))), CREAM, true)
+
+
 static func _arm(m: MeshKit, sleeve: Color, s: float, sleeved: bool) -> void:
 	var own := Color("7d9a78") == sleeve
 	var thick := [0.082, 0.080, 0.078] if sleeved else [0.072, 0.066, 0.060]
@@ -502,6 +515,9 @@ static func _hung(m: MeshKit, id: String) -> void:
 				_boot(m)
 				m.xf = Transform3D.IDENTITY
 				m.box(Vector3(s * 0.150, -0.02, 0.02), Vector3(0.03, 0.11, 0.05), Color("e2cfa4"))
+		"odd_socks":
+			for s: float in [-1.0, 1.0]:
+				Cove.sock(m, Vector3(s * 0.085, -0.03, 0.0), Color(Wardrobe.about(id).base), 1.35)
 		"scarf":
 			for side: Array in [[0.03, 0.78], [-0.025, 0.56]]:
 				_sheet(m, 3, 12, func(u: float, v: float) -> Vector3: return Vector3((u - 0.5) * 0.17 + side[0] * 0.8, 0.012 - side[1] * v, side[0]),
