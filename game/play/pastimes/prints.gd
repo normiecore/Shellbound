@@ -410,7 +410,7 @@ func _opens() -> void:
 	if run != _run:
 		return
 	game.sound.play("rumble")
-	sound("sand", 0.9, 0.6)
+	sound("scoop", 0.35, 0.6)
 	game.buzz(0.55)
 	var t := 0.0
 	var seconds := 0.5 if game.view.still else 3.0

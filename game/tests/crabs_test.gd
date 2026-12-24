@@ -146,6 +146,9 @@ func test_sure_ways() -> void:
 		sim.crabs.meet(place, START + 60)
 		check(sim.crabs.data.book.has(id) and sim.crabs.earned_at(place, "night") == "", "%s comes this way once" % id)
 	var sim := home(9, content)
+	sim.state.rooms = {"1": {"items": [{"id": "shell_chime", "uid": 900, "tile": [20, 0], "turn": 0}], "plants": [], "terraces": ["room_hut"], "next_uid": 901}}
+	check(sim.crabs.is_earned("musicbox") and Tales.has_chime(sim), "a chime in a hut is a chime at home")
+	sim.state.rooms = {}
 	for i in 4:
 		_grown(sim, "moonflower", i)
 	check(sim.crabs.earned_at("long_sand", "day") == "" and sim.crabs.earned_at("long_sand", "dusk") == "moonmilk", "moonmilk only by dark light")

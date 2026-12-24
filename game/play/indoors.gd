@@ -63,6 +63,7 @@ func _go_in(house: Dictionary, n: int, first: bool) -> void:
 
 func _put_up(uid: int, n: int) -> void:
 	game.arrange.clear()
+	game.furniture.finish()
 	_house = uid
 	_missed.clear()
 	_garden = game.home
@@ -197,6 +198,10 @@ func step(dt: float) -> void:
 	game.postcards.step(dt)
 	if not on():
 		return
+	game.crabs._play_notes(dt)  # The music stand and the bottles sound in here too.
+	game.travel.untouched += dt
+	game.quiet._keep_awake(false)
+	game.stories._at_the_line()
 	var hour: float = game.shown_hour(dt)
 	game.hud.dial.hour = hour
 	game.hud.dial.own = game.light_override == ""
@@ -215,7 +220,7 @@ func step(dt: float) -> void:
 
 
 func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
-	if game.arrange.tapped(at):
+	if game.arrange.tapped(at) or game.stories.tap_sock(at):
 		return
 	var sim: Sim = game.sim
 	var thing: Dictionary = game.hands.thing_at(at)
