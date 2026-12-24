@@ -91,7 +91,8 @@ func _initialize() -> void:
 					bad += 1
 					print("  %s: cannot walk to what lies at %s" % [part.place, t])
 		for spot: Array in Passers.HOME.values() if place == "washing_cove" else [Passers.SPOT[place]]:
-			if not shore.can_walk(spot[0]):
+			var theirs := shore.people.keys().any(func(who: String) -> bool: return shore.spot(who) == spot[0])
+			if not theirs and not shore.can_walk(spot[0]):  # Nobody else walks where they stand, and that is as it should be.
 				bad += 1
 				print("  %s: something is where somebody stands at %s" % [place, spot[0]])
 		shore.berg = Iceberg.new()  # Every beach can have an iceberg aground at its left end.
