@@ -1,7 +1,7 @@
 extends RefCounted
 ## Doris the wombat. She digs at the foot of Long Sand until somebody has heard what she would like, and from then on she is
 ## under the hill behind Grass Shoulder: beside whatever is being dug, and otherwise going round her rooms with the time of
-## day. Once the way through is open she sits in the Middle in the evening. Where her words are: data/neighbours.json.
+## day. Once the way through is open she sits in the Middle in the evening, unless she has something to tell. Where her words are: data/neighbours.json.
 ## Whoever lives behind the inner door is put there too, from the day they come to it.
 
 const SANDS := Vector2i(12, 5)
@@ -40,7 +40,9 @@ static func here(sim: Sim, place: String, light: String) -> Dictionary:
 static func where(sim: Sim, light: String) -> String:
 	if not sim.content.places.has("burrows") or not Named.is_told(sim, "doris", "wants"):
 		return "long_sand"
-	return "middle" if light == "dusk" and Ways.is_open(sim, "hill") else "burrows"
+	if light != "dusk" or not Ways.is_open(sim, "hill"):
+		return "burrows"
+	return "middle" if Named.ready(sim, "doris", float(sim.state.last_seen_utc)).is_empty() else "burrows"  # Where In mind says to look.
 
 
 static func _behind_the_door(sim: Sim, place: String) -> Dictionary:
