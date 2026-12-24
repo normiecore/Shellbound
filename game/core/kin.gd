@@ -101,13 +101,17 @@ static func _plain(c: Dictionary) -> String:
 
 ## The name that whoever has a part in the story has in every home, so that players can talk about them, or "".
 static func own_name(c: Dictionary) -> String:
-	var who: String = c.who if c.who != "" else data.settled.get(c.creature, {}).get("who", "")
+	var who := _who(c)
 	return data.characters.get(who, Named.about(who)).get("name", "")
+
+
+static func _who(c: Dictionary) -> String:
+	return c.who if c.who != "" else data.settled.get(c.creature, {}).get("who", "")
 
 
 ## Whether it is an animal with a name of its own, which nobody asks the player for.
 static func is_somebody(c: Dictionary) -> bool:
-	return own_name(c) != ""
+	return _who(c) != ""
 
 
 static func is_many(c: Dictionary) -> bool:
