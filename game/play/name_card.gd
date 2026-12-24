@@ -1,0 +1,126 @@
+class_name NameCard
+extends RefCounted
+## What opens from the "?" beside an idea: what a plant, a thing or an animal is, and where to find it. What nobody has come
+## across yet is an outline and a hint. What there is to tell comes from core/names.gd. A touch anywhere else closes it.
+
+const PICTURE := 128.0
+const SMALL := 54.0
+const SKIN := {"tree_frog": "tree_frog", "hawk_moths": "hawk_moth", "gull": "gull", "water_dragon": "water_dragon", "honeyeater": "honeyeater", "flying_fox": "flying_fox", "penguin": "little_penguin"}
+
+var game: Node
+
+
+func _init(main: Node) -> void:
+	game = main
+
+
+## `back` is the animal whose card this one was opened from.
+func open(id: String, back := "") -> void:
+	var said: Dictionary = game.words.cards
+	var card := Names.card(game.sim, game.words, id, game.where_from)
+	if card.is_empty():
+		return
+	game.sound.effect("page", 1.1, 0.6)
+	game.hud.hush()
+	var parts := [_plate(_picture(id, PICTURE, card.known), Cloth.DYE if card.known else Cloth.DYE_DARK.darkened(0.3)), game.hud._line(card.name, 28), game.hud._line(card.about, 19)]
+	for line: String in card.lines:
+		parts.append(game.hud._line(line, 16, Cloth.THREAD))
+	for want: Dictionary in card.wants:
+		parts.append(_want(want, id))
+	var answers := []
+	if card.uid >= 0 and game.mode == game.Mode.HOME and not game.rooms.on():
+		answers.append(game.hud._answer(said.show, _show.bind(card.uid)))
+	answers.append(game.hud._answer(said.back, open.bind(back)) if back != "" else game.hud._answer(said.close, _close))
+	parts.append(game.hud._side_by_side(answers, answers.size()))
+	game.hud.open_parts(parts, _close)
+
+
+func _close() -> void:
+	game.sound.play("tap")
+	game.hud.close()
+
+
+func _show(uid: int) -> void:
+	game.hud.close()
+	game.nipper.point_out(uid)
+
+
+## One thing an animal comes for, with how many are here. The whole line opens the card of it.
+func _want(want: Dictionary, animal: String) -> Control:
+	var said: Dictionary = game.words.cards
+	var known := Names.known(game.sim, want.id)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 12)
+	row.add_child(_picture(want.id, SMALL, known))
+	var name: Label = game.hud._line(said.wants[want.tag] if want.tag != "" else (game.content.name_of(want.id) if known else said.not_found.trim_suffix(".")), 19)
+	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(name)
+	var count: Label = game.hud._line("%d of %d" % [want.have, want.need], 17, Cloth.THREAD)
+	count.autowrap_mode = TextServer.AUTOWRAP_OFF
+	count.size_flags_horizontal = Control.SIZE_SHRINK_END
+	count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(count)
+	var whole := MarginContainer.new()
+	whole.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	whole.set_meta("want", want.id)
+	whole.add_child(game.hud._answer("", open.bind(want.id, animal)))
+	whole.add_child(row)
+	return whole
+
+
+# --- Pictures -------------------------------------------------------------------------------------------------------
+
+
+func _picture(id: String, side: float, known: bool) -> TextureRect:
+	var out := TextureRect.new()
+	out.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	out.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	out.custom_minimum_size = Vector2(side, side)
+	out.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	out.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not known:
+		out.material = CrabBook.as_outline()
+	_paint(out, id)
+	return out
+
+
+## A glazed plate behind the large one, or an animal would seem to stand in the garden behind the words.
+func _plate(picture: TextureRect, glaze: Color) -> Control:
+	var plate := Control.new()
+	plate.custom_minimum_size = Vector2.ONE * (PICTURE + 24.0)
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.draw.connect(func() -> void:
+		var r := (PICTURE + 20.0) * 0.5
+		var c := plate.size * 0.5
+		plate.draw_circle(c + Vector2(0, 3), r + 1.0, Color(0.02, 0.06, 0.10, 0.28), true, -1.0, true)
+		plate.draw_circle(c, r, Cloth.CREAM, true, -1.0, true)
+		plate.draw_circle(c, r - 3.0, glaze, true, -1.0, true)
+		plate.draw_arc(c, r - 9.0, PI * 1.12, PI * 1.42, 24, Color(1, 1, 1, 0.35), 2.4, true))
+	picture.position = Vector2.ONE * 12.0
+	picture.size = Vector2.ONE * PICTURE
+	plate.add_child(picture)
+	return plate
+
+
+## Painted the first time it is wanted, and kept with the satchel's pictures.
+func _paint(on: TextureRect, id: String) -> void:
+	var pictures: Dictionary = game.hud.thumbs
+	var key := id
+	match Names.kind_of(game.content, id):
+		"plant":
+			key = "plant:" + id
+			await Thumbs.add_plant(pictures, game.look, game, id)
+		"animal":
+			key = "animal:" + id
+			await Thumbs.add_animal(pictures, game.look, game, key, SKIN.get(id, ""))
+		"object":
+			await Thumbs.add(pictures, game.look, game, id, Thumbs.thing_job(game.content, id), null)
+	for i in 10:  # It may be half painted already, for a card that was closed again at once.
+		if pictures.get(key) != null or not is_instance_valid(on) or not on.is_inside_tree():
+			break
+		await game.get_tree().process_frame
+	if is_instance_valid(on):
+		on.texture = pictures.get(key)

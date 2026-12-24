@@ -25,6 +25,10 @@ A relaxed mobile game about making a home on the back of a giant hermit crab. Bu
   back (so no day can be missed), and `play/tides.gd` shows it. `tide_test.gd` meets each of them by touch.
   `month_test.gd` plays two months of five-minute visits by the real rules and fails if new things run short, with
   `DAYS=1` to list what each visit met. Run it after changing what there is to find or how often.
+- The names of plants, things and animals stand out in the guide and in what Nipper says. An idea says which it has in
+  `names` (in `core/guide.gd`, or beside its words in `words.json`). The "?" at its end opens a card, `play/name_card.gd`.
+  What the card says, and what counts as found, is in `core/names.gd`. A new plant needs a hint that doesn't give it away,
+  and a new animal a line, both in `words.json` under `cards`. `names_test.gd` opens every card at every size of letter.
 - What a home has done is asked for in one small language, listed at the top of `core/deeds.gd`: `{"been": "washing_cove"}`,
   `{"cooked": 10}`. It reads what is already saved, so older homes get credit too. Anything in `content.json` or
   `clothes.json` that should be learnt later says so with `"after": [...]` in that language, and `core/patterns.gd` does

@@ -13,7 +13,7 @@ const GLAZE := {"go": Color("2f6c99"), "find": Color("9c6420"), "meet": Color("a
 const CELL := 72.0  ## Room for one, in points. The largest is a time of day.
 const ACROSS := 8
 const SHARP := 3.0
-const MARKS := ["sound", "music", "labels", "ideas", "text", "still", "down", "right", "left"]
+const MARKS := ["sound", "music", "labels", "ideas", "text", "still", "down", "right", "left", "ask"]
 
 static var sheet: Texture2D
 static var _place := {}
@@ -235,6 +235,10 @@ static func _mark(on: CanvasItem, what: String, at: Vector2, r: float, ink: Colo
 			line.call([Vector2(-0.6, -0.28), Vector2(0, 0.32), Vector2(0.6, -0.28)])
 		"right":
 			line.call([Vector2(-0.28, -0.6), Vector2(0.32, 0), Vector2(-0.28, 0.6)])
+		"ask":  # A question mark.
+			on.draw_arc(p.call(0, -0.40), r * 0.44, -PI * 1.02, PI * 0.42, 18, ink, w, true)
+			line.call([Vector2(0.10, 0.02), Vector2(0, 0.36)])
+			dot.call(0, 0.84, 0.17)
 		"left":
 			line.call([Vector2(0.28, -0.6), Vector2(-0.32, 0), Vector2(0.28, 0.6)])
 

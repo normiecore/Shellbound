@@ -1,0 +1,168 @@
+class_name Names
+extends RefCounted
+## The names of plants, things and animals in what Nipper and the guide say: where they are in a line, and what the card
+## that opens from one has to tell. What nobody has come across yet is only hinted at. Words are in data/words.json, "cards".
+
+const LYING := {"driftwood": "driftwood", "stone": "stones", "fibre": "long grass", "seed": "seedling"}  ## What to look for in "nipper.kinds".
+
+
+## How something is called inside a sentence, for spans(): {"lantern": "lantern"}. Without the little word in front of it,
+## unless it has words of its own there, such as "three left boots".
+static func called(content: Content, id: String) -> Dictionary:
+	if id == "":
+		return {}
+	var name := content.name_of(id).to_lower()
+	var some := content.some_of(id)
+	return {name: id} if name in some else {name: id, some: id}
+
+
+## Where these names are in a line, first to last: [{id, from, to}]. `names` is what is written to an id. Each is found
+## once, as a word by itself, and a long one goes before a shorter one inside it.
+static func spans(text: String, names: Dictionary) -> Array:
+	var out := []
+	var written := names.keys()
+	written.sort_custom(func(a: String, b: String) -> bool: return a.length() > b.length())
+	for name: String in written:
+		if out.any(func(s: Dictionary) -> bool: return s.id == names[name]):
+			continue
+		var at := text.findn(name)
+		while at >= 0 and name != "":
+			var to := at + name.length()
+			if not _letter(text, at - 1) and not _letter(text, to) and not out.any(func(s: Dictionary) -> bool: return at < s.to and to > s.from):
+				out.append({"id": names[name], "from": at, "to": to})
+				break
+			at = text.findn(name, to)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.from < b.from)
+	return out
+
+
+static func _letter(text: String, at: int) -> bool:
+	return at >= 0 and at < text.length() and text[at].to_lower() != text[at].to_upper()
+
+
+## "plant", "object", "animal", "stuff", or "" for what the game doesn't know.
+static func kind_of(content: Content, id: String) -> String:
+	if content.plants.has(id):
+		return "plant"
+	if content.objects.has(id):
+		return "object"
+	if content.creatures.has(id):
+		return "animal"
+	return "stuff" if id in ["driftwood", "stone", "fibre"] else ""
+
+
+## Whether somebody has come across it. Only plants are ever kept back: once one has been in the satchel, stood in the
+## garden or lain where they have walked, it has its name. Read from what is saved anyway, so older homes know theirs.
+static func known(sim: Sim, id: String) -> bool:
+	if not sim.content.plants.has(id):
+		return true
+	var bag: Dictionary = sim.state.bag
+	if bag.seeds.has(id) or bag.gifts.has(id) or bag.seed_sources.has(id) or not at_home(sim, id).is_empty():
+		return true
+	return sim.state.places.keys().any(func(place: String) -> bool:
+		return sim.been_to(place) and sim.state.places[place].spots.any(func(s: Dictionary) -> bool: return s.kind == "seed:" + id))
+
+
+## The first of these in the garden, or {}.
+static func at_home(sim: Sim, id: String) -> Dictionary:
+	for thing: Dictionary in sim.state.home.plants + sim.state.home.items:
+		if thing.id == id:
+			return thing
+	return {}
+
+
+static func fits(content: Content, id: String, want: Dictionary) -> bool:
+	return id == want.get("plant", "") or want.get("tag", "none") in content.plants.get(id, content.objects.get(id, {})).get("tags", [])
+
+
+## What an animal comes for: [{id, tag, have, need}]. Where anything of a kind will do, `id` is one of them: what is at
+## home already, or else something they know, or else the first there is.
+static func wants(sim: Sim, animal: String) -> Array:
+	var out := []
+	for want: Dictionary in sim.content.creatures[animal].needs:
+		var good: Array = (sim.content.plants.keys() + sim.content.objects.keys()).filter(func(id: String) -> bool: return fits(sim.content, id, want))
+		var best := ""
+		var most := -1
+		for id: String in good:
+			var plant: bool = sim.content.plants.has(id)
+			var worth := 3 if not at_home(sim, id).is_empty() else (2 if known(sim, id) and (plant or not sim.content.objects[id].cost.is_empty() and Patterns.knows(sim, id)) else int(plant))
+			if worth > most:
+				most = worth
+				best = id
+		out.append({"id": best, "tag": want.get("tag", ""), "have": mini(Guide.how_many(sim, want), int(want.count)), "need": int(want.count)})
+	return out
+
+
+## The first animal they have met that is still waiting for this, and how far along that is: {who, have, need}, or {}.
+static func wanted_by(sim: Sim, id: String) -> Dictionary:
+	for animal: String in Guide.MET_AT:
+		if not sim.content.creatures.has(animal) or not Guide.met(sim, animal) or sim.creature_step(animal) != "" or sim.needs_met(animal):
+			continue
+		if Guide.short_for(sim, animal) == id:
+			return {"who": animal, "have": 0, "need": 0}
+		for want: Dictionary in sim.content.creatures[animal].needs:
+			var have := Guide.how_many(sim, want)
+			if fits(sim.content, id, want) and have < int(want.count):
+				return {"who": animal, "have": have, "need": int(want.count)}
+	return {}
+
+
+## All a card says: {id, kind, known, name, about, lines, uid, wants}. `uid` is one in the garden that can be shown, or -1.
+## `where_from` tells where a material is to be had (main.gd).
+static func card(sim: Sim, words: Dictionary, id: String, where_from: Callable) -> Dictionary:
+	var said: Dictionary = words.cards
+	var kind := kind_of(sim.content, id)
+	var out := {"id": id, "kind": kind, "known": known(sim, id), "name": "?", "about": "", "lines": [], "uid": -1, "wants": []}
+	if kind == "":
+		return {}
+	if not out.known:
+		out.about = said.hints[id]
+		out.lines.append(said.not_found)
+	elif kind == "animal":
+		out.name = sim.content.name_of(id)
+		out.about = said.animals[id]
+		if sim.creature_step(id) == "":
+			out.wants = wants(sim, id)
+			out.lines.append(said.visit)
+		return out
+	elif kind == "stuff":
+		out.name = said.stuff[id]
+		out.about = words.home.stuff[id]
+		out.lines.append(where_from.call(id))
+	else:
+		out.name = sim.content.name_of(id)
+		out.about = words[kind + "s"][id]
+		var here := at_home(sim, id)
+		if not here.is_empty():
+			out.uid = int(here.uid)
+		var line: String = said.home if out.uid >= 0 else (_plant_line(sim, words, id) if kind == "plant" else _object_line(sim, words, id, where_from))
+		if line != "":
+			out.lines.append(line)
+	var who := wanted_by(sim, id)
+	if not who.is_empty():
+		out.lines.append((said.wanted if who.need > 0 else said.wanted_stuff).format({"who": sim.content.name_of(who.who).to_lower(), "have": who.have, "need": who.need}))
+	return out
+
+
+static func _plant_line(sim: Sim, words: Dictionary, id: String) -> String:
+	if int(sim.state.bag.seeds.get(id, 0)) > 0:
+		return words.cards.seed
+	var places := sim.plant_places(id)
+	if places.is_empty():
+		return ""
+	return (words.home.plant_where as String).format({"thing": sim.content.name_of(id), "places": Content.listed(places.map(func(p: String) -> String: return sim.content.place_in(p)))})
+
+
+static func _object_line(sim: Sim, words: Dictionary, id: String, where_from: Callable) -> String:
+	if sim.stored_count(id) > 0:
+		return words.cards.stored
+	if sim.can_make(id):
+		return words.cards.make
+	var cost: Dictionary = sim.content.objects[id].cost
+	if cost.is_empty() or not Patterns.knows(sim, id):
+		return ""
+	var line: String = (words.cards.cost as String).format({"cost": Satchel.list(cost)})
+	for kind: String in cost:
+		if int(sim.state.bag.materials.get(kind, 0)) < int(cost[kind]):
+			return line + " " + where_from.call(kind)
+	return line

@@ -58,6 +58,7 @@ var moods := CrabMoods.new(self)  ## The giant crab's.
 var cups := CupPlay.new(self)
 var sites := SitePlay.new(self)
 var hopes := HopePlay.new(self)
+var cards := NameCard.new(self)
 var bond := BondPlay.new(self)
 var space := SpacePlay.new(self)
 var weather := Weather.new(self)
@@ -1139,7 +1140,10 @@ func _touch_note(what: String) -> void:
 			sound.effect("page", 1.1, 0.6)
 		_:
 			note.open = false
-			nipper.choose(what)
+			if what.begins_with(GuideNote.ASK):
+				cards.open(note.name_in(what))
+			else:
+				nipper.choose(what)
 
 
 func _keep_option(what: String, value: Variant) -> void:

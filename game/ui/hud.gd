@@ -21,7 +21,7 @@ var labels_on := false  ## For players who would rather have things named.
 var _root := Control.new()
 var _names := {}
 var _labels := {}
-var _said := Label.new()
+var _said := NamedLabel.new()
 var _said_left := 0.0
 var _who := Label.new()  ## Whose words those are, if they are somebody's.
 var dial := SkyDial.new()
@@ -32,7 +32,7 @@ var cog := Control.new()  ## Settings, top right.
 const COG_FAINT := 0.45  ## How much of it is left during a small quiet thing. It can still be touched.
 var cog_wants := 0.0  ## Above 0 while Nipper is pointing it out.
 var _cog_turn := 0.0
-var _goal := Label.new()  ## The one thing worth doing now, small and out of the way.
+var _goal := NamedLabel.new()  ## The one thing worth doing now, small and out of the way.
 var _goal_want := ""
 var _goal_about := {}  ## The same as a row of the note: key, text, kind, have, need.
 var _goal_on := ""  ## What _goal is showing, with its count.
@@ -95,6 +95,7 @@ func _ready() -> void:
 	_goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_goal.modulate.a = 0.0
 	_root.add_child(_goal)
+	_goal.dotted = true
 	note.goal = _goal
 	_root.add_child(note)
 	_words(_got, 18)
@@ -257,6 +258,7 @@ func _process(dt: float) -> void:
 	if _goal.modulate.a <= 0.0 and _goal_on != _goal_want:
 		_goal_on = _goal_want
 		_goal.text = _goal_about.get("text", _goal_want)
+		_goal.names = _goal_about.get("names", [])
 		note.shown = _goal_about if _goal_want != "" else {}
 		_goal_shift = 1.0
 	_goal_shift = lerpf(_goal_shift, 0.0, 1.0 - exp(-dt * 7.0))
@@ -346,11 +348,13 @@ func label_at(at: Vector2) -> String:
 # --- Words ----------------------------------------------------------------------------------------------------------
 
 
-func say(text: String, seconds := 0.0, who := "", aloud := false) -> void:
+## `names` are the parts of it to make heavier, from Names.spans.
+func say(text: String, seconds := 0.0, who := "", aloud := false, names := []) -> void:
 	if hushed and not aloud:
 		kept = [text, seconds, who]
 		return
 	_said.text = text
+	_said.names = names
 	_who.text = who
 	_said_left = seconds if seconds > 0.0 else 2.6 + text.length() * 0.05
 

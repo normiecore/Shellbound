@@ -113,7 +113,7 @@ static func now(sim: Sim) -> Dictionary:
 	if hope == "" or not _known(sim, hope) or _came_true(sim, hope):
 		return {}
 	var id := id_of(hope)
-	var out := {"id": "", "at": "player", "uid": -1, "have": 0, "need": 0, "words": {}}
+	var out := {"id": "", "at": "player", "uid": -1, "have": 0, "need": 0, "words": {}, "names": {}}
 	match kind_of(hope):
 		"crab":
 			var want: Dictionary = COUNTED.get(id, {})
@@ -123,17 +123,18 @@ static func now(sim: Sim) -> Dictionary:
 		"build":
 			var site := Sites.standing(sim)
 			if sim.can_make(id) and (site.is_empty() or Sites.of(site.id) != id):
-				out.merge({"id": "hope_make", "at": "satchel", "words": {"thing": sim.content.name_of(id).to_lower()}, "show": id}, true)
+				out.merge({"id": "hope_make", "at": "satchel", "words": {"thing": sim.content.name_of(id).to_lower()}, "show": id, "names": Names.called(sim.content, id)}, true)
 			elif site.is_empty():
 				var packed: Array = sim.state.bag.stored_items.filter(func(i: Dictionary) -> bool: return Sites.is_site(i.id))
 				var mark: String = Sites.MARK + id if packed.is_empty() else packed[0].id
 				if packed.is_empty() and not Sites.can_begin(sim, mark):  # The garden is too bare for it yet.
 					return {}
-				out.merge({"id": "hope_begin", "at": "satchel", "words": {"thing": sim.content.name_of(Sites.of(mark)).to_lower()}, "show": mark}, true)
+				out.merge({"id": "hope_begin", "at": "satchel", "words": {"thing": sim.content.name_of(Sites.of(mark)).to_lower()}, "show": mark, "names": Names.called(sim.content, Sites.of(mark))}, true)
 			else:  # One large thing at a time, so one already begun comes first.
 				var whole := _size(sim, Sites.of(site.id))
 				var left: int = Sites.wants(sim, site).values().reduce(func(a: int, n: int) -> int: return a + n, 0)
-				out.merge({"id": "hope_build", "at": "thing", "uid": int(site.uid), "words": {"thing": sim.content.name_of(Sites.of(site.id)).to_lower(), "wants": Satchel.list(Sites.wants(sim, site))}, "have": whole - left, "need": whole}, true)
+				out.merge({"id": "hope_build", "at": "thing", "uid": int(site.uid), "words": {"thing": sim.content.name_of(Sites.of(site.id)).to_lower(), "wants": Satchel.list(Sites.wants(sim, site))}, "have": whole - left, "need": whole,
+					"names": Names.called(sim.content, Sites.of(site.id))}, true)
 		"favour":
 			var f := favour(sim, id)
 			out.merge({"id": "hope_favour", "words": {"line": f.line}, "have": int(f.get("have", 0)), "need": int(f.get("need", 0))}, true)

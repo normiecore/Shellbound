@@ -20,7 +20,7 @@ func check(ok: bool, what: String) -> void:
 func _initialize() -> void:
 	content.give_words(words)
 	for test: String in ["better_meshes", "places", "plants", "objects", "fits_its_tiles", "animals", "people_and_choices", "secrets_and_wonders", "small_crabs", "dishes", "garments", "tides",
-			"ideas", "nothing_left_over", "every_line_reads_well"]:
+			"ideas", "cards", "nothing_left_over", "every_line_reads_well"]:
 		var before := failures
 		var began := Time.get_ticks_msec()
 		call("test_" + test)
@@ -278,8 +278,34 @@ func test_ideas() -> void:
 	for id: String in words.guide:
 		check(id.begins_with("hope_") or content.objects.get(id.trim_prefix("use_"), {}).has("try") or ("\"%s\"" % id) in code or content.creatures.has(id) or id == "show" or (id.trim_suffix("_some") + "\"") in code, "Nipper can come to say \"%s\"" % words.guide[id].goal)
 		check(words.guide[id].get("goal", "") != "" or id == "rest", "%s has something to do" % id)
+	for id: String in words.guide:
+		var lines: Dictionary = words.guide[id]
+		for name: String in lines.get("names", {}):
+			check(Names.kind_of(content, lines.names[name]) != "", "%s names %s, which is nothing" % [id, lines.names[name]])
+			check(["goal", "say", "stuck"].any(func(how: String) -> bool: return Names.spans(lines.get(how, ""), {name: lines.names[name]}).size() == 1), "%s never says \"%s\"" % [id, name])
+		check(not content.creatures.has(id) or Names.spans(lines.goal, lines.get("names", {})).any(func(s: Dictionary) -> bool: return s.id == id), "the line about %s says who it is about" % id)
+	for kind: String in Names.LYING:
+		check(Names.spans(words.nipper.kinds[kind], {Names.LYING[kind]: kind}).size() == 1, "%s is found in \"%s\"" % [kind, words.nipper.kinds[kind]])
 	for id: String in words.nipper.chat:
 		check(("\"%s\"" % id) in code or content.creatures.has(id), "Nipper can come to mention %s" % id)
+
+
+## What the card of each plant and animal says. A hint gives nothing away: not the name, nor a word of it.
+func test_cards() -> void:
+	for id: String in content.plants:
+		var hint: String = words.cards.hints.get(id, "")
+		check(Sentences.flaw(hint) == "", "%s has a hint for before it is found: \"%s\"" % [id, hint])
+		for word: String in content.plants[id].name.to_lower().split(" "):
+			check(word in ["tree"] or not hint.to_lower().contains(word), "the hint for %s gives it away: \"%s\"" % [id, hint])
+	for id: String in content.creatures:
+		check(Sentences.flaw(words.cards.animals.get(id, "")) == "", "%s has a line for its card" % id)
+		check(NameCard.SKIN.has(id) and Animal.exists(NameCard.SKIN[id]) or id == "crablets", "%s has a picture for its card" % id)
+		for want: Dictionary in content.creatures[id].needs:
+			check(want.has("plant") or words.cards.wants.has(want.tag), "there are words for the %s that %s wants" % [want.get("tag"), id])
+	for id: String in words.cards.hints:
+		check(content.plants.has(id), "the hint for %s belongs to nothing" % id)
+	for id: String in words.cards.animals:
+		check(content.creatures.has(id), "the card of %s belongs to nothing" % id)
 
 
 # --- The other way round ----------------------------------------------------------------------------------------------
@@ -311,7 +337,7 @@ func test_every_line_reads_well() -> void:
 func _walk(what: Variant, where: String) -> void:
 	if what is Dictionary:
 		for key: String in what:
-			if key not in ["note", "at_least_note", "home_tide_note", "id", "from", "edible", "where", "slot", "form", "color", "bits", "base"] and not key.ends_with("_note"):
+			if key not in ["note", "at_least_note", "home_tide_note", "id", "from", "edible", "where", "names", "slot", "form", "color", "bits", "base"] and not key.ends_with("_note"):
 				_walk(what[key], where + "." + key)
 	elif what is Array:
 		for i in what.size():

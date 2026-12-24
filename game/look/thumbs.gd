@@ -137,11 +137,37 @@ static func add_room(into: Dictionary, look: Look, parent: Node, style: String) 
 	await add(into, look, parent, "room:" + style, [[RoomModels.sample(style)], 2.5, 2.3], into.get("hut"))
 
 
+## A plant as it stands when it is grown, with what it bears.
+static func add_plant(into: Dictionary, look: Look, parent: Node, id: String) -> void:
+	var high := PlantModels.height(id, 2)
+	await add(into, look, parent, "plant:" + id, [[PlantModels.body(id, 2), PlantModels.gift(id)], maxf(0.8, high * 1.1), high], null)
+
+
+## An animal at rest, or a crablet where `skin` is "".
+static func add_animal(into: Dictionary, look: Look, parent: Node, key: String, skin: String) -> void:
+	if into.has(key) or DisplayServer.get_name() == "headless":
+		return
+	var holder := Node3D.new()
+	var box := AABB(Vector3(-0.2, 0, -0.2), Vector3(0.4, 0.3, 0.4))
+	if skin == "":
+		holder.add_child(CreatureModels.crablet(look))
+	else:
+		var a := Animal.make(look, skin, 0)
+		a.clock = 1.0
+		a.play("fly" if a.about.get("only_flies", false) else "rest")
+		a.step(0.6)
+		holder.add_child(a)
+		box = a.box_now()
+	await add(into, look, parent, key, [[], maxf(box.size.length() * 0.72, 0.05), box.get_center().y / 0.42, holder], null)
+
+
 static func add(into: Dictionary, look: Look, parent: Node, key: String, job: Array, meanwhile: Variant) -> void:
 	if into.has(key) or DisplayServer.get_name() == "headless":
 		return
 	into[key] = meanwhile
 	var view := _stage(look, parent, job[0], job[1], job[2])
+	if job.size() > 3:
+		view.get_child(0).add_child(job[3])
 	await parent.get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var picture: Image = view.get_texture().get_image()
