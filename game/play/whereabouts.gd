@@ -17,10 +17,15 @@ extends Node
 
 const HERE: Array[GDScript] = [
 	preload("res://world/neighbours/norris.gd"),
+	preload("res://world/neighbours/sid.gd"),
+	preload("res://world/neighbours/agnes.gd"),
+	preload("res://world/neighbours/keith.gd"),
 ]
 const EVERY := 1.0
 const NEAR := 3.2  ## Metres from which nobody walks up to them first.
 const FAR := 26.0  ## Out of sight.
+
+static var ask_again := false  ## Somebody has gone, and may be somewhere else now.
 
 var game: Node
 var spots := {}  ## Place to its NeighbourSpots.
@@ -47,6 +52,9 @@ func step(dt: float) -> void:
 	var again := _look_in <= 0.0
 	if again:
 		_look_in = EVERY
+	if ask_again:
+		ask_again = false
+		_asked.clear()
 	var talks := talking_to()
 	if talks != _talked:
 		if _talked != "":
@@ -111,7 +119,7 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 	for one: NeighbourSpots.One in s.ones.values():
 		one.manner = Named.manner(game.sim, one.id, now)
 		one.keeps = float(Ties.view(game.sim, one.id).get("keeps", 0.0))
-	var asked := "%s %d" % [game.light_now(), int(game.sim.state.visit.number)]
+	var asked := "%s %d %s" % [game.light_now(), int(game.sim.state.visit.number), game.sim.ashore]
 	var inside := s.get_parent()
 	if inside is Shore:  # Dressed anew, its animals are other ones.
 		asked += " %s" % [inside.animals.values().map(func(n: Node) -> int: return n.get_instance_id())]
@@ -176,7 +184,7 @@ func _is_seen(s: NeighbourSpots, id: String) -> bool:
 # --- Those who live in the garden already ----------------------------------------------------------------------------
 
 ## Animals of the garden (core/content.gd, "creatures") who turn out to be somebody, once they have moved in.
-const AT_HOME := {"penguin": "norris"}
+const AT_HOME := {"penguin": "norris", "gull": "sid"}
 
 
 ## Whether one of the garden's own animals is out just now, because the player can meet them down on the beach instead.

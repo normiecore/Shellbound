@@ -46,7 +46,8 @@ static func row(sim: Sim) -> Array[String]:
 	return all.slice(0, ceili(all.size() * left(sim)))
 
 
-static func _line(sim: Sim) -> Dictionary:
+## The washing line at home, or {}.
+static func line(sim: Sim) -> Dictionary:
 	for item: Dictionary in sim.state.home.items:
 		if item.id == "washing_line":
 			return item
@@ -56,7 +57,7 @@ static func _line(sim: Sim) -> Dictionary:
 ## Whether he is after a peg on this visit. Never before he has been met, or it would be a gull like any other.
 static func is_due(sim: Sim) -> bool:
 	var h := of(sim)
-	return Named.is_met(sim, WHO) and left(sim) == 1.0 and int(h.pegs) < MOST and int(sim.state.visit.number) - int(h.visit) >= EVERY and not _line(sim).is_empty()
+	return Named.is_met(sim, WHO) and left(sim) == 1.0 and int(h.pegs) < MOST and int(sim.state.visit.number) - int(h.visit) >= EVERY and not line(sim).is_empty()
 
 
 static func take(sim: Sim) -> bool:
@@ -67,3 +68,10 @@ static func take(sim: Sim) -> bool:
 	h.visit = int(sim.state.visit.number)
 	sim.dirty = true
 	return true
+
+
+## Whether he isn't on his post at home just now: he is down at the beach, or on the line with an eye on the pegs.
+static func is_out(sim: Sim, night: bool) -> bool:
+	if not Named.all().has(WHO) or sim.is_walking():
+		return is_due(sim) and not night
+	return sim.state.crab.place == "washing_cove" or sim.state.crab.place == "river_mouth" and sim.ashore or is_due(sim) and not night

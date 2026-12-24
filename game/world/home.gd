@@ -915,7 +915,7 @@ func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_movi
 				node.transform = _roost()
 				Regulars.live(node.get_child(0), dt, _seen_from(node, watcher), night)
 			"gull":
-				node.visible = _has("perch")
+				node.visible = _has("perch") and not Hoard.is_out(sim, night)
 				node.position = _perch()
 				Regulars.live(node.get_child(0), dt, _seen_from(node, watcher), not night)
 			"honeyeater":

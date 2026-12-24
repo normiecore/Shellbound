@@ -1,0 +1,129 @@
+extends "res://tests/faults.gd"
+## The neighbours along the water: the old gull, his row of things and the pegs, the turtle's nights, and Keith.
+## scripts/test.py strand
+
+
+func go_out(place: String, light: String, before := Callable()) -> void:
+	await open_home(Homes.full(main.content))
+	main.light_override = light
+	main.nipper._queue.clear()
+	sim.state.crab.place = place
+	sim.state.crab.next_place = sim.content.neighbours(place)[0]
+	if before.is_valid():
+		before.call()
+	var pose: Array = main.crab_pose()
+	main.crab.jump_to(pose[0], pose[1])
+	main.whereabouts.begin()
+	await wait(0.5)
+	main.ashore.go_down()
+	await until(func() -> bool: return main.mode == main.Mode.SHORE, "ashore on %s" % place, 40.0)
+	await wait(2.0)
+	main.nipper._queue.clear()
+	main.hud.hush()
+
+
+func one(place: String, id: String) -> NeighbourSpots.One:
+	return main.whereabouts.spots[place].ones.get(id)
+
+
+func meet(id: String) -> void:
+	Named._kept(sim, id).told["met"] = main.clock.now() - 9.0 * 86400.0
+
+
+func with_line() -> void:
+	if Hoard.line(sim).is_empty():
+		sim.state.bag.stored_items.append({"id": "washing_line", "from_place": "", "skin": null})
+		for x in 6:
+			for y in 6:
+				if Hoard.line(sim).is_empty() and sim.can_place("washing_line", Vector2i(x, y), 0):
+					sim.place_stored("washing_line", Vector2i(x, y), 0, main.clock.now())
+	main.home.refresh()
+
+
+func case_the_row_holds_what_it_should() -> void:
+	check(Hoard.row(sim).size() == Hoard.FIRST.size(), "the row begins with what he had: %s" % [Hoard.row(sim)])
+	check(not Hoard.take(sim), "nobody takes a peg before he is known")
+	meet("sid")
+	with_line()
+	check(not Hoard.line(sim).is_empty(), "there is a line to take one from")
+	var lost := 0
+	var had: int = sim.state.home.items.size()
+	for i in 40:
+		sim.state.visit.number = int(sim.state.visit.number) + 1
+		lost += int(Hoard.take(sim))
+		check(not Hoard.take(sim), "never two on one visit")
+	check(lost == Hoard.MOST and Hoard.row(sim).size() == Hoard.FIRST.size() + Hoard.MOST, "%d pegs, and then he has enough" % lost)
+	check(sim.state.home.items.size() == had, "nothing at home is gone")
+	Named._kept(sim, "sid").told["stops"] = 5.0
+	check(Hoard.row(sim).size() == ceili((Hoard.FIRST.size() + Hoard.MOST) * 0.5) and not Hoard.is_due(sim), "half of it goes back, and he takes no more")
+	Named._kept(sim, "sid").told["back"] = 6.0
+	check(Hoard.row(sim).is_empty(), "then all of it")
+	for wrong: Variant in [null, 4, {"pegs": "many"}, {"pegs": -3, "visit": []}, {"pegs": 900}]:
+		sim.state.hoard = wrong
+		check(Hoard.row(sim).size() >= 0 and int(Hoard.of(sim).pegs) in range(Hoard.MOST + 1), "a row with %s in it is mended" % [wrong])
+
+
+func case_he_leaves_with_a_peg() -> void:
+	await open_home(Homes.full(main.content))
+	main.light_override = "day"
+	sim.state.crab.place = "long_sand"
+	meet("sid")
+	with_line()
+	sim.state.visit.number = 40
+	main.whereabouts.begin()
+	await wait(2.0)
+	check(one("home", "sid") != null, "he is on the line")
+	if one("home", "sid") == null:
+		return
+	check(not main.home.animals.has("gull") or not main.home.animals.gull.visible, "and nowhere else at the same time")
+	await until(func() -> bool: return int(Hoard.of(sim).pegs) == 1, "he takes one", 70.0)
+	await until(func() -> bool: return one("home", "sid") == null, "and is gone", 40.0)
+
+
+func case_he_goes_down_to_his_row_and_up_again() -> void:
+	await go_out("river_mouth", "day")
+	var been := {}
+	for i in 60:
+		await wait(1.5)
+		if one("river_mouth", "sid"):
+			been[one("river_mouth", "sid").node.position.distance_to(Strand.POST) < 0.05] = true
+	check(been.size() == 2, "he is on his post and beside his things")
+
+
+func case_keith_keeps_himself_to_himself() -> void:
+	await go_out("river_mouth", "day")
+	var keith := one("river_mouth", "keith")
+	check(keith != null and keith.manner == "not_yet", "he is there, and won't talk")
+	main.walker.enter(Vector2i(14, 9), main.shore.at, main.shore.can_walk)
+	await wait(4.0)
+	var to: Vector3 = main.person.position - keith.node.position
+	check(absf(wrapf(keith.node.rotation.y - atan2(to.x, to.z), -PI, PI)) > 1.4 or keith.is_busy(), "he turns his back")
+	var tiles := {}
+	for i in 40:
+		await wait(1.5)
+		tiles[keith.tile] = true
+	check(tiles.size() >= 2, "and moves along")
+
+
+func case_the_turtle_has_her_nights() -> void:
+	var hers := 0
+	for night in 300:
+		hers += int(TurtleNights.is_hers(sim, night))
+	check(hers > 70 and hers < 130, "about one night in three: %d of 300" % hers)
+	var evening := 20450.0 * 86400.0 - GameClock.zone() + 22.0 * 3600.0
+	check(TurtleNights.night_of(evening) == TurtleNights.night_of(evening + 5.0 * 3600.0), "midnight doesn't change which night it is")
+	check(TurtleNights.night_of(evening) != TurtleNights.night_of(evening + 16.0 * 3600.0), "the next afternoon does")
+
+
+func case_she_comes_up_the_beach() -> void:
+	await go_out("long_sand", "night", func() -> void:
+		while not TurtleNights.is_hers(sim, TurtleNights.night_of(main.clock.now())):
+			sim.state.save_id = str(sim.state.save_id) + "x")
+	sim.by_night = true
+	main.whereabouts.begin()
+	await wait(2.0)
+	check(one("long_sand", "agnes") != null, "she is there on her night")
+	if one("long_sand", "agnes") == null:
+		return
+	await until(func() -> bool: return not one("long_sand", "agnes").is_busy(), "she gets to the top", 60.0)
+	check(one("long_sand", "agnes").tile == Strand.NEST_TILE, "and lies where she always does")
