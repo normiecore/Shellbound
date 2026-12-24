@@ -1,6 +1,6 @@
 extends "res://tests/faults.gd"
 ## Pictures of the neighbours along the water, in the iPhone's renderer as in scripts/places.py:
-##   ... -s res://tests/strand_shot.gd -- OUT NAME...     NAME is row, talk, keith, turtle, tracks or line
+##   ... -s res://tests/strand_shot.gd -- OUT NAME...     NAME is row, talk, keith, turtle, tracks, line or peg
 
 
 func _initialize() -> void:
@@ -21,7 +21,7 @@ func _initialize() -> void:
 	sim.state.visit.number = 20
 	Hoard.of(sim).pegs = 3
 	for name_: String in args.slice(1):
-		var place: String = {"turtle": "long_sand", "tracks": "long_sand", "line": "home"}.get(name_, "river_mouth")
+		var place: String = {"turtle": "long_sand", "tracks": "long_sand", "line": "home", "peg": "home"}.get(name_, "river_mouth")
 		main.light_override = "night" if name_ == "turtle" else "dawn" if name_ == "tracks" else "day"
 		if place != "home":
 			sim.state.crab.place = place
@@ -42,6 +42,8 @@ func _initialize() -> void:
 			Hoard.of(sim).visit = 0
 			main.home.refresh()
 			main.whereabouts.begin()
+			if name_ == "peg":
+				await frames(int(OS.get_environment("PEG_FRAMES")) if OS.has_environment("PEG_FRAMES") else 80)
 		await frames(260 if name_ == "turtle" else 40)
 		var who: String = {"row": "", "talk": "sid", "keith": "keith", "turtle": "agnes"}.get(name_, "")
 		if who != "":

@@ -11,7 +11,8 @@ const JETTY := Vector3(0.95, 1.11, 5.5)
 const LINE_END := Vector3(-1.38, 1.77, 0)
 const TOO_NEAR := 2.7  ## Metres from which he has had enough of being looked at.
 const WAITS := 40.0  ## Seconds on the line, if nobody comes.
-const GRAB := 0.8
+const GRAB := 1.9  ## He looks the other way first.
+const DAY := [["", 13.0], ["strut", 6.0], ["", 9.0], ["laugh", 3.5], ["", 11.0], ["sulk", 7.0]]
 const WINGS := 5.5  ## How much faster he flies than he walks.
 
 
@@ -27,7 +28,7 @@ static func here(sim: Sim, place: String, light: String) -> Dictionary:
 		"river_mouth":
 			var at_home := sim.creature_step("gull") == "settled"  # Then he comes down after the player.
 			if not after_peg and (sim.ashore or not at_home):
-				return {Hoard.WHO: {"at": Strand.POST, "yaw": -2.2, "act": "sleep" if light == "night" else "", "live": _up_and_down.bind(light == "night", at_home)}}
+				return {Hoard.WHO: {"at": Strand.POST, "yaw": -2.2, "act": "sleep" if light == "night" else "", "acts": [] if light == "night" else DAY, "live": _up_and_down.bind(light == "night", at_home)}}
 		"washing_cove":
 			if not after_peg:
 				return {Hoard.WHO: {"at": JETTY, "yaw": 0.6, "as": "gull", "act": "sleep" if light == "night" else ""}}
@@ -71,7 +72,7 @@ static func _up_and_down(spots: NeighbourSpots, one: NeighbourSpots.One, dt: flo
 			for i in 6:
 				var p: Vector3 = (ends[0] as Vector3).lerp(ends[1], i / 5.0)
 				way.append(Vector3(p.x, shore.floor_at(p.x, p.z), p.z))
-			spots.along(one.id, way, "go", NeighbourSpots.NOWHERE, Callable(), 0.6), WINGS)
+			spots.along(one.id, way, "strut", NeighbourSpots.NOWHERE, Callable(), 0.6), WINGS)
 
 
 static func _arc(from: Vector3, to: Vector3, high: float) -> Array:
@@ -102,7 +103,7 @@ static func _on_the_line(spots: NeighbourSpots, one: NeighbourSpots.One, dt: flo
 		if m.waits > 3.0 and (person.distance_to(at.origin) < TOO_NEAR or m.waits > WAITS):
 			m.grab = 0.0
 			one.yaw = at.basis.get_euler().y + PI * 0.5  # Along the rope, to the nearest peg.
-			one.act = "snatch" if one.node.has_method("can") and one.node.can("snatch") else "wary"
+			one.act = "snatch"
 		return
 	m.grab = float(m.grab) + dt
 	if m.grab > GRAB:
@@ -124,8 +125,6 @@ static func _away(spots: NeighbourSpots, one: NeighbourSpots.One) -> void:
 
 ## A peg in his bill, for as long as he can be seen with it.
 static func carry(a: Animal, look: Look) -> void:
-	if a.about.get("hidden", []).has("peg"):  # His own drawing has one.
-		return
 	var m := MeshKit.new(5)
 	HoardModels.peg(m, Vector3(0, -0.04, 0))
 	var peg := look.put(m, a, Vector3(0, 0.250, 0.205), false)
