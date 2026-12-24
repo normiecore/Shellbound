@@ -79,7 +79,7 @@ static func would_fit(sim: Sim, id: String, tile: Vector2i, turn: int) -> bool:
 		return false
 	var level := sim.terrace_of(tile)
 	for cell: Vector2i in sim.cells(id, tile, turn):
-		if level == "" or sim.terrace_of(cell) != level:
+		if level == "" or sim.terrace_of(cell) != level or not sim.takes(id, cell):
 			return false
 		var there := sim.item_at(cell)
 		if not there.is_empty() and (Sites.is_site(there.id) or there.id in [Friends.PARCEL, Bond.SHELL] or is_large(sim, there.id)):

@@ -107,6 +107,9 @@ func test_pond() -> void:
 	check(purse(sim) == [20, 16, 20] and Groundwork.is_wet(sim, Vector2i(4, 3)) and Groundwork.is_wet(sim, Vector2i(6, 3)), "two stones a square, past the edge too")
 	check(put(sim, "lantern", Vector2i(4, 3)).is_empty() and put(sim, "rug", Vector2i(4, 3)).is_empty() and not sim.can_plant(Vector2i(4, 3)), "nothing stands, lies or grows in it")
 	check(House.change(sim, "wall_timber+shingle", Vector2i(4, 3), START) != "", "and no room is built on it")
+	check(not MakeSpace.would_fit(sim, "bench", Vector2i(3, 3), 0), "nothing makes way for a bench that would stand in it")
+	var lamp := sim.item_at(Vector2i(3, 3))
+	check(not Groups.fits(sim, Groups.in_the_way(sim, [lamp]), [{"thing": lamp, "tile": Vector2i(4, 3), "turn": 0}]), "and nothing is carried into it")
 	draw(sim, "moss", [Vector2i(4, 3)])
 	check(purse(sim) == [20, 18, 19] and Groundwork.what_is(sim, Vector2i(4, 3)) == "moss", "it is filled in with whatever is drawn over it")
 

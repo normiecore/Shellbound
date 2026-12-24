@@ -100,7 +100,7 @@ static func fits(sim: Sim, way: Dictionary, moves: Array) -> bool:
 		var layer: Dictionary = way.ground if sim.content.is_ground(m.thing.id) else way.solid
 		var level := sim.terrace_of(m.tile)
 		for cell in sim.cells(m.thing.id, m.tile, m.turn):
-			if level == "" or sim.terrace_of(cell) != level or layer.has(cell) or way.plant.has(cell):
+			if level == "" or sim.terrace_of(cell) != level or not sim.takes(m.thing.id, cell) or layer.has(cell) or way.plant.has(cell):
 				return false
 		if not Rims.under(sim, sim.cells(m.thing.id, m.tile, m.turn)).is_empty():
 			return false
