@@ -9,6 +9,8 @@ var _rung := -99.0
 var _answers := 0
 var _knocks := 0
 var _dips := 0
+var _knew := -99.0
+var _waves := 0
 
 
 func _init(main: Node) -> void:
@@ -32,7 +34,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 				game.dressing.touch_line(thing, at)
 		"sewing_basket": game.dressing.touch_basket(thing)
 		"fire_ring": game.cooking.touch_fire(thing)
-		"lantern": _lantern(thing)
+		"lantern", "door_lamp": _lantern(thing)
 		"water_bowl", "small_pond": _splash(thing)
 		"table": _table(thing)
 		"bench", "tarp_shelter", "flat_stone", "little_boat", "low_wall": sit(thing)
@@ -41,6 +43,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		"shell_chime": game.stories.chime(thing)
 		"perch_post": game.stories.whistle(thing)
 		"deep_bell": _bell(thing)
+		"first_cup": _first_cup(thing)
 		"tin_bath": _tin_bath(thing)
 		"big_teapot": _big_teapot(thing)
 		"keepsake_shelf": _shelf(thing)
@@ -89,6 +92,33 @@ func _bell(bell: Dictionary) -> void:
 	var lines: Array = game.words.chamber.home
 	game.hud.say((lines[_answers % lines.size()] as String) % game.sentence_name(), 4.5)
 	_answers += 1
+
+
+## The crab knows it at once, and says so with the claw that can be seen from here.
+func _first_cup(cup: Dictionary) -> void:
+	game.sound.effect("cup", 1.1, 0.7)
+	game.home.pop(int(cup.uid), 0.05, false)
+	game.buzz(0.15)
+	if game.time() - _knew < 6.0 or game.crab_is_moving():
+		return
+	_knew = game.time()
+	var here: int = game.homes
+	await get_tree().create_timer(0.5).timeout
+	if here != game.homes or game.mode != game.Mode.HOME or game.hud.is_open():
+		return
+	var crab: CrabModel = game.crab
+	crab.happy = 3.0
+	crab.tap_side = 1
+	var wave := create_tween().set_trans(Tween.TRANS_SINE)
+	wave.tween_property(crab, "tap_claw", 1.0, 0.8)
+	for i in 2:
+		wave.tween_property(crab, "tap_claw", 0.88, 0.3)
+		wave.tween_property(crab, "tap_claw", 1.0, 0.3)
+	wave.tween_property(crab, "tap_claw", 0.0, 0.8)
+	game.sound.effect("crab_yes", 1.0, 0.6)
+	var lines: Array = game.words.cupboard.home
+	game.hud.say((lines[_waves % lines.size()] as String) % game.sentence_name(), 4.5)
+	_waves += 1
 
 
 ## A hand in the water, and whoever is small or has wings takes it for an invitation.

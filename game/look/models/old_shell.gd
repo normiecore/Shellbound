@@ -131,7 +131,7 @@ static func _spire(m: MeshKit, c: Vector3, how: String) -> void:
 		return _paint(u * TAU, f, up, p, how), true)
 
 
-## Sunk nearly to its top lip, and choked with grass.
+## Sunk to the middle. What grew over it, and the door behind that, are in vane_models.gd.
 static func _mouth(m: MeshKit, c: Vector3, how: String) -> void:
 	var side := MOUTH.cross(Vector3.UP)
 	var middle := c + MOUTH * 4.72 + Vector3(0, 1.30, 0)
@@ -139,17 +139,15 @@ static func _mouth(m: MeshKit, c: Vector3, how: String) -> void:
 	var thick := []
 	for i in 11:
 		var a := lerpf(-0.25, PI + 0.25, i / 10.0)
-		lip.append(middle + side * cos(a) * 1.05 + Vector3(0, sin(a) * 0.86, 0) - MOUTH * 0.22 * sin(a))
+		lip.append(middle + side * cos(a) * 1.12 + Vector3(0, sin(a) * 1.16, 0) - MOUTH * 0.26 * sin(a))
 		thick.append(0.17 + 0.09 * sin(a))
 	m.tube(lip, thick, Color("8f8a4c") if how == "hidden" else Color("ecdccb"), 8, 18)
 	var before := m.glow
 	m.glow = -1.75
 	m.surf(18, 8, func(u: float, v: float) -> Vector3:
 		var a := u * TAU
-		return middle - MOUTH * (0.02 + 0.20 * maxf(0.0, sin(a)) * v) + side * cos(a) * 1.03 * v + Vector3(0, sin(a) * 0.84 * v, 0),
+		return middle - MOUTH * (0.16 + 0.24 * maxf(0.0, sin(a)) * v) + side * cos(a) * 1.10 * v + Vector3(0, sin(a) * 1.14 * v, 0),
 		func(_u: float, v: float, _p: Vector3) -> Color: return Color("1f1a1e").lerp(Color("5a4640"), smoothstep(0.75, 1.0, v)), true)
-	for i in 5:  # What was carried in, or fell in.
-		ShoulderModels.stone(m, middle + side * [-0.66, -0.28, 0.18, 0.60, 0.86][i] + MOUTH * [0.06, 0.18, 0.08, 0.14, 0.04][i] + Vector3(0, [0.12, 0.02, 0.20, 0.0, 0.05][i], 0), Vector3(0.34, [0.30, 0.18, 0.34, 0.20, 0.24][i], 0.26), ShoulderModels.STONE, 0.8, Vector3(0, i * 1.3, 0.1), 9, 6)
 	m.glow = before
 
 
@@ -188,11 +186,6 @@ static func _grass(m: MeshKit, c: Vector3, how: String) -> void:
 		var q := pow(SHRINK, 1.0 + i % 2 + u)
 		var out := side * cos(u * TAU) + side.cross(axis) * sin(u * TAU)
 		_handful(m, c + SPIRE[1].lerp(SPIRE[0], q) + out * SPIRE[2] * q * 0.92, Vector3(out.x, 0, out.z).normalized(), m.rng.randf_range(0.6, 1.0) * (0.35 + q))
-	var along := MOUTH.cross(Vector3.UP)
-	var strands: int = {"hidden": 9, "wild": 6, "clear": 2}[how]
-	for i in strands:  # Over the mouth.
-		var a := lerpf(0.15, PI - 0.15, (i + 0.5) / strands)
-		_handful(m, c + MOUTH * (4.78 - 0.22 * sin(a)) + Vector3(0, 1.34 + sin(a) * 1.00, 0) + along * cos(a) * 1.08, MOUTH, m.rng.randf_range(0.4, 0.8) * (0.35 + 0.65 * sin(a)))
 	if how == "clear":
 		return
 	for i in 26 if how == "hidden" else 16:  # The garden, gone to grass.

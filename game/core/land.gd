@@ -1,7 +1,7 @@
 class_name Land
 extends RefCounted
-## More garden, a square at a time. Boards are laid beside a terrace, out over the shell, and anything can stand on them.
-## Grass sown on boards makes lawn of them, and then plants grow there too. Each square is one thing in state.home.items,
+## More garden, a square at a time. Boards are laid beside a terrace, out over the shell, and anything can stand on them
+## or grow on them, each plant in its own heap of earth. Grass sown on boards makes lawn of them, which is only for looks. Each square is one thing in state.home.items,
 ## so it is saved, sent to friends and looked back on like any other. Sim.terrace_of() counts it as part of its terrace.
 
 const BOARDS := "boards"

@@ -5,6 +5,7 @@ extends Node
 const HOLD := 0.26  ## Seconds a finger rests on a thing before it comes loose.
 const ABOVE := 74.0  ## How far above the finger a carried thing hangs, so the thumb never hides it.
 const WARM := 8.0  ## Seconds after a drop in which a tap turns the thing, and its tokens stay (play/arrange.gd).
+const NUDGE := 2.6  ## Tiles. How far something long may move over to have room side on.
 const RUN := 1.0  ## Seconds more, without moving, after which a piece of fence brings the whole run.
 const STILL := 12.0  ## Points a finger may move in that time.
 const EDGE := 44.0  ## Points from a side of the screen within which the view slides that way while something is carried.
@@ -15,7 +16,7 @@ const MATTER := {"hut": "wood", "cottage": "stone", "perch_post": "wood", "small
 	"sewing_basket": "cloth", "knitting_basket": "cloth", "mending_tray": "wood", "fire_ring": "stone",
 	"sandcastle": "earth", "driftwood_arch": "wood", "lantern_string": "wood", "feast_table": "wood", "small_sandcastle": "wood", "small_driftwood_arch": "wood",
 	"small_lantern_string": "wood", "small_feast_table": "wood", "parcel": "cloth", "patchwork": "cloth", "patchwork_cushion": "cloth",
-	"crab_nook": "wood", "shell_smooth": "stone", "shell_ridged": "stone", "half_shell": "stone", "deep_bell": "wood", "tin_bath": "metal", "big_teapot": "stone", "ferry_bucket": "wood", "doorstep_shell": "stone"}
+	"crab_nook": "wood", "shell_smooth": "stone", "shell_ridged": "stone", "half_shell": "stone", "deep_bell": "wood", "tin_bath": "metal", "big_teapot": "stone", "ferry_bucket": "wood", "first_cup": "stone", "door_lamp": "metal", "doorstep_shell": "stone"}
 const SMALL := ["gift", "dye", "dish", "keepsake"]  ## Small things out of the satchel, carried to someone or something.
 const FACE_LIFT := 4.4
 const FACE_ON := 0.62  ## The view's turn from which the crab's face can be seen under the garden's edge.
@@ -29,6 +30,7 @@ var _press := -1
 var _press_for := 0.0
 var _warm := -1
 var _warm_for := 0.0
+var _pivot := {}  ## What was last turned where it stands: {uid, tile, turn, about}. All its turns go round the same middle.
 var warmed := 0  ## How many times something has been set down or finished.
 var _patch := Node3D.new()  ## The dark patch where a carried thing will land.
 var _patches: Array[Node3D] = []  ## The same for whatever goes along with it.
@@ -699,6 +701,8 @@ func _move(job: Dictionary) -> bool:
 			return false
 		Groups.move(sim, moves)
 	game.arrange.moved(before)
+	if job.plant:
+		sim.mark_seen("dug")
 	return true
 
 
@@ -788,12 +792,42 @@ func _hand_over(uid: int, build_it: bool) -> void:
 		game.chores.sow(thing)
 
 
-## A tap turns it for a while from now.
+## A tap turns it for a while from now, and its tokens lie beside it.
 func keep_warm(uid: int) -> void:
 	_warm = uid
 	_warm_for = WARM
 	warmed += 1
-	_say_turn()
+	if not game.sim.by_uid(uid).has("stage"):
+		_say_turn()
+
+
+## A plant that stands where it is comes loose, as if it had been held, and is in the hand.
+func pull_up(plant: Dictionary) -> void:
+	var uid := int(plant.uid)
+	game.chores.finish_now(uid)
+	lift({"id": plant.id, "how": "move", "thing": plant, "plant": true, "turn": 0, "uid": uid}, game.home.things[uid])
+
+
+## Out of the ground and into the satchel, exactly as it is, with its earth.
+func dig_up(plant: Dictionary) -> void:
+	var uid := int(plant.uid)
+	game.chores.finish_now(uid)
+	var flying := Node3D.new()
+	game.add_child(flying)
+	game.look.put_mesh(PlantModels.body(plant.id, int(plant.stage)), flying)
+	flying.global_transform = game.home.global_transform * game.home.rest_of(plant)
+	puff(flying.global_position, 0.7)
+	game.sound.effect("scoop", 0.95, 0.8)
+	game.buzz(0.4)
+	MakeSpace.lift_out(game.sim, plant, game.clock.now())
+	game.home.refresh()
+	game.into_satchel(flying, flying.queue_free)
+	var called: String = game.content.name_of(plant.id)
+	if game.sim.seen("dug"):
+		game.hud.got(called)
+	else:
+		game.hud.say(game.words.hints.dug % called.to_lower(), 5.0)
+	game.sim.mark_seen("dug")
 
 
 ## Into the satchel, or back to where it was if it does not belong there.
@@ -806,6 +840,7 @@ func _put_back(job: Dictionary) -> void:
 		game.together.unwrap(job.thing)  # A parcel put in the satchel is opened on the way.
 	elif job.how == "move" and job.stow and job.plant:
 		MakeSpace.lift_out(game.sim, job.thing, game.clock.now())
+		game.sim.mark_seen("dug")
 	elif job.how == "move" and job.stow:
 		for thing: Dictionary in job.crew:
 			game.furniture.put_away(thing)
@@ -941,26 +976,39 @@ func warm_thing() -> Dictionary:
 	return game.sim.by_uid(_warm) if _warm_for > 0.0 else {}
 
 
+## A quarter round. Something long that has no room side on just where it stands moves over a little to where it has.
 func turn(thing: Dictionary) -> void:
 	var uid := int(thing.uid)
+	var from := Sim.tile_of(thing)
+	if _pivot.get("uid") != uid or _pivot.tile != from or _pivot.turn != int(thing.turn):
+		_pivot = {"uid": uid, "about": Vector2(from) + Vector2(game.content.size_of(thing.id, int(thing.turn)) - Vector2i.ONE) * 0.5}
 	for i in 3:
 		var to_turn := (int(thing.turn) + 1 + i) % 4
-		if game.sim.can_place(thing.id, Sim.tile_of(thing), to_turn, uid):
+		var tile: Variant = game.sim.room_turned(thing, to_turn, _pivot.about, NUDGE)
+		if tile != null:
 			var node: Node3D = game.home.things[uid]
 			var was := node.rotation.y
-			var grows: Array = game.sim.cells(thing.id, Sim.tile_of(thing), int(thing.turn)).map(game.sim.plant_at).filter(func(p: Dictionary) -> bool: return not p.is_empty()) if game.content.is_planter(thing.id) else []
-			var stood := grows.map(func(p: Dictionary) -> Vector3: return game.home.things[int(p.uid)].position - node.position)
-			game.sim.move_thing(thing, Sim.tile_of(thing), to_turn)
+			var stood := node.position
+			var grows: Array = game.sim.cells(thing.id, from, int(thing.turn)).map(game.sim.plant_at).filter(func(p: Dictionary) -> bool: return not p.is_empty()) if game.content.is_planter(thing.id) else []
+			var offs := grows.map(func(p: Dictionary) -> Vector3: return game.home.things[int(p.uid)].position - stood)
+			game.sim.move_thing(thing, tile, to_turn)
+			_pivot.merge({"tile": tile, "turn": to_turn}, true)
 			game.home.refresh()
 			var to := node.rotation.y
+			var stands := node.position
 			for j in grows.size():
-				_swing_round(game.home.things[int(grows[j].uid)], int(grows[j].uid), stood[j], node.position, wrapf(to - was, -PI, PI))
+				_swing_round(game.home.things[int(grows[j].uid)], int(grows[j].uid), offs[j], stands, wrapf(to - was, -PI, PI))
 			node.rotation.y = was
-			game.home.move(uid).tween_property(node, "rotation:y", was + wrapf(to - was, -PI, PI), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			node.position = stood
+			var swing: Tween = game.home.move(uid).set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			swing.tween_property(node, "rotation:y", was + wrapf(to - was, -PI, PI), 0.22)
+			swing.tween_property(node, "position", stands, 0.22)
 			node.scale = Vector3.ONE
 			_warm_for = WARM
 			thud(thing.id, 0.6)
 			_make_room()
+			if i > 0:
+				game.hud.say(game.words.hints.no_room_turned, 3.5)
 			return
 	game.home.pop(uid, 0.05)
 

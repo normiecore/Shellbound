@@ -1,7 +1,7 @@
 class_name Arrange
 extends Node
 ## Arranging with one thumb. For a few seconds after something has been set down, small glazed tokens lie beside it: turn
-## it, colour it, have another, put it back. Nothing needs them, and they go by themselves. While pieces that belong in a
+## it, colour it, have another, put it back. A plant that is touched while it wants nothing can be dug up. Nothing needs them, and they go by themselves. While pieces that belong in a
 ## row are being set down, a pale one waits where the next would go, and a touch lays it.
 
 const SIZE := 25.0  ## Half as wide as a token, in points. With larger text they are larger too.
@@ -10,8 +10,8 @@ const DAB := 24.5  ## The same two for the colours, which lie closer.
 const DABS := 52.0
 const LAID := 14.0  ## Seconds the pale one waits.
 const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else.
-const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back"}
-const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a")}
+const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up"}
+const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45")}
 const WAYS := [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]
 
 var game: Node
@@ -62,7 +62,7 @@ func step(dt: float) -> void:
 		_uid = want
 		_colours = false
 		_side = ""
-		_naming = not game.sim.seen("tokens")
+		_naming = not game.sim.seen("dug" if game.sim.by_uid(want).has("stage") else "tokens")
 		_look_in = 0.0
 		_fill()
 		here = not tokens.is_empty()
@@ -79,7 +79,7 @@ func step(dt: float) -> void:
 	_out = move_toward(_out, float(here), dt * (5.0 if here else 4.0))
 	for token in tokens:
 		token.age += dt
-	if _naming and _out >= 1.0 and not tokens.is_empty() and tokens[0].age > 2.0:
+	if _naming and _out >= 1.0 and not tokens.is_empty() and tokens[0].age > 2.0 and not game.sim.by_uid(_uid).has("stage"):
 		game.sim.mark_seen("tokens")
 	if _out <= 0.0 and not here:
 		_uid = -1
@@ -142,6 +142,8 @@ func _fill() -> void:
 				want.append({"kind": "another"})
 			elif _is_made(Land.more(thing.id)):
 				want.append({"kind": "another", "faint": true})
+		elif not game.sim.is_first_visit():
+			want.append({"kind": "dig"})
 		if _undo_of == _uid or game.space.can_undo(_uid):
 			want.append({"kind": "back"})
 	var had := tokens.duplicate()
@@ -352,6 +354,10 @@ func takes(event: InputEvent) -> bool:
 			_held = {}
 			_one_more(game.sim.by_uid(_uid))
 			return true
+		if token.kind == "dig":  # Carried off to somewhere else.
+			_held = {}
+			game.hands.pull_up(game.sim.by_uid(_uid))
+			return true
 		_hand_on()
 		return false
 	var i: int = _held.i
@@ -393,7 +399,8 @@ func _act(token: Dictionary) -> void:
 	var thing: Dictionary = game.sim.by_uid(_uid)
 	if thing.is_empty():
 		return
-	game.sim.mark_seen("tokens")
+	if not thing.has("stage"):
+		game.sim.mark_seen("tokens")
 	game.hands.stay_warm()
 	_look_in = 0.0
 	match token.kind:
@@ -417,6 +424,8 @@ func _act(token: Dictionary) -> void:
 				_put_beside(thing)
 		"back":
 			put_back()
+		"dig":
+			game.hands.dig_up(thing)
 
 
 # --- Colour -------------------------------------------------------------------------------------------------------
@@ -696,6 +705,7 @@ func _draw() -> void:
 		match token.kind:
 			"turn": _arrow(clear)
 			"back": _back(clear)
+			"dig": _spade(clear)
 			"colour": _flowers(clear)
 			"another": _more(thing, clear, token.faint)
 		if _named():
@@ -756,6 +766,20 @@ func _back(clear: float) -> void:
 		line.append(Vector2(4.0 + cos(a) * 7.0, 2.0 + sin(a) * 7.0))
 	line.append(Vector2(-5, -5))
 	_stroke(line, Vector2(-5, -5), Vector2.LEFT, clear)
+
+
+## A small spade, its blade in a heap of earth.
+func _spade(clear: float) -> void:
+	_layer.draw_circle(Vector2(-6, 10), 5.2, Color(Color("5b3d2a"), clear), true, -1.0, true)
+	_layer.draw_circle(Vector2(1, 11), 4.2, Color(Color("6d4a33"), clear), true, -1.0, true)
+	var way := Vector2(1, -1).normalized()
+	var side := way.orthogonal()
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		var tip: Vector2 = Vector2(-9, 9) + pass_[0]
+		var neck := tip + way * 11.0
+		_layer.draw_colored_polygon(PackedVector2Array([tip, tip + way * 4.0 + side * 5.2, neck + side * 4.6, neck - side * 4.6, tip + way * 4.0 - side * 5.2]), pass_[1])
+		_layer.draw_line(neck, neck + way * 12.0, pass_[1], 3.4, true)
+		_layer.draw_line(neck + way * 12.0 - side * 4.4, neck + way * 12.0 + side * 4.4, pass_[1], 3.6, true)
 
 
 ## Petals in the colours that are known.
