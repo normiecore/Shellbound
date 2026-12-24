@@ -19,7 +19,9 @@ static func ideas(sim: Sim, now: float) -> Array:
 	if sim.ashore:
 		_ashore(sim, now, out)
 	else:
-		_newcomers(sim, out)
+		var settled := int(sim.state.visit.number) > WAVED
+		if not settled:
+			_newcomers(sim, out)
 		if may_hope(sim) and sim.seen("made") and sim.seen("nudged") and not sim.seen("hopes"):  # The first walk is a good time to choose what comes next.
 			_add(out, "choose", "satchel")
 		if sim.is_walking():
@@ -31,6 +33,8 @@ static func ideas(sim: Sim, now: float) -> Array:
 		_later(sim, now, rest)
 		Hopes.into(sim, rest)
 		out.append_array(rest)
+		if settled:
+			_newcomers(sim, out)
 		_something_now(sim, out)
 	return out
 
@@ -44,6 +48,7 @@ static func _newcomers(sim: Sim, out: Array) -> void:
 		_add(out, "line_rest", "line", {}, {"have": Residents.LINE.size() - left.size(), "need": Residents.LINE.size()})
 
 
+const WAVED := 12  ## Visits. Whoever has let them wave for so long has seen them, and something else may come first.
 const GIVE_FOR := 3  ## Visits. Whoever hasn't given a present by then knows they can, and other things come first.
 const TOP := 4  ## As many as the note at the top left ever shows.
 const TENDING := ["pick", "pick_some", "water", "water_some"]
@@ -470,7 +475,8 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 	if not sim.crabs.mine().is_empty() and not sim.seen("crab_book"):  # Once somebody small lives here, there is a book they are in.
 		_add(out, "book", "satchel")
 	_kin(sim, out)
-	var fresh_seed := sim.seen("planted") and _next_seed(sim) != "" and not _grows_here(sim, _next_seed(sim))
+	_family(sim, out)
+	var fresh_seed: bool = sim.seen("planted") and sim.state.home.plants.size() < FULL_OF_GREEN and _next_seed(sim) != "" and not _grows_here(sim, _next_seed(sim))
 	if fresh_seed:
 		_add(out, "plant", "satchel", _seed_words(sim), {"show": _next_seed(sim), "names": Names.called(sim.content, _next_seed(sim))})
 	var fresh := next_to_make(sim) if sim.seen("made") else ""
@@ -531,6 +537,27 @@ static func _kin(sim: Sim, out: Array) -> void:
 		return
 
 
+## Somebody who would have young if there were a nest for them, and an egg that wants a warm hand today.
+static func _family(sim: Sim, out: Array) -> void:
+	var egg := Young.egg(sim)
+	var nest := Young.nest(sim)
+	if not egg.is_empty():
+		var by := Kin.by_uid(sim, int(egg.parent))
+		if not egg.done and not nest.is_empty() and not by.is_empty():
+			_add(out, "young_warm", "thing", {"name": Kin.called(by)}, {"uid": int(nest.uid), "have": int(egg.days), "need": Young.HATCHES})
+		return
+	var parent := Young.parent(sim)
+	if parent.is_empty() or not nest.is_empty():
+		return
+	if sim.stored_count(Kin.HOUSE.nest) > 0:
+		_add(out, "young_put", "satchel", {"name": Kin.called(parent)}, {"show": Kin.HOUSE.nest})
+		return
+	for item: Dictionary in sim.state.home.items:
+		if item.id == Kin.WHEEL:
+			_add(out, "young_nest", "thing", {"name": Kin.called(parent)}, {"uid": int(item.uid)})
+			return
+
+
 ## What is ready to pick and what could do with water. Once picking is familiar this comes after anything new, and the
 ## whole garden is one idea, so that a garden that grows never turns into a list of chores.
 static func _garden(sim: Sim, now: float, out: Array) -> void:
@@ -554,7 +581,9 @@ static func _things_to_try(sim: Sim, out: Array) -> void:
 			_add(out, "basket", "satchel", {}, {"show": "sewing_basket"})
 	if placed.has("fire_ring") and not sim.seen("cooked") and not Kitchen.larder(sim).is_empty():
 		_add(out, "cook", "thing", {}, {"uid": placed.fire_ring})
-	if placed.has("fire_ring") and sim.seen("cooked") and sim.seen("ate"):
+	_at_the_bench(sim, placed, out)
+	_side_by_side(sim, out)
+	if placed.has("fire_ring") and sim.seen("cooked") and sim.seen("ate") and (sim.state.kitchen.recipes_utc.size() < DISHES or int(sim.state.visit.number) % 4 == 0):
 		var mix := Kitchen.untried(sim)
 		if not mix.is_empty():
 			_add(out, "cook_new", "thing", {"thing": Content.listed(mix.map(func(id: String) -> String: return sim.content.plants[id].gift))}, {"uid": placed.fire_ring})
@@ -568,6 +597,34 @@ static func _things_to_try(sim: Sim, out: Array) -> void:
 		if sim.content.objects.get(id, {}).has("try") and not sim.seen("used:" + id):
 			_add(out, "use_" + id, "thing", {}, {"uid": placed[id]})
 			break
+
+
+const DISHES := 8  ## By then they know that anything may go in the pot, and it is only said now and then.
+
+
+## Something for the garden that the bench could make right now and that they have never had.
+static func _at_the_bench(sim: Sim, placed: Dictionary, out: Array) -> void:
+	if not placed.has("workbench"):
+		return
+	for job: String in Workshop.jobs(sim):
+		for of: String in Workshop.materials(sim, job):
+			var id := Workshop.thing_of(job, of)
+			if Workshop.has_enough(sim, job, of) and not placed.has(id) and sim.stored_count(id) == 0:
+				_add(out, "bench", "thing", {"thing": sim.content.some_of(id)}, {"uid": placed.workbench, "names": Names.called(sim.content, id)})
+				return
+
+
+## Two flowers they have both grown, which would make a third if they stood together.
+static func _side_by_side(sim: Sim, out: Array) -> void:
+	for id: String in Crosses.ALL:
+		var two: Array = Crosses.ALL[id].of
+		if sim.state.crosses.has(id) or Deeds.holds(sim, {"grown": id}) or not two.all(func(p: String) -> bool: return Deeds.holds(sim, {"grown": p})):
+			continue
+		for plant: Dictionary in sim.state.home.plants:
+			if plant.id in two:
+				_add(out, "cross", "thing", {"one": sim.content.name_of(two[0]).to_lower(), "other": sim.content.name_of(two[1]).to_lower()}, {"uid": int(plant.uid),
+					"names": Names.called(sim.content, two[0]).merged(Names.called(sim.content, two[1]))})
+				return
 
 
 ## Something they could make now and never have. What an animal is waiting for comes first.
@@ -668,6 +725,7 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 	_add(out, "rest", "player")
 
 
+const FULL_OF_GREEN := 24  ## Plants. With so many, one more kind in the satchel is no longer news.
 const LEAFY := 10  ## Plants, and
 const TIGHT := 6  ## free tiles, from which plants are taking up the garden.
 

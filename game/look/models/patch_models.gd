@@ -5,7 +5,7 @@ extends RefCounted
 
 const FINE := 0.016  ## How far a wild plant may be from the one at home, in metres. River Mouth has little to spare.
 
-const OURS := ["driftwood", "fibre", "shells", "clay", "glass", "copper"]
+const OURS := ["driftwood", "fibre", "shells", "clay", "glass", "copper", "reeds", "wax", "sandstone", "bark"]
 
 static var _made := {}
 
@@ -20,7 +20,7 @@ static func gift(kind: String) -> Mesh:
 
 ## Where the star goes over it.
 static func high(kind: String) -> float:
-	var own := {"driftwood": 0.62, "fibre": 0.85, "shells": 0.42, "clay": 0.52, "glass": 0.40, "copper": 0.62}
+	var own := {"driftwood": 0.62, "fibre": 0.85, "shells": 0.42, "clay": 0.52, "glass": 0.40, "copper": 0.62, "reeds": 1.15, "wax": 0.62, "sandstone": 0.56, "bark": 0.72}
 	return own[kind] if own.has(kind) else PlantModels.height(kind, 2) + 0.1
 
 
@@ -36,7 +36,9 @@ static func _part(kind: String, part: String) -> Mesh:
 		if kind in OURS:
 			_made[key] = {"driftwoodstem": _driftwood_stem, "driftwoodgift": _driftwood_gift, "fibrestem": _fibre_stem, "fibregift": _fibre_gift,
 				"shellsstem": _shells_stem, "shellsgift": _shells_gift, "claystem": _clay_stem, "claygift": _clay_gift,
-				"glassstem": _glass_stem, "glassgift": _glass_gift, "copperstem": _copper_stem, "coppergift": _copper_gift}[key].call().mesh()
+				"glassstem": _glass_stem, "glassgift": _glass_gift, "copperstem": _copper_stem, "coppergift": _copper_gift,
+				"reedsstem": _reeds_stem, "reedsgift": _reeds_gift, "waxstem": _wax_stem, "waxgift": _wax_gift,
+				"sandstonestem": _sandstone_stem, "sandstonegift": _sandstone_gift, "barkstem": _bark_stem, "barkgift": _bark_gift}[key].call().mesh()
 		else:
 			_made[key] = Nature.simpler(PlantModels.gift(kind) if part == "gift" else PlantModels.body(kind, 2), FINE)
 	return _made[key]
@@ -192,3 +194,123 @@ static func _sheet(m: MeshKit, at: Vector3, size: Vector2, turn: Vector3, color:
 			return at + b * Vector3(x * size.x, 0.035 * sin(x * 7.0) + (0.012 if top else -0.012), (v - 0.5) * size.y),
 			func(u: float, v: float, _p: Vector3) -> Color: return color.lerp(Color("d58a58"), 0.75 * smoothstep(0.38, 0.5, maxf(absf(u - 0.5), absf(v - 0.5)))), false, false)
 	m.stuff = ""
+
+
+## Cut ends standing in mud.
+static func _reeds_stem() -> MeshKit:
+	var m := MeshKit.new(83)
+	m.stuff = "wet_sand"
+	m.ball(Vector3(0, -0.03, 0), Vector3(0.44, 0.08, 0.32), Color("7a6248"), 10, 3, 0.05)
+	m.stuff = ""
+	for i in 9:
+		var a := i * 2.4
+		var at := Vector3(cos(a), 0, sin(a) * 0.72) * 0.11 * sqrt(float(i))
+		m.stick(at, at + Vector3(0.01, 0.13 + 0.02 * (i % 3), 0), 0.014, Color("8fa35c"), 4)
+	return m
+
+
+## Tall and straight, with brown heads that lean with the wind.
+static func _reeds_gift() -> MeshKit:
+	var m := MeshKit.new(84)
+	for i in 9:
+		var a := i * 2.4
+		var at := Vector3(cos(a), 0, sin(a) * 0.72) * 0.11 * sqrt(float(i)) + Vector3(0, 0.10, 0)
+		var to := at + Vector3(cos(a) * 0.09, 0.78 + 0.07 * (i * 5 % 4), sin(a) * 0.09)
+		m.tube([at, to], [0.014, 0.009], m.vary(Color("8aa65a"), 0.05), 4, 1)
+		if i % 3 != 2:
+			m.tube([to - (to - at) * 0.20, to - (to - at) * 0.16, to - (to - at) * 0.03, to], [0.012, 0.032, 0.030, 0.010], Color("7d4f32"), 6, 3)
+	m.tuft(Vector3(0, 0.06, 0), 9, 0.62, Color("6f9048"), Color("bccb7c"), 0.032, 0.30)
+	return m
+
+
+## A hollow log on its side. The bees that lived in it have found a larger one.
+static func _wax_stem() -> MeshKit:
+	var m := MeshKit.new(85)
+	m.stuff = "wood"
+	m.tube([Vector3(-0.52, 0.19, -0.18), Vector3(0.0, 0.22, -0.20), Vector3(0.46, 0.19, -0.14)], [0.17, 0.21, 0.18], Color("94765a"), 11, 6)
+	m.tube([Vector3(0.10, 0.32, -0.22), Vector3(0.20, 0.50, -0.30)], [0.07, 0.035], Color("94765a"), 7, 2)
+	m.stuff = ""
+	m.ball(Vector3(-0.05, 0.25, 0.005), Vector3(0.22, 0.12, 0.022), Color("33241f"), 12, 5)
+	m.stuff = "moss"
+	m.ball(Vector3(0.24, 0.35, -0.16), Vector3(0.20, 0.05, 0.12), Color("7a9c55"), 9, 3, 0.05)
+	m.stuff = ""
+	return m
+
+
+## Slabs of old comb leaning on it, the colour of toffee.
+static func _wax_gift() -> MeshKit:
+	var m := MeshKit.new(86)
+	m.stuff = "smooth"
+	for each: Array in [[Vector3(-0.26, 0.17, 0.16), Vector3(-0.35, 0.25, 0.10), 0.185], [Vector3(0.05, 0.19, 0.22), Vector3(-0.45, -0.15, -0.08), 0.205], [Vector3(0.32, 0.13, 0.20), Vector3(-0.60, 0.50, 0.0), 0.150]]:
+		_comb(m, each[0], each[1], each[2])
+	m.stuff = ""
+	return m
+
+
+## Cells pressed in both faces of a round slab.
+static func _comb(m: MeshKit, at: Vector3, turn: Vector3, wide: float) -> void:
+	var b := Basis.from_euler(turn)
+	var wax := Color("e6a93c")
+	m.surf(18, 5, func(u: float, v: float) -> Vector3:
+		var k := roundi(v * 5)
+		var out: float = [0.0, 0.88, 1.0, 1.0, 0.88, 0.0][k] * wide * (1.0 + 0.05 * sin(u * TAU * 3.0))
+		return at + b * Vector3(cos(u * TAU) * out, sin(u * TAU) * out, [0.036, 0.036, 0.022, -0.022, -0.036, -0.036][k]), wax, true)
+	for y in range(-2, 3):
+		for x in range(-2, 3):
+			var p := Vector2((x + 0.5 * absf(float(y % 2))) * 0.40, y * 0.36) * wide
+			if p.length() < wide * 0.84:
+				m.ball(at + b * Vector3(p.x, p.y, 0.036), b.get_scale() * Vector3(0.15, 0.15, 0.03) * wide, Color("a9671f"), 6, 3)
+
+
+## A shelf of it breaking out of the slope.
+static func _sandstone_stem() -> MeshKit:
+	var m := MeshKit.new(87)
+	m.stuff = "rock"
+	m.ball(Vector3(-0.04, 0.06, -0.24), Vector3(0.62, 0.17, 0.30), Color("cf955c"), 12, 5, 0.06)
+	m.ball(Vector3(0.05, 0.22, -0.28), Vector3(0.48, 0.12, 0.25), Color("e6ba80"), 11, 5, 0.06)
+	m.stuff = "sand"
+	m.ball(Vector3(0.0, -0.03, 0.16), Vector3(0.60, 0.07, 0.36), Color("eacf9c"), 11, 3, 0.05)
+	m.stuff = ""
+	return m
+
+
+## Blocks that have split off along their layers.
+static func _sandstone_gift() -> MeshKit:
+	var m := MeshKit.new(88)
+	m.stuff = "rock"
+	for each: Array in [[Vector3(-0.27, 0.11, 0.18), Vector3(0.34, 0.20, 0.26), 0.3], [Vector3(0.16, 0.12, 0.24), Vector3(0.38, 0.22, 0.27), -0.25], [Vector3(-0.05, 0.32, 0.14), Vector3(0.36, 0.17, 0.25), 0.12]]:
+		var turn := Vector3(0, each[2], 0)
+		var size: Vector3 = each[1]
+		for i in 3:
+			m.box(each[0] + Vector3(0, (i - 1) * size.y / 3.0, 0), Vector3(size.x - 0.015 * (i % 2), size.y / 3.0, size.z - 0.015 * (i % 2)), [Color("dc9a5a"), Color("f0cf98"), Color("cb8350")][(i + int(size.x * 100.0)) % 3], turn, 0.012)
+	m.stuff = ""
+	return m
+
+
+## The foot of a paperbark, white and flaking.
+static func _bark_stem() -> MeshKit:
+	var m := MeshKit.new(89)
+	m.stuff = "wood"
+	m.tube([Vector3(-0.02, -0.03, -0.24), Vector3(-0.03, 0.26, -0.24), Vector3(0.0, 0.60, -0.26)], [0.25, 0.20, 0.17], Color("d8c4ac"), 11, 6)
+	m.ball(Vector3(0.0, 0.60, -0.26), Vector3(0.168, 0.03, 0.168), Color("b58a68"), 11, 4)
+	for side: float in [-1.0, 1.0]:
+		m.tube([Vector3(side * 0.10, 0.16, -0.20), Vector3(side * 0.30, 0.05, -0.10), Vector3(side * 0.48, -0.02, -0.02)], [0.09, 0.06, 0.02], Color("cbb59b"), 7, 4)
+	m.stuff = ""
+	return m
+
+
+## Sheets of it, some rolled up as they fell.
+static func _bark_gift() -> MeshKit:
+	var m := MeshKit.new(90)
+	m.stuff = "wood"
+	for each: Array in [[Vector3(-0.24, 0.09, 0.20), 0.35, 0.095, 0.50], [Vector3(0.18, 0.09, 0.26), -0.25, 0.090, 0.46], [Vector3(-0.02, 0.23, 0.22), 0.08, 0.080, 0.44]]:
+		var b := Basis(Vector3.UP, each[1])
+		var wide: float = each[2]
+		var long: float = each[3]
+		m.surf(6, 14, func(u: float, v: float) -> Vector3:  # Rolled a turn and a half.
+			var a := v * TAU * 1.5
+			var out := wide * lerpf(1.0, 0.42, v)
+			return each[0] + b * Vector3((u - 0.5) * long, cos(a) * out, sin(a) * out),
+			func(u: float, v: float, _p: Vector3) -> Color: return Color("f0e2cd") if roundi(v * 14.0 + u * 6.0) % 3 else Color("c99f82"))
+	m.stuff = ""
+	return m

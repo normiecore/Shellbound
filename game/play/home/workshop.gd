@@ -16,7 +16,41 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 	if thing.id == "feeder":
 		go_to(thing, _at_feeder.bind(thing))
 		return true
-	return false
+	match thing.id:
+		"copper_bell": go_to(thing, _ring.bind(thing))
+		"wax_lamp":
+			game.sound.effect("lamp_on" if game.sim.switch(thing) else "lamp_off", 1.0, 0.9)
+			game.buzz(0.15)
+			game.home.refresh()
+			used(thing)
+		"reed_nest", "bark_hollow", "sandstone_bank": go_to(thing, _look_in.bind(thing))
+		_: return false
+	return true
+
+
+## Everybody who lives here and isn't asleep comes to see.
+func _ring(bell: Dictionary) -> void:
+	used(bell)
+	gesture("pat", 0.5)
+	game.sound.effect("bell", 1.0, 1.0)
+	game.buzz(0.4)
+	var part := part_of(bell, "bell")
+	if part:
+		var t := part.create_tween()
+		t.tween_method(func(k: float) -> void: part.rotation.x = 0.55 * sin(k * TAU * 3.0) * pow(1.0 - k, 1.5), 0.0, 1.0, 2.6)
+	var n: int = game.kin.call_all()
+	if n == 0 or not game.sim.seen("rung"):
+		say("rung" if n > 0 else "nobody", 4.0)
+	if n > 0:
+		game.sim.mark_seen("rung")
+
+
+## Whether somebody is at its door now, or is likely to be.
+func _look_in(shelter: Dictionary) -> void:
+	used(shelter)
+	var node := node_of(shelter)
+	var there: bool = node != null and game.wildlife.at_home.ones.any(func(one: Critters.One) -> bool: return one.spot.ends_with("_door") and one.node.global_position.distance_to(node.global_position) < 1.6)
+	say("home_to" if there else "to_let", 4.0)
 
 
 ## A channel is walked on like a path. A touch right on one says whether it runs.

@@ -451,7 +451,7 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 			"clay":
 				out.clay = Pottery.tidy(value)
 			"last":  # On the workbench: only what is made next time starts from it.
-				out.last = Workshop.tidy(value)
+				out.last = Workshop.tidy(value, value.job if value is Dictionary and value.get("job") in Workshop.JOBS else "feeder")
 	if look.has("rings"):
 		out.merge(Pottery.tidy(look))
 	if thing.get("id") == "feeder":
