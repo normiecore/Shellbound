@@ -177,6 +177,9 @@ static func add(into: Dictionary, look: Look, parent: Node, key: String, job: Ar
 	await RenderingServer.frame_post_draw
 	var picture: Image = view.get_texture().get_image()
 	if picture:
+		if look.night > 0.0:  # The light of the garden falls on these as well, and at night they would hardly show on a tray.
+			picture.convert(Image.FORMAT_RGBA8)
+			picture.adjust_bcs(1.0 + 0.8 * look.night, 1.0, 1.0 + 0.2 * look.night)
 		into[key] = ImageTexture.create_from_image(picture)
 	view.queue_free()
 

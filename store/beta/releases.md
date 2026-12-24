@@ -16,21 +16,21 @@ New
 - Animals that live at your home can have a name, and each has a page. Somebody may turn up who needs a little looking after.
 - The sewing basket isn't only for you any more, and there are new things to sew. Somebody at home may have opinions about it. So may the neighbours.
 - A potter's wheel comes sooner, and makes more than pots.
-- In mind keeps everything anybody has asked for or mentioned, by place, with its steps. It's in the satchel, and under the line at the top left.
+- In mind, in the satchel, keeps everything anybody has asked for or mentioned, by place and with its steps.
 - What animals and people say stands in a bubble over their heads. A small bubble means they have something new to say.
+- The satchel, Build and Settings share one new look, by your thumb, with more of your garden in view. Touch the garden or pull down to put them away.
 - Build upwards: a floor above your rooms, with a balcony if you like. The button is over the tray, on Walls.
-- A fifth roof, new pictures on the round buttons, and new things to build with, each found at one place on the island. Three more walls and two more roofs are made of them.
+- New walls and roofs, made of things that are each found at one place on the island.
 - Something glints at home when there is a place you haven't found yet.
 - Things in the garden do each other good. It matters what stands beside what.
 - Beaches begin quieter, and fill up as your garden does.
 - Plants that are ready to pick are easier to spot.
 - Somebody at home would like a word. They've been meaning to introduce themselves.
 - What you do ashore can turn up at home, or leave you something.
-- Some of the animals have more of a face. Go up to one and see.
+- Some of the animals have more of a face. Go up to one and see how it looks at you.
 - Everybody you can talk to has a small voice of their own. It goes quiet with Sound in Settings.
-- Something new to touch by the water at the Sounding Caves, and somebody new out on the ice. Go after dark, dressed warmly.
-- Undo, over the Build tray, goes back a step at a time, with everything handed back. Something you have just made, sown or coloured can be put back too.
-- Plant a row of seeds with one touch each. When several plants want something, touch one, and the button beside it does the rest.
+- Undo, over the Build tray. Something you have just made, sown or coloured can be put back too.
+- Plant a row of seeds with one touch each, and tend many plants from one.
 - Somebody at the Sounding Caves gets about more than they used to.
 - There is a round door in the hill on Grass Shoulder.
 
@@ -54,8 +54,7 @@ Please try
 - Talk to somebody, then go back to what you were doing. Was it easy to read, and plain who was speaking?
 - Grow a few different plants and leave them a day. Did anything happen that you didn't expect?
 - Build a floor above, then go up and put something there. Was it clear how?
-- Find out what the post at the Sounding Caves does. Was it clear?
-- Draw something at home, then change your mind. Was Undo where you looked for it?
+- Open the satchel, Build and Settings. Is anything hard to find, read or reach?
 
 ## 20261224.1014
 

@@ -48,7 +48,7 @@ def take(program: str, game: Path, out: Path, shots: list) -> dict:
         env["VK_ICD_FILENAMES"] = "/opt/lavapipe/lvp_icd.json"
     with tempfile.TemporaryDirectory() as own:
         run = subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 390x844x24", program, "--path", game, "--rendering-driver", "vulkan", "--rendering-method", "mobile",
-                              "--audio-driver", "Dummy", "--resolution", "390x844", "--fixed-fps", "15", "-s", "res://tests/places.gd", "--", out, *shots],
+                              "--audio-driver", "Dummy", "--resolution", "390x844", "--fixed-fps", "15", "-s", "res://tests/" + ("panels_shot.gd" if any(s.startswith("panels") for s in shots) else "places.gd"), "--", out, *shots],
                              capture_output=True, text=True, env={**env, "XDG_DATA_HOME": own}, timeout=600)
     found = {m[0]: [int(m[1]), int(m[2])] for m in re.findall(r"^PLACE (\S+) (\d+) (\d+)$", run.stdout, re.M)}
     if len(found) < len(shots) or "SCRIPT ERROR" in run.stdout + run.stderr:
