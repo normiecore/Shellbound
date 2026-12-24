@@ -177,3 +177,28 @@ func hear_out() -> void:
 		else:
 			answers[0].pressed.emit()
 	check(false, "the talk comes to an end")
+
+
+## Something to wear, from the end of a talk, out on the rocks where he lives.
+func case_he_can_have_a_hat() -> void:
+	await go_out("sounding_caves", "day")
+	sim.state.creatures.erase("penguin")
+	main.whereabouts.begin()
+	await wait(2.0)
+	Named.tell(sim, "norris", main.clock.now())
+	var hat := Wardrobe.find(sim, "woolly_hat", main.clock.now())
+	hat.dye = "silver_grass"
+	main.dressing._asked.clear()  # He was in one of the others.
+	var offered: Array = main.dressing.offer({"who": "norris"})
+	check(offered.size() == 2, "after a talk he is offered something to wear")
+	if offered.is_empty():
+		return
+	offered[1].call()
+	await until(func() -> bool: return main.hud.cloth.out > 0.95, "what he could wear is laid out")
+	main.satchel._choose(main.hud.cloth.things.filter(func(t: Dictionary) -> bool: return t.id == str(int(hat.uid)))[0], 0)
+	await wait(0.5)
+	check(norris().node.get_meta("worn", {}).has("head"), "and has it on")
+	main.hud.close()
+	main.whereabouts.begin()
+	await wait(1.0)
+	check(norris().node.get_meta("worn", {}).has("head"), "and still does the next time he is put out")
