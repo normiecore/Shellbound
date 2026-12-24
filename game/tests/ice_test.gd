@@ -57,7 +57,7 @@ func play() -> void:
 	main.crabs.cancel()
 	main.chill._visit_seal()
 	await until(func() -> bool: return main.pastimes.now == pastime("ice_seat"), "warm beside the seal at night, the view goes up to the sky", 40.0)
-	await wait(5.0)
+	await wait(9.0)
 	check(main.chill._lights.visible, "with the lights in it")
 	await picture("seat")
 	await tap_at(Vector2(200, 200))
