@@ -463,9 +463,9 @@ func go_up() -> void:
 		crab.settling = 0.7
 
 
-func _home_again() -> void:
+func _home_again(was_away := false) -> void:
 	land().set_far(true)
-	game.sim.come_home(game.clock.now())
+	game.sim.come_home(game.clock.now(), was_away)
 	game.home.refresh()
 	game.home.show_animals()
 
@@ -480,7 +480,7 @@ func leave_now() -> void:
 		game.person.reparent(game.home, false)
 	game.shore = null
 	game.walker.enter(game.free_tile_near(Vector2i(2, 4)), game.home.tile_middle, game.open_at_home)
-	_home_again()
+	_home_again(true)
 
 
 # --- Moving about -------------------------------------------------------------------------------------------------
