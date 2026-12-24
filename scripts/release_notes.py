@@ -1,7 +1,7 @@
 """Puts the release log into TestFlight's What to Test: this release at the top, then the last few.
 
-    python3 scripts/release_notes.py show [BUILD]    prints what testers of that build read (the top of the log, if none is given)
-    python3 scripts/release_notes.py check           stops a build whose notes are missing or are those of the last build
+    python3 scripts/release_notes.py show [BUILD]    prints what testers of that build read (the top of the log, if none is given), and warns if it is too long
+    python3 scripts/release_notes.py check           stops a build whose notes are missing, too long or those of the last build
     python3 scripts/release_notes.py send BUILD      gives Apple the notes of a build, waiting until it is there
 
 The log is store/beta/releases.md, and what it says there about writing it is all there is to know. The TestFlight workflow
@@ -52,8 +52,8 @@ def past(body):
     return re.split(r"^Please try$", body, flags=re.M)[0].strip()
 
 
-def compose(found, build="", more=""):
-    """What testers of a build read. Past releases go in whole or not at all."""
+def compose(found, build="", more="", draft=False):
+    """What testers of a build read. Past releases go in whole or not at all. Only a draft may be longer than Apple allows."""
     names = [name for name, _ in found]
     if build in names:
         first = names.index(build)
@@ -62,8 +62,12 @@ def compose(found, build="", more=""):
     else:
         fail(f"{LOG.name} has no notes for {build or "any build"}.")
     text = f"THIS RELEASE{', ' + build if build else ''}\n\n{found[first][1]}\n\n{more.strip()}".strip()
-    if len(text.encode()) > LIMIT:
-        fail(f"The notes for this release are longer than Apple's {LIMIT}.")
+    size = len(text.encode())
+    if size > LIMIT:
+        why = f"The notes for this release are {size} long and Apple takes {LIMIT}. Shorten them in {LOG.name} before the build."
+        if not draft:
+            fail(why)
+        print("::warning::" + why)  # Many changes add a line at once. None of them should have to wait for that.
     title = "\n\nPAST RELEASES"
     for name, body in found[first + 1:first + 1 + PAST]:
         entry = f"{title}\n\n{name}\n{past(body)}"
@@ -74,9 +78,9 @@ def compose(found, build="", more=""):
     return text
 
 
-def notes(build=""):
+def notes(build="", draft=False):
     from friends_beta import words
-    return compose(releases(LOG.read_text()), build, words("what_to_test"))
+    return compose(releases(LOG.read_text()), build, words("what_to_test"), draft)
 
 
 def stale(found, last):
@@ -151,7 +155,7 @@ def main(step="show", build=""):
     if build and not re.fullmatch(r"\d{8}\.\d{1,4}", build) or step == "send" and not build:
         fail("Give a build number, such as 20261231.915.")
     if step == "show":
-        print(notes(build))
+        print(notes(build, draft=True))
     elif step == "check":
         check()
     elif step == "send":
