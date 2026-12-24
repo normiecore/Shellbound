@@ -163,6 +163,7 @@ func _grow(one: Critters.One) -> void:
 		one.as_big = big
 		one.node.scale = Vector3.ONE * Regulars.grown(one.id) * big
 	one.node.young = YOUNG[one.own.age]
+	one.node.nature = Kin.nature_of(one.own)
 
 
 ## Off what has been put down in the garden, and out of everybody else's way.
@@ -465,6 +466,7 @@ func _glad(creature: String) -> void:
 	for a: Node in _home.animals[creature].find_children("*", "Node3D", true, false):
 		if a is Animal:
 			a.glad = 4.2
+			a.nature = Kin.nature_of(Kin.settled(game.sim, creature))  # It may have moved in since it was drawn.
 
 
 func _tell(text: String, seconds := 4.5) -> void:

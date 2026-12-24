@@ -26,7 +26,7 @@ New
 - Beaches begin quieter, and fill up as your garden does.
 - Plants that are ready to pick are easier to spot.
 - What you do ashore can turn up at home, or leave you something.
-- There is a gap in the old fence behind one of the beaches.
+- There is a gap in the old fence behind one of the beaches. It goes further than it looks.
 - Postcards can show what you have changed.
 - Some of the animals have more of a face. Go up to one and see how it looks at you.
 - Undo, over the Build tray: go back over what you drew, a step at a time, with everything handed back.
