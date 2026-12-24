@@ -12,11 +12,12 @@ const LIFT := 2.9  ## How far the garden is raised above the tray.
 const SLIP := 9.0  ## Points a finger slides on the tray before it pulls the row along.
 const STEP := 9.0  ## Points between the places looked at along a drag.
 const NAMES := {"boards": "Boards", "grass": "Grass", "sand": "Sand", "stone": "Stone", "moss": "Moss", "soil": "Soil", "water": "Pond", "path": "Path", "deck": "Decking", "checker_tile": "Checked", "mosaic": "Mosaic",
-	"wall_timber": "Timber", "wall_stone": "Stone", "wall_lime": "Plaster", "wall_reed": "Reed", "roof_shingle": "Shingles", "roof_tile": "Tiles", "roof_thatch": "Thatch", "roof_turf": "Turf",
+	"wall_timber": "Timber", "wall_stone": "Stone", "wall_lime": "Plaster", "wall_reed": "Reed", "roof_shingle": "Shingles", "roof_tile": "Tiles", "roof_thatch": "Thatch", "roof_turf": "Turf", "roof_shell": "Shell", "wall_open": "Balcony", "stairs": "Stairs",
 	"side_door": "Door", "side_window": "Window", "side_wall": "Wall", "side_open": "Open"}
 const MATTER := {"boards": "wood", "stone": "stone", "water": "stone", "path": "stone", "deck": "wood", "checker_tile": "stone", "mosaic": "stone",
-	"wall_timber": "wood", "wall_stone": "stone", "wall_lime": "stone", "wall_reed": "wood", "roof_shingle": "wood", "roof_tile": "stone", "roof_thatch": "wood", "remove_house": "wood"}
+	"wall_timber": "wood", "wall_stone": "stone", "wall_lime": "stone", "wall_reed": "wood", "roof_shingle": "wood", "roof_tile": "stone", "roof_thatch": "wood", "roof_shell": "stone", "wall_open": "wood", "remove_house": "wood"}
 const TABS := ["Ground", "Walls", "Roof", "Doors"]
+const FLOORS := ["Go downstairs", "Go upstairs"]  ## What the button says while the other floor is drawn on.
 const TAB := 34.0  ## How high a tab stands out of the tray.
 const NEAR := 46.0  ## Points from a finger to the wall it means.
 const GLAZE := Color("3f8790")
@@ -25,6 +26,7 @@ var game: Node
 var on := false  ## The tray is out.
 var what := "boards"  ## Chosen: one of what is on this tab, or what takes away.
 var tab := 0  ## One of TABS.
+var high := false  ## Walls and doors are drawn on the floor above.
 var roof := "shingle"  ## The roof chosen last, for new rooms.
 var _had := ["boards", "wall_timber", "roof_shingle", "side_door"]  ## What was chosen last on each tab.
 var stroke: Groundwork.Stroke  ## What the finger is drawing now, or null.
@@ -110,7 +112,7 @@ func bump() -> void:
 
 
 func lift_view() -> float:
-	return LIFT if on else 0.0
+	return (LIFT - 1.4 * float(is_high())) if on else 0.0
 
 
 func open() -> void:
@@ -121,6 +123,7 @@ func open() -> void:
 	game.hud.hush()
 	game.arrange.clear()
 	game.hands.unpress()
+	high = House.is_up(game.walker.tile) and has_floors()
 	_was_zoom = game.view.zoom
 	if game.view.zoom > CLOSER:
 		game.create_tween().tween_property(game.view, "zoom", CLOSER, 0.01 if game.view.still else 0.45).set_trans(Tween.TRANS_SINE)
@@ -133,9 +136,9 @@ func open() -> void:
 ## What there is to choose from on this tab.
 func choices() -> Array:
 	match tab:
-		1: return House.WALLS.map(func(id: String) -> String: return "wall_" + id)
+		1: return House.WALLS.map(func(id: String) -> String: return "wall_" + id) + ([House.BALCONY] if is_high() else [])
 		2: return House.ROOFS.map(func(id: String) -> String: return "roof_" + id)
-		3: return House.SIDES.map(func(id: String) -> String: return "side_" + id)
+		3: return House.SIDES.map(func(id: String) -> String: return "side_" + id) + (["stairs"] if not House.plan(game.sim).stairs.is_empty() else [])
 	return Groundwork.choices(game.sim)
 
 
@@ -157,6 +160,24 @@ func show_tab(i: int) -> void:
 	_mark_out()
 
 
+## Whether the floor above can be chosen: there is a house, and it is walls or doors that are drawn.
+func has_floors() -> bool:
+	return not House.map(game.sim).is_empty()
+
+
+func is_high() -> bool:
+	return high and tab in [1, 3] and has_floors()
+
+
+func set_high(up: bool) -> void:
+	high = up
+	if what not in choices():
+		what = choices()[0]
+	_slide = minf(_slide, _widest())
+	game.sound.effect("page", 1.25 if up else 1.0, 0.5)
+	_mark_out()
+
+
 ## How houses are shown meanwhile.
 func house_view() -> int:
 	return [HouseView.PLAN, HouseView.PLAN, HouseView.WHOLE, HouseView.WALLS][tab]
@@ -164,7 +185,7 @@ func house_view() -> int:
 
 ## What the rules are asked for.
 func _brush() -> String:
-	return what + "+" + roof if what.begins_with("wall_") else what
+	return what + "+" + roof if what.begins_with("wall_") and what != House.BALCONY else what
 
 
 func close() -> void:
@@ -187,6 +208,10 @@ func _mark_out() -> void:
 	if what in Groundwork.SURFACES:
 		for level: String in game.sim.state.home.terraces:
 			free.append_array(Content.land_tiles(level).filter(func(t: Vector2i) -> bool: return Land.fits(game.sim, Land.BOARDS, t)))
+	elif is_high() and tab == 1 and not is_removing():
+		for t: Vector2i in House.map(game.sim):
+			if not House.is_up(t) and not House.map(game.sim).has(House.up(t)):
+				free.append(House.up(t))
 	game.home.stake_out(free)
 
 
@@ -243,7 +268,7 @@ func _touch(event: InputEventScreenTouch) -> bool:
 			return false
 		return true
 	_at = event.position
-	if _box().has_point(event.position) or _spot(event.position).begins_with("tab"):
+	if _box().has_point(event.position) or _spot(event.position).begins_with("tab") or _spot(event.position) == "floor":
 		_finger = event.index
 		_from = event.position
 		_slid = false
@@ -274,10 +299,15 @@ func lose_finger() -> void:
 
 ## The wall under the finger, one of a house's lines, becomes a door or a window.
 func _set_side() -> void:
+	if what == "stairs":
+		_move_stairs()
+		return
 	var best := NEAR
 	var found := []
 	var lines: Dictionary = House.plan(game.sim).sides
 	for line: Vector3i in lines:
+		if House.is_up(lines[line][0]) != is_high():
+			continue
 		var side: Vector2i = Rims.SIDES[lines[line][1]]
 		var foot: Vector3 = game.home.tile_middle(lines[line][0]) + Vector3(side.x, 0, side.y) * 0.5
 		for y: float in [0.5, 1.2, 1.9]:
@@ -299,13 +329,33 @@ func _set_side() -> void:
 		game.sound.effect("tap", 0.8, 0.5)
 
 
+## The stairs of a house come up where it is touched.
+func _move_stairs() -> void:
+	var tile: Variant = _tile_at(_at, false)
+	if tile == null or _line == Vector3i(tile.x, tile.y, -1):
+		return
+	_line = Vector3i(tile.x, tile.y, -1)
+	if House.set_stair(game.sim, tile):
+		game.home.refresh()
+		game.home.houses.pop([tile])
+		game.sound.effect("place", 1.0, 0.9)
+		game.buzz(0.4)
+	elif not House.is_stair(game.sim, tile):
+		game.sound.effect("tap", 0.7, 0.7)
+		game.hud.say(game.words.hints.house_stairs_here, 4.0)
+
+
 ## Where a finger is over the garden, or over somewhere it could go on. What stands there doesn't matter.
 func tile_at(at: Vector2) -> Variant:
 	if tab == 2:  # A roof is drawn on where it is seen.
 		var up: Variant = _tile_at(at, true)
-		if up != null and not House.at(game.sim, up).is_empty():
+		if up != null and _has_roof(up):
 			return up
 	return _tile_at(at, false)
+
+
+func _has_roof(tile: Vector2i) -> bool:
+	return not House.at(game.sim, tile).is_empty() and (House.at(game.sim, tile).wall != "" if House.is_up(tile) else House.at(game.sim, House.up(tile)).is_empty())
 
 
 func _tile_at(at: Vector2, lifted: bool) -> Variant:
@@ -314,12 +364,21 @@ func _tile_at(at: Vector2, lifted: bool) -> Variant:
 	var d: Vector3 = inv.basis * game.view.project_ray_normal(at)
 	var best := INF
 	var found: Variant = null
-	for level: String in game.sim.state.home.terraces:
+	var levels: Array = game.sim.state.home.terraces.map(func(id: String) -> String: return "above_" + id if is_high() else id)
+	if tab == 2 and lifted:
+		levels = game.sim.levels()
+	for level: String in levels:
 		if not Home.TOP.has(level) or d.y > -0.001:
 			continue
 		var far: float = (Home.TOP[level] + (HouseView.STOREY + 0.3 if tab == 2 and lifted else 0.0) - o.y) / d.y
 		var p := o + d * far
 		var tile := Vector2i(floori(p.x + 3.3), floori(p.z + 6.0 - Home.FRONT))
+		if level.begins_with("above_"):
+			tile = House.up(tile)
+			if House.level_up(tile) == level and House.at(game.sim, House.down(tile)).has("wall") and far > 0.0 and far < best:
+				best = far
+				found = tile
+			continue
 		if far > 0.0 and far < best and (Content.rect_of(level).has_point(tile) or Content.land_level(tile) == level):
 			best = far
 			found = tile
@@ -408,8 +467,9 @@ func _why() -> String:
 	var short := stroke.short_of()
 	if short != "":
 		return hints.ground_short % Satchel.list({short: 1}).get_slice(" ", 1)
-	var said := {"most": hints.ground_most, "used": hints.land_used, "full": hints.ground_roots if what == "stone" else hints.land_full, "far": hints.ground_far,
-		"tall": hints.house_tall, "many": hints.house_most, "bare": hints.house_bare}
+	var said := {"most": hints.ground_most, "used": hints.land_used, "full": hints.house_full if is_high() else hints.ground_roots if what == "stone" else hints.land_full, "far": hints.ground_far,
+		"tall": hints.house_tall, "many": hints.house_most, "bare": hints.house_bare,
+		"stairs": hints.house_stairs, "above": hints.house_above, "under": hints.house_under}
 	for reason: String in said:
 		if reason in stroke.refused.values() and (reason != "far" or stroke.tiles.is_empty()):
 			return said[reason]
@@ -424,6 +484,9 @@ func _choose(spot: String) -> void:
 		close()
 		return
 	if spot == "tray":
+		return
+	if spot == "floor":
+		set_high(not high)
 		return
 	if spot.begins_with("tab"):
 		show_tab(int(spot.trim_prefix("tab")))
@@ -498,8 +561,19 @@ func _tab_box(i: int) -> Rect2:
 	return Rect2(10.0 + i * wide, b.position.y - TAB, wide - 4.0, TAB + 2.0)
 
 
+## The button above the tray that changes floors, or nothing where there is only one to draw on.
+func _floor_box() -> Rect2:
+	if tab not in [1, 3] or not has_floors() or tab == 3 and House.floors(game.sim).is_empty():
+		return Rect2()
+	var b := _box()
+	var wide := _bold.get_string_size(FLOORS[0], HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(17)).x + 44.0
+	return Rect2(b.end.x - wide - 12.0, b.position.y - TAB - 14.0 - Paper.pt(17) - 18.0, wide, Paper.pt(17) + 18.0)
+
+
 ## What on the tray lies under a finger: "done", "remove", "tab0" and on, something to draw with or "".
 func _spot(at: Vector2) -> String:
+	if _floor_box().has_area() and _floor_box().grow(4.0).has_point(at):
+		return "floor"
 	for i in TABS.size():
 		if _tab_box(i).grow_individual(2, 6, 2, 0).has_point(at):
 			return "tab%d" % i
@@ -529,6 +603,13 @@ func _draw_tray() -> void:
 			_draw_tab(i, Color("e6d8b8"), Paper.SOFT_INK)
 	_layer.draw_style_box(page, b)
 	_draw_tab(tab, Paper.PAGE, Paper.INK)
+	var other := _floor_box()
+	if other.has_area():
+		_layer.draw_style_box(Paper.box(Paper.INK if not high else Paper.SEA, 16), other)
+		var tip := Vector2(other.position.x + 17.0, other.get_center().y)
+		var way := 5.0 if high else -5.0
+		_layer.draw_polyline(PackedVector2Array([tip + Vector2(-6, -way * 0.6), tip + Vector2(0, way * 0.6), tip + Vector2(6, -way * 0.6)]), Paper.PAGE, 2.6, true)
+		_text(_bold, Vector2(other.position.x + 20.0, other.get_center().y + Paper.pt(17) * 0.33), FLOORS[int(not high)], Paper.pt(17), Paper.PAGE, other.size.x - 24.0)
 	# What there is to pay with.
 	var bag: Dictionary = game.sim.state.bag.materials
 	var after := stroke.cost() if stroke else {}
@@ -562,7 +643,10 @@ func _draw_tray() -> void:
 			_layer.draw_texture_rect(picture, Rect2(box.get_center().x - PICTURE * 0.5, box.position.y + 2.0, PICTURE, PICTURE), false)
 		var line := box.position.y + PICTURE + Paper.pt(14) + 1.0
 		_text(_bold, Vector2(box.position.x, line), NAMES[id], Paper.pt(15), Paper.INK, box.size.x)
-		_text(_plain, Vector2(box.position.x, line + Paper.pt(14)), _price(id), Paper.pt(12), Paper.SOFT_INK, box.size.x)
+		var small := Paper.pt(12)
+		while small > 8 and _plain.get_string_size(_price(id), HORIZONTAL_ALIGNMENT_LEFT, -1, small).x > box.size.x - 2.0:
+			small -= 1
+		_text(_plain, Vector2(box.position.x, line + Paper.pt(14)), _price(id), small, Paper.SOFT_INK, box.size.x)
 	if stroke and not stroke.tiles.is_empty():
 		_draw_pill()
 
@@ -571,8 +655,11 @@ func _picture(id: String) -> Texture2D:
 	if tab == 0:
 		return game.satchel.picture_of(Groundwork.picture_of(id))
 	var key := "house:" + id
+	var tall := 0.9 if tab == 2 and id != "roof_shell" else HouseView.STOREY
+	if id == House.BALCONY:
+		tall = 1.2
 	if not game.hud.thumbs.has(key) and not game.hud.thumbs.is_empty():
-		Thumbs.add(game.hud.thumbs, game.look, self, key, [[HouseView.sample(id)], 1.5 if tab == 2 else 2.2, 0.9 if tab == 2 else HouseView.STOREY], null)
+		Thumbs.add(game.hud.thumbs, game.look, self, key, [[HouseView.sample(id)], 1.5 if tab == 2 else 2.2, tall], null)
 	return game.hud.thumbs.get(key)
 
 
@@ -586,12 +673,17 @@ func _draw_tab(i: int, fill: Color, ink: Color) -> void:
 
 
 func _price(id: String) -> String:
-	if id.begins_with("side_"):
+	if id.begins_with("side_") or id == "stairs":
 		return ""
 	if id.begins_with("roof_"):
 		return Satchel.list(House.cost_of(id))
+	if id == House.BALCONY:
+		return Satchel.list(House.cost_of(id))
 	if id.begins_with("wall_"):
-		return Satchel.list(House.COST[id.trim_prefix("wall_")])
+		var takes_it: Dictionary = House.COST[id.trim_prefix("wall_")].duplicate()
+		if is_high():  # With its floor.
+			House._sum(takes_it, House.FLOOR)
+		return Satchel.list(takes_it)
 	if id in Groundwork.PIECES:
 		var stored: int = game.sim.stored_count(id)
 		var about: Dictionary = game.content.objects[id]

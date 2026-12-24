@@ -13,6 +13,15 @@ page is not about it.
 ## Next build
 
 New
+- Build upwards: a floor above your rooms, with a balcony if you like. The button is over the tray, on Walls.
+- A fifth roof.
+
+Please try
+- Build a floor above, then go up and put something there. Was it clear how?
+
+## 20261224.1014
+
+New
 - Build rooms: draw walls and roofs with a finger, using the trowel beside the satchel.
 - Four kinds of wall and four of roof. Draw one over another to change it.
 - A new ground to lay, and a reason to try them all.

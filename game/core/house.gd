@@ -5,20 +5,30 @@ extends RefCounted
 ## room, whatever each is made of. Nobody has to think of a way in: a room without a door gets one.
 ##
 ## Each square is a thing in state.home.items on a layer of its own: {id: "house", wall, roof, sides, back, roof_back}.
-## `wall` is one of WALLS, or "" for a porch, and `roof` one of ROOFS. `sides` holds what the player chose for a line,
+## The floor above is squares of the same kind ABOVE tiles further along x, so that whatever goes by tiles works up there
+## too. There, a square without walls is a balcony. A floor of two squares or more has stairs, which place themselves:
+## `stair` marks the square they come up on, and nothing stands on it or on the one below it.
+##
+## `wall` is one of WALLS, or "" for a porch or a balcony, and `roof` one of ROOFS. `sides` holds what the player chose for a line,
 ## {"0" to "3", as in Rims: one of SIDES}. `back` and `roof_back` are what is handed back for the walls and for the roof.
 
 const ID := "house"
 const WALLS := ["timber", "stone", "lime", "reed"]
-const ROOFS := ["shingle", "tile", "thatch", "turf"]
+const ROOFS := ["shingle", "tile", "thatch", "turf", "shell"]
 const SIDES := ["door", "window", "wall", "open"]
 const COST := {"timber": {"driftwood": 2}, "stone": {"stone": 2}, "lime": {"driftwood": 1, "stone": 1}, "reed": {"fibre": 2}}
-const ROOF_COST := {"shingle": {"driftwood": 1}, "tile": {"stone": 1}, "thatch": {"fibre": 2}, "turf": {"fibre": 1}}
+const ROOF_COST := {"shingle": {"driftwood": 1}, "tile": {"stone": 1}, "thatch": {"fibre": 2}, "turf": {"fibre": 1}, "shell": {"stone": 1, "fibre": 1}}
+const BALCONY := "wall_open"  ## To draw with, on the floor above.
+const FLOOR := {"driftwood": 1}  ## What a room on the floor above takes besides its walls and roof.
+const ABOVE := 100
 const REMOVE := "remove_house"
 const MOST := 24  ## Squares, for what a phone can draw.
 const TALL := 2.31  ## Higher than this and it would come out of the roof.
 
 static var _plan := {}
+static var _floors := {}  ## Tiles of the floor above.
+static var _floors_of: Array = []
+static var _stairs := {}  ## Those of the plan that is being worked out.
 static var _plan_of: Array = []
 
 
@@ -32,9 +42,55 @@ static func is_ours(what: String) -> bool:
 	return what == REMOVE or what.begins_with("wall_") or what.begins_with("roof_")
 
 
+static func is_up(tile: Vector2i) -> bool:
+	return tile.x > ABOVE / 2
+
+
+static func up(tile: Vector2i) -> Vector2i:
+	return tile + Vector2i(ABOVE, 0)
+
+
+static func down(tile: Vector2i) -> Vector2i:
+	return tile - Vector2i(ABOVE, 0) if is_up(tile) else tile
+
+
+## Which level a tile of the floor above is on, whether or not there is any floor.
+static func level_up(tile: Vector2i) -> String:
+	var under := down(tile)
+	for id: String in Content.TERRACE_RECTS:
+		if Content.TERRACE_RECTS[id].has_point(under):
+			return "above_" + id
+	var level := Content.land_level(under)
+	return "above_" + level if level != "" else ""
+
+
+## The tiles of the floor above, {tile: true}. The rest of the plan needs to know them first.
+static func floors(sim: Sim) -> Dictionary:
+	var items: Array = sim.state.home.items
+	var newest: int = 0 if items.is_empty() else int(items[-1].get("uid", 0))
+	if _floors_of.is_empty() or not is_same(_floors_of[0], items) or _floors_of[1] != items.size() or _floors_of[2] != newest:
+		_floors = {}
+		for item: Dictionary in items:
+			if item.id == ID and item.has("tile") and item.has("wall") and is_up(Sim.tile_of(item)):
+				_floors[Sim.tile_of(item)] = true
+		_floors_of = [items, items.size(), newest]
+	return _floors
+
+
+## Where the stairs on this tile lead, or the tile itself if there are none.
+static func other_end(sim: Sim, tile: Vector2i) -> Vector2i:
+	return plan(sim).stairs.get(tile, tile)
+
+
+static func is_stair(sim: Sim, tile: Vector2i) -> bool:
+	return plan(sim).stairs.has(tile)
+
+
 static func cost_of(what: String) -> Dictionary:
 	if what.begins_with("roof_"):
 		return ROOF_COST[what.trim_prefix("roof_")]
+	if what == BALCONY:
+		return {"driftwood": 2}
 	if not what.begins_with("wall_"):
 		return {}
 	var out: Dictionary = COST[what.trim_prefix("wall_").get_slice("+", 0)].duplicate()
@@ -54,10 +110,11 @@ static func map(sim: Sim) -> Dictionary:
 ## Something it depends on has changed without anything coming or going.
 static func forget() -> void:
 	_plan_of = []
+	_floors_of = []
 
 
 ## What stands: {tiles: tile to square, rooms: [tiles of each], roofs: [tiles under each], sides: line to [tile, side,
-## what], stops: the lines nobody walks through}. Asked many times a frame, so it is only worked out again when needed.
+## what], stops: the lines nobody walks through, stairs: tile to tile, both ways}. Asked many times a frame, so it is only worked out again when needed.
 static func plan(sim: Sim) -> Dictionary:
 	var items: Array = sim.state.home.items
 	var newest: int = 0 if items.is_empty() else int(items[-1].get("uid", 0))
@@ -72,10 +129,16 @@ static func _work_out(sim: Sim) -> Dictionary:
 	for item: Dictionary in sim.state.home.items:
 		if item.id == ID and item.has("tile") and item.has("wall"):
 			tiles[Sim.tile_of(item)] = item
-	var out := {"tiles": tiles, "rooms": [], "roofs": [], "sides": {}, "stops": {}}
+	var out := {"tiles": tiles, "rooms": [], "roofs": [], "sides": {}, "stops": {}, "stairs": {}}
+	_stairs = out.stairs
 	if tiles.is_empty():
 		return out
-	out.roofs = _joined(sim, tiles.keys())
+	out.roofs = _joined(sim, tiles.keys().filter(func(t: Vector2i) -> bool: return not is_up(t)))
+	for above: Array in _joined(sim, floors(sim).keys()):
+		var to: Variant = _best_stair(sim, tiles, above)
+		if to != null:
+			out.stairs[to] = down(to)
+			out.stairs[down(to)] = to
 	out.rooms = _joined(sim, tiles.keys().filter(func(t: Vector2i) -> bool: return tiles[t].wall != ""))
 	var rims := Rims.all(sim)
 	for room: Array in out.rooms:
@@ -99,6 +162,49 @@ static func _work_out(sim: Sim) -> Dictionary:
 			if l[2] in ["wall", "window"]:
 				out.stops[line] = true
 	return out
+
+
+## Where the stairs to a floor come up: where they are, or in a corner at the back with room at both ends.
+static func _best_stair(sim: Sim, tiles: Dictionary, above: Array) -> Variant:
+	if above.size() < 2:
+		return null
+	var best: Variant = null
+	var least := INF
+	for t: Vector2i in above:
+		if not (sim.is_bare(t) and sim.is_bare(down(t)) and tiles.has(down(t))) or not sim.item_at(t, true).is_empty() or not sim.item_at(down(t), true).is_empty():
+			continue
+		var worth := t.y * 2.0 + (0.0 if Rims.SIDES.filter(func(way: Vector2i) -> bool: return not tiles.has(t + way)).size() > 1 else 5.0) + 0.1 * (t.x - ABOVE) + (8.0 if tiles[t].wall == "" else 0.0)
+		if tiles[t].get("stair", false):
+			worth -= 100.0
+		if worth < least:
+			least = worth
+			best = t
+	return best
+
+
+## A floor is finished, and from now on its stairs stay where they are.
+static func settle(sim: Sim) -> void:
+	for t: Vector2i in floors(sim):
+		at(sim, t).stair = is_stair(sim, t)
+
+
+## The stairs come up here from now on. Returns false if there is no room for them.
+static func set_stair(sim: Sim, tile: Vector2i) -> bool:
+	tile = up(down(tile))
+	for above: Array in _joined(sim, floors(sim).keys()):
+		if tile in above:
+			var was := {}
+			for t: Vector2i in above:
+				was[t] = at(sim, t).get("stair", false)
+				at(sim, t).stair = t == tile
+			forget()
+			if is_stair(sim, tile):
+				sim.dirty = true
+				return not was[tile]
+			for t: Vector2i in was:
+				at(sim, t).stair = was[t]
+			forget()
+	return false
 
 
 ## Tiles in groups that hang together, each on one level.
@@ -137,7 +243,7 @@ static func is_way_out(sim: Sim, tile: Vector2i, side: int) -> bool:
 
 
 static func _is_free(sim: Sim, tile: Vector2i) -> bool:
-	return sim.is_bare(tile)
+	return sim.is_bare(tile) and not _stairs.has(tile)
 
 
 ## Where a door goes by itself: to a path if there is one, else to the front, and in the middle of its wall.
@@ -191,6 +297,9 @@ static func under_with(sim: Sim, tile: Vector2i) -> Array:
 
 
 static func fits(sim: Sim, tile: Vector2i, ignore_uid := -1) -> bool:
+	if is_up(tile):
+		var here := at(sim, tile)
+		return not at(sim, down(tile)).is_empty() and (here.is_empty() or int(here.uid) == ignore_uid)
 	var level := sim.terrace_of(tile)
 	var there := at(sim, tile)
 	return level != "" and not Content.ROOM_RECTS.has(level) and (there.is_empty() or int(there.uid) == ignore_uid) and not is_too_tall(sim.item_at(tile).get("id", "")) and not Groundwork.is_wet(sim, tile)
@@ -201,16 +310,27 @@ static func is_too_tall(id: String) -> bool:
 
 
 ## Makes one square of this, as Groundwork.change() does, and with the same answers. "tall" is for what would come out of
-## the roof, and "many" when there is as much house as there can be.
+## the roof, "many" when there is as much house as there can be,
+## "under" for a floor with no room below it, "above" for a room with a floor on top, "stairs" when they have no room, and
+## "full" for a floor that something stands on.
 static func change(sim: Sim, what: String, tile: Vector2i, now: float) -> String:
 	var there := at(sim, tile)
 	if what == REMOVE:
 		if there.is_empty():
 			return "same"
+		if is_up(tile) and not (sim.is_bare(tile) and sim.item_at(tile, true).is_empty()):
+			return "full"
+		if not is_up(tile) and not at(sim, up(tile)).is_empty():
+			return "above"
 		take_down(sim, there)
 		return ""
+	var high := is_up(tile)
+	if high and there.is_empty() and not fits(sim, tile):
+		return "under"
+	if not high and what == BALCONY:
+		return "same"
 	var level := sim.terrace_of(tile)
-	if level == "" or Content.ROOM_RECTS.has(level):
+	if not high and level == "" or Content.ROOM_RECTS.has(level):
 		return "out" if Content.land_level(tile) == "" else "bare"
 	if there.is_empty() and not fits(sim, tile):
 		return "tall"
@@ -220,14 +340,27 @@ static func change(sim: Sim, what: String, tile: Vector2i, now: float) -> String
 	var roof: String = there.get("roof", "")
 	if what.begins_with("roof_"):
 		roof = what.trim_prefix("roof_")
+		if there.is_empty() and high or high and wall == "":
+			return "same"
+	elif what == BALCONY:
+		wall = ""
+		roof = ROOFS[0]
 	else:
 		wall = what.trim_prefix("wall_").get_slice("+", 0)
-		if roof == "":
+		if roof == "" or high and there.wall == "":
 			roof = _roof_beside(sim, tile, what.get_slice("+", 1))
 	if not there.is_empty() and wall == there.wall and roof == there.roof:
 		return "same"
-	var back: Dictionary = there.get("back", {}) if wall == there.get("wall", "") else COST[wall].duplicate()
-	var roof_back: Dictionary = there.get("roof_back", {}) if roof == there.get("roof", "") else ROOF_COST[roof].duplicate()
+	var back: Dictionary = there.get("back", {})
+	if there.is_empty() or wall != there.wall:
+		back = cost_of(BALCONY) if high and wall == "" else COST.get(wall, {}).duplicate()
+		if high and wall != "":
+			_sum(back, FLOOR)
+	var roof_back: Dictionary = there.get("roof_back", {})
+	if there.is_empty() or roof != there.roof or high and wall != "" and there.wall == "":
+		roof_back = ROOF_COST[roof].duplicate()
+	if high and wall == "":
+		roof_back = {}
 	var needs := {}
 	_sum(needs, back)
 	_sum(needs, roof_back)
@@ -237,6 +370,15 @@ static func change(sim: Sim, what: String, tile: Vector2i, now: float) -> String
 	for id: String in needs:
 		if int(purse.get(id, 0)) < int(needs[id]):
 			return "short"
+	if there.is_empty() and high:  # Tried first, because the stairs may need the very square that something stands on.
+		var trial := Groundwork._new(sim, ID, tile, now)
+		trial.merge({"wall": wall, "roof": roof, "sides": {}})
+		forget()
+		var wants := _joined(sim, floors(sim).keys()).any(func(f: Array) -> bool: return tile in f and f.size() > 1 and not f.any(func(t: Vector2i) -> bool: return is_stair(sim, t)))
+		sim.state.home.items.pop_back()
+		forget()
+		if wants:
+			return "stairs"
 	for id: String in needs:
 		purse[id] = int(purse.get(id, 0)) - int(needs[id])
 	if there.is_empty():
@@ -252,7 +394,7 @@ static func change(sim: Sim, what: String, tile: Vector2i, now: float) -> String
 static func _roof_beside(sim: Sim, tile: Vector2i, otherwise: String) -> String:
 	for way in Rims.SIDES:
 		var next := at(sim, tile + way)
-		if not next.is_empty() and sim.terrace_of(tile + way) == sim.terrace_of(tile):
+		if not next.is_empty() and (next.wall != "" or not is_up(tile)) and (is_up(tile) or sim.terrace_of(tile + way) == sim.terrace_of(tile)):
 			return next.roof
 	return otherwise if otherwise in ROOFS else ROOFS[0]
 
@@ -295,6 +437,9 @@ static func mend(item: Dictionary) -> bool:
 		item.roof = ROOFS[0]
 	if not item.get("sides") is Dictionary:
 		item.sides = {}
+	if item.has("stair") and not item.stair is bool:
+		item.erase("stair")
+		sound = false
 	for key: Variant in item.sides.keys():
 		if key not in ["0", "1", "2", "3"] or item.sides[key] not in SIDES:
 			item.sides.erase(key)

@@ -478,6 +478,8 @@ func _advance_crab(now: float, was_away: bool) -> void:
 
 
 func terrace_of(tile: Vector2i) -> String:
+	if House.is_up(tile):
+		return House.level_up(tile) if House.floors(self).has(tile) else ""
 	for id: String in state.home.terraces:
 		if Content.rect_of(id).has_point(tile):
 			return id
@@ -485,9 +487,21 @@ func terrace_of(tile: Vector2i) -> String:
 	return level if level != "" and level in state.home.terraces and not Land.at(self, tile).is_empty() else ""
 
 
+## Everywhere with tiles: the terraces that are open, and the floors above them.
+func levels() -> Array:
+	var out: Array = state.home.terraces.duplicate()
+	for tile: Vector2i in House.floors(self):
+		if terrace_of(tile) not in out:
+			out.append(terrace_of(tile))
+	return out
+
+
 ## Every tile of a terrace, with what has been laid beside it.
 func tiles_of(level: String) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
+	if level.begins_with("above_"):
+		out.assign(House.floors(self).keys().filter(func(t: Vector2i) -> bool: return terrace_of(t) == level))
+		return out
 	var r := Content.rect_of(level)
 	for x in range(r.position.x, r.end.x):
 		for y in range(r.position.y, r.end.y):
@@ -591,9 +605,10 @@ func can_place(id: String, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
 	return Rims.under(self, cells(id, tile, turn)).is_empty()
 
 
-## Whether the place itself would have such a thing, whatever stands there now: no pond, and no roof too low for it.
+## Whether the place itself would have such a thing, whatever stands there now: no pond, no stairs, and no
+## roof too low for it.
 func takes(id: String, tile: Vector2i) -> bool:
-	return not Groundwork.is_wet(self, tile) and (House.at(self, tile).is_empty() or not House.is_too_tall(id))
+	return not Groundwork.is_wet(self, tile) and not House.is_stair(self, tile) and (House.at(self, tile).is_empty() or not House.is_too_tall(id))
 
 
 ## Whether nothing stands or grows here and it is dry. Rugs and paths don't count.
@@ -623,7 +638,7 @@ func can_plant(tile: Vector2i, ignore_uid := -1) -> bool:
 	var item := item_at(tile)
 	if terrace_of(tile) == "" or item.is_empty() and not (item_at(tile, true).is_empty() and Groundwork.takes_roots(self, tile)):  # A pot may stand on a rug.
 		return false
-	if not item.is_empty() and not content.is_planter(item.id) or item.is_empty() and Content.ROOM_RECTS.has(terrace_of(tile)):
+	if not item.is_empty() and not content.is_planter(item.id) or item.is_empty() and (House.is_up(tile) or House.is_stair(self, tile) or Content.ROOM_RECTS.has(terrace_of(tile))):
 		return false
 	var plant := plant_at(tile)
 	return plant.is_empty() or int(plant.uid) == ignore_uid

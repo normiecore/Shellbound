@@ -11,7 +11,7 @@ static func keep(sim: Sim, now: float) -> void:
 	var line := ""
 	var home := Rooms.garden(sim)
 	for thing: Dictionary in home.items:
-		line += "%s,%d,%d,%d;" % [thing.id, thing.tile[0], thing.tile[1], thing.get("turn", 0)]
+		line += "%s,%d,%d,%d;" % [House.ID + ":%s:%s" % [thing.wall, thing.roof] if House.is_house(thing) else thing.id, thing.tile[0], thing.tile[1], thing.get("turn", 0)]
 	for plant: Dictionary in home.plants:
 		line += "%s,%d,%d,0,%d;" % [plant.id, plant.tile[0], plant.tile[1], plant.stage]
 	var plans: Array = sim.state.home_snapshots
@@ -47,9 +47,13 @@ static func plan_near(sim: Sim, at: float) -> Dictionary:
 static func difference(sim: Sim, plan: Dictionary) -> int:
 	var then := {}
 	for part: Array in parts(plan):
+		if part[0].begins_with(House.ID + ":") or part[0] == House.ID:
+			continue
 		then["%s,%d,%d" % [part[0], part[1], part[2]]] = true
 	var changed := 0
 	for thing: Dictionary in Rooms.garden(sim).items + Rooms.garden(sim).plants:
+		if House.is_house(thing):  # Its walls are no thing that has moved.
+			continue
 		changed += int(not then.erase("%s,%d,%d" % [thing.id, thing.tile[0], thing.tile[1]]))
 	return changed + then.size()
 
@@ -91,6 +95,11 @@ static func home_at(sim: Sim, at: float) -> Sim:
 			var here := sim.plant_at(Vector2i(tile[0], tile[1]))
 			if here.get("id") == part[0]:  # The same one, so it faces the same way.
 				plant.uid = here.uid
+		elif part[0].begins_with(House.ID + ":"):
+			var made: PackedStringArray = part[0].split(":")
+			var square := {"uid": out._uid(), "id": House.ID, "tile": tile, "turn": 0, "placed_utc": plan.t, "from_place": "long_sand", "placed_at": "long_sand", "skin": null, "memory": null, "wall": made[1], "roof": made[2] if made.size() > 2 else ""}
+			House.mend(square)
+			out.state.home.items.append(square)
 		elif sim.content.objects.has(part[0]):
 			var item := {"uid": out._uid(), "id": part[0], "tile": tile, "turn": int(part[3]), "from_place": "long_sand", "skin": null, "placed_utc": plan.t, "placed_at": "long_sand", "memory": null}
 			out.state.home.items.append(item)

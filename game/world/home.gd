@@ -1,9 +1,9 @@
 class_name Home
 extends Node3D
 ## The home on the crab's back: terraces, everything placed on them, and whoever has moved in.
-## It draws what the rules say is there. Tile (0, 0) is the back left corner of the first terrace.
+## It draws what the rules say is there. The floor above a terrace is HouseView.STOREY higher. Tile (0, 0) is the back left corner of the first terrace.
 
-const TOP := {"terrace_1": 9.7, "terrace_2": 10.75, "terrace_3": 11.8, "room_hut": 9.7, "room_cottage": 9.7}
+const TOP := {"above_terrace_1": 12.0, "above_terrace_2": 13.05, "above_terrace_3": 14.1, "terrace_1": 9.7, "terrace_2": 10.75, "terrace_3": 11.8, "room_hut": 9.7, "room_cottage": 9.7}
 const FRONT := 4.3  ## Where the front edge of the first terrace is, towards the crab's face.
 const MARGIN := 0.42
 const LADDER := Vector3(3.05, 9.7, 4.0)
@@ -58,12 +58,12 @@ func build(look: Look, rules: Sim) -> void:
 
 
 static func at(tile: Vector2i, level: String) -> Vector3:
-	return Vector3(tile.x - 2.8, TOP.get(level, 9.7), tile.y - 5.5 + FRONT)
+	return Vector3(House.down(tile).x - 2.8, TOP.get(level, 9.7), tile.y - 5.5 + FRONT)
 
 
 func tile_middle(tile: Vector2i) -> Vector3:
 	var level := sim.terrace_of(tile)
-	return at(tile, level if level != "" else Content.land_level(tile))  # Or where boards could go.
+	return at(tile, level if level != "" else (House.level_up(tile) if House.is_up(tile) else Content.land_level(tile)))  # Or where boards or a floor could go.
 
 
 ## Middle of everything a thing covers.
@@ -79,12 +79,16 @@ func tile_under(origin: Vector3, direction: Vector3) -> Variant:
 	var d := inv.basis * direction
 	var best := INF
 	var found: Variant = null
-	for id: String in sim.state.home.terraces:
+	for id: String in sim.levels():
 		if not TOP.has(id) or absf(d.y) < 0.001:
 			continue
 		var t: float = (TOP[id] - o.y) / d.y
 		var p := o + d * t
 		var tile := Vector2i(floori(p.x + 3.3), floori(p.z + 6.0 - FRONT))
+		if id.begins_with("above_"):
+			tile = House.up(tile)
+			if not houses.shows(tile):
+				continue
 		if t > 0.0 and t < best and sim.terrace_of(tile) == id:
 			best = t
 			found = tile
@@ -92,6 +96,15 @@ func tile_under(origin: Vector3, direction: Vector3) -> Variant:
 	if shut[0] < best * d.length():
 		return shut[1]
 	return found
+
+
+## Opens the house somebody is in towards the eye. What stands on a floor above comes and goes with it.
+func look_in(on: Vector2i, eye: Vector3) -> void:
+	for one: Array in houses.step(on, eye):
+		for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
+			var uid := int(thing.uid)
+			if things.has(uid) and Sim.tile_of(thing) in one[0] and things[uid].visible != one[1]:
+				show_thing(uid, one[1])
 
 
 ## Whether a step from this tile goes through no wall.

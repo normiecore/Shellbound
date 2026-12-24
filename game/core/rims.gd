@@ -31,7 +31,7 @@ static func of(sim: Sim, tile: Vector2i) -> Array:
 
 
 static func fits(sim: Sim, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
-	if sim.terrace_of(tile) == "" or Content.ROOM_RECTS.has(sim.terrace_of(tile)):
+	if House.is_up(tile) or sim.terrace_of(tile) == "" or Content.ROOM_RECTS.has(sim.terrace_of(tile)):
 		return false
 	var there: Dictionary = all(sim).get(line(tile, turn), {})
 	if not there.is_empty() and int(there.uid) != ignore_uid:

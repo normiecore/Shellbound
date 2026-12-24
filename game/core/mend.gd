@@ -233,13 +233,14 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 	g.next_uid = maxi(int(g.next_uid), most + 1)
 
 
-## What is laid beside the terraces comes before what stands on it, and the nearest squares before those that join on.
+## What is laid beside the terraces comes before what stands on it, then rooms and the floors above them, and the nearest squares before those that join on.
 static func _ground_first(items: Array, content: Content, stands: Callable) -> Array:
 	var squares := {}
 	for item: Dictionary in items:
 		if content.layer_of(item.id) == Content.LAND and stands.call(item):
 			squares[Sim.tile_of(item)] = item
-	if squares.is_empty():
+	var rooms := items.filter(func(i: Dictionary) -> bool: return House.is_house(i) and stands.call(i))
+	if squares.is_empty() and rooms.is_empty():
 		return items
 	var out := []
 	var reached := squares.keys().filter(func(t: Vector2i) -> bool:
@@ -251,6 +252,8 @@ static func _ground_first(items: Array, content: Content, stands: Callable) -> A
 			squares.erase(t)
 			for way in Land.WAYS:
 				reached.append(t + way)
+	for high: bool in [false, true]:
+		out.append_array(rooms.filter(func(i: Dictionary) -> bool: return House.is_up(Sim.tile_of(i)) == high))
 	return out + items.filter(func(i: Dictionary) -> bool: return not out.any(func(o: Dictionary) -> bool: return is_same(o, i)))
 
 
