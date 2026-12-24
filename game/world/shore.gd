@@ -156,7 +156,7 @@ const SPOTS := {
 		"lamp_1": [8, 12], "lamp_2": [9, 12], "lamp_3": [11, 12], "ferry_door": [12, 12],
 	},
 	"green_pool": {
-		"entry": [5, 15], "pickups": [[3, 10], [12, 12], [1, 8], [13, 11], [10, 13]], "patch_grass": [10, 14], "patch_flower": [11, 13], "patch_found": [3, 14], "secret": [2, 8],
+		"entry": [5, 15], "pickups": [[3, 10], [12, 12], [1, 8], [13, 11], [10, 13]], "patch_grass": [10, 15], "patch_flower": [12, 15], "patch_found": [3, 14], "secret": [2, 8],
 		"water_dragon": [10, 6], "flying_fox": [10, 8], "pool_frogs": [5, 10],
 		"frog_1": [11, 10], "frog_2": [5, 11], "frog_3": [10, 11], "frog_4": [4, 10], "steps": [3, 9],
 	},
@@ -545,16 +545,16 @@ func _dress_green_pool(_m: MeshKit) -> void:
 	floats = Node3D.new()
 	add_child(floats)
 	_water()
-	_keep_off([[0, 13], [0, 10], [15, 13], [15, 10], [0, 4], [15, 5], [3, 14], [12, 14], [1, 6], [14, 7], [13, 9]])  # Trees, and the old fig.
+	_keep_off([[0, 13], [0, 10], [15, 13], [15, 10], [0, 4], [15, 5], [3, 14], [1, 6], [14, 7], [13, 9]])  # Trees, and the old fig.
 	_keep_off([[2, 9], [12, 9], [13, 12]])  # The stone bowl, the end of the gutter, and Olive's rail.
 	_keep_off([[2, 14], [13, 14], [1, 14], [1, 13], [14, 14], [1, 10], [14, 13], [0, 5], [0, 7], [0, 6], [13, 7], [15, 7], [14, 6], [2, 6], [1, 5], [14, 9], [15, 6], [15, 4]])
 	for x in SIZE:
 		_keep_off([[x, 0], [x, 1], [x, 2], [x, 3]])  # Among the rocks.
 	for t: Array in [["broadleaf", 0, 13], ["broadleaf", 0, 10], ["broadleaf", 15, 13], ["broadleaf", 15, 10], ["broadleaf", 0, 4], ["broadleaf", 15, 5],
-			["tree_fern", 3, 14], ["tree_fern", 12, 14], ["tree_fern", 1, 6], ["tree_fern", 14, 7], ["fig", 13, 9], ["ledges", 1, 3], ["ledges", 2, 3], ["ledges", 13, 3], ["ledges", 14, 3]]:
+			["tree_fern", 3, 14], ["tree_fern", 1, 6], ["tree_fern", 14, 7], ["fig", 13, 9], ["ledges", 1, 3], ["ledges", 2, 3], ["ledges", 13, 3], ["ledges", 14, 3]]:
 		kinds[Vector2i(t[1], t[2]) + _origin] = t[0]
 	var m := MeshKit.new(6)  # In a mesh without a shadow, because they have many leaves and River Mouth is drawn as well.
-	for p: Array in [["banana", 2.4, 13.6, 1.5], ["banana", 14.2, 9.9, 1.35], ["ginger", 1.2, 11.8, 1.25], ["ginger", 14.0, 11.6, 1.3], ["nest_fern", 2.6, 5.4, 1.3], ["nest_fern", 13.2, 12.6, 1.1], ["nest_fern", 9.6, 15.2, 0.9]]:
+	for p: Array in [["banana", 2.4, 13.6, 1.5], ["banana", 14.2, 9.9, 1.35], ["ginger", 1.2, 11.8, 1.25], ["ginger", 14.0, 11.6, 1.3], ["nest_fern", 2.6, 5.4, 1.3], ["nest_fern", 9.6, 15.2, 0.9]]:
 		if bare and p[0] != "banana":
 			continue
 		var t := Vector2i(int(p[1]), int(p[2])) + _origin

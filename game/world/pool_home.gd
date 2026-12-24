@@ -4,8 +4,8 @@ extends RefCounted
 ## towels for as long as somebody lies in it. dress() may be called as often as anybody likes. Who is there, and when, is in
 ## core/pool_days.gd.
 
-const JUG_STAND := Vector2i(11, -4)  ## Where the player stands to pour.
-const BED_STAND := Vector2i(11, -4)
+const JUG_STAND := Vector2i(12, -3)  ## Where the player stands to pour.
+const BED_STAND := Vector2i(11, -2)
 
 
 static func middle(river: Shore, tile: Vector2i) -> Vector3:
@@ -95,8 +95,8 @@ static func _olive(river: Shore, sim: Sim) -> void:
 	if olive == null:
 		return
 	if PoolDays.is_low(sim):
-		olive.position = middle(river, PoolDays.SPRING) + Vector3(0.46, 0.27, 0.36)
-		olive.rotation.y = -0.6
+		olive.position = middle(river, PoolDays.SPRING) + Vector3(0.66, 0.25, -0.12)
+		olive.rotation.y = -0.9
 		olive.action = "sit"
 	elif olive.action == "sit":
 		olive.position = river.at(river.spot("olive"))

@@ -48,9 +48,9 @@ func _needs() -> String:
 
 ## Until the splint is on there is none to be seen.
 func step(dt: float) -> void:
-	var him := _him() if _bed() else null
+	var him := _him()
 	if him:
-		var on_leg := 1.0 if Named.did(game.sim, "button", "splint") > 0 else 0.0
+		var on_leg := 1.0 if Named.did(game.sim, "button", "splint") > 0 and PoolDays.is_in_bed(game.sim) else 0.0
 		if on and _part == "splint" and _laid:
 			on_leg = 0.35 + 0.65 * _wound / WINDS
 		him.set_meta("splint", move_toward(float(him.get_meta("splint", on_leg)), on_leg, dt * 2.0))

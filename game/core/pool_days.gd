@@ -7,15 +7,15 @@ extends RefCounted
 const POOL := "green_pool"
 const CAVES := "sounding_caves"
 const HOME := "home"
-const SPRING := Vector2i(11, -5)  ## The tile of the warm spring, beside the towels.
-const BED := Vector2i(12, -3)  ## The bed of towels.
-const IN_WATER := Vector3(3.52, 0.62, -12.54)
-const ON_EDGE := Vector3(4.12, 0.90, -12.24)  ## On the stones round it.
-const OTHER_EDGE := Vector3(2.92, 0.90, -12.12)
-const IN_BED := Vector3(4.44, 1.03, -10.56)
+const SPRING := Vector2i(11, -3)  ## The tile of the warm spring, beside the towels.
+const BED := Vector2i(12, -2)  ## The bed of towels.
+const IN_WATER := Vector3(3.52, 0.97, -10.54)
+const ON_EDGE := Vector3(4.16, 1.25, -10.62)  ## On the stones round it.
+const OTHER_EDGE := Vector3(2.86, 1.25, -10.68)
+const IN_BED := Vector3(4.44, 1.03, -9.56)
 const RAIL := Vector3(5.42, 2.215, -11.24)  ## Upside down from the towel rail.
 const SWIMS := [Vector3(2.15, 0, -13.0), Vector3(1.55, 0, -13.9), Vector3(2.45, 0, -14.1), Vector3(2.55, 0, -13.2)]
-const UNDER_FIG := Vector2i(12, -6)
+const UNDER_FIG := Vector2i(11, -5)
 const FROM_THERE := Vector2i(11, -4)  ## Where he shows that he can walk again.
 
 ## What each does, by the light: [act, seconds], one after another. An act a drawing doesn't have is only standing about.

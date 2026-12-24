@@ -11,7 +11,7 @@ func play() -> void:
 	light("day")
 	await stand_on("river_mouth")
 	river = main.shore
-	main.walker.enter(Vector2i(11, -3), river.at, river.can_walk)
+	main.walker.enter(Vector2i(12, -1), river.at, river.can_walk)
 	if wants("days"):
 		the_days()
 	if wants("pour"):
@@ -113,9 +113,9 @@ func the_bed() -> void:
 
 func the_looks() -> void:
 	main.hud.hush()
-	for each: Array in [["first", {}, {}, "day", Vector2i(11, -3)], ["stage", {}, {}, "day", Vector2i(4, -2)], ["known", {"walter": ["met", "bath"], "button": ["met"], "monty": ["met"]}, {"walter": ["warm"]}, "dusk", Vector2i(10, -4)],
-			["low", {"walter": upto("walter", "quiet"), "button": upto("button", "up"), "pearl": ["met"]}, {"walter": ["warm"]}, "day", Vector2i(11, -3)],
-			["together", {"walter": upto("walter", "after"), "button": upto("button", "up"), "pearl": upto("pearl", "home")}, {"walter": ["warm"]}, "day", Vector2i(11, -3)]]:
+	for each: Array in [["first", {}, {}, "day", Vector2i(12, -1)], ["stage", {}, {}, "day", Vector2i(4, -2)], ["known", {"walter": ["met", "bath"], "button": ["met"], "monty": ["met"]}, {"walter": ["warm"]}, "dusk", Vector2i(10, -4)],
+			["low", {"walter": upto("walter", "quiet"), "button": upto("button", "up"), "pearl": ["met"]}, {"walter": ["warm"]}, "day", Vector2i(12, -1)],
+			["together", {"walter": upto("walter", "after"), "button": upto("button", "up"), "pearl": upto("pearl", "home")}, {"walter": ["warm"]}, "day", Vector2i(12, -1)]]:
 		told(each[1], each[2])
 		if each[0] == "together":
 			for who: String in ["walter", "pearl"]:
