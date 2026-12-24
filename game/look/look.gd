@@ -54,6 +54,7 @@ var _light_sent := []
 var sun_at := Vector3.UP  ## Which way the sun stands in the sky, or the moon at night.
 var chill := 0.0  ## 1 when an iceberg is near and the light turns cool.
 var _settle := 6.0
+var budget := Budget.new()
 var _sky := SkyDome.new()
 var _sea := MeshInstance3D.new()
 var _holed := {}  ## Land and sea with a pool left out of them.
@@ -165,6 +166,8 @@ func set_saving(to: bool) -> void:
 
 ## Draws a little less sharply if the phone can't hold a smooth rate for some seconds.
 func _process(dt: float) -> void:
+	if not covered:
+		_keep_to_budget(dt)
 	_settle -= dt
 	if _settle > 0.0 or dt > 0.5 or heat >= 3:
 		return
@@ -174,6 +177,15 @@ func _process(dt: float) -> void:
 		_slow = 0.0
 		_settle = 4.0
 		_fit()
+
+
+func _keep_to_budget(dt: float) -> void:
+	var triangles := 0
+	for kind: int in [RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW]:
+		triangles += RenderingServer.viewport_get_render_info(stage.get_viewport_rid(), kind, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
+	var off := budget.step(dt, triangles, heat >= 2)
+	if off != stage.mesh_lod_threshold:
+		stage.mesh_lod_threshold = off
 
 
 ## A page that fills the screen is open, so the world behind it isn't drawn at all, awake or at rest.
