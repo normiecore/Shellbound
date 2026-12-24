@@ -7,13 +7,16 @@ const FREE := [Rect2i(0, 11, 2, 3), Rect2i(1, 14, 1, 1)]
 ## Where the foot of a thing is said to be when it must never sink out of the way.
 const NEVER := Vector3(0, 0, -900)
 ## Good spots for animals: what it is, where their feet go, and which way they face.
-const SEATS := {"river_mouth": [["bough", Vector3(0.75, 2.05, 3.7), -1.2], ["post", Vector3(-0.75, 1.15, 5.2), 0.4], ["post", Vector3(-0.35, 0.85, 7.3), 0.0], ["post", Vector3(2.35, 1.35, 1.35), 2.0],
+const SEATS := {"river_mouth": [["post", Vector3(4.9, 3.42, 6.05), -0.6], ["post", Vector3(-2.35, 0.85, 8.3), 0.0], ["post", Vector3(2.35, 1.35, 1.35), 2.0],
 	["reeds", Vector3(-0.75, 0.0, -4.2), 1.2], ["reeds", Vector3(1.8, 0.0, -2.6), -1.2], ["mud", Vector3(5.3, 0.1, 4.6), 0.5], ["mud", Vector3(-2.6, 0.1, 5.4), 0.5],
-	["flowers", Vector3(-0.2, 0.16, 2.2), 0.4], ["flowers", Vector3(2.6, 0.16, 4.2), -0.8]]}  ## Two of the lilies.
+	["flowers", Vector3(-0.75, 0.16, 1.4), 0.4]]}  ## A lily.
 
 
 static func dress(shore: Shore, nature: Nature) -> void:
 	_posts(nature)
+	nature.stands(NEVER)
+	BoathouseModels.house(nature.tall)
+	nature.stands(BoathouseModels.HOUSE)
 	nature.stands(NEVER)  # Drawn together with the trees, but these stay where they are.
 	_trees(shore, nature)
 	if not Shore.bare:
@@ -41,7 +44,7 @@ static func _trees(shore: Shore, nature: Nature) -> void:
 		shore.block(Shore.tile_under(foot.x, foot.z))
 		shore.kinds[Shore.tile_under(foot.x, foot.z)] = "broadleaf"
 		shore.shade(Transform3D(Basis.IDENTITY, foot), Vector2.ONE * 0.9 * p[2], 0.6)
-	for p: Array in [[Vector2(0.5, 5.5), 1.25, Vector3.ZERO], [Vector2(3.5, 5.6), 1.5, Vector3.ZERO], [Vector2(1.9, 2.6), 1.0, Vector3(-1.15, 2.05, 1.1)], [Vector2(5.5, 6.6), 1.2, Vector3.ZERO], [Vector2(6.5, 4.5), 0.78, Vector3.ZERO]]:
+	for p: Array in [[Vector2(7.3, 6.3), 1.1, Vector3.ZERO], [Vector2(6.5, 4.5), 0.78, Vector3.ZERO]]:
 		var foot := Vector3(p[0].x, maxf(0.0, shore.floor_at(p[0].x, p[0].y)), p[0].y)
 		RiverModels.mangrove(nature.tall, foot, p[1], p[2])
 		nature.stands(foot)
@@ -52,10 +55,9 @@ static func _trees(shore: Shore, nature: Nature) -> void:
 static func _posts(nature: Nature) -> void:
 	var m := nature.tall
 	# What is left of a landing stage, going out into the sea two by two.
-	RiverModels.pile(m, Vector3(-0.75, 0, 5.2), 1.15, 0.13, true, true)
 	RiverModels.pile(m, Vector3(-1.55, 0, 6.6), 0.75, 0.12)
-	RiverModels.pile(m, Vector3(-0.35, 0, 7.3), 0.85, 0.13, true)
-	RiverModels.pile(m, Vector3(-1.75, 0, 7.9), 0.42, 0.12)
+	RiverModels.pile(m, Vector3(-2.35, 0, 8.3), 0.85, 0.13, true)
+	BoathouseModels.posts(m)
 	# The footbridge has a rope to hold on its seaward side, and posts at every corner.
 	for x: float in [-1.12, 0.5, 2.35]:
 		for z: float in [-1.12, 1.12] if x != 0.5 else [1.12]:
@@ -63,8 +65,8 @@ static func _posts(nature: Nature) -> void:
 	for x: Array in [[-1.12, 0.5], [0.5, 2.35]]:
 		RiverModels.rope(m, Vector3(x[0], 0.86, 1.12), Vector3(x[1], 0.78, 1.12), 0.16)
 	# An old fish trap: two woven fences that close in on a corner.
-	RiverModels.wattle(m, Vector3(1.3, 0, 7.9), Vector3(2.5, 0, 6.5), 0.52)
-	RiverModels.wattle(m, Vector3(4.6, 0, 8.3), Vector3(2.8, 0, 6.6), 0.46)
+	RiverModels.wattle(m, Vector3(5.6, 0, 8.7), Vector3(6.3, 0, 7.2), 0.52)
+	RiverModels.wattle(m, Vector3(8.2, 0, 8.6), Vector3(6.7, 0, 7.2), 0.46)
 	RiverModels.eel_basket(m, Vector3(6.75, 0.10, 4.95), 0.7, 0.0)
 	RiverModels.eel_basket(m, Vector3(6.35, 0.10, 4.15), -0.5, 0.1, 0.9)
 
@@ -73,11 +75,11 @@ static func _banks(shore: Shore, nature: Nature) -> void:
 	var m := nature.small
 	var rng := nature.rng
 	# Reeds stand in the water against the banks, thick here and gone there.
-	for r: Array in [[-0.78, -7.4, 1.25, 7], [-0.75, -4.4, 1.35, 8], [1.80, -6.0, 1.3, 7], [1.78, -2.4, 1.2, 7], [-0.80, 1.9, 0.9, 5], [-1.80, 4.2, 0.85, 5], [3.5, 3.45, 1.0, 6], [4.75, 5.3, 0.9, 4], [-2.8, 7.6, 0.8, 4], [-7.7, 6.9, 0.85, 5]]:
+	for r: Array in [[-0.78, -7.4, 1.25, 7], [-0.75, -4.4, 1.35, 8], [1.80, -6.0, 1.3, 7], [1.78, -2.4, 1.2, 7], [-2.8, 7.6, 0.8, 4], [-7.7, 6.9, 0.85, 5]]:
 		for i in int(r[3]):
 			var p := Vector3(r[0] + rng.randf_range(-0.16, 0.16), 0, r[1] + (i - r[3] * 0.5) * 0.24)
 			RiverModels.reeds(m, p, r[2] * rng.randf_range(0.65, 1.05))
-	for l: Array in [[0.1, -7.0, 0.32], [0.8, -6.3, 0.40], [0.2, -5.6, 0.26], [1.0, -4.6, 0.30], [0.1, -3.6, 0.40], [0.75, -2.9, 0.28], [0.3, -1.9, 0.34], [-0.2, 2.2, 0.36], [0.55, 2.9, 0.26], [-0.6, 3.3, 0.30], [-1.2, 3.7, 0.36], [2.6, 4.2, 0.34], [1.7, 4.6, 0.28]]:
+	for l: Array in [[0.1, -7.0, 0.32], [0.8, -6.3, 0.40], [0.2, -5.6, 0.26], [1.0, -4.6, 0.30], [0.1, -3.6, 0.40], [0.75, -2.9, 0.28], [0.3, -1.9, 0.34], [-0.75, 1.4, 0.36]]:
 		if l[2] > 0.31:
 			nature.put("water_lily", Vector3(l[0], 0.03, l[1]), l[0] * 5.0, l[2] * 2.9, Nature.SMALL)
 		else:
@@ -148,6 +150,6 @@ static func _edge(shore: Shore, nature: Nature) -> void:
 					var lip := middle + along * rng.randf_range(-0.5, 0.5) - out * lerpf(0.04, 0.34, up) + Vector3(0, lerpf(maxf(high - 0.26, 0.0), high - 0.05, up), 0)
 					if _is_clear(shore, lip, 0.5):
 						m.tuft(lip, 5, rng.randf_range(0.24, 0.36), Color("4f7f45"), Color("a9bf62"), 0.032)
-				if rng.randf() < 0.4:
+				if rng.randf() < 0.4 and not (y > 8 and x < 13 and x > 4):  # Nothing in the water where the lamps are to be seen.
 					var p := middle + along * rng.randf_range(-0.5, 0.5) + out * rng.randf_range(0.14, 0.34)
 					nature.put(["rock_small_a", "rock_small_b", "rock_small_c"][rng.randi() % 3], p + Vector3(0, 0.01, 0), rng.randf() * TAU, rng.randf_range(0.5, 0.95), Nature.SMALL, Color("b9b7a2"))

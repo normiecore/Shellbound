@@ -47,6 +47,8 @@
   "below": "It used to fit in a bell. All this time I've been going about as if I was the small one.",
   "pool": "All my years on this crab, and nobody ever said there was a pool.",
   "s_steps": "Those are worn in the middle. Somebody used them a lot.",
+  "boathouse": "It carried her out through the roof. And I've been asked to wipe my feet.",
+  "boathouse_open": "That door's been shut as long as I've been coming here. I'd assumed it was a wall with ambitions.",
   "bath": "It wore the bath. I've had some odd homes, but I never once wore the plumbing.",
   "pool_low": "I'd like it noted that I was against getting my feet wet. After you.",
   "s_hook": "Exactly the right height. For somebody up here, I mean.",
@@ -273,6 +275,34 @@
   "high": "The bowl comes up, and the pool comes up after it.",
   "behind": "From in here it's all light, and somebody else's weather.",
   "behind_again": "Still nobody about."
+ },
+ "lamps": {
+  "turn": "It turns. There's a different picture cut in every side. The one in the water hasn't changed its mind.",
+  "right": "It lights. The water had it right all along.",
+  "shut": "Shut, and no keyhole. The lamps along here are out. In the water they're lit.",
+  "open": "Three up here, and the same three down there. The door has thought it over."
+ },
+ "boathouse": {
+  "first": "It's a good deal taller inside than you'd think. There's a lantern on a rope.",
+  "again": "The lantern has come down again by itself. It must be the damp.",
+  "after": "It smells of tar and rope. There's a lot of sky in it now.",
+  "dark": "There's something on the wall. You'd want a light.",
+  "haul": "The rope goes all the way up. So would the lantern, with a finger to help it.",
+  "pictures": [
+   "Somebody has kept count up the wall, in chalk. The first line is no higher than a bucket.",
+   "Later. The crab has outgrown the bucket. The small person hasn't, but she needs it to stand on.",
+   "The last line. After that there's no more wall. It went out by the roof, and gave somebody a lift on the way."
+  ],
+  "looks": "%s looks in. It has to use one eye at a time, these days.",
+  "looks_again": "%s looks in again, in case it still fits.",
+  "done": "So that was the first crossing. It started from in here, and it didn't use the door.",
+  "nest": "Two swallows, up past their bedtime.",
+  "bucket": "An old bucket, with a crab scratched in the side of it. There's chalk dust in the bottom.",
+  "ask": "Nobody has kept anything in it for a long time. It would just about go in a satchel.",
+  "take": "Take it home",
+  "leave": "Leave it here for now",
+  "got": "Ferry bucket",
+  "taken": "Somebody used to fit in this. It's got a good long rope on it, as well."
  },
  "bath": {
   "first": "A bath house. Somebody has left the big one warm. There's a tap over the small one.",

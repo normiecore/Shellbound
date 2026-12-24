@@ -7,7 +7,7 @@ extends RefCounted
 
 const SEATS := {
 	"long_sand": [["rock", Vector3(6.5, 0.85, 3.5), -0.4], ["rock", Vector3(-5.5, 0.64, 2.5), 0.5], ["log", Vector3(-1.5, 0.83, 2.5), 0.2], ["log", Vector3(-2.5, 0.77, 2.5), -0.3]],
-	"river_mouth": [["bough", Vector3(1.5, 1.78, 2.5), 0.9], ["post", Vector3(-2.5, 3.07, 3.5), 0.4]],
+	"river_mouth": [["post", Vector3(-2.5, 3.07, 3.5), 0.4]],
 	"green_pool": [["bough", Vector3(2.6, 4.45, -15.6), 0.4], ["bower", Vector3(4.5, 0.95, -4.5), -0.6]],
 }
 const POOL := "green_pool"

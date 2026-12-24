@@ -721,7 +721,7 @@ def make(places, folder):
     if soft: make_sand(b, soft, hard[min(hard)] if hard else None)
     if hard: make_slabs(b, hard, soft[min(soft)] if soft else None)
     if places == ['washing_cove']: boards(b, -1, 1, 4.0, 8.0, 1)
-    if 'river_mouth' in places: boards(b, -1.06, 2.06, -1.0, 1.0, 0)
+    if 'river_mouth' in places: boards(b, -1.06, 2.06, -1.0, 1.0, 0); boards(b, -2.04, 5.04, 4.02, 4.98, 0)
     if 'green_pool' in places:
         for x in (-.5, .5, 1.5)[:]: pass
         for y, r in enumerate(LAYOUTS['green_pool']):
