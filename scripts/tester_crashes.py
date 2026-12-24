@@ -1,4 +1,4 @@
-"""Says how often each recent TestFlight build crashed for testers, and where. Changes nothing at Apple.
+"""Says whether testers have the newest TestFlight build, how often each recent one crashed, and where. Changes nothing at Apple.
 
     python3 scripts/tester_crashes.py        run by the TestFlight and Tester crashes workflows
 
@@ -25,6 +25,16 @@ def usage(answer):
     return tuple(sum(int(p.get(name) or 0) for p in points) for name in ("crashCount", "sessionCount"))
 
 
+def newest(builds):
+    """The newest build and how far Apple is with it. VALID and IN_BETA_TESTING mean that testers can install it."""
+    if not builds["data"]:
+        return "none"
+    build = builds["data"][0]
+    detail = (build.get("relationships", {}).get("buildBetaDetail", {}).get("data") or {}).get("id")
+    team = next((d["attributes"].get("internalBuildState") for d in builds.get("included", []) if d["id"] == detail), "unknown")
+    return f"{build['attributes']['version']}, processing {build['attributes'].get('processingState')}, for the team {team}"
+
+
 def place(log):
     """What went wrong and the top of the thread it happened in, from Apple's report, which also holds much that is private."""
     what = [line.strip() for line in log.splitlines() if re.match(r"(Exception Type|Termination Reason):", line)]
@@ -36,8 +46,11 @@ def place(log):
 def report(call):
     app = next((a for a in call("apps?" + urllib.parse.urlencode({"filter[bundleId]": BUNDLE}))["data"]
                 if a["attributes"]["bundleId"] == BUNDLE), None) or fail("There is no app record yet.")
-    query = {"filter[app]": app["id"], "sort": "-uploadedDate", "limit": BUILDS, "fields[builds]": "version"}
-    names = {b["id"]: b["attributes"]["version"] for b in call("builds?" + urllib.parse.urlencode(query))["data"]}
+    query = {"filter[app]": app["id"], "sort": "-uploadedDate", "limit": BUILDS, "include": "buildBetaDetail",
+             "fields[builds]": "version,processingState,buildBetaDetail", "fields[buildBetaDetails]": "internalBuildState"}
+    builds = call("builds?" + urllib.parse.urlencode(query))
+    names = {b["id"]: b["attributes"]["version"] for b in builds["data"]}
+    print(f"Newest build: {newest(builds)}\n")
     crashed = 0
     for build, name in names.items():
         crashes, sessions = usage(call(f"builds/{build}/metrics/betaBuildUsages"))
