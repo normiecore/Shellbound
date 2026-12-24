@@ -67,6 +67,10 @@ var links := LinkPlay.new(self)
 var space := SpacePlay.new(self)
 var build := BuildTray.new(self)
 var weather := Weather.new(self)
+var close := CloseUp.new(self)
+var beckon := Beckon.new(self)
+var neighbours := NamedTalk.new(self)
+var whereabouts := Whereabouts.new(self)
 
 var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
 var ideas_on := true  ## Nipper's ideas and the line at the top.
@@ -127,7 +131,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, bond, links, space]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, bond, links, space, close, beckon, whereabouts, neighbours]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
@@ -183,6 +187,8 @@ func _build() -> void:
 	await pastimes.build()
 	await Cover.breath()
 	together.build()
+	beckon.build()
+	neighbours.build()
 	hud.add_over(crab_button)
 	await get_tree().process_frame
 
@@ -235,6 +241,7 @@ func _start(begin_again := false) -> void:
 	pastimes.begin()
 	weather.begin()
 	islanders.begin()
+	whereabouts.begin()
 	wildlife.begin()
 	kin.begin()
 	cups.begin()
@@ -319,8 +326,7 @@ func _meet_nipper() -> void:
 	nipper.body.visible = true
 	nipper.arrive()
 	var given := sim.hand_over_belongings()
-	hud.open_talk("Nipper", words.nipper.met, func() -> void:
-		hud.close()
+	close.talk(nipper.body, "Nipper", words.nipper.met, func() -> void:
 		if given > 0:
 			nipper.later(words.nipper.packed)
 			hud.bump()
@@ -492,6 +498,8 @@ func _process(dt: float) -> void:
 		walker.step(dt)
 	ashore.step(dt)
 	travel.step(dt)
+	close.step(dt)
+	beckon.step(dt)
 	_aim_view(dt)
 	hands.step(dt)
 	chores.step(dt)
@@ -506,6 +514,7 @@ func _process(dt: float) -> void:
 	pastimes.step(dt)
 	quiet.step(dt)
 	islanders.step(dt)
+	whereabouts.step(dt)
 	wildlife.step(dt)
 	kin.step(dt)
 	dressing.step(dt)
@@ -647,6 +656,7 @@ func _come_back(now: float) -> void:
 	tides.begin()
 	pastimes.begin()
 	islanders.begin()
+	whereabouts.begin()
 	cups.begin()
 	bond.begin()
 	_approach = 0.0  # It has long walked in, and may even have gone on from there.
@@ -1098,6 +1108,8 @@ func _tap(at: Vector2) -> void:
 	if crab_button.has(at):
 		crab_button.tap()
 		return
+	if not hud.note.open and beckon.tap(at):
+		return
 	if hud.note.open:  # A touch anywhere else rolls it up, and does nothing more.
 		hud.note.open = false
 		_one_touch()
@@ -1222,7 +1234,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	if content.layer_of(thing.get("id", "")) in [Content.LAND, Content.RIM]:  # Only ground, and what lies along it. Held, they lift.
 		thing = {}
-	if tides.tap_home(at) or islanders.tap_home(at):
+	if tides.tap_home(at) or islanders.tap_home(at) or whereabouts.tap(at, minf(REACH, hands.gap_to_thing)):
 		return
 	if together.neighbours.tap_far(at):
 		return
@@ -1270,8 +1282,9 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		if home.animals[id].visible and screen_gap(home.animal_middle(id), at) < minf(REACH * 0.75, hands.gap_to_thing - 12.0) and not hands.hides(home.animal_middle(id)):
 			if kin.touch_settled(id):
 				return
-			hud.say(Sayings.turn(sim, "touch " + id, words.creatures_home[id][sim.creature_step(id)]))
-			wildlife.touched(id)
+			if whereabouts.regular(id, home.animals[id]):
+				return
+			wildlife.regular(home.animals[id], id, Sayings.turn(sim, "touch " + id, words.creatures_home[id][sim.creature_step(id)]))
 			sound.play("chirp")
 			return
 	if home.bartle and screen_gap(home.bartle.global_position + Vector3(0, 0.7, 0), at) < REACH:

@@ -3,7 +3,7 @@ extends SceneTree
 ## until it is done. Then it is among what is done. Nothing nobody has heard of is ever on it.
 
 const Homes := preload("res://tests/homes.gd")
-const PASSING := ["ashore", "dunes", "dunes_home", "travel", "show", "ride", "climb", "back", "bare", "bare_up", "pool_again", "new_beach", "pool_home", "berg", "ice", "see_again", "story_here", "gather", "wanted", "extra", "more", "beach",
+const PASSING := ["ashore", "dunes", "dunes_home", "burrows_home", "travel", "show", "ride", "climb", "back", "bare", "bare_up", "pool_again", "new_beach", "pool_home", "berg", "ice", "see_again", "story_here", "gather", "wanted", "extra", "more", "beach",
 	"tide", "tide_home", "one_seed", "one_more", "friends", "postcard", "make", "make_new", "make_for", "pattern", "basket", "sew", "unpack", "build", "room", "dresser", "hope_begin", "hope_make",
 	"plant", "pick", "pick_some", "water", "water_some", "cook", "cook_new", "eat", "give", "shell", "book", "look", "sky", "wear", "lift", "dig", "cup", "rest", "choose", "wait",
 	"listen", "wind", "plug"]  ## Said while they can be done, or things that are only nice to try. They are not kept.

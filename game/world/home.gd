@@ -828,7 +828,7 @@ func _sing_in(node: Node3D, dt: float, watcher: Vector3, night: bool) -> void:
 
 ## By day it is asleep just inside its door. In the evening it stands outside and goes over everything that went wrong.
 func _commute(node: Node3D, dt: float, watcher: Vector3, night: bool) -> void:
-	node.visible = _has("burrow")
+	node.visible = _has("burrow") and not Whereabouts.is_out(sim, "penguin", "night" if night else "day")
 	for item: Dictionary in sim.state.home.items:
 		if item.id != "burrow_box" or not things.has(int(item.uid)):
 			continue

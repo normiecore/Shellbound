@@ -1,0 +1,102 @@
+class_name Beckon
+extends Node
+## Shows who has something new to say, before anybody touches them. They look over and wave as the player comes near, and a
+## small empty bubble with three dots waits over their head: the same paper as the bubble they talk in, so that it needs no
+## explaining. Touching it is touching them. Whoever has only everyday words has no dots, and whoever is only passing isn't
+## listed at all: what is said on touching those has no tail (see ui/bubble.gd), because it is about them and not from them.
+## Anything that can be talked to adds a function to `asks`, which gives [{node, new, touch}] for whoever is here now.
+## Somebody who was scenery until today simply turns up in that list.
+
+const NEAR := 12.0  ## Metres.
+const MOST := 2  ## At once, the nearest first.
+const EVERY := 0.5
+const WAVES := 7.0
+const REACH := 26.0  ## Points round the middle of the small bubble.
+
+var game: Node
+var asks: Array[Callable] = []
+var marks := BeckonMarks.new()
+var _here := []  ## Those with something new who are near enough: {node, touch, up}.
+var _look_in := 0.0
+var _waved := {}  ## Whoever has already waved on this visit to the place.
+var _place: Variant
+
+
+func _init(main: Node) -> void:
+	game = main
+
+
+func build() -> void:
+	asks.append(game.islanders.about)
+	game.hud.lay_over_cloth(marks)
+	marks.get_parent().move_child(marks, 0)
+
+
+func step(dt: float) -> void:
+	if game.shore != _place:
+		_place = game.shore
+		_waved.clear()
+	_look_in -= dt
+	if _look_in <= 0.0:
+		_look_in = EVERY
+		_look_round()
+	var on := []
+	if _may_show():
+		for each: Dictionary in _here:
+			var at := _spot(each)
+			if at != Vector2.INF:
+				on.append(at)
+	marks.still = game.view.still
+	marks.dark = game.hud.dark
+	marks.show_at(on, dt)
+
+
+func _may_show() -> bool:
+	return game.mode in [game.Mode.HOME, game.Mode.SHORE] and not game.hud.is_open() and not game.hud.cloth.open and not game.hud.framing and not game.hud.hushed \
+			and not game.hands.busy() and not game.build.on and not game.rooms.on() and not game.crabs.busy() and not game.together.away.on() and not game.crab_is_moving()
+
+
+func _look_round() -> void:
+	_here.clear()
+	if not _may_show():
+		return
+	var me: Vector3 = game.person.global_position
+	for ask in asks:
+		for each: Dictionary in ask.call():
+			if each.new and is_instance_valid(each.node) and each.node.is_visible_in_tree() and each.node.global_position.distance_to(me) < NEAR:
+				_here.append(each)
+	_here.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.node.global_position.distance_squared_to(me) < b.node.global_position.distance_squared_to(me))
+	_here = _here.slice(0, MOST)
+	for each: Dictionary in _here:
+		var id: int = each.node.get_instance_id()
+		if not each.node.has_method("face"):
+			each.up = CloseUp.room_of(each.node).end.y - each.node.global_position.y
+		elif not _waved.has(id) and each.node.global_position.distance_to(me) < WAVES:
+			_waved[id] = true
+			each.node.look_at_point(game.person.face(), 3.0)
+			if each.node.gesture == "":
+				each.node.play("wave")
+
+
+## Where its small bubble points on the screen.
+func _spot(each: Dictionary) -> Vector2:
+	if not is_instance_valid(each.node):
+		return Vector2.INF
+	var top: Vector3 = each.node.face() + Vector3(0, 0.42, 0) if each.node.has_method("face") else each.node.global_position + Vector3(0, each.up, 0)
+	if game.view.is_position_behind(top):
+		return Vector2.INF
+	var at: Vector2 = game.view.unproject_position(top)
+	return at if game.get_viewport().get_visible_rect().grow(-20.0).has_point(at) else Vector2.INF
+
+
+## A touch on one of the small bubbles.
+func tap(at: Vector2) -> bool:
+	if not _may_show():
+		return false
+	for each: Dictionary in _here:
+		var spot := _spot(each)
+		if spot != Vector2.INF and at.distance_to(spot + BeckonMarks.MIDDLE) < REACH:
+			game.sound.play("tap")
+			each.touch.call()
+			return true
+	return false

@@ -120,7 +120,7 @@ func test_guide() -> void:
 					Kitchen.eaten(sim, now)
 				"berg": sim.go_ashore(now)
 				"ice": Berg.take(sim, Berg.lying(sim, false)[0], false)
-				"ashore", "beach", "new_beach", "more", "pool_home", "story_here": sim.go_ashore(now)
+				"ashore", "beach", "new_beach", "more", "pool_home", "burrows_home", "story_here": sim.go_ashore(now)
 				"gather":
 					var spots: Array = sim.state.places[sim.here()].spots
 					check(idea.need < spots.size() or spots.size() <= 5, "nobody has to find every last thing")
@@ -133,7 +133,8 @@ func test_guide() -> void:
 				"wanted": check(not Patches.take(sim, sim.here(), idea.at.trim_prefix("spot:"), now).is_empty(), "what grows here (%s) can be picked" % idea.kind)
 				"climb", "back", "bare", "bare_up": sim.come_home(now)
 				"listen", "wind", "plug": Calm.part(sim, Guide.FINDS[sim.here()][0]).seen = ["one"]
-				"pool": sim.walk_in(now)
+				"pool", "burrows": sim.walk_in(now)
+				"earth": Named.do(sim, "doris", "dug", now)
 				"fern": sim.find_secret("s_steps", now)
 				"hook": sim.find_secret("s_hook", now)
 				"bartle", "lamp":
