@@ -475,8 +475,14 @@ func tap_sock(at: Vector2) -> bool:
 		game.walker.go([Sim.tile_of(_line()) + Vector2i(2, 0)] as Array[Vector2i], true, func() -> void:
 			if Tales.find_pair(game.sim, game.clock.now()):
 				_told("s_sock")
-			else:
-				say("sock_pair" if Tales.of(game.sim).sock == "pair" else "sock_alone", 4.0))
+			elif Tales.wear_pair(game.sim, game.clock.now()):
+				_at_the_line()
+				game.sound.effect("peg", 1.0, 0.6)
+				game.buzz(0.2)
+				game.dressing.show_off()
+				say("sock_pair", 4.0)
+			elif Tales.of(game.sim).sock == "hung":
+				say("sock_alone", 4.0))
 		return true
 	return false
 

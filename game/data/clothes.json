@@ -22,7 +22,8 @@
   {"id": "paper_hat", "name": "Paper hat", "slot": "head", "cost": {"fibre": 1}, "base": "f2ead6"},
   {"id": "gumnut_hat", "name": "Gumnut hat", "slot": "head", "cost": {"driftwood": 1}, "base": "8f9a52"},
   {"id": "night_cap", "name": "Night cap", "slot": "head", "cost": {"fibre": 2}, "base": "8fa9d6"},
-  {"id": "shell_hat", "name": "Shell hat", "slot": "head", "found": true, "base": "e08a6e"}
+  {"id": "shell_hat", "name": "Shell hat", "slot": "head", "found": true, "base": "e08a6e"},
+  {"id": "odd_socks", "name": "Pair of socks", "slot": "feet", "found": true, "base": "d9694a"}
  ],
  "worn_at_first": ["rain_hat", "yellow_coat"],
  "on_the_line_at_first": ["striped_shirt", "scarf"],

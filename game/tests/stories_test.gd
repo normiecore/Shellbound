@@ -228,6 +228,11 @@ func cove() -> void:
 	await until(func() -> bool: return "s_sock" in sim.state.secrets, "finding the other sock", 20.0)
 	await picture("pair")
 	await read_on()
+	await wait(1.0)
+	await touch_point(func() -> Vector3: return line_point(Vector3(1.14, 1.42, 0)))
+	await until(func() -> bool: return Wardrobe.worn(sim).get("feet", {}).get("id") == "odd_socks", "wearing the pair", 20.0)
+	await wait(1.0)
+	await picture("socks_on")
 
 
 func made(id: String) -> Dictionary:

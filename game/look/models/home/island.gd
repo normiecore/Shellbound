@@ -3,7 +3,7 @@ extends RefCounted
 
 const Kitchenware := preload("res://look/models/home/kitchen.gd")
 const HEIGHT := {"teacup_sign": 1.36, "somebody_sign": 1.42, "music_stand": 1.22, "postbox": 1.30, "old_case": 0.44, "map_table": 0.86, "peg_basket": 0.52, "writing_box": 0.98, "flower_boots": 0.50}
-const SEATS := {"old_case": [[Vector3(0, 0.135, 0.13), 0.0, "sit"]]}
+const SEATS := {"old_case": [[Vector3(0, 0.150, 0.14), 0.0, "sit"]]}
 const UNDER := {"teacup_sign": [[-0.72, 0, 0.20, 0.20, 0.6], [0.72, 0, 0.20, 0.20, 0.6]], "somebody_sign": [[-0.70, 0, 0.20, 0.20, 0.6], [0.70, 0, 0.20, 0.20, 0.6]],
 	"music_stand": [0.32, 0.32, 0.55], "postbox": [0.30, 0.30, 0.75], "old_case": [0.46, 0.34, 0.85], "map_table": [0.92, 0.46, 0.75], "peg_basket": [0.38, 0.34, 0.8], "writing_box": [0.44, 0.34, 0.65],
 	"flower_boots": [0.42, 0.30, 0.8]}

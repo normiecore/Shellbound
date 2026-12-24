@@ -184,7 +184,7 @@ func _laid_out(item: Dictionary) -> Dictionary:
 
 
 static func short_name(called: String) -> String:
-	return {"Patchwork jacket": "Jacket", "Flower crown": "Crown", "Fisher's jumper": "Jumper", "Bell ribbon": "Bell"}.get(called, called)
+	return {"Patchwork jacket": "Jacket", "Flower crown": "Crown", "Fisher's jumper": "Jumper", "Bell ribbon": "Bell", "Pair of socks": "Socks"}.get(called, called)
 
 
 ## Its picture, painting a dyed one the first time it is asked for.
