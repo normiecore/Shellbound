@@ -42,7 +42,7 @@ static func build(a: Animal, kind: int) -> void:
 	for i in 6:
 		var s := -1.0 if i < 3 else 1.0
 		var k := i % 3
-		Crab.leg(a, Crab.LEGS[i], Vector3(s * 0.095, 0.105, 0.030 - 0.045 * k), Vector3(s * (0.195 + 0.012 * (k % 2)), 0.150, 0.045 - 0.075 * k), Vector3(s * (0.240 + 0.012 * (k % 2)), 0.004, 0.060 - 0.095 * k), [0.021, 0.018, 0.013, 0.005], WARM.lerp(SAND, 0.4), WARM.darkened(0.12), PALE)
+		Crab.leg(a, Crab.LEGS[i], Vector3(s * 0.095, 0.105, 0.030 - 0.045 * k), Vector3(s * (0.172 + 0.010 * (k % 2)), 0.150, 0.045 - 0.075 * k), Vector3(s * (0.204 + 0.010 * (k % 2)), 0.004, 0.060 - 0.095 * k), [0.021, 0.018, 0.013, 0.005], WARM.lerp(SAND, 0.4), WARM.darkened(0.12), PALE)
 	for s: float in [-1.0, 1.0]:
 		var big := 1.7 if who == "bo" and s > 0.0 else 1.0  # The one he waves with.
 		var wrist := Vector3(s * 0.158, 0.105, 0.120)
@@ -118,4 +118,5 @@ static func act(a: Animal, what: String, t: float) -> void:
 			a.glance("head", 0.22, 3.1, 0.05)
 	for s: float in [-1.0, 1.0]:
 		var up := a.raised.x if s < 0.0 else a.raised.y
-		Crab.hand(a, s, 1.0 * up, 0.18 * up, 0.35 * up, 0.40 * up * absf(sin(a.clock * 5.0)))
+		var out := -0.15 if KINDS[a.kind].id == "bo" and s > 0.0 else 0.18  # The large one in front of him, clear of his neighbour.
+		Crab.hand(a, s, 1.0 * up, out * up, 0.35 * up, 0.40 * up * absf(sin(a.clock * 5.0)))
