@@ -150,8 +150,9 @@ static func _song(sim: Sim, now: float) -> void:
 		_seen(sim, "cave_song", now)
 
 
+## Hung in a house counts too: that is at home as well.
 static func has_chime(sim: Sim) -> bool:
-	return sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "shell_chime")
+	return Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == "shell_chime")
 
 
 static func _other_shell(sim: Sim, now: float) -> void:
