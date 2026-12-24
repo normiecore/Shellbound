@@ -78,10 +78,12 @@ func _init() -> void:
 	_step.resize(6)
 	_step.fill(1.0)
 	_blink = randf_range(0.5, 4.0)
+	least = Outfit.FINE
 
 
-## Gives it the body and shell of its kind and age. `borrowed` is another crab of the same age, whose shell it has on.
-func dress(look: Look, kind: String, age: String, shell: String, glaze: int, flower: Color, keeps := [], borrowed := {}) -> void:
+## Gives it the body and shell of its kind and age. `borrowed` is another crab of the same age, whose shell it has on. `clothes` is what
+## Wardrobe.on() gives.
+func dress(look: Look, kind: String, age: String, shell: String, glaze: int, flower: Color, keeps := [], borrowed := {}, clothes := {}) -> void:
 	material_override = look.joined
 	scale_by = SmallCrabModels.size_of(age)
 	scale = Vector3.ONE * scale_by
@@ -108,13 +110,13 @@ func dress(look: Look, kind: String, age: String, shell: String, glaze: int, flo
 		glaze = int(borrowed.glaze)
 		keeps = borrowed.get("keeps", [])
 	var shell_kind: String = borrowed.get("kind", kind)
-	var key := "%s %s %s %s %d %s %s" % [kind, shell_kind, age, shell if age == "grand" else "", glaze, flower.to_html() if shell_kind == "garden" else "", keeps]
+	var key := "%s %s %s %s %d %s %s %s" % [kind, shell_kind, age, shell if age == "grand" else "", glaze, flower.to_html() if shell_kind == "garden" else "", keeps, clothes]
 	if not _worn.has(key):
 		if _worn.size() > 40:
 			_worn.clear()
 			_tops.clear()
 		var on := SmallCrabModels.shell_mesh(shell_kind, age, shell, glaze, flower, keeps)
-		wear([[on, "shell"]] + SmallCrabModels.parts(kind, age, shell, glaze, flower, keeps).slice(1))
+		wear([[on, "shell"]] + SmallCrabModels.parts(kind, age, shell, glaze, flower, keeps).slice(1) + Outfit.parts(SmallCrabModels.seats(kind, age), clothes))
 		_worn[key] = mesh
 		_tops[key] = _top_of(on)
 	else:

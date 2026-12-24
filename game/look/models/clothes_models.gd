@@ -8,13 +8,14 @@ const HAIR := Color("5a3b33")
 const CREAM := Color("f2e6cc")
 const DENIM := Color("3f5672")
 const RED := Color("c9543f")
+const COLLAR := Transform3D(Basis(Vector3.RIGHT, 0.16), Vector3(0, 0.975, 0.03))  ## Where a bow or a neckerchief goes round a person.
 const HAT_BRIM := Vector3(0, 1.46, -0.02)  ## Where a hat's own middle sits on a person.
 
 static var _made := {}
 
 ## What a garment is made of, if it isn't cloth. Oilskin is as shiny as a glazed pot.
 const STUFFS := {"straw_hat": "straw", "yellow_coat": "smooth", "rain_hat": "smooth", "rain_boots": "smooth", "shell_hat": "spiral_shell",
-	"woolly_hat": "knit", "fishers_jumper": "knit", "scarf": "knit", "shawl": "knit"}
+	"woolly_hat": "knit", "fishers_jumper": "knit", "scarf": "knit", "shawl": "knit", "gumnut_hat": "smooth", "night_cap": "knit"}
 
 
 ## What colours a body garment gives the arms and legs: [sleeve, trousers]. Sleeves of the garment's own colour are dyed with it.
@@ -44,7 +45,12 @@ static func hat(id: String, dye := "") -> Mesh:
 
 
 static func neck(id: String, dye := "") -> Mesh:
-	return _keep("neck:" + id, id, dye, func(m: MeshKit) -> void: _shawl_worn(m) if id == "shawl" else _scarf_worn(m), 9)
+	return _keep("neck:" + id, id, dye, func(m: MeshKit) -> void: _neck(m, id), 9)
+
+
+## Any other piece of a garment, in the colour it has been dyed.
+static func drawn(key: String, id: String, dye: String, draw: Callable) -> Mesh:
+	return _keep(key, id, dye, draw, 9)
 
 
 ## Over the shoe of one leg.
@@ -129,6 +135,7 @@ static func joined(meshes: Array) -> Mesh:
 
 ## Everything a build needs an improved copy of. For tests/collect.gd.
 static func make_all() -> void:
+	Outfit.make_all()
 	cheeks()
 	shoe()
 	torso("")
@@ -293,6 +300,37 @@ static func _hat(m: MeshKit, id: String) -> void:
 					var b := k * TAU / 5.0
 					m.ball(p + out * 0.028 + (side * cos(b) + up * sin(b)) * 0.044, Vector3(0.034, 0.030, 0.034), petal if i % 3 else petal.lightened(0.18), 6, 4)
 				m.ball(p + out * 0.055, 0.026, Color("f6d36b"), 6, 4)
+		"gumnut_hat":  # The cap of a gum blossom: a smooth cup with a point.
+			var nut := Color("8f9a52")
+			m.surf(20, 9, func(u: float, v: float) -> Vector3:
+				var a := v * PI * 0.5
+				var r := 0.395 * pow(sin(a), 0.85)
+				return Vector3(cos(u * TAU) * r, 0.235 * cos(a) - 0.005, sin(u * TAU) * r * 0.95 - 0.01), func(_u: float, v: float, _p: Vector3) -> Color:
+					return nut.lightened(0.14 * (1.0 - v)), true)
+			m.surf(20, 6, func(u: float, v: float) -> Vector3:
+				var a := v * TAU
+				return Vector3(cos(u * TAU) * (0.390 + 0.034 * cos(a)), 0.036 * sin(a), sin(u * TAU) * (0.370 + 0.034 * cos(a)) - 0.01), Color("7f5a3c"), true)
+			m.tube([Vector3(0, 0.20, -0.01), Vector3(0.008, 0.29, -0.015), Vector3(0.035, 0.37, -0.03)], [0.060, 0.034, 0.024], Color("7f5a3c"), 7, 5)
+		"paper_hat":  # Folded, as a boat is.
+			var paper := Color("f2ead6")
+			for s: float in [-1.0, 1.0]:
+				m.surf(14, 4, func(u: float, v: float) -> Vector3:  # The brim, turned up.
+					var a := u * PI
+					var x := -cos(a) * (0.47 + 0.02 * v)
+					return Vector3(x, 0.0 + 0.150 * v + 0.09 * pow(absf(x) / 0.49, 2.0), s * (sin(a) * (0.375 + 0.020 * v) + 0.004) - 0.01), func(_u: float, v: float, _p: Vector3) -> Color:
+						return Color("6f8fa8") if roundi(v * 4) == 3 else paper, false, false)
+				m.surf(8, 5, func(u: float, v: float) -> Vector3:  # The point.
+					var a := lerpf(0.16, 0.84, u) * PI
+					return Vector3(-cos(a) * 0.45 * (1.0 - v), 0.05 + 0.36 * v, s * (sin(a) * 0.355 * (1.0 - v) + 0.006) - 0.01), paper.darkened(0.05), false, false)
+		"night_cap":
+			var blue := Color("8fa9d6")
+			var line := [Vector3(0, 0.00, -0.02), Vector3(0, 0.12, -0.025), Vector3(0.04, 0.26, -0.05), Vector3(0.16, 0.36, -0.09), Vector3(0.31, 0.33, -0.12), Vector3(0.40, 0.20, -0.12)]
+			m.tube(line, [0.365, 0.330, 0.235, 0.145, 0.085, 0.045], func(_u: float, v: float, _p: Vector3) -> Color:
+				return CREAM if roundi(v * 15) % 3 == 0 else blue, 16, 15)
+			m.surf(20, 6, func(u: float, v: float) -> Vector3:
+				var a := v * TAU
+				return Vector3(cos(u * TAU) * (0.358 + 0.036 * cos(a)), 0.01 + 0.055 * sin(a), -0.02 + sin(u * TAU) * (0.338 + 0.036 * cos(a))), CREAM, true)
+			m.ball(Vector3(0.415, 0.145, -0.12), 0.070, CREAM, 9, 7, 0.10)
 		_:
 			var coat := Color("f2b632")
 			m.ball(Vector3(0, 0.03, -0.01), Vector3(0.36, 0.20, 0.34), coat, 18, 9)
@@ -302,6 +340,18 @@ static func _hat(m: MeshKit, id: String) -> void:
 				func(_u: float, v: float, _p: Vector3) -> Color: return coat.darkened(0.10 * v), true, false)
 			m.surf(24, 1, func(u: float, v: float) -> Vector3: return Vector3(cos(u * TAU) * 0.352, 0.05 + v * 0.055, -0.005 + sin(u * TAU) * 0.335), RED, true, false)
 	m.glow = 0.0
+
+
+static func _neck(m: MeshKit, id: String) -> void:
+	match id:
+		"scarf": _scarf_worn(m)
+		"shawl": _shawl_worn(m)
+		_:  # Drawn for an animal's neck, and as good round a collar.
+			m.xf = COLLAR * Transform3D(Basis.from_scale(Vector3(0.232, 0.222, 0.212)), Vector3.ZERO)
+			Outfit._band(m, id)
+			m.xf = COLLAR * Transform3D(Basis.from_scale(Vector3.ONE * 0.222), Vector3(0, 0, 0.212))
+			Outfit._front(m, id)
+			m.xf = Transform3D.IDENTITY
 
 
 static func _scarf_color(v: float) -> Color:
@@ -452,8 +502,15 @@ static func _hung(m: MeshKit, id: String) -> void:
 				_sheet(m, 3, 12, func(u: float, v: float) -> Vector3: return Vector3((u - 0.5) * 0.17 + side[0] * 0.8, 0.012 - side[1] * v, side[0]),
 					func(_u: float, v: float, _p: Vector3) -> Color: return _scarf_color(v))
 			m.box(Vector3(0, 0.02, 0), Vector3(0.03, 0.09, 0.05), Color("e2cfa4"))
+		"bow", "neckerchief", "bell_ribbon":
+			m.xf = Transform3D(Basis(Vector3.RIGHT, 0.35).scaled(Vector3(0.20, 0.20, 0.10)), Vector3(0, -0.21, 0))
+			Outfit._band(m, id)
+			m.xf = Transform3D(Basis.from_scale(Vector3.ONE * 0.20), Vector3(0, -0.245, 0.095))
+			Outfit._front(m, id)
+			m.xf = Transform3D.IDENTITY
+			m.box(Vector3(0, 0.01, -0.02), Vector3(0.03, 0.09, 0.05), Color("e2cfa4"))
 		_:  # Hats hang by the brim, crown to the front.
-			m.xf = Transform3D(Basis(Vector3.RIGHT, 1.25).scaled(Vector3.ONE * 0.72), Vector3(0, {"woolly_hat": -0.26, "flower_crown": -0.25, "straw_hat": -0.40, "shell_hat": -0.30}.get(id, -0.35), 0.04))
+			m.xf = Transform3D(Basis(Vector3.RIGHT, 1.25).scaled(Vector3.ONE * 0.72), Vector3(0, {"woolly_hat": -0.26, "flower_crown": -0.25, "straw_hat": -0.40, "shell_hat": -0.30, "gumnut_hat": -0.30, "paper_hat": -0.34, "night_cap": -0.28}.get(id, -0.35), 0.04))
 			_hat(m, id)
 			m.xf = Transform3D.IDENTITY
 			m.box(Vector3(0, 0.01, 0.01), Vector3(0.03, 0.09, 0.05), Color("e2cfa4"))
