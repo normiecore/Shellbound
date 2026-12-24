@@ -84,11 +84,12 @@ func _initialize() -> void:
 		shore.animate(0.0, 0.0, Vector3(99, 0, 99))
 		var reach := Walker.new(person)
 		reach.enter(shore.spot("entry"), shore.at, shore.can_walk)
-		for p: Array in Shore.SPOTS[place].pickups:
-			var t := Vector2i(p[0], p[1])
-			if not shore.can_walk(t) or t != reach.tile and reach.find_path(reach.tile, {t: true}).is_empty():
-				bad += 1
-				print("  %s: cannot walk to what lies at %s" % [place, t])
+		for part: Shore in shore.parts():  # What lies further in is walked to as well.
+			for i in Shore.SPOTS[part.place].pickups.size():
+				var t := part.pickup_tile(i)
+				if not shore.can_walk(t) or t != reach.tile and reach.find_path(reach.tile, {t: true}).is_empty():
+					bad += 1
+					print("  %s: cannot walk to what lies at %s" % [part.place, t])
 		shore.berg = Iceberg.new()  # Every beach can have an iceberg aground at its left end.
 		shore.add_child(shore.berg)
 		shore.berg.build(main.look)
