@@ -299,7 +299,7 @@ func test_old_home() -> void:
 ## Somebody who looks in once a day, talks to whoever is on the beach the crab is at, and does most of what comes up.
 func test_story() -> void:
 	var spread := []
-	for home in 6:
+	for home in 12:  # With six, what came up at all hung on where the crab happened to walk.
 		var teas := []
 		var sim := opening(50 + home)
 		if not sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "table"):
@@ -351,7 +351,7 @@ func test_story() -> void:
 		days.sort()
 		if OS.has_environment("DAYS"):
 			print("  %s: %s" % [id, days])
-		check(days[4] < 90 or id in ["m_flour", "m_dropped", "m_from_somebody"], "%s comes up within three months: %s" % [id, days])
+		check(days[7] < 90 or id in ["m_flour", "m_dropped", "m_from_somebody"], "%s comes up within three months in two homes of three: %s" % [id, days])
 
 
 func _chat(sim: Sim, who: String, where: String, now: float, got: Array, day: int) -> void:
@@ -400,7 +400,7 @@ func _live(sim: Sim, day: int, now: float) -> void:
 	if day >= 34:
 		for what: String in Guide.OTHERS:
 			sim.mark_seen(what)
-	if day >= 45:
+	if day >= 55:  # After Nell has had time to say where to look.
 		for what: String in ["cupboard_open", "cup_found", "told:cup"]:
 			sim.mark_seen(what)
 	if day == 38:

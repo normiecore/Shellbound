@@ -1,7 +1,7 @@
 """Checks the GitHub secrets and Apple records an upload needs, and registers the bundle ID.
 
-Never prints a secret. Adapted from normiecore/dashcam-claude's apple_identity.py. Apple only lets
-people create the app record on its website, so a missing one stops here with instructions.
+Never prints a secret. Apple only lets people create the app record on its website, so a missing one stops here with
+instructions.
 """
 import base64
 import json

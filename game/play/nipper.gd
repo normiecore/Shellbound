@@ -172,7 +172,7 @@ func _crablets() -> Dictionary:
 			return {}
 		var t: Vector2i = game.shore.spot("crablets")
 		return {t: true, t + Vector2i(1, 0): true, t - Vector2i(1, 0): true}
-	return {game.home.parade_tile: true} if game.home.animals.has("crablets") else {}
+	return game.home.crablet_tiles()
 
 
 ## Tiles he goes round.
@@ -277,8 +277,8 @@ func _rethink() -> void:
 	_all = Guide.ideas(sim, game.clock.now())
 	if game.is_coming_in():  # The first walk in to Long Sand. There is no beach to go down to yet.
 		_all = _all.filter(func(i: Dictionary) -> bool: return i.id in ["look", "sky", "wear", "pick", "water", "pick_some", "water_some", "rest"])
-	if game.travel.seated:  # Up here, where to go comes first.
-		var about_going := func(i: Dictionary) -> bool: return i.id in ["ride", "travel", "see", "see_again"]
+	if game.travel.seated:  # Up here, where to go comes first, unless it has just brought them somewhere new.
+		var about_going := func(i: Dictionary) -> bool: return i.id in ["new_beach", "ride", "travel", "see", "see_again"]
 		_all = _all.filter(about_going) + _all.filter(func(i: Dictionary) -> bool: return not about_going.call(i))
 	_stay_with_it()
 	var top: Dictionary = _all[0]
@@ -369,7 +369,7 @@ func _stay_with_it() -> void:
 		var found: int = _all.find_custom(func(i: Dictionary) -> bool: return i.id == LEADS_TO[idea.id])
 		if found > 0:
 			_all.push_front(_all.pop_at(found))
-	if not same or _pick > 0 or idea.is_empty() or idea.id in PASSING or SKIPS.has(idea.id):
+	if _all[0].id == "line_new" or not same or _pick > 0 or idea.is_empty() or idea.id in PASSING or SKIPS.has(idea.id):
 		return
 	var at: int = _all.map(_key).find(_key(idea))
 	if at > 0 and int(_all[at].have) > int(idea.have):
@@ -470,19 +470,28 @@ func _praise(done: String) -> void:
 # --- Speaking ---------------------------------------------------------------------------------------------------------
 
 
-## `aloud` is for the few things that may be said while somebody rests.
-func say(text: String, seconds := 0.0, aloud := false) -> void:
+## `aloud` is for the few things that may be said while somebody rests. When he has just been touched his words stand over him,
+## where the player is looking. The view stays, because he is mostly talking about something else that is to be seen.
+func say(text: String, seconds := 0.0, aloud := false, over_him := false) -> void:
 	if text == "":
 		return
 	var line := _fill(text, idea)
 	_last = line
 	var held := seconds if seconds > 0.0 else 2.8 + line.length() * 0.05
-	game.hud.say(line, held, "Nipper", aloud, Names.spans(line, _names_in(idea)))
+	game.hud.say(line, held, "Nipper", aloud, Names.spans(line, _names_in(idea)), _head_on_screen if over_him else Callable())
 	if game.hud.hushed and not aloud:
 		return
 	_talking = minf(held, 0.5 + line.length() * 0.035)
 	life.speak(_talking)
 	game.sound.play("chirp")
+
+
+func _head_on_screen() -> Vector2:
+	var at: Vector3 = body.global_transform * Vector3(0, 0.75, 0)
+	if not body.is_visible_in_tree() or game.view.is_position_behind(at):
+		return Vector2.INF
+	var on: Vector2 = game.view.unproject_position(at)
+	return on if game.get_viewport().get_visible_rect().grow(-8.0).has_point(on) else Vector2.INF
 
 
 func later(text: String) -> void:
@@ -600,7 +609,7 @@ func _talk(dt: float) -> void:
 		life.show_place()
 		say(before + _fill(Sayings.next(game.sim, "guide " + idea.id, game.words.guide[idea.id].say), idea))
 		# The first time, the view comes round to it by itself. On a first visit it does so for the shell and the ring too.
-		if idea.id == "ashore" or (int(game.sim.state.visit.number) < 2 and idea.get("at", "") in ["shell", "secret"]):
+		if idea.id == "ashore" or (int(game.sim.state.visit.number) < 2 and idea.get("at", "") in ["shell", "secret", "line"]):
 			show_it()
 		return
 	_chat()
@@ -666,7 +675,7 @@ static func _from_seat(what: Dictionary) -> bool:
 
 ## Whether what he is talking about can already be seen.
 func _in_view() -> bool:
-	if idea.get("at", "") == "thing":
+	if idea.get("at", "") in ["thing", "line"]:
 		return game.shore != null or game.travel.seated or not _is_hidden(_goal_tile(), game.home.to_local(game.view.global_position))
 	if not is_ashore(idea.get("at", "")) and idea.get("at", "") not in ["beach", "crab", "hook", "cup", "doorstep"]:
 		return true
@@ -811,6 +820,9 @@ func ask(line := false, chosen := false) -> void:
 	if line and game.mode == game.Mode.HOME and not game.hands.busy() and game.hud.satchel_shown():
 		if idea.at == "satchel" or idea.id == "give":
 			game.satchel.open("", idea.get("show", ""))
+		elif idea.at == "line":
+			game.residents.talk_next()
+			return
 		elif idea.at == "build":
 			game.build.open()
 			if idea.id == "room" and game.build.on:
@@ -820,7 +832,7 @@ func ask(line := false, chosen := false) -> void:
 	life.show_place()
 	var lines: Dictionary = game.words.guide[idea.id]
 	var words: String = lines.stuck if _fill(lines.say, idea) == _last and lines.has("stuck") else lines.say
-	say(game.pastimes.suggest(words) if idea.id in ["rest", "wait"] else words + _where_from())
+	say(game.pastimes.suggest(words) if idea.id in ["rest", "wait"] else words + _where_from(), 0.0, false, not line)
 	show_it()
 
 
@@ -860,7 +872,7 @@ func show_it() -> void:
 			to = game.pastimes.named("cup").idea().get("at", Vector3.INF)
 		"doorstep":
 			to = game.home.to_global(game.stories.step_at())
-		"thing":  # Round to the nearest side it can be seen from.
+		"thing", "line":  # Round to the nearest side it can be seen from.
 			if _look_round_to(_goal_tile()):
 				return
 		_:
@@ -954,7 +966,7 @@ func _beside(tile: Vector2i, within := 3) -> Vector2i:
 						best = t
 		if near < INF:
 			return best
-	return tile
+	return _tile if _crablets().has(tile) else tile  # In a garden this full he stays where he is, and not on top of them.
 
 
 ## Which thing lying on the beach is nearest to the player, or -1.
@@ -1023,6 +1035,9 @@ func _goal_tile() -> Vector2i:
 			var thing: Dictionary = game.sim.by_uid(int(idea.uid))
 			if not thing.is_empty():
 				return Sim.tile_of(thing)
+		"line":
+			if game.home.crablets():
+				return game.home.parade_tile
 		"tile":
 			return idea.tile
 		"kin":

@@ -416,7 +416,7 @@ func _show(p: String) -> void:
 	await _wait(0.8)
 	if run != _run:
 		return
-	_face_it(by, 0.6)  # The view comes round to its face, so the answer is seen and not only read.
+	_face_it(0.6)  # The view comes round to its face, so the answer is seen and not only read.
 	crab.look_at_point(game.view.global_position, 1.0)
 	await _wait(0.7)
 	if run != _run:
@@ -433,7 +433,7 @@ func _show(p: String) -> void:
 
 
 ## Its face and a raised claw are in the picture from here, whichever way the place is.
-func _face_it(p: String, seconds: float) -> void:
+func _face_it(seconds: float) -> void:
 	facing_it = true
 	var to := 0.5  # Measured: the near eye and the whole raised claw are in the picture here.
 	game.view.swing(to, seconds)

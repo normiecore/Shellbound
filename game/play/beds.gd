@@ -76,7 +76,7 @@ func _use(spot: String) -> void:
 		_asked_at = game.time()
 		var up := Revive.stage(sim, p, now) == 2
 		game.hud.say(words.picked if up else words.growing, 5.0)
-		game.sound.effect("leaves" if game.sound.has("leaves") else "tap", 1.0, 0.5)
+		game.sound.effect("plant", 1.0, 0.5)
 
 
 ## What could go in, for the satchel laid out for it: [[kind, id]].

@@ -3,7 +3,6 @@ extends RefCounted
 ## What is in Washing Cove beside its houses: Nell, her only boat and who has moved into it, the gull and the socks.
 ## Shore calls these when it puts out who is there, and every frame.
 
-const BOAT := Vector3(5.7, 0.0, 4.5)  ## Pulled up on the sand.
 const JETTY_NEST := Vector3(-1.55, 0.10, 5.1)  ## In the dry, beside the first posts of the jetty.
 const JETTY_END := Vector2i(8, 15)
 const SOCKS := [Color("d9694a"), Color("e9b44c"), Color("6fa0a8"), Color("b98fc4"), Color("7fa35a"), Color("f7f1e4")]

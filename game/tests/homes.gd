@@ -15,7 +15,18 @@ static func new_home(content: Content) -> Dictionary:
 
 ## A few evenings in: saved by the first build that went to testers' phones, before clothes, cooking or small crabs.
 static func early() -> Dictionary:
-	return SaveFile.decode(FileAccess.get_file_as_string("res://tests/home_20261222.json"))
+	return know_the_four(SaveFile.decode(FileAccess.get_file_as_string("res://tests/home_20261222.json")))
+
+
+## The four crablets have said who they are, as they have in any home after its first days. Until then they wave and take
+## a touch before what they stand beside, which is what residents_test.gd is about.
+static func know_the_four(state: Dictionary) -> Dictionary:
+	var known: Dictionary = state.get_or_add("neighbours", {})
+	for id: String in Residents.LINE:
+		known[id] = Named.NEW.duplicate(true)
+		known[id].told.met = GameClock.time() - 2.0 * DAY
+		known[id].days = 1
+	return state
 
 
 ## Three months in, with everything there is: every terrace full, one of each thing (what doesn't fit is in the satchel),
@@ -100,7 +111,7 @@ static func full(content: Content, seed_value := 7) -> Dictionary:
 	s.tides.letters = 6
 	s.crab.merge({"arrived_utc": now - 4.0 * HOUR, "leaves_utc": now + 20.0 * HOUR, "rest_until_utc": now - HOUR, "walks": 60, "gifts": 30, "scratches": 12}, true)
 	s.last_seen_utc = now - 5.0 * HOUR
-	return s
+	return know_the_four(s)
 
 
 ## Everything the Build tray draws, beside the last terrace, where nothing else stands: every ground, a pond, and a house

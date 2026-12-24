@@ -24,6 +24,7 @@ const vec3 BOX = vec3(26.0, 17.0, 26.0);
 const float REACH = 9.0;
 varying vec3 paint;
 
+// Hash without Sine by David Hoskins, MIT. Its notice is in licences/shaders.txt.
 float hash(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
 	q += dot(q, q.yzx + 33.33);

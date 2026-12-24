@@ -1,7 +1,7 @@
 """What the sea leaves lying about on the sand and in the pools."""
 from clay import *
 
-VARIANTS = {"driftwood": 3, "coral": 3, "seaweed": 2}
+VARIANTS = {"driftwood": 2, "coral": 3, "seaweed": 2}
 
 
 # --- Driftwood --------------------------------------------------------------------------------------------------------

@@ -5,45 +5,13 @@ extends "res://tests/faults.gd"
 const WHERE := {"shell": "long_sand", "string": "grass_shoulder", "plug": "washing_cove", "chamber": "sounding_caves"}
 
 
-## A quiet home some weeks in, holding only these: things as [id, across, along], plants as [id, across, along, stage].
-func calm(items := [], plants := [], place := "") -> void:
-	var now := GameClock.time()
-	var s := Homes.new_home(sim.content)
-	s.crab.merge({"name": "Biscuit", "arrived_utc": now - 4.0 * 3600.0, "leaves_utc": now + 20.0 * 3600.0, "rest_until_utc": now - 3600.0, "walks": 9}, true)
-	if place != "":
-		s.crab.place = place
-		s.crab.next_place = sim.content.neighbours(place)[0]
-	s.merge({"created_utc": now - 20.0 * 86400.0, "last_seen_utc": now - 5.0}, true)
-	s.visit = {"started_utc": now - 600.0, "number": 20, "creature_stepped": true, "wonder_rolled": true, "flowers_rolled": true}
-	s.steps_seen = Homes.full(sim.content).steps_seen + ["rested"]
-	s.wardrobe.items = s.wardrobe.items.filter(func(g: Dictionary) -> bool: return g.at == "worn")
-	s.bag.stored_items = []
-	s.home.items = []
-	s.home.plants = []
-	for i: Array in items:
-		s.home.items.append({"id": i[0], "from_place": "long_sand", "skin": null, "uid": int(s.home.next_uid), "tile": [i[1], i[2]], "turn": 0, "placed_utc": now, "placed_at": "long_sand", "memory": null})
-		s.home.next_uid = int(s.home.next_uid) + 1
-	for p: Array in plants:
-		s.home.plants.append({"uid": int(s.home.next_uid), "id": p[0], "tile": [p[1], p[2]], "planted_utc": now, "from_place": "long_sand", "stage": p[3],
-			"stage_ready_utc": now + 9000.0, "cared_this_stage": true, "gift_ready_utc": null})
-		s.home.next_uid = int(s.home.next_uid) + 1
-	await open_home(s)
-
-
-func thing(id: String) -> Dictionary:
-	for t: Dictionary in sim.state.home.items + sim.state.home.plants:
-		if t.id == id:
-			return t
-	return {}
-
-
 func pastime(id: String) -> Pastime:
 	return main.pastimes.named(id)
 
 
 ## Ashore, at the place of one of these.
 func ashore_for(id: String, change := Callable()) -> Pastime:
-	await calm([], [], WHERE[id])
+	await quiet_home([], [], WHERE[id])
 	if id == "chamber" and "s_marks" not in sim.state.secrets:
 		sim.state.secrets.append("s_marks")
 	if change.is_valid():
@@ -250,18 +218,18 @@ func case_an_open_door_leads_down() -> void:
 
 ## Somebody had just pulled at the cup of the last home, and the next home's cup counted that as being quick.
 func case_a_pull_stays_with_its_home() -> void:
-	await calm()
+	await quiet_home()
 	var cup: Pastime = pastime("cup")
 	cup._quick = true
 	cup._again = 5.0
 	cup._bite._go(Bite.PULLING)
-	await calm()
+	await quiet_home()
 	check(not cup._quick and cup._again <= 0.0 and not cup._bite.in_time() and cup._bite.stage != Bite.PULLING, "it starts afresh")
 
 
 ## The crab answered the bell over a page that had been opened meanwhile.
 func case_the_answer_waits_for_nobody_reading() -> void:
-	await calm([["deep_bell", 2, 3]])
+	await quiet_home([["deep_bell", 2, 3]])
 	main.uses._bell(thing("deep_bell"))
 	await wait(0.5)
 	main.hud.open_talk("", ["Words."], main.hud.close)

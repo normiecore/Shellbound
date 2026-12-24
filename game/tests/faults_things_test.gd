@@ -25,13 +25,6 @@ func calm(items := [], plants := []) -> void:
 	await open_home(s)
 
 
-func thing(id: String) -> Dictionary:
-	for t: Dictionary in sim.state.home.items + sim.state.home.plants:
-		if t.id == id:
-			return t
-	return {}
-
-
 ## A point on the screen where a touch meets this very thing.
 func spot(uid: int) -> Vector2:
 	var at := func() -> Vector2: return on_screen(main.home.things[uid].global_position + Vector3(0, 0.15, 0))
@@ -51,13 +44,6 @@ func lift(id: String) -> Vector2:
 	touch(at, true)
 	await until(func() -> bool: return main.hands.busy(), "holding the %s lifts it" % id, 3.0)
 	return at
-
-
-func put_in_satchel(from: Vector2) -> void:
-	var bag: Vector2 = main.hud.satchel.get_global_rect().get_center()
-	await carry(from, bag)
-	touch(bag, false)
-	await wait(0.5)
 
 
 # --- Cases ------------------------------------------------------------------------------------------------------------

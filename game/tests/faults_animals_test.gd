@@ -29,19 +29,6 @@ func garden(items := [], plants := [], edit := Callable()) -> void:
 	await open_home(s)
 
 
-## A few evenings in, with the crab at rest at this landing.
-func home_at(place: String, edit := Callable()) -> void:
-	var s: Dictionary = Homes.early()
-	var now := GameClock.time()
-	s.crab.merge({"place": place, "state": "resting", "walk_started_utc": null, "arrived_utc": now - 2.0 * Homes.HOUR, "rest_until_utc": now - Homes.HOUR,
-		"leaves_utc": now + 20.0 * Homes.HOUR, "next_place": main.content.neighbours(place)[0], "nudged_this_stop": false, "stay_asked_this_stop": false}, true)
-	s.last_seen_utc = now - 60.0
-	if edit.is_valid():
-		edit.call(s)
-	await open_home(s)
-	main.hud.close()
-
-
 ## Puts these animals in the garden, or on this beach, instead of whoever would come: [id, spot, how many].
 func bring_in(who: Array, light: String, beach: Shore = null) -> Critters:
 	main.light_override = light
