@@ -170,7 +170,8 @@
    "say": ["There's a lot growing up there now. I can see it over the roofs when you come in.", "Every bit of it came off somebody else's plant. That's all a garden is."]},
 
   {"id": "m_p_cup", "who": "p", "where": "aboard",
-   "say": ["I've brought you something. It was on the shelf when I moved in, and it doesn't match a thing.", "It matches yours. Look, it's got your crab on it.", "nipper: That's all of them. I counted them out, you know. I just didn't like to say."], "gives": {"cup": "p"}},
+   "say": [{"after": [{"cup": ["nell", "baker", "choir", "mapmaker", "postie", "bartle", "ines"]}], "say": ["I've brought you something. It was on the shelf when I moved in, and it doesn't match a thing.", "It matches yours. Look, it's got your crab on it.", "nipper: That's all of them. I counted them out, you know. I just didn't like to say."]},
+    {"say": ["I've brought you something. It was on the shelf when I moved in, and it doesn't match a thing.", "It matches yours. Look, it's got your crab on it."]}], "gives": {"cup": "p"}},
   {"id": "m_p_rugs", "who": "p", "where": "aboard", "soon": true, "after": [{"told": "m_p_cup"}],
    "say": ["So. How do you keep the rugs straight?"],
    "asks": {"question": "How do you?", "options": [

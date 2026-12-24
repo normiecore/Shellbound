@@ -149,6 +149,12 @@ func test_cups() -> void:
 	var theirs := Cups.all().keys().filter(func(id: String) -> bool: return Cups.all()[id].has("from"))
 	check(theirs.size() == giving.size(), "every one of them is given by somebody")
 	var sim := opening()
+	var last := func() -> bool: return Folk._saying(sim, "moment", "m_p_cup", Folk.moments().m_p_cup.say).say.any(func(l: String) -> bool: return "all of them" in l)
+	check(not last.call(), "P.'s cup is not called the last while others are out")
+	for id: String in theirs.filter(func(c: String) -> bool: return c != "p"):
+		sim.state.cups_utc[id] = START
+	check(last.call(), "and is when it is")
+	sim = opening()
 	Folk.heard(sim, "baker", {"kind": "moment", "id": "m_cup_hetty"}, START)
 	check(Cups.has(sim, "baker") and Cups.is_new(sim, "baker"), "it is on the dresser")
 	check(not Then.plan_near(sim, START).is_empty(), "with the home as it was")
