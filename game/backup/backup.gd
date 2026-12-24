@@ -8,6 +8,7 @@ extends Node
 
 const EVERY := 600.0  ## Seconds between copies while playing. One is always made when the game is put away.
 const ASK_WITHIN := 90.0  ## A question about another home comes near the start or waits for next time.
+const SETTLED := 24.0 * 3600.0  ## A home played for longer than this is the player's home, whatever comes late from iCloud.
 const QUIET := 20.0 * 3600.0  ## After "Decide later".
 const SPARES := 10  ## Homes that were swapped out, kept on this phone. The last of each home stays, however many there are.
 const PAGE := 4
@@ -65,6 +66,8 @@ func opened(state: Dictionary) -> void:
 	if state.is_empty() and not _on_purpose:
 		copies.began_again()
 		copies.fresh = true
+	elif "water" in state.get("steps_seen", []) and float(state.last_seen_utc) - float(state.get("created_utc", 0.0)) > SETTLED:
+		copies.fresh = false
 	_on_purpose = false
 	_since = 0 if state.is_empty() else HomeCopies.played_at(state)
 	_ask = {}

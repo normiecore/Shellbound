@@ -362,7 +362,33 @@ func phones() -> void:
 	await _wait(3.0)
 	check(not two.hud.is_open(), "and asks nothing when both homes are the same")
 	await _close(two)
+	await established()
 	await files()
+
+
+## A phone's first home, played for days, and only then are copies turned on. An older home elsewhere is not "welcome back".
+func established() -> void:
+	cloud.clear()
+	var other := _copies()
+	other.found({})
+	var old := other.wrap(_home(1700000000, "Longago").merged({"save_id": "third"}, true), "iPad")
+	cloud[HomeCopies.key_of(old)] = JSON.stringify(old)
+	for days: float in [0.01, 9.0]:
+		var state := SaveFile.decode(before)
+		state.steps_seen.append("nipper")
+		state.last_seen_utc = GameClock.time() - 600.0
+		state.created_utc = state.last_seen_utc - days * DAY
+		state.test_skip_seconds = 0
+		_file("five", SaveFile.encode(state))
+		FileAccess.open(folder + "/five_backup.json", FileAccess.WRITE).store_string('{"on": true, "fresh": true}')
+		var five := await _open("five")
+		if days < 1.0:
+			await _until(func() -> bool: return five.hud.is_open(), "a home begun just now may still have an older one waiting in iCloud")
+		else:
+			await _wait(4.0)
+			check(not five.hud.is_open() and five.sim.state.save_id == state.save_id, "a home played for days is not offered an older one")
+			check(five.backup.homes().any(func(h: Dictionary) -> bool: return h.home == "third"), "which can still be opened from Settings")
+		await _close(five)
 
 
 ## The game is taken off a phone with no iCloud. A file saved first brings the home back.
