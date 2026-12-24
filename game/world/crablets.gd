@@ -308,7 +308,8 @@ func _move(i: int, who: String, time: float, dt: float, watcher: Vector3, crab_m
 				facing = atan2(to.x, to.z)
 	else:
 		c.visible = true
-	spot = Shore.out_of_the_way(position + spot, watcher) - position
+	var aside := Shore.out_of_the_way(position + spot, watcher) - position - spot
+	spot += aside * (1.35 if who == "bo" else 1.0)  # He has more claw to keep clear.
 	var near := (position + c.position).distance_to(watcher)
 	var beat := 0.0
 	var left := 0.0
