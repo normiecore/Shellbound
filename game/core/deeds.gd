@@ -28,7 +28,7 @@ const LISTS := ["been", "grown", "made", "terrace", "settled", "cooked", "sewed"
 ## Kinds that are asked for one at a time, by name.
 const BY_NAME := ["chose", "view", "tie"]
 ## Kinds that can stop being so.
-const PASSING := ["placed", "tag", "garden", "things", "worn", "have", "crabs", "crab_age", "night", "at"]
+const PASSING := ["placed", "tag", "garden", "things", "worn", "have", "crabs", "crab_age", "night", "evening", "at"]
 
 
 ## Whether everything asked for is so. Nothing asked for is always so.
@@ -57,6 +57,8 @@ static func count(sim: Sim, want: Dictionary) -> int:
 		return mini(_of_one(sim, kind, which), most)
 	if kind == "night":
 		return int(sim.by_night == bool(which))
+	if kind == "evening":  # From dusk until it gets light. Most people play before it is quite dark.
+		return int((sim.by_dusk or sim.by_night) == bool(which))
 	if kind == "chose":
 		var answer := Named.chosen(sim, which.get_slice(":", 0), which.get_slice(":", 1))
 		return int(answer != "" and answer == want.get("is", answer))
@@ -144,7 +146,7 @@ static func fault(content: Content, wants: Array) -> String:
 		if want.has("any") and want.any is Array or want.has("not"):
 			continue
 		var kind := kind_of(want)
-		if kind not in COUNTS + OF_ONE + LISTS + BY_NAME + ["night"]:
+		if kind not in COUNTS + OF_ONE + LISTS + BY_NAME + ["night", "evening"]:
 			return "nobody knows what '%s' is" % kind
 		var which: Variant = want[kind]
 		if kind in COUNTS and not (which is float or which is int):

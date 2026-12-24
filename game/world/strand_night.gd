@@ -27,7 +27,7 @@ var _near := 0.0  ## How far in the gulls have come, 0 to 1.
 
 ## Whether it is this night: from when she would tell of it until the light comes.
 static func is_on(sim: Sim) -> bool:
-	if not Named.all().has(TELLS) or not sim.by_night:
+	if not Named.all().has(TELLS) or not (sim.by_night or sim.by_dusk):
 		return false
 	var now := float(sim.state.last_seen_utc)
 	if Named.is_told(sim, TELLS, CHAPTER):
@@ -36,7 +36,7 @@ static func is_on(sim: Sim) -> bool:
 
 
 static func here(sim: Sim, place: String, light: String) -> Dictionary:
-	if place != "long_sand" or light != "night" or not is_on(sim):
+	if place != "long_sand" or light not in ["dusk", "night"] or not is_on(sim):
 		return {}
 	var out := {}
 	for id: String in STANDS:

@@ -26,6 +26,7 @@ var walked_in := ""  ## The place further in from the landing, while the player 
 var outdoors := {}  ## The garden, while the player is in a room and that stands in state.home. See core/rooms.gd.
 var shells_glow := false  ## Halves of a shell are lit while a friend is home. See core/visits.gd.
 var by_night := false  ## Whether it is dark where the player is, by their own clock. Some places are cold then.
+var by_dusk := false  ## Whether the sun is going down there. For whoever comes out in the evening, and not for cold or tides.
 var dirty := false
 var _standing_told := false
 

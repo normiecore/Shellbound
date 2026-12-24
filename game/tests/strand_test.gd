@@ -130,6 +130,19 @@ func case_the_turtle_has_her_nights() -> void:
 	check(TurtleNights.night_of(evening) != TurtleNights.night_of(evening + 16.0 * 3600.0), "the next afternoon does")
 
 
+func case_she_is_there_from_dusk() -> void:
+	await go_out("long_sand", "dusk", func() -> void:
+		main.clock.skipped += fposmod(18.0 - main.clock.local_hour(), 24.0) * 3600.0
+		sim.by_dusk = true
+		sim.state.last_seen_utc = main.clock.now()
+		for id: String in ["agnes", "sid", "doris"]:
+			for chapter: Dictionary in Named.chapters(id):
+				if chapter.id == StrandNight.CHAPTER:
+					break
+				Named._kept(sim, id).told[chapter.id] = main.clock.now() - 9.0 * 86400.0)
+	check(StrandNight.is_on(sim) and one("long_sand", "agnes") != null and one("long_sand", "doris") != null, "nobody has to wait until it is quite dark")
+
+
 func case_she_comes_up_the_beach() -> void:
 	await go_out("long_sand", "night", func() -> void:
 		meet("agnes")
