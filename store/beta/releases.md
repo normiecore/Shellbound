@@ -12,49 +12,44 @@ page is not about it.
 
 ## Next build
 
-New
-- Animals that live at your home can have a name, and each has a page. Somebody may turn up who needs a little looking after.
-- The sewing basket isn't only for you any more, and there are new things to sew. Somebody at home may have opinions about it. So may the neighbours.
-- A potter's wheel comes sooner, and makes more than pots.
-- In mind, in the satchel, keeps everything anybody has asked for or mentioned, by place and with its steps.
-- What animals and people say stands in a bubble over their heads. A small bubble means they have something new to say.
-- The satchel, Build and Settings share one new look, by your thumb, with more of your garden in view. Touch the garden or pull down to put them away.
-- Build upwards: a floor above your rooms, with a balcony if you like. The button is over the tray, on Walls.
-- New walls and roofs, made of things that are each found at one place on the island.
-- Something glints at home when there is a place you haven't found yet.
+At home
+- The animals and crabs who live with you have names, natures and opinions, and a page each. Some may start a family, or help with the watering.
+- Clothes for them, and new things to sew.
+- Build upwards: a floor above your rooms, and a balcony if you like. The button is over the tray, on Walls.
+- New walls and roofs, each made of something found at one place on the island.
+- The workbench makes things now: choose what it does, what it's made of and how it looks.
 - Things in the garden do each other good. It matters what stands beside what.
+- Something glints when there is a place you haven't found yet.
+
+Around the island
+- Everybody you meet has more to say, and news of their neighbours. A small bubble over somebody means they have something new to tell you.
+- There is a gap in the old fence behind one of the beaches. It goes further than it looks.
+- Something new to touch at the Sounding Caves. Go after dark, dressed warmly.
+- More going on at the Green Pool, River Mouth, Long Sand and Grass Shoulder.
 - Beaches begin quieter, and fill up as your garden does.
-- Plants that are ready to pick are easier to spot.
-- Somebody at home would like a word. They've been meaning to introduce themselves.
-- What you do ashore can turn up at home, or leave you something.
-- Some of the animals have more of a face. Go up to one and see how it looks at you.
-- Everybody you can talk to has a small voice of their own. It goes quiet with Sound in Settings.
-- Undo, over the Build tray. Something you have just made, sown or coloured can be put back too.
-- Plant a row of seeds with one touch each, and tend many plants from one.
-- Somebody at the Sounding Caves gets about more than they used to.
-- There is a round door in the hill on Grass Shoulder.
+
+Easier to play
+- The satchel, Build and Settings have one new look, within reach of your thumb. Touch the garden or pull down to put them away.
+- In mind, in the satchel, keeps whatever anybody has asked for, by place and with its steps. Who's who keeps everybody you've met.
+- Undo while building, and fewer touches to plant and water.
+- One thumb is enough: tap, then slide on the same spot to zoom.
+- Small taps in your hand, and voices for everybody. Settings has switches for both.
+- In Settings, under More: the satchel on the left, and 30 frames a second for an older phone.
 
 Fixed
-- Homes are safer if you play on two devices and only one has the update, or if the phone's clock was wrong.
-- The fishing rod no longer catches touches meant for what is behind it. Touch the cup to begin.
-- Turning the view no longer starts things or takes you away by accident.
-- Opens a little sooner, and uses less battery while the satchel, Settings or a page is open.
-- On your first ride, Nipper says when you've arrived somewhere new.
-- Rooms at home: birds, bees and music work as they should again, and you can always get up from a bed.
-- Things you set down, hang up, carry for somebody or leave half finished stay as you left them.
-- Stories ashore go on however you leave them, even if a call comes in.
-- Nipper and In mind point to the right place more often.
-- About fifty other small faults.
+- Homes are safer when you play on two devices.
+- Turning the view, the fishing rod and small crabs no longer catch touches meant for something else.
+- Views change gently, and very full gardens run more smoothly.
+- After a few days away, Nipper tells you where you were.
+- Many smaller faults.
 
 Please try
 - Say hello to everybody who waves at you. Could you tell afterwards who is who?
-- Give somebody at home a name. Do you want to look in on them the next day?
-- Sew something small, then see who else it would suit. Was it clear how to put it on them?
-- Look for something Nipper mentioned earlier. Was it where you expected?
-- Talk to somebody, then go back to what you were doing. Was it easy to read, and plain who was speaking?
-- Grow a few different plants and leave them a day. Did anything happen that you didn't expect?
-- Build a floor above, then go up and put something there. Was it clear how?
+- Talk to somebody, then go back to what you were doing. Was it comfortable, and easy to read?
 - Open the satchel, Build and Settings. Is anything hard to find, read or reach?
+- Build a floor above, then go up and put something there. Was it clear how?
+- Take a long look round your fullest garden. Is it smooth?
+- Are the small taps in your hand pleasant, too strong or too weak?
 
 ## 20261224.1014
 
