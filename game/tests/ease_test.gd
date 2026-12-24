@@ -86,6 +86,15 @@ func settings(first: String) -> void:
 	await press(first)
 
 
+## Behind Settings the world is drawn in every other frame. See main._is_background.
+func drawn_soon() -> bool:
+	for i in 4:
+		if main.look.stage.render_target_update_mode in [SubViewport.UPDATE_ONCE, SubViewport.UPDATE_ALWAYS]:
+			return true
+		await process_frame
+	return false
+
+
 func words() -> void:
 	check(Paper.text == 1.0, "an older home opens with normal text")
 	check(sim.state.get("options", {}).get("text") == null, "and nothing is chosen yet")
@@ -105,7 +114,7 @@ func words() -> void:
 	await press("Credits")
 	check(main.look.stage.render_target_update_mode == SubViewport.UPDATE_DISABLED, "the world rests behind the credits")
 	await press("Back")
-	check(main.look.stage.render_target_update_mode == SubViewport.UPDATE_ALWAYS, "and is drawn again after them")
+	check(not main.look.covered and await drawn_soon(), "and is drawn again after them")
 	await press("Privacy")
 	await fits("privacy")
 	var shown := "\n".join(main.hud.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.is_visible_in_tree()).map(func(l: Label) -> String: return l.text))

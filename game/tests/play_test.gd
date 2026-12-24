@@ -497,12 +497,22 @@ func water_in_a_row() -> void:
 
 
 func tend_all() -> void:
+	# The four small crabs stand among the plants until each has said hello, and a touch near them is theirs until then.
+	for i in 4:
+		if main.residents.line() == null or main.residents._waiting().is_empty():
+			break
+		main.residents.talk_next()
+		await end_talk("a small crab's hello")
 	for plant: Dictionary in sim.state.home.plants.duplicate():
 		var now: float = main.clock.now()
 		var gift := sim.has_gift(plant, now)
 		if not gift and not sim.can_care(plant):
 			continue
 		var spot := await sight_of(plant)
+		# The buttons beside the plant before this one can lie right in front of it. They are seen, so they are waited out.
+		if main.arrange.token_at(spot) >= 0:
+			await until(func() -> bool: return main.arrange.token_at(spot) < 0, "the buttons in front of the %s go away" % plant.id, 20.0)
+			spot = await sight_of(plant)
 		var aim := "aimed at %s, tile there %s, touches %s" % [spot.round(), main.home.tile_under(main.view.project_ray_origin(spot), main.view.project_ray_normal(spot)), main._touches]
 		var done := func() -> bool: return not sim.has_gift(plant, now) if gift else not sim.can_care(plant)
 		main.hud.hush()

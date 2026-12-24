@@ -46,7 +46,8 @@ var saving := false  ## In Low Power Mode an iPhone gives 30 frames a second how
 var rate: Callable = Engine.get_frames_per_second  ## Frames a second just now. Tests say it themselves.
 var _slow := 0.0
 var sun_yaw := 0.0  ## Which way the sun or moon stands.
-var _rest := 0
+var _rest := 0  ## How still things are drawn just now, 0 to 2. See rest().
+var _still := 0
 var _waited := 0.0
 var _frame := 0
 var _lamps_sent := PackedVector4Array()
@@ -189,7 +190,19 @@ var covered := false:
 ## How still things are: 0 is awake, 1 draws the world 30 times a second, 2 draws it 20 times. The screen itself and words
 ## keep their usual rate, and touches are read at once, so call rest(0) with the first one.
 func rest(step: int) -> void:
-	step = clampi(step, 0, 2)
+	_still = clampi(step, 0, 2)
+	_slow_down()
+
+
+## The same for a world that is only the background of something being read. The stiller of the two counts.
+var behind := 0:
+	set(step):
+		behind = clampi(step, 0, 2)
+		_slow_down()
+
+
+func _slow_down() -> void:
+	var step := maxi(_still, behind)
 	if step == _rest:
 		return
 	_rest = step
