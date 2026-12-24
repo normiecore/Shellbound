@@ -33,6 +33,8 @@ func case_he_gets_about_by_day() -> void:
 	check(norris() != null, "he is at the caves")
 	if norris() == null:
 		return
+	Named.tell(sim, "norris", main.clock.now())  # Somebody with news waits to be asked.
+	main.walker.enter(Vector2i(8, 8), main.shore.at, main.shore.can_walk)
 	var been := {}
 	for i in 90:
 		await wait(2.0)
@@ -75,3 +77,30 @@ func case_a_touch_talks_to_him() -> void:
 		await wait(0.3)
 	await wait(1.5)
 	check(not norris().held, "then he goes on with his night")
+
+
+func case_he_sees_wren_home() -> void:
+	await open_home(Homes.full(main.content))
+	Named.tell(sim, "norris", main.clock.now())
+	Favours.tell(sim, "r_maud", main.clock.now())
+	main.light_override = "dusk"
+	sim.state.crab.place = "washing_cove"
+	sim.state.crab.next_place = sim.content.neighbours("washing_cove")[0]
+	Folk.of(sim).about.washing_cove = ["boat_child"]
+	var pose: Array = main.crab_pose()
+	main.crab.jump_to(pose[0], pose[1])
+	main.whereabouts.begin()
+	await wait(0.5)
+	main.ashore.go_down()
+	await until(func() -> bool: return main.mode == main.Mode.SHORE, "ashore in the cove", 40.0)
+	await wait(1.5)
+	var s: NeighbourSpots = main.whereabouts.spots.washing_cove
+	check(s.has("norris"), "he is beside Wren")
+	if not s.has("norris"):
+		return
+	await wait(15.0)
+	check(s.ones.norris.tile != Vector2i(9, 11) or s.ones.norris.is_busy(), "he goes along")
+	await wait(15.0)
+	check(main.shore.people.boat_child.position.distance_to(main.shore.at(Vector2i(12, 8))) < 0.3, "Wren gets to the door")
+	await wait(45.0)
+	check(s.ones.norris.tile == Vector2i(9, 11), "then he goes back to the water: %s" % s.ones.norris.tile)
