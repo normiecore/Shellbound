@@ -214,7 +214,7 @@ func case_the_cloth_at_every_size() -> void:
 		for i in rows.size():
 			check(note()._ask_box(i).has_area() and note()._texts[i].get_line_count() <= 2, "\"%s\" takes %d lines at size %s" % [rows[i].text, note()._texts[i].get_line_count(), size])
 			check(note().at(note()._ask_box(i).get_center()) == GuideNote.ASK + rows[i].key and note().name_in(GuideNote.ASK + rows[i].key) != "", "and its ? is there")
-		check(note()._box.end.y < 700.0, "and the cloth leaves the satchel alone: %s" % note()._box)
+		check(note()._box.position.y > 380.0 and not main.hud.satchel_shown(), "and more than the upper third of the world still shows: %s" % note()._box)
 		await picture("names_size_%d" % roundi(size * 100))
 		note().open = false
 		await wait(1.0)

@@ -309,6 +309,7 @@ func case_settings_can_be_reached_from_a_small_quiet_thing() -> void:
 	check(not main.hud.is_open() and main.pastimes.now == stars and cog.self_modulate.a < 0.5, "folded away, they are looking at the stars again")
 	await tap_at(cog.get_global_rect().get_center())
 	await wait(0.5)
+	await press("More")
 	await press("How you look")
 	await wait(1.0)
 	check(main.pastimes.now == null, "they get up to be looked at")

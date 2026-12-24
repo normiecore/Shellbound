@@ -3,7 +3,7 @@ extends RefCounted
 ## What opens from the "?" beside an idea: what a plant, a thing or an animal is, and where to find it. What nobody has come
 ## across yet is an outline and a hint. What there is to tell comes from core/names.gd. A touch anywhere else closes it.
 
-const PICTURE := 128.0
+const PICTURE := 92.0
 const SMALL := 54.0
 const SKIN := {"tree_frog": "tree_frog", "hawk_moths": "hawk_moth", "gull": "gull", "water_dragon": "water_dragon", "honeyeater": "honeyeater", "flying_fox": "flying_fox", "penguin": "little_penguin"}
 
@@ -22,9 +22,21 @@ func open(id: String, back := "") -> void:
 		return
 	game.sound.effect("page", 1.1, 0.6)
 	game.hud.hush()
-	var parts := [_plate(_picture(id, PICTURE, card.known), Cloth.DYE if card.known else Cloth.DYE_DARK.darkened(0.3)), game.hud._line(card.name, 28), game.hud._line(card.about, 19)]
-	for line: String in card.lines:
-		parts.append(game.hud._line(line, 16, Cloth.THREAD))
+	# The picture beside the words, so that the garden still shows.
+	var top := HBoxContainer.new()
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_theme_constant_override("separation", 14)
+	top.add_child(_plate(_picture(id, PICTURE, card.known), Tray.LIT if card.known else Tray.WELL))
+	var words := VBoxContainer.new()
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.add_theme_constant_override("separation", 1)
+	for line: Label in [game.hud._line(card.name, 25), game.hud._line(card.about, 18)] + card.lines.map(func(l: String) -> Label: return game.hud._line(l, 16, Cloth.THREAD)):
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		words.add_child(line)
+	top.add_child(words)
+	var parts := [top]
 	for want: Dictionary in card.wants:
 		parts.append(_want(want, id))
 	var answers := []
@@ -91,6 +103,7 @@ func _plate(picture: TextureRect, glaze: Color) -> Control:
 	var plate := Control.new()
 	plate.custom_minimum_size = Vector2.ONE * (PICTURE + 24.0)
 	plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	plate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	plate.draw.connect(func() -> void:
 		var r := (PICTURE + 20.0) * 0.5
