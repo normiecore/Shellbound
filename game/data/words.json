@@ -716,6 +716,17 @@
     "let_go": "Let it go for now",
     "true": {"crab": "So that's who it was! I'll cross it off.", "build": "Look at that. You said you'd build one.", "favour": "That's one thing done that you said you'd do.", "animal": "I'd say somebody has heard about the garden. We'll see who turns up."}
   },
+  "links": {
+    "twice": ", twice over",
+    "fuller": "There are more of them about here than there were. Word must have got round about the garden.",
+    "cloud": "That makes three. They've all gone off the same way, towards the crab.",
+    "rain": "Those are our clouds, from the kettle. They've come to do the watering.",
+    "bees": "Bees! They can't choose between those two, so they've taken both. There'll be more to pick.",
+    "pond": "A bird has been at the pond. It's left a seed on the side, as if it was paying.",
+    "one_flower": "A bee came, had one look and went. I think they like two sorts, side by side.",
+    "one_pond": "Birds go straight over that pond. There's nothing beside it to stand in.",
+    "seed": "A %s seed"
+  },
   "mind": {
     "about": "None of this runs out. Touch one to see more.",
     "open": "In mind",
@@ -747,6 +758,10 @@
     "terrace": "Once it's full, there will be more room at the back.",
     "site": "Touch the place you marked out to put in what you have.",
     "see": "Have a look at {place}",
+    "links": {
+      "bees": {"title": "Bees in the garden", "step": "Two sorts of flower side by side, both in bloom", "after": "They keep coming, and there is more to pick from both."},
+      "pond": {"title": "Company for the pond", "step": "Grass or something leafy that likes the damp, right beside the water", "after": "A bird leaves a seed there now and then."}
+    },
     "sock": {"title": "The odd sock", "take": "Look at the odd socks on the line", "hang": "Hang it on your own line", "look": "Look at the line again another day"},
     "shell": {"title": "A bigger shell for {thing}", "find": "Find a big shell. They wash up on beaches now and then", "put": "Put it on the ground at home"}
   },
