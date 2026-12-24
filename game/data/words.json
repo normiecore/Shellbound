@@ -886,6 +886,7 @@
   },
   "home": {
     "nothing_on": "There's nothing left to hang.",
+    "hang": "What goes on the line?",
     "stuff": {"driftwood": "Wood, for nearly everything.", "stone": "Stones, for paths and bowls and walls.", "fibre": "Long grass, for rope and rugs and sewing.", "shells": "Shells, to press into walls.", "clay": "Clay, for brick walls.", "glass": "Sea glass, for walls and roofs that let the light in.", "copper": "Old copper, for a roof that has gone green."},
     "stuff_where": {
       "there_is": {"driftwood": "There's wood", "stone": "There are stones", "fibre": "There's long grass", "shells": "There are shells", "clay": "There's clay", "glass": "There's sea glass", "copper": "There's old copper"},

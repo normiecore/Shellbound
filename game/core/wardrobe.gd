@@ -265,8 +265,13 @@ static func last_on(sim: Sim) -> Dictionary:
 
 ## Hangs what was put on last on an empty peg. Returns it, or nothing if there is nothing left to take off.
 static func hang(sim: Sim, line_uid: int, peg: int, now: float) -> Dictionary:
-	var item := last_on(sim)
-	if item.is_empty() or on_line(sim, line_uid).has(peg):
+	return put_up(sim, int(last_on(sim).get("uid", -1)), line_uid, peg, now)
+
+
+## Hangs one thing, worn or in the basket, on an empty peg. Returns it, or nothing.
+static func put_up(sim: Sim, uid: int, line_uid: int, peg: int, now: float) -> Dictionary:
+	var item := by_uid(sim, uid)
+	if item.is_empty() or item.at not in ["basket", "worn"] or on_line(sim, line_uid).has(peg):
 		return {}
 	item.merge({"at": "line", "line_uid": line_uid, "peg": peg, "hung_utc": now, "worn_utc": null, "sunny": null}, true)
 	sim.mark_seen("hung")

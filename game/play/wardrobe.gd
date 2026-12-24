@@ -19,6 +19,9 @@ var _look_in := 0.0
 var _over := ""  ## Whoever the garment in the hand is over.
 var _near := 0.0  ## How far the view has gone from the player to whoever is being dressed, 0 to 1.
 var _spot := Vector3.ZERO  ## Where they are.
+var _line := -1  ## The line the cloth was laid out for, and the peg that is next.
+var _peg := 0
+var _said_hang := false  ## Said once in a sitting.
 var _shown := ""  ## What the person has on now, as drawn.
 
 
@@ -71,7 +74,8 @@ func _flourish() -> void:
 # --- The line ---------------------------------------------------------------------------------------------------------
 
 
-## Walks to the peg nearest the touch. Something on it goes on, and an empty one takes what was put on last.
+## Walks to the peg nearest the touch. Something on it goes on. An empty one takes what was put on last, or asks which when
+## there are clothes in the basket too.
 func touch_line(line: Dictionary, at: Vector2) -> void:
 	var node: Node3D = game.home.things[int(line.uid)]
 	var hung := Wardrobe.on_line(game.sim, int(line.uid))
@@ -101,8 +105,16 @@ func _at_peg(line_uid: int, peg: int) -> void:
 	if sim.by_uid(line_uid).is_empty():
 		return
 	var hung := Wardrobe.on_line(sim, line_uid)
-	if not hung.has(peg) and Wardrobe.worn(sim).is_empty():
+	if not hung.has(peg) and Wardrobe.worn(sim).is_empty() and Wardrobe.in_basket(sim).is_empty():
 		game.hud.say(game.words.home.nothing_on, 2.6)
+		return
+	if not hung.has(peg) and not Wardrobe.in_basket(sim).is_empty():
+		_line = line_uid
+		_peg = peg
+		game.satchel.open("hang")
+		if game.hud.cloth.open and not _said_hang:
+			_said_hang = true
+			game.hud.say(game.words.home.hang, 3.0)
 		return
 	game.person.action = "tie"
 	var errand: int = game.walker.errand
@@ -121,6 +133,64 @@ func _at_peg(line_uid: int, peg: int) -> void:
 	game.buzz(0.2)
 	game.home.refresh()
 	_flourish()
+
+
+## What could go on the line: first what is in the basket, then what they have on.
+func fill_line(cloth: Cloth) -> void:
+	for at: String in ["basket", "worn"]:
+		for item: Dictionary in Wardrobe.items(game.sim):
+			if item.at == at:
+				cloth.things.append(_laid_out(item))
+
+
+## A touch on that cloth hangs it up. The cloth stays for the next one while there are pegs, and clothes in the basket.
+func act_line(thing: Dictionary) -> void:
+	var item := Wardrobe.by_uid(game.sim, int(thing.id))
+	if not game.sim.by_uid(_line).is_empty() and not item.is_empty():
+		_hang_up(item, _line, _peg)
+	_peg = _bare_peg(_line, _peg)
+	if _peg < 0 or Wardrobe.in_basket(game.sim).is_empty():
+		game.hud.cloth.open = false
+	else:
+		game.satchel.fill()
+
+
+func _hang_up(item: Dictionary, line_uid: int, peg: int) -> void:
+	var was_worn: bool = item.at == "worn"
+	if Wardrobe.put_up(game.sim, int(item.uid), line_uid, peg, game.clock.now()).is_empty():
+		return
+	game.sound.effect("peg", 1.0, 0.6)
+	game.buzz(0.2)
+	game.home.refresh()
+	if was_worn:
+		_flourish()
+
+
+## The next empty peg after this one, round to the first again, or -1.
+func _bare_peg(line_uid: int, after: int) -> int:
+	var hung := Wardrobe.on_line(game.sim, line_uid)
+	for i in Wardrobe.PEGS:
+		var peg := (after + i) % Wardrobe.PEGS
+		if not hung.has(peg):
+			return peg
+	return -1
+
+
+## The empty peg something was let go at: [line, peg, how far in points], or [].
+func _peg_under(at: Vector2, finger: Vector2) -> Array:
+	var best := []
+	var near := PEG_REACH
+	for line: Dictionary in game.sim.state.home.items:
+		if line.id != "washing_line" or not game.home.things.has(int(line.uid)):
+			continue
+		var hung := Wardrobe.on_line(game.sim, int(line.uid))
+		for peg in Wardrobe.PEGS:
+			var there: Vector3 = game.home.things[int(line.uid)].global_transform * (ObjectModels.peg(peg) - Vector3(0, 0.32, 0))
+			var gap: float = minf(game.screen_gap(there, at), game.screen_gap(there, finger))
+			if not hung.has(peg) and gap < near:
+				near = gap
+				best = [int(line.uid), peg, gap]
+	return best
 
 
 # --- The basket -------------------------------------------------------------------------------------------------------
@@ -198,7 +268,7 @@ func picture(id: String, dye: String) -> Texture2D:
 
 func _paint(id: String, dye: String) -> void:
 	await Thumbs.add_garment(game.hud.thumbs, game.look, self, id, dye)
-	if game.hud.cloth.open and (game.satchel.mode in ["sewing", "dress"] or game.satchel.mode.begins_with("home:")):
+	if game.hud.cloth.open and (game.satchel.mode in ["sewing", "dress", "hang"] or game.satchel.mode.begins_with("home:")):
 		game.satchel.fill()
 
 
@@ -410,14 +480,19 @@ func held_over(at: Vector2, finger: Vector2, node: Node3D) -> void:
 		game.sound.effect("chirp", 1.4, 0.4)
 
 
-## Let go over an animal, it is on them. Over the player, it is on the player. Anywhere else it goes back where it was.
+## Let go over an animal, it is on them. Over the player, it is on the player. By an empty peg, it hangs there. Anywhere else it goes back where it was.
 func drop_garment(uid: int, at: Vector2, finger: Vector2) -> bool:
 	_over = ""
 	var item := Wardrobe.by_uid(game.sim, uid)
 	var friend := who_at(at, finger)
+	var them: Vector3 = game.person.global_transform * Vector3(0, 0.8, 0)
+	var to_them: float = minf(game.screen_gap(them, at), game.screen_gap(them, finger))
+	var peg := _peg_under(at, finger)
 	if not friend.is_empty():
 		give(friend, item)
-	elif item.at != "worn" and [at, finger].any(func(where: Vector2) -> bool: return game.screen_gap(game.person.global_transform * Vector3(0, 0.8, 0), where) < WEAR_REACH):
+	elif item.at in ["basket", "worn"] and not peg.is_empty() and (item.at == "worn" or peg[2] < to_them):
+		_hang_up(item, peg[0], peg[1])
+	elif item.at != "worn" and to_them < WEAR_REACH:
 		if item.at == "friend":
 			Wardrobe.take_off(game.sim, uid)
 			show_friends()

@@ -105,6 +105,29 @@ func line() -> void:
 	await until(func() -> bool: return Wardrobe.on_line(sim, uid).has(scarf), "an empty peg takes what was put on last")
 	await wait(1.0)
 	await picture("line")
+	# With something in the basket, an empty peg asks what goes on it.
+	var boots: Dictionary = Wardrobe.find(sim, "rain_boots", main.clock.now())
+	var bow: Dictionary = Wardrobe.find(sim, "bow", main.clock.now())
+	var free: int = range(Wardrobe.PEGS).filter(func(p: int) -> bool: return not Wardrobe.on_line(sim, uid).has(p))[0]
+	await tap_thing("washing_line", ObjectModels.peg(free) - Vector3(0, 0.3, 0))
+	await until(func() -> bool: return main.hud.cloth.open and main.satchel.mode == "hang", "an empty peg shows what is in the basket")
+	await wait(0.8)
+	await picture("hang")
+	await tap_on_cloth("garment", str(int(boots.uid)))
+	await until(func() -> bool: return boots.at == "line" and int(boots.peg) == free, "a touch hangs it on that peg")
+	await tap_on_cloth("garment", str(int(bow.uid)))
+	await until(func() -> bool: return bow.at == "line" and not main.hud.cloth.open, "then the next, and the cloth rolls away")
+	await wait(0.8)
+	await picture("hung")
+	for item: Dictionary in [boots, bow]:
+		Wardrobe.take_off(sim, int(item.uid))
+	main.home.refresh()
+	# Or it is pulled out of the basket and let go at the line.
+	var where := on_screen(main.home.things[uid].global_transform * (ObjectModels.peg(free) - Vector3(0, 0.32, 0)))
+	main.dressing.drop_garment(int(boots.uid), where, where)
+	check(boots.at == "line" and int(boots.peg) == free, "let go at a peg, it hangs there")
+	Wardrobe.take_off(sim, int(boots.uid))
+	main.home.refresh()
 
 
 func basket() -> void:
