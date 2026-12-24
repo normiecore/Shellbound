@@ -231,7 +231,7 @@ func _too_long(home: Sim, now: float) -> PackedStringArray:
 		waits.append(["growing", plant.stage_ready_utc, home._stage_seconds(plant.id)])
 		waits.append(["bearing", plant.gift_ready_utc, home.content.plants[plant.id].bear_hours * hour])
 	for place: String in s.places:
-		waits.append(["the beach", s.places[place].refills_utc, rules.shore_refill_hours * hour])
+		waits.append(["the beach", s.places[place].refills_utc, rules.gathering.beach_back_minutes / 60.0 * hour])
 	for place: String in s.crab.last_visit_utc:
 		waits.append(["the crab's last visit", s.crab.last_visit_utc[place], 0.0])
 	for id: String in s.tides.last_utc:

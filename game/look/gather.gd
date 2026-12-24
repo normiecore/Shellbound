@@ -9,6 +9,7 @@ var _parts: Array[MeshInstance3D] = []
 var _reach := PackedFloat32Array()  ## How far each reaches from its own middle.
 var _last: Array[Transform3D] = []
 var _bones: RID
+var _line: MeshInstance3D  ## See outline().
 
 
 static func under(root: Node3D, look: Look) -> Gather:
@@ -54,6 +55,19 @@ func _take(parts: Array[MeshInstance3D], look: Look) -> void:
 	RenderingServer.skeleton_allocate_data(_bones, parts.size())
 
 
+## A faint light edge round everything in it, for things that are there to be taken (look/shaders/edge.gdshader).
+func outline(look: Look) -> void:
+	_line = MeshInstance3D.new()
+	_line.mesh = Nature.simpler(mesh, 0.035)
+	_line.material_override = look.edge
+	_line.cast_shadow = SHADOW_CASTING_SETTING_OFF
+	_line.set_meta("no_shadow", true)
+	_line.visibility_range_end = 25.0  # Faded out by then. Those by the pool needn't be drawn from the river.
+	_line.custom_aabb = custom_aabb
+	add_child(_line)
+	RenderingServer.instance_attach_skeleton(_line.get_instance(), _bones)
+
+
 func _process(_dt: float) -> void:
 	if not is_visible_in_tree():
 		return
@@ -87,3 +101,5 @@ func _grow() -> void:
 		box = mine if box.size == Vector3.ZERO else box if box.encloses(mine) else box.merge(mine)
 	if box != custom_aabb:
 		custom_aabb = box
+		if _line:
+			_line.custom_aabb = box
