@@ -619,6 +619,28 @@ func case_the_phone_may_lock_in_a_room() -> void:
 	await go_out()
 
 
+## The odd sock hung on a line in a room was never seen again, or hung on another line in the garden.
+func case_the_sock_hangs_on_a_line_in_a_room() -> void:
+	await calm([["washing_line", 20, 1]], [["washing_line", 3, 4]])
+	await go_in()
+	Tales.of(sim).sock = "held"
+	main.stories.hang(thing("washing_line"))
+	await until(func() -> bool: return Tales.of(sim).sock == "hung", "it is hung up")
+	await wait(0.5)
+	check(is_instance_valid(main.stories._sock) and main.stories._sock.get_parent() == main.home and main.stories._sock.visible, "it hangs there")
+	await go_out()
+	check(not is_instance_valid(main.stories._sock), "and not on the line in the garden")
+	sim.state.visit.number += 1
+	check(not Guide.ideas(sim, main.clock.now()).any(func(i: Dictionary) -> bool: return i.id == "pair"), "Nipper doesn't point at the wrong line")
+	await go_in()
+	var sock := func() -> Vector2: return on_screen(main.stories._sock.global_transform * Vector3(1.14, 1.42, 0))
+	await bring(sock)
+	await tap_at(sock.call())
+	await until(func() -> bool: return Tales.of(sim).sock == "pair" and main.hud.is_open(), "the second one is found")
+	main.hud.close()
+	await go_out()
+
+
 ## The same in the game itself, with fingers all over a room: things carried about, houses put away around the player, the
 ## phone put away and the game closed in the middle of anything.
 func case_nothing_is_lost_by_playing_in_rooms() -> void:

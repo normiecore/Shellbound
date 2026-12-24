@@ -200,6 +200,7 @@ func step(dt: float) -> void:
 	game.crabs._play_notes(dt)  # The music stand and the bottles sound in here too.
 	game.travel.untouched += dt
 	game.quiet._keep_awake(false)
+	game.stories._at_the_line()
 	var hour: float = game.shown_hour(dt)
 	game.hud.dial.hour = hour
 	game.hud.dial.own = game.light_override == ""
@@ -218,7 +219,7 @@ func step(dt: float) -> void:
 
 
 func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
-	if game.arrange.tapped(at):
+	if game.arrange.tapped(at) or game.stories.tap_sock(at):
 		return
 	var sim: Sim = game.sim
 	var thing: Dictionary = game.hands.thing_at(at)
