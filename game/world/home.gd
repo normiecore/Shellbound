@@ -108,6 +108,22 @@ func look_in(on: Vector2i, eye: Vector3) -> void:
 				show_thing(uid, one[1])
 
 
+## Whether ground or a house stands between the eye and somewhere. A floor above counts with its house.
+func covers(eye: Vector3, place: Vector3) -> bool:
+	var inv := global_transform.affine_inverse()
+	var from := inv * eye
+	var way := inv * place - from
+	var far := way.length() - 0.3
+	for id: String in sim.state.home.terraces:
+		if not TOP.has(id) or absf(way.y) < 0.001:
+			continue
+		var t: float = (TOP[id] - from.y) / way.y
+		var p := from + way * t
+		if t > 0.0 and t * way.length() < far and sim.terrace_of(Vector2i(floori(p.x + 3.3), floori(p.z + 6.0 - FRONT))) == id:
+			return true
+	return houses.hit(from, way.normalized())[0] < far
+
+
 ## Whether a step from this tile goes through no wall.
 func can_cross(from: Vector2i, d: Vector2i) -> bool:
 	return House.can_cross(sim, from, d)

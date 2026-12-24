@@ -15,9 +15,14 @@ page is not about it.
 New
 - Build upwards: a floor above your rooms, with a balcony if you like. The button is over the tray, on Walls.
 - A fifth roof.
+- Something glints at home when there is a place you haven't found yet.
+
+Fixed
+- The fishing rod no longer catches touches meant for what is behind it. Touch the cup to begin.
 
 Please try
 - Build a floor above, then go up and put something there. Was it clear how?
+- Touch around the rod, then begin on purpose. Does each do what you meant?
 
 ## 20261224.1014
 
