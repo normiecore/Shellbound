@@ -332,6 +332,33 @@
   "hawk_moths": {"passing": "A hawk moth is looking over your lamp.", "visiting": "There are two hawk moths now.", "settled": "The hawk moths have settled in. By day they pretend to be bark."}
  },
  "teapot": ["Under the sand is a chipped teapot. Somebody has scratched a small crab inside the lid.", "There is a home on its back."],
+ "sea_room": {
+  "nipper": "That old barnacle under the cup goes right down into %s. Somebody's in there. Touch it and we'll have a look.",
+  "went": "Down the barnacle. There's a whole sea in %s's shell. Touch the barnacle if you'd like to see.",
+  "went_again": "In it goes.",
+  "first": "So this is where they went. %s has been carrying a sea about.",
+  "empty": "A whole sea, and nobody in it yet. The cup on the rod might bring somebody up.",
+  "arrived": "%s has found its way in.",
+  "from_place": "Got in the cup at %s, %s.",
+  "from_sea": "Got in the cup on the open sea, %s.",
+  "from_before": "It got in the cup a while ago. It's been down here since.",
+  "hours": {"dawn": "early one morning", "day": "in broad daylight", "dusk": "one evening", "night": "in the middle of the night"},
+  "kinds": {
+   "shrimps": {"name": "Glass shrimps", "lines": ["There are two. They have never been seen to agree on a direction.", "They hop first and think about it on the way down."]},
+   "fish": {"name": "Orange fish", "lines": ["Leave a finger on the water and it comes to see whose it is.", "It has decided that you live in the tank."]},
+   "hermit": {"name": "Pea crab", "lines": ["Indoors. It'll be out again when it's had a think.", "It lives in a shell, in a shell. It seems happy with that."]},
+   "seahorse": {"name": "Seahorse", "lines": ["It bows. It's only polite.", "It has hold of the weed, in case the weed goes anywhere."]},
+   "octopus": {"name": "Octopus", "lines": ["It changes rocks when nobody is looking. You were looking.", "It has eight arms, and is keeping most of them to itself."]},
+   "school": {"name": "Silver fish", "lines": ["Eighteen of them, and one idea.", "Put a finger in the middle and they'll go round it."]},
+   "whale": {"name": "Very small whale", "lines": ["It said something. It was very low, and quite kind.", "It's a whale. It's just not in a hurry about it."]},
+   "jelly": {"name": "Jellyfish", "lines": ["Up a bit. Down a bit. That's the whole plan.", "It has no brain and has never once missed it."]},
+   "turtle": {"name": "Turtle", "lines": ["It rows. It has never been late for anything it knows of.", "It came over to have a look at you, and took its time."]},
+   "dragon": {"name": "Sea dragon", "lines": ["Mostly leaves. The part that's looking at you isn't.", "It thinks you haven't noticed it."]},
+   "nautilus": {"name": "Nautilus", "lines": ["There's a lamp for every room.", "It goes backwards, so it's always surprised by where it is."]},
+   "village": {"name": "Somebody's village", "lines": ["The lamps come on, house by house.", "Somebody down there has just drawn a curtain."]},
+   "plankton": {"name": "Sparks", "lines": ["They light up when you stir them."]}
+  }
+ },
  "chamber": {
   "first": "It's quiet down here. The water hasn't moved for years. Try touching it.",
   "again": "The bell is where it was.",
