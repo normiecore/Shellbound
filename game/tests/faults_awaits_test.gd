@@ -203,6 +203,19 @@ func case_lifting_the_shell_they_line_up_for() -> void:
 		check(have_moved(), "each is in its new shell")
 
 
+## One that sat on another's shell as they lined up was put back up there all the while, and let go in the middle of it.
+func case_up_on_a_shell_as_they_move_house() -> void:
+	await open_home(movers())
+	var pals: Array = main.crabs.at_home.pals
+	main.crabs.at_home.climb_on(pals[1], pals[0], 20.0)
+	await wait(0.2)
+	main.crabs.move_house(int(thing("shell_ridged").uid))
+	await wait(1.2)
+	check(main.crabs.busy() and pals[1].rides == null and pals[1].hop.is_empty() and pals[1].held, "it gets down and stands in line")
+	await until(func() -> bool: return not main.crabs.busy(), "everyone has moved", 30.0)
+	check(have_moved(), "each is in its new shell")
+
+
 ## Going ashore while they were moving house left them standing in a line at home, some without a shell, for as long as the game was open.
 func case_ashore_while_they_move_house() -> void:
 	for into: float in [0.8, 2.6]:
