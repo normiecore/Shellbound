@@ -26,9 +26,12 @@ var climb := 0.0  ## Metres a second upwards, for wings.
 var near := Vector3.INF  ## What it is looking at, in its own space, or INF for nothing.
 var lids := 0.0  ## How far they are down, 0 to 1. For act() to set, for those with a face.
 var shut := false  ## Eyes closed. Set by act() while it sleeps.
+var young := 0.0  ## 1 is very small: a large head on a small body, and ears to grow into.
+var glad := 0.0  ## Seconds it will go on making something of somebody it knows. See Regulars.live().
 var mood := ""  ## One of Face.MOODS, for those with a face. "" is its usual self. It may be left on.
 var nature := ""  ## One of Face.NATURES: what this one is like, whatever its mood. "" is neither one thing nor another.
 var talking := 0.0  ## Seconds it will go on saying something.
+var raised := Vector2.ZERO  ## How high the left and right claws are held, 0 to 1, for small crabs who copy a big one.
 var ease_ := 0.0  ## 0 is wary and 1 is quite at home with whoever is watching.
 var _code: GDScript
 var _part_way := 1.0
@@ -122,7 +125,7 @@ func play(what: String, again := false) -> void:
 
 ## Gives it a nature that goes with a number that stays the same, such as who it is at home.
 func be_somebody(uid: int) -> void:
-	nature = Face.NATURES.keys()[absi(hash("%s %d" % [id, uid])) % Face.NATURES.size()]
+	nature = Face.nature_for("%s %d" % [id, uid])
 
 
 ## Whether it knows how to do this. Every one can rest, go, sleep and be wary.
@@ -158,6 +161,10 @@ func step(dt: float, gone := 0.0) -> void:
 			_blink = randf_range(2.4, 6.5)
 		if shut or _blink < 0.13:
 			swell("eyes", Vector3(1.0, 0.10, 1.0))
+	if young > 0.0:
+		swell("head", Vector3.ONE * (1.0 + 0.24 * young))
+		for ear: String in ["ear_l", "ear_r"]:
+			swell(ear, Vector3.ONE * (1.0 + 0.16 * young))
 	if not _face.is_empty():
 		_feel(dt)
 	var k := smoothstep(0.0, 1.0, _part_way)
@@ -190,7 +197,7 @@ func put_on(ready: Mesh, reach := 0.5) -> void:
 
 func _feel(dt: float) -> void:
 	talking = maxf(0.0, talking - dt)
-	var to := Face.aims(mood if mood != "" else Face.DOING.get(doing, ""), about.get("face", {}), Face.NATURES.get(nature, {}))
+	var to := Face.aims("glad" if glad > 0.0 else mood if mood != "" else Face.DOING.get(doing, ""), about.get("face", {}), Face.NATURES.get(nature, {}))
 	var ease_to := 1.0 - exp(-dt * 6.0)
 	for i in to.size():
 		_face[i] = lerpf(_face[i], to[i], ease_to)

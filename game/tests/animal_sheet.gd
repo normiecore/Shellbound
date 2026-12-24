@@ -4,6 +4,7 @@ extends SceneTree
 ##   --resolution 64x64 -s res://tests/animal_sheet.gd -- OUT.png [hour=12] [cell=300] [cols=5] [zoom=1.0] [ground=sand|grass|water|none]
 ##   [stored=yes, for the finished ones with soft light in look/skins] WHAT...
 ## WHAT is one picture each: id, or id:kind, then any of
+##   +garment or +garment.dye   what it wears, as often as you like
 ##   @act or @act=1.5   what it is doing and for how many seconds (@go=2.0 also moves its feet)
 ##   !glad              its mood, for those with a face, or !talk for saying something
 ##   /side /front /back /top /low /far or /30 (degrees round from the front), three-quarter view if left out
@@ -25,21 +26,25 @@ func _initialize() -> void:
 		what = what.get_slice("!", 0)
 		var act := what.get_slice("@", 1) if "@" in what else "rest=1.0"
 		what = what.get_slice("@", 0)
+		var worn := {}
+		for on: String in what.split("+").slice(1):
+			worn[Wardrobe.about(on.get_slice(".", 0)).slot] = {"id": on.get_slice(".", 0), "dye": on.get_slice(".", 1) if "." in on else ""}
+		what = what.get_slice("+", 0)
 		var id := what.get_slice(":", 0)
 		var kind := what.get_slice(":", 1) if ":" in what else "0"
 		if ".." in act:
 			var from := act.get_slice("=", 1).get_slice("..", 0).to_float()
 			var to := act.get_slice("..", 1).to_float()
 			for i in 8:
-				cells.append([id, kind.to_int(), "%s=%s" % [act.get_slice("=", 0), lerpf(from, to, i / 7.0)], view, mood])
+				cells.append([id, kind.to_int(), "%s=%s" % [act.get_slice("=", 0), lerpf(from, to, i / 7.0)], view, worn, mood])
 		elif kind == "all":
 			for k in Animal.kinds(id).size():
-				cells.append([id, k, act, view, mood])
+				cells.append([id, k, act, view, worn, mood])
 		elif kind == "turn":
 			for v: String in ["front", "35", "side", "back", "top"]:
-				cells.append([id, 0, act, v, mood])
+				cells.append([id, 0, act, v, worn, mood])
 		else:
-			cells.append([id, kind.to_int(), act, view, mood])
+			cells.append([id, kind.to_int(), act, view, worn, mood])
 	var look := Look.new()
 	root.add_child(look)
 	await process_frame
@@ -81,13 +86,15 @@ func _initialize() -> void:
 		var a := Animal.make(look, c[0], c[1], opt.stored != "yes")
 		a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		stand.add_child(a)
+		if not c[4].is_empty():
+			Outfit.put_on(a, c[4])
 		var act: String = c[2].get_slice("=", 0)
 		var t: float = c[2].get_slice("=", 1).to_float() if "=" in c[2] else 1.0
 		a.clock = 1.0 + a.kind * 0.7
 		a._blink = 99.0
 		a.near = Vector3(0.6, 0.8, 2.0) if c[3] not in ["20", "front"] else Vector3(0.7, 0.9, 1.9)
-		a.mood = c[4] if c[4] != "talk" else ""
-		a.talking = 9.0 if c[4] == "talk" else 0.0
+		a.mood = c[5] if c[5] != "talk" else ""
+		a.talking = 9.0 if c[5] == "talk" else 0.0
 		a.play(act)
 		var pace: float = a.about.get("speed", 1.0) if act in ["go", "run", "swim", "fly", "climb"] else 0.0
 		for n in maxi(int(t / 0.02), 1):
