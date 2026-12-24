@@ -50,6 +50,8 @@ var _sheet: VBoxContainer
 var _page: Control  ## The crab book, while it is open.
 var _catch := Control.new()  ## Takes touches while a sheet of words is open.
 var _outside := Callable()
+var _aside: Bubble  ## The same words as _said, over the head of whoever was touched, while that can be seen.
+var touched_at := Vector2.ZERO  ## Where the last touch outside a sheet was.
 var _fresh := 0.0  ## Seconds in which a sheet that has just opened hears no touch. It may be the second of two quick ones.
 var _reading: Credits  ## The credits or the privacy page, while one is over Settings.
 var _safe := Vector2.ZERO  ## Top and bottom space kept clear of the notch and home bar.
@@ -127,6 +129,7 @@ func _ready() -> void:
 		# A touch arrives twice, as itself and as a mouse click, and would skip every other line. Only the click counts.
 		# It is answered once both have been, or the second would go to the garden behind.
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed and _sheet and _fresh <= 0.0:
+			touched_at = e.global_position
 			_touch_outside.call_deferred(_sheet.get_instance_id()))
 	_root.add_child(_catch)
 	_words(_fps, 13)
@@ -223,17 +226,22 @@ func _process(dt: float) -> void:
 	if not framing:
 		_said_left -= dt
 	_said.modulate.a = move_toward(_said.modulate.a, float(_said_left > 0.0 and _sheet == null and not framing), dt * 3.0)
+	_lay_aside(dt)
 	var high := maxf(78.0, _said.get_line_count() * _said.get_line_height())
 	var spare := maxf((cloth.height() - 90) * cloth.out, under - 90.0)
 	_said.size = Vector2(size.x - 52, high)
 	_who.size = Vector2(size.x - 52, Paper.pt(24))
+	_who.self_modulate.a = _said.self_modulate.a
 	_who.modulate.a = _said.modulate.a if _who.text != "" else 0.0
 	_who.position = Vector2(26, size.y - _safe.y - 114 - spare - _said.get_line_count() * _said.get_line_height() - Paper.pt(25))
 	_said.position = Vector2(26, size.y - _safe.y - 114 - high - spare)
 	var tall := 178.0 + high + (cloth.height() - 60) * cloth.out if _sheet == null else maxf(300.0, _sheet.size.y * _sheet.scale.y + maxf(_safe.y, _over_keys) + 130.0)
 	_foot.position = Vector2(0, size.y - tall)
 	_foot.size = Vector2(size.x, tall)
-	_foot.modulate.a = move_toward(_foot.modulate.a, 1.0 if _sheet and not _sheet is SettingsFold else _said.modulate.a, dt * 4.0)
+	_foot.modulate.a = move_toward(_foot.modulate.a, 1.0 if _sheet and not _sheet is SettingsFold and not _sheet is Bubble else _said.modulate.a * _said.self_modulate.a, dt * 4.0)
+	if _sheet is Bubble:
+		_sheet.dark = dark
+		_sheet.lay(_bubble_room(), dt)
 	if _sheet:
 		_sheet.modulate.a = move_toward(_sheet.modulate.a, 1.0, dt * 4.0)
 	_bump = move_toward(_bump, 0.0, dt * 3.0)
@@ -280,6 +288,20 @@ func _process(dt: float) -> void:
 	cloth.size.y = cloth.height() + _safe.y
 	cloth.position = Vector2(0, size.y - cloth.size.y * cloth.out + 8.0 * (1.0 - cloth.out))
 	cloth.visible = cloth.out > 0.01
+
+
+## Words low on the screen take over as soon as the head they belong to is out of sight.
+func _lay_aside(dt: float) -> void:
+	var over := false
+	if _aside:
+		_aside.dark = dark
+		over = _aside.at.call() != Vector2.INF
+		_aside.lay(_bubble_room(), dt)
+		_aside.modulate.a = _said.modulate.a if over else 0.0
+		if _said_left <= 0.0 and _said.modulate.a <= 0.0:
+			_aside.queue_free()
+			_aside = null
+	_said.self_modulate.a = 0.0 if over else 1.0
 
 
 # --- Names ----------------------------------------------------------------------------------------------------------
@@ -354,7 +376,7 @@ func label_at(at: Vector2) -> String:
 
 
 ## `names` are the parts of it to make heavier, from Names.spans.
-func say(text: String, seconds := 0.0, who := "", aloud := false, names := []) -> void:
+func say(text: String, seconds := 0.0, who := "", aloud := false, names := [], head := Callable()) -> void:
 	if hushed and not aloud:
 		kept = [text, seconds, who]
 		return
@@ -362,6 +384,16 @@ func say(text: String, seconds := 0.0, who := "", aloud := false, names := []) -
 	_said.names = names
 	_who.text = who
 	_said_left = seconds if seconds > 0.0 else (2.6 + text.length() * 0.05) * Paper.text  # Whoever wants larger words may want longer to read them.
+	if _aside:
+		_aside.queue_free()
+		_aside = null
+	if head.is_valid():
+		_aside = Bubble.new(who)
+		_aside.at = head
+		_aside.still = still
+		_root.add_child(_aside)
+		_root.move_child(_aside, _said.get_index())
+		_aside.put(text, names)
 
 
 func hush() -> void:
@@ -377,6 +409,8 @@ func set_rest(amount: float, busy := 0.0) -> void:
 
 
 func toast_text() -> String:
+	if _sheet is Bubble:
+		return _sheet.said.text
 	return _said.text if _said_left > 0.0 else ""
 
 
@@ -528,6 +562,9 @@ func _place_sheet() -> void:
 	if _sheet is SettingsFold:
 		_place_fold(size)
 		return
+	if _sheet is Bubble:
+		_sheet.lay(_bubble_room(), 0.0)
+		return
 	var width := minf(size.x - 52.0, 440.0)
 	var below := maxf(_safe.y, _over_keys)
 	_sheet.custom_minimum_size.x = width
@@ -636,6 +673,39 @@ func _hint_later(hint: Control) -> void:
 	var fade := hint.create_tween()
 	fade.tween_property(hint, "modulate:a", 0.75, 0.8).set_delay(6.0)
 	hint.set_meta("fade", fade)
+
+
+## A bubble over somebody's head. `at` gives where that is on the screen. What a touch does is set with on_touch().
+func open_bubble(who: String, at: Callable) -> Bubble:
+	var bubble := Bubble.new(who)
+	bubble.at = at
+	bubble.still = still
+	bubble.modulate.a = 0.0
+	_open([], Callable(), bubble)
+	return bubble
+
+
+func on_touch(what: Callable) -> void:
+	_outside = what
+
+
+func has_bubble() -> bool:
+	return _sheet is Bubble
+
+
+## For whoever has read it and is still waiting.
+func remind_later(bubble: Bubble) -> void:
+	if bubble.has_meta("fade"):
+		(bubble.get_meta("fade") as Tween).kill()
+	var wait := bubble.create_tween()
+	wait.tween_callback(bubble.remind).set_delay(6.0)
+	bubble.set_meta("fade", wait)
+
+
+## Everything but the notch and a margin. Nobody's head is lower than the middle of the screen, so there is room over it.
+func _bubble_room() -> Rect2:
+	var size := _root.get_viewport_rect().size
+	return Rect2(16.0, _safe.x + 8.0, size.x - 32.0, size.y - _safe.x - _safe.y - 24.0)
 
 
 func open_choice(question: String, options: Array, outside := Callable()) -> void:
