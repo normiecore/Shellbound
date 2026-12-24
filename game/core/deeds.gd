@@ -12,13 +12,15 @@ extends RefCounted
 ## Once true, always true: been, grown, made, terrace, settled, cooked, sewed, found, secret, wonder, choice (with "is"),
 ## tide, letters, met, talks, crab, crab_age, favour, told, milestone, cup, walks, visits, days, presents, scratches, seen.
 ## "bond" is how many different days have been spent with the giant crab, and once true is always true.
+## {"neighbour": "bo", "n": 2} is how many chapters of somebody's story have been told, and {"chose": "bo:question", "is": "answer"}
+## what the player answered in it. Both stay true.
 ## Only while it lasts: placed, tag, garden, things, worn, have, crabs, night, at.
 
 const DAY := 86400.0
 ## Kinds that count something rather than tick things off a list.
 const COUNTS := ["letters", "walks", "visits", "days", "presents", "scratches", "garden", "things", "crabs", "bond"]
 ## Kinds where "n" is how many of the same one.
-const OF_ONE := ["talks", "placed", "tag", "have", "crab_age"]
+const OF_ONE := ["talks", "placed", "tag", "have", "crab_age", "neighbour"]
 const LISTS := ["been", "grown", "made", "terrace", "settled", "cooked", "sewed", "found", "secret", "wonder", "choice", "tide", "met",
 	"crab", "favour", "told", "milestone", "cup", "seen", "worn", "at"]
 
@@ -49,6 +51,9 @@ static func count(sim: Sim, want: Dictionary) -> int:
 		return mini(_of_one(sim, kind, which), most)
 	if kind == "night":
 		return int(sim.by_night == bool(which))
+	if kind == "chose":
+		var answer := Named.chosen(sim, which.get_slice(":", 0), which.get_slice(":", 1))
+		return int(answer != "" and answer == want.get("is", answer))
 	if kind == "choice" and want.has("is"):
 		return int(sim.state.choices.get(which, "") == want.is)
 	if kind == "grown" and which is String and which != "any" and most > 1:  # So many of one plant, in flower now.
@@ -131,7 +136,7 @@ static func fault(content: Content, wants: Array) -> String:
 		if want.has("any") and want.any is Array or want.has("not"):
 			continue
 		var kind := kind_of(want)
-		if kind not in COUNTS + OF_ONE + LISTS + ["night"]:
+		if kind not in COUNTS + OF_ONE + LISTS + ["night", "chose"]:
 			return "nobody knows what '%s' is" % kind
 		var which: Variant = want[kind]
 		if kind in COUNTS and not (which is float or which is int):
@@ -161,6 +166,7 @@ static func _known(content: Content, kind: String) -> Array:
 		"tide": return Tides.all().keys() + [Visits.HALF]
 		"met", "talks": return content.people.keys()
 		"cup": return Cups.all().keys()
+		"neighbour": return Named.all().keys()
 	return []
 
 
@@ -198,6 +204,8 @@ static func _of_one(sim: Sim, kind: String, which: Variant) -> int:
 		"crab_age":  # How many of the small crabs have come this far. A grand one has been grown.
 			var least := int(Crabs.ORDER_OF_AGE.get(ids[0], 0))
 			return sim.crabs.mine().filter(func(c: Dictionary) -> bool: return int(Crabs.ORDER_OF_AGE.get(c.age, 0)) >= least).size()
+		"neighbour":
+			return ids.reduce(func(sum: int, id: String) -> int: return sum + Named.step(sim, id), 0)
 	return 0
 
 

@@ -1,0 +1,91 @@
+{
+ "note": "The animals with a name, and every word of theirs. Ids are permanent, because saves refer to them. How a chapter is written is at the top of core/named.gd. A plain line is said aloud, at most 110 characters, and one that begins with '~ ' is what they do. At most four lines before the player has something to do. Nothing here may say more than the player has found out.",
+ "neighbours": {
+  "pim": {
+   "name": "Pim",
+   "they": "she",
+   "animal": "crablets",
+   "at": "home",
+   "moves": "first",
+   "loves": [
+    "red"
+   ],
+   "wont": [
+    "bow"
+   ],
+   "chapters": [
+    {
+     "id": "met",
+     "says": [
+      "You're new. So are we. I'm Pim, I go first.",
+      "We saw this one walk past with a garden on. That's what we're going to be."
+     ]
+    }
+   ]
+  },
+  "bo": {
+   "name": "Bo",
+   "they": "he",
+   "animal": "crablets",
+   "at": "home",
+   "moves": "waves",
+   "loves": [
+    "bell_ribbon"
+   ],
+   "wont": [],
+   "chapters": [
+    {
+     "id": "met",
+     "says": [
+      "~ He waves at you. Then at the lantern.",
+      "I'm Bo! It hasn't waved back yet. It's very busy."
+     ]
+    }
+   ]
+  },
+  "dilly": {
+   "name": "Dilly",
+   "they": "she",
+   "animal": "crablets",
+   "at": "home",
+   "moves": "slow",
+   "loves": [
+    "pink"
+   ],
+   "wont": [
+    "hat"
+   ],
+   "chapters": [
+    {
+     "id": "met",
+     "says": [
+      "I'm Dilly. This is a petal.",
+      "It's for the big one, when it's a good time."
+     ]
+    }
+   ]
+  },
+  "tuck": {
+   "name": "Tuck",
+   "they": "he",
+   "animal": "crablets",
+   "at": "home",
+   "moves": "digs",
+   "loves": [
+    "hat"
+   ],
+   "wont": [
+    "bell_ribbon"
+   ],
+   "chapters": [
+    {
+     "id": "met",
+     "says": [
+      "~ Two eyes come up out of the ground.",
+      "pim: That's Tuck. He's saying hello. That was it."
+     ]
+    }
+   ]
+  }
+ }
+}
