@@ -80,6 +80,8 @@ EVERYBODY = {
     "monty": who("G3", [AH, OH, EE], 1.12, .13, .02, (4, 3, 4), .30, rough=.18, flutter=34, breath=.08),
     "sid": who("D4", [AH, EH, AH], 1.2, .12, .03, (2, 3, 2), .20, rough=.38, flutter=58, breath=.16, tilt=.8),
     "doris": who("C3", [OH, OO, OH], .95, .13, .04, (3, 2, 3), .13, rough=.35, flutter=24, breath=.25),
+    "marram": who("F4", [EH, OH, AH], 1.2, .09, .02, (4, 3, 4), .16, breath=.16),
+    "nettle": who("A4", [EE, AH, EH], 1.3, .08, .02, (3, 4, 3), .26, rough=.08, flutter=36, breath=.10),
     "norris": who("G4", [EH, OH, EH], 1.15, .13, .03, (3, 2, 3), .15, rough=.28, flutter=38, breath=.10, extra=sigh(500, 1900, .22, .24)),
     "ingrid": who("A4", [AH, EH, AH], 1.15, .10, .015, (3, 4, 3), .26, rough=.24, flutter=48, breath=.08),
     "agnes": who("E2", [OO, OH], .85, .24, .06, (2, 1, 2), .05, rough=.16, flutter=17, breath=.35, tilt=.6, extra=sigh(250, 1200, .34, .32)),
