@@ -4,7 +4,7 @@ extends Node
 
 const PULL := 26.0  ## Points a thing is pulled up before it is in the hand.
 const CLOSE := 0.5  ## How far the view comes in while somebody works at the basket or the fire.
-const SHORT_NAMES := {"Bitter-sweet greens": "Bitter-sweet", "Everything pot": "Everything", "Driftwood bench": "Bench", "Stepping path": "Path", "Woven rug": "Rug", "Beach morning glory": "Glory", "Hut with a window": "Hut", "Low stone wall": "Stone wall", "Little upturned boat": "Little boat", "Keepsake shelf": "Shelf", "Toasted coconut": "Coconut", "Pandanus sweets": "Sweets",
+const SHORT_NAMES := {"Bitter-sweet greens": "Bitter-sweet", "Everything pot": "Everything", "Driftwood bench": "Bench", "Stepping path": "Path", "Woven rug": "Rug", "Morning glory": "Glory", "Hut with a window": "Hut", "Low stone wall": "Stone wall", "Little upturned boat": "Little boat", "Keepsake shelf": "Shelf", "Toasted coconut": "Coconut", "Pandanus sweets": "Sweets",
 	"Coconut lime pudding": "Lime pudding", "Banana coconut cakes": "Coconut cakes", "Greens with lime": "Lime greens",
 	"Rosemary bananas": "Bananas", "Banana lime fool": "Lime fool", "Ginger banana loaf": "Banana loaf", "Berry banana split": "Banana split",
 	"Banana taro fritters": "Fritters", "Herbed coconut": "Herbed", "Rosemary limeade": "Limeade", "Pandanus skewers": "Skewers",

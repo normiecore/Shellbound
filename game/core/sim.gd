@@ -273,7 +273,7 @@ func _own_stay() -> float:
 func _score(place: String, now: float) -> float:
 	var crab: Dictionary = state.crab
 	var points: Dictionary = content.rules.crab_choice_points
-	var score: float = crab.whims.get(place, 0.0) + points.each_nudge * crab.nudges.get(place, 0) + Folk.wish_for(self, place)
+	var score: float = crab.whims.get(place, 0.0) + Folk.wish_for(self, place)
 	if crab.last_visit_utc.has(place):
 		score += clampf((now - crab.last_visit_utc[place]) / DAY, 0.0, points.days_cap) * points.per_day_since_last_there
 	else:
@@ -314,38 +314,62 @@ func walk_seconds() -> float:
 	return (content.rules.first_visit.walk_minutes if is_first_visit() and int(state.crab.walks) == 0 else content.rules.crab_walk_minutes) * 60.0
 
 
-## Suggest a neighbouring place. Returns whether the crab turned that way and whether it means to go soon. It thinks about
-## each place once a stop, so a no to one still leaves the other, and what it says yes to it does as soon as it has rested.
-func nudge(place: String, now: float) -> Dictionary:
+const PASSING := 25.0  ## Seconds it stops at a place on the way to one further along.
+const NEARLY := 0.96  ## How far along a walk is once the rest of it has been skipped.
+
+
+## The rest of a walk goes by at once, but for the last few seconds, and so do any stops on the way.
+func skip_walk(now: float) -> bool:
+	if not is_walking() or walk_progress(now) >= NEARLY:
+		return false
+	var to := bound_for()
+	while state.crab.next_place != to:
+		var way := content.way_to(state.crab.next_place, to)
+		state.crab.place = state.crab.next_place
+		state.crab.next_place = way
+	state.crab.walk_started_utc = now - walk_seconds() * NEARLY
+	dirty = true
+	return true
+
+
+## Where it was asked to go, which can be further than the next place, or else just the next place.
+func bound_for() -> String:
+	var to: Variant = state.crab.get("bound_for")
+	return to if to is String and to != "" else str(state.crab.next_place)
+
+
+## How long until it is where it was asked to go, in seconds.
+func walk_left(now: float) -> float:
+	var left := walk_seconds() * (1.0 - walk_progress(now))
+	var at: String = state.crab.next_place
+	while at != bound_for():
+		at = content.way_to(at, bound_for())
+		left += walk_seconds() + PASSING
+	return left
+
+
+## The places the player can ask for from here: those next to this one, and any other that has been seen.
+func can_go() -> Array:
+	var near := content.neighbours(state.crab.place)
+	return near + content.landings().filter(func(p: String) -> bool: return p != state.crab.place and p not in near and state.places.has(p))
+
+
+## The player picks a place and it goes, whatever it had in mind and however long it has rested. Left alone, it goes where
+## it likes. Returns whether that was somewhere it can go.
+func go_to(place: String, now: float) -> bool:
 	var crab: Dictionary = state.crab
-	var first := not seen("nudged")
-	if is_walking() or place not in content.neighbours(crab.place):
-		return {"asked": false, "listened": crab.next_place == place, "soon": false}
-	var asked: Array = crab.get("asked_this_stop", [])
-	if place in asked:
-		if crab.next_place == place:  # It said yes, and may have been asked to stay since.
-			_go_soon(now)
-		return {"asked": false, "listened": crab.next_place == place, "soon": crab.next_place == place}
-	crab.asked_this_stop = asked + [place]
+	if is_walking() or place not in can_go():
+		return false
 	crab.nudged_this_stop = true
-	crab.nudges[place] = int(crab.nudges.get(place, 0)) + 1
 	mark_seen("nudged")
-	_choose_heading(now)
-	if first:
-		crab.next_place = place
-	var listened: bool = crab.next_place == place
-	var soon: bool = listened or rng.randf() < content.rules.crab_leaves_soon_after_nudge_chance
-	if soon:
-		_go_soon(now)
+	crab.bound_for = place
+	crab.next_place = content.way_to(crab.place, place)
+	crab.asked_to_stay_until_utc = null
+	crab.rest_until_utc = minf(crab.rest_until_utc, now)
+	crab.leaves_utc = minf(crab.leaves_utc, now + STAND_UP)
 	_standing_told = false
 	dirty = true
-	return {"asked": true, "listened": listened, "soon": soon}
-
-
-func _go_soon(now: float) -> void:
-	state.crab.asked_to_stay_until_utc = null
-	state.crab.leaves_utc = minf(state.crab.leaves_utc, maxf(now, state.crab.rest_until_utc) + STAND_UP)
-	dirty = true
+	return true
 
 
 ## The player is on its back and has watched it get up, so there is nobody to wait for.
@@ -357,19 +381,18 @@ func set_off(now: float) -> void:
 	_advance_crab(now, false)
 
 
-## Ask it to stay another day. Once per stop.
-func ask_to_stay(now: float) -> bool:
+## Ask it to stay another day. It does.
+func ask_to_stay(now: float) -> void:
 	var crab: Dictionary = state.crab
-	if crab.stay_asked_this_stop or is_walking():
-		return crab.asked_to_stay_until_utc != null
+	if is_walking():
+		return
+	crab.erase("bound_for")
+	var day: float = content.rules.crab_stay_adds_hours * HOUR
+	crab.leaves_utc = maxf(crab.leaves_utc, now + day) if crab.stay_asked_this_stop else maxf(crab.leaves_utc, now) + day  # Asking over and over adds nothing.
 	crab.stay_asked_this_stop = true
-	dirty = true
-	if rng.randf() >= content.rules.crab_agrees_to_stay_chance:
-		return false
-	crab.leaves_utc = maxf(crab.leaves_utc, now) + content.rules.crab_stay_adds_hours * HOUR
 	crab.asked_to_stay_until_utc = crab.leaves_utc
 	_standing_told = false
-	return true
+	dirty = true
 
 
 func scratch() -> void:
@@ -402,12 +425,19 @@ func _arrive(at: float) -> void:
 	crab.merge({
 		"state": "resting", "arrived_utc": at, "leaves_utc": at + _own_stay(), "walk_started_utc": null,
 		"rest_until_utc": at + (content.rules.first_visit.rest_minutes if is_first_visit() else content.rules.crab_rest_minutes) * 60.0, "asked_to_stay_until_utc": null,
-		"nudged_this_stop": false, "asked_this_stop": [], "stay_asked_this_stop": false, "whims": {},
+		"nudged_this_stop": false, "stay_asked_this_stop": false, "whims": {},
 	}, true)
 	crab.last_visit_utc[crab.place] = at
+	var on: String = bound_for() if crab.get("bound_for") != null else crab.place
 	crab.walks = int(crab.walks) + 1
 	_standing_told = false
 	_choose_heading(at)
+	if on == crab.place:
+		crab.erase("bound_for")
+	else:  # Only passing through. There is time to climb down, and then it waits.
+		crab.next_place = content.way_to(crab.place, on)
+		crab.leaves_utc = at + PASSING
+		crab.rest_until_utc = at
 	if not state.events.any(func(e: Dictionary) -> bool: return e.type == "place" and e.id == crab.place):
 		_event("place", crab.place, at)
 
@@ -973,8 +1003,21 @@ func new_seed(areas: Array, place := "") -> String:
 		return not state.bag.seeds.has(id) and "seed:" + id not in lying \
 				and not state.home.plants.any(func(p: Dictionary) -> bool: return p.id == id))
 	var own := fresh.filter(func(id: String) -> bool: return content.plants[id].get("first_at", "") == place)
+	var wanted := Guide.wanted_plants(self)
+	var one_lies: bool = wanted.any(func(id: String) -> bool: return "seed:" + id in lying)
+	wanted = wanted.filter(func(id: String) -> bool: return id in pool)
+	if own.is_empty() and not one_lies and not wanted.is_empty():  # What an animal waits for must not be a matter of luck. One at a time, and the rest is a surprise.
+		return "seed:" + wanted[rng.randi() % wanted.size()]
 	var from: Array = pool if fresh.is_empty() else (fresh if own.is_empty() else own)
 	return "seed:" + from[rng.randi() % from.size()]
+
+
+## Where the seedlings of a plant turn up, of the places the player has been to.
+func plant_places(id: String) -> Array:
+	var plant: Dictionary = content.plants[id]
+	return content.places.keys().filter(func(place: String) -> bool:
+		return been_to(place) and plant.area in content.places[place].get("seed_areas", [content.places[place].area]) \
+				and plant.get("first_at", place) == place)
 
 
 const HEAP := 2  ## How much wood, stone or grass lies in one heap.

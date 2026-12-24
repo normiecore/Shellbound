@@ -38,7 +38,7 @@
  "map_stays": "{crab} is at {place}. It hasn't said where it's going next.",
  "map_going": "{crab} is on the way to {next}.",
  "map_pool": "The Green Pool. You get there on foot, up the river.",
- "map_far": "{place}. It's too far round for one walk. {crab} goes a stop at a time.",
+ "map_far": "{place}. We've never been that far. {crab} will take us there once we've seen it.",
  "pegs_none": "Pegs, and one sock. No clothes in here yet.",
  "write_none": "The first page is still clean.",
  "note_made": "{thing}, put together by hand.",

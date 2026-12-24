@@ -78,8 +78,7 @@ func test_first_session() -> void:
 	check(seeds == 2, "and two seeds")
 	sim.come_home(START + 720)
 	var other := "washing_cove" if sim.state.crab.next_place == "river_mouth" else "river_mouth"
-	var answer := sim.nudge(other, START + 730)
-	check(answer.listened and answer.soon, "the first suggestion is taken")
+	check(sim.go_to(other, START + 730), "the first suggestion is taken")
 	sim.tick(START + 800)
 	check(sim.is_walking(), "it sets off within a minute or so")
 	sim.tick(START + 1000)
@@ -121,17 +120,18 @@ func test_guide() -> void:
 					Kitchen.eaten(sim, now)
 				"berg": sim.go_ashore(now)
 				"ice": Berg.take(sim, Berg.lying(sim, false)[0], false)
-				"ashore", "beach", "new_beach", "more", "pool_home": sim.go_ashore(now)
+				"ashore", "beach", "new_beach", "more", "pool_home", "story_here": sim.go_ashore(now)
 				"gather":
 					var spots: Array = sim.state.places[sim.here()].spots
 					check(idea.need < spots.size() or spots.size() <= 5, "nobody has to find every last thing")
 					sim.take(sim.here(), range(spots.size()).filter(func(n: int) -> bool: return not spots[n].taken).pick_random())
-				"one_more", "one_seed":
+				"one_more", "one_seed", "wanted":
 					var spots: Array = sim.state.places[sim.here()].spots
 					var wanted := range(spots.size()).filter(func(n: int) -> bool: return not spots[n].taken and spots[n].kind.begins_with(idea.kind))
 					check(not wanted.is_empty(), "what is still wanted (%s) lies here" % idea.kind)
 					sim.take(sim.here(), wanted[0])
-				"climb", "back": sim.come_home(now)
+				"climb", "back", "bare", "bare_up": sim.come_home(now)
+				"listen", "wind", "plug": Calm.part(sim, Guide.FINDS[sim.here()][0]).seen = ["one"]
 				"pool": sim.walk_in(now)
 				"fern": sim.find_secret("s_steps", now)
 				"hook": sim.find_secret("s_hook", now)
@@ -163,9 +163,10 @@ func test_guide() -> void:
 				"pick", "pick_some": sim.pick(sim.by_uid(idea.uid), now)
 				"water", "water_some": sim.care(sim.by_uid(idea.uid), now)
 				"give": sim.give_gift(sim.state.bag.gifts.keys()[0])
-				"travel": sim.nudge("river_mouth", now)
+				"travel": sim.go_to("river_mouth", now)
 				"choose": sim.mark_seen("hopes")
-				"see": sim.nudge(content.neighbours(sim.state.crab.place)[0], now)
+				"see_again": sim.go_to(content.neighbours(sim.state.crab.place).filter(func(p: String) -> bool: return content.place_in(p) == idea.words.place)[0], now)
+				"see": sim.go_to(content.neighbours(sim.state.crab.place)[0], now)
 				"lift": sim.mark_seen("lifted")
 			now += 5.0
 			sim.tick(now)
@@ -221,6 +222,7 @@ func test_green_pool() -> void:
 		var sim := fresh(run + 1)
 		sim.state.places.green_pool = {"visits": 1, "spots": [], "refills_utc": START}
 		sim.state.crab.place = "river_mouth"
+		sim.state.bag.seeds = {"taro": 2, "moonflower": 2, "lilly_pilly": 2}  # Nobody is waiting for anything, and that would come first.
 		for s: Dictionary in sim.pickups("river_mouth", START):
 			later[s.kind] = true
 	check(new_ones.all(func(k: String) -> bool: return later.has(k)), "once the pool has been found its plants turn up at the river: %s" % [later.keys()])
@@ -326,48 +328,43 @@ func test_growth() -> void:
 
 
 func test_crab_choice() -> void:
-	var went := 0
-	var soon := 0
-	var refused := 0
-	var asked := 300
-	for i in asked:
+	for i in 40:
 		var sim := fresh(i + 1)
-		sim.mark_seen("nudged")
 		var other := "washing_cove" if sim.state.crab.next_place == "river_mouth" else "river_mouth"
-		var first: String = sim.state.crab.next_place
-		var answer := sim.nudge(other, START)
-		went += int(answer.listened)
-		check(not answer.listened or answer.soon and sim.is_standing(START), "it does what it said yes to right away")
-		if not answer.listened:
-			refused += 1
-			soon += int(answer.soon)
-		check(not sim.nudge(other, START).asked, "it thinks about each place once a stop")
-		check(sim.state.crab.next_place == (other if answer.listened else first), "and asking twice doesn't change its mind")
-		if not answer.listened:
-			var instead := sim.nudge(first, START)
-			check(instead.asked and instead.listened and sim.is_standing(START), "after a no, the other place is always a yes")
-			sim.state.crab.nudges.erase(first)
-		# Asked again at each stop, it always gives in.
-		sim.state.crab.asked_this_stop = []
-		sim.nudge(other, START)
-		check(sim.state.crab.next_place == other, "nudges add up")
-	check(went > asked * 0.6 and went < asked, "usually listens, not always: %d of %d" % [went, asked])
-	check(refused > 0 and absf(soon / float(refused) - 0.75) < 0.2, "after a no, three in four leave soon for their own choice: %d of %d" % [soon, refused])
+		sim.state.crab.rest_until_utc = START + 900
+		check(sim.go_to(other, START) and sim.state.crab.next_place == other and sim.is_standing(START), "it goes where the player picks, at once, whatever it wanted")
+		check(sim.can_go().size() == 2 and not sim.go_to("sounding_caves", START), "somewhere further along has to be seen first")
+		sim.set_off(START + 1)
+		check(sim.is_walking() and not sim.go_to(other, START + 1), "and it is on its way")
 	var kept := fresh()  # It said yes, was then asked to stay, and is asked once more.
-	kept.nudge("river_mouth", START)
-	while not kept.ask_to_stay(START):
-		kept.state.crab.stay_asked_this_stop = false
+	kept.go_to("river_mouth", START)
+	kept.ask_to_stay(START)
 	check(not kept.is_standing(START), "it can still be asked to stay")
-	check(kept.nudge("river_mouth", START).soon and kept.is_standing(START), "and to go after all")
-	var tired := fresh()
-	tired.state.crab.rest_until_utc = START + 600
-	tired.nudge("river_mouth", START)
-	check(not tired.is_standing(START) and tired.is_standing(START + 601), "a yes waits for the end of its rest and no longer")
-	var older := fresh()  # Saved by an earlier build that had used up its one question.
-	older.state.crab.nudged_this_stop = true
-	older.state.crab.erase("asked_this_stop")
-	older.mark_seen("nudged")
-	check(older.nudge("river_mouth", START).asked, "a home from before can ask again")
+	check(kept.go_to("washing_cove", START) and kept.is_standing(START), "and to go after all, somewhere else")
+	var far := fresh()  # Two places along, by the shorter way round.
+	far.mark_seen("shadow")
+	far.state.places.grass_shoulder = {"visits": 1, "spots": [], "refills_utc": START}
+	far.state.places.sounding_caves = {"visits": 1, "spots": [], "refills_utc": START}
+	check(far.go_to("grass_shoulder", START) and far.state.crab.next_place == "river_mouth" and far.bound_for() == "grass_shoulder", "further along goes by the next place")
+	far.set_off(START + 1)
+	check(far.walk_left(START + 1) > far.walk_seconds(), "which takes longer")
+	far.tick(START + 1 + far.walk_seconds() + 1)
+	check(far.state.crab.place == "river_mouth" and far.state.crab.next_place == "grass_shoulder" and not far.is_walking(), "it stops there a moment")
+	far.go_ashore(START + 400)
+	far.tick(START + 1000)
+	check(not far.is_walking(), "and waits for whoever climbs down")
+	far.come_home(START + 1000)
+	far.tick(START + 1100)
+	check(far.is_walking() and far.state.crab.next_place == "grass_shoulder", "then goes on")
+	far.tick(START + 1400)
+	check(far.state.crab.place == "grass_shoulder" and not far.state.crab.has("bound_for"), "and is there")
+	check(content.way_to("long_sand", "sounding_caves") == "washing_cove" and content.way_to("long_sand", "grass_shoulder") == "river_mouth", "the shorter way round")
+	far.state.places.long_sand = {"visits": 1, "spots": [], "refills_utc": START}
+	far.go_to("long_sand", START + 1500)
+	far.set_off(START + 1501)
+	check(far.skip_walk(START + 1510), "both legs can be skipped")
+	far.tick(START + 1530)
+	check(far.state.crab.place == "long_sand", "in one go")
 	var sat := fresh()
 	sat.state.crab.rest_until_utc = START + 100
 	sat.set_off(START)
@@ -378,14 +375,11 @@ func test_crab_choice() -> void:
 	sat.come_home(START + 102)
 	sat.set_off(START + 103)
 	check(sat.is_walking(), "with you on its back it leaves as soon as it has stood up")
-	var stayed := 0
-	for i in asked:
-		var sim := fresh(i + 1)
-		var leaves: float = sim.state.crab.leaves_utc
-		if sim.ask_to_stay(START):
-			stayed += 1
-			check(is_equal_approx(sim.state.crab.leaves_utc, leaves + 24 * H), "stays a day longer")
-	check(absf(stayed / float(asked) - 0.75) < 0.1, "three in four agree to stay")
+	var stays := fresh()
+	var leaves: float = stays.state.crab.leaves_utc
+	stays.ask_to_stay(START)
+	stays.ask_to_stay(START)
+	check(is_equal_approx(stays.state.crab.leaves_utc, leaves + 24 * H), "it stays a day longer, and asking twice adds nothing")
 
 
 ## Somebody who needs a stone is told where the nearest one is.
@@ -560,7 +554,7 @@ func test_seven_evenings() -> void:
 			for step in 2:
 				_play(sim, now)
 				if step == 0:
-					sim.nudge(content.neighbours(sim.state.crab.place)[0], now)
+					sim.go_to(content.neighbours(sim.state.crab.place)[0], now)
 				for i in 30:
 					now += 15
 					sim.tick(now)
@@ -722,3 +716,24 @@ func test_pieces() -> void:
 	for id: String in content.plants:
 		check(PlantModels.pieces(id).size() == 2, "%s is soil and a seedling" % id)
 	print("        slowest to take apart: %.1f ms" % (slowest / 1000.0))
+
+
+## A seedling an animal waits for turns up at the next place it grows, and a walk that is skipped ends where it would have.
+func test_wanted_and_skipped() -> void:
+	for run in 20:
+		var sim := fresh(run + 1)
+		sim.state.crab.place = "river_mouth"
+		sim.go_ashore(START)
+		sim.come_home(START)
+		for id: String in ["taro", "nest_fern"]:
+			sim.state.bag.seeds[id] = 3
+		check(Guide.wanted_plants(sim) == ["moonflower"], "the moths wait for moonflowers: %s" % [Guide.wanted_plants(sim)])
+		sim.state.places.river_mouth.spots = []
+		check(sim.new_seed(["forest"], "river_mouth") == "seed:moonflower", "and one turns up")
+		check("river_mouth" in sim.plant_places("moonflower"), "where he says")
+		var now := START + 100.0 * 3600.0
+		sim.state.crab.merge({"state": "walking", "next_place": "long_sand", "walk_started_utc": now, "walks": 3}, true)
+		check(sim.skip_walk(now + 5.0) and not sim.skip_walk(now + 5.0), "once is enough")
+		check(sim.is_walking(), "it still walks the last of it")
+		sim.tick(now + 14.0)
+		check(not sim.is_walking() and sim.state.crab.place == "long_sand", "and is there")

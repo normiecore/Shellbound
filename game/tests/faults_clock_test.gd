@@ -67,7 +67,7 @@ func case_the_crab_still_listens_after_the_clock_was_ahead() -> void:
 	state.last_seen_utc = now - 60.0
 	await open_home(state)
 	await clock_moves(-200.0 * DAY)
-	check(sim.nudge(next[1], main.clock.now()).listened, "it goes where the player would like")
+	check(sim.go_to(next[1], main.clock.now()), "it goes where the player would like")
 	for place: String in next:
 		check(sim.state.crab.last_visit_utc[place] <= main.clock.now(), "it has been to %s already" % place)
 
@@ -214,7 +214,7 @@ func _an_evening(home: Sim, now: float, luck: RandomNumberGenerator) -> void:
 	for id: String in home.state.bag.seeds.keys():
 		home.plant_seed(id, Vector2i(luck.randi_range(0, 5), luck.randi_range(0, 5)), now)
 	Kitchen.eaten(home, now)
-	home.nudge(home.content.neighbours(place)[0], now)
+	home.go_to(home.content.neighbours(place)[0], now)
 	if luck.randf() < 0.3:
 		home.ask_to_stay(now)
 
