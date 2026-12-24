@@ -112,7 +112,8 @@ func _ashore(dt: float) -> void:
 		_bench = false
 		game.view.reframe(game.ashore.shot())
 	if shore.place == "sounding_caves":
-		game.view.reframe("cave" if game.walker.tile.y < 8 and game.walker.tile.x > 1 else "cliff")
+		if not game.close.has_view():
+			game.view.reframe("cave" if game.walker.tile.y < 8 and game.walker.tile.x > 1 else "cliff")
 		_hum -= dt
 		if _hum <= 0.0:
 			_hum = HUM_EVERY

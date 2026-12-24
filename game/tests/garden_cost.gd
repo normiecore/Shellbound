@@ -1,7 +1,8 @@
 extends "res://tests/shot.gd"
 ## What the fullest garden there can be costs to draw: a home after sixty days with every extra square laid, all of it
 ## planted. From all round, near and far, standing in two places. Prints each view and the worst.
-##   xvfb-run godot --path game --rendering-driver vulkan --rendering-method mobile -s res://tests/garden_cost.gd -- OUT [bare] [things] [pictures] [night] [drawn] [houses] [tall] [found]
+##   xvfb-run godot --path game --rendering-driver vulkan --rendering-method mobile -s res://tests/garden_cost.gd -- OUT [bare] [things] [pictures] [night] [drawn] [houses] [tall] [found] [middle_z34_t288]
+## The name of a view lists what it is made of.
 ## "bare" leaves the squares out. "things" puts one of everything there is in the garden in place of what the home has.
 ## "houses" puts up as many rooms as there can be, in every kind of wall and roof, and "tall" half as many with a floor on each, and "found" makes those of shells and copper. "drawn" covers every tile with ground from the Build tray, in pieces of four, so that animals come.
 
@@ -82,12 +83,60 @@ func _initialize() -> void:
 				cost = [int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)), int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))]
 				print("VIEW %-18s %4d %7d  seen, shadow:%s" % [name, cost[0], cost[1], each])
 				worst = [maxi(worst[0], cost[0]), maxi(worst[1], cost[1])]
+				if name in args:
+					await _who(main)
 				if "pictures" in args:
 					root.get_texture().get_image().save_png("%s/%s.png" % [args[0], name])
 				main.look.stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	print("%d animals" % main.wildlife.at_home.ones.size())
 	print("WORST %d draws, %d triangles" % worst)
 	quit()
+
+
+## What one view is made of, dearest first: how much less there is to draw without each thing.
+func _who(main: Node) -> void:
+	main.process_mode = Node.PROCESS_MODE_DISABLED  # Or the view goes on settling.
+	var whole := await _triangles()
+	var found := []
+	for node: GeometryInstance3D in main.find_children("*", "GeometryInstance3D", true, false):
+		if not node.is_visible_in_tree() or node.layers == 0:
+			continue
+		var was := node.layers
+		node.layers = 0  # What hangs under it stays.
+		var less := whole - await _triangles()
+		node.layers = was
+		if less > 700:
+			var path := []
+			var at: Node = node
+			while at != main:
+				path.push_front(at.get_script().get_global_name() if at.get_script() else (at.name if not at.name.begins_with("@") else StringName("")))
+				at = at.get_parent()
+			var full: int = Better.parts_of(node.mesh)[0][Mesh.ARRAY_INDEX].size() / 3 if node is MeshInstance3D and node.mesh is ArrayMesh else 0
+			found.append([less, full, "/".join(path.filter(func(p: StringName) -> bool: return p != &"")) + (" (shadow)" if node.has_meta("shade") else "") + _copies(node)])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	print("WHO %7d in all" % whole)
+	for each: Array in found:
+		print("WHO %7d of %6d  %s" % each)
+	main.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+## Its simpler copies: how far off each is, and its triangles.
+func _copies(node: GeometryInstance3D) -> String:
+	if not node is MeshInstance3D or not node.mesh is ArrayMesh:
+		return "  many of one"
+	var about := RenderingServer.mesh_get_surface(node.mesh.get_rid(), 0)
+	var wide := 6 if about.vertex_count <= 65536 else 12
+	var out := "" if node.mesh.has_meta("from") else "  (joined or not improved)"
+	for each: Dictionary in about.get("lods", []):
+		out += "  %.3f: %d" % [each.edge_length, each.index_data.size() / wide]
+	return out
+
+
+func _triangles() -> int:
+	for k in 2:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	return int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 
 
 ## As many different things as there is room for, and plants on every tile that is left.
