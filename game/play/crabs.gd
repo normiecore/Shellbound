@@ -390,7 +390,7 @@ static func free_spots(beach: Shore, climb := 0.4, far := 9) -> Array:
 		taken[Vector2i(p[0], p[1])] = true
 	for what: String in Shore.SPOTS[beach.place]:
 		if what != "pickups":
-			var near := 0 if what.begins_with("prints_") or what.begins_with("vane_") else 1  # Marks in the sand, and where to stand by a pole.
+			var near := 0 if ["prints_", "vane_", "patch_"].any(what.begins_with) else 1  # Marks in the sand, where to stand by a pole, and what grows there.
 			for x in range(-near, near + 1):
 				for y in range(-near, near + 1):
 					taken[beach.spot(what) + Vector2i(x, y)] = true

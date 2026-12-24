@@ -1,0 +1,77 @@
+class_name Patches
+extends RefCounted
+## Set places ashore that can always be gone back to: a heap of driftwood the sea keeps adding to, a stand of long grass
+## and a wild plant in flower. Each gives the same thing again and again, and grows back while the player is busy
+## elsewhere, so that nobody who is building has to stop and wait. The tiles are in Shore.SPOTS under the same names.
+## How much there is and how soon it is back: "gathering" in content.json, with all the other amounts of this kind.
+## Saved in state.places[PLACE].picked as {id: when it is back}. Whatever isn't in there is ready, so older homes have
+## them all.
+
+const AT := {
+	"long_sand": {"patch_wood": "driftwood", "patch_flower": "pigface"},
+	"river_mouth": {"patch_grass": "fibre", "patch_flower": "moonflower"},
+	"green_pool": {"patch_grass": "fibre", "patch_flower": "taro"},
+	"grass_shoulder": {"patch_grass": "fibre", "patch_flower": "coast_rosemary"},
+	"sounding_caves": {"patch_wood": "driftwood", "patch_flower": "paper_daisy"},
+	"washing_cove": {"patch_wood": "driftwood", "patch_flower": "sea_daisy"},
+}
+
+
+## What there is at a place: {id: a material or a plant}. The first evening is measured out by hand, and has none.
+static func of(sim: Sim, place: String) -> Dictionary:
+	return AT.get(place, {}) if sim.seen("made") else {}
+
+
+static func is_ready(sim: Sim, place: String, id: String, now: float) -> bool:
+	return of(sim, place).has(id) and now >= back_at(sim, place, id)
+
+
+static func back_at(sim: Sim, place: String, id: String) -> float:
+	return float(sim.state.places.get(place, {}).get("picked", {}).get(id, 0.0))
+
+
+## Seconds until one has grown back.
+static func back(sim: Sim) -> float:
+	return float(sim.content.rules.gathering.patch_back_minutes) * 60.0
+
+
+## Takes what is there: {kind, n, seed}, or nothing if it is still growing. A plant gives a flower as those at home do,
+## and a seed with it for whoever hasn't many.
+static func take(sim: Sim, place: String, id: String, now: float) -> Dictionary:
+	if not is_ready(sim, place, id, now):
+		return {}
+	var kind: String = AT[place][id]
+	var bag: Dictionary = sim.state.bag
+	var out := {"kind": kind, "n": 1, "seed": false}
+	if sim.content.plants.has(kind):
+		bag.gifts[kind] = int(bag.gifts.get(kind, 0)) + 1
+		out.seed = int(bag.seeds.get(kind, 0)) < sim.content.rules.harvest_seed_only_if_holding_fewer_than
+		if out.seed:
+			bag.seeds[kind] = int(bag.seeds.get(kind, 0)) + 1
+			bag.seed_sources[kind] = place
+		Colours.learn(sim, kind)
+	else:
+		out.n = int(sim.content.rules.gathering.patch_gives[kind])
+		bag.materials[kind] = int(bag.materials.get(kind, 0)) + int(out.n)
+		bag.material_sources[kind] = place
+	var here: Dictionary = sim.state.places[place]
+	here.get_or_add("picked", {})[id] = now + back(sim)
+	sim.dirty = true
+	return out
+
+
+## The one at a place that gives this, or "".
+static func giving(sim: Sim, place: String, kind: String) -> String:
+	var here := of(sim, place)
+	return here.find_key(kind) if kind in here.values() else ""
+
+
+## Where the player has been and could pick this from again and again.
+static func places_of(sim: Sim, kind: String) -> Array:
+	return AT.keys().filter(func(place: String) -> bool: return sim.been_to(place) and giving(sim, place, kind) != "")
+
+
+static func shift(sim: Sim, by: float) -> void:
+	for place: Dictionary in sim.state.places.values():
+		for id: String in place.get("picked", {}):
+			place.picked[id] += by
