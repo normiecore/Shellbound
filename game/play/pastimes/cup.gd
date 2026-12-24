@@ -309,7 +309,8 @@ func tap_home(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 	var near := gap_to(at)
 	if near > 1.0 or game.pastimes.named("sea_room").gap_to(at) < near:  # The barnacle is close by on the screen.
 		return false
-	start()
+	if game.is_sure():
+		start()
 	return true
 
 

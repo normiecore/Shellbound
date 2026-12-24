@@ -5,6 +5,8 @@ extends Node3D
 
 const TAP_TIME := 0.45  ## Seconds.
 const TAP_SLIP := 14.0  ## Points a finger may slide and still be a tap.
+const SURE_SLIP := 8.0  ## The same for a tap that takes the player somewhere else. See is_sure().
+const TURNING := 0.6  ## Seconds after the view was turned by hand in which the next touch is most likely more of that.
 const REACH := 32.0  ## How near a tap must be to a thing, in points.
 
 enum Mode { LOADING, WAKING, NAMING, HOME, PROW, LOOKING, SHORE, MOVING, VISITING, PASTIME }
@@ -75,6 +77,8 @@ var _save_in := 0.0
 var _leaving := false  ## One home is being changed for another.
 var homes := 0  ## Goes up each time that happens, so that what was being done in the last one knows to stop.
 var _touch_from := Vector2.ZERO
+var _turned_at := -9.0  ## When the view was last turned by hand.
+var _touch_from_turn := 9.0  ## Seconds between that and this touch.
 var _turn_taken := -1
 var _touch_for := 0.0  ## Seconds the finger has been down. One slow frame counts for little, or a stutter would swallow the tap.
 var _touches := {}
@@ -891,6 +895,13 @@ func fingers_down() -> int:
 	return _touches.size()
 
 
+## Whether this tap is surely one, and not part of looking round. People turn the view in several short strokes, and the
+## smallest of those, or a finger put down to stop it, looks like a tap. Whatever takes the player away from where they
+## are asks this first, and does nothing if not.
+func is_sure() -> bool:
+	return _slid <= SURE_SLIP and _touch_from_turn >= TURNING
+
+
 ## The touch in progress has become something else and will not end as a tap.
 func forget_tap() -> void:
 	_slid = 999.0
@@ -944,6 +955,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_touches[event.index] = event.position
 			if _touches.size() == 1:
 				_touch_from = event.position
+				_touch_from_turn = _time - _turned_at
 				_touch_for = 0.0
 				_slid = 0.0
 				hud.note.held = hud.note.at(event.position)
@@ -970,7 +982,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_stepped = false
 			_pair = []
 			hud.note.held = ""
-			var brief := _slid < TAP_SLIP and _touch_for < TAP_TIME
+			if was_down and _touches.is_empty():  # A quick flick can end without ever having been a drag.
+				_slid = maxf(_slid, event.position.distance_to(_touch_from))
+			var brief := _slid < TAP_SLIP and _touch_for < TAP_TIME and (_slid <= SURE_SLIP or _touch_from_turn >= TURNING)
 			if was_down and _touches.is_empty() and (brief or mode == Mode.WAKING and not _woken) and not build.on:  # Any touch at all wakes you.
 				_tap(event.position)
 	elif event is InputEventScreenDrag and _touches.has(event.index):
@@ -994,6 +1008,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _drag(by: Vector2) -> void:
 	travel.dragged()
 	if view.can_move():
+		_turned_at = _time
 		view.spin(by)
 		sim.mark_seen("turned")
 
@@ -1009,6 +1024,7 @@ func _two_fingers() -> void:
 		_twisted = 0.0
 		_pinched = 0.0
 	elif view.can_move():
+		_turned_at = _time
 		var angle := wrapf(now[2] - _pair[2], -PI, PI)
 		var spread: float = log(_pair[1] / now[1])
 		_twisted += angle
@@ -1227,7 +1243,8 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if thing.is_empty() and pastimes.tap_home(at, origin, ray):
 		return
 	if travel.eye_gap(at) < minf(Travel.EYE_REACH if thing.is_empty() else 36.0, on_me if on_me < 24.0 else INF) and not hands.hides(crab.eyes_position()):
-		travel.go()
+		if is_sure():
+			travel.go()
 		return
 	if thing.is_empty() and ashore.touch_hook(at):
 		return
@@ -1280,6 +1297,8 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		walker.go([tile] as Array[Vector2i], false)
 	elif _touch_crust(origin, ray):
 		pass
+	elif not is_sure() and (ashore.crab_along(origin, ray) == INF or screen_gap(home.global_transform * (Home.LADDER + Vector3(0, 0.3, 0.4)), at) < REACH):
+		pass  # The beach, the coast and the far places all go somewhere.
 	elif ashore.beach_under(origin, ray) or screen_gap(home.global_transform * (Home.LADDER + Vector3(0, 0.3, 0.4)), at) < REACH:
 		sound.play("tap")
 		ashore.go_down()

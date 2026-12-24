@@ -300,10 +300,10 @@ func set_name_at(id: String, at: Vector2, want: float, dt: float, on_land := fal
 	var l: Label = _names[id]
 	l.modulate.a = move_toward(l.modulate.a, want, dt * 2.5)
 	l.visible = l.modulate.a > 0.0 and not framing
-	var pale := 1.0 if on_land else dark
-	l.add_theme_color_override("font_color", INK.lerp(CREAM, pale))
-	l.add_theme_color_override("font_outline_color", Color(CREAM.lerp(NIGHT, pale), 0.55))  # Hills behind may be as dark as the words.
-	if l.visible:
+	if l.visible:  # Asked for every place on every frame, and colouring a label is slow.
+		var pale := 1.0 if on_land else dark
+		l.add_theme_color_override("font_color", INK.lerp(CREAM, pale))
+		l.add_theme_color_override("font_outline_color", Color(CREAM.lerp(NIGHT, pale), 0.55))  # Hills behind may be as dark as the words.
 		l.reset_size()
 		var limit := _root.get_viewport_rect().size
 		l.position = (at - Vector2(l.size.x * 0.5, l.size.y)).clamp(Vector2(14, _safe.x + 50), limit - l.size - Vector2(14, 200))
