@@ -142,6 +142,7 @@ func camera_moves() -> void:
 
 ## A tap on yourself puts the view back.
 func recentre() -> void:
+	await hear_out()
 	var v: View = main.view
 	await until(func() -> bool: return main.hands._faced_from == INF and main.hands.lift_view() == 0.0 or main.mode != main.Mode.HOME or main.hud.cloth.open, "the view has gone back")
 	for i in 3:
@@ -153,7 +154,23 @@ func recentre() -> void:
 			v.recentre()
 			continue
 		await tap_at(at)
+		await hear_out()
 	await wait(0.8)
+
+
+## A touch may have been for somebody who stood in front, and then the view is close to them. Whoever plays hears them out
+## before going on, and by then the view is back.
+func hear_out() -> void:
+	for i in 20:
+		if not main.close.is_on():
+			break
+		await wait(0.4)
+		if main.hud.has_bubble():
+			await tap_at(Vector2(195, 800))
+		elif main.hud.is_open():
+			main.hud.close()
+	if main.view.held > 0.0 or main.view.is_leaving():
+		await until(func() -> bool: return main.view.held == 0.0 and not main.view.is_leaving(), "the view is back after a talk")
 
 
 func later_visit(evening: int) -> void:
@@ -232,6 +249,7 @@ func go_ashore() -> void:
 	await tap_at(at)
 	for more: Vector2 in [Vector2(-80, 0), Vector2(80, 0), Vector2(0, -80), Vector2(0, 80)]:  # A visitor in the garden may have been in front of it.
 		await wait(0.5)
+		await hear_out()
 		if main.mode != main.Mode.HOME:
 			break
 		if in_view(at + more) and touches_beach(at + more):
@@ -493,18 +511,24 @@ func tend_all() -> void:
 			if done.call() or main.chores.busy() or main.hud.toast_text() != "":
 				break
 			await process_frame
-		# Somebody standing in front may have answered instead, or another plant. Then it is touched once more, as a player
-		# would. A touch that nothing answered is never tried again, because that is what this looks for.
-		if not done.call() and not main.chores.busy() and main.hud.toast_text() != "":
+		# Somebody standing in front may have answered instead, or another plant. Then it is touched again once they have gone,
+		# as a player would. A touch that nothing answered is never tried again, because that is what this looks for.
+		for again in 4:
+			if done.call() or main.chores.busy() or main.hud.toast_text() == "":
+				break
 			print("the %s at %s was not reached: \"%s\"" % [plant.id, Sim.tile_of(plant), main.hud.toast_text()])
+			await hear_out()  # They stay as long as they are talked to, and go on afterwards.
+			main.hud.hush()
 			await wait(5.0)
 			await tap_at(await sight_of(plant))
+			await wait(1.0)
 		await until(done, "tending the %s at %s, %s" % [plant.id, Sim.tile_of(plant), aim], 15.0)
 		await wait(0.8)
 
 
 ## Where a touch is on this plant, once the view has been turned until nothing stands in front of it.
 func sight_of(plant: Dictionary) -> Vector2:
+	await hear_out()
 	var spot := Vector2.ZERO
 	var ways: Array[Vector2] = []
 	for off: float in [1.0, 2.0, 4.0]:  # Close by as well: between the leaves of one plant a table may show for a point or two.
