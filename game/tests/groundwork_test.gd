@@ -3,7 +3,7 @@ extends "res://tests/space_test.gd"
 
 
 func _initialize() -> void:
-	for test: String in ["past_the_edge", "on_the_lawn", "back_again", "older_boards", "turf_on_drawn", "roots", "pond", "purse", "together", "pieces", "limit", "kept", "damaged", "visited", "lose_nothing", "terraces"]:
+	for test: String in ["past_the_edge", "on_the_lawn", "back_again", "older_boards", "turf_on_drawn", "turf_on_top", "roots", "pond", "purse", "together", "pieces", "limit", "kept", "damaged", "visited", "lose_nothing", "terraces"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -98,6 +98,15 @@ func test_turf_on_drawn() -> void:
 	check(Groundwork.what_is(sim, tile) == "grass" and sim.stored_count("grass_seed") == 0, "it is lawn")
 	draw(sim, Groundwork.REMOVE, [tile])
 	check(sim.stored_count("grass_seed") == 1 and purse(sim) == [20, 20, 20], "the turf comes back with the wood")
+
+
+## Turf went in under what is drawn on a square past the edge, where nobody could see it.
+func test_turf_on_top() -> void:
+	for what: String in ["sand", "water"]:
+		var sim := rich()
+		draw(sim, what, [Vector2i(6, 1)])
+		put(sim, "grass_seed", Vector2i(6, 1))
+		check(Groundwork.what_is(sim, Vector2i(6, 1)) == what and sim.stored_count("grass_seed") == 1, "turf stays in the hand over %s" % what)
 
 
 func test_roots() -> void:
