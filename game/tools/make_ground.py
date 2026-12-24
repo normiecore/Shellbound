@@ -99,7 +99,9 @@ class Board:
         self.pools = [p for p in places if p in ('green_pool', 'sounding_caves')]
         self.parts = []
         self.front = 8. if places[0] in ALONE else 8.6         # the next place carries on right there
-        if places == ['burrows']: self.big[self.Z > 7.70] = self.tile[-1, 7]     # the face of the hill, with a way in
+        if places == ['burrows']:                # the face of the hill, with a way in, and the first row of the land in front
+            before = np.array([.1+.35*(int(c, 16)-1)+.15 for c in LAYOUTS['grass_shoulder'][0]])
+            self.big = np.where(self.Z > 7.70, np.kron(np.pad(before, PAD, mode='edge'), np.ones(k))[None, :], self.big)
 
     def _noise(self, size):
         a = gaussian_filter(np.random.default_rng(self.seed+int(size*100)).normal(size=self.big.shape), size/STEP)

@@ -140,18 +140,26 @@ func step(dt: float) -> void:
 	_mark_hook()
 	if game.mode == game.Mode.SHORE:
 		_keep_place()
+	_roof_over()
 	if riding:
 		game.person.global_position = game.crab.on_claw(STAND)
 		game.person.global_rotation = Vector3(0, game.crab.yaw(), 0)
+
+
+## The hill's roof is off while the player is under it, and then nothing of the slope in front of it is drawn.
+func _roof_over() -> void:
+	for shore: Shore in shores.values():
+		for part: Shore in shore.drawn():
+			if part.place == Burrows.PLACE:
+				var inside: bool = game.shore == shore and game.sim.walked_in == part.place
+				Burrows.cover(part, not inside)
+				shore.show_outside(not inside)
 
 
 ## Which place they are in, by the ground they stand on. A step or two over an edge isn't yet somewhere else, so that
 ## nobody who stops there has the view turn to and fro.
 func _keep_place() -> void:
 	var shore := land()
-	for part: Shore in shore.drawn():
-		if part.place == Burrows.PLACE:
-			Burrows.cover(part, game.sim.walked_in != part.place)
 	if shore.inland == null:
 		return
 	var y: int = game.walker.tile.y
@@ -223,9 +231,7 @@ func go_through(way: String) -> void:
 	while not _to_dress.is_empty():
 		_dress_next()
 	shore.set_far(false)
-	for part: Shore in shore.drawn():
-		if part.place == Burrows.PLACE:
-			Burrows.cover(part, part.place != to[0])
+	_roof_over()
 	var pose: Array = pose(game.crab_pose())
 	game.crab.jump_to(pose[0], pose[1])
 	_told.clear()

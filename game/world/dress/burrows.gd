@@ -8,7 +8,7 @@ const SEATS := {"burrows": []}  ## For animals: see grass_shoulder.gd. Whoever c
 const FLOOR := 1.65
 const TOP := 4.1
 const STOVE := Vector3(-0.5, FLOOR, -15.36)
-const WAY_IN := Vector3(0.0, FLOOR, -7.98)
+const WAY_IN := Vector3(-5.0, 2.35, -7.98)
 const ROUND := 1.20  ## The way in, from its middle to its frame.
 const LAND := Color("b9b06a")  ## The hills behind.
 const UP := 0.86  ## How high that middle is.
@@ -45,7 +45,7 @@ static func dress(shore: Shore, _n: Nature) -> void:
 	for f: Array in [[STOVE, 0.55], [Vector3(-1.5, FLOOR, -13.5), 0.75], [Vector3(-6.55, FLOOR, -15.05), 0.95], [Vector3(-3.0, FLOOR, -22.55), 1.1], [Vector3(6.5, FLOOR, -15.2), 0.8], [Vector3(6.6, FLOOR, -21.0), 0.95]]:
 		shore.shade(Transform3D(Basis.IDENTITY, f[0]), Vector2.ONE * f[1], 0.6)
 	shore.extras.lights_in = [Vector4(-0.5, 2.2, -14.9, 0.75), Vector4(-2.2, 3.5, -13.2, 0.55), Vector4(-5.6, 2.4, -15.3, 0.5), Vector4(3.4, 3.4, -22.3, 0.6), Vector4(5.4, 3.3, -15.3, 0.5)]
-	shore.extras.lights_out = [Vector4(-1.72, 2.9, -7.4, 0.6), Vector4(0.0, 2.3, -8.8, 0.5)]
+	shore.extras.lights_out = [Vector4(WAY_IN.x + 1.72, 3.6, -7.4, 0.6), Vector4(WAY_IN.x, 3.0, -8.8, 0.5)]
 	Burrows.open_door(shore, false)
 	Burrows.cover(shore, true)
 
@@ -153,11 +153,11 @@ static func _edge(m: MeshKit, shore: Shore) -> void:
 		func(u: float, v: float, _q: Vector3) -> Color:
 			return Kit.TURF.lerp(Kit.TURF_DARK, 0.35 + 0.25 * sin(u * 31.0)) if v < 0.8 else Kit.DAMP, false, false)
 	# In front: turf going down to the path, for the lower edge of the picture.
-	m.surf(20, 5, func(u: float, v: float) -> Vector3:
-		var x := (u - 0.5) * 26.0
-		var bank := smoothstep(1.4, 3.4, absf(x)) * (1.0 - v)
-		return Vector3(x, 1.62 - 1.2 * v + 2.2 * bank, -8.20 + v * 7.2),
-		func(u: float, _v: float, q: Vector3) -> Color: return Color("cfa676").lerp(Kit.TURF.lerp(Kit.TURF_DARK, 0.3 + 0.2 * sin(u * 40.0)), smoothstep(0.8, 1.6, absf(q.x))), false, false)
+	m.surf(28, 5, func(u: float, v: float) -> Vector3:
+		var x := WAY_IN.x + (u - 0.5) * 34.0
+		var bank := smoothstep(1.4, 3.4, absf(x - WAY_IN.x)) * (1.0 - v)
+		return Vector3(x, WAY_IN.y - 0.03 - 1.6 * v + 1.5 * bank, -8.20 + v * 7.2),
+		func(u: float, _v: float, q: Vector3) -> Color: return Color("cfa676").lerp(Kit.TURF.lerp(Kit.TURF_DARK, 0.3 + 0.2 * sin(u * 40.0)), smoothstep(0.8, 1.6, absf(q.x - WAY_IN.x))), false, false)
 	m.glow = 0.0
 	m.stuff = ""
 	for i in range(1, n, 1):
@@ -262,7 +262,8 @@ static func _hill(shore: Shore) -> void:
 	var m := MeshKit.new(315)
 	var side := 8.35
 	var back := -24.4
-	var nu := 34
+	var left := 12  # Columns of the sheet on that side of the door.
+	var nu := 38
 	var front := 7
 	var nv := front + 16
 	var middle := Vector2(WAY_IN.x, WAY_IN.y + UP)
@@ -278,7 +279,7 @@ static func _hill(shore: Shore) -> void:
 		var land := shore.floor_at(x, z) if absf(x) > 8.0 or z < -24.0 else 0.0
 		var rim := shore.floor_at(signf(x) * (side + 0.05), z)
 		var deep := clampf((z - back) / 3.0, 0.0, 1.0)
-		var swell := (0.42 + 0.95 * (deep * deep * (3.0 - 2.0 * deep)) * near * exp(-pow((x + 0.4) / 6.2, 2.0))) * near + 0.05 * sin(x * 1.1 + z * 0.7) * near
+		var swell := (0.42 + 0.95 * (deep * deep * (3.0 - 2.0 * deep)) * near * exp(-pow((x + 2.4) / 6.4, 2.0))) * near + 0.05 * sin(x * 1.1 + z * 0.7) * near
 		var foot := shore.floor_at(clampf(x, -7.9, 7.9), -7.7) - 0.08
 		var y := foot + (TOP + swell - foot) * sin(t) if k < front else TOP + swell * lerpf(0.0, 1.0, clampf((z - back) / 0.9, 0.0, 1.0))
 		y = lerpf(rim - 0.04, y, near)
@@ -295,8 +296,9 @@ static func _hill(shore: Shore) -> void:
 	for j in nv + 1:
 		for i in nu + 1:
 			# Closer together towards the middle, where the door is.
-			var w := float(i) / nu * 2.0 - 1.0
-			grid.append(place.call(0.5 + 0.5 * (0.62 * w + 0.38 * w * w * w), float(j) / nv))
+			var w := float(i - left) / (left if i < left else nu - left)
+			var x := WAY_IN.x + (0.62 * w + 0.38 * w * w * w) * (side + WAY_IN.x * (1.0 if i < left else -1.0))
+			grid.append(place.call(0.5 + 0.5 * x / side, float(j) / nv))
 	var row := nu + 1
 	for k in grid.size():
 		var off := Vector2(grid[k].x, grid[k].y) - middle
@@ -339,16 +341,16 @@ static func _hill(shore: Shore) -> void:
 	m.stuff = ""
 	Kit.front(m, WAY_IN, ROUND, UP)
 	# A lantern on a crook beside the door, and earth that is waiting to be taken away.
-	var crook := WAY_IN + Vector3(-1.62, 0, 0.18)
-	m.tube([crook - Vector3(0, 0.1, 0), crook + Vector3(0, 1.1, 0), crook + Vector3(-0.02, 1.62, 0.02), crook + Vector3(-0.16, 1.80, 0.06), crook + Vector3(-0.32, 1.66, 0.10)], [0.040, 0.034, 0.028, 0.022, 0.018], Kit.ROOT, 7, 14)
-	Kit.lantern(m, crook + Vector3(-0.32, 1.66, 0.10))
-	Kit.mound(m, WAY_IN + Vector3(-2.85, 0.22, 0.42), Vector3(0.52, 0.48, 0.36))
+	var crook := WAY_IN + Vector3(1.62, 0, 0.18)
+	m.tube([crook - Vector3(0, 0.1, 0), crook + Vector3(0, 1.1, 0), crook + Vector3(0.02, 1.62, 0.02), crook + Vector3(0.16, 1.80, 0.06), crook + Vector3(0.32, 1.66, 0.10)], [0.040, 0.034, 0.028, 0.022, 0.018], Kit.ROOT, 7, 14)
+	Kit.lantern(m, crook + Vector3(0.32, 1.66, 0.10))
+	Kit.mound(m, Vector3(WAY_IN.x + 2.95, shore.floor_at(WAY_IN.x + 2.95, -7.6) + 0.1, WAY_IN.z + 0.42), Vector3(0.52, 0.48, 0.36))
 	Kit.chimney(m, Vector3(STOVE.x, _on_top(grid, STOVE.x, STOVE.z - 0.12), STOVE.z - 0.12), 0.72)
 	# Grass standing in drifts, thicker where the hill rounds over.
 	var rng := m.rng
 	for i in 210:
 		var q: Vector3 = grid[(1 + rng.randi() % (nv - 2)) * row + 1 + rng.randi() % (nu - 2)] + Vector3(rng.randf_range(-0.2, 0.2), 0, 0)
-		if q.y < 2.6 or absf(q.x) < 1.75 and q.z > -9.0 or Vector2(q.x - STOVE.x, q.z - STOVE.z).length() < 0.4 or sin(q.x * 0.9 + 0.5) * cos(q.z * 0.75) < -0.35:
+		if q.y < 2.6 or absf(q.x - WAY_IN.x) < 1.75 and q.z > -9.0 or Vector2(q.x - STOVE.x, q.z - STOVE.z).length() < 0.4 or sin(q.x * 0.9 + 0.5) * cos(q.z * 0.75) < -0.35:
 			continue
 		m.tuft(q - Vector3(0, 0.05, 0), 5, rng.randf_range(0.26, 0.55), Kit.TURF_DARK, Color("efdc9c"), 0.026, 0.75)
 	for i in 90:  # And all along where it meets the land.

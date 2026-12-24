@@ -168,9 +168,9 @@ const LAYOUTS := {
 		"c555c555555c555c",
 		"ccccc555555ccccc",
 		"cccccc5555cccccc",
-		"ccccccc55ccccccc",
-		"ccccccc55ccccccc",
-		"ccccccc55ccccccc",
+		"cc55555555cccccc",
+		"cc66555555cccccc",
+		"cc77cccccccccccc",
 	],
 }
 ## Places further in, walked to from a landing. They share its grid: their tiles are the rows above its first one.
@@ -208,7 +208,7 @@ const SPOTS := {
 		"burrow": [13, 7], "doris": [12, 8], "seat": [5, 6], "meet_1": [6, 9], "meet_2": [8, 9], "meet_3": [9, 7], "meet_4": [7, 5],
 	},
 	"burrows": {
-		"entry": [7, 15], "pickups": [[8, 10], [3, 8], [6, 1], [3, 3]],
+		"entry": [3, 15], "pickups": [[8, 10], [3, 8], [6, 1], [3, 3]],
 		"far_door": [12, 1], "inner_door": [11, 9], "doris": [8, 8], "bedroom": [2, 8], "pantry": [4, 2], "ninth": [13, 8],
 		"dig_1": [2, 10], "dig_2": [7, 2], "dig_3": [9, 11],
 	},
