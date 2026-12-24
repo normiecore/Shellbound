@@ -24,6 +24,7 @@ void vertex() {
 	dir = VERTEX;
 }
 
+// Hash without Sine by David Hoskins, MIT. Its notice is in licences/shaders.txt.
 vec3 hash(vec3 p) {
 	p = fract(p * vec3(0.1031, 0.1030, 0.0973));
 	p += dot(p, p.yxz + 33.33);
