@@ -42,6 +42,11 @@ Fixed
 - The fishing rod no longer catches touches meant for what is behind it. Touch the cup to begin.
 - Turning the view no longer starts things or takes you away by accident.
 - On your first ride, Nipper says when you've arrived somewhere new.
+- Rooms at home: birds, bees and music work as they should again, and you can always get up from a bed.
+- Things you set down, hang up, carry for somebody or leave half finished stay as you left them.
+- Stories ashore go on however you leave them, even if a call comes in.
+- Nipper and In mind point to the right place more often.
+- About fifty other small faults.
 
 Please try
 - Say hello to everybody who waves at you. Could you tell afterwards who is who?
