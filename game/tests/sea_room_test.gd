@@ -177,6 +177,16 @@ func shots() -> void:
 		room._leap = 0.0
 		await wait(0.45)
 		await picture("garden")
+	if wants("laid"):  # The squares of garden that come nearest to the barnacle.
+		SeaLife.let_in(sim, "fish")
+		for y in 3:
+			for x: int in [-1, -2, -3]:
+				sim.state.bag.stored_items.append({"id": Land.BOARDS, "from_place": "long_sand", "skin": null})
+				if not sim.place_stored(Land.BOARDS, Vector2i(x, y), 0, main.clock.now() - 4000000.0):
+					print("no board at ", x, ",", y)
+		main.home.refresh()
+		await wait(1.5)
+		await picture("laid")
 	if wants("tip"):
 		fill("octopus")
 		await wait(1.5)
