@@ -856,7 +856,7 @@ func _sing_in(node: Node3D, dt: float, watcher: Vector3, night: bool) -> void:
 	for plant: Dictionary in sim.state.home.plants:
 		if sim.is_grown(plant) and "nectar" in sim.content.plants.get(plant.id, {}).get("tags", []) and things.has(int(plant.uid)):
 			node.visible = true
-			node.position = things[int(plant.uid)].position + Vector3(0, ShorePlants.PERCH.get(plant.id, 1.0), 0)
+			node.position = things[int(plant.uid)].position + Vector3(0, ShorePlants.PERCH.get(Crosses.like(plant.id), 1.0), 0)
 			break
 	for i in 2:
 		Regulars.live(node.get_child(0).get_child(i), dt, _seen_from(node, watcher), not night)

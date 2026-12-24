@@ -368,7 +368,7 @@ func case_any_newer_piece_can_be_wrong() -> void:
 	var whole := SaveFile.encode(_lived_in())
 	var home: Dictionary = JSON.parse_string(whole)
 	var places := []
-	for part: String in ["rooms", "links", "revive", "wildlife", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard"]:
+	for part: String in ["rooms", "links", "crosses", "revive", "wildlife", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard"]:
 		places.append([part])
 		_of(home[part], [part], places)
 	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)
@@ -394,6 +394,7 @@ func _lived_in() -> Dictionary:
 	h.bag.stored_items.append({"id": "hut", "from_place": "long_sand", "skin": null, "room": 1})
 	h.home.next_uid = 8002
 	h.places.long_sand.picked = {"patch_wood": now + 100.0, "patch_flower": now + 100.0}
+	h.crosses = {"coral_daisy": now - 30.0, "blue_glory": now + 900.0}
 	h.links = {"found": {"bees": now - 100.0}, "seed": {"id": "taro", "tile": [2, 2]}, "seed_utc": now - 50.0, "clouds": 1, "rain": false, "room": {"long_sand": 2}, "shells_utc": now - 10.0}
 	h.revive = {"dunes": {"step": 1, "since_utc": now - 100.0, "planted": {"plot_1": {"id": "pigface", "t": now - 90000.0, "from": "long_sand", "cared": 1, "gift_utc": now + 50.0}, "plot_2": {"id": "sea_daisy", "t": now - 100.0}}}}
 	h.paintings = [{"id": "p1", "w": 24, "h": 18, "dabs": "AAAA"}]
@@ -406,7 +407,8 @@ func _lived_in() -> Dictionary:
 	h.wildlife = {"met_utc": {"quokka": now - 1000.0}, "last_utc": {"quokka": now - 1000.0}, "gentle_utc": {"quokka": now - 900.0}, "kinds": {"quokka": {"brown": 2}}, "lines": {"quokka": 1}, "dry": 1}
 	var little: Dictionary = Kin.USUAL.duplicate(true)
 	little.merge({"uid": 1, "name": "Clover", "came_utc": now - 5000.0, "age": "young", "cared": 3, "want": "water", "moments": [{"what": "came", "t": now - 5000.0, "thing": ""}], "who": "little_one"}, true)
-	h.kin = {"mine": [little], "next_uid": 2, "news": [{"uid": 1, "what": "grew", "thing": ""}], "came": true}
+	h.kin = {"mine": [little], "next_uid": 2, "news": [{"uid": 1, "what": "grew", "thing": ""}], "came": true,
+		"egg": {"parent": 1, "kind": "green", "nature": "jolly", "t": now - 500.0, "days": 1, "day": "2026-12-20", "done": true, "told": true}, "lays_utc": null}
 	var asked: String = Favours.all().keys()[0]
 	h.favours = {"asked": {asked: now - 5000.0}, "done": {asked: now - 100.0}, "told": {Folk.moments().keys()[0]: now - 5000.0}, "visit": 3, "owed": ["bench"]}
 	var ride: String = Folk.rides().keys()[0]

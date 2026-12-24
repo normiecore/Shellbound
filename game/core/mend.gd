@@ -8,7 +8,7 @@ extends RefCounted
 const ALWAYS := ["content_version", "save_id", "created_utc", "last_seen_utc", "steps_seen", "player", "visit", "crab", "home", "bag",
 	"creatures", "places", "people", "choices", "secrets", "wonders", "events", "home_snapshots"]
 const SINCE := {"wardrobe": {}, "kitchen": {}, "berg": {}, "tales": {}, "tides": {}, "friends": {}, "crabs": {}, "options": {}, "postcards": {},
-	"rooms": {}, "links": {}, "revive": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": []}
+	"rooms": {}, "links": {}, "crosses": {}, "revive": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": []}
 const SMALL_CRAB := {"glaze": 0, "name": "", "met_utc": 0.0, "met_at": "long_sand", "age": "little", "shell": "", "shared": 0, "last_day": "",
 	"extra_day": "", "out": false, "ready_utc": null, "for_uid": -1}
 const GARMENT := {"uid": 0, "dye": null, "at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null}
@@ -128,6 +128,8 @@ static func _newer_parts(state: Dictionary, said: PackedStringArray) -> void:
 			said.append(".".join(pair))
 			state[pair[0]][pair[1]] = {}
 		_keep(state[pair[0]][pair[1]], ".".join(pair), said, is_number)
+	if state.has("crosses"):
+		_keep(state.crosses, "crosses", said, is_number)
 	if state.has("patterns_utc"):
 		_keep(state.patterns_utc, "patterns_utc", said, is_number)
 	if state.get("favours") is Dictionary and state.favours.get("owed") is Array:

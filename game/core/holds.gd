@@ -6,7 +6,8 @@ extends RefCounted
 const ROOM := {"pantry": 6, "kitchen_counter": 2, "drying_rack": 4, "flower_boots": 3}
 const KINDS := {"pantry": ["dish"], "kitchen_counter": ["dish", "gift"], "drying_rack": ["gift"], "flower_boots": ["gift"]}
 ## What has a stem to hang it by or stand it up on.
-const STEMS := ["pigface", "sea_spinach", "beach_glory", "sea_daisy", "moonflower", "nest_fern", "ginger", "silver_grass", "paper_daisy", "coast_rosemary", "banksia", "grass_tree"]
+const STEMS := ["pigface", "sea_spinach", "beach_glory", "sea_daisy", "moonflower", "nest_fern", "ginger", "silver_grass", "paper_daisy", "coast_rosemary", "banksia", "grass_tree",
+	"coral_daisy", "blue_glory", "blush_moonflower", "plum_ginger", "sky_daisy", "lagoon_daisy", "midnight_glory"]
 const DRIES_IN := 86400.0
 
 

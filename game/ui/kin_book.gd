@@ -6,6 +6,11 @@ extends AnimalBook
 const MINE := "home"
 const LOOKS := {"little": 0.74, "young": 0.88, "grown": 1.0}  ## Beside a grown one, on its picture.
 
+const PORTRAIT_ORDER := ["little", "young", "grown"]
+## Where each stands in the family portrait, from the front.
+const PLACES := [Vector3(-0.30, 0, 0.95), Vector3(0.32, 0, 0.95), Vector3(-0.66, 0, 0.45), Vector3(0.80, 0, 0.45), Vector3(0.0, 0, 1.35), Vector3(-0.72, 0, 1.30), Vector3(0.74, 0, 1.30),
+	Vector3(-1.12, 0, 0.0), Vector3(1.14, 0, 0.0), Vector3(-0.68, 0.45, -0.35), Vector3(0.70, 0.45, -0.35)]
+
 static var _said: Dictionary = Kin.data.page
 
 
@@ -33,7 +38,46 @@ func show_kinds() -> void:
 	var pictures := _paint(mine.map(func(c: Dictionary) -> Array: return _job_of(c)))
 	for i in mine.size():
 		list.add_child(_line_of(mine[i], pictures[i]))
+	if mine.size() > 1 and play.game.shore == null and not play.game.together.away.on():
+		_column.add_child(_answer(_said.portrait, _portrait.bind(mine)))
 	_column.add_child(_answer("Close", play.close_book))
+
+
+## Everybody in one picture, with the player in what they have on. Whoever is youngest sits in front.
+func _portrait(mine: Array) -> void:
+	var view := _view(Vector2i((Postcard.WINDOW.size * Postcards.SHARP).round()), SubViewport.UPDATE_ALWAYS)
+	var camera: Camera3D = view.get_node("camera")
+	camera.size = 2.60
+	camera.look_at_from_position(Vector3(0, 43.6, 12), Vector3(0, 40.78, 0))
+	var stand := Node3D.new()
+	view.add_child(stand)
+	stand.position.y = 40.0
+	var person := PersonModel.new()
+	stand.add_child(person)
+	person.looks = HeadModels.tidy(play.game.sim.state.get("looks"))
+	person.build(_look)
+	var worn := {}
+	for slot: String in Wardrobe.worn(play.game.sim):
+		worn[slot] = Wardrobe.look_of(Wardrobe.worn(play.game.sim)[slot])
+	person.dress(worn, true)
+	person.look_at_point(Vector3(0, 41.6, 12), 0.5)
+	person.step(0.4, false)
+	var all := mine.duplicate()
+	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return PORTRAIT_ORDER.find(a.age) < PORTRAIT_ORDER.find(b.age))
+	all = all.slice(0, PLACES.size())
+	for i in all.size():
+		var holder := Node3D.new()
+		stand.add_child(holder)
+		holder.position = PLACES[i]
+		holder.scale = Vector3.ONE * 0.62 * lerpf(1.0, LOOKS[all[i].age], 0.5)
+		holder.rotation.y = -0.35 * signf(PLACES[i].x) if absf(PLACES[i].x) > 0.1 else 0.0
+		_set_out(holder, _job_of(all[i]))
+	var about: String = _said.portrait_about.format({"names": ", ".join(all.map(func(c: Dictionary) -> String: return Kin.called(c)))}) if all.size() < 4 else _said.portrait_many.format({"n": mine.size()})
+	visible = false
+	play.game.postcards.open_crab(view, func(by: float) -> void: stand.rotation.y = clampf(stand.rotation.y + by * 0.012, -0.9, 0.9), "", about.left(1).to_upper() + about.substr(1), func() -> void:
+		_views.erase(view)
+		view.queue_free()
+		visible = true, _said.portrait_lines)
 
 
 func _job_of(c: Dictionary) -> Array:
@@ -108,7 +152,7 @@ func show_one(uid: int) -> void:
 			_show_act(_act + 1))
 	body.add_child(_words(_name_of(c), 30))
 	body.add_child(_words(_what(c), 17, THREAD))
-	body.add_child(_words((_said.settled if c.from == "settled" else _said.alone).format({"date": _date(c.came_utc)}), 17, Color(CREAM, 0.85)))
+	body.add_child(_words(({"settled": _said.settled, "born": _said.born}.get(c.from, _said.alone) as String).format({"date": _date(c.came_utc)}), 17, Color(CREAM, 0.85)))
 	var wish := Kin.wish(play.game.sim, c)
 	if _said.wants.has(wish):
 		body.add_child(_words(_said.wants[wish], 18))
@@ -116,6 +160,8 @@ func show_one(uid: int) -> void:
 		body.add_child(_words(_said.favourite.format({"gift": Kin.thing_name(play.game.sim, c.favourite)}), 18))
 	else:
 		body.add_child(_words(_said.unknown_many if many else _said.unknown, 17, Color(CREAM, 0.85)))
+	_add_family(body, c)
+	_add_job(body, c)
 	_add_clothes(body, Kin.key(c), c.id)
 	if not c.made.is_empty():
 		_add_made(body, c)
@@ -127,6 +173,47 @@ func show_one(uid: int) -> void:
 	_column.add_child(_answer(_said.postcard, func() -> void:
 		_postcard(_job_of(c), c.name, _what(c))))
 	_column.add_child(_answer(_said.back, show_kinds))
+
+
+## Parents and young, each a picture that opens their own page.
+func _add_family(body: Control, c: Dictionary) -> void:
+	var sim: Sim = play.game.sim
+	var parents: Array = c.parents.map(func(uid: Variant) -> Dictionary: return Kin.by_uid(sim, int(uid))).filter(func(p: Dictionary) -> bool: return not p.is_empty())
+	var family := parents + Young.of(sim, c)
+	if family.is_empty():
+		return
+	body.add_child(_words(_said.family, 16, THREAD))
+	if not parents.is_empty():
+		body.add_child(_words(_said.child_of.format({"name": Kin.called(parents[0])}), 17))
+		body.add_child(_words((_said.looks_own if c.kind == parents[0].kind else _said.looks_other).format({"name": Kin.called(parents[0])}), 16, Color(CREAM, 0.85)))
+	else:
+		body.add_child(_words(_said.parent_of.format({"names": Content.listed(family.map(func(y: Dictionary) -> String: return Kin.called(y)))}), 17))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.mouse_filter = Control.MOUSE_FILTER_PASS
+	var pictures := _paint(family.map(func(y: Dictionary) -> Array: return _job_of(y)))
+	for i in family.size():
+		var b := _answer("", show_one.bind(int(family[i].uid)))
+		b.custom_minimum_size = Vector2(92, 92)
+		var p := _picture(pictures[i], 86)
+		p.set_anchors_preset(Control.PRESET_FULL_RECT)
+		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(p)
+		row.add_child(b)
+	body.add_child(row)
+
+
+## What it does about the garden, for as long as it is wanted.
+func _add_job(body: Control, c: Dictionary) -> void:
+	if Jobs.can(c).is_empty():
+		return
+	body.add_child(_words(_said.job, 16, THREAD))
+	for job: String in Jobs.can(c) + [""]:
+		var mark := "\u2713 " if c.job == job else ""
+		body.add_child(_answer(mark + _said.jobs[job], func() -> void:
+			Jobs.choose(play.game.sim, c, job)
+			play.game.save()
+			show_one(int(c.uid))))
 
 
 ## The bowl and the nest, exactly as they were shaped.

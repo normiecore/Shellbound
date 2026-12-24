@@ -27,6 +27,8 @@ var _look_in := 0.0
 var _here := 0.0  ## Seconds at home in one go.
 var _welcomed := false
 var _lines: Array[String] = []  ## To be said as soon as there is room.
+var _egg: Node3D
+var _rests := 0.0  ## Seconds until the next of them sets about its job.
 var _naming := false  ## A name is about to be asked for.
 
 
@@ -116,7 +118,7 @@ func _bring_out(arrives := false) -> void:
 		one.ease_ = 0.6 if c.met else 0.1
 		one.noted = true
 		one.arrives = arrives
-		one.tile = _edge() if not c.met else _roomy(Vector2i(4, 4))
+		one.tile = _edge() if not c.met else _roomy(_beginning(c))
 		one.range_ = {one.tile: true}
 		one.yaw = 0.4
 		var about: Dictionary = Animal.code(c.id).ABOUT
@@ -124,6 +126,12 @@ func _bring_out(arrives := false) -> void:
 		one.speed = float(about.get("speed", 1.0)) * sqrt(Regulars.grown(c.id))
 		out._coming.append(one)
 		_idle[uid] = 0.0
+
+
+## Whoever has just hatched is by the nest, and anybody else out in the garden.
+func _beginning(c: Dictionary) -> Vector2i:
+	var nest := Young.nest(game.sim) if c.from == "born" and c.age == "little" else {}
+	return Sim.tile_of(nest) if not nest.is_empty() else Vector2i(4, 4)
 
 
 ## A free tile near `by` with room to go about from, so that nobody is put down in a gap between flower pots.
@@ -243,8 +251,13 @@ func _go_on(one: Critters.One, dt: float) -> void:
 		return
 	var gap := Vector2(to.x - one.node.position.x, to.z - one.node.position.z).length()
 	if gap < 1.62 and one.tile == job.tile or job.tries > TRIES:
-		if gap > 2.6:  # There is no getting there.
+		if gap > 2.6:  # There is no getting there. Whoever touched it goes over instead.
 			_drop(one)
+			if job.what == "stroke":
+				one.wait = 6.0
+				game.walker.go([one.tile] as Array[Vector2i], true, func() -> void:
+					if is_instance_valid(one.node):
+						_stroked(one))
 			return
 		one.yaw = atan2(to.x - one.node.position.x, to.z - one.node.position.z)
 		_begin(one, job)
@@ -303,6 +316,9 @@ func _begin(one: Critters.One, job: Dictionary) -> void:
 			one.flight.seat = one.seat
 			one.asleep = true
 			job.t = 0.8
+		"job":
+			out._do(one, "habit", 2.4)
+			job.t = 1.5
 		_:
 			one.node.play("gentle", true)
 			one.gentle_left = 4.2
@@ -339,6 +355,8 @@ func _done(one: Critters.One, job: Dictionary) -> void:
 			game.save()
 		"stroke":
 			_stroked(one)
+		"job":
+			_worked(one, thing)
 		"welcome":
 			Kin.came_near(game.sim, c, game.clock.now())
 
@@ -385,6 +403,8 @@ func _calm() -> bool:
 
 
 func _twice_a_second() -> void:
+	_rests -= 0.5
+	_show_egg()
 	if not _calm():
 		return
 	if _here > CALM and Kin.is_due(game.sim) and game.nipper.leaves_room():
@@ -394,6 +414,13 @@ func _twice_a_second() -> void:
 		game.save()
 		return
 	_welcome()
+	if _welcomed:
+		_tell_news()
+		var e := Young.egg(game.sim)
+		if is_instance_valid(_egg) and not e.told:
+			e.told = true
+			game.sim.dirty = true
+			_lines.append(say("egg", {}, {"parent": Kin.called(Kin.by_uid(game.sim, int(e.parent)))}))
 	_mention()
 	for one in out.ones:
 		var c := one.own
@@ -413,8 +440,11 @@ func _twice_a_second() -> void:
 			_send(one, "drink", bowl)
 		elif c.made.has("bowl") and c.name == "" and _here > 6.0 and _lines.is_empty() and game.hud.toast_text() == "":
 			_name(c)
-		elif not nest.is_empty() and c.name != "" and (_is_new(c, "nest", nest) or one.spot != "nest" and _idle[int(c.uid)] > NAP_AFTER):
+		elif not nest.is_empty() and c.from != "born" and c.name != "" and (_is_new(c, "nest", nest) or one.spot != "nest" and _idle[int(c.uid)] > NAP_AFTER):
 			_send(one, "nest", nest)
+		elif _here > 9.0 and _rests <= 0.0 and one.spot == "ground" and not Jobs.next(game.sim, c, game.clock.now()).is_empty():
+			_rests = 7.0
+			_send(one, "job", Jobs.next(game.sim, c, game.clock.now()))
 		elif one.spot == "ground" and one.path.is_empty():
 			one.range_ = out._reach(one, out.shut)
 			if int(c.shared) >= Kin.FOLLOWS and _idle[int(c.uid)] < NAP_AFTER and randf() < 0.05 and one.node.position.distance_to(game.person.position) > 4.0 and not game.walker.is_walking():
@@ -429,10 +459,7 @@ func _welcome() -> void:
 	if _welcomed or _here < 2.5:
 		return
 	_welcomed = true
-	for each: Dictionary in Kin.news(game.sim):
-		var c := Kin.by_uid(game.sim, int(each.uid))
-		if not c.is_empty() and Kin.data.say.has(each.what):
-			_lines.append(say(each.what, c, {"thing": Kin.thing_name(game.sim, each.thing)}))
+	_tell_news()
 	var said := not _lines.is_empty()
 	if game.sim.is_first_visit():
 		return
@@ -449,6 +476,15 @@ func _welcome() -> void:
 		_glad(c.creature)
 	if not said and not known.is_empty() and known[0].name != "":
 		_lines.append(say("welcome_settled", known[0]))
+
+
+func _tell_news() -> void:
+	for each: Dictionary in Kin.news(game.sim):
+		var c := Kin.by_uid(game.sim, int(each.uid))
+		if not c.is_empty() and Kin.data.say.has(each.what):
+			var family := Kin.by_uid(game.sim, int(c.parents[0])) if not c.parents.is_empty() else {}
+			_lines.append(say(each.what, c, {"thing": Kin.thing_name(game.sim, each.thing), "parent": Kin.called(family) if not family.is_empty() else "",
+				"other": Kin.called(Kin.by_uid(game.sim, int(each.thing))) if each.what == "job_from" else ""}))
 
 
 ## Once, that there is a page for whoever moved in. It says what it is called, too.
@@ -592,7 +628,7 @@ func _stroked(one: Critters.One) -> void:
 	game.wildlife._call(one.id, 0.6)
 	if Kin.be_kind(game.sim, c, "stroke"):
 		_please(one)
-	if not c.made.has("bowl"):
+	if not c.made.has("bowl") and c.from != "born":
 		_tell(say("again", c))
 	else:
 		_tell(say("stroke", c), 4.0)
@@ -678,6 +714,39 @@ func _eat(c: Dictionary, plant: String, one: Critters.One = null) -> void:
 	game.save()
 
 
+# --- Small jobs ---------------------------------------------------------------------------------------------------
+
+
+## The player has picked or watered something at home, and whoever goes about there may have watched.
+func saw(job: String) -> void:
+	if not is_instance_valid(out) or not out.visible:
+		return
+	var c := Jobs.watched(game.sim, job)
+	if c.is_empty():
+		return
+	_lines.append(say("learnt_" + job, c))
+	var one := _one_of(int(c.uid))
+	if one != null:
+		_please(one)
+	game.save()
+
+
+func _worked(one: Critters.One, plant: Dictionary) -> void:
+	var c := one.own
+	var now: float = game.clock.now()
+	if plant.is_empty() or int(Jobs.next(game.sim, c, now).get("uid", -1)) < 0 or game.chores.has(int(plant.uid)):
+		return
+	if c.job == "pick" and game.take_ripe(plant):
+		Jobs.did(game.sim, c)
+	elif c.job == "water" and game.sim.care(plant, now):
+		Jobs.did(game.sim, c)
+		game.drip(_home.things[int(plant.uid)].global_position)
+		game.sound.effect("water", 1.3, 0.3)
+		_home.refresh()
+		_home.pop(int(plant.uid), 0.12)
+	one.again = 6.0
+
+
 # --- The bowl and the nest ----------------------------------------------------------------------------------------
 
 
@@ -710,11 +779,67 @@ func at_bowl(uid: int) -> void:
 
 
 func at_nest(uid: int) -> void:
+	if not Young.egg(game.sim).is_empty() and int(Young.nest(game.sim).get("uid", -1)) == uid:
+		_warm(uid)
+		return
 	for one in out.ones:
 		if one.spot == "nest" and int(one.seat.get("uid", -1)) == uid:
 			_tell(say("sleeping", one.own))
 			return
 	_tell(say("empty_nest"))
+
+
+func _warm(uid: int) -> void:
+	var e := Young.egg(game.sim)
+	e.told = true
+	var first := Young.warm(game.sim)
+	_tell(say("warm_again" if not first else ("warm" if int(e.days) == 0 else "warm_move")), 5.0)
+	game.buzz(0.2)
+	if first:
+		game.crabs.sparkle(_home.things[uid].global_position + Vector3(0, 0.4, 0))
+		game.sound.shimmer(1.4)
+	if is_instance_valid(_egg):
+		var t := _egg.create_tween()
+		for way: float in [0.16, -0.12, 0.06, 0.0]:
+			t.tween_property(_egg, "rotation:z", way * (0.3 if game.less_motion() else 1.0), 0.16).set_trans(Tween.TRANS_SINE)
+	game.save()
+
+
+## What lies in the nest, drawn when it comes and taken away when it has hatched.
+func _show_egg() -> void:
+	var e := Young.egg(game.sim)
+	var nest := Young.nest(game.sim) if not e.is_empty() else {}
+	var under: Node3D = _home.things.get(int(nest.get("uid", -1)))
+	if under == null or is_instance_valid(_egg) and _egg.get_parent() != under:
+		if is_instance_valid(_egg):
+			_egg.queue_free()
+		_egg = null
+	if under == null or is_instance_valid(_egg):
+		return
+	var id: String = Kin.by_uid(game.sim, int(e.parent)).get("id", "")
+	_egg = Node3D.new()
+	under.add_child(_egg)
+	_egg.position.y = PotteryModels.filled_to(Kin.HOUSE.nest, nest.look) + 0.02
+	game.look.put_mesh(_eggs(id), _egg)
+
+
+## One egg, or for a frog a heap of them in foam.
+static func _eggs(id: String) -> ArrayMesh:
+	var m := MeshKit.new(5)
+	if id == "tree_frog":
+		m.ball(Vector3(0, 0.035, 0), Vector3(0.20, 0.075, 0.19), Color("eef3ec"), 16, 8, 0.10)
+		for i in 9:
+			var a := i * 2.4
+			m.ball(Vector3(cos(a) * 0.045 * sqrt(i), 0.095 - 0.004 * i, sin(a) * 0.045 * sqrt(i)), 0.034, Color("4d6a58").lerp(Color("8fb39a"), 0.12 * (i % 4)), 9, 7)
+		return m.mesh()
+	var shell := Color("f3ead6") if id == "water_dragon" else Color("cfe3e6")
+	m.ball(Vector3(0, 0.125, 0), Vector3(0.105, 0.140, 0.105), shell, 18, 12)
+	for i in 16:  # Speckles, more of them towards the wide end.
+		var a := i * 2.4
+		var up := -0.75 + 1.4 * pow(i / 16.0, 1.4)
+		var r := sqrt(1.0 - up * up)
+		m.ball(Vector3(cos(a) * r * 0.103, 0.125 + up * 0.138, sin(a) * r * 0.103), 0.007 + 0.004 * (i % 3), Color("a9825c"), 6, 4)
+	return m.mesh()
 
 
 # --- For Nipper and the book --------------------------------------------------------------------------------------
