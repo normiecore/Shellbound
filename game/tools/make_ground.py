@@ -43,10 +43,12 @@ LOOK = {
     # The same sand, blown paler. What turns green as it comes back is painted over it by the game (TURF in paint.gdshader).
     'dunes': dict(sand='f6d6a2', pale='fff2d6', damp='cda674', wet='8c6a48', turf=['f0cd96', 'eac78e'], patch='f0cd96', worn='f3d79a',
                   rim='fff2d6', drip='b9925c', earth=['e2b878', 'c99a60', 'd9ab6c'], hard=9.0),
-    'middle': dict(sand='a09a68', pale='a09a68', damp='6a6a48', wet='4a5038', turf=['a9b867', '96aa5a', '7d9a50'], patch='7f9a4e', worn='cdb283',
-                   rim='c3cd80', drip='5c7038', earth=['8a6a4a', '6b5240', '9c7c56'], hard=0.),
-    'burrows': dict(sand='b98c62', pale='b98c62', damp='8a6446', wet='6d4e38', turf=['c39a6c', 'a8b062', '93a256'], patch='b48a5e', worn='d8b484',
-                    rim='b7a066', drip='6d5a34', earth=['8f6343', '6f4b35', 'a77850', '7d553b'], hard=0.),
+    # Grass all the way down, in soft slopes. It is made the way sand is.
+    'middle': dict(sand='a5b566', pale='bcc678', damp='8a8f58', wet='6a7048', turf=['93a857', '7f984d'], patch='9fb25c', worn='d3b987',
+                   rim='c3cd80', drip='5c7038', earth=['8a6a4a', '6b5240', '9c7c56'], hard=9.0),
+    # Trodden earth below. What is cut through round the rooms is darker, and the turf over it all is drawn by the game (world/burrows.gd).
+    'burrows': dict(sand='b98c62', pale='b98c62', damp='8a6446', wet='6d4e38', turf=['c99f70', 'c99f70', 'c49a6b', '6d4b37', '644432'], patch='a87c56', worn='dcb98a',
+                    rim='8f6546', drip='8a6446', earth=['9a6d4a', '7d553b', 'b08058', '8a6043'], hard=0.),
     'river_mouth': dict(sand='d9be8c', pale='ecd5a0', damp='a48a62', wet='6d5c42', turf=['93a862', '74955a', '5a8350'], patch='5d7f4c', worn='bfa370',
                         rim='b3bf7c', drip='41603a', earth=['7f5f46', '5f4839', '8d6e50'], hard=.4),
     'green_pool': dict(sand='a09a68', pale='a09a68', damp='6a6a48', wet='4a5038', turf=['74975a', '5a8652', '487650'], patch='3f6b45', worn='8a7f5e',

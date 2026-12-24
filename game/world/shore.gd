@@ -847,6 +847,18 @@ func show_trees(on: bool) -> void:
 			node.visible = on or node.layers == 2  # Not left out while they are far.
 
 
+## Under the hill nothing of the landing outside can be seen, so it isn't drawn.
+func show_outside(on: bool) -> void:
+	for node: Node in get_children():
+		if node is Node3D and not node is Shore and not node is PersonModel and (not on or node.has_meta("outside")):
+			if not on and node.visible:
+				node.set_meta("outside", true)
+				node.visible = false
+			elif on:
+				node.remove_meta("outside")
+				node.visible = true
+
+
 ## What is too small to be made out from the beach is left out until the player comes up the river.
 func show_details(on: bool) -> void:
 	for node in details:
