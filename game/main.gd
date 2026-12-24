@@ -1136,6 +1136,9 @@ func _tap(at: Vector2) -> void:
 			if hud.satchel_shown():
 				satchel.open()
 			return
+		"Build":
+			build.open()
+			return
 		_:
 			if mode == Mode.HOME:
 				travel.go()
