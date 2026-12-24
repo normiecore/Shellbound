@@ -80,7 +80,7 @@ func refresh() -> void:
 	for who: String in seated:  # Bartle has come for the day, and that is his place.
 		if is_instance_valid(_home.bartle) and seated[who].position.is_equal_approx(SEATS[0]):
 			seated[who].position = SEATS[_free_seats()[0]]
-	var there: Array = Folk.of(game.sim).aboard.map(func(seat: Dictionary) -> String: return seat.who)
+	var there: Array = Folk.seats(game.sim).map(func(seat: Dictionary) -> String: return seat.who)
 	for who: String in seated.keys():
 		if who not in there:
 			if is_instance_valid(seated[who]) and not _off.has(who):
@@ -163,7 +163,7 @@ func is_sitting_at(tile: Vector2i) -> bool:
 func _point_out() -> void:
 	if game.mode != game.Mode.HOME or game.rooms.on() or game.crab_is_moving():
 		return
-	for seat: Dictionary in Folk.of(game.sim).aboard:
+	for seat: Dictionary in Folk.seats(game.sim):
 		if Folk.has_landed(game.sim, seat) and seated.has(seat.who) and not _said_here.has(seat.id):
 			_said_here[seat.id] = true
 			game.nipper.later(_fill(Folk.rides()[seat.id].here))
