@@ -561,6 +561,41 @@ func case_damaged_rooms_lose_nothing() -> void:
 				Rooms.leave(rules)
 
 
+## After birds had bathed in a room, or an oven had smoked in one, no bird and no smoke was ever seen again.
+func case_birds_bees_and_smoke_come_again_outside() -> void:
+	await calm([["bird_bath", 20, 1], ["bread_oven", 21, 0]], [["bird_bath", 4, 4], ["bread_oven", 3, 0]])
+	var life: Node = main.furniture.sets.garden.life
+	var kitchen: Node = main.furniture.sets.kitchen
+	for where: String in ["in the room", "outside", "in the room again"]:
+		if where == "outside":
+			await go_out()
+		else:
+			await go_in()
+		var oven := thing("bread_oven")
+		oven.on = true
+		main.home.refresh()
+		life.bathe(thing("bird_bath"), 20.0)
+		await wait(4.0)
+		check(life.are_at(thing("bird_bath")) == 3 and life.birds.all(func(b: Dictionary) -> bool: return b.node.get_parent() == main.home), "birds bathe %s" % where)
+		check(kitchen._smoke.size() == 3 and kitchen._smoke.all(func(p: Node3D) -> bool: return p.get_parent() == main.home and p.visible), "the oven smokes %s" % where)
+	await go_out()
+
+
+## The same for bees, whose hive had flowers beside it in the room.
+func case_bees_come_again_outside() -> void:
+	await calm([["beehive", 21, 1], ["pot", 20, 2], ["pot", 22, 2]], [["beehive", 4, 4]])
+	for at: Array in [[20, 2], [22, 2]]:
+		var pot := _thing(sim.state, ["pigface", at[0], at[1]], main.clock.now())
+		pot.merge({"stage": 3, "stage_ready_utc": null, "watered": false, "gift_ready_utc": null}, true)
+		sim.state.rooms["1"].plants.append(pot)
+	await go_in()
+	var life: Node = main.furniture.sets.garden.life
+	await until(func() -> bool: return life.bees.size() == 1, "bees fly in the room")
+	await go_out()
+	await wait(2.0)
+	check(life.bees.is_empty(), "and none are left over outside")
+
+
 ## The same in the game itself, with fingers all over a room: things carried about, houses put away around the player, the
 ## phone put away and the game closed in the middle of anything.
 func case_nothing_is_lost_by_playing_in_rooms() -> void:
