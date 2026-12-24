@@ -83,11 +83,11 @@ func show_taken(picture: Texture2D, says: Array, below: String) -> void:
 
 
 ## One small crab. `view` is a see-through picture of it that is always being drawn, and `turn` spins it.
-func open_crab(view: SubViewport, turn: Callable, called: String, about: String, back: Callable) -> void:
+func open_crab(view: SubViewport, turn: Callable, called: String, about: String, back: Callable, lines := []) -> void:
 	if page:
 		return
 	var words: Dictionary = game.words.postcards
-	_lines = _filled(words.crab_named if called != "" else words.crab, {"name": called})
+	_lines = _filled(lines if not lines.is_empty() else (words.crab_named if called != "" else words.crab), {"name": called})
 	page = _make(true)
 	_crab_view = view
 	_back = back

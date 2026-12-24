@@ -30,6 +30,7 @@ static func pieces(id: String) -> Array:
 
 ## How high to float a label or a sparkle over it.
 static func height(id: String, stage: int) -> float:
+	id = Crosses.like(id)
 	return 0.35 if stage == 0 else {"lilly_pilly": 2.0, "moonflower": 1.15, "taro": 0.9, "nest_fern": 0.75, "ginger": 1.35, "banana": 1.85}.get(id, ShorePlants.HEIGHT.get(id, 0.45)) * (0.65 if stage == 1 else 1.0)
 
 
@@ -39,10 +40,13 @@ static func grown(into: MeshKit, id: String) -> void:
 
 
 static func drawing(id: String) -> Callable:
+	id = Crosses.like(id)
 	return Callable(ShorePlants if ShorePlants.has(id) else PlantModels, "_" + id)
 
 
 static func _mesh(id: String, stage: int, gifts: bool, dry := false) -> ArrayMesh:
+	if Crosses.is_one(id):
+		return _crossed(id, stage, gifts, dry)
 	var key := "%s %d %s %s" % [id, stage, gifts, dry]
 	var sculpted := Sculpt.mesh("plant_%s_%s" % [id, "gift" if gifts else str(stage)]) if stage > 0 else null
 	if sculpted != null and not _made.has(key):
@@ -53,6 +57,33 @@ static func _mesh(id: String, stage: int, gifts: bool, dry := false) -> ArrayMes
 		_draw_body(green, fruit, id, stage, dry, not gifts)
 		_made[key] = (fruit if gifts else green).mesh()
 	return _made[key]
+
+
+## A cross is the plant it takes after, with petals of its own colour.
+static func _crossed(id: String, stage: int, gifts: bool, dry: bool) -> ArrayMesh:
+	var from := Crosses.like(id)
+	if not gifts:
+		return _mesh(from, stage, false, dry)
+	if not _made.has(id):
+		var to := Color(Wardrobe.dyes()[id])
+		_made[id] = Better.repainted(_mesh(from, stage, true), func(colors: PackedColorArray) -> void:
+			for i in colors.size():
+				colors[i] = _petal(colors[i], from, to))
+	return _made[id]
+
+
+## The middle of each of the daisies, as hues, which stays the gold it was.
+const GOLD := {"pigface": [0.08, 0.17], "sea_daisy": [0.05, 0.108], "paper_daisy": [0.08, 0.118]}
+const PETAL := {"pigface": Color("ea5a9d"), "sea_daisy": Color("fbd23c"), "paper_daisy": Color("fbdcc0"), "beach_glory": Color("b06ac4"), "moonflower": Color("fbf6e6"), "ginger": Color("d93c3a")}
+
+
+## Whatever isn't a stem, a leaf or a golden middle, as light or as dark beside the others as it was.
+static func _petal(c: Color, from: String, to: Color) -> Color:
+	var gold: Array = GOLD.get(from, [1.0, 1.0])
+	if c.g >= c.r and c.g >= c.b or c.s > 0.3 and c.h > gold[0] and c.h < gold[1]:
+		return c
+	var light := clampf(c.get_luminance() / PETAL[from].get_luminance(), 0.55, 1.3)
+	return Color(to.r * light, to.g * light, to.b * light, c.a).clamp()
 
 
 ## The arrays of a plant and of its simpler copies (see Better.parts_of), less every triangle that is soil.

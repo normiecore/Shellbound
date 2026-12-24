@@ -107,6 +107,7 @@ func _furnish(now: float) -> void:
 	Hopes.ensure(self)
 	Bond.ensure(self)
 	Links.ensure(self)
+	Crosses.ensure(self)
 	Revive.ensure(self, Dunes.PLACE)
 	MakeSpace.ensure(self)
 	Kin.ensure(self)
@@ -199,6 +200,7 @@ func tick(now: float) -> void:
 	Hopes.step(self)
 	Bond.step(self, now)
 	Links.step(self, now)
+	Crosses.step(self, now)
 	Revive.look_after(self, now)
 	Workshop.step(self, now)
 	Rooms.step_in(self, room)
@@ -229,6 +231,7 @@ func _shift_pending(by: float) -> void:
 	Cups.shift(self, by)
 	Bond.shift(self, by)
 	Links.shift(self, by)
+	Crosses.shift(self, by)
 	Revive.shift(self, by)
 	Workshop.shift(self, by)
 	Tales.shift(self, by)
@@ -787,10 +790,11 @@ func pick(plant: Dictionary, now: float) -> Dictionary:
 		bag.seeds[plant.id] = int(bag.seeds.get(plant.id, 0)) + int(content.rules.harvest_gives.seed)
 		bag.seed_sources[plant.id] = plant.from_place
 	Colours.learn(self, plant.id)
+	var crossed := Crosses.take(self, plant, now)
 	plant.gift_ready_utc = now + content.plants[plant.id].bear_hours * HOUR
 	mark_seen("picked")
 	dirty = true
-	return {"gift": plant.id, "seed": seed_given, "n": n}
+	return {"gift": plant.id, "seed": seed_given, "n": n, "crossed": crossed}
 
 
 ## One picked thing leaves the satchel.

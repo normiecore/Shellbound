@@ -51,6 +51,13 @@ const BLOOMS := {
 	"coast_rosemary": ["sprig", Color("7f8fd6"), Color("f4ecff"), 5],
 	"banksia": ["cone", Color("e08a35"), Color("b5522f"), 0],
 	"grass_tree": ["spike", Color("f0e6b4"), Color("b8a458"), 0],
+	"coral_daisy": ["daisy", Color("f28c74"), Color("fbe59a"), 11],
+	"blue_glory": ["trumpet", Color("3f6fd0"), Color("f3dcf2"), 5],
+	"blush_moonflower": ["trumpet", Color("f0b3bd"), Color("fbf1d8"), 5],
+	"plum_ginger": ["torch", Color("7d2c58"), Color("c9688a"), 6],
+	"sky_daisy": ["daisy", Color("a4cfe6"), Color("e09a32"), 12],
+	"lagoon_daisy": ["daisy", Color("3fae9c"), Color("f2d774"), 9],
+	"midnight_glory": ["trumpet", Color("2b2a52"), Color("f3dcf2"), 5],
 }
 
 

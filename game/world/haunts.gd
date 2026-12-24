@@ -99,8 +99,8 @@ static func keep_off(beach: Shore, game: Node) -> Dictionary:
 static func home_seats(home: Home, sim: Sim) -> Array:
 	var out := []
 	for plant: Dictionary in sim.state.home.plants:
-		if int(plant.stage) >= 2 and FLOWERS.has(plant.id) and home.things.has(int(plant.uid)):
-			out.append(_on_thing("flowers", plant, home, Vector3(0, FLOWERS[plant.id], IN_FRONT.get(plant.id, 0.0)), randf() * TAU))
+		if int(plant.stage) >= 2 and FLOWERS.has(Crosses.like(plant.id)) and home.things.has(int(plant.uid)):
+			out.append(_on_thing("flowers", plant, home, Vector3(0, FLOWERS[Crosses.like(plant.id)], IN_FRONT.get(plant.id, 0.0)), randf() * TAU))
 	for item: Dictionary in sim.state.home.items:
 		if not ON_THINGS.has(item.id) or not home.things.has(int(item.uid)):
 			continue

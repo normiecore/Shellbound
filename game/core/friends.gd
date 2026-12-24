@@ -183,7 +183,7 @@ static func listed(of: Array) -> String:
 ## business: the satchel, the diary, the settings.
 static func for_friends(state: Dictionary) -> Dictionary:
 	var out := state.duplicate()
-	for own: String in ["events", "home_snapshots", "options", "friends", "bag", "crabs", "rooms", "neighbours", "wildlife", "sayings", "tales", "paintings"]:  # Before copying, because years of them take a while.
+	for own: String in ["events", "home_snapshots", "options", "friends", "bag", "crabs", "rooms", "neighbours", "wildlife", "sayings", "tales", "paintings", "crosses"]:  # Before copying, because years of them take a while.
 		out.erase(own)
 	out = out.duplicate(true)
 	out.crab.name = ""
@@ -215,13 +215,13 @@ static func tidy_kin(kin: Variant) -> Dictionary:
 	for c: Variant in _list(_group(kin).get("mine")).slice(0, MOST_KIN):
 		if not c is Dictionary or not c.get("id") is String or not Wildlife.all().has(c.id) or whole(c.get("uid")) < 1 or seen.has(whole(c.uid)) or not yes(c.get("met")):
 			continue
-		var settled: bool = _is(c.get("from"), "settled")
-		if settled and not Kin.data.settled.has(c.get("creature")) or not settled and not _is(c.get("lives"), "home"):
+		var from: String = c.from if c.get("from") is String and c.from in ["settled", "born"] else "alone"
+		if from != "alone" and not Kin.data.settled.has(c.get("creature")) or from != "settled" and not _is(c.get("lives"), "home"):
 			continue
 		seen[whole(c.uid)] = true
 		var kinds: Array = Wildlife.all()[c.id].kinds.map(func(k: Dictionary) -> String: return k.id)
 		var one: Dictionary = Kin.USUAL.duplicate(true)
-		one.merge({"uid": whole(c.uid), "id": c.id, "kind": c.kind if c.get("kind") in kinds else "", "from": "settled" if settled else "alone", "creature": c.creature if settled else "",
+		one.merge({"uid": whole(c.uid), "id": c.id, "kind": c.kind if c.get("kind") in kinds else "", "from": from, "creature": c.creature if from != "alone" else "",
 			"age": c.age if c.get("age") in ["little", "young"] else "grown", "nature": c.nature if c.get("nature") is String and Face.NATURES.has(c.nature) else "",
 			"who": c.who if c.get("who") is String and Kin.data.characters.has(c.who) else ""}, true)
 		if c.get("name") is String and c.name != "":

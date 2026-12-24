@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The speed pass before a major release: measures what the game costs, against the limits and against the last release.
 
-    scripts/speed.py                       about ten minutes on four cores; writes build/speed/speed.json
+    scripts/speed.py                       about fifteen minutes on four cores; writes build/speed/speed.json
     scripts/speed.py --before OLD.json     the same, beside an earlier one
     scripts/speed.py --only garden script  only these parts: places, garden, script, growth, size
 
@@ -75,14 +75,19 @@ def main() -> int:
                 note(f"{name}: triangles", found[name][1], "", MOST_TRIANGLES)
     if "garden" in a.only:
         with concurrent.futures.ThreadPoolExecutor(JOBS) as pool:
-            said = list(pool.map(lambda args: play(program, "garden_cost.gd", [OUT, *args], True), GARDENS.values()))
-        for name, text in zip(GARDENS, said):
-            views = [(int(d), int(t)) for d, t in re.findall(r"^VIEW \S+ +(\d+) +(\d+)", text, re.M)]
-            if not views:
+            full = pool.map(lambda args: play(program, "garden_cost.gd", [OUT, *args], True), GARDENS.values())
+            said = pool.map(lambda args: play(program, "garden_cost.gd", [OUT, *args, "budget"], True), GARDENS.values())
+            both = list(zip(GARDENS, full, said))
+        # The limits are for what a player gets, where the game leaves detail out by itself (look/budget.gd). What it would
+        # cost in full has none, but when that grows, a full home loses more of its detail.
+        for name, in_full, text in both:
+            views, whole = ([(int(d), int(t)) for d, t in re.findall(r"^VIEW \S+ +(\d+) +(\d+)", x, re.M)] for x in [text, in_full])
+            if not views or not whole:
                 raise SystemExit("The garden could not be measured. Is there a Vulkan driver?")
             note(f"garden, {name}: draws at worst", max(v[0] for v in views), "", MOST_DRAWS)
             note(f"garden, {name}: triangles at worst", max(v[1] for v in views), "", MOST_TRIANGLES)
             note(f"garden, {name}: views over a limit, of {len(views)}", sum(v[0] > MOST_DRAWS or v[1] > MOST_TRIANGLES for v in views), "", 0)
+            note(f"garden, {name}: triangles in full detail", max(v[1] for v in whole), "")
     if "script" in a.only:  # One at a time and with nothing else running, or the times mean nothing. A usual frame has no limit,
         # because this computer is not a phone: look at what changed since last time.
         for name, usual, rare, worst, change in re.findall(r"^(\S+) +([\d.]+) ms usually, +([\d.]+) ms one frame in 100, +([\d.]+) ms at worst, +([\d.]+) ms after", play(program, "perf.gd", SCRIPT, False), re.M):

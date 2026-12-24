@@ -1653,6 +1653,7 @@ func _water(plant: Dictionary) -> void:
 		home.pop(int(plant.uid), 0.22)
 		sound.play("grow")
 		buzz(0.15)
+		kin.saw("water")
 
 
 ## A second of drops falling somewhere.
@@ -1669,9 +1670,15 @@ func _pick(plant: Dictionary) -> void:
 		return
 	if person.action == "pick":
 		person.action = ""
+	if take_ripe(plant):
+		kin.saw("pick")
+
+
+## What a plant has to give flies into the satchel. Returns whether there was any.
+func take_ripe(plant: Dictionary) -> bool:
 	var got := sim.pick(plant, clock.now())
 	if got.is_empty():
-		return
+		return false
 	home.refresh()
 	home.pop(int(plant.uid), 0.25)
 	sound.play("pick")
@@ -1681,7 +1688,8 @@ func _pick(plant: Dictionary) -> void:
 	flying.global_transform = home.global_transform * home.rest_of(plant)
 	into_satchel(flying, flying.queue_free)
 	var gift: String = content.plants[plant.id].gift
-	hud.got("%s%s%s" % [gift.left(1).to_upper() + gift.substr(1), words.links.twice if int(got.n) > 1 else "", ", and a seed" if got.seed else ""])
+	hud.got("%s%s%s" % [gift.left(1).to_upper() + gift.substr(1), words.links.twice if int(got.n) > 1 else "", words.links.crossed % content.name_of(got.crossed).to_lower() if got.crossed != "" else (", and a seed" if got.seed else "")])
+	return true
 
 
 ## Something picked up flies to the satchel, which takes it with a bump.

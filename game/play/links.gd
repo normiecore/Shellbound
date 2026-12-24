@@ -20,6 +20,7 @@ var _bird: Animal
 var _bird_gone := -1.0  ## Seconds since it flew off, or -1 while it is there.
 var _lying := ""  ## The seed that is drawn, and where.
 var _pairs := []
+var _odd := {}  ## The blooms unlike the rest: {plant uid: [which, its node]}.
 var _ripe := []
 var _time := 0.0
 var _look := 0.0
@@ -33,6 +34,7 @@ func _init(main: Node) -> void:
 func _build() -> void:
 	_home = game.home
 	_lying = ""
+	_odd = {}
 	_bees = _many(Garden.bee(), PAIRS * BEES, game.look.paint)
 	var star := Shore._star()
 	_stars = _many(star.mesh, RIPE, star.material_override)
@@ -70,7 +72,7 @@ func step(dt: float) -> void:
 	if not is_instance_valid(_bees) or _home != game.home:
 		_build()
 	var on := _is_near()
-	for node: Node3D in [_bees, _stars]:
+	for node: Node3D in [_bees, _stars] + _odd.values().map(func(odd: Array) -> Node3D: return odd[1]):
 		node.visible = on
 	if not on:
 		_at_home = 0.0
@@ -80,6 +82,7 @@ func step(dt: float) -> void:
 		_look = 1.0
 		_look_round()
 	_fly()
+	_sway_odd()
 	_glint()
 	_wait_by_the_pond(dt)
 	_at_home += dt
@@ -93,6 +96,7 @@ func _look_round() -> void:
 	var plants: Array = Rooms.garden(game.sim).plants
 	_pairs = Links.bee_pairs(game.sim).slice(0, PAIRS) if game.light_now() != "night" and not game.weather.is_raining() else []
 	_ripe = plants.filter(func(p: Dictionary) -> bool: return game.sim.has_gift(p, now) and not game.chores.has(int(p.uid))).slice(0, RIPE)
+	_open_odd(now)
 	var lying: Variant = Links.of(game.sim).seed
 	var what: String = "" if lying == null else "%s %s" % [lying.id, lying.tile]
 	if what == _lying:
@@ -106,6 +110,37 @@ func _look_round() -> void:
 		_seed.position = game.home.tile_middle(tile)
 		_bird.position = _seed.position + Vector3(0.30, 0.0, -0.12)
 		_bird.rotation = Vector3(0, -1.1, 0)
+
+
+## One bloom in the new colour on top of a plant that has made something with its neighbour. See core/crosses.gd.
+func _open_odd(now: float) -> void:
+	var open := {}
+	for each: Array in Crosses.open(game.sim, now):
+		open[int(each[0].uid)] = each[1]
+	for uid: int in _odd.keys():
+		if open.get(uid) != _odd[uid][0]:
+			_odd[uid][1].queue_free()
+			_odd.erase(uid)
+	for uid: int in open:
+		if not _odd.has(uid):
+			var kit := MeshKit.new(3)
+			Garden.bloom(kit, open[uid], Vector3.ZERO, Vector3(0.25, 0.85, 0.45).normalized(), 0.13, true)
+			var node := Node3D.new()
+			node.visible = false
+			_home.add_child(node)
+			game.look.put_mesh(kit.mesh(), node)
+			_odd[uid] = [open[uid], node]
+
+
+func _sway_odd() -> void:
+	for uid: int in _odd:
+		var plant: Node3D = game.home.things.get(uid)
+		var node: Node3D = _odd[uid][1]
+		node.visible = plant != null and plant.visible
+		if node.visible:
+			var id: String = game.sim.by_uid(uid).get("id", "")
+			node.position = plant.position + Vector3(0.05, PlantModels.height(id, 2) * 0.96, 0.06)
+			node.rotation.z = 0.0 if game.less_motion() else 0.09 * sin(_time * 1.3 + uid)
 
 
 ## Where a bee looks into it, or null while it is being carried.
@@ -185,6 +220,7 @@ func _mention() -> void:
 	for each: Array in [
 			["bees", not _pairs.is_empty()],
 			["pond", _seed.visible],
+			["bloom", not _odd.is_empty()],
 			["one_flower", Links.wants_a_neighbour(sim)],
 			["one_pond", plant.is_empty() and not Links.has(sim, "pond") and not Links.pond(sim).is_empty()]]:
 		if each[1] and not sim.seen("link:" + each[0]):

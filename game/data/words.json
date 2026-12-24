@@ -44,7 +44,14 @@
    "coast_rosemary": "Something on the headland that smells of dinner.",
    "finger_lime": "Something on the headland with peculiar fruit.",
    "banksia": "Something on the headland that birds quarrel over.",
-   "grass_tree": "Something on the headland that is in no hurry at all."
+   "grass_tree": "Something on the headland that is in no hurry at all.",
+   "coral_daisy": "Something pink and something yellow, side by side at home, might make it.",
+   "blue_glory": "Something purple that wanders, beside something that smells of dinner.",
+   "blush_moonflower": "Something that opens after dark, beside something pink that opens for the sun.",
+   "plum_ginger": "Something tall and red, with something purple wandering round its feet.",
+   "sky_daisy": "Something that rustles, beside something that smells of dinner.",
+   "lagoon_daisy": "Something small and yellow, beside something that smells of dinner.",
+   "midnight_glory": "Two that were only ever made at home, one blue and one dark red."
   }
  },
  "crab_names": ["Biscuit", "Pebble", "Marlow", "Barley", "Barnaby", "Tuppence", "Mungo", "Clementine", "Harbour", "Tugboat", "Saltash", "Dumpling"],
@@ -690,6 +697,13 @@
   "finger_lime": "The fruit is full of small green beads that pop.",
   "banksia": "The birds do the flowers. You can have the cones.",
   "grass_tree": "Three weeks to grow, and it was in a hurry.",
+  "coral_daisy": "Pink on one side of the family and yellow on the other.",
+  "blue_glory": "It took the wandering from one and the blue from the other.",
+  "blush_moonflower": "It opens after dark, a little shyly.",
+  "plum_ginger": "The colour of the last inch of a sunset.",
+  "sky_daisy": "Dry as paper, and the colour of early morning.",
+  "lagoon_daisy": "Yellow and blue couldn't agree, so it's this.",
+  "midnight_glory": "Nearly black, until the light gets behind it.",
   "nest_fern": "It catches falling leaves in the middle and keeps them.",
   "ginger": "Red flowers on stalks of their own, as if they had come separately.",
   "banana": "It leans a little more each day the fruit gets heavier.",
@@ -796,7 +810,9 @@
     "one_pond": "Birds go straight over that pond. There's nothing beside it to stand in.",
     "sand": "The sea liked that one. It's kept it, and left you something.",
     "shells": "%d shells",
-    "seed": "A %s seed"
+    "seed": "A %s seed",
+    "bloom": "One flower on there isn't like the others. I think it takes after both of them.",
+    "crossed": ", and the seed of a %s"
   },
   "known": {"title": "Who's who", "about": "Here and there", "home": "At home", "aboard": "Riding with us", "last": "The last thing you talked about", "first": "When you met", "asks": "In mind: {what}",
     "at": "We're at {place}.", "moving": "We're on our way along the coast.", "middle": "This one's still in mind, whenever you like: {what}.", "names": "If anybody's name has gone, they're all in Who's who, with the books in the satchel."},
@@ -845,6 +861,7 @@
       "bees": {"title": "Bees in the garden", "step": "Two sorts of flower side by side, both in bloom", "after": "They keep coming, and there is more to pick from both."},
       "pond": {"title": "Company for the pond", "step": "Grass or something leafy that likes the damp, right beside the water", "after": "A bird leaves a seed there now and then."}
     },
+    "crosses": {"title": "Another new colour", "made": "Grow a %s"},
     "sock": {"title": "The odd sock", "take": "Look at the odd socks on the line", "hang": "Hang it on your own line", "look": "Look at the line again another day"},
     "shell": {"title": "A bigger shell for {thing}", "find": "Find a big shell. They wash up on beaches now and then", "put": "Put it on the ground in the garden"}
   },

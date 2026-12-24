@@ -28,6 +28,9 @@ func home_for(who: String) -> Dictionary:
 
 func words_hold() -> void:
 	check(Locals.fault() == "", Locals.fault())
+	var young: Dictionary = Kin.USUAL.merged({"uid": 9, "id": "tree_frog", "from": "born", "creature": "tree_frog", "parents": [2], "age": "little", "name": "Private Tadpole"}, true)
+	var seen: Array = Friends.tidy_kin({"mine": [young]}).mine
+	check(seen.size() == 1 and seen[0].from == "born" and seen[0].age == "little" and seen[0].name == "", "whoever hatched there is seen, without the name it was given: %s" % [seen])
 
 
 func furnish() -> void:
