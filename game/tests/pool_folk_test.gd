@@ -4,6 +4,8 @@ extends "res://tests/pastime_kit.gd"
 
 const ALL := ["walter", "pearl", "button", "monty"]
 
+const Tests := preload("res://tests/homes.gd")
+
 var river: Shore
 
 
@@ -19,6 +21,8 @@ func play() -> void:
 		await the_jug()
 	if wants("nurse"):
 		await the_bed()
+	if wants("young"):
+		await the_young()
 	if wants("talk"):
 		await the_talks()
 	if wants("looks"):
@@ -146,6 +150,46 @@ func the_bed() -> void:
 	await wait(0.5)
 	check(not nurse.on and main.mode == main.Mode.SHORE, "and the player can go")
 	light("day")
+
+
+## Three small ones, late in the story: asleep, then about, then gone, with what one of them made left behind.
+func the_young() -> void:
+	var young := func() -> PoolYoung: return main.whereabouts.spots[PoolDays.POOL].get_node_or_null("young")
+	for each: Array in [["after", "asleep", false], ["little", "about", false], ["len", "about", true], ["gone", "", true]]:
+		told({"walter": upto("walter", each[0]), "button": upto("button", "up"), "pearl": upto("pearl", "home")}, {"walter": ["warm"]})
+		for who: String in ["walter", "pearl"]:
+			sim.state.neighbours[who].at = PoolDays.POOL
+		main.walker.enter(Vector2i(11, -1), river.at, river.can_walk)
+		await wait(3.0)
+		var here: PoolYoung = young.call()
+		check(here != null and here.how == each[1] and here.shelf == each[2], "after '%s' they are '%s'" % [each[0], each[1]])
+		if here == null:
+			continue
+		check(here.ones.size() == (3 if each[1] != "" else 0), "three of them")
+		await picture("young_" + each[0])
+		if each[0] == "little":
+			var one: Array = here.nearest(main, on_screen(here.ones[2].global_position + Vector3(0, 0.08, 0)))
+			check(one[0] == 2, "a touch finds the one it is on")
+			here.touched(2)
+			await wait(0.5)
+			check(here.ones[2].mood == "glad" and here.ones[0].mood == "", "and it is glad, and nobody else")
+	told({"walter": upto("walter", "quiet")})
+	await wait(2.0)
+	check(young.call() == null, "nobody has seen them before that")
+	check(PoolDays.young(sim, PoolDays.HOME) == "", "and not at home")
+	told({"walter": upto("walter", "little"), "pearl": upto("pearl", "home")})
+	for who: String in ["walter", "pearl"]:
+		sim.state.neighbours[who].at = PoolDays.HOME
+	check(PoolDays.young(sim, PoolDays.HOME) == "about" and PoolDays.young(sim, PoolDays.POOL) == "" and PoolDays.young_tile(sim) is Vector2i, "with those two on the crab, they are there")
+	var full: Sim = Sim.new(main.content)
+	full.state = Tests.full(main.content)
+	for who: String in ["walter", "pearl"]:
+		full.state.neighbours = full.state.get("neighbours", {})
+		full.state.neighbours[who] = Named.NEW.duplicate(true)
+		full.state.neighbours[who].at = PoolDays.HOME
+		full.state.neighbours[who].told = {"after": 1.0, "little": 1.0, "home": 1.0}
+	var there := PoolDays.here(full, PoolDays.HOME, "day")
+	check(there.has("walter") and there.has("pearl") and PoolDays.young_tile(full) != null, "a garden with everything in it still has room for them: %s" % [there.keys()])
 
 
 func the_looks() -> void:
