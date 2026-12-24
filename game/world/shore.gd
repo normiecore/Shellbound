@@ -161,6 +161,7 @@ const PLANKS := Vector3(5.45, 9.72, 17.7)  ## The middle of what hangs from the 
 
 const GLIMMER_AFTER := 5.0  ## Seconds since the last thing was picked up.
 
+var bits: Array = []  ## Small things that lie about and stay there, for a word about them when touched: [what, where].
 static var bare := false  ## Without grass and shells, for tests/fit.gd: those may brush against people.
 static var _star_mesh: ArrayMesh
 static var raised := {}  ## Stones that stand out of the pool while its water is low: the tile, counted from River Mouth, and its height.

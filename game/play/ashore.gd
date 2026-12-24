@@ -7,6 +7,7 @@ const CLAW_X := 3.6  ## Where the claw comes down, measured from the crab's midd
 const CLAW_Z := 13.2
 const HIGH := Vector3(-6.6, 7.3, 5.8)  ## The claw held up to the front of the garden, in metres, as the crab faces.
 const STAND := Vector3(0, 0.62, 1.15)  ## Where the player stands on the claw, in the claw's own space.
+const BIT := 15.0  ## How near a touch has to be to a shell or a bit of weed. They lie close together, so not far.
 const SEEN_FROM := 95.0  ## A beach is drawn when the crab is this near.
 
 var game: Node
@@ -22,6 +23,7 @@ var _left := 0  ## Things still lying about.
 var _patted := -99.0  ## When the giant crab was last touched from down here.
 var _looked := 0
 var _patted_at := Vector2.ZERO
+var _told := {}  ## How often a kind of small thing has been spoken of on this visit.
 var _hook_star: MeshInstance3D
 var _wants := []  ## Kinds of things that an animal is waiting for.
 var _wants_in := 0.0
@@ -40,6 +42,11 @@ func build() -> void:
 		shore.set_far(true)
 		shores[id] = shore
 		await Cover.breath()
+
+
+## Kinds of loose things that the guide or an animal is waiting for.
+func wanted() -> Array:
+	return _wants
 
 
 ## The angle a landing is first seen from. The headland is seen from the sea side, because everything on it stands on a slope.
@@ -180,6 +187,7 @@ func go_down() -> void:
 	if not game.sim.go_ashore(game.clock.now()):
 		return
 	_run += 1
+	_told.clear()
 	var run := _run
 	var crab: CrabModel = game.crab
 	var person: PersonModel = game.person
@@ -539,6 +547,10 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		game.walker.go([standing] as Array[Vector2i], true, _look_at.bind(standing))
 	elif hit[0] != null and shore.is_cut_off(hit[0]):
 		_walk_towards(at)
+	elif hit[0] != null and not _bit_under(at, hit[1], origin).is_empty():
+		var bit := _bit_under(at, hit[1], origin)
+		game.sound.play("step")
+		game.walker.go([hit[0]] as Array[Vector2i], true, _put_back.bind(bit[0], bit[1]))
 	elif hit[0] != null:
 		game.sound.play("step")
 		game.walker.go([hit[0]] as Array[Vector2i], not shore.can_walk(hit[0]), _look_at.bind(hit[0]))
@@ -597,6 +609,42 @@ func _look_at(tile: Vector2i) -> void:
 			game.hud.say(lines[_looked % lines.size()])
 			_looked += 1
 			return
+
+
+## The small thing a touch is right on, as [what, where in the world], or nothing. `ground` is how far away the sand
+## under the touch is: there are so many of them that one behind a dune or a rock must not answer.
+func _bit_under(at: Vector2, ground: float, origin: Vector3) -> Array:
+	var best := BIT
+	var found := []
+	for area: Shore in game.shore.parts():
+		for bit: Array in area.bits:
+			var there: Vector3 = area.global_transform * (bit[1] as Vector3)
+			var gap: float = game.screen_gap(there, at)
+			if gap < best and absf(there.distance_to(origin) - ground) < 1.0:
+				best = gap
+				found = [bit[0], there]
+	return found
+
+
+## Shells and weed look as if they could be taken. They are picked up, looked at and put back, with a word about it the
+## first times, so that anyone who tries learns that these stay here.
+func _put_back(what: String, there: Vector3) -> void:
+	print("PB ", what, game.hud.toast_text())
+	if game.shore == null:
+		return
+	var here: Shore = game.shore
+	game.person.action = "pick"
+	game.sound.play("tap")
+	var lines: Array = game.words.steps.bits[what]
+	var often := int(_told.get(what, 0))
+	if often < lines.size() and game.hud.toast_text() == "":
+		game.hud.say(lines[often])
+		_told[what] = often + 1
+	await _wait(0.6)
+	if game.person.action == "pick":
+		game.person.action = ""
+	if game.shore == here:
+		game.hands.puff(there, 0.5)
 
 
 ## As far that way as there is ground to walk on. Turning round to the crab instead would look like a mistake.

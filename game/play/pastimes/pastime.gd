@@ -50,6 +50,11 @@ func gap_ashore(_at: Vector2) -> float:
 	return INF
 
 
+## Where on the beach that is, for the player's own person to turn their head to, or INF.
+func to_see() -> Vector3:
+	return Vector3.INF
+
+
 ## The same on a beach.
 func tap_ashore(_at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 	return false

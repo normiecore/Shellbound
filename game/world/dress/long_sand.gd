@@ -152,6 +152,7 @@ static func _tideline(shore: Shore, nature: Nature) -> void:
 				nature.put("seaweed_a" if rng.randf() < 0.7 else "seaweed_b", p, -way, rng.randf_range(0.6, 0.85), Nature.SMALL)
 			else:
 				BeachModels.weed(m, p, rng.randf_range(0.75, 1.15), way)
+				nature.lies("weed", p)
 		else:
 			_left_behind(nature, p)
 	for i in 30:
@@ -176,9 +177,11 @@ static func _left_behind(nature: Nature, p: Vector3) -> void:
 			nature.put("shell_spiral" if rng.randf() < 0.6 else "shell_cone", p, turn, rng.randf_range(0.75, 1.05), Nature.SMALL)
 		5:
 			BeachModels.sand_dollar(nature.small, p, 0.10)
+			nature.lies("sand_dollar", p)
 		6:
 			nature.put("starfish", p, turn, rng.randf_range(0.7, 0.95), Nature.SMALL)
 		7:
 			nature.put(["coral_a", "coral_b", "coral_c"][rng.randi() % 3], p, turn, 0.5, Nature.SMALL)
 		8:  # Glass the sea has worn smooth.
 			nature.small.ball(p + Vector3(0, 0.02, 0), Vector3(0.050, 0.026, 0.038), Color("4fb9a8") if rng.randf() < 0.6 else Color("3f7fb8"), 7, 4)
+			nature.lies("glass", p)
