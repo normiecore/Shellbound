@@ -368,7 +368,7 @@ func case_any_newer_piece_can_be_wrong() -> void:
 	var whole := SaveFile.encode(_lived_in())
 	var home: Dictionary = JSON.parse_string(whole)
 	var places := []
-	for part: String in ["rooms", "links", "revive", "wildlife", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin"]:
+	for part: String in ["rooms", "links", "revive", "wildlife", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard"]:
 		places.append([part])
 		_of(home[part], [part], places)
 	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)
@@ -388,6 +388,7 @@ func _lived_in() -> Dictionary:
 	rules.resume(Homes.full(sim.content), now)
 	var h := rules.state
 	var corner := Content.rect_of("room_hut").position
+	h.hoard = {"pegs": 2, "visit": 9}
 	h.rooms["1"] = {"items": [{"id": "bed_roll", "from_place": "long_sand", "skin": null, "uid": 8000, "tile": [corner.x, corner.y], "turn": 0}], "plants": [], "terraces": ["room_hut"], "next_uid": 8001, "style": 0}
 	h.bag.stored_items.append({"id": "hut", "from_place": "long_sand", "skin": null, "room": 1})
 	h.home.next_uid = 8002

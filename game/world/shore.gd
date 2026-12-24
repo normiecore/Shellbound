@@ -887,6 +887,8 @@ func lamps() -> Array[Vector4]:
 			var there := global_transform * Vector3(l.x, l.y, l.z)
 			out.append(Vector4(there.x, there.y, there.z, l.w))
 		return out
+	if extras.has("night"):
+		return extras.night.lamps()
 	var from := [Vector4(-3.6, 1.3, -11.5, 0.42), Vector4(4.2, 1.4, -12.0, 0.42), Vector4(-4.8, 1.8, -16.5, 0.42)]
 	if place == "washing_cove":  # Two huts, the washing, both sides of the jetty and its end.
 		from = [Vector4(-4.9, 2.2, -0.9, 0.6), Vector4(4.7, 1.8, 0.1, 0.6), Vector4(0.5, 2.7, 0.7, 0.8), Vector4(2.35, 2.3, 5.2, 0.7), Vector4(-2.65, 2.3, 5.3, 0.7), Vector4(0.95, 1.5, 7.5, 0.6)]
@@ -1061,6 +1063,7 @@ func show_life(sim: Sim) -> void:
 	Headland.life(self, sim)
 	Cove.life(self, sim)
 	Passers.life(self, sim)
+	Strand.life(self, sim)
 	if place == "long_sand":
 		if not Residents.are_here(sim):  # They live on the crab from then on.
 			var line := Crablets.new(_look)

@@ -132,6 +132,7 @@ func live(name: String, seed_value: int, file: String) -> Dictionary:
 		var when := "%s, visit %d, day %d" % [who, n, day]
 		var light := light_at(now)
 		sim.by_night = light == "night"
+		sim.by_dusk = light == "dusk"
 		if n > 1 or file != "":
 			sim.resume(SaveFile.decode(SaveFile.encode(sim.state)), now)
 		t = now

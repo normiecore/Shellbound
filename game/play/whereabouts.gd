@@ -17,14 +17,20 @@ extends Node
 ## if there is a way, and otherwise waits until nobody is looking.
 
 const HERE: Array[GDScript] = [
-	preload("res://world/neighbours/ingrid.gd"),  # First, because the first answer for an id counts: whoever is on the ice isn't ashore.
+	preload("res://world/strand_night.gd"),  # First, because whoever comes to that is nowhere else.
+	preload("res://world/neighbours/ingrid.gd"),  # Before the others too: whoever is on the ice isn't ashore.
 	preload("res://world/neighbours/norris.gd"),
+	preload("res://world/neighbours/sid.gd"),
+	preload("res://world/neighbours/agnes.gd"),
+	preload("res://world/neighbours/keith.gd"),
 	preload("res://core/pool_days.gd"),
 	preload("res://world/neighbours/doris.gd"),
 ]
 const EVERY := 1.0
 const NEAR := 3.2  ## Metres from which nobody walks up to them first.
 const FAR := 26.0  ## Out of sight.
+
+static var ask_again := false  ## Somebody has gone, and may be somewhere else now.
 
 var game: Node
 var spots := {}  ## Place to its NeighbourSpots.
@@ -51,6 +57,9 @@ func step(dt: float) -> void:
 	var again := _look_in <= 0.0
 	if again:
 		_look_in = EVERY
+	if ask_again:
+		ask_again = false
+		_asked.clear()
 	var talks := talking_to()
 	if talks != _talked:
 		if _talked != "":
@@ -115,7 +124,7 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 	for one: NeighbourSpots.One in s.ones.values():
 		one.manner = Named.manner(game.sim, one.id, now)
 		one.keeps = float(Ties.view(game.sim, one.id).get("keeps", 0.0))
-	var asked := "%s %d" % [game.light_now(), int(game.sim.state.visit.number)]
+	var asked := "%s %d %s" % [game.light_now(), int(game.sim.state.visit.number), game.sim.ashore]
 	var inside := s.get_parent()
 	if inside is Shore:  # Dressed anew, its animals are other ones.
 		asked += " %s" % [inside.animals.values().map(func(n: Node) -> int: return n.get_instance_id())]
@@ -152,9 +161,10 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 				one = s.put(id, to.at, to.get("yaw", 0.0), null if one.mine else one.node)
 				one.minds = minds
 		one.minds.at = to.at
-		one.yaw = to.get("yaw", 0.0)
-		one.act = to.get("act", "")
-		one.acts = to.get("acts", [])
+		if fresh or not to.has("live"):  # Otherwise their own day decides from here on.
+			one.yaw = to.get("yaw", 0.0)
+			one.act = to.get("act", "")
+			one.acts = to.get("acts", [])
 		one.mood = to.get("mood", "")
 		one.live = to.get("live", Callable())
 		if fresh and inside is Shore:
@@ -182,7 +192,7 @@ func _is_seen(s: NeighbourSpots, id: String) -> bool:
 # --- Those who live in the garden already ----------------------------------------------------------------------------
 
 ## Animals of the garden (core/content.gd, "creatures") who turn out to be somebody, once they have moved in.
-const AT_HOME := {"penguin": "norris"}
+const AT_HOME := {"penguin": "norris", "gull": "sid"}
 
 
 ## Whether one of the garden's own animals is out just now, because the player can meet them down on the beach instead.
@@ -217,6 +227,12 @@ func node_of(id: String) -> Node3D:
 		if AT_HOME[called] == id and game.shore == null and not game.rooms.on() and game.home.animals.has(called) and game.home.animals[called].visible:
 			return game.home.animals[called].get_child(0)
 	return null
+
+
+## Tiles that somebody with a name stands on, where the player is, for others to walk round.
+func tiles() -> Dictionary:
+	var place: String = game.ashore.part().place if game.shore else "home"
+	return spots[place].tiles() if is_instance_valid(spots.get(place)) else {}
 
 
 func _high(place: String, id: String) -> Vector3:
@@ -264,7 +280,11 @@ func talk(id: String) -> bool:
 		if not game.neighbours.talk(id, node):
 			return false
 		game.sound.play("chirp")
-		s.hold(id, game.close.faces(s))
+		var shy := PI * 0.8 if s.ones[id].manner == "not_yet" else 0.0  # Whoever won't talk shows their back.
+		if shy > 0.0 and node.can("turn_away"):  # In their own way, for some.
+			s.ones[id].act = "turn_away"
+			shy = 0.0
+		s.hold(id, shy + game.close.faces(s))
 		_talked = id
 		_walk_over(s, node)
 		return true
