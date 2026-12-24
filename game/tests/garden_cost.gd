@@ -77,8 +77,16 @@ func _initialize() -> void:
 				main.look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 				main.look.budget.at = 0
 				main.look.budget._wait = 0 if "budget" in args else 1000  # Or it does nothing.
-				for k in 20 if "budget" in args else 2:  # Long enough for it to have done all it will.
+				for k in 40 if "budget" in args else 2:
 					await process_frame
+					if main.look.budget._wait < -4:  # It has looked at this view a few times and left it as it is.
+						break
+				for k in 10:  # Something at home may have moved meanwhile, and then its strip is drawn in pieces for a second.
+					if main.home._batch._groups.all(func(g: Dictionary) -> bool: return g.done):
+						break
+					main.home.join_now()
+					for j in 2:
+						await process_frame
 				await RenderingServer.frame_post_draw
 				var name := "%s_z%d_t%d" % [stand, zoom * 100, i * 360 / TURNS]
 				var cost := [0, 0]
