@@ -740,6 +740,7 @@ func _greet() -> void:
 		_said_once.clear()
 		_told = 0
 		_where = true
+		_remind()
 		return
 	if _visit < 2 or not game.ideas_on or not sim.seen("nipper") or game.clock.now() - visit.started_utc > 120.0:
 		return
@@ -755,6 +756,18 @@ func _greet() -> void:
 	_said_once.clear()
 	_told = 0
 	_where = true
+	_remind()
+
+
+## After some days away he also says where they are and what they were in the middle of, once, and then leaves it at that.
+func _remind() -> void:
+	var where: String = game.known.reminder()
+	if where != "":
+		_queue.append(where)
+		_where = false
+	var names: String = game.known.names()
+	if names != "":
+		_small_news.append(names)
 
 
 ## He says hello before anything else. Whatever was waiting to be said comes later, a little at a time, without the hello

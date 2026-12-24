@@ -786,6 +786,8 @@
     "shells": "%d shells",
     "seed": "A %s seed"
   },
+  "known": {"title": "Who's who", "about": "Here and there", "home": "At home", "aboard": "Riding with us", "last": "The last thing you talked about", "first": "When you met", "asks": "In mind: {what}",
+    "at": "We're at {place}.", "moving": "We're on our way along the coast.", "middle": "This one's still in mind, whenever you like: {what}.", "names": "If anybody's name has gone, they're all in Who's who, with the books in the satchel."},
   "mind": {
     "about": "None of this runs out. Touch one to see more.",
     "open": "In mind",

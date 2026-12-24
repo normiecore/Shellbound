@@ -202,6 +202,7 @@ func pages() -> void:
 		sim.state.bag.stored_items.append({"id": id})
 	sim.mark_seen("made")
 	Wildlife.meet(sim, "quokka", 0, main.clock.now())
+	sim.state.people.bartle = {"talks": 1}
 	for id: String in Tides.all():
 		sim.state.tides.last_utc[id] = main.clock.now()
 		break
@@ -226,9 +227,11 @@ func pages() -> void:
 				await tap_at(cloth.middle_of_page(0))
 				check(main.satchel.mode == "" and cloth.open, "and there is a way back to the satchel")
 			if id == "book":
-				for other: Array in main.satchel.shelf().slice(1):
+				check(main.satchel.shelf().size() == 4, "all four books are there")
+				for other: Array in main.satchel.shelf():
 					await press(other[1])
 					check(main.satchel._read == other[0] and main.hud.is_open(), "%s is one touch from the other books" % other[1])
+				await fits("four books at size %s" % size)
 			main.crabs.close_book()
 			main.postcards.close()
 			main.hud.close()

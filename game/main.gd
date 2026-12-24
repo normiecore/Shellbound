@@ -64,6 +64,7 @@ var moods := CrabMoods.new(self)  ## The giant crab's.
 var cups := CupPlay.new(self)
 var sites := SitePlay.new(self)
 var hopes := HopePlay.new(self)
+var known := KnownPlay.new(self)
 var cards := NameCard.new(self)
 var bond := BondPlay.new(self)
 var beds := BedPlay.new(self)
@@ -139,6 +140,7 @@ func _ready() -> void:
 	view.far = 1200.0
 	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, bond, links, beds, space, close, beckon, whereabouts, neighbours]:
 		add_child(part)
+	add_child(known)
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
 	_connect_page()
@@ -1279,7 +1281,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	if together.neighbours.tap_far(at):
 		return
-	if residents.is_hailed(at):  # They stand right beside a plant that is ready, and are what the player came to touch.
+	if residents.is_hailed(at, ready):  # They may stand right beside a plant that is ready, and be what the player came to touch.
 		return
 	var pot: Dictionary = sim.item_at(Sim.tile_of(thing)) if thing.has("stage") else thing
 	if hands.is_warm(pot) and content.is_planter(pot.id):  # Even when what grows in it is ready to pick.
