@@ -75,6 +75,7 @@ func case_a_touch_talks_to_him() -> void:
 	main.whereabouts.talk("norris")
 	await wait(1.0)
 	check(main.neighbours.talking_to == "norris" and norris().held, "he stops for a talk")
+	check(main.close.has_view(), "and is seen up close")
 	var at := norris().node.position
 	await wait(2.0)
 	check(norris().node.position.distance_to(at) < 0.01, "and stays")

@@ -40,7 +40,7 @@ static func here(sim: Sim, place: String, light: String) -> Dictionary:
 		return {}
 	var at_home := sim.creature_step("penguin") == "settled" and light in ["dusk", "night"]
 	if place == "sounding_caves" and not at_home:
-		return {"norris": {"at": BURROW, "yaw": YAW[BURROW], "as": "penguin", "live": _go_about.bind(light, state(sim)), "mood": "sad" if state(sim) == "quiet" else ""}}
+		return {"norris": {"at": BURROW, "yaw": YAW[BURROW], "as": "penguin", "live": _go_about.bind(light, state(sim))}}
 	if walks_wren(sim, place, light):
 		return {"norris": {"at": BESIDE_WREN, "yaw": 0.6, "acts": ACTS[POST], "live": _see_home}}
 	return {}
@@ -62,6 +62,7 @@ static func _go_about(spots: NeighbourSpots, one: NeighbourSpots.One, dt: float,
 	var m := one.minds
 	var quiet := state_ == "quiet"
 	var stops: Array = ROUND[light] if not quiet else QUIET_ROUND
+	one.mood = "sad" if quiet else ""
 	m.does = QUIET if quiet else CARRIES if state_ == "carries" else []
 	if m.get("light", "") != light or m.get("quiet", quiet) != quiet:
 		var fresh := not m.has("light")
