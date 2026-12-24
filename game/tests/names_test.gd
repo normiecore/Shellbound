@@ -136,6 +136,7 @@ func case_an_animal_says_what_it_comes_for() -> void:
 ## The moths want moonflowers, which nobody has found.
 func case_what_is_not_found_yet_is_only_hinted_at() -> void:
 	await _home()
+	sim.state.places.river_mouth.visits = 0  # On the way there. It grows on the bank, for whoever has been.
 	check(not Names.known(sim, "moonflower"), "nobody has seen one")
 	await _cloth("hawk_moths")
 	await _ask(0)

@@ -128,30 +128,30 @@ const BOUGH := Vector3(2.6, 4.45, -15.6)  ## The branch over the pool, where the
 const SPOTS := {
 	"long_sand": {
 		"entry": [10, 13], "pickups": [[4, 11], [8, 9], [12, 12], [6, 6], [13, 8], [3, 8], [10, 5], [9, 14], [7, 12], [2, 11], [11, 7]],
-		"crablets": [11, 10], "secret": [4, 5], "nell": [5, 9],
+		"patch_wood": [3, 10], "patch_flower": [12, 6], "crablets": [11, 10], "secret": [4, 5], "nell": [5, 9],
 		"prints_0": [11, 13], "prints_1": [11, 11], "prints_2": [9, 8], "prints_3": [6, 7], "hut": [8, 5],
 	},
 	"river_mouth": {
 		"entry": [2, 13], "pickups": [[3, 11], [5, 9], [11, 9], [12, 6], [4, 5], [2, 8], [13, 9], [5, 7], [12, 8]],
-		"tree_frog": [12, 11], "hawk_moths": [12, 7], "bartle": [4, 12], "lamp": [5, 11], "path": [5, 1], "olive": [12, -4],
+		"patch_grass": [3, 6], "patch_flower": [3, 9], "tree_frog": [12, 11], "hawk_moths": [12, 7], "bartle": [4, 12], "lamp": [5, 11], "path": [5, 1], "olive": [12, -4],
 		"lamp_1": [8, 12], "lamp_2": [9, 12], "lamp_3": [11, 12], "ferry_door": [12, 12],
 	},
 	"green_pool": {
-		"entry": [5, 15], "pickups": [[3, 10], [12, 12], [1, 8], [13, 11], [10, 13]], "secret": [2, 8],
+		"entry": [5, 15], "pickups": [[3, 10], [12, 12], [1, 8], [13, 11], [10, 13]], "patch_grass": [10, 14], "patch_flower": [11, 13], "secret": [2, 8],
 		"water_dragon": [10, 6], "flying_fox": [10, 8], "pool_frogs": [5, 10],
 		"frog_1": [11, 10], "frog_2": [5, 11], "frog_3": [10, 11], "frog_4": [4, 10], "steps": [3, 9],
 	},
 	"grass_shoulder": {
 		"entry": [6, 13], "pickups": [[3, 12], [8, 11], [4, 9], [12, 10], [6, 7], [2, 9], [10, 12], [9, 8], [13, 8]],
-		"secret": [11, 8], "honeyeater": [3, 6], "bench": [11, 2],
+		"patch_grass": [11, 11], "patch_flower": [7, 9], "secret": [11, 8], "honeyeater": [3, 6], "bench": [11, 2],
 	},
 	"sounding_caves": {
 		"entry": [11, 13], "pickups": [[4, 12], [12, 10], [8, 7], [11, 7], [3, 4], [12, 4], [3, 10], [13, 12], [10, 9]],
-		"ines": [12, 9], "stone_1": [9, 6], "stone_2": [11, 5], "stone_3": [11, 2], "marks": [13, 3], "boulder": [4, 8], "penguin": [2, 11],
+		"patch_wood": [5, 11], "patch_flower": [14, 11], "ines": [12, 9], "stone_1": [9, 6], "stone_2": [11, 5], "stone_3": [11, 2], "marks": [13, 3], "boulder": [4, 8], "penguin": [2, 11],
 	},
 	"washing_cove": {
 		"entry": [7, 14], "pickups": [[3, 11], [11, 11], [6, 9], [9, 7], [12, 10], [2, 10], [6, 10]],
-		"nell": [10, 9], "nest": [13, 12], "gull": [8, 13], "socks": [6, 8],
+		"patch_wood": [5, 11], "patch_flower": [13, 9], "nell": [10, 9], "nest": [13, 12], "gull": [8, 13], "socks": [6, 8],
 	},
 }
 const SECRETS := {"long_sand": "s_teapot", "green_pool": "s_steps", "grass_shoulder": "s_old_shell"}  ## What a touch at the spot called "secret" finds.
@@ -173,6 +173,9 @@ var stands := {}  ## Where whoever is passing stands today, for those who have n
 var animals := {}
 var _lying: Node3D  ## Holds them, so that they are drawn as one.
 var pickup_nodes: Array[Node3D] = []
+var patches := {}  ## What grows back, by the names in core/patches.gd: {node, gift, kind}. The gift is hidden while there is none.
+var patch_tiles := {}
+var _stands_there: Node3D  ## What is left of those when there is nothing to take, drawn as one.
 var berg: Iceberg  ## Run aground at the left end, while it is here.
 var _look: Look
 ## Where something large of play/pastimes/ stands. Taken from the start, so that nothing is put down there first.
@@ -251,6 +254,8 @@ func can_walk(tile: Vector2i) -> bool:
 	for who: String in people:
 		if tile == spot(who):
 			return false
+	if patch_tiles.has(tile):
+		return false
 	if tile.y < 0 and inland:
 		return inland.can_walk(tile)
 	if raised.has(tile) and place == "green_pool":
@@ -728,7 +733,8 @@ func _dress_washing_cove(m: MeshKit) -> void:
 # --- Things that change ---------------------------------------------------------------------------------------
 
 
-func show_pickups(spots: Array) -> void:
+## `growing` is what can be picked again and again here: {id: [what it gives, whether it is ready]}.
+func show_pickups(spots: Array, growing := {}) -> void:
 	for node in pickup_nodes:
 		node.queue_free()
 	pickup_nodes.clear()
@@ -746,15 +752,65 @@ func show_pickups(spots: Array) -> void:
 		node.add_child(_star())
 		node.set_meta("kind", spots[i].kind)
 		pickup_nodes.append(node)
-	Gather.under(_lying, _look)
+	_show_patches(growing)
+	var all := Gather.under(_lying, _look)
+	if all:
+		all.outline(_look)
+
+
+## The heaps, grass and wild plants that grow back. What can be taken from them is drawn with what lies about.
+func _show_patches(growing: Dictionary) -> void:
+	patches.clear()
+	patch_tiles.clear()
+	if _stands_there:
+		_stands_there.queue_free()
+	_stands_there = Node3D.new()
+	add_child(_stands_there)
+	for id: String in growing:
+		var kind: String = growing[id][0]
+		var turn := hash(place + id) % 7 * 0.9
+		var stem := _look.put_mesh(PatchModels.stem(kind), _stands_there, at(spot(id)), false)
+		stem.rotation.y = turn
+		var gift := Node3D.new()
+		_lying.add_child(gift)
+		gift.position = stem.position
+		gift.rotation.y = turn
+		_look.put_mesh(PatchModels.gift(kind), gift)
+		var star := _star()
+		star.position.y = PatchModels.high(kind)
+		gift.add_child(star)
+		gift.visible = growing[id][1]
+		gift.set_meta("kind", kind if kind in ["driftwood", "fibre"] else "seed:" + kind)
+		patches[id] = {"stem": stem, "gift": gift, "kind": kind}
+		patch_tiles[spot(id)] = true
+	Gather.under(_stands_there, _look)
+
+
+## One of them has grown back, or been picked.
+func set_patch(id: String, ready: bool) -> void:
+	var gift: Node3D = patches[id].gift
+	if gift.visible == ready:
+		return
+	gift.visible = ready
+	if ready:
+		gift.scale = Vector3.ONE * 0.05
+		gift.create_tween().tween_property(gift, "scale", Vector3.ONE, 1.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## The middle of one, for telling whether it was touched.
+func patch_middle(id: String) -> Vector3:
+	return (patches[id].stem as Node3D).global_position + Vector3(0, PatchModels.high(patches[id].kind) * 0.45, 0)
 
 
 ## Things left lying catch the light one after another, so the last few are easy to spot. `idle` is how long it is
 ## since anything was picked up. Seen through whatever is in front of them, because those are the ones people miss.
 ## Those of the kinds in `wanted` do from the start. With `still` the light stays on instead of coming and going.
 func glimmer(time: float, idle: float, wanted := [], still := false) -> void:
-	for i in pickup_nodes.size():
-		var node := pickup_nodes[i]
+	var nodes: Array[Node3D] = pickup_nodes.duplicate()
+	for id: String in patches:
+		nodes.append(patches[id].gift)
+	for i in nodes.size():
+		var node := nodes[i]
 		var star: MeshInstance3D = node.get_node_or_null("star")
 		if star == null:
 			continue

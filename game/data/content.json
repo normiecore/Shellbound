@@ -7,7 +7,7 @@
   "growth_stages": 2,
   "harvest_gives": {"gift": 1, "seed": 1},
   "harvest_seed_only_if_holding_fewer_than": 3,
-  "shore_refill_hours": 20,
+  "gathering": {"heap": 3, "patch_gives": {"driftwood": 6, "fibre": 4}, "patch_back_minutes": 8, "beach_back_minutes": 12, "note": "How much wood, stone or grass is in one heap lying loose, how much a patch that grows back gives, and how soon each is there again. builder_test.gd plays three hours with these."},
   "creature_step_min_hours": 8,
   "creature_steps": ["passing", "visiting", "settled"],
   "crab_own_stay_hours": [20, 44],
@@ -28,11 +28,11 @@
   "object_size_note": "size is tiles wide and deep before turning. Objects without one take a single tile."
  },
  "places": [
-  {"id": "long_sand", "name": "Long Sand", "area": "beach", "phase": "first", "neighbours": ["river_mouth", "washing_cove"], "spots": {"driftwood": 2, "stone": 1, "fibre": 1, "seed": 1}},
-  {"id": "river_mouth", "name": "River Mouth", "area": "forest", "phase": "first", "neighbours": ["long_sand", "grass_shoulder"], "spots": {"driftwood": 1, "stone": 1, "fibre": 2, "seed": 1}},
+  {"id": "long_sand", "name": "Long Sand", "area": "beach", "phase": "first", "neighbours": ["river_mouth", "washing_cove"], "spots": {"driftwood": 2, "stone": 1, "fibre": 1, "seed": 1}, "later": ["driftwood", "stone", "fibre"]},
+  {"id": "river_mouth", "name": "River Mouth", "area": "forest", "phase": "first", "neighbours": ["long_sand", "grass_shoulder"], "spots": {"driftwood": 1, "stone": 1, "fibre": 2, "seed": 1}, "later": ["driftwood", "stone"]},
   {"id": "green_pool", "name": "The Green Pool", "area": "forest", "phase": "first", "walk_in_from": "river_mouth", "neighbours": [], "spots": {"driftwood": 0, "stone": 1, "fibre": 2, "seed": 2}},
-  {"id": "grass_shoulder", "name": "Grass Shoulder", "area": "headland", "phase": "first", "neighbours": ["river_mouth", "sounding_caves"], "spots": {"driftwood": 1, "stone": 1, "fibre": 2, "seed": 1}},
-  {"id": "sounding_caves", "name": "The Sounding Caves", "area": "headland", "phase": "first", "neighbours": ["grass_shoulder", "washing_cove"], "spots": {"driftwood": 1, "stone": 3, "fibre": 0, "seed": 1}},
+  {"id": "grass_shoulder", "name": "Grass Shoulder", "area": "headland", "phase": "first", "neighbours": ["river_mouth", "sounding_caves"], "spots": {"driftwood": 1, "stone": 1, "fibre": 2, "seed": 1}, "later": ["driftwood", "stone"]},
+  {"id": "sounding_caves", "name": "The Sounding Caves", "area": "headland", "phase": "first", "neighbours": ["grass_shoulder", "washing_cove"], "spots": {"driftwood": 1, "stone": 3, "fibre": 0, "seed": 1}, "later": ["driftwood", "fibre"]},
   {"id": "washing_cove", "name": "Washing Cove", "area": "beach", "seed_areas": ["beach", "forest"], "phase": "first", "neighbours": ["sounding_caves", "long_sand"], "spots": {"driftwood": 3, "stone": 0, "fibre": 1, "seed": 1}}
  ],
  "plants": [

@@ -198,6 +198,7 @@ func _shift_pending(by: float) -> void:
 	state.visit.started_utc += by
 	for place: Dictionary in state.places.values():
 		place.refills_utc += by
+	Patches.shift(self, by)
 	Patterns.shift(self, by)
 	for creature: Dictionary in state.creatures.values():
 		creature.since_utc += by
@@ -982,13 +983,16 @@ func pickups(place: String, now: float) -> Array:
 	var here: Dictionary = state.places.get(place, {})
 	if here.is_empty() or now >= here.refills_utc:
 		var first := here.is_empty()
-		here = {"refills_utc": now + content.rules.shore_refill_hours * HOUR, "spots": [], "visits": here.get("visits", 0)}
+		here = {"refills_utc": now + content.rules.gathering.beach_back_minutes * 60.0, "spots": [], "visits": here.get("visits", 0), "picked": here.get("picked", {})}
 		state.places[place] = here
 		for kind: String in content.places[place].spots:
 			for i in int(content.places[place].spots[kind]):
 				here.spots.append({"kind": _pick_seed(place) if kind == "seed" else kind, "taken": false})
 				if kind != "seed" and not (first and place in ["long_sand", "river_mouth"]):  # The first evening is measured out by hand.
-					here.spots[-1].n = HEAP
+					here.spots[-1].n = int(content.rules.gathering.heap)
+		if not first:
+			for kind: String in content.places[place].get("later", []):
+				here.spots.append({"kind": kind, "taken": false, "n": int(content.rules.gathering.heap)})
 		if first and place == "long_sand":
 			# The first landing always holds enough for a choice of things to make, plus a second seed.
 			for kind: String in ["driftwood", "driftwood", "fibre", _pick_seed(place)]:
@@ -1053,10 +1057,7 @@ func plant_places(id: String) -> Array:
 				and plant.get("first_at", place) == place)
 
 
-const HEAP := 2  ## How much wood, stone or grass lies in one heap.
-
-
-## How much there is in what lies there. Heaps were single until 2026-12-23, and homes from before still have some.
+## How much there is in what lies there. A home saved a while ago may still have smaller ones.
 static func heap(spot: Dictionary) -> int:
 	return int(spot.get("n", 1))
 
@@ -1080,6 +1081,9 @@ func take(place: String, index: int) -> String:
 
 ## Whether some of a material lies at a place now, or will by the time anybody looks.
 func has_lying(place: String, kind: String, now: float) -> bool:
+	var patch := Patches.giving(self, place, kind)
+	if patch != "" and Patches.is_ready(self, place, patch, now):
+		return true
 	var spots: Dictionary = content.places[place].spots
 	var there: Dictionary = state.places.get(place, {})
 	if there.is_empty() or now >= there.refills_utc:
@@ -1110,13 +1114,17 @@ func where_is(kind: String, now: float) -> Dictionary:
 				return {"how": "near", "place": place, "when": ""}
 	var best := ""
 	for place: String in [landing] + near:
-		if int(content.places[place].spots.get(kind, 0)) > 0 and (best == "" or _refills(place, now) < _refills(best, now)):
+		if (int(content.places[place].spots.get(kind, 0)) > 0 or Patches.giving(self, place, kind) != "") and (best == "" or _more_at(place, kind, now) < _more_at(best, kind, now)):
 			best = place
-	return {"how": "later", "place": best, "when": Guide.in_words((_refills(best, now) - now) / HOUR, GameClock.hour_of(now))}
+	return {"how": "later", "place": best, "when": Guide.in_words((_more_at(best, kind, now) - now) / HOUR, GameClock.hour_of(now))}
 
 
-func _refills(place: String, now: float) -> float:
-	return maxf(now, state.places.get(place, {}).get("refills_utc", now))
+## When there will be more of a material at a place.
+func _more_at(place: String, kind: String, now: float) -> float:
+	var patch := Patches.giving(self, place, kind)
+	var grown := Patches.back_at(self, place, patch) if patch != "" else INF
+	var washed: float = state.places.get(place, {}).get("refills_utc", now) if int(content.places[place].spots.get(kind, 0)) > 0 else INF
+	return maxf(now, minf(grown, washed))
 
 
 func go_ashore(now: float) -> bool:

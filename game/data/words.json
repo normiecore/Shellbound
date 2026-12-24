@@ -139,6 +139,11 @@
    "sand_dollar": ["A sand dollar. There's nothing here to spend it on, so it stays."],
    "glass": ["Glass, worn smooth by the sea. It looks best where it is."]
   },
+  "patch": {
+   "driftwood": ["That's all the loose wood for now. The sea keeps bringing more."],
+   "fibre": ["Cut short. Long grass is quick to grow back here."],
+   "plant": ["You've just picked this one. It won't be long until there's more."]
+  },
   "look_at": {
    "pipe": ["A bit of stovepipe, sticking out of a dune. There may be a stove on the end of it.", "A stovepipe. The rest is under a good deal of sand."],
     "palm": ["Coconut palm. They lean towards the sea so the nuts can float off.", "A palm. Something small is living up there, going by the noise."],
@@ -647,6 +652,7 @@
       "later": "None nearby just now. There will be more {what} at {place} {when}."
     },
     "plant_where": "{thing} seedlings turn up at {places}.",
+    "plant_wild": "One grows wild at {places}. Pick from it whenever it's in flower. It soon flowers again.",
     "sunny": "Warm from the sun.",
     "dye": "Pull it up, and let go over something you're wearing or something on the line.",
     "dye_missed": "Let go over the thing you want to colour.",

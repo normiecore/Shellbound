@@ -27,6 +27,7 @@ var _told := {}  ## How often a kind of small thing has been spoken of on this v
 var _hook_star: MeshInstance3D
 var _wants := []  ## Kinds of things that an animal is waiting for.
 var _wants_in := 0.0
+var _grow_in := 0.0
 var _lying := 0.0  ## Seconds since one was picked up.
 
 
@@ -80,8 +81,29 @@ func _begin_dressing() -> void:
 
 func _dress_next() -> void:
 	var shore: Shore = _to_dress.pop_front()
-	shore.show_pickups(game.sim.pickups(shore.place, game.clock.now()))
+	_lay_out(shore)
 	shore.show_life(game.sim)
+
+
+## What lies about at a part of the beach, and what grows there to be picked.
+func _lay_out(shore: Shore) -> void:
+	var now: float = game.clock.now()
+	var growing := {}
+	for id: String in Patches.of(game.sim, shore.place):
+		growing[id] = [Patches.AT[shore.place][id], Patches.is_ready(game.sim, shore.place, id, now)]
+	shore.show_pickups(game.sim.pickups(shore.place, now), growing)
+
+
+## What was picked has grown back, and once a beach is bare the sea has brought more, also for somebody who never left.
+func _grow_back() -> void:
+	var now: float = game.clock.now()
+	for shore: Shore in land().parts():
+		for id: String in shore.patches:
+			shore.set_patch(id, Patches.is_ready(game.sim, shore.place, id, now))
+	var here := part()
+	if game.mode == game.Mode.SHORE and _to_dress.is_empty() and not game.walker.is_walking() and not here.pickup_nodes.is_empty() \
+			and Guide.left_lying(game.sim, here.place) == 0 and now >= float(game.sim.state.places[here.place].refills_utc):
+		_lay_out(here)
 
 
 func step(dt: float) -> void:
@@ -96,13 +118,17 @@ func step(dt: float) -> void:
 		var left := Guide.left_lying(game.sim, part().place) if game.shore else 0
 		_lying = _lying + dt if left == _left else 0.0
 		if left != _left or _wants_in <= 0.0:
-			_wants = Guide.wanted_kinds(game.sim) if left > 0 and game.sim.seen("made") else []
+			_wants = Guide.wanted_kinds(game.sim) if game.sim.seen("made") else []
 			_wants_in = 1.0
 		_wants_in -= dt
+		_grow_in -= dt
+		if _grow_in <= 0.0:
+			_grow_in = 1.0
+			_grow_back()
 		_left = left
 		var busy: bool = game.crabs.busy() or game.hud.is_open() or game.mode != game.Mode.SHORE  # Never over somebody being met, or a talk.
 		for shore: Shore in land().parts():
-			shore.glimmer(game.time(), _lying if left > 0 and shore == part() and not busy else 0.0, _wants, game.less_motion())
+			shore.glimmer(game.time(), _lying if shore == part() and not busy else 0.0, _wants, game.less_motion())
 		land().animate(game.time(), dt, game.person.position if game.shore else Vector3(99, 0, 99))
 	_mark_hook()
 	if game.mode == game.Mode.SHORE and land().inland:
@@ -462,6 +488,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	var sim: Sim = game.sim
 	var best: float = game.REACH
 	var pick := -1
+	var patch := ""  ## Or something that grows back.
 	var there: Shore
 	for area: Shore in shore.parts():
 		var spots: Array = sim.state.places[area.place].spots
@@ -471,12 +498,20 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 				best = gap
 				pick = i
 				there = area
+				patch = ""
+		for id: String in area.patches:
+			var gap: float = game.screen_gap(area.patch_middle(id), at)
+			if area.patches[id].gift.visible and gap < best:
+				best = gap
+				pick = -1
+				patch = id
+				there = area
 	# The nearest thing to the touch wins, so a shell lying beside someone doesn't get in the way of talking.
 	var secret: Shore  ## Whichever part has one that is still to be found and lies under this touch.
 	for area: Shore in shore.parts():
 		if Shore.SECRETS.has(area.place) and Shore.SECRETS[area.place] not in sim.state.secrets and _secret_gap(area, at) < game.REACH * 1.2:
 			secret = area
-	if pick >= 0:
+	if pick >= 0 or patch != "":
 		var others := INF
 		for who: String in shore.people:
 			others = minf(others, game.screen_gap(shore.people[who].global_position + Vector3(0, 0.8, 0), at))
@@ -484,6 +519,10 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 			others = minf(others, _secret_gap(secret, at))
 		if others < best:
 			pick = -1
+			patch = ""
+	if patch != "" and pick < 0:
+		game.walker.go([there.spot(patch)] as Array[Vector2i], true, _take_patch.bind(there, patch))
+		return
 	if pick >= 0:
 		game.walker.go([there.pickup_tile(pick)] as Array[Vector2i], true, _take.bind(there, pick))
 		return
@@ -542,6 +581,10 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		_touch_crab(at)  # It moves as it leans in, so the same spot counts twice.
 	elif shore.place == "grass_shoulder" and _touch_old_shell(shore, origin, ray, hit):
 		return
+	elif _bare_patch(at) != "":
+		var bare := _bare_patch(at)
+		game.sound.play("step")
+		game.walker.go([part().spot(bare)] as Array[Vector2i], true, _still_growing.bind(part(), bare))
 	elif _standing_at(at) != null and not shore.is_cut_off(_standing_at(at)):
 		var standing: Vector2i = _standing_at(at)
 		game.sound.play("step")
@@ -630,7 +673,6 @@ func _bit_under(at: Vector2, ground: float, origin: Vector3) -> Array:
 ## Shells and weed look as if they could be taken. They are picked up, looked at and put back, with a word about it the
 ## first times, so that anyone who tries learns that these stay here.
 func _put_back(what: String, there: Vector3) -> void:
-	print("PB ", what, game.hud.toast_text())
 	if game.shore == null:
 		return
 	var here: Shore = game.shore
@@ -789,6 +831,47 @@ func _take(area: Shore, index: int) -> void:
 	game.sound.play("pick")
 	var named: String = {"driftwood": "Wood", "fibre": "Long grass"}.get(kind, kind.capitalize())
 	game.hud.got("%s seed" % game.content.name_of(kind.trim_prefix("seed:")) if kind.begins_with("seed:") else (Satchel.list({kind: many}) if many > 1 else named))
+
+
+## From something that grows back. What is taken flies into the satchel, and the rest stays.
+func _take_patch(area: Shore, id: String) -> void:
+	game.person.action = "pick"
+	await _wait(0.35)
+	if game.person.action == "pick":
+		game.person.action = ""
+	if game.shore == null or not area.patches.has(id):
+		return
+	var got := Patches.take(game.sim, area.place, id, game.clock.now())
+	if got.is_empty():
+		return
+	var gift: Node3D = area.patches[id].gift
+	var flies: MeshInstance3D = game.look.put_mesh(PatchModels.gift(got.kind), area, gift.position, false)
+	flies.rotation = gift.rotation
+	area.set_patch(id, false)
+	game.into_satchel(flies, flies.queue_free)
+	game.sound.play("pick")
+	_lying = 0.0
+	if game.content.plants.has(got.kind):
+		var gift_name: String = game.content.plants[got.kind].gift
+		game.hud.got("%s%s" % [gift_name.left(1).to_upper() + gift_name.substr(1), ", and a seed" if got.seed else ""])
+	else:
+		game.hud.got(Satchel.list({got.kind: got.n}))
+
+
+## The one a touch is on that has nothing to give yet, or "".
+func _bare_patch(at: Vector2) -> String:
+	for id: String in part().patches:
+		if not part().patches[id].gift.visible and game.screen_gap(part().patch_middle(id), at) < game.REACH:
+			return id
+	return ""
+
+
+func _still_growing(area: Shore, id: String) -> void:
+	if game.shore == null or game.hud.toast_text() != "" or not area.patches.has(id):
+		return
+	var said: Dictionary = game.words.steps.patch
+	var lines: Array = said.get(area.patches[id].kind, said.plant)
+	game.hud.say(lines[0])
 
 
 func _find(area: Shore) -> void:

@@ -88,7 +88,7 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 		if sim.state.people.has("bartle") and sim.seen("made"):
 			_ferry(sim, out)
 	if sim.seen("made"):
-		_wanted(sim, place, out)
+		_wanted(sim, place, now, out)
 	if short > 0 and sim.seen("made"):
 		_add(out, "gather", "pickup", {}, gather)
 	if place == "long_sand" and (short <= 0 or sim.seen("made")) and "s_teapot" not in sim.state.secrets:
@@ -142,12 +142,19 @@ static func _wrong_lamp(aims: Array) -> int:
 
 
 ## Something lying here that an animal is waiting for.
-static func _wanted(sim: Sim, place: String, out: Array) -> void:
+static func _wanted(sim: Sim, place: String, now: float, out: Array) -> void:
 	for id: String in MET_AT:
 		var kinds := wanted_kinds(sim, id)
 		for s: Dictionary in sim.state.places[place].spots:
 			if not s.taken and s.kind in kinds:
 				_add(out, "wanted", "pickup", {"who": sim.content.name_of(id).to_lower()}, {"kind": s.kind, "names": Names.called(sim.content, id)})
+				return
+		for patch: String in Patches.of(sim, place):  # Or growing here to be picked, which there always is again.
+			var gives: String = Patches.of(sim, place)[patch]
+			if Patches.is_ready(sim, place, patch, now) and (gives in kinds or "seed:" + gives in kinds):
+				var found: String = sim.content.some_of(gives) if sim.content.plants.has(gives) else {"driftwood": "some driftwood", "fibre": "some long grass"}[gives]
+				_add(out, "wanted", "spot:" + patch, {"who": sim.content.name_of(id).to_lower(), "found": found},
+					{"kind": gives, "names": Names.called(sim.content, id).merged(Names.called(sim.content, gives) if sim.content.plants.has(gives) else {})})
 				return
 
 

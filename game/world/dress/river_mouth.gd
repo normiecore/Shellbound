@@ -13,6 +13,7 @@ const SEATS := {"river_mouth": [["post", Vector3(4.9, 3.42, 6.05), -0.6], ["post
 
 
 static func dress(shore: Shore, nature: Nature) -> void:
+	nature.close = 0.0095  # The fullest view on the island: the whole Green Pool stands behind it.
 	_posts(nature)
 	nature.stands(NEVER)
 	BoathouseModels.house(nature.tall)
@@ -96,7 +97,7 @@ static func _banks(shore: Shore, nature: Nature) -> void:
 			if c[4]:
 				var here := 1.0 if shore.is_blocked(p) or not shore.inside(p.x, p.z) else 0.7
 				if i % 4 == 0:  # One fine big one to a clump, with plain small ones round it. It costs five times as much.
-					nature.put("fern_a", p, rng.randf() * TAU, rng.randf_range(0.7, 1.0) * here, Nature.SMALL)
+					nature.put("fern_a", p, rng.randf() * TAU, rng.randf_range(0.7, 1.0) * here, Nature.SMALL, Color.WHITE, 0.016)
 				else:
 					Scenery.fern(m, p, rng.randf_range(0.42, 0.75) * here)
 			else:
