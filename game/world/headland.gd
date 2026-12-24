@@ -502,5 +502,5 @@ static func animate(s: Shore, time: float, dt: float, watcher: Vector3) -> void:
 		var day: bool = s._look.night < 0.5
 		for bird: Animal in s.animals.honeyeater.find_children("*", "Animal", true, false):
 			Regulars.live(bird, dt, bird.get_parent().global_transform.affine_inverse() * s.to_global(watcher), day)
-	if s.place == "sounding_caves" and s.animals.has("penguin"):
+	if s.place == "sounding_caves" and s.animals.has("penguin") and not Named.all().has("norris"):  # Then he goes about by himself: see world/neighbours/norris.gd.
 		Regulars.live(s.animals.penguin, dt, watcher, s._look.night > 0.3)
