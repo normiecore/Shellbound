@@ -50,3 +50,8 @@ func play() -> void:
 	check(Friends.me(sim) in Friends.offered().map(func(n: Array) -> String: return n[1]), "one of the names shown will do too")
 	Friends.call_me(sim, first)
 	check(main.nipper._by_name("There you are! ").format({"you": first}) == "There you are, %s! " % first, "he greets them by it")
+	main.open_settings()
+	await press("More")
+	await wait(0.6)
+	check(main.hud._sheet.find_children("*", "Button", true, false).any(func(b: Button) -> bool: return b.text == "What you're called"), "it is in Settings, under More")
+	await picture("settings")

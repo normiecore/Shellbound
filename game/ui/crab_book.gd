@@ -5,8 +5,8 @@ extends Control
 
 const CREAM := Color("fdf6e6")
 const THREAD := Color("f2d28b")
-const PAGE := Color("12303f")
-const DIM := Color("2c5466")  ## Outlines of those not met yet.
+const PAGE := Tray.DEEP
+const DIM := Color("3a6874")  ## Outlines of those not met yet.
 const CELL := 160  ## Pixels of each small picture.
 const COLUMNS := 6
 const FORMS := [["little", "Little"], ["grown", "Grown"], ["grand_smooth", "Grand,\nsmooth"], ["grand_ridged", "Grand,\nridged"]]
@@ -17,6 +17,7 @@ var play: CrabPlay
 var _look: Look
 var _safe := Vector2.ZERO
 var _column := VBoxContainer.new()
+var _shelf := HBoxContainer.new()  ## The other books, along the top of each.
 var _turning: Node3D  ## The large picture, going slowly round.
 var _views := []
 var _waiting := []  ## [holder, job, view]: painted a few at a time, so that a page opens at once.
@@ -41,11 +42,37 @@ func _init(from: CrabPlay, page: String, safe: Vector2) -> void:
 		edge.add_theme_constant_override("margin_" + side[0], side[1])
 	add_child(edge)
 	_column.add_theme_constant_override("separation", 6)
-	edge.add_child(_column)
+	_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_shelf.visible = false
+	_shelf.add_theme_constant_override("separation", 6)
+	var whole := VBoxContainer.new()
+	whole.add_theme_constant_override("separation", 8)
+	whole.add_child(_shelf)
+	whole.add_child(_column)
+	edge.add_child(whole)
 	if page == "mine":
 		show_mine()
 	else:
 		show_kinds()
+
+
+## Puts the other books along the top, with this one marked. `all` is Satchel.shelf(). One book alone needs none of that.
+func stand_among(all: Array, this: String) -> void:
+	_shelf.visible = all.size() > 1
+	for each: Array in all if _shelf.visible else []:
+		var b := _answer(each[1], func() -> void:
+			if each[0] != this:
+				play.close_book()
+				play.game.satchel.open_shelf(each[0]), 17)
+		b.custom_minimum_size.y = 46
+		b.icon = play.game.hud.thumbs.get(each[0])
+		b.expand_icon = true
+		b.add_theme_constant_override("icon_max_width", 34)
+		Tray.dress(b)
+		if each[0] == this:
+			b.add_theme_stylebox_override("normal", Tray._well(true, false))
+			b.add_theme_stylebox_override("hover", Tray._well(true, false))
+		_shelf.add_child(b)
 
 
 ## Draws a picture as one dark shape.
@@ -105,6 +132,8 @@ func _answer(text: String, action: Callable, size := 21) -> Button:
 		play.game.sound.effect("tap", 1.0, 0.5)
 		action.call(), size)
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
+	if text in ["Close", "Back"]:  # The way out of a page looks like an answer on the tray.
+		Tray.dress(b)
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if Paper.text > 1.3 and text.length() > 22 else TextServer.AUTOWRAP_OFF
 	return b
 
