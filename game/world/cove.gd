@@ -23,7 +23,7 @@ static func is_at_the_end(sim: Sim) -> bool:
 static func nell_place(sim: Sim) -> String:
 	if Folk.caller(sim) == "nell":  # Up at the table, with a cup of tea.
 		return ""
-	if is_waiting(sim):
+	if is_at_the_end(sim):
 		return "washing_cove"
 	if sim.state.choices.get("c_boat", "") == "leave" and int(sim.state.visit.number) % 3 == 1 and not sim.has_just_chosen("c_boat"):
 		return "long_sand"

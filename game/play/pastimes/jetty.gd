@@ -5,6 +5,8 @@ extends Pastime
 const WAVES := [[0.0, 0.0], [0.8, 1.0], [4.4, 1.0], [5.4, 0.0]]
 const BESIDE := Vector2i(7, 15)
 const NOTES := [0, 4, 7, 12, 16, 19]
+const SHOULDER := Vector3(-1.75, 2.45, 4.1)  ## Of the smaller claw, in the space of its body,
+const END := Vector3(0.16, 0.02, 3.36)  ## and the very end of that claw, from the wrist.
 const CUP := "first_cup"
 
 var words: Dictionary
@@ -64,11 +66,21 @@ func began() -> void:
 
 
 func _look_at_her() -> void:
-	look_from = {"at": func() -> Vector3: return game.shore.global_transform * Vector3(0.0, 1.45, 7.5), "yaw": 2.62, "pitch": 0.10, "distance": 5.6, "fov": 50.0, "lift": 0.55}
+	look_from = {"at": func() -> Vector3: return game.shore.global_transform * Vector3(0.0, 1.45, 7.5), "yaw": 2.62, "pitch": 0.10, "distance": 5.6, "fov": 50.0, "lift": 0.55, "clear": true}
 
 
 func _look_at_both() -> void:
-	look_from = {"at": func() -> Vector3: return game.shore.global_transform * Vector3(0.0, 2.6, 8.2), "yaw": 2.86, "pitch": 0.06, "distance": 11.5, "fov": 54.0, "lift": 1.7}
+	look_from = {"at": func() -> Vector3: return game.shore.global_transform * Vector3(0.0, 2.6, 8.2), "yaw": 2.86, "pitch": 0.06, "distance": 11.5, "fov": 54.0, "lift": 1.7, "clear": true}
+
+
+## From the other side, past the player, where the cup is between her and an eye.
+func _look_at_cup() -> void:
+	look_from = {"at": func() -> Vector3: return _hand() + Vector3(0, 0.05, 0), "yaw": 3.5, "pitch": 0.0, "distance": 7.4, "fov": 50.0, "lift": 0.0, "clear": true}
+
+
+## Down over her shoulder, to see it fit.
+func _look_in_cup() -> void:
+	look_from = {"at": func() -> Vector3: return _hand() + Vector3(0, 0.05, 0), "yaw": 2.7, "pitch": 0.86, "distance": 4.2, "fov": 46.0, "lift": 0.0, "clear": true}
 
 
 func ended() -> void:
@@ -117,14 +129,17 @@ func _begins() -> void:
 func _she_holds_it_up() -> void:
 	_holds = true
 	sound("cup", 0.6, 1.0)
-	_look_at_both()
+	_look_at_cup()
 	if not await _wait(1.4):
 		return
 	_gives = true
 	game.sound.play("crab")
 	sound("rumble", 0.35, 0.8)
 	say(words.comes % game.sentence_name(), 6.0)
-	if not await _wait(3.4):
+	if not await _wait(2.5):
+		return
+	_look_in_cup()
+	if not await _wait(1.2):
 		return
 	sound("clink", 0.7, 0.9)
 	game.buzz(0.45)
@@ -137,14 +152,20 @@ func _she_holds_it_up() -> void:
 	say(words.fits, 6.0)
 	_nell().be_glad(5.0)
 	game.person.be_glad(4.0)
-	if not await _wait(5.0):
+	if not await _wait(4.6):
+		return
+	_look_at_cup()
+	if not await _wait(1.0):
 		return
 	_talk(words.hello, _she_lets_go)
 
 
 func _she_lets_go() -> void:
 	_gives = false
-	if not await _wait(1.6):
+	if not await _wait(1.0):
+		return
+	_holds = false
+	if not await _wait(1.0):
 		return
 	_look_at_her()
 	_talk(words.waved_home if Favours.is_told(game.sim, "r_bartle") else words.waved, _all_wave)
@@ -209,6 +230,8 @@ func step(dt: float) -> void:
 	_wave += dt
 	var nell := _nell()
 	if nell:
+		# Out to the crab with it held up, and round to whoever brought it the rest of the time.
+		nell.rotation.y = lerp_angle(nell.rotation.y, 0.25 if _holds or _wave < 90.0 else PI - 0.6, 1.0 - exp(-dt * 4.0))
 		nell.action = "" if _cup == null else "offer" if _holds else "hold"
 	if is_instance_valid(_cup) and nell:
 		_cup.global_position = _hand() + Vector3(0, -0.02 * _touch * absf(sin(_time * 3.0)) * _give, 0)
@@ -225,13 +248,18 @@ func pose_crab(crab: CrabModel) -> void:
 	if nell == null:
 		return
 	crab.look_at_point(nell.face(), 0.3)
-	# The smaller claw comes round and down, and its very tip goes into the cup.
+	# The smaller claw comes round and down, and its very end goes into the cup.
 	var inside := (crab.transform * crab._body.transform).affine_inverse()
-	var tip := inside * (_hand() + Vector3(0, 0.20 + 1.9 * (1.0 - smoothstep(0.55, 1.0, _give)), 0))
-	var shoulder := Vector3(-1.75, 2.45, 4.1)
+	var cup: Vector3 = inside * (_hand() + Vector3(0, 0.14 + 1.9 * (1.0 - smoothstep(0.55, 1.0, _give)), 0))
 	crab.give = smoothstep(0.0, 0.6, _give)
-	crab.give_tip = tip
-	crab.give_wrist = tip + ((shoulder - tip).normalized() + Vector3(0, 0.75, 0)).normalized() * 3.4
+	var points := Vector3.FORWARD
+	for steep: float in [0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0.0]:  # As far down on it as the arm is long.
+		points = ((cup - SHOULDER).normalized() - Vector3(0, steep, 0)).normalized()
+		var aside := Vector3.UP.cross(points).normalized()
+		crab.give_wrist = cup - Basis(aside, points.cross(aside), points) * END
+		if crab.give_wrist.distance_to(SHOULDER) < 4.35:
+			break
+	crab.give_tip = crab.give_wrist + points * 3.4
 	crab.tap_side = 1
 	crab.tap_claw = 0.0
 	for i in WAVES.size() - 1:

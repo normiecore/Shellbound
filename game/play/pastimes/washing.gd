@@ -15,7 +15,7 @@ const STAND := Vector2i(8, 7)
 const BY_DOOR := Vector2i(11, 5)
 const NOTES := [0, 4, 7, 12, 16]
 const WAVES := [[0.0, 0.0], [0.8, 1.0], [3.4, 1.0], [4.4, 0.0]]
-const SHOT := {"yaw": PI, "pitch": 0.24, "distance": 11.6, "fov": 48.0, "lift": 0.0, "clear": true}
+const SHOT := {"yaw": PI, "pitch": 0.24, "distance": 13.4, "fov": 48.0, "lift": 0.0, "clear": true}
 
 var words: Dictionary
 var cove: Shore
@@ -168,7 +168,7 @@ func _show() -> void:
 	# Leant on the basket, or held up in front of whoever is looking.
 	var foot := cove.at(CupboardModels.BASKET)
 	var stands := Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -0.30) * Basis.from_scale(Vector3.ONE * 0.62), foot + Vector3(0.05, 0.36, -0.52))
-	var held: Transform3D = cove.global_transform.affine_inverse() * game.view.global_transform * Transform3D(Basis.from_scale(Vector3.ONE * 0.78), Vector3(0, -0.60, -4.2))
+	var held: Transform3D = cove.global_transform.affine_inverse() * game.view.global_transform * Transform3D(Basis.from_scale(Vector3.ONE * 0.74), Vector3(0, -0.44, -4.2))
 	_picture.transform = stands.interpolate_with(held, smoothstep(0.0, 1.0, _near))
 
 

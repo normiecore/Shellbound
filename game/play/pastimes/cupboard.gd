@@ -24,6 +24,7 @@ var _t := -1.0  ## Seconds into opening the one on top, or below 0.
 var _peek := 0.0  ## How far a finger has lifted its lid.
 var _peeks := 0.0
 var _shine := 0.0
+var _close := 0.0
 var _time := 0.0
 var _idle := 0.0
 var _asked := false
@@ -224,6 +225,7 @@ func step(dt: float) -> void:
 		_t += dt / (0.35 if game.view.still else 1.0)
 		if _t >= SECONDS:
 			_is_open()
+	_close = move_toward(_close, float(_looks_in), dt)
 	_shine = move_toward(_shine, float(_opened == COUNT and not _has_cup()), dt / 1.6)
 	if _opened == 0 and _idle > 8.0 and not _asked and not _busy:
 		_asked = true
@@ -275,7 +277,7 @@ func _place() -> void:
 	_cup.rotation.y = -0.5 + (1.0 - k) * 1.4
 	var at := _cup.position + Vector3(0.10, 0.35, 0.25)
 	for paint: ShaderMaterial in [_paint, _pictured]:
-		paint.set_shader_parameter("shine", Vector4(at.x, at.y, at.z, _shine * (0.92 + 0.08 * sin(_time * 1.7))))
+		paint.set_shader_parameter("shine", Vector4(at.x, at.y, at.z, _shine * lerpf(1.0, 0.45, _close) * (0.92 + 0.08 * sin(_time * 1.7))))
 
 
 func hour() -> float:

@@ -38,7 +38,7 @@ void fragment() {
 	vec3 seen = normalize((to_room * INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz - here);
 	float gloss = pow(max(0.0, dot(n, normalize(seen + to))), 42.0);
 	vec3 col = c * light + vec3(0.30, 0.22, 0.13) * gloss * exp(-d * d * 0.10);
-	col *= smoothstep(3.0, 1.4, here.z);
+	col *= smoothstep(4.8, 1.2, here.z);
 	col = clamp(col, 0.0, 1.0);
 	if (OUTPUT_IS_SRGB) col = pow(col, vec3(1.0 / 2.2));
 	ALBEDO = col;

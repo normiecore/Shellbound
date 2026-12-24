@@ -113,7 +113,7 @@ static func room(m: MeshKit) -> void:
 	for i in 13:
 		var x := -1.92 + 0.32 * i
 		m.box(Vector3(x, 2.3, -1.25), Vector3(0.31, 4.8, 0.06), m.vary(wall, 0.045), Vector3.ZERO, 0.0)
-	for i in 10:
+	for i in 19:
 		m.box(Vector3(0, -0.03, -1.4 + 0.34 * i), Vector3(4.6, 0.06, 0.33), m.vary(WOOD.darkened(0.12), 0.05), Vector3.ZERO, 0.0)
 	for s: float in [-1.0, 1.0]:
 		for i in 10:
