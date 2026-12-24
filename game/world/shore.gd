@@ -129,6 +129,7 @@ const SPOTS := {
 	"long_sand": {
 		"entry": [10, 13], "pickups": [[4, 11], [8, 9], [12, 12], [6, 6], [13, 8], [3, 8], [10, 5], [9, 14], [7, 12], [2, 11], [11, 7]],
 		"crablets": [11, 10], "secret": [4, 5], "nell": [5, 9],
+		"prints_0": [11, 13], "prints_1": [11, 11], "prints_2": [9, 8], "prints_3": [6, 7], "hut": [8, 5],
 	},
 	"river_mouth": {
 		"entry": [2, 13], "pickups": [[3, 11], [5, 9], [11, 9], [12, 6], [4, 5], [2, 8], [13, 9], [5, 7], [12, 8]],
@@ -174,7 +175,7 @@ var pickup_nodes: Array[Node3D] = []
 var berg: Iceberg  ## Run aground at the left end, while it is here.
 var _look: Look
 ## Where something large of play/pastimes/ stands. Taken from the start, so that nothing is put down there first.
-const STANDING := {"long_sand": [Vector2i(7, 14)], "grass_shoulder": [Vector2i(4, 10)]}
+const STANDING := {"long_sand": [Vector2i(7, 14), Vector2i(7, 3), Vector2i(8, 3), Vector2i(9, 3), Vector2i(7, 4), Vector2i(8, 4), Vector2i(9, 4)], "grass_shoulder": [Vector2i(4, 10)]}
 var _blocked := {}
 var _cut_off := {}  ## Ground with no way to it on foot, such as a ledge behind trees.
 var _lamp_glow: MeshInstance3D

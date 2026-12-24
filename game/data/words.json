@@ -96,6 +96,7 @@
   "teapot": "Hang on. That matches my hat.",
   "question": "That was scratched from the inside, you know. How does a crab get into a teapot?",
   "question_late": "I've been thinking about that old teapot. The crab in the lid was scratched from the inside. How does a crab get into a teapot?",
+  "hut": "It went in small! I've been lying awake over that.",
   "below": "It used to fit in a bell. All this time I've been going about as if I was the small one.",
   "pool": "All my years on this crab, and nobody ever said there was a pool.",
   "s_steps": "Those are worn in the middle. Somebody used them a lot.",
@@ -131,6 +132,7 @@
   "go_down": "Go down to the beach",
   "stay": "Ask {crab} to stay here a while",
   "look_at": {
+   "pipe": ["A bit of stovepipe, sticking out of a dune. There may be a stove on the end of it.", "A stovepipe. The rest is under a good deal of sand."],
     "palm": ["Coconut palm. They lean towards the sea so the nuts can float off.", "A palm. Something small is living up there, going by the noise."],
     "pandanus": ["A pandanus. The fruit looks like a pineapple that has come apart."],
     "rock": ["A good solid rock. Warm on top.", "A rock. The tide has worn one side smooth.", "Little shells are stuck all round the bottom of it."],
@@ -258,6 +260,8 @@
   "frogs": {"goal": "Turn the stone frogs", "say": "That stone frog's spitting at nobody. Touch it and it turns. I think it wants to be looking at the next one.", "stuck": "The water's got as far as this frog. Touch it till it looks at the next one along."},
   "bath": {"goal": "See what's behind the arch", "say": "There's a way along the bottom now, and an arch at the end of it with the light on. After you.", "stuck": "The steps go down here, and the stones go all the way across. Touch the arch by the fall."},
   "lamps": {"goal": "Look at the lamps in the water", "say": "Look at those lamps, on the old landing. Now look at them in the water. Somebody's got it wrong, and I don't think it's the water.", "stuck": "This lamp shows one thing and the water under it shows another. Touch the lamp and it turns."},
+  "prints": {"goal": "Follow the footprints in the wet sand", "say": "Somebody's been along here in boots. You can only see it where it's wet. Touch the last ones, and bring some sea with you.", "stuck": "They stop here, where the sand goes dry. Touch them, then pull the water up after your finger."},
+  "hut": {"goal": "Look inside the buried hut", "say": "There's a whole hut under there. I'd been using it as a hill. After you.", "stuck": "The hatch, in the roof here. Touch it and we'll go down."},
   "boathouse": {"goal": "Look inside the boathouse", "say": "That door's been shut as long as I've been a crab. It isn't now. After you.", "stuck": "The boathouse door, at the end of the boards. Touch it and we'll go in."},
   "back": {"goal": "Walk back down to {crab}", "say": "It's nice here. When you've had enough, touch {crab} and we'll walk back down.", "stuck": "Ready to go home? {crab} is back down the river. Touch any part of it."},
   "hook": {"goal": "Hang a lamp on the tall bare tree", "say": "See that tall bare tree, standing in the water just past the edge of the garden? There's a hook near the top, where the light is. Touch it.", "stuck": "The hook is up in the bare tree, out past the edge of the garden, where the light catches it. Touch it from up here."},
@@ -365,6 +369,46 @@
    "buckets": "A bucket, in the bucket. There may be more to it.",
    "fish": "A fish. It says this isn't where it was going."
   }
+ },
+ "prints": {
+  "nipper": "There are footprints at the water's edge, and then there aren't. I think they need the sea.",
+  "first": "Boots, and somebody very small beside them. They stop where the sand is dry. Pull the water up with a finger.",
+  "again": "They go on from here, if you bring some more sea.",
+  "far": "That's as far as it will run from here. The sand has drunk the rest.",
+  "hollows": [
+   "The water stays here. Two boots, and about ten very small feet.",
+   "Something round was put down here. Then it got up and walked.",
+   "Now the boots are in front, and not looking where they're going.",
+   "Both of them stop here. So does the water. It's going down somewhere."
+  ],
+  "open": "There's a roof under there. It comes with a hatch."
+ },
+ "hut": {
+  "first": "A candle, a bedsheet, and some beach on strings. The one in front of the candle turns.",
+  "again": "The candle hasn't got any shorter.",
+  "after": "They turn a little, to see who it is.",
+  "pictures": [
+   "A small person in a scarf, taking a teapot for a walk. There's somebody in the teapot.",
+   "Later. The teapot has learnt to go for walks on its own.",
+   "Later still. It has moved into the big pot, the one for visitors, and kept the small one as a hat."
+  ],
+  "done": "So that's how a crab gets into a teapot. It goes in small.",
+  "pot": "A big teapot, with a ladder up to it and a doormat. Somebody small has wiped their feet, all of them.",
+  "ask": "Nobody has had tea out of it for a long time. It would just about go in a satchel.",
+  "take": "Take it home",
+  "leave": "Leave it here for now",
+  "got": "Big teapot",
+  "taken": "Somebody used to live in this. The mat comes with it.",
+  "home": [
+   "Nobody in. The lid's off, so they can't have gone far.",
+   "It's still a bit warm. That's not from tea.",
+   "It would do eight for tea, or one for the night."
+  ],
+  "home_taken": [
+   "Somebody's in. They'd like the lid left where it is.",
+   "A small knock comes back.",
+   "It's taken. There may be a queue."
+  ]
  },
  "boathouse": {
   "first": "It's a good deal taller inside than you'd think. There's a lantern on a rope.",
@@ -525,6 +569,7 @@
   "small_lantern_string": "As bright as six fireflies.",
   "half_shell": "Half a shell. Somebody somewhere has the other half.",
   "deep_bell": "Somebody small lived in this until they weren't. There's a crab scratched on it.",
+  "big_teapot": "Somebody small lived in it, and kept a smaller one as a hat. The lid stays off.",
   "ferry_bucket": "The crab used to fit in it. Let it down over the edge.",
   "tin_bath": "It has been a bath, a house and a hat. It's a bath again now.",
   "small_feast_table": "Seats for nobody larger than a thumb.",

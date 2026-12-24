@@ -16,6 +16,8 @@ static func dress(shore: Shore, nature: Nature) -> void:
 	_pools(nature)
 	await Cover.breath()
 	_log(shore, nature)
+	for x in range(7, 10):  # The dune with something in it: look/models/hut_models.gd.
+		shore.kinds[Vector2i(x, 4)] = "pipe"
 	nature.stands(NEVER)  # Drawn together with the palms, but these stay where they are.
 	_palms(shore, nature)
 	await Cover.breath()
