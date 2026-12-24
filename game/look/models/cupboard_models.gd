@@ -44,9 +44,9 @@ static func stairs(m: MeshKit, xf: Transform3D) -> void:
 	m.box(Vector3(-1.62, 1.37, -0.83), Vector3(0.62, 0.07, 0.34), WOOD, Vector3.ZERO, 0.008)
 	# The hatch at the top, and a rail to hold.
 	m.box(Vector3(-1.335, 1.68, -0.62), Vector3(0.06, 0.52, 0.50), CLOTHS[1], Vector3.ZERO, 0.006)
-	m.stick(Vector3(-1.90, 0.22, 0.88), Vector3(-1.90, 0.92, 0.88), 0.035, CLOTHS[3], 6)
-	m.stick(Vector3(-1.90, 1.32, -0.92), Vector3(-1.90, 2.02, -0.92), 0.035, CLOTHS[3], 6)
-	m.stick(Vector3(-1.90, 0.90, 0.92), Vector3(-1.90, 2.00, -0.96), 0.030, CLOTHS[2], 6)
+	m.stick(Vector3(-1.79, 0.22, 0.88), Vector3(-1.79, 0.92, 0.88), 0.035, CLOTHS[3], 6)
+	m.stick(Vector3(-1.79, 1.32, -0.92), Vector3(-1.79, 2.02, -0.92), 0.035, CLOTHS[3], 6)
+	m.stick(Vector3(-1.79, 0.90, 0.92), Vector3(-1.79, 2.00, -0.96), 0.030, CLOTHS[2], 6)
 	# The cupboard, and the frame of its door.
 	for z: float in [DOOR.z + 0.03, DOOR.z - DOOR_SIZE.x - 0.03]:
 		m.box(Vector3(-1.90, 0.50, z), Vector3(0.09, 1.10, 0.07), CREAM, Vector3.ZERO, 0.004)
