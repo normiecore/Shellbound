@@ -74,6 +74,7 @@ func talk(whom: Node3D, called: String, lines: Array, done := Callable(), about 
 	var left := lines.duplicate()
 	_speaks = whom
 	var bubble: Bubble = game.hud.open_bubble(called, _head_on_screen)
+	bubble.waits = game.view.is_leaving
 	var next := func() -> void:
 		if left.is_empty() and about.has("again") and _is_touched():
 			var more: String = about.again.call()
