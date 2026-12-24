@@ -493,12 +493,13 @@ func sight_of(plant: Dictionary) -> Vector2:
 			await drag(Vector2(140, 300), Vector2(240, 300))
 			await wait(0.8)
 		await show_tile(Sim.tile_of(plant))
-		for up: float in [0.1, 0.5, 0.9]:
-			spot = on_screen(main.home.things[int(plant.uid)].global_position + Vector3(0, PlantModels.height(plant.id, int(plant.stage)) * up, 0))
+		for n in 15:  # Up the middle of it first, then beside that: with a table in front, only some of its leaves can be touched.
+			spot = on_screen(main.home.things[int(plant.uid)].global_position + Vector3(0, PlantModels.height(plant.id, int(plant.stage)) * [0.1, 0.5, 0.9][n % 3], 0))
+			spot.x += [0, -7, 7, -14, 14][n / 3]
 			if is_instance_valid(main.tides._pelican) and main.screen_gap(main.tides._pelican.global_position + Vector3(0, 0.75, 0), spot) < main.REACH + 10.0:
 				continue  # A touch there is for the visitor.
 			if main.hands.thing_at(spot) in [plant, sim.item_at(Sim.tile_of(plant))] and (main.hands.gap_to_thing < 15.0 or i == 6):  # Not one that only just counts.
-				if i < 6 and ways.any(func(way: Vector2) -> bool: return main.hands.thing_at(spot + way).get("id") not in [plant.id, sim.item_at(Sim.tile_of(plant)).get("id")]):
+				if (i < 6 or n < 14) and ways.any(func(way: Vector2) -> bool: return main.hands.thing_at(spot + way).get("id") not in [plant.id, sim.item_at(Sim.tile_of(plant)).get("id")]):
 					continue  # Nor one where the wind may blow the next flower under the finger.
 				return spot
 	return spot
