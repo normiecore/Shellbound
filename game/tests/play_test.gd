@@ -250,15 +250,6 @@ func greet_the_four() -> void:
 		await hear_out()
 
 
-## Reads to the end of whatever somebody is saying.
-func hear_out() -> void:
-	for n in 12:
-		if main.hud._sheet == null:
-			return
-		await tap_at(Vector2(195, 300))
-		await wait(0.8)
-
-
 ## Whether a touch there would be for one of the four.
 func is_for_the_four(at: Vector2) -> bool:
 	var line: Crablets = main.home.crablets()
