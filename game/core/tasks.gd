@@ -21,6 +21,7 @@ static var _data: Array = JSON.parse_string(FileAccess.get_file_as_string("res:/
 ## All of them, for `words` as in words.json.
 static func all(sim: Sim, words: Dictionary) -> Array:
 	var out := []
+	_newcomers(sim, words, out)
 	_kin(sim, out)
 	_animals(sim, words, out)
 	_named(sim, words, out)
@@ -73,6 +74,21 @@ static func _add(out: Array, id: String, place: String, kind: String, title: Str
 
 static func _step(text: String, done: bool, idea := "", have := 0, need := 0) -> Dictionary:
 	return {"text": text, "done": done, "idea": idea, "have": have, "need": need}
+
+
+# --- Those who live here and have a name ------------------------------------------------------------------------------
+
+
+## The four in a line: Pim goes first, and then the others.
+static func _newcomers(sim: Sim, words: Dictionary, out: Array) -> void:
+	if not Residents.are_here(sim):
+		return
+	var met := Residents.LINE.size() - Residents.unmet(sim).size()
+	var said: Dictionary = words.mind.line
+	var steps := [_step(said.first, met > 0, "line_late" if Residents.first_words(sim) == "late" else "line_new")]
+	if met > 0:
+		steps.append(_step(said.rest, met == Residents.LINE.size(), "line_rest", met, Residents.LINE.size()))
+	_add(out, "line", HOME, "meet", said.title, steps, {"when": Residents.met_utc(sim)})
 
 
 # --- Animals that would come and live here ----------------------------------------------------------------------------

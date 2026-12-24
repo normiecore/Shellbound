@@ -1,5 +1,5 @@
 {
- "note": "The animals with a name, and every word of theirs. Ids are permanent, because saves refer to them. How a chapter is written is at the top of core/named.gd, and ties and views at the top of core/ties.gd. A plain line is said aloud, at most 110 characters, and one that begins with '~ ' is what they do. At most four lines before the player has something to do. Nothing here may say more than the player has found out.",
+ "note": "The animals with a name, and every word of theirs. Ids are permanent, because saves refer to them. How a chapter is written is at the top of core/named.gd, and ties and views at the top of core/ties.gd. A plain line is said aloud, at most 110 characters, and one that begins with '~ ' is what they do. At most four lines before the player has something to do. Nothing here may say more than the player has found out. The four in a line have more words in 'line', and Pim's first chapter has others for a first visit ('new') and for a home they had moved into before they had names ('late'). {crab} is the big crab's name.",
  "neighbours": {
   "pim": {
    "name": "Pim",
@@ -17,9 +17,155 @@
     {
      "id": "met",
      "says": [
+      "Hello. We've just come up. I'm Pim, I go first.",
+      "We saw this one walk past with a garden on. That's what we're going to be.",
+      "So we came to ask how it's done. It hasn't said. You can copy it with us."
+     ],
+     "new": [
       "You're new. So are we. I'm Pim, I go first.",
-      "We saw this one walk past with a garden on. That's what we're going to be."
+      "We saw this one walk past with a garden on. That's what we're going to be.",
+      "So we came up to ask how it's done. It hasn't said. You can copy it with us."
+     ],
+     "late": [
+      "We've been meaning to introduce ourselves. You've been busy. I'm Pim, I go first.",
+      "We saw this one walk past with a garden on. That's what we're going to be.",
+      "So we came up to ask how it's done. It hasn't said. You can copy it with us."
      ]
+    },
+    {
+     "id": "three",
+     "after": [
+      {
+       "heard": "tuck:edge"
+      }
+     ],
+     "says": [
+      "One. Two. Three. ...One. Two. Three.",
+      "~ Two eyes come up, right beside her foot.",
+      "I wasn't worried. I was counting louder.",
+      "~ She stands next to him for the rest of the morning. It isn't her place in the line."
+     ]
+    },
+    {
+     "id": "charge",
+     "after": [
+      {
+       "chapter": "dilly:petal"
+      }
+     ],
+     "nights": 2,
+     "says": [
+      "I'm in front. But I'm not in charge of anything. It's only where I stand.",
+      "I'd like to be in charge of something. Properly. I've got the neckerchief."
+     ],
+     "choice": {
+      "id": "charge",
+      "ask": "What should Pim be in charge of?",
+      "options": [
+       {
+        "id": "garden",
+        "label": "The garden",
+        "says": [
+         "The garden. All of it? Right. Nobody panic. Bo, stop waving at the garden."
+        ]
+       },
+       {
+        "id": "washing",
+        "label": "The washing line",
+        "says": [
+         "The washing. Right. Big things first, then red things. Then I'll think of a system."
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "id": "sorry",
+     "after": [
+      {
+       "chapter": "dilly:late"
+      }
+     ],
+     "nights": 2,
+     "says": [
+      "I shouted at Dilly for being last. Somebody's got to be last. She's good at it.",
+      "I said sorry. She said, 'What for?' She'd only just got there.",
+      "It's harder than it looks, being in charge. I don't think it's mostly shouting."
+     ]
+    },
+    {
+     "id": "gap",
+     "after": [
+      {
+       "seen": "told:cup"
+      },
+      {
+       "chapter": "pim:charge"
+      }
+     ],
+     "nights": 1,
+     "says": [
+      "You'll have seen there's a place in our line. There's always been one. You keep it, and you don't stand in it.",
+      "Our grandmothers' grandmothers started it. One of theirs got carried off up the beach by a small girl.",
+      "She was only being kind, they think. It never came back. So you keep the place, so it knows where to stand.",
+      "~ She looks at the gap. She looks up at the big one, for a long time. Then she goes to find the others."
+     ]
+    },
+    {
+     "id": "place",
+     "after": [
+      {
+       "chapter": "pim:gap"
+      }
+     ],
+     "nights": 1,
+     "says": [
+      "~ They're all looking up at the big one, and they're standing very close together. There's no gap.",
+      "tuck: We measured. It always was a bit big, for one of us.",
+      "bo: We didn't come to ask how it's done. We came to say we'd kept its place!",
+      "~ The big one is keeping very still. It isn't asleep."
+     ]
+    }
+   ],
+   "lines": [
+    "I count everybody every morning. It's always four. You still have to check.",
+    "One claw up when it puts one claw up. That's the main thing.",
+    "If you see it yawn, tell us. We haven't done yawning.",
+    "Straight line, eyes up, garden on. We've got two of those.",
+    "We've talked about it, and you can stand in the line. Not in front.",
+    {
+     "after": [
+      {
+       "chose": "pim:charge",
+       "is": "garden"
+      }
+     ],
+     "say": "I inspect the garden twice a day. It's all still here. I take that personally."
+    },
+    {
+     "after": [
+      {
+       "chose": "pim:charge",
+       "is": "washing"
+      }
+     ],
+     "say": "Red things go at the front of the line. It isn't favouritism, it's a system."
+    },
+    {
+     "after": [
+      {
+       "heard": "sid:leaf"
+      }
+     ],
+     "say": "Somebody said you took something that wasn't yours. I said you'd have told us. I said it loudly."
+    },
+    {
+     "after": [
+      {
+       "chapter": "pim:place"
+      }
+     ],
+     "say": "I still count every morning. It's five. You still have to check."
     }
    ]
   },
@@ -40,6 +186,72 @@
       "~ He waves at you. Then at the lantern.",
       "I'm Bo! It hasn't waved back yet. It's very busy."
      ]
+    },
+    {
+     "id": "wave",
+     "after": [
+      {
+       "bond": 3
+      }
+     ],
+     "nights": 2,
+     "says": [
+      "~ The big one lifts a claw off the ground. About an inch. Bo falls over.",
+      "It waved! Did everybody see? That was a wave!",
+      "pim: It might have been an itch, Bo.",
+      "It was a wave with an itch in it."
+     ]
+    },
+    {
+     "id": "claw",
+     "after": [
+      {
+       "heard": "dilly:petal"
+      }
+     ],
+     "says": [
+      "I'm not washing this claw. It's the one it waved at.",
+      "pim: You're standing downwind until you do.",
+      "That's all right. I can wave from here."
+     ]
+    }
+   ],
+   "lines": [
+    "I waved at the washing. It waved back for ages.",
+    "~ He waves at you, and forgets to stop.",
+    "I think it nearly waved just now. Did you see? It was more of a lean.",
+    "You waved! It was more of a poke, but it counts.",
+    {
+     "after": [
+      {
+       "heard": "sid:rude"
+      }
+     ],
+     "say": "The gull says the big one's just a rock with a hat on. I waved at him. He looked behind him."
+    },
+    {
+     "after": [
+      {
+       "heard": "button:splint"
+      }
+     ],
+     "say": "I waved at Button the whole time his leg was bad. I don't know if it helped. My arm got better at it."
+    },
+    {
+     "after": [
+      {
+       "heard": "sid:stops"
+      }
+     ],
+     "say": "He waved! The gull! He says he was drying his wing. That's how I started."
+    },
+    {
+     "after": [
+      {
+       "chapter": "pim:place"
+      }
+     ],
+     "say": "I don't wave at it so much now. You don't, with family. You just sit there. ...I waved a bit."
     }
    ]
   },
@@ -59,9 +271,69 @@
     {
      "id": "met",
      "says": [
-      "I'm Dilly. This is a petal.",
-      "It's for the big one, when it's a good time."
+      "I'm Dilly. This is a petal. It's for the big one, when it's a good time."
      ]
+    },
+    {
+     "id": "petal",
+     "after": [
+      {
+       "chapter": "bo:wave"
+      },
+      {
+       "bond": 5
+      }
+     ],
+     "nights": 2,
+     "says": [
+      "~ There's a petal on the big one's claw. It's a bit squashed. It's come a long way.",
+      "It was a good time.",
+      "I was going to say something, but I'd already put it down, and it hadn't shaken it off.",
+      "Now I need another one. There's such a lot of it to do."
+     ]
+    },
+    {
+     "id": "late",
+     "after": [
+      {
+       "heard": "pim:charge"
+      }
+     ],
+     "says": [
+      "Pim says if I walked faster I'd get there with everybody else.",
+      "I did try it. I got there and I hadn't seen anything.",
+      "So I went back and did it again properly."
+     ]
+    }
+   ],
+   "lines": [
+    "I was coming. I found a crumb.",
+    "It was looking the other way. I'll try tomorrow.",
+    "~ She picks something up, looks at both sides of it, and puts it back where it was.",
+    "I know I'm last. It's nice at the back.",
+    {
+     "after": [
+      {
+       "chapter": "dilly:petal"
+      }
+     ],
+     "say": "It's not for anything. It's just so it's got one."
+    },
+    {
+     "after": [
+      {
+       "heard": "walter:quiet"
+      }
+     ],
+     "say": "I sat with the frog for a bit. He didn't sing and I didn't mind. It was the right speed."
+    },
+    {
+     "after": [
+      {
+       "chapter": "pim:place"
+      }
+     ],
+     "say": "I'm still last. Only it isn't the end of the line now, it's next to somebody."
     }
    ]
   },
@@ -84,6 +356,87 @@
       "~ Two eyes come up out of the ground.",
       "pim: That's Tuck. He's saying hello. That was it."
      ]
+    },
+    {
+     "id": "edge",
+     "after": [
+      {
+       "any": [
+        {
+         "placed": "low_wall"
+        },
+        {
+         "placed": "steps"
+        },
+        {
+         "placed": "bench"
+        },
+        {
+         "placed": "flat_stone"
+        },
+        {
+         "placed": "table"
+        }
+       ]
+      }
+     ],
+     "nights": 2,
+     "says": [
+      "~ He's up on something, with both eyes as far out as they go.",
+      "That's the sea. It goes all the way along.",
+      "pim: That's nine words.",
+      "It moves, too."
+     ]
+    },
+    {
+     "id": "under",
+     "after": [
+      {
+       "heard": "pim:three"
+      }
+     ],
+     "says": [
+      "I like it under. You can hear the big one's feet.",
+      "It goes slower when you're asleep. I counted. Pim's not the only one who counts."
+     ]
+    }
+   ],
+   "lines": [
+    "~ Two eyes come up, see that it's you, and stay up.",
+    "~ He digs himself in, a bit less deep than last time.",
+    "~ He says something very small. It might have been hello.",
+    "~ He lifts his hat a little. There is a crab under it.",
+    {
+     "after": [
+      {
+       "chapter": "tuck:edge"
+      }
+     ],
+     "say": "There was a boat. It's gone now. The sea's still there. I checked."
+    },
+    {
+     "after": [
+      {
+       "chapter": "tuck:edge"
+      }
+     ],
+     "say": "I was always going to say something. I was waiting till I had something."
+    },
+    {
+     "after": [
+      {
+       "heard": "agnes:night"
+      }
+     ],
+     "say": "Lots of small ones went in the sea. I showed one which way. It was the way it was going."
+    },
+    {
+     "after": [
+      {
+       "chapter": "pim:place"
+      }
+     ],
+     "say": "There used to be a space next to me. I talked to it. It turns out it was listening."
     }
    ]
   },
@@ -2097,6 +2450,15 @@
    ]
   }
  },
+ "line": {
+  "beach": [
+   "Four very small crabs, standing in a line. They're all looking up at {crab}.",
+   "They look at you. Then at {crab} again. They seem to be comparing.",
+   "The one in front says something, and they all stand up straighter. It doesn't help much."
+  ],
+  "gap": "That's taken.",
+  "all": "They've never asked me how it's done. I'm not offended."
+ },
  "ties": {
   "walter_pearl": {
    "between": [
@@ -2345,6 +2707,25 @@
      "after": [
       {
        "chapter": "nettle:told_mum"
+      }
+     ]
+    }
+   ]
+  },
+  "pim_dilly": {
+   "between": [
+    "pim",
+    "dilly"
+   ],
+   "stages": [
+    {
+     "id": "hurry_up"
+    },
+    {
+     "id": "good_at_last",
+     "after": [
+      {
+       "chapter": "pim:sorry"
       }
      ]
     }

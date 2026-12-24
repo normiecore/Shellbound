@@ -313,7 +313,7 @@ func _look_at_ground() -> void:
 
 ## Where the small ones line up.
 func _not_for_them() -> Dictionary:
-	return {_home.parade_tile: true} if _home.animals.has("crablets") else {}
+	return _home.crablet_tiles()
 
 
 ## Whether something grows or stands in the garden: its name, or one of its tags.
