@@ -103,6 +103,8 @@ func _furnish(now: float) -> void:
 	Bond.ensure(self)
 	Links.ensure(self)
 	MakeSpace.ensure(self)
+	Kin.ensure(self)
+	Named.ensure(self)
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.
@@ -160,6 +162,7 @@ func resume(saved: Dictionary, now: float) -> void:
 		Folk.new_visit(self, now)
 		Favours.new_visit(self)
 	crabs.tick(now)
+	Kin.step(self, now)
 	Patterns.step(self, now, true)
 	state.last_seen_utc = now
 	dirty = true
@@ -178,6 +181,7 @@ func tick(now: float) -> void:
 	Tales.step(self, now)
 	Berg.step(self, now, false)
 	crabs.tick(now)
+	Kin.step(self, now)
 	Patterns.step(self, now)
 	Cups.step(self, now)
 	Hopes.step(self)
@@ -215,6 +219,7 @@ func _shift_pending(by: float) -> void:
 	Tides.shift(self, by)
 	Visits.shift(self, by)
 	Wildlife.shift(self, by)
+	Kin.shift(self, by)
 	Calm.moved(self, stay)
 	crabs.shift(by)
 	_bring_back(state.last_seen_utc + by, by)
@@ -708,6 +713,16 @@ func plant_seed(id: String, tile: Vector2i, now: float) -> Dictionary:
 	return plant
 
 
+## A seed that was sown by mistake is a seed again. Only until it has come up.
+func unplant(plant: Dictionary) -> bool:
+	if int(plant.get("stage", 1)) != 0:
+		return false
+	state.home.plants.erase(plant)
+	state.bag.seeds[plant.id] = int(state.bag.seeds.get(plant.id, 0)) + 1
+	dirty = true
+	return true
+
+
 func is_grown(plant: Dictionary) -> bool:
 	return int(plant.stage) >= int(content.rules.growth_stages)
 
@@ -1163,7 +1178,7 @@ func has_lying(place: String, kind: String, now: float) -> bool:
 	return there.spots.any(func(s: Dictionary) -> bool: return s.kind == kind and not s.taken)
 
 
-## Where the nearest wood, stone or grass is: {how, place, when}. `how` is "down_here", "here", "pool", "heading", "near" or
+## Where the nearest wood, stone or grass is: {how, place, when}. `how` is "down_here", "here", "pool", "dunes", "heading", "near" or
 ## "later", and only "later" has a `when`, in words.
 func where_is(kind: String, now: float) -> Dictionary:
 	var at := here()
@@ -1178,7 +1193,7 @@ func where_is(kind: String, now: float) -> Dictionary:
 		return {"how": "here", "place": landing, "when": ""}
 	var inland := content.inland_of(landing)
 	if not is_walking() and inland != "" and been_to(inland) and has_lying(inland, kind, now):
-		return {"how": "pool", "place": inland, "when": ""}
+		return {"how": "dunes" if inland == "dunes" else "pool", "place": inland, "when": ""}
 	var near := content.neighbours(landing)
 	if not is_walking():
 		for place: String in near:

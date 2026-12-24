@@ -48,6 +48,9 @@ static func live(a: Animal, dt: float, watcher: Vector3, awake := true, shy_of :
 	var what := "rest"
 	if not awake:
 		what = "sleep"
+	elif a.glad > 0.0:
+		a.glad -= dt
+		what = "gentle"
 	elif off < 2.4 and off > shy_of and at < 5.0:
 		what = "gentle"
 	elif at > 11.0 and at < 17.0:

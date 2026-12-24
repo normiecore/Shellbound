@@ -28,26 +28,32 @@ static func of(id: String) -> Dictionary:
 static func mesh(id: String, kind: int) -> ArrayMesh:
 	var called := "%s:%d" % [id, kind]
 	if not _meshes.has(called):
-		var d := of(id)
-		var look: Dictionary = d.kinds[kind]
-		var held: Dictionary = d.shapes[look.shape].held
-		var arrays := []
-		arrays.resize(Mesh.ARRAY_MAX)
-		for what: int in [Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS, Mesh.ARRAY_INDEX]:
-			arrays[what] = held[what]
-		for what: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL]:
-			arrays[what] = _large(what, held[what]).to_vector3_array()
-		for what: int in [Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
-			arrays[what] = _large(what, held[what]).to_vector2_array()
-		var made: PackedByteArray = held[Mesh.ARRAY_CUSTOM0]
-		var stuffs := PackedFloat32Array()
-		stuffs.resize(made.size() * 2)
-		for i in made.size():
-			stuffs[i * 2] = made[i]
-		arrays[Mesh.ARRAY_CUSTOM0] = stuffs
-		arrays[Mesh.ARRAY_COLOR] = _large(Mesh.ARRAY_COLOR, look.colors).to_color_array()
-		_meshes[called] = Better.build(arrays, d.shapes[look.shape].get("simpler", {}))
+		var all := parts(id, kind)
+		_meshes[called] = Better.build(all[0], all[1])
 	return _meshes[called]
+
+
+## What that mesh is made of, as Better.parts_of gives it.
+static func parts(id: String, kind: int) -> Array:
+	var d := of(id)
+	var look: Dictionary = d.kinds[kind]
+	var held: Dictionary = d.shapes[look.shape].held
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	for what: int in [Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS, Mesh.ARRAY_INDEX]:
+		arrays[what] = held[what]
+	for what: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL]:
+		arrays[what] = _large(what, held[what]).to_vector3_array()
+	for what: int in [Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
+		arrays[what] = _large(what, held[what]).to_vector2_array()
+	var made: PackedByteArray = held[Mesh.ARRAY_CUSTOM0]
+	var stuffs := PackedFloat32Array()
+	stuffs.resize(made.size() * 2)
+	for i in made.size():
+		stuffs[i * 2] = made[i]
+	arrays[Mesh.ARRAY_CUSTOM0] = stuffs
+	arrays[Mesh.ARRAY_COLOR] = _large(Mesh.ARRAY_COLOR, look.colors).to_color_array()
+	return [arrays, d.shapes[look.shape].get("simpler", {})]
 
 
 ## Points and the rest of a shape, small enough to store. Colours are kept apart: see small().
@@ -82,6 +88,10 @@ static func _changed(bytes: PackedByteArray, from: Image.Format, to: Image.Forma
 ## What an animal is made from, as one short word.
 static func signature(id: String) -> String:
 	var all := ""
-	for path: String in [Animal.FOLDER + id + ".gd", "res://look/figure.gd", "res://look/plumage.gd"]:
+	var others: Array = Animal.code(id).get_script_constant_map().get("FROM", [])  # Somebody drawn on top of a kind.
+	for path: String in [Animal.FOLDER + id + ".gd"] + others.map(func(o: String) -> String: return Animal.FOLDER + o + ".gd") + ["res://look/figure.gd", "res://look/plumage.gd"]:
 		all += FileAccess.get_file_as_string(path)
+	if "Face.eyes(" in all:
+		var face := FileAccess.get_file_as_string("res://look/face.gd")  # Only what is about drawing, not the moods.
+		all += face.get_slice("## What a mood does", 0) + face.get_slice("# --- Drawing", 1).get_slice("# --- Every frame", 0)
 	return all.md5_text()

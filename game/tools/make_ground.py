@@ -38,6 +38,9 @@ def ramp(a, b, x): x = np.clip((x-a)/(b-a), 0, 1); return x*x*(3-2*x)
 LOOK = {
     'long_sand': dict(sand='f8d29a', pale='fff0ce', damp='cda674', wet='8c6a48', turf=['b7b76c', 'a3ad60'], patch='c9c56c', worn='f3d79a',
                       rim='d3cf90', drip='7f8a48', earth=['e2b878', 'c99a60', 'd9ab6c'], hard=9.0),
+    # The same sand, blown paler. What turns green as it comes back is painted over it by the game (TURF in paint.gdshader).
+    'dunes': dict(sand='f6d6a2', pale='fff2d6', damp='cda674', wet='8c6a48', turf=['f0cd96', 'eac78e'], patch='f0cd96', worn='f3d79a',
+                  rim='fff2d6', drip='b9925c', earth=['e2b878', 'c99a60', 'd9ab6c'], hard=9.0),
     'river_mouth': dict(sand='d9be8c', pale='ecd5a0', damp='a48a62', wet='6d5c42', turf=['93a862', '74955a', '5a8350'], patch='5d7f4c', worn='bfa370',
                         rim='b3bf7c', drip='41603a', earth=['7f5f46', '5f4839', '8d6e50'], hard=.4),
     'green_pool': dict(sand='a09a68', pale='a09a68', damp='6a6a48', wet='4a5038', turf=['74975a', '5a8652', '487650'], patch='3f6b45', worn='8a7f5e',
@@ -70,7 +73,7 @@ class Board:
         for y, r in enumerate(rows):
             p = places[y//16]; own = y%16
             for x, c in enumerate(r):
-                if c not in '~=': self.tile[y, x] = .1+.35*(int(c, 16)-1)+(.15 if own < 12 or p == 'green_pool' else 0)
+                if c not in '~=': self.tile[y, x] = .1+.35*(int(c, 16)-1)+(.15 if own < 12 or p in ('green_pool', 'dunes') else 0)
         self.real = self.tile.copy()
         if places == ['grass_shoulder']:          # the old shell covers this ground, and its stair is built below
             self.tile[1:6, 9:14] = 1.65; self.tile[6:8, 11] = 1.65
@@ -722,7 +725,7 @@ def make(places, folder):
     t0 = time.time(); b = Board(places); b.trod = worn_ways(b); b.sand_height = None
     limit = {p: LOOK[p]['hard'] for p in places}
     every = sorted(set(np.round(b.tile[b.tile > 0], 4)))
-    cut = min(limit.values()) if len(places) == 1 else .4
+    cut = .4 if 'green_pool' in places else min(limit.values())
     soft = {h: b.region(h, True) for h in every if h < cut}; hard = {h: b.region(h, False) for h in every if h >= cut}
     for tiles in (soft, hard):                  # each one lies inside the one below it
         below = None
@@ -769,5 +772,5 @@ def make(places, folder):
 
 if __name__ == '__main__':
     Path(sys.argv[1]).mkdir(parents=True, exist_ok=True)
-    for places in (['long_sand'], ['green_pool', 'river_mouth'], ['grass_shoulder'], ['sounding_caves'], ['washing_cove']):
+    for places in (['dunes', 'long_sand'], ['green_pool', 'river_mouth'], ['grass_shoulder'], ['sounding_caves'], ['washing_cove']):
         if len(sys.argv) < 3 or places[-1] in sys.argv[2:]: make(places, sys.argv[1])

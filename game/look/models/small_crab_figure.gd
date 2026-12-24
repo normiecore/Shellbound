@@ -18,7 +18,23 @@ const STRIDE := 0.105  ## How far a foot goes ahead of and behind its own place,
 const SHUT := deg_to_rad(SmallCrabModels.LID_OPEN + 33.0)  ## How far a lid turns to close.
 const FLAT := -SmallCrabModels.LEAN
 
+## What a mood adds to whatever it is doing, for the same moods that animals have (Face.MOODS). Its smile is painted on, so
+## the eyes, lids, feelers and claws do the work.
+const MOODS := {
+	"glad": {UP: 0.014, LIDS: 0.30, FEEL: 0.25, TILT: 0.10},
+	"curious": {UP: 0.018, LOW: -0.35, STALK: 0.08, TILT: 0.20, FEEL: 0.25, PITCH: 0.05},
+	"wary": {BACK: -0.02, LOW: 0.25, LIDS: 0.30, FEEL: -0.15, TUCK: 0.06},
+	"sad": {UP: -0.014, LOW: 0.40, LIDS: 0.42, WORRY: 0.34, FEEL: -0.35, NOD: 0.16},
+	"cross": {LIDS: 0.40, WORRY: -0.34, PITCH: 0.05, FEEL: -0.20, LIFT_A: 0.16, LIFT_B: 0.16},
+	"shy": {BACK: -0.025, LOW: 0.35, LIDS: 0.30, WORRY: 0.22, TILT: -0.14, TUCK: 0.08, OUT_A: -0.25, OUT_B: -0.25, LIFT_A: 0.16, LIFT_B: 0.16},
+	"tired": {UP: -0.016, LOW: 0.45, LIDS: 0.62, FEEL: -0.25, NOD: 0.08},
+	"surprised": {UP: 0.026, LOW: -0.60, FEEL: 0.45, BACK: -0.02, OUT_A: 0.30, OUT_B: 0.30, LIFT_A: 0.35, LIFT_B: 0.35, OPEN_A: 0.4, OPEN_B: 0.4},
+	"proud": {UP: 0.028, PITCH: -0.09, LOW: -0.10, LIDS: 0.42, OUT_A: 0.35, OUT_B: 0.35},
+}
+
 var pose := ""
+var mood := ""  ## One of MOODS, or "" for its usual self. It may be left on.
+var talking := 0.0  ## Seconds it will go on saying something.
 var since := 0.0  ## Seconds in this pose.
 var joy := 0.0  ## Seconds left of hopping about.
 var squash := 0.0  ## 1 at a landing or a touch, and down from there.
@@ -78,10 +94,12 @@ func _init() -> void:
 	_step.resize(6)
 	_step.fill(1.0)
 	_blink = randf_range(0.5, 4.0)
+	least = Outfit.FINE
 
 
-## Gives it the body and shell of its kind and age. `borrowed` is another crab of the same age, whose shell it has on.
-func dress(look: Look, kind: String, age: String, shell: String, glaze: int, flower: Color, keeps := [], borrowed := {}) -> void:
+## Gives it the body and shell of its kind and age. `borrowed` is another crab of the same age, whose shell it has on. `clothes` is what
+## Wardrobe.on() gives.
+func dress(look: Look, kind: String, age: String, shell: String, glaze: int, flower: Color, keeps := [], borrowed := {}, clothes := {}) -> void:
 	material_override = look.joined
 	if not _shade:
 		lighten_shadow()
@@ -110,13 +128,13 @@ func dress(look: Look, kind: String, age: String, shell: String, glaze: int, flo
 		glaze = int(borrowed.glaze)
 		keeps = borrowed.get("keeps", [])
 	var shell_kind: String = borrowed.get("kind", kind)
-	var key := "%s %s %s %s %d %s %s" % [kind, shell_kind, age, shell if age == "grand" else "", glaze, flower.to_html() if shell_kind == "garden" else "", keeps]
+	var key := "%s %s %s %s %d %s %s %s" % [kind, shell_kind, age, shell if age == "grand" else "", glaze, flower.to_html() if shell_kind == "garden" else "", keeps, clothes]
 	if not _worn.has(key):
 		if _worn.size() > 40:
 			_worn.clear()
 			_tops.clear()
 		var on := SmallCrabModels.shell_mesh(shell_kind, age, shell, glaze, flower, keeps)
-		wear([[on, "shell"]] + SmallCrabModels.parts(kind, age, shell, glaze, flower, keeps).slice(1))
+		wear([[on, "shell"]] + SmallCrabModels.parts(kind, age, shell, glaze, flower, keeps).slice(1) + Outfit.parts(SmallCrabModels.seats(kind, age), clothes))
 		_worn[key] = mesh
 		_tops[key] = _top_of(on)
 	else:
@@ -207,6 +225,7 @@ func _foot_rest(i: int) -> Vector3:
 ## `at` and `yaw` are where it stands and which way it faces, in the space it walks about in.
 func step(dt: float, time: float, at: Vector3, yaw: float) -> void:
 	since += dt
+	talking = maxf(0.0, talking - dt)
 	squash = move_toward(squash, 0.0, dt * 2.6)
 	joy = move_toward(joy, 0.0, dt)
 	if _was == Vector3.INF or at.distance_squared_to(_was) > 4.0:
@@ -322,6 +341,18 @@ func _aim_for(t: float) -> void:
 		_to[FEEL] = 0.4
 		_claw(0, 0.75, 0.70 + 0.2 * sin(joy * 17.0), 0.2, 0.35, _snap(joy, 2.7))
 		_claw(1, 0.75, 0.70 - 0.2 * sin(joy * 17.0), 0.2, 0.35, _snap(joy + 0.2, 2.7))
+	if pose not in ["nap", "heap", "hide"]:
+		var felt: Dictionary = MOODS.get(mood, {})
+		for part: int in felt:
+			_to[part] += felt[part]
+		if talking > 0.0:  # It talks with its claws, one and then the other, and nods along.
+			var word := maxf(0.0, sin(t * 9.0)) * (0.6 + 0.4 * sin(t * 2.3))
+			_to[NOD] += 0.09 * word
+			_to[UP] += 0.008 * word
+			_to[FEEL] += 0.16 * sin(t * 6.0)
+			var side := ARM + PER_ARM * (int(t * 0.8) % 2)
+			_to[side + 1] += 0.22 + 0.20 * word
+			_to[side + 4] += 0.45 * word
 	if tucked >= 0.0:
 		_to[TUCK] = tucked
 		_quick = maxf(_quick, 16.0)

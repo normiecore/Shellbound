@@ -54,6 +54,7 @@ var quiet := Quiet.new(self)
 var pastimes := Pastimes.new(self)
 var islanders := Islanders.new(self)
 var wildlife := AnimalPlay.new(self)
+var kin := KinPlay.new(self)
 var together := Together.new(self)
 var crab_button := CrabButton.new(self)
 var moods := CrabMoods.new(self)  ## The giant crab's.
@@ -126,7 +127,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, quiet, pastimes, together, moods, cups, sites, hopes, bond, links, space]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, bond, links, space]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
@@ -235,6 +236,7 @@ func _start(begin_again := false) -> void:
 	weather.begin()
 	islanders.begin()
 	wildlife.begin()
+	kin.begin()
 	cups.begin()
 	bond.begin()
 	if sim.seen("water") and not sim.seen("nipper"):
@@ -507,6 +509,8 @@ func _process(dt: float) -> void:
 	quiet.step(dt)
 	islanders.step(dt)
 	wildlife.step(dt)
+	kin.step(dt)
+	dressing.step(dt)
 	links.step(dt)
 	nipper.step(dt)
 	noticing.step(dt)
@@ -525,7 +529,7 @@ func _process(dt: float) -> void:
 	look.set_lamps(_lamps())
 	hud.dark = look.night
 	if Engine.get_process_frames() % 10 == 0:
-		hud.no_sky = _land_behind(hud.hint_at()) or (mode == Mode.SHORE and sim.walked_in != "")  # The pool has rock all round.
+		hud.no_sky = _land_behind(hud.hint_at()) or (mode == Mode.SHORE and sim.walked_in == "green_pool")  # The pool has rock all round.
 	here_home().houses.how = build.house_view() if build.on else (HouseView.INSIDE if hands.busy() else HouseView.WHOLE)
 	here_home().houses.high = build.is_high() if build.on else (hands.is_high() if hands.busy() else House.is_up(walker.tile))
 	here_home().look_in(walker.tile if mode == Mode.HOME and not build.on else Vector2i(-99, 0), here_home().to_local(view.global_position))
@@ -534,7 +538,8 @@ func _process(dt: float) -> void:
 	_animate_drops(dt)
 	_guide()
 	_label_things()
-	sound.set_scene(ashore.part().place if shore else "sea", light_now(), crab_is_moving())
+	var heard: String = ashore.part().place if shore else "sea"
+	sound.set_scene("long_sand" if heard == "dunes" else heard, light_now(), crab_is_moving())
 
 
 ## From a beach the garden's shadows fall where nobody can see them, and from further inland so do the crab's. Each of
@@ -648,6 +653,7 @@ func _come_back(now: float) -> void:
 	bond.begin()
 	_approach = 0.0  # It has long walked in, and may even have gone on from there.
 	wildlife.begin()
+	kin.begin()
 	var pose := crab_pose()
 	crab.jump_to(pose[0], pose[1])
 	set_mode(Mode.HOME)
@@ -765,9 +771,9 @@ func _aim_view(dt: float) -> void:
 		if House.is_up(walker.tile):
 			middle.y += HouseView.STOREY
 		var there := middle.lerp(person.global_position, clampf(1.5 - view.zoom, 0.5, 1.0))
-		view.follow(dt, crab.yaw(), there + Vector3(0, 0.4, 0))
+		view.follow(dt, crab.yaw(), dressing.look_at_them(there + Vector3(0, 0.4, 0), dt))
 	view.pace = lerpf(view.pace, 2.2, 1.0 - exp(-dt * 0.8))
-	look.keep_clear(view.position, shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO, view.shot in ["shore", "pool", "frogs", "lamps", "vanes", "hut", "behind", "cliff", "cave"] or view.shot == "framed" and view.framed.get("clear", false))
+	look.keep_clear(view.position, shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO, view.shot in ["shore", "pool", "dunes", "frogs", "lamps", "vanes", "hut", "behind", "cliff", "cave"] or view.shot == "framed" and view.framed.get("clear", false))
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - dt)
 		view.position += Vector3(sin(_time * 31.0), sin(_time * 37.0 + 1.0), 0) * 0.07 * minf(_shake, 1.0)
@@ -1266,11 +1272,15 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		sound.play("tap")
 		view.recentre()
 		return
+	if kin.tap_home(at, minf(REACH * 0.75, hands.gap_to_thing - 6.0)):
+		return
 	if wildlife.tap_home(at, minf(REACH * 0.75, hands.gap_to_thing - 12.0)):
 		return
 	# Moths sleep on the lantern and frogs sit in the bowl, and it is mostly the lantern or the bowl that is wanted.
 	for id: String in home.animals:
 		if home.animals[id].visible and screen_gap(home.animal_middle(id), at) < minf(REACH * 0.75, hands.gap_to_thing - 12.0) and not hands.hides(home.animal_middle(id)):
+			if kin.touch_settled(id):
+				return
 			hud.say(Sayings.turn(sim, "touch " + id, words.creatures_home[id][sim.creature_step(id)]))
 			wildlife.touched(id)
 			sound.play("chirp")
@@ -1516,6 +1526,7 @@ func _tend(plant: Dictionary) -> void:
 		return
 	home.pop(int(plant.uid), 0.06, false)
 	chores.tend(plant, "pick" if sim.has_gift(plant, now) else "water")
+	arrange.tending(plant)
 
 
 func _water(plant: Dictionary) -> void:

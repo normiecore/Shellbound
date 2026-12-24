@@ -8,7 +8,8 @@ const KINDS := [
 	{"id": "chick", "name": "Fluffy brown chick", "back": "7d6d63", "crown": "716259", "face": "8a7a6e", "bill": "4a4347", "feet": "dcb8a8", "eye": "7f8488", "edge": 0.0},
 	{"id": "white_flippered", "name": "White-flippered", "back": "9ba6ae", "crown": "8b979f", "face": "c6cbc9", "bill": "44454d", "feet": "eac8b8", "eye": "b4babb", "edge": 1.0},
 ]
-const ABOUT := {"size": 0.42, "coat": "feather", "speed": 0.32, "stride": 0.15, "gait": "waddle", "reach": 0.4}
+const ABOUT := {"size": 0.42, "coat": "feather", "speed": 0.32, "stride": 0.15, "gait": "waddle", "reach": 0.4,
+	"face": {"yaw": 0.72, "low": -0.05}}
 const WHITE := Color("f4efe4")
 const CALM := -2.51  ## For kit.glow: without the clay specks, which look like dirt on white.
 const HIP := Vector3(0, 0.070, -0.010)
@@ -57,7 +58,7 @@ static func build(a: Animal, kind: int) -> void:
 			[Vector3(0.0135, 0.004, 0.0105), Vector3(0.0092, 0.003, 0.0070), Vector3(0.0034, 0.002, 0.0028)],
 			func(_u: float, v: float, _p: Vector3) -> Color: return Color("b99a94").lerp(bill, smoothstep(0.15, 0.6, v)), 6, 4)
 	a.on("head")
-	a.eyes(Vector3(0.0345, 0.3720, 0.0565) * Vector3(puff, 1, 1), 0.0130, Color(k.eye), Vector3(0.84, 0.10, 0.50), 0.80)
+	Face.eyes(a, Vector3(0.0315 * puff, 0.3745, 0.0545), 0.0185, {"lid": crown.lightened(0.10), "iris": Color(k.eye).darkened(0.12), "yaw": ABOUT.face.yaw, "pupil": 0.62})
 	m.glow = CALM
 	for s: float in [-1.0, 1.0]:
 		var side := "l" if s < 0.0 else "r"

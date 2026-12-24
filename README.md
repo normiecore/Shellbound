@@ -71,6 +71,8 @@ first two change, and players see none of them.
 - What a change does to the look: `scripts/places.py build/places` takes 28 places in the iPhone's renderer in under a
   minute and counts draws and triangles; `--before OLD` compares with an earlier set. It fails when a place costs more
   than 180 draws or 260k triangles.
+- Before a major release `scripts/speed.py` measures the whole game against its limits: every place, the fullest gardens, script
+  time, what piles up in a long sitting and the size. `--before OLD.json` sets it beside the last one.
 - The look is glazed pottery. Models are made in code, then `scripts/improve-meshes.sh` rounds them and stores soft
   light in them with Blender. Run it after changing a model, or that model shows its plain shape. Each model has its own
   file in `game/look/better/`, so commit what it changed there, and run it once more after merging two branches that did.
@@ -87,6 +89,9 @@ first two change, and players see none of them.
   met, `world/critters.gd` moves them, `world/haunts.gd` knows where they can be (a place's dress file may list `SEATS`),
   `world/regulars.gd` makes those with a fixed home, and `play/wildlife.gd` ties it to the game. `tests/meet.gd` takes
   pictures of them where they live, and `tests/wildlife_test.gd` checks the rules.
+- Animals who know you: `core/kin.gd` keeps who lives at home (name, age, favourite, what was made for them, what happened),
+  `play/kin.gd` shows it, `ui/kin_book.gd` is their page and `data/kin.json` has the words. `play/potting.gd` shapes a bowl
+  or a nest on the potter's wheel once there is somebody to make it for. `tests/kin_test.gd` and `tests/kin_play_test.gd`.
 - `look.rest(step)` draws the world only 30 or 20 times a second, for moments when little moves.
 - `tests/long_test.gd` goes round every place again and again and fails when anything piles up. In Godot 4.8 a file that is
   read with `load()` on another thread leaves an object behind each time, so load on the main thread and keep hold of it.

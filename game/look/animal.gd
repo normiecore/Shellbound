@@ -5,10 +5,14 @@ extends Figure
 ##   const ABOUT   how big it is and how it gets about
 ##   static func build(a: Animal, kind: int)              draws it
 ##   static func act(a: Animal, what: String, t: float)   poses it, `t` seconds into doing `what`
+## Somebody with a name has a file too, such as animals/monty.gd, and is made in the same way: Animal.make(look, "monty"). It
+## may draw on a kind's file, and lists those in const FROM := ["bowerbird"], so that it is stored again when they change.
+## ABOUT.acts are the things only this one does. See can().
 ## act() only says where the joints are at that moment. Going from one thing to the next is blended here, so it never jumps.
 
 const FOLDER := "res://look/models/animals/"
 const BLEND := 0.32  ## Seconds from one pose to the next.
+const MOST_WITH_FACE := 24  ## Joints in one with a face. The others have Figure.MOST.
 
 var id := ""
 var kind := 0
@@ -20,12 +24,20 @@ var way := 0.0  ## Metres gone, so that feet keep up with the ground.
 var pace := 0.0  ## Metres a second just now.
 var climb := 0.0  ## Metres a second upwards, for wings.
 var near := Vector3.INF  ## What it is looking at, in its own space, or INF for nothing.
+var lids := 0.0  ## How far they are down, 0 to 1. For act() to set, for those with a face.
 var shut := false  ## Eyes closed. Set by act() while it sleeps.
+var young := 0.0  ## 1 is very small: a large head on a small body, and ears to grow into.
+var glad := 0.0  ## Seconds it will go on making something of somebody it knows. See Regulars.live().
+var mood := ""  ## One of Face.MOODS, for those with a face. "" is its usual self. It may be left on.
+var nature := ""  ## One of Face.NATURES: what this one is like, whatever its mood. "" is neither one thing nor another.
+var talking := 0.0  ## Seconds it will go on saying something.
 var ease_ := 0.0  ## 0 is wary and 1 is quite at home with whoever is watching.
 var _code: GDScript
 var _part_way := 1.0
 var _blink := 2.0
 var _shown := {}
+var _face := PackedFloat32Array()  ## Where the face has got to, in the order of Face.PARTS. Empty for those without one.
+var _look := Vector2.ZERO  ## Where the eyes look, across and up.
 var _to_turn := PackedVector3Array()  ## Where act() wants the joints.
 var _to_shift := PackedVector3Array()
 var _to_size := PackedVector3Array()
@@ -89,6 +101,8 @@ static func make(look: Look, id_: String, kind_ := 0, fresh := false) -> Animal:
 		a.set_meta("no_shadow", true)  # Or Shore.set_far would give it one.
 	for list: PackedVector3Array in [a._to_turn, a._to_shift, a._to_size, a._at_turn, a._at_shift, a._at_size, a._from_turn, a._from_shift, a._from_size]:
 		list.resize(a._parent.size())
+	if a.names.has("lid_l"):
+		a._face = Face.aims("", a.about.get("face", {}))
 	a._from_size.fill(Vector3.ONE)
 	a._at_size.fill(Vector3.ONE)
 	a.step(0.0)
@@ -108,6 +122,16 @@ func play(what: String, again := false) -> void:
 	since = 0.0
 
 
+## Gives it a nature that goes with a number that stays the same, such as who it is at home.
+func be_somebody(uid: int) -> void:
+	nature = Face.NATURES.keys()[absi(hash("%s %d" % [id, uid])) % Face.NATURES.size()]
+
+
+## Whether it knows how to do this. Every one can rest, go, sleep and be wary.
+func can(what: String) -> bool:
+	return what in ["rest", "go", "sleep", "wary"] or what in about.get("acts", [])
+
+
 ## Whether it is still on its way from one pose to the next.
 func is_changing() -> bool:
 	return _part_way < 1.0
@@ -116,12 +140,13 @@ func is_changing() -> bool:
 ## Call every frame that it can be seen. `gone` is how far it has moved since the last one.
 func step(dt: float, gone := 0.0) -> void:
 	since += dt
-	clock += dt
+	clock += dt * float(Face.NATURES.get(nature, {}).get("tempo", 1.0))
 	way += gone
 	if dt > 0.0:
 		pace = lerpf(pace, gone / dt, 1.0 - exp(-dt * 8.0))
 	_part_way = minf(1.0, _part_way + dt / BLEND)
 	shut = false
+	lids = 0.0
 	_to_turn.fill(Vector3.ZERO)
 	_to_shift.fill(Vector3.ZERO)
 	_to_size.fill(Vector3.ONE)
@@ -129,12 +154,18 @@ func step(dt: float, gone := 0.0) -> void:
 	_code.act(self, doing, since)
 	for part: String in about.get("hidden", []):
 		swell(part, Vector3.ONE * float(_shown.get(part, 0.001)))
-	if names.has("eyes"):
+	if names.has("eyes") or not _face.is_empty():
 		_blink -= dt
 		if _blink < 0.0:
 			_blink = randf_range(2.4, 6.5)
 		if shut or _blink < 0.13:
 			swell("eyes", Vector3(1.0, 0.10, 1.0))
+	if young > 0.0:
+		swell("head", Vector3.ONE * (1.0 + 0.24 * young))
+		for ear: String in ["ear_l", "ear_r"]:
+			swell(ear, Vector3.ONE * (1.0 + 0.16 * young))
+	if not _face.is_empty():
+		_feel(dt)
 	var k := smoothstep(0.0, 1.0, _part_way)
 	for i in _to_turn.size():
 		_at_turn[i] = _to_turn[i] if k >= 1.0 else _from_turn[i].lerp(_to_turn[i], k)
@@ -143,7 +174,58 @@ func step(dt: float, gone := 0.0) -> void:
 		turn(i, _at_turn[i])
 		shift(i, _at_shift[i])
 		stretch(i, _at_size[i])
+	if not _face.is_empty():
+		_look_out(dt)
 	show_pose()
+
+
+## One with a face has more joints than Figure allows for.
+func put_on(ready: Mesh, reach := 0.5) -> void:
+	assert(_parent.size() <= (Figure.MOST if not names.has("lid_l") else MOST_WITH_FACE))
+	mesh = ready
+	custom_aabb = mesh.get_aabb().grow(reach) if mesh.get_surface_count() > 0 else AABB()
+	RenderingServer.skeleton_allocate_data(_bones, _parent.size())
+	if is_inside_tree():
+		RenderingServer.instance_attach_skeleton(get_instance(), _bones)
+	_stirred = true
+	show_pose()
+
+
+# --- The face, for those who have one: see Face -------------------------------------------------------------------
+
+
+func _feel(dt: float) -> void:
+	talking = maxf(0.0, talking - dt)
+	var to := Face.aims(mood if mood != "" else Face.DOING.get(doing, ""), about.get("face", {}), Face.NATURES.get(nature, {}))
+	var ease_to := 1.0 - exp(-dt * 6.0)
+	for i in to.size():
+		_face[i] = lerpf(_face[i], to[i], ease_to)
+	# Words come in bursts, no two alike.
+	var say := 0.0
+	if talking > 0.0:
+		say = absf(sin(clock * 11.0)) * (0.55 + 0.45 * chance(floorf(clock * 3.4))) * smoothstep(0.0, 0.15, talking)
+	if talking > 0.0 or mood != "":  # Whoever it is with has all of its attention, whatever it was doing.
+		watch("head", 0.55 * clampf(_face[Face.LOOK], 0.0, 1.0))
+	Face.hold(self, _face, say if not shut else 0.0)
+
+
+## The eyes go first and the head follows. With nobody to look at they look ahead, and now and then somewhere else.
+func _look_out(dt: float) -> void:
+	var beat := floorf(clock * 0.7)
+	var to := Vector2(chance(beat), 0.5 * chance(beat + 0.5)) * 0.3
+	if near != Vector3.INF:
+		var i: int = names.head
+		var on := Transform3D.IDENTITY
+		var up := i
+		while up >= 0:
+			on = bent(up) * on
+			up = _parent[up]
+		var way := on.affine_inverse() * near - _hinge[names.low]
+		var at := Vector2(atan2(way.x, way.z), atan2(way.y, Vector2(way.x, way.z).length()))
+		if absf(at.x) < 1.3:
+			to = to.lerp(at.clamp(Vector2(-0.8, -Face.REACH.y), Vector2(0.8, Face.REACH.y)), clampf(_face[Face.LOOK], 0.0, 1.0))
+	_look = _look.lerp(to, 1.0 - exp(-dt * 14.0))
+	Face.pose(self, _face, _look, 1.0 if shut else maxf(lids, smoothstep(0.0, 0.05, 0.16 - _blink)))
 
 
 # --- For act(): where the joints are at this moment. Whatever is not mentioned is at rest, and joints that a creature

@@ -98,6 +98,7 @@ class Pal:
 	var turn := 0  ## Counts the things it has gone to, so that it goes round them all.
 	var offset := Vector3.ZERO  ## Out of the way of somebody's feet.
 	var looks := ""
+	var dressed := false  ## It has something on, and knows it.
 	var stuck := 0.0  ## Seconds until it looks again for somewhere to stand, when there was nowhere.
 
 	func size() -> float:
@@ -113,6 +114,7 @@ var flower := Color("f3a0b4")  ## What the garden crab grows.
 var games: CrabGames  ## What they do together. Only at home, and not at a friend's.
 var went: Callable  ## (pal, where to, what then): told of every walk, so that friends' phones can show the same.
 var rung: Callable  ## (pal, what): a sound it makes by itself.
+var clothes: Callable  ## (its place in the saved home) to what it wears, as Wardrobe.on() gives it.
 var still := false  ## Less movement was asked for.
 var follows := false  ## At a friend's: where each one goes is said by the friend's phone, and has to come true here.
 var _look: Look
@@ -210,11 +212,13 @@ func remove(p: Pal) -> void:
 
 ## Gives it the right mesh for its age, shell and glaze.
 func _dress(p: Pal) -> void:
-	var looks := "%s %s %s %d %s %s" % [p.c.kind, p.c.age, p.c.shell, int(p.c.glaze), p.c.get("keeps", []), flower.to_html() if p.c.kind == "garden" else ""]
+	var worn: Dictionary = clothes.call(p.c) if clothes.is_valid() else {}
+	var looks := "%s %s %s %d %s %s %s" % [p.c.kind, p.c.age, p.c.shell, int(p.c.glaze), p.c.get("keeps", []), flower.to_html() if p.c.kind == "garden" else "", worn]
 	if looks == p.looks:
 		return
 	p.looks = looks
-	p.whole.dress(_look, p.c.kind, p.c.age, p.c.shell, int(p.c.glaze), flower, p.c.get("keeps", []))
+	p.whole.dress(_look, p.c.kind, p.c.age, p.c.shell, int(p.c.glaze), flower, p.c.get("keeps", []), {}, worn)
+	p.dressed = not worn.is_empty()
 	p.whole.perky = CrabWays.of(p.c.kind, "perky")
 	p.whole.bouncy = CrabWays.of(p.c.kind, "bouncy")
 
@@ -1062,7 +1066,7 @@ func _hold_pose(p: Pal, time: float, dt: float, eye: Camera3D) -> void:
 		if p.small <= 0.0:
 			p.small = CrabWays.pause(p.c.kind)
 			if p.pose in AT_EASE:
-				w.play(CrabWays.small_habit(p.c.kind))
+				w.play(["bow", "wiggle", "look_out", "polish"][randi() % 4] if p.dressed and randf() < 0.3 else CrabWays.small_habit(p.c.kind))
 	var yaw := p.yaw + (PI if w.pose == "back" else 0.0) + (CrabWays.of(p.c.kind, "sidle") if walk else 0.0)
 	p.node.rotation.y = lerp_angle(p.node.rotation.y, yaw, 1.0 - exp(-dt * 9.0))
 	_look_somewhere(p, dt)

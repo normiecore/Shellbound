@@ -11,7 +11,7 @@ const ROOM := 10.0  ## Seconds nobody has said anything before a caption nobody 
 const SMALL_NEWS := 18.0  ## Seconds nobody has said anything before small news from home.
 const LEDGE := 0.3  ## Height differences above this are jumped.
 const STAYS := 40.0  ## Seconds an idea keeps its place when something newer comes up.
-const LEADS_TO := {"berg": "ice", "tide_home": "tide", "pool_home": "pool"}  ## An idea at home, and the same one on the beach.
+const LEADS_TO := {"berg": "ice", "tide_home": "tide", "pool_home": "pool", "dunes_home": "dunes"}  ## An idea at home, and the same one on the beach.
 const PASSING := ["ride", "wait", "rest", "show", "extra", "lift"]  ## Nothing is lost when these make way at once.
 const SKIPS := {"look": 14.0, "sky": 22.0, "wear": 26.0, "choose": 60.0}  ## Nice to try, but nobody has to. He moves on after this many seconds.
 const LOOK_IN := [22.0, 34.0, 60.0]  ## Seconds without getting anywhere before he looks in on the player, each time. Then he lets them be.
@@ -21,7 +21,7 @@ const AWAY := 90.0  ## Seconds without a touch after which nobody is watching, a
 const CHAT := 55.0  ## Seconds of quiet before he mentions something.
 const CHATS := 5  ## At most this many in one visit.
 const SHY := ["wait", "rest", "terrace", "beach", "pick_some", "water_some"]  ## Ideas he keeps for when he is asked, or says once a visit.
-const ONCE := ["plant", "make_new", "make_for", "pick", "water", "book", "cook_new"]  ## Said once a visit too. After that the line at the top is enough.
+const ONCE := ["plant", "make_new", "make_for", "pick", "water", "book", "cook_new", "kin_water", "kin_food", "kin_stroke"]  ## Said once a visit too. After that the line at the top is enough.
 const HOW := 2  ## Times he explains each step of making and planting, ever.
 
 var game: Node
@@ -1025,6 +1025,8 @@ func _goal_tile() -> Vector2i:
 				return Sim.tile_of(thing)
 		"tile":
 			return idea.tile
+		"kin":
+			return game.kin.tile()
 		"beach":
 			return Vector2i(5, 5)
 		"face":
@@ -1080,7 +1082,7 @@ func _walk(dt: float) -> void:
 		var goal := _tile if not _path.is_empty() else _goal_tile()
 		# He waits by the thing, or stays within a few steps of the player if it is nothing in particular.
 		var far := Vector2(goal - _tile).length()
-		var pointing: bool = is_ashore(idea.get("at", "")) or idea.get("at", "") in ["thing", "beach", "face", "hook", "doorstep"]
+		var pointing: bool = is_ashore(idea.get("at", "")) or idea.get("at", "") in ["thing", "kin", "beach", "face", "hook", "doorstep"]
 		if _path.is_empty() and (far > (1.5 if pointing else 3.2) or _tile == game.walker.tile or not _open(_tile)):
 			var to := _beside(goal)
 			if to != _tile:

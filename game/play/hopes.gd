@@ -13,7 +13,7 @@ func _init(main: Node) -> void:
 
 func _ready() -> void:
 	game.sim.happened.connect(func(kind: String, hope: String) -> void:
-		if kind == "hope":
+		if kind == "hope" and game.words.hopes["true"].has(Hopes.kind_of(hope)):
 			game.nipper.later(game.words.hopes["true"][Hopes.kind_of(hope)]))
 
 

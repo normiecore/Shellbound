@@ -96,7 +96,10 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 	if place == "long_sand" and (short <= 0 or sim.seen("made")) and "s_teapot" not in sim.state.secrets:
 		_add(out, "ring", "secret")
 	_stories(sim, place, out)
-	if pool != "" and not sim.been_to(pool):
+	if pool == "dunes":
+		if not sim.been_to(pool) and sim.seen("made"):
+			_add(out, "dunes", "spot:way_in")
+	elif pool != "" and not sim.been_to(pool):
 		_add(out, "pool", "path")
 	elif pool == "green_pool" and not sim.state.people.has("olive"):
 		_add(out, "pool_again", "path")
@@ -413,11 +416,15 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 		if here.is_empty() or int(here.get("visits", 0)) == 0:
 			_add(out, "new_beach", "beach", {"place": sim.content.place_in(place)})
 		elif sim.content.inland_of(place) != "" and not sim.been_to(sim.content.inland_of(place)):
-			_add(out, "pool_home", "beach")
+			if sim.content.inland_of(place) != "dunes":
+				_add(out, "pool_home", "beach")
+			elif sim.seen("made"):
+				_add(out, "dunes_home", "beach")
 		if place == "river_mouth" and sim.seen("made") and sim.content.secrets.has("s_hook") and "s_hook" not in sim.state.secrets and int(here.get("visits", 0)) > (0 if sim.seen("hook") else 1):
 			_add(out, "hook", "hook")
 	if not sim.crabs.mine().is_empty() and not sim.seen("crab_book"):  # Once somebody small lives here, there is a book they are in.
 		_add(out, "book", "satchel")
+	_kin(sim, out)
 	var fresh_seed := sim.seen("planted") and _next_seed(sim) != "" and not _grows_here(sim, _next_seed(sim))
 	if fresh_seed:
 		_add(out, "plant", "satchel", _seed_words(sim), {"show": _next_seed(sim), "names": Names.called(sim.content, _next_seed(sim))})
@@ -450,6 +457,33 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 		_garden(sim, now, out)
 	if sim.seen("planted") and not fresh_seed and _next_seed(sim) != "":  # More of the same can wait.
 		_add(out, "plant", "satchel", _seed_words(sim), {"show": _next_seed(sim), "names": Names.called(sim.content, _next_seed(sim))})
+
+
+const KIN := {"meet": "kin_meet", "bowl": "kin_bowl", "nest": "kin_nest", "water": "kin_water", "food": "kin_food", "stroke": "kin_stroke"}  ## By what it wishes for.
+
+
+## What somebody who lives here would like (core/kin.gd), one thing at a time: to be met, a bowl made on a wheel, a nest, or what
+## it asks for today.
+static func _kin(sim: Sim, out: Array) -> void:
+	for c: Dictionary in Kin.about(sim):
+		var wish := Kin.wish(sim, c)
+		if wish in ["", "name"]:  # It is asked for its name as soon as it has had a drink.
+			continue
+		if not Kin.HOUSE.has(wish):
+			_add(out, KIN[wish], "kin", {"name": Kin.called(c)})
+			return
+		var made: String = Kin.HOUSE[wish]
+		var wheels: Array = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == Kin.WHEEL)
+		if sim.stored_count(made) > 0:
+			_add(out, "kin_put", "satchel", {"name": Kin.called(c), "thing": wish}, {"show": made})
+		elif not wheels.is_empty():
+			_add(out, KIN[wish], "thing", {"name": Kin.called(c)}, {"uid": int(wheels[0].uid)})
+		elif sim.stored_count(Kin.WHEEL) > 0 or sim.can_make(Kin.WHEEL):
+			_add(out, "kin_wheel", "satchel", {"name": Kin.called(c)}, {"show": Kin.WHEEL})
+		elif sim.seen("shore") and not sim.is_walking():
+			var has: Array = Kin.wheel_parts(sim)
+			_add(out, "kin_stuff", "beach", {"name": Kin.called(c)}, {"have": has[0], "need": has[1]})
+		return
 
 
 ## What is ready to pick and what could do with water. Once picking is familiar this comes after anything new, and the
