@@ -12,8 +12,11 @@ compile() {  # folder, sdk, target
   local flags=(-isysroot "$(xcrun --sdk "$2" --show-sdk-path)" -target "$3" -O2 -Wall -Wno-unused-function "-DSHELLBOUND_CLOUDKIT=${SHELLBOUND_CLOUDKIT:-0}")
   xcrun --sdk "$2" clang "${flags[@]}" -c "$from/binding.c" -o "$work/$1/binding.o"
   xcrun --sdk "$2" clang "${flags[@]}" -fobjc-arc -fmodules -c "$from/apple.m" -o "$work/$1/apple.o"
-  xcrun libtool -static -o "$work/$1/libapple_link.a" "$work/$1/binding.o" "$work/$1/apple.o"
+  xcrun --sdk "$2" clang "${flags[@]}" -fobjc-arc -fmodules -c "$from/lock.m" -o "$work/$1/lock.o"
+  xcrun libtool -static -o "$work/$1/libapple_link.a" "$work/$1/binding.o" "$work/$1/apple.o" "$work/$1/lock.o"
 }
+xcrun clang -fobjc-arc -fmodules -Wall -framework Foundation -framework Security -o "$work/lock_test" "$from/lock.m" "$from/lock_test.m"
+"$work/lock_test"
 compile phone iphoneos arm64-apple-ios15.0
 compile simulator iphonesimulator arm64-apple-ios15.0-simulator
 xcodebuild -create-xcframework -library "$work/phone/libapple_link.a" -library "$work/simulator/libapple_link.a" \
