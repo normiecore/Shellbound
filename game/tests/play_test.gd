@@ -479,6 +479,12 @@ func water_in_a_row() -> void:
 
 
 func tend_all() -> void:
+	# The four small crabs stand among the plants until each has said hello, and a touch near them is theirs until then.
+	for i in 4:
+		if main.residents.line() == null or main.residents._waiting().is_empty():
+			break
+		main.residents.talk_next()
+		await end_talk("a small crab's hello")
 	for plant: Dictionary in sim.state.home.plants.duplicate():
 		var now: float = main.clock.now()
 		var gift := sim.has_gift(plant, now)
