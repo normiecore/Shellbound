@@ -21,6 +21,7 @@ static var _data: Array = JSON.parse_string(FileAccess.get_file_as_string("res:/
 ## All of them, for `words` as in words.json.
 static func all(sim: Sim, words: Dictionary) -> Array:
 	var out := []
+	_kin(sim, out)
 	_animals(sim, words, out)
 	_places(sim, out)
 	_sock(sim, words, out)
@@ -100,6 +101,35 @@ static func _animals(sim: Sim, words: Dictionary, out: Array) -> void:
 		var place: String = Guide.MET_AT[id]
 		_add(out, "animal_" + id, place if sim.been_to(place) else HOME, "animal", words.guide[id].goal, steps, {"note": words.mind.animal,
 			"when": float(sim.state.creatures.get(id, {}).get("since_utc", 0.0)), "pin": "animal:" + id if at == "" and not sim.needs_met(id) else ""})
+
+
+## Somebody small to look after, from the day it turns up until it is grown. What comes next is only there once it is wanted.
+static func _kin(sim: Sim, out: Array) -> void:
+	var said: Dictionary = Kin.data.tasks
+	for c: Dictionary in Kin.mine(sim):
+		if c.from == "settled":
+			continue
+		var wish := Kin.wish(sim, c)
+		var called := Kin.called(c)
+		var steps := [_step(said.meet, c.met, "kin_meet")]
+		if c.met:
+			var has_wheel: bool = c.made.has("bowl") or Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == Kin.WHEEL)
+			var parts := Kin.wheel_parts(sim)
+			steps.append(_step(said.wheel, has_wheel, "kin_wheel" if sim.can_make(Kin.WHEEL) or sim.stored_count(Kin.WHEEL) > 0 else "kin_stuff", parts[1] if has_wheel else parts[0], parts[1]))
+			for what: String in ["bowl", "nest"]:
+				var there: bool = c.made.has(what)
+				if there or wish == what:
+					if what == "nest" or has_wheel:
+						steps.append(_step(said[what], there or sim.stored_count(Kin.HOUSE[what]) > 0, "kin_" + what))
+						if not there and sim.stored_count(Kin.HOUSE[what]) > 0:
+							steps.append(_step(said["put_" + what], false, "kin_put"))
+				if what == "bowl" and there:
+					steps.append(_step(said.name, c.name != "", ""))
+			if said.has(wish) and wish in ["water", "food", "stroke"]:
+				steps.append(_step(said[wish], false, "kin_" + wish))
+		var grown: Array = c.moments.filter(func(m: Dictionary) -> bool: return m.what == "grown")
+		_add(out, "kin_%d" % int(c.uid), HOME, "animal", said.raise.format({"name": called}) if c.met else said.title, steps,
+			{"note": said.note if c.met else "", "done": c.age == "grown", "when": float(grown[-1].t) if not grown.is_empty() else 0.0})
 
 
 # --- What goes on at each place ---------------------------------------------------------------------------------------

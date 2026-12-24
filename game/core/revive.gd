@@ -98,6 +98,8 @@ static func look_after(sim: Sim, now: float) -> Array:
 		while step(sim, place) < LAST and wants(sim, place, now).all(func(w: Dictionary) -> bool: return w.have >= w.need):
 			set_step(sim, place, step(sim, place) + 1, now)
 			sim._event("revived", "%s:%d" % [place, step(sim, place)], now)
+			if place == "dunes" and step(sim, place) == LAST:
+				Named.do(sim, "marram", "way", now)  # There is shelter now for whoever used to live there.
 			if place not in out:
 				out.append(place)
 	return out

@@ -44,6 +44,7 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		_keep(state.crabs.book, "crabs.book", said, func(b: Variant) -> bool: return b is Dictionary)
 		for id: String in state.crabs.book:
 			_fill(state.crabs.book[id], {"met_utc": 0.0, "met_at": "long_sand", "stamps": [], "glazes": []}, "crabs.book." + id, said)
+	Kin.mend(state, said)
 	if state.has("wardrobe"):
 		_only(state.wardrobe.items, "wardrobe.items", said, func(g: Variant) -> bool: return g is Dictionary and g.get("id") is String)
 		for g: Dictionary in state.wardrobe.items:
