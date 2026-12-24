@@ -498,6 +498,8 @@ func tend_all() -> void:
 		# would. A touch that nothing answered is never tried again, because that is what this looks for.
 		if not done.call() and not main.chores.busy() and main.hud.toast_text() != "":
 			print("the %s at %s was not reached: \"%s\"" % [plant.id, Sim.tile_of(plant), main.hud.toast_text()])
+			if main.close.is_on():  # Whoever it was has something to say, and is heard out.
+				await end_talk("what they say in front of the plant")
 			await wait(5.0)
 			await tap_at(await sight_of(plant))
 		await until(done, "tending the %s at %s, %s" % [plant.id, Sim.tile_of(plant), aim], 15.0)
@@ -520,6 +522,8 @@ func sight_of(plant: Dictionary) -> Vector2:
 			spot = (spot + Vector2([0, -7, 7, -14, 14][n / 3], 0)).round()  # A finger is told in whole points.
 			if is_instance_valid(main.tides._pelican) and main.screen_gap(main.tides._pelican.global_position + Vector3(0, 0.75, 0), spot) < main.REACH + 10.0:
 				continue  # A touch there is for the visitor.
+			if main.beckon._may_show() and main.beckon._here.any(func(who: Dictionary) -> bool: return main.beckon._spot(who) != Vector2.INF and spot.distance_to(main.beckon._spot(who) + BeckonMarks.MIDDLE) < Beckon.REACH + 10.0):
+				continue  # And there it is for whoever has something to say.
 			if main.hands.thing_at(spot) in [plant, sim.item_at(Sim.tile_of(plant))] and (main.hands.gap_to_thing < 15.0 or i == 6):  # Not one that only just counts.
 				if (i < 6 or n < 14) and ways.any(func(way: Vector2) -> bool: return main.hands.thing_at(spot + way).get("id") not in [plant.id, sim.item_at(Sim.tile_of(plant)).get("id")]):
 					continue  # Nor one where the wind may blow the next flower under the finger.
