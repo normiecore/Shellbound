@@ -98,8 +98,8 @@ func island() -> void:
 			{"id": "peace", "after": [{"tie": "goose_duck:speaking"}], "with": ["goose"], "says": ["goose: Evening.", "Evening."], "choice": {"id": "where", "ask": "Where?", "options": [
 				{"id": "in", "label": "In", "at": {"goose": "home", "duck": "home"}}, {"id": "out", "label": "Out"}]}}]},
 		"goose": {"name": "Goose", "at": "river_mouth", "before": ["~ It looks the other way."],
-			"views": [{"id": "doubtful", "keeps": 6}, {"id": "unsure", "after": [{"heard": "hen:fell"}], "keeps": 3}, {"id": "easy", "after": [{"neighbour": "goose", "n": 2}], "keeps": 0}],
-			"chapters": [{"id": "met", "after": [{"heard": "hen:fell"}], "says": ["You waited for her."]}, {"id": "tired", "tender": "It's a long one.", "says": ["I'm tired of it."]}]}},
+			"views": [{"id": "doubtful", "keeps": 6}, {"id": "unsure", "after": [{"heard": "hen:late"}], "keeps": 3}, {"id": "easy", "after": [{"neighbour": "goose", "n": 2}], "keeps": 0}],
+			"chapters": [{"id": "met", "after": [{"heard": "hen:late"}], "says": ["You waited for her."]}, {"id": "tired", "tender": "It's a long one.", "says": ["I'm tired of it."]}]}},
 		"ties": {"goose_duck": {"between": ["goose", "duck"], "stages": [{"id": "not_speaking"}, {"id": "speaking", "after": [{"chapter": "goose:tired"}]}]}}}
 	check("a made-up island can be used", Named.fault(content) + Ties.fault(content) == "")
 	var sim := Sim.new(content, 7)
