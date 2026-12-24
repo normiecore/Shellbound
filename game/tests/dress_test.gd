@@ -171,6 +171,7 @@ func somebody_with_a_name() -> void:
 	await pull("garment", str(int(own("woolly_hat").uid)))
 	await over(middle)
 	check(own("woolly_hat").at == "basket", "Norris won't have a red hat")
+	check(main.hud.toast_text().begins_with("Norris"), "and says so: %s" % main.hud.toast_text())
 	own("woolly_hat").dye = "silver_grass"
 	check(main.dressing.offer({"who": "norris"}).is_empty(), "nobody offers clothes to somebody they haven't met")
 	Named.of(sim).norris = Named.NEW.duplicate(true)

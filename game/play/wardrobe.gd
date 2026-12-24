@@ -315,11 +315,13 @@ func who_at(at: Vector2, finger: Vector2) -> Dictionary:
 	var p: SmallCrabs.Pal = game.crabs.under(at, finger)
 	var c: Dictionary = game.kin.who_at([at, finger]) if game.shore == null and not game.rooms.on() else {}
 	var gap := func(where: Vector3) -> float: return minf(game.screen_gap(where, at), game.screen_gap(where, finger))
-	var id := _named_at(at, finger)
-	if id != "" and p == null:  # Nobody else has any business where they are.
-		return _known("named:" + id).merged({"at": game.view.unproject_position(_middle_of("named:" + id))})
 	var there := _middle_of(Kin.key(c)) if not c.is_empty() else Vector3.INF
-	if p != null and (c.is_empty() or there == Vector3.INF or gap.call(p.middle()) <= gap.call(there)):  # Whoever is nearer.
+	var id := _named_at(at, finger)
+	if id != "":  # Whoever is nearest.
+		var them := _middle_of("named:" + id)
+		if (p == null or gap.call(them) < gap.call(p.middle())) and (there == Vector3.INF or gap.call(them) < gap.call(there)):
+			return _known("named:" + id).merged({"at": game.view.unproject_position(them)})
+	if p != null and (c.is_empty() or there == Vector3.INF or gap.call(p.middle()) <= gap.call(there)):
 		return _known(CrabPlay.key(p.c)).merged({"at": game.view.unproject_position(p.middle()), "pal": p})
 	if not c.is_empty():
 		return _known(Kin.key(c)).merged({"at": game.view.unproject_position(there) if there != Vector3.INF else at, "kin": c})
