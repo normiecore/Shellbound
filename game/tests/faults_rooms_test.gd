@@ -596,6 +596,16 @@ func case_bees_come_again_outside() -> void:
 	check(life.bees.is_empty(), "and none are left over outside")
 
 
+## A music stand in a room was silent, and all of its notes were heard at once at the door.
+func case_music_is_heard_in_a_room() -> void:
+	await calm([["music_stand", 21, 1]])
+	await go_in()
+	main.crabs.tune([0, 4, 7], 0.2)
+	await wait(1.5)
+	check(main.crabs._notes.is_empty(), "every note has been played: %d left" % main.crabs._notes.size())
+	await go_out()
+
+
 ## The same in the game itself, with fingers all over a room: things carried about, houses put away around the player, the
 ## phone put away and the game closed in the middle of anything.
 func case_nothing_is_lost_by_playing_in_rooms() -> void:

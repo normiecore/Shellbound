@@ -197,6 +197,7 @@ func step(dt: float) -> void:
 	game.postcards.step(dt)
 	if not on():
 		return
+	game.crabs._play_notes(dt)  # The music stand and the bottles sound in here too.
 	var hour: float = game.shown_hour(dt)
 	game.hud.dial.hour = hour
 	game.hud.dial.own = game.light_override == ""
