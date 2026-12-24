@@ -85,9 +85,9 @@ static func _pools(nature: Nature) -> void:
 	BeachModels.starfish(s, Vector3(7.15, 0.30, 7.35), 0.17, Color("f0a03c"), 1.0)
 	BeachModels.starfish(s, Vector3(-5.55, 0.50, 6.55), 0.25, Color("d9486a"), 0.2, Vector3(0.35, 1, -0.3))
 	BeachModels.starfish(s, Vector3(-6.95, 0.34, 7.1), 0.19, Color("e8703c"), 0.9)
-	BeachModels.urchin(s, Vector3(6.45, 0.18, 7.35), 0.17, Color("5a3f78"))
-	BeachModels.urchin(s, Vector3(-6.1, 0.20, 7.25), 0.19, Color("5a3f78"))
-	BeachModels.urchin(s, Vector3(-3.4, 0.08, 7.85), 0.14, Color("7a3f5a"))
+	BeachModels.urchin(s, Vector3(5.80, 0.30, 7.62), 0.15, Color("5a3f78"))
+	BeachModels.urchin(s, Vector3(-5.68, 0.33, 7.12), 0.16, Color("5a3f78"))
+	BeachModels.urchin(s, Vector3(-3.06, 0.19, 7.80), 0.12, Color("7a3f5a"))
 	for a: Array in [[6.3, 0.26, 6.75, "f58f8f"], [7.2, 0.26, 6.85, "f0b7d0"], [-7.1, 0.30, 6.5, "f58f8f"], [-6.2, 0.30, 6.45, "8fd0a0"], [-3.9, 0.16, 7.5, "f0b7d0"]]:
 		BeachModels.anemone(s, Vector3(a[0], a[1], a[2]), 0.13, Color(a[3]))
 	BeachModels.coral(s, Vector3(7.45, 0.36, 7.5), 0.9, Color("f0907c"))

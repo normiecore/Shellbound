@@ -1,15 +1,15 @@
 extends SceneTree
 ## Pictures of animals where they live, in the game itself: the view that a player has, then each of them from close by.
 ## VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path game --rendering-driver vulkan --rendering-method mobile
-##   --resolution 400x860 -s res://tests/meet.gd -- OUT.png PLACE_LIGHT [who=id,id:kind,...] [after=seconds] [turn=degrees] [stand=x,y] [regulars=yes]
-## PLACE is a landing, green_pool or home. Without `who` it is whoever the rules send. `regulars` pictures those who live there.
+##   --resolution 400x860 -s res://tests/meet.gd -- OUT.png PLACE_LIGHT [who=id,id:kind,...] [after=seconds] [turn=degrees] [stand=x,y] [regulars=yes] [things=id,id]
+## PLACE is a landing, green_pool or home. Without `who` it is whoever the rules send. `regulars` pictures those who live there. `things` are all that stands in the garden.
 
 
 func _initialize() -> void:
 	var args := Array(OS.get_cmdline_user_args())
 	var out: String = args.pop_front()
 	var name_: String = args.pop_front()
-	var opt := {"who": "", "after": "3", "turn": "", "stand": "", "seed": "7", "regulars": "no"}
+	var opt := {"who": "", "after": "3", "turn": "", "stand": "", "seed": "7", "regulars": "no", "things": ""}
 	for a: String in args:
 		opt[a.get_slice("=", 0)] = a.get_slice("=", 1)
 	seed(int(opt.seed))
@@ -24,6 +24,16 @@ func _initialize() -> void:
 	main.light_override = light
 	var shot: GDScript = load("res://tests/shot.gd")
 	shot.furnish(main)
+	var home_: Dictionary = main.sim.state.home
+	if opt.things != "":
+		home_.items = []
+		home_.plants = []
+	for id: String in opt.things.split(",", false):
+		for i in 80:
+			if main.sim.can_place(id, Vector2i(i % 10, i / 10), 0):
+				home_.items.append({"id": id, "from_place": "long_sand", "skin": null, "uid": int(home_.next_uid), "tile": [i % 10, i / 10], "turn": 0, "placed_utc": 0.0, "placed_at": "long_sand", "memory": null})
+				home_.next_uid = int(home_.next_uid) + 1
+				break
 	main.sim.state.visit.number = int(opt.seed)
 	main.cover.visible = false
 	main.crabs.close_book()
