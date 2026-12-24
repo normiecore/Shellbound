@@ -171,6 +171,27 @@ func case_a_story_counts_however_they_leave() -> void:
 	check(not pastime("chamber")._answered(), "the crab can still be heard down there")
 
 
+## Back from the steamed-up wall, a touch on it said the tiles were plain, and the wiping couldn't go on.
+func case_a_steamed_wall_can_be_gone_back_to() -> void:
+	await calm([], [], "river_mouth")
+	Calm.part(sim, "bath").erase("told")
+	await go_ashore()
+	var it := pastime("bath")
+	await begin(it)
+	await wait(1.0)
+	it._turn_tap()
+	await until(func() -> bool: return it._wiping and not it._busy, "the tiles steam up", 20.0)
+	it.back()
+	await wait(3.0)
+	check(it.on and not it._wiping, "one step back")
+	main.hud.hush()
+	await tap_at(on_screen(it._root.global_transform * BathModels.WALL))
+	await wait(1.0)
+	check(it._wiping and it._told() == 0, "a touch on the wall goes on with it")
+	check(main.hud.toast_text() not in [it.words.dry] + it.words.pictures, "and nothing is told before it is wiped")
+	it.leave()
+
+
 ## Taken home, and up the steps at once.
 func case_the_bell_comes_along() -> void:
 	var it: Pastime = await ashore_for("chamber", func() -> void: Calm.part(sim, "chamber").merge({"told": 3, "answered": true}, true))

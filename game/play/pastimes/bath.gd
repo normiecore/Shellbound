@@ -447,6 +447,10 @@ func _to_the_tap(then: Callable) -> void:
 
 ## Dry tiles rattle under a finger. They are loose.
 func _touch_wall(at: Vector2) -> void:
+	if _fog_to == 1.0:  # Still steamed up: on with the wiping.
+		_wiping = true
+		_look(NEAR, BathModels.WALL + Vector3(0, -0.35, 0))
+		return
 	if _side > 0 and _told() > 0:
 		say(words.pictures[_side - 1], 7.0)
 		sound("clink", 0.4, 1.3)
