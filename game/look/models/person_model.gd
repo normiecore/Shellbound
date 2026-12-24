@@ -125,6 +125,7 @@ func build_own(look: Look, own: Dictionary) -> void:
 func _start(look: Look) -> void:
 	_look = look
 	rig.material_override = look.joined
+	rig.lighten_shadow()
 	add_child(rig)
 	var up := Vector3(_broad, _tall, 1.0)
 	var top := Vector3(0, 0.97 * _tall, 0)
