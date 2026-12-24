@@ -17,7 +17,8 @@ extends RefCounted
 ## `tender` is what they say before something sad, so that the player can say "another day". Then it is asked again.
 ##
 ## `lines` is what they say on a day with no news. `before` is what they do when touched before they'll talk: somebody who
-## seemed to be part of the scenery, until something the player did changed their mind.
+## seemed to be part of the scenery, until something the player did changed their mind. `things` is what is said about things
+## of theirs, by name.
 
 const OPEN := 3  ## With so many who have something new to tell, nobody else turns up.
 const KNOWN := 2  ## Chapters after which somebody has said what they want, and there is room for another face.
@@ -266,7 +267,7 @@ static func fault(content: Content) -> String:
 	for id: String in all():
 		if not about(id).has("name") or ":" in id:
 			return id + " has no name, or a colon in the id"
-		var said := _words(about(id).get("before", []) + about(id).get("lines", []))
+		var said: Array = _words(about(id).get("before", []) + about(id).get("lines", [])) + about(id).get("things", {}).values()
 		var asked := []
 		var told := []
 		for l: Variant in about(id).get("lines", []):

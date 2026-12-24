@@ -1140,7 +1140,21 @@
      ],
      "say": "I've had a bun, a towel and a chat, and it's not even ten."
     }
-   ]
+   ],
+   "things": {
+    "row": "~ Things, laid out in a row. Nobody's meant to touch them. That's what the row is for.",
+    "door_knob": "~ A door knob. Somebody is still turning up at that door and wondering.",
+    "jar_lid": "~ A blue lid. There's a small label on it: PROPERTY OF THE THEATRE.",
+    "thimble": "~ A thimble, very worn. Somebody sewed a great deal with this.",
+    "glasses": "~ A pair of glasses. They're pointing out to sea.",
+    "domino": "~ The double six. Somewhere there's a game that can't be finished.",
+    "bell": "~ A small bell. He's put a stone in it so it won't ring.",
+    "cork": "~ A cork. It may just be his.",
+    "pegs": "~ Your pegs. He's sorted them.",
+    "peg_gone": "~ Sid looks you in the eye, takes a peg, and goes.",
+    "half": "~ There are gaps in the row. He hasn't closed them up.",
+    "empty": "~ There's no row. There's a clean bit of sand where it was, and one bun."
+   }
   },
   "doris": {
    "name": "Doris",
@@ -1256,7 +1270,7 @@
       ]
      },
      "says": [
-      "I dug through Agnes's nest. Years ago, in the dark, the wrong side of the rock. That was all her eggs, that year.",
+      "I dug through Agnes's nest, in the dark, the wrong side of the rock. That was all her eggs, that year.",
       "I took her kelp for a month and never said why. Then I stopped going."
      ]
     },
@@ -1317,7 +1331,12 @@
      ],
      "say": "I'm not allowed to dig on Long Sand on a wet night. She's drawn me a map with a line on it."
     }
-   ]
+   ],
+   "things": {
+    "hall": "~ It's warm, and it smells of toast. There are nine hooks on the wall, and eight lamps lit.",
+    "shut_door": "~ The ninth door. There's a light under it. Somebody inside says, 'Nobody's in.'",
+    "through": "~ You come out on the other side of the hill with your hat still on."
+   }
   },
   "norris": {
    "name": "Norris",
@@ -1507,7 +1526,7 @@
   "ingrid": {
    "name": "Ingrid",
    "they": "she",
-   "animal": "chinstrap",
+   "animal": "rockhopper",
    "at": "iceberg",
    "moves": "waving",
    "loves": [
@@ -1751,7 +1770,10 @@
      ],
      "say": "I'm off, some time soon. And then I'm back. That's how it's always gone."
     }
-   ]
+   ],
+   "things": {
+    "tracks": "~ Wide tracks come up out of the sea and go back again. They stopped for a while in the middle."
+   }
   },
   "keith": {
    "name": "Keith",
