@@ -350,6 +350,15 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 		if item.has(part) and not (item[part] is Dictionary and item[part].values().all(func(n: Variant) -> bool: return is_number(n) and n >= 0 and n <= 9)):
 			said.append("%s.%s" % [item.id, part])
 			item[part] = {}
+	if item.id == "feeder" and item.get("look") is Dictionary:
+		var look: Dictionary = item.look
+		for part: String in ["food", "left"]:
+			if look.has(part) and not (look[part] is Array and look[part].all(func(id: Variant) -> bool: return id is String)):
+				said.append("feeder.look.%s" % part)
+				look[part] = []
+		if look.get("eats_utc") != null and not is_number(look.eats_utc):
+			said.append("feeder.look.eats_utc")
+			look.eats_utc = null
 	if House.is_house(item) and not House.mend(item):
 		said.append("%s.made_of" % item.id)
 	for part: String in ["given", "brought"]:
