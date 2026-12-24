@@ -239,7 +239,9 @@ func case_a_full_phone() -> void:
 	check(not main.hud.is_open(), "once, not over and over")
 	check(main.save_file.read().save_id == sim.state.save_id, "the last good save is still there")
 	DirAccess.remove_absolute(path + ".new")
-	await until(func() -> bool: return not sim.dirty, "it saves by itself once there is room")
+	# A try that began while there was no room can still be going on beside the game, and says so a moment later.
+	var saved := func() -> bool: return not sim.dirty and not main.save_file.is_writing() and main.save_file._news.is_empty()
+	await until(saved, "it saves by itself once there is room")
 	check(int(main.save_file.read().crab.scratches) == int(sim.state.crab.scratches), "with everything since")
 
 

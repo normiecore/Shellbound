@@ -252,6 +252,17 @@ func small() -> void:
 		p.step(dt, time, Vector3(p.position.x, 0, p.position.z), p.rotation.y)
 
 
+## The four crablets in their line, looked at from the front.
+func line() -> void:
+	middle = Vector3(0, 0.2, 0)
+	wide = 2.7
+	var four := Crablets.new(look)
+	stand.add_child(four)
+	four.stand()
+	four.talking = word(1)
+	tick = func(time: float, dt: float) -> void: four.step(time, dt, Vector3(99, 0, 99) if word(2) != "near" else Vector3(-1.5, 0, 1.0))
+
+
 ## together:GAME, six small crabs playing on open grass. See world/crab_games.gd.
 func together() -> void:
 	seed(int(env("SEED", 7.0)))

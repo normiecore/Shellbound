@@ -90,6 +90,7 @@ func unroll() -> void:
 	await wait(1.0)
 	check(not note.open and main.nipper._key(main.nipper.idea) == other.key, "a touch on another idea makes it the one: %s" % other.text)
 	main.hud.close()
+	await wait(1.0)  # A touch right at the end of a talk does nothing.
 	main.travel.leave()
 	await until(func() -> bool: return main.mode == main.Mode.HOME and note.there >= 1.0 and main.hud._goal.modulate.a >= 1.0 and not main.travel.busy, "back in the garden")
 	await tap_at(on_line())
