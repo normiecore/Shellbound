@@ -1,0 +1,28 @@
+name: Release notes
+
+# Puts the notes from store/beta/releases.md on a TestFlight build that is out already, such as after a correction. The
+# TestFlight workflow does this by itself for each new build.
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: The build number, such as 20261231.915
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  notes:
+    name: Put the release notes in TestFlight
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      BUILD: ${{ inputs.build }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 scripts/release_notes.py send "$BUILD"
