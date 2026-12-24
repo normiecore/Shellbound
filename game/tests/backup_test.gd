@@ -214,6 +214,9 @@ func phones() -> void:
 	check(not one.backup.on, "and another turns it off")
 	await _press(one, "Save to iCloud: off")
 	await _picture("settings")
+	Friends.switched_on = false
+	one.open_settings()
+	await _wait(0.2)
 	check(not _buttons(one).any(func(b: Button) -> bool: return b.text == "Play with friends"), "nobody is asked to play with friends while that is switched off")
 	Friends.switched_on = true
 	one.open_settings()
