@@ -392,7 +392,7 @@ func _live(sim: Sim, day: int, now: float) -> void:
 	if day >= 16 and sim.been_to("sounding_caves"):
 		sim.mark_seen("below")
 	if day >= 27 and sim.been_to("river_mouth"):
-		for what: String in ["pool_low", "bath", "told:bath"]:
+		for what: String in ["pool_low", "bath", "told:bath", "boathouse_open", "boathouse", "told:boathouse"]:
 			sim.mark_seen(what)
 	if day == 38:
 		sim.state.wonders.cave_song = now

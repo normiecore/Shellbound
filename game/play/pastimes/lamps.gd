@@ -4,8 +4,8 @@ extends Pastime
 ## well. With all three alight the boathouse at the end comes unlatched. Nothing can go wrong here, and nothing shuts again.
 ## Kept with the home: `aims`, the side each shows, and `open`, once the boathouse is.
 
-const WANTED := [0, 1, 2]  ## The crab, the bucket and the boat.
-const BEGINS := [1, 3, 0]
+const WANTED := Guide.LAMPS_SHOW  ## The crab, the bucket and the boat.
+const BEGINS := Guide.LAMPS_BEGIN
 const SIDES := 4
 const STAND := [Vector2i(8, 12), Vector2i(9, 12), Vector2i(11, 12)]
 const BY_DOOR := Vector2i(12, 12)
@@ -97,14 +97,6 @@ func is_open() -> bool:
 
 func is_right(i: int) -> bool:
 	return _aims[i] == WANTED[i]
-
-
-## The first that doesn't show what the water shows, or 3.
-static func waits_at(aims: Array) -> int:
-	for i in 3:
-		if (int(aims[i]) if i < aims.size() else BEGINS[i]) != WANTED[i]:
-			return i
-	return 3
 
 
 func _show() -> void:

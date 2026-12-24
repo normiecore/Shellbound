@@ -362,6 +362,11 @@ func _finds(dt: float) -> void:
 		_looks_in()
 
 
+## It is never pulled past a drawing before that has been seen.
+func _as_far_as() -> float:
+	return HIGH if _told() == 3 else MARKS[_told()] + 0.8
+
+
 ## By lantern, whatever the hour.
 func hour() -> float:
 	return 0.5
@@ -446,7 +451,7 @@ func touched(event: InputEvent) -> void:
 			_held = true
 		if _held and _burns and not _busy:
 			var metres: float = 2.0 * 9.4 * tan(deg_to_rad(VIEW.fov) * 0.5) / game.view.get_viewport().get_visible_rect().size.y
-			_to = clampf(_to - event.relative.y * metres * 1.25, LOW, HIGH)
+			_to = clampf(_to - event.relative.y * metres * 1.25, LOW, _as_far_as())
 			_idle = 0.0
 		return
 	if event.pressed:
@@ -563,7 +568,7 @@ func _light() -> void:
 
 ## A touch on it does as well as a drag: one arm's length, and from the very top all the way down again.
 func _haul() -> void:
-	_to = LOW if _to > HIGH - 0.2 else minf(HIGH, _to + ARM)
+	_to = LOW if _to > HIGH - 0.2 else minf(_as_far_as(), _to + ARM)
 
 
 # --- The bucket ----------------------------------------------------------------------------------------------------------

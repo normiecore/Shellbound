@@ -193,6 +193,8 @@
   "pool_again": {"goal": "Go back up to the pool", "say": "There's somebody up at the pool, with towels. That's new. Shall we go and look?", "stuck": "The flat stones start here, beside the river. Touch the ground further up and we'll go back to the pool."},
   "frogs": {"goal": "Turn the stone frogs", "say": "That stone frog's spitting at nobody. Touch it and it turns. I think it wants to be looking at the next one.", "stuck": "The water's got as far as this frog. Touch it till it looks at the next one along."},
   "bath": {"goal": "See what's behind the arch", "say": "There's a way along the bottom now, and an arch at the end of it with the light on. After you.", "stuck": "The steps go down here, and the stones go all the way across. Touch the arch by the fall."},
+  "lamps": {"goal": "Look at the lamps in the water", "say": "Look at those lamps, on the old landing. Now look at them in the water. Somebody's got it wrong, and I don't think it's the water.", "stuck": "This lamp shows one thing and the water under it shows another. Touch the lamp and it turns."},
+  "boathouse": {"goal": "Look inside the boathouse", "say": "That door's been shut as long as I've been a crab. It isn't now. After you.", "stuck": "The boathouse door, at the end of the boards. Touch it and we'll go in."},
   "back": {"goal": "Walk back down to {crab}", "say": "It's nice here. When you've had enough, touch {crab} and we'll walk back down.", "stuck": "Ready to go home? {crab} is back down the river. Touch any part of it."},
   "hook": {"goal": "Touch the hook on the dead tree", "say": "Look, that hook is level with our garden. You could reach it from here. Touch it.", "stuck": "The hook on the tall dead tree, just past the edge of the garden. Touch it."},
   "water_dragon": {"goal": "Give the water dragon somewhere warm", "say": "The lizard at the pool likes a warm stone. Two flat stones and some water, and it might visit.", "stuck": "We were after that water dragon. {have} of {need} so far. It wants two flat stones and some water."},
@@ -281,6 +283,22 @@
   "right": "It lights. The water had it right all along.",
   "shut": "Shut, and no keyhole. The lamps along here are out. In the water they're lit.",
   "open": "Three up here, and the same three down there. The door has thought it over."
+ },
+ "bucket": {
+  "nipper": "That bucket. The crab keeps looking at it. Let it down over the front and see what happens.",
+  "first": "Over the front, down past the eyes.",
+  "remembers": "%s hasn't seen that bucket in a long time.",
+  "up": "There's something in it.",
+  "ends": {
+   "chalk": "The end of a stick of chalk. It has kept that all this time.",
+   "star": "A starfish. It has been asked to wave.",
+   "boot": "A boot. It comes with somebody.",
+   "barnacles": "Barnacles, in the middle of lunch.",
+   "bell": "A bell off some boat. It still works.",
+   "float": "A glass float, from a net that got away.",
+   "buckets": "A bucket, in the bucket. There may be more to it.",
+   "fish": "A fish. It says this isn't where it was going."
+  }
  },
  "boathouse": {
   "first": "It's a good deal taller inside than you'd think. There's a lantern on a rope.",
@@ -441,6 +459,7 @@
   "small_lantern_string": "As bright as six fireflies.",
   "half_shell": "Half a shell. Somebody somewhere has the other half.",
   "deep_bell": "Somebody small lived in this until they weren't. There's a crab scratched on it.",
+  "ferry_bucket": "The crab used to fit in it. Let it down over the edge.",
   "tin_bath": "It has been a bath, a house and a hat. It's a bath again now.",
   "small_feast_table": "Seats for nobody larger than a thumb.",
   "patchwork": "Everybody who sat on it put something in.",

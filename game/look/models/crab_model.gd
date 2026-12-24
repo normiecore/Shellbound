@@ -84,6 +84,9 @@ var stretch_side := 1
 var bump := 0.0  ## Holds one claw out towards `bump_at`, for a gentle touch.
 var bump_side := 0
 var bump_at := Vector3.ZERO
+var give := 0.0  ## Takes the smaller claw where `give_wrist` and `give_tip` say, in the space of its body: down to fetch, up to hand over.
+var give_wrist := Vector3.ZERO
+var give_tip := Vector3.ZERO
 var clack: Array[float] = [0.0, 0.0]  ## Opens the finger of a claw.
 var sway := 0.0  ## Rocks its head and feelers from side to side, as when it hums.
 var bubbling := 0.0  ## Blows bubbles while above 0.
@@ -659,7 +662,7 @@ func _pose_feelers(dt: float) -> void:
 		var s := -1.0 if i == 0 else 1.0
 		# A claw on its way up has the room beside the face to itself: the feeler swings in and forward first.
 		var raised := maxf(maxf(wipe if wipe_side == i else 0.0, bump if bump_side == i else 0.0), maxf(tap_claw if tap_side == i else 0.0, stretch if stretch_side == i else 0.0))
-		raised = maxf(raised, self.lift if i == 0 else 0.0)
+		raised = maxf(raised, maxf(self.lift, give) if i == 0 else 0.0)
 		var room := smoothstep(0.0, ASIDE_BY, raised)
 		for k in 6:
 			var wave := sin(_time * 0.95 - k * 0.65 + i * 1.9)
@@ -762,6 +765,9 @@ func _pose_arm(i: int, to_local: Transform3D, body: Transform3D, side: Vector3) 
 		var way := (bump_at / SIZE - shoulder).normalized()
 		wrist = wrist.lerp(shoulder + way * 3.7 + Vector3(0, -0.4, 0), bumping)
 		tip = tip.lerp(shoulder + way * 7.0, bumping)
+	if i == 0 and give > 0.0:
+		wrist = wrist.lerp(body * give_wrist, give)
+		tip = tip.lerp(body * give_tip, give)
 	var bent := (side * s + Vector3.UP * 0.35).normalized()
 	var away := smoothstep(0.0, 1.0, _aside[ARMS_ASIDE + i])
 	if away > 0.0:  # Down and round, never through itself, to lie under the shell.

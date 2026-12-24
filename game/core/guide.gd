@@ -5,6 +5,8 @@ extends RefCounted
 ## Each idea is {id, at, uid, have, need, words}: `at` is where Nipper goes to show it, `words` fills gaps in the text.
 
 
+const LAMPS_SHOW := [0, 1, 2]  ## The picture the water shows under each lamp on the old landing: the crab, the bucket and the boat,
+const LAMPS_BEGIN := [1, 3, 0]  ## and what the lamps themselves show at first.
 const ENOUGH := 5  ## Things to pick up on one beach.
 
 
@@ -60,6 +62,12 @@ static func _ashore(sim: Sim, out: Array) -> void:
 			_add(out, "bartle", "bartle")
 		elif not sim.state.choices.has("c_lamp"):
 			_add(out, "lamp", "bartle")
+		if sim.state.people.has("bartle") and (sim.seen("made") or sim.been_to(pool)):
+			if not sim.seen("boathouse_open"):  # The first of the three that doesn't show what the water shows.
+				var aims: Array = sim.state.get("quiet", {}).get("lamps", {}).get("aims", [])
+				_add(out, "lamps", "spot:lamp_%d" % (_wrong_lamp(aims) + 1))
+			elif not sim.seen("boathouse"):
+				_add(out, "boathouse", "spot:ferry_door")
 	if short > 0 and sim.seen("made"):
 		_add(out, "gather", "pickup", {}, gather)
 	if place == "long_sand" and (short <= 0 or sim.seen("made")) and "s_teapot" not in sim.state.secrets:
@@ -76,6 +84,14 @@ static func _ashore(sim: Sim, out: Array) -> void:
 	_add(out, "back" if sim.walked_in != "" else "climb", "crab")
 	if short <= 0 and lying > 0:
 		_add(out, "extra", "pickup")
+
+
+## Which of the three at River Mouth to look at next.
+static func _wrong_lamp(aims: Array) -> int:
+	for i in 3:
+		if (int(aims[i]) if i < aims.size() else LAMPS_BEGIN[i]) != LAMPS_SHOW[i]:
+			return i
+	return 2
 
 
 ## The Green Pool: the fern, whoever has hung towels up, the four frogs, and what is there once the water is down.
