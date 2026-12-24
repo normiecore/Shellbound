@@ -1509,6 +1509,8 @@ func _touch_thing(thing: Dictionary) -> void:
 	var uid := int(thing.uid)
 	home.pop(uid, 0.10, false)
 	hands.thud(thing.id, 0.45)
+	if thing.has("stage"):  # It wants nothing, so it may be wanted somewhere else.
+		hands.keep_warm(uid)
 	if not thing.has("stage") and uses.touch(thing, hands.finger):
 		return
 	var lines := []

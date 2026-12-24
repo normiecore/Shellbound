@@ -612,8 +612,6 @@ func can_plant(tile: Vector2i, ignore_uid := -1) -> bool:
 		return false
 	if not item.is_empty() and not content.is_planter(item.id) or item.is_empty() and Content.ROOM_RECTS.has(terrace_of(tile)):
 		return false
-	if item.is_empty() and Land.at(self, tile).get("id") == Land.BOARDS:  # Nothing grows in bare wood.
-		return false
 	var plant := plant_at(tile)
 	return plant.is_empty() or int(plant.uid) == ignore_uid
 

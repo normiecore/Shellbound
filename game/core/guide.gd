@@ -556,6 +556,10 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 		_add(out, "friends", "satchel")
 	if sim.seen("made") and not sim.seen("lifted"):
 		_add(out, "lift", "player")
+	if sim.seen("made") and not sim.seen("dug"):
+		var plant := _in_the_way(sim, now)
+		if not plant.is_empty():
+			_add(out, "dig", "thing", {}, {"uid": int(plant.uid)})
 	var room := more_room(sim)
 	if not room.is_empty() and sim.seen("made"):
 		_add(out, room.id, "player", room, {"have": room.have, "need": room.need} if room.id == "terrace" else {})
@@ -563,6 +567,20 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 	if not next.is_empty():
 		_add(out, "wait", "player", next, {"names": Names.called(sim.content, next.id)})
 	_add(out, "rest", "player")
+
+
+const LEAFY := 10  ## Plants, and
+const TIGHT := 6  ## free tiles, from which plants are taking up the garden.
+
+
+## Where plants are taking up the garden: one of them that wants nothing just now, so that a touch offers to dig it up.
+static func _in_the_way(sim: Sim, now: float) -> Dictionary:
+	if sim.state.home.plants.size() < LEAFY or Land.free_tiles(sim) > TIGHT:
+		return {}
+	for plant: Dictionary in sim.state.home.plants:
+		if sim.content.plants.has(plant.id) and not sim.has_gift(plant, now) and not sim.can_care(plant):
+			return plant
+	return {}
 
 
 ## The one that has still to open, or "".

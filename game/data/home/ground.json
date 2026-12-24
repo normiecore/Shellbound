@@ -1,12 +1,12 @@
 {
 "things": [
 {"id": "boards", "name": "Garden boards", "many": true, "cost": {"driftwood": 2}, "gives": 2, "tags": ["land"], "after": [{"any": [{"things": 14}, {"terrace": "terrace_2"}]}],
- "about": "They go past the edge of the garden, on posts. Whatever you like can stand on them.",
+ "about": "They go past the edge of the garden, on posts. Plants grow on them, and anything can stand there.",
  "idea": "We're running out of garden. So, boards. They go on past the edge, and then there's more.",
  "try": {"goal": "Lay a board past the edge", "say": "Take the garden boards out of the satchel. The string marks where they can go.", "stuck": "Open the satchel, pull out the garden boards and let go over a square marked with string."}},
 {"id": "grass_seed", "name": "Rolled turf", "cost": {"fibre": 1}, "gives": 2, "tags": ["land"], "after": [{"made": "boards"}],
- "about": "Unroll it over garden boards and they turn into lawn. Then you can plant there.",
- "idea": "Nothing grows in bare wood. I looked into it. Put grass on the boards and it's garden."},
+ "about": "Unroll it over garden boards and they turn into lawn.",
+ "idea": "The boards are good. Grass would be softer. Unroll some over them and you can't see where the garden stopped."},
 {"id": "lawn", "name": "Square of lawn", "cost": {}, "found": true, "joins": true, "tags": ["land"],
  "about": "Grass on boards on posts on a crab."},
 {"id": "log_edging", "name": "Log edging", "cost": {"driftwood": 1}, "gives": 4, "joins": true, "tags": ["rim"], "after": [{"any": [{"things": 12}, {"terrace": "terrace_2"}]}],

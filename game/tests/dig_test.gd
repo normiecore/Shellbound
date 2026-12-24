@@ -1,0 +1,96 @@
+extends "res://tests/faults_arranging_test.gd"
+## Plants dug up by touch: the spade beside one that wants nothing, into the satchel or off to somewhere else, and out
+## again onto garden boards, exactly as it was.
+
+
+func home_with(plants: Array, items := [], stored := []) -> Dictionary:
+	var s := garden(items, plants, stored)
+	s.steps_seen.erase("dug")
+	return s
+
+
+func touch_plant(id: String) -> void:
+	main.arrange.clear()
+	await tap_at(await spot(int(thing(id).uid)))
+
+
+func case_a_touched_plant_goes_into_the_satchel_and_comes_out_the_same() -> void:
+	await open_home(home_with([["taro", 2, 2, 1]], [["boards", 6, 2]]))
+	var left: float = thing("taro").stage_ready_utc - main.clock.now()
+	await touch_plant("taro")
+	var at := await wait_for_token("dig")
+	check(main.arrange._named(), "the first time it says what it does")
+	await tap_at(at)
+	check(sim.state.home.plants.is_empty() and MakeSpace.potted(sim, "taro") == 1, "the taro is in the satchel")
+	check("satchel" in main.hud.toast_text() and "taro" in main.hud.toast_text(), "and it says so: %s" % main.hud.toast_text())
+	await wait(1.0)
+	check(main.arrange._out == 0.0, "nothing lies beside where it was")
+	await pick_from_cloth("potted", "taro")
+	await carry_to(Vector2i(6, 2))
+	await let_go()
+	var plant := sim.plant_at(Vector2i(6, 2))
+	check(plant.get("id") == "taro" and int(plant.stage) == 1, "it stands on the boards, as large as it was")
+	check(absf(plant.stage_ready_utc - main.clock.now() - left) < 30.0, "with as long to go as before")
+
+
+func case_the_spade_pulled_away_carries_the_plant() -> void:
+	await open_home(home_with([["taro", 2, 2, 1]]))
+	await touch_plant("taro")
+	var at := await wait_for_token("dig")
+	touch(at, true)
+	await process_frame
+	await carry(at, at + Vector2(0, -40))
+	check(main.hands.busy() and main.hands.carrying.id == "taro", "the taro is in the hand")
+	await carry_to(Vector2i(4, 3))
+	await let_go()
+	await wait(0.6)
+	check(sim.plant_at(Vector2i(4, 3)).get("id") == "taro" and sim.state.home.plants.size() == 1, "and stands somewhere else")
+	check(sim.seen("dug"), "whoever has moved one knows how")
+
+
+func case_a_thirsty_plant_is_watered_first() -> void:
+	var s := home_with([["taro", 2, 2, 1]])
+	s.home.plants[0].cared_this_stage = false
+	await open_home(s)
+	await touch_plant("taro")
+	await until(func() -> bool: return thing("taro").cared_this_stage, "a touch waters it", 12.0)
+	check(token("dig").is_empty(), "and nothing else is offered")
+	await wait(1.5)
+	await touch_plant("taro")
+	await wait_for_token("dig")
+
+
+func case_a_plant_that_bears_fruit_can_go_and_come_back() -> void:
+	var s := home_with([["taro", 2, 2, 3]])
+	s.home.plants[0].stage = int(sim.content.rules.growth_stages)
+	s.home.plants[0].stage_ready_utc = null
+	s.home.plants[0].gift_ready_utc = GameClock.time() + 5000.0
+	await open_home(s)
+	await touch_plant("taro")
+	await tap_at(await wait_for_token("dig"))
+	await wait(1.0)
+	await pick_from_cloth("potted", "taro")
+	await carry_to(Vector2i(1, 3))
+	await let_go()
+	check(sim.is_grown(sim.plant_at(Vector2i(1, 3))), "it is still grown")
+
+
+func case_nobody_is_offered_it_on_the_first_visit() -> void:
+	var s := home_with([["taro", 2, 2, 1]])
+	s.visit.number = 1
+	await open_home(s)
+	await touch_plant("taro")
+	await wait(1.5)
+	check(token("dig").is_empty(), "the first plant stays where it is")
+
+
+func case_a_garden_full_of_plants_is_told() -> void:
+	await open_home(home_with(plants_but([Vector2i(0, 5)])))
+	var ideas := Guide.ideas(sim, main.clock.now())
+	check(ideas.any(func(i: Dictionary) -> bool: return i.id == "dig" and int(i.uid) > 0), "Nipper has it in mind")
+	sim.mark_seen("dug")
+	check(not Guide.ideas(sim, main.clock.now()).any(func(i: Dictionary) -> bool: return i.id == "dig"), "until it has been done")
+	check("boards" in main.hands._why_not({"id": "taro", "plant": true}), "and boards are named only because a plant can go on them")
+	sim.state.bag.stored_items.append({"id": "boards", "from_place": "long_sand", "skin": null})
+	check(not sim.place_stored("boards", Vector2i(6, 2), 0, main.clock.now()).is_empty() and sim.can_plant(Vector2i(6, 2)), "which it can")
+	main.home.refresh()

@@ -24,9 +24,15 @@ func test_boards() -> void:
 	check(sim.terrace_of(Vector2i(6, 2)) == "terrace_1" and not has_room(sim, "boards", Vector2i(6, 2)), "and is garden now")
 	check(has_room(sim, "boards", Vector2i(7, 2)), "the next can go on from it")
 	check(has_room(sim, "bench", Vector2i(5, 2)), "a bench stands half on it")
-	check(not sim.can_plant(Vector2i(6, 2)), "nothing grows in bare wood")
+	check(sim.can_plant(Vector2i(6, 2)), "a plant can grow there")
+	var taro := grow(sim, "taro", Vector2i(6, 2))
+	check(not taro.is_empty() and not Land.can_lift(sim, Land.at(sim, Vector2i(6, 2))), "and the board stays while it does")
+	check(put(sim, "grass_seed", Vector2i(6, 2)).get("id") == "lawn" and not sim.plant_at(Vector2i(6, 2)).is_empty(), "grass goes in round it")
+	MakeSpace.lift_out(sim, taro, START)
+	sim.put_away(Land.at(sim, Vector2i(6, 2)))
+	put(sim, "boards", Vector2i(6, 2))
 	put(sim, "pot", Vector2i(6, 2))
-	check(sim.can_plant(Vector2i(6, 2)), "but a pot can stand there")
+	check(sim.can_plant(Vector2i(6, 2)), "and a pot can stand there")
 	check(sim.things_placed() == 1, "ground is not counted as a thing in the garden")
 
 

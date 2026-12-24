@@ -11,7 +11,7 @@ const OF := {
 	"grow": ["plant", "pick", "pick_some", "water", "water_some", "garden"],
 	"cook": ["cook", "cook_new", "eat"],
 	"crab": ["give", "shell", "big_shell", "book"],
-	"try": ["look", "sky", "wear", "lift", "sock", "pair", "cup", "rest", "choose"],
+	"try": ["look", "sky", "wear", "lift", "dig", "sock", "pair", "cup", "rest", "choose"],
 	"animal": ["terrace_animal", "terrace_soon"],
 	"wait": ["wait"],
 }
