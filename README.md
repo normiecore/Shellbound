@@ -106,6 +106,9 @@ first two change, and players see none of them.
 - `backup/` keeps copies of the home in the player's own iCloud. It is off until the player turns it on in Settings >
   Homes; `shellbound/home_backup` in `project.godot` turns it on for everyone who hasn't chosen. `backup_test.gd` plays
   it on pretend phones that share a pretend iCloud.
+- The game stands upright on an iPhone and turns any way with an iPad, where it runs as an iPhone app in a window of any
+  shape. Godot has one setting for both (`handheld/orientation`, any way up), so `scripts/archive-ios.sh` keeps the iPhone
+  upright and `scripts/check_bundle.py` checks it. To see a wide window, give `tests/shot.gd` `--resolution 1180x820`.
 - `scripts/export-web.sh` builds the phone browser version.
 - `scripts/` and `.github/workflows/` build it and send it to TestFlight. See
   [docs/TESTFLIGHT.md](docs/TESTFLIGHT.md).
