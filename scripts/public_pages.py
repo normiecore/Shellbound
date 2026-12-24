@@ -37,10 +37,10 @@ SUPPORT = [
     ("The words are too small, or there is too much movement.", "Settings has larger text and less movement. Both follow your iPhone's own settings until you change them."),
     ("Can I play without sound?", "Yes. Turn off Sound or Music in Settings."),
     ("Where are the postcards and the crab book?", "In the satchel. They turn up there once you have made your first thing."),
-    ("How do I move my home to a new iPhone?", "On the old phone, open Settings, then Homes, and choose Keep copies in iCloud. Then put the game away while you have signal. "
-     "On the new phone, sign in to the same Apple Account and open the game. In Settings, under Homes, turn on copies there too. It can take a few minutes for your home to arrive."),
+    ("How do I move my home to a new iPhone?", "On the old phone, open Settings and turn on Save to iCloud. Then put the game away while you have signal. "
+     "On the new phone, sign in to the same Apple Account and open the game. Turn on Save to iCloud there too. It can take a few minutes for your home to arrive."),
     ("How do I start again?", "Settings, then Start again. The home you had is kept in Settings, under Homes, in case you change your mind."),
-    ("What happens if I delete the game?", "The homes on that phone go with it. If you want to keep one, turn on copies in iCloud first."),
+    ("What happens if I delete the game?", "The homes on that phone go with it. If you want to keep one, turn on Save to iCloud in Settings first."),
     ("What does it cost?", "Nothing. There are no ads and nothing to buy."),
 ]
 

@@ -945,6 +945,7 @@
   "kept": "Your home is kept in your own iCloud. Last copy: %s. It goes up when there is signal, if iCloud is on for this phone.",
   "not_yet": "Your home will be kept in your own iCloud. The first copy is made when you put the game away.",
   "full": "There is no room for more copies in iCloud. Your home is still safe on this phone.",
+  "short": {"off": "off", "not_yet": "on", "kept": "on, %s", "full": "on, but iCloud is full"},
   "turn_on": "Keep copies in iCloud",
   "turn_off": "Stop keeping copies",
   "others": "Open another home",
