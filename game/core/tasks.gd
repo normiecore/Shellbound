@@ -108,7 +108,7 @@ static func _animals(sim: Sim, words: Dictionary, out: Array) -> void:
 		var steps := []
 		for want: Dictionary in Names.wants(sim, id):
 			var text: String = words.cards.wants[want.tag] if want.tag != "" else sim.content.name_of(want.id)
-			if at != "":  # It has come. What was there for it may have been moved since.
+			if at == "settled":  # It lives here. What was there for it may have been moved since.
 				want.have = want.need
 			steps.append(_step(text, want.have >= want.need, id, want.have, want.need))
 		if steps.all(func(s: Dictionary) -> bool: return s.done):

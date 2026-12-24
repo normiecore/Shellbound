@@ -78,6 +78,9 @@ func animals() -> void:
 	var again := Sim.new(content, 7)
 	again.resume(SaveFile.decode(SaveFile.encode(sim.state)), t0 + 60)
 	check("and in the save", again.state.hope == "animal:penguin")
+	sim.state.creatures.penguin = {"step": "passing", "since_utc": t0, "home_uid": null}
+	penguin = by_id(Tasks.open(sim, words)).animal_penguin
+	check("on its way, what isn't there for it still shows", penguin.steps.size() == 2 and not penguin.steps[0].done and not penguin.steps[1].done)
 	sim.state.creatures.penguin = {"step": "settled", "since_utc": t0, "home_uid": null}
 	Hopes.step(sim)
 	check("once it lives here it is let go", sim.state.hope == "")
