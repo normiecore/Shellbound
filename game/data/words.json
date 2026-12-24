@@ -743,6 +743,8 @@
     "pond": "A bird has been at the pond. It's left a seed on the side, as if it was paying.",
     "one_flower": "A bee came, had one look and went. I think they like two sorts, side by side.",
     "one_pond": "Birds go straight over that pond. There's nothing beside it to stand in.",
+    "sand": "The sea liked that one. It's kept it, and left you something.",
+    "shells": "%d shells",
     "seed": "A %s seed"
   },
   "mind": {

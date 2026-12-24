@@ -109,11 +109,13 @@ func clouds() -> void:
 
 
 func old_home() -> void:
-	var s := Sim.new(main.content, 5)
-	var state: Dictionary = SaveFile.decode(FileAccess.get_file_as_string("res://tests/home_20261222.json"))
-	state.erase("links")
-	s.resume(state, float(state.last_seen_utc) + 60.0)
-	check(s.state.has("links") and Links.of(s).found is Dictionary, "a home from before this opens and has it")
+	for had: Variant in [null, {"found": {"bees": T0}, "seed": null}]:  # From before there was any, and with less of it.
+		var state: Dictionary = SaveFile.decode(FileAccess.get_file_as_string("res://tests/home_20261222.json"))
+		if had != null:
+			state.links = had
+		var s := Sim.new(main.content, 5)
+		s.resume(state, float(state.last_seen_utc) + 60.0)
+		check(s.state.links.has("shells_utc") and Links.has(s, "bees") == (had != null), "a home from before this opens and has it")
 
 
 ## The first terrace is cleared, so that there is room for all of it.
