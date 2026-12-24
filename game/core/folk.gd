@@ -93,7 +93,7 @@ static func _drop_in(sim: Sim) -> void:
 	if not sim.state.home.items.any(func(i: Dictionary) -> bool: return "table" in sim.content.objects.get(i.id, {}).get("tags", [])):
 		return
 	var can: Array = people().keys().filter(func(who: String) -> bool:
-		return (is_home(sim, who) or who == "nell" and Favours.is_told(sim, "m_packed")) and is_known(sim, who) and not is_aboard(sim, who) and _data.lines.get(who, []).any(func(l: Variant) -> bool: return l is Dictionary and l.get("where", "") is String and l.get("where", "") == "home"))
+		return not (who == "nell" and Cove.is_at_the_end(sim)) and (is_home(sim, who) or who == "nell" and Favours.is_told(sim, "m_packed")) and is_known(sim, who) and not is_aboard(sim, who) and _data.lines.get(who, []).any(func(l: Variant) -> bool: return l is Dictionary and l.get("where", "") is String and l.get("where", "") == "home"))
 	if can.is_empty() or hash([sim.state.save_id, "tea", f.visit]) % 3 == 0:  # So that it isn't like clockwork.
 		return
 	can.sort_custom(func(a: String, b: String) -> bool: return int(f.last.get(a, 0)) < int(f.last.get(b, 0)))
@@ -103,6 +103,8 @@ static func _drop_in(sim: Sim) -> void:
 ## Who is having tea at home now, or "".
 static func caller(sim: Sim) -> String:
 	var c: Dictionary = of(sim).caller
+	if c.get("who", "") == "nell" and Cove.is_at_the_end(sim):  # She has something to do at home.
+		return ""
 	return c.who if int(c.get("visit", -1)) == int(of(sim).visit) and not is_aboard(sim, c.who) else ""
 
 
