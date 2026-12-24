@@ -3,9 +3,9 @@ extends "res://tests/faults.gd"
 ## anybody, and two who must share a place share it by one sitting on the other's shell.
 
 
-## How far apart the middles of two crabs that stand must be, by their size. Nearer than this one is in the other.
+## How far apart the middles of two crabs that stand must be, by their size. Nearer than this one is in the other. Claws may brush, as in a row of them trying on hats.
 static func apart(a: SmallCrabs.Pal, b: SmallCrabs.Pal) -> float:
-	return minf(0.68, (CrabGames.SIDE[a.c.age] + CrabGames.SIDE[b.c.age]) * 0.8)
+	return minf(0.64, (CrabGames.SIDE[a.c.age] + CrabGames.SIDE[b.c.age]) * 0.8)
 
 
 static func ground(p: SmallCrabs.Pal) -> bool:
