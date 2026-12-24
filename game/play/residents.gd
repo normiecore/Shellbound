@@ -28,6 +28,12 @@ func line() -> Crablets:
 	return game.home.crablets()
 
 
+## One of the four, once it has said who it is, or null.
+func node_of(who: String) -> Animal:
+	var here := line() if who in Residents.LINE and Named.is_met(game.sim, who) else null
+	return here.one(who) if here != null else null
+
+
 ## The rules have just let them in.
 func arrive() -> void:
 	_coming = true
