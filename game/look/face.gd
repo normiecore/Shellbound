@@ -158,8 +158,8 @@ static func pose(a: Animal, now: PackedFloat32Array, look: Vector2, lids: float)
 	var flip: bool = own.get("flip", false)
 	var turned := -1.0 if flip else 1.0
 	var top := lerpf(now[TOP], SHUT, lids)
-	var low := lerpf(now[LOW], SHUT - 0.03, lids)
-	a.aim(a.names.low, Basis(Vector3.RIGHT * turned, UNDER - minf(low, top - 0.03)))
+	var low := lerpf(now[LOW], SHUT + 0.25, lids)  # The lower one slips in under the upper.
+	a.aim(a.names.low, Basis(Vector3.RIGHT * turned, UNDER - minf(low, top - 0.03 + 0.28 * lids)))
 	for s: float in [-1.0, 1.0]:
 		var side := "l" if s < 0.0 else "r"
 		var out := _way(yaw * s, flip)

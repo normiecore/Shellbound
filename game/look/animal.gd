@@ -5,6 +5,9 @@ extends Figure
 ##   const ABOUT   how big it is and how it gets about
 ##   static func build(a: Animal, kind: int)              draws it
 ##   static func act(a: Animal, what: String, t: float)   poses it, `t` seconds into doing `what`
+## Somebody with a name has a file too, such as animals/monty.gd, and is made in the same way: Animal.make(look, "monty"). It
+## may draw on a kind's file, and lists those in const FROM := ["bowerbird"], so that it is stored again when they change.
+## ABOUT.acts are the things only this one does. See can().
 ## act() only says where the joints are at that moment. Going from one thing to the next is blended here, so it never jumps.
 
 const FOLDER := "res://look/models/animals/"
@@ -120,6 +123,11 @@ func play(what: String, again := false) -> void:
 ## Gives it a nature that goes with a number that stays the same, such as who it is at home.
 func be_somebody(uid: int) -> void:
 	nature = Face.NATURES.keys()[absi(hash("%s %d" % [id, uid])) % Face.NATURES.size()]
+
+
+## Whether it knows how to do this. Every one can rest, go, sleep and be wary.
+func can(what: String) -> bool:
+	return what in ["rest", "go", "sleep", "wary"] or what in about.get("acts", [])
 
 
 ## Whether it is still on its way from one pose to the next.
