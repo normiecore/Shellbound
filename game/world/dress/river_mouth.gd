@@ -44,7 +44,7 @@ static func _trees(shore: Shore, nature: Nature) -> void:
 		shore.block(Shore.tile_under(foot.x, foot.z))
 		shore.kinds[Shore.tile_under(foot.x, foot.z)] = "broadleaf"
 		shore.shade(Transform3D(Basis.IDENTITY, foot), Vector2.ONE * 0.9 * p[2], 0.6)
-	for p: Array in [[Vector2(7.3, 6.3), 1.1, Vector3.ZERO], [Vector2(6.5, 4.5), 0.78, Vector3.ZERO]]:
+	for p: Array in [[Vector2(7.8, 7.1), 1.1, Vector3.ZERO], [Vector2(6.5, 4.5), 0.78, Vector3.ZERO]]:
 		var foot := Vector3(p[0].x, maxf(0.0, shore.floor_at(p[0].x, p[0].y)), p[0].y)
 		RiverModels.mangrove(nature.tall, foot, p[1], p[2])
 		nature.stands(foot)
