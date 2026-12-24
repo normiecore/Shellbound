@@ -14,6 +14,7 @@ static func middle(river: Shore, tile: Vector2i) -> Vector3:
 
 static func dress(river: Shore, sim: Sim) -> void:
 	river.inland.block(PoolDays.SPRING)
+	river.inland.block(PoolDays.SPRING - Vector2i(1, 0))  # The pipe comes down there.
 	if not river.extras.has("spring"):
 		_spring(river)
 	set_warm(river, 1.0 if Named.did(sim, "walter", "warm") > 0 else 0.25)

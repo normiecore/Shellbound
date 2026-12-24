@@ -57,7 +57,7 @@ func _spots() -> Array:
 	var on := _here()
 	if on == null:
 		return []
-	return [["jug", on.global_transform * (SpringModels.JUG + Vector3(0, 0.2, 0))], ["pipe", on.global_transform * (SpringModels.MOUTH + Vector3(0.16, 0.06, -0.1))]]
+	return [["jug", on.global_transform * (SpringModels.JUG + Vector3(0, 0.2, 0))], ["pipe", on.global_transform * (SpringModels.MOUTH + Vector3(-0.10, 0.06, -0.16))]]
 
 
 func _under(at: Vector2) -> Array:

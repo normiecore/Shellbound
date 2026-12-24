@@ -4,9 +4,10 @@ extends RefCounted
 ## comes from somewhere further round the coast, the jug to top it up with, and a bed made of towels.
 
 const WIDE := 0.60  ## The water, from its middle.
+const DEEP := 0.80  ## How much shorter it is from front to back, so that people can stand on both sides.
 const WATER := 0.25  ## Its height over the ground.
 const JUG := Vector3(0.70, 0.0, 0.66)  ## Beside the ring, seen from its middle.
-const MOUTH := Vector3(-0.10, 0.62, -0.62)  ## Of the pipe.
+const MOUTH := Vector3(-0.62, 0.62, 0.10)  ## Of the pipe.
 const STONE := Color("a7ab9b")
 const DARK := Color("6d766c")
 const MOSS := Color("5da046")
@@ -25,24 +26,24 @@ static func spring(m: MeshKit) -> void:
 	m.surf(18, 3, func(u: float, v: float) -> Vector3:  # What holds the water.
 		var row := roundi(v * 3.0)
 		var r: float = [0.74, 0.70, 0.62, 0.58][row]
-		return Vector3(cos(u * TAU) * r, [-0.10, 0.20, 0.24, 0.02][row], sin(u * TAU) * r), func(_u: float, v: float, _p: Vector3) -> Color: return DARK.lerp(MOSS, 0.5 * (1.0 - v)), true)
+		return Vector3(cos(u * TAU) * r, [-0.10, 0.20, 0.24, 0.02][row], sin(u * TAU) * r * DEEP), func(_u: float, v: float, _p: Vector3) -> Color: return DARK.lerp(MOSS, 0.5 * (1.0 - v)), true)
 	for i in 11:  # Round stones, no two alike.
 		var a := i * TAU / 11.0 + 0.2
 		var big := 0.155 + 0.030 * sin(i * 2.7)
 		var turn := Vector3(cos(a), 0, sin(a))
-		m.ball(turn * 0.69 + Vector3(0, 0.19 + 0.03 * sin(i * 4.1), 0), Vector3(big * (0.8 + 0.35 * absf(turn.z)), 0.125 + 0.02 * sin(i * 3.3), big * (0.8 + 0.35 * absf(turn.x))),
+		m.ball(turn * Vector3(0.69, 0, 0.69 * DEEP) + Vector3(0, 0.19 + 0.03 * sin(i * 4.1), 0), Vector3(big * (0.8 + 0.35 * absf(turn.z)), 0.125 + 0.02 * sin(i * 3.3), big * (0.8 + 0.35 * absf(turn.x))),
 			m.vary(PALE.lerp(STONE, 0.5 + 0.5 * sin(i * 5.0)), 0.04), 9, 6)
 	m.stuff = "moss"
 	for i in 5:
 		var a := i * 1.31 + 0.7
-		m.ball(Vector3(cos(a) * 0.80, 0.09, sin(a) * 0.80), Vector3(0.17, 0.08, 0.13), m.vary(MOSS, 0.04), 8, 4, 0.10)
+		m.ball(Vector3(cos(a) * 0.80, 0.09, sin(a) * 0.80 * DEEP), Vector3(0.17, 0.08, 0.13), m.vary(MOSS, 0.04), 8, 4, 0.10)
 	# Old copper, out of the rock and over the edge.
 	m.stuff = "smooth"
 	var skin := func(_u: float, v: float, p: Vector3) -> Color: return COPPER.lerp(GREEN, clampf(0.35 + 0.5 * sin(p.x * 21.0 + p.y * 17.0) - 0.5 * v, 0.0, 0.85))
-	m.tube([Vector3(0.66, -0.10, -1.02), Vector3(0.60, 0.42, -0.98), Vector3(0.36, 0.74, -0.88), Vector3(0.06, 0.78, -0.74), MOUTH], [0.050, 0.050, 0.050, 0.050, 0.052], skin, 8, 12)
-	m.tube([MOUTH + Vector3(0.018, 0.022, -0.016), MOUTH + Vector3(-0.030, -0.050, 0.030)], [0.055, 0.105], COPPER.lightened(0.08), 10, 1)  # It opens like a horn. That is why it can be heard.
-	m.ball(MOUTH + Vector3(-0.030, -0.050, 0.030), Vector3(0.090, 0.030, 0.090), Color("33241d"), 9, 4)
-	m.tube([Vector3(0.60, 0.36, -0.98), Vector3(0.61, 0.44, -0.98)], [0.068, 0.068], COPPER.darkened(0.15), 8, 1)
+	m.tube([Vector3(-1.02, -0.10, -0.60), Vector3(-0.98, 0.42, -0.55), Vector3(-0.88, 0.74, -0.34), Vector3(-0.74, 0.78, -0.06), MOUTH], [0.050, 0.050, 0.050, 0.050, 0.052], skin, 8, 12)
+	m.tube([MOUTH + Vector3(-0.016, 0.022, -0.018), MOUTH + Vector3(0.030, -0.050, 0.030)], [0.055, 0.105], COPPER.lightened(0.08), 10, 1)  # It opens like a horn. That is why it can be heard.
+	m.ball(MOUTH + Vector3(0.030, -0.050, 0.030), Vector3(0.090, 0.030, 0.090), Color("33241d"), 9, 4)
+	m.tube([Vector3(-0.98, 0.36, -0.55), Vector3(-0.98, 0.44, -0.55)], [0.068, 0.068], COPPER.darkened(0.15), 8, 1)
 	m.stuff = ""
 
 
@@ -66,7 +67,7 @@ static func water() -> ArrayMesh:
 	var colors := PackedColorArray([Color.BLACK])
 	var indices := PackedInt32Array()
 	for i in 20:
-		points.append(Vector3(cos(i * TAU / 20.0) * (WIDE + 0.03), WATER, sin(i * TAU / 20.0) * (WIDE + 0.03)))
+		points.append(Vector3(cos(i * TAU / 20.0) * (WIDE + 0.03), WATER, sin(i * TAU / 20.0) * (WIDE + 0.03) * DEEP))
 		colors.append(Color(1, 0, 0))
 		indices.append_array([0, 1 + i, 1 + (i + 1) % 20])
 	return BathModels._sheet(points, colors, indices, PackedVector2Array())
@@ -78,7 +79,7 @@ static func steam() -> ArrayMesh:
 	var colors := PackedColorArray()
 	var uvs := PackedVector2Array()
 	var indices := PackedInt32Array()
-	for p: Array in [[Vector3(0.05, 0.85, -0.25), 0.75, 0.70, 1.0], [Vector3(-0.1, 0.62, 0.30), 0.62, 0.45, 0.7]]:
+	for p: Array in [[Vector3(-0.05, 0.85, -0.25), 0.62, 0.70, 1.0], [Vector3(-0.1, 0.62, 0.30), 0.62, 0.45, 0.7]]:
 		var k := points.size()
 		for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 			points.append(p[0] + Vector3(c.x * p[1], c.y * p[2], 0))
