@@ -845,6 +845,7 @@ func _from_host(what: String, with: Dictionary) -> void:
 				var to := Friends.tile(with.get("to"))
 				p.c.tile = [to.x, to.y]
 				p.c.on = int(next.get("on", -1))
+				p.c.next = next
 				if game.open_at_home(to):
 					away.pals.go(p, to, next)
 		"joy":
