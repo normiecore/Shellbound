@@ -1,0 +1,151 @@
+extends SceneTree
+## The page "In mind": whatever Nipper or anybody else has brought up is on it, under its place, with its steps, and stays
+## until it is done. Then it is among what is done. Nothing nobody has heard of is ever on it.
+
+const Homes := preload("res://tests/homes.gd")
+const PASSING := ["ashore", "travel", "show", "ride", "climb", "back", "bare", "bare_up", "pool_again", "new_beach", "pool_home", "berg", "ice", "see_again", "story_here", "gather", "wanted", "extra", "more", "beach",
+	"tide", "tide_home", "one_seed", "one_more", "friends", "postcard", "make", "make_new", "make_for", "pattern", "basket", "sew", "unpack", "build", "room", "dresser", "hope_begin", "hope_make",
+	"plant", "pick", "pick_some", "water", "water_some", "cook", "cook_new", "eat", "give", "shell", "book", "look", "sky", "wear", "lift", "dig", "cup", "rest", "choose", "wait",
+	"listen", "wind", "plug"]  ## Said while they can be done, or things that are only nice to try. They are not kept.
+
+var content := Content.new()
+var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
+var fails := 0
+
+
+func check(name: String, ok: bool) -> void:
+	if not ok:
+		printerr("FAILED: " + name)
+	fails += int(not ok)
+
+
+func by_id(tasks: Array) -> Dictionary:
+	var out := {}
+	for t: Dictionary in tasks:
+		check("%s is there once" % t.id, not out.has(t.id))
+		out[t.id] = t
+	return out
+
+
+func _init() -> void:
+	content.give_words(words)
+	the_data()
+	animals()
+	stories()
+	favours()
+	everything_said()
+	print("Tasks test %s" % ("passed" if fails == 0 else "failed"))
+	quit(int(fails > 0))
+
+
+func begin(t0: float) -> Sim:
+	var sim := Sim.new(content, 7)
+	sim.start_new(t0)
+	for step: String in ["water", "turned", "shore", "made", "planted", "picked", "nudged", "sky", "dressed", "packed", "unpacked", "satchel", "rested", "hopes"]:
+		sim.mark_seen(step)
+	return sim
+
+
+func been(sim: Sim, place: String, times := 1) -> void:
+	sim.state.places.get_or_add(place, {"spots": [], "visits": 0, "refills_utc": 0.0}).visits = times
+
+
+func the_data() -> void:
+	for t: Dictionary in Tasks._data:
+		check("%s is at a place" % t.id, t.place == Tasks.HOME or content.places.has(t.place))
+		check("%s has a sign" % t.id, t.kind in SignModels.KINDS)
+		for s: Dictionary in t.steps:
+			check("%s: '%s' has an idea that shows the way" % [t.id, s.text], words.guide.has(s.idea))
+	for id: String in words.guide:
+		if id in PASSING or id.begins_with("use_") or id.begins_with("hope_") or content.creatures.has(id):
+			continue
+		var kept: bool = Tasks._data.any(func(t: Dictionary) -> bool: return t.steps.any(func(s: Dictionary) -> bool: return s.idea == id))
+		check("'%s' has a place on the page, or is only for the moment (tests/tasks_test.gd)" % id, kept or id in ["see", "socks", "sock", "pair", "terrace", "big_shell"])
+
+
+func animals() -> void:
+	var t0 := 1782000000.0
+	var sim := begin(t0)
+	check("nobody hears of a penguin before the caves", not by_id(Tasks.all(sim, words)).has("animal_penguin"))
+	been(sim, "sounding_caves")
+	var penguin: Dictionary = by_id(Tasks.open(sim, words)).get("animal_penguin", {})
+	check("the penguin is on the page, at the caves", penguin.get("place", "") == "sounding_caves" and penguin.title == words.guide.penguin.goal)
+	check("with both things it wants", penguin.steps.size() == 2 and penguin.steps[1].need == 2 and not penguin.steps[0].done)
+	check("nothing else at the caves is given away", by_id(Tasks.open(sim, words)).stones.steps.size() == 1)
+	Hopes.pick(sim, penguin.pin)
+	var ideas := Guide.ideas(sim, t0)
+	check("kept, it is near the front, and there once", ideas.filter(func(i: Dictionary) -> bool: return i.id == "penguin").size() == 1 and ideas.find_custom(func(i: Dictionary) -> bool: return i.id == "penguin") < 2)
+	var again := Sim.new(content, 7)
+	again.resume(SaveFile.decode(SaveFile.encode(sim.state)), t0 + 60)
+	check("and in the save", again.state.hope == "animal:penguin")
+	sim.state.creatures.penguin = {"step": "settled", "since_utc": t0, "home_uid": null}
+	Hopes.step(sim)
+	check("once it lives here it is let go", sim.state.hope == "")
+	var done := by_id(Tasks.finished(sim, words))
+	check("and is among what is done, all of it, with the day", done.has("animal_penguin") and done.animal_penguin.steps.all(func(s: Dictionary) -> bool: return s.done) and done.animal_penguin.when == t0)
+	check("new until it has been on the page", Tasks.is_new(sim, by_id(Tasks.open(sim, words)).stones))
+	Tasks.shown(sim, Tasks.open(sim, words))
+	check("and not after", not Tasks.open(sim, words).any(func(t: Dictionary) -> bool: return Tasks.is_new(sim, t)))
+
+
+func stories() -> void:
+	var sim := begin(1782000000.0)
+	been(sim, "river_mouth")
+	var one: Dictionary = by_id(Tasks.open(sim, words)).landing
+	check("first there is only Bartle", one.steps.size() == 1 and not one.steps[0].done)
+	sim.state.people.bartle = {"talks": 1}
+	one = by_id(Tasks.open(sim, words)).landing
+	check("then what he leads to, with him ticked off", one.steps.size() == 3 and one.steps[0].done and Tasks.next_step(one).idea == "lamp")
+	sim.state.choices.c_lamp = "lit"
+	for step: String in ["boathouse_open", "boathouse", "told:boathouse"]:
+		check("not done before %s" % step, by_id(Tasks.open(sim, words)).has("landing"))
+		sim.mark_seen(step)
+	check("then it is done", by_id(Tasks.finished(sim, words)).landing.steps.size() == 5)
+	check("Nell's picture waits for all the stories", not by_id(Tasks.all(sim, words)).has("picture"))
+	been(sim, "long_sand")
+	check("a name that would give something away comes late", by_id(Tasks.open(sim, words)).ring.title == "The ring of shells")
+	been(sim, "washing_cove", 2)
+	check("the odd sock is at the cove", by_id(Tasks.open(sim, words)).sock.place == "washing_cove")
+	Tales.take_sock(sim)
+	check("and then at home", by_id(Tasks.open(sim, words)).sock.place == Tasks.HOME and by_id(Tasks.open(sim, words)).sock.steps.size() == 2)
+
+
+func favours() -> void:
+	var t0 := 1782000000.0
+	var sim := begin(t0)
+	Favours.ask(sim, "f_line", t0)
+	Favours.ask(sim, "f_bun", t0)
+	var open := by_id(Tasks.open(sim, words))
+	check("a favour has the doing and the telling", open.f_line.steps.size() == 2 and open.f_line.steps[0].need == 2)
+	check("a parcel has been taken and is still to give", open.f_bun.steps[0].done and not open.f_bun.steps[1].done and open.f_bun.place == "river_mouth")
+	Favours.finish(sim, "f_line", t0 + 5)
+	check("finished, it is among what is done", by_id(Tasks.finished(sim, words)).f_line.when == t0 + 5)
+
+
+## In every home there is: whatever Nipper has to suggest that isn't only for the moment is on the page.
+func everything_said() -> void:
+	var homes := {"new": Homes.new_home(content), "early": Homes.early(), "full": Homes.full(content)}
+	for file: String in DirAccess.get_files_at("res://tests/homes"):
+		if file.ends_with(".json"):
+			homes[file] = SaveFile.decode(FileAccess.get_file_as_string("res://tests/homes/" + file))
+	for name: String in homes:
+		if homes[name].is_empty():
+			continue
+		var sim := Sim.new(content, 7)
+		var now := float(homes[name].last_seen_utc) + 60.0
+		sim.resume(homes[name], now)
+		for at: String in [""] + sim.state.places.keys():
+			if at != "" and sim.been_to(at):
+				sim.ashore = true
+				sim.state.crab.place = content.places[at].get("walk_in_from", at)
+				sim.walked_in = at if content.places[at].has("walk_in_from") else ""
+			elif at != "":
+				continue
+			var ideas := []
+			for t: Dictionary in Tasks.open(sim, words):
+				ideas.append_array(t.steps.filter(func(s: Dictionary) -> bool: return not s.done).map(func(s: Dictionary) -> String: return s.idea))
+				check("%s: %s has a sign, a name and steps" % [name, t.id], t.kind in SignModels.KINDS and t.title != "" and not "{" in t.title and t.steps.all(func(s: Dictionary) -> bool: return s.text != "" and not "{" in s.text))
+			for idea: Dictionary in Guide.ideas(sim, now) + Guide.chat(sim, now).filter(func(c: Dictionary) -> bool: return content.creatures.has(c.id)):
+				if idea.id in PASSING or idea.id.begins_with("use_") or idea.id.begins_with("hope_"):
+					continue
+				check("%s, %s: '%s' is on the page" % [name, at if at != "" else "home", idea.id], idea.id in ideas)

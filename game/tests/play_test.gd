@@ -676,6 +676,7 @@ func pick_from_cloth(kind: String, id: String) -> bool:
 		await picture("cloth")
 	for i in cloth.pages.size():
 		if cloth.pages[i].kind == kind:
+			cloth.show_page(i)  # There are more than fit once everything has turned up.
 			await tap_at(cloth.middle_of_page(i))
 			await until(func() -> bool: return main.hud.is_open(), "%s opens" % kind)
 			return true

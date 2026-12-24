@@ -1,0 +1,225 @@
+class_name Tasks
+extends RefCounted
+## Everything somebody has asked for, or Nipper has brought up, that is still there to do, and what has been done: the page
+## "In mind" (ui/hope_page.gd). It is worked out from what the save already holds, so nothing has to be written down when it
+## is said, and a home from before this page has all of it from the start.
+##
+## Each is {id, place, kind, title, note, steps, done, when, pin}. `place` is where it belongs: a place, "home", or "far" for somewhere
+## nobody has been. `kind` is one of core/idea_kinds.gd. `pin` is what core/hopes.gd can keep at the top of the screen, or "".
+## Each step is {text, done, have, need, idea}, where `idea` is the one of Nipper's that shows the way.
+## Only what a player has heard of is here. What comes after is not hinted at, and nothing is counted but what is being gathered.
+##
+## Something new to do: give it steps in data/tasks.json if it belongs to a place, or add a function to `all`.
+
+const HOME := "home"
+const FAR := "far"
+const HEARD := "mind:"  ## In front of a task's id, in the steps that have been seen: it has been on the page.
+
+static var _data: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/tasks.json")).tasks
+
+
+## All of them, for `words` as in words.json.
+static func all(sim: Sim, words: Dictionary) -> Array:
+	var out := []
+	_animals(sim, words, out)
+	_places(sim, out)
+	_sock(sim, words, out)
+	_favours(sim, words, out)
+	_home(sim, words, out)
+	_unseen(sim, words, out)
+	return out
+
+
+static func open(sim: Sim, words: Dictionary) -> Array:
+	return all(sim, words).filter(func(t: Dictionary) -> bool: return not t.done)
+
+
+static func finished(sim: Sim, words: Dictionary) -> Array:
+	return all(sim, words).filter(func(t: Dictionary) -> bool: return t.done)
+
+
+## The first step that is still to do, or {}.
+static func next_step(task: Dictionary) -> Dictionary:
+	for step: Dictionary in task.steps:
+		if not step.done:
+			return step
+	return {}
+
+
+## Those that have not been on the page yet.
+static func is_new(sim: Sim, task: Dictionary) -> bool:
+	return not sim.seen(HEARD + task.id)
+
+
+## Whether the page has ever been read. The first time all of it is new, so nothing is marked.
+static func has_been_read(sim: Sim) -> bool:
+	return sim.state.steps_seen.any(func(s: String) -> bool: return s.begins_with(HEARD))
+
+
+static func shown(sim: Sim, tasks: Array) -> void:
+	for task: Dictionary in tasks:
+		sim.mark_seen(HEARD + task.id)
+
+
+static func _add(out: Array, id: String, place: String, kind: String, title: String, steps: Array, more := {}) -> void:
+	var task := {"id": id, "place": place, "kind": kind, "title": title, "note": "", "steps": steps, "when": 0.0, "pin": "",
+		"done": steps.all(func(s: Dictionary) -> bool: return s.done)}
+	task.merge(more, true)
+	out.append(task)
+
+
+static func _step(text: String, done: bool, idea := "", have := 0, need := 0) -> Dictionary:
+	return {"text": text, "done": done, "idea": idea, "have": have, "need": need}
+
+
+# --- Animals that would come and live here ----------------------------------------------------------------------------
+
+
+## Met, or already on Nipper's mind because something they like happens to be here.
+static func _heard_of(sim: Sim, id: String) -> bool:
+	return Guide.met(sim, id) or id in ["tree_frog", "hawk_moths"] and int(Guide.creature_parts(sim, id)[0]) > 0
+
+
+static func _animals(sim: Sim, words: Dictionary, out: Array) -> void:
+	for id: String in Guide.MET_AT:
+		if not sim.content.creatures.has(id):
+			continue
+		var at := sim.creature_step(id)
+		if at == "" and not _heard_of(sim, id):
+			continue
+		var steps := []
+		for want: Dictionary in Names.wants(sim, id):
+			var text: String = words.cards.wants[want.tag] if want.tag != "" else sim.content.name_of(want.id)
+			if at != "":  # It has come. What was there for it may have been moved since.
+				want.have = want.need
+			steps.append(_step(text, want.have >= want.need, id, want.have, want.need))
+		if steps.all(func(s: Dictionary) -> bool: return s.done):
+			steps.append(_step(words.mind.comes, at == "settled", "rest"))
+		var place: String = Guide.MET_AT[id]
+		_add(out, "animal_" + id, place if sim.been_to(place) else HOME, "animal", words.guide[id].goal, steps, {"note": words.mind.animal,
+			"when": float(sim.state.creatures.get(id, {}).get("since_utc", 0.0)), "pin": "animal:" + id if at == "" and not sim.needs_met(id) else ""})
+
+
+# --- What goes on at each place ---------------------------------------------------------------------------------------
+
+
+static func _met(sim: Sim, wants: Array) -> bool:
+	return wants.all(func(w: Dictionary) -> bool:
+		if w.has("twice"):
+			return int(sim.state.places.get(w.twice, {}).get("visits", 0)) > 1
+		if w.has("any") and w.any is Array:
+			return w.any.any(func(one: Dictionary) -> bool: return _met(sim, [one]))
+		return Deeds.holds(sim, w))
+
+
+static func _places(sim: Sim, out: Array) -> void:
+	for about: Dictionary in _data:
+		if not _met(sim, about.after):
+			continue
+		var steps := []
+		var title: String = about.get("early", about.title)
+		var whole := true
+		for s: Dictionary in about.steps:
+			var done := _met(sim, [s.done])
+			if not done and not _met(sim, s.get("after", [])):
+				whole = false
+				continue
+			steps.append(_step(s.text, done, s.idea))
+			if s.get("names_it", false):  # From here on it can be called what it turned out to be.
+				title = about.title
+		if steps.is_empty() or not whole and steps.all(func(s: Dictionary) -> bool: return s.done):
+			continue  # Nothing to do about it just now, and more to come that nobody has heard of.
+		_add(out, about.id, about.place, about.kind, title, steps, {"when": _when(sim, about.steps[-1].done)})
+
+
+static func _when(sim: Sim, want: Dictionary) -> float:
+	return 0.0 if want.has("seen") else Deeds.when(sim, [want])
+
+
+## The odd sock at Washing Cove: taken, hung up at home, and looked at again another day.
+static func _sock(sim: Sim, words: Dictionary, out: Array) -> void:
+	var sock: String = Tales.of(sim).sock
+	if sock == "" and not _met(sim, [{"twice": "washing_cove"}]):
+		return
+	var said: Dictionary = words.mind.sock
+	var steps := [_step(said.take, sock != "", "socks")]
+	if sock != "":
+		steps.append(_step(said.hang, sock != "held", "sock"))
+	if sock in ["hung", "pair"]:
+		steps.append(_step(said.look, sock == "pair", "pair"))
+	_add(out, "sock", "washing_cove" if sock == "" else HOME, "find", said.title, steps, {"done": sock == "pair", "when": _when(sim, {"secret": "s_sock"})})
+
+
+# --- What people have asked for ---------------------------------------------------------------------------------------
+
+
+static func _favours(sim: Sim, words: Dictionary, out: Array) -> void:
+	var f := Favours.of(sim)
+	for id: String in f.asked.keys() + f.done.keys().filter(func(d: String) -> bool: return not f.asked.has(d)):
+		if not Favours.all().has(id):
+			continue
+		var about: Dictionary = Favours.all()[id]
+		var done: bool = f.done.has(id)
+		var from := Folk.name_of(about.who, sim)
+		var steps := []
+		if about.has("to"):
+			steps.append(_step(words.mind.took.format({"who": from}), true))
+			steps.append(_step(words.mind.give.format({"who": Folk.name_of(about.to, sim)}), done, "hope_favour"))
+		else:
+			var want: Dictionary = about.want[0] if about.want.size() == 1 else {}
+			var need := Deeds.need(want) if not want.is_empty() else 0
+			steps.append(_step(about.line, done or Favours.is_met(sim, id), "hope_favour", need if done else (Deeds.count(sim, want) if need > 0 else 0), need if need > 1 else 0))
+			steps.append(_step(words.mind.tell.format({"who": from}), done, "hope_favour"))
+		var place := Folk.usual_place(sim, about.get("to", about.who))
+		_add(out, id, place if place != "" else HOME, "meet", about.line, steps, {"note": words.mind.favour.format({"who": from}), "done": done,
+			"when": float(f.done.get(id, 0.0)), "pin": "" if done else "favour:" + id})
+
+
+# --- At home ----------------------------------------------------------------------------------------------------------
+
+
+static func _home(sim: Sim, words: Dictionary, out: Array) -> void:
+	var room := Guide.more_room(sim)
+	if sim.seen("made") and not room.is_empty():
+		_add(out, "terrace", HOME, "make", words.guide.terrace.goal, [_step(words.mind.room, false, "terrace", int(room.have), int(room.need))], {"note": words.mind.terrace})
+	var site := Sites.standing(sim)
+	if not site.is_empty():
+		var id := Sites.of(site.id)
+		var cost: Dictionary = sim.content.objects[id].cost
+		var steps := []
+		for m: String in cost:
+			var given := mini(int(site.get("given", {}).get(m, 0)), int(cost[m]))
+			steps.append(_step(words.cards.stuff[m], given >= int(cost[m]), "hope_build", given, int(cost[m])))
+		_add(out, "site", HOME, "make", words.guide.hope_build.goal.format({"thing": sim.content.name_of(id).to_lower()}), steps, {"note": words.mind.site, "pin": "build:" + id})
+	for item: Dictionary in Rooms.items(sim):
+		if sim.content.objects.get(item.id, {}).get("big", false) and not Sites.is_site(item.id):
+			var line: String = words.guide.hope_build.goal.format({"thing": sim.content.name_of(item.id).to_lower()})
+			if not out.any(func(t: Dictionary) -> bool: return t.id == "built_" + item.id):
+				_add(out, "built_" + item.id, HOME, "make", line, [_step(line, true)], {"when": float(item.get("placed_utc", 0.0))})
+	for c: Dictionary in sim.crabs.out():
+		if sim.crabs.wants_shell(c) and int(c.for_uid) < 0:
+			var has: bool = sim.state.bag.stored_items.any(func(i: Dictionary) -> bool: return i.id in Crabs.SHELLS)
+			_add(out, "big_shell", HOME, "crab", words.mind.shell.title.format({"thing": sim.crabs.name_of(c)}),
+				[_step(words.mind.shell.find, has, ""), _step(words.mind.shell.put, false, "big_shell")])
+			break
+
+
+## Places along the coast nobody has set foot in, once the crab can be asked to go there.
+static func _unseen(sim: Sim, words: Dictionary, out: Array) -> void:
+	if not sim.seen("nudged"):
+		return
+	for place: String in sim.can_go():
+		if not sim.been_to(place):
+			var line: String = words.mind.see.format({"place": sim.content.place_in(place)})
+			_add(out, "see_" + place, FAR, "go", line, [_step(line, false, "see")], {"to": place})
+
+
+# --- For whoever shows them -------------------------------------------------------------------------------------------
+
+
+## Where the crab stops for this: a landing, or "" for something at home.
+static func landing(content: Content, task: Dictionary) -> String:
+	var place: String = task.get("to", task.place)
+	if not content.places.has(place):
+		return ""
+	return content.places[place].get("walk_in_from", place)
