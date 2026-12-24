@@ -19,6 +19,7 @@ func _initialize() -> void:
 	test_favour()
 	test_parcel()
 	test_ride()
+	test_bartle_home_early()
 	test_old_home()
 	test_story()
 	print("%d problems" % failed)
@@ -148,6 +149,12 @@ func test_cups() -> void:
 	var theirs := Cups.all().keys().filter(func(id: String) -> bool: return Cups.all()[id].has("from"))
 	check(theirs.size() == giving.size(), "every one of them is given by somebody")
 	var sim := opening()
+	var last := func() -> bool: return Folk._saying(sim, "moment", "m_p_cup", Folk.moments().m_p_cup.say).say.any(func(l: String) -> bool: return "all of them" in l)
+	check(not last.call(), "P.'s cup is not called the last while others are out")
+	for id: String in theirs.filter(func(c: String) -> bool: return c != "p"):
+		sim.state.cups_utc[id] = START
+	check(last.call(), "and is when it is")
+	sim = opening()
 	Folk.heard(sim, "baker", {"kind": "moment", "id": "m_cup_hetty"}, START)
 	check(Cups.has(sim, "baker") and Cups.is_new(sim, "baker"), "it is on the dresser")
 	check(not Then.plan_near(sim, START).is_empty(), "with the home as it was")
@@ -194,6 +201,9 @@ func test_favour() -> void:
 	check(say(sim, "nell").kind != "again", "once")
 	again(sim, 60.0)
 	check(Favours.is_open(sim, "f_line"), "two months later it is still open")
+	# Two of one kind count as one, so she has to say so.
+	for words: String in [Favours.all().f_line.line, Favours.all().f_line.again]:
+		check("different" in words, "Nell says they are to be different: %s" % words)
 	for i in 2:
 		sim.state.bag.materials = {"driftwood": 50, "stone": 50, "fibre": 50}
 		sim.state.bag.gifts = {"pigface": 9, "sea_spinach": 9, "sea_daisy": 9}
@@ -244,6 +254,11 @@ func test_ride() -> void:
 	again(sim)
 	var what := say(sim, "baker")
 	check(what.kind == "ride" and what.id == "r_hetty", "Hetty would like a lift: %s" % what.kind)
+	check(Folk._may_ride(sim, "r_low") and Folk._may_ride(sim, "r_high"), "either half of the choir may come along")
+	for two: Array in [["r_low", "r_high"], ["r_high", "r_low"]]:  # They would sit side by side, looking for each other.
+		Folk.board(sim, two[0])
+		check(not Folk._may_ride(sim, two[1]), "and not with the other half on board: %s" % two[1])
+		sim.state.folk.aboard.clear()
 	Folk.board(sim, "r_hetty")
 	sim.come_home(sim.state.last_seen_utc)
 	check(Folk.is_aboard(sim, "baker") and "baker" not in Folk.guests_at(sim, "long_sand"), "she is on the crab, and not on the beach as well")
@@ -280,6 +295,23 @@ func test_ride() -> void:
 	sim.state.crab.walks += 1
 	again(sim)
 	check(say(sim, "bartle", "aboard").kind == "off" and Folk.usual_place(sim, "bartle") == "washing_cove", "the next time he gets off")
+
+
+## Bartle got off without having been talked to on the way. He still says what he used to do, and who was waving.
+func test_bartle_home_early() -> void:
+	var sim := opening()
+	sim.state.people.bartle = {"talks": 5}
+	sim.state.choices.c_lamp = "lit"
+	Favours.tell(sim, "r_bartle", START)
+	sim.mark_seen("told:cup")
+	at(sim, "washing_cove")
+	var said := {}
+	for visit in 8:
+		again(sim)
+		var what := say(sim, "bartle")
+		said[what.id] = what.say
+	check(said.has("m_used_to") and said.has("m_waving"), "he tells the rest on dry land: %s" % [said.keys()])
+	check("this" not in said.get("m_used_to", ["this"])[0], "and doesn't talk as if he were still aboard")
 
 
 func test_old_home() -> void:

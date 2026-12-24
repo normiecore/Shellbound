@@ -1,14 +1,15 @@
 class_name GuideNote
 extends Control
 ## What is round the line at the top left: a glazed button with a sign for the kind of idea, dots for how far along it is,
-## and a cloth that unrolls with a few other ideas. A touch on the button tucks the line away behind it, or brings it back.
-## A touch on the line unrolls the cloth, where an idea that names a plant, a thing or an animal has a "?" that tells about it.
+## and the tray with a few other ideas. A touch on the button tucks the line away behind it, or brings it back.
+## A touch on the line brings the tray up, where an idea that names a plant, a thing or an animal has a "?" that tells about it.
 ## The line itself is a Label of the Hud's.
 
 const R := 20.0
 const LEFT := 12.0
 const MOST := 4  ## Ideas on the cloth. More would be a list of chores.
 const PIPS := 8  ## Up to this many are shown as dots, and beyond that in figures.
+const ROW := 48.0  ## The least height of an idea, for a thumb.
 const ASK_R := 12.5  ## The "?" itself. What can be touched is larger.
 const TIDY := "tidy"  ## What at() says for the foot of the cloth.
 const ALL := "all"  ## And for the line over it, which leads to the page with everything on it.
@@ -26,6 +27,8 @@ var goal: Label
 var ink := Cloth.CREAM
 var edge := Color("0d2230")
 var top := 8.0  ## Kept clear of the notch.
+var foot := 10.0  ## And of the home bar.
+var tall := 844.0  ## The height of the screen.
 var held := ""  ## What the finger went down on.
 var _tuck := 0.0
 var _said: Font
@@ -122,11 +125,14 @@ func name_in(what: String) -> String:
 	return ""
 
 
+## Where the rim of the tray is now.
+func rim() -> float:
+	return _box.position.y + _box.size.y * (1.0 - smoothstep(0.0, 1.0, out))
+
+
 func covers() -> Rect2:
-	if open:
-		return _box
 	var button := Rect2(middle() - Vector2.ONE * R, Vector2.ONE * R * 2.0)
-	return button if tucked else button.merge(_line_box())
+	return button if tucked or open else button.merge(_line_box())
 
 
 ## The words themselves, and not all the room they were given.
@@ -142,26 +148,34 @@ func _line_box() -> Rect2:
 
 
 func _measure(wide: float) -> void:
-	_box = Rect2(8, top, wide - 82.0, 10)
+	_box = Rect2(0, 0, wide, 10)
 	_boxes.clear()
 	_texts.clear()
-	var y := top + 8.0
+	var y := Tray.LIP + 2.0
 	for i in rows.size():
-		_texts.append(NameMarks.paragraph(rows[i].text, rows[i].get("names", []), _said, _heavy, Paper.pt(18), _text_room()))
-		var high := maxf(56.0, _high(i) + 18.0)
-		_boxes.append(Rect2(_box.position.x, y, _box.size.x, high))
+		_texts.append(NameMarks.paragraph(rows[i].text, rows[i].get("names", []), _said, _heavy, Paper.pt(18), _text_room(i)))
+		var high := maxf(ROW, _high(i) + 12.0)
+		_boxes.append(Rect2(Tray.PAD, y, wide - Tray.PAD * 2.0, high))
 		y += high
-	_all = Rect2(_box.position.x, y + 2.0, _box.size.x, 54.0 if _has_all else 0.0)
-	_tidy = Rect2(_box.position.x, _all.end.y, _box.size.x, 46.0)
-	_box.size.y = _tidy.end.y + 4.0 - top
+	var half := (wide - Tray.PAD * 2.0 - 8.0) * 0.5
+	var low := maxf(46.0, Paper.pt(18) + 24.0)
+	_all = Rect2(Tray.PAD, y + 6.0, half if _has_all else 0.0, low)
+	_tidy = Rect2(_all.end.x + (8.0 if _has_all else 0.0), y + 6.0, half if _has_all else wide - Tray.PAD * 2.0, low)
+	_box.size.y = _tidy.end.y + maxf(10.0, foot)
+	_box.position.y = tall - _box.size.y  # The tray comes up from the foot of the screen.
+	_all.position.y += _box.position.y
+	_tidy.position.y += _box.position.y
+	for i in _boxes.size():
+		_boxes[i].position.y += _box.position.y
 
 
-func _text_room() -> float:
-	return _box.size.x - 76.0
+## An idea with a "?" at its end has less.
+func _text_room(i := 0) -> float:
+	return size.x - Tray.PAD * 2.0 - 58.0 - (44.0 if i < rows.size() and not rows[i].get("names", []).is_empty() else 0.0)
 
 
 func _high(i: int) -> float:
-	return _small.get_height(Paper.pt(13)) + _texts[i].get_size().y + (12.0 if int(rows[i].need) > 0 else 0.0)
+	return _over_high(i) + _texts[i].get_size().y + (12.0 if int(rows[i].need) > 0 else 0.0)
 
 
 func _draw() -> void:
@@ -187,11 +201,14 @@ func _draw_line() -> void:
 	_draw_pips(shown, goal.position + Vector2(1, goal.get_line_count() * goal.get_line_height() + 3.0), words_clear, ink, edge)
 
 
-## The small words over an idea: where it comes from if somebody brought it up and that fits, or else its kind.
-func _over(of: Dictionary) -> String:
-	var from: String = of.get("from", "")
-	var fits := _small.get_string_size(from, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(13)).x <= _text_room() - (52.0 if not of.get("names", []).is_empty() else 0.0)
-	return from if from != "" and fits else words.get(of.kind, "")
+## The small words over an idea: who brought it up, if somebody did. What kind it is, its sign says already.
+func _over(i: int) -> String:
+	var from: String = rows[i].get("from", "")
+	return from if _small.get_string_size(from, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(13)).x <= _text_room(i) else ""
+
+
+func _over_high(i: int) -> float:
+	return _small.get_height(Paper.pt(13)) if _over(i) != "" else 0.0
 
 
 ## A small mark that can be read on sky, sand or water.
@@ -215,43 +232,48 @@ func _draw_pips(of: Dictionary, p: Vector2, clear: float, full: Color, empty: Co
 		Glyphs.put(self, "dot" if i < int(of.have) else "ring", c, 0.20, Color(full, clear))
 
 
-## All the signs first, then all the words of each size, so that each lot is drawn in one go.
+## All the signs first, then all the words of each size, so that each lot is drawn in one go. It slides up as a whole.
 func _draw_cloth() -> void:
-	Glyphs.strip(self, _box, smoothstep(0.0, 1.0, out))
-	var down := _box.size.y * smoothstep(0.0, 1.0, out)
-	var clear := []
-	for i in rows.size():  # Each comes as the roll goes past it.
-		clear.append(there * clampf((down - (_boxes[i].end.y - top)) / 24.0 + 1.0, 0.0, 1.0))
+	var clear := there
+	draw_set_transform(Vector2(0, _box.size.y * (1.0 - smoothstep(0.0, 1.0, out))))
+	Tray.lay(self, _box)
+	for i in rows.size():
 		if held == rows[i].key:
-			draw_rect(_boxes[i].grow_individual(-8, 0, -8, 0), Color(Cloth.THREAD, 0.20 * clear[i]))
-	var foot := there * clampf((down - (_tidy.end.y - top)) / 24.0 + 1.0, 0.0, 1.0)
-	var every := there * clampf((down - (_all.end.y - top)) / 24.0 + 1.0, 0.0, 1.0)
-	draw_rect(Rect2(_all.position + Vector2(14, 0), Vector2(_all.size.x - 28.0, 1.2)), Color(Cloth.THREAD, 0.5 * every))
-	if _has_all and held == ALL:
-		draw_rect(_all.grow_individual(-8, -2, -8, 0), Color(Cloth.THREAD, 0.20 * every))
+			Tray.well(self, _boxes[i].grow_individual(4, -1, 4, -1), false, true, clear)
+		if i > 0:
+			draw_rect(Rect2(_boxes[i].position + Vector2(54, 0), Vector2(_boxes[i].size.x - 54.0, 1.0)), Color(Cloth.CREAM, 0.13 * clear))
 	if _has_all:
-		Glyphs.button(self, "mind", Vector2(_box.position.x + 34.0, _all.get_center().y), R, every)
-	if held == TIDY:
-		draw_rect(_tidy.grow_individual(-8, -2, -8, 0), Color(Cloth.THREAD, 0.20 * foot))
-	Glyphs.mark(self, "left", _tidy.position + Vector2(34, 23), 8.0, Color(Cloth.THREAD, foot), Cloth.DYE)
-	var x := _box.position.x + 64.0
+		Tray.well(self, _all, false, held == ALL, clear)
+		Glyphs.button(self, "mind", Vector2(_all.position.x + 25.0, _all.get_center().y), 15.0, clear)
+	Tray.well(self, _tidy, false, held == TIDY, clear)
+	Glyphs.mark(self, "left", Vector2(_tidy.position.x + 24.0, _tidy.get_center().y), 7.5, Color(Cloth.CREAM, clear), Tray.WELL)
+	var x := Tray.PAD + 54.0
 	for i in rows.size():
-		Glyphs.button(self, rows[i].kind, Vector2(_box.position.x + 34.0, _boxes[i].get_center().y), R, clear[i])
+		Glyphs.button(self, rows[i].kind, Vector2(Tray.PAD + 24.0, _boxes[i].get_center().y), R - 1.0, clear)
 		if int(rows[i].need) > 0:
-			_draw_pips(rows[i], Vector2(x + 1.0, _boxes[i].get_center().y + _high(i) * 0.5 - 10.0), clear[i], Cloth.CREAM, Cloth.DYE_DARK)
+			_draw_pips(rows[i], Vector2(x + 1.0, _boxes[i].get_center().y + _high(i) * 0.5 - 10.0), clear, Cloth.CREAM, Cloth.DYE_DARK)
 	for i in rows.size():
-		draw_string(_small, Vector2(x, _boxes[i].get_center().y - _high(i) * 0.5 + _small.get_ascent(Paper.pt(13))), _over(rows[i]), HORIZONTAL_ALIGNMENT_LEFT, _text_room(), Paper.pt(13), Color(Cloth.THREAD if i == 0 else Cloth.SOFT, clear[i]))
+		if _over(i) != "":
+			draw_string(_small, Vector2(x, _boxes[i].get_center().y - _high(i) * 0.5 + _small.get_ascent(Paper.pt(13))), _over(i), HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(13), Color(Cloth.THREAD, clear))
 	for i in rows.size():
-		var at := Vector2(x, _boxes[i].get_center().y - _high(i) * 0.5 + _small.get_height(Paper.pt(13)))
-		_texts[i].draw(get_canvas_item(), at, Color(Cloth.CREAM, clear[i]))
-		NameMarks.underline_in(self, _texts[i], rows[i].text, rows[i].get("names", []), at, Color(Cloth.THREAD, clear[i]))
+		var at := Vector2(x, _boxes[i].get_center().y - _high(i) * 0.5 + _over_high(i))
+		_texts[i].draw(get_canvas_item(), at, Color(Cloth.CREAM, clear))
+		NameMarks.underline_in(self, _texts[i], rows[i].text, rows[i].get("names", []), at, Color(Cloth.THREAD, clear))
 		var ask := _ask_box(i)
 		if ask.has_area():
 			var r := ASK_R - 1.5 * float(held == ASK + rows[i].key)
-			var c := Vector2(ask.end.x - 24.0, _boxes[i].get_center().y - _high(i) * 0.5 + _small.get_height(Paper.pt(13)) * 0.5)
-			Glyphs.put(self, "dot", c, r / 20.0, Color(Cloth.THREAD, clear[i]))
-			Glyphs.put(self, "dot", c, (r - 1.6) / 20.0, Color(Cloth.DYE, clear[i]))
-			Glyphs.mark(self, "ask", c, r * 0.62, Color(Cloth.CREAM, clear[i]), Cloth.DYE)
+			var c := Vector2(ask.end.x - 20.0, _boxes[i].get_center().y)
+			Glyphs.put(self, "dot", c, r / 20.0, Color(Cloth.CREAM, clear))
+			Glyphs.put(self, "dot", c, (r - 1.6) / 20.0, Color(Tray.LIT, clear))
+			Glyphs.mark(self, "ask", c, r * 0.62, Color(Cloth.CREAM, clear), Tray.LIT)
 	if _has_all:
-		draw_string(_said, _all.position + Vector2(64, _all.size.y * 0.5 + Paper.pt(18) * 0.34), words.get(ALL, ""), HORIZONTAL_ALIGNMENT_LEFT, _text_room(), Paper.pt(18), Color(Cloth.CREAM, every))
-	draw_string(_said, _tidy.position + Vector2(64, 23.0 + Paper.pt(18) * 0.34), words.get(TIDY, ""), HORIZONTAL_ALIGNMENT_LEFT, _text_room(), Paper.pt(18), Color(Cloth.THREAD, foot))
+		_foot_words(words.get(ALL, ""), _all, 46.0, clear)
+	_foot_words(words.get(TIDY, ""), _tidy, 42.0, clear)
+	draw_set_transform(Vector2.ZERO)
+
+
+func _foot_words(says: String, box: Rect2, from: float, clear: float) -> void:
+	var points := Paper.pt(17)
+	while points > 11 and _said.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > box.size.x - from - 8.0:
+		points -= 1
+	draw_string(_said, Vector2(box.position.x + from, box.get_center().y + points * 0.33), says, HORIZONTAL_ALIGNMENT_LEFT, -1, points, Color(Cloth.CREAM, clear))

@@ -47,6 +47,8 @@ func build() -> void:
 
 func begin() -> void:
 	_run += 1
+	if told() == 3:  # The game was closed in here.
+		count_told("told:hut")
 
 
 func told() -> int:
@@ -189,13 +191,12 @@ func back() -> void:
 	await game._turn_page(func() -> void:
 		if run == _run and on:
 			leave())
-	if not on and told() == 3 and not game.sim.seen("told:hut"):
-		game.sim.mark_seen("told:hut")
-		game.nipper.later(game.words.nipper.hut)
 
 
 func ended() -> void:
 	_run += 1
+	if told() == 3:
+		count_told("told:hut", game.words.nipper.hut)
 	_busy = false
 	_leaving = false
 	_held = false

@@ -228,6 +228,29 @@ func case_a_home_that_cannot_be_read_just_now() -> void:
 	_clean(path)
 
 
+## Starting again in the same sitting said once more that the old home could not be read, and saved nothing of the new one.
+func case_starting_again_says_nothing_of_the_home_before() -> void:
+	main.save_file.kept()
+	_clean(path)
+	_put(path, "locked")
+	main.swap_home(0.0)
+	await until(func() -> bool: return button(main.words.saving.new_for_now) != null, "the player is told")
+	await press(main.words.saving.new_for_now)
+	main.start_again()
+	sim = main.sim
+	check(not main.keeper.holding and main.save_file.read().get("save_id") == sim.state.save_id, "the new home is saved")
+	await wait(2.0)
+	check(not main.hud.is_open(), "and nothing is asked")
+	main.save_file.went = SaveFile.Went.BACK
+	main.start_again()
+	sim = main.sim
+	await wait(2.0)
+	check(not main.hud.is_open(), "nor said of an older one that was opened")
+	main.keeper.holding = false
+	main.hud.close()
+	_clean(path)
+
+
 func case_a_full_phone() -> void:
 	await open_home(_settled())
 	main.save_file.kept()  # Which waits for the last one to be written.
@@ -251,6 +274,7 @@ func case_the_home_before_starting_again_can_be_opened() -> void:
 	sim = main.sim
 	check(main.mode == main.Mode.WAKING, "a new home begins")
 	main.open_settings()
+	await press("More")
 	await press("Homes")
 	var there := buttons().filter(func(b: Button) -> bool: return b.text.begins_with("Biscuit"))
 	check(there.size() == 2, "the old one, and as it was yesterday, are in Settings, under Homes: %s" % [buttons().map(func(b: Button) -> String: return b.text)])

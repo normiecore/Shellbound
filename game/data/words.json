@@ -319,6 +319,9 @@
   "tree_frog": {"names": {"frog": "tree_frog", "water bowl": "water_bowl", "taro plants": "taro"}, "goal": "Make a home for a frog", "say": "There's a small green frog by the river, calling and calling. It wants a home. A water bowl and two taro plants would do it.", "stuck": "We were after a frog. {have} of {need} so far. It wants a water bowl and two taro plants."},
   "hawk_moths": {"names": {"hawk moths": "hawk_moths", "lantern": "lantern", "moonflowers": "moonflower"}, "goal": "Bring the hawk moths home", "say": "Hawk moths come for a lantern and two moonflowers. Worth staying up for.", "stuck": "We were after hawk moths. {have} of {need} so far. They want a lantern and two moonflowers."},
   "dunes": {"goal": "Go and look behind the beach", "say": "There's a gap in that old fence at the back of the beach. I've never been through it. Shall we?", "stuck": "The gap in the fence is here, at the back of the beach. Touch the sand past it and we'll go through."},
+  "burrows": {"goal": "Go in at the round door", "say": "There's a round door in the hill, up past the old shell. It's not locked. I looked.", "stuck": "The round door, at the top of the slope here. Touch the ground in front of it and we'll go in."},
+  "earth": {"goal": "Help with the digging", "say": "There's earth heaped up against the wall here. Touch it, and mind your boots.", "stuck": "This heap, here. Touch it and we'll see what's behind."},
+  "burrows_home": {"goal": "Find the round door on Grass Shoulder", "say": "There's a round door in the hill here, right up at the top. Touch the shore and we'll go and knock.", "stuck": "We never went in at that round door. Touch the shore and we'll go up."},
   "dunes_home": {"goal": "See what is behind Long Sand", "say": "There's a gap in the old fence at the back of this beach. Touch the shore and we'll see where it goes.", "stuck": "We never went through that gap in the fence. Touch the shore and we'll have a look."},
   "beds": {"goal": "Plant something in the dunes", "say": "See the dark hollows in the sand? Things might take, in there. Touch one.", "stuck": "This hollow, here. Touch it, then touch a seed."},
   "beds_back": {"goal": "Plant something in the dunes", "say": "We've something that would grow in the dunes. They're through the gap in the old fence.", "stuck": "The gap in the fence is here, at the back of the beach. There are hollows beyond it to plant in."},
@@ -828,7 +831,7 @@
       "pond": {"title": "Company for the pond", "step": "Grass or something leafy that likes the damp, right beside the water", "after": "A bird leaves a seed there now and then."}
     },
     "sock": {"title": "The odd sock", "take": "Look at the odd socks on the line", "hang": "Hang it on your own line", "look": "Look at the line again another day"},
-    "shell": {"title": "A bigger shell for {thing}", "find": "Find a big shell. They wash up on beaches now and then", "put": "Put it on the ground at home"}
+    "shell": {"title": "A bigger shell for {thing}", "find": "Find a big shell. They wash up on beaches now and then", "put": "Put it on the ground in the garden"}
   },
   "space": {
     "potted": "The %s is just as you left it, and it can wait as long as you like. Pull it up to plant it again.",

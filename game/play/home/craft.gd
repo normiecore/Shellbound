@@ -636,6 +636,13 @@ func _paint(dt: float) -> void:
 		_easel = {}
 
 
+func finish() -> void:
+	if _easel_t > 0.0:
+		_show_painted(1.0)
+		_easel_t = 0.0
+		_easel = {}
+
+
 func _take_down(easel: Dictionary) -> void:
 	var id: String = own(easel, "painting", "")
 	var flying := Node3D.new()

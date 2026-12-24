@@ -7,6 +7,7 @@ const TAP_TIME := 0.45  ## Seconds.
 const TAP_SLIP := 14.0  ## Points a finger may slide and still be a tap.
 const SURE_SLIP := 8.0  ## The same for a tap that takes the player somewhere else. See is_sure().
 const TURNING := 0.6  ## Seconds after the view was turned by hand in which the next touch is most likely more of that.
+const READING := 0.6  ## Seconds a page has been open before the world behind it slows down, so that it has come in.
 const REACH := 32.0  ## How near a tap must be to a thing, in points.
 
 enum Mode { LOADING, WAKING, NAMING, HOME, PROW, LOOKING, SHORE, MOVING, VISITING, PASTIME }
@@ -80,6 +81,7 @@ var _sweep_from := 0.0  ## The hour the light is moving on from, after a touch o
 var _sweep := 1.0
 var _time := 0.0
 var _tick_in := 0.0
+var _reading_for := 0.0
 var _save_in := 0.0
 var _leaving := false  ## One home is being changed for another.
 var homes := 0  ## Goes up each time that happens, so that what was being done in the last one knows to stop.
@@ -191,6 +193,8 @@ func _build() -> void:
 	together.build()
 	beckon.build()
 	neighbours.build()
+	close.also.append(dressing.offer)
+	dressing.cast.append(neighbours.node_of)
 	beckon.asks.append(residents.about)
 	hud.add_over(crab_button)
 	await get_tree().process_frame
@@ -201,6 +205,8 @@ func _start(begin_again := false) -> void:
 	var saved := {} if begin_again else save_file.read()
 	if not saved.is_empty() and not Mend.home(saved, content, now).is_empty():
 		save_file.keep_as_it_was()
+	if begin_again:  # Nothing was read, so how the last reading went is not about this home.
+		save_file.went = SaveFile.Went.WELL
 	keeper.opened(saved)
 	backup.opened(saved)
 	if saved.is_empty():
@@ -212,10 +218,11 @@ func _start(begin_again := false) -> void:
 		sim.sleep_on(saved, now)
 	else:
 		sim.by_night = GameClock.light_at(clock.local_hour()) == "night"
+		var away: float = now - saved.last_seen_utc  # Resuming puts it to now.
 		var changed := _changed_since(saved, func() -> void: sim.resume(saved, now))
 		_build_home()
 		_start_close(changed)
-		moods.opened(now - saved.last_seen_utc)
+		moods.opened(away)
 	if not sim.seen("water"):
 		_build_home()
 	hud.labels_on = option("labels", false)
@@ -460,8 +467,18 @@ func take_turn() -> bool:
 	return true
 
 
+## Whether the player is in the satchel, Settings or a page, and the world is only what lies behind it. It is drawn half
+## as often then, and not at all under a page that hides it, which is worked out a third as often. That saves battery, and
+## the page itself stays smooth. Not while somebody talks, or while anything out there is being moved.
+func _is_background() -> bool:
+	return hud.is_reading() and mode in [Mode.HOME, Mode.PROW, Mode.LOOKING, Mode.SHORE] and _touches.is_empty() \
+			and not hands.busy() and not postcards.is_open() and not hud.building
+
+
 func _process(dt: float) -> void:
 	_touch_for += minf(dt / maxf(Engine.time_scale, 0.01), 0.1)
+	_reading_for = _reading_for + dt if _is_background() else 0.0
+	look.behind = 0 if _reading_for < READING else (2 if look.covered else 1)
 	dt = look.due(dt)
 	if dt <= 0.0:
 		return
@@ -752,7 +769,7 @@ func _aim_view(dt: float) -> void:
 	view.keep_out = Vector4(crab.position.x, 6.0, crab.position.z, 9.5) if shore else Vector4.ZERO
 	view.ground = _floor_under
 	view.sight = _look_over if shore else Callable()
-	view.v_offset = lerpf(view.v_offset, -maxf(hands.lift_view(), build.lift_view()) * view.zoom if mode == Mode.HOME else 0.0, 1.0 - exp(-dt * 6.0))
+	view.v_offset = lerpf(view.v_offset, -maxf(maxf(hands.lift_view(), hud.lift_view()), build.lift_view()) * view.zoom if mode == Mode.HOME else 0.0, 1.0 - exp(-dt * 6.0))
 	if quiet.aims(dt):
 		pass
 	elif mode == Mode.PASTIME:
@@ -1028,8 +1045,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _slid >= TAP_SLIP:
 			hands.unpress()
 			crabs.unpress()
-			if hud.note.open and hud.note.held != "":  # The cloth of ideas lies over the garden.
-				pass
+			if hud.note.open and hud.note.held != "":  # The tray of ideas lies over the garden, and can be pulled down.
+				if event.position.y - _touch_from.y > Tray.PULLED and event.position.y - _touch_from.y > absf(event.position.x - _touch_from.x) * 1.2:
+					hud.note.open = false
 			elif not nipper.rub(_touch_from, event.position, event.relative) and not moods.strokes(event.position, _slid / maxf(_touch_for, 0.01)):
 				_drag(event.relative)
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP]:
@@ -1154,6 +1172,9 @@ func _tap(at: Vector2) -> void:
 		"Satchel":
 			if hud.satchel_shown():
 				satchel.open()
+			return
+		"Build":
+			build.open()
 			return
 		_:
 			if mode == Mode.HOME:
@@ -1694,10 +1715,11 @@ func _lie_down(item: Dictionary) -> void:
 		quiet.lies_down())
 
 
-## Whoever stays in the hammock looks up at the sky.
+## Whoever stays in the hammock looks up at the sky. In a room there is none, and they just lie there.
 func lie_back() -> void:
 	hud.close()
-	pastimes.named("stars").start()
+	if not rooms.on():
+		pastimes.named("stars").start()
 
 
 func _get_up(to_light: String) -> void:
@@ -1837,7 +1859,7 @@ func _animate_whale(dt: float) -> void:
 	_whale.visible = not _whale_hidden
 	crab.look_at_point(_whale.position, 1.0)
 	# Let the shadow cross the garden first, then look up.
-	if not _whale_hidden and _whale_t > 11.0 and _whale_t < 27.0 and mode in [Mode.HOME, Mode.LOOKING] and view.shot != "whale" and not hands.busy() and not hud.is_open() and not postcards.is_open():
+	if not _whale_hidden and _whale_t > 11.0 and _whale_t < 27.0 and mode in [Mode.HOME, Mode.LOOKING] and view.shot != "whale" and not hands.busy() and not build.on and not hud.is_open() and not postcards.is_open():
 		hud.close()
 		view.shot = "whale"
 		hud.show_satchel(false)

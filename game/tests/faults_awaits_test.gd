@@ -54,6 +54,20 @@ func case_away_on_the_way_ashore() -> void:
 				"put away %s s into the trip, the crab is where it rests: near %s, claw %s %s" % [gone, main.ashore.near, main.ashore._down, main.crab.offer])
 
 
+## Through a door just as the giant crab held out its claw to lift them up, it was left holding it out for the whole visit.
+func case_through_a_door_as_it_holds_out_its_claw() -> void:
+	await open_home(garden([["hut", Vector2i(0, 1)]]))
+	sim.state.bond = {"days": 12, "last": -1, "sum": Bond._sum(sim), "left_utc": GameClock.time()}
+	main.bond.scratched()
+	await wait(0.9)
+	main.set_mode(main.Mode.MOVING)  # The page turns for a door.
+	await wait(0.6)
+	check(main.crab.offer > 0.9, "the claw is out: %s" % main.crab.offer)
+	main.set_mode(main.Mode.HOME)
+	await wait(1.5)
+	check(main.crab.offer == 0.0 and not main.hud.is_open(), "it is down again: %s" % main.crab.offer)
+
+
 ## Going back down the moment you were up, or up the moment you were down, had the last trip pulling the crab the other way.
 func case_down_again_at_once() -> void:
 	await open_home(garden([]))
@@ -130,6 +144,21 @@ func case_whale_while_reading() -> void:
 	check(main.view.shot == "whale", "and then there is time to look up")
 
 
+## The same with the Build tray out: the view flew up from under a finger that was drawing.
+func case_whale_while_building() -> void:
+	await open_home(garden([]))
+	main.build.open()
+	check(main.build.on, "the tray is out")
+	main._start_whale()
+	await wait(13.0)
+	check(main._whale_t > 11.0 and main.build.on and main.view.shot != "whale", "the view stays with what is being built")
+	main.build.close()
+	await wait(0.3)
+	check(main.view.shot == "whale", "and then there is time to look up")
+	main._end_whale()
+	main.set_mode(main.Mode.HOME)
+
+
 ## The same, over the page of a small crab being given a name, closed the names and left that page open but out of sight. The
 ## satchel and Settings were gone until the game was started again.
 func case_whale_while_naming_a_small_crab() -> void:
@@ -187,6 +216,19 @@ func case_lifting_the_shell_they_line_up_for() -> void:
 		touch(Vector2(200, 400), false)
 		await until(func() -> bool: return not main.crabs.busy(), "everyone has moved", 30.0)
 		check(have_moved(), "each is in its new shell")
+
+
+## One that sat on another's shell as they lined up was put back up there all the while, and let go in the middle of it.
+func case_up_on_a_shell_as_they_move_house() -> void:
+	await open_home(movers())
+	var pals: Array = main.crabs.at_home.pals
+	main.crabs.at_home.climb_on(pals[1], pals[0], 20.0)
+	await wait(0.2)
+	main.crabs.move_house(int(thing("shell_ridged").uid))
+	await wait(1.2)
+	check(main.crabs.busy() and pals[1].rides == null and pals[1].hop.is_empty() and pals[1].held, "it gets down and stands in line")
+	await until(func() -> bool: return not main.crabs.busy(), "everyone has moved", 30.0)
+	check(have_moved(), "each is in its new shell")
 
 
 ## Going ashore while they were moving house left them standing in a line at home, some without a shell, for as long as the game was open.

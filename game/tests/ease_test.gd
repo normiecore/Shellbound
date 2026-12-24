@@ -85,6 +85,15 @@ func settings(first: String) -> void:
 	await press(first)
 
 
+## Behind Settings the world is drawn in every other frame. See main._is_background.
+func drawn_soon() -> bool:
+	for i in 4:
+		if main.look.stage.render_target_update_mode in [SubViewport.UPDATE_ONCE, SubViewport.UPDATE_ALWAYS]:
+			return true
+		await process_frame
+	return false
+
+
 func words() -> void:
 	check(Paper.text == 1.0, "an older home opens with normal text")
 	check(sim.state.get("options", {}).get("text") == null, "and nothing is chosen yet")
@@ -97,14 +106,16 @@ func words() -> void:
 	main.open_testing()
 	await fits("testing")
 	await press("Back")
-	check(button("Credits") != null, "back from testing is settings")
+	check(button("More") != null, "back from testing is settings")
+	await press("More")
 	for file: String in ["licences/instruments", "licences/cereal", "licences/shaders", "audio/earshot-LICENSE", "audio/soundfont-LICENSE", "fonts/Alegreya-OFL", "fonts/Nunito-OFL"]:
 		check(not Credits._file("res://%s.txt" % file).is_empty(), "the credits page has the notice in " + file)
 	check(Engine.get_license_info().has("Apache-2.0"), "and the licence MoltenVK is under")
 	await press("Credits")
 	check(main.look.stage.render_target_update_mode == SubViewport.UPDATE_DISABLED, "the world rests behind the credits")
 	await press("Back")
-	check(main.look.stage.render_target_update_mode == SubViewport.UPDATE_ALWAYS, "and is drawn again after them")
+	check(not main.look.covered and await drawn_soon(), "and is drawn again after them")
+	await press("More")
 	await press("Privacy")
 	await fits("privacy")
 	var shown := "\n".join(main.hud.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.is_visible_in_tree()).map(func(l: Label) -> String: return l.text))
@@ -194,7 +205,7 @@ func pages() -> void:
 	for size: float in Paper.SIZES:
 		sim.state.options.text = size
 		main.apply_wishes()
-		for id: String in ["book", "postcard", "animals", "tides", "settings"]:
+		for id: String in ["make", "hopes", "book", "postcard"]:
 			await until(func() -> bool: return main.hud.satchel_shown(), "the satchel is there before " + id)
 			for i in 3:  # On a slow computer the last page may still be there, and would take the touch.
 				await process_frame
@@ -203,9 +214,17 @@ func pages() -> void:
 			await until(func() -> bool: return cloth.open and cloth.out > 0.95, "the cloth rolls out")
 			var at := cloth.pages.map(func(p: Dictionary) -> String: return p.id).find(id)
 			check(at >= 0, "%s is on the cloth" % id)
-			cloth.show_page(at)  # There are more than fit when the text is large.
+			check(cloth.widest_pages() == 0.0, "all the pages fit at size %s" % size)
 			await tap_at(cloth.middle_of_page(at))
-			await until(func() -> bool: return button("Credits") != null if id == "settings" else main.postcards.is_open() if id == "postcard" else main.hud.is_open(), "%s opens at size %s" % [id, size])
+			await until(func() -> bool: return main.satchel.mode == "making" if id == "make" else main.postcards.is_open() if id == "postcard" else main.hud.is_open(), "%s opens at size %s" % [id, size])
+			if id == "make":
+				await wait(0.3)
+				await tap_at(cloth.middle_of_page(0))
+				check(main.satchel.mode == "" and cloth.open, "and there is a way back to the satchel")
+			if id == "book":
+				for other: Array in main.satchel.shelf().slice(1):
+					await press(other[1])
+					check(main.satchel._read == other[0] and main.hud.is_open(), "%s is one touch from the other books" % other[1])
 			main.crabs.close_book()
 			main.postcards.close()
 			main.hud.close()
@@ -220,7 +239,7 @@ func pages() -> void:
 	sim.state.bag.stored_items = packed
 	await wait(1.0)
 	await tap_at(main.hud.cog.get_global_rect().get_center())
-	await until(func() -> bool: return button("Credits") != null, "the cog opens settings in one touch")
+	await until(func() -> bool: return button("More") != null, "the cog opens settings in one touch")
 	await fits("the fold at the largest size")
 	main.hud.close()
 	await wait(1.0)

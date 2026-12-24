@@ -227,6 +227,8 @@ func start(by_hand := true) -> void:
 	pot.clear()
 	if _dish == "":
 		return
+	if _at_oven():  # It has done what it is for, so Nipper need not suggest it any more.
+		game.sim.mark_seen("used:bread_oven")
 	_new = game.sim.state.kitchen.recipes_utc.size() > known
 	_left = TAKES
 	_bubble = 0.4

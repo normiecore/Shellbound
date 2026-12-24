@@ -21,7 +21,7 @@ const SMALL := ["gift", "dye", "dish", "keepsake", "garment"]  ## Small things o
 const FACE_LIFT := 4.4
 const FACE_ON := 0.62  ## The view's turn from which the crab's face can be seen under the garden's edge.
 const FACING := 3.4  ## Seconds the view stays on its face after a present, to see how it was taken.
-const HEAVY := {"stone": 1.0, "wood": 0.8, "earth": 0.4, "cloth": 0.35}
+const HEAVY := {"stone": 1.0, "wood": 0.8, "metal": 0.8, "earth": 0.4, "cloth": 0.35}
 
 var game: Node
 var carrying := {}  ## What is in the hand: id, how, plant, turn, uid, node and where it hangs. Empty if nothing.
@@ -1051,6 +1051,7 @@ func thud(id: String, loud: float) -> void:
 		"stone": game.sound.effect("place_stone", 1.0, loud)
 		"wood": game.sound.effect("place", randf_range(0.94, 1.04), loud)
 		"cloth": game.sound.effect("place_cloth", 1.0, loud)
+		"metal": game.sound.effect("place_metal", 1.0, loud)
 		_: game.sound.effect("plant", randf_range(0.95, 1.05), loud)
 
 
