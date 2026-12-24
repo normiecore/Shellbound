@@ -50,6 +50,12 @@ func given(thing: Dictionary, how: String, id: String) -> bool:
 	return one != null and one.given(thing, how, id)
 
 
+## Whether a touch is for something that lies on a thing of one of the sets.
+func is_on_it(thing: Dictionary, at: Vector2) -> bool:
+	var one := _set_of(thing) as HomeShelves
+	return one != null and HomeShelves.room(thing) > 0 and game.home.things.has(int(thing.uid)) and not HomeShelves.at_place(thing, one.place_at(thing, at)).is_empty()
+
+
 func put_away(thing: Dictionary) -> void:
 	if Rooms.has_room(thing):
 		sets.indoors.say("kept")

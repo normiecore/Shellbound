@@ -46,7 +46,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		"first_cup": _first_cup(thing)
 		"tin_bath": _tin_bath(thing)
 		"big_teapot": _big_teapot(thing)
-		"keepsake_shelf": _shelf(thing)
+		"keepsake_shelf": _shelf(thing, at)
 		Cups.DRESSER: game.cups.open_page()
 		Bond.SHELL: game.bond.take(thing)
 		"burrow_box": return _burrow(thing)
@@ -230,22 +230,108 @@ func _splash(bowl: Dictionary) -> void:
 # --- The shelf and the burrow -----------------------------------------------------------------------------------------
 
 
-func _shelf(shelf: Dictionary) -> void:
+## A touch on a find takes it back. Anywhere else on the shelf, another goes up.
+func _shelf(shelf: Dictionary, at: Vector2) -> void:
+	var i := find_at(shelf, at)
+	var id: String = Shelf.shows(shelf)[i] if i >= 0 else ""
 	game.walker.go(game.sim.cells(shelf.id, Sim.tile_of(shelf), int(shelf.turn)), true, func() -> void:
 		if game.sim.by_uid(int(shelf.uid)).is_empty():
 			return
 		var on: Array = Shelf.shows(shelf)
-		if on.size() < Shelf.room(shelf) and not game.sim.state.bag.keepsakes.is_empty():
+		if i >= 0:
+			if i < on.size() and on[i] == id:
+				_take_down(shelf, i)
+		elif on.size() < Shelf.room(shelf) and not game.sim.state.bag.keepsakes.is_empty():
 			_laying = int(shelf.uid)
 			game.satchel.open("table")
 		elif on.is_empty():
 			game.stories.say("shelf", 4.0)
 		else:
-			_told_of = (_told_of + 1) % on.size()
-			game.hud.say(game.words.keepsakes.get(on[_told_of], ""), 5.0))
+			game.hud.say(game.words.home.shelf_full if on.size() >= Shelf.room(shelf) else game.words.home.take_back, 4.0))
 
 
-var _told_of := -1
+func _take_down(shelf: Dictionary, i: int) -> void:
+	var from: Vector3 = game.home.things[int(shelf.uid)].global_transform * (ObjectModels.shelf(shelf.id)[i] as Vector3)
+	var id := Shelf.take(game.sim, shelf, i)
+	game.home.refresh()
+	game.sound.play("pick")
+	var node := Node3D.new()
+	game.add_child(node)
+	game.look.put_mesh(FoodModels.keepsake(id), node)
+	node.global_position = from
+	game.into_satchel(node, node.queue_free)
+	game.hud.say(game.words.keepsakes.get(id, ""), 5.0)
+
+
+# --- What lies on a table or a shelf ----------------------------------------------------------------------------------
+
+const REACH := 30.0  ## Points from something small that a touch is still for it.
+
+
+## Which of the things on a table, a shelf or a cabinet is under a point on the screen, or -1.
+func find_at(thing: Dictionary, at: Vector2) -> int:
+	if thing.is_empty() or not game.home.things.has(int(thing.uid)):
+		return -1
+	var places := []
+	if thing.id == "table" and thing.get("holds") != null:
+		places = [ObjectModels.PLATE]
+	elif thing.id in ["keepsake_shelf", "cabinet"]:
+		places = ObjectModels.shelf(thing.id).slice(0, Shelf.shows(thing).size())
+	var best := -1
+	var near := REACH
+	for i in places.size():
+		var gap: float = game.screen_gap(game.home.things[int(thing.uid)].global_transform * ((places[i] as Vector3) + Vector3(0, 0.12, 0)), at)
+		if gap < near:
+			near = gap
+			best = i
+	return best
+
+
+## Whether a touch is for something that lies on a thing, and not for the thing.
+func is_on_it(thing: Dictionary, at: Vector2) -> bool:
+	return find_at(thing, at) >= 0 or game.furniture.is_on_it(thing, at)
+
+
+func holds_any(thing: Dictionary) -> bool:
+	return thing.get("id") == "table" and thing.get("holds") != null or thing.get("id") in ["keepsake_shelf", "cabinet"] and not Shelf.shows(thing).is_empty()
+
+
+## The last thing that was put there goes back into the satchel.
+func take_off(thing: Dictionary) -> void:
+	if not holds_any(thing):
+		return
+	if thing.id == "table":
+		_take_from(thing, false)
+	else:
+		_take_down(thing, Shelf.shows(thing).size() - 1)
+
+
+## A finger rests on something that lies there: that comes into the hand, and what it lay on stays.
+func pick_up(thing: Dictionary, at: Vector2) -> bool:
+	var i := find_at(thing, at)
+	if i < 0:
+		return false
+	var got: Dictionary = game.sim.take_held(thing) if thing.id == "table" else {"kind": "keepsake", "id": Shelf.take(game.sim, thing, i)}
+	game.home.refresh()
+	return game.hands.take_out(got.kind, got.id)
+
+
+## A find or a dish was let go over it. Returns whether that was all there is to say about it.
+func given(thing: Dictionary, how: String, id: String) -> bool:
+	if thing.is_empty() or how not in ["keepsake", "dish"]:
+		return false
+	var why := ""
+	if thing.id == "table" or thing.id == "keepsake_shelf" and how == "keepsake":
+		if lay(thing, how, id):
+			return true
+		why = game.words.home.table_full if thing.id == "table" else game.words.home.shelf_full
+	elif thing.id == Cups.DRESSER and how == "keepsake":
+		why = game.words.cups.not_here
+	else:
+		return false
+	game.hud.say(why, 5.0)
+	game.hud.bump()  # Back into the satchel it goes.
+	return true
 
 
 func _burrow(_box: Dictionary) -> bool:
@@ -276,17 +362,17 @@ func _table(table: Dictionary) -> void:
 var _laying := -1  ## The table something is being chosen for.
 
 
-func _take_from(table: Dictionary) -> void:
+func _take_from(table: Dictionary, eats := true) -> void:
 	var node := Node3D.new()
 	game.add_child(node)
 	var held: Dictionary = game.sim.take_held(table)
 	game.home.refresh()
 	game.sound.play("pick")
-	if held.kind == "dish":
+	if held.kind == "dish" and eats:
 		node.queue_free()
 		game.cooking.eat(held.id)
 		return
-	game.look.put_mesh(FoodModels.keepsake(held.id) if held.kind == "keepsake" else PlantModels.gift(held.id), node)
+	game.look.put_mesh(FoodModels.bowl(held.id) if held.kind == "dish" else FoodModels.keepsake(held.id) if held.kind == "keepsake" else PlantModels.gift(held.id), node)
 	node.global_position = game.home.things[int(table.uid)].global_transform * ObjectModels.PLATE
 	game.into_satchel(node, node.queue_free)
 
@@ -323,12 +409,24 @@ func lay(table: Dictionary, kind: String, id: String) -> bool:
 	if kind == "keepsake" and Shelf.put(game.sim, table, id):
 		game.home.refresh()
 		game.hands.thud(table.id, 0.7)
+		_say_how()
 		return true
 	if table.is_empty() or table.id != "table" or not game.sim.set_on(table, kind, id):
 		return false
 	game.home.refresh()
 	game.hands.thud("table", 0.7)
+	if kind == "keepsake":
+		_say_how()
 	return true
+
+
+## The first few times, how to have it back.
+func _say_how() -> void:
+	for time: String in ["laid", "laid_again"]:
+		if not game.sim.seen(time):
+			game.sim.mark_seen(time)
+			game.hud.say(game.words.home.take_back, 4.0)
+			return
 
 
 ## An empty table under a point on the screen, or nothing.

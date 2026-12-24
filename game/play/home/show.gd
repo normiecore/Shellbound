@@ -27,7 +27,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		"harbour_clock": go_to(thing, _tell_time.bind(thing))
 		"cabinet":
 			used(thing)
-			game.uses._shelf(thing)
+			game.uses._shelf(thing, at)
 		"picture_frame":
 			var seen := Paintings.sight(game.look)  # As it was when the finger landed, before anybody walks into it.
 			go_to(thing, _next_picture.bind(thing, seen))
@@ -284,7 +284,10 @@ func act(choice: Dictionary) -> void:
 ## A flower let go over the line, or a find over the cabinet.
 func given(thing: Dictionary, how: String, id: String) -> bool:
 	if thing.id == "cabinet" and how == "keepsake":
-		return game.uses.lay(thing, how, id)
+		if not game.uses.lay(thing, how, id):
+			game.hud.say(game.words.home.shelf_full, 5.0)
+			game.hud.bump()
+		return true
 	if thing.id == "photo_line" and how == "gift" and "" in Drawn.pegged(thing) and game.sim.give_away(id):
 		used(thing)
 		_hang(thing, Drawn.pegged(thing).find(""), "flower:" + id)

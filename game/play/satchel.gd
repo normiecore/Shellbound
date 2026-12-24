@@ -605,7 +605,7 @@ func _tell(thing: Dictionary) -> void:
 			_touching = false
 			game.postcards.open()
 		"keepsake":
-			game.hud.say(game.words.keepsakes.get(thing.id, "Something you don't recognise."), 6.0)
+			game.hud.say("%s %s" % [game.words.keepsakes.get(thing.id, "Something you don't recognise."), game.words.home.pull_find], 7.0)
 		"carry":
 			game.hud.say(game.words.handed.carry.format({"who": Folk.name_of(Favours.all()[thing.id].to, game.sim)}), 5.0)
 		"dish":
