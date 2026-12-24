@@ -24,6 +24,9 @@ New
 - Plants that are ready to pick are easier to spot.
 - What you do ashore can turn up at home.
 - Some of the animals have more of a face. Go up to one and see how it looks at you.
+- Neighbours, a page in the satchel: everybody you've met, where to find them and what you last talked about.
+- After a few days off, Nipper says where you were and what was in mind.
+- On the way back to a place you know, you can skip the walk sooner.
 
 Fixed
 - Homes are safer if you play on two devices and only one has the update, or if the phone's clock was wrong.

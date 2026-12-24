@@ -185,6 +185,8 @@ func fill() -> void:
 		_page("postcard", "Postcard")
 	if not Wildlife.met(game.sim).is_empty():
 		_page("animals", "Animals")
+	if game.known.is_ready():
+		_page("neighbours", "Neighbours")
 	if not Tides.met(game.sim).is_empty():
 		_page("tides", "The tide")
 	_page("settings", "Settings")
@@ -533,6 +535,9 @@ func _tell(thing: Dictionary) -> void:
 		"animals":
 			_touching = false
 			game.wildlife.open_page()
+		"neighbours":
+			_touching = false
+			game.known.open_page()
 		"looks":
 			_touching = false
 			game.dressing.open_looks()

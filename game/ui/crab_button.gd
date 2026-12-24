@@ -1,13 +1,14 @@
 class_name CrabButton
 extends Control
 ## A strip of cloth at the bottom of the screen for what the giant crab can be asked for. While it walks, "Skip the walk",
-## for whoever would rather be there: after a few seconds, so that a walk begins as a walk, not with friends about, whose
+## for whoever would rather be there: after a few seconds, so that a walk begins as a walk, sooner on the way back to a place, not with friends about, whose
 ## walk it is too, and not on the first ride until the large thing has gone over. While you sit between its eyes,
 ## "Where to?", which lists every place in words.
 
 const HIGH := 50.0  ## At least, for thumbs.
 const SIDE := 18.0
-const WAITS := 6.0  ## Seconds of a walk before it comes.
+const WAITS := 6.0  ## Seconds of a walk before it comes,
+const WAITS_KNOWN := 2.5  ## and on the way to somewhere they have been.
 
 var game: Node
 var _font: Font
@@ -40,7 +41,7 @@ func step(dt: float) -> void:
 func _offers() -> String:
 	if game.travel.seated and not game.travel.busy and game.travel.going() == "" and game.mode == game.Mode.PROW and _clear():
 		return "where_button"
-	return "skip_walk" if _for > WAITS and _may() else ""
+	return "skip_walk" if _for > (WAITS_KNOWN if game.sim.been_to(game.sim.bound_for()) else WAITS) and _may() else ""
 
 
 func _clear() -> bool:

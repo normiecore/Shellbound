@@ -736,6 +736,8 @@
     "one_pond": "Birds go straight over that pond. There's nothing beside it to stand in.",
     "seed": "A %s seed"
   },
+  "known": {"title": "Neighbours", "about": "Here and there", "home": "At home", "aboard": "Riding with us", "last": "The last thing you talked about", "first": "When you met", "asks": "In mind: {what}",
+    "at": "We're at {place}.", "moving": "We're on our way along the coast.", "middle": "This one's still in mind, whenever you like: {what}.", "names": "If anybody's name has gone, they're all in the satchel, under Neighbours."},
   "mind": {
     "about": "None of this runs out. Touch one to see more.",
     "open": "In mind",
