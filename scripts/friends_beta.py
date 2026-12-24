@@ -123,9 +123,17 @@ def prepare(apple, app):
         print(f"Made the group '{GROUP}'")
     set_words(apple, f"apps/{app['id']}/betaAppLocalizations", "betaAppLocalizations", locale,
               {"description": words("description"), "feedbackEmail": FEEDBACK}, app=app["id"])
+    print("Filled in the texts testers see")
+    if missing_contact(apple, app):
+        print("The notes for Apple's reviewer wait for the contact, because Apple takes nothing on that form without it")
+    else:
+        write_review_notes(apple, app)
+
+
+def write_review_notes(apple, app):
     review = apple(f"apps/{app['id']}/betaAppReviewDetail")["data"]["id"]
     apple.change("betaAppReviewDetails", review, {"notes": words("review_notes"), "demoAccountRequired": False})
-    print("Filled in the texts")
+    print("Filled in the notes for Apple's reviewer")
 
 
 def send(apple, app, number):
@@ -139,6 +147,7 @@ def send(apple, app, number):
         fail(f"Apple says build {number} is {build['attributes']['processingState']}.")
     if build["attributes"].get("buildAudienceType") == "INTERNAL_ONLY":
         fail(f"Build {number} is for the team only, for good. Make one with 'Friends outside the team can have it' ticked.")
+    write_review_notes(apple, app)
     set_words(apple, f"builds/{build['id']}/betaBuildLocalizations", "betaBuildLocalizations",
               app["attributes"]["primaryLocale"], {"whatsNew": words("what_to_test")}, build=build["id"])
     apple(f"betaGroups/{group['id']}/relationships/builds", {"data": [{"type": "builds", "id": build["id"]}]})
