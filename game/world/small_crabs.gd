@@ -47,6 +47,7 @@ const AT_EASE := ["", "wait", "peer", "proud"]  ## When there is room for a smal
 const TRY_ON := ["pot", "cup", "hat"]
 const ELBOW := {"little": 0.24, "grown": 0.33, "grand": 0.41}  ## How much room it needs to each side when another goes by.
 const BETWEEN_CLIMBS := 40.0  ## Seen every time, it would only be in the way.
+const PATIENCE := 4.0  ## Seconds it waits for a way past somebody.
 const POINTED := ["button", "musicbox", "teacup"]  ## Nobody can sit on these shells.
 const OLDER := {"little": 0, "grown": 1, "grand": 2}
 const HIGH_SEATS := ["fence", "table", "pot", "flat_stone", "path"]  ## Where one goes when there is no ground left to stand on.
@@ -113,6 +114,7 @@ var games: CrabGames  ## What they do together. Only at home, and not at a frien
 var went: Callable  ## (pal, where to, what then): told of every walk, so that friends' phones can show the same.
 var rung: Callable  ## (pal, what): a sound it makes by itself.
 var still := false  ## Less movement was asked for.
+var follows := false  ## At a friend's: where each one goes is said by the friend's phone, and has to come true here.
 var _look: Look
 var _rules: Crabs
 var _middle: Callable
@@ -427,6 +429,17 @@ func _find_room(p: Pal) -> bool:
 	return false
 
 
+## Off whatever it is up on, for somebody who puts it elsewhere.
+func put_down(p: Pal) -> void:
+	p.perch = {}
+	p.lands = NOWHERE
+	p.halted = false
+	if p.rides:
+		p.rides = null
+		p.ride_for = INF
+		p.held = false
+
+
 ## A hop as high and as long as the way there asks for.
 func _leap(p: Pal, to: Vector3, high: float) -> void:
 	var far := p.node.position.distance_to(to)
@@ -563,7 +576,7 @@ func _in_the_way(p: Pal) -> Pal:
 	return null
 
 
-## With somebody in the way it waits for them to move on, goes round them, or climbs over them. True while it does not walk.
+## With somebody in the way it waits for them to move on, goes round them, or climbs over them. With no way at all it gives up. True while it does not walk.
 func _give_way(p: Pal, dt: float) -> bool:
 	var o := _in_the_way(p)
 	var nipper := o == null and _meets_nipper(p)
@@ -581,12 +594,19 @@ func _give_way(p: Pal, dt: float) -> bool:
 	var moving: bool = _now.nipper.moves if nipper else not o.hop.is_empty() or not o.path.is_empty() and (not o.halted or int(o.c.uid) < int(p.c.uid))
 	if moving and p.halted_for < 2.5:
 		return true
+	if p.look_in > 0.0 and p.halted_for < PATIENCE:  # Looking for another way takes a while, so not every frame.
+		p.look_in -= dt
+		return true
+	p.look_in = 0.3
 	if _go_round(p) or o and _stands_aside(o, p):
 		pass
 	elif o and _go_over(p, o):
 		p.halted = false
 		p.halted_for = 0.0
-	elif p.halted_for > 1.2:  # Then it wasn't that important.
+	elif p.halted_for > PATIENCE and follows:
+		p.halted = false
+		return false
+	elif p.halted_for > PATIENCE:  # Then it wasn't that important.
 		p.halted = false
 		p.halted_for = 0.0
 		p.path.clear()
@@ -599,6 +619,8 @@ func _give_way(p: Pal, dt: float) -> bool:
 func _go_round(p: Pal) -> bool:
 	var goal: Vector2i = p.path[-1]
 	if not is_free(goal, p):
+		if follows:
+			return false
 		goal = free_near(goal, p)
 		if not is_free(goal, p) or Vector2(goal - p.path[-1]).length() > 2.5:
 			return false
@@ -618,7 +640,7 @@ func _go_round(p: Pal) -> bool:
 
 ## Whoever is awake and stands in somebody's way takes a step to the side for them.
 func _stands_aside(o: Pal, p: Pal) -> bool:
-	if not o.path.is_empty() or not o.hop.is_empty() or o.stay or not o.then.is_empty() or o.pose in ["nap", "heap", "hide"] or games and o in games.players or o == _asked and _asked_for > 0.0:
+	if follows or not o.path.is_empty() or not o.hop.is_empty() or o.stay or not o.then.is_empty() or o.pose in ["nap", "heap", "hide"] or games and o in games.players or o == _asked and _asked_for > 0.0:
 		return false
 	var level: float = _middle.call(o.tile).y
 	for d: Vector2i in BESIDE + CORNERS:

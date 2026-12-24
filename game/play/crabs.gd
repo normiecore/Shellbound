@@ -998,9 +998,7 @@ func _lift(p: SmallCrabs.Pal) -> void:
 	unpress()
 	game.forget_tap()
 	at_home.games.leave(p)
-	p.rides = null
-	p.lands = SmallCrabs.NOWHERE
-	p.halted = false
+	at_home.put_down(p)
 	p.held = true
 	p.path.clear()
 	p.next = {}

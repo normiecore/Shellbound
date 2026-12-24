@@ -336,6 +336,10 @@ func _time_naps(group: SmallCrabs) -> void:
 		if _naps[uid].left <= 0.0 or not _since.has(_naps[uid].who) or group.find_pal(uid) == null:
 			_wake(uid)
 			_naps.erase(uid)
+			continue
+		var p := group.find_pal(uid)
+		if p.pose == "" and p.then.is_empty() and p.joy <= 0.0 and p.path.is_empty() and p.hop.is_empty() and not p.held:  # Something stopped it on its way.
+			group.go(p, _spot_by(group, p, _naps[uid].who), {"pose": "nap", "for": NAP, "face": _where(_naps[uid].who)})
 
 
 ## It may do as it likes again.
