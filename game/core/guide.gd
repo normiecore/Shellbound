@@ -556,6 +556,8 @@ static func _family(sim: Sim, out: Array) -> void:
 		if item.id == Kin.WHEEL:
 			_add(out, "young_nest", "thing", {"name": Kin.called(parent)}, {"uid": int(item.uid)})
 			return
+	if sim.stored_count(Kin.WHEEL) > 0:  # Packed away to make room.
+		_add(out, "young_wheel", "satchel", {"name": Kin.called(parent)}, {"show": Kin.WHEEL})
 
 
 ## What is ready to pick and what could do with water. Once picking is familiar this comes after anything new, and the
@@ -704,7 +706,7 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 		_add(out, "dresser", "satchel", {}, {"show": Cups.DRESSER})
 	if sim.seen("made") and not sim.seen("postcard") and sim.things_placed() >= 8:
 		_add(out, "postcard", "satchel")
-	if (Friends.on() or Visits.on() and Visits.pals(sim).is_empty()) and sim.things_placed() >= 10 and int(sim.state.friends.visits) + int(sim.state.friends.hosted) == 0:
+	if not sim.seen("friends_page") and (Friends.on() or Visits.on() and Visits.pals(sim).is_empty()) and sim.things_placed() >= 10 and int(sim.state.friends.visits) + int(sim.state.friends.hosted) == 0:
 		_add(out, "friends", "satchel")
 	if sim.seen("made") and not sim.seen("lifted"):
 		_add(out, "lift", "player")

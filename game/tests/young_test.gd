@@ -57,6 +57,11 @@ func waits() -> void:
 	check(Young.nest(s).is_empty(), "the only nest is slept in")
 	s.state.home.items.append({"id": Kin.WHEEL, "uid": s._uid(), "tile": [6, 5], "turn": 0, "from_place": "long_sand"})
 	check(said(s) == "young_nest", "and Nipper says that one more would be used")
+	var wheel: Dictionary = s.state.home.items.pop_back()
+	s.state.bag.stored_items.append({"id": Kin.WHEEL, "from_place": "long_sand", "skin": null})
+	check(said(s) == "young_wheel" and mine(s)[0].steps[0].idea == "young_wheel", "with the wheel packed away, that comes first")
+	s.state.bag.stored_items.pop_back()
+	s.state.home.items.append(wheel)
 	nests(s, 1)
 	check(Young.nest(s).uid == s.state.home.items[0].uid, "the older of two is free")
 	for less: Dictionary in [{"name": ""}, {"knows": false}, {"shared": Young.KNOWN - 1}]:
