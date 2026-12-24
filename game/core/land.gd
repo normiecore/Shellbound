@@ -79,7 +79,7 @@ static func can_lift(sim: Sim, square: Dictionary) -> bool:
 
 static func is_bare(sim: Sim, square: Dictionary) -> bool:
 	var tile := Sim.tile_of(square)
-	return sim.item_at(tile).is_empty() and sim.item_at(tile, true).is_empty() and sim.plant_at(tile).is_empty() and Rims.of(sim, tile).is_empty()
+	return sim.item_at(tile).is_empty() and sim.item_at(tile, true).is_empty() and sim.plant_at(tile).is_empty() and Rims.of(sim, tile).is_empty() and House.at(sim, tile).is_empty()
 
 
 static func is_needed(sim: Sim, square: Dictionary) -> bool:

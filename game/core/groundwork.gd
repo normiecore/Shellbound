@@ -94,6 +94,8 @@ static func choices(sim: Sim) -> Array:
 ## Makes one square of this, and takes what it costs. Returns "", or why not: "same", "out" (no garden there), "far" (not
 ## yet joined to the garden), "most", "full" (something is in the way), "used" (others are only reached over it), "short".
 static func change(sim: Sim, what: String, tile: Vector2i, now: float) -> String:
+	if House.is_ours(what):
+		return House.change(sim, what, tile, now)
 	var laid := sim.terrace_of(tile) != ""
 	var level := sim.terrace_of(tile) if laid else Content.land_level(tile)
 	if level == "" or level not in sim.state.home.terraces or Content.ROOM_RECTS.has(level):
@@ -198,6 +200,8 @@ static func hand_back(state: Dictionary, item: Dictionary) -> void:
 	var back := _back_of(item)
 	for key: String in back:
 		_into(state, key, int(back[key]))
+	for key: String in item.get("roof_back", {}):
+		_into(state, key, int(item.roof_back[key]))
 
 
 ## What is handed back for a thing. Boards and turf that were laid by hand are themselves.
@@ -304,7 +308,7 @@ class Stroke extends RefCounted:
 	func short_of() -> String:
 		if "short" not in refused.values():
 			return ""
-		var needs: Dictionary = Groundwork.COST[what] if Groundwork.COST.has(what) else _copy.content.objects[what].cost
+		var needs: Dictionary = House.cost_of(what) if House.is_ours(what) else (Groundwork.COST[what] if Groundwork.COST.has(what) else _copy.content.objects[what].cost)
 		for id: String in needs:
 			if int(_copy.state.bag.materials.get(id, 0)) < int(needs[id]):
 				return id

@@ -518,6 +518,8 @@ func _process(dt: float) -> void:
 	hud.dark = look.night
 	if Engine.get_process_frames() % 10 == 0:
 		hud.no_sky = _land_behind(hud.hint_at()) or (mode == Mode.SHORE and sim.walked_in != "")  # The pool has rock all round.
+	here_home().houses.how = build.house_view() if build.on else (HouseView.INSIDE if hands.busy() else HouseView.WHOLE)
+	here_home().houses.step(walker.tile if mode == Mode.HOME else Vector2i(-99, 0), here_home().to_local(view.global_position))
 	home.animate(_time, dt, person.position if shore == null else Vector3(99, 0, 99), light_now() in ["dusk", "night"], crab_is_moving())
 	_animate_whale(dt)
 	_animate_drops(dt)
@@ -869,6 +871,7 @@ func free_tile_near(tile: Vector2i) -> Vector2i:
 
 ## Tall things would stand between the camera and the view from the front seat.
 func show_shelter(on: bool) -> void:
+	home.houses.visible = on
 	for item: Dictionary in sim.state.home.items:
 		if item.id in ["tarp_shelter", "washing_line", "hammock", "hut", "cottage", "arbour", "shell_chime", "perch_post"] or FurnitureModels.has(item.id) and ObjectModels.height(item.id) > 1.0:
 			home.show_thing(int(item.uid), on)
@@ -1173,6 +1176,8 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if stories.tap_home(at):
 		return
 	var tile: Variant = home.tile_under(origin, ray)
+	if thing.is_empty() and tile != null and _go_in(tile):
+		return
 	var ready := thing
 	if not _is_ready(ready) and tile != null:
 		ready = sim.plant_at(tile)
@@ -1272,6 +1277,19 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		travel.touch_shell(origin + ray * ashore.crab_along(origin, ray), moods.touch(at))
 	elif ray.y < -0.01:
 		_touch_sea(origin + ray * (origin.y / -ray.y))
+
+
+## A touch on a house with its roof on goes inside.
+func _go_in(tile: Vector2i) -> bool:
+	var free: Array[Vector2i] = []
+	free.assign(home.houses.shut_round(tile).filter(open_at_home))
+	if free.is_empty():
+		return false
+	free.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - tile).length_squared() < (b - tile).length_squared())
+	arrange.clear()
+	sound.play("step")
+	walker.go([free[0]] as Array[Vector2i], false)
+	return true
 
 
 ## Old crust with garden under it. It gives a little, and Nipper says what it is waiting for.

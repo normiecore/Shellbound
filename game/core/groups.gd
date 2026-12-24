@@ -81,7 +81,7 @@ static func in_the_way(sim: Sim, things: Array) -> Dictionary:
 		own[int(thing.uid)] = true
 	var stay := {}  # Cells of whatever is going. A plant there goes along in its pot, or stands on the rug already.
 	for item: Dictionary in sim.state.home.items:
-		if sim.content.layer_of(item.id) in [Content.LAND, Content.RIM, Content.SURFACE]:
+		if sim.content.layer_of(item.id) in [Content.LAND, Content.RIM, Content.SURFACE, Content.HOUSE]:
 			continue
 		var layer: String = "ground" if sim.content.is_ground(item.id) else "solid"
 		for cell in cells(sim, item):

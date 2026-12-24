@@ -4,6 +4,8 @@
  "about": "They go past the edge of the garden, on posts. Plants grow on them, and anything can stand there."},
 {"id": "grass_seed", "name": "Rolled turf", "cost": {}, "found": true, "joins": true, "tags": ["land"],
  "about": "Unroll it over garden boards and they turn into lawn."},
+{"id": "house", "name": "Room", "cost": {}, "found": true, "tags": ["house"],
+ "about": "Four walls, more or less, and a roof that is all yours."},
 {"id": "ground_boards", "name": "Boards", "many": true, "cost": {}, "found": true, "tags": ["surface"],
  "about": "Planks, laid flat in the grass. Good under a table."},
 {"id": "ground_sand", "name": "Sand", "many": true, "cost": {}, "found": true, "tags": ["surface"],

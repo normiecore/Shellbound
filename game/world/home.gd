@@ -34,6 +34,7 @@ var _tweens := {}
 var _batch: Batch
 static var _lawns := {}  ## Terrace to mesh. A friend's garden has the same lawns as one's own.
 var _contact := Contact.new()
+var houses: HouseView  ## The rooms drawn with the Build button.
 var _joins := Joins.new()  ## Which way fences, walls and paths run on into each other.
 
 
@@ -42,6 +43,8 @@ func build(look: Look, rules: Sim) -> void:
 	sim = rules
 	_batch = Batch.new(look)
 	add_child(_batch)
+	houses = HouseView.new(self, look)
+	add_child(houses)
 	add_child(_contact)
 	for id: String in sim.content.terraces:
 		if id in sim.state.home.terraces:
@@ -83,7 +86,15 @@ func tile_under(origin: Vector3, direction: Vector3) -> Variant:
 		if t > 0.0 and t < best and sim.terrace_of(tile) == id:
 			best = t
 			found = tile
+	var shut := houses.hit(o, d.normalized())
+	if shut[0] < best * d.length():
+		return shut[1]
 	return found
+
+
+## Whether a step from this tile goes through no wall.
+func can_cross(from: Vector2i, d: Vector2i) -> bool:
+	return House.can_cross(sim, from, d)
 
 
 ## Which way somebody on a thing faces. Where four walls meet, that is out between two of them.
@@ -352,6 +363,8 @@ func refresh() -> void:
 	var alive := {}
 	var soils := _soils()
 	var moved := false
+	House.forget()
+	houses.refresh(sim)
 	var loose := {}  # In the hand, and no part of a fence or a path for now.
 	for uid: int in _batch.held:
 		if not rising.has(uid):
@@ -374,7 +387,7 @@ func refresh() -> void:
 				part.scale *= fits
 			if fresh and thing.id == Friends.BLANKET:
 				_sew_on(thing)
-			elif fresh and sim.content.layer_of(thing.id) not in [Content.LAND, Content.SURFACE]:  # The ground stays where it is under what stands on it.
+			elif fresh and sim.content.layer_of(thing.id) not in [Content.LAND, Content.SURFACE, Content.HOUSE]:  # The ground stays where it is under what stands on it.
 				pop(uid)
 		if _batch.held.has(uid) or falling.has(uid):
 			continue
@@ -390,7 +403,7 @@ func refresh() -> void:
 		_ground_things()
 		_covered.clear()
 		for item: Dictionary in sim.state.home.items:
-			if (sim.content.is_ground(item.id) or Groundwork.is_surface(item.id)) and not _batch.held.has(int(item.uid)):
+			if (sim.content.is_ground(item.id) or Groundwork.is_surface(item.id) or House.is_house(item)) and not _batch.held.has(int(item.uid)):
 				for cell in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
 					_covered[cell] = true
 		for id: String in _tufts:
@@ -459,7 +472,7 @@ func _ground_things() -> void:
 	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
 		var node: Node3D = things[int(thing.uid)]
 		if node.visible and (rising.has(int(thing.uid)) or not _batch.held.has(int(thing.uid))):
-			if sim.content.layer_of(thing.id) in [Content.LAND, Content.SURFACE]:
+			if sim.content.layer_of(thing.id) in [Content.LAND, Content.SURFACE, Content.HOUSE]:
 				continue
 			var shape := "" if thing.has("stage") else drawn(thing)
 			if Joins.joins(thing.id) and "~" in shape:
@@ -480,6 +493,8 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 		_look.put_mesh(PlantModels.body(thing.id, int(thing.stage), sim.can_care(thing)), node)
 		if sim.has_gift(thing, sim.state.last_seen_utc):
 			_look.put_mesh(PlantModels.gift(thing.id), node)
+	elif House.is_house(thing):
+		pass  # Drawn whole by HouseView.
 	elif SewingModels.has(thing.id):
 		_look.put_mesh(SewingModels.get_mesh(thing.id, Friends.tidy_sewn(thing.get("sewn"))), node)
 	else:

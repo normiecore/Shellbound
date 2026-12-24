@@ -1,0 +1,398 @@
+class_name HouseView
+extends Node3D
+## Draws the rooms in core/house.gd: walls, doors, windows, porch posts and roofs. Everything under one roof is drawn
+## together, a mesh for each of its four sides and one for the roof, so that the near sides and the roof can go when there
+## is something to see inside. A side that has gone leaves a low wall behind.
+
+const STOREY := 2.3
+const LOW := 0.30
+const EAVES := 0.32  ## How far a roof goes past its walls.
+const STEEP := 0.86
+const HIGHEST := 1.4  ## No roof is higher than this from its eaves, however wide it is.
+const COURSE := 0.24
+const WALL := {"timber": ["boards", "e9dcc0", "7f5a42", "e0663f"], "stone": ["stone", "bdb4a4", "6f5a4c", "2f7f8f"], "lime": ["plaster", "e58a68", "f2e4c6", "2f7f8f"], "reed": ["wicker", "cdbb93", "7a6a4a", "4f8f97"]}  ## What it is made of, its colour, that of its posts and that of its door.
+const ROOF := {"shingle": ["boards", ["8fa9a6", "7b9794", "a3b9b4"]], "tile": ["tiles", ["cf5a3a", "b9482f", "dd7a4c"]], "thatch": ["thatch", ["d9b66a", "c9a357", "e2c581"]], "turf": ["moss", ["6f9a52", "5f8a4c", "83ab5c"]]}
+const TRIM := Color("fffaf0")
+
+enum { WHOLE, INSIDE, PLAN, WALLS }  ## How a house is shown: closed; open towards the eye; the same for all, for drawing; and with every wall but no roof.
+
+var look: Look
+var home: Node3D
+var how := WHOLE  ## For all of them at once. A house with somebody in it is open anyway.
+var _groups := {}  ## What a house is made of, as text, to {node, tiles, top, middle, full, low, roof, shown}.
+
+
+func _init(of: Node3D, with: Look) -> void:
+	home = of
+	look = with
+
+
+## Draws again whatever has changed.
+func refresh(sim: Sim) -> void:
+	var plan := House.plan(sim)
+	var now := {}
+	for tiles: Array in plan.roofs:
+		var about := []
+		for t: Vector2i in tiles:
+			about.append([t, plan.tiles[t].wall, plan.tiles[t].roof])
+			for side in 4:
+				var line: Array = plan.sides.get(Rims.line(t, side), [])
+				if not line.is_empty() and line[0] == t:
+					about.append([side, line[2]])
+		now[str(about)] = tiles
+	for key: String in _groups.keys():
+		if not now.has(key):
+			_groups[key].node.queue_free()
+			_groups.erase(key)
+	for key: String in now:
+		if not _groups.has(key):
+			_groups[key] = _build(sim, now[key], plan)
+
+
+## A little spring for the houses these tiles are part of.
+func pop(tiles: Array) -> void:
+	for g: Dictionary in _groups.values():
+		if tiles.any(func(t: Vector2i) -> bool: return t in g.tiles):
+			var node: Node3D = g.node
+			node.scale = Vector3(1, 0.86, 1)
+			node.position.y = g.top * 0.14
+			var tween := node.create_tween().set_parallel().set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+			tween.tween_property(node, "scale", Vector3.ONE, 0.7)
+			tween.tween_property(node, "position:y", 0.0, 0.7)
+
+
+## Call every frame, with the tile somebody is on and where the eye is in the home's own space.
+func step(on: Vector2i, eye: Vector3) -> void:
+	for g: Dictionary in _groups.values():
+		var shown: int = how if how != WHOLE else (INSIDE if on in g.tiles else WHOLE)
+		g.shown = shown
+		g.roof.visible = shown == WHOLE
+		for side in 4:
+			var out := Vector3(Rims.SIDES[side].x, 0, Rims.SIDES[side].y)
+			var away: float = out.dot((eye - g.middle).normalized())
+			var cut: bool = shown in [INSIDE, PLAN] and away > (0.0 if g.full[side].visible else -0.08)
+			g.full[side].visible = not cut
+			g.low[side].visible = cut
+
+
+## Where a ray meets a house that is closed: [how far, tile], or [INF].
+func hit(origin: Vector3, ray: Vector3) -> Array:
+	var best := [INF]
+	for g: Dictionary in _groups.values():
+		if g.shown != WHOLE:
+			continue
+		for t: Vector2i in g.tiles:
+			var middle := Home.at(t, "")
+			var box := AABB(Vector3(middle.x - 0.5, g.top, middle.z - 0.5), Vector3(1, STOREY + 0.45, 1))
+			var at: Variant = box.intersects_ray(origin, ray)
+			if at != null and origin.distance_to(at) < best[0]:
+				best = [origin.distance_to(at), t]
+	return best
+
+
+## The tiles of the house this one is in, if that is closed.
+func shut_round(tile: Vector2i) -> Array:
+	for g: Dictionary in _groups.values():
+		if g.shown == WHOLE and tile in g.tiles:
+			return g.tiles
+	return []
+
+
+## One piece of it for the tray: "wall_...", "roof_..." or "side_...".
+static func sample(what: String) -> ArrayMesh:
+	var m := MeshKit.new(3)
+	var kind := what.get_slice("_", 1)
+	var front := Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -0.5))
+	if what.begins_with("roof_"):
+		_gable(m, Rect2i(0, 0, 1, 1), true, [0.0, 0.0], {Vector2i.ZERO: {"wall": "timber", "roof": kind}}, 0.0, Vector3.ZERO)
+	else:
+		_wall(m, front, kind if what.begins_with("wall_") else "timber", kind if what.begins_with("side_") else "wall", true, 1)
+	return m.mesh()
+
+
+# --- Building -------------------------------------------------------------------------------------------------------
+
+
+func _build(sim: Sim, tiles: Array, plan: Dictionary) -> Dictionary:
+	var node := Node3D.new()
+	add_child(node)
+	var top: float = Home.TOP[sim.terrace_of(tiles[0])]
+	var g := {"node": node, "tiles": tiles, "top": top, "full": [], "low": [], "shown": WHOLE}
+	var middle := Vector3.ZERO
+	for t: Vector2i in tiles:
+		middle += Home.at(t, sim.terrace_of(t)) / tiles.size()
+	g.middle = middle
+	for side in 4:
+		var full := MeshKit.new(side + 1)
+		var low := MeshKit.new(side + 1)
+		for t: Vector2i in tiles:
+			var line: Array = plan.sides.get(Rims.line(t, side), [])
+			if line.is_empty() or line[0] != t or line[1] != side:
+				continue
+			var next: Array = plan.sides.get(Rims.line(t + Rims.SIDES[(side + 1) % 4], side), [])
+			var xf := Transform3D(Basis(Vector3.UP, -side * PI * 0.5), Home.at(t, sim.terrace_of(t)))
+			var ends: bool = next.is_empty() or next[1] != side
+			_wall(full, xf, plan.tiles[t].wall, line[2], ends, hash(t))
+			_low(low, xf, plan.tiles[t].wall, line[2], ends)
+		g.full.append(look.put(full, node))
+		g.low.append(look.put(low, node))
+		g.low[-1].visible = false
+	var posts := MeshKit.new(9)
+	_posts(posts, sim, tiles, plan)
+	look.put(posts, node)
+	var roof := MeshKit.new(5)
+	_roofs(roof, tiles, plan.tiles, top + STOREY)
+	g.roof = look.put(roof, node)
+	return g
+
+
+## One tile's length of wall along its far side, seen from inside: from x -0.5 to 0.5 at z -0.5.
+static func _wall(m: MeshKit, xf: Transform3D, of: String, kind: String, ends: bool, seed_value: int) -> void:
+	var about: Array = WALL[of]
+	var tone := Color(about[1])
+	var frame := Color(about[2])
+	var tall := STOREY - 0.04
+	var turn := xf.basis.get_euler()
+	m.rng.seed = seed_value
+	var box := func(at: Vector3, size: Vector3, color: Color, wobble := 0.0) -> void:
+		m.box(xf * (at + Vector3(0, 0, -0.5)), size, color, turn, wobble)
+	var block := func(x: float, y: float, wide: float, high: float) -> void:
+		m.stuff = about[0]
+		match of:
+			"timber":
+				var n := maxi(1, roundi(high / 0.28))
+				for i in n:
+					box.call(Vector3(x, y - high * 0.5 + (i + 0.5) * high / n, 0), Vector3(wide, high / n * 0.985, 0.095 + 0.016 * (i % 2)), m.vary(tone, 0.035))
+			"stone":
+				var n := maxi(1, roundi(high / 0.32))
+				for i in n:
+					var k := maxi(1, roundi(wide / 0.42))
+					for j in k:
+						box.call(Vector3(x - wide * 0.5 + (j + 0.5) * wide / k, y - high * 0.5 + (i + 0.5) * high / n, 0), Vector3(wide / k * 0.97, high / n * 0.97, 0.16), m.vary(tone, 0.07), 0.012)
+				box.call(Vector3(x, y, 0), Vector3(wide, high, 0.11), tone.darkened(0.3))
+			_:
+				box.call(Vector3(x, y, 0), Vector3(wide, high, 0.11), m.vary(tone, 0.015))
+		m.stuff = "wood"
+	match kind:
+		"wall":
+			block.call(0.0, tall * 0.5, 1.0, tall)
+			if of == "lime":
+				HomeKit.plank(m, xf * Vector3(-0.44, 0.10, -0.5), xf * Vector3(0.40, tall - 0.12, -0.5), 0.15, 0.09, frame, xf.basis * Vector3(1, 0, 0))
+			elif of == "reed":
+				for y: float in [0.72, 1.48]:
+					box.call(Vector3(0, y, 0), Vector3(1.0, 0.07, 0.15), frame)
+		"window":
+			block.call(0.0, 0.42, 1.0, 0.84)
+			block.call(0.0, tall - 0.23, 1.0, 0.46)
+			block.call(-0.42, 1.32, 0.16, 0.96)
+			block.call(0.42, 1.32, 0.16, 0.96)
+			m.stuff = "smooth"
+			m.glow = 0.55
+			box.call(Vector3(0, 1.31, 0), Vector3(0.68, 0.94, 0.03), Color("ffd98a"))
+			m.glow = 0.0
+			m.stuff = "wood"
+			for q: Array in [[0.0, 1.31, 0.05, 0.94], [0.0, 1.36, 0.68, 0.05], [-0.35, 1.31, 0.07, 1.02], [0.35, 1.31, 0.07, 1.02], [0.0, 1.80, 0.80, 0.08]]:
+				box.call(Vector3(q[0], q[1], 0), Vector3(q[2], q[3], 0.17), TRIM)
+			box.call(Vector3(0, 0.82, -0.05), Vector3(0.84, 0.07, 0.26), TRIM)
+			if seed_value % 3:
+				box.call(Vector3(0, 0.93, -0.15), Vector3(0.66, 0.15, 0.15), frame)
+				for i in 5:
+					var at := xf * Vector3(-0.26 + 0.13 * i, 1.0, -0.66)
+					m.tuft(at, 2, 0.16, Color("5f9450"), Color("a8c76a"), 0.05)
+					m.daisy(at + Vector3(0, 0.12 + 0.03 * (i % 2), 0), 0.07, [Color("f0567a"), Color("f7b13c"), TRIM][i % 3], Color("f6d36b"), 5)
+		"door":
+			block.call(0.0, tall - 0.10, 1.0, 0.20)
+			block.call(-0.46, tall * 0.5 - 0.1, 0.08, tall - 0.20)
+			block.call(0.46, tall * 0.5 - 0.1, 0.08, tall - 0.20)
+			for q: Array in [[-0.40, 1.0, 0.07, 2.0], [0.40, 1.0, 0.07, 2.0], [0.0, 2.02, 0.88, 0.09]]:
+				box.call(Vector3(q[0], q[1], 0), Vector3(q[2], q[3], 0.19), TRIM)
+			for i in 4:  # Standing open.
+				box.call(Vector3(-0.37, 0.98, -0.12 - i * 0.155), Vector3(0.055, 1.9, 0.15), m.vary(Color(about[3]), 0.04), 0.003)
+			m.ball(xf * Vector3(-0.32, 0.95, -1.03), 0.035, HomeKit.BRASS, 7, 5)
+	for x: float in [-0.5, 0.5] if ends else [-0.5]:
+		box.call(Vector3(x, tall * 0.5, 0), Vector3(0.13, tall, 0.17), frame, 0.003)
+	box.call(Vector3(0, tall - 0.03, 0), Vector3(1.06, 0.13, 0.17), frame)
+	m.stuff = ""
+
+
+## What is left of a wall that would be in the way.
+static func _low(m: MeshKit, xf: Transform3D, of: String, kind: String, ends: bool) -> void:
+	var about: Array = WALL[of]
+	var turn := xf.basis.get_euler()
+	if kind in ["wall", "window"]:
+		m.stuff = about[0]
+		m.box(xf * Vector3(0, LOW * 0.5, -0.5), Vector3(1.0, LOW, 0.12), Color(about[1]), turn, 0.0)
+		m.stuff = "wood"
+		m.box(xf * Vector3(0, LOW, -0.5), Vector3(1.04, 0.05, 0.17), Color(about[2]), turn, 0.0)
+	m.stuff = "wood"
+	for x: float in [-0.5, 0.5] if ends else [-0.5]:
+		m.box(xf * Vector3(x, LOW * 0.6, -0.5), Vector3(0.13, LOW * 1.2, 0.17), Color(about[2]), turn, 0.0)
+	m.stuff = ""
+
+
+## Where a roof has no wall under its edge, posts hold it up.
+func _posts(m: MeshKit, sim: Sim, tiles: Array, plan: Dictionary) -> void:
+	var held := {}
+	var bare := {}
+	for t: Vector2i in tiles:
+		var c := Home.at(t, sim.terrace_of(t))
+		for side in 4:
+			if t + Rims.SIDES[side] in tiles and not plan.sides.has(Rims.line(t, side)):
+				continue
+			var b := Basis(Vector3.UP, -side * PI * 0.5)
+			for x: float in [-0.5, 0.5]:
+				var at := c + b * Vector3(x, 0, -0.5)
+				var key := Vector2i((Vector2(at.x, at.z) * 10.0).round())
+				if plan.sides.has(Rims.line(t, side)):
+					held[key] = true
+				else:
+					bare[key] = at + (c - at) * Vector3(0.14, 0, 0.14)
+	m.stuff = "wood"
+	for key: Vector2i in bare:
+		if not held.has(key):
+			m.tube([bare[key], bare[key] + Vector3(0, STOREY, 0)], [0.065, 0.055], Color("8a6a50"), 7, 1)
+	for t: Vector2i in tiles:  # And a beam along the top.
+		if plan.tiles[t].wall == "":
+			for side in 4:
+				if t + Rims.SIDES[side] not in tiles:
+					m.box(Home.at(t, sim.terrace_of(t)) + Basis(Vector3.UP, -side * PI * 0.5) * Vector3(0, STOREY - 0.07, -0.44), Vector3(1.02, 0.12, 0.10), Color("8a6a50"), Vector3(0, -side * PI * 0.5, 0), 0.0)
+	m.stuff = ""
+
+
+# --- Roofs ----------------------------------------------------------------------------------------------------------
+
+
+## The largest rectangle gets a gable, then the largest of what is left, whose ridge runs into the first.
+func _roofs(m: MeshKit, tiles: Array, made: Dictionary, base: float) -> void:
+	var left := {}
+	for t: Vector2i in tiles:
+		left[t] = true
+	var done := {}
+	while not left.is_empty():
+		var r := _largest(left)
+		var lengthways := r.size.x >= r.size.y
+		var more := [0.0, 0.0]
+		if not done.is_empty():
+			for side in [1, 3, 0, 2]:  # The whole of one end against what has a roof already.
+				var deep := _covered(r, side, done)
+				if deep > 0:
+					lengthways = side % 2 == 1
+					var wide := r.size.y if lengthways else r.size.x
+					if wide <= deep:  # To where the two slopes meet. A wider one goes over the other and has an end of its own.
+						more[0 if side in [3, 0] else 1] = wide * 0.5
+					break
+		_gable(m, r, lengthways, more, made, base)
+		for x in range(r.position.x, r.end.x):
+			for y in range(r.position.y, r.end.y):
+				left.erase(Vector2i(x, y))
+				done[Vector2i(x, y)] = true
+
+
+static func _largest(tiles: Dictionary) -> Rect2i:
+	var best := Rect2i()
+	for t: Vector2i in tiles:
+		var wide := 99
+		var y := 0
+		while tiles.has(t + Vector2i(0, y)):
+			var n := 0
+			while n < wide and tiles.has(t + Vector2i(n, y)):
+				n += 1
+			wide = n
+			y += 1
+			if wide * y > best.get_area():
+				best = Rect2i(t, Vector2i(wide, y))
+	return best
+
+
+## How many tiles deep the roof beyond this side of a rectangle is, all along it.
+static func _covered(r: Rect2i, side: int, done: Dictionary) -> int:
+	for deep in 7:
+		for i in (r.size.x if side % 2 == 0 else r.size.y):
+			var t: Vector2i = [Vector2i(r.position.x + i, r.position.y - 1 - deep), Vector2i(r.end.x + deep, r.position.y + i), Vector2i(r.position.x + i, r.end.y + deep), Vector2i(r.position.x - 1 - deep, r.position.y + i)][side]
+			if not done.has(t):
+				return deep
+	return 7
+
+
+## Courses from the ridge down, on both slopes. `more` is how much further it goes at either end, into another roof.
+static func _gable(m: MeshKit, r: Rect2i, lengthways: bool, more: Array, made: Dictionary, base: float, middle: Variant = null) -> void:
+	var b := Basis.IDENTITY if lengthways else Basis(Vector3(0, 0, 1), Vector3.UP, Vector3(-1, 0, 0))  # x runs along the ridge.
+	var size := Vector2(r.size) if lengthways else Vector2(r.size.y, r.size.x)
+	var c := Vector3(r.position.x + r.size.x * 0.5 - 3.3, base, r.position.y + r.size.y * 0.5 - 6.0 + Home.FRONT)
+	var on := c
+	if middle != null:  # A sample, somewhere else.
+		c = middle
+	var from: float = -size.x * 0.5 - (more[0] if more[0] > 0.0 else EAVES - 0.06)
+	var to: float = size.x * 0.5 + (more[1] if more[1] > 0.0 else EAVES - 0.06)
+	var half := size.y * 0.5 + EAVES
+	var high := minf(half * STEEP, HIGHEST)
+	var rows := maxi(3, roundi(Vector2(half, high).length() / COURSE))
+	var stops := [from]
+	for i in range(1, int(size.x)):
+		stops.append(-size.x * 0.5 + i)
+	stops.append(to)
+	var kind_at := func(x: float, z: float) -> String:
+		var p := b * Vector3(clampf(x, -size.x * 0.5 + 0.1, size.x * 0.5 - 0.1), 0, clampf(z, -size.y * 0.5 + 0.1, size.y * 0.5 - 0.1)) + on
+		return made[Vector2i(floori(p.x + 3.3), floori(p.z + 6.0 - Home.FRONT))].roof
+	for s: float in [-1.0, 1.0]:
+		for i in rows:
+			var k0 := i / float(rows)
+			var k1 := minf((i + 1.22) / rows, 1.03)
+			for j in stops.size() - 1:
+				var x0: float = stops[j]
+				var x1: float = stops[j + 1]
+				var kind: String = kind_at.call((x0 + x1) * 0.5, s * half * (i + 0.5) / rows)
+				var tones: Array = ROOF[kind][1]
+				var thick: float = {"thatch": 0.10, "turf": 0.08}.get(kind, 0.045)
+				var bumps: float = {"tile": 0.045, "thatch": 0.02, "turf": 0.012}.get(kind, 0.0)
+				m.stuff = ROOF[kind][0]
+				var n := maxi(1, roundi((x1 - x0) * (3.0 if kind == "tile" else 2.0)))
+				var flat := kind == "shingle"
+				var lip := 2 if thick > 0.05 else 1  # What is thick shows its cut edge.
+				m.surf(n if flat else n * 2, lip, func(u: float, v: float) -> Vector3:
+					var under := lip == 2 and v > 0.9
+					if lip == 2:
+						v = minf(1.0, v * 2.0)
+					var k := lerpf(k0, k1, v)
+					var x := lerpf(x0, x1, u) if s > 0.0 else lerpf(x1, x0, u)
+					return c + b * Vector3(x, high * (1.0 - k) + thick * (-0.4 if under else 0.3 + v) + absf(sin(u * n * PI)) * bumps * (0.4 + v) - 0.05 * sin((x - from) / (to - from) * PI) - 0.06, s * k * half),
+					func(u: float, _v: float, _p: Vector3) -> Color:
+						var pick := absi(hash([int(u * n), i, j, s]))
+						return m.vary(Color(tones[i % 3 if kind == "thatch" else (0 if pick % 5 else 1 + pick % 2)]), 0.04), false, false)
+	m.stuff = "wood"
+	var near: String = kind_at.call(0.0, 0.0)
+	var ridge := Color(ROOF[near][1][1]).darkened(0.12)
+	m.tube([c + b * Vector3(from, high + 0.03, 0), c + b * Vector3((from + to) * 0.5, high - 0.02, 0), c + b * Vector3(to, high + 0.03, 0)], [0.075, 0.075, 0.075], ridge, 7, 4)
+	for e in 2:
+		var x: float = [from, to][e]
+		if more[e] > 0.0:
+			continue
+		for s: float in [-1.0, 1.0]:
+			HomeKit.plank(m, c + b * Vector3(x, -0.08, s * half), c + b * Vector3(x, high + 0.02, 0), 0.07, 0.15, Color("f2e4c6"))
+		var inner: float = [-1.0, 1.0][e] * size.x * 0.5
+		_end(m, c, b, inner, size.y * 0.5, high * (half - EAVES) / half - 0.05, made, r)
+
+
+## The three-cornered piece of wall under the end of a roof, with a round window.
+static func _end(m: MeshKit, c: Vector3, b: Basis, x: float, half: float, high: float, made: Dictionary, r: Rect2i) -> void:
+	var of := "timber"
+	for t: Vector2i in made:
+		if r.has_point(t) and made[t].wall != "":
+			of = made[t].wall
+			break
+	m.stuff = WALL[of][0]
+	var tone := Color(WALL[of][1])
+	var out := signf(x) * 0.055
+	var rows := 5
+	for i in rows:
+		var y0 := high * i / rows
+		var y1 := high * (i + 1) / rows
+		var w0 := half * (1.0 - float(i) / rows)
+		var w1 := half * (1.0 - float(i + 1) / rows)
+		m.quad(c + b * Vector3(x + out, y0, -w0), c + b * Vector3(x + out, y0, w0), c + b * Vector3(x + out, y1, w1), c + b * Vector3(x + out, y1, -w1), m.vary(tone, 0.03), c + b * Vector3(x, high * 0.4, 0))
+	m.stuff = "smooth"
+	m.glow = 0.55
+	var disc := b * Vector3(0.05, 0.15, 0.15)
+	m.ball(c + b * Vector3(x + out, high * 0.40, 0), disc.abs(), Color("ffd98a"), 10, 6)
+	m.glow = 0.0
+	m.stuff = ""

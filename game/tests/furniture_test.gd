@@ -38,7 +38,7 @@ func test_words() -> void:
 	for id: String in later():
 		var about: Dictionary = content.objects[id]
 		check(about.get("about", "") != "", "%s has a line about it" % id)
-		check(about.get("cost", {}) != {} or content.layer_of(id) in [Content.LAND, Content.SURFACE], "%s is made of something" % id)  # Ground is paid for as it is drawn.
+		check(about.get("cost", {}) != {} or content.layer_of(id) in [Content.LAND, Content.SURFACE, Content.HOUSE], "%s is made of something" % id)  # Ground is paid for as it is drawn.
 		for text: String in [about.name, about.get("about", ""), about.get("idea", "")] + about.get("try", {}).values():
 			check("—" not in text and "–" not in text and "!" not in text.trim_suffix("!"), "plain words about %s: %s" % [id, text])
 		check(about.get("about", "").length() <= 110, "the line about %s is short enough to read in passing" % id)
@@ -58,6 +58,8 @@ func test_learning() -> void:
 
 func test_models() -> void:
 	for id: String in later():
+		if id == House.ID:  # Drawn by HouseView, each as it is.
+			continue
 		check(FurnitureModels.has(id), "%s has a model" % id)
 		if not FurnitureModels.has(id):
 			continue

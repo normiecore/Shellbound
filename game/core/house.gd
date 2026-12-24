@@ -1,0 +1,302 @@
+class_name House
+extends RefCounted
+## Rooms, drawn a square at a time with the Build button (play/build_tray.gd). A square has a roof, and walls if it is a
+## room rather than a porch. Walls stand on the lines round a room and never inside it, so squares side by side are one
+## room, whatever each is made of. Nobody has to think of a way in: a room without a door gets one.
+##
+## Each square is a thing in state.home.items on a layer of its own: {id: "house", wall, roof, sides, back, roof_back}.
+## `wall` is one of WALLS, or "" for a porch, and `roof` one of ROOFS. `sides` holds what the player chose for a line,
+## {"0" to "3", as in Rims: one of SIDES}. `back` and `roof_back` are what is handed back for the walls and for the roof.
+
+const ID := "house"
+const WALLS := ["timber", "stone", "lime", "reed"]
+const ROOFS := ["shingle", "tile", "thatch", "turf"]
+const SIDES := ["door", "window", "wall", "open"]
+const COST := {"timber": {"driftwood": 2}, "stone": {"stone": 2}, "lime": {"driftwood": 1, "stone": 1}, "reed": {"fibre": 2}}
+const ROOF_COST := {"shingle": {"driftwood": 1}, "tile": {"stone": 1}, "thatch": {"fibre": 2}, "turf": {"fibre": 1}}
+const REMOVE := "remove_house"
+const MOST := 24  ## Squares, for what a phone can draw.
+const TALL := 2.31  ## Higher than this and it would come out of the roof.
+
+static var _plan := {}
+static var _plan_of: Array = []
+
+
+static func is_house(item: Dictionary) -> bool:
+	return item.get("id", "") == ID
+
+
+## Whether this is something to draw a house with: "wall_timber+thatch" (the roof is for squares that have none yet),
+## "roof_tile" or REMOVE.
+static func is_ours(what: String) -> bool:
+	return what == REMOVE or what.begins_with("wall_") or what.begins_with("roof_")
+
+
+static func cost_of(what: String) -> Dictionary:
+	if what.begins_with("roof_"):
+		return ROOF_COST[what.trim_prefix("roof_")]
+	if not what.begins_with("wall_"):
+		return {}
+	var out: Dictionary = COST[what.trim_prefix("wall_").get_slice("+", 0)].duplicate()
+	_sum(out, ROOF_COST[what.get_slice("+", 1)])
+	return out
+
+
+static func at(sim: Sim, tile: Vector2i) -> Dictionary:
+	return map(sim).get(tile, {})
+
+
+## Every square by its tile.
+static func map(sim: Sim) -> Dictionary:
+	return plan(sim).tiles
+
+
+## Something it depends on has changed without anything coming or going.
+static func forget() -> void:
+	_plan_of = []
+
+
+## What stands: {tiles: tile to square, rooms: [tiles of each], roofs: [tiles under each], sides: line to [tile, side,
+## what], stops: the lines nobody walks through}. Asked many times a frame, so it is only worked out again when needed.
+static func plan(sim: Sim) -> Dictionary:
+	var items: Array = sim.state.home.items
+	var newest: int = 0 if items.is_empty() else int(items[-1].get("uid", 0))
+	if _plan_of.is_empty() or not is_same(_plan_of[0], items) or _plan_of[1] != items.size() or _plan_of[2] != newest:
+		_plan = _work_out(sim)
+		_plan_of = [items, items.size(), newest]
+	return _plan
+
+
+static func _work_out(sim: Sim) -> Dictionary:
+	var tiles := {}
+	for item: Dictionary in sim.state.home.items:
+		if item.id == ID and item.has("tile") and item.has("wall"):
+			tiles[Sim.tile_of(item)] = item
+	var out := {"tiles": tiles, "rooms": [], "roofs": [], "sides": {}, "stops": {}}
+	if tiles.is_empty():
+		return out
+	out.roofs = _joined(sim, tiles.keys())
+	out.rooms = _joined(sim, tiles.keys().filter(func(t: Vector2i) -> bool: return tiles[t].wall != ""))
+	var rims := Rims.all(sim)
+	for room: Array in out.rooms:
+		var lines := []
+		for t: Vector2i in room:
+			for side in 4:
+				if t + Rims.SIDES[side] not in room:
+					var kind: String = tiles[t].get("sides", {}).get(str(side), "")
+					if rims.has(Rims.line(t, side)) or _goes_through(sim, t, side):
+						kind = "open"  # A bench half out of the room, or a fence that was there first.
+					lines.append([t, side, kind])
+		if not lines.any(func(l: Array) -> bool: return l[2] in ["door", "open"] and is_way_out(sim, l[0], l[1])):
+			var way := _best_way_out(sim, lines, room)
+			if way >= 0:
+				lines[way][2] = "door"
+		for l: Array in lines:
+			if l[2] == "":
+				l[2] = "window" if posmod(l[0].x + l[0].y, 2) == 0 else "wall"
+			var line := Rims.line(l[0], l[1])
+			out.sides[line] = l
+			if l[2] in ["wall", "window"]:
+				out.stops[line] = true
+	return out
+
+
+## Tiles in groups that hang together, each on one level.
+static func _joined(sim: Sim, tiles: Array) -> Array:
+	var left := {}
+	for t: Vector2i in tiles:
+		left[t] = sim.terrace_of(t)
+	var out := []
+	for t: Vector2i in tiles:
+		if not left.has(t):
+			continue
+		var level: String = left[t]
+		var group := [t]
+		left.erase(t)
+		var i := 0
+		while i < group.size():
+			for way in Rims.SIDES:
+				var next: Vector2i = group[i] + way
+				if left.get(next, "-") == level:
+					left.erase(next)
+					group.append(next)
+			i += 1
+		out.append(group)
+	return out
+
+
+static func _goes_through(sim: Sim, tile: Vector2i, side: int) -> bool:
+	var one := sim.item_at(tile)
+	return not one.is_empty() and sim.content.size_of(one.id, 0) != Vector2i.ONE and int(sim.item_at(tile + Rims.SIDES[side]).get("uid", -1)) == int(one.uid)
+
+
+## Whether somebody could step out over this line.
+static func is_way_out(sim: Sim, tile: Vector2i, side: int) -> bool:
+	var to: Vector2i = tile + Rims.SIDES[side]
+	return sim.terrace_of(to) == sim.terrace_of(tile) and _is_free(sim, tile) and _is_free(sim, to)
+
+
+static func _is_free(sim: Sim, tile: Vector2i) -> bool:
+	return sim.item_at(tile).is_empty() and sim.plant_at(tile).is_empty()
+
+
+## Where a door goes by itself: to a path if there is one, else to the front, and in the middle of its wall.
+static func _best_way_out(sim: Sim, lines: Array, room: Array) -> int:
+	var middle := Vector2.ZERO
+	for t: Vector2i in room:
+		middle += Vector2(t) / room.size()
+	var best := -1
+	var least := INF
+	for i in lines.size():
+		var t: Vector2i = lines[i][0]
+		var side: int = lines[i][1]
+		if lines[i][2] != "" or not is_way_out(sim, t, side):
+			continue
+		var off := (Vector2(t) - middle).abs()
+		var worth: float = [6.0, 1.5, 0.0, 3.0][side] + (off.x if side % 2 == 0 else off.y) + 0.01 * t.x
+		if not sim.item_at(t + Rims.SIDES[side], true).is_empty():
+			worth -= 10.0
+		if worth < least:
+			least = worth
+			best = i
+	if best < 0:  # The player has filled every line, and one of them has to give.
+		for i in lines.size():
+			if is_way_out(sim, lines[i][0], lines[i][1]):
+				return i
+	return best
+
+
+## Whether a step goes through no wall. Round a corner both ways must be open.
+static func can_cross(sim: Sim, from: Vector2i, d: Vector2i) -> bool:
+	var stops: Dictionary = plan(sim).stops
+	if stops.is_empty() or d == Vector2i.ZERO:
+		return true
+	if d.x == 0 or d.y == 0:
+		return not stops.has(Rims.line(from, Rims.SIDES.find(d)))
+	var x := Vector2i(d.x, 0)
+	var y := Vector2i(0, d.y)
+	return not (stops.has(Rims.line(from, Rims.SIDES.find(x))) or stops.has(Rims.line(from, Rims.SIDES.find(y)))
+			or stops.has(Rims.line(from + x, Rims.SIDES.find(y))) or stops.has(Rims.line(from + y, Rims.SIDES.find(x))))
+
+
+## The tiles under the same roof as this one.
+static func under_with(sim: Sim, tile: Vector2i) -> Array:
+	for group: Array in plan(sim).roofs:
+		if tile in group:
+			return group
+	return []
+
+
+# --- Drawing --------------------------------------------------------------------------------------------------------
+
+
+static func fits(sim: Sim, tile: Vector2i, ignore_uid := -1) -> bool:
+	var level := sim.terrace_of(tile)
+	var there := at(sim, tile)
+	return level != "" and not Content.ROOM_RECTS.has(level) and (there.is_empty() or int(there.uid) == ignore_uid) and not is_too_tall(sim.item_at(tile).get("id", ""))
+
+
+static func is_too_tall(id: String) -> bool:
+	return id != "" and (Sites.is_site(id) or id in Rooms.TOO_BIG or ObjectModels.height(id) > TALL)
+
+
+## Makes one square of this, as Groundwork.change() does, and with the same answers. "tall" is for what would come out of
+## the roof, and "many" when there is as much house as there can be.
+static func change(sim: Sim, what: String, tile: Vector2i, now: float) -> String:
+	var there := at(sim, tile)
+	if what == REMOVE:
+		if there.is_empty():
+			return "same"
+		take_down(sim, there)
+		return ""
+	var level := sim.terrace_of(tile)
+	if level == "" or Content.ROOM_RECTS.has(level):
+		return "out" if Content.land_level(tile) == "" else "bare"
+	if there.is_empty() and not fits(sim, tile):
+		return "tall"
+	if there.is_empty() and map(sim).size() >= MOST:
+		return "many"
+	var wall: String = there.get("wall", "")
+	var roof: String = there.get("roof", "")
+	if what.begins_with("roof_"):
+		roof = what.trim_prefix("roof_")
+	else:
+		wall = what.trim_prefix("wall_").get_slice("+", 0)
+		if roof == "":
+			roof = _roof_beside(sim, tile, what.get_slice("+", 1))
+	if not there.is_empty() and wall == there.wall and roof == there.roof:
+		return "same"
+	var back: Dictionary = there.get("back", {}) if wall == there.get("wall", "") else COST[wall].duplicate()
+	var roof_back: Dictionary = there.get("roof_back", {}) if roof == there.get("roof", "") else ROOF_COST[roof].duplicate()
+	var needs := {}
+	_sum(needs, back)
+	_sum(needs, roof_back)
+	_sum(needs, there.get("back", {}), -1)
+	_sum(needs, there.get("roof_back", {}), -1)
+	var purse: Dictionary = sim.state.bag.materials
+	for id: String in needs:
+		if int(purse.get(id, 0)) < int(needs[id]):
+			return "short"
+	for id: String in needs:
+		purse[id] = int(purse.get(id, 0)) - int(needs[id])
+	if there.is_empty():
+		there = Groundwork._new(sim, ID, tile, now)
+		there.sides = {}
+	there.merge({"wall": wall, "roof": roof, "back": back, "roof_back": roof_back}, true)
+	forget()
+	sim.dirty = true
+	return ""
+
+
+## A room that grows keeps its roof.
+static func _roof_beside(sim: Sim, tile: Vector2i, otherwise: String) -> String:
+	for way in Rims.SIDES:
+		var next := at(sim, tile + way)
+		if not next.is_empty() and sim.terrace_of(tile + way) == sim.terrace_of(tile):
+			return next.roof
+	return otherwise if otherwise in ROOFS else ROOFS[0]
+
+
+static func take_down(sim: Sim, square: Dictionary) -> void:
+	for i in sim.state.home.items.size():
+		if is_same(sim.state.home.items[i], square):
+			sim.state.home.items.remove_at(i)
+			break
+	Groundwork.hand_back(sim.state, square)
+	forget()
+	sim.dirty = true
+
+
+## What stands on one line of a room: one of SIDES. It costs nothing.
+static func set_side(sim: Sim, tile: Vector2i, side: int, kind: String) -> bool:
+	var line: Array = plan(sim).sides.get(Rims.line(tile, side), [])
+	if line.is_empty() or line[2] == kind:
+		return false
+	var square := at(sim, line[0])
+	if not square.get("sides") is Dictionary:
+		square.sides = {}
+	square.sides[str(line[1])] = kind
+	forget()
+	sim.dirty = true
+	return plan(sim).sides[Rims.line(tile, side)][2] == kind
+
+
+static func _sum(into: Dictionary, more: Dictionary, times := 1) -> void:
+	for id: String in more:
+		into[id] = int(into.get(id, 0)) + int(more[id]) * times
+
+
+## A square as it was read from a file, made whole.
+static func mend(item: Dictionary) -> bool:
+	var sound: bool = item.get("wall") is String and (item.wall == "" or item.wall in WALLS) and item.get("roof") in ROOFS and item.get("sides") is Dictionary
+	if not item.get("wall") is String or item.wall != "" and item.wall not in WALLS:
+		item.wall = WALLS[0]
+	if item.get("roof") not in ROOFS:
+		item.roof = ROOFS[0]
+	if not item.get("sides") is Dictionary:
+		item.sides = {}
+	for key: Variant in item.sides.keys():
+		if key not in ["0", "1", "2", "3"] or item.sides[key] not in SIDES:
+			item.sides.erase(key)
+			sound = false
+	return sound

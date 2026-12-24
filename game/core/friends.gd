@@ -519,6 +519,10 @@ static func tidy_thing(t: Variant, content: Content) -> Dictionary:
 	out.merge(_tidy_story(t, "placed_utc", content))
 	if Sites.is_site(out.id):
 		out.given = Sites.tidy(content, out, t.get("given"))
+	if House.is_house(out):
+		for key: String in ["wall", "roof", "sides"]:
+			out[key] = t[key].duplicate() if t.get(key) is Dictionary else t.get(key)
+		House.mend(out)
 	if t.get("on") is bool:
 		out.on = t.on
 	out.merge(story_of(t))

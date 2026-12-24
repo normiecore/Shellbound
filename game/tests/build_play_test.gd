@@ -6,7 +6,7 @@ extends "res://tests/faults_arranging_test.gd"
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
 		OS.set_environment("ONLY", ",".join(["a_new_home_has_no_button_yet", "ground_is_drawn_and_taken_away", "two_fingers_are_for_the_view", "the_phone_is_put_away_while_drawing",
-			"what_stands_in_the_garden_is_left_alone", "drawn_ground_is_not_picked_up_by_hand", "large_words_fit"]))
+			"what_stands_in_the_garden_is_left_alone", "drawn_ground_is_not_picked_up_by_hand", "large_words_fit", "a_room_is_drawn_and_walked_into", "doors_go_where_a_wall_is_touched"]))
 
 
 func begun(items := [], plants := []) -> Dictionary:
@@ -22,8 +22,8 @@ func open_tray() -> void:
 
 
 func choose(what: String) -> void:
-	var i: int = Groundwork.choices(sim).find(what)
-	await tap_at(main.build._remove_box().get_center() if what == Groundwork.REMOVE else main.build._chip_box(i).get_center())
+	var i: int = main.build.choices().find(what)
+	await tap_at(main.build._remove_box().get_center() if i < 0 else main.build._chip_box(i).get_center())
 	check(main.build.what == what, "%s is chosen" % what)
 
 
@@ -144,3 +144,61 @@ func case_large_words_fit() -> void:
 	check(not main.build._remove_box().intersects(main.build._done_box()), "beside each other")
 	Paper.text = was
 	await tap_at(main.build._done_box().get_center())
+
+
+func open_tab(i: int) -> void:
+	await tap_at(main.build._tab_box(i).get_center())
+	check(main.build.tab == i, "the %s tab opens" % main.build.TABS[i])
+
+
+func case_a_room_is_drawn_and_walked_into() -> void:
+	await open_home(begun())
+	await open_tray()
+	await open_tab(1)
+	await choose("wall_stone")
+	var room := [Vector2i(2, 3), Vector2i(3, 3), Vector2i(3, 4), Vector2i(2, 4)]
+	await draw(room)
+	check(main.build.stroke != null and main.build.stroke.cost() == {"driftwood": 4, "stone": 8}, "walls and a roof, not paid yet: %s" % [main.build.stroke.cost() if main.build.stroke else {}])
+	await lift_finger(room[-1])
+	check(House.map(sim).size() == 4 and int(sim.state.bag.materials.stone) == 32, "a room of four squares")
+	check(not main.home.houses._groups.values()[0].roof.visible, "drawing walls, one looks in from above")
+	await open_tab(2)
+	check(main.home.houses._groups.values()[0].roof.visible, "and the roof is there to be drawn on")
+	await choose("roof_turf")
+	var on: Vector3 = main.home.to_global(main.home.tile_middle(room[2]) + Vector3(0, HouseView.STOREY + 0.3, 0))
+	await tap_at(main.view.unproject_position(on))
+	await wait(0.4)
+	check(House.at(sim, room[2]).roof == "turf" and House.at(sim, room[0]).roof == "shingle", "a roof changes where it is touched")
+	await tap_at(main.build._done_box().get_center())
+	await wait(1.2)
+	var seat: Vector2i = main.walker.tile
+	check(seat not in room and main.home.houses._groups.values()[0].roof.visible, "the roof is on")
+	var wall: Vector3 = main.home.to_global(main.home.tile_middle(room[2]) + Vector3(0, 1.4, 0.5))
+	await tap_at(main.view.unproject_position(wall))
+	await until(func() -> bool: return main.walker.tile in room, "a touch on the house goes in", 10.0)
+	await wait(0.3)
+	check(not main.home.houses._groups.values()[0].roof.visible, "and then it is open to look into")
+	await open_tray()
+	await open_tab(1)
+	await choose(House.REMOVE)
+	await draw(room)
+	await lift_finger(room[-1])
+	check(House.map(sim).is_empty() and int(sim.state.bag.materials.stone) == 40 and int(sim.state.bag.materials.driftwood) == 40, "Remove hands it all back")
+
+
+func case_doors_go_where_a_wall_is_touched() -> void:
+	var s := begun()
+	await open_home(s)
+	for t: Vector2i in [Vector2i(2, 3), Vector2i(3, 3), Vector2i(4, 3)]:
+		Groundwork.change(sim, "wall_timber+tile", t, main.clock.now())
+	main.home.refresh()
+	var wood := int(sim.state.bag.materials.driftwood)
+	await open_tray()
+	await open_tab(3)
+	await choose("side_open")
+	var plan: Dictionary = House.plan(sim).sides
+	var front: Array = plan[Rims.line(Vector2i(4, 3), 2)]
+	check(front[2] in ["wall", "window"], "no opening at that end yet: %s" % [front])
+	await tap_at(main.view.unproject_position(main.home.to_global(main.home.tile_middle(Vector2i(4, 3)) + Vector3(0, 1.2, 0.5))))
+	check(House.plan(sim).sides[Rims.line(Vector2i(4, 3), 2)][2] == "open", "now there is")
+	check(main.build.stroke == null and int(sim.state.bag.materials.driftwood) == wood, "and it costs nothing")
