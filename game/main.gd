@@ -1204,7 +1204,10 @@ func _tap(at: Vector2) -> void:
 		return
 	var origin := view.project_ray_origin(at)
 	var ray := view.project_ray_normal(at)
-	match hud.label_at(at):
+	var label := hud.label_at(at)
+	if _called_at().has(label):  # A plant's name leads nowhere. What is under it is wanted.
+		label = ""
+	match label:
 		"":
 			pass
 		"Go ashore":

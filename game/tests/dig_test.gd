@@ -28,6 +28,9 @@ func case_a_touched_plant_says_what_it_is() -> void:
 	var spade: Vector2 = token("dig").at
 	var r: float = main.arrange.radius()
 	check(not main.hud.label_rect("Taro").intersects(Rect2(spade - Vector2(r, r), Vector2(r, r) * 2.0)), "and the spade isn't over the name")
+	await tap_at(main.hud.label_rect("Taro").get_center())
+	await wait(0.5)
+	check(main.mode == main.Mode.HOME, "a touch on the name goes nowhere")
 	await touch_plant("banana")
 	await wait(0.2)
 	check(name_over("Banana") and not name_over("Taro"), "then the next one, thirsty or not")
