@@ -156,7 +156,7 @@ const SPOTS := {
 		"lamp_1": [8, 12], "lamp_2": [9, 12], "lamp_3": [11, 12], "ferry_door": [12, 12],
 	},
 	"green_pool": {
-		"entry": [5, 15], "pickups": [[3, 10], [12, 12], [1, 8], [13, 11], [10, 13]], "patch_grass": [10, 15], "patch_flower": [12, 15], "patch_found": [3, 14], "secret": [2, 8],
+		"entry": [5, 15], "pickups": [[3, 10], [8, 12], [1, 8], [13, 11], [2, 11]], "patch_grass": [10, 15], "patch_flower": [12, 15], "patch_found": [3, 14], "secret": [2, 8],
 		"water_dragon": [10, 6], "flying_fox": [10, 8], "pool_frogs": [5, 10],
 		"frog_1": [11, 10], "frog_2": [5, 11], "frog_3": [10, 11], "frog_4": [4, 10], "steps": [3, 9],
 	},

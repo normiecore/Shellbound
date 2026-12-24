@@ -115,6 +115,7 @@ func the_bed() -> void:
 	told({"button": upto("button", "fall"), "walter": ["met"]})
 	await wait(2.0)
 	var nurse := pastime("nurse")
+	main.beckon.asks = [main.neighbours.about] as Array[Callable]  # Olive, whose bubble hangs over the bed, has said it all.
 	main.walker.enter(PoolHome.BED_STAND, river.at, river.can_walk)
 	check(river.extras.has("bed") and main.whereabouts.node_of("button") != null, "he lies on the towels")
 	await picture("bed")

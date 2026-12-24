@@ -9,7 +9,7 @@ extends RefCounted
 ##
 ## Saved in state.links as {found: {link: when it was first there}, seed: {id, tile} or null, seed_utc: when the next one
 ## comes or null, clouds: made with the kettle since it last rained for them, rain: whether that rain is still to come,
-## room: {place: how many sorts of animal were about there last}}.
+## room: {place: how many sorts of animal were about there last}, shells_utc: when the sea leaves shells for a drawing again, or null}.
 
 const FLOWERS := ["flower", "nectar"]
 const FOR_BEES := ["flower", "nectar", "fruit"]
@@ -18,6 +18,7 @@ const NEAR := [Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1)]
 const SOON := 90.0  ## Seconds until the first seed, so that whoever has just made the place sees what it does.
 const BETWEEN := 20.0 * 3600.0  ## And between one taken and the next, so that there is one on most days.
 const AT_FIRST := 2  ## Sorts of animal on a beach before anything from there has grown.
+const SHELLS := 3  ## For a drawing the sea has taken.
 const CLOUDS := 3  ## From the kettle, before they are enough for rain.
 
 
@@ -25,8 +26,8 @@ static func ensure(sim: Sim) -> void:
 	if not sim.state.has("links"):
 		sim.state.links = {}
 	var l: Dictionary = sim.state.links
-	if l.size() < 6:
-		l.merge({"found": {}, "seed": null, "seed_utc": null, "clouds": 0, "rain": false, "room": {}})
+	if l.size() < 7:
+		l.merge({"found": {}, "seed": null, "seed_utc": null, "clouds": 0, "rain": false, "room": {}, "shells_utc": null})
 
 
 static func of(sim: Sim) -> Dictionary:
@@ -230,6 +231,25 @@ static func rained(sim: Sim) -> bool:
 	return owed
 
 
+# --- Shells for a drawing ---------------------------------------------------------------------------------------------
+
+
+## Whether the sea leaves any when it takes a drawing now. As often as other things ashore are back.
+static func leaves_shells(sim: Sim, now: float) -> bool:
+	var back: Variant = of(sim).shells_utc
+	return back == null or now >= float(back)
+
+
+## Into the satchel, from this beach. Returns how many.
+static func take_shells(sim: Sim, place: String, now: float) -> int:
+	var bag: Dictionary = sim.state.bag
+	bag.materials.shells = int(bag.materials.get("shells", 0)) + SHELLS
+	bag.material_sources.shells = place
+	of(sim).shells_utc = now + Patches.back(sim)
+	sim.dirty = true
+	return SHELLS
+
+
 # --- How full a beach is ----------------------------------------------------------------------------------------------
 
 
@@ -259,5 +279,7 @@ static func shift(sim: Sim, by: float) -> void:
 	var l := of(sim)
 	if l.seed_utc != null:
 		l.seed_utc += by
+	if l.shells_utc != null:
+		l.shells_utc += by
 	for link: String in l.found:
 		l.found[link] = float(l.found[link]) + by
