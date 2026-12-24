@@ -8,6 +8,7 @@ const BOARDS := "boards"
 const LAWN := "lawn"  ## Boards with grass on them. In the satchel they are boards and grass seed again.
 const SEED := "grass_seed"
 const WAYS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
+const MOST := 24  ## Squares. A garden with everything in it is near the limit of what a phone draws (scripts/places.py).
 const ROOTED := 150.0  ## Seconds until new grass is as thick as the rest. It can be planted in from the first.
 
 
@@ -61,6 +62,8 @@ static func fits(sim: Sim, id: String, tile: Vector2i, ignore_uid := -1) -> bool
 	if ignore_uid >= 0 and int(there.get("uid", -1)) == ignore_uid:  # Where it is already.
 		return true
 	var level := Content.land_level(tile)
+	if ignore_uid < 0 and map(sim).size() >= MOST:
+		return false
 	if level == "" or level not in sim.state.home.terraces or not there.is_empty():
 		return false
 	if ignore_uid >= 0 and not can_lift(sim, sim.by_uid(ignore_uid)):
@@ -141,6 +144,8 @@ static func free_tiles(sim: Sim) -> int:
 
 
 static func can_grow(sim: Sim) -> bool:
+	if map(sim).size() >= MOST:
+		return false
 	for level: String in sim.state.home.terraces:
 		for tile in Content.land_tiles(level):
 			if at(sim, tile).is_empty():

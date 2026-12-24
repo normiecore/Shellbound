@@ -9,7 +9,7 @@
  "idea": "Nothing grows in bare wood. I looked into it. Put grass on the boards and it's garden."},
 {"id": "lawn", "name": "Square of lawn", "cost": {}, "found": true, "joins": true, "tags": ["land"],
  "about": "Grass on boards on posts on a crab."},
-{"id": "log_edging", "name": "Log edging", "cost": {"driftwood": 1}, "gives": 4, "joins": true, "tags": ["rim"], "after": [{"any": [{"things": 6}, {"terrace": "terrace_2"}]}],
+{"id": "log_edging", "name": "Log edging", "cost": {"driftwood": 1}, "gives": 4, "joins": true, "tags": ["rim"], "after": [{"any": [{"things": 12}, {"terrace": "terrace_2"}]}],
  "about": "Lies on the line between two squares and takes up neither.",
  "idea": "You could tell the flowers which bit is theirs. Logs, laid along the edge. They take no room."},
 {"id": "pebble_edging", "name": "Pebble edging", "cost": {"stone": 1}, "gives": 4, "joins": true, "tags": ["rim"], "after": [{"made": "log_edging"}],

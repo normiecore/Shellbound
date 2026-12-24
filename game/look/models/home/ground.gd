@@ -33,7 +33,7 @@ const GRID := Color("efe4cd")
 static func state(thing: Dictionary, sim: Sim) -> String:
 	if thing.id not in [Land.BOARDS, Land.LAWN]:
 		return ""
-	return str(Land.edges(sim, Sim.tile_of(thing)))
+	return "%s %s" % [Land.edges(sim, Sim.tile_of(thing)), thing.id == Land.LAWN and Land.is_thin(thing, sim.state.last_seen_utc)]
 
 
 static func drawn(thing: Dictionary, sim: Sim) -> String:
@@ -49,7 +49,7 @@ static func drawn(thing: Dictionary, sim: Sim) -> String:
 static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void:
 	if thing.id in [Land.BOARDS, Land.LAWN]:
 		var low := Vector3(0, SOD if thing.id == Land.LAWN else 0.0, 0)
-		if thing.id == Land.LAWN:
+		if thing.id == Land.LAWN and Land.is_thin(thing, sim.state.last_seen_utc):  # Seen while the grass goes down, and never again.
 			look.put_mesh(ObjectModels.get_mesh(Land.BOARDS), node, low).set_meta("bed", true)
 		for side: int in Land.edges(sim, Sim.tile_of(thing)):
 			for part: String in ["boards~edge", "lawn~edge"] if thing.id == Land.LAWN else ["boards~edge"]:
@@ -233,13 +233,13 @@ static func _boards(m: MeshKit) -> void:
 ## On a side with nothing beyond it: a beam along the edge, and a post that goes down until it meets the shell.
 static func _boards_edge(m: MeshKit) -> void:
 	m.box(Vector3(0, -0.105, -0.462), Vector3(1.0, 0.10, 0.07), HomeKit.DARK_WOOD.lightened(0.06), Vector3.ZERO, 0.004)
-	m.tube([Vector3(0, -3.9, -0.40), Vector3(0, -0.06, -0.40)], [0.075, 0.062], HomeKit.WOOD.darkened(0.12), 8, 1)
+	m.tube([Vector3(0, -3.9, -0.40), Vector3(0, -0.06, -0.40)], [0.075, 0.062], HomeKit.WOOD.darkened(0.12), 6, 1)
 	HomeKit.binding(m, Vector3(0, -0.20, -0.40), 0.066, 0.07, 2)
 
 
 ## Four sods, laid edge to edge, and grass coming up between them.
 static func _lawn(m: MeshKit) -> void:
-	_sods(m, 9)
+	_sods(m, 5)
 
 
 static func _lawn_new(m: MeshKit) -> void:
@@ -258,15 +258,15 @@ static func _sods(m: MeshKit, tufts: int) -> void:
 		m.glow = -1.75
 		m.stuff = "grass"
 		m.ground = 0.003
-		m.surf(4, 4, func(u: float, v: float) -> Vector3: return at + Vector3((u - 0.5) * 0.5, 0.003, (v - 0.5) * 0.5), grass if tufts != 3 else grass.lerp(Color("9a6f50"), 0.22), false, false)
+		m.surf(2, 2, func(u: float, v: float) -> Vector3: return at + Vector3((u - 0.5) * 0.5, 0.003, (v - 0.5) * 0.5), grass if tufts != 3 else grass.lerp(Color("9a6f50"), 0.22), false, false)
 		m.stuff = ""
 		m.ground = NAN
 		m.glow = 0.0
 	m.part(5, "hang")
 	for i in tufts:
 		var p := Vector3(m.rng.randf_range(-0.44, 0.44), 0, m.rng.randf_range(-0.44, 0.44))
-		m.tuft(p, 3, 0.13 if tufts > 5 else 0.08, Color("6b9450"), m.vary(Color("bfd484")), 0.03)
-	if tufts > 5:
+		m.tuft(p, 3, 0.13 if tufts != 3 else 0.08, Color("6b9450"), m.vary(Color("bfd484")), 0.03)
+	if tufts > 3:
 		m.daisy(Vector3(0.44, 0.09, 0.40), 0.045, Color("fbf6e6"), Color("f6d36b"), 6)
 
 

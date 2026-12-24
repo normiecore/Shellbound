@@ -443,7 +443,7 @@ static func finish(sim: Sim, site: Dictionary, by: Array, now: float) -> Diction
 
 
 const DEEPEST := 12  ## Things inside things inside things. No home goes deeper than half of this.
-const MOST_THINGS := 700  ## In one garden. If every tile had a thing, a rug, a plant and edging, with all the boards there can be, there would be about 660.
+const MOST_THINGS := 600  ## In one garden. If every tile had a thing, a rug, a plant and edging, with all the boards there can be, there would be about 520.
 const LATEST := 4102444800.0  ## The year 2100. No day that is saved is later.
 
 

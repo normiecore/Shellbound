@@ -186,7 +186,7 @@ func test_all_of_it() -> void:
 	for level: String in sim.state.home.terraces:
 		tiles += sim.tiles_of(level).size()
 	print("  %d squares, %d tiles in all" % [laid, tiles])
-	check(tiles == 100 + laid, "and all of it is garden")
+	check(laid == Land.MOST and tiles == 100 + laid, "and all of it is garden")
 
 
 ## What a full garden is told about the back.

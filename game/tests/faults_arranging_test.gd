@@ -376,7 +376,9 @@ func owned(of: Sim) -> Dictionary:
 	var add := func(id: String, n: int) -> void: out[id] = int(out.get(id, 0)) + n
 	var bag: Dictionary = of.state.bag
 	for item: Dictionary in of.state.home.items + bag.stored_items:
-		add.call("%s in %s" % [item.id, item.get("skin")], 1)
+		if item.id == Land.LAWN:  # Boards and the grass that was laid over them.
+			add.call("%s in <null>" % Land.SEED, 1)
+		add.call("%s in %s" % [Land.BOARDS if item.id == Land.LAWN else item.id, item.get("skin")], 1)
 		for id: String in Shelf.shows(item):
 			add.call("keepsake " + id, 1)
 		if item.get("holds") is Dictionary:
