@@ -5,6 +5,9 @@ extends "res://tests/together_test.gd"
 ## Takes the same extras as together_test.gd, except ONLY.
 
 
+const PretendLock := preload("res://tests/pretend_lock.gd")
+
+
 class Records extends Node:
 	var records := {}  ## Name to {by, text, saved}
 	var down := false
@@ -24,6 +27,9 @@ class Cloud extends "res://tests/together_test.gd".Pretend:
 	var shelf: Records
 
 	func ask(what: String, with := {}) -> bool:
+		if what in ["new_lock", "lock", "unlock"]:
+			shelf.on_way.append([0.05, self, PretendLock.answer(what, with)])
+			return true
 		if what not in ["publish", "visit", "unpublish"]:
 			return super(what, with)
 		asked.append(what)
@@ -252,7 +258,9 @@ func news() -> void:
 	check(near("ben").copies.size() == 1 and near("ann").copies.size() == 1, "each knows the other's home")
 	for who: String in ["ann", "ben"]:
 		await round_of(who)
-		check(Visits.of(phones[who].sim).key not in shelf.records[Visits.home_record(code(who))].text, "and no key is left at " + who + "'s gate")
+		check(JSON.parse_string(shelf.records[Visits.home_record(code(who))].text).yes.is_empty(), "and no key is left at " + who + "'s gate")
+		for id: String in shelf.records:
+			check(Visits.of(phones[who].sim).key not in shelf.records[id].text, "nor was it ever there to read: " + id)
 	check(phones.ben.sim.shells_glow, "Ben's shell glows, because Ann was home")
 
 
@@ -478,9 +486,10 @@ func both() -> void:
 ## Somebody else knocks, whom Ann doesn't know. Then she lets a friend go, and the copy moves to where only Ben finds it.
 func letting_go() -> void:
 	var ann: Sim = phones.ann.sim
-	var other := Visits.new_code()
+	var lock := PretendLock.new_lock()
+	var other := Visits.code_for(lock.shut)
 	var id := Visits.door_record(code("ann"), 1)
-	shelf.records[id] = {"by": "pip", "saved": 5.0, "text": JSON.stringify({"v": 1, "from": other, "name": "n_pip", "crab": "", "has": "", "acts": []})}
+	shelf.records[id] = {"by": "pip", "saved": 5.0, "text": JSON.stringify({"v": 1, "from": other, "shut": lock.shut, "name": "n_pip", "crab": "", "has": "", "acts": []})}
 	await round_of("ann")
 	await quiet("ann")
 	await friends_page("ann")
@@ -488,7 +497,7 @@ func letting_go() -> void:
 	await press("ann", "I don't know them")
 	check(toast("ann").contains("won't be asked"), "that is all there is to it: " + toast("ann"))
 	await round_of("ann")
-	check(Visits.knocks(ann).is_empty() and other not in shelf.records[Visits.home_record(code("ann"))].text, "and she isn't asked again")
+	check(Visits.knocks(ann).is_empty() and JSON.parse_string(shelf.records[Visits.home_record(code("ann"))].text).yes.is_empty(), "and she isn't asked again")
 	var old: String = Visits.of(ann).key
 	Visits.let_go(ann, Visits.add_pal(ann, other, "n_pip", phones.ann.main.clock.now()))
 	await round_of("ann")

@@ -192,7 +192,7 @@ func _touch_map(thing: Dictionary, at: Vector2) -> void:
 		if game.crab_is_moving():
 			say("map_going" if about.next != "" else "map_stays", 4.0, about)
 		elif told and place != "" and place != game.travel.place():
-			if place in game.travel.ring():
+			if place in game.sim.can_go():
 				_told = {}
 				game.travel.go_and_show(place)
 			elif game.content.places[place].has("walk_in_from") and game.content.places[place].walk_in_from != null:

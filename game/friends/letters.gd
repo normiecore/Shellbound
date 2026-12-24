@@ -15,7 +15,10 @@ var apple: Node
 var patience := PATIENCE  ## A test has less.
 var _asking := []  ## [what, id] of what is on its way.
 var _answer := {}
+var _time := 0.0
 var _left := 0.0
+var _crafts := 0  ## How many times a lock was asked for.
+var _crafted := {}  ## What came of those that somebody still waits for.
 
 
 func attach(to: Node) -> void:
@@ -38,6 +41,36 @@ func remove(id: String) -> Dictionary:
 	return await _ask("unpublish", {"id": id})
 
 
+## A new pair, {open, shut}. The phone does these three by itself, so they don't wait for iCloud. {} if it can't.
+func new_lock() -> Dictionary:
+	return await _craft("new_lock", {})
+
+
+## The text as only whoever has the other half of `shut` can read it, or "".
+func lock(text: String, shut: String) -> String:
+	return str((await _craft("lock", {"text": text, "shut": shut})).get("text", ""))
+
+
+func unlock(text: String, open: String) -> String:
+	return str((await _craft("unlock", {"text": text, "open": open})).get("text", ""))
+
+
+func _craft(what: String, with: Dictionary) -> Dictionary:
+	if apple == null or not is_inside_tree():
+		return {}
+	_crafts += 1
+	var id := "craft-%d" % _crafts
+	_crafted[id] = {}
+	with.id = id
+	var until := _time + patience
+	if apple.ask(what, with):
+		while _crafted[id].is_empty() and _time < until and is_inside_tree():
+			await get_tree().process_frame
+	var out: Dictionary = _crafted[id]
+	_crafted.erase(id)
+	return out if out.get("ok") == true else {}
+
+
 func _ask(what: String, with: Dictionary) -> Dictionary:
 	while not _asking.is_empty():
 		await _answered
@@ -56,10 +89,15 @@ func _ask(what: String, with: Dictionary) -> Dictionary:
 
 
 func _process(dt: float) -> void:
+	_time += dt
 	_left -= dt
 
 
 func _on_apple(event: Dictionary) -> void:
+	if event.get("e") == "crafted":
+		if _crafted.has(event.get("id")):
+			_crafted[event.id] = event
+		return
 	if _asking.is_empty() or event.get("id") != _asking[1]:
 		if event.get("e") == "published":
 			strayed.emit(str(event.get("id")))

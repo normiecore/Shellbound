@@ -132,6 +132,8 @@ func make_round() -> void:
 	Visits.tired_of_waiting(game.sim, game.clock.now())
 	await _clear_out()
 	await _bring_back()
+	if is_open() and Visits.of(game.sim).lock.is_empty():
+		await _first_lock()
 	if is_open():
 		await _read_door()
 		_tell_knocks()
@@ -141,6 +143,19 @@ func make_round() -> void:
 		await _look_in_on(pal)
 	await _send_notes()
 	_busy = false
+
+
+## A home that had a code before there were locks. It keeps the code if anybody might look for it there.
+func _first_lock() -> void:
+	var sim: Sim = game.sim
+	var code: String = Visits.of(sim).code
+	var lock := await letters.new_lock()
+	if lock.is_empty() or Visits.of(game.sim).code != code:
+		return
+	var is_new := Visits.pals(sim).is_empty()
+	if is_new:
+		Visits.forget(sim, [Visits.home_record(code)])
+	Visits.take_lock(sim, lock, is_new)
 
 
 func _clear_out() -> void:
@@ -256,6 +271,9 @@ func _keep(at_once: bool, again := true) -> bool:
 		_kept_gate = 0
 		if not await _keep_copy(text):
 			return false
+	await _lock_keys()
+	if not is_open():
+		return false
 	var gate := Visits.gate_of(game.sim)
 	if hash(gate) == _kept_gate:
 		return false
@@ -268,13 +286,28 @@ func _keep(at_once: bool, again := true) -> bool:
 		return false
 	# Made under another Apple Account. This home needs a code of its own. If that is refused as well it isn't the name
 	# that is wrong, and the code people already have is the better one.
-	var fresh := Visits.new_code()
-	Visits.of(game.sim).code = fresh
-	game.sim.dirty = true
+	var old: Dictionary = Visits.of(game.sim).lock
+	var lock := await letters.new_lock()
+	if lock.is_empty() or Visits.of(game.sim).code != code:
+		return false
+	Visits.take_lock(game.sim, lock)
+	var fresh: String = Visits.of(game.sim).code
+	for pal: Dictionary in Visits.pals(game.sim):
+		pal.sent = -1  # My notes say who I am.
 	if not await _keep(true, false) and Visits.of(game.sim).code == fresh:
 		Visits.of(game.sim).code = code
+		Visits.of(game.sim).lock = old
 		Visits.forget(game.sim, [Visits.home_record(fresh)])  # In case it arrived after all.
 	return false
+
+
+## My key, for each friend who hasn't got it, so that only they can read it.
+func _lock_keys() -> void:
+	for pal: Dictionary in Visits.without_key(game.sim):
+		var key: String = Visits.of(game.sim).key
+		var text := await letters.lock(key, pal.shut)
+		if text != "" and Visits.knows(game.sim, pal) and Visits.of(game.sim).key == key:
+			Visits.locked(game.sim, pal, key, text)
 
 
 ## False if it isn't kept, or if visits were stopped or another home opened meanwhile. A key that turns out to belong to
@@ -306,10 +339,12 @@ func _look_in_on(pal: Dictionary) -> bool:
 	if _no_answer or not Visits.knows(game.sim, pal):
 		return copies.has(int(pal.uid))
 	var gate := Visits.read_gate(got.text, game.sim, pal.code) if got.found else {}
-	if gate.is_empty():
+	if gate.is_empty() or not Visits.is_theirs(game.sim, pal, gate.shut):
 		_gates.erase(int(pal.uid))
 		return _not_open(pal)
-	_read_gate(pal, gate, got.saved)
+	await _read_gate(pal, gate, got.saved)
+	if not Visits.knows(game.sim, pal):
+		return false
 	if gate.v == 1 and not pal.has("wait"):  # Their game is an older one, and the whole home is here.
 		return _take_copy(pal, got.text, got.saved)
 	if not Visits.opens(pal, gate):
@@ -331,7 +366,10 @@ func _not_open(pal: Dictionary) -> bool:
 func _read_gate(pal: Dictionary, gate: Dictionary, saved: float) -> void:
 	_gates[int(pal.uid)] = true
 	pal.name = gate.name
-	if Visits.take_key(game.sim, pal, gate) and pal.has("wait"):
+	var key := await letters.unlock(gate.yes, Visits.of(game.sim).lock.get("open", "")) if Visits.has_yes(pal, gate) else ""
+	if not Visits.knows(game.sim, pal):
+		return
+	if key != "" and Visits.take_key(game.sim, pal, gate, key) and pal.has("wait"):
 		Visits.welcome(game.sim, pal)
 		game.hud.bump()
 		game.nipper.later(game.together._start_name(Friends.say("pal_in", {"name": called(pal)})))
@@ -653,9 +691,16 @@ func open_page() -> void:
 ## Nothing leaves the phone before this has been answered.
 func _ask_first(then: Callable) -> void:
 	game.hud.open_note(Friends.say("visits_ask"), [["Let friends visit", func() -> void:
-		var d := Visits.of(game.sim)
-		d.code = Visits.new_code()
-		game.sim.dirty = true
+		var sim: Sim = game.sim
+		var state: Dictionary = sim.state
+		game.hud.close()
+		var lock := await letters.new_lock()
+		if not is_same(sim.state, state) or is_open():
+			return
+		if lock.is_empty():
+			say("no_cloud")
+			return
+		Visits.take_lock(sim, lock)
 		_next = minf(_next, 1.0)
 		then.call()], ["Not now", game.hud.close]])
 
@@ -761,10 +806,10 @@ func use_code(code: String) -> void:
 	if hud._sheet != sheet or sim != game.sim:
 		return
 	var gate := Visits.read_gate(got.text, sim, code) if got.get("found", false) else {}
-	if gate.is_empty():
+	if gate.is_empty() or Visits.code_for(gate.shut) != code:
 		hud.open_choice(Friends.say("no_cloud" if got.is_empty() else "code_nobody"), [["Try again", _ask_code], ["Back", hud.close]])
 		return
-	var pal := Visits.knock(sim, code, gate.name, game.clock.now())
+	var pal := Visits.knock(sim, code, gate, game.clock.now())
 	if pal.is_empty():
 		hud.close()
 		return

@@ -15,6 +15,9 @@ class Slips extends Logger:
 			said.append("%s:%d %s %s" % [file.get_file(), line, code, rationale])
 
 
+const PretendLock := preload("res://tests/pretend_lock.gd")
+
+
 ## What is in iCloud, where only whoever made a record can change it. As in visits_play_test.gd.
 class Records extends Node:
 	var records := {}  ## Name to {by, text, saved}
@@ -70,6 +73,9 @@ class Rough extends "res://tests/together_test.gd".Pretend:
 		_do(what, with)
 
 	func _do(what: String, with := {}) -> bool:
+		if what in ["new_lock", "lock", "unlock"]:
+			shelf.on_way.append([0.05, self, PretendLock.answer(what, with)])
+			return true
 		if what not in ["publish", "visit", "unpublish"]:
 			return super.ask(what, with)
 		asked.append(what)
@@ -152,7 +158,7 @@ func begin(met := true) -> void:
 		sim.state.friends = {"name": "n_fern" if who == "ann" else "n_wren", "visits": 0, "hosted": 0}
 		sim.state.bag.gifts.erase("ginger")
 		sim.state.home.items = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id != Friends.PARCEL)
-		Visits.of(sim).code = Visits.new_code()
+		Visits.take_lock(sim, PretendLock.new_lock())
 		near(who).moved_in([])
 		near(who)._next = 1e9
 	phones.ben.sim.state.bag.gifts["ginger"] = 1
@@ -444,10 +450,11 @@ func twelve() -> void:
 	var ann: Sim = phones.ann.sim
 	var text: String = shelf.records[Visits.copy_record(Visits.of(phones.ben.sim).key)].text  # As older games keep it, with no gate.
 	for i in range(1, 13):
-		var other := Visits.new_code()
-		shelf.records[Visits.home_record(other)] = {"by": "p%d" % i, "text": text if i != 5 else "{\"v\":2,\"home\":\"new\"}", "saved": phones.ann.main.clock.now()}
+		var lock := PretendLock.new_lock()
+		var other := Visits.code_for(lock.shut)
+		shelf.records[Visits.home_record(other)] = {"by": "p%d" % i, "text": JSON.stringify(JSON.parse_string(text).merged({"shut": lock.shut})) if i != 5 else "{\"v\":2,\"home\":\"new\"}", "saved": phones.ann.main.clock.now()}
 		shelf.records[Visits.door_record(code("ann"), i)] = {"by": "p%d" % i, "saved": 5.0,
-			"text": JSON.stringify({"v": 1 if i != 6 else 2, "from": other, "name": "n_pip", "crab": "moss", "acts": [{"n": 100.0, "do": "gift", "gift": {"kind": "seed", "id": "ginger"}, "tile": [2, 2]}]})}
+			"text": JSON.stringify({"v": 1 if i != 6 else 2, "from": other, "shut": lock.shut, "name": "n_pip", "crab": "moss", "acts": [{"n": 100.0, "do": "gift", "gift": {"kind": "seed", "id": "ginger"}, "tile": [2, 2]}]})}
 	var parcels_before := parcels("ann")
 	await round_of("ann")
 	check(Visits.pals(ann).size() == 11, "everybody whose note could be read is a friend: %d" % Visits.pals(ann).size())

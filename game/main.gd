@@ -53,6 +53,7 @@ var pastimes := Pastimes.new(self)
 var islanders := Islanders.new(self)
 var wildlife := AnimalPlay.new(self)
 var together := Together.new(self)
+var crab_button := CrabButton.new(self)
 var moods := CrabMoods.new(self)  ## The giant crab's.
 var cups := CupPlay.new(self)
 var sites := SitePlay.new(self)
@@ -174,6 +175,7 @@ func _build() -> void:
 	await pastimes.build()
 	await Cover.breath()
 	together.build()
+	hud.add_over(crab_button)
 	await get_tree().process_frame
 
 
@@ -407,6 +409,13 @@ func crab_name() -> String:
 	return sim.state.crab.name if sim.state.crab.name != "" else "the giant crab"
 
 
+## Where the nearest wood, stone or grass is, in words, and how to get to it.
+func where_from(kind: String) -> String:
+	var where := sim.where_is(kind, clock.now())
+	var said: Dictionary = words.home.stuff_where
+	return (said[where.how] as String).format({"there_is": said.there_is[kind], "what": said.what[kind], "crab": crab_name(), "place": content.place_in(where.place), "when": where.when})
+
+
 ## The same, for the start of a sentence.
 func sentence_name() -> String:
 	return crab_name().left(1).to_upper() + crab_name().substr(1)
@@ -492,6 +501,7 @@ func _process(dt: float) -> void:
 	noticing.step(dt)
 	hints.step(dt)
 	postcards.step(dt)
+	crab_button.step(dt)
 	var hour := shown_hour(dt)
 	hud.dial.hour = hour
 	hud.dial.own = light_override == ""
@@ -922,7 +932,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_touch_for = 0.0
 				_slid = 0.0
 				hud.note.held = hud.note.at(event.position)
-				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or together.answers.press(event.position) \
+				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or together.answers.press(event.position) or crab_button.has(event.position) \
 						or together.sewing.dyes_have(event.position) or postcards.framing or hud.note.open:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
 				elif mode == Mode.HOME and not rooms.on() and crabs.press(event.position):
@@ -1048,6 +1058,9 @@ func _tap(at: Vector2) -> void:
 		return
 	if mode != Mode.WAKING and hud.goal_has(at):
 		_touch_note(hud.note.at(at))
+		return
+	if crab_button.has(at):
+		crab_button.tap()
 		return
 	if hud.note.open:  # A touch anywhere else rolls it up, and does nothing more.
 		hud.note.open = false

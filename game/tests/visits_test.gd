@@ -3,6 +3,7 @@ extends SceneTree
 ##   godot --headless --path game -s res://tests/visits_test.gd
 
 const NOW := 1766500000.0
+const PretendLock := preload("res://tests/pretend_lock.gd")
 
 var failures := PackedStringArray()
 var content := Content.new()
@@ -25,7 +26,7 @@ var slips := Slips.new()
 func _initialize() -> void:
 	OS.add_logger(slips)
 	Visits.switched_on = true
-	for test: String in ["codes", "old_home", "private", "pair", "glow", "round_trip", "found", "one_gift", "no_room", "too_many", "goodbye", "stopping", "clock", "nonsense", "indoors", "tide", "same_beach", "alone", "wrong_types", "their_words", "only_seen", "strange_things", "full_home", "clock_put_back", "somebody_elses_place", "same_door_twice", "never_found", "other_account", "comes_back", "old_copy", "far_future", "newer_present", "huge_numbers", "friends_again", "how_often", "newer_copy", "newer_gift", "knocking", "nobody_answers", "turned_away", "both_knock", "keys", "friends_before", "gate_nonsense"]:
+	for test: String in ["codes", "old_home", "private", "pair", "glow", "round_trip", "found", "one_gift", "no_room", "too_many", "goodbye", "stopping", "clock", "nonsense", "indoors", "tide", "same_beach", "alone", "wrong_types", "their_words", "only_seen", "strange_things", "full_home", "clock_put_back", "somebody_elses_place", "same_door_twice", "never_found", "other_account", "comes_back", "old_copy", "far_future", "newer_present", "huge_numbers", "friends_again", "how_often", "newer_copy", "newer_gift", "knocking", "nobody_answers", "turned_away", "both_knock", "keys", "friends_before", "gate_nonsense", "borrowed_code"]:
 		ann = home("ann", "n_fern")
 		ben = home("ben", "n_wren")
 		var before := failures.size()
@@ -55,7 +56,7 @@ func home(who: String, name: String) -> Sim:
 	sim.state.friends.name = name
 	sim.crabs.data.mine.append({"uid": 1, "kind": "biscuit", "glaze": 0, "name": "Private " + who, "age": "little", "shell": "", "shared": 4, "out": true,
 		"ready_utc": null, "for_uid": -1, "extra_day": "", "last_day": "", "met_utc": 0.0, "met_at": "long_sand"})
-	Visits.of(sim).code = Visits.new_code()
+	Visits.take_lock(sim, PretendLock.new_lock())
 	return sim
 
 
@@ -78,7 +79,19 @@ func copy() -> Dictionary:
 
 
 func gate() -> Dictionary:
+	PretendLock.lock_keys(ann)
 	return Visits.read_gate(Visits.gate_of(ann), ben, Visits.of(ann).code)
+
+
+## Somebody types somebody's code.
+func knock(from: Sim, at: Sim) -> Dictionary:
+	return Visits.knock(from, Visits.of(at).code, Visits.read_gate(Visits.gate_of(at), from, Visits.of(at).code), NOW)
+
+
+## Ben looks at Ann's gate. Whether there was a key for him that he hadn't got.
+func fetch_key(pal: Dictionary) -> bool:
+	var g := gate()
+	return Visits.is_theirs(ben, pal, g.shut) and Visits.has_yes(pal, g) and Visits.take_key(ben, pal, g, PretendLock.unlock(ben, g))
 
 
 func through_disk(sim: Sim, now: float) -> Sim:
@@ -127,12 +140,12 @@ func test_private() -> void:
 	Visits.of(ann).pals[0].name = "n_wren"
 	var text := Visits.copy_of(ann)
 	var all := text + JSON.stringify(Party.unpack(JSON.parse_string(text).home))
-	for secret: String in ["Secret", "Private", "id-ann", Visits.of(ben).code, "options"]:
+	for secret: String in ["Secret", "Private", "id-ann", Visits.of(ben).code, "options", Visits.of(ann).lock.open]:
 		check(secret not in all, "\"%s\" stays on the phone" % secret)
 	var pal: Dictionary = Visits.pals(ben)[0]
 	Visits.leave_print(ben, pal, Vector2i(3, 3), NOW)
 	var note := Visits.note(ben, pal, {"kind": "biscuit", "name": "Private ben"})
-	for secret: String in ["Secret", "Private", "id-ben"]:
+	for secret: String in ["Secret", "Private", "id-ben", Visits.of(ben).lock.open]:
 		check(secret not in note, "\"%s\" stays out of the note" % secret)
 
 
@@ -466,7 +479,9 @@ func test_wrong_types() -> void:
 			tried += 1
 			var g := Visits.read_gate(JSON.stringify(with_put(at_gate, at, bad)), ben, Visits.of(ann).code)
 			if not g.is_empty():
-				Visits.take_key(ben, Visits.pals(ben)[0], g)
+				Visits.take_key(ben, Visits.pals(ben)[0], g, "x")
+				Visits.has_yes(Visits.pals(ben)[0], g)
+				Visits.is_theirs(ben, Visits.pals(ben)[0], g.shut)
 				Visits.opens(Visits.pals(ben)[0], g)
 				Visits.take_read(ben, Visits.pals(ben)[0], g)
 	var note := {"v": 1, "from": Visits.of(ben).code, "name": "n_wren", "crab": "moss", "has": "0", "acts": [{"n": 2e9, "do": "gift", "gift": {"kind": "gift", "id": "ginger"}, "tile": [2, 2]},
@@ -549,7 +564,7 @@ func test_only_seen() -> void:
 	Visits.leave_print(ben, pal, Vector2i(3, 3), NOW)
 	Visits.leave_water(ben, pal, ann.state.home.plants[0], NOW)
 	var note: Dictionary = JSON.parse_string(Visits.note(ben, pal, {"kind": "moss", "name": "Private", "shared": 5}))
-	check(note.keys().all(func(k: String) -> bool: return k in ["v", "from", "name", "crab", "has", "acts"]), "a note says no more than it must: %s" % [note.keys()])
+	check(note.keys().all(func(k: String) -> bool: return k in ["v", "from", "name", "crab", "has", "shut", "acts"]), "a note says no more than it must: %s" % [note.keys()])
 
 
 ## A copy with thousands of things, or with things where there is no ground, is still a home of the usual size.
@@ -798,34 +813,37 @@ func test_how_often() -> void:
 func test_knocking() -> void:
 	Visits.new_key(ann)
 	Visits.new_key(ben)
-	var pal := Visits.knock(ben, Visits.of(ann).code, "n_fern", NOW)
+	var pal := knock(ben, ann)
 	pal.slot = 0
 	check(ben.stored_count(Visits.HALF) == 0 and Visits.friends(ben).is_empty(), "nobody has anything for knocking")
 	var news := deliver(pal)
 	check(news.has("knock") and Visits.knocks(ann).size() == 1 and Visits.pals(ann).is_empty(), "Ann hears a knock")
 	check(ann.stored_count(Visits.HALF) == 0, "and nothing has changed")
 	check(deliver(pal).is_empty() and Visits.knocks(ann).size() == 1, "she hears it once")
-	check(Visits.of(ann).key not in Visits.gate_of(ann) and gate().key == "" and not Visits.opens(pal, gate()), "the key isn't at the gate")
-	check(gate().keys().all(func(k: String) -> bool: return k in ["v", "name", "at", "read", "key"]) and "home" not in JSON.parse_string(Visits.gate_of(ann)), "nor is her home")
+	check(Visits.of(ann).key not in Visits.gate_of(ann) and gate().yes == "" and not Visits.opens(pal, gate()), "the key isn't at the gate")
+	check(gate().keys().all(func(k: String) -> bool: return k in ["v", "name", "at", "shut", "read", "yes"]) and "home" not in JSON.parse_string(Visits.gate_of(ann)), "nor is her home")
 	ann = through_disk(ann, NOW + 50.0)
 	check(Visits.knocks(ann).size() == 1, "it keeps")
 	var friend := Visits.let_in(ann, Visits.of(ben).code, NOW + 60.0)
 	check(friend.name == "n_wren" and Visits.knocks(ann).is_empty() and ann.stored_count(Visits.HALF) == 1, "she lets him in")
-	check(Visits.take_key(ben, pal, gate()) and pal.key == Visits.of(ann).key, "and he finds the key")
+	check(fetch_key(pal) and pal.key == Visits.of(ann).key, "and he finds the key")
 	Visits.welcome(ben, pal)
 	check(ben.stored_count(Visits.HALF) == 1 and Visits.opens(pal, gate()), "which opens her home")
+	check(Visits.of(ann).key not in Visits.gate_of(ann), "nobody can read it off the gate")
 	deliver(pal, NOW + 70.0)
-	check(Visits.of(ann).key not in Visits.gate_of(ann), "once he has it, it is taken down")
+	check(JSON.parse_string(Visits.gate_of(ann)).yes.is_empty(), "once he has it, it is taken down")
 	friend.slot = 0
 	var greeting := Visits.read_note(ben, 0, Visits.note(ann, friend, {}), NOW + 80.0)
 	check(greeting.is_empty() and Visits.pals(ben).size() == 1, "her note back is from a friend")
-	check(Visits.of(ben).key in Visits.gate_of(ben), "and his key is there for her")
+	PretendLock.lock_keys(ben)
+	var for_her := Visits.read_gate(Visits.gate_of(ben), ann, Visits.of(ben).code)
+	check(Visits.take_key(ann, friend, for_her, PretendLock.unlock(ann, for_her)), "and his key is there for her")
 	var scarf := func(sim: Sim) -> Dictionary: return sim.state.wardrobe.items.filter(func(i: Dictionary) -> bool: return i.id == "scarf")[-1]
 	check(scarf.call(ann).dye == scarf.call(ben).dye, "scarves of one colour")
 
 
 func test_nobody_answers() -> void:
-	var pal := Visits.knock(ben, Visits.of(ann).code, "n_fern", NOW)
+	var pal := knock(ben, ann)
 	Visits.claim(ben, pal, 0)
 	deliver(pal)
 	Visits.tired_of_waiting(ben, NOW + 29.0 * 86400.0)
@@ -835,13 +853,14 @@ func test_nobody_answers() -> void:
 	check(Visits.of(ben).let_go.is_empty(), "Ann isn't somebody he has let go")
 	Visits.nobody_at(ann, 0)
 	check(Visits.knocks(ann).is_empty(), "nobody is at her door any more")
-	check(not Visits.knock(ben, Visits.of(ann).code, "n_fern", NOW).is_empty(), "he can knock again")
+	check(not knock(ben, ann).is_empty(), "he can knock again")
 	Visits.stop(ben)
 	check(Visits.pals(ben).is_empty() and Visits.of(ben).let_go.is_empty(), "stopping visits takes a knock back too")
 
 
 func test_turned_away() -> void:
-	var pal := Visits.knock(ben, Visits.of(ann).code, "n_fern", NOW)
+	Visits.new_key(ann)
+	var pal := knock(ben, ann)
 	pal.slot = 0
 	var before := Visits.gate_of(ann)
 	deliver(pal)
@@ -850,12 +869,12 @@ func test_turned_away() -> void:
 	check(before != waiting and Visits.gate_of(ann) == waiting, "Ben's phone can't tell")
 	check(deliver(pal).is_empty() and Visits.knocks(ann).is_empty(), "Ann isn't asked again")
 	check(not Visits.add_pal(ann, Visits.of(ben).code, "n_wren", NOW).is_empty() and not deliver(pal).has("knock"), "unless she types his code herself")
-	check(gate().key == Visits.of(ann).key, "and then he is let in")
+	check(fetch_key(pal), "and then he is let in")
 
 
 func test_both_knock() -> void:
-	var there := Visits.knock(ben, Visits.of(ann).code, "n_fern", NOW)
-	var back := Visits.knock(ann, Visits.of(ben).code, "n_wren", NOW)
+	var there := knock(ben, ann)
+	var back := knock(ann, ben)
 	there.slot = 0
 	back.slot = 0
 	check(deliver(there).get("new") == true and Visits.friends(ann).size() == 1, "Ann had knocked as well, so they are friends")
@@ -867,15 +886,15 @@ func test_both_knock() -> void:
 func test_keys() -> void:
 	var pal: Dictionary = meet()[0]
 	Visits.new_key(ann)
-	Visits.take_key(ben, pal, gate())
+	fetch_key(pal)
 	deliver(pal, NOW + 5.0)
 	var old: String = Visits.of(ann).key
 	var cat := Visits.add_pal(ann, Visits.new_code(), "n_pip", NOW)
 	Visits.let_go(ann, cat)
 	check(Visits.of(ann).key != old and Visits.copy_record(old) in Visits.of(ann).gone, "the copy moves")
-	check(not Visits.opens(pal, gate()) and Visits.take_key(ben, pal, gate()) and Visits.opens(pal, gate()), "Ben finds the new key")
+	check(not Visits.opens(pal, gate()) and fetch_key(pal) and Visits.opens(pal, gate()), "Ben finds the new key")
 	Visits.let_go(ann, Visits.pals(ann)[0])
-	check(gate().key == "" and not Visits.opens(pal, gate()), "and not once he is let go himself")
+	check(gate().yes == "" and not Visits.opens(pal, gate()), "and not once he is let go himself")
 	check(Visits.records(ann).has(Visits.copy_record(Visits.of(ann).key)), "the copy is among what is taken away with visits")
 	Visits.stop(ann)
 	check(Visits.of(ann).key == "" and Visits.of(ann).knocks.is_empty(), "stopping leaves no key")
@@ -885,17 +904,22 @@ func test_keys() -> void:
 func test_friends_before() -> void:
 	meet()
 	for sim: Sim in [ann, ben]:
-		for part: String in ["key", "knocks"]:
+		for part: String in ["key", "knocks", "lock"]:
 			Visits.of(sim).erase(part)
 		for p: Dictionary in Visits.of(sim).pals:
-			for part: String in ["key", "has", "wait"]:
+			for part: String in ["key", "has", "wait", "shut", "yes"]:
 				p.erase(part)
 	ann = through_disk(ann, NOW + 5.0)
 	ben = through_disk(ben, NOW + 5.0)
 	var pal: Dictionary = Visits.pals(ben)[0]
+	var code: String = Visits.of(ann).code
+	for sim: Sim in [ann, ben]:
+		Visits.take_lock(sim, PretendLock.new_lock(), false)
+	check(Visits.of(ann).code == code, "with the codes they had")
 	Visits.new_key(ann)
+	deliver(pal, NOW + 5.5)
 	check(Visits.friends(ben).size() == 1 and Visits.knocks(ann).is_empty(), "they are friends still")
-	check(Visits.take_key(ben, pal, gate()) and Visits.opens(pal, gate()), "and Ben finds the key without knocking")
+	check(fetch_key(pal) and Visits.opens(pal, gate()), "and Ben finds the key without knocking")
 	check(not deliver(pal, NOW + 6.0).has("knock") and ben.stored_count(Visits.HALF) == 1, "nothing comes twice")
 	check(Visits.read_gate(JSON.stringify({"v": 1, "name": "n_fern", "read": {"0": {"n": 5, "to": 7}}, "home": "x"}), ben, "x").read["0"].n == 5, "an older home still says what was read")
 
@@ -903,8 +927,26 @@ func test_friends_before() -> void:
 func test_gate_nonsense() -> void:
 	for bad: String in ["", "[]", "{}", "{\"v\":3}", "[".repeat(100000)]:
 		check(Visits.read_gate(bad, ben, "x").is_empty(), "no gate in " + bad.left(20))
-	var pal := Visits.knock(ben, Visits.of(ann).code, "n_fern", NOW)
-	var g: Dictionary = JSON.parse_string(Visits.gate_of(ann))
-	for key: Variant in [5, "", "abc", "../x", Visits.new_code()]:
-		g.yes = {Visits._seal(Visits.of(ben).code + Visits.of(ann).code): key}
-		check(not Visits.take_key(ben, pal, Visits.read_gate(JSON.stringify(g), ben, Visits.of(ann).code)), "%s is no key" % [key])
+	var pal := knock(ben, ann)
+	Visits.new_key(ann)
+	for key: String in ["", "abc", "../x", Visits.new_code(), Visits.new_code(Visits.KEY_LONG)]:
+		check(not Visits.take_key(ben, pal, gate(), key), "\"%s\" is no key" % key)
+
+
+## Somebody who has seen Ben's code writes a note or puts up a gate with it on. It isn't Ben's lock, so nothing comes of it.
+func test_borrowed_code() -> void:
+	Visits.new_key(ann)
+	var pal := knock(ben, ann)
+	pal.slot = 1
+	var cat := home("cat", "n_wren")
+	var note: Dictionary = JSON.parse_string(Visits.note(ben, pal, {}))
+	note.shut = Visits.of(cat).lock.shut
+	check(Visits.read_note(ann, 0, JSON.stringify(note), NOW).is_empty() and Visits.knocks(ann).is_empty(), "a knock before his")
+	check(deliver(pal).has("knock"), "his own is heard")
+	Visits.let_in(ann, Visits.of(ben).code, NOW)
+	note.acts = [{"n": 5, "do": "print", "tile": [2, 2], "at": NOW}]
+	check(Visits.read_note(ann, 0, JSON.stringify(note), NOW).is_empty() and Visits.of(ann).prints.is_empty(), "or a note after it")
+	var g := gate()
+	check(PretendLock.unlock(cat, g) == "" and PretendLock.unlock(ben, g) == Visits.of(ann).key, "the key is for Ben alone")
+	check(not Visits.is_theirs(ben, pal, Visits.of(cat).lock.shut), "another gate under Ann's code isn't hers")
+	check(Visits.code_for(Visits.of(ben).lock.shut) == Visits.of(ben).code and Visits.read_code(Visits.of(ben).code) != "", "a code goes with its lock")
