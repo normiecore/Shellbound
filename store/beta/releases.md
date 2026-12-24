@@ -24,6 +24,8 @@ New
 - Plants that are ready to pick are easier to spot.
 - What you do ashore can turn up at home.
 - Some of the animals have more of a face. Go up to one and see how it looks at you.
+- More of what you do can be felt in your hand, a small tap at a time. Vibration has its own switch in Settings, and follows the phone's.
+- New sounds for lamps, fires, cooking, eating, sewing and doors.
 
 Fixed
 - Homes are safer if you play on two devices and only one has the update, or if the phone's clock was wrong.

@@ -321,7 +321,7 @@ func _take() -> void:
 	page.card.picture = ImageTexture.create_from_image(picture) if picture else PlaceholderTexture2D.new()
 	page.take()
 	_put_down()
-	game.sound.effect("knock", 1.5, 0.5)
+	game.sound.effect("photo", 1.0, 0.8)
 	game.buzz(0.3)
 
 

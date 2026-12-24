@@ -687,9 +687,10 @@ func open_settings(version: String, options: Dictionary, act: Callable) -> void:
 	fold.show_light(options.get("light", ""), options.get("light_says", ""), options.get("light_wants", 0.0))
 	fold.add_gap()
 	for row: Array in [["sound", "Sound: " + on.call(options.sound)], ["music", "Music: " + on.call(options.get("music", true))],
-			["labels", "Labels: " + on.call(options.labels)], ["ideas", "Ideas: " + on.call(options.ideas)],
+			["touch", "Vibration: " + on.call(options.get("touch", true))], ["labels", "Labels: " + on.call(options.labels)], ["ideas", "Ideas: " + on.call(options.ideas)],
 			["text", "Text: " + ["normal", "larger", "largest"][Paper.nearest(options.text)]], ["still", "Movement: " + ("less" if options.still else "full")]]:
-		fold.add_switch(row[0], row[1], act.bind(row[0]))
+		if row[0] != "touch" or options.has("touch"):  # Only where there is something to feel.
+			fold.add_switch(row[0], row[1], act.bind(row[0]))
 	fold.add_gap()
 	var links := [_answer("Rename the crab", act.bind("name"), 17), _answer("How you look", act.bind("looks"), 17)]
 	if options.get("homes", false):

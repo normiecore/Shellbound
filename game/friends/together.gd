@@ -1018,6 +1018,8 @@ func unwrap(item: Dictionary) -> void:
 	game.home.refresh()
 	game.crabs.sparkle(at)
 	game.crabs.tune([0, 4, 7, 12], 0.09, 0.4)
+	game.sound.effect("gift", 1.0, 0.8)
+	game.buzz(0.4)
 	var mesh := _mesh_of(gift)
 	if mesh:
 		var flying := Node3D.new()

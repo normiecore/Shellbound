@@ -5,7 +5,7 @@
 // asks:    start | invite {max} | code {group, max, host} | stop_looking | send {text, to, sure} | leave | share {text, image}
 //          keep {key, text} | kept {key} | all_kept {starts} | forget {key} | publish {id, text} | visit {id} | unpublish {id}
 //          new_lock {id} | lock {id, shut, text} | unlock {id, open, text}, see lock.h
-//          phone {} | open_file {}
+//          phone {} | open_file {} | touch {hard 0 to 1}
 // happens: signed_in {id, name, most} | sign_in_page | sign_in_failed {why, silent} | closed | looking_failed | match {players} | joined {id, name}
 //          left {id} | heard {from, text} | failed | kept {key, text, found} | all_kept {all} | keeping {ok} | kept_changed {why, keys}
 //          published {id} | visited {id, text, saved, found} | unpublished {id} | cloud_failed {about, id, code}
@@ -266,6 +266,24 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 		@"other_sound": @(sound.otherAudioPlaying), @"less_motion": @(UIAccessibilityIsReduceMotionEnabled()), @"text": @(text)});
 }
 
+// --- A tap in the hand ---------------------------------------------------------------------------------------------
+// Apple's own feedback and not Core Haptics, because this one keeps quiet when System Haptics is off in the phone's settings.
+// The phone is kept ready for a moment after each, so that the next comes at once.
+
+- (void)touch:(NSDictionary *)with {
+	static UIImpactFeedbackGenerator *light, *medium, *heavy;
+	if (!light) {
+		light = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight];
+		medium = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium];
+		heavy = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleHeavy];
+	}
+	NSNumber *said = with[@"hard"];
+	double hard = [said isKindOfClass:NSNumber.class] ? MAX(0.0, MIN(1.0, said.doubleValue)) : 0.3;
+	UIImpactFeedbackGenerator *hand = hard < 0.35 ? light : hard < 0.65 ? medium : heavy;
+	[hand impactOccurredWithIntensity:0.4 + 0.6 * hard];
+	[hand prepare];
+}
+
 - (void)share:(NSDictionary *)with {
 	// `image` is a file of any kind. It keeps its name, and a picture shows at the top of the sheet.
 	NSMutableArray *things = [NSMutableArray new];
@@ -449,6 +467,7 @@ bool link_ask(const char *what, const char *with) {
 		@"leave": ^{ [side leave]; },
 		@"share": ^{ [side share:more]; },
 		@"phone": ^{ [side phone]; },
+		@"touch": ^{ [side touch:more]; },
 		@"open_file": ^{ [side openFile]; },
 		@"keep": ^{ [side keep:more]; },
 		@"kept": ^{ [side kept:more]; },

@@ -9,12 +9,15 @@ class Pretend extends Node:
 	var says := {"e": "phone", "heat": 0, "saving": false, "battery": 0.8, "charging": false, "model": "iPhone16,1", "system": "20.1",
 		"other_sound": false, "less_motion": false, "text": 1.0}
 	var shared := []
+	var touched := []
 
 	func ask(what: String, with := {}) -> bool:
 		if what == "phone":
 			tell.call_deferred()
 		elif what == "share":
 			shared.append(with)
+		elif what == "touch":
+			touched.append(with.hard)
 		return true
 
 	func tell() -> void:
@@ -39,6 +42,7 @@ func _initialize() -> void:
 		await words()
 		await movement()
 		await quiet()
+		await in_the_hand()
 		await hot()
 		await steady_light()
 		await numbers()
@@ -266,6 +270,43 @@ func quiet() -> void:
 	check(not main.sound.tune_playing(), "our music waits while the phone plays something else")
 	phone.says.other_sound = false
 	phone.tell()
+
+
+## Taps for the hand: a switch where there is something to feel, none for a rattle, and softer when many come at once.
+func in_the_hand() -> void:
+	main.open_settings()
+	await wait(0.4)
+	check(button("Vibration: on") == null, "no switch where nothing can be felt")
+	main.hud.close()
+	main.buzz(0.5)
+	check(phone.touched.is_empty(), "and nothing is sent there")
+	main.feel.here = true
+	await wait(3.0)
+	main.buzz(0.5)
+	main.buzz(0.4)
+	check(phone.touched == [0.5], "two at the same moment are one: %s" % [phone.touched])
+	for i in 12:
+		await wait(0.15)
+		main.buzz(0.5)
+	check(phone.touched[-1] < 0.4 and phone.touched[-1] >= 0.25, "many in a row grow softer, down to half: %s" % [phone.touched])
+	await wait(4.0)
+	main.buzz(0.5)
+	check(phone.touched[-1] == 0.5, "and are whole again after a rest")
+	await settings("Vibration: on")
+	await fits("Settings with vibration")
+	main.hud.close()
+	var many := phone.touched.size()
+	await wait(1.0)
+	main.buzz(0.9)
+	check(phone.touched.size() == many and sim.state.options.touch == false, "off is off, and is kept")
+	await settings("Vibration: off")
+	check(phone.touched.size() == many + 1, "switching it on can be felt")
+	await press("Text: normal")
+	await press("Text: larger")
+	await fits("Settings with vibration and the largest words")
+	await press("Text: largest")
+	main.hud.close()
+	main.feel.here = false
 
 
 func hot() -> void:
