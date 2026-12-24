@@ -556,6 +556,8 @@ static func _family(sim: Sim, out: Array) -> void:
 		if item.id == Kin.WHEEL:
 			_add(out, "young_nest", "thing", {"name": Kin.called(parent)}, {"uid": int(item.uid)})
 			return
+	if sim.stored_count(Kin.WHEEL) > 0:  # Packed away to make room.
+		_add(out, "young_wheel", "satchel", {"name": Kin.called(parent)}, {"show": Kin.WHEEL})
 
 
 ## What is ready to pick and what could do with water. Once picking is familiar this comes after anything new, and the
