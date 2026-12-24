@@ -7,7 +7,8 @@ extends Node
 ## with "~ " tells about them and isn't their own words. Whatever is opened in `done`, such as a choice or another talk,
 ## keeps the view close, and it goes back once nothing is open any more.
 ## Two or more can talk among themselves: a line that begins with somebody's id and a colon, such as "bo: Mine.", is theirs if
-## `about.cast` knows them. It is called with the id and gives {node, name}, or {}. They are all in the picture from the start.
+## `about.cast` knows them. It is called with the id and gives {node, name}, or {}.
+## Without a node they are only heard. They are all in the picture from the start.
 ## It turns as little as it can, and with less movement it fades instead of moving (View.frame and unframe).
 
 const FOV := 34.0
@@ -91,9 +92,11 @@ func talk(whom: Node3D, called: String, lines: Array, done := Callable(), about 
 
 func _say(bubble: Bubble, line: String, whom: Node3D, called: String, about: Dictionary) -> void:
 	var who := _who_says(line, about)
-	_speaks = who.node if not who.is_empty() else whom
+	var here := is_instance_valid(who.get("node"))
+	_speaks = who.node if here else whom
 	bubble.speaker(who.name if not who.is_empty() else called)
-	bubble.put(line.substr(line.find(": ") + 2) if not who.is_empty() else line)
+	var words := line.substr(line.find(": ") + 2) if not who.is_empty() else line
+	bubble.put(words if here or who.is_empty() else Sayings.TOLD + words)  # Only heard, from somewhere: no tail.
 	game.hud.remind_later(bubble)
 	if is_instance_valid(_speaks) and "talking" in _speaks and not bubble.told:
 		_speaks.talking = 0.6 + line.length() * 0.04
@@ -104,8 +107,7 @@ func _who_says(line: String, about: Dictionary) -> Dictionary:
 	var end := line.find(": ")
 	if end <= 0 or not about.has("cast") or " " in line.left(end):
 		return {}
-	var who: Dictionary = about.cast.call(line.left(end))
-	return who if is_instance_valid(who.get("node")) else {}
+	return about.cast.call(line.left(end))
 
 
 ## Whoever is too far away to be in the same picture is only heard.
@@ -113,7 +115,7 @@ func _everybody(whom: Node3D, lines: Array, about: Dictionary) -> Array[Node3D]:
 	var out: Array[Node3D] = [whom]
 	for line: String in lines:
 		var who := _who_says(line, about)
-		if not who.is_empty() and who.node not in out and who.node.is_visible_in_tree() and who.node.global_position.distance_to(whom.global_position) < TOGETHER:
+		if is_instance_valid(who.get("node")) and who.node not in out and who.node.is_visible_in_tree() and who.node.global_position.distance_to(whom.global_position) < TOGETHER:
 			out.append(who.node)
 	return out
 
