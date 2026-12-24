@@ -495,6 +495,12 @@ func is_covered() -> bool:
 	return (_page_is_open() or is_instance_valid(_reading)) and not framing
 
 
+## Whether something is open that holds the eye, with the world behind it: the satchel, Settings or a page. Not words that
+## somebody out there is saying, a question about something in view, or the cup's page, which looks out at the world.
+func is_reading() -> bool:
+	return not framing and (cloth.open or _sheet is SettingsFold or is_instance_valid(_reading) or _page_is_open() and not _page is CupPage)
+
+
 ## Whether something is open that nobody's errand may shut or lie on top of: a page, Settings, or a name being given.
 func comes_first() -> bool:
 	return is_covered() or _sheet is SettingsFold or _sheet != null and _sheet.has_meta("naming")

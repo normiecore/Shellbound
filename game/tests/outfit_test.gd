@@ -22,6 +22,7 @@ func _init() -> void:
 	rules()
 	saved()
 	tastes()
+	named()
 	on_animals()
 	on_crabs()
 	print("Outfit test %s" % ("passed" if fails == 0 else "failed"))
@@ -96,26 +97,53 @@ func saved() -> void:
 
 func tastes() -> void:
 	var sim := begin()
-	var all: Array = sim.crabs.kinds.keys() + Outfit.SEATS.keys()
+	var all: Array = sim.crabs.kinds.keys() + Outfit.SEATS.keys().filter(func(id: String) -> bool: return not Named.all().has(id))
 	var said := {}
 	for who: String in all:
 		var t := Wardrobe.taste("", who)
 		check("%s has a taste" % who, not t.is_empty())
 		if t.is_empty():
 			continue
-		var slots: Array = Outfit.slots(who) if Outfit.SEATS.has(who) else Wardrobe.FITS_ANYONE
+		var slots: Array = Outfit.slots(who) if Outfit.SEATS.has(who) and not sim.crabs.kinds.has(who) else Wardrobe.FITS_ANYONE
 		check("%s can wear what it loves, %s" % [who, t.loves], Wardrobe.garments().has(t.loves) and Wardrobe.about(t.loves).slot in slots)
 		check("%s doesn't also turn it down" % who, t.get("wont") != t.loves and (not t.has("wont") or Wardrobe.garments().has(t.wont)))
 		check("%s likes colours there are: %s" % [who, t.colours], t.colours.size() >= 2 and t.colours.all(func(c: String) -> bool: return Wardrobe.dyes().has(c)))
 		check("%s has its own words, and a name to put in them" % who, "{name}" in t.say and not said.has(t.say))
 		said[t.say] = true
-		check("what goes down well with %s" % who, Wardrobe.answer({"id": t.loves, "dye": null}, "", who) == "loves")
+		check("what goes down well with %s" % who, Wardrobe.answer(sim, {"id": t.loves, "dye": null}, "", who) == "loves")
 	for id: String in Wardrobe.garments():
 		var about := Wardrobe.about(id)
 		if about.slot in Wardrobe.FITS_ANYONE and id != "night_cap":
 			check("somebody would love %s" % id, all.any(func(who: String) -> bool: return Wardrobe.taste("", who).loves == id) or not about.has("cost"))
 	check("somebody by name comes before their kind", Wardrobe.taste("biscuit", "moss") == Wardrobe.taste("", "biscuit"))
-	check("nobody known likes everything a little", Wardrobe.answer({"id": "bow", "dye": "taro"}, "x", "y") == "fine")
+	check("nobody known likes everything a little", Wardrobe.answer(sim, {"id": "bow", "dye": "taro"}, "x", "y") == "fine")
+
+
+## The animals with a name know their own minds.
+func named() -> void:
+	var sim := begin()
+	var goes := func(who: String, id: String, dye: Variant = null) -> String: return Wardrobe.answer(sim, {"id": id, "dye": dye}, "named:" + who, "named:" + who)
+	for who: String in Named.all():
+		if not Animal.exists(who):
+			continue
+		var t := Wardrobe.taste("named:" + who, "")
+		check("%s has an opinion about clothes" % who, not t.is_empty())
+		if t.get("bare", false):
+			check("nothing suits %s, and there are words for it" % who, "{name}" in t.no and goes.call(who, "bow") == "wont" and goes.call(who, "straw_hat", "coconut") == "wont")
+			continue
+		check("%s can wear what they love" % who, Wardrobe.about(t.loves).slot in Outfit.slots(who) and "{name}" in t.say and t.colours.all(func(c: String) -> bool: return Wardrobe.dyes().has(c)))
+		check("%s has words for a place that is taken" % who, Outfit.slots(who).size() == 2 or t.has("own"))
+	check("Norris won't be seen in red", goes.call("norris", "woolly_hat") == "wont" and goes.call("norris", "woolly_hat", "ginger") == "wont")
+	check("but loves it in grey", goes.call("norris", "woolly_hat", "silver_grass") == "loves" and Wardrobe.likes_dye("silver_grass", "named:norris", "") and not Wardrobe.likes_dye("ginger", "named:norris", ""))
+	check("Sid wants nothing from you", goes.call("sid", "scarf") == "wont")
+	Named.of(sim).sid = Named.NEW.duplicate(true)
+	Named.of(sim).sid.told.back = NOW
+	check("until he has given things back", goes.call("sid", "scarf") == "loves" and goes.call("sid", "woolly_hat") == "fine" and goes.call("sid", "paper_hat") == "wont")
+	Wardrobe.lend_to(sim, int(Wardrobe.find(sim, "scarf", NOW).uid), "named:sid")
+	Wardrobe.lend_to(sim, int(Wardrobe.find(sim, "woolly_hat", NOW).uid), "named:sid")
+	check("and then one thing at a time", Wardrobe.on(sim, "named:sid").keys() == ["head"])
+	Wardrobe.ensure(sim, NOW)
+	check("which he keeps", Wardrobe.on(sim, "named:sid").head.id == "woolly_hat")
 
 
 func garments(slot: String) -> Array:

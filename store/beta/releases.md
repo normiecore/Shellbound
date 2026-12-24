@@ -14,7 +14,7 @@ page is not about it.
 
 New
 - Animals that live at your home can have a name, and each has a page. Somebody may turn up who needs a little looking after.
-- The sewing basket isn't only for you any more, and there are new things to sew. Somebody at home may have opinions about it.
+- The sewing basket isn't only for you any more, and there are new things to sew. Somebody at home may have opinions about it. So may the neighbours.
 - A potter's wheel comes sooner, and makes more than pots.
 - In mind now keeps everything anybody has asked for or mentioned, under the place it belongs to, with its steps. What you finish moves to Done. It's in the satchel, and under the line at the top left.
 - What animals and people say stands in a bubble over their heads. Touch to go on.
@@ -38,12 +38,19 @@ New
 - Plant a row of seeds with one touch each.
 - When several plants want something, touch one, and the button beside it does the rest.
 - Somebody at the Sounding Caves gets about more than they used to.
+- There is a round door in the hill on Grass Shoulder.
 
 Fixed
 - Homes are safer if you play on two devices and only one has the update, or if the phone's clock was wrong.
 - The fishing rod no longer catches touches meant for what is behind it. Touch the cup to begin.
 - Turning the view no longer starts things or takes you away by accident.
+- Opens a little sooner, and uses less battery while the satchel, Settings or a page is open.
 - On your first ride, Nipper says when you've arrived somewhere new.
+- Rooms at home: birds, bees and music work as they should again, and you can always get up from a bed.
+- Things you set down, hang up, carry for somebody or leave half finished stay as you left them.
+- Stories ashore go on however you leave them, even if a call comes in.
+- Nipper and In mind point to the right place more often.
+- About fifty other small faults.
 
 Please try
 - Say hello to everybody who waves at you. Could you tell afterwards who is who?

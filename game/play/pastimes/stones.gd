@@ -445,10 +445,10 @@ func _person(dt: float) -> void:
 			elif _asked.is_empty() and not _down:
 				_doing = "ready"
 		"throw":
-			var lob: bool = _asked.get("lob", _aim_lob)
+			var lob: bool = _asked.get("lob", _aim_lob) if _hand.visible else _aim_lob
 			to = "lob" if lob else ("let" if _t < 0.11 else "past")
 			quick = 24.0 if _t < 0.2 else 9.0
-			if not _asked.is_empty() and _t >= 0.10:
+			if _hand.visible and not _asked.is_empty() and _t >= 0.10:  # Asked again with nothing in the hand, it is for the next stone.
 				_aim_lob = lob
 				_let_go(_asked)
 				_asked = {}

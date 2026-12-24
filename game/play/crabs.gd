@@ -1171,6 +1171,8 @@ func move_house(shell_uid: int) -> void:
 	# Into line.
 	for i in n:
 		var p: SmallCrabs.Pal = line[i]
+		at_home.put_down(p)  # It may be up on somebody's shell.
+		p.hop = {}
 		p.path.clear()
 		p.next = {}
 		p.perch = {}

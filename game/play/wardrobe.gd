@@ -8,10 +8,13 @@ const PEG_REACH := 60.0  ## How near a peg a touch on the line must be, in point
 const BARE := 12.0  ## An empty peg only counts when it is this much nearer than anything that hangs there, in points.
 const DYE_REACH := 64.0
 const WEAR_REACH := 90.0
+const NAMED_REACH := 60.0  ## How near one of the animals with a name something has to be let go, in points.
 const CLOSE_TO := 0.28  ## How near the view comes to whoever is being dressed from the cloth.
 
 var game: Node
+var cast: Array[Callable] = []  ## Whoever draws the animals with a name adds one: it takes an id and gives that Animal if it is about, or null.
 var whose := {}  ## Who the cloth was laid out for by dress_up(): {who, name, kind}.
+var _asked := {}  ## Whom it was offered to dress after a talk, so that it is offered once in a sitting.
 var _look_in := 0.0
 var _over := ""  ## Whoever the garment in the hand is over.
 var _near := 0.0  ## How far the view has gone from the player to whoever is being dressed, 0 to 1.
@@ -273,6 +276,9 @@ func drop_dye(plant: String, at: Vector2) -> bool:
 		var theirs := Wardrobe.items_on(sim, friend.who)
 		if not theirs.is_empty():
 			theirs.sort_custom(func(a: Dictionary, _b: Dictionary) -> bool: return Wardrobe.about(a.id).slot == ("head" if at.y < friend.at.y else "neck"))
+			if not Wardrobe.likes_dye(plant, friend.who, friend.kind):  # Said before the flower is used up.
+				_answers(friend, theirs[0], "wont")
+				return true
 			if Wardrobe.dye(sim, int(theirs[0].uid), plant):
 				game.sound.play("water")
 				show_friends()
@@ -316,11 +322,39 @@ func who_at(at: Vector2, finger: Vector2) -> Dictionary:
 	var c: Dictionary = game.kin.who_at([at, finger]) if game.shore == null and not game.rooms.on() else {}
 	var gap := func(where: Vector3) -> float: return minf(game.screen_gap(where, at), game.screen_gap(where, finger))
 	var there := _middle_of(Kin.key(c)) if not c.is_empty() else Vector3.INF
-	if p != null and (c.is_empty() or there == Vector3.INF or gap.call(p.middle()) <= gap.call(there)):  # Whoever is nearer.
+	var id := _named_at(at, finger)
+	if id != "":  # Whoever is nearest.
+		var them := _middle_of("named:" + id)
+		if (p == null or gap.call(them) < gap.call(p.middle())) and (there == Vector3.INF or gap.call(them) < gap.call(there)):
+			return _known("named:" + id).merged({"at": game.view.unproject_position(them)})
+	if p != null and (c.is_empty() or there == Vector3.INF or gap.call(p.middle()) <= gap.call(there)):
 		return _known(CrabPlay.key(p.c)).merged({"at": game.view.unproject_position(p.middle()), "pal": p})
 	if not c.is_empty():
 		return _known(Kin.key(c)).merged({"at": game.view.unproject_position(there) if there != Vector3.INF else at, "kin": c})
 	return {}
+
+
+## Whichever of the animals with a name is there on the screen, or "".
+func _named_at(at: Vector2, finger: Vector2) -> String:
+	var best := ""
+	var near := NAMED_REACH
+	for id: String in Named.all():
+		var middle := _middle_of("named:" + id)
+		if middle != Vector3.INF:
+			var gap: float = minf(game.screen_gap(middle, at), game.screen_gap(middle, finger))
+			if gap < near:
+				near = gap
+				best = id
+	return best
+
+
+## One of the animals with a name, if it is about and drawn as itself.
+func _named(id: String) -> Animal:
+	for each in cast:
+		var there: Variant = each.call(id)
+		if is_instance_valid(there) and there is Animal and there.is_visible_in_tree():
+			return there
+	return null
 
 
 ## Who a key in the wardrobe belongs to: {who, name, kind, slots}.
@@ -335,6 +369,9 @@ func _known(who: String) -> Dictionary:
 			var c := Kin.by_uid(game.sim, uid)
 			if not c.is_empty():
 				return {"who": who, "name": Kin.called(c), "kind": c.id, "slots": Outfit.slots(c.id)}
+		"named":
+			var id := who.get_slice(":", 1)
+			return {"who": who, "name": Named.about(id).get("name", "a friend"), "kind": who, "slots": Outfit.slots(id)}
 	return {"who": who, "name": "a friend", "kind": "", "slots": Wardrobe.FITS_ANYONE}
 
 
@@ -397,11 +434,12 @@ func drop_garment(uid: int, at: Vector2, finger: Vector2) -> bool:
 func give(friend: Dictionary, item: Dictionary) -> bool:
 	var slot: String = Wardrobe.about(item.id).slot
 	var says := Wardrobe.words()
-	if slot not in friend.slots:
+	var how := Wardrobe.answer(game.sim, item, friend.who, friend.kind)
+	if slot not in friend.slots and not Wardrobe.taste(friend.who, friend.kind).get("bare", false):
 		game.sound.effect("tap", 0.7, 0.7)
-		_says(says.no_head if slot in Wardrobe.FITS_ANYONE else says.too_big, friend, item)
+		var own: String = Wardrobe.taste(friend.who, friend.kind).get("own", says.no_head)
+		_says(own if slot in Wardrobe.FITS_ANYONE else says.too_big, friend, item)
 		return false
-	var how := Wardrobe.answer(item, friend.who, friend.kind)
 	if how != "wont" and not Wardrobe.lend_to(game.sim, int(item.uid), friend.who):
 		return false
 	refresh()
@@ -445,6 +483,12 @@ func _answers(friend: Dictionary, item: Dictionary, how: String) -> void:
 			a.glad = 0.0 if how == "wont" else 4.2
 			middle = a.global_position + Vector3(0, 0.4, 0)
 		game.wildlife._call(c.id, 0.6)
+	elif friend.who.begins_with("named:"):
+		var a := _named(friend.who.get_slice(":", 1))
+		if a != null:
+			a.play("wary" if how == "wont" else "gentle", true)
+			a.glad = 0.0 if how == "wont" else 4.2
+			middle = _middle_of(friend.who)
 	if item.id == "bell_ribbon" and how != "wont":
 		game.crabs.tune([24, 28], 0.14, 0.5)
 	if how == "loves":
@@ -456,7 +500,7 @@ func _answers(friend: Dictionary, item: Dictionary, how: String) -> void:
 	match how:
 		"loves": _says(Wardrobe.taste(friend.who, friend.kind).say, friend, item)
 		"colour": _says(says.colour, friend, item)
-		"wont": _says(says.wont, friend, item)
+		"wont": _says(Wardrobe.taste(friend.who, friend.kind).get("no", says.wont), friend, item)
 		_: _says(Sayings._in_turn(game.sim, "dressed " + Wardrobe.about(item.id).slot, says[Wardrobe.about(item.id).slot]), friend, item)
 
 
@@ -479,20 +523,30 @@ func _animals_of(c: Dictionary) -> Array:
 
 ## Whatever the rules say they wear, on everybody. The small crabs are looked after by world/small_crabs.gd.
 func show_friends() -> void:
+	for id: String in Named.all():
+		var a := _named(id)
+		if a != null and Named.all().has(a.id):  # Not on somebody who is only drawn as one of their kind so far.
+			_show(a, Wardrobe.on(game.sim, "named:" + id))
+	if game.shore != null:
+		return
 	if game.crabs.at_home != null and is_instance_valid(game.crabs.at_home):
 		for p in game.crabs.at_home.pals:
 			game.crabs.at_home._dress(p)
 	for c: Dictionary in Kin.mine(game.sim):
 		var worn := Wardrobe.on(game.sim, Kin.key(c))
 		for a: Animal in _animals_of(c):
-			if a.get_meta("worn", {}) != worn:
-				a.set_meta("worn", worn)
-				Outfit.put_on(a, worn)
+			_show(a, worn)
+
+
+func _show(a: Animal, worn: Dictionary) -> void:
+	if a.get_meta("worn", {}) != worn:
+		a.set_meta("worn", worn)
+		Outfit.put_on(a, worn)
 
 
 func step(dt: float) -> void:
 	_look_in -= dt
-	if _look_in <= 0.0 and game.shore == null:
+	if _look_in <= 0.0:
 		_look_in = 0.25
 		show_friends()
 
@@ -516,6 +570,21 @@ func dress_up(who: String) -> void:
 		_says(Wardrobe.words().nothing, whose, {})
 
 
+## For CloseUp.also: after a talk with one of the animals with a name who has nothing on, something to wear is offered, once
+## in a sitting. Those at home have a page for it, and one touch must be enough to be done with them.
+func offer(about: Dictionary) -> Array:
+	var id: String = about.get("who", "")
+	var who := "named:" + id
+	var a := _named(id) if Named.is_met(game.sim, id) else null
+	if a == null or a.id != id or _asked.has(id) or not Wardrobe.items_on(game.sim, who).is_empty():
+		return []
+	var likes := Wardrobe.taste(who, who)
+	if likes.get("bare", false) or not Deeds.met(game.sim, likes.get("after", [])) or not Wardrobe.in_basket(game.sim).any(func(i: Dictionary) -> bool: return Wardrobe.about(i.id).slot in _known(who).slots):
+		return []
+	_asked[id] = true
+	return ["Dress up", dress_up.bind(who)]
+
+
 ## Where the view looks: at whoever is being dressed, for as long as the clothes lie there and a little after.
 func look_at_them(otherwise: Vector3, dt: float) -> Vector3:
 	var on: bool = game.satchel.mode == "dress" and not whose.is_empty() and (game.hud.cloth.open or game.satchel.linger > 0.0)
@@ -533,6 +602,9 @@ func _middle_of(who: String) -> Vector3:
 	if who.begins_with("crab:"):
 		var p := _pal_of(who)
 		return p.middle() if p != null and p.node.visible else Vector3.INF
+	if who.begins_with("named:"):
+		var a := _named(who.get_slice(":", 1))
+		return a.global_position + Vector3(0, 0.25, 0) if a != null else Vector3.INF
 	for a: Animal in _animals_of(Kin.by_uid(game.sim, int(who.get_slice(":", 1)))) if who.begins_with("animal:") else []:
 		if a.is_visible_in_tree():
 			return a.global_position + Vector3(0, 0.25, 0)

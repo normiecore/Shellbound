@@ -54,6 +54,11 @@ func keep_work() -> void:
 	pass
 
 
+## They are going through a door. Whatever moves by itself out here is over at once, because nothing goes on behind them.
+func finish() -> void:
+	pass
+
+
 # --- For the sets to use -------------------------------------------------------------------------------------------
 
 
