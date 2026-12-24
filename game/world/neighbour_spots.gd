@@ -43,6 +43,8 @@ class One:
 	var left := Vector2i.ZERO  ## Where they stood before they came a step nearer.
 	var came := false
 	var wait := 0.0
+	var wet := false  ## In the sea, and drawn as seen through it.
+	var paint: Material
 	var minds := {}  ## For whoever says what their day is like.
 
 	func is_busy() -> bool:
@@ -54,6 +56,7 @@ var keep_off := {}  ## Tiles nobody stands down on: where the player is and is g
 var _look: Look
 var _middle: Callable
 var _open: Callable
+var _under: ShaderMaterial
 var _feet := Walker.new(null)
 var _starts := []  ## Somebody may live in a corner nobody else can stand in, and has to get out of it.
 
@@ -244,6 +247,12 @@ func _live(one: One, dt: float, person: Vector3) -> void:
 	a.near = a.transform.affine_inverse() * (person + Vector3(0, 1.1, 0)) if (one.held or sees and not (one.manner == "not_yet" and off < BESIDE)) else Vector3.INF
 	if not one.held:
 		a.mood = "wary" if sees and one.manner == "not_yet" else "curious" if sees and one.manner == "news" and one.mood == "" else one.mood
+	var wet := one.is_busy() and one.how == "swim"
+	if wet != one.wet:
+		one.wet = wet
+		if wet:
+			one.paint = a.material_override
+		a.material_override = _under_water(0.0) if wet else one.paint
 	a.play(what if one.how != "swim" or not one.is_busy() else "swim")
 	a.step(dt, Vector2(a.position.x - from.x, a.position.z - from.z).length() / a.scale.x)
 
@@ -258,6 +267,15 @@ func _busy_with(one: One) -> String:
 			if at < 0.0:
 				return each[0] if each[0] != "" else "rest"
 	return one.act if one.act != "" else "rest"
+
+
+## The paint for somebody seen through the surface of water at this height in this node's own space, as in Critters.
+func _under_water(height: float) -> ShaderMaterial:
+	if _under == null:
+		_under = ShaderMaterial.new()
+		_under.shader = load("res://look/shaders/under.gdshader")
+	_under.set_shader_parameter("level", (global_transform * Vector3(0, height, 0)).y)
+	return _under
 
 
 func _speed(one: One) -> float:

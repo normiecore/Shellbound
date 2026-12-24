@@ -190,8 +190,9 @@ func regular(called: String, node: Node3D) -> bool:
 	var id: String = AT_HOME.get(called, "")
 	if id == "" or Named.manner(game.sim, id, game.clock.now()) == "":
 		return false
+	if not game.neighbours.talk(id, node.get_child(0) if node.get_child_count() > 0 else node):
+		return false
 	game.sound.play("chirp")
-	game.neighbours.talk(id, node.get_child(0) if node.get_child_count() > 0 else node)
 	return true
 
 
@@ -228,24 +229,25 @@ func tap(at: Vector2, most: float) -> bool:
 				if gap < near and not (place == "home" and game.hands.hides(_high(place, id))):
 					near = gap
 					best = id
-		if best != "":
-			game.sound.play("chirp")
-			talk(best)
+		if best != "" and talk(best):
 			return true
 	return false
 
 
 ## They stop and turn round, the talk begins, and the player walks over if it is a way off.
-func talk(id: String) -> void:
+func talk(id: String) -> bool:
 	for s: NeighbourSpots in _all():
 		if not s.has(id) or not s.is_visible_in_tree():
 			continue
 		var node: Animal = s.ones[id].node
-		game.neighbours.talk(id, node)
+		if not game.neighbours.talk(id, node):
+			return false
+		game.sound.play("chirp")
 		s.hold(id, game.close.faces(s) if game.close.has_view() else atan2(s.to_local(game.person.global_position).x - node.position.x, s.to_local(game.person.global_position).z - node.position.z))
 		_talked = id
 		_walk_over(s, node)
-		return
+		return true
+	return false
 
 
 func _walk_over(s: NeighbourSpots, node: Node3D) -> void:

@@ -68,7 +68,7 @@ var build := BuildTray.new(self)
 var weather := Weather.new(self)
 var close := CloseUp.new(self)
 var beckon := Beckon.new(self)
-var neighbours := NeighbourPlay.new(self)
+var neighbours := NamedTalk.new(self)
 var whereabouts := Whereabouts.new(self)
 
 var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
@@ -130,7 +130,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, quiet, pastimes, together, moods, cups, sites, hopes, bond, links, space, close, beckon, neighbours, whereabouts]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, quiet, pastimes, together, moods, cups, sites, hopes, bond, links, space, close, beckon, whereabouts, neighbours]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
@@ -187,6 +187,7 @@ func _build() -> void:
 	await Cover.breath()
 	together.build()
 	beckon.build()
+	neighbours.build()
 	hud.add_over(crab_button)
 	await get_tree().process_frame
 
