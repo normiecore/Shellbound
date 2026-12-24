@@ -25,12 +25,17 @@ jobs:
         part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2  # A pull request is checked out as merged, so the commit before it is main.
+      - name: Nothing private was added
+        if: matrix.part == 1 && github.event_name == 'pull_request'
+        run: python3 scripts/check_public.py HEAD^1
       - uses: actions/cache@v6
         with:
           path: ~/.cache/shellbound-godot
           key: godot-${{ runner.os }}-${{ hashFiles('scripts/install-godot.sh', 'scripts/godot.sha512') }}
       - name: Export the Xcode project
-        if: matrix.part == 1
+        if: matrix.part == 1 && (success() || failure())
         run: scripts/export-ios.sh
       - name: A third of the tests, side by side
         if: success() || failure()  # So one push shows both kinds of trouble.
