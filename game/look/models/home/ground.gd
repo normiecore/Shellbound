@@ -53,7 +53,7 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 			look.put_mesh(ObjectModels.get_mesh(Land.BOARDS), node, low).set_meta("bed", true)
 		for side: int in Land.edges(sim, Sim.tile_of(thing)):
 			for part: String in ["boards~edge", "lawn~edge"] if thing.id == Land.LAWN else ["boards~edge"]:
-				var edge := look.put_mesh(ObjectModels.get_mesh(part), node, low if part == "boards~edge" else Vector3.ZERO)
+				var edge := look.put_mesh(ObjectModels.get_mesh(part), node, low if part == "boards~edge" else Vector3.ZERO, part == "boards~edge")  # The grass along the side is too thin to throw a shadow.
 				edge.rotation.y = -side * PI * 0.5
 				if part == "boards~edge":
 					edge.set_meta("bed", thing.id == Land.LAWN)

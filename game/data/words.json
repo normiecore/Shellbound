@@ -59,6 +59,7 @@
   "wake": "Touch anywhere to wake up.",
   "show": "Drag to look along the coast. Touch a place to show it to %s.",
   "turn_it": "Touch it now to turn it.",
+  "no_room_turned": "There is no room for it side on here.",
   "give": "Pull it up and carry it to %s's big face, at the front.",
   "no_room": "There is no room for that now. Move something, or put it in your satchel. Plants can go in there too.",
   "no_room_boards": "There is no room for that now. Garden boards from your satchel make more, past the edge.",
@@ -100,6 +101,8 @@
   "below": "It used to fit in a bell. All this time I've been going about as if I was the small one.",
   "pool": "All my years on this crab, and nobody ever said there was a pool.",
   "s_steps": "Those are worn in the middle. Somebody used them a lot.",
+  "shell_open": "A front door. In a hill. I've walked over somebody's house for years and never once wiped my feet.",
+  "old_house": "It knocked on its own front door. I'd have got locked out too, but I've never owned anything with a lock.",
   "boathouse": "It carried her out through the roof. And I've been asked to wipe my feet.",
   "boathouse_open": "That door's been shut as long as I've been coming here. I'd assumed it was a wall with ambitions.",
   "bath": "It wore the bath. I've had some odd homes, but I never once wore the plumbing.",
@@ -273,6 +276,8 @@
   "frogs": {"goal": "Turn the stone frogs", "say": "That stone frog's spitting at nobody. Touch it and it turns. I think it wants to be looking at the next one.", "stuck": "The water's got as far as this frog. Touch it till it looks at the next one along."},
   "bath": {"goal": "See what's behind the arch", "say": "There's a way along the bottom now, and an arch at the end of it with the light on. After you.", "stuck": "The steps go down here, and the stones go all the way across. Touch the arch by the fall."},
   "lamps": {"goal": "Look at the lamps in the water", "say": "Look at those lamps, on the old landing. Now look at them in the water. Somebody's got it wrong, and I don't think it's the water.", "stuck": "This lamp shows one thing and the water under it shows another. Touch the lamp and it turns."},
+  "vanes": {"goal": "Turn the weathervanes", "say": "Three weathervanes, and no two of them agree. The wind only comes from one side up here. Look at the ribbons.", "stuck": "This one's looking the wrong way. Give it a push round, until its nose is in the wind and the ribbon's behind it."},
+  "old_house": {"goal": "Look inside the old shell", "say": "That's a front door, that is. It seems rude not to go in. After you.", "stuck": "The door's here, half way into the hill. Touch it and we'll go in."},
   "prints": {"goal": "Follow the footprints in the wet sand", "say": "Somebody's been along here in boots. You can only see it where it's wet. Touch the last ones, and bring some sea with you.", "stuck": "They stop here, where the sand goes dry. Touch them, then pull the water up after your finger."},
   "hut": {"goal": "Look inside the buried hut", "say": "There's a whole hut under there. I'd been using it as a hill. After you.", "stuck": "The hatch, in the roof here. Touch it and we'll go down."},
   "boathouse": {"goal": "Look inside the boathouse", "say": "That door's been shut as long as I've been a crab. It isn't now. After you.", "stuck": "The boathouse door, at the end of the boards. Touch it and we'll go in."},
@@ -383,6 +388,48 @@
    "fish": "A fish. It says this isn't where it was going."
   }
  },
+ "vanes": {
+  "first": [
+   "A crab, cut out of copper. It's stiff with rust. Try a push.",
+   "Somebody small, in a scarf. Kite string has got wound round it, a good few times.",
+   "A house, or a shell with a door in. It turns, but nobody has asked it to for a while."
+  ],
+  "string": "The last of the string lets go, and the wind has it.",
+  "right": [
+   "It feels the wind, and stays. Its nose is out to sea and the ribbon's behind it.",
+   "That's two of them, looking the same way.",
+   "All three. They look as if they're going somewhere together."
+  ],
+  "hums": "Something hums, low down, as if somebody had blown across a bottle. It came from the hill.",
+  "open": "The wind has found its way in, and blown the grass off a front door. The top half of one, anyway. The rest has gone down with the hill."
+ },
+ "house": {
+  "first": "It goes round and up, the way shells do. Somebody has put a rug down.",
+  "again": "The door has shut itself, the way doors do up here.",
+  "after": "It smells of salt and flowerpots. Nobody is knocking, for now.",
+  "knock": "There's somebody at the door. You've only just come in by it.",
+  "knock_again": "There it goes again.",
+  "pictures": [
+   "A small person in a scarf, standing on a box. She's brought it a lamp, so that it can tell which house is its own.",
+   "Later. It had a front door, so people knocked. It got up for every one of them, and the ceiling got up with it.",
+   "The last to knock was the crab. It had only gone out for some air, and it didn't fit back in."
+  ],
+  "done": "So this was the last house it had that anybody could knock at. After this there was only one thing big enough, and that was the island.",
+  "wave": ["She waves as if she's been expecting you.", "They'd all like to come in. There's no hurry about it.", "It blinks, one eye and then the other. It would come in if it could."],
+  "lamp": "An old lamp, on a nail by the door. It isn't lit.",
+  "lamp_lit": "It has come on by itself. It seems to do that when somebody's in.",
+  "pots": "A row of pots, one bigger than the next. Somebody has kept moving something into the next size up.",
+  "bed": "Worn into a hollow. Whoever slept here went round in a circle first.",
+  "ask": "The lamp comes off its nail quite easily. It's always been for taking home.",
+  "take": "Take it home",
+  "leave": "Leave it here for now",
+  "got": "Doorway lamp",
+  "taken": "It was hung up so that somebody could find the way back. It can do the same for you.",
+  "home": [
+   "The lamp has lit itself. It must have heard you on the steps.",
+   "%s looks at the lamp, then at you. That's everybody in, then."
+   ]
+  },
  "prints": {
   "nipper": "There are footprints at the water's edge, and then there aren't. I think they need the sea.",
   "first": "Boots, and somebody very small beside them. They stop where the sand is dry. Pull the water up with a finger.",
@@ -582,6 +629,7 @@
   "small_lantern_string": "As bright as six fireflies.",
   "half_shell": "Half a shell. Somebody somewhere has the other half.",
   "deep_bell": "Somebody small lived in this until they weren't. There's a crab scratched on it.",
+  "door_lamp": "It goes out when you do, and lights when you come home.",
   "big_teapot": "Somebody small lived in it, and kept a smaller one as a hat. The lid stays off.",
   "ferry_bucket": "The crab used to fit in it. Let it down over the edge.",
   "tin_bath": "It has been a bath, a house and a hat. It's a bath again now.",

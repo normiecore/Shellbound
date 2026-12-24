@@ -3,7 +3,7 @@ extends Node
 ## Keeps the small quiet things to do in play/pastimes/ together: passes touches on to them, holds the view and the
 ## words while one is being done, and has the one button that ends it.
 
-const ALL := ["passing", "cup", "mending", "stars", "stones", "string", "shell", "plug", "sand", "knitting", "hearth", "chamber", "frogs", "bath", "lamps", "boathouse", "bucket", "perch", "prints", "hut", "lookout"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
+const ALL := ["passing", "cup", "mending", "stars", "stones", "string", "shell", "plug", "sand", "knitting", "hearth", "chamber", "frogs", "bath", "lamps", "boathouse", "bucket", "perch", "vanes", "house", "doors", "prints", "hut", "lookout"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
 const LEAVE := 54.0  ## Size of the button.
 const CREAM := Color("fff4dc")
 const NONE := -99
@@ -197,8 +197,13 @@ func gap_ashore(at: Vector2) -> float:
 	return INF if game.together.party else all.reduce(func(least: float, p: Pastime) -> float: return minf(least, p.gap_ashore(at)), INF)
 
 
+## The nearest to the finger goes first. Two of them can stand close together.
 func tap_ashore(at: Vector2, origin: Vector3, ray: Vector3) -> bool:
-	return game.together.party == null and all.any(func(p: Pastime) -> bool: return p.tap_ashore(at, origin, ray))
+	if game.together.party:
+		return false
+	var order := range(all.size()).map(func(i: int) -> Array: return [all[i].gap_ashore(at), i])
+	order.sort()
+	return order.any(func(o: Array) -> bool: return all[o[1]].tap_ashore(at, origin, ray))
 
 
 func tap_resting(at: Vector2, origin: Vector3, ray: Vector3) -> bool:

@@ -32,7 +32,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 				game.dressing.touch_line(thing, at)
 		"sewing_basket": game.dressing.touch_basket(thing)
 		"fire_ring": game.cooking.touch_fire(thing)
-		"lantern": _lantern(thing)
+		"lantern", "door_lamp": _lantern(thing)
 		"water_bowl", "small_pond": _splash(thing)
 		"table": _table(thing)
 		"bench", "tarp_shelter", "flat_stone", "little_boat", "low_wall": sit(thing)

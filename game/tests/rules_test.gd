@@ -154,6 +154,8 @@ func test_guide() -> void:
 				"bath": sim.mark_seen("bath")
 				"lamps": sim.mark_seen("boathouse_open")
 				"boathouse": sim.mark_seen("boathouse")
+				"vanes": sim.mark_seen("shell_open")
+				"old_house": sim.mark_seen("old_house")
 				"prints": sim.mark_seen("hut_open")
 				"hut": sim.mark_seen("hut")
 				"socks": Tales.take_sock(sim)
