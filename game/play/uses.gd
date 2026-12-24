@@ -294,9 +294,9 @@ func given(thing: Dictionary, how: String, id: String) -> bool:
 
 ## Whether something let go over this would stay there now.
 func takes(thing: Dictionary, how: String, id: String) -> bool:
-	if thing.get("id") == "keepsake_shelf":
-		return how == "keepsake" and Shelf.fits(thing, id) and Shelf.shows(thing).size() < Shelf.room(thing)
-	return thing.get("id") == "table" and thing.get("holds") == null or game.furniture.takes(thing, how, id)
+	if thing.get("id") in Shelf.CHOSEN:
+		return Shelf.first_free(thing, how) >= 0
+	return game.furniture.takes(thing, how, id)
 
 
 ## What to say when something small was let go over what has no use for it: the two nearest things at home that would have

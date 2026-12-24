@@ -49,6 +49,18 @@ func calm() -> void:
 	main.hands._warm_for = 0.0
 
 
+## A shelf or a table was opened by a touch, and is seen from close by: what stands there is touched next.
+func from_close_by(id: String, how: String, what: String, had: int) -> bool:
+	await until(func() -> bool: return main.close.has_view() and main.view.held == 0.0 and main.hud.cloth.out > 0.95, "%s is seen from close by" % id)
+	for place in Shelf.places(thing(id)).size():
+		if not Shelf.at(thing(id), place).is_empty():
+			await tap_at(on_screen(main.home.things[int(thing(id).uid)].global_transform * (Shelf.places(thing(id))[place] + Vector3(0, 0.1, 0))))
+			await wait(0.5)
+	main.hud.cloth.open = false
+	await until(func() -> bool: return not main.close.has_view() and main.view.held == 0.0, "and the view goes back from %s" % id)
+	return has(how, what) >= had
+
+
 # --- Toddler -------------------------------------------------------------------------------------------------------------
 
 
@@ -111,6 +123,8 @@ func comes_back(id: String, how: String, what: String, had: int) -> bool:
 		await tap_at(on_screen(node.global_transform * spot))
 		for i in 15:
 			await wait(0.2)
+			if main.shelf.is_on():
+				return await from_close_by(id, how, what, had)
 			if has(how, what) >= had or how == "dish" and hash(thing(id)) != full:
 				return true
 		if thing(id).is_empty():
