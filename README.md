@@ -102,3 +102,7 @@ first two change, and players see none of them.
 - `scripts/export-web.sh` builds the phone browser version.
 - `scripts/` and `.github/workflows/` build it and send it to TestFlight. See
   [docs/TESTFLIGHT.md](docs/TESTFLIGHT.md).
+
+## Copyright
+
+Copyright © 2026 normiecore. All rights reserved. What that covers, and whose other work is in here: [COPYRIGHT.md](COPYRIGHT.md).
