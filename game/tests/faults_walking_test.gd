@@ -186,6 +186,7 @@ func case_the_word_satchel_opens_the_satchel() -> void:
 func case_the_credits_are_put_away_after_hours() -> void:
 	await open_home(home_with([]))
 	main.open_settings()
+	await press("More")
 	await press("Credits")
 	await wait(0.5)
 	await put_away(5.0)

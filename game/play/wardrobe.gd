@@ -650,7 +650,10 @@ func act_for(thing: Dictionary) -> void:
 
 func _to_sew(id: String) -> Dictionary:
 	var about := Wardrobe.about(id)
-	return {"kind": "sew", "id": id, "picture": picture(id, ""), "under": "%d flowers" % int(about.cost.flower) if about.cost.has("flower") else Satchel.list(about.cost), "name": short_name(about.name)}
+	var thing := {"kind": "sew", "id": id, "picture": picture(id, ""), "under": "%d flowers" % int(about.cost.flower) if about.cost.has("flower") else Satchel.list(about.cost), "name": short_name(about.name)}
+	if not about.cost.has("flower"):
+		thing.cost = about.cost
+	return thing
 
 
 static func _first_up(text: String) -> String:

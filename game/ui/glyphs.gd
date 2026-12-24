@@ -13,7 +13,7 @@ const FOOT := Color("b98a5c")  ## The bare clay under the glaze.
 const CELL := 72.0  ## Room for one, in points. The largest is a time of day.
 const ACROSS := 8
 const SHARP := 3.0
-const MARKS := ["sound", "music", "touch", "labels", "ideas", "text", "still", "down", "right", "left", "ask", "tick"]
+const MARKS := ["sound", "music", "touch", "labels", "ideas", "text", "still", "down", "right", "left", "ask", "tick", "more"]
 
 static var sheet: Texture2D
 static var _place := {}
@@ -36,6 +36,7 @@ static func paint(parent: Node, pictures: Dictionary) -> void:
 	jobs.ring = func(on: CanvasItem, at: Vector2) -> void: on.draw_arc(at, 18.0, 0, TAU, 40, Color.WHITE, 7.0, true)
 	jobs.chosen = func(on: CanvasItem, at: Vector2) -> void: on.draw_arc(at, SkyDial.SIZE * 0.5 - 3.0, 0, TAU, 64, Cloth.THREAD, 5.0, true)
 	jobs.cog = func(on: CanvasItem, at: Vector2) -> void: _disc(on, at, 22.0)
+	jobs.round = func(on: CanvasItem, at: Vector2) -> void: _disc(on, at, Tray.CLOSER)
 	jobs.daisy = func(on: CanvasItem, at: Vector2) -> void: Cloth.daisy(on, at)  # On whatever is new.
 	var names := jobs.keys() + SkyDial.LIGHTS
 	var size := Vector2(ACROSS, ceili(names.size() / float(ACROSS))) * CELL
@@ -97,6 +98,12 @@ static func put(on: CanvasItem, what: String, at: Vector2, scale := 1.0, color :
 ## A glazed button with what stands for a kind of idea on it. "mind" is for all of them together.
 static func button(on: CanvasItem, what: String, at: Vector2, r: float, faint := 1.0) -> void:
 	put(on, "button:" + what, at, r / 20.0, Color(1, 1, 1, faint))
+
+
+## The button that puts a tray away, or says that something is done.
+static func closer(on: CanvasItem, at: Vector2, what: String, down := false) -> void:
+	put(on, "round", at, 0.93 if down else 1.0)
+	mark(on, what, at, 9.0, Cloth.CREAM, GLAZE)
 
 
 ## A sign by itself.
@@ -170,47 +177,12 @@ static func _mark(on: CanvasItem, what: String, at: Vector2, r: float, ink: Colo
 			line.call([Vector2(-0.28, -0.6), Vector2(0.32, 0), Vector2(-0.28, 0.6)])
 		"tick":
 			line.call([Vector2(-0.72, 0.02), Vector2(-0.22, 0.56), Vector2(0.74, -0.56)], w * 1.3)
+		"more":
+			for x: float in [-0.66, 0.0, 0.66]:
+				dot.call(x, 0, 0.21)
 		"ask":  # A question mark.
 			on.draw_arc(p.call(0, -0.40), r * 0.44, -PI * 1.02, PI * 0.42, 18, ink, w, true)
 			line.call([Vector2(0.10, 0.02), Vector2(0, 0.36)])
 			dot.call(0, 0.84, 0.17)
 		"left":
 			line.call([Vector2(0.28, -0.6), Vector2(-0.32, 0), Vector2(0.28, 0.6)])
-
-
-static var _woven: ImageTexture
-
-
-## Two threads of the weave, to be repeated all over a cloth in one drawing.
-static func _weave() -> ImageTexture:
-	if _woven == null:
-		var picture := Image.create_empty(2, 6, false, Image.FORMAT_RGBA8)
-		picture.fill(Color(Cloth.DYE_DARK, 0.0))
-		for x in 2:
-			picture.set_pixel(x, 0, Color(Cloth.DYE_DARK, 0.18))
-			picture.set_pixel(x, 3, Color(Cloth.DYE_DARK, 0.42))
-		_woven = ImageTexture.create_from_image(picture)
-	return _woven
-
-
-## A strip of the satchel's cloth hanging down, unrolled as far as `out` (0 to 1), with what is still rolled at its foot.
-static func strip(on: CanvasItem, box: Rect2, out: float) -> void:
-	on.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	var high := box.size.y * out
-	if high < 1.0:
-		return
-	var left := box.position.x
-	var right := box.end.x
-	var top := box.position.y
-	var foot := top + high
-	for i in 5:
-		on.draw_rect(Rect2(left - i * 2.0, top + 4.0, box.size.x + i * 4.0, high + i * 2.0), Color(0.02, 0.06, 0.10, 0.09))
-	on.draw_rect(Rect2(left, top, box.size.x, high), Cloth.DYE)
-	on.draw_texture_rect(_weave(), Rect2(left, top, box.size.x, high), true)
-	for x: float in [left + 5.0, right - 5.0]:
-		on.draw_line(Vector2(x, top + 3.0), Vector2(x, foot - 3.0), Color(Cloth.THREAD, 0.75), 1.6)
-	on.draw_line(Vector2(left, top), Vector2(right, top), Cloth.THREAD, 2.4)
-	var roll := lerpf(3.0, 15.0, 1.0 - out)
-	for i in 6:  # Rounder where it is still rolled, and only a hem once it hangs.
-		var k := i / 5.0
-		on.draw_rect(Rect2(left - 2.0, foot - roll * 0.5 + roll * k * 0.8, box.size.x + 4.0, roll * 0.2 + 0.6), Cloth.THREAD.lerp(Cloth.DYE, 0.72 * absf(k - 0.35) if out > 0.98 else 0.45 + 0.4 * absf(k - 0.3)))
