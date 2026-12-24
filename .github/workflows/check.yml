@@ -10,9 +10,9 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: check-${{ github.ref }}
-  cancel-in-progress: true
+concurrency:  # A new push to a pull request ends its last run. On main every commit is tested to the end, because a build needs that.
+  group: check-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   export:

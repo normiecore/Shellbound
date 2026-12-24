@@ -6,6 +6,7 @@ extends Node
 ## On the front edge of the shell with their legs hanging, or on the ground beside the player.
 const SEATS := [Vector3(-2.2, 9.35, Home.FRONT + 0.3), Vector3(-0.75, 9.35, Home.FRONT + 0.3), Vector3(0.7, 9.35, Home.FRONT + 0.3)]  ## Bartle takes the first when he visits.
 const NEAR_LADDER := Vector2i(3, 5)
+const NEWS := ["first", "parcel", "thanks", "off", "moment", "choice", "ride", "ask"]  ## What Folk.next gives that hasn't been heard yet and matters. The rest is company.
 const ALOFT := 0.7  ## Middle of somebody sitting, above their seat.
 
 var game: Node
@@ -80,7 +81,7 @@ func refresh() -> void:
 	for who: String in seated:  # Bartle has come for the day, and that is his place.
 		if is_instance_valid(_home.bartle) and seated[who].position.is_equal_approx(SEATS[0]):
 			seated[who].position = SEATS[_free_seats()[0]]
-	var there: Array = Folk.of(game.sim).aboard.map(func(seat: Dictionary) -> String: return seat.who)
+	var there: Array = Folk.seats(game.sim).map(func(seat: Dictionary) -> String: return seat.who)
 	for who: String in seated.keys():
 		if who not in there:
 			if is_instance_valid(seated[who]) and not _off.has(who):
@@ -163,7 +164,7 @@ func is_sitting_at(tile: Vector2i) -> bool:
 func _point_out() -> void:
 	if game.mode != game.Mode.HOME or game.rooms.on() or game.crab_is_moving():
 		return
-	for seat: Dictionary in Folk.of(game.sim).aboard:
+	for seat: Dictionary in Folk.seats(game.sim):
 		if Folk.has_landed(game.sim, seat) and seated.has(seat.who) and not _said_here.has(seat.id):
 			_said_here[seat.id] = true
 			game.nipper.later(_fill(Folk.rides()[seat.id].here))
@@ -243,17 +244,36 @@ func _play(who: String, lines: Array, done: Callable) -> void:
 	if lines.is_empty():
 		done.call()
 		return
+	var whom: Node3D = _cast(who).get("node")
+	if whom:
+		talks_to(whom, Folk.name_of(who, game.sim), lines.map(func(line: String) -> String:
+			var said := _fill(line.substr(_mark(line).length()))
+			var speaker := _speaker(who, line)
+			return Sayings.TOLD + said if speaker == "" else said if speaker == who else speaker + ": " + said), done)
+		return
 	var speaker := _speaker(who, lines[0])
 	var group := []
 	for line: String in lines:
 		if _speaker(who, line) != speaker:
 			break
 		group.append(_fill(line.substr(_mark(line).length())))
-	var talks: PersonModel = seated.get(speaker, _caller if speaker != "" and speaker == _caller_who else (game.shore.people.get(speaker) if game.shore else null))
-	if is_instance_valid(talks):
-		talks.talking = 2.6
 	var called := "" if speaker == "" else ("Nipper" if speaker == "nipper" else Folk.name_of(speaker, game.sim))
 	game.hud.open_talk(called, group, _play.bind(who, lines.slice(group.size()), done))
+
+
+## Where somebody is and what they are called, or {} if they are nowhere to be seen.
+func _cast(who: String) -> Dictionary:
+	var there: Variant = game.nipper.body if who == "nipper" else seated.get(who, _caller if who == _caller_who else (game.shore.people.get(who) if game.shore else null))
+	if not is_instance_valid(there) or not there.is_visible_in_tree():
+		return {}
+	return {"node": there, "name": "Nipper" if who == "nipper" else Folk.name_of(who, game.sim)}
+
+
+## They look between the player and the view, so that their face can be seen.
+func talks_to(whom: Node3D, called: String, lines: Array, after: Callable) -> void:
+	game.close.talk(whom, called, lines, after, {"cast": _cast})
+	if whom is PersonModel and whom.action == "" and game.shore:
+		whom.rotation.y = game.close.faces(whom.get_parent())
 
 
 ## The "nell: " or ": " at the start of a line that is not the speaker's own, or "".
@@ -321,6 +341,27 @@ func _come_aboard(who: String, ride: String) -> void:
 		_along.go([step_up + Vector2i(1, -1)] as Array[Vector2i], true)
 		if _along.is_walking():
 			shore.stands[who] = _along._path[-1])  # Where they are to be found from now on.
+
+
+## Everybody who can be talked to here, for play/beckon.gd.
+func about() -> Array:
+	var out := []
+	var here := {}
+	if game.shore:
+		for who: String in game.shore.people:
+			here[who] = ["beach", game.ashore.go_and_talk.bind(who)]
+	else:
+		for who: String in seated:
+			here[who] = ["aboard", talk.bind(who, "aboard")]
+		if _caller_who != "":
+			here[_caller_who] = ["home", talk.bind(_caller_who, "home")]
+		if is_instance_valid(game.home.bartle):
+			out.append({"node": game.home.bartle, "new": Folk.next(game.sim, "bartle", "home").kind in NEWS, "touch": talk.bind("bartle", "home")})
+	for who: String in here:
+		var there := _cast(who)
+		if not there.is_empty():
+			out.append({"node": there.node, "new": Folk.next(game.sim, who, here[who][0]).kind in NEWS, "touch": here[who][1]})
+	return out
 
 
 # --- Handing over -------------------------------------------------------------------------------------------------------

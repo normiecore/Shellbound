@@ -66,7 +66,7 @@ static func new_visit(sim: Sim, now: float) -> void:
 	f.visit = int(sim.state.visit.number)
 	f.about = {}
 	f.today = {}
-	for seat: Dictionary in f.aboard.duplicate():
+	for seat: Dictionary in seats(sim):
 		if not has_landed(sim, seat):
 			seat.erase("landed")
 		elif not seat.has("landed"):
@@ -129,7 +129,7 @@ static func usual_place(sim: Sim, who: String) -> String:
 
 
 static func is_aboard(sim: Sim, who: String) -> bool:
-	return of(sim).aboard.any(func(seat: Dictionary) -> bool: return seat.who == who)
+	return seats(sim).any(func(seat: Dictionary) -> bool: return seat.who == who)
 
 
 ## Who else is on this beach. It is settled the first time anyone looks, and stays so for the visit.
@@ -239,7 +239,7 @@ static func heard(sim: Sim, who: String, what: Dictionary, now: float) -> Dictio
 				_say(sim, what.id)
 			else:
 				Favours.tell(sim, what.id, now)
-				for seat: Dictionary in f.aboard:
+				for seat: Dictionary in seats(sim):
 					if rides()[seat.id].get("stays", "") == what.id:  # Not this time, but the next.
 						seat.walks = int(sim.state.crab.walks)
 						seat.erase("landed")
@@ -331,8 +331,13 @@ static func _ride_for(sim: Sim, who: String) -> String:
 	return ""
 
 
+## Who is sitting on the crab. Somebody from a newer build, whom this one doesn't know, stays in the save and out of the way.
+static func seats(sim: Sim) -> Array:
+	return of(sim).aboard.filter(func(seat: Dictionary) -> bool: return rides().has(seat.id))
+
+
 static func seat_of(sim: Sim, who: String) -> Dictionary:
-	for seat: Dictionary in of(sim).aboard:
+	for seat: Dictionary in seats(sim):
 		if seat.who == who:
 			return seat
 	return {}
@@ -355,7 +360,7 @@ static func has_landed(sim: Sim, seat: Dictionary) -> bool:
 
 ## The crab leans a little towards wherever somebody on its back is hoping to go.
 static func wish_for(sim: Sim, place: String) -> float:
-	return 3.0 if of(sim).aboard.any(func(seat: Dictionary) -> bool: return rides()[seat.id].get("to", "") == place) else 0.0
+	return 3.0 if seats(sim).any(func(seat: Dictionary) -> bool: return rides()[seat.id].get("to", "") == place) else 0.0
 
 
 static func get_off(sim: Sim, seat: Dictionary, now: float) -> Dictionary:

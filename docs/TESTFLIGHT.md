@@ -61,6 +61,8 @@ database: open the record `home-` followed by their code without spaces, note Cr
 Open [Actions > TestFlight](https://github.com/normiecore/teacuptide/actions/workflows/testflight.yml)
 and choose Run workflow, on `main`. It stops within a minute, before using a Mac, unless the Play test checks passed on
 that exact commit. If they are still running, wait for them and start it again.
+To send an earlier commit on main whose tests passed, put its whole name in the box called commit. It can't be older than
+the last build. Every merge to main is tested to the end, also when the next one follows soon.
 Apple usually takes 5 to 30 minutes to process an upload. The version and build number are shown in
 the game, so a bug report can say which build it came from. A TestFlight build lasts 90 days.
 

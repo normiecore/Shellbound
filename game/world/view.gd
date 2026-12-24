@@ -18,6 +18,7 @@ const SHOTS := {
 	"prow": {"yaw": PI, "pitch": 0.20, "distance": 9.5, "fov": 58.0, "lift": 2.6},
 	"shore": {"yaw": 2.95, "pitch": 0.40, "distance": 18.0, "fov": 48.0, "lift": 1.7},
 	"pool": {"yaw": -0.10, "pitch": 0.38, "distance": 17.0, "fov": 48.0, "lift": 1.9},
+	"dunes": {"yaw": -0.16, "pitch": 0.36, "distance": 17.5, "fov": 48.0, "lift": 1.7},
 	"frogs": {"yaw": -0.10, "pitch": 0.44, "distance": 21.0, "fov": 50.0, "lift": 1.7},
 	"lamps": {"yaw": 3.08, "pitch": 0.66, "distance": 14.5, "fov": 48.0, "lift": 0.0},
 	"vanes": {"yaw": 0.32, "pitch": 0.30, "distance": 22.5, "fov": 50.0, "lift": 0.6},
@@ -38,6 +39,7 @@ const LIMITS := {
 	"look": [0.55, 1.5, 0.05, 1.2, 0.0],
 	"shore": [0.36, 1.6, 0.16, 1.35, 12.0],
 	"pool": [0.36, 1.5, 0.16, 1.35, 12.0],
+	"dunes": [0.36, 1.5, 0.16, 1.35, 12.0],
 	"frogs": [0.36, 1.4, 0.16, 1.35, 12.0],
 	"lamps": [0.36, 1.6, 0.16, 1.35, 12.0],
 	"vanes": [0.36, 1.6, 0.16, 1.35, 12.0],
@@ -163,9 +165,38 @@ func frame(what: Dictionary, how_far := []) -> void:
 		_fade_in = BLINK
 
 
+## What the player's own hand has done to this view, to give to unframe() later.
+func kept() -> Dictionary:
+	return {"turn": turn, "tilt": tilt, "zoom": zoom, "slide": slide}
+
+
+## Back from such a view to the one before, just as the player had it, from wherever it is now.
+func unframe(to: String, was: Dictionary) -> void:
+	shot = to
+	framed = {}
+	reach = []
+	turn = was.turn
+	tilt = was.tilt
+	zoom = was.zoom
+	slide = was.slide
+	if not _now.is_empty():
+		_now.yaw = wrapf(_now.yaw + _hand.turn - turn, -PI, PI)
+		_now.pitch += _hand.tilt - tilt
+		_now.distance *= _hand.zoom / zoom
+		_now.lift *= minf(_hand.zoom, 1.0) / minf(zoom, 1.0)
+	_hand = {"turn": turn, "tilt": tilt, "zoom": zoom}
+	_focus += _slide - slide
+	_slide = slide
+
+
 ## Goes dim for a moment and is then simply there, for places too far apart to swing between.
 func blink() -> void:
 	_fade_in = BLINK
+
+
+## Whether the picture is still going dark, and shows the view before.
+func is_leaving() -> bool:
+	return _fade_in > 0.0
 
 
 ## What the player's hand has done becomes part of where the view starts from.

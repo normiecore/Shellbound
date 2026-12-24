@@ -11,7 +11,7 @@ const ROOM := 10.0  ## Seconds nobody has said anything before a caption nobody 
 const SMALL_NEWS := 18.0  ## Seconds nobody has said anything before small news from home.
 const LEDGE := 0.3  ## Height differences above this are jumped.
 const STAYS := 40.0  ## Seconds an idea keeps its place when something newer comes up.
-const LEADS_TO := {"berg": "ice", "tide_home": "tide", "pool_home": "pool"}  ## An idea at home, and the same one on the beach.
+const LEADS_TO := {"berg": "ice", "tide_home": "tide", "pool_home": "pool", "dunes_home": "dunes"}  ## An idea at home, and the same one on the beach.
 const PASSING := ["ride", "wait", "rest", "show", "extra", "lift"]  ## Nothing is lost when these make way at once.
 const SKIPS := {"look": 14.0, "sky": 22.0, "wear": 26.0, "choose": 60.0}  ## Nice to try, but nobody has to. He moves on after this many seconds.
 const LOOK_IN := [22.0, 34.0, 60.0]  ## Seconds without getting anywhere before he looks in on the player, each time. Then he lets them be.
@@ -470,19 +470,28 @@ func _praise(done: String) -> void:
 # --- Speaking ---------------------------------------------------------------------------------------------------------
 
 
-## `aloud` is for the few things that may be said while somebody rests.
-func say(text: String, seconds := 0.0, aloud := false) -> void:
+## `aloud` is for the few things that may be said while somebody rests. When he has just been touched his words stand over him,
+## where the player is looking. The view stays, because he is mostly talking about something else that is to be seen.
+func say(text: String, seconds := 0.0, aloud := false, over_him := false) -> void:
 	if text == "":
 		return
 	var line := _fill(text, idea)
 	_last = line
 	var held := seconds if seconds > 0.0 else 2.8 + line.length() * 0.05
-	game.hud.say(line, held, "Nipper", aloud, Names.spans(line, _names_in(idea)))
+	game.hud.say(line, held, "Nipper", aloud, Names.spans(line, _names_in(idea)), _head_on_screen if over_him else Callable())
 	if game.hud.hushed and not aloud:
 		return
 	_talking = minf(held, 0.5 + line.length() * 0.035)
 	life.speak(_talking)
 	game.sound.play("chirp")
+
+
+func _head_on_screen() -> Vector2:
+	var at: Vector3 = body.global_transform * Vector3(0, 0.75, 0)
+	if not body.is_visible_in_tree() or game.view.is_position_behind(at):
+		return Vector2.INF
+	var on: Vector2 = game.view.unproject_position(at)
+	return on if game.get_viewport().get_visible_rect().grow(-8.0).has_point(on) else Vector2.INF
 
 
 func later(text: String) -> void:
@@ -820,7 +829,7 @@ func ask(line := false, chosen := false) -> void:
 	life.show_place()
 	var lines: Dictionary = game.words.guide[idea.id]
 	var words: String = lines.stuck if _fill(lines.say, idea) == _last and lines.has("stuck") else lines.say
-	say(game.pastimes.suggest(words) if idea.id in ["rest", "wait"] else words + _where_from())
+	say(game.pastimes.suggest(words) if idea.id in ["rest", "wait"] else words + _where_from(), 0.0, false, not line)
 	show_it()
 
 
@@ -1066,7 +1075,7 @@ func _walk(dt: float) -> void:
 			if _open(_tile + d) and not ahead.has(_tile + d) and absf(_middle(_tile + d).y - _middle(_tile).y) < 0.3:
 				_path = [_tile + d] as Array[Vector2i]
 				break
-	if _path.is_empty() and _move_in <= 0.0 and not life.is_away() and not game.hands.busy() and not game.crabs.busy():
+	if _path.is_empty() and _move_in <= 0.0 and not life.is_away() and not game.hands.busy() and not game.crabs.busy() and not game.close.has_view():
 		_move_in = 0.7
 		var making := {} if game.shore else _making()
 		if not making.is_empty():
@@ -1121,8 +1130,10 @@ func stand_back(middle: Vector3, eye: Vector3, at_once := false) -> void:
 	var front := Vector2(eye.x - middle.x, eye.z - middle.z).normalized()
 	var best := _tile
 	var least := INF
-	for x in range(-2, 7):  # Anywhere at home: in a full garden there may be nothing free close by.
-		for y in range(-10, 7):
+	# Anywhere at home: in a full garden there may be nothing free close by.
+	var where := Rect2i(_tile - Vector2i(6, 6), Vector2i(13, 13)) if game.shore else Rect2i(-2, -10, 9, 17)
+	for x in range(where.position.x, where.end.x):
+		for y in range(where.position.y, where.end.y):
 			var t := Vector2i(x, y)
 			if not _open(t) or game.crabs.tiles().has(t):
 				continue

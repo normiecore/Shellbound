@@ -339,6 +339,13 @@ func gather() -> void:
 			continue
 		var at := func() -> Vector2: return on_screen(area.pickup_nodes[i].global_position + Vector3(0, 0.15, 0))
 		await bring(at)
+		for step in 5:  # The view only slides so far from where somebody stands. The rest is walked, as a player would.
+			if in_view(at.call()):
+				break
+			await tap_at(at.call().clamp(Vector2(40, 200), Vector2(350, 640)))
+			await wait(0.4)
+			await until(func() -> bool: return not main.walker.is_walking(), "walking towards %s at %s" % [spots[i].kind, area.place], 30.0)
+			await bring(at)
 		await tap_at(at.call())
 		await until(func() -> bool: return spots[i].taken, "picking up %s at %s %s" % [spots[i].kind, area.place, area.pickup_tile(i)], 30.0)
 		await wait(0.6)
@@ -479,8 +486,20 @@ func tend_all() -> void:
 			continue
 		var spot := await sight_of(plant)
 		var aim := "aimed at %s, tile there %s, touches %s" % [spot.round(), main.home.tile_under(main.view.project_ray_origin(spot), main.view.project_ray_normal(spot)), main._touches]
+		var done := func() -> bool: return not sim.has_gift(plant, now) if gift else not sim.can_care(plant)
+		main.hud.hush()
 		await tap_at(spot)
-		await until(func() -> bool: return not sim.has_gift(plant, now) if gift else not sim.can_care(plant), "tending the %s at %s, %s" % [plant.id, Sim.tile_of(plant), aim], 15.0)
+		for f in 60:
+			if done.call() or main.chores.busy() or main.hud.toast_text() != "":
+				break
+			await process_frame
+		# Somebody standing in front may have answered instead, or another plant. Then it is touched once more, as a player
+		# would. A touch that nothing answered is never tried again, because that is what this looks for.
+		if not done.call() and not main.chores.busy() and main.hud.toast_text() != "":
+			print("the %s at %s was not reached: \"%s\"" % [plant.id, Sim.tile_of(plant), main.hud.toast_text()])
+			await wait(5.0)
+			await tap_at(await sight_of(plant))
+		await until(done, "tending the %s at %s, %s" % [plant.id, Sim.tile_of(plant), aim], 15.0)
 		await wait(0.8)
 
 
@@ -791,12 +810,14 @@ func visit_crab(suggest: bool) -> void:
 			await wait(0.4)
 		if await pick_from_cloth("gift", gifts[0]):
 			var face := Vector2.ZERO
+			var to_eye := func(at: Vector2) -> float: return minf(at.distance_to(on_screen(main.crab.eye(0))), at.distance_to(on_screen(main.crab.eye(1))))
 			for again in 6:  # The crab looks at what is held out, so its eyes move.
 				face = Vector2.ZERO
 				for y in range(130, 700, 20):
 					for x in range(20, 370, 20):
-						if face == Vector2.ZERO and main.hands.near_face(Vector2(x, y)) and not main.hud.satchel_has(Vector2(x, y)):
-							face = Vector2(x, y)
+						var here := Vector2(x, y)  # As near an eye as can be: at the very edge a small movement of the head is enough to miss.
+						if main.hands.near_face(here) and not main.hud.satchel_has(here) and (face == Vector2.ZERO or to_eye.call(here) < to_eye.call(face)):
+							face = here
 				if face != Vector2.ZERO:
 					await carry(main.hands.finger, face)
 				if main.hands.carrying.get("face", false):

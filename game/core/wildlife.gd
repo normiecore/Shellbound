@@ -114,6 +114,16 @@ static func line(sim: Sim, id: String, light := "") -> String:
 	return a.meet if n == 0 else a.lines[(n - 1) % a.lines.size()]
 
 
+## The same for a talk up close. `says` in the data is what it says itself, one after another; everything else is about it.
+static func talk(sim: Sim, id: String, light := "") -> Array:
+	var says: Array = words_for(id, light).get("says", [])
+	var first := int(of(sim).lines.get(id, -1)) < 0
+	var told := Sayings.TOLD + line(sim, id, light)
+	if says.is_empty():
+		return [told]
+	return [told, says[0]] if first else [says[int(of(sim).lines[id]) % says.size()]]
+
+
 # --- Who is about -------------------------------------------------------------------------------------------------
 
 
@@ -139,6 +149,8 @@ static func candidates(place: String, light: String, weather := "clear", seats :
 
 ## How many sorts are about there at once: few at first, and more as things from there are grown at home.
 static func room(sim: Sim, place: String) -> int:
+	if place == "dunes":  # Empty until something grows there.
+		return Revive.step(sim, place)
 	return Links.room(sim, place, HOW_MANY.get(place, 3))
 
 
