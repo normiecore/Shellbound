@@ -1335,7 +1335,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if not ready.is_empty():
 		_tend(ready)
 		return
-	if hands.is_warm(thing):
+	if hands.is_warm(thing) and not uses.is_on_it(thing, at):  # What lies on it can be taken all the same.
 		hands.turn(thing)
 		return
 	if residents.tap_home(at) or crabs.tap_home(at, thing):
