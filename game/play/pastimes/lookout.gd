@@ -6,6 +6,7 @@ extends Pastime
 const PLACE := "long_sand"
 const FOOT := Vector3(7.55, 0.25, 4.35)  ## As world/dress/long_sand.gd puts it down.
 const CROWN := Vector3(1.95, 5.1, 1.5)
+const TRUNK := [Vector3(0, -0.05, 0), Vector3(0.13, 0.26, 0.02), Vector3(0.80, 1.15, 0.08), Vector3(1.35, 2.15, 0.12), Vector3(1.58, 3.0, 0.12)]  ## The middle of "palm_lean", as tools/kiln/sculpts/trees.py makes it.
 const STAND := Vector2i(14, 12)
 const BACK_AT := Vector2i(13, 13)
 const LANDS := Vector3(11.6, -0.15, 8.6)
@@ -30,17 +31,17 @@ func build() -> void:
 	var m := MeshKit.new(191)
 	m.stuff = "wood"
 	for i in 6:  # The steps, on the side anybody would come from.
-		var p := trunk(0.10 + 0.115 * i)
-		var way := (trunk(0.12 + 0.115 * i) - p).normalized()
+		var p := trunk(0.24 + 0.105 * i)
+		var way := (trunk(0.26 + 0.105 * i) - p).normalized()
 		var out := (Vector3(-0.8, 0, -0.35) - way * way.dot(Vector3(-0.8, 0, -0.35))).normalized()
-		m.stick(p + out * 0.17 - way.cross(out) * 0.14, p + out * 0.17 + way.cross(out) * 0.14, 0.032, Color("d9c199"), 5)
+		m.stick(p + out * 0.20 - way.cross(out) * 0.14, p + out * 0.20 + way.cross(out) * 0.14, 0.032, Color("d9c199"), 5)
 	m.stuff = "rope"
 	for i in 3:
-		var p := trunk(0.055 + 0.012 * i)
+		var p := trunk(0.17 + 0.012 * i)
 		var ring := []
 		var thick := []
 		for j in 11:
-			ring.append(p + Vector3(cos(j * TAU / 10.0) * 0.25, 0, sin(j * TAU / 10.0) * 0.25))
+			ring.append(p + Vector3(cos(j * TAU / 10.0) * 0.27, 0, sin(j * TAU / 10.0) * 0.27))
 			thick.append(0.024)
 		m.tube(ring, thick, Color("e2cfa4"), 5, 14)
 	var node: MeshInstance3D = game.look.put(m, beach, FOOT, false)
@@ -50,8 +51,10 @@ func build() -> void:
 
 ## Along the trunk, from its foot.
 static func trunk(k: float) -> Vector3:
-	var middle := Vector3(CROWN.x * 0.25, CROWN.y * 0.5, CROWN.z * 0.25)
-	return Vector3.ZERO.lerp(middle, k).lerp(middle.lerp(CROWN, k), k)
+	var at := clampf(k, 0.0, 1.0) * (TRUNK.size() - 1)
+	var i := mini(int(at), TRUNK.size() - 2)
+	var p: Vector3 = (TRUNK[i] as Vector3).cubic_interpolate(TRUNK[i + 1], TRUNK[maxi(i - 1, 0)], TRUNK[mini(i + 2, TRUNK.size() - 1)], at - i)
+	return p.rotated(Vector3.UP, -atan2(CROWN.z, CROWN.x)) * CROWN.y / 3.7
 
 
 func _seat() -> Vector3:
@@ -88,7 +91,7 @@ func began() -> void:
 	stage = CLIMBING
 	_t = 0.0
 	_step = 0
-	look_from = {"at": func() -> Vector3: return beach.global_transform * (FOOT + Vector3(1.6, 3.2, 1.2)), "yaw": 3.25, "pitch": 0.16, "distance": 11.0, "fov": 52.0, "lift": 0.0}
+	look_from = {"at": func() -> Vector3: return beach.global_transform * (FOOT + Vector3(0.6, 2.6, 0.6)), "yaw": 4.2, "pitch": 0.10, "distance": 7.0, "fov": 52.0, "lift": 0.0}
 	beach.show_trees(true)
 
 

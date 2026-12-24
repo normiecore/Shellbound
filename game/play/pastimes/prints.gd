@@ -219,13 +219,6 @@ func _lay_out() -> void:
 	_send()
 
 
-## No stars over the sheet of water. What can be picked up is still there after.
-func _hide_stars() -> void:
-	for node: Node3D in beach.pickup_nodes:
-		if node.has_node("star"):
-			node.get_node("star").visible = false
-
-
 func _settle_mound() -> void:
 	_mound.position = HutModels.HUT + Vector3(0, -1.35 * _slid, 0.0)
 	_mound.scale = Vector3(1.0 + 0.10 * _slid, 1.0 - 0.45 * _slid, 1.0 + 0.10 * _slid)
@@ -517,7 +510,6 @@ func _go_in() -> void:
 func began() -> void:
 	if not _shows:
 		_lay_out()
-	_hide_stars()
 	_for = 0.0
 	_idle = 0.0
 	_far = 0.0

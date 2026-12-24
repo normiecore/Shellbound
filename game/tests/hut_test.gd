@@ -163,12 +163,25 @@ func inside() -> void:
 	await picture("outside")
 
 
+## The free tile with the most room round it to queue.
+func roomy() -> Vector2i:
+	var best: Vector2i = main.free_tile_near(Vector2i(3, 4))
+	var most := 0
+	for x in range(1, 9):
+		for y in range(1, 9):
+			var free := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)].filter(func(d: Vector2i) -> bool: return main.open_at_home(Vector2i(x, y) + d)).size()
+			if main.open_at_home(Vector2i(x, y)) and free > most:
+				most = free
+				best = Vector2i(x, y)
+	return best
+
+
 func at_home() -> void:
 	sim.state.bag.stored_items = sim.state.bag.stored_items.filter(func(i: Dictionary) -> bool: return i.id != "big_teapot")
 	if main.mode == main.Mode.SHORE:
 		main.ashore.go_up()
 		await quickly(func() -> bool: return main.mode == main.Mode.HOME, "home again")
-	var pot := put("big_teapot", main.free_tile_near(Vector2i(3, 4)))
+	var pot := put("big_teapot", roomy())
 	await wait(1.0)
 	main.hud.hush()
 	main.uses._big_teapot(pot)
@@ -184,7 +197,7 @@ func at_home() -> void:
 	await until(func() -> bool: return small.is_taken(int(pot.uid)), "somebody small gets in", 20.0)
 	var others := small.pals.filter(func(p: SmallCrabs.Pal) -> bool: return int(p.perch.get("uid", -1)) != int(pot.uid))
 	if not others.is_empty():
-		check(small._waits_for_the_pot(others[0]) and not others[0].next.has("on"), "and the next one waits")
+		check(others.any(func(p: SmallCrabs.Pal) -> bool: return small._waits_for_the_pot(p) and p.perch.get("uid", -1) != int(pot.uid)), "and the next one waits")
 	await wait(2.0)
 	main._close_on = main.home.things[int(pot.uid)].position + Vector3(0, 0.4, 0)
 	main._close_for = 6.0

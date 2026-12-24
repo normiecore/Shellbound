@@ -94,7 +94,7 @@ func step(dt: float) -> void:
 		_wants_in -= dt
 		_left = left
 		for shore: Shore in land().parts():
-			shore.glimmer(game.time(), _lying if left > 0 and shore == part() else 0.0, _wants, game.less_motion())
+			shore.glimmer(game.time(), _lying if left > 0 and shore == part() and not game.pastimes.named("prints").on else 0.0, _wants, game.less_motion())
 		land().animate(game.time(), dt, game.person.position if game.shore else Vector3(99, 0, 99))
 	_mark_hook()
 	if game.mode == game.Mode.SHORE and land().inland:
