@@ -18,6 +18,9 @@ checks = {
     "both names are Teacup Tide": [info.get(k) for k in ("CFBundleDisplayName", "CFBundleName")] == ["Teacup Tide"] * 2,
     "no permission text has the old name": not any("shellbound" in str(v).lower() for k, v in info.items() if k.endswith("UsageDescription")),
     "iPhone only": info.get("UIDeviceFamily") == [1],
+    "stays upright on an iPhone": info.get("UISupportedInterfaceOrientations") == ["UIInterfaceOrientationPortrait"],
+    # An app for iPhones runs on iPads too. If it says it can only stand upright there, iPadOS 27 draws it on its side.
+    "turns with an iPad": len(set(info.get("UISupportedInterfaceOrientations~ipad", []))) == 4,
     "launch screen": "UILaunchStoryboardName" in info,
     "encryption answer": info.get("ITSAppUsesNonExemptEncryption") is False,
     "permission texts are not blank": all(v for k, v in info.items() if k.endswith("UsageDescription")),
