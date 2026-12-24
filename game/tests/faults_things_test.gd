@@ -102,6 +102,22 @@ func case_a_thing_touched_as_it_falls_still_lands() -> void:
 	check(main.home.things[int(item.uid)].position.is_equal_approx(main.home.rest_of(item).origin), "it stands on the ground")
 
 
+## The two things made of metal had no weight. They stood where they were let go at once, without a sound, and a touch
+## did not turn them.
+func case_a_thing_of_metal_lands_too() -> void:
+	await calm()
+	var lands: int = main.home.falling.size()
+	for id: String in ["tin_bath", "door_lamp"]:
+		sim.state.bag.stored_items.append({"id": id, "from_place": "long_sand", "skin": null})
+		main.hands.finger = on_screen(main.home.to_global(main.home.tile_middle(Vector2i(2 if id == "tin_bath" else 4, 3))))
+		main.hands.take_out("stored", id)
+		await wait(0.4)
+		main.hands.let_go()
+		check(main.home.falling.size() == lands + 1 and main.hands.is_warm(thing(id)), "the %s falls, and a touch turns it" % id)
+		await wait(0.8)
+		check(main.home.falling.size() == lands, "the %s has landed" % id)
+
+
 ## Makes something, leaves it to finish by itself, and sends the person to use `id` instead.
 func leave_work_for(id: String) -> void:
 	await pick_from_cloth("made", "tarp_shelter")

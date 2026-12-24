@@ -120,6 +120,7 @@ func test_objects() -> void:
 		check(ObjectModels.drawing(id).is_valid() and holds_something(ObjectModels.get_mesh(id)), "%s has a drawing of its own" % id)
 		check(words.objects.has(id) and words.objects[id] != "", "%s has a line for being touched" % id)
 		check(Hands.MATTER.has(id) or FurnitureModels.fact("MATTER", id) != null, "%s sounds like what it is made of when it is put down" % id)
+		check(Hands.HEAVY.has(Hands.matter(id)), "%s has a weight, or it never lands" % id)
 		for m: String in thing.cost:
 			check(m in MATERIALS and thing.cost[m] > 0, "%s is paid for with what washes up, not %s" % [id, m])
 		if Groundwork.is_surface(id):
