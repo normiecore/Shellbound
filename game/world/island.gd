@@ -2,6 +2,7 @@ class_name Island
 extends Node3D
 ## The island the crab walks around: hills, trees and coast seen from the water, and where each landing is.
 
+const LAND := "res://look/land.res"
 const ORDER := ["long_sand", "river_mouth", "grass_shoulder", "sounding_caves", "washing_cove"]
 const SHORE_AT := 136.0  ## Middle of each landing, from the middle of the island.
 const WALK_AT := 171.0  ## How far out the crab walks.
@@ -13,6 +14,7 @@ const ACROSS := 641
 const OUT_AT_SEA := 159.0
 
 var _sights: Sights
+var _left_out := []  ## What _leave_out was last asked for.
 var _pieces := {}  ## Each piece of land, and what grows on it, to its number (see Growth.piece_at).
 static var _spot_place := ""
 static var _heights := PackedFloat32Array()
@@ -47,8 +49,10 @@ static func crab_pose(from: String, to: String, t: float) -> Array:
 
 
 func build(look: Look) -> void:
-	for i in _stored("pieces").size():
-		var land := look.put_mesh(_stored("pieces")[i], self)
+	var kept := load(LAND)  # Held until all of it is used, or every _stored() would read the whole file again.
+	var pieces: Array = _stored("pieces")
+	for i in pieces.size():
+		var land := look.put_mesh(pieces[i], self)
 		land.name = "land_%d" % i
 		_pieces[land] = i
 		land.material_override = look.land
@@ -64,6 +68,8 @@ func build(look: Look) -> void:
 	_sights = Sights.new()
 	add_child(_sights)
 	_sights.build(look)
+	heights()  # Asked for on every frame, and from the same file.
+	kept = null
 	look.set_depth_map(load("res://look/tex/coast.png") as Texture2D)
 
 
@@ -71,17 +77,30 @@ func build(look: Look) -> void:
 func seen_from(place: String) -> void:
 	var here := ORDER.find(Shore.landing_of(place))
 	_sights.visible = here < 0
+	_leave_out(here, 0.5, 0.0)
+
+
+## The same from home, while the crab rests at a landing. Looking down from the height the view starts at, the nearest
+## hills hide nearly as much as they do from the beach. From lower or further off more shows over them, and all the middle.
+func seen_from_home(place: String, looking_down: bool) -> void:
+	_sights.visible = true
+	if looking_down:
+		_leave_out(ORDER.find(place), 1.0, 0.0)
+	else:
+		_leave_out(ORDER.find(place), 1.5, 2.5)
+
+
+## How far round the island something may be and still be drawn, in landings: `coast` for the coast and `middle` for the
+## hills inside it.
+func _leave_out(here: int, coast: float, middle: float) -> void:
+	if _left_out == [here, coast, middle]:
+		return
+	_left_out = [here, coast, middle]
 	for node: Node3D in _pieces:
 		var piece: int = _pieces[node]
-		var near := piece % 5
-		if piece >= 15 or here < 0:
-			node.visible = true
-		elif piece >= 10:
-			node.visible = near == here
-		elif piece >= 5:
-			node.visible = near == here or (near + 1) % 5 == here
-		else:
-			node.visible = near == here
+		var at := piece % 5 + (0.5 if piece >= 5 and piece < 10 else 0.0)
+		var away := absf(wrapf(at - here, -2.5, 2.5))
+		node.visible = here < 0 or piece >= 15 or away <= (middle if piece >= 10 else coast)
 
 
 func height(x: float, z: float) -> float:
@@ -121,7 +140,7 @@ static func heights() -> PackedFloat32Array:
 
 ## What tools/make_island.py worked out: "heights", "pieces" of land, and "things" that grow on it.
 static func _stored(what: String) -> Variant:
-	return (load("res://look/land.res") as Resource).get_meta(what)
+	return (load(LAND) as Resource).get_meta(what)
 
 
 ## A point in the space of the nearest landing, whose name is left in `_spot_place`: along the shore, and out to sea.

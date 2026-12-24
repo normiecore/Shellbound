@@ -10,7 +10,7 @@ const CLOSE := [0.0, 0.5, 1.0, 1.5]  ## The same once there is nobody to leave i
 const PACE := 0.75
 const STAY := [26.0, 55.0]  ## Seconds in one spot.
 const SHY := 1.7  ## This near, Tuck is only two eyes.
-const DUG := 0.17
+const DUG := 0.19
 
 var home: Home  ## Or null on a beach.
 var keep_off := {}  ## Tiles somebody else is on or on the way to.
@@ -44,10 +44,9 @@ func _init(look: Look) -> void:
 		c.name = who
 		c.scale = Vector3.ONE * 1.15
 		add_child(c)
-	Gather.under(self, look)
 
 
-func one(who: String) -> Node3D:
+func one(who: String) -> Animal:
 	return get_node(who)
 
 
@@ -368,10 +367,13 @@ func _move(i: int, who: String, time: float, dt: float, watcher: Vector3, crab_m
 			right *= 1.0 - _down
 	var ease_in := 1.0 if dt == 0.0 or _arriving and not c.visible else 1.0 - exp(-dt * 10.0)
 	var to := Vector3(spot.x, 0, spot.z)
+	var was := Vector3(c.position.x, 0, c.position.z)
 	c.position = Vector3(lerpf(c.position.x, to.x, ease_in), 0.0, lerpf(c.position.z, to.z, ease_in))
 	c.position.y = up + 0.05 * beat
 	if who == talking:
 		facing = faces
 	c.rotation.y = lerp_angle(c.rotation.y, facing, 1.0 if dt == 0.0 else 1.0 - exp(-dt * 8.0))
-	c.get_node("claw_l").rotation.x = -1.2 * left
-	c.get_node("claw_r").rotation.x = -1.2 * right
+	c.raised = Vector2(left, right)
+	c.near = c.transform.affine_inverse() * (watcher - position + Vector3(0, 1.1, 0)) if near < 6.0 else Vector3.INF
+	c.play("go" if walks else "rest")
+	c.step(dt, was.distance_to(Vector3(c.position.x, 0, c.position.z)) / c.scale.x)
