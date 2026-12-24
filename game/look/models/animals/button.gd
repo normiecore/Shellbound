@@ -92,8 +92,8 @@ static func build(a: Animal, _kind: int) -> void:
 	a.joint("splint", Vector3(0.053, 0.012, -0.036), "leg_br")
 	var silver := Color("cfd6da")
 	m.stuff = "smooth"
-	m.tube([Vector3(0.0715, 0.0125, -0.112), Vector3(0.0725, 0.0125, -0.040), Vector3(0.0715, 0.0125, 0.026)], [0.0075, 0.0048, 0.0058], silver, 6, 5)
-	m.ball(Vector3(0.0715, 0.0150, 0.044), Vector3(0.0075, 0.0135, 0.0230), silver.lightened(0.12), 9, 5)
+	m.tube([Vector3(0.0715, 0.0125, -0.112), Vector3(0.0725, 0.0125, -0.040), Vector3(0.0715, 0.0125, 0.026)], [0.0075, 0.0048, 0.0058], silver, 5, 4)
+	m.ball(Vector3(0.0715, 0.0150, 0.044), Vector3(0.0075, 0.0135, 0.0230), silver.lightened(0.12), 7, 4)
 	m.stuff = "cloth"
 	for z: float in [-0.052, -0.039, -0.022]:
 		m.surf(10, 3, func(u: float, v: float) -> Vector3:
