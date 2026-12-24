@@ -8,7 +8,8 @@ const KINDS := [
 	{"id": "pacific", "name": "Pacific", "big": 1.09, "mantle": "35333a", "quill": "26242b", "bill": "cda646", "tip": "b04030", "legs": "c9a352", "eye": "f1ead8", "ring": "c79a48", "deep": 1.95, "long": 1.22, "spots": 0},
 	{"id": "kelp", "name": "Kelp", "big": 1.04, "mantle": "3c3b42", "quill": "28262d", "bill": "cfae52", "tip": "cfae52", "legs": "a5a07c", "eye": "efe6cc", "ring": "b8623c", "deep": 1.36, "long": 1.10, "spots": 3},
 ]
-const ABOUT := {"size": 0.52, "coat": "feather", "speed": 0.65, "gait": "strut", "stride": 0.17, "bob": 0.0, "flap": {"rate": 2.3, "high": 0.62, "low": 0.42, "glide": 0.55, "rhythm": 0.22}, "hidden": ["cap", "cap_down"], "perch": true, "reach": 0.75}
+const ABOUT := {"size": 0.52, "coat": "feather", "speed": 0.65, "gait": "strut", "stride": 0.17, "bob": 0.0, "flap": {"rate": 2.3, "high": 0.62, "low": 0.42, "glide": 0.55, "rhythm": 0.22}, "hidden": ["cap", "cap_down"], "perch": true, "reach": 0.75,
+	"face": {"yaw": 0.78, "top": -0.14, "slant": -0.16}}
 const WHITE := Color("f4efe4")
 const SPECK := Color("75614f")
 const CAP := Vector3(0, 0.0055, 0.200)  ## Where it puts the bottle top down.
@@ -54,19 +55,21 @@ static func build(a: Animal, kind: int) -> void:
 	# Bill: straight, then hooked over at the end, with a bulge below just before it. On the Pacific gull it is as deep as a thumb.
 	var d: float = k.deep
 	var l: float = k.long
-	a.loft([Vector3(0, 0.2620, 0.148) * g, Vector3(0, 0.2612, 0.148 + 0.026 * l) * g, Vector3(0, 0.2592, 0.148 + 0.044 * l) * g, Vector3(0, 0.2545 - 0.0030 * (d - 1.0), 0.148 + 0.060 * l) * g],
-			[Vector2(0.0088 * sqrt(d), 0.0098 * d) * g, Vector2(0.0064 * sqrt(d), 0.0074 * d) * g, Vector3(0.0056 * sqrt(d), 0.0064 * d, 0.0074 * d) * g, Vector2(0.0018 * sqrt(d), 0.0024 * d) * g],
-			func(u: float, v: float, _p: Vector3) -> Color:
-				if id == "kelp":  # Red on the lower half only.
-					return bill.lerp(Color("b03f30"), smoothstep(-0.05, -0.35, Figure.up_of(u)) * smoothstep(0.42, 0.52, v) * smoothstep(0.86, 0.76, v))
-				return bill.lerp(tip, smoothstep(0.50, 0.60, v)), 8, 8)
+	var shade := func(under: bool) -> Callable: return func(_u: float, v: float, _p: Vector3) -> Color:
+		if id == "kelp":  # Red on the lower half only.
+			return bill.lerp(Color("b03f30"), (1.0 if under else 0.0) * smoothstep(0.42, 0.52, v) * smoothstep(0.86, 0.76, v))
+		return bill.lerp(tip, smoothstep(0.50, 0.60, v))
+	var along := [Vector3(0, 0.2620, 0.148) * g, Vector3(0, 0.2612, 0.148 + 0.026 * l) * g, Vector3(0, 0.2592, 0.148 + 0.044 * l) * g, Vector3(0, 0.2545 - 0.0030 * (d - 1.0), 0.148 + 0.060 * l) * g]
+	var wide := [0.0088 * sqrt(d) * g, 0.0064 * sqrt(d) * g, 0.0056 * sqrt(d) * g, 0.0018 * sqrt(d) * g]
+	var above := [0.0098 * d * g, 0.0074 * d * g, 0.0064 * d * g, 0.0024 * d * g]
+	a.loft(along, range(4).map(func(i: int) -> Vector3: return Vector3(wide[i], above[i], 0.0016 * g)), shade.call(false), 8, 6)
+	a.joint("jaw", Vector3(0, 0.2600, 0.136) * g, "head")
+	along[3] = Vector3(0, 0.2550 - 0.0030 * (d - 1.0), 0.148 + 0.053 * l) * g
+	a.loft(along, range(4).map(func(i: int) -> Vector3: return Vector3(wide[i] * 0.92, 0.0010 * g, [0.0098, 0.0074, 0.0072, 0.0018][i] * d * g)), shade.call(true), 7, 6)
+	a.on("head")
 	var eye := Vector3((0.0268 if id != "pacific" else 0.0280) * stout, 0.2775, 0.1235) * g
-	var size := 0.0088 * g * (0.94 if large else 1.0)
-	a.eyes(eye, size, Color(k.eye) if k.eye != "" else null, Vector3(0.88, 0.06, 0.46), 0.50)
-	if k.ring != "":
-		a.on("eyes")  # The ring shuts with the eye.
-		for s: float in [-1.0, 1.0]:
-			m.ball(Vector3(eye.x * s, eye.y, eye.z), Vector3(0.0052, 0.0100, 0.0100) * g, Color(k.ring), 9, 4)
+	Face.eyes(a, Vector3(eye.x * 0.86, eye.y + 0.0005 * g, eye.z + 0.0005 * g), 0.0124 * g * (0.94 if large else 1.0), {"lid": Color(k.ring).lerp(WHITE, 0.25) if k.ring != "" else SPECK.lerp(WHITE, 0.4),
+			"iris": Color(k.eye) if k.eye != "" else Color("5d4836"), "yaw": ABOUT.face.yaw, "pupil": 0.55})
 	# A bottle top: once in the bill, once on the sand.
 	m.glow = 0.0
 	a.joint("cap", Vector3(0, 0.250, 0.148 + 0.052 * l) * g, "head")

@@ -8,7 +8,8 @@ const KINDS := [
 	{"id": "young", "name": "Green young one", "back": "8d9472", "mark": "4f5341", "light": "d2d3b0", "belly": "dcd9ba", "throat": "e2dfc2", "head": "9aa07f", "leg": "7f8567", "eye": "a57f48", "crest": 0.62, "whole": 0.60, "face": 1.32},
 	{"id": "frilled", "name": "Frill-necked lizard", "back": "8f7a66", "mark": "54463d", "light": "b7a48b", "belly": "d8ccb2", "throat": "d5c8ae", "head": "9d8872", "leg": "7f6c5a", "eye": "9a7038", "crest": 0.0, "face": 1.24, "frill": "b8806a"},
 ]
-const ABOUT := {"size": 0.72, "coat": "scale", "speed": 0.40, "stride": 0.20, "gait": "crawl", "hidden": ["frill"], "reach": 0.4, "perch": true}
+const ABOUT := {"size": 0.72, "coat": "scale", "speed": 0.40, "stride": 0.20, "gait": "crawl", "hidden": ["frill"], "reach": 0.4, "perch": true,
+	"face": {"yaw": 0.80, "top": -0.10, "slant": -0.10}}
 const OFF := Vector3(0.266, 0, 2.70)  ## Where the glaze has no big specks. See _clean().
 const HIP := 0.040
 const SHOULDER := 0.146
@@ -58,7 +59,7 @@ static func build(a: Animal, kind: int) -> void:
 						[0.0044, 0.0056, 0.0066, 0.0064], dark, 6, 9))
 		# A brow that gives it its look.
 		m.tube([_on(shape, 0.2400, 0.5 - s * 0.130, -0.0014), _on(shape, 0.2300, 0.5 - s * 0.125, 0.0006), _on(shape, 0.2170, 0.5 - s * 0.140, -0.0020)], [0.0016, 0.0030, 0.0018], Color(k.head).darkened(0.08), 5, 4)
-	a.eyes(_on(shape, 0.2285, 0.335, -0.0040), 0.0078, Color(k.eye), Vector3(0.88, 0.16, 0.42), 0.62)
+	Face.eyes(a, _on(shape, 0.2285, 0.345, -0.0060), 0.0118, {"lid": Color(k.head), "iris": Color(k.eye), "yaw": ABOUT.face.yaw, "pupil": 0.55})
 	m.glow = 0.0
 	if frilled:
 		_frill(a, shape, k)
@@ -210,7 +211,7 @@ static func act(a: Animal, what: String, t: float) -> void:
 			a.tilt("neck", Vector3(-0.12 * up + 0.08 * down, 0, 0))
 			a.tilt("head", Vector3(0.10 * up, 0, 0.10 * up))
 			a.watch("head", 0.45 * up, 0.8)
-			a.swell("eyes", Vector3(1, 1.0 - 0.85 * Animal.during(t, 2.4, 2.9, 0.22), 1))
+			a.lids = Animal.during(t, 2.4, 2.9, 0.22)
 		"sleep":
 			a.shut = true
 			_lie(a, 1.8)

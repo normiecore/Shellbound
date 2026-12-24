@@ -9,7 +9,8 @@ const KINDS := [
 	{"id": "little_red", "name": "Little red", "back": "7e5647", "belly": "8a6555", "collar": "947260", "head": "85695d", "face": "7b665c", "wing": "6c5953", "bone": "8a736a", "ear": "57463f", "ring": "", "legs": "", "scale": 0.84},
 	{"id": "spectacled", "name": "Spectacled", "back": "423a3a", "belly": "4b4240", "collar": "b3a07e", "head": "453d3c", "face": "6b594b", "wing": "473e40", "bone": "705f5d", "ear": "332d2f", "ring": "d0bd9a", "legs": "", "scale": 0.96},
 ]
-const ABOUT := {"size": 0.38, "coat": "fur", "speed": 1.9, "gait": "skip", "stride": 0.12, "hidden": ["fruit"], "reach": 0.6, "perch": true, "hangs": true}
+const ABOUT := {"size": 0.38, "coat": "fur", "speed": 1.9, "gait": "skip", "stride": 0.12, "hidden": ["fruit"], "reach": 0.6, "perch": true, "hangs": true,
+	"face": {"yaw": 0.62, "top": 0.10, "slant": 0.06, "flip": true}}
 
 const BIG := 1.10
 const SPAN := 0.455  ## From the shoulder to the end of a wing.
@@ -84,8 +85,7 @@ static func _head(a: Animal, k: Dictionary, fur: Color, collar: Color, skin: Col
 		for s: float in [-1.0, 1.0]:
 			var o := Vector3(out.x * s, out.y, out.z).normalized()
 			m.ball(Vector3(look.x * s, look.y, look.z) - o * 0.0045, Vector3(0.0165, 0.0215, 0.0200), Color(k.ring), 9, 5)
-	a.joint("eyes", m.xf * Vector3(0, look.y, look.z), "head")
-	a.eyes(look, 0.0142, Color("54403a"), out, 0.70)
+	Face.eyes(a, Vector3(0.0295, -0.3135, 0.0485), 0.0178, {"lid": fur.lerp(Color(k.ring), 0.4) if k.ring != "" else fur.lightened(0.08), "iris": Color("7d4f30"), "yaw": ABOUT.face.yaw, "flip": true})
 	# Small plain ears, set wide.
 	var shell := Color(k.ear)
 	for s: float in [-1.0, 1.0]:
@@ -212,7 +212,7 @@ static func act(a: Animal, what: String, t: float) -> void:
 			a.watch("head", 0.55 * k * (1.0 - 0.5 * yawn))
 			a.tilt("head", Vector3(0.30 * yawn, 0, 0.18 * Animal.during(t, 0.4, 1.5, 0.4)))
 			a.tilt("jaw", Vector3(-0.66 * yawn, 0, 0))
-			a.swell("eyes", Vector3(1, lerpf(1.0, 0.14, yawn), 1))
+			a.lids = 0.9 * yawn
 			a.tilt("ear_r", Vector3(0.10, 0.45, 0) * k)
 			a.tilt("ear_l", Vector3(0.10, -0.45, 0) * k)
 		"go":  # Along the branch, hanging, one foot and then the other.
