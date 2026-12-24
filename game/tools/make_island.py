@@ -66,22 +66,20 @@ def layouts():
 LAYOUTS = layouts()
 
 
-INLAND = {"river_mouth": "green_pool", "long_sand": "dunes"}  # What is reached on foot from each, behind its first row.
+INLAND = {"river_mouth": ["green_pool"], "long_sand": ["middle", "dunes"], "grass_shoulder": ["burrows"]}  # What is reached on foot from each, behind its first row, the furthest in first.
 
 
 def tiles(place):
     """Heights of the tiles as an array [row, column], and where the first row begins."""
     rows = LAYOUTS[place]
-    first = -8.0
-    inland = place in INLAND
-    if inland:
-        rows = LAYOUTS[INLAND[place]] + rows
-        first = -24.0
+    deep = 16 * len(INLAND.get(place, []))
+    first = -8.0 - deep
+    rows = [r for p in INLAND.get(place, []) for r in LAYOUTS[p]] + rows
     out = np.zeros((len(rows), 16))
     for y, row in enumerate(rows):
         for x, c in enumerate(row):
-            in_pool = inland and y < 16
-            local = y - 16 if inland else y
+            in_pool = y < deep
+            local = y - deep
             out[y, x] = -1.0 if c == "~" else 0.5 if c == "=" else 0.1 + 0.35 * (int(c, 16) - 1) + (0.15 if in_pool or local < 12 else 0.0)
     return out, first
 
@@ -106,7 +104,7 @@ def ground_heights():
     file = os.path.join(WORK, "edges.json")
     subprocess.run([GODOT, "--headless", "--path", "game", "-s", "res://tests/ground_edges.gd", "--", os.path.abspath(file)], check=True, stdout=subprocess.DEVNULL)
     all_ = {p: np.array(h).reshape(128, 128) for p, h in json.load(open(file)).items()}
-    return {p: np.concatenate([all_[INLAND[p]], all_[p]]) if p in INLAND else all_[p] for p in ORDER}
+    return {p: np.concatenate([all_[q] for q in INLAND.get(p, []) + [p]]) for p in ORDER}
 
 
 GROUND = ground_heights()
@@ -439,7 +437,7 @@ def grow(kind, count, chance, apart, sizes, sink=0.1, seed=0, clear=14.0):
     for p in ORDER:  # Leave room for the camera when somebody ashore looks out to sea.
         if kind in TALL or kind in ("hut",):
             lx, lz = frame(p, X, Z)
-            free = free * ~((np.abs(lx) < 7) & (lz > -36) & (lz < 9))
+            free = free * ~((np.abs(lx) < 7) & (lz > TILES[p][1] - 12) & (lz < 9))
     flat = free.ravel()
     if flat.sum() <= 0:
         return
