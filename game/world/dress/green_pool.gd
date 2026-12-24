@@ -9,7 +9,7 @@ const IN := -16.0  ## Its middle is this far behind the landing's.
 const ROCKS := [[-2.75, -6.5, 1.75, 5.15, 1.45, 4], [2.8, -6.5, 1.75, 4.95, 1.45, 4], [0.0, -7.75, 1.9, 5.30, 1.25, 2], [-5.4, -6.7, 1.7, 5.5, 1.8, 5], [5.5, -6.8, 1.9, 5.7, 1.8, 5],
 	[-7.7, -7.6, 1.7, 5.0, 1.8, 4], [7.9, -7.6, 1.7, 5.2, 1.8, 4], [-3.4, -9.2, 2.6, 6.7, 1.9, 3], [3.2, -9.4, 2.7, 7.1, 1.9, 3]]
 ## Where an animal might like to be: the kind of seat, where its feet go, and the way it looks.
-const SEATS := {"green_pool": [["bough", Vector3(-5.6, 3.02, -13.3), 0.5], ["log", Vector3(-4.35, 0.62, -18.15), 0.6], ["log", Vector3(-3.75, 0.59, -17.95), 0.6],
+const SEATS := {"green_pool": [["bough", Vector3(-5.15, 3.02, -13.28), 0.5], ["log", Vector3(-4.35, 0.62, -18.15), 0.6], ["log", Vector3(-3.75, 0.59, -17.95), 0.6],
 	["bower", Vector3(-5.5, 1.65, -1.5), 0.4], ["rock", Vector3(3.7, 0.55, -20.2), -0.4], ["flowers", Vector3(4.75, 2.35, -14.0), -0.8], ["ledge", Vector3(-2.9, 3.3, -21.3), 0.2]]}
 
 
@@ -73,12 +73,12 @@ static func _trees(shore: Shore, n: Nature, fine: Nature, shade: Nature) -> void
 	for t: Array in [[0, 13, 1.35, 3], [0, 10, 1.30, 3], [15, 13, 1.35, 3], [15, 10, 1.30, 3], [0, 4, 1.25, 3], [15, 5, 1.25, 3]]:
 		var p := shore.at(Vector2i(t[0], t[1] - 16))
 		_tree(fine, shade, "broadleaf", p, 0.7 * (t[0] + t[1]), 1.32 * t[2] / 1.35, Color(0.72, 0.94, 0.86), 0.026)
-		if t[0] == 0 and t[1] == 10:  # A bough across the path, high enough to walk under.
+		if t[0] == 0 and t[1] == 10:  # A bough across the path, high enough to walk under, and long enough to see who sits on it.
 			n.tall.stuff = "bark"
-			n.tall.tube([p + Vector3(0.05, 2.0, 0), p + Vector3(0.9, 1.95, 0.12), p + Vector3(1.9, 1.62, 0.2), p + Vector3(2.7, 1.85, 0.1)], [0.10, 0.085, 0.065, 0.02], Kit.BARK, 6, 7)
+			n.tall.tube([p + Vector3(0.05, 2.0, 0), p + Vector3(1.1, 1.95, 0.14), p + Vector3(2.35, 1.62, 0.22), p + Vector3(3.15, 1.85, 0.12)], [0.10, 0.085, 0.065, 0.02], Kit.BARK, 6, 7)
 			n.tall.stuff = ""
 			Kit.vine(fine.tall, p + Vector3(1.0, 1.9, 0.1), 0.7, true)
-			Kit.crown(n.tall, p + Vector3(2.65, 1.95, 0.1), Vector3(0.42, 0.22, 0.40), 6, Kit.LEAF, 0.5)
+			Kit.crown(n.tall, p + Vector3(3.10, 1.95, 0.12), Vector3(0.42, 0.22, 0.40), 6, Kit.LEAF, 0.5)
 		n.stands(p)
 		var in_ := -signf(p.x)
 		Kit.orchids(fine.tall, p + Vector3(in_ * 0.20, 1.75, 0.12), Vector3(in_, 0, 0.4), 1.15, 2, [Kit.ORCHID, Color("f2a7d0"), Color("f4ecd8")][(t[0] + t[1]) % 3])

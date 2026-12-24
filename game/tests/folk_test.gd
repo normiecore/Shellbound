@@ -330,7 +330,7 @@ func test_story() -> void:
 				sim.come_home(now)
 			if r.randf() < 0.5 and not sim.is_walking():
 				var near: Array = content.neighbours(sim.state.crab.place)
-				sim.nudge(near[r.randi() % near.size()], now + 200.0)
+				sim.go_to(near[r.randi() % near.size()], now + 200.0)
 			sim.tick(now + 300.0)
 			check(Favours.open_ids(sim).size() <= Favours.MOST_OPEN, "never more than three things to do")
 			for id: String in Favours.of(sim).told.keys() + Favours.of(sim).done.keys():

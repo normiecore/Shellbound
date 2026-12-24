@@ -16,7 +16,7 @@ SET = [
     ("pool_near_ashore_z80_day", "Go ashore\nand look around", "#1f5a4c", CREAM),
     ("book", "Meet 24 kinds\nof small crab", "#e4573a", CREAM),
     ("home_berg_warm_t330_z60_day", "Wrap up warm when\nan iceberg comes", "#cfe3ec", SEA),
-    ("prow_dusk", "Suggest a place.\nThe crab decides.", "#f2c46b", SEA),
+    ("prow_dusk", "Pick a place.\nThe crab takes you.", "#f2c46b", SEA),
     ("cove_ashore_mid_day", "See who else is\nout on the coast", "#1f5a4c", CREAM),
     ("card_dusk", "Send somebody\na postcard", SEA, CREAM),
 ]

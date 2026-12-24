@@ -11,7 +11,7 @@ const PLACES := {
 	"river_mouth": {"heap": [0, 13], "stand": [1, 14], "out": -0.36, "side": -1.0, "lane": [0.06, 0.32], "near": 0.0},
 }
 const NEAR := 0.45  ## Where the crab waits for somebody ashore, see Ashore.go_down.
-const FIRST := "Flat ones like to be sent out low. Round ones would rather just go plop."
+const FIRST := "These are for skimming, not for keeping. Flat ones like to be sent out low. Round ones would rather just go plop."
 const IDEA := "Somebody has left a heap of flat stones down at the water. I think they're for not keeping."
 const NOTES := [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26]  ## In tune with the music, a step up for each skip.
 const SLOW := 330.0  ## Points a second. Anything gentler is let fall in instead.

@@ -1,7 +1,7 @@
 class_name Travel
 extends Node
-## Sitting between the crab's eyes, looking along the coast, and showing it a place. The crab looks, thinks, and
-## answers with its body. The rules decide what it answers; this decides how that is seen.
+## Sitting between the crab's eyes, looking along the coast, and showing it a place. The crab looks, answers with its
+## body, and goes there. Left alone it goes where it likes.
 
 const SEAT := Vector3(-0.1, 9.72, 4.62)
 const EYE_REACH := 66.0  ## Points from either eye that still count as touching it.
@@ -12,7 +12,7 @@ const RISE := 7.0  ## Seconds a landmark takes to come up out of the sea, or to 
 
 var game: Node
 var seated := false
-var busy := false  ## The crab is making up its mind.
+var busy := false  ## The crab is answering.
 var untouched := 0.0  ## Seconds since the last touch.
 var pointing := ""
 var facing_it := false
@@ -372,6 +372,21 @@ func _here() -> void:
 			_show(place())]], hud.close)
 
 
+## Every place it can be asked for, in words, for whoever doesn't find them by looking along the coast.
+func choose() -> void:
+	if busy or not seated or going() != "":
+		return
+	game.sound.play("tap")
+	game.hud.hush()
+	var options := []
+	for p: String in game.sim.can_go():
+		options.append([game.content.name_of(p), func() -> void:
+			game.hud.close()
+			if seated and not busy and going() == "":
+				_show(p)])
+	game.hud.open_choice((game.words.steps.where_to as String).format({"crab": game.crab_name()}), options, game.hud.close)
+
+
 # --- Showing it a place -------------------------------------------------------------------------------------------
 
 
@@ -379,28 +394,29 @@ func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
 
 
-## You point. It looks at the place, looks at you, and makes up its own mind.
+## You point. It looks at the place, looks at you, and goes.
 func _show(p: String) -> void:
 	var crab: CrabModel = game.crab
 	busy = true
 	var run := _run
 	game.hud.hush()
 	_sweep = 0.0
-	pointing = p
+	var by: String = p if p == place() else game.content.way_to(place(), p)  # Further along the coast it still sets out for the next place.
+	pointing = by
 	game.person.action = "point"
 	game.sound.play("tap")
-	game.view.turn += wrapf(bearing(p) - game.view.turn, -PI, PI) * 0.55
+	game.view.turn += wrapf(bearing(by) - game.view.turn, -PI, PI) * 0.55
 	_tuck = 0.0
 	await _wait(0.35)
 	if run != _run:
 		return
-	crab.look_at_point(spot(p, 14.0), 1.5)
+	crab.look_at_point(spot(by, 14.0), 1.5)
 	if p != place():
-		crab.lean = clampf(bearing(p), -0.42, 0.42)
+		crab.lean = clampf(bearing(by), -0.42, 0.42)
 	await _wait(0.8)
 	if run != _run:
 		return
-	_face_it(p, 0.6)  # The view comes round to its face, so the answer is seen and not only read.
+	_face_it(by, 0.6)  # The view comes round to its face, so the answer is seen and not only read.
 	crab.look_at_point(game.view.global_position, 1.0)
 	await _wait(0.7)
 	if run != _run:
@@ -433,77 +449,45 @@ func _answer(p: String, run: int) -> void:
 	var who: String = game.sentence_name()
 	var now: float = game.clock.now()
 	if p == place():
+		game.sim.ask_to_stay(now)
 		crab.look_at_point(game.view.global_position, 2.6)
-		if game.sim.ask_to_stay(now):
-			game.sound.effect("crab", 0.9, 1.0)
-			crab.happy = 3.0
-			_tuck = 0.6
-			game.hud.say("%s tucks its legs in. It is happy to stay another day." % who, 4.5)
-			await _wait(1.6)
-		else:
-			game.sound.effect("crab", 0.72, 0.8)
-			for side: float in [-1.0, 1.0, -0.6]:
-				crab.lean = 0.16 * side
-				await _wait(0.35)
-				if run != _run:
-					return
-			game.hud.say("%s shifts its feet. It wants to go." % who, 4.5)
-			await _wait(0.6)
+		game.sound.effect("crab", 0.9, 1.0)
+		crab.happy = 3.0
+		_tuck = 0.6
+		game.hud.say("%s tucks its legs in. It is happy to stay another day." % who, 4.5)
+		await _wait(1.6)
 		return
-	var answer: Dictionary = game.sim.nudge(p, now)
-	var rested: bool = now >= game.sim.state.crab.rest_until_utc
-	if not answer.asked and answer.listened and rested and game.sim.is_standing(now):  # It has already said yes, and is only waiting for you.
-		_face_place(p, 0.8)
-		await _off(run)
-	elif not answer.asked:
-		crab.slow_blink = 1.5
-		await _wait(0.9)
-		if run != _run:
-			return
-		game.hud.say("%s heard you the first time. It has not forgotten." % who, 4.0)
-		await _wait(0.6)
-	elif answer.listened:
-		crab.look_at_point(game.view.global_position, 1.4)  # Its eyes stay on you until the claw is down.
-		game.sound.effect("crab", 1.0, 1.0)
-		await _stamp(run)
-		if run != _run:
-			return
-		crab.look_at_point(spot(p, 14.0), 4.0)
-		_face_place(p, 1.2)
-		if answer.soon and rested and not game.sim.been_to(place()):  # Nobody means to leave a place unseen.
-			game.hud.open_choice((game.words.steps.unseen as String).format({"place": game.content.place_in(place())}), [
-				[game.words.steps.set_off, func() -> void:
-					game.hud.close()
-					busy = true
-					_run += 1
-					var mine := _run
-					await _off(mine)
-					if mine == _run:
-						busy = false],
-				[game.words.steps.look_first, func() -> void:
-					game.hud.close()
-					game.ashore.go_down()]], game.hud.close)
-		elif answer.soon and rested:
-			await _off(run)
-		else:
-			game.hud.say(("%s will go once it has had a rest." if answer.soon else "%s will go when it is ready.") % who, 4.5)
-			await _wait(1.4)
+	crab.look_at_point(game.view.global_position, 1.4)  # Its eyes stay on you until the claw is down.
+	game.sound.effect("crab", 1.0, 1.0)
+	await _stamp(run)
+	if run != _run:
+		return
+	var by: String = game.content.way_to(place(), p)
+	crab.look_at_point(spot(by, 14.0), 4.0)
+	_face_place(by, 1.2)
+	if not game.sim.been_to(place()):  # Nobody means to leave a place unseen.
+		game.hud.open_choice((game.words.steps.unseen as String).format({"place": game.content.place_in(place())}), [
+			[game.words.steps.set_off, func() -> void:
+				game.hud.close()
+				if going() != "":
+					return
+				busy = true
+				_run += 1
+				var mine := _run
+				await _off(mine, p)
+				if mine == _run:
+					busy = false],
+			[game.words.steps.look_first, func() -> void:
+				game.hud.close()
+				game.ashore.go_down()]], game.hud.close)
 	else:
-		crab.happy = 0.6
-		game.sound.effect("crab", 0.72, 0.8)
-		crab.look_at_point(game.view.global_position, 0.7)
-		await _wait(0.7)
-		if run != _run:
-			return
-		crab.look_at_point(Landmarks.point(wish(), 14.0), 3.0)
-		crab.lean = clampf(bearing(wish()), -0.42, 0.42)
-		_face_place(wish(), 1.2)
-		game.hud.say("%s heard you. It would still rather see %s." % [who, game.content.place_in(wish())], 5.0)
-		await _wait(1.4)
+		await _off(run, p)
 
 
 ## It gets up and goes.
-func _off(run: int) -> void:
+func _off(run: int, p: String) -> void:
+	if not game.sim.go_to(p, game.clock.now()):
+		return
 	await _wait(0.5)
 	if run != _run:
 		return

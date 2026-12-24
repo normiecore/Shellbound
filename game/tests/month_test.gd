@@ -283,7 +283,7 @@ func visit(sim: Sim, now: float, r: RandomNumberGenerator, night: bool) -> void:
 		plant(sim, id, now, r)
 	if r.randf() < 0.5 and not sim.is_walking():
 		var near: Array = content.neighbours(sim.state.crab.place)
-		sim.nudge(near[r.randi() % near.size()], now + 280.0)
+		sim.go_to(near[r.randi() % near.size()], now + 280.0)
 	sim.tick(now + 300.0)
 
 

@@ -4,10 +4,12 @@
 //
 // asks:    start | invite {max} | code {group, max, host} | stop_looking | send {text, to, sure} | leave | share {text, image}
 //          keep {key, text} | kept {key} | all_kept {starts} | forget {key} | publish {id, text} | visit {id} | unpublish {id}
+//          new_lock {id} | lock {id, shut, text} | unlock {id, open, text}, see lock.h
 //          phone {} | open_file {}
 // happens: signed_in {id, name, most} | sign_in_page | sign_in_failed {why, silent} | closed | looking_failed | match {players} | joined {id, name}
 //          left {id} | heard {from, text} | failed | kept {key, text, found} | all_kept {all} | keeping {ok} | kept_changed {why, keys}
 //          published {id} | visited {id, text, saved, found} | unpublished {id} | cloud_failed {about, id, code}
+//          crafted {id, ok, open, shut, text}, the answer to the three about locks
 //          shared {done, to} | share_failed | file {text, found, chosen}
 //          phone {heat 0 to 3, saving, battery 0 to 1 or -1, charging, model, system, other_sound, less_motion, text}
 @import Foundation;
@@ -19,6 +21,7 @@
 @import CloudKit;
 #endif
 #include "link.h"
+#include "lock.h"
 #include <sys/utsname.h>
 
 static NSMutableArray<NSDictionary *> *happened;
@@ -366,7 +369,7 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 }
 
 // --- Copies of homes that friends can visit ----------------------------------------------------------------------
-// One HomeCopy record for each home, under a long random name. Whoever has not been given the name cannot find it.
+// All are HomeCopy records, found by name. The names and what is in them are made in core/visits.gd.
 
 #if SHELLBOUND_CLOUDKIT
 - (CKDatabase *)homes {
@@ -378,6 +381,13 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 	all[@"about"] = about;
 	all[@"id"] = name;
 	tell(@"cloud_failed", all);
+}
+
+- (void)craft:(NSString *)what with:(NSDictionary *)with {
+	NSMutableDictionary *out = [(lock_ask(what, with) ?: @{}) mutableCopy];
+	out[@"ok"] = @(out.count > 0);
+	out[@"id"] = with[@"id"] ?: @"";
+	tell(@"crafted", out);
 }
 
 - (void)publish:(NSDictionary *)with {
@@ -445,6 +455,9 @@ bool link_ask(const char *what, const char *with) {
 		@"all_kept": ^{ [side allKept:more]; },
 		@"forget": ^{ [side forget:more]; },
 #if SHELLBOUND_CLOUDKIT
+		@"new_lock": ^{ [side craft:name with:more]; },
+		@"lock": ^{ [side craft:name with:more]; },
+		@"unlock": ^{ [side craft:name with:more]; },
 		@"publish": ^{ [side publish:more]; },
 		@"visit": ^{ [side visit:more]; },
 		@"unpublish": ^{ [side unpublish:more]; },

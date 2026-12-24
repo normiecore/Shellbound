@@ -13,12 +13,12 @@ const ENOUGH := 5  ## Things to pick up on one beach.
 static func ideas(sim: Sim, now: float) -> Array:
 	var out := []
 	if sim.ashore:
-		_ashore(sim, out)
+		_ashore(sim, now, out)
 	else:
 		if int(sim.state.crab.gifts) > 0 and sim.seen("made") and sim.seen("nudged") and not sim.seen("hopes"):  # The first walk is a good time to choose what comes next.
 			_add(out, "choose", "satchel")
 		if sim.is_walking():
-			_add(out, "ride", "sky", {"place": sim.content.place_in(sim.state.crab.next_place)})
+			_add(out, "ride", "sky", {"place": sim.content.place_in(sim.bound_for())})
 		_first_things(sim, now, out)
 		_finds_at_home(sim, out)
 		var rest := []
@@ -26,7 +26,28 @@ static func ideas(sim: Sim, now: float) -> Array:
 		_later(sim, now, rest)
 		Hopes.into(sim, rest)
 		out.append_array(rest)
+		_something_now(sim, out)
 	return out
+
+
+const TOP := 4  ## As many as the note at the top left ever shows.
+const TENDING := ["pick", "pick_some", "water", "water_some"]
+const NOT_NOW := ["wait", "rest", "terrace", "lift", "ride"]  ## Nothing anybody could go and do.
+
+
+## Among the few that are shown there is always one that can be done here and now, and is not only looking after plants.
+## The cup is always there: whatever it brings up, somebody has got in.
+static func _something_now(sim: Sim, out: Array) -> void:
+	if not sim.seen("made") or int(sim.state.visit.number) < 2:
+		return
+	var at := 0
+	for idea: Dictionary in out.slice(0, TOP):
+		if idea.id in TENDING:
+			at += 1
+		elif not (idea.id in NOT_NOW or MET_AT.has(idea.id) or idea.id.begins_with("hope_")):
+			return
+	_add(out, "cup", "cup")
+	out.insert(mini(at, TOP - 1), out.pop_back())
 
 
 static func _add(out: Array, id: String, at: String, words := {}, more := {}) -> void:
@@ -38,7 +59,7 @@ static func _add(out: Array, id: String, at: String, words := {}, more := {}) ->
 # --- On a beach -----------------------------------------------------------------------------------------------------
 
 
-static func _ashore(sim: Sim, out: Array) -> void:
+static func _ashore(sim: Sim, now: float, out: Array) -> void:
 	var place := sim.here()
 	var pool := sim.content.inland_of(place)
 	var lying := left_lying(sim, place)
@@ -62,12 +83,10 @@ static func _ashore(sim: Sim, out: Array) -> void:
 			_add(out, "bartle", "bartle")
 		elif not sim.state.choices.has("c_lamp"):
 			_add(out, "lamp", "bartle")
-		if sim.state.people.has("bartle") and (sim.seen("made") or sim.been_to(pool)):
-			if not sim.seen("boathouse_open"):  # The first of the three that doesn't show what the water shows.
-				var aims: Array = sim.state.get("quiet", {}).get("lamps", {}).get("aims", [])
-				_add(out, "lamps", "spot:lamp_%d" % (_wrong_lamp(aims) + 1))
-			elif not sim.seen("boathouse"):
-				_add(out, "boathouse", "spot:ferry_door")
+		if sim.state.people.has("bartle") and sim.seen("made"):
+			_ferry(sim, out)
+	if sim.seen("made"):
+		_wanted(sim, place, out)
 	if short > 0 and sim.seen("made"):
 		_add(out, "gather", "pickup", {}, gather)
 	if place == "long_sand" and (short <= 0 or sim.seen("made")) and "s_teapot" not in sim.state.secrets:
@@ -81,9 +100,21 @@ static func _ashore(sim: Sim, out: Array) -> void:
 		_pool(sim, out)
 	if Berg.is_at(sim, place) and not Berg.lying(sim, false).is_empty():
 		_add(out, "ice", "berg")
-	_add(out, "back" if sim.walked_in != "" else "climb", "crab")
+	if lying == 0 and got > 0:  # Nobody should go on looking for what isn't there.
+		_add(out, "bare_up" if sim.walked_in != "" else "bare", "crab", {"when": in_words((float(sim.state.places[place].refills_utc) - now) / 3600.0, GameClock.hour_of(now))})
+	else:
+		_add(out, "back" if sim.walked_in != "" else "climb", "crab")
 	if short <= 0 and lying > 0:
 		_add(out, "extra", "pickup")
+
+
+## The old landing at River Mouth: the first lamp that doesn't show what the water shows, then the door they open.
+static func _ferry(sim: Sim, out: Array) -> void:
+	if not sim.seen("boathouse_open"):
+		var aims: Array = sim.state.get("quiet", {}).get("lamps", {}).get("aims", [])
+		_add(out, "lamps", "spot:lamp_%d" % (_wrong_lamp(aims) + 1))
+	elif not sim.seen("boathouse"):
+		_add(out, "boathouse", "spot:ferry_door")
 
 
 ## Which of the three at River Mouth to look at next.
@@ -92,6 +123,72 @@ static func _wrong_lamp(aims: Array) -> int:
 		if (int(aims[i]) if i < aims.size() else LAMPS_BEGIN[i]) != LAMPS_SHOW[i]:
 			return i
 	return 2
+
+
+## Something lying here that an animal is waiting for.
+static func _wanted(sim: Sim, place: String, out: Array) -> void:
+	for id: String in MET_AT:
+		var kinds := wanted_kinds(sim, id)
+		for s: Dictionary in sim.state.places[place].spots:
+			if not s.taken and s.kind in kinds:
+				_add(out, "wanted", "pickup", {"who": sim.content.name_of(id).to_lower()}, {"kind": s.kind})
+				return
+
+
+## What has to be picked up for an animal, or for all of them: "stone", "seed:moonflower".
+static func wanted_kinds(sim: Sim, only := "") -> Array:
+	var out := []
+	for id: String in ([only] if only != "" else MET_AT.keys()):
+		var short := short_for(sim, id)
+		if short != "":
+			out.append(short)
+		for plant: String in wanted_plants(sim, id):
+			out.append("seed:" + plant)
+	return out
+
+
+## The plants an animal that has been met is still waiting for, not counting seeds that are already in the satchel.
+static func wanted_plants(sim: Sim, only := "") -> Array:
+	var out := []
+	for id: String in ([only] if only != "" else MET_AT.keys()):
+		if not sim.content.creatures.has(id) or not met(sim, id) or sim.creature_step(id) != "" or sim.needs_met(id):
+			continue
+		for want: Dictionary in sim.content.creatures[id].needs:
+			var fits := sim.content.plants.keys().filter(func(p: String) -> bool: return p == want.get("plant", "") or want.get("tag", "none") in sim.content.plants[p].tags)
+			var have: int = sim.state.home.plants.filter(func(p: Dictionary) -> bool: return p.id in fits).size()
+			for p: String in fits:
+				have += int(sim.state.bag.seeds.get(p, 0))
+			if have < int(want.count):
+				out.append_array(fits)
+	return out
+
+
+## Whether there is something at a place that has been begun, or seen, and not done.
+static func unfinished(sim: Sim, place: String) -> bool:
+	if not sim.been_to(place):
+		return false
+	var out := []
+	if place == "river_mouth" and not (sim.state.people.has("bartle") and sim.state.choices.has("c_lamp")):
+		return true
+	if place == "long_sand" and "s_teapot" not in sim.state.secrets:
+		return true
+	_stories(sim, place, out)
+	var pool := sim.content.inland_of(place)
+	if pool == "green_pool" and sim.been_to(pool):
+		_pool(sim, out)
+	if place == "river_mouth":
+		_ferry(sim, out)
+	return not out.is_empty()
+
+
+const FINDS := {"long_sand": ["shell", "listen", Vector2i(9, 13)], "grass_shoulder": ["string", "wind", Vector2i(5, 10)], "washing_cove": ["plug", "plug", Vector2i(2, 12)]}
+
+
+## The great shell, the string and the plug, until each has been tried once.
+static func _find(sim: Sim, place: String, out: Array) -> void:
+	var find: Array = FINDS.get(place, [])
+	if not find.is_empty() and sim.seen("made") and (sim.state.get("quiet", {}).get(find[0], {}).get("seen", []) as Array).is_empty():
+		_add(out, find[1], "tile", {}, {"tile": find[2]})
 
 
 ## The Green Pool: the fern, whoever has hung towels up, the four frogs, and what is there once the water is down.
@@ -137,6 +234,7 @@ static func _stories(sim: Sim, place: String, out: Array) -> void:
 				_add(out, "boat", "nell")
 			if place == "washing_cove" and Tales.of(sim).sock == "" and int(sim.state.places[place].visits) > 1:
 				_add(out, "socks", "spot:socks")
+	_find(sim, place, out)
 
 
 ## How many things to pick up before going home is a good idea. Never all of them: hunting for the last one is a chore.
@@ -144,7 +242,7 @@ static func _stories(sim: Sim, place: String, out: Array) -> void:
 static func enough(sim: Sim, place: String) -> int:
 	var spots: Array = sim.state.places[place].spots
 	var got := spots.size() - left_lying(sim, place)
-	var need := mini(ENOUGH, spots.size())
+	var need := mini(ENOUGH, maxi(spots.size() - 1, 1))
 	if got >= need and got < spots.size() and not sim.seen("made"):
 		if not sim.content.objects.keys().any(sim.can_make) or not sim.seen("planted") and sim.state.bag.seeds.is_empty():
 			return got + 1
@@ -280,11 +378,14 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 	if wanted:
 		_add(out, "make_for", "satchel", {"thing": sim.content.some_of(fresh), "who": sim.content.name_of(_who_wants(sim, fresh)).to_lower(),
 			"one": "another" if sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == fresh) else "one"}, {"show": fresh})
-	if not walking and sim.seen("nudged") and not sim.state.crab.nudged_this_stop and not sim.is_standing(now) and now >= float(sim.state.crab.rest_until_utc):
-		for to: String in sim.content.neighbours(place):
-			if not sim.state.places.has(to):
-				_add(out, "see", "face", {"place": sim.content.place_in(to)})
-				break
+	if not walking and sim.seen("nudged") and not sim.is_standing(now):
+		var ask: Array = sim.can_go()
+		var fresh_place: Array = ask.filter(func(p: String) -> bool: return not sim.state.places.has(p))
+		var half_seen: Array = ask.filter(func(p: String) -> bool: return unfinished(sim, p))
+		if not fresh_place.is_empty():
+			_add(out, "see", "face", {"place": sim.content.place_in(fresh_place[0])})
+		elif not half_seen.is_empty() and sim.seen("made") and not unfinished(sim, place):
+			_add(out, "see_again", "face", {"place": sim.content.place_in(half_seen[0])})
 	if sim.seen("made"):
 		_nice_to_try(sim, out)
 		_things_to_try(sim, out)
@@ -294,6 +395,8 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 		var here: Dictionary = sim.state.places.get(place, {})
 		if int(here.get("visits", 0)) > 0 and (here.spots.size() - left_lying(sim, place) < enough(sim, place) or now >= float(here.refills_utc)):
 			_add(out, "beach", "beach", {"place": sim.content.place_in(place)})
+		if sim.seen("made") and unfinished(sim, place):
+			_add(out, "story_here", "beach", {"place": sim.content.place_in(place)})
 	if sim.seen("picked"):
 		_garden(sim, now, out)
 	if sim.seen("planted") and not fresh_seed and _next_seed(sim) != "":  # More of the same can wait.
@@ -380,6 +483,16 @@ static func wanted_things(sim: Sim, only := "") -> Array:
 						out.append(thing)
 					break
 	return out
+
+
+## Which material has run out for something this animal wants, or "" if there is enough, or it wants only plants.
+static func short_for(sim: Sim, id: String) -> String:
+	for thing: String in (wanted_things(sim, id) if MET_AT.has(id) else []):
+		var cost: Dictionary = sim.content.objects[thing].cost
+		for kind: String in cost:
+			if int(sim.state.bag.materials.get(kind, 0)) < int(cost[kind]):
+				return kind
+	return ""
 
 
 ## The first animal that is waiting for this thing.

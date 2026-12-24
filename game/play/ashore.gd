@@ -22,6 +22,9 @@ var _left := 0  ## Things still lying about.
 var _patted := -99.0  ## When the giant crab was last touched from down here.
 var _looked := 0
 var _patted_at := Vector2.ZERO
+var _hook_star: MeshInstance3D
+var _wants := []  ## Kinds of things that an animal is waiting for.
+var _wants_in := 0.0
 var _lying := 0.0  ## Seconds since one was picked up.
 
 
@@ -85,10 +88,15 @@ func step(dt: float) -> void:
 	if land().visible:
 		var left := Guide.left_lying(game.sim, part().place) if game.shore else 0
 		_lying = _lying + dt if left == _left else 0.0
+		if left != _left or _wants_in <= 0.0:
+			_wants = Guide.wanted_kinds(game.sim) if left > 0 and game.sim.seen("made") else []
+			_wants_in = 1.0
+		_wants_in -= dt
 		_left = left
 		for shore: Shore in land().parts():
-			shore.glimmer(game.time(), _lying if left > 0 and shore == part() else 0.0)
+			shore.glimmer(game.time(), _lying if left > 0 and shore == part() else 0.0, _wants, game.less_motion())
 		land().animate(game.time(), dt, game.person.position if game.shore else Vector3(99, 0, 99))
+	_mark_hook()
 	if game.mode == game.Mode.SHORE and land().inland:
 		var y: int = game.walker.tile.y
 		var out: float = (land().transform.basis.inverse() * -game.view.global_basis.z).z
@@ -549,7 +557,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 ## The giant crab fills half the picture, so one stray touch must not end the visit. The first is a pat, and says what a
 ## second does. When going up is what Nipper has just suggested, one is enough.
 func _touch_crab(at: Vector2) -> void:
-	var sure: bool = game.nipper.idea.get("id", "") in ["climb", "back"] and game.ideas_on
+	var sure: bool = game.nipper.idea.get("id", "") in ["climb", "back", "bare", "bare_up"] and game.ideas_on
 	if sure or game.time() - _patted < 8.0:
 		_patted = -99.0
 		go_up()
@@ -634,6 +642,21 @@ func _secret_gap(area: Shore, at: Vector2) -> float:
 ## How far a touch is from the lamp hook on the dead tree.
 func hook_gap(at: Vector2) -> float:
 	return game.screen_gap(shores.river_mouth.transform * Shore.HOOK, at)
+
+
+## While the hook is what Nipper means, a light catches it. It hangs out past the garden's edge, where nobody looks.
+func _mark_hook() -> void:
+	var on: bool = game.mode == game.Mode.HOME and game.ideas_on and game.nipper.idea.get("id", "") == "hook"
+	if on and _hook_star == null:
+		_hook_star = Shore._star()
+		_hook_star.position = Shore.HOOK
+		shores.river_mouth.add_child(_hook_star)
+	if _hook_star:
+		var t := fposmod(game.time(), 1.8) / 1.2
+		var still: bool = game.less_motion()
+		_hook_star.visible = on and (still or t < 1.0)
+		if _hook_star.visible:
+			_hook_star.scale = Vector3.ONE * (1.4 if still else maxf(0.01, sin(t * PI)) * 2.0)
 
 
 ## The place in the garden nearest to the hook, while the crab rests beside it.
