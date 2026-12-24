@@ -104,6 +104,7 @@ func _furnish(now: float) -> void:
 	Links.ensure(self)
 	Revive.ensure(self, Dunes.PLACE)
 	MakeSpace.ensure(self)
+	Named.ensure(self)
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.
