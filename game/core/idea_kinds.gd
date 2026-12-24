@@ -8,7 +8,7 @@ const OF := {
 	"find": ["gather", "wanted", "extra", "more", "beach", "ring", "fern", "tide", "tide_home", "stones", "frogs", "lamps", "vanes", "prints", "washing", "socks", "listen", "wind", "plug", "hook", "doorstep", "one_seed", "one_more"],
 	"meet": ["bartle", "lamp", "ines", "olive", "stone", "nell", "boat", "jetty", "friends", "postcard", "hope_favour"],
 	"make": ["make", "make_new", "make_for", "pattern", "basket", "sew", "unpack", "terrace", "build", "room", "dresser", "hope_begin", "hope_build", "hope_make"],
-	"grow": ["plant", "pick", "pick_some", "water", "water_some", "garden"],
+	"grow": ["plant", "pick", "pick_some", "water", "water_some", "garden", "beds", "beds_back"],
 	"cook": ["cook", "cook_new", "eat"],
 	"crab": ["give", "shell", "big_shell", "book"],
 	"try": ["look", "sky", "wear", "lift", "dig", "sock", "pair", "cup", "rest", "choose"],

@@ -99,12 +99,16 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 	if pool == "dunes":
 		if not sim.been_to(pool) and sim.seen("made"):
 			_add(out, "dunes", "spot:way_in")
+		elif sim.been_to(pool) and _can_plant_there(sim, pool):
+			_add(out, "beds_back", "spot:way_in")
 	elif pool != "" and not sim.been_to(pool):
 		_add(out, "pool", "path")
 	elif pool == "green_pool" and not sim.state.people.has("olive"):
 		_add(out, "pool_again", "path")
 	if place == "green_pool":
 		_pool(sim, out)
+	if place == "dunes" and _can_plant_there(sim, place):
+		_add(out, "beds", "spot:" + _free_bed(sim, place))
 	if Berg.is_at(sim, place) and not Berg.lying(sim, false).is_empty():
 		_add(out, "ice", "berg")
 	if lying == 0 and got > 0:  # Nobody should go on looking for what isn't there.
@@ -113,6 +117,20 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 		_add(out, "back" if sim.walked_in != "" else "climb", "crab")
 	if short <= 0 and lying > 0:
 		_add(out, "extra", "pickup")
+
+
+static func _free_bed(sim: Sim, place: String) -> String:
+	for spot: String in Dunes.PLOTS:
+		if not Revive.planted(sim, place).has(spot):
+			return spot
+	return ""
+
+
+## A bed is free there, and there is something in the satchel that would grow in it.
+static func _can_plant_there(sim: Sim, place: String) -> bool:
+	var bag: Dictionary = sim.state.bag
+	return Revive.step(sim, place) < Revive.LAST and _free_bed(sim, place) != "" and sim.content.plants.keys().any(func(id: String) -> bool:
+		return Revive.suits(sim, place, id) and (int(bag.seeds.get(id, 0)) > 0 or MakeSpace.potted(sim, id) > 0))
 
 
 ## The old landing at River Mouth: the first lamp that doesn't show what the water shows, then the door they open.

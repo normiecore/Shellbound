@@ -62,6 +62,7 @@ var sites := SitePlay.new(self)
 var hopes := HopePlay.new(self)
 var cards := NameCard.new(self)
 var bond := BondPlay.new(self)
+var beds := BedPlay.new(self)
 var links := LinkPlay.new(self)
 var space := SpacePlay.new(self)
 var build := BuildTray.new(self)
@@ -126,7 +127,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, quiet, pastimes, together, moods, cups, sites, hopes, bond, links, space]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, quiet, pastimes, together, moods, cups, sites, hopes, bond, links, beds, space]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
@@ -506,6 +507,7 @@ func _process(dt: float) -> void:
 	islanders.step(dt)
 	wildlife.step(dt)
 	links.step(dt)
+	beds.step(dt)
 	nipper.step(dt)
 	noticing.step(dt)
 	hints.step(dt)

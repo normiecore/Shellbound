@@ -23,6 +23,7 @@ New
 - Beaches begin quieter, and fill up as your garden does.
 - Plants that are ready to pick are easier to spot.
 - What you do ashore can turn up at home, or leave you something.
+- There is a gap in the old fence behind one of the beaches.
 
 Fixed
 - The fishing rod no longer catches touches meant for what is behind it. Touch the cup to begin.

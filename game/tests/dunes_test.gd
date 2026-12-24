@@ -1,18 +1,10 @@
 extends "res://tests/pastime_kit.gd"
-## The dunes behind Long Sand: closed to players until there is something to do there, and with four looks when they are open.
-## Everything else about the place is checked here with the door open.
+## The dunes behind Long Sand: the way in, and their four looks. What is done there is in beds_test.gd.
 
 var behind: Shore
 
 
-func _initialize() -> void:
-	Content.early = ["dunes"]
-	await super()
-
-
 func play() -> void:
-	if wants("shut"):
-		the_shut_door()
 	if wants("save"):
 		the_save()
 	light("day")
@@ -29,27 +21,6 @@ func play() -> void:
 		await the_looks()
 	if wants("beds"):
 		await the_beds()
-
-
-## As players have it: drawn behind the beach, with no way in and no word about it.
-func the_shut_door() -> void:
-	Content.early = []
-	var usual := Content.new()
-	Content.early = ["dunes"]
-	check(not usual.places.has("dunes") and usual.inland_of("long_sand") == "", "players don't have the dunes yet")
-	var beach := Shore.new()
-	root.add_child(beach)
-	beach.build(main.look, "long_sand", false)
-	check(beach.inland == null and beach.behind != null and beach.parts().size() == 1, "they are only something to look at")
-	var open := 0
-	for y in range(-Shore.SIZE, 0):
-		for x in Shore.SIZE:
-			open += int(beach.can_walk(Vector2i(x, y)))
-	check(open == 0, "nobody can walk where there is nothing to do: %d" % open)
-	beach.show_life(sim)
-	beach.set_far(true)
-	beach.set_far(false)
-	beach.queue_free()
 
 
 ## A home from before there were dunes opens, and gets an empty record of them.

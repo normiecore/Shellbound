@@ -20,7 +20,7 @@ const COUNTS := ["letters", "walks", "visits", "days", "presents", "scratches", 
 ## Kinds where "n" is how many of the same one.
 const OF_ONE := ["talks", "placed", "tag", "have", "crab_age"]
 const LISTS := ["been", "grown", "made", "terrace", "settled", "cooked", "sewed", "found", "secret", "wonder", "choice", "tide", "met",
-	"crab", "favour", "told", "milestone", "cup", "seen", "worn", "at"]
+	"crab", "favour", "told", "milestone", "cup", "seen", "worn", "at", "revived"]
 
 
 ## Whether everything asked for is so. Nothing asked for is always so.
@@ -148,6 +148,7 @@ static func fault(content: Content, wants: Array) -> String:
 ## Every id there is of a kind, or nothing where there is no list to check against.
 static func _known(content: Content, kind: String) -> Array:
 	match kind:
+		"revived": return content.places.keys().map(func(p: String) -> Array: return range(1, Revive.LAST + 1).map(func(n: int) -> String: return "%s:%d" % [p, n])).reduce(func(a: Array, b: Array) -> Array: return a + b, [])
 		"been", "at": return content.places.keys()
 		"grown": return content.plants.keys()
 		"made", "placed": return content.objects.keys()
@@ -213,7 +214,7 @@ static func _standing(sim: Sim, plant: String) -> int:
 static func _dates(sim: Sim, kind: String) -> Dictionary:
 	var out := {}
 	var event: String = {"been": "place", "grown": "grown", "made": "made", "terrace": "terrace", "settled": "creature_settled", "cooked": "cooked", "sewed": "sewed",
-		"found": "found", "secret": "secret", "wonder": "wonder", "choice": "choice", "tide": "tide", "favour": "favour"}.get(kind, "")
+		"found": "found", "secret": "secret", "wonder": "wonder", "choice": "choice", "tide": "tide", "favour": "favour", "revived": "revived"}.get(kind, "")
 	if event != "":
 		for e: Dictionary in sim.state.events:
 			if e.type == event and not out.has(e.id):

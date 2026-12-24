@@ -195,7 +195,7 @@ func test_guide() -> void:
 
 ## Walked to from River Mouth, with plants of its own that turn up elsewhere once it has been found.
 func test_green_pool() -> void:
-	check("green_pool" not in content.landings() and content.inland_of("river_mouth") == "green_pool" and content.inland_of("long_sand") == "", "the pool is behind the river, not on the coast")
+	check("green_pool" not in content.landings() and content.inland_of("river_mouth") == "green_pool" and content.inland_of("long_sand") == "dunes", "the pool is behind the river, not on the coast")
 	var new_ones := ["seed:nest_fern", "seed:ginger", "seed:banana"]
 	for run in 60:
 		var sim := fresh(run + 1)
