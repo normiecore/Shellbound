@@ -7,7 +7,8 @@ extends Node3D
 const GROUPS := 6
 const FRONT := 2.0  ## Where the first strip ends, towards the sea.
 const DEEP := 2.6  ## How deep each strip is.
-const FULL := 12000  ## Triangles in a strip, above which what is finer than a few millimetres is left out of it.
+const FULL := 8000  ## Triangles in a strip, above which what is finer than a few millimetres is left out of it.
+const MOST_PIECES := 4  ## A strip fuller than that is drawn in pieces from side to side, each as simply as its own distance allows.
 const CALM := 1.0  ## Seconds without change before a group is joined up.
 
 var _groups: Array[Dictionary] = []
@@ -17,12 +18,20 @@ var held := {}  ## Things in the hand. They are never joined.
 
 func _init(look: Look) -> void:
 	for i in GROUPS:
-		var whole := MeshInstance3D.new()
-		whole.material_override = look.joined
-		whole.visible = false
-		Look.lighten_shadow(whole)
-		add_child(whole)
-		_groups.append({"whole": whole, "wait": 0.0, "parts": [], "job": {}, "done": false})
+		var pieces: Array[MeshInstance3D] = []
+		for k in MOST_PIECES:
+			var piece := MeshInstance3D.new()
+			piece.material_override = look.joined
+			piece.visible = false
+			piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(piece)
+			pieces.append(piece)
+		var shade := MeshInstance3D.new()  # One for the whole strip, so that its shadow is one draw.
+		shade.material_override = look.joined
+		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		shade.set_meta("shade", true)
+		add_child(shade)
+		_groups.append({"pieces": pieces, "shade": shade, "wait": 0.0, "parts": [], "job": {}, "done": false})
 
 
 func _exit_tree() -> void:
@@ -48,9 +57,10 @@ func _open(g: Dictionary) -> void:
 	_drop(g)
 	if g.done:
 		g.done = false
-		g.whole.visible = false
-		g.whole.mesh = null
-		Look.shade_of(g.whole).mesh = null
+		for piece: MeshInstance3D in g.pieces:
+			piece.visible = false
+			piece.mesh = null
+		g.shade.mesh = null
 		for thing: Variant in g.parts:  # At once, or the whole group would be missing for one frame.
 			if is_instance_valid(thing):
 				_show_parts(thing, true)
@@ -106,32 +116,42 @@ func _begin(g: Dictionary, i: int, things: Dictionary) -> void:
 	if from.is_empty():
 		g.done = true
 		return
-	var whole := Join.new()
-	whole.shaded = true
-	g.job = {"whole": whole, "task": WorkerThreadPool.add_task(func() -> void:
+	var joins: Array[Join] = []
+	for k in MOST_PIECES:
+		joins.append(Join.new())
+	var shade := Join.new()
+	g.job = {"joins": joins, "shade": shade, "task": WorkerThreadPool.add_task(func() -> void:
 		var read := {}
 		for each: Array in from:
 			if each[0] is Mesh:
 				if not read.has(each[0]):
 					read[each[0]] = Better.parts_of(each[0])
 				each[0] = read[each[0]]
-		whole.least = _least(from)
-		for each: Array in from:
-			whole.add_parts(each[0], each[1])
-		whole.prepare()
-		whole.copies())}
+			shade.add_shade(each[0], each[1])
+		_share(from, joins)
+		for join in joins:
+			join.copies())}
 
 
-## How fine the detail of a strip has to be: all of it, unless so much stands there that a phone would slow down. Even
-## then it is less than anyone sees from where the camera can go.
-static func _least(from: Array) -> float:
-	for off: float in [0.0, Join.STEPS[0]]:
-		var count := 0
+## Shares the things of a strip out among as many pieces as it needs, from left to right.
+static func _share(from: Array, joins: Array[Join]) -> void:
+	var off := 0.0
+	var many := 0
+	for finer: float in [0.0, Join.STEPS[0], Join.STEPS[1]]:  # Less than anyone sees from where the camera can go.
+		off = finer
+		many = 0
 		for each: Array in from:
-			count += Join.finest(each[0], off).size() / 3
-		if count <= FULL:
-			return off
-	return Join.STEPS[1]
+			many += Join.finest(each[0], off).size() / 3
+		if many <= FULL:
+			break
+	var count := clampi(ceili(float(many) / FULL), 1, MOST_PIECES)
+	from.sort_custom(func(a: Array, b: Array) -> bool: return a[1].origin.x < b[1].origin.x)
+	var so_far := 0
+	for each: Array in from:
+		var join := joins[mini(so_far * count / maxi(many, 1), count - 1)]
+		join.least = off
+		join.add_parts(each[0], each[1])
+		so_far += Join.finest(each[0], off).size() / 3
 
 
 func _drop(g: Dictionary) -> void:
@@ -142,9 +162,11 @@ func _drop(g: Dictionary) -> void:
 
 func _finish(g: Dictionary) -> void:
 	WorkerThreadPool.wait_for_task_completion(g.job.task)
-	g.whole.mesh = g.job.whole.mesh()
-	Look.shade_of(g.whole).mesh = Look.shade_mesh(g.whole.mesh)
-	g.whole.visible = true
+	for k in MOST_PIECES:
+		if not g.job.joins[k].is_empty():
+			g.pieces[k].mesh = g.job.joins[k].mesh()
+			g.pieces[k].visible = true
+	g.shade.mesh = Better.build(g.job.shade.shade_arrays(), {})
 	for thing: Node3D in g.parts:
 		_show_parts(thing, false)
 	g.job = {}

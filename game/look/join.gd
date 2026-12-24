@@ -27,7 +27,6 @@ var weights := PackedFloat32Array()
 var corners := PackedInt32Array()
 var simpler: Array[PackedInt32Array] = []
 var shade := PackedInt32Array()  ## The corners that throw the shadow, if it is `shaded`.
-var _light := []  ## Those as arrays of their own, once prepare() has made them.
 
 
 func _init() -> void:
@@ -90,6 +89,25 @@ func add_parts(parts: Array, at := Transform3D.IDENTITY, bone := -1, tint := Col
 		simpler[i].append_array(last)
 
 
+## Only what a part throws its shadow with, for a mesh that does nothing else. Then take shade_arrays().
+func add_shade(parts: Array, at := Transform3D.IDENTITY) -> void:
+	var a := Better.rough_arrays(parts[0], Better.shade_of(parts))
+	corners.append_array(_shifted(a[Mesh.ARRAY_INDEX], points.size()))
+	points.append_array(at * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array))
+	normals.append_array(_turned(a[Mesh.ARRAY_NORMAL], at.basis))
+	extras.append_array(a[Mesh.ARRAY_TEX_UV2])
+
+
+func shade_arrays() -> Array:
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX] = points
+	out[Mesh.ARRAY_NORMAL] = normals
+	out[Mesh.ARRAY_TEX_UV2] = extras
+	out[Mesh.ARRAY_INDEX] = corners
+	return out
+
+
 ## The corners of a part without the detail finer than `off`.
 static func finest(parts: Array, off: float) -> PackedInt32Array:
 	var best := -1.0
@@ -137,19 +155,13 @@ func copies() -> Dictionary:
 	return out
 
 
-## The slow part of making the shadow, for whoever joins beside the game. Call it before mesh(), on any thread.
-func prepare() -> void:
-	if shaded and shade.size() < corners.size():
-		_light = Better.rough_arrays(arrays(), shade)
-
-
 func mesh() -> ArrayMesh:
 	if points.is_empty():
 		return ArrayMesh.new()
 	var all := arrays()
 	var out := Better.build(all, copies())
 	if shaded and shade.size() < corners.size():
-		out.set_meta("rough", Better.rough(all, shade) if _light.is_empty() else Better.build(_light, {}))
+		out.set_meta("rough", Better.rough(all, shade))
 	return out
 
 
