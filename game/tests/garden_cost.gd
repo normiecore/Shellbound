@@ -4,7 +4,7 @@ extends "res://tests/shot.gd"
 ##   xvfb-run godot --path game --rendering-driver vulkan --rendering-method mobile -s res://tests/garden_cost.gd -- OUT [bare] [pictures] [night]
 
 const TURNS := 10
-const ZOOMS := [1.0, 0.5]
+const ZOOMS := [1.0, 0.6, 0.34]  ## As it opens, nearer, and as near as it goes.
 const STANDS := {"front": Vector2i(2, 4), "middle": Vector2i(3, -2)}
 
 
@@ -33,6 +33,7 @@ func _initialize() -> void:
 		for zoom: float in ZOOMS:
 			for i in TURNS:
 				main.hud.hush()
+				main._close_for = 0.0  # Nor what the game would have shown by itself.
 				main.set_mode(main.Mode.HOME)
 				main.view.recentre()
 				main.view.turn = i * TAU / TURNS

@@ -9,6 +9,7 @@ const FRONT := 2.0  ## Where the first strip ends, towards the sea.
 const DEEP := 2.6  ## How deep each strip is.
 const FULL := 8000  ## Triangles in a strip, above which what is finer than a few millimetres is left out of it.
 const MOST_PIECES := 4  ## A strip fuller than that is drawn in pieces from side to side, each as simply as its own distance allows.
+const EASY := 0.5  ## How finely such a strip is drawn. 1 is to the nearest pixel of a small screen.
 const CALM := 1.0  ## Seconds without change before a group is joined up.
 
 var _groups: Array[Dictionary] = []
@@ -112,7 +113,7 @@ func _begin(g: Dictionary, i: int, things: Dictionary) -> void:
 		for part in things[uid].get_children():
 			if part is MeshInstance3D and part.mesh and part.mesh.get_surface_count() > 0:
 				# Reading the improved copies from their files can wait for the other thread. Anything else has to be asked for here.
-				from.append([part.mesh if part.mesh.has_meta("from") else Better.parts_of(part.mesh), things[uid].transform * part.transform])
+				from.append([part.mesh if part.mesh.has_meta("from") else Better.parts_of(part.mesh), things[uid].transform * part.transform, part.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF])
 	if from.is_empty():
 		g.done = true
 		return
@@ -127,7 +128,8 @@ func _begin(g: Dictionary, i: int, things: Dictionary) -> void:
 				if not read.has(each[0]):
 					read[each[0]] = Better.parts_of(each[0])
 				each[0] = read[each[0]]
-			shade.add_shade(each[0], each[1])
+			if each[2]:
+				shade.add_shade(each[0], each[1])
 		_share(from, joins)
 		for join in joins:
 			join.copies())}
@@ -165,8 +167,10 @@ func _finish(g: Dictionary) -> void:
 	for k in MOST_PIECES:
 		if not g.job.joins[k].is_empty():
 			g.pieces[k].mesh = g.job.joins[k].mesh()
+			g.pieces[k].lod_bias = EASY if g.job.joins[k].least > 0.0 else 1.0
 			g.pieces[k].visible = true
-	g.shade.mesh = Better.build(g.job.shade.shade_arrays(), {})
+	if not g.job.shade.is_empty():
+		g.shade.mesh = Better.build(g.job.shade.shade_arrays(), {})
 	for thing: Node3D in g.parts:
 		_show_parts(thing, false)
 	g.job = {}
