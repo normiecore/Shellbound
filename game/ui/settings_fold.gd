@@ -1,12 +1,13 @@
 class_name SettingsFold
 extends VBoxContainer
-## Settings, on a cloth that folds out from the cog at the top right. The light comes first, because it is the one people
-## come back for, then what can be switched, then the pages. The world stays in view, so a change of light is seen at once.
+## Settings, on the tray. The light comes first, because it is the one people come back for, then what can be switched, and
+## behind "More" the pages. The world stays in view, so a change of light is seen at once.
 ## The buttons for the light and the switches only take touches. The cloth draws all their signs, and then all their words,
 ## which costs a few drawings in place of a hundred.
 
-const WIDE := 312.0
-const PAD := 16.0
+const WIDE := 440.0  ## On an iPad. A phone gives it all of its width.
+const HIGH := 62.0  ## One switch.
+const GAP := 6.0
 
 var out := 0.0
 var still := false
@@ -15,14 +16,19 @@ var _chosen := ""
 var _touched := {}  ## How far a time of day is pressed in.
 var _lights: Array[Button] = []
 var _rows: Array[Button] = []
-var _gaps: Array[Control] = []
+var _grid := GridContainer.new()
 var _caption := Label.new()
 var _bold := Paper.font("Alegreya", 700)
+var _small := Paper.font("Nunito", 750)
 
 
 func _init() -> void:
-	add_theme_constant_override("separation", 0)
+	add_theme_constant_override("separation", int(GAP))
 	mouse_filter = MOUSE_FILTER_STOP  # A touch between two rows must not close it.
+	_grid.mouse_filter = MOUSE_FILTER_IGNORE
+	_grid.columns = 4 if Paper.text < 1.2 else 3
+	_grid.add_theme_constant_override("h_separation", int(GAP))
+	_grid.add_theme_constant_override("v_separation", int(GAP))
 
 
 ## Takes touches and says what it is to tests and to whatever reads the screen aloud, but is never drawn itself.
@@ -45,7 +51,7 @@ func add_lights(choose: Callable, caption: Label) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 0)
 	for light: String in SkyDial.LIGHTS:
-		var b := _bare(light, SkyDial.SIZE + 10.0, func() -> void:
+		var b := _bare(light, SkyDial.SIZE + 2.0, func() -> void:
 			_touched[light] = 1.0
 			choose.call(light))
 		_lights.append(b)
@@ -62,20 +68,15 @@ func show_light(light: String, says: String, wants := 0.0) -> void:
 	queue_redraw()
 
 
-## One switch. `says` is such as "Sound: on", and is drawn with a sign on the left and the answer on the right.
+## One switch. `says` is such as "Sound: on", and is drawn as a sign with its name and the answer under it. Without an
+## answer it leads somewhere. Eight of them fill two rows.
 func add_switch(what: String, says: String, action: Callable) -> void:
-	var b := _bare(says, 44.0, action)
+	var b := _bare(says, HIGH + 32.0 * (Paper.text - 1.0), action)
 	b.set_meta("sign", what)
 	_rows.append(b)
-	add_child(b)
-
-
-func add_gap() -> void:
-	var gap := Control.new()
-	gap.custom_minimum_size.y = 13.0
-	gap.mouse_filter = MOUSE_FILTER_IGNORE
-	_gaps.append(gap)
-	add_child(gap)
+	if _grid.get_parent() == null:
+		add_child(_grid)
+	_grid.add_child(b)
 
 
 func _process(dt: float) -> void:
@@ -86,41 +87,34 @@ func _process(dt: float) -> void:
 		if _touched[light] <= 0.0:
 			_touched.erase(light)
 		queue_redraw()
-	if _wants > 0.0:
+	if _wants > 0.0 or out != was or get_meta("high", 0.0) != size.y:
+		set_meta("high", size.y)
 		queue_redraw()
-	if out == was and out == 1.0 and is_equal_approx(get_meta("high", 0.0), size.y):
-		return
-	set_meta("high", size.y)
-	queue_redraw()
-	for part: Control in get_children():
-		if not part.has_meta("sign"):
-			part.modulate.a = _clear(part)
 
 
-## Each part comes as the roll goes past it.
-func _clear(part: Control) -> float:
-	return clampf(((size.y + PAD * 2.0) * smoothstep(0.0, 1.0, out) - PAD - part.position.y - part.size.y) / 24.0 + 1.0, 0.0, 1.0)
+static func is_off(b: Button) -> bool:
+	return b.text.get_slice(": ", 1) in ["off", "less"] or ": " not in b.text
 
 
+## The hollows first, then the signs and then the words, so that each lot is drawn in one go.
 func _draw() -> void:
-	Glyphs.strip(self, Rect2(-PAD, -PAD, size.x + PAD * 2.0, size.y + PAD * 2.0), smoothstep(0.0, 1.0, out))
-	for gap in _gaps:
-		draw_rect(Rect2(0, gap.position.y + 6.0, size.x, 1.2), Color(Cloth.THREAD, 0.5 * _clear(gap)))
-	for b in _rows:
-		if b.is_pressed():
-			draw_rect(Rect2(-6, b.position.y + 1.0, size.x + 12.0, b.size.y - 2.0), Color(Cloth.THREAD, 0.20))
 	for b in _lights:
 		var at := b.position + (b.get_parent() as Control).position + b.size * 0.5
-		var scale := 1.0 - 0.14 * sin(_touched.get(b.text, 0.0) * PI) + 0.07 * _wants * (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006))
-		Glyphs.put(self, b.text, at, scale, Color(1, 1, 1, _clear(b.get_parent())))
+		var scale := 0.96 - 0.14 * sin(_touched.get(b.text, 0.0) * PI) + 0.07 * _wants * (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006))
+		Glyphs.put(self, b.text, at, scale)
 		if b.text == _chosen:
-			Glyphs.put(self, "chosen", at, scale, Color(1, 1, 1, _clear(b.get_parent())))
+			Glyphs.put(self, "chosen", at, scale)
 	for b in _rows:
-		var off: bool = b.text.get_slice(": ", 1) in ["off", "less"]
-		Glyphs.mark(self, b.get_meta("sign"), Vector2(14, b.position.y + b.size.y * 0.5), 11.0, Color(Cloth.SOFT if off else Cloth.CREAM, _clear(b)), Cloth.DYE)
-	var points := Paper.pt(19)
+		Tray.well(self, Rect2(_grid.position + b.position, b.size), not is_off(b), b.is_pressed())
 	for b in _rows:
-		var y := b.position.y + b.size.y * 0.5 + points * 0.32
-		var answer := b.text.get_slice(": ", 1)
-		draw_string(_bold, Vector2(38, y), b.text.get_slice(": ", 0), HORIZONTAL_ALIGNMENT_LEFT, -1, points, Color(Cloth.CREAM, _clear(b)))
-		draw_string(_bold, Vector2(0, y), answer, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 4.0, points, Color(Cloth.SOFT if answer in ["off", "less"] else Cloth.THREAD, _clear(b)))
+		var off := is_off(b)
+		Glyphs.mark(self, b.get_meta("sign"), _grid.position + b.position + Vector2(b.size.x * 0.5, 16.0 if ": " in b.text else 21.0), 9.0, Cloth.SOFT if off and ": " in b.text else Cloth.CREAM, Tray.WELL if off else Tray.LIT)
+	for b in _rows:
+		var name := b.text.get_slice(": ", 0)
+		var points := Paper.pt(15)
+		while points > 11 and _bold.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > b.size.x - 8.0:
+			points -= 1
+		var from := _grid.position + b.position + Vector2(0, 27.0 + 13.0 * Paper.text + (5.0 if ": " not in b.text else 0.0))
+		draw_string(_bold, from, name, HORIZONTAL_ALIGNMENT_CENTER, b.size.x, points, Cloth.CREAM)
+		if ": " in b.text:
+			draw_string(_small, from + Vector2(0, 14.0 * Paper.text), b.text.get_slice(": ", 1), HORIZONTAL_ALIGNMENT_CENTER, b.size.x, Paper.pt(12), Cloth.SOFT if is_off(b) else Cloth.CREAM)
