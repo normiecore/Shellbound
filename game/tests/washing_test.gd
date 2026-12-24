@@ -142,8 +142,10 @@ func the_jetty() -> void:
 	main.islanders.talk("nell")
 	await wait(2.0)
 	check(end.on, "a word with her is the end of it")
+	await until(func() -> bool: return cove.people.nell.action != "", "she holds the cup", 5.0)
 	end.back()
 	await wait(1.0)
+	check(cove.people.nell.action == "", "she lets her arms down when they go")
 	check(end.is_next() and not sim.seen("told:cup"), "called away in the middle, she is there again")
 	main.islanders.talk("nell")
 	for i in 90:

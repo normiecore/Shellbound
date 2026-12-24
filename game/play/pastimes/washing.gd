@@ -269,6 +269,8 @@ func began() -> void:
 	game.person.rotation.y = -0.5
 	say(words.first if not _said.has("first") else words.again, 5.5)
 	_said.first = true
+	if _count() == 5:  # The last one was put there as they were called away.
+		_opens()
 
 
 func ended() -> void:
