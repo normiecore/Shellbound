@@ -60,7 +60,8 @@ func close_up(who: String, what: String) -> void:
 func arrive() -> void:
 	await gather(["ben", "cat", "dee"])
 	for who: String in ["ben", "cat", "dee"]:
-		await until(func() -> bool: return gap_to(crab_of(who), who) < 2.6, who + "'s crab comes to say hello", 40.0)
+		# Their own, or one that lives there while theirs is busy or still in its basket.
+		await until(func() -> bool: return me("ann").crabs.at_home.pals.any(func(p: SmallCrabs.Pal) -> bool: return gap_to(p, who) < 2.6), "a crab comes to say hello to " + who, 40.0)
 
 
 func scarves() -> void:

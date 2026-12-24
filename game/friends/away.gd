@@ -56,6 +56,7 @@ func open(state: Dictionary) -> void:
 	game.person.reparent(home, false)
 	game.walker.enter(game.free_tile_near(Vector2i(5, 5)), home.tile_middle, game.open_at_home)
 	pals = SmallCrabs.new()
+	pals.follows = true
 	home.add_child(pals)
 	pals.build(game.look, sim.crabs, home.tile_middle, game.open_at_home, game.walker.find_path, home)
 	show_pals()
@@ -135,6 +136,7 @@ func show_pals() -> void:
 		var p := pals.find_pal(int(c.uid))
 		if p and not c.get("placed", false):
 			c.placed = true
+			pals.put_down(p)
 			p.tile = Vector2i(int(c.tile[0]), int(c.tile[1])) if c.has("tile") else pals.free_near(Vector2i(3, 4), p)
 			p.node.position = home.tile_middle(p.tile)
 

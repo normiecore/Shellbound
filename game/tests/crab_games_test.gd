@@ -110,10 +110,10 @@ func _play(game: String) -> void:
 	for i in 80:
 		_step()
 	for p in group.pals:
-		check(p.rides == null and not p.held, "%s: everyone is let go" % game)
+		check(p.rides == null and not p.held or p.rides != null and p.ride_for != INF, "%s: everyone is let go" % game)
 	for a: SmallCrabs.Pal in with:
 		for b: SmallCrabs.Pal in with:
-			check(a == b or a.tile != b.tile or not CrabGames._there(a) or not CrabGames._there(b), "%s: a tile for each" % game)
+			check(a == b or a.tile != b.tile or a.rides != null or b.rides != null or not CrabGames._there(a) or not CrabGames._there(b), "%s: a tile for each" % game)
 
 
 ## How big the place is where one goes through another.

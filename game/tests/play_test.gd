@@ -198,7 +198,11 @@ func reload() -> void:
 	await until(func() -> bool: return main.mode == main.Mode.HOME, "the saved home opens")
 	var before := SaveFile.decode(kept)
 	for part: String in ["home", "crab", "choices", "secrets"]:
-		check(str(before[part]) == str(SaveFile.decode(SaveFile.encode(sim.state))[part]), "%s is the same after closing and opening:\n%s\n%s" % [part, before[part], sim.state[part]])
+		var after: Variant = SaveFile.decode(SaveFile.encode(sim.state))[part]
+		if part == "home":  # Opening a home puts its squares of ground first.
+			for of: Dictionary in [before.home, after]:
+				of.items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.uid) < int(b.uid))
+		check(str(before[part]) == str(after), "%s is the same after closing and opening:\n%s\n%s" % [part, before[part], sim.state[part]])
 
 
 func whale_passes() -> void:
@@ -519,6 +523,9 @@ func make_one() -> void:
 		check(sim.state.home.items.size() == count and sim.state.bag.materials == before, "with no room for the %s, the materials are kept" % wanted)
 		return
 	await set_down(Vector2(180, 470))
+	if wanted == Land.SEED:  # It makes lawn of boards that lie there, and is no thing of its own.
+		check(sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == Land.LAWN), "the seed is sown")
+		return
 	check(sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == wanted), "%s is placed" % wanted)  # Others may have gone into the satchel to make way.
 	await put_together(sim.state.home.items[-1], wanted)
 	await picture("placed_" + wanted)

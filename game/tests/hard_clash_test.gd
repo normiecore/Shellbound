@@ -266,7 +266,10 @@ func seats() -> void:
 	phones.ann.main.home.refresh()
 	await wait(1.5)
 	await settle()
-	check(GUESTS.filter(is_sitting).is_empty(), "nobody sits on what Ann has put away")
+	var on_air := GUESTS.filter(func(who: String) -> bool:  # Whoever was squeezed off it may be sitting on the grass.
+		var main: Node = phones[who].main
+		return is_sitting(who) and main.person.position.y > main.here_home().tile_middle(main.walker.tile).y + Settle.ON_GRASS.y + 0.02)
+	check(on_air.is_empty(), "nobody sits on what Ann has put away: %s" % [on_air])
 	nobody_on_a_knee("no seat")
 	same_on_all("no seat")
 

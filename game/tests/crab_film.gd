@@ -200,3 +200,53 @@ func together() -> void:
 		if group.games.game != "":
 			closely(func() -> Vector3: return group.games.middle())
 	print("now: ", group.games.game, " ", group.pals.map(func(p: SmallCrabs.Pal) -> String: return "%s %s" % [p.c.kind, p.pose]))
+
+
+## One crab's way goes past another that is fast asleep. AGES=grown,grown says how big they are, LEAP=1 has no stop on top.
+func over() -> void:
+	_on = false
+	fill(main, kinds().slice(0, 2), Array(OS.get_environment("AGES").split(",")) if OS.has_environment("AGES") else ["grown", "little"])
+	await wait(2.0)
+	var group: SmallCrabs = main.crabs.at_home
+	for item: Dictionary in main.sim.state.home.items.duplicate():
+		main.sim.put_away(item)
+	main.home.refresh()
+	group._climb_in = 99.0 if OS.has_environment("LEAP") else 0.0
+	main.walker.enter(Vector2i(3, 0), main.home.tile_middle, main.open_at_home)
+	main.nipper._place(Vector2i(0, 5))
+	group._open = func(t: Vector2i) -> bool: return t.y == 2 and t.x >= 0 and t.x < 6  # A narrow way, so there is no going round.
+	group._find = func(from: Vector2i, ends: Dictionary, avoid: Dictionary) -> Array[Vector2i]:
+		var way: Array[Vector2i] = []
+		for x in range(from.x + 1, 6):
+			if avoid.has(Vector2i(x, 2)):
+				break
+			way.append(Vector2i(x, 2))
+			if ends.has(Vector2i(x, 2)):
+				return way
+		return [] as Array[Vector2i]
+	for i in 2:
+		var p := group.pals[i]
+		p.path.clear()
+		p.hop = {}
+		p.tile = Vector2i(3 if i == 0 else 1, 2)
+		p.node.position = main.home.tile_middle(p.tile)
+		group.set_pose(p, "nap" if i == 0 else "", 60.0)
+	closely(func() -> Vector3: return group.pals[0].node.position)
+	await wait(1.0)
+	_on = true
+	_every = float(OS.get_environment("EVERY")) if OS.has_environment("EVERY") else 0.25
+	group.go(group.pals[1], Vector2i(5, 2), {"for": 9.0})
+	await wait(_every * 29.9)
+
+
+## Not one tile is left free, and everybody has to be somewhere.
+func packed() -> void:
+	_on = false
+	fill(main, kinds())
+	await wait(2.0)
+	main.crabs.at_home._open = func(_t: Vector2i) -> bool: return false
+	main.view.zoom = float(OS.get_environment("ZOOM")) if OS.has_environment("ZOOM") else 0.75
+	await wait(4.0)
+	_on = true
+	_every = 2.0
+	await wait(19.9)
