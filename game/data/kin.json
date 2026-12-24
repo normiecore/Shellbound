@@ -9,7 +9,7 @@
  },
  "settled": {
   "tree_frog": {"called": ["Gulp", "Ripple", "Bogart"], "is": "tree_frog", "likes": ["taro", "nest_fern", "moonflower", "ginger"], "glad": "{name} has turned round in the water to face you. For a frog that's a parade."},
-  "gull": {"called": ["Vinegar", "Admiral", "Squawk"], "is": "gull", "likes": ["lilly_pilly", "banana", "finger_lime", "coconut"], "glad": "{name} says one word, loudly. It's a kind one."},
+  "gull": {"is": "gull", "who": "sid", "likes": ["lilly_pilly", "banana", "finger_lime", "coconut"], "glad": "{name} says one word, loudly. It's a kind one."},
   "water_dragon": {"called": ["Basker", "Slate", "Duchess"], "is": "water_dragon", "likes": ["pigface", "sea_spinach", "lilly_pilly", "banana"], "glad": "{name} does a push-up at you. That one was meant."},
   "honeyeater": {"called": ["Salt and Pepper", "Hustle and Bustle", "Hither and Yon"], "is": "honeyeater", "many": true, "likes": ["banksia", "coast_rosemary", "grass_tree", "ginger"], "glad": "{name} stop arguing to look at you, then carry on, louder."},
   "flying_fox": {"called": ["Brolly", "Dusky", "Parasol"], "is": "flying_fox", "likes": ["banana", "lilly_pilly", "banksia", "pandanus"], "glad": "{name} opens one wing, looks at you round it, and shuts it again."},

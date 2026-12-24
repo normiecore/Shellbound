@@ -221,6 +221,7 @@ func _live(one: One, dt: float, person: Vector3) -> void:
 	var sees := off < SEES and one.manner != "" and what != "sleep"
 	if one.held:
 		turn = one.faces
+		what = one.act if one.act != "" else "rest"  # And whatever they were busy with waits.
 	elif one.is_busy():
 		turn = a.rotation.y
 		what = one.how
@@ -235,7 +236,7 @@ func _live(one: One, dt: float, person: Vector3) -> void:
 				what = "rest" if off < BESIDE else what
 			"not_yet":
 				turn = way + PI * 0.72 if off < maxf(BESIDE, one.keeps) else one.yaw
-				what = "wary" if off < maxf(BESIDE, one.keeps) else what
+				what = ("ignore" if a.can("ignore") else "wary") if off < maxf(BESIDE, one.keeps) else what
 				_keep_away(one, off, person)
 	elif one.came and one.wait <= 0.0:  # Back to where they were.
 		one.came = false
