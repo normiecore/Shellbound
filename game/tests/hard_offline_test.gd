@@ -165,7 +165,17 @@ func begin(met := true) -> void:
 		check(Visits.pals(phones.ann.sim).size() == 1 and near("ben").copies.size() == 1, "they are friends")
 
 
+## Whoever knocks is let in, and hears of it at once.
 func round_of(who: String) -> void:
+	await _one_round(who)
+	var knocks: Array = Visits.knocks(phones[who].sim).duplicate()
+	for knock: Dictionary in knocks:
+		Visits.let_in(phones[who].sim, knock.code, phones[who].main.clock.now())
+	if not knocks.is_empty():
+		await _one_round(who)
+
+
+func _one_round(who: String) -> void:
 	await until(func() -> bool: return not near(who)._busy, who + " is done with the last round")
 	near(who)._kept_at = -INF
 	near(who)._kept = 0  # The clock hardly moves here, and a home looks different a minute later.
@@ -279,7 +289,7 @@ func unsure_place() -> void:
 	await round_of("ann")
 	await round_of("ann")
 	one_ginger("ann", "an unsure answer")
-	check(by("ben").size() == 2, "Ben has one home and one note: %s" % [by("ben")])
+	check(by("ben").size() == 3, "Ben has a gate, a home and one note: %s" % [by("ben")])
 
 
 ## The answer to an earlier try comes while the next is on its way, and that one never arrives. He tries again.
@@ -432,7 +442,7 @@ func gaps_by_the_door() -> void:
 func twelve() -> void:
 	await begin()
 	var ann: Sim = phones.ann.sim
-	var text: String = shelf.records[Visits.home_record(code("ben"))].text
+	var text: String = shelf.records[Visits.copy_record(Visits.of(phones.ben.sim).key)].text  # As older games keep it, with no gate.
 	for i in range(1, 13):
 		var other := Visits.new_code()
 		shelf.records[Visits.home_record(other)] = {"by": "p%d" % i, "text": text if i != 5 else "{\"v\":2,\"home\":\"new\"}", "saved": phones.ann.main.clock.now()}
@@ -451,7 +461,7 @@ func twelve() -> void:
 ## A home that somebody has meddled with. Ben can walk round it all the same.
 func strange_home() -> void:
 	await begin()
-	var id := Visits.home_record(code("ann"))
+	var id := Visits.copy_record(Visits.of(phones.ann.sim).key)
 	var copy: Dictionary = JSON.parse_string(shelf.records[id].text)
 	var state := Party.unpack(copy.home)
 	var wild := ["x", [], {}, null, -5, 1e300, true]
@@ -600,7 +610,7 @@ func any_day() -> void:
 	var story := []
 	for i in 7:
 		var who: String = ["ann", "ben"][chance.randi() % 2]
-		var rule := {"what": ["publish", "visit", "unpublish"][chance.randi() % 3], "id": ["home-", "door-", ""][chance.randi() % 3], "do": ["slow", "unheard", "refused", "twice"][chance.randi() % 4], "secs": chance.randf_range(0.5, 5.0), "times": chance.randi_range(1, 2)}
+		var rule := {"what": ["publish", "visit", "unpublish"][chance.randi() % 3], "id": ["home-", "copy-", "door-", ""][chance.randi() % 4], "do": ["slow", "unheard", "refused", "twice"][chance.randi() % 4], "secs": chance.randf_range(0.5, 5.0), "times": chance.randi_range(1, 2)}
 		if rule.do == "unheard" and chance.randf() < 0.5:
 			rule.erase("secs")
 		Rough.rules.append(rule)
