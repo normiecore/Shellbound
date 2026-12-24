@@ -197,8 +197,8 @@ func _set_up(main: Node, shot: String) -> void:
 			main.sim.state.choices[c[1]] = c[0]
 	if "found" in parts or main.sim.state.choices.has("c_garden"):
 		main.sim.state.secrets = ["s_old_shell", "s_marks", "s_sock"]
-	if parts[0] in ["beach", "river", "cove", "pool", "hook", "grass", "caves"]:
-		main.sim.state.crab.place = {"grass": "grass_shoulder", "caves": "sounding_caves", "beach": "long_sand", "river": "river_mouth", "cove": "washing_cove", "pool": "river_mouth", "hook": "river_mouth"}[parts[0]]
+	if parts[0] in ["beach", "dunes", "river", "cove", "pool", "hook", "grass", "caves"]:
+		main.sim.state.crab.place = {"grass": "grass_shoulder", "caves": "sounding_caves", "beach": "long_sand", "dunes": "long_sand", "river": "river_mouth", "cove": "washing_cove", "pool": "river_mouth", "hook": "river_mouth"}[parts[0]]
 		main.sim.state.crab.whims = {}
 		main.sim._choose_heading(main.clock.now())
 		var pose: Array = main.crab_pose()
@@ -260,6 +260,22 @@ func _set_up(main: Node, shot: String) -> void:
 			if "rain" in parts:
 				main.shore.inland.start_rain()
 				await create_timer(9.0).timeout
+		"dunes":  # dunes_1_day is the first step. dunes_2_planted_day has something in every bed. A tile such as x7y-9 may follow.
+			main.ashore.go_down()
+			await _until(func() -> bool: return main.mode == main.Mode.SHORE)
+			var step := parts[1].to_int()
+			Revive.set_step(main.sim, "dunes", step, main.clock.now())
+			if "planted" in parts:
+				for i in Dunes.PLOTS.size():
+					Revive.plant(main.sim, "dunes", Dunes.PLOTS[i], ["pigface", "silver_grass", "sea_daisy", "coast_rosemary", "grass_tree", "banksia"][i], main.clock.now() - 9000.0 * 3600.0 * maxi(step - 1, 0) / 2.0)
+			main.ashore.dress()
+			var tile := Vector2i(7, -3)
+			for p: String in parts:
+				if p.begins_with("x") and "y" in p:
+					tile = Vector2i(p.substr(1).split("y")[0].to_int(), p.split("y")[1].to_int())
+			main.walker.enter(tile, main.shore.at, main.shore.can_walk)
+			await create_timer(1.6).timeout
+			main.hud.hush()
 		"hook":
 			if "lit" in parts:
 				main.sim.find_secret("s_hook", main.clock.now())

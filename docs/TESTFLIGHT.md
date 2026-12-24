@@ -61,6 +61,8 @@ database: open the record `home-` followed by their code without spaces, note Cr
 Open [Actions > TestFlight](https://github.com/normiecore/teacuptide/actions/workflows/testflight.yml)
 and choose Run workflow, on `main`. It stops within a minute, before using a Mac, unless the Play test checks passed on
 that exact commit. If they are still running, wait for them and start it again.
+To send an earlier commit on main whose tests passed, put its whole name in the box called commit. It can't be older than
+the last build. Every merge to main is tested to the end, also when the next one follows soon.
 Apple usually takes 5 to 30 minutes to process an upload. The version and build number are shown in
 the game, so a bug report can say which build it came from. A TestFlight build lasts 90 days.
 
@@ -92,7 +94,7 @@ Friends join with a public TestFlight link. Apple reviews the first build they g
 5. Once **report** says BETA_APPROVED or IN_BETA_TESTING, **open** turns the link on for up to 50 people, or the number
    given. The link is in App Store Connect > TestFlight > Friends. This repository's logs are public, so it isn't printed.
 
-**close** turns the link off. People who already joined keep the game. Later builds go to friends the same way, with steps 3
+**withdraw** with a build's number takes that build from the group again, and the team keeps it. **close** turns the link off. People who already joined keep the game. Later builds go to friends the same way, with steps 3
 and 4, and Apple often lets those through without a full review.
 
 The release notes go along with **send**. `what_to_test_friends.txt` and `review_notes_friends.txt` are added by themselves while `friends=true` in `game/project.godot`.

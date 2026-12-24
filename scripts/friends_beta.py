@@ -3,6 +3,7 @@
     python3 scripts/friends_beta.py report           says what is ready and what is missing, and changes nothing
     python3 scripts/friends_beta.py prepare          makes the tester group, empty and with no link, and fills in the texts
     python3 scripts/friends_beta.py send BUILD       gives that build to the group and sends it to Apple's beta review
+    python3 scripts/friends_beta.py withdraw BUILD   takes that build away from the group again. The team keeps it
     python3 scripts/friends_beta.py open [LIMIT]     turns the public link on for at most LIMIT people (50)
     python3 scripts/friends_beta.py close            turns the public link off
 
@@ -136,13 +137,17 @@ def write_review_notes(apple, app):
     print("Filled in the notes for Apple's reviewer")
 
 
+def find_build(apple, app, number):
+    found = apple("builds?" + urllib.parse.urlencode({"filter[app]": app["id"], "filter[version]": number}))["data"]
+    return next((b for b in found if b["attributes"]["version"] == number), None) or fail(f"Apple has no build {number}.")
+
+
 def send(apple, app, number):
     missing = missing_contact(apple, app)
     if missing:
         fail("Apple's form still needs the contact's " + ", ".join(missing) + ".")
     group = find_group(apple, app) or fail("Run prepare first.")
-    found = apple("builds?" + urllib.parse.urlencode({"filter[app]": app["id"], "filter[version]": number}))["data"]
-    build = next((b for b in found if b["attributes"]["version"] == number), None) or fail(f"Apple has no build {number}.")
+    build = find_build(apple, app, number)
     if build["attributes"]["processingState"] != "VALID":
         fail(f"Apple says build {number} is {build['attributes']['processingState']}.")
     if build["attributes"].get("buildAudienceType") == "INTERNAL_ONLY":
@@ -154,6 +159,18 @@ def send(apple, app, number):
     apple(f"betaGroups/{group['id']}/relationships/builds", {"data": [{"type": "builds", "id": build["id"]}]})
     apple.add("betaAppReviewSubmissions", {}, build=build["id"])
     print(f"Sent build {number} to Apple's beta review")
+
+
+def withdraw(apple, app, number):
+    """Apple has no official way to call a beta review off from here, so this only takes the build from the group. It never
+    expires a build, because that would take it from the team too and can't be undone."""
+    group = find_group(apple, app) or fail("There is no group to take it from.")
+    build = find_build(apple, app, number)
+    apple(f"betaGroups/{group['id']}/relationships/builds", {"data": [{"type": "builds", "id": build["id"]}]}, "DELETE")
+    now = apple(f"builds/{build['id']}/buildBetaDetail")["data"]["attributes"]
+    review = apple(f"builds/{build['id']}/betaAppReviewSubmission").get("data")
+    print(f"Took build {number} from the group. For the team: {now.get('internalBuildState')}. For friends: {now.get('externalBuildState')}. "
+          f"Apple's review: {review['attributes'].get('betaReviewState') if review else 'none'}")
 
 
 def link(apple, app, on, limit=50):
@@ -169,8 +186,8 @@ def main(step="report", value=""):
     missing = [name for name in SECRETS[:3] if not os.environ.get(name)]
     if missing:
         fail("Missing repository secrets: " + ", ".join(missing) + ".")
-    if step == "send" and not re.fullmatch(r"\d{8}\.\d{1,4}", value):
-        fail("Give the build number to send, such as 20261231.915.")
+    if step in ("send", "withdraw") and not re.fullmatch(r"\d{8}\.\d{1,4}", value):
+        fail("Give the build number, such as 20261231.915.")
     if step == "open" and value and not (value.isdecimal() and 1 <= int(value) <= 10000):
         fail("The limit is a number from 1 to 10000.")
     apple = Apple()
@@ -179,6 +196,8 @@ def main(step="report", value=""):
         prepare(apple, app)
     elif step == "send":
         send(apple, app, value)
+    elif step == "withdraw":
+        withdraw(apple, app, value)
     elif step == "open":
         link(apple, app, True, int(value or 50))
     elif step == "close":

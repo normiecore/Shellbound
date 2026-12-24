@@ -6,6 +6,10 @@ name: TestFlight
 on:
   workflow_dispatch:
     inputs:
+      commit:
+        description: Leave empty for the newest on main. Or the whole name (40 letters and digits) of an earlier commit on main whose tests passed.
+        type: string
+        default: ""
       store_version:
         description: Leave empty for testers. For the App Store, its version, such as 1.0.0. This uploads but never submits.
         type: string
@@ -37,10 +41,15 @@ jobs:
       - name: The tests passed on this commit
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          COMMIT: ${{ inputs.commit }}
         run: python3 scripts/check_tested.py
+      - uses: actions/checkout@v7  # Only now, so that the check above is main's own.
+        with:
+          ref: ${{ inputs.commit || github.sha }}
       - name: The release notes are about this build
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          COMMIT: ${{ inputs.commit }}
         run: python3 scripts/release_notes.py check
       - run: python3 scripts/check_apple_setup.py
 
@@ -59,6 +68,8 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit || github.sha }}
       - uses: actions/cache@v6
         with:
           path: ~/.cache/shellbound-godot
@@ -112,7 +123,8 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           TAG: build-${{ needs.upload.outputs.build }}
-        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" --jq .ref
+          COMMIT: ${{ inputs.commit || github.sha }}
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$COMMIT" --jq .ref
 
   notes:
     # Waits for Apple on Linux, so no Mac stands idle. When it is green, testers can install the build.
@@ -127,6 +139,8 @@ jobs:
       BUILD: ${{ needs.upload.outputs.build }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit || github.sha }}
       - run: python3 scripts/release_notes.py send "$BUILD"
 
   crashes:

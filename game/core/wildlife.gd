@@ -139,6 +139,8 @@ static func candidates(place: String, light: String, weather := "clear", seats :
 
 ## How many sorts are about there at once: few at first, and more as things from there are grown at home.
 static func room(sim: Sim, place: String) -> int:
+	if place == "dunes":  # Empty until something grows there.
+		return Revive.step(sim, place)
 	return Links.room(sim, place, HOW_MANY.get(place, 3))
 
 

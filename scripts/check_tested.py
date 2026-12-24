@@ -1,11 +1,13 @@
 """Stops a TestFlight build unless its code is on main and the Play test checks passed on that exact commit.
 
-Run by the TestFlight workflow, before any Mac time is used. It only reads. By hand, for any commit:
+COMMIT is an earlier one on main to build in place of the newest. Only runs that a merge to main started count, so no
+other commit can get through. Run by the TestFlight workflow, before any Mac time is used. It only reads. By hand, for any commit:
 
     GITHUB_REPOSITORY=normiecore/teacuptide GITHUB_REF=refs/heads/main GITHUB_SHA=... python3 scripts/check_tested.py
 """
 import json
 import os
+import re
 import urllib.request
 
 CHECKS = "check.yml"
@@ -30,7 +32,9 @@ def verdict(ref, runs):
 
 
 def main():
-    ref, sha = os.environ["GITHUB_REF"], os.environ["GITHUB_SHA"]
+    ref, sha = os.environ["GITHUB_REF"], os.environ.get("COMMIT") or os.environ["GITHUB_SHA"]
+    if not re.fullmatch(r"[0-9a-f]{40}", sha):
+        fail("Give the commit by its whole name, 40 letters and digits.")
     headers = {"Accept": "application/vnd.github+json"}
     if os.environ.get("GITHUB_TOKEN"):
         headers["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]

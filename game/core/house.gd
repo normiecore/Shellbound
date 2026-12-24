@@ -16,6 +16,7 @@ const ID := "house"
 const WALLS := ["timber", "stone", "lime", "reed", "shells", "clay", "glass"]  ## The last three, and the last two roofs, are of what is found at one place only (core/materials.gd).
 const ROOFS := ["shingle", "tile", "thatch", "turf", "shell", "copper", "glass"]
 const SIDES := ["door", "window", "wall", "open"]
+const SINCE := {"shell": 2, "shells": 2, "clay": 2, "glass": 2, "copper": 2}  ## A wall, roof or side that came after build 20261224.1014, and the save_version it needs: older builds put another in its place.
 const COST := {"timber": {"driftwood": 2}, "stone": {"stone": 2}, "lime": {"driftwood": 1, "stone": 1}, "reed": {"fibre": 2}, "shells": {"shells": 2}, "clay": {"clay": 2}, "glass": {"glass": 2}}
 const ROOF_COST := {"shingle": {"driftwood": 1}, "tile": {"stone": 1}, "thatch": {"fibre": 2}, "turf": {"fibre": 1}, "shell": {"stone": 1, "fibre": 1}, "copper": {"copper": 1}, "glass": {"glass": 1}}
 const BALCONY := "wall_open"  ## To draw with, on the floor above.
@@ -448,6 +449,16 @@ static func set_side(sim: Sim, tile: Vector2i, side: int, kind: String) -> bool:
 static func _sum(into: Dictionary, more: Dictionary, times := 1) -> void:
 	for id: String in more:
 		into[id] = int(into.get(id, 0)) + int(more[id]) * times
+
+
+## The save_version that a home with this square in it needs. See SaveFile.version_of().
+static func version_of(item: Dictionary) -> int:
+	var out := 1
+	if item.get("tile") is Array and item.tile.size() == 2 and item.tile.all(Mend.is_number) and is_up(Sim.tile_of(item)):
+		out = 2
+	for made: Variant in [item.get("wall"), item.get("roof")] + (item.sides.values() if item.get("sides") is Dictionary else []):
+		out = maxi(out, int(SINCE.get(made, 1)))
+	return out
 
 
 ## A square as it was read from a file, made whole.
