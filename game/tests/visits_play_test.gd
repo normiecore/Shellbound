@@ -70,7 +70,7 @@ func _initialize() -> void:
 	for who: String in ["ann", "ben"]:
 		await turn_on(who)
 		phones[who].main.nipper.body.visible = true
-	for step: Callable in [asking, a_code, news, going_over, their_beach, walking_home, found, shells, no_signal, cancelling, both, postcard, new_home, stopping, after]:
+	for step: Callable in [asking, a_code, knocking, news, going_over, their_beach, walking_home, found, shells, no_signal, cancelling, both, letting_go, postcard, new_home, stopping, after]:
 		var before := failures.size()
 		await step.call()
 		print(("ok      " if failures.size() == before else "FAILED  ") + step.get_method())
@@ -165,7 +165,8 @@ func asking() -> void:
 		await until(func() -> bool: return shelf.records.has(Visits.home_record(code(who))), who + "'s home is kept")
 		await press(who, "Back")
 	for id: String in shelf.records:
-		var all: String = shelf.records[id].text + JSON.stringify(Party.unpack(JSON.parse_string(shelf.records[id].text).home))
+		check(id.begins_with("home-") != JSON.parse_string(shelf.records[id].text).has("home"), "the home isn't kept under the code: " + id)
+		var all: String = shelf.records[id].text + JSON.stringify(Party.unpack(JSON.parse_string(shelf.records[id].text).get("home", "")))
 		for secret: String in ["Secret", "Private", "Real Name", "id-ann", "id-ben"]:
 			check(secret not in all, secret + " never leaves a phone")
 
@@ -189,21 +190,69 @@ func a_code() -> void:
 	await press("ben", "Try again")
 	type("ben", Visits.written(code("ann")).to_lower())
 	await press("ben", "Go")
-	await until(func() -> bool: return button("ben", "Later") != null, "Ann's home is found")
-	await picture("ben", "pal_made")
-	await fits("ben", "a new friend")
-	await press("ben", "Later")
-	check(phones.ben.sim.stored_count(Visits.HALF) == 1, "Ben has half a shell")
+	await until(func() -> bool: return read_page("ben").contains("knocked at Fern"), "Ben has knocked at Ann's")
+	await picture("ben", "knocked")
+	await fits("ben", "a knock")
+	await press("ben", "Back")
+	check(phones.ben.sim.stored_count(Visits.HALF) == 0, "nothing else has happened")
 	await until(func() -> bool: return shelf.records.has(Visits.door_record(code("ann"), 0)), "his note is at Ann's door")
+	await round_of("ben")
+	check(near("ben").copies.is_empty() and Visits.friends(phones.ben.sim).is_empty(), "he can't see her home")
+	await friends_page("ben")
+	await press("ben", "Fern, where you knocked")
+	await picture("ben", "waiting")
+	await fits("ben", "waiting")
+	check(button("ben", "Go over") == null, "or go there")
+	await press("ben", "Back")
+	await press("ben", "Back")
+
+
+## Ann hears of it once, leaves it, and nothing comes of that. Then she lets him in.
+func knocking() -> void:
+	await round_of("ann")
+	var ann: Sim = phones.ann.sim
+	check(Visits.pals(ann).is_empty() and Visits.knocks(ann).size() == 1 and ann.stored_count(Visits.HALF) == 0, "Ann has a knock and no friend yet")
+	await until(func() -> bool:
+		phones.ann.main.travel.untouched = 2.0  # While somebody rests, he keeps it for later.
+		return toast("ann").contains("would like to visit"), "Nipper mentions it", 60.0)
+	await picture("ann", "knock_new")
+	await quiet("ann")
+	await round_of("ann")
+	check(not phones.ann.main.nipper.has_something_to_say() and near("ann")._heard.is_empty(), "once")
+	await friends_page("ann")
+	await picture("ann", "knock_page")
+	await fits("ann", "somebody at the door")
+	await press("ann", "Wren would like to visit")
+	check(read_page("ann").contains(Visits.written(code("ben"))), "she can check whose code it is")
+	await picture("ann", "knock_ask")
+	await fits("ann", "letting somebody in")
+	await press("ann", "Leave it for now")
+	await round_of("ann")
+	await round_of("ben")
+	check(near("ben").copies.is_empty() and "Fern" not in toast("ben"), "Ben hears nothing of that")
+	await friends_page("ann")
+	await press("ann", "Wren would like to visit")
+	await press("ann", "Let them in")
+	await picture("ann", "pal_made")
+	await fits("ann", "a new friend")
+	check(ann.stored_count(Visits.HALF) == 1 and Visits.pals(ann).size() == 1 and Visits.knocks(ann).is_empty(), "Ann has a friend and half a shell")
+	await press("ann", "Lovely")
 
 
 func news() -> void:
 	await round_of("ann")
-	check(Visits.pals(phones.ann.sim).size() == 1 and phones.ann.sim.stored_count(Visits.HALF) == 1, "Ann has a friend and the other half")
-	await until(func() -> bool: return toast("ann").contains("Wren has your friend code"), "Nipper says so", 40.0)
-	await picture("ann", "pal_new")
+	await round_of("ben")
+	check(phones.ben.sim.stored_count(Visits.HALF) == 1 and Visits.friends(phones.ben.sim).size() == 1, "Ben has a friend and the other half")
+	await until(func() -> bool:
+		phones.ben.main.travel.untouched = 2.0
+		return toast("ben").contains("Fern has let you in"), "Nipper says so", 40.0)
+	await picture("ben", "pal_in")
+	await round_of("ann")
 	await round_of("ben")
 	check(near("ben").copies.size() == 1 and near("ann").copies.size() == 1, "each knows the other's home")
+	for who: String in ["ann", "ben"]:
+		await round_of(who)
+		check(Visits.of(phones[who].sim).key not in shelf.records[Visits.home_record(code(who))].text, "and no key is left at " + who + "'s gate")
 	check(phones.ben.sim.shells_glow, "Ben's shell glows, because Ann was home")
 
 
@@ -426,6 +475,29 @@ func both() -> void:
 	Friends.switched_on = false
 
 
+## Somebody else knocks, whom Ann doesn't know. Then she lets a friend go, and the copy moves to where only Ben finds it.
+func letting_go() -> void:
+	var ann: Sim = phones.ann.sim
+	var other := Visits.new_code()
+	var id := Visits.door_record(code("ann"), 1)
+	shelf.records[id] = {"by": "pip", "saved": 5.0, "text": JSON.stringify({"v": 1, "from": other, "name": "n_pip", "crab": "", "has": "", "acts": []})}
+	await round_of("ann")
+	await quiet("ann")
+	await friends_page("ann")
+	await press("ann", "Pip would like to visit")
+	await press("ann", "I don't know them")
+	check(toast("ann").contains("won't be asked"), "that is all there is to it: " + toast("ann"))
+	await round_of("ann")
+	check(Visits.knocks(ann).is_empty() and other not in shelf.records[Visits.home_record(code("ann"))].text, "and she isn't asked again")
+	var old: String = Visits.of(ann).key
+	Visits.let_go(ann, Visits.add_pal(ann, other, "n_pip", phones.ann.main.clock.now()))
+	await round_of("ann")
+	check(not shelf.records.has(Visits.copy_record(old)) and shelf.records.has(Visits.copy_record(Visits.of(ann).key)), "the copy is somewhere else")
+	await round_of("ben")
+	check(near("ben").copies.size() == 1, "and Ben still finds it")
+	shelf.records.erase(id)
+
+
 func postcard() -> void:
 	await quiet("ann")
 	var cards: Node = phones.ann.main.postcards
@@ -444,7 +516,7 @@ func postcard() -> void:
 ## A new home on the same phone. The old one's records are taken away.
 func new_home() -> void:
 	var before := by("ben")
-	check(before.size() == 2, "Ben has a home and a note in iCloud: %s" % [before])
+	check(before.size() == 3, "Ben has a gate, a home and a note in iCloud: %s" % [before])
 	var old: Dictionary = phones.ben.sim.state
 	var kept: Array = near("ben").left()
 	phones.ben.sim.start_new(phones.ben.main.clock.now())

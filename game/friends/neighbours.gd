@@ -11,11 +11,15 @@ const FAR := 96.0  ## Metres to a friend's home.
 
 var game: Node
 var letters := Letters.new()
-var copies := {}  ## A friend's number to {name, tide, read, crabs, state}.
+var copies := {}  ## A friend's number to {name, tide, crabs, state}.
 var _next := FIRST_ROUND
 var _busy := false
 var _kept_at := -INF
 var _kept := 0  ## What the last copy said, as a hash.
+var _kept_key := ""  ## The key that opens it.
+var _kept_gate := 0  ## What the gate last said.
+var _heard := []  ## Knocks that nobody has been told of.
+var _gates := {}  ## The number of whoever has a gate to leave a note by.
 var _whole_door := true  ## Every place by the door is looked at once after the game opens.
 var _sent_after := {}  ## A friend's number to when the copy was made that made me send my note again.
 var _no_answer := false  ## iCloud didn't answer when a friend's home was last looked for.
@@ -92,6 +96,8 @@ func left() -> Array:
 
 func moved_in(before: Array) -> void:
 	copies.clear()
+	_gates.clear()
+	_kept_gate = 0
 	_kept_at = -INF
 	_kept = 0
 	_next = FIRST_ROUND
@@ -123,10 +129,12 @@ func _every_second() -> void:
 
 func make_round() -> void:
 	_busy = true
+	Visits.tired_of_waiting(game.sim, game.clock.now())
 	await _clear_out()
 	await _bring_back()
 	if is_open():
 		await _read_door()
+		_tell_knocks()
 	if is_open():
 		await _keep(false)
 	for pal: Dictionary in Visits.pals(game.sim).duplicate():
@@ -154,10 +162,10 @@ func _bring_back() -> void:
 		var got := await letters.read(Visits.home_record(b.home))
 		if got.is_empty() or not Visits.of(game.sim).back.any(func(c: Dictionary) -> bool: return is_same(c, b)):
 			return
-		var copy := Visits.read_copy(got.text, game.sim, b.home) if got.found else {}
-		if got.found and not Visits.can_tell(game.sim, b, copy.get("read", {}), got.saved, game.clock.now()):
+		var gate := Visits.read_gate(got.text, game.sim, b.home) if got.found else {}
+		if got.found and not Visits.can_tell(game.sim, b, gate.get("read", {}), got.saved, game.clock.now()):
 			continue
-		if Visits.bring_back(game.sim, b, copy.get("read", {})):
+		if Visits.bring_back(game.sim, b, gate.get("read", {})):
 			game.nipper.later(Friends.say("gift_back"))
 		game.save()
 
@@ -185,12 +193,27 @@ func _read_door() -> void:
 			return
 		if got.found:
 			empty = 0
-			_tell(Visits.read_note(game.sim, slot, got.text, game.clock.now()))
+			var news := Visits.read_note(game.sim, slot, got.text, game.clock.now())
+			if news.has("knock"):
+				_heard.append(news.knock)
+			else:
+				_tell(news)
 		else:
+			Visits.nobody_at(game.sim, slot)
 			empty += 1
 			if slot > last and empty >= 2 and not _whole_door:
 				return
 	_whole_door = false
+
+
+## Nipper mentions it once. After that they are on the page of friends, and nobody is reminded.
+func _tell_knocks() -> void:
+	var still := _heard.filter(func(k: Dictionary) -> bool: return Visits.find_knock(game.sim, k.code) == k)
+	_heard.clear()
+	if still.is_empty():
+		return
+	game.nipper.later(game.together._start_name(Friends.say("knocks_new" if still.size() > 1 else "knock_new", {"name": Friends.name_of(still[0].name)})))
+	game.save()
 
 
 ## What Nipper has to say about somebody who called.
@@ -202,7 +225,7 @@ func _tell(news: Dictionary) -> void:
 	var name := called(news.pal)
 	var lines := []
 	if news.new:
-		lines.append(Friends.say("pal_new", {"name": name}))
+		lines.append(Friends.say("pal_in", {"name": name}))
 		game.hud.bump()
 	if news.gifts > 0 and not news.watered.is_empty():
 		lines.append(Friends.say("called_both", {"name": name, "plant": _watered(news.watered)}))
@@ -222,18 +245,24 @@ func _watered(ids: Array) -> String:
 	return Friends.say("some_plants") if ids.size() > 1 else "the " + game.content.name_of(ids[0]).to_lower()
 
 
-## `again` is false for a code that was only just made.
+## The copy goes first, so that the key at the gate always opens something, and the gate after it, so that friends can tell
+## when I was home. `again` is false for a code that was only just made.
 func _keep(at_once: bool, again := true) -> bool:
-	if not at_once and _time - _kept_at < KEEP_AFTER:
-		return false
+	if Visits.of(game.sim).key == "":
+		Visits.new_key(game.sim)
 	var text := Visits.copy_of(game.sim)
-	if hash(text) == _kept:
+	if (at_once or _time - _kept_at >= KEEP_AFTER or Visits.of(game.sim).key != _kept_key) and hash(text + Visits.of(game.sim).key) != _kept:
+		_kept_at = _time
+		_kept_gate = 0
+		if not await _keep_copy(text):
+			return false
+	var gate := Visits.gate_of(game.sim)
+	if hash(gate) == _kept_gate:
 		return false
-	_kept_at = _time
 	var code: String = Visits.of(game.sim).code
-	var got := await letters.write(Visits.home_record(code), text)
+	var got := await letters.write(Visits.home_record(code), gate)
 	if got.has("done"):
-		_kept = hash(text)
+		_kept_gate = hash(gate)
 		return true
 	if not got.has("taken") or not again or Visits.of(game.sim).code != code:
 		return false
@@ -248,31 +277,79 @@ func _keep(at_once: bool, again := true) -> bool:
 	return false
 
 
+## False if it isn't kept, or if visits were stopped or another home opened meanwhile. A key that turns out to belong to
+## another Apple Account is changed for a new one, unless that is refused as well.
+func _keep_copy(text: String) -> bool:
+	var key: String = Visits.of(game.sim).key
+	var got := await letters.write(Visits.copy_record(key), text)
+	if got.has("taken") and Visits.of(game.sim).key == key:
+		var fresh := Visits.new_code(Visits.KEY_LONG)
+		got = await letters.write(Visits.copy_record(fresh), text)
+		if Visits.of(game.sim).key != key:
+			Visits.forget(game.sim, [Visits.copy_record(fresh)])
+			return false
+		if got.has("done"):
+			Visits.of(game.sim).key = fresh
+			game.sim.dirty = true
+			key = fresh
+	if not got.has("done") or Visits.of(game.sim).key != key:
+		return false
+	_kept = hash(text + key)
+	_kept_key = key
+	return true
+
+
+## Whether there is a copy of their home to go to.
 func _look_in_on(pal: Dictionary) -> bool:
 	var got := await letters.read(Visits.home_record(pal.code))
 	_no_answer = got.is_empty()
 	if _no_answer or not Visits.knows(game.sim, pal):
 		return copies.has(int(pal.uid))
-	if not got.found:
-		copies.erase(int(pal.uid))
-		pal.seen_utc = null
-		game.sim.dirty = true
-		return false
-	return _take_copy(pal, got)
+	var gate := Visits.read_gate(got.text, game.sim, pal.code) if got.found else {}
+	if gate.is_empty():
+		_gates.erase(int(pal.uid))
+		return _not_open(pal)
+	_read_gate(pal, gate, got.saved)
+	if gate.v == 1 and not pal.has("wait"):  # Their game is an older one, and the whole home is here.
+		return _take_copy(pal, got.text, got.saved)
+	if not Visits.opens(pal, gate):
+		return _not_open(pal)
+	var kept := await letters.read(Visits.copy_record(pal.key))
+	_no_answer = kept.is_empty()
+	if _no_answer or not Visits.knows(game.sim, pal):
+		return copies.has(int(pal.uid))
+	return _take_copy(pal, kept.text, got.saved) if kept.found else _not_open(pal)
 
 
-func _take_copy(pal: Dictionary, got: Dictionary) -> bool:
-	var copy := Visits.read_copy(got.text, game.sim, pal.code)
+func _not_open(pal: Dictionary) -> bool:
+	copies.erase(int(pal.uid))
+	pal.seen_utc = null
+	game.sim.dirty = true
+	return false
+
+
+func _read_gate(pal: Dictionary, gate: Dictionary, saved: float) -> void:
+	_gates[int(pal.uid)] = true
+	pal.name = gate.name
+	if Visits.take_key(game.sim, pal, gate) and pal.has("wait"):
+		Visits.welcome(game.sim, pal)
+		game.hud.bump()
+		game.nipper.later(game.together._start_name(Friends.say("pal_in", {"name": called(pal)})))
+		game.save()
+	Visits.take_read(game.sim, pal, gate)
+	# Their home is newer and they still haven't read my note. It may never have arrived, whatever I was told.
+	if int(pal.sent) == int(pal.n) and not Visits.was_read(game.sim, pal, gate) and _sent_after.get(int(pal.uid)) != saved:
+		_sent_after[int(pal.uid)] = saved
+		pal.sent = -1
+	game.sim.dirty = true
+
+
+func _take_copy(pal: Dictionary, text: String, saved: float) -> bool:
+	var copy := Visits.read_copy(text, game.sim, pal.code)
 	if copy.is_empty():
 		return false
 	copies[int(pal.uid)] = copy
-	pal.seen_utc = minf(got.saved, game.clock.now())
-	pal.name = copy.name
-	Visits.take_read(game.sim, pal, copy)
-	# Their home is newer and they still haven't read my note. It may never have arrived, whatever I was told.
-	if int(pal.sent) == int(pal.n) and not Visits.was_read(game.sim, pal, copy) and _sent_after.get(int(pal.uid)) != got.saved:
-		_sent_after[int(pal.uid)] = got.saved
-		pal.sent = -1
+	pal.seen_utc = minf(saved, game.clock.now())
 	game.sim.dirty = true
 	return true
 
@@ -281,7 +358,7 @@ func _take_copy(pal: Dictionary, got: Dictionary) -> bool:
 func _send_notes() -> void:
 	var code: String = Visits.of(game.sim).code
 	for pal: Dictionary in Visits.pals(game.sim).duplicate():
-		if int(pal.sent) != int(pal.n) and copies.has(int(pal.uid)) and not Visits.is_settling(game.sim, pal.code) and _may_send(pal, code) and not await _send_note(pal, code):
+		if int(pal.sent) != int(pal.n) and _gates.has(int(pal.uid)) and not Visits.is_settling(game.sim, pal.code) and _may_send(pal, code) and not await _send_note(pal, code):
 			return  # No signal. The next round tries again.
 
 
@@ -311,11 +388,12 @@ func _send_note(pal: Dictionary, code: String) -> bool:
 				continue
 		Visits.claim(game.sim, pal, slot)
 		game.save()  # Now, because the game may be closed before the answer comes.
+		var key: String = pal.get("key", "")
 		var got := await letters.write(id, Visits.note(game.sim, pal, game.together._me().crab))
 		if not _may_send(pal, code):
 			return true  # Whoever changed that has seen to the note.
 		if got.has("done"):
-			pal.sent = n
+			pal.sent = n if pal.get("key", "") == key else -1
 			game.sim.dirty = true
 			return true
 		if not got.has("taken"):
@@ -393,10 +471,10 @@ func look_out() -> void:
 func touch_shell() -> void:
 	game.crabs.tune([0, 7], 0.18, 0.4)
 	var home := Visits.who_is_home(game.sim, game.clock.now())
-	if Visits.pals(game.sim).is_empty():
+	if Visits.friends(game.sim).is_empty():
 		say("shell_alone_lit" if game.sim.shells_glow else "shell_alone")
 	elif home.is_empty():
-		say("shell_dark", {"names": Friends.listed(Visits.pals(game.sim).slice(0, 3).map(called))})
+		say("shell_dark", {"names": Friends.listed(Visits.friends(game.sim).slice(0, 3).map(called))})
 	else:
 		say("shell_lit" if home.size() == 1 else "shell_lit_many", {"names": Friends.listed(home.slice(0, 3).map(called))})
 		_show_far()
@@ -420,7 +498,7 @@ func go(pal: Dictionary) -> void:
 			if _no_answer:
 				game.hud.say(Friends.say("no_cloud"), 5.0)
 			else:
-				say("copy_none", {"name": called(pal)})
+				say("copy_none" if pal.get("key", "") != "" else "copy_soon", {"name": called(pal)})
 			return
 	var copy: Dictionary = copies[int(pal.uid)]
 	_over = copy
@@ -554,8 +632,11 @@ func open_page() -> void:
 		return
 	var parts := [hud._line(Friends.say("my_code"), 18), hud._line(code_text(), 30, Hud.THREAD)]
 	var now: float = game.clock.now()
-	var pals := Visits.pals(game.sim).map(func(pal: Dictionary) -> Control:
-		return hud._answer(game.together._start_name(called(pal)) + (Friends.say("light_on") if Visits.is_home(pal, now) else ""), _open_pal.bind(pal), 20))
+	var pals := Visits.knocks(game.sim).map(func(knock: Dictionary) -> Control:
+		return hud._answer(game.together._start_name(Friends.say("knock_row", {"name": Friends.name_of(knock.name)})), _open_knock.bind(knock.code), 20))
+	pals.append_array(Visits.pals(game.sim).map(func(pal: Dictionary) -> Control:
+		var more := "knocked_row" if pal.has("wait") else ("light_on" if Visits.is_home(pal, now) else "")
+		return hud._answer(game.together._start_name(called(pal)) + (Friends.say(more) if more != "" else ""), _open_pal.bind(pal), 20)))
 	if pals.size() > 4:
 		parts.append(hud.many(pals, 1, 210.0))
 	else:
@@ -585,9 +666,42 @@ func share() -> void:
 		say("code_copied")
 
 
+## Somebody would like to visit. Leaving it is as good an answer as any, and they stay on the page.
+func _open_knock(code: String) -> void:
+	var knock := Visits.find_knock(game.sim, code)
+	if knock.is_empty():  # They took it back while the page was open.
+		open_page()
+		return
+	var hud: Hud = game.hud
+	hud.open_choice(game.together._start_name(Friends.say("knock_ask", {"name": Friends.name_of(knock.name), "code": Visits.written(code)})), [["Let them in", _let_in.bind(code)], ["Leave it for now", hud.close], ["I don't know them", func() -> void:
+		Visits.turn_away(game.sim, code)
+		game.save()
+		hud.close()
+		say("knock_gone")]])
+
+
+func _let_in(code: String) -> void:
+	var hud: Hud = game.hud
+	var pal := Visits.let_in(game.sim, code, game.clock.now())
+	if pal.is_empty():
+		hud.open_choice(Friends.say("pals_full"), [["Back", open_page]])
+		return
+	game.save()
+	hud.bump()
+	game.crabs.tune([0, 4, 7, 12, 16], 0.11, 0.5)
+	_next = minf(_next, 1.0)
+	hud.open_choice(game.together._start_name(Friends.say("pal_made", {"name": called(pal)})), [["Lovely", hud.close]])
+
+
 func _open_pal(pal: Dictionary) -> void:
 	var name := called(pal)
 	var hud: Hud = game.hud
+	if pal.has("wait"):
+		hud.open_choice(Friends.say("knocked_wait", {"name": name}), [["Back", open_page], ["Take the knock back", func() -> void:
+			Visits.let_go(game.sim, pal)
+			_next = minf(_next, 1.0)
+			open_page()]])
+		return
 	hud.open_choice(Friends.say("pal_home" if Visits.is_home(pal, game.clock.now()) else "pal_out", {"name": name}), [["Go over", go.bind(pal)], ["Stop being friends", func() -> void:
 		hud.open_choice(Friends.say("pal_stop", {"name": name}), [["Stop being friends", func() -> void:
 			copies.erase(int(pal.uid))
@@ -600,6 +714,7 @@ func _ask_stop() -> void:
 	game.hud.open_choice(Friends.say("visits_stop"), [["Stop visits", func() -> void:
 		Visits.stop(game.sim)
 		_kept = 0
+		_kept_gate = 0
 		_kept_at = -INF
 		_next = minf(_next, 1.0)
 		game.hud.close()
@@ -634,6 +749,9 @@ func use_code(code: String) -> void:
 	if not known.is_empty():
 		_open_pal(known)
 		return
+	if not Visits.find_knock(sim, code).is_empty():  # They knocked here first.
+		_let_in(code)
+		return
 	if Visits.pals(sim).size() >= Visits.PLACES:
 		hud.open_choice(Friends.say("pals_full"), [["Back", open_page]])
 		return
@@ -642,18 +760,16 @@ func use_code(code: String) -> void:
 	var got := await letters.read(Visits.home_record(code))
 	if hud._sheet != sheet or sim != game.sim:
 		return
-	var copy := Visits.read_copy(got.text, sim, code) if got.get("found", false) else {}
-	if copy.is_empty():
+	var gate := Visits.read_gate(got.text, sim, code) if got.get("found", false) else {}
+	if gate.is_empty():
 		hud.open_choice(Friends.say("no_cloud" if got.is_empty() else "code_nobody"), [["Try again", _ask_code], ["Back", hud.close]])
 		return
-	var pal := Visits.add_pal(sim, code, copy.name, game.clock.now())
+	var pal := Visits.knock(sim, code, gate.name, game.clock.now())
 	if pal.is_empty():
 		hud.close()
 		return
-	Visits.greet(pal, game.clock.now())
-	_take_copy(pal, got)
+	_gates[int(pal.uid)] = true
 	game.save()
-	hud.bump()
-	game.crabs.tune([0, 4, 7, 12, 16], 0.11, 0.5)
+	game.crabs.tune([0, 0, 4], 0.16, 0.4)
 	_next = minf(_next, 1.0)
-	hud.open_choice(game.together._start_name(Friends.say("pal_made", {"name": called(pal)})), [["Go over now", go.bind(pal)], ["Later", hud.close]])
+	hud.open_choice(Friends.say("knocked", {"name": called(pal)}), [["Back", hud.close]])
