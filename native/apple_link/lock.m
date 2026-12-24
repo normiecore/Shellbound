@@ -1,14 +1,14 @@
 #import <Security/Security.h>
 #import "lock.h"
 
-static SecKeyAlgorithm const HOW = kSecKeyAlgorithmECIESEncryptionCofactorVariableIVX963SHA256AESGCM;
+#define HOW kSecKeyAlgorithmECIESEncryptionCofactorVariableIVX963SHA256AESGCM
 
 static NSString *written(SecKeyRef key) {
 	NSData *data = key ? CFBridgingRelease(SecKeyCopyExternalRepresentation(key, NULL)) : nil;
 	return [data base64EncodedStringWithOptions:0];
 }
 
-static SecKeyRef half(id text, BOOL open) CF_RETURNS_RETAINED {
+CF_RETURNS_RETAINED static SecKeyRef half(id text, BOOL open) {
 	NSData *data = [text isKindOfClass:NSString.class] ? [[NSData alloc] initWithBase64EncodedString:text options:0] : nil;
 	if (!data) return NULL;
 	NSDictionary *about = @{(id)kSecAttrKeyType: (id)kSecAttrKeyTypeECSECPrimeRandom, (id)kSecAttrKeySizeInBits: @256,

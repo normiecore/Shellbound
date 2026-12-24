@@ -384,7 +384,7 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 }
 
 - (void)craft:(NSString *)what with:(NSDictionary *)with {
-	NSMutableDictionary *out = [lock_ask(what, with) ?: @{} mutableCopy];
+	NSMutableDictionary *out = [(lock_ask(what, with) ?: @{}) mutableCopy];
 	out[@"ok"] = @(out.count > 0);
 	out[@"id"] = with[@"id"] ?: @"";
 	tell(@"crafted", out);
