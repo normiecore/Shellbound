@@ -28,7 +28,6 @@ New
 - Beaches begin quieter, and fill up as your garden does.
 - Plants that are ready to pick are easier to spot.
 - What you do ashore can turn up at home, or leave you something.
-- A small bubble over somebody's head means they have something new to say.
 - Some of the animals have more of a face. Go up to one and see how it looks at you.
 - Somebody at the Sounding Caves gets about more than they used to.
 - There is more going on beside the Green Pool, and in the Sounding Caves after dark. It is worth going back.

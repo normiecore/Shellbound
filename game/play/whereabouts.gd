@@ -259,7 +259,7 @@ func talk(id: String) -> bool:
 		if not game.neighbours.talk(id, node):
 			return false
 		game.sound.play("chirp")
-		s.hold(id, game.close.faces(s) if game.close.has_view() else atan2(s.to_local(game.person.global_position).x - node.position.x, s.to_local(game.person.global_position).z - node.position.z))
+		s.hold(id, game.close.faces(s))
 		_talked = id
 		_walk_over(s, node)
 		return true
