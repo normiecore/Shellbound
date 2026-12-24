@@ -286,13 +286,17 @@ func case_a_full_garden_does_not_slow_the_game() -> void:
 	check(crowded.call() == 0, "once there is room, they take it")
 
 
-## The least time something takes, in milliseconds.
-func least(what: Callable) -> float:
-	var out := INF
-	for i in 15:
-		var from := Time.get_ticks_usec()
-		what.call()
-		out = minf(out, (Time.get_ticks_usec() - from) / 1000.0)
+## The least time each of these takes, in milliseconds. They take turns, so a moment when the machine is busy with other
+## tests slows them all and not only one.
+func least(what: Array[Callable]) -> Array[float]:
+	var out: Array[float] = []
+	out.resize(what.size())
+	out.fill(INF)
+	for i in 40:
+		for n in what.size():
+			var from := Time.get_ticks_usec()
+			what[n].call()
+			out[n] = minf(out[n], (Time.get_ticks_usec() - from) / 1000.0)
 	return out
 
 
@@ -305,10 +309,12 @@ func case_looking_after_a_full_garden_takes_no_time() -> void:
 	for i in 30:  # As many as grow in the garden of somebody who likes plants.
 		plants.append(plants[i % 6].merged({"uid": 5000 + i}, true))
 	main.home.refresh()
-	var once := least(func() -> void:
+	var search := func() -> void:
 		for plant: Dictionary in plants:
-			sim.item_at(Sim.tile_of(plant)))
-	var all := least(main.home.refresh)
+			sim.item_at(Sim.tile_of(plant))
+	var took := least([search, main.home.refresh])
+	var once := took[0]
+	var all := took[1]
 	check(all < once * 1.6, "looking after them all takes %.2f ms, and one search for each plant %.2f" % [all, once])
 	plants.resize(plants.size() - 30)
 	var pot: Dictionary = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "pot")[0]

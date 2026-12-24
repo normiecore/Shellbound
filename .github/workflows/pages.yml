@@ -1,0 +1,53 @@
+name: Public pages
+
+# Puts the privacy policy and support page online, which the App Store asks for: only those two files, made by
+# scripts/public_pages.py. Needs Settings > Pages > Source set to GitHub Actions, once.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/pages.yml'
+      - 'scripts/public_pages.py'
+      - 'game/data/privacy.json'
+      - 'game/project.godot'
+  pull_request:
+    paths:
+      - '.github/workflows/pages.yml'
+      - 'scripts/public_pages.py'
+      - 'game/data/privacy.json'
+      - 'game/project.godot'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+
+jobs:
+  make:
+    name: Make the pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 scripts/public_pages.py build/pages
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/pages
+
+  publish:
+    name: Put them online
+    needs: make
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.online.outputs.page_url }}
+    steps:
+      - id: online
+        uses: actions/deploy-pages@v5

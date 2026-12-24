@@ -197,7 +197,7 @@ static func shown_as(id: String, on: bool) -> String:
 		return id if on or not FurnitureModels.has(id + "_off") else id + "_off"
 	return {"lantern": "lantern" if on else "lantern_off", "fire_ring": "fire_ring_lit" if on else "fire_ring",
 		"lantern_string": id if on else "lantern_string_off", "small_lantern_string": id if on else "small_lantern_string_off",
-		"half_shell": id if on else "half_shell_off"}.get(id, id)
+		"half_shell": id if on else "half_shell_off", "door_lamp": id if on else "door_lamp_off"}.get(id, id)
 
 
 static func height(id: String) -> float:

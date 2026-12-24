@@ -234,6 +234,8 @@ static func _stories(sim: Sim, place: String, out: Array) -> void:
 				_add(out, "gap", "secret")
 			elif not chosen.has("c_garden"):
 				_add(out, "garden", "secret")
+			elif sim.seen("made"):
+				_vanes(sim, out)
 		"sounding_caves":
 			if not sim.state.people.has("ines"):
 				_add(out, "ines", "ines")
@@ -253,6 +255,18 @@ static func _stories(sim: Sim, place: String, out: Array) -> void:
 			if place == "long_sand":
 				_prints(sim, out)
 	_find(sim, place, out)
+
+
+## The weathervanes at Grass Shoulder: the first that doesn't mind the wind yet, then the door they show.
+static func _vanes(sim: Sim, out: Array) -> void:
+	if not sim.seen("shell_open"):
+		var right: Array = sim.state.get("quiet", {}).get("vanes", {}).get("right", [])
+		var i := 0
+		while i < 2 and i < right.size() and bool(right[i]):
+			i += 1
+		_add(out, "vanes", "spot:vane_%d" % (i + 1))
+	elif not sim.seen("old_house"):
+		_add(out, "old_house", "spot:front_door")
 
 
 ## How many things to pick up before going home is a good idea. Never all of them: hunting for the last one is a chore.
@@ -542,6 +556,10 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 		_add(out, "friends", "satchel")
 	if sim.seen("made") and not sim.seen("lifted"):
 		_add(out, "lift", "player")
+	if sim.seen("made") and not sim.seen("dug"):
+		var plant := _in_the_way(sim, now)
+		if not plant.is_empty():
+			_add(out, "dig", "thing", {}, {"uid": int(plant.uid)})
 	var room := more_room(sim)
 	if not room.is_empty() and sim.seen("made"):
 		_add(out, room.id, "player", room, {"have": room.have, "need": room.need} if room.id == "terrace" else {})
@@ -549,6 +567,20 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 	if not next.is_empty():
 		_add(out, "wait", "player", next, {"names": Names.called(sim.content, next.id)})
 	_add(out, "rest", "player")
+
+
+const LEAFY := 10  ## Plants, and
+const TIGHT := 6  ## free tiles, from which plants are taking up the garden.
+
+
+## Where plants are taking up the garden: one of them that wants nothing just now, so that a touch offers to dig it up.
+static func _in_the_way(sim: Sim, now: float) -> Dictionary:
+	if sim.state.home.plants.size() < LEAFY or Land.free_tiles(sim) > TIGHT:
+		return {}
+	for plant: Dictionary in sim.state.home.plants:
+		if sim.content.plants.has(plant.id) and not sim.has_gift(plant, now) and not sim.can_care(plant):
+			return plant
+	return {}
 
 
 ## The one that has still to open, or "".

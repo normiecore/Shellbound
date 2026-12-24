@@ -140,6 +140,8 @@ func _set_up(main: Node, shot: String) -> void:
 		main.sim.state.creatures = {"water_dragon": {"step": "settled", "since_utc": now, "home_uid": null}, "flying_fox": {"step": "settled", "since_utc": now, "home_uid": null}}
 		main.home.refresh()
 		main.home.show_animals()
+	if "land" in parts and Land.map(main.sim).is_empty():
+		lay_all(main)
 	# Choices and finds, named in the shot: "caves_push_ashore", "grass_found_ashore".
 	main.sim.state.choices = {}
 	main.sim.state.secrets = []
@@ -320,6 +322,36 @@ func _set_up(main: Node, shot: String) -> void:
 				main.view.zoom = p.substr(1).to_int() / 100.0
 	if parts[0] not in ["claw", "sight"]:
 		main.view.cut()
+
+
+## Every square of extra garden there may be, all lawn and all planted: "full_land_day".
+func lay_all(main: Node) -> void:
+	var sim: Sim = main.sim
+	var now: float = main.clock.now() - 4000000.0  # Long enough ago for the grass to be thick and the plants grown.
+	var kinds: Array = sim.content.plants.keys()
+	kinds.sort()
+	var left := []
+	for level: String in Content.LAND_RECTS:
+		left.append_array(Content.land_tiles(level))
+	var turn := 0
+	while Land.map(sim).size() < Land.MOST:
+		# A row from each terrace in turn, so that all three have some.
+		var open := left.filter(func(t: Vector2i) -> bool: return Land.fits(sim, Land.BOARDS, t))
+		var levels := Content.LAND_RECTS.keys().filter(func(l: String) -> bool: return open.any(func(t: Vector2i) -> bool: return Content.land_level(t) == l))
+		if levels.is_empty():
+			break
+		var tile: Vector2i = open.filter(func(t: Vector2i) -> bool: return Content.land_level(t) == levels[turn % levels.size()])[0]
+		sim.state.bag.stored_items.append({"id": Land.BOARDS, "from_place": "long_sand", "skin": null})
+		sim.place_stored(Land.BOARDS, tile, 0, now)
+		Land.sow(sim, tile, now)
+		var kind: String = kinds[turn % kinds.size()]
+		sim.state.bag.seeds[kind] = 1
+		if not sim.plant_seed(kind, tile, now):
+			print("no room for ", kind, tile)
+		turn += 1
+	sim.tick(main.clock.now())
+	print("LAND %d squares, %d plants" % [Land.map(sim).size(), sim.state.home.plants.size()])
+	main.home.refresh()
 
 
 ## The things and plants from the headland and the cove, on three terraces.
