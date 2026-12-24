@@ -1264,8 +1264,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	# Moths sleep on the lantern and frogs sit in the bowl, and it is mostly the lantern or the bowl that is wanted.
 	for id: String in home.animals:
-		var most := hands.gap_to_thing + (14.0 if kin.wants_name(id) else -12.0)  # Until it has a name, it is the frog.
-		if home.animals[id].visible and screen_gap(home.animal_middle(id), at) < minf(REACH * 0.75, most) and not hands.hides(home.animal_middle(id)):
+		if home.animals[id].visible and screen_gap(home.animal_middle(id), at) < minf(REACH * 0.75, hands.gap_to_thing - 12.0) and not hands.hides(home.animal_middle(id)):
 			if kin.touch_settled(id):
 				return
 			hud.say(Sayings.turn(sim, "touch " + id, words.creatures_home[id][sim.creature_step(id)]))

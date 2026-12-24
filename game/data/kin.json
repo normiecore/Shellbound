@@ -18,6 +18,7 @@
   "again": "It looks up at you, then at the ground where a bowl might be.",
   "drinks": "It drinks for a long time, both hands on the rim. Then it looks up to see whose bowl this is.",
   "ask_name": "It seems to be staying. What will you call it?",
+  "no_name": "Somebody who lives here has no name yet: the {kind}. There's a page in your satchel, under Animals.",
   "ask_settled": "The {kind} lives here now. What will you call it?",
   "ask_many": "The {kind} live here now. What will you call them?",
   "named": "{name}. It turned round when you said it.",
