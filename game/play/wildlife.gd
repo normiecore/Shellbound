@@ -183,6 +183,9 @@ func _lay_out(beach: Shore, c: Critters) -> void:
 	if first:
 		_drawn[key] = Wildlife.about(game.sim, beach.place, light, weather(), c.seat_count())
 		Wildlife.landed(game.sim, _drawn[key])
+		if Links.fuller(game.sim, beach.place, Wildlife.room(game.sim, beach.place)) and not game.sim.seen("fuller"):
+			game.sim.mark_seen("fuller")
+			game.nipper.later_here(game.words.links.fuller)
 	_shown[c] = key
 	_hint = 24.0
 	c.show_these(_drawn[key], hash(key), Haunts.keep_off(beach, game), beach.spot("entry"), light, func(id: String) -> bool: return Wildlife.is_friendly(game.sim, id))

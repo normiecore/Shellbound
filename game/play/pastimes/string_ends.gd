@@ -178,6 +178,8 @@ class Kettle extends End:
 			since = 0.0
 			shape = randi() % SHAPES.size() if times < 2 else (shape + 1) % SHAPES.size()
 			sound("kettle", 1.0, 0.45)
+			if Links.cloud(it.game.sim):
+				it.say(it.game.words.links.cloud, 5.0)
 		else:
 			sound("clay", 0.7, 0.5)
 			whistle = 0.0
