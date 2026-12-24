@@ -70,5 +70,5 @@ func play() -> void:
 	await wait(11.0)
 	check(not main.chill._lights.visible, "and none by day")
 	main.view.turn = 0.0
-	await wait(1.0)
+	await wait(3.0)
 	await picture("day_ice")

@@ -1,10 +1,10 @@
 extends RefCounted
-## Ingrid, the chinstrap who lives on the iceberg, and whoever has come across to it. She is on every one that comes, beside
+## Ingrid, the rockhopper who lives on the iceberg, and whoever has come across to it. She is on every one that comes, beside
 ## a ring of pebbles that is never quite right. By night she stops to look up, as anybody would.
 
 const ACTS := {
-	"day": [["habit", 5.0], ["", 5.0], ["habit", 5.0], ["", 8.0]],
-	"night": [["", 14.0], ["habit", 5.0], ["", 9.0]],
+	"day": [["laugh", 2.6], ["", 7.0], ["wave", 2.8], ["", 9.0]],
+	"night": [["", 14.0], ["wave", 2.8], ["", 12.0]],
 }
 const YAW := 1.1  ## Towards the beach, where people come from.
 
