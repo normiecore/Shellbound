@@ -451,10 +451,37 @@ func touched(called: String) -> void:
 		_call(Regulars.IDS[called], 0.7)
 
 
+## One of those with a place of its own was touched, and this is what there is to say about it.
+func regular(node: Node3D, called: String, line: String) -> void:
+	touched(called)
+	var its: String = Wildlife.all()[Regulars.IDS[called]].name if Regulars.IDS.has(called) else game.content.creatures[called].name if game.content.creatures.has(called) else ""
+	game.close.talk(node, its, [Sayings.TOLD + line], Callable(), {"who": called})
+
+
+## Up close, if it is somewhere that the view can go. Whoever is on the wing gets a line at the foot of the screen.
+func _meet_up_close(one: Critters.One, where: Critters) -> bool:
+	if one.spot in ["air", "flit"] or not one.flight.is_empty() or one.node.global_position.distance_to(game.person.global_position) > CloseUp.FAR:
+		return false
+	var id := one.id
+	Wildlife.meet(game.sim, id, one.kind, game.clock.now())
+	var next := func() -> String:
+		_call(id, 0.7)
+		var more := Wildlife.talk(game.sim, id, game.light_now())
+		return more[-1]
+	game.close.talk(one.node, Wildlife.all()[id].name, Wildlife.talk(game.sim, id, game.light_now()), Callable(),
+			{"again": next, "who": id, "ended": func() -> void: one.held = false})
+	where.hold(one, game.close.faces(where))
+	game.sound.play("chirp")
+	_call(id, 0.7)
+	_spoke = game.time()
+	return true
+
+
 ## Says something about it, and strolls over if it is a way off. Never right up to it: that is for the animal to decide.
 func _touch(one: Critters.One, where: Critters) -> void:
 	one.noted = true
-	tell(one.id, one.kind)
+	if not _meet_up_close(one, where):
+		tell(one.id, one.kind)
 	var person: Vector3 = game.person.position
 	var there := one.node.position
 	var gap := Vector2(there.x - person.x, there.z - person.z).length()
@@ -470,7 +497,7 @@ func _touch(one: Critters.One, where: Critters) -> void:
 			var off := Vector2(p.x - there.x, p.z - there.z).length()
 			if off < 1.8 or off > 3.4 or not (game.shore.can_walk(t) if game.shore else game.open_at_home(t)):
 				continue
-			var cost := off + 0.5 * Vector2(p.x - person.x, p.z - person.z).length()
+			var cost: float = off + 0.5 * Vector2(p.x - person.x, p.z - person.z).length() + 6.0 * game.close.blocks(where.to_global(p))
 			if cost < least:
 				least = cost
 				best = t
