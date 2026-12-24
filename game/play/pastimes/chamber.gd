@@ -45,6 +45,7 @@ func build() -> void:
 
 func begin() -> void:
 	_run += 1
+	_count_it()  # The game was closed in here.
 
 
 func is_open() -> bool:
@@ -57,7 +58,14 @@ func _told() -> int:
 
 ## Homes from the first build with a chamber didn't keep this. Whoever had been told all of it there had heard the crab.
 func _answered() -> bool:
-	return kept().get("answered", false) or game.sim.seen("told:below")
+	return kept().get("answered", game.sim.seen("told:below"))
+
+
+## The three pictures are the story. Whoever left before the crab was heard can still ring for that.
+func _count_it(after := "") -> void:
+	if _told() == 3:
+		kept().answered = _answered()
+		count_told("told:below", after)
 
 
 func _has_bell() -> bool:
@@ -211,13 +219,11 @@ func back() -> void:
 	await game._turn_page(func() -> void:
 		if run == _run and on:
 			leave())
-	if not on and _told() == 3 and _answered() and not game.sim.seen("told:below"):
-		game.sim.mark_seen("told:below")
-		game.nipper.later(game.words.nipper.below)
 
 
 func ended() -> void:
 	_run += 1
+	_count_it(game.words.nipper.below)
 	_busy = false
 	_leaving = false
 	_floats = false

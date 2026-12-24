@@ -145,6 +145,32 @@ func case_a_picture_is_told_with_its_words() -> void:
 	check(it._told() == 0, "it waits where it was left")
 
 
+## A story seen to its end was only counted by the door. With the phone put away or closed inside, Nell's never began.
+func case_a_story_counts_however_they_leave() -> void:
+	var ends := {"hut": ["told:hut", "long_sand"], "boathouse": ["told:boathouse", "river_mouth"], "bath": ["told:bath", "river_mouth"], "house": ["told:shell", "grass_shoulder"], "chamber": ["told:below", "sounding_caves"]}
+	var all_seen := func(id: String) -> void: Calm.part(sim, id).merge({"told": 3, "seen": true} if id == "boathouse" else {"told": 3}, true)
+	for id: String in ends:
+		await calm([], [], ends[id][1])
+		sim.state.steps_seen.erase(ends[id][0])
+		await go_ashore()
+		var it := pastime(id)
+		it.start()
+		await wait(0.5)
+		all_seen.call(id)
+		check(not sim.seen(ends[id][0]), id + ": not while they are still inside")
+		await put_away(1.0)
+		await wait(1.0)
+		check(not it.on and sim.seen(ends[id][0]), id + ": it counts when the phone is put away in there")
+	await calm()
+	for id: String in ends:  # A home that was left like that by an earlier build.
+		sim.state.steps_seen.erase(ends[id][0])
+		all_seen.call(id)
+	await close_and_open()
+	for id: String in ends:
+		check(sim.seen(ends[id][0]), id + ": and it is made good when the home opens")
+	check(not pastime("chamber")._answered(), "the crab can still be heard down there")
+
+
 ## Taken home, and up the steps at once.
 func case_the_bell_comes_along() -> void:
 	var it: Pastime = await ashore_for("chamber", func() -> void: Calm.part(sim, "chamber").merge({"told": 3, "answered": true}, true))

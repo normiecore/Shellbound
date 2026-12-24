@@ -62,6 +62,8 @@ func build() -> void:
 
 func begin() -> void:
 	_run += 1
+	if told() == 3:  # The game was closed in here.
+		count_told("told:shell")
 	_was_home = true
 	_light_in = -1.0
 
@@ -302,13 +304,12 @@ func back() -> void:
 	await game._turn_page(func() -> void:
 		if run == _run and on:
 			leave())
-	if not on and told() == 3 and not game.sim.seen("told:shell"):
-		game.sim.mark_seen("told:shell")
-		game.nipper.later(game.words.nipper.old_house)
 
 
 func ended() -> void:
 	_run += 1
+	if told() == 3:
+		count_told("told:shell", game.words.nipper.old_house)
 	_busy = false
 	_leaving = false
 	_held = false
