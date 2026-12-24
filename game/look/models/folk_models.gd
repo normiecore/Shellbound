@@ -40,7 +40,7 @@ static func ines(look: Look) -> PersonModel:
 ## else has her bag.
 static func today(p: PersonModel, id: String, sim: Sim) -> PersonModel:
 	if id == "mapmaker" and Favours.is_told(sim, "m_fitch_glasses"):
-		p.keeps[-1].at = {"": ["head", _at(0, 1.240, 0.0, Vector3(0, 0, 0.05))]}
+		p.keeps[-1].at = {"": ["head", _at(0, 1.438, 0.0, Vector3(0, 0, 0.05))]}
 	elif id == "postie" and Favours.is_told(sim, "m_dot_off") and not Favours.is_told(sim, "m_dot_same"):
 		p.keeps[0].at = {}
 	return p
@@ -385,7 +385,7 @@ static func _tam(p: PersonModel, look: Look) -> void:
 	var hair := Color("33272c")
 	var outline := [[0.985, 0.140], [0.92, 0.198], [0.78, 0.236], [0.62, 0.246], [0.46, 0.284], [0.300, 0.330], [0.286, 0.29]]
 	var deep := 0.86
-	_fit(p, look, {"looks": {"eyes": "brown"}, "tall": 1.06, "broad": 0.94, "outline": outline, "deep": deep, "stoop": 0.03,
+	_fit(p, look, {"looks": {"eyes": "dark"}, "tall": 1.06, "broad": 0.94, "outline": outline, "deep": deep, "stoop": 0.03,
 		"torso": _keep("tam", func(m: MeshKit) -> void:
 			FolkClothes.body(m, outline, coat, deep)
 			FolkClothes.panel(m, outline, deep, 0.96, 0.76, Vector2(0.30, 0.09), Color("e9e2cf"), 0.012, PI * 0.5, 6, 3)
