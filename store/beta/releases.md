@@ -28,6 +28,7 @@ New
 - Some of the animals have more of a face. Go up to one and see how it looks at you.
 - There is something new to touch by the water at the Sounding Caves, and somebody new out on the ice.
 - The ice is worth a visit after dark. Dress warmly.
+- Somebody at the Sounding Caves gets about more than they used to.
 
 Fixed
 - Homes are safer if you play on two devices and only one has the update, or if the phone's clock was wrong.
