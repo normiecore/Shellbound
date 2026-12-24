@@ -55,10 +55,10 @@ func _on(place: String) -> void:
 	await until(func() -> bool: return it._flying.any(func(s: Dictionary) -> bool: return s.lob), "a touch lets one fall in")
 	await until(func() -> bool: return it._hand.visible and it._doing == "ready" and it._flying.is_empty(), "the hand is full again")
 	await tap_at(Vector2(220, 420))
-	await until(func() -> bool: return it._flying.size() == 1, "one is thrown")
+	await until(func() -> bool: return it._flying.filter(func(s: Dictionary) -> bool: return s.get("mine", false)).size() == 1, "one is thrown")
 	await tap_at(Vector2(220, 420))
 	await wait(0.2)
-	check(it._flying.size() == 1, "an empty hand throws nothing")
+	check(it._flying.filter(func(s: Dictionary) -> bool: return s.get("mine", false)).size() == 1, "an empty hand throws nothing, whatever somebody else is throwing")
 	await until(func() -> bool: return it._flying.size() == 2 or it._doing == "wind", "the second touch gets the next stone")
 	# All of a thumb's bad manners at once.
 	for i in 6:

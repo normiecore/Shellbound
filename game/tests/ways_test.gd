@@ -112,7 +112,8 @@ func the_digging() -> void:
 	check(not part.extras.turf.visible and part.extras.rooms.visible, "the roof is off inside")
 	var ways: Pastime = pastime("ways")
 	check(not ways._digs(), "nobody has asked yet")
-	Named.tell(sim, "doris", main.clock.now())
+	sim.state.neighbours.doris = Named.NEW.duplicate(true)
+	sim.state.neighbours.doris.told.met = main.clock.now()
 	sim.state.neighbours.doris.told.wants = main.clock.now()
 	await picture("asked")
 	for n in 3:

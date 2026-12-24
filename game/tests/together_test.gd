@@ -162,7 +162,7 @@ func new_apple() -> Pretend:
 
 ## The home somebody starts with, as it is saved.
 func home_for(_who: String) -> Dictionary:
-	return SaveFile.decode(FileAccess.get_file_as_string("res://tests/home_20261222.json"))
+	return preload("res://tests/homes.gd").early()  # With the four small crabs known, who would answer touches meant for a friend.
 
 
 func turn_on(who: String) -> void:

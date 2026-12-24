@@ -831,6 +831,7 @@
     "terrace": "Once it's full, there will be more room at the back.",
     "site": "Touch the place you marked out to put in what you have.",
     "see": "Have a look at {place}",
+    "named": {"news": "{who} has something to tell you", "see": "Go and see {who}", "dark": "{who} is only about after dark.", "with": "{who} could use a hand"},
     "beds": {
       "title": "Hold the dunes together",
       "grown": "Plants grown up in the hollows",

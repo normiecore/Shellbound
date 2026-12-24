@@ -159,8 +159,9 @@ func _gather_pals() -> void:
 			p.tile = to
 			p.next = {"on": on}
 			pals._arrive(p)
-		elif to != p.tile and game.open_at_home(to) and not pals.go(p, to):
+		elif to != p.tile and game.open_at_home(to) and not pals.go(p, to, p.c.get("next", {})):
 			p.tile = to
+			p.next = p.c.get("next", {})  # What it went there to do.
 			pals.hop_to(p, home.tile_middle(to), 0.35)
 
 
