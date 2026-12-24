@@ -115,7 +115,7 @@ func _seat_caller() -> void:
 	var who := Folk.caller(game.sim)
 	var at := _caller_at
 	_caller_at = Vector2i(-99, 0)  # So that they are not in their own way.
-	if who != "" and who == _caller_who and is_instance_valid(_caller) and game.open_at_home(at) and _table_by(at) != {}:
+	if who != "" and who == _caller_who and is_instance_valid(_caller) and is_by_table(at):
 		_caller_at = at
 		return
 	if is_instance_valid(_caller):
@@ -124,6 +124,23 @@ func _seat_caller() -> void:
 	_caller_who = ""
 	if who == "":
 		return
+	_caller_at = tea_tile()
+	if _caller_at.x <= -99:
+		return
+	_caller_who = who
+	_caller = FolkModels.make(game.look, who)
+	_home.add_child(_caller)
+	sit_down(_caller, _caller_at, _home)
+
+
+## Where whoever has come for tea sits, or a tile far from everything.
+func tea_at() -> Vector2i:
+	return _caller_at
+
+
+## The best place by a table, in the garden the player is in.
+func tea_tile() -> Vector2i:
+	var out := Vector2i(-99, 0)
 	var best := INF
 	for x in range(0, 10):
 		for y in range(-12, 6):
@@ -132,25 +149,29 @@ func _seat_caller() -> void:
 				var far := Vector2(tile - Vector2i(3, 5)).length()  # Near the front, where the player comes up.
 				if far < best:
 					best = far
-					_caller_at = tile
-	if best == INF:
-		return
-	_caller_who = who
-	_caller = FolkModels.make(game.look, who)
-	_home.add_child(_caller)
-	_caller.position = _home.tile_middle(_caller_at)
-	var table := _table_by(_caller_at)
-	var cells: Array = game.sim.cells(table.id, Sim.tile_of(table), int(table.turn))
-	var way := (Vector2(cells[0]) + Vector2(cells[-1])) * 0.5 - Vector2(_caller_at)
-	_caller.rotation.y = atan2(way.x, way.y)
-	_caller.action = "floor"
-	_caller.set("cup", true)
+					out = tile
+	return out
+
+
+func is_by_table(tile: Vector2i) -> bool:
+	return game.open_at_home(tile) and not _table_by(tile).is_empty()
+
+
+## On the ground beside the table, facing it.
+func sit_down(p: PersonModel, tile: Vector2i, home: Home) -> void:
+	p.position = home.tile_middle(tile)
+	var table := _table_by(tile)
+	var cells: Array = game.here_sim().cells(table.id, Sim.tile_of(table), int(table.turn))
+	var way := (Vector2(cells[0]) + Vector2(cells[-1])) * 0.5 - Vector2(tile)
+	p.rotation.y = atan2(way.x, way.y)
+	p.action = "floor"
+	p.set("cup", true)
 
 
 func _table_by(tile: Vector2i) -> Dictionary:
 	for step: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
-		var item: Dictionary = game.sim.item_at(tile + step)
-		if not item.is_empty() and "table" in game.content.objects[item.id].get("tags", []) and game.sim.terrace_of(tile + step) == game.sim.terrace_of(tile):
+		var item: Dictionary = game.here_sim().item_at(tile + step)
+		if not item.is_empty() and "table" in game.content.objects.get(item.id, {}).get("tags", []) and game.here_sim().terrace_of(tile + step) == game.here_sim().terrace_of(tile):
 			return item
 	return {}
 

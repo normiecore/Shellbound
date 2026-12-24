@@ -578,9 +578,7 @@ func _process(dt: float) -> void:
 	hud.dark = look.night
 	if Engine.get_process_frames() % 10 == 0:
 		hud.no_sky = _land_behind(hud.hint_at()) or (mode == Mode.SHORE and sim.walked_in == "green_pool")  # The pool has rock all round.
-	here_home().houses.how = build.house_view() if build.on else (HouseView.INSIDE if hands.busy() else HouseView.WHOLE)
-	here_home().houses.high = build.is_high() if build.on else (hands.is_high() if hands.busy() else House.is_up(walker.tile))
-	here_home().look_in(walker.tile if mode == Mode.HOME and not build.on else Vector2i(-99, 0), here_home().to_local(view.global_position))
+	_look_into_houses(mode == Mode.HOME)
 	home.animate(_time, dt, person.position if shore == null else Vector3(99, 0, 99), light_now() in ["dusk", "night"], crab_is_moving())
 	_animate_whale(dt)
 	_animate_drops(dt)
@@ -588,6 +586,14 @@ func _process(dt: float) -> void:
 	_label_things()
 	var heard: String = ashore.part().place if shore else "sea"
 	sound.set_scene({"dunes": "long_sand", "middle": "green_pool", "burrows": "grass_shoulder"}.get(heard, heard), light_now(), crab_is_moving())
+
+
+## Opens the roof over whoever is in a room, at home or at a friend's. `up_here` is whether they are in the garden at all.
+func _look_into_houses(up_here: bool) -> void:
+	var at := here_home()
+	at.houses.how = build.house_view() if build.on else (HouseView.INSIDE if hands.busy() else HouseView.WHOLE)
+	at.houses.high = build.is_high() if build.on else (hands.is_high() if hands.busy() else House.is_up(walker.tile))
+	at.look_in(walker.tile if up_here and not build.on else Vector2i(-99, 0), at.to_local(view.global_position))
 
 
 ## From a beach the garden's shadows fall where nobody can see them, and from further inland so do the crab's. Each of
@@ -777,10 +783,10 @@ func _look_over(at: Vector3) -> float:
 
 ## The parts of the island that hills hide from here aren't drawn.
 func _leave_out_hidden() -> void:
-	if mode in [Mode.SHORE, Mode.PASTIME] and shore:
+	if mode in [Mode.SHORE, Mode.PASTIME, Mode.VISITING] and shore:
 		island.seen_from(shore.place)
-	elif mode == Mode.HOME and not crab_is_moving() and view.shot in ["home", "close"] and view.settled():
-		island.seen_from_home(sim.state.crab.place, view.looks_down())
+	elif (mode == Mode.HOME and not crab_is_moving() or mode == Mode.VISITING and not here_sim().is_walking()) and view.shot in ["home", "close"] and view.settled():
+		island.seen_from_home(here_sim().state.crab.place, view.looks_down())
 	else:
 		island.seen_from("")
 
@@ -938,7 +944,7 @@ func here_home() -> Home:
 
 func open_at_home(tile: Vector2i) -> bool:
 	var at := here_sim()
-	if at.terrace_of(tile) == "" or Groundwork.is_wet(at, tile) or House.is_stair(at, tile) or together.is_building_on(tile) or islanders.is_sitting_at(tile) and at == sim:
+	if at.terrace_of(tile) == "" or Groundwork.is_wet(at, tile) or House.is_stair(at, tile) or together.is_building_on(tile) or (islanders.is_sitting_at(tile) if at == sim else together.away.locals.is_sitting_at(tile)):
 		return false
 	var item := at.item_at(tile)
 	return (item.is_empty() or item.id == "flat_stone" and not here_home().is_basking_on(int(item.uid)) or at.goes_under(item, tile)) and at.plant_at(tile).is_empty()
@@ -1431,7 +1437,7 @@ func _climb(tile: Vector2i) -> bool:
 ## A touch on a house with its roof on goes inside.
 func _go_in(tile: Vector2i) -> bool:
 	var free: Array[Vector2i] = []
-	free.assign(home.houses.shut_round(tile).filter(open_at_home))
+	free.assign(here_home().houses.shut_round(tile).filter(open_at_home))
 	if free.is_empty():
 		return false
 	free.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - tile).length_squared() < (b - tile).length_squared())

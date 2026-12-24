@@ -170,9 +170,9 @@ func _show_home() -> void:
 	at_home.show_these(rules.out().filter(func(c: Dictionary) -> bool: return int(c.uid) != away) + game.together.visiting_crabs(), Vector2i(3, 4))
 
 
-## What one of ours has on. A friend's come as they are.
+## What one of ours has on. A friend's phone says what theirs wears.
 func worn_by(c: Dictionary) -> Dictionary:
-	return {} if c.has("by") else Wardrobe.on(game.sim, key(c))
+	return c.get("worn", {}) if c.has("by") else Wardrobe.on(game.sim, key(c))
 
 
 ## What it is called where clothes are kept.

@@ -64,6 +64,9 @@ class Junk:
 		return JSON.stringify(message).replace("\"-@inf\"", "-1e999").replace("\"@inf\"", "1e999").replace("\"@nan\"", "nan")
 
 
+const KIN := {"mine": [{"uid": 1, "id": "quokka", "kind": "brown", "met": true, "lives": "home", "from": "alone", "age": "young", "nature": "", "name": "", "who": "little_one"}]}
+
+
 ## What an honest guest says, and what an honest host says.
 static func said_by_guests() -> Array:
 	return [
@@ -82,9 +85,10 @@ static func said_by_hosts() -> Array:
 		x("now", {"put": [{"id": "washing_line", "uid": 60, "tile": [2, 1], "turn": 1, "placed_utc": 1766400000.0, "by": ["n_fern"], "built_utc": 1766400000.0, "shows": ["s_teapot"], "holds": {"kind": "dish", "id": "pot_luck"}, "on": true},
 			{"id": "pigface", "uid": 61, "tile": [3, 1], "stage": 1, "cared_this_stage": false, "stage_ready_utc": 1766400000.0, "gift_ready_utc": null}], "gone": [3],
 			"parts": {"creatures": {"crablets": {"step": "settled", "since_utc": 1766400000.0, "home_uid": null}, "gull": {"step": "visiting", "since_utc": 1766400000.0}},
-				"terraces": ["terrace_1", "terrace_2"], "line": [{"uid": 1, "id": "scarf", "dye": null, "at": "line", "line_uid": 60, "peg": 1, "hung_utc": null, "worn_utc": null}],
+				"terraces": ["terrace_1", "terrace_2"], "clothes": [{"uid": 1, "id": "scarf", "dye": null, "at": "line", "line_uid": 60, "peg": 1, "hung_utc": null, "worn_utc": null}, {"uid": 2, "id": "bow", "dye": null, "at": "friend", "who": "gull"}],
+				"kin": KIN, "folk": {"visit": 3, "aboard": [{"id": Folk.rides().keys()[0]}], "caller": {"who": Folk.rides().values()[0].who, "visit": 3}},
 				"crab": {"place": "long_sand", "next_place": "river_mouth", "state": "walking", "walk_started_utc": 1766400000.0, "leaves_utc": 1766400000.0}}}),
-		x("clock", {"now": 1766400000.0, "hour": 12.5}), x("pals", {"list": [{"uid": 1, "kind": "moss", "age": "grand", "shell": "smooth", "glaze": 1, "tile": [2, 3], "by": "Fern"}, {"uid": 2, "kind": "bell", "age": "little", "shell": "", "glaze": 0, "tile": [1, 3], "by": ""}]}),
+		x("about", {"kin": [[1, 2, 3, 0]], "tea": [2, 4], "wild": [["quokka", 0, "ground", "moss"]]}), x("clock", {"now": 1766400000.0, "hour": 12.5}), x("pals", {"list": [{"uid": 1, "kind": "moss", "age": "grand", "shell": "smooth", "glaze": 1, "tile": [2, 3], "by": "Fern"}, {"uid": 2, "kind": "bell", "age": "little", "shell": "", "glaze": 0, "tile": [1, 3], "by": ""}]}),
 		x("pal", {"u": 1, "to": [4, 4], "n": {"pose": "nap", "for": 3.0, "prop": "star", "face": [1.0, 9.0, 1.0], "on": 60}}), x("joy", {"uids": [1, 2], "meet": true}),
 		x("site", {"id": "sandcastle", "tile": [2, 2], "turn": 0, "done": 3, "need": 8, "many": 1}), x("built", {"id": "sandcastle", "by": ["n_fern", "n_wren"]}), x("pot", {"name": "Fern", "id": "ginger"}),
 		{"k": "present", "n": 9, "gift": {"kind": "dish", "id": "pot_luck"}, "with": {"why": "bowl"}}, {"k": "present", "n": 10, "gift": {"kind": "stored", "id": "small_sandcastle", "by": ["n_fern"], "built_utc": 1766400000.0}, "with": {"why": "copy"}}]
@@ -379,7 +383,9 @@ func bad_homes() -> void:
 		var state := old_state()
 		state.home.items.append_array(said_by_hosts()[2].w.put.slice(0, 1))
 		state.creatures = said_by_hosts()[2].w.parts.creatures
-		state.wardrobe = {"items": said_by_hosts()[2].w.parts.line, "next_uid": 5}
+		state.kin = KIN.duplicate(true)
+		state.folk = said_by_hosts()[2].w.parts.folk
+		state.wardrobe = {"items": said_by_hosts()[2].w.parts.clothes, "next_uid": 5}
 		for j in 6:
 			state = Junk.spoil(state, luck)
 			for part: String in ["home", "crab"]:

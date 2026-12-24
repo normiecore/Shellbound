@@ -368,7 +368,7 @@ func case_any_newer_piece_can_be_wrong() -> void:
 	var whole := SaveFile.encode(_lived_in())
 	var home: Dictionary = JSON.parse_string(whole)
 	var places := []
-	for part: String in ["rooms", "links", "revive", "wildlife", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard"]:
+	for part: String in ["rooms", "links", "revive", "wildlife", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends"]:
 		places.append([part])
 		_of(home[part], [part], places)
 	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)
@@ -411,6 +411,7 @@ func _lived_in() -> Dictionary:
 	h.favours = {"asked": {asked: now - 5000.0}, "done": {asked: now - 100.0}, "told": {Folk.moments().keys()[0]: now - 5000.0}, "visit": 3, "owed": ["bench"]}
 	var ride: String = Folk.rides().keys()[0]
 	h.folk.aboard = [{"id": ride, "who": Folk.rides()[ride].who, "walks": 1, "visit": 80}]
+	h.friends.seen = ["norris", "little_one"]
 	return h
 
 

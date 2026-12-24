@@ -140,7 +140,7 @@ func _everybody(whom: Node3D, lines: Array, about: Dictionary) -> Array[Node3D]:
 
 
 func _offer(called: String, about: Dictionary) -> void:
-	if not is_instance_valid(node):
+	if not is_instance_valid(node) or game.together.away.on():
 		return
 	var options := []
 	for each in also:

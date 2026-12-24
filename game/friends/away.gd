@@ -7,6 +7,7 @@ var game: Node
 var sim: Sim  ## Holds the copy, for looking things up. It never runs. Null while at home.
 var home: Home
 var pals: SmallCrabs
+var locals: LocalsAway  ## Whoever else lives there.
 var pals_told := []  ## The host's small crabs, as last heard.
 var pal := {}  ## The friend, when they are out and this is the kept copy of their home. See neighbours.gd.
 var tide := []  ## The kinds of crab their beach sees more of.
@@ -19,6 +20,8 @@ var _second := 0.0
 
 func _init(main: Node) -> void:
 	game = main
+	locals = LocalsAway.new(main)
+	add_child(locals)
 
 
 func on() -> bool:
@@ -59,6 +62,7 @@ func open(state: Dictionary) -> void:
 	pals.follows = true
 	home.add_child(pals)
 	pals.build(game.look, sim.crabs, home.tile_middle, game.open_at_home, game.walker.find_path, home)
+	locals.began(home)
 	show_pals()
 	var pose := crab_pose()
 	game.crab.jump_to(pose[0], pose[1])
@@ -89,6 +93,7 @@ func close() -> void:
 	if not pal.is_empty():
 		beach().show_pickups([])
 		game.ashore._dressed = ""
+	locals.ended()
 	sim = null
 	pal = {}
 	game.person.holding = null
@@ -192,7 +197,12 @@ func step(dt: float) -> void:
 	look.water.set_shader_parameter("crab", Vector2(crab.position.x, crab.position.z))
 	game.walker.step(dt)
 	game.travel.untouched += dt
+	game.close.step(dt)
 	game._aim_view(dt)
+	game._leave_out_hidden()
+	game._cut_shadows()
+	crab.leave_out_unseen(game.view)
+	game._look_into_houses(game.shore == null)
 	game.hands._animate_dust(dt)
 	game.cooking.step(dt)
 	game.postcards.step(dt)
@@ -216,6 +226,7 @@ func step(dt: float) -> void:
 	look.set_lamps(home.lamps())
 	game.hud.dark = look.night
 	home.animate(game.time(), dt, game.person.position if not down else Vector3(99, 0, 99), light() in ["dusk", "night"], sim.is_walking())
+	locals.step(dt)
 	game._animate_drops(dt)
 	game.hud.show_labels(_labels())
 	game.sound.set_scene(game.shore.place if game.shore else "sea", light(), sim.is_walking())
@@ -334,6 +345,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		if plant.has("stage") and game.content.plants.has(plant.id) and sim.can_care(plant):
 			_water(plant)
 			return
+	if thing.is_empty() and tile != null and game._go_in(tile):  # Whoever is under the roof can't be meant.
+		return
 	var near := 30.0
 	var pal: SmallCrabs.Pal = null
 	for p in pals.pals:
@@ -341,6 +354,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		if gap < minf(near, game.hands.gap_to_thing):
 			near = gap
 			pal = p
+	if locals.tap(at, minf(near, game.hands.gap_to_thing - 6.0)):
+		return
 	if pal:
 		_pet(pal)
 		return
@@ -353,6 +368,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		thing = {}
 	if not thing.is_empty():
 		_use(thing)
+	elif tile != null and game._climb(tile):
+		pass
 	elif tile != null:
 		game.sound.play("step")
 		game.walker.go([tile] as Array[Vector2i], false)

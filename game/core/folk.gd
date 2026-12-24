@@ -170,7 +170,7 @@ static func has_news(sim: Sim, who: String, place: String) -> bool:
 static func next(sim: Sim, who: String, where := "beach") -> Dictionary:
 	var a := about(who)
 	if not is_known(sim, who):
-		return _saying(sim, "first", who, a.first)
+		return _saying(sim, "first", who, Locals.back(sim, who) + a.first)
 	var parcel := Favours.parcel_for(sim, who)
 	if parcel != "":
 		return _saying(sim, "parcel", parcel, Favours.all()[parcel].take)
