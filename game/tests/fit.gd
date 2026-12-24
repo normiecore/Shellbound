@@ -90,6 +90,10 @@ func _initialize() -> void:
 				if not shore.can_walk(t) or t != reach.tile and reach.find_path(reach.tile, {t: true}).is_empty():
 					bad += 1
 					print("  %s: cannot walk to what lies at %s" % [part.place, t])
+		for spot: Array in Passers.HOME.values() if place == "washing_cove" else [Passers.SPOT[place]]:
+			if not shore.can_walk(spot[0]):
+				bad += 1
+				print("  %s: something is where somebody stands at %s" % [place, spot[0]])
 		shore.berg = Iceberg.new()  # Every beach can have an iceberg aground at its left end.
 		shore.add_child(shore.berg)
 		shore.berg.build(main.look)

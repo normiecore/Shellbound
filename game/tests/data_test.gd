@@ -19,7 +19,7 @@ func check(ok: bool, what: String) -> void:
 
 func _initialize() -> void:
 	content.give_words(words)
-	for test: String in ["better_meshes", "places", "plants", "objects", "can_be_made", "fits_its_tiles", "animals", "people_and_choices", "secrets_and_wonders", "small_crabs", "dishes", "garments", "tides",
+	for test: String in ["better_meshes", "places", "room_to_stand", "plants", "objects", "can_be_made", "fits_its_tiles", "animals", "people_and_choices", "secrets_and_wonders", "small_crabs", "dishes", "garments", "tides",
 			"ideas", "cards", "nothing_left_over", "every_line_reads_well"]:
 		var before := failures
 		var began := Time.get_ticks_msec()
@@ -94,6 +94,30 @@ func test_places() -> void:
 		for what: String in Shore.SPOTS[id]:
 			for tile: Array in (Shore.SPOTS[id][what] if what == "pickups" else [Shore.SPOTS[id][what]]):
 				check(Shore.tile_height(id, Vector2i(tile[0], tile[1]) + Shore.ORIGIN.get(id, Vector2i.ZERO)) > 0.0 or what in ["socks", "stone_1", "stone_2", "stone_3", "nest", "tree_frog", "flying_fox", "pool_frogs", "water_dragon"], "%s at %s is on dry ground" % [what, id])
+
+
+## Nobody stands in what is there to be picked up, on a beach or further in from it.
+func test_room_to_stand() -> void:
+	for id: String in Shore.SPOTS:
+		if Shore.OUTER.has(id):  # Looked at with its landing.
+			continue
+		var lies := {}
+		var stands := {}
+		for part: String in [id, Shore.INLAND.get(id, "")]:
+			for what: String in Shore.SPOTS.get(part, {}):
+				for tile: Array in (Shore.SPOTS[part][what] if what == "pickups" else [Shore.SPOTS[part][what]]):
+					var t: Vector2i = Vector2i(tile[0], tile[1]) + Shore.ORIGIN.get(part, Vector2i.ZERO)
+					if what == "pickups" or what.begins_with("patch_"):
+						lies[t] = what
+					elif what in FolkModels.ALL:
+						stands[what] = t
+		if Passers.SPOT.has(id):
+			stands["whoever is passing"] = Passers.SPOT[id][0]
+		if id == "washing_cove":
+			for who: String in Passers.HOME:
+				stands[who] = Passers.HOME[who][0]
+		for who: String in stands:
+			check(not lies.has(stands[who]), "%s at %s stands clear of the %s at %s" % [who, id, lies.get(stands[who], ""), stands[who]])
 
 
 func test_plants() -> void:
