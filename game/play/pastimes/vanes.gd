@@ -359,7 +359,7 @@ func _agrees(i: int) -> void:
 	_keep()
 	_off[i] = wrapf(_off[i], -PI, PI)
 	var count := right.count(true)
-	sound("wheel", 0.6, 1.1)
+	sound("creak", 0.2, 0.8)
 	sound("place_metal", 0.4, 1.3)
 	game.sound.effect("note", pow(2.0, (NOTES[count - 1] - 5) / 12.0), 0.34)
 	game.buzz(0.4)

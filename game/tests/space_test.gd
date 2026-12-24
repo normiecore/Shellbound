@@ -127,6 +127,10 @@ func test_stays() -> void:
 	sim = bare()
 	sim.state.home.items.append({"id": Bond.SHELL, "uid": 900, "tile": [1, 1], "turn": 0})
 	check(not MakeSpace.would_fit(sim, "site_hut", Vector2i(0, 0), 0), "so does a present")
+	var room := bare()
+	room.state.home.terraces = ["room_hut"]
+	var corner: Vector2i = Content.rect_of("room_hut").position
+	check(MakeSpace.would_fit(room, "bed", corner, 0) and not MakeSpace.would_fit(room, "hut", corner, 0) and not MakeSpace.would_fit(room, "site_cottage", corner, 0), "nothing makes way for a house in a house")
 	check(not MakeSpace.would_fit(sim, "path", Vector2i(2, 2), 0) and not MakeSpace.would_fit(sim, "pot", Vector2i(2, 2), 0), "nothing makes way for a path or a pot")
 	check(MakeSpace.clear(sim, "site_hut", Vector2i(0, 0), 0, START) == {"moved": [], "stowed": [], "was": []}, "and nothing is moved for something that can't go there")
 

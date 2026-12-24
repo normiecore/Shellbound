@@ -196,7 +196,7 @@ const SPOTS := {
 		"lamp_1": [8, 12], "lamp_2": [9, 12], "lamp_3": [11, 12], "ferry_door": [12, 12],
 	},
 	"green_pool": {
-		"entry": [5, 15], "pickups": [[3, 10], [12, 12], [1, 8], [13, 11], [10, 13]], "patch_grass": [10, 14], "patch_flower": [11, 13], "patch_found": [3, 14], "secret": [2, 8],
+		"entry": [5, 15], "pickups": [[3, 10], [12, 10], [3, 12], [13, 11], [10, 13]], "patch_grass": [10, 14], "patch_flower": [11, 13], "patch_found": [3, 14], "secret": [2, 8],
 		"water_dragon": [10, 6], "flying_fox": [10, 8], "pool_frogs": [5, 10],
 		"frog_1": [11, 10], "frog_2": [5, 11], "frog_3": [10, 11], "frog_4": [4, 10], "steps": [3, 9],
 	},
@@ -217,7 +217,7 @@ const SPOTS := {
 		"entry": [6, 13], "pickups": [[3, 12], [8, 11], [4, 9], [12, 10], [6, 7], [2, 9], [10, 12], [9, 8], [13, 8]],
 		"patch_grass": [1, 11], "patch_flower": [12, 12],
 		"secret": [11, 8], "honeyeater": [3, 6], "bench": [11, 2],
-		"vane_1": [5, 8], "vane_2": [10, 10], "vane_3": [12, 9], "front_door": [8, 8],
+		"vane_1": [5, 8], "vane_2": [10, 10], "vane_3": [12, 9], "front_door": [8, 8], "burrow_door": [3, 0],
 	},
 	"sounding_caves": {
 		"entry": [11, 13], "pickups": [[4, 12], [12, 10], [8, 7], [11, 7], [3, 4], [12, 4], [3, 10], [13, 12], [10, 9]],

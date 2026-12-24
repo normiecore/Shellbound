@@ -685,7 +685,14 @@ static func can_leave_gift(pal: Dictionary) -> bool:
 
 
 static func leave_gift(sim: Sim, pal: Dictionary, gift: Dictionary, tile: Vector2i, now: float) -> bool:
-	if not can_leave_gift(pal) or not Friends.can_be_given(sim.content, gift) or not Friends.let_go(sim, gift):
+	if not can_leave_gift(pal) or not Friends.can_be_given(sim.content, gift):
+		return false
+	if gift.kind == "stored":  # Its shape, dye, patches and names go with it.
+		var item := sim._take_stored(gift.id)
+		if item.is_empty():
+			return false
+		gift.merge(Friends.story_of(item))
+	elif not Friends.let_go(sim, gift):
 		return false
 	pal.acts.append({"n": _next_n(pal, now), "do": "gift", "gift": gift, "tile": [tile.x, tile.y]})
 	return true

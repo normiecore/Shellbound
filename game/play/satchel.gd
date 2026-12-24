@@ -203,9 +203,9 @@ func _gather(cloth: Cloth) -> void:
 	if cloth.things.size() <= CROWDED:
 		return
 	var out := []
-	for kind: String in POUCHES.keys() + ["made"]:
+	for kind: String in ["carry"] + POUCHES.keys() + ["made"]:
 		var of_kind := cloth.things.filter(func(t: Dictionary) -> bool: return t.kind == kind)
-		if kind == "made" or of_kind.size() <= 3:
+		if kind in ["carry", "made"] or of_kind.size() <= 3:
 			out.append_array(of_kind)
 			continue
 		var newest: Dictionary = of_kind.pop_back()

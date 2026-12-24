@@ -605,6 +605,15 @@ func calm(who: String) -> void:
 	await until(func() -> bool: return main._time - main._words_until > 0.7 and not main.walker.is_walking() and not main.hud.cloth.open, who + " is standing still")
 
 
+## Whether one of the four small crabs who live here, or the bubble over somebody's head, would answer a touch there.
+func resident_at(main: Node, at: Vector2) -> bool:
+	if main.beckon._here.any(func(each: Dictionary) -> bool: return at.distance_to(main.beckon._spot(each) + BeckonMarks.MIDDLE) < main.beckon.REACH + 4.0):
+		return true
+	var line: Crablets = main.residents.line()
+	return line != null and Residents.LINE.any(func(id: String) -> bool:
+		return line.one(id).visible and main.screen_gap(line.one(id).global_transform * Vector3(0, 0.2, 0), at) < 26.0)
+
+
 ## Turns the view until the point can be touched and nobody stands in the way of it, then touches it.
 func tap_clear(who: String, at: Callable, but := "", uid := 0) -> void:
 	await calm(who)
@@ -618,7 +627,8 @@ func tap_clear(who: String, at: Callable, but := "", uid := 0) -> void:
 				and main.screen_gap(main.person.global_position + Vector3(0, 0.9, 0), p) >= minf(24.0, main.hands.gap_to_thing) \
 				and (away(who).on() or not is_instance_valid(main.wildlife.at_home) or main.wildlife.at_home.nearest(main.screen_gap.bind(p), 40.0) == null)
 		if clear and Rect2(20, 120, 350, 590).has_point(p) and (person == "" or person == but) and not main.hud.satchel_has(p) and not main.together.button_has(p) and not main.nipper.touched_by(p, thing) \
-				and not main.here_home().animals.keys().any(func(id: String) -> bool: return main.screen_gap(main.here_home().animal_middle(id), p) < 36.0):
+				and not main.here_home().animals.keys().any(func(id: String) -> bool: return main.screen_gap(main.here_home().animal_middle(id), p) < 36.0) \
+				and (away(who).on() or not resident_at(main, p)):
 			break
 		main.view.turn += 0.45
 		await wait(0.5)
@@ -639,6 +649,9 @@ func can_touch_ground(who: String, tile: Vector2i) -> bool:
 	var group: SmallCrabs = away(who).pals if away(who).on() else main.crabs.at_home
 	if not away(who).on() and is_instance_valid(main.wildlife.at_home) and main.wildlife.at_home.nearest(main.screen_gap.bind(p), 40.0):
 		return false
+	var line: Crablets = main.home.crablets() if not away(who).on() else null
+	if line and Residents.LINE.any(func(id: String) -> bool: return main.screen_gap(line.one(id).global_transform * Vector3(0, 0.2, 0), p) < 50.0):
+		return false  # Whoever is touched there has something to say.
 	return Rect2(20, 120, 350, 590).has_point(p) and company(who).at(p) == "" and main.hands.thing_at(p).is_empty() and not main.hud.satchel_has(p) \
 			and not main.together.button_has(p) and not group.pals.any(func(c: SmallCrabs.Pal) -> bool: return main.screen_gap(c.middle(), p) < 40.0)
 

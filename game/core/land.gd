@@ -67,7 +67,7 @@ static func all(sim: Sim) -> Array:
 static func fits(sim: Sim, id: String, tile: Vector2i, ignore_uid := -1) -> bool:
 	var there := at(sim, tile)
 	if id == SEED:
-		return there.get("id") == BOARDS and sim.terrace_of(tile) != ""
+		return there.get("id") == BOARDS and Groundwork.at(sim, tile).is_empty() and sim.terrace_of(tile) != ""  # Not in under sand or a pond.
 	if ignore_uid >= 0 and int(there.get("uid", -1)) == ignore_uid:  # Where it is already.
 		return true
 	var level := Content.land_level(tile)
@@ -119,6 +119,9 @@ static func cut_off(level: String, tiles: Dictionary) -> Array:
 static func sow(sim: Sim, tile: Vector2i, now: float) -> Dictionary:
 	var square := at(sim, tile)
 	square.id = LAWN
+	if square.has("back"):  # Drawn boards say what they cost, and now that is the turf too.
+		var turf := Groundwork.THING + SEED
+		square.back[turf] = int(square.back.get(turf, 0)) + 1
 	square.placed_utc = now
 	sim.dirty = true
 	return square

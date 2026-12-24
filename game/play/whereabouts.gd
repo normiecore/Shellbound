@@ -21,6 +21,7 @@ const HERE: Array[GDScript] = [
 	preload("res://world/neighbours/sid.gd"),
 	preload("res://world/neighbours/agnes.gd"),
 	preload("res://world/neighbours/keith.gd"),
+	preload("res://world/neighbours/doris.gd"),
 ]
 const EVERY := 1.0
 const NEAR := 3.2  ## Metres from which nobody walks up to them first.

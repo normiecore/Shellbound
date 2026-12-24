@@ -219,10 +219,10 @@ func go_ashore() -> void:
 	await recentre()
 	await until(func() -> bool: return main.mode == main.Mode.HOME and main.ashore.can_go(), "the crab is resting by a beach")
 	var at := on_screen(main.ashore.beach_middle())
-	for i in 14:  # Look round until the beach shows, as a player would.
+	for i in 42:  # Look round until the beach shows, as a player would. The second and third time round in smaller steps.
 		if in_view(at) and touches_beach(at):
 			break
-		await drag(Vector2(120, 380), Vector2(200, 380))
+		await drag(Vector2(120, 380), Vector2(200 if i < 14 else 165, 380))
 		await wait(0.8)
 		at = on_screen(main.ashore.beach_middle())
 		for up: float in [0.0, -60.0, -120.0, 60.0]:
@@ -478,13 +478,33 @@ func water_in_a_row() -> void:
 	await wait(1.0)
 
 
+## Hears out whoever was touched instead, because the next touch belongs to the talk.
+func said_enough() -> void:
+	for i in 6:
+		if not main.hud.is_open():
+			return
+		await tap_at(Vector2(200, 800))
+		await wait(0.5)
+	main.hud.close()
+
+
 func tend_all() -> void:
+	# The four small crabs stand among the plants until each has said hello, and a touch near them is theirs until then.
+	for i in 4:
+		if main.residents.line() == null or main.residents._waiting().is_empty():
+			break
+		main.residents.talk_next()
+		await end_talk("a small crab's hello")
 	for plant: Dictionary in sim.state.home.plants.duplicate():
 		var now: float = main.clock.now()
 		var gift := sim.has_gift(plant, now)
 		if not gift and not sim.can_care(plant):
 			continue
 		var spot := await sight_of(plant)
+		# The buttons beside the plant before this one can lie right in front of it. They are seen, so they are waited out.
+		if main.arrange.token_at(spot) >= 0:
+			await until(func() -> bool: return main.arrange.token_at(spot) < 0, "the buttons in front of the %s go away" % plant.id, 20.0)
+			spot = await sight_of(plant)
 		var aim := "aimed at %s, tile there %s, touches %s" % [spot.round(), main.home.tile_under(main.view.project_ray_origin(spot), main.view.project_ray_normal(spot)), main._touches]
 		var done := func() -> bool: return not sim.has_gift(plant, now) if gift else not sim.can_care(plant)
 		main.hud.hush()
@@ -493,12 +513,16 @@ func tend_all() -> void:
 			if done.call() or main.chores.busy() or main.hud.toast_text() != "":
 				break
 			await process_frame
-		# Somebody standing in front may have answered instead, or another plant. Then it is touched once more, as a player
-		# would. A touch that nothing answered is never tried again, because that is what this looks for.
-		if not done.call() and not main.chores.busy() and main.hud.toast_text() != "":
+		# Somebody standing in front may have answered instead, or another plant. Then they are heard out and it is touched
+		# again, as a player would. A touch that nothing answered is never tried again, because that is what this looks for.
+		for i in 4:
+			if done.call() or main.chores.busy() or main.hud.toast_text() == "" and i == 0:
+				break
 			print("the %s at %s was not reached: \"%s\"" % [plant.id, Sim.tile_of(plant), main.hud.toast_text()])
+			await said_enough()
 			await wait(5.0)
 			await tap_at(await sight_of(plant))
+			await wait(1.0)
 		await until(done, "tending the %s at %s, %s" % [plant.id, Sim.tile_of(plant), aim], 15.0)
 		await wait(0.8)
 
