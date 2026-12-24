@@ -437,7 +437,26 @@ func terrace_of(tile: Vector2i) -> String:
 	for id: String in state.home.terraces:
 		if Content.rect_of(id).has_point(tile):
 			return id
-	return ""
+	var level := Content.land_level(tile)
+	return level if level != "" and level in state.home.terraces and not Land.at(self, tile).is_empty() else ""
+
+
+## Every tile of a terrace, with what has been laid beside it.
+func tiles_of(level: String) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var r := Content.rect_of(level)
+	for x in range(r.position.x, r.end.x):
+		for y in range(r.position.y, r.end.y):
+			out.append(Vector2i(x, y))
+	for tile in Content.land_tiles(level):
+		if terrace_of(tile) == level:
+			out.append(tile)
+	return out
+
+
+## The same for one thing: squares of ground go where there is none yet.
+func tiles_for(id: String, level: String) -> Array[Vector2i]:
+	return Content.land_tiles(level) if content.layer_of(id) == Content.LAND else tiles_of(level)
 
 
 func cells(id: String, tile: Vector2i, turn: int) -> Array[Vector2i]:
@@ -468,13 +487,15 @@ func own_cells(id: String, tile: Vector2i, turn: int) -> Array[Vector2i]:
 	return out
 
 
+## What stands on a tile, or lies there. Squares of ground are found with Land.at(), and rims have their own core/rims.gd.
 func item_at(tile: Vector2i, ground := false) -> Dictionary:
+	var layer := Content.GROUND if ground else Content.SOLID
 	for item: Dictionary in state.home.items:
 		var over := tile - tile_of(item)
 		if over.x < 0 or over.y < 0:  # Asked many times a frame, so most things are passed over quickly.
 			continue
 		var size := content.size_of(item.id, int(item.turn)) if over != Vector2i.ZERO else Vector2i.ONE
-		if over.x < size.x and over.y < size.y and content.is_ground(item.id) == ground:
+		if over.x < size.x and over.y < size.y and content.layer_of(item.id) == layer:
 			return item
 	return {}
 
@@ -506,6 +527,9 @@ func by_uid(uid: int) -> Dictionary:
 ## Rugs and paths may lie under other things, but not under a plant, in a pot or out of it. A pot may hold one plant.
 ## Otherwise it is one thing to a tile.
 func can_place(id: String, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
+	match content.layer_of(id):
+		Content.LAND: return Land.fits(self, id, tile, ignore_uid)
+		Content.RIM: return Rims.fits(self, tile, turn, ignore_uid)
 	var ground := content.is_ground(id)
 	var level := terrace_of(tile)
 	if Content.ROOM_RECTS.has(level) and Sites.of(id) in Rooms.TOO_BIG:
@@ -518,7 +542,7 @@ func can_place(id: String, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
 			return false
 		if not plant_at(cell).is_empty() and not (ignore_uid >= 0 and there.get("uid", -2) == ignore_uid):
 			return false
-	return true
+	return Rims.under(self, cells(id, tile, turn)).is_empty()
 
 
 func can_plant(tile: Vector2i, ignore_uid := -1) -> bool:
@@ -527,13 +551,15 @@ func can_plant(tile: Vector2i, ignore_uid := -1) -> bool:
 		return false
 	if not item.is_empty() and not content.is_planter(item.id) or item.is_empty() and Content.ROOM_RECTS.has(terrace_of(tile)):
 		return false
+	if item.is_empty() and Land.at(self, tile).get("id") == Land.BOARDS:  # Nothing grows in bare wood.
+		return false
 	var plant := plant_at(tile)
 	return plant.is_empty() or int(plant.uid) == ignore_uid
 
 
 ## What grew in a pot can't stay on a rug or on floorboards without the pot. It waits in the satchel.
 func _off_the_rug(plant: Dictionary) -> void:
-	if not plant.is_empty() and (Content.ROOM_RECTS.has(terrace_of(tile_of(plant))) or not item_at(tile_of(plant), true).is_empty()):
+	if not plant.is_empty() and not can_plant(tile_of(plant), int(plant.uid)):
 		MakeSpace.lift_out(self, plant, state.last_seen_utc)
 
 
@@ -756,6 +782,9 @@ func place_stored(id: String, tile: Vector2i, turn: int, now: float) -> Dictiona
 		return {}
 	var item := _take_stored(id)
 	item.erase("fresh")
+	if id == Land.SEED:  # It goes into boards that lie there already.
+		was_made(id, now)
+		return Land.sow(self, tile, now)
 	if item.get("memory") == "here_before":
 		mark_seen("unpacked")
 	item.merge({"uid": _uid(), "tile": [tile.x, tile.y], "turn": turn})
@@ -796,6 +825,7 @@ func move_thing(thing: Dictionary, tile: Vector2i, turn: int) -> bool:
 					held[i].tile = [to[i].x, to[i].y]
 		thing.turn = turn
 	thing.tile = [tile.x, tile.y]
+	Land.forget()
 	dirty = true
 	return true
 
@@ -815,6 +845,9 @@ func put_away(item: Dictionary, from: Dictionary = state.home) -> void:
 	Holds.clear(self, item)
 	Wardrobe.line_put_away(self, int(item.uid))
 	from.items.erase(item)
+	if item.id == Land.LAWN:
+		Land.lift(self, item)
+		return
 	if content.is_planter(item.id):
 		for cell in cells(item.id, tile_of(item), int(item.turn)):
 			_off_the_rug(plant_at(cell))
@@ -875,7 +908,7 @@ func take_held(table: Dictionary) -> Dictionary:
 func things_placed() -> int:
 	var count := float(Rooms.plants(self).size())
 	for item: Dictionary in Rooms.items(self):
-		if item.id in [Friends.PARCEL, Bond.SHELL] or Sites.is_site(item.id):
+		if item.id in [Friends.PARCEL, Bond.SHELL] or Sites.is_site(item.id) or content.layer_of(item.id) in [Content.LAND, Content.RIM]:
 			continue
 		count += 1.0 / content.objects.get(item.id, {}).get("gives", 1)
 	return int(count + 0.01)

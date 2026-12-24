@@ -401,14 +401,16 @@ func crossed(of: Sim) -> String:
 	var on := {}
 	for item: Dictionary in of.state.home.items:
 		var level := of.terrace_of(Sim.tile_of(item))
+		if of.content.layer_of(item.id) == Content.RIM:
+			continue
 		for cell: Vector2i in Groups.cells(of, item):
-			if level == "" or of.terrace_of(cell) != level or on.has([cell, of.content.is_ground(item.id)]):
+			if level == "" or of.terrace_of(cell) != level or on.has([cell, of.content.layer_of(item.id)]):
 				return "the %s at %s" % [item.id, item.tile]
-			on[[cell, of.content.is_ground(item.id)]] = item.id
+			on[[cell, of.content.layer_of(item.id)]] = item.id
 	for plant: Dictionary in of.state.home.plants:
 		var at := Sim.tile_of(plant)
-		var pot: String = on.get([at, false], "")
-		if of.terrace_of(at) == "" or on.has([at, "plant"]) or (not of.content.is_planter(pot) if pot != "" else on.has([at, true])):
+		var pot: String = on.get([at, Content.SOLID], "")
+		if of.terrace_of(at) == "" or on.has([at, "plant"]) or (not of.content.is_planter(pot) if pot != "" else on.has([at, Content.GROUND])):
 			return "the %s at %s" % [plant.id, at]
 		on[[at, "plant"]] = true
 	return ""

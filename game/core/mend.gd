@@ -193,7 +193,7 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 		return thing.get("tile") is Array and thing.tile.size() == 2 and thing.tile.all(is_number)
 	for item: Dictionary in g.items + state.bag.stored_items:
 		_thing(item, said)
-	for item: Dictionary in g.items:
+	for item: Dictionary in _ground_first(g.items, content, stands):
 		if not is_number(item.get("turn")):
 			item.turn = 0
 		if stands.call(item) and sim.can_place(item.id, Sim.tile_of(item), int(item.turn)):
@@ -203,6 +203,9 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 			said.append("%s.tile" % item.id)
 			for key: String in ["uid", "tile", "turn", "on"]:
 				item.erase(key)
+			if item.id == Land.LAWN:
+				item.id = Land.BOARDS
+				state.bag.stored_items.append({"id": Land.SEED, "from_place": item.get("from_place", "long_sand"), "skin": null})
 			state.bag.stored_items.append(item)
 	var stages := int(content.rules.growth_stages)
 	for plant: Dictionary in g.plants:
@@ -222,6 +225,27 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 	for thing: Dictionary in g.items + g.plants:  # Counted again, because a number given just now is not in `most`.
 		most = maxi(most, int(thing.uid))
 	g.next_uid = maxi(int(g.next_uid), most + 1)
+
+
+## What is laid beside the terraces comes before what stands on it, and the nearest squares before those that join on.
+static func _ground_first(items: Array, content: Content, stands: Callable) -> Array:
+	var squares := {}
+	for item: Dictionary in items:
+		if content.layer_of(item.id) == Content.LAND and stands.call(item):
+			squares[Sim.tile_of(item)] = item
+	if squares.is_empty():
+		return items
+	var out := []
+	var reached := squares.keys().filter(func(t: Vector2i) -> bool:
+		return Land.WAYS.any(func(way: Vector2i) -> bool: return Content.rect_of(Content.land_level(t)).has_point(t + way)))
+	while not reached.is_empty():
+		var t: Vector2i = reached.pop_front()
+		if squares.has(t):
+			out.append(squares[t])
+			squares.erase(t)
+			for way in Land.WAYS:
+				reached.append(t + way)
+	return out + items.filter(func(i: Dictionary) -> bool: return not out.any(func(o: Dictionary) -> bool: return is_same(o, i)))
 
 
 ## What is written down about a thing can be read, or it is left out.
@@ -260,4 +284,7 @@ static func _free_bed(sim: Sim) -> Variant:
 			for x in range(r.position.x, r.end.x):
 				if sim.can_plant(Vector2i(x, y)):
 					return Vector2i(x, y)
+		for tile in Content.land_tiles(id):
+			if sim.can_plant(tile):
+				return tile
 	return null

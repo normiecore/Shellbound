@@ -203,6 +203,8 @@ func plants() -> Array:
 ## Nothing hard may reach over the edge of its own tiles, or two things side by side would share the same space.
 func overhang() -> void:
 	for id: String in objects():
+		if main.content.layer_of(id) == Content.RIM:  # It lies on the line itself, half on either side.
+			continue
 		var size := Vector2(main.content.size_of(id, 0)) * 0.5
 		var box := ObjectModels.get_mesh(id).get_aabb()
 		var out := maxf(maxf(-box.position.x, box.end.x) - size.x, maxf(-box.position.z, box.end.z) - size.y)
@@ -639,7 +641,7 @@ func _beside_arms(style: String) -> void:
 
 func beside() -> void:
 	for id: String in objects():
-		if main.content.is_ground(id) or id == "flat_stone":
+		if main.content.layer_of(id) != Content.SOLID or id == "flat_stone":
 			continue
 		var half := Vector2(main.content.size_of(id, 0)) * 0.5
 		for x in range(-1, int(half.x * 2) + 1):

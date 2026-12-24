@@ -12,6 +12,16 @@ const TERRACE_RECTS := {
 ## The floors inside the houses, on tiles no garden has. See core/rooms.gd. Kept apart, so that no friend's garden can have them.
 const ROOM_RECTS := {"room_hut": Rect2i(20, 0, 4, 4), "room_cottage": Rect2i(28, 0, 6, 5)}
 
+## Where boards can be laid beside each terrace to make more of it: over the bulge of the shell, clear of the rod on the left
+## and the ladder in front. What is laid there is part of that terrace (core/land.gd). These are permanent as well.
+const LAND_RECTS := {
+	"terrace_1": [Rect2i(-3, 0, 3, 3), Rect2i(6, 0, 2, 6)],
+	"terrace_2": [Rect2i(-2, -4, 2, 4), Rect2i(7, -4, 2, 4)],
+	"terrace_3": [Rect2i(4, -9, 3, 5)],
+}
+## What a thing is laid among. Things only get in the way of others in the same layer.
+enum { SOLID, GROUND, LAND, RIM }
+
 ## Things for the home are kept a set to a file, data/home/SET.json, so that many can be worked on side by side. Each
 ## entry is written like one in content.json. What it may also say:
 ##   about    one line about it, for the satchel and for a touch that does nothing else
@@ -38,6 +48,7 @@ var terraces := {}
 var sets := []  ## The pockets things to make are kept in: {id, name, picture, things}.
 var said := {}  ## Lines that belong to a set of things: {set: {key: line}}.
 var _planters := {}
+var _layers := {}
 
 
 func _init(path := "res://data/content.json", phase := "first") -> void:
@@ -69,6 +80,7 @@ func _read_sets() -> void:
 				if pocket.id == thing.get("pocket", file):
 					pocket.things.append(thing.id)
 	Sites.add_to(objects)  # Once more, for the large things among these.
+	_layers = {}
 
 
 ## The words that came with the sets, put where the rest of the game looks for them.
@@ -125,7 +137,35 @@ func size_of(id: String, turn: int) -> Vector2i:
 
 
 func is_ground(id: String) -> bool:
-	return "ground" in objects.get(id, {}).get("tags", [])
+	return layer_of(id) == GROUND
+
+
+## SOLID stands there, GROUND lies under that, LAND is a square of the garden itself, and a RIM lies along one side of a
+## tile, between it and the next.
+func layer_of(id: String) -> int:
+	if _layers.is_empty():  # Asked of everything in the garden many times a frame.
+		for known: String in objects:
+			var tags: Array = objects[known].get("tags", [])
+			_layers[known] = GROUND if "ground" in tags else (LAND if "land" in tags else (RIM if "rim" in tags else SOLID))
+	return _layers.get(id, SOLID)
+
+
+## The terrace that boards laid here would belong to, or "".
+static func land_level(tile: Vector2i) -> String:
+	for id: String in LAND_RECTS:
+		for r: Rect2i in LAND_RECTS[id]:
+			if r.has_point(tile):
+				return id
+	return ""
+
+
+static func land_tiles(level: String) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for r: Rect2i in LAND_RECTS.get(level, []):
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				out.append(Vector2i(x, y))
+	return out
 
 
 ## Holds a plant in each of its cells.

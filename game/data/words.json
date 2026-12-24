@@ -15,6 +15,12 @@
   "turn_it": "Touch it now to turn it.",
   "give": "Pull it up and carry it to %s's big face, at the front.",
   "no_room": "There is no room for that now. Move something, or put it in your satchel. Plants can go in there too.",
+  "no_room_boards": "There is no room for that now. Garden boards from your satchel make more, past the edge.",
+  "no_boards": "Turf goes on garden boards. Lay some past the edge of the garden first.",
+  "all_sown": "All your boards have grass on them already.",
+  "land_all": "There are boards everywhere they can go for now.",
+  "land_full": "Something still stands or grows here. Move that first.",
+  "land_used": "The boards beyond this one need it. Take up the outer ones first.",
   "only_home": "Those are for the garden. They only stand on %s's back."
  },
  "nipper": {
@@ -58,7 +64,7 @@
   "way_back": "{crab} will wait by the water. Whenever you want to go home, that's who to touch.",
   "here": "I'm about if you get stuck. Touch me and I'll think of something.",
   "kinds": {"driftwood": "some driftwood", "stone": "some stones", "fibre": "a tuft of long grass", "seed": "a little seedling"},
-  "chat": {"penguin": "That penguin at the caves could do with a front door. We've {have} of the {need} things it wants.", "gull": "I keep an eye out for that gull. It keeps an eye out for fruit. We've {have} of the {need} things it wants.", "honeyeater": "I miss those noisy birds, a bit. We've {have} of the {need} things they come for.", "tree_frog": "I keep thinking about that frog. We've {have} of the {need} things it wants.", "water_dragon": "That lizard at the pool only wants somewhere warm to lie. We've {have} of the {need} things it needs.", "flying_fox": "Something at the pool was hanging upside down like a sock. We've {have} of the {need} things it would come for.", "pool": "That river comes from somewhere, you know. We never did look.", "rain": "Our frog keeps looking upriver. As if it's expecting something.", "hawk_moths": "Hawk moths, one evening. We've {have} of the {need} things they come for.", "terrace": "We've {have} of the {need} things that make a full garden. With those, and {animals} living here, {crab} makes more room.", "outgrown": "{thing} keeps trying things on. It needs a bigger shell. They wash up on beaches now and then.",
+  "chat": {"terrace_animal": "I keep looking at that crust at the back. It comes off once {moved} moved in. {who} would come for {wants}.", "terrace_soon": "{who} {drop}. Once {moved} moved in for good, that crust at the back comes off.", "penguin": "That penguin at the caves could do with a front door. We've {have} of the {need} things it wants.", "gull": "I keep an eye out for that gull. It keeps an eye out for fruit. We've {have} of the {need} things it wants.", "honeyeater": "I miss those noisy birds, a bit. We've {have} of the {need} things they come for.", "tree_frog": "I keep thinking about that frog. We've {have} of the {need} things it wants.", "water_dragon": "That lizard at the pool only wants somewhere warm to lie. We've {have} of the {need} things it needs.", "flying_fox": "Something at the pool was hanging upside down like a sock. We've {have} of the {need} things it would come for.", "pool": "That river comes from somewhere, you know. We never did look.", "rain": "Our frog keeps looking upriver. As if it's expecting something.", "hawk_moths": "Hawk moths, one evening. We've {have} of the {need} things they come for.", "terrace": "We've {have} of the {need} things that make a full garden. With those, and {animals} living here, {crab} makes more room.", "outgrown": "{thing} keeps trying things on. It needs a bigger shell. They wash up on beaches now and then.",
    "gift": "You've still got the {gift} in your satchel. {crab} would like that.", "next": "The {thing} will have changed {when}. I'll be watching it.", "unseen": "We've still never been to {place}. I do wonder about it.", "made_at": "I do like the {thing}. We were at {place} the day you put that there."}
  },
  "quiet": {
@@ -197,7 +203,9 @@
   "flying_fox": {"goal": "Tempt a flying fox", "say": "Flying foxes like fruit. Two fruiting plants and a line to hang from, and we'd have one.", "stuck": "We were after a flying fox. {have} of {need} so far. It wants two fruiting plants and a washing line."},
   "lift": {"goal": "Hold something to move it", "say": "Changed your mind about where things go? Hold one and it lifts."},
   "postcard": {"goal": "Send somebody a postcard", "say": "It's looking lovely up here. There are postcards in your satchel, if somebody ought to see it.", "stuck": "Those postcards are in your satchel, near the end. Touch the satchel and slide along."},
-  "terrace": {"goal": "Fill the garden", "say": "A full garden and {animals} living here, and {crab} will make more room.", "stuck": "There's room for more up here. We've {have} of the {need} things that make a full garden."},
+  "terrace": {"goal": "Fill the garden", "say": "A full garden and {animals} living here, and {crab} will make more room.", "stuck": "There's more garden under the old crust at the back. We've {have} of the {need} things that make this one full."},
+  "terrace_animal": {"goal": "Open up the back", "say": "See that old crust at the back? There's garden under it. {crab} will shake it off once {moved} moved in. {who} would come for {wants}.", "stuck": "There's more garden under the crust at the back. It comes off once {moved} moved in. {who} would come for {wants}."},
+  "terrace_soon": {"goal": "Open up the back", "say": "There's garden under that crust at the back. {crab} will shake it off once {moved} moved in, and {who} already {drop}.", "stuck": "{who} already {drop}. Once {moved} moved in, the crust at the back comes off."},
   "wait": {"goal": "{thing}: {when}", "say": "That's everything for now. The {thing} will have changed {when}. Come back and see."},
   "rest": {"goal": "", "say": "Nothing needs doing. Best part of the day."},
   "shell": {"goal": "Look at the small shell that moved", "say": "That little shell just moved. Go and say hello, quietly.", "stuck": "This shell, here by me. There's somebody in it. Touch it."},

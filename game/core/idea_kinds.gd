@@ -12,6 +12,7 @@ const OF := {
 	"cook": ["cook", "cook_new", "eat"],
 	"crab": ["give", "shell", "big_shell", "book"],
 	"try": ["look", "sky", "wear", "lift", "sock", "pair", "rest", "choose"],
+	"animal": ["terrace_animal", "terrace_soon"],
 	"wait": ["wait"],
 }
 

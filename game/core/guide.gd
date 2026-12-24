@@ -394,9 +394,9 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 		_add(out, "friends", "satchel")
 	if sim.seen("made") and not sim.seen("lifted"):
 		_add(out, "lift", "player")
-	var room := _more_room(sim)
+	var room := more_room(sim)
 	if not room.is_empty() and sim.seen("made"):
-		_add(out, "terrace", "player", room, {"have": room.have, "need": room.need})
+		_add(out, room.id, "player", room, {"have": room.have, "need": room.need} if room.id == "terrace" else {})
 	var next := next_event(sim, now)
 	if not next.is_empty():
 		_add(out, "wait", "player", next)
@@ -411,14 +411,51 @@ static func next_terrace(sim: Sim) -> String:
 	return ""
 
 
-## What the next terrace takes, for a garden that is not full yet: {have, need, animals}, or nothing.
-static func _more_room(sim: Sim) -> Dictionary:
+## What the next terrace still takes: {id, have, need, animals}, or nothing once they are all there. `id` is "terrace" while
+## the garden fills up. After that only animals are missing: "terrace_animal" says who would come for what, and
+## "terrace_soon" is for when somebody is looking round already.
+static func more_room(sim: Sim) -> Dictionary:
 	var more := next_terrace(sim)
 	var opens: Dictionary = {} if more == "" else sim.content.terraces[more].opens
-	if more == "" or sim.things_placed() >= int(opens.things_placed):
+	if more == "":
 		return {}
 	var animals := int(opens.creatures_settled)
-	return {"have": sim.things_placed(), "need": int(opens.things_placed), "animals": "an animal" if animals == 1 else "%s animals" % ["no", "one", "two", "three", "four", "five", "six"][animals]}
+	var left := animals - sim.settled_count()
+	if sim.things_placed() >= int(opens.things_placed):
+		return _who_opens_it(sim, left, animals)
+	return {"id": "terrace", "have": sim.things_placed(), "need": int(opens.things_placed), "animals": "an animal" if animals == 1 else "%s animals" % NUMBERS[animals]}
+
+
+const NUMBERS := ["no", "one", "two", "three", "four", "five", "six"]
+
+
+## The garden is full enough, and only somebody to live there is missing.
+static func _who_opens_it(sim: Sim, left: int, of: int) -> Dictionary:
+	if left < 1:
+		return {}
+	var moved := "an animal has" if left == 1 and of == 1 else "one more animal has" if left == 1 else "%s%s animals have" % [NUMBERS[left], "" if left == of else " more"]
+	var best := ""
+	var least := 99
+	for id: String in sim.content.creatures:
+		var step := sim.creature_step(id)
+		if step == "settled" or id != "crablets" and step == "" and not met(sim, id):
+			continue
+		if step != "" or sim.needs_met(id):
+			var many := id in MANY
+			return {"id": "terrace_soon", "moved": moved, "who": _called(sim, id), "drop": ("have" if many else "has") + " an eye on this place" if step == "" else ("drop by" if many else "drops by")}
+		var got := creature_parts(sim, id)
+		if maxi(1, got[1] - got[0]) < least:
+			least = maxi(1, got[1] - got[0])
+			best = id
+	return {} if best == "" else {"id": "terrace_animal", "moved": moved, "who": _called(sim, best), "wants": sim.content.creatures[best].needs_text}
+
+
+const MANY := ["crablets", "hawk_moths", "honeyeater"]
+
+
+static func _called(sim: Sim, id: String) -> String:
+	var name: String = sim.content.creatures[id].name
+	return name if id in MANY else "A " + name.to_lower()
 
 
 ## How much of what an animal wants is already here: [have, need].
@@ -510,9 +547,9 @@ static func chat(sim: Sim, now: float) -> Array:
 			var got := creature_parts(sim, id)
 			if got[0] > 0 and got[0] < got[1]:  # Or it is all here and still growing.
 				out.append({"id": id, "words": {"have": got[0], "need": got[1]}})
-	var room := _more_room(sim)
+	var room := more_room(sim)
 	if not room.is_empty():
-		out.append({"id": "terrace", "words": room})
+		out.append({"id": room.id, "words": room})
 	for c: Dictionary in sim.crabs.out():
 		if sim.crabs.wants_shell(c) and int(c.for_uid) < 0:
 			out.append({"id": "outgrown", "words": {"thing": sim.crabs.name_of(c)}})

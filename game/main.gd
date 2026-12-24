@@ -1160,6 +1160,8 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		if thing.has("stage") and sim.can_care(thing):  # Whoever touches a seedling wants it watered, too.
 			chores.tend(thing, "water")
 		return
+	if content.layer_of(thing.get("id", "")) in [Content.LAND, Content.RIM]:  # Only ground, and what lies along it. Held, they lift.
+		thing = {}
 	if tides.tap_home(at) or islanders.tap_home(at):
 		return
 	if together.neighbours.tap_far(at):
@@ -1230,6 +1232,8 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	elif tile != null:
 		sound.play("step")
 		walker.go([tile] as Array[Vector2i], false)
+	elif _touch_crust(origin, ray):
+		pass
 	elif ashore.beach_under(origin, ray) or screen_gap(home.global_transform * (Home.LADDER + Vector3(0, 0.3, 0.4)), at) < REACH:
 		sound.play("tap")
 		ashore.go_down()
@@ -1243,6 +1247,19 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		travel.touch_shell(origin + ray * ashore.crab_along(origin, ray), moods.touch(at))
 	elif ray.y < -0.01:
 		_touch_sea(origin + ray * (origin.y / -ray.y))
+
+
+## Old crust with garden under it. It gives a little, and Nipper says what it is waiting for.
+func _touch_crust(origin: Vector3, ray: Vector3) -> bool:
+	var id: String = home.crust_under(origin, ray)
+	if id == "":
+		return false
+	home.rattle(id)
+	sound.play("knock")
+	var wants := Guide.more_room(sim)
+	if not wants.is_empty():
+		nipper.say(nipper._fill(words.guide[wants.id].stuck, {"words": wants}))
+	return true
 
 
 ## The crab chooses its own way, so a touch on the water does not send it there. It looks, and Nipper says what does work.
