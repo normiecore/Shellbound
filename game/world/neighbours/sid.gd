@@ -39,13 +39,14 @@ static func _up_and_down(spots: NeighbourSpots, one: NeighbourSpots.One, dt: flo
 	var m := one.minds
 	if one.is_busy():
 		return
+	one.act = "sleep" if night and one.node.position.distance_to(Strand.POST) < 0.05 else ""
 	if not m.has("left"):
 		m.left = ON_POST
 		if flies_in:
 			one.node.position = Strand.POST + Vector3(5.0, 7.0, 16.0)
 			spots.along(one.id, _arc(one.node.position, Strand.POST, 0.0), "fly", NeighbourSpots.NOWHERE, Callable(), WINGS * 1.6)
 			return
-	if night:
+	if night and not m.get("down", false):
 		return
 	if person.distance_to(one.node.position) < NeighbourSpots.SEES and one.manner == "news":
 		return

@@ -17,13 +17,14 @@ static func is_hers(sim: Sim, night: int) -> bool:
 	return posmod(hash([str(sim.state.save_id), night, "turtle"]), ONE_IN) == 0
 
 
+## `now` is a time at which it is dark.
 static func is_here(sim: Sim, now: float) -> bool:
-	return sim.by_night and Named.all().has(WHO) and (is_hers(sim, night_of(now)) or Named.is_met(sim, WHO) and not Named.ready(sim, WHO, now).is_empty())
+	return Named.all().has(WHO) and (is_hers(sim, night_of(now)) or Named.is_met(sim, WHO) and not Named.ready(sim, WHO, now).is_empty())
 
 
 ## Until noon, when the sea has been over them.
 static func has_tracks(sim: Sim, now: float) -> bool:
-	if is_here(sim, now):
+	if sim.by_night and is_here(sim, now):
 		return true
 	var hour := fposmod(now + GameClock.zone(), 86400.0)
 	return Named.all().has(WHO) and hour < NOON and is_hers(sim, night_of(now))

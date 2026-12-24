@@ -138,7 +138,7 @@ func _middle(tile: Vector2i) -> Vector3:
 
 
 func _open(tile: Vector2i) -> bool:
-	return (game.shore.can_walk(tile) if game.shore else game.open_at_home(tile)) and tile != game.walker.tile and not _crablets().has(tile) and not game.crabs.tiles().has(tile)
+	return (game.shore.can_walk(tile) if game.shore else game.open_at_home(tile)) and tile != game.walker.tile and not _crablets().has(tile) and not game.crabs.tiles().has(tile) and not game.whereabouts.tiles().has(tile)
 
 
 ## Whether he is down on the ground, and not on somebody's hat, on the front seat or out of sight.
@@ -177,7 +177,7 @@ func _crablets() -> Dictionary:
 
 ## Tiles he goes round.
 func _busy_tiles() -> Dictionary:
-	return game.walker.way_ahead().merged(_crablets()).merged(game.crabs.tiles()).merged(game.tides.pelican_tile())
+	return game.walker.way_ahead().merged(_crablets()).merged(game.crabs.tiles()).merged(game.tides.pelican_tile()).merged(game.whereabouts.tiles())
 
 
 ## Climbs into view for the first time, up the ladder.
@@ -1130,8 +1130,11 @@ func stand_back(middle: Vector3, eye: Vector3, at_once := false) -> void:
 	var front := Vector2(eye.x - middle.x, eye.z - middle.z).normalized()
 	var best := _tile
 	var least := INF
-	for x in range(-2, 7):  # Anywhere at home: in a full garden there may be nothing free close by.
-		for y in range(-10, 7):
+	var area := Rect2i(-2, -10, 9, 17)  # Anywhere at home: in a full garden there may be nothing free close by.
+	if game.shore:
+		area = Rect2i(Shore.tile_under(middle.x, middle.z) - Vector2i(5, 5), Vector2i(11, 11))
+	for x in range(area.position.x, area.end.x):
+		for y in range(area.position.y, area.end.y):
 			var t := Vector2i(x, y)
 			if not _open(t) or game.crabs.tiles().has(t):
 				continue

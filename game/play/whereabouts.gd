@@ -154,10 +154,11 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 				one = s.put(id, to.at, to.get("yaw", 0.0), null if one.mine else one.node)
 				one.minds = minds
 		one.minds.at = to.at
-		one.yaw = to.get("yaw", 0.0)
-		one.act = to.get("act", "")
-		one.acts = to.get("acts", [])
-		one.mood = to.get("mood", "")
+		if fresh or not to.has("live"):  # Otherwise their own day decides from here on.
+			one.yaw = to.get("yaw", 0.0)
+			one.act = to.get("act", "")
+			one.acts = to.get("acts", [])
+			one.mood = to.get("mood", "")
 		one.live = to.get("live", Callable())
 		if fresh and inside is Shore:
 			Whereabouts.match_far(one.node, inside.is_far)
@@ -217,6 +218,12 @@ func node_of(id: String) -> Node3D:
 	return null
 
 
+## Tiles that somebody with a name stands on, where the player is, for others to walk round.
+func tiles() -> Dictionary:
+	var place: String = game.ashore.part().place if game.shore else "home"
+	return spots[place].tiles() if is_instance_valid(spots.get(place)) else {}
+
+
 func _high(place: String, id: String) -> Vector3:
 	var high: float = _told.get(place, {}).get(id, {}).get("high", 0.0)
 	return spots[place].ones[id].node.global_position + Vector3(0, high, 0) if high > 0.0 else spots[place].middle_of(id)
@@ -250,7 +257,8 @@ func talk(id: String) -> void:
 			continue
 		var node: Animal = s.ones[id].node
 		game.neighbours.talk(id, node)
-		s.hold(id, game.close.faces(s) if game.close.has_view() else atan2(s.to_local(game.person.global_position).x - node.position.x, s.to_local(game.person.global_position).z - node.position.z))
+		var shy := PI * 0.8 if s.ones[id].manner == "not_yet" else 0.0  # Whoever won't talk shows their back.
+		s.hold(id, shy + game.close.faces(s) if game.close.has_view() else shy + atan2(s.to_local(game.person.global_position).x - node.position.x, s.to_local(game.person.global_position).z - node.position.z))
 		_talked = id
 		_walk_over(s, node)
 		return

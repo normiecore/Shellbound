@@ -12,18 +12,19 @@ const ACTS := [["", 8.0], ["ignore", 4.0], ["", 6.0], ["habit", 4.6], ["", 10.0]
 static func here(_sim: Sim, place: String, light: String) -> Dictionary:
 	if place != "river_mouth" or not Named.all().has(WHO):
 		return {}
-	if light == "night":
-		return {WHO: {"at": PLACES[0], "yaw": YAW[0], "act": "sleep"}}
-	return {WHO: {"at": PLACES[0], "yaw": YAW[0], "live": _move_along}}
+	return {WHO: {"at": PLACES[0], "yaw": YAW[0], "live": _move_along.bind(light == "night")}}
 
 
-static func _move_along(spots: NeighbourSpots, one: NeighbourSpots.One, dt: float, person: Vector3) -> void:
+static func _move_along(spots: NeighbourSpots, one: NeighbourSpots.One, dt: float, person: Vector3, night: bool) -> void:
 	var m := one.minds
 	if not m.has("left"):
 		m.left = STAYS
 		m.stop = 0
 		one.acts = ACTS.filter(func(each: Array) -> bool: return each[0] in ["", "habit"] or one.node.can(each[0]))
 	if one.is_busy():
+		return
+	one.act = "sleep" if night else ""
+	if night:
 		return
 	one.yaw = YAW[m.stop]
 	m.left = float(m.left) - dt * (3.0 if person.distance_to(one.node.position) < NeighbourSpots.SEES else 1.0)  # Sooner with somebody about.

@@ -81,7 +81,7 @@ func case_he_leaves_with_a_peg() -> void:
 
 
 func case_he_goes_down_to_his_row_and_up_again() -> void:
-	await go_out("river_mouth", "day")
+	await go_out("river_mouth", "day", meet.bind("sid"))
 	var been := {}
 	for i in 60:
 		await wait(1.5)
@@ -117,11 +117,9 @@ func case_the_turtle_has_her_nights() -> void:
 
 func case_she_comes_up_the_beach() -> void:
 	await go_out("long_sand", "night", func() -> void:
+		meet("agnes")
 		while not TurtleNights.is_hers(sim, TurtleNights.night_of(main.clock.now())):
 			sim.state.save_id = str(sim.state.save_id) + "x")
-	sim.by_night = true
-	main.whereabouts.begin()
-	await wait(2.0)
 	check(one("long_sand", "agnes") != null, "she is there on her night")
 	if one("long_sand", "agnes") == null:
 		return

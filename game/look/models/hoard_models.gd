@@ -2,7 +2,8 @@ class_name HoardModels
 extends RefCounted
 ## The gull's row of things at River Mouth, on a plank off some boat, and the tracks a turtle leaves in the sand.
 
-const STEP := 0.125  ## Metres from one thing to the next.
+const SIZE := 1.4  ## Larger than life, or nobody could tell what they are.
+const STEP := 0.152  ## Metres from one thing to the next.
 const WOOD := Color("8f7a62")
 const PEG := Color("e3bf86")
 const BRASS := Color("c99a45")
@@ -18,7 +19,7 @@ static func row(things: Array[String], most: int) -> MeshKit:
 	m.tube([Vector3(long - 0.05, 0.13, 0.10), Vector3(long + 0.08, 0.07, 0.16), Vector3(long + 0.13, 0.015, 0.10), Vector3(long + 0.05, 0.012, 0.0)], [0.014, 0.014, 0.014, 0.010], Color("c9a567"), 5, 10)
 	for i in things.size():
 		var at := Vector3((i - (most - 1) * 0.5) * STEP, 0.130, 0.018 * sin(i * 2.3))
-		m.xf = Transform3D(Basis(Vector3.UP, 0.22 * sin(i * 3.7)), at)
+		m.xf = Transform3D(Basis(Vector3.UP, 0.22 * sin(i * 3.7)).scaled(Vector3.ONE * SIZE), at)
 		match things[i]:
 			"knob": _knob(m)
 			"lid": _lid(m)
