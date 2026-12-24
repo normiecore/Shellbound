@@ -13,6 +13,11 @@ var _breath_t := 2.0
 var _shown_for := ""
 var _shown_warm := false
 var _sat := 0.0
+var _lights := MeshInstance3D.new()
+var _shine := 0.0  ## How bright the lights in the sky are, 0 to 1.
+var _sings := 9.0  ## Seconds until the ice sings again.
+
+const SONG := [[0, 7, 12, 16], [0, 4, 7, 14], [-5, 2, 7, 11], [0, 7, 9, 16]]  ## Slow, and never the same twice running.
 
 
 func _init(main: Node) -> void:
@@ -25,6 +30,14 @@ func build() -> void:
 		m.ball(Vector3.ZERO, 0.07, Color("f6fbfb"), 7, 5, 0.1)
 		_breath.append(game.look.put(m, game, Vector3.ZERO, false))
 		_breath[-1].visible = false
+	_lights.mesh = IceModels.lights()
+	var paint := ShaderMaterial.new()
+	paint.shader = load("res://look/shaders/ice_lights.gdshader")
+	_lights.material_override = paint
+	_lights.custom_aabb = AABB(Vector3(-2, -2, -2), Vector3(4, 4, 4))
+	game.look.set_far(_lights)
+	_lights.visible = false
+	game.add_child(_lights)
 
 
 func berg() -> Iceberg:
@@ -76,6 +89,14 @@ func step(dt: float) -> void:
 		if shore.berg and shore.visible:
 			shore.berg.animate(game.time(), dt, game.person.position if game.shore == shore else Vector3(99, 0, 99), _sat > 2.0)
 	_step_breath(dt, near or cold)
+	_step_night(dt, near)
+	game.sim.on_ice = on_ice() and not game.walker.is_walking()
+	if game.sim.on_ice and (not game.sim.seen("ice") or game.sim.state.berg.get("waits", false)):
+		Berg.stood(game.sim, game.clock.now())
+	if game.sim.state.berg.get("waits", false) and not near and not game.sim.state.berg.get("said_in", true) and game.mode == game.Mode.HOME and not game.hud.is_open() and game.travel.untouched > 1.5:
+		game.sim.state.berg.said_in = true  # It has come in where the flag is, and the crab is elsewhere.
+		game.sim.dirty = true
+		game.nipper.later(game.words.nipper.ice_in)
 	if near and not game.sim.state.berg.get("told", true) and game.mode == game.Mode.HOME and not game.hud.is_open() and game.travel.untouched > 1.5:
 		game.sim.state.berg.told = true  # Said once for each one that comes.
 		game.sim.dirty = true
@@ -105,6 +126,32 @@ func step(dt: float) -> void:
 		if not game.sim.seen("cold_told"):
 			game.sim.mark_seen("cold_told")
 			game.nipper.later(game.words.nipper.cold)
+
+
+## At night there are lights in the sky over it, and now and then it sings to itself.
+func _step_night(dt: float, near: bool) -> void:
+	var dark: bool = game.light_now() == "night" and not game.rooms.on()
+	_shine = move_toward(_shine, float(near and dark), dt / 9.0)
+	_lights.visible = _shine > 0.0 and game.mode != game.Mode.PASTIME
+	if _lights.visible:
+		_lights.global_position = Vector3(game.view.global_position.x, -12.0, game.view.global_position.z)
+		_lights.scale = Vector3(620, 330, 620)
+		_lights.rotation.y = game.ashore.land().rotation.y
+		var paint: ShaderMaterial = _lights.material_override
+		paint.set_shader_parameter("strength", smoothstep(0.0, 1.0, _shine))
+		paint.set_shader_parameter("clock", 0.0 if game.view.still else fmod(game.time(), 3600.0))
+	if not (near and dark and game.shore != null and game.mode == game.Mode.SHORE):
+		return
+	_sings -= dt
+	if _sings <= 0.0:
+		_sings = randf_range(24.0, 40.0)
+		if on_ice():
+			game.caption("ice")
+		var tune: Array = SONG.pick_random()
+		var t := create_tween()
+		for i in tune.size():
+			t.tween_callback(game.sound.effect.bind("note", 0.5 * pow(2.0, tune[i] / 12.0), 0.26 if on_ice() else 0.13))
+			t.tween_interval(1.1 + 0.4 * (i % 2))
 
 
 func _hop() -> void:

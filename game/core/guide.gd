@@ -254,6 +254,8 @@ static func _stories(sim: Sim, place: String, out: Array) -> void:
 				_add(out, "below", "spot:marks")
 			if sim.state.people.has("ines") and not chosen.has("c_stone"):
 				_add(out, "stone", "ines")
+			if sim.seen("made") and not sim.seen("flag") and int(sim.state.places[place].visits) > 1 and not Berg.is_at(sim, place):
+				_add(out, "flag", "spot:stop")
 		"washing_cove", "long_sand":
 			if place == "washing_cove" and not sim.state.people.has("nell"):
 				_add(out, "nell", "nell")
