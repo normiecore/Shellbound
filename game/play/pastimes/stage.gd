@@ -8,6 +8,7 @@ const SWING := 0.85
 
 var _hopping := -1
 var _busy := false
+var _since := 0.0  ## Seconds since one was picked up.
 var _run := 0
 
 
@@ -18,6 +19,13 @@ func begin() -> void:
 	var river := _river()
 	if river:
 		PoolStage.dress(river, game.sim)
+
+
+## A branch whose stage was taken from under it, as when the beach is left, must not keep the rest waiting.
+func step(dt: float) -> void:
+	_since += dt
+	if _busy and _since > 5.0:
+		_busy = false
 
 
 func _river() -> Shore:
@@ -147,6 +155,7 @@ func _pick_up(i: int) -> void:
 	if PoolStage.is_up(game.sim, i):
 		return
 	_busy = true
+	_since = 0.0
 	var run := _run
 	var river := _river()
 	var on := _here()
@@ -156,7 +165,7 @@ func _pick_up(i: int) -> void:
 	m.keep_shape = true
 	StageModels.branch(m, i)
 	game.person.look_at_point(on.global_transform * Vector3(0, 0.6, 0), 2.6)
-	game.person.play("reach")
+	game.person.action = "pick"
 	did(i)
 	_all_but(river, i)
 	on = PoolStage.root(river)
@@ -169,12 +178,15 @@ func _pick_up(i: int) -> void:
 	var still: bool = game.view.still
 	var t := node.create_tween()
 	t.tween_method(func(k: float) -> void: node.transform = lies.interpolate_with(held, smoothstep(0.0, 1.0, k)), 0.0, 1.0, LIFT)
+	t.tween_callback(func() -> void:
+		if game.person.action == "pick":
+			game.person.action = "")
 	t.tween_method(func(k: float) -> void:
 		var at := held.interpolate_with(stands, k * k * (3.0 - 2.0 * k))
 		at.origin.y += 0.22 * sin(k * PI)
 		node.transform = at, 0.0, 1.0, SWING)
 	t.tween_callback(func() -> void:
-		sound("place_wood" if game.sound.has("place_wood") else "step_wood", 0.7, 0.9 + 0.12 * PoolStage.planks(game.sim))
+		sound("place_clay", 0.7, 0.9 + 0.12 * PoolStage.planks(game.sim))
 		game.buzz(0.35))
 	t.tween_method(func(k: float) -> void: node.transform = stands * Transform3D(Basis(Vector3.BACK, 0.10 * sin(k * TAU * 1.5) * (1.0 - k)), Vector3.ZERO), 0.0 if not still else 1.0, 1.0, 0.45 if not still else 0.1)
 	await t.finished

@@ -14,12 +14,12 @@ const DEEP := Color("1f3f9a")
 
 const HIGH := 0.98  ## Of the arch.
 const HOOPS := [-0.17, 0.0, 0.17]  ## How far back each of its three ribs stands.
-const ROW := [Vector3(-0.31, 0, 1.10), Vector3(0.0, 0, 1.16), Vector3(0.31, 0, 1.10)]  ## The seats. The middle one is kept.
+const ROW := [Vector3(0.12, 0, 1.12), Vector3(0.43, 0, 1.20), Vector3(0.72, 0, 1.26)]  ## The seats. The middle one is kept.
 const KEPT := 1
 const SEAT_TOP := 0.165
 ## Where the blue things lie round the edge, and in a row once everything has been taken apart.
-const BLUES := [Vector3(-0.47, 0.06, 0.27), Vector3(-0.24, 0.06, 0.42), Vector3(0.05, 0.06, 0.46), Vector3(0.31, 0.06, 0.40), Vector3(0.49, 0.06, 0.22)]
-const IN_ROW := [Vector3(-0.38, 0.06, 0.36), Vector3(-0.19, 0.06, 0.37), Vector3(0.0, 0.06, 0.36), Vector3(0.19, 0.06, 0.37), Vector3(0.38, 0.06, 0.36)]
+const BLUES := [Vector3(-0.42, 0.06, 0.27), Vector3(-0.20, 0.06, 0.42), Vector3(0.05, 0.06, 0.46), Vector3(0.27, 0.06, 0.41), Vector3(-0.54, 0.05, 0.03)]
+const IN_ROW := [Vector3(-0.44, 0.06, 0.32), Vector3(-0.27, 0.06, 0.36), Vector3(-0.09, 0.06, 0.38), Vector3(0.08, 0.06, 0.38), Vector3(0.25, 0.06, 0.37)]
 
 
 ## Along one rib, from its left foot over the top to its right foot.
@@ -168,7 +168,7 @@ static func odd_bit(m: MeshKit, i: int) -> void:
 			m.ball(at + Vector3(0, 0, 0.062), Vector3(0.028, 0.026, 0.022), Color("f4ecd9"), 7, 5)
 		1:
 			m.stuff = "stone"  # One of the small stone heads from round the pool, on its head.
-			var at := Vector3(0.50, 0.12, 0.10)
+			var at := Vector3(0.60, 0.12, 0.02)
 			var grey := Color("a7ab9b")
 			m.ball(at, Vector3(0.115, 0.085, 0.105), func(_u: float, _v: float, p: Vector3) -> Color: return grey.lerp(MOSS, 0.75 * smoothstep(0.15, 0.20, p.y)), 11, 7)
 			for s: float in [-1.0, 1.0]:
