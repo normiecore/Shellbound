@@ -145,14 +145,6 @@ func _full(i: int) -> bool:
 	return _grown[i] >= 1.0 and _gone[i] <= 0.0
 
 
-## The frog the water has got to: the first that isn't passing it on, or 4 once the bowl has it.
-func waits_at() -> int:
-	for i in 4:
-		if _aims[i] != LINK:
-			return i
-	return 4
-
-
 func _draw_arc(i: int) -> void:
 	_shown_aim[i] = _aims[i]
 	_streams[i].mesh = _arc(foot(i) + Basis(Vector3.UP, _way(i)) * FrogModels.MOUTH, target(i, _aims[i]))

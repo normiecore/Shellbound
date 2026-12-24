@@ -33,11 +33,6 @@ func busy() -> bool:
 	return not jobs.is_empty()
 
 
-## Whether the person is at one of them, or on the way. What finishes by itself does not need anyone.
-func needs_person() -> bool:
-	return jobs.any(func(job: Dictionary) -> bool: return not job.alone)
-
-
 ## Whether this thing is still being put together or planted.
 func has(uid: int) -> bool:
 	return not _job(uid).is_empty()

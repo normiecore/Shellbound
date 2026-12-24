@@ -25,7 +25,7 @@ func _initialize() -> void:
 		part.connect("started", func(what: String, file: String, pitch: float, db: float) -> void: played.append([now, what, file, pitch, db]))
 	sound.heard.connect(func(what: String, words: String) -> void: said.append([now, what, words]))
 	var began := Time.get_ticks_msec()
-	for part: Callable in [names, tables, silence_for_strangers, takes, ground, busy, fast_tapping, lasting, places, melting, weather, off_and_on, others, animals, cost]:
+	for part: Callable in [names, tables, silence_for_strangers, takes, ground, busy, fast_tapping, voices, lasting, places, melting, weather, off_and_on, others, animals, cost]:
 		await part.call()
 		print("%s: %d ms" % [part.get_method(), Time.get_ticks_msec() - began])
 		began = Time.get_ticks_msec()
@@ -193,6 +193,41 @@ func busy() -> void:
 		pass_time(0.005, 0.005)
 	check(whale in sound.small._ends, "many taps do not cut the whale short")
 	pass_time(20.0, 0.5)
+
+
+## Everybody who says anything has a voice, it follows what is said, and it stays small.
+func voices() -> void:
+	var folk: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/folk.json")).people
+	var named: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/neighbours.json")).neighbours
+	var talk := folk.keys() + ["nipper"]
+	for who: String in named:
+		if not named[who].get("chapters", []).is_empty():
+			talk.append(who)
+	for who: String in talk:
+		for way: String in ["", "_ask", "_glad", "_low", "_cross"]:
+			var what := "voice_" + who + way
+			check(sound.has(what), "%s has a voice (%s)" % [who, what])
+			for take: AudioStream in sound.small._takes(what):
+				check(take.get_length() < 1.8, "%s is short (%.2f s)" % [what, take.get_length()])
+	for each: Array in [["Hello.", "", ""], ["Is it?", "", "ask"], ["It is!", "", "glad"], ["Is it?", "sad", "low"], ["It is!", "cross", "cross"], ["Hello.", "proud", "glad"], ["\"Two what?\"", "", "ask"]]:
+		check(Sound.way_to_say(each[0], each[1]) == each[2], "%s, %s is said like \"%s\"" % each)
+	pass_time(20.0, 0.5)
+	played.clear()
+	sound.voice("olive", "~ She counts a towel.")
+	sound.voice("nobody", "Hello.")
+	check(played.is_empty(), "what they do has no voice, and nobody has none")
+	for i in 40:
+		sound.voice("olive", "Hello.")
+		pass_time(0.1, 0.05)
+	check(played.size() in [5, 6], "touching quickly through a talk is no chatter (%d in 4 s)" % played.size())
+	check(played[-1][4] < played[0][4] - 3.0, "and a long talk grows softer (%.1f, then %.1f dB)" % [played[0][4], played[-1][4]])
+	sound.on = false
+	pass_time(20.0, 0.5)
+	played.clear()
+	sound.voice("olive", "Hello.")
+	check(played.is_empty(), "with the sound off nobody is heard")
+	sound.on = true
+	pass_time(1.0)
 
 
 func fast_tapping() -> void:

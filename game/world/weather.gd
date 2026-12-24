@@ -74,7 +74,6 @@ var _ground := PackedByteArray()
 var _ground_for := ""
 var _ground_next := 0
 var _ground_picture: ImageTexture
-var _no_edges := PackedVector4Array()
 
 
 func _init(main: Node) -> void:

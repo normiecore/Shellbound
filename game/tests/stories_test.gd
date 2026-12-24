@@ -316,5 +316,7 @@ func sights() -> void:
 		main.stories.sight(id)
 		await wait(9.0)
 		await picture(id)
-	await wait(75.0)
-	check(main.stories._other_t < 0.0 and main.stories._light_t < 0.0 and main.stories.sea_glow == Vector3.ZERO, "the rare sights come to an end")
+	var over := func() -> bool: return main.stories._other_t < 0.0 and main.stories._light_t < 0.0 and main.stories.sea_glow == Vector3.ZERO
+	await until(over, "the rare sights end", 74.0)
+	await wait(1.0)
+	check(over.call(), "the rare sights come to an end")
