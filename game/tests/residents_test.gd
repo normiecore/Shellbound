@@ -60,9 +60,8 @@ func open(path: String, home := {}) -> void:
 		await wait(1.0)
 
 
+## The pigface of this home is in flower, so they come as soon as it is opened.
 func they_come() -> void:
-	check(main.home.crablets() == null, "nobody is in the garden before the pigface flowers")
-	sim._bring_crablets(main.clock.now())
 	await until(func() -> bool: return main.home.crablets() != null and not main.home.crablets().is_marching(), "the four climb in and stand in a line")
 	var line: Crablets = main.home.crablets()
 	check(Residents.LINE.all(func(id: String) -> bool: return line.one(id).visible), "all four of them")
@@ -82,7 +81,7 @@ func read() -> Array:
 	return said
 
 
-func touch(id: String) -> void:
+func go_to(id: String) -> void:
 	var line: Crablets = main.home.crablets()
 	main.residents._show(line)
 	await wait(2.0)
@@ -91,11 +90,11 @@ func touch(id: String) -> void:
 
 
 func hello(how: String) -> void:
-	await touch("tuck")
+	await go_to("tuck")
 	var said := await read()
 	check(said.size() == 3 and said[0].begins_with("Pim ") and said[0].ends_with(Named.chapters("pim")[0].get(how, Named.chapters("pim")[0].says)[0]), "whoever is touched, Pim goes first: %s" % [said])
 	check(Named.is_met(sim, "pim") and Residents.unmet(sim) == ["bo", "dilly", "tuck"], "and has said hello")
-	await touch("tuck")
+	await go_to("tuck")
 	said = await read()
 	check(said.size() == 2 and said[0].begins_with("Tuck ") and said[1].begins_with("Pim "), "Pim speaks for Tuck: %s" % [said])
 	for left in 2:  # The line at the top does it as well.
