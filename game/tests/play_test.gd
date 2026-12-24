@@ -227,7 +227,7 @@ func reload() -> void:
 ## Whoever has begun to talk is heard out, and a whale is watched, before anything else is touched. A player would, too.
 func let_pass() -> void:
 	await whale_passes()
-	await said_enough()
+	await hear_out()
 
 
 func whale_passes() -> void:
