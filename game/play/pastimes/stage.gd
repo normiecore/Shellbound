@@ -220,15 +220,9 @@ func _settle(river: Shore, i: int, run: int) -> void:
 	_busy = false
 
 
+## Which one, for the drawing, and one more, for the story.
 func did(i: int) -> void:
 	var now: float = game.clock.now()
-	var thing := "plank_%d" % (i + 1)
-	if (Named as GDScript).get_script_method_list().any(func(f: Dictionary) -> bool: return f.name == "do"):
-		(Named as GDScript).call("do", game.sim, PoolStage.WHO, thing, now)
-	elif not PoolStage.did(game.sim, thing):  # Until Named has it.
-		var all := Named.of(game.sim)
-		if not all.has(PoolStage.WHO):
-			all[PoolStage.WHO] = Named.NEW.duplicate(true)
-		all[PoolStage.WHO].get_or_add("did", {})[thing] = now
-	game.sim.dirty = true
+	Named.do(game.sim, PoolStage.WHO, "plank_%d" % (i + 1), now)
+	Named.do(game.sim, PoolStage.WHO, "plank", now)
 	game.save()

@@ -16,14 +16,14 @@ const LYING := [[-1.28, -9.24, 0.5], [-3.02, -10.92, -0.55], [-4.35, -10.18, 0.1
 static func state(sim: Sim) -> String:
 	if Named.is_told(sim, WHO, "opening"):
 		return "opening"
-	if Named.is_told(sim, WHO, "stage_up"):
+	if Named.is_told(sim, WHO, "crooked"):
 		return "mended"
 	return "down" if Named.is_told(sim, WHO, "stage_down") else "whole"
 
 
 ## What lies on the seat that is kept: "leaf", "empty" or "wrong_leaf".
 static func seat(sim: Sim) -> String:
-	if Named.is_told(sim, WHO, "opening"):
+	if Named.is_told(sim, "button", "leaf"):
 		return "wrong_leaf"
 	return "empty" if Named.is_told(sim, "sid", "leaf") else "leaf"
 

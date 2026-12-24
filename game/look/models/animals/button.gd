@@ -148,7 +148,7 @@ static func act(a: Animal, what: String, t: float) -> void:
 			a.tilt("head", Vector3(-0.08 * dip, 0, -0.10))
 			a.slide("leg_br", Vector3(0.004, 0.012, 0.012))
 			a.tilt("leg_br", Vector3(-0.20 + 0.10 * dip, 0, 0.12))
-			a.show_part("splint")
+			a.show_part("splint", a.get_meta("splint", 1.0))
 			a.tilt("button", Vector3(0.15 * dip, 0, 0.10 * dip))
 			_fidget(a, 0.5)
 		"climb":  # Hand over hand. When he stops he hangs on and looks round.
@@ -222,7 +222,7 @@ static func act(a: Animal, what: String, t: float) -> void:
 			a.slide("all", Vector3(0.05, 0.024, 0))
 			a.slide("leg_bl", Vector3(0.026, 0, 0.006))
 			a.tilt("leg_bl", Vector3(-0.15, 0, 0))
-			a.show_part("splint")
+			a.show_part("splint", a.get_meta("splint", 1.0))
 			a.tilt("leg_br", Vector3(0.75, 0, -0.35))
 			a.tilt("head", Vector3(-0.12, 0, -0.62))
 			a.glance("head", 0.22, 2.0)

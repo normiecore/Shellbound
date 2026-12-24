@@ -42,7 +42,7 @@ func size_of() -> int:
 
 func the_states() -> void:
 	for each: Array in [["whole", {}, "leaf"], ["whole_empty", {"sid": ["leaf"]}, "empty"], ["down", {"monty": ["stage_down"]}, "leaf"],
-			["mended", {"monty": ["stage_down", "stage_up"]}, "leaf"], ["opening", {"monty": ["stage_down", "stage_up", "opening"]}, "wrong_leaf"]]:
+			["mended", {"monty": ["stage_down", "crooked"]}, "leaf"], ["opening", {"monty": ["stage_down", "crooked", "opening"], "button": ["leaf"]}, "wrong_leaf"]]:
 		tell(each[1])
 		check(PoolStage.root(river) != null and PoolStage.seat(sim) == each[2], "%s stands, with the right seat" % each[0])
 		var nodes := PoolStage.root(river).find_children("*", "MeshInstance3D", true, false).size()
@@ -116,7 +116,7 @@ func the_planks() -> void:
 
 
 func by_other_light() -> void:
-	tell({"monty": ["stage_down", "stage_up", "opening"]})
+	tell({"monty": ["stage_down", "crooked", "opening"]})
 	for hour: String in ["dusk", "night"]:
 		light(hour)
 		await wait(1.0)

@@ -999,6 +999,9 @@ func show_life(sim: Sim) -> void:
 		_lamp_glow = _look.put(glass, self, lamp_position())
 	if place == "sounding_caves":
 		PearlPlace.dress(self, sim)
+	if place == "river_mouth" and inland:
+		PoolHome.dress(self, sim)
+		PoolStage.dress(self, sim)
 	(get_parent() as Shore if OUTER.has(place) else self)._find_cut_off()
 
 

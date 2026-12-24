@@ -17,6 +17,7 @@ extends Node
 
 const HERE: Array[GDScript] = [
 	preload("res://world/neighbours/norris.gd"),
+	preload("res://core/pool_days.gd"),
 ]
 const EVERY := 1.0
 const NEAR := 3.2  ## Metres from which nobody walks up to them first.
@@ -136,7 +137,7 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 				node.visible = false
 				node = null
 			one = s.put(id, to.at, to.get("yaw", 0.0), node)
-		elif one.minds.get("at") != to.at:
+		elif not is_same(one.minds.get("at"), to.at):
 			if to.at is Vector2i and s.go(id, to.at):
 				pass
 			elif _is_seen(s, id):
