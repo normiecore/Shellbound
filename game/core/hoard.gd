@@ -9,9 +9,10 @@ const WHO := "sid"
 const EVERY := 3  ## Visits from one peg to the next, at least.
 const MOST := 5
 ## What he had before anybody came. Drawn by look/models/hoard_models.gd, in this order from the left.
-const FIRST := ["knob", "lid", "thimble", "glasses", "domino", "bell", "cork"]
-## From these chapters on there is less of it. The first that has been told counts: the share that is left.
-const LESS := [["back", 0.0], ["stops", 0.5]]
+const FIRST := ["door_knob", "jar_lid", "thimble", "glasses", "domino", "bell", "cork"]
+## The chapter on which he starts giving things back, and the one by which everything has gone.
+const STOPS := "stops"
+const GONE := "back"
 
 
 static func ensure(sim: Sim) -> void:
@@ -31,10 +32,14 @@ static func of(sim: Sim) -> Dictionary:
 
 ## How much of the row is left, from 1 down to 0.
 static func left(sim: Sim) -> float:
-	for each: Array in LESS:
-		if Named.is_told(sim, WHO, each[0]):
-			return each[1]
-	return 1.0
+	if Named.is_told(sim, WHO, GONE):
+		return 0.0
+	return 0.5 if Named.is_told(sim, WHO, STOPS) or is_stopping(sim) else 1.0
+
+
+## Whether he sits on the baker's step at Washing Cove with some of it, and would talk about it.
+static func is_stopping(sim: Sim) -> bool:
+	return Named.ready(sim, WHO, float(sim.state.last_seen_utc)).get("id", "") == STOPS
 
 
 ## Everything in the row now, from the left.
@@ -43,6 +48,8 @@ static func row(sim: Sim) -> Array[String]:
 	all.assign(FIRST)
 	for i in int(of(sim).pegs):
 		all.append("peg")
+	if Named.is_told(sim, WHO, "leaf") and not Named.is_told(sim, "button", "leaf"):
+		all.insert(3, "leaf")
 	return all.slice(0, ceili(all.size() * left(sim)))
 
 

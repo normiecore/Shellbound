@@ -27,7 +27,8 @@ func one(place: String, id: String) -> NeighbourSpots.One:
 
 
 func meet(id: String) -> void:
-	Named._kept(sim, id).told["met"] = main.clock.now() - 9.0 * 86400.0
+	for chapter: String in ["met", "rude"] if id == "sid" else ["met"]:  # After that he waits for something, and has no news.
+		Named._kept(sim, id).told[chapter] = main.clock.now() - 9.0 * 86400.0
 
 
 func with_line() -> void:
@@ -95,9 +96,9 @@ func case_his_things_can_be_looked_at() -> void:
 		meet("sid")
 		Hoard.of(sim).pegs = 0)
 	var words := Strand.words(sim, "row")
-	check(words.size() == Hoard.FIRST.size(), "something about each of them, and nothing about pegs he hasn't got: %d" % words.size())
-	Hoard.of(sim).pegs = 1
-	check(Strand.words(sim, "row").size() == words.size() + 1, "a peg is spoken of once there is one")
+	check(words.size() == Hoard.FIRST.size() + 1, "something about all of it and about each, and nothing about pegs he hasn't got: %d" % words.size())
+	Hoard.of(sim).pegs = 2
+	check(Strand.words(sim, "row").size() == words.size() + 1, "pegs are spoken of once, when there are any")
 	Hoard.of(sim).pegs = 0
 	main.stories.go_to("row")
 	await until(func() -> bool: return main.close.is_on(), "the player walks over and looks", 20.0)

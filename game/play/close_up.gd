@@ -256,6 +256,9 @@ func _in_the_way(at: Vector3, towards: Vector2) -> float:
 			for tile: Vector2i in part.kinds:
 				if part.kinds[tile] not in ["rock", "log"]:  # Those are low. The tall ones fade out by themselves, but not whole.
 					things.append([part.global_transform * part.at(tile), 1.4])
+			for post: Array in Haunts.SEATS.get(part.place, []):
+				if post[0] == "post":
+					things.append([part.global_transform * (post[1] as Vector3), 0.0])
 	for each: Array in things:
 		var off := Vector2(each[0].x - at.x, each[0].z - at.z)
 		var along := off.dot(towards)

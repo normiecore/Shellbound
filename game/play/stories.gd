@@ -34,7 +34,6 @@ var _other_t := -1.0
 var _other_from := 0.0
 var _gull_told := false
 var _bench := false
-var _looked := -1  ## The last thing said about what somebody has left about.
 var _run := 0  ## Goes up with each new visit or home, so that a sight from before knows to stop.
 
 func _init(main: Node) -> void:
@@ -43,8 +42,8 @@ func _init(main: Node) -> void:
 
 func build() -> void:
 	game.sim.happened.connect(func(kind: String, id: String) -> void:
-		if kind == "peg" and Named.about(id).has("takes"):
-			game.nipper.say(Sayings.next(game.sim, "peg", Named.about(id).takes)))
+		if kind == "peg":
+			game.hud.say(str(Named.about(id).things.peg_gone).trim_prefix(Sayings.TOLD), 5.0))
 	var m := MeshKit.new(90)
 	Scenery.boat(m, Vector3.ZERO, 0.0, Color("3d7f8c"))
 	m.stick(Vector3(0, 0.2, 0.15), Vector3(0, 3.3, 0.15), 0.05, Color("8a6a52"), 7)
@@ -194,9 +193,9 @@ func points(shore: Shore) -> Array:
 		"washing_cove":
 			add.call("socks", shore.at(shore.spot("socks")) + Vector3(-0.8, 1.35, 0), shore.spot("socks"))
 			add.call("nest", shore.extras.nest.position + Vector3(0, 0.3, 0), Vector2i(6, 12) if game.sim.state.choices.get("c_boat") == "move" else Vector2i(12, 12))
-	for what: String in Strand.THINGS:
+	for what: String in Strand.WHOSE:
 		if shore.extras.has(what) and not Strand.words(game.sim, what).is_empty():
-			add.call(what, Strand.THINGS[what].at + Vector3(0, shore.floor_at(Strand.THINGS[what].at.x, Strand.THINGS[what].at.z) + 0.2, 0), Strand.THINGS[what].tile)
+			add.callv([what] + Strand.where(shore, what))
 	return out
 
 
@@ -279,13 +278,14 @@ func _touch(id: String, shore: Shore) -> void:
 				say("socks", 4.5)
 
 
-## What somebody has left about: one thing about it at a time, and another for each touch.
+## What somebody has left about: one thing about it at a time, and another for each touch on it.
 func _look_over(what: String, shore: Shore) -> void:
+	var all := Strand.words(game.sim, what)
+	var next := [0]
 	var more := func() -> String:
-		var all := Strand.words(game.sim, what)
-		_looked = (_looked + 1) % all.size()
-		return all[_looked]
-	game.close.talk(shore.extras[what], Strand.called(what), [more.call()], Callable(), {"again": more})
+		next[0] += 1
+		return all[next[0]] if next[0] < all.size() else ""
+	game.close.talk(shore.extras[what], Named.about(Strand.WHOSE[what]).name, [all[0]], Callable(), {"again": more})
 
 
 func _ring_stone(id: String, shore: Shore) -> void:

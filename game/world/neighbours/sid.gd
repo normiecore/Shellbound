@@ -21,6 +21,8 @@ static func here(sim: Sim, place: String, light: String) -> Dictionary:
 	if not Named.all().has(Hoard.WHO):
 		return {}
 	var to_tell := not Named.ready(sim, Hoard.WHO, float(sim.state.last_seen_utc)).is_empty()
+	if Hoard.is_stopping(sim):  # He sits with the baker until somebody has heard him out.
+		return {Hoard.WHO: {"at": Strand.STEP_TILE, "yaw": 0.5}} if place == "washing_cove" else {}
 	var after_peg := Hoard.is_due(sim) and light != "night" and not to_tell
 	match place:
 		"home":
