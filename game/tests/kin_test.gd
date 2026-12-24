@@ -21,6 +21,7 @@ func _init() -> void:
 	raising()
 	away()
 	settled()
+	somebody_already()
 	seen_in_the_dunes()
 	damaged()
 	old_homes()
@@ -208,6 +209,20 @@ func damaged() -> void:
 	var natures := range(1, 30).map(func(uid: int) -> String: return Kin.nature_of({"id": "quokka", "uid": uid, "nature": ""}))
 	check("everybody has a nature, and they aren't all alike", natures.all(func(n: String) -> bool: return Face.NATURES.has(n)) and natures.any(func(n: String) -> bool: return n != natures[0]))
 	check("one that was given is kept to", Kin.nature_of({"id": "quokka", "uid": 1, "nature": "grave"}) == "grave" and Kin.nature_of(c) == Kin.nature_of(c.duplicate()))
+
+
+## Norris was somebody before he moved in. Nobody has to think of a name for him, and his page has it once he is known.
+func somebody_already() -> void:
+	var now := 1782000000.0
+	var sim := begin(now)
+	sim.state.creatures["penguin"] = {"step": "settled", "since_utc": now}
+	Kin.step(sim, now)
+	var him := Kin.settled(sim, "penguin")
+	check("he is somebody, and his name isn't known yet", Kin.is_somebody(him) and him.name == "")
+	Named.ensure(sim)
+	Named._kept(sim, "norris").told.met = now
+	Kin.step(sim, now)
+	check("then he has the one that he gave", him.name == "Norris")
 
 
 ## Homes from before this had none of it. Those who had settled there have pages from the start.
