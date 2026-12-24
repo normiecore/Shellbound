@@ -77,8 +77,13 @@ static func take(sim: Sim) -> bool:
 	return true
 
 
+## Whether he has a room under the hill that he knows of (world/neighbours/doris.gd puts him there).
+static func lives_below(sim: Sim) -> bool:
+	return Named.is_met(sim, WHO) and Deeds.met(sim, [{"heard": "sid:burrow"}]) and Named.is_told(sim, "doris", "ninth")
+
+
 ## Whether he isn't on his post at home just now: he is down at the beach, or on the line with an eye on the pegs.
 static func is_out(sim: Sim, night: bool) -> bool:
 	if not Named.all().has(WHO) or sim.is_walking():
 		return is_due(sim) and not night
-	return sim.state.crab.place == "washing_cove" or sim.state.crab.place == "river_mouth" and sim.ashore or is_due(sim) and not night
+	return sim.state.crab.place == "washing_cove" or sim.state.crab.place == "river_mouth" and sim.ashore or sim.state.crab.place == "grass_shoulder" and sim.ashore and lives_below(sim) or is_due(sim) and not night

@@ -146,7 +146,7 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 				node.visible = false
 				node = null
 			one = s.put(id, to.at, to.get("yaw", 0.0), node)
-		elif one.minds.get("at") != to.at:
+		elif not is_same(one.minds.get("at"), to.at):  # A tile, or a point between them.
 			if to.at is Vector2i and s.go(id, to.at):
 				pass
 			elif _is_seen(s, id):
