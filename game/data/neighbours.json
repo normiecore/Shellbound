@@ -667,6 +667,14 @@
       }
      ],
      "say": "One of them looked at me. Before it went in. It had sand on its nose."
+    },
+    {
+     "after": [
+      {
+       "heard": "monty:rope_over"
+      }
+     ],
+     "say": "I've been over in the basket! I waved the whole way. There was nobody there, so I did it again coming back."
     }
    ]
   },
@@ -1229,6 +1237,40 @@
      ]
     },
     {
+     "id": "rope",
+     "aside": true,
+     "after": [
+      {
+       "chapter": "monty:opening"
+      },
+      {
+       "heard": "doris:hers"
+      }
+     ],
+     "says": [
+      "I had rope left over from the curtain. Doris had a post. There wasn't a meeting. It just went up.",
+      "It goes right over to the Middle. You sit in the basket and you think about how you look.",
+      "It's stuck at the far end, of course. Three good pulls. Don't wave till you're moving."
+     ]
+    },
+    {
+     "id": "rope_over",
+     "aside": true,
+     "after": [
+      {
+       "chapter": "monty:rope"
+      },
+      {
+       "did": "monty:rope",
+       "n": 3
+      }
+     ],
+     "says": [
+      "You've been up on it! I watched from behind a fern. Good back. Chin could be higher.",
+      "I haven't been up myself. I'm waiting for the right hat."
+     ]
+    },
+    {
      "id": "not_yet",
      "after": [
       {
@@ -1712,6 +1754,14 @@
       }
      ],
      "say": "Somebody old comes up Long Sand after dark. I'm busy after dark. You could say hello."
+    },
+    {
+     "after": [
+      {
+       "heard": "monty:rope"
+      }
+     ],
+     "say": "That's my post it's tied to. Four foot down, and a stone at the bottom. It's not going anywhere."
     }
    ],
    "things": {
