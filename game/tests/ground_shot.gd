@@ -1,5 +1,5 @@
 extends "res://tests/shot.gd"
-## Pictures of drawn ground and of the Build tray, for looking at: OUT NAME... where a name is ground, button, tray, drawing or remove.
+## Pictures of drawn ground and of the Build tray, for looking at: OUT NAME... where a name is ground, button, tray, drawing, remove or animals.
 
 
 func _initialize() -> void:
@@ -19,6 +19,16 @@ func _initialize() -> void:
 		for one: Array in [["sand", [[5, 3], [5, 4], [5, 5], [6, 3], [6, 4], [6, 5], [7, 4]]], ["stone", [[3, 2], [3, 3], [3, 4]]], ["moss", [[0, 0], [1, 0], [0, 1]]], ["soil", [[6, 0], [6, 1]]], ["boards", [[1, 3], [2, 3], [7, 0]]], ["grass", [[7, 1], [7, 2], [6, 2]]]]:
 			for t: Array in one[1]:
 				Groundwork.change(sim, one[0], Vector2i(t[0], t[1]), main.clock.now() - 9000.0)
+	if "animals" in args:
+		for at: Array in [[2, 5], [3, 5], [4, 5], [4, 4], [2, 4], [3, 4], [2, 3], [1, 5], [1, 4]]:  # Out of the way.
+			for thing: Dictionary in sim.state.home.items.duplicate() + sim.state.home.plants.duplicate():
+				if sim.cells(thing.id, Sim.tile_of(thing), int(thing.get("turn", 0))).has(Vector2i(at[0], at[1])) and sim.content.objects.has(thing.id) and not Groundwork.is_surface(thing.id):
+					sim.state.home.items.erase(thing)
+				elif sim.content.plants.has(thing.id) and Sim.tile_of(thing) == Vector2i(at[0], at[1]):
+					sim.state.home.plants.erase(thing)  # A pond, and somebody for each piece of ground.
+		sim.state.bag.materials.stone = 40
+		for t: Array in [[2, 5], [3, 5], [4, 5], [4, 4], [2, 4], [3, 4], [2, 3], [5, 2]]:
+			Groundwork.change(sim, "water" if t[0] < 5 else "sand", Vector2i(t[0], t[1]), main.clock.now() - 9000.0)
 	sim.state.bag.materials = {"driftwood": 14, "stone": 12, "fibre": 22}
 	main.home.refresh()
 	main.light_override = "day"
@@ -42,6 +52,12 @@ func _initialize() -> void:
 					event.pressed = true
 				main.build.takes(event)
 				await process_frame
+		if name == "animals":
+			main.build.close()
+			main.wildlife._patches = {"none": []}
+			main.wildlife._laid = 0
+			await _wait(150)
+			print(main.wildlife.at_home.ones.map(func(o: Critters.One) -> Array: return [o.id, o.on, o.tile]))
 		await _wait(12)
 		main.hud.hush()
 		main.hud._fps.visible = false

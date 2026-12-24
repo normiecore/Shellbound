@@ -582,7 +582,7 @@ func can_place(id: String, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
 		return false
 	var tall := House.is_too_tall(id)
 	for cell in cells(id, tile, turn):
-		if level == "" or terrace_of(cell) != level or tall and not House.at(self, cell).is_empty():
+		if level == "" or terrace_of(cell) != level or Groundwork.is_wet(self, cell) or tall and not House.at(self, cell).is_empty():
 			return false
 		var there := item_at(cell, ground)
 		if not there.is_empty() and int(there.uid) != ignore_uid:
@@ -590,6 +590,11 @@ func can_place(id: String, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
 		if not plant_at(cell).is_empty() and not (ignore_uid >= 0 and there.get("uid", -2) == ignore_uid):
 			return false
 	return Rims.under(self, cells(id, tile, turn)).is_empty()
+
+
+## Whether nothing stands or grows here and it is dry. Rugs and paths don't count.
+func is_bare(tile: Vector2i) -> bool:
+	return item_at(tile).is_empty() and plant_at(tile).is_empty() and not Groundwork.is_wet(self, tile)
 
 
 ## Where a thing can stand turned this way: with its middle as near as can be to `about`, on the same level, at most

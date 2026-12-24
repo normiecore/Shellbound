@@ -9,10 +9,12 @@ extends RefCounted
 ## back for it: {material: how many}, or for things out of the satchel {"thing:ID": how many}. Boards and turf laid by
 ## hand have none, and are themselves again in the satchel.
 
-const SURFACES := ["boards", "grass", "sand", "stone", "moss", "soil"]
+const SURFACES := ["boards", "grass", "sand", "water", "stone", "moss", "soil"]
 const REMOVE := "remove"
-const COST := {"boards": {"driftwood": 1}, "grass": {"fibre": 2}, "sand": {"stone": 1}, "stone": {"stone": 1}, "moss": {"fibre": 1}, "soil": {"fibre": 1}}
+const COST := {"boards": {"driftwood": 1}, "grass": {"fibre": 2}, "sand": {"stone": 1}, "stone": {"stone": 1}, "moss": {"fibre": 1}, "soil": {"fibre": 1}, "water": {"stone": 2}}
 const PIECES := ["path", "deck", "checker_tile", "mosaic"]  ## Things to make that are laid in the same way, once they are known.
+const WATER := "ground_water"  ## A square of pond. Nothing stands in it, and nobody walks through it.
+const PATCH := 4  ## Squares of one kind that lie together, before the animals that like it come.
 const THING := "thing:"
 const BEGUN := 6  ## Things in the garden.
 
@@ -57,16 +59,60 @@ static func what_is(sim: Sim, tile: Vector2i) -> String:
 	return "boards" if Land.at(sim, tile).get("id") == Land.BOARDS else "grass"
 
 
-## Roots go into anything but paving.
+static func is_wet(sim: Sim, tile: Vector2i) -> bool:
+	return at(sim, tile).get("id") == WATER
+
+
+## The largest piece of each ground that has been drawn, {surface: its tiles}, leaving out those too small for an animal
+## to care about. The lawn that was always there is nobody's doing, so "grass" is only what was laid past the edge.
+static func patches(sim: Sim) -> Dictionary:
+	var of := {}
+	for item: Dictionary in sim.state.home.items:
+		if is_surface(item.id):
+			_mark(of, item.id.trim_prefix("ground_"), Sim.tile_of(item))
+	for tile: Vector2i in Land.map(sim):
+		if at(sim, tile).is_empty():
+			_mark(of, "grass" if Land.at(sim, tile).id == Land.LAWN else "boards", tile)
+	var out := {}
+	for what: String in of:
+		var left: Dictionary = of[what]
+		while not left.is_empty():
+			var piece: Array[Vector2i] = [left.keys()[0]]
+			left.erase(piece[0])
+			var head := 0
+			while head < piece.size():
+				for d in Land.WAYS:
+					var next: Vector2i = piece[head] + d
+					if left.has(next) and sim.terrace_of(next) == sim.terrace_of(piece[0]):
+						left.erase(next)
+						piece.append(next)
+				head += 1
+			if piece.size() >= PATCH and piece.size() > out.get(what, []).size():
+				out[what] = piece
+	return out
+
+
+static func _mark(of: Dictionary, what: String, tile: Vector2i) -> void:
+	if not of.has(what):
+		of[what] = {}
+	of[what][tile] = true
+
+
+## Roots go into anything but paving and water.
 static func takes_roots(sim: Sim, tile: Vector2i) -> bool:
-	return at(sim, tile).get("id") != id_of("stone")
+	return at(sim, tile).get("id") not in [id_of("stone"), WATER]
 
 
 ## Whether a surface can lie here, as things are placed one after another when a home is read.
 static func fits(sim: Sim, id: String, tile: Vector2i, ignore_uid := -1) -> bool:
 	var there := at(sim, tile)
 	return sim.terrace_of(tile) != "" and not Content.ROOM_RECTS.has(sim.terrace_of(tile)) and (there.is_empty() or int(there.uid) == ignore_uid) \
-			and (id != id_of("stone") or _is_free_of_roots(sim, tile))
+			and (id != id_of("stone") or _is_free_of_roots(sim, tile)) and (id != WATER or _is_clear(sim, tile))
+
+
+## Whether there is nothing here that would get wet.
+static func _is_clear(sim: Sim, tile: Vector2i) -> bool:
+	return sim.item_at(tile).is_empty() and sim.item_at(tile, true).get("id", PIECES[0]) in PIECES and sim.plant_at(tile).is_empty() and House.at(sim, tile).is_empty()
 
 
 static func _is_free_of_roots(sim: Sim, tile: Vector2i) -> bool:
@@ -111,7 +157,7 @@ static func change(sim: Sim, what: String, tile: Vector2i, now: float) -> String
 		return _clear(sim, tile) if laid else "same"
 	if laid and what_is(sim, tile) == what and not on_top:
 		return "same"
-	if what == "stone" and not _is_free_of_roots(sim, tile):
+	if what == "stone" and not _is_free_of_roots(sim, tile) or what == "water" and not _is_clear(sim, tile):
 		return "full"
 	if not laid:
 		if Land.map(sim).size() >= Land.MOST:

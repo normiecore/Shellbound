@@ -137,7 +137,7 @@ static func is_way_out(sim: Sim, tile: Vector2i, side: int) -> bool:
 
 
 static func _is_free(sim: Sim, tile: Vector2i) -> bool:
-	return sim.item_at(tile).is_empty() and sim.plant_at(tile).is_empty()
+	return sim.is_bare(tile)
 
 
 ## Where a door goes by itself: to a path if there is one, else to the front, and in the middle of its wall.
@@ -193,7 +193,7 @@ static func under_with(sim: Sim, tile: Vector2i) -> Array:
 static func fits(sim: Sim, tile: Vector2i, ignore_uid := -1) -> bool:
 	var level := sim.terrace_of(tile)
 	var there := at(sim, tile)
-	return level != "" and not Content.ROOM_RECTS.has(level) and (there.is_empty() or int(there.uid) == ignore_uid) and not is_too_tall(sim.item_at(tile).get("id", ""))
+	return level != "" and not Content.ROOM_RECTS.has(level) and (there.is_empty() or int(there.uid) == ignore_uid) and not is_too_tall(sim.item_at(tile).get("id", "")) and not Groundwork.is_wet(sim, tile)
 
 
 static func is_too_tall(id: String) -> bool:

@@ -854,7 +854,7 @@ func here_home() -> Home:
 
 func open_at_home(tile: Vector2i) -> bool:
 	var at := here_sim()
-	if at.terrace_of(tile) == "" or together.is_building_on(tile) or islanders.is_sitting_at(tile) and at == sim:
+	if at.terrace_of(tile) == "" or Groundwork.is_wet(at, tile) or together.is_building_on(tile) or islanders.is_sitting_at(tile) and at == sim:
 		return false
 	var item := at.item_at(tile)
 	return (item.is_empty() or item.id == "flat_stone" and not here_home().is_basking_on(int(item.uid)) or at.goes_under(item, tile)) and at.plant_at(tile).is_empty()

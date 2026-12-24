@@ -40,7 +40,9 @@ class One:
 	var speed := 1.0
 	var size := 0.5
 	var angle := 0.0  ## Round its circle, in the air.
+	var on := ""  ## The drawn ground it came for, at home.
 	var with_last := false  ## It came with the one before it in the list, and stays near it.
+	var arrives := false  ## It comes while somebody may be looking.
 	var asleep := false  ## This is its time to sleep.
 	var hop := 0.0
 	var on_step := {}  ## Hopping up or down a ledge: {from, to, t}
@@ -63,6 +65,7 @@ var _look: Look
 var _middle: Callable  ## tile to Vector3, in this space.
 var _open: Callable  ## tile to bool: somebody could stand there.
 var shut := {}  ## Tiles that something has been put on since they came.
+var grounds := {}  ## Pieces of drawn ground, {surface: its tiles}.
 var _wet := {}  ## Water tiles, to how far from land they are.
 var _water := 0.0
 var _now := {}
@@ -100,6 +103,36 @@ func set_water(tiles: Dictionary, height: float) -> void:
 	_water = height
 
 
+## The ground at home has been drawn anew. `pond` is the height of its water.
+func set_grounds(now: Dictionary, pond: float) -> void:
+	grounds = now
+	var wet := {}
+	for t: Vector2i in now.get("water", []):
+		wet[t] = 1
+	set_water(wet, pond)
+	_coming = _coming.filter(func(one: One) -> bool: return one.spot not in SWIMS or wet.has(one.tile))
+	for one in ones + _coming:
+		if one.spot in SWIMS:
+			one.range_ = wet.duplicate()
+			one.level = pond
+			if not wet.has(one.tile):
+				one.path.clear()
+				if one.node and one.flight.is_empty():
+					_leave(one)
+		else:
+			for t: Vector2i in one.range_.keys():
+				if wet.has(t) and t != one.tile:
+					one.range_.erase(t)
+
+
+## Somebody more, who comes while the garden is being looked at.
+func add_one(each: Dictionary, keep_off: Dictionary, friendly: bool, light: String) -> void:
+	var one := _one(each, 0, light, friendly)
+	one.arrives = true
+	_keep_off = keep_off
+	_due.append(one)
+
+
 func clear() -> void:
 	for one in ones:
 		one.node.queue_free()
@@ -127,17 +160,21 @@ func show_these(list: Array, seed_value: int, keep_off: Dictionary, entry: Vecto
 	_entry = entry
 	for each: Dictionary in list:
 		for n in int(each.count):
-			var one := One.new()
-			one.id = each.id
-			var kinds: int = Wildlife.all()[each.id].kinds.size()
-			one.kind = each.kind if kinds > 1 or n == 0 else 0
-			one.spot = each.spot
-			var data: Dictionary = Wildlife.all()[each.id]
-			one.shy = float(data.get("shy", 0.3))
-			one.asleep = light in data.get("asleep", [])
-			one.ease_ = 0.35 if friendly.call(each.id) else 0.0
-			one.with_last = n > 0
-			_due.append(one)
+			_due.append(_one(each, n, light, friendly.call(each.id)))
+
+
+func _one(each: Dictionary, n: int, light: String, friendly: bool) -> One:
+	var one := One.new()
+	one.id = each.id
+	var data: Dictionary = Wildlife.all()[each.id]
+	one.kind = each.kind if data.kinds.size() > 1 or n == 0 else 0
+	one.spot = each.spot
+	one.on = each.get("on", "")
+	one.shy = float(data.get("shy", 0.3))
+	one.asleep = light in data.get("asleep", [])
+	one.ease_ = 0.35 if friendly else 0.0
+	one.with_last = n > 0
+	return one
 
 
 ## Finds a place for the next one who is due. Reading what is known about a kind for the first time is a turn of its own.
@@ -172,6 +209,20 @@ func _bring() -> void:
 	one.node.rotation.y = one.yaw
 	_settle(one)
 	ones.append(one)
+	if one.arrives:
+		_arrive(one)
+
+
+## In from the sky if it has wings, up from the bottom if it swims, and otherwise out from behind something small.
+func _arrive(one: One) -> void:
+	if one.spot in SWIMS or not _has_wings(one):
+		one.node.scale = Vector3.ONE * 0.05
+		one.node.create_tween().tween_property(one.node, "scale", Vector3.ONE * Regulars.grown(one.id), 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		return
+	var to := one.node.position
+	one.node.position += Vector3(6, 5, 5).rotated(Vector3.UP, _r.randf() * TAU)
+	_launch(one, to)
+	one.flight.tile = one.tile
 
 
 ## Whether everybody who is due has been drawn.
@@ -185,7 +236,7 @@ func _place(one: One, free: Array, keep_off: Dictionary, entry: Vector2i, beside
 	one.wait = _r.randf_range(0.5, 4.0)
 	match one.spot:
 		"ground", "sand", "edge":
-			var can := _land_tiles(one.spot, keep_off, entry, _room(one.id))
+			var can := _land_tiles(one.spot, keep_off, entry, _room(one.id), one.on)
 			if beside:
 				var near := can.filter(func(t: Vector2i) -> bool: return (t - beside.tile).length_squared() in range(1, 10))
 				if near.is_empty():
@@ -246,14 +297,14 @@ static func _room(id: String) -> bool:
 
 
 ## Tiles of one sort, not too near where somebody steps ashore and not out of sight behind everything.
-func _land_tiles(spot: String, keep_off: Dictionary, entry: Vector2i, room: bool) -> Array:
+func _land_tiles(spot: String, keep_off: Dictionary, entry: Vector2i, room: bool, on := "") -> Array:
 	var out := []
 	for t in _tiles_from(entry):
 		var far: int = maxi(absi(t.x - entry.x), absi(t.y - entry.y))
-		if far < apart or keep_off.has(t) or room and not _has_room(t, spot, keep_off):
+		if far < apart and on == "" or on != "" and spot != "edge" and t not in grounds.get(on, []) or keep_off.has(t) or room and not _has_room(t, spot, keep_off):
 			continue
 		var by_water := AROUND.any(func(d: Vector2i) -> bool: return _wet.has(t + d))
-		if spot == "edge" and by_water or spot == "sand" and _middle.call(t).y < 0.5 or spot == "ground" and not by_water:
+		if spot == "edge" and by_water or spot == "sand" and _middle.call(t).y < 0.5 or spot == "ground" and (on != "" or not by_water):
 			out.append(t)
 	return out
 
@@ -523,17 +574,22 @@ func _make_room(one: One) -> bool:
 	return false
 
 
+## Off and away: over the edge if it has wings, or under.
+func _leave(one: One) -> void:
+	if _has_wings(one):
+		_launch(one, one.node.position + Vector3(9, 11, 0).rotated(Vector3.UP, _r.randf() * TAU))
+		one.flight.away = true
+	else:
+		one.flight = {"from": one.node.position, "to": one.node.position, "t": 1.0, "secs": 1.0, "high": 0.0, "wobble": 0.0, "away": true}
+
+
 ## What it sat on is gone. It goes to another seat, or flies off if there is none.
 func lose_seat(one: One) -> void:
 	var other := seats.filter(func(s: Dictionary) -> bool: return s.kind == one.seat.kind and _is_seat_free(s, one))
 	if not other.is_empty():
 		_fly_to(one, other[_r.randi() % other.size()])
 		return
-	if not _has_wings(one):  # It lives in what has gone, and goes with it.
-		one.flight = {"from": one.node.position, "to": one.node.position, "t": 1.0, "secs": 1.0, "high": 0.0, "wobble": 0.0, "away": true}
-		return
-	_launch(one, one.node.position + Vector3(9, 11, 0).rotated(Vector3.UP, _r.randf() * TAU))
-	one.flight.away = true
+	_leave(one)  # Whoever lives in what has gone goes with it.
 
 
 func _is_seat_free(seat: Dictionary, but: One) -> bool:
@@ -545,7 +601,7 @@ func _has_wings(one: One) -> bool:
 
 
 func _is_free(tile: Vector2i, but: One) -> bool:
-	return not shut.has(tile) and tile != _now.get("tile", Vector2i(-99, 0)) and not _now.get("ahead", {}).has(tile) and ones.all(func(o: One) -> bool: return o == but or o.tile != tile and (o.path.is_empty() or o.path[-1] != tile) and o.flight.get("tile") != tile)
+	return (not shut.has(tile) or but.spot in SWIMS) and tile != _now.get("tile", Vector2i(-99, 0)) and not _now.get("ahead", {}).has(tile) and ones.all(func(o: One) -> bool: return o == but or o.tile != tile and (o.path.is_empty() or o.path[-1] != tile) and o.flight.get("tile") != tile)
 
 
 ## Sets off for a tile it can get to. Returns whether there is a way.

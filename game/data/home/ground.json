@@ -14,6 +14,8 @@
  "about": "Soft and green, and it never needs cutting."},
 {"id": "ground_soil", "name": "Soil", "many": true, "cost": {}, "found": true, "tags": ["surface"],
  "about": "Dark, crumbly earth. It smells of rain."},
+{"id": "ground_water", "name": "Pond", "many": true, "cost": {}, "found": true, "tags": ["surface", "water"],
+ "about": "Still water with a stone rim. Somebody always finds it."},
 {"id": "lawn", "name": "Square of lawn", "cost": {}, "found": true, "joins": true, "tags": ["land"],
  "about": "Grass on boards on posts on a crab."},
 {"id": "log_edging", "name": "Log edging", "cost": {"driftwood": 1}, "gives": 4, "joins": true, "tags": ["rim"], "after": [{"any": [{"things": 12}, {"terrace": "terrace_2"}]}],

@@ -6,7 +6,7 @@ extends "res://tests/faults_arranging_test.gd"
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
 		OS.set_environment("ONLY", ",".join(["a_new_home_has_no_button_yet", "ground_is_drawn_and_taken_away", "two_fingers_are_for_the_view", "the_phone_is_put_away_while_drawing",
-			"what_stands_in_the_garden_is_left_alone", "drawn_ground_is_not_picked_up_by_hand", "large_words_fit", "a_room_is_drawn_and_walked_into", "doors_go_where_a_wall_is_touched", "nobody_walks_through_a_wall"]))
+			"what_stands_in_the_garden_is_left_alone", "drawn_ground_is_not_picked_up_by_hand", "large_words_fit", "a_room_is_drawn_and_walked_into", "doors_go_where_a_wall_is_touched", "nobody_walks_through_a_wall", "somebody_comes_for_a_patch"]))
 
 
 func begun(items := [], plants := []) -> Dictionary:
@@ -225,3 +225,39 @@ func case_nobody_walks_through_a_wall() -> void:
 			if d != Vector2i.ZERO and absi(d.x) <= 1 and absi(d.y) <= 1:
 				check(House.can_cross(sim, was[who], d), "%s goes through a wall from %s to %s" % [who, was[who], now[who]])
 		was = now
+
+
+func case_somebody_comes_for_a_patch() -> void:
+	await open_home(begun())
+	main.light_override = "day"
+	await wait(1.0)
+	var row := [Vector2i(1, 4), Vector2i(2, 4), Vector2i(3, 4), Vector2i(4, 4)]
+	var animals := func() -> Array: return main.wildlife.at_home.ones.filter(func(o: Critters.One) -> bool: return o.on != "" and not o.flight.get("away", false))
+	for what: String in ["sand", "moss"]:
+		await open_tray()
+		main.build.show_tab(0)
+		await choose(what)
+		await draw(row)
+		await lift_finger(row[-1])
+		await tap_at(main.build._done_box().get_center())
+		await until(func() -> bool: return animals.call().any(func(o: Critters.One) -> bool: return o.on == what), "somebody comes for the %s" % what, 8.0)
+		await wait(1.0)
+		for one: Critters.One in animals.call():
+			check(one.on != what or one.tile in row, "%s is on the %s, not at %s" % [one.id, what, one.tile])
+	await open_tray()
+	await choose("water")
+	var pond := [Vector2i(1, 3), Vector2i(2, 3), Vector2i(3, 3), Vector2i(4, 3), Vector2i(4, 2), Vector2i(3, 2)]
+	await draw(pond)
+	await lift_finger(pond[-1])
+	await tap_at(main.build._done_box().get_center())
+	await until(func() -> bool: return animals.call().any(func(o: Critters.One) -> bool: return o.on == "water"), "somebody comes for the pond", 8.0)
+	check(not Groundwork.is_wet(sim, main.walker.tile) and not main.open_at_home(Vector2i(2, 3)), "and nobody stands in it")
+	for i in 40:
+		await wait(0.5)
+		for one: Critters.One in main.wildlife.at_home.ones:
+			check(one.spot in Critters.SWIMS or not Groundwork.is_wet(sim, one.tile) or one.flight.get("away", false), "%s keeps its feet dry" % one.id)
+	for tile: Vector2i in pond:
+		Groundwork.change(sim, Groundwork.REMOVE, tile, main.clock.now())
+	main.home.refresh()
+	await wait(4.0)
+	check(main.wildlife.at_home.ones.all(func(o: Critters.One) -> bool: return o.spot not in Critters.SWIMS), "whoever swam has gone with the water")

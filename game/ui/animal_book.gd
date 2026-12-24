@@ -144,6 +144,8 @@ func show_kind(id: String, kind := -1) -> void:
 		body.add_child(_words("Not met yet", 28))
 		body.add_child(_words(HOW_OFTEN[a.often], 17, THREAD))
 		body.add_child(_words(a.hint, 19))
+		if _likes(a) != "":
+			body.add_child(_words(_likes(a), 17, Color(CREAM, 0.88)))
 		_fill()
 		_column.add_child(_answer("Back", show_kinds))
 		return
@@ -160,6 +162,8 @@ func show_kind(id: String, kind := -1) -> void:
 	body.add_child(_words(called if a.kinds.size() > 1 else HOW_OFTEN[a.often], 17, THREAD))
 	body.add_child(_words(a.fact, 18))
 	body.add_child(_words(a.habit, 17, Color(CREAM, 0.88)))
+	if _likes(a) != "":
+		body.add_child(_words(_likes(a), 17, Color(CREAM, 0.88)))
 	if w.gentle_utc.has(id):
 		body.add_child(_words(a.gentle, 17, Color(CREAM, 0.88)))
 	body.add_child(_words("%s. %s Met on %s." % [HOW_OFTEN[a.often], _where(a), _date(w.met_utc[id])], 16, Color(CREAM, 0.72)))
@@ -194,6 +198,14 @@ func _kinds_row(id: String, now: int) -> Control:
 
 
 ## Where and when it is to be seen, in words: "Long Sand and River Mouth, by day and at dusk."
+## The ground it would come to at home.
+func _likes(a: Dictionary) -> String:
+	for where: Dictionary in a.where:
+		if where.has("on"):
+			return "At home it likes %s." % Wildlife._data.words.grounds[where.on]
+	return ""
+
+
 func _where(a: Dictionary) -> String:
 	var places := []
 	var lights := {}
