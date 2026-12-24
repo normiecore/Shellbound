@@ -12,6 +12,8 @@ var _at := []
 var _there := 0.0
 var _time := 0.0
 var _clear := false
+var _rippled := false
+var _drawn := []  ## What it looked like when it was last drawn.
 
 
 func _init() -> void:
@@ -25,8 +27,13 @@ func show_at(at: Array, dt: float) -> void:
 		_at = at
 	_there = move_toward(_there, float(not at.is_empty()), dt * 4.0)
 	modulate.a = _there
-	if _there > 0.0 or not _clear:
-		_clear = _there <= 0.0
+	if _there <= 0.0 and _clear:
+		return
+	_clear = _there <= 0.0
+	var ripples := not still and fposmod(_time, PAUSE) < 0.8  # One dot after another, and then a rest.
+	if _clear or ripples or _rippled or [_at, dark, still] != _drawn:
+		_rippled = ripples
+		_drawn = [_at.duplicate(), dark, still]
 		queue_redraw()
 
 

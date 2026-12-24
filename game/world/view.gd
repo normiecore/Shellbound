@@ -61,6 +61,7 @@ const MELT := 0.5  ## Seconds it then takes to melt into that.
 const WIDE := 1.3  ## Radians. A view never swings further than this in one quick sweep, which makes people dizzy. It melts instead.
 const QUICK := 1.1  ## Radians a second, above which a sweep is quick.
 
+var _climbed := []  ## What _climb was last asked and what it said.
 var shot := "home"
 var turn := 0.0  ## Radians round from the starting angle.
 var tilt := 0.0
@@ -358,7 +359,17 @@ func _clear_distance(from: Vector3, way: Vector3, far: float) -> float:
 ## How much steeper it has to look down for nothing on the ground to stand between it and what it looks at.
 func _climb(from: Vector3, flat: Vector3, far: float, pitch: float) -> float:
 	if not sight.is_valid():
+		_climbed = []
 		return 0.0
+	# Looking at eighty places on the ground takes long, and most of the time neither the eye nor the player has moved.
+	if not _climbed.is_empty() and _climbed[0] == sight and from.distance_to(_climbed[1]) < 0.002 and flat.distance_to(_climbed[2]) < 0.0002 and absf(far - _climbed[3]) < 0.002 and absf(pitch - _climbed[4]) < 0.0002:
+		return _climbed[5]
+	var up := _steeper(from, flat, far, pitch)
+	_climbed = [sight, from, flat, far, pitch, up]
+	return up
+
+
+func _steeper(from: Vector3, flat: Vector3, far: float, pitch: float) -> float:
 	var side := Vector3(flat.z, 0, -flat.x) * 0.35
 	var least := pitch
 	var reach := minf(far * cos(pitch), 24.0)
