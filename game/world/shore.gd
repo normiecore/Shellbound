@@ -720,7 +720,6 @@ func _dress_washing_cove(m: MeshKit) -> void:
 	_keep_off([[4, 8], [5, 8], [6, 8], [7, 8], [8, 8], [0, 4], [3, 3], [12, 4], [13, 0], [5, 7], [11, 6]])  # The posts, the washing, and under three roofs. Nell's basket and the foot of her stairs.
 	Scenery.boat(m, at(Vector2i(13, 12)) + Vector3(0.2, 0.12, 0), 0.7, Color("3d7f8c"))
 	_keep_off([[13, 12], [12, 12], [14, 12], [13, 11], [12, 11], [14, 11]])
-	Scenery.boat(m, Vector3(-3.4, 0.2, 6.4), 0.2, Color("c9533c"))
 	Scenery.boat(m, Vector3(4.2, 0.2, 6.9), -0.5, Color("e8c069"))
 	for y in [13, 15]:
 		m.stick(Vector3(0.95, 0.4, y - 7.5), Vector3(0.95, 1.1, y - 7.5), 0.07, Color("7a5f48"))

@@ -277,7 +277,7 @@ func _place() -> void:
 	_cup.rotation.y = -0.5 + (1.0 - k) * 1.4
 	var at := _cup.position + Vector3(0.10, 0.35, 0.25)
 	for paint: ShaderMaterial in [_paint, _pictured]:
-		paint.set_shader_parameter("shine", Vector4(at.x, at.y, at.z, _shine * lerpf(1.0, 0.45, _close) * (0.92 + 0.08 * sin(_time * 1.7))))
+		paint.set_shader_parameter("shine", Vector4(at.x, at.y, at.z, _shine * lerpf(1.0, 0.0, _close) * (0.92 + 0.08 * sin(_time * 1.7))))
 
 
 func hour() -> float:
