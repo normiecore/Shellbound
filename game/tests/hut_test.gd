@@ -164,17 +164,14 @@ func inside() -> void:
 	await picture("outside")
 
 
-## The free tile with the most room round it to queue.
+## A free tile, with nothing left standing round it.
 func roomy() -> Vector2i:
-	var best: Vector2i = main.free_tile_near(Vector2i(3, 4))
-	var most := 0
-	for x in range(1, 9):
-		for y in range(1, 9):
-			var free := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)].filter(func(d: Vector2i) -> bool: return main.open_at_home(Vector2i(x, y) + d)).size()
-			if main.open_at_home(Vector2i(x, y)) and free > most:
-				most = free
-				best = Vector2i(x, y)
-	return best
+	var at: Vector2i = main.free_tile_near(Vector2i(3, 4))
+	var away := func(t: Dictionary) -> bool: return maxi(absi(int(t.tile[0]) - at.x), absi(int(t.tile[1]) - at.y)) > 2
+	sim.state.home.items = sim.state.home.items.filter(away)
+	sim.state.home.plants = sim.state.home.plants.filter(away)
+	main.home.refresh()
+	return at
 
 
 func at_home() -> void:
