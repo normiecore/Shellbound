@@ -144,6 +144,21 @@ func case_whale_while_reading() -> void:
 	check(main.view.shot == "whale", "and then there is time to look up")
 
 
+## The same with the Build tray out: the view flew up from under a finger that was drawing.
+func case_whale_while_building() -> void:
+	await open_home(garden([]))
+	main.build.open()
+	check(main.build.on, "the tray is out")
+	main._start_whale()
+	await wait(13.0)
+	check(main._whale_t > 11.0 and main.build.on and main.view.shot != "whale", "the view stays with what is being built")
+	main.build.close()
+	await wait(0.3)
+	check(main.view.shot == "whale", "and then there is time to look up")
+	main._end_whale()
+	main.set_mode(main.Mode.HOME)
+
+
 ## The same, over the page of a small crab being given a name, closed the names and left that page open but out of sight. The
 ## satchel and Settings were gone until the game was started again.
 func case_whale_while_naming_a_small_crab() -> void:
