@@ -606,6 +606,19 @@ func case_music_is_heard_in_a_room() -> void:
 	await go_out()
 
 
+## The phone was kept from locking for as long as somebody had left it in a room.
+func case_the_phone_may_lock_in_a_room() -> void:
+	await calm([["armchair", 21, 1]])
+	await go_in()
+	check(main.quiet.keeps_awake(), "it stays awake while somebody plays")
+	await wait(100.0)
+	check(main.rooms.on() and not main.quiet.keeps_awake(), "and may lock once nobody has touched it for a while")
+	main.travel.touched()
+	await wait(0.2)
+	check(main.quiet.keeps_awake(), "a touch keeps it awake again")
+	await go_out()
+
+
 ## The same in the game itself, with fingers all over a room: things carried about, houses put away around the player, the
 ## phone put away and the game closed in the middle of anything.
 func case_nothing_is_lost_by_playing_in_rooms() -> void:

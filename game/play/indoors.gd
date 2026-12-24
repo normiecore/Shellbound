@@ -198,6 +198,8 @@ func step(dt: float) -> void:
 	if not on():
 		return
 	game.crabs._play_notes(dt)  # The music stand and the bottles sound in here too.
+	game.travel.untouched += dt
+	game.quiet._keep_awake(false)
 	var hour: float = game.shown_hour(dt)
 	game.hud.dial.hour = hour
 	game.hud.dial.own = game.light_override == ""
