@@ -19,7 +19,7 @@ const SUGGESTED := 6  ## At most this many things to make lie in the satchel its
 const CROWDED := 12  ## With more than this in the satchel, each kind there is a lot of goes into a pouch, all but the newest.
 const POUCHES := {"dish": "Food", "seed": "Seeds", "potted": "Plants", "gift": "Picked", "stored": "To place", "keepsake": "Keepsakes"}
 
-var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "cooking", "table", or "home:" and a set of furniture.
+var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "cooking", "table", "bed", or "home:" and a set of furniture.
 var pocket := ""  ## Which kind of thing to make is laid out.
 var only := ""  ## The one kind that is laid out, once a pouch has been opened. Goes with mode "".
 var linger := 0.0  ## Seconds the view stays close after the cloth is rolled up.
@@ -43,6 +43,7 @@ func _init(main: Node) -> void:
 ## Whether a touch belongs to the satchel. Call before anything else looks at it.
 func takes(event: InputEvent) -> bool:
 	if game.hud.is_open() or game.crabs.busy():  # Nothing is set down on the shell they are all waiting for.
+		_touching = false  # Somebody may have begun to talk under the finger. Its end isn't heard here, and the next touch is a new one.
 		return false
 	if game.hud.cloth.open or _touching:
 		_touch(event)
@@ -136,6 +137,7 @@ func fill() -> void:
 			"cooking": game.cooking.fill(cloth)
 			"table": game.uses.fill(cloth)
 			"pot": game.together.fill(cloth)
+			"bed": game.beds.fill(cloth)
 			"making": _fill_pocket(cloth)
 			_: game.furniture.fill(mode, cloth)
 		cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
@@ -146,12 +148,10 @@ func fill() -> void:
 		add_dish(id)
 	for id: String in bag.seeds:
 		if int(bag.seeds[id]) > 0:
-			_add("seed", id, pictures.get("seed:" + id), "seed" if int(bag.seeds[id]) == 1 else "%d seeds" % int(bag.seeds[id]), content.name_of(id))
+			add_seed(id)
 	for id: String in content.plants:
-		var many := MakeSpace.potted(game.sim, id)
-		if many > 0:
-			var grown: bool = game.sim.is_grown(MakeSpace.next_potted(game.sim, id))
-			_add("potted", id, pictures.get(("gift:" if grown else "seed:") + id), ("grown" if grown else "growing") if many == 1 else "%d plants" % many, content.name_of(id))
+		if MakeSpace.potted(game.sim, id) > 0:
+			add_potted(id)
 	for id: String in bag.gifts:
 		add_gift(id)
 	var stored := {}  # One pile for all that look the same.
@@ -345,6 +345,8 @@ func _paint(id: String, dye: String, key: String) -> void:
 ## each has the others along its top. A new book goes here, and never along the top of the satchel, which has to fit.
 func shelf() -> Array:
 	var out := []
+	if game.known.is_ready():
+		out.append(["neighbours", "Who's who"])
 	if game.sim.seen("made") or game.sim.seen("met_crab"):
 		out.append(["book", "Crabs"])
 	if not Wildlife.met(game.sim).is_empty():
@@ -361,6 +363,7 @@ func open_shelf(id := "") -> void:
 		id = _read if _read in there else (there[0] if not there.is_empty() else "book")
 	_read = id
 	match id:
+		"neighbours": game.known.open_page()
 		"animals": game.wildlife.open_page()
 		"tides": game.tides.open_page()
 		_: game.crabs.open_book()
@@ -378,6 +381,17 @@ func _page(id: String, called: String) -> void:
 func add_dish(id: String) -> void:
 	var left := Kitchen.bowls(game.sim, id)
 	_add("dish", id, game.cooking.picture(id), "one bowl" if left == 1 else "%d bowls" % left, Kitchen.about(id).name)
+
+
+func add_seed(id: String) -> void:
+	var count := int(game.sim.state.bag.seeds[id])
+	_add("seed", id, game.hud.thumbs.get("seed:" + id), "seed" if count == 1 else "%d seeds" % count, game.content.name_of(id))
+
+
+func add_potted(id: String) -> void:
+	var many := MakeSpace.potted(game.sim, id)
+	var grown: bool = game.sim.is_grown(MakeSpace.next_potted(game.sim, id))
+	_add("potted", id, game.hud.thumbs.get(("gift:" if grown else "seed:") + id), ("grown" if grown else "growing") if many == 1 else "%d plants" % many, game.content.name_of(id))
 
 
 func add_gift(id: String) -> void:
@@ -505,6 +519,7 @@ func _choose(thing: Dictionary, index: int) -> void:
 		"cooking": game.cooking.act(thing)
 		"table": game.uses.act(thing)
 		"pot": game.together.act(thing)
+		"bed": game.beds.act(thing)
 		_: game.furniture.act(mode, thing)
 
 

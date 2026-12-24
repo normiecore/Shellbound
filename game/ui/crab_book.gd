@@ -17,7 +17,7 @@ var play: CrabPlay
 var _look: Look
 var _safe := Vector2.ZERO
 var _column := VBoxContainer.new()
-var _shelf := HBoxContainer.new()  ## The other books, along the top of each.
+var _shelf := GridContainer.new()  ## The other books, along the top of each.
 var _turning: Node3D  ## The large picture, going slowly round.
 var _views := []
 var _waiting := []  ## [holder, job, view]: painted a few at a time, so that a page opens at once.
@@ -44,7 +44,8 @@ func _init(from: CrabPlay, page: String, safe: Vector2) -> void:
 	_column.add_theme_constant_override("separation", 6)
 	_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_shelf.visible = false
-	_shelf.add_theme_constant_override("separation", 6)
+	_shelf.add_theme_constant_override("h_separation", 6)
+	_shelf.add_theme_constant_override("v_separation", 6)
 	var whole := VBoxContainer.new()
 	whole.add_theme_constant_override("separation", 8)
 	whole.add_child(_shelf)
@@ -59,13 +60,15 @@ func _init(from: CrabPlay, page: String, safe: Vector2) -> void:
 ## Puts the other books along the top, with this one marked. `all` is Satchel.shelf(). One book alone needs none of that.
 func stand_among(all: Array, this: String) -> void:
 	_shelf.visible = all.size() > 1
+	_shelf.columns = 2 if all.size() > 3 and Paper.text > 1.1 else maxi(all.size(), 1)  # Large words go two by two, so that they stay large.
 	for each: Array in all if _shelf.visible else []:
 		var b := _answer(each[1], func() -> void:
 			if each[0] != this:
 				play.close_book()
 				play.game.satchel.open_shelf(each[0]), 17)
 		b.custom_minimum_size.y = 46
-		b.icon = play.game.hud.thumbs.get(each[0])
+		if _shelf.columns < 4:  # Beside four words there is no room for a picture.
+			b.icon = play.game.hud.thumbs.get(each[0])
 		b.expand_icon = true
 		b.add_theme_constant_override("icon_max_width", 34)
 		Tray.dress(b)

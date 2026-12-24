@@ -52,7 +52,8 @@ static func lost(a: Dictionary, b: Dictionary) -> PackedStringArray:
 	if a.crab.name != b.crab.name or int(a.crab.gifts) != int(b.crab.gifts) or int(a.crab.walks) > int(b.crab.walks) or a.save_id != b.save_id or a.created_utc != b.created_utc and "water" in a.steps_seen:  # Else the first morning is still to come.
 		out.append("the crab, or whose home it is: %s %s" % [a.crab, b.crab])
 	for i in a.events.size():
-		if str(a.events[i]) != str(b.events[i]): out.append("event %s" % a.events[i])
+		# A date that was still to come is brought back to now, and never put later.
+		if a.events[i].id != b.events[i].id or a.events[i].type != b.events[i].type or b.events[i].t > a.events[i].t or b.events[i].t < minf(a.events[i].t, b.last_seen_utc - 60.0): out.append("event %s" % a.events[i])
 	if a.has("wardrobe"):
 		_same_list(a.wardrobe.items, b.wardrobe.items, func(i: Dictionary) -> String: return "%d %s %s %s %s %s" % [i.uid, i.id, i.dye, i.at, i.line_uid, i.peg], "clothes", out)
 	if a.has("kitchen"):

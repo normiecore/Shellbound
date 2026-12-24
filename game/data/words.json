@@ -223,6 +223,7 @@
   "crab_named": ["Meet {name}", "{name} says hello", "Look who lives with me", "{name} misses you"],
   "frame": "Drag and pinch to frame it.",
   "taken": "Pick an edge. Touch the words to change them.",
+  "then_now": "As we found it, and as it is. Touch the picture for only today.",
   "turn": "Drag to turn it. Touch the words to change them.",
   "fresh": {"ferns": "A new edge: ferns, from the Green Pool.", "ice": "A new edge: ice, from the iceberg."},
   "sent": "Sent. Somebody will be pleased with that.",
@@ -327,6 +328,8 @@
   "earth": {"goal": "Help with the digging", "say": "There's earth heaped up against the wall here. Touch it, and mind your boots.", "stuck": "This heap, here. Touch it and we'll see what's behind."},
   "burrows_home": {"goal": "Find the round door on Grass Shoulder", "say": "There's a round door in the hill here, right up at the top. Touch the shore and we'll go and knock.", "stuck": "We never went in at that round door. Touch the shore and we'll go up."},
   "dunes_home": {"goal": "See what is behind Long Sand", "say": "There's a gap in the old fence at the back of this beach. Touch the shore and we'll see where it goes.", "stuck": "We never went through that gap in the fence. Touch the shore and we'll have a look."},
+  "beds": {"goal": "Plant something in the dunes", "say": "See the dark hollows in the sand? Things might take, in there. Touch one.", "stuck": "This hollow, here. Touch it, then touch a seed."},
+  "beds_back": {"goal": "Plant something in the dunes", "say": "We've something that would grow in the dunes. They're through the gap in the old fence.", "stuck": "The gap in the fence is here, at the back of the beach. There are hollows beyond it to plant in."},
   "pool": {"goal": "Follow the river up", "say": "See the flat stones by the river? I've never followed them. Shall we?", "stuck": "The flat stones start here, beside the river. Touch the ground further up and we'll follow them."},
   "pool_home": {"goal": "See where the river comes from", "say": "There are stones leading up beside this river. Touch the shore and we'll see where they go.", "stuck": "We never followed those stones up the river. Touch the shore and we'll have a look."},
   "fern": {"goal": "Look behind the fern that moves", "say": "There's no wind in here. So why is that fern moving? Touch it.", "stuck": "This fern, here. It keeps moving by itself. Touch it."},
@@ -764,6 +767,17 @@
     "let_go": "Let it go for now",
     "true": {"crab": "So that's who it was! I'll cross it off.", "build": "Look at that. You said you'd build one.", "favour": "That's one thing done that you said you'd do.", "animal": "I'd say somebody has heard about the garden. We'll see who turns up."}
   },
+  "beds": {
+    "choose": "The sand is darker down here, and damp. What would hold on in it?",
+    "none": "Something could grow in here. We'd want a seed, or a plant dug up from the garden.",
+    "windy": "None of ours would stand this wind. Something from a beach would, or from up on the headland.",
+    "growing": "It's holding on. It wants nothing but time.",
+    "picked": "Nothing to pick just now. It's keeping the sand where it is, though.",
+    "dig": "Dig up the %s and take it with us?",
+    "dig_yes": "Dig it up",
+    "dig_no": "Leave it",
+    "steps": ["Look at that. There's grass coming up where we didn't plant any.", "It's stopped blowing about. I think things from the forest might like it in here now.", "I remember it being like this. I'd forgotten that I did."]
+  },
   "links": {
     "twice": ", twice over",
     "fuller": "There are more of them about here than there were. Word must have got round about the garden.",
@@ -777,6 +791,8 @@
     "shells": "%d shells",
     "seed": "A %s seed"
   },
+  "known": {"title": "Who's who", "about": "Here and there", "home": "At home", "aboard": "Riding with us", "last": "The last thing you talked about", "first": "When you met", "asks": "In mind: {what}",
+    "at": "We're at {place}.", "moving": "We're on our way along the coast.", "middle": "This one's still in mind, whenever you like: {what}.", "names": "If anybody's name has gone, they're all in Who's who, with the books in the satchel."},
   "mind": {
     "about": "None of this runs out. Touch one to see more.",
     "open": "In mind",
@@ -808,6 +824,14 @@
     "terrace": "Once it's full, there will be more room at the back.",
     "site": "Touch the place you marked out to put in what you have.",
     "see": "Have a look at {place}",
+    "beds": {
+      "title": "Hold the dunes together",
+      "grown": "Plants grown up in the hollows",
+      "kinds": "Different sorts among them",
+      "flower": "One of them with flowers for the bees",
+      "shade": "One of them tall enough to give some shade",
+      "steps": ["The first green came up", "The sand stopped blowing about", "The dunes are as they used to be"]
+    },
     "line": {"title": "The four in a line", "first": "Say hello to whoever goes first", "rest": "Meet the rest of the line"},
     "links": {
       "bees": {"title": "Bees in the garden", "step": "Two sorts of flower side by side, both in bloom", "after": "They keep coming, and there is more to pick from both."},

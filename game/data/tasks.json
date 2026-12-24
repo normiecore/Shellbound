@@ -6,6 +6,8 @@
    {"text": "Follow the footprints in the wet sand", "after": [{"secret": "s_teapot"}, {"seen": "made"}, {"visits": 2}], "done": {"seen": "hut_open"}, "idea": "prints"},
    {"text": "Look inside the buried hut", "after": [{"seen": "hut_open"}], "done": {"seen": "hut"}, "idea": "hut", "names_it": true},
    {"text": "Look at what was left in there", "after": [{"seen": "hut"}], "done": {"seen": "told:hut"}, "idea": "hut"}]},
+  {"id": "fence", "place": "long_sand", "kind": "go", "title": "Behind the beach", "after": [{"been": "long_sand"}, {"seen": "made"}], "steps": [
+   {"text": "Go through the gap in the old fence", "done": {"been": "dunes"}, "idea": "dunes"}]},
   {"id": "landing", "place": "river_mouth", "kind": "meet", "title": "The old landing", "after": [{"been": "river_mouth"}], "steps": [
    {"text": "Say hello to Bartle", "done": {"met": "bartle"}, "idea": "bartle"},
    {"text": "Talk to Bartle about the lamp", "after": [{"met": "bartle"}], "done": {"choice": "c_lamp"}, "idea": "lamp"},
