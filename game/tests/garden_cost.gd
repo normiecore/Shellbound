@@ -1,7 +1,8 @@
 extends "res://tests/shot.gd"
 ## What the fullest garden there can be costs to draw: a home after sixty days with every extra square laid, all of it
 ## planted. From all round, near and far, standing in two places. Prints each view and the worst.
-##   xvfb-run godot --path game --rendering-driver vulkan --rendering-method mobile -s res://tests/garden_cost.gd -- OUT [bare] [pictures] [night]
+##   xvfb-run godot --path game --rendering-driver vulkan --rendering-method mobile -s res://tests/garden_cost.gd -- OUT [bare] [things] [pictures] [night]
+## "bare" leaves the squares out. "things" puts one of everything there is in the garden in place of what the home has.
 
 const TURNS := 10
 const ZOOMS := [1.0, 0.6, 0.34]  ## As it opens, nearer, and as near as it goes.
@@ -19,6 +20,8 @@ func _initialize() -> void:
 		await process_frame
 	main.look.stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	await _set_up(main, "full_night" if "night" in args else "full_day")
+	if "things" in args:
+		_one_of_each(main)
 	if "bare" not in args:
 		lay_all(main)
 	var began := Time.get_ticks_msec()
@@ -60,3 +63,30 @@ func _initialize() -> void:
 				main.look.stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	print("WORST %d draws, %d triangles" % worst)
 	quit()
+
+
+## As many different things as there is room for, and plants on every tile that is left.
+func _one_of_each(main: Node) -> void:
+	var sim: Sim = main.sim
+	var now: float = main.clock.now() - 4000000.0
+	sim.state.home.items = []
+	sim.state.home.plants = []
+	sim.state.bag.stored_items = []
+	var ids := sim.content.objects.keys().filter(func(id: String) -> bool: return sim.content.layer_of(id) in [Content.SOLID, Content.GROUND] and id not in ["hut", "cottage"])
+	ids.sort()
+	var tiles := []
+	for level: String in sim.state.home.terraces:
+		tiles.append_array(sim.tiles_of(level))
+	for id: String in ids:
+		for tile: Vector2i in tiles:
+			if sim.can_place(id, tile, 0):
+				sim.state.bag.stored_items.append({"id": id, "from_place": "long_sand", "skin": null})
+				sim.place_stored(id, tile, 0, now)
+				break
+	var kinds := sim.content.plants.keys()
+	kinds.sort()
+	for i in tiles.size():
+		sim.state.bag.seeds[kinds[i % kinds.size()]] = 1
+		sim.plant_seed(kinds[i % kinds.size()], tiles[i], now)
+	print("THINGS %d, %d plants" % [sim.state.home.items.size(), sim.state.home.plants.size()])
+	main.home.refresh()

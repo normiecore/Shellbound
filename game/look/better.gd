@@ -72,12 +72,12 @@ static func build(arrays: Array, simpler: Dictionary) -> ArrayMesh:
 
 ## The corners to throw a shadow with: made for that by tools/bake.py, or the roughest copy that is no further off than
 ## Look.SHADOW_OFF, or everything. `parts` is what parts_of gives.
-static func shade_of(parts: Array) -> PackedInt32Array:
+static func shade_of(parts: Array, off := Look.SHADOW_OFF) -> PackedInt32Array:
 	if parts.size() > 2:
 		return parts[2]
 	var best := -1.0
 	for each: float in parts[1]:
-		if each <= Look.SHADOW_OFF:
+		if each <= off:
 			best = maxf(best, each)
 	return parts[1][best] if best >= 0.0 else parts[0][Mesh.ARRAY_INDEX]
 

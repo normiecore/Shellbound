@@ -10,6 +10,7 @@ const DEEP := 2.6  ## How deep each strip is.
 const FULL := 8000  ## Triangles in a strip, above which what is finer than a few millimetres is left out of it.
 const MOST_PIECES := 4  ## A strip fuller than that is drawn in pieces from side to side, each as simply as its own distance allows.
 const EASY := 0.5  ## How finely such a strip is drawn. 1 is to the nearest pixel of a small screen.
+const SHADE_OFF := 0.075  ## How far the shape of a shadow may be from its thing, in metres.
 const CALM := 1.0  ## Seconds without change before a group is joined up.
 
 var _groups: Array[Dictionary] = []
@@ -129,7 +130,7 @@ func _begin(g: Dictionary, i: int, things: Dictionary) -> void:
 					read[each[0]] = Better.parts_of(each[0])
 				each[0] = read[each[0]]
 			if each[2]:
-				shade.add_shade(each[0], each[1])
+				shade.add_shade(each[0], each[1], SHADE_OFF)
 		_share(from, joins)
 		for join in joins:
 			join.copies())}
@@ -139,7 +140,7 @@ func _begin(g: Dictionary, i: int, things: Dictionary) -> void:
 static func _share(from: Array, joins: Array[Join]) -> void:
 	var off := 0.0
 	var many := 0
-	for finer: float in [0.0, Join.STEPS[0], Join.STEPS[1]]:  # Less than anyone sees from where the camera can go.
+	for finer: float in [0.0, Join.STEPS[0], Join.STEPS[1]]:  # Any more, and thin stems go missing from close to.
 		off = finer
 		many = 0
 		for each: Array in from:

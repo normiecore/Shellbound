@@ -90,8 +90,8 @@ func add_parts(parts: Array, at := Transform3D.IDENTITY, bone := -1, tint := Col
 
 
 ## Only what a part throws its shadow with, for a mesh that does nothing else. Then take shade_arrays().
-func add_shade(parts: Array, at := Transform3D.IDENTITY) -> void:
-	var a := Better.rough_arrays(parts[0], Better.shade_of(parts))
+func add_shade(parts: Array, at := Transform3D.IDENTITY, off := Look.SHADOW_OFF) -> void:
+	var a := Better.rough_arrays(parts[0], Better.shade_of(parts, off))
 	corners.append_array(_shifted(a[Mesh.ARRAY_INDEX], points.size()))
 	points.append_array(at * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array))
 	normals.append_array(_turned(a[Mesh.ARRAY_NORMAL], at.basis))
