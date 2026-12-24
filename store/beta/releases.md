@@ -25,7 +25,6 @@ New
 - Things in the garden do each other good. It matters what stands beside what.
 - Beaches begin quieter, and fill up as your garden does.
 - Plants that are ready to pick are easier to spot.
-- What you do ashore can turn up at home.
 - Fewer animals at once, so there's time for the ones you know.
 - The people ashore have news about their neighbours, and somebody who has been sitting there all along has something to say.
 - What you do ashore can turn up at home, or leave you something.
