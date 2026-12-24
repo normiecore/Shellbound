@@ -201,7 +201,7 @@ func _in_sight(c: Critters) -> bool:
 
 
 func _now(person: Vector3) -> Dictionary:
-	return {"person": person, "tile": game.walker.tile, "ahead": game.walker.way_ahead() if game.walker.is_walking() else {}, "still_for": _still, "camera": game.view}
+	return {"person": person, "tile": game.walker.tile, "ahead": game.walker.way_ahead() if game.walker.is_walking() else {}, "still_for": _still, "camera": game.view, "in_front": game.close.is_in_front if game.close.has_view() else Callable()}
 
 
 ## Nipper has good eyes. Now and then, when somebody new is about and hasn't been noticed, he says so, once for each landing.

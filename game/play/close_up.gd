@@ -12,6 +12,7 @@ extends Node
 ## The view turns as little as it can and holds still until it is over. The picture melts from one view to the other, with
 ## nothing dark in between: a quick zoom made people dizzy, and a quick dark fade is a flash. Whoever likes the zoom can
 ## choose it in Settings (main.talks_by_zoom), and it is slower than it first was.
+## An animal that happens to stand in front of them is left out of the picture until the view goes back, and no other walks in.
 
 const FOV := 34.0
 const HIGH := [1.9, 5.6]  ## The least and the most metres of the world that fit in the picture from top to bottom.
@@ -43,6 +44,8 @@ var _idle := 0
 var _all: Array[Node3D] = []  ## Everybody who is in the picture.
 var _speaks: Node3D  ## Whose head the bubble is over just now.
 var _ended := Callable()
+var _left_out: Array[Node3D] = []  ## Who isn't drawn meanwhile, because they stood in front.
+var _looked := false  ## Whether that has been seen to since the view came in.
 
 
 func _init(main: Node) -> void:
@@ -220,6 +223,7 @@ func _come_in() -> void:
 	_framed = {"yaw": wrapf(_yaw - _base(), -PI, PI), "pitch": lerpf(0.36, 0.17, smoothstep(0.4, 1.4, _tall)), "distance": high / (2.0 * tan(deg_to_rad(FOV) * 0.5)),
 		"fov": FOV, "lift": high * (LOW - 0.5), "close": true}
 	view.frame(_framed)
+	_looked = false
 	_change_view()
 	var nipper: Nipper = game.nipper
 	if nipper.body != node and nipper.body.is_visible_in_tree() and blocks(nipper.stands_at()) > 0.0:
@@ -266,7 +270,12 @@ func _in_the_way(at: Vector3, towards: Vector2) -> float:
 		for plant: Dictionary in game.sim.state.home.plants:
 			if game.home.things.has(int(plant.uid)):
 				things.append([game.home.things[int(plant.uid)].global_position, PlantModels.height(plant.id, int(plant.stage)) if game.content.plants.has(plant.id) else 0.5])
-	else:
+	for spots: NeighbourSpots in game.whereabouts.spots.values():
+		if is_instance_valid(spots) and spots.is_visible_in_tree():
+			for one: NeighbourSpots.One in spots.ones.values():
+				if is_instance_valid(one.node) and one.node.visible and one.node not in _all:
+					things.append([one.node.global_position, 0.9])
+	if game.shore:
 		for part: Shore in game.shore.parts():
 			for id: String in part.patches:
 				things.append([part.patch_middle(id), 0.5])
@@ -279,6 +288,56 @@ func _in_the_way(at: Vector3, towards: Vector2) -> float:
 		if along > 0.3 and along < 7.0 and absf(off.cross(towards)) < 0.8 + _wide * 0.3:
 			out += maxf(0.0, each[0].y + each[1] - at.y - along * 0.35)
 	return minf(out, 3.0)
+
+
+## Where the view is, or will be once it has flown there.
+func _eye() -> Vector3:
+	if not game.talks_by_zoom():
+		return game.view.global_position
+	var up: float = _framed.pitch
+	return node.global_position + _middle + Vector3(sin(_yaw) * cos(up), sin(up), cos(_yaw) * cos(up)) * float(_framed.distance)
+
+
+## Whether something that wide and high at `at` would hide a good part of whoever is talked to.
+func is_in_front(at: Vector3, wide := 0.4, high := 0.5) -> bool:
+	if not has_view() or not is_instance_valid(node):
+		return false
+	var foot := node.global_position + _middle - Vector3(0, _tall * 0.5, 0)
+	var eye := _eye()
+	var to := Vector2(eye.x - foot.x, eye.z - foot.z)
+	var off := Vector2(at.x - foot.x, at.z - foot.z)
+	var part := off.dot(to) / maxf(to.length_squared(), 0.01)  # 0 is beside them, 1 at the view.
+	if part * to.length() < 0.1 or part > 1.0:
+		return false
+	return absf(off.cross(to.normalized())) < _wide * 0.5 * (1.0 - part) + wide * 0.5 and at.y + high > lerpf(foot.y + _tall * 0.3, eye.y, part)
+
+
+## Done behind the old picture, so that nobody is seen to vanish.
+func _leave_out() -> void:
+	_looked = true
+	var about: Array[Node3D] = []
+	for group: Variant in game.wildlife.ashore.values() + [game.wildlife.at_home, game.wildlife.on_ice, game.kin.out]:
+		if is_instance_valid(group) and group.is_visible_in_tree():
+			for one: Critters.One in group.ones:
+				about.append(one.node)
+	for group: Variant in [game.crabs.at_home, game.crabs.ashore]:
+		if is_instance_valid(group) and group.is_visible_in_tree():
+			for pal: SmallCrabs.Pal in group.pals:
+				about.append(pal.node)
+	for each in about:
+		if not is_instance_valid(each) or not each.visible or _all.any(func(who: Node3D) -> bool: return who == each or each.is_ancestor_of(who)):
+			continue
+		var room := room_of(each)
+		if is_in_front(Vector3(room.get_center().x, room.position.y, room.get_center().z), maxf(room.size.x, room.size.z), room.size.y):
+			each.visible = false
+			_left_out.append(each)
+
+
+func _bring_back() -> void:
+	for each in _left_out:
+		if is_instance_valid(each):
+			each.visible = true
+	_left_out.clear()
 
 
 ## Whether somebody standing there would be in front of the view: 0 for not at all, up to 1.
@@ -317,10 +376,15 @@ func aims(dt: float) -> bool:
 		_framed = {}
 		return false
 	game.view.follow(dt, _base(), node.global_position + _middle)
+	if not _looked and not game.view.is_leaving():
+		_bring_back()
+		_leave_out()
 	return true
 
 
 func step(_dt: float) -> void:
+	if not has_view() and not _left_out.is_empty() and not game.view.is_leaving():
+		_bring_back()
 	if not _on:
 		return
 	if game.hud.is_open() and is_instance_valid(node):

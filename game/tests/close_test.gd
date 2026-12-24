@@ -99,6 +99,42 @@ func case_an_animal_waits_and_goes_on() -> void:
 	check(not main.close.is_on() and not one.held and main.view.shot != "framed", "it is let go however it ends")
 
 
+## Another one stands right in front of the view. It is left out of the picture, comes back afterwards, and nobody else walks in.
+func case_nobody_stands_in_front() -> void:
+	for zoom: bool in [false, true]:
+		await calm_home()
+		sim.state.options = {"still": false, "zoom": zoom}
+		await go_out("grass_shoulder", "", "quokka")
+		var group: Critters = main.wildlife.ashore[main.ashore.part()]
+		await until(func() -> bool: return not group.ones.is_empty() and group.all_here(), "somebody is about")
+		var one: Critters.One = group.ones[0]
+		main.close.talk(one.node, "Quokka", ["Hello."])
+		await wait(2.5)
+		var eye: Vector3 = main.view.global_position
+		var from := one.node.global_position
+		var before := from + Vector3(eye.x - from.x, 0, eye.z - from.z).normalized() * 0.5
+		check(main.close.is_in_front(before), "that is in front")
+		check(not main.close.is_in_front(from * 2.0 - before), "and behind them isn't")
+		check(not main.close.is_in_front(from + (before - from).rotated(Vector3.UP, PI / 2.0) * 2.0), "nor beside them")
+		main.hud.close()
+		await wait(2.5)
+		var also := group._one({"id": "quokka", "kind": 0, "spot": "ground"}, 0, "", true)
+		also.node = Regulars.make(main.look, "quokka")
+		group.add_child(also.node)
+		also.tile = Vector2i(99, 99)
+		also.held = true
+		also.spot = "bough"  # So that it keeps still where it is put.
+		also.node.global_position = before
+		group.ones.append(also)
+		main.close.talk(one.node, "Quokka", ["Hello."])
+		check(also.node.visible, "nobody vanishes while the old view is there")
+		await wait(2.5)
+		check(not also.node.visible and one.node.visible, "it is left out while they talk")
+		main.hud.close()
+		await wait(2.5)
+		check(also.node.visible, "and is there again afterwards")
+
+
 ## The dots are over whoever has something new, a touch on them is a touch on that person, and they go once it is heard.
 func case_somebody_has_something_new() -> void:
 	await calm_home()
