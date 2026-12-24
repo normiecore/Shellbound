@@ -92,7 +92,7 @@ static func _came_true(sim: Sim, hope: String) -> bool:
 	var id := id_of(hope)
 	match kind_of(hope):
 		"crab": return sim.crabs.data.book.has(id)
-		"build": return _has(sim, id)
+		"build": return _has(sim, id) and Sites.of(Sites.standing(sim).get("id", "")) != id  # Or it is a second one, still to be built.
 		"favour": return favour(sim, id).is_empty()
 		"animal": return sim.creature_step(id) != "" or sim.needs_met(id)
 	return true

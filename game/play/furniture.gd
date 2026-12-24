@@ -68,6 +68,11 @@ func step(dt: float) -> void:
 		sets[id].step(dt)
 
 
+func finish() -> void:
+	for id: String in sets:
+		sets[id].finish()
+
+
 func keep_work() -> void:
 	for id: String in sets:
 		sets[id].keep_work()

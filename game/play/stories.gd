@@ -364,16 +364,10 @@ func _roll(shore: Shore) -> void:
 # --- At home ----------------------------------------------------------------------------------------------------------
 
 
-## The washing line the sock was hung on, or any other once that one is gone.
+## The washing line here that the sock is on, once it stands there to be seen.
 func _line() -> Dictionary:
-	var other := {}
-	for item: Dictionary in game.sim.state.home.items:
-		if item.id == "washing_line" and game.home.things.has(int(item.uid)):
-			if int(item.uid) == int(Tales.of(game.sim).sock_line):
-				return item
-			if other.is_empty():
-				other = item
-	return other
+	var line := Tales.line_of(game.sim)
+	return line if game.home.things.has(int(line.get("uid", -1))) else {}
 
 
 ## The sock from Washing Cove, at the far end of the line, and then the other one.
@@ -382,7 +376,7 @@ func _at_the_line() -> void:
 	var line := _line() if count > 0 else {}
 	if line.is_empty():
 		count = 0
-	if count != _socks or count > 0 and not is_instance_valid(_sock):
+	if count != _socks or count > 0 and (not is_instance_valid(_sock) or _sock.get_parent() != game.home):
 		_socks = count
 		if is_instance_valid(_sock):
 			_sock.queue_free()
@@ -436,6 +430,11 @@ func tap_home(at: Vector2) -> bool:
 	if is_instance_valid(_doorstep) and game.screen_gap(step_, at) < game.REACH and not game.hands.hides(step_):
 		game.walker.go([Vector2i(0, -10), Vector2i(1, -10)] as Array[Vector2i], false, _brush)
 		return true
+	return tap_sock(at)
+
+
+## The sock on the line, in the garden or in a room.
+func tap_sock(at: Vector2) -> bool:
 	if is_instance_valid(_sock) and _sock.visible and game.screen_gap(_sock.global_transform * Vector3(1.14, 1.42, 0), at) < 20.0:
 		game.walker.go([Sim.tile_of(_line()) + Vector2i(2, 0)] as Array[Vector2i], true, func() -> void:
 			if Tales.find_pair(game.sim, game.clock.now()):

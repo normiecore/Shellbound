@@ -187,6 +187,16 @@ func bare_mesh(mesh: Mesh, paint: Material, to: Node3D) -> MeshInstance3D:
 	return node
 
 
+## All of the story in here has been seen. Nell's waits for it, so it counts however they left: by the door, or because
+## the phone was put away or closed. `after` is what Nipper says about it.
+func count_told(step: String, after := "") -> void:
+	if game.sim.seen(step):
+		return
+	game.sim.mark_seen(step)
+	if after != "":
+		game.nipper.later(after)
+
+
 ## Something it keeps with the home.
 func kept() -> Dictionary:
 	return Calm.part(game.sim, id)
