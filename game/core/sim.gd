@@ -103,6 +103,7 @@ func _furnish(now: float) -> void:
 	Bond.ensure(self)
 	Links.ensure(self)
 	MakeSpace.ensure(self)
+	Kin.ensure(self)
 	Named.ensure(self)
 
 
@@ -161,6 +162,7 @@ func resume(saved: Dictionary, now: float) -> void:
 		Folk.new_visit(self, now)
 		Favours.new_visit(self)
 	crabs.tick(now)
+	Kin.step(self, now)
 	Patterns.step(self, now, true)
 	state.last_seen_utc = now
 	dirty = true
@@ -179,6 +181,7 @@ func tick(now: float) -> void:
 	Tales.step(self, now)
 	Berg.step(self, now, false)
 	crabs.tick(now)
+	Kin.step(self, now)
 	Patterns.step(self, now)
 	Cups.step(self, now)
 	Hopes.step(self)
@@ -216,6 +219,7 @@ func _shift_pending(by: float) -> void:
 	Tides.shift(self, by)
 	Visits.shift(self, by)
 	Wildlife.shift(self, by)
+	Kin.shift(self, by)
 	Calm.moved(self, stay)
 	crabs.shift(by)
 	_bring_back(state.last_seen_utc + by, by)
@@ -707,6 +711,16 @@ func plant_seed(id: String, tile: Vector2i, now: float) -> Dictionary:
 	mark_seen("planted")
 	_check_terraces(now)
 	return plant
+
+
+## A seed that was sown by mistake is a seed again. Only until it has come up.
+func unplant(plant: Dictionary) -> bool:
+	if int(plant.get("stage", 1)) != 0:
+		return false
+	state.home.plants.erase(plant)
+	state.bag.seeds[plant.id] = int(state.bag.seeds.get(plant.id, 0)) + 1
+	dirty = true
+	return true
 
 
 func is_grown(plant: Dictionary) -> bool:
