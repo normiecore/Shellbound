@@ -112,7 +112,7 @@ func live(name: String, seed_value: int, file: String) -> Dictionary:
 		sim.state = SaveFile.decode(FileAccess.get_file_as_string(file))
 		began = float(sim.state.last_seen_utc) + DAY
 		var said := Mend.home(sim.state.duplicate(true), content, began)
-		if said.any(func(line: String) -> bool: return line.ends_with(".tile") or line.ends_with(".uid")):  # A part from a later build that is filled in is no fault.
+		if Array(said).any(func(line: String) -> bool: return line.ends_with(".tile") or line.ends_with(".uid")):  # A part from a later build that is filled in is no fault.
 			fault("a kept home needs mending: %s" % [said], file)
 	var who := "%s, seed %d%s" % [name, seed_value, "" if file == "" else ", " + file.get_file()]
 	var log := {}
