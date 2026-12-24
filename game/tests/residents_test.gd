@@ -18,6 +18,7 @@ func _initialize() -> void:
 		await they_come()
 		await hello("here")
 		await afterwards()
+		await later()
 	main.queue_free()
 	await wait(1.0)
 	await open(path)
@@ -38,7 +39,7 @@ func written() -> void:
 	for id: String in Residents.LINE:
 		var first: Dictionary = Named.chapters(id)[0]
 		var said: Array = Named.about(id).lines + first.says + first.get("new", []) + first.get("late", [])
-		check(said.all(func(l: String) -> bool: return l.length() <= 110), "%s keeps it short" % id)
+		check(Named._words(said).all(func(l: String) -> bool: return l.length() <= 110), "%s keeps it short" % id)
 		check([first.says, first.get("new", []), first.get("late", [])].all(func(l: Array) -> bool: return l.size() <= 4), "%s says no more than four things at once" % id)
 
 
@@ -120,3 +121,29 @@ func afterwards() -> void:
 		for l: String in await read():
 			heard[l] = true
 	check(heard.size() == 3 and Named.step(sim, "bo") == 1, "after that each has something else to say: %s" % [heard.keys()])
+
+
+## A question of Pim's waits until it is answered, and the place in the line is there until the story has filled it.
+func later() -> void:
+	var line: Crablets = main.home.crablets()
+	var long_ago: float = main.clock.now() - 9.0 * 86400.0
+	var pim: Dictionary = sim.state.neighbours.pim
+	pim.told = {"met": long_ago, "three": long_ago}
+	sim.state.neighbours.dilly.told.petal = long_ago
+	main.residents.talk("pim")
+	await read()
+	check(not pim.told.has("charge"), "closing a question leaves it for another time")
+	main.hud.close()
+	main.residents.talk("pim")
+	for i in 2:
+		await wait(0.6)
+		await tap_at(Vector2(195, 300))
+	await wait(0.6)
+	main.residents._answer("pim", Named.ready(sim, "pim", main.clock.now()).choice.options[0])
+	await read()
+	check(Named.chosen(sim, "pim", "charge") == "garden" and pim.told.has("charge"), "an answer is kept")
+	var apart := line.one("dilly").position.distance_to(line.one("tuck").position)
+	pim.told.place = main.clock.now()
+	await wait(2.5)
+	check(line.gap() == Vector3.INF and (not line._wide or line.is_marching() or line.one("dilly").position.distance_to(line.one("tuck").position) < apart - 0.2), "in the end nobody is missing")
+	pim.told.erase("place")
