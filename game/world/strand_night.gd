@@ -13,8 +13,6 @@ const STANDS := {"doris": [Vector3(4.15, 0.25, 3.7), -1.9], "button": [Vector3(1
 	"pearl": [Vector3(4.2, 0.25, 2.6), -1.3], "monty": [Vector3(0.75, 0.10, 4.7), 1.9], "norris": [Vector3(0.85, 0.25, 3.6), 1.5], "keith": [Vector3(-0.1, 0.10, 5.1), -2.2],
 	"sid": [Vector3(3.6, 0.10, 4.7), -1.4]}
 const OUT_IN_FRONT := [Vector3(2.9, 0, 5.2), Vector3(2.55, 0, 5.9), Vector3(2.5, 0, 6.6)]
-const VIEW := {"yaw": 3.05, "pitch": 0.40, "distance": 11.5, "fov": 50.0, "lift": 2.3, "close": true}  ## From the land, over all of them.
-const LOOKS_AT := Vector3(2.4, 0.4, 4.6)
 const SMALL := 34
 const GULLS := 13
 

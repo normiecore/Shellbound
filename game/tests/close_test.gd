@@ -1,6 +1,5 @@
 extends "res://tests/faults.gd"
-## Talking to somebody up close: in and out by touch, for animals, islanders and two at once, with less movement and with
-## the largest words, and the small bubbles over whoever has something new to say.
+## Talking to somebody: by touch, for animals, islanders and two at once, with the largest words, and the small bubbles over whoever has something new to say.
 ## scripts/test.py close
 
 
@@ -69,8 +68,7 @@ func case_the_view_goes_back_as_it_was() -> void:
 	var stood: Vector3 = main.view.position
 	main.crabs.pet(crab_)
 	await wait(2.0)
-	check(main.close.has_view() and main.hud.has_bubble(), "it is seen up close")
-	check(main.view.global_position.distance_to(crab_.node.global_position) < 6.0, "the view is near it: %.1f m" % main.view.global_position.distance_to(crab_.node.global_position))
+	check(main.close.is_on() and main.hud.has_bubble(), "it answers")
 	var words: String = main.hud.toast_text()
 	main.hud.touched_at = main.close._on_screen(crab_.node.global_position)
 	main.hud._outside.call()
@@ -152,8 +150,8 @@ func case_two_talk_among_themselves() -> void:
 	b.queue_free()
 
 
-## An answer keeps the view close, and another talk after it does too.
-func case_a_choice_keeps_the_view() -> void:
+## A question after the last line is the same talk, and so is what is said to the answer.
+func case_a_choice_belongs_to_the_talk() -> void:
 	await calm_home()
 	var body: Node3D = main.nipper.body
 	main.close.talk(body, "Nipper", ["Well?"], func() -> void:
@@ -161,50 +159,35 @@ func case_a_choice_keeps_the_view() -> void:
 	await wait(1.0)
 	await next_line()
 	await wait(1.0)
-	check(main.hud.is_open() and main.close.has_view(), "still close while it asks")
+	check(main.hud.is_open() and main.close.is_on(), "still talking while it asks")
 	main.close.talk(body, "Nipper", ["Good."])
 	await wait(0.5)
-	check(main.close.has_view() and main.hud.toast_text() == "Good.", "and while it is answered")
+	check(main.close.is_on() and main.hud.toast_text() == "Good.", "and while it is answered")
 	await next_line()
 	await wait(1.0)
 	check(not main.close.is_on() and main.view.shot == "home", "then back")
 
 
-## People got dizzy when the view travelled. It may only change while the picture is dark, and holds still for every speaker.
-func case_the_view_never_travels() -> void:
+## The view is the player's own, and stays as it is through all of it.
+func case_the_view_stays() -> void:
 	await calm_home()
 	var body: Node3D = main.nipper.body
 	var other: Node3D = main.crabs.at_home.pals[0].node
-	other.global_position = body.global_position + Vector3(1.2, 0, 0)
-	main.crabs.at_home.pals[0].stay = true
-	for less: bool in [false, true]:
-		sim.state.options = {"still": less}
-		main.apply_wishes()
-		await wait(1.0)
-		main.close.talk(body, "Nipper", ["Hello.", "two: Mine.", "And mine."], Callable(),
-				{"cast": func(id: String) -> Dictionary: return {"node": other, "name": "Two"} if id == "two" else {}})
-		var last: Transform3D = main.view.global_transform
-		var seen := 0.0
-		var dim := 0.0
-		var changes := 0
-		for i in 480:
-			if i in [160, 220, 280]:
-				main.hud.touched_at = Vector2.ZERO
-				main.hud._outside.call()
-			await process_frame
-			var now: Transform3D = main.view.global_transform
-			var by := now.origin.distance_to(last.origin) + now.basis.z.distance_to(last.basis.z)
-			if by > 0.5:
-				changes += 1
-			if by > 0.5 or main.close.has_view():
-				seen = maxf(seen, by if main.view.veil < 0.8 else 0.0)
-			last = now
-			dim = maxf(dim, main.view.veil)
-		check(changes == 2, "it changes once going in and once coming back (less movement: %s): %d" % [less, changes])
-		check(seen < 0.02 and dim > 0.8, "only while it is dark (less movement: %s): moved %.2f, dimmed to %.2f" % [less, seen, dim])
-		check(not main.close.is_on(), "it is over")
-	sim.state.options = {}
-	main.apply_wishes()
+	await wait(4.0)
+	var was: Transform3D = main.view.global_transform
+	main.close.talk(body, "Nipper", ["Hello.", "two: Mine.", "And mine."], Callable(),
+			{"cast": func(id: String) -> Dictionary: return {"node": other, "name": "Two"} if id == "two" else {}})
+	var moved := 0.0
+	var dim := 0.0
+	for i in 300:
+		if i in [100, 160, 220]:
+			main.hud.touched_at = Vector2.ZERO
+			main.hud._outside.call()
+		await process_frame
+		moved = maxf(moved, main.view.global_transform.origin.distance_to(was.origin) + main.view.global_transform.basis.z.distance_to(was.basis.z))
+		dim = maxf(dim, main.view.veil)
+	check(moved < 0.25 and dim == 0.0, "it doesn't move or go dark: %.2f, %.2f" % [moved, dim])
+	check(not main.close.is_on(), "it is over")
 
 
 ## Every line there is, in the largest letters: inside the screen, whole, and not over the head.

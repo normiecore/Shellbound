@@ -41,7 +41,6 @@ func _init(main: Node) -> void:
 
 
 func build() -> void:
-	game.close.views.append(_night_view)
 	game.close.said.connect(_night_goes_on)
 	game.sim.happened.connect(func(kind: String, id: String) -> void:
 		if kind == "peg":
@@ -280,12 +279,7 @@ func _touch(id: String, shore: Shore) -> void:
 				say("socks", 4.5)
 
 
-## The night along the sand is seen from further off, so that everybody is in it, and goes on with what is said.
-func _night_view(whom: Node3D) -> Array:
-	var night := _night()
-	return [StrandNight.VIEW, night.to_global(StrandNight.LOOKS_AT)] if night and game.neighbours.node_of(StrandNight.TELLS) == whom else []
-
-
+## The night along the sand goes on with what is said.
 func _night_goes_on(line: String) -> void:
 	var night := _night()
 	if night:
