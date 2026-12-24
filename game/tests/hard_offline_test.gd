@@ -4,6 +4,8 @@ extends "res://tests/together_test.gd"
 ## the world, and at the end of every step there must still be one.
 ##   godot --headless --path game -s res://tests/hard_offline_test.gd
 ## Takes the same extras as together_test.gd, and SEED=3 for other days in `any_day`.
+## In two halves, because together they take nearly as long as a test may.
+## Also run with: HALF=2
 
 
 ## Anything the engine calls a script error, which a test would otherwise step over.
@@ -119,7 +121,10 @@ func _initialize() -> void:
 	chance.seed = hash("a day " + OS.get_environment("SEED"))
 	for who: String in phones:
 		near(who).letters.patience = 3.0
-	await play([stopping_while_sending, late_after_stopping, unsure_place, someone_elses_answer, answers_twice, closed_and_opened, given_back, she_stops_while_he_is_there, no_signal_going, always_refused, gaps_by_the_door, twelve, strange_home, older_home, closed_while_sending, slow_to_say, one_account, older_overtakes, any_day, any_day, any_day])
+	if OS.get_environment("HALF") == "2":
+		await play([gaps_by_the_door, twelve, strange_home, older_home, closed_while_sending, slow_to_say, one_account, older_overtakes, any_day, any_day, any_day])
+	else:
+		await play([stopping_while_sending, late_after_stopping, unsure_place, someone_elses_answer, answers_twice, closed_and_opened, given_back, she_stops_while_he_is_there, no_signal_going, always_refused])
 	for slip: String in slips.said.slice(0, 5):
 		check(false, "a slip: " + slip)
 	finish("Hard offline test")

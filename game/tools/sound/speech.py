@@ -68,6 +68,7 @@ EVERYBODY = {
     "holiday": who("A2", [MM, AH, MM], .95, .21, .06, (2, 2, 3), .10, breath=.14, extra=sigh(300, 1500, .3)),
     "boat_child": who("G4", [EH, AH, EE], 1.28, .09, .02, (3, 4, 2), .22),
     "p": who("A3", [OO, MM, OH], 1.05, .16, .07, (2, 3, 2), .09, breath=.20),
+    "tam": who("C4", [EH, OH, AH], 1.06, .08, .04, (4, 3, 5), .12, breath=.16),
     # The four small crabs: the same small pip, told apart by height and hurry.
     "pim": who("G5", [EH, EH, EE], 1.5, .06, .035, (3, 2, 3), .08, tilt=1.3, soft=.25, extra=tap(1500, .12)),
     "bo": who("E5", [AH, EE, AH], 1.45, .08, .02, (3, 4, 2), .30, tilt=1.3),

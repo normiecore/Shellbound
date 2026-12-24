@@ -36,6 +36,8 @@ const SEATS := {
 	"norris": {"head": ["head", Vector3(0, 0.400, 0.022), 0.060, -0.10, 0.416]},
 	"ingrid": {"neck": ["body", Vector3(0, 0.395, 0.0), Vector2(0.090, 0.080), 0.10]},
 	"sid": {"head": ["head", Vector3(0, 0.300, 0.102), 0.034, -0.06, 0.317], "neck": ["neck", Vector3(0, 0.232, 0.086), Vector2(0.036, 0.036), 0.35]},
+	"marram": {"head": ["head", Vector3(0, 0.468, 0.135), 0.100, -0.10]},
+	"nettle": {"neck": ["body", Vector3(0, 0.300, 0.098), Vector2(0.112, 0.112), 0.62]},
 	"pim": {"head": ["head", Vector3(0, 0.333, 0.078), 0.082, -0.08]},
 	"bo": {"head": ["head", Vector3(0, 0.333, 0.078), 0.082, -0.08]},
 	"dilly": {"neck": ["body", Vector3(0, 0.118, 0.0), Vector2(0.140, 0.112), 0.30, [Vector3(0, 0.086, 0.112), 0.070, 0.5, 0.0]]},
