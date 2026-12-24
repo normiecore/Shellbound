@@ -194,6 +194,9 @@ func test_favour() -> void:
 	check(say(sim, "nell").kind != "again", "once")
 	again(sim, 60.0)
 	check(Favours.is_open(sim, "f_line"), "two months later it is still open")
+	# Two of one kind count as one, so she has to say so.
+	for words: String in [Favours.all().f_line.line, Favours.all().f_line.again]:
+		check("different" in words, "Nell says they are to be different: %s" % words)
 	for i in 2:
 		sim.state.bag.materials = {"driftwood": 50, "stone": 50, "fibre": 50}
 		sim.state.bag.gifts = {"pigface": 9, "sea_spinach": 9, "sea_daisy": 9}
