@@ -3,7 +3,7 @@ extends RefCounted
 ## The rules for clothes. A garment is worn, on a washing line, on a scarecrow, on a friend, or in the sewing basket, and is never lost.
 ## Saved in state.wardrobe as {items: [{uid, id, dye, at, line_uid, peg, hung_utc, worn_utc}], next_uid, loved}.
 ## What an animal wears is one of these garments with at = "friend" and who = its key: "crab:<uid>" for a small crab,
-## "animal:<uid>" for one of core/kin.gd, and "crablet:<name>". Nothing about clothes is saved with the animal itself.
+## "animal:<uid>" for one of core/kin.gd, and "named:<id>" for one of core/named.gd. Nothing about clothes is saved with the animal itself.
 ## `loved` has the kinds whose favourite the player has found. A garment may also have "own", the key of somebody who came
 ## with it, and later "material" and "finish", which look_of passes on to whoever draws it.
 
