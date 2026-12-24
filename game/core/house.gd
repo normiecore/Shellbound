@@ -26,8 +26,11 @@ const MOST := 24  ## Squares, for what a phone can draw.
 const TALL := 2.31  ## Higher than this and it would come out of the roof.
 
 static var _plan := {}
+static var _stood := 0  ## Where everything was when things were last looked at, as one number.
 static var _floors := {}  ## Tiles of the floor above.
 static var _floors_of: Array = []
+static var _solid := {}  ## Tile to what stands there, while a plan is worked out. Looking through everything for each line took longer than all the rest.
+static var _flat := {}  ## And to what lies flat there.
 static var _stairs := {}  ## Those of the plan that is being worked out.
 static var _plan_of: Array = []
 
@@ -113,6 +116,23 @@ static func forget() -> void:
 	_floors_of = []
 
 
+## Forgets what stands only if something has moved. Homes are gone through once a second, and mostly nothing has. Returns whether it did.
+static func look_again(sim: Sim) -> bool:
+	var all := []
+	for thing: Dictionary in sim.state.home.items:
+		all.append(thing.uid)
+		all.append(thing.tile)
+		all.append(thing.turn)
+	for plant: Dictionary in sim.state.home.plants:
+		all.append(plant.tile)
+	var now := hash(all)
+	if now == _stood:
+		return false
+	_stood = now
+	forget()
+	return true
+
+
 ## What stands: {tiles: tile to square, rooms: [tiles of each], roofs: [tiles under each], sides: line to [tile, side,
 ## what], stops: the lines nobody walks through, stairs: tile to tile, both ways}. Asked many times a frame, so it is only worked out again when needed.
 static func plan(sim: Sim) -> Dictionary:
@@ -133,6 +153,9 @@ static func _work_out(sim: Sim) -> Dictionary:
 	_stairs = out.stairs
 	if tiles.is_empty():
 		return out
+	var there := sim.standing()
+	_solid = there[0]
+	_flat = there[1]
 	out.roofs = _joined(sim, tiles.keys().filter(func(t: Vector2i) -> bool: return not is_up(t)))
 	for above: Array in _joined(sim, floors(sim).keys()):
 		var to: Variant = _best_stair(sim, tiles, above)
@@ -147,7 +170,7 @@ static func _work_out(sim: Sim) -> Dictionary:
 			for side in 4:
 				if t + Rims.SIDES[side] not in room:
 					var kind: String = tiles[t].get("sides", {}).get(str(side), "")
-					if rims.has(Rims.line(t, side)) or _goes_through(sim, t, side):
+					if rims.has(Rims.line(t, side)) or _goes_through(t, side):
 						kind = "open"  # A bench half out of the room, or a fence that was there first.
 					lines.append([t, side, kind])
 		if not lines.any(func(l: Array) -> bool: return l[2] in ["door", "open"] and is_way_out(sim, l[0], l[1])):
@@ -171,7 +194,7 @@ static func _best_stair(sim: Sim, tiles: Dictionary, above: Array) -> Variant:
 	var best: Variant = null
 	var least := INF
 	for t: Vector2i in above:
-		if not (sim.is_bare(t) and sim.is_bare(down(t)) and tiles.has(down(t))) or not sim.item_at(t, true).is_empty() or not sim.item_at(down(t), true).is_empty():
+		if not tiles.has(down(t)) or [t, down(t)].any(func(end: Vector2i) -> bool: return _solid.has(end) or _flat.has(end)):
 			continue
 		var worth := t.y * 2.0 + (0.0 if Rims.SIDES.filter(func(way: Vector2i) -> bool: return not tiles.has(t + way)).size() > 1 else 5.0) + 0.1 * (t.x - ABOVE) + (8.0 if tiles[t].wall == "" else 0.0)
 		if tiles[t].get("stair", false):
@@ -231,9 +254,8 @@ static func _joined(sim: Sim, tiles: Array) -> Array:
 	return out
 
 
-static func _goes_through(sim: Sim, tile: Vector2i, side: int) -> bool:
-	var one := sim.item_at(tile)
-	return not one.is_empty() and sim.content.size_of(one.id, 0) != Vector2i.ONE and int(sim.item_at(tile + Rims.SIDES[side]).get("uid", -1)) == int(one.uid)
+static func _goes_through(tile: Vector2i, side: int) -> bool:
+	return _solid.has(tile) and _solid.has(tile + Rims.SIDES[side]) and is_same(_solid[tile], _solid[tile + Rims.SIDES[side]])
 
 
 ## Whether somebody could step out over this line.
@@ -243,7 +265,7 @@ static func is_way_out(sim: Sim, tile: Vector2i, side: int) -> bool:
 
 
 static func _is_free(sim: Sim, tile: Vector2i) -> bool:
-	return sim.is_bare(tile) and not _stairs.has(tile)
+	return not _solid.has(tile) and not Groundwork.is_wet(sim, tile) and not _stairs.has(tile)
 
 
 ## Where a door goes by itself: to a path if there is one, else to the front, and in the middle of its wall.
@@ -260,7 +282,7 @@ static func _best_way_out(sim: Sim, lines: Array, room: Array) -> int:
 			continue
 		var off := (Vector2(t) - middle).abs()
 		var worth: float = [6.0, 1.5, 0.0, 3.0][side] + (off.x if side % 2 == 0 else off.y) + 0.01 * t.x
-		if not sim.item_at(t + Rims.SIDES[side], true).is_empty():
+		if _flat.has(t + Rims.SIDES[side]):
 			worth -= 10.0
 		if worth < least:
 			least = worth

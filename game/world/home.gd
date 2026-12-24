@@ -15,6 +15,7 @@ var bartle: PersonModel
 var _basking := -1  ## The flat stone the water dragon has taken.
 var _look: Look
 var _shown := {}
+var _rests := {}  ## uid to where it was put when it was last looked at.
 var _crusts := {}
 var parade_tile := Vector2i(-99, 0)  ## Where the crablets line up.
 var _sprouts := {}  ## What grows through the next crust: {id, count, node}.
@@ -378,7 +379,8 @@ func refresh() -> void:
 	var alive := {}
 	var soils := _soils()
 	var moved := false
-	House.forget()
+	var stirred := House.look_again(sim) or not _batch.held.is_empty()
+	FurnitureModels.SETS.ground.there = sim.standing()
 	houses.refresh(sim, _look)
 	var loose := {}  # In the hand, and no part of a fence or a path for now.
 	for uid: int in _batch.held:
@@ -388,11 +390,14 @@ func refresh() -> void:
 	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
 		var uid := int(thing.uid)
 		alive[uid] = true
+		if things.has(uid) and House.is_house(thing):  # HouseView has drawn it, and nothing here moves.
+			continue
 		var plant := thing.has("stage")
 		var known: bool = plant and sim.content.plants.has(thing.id)
-		var state := "%s %s %s %s" % [thing.id, thing.get("stage", ""), sim.has_gift(thing, now) if known else "", sim.can_care(thing) if known else ""]
+		var state: String = "" if not plant else "%s %s %s %s" % [thing.id, thing.get("stage", ""), sim.has_gift(thing, now) if known else "", sim.can_care(thing) if known else ""]
 		var fits: float = soils[Sim.tile_of(thing)].y if plant and soils.has(Sim.tile_of(thing)) else 1.0  # Smaller in a small pot.
-		state += _what_is_on(thing) if not plant else (" %.2f" % fits if fits < 1.0 else "")
+		state += thing.id + " " + _what_is_on(thing) if not plant else (" %.2f" % fits if fits < 1.0 else "")
+		var still: bool = not stirred and not moved and _shown.get(uid) == state and _rests.get(uid) == things[uid].transform  # Nothing has moved, and nor has this.
 		var in_hand: bool = _batch.held.has(uid) and not rising.has(uid) and things.has(uid)
 		if _shown.get(uid) != state and not in_hand and not (loose.has(uid) and Joins.joins(thing.id)):  # What grows in the hand shows it once it is down.
 			var fresh := things.has(uid)
@@ -404,16 +409,18 @@ func refresh() -> void:
 				_sew_on(thing)
 			elif fresh and sim.content.layer_of(thing.id) not in [Content.LAND, Content.SURFACE, Content.HOUSE]:  # The ground stays where it is under what stands on it.
 				pop(uid)
-		if _batch.held.has(uid) or falling.has(uid):
+		if still or _batch.held.has(uid) or falling.has(uid):
 			continue
 		var node: Node3D = things[uid]
 		var before := node.transform
 		var rest := rest_of(thing, soils)
 		node.position = rest.origin
 		node.rotation.y = rest.basis.get_euler().y
+		_rests[uid] = node.transform
 		if not node.transform.is_equal_approx(before):
 			_batch.disturb(uid)
 			moved = true
+	FurnitureModels.SETS.ground.there = []
 	if moved or things.size() != alive.size() or not falling.is_empty() or not _batch.held.is_empty():
 		_ground_things()
 		_covered.clear()
@@ -432,6 +439,7 @@ func refresh() -> void:
 			things.erase(uid)
 			_batch.held.erase(uid)
 			_shown.erase(uid)
+			_rests.erase(uid)
 
 
 ## Joins everything that stands still at once, for a home that is about to be shown whole.
@@ -444,7 +452,9 @@ func join_now() -> void:
 
 ## Whether it is lit, what it holds and what hangs from it, as text that changes when any of them does.
 func _what_is_on(item: Dictionary) -> String:
-	var out := drawn(item) + str(sim.is_on(item)) + str(item.get("holds", "")) + str(item.get("shows", "")) + str(item.get("sewn", "")) + str(item.get("skin")) + str(item.get("look", "")) + FurnitureModels.state(item, sim)
+	if Groundwork.is_surface(item.id) or item.id in [Land.BOARDS, Land.LAWN]:
+		return FurnitureModels.drawn(item, sim, item.id) + FurnitureModels.state(item, sim)
+	var out := drawn(item) + str([sim.is_on(item), item.get("holds"), item.get("shows"), item.get("sewn"), item.get("skin"), item.get("look")]) + FurnitureModels.state(item, sim)
 	if item.id == Cups.DRESSER:
 		out += str(Cups.on_shelf(sim))
 	if item.id == "washing_line":

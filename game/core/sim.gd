@@ -480,11 +480,13 @@ func _advance_crab(now: float, was_away: bool) -> void:
 func terrace_of(tile: Vector2i) -> String:
 	if House.is_up(tile):
 		return House.level_up(tile) if House.floors(self).has(tile) else ""
-	for id: String in state.home.terraces:
-		if Content.rect_of(id).has_point(tile):
+	for id: String in state.home.terraces:  # Asked hundreds of times a frame.
+		if (Content.TERRACE_RECTS[id] if Content.TERRACE_RECTS.has(id) else Content.rect_of(id)).has_point(tile):
 			return id
+	if Land.at(self, tile).is_empty():
+		return ""
 	var level := Content.land_level(tile)
-	return level if level != "" and level in state.home.terraces and not Land.at(self, tile).is_empty() else ""
+	return level if level in state.home.terraces else ""
 
 
 ## Everywhere with tiles: the terraces that are open, and the floors above them.
@@ -556,6 +558,24 @@ func item_at(tile: Vector2i, ground := false) -> Dictionary:
 		if over.x < size.x and over.y < size.y and content.layer_of(item.id) == layer:
 			return item
 	return {}
+
+
+## All that item_at and plant_at would find, for whoever asks about many tiles at once: [tile to what stands or grows
+## there, tile to what lies flat there].
+func standing() -> Array:
+	var solid := {}
+	var flat := {}
+	for item: Dictionary in state.home.items:
+		if Groundwork.is_drawn(item):
+			continue
+		var layer := content.layer_of(item.id)
+		if item.has("tile") and (layer == Content.SOLID or layer == Content.GROUND):
+			for cell in cells(item.id, tile_of(item), int(item.turn)):
+				(solid if layer == Content.SOLID else flat)[cell] = item
+	for plant: Dictionary in state.home.plants:
+		if plant.has("tile") and not solid.has(tile_of(plant)):
+			solid[tile_of(plant)] = plant
+	return [solid, flat]
 
 
 ## Whether somebody can walk through a thing here: under the middle of an arch or a string of lanterns.
