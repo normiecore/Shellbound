@@ -723,3 +723,20 @@ func floor_spot() -> Vector2:
 					return p
 	check(false, "there is some floor to touch")
 	return Vector2.ZERO
+
+
+## Whoever went in while the easel was painting found the picture half done ever after.
+func case_a_picture_begun_at_the_door_is_finished() -> void:
+	await calm([], [["easel", 5, 5]])
+	var craft: Node = main.furniture.sets.craft
+	var easel := thing("easel")
+	craft._at_easel(int(easel.uid))
+	await wait(0.4)
+	check(craft._easel_t > 0.0, "it is being painted")
+	main.rooms._put_up(int(thing("hut").uid), 1)
+	main.set_mode(main.Mode.HOME)
+	await wait(1.0)
+	await go_out()
+	var shown: Mesh = main.home.things[int(easel.uid)].get_node("picture").mesh
+	var whole: Mesh = craft.Models.begun(sim, easel.look.painting, 1.0)
+	check(shown.get_aabb().is_equal_approx(whole.get_aabb()) and shown.surface_get_array_index_len(0) == whole.surface_get_array_index_len(0), "and is whole when they come out")

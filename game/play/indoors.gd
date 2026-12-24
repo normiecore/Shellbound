@@ -63,6 +63,7 @@ func _go_in(house: Dictionary, n: int, first: bool) -> void:
 
 func _put_up(uid: int, n: int) -> void:
 	game.arrange.clear()
+	game.furniture.finish()
 	_house = uid
 	_missed.clear()
 	_garden = game.home
