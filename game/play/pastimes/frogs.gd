@@ -290,7 +290,7 @@ func _wakes(i: int) -> void:
 
 
 func _lands(i: int) -> void:
-	sound("splash" if _aims[i] != LINK else "drops", 0.35, 1.25)
+	sound("splash" if _aims[i] != LINK else "drip", 0.35, 1.25)
 	var key: String = ["", ["dragon", "frogs", "towels", "fern"][i], ""][_aims[i]]
 	if key == "" or _said.has(key) or _busy:
 		return
@@ -366,9 +366,9 @@ func _pat(at: Vector3) -> void:
 	person.rotation.y = atan2(to.x, to.z)
 	person.action = "pat"
 	person.strike = 1.0
-	var run := _run
+	var errand: int = game.walker.errand
 	await get_tree().create_timer(0.45).timeout
-	if run == _run and person.action == "pat":
+	if errand == game.walker.errand and person.action == "pat":
 		person.action = ""
 
 
@@ -479,8 +479,9 @@ func _touch_bowl() -> void:
 
 ## Nobody ever says that there is room in there.
 func _slip_behind() -> void:
+	if not _behind:  # They may touch the fall again from in there.
+		_near = game.view.near
 	_behind = true
-	_near = game.view.near
 	game.view.blink()
 	game.view.near = 3.0  # There is rock between them and whoever looks on.
 	game.view.cut()

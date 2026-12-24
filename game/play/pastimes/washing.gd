@@ -145,6 +145,8 @@ func step(dt: float) -> void:
 		elif _right[i]:
 			_right[i] = false
 		_wind[i] = move_toward(_wind[i], float(_right[i]), dt / 0.8)
+	if is_open() and _swung < 1.0 and not _busy:  # They left before it had swung.
+		_swung = 1.0
 	_near = move_toward(_near, float(on and not _busy), dt / (0.25 if game.view.still else 0.9))
 	if on and _busy:
 		_wave += dt
@@ -267,6 +269,8 @@ func began() -> void:
 	game.person.rotation.y = -0.5
 	say(words.first if not _said.has("first") else words.again, 5.5)
 	_said.first = true
+	if _count() == 5:  # The last one was put there as they were called away.
+		_opens()
 
 
 func ended() -> void:

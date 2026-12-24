@@ -145,7 +145,8 @@ static func wide_at(line: PackedVector2Array, y: float) -> float:
 ## The colours there are to glaze with: bare clay, white, and every flower that has ever been grown or picked here.
 static func colours(sim: Sim) -> Array:
 	var grown := Deeds._dates(sim, "grown")
-	return ["", WHITE] + Wardrobe.dyes().keys().filter(func(id: String) -> bool: return grown.has(id) or sim.state.bag.gifts.has(id))
+	var known := Colours.known(sim)
+	return ["", WHITE] + Wardrobe.dyes().keys().filter(func(id: String) -> bool: return grown.has(id) or known.has(id) or sim.state.bag.gifts.has(id))
 
 
 static func colour(id: String) -> Color:

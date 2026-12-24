@@ -132,6 +132,13 @@ func case_half_hour_zones() -> void:
 		check("zone %s" % (zone[1] * 3600.0) in said[0], "%s is %s hours from UTC, and the game says: %s" % [zone[0], zone[1], said[0].strip_edges()])
 
 
+## The giant crab's days began at midnight in Greenwich: an evening and the next morning in New York counted as one.
+func case_the_giant_crab_counts_the_days_where_you_are() -> void:
+	var said := []
+	OS.execute("env", ["TZ=America/New_York", OS.get_executable_path(), "--headless", "--path", ProjectSettings.globalize_path("res://"), "-s", "res://tests/zone.gd", "--", "days"], said)
+	check("days 2" in said[0], "an evening and the next morning are two days, and the game says: %s" % said[0].strip_edges())
+
+
 ## Homes by the rules alone, which is quick. Each lives through a week or two while the phone's clock is put wrong, both ways
 ## and by anything from a second to years, or wakes up in 1970. An hour after it is right, no wait is longer than it would be.
 func case_no_wait_grows_whatever_the_clock_does() -> void:

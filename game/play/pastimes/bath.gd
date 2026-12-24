@@ -60,6 +60,8 @@ func build() -> void:
 
 func begin() -> void:
 	_run += 1
+	if _told() == 3:  # The game was closed in here.
+		count_told("told:bath")
 
 
 func _told() -> int:
@@ -230,13 +232,12 @@ func back() -> void:
 	await game._turn_page(func() -> void:
 		if run == _run and on:
 			leave())
-	if not on and _told() == 3 and not game.sim.seen("told:bath"):
-		game.sim.mark_seen("told:bath")
-		game.nipper.later(game.words.nipper.bath)
 
 
 func ended() -> void:
 	_run += 1
+	if _told() == 3:
+		count_told("told:bath", game.words.nipper.bath)
 	_busy = false
 	_leaving = false
 	_wiping = false
@@ -446,6 +447,10 @@ func _to_the_tap(then: Callable) -> void:
 
 ## Dry tiles rattle under a finger. They are loose.
 func _touch_wall(at: Vector2) -> void:
+	if _fog_to == 1.0:  # Still steamed up: on with the wiping.
+		_wiping = true
+		_look(NEAR, BathModels.WALL + Vector3(0, -0.35, 0))
+		return
 	if _side > 0 and _told() > 0:
 		say(words.pictures[_side - 1], 7.0)
 		sound("clink", 0.4, 1.3)
@@ -462,7 +467,7 @@ func _touch_water(at: Vector2, strong: float) -> bool:
 		return false
 	_touches += 1
 	_ring(hit, strong)
-	sound("drops", 0.6 * strong + 0.15, randf_range(0.95, 1.2))
+	sound("drip", 0.6 * strong + 0.15, randf_range(0.95, 1.2))
 	game.buzz(0.1 * strong)
 	return true
 
