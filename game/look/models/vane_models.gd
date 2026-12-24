@@ -4,7 +4,7 @@ extends RefCounted
 ## sheet copper that has gone green: a crab, somebody small with a scarf, and a house with a door. Each is drawn round
 ## its pole, with its nose towards +X. In the landing's own space.
 
-const FEET := [Vector3(-2.5, 0, 1.5), Vector3(3.5, 0, 2.5), Vector3(5.5, 0, 1.5)]  ## Where the poles stand. The ground gives the height.
+const FEET := [Vector3(-3.5, 0, 0.5), Vector3(3.5, 0, 2.5), Vector3(5.5, 0, 1.5)]  ## Where the poles stand. The ground gives the height.
 const HIGH := [1.95, 2.25, 2.05]  ## From the ground to the middle of each vane.
 const INTO_WIND := PI + 0.6435  ## The turn that points a nose at where the wind comes from: see ShoulderModels.WIND.
 const COPPER := Color("5fa393")
