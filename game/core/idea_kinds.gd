@@ -5,13 +5,14 @@ extends RefCounted
 
 const OF := {
 	"go": ["ashore", "travel", "see", "see_again", "story_here", "show", "ride", "climb", "back", "bare", "bare_up", "pool", "pool_home", "new_beach", "berg", "ice", "gap", "below", "bath", "pool_again", "boathouse", "old_house", "hut", "cupboard"],
-	"find": ["gather", "wanted", "extra", "more", "beach", "ring", "fern", "tide", "tide_home", "stones", "frogs", "lamps", "vanes", "prints", "washing", "socks", "listen", "wind", "plug", "hook", "doorstep", "one_seed", "one_more"],
-	"meet": ["bartle", "lamp", "ines", "olive", "stone", "nell", "boat", "jetty", "friends", "postcard", "hope_favour"],
-	"make": ["make", "make_new", "make_for", "pattern", "basket", "sew", "unpack", "terrace", "build", "room", "dresser", "hope_begin", "hope_build", "hope_make"],
+	"find": ["gather", "wanted", "extra", "more", "beach", "ring", "fern", "tide", "tide_home", "stones", "frogs", "lamps", "vanes", "prints", "washing", "socks", "listen", "wind", "plug", "hook", "doorstep", "one_seed", "one_more", "kin_stuff"],
+	"meet": ["bartle", "lamp", "ines", "olive", "stone", "nell", "boat", "jetty", "friends", "postcard", "hope_favour", "kin_meet"],
+	"make": ["make", "make_new", "make_for", "pattern", "basket", "sew", "unpack", "terrace", "build", "room", "dresser", "kin_wheel", "kin_bowl", "kin_put", "kin_nest", "hope_begin", "hope_build", "hope_make"],
 	"grow": ["plant", "pick", "pick_some", "water", "water_some", "garden"],
 	"cook": ["cook", "cook_new", "eat"],
 	"crab": ["give", "shell", "big_shell", "book"],
 	"try": ["look", "sky", "wear", "lift", "dig", "sock", "pair", "cup", "rest", "choose"],
+	"animal": ["kin_water", "kin_food", "kin_stroke"],
 	"wait": ["wait"],
 }
 

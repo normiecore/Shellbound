@@ -21,6 +21,8 @@ var pace := 0.0  ## Metres a second just now.
 var climb := 0.0  ## Metres a second upwards, for wings.
 var near := Vector3.INF  ## What it is looking at, in its own space, or INF for nothing.
 var shut := false  ## Eyes closed. Set by act() while it sleeps.
+var young := 0.0  ## 1 is very small: a large head on a small body, and ears to grow into.
+var glad := 0.0  ## Seconds it will go on making something of somebody it knows. See Regulars.live().
 var ease_ := 0.0  ## 0 is wary and 1 is quite at home with whoever is watching.
 var _code: GDScript
 var _part_way := 1.0
@@ -135,6 +137,10 @@ func step(dt: float, gone := 0.0) -> void:
 			_blink = randf_range(2.4, 6.5)
 		if shut or _blink < 0.13:
 			swell("eyes", Vector3(1.0, 0.10, 1.0))
+	if young > 0.0:
+		swell("head", Vector3.ONE * (1.0 + 0.24 * young))
+		for ear: String in ["ear_l", "ear_r"]:
+			swell(ear, Vector3.ONE * (1.0 + 0.16 * young))
 	var k := smoothstep(0.0, 1.0, _part_way)
 	for i in _to_turn.size():
 		_at_turn[i] = _to_turn[i] if k >= 1.0 else _from_turn[i].lerp(_to_turn[i], k)
