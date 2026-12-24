@@ -187,6 +187,8 @@ func case_the_view_never_travels() -> void:
 		var seen := 0.0
 		var dim := 0.0
 		var changes := 0
+		var slid := 0.0
+		var stood := Vector2.INF
 		for i in 480:
 			if i in [160, 220, 280]:
 				main.hud.touched_at = Vector2.ZERO
@@ -199,9 +201,14 @@ func case_the_view_never_travels() -> void:
 			if by > 0.5 or main.close.has_view():
 				seen = maxf(seen, by if main.view.veil < 0.8 else 0.0)
 			last = now
+			var bubble: Bubble = main.hud._sheet if main.hud.has_bubble() and main.hud._sheet.modulate.a > 0.0 else null
+			if bubble and i < 159 and stood != Vector2.INF:
+				slid = maxf(slid, bubble._head.distance_to(stood))
+			stood = bubble._head if bubble else Vector2.INF
 			dim = maxf(dim, main.view.veil)
 		check(changes == 2, "it changes once going in and once coming back (less movement: %s): %d" % [less, changes])
 		check(seen < 0.02 and dim > 0.8, "only while it is dark (less movement: %s): moved %.2f, dimmed to %.2f" % [less, seen, dim])
+		check(slid < 6.0, "the bubble opens where it stays: it slid %.1f" % slid)
 		check(not main.close.is_on(), "it is over")
 	sim.state.options = {}
 	main.apply_wishes()

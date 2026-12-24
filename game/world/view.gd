@@ -192,6 +192,11 @@ func blink() -> void:
 	_fade_in = BLINK
 
 
+## Whether the picture is still going dark, and shows the view before.
+func is_leaving() -> bool:
+	return _fade_in > 0.0
+
+
 ## What the player's hand has done becomes part of where the view starts from.
 func _let_go() -> void:
 	if not _now.is_empty():
