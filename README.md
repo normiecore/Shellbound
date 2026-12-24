@@ -59,6 +59,10 @@ first two change, and players see none of them.
   `core/visits.gd`; `friends/neighbours.gd` shows them and `friends/letters.gd` carries them. `visits_test.gd` checks the
   rules and `visits_play_test.gd` plays two phones with a pretend iCloud. `VISITS=1` runs `month_test.gd` and
   `tide_test.gd` as they are with it on.
+- Whoever lives at a friend's home is shown by `friends/locals_away.gd`, and what they say to a visitor is in
+  `data/visiting.json` (`core/locals.gd`). A visit never moves a story. Somebody new who can live, ride or call at a home
+  needs lines there. `visit_locals_test.gd` plays it, and `visit_full_test.gd` compares the fullest home there can be on
+  both phones, so a new thing that friends can't see properly fails there by itself.
 - The game's name in anything a player reads comes from `config/name` in `project.godot` by way of `core/game_name.gd`.
   Words in `data/` write it as `{game}`. The photo, camera and microphone lines in `export_presets.cfg` name it as well.
 - The picture shown while the game starts moves (`ui/cover.gd`, `look/shaders/cover.gdshader`), which needs frames while

@@ -62,9 +62,7 @@ func weather() -> String:
 
 
 func step(dt: float) -> void:
-	var person: Vector3 = game.person.global_position
-	_still = _still + dt if person.distance_to(_was_at) < 0.004 and not game.walker.is_walking() else 0.0
-	_was_at = person
+	_look_who_stands_still(dt)
 	if (game.shore != null) != _was_ashore:
 		_was_ashore = not _was_ashore
 		_landed = game.time()
@@ -73,6 +71,18 @@ func step(dt: float) -> void:
 	if not game.rooms.on():
 		going_by.step(dt)
 		_look_round(dt)
+
+
+## The part of it that goes on at a friend's: whoever is about on their beach.
+func step_ashore(dt: float) -> void:
+	_look_who_stands_still(dt)
+	_look_after_shore(dt)
+
+
+func _look_who_stands_still(dt: float) -> void:
+	var person: Vector3 = game.person.global_position
+	_still = _still + dt if person.distance_to(_was_at) < 0.004 and not game.walker.is_walking() else 0.0
+	_was_at = person
 
 
 ## Those with a place of their own count as met too, once they have been seen from close by.

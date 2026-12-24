@@ -35,12 +35,17 @@ static func is_on(sim: Sim) -> bool:
 	return Named.ready(sim, TELLS, now).get("id", "") == CHAPTER
 
 
+## Everybody the player knows, but not somebody whose story hasn't had him out of his bath yet.
+static func comes(sim: Sim, id: String) -> bool:
+	return id == "keith" or Named.is_met(sim, id) and (id != "walter" or Named.is_told(sim, "walter", "voice"))
+
+
 static func here(sim: Sim, place: String, light: String) -> Dictionary:
 	if place != "long_sand" or light not in ["dusk", "night"] or not is_on(sim):
 		return {}
 	var out := {}
 	for id: String in STANDS:
-		if Named.is_met(sim, id) or id == "keith":  # Who comes along, whatever he thinks of you.
+		if comes(sim, id):  # Who comes along, whatever he thinks of you.
 			out[id] = {"at": STANDS[id][0], "yaw": STANDS[id][1], "act": "stand" if id == "keith" else "", "live": _in_the_dark}
 	if out.has("sid"):
 		out.sid.live = _sid
@@ -85,7 +90,7 @@ func _build(s: Shore, sim: Sim) -> void:
 	_floor = s.floor_at
 	var glass := MeshKit.new(6)
 	for id: String in STANDS:
-		if Named.is_met(sim, id) or id == "keith":
+		if comes(sim, id):
 			var by: Vector3 = STANDS[id][0]
 			by += Vector3(0.30 * signf(by.x - NEST.x), 0, -0.22)
 			by.y = s.floor_at(by.x, by.z)

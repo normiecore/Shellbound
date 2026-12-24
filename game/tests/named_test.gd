@@ -31,7 +31,9 @@ func written() -> void:
 	var long := 0
 	for id: String in Named.all():
 		for c: Dictionary in Named.chapters(id):
-			long = maxi(long, c.get("says", []).size())
+			var said: Array = c.get("says", [])
+			# Two that differ only in what they wait for are never both said.
+			long = maxi(long, said.size() - said.filter(func(l: Variant) -> bool: return l is Dictionary).size() / 2)
 	check("nobody says more than four things in a row", long <= 4)
 
 

@@ -34,6 +34,11 @@ const BY_NAME := ["chose", "view", "tie", "berg"]
 const PASSING := ["placed", "tag", "garden", "things", "worn", "have", "crabs", "crab_age", "night", "evening", "at"]
 
 
+## Whether something waits for this and not only for its end: a line that could be said any day until then is no news.
+static func fits_now(wants: Array) -> bool:
+	return wants.any(func(w: Dictionary) -> bool: return not w.has("not"))
+
+
 ## Whether everything asked for is so. Nothing asked for is always so.
 static func met(sim: Sim, wants: Array) -> bool:
 	return wants.all(func(w: Dictionary) -> bool: return holds(sim, w))

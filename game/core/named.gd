@@ -210,7 +210,7 @@ static func small_talk(sim: Sim, id: String) -> String:
 		if l is Dictionary and not Deeds.met(sim, l.get("after", [])):
 			continue
 		var words: String = l if l is String else l.say
-		var worth := 2.0 * int(said.get(_key(words), 0)) + float(l is String)
+		var worth := 2.0 * int(said.get(_key(words), 0)) + float(l is String or not Deeds.fits_now(l.get("after", [])))
 		if worth < least:
 			least = worth
 			best = words

@@ -39,4 +39,4 @@ static func first_words(sim: Sim) -> String:
 
 ## The lines of a chapter as this home hears them.
 static func lines(sim: Sim, id: String, chapter: Dictionary) -> Array:
-	return chapter.get(first_words(sim), Named.lines(sim, chapter)) if not Named.is_met(sim, id) else Named.lines(sim, chapter)
+	return Locals.back(sim, id) + chapter.get(first_words(sim), Named.lines(sim, chapter)) if not Named.is_met(sim, id) else Named.lines(sim, chapter)

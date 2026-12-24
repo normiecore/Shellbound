@@ -8,6 +8,7 @@ extends Node
 var game: Node
 var cast: Array[Callable] = []
 var talking_to := ""  ## Whoever has the player's attention: they stay where they are until this is "" again.
+var _another_day := {}  ## When the player said they would rather hear it another day, by who had asked.
 var _before := {}  ## How often somebody who won't talk yet was touched, so that they don't do the same thing twice running.
 
 
@@ -34,15 +35,22 @@ func about() -> Array:
 	for id: String in Named.all():
 		var there := node_of(id)
 		if there:
-			out.append({"node": there, "new": Named.manner(game.sim, id, game.clock.now()) == "news", "touch": talk.bind(id, there)})
+			out.append({"node": there, "new": manner(id) == "news", "touch": talk.bind(id, there)})
 	return out
+
+
+## As Named.manner, but somebody who was asked to wait for another day has only their usual talk until then.
+func manner(id: String) -> String:
+	var now: float = game.clock.now()
+	var out := Named.manner(game.sim, id, now)
+	return "talks" if out == "news" and _another_day.has(id) and Named.nights(_another_day[id], now) < 1 else out
 
 
 ## Somebody was touched. Gives whether they had anything to say or do.
 func talk(id: String, node: Node3D) -> bool:
 	var now: float = game.clock.now()
 	var next := {}
-	match Named.manner(game.sim, id, now):
+	match manner(id):
 		"":
 			return false
 		"not_yet":
@@ -56,7 +64,9 @@ func talk(id: String, node: Node3D) -> bool:
 		return _small_talk(id, node)
 	if next.get("tender", "") != "":
 		_say(id, node, [next.tender], func() -> void:
-			game.hud.open_choice(Named.about(id).name, [["Go on", _tell.bind(id, node, next)], ["Another day", game.hud.close]], game.hud.close))
+			game.hud.open_choice(Named.about(id).name, [["Go on", _tell.bind(id, node, next)], ["Another day", func() -> void:
+				_another_day[id] = game.clock.now()
+				game.hud.close()]], game.hud.close))
 	else:
 		_tell(id, node, next)
 	return true
@@ -78,7 +88,7 @@ func _small_talk(id: String, node: Node3D) -> bool:
 
 ## A chapter counts once all of it has been heard, and one with a question once that has its answer.
 func _tell(id: String, node: Node3D, chapter: Dictionary) -> void:
-	_say(id, node, Named.lines(game.sim, chapter), func() -> void:
+	_say(id, node, Locals.back(game.sim, id) + Named.lines(game.sim, chapter), func() -> void:
 		if not chapter.has("choice"):
 			_told(id)
 			return
