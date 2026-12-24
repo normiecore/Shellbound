@@ -11,8 +11,11 @@ const EAVES := 0.32  ## How far a roof goes past its walls.
 const STEEP := 0.86
 const HIGHEST := 1.4  ## No roof is higher than this from its eaves, however wide it is.
 const COURSE := 0.24
-const WALL := {"timber": ["boards", "e9dcc0", "7f5a42", "e0663f"], "stone": ["stone", "bdb4a4", "6f5a4c", "2f7f8f"], "lime": ["plaster", "e58a68", "f2e4c6", "2f7f8f"], "reed": ["wicker", "cdbb93", "7a6a4a", "4f8f97"]}  ## What it is made of, its colour, that of its posts and that of its door.
-const ROOF := {"shingle": ["boards", ["8fa9a6", "7b9794", "a3b9b4"]], "tile": ["tiles", ["cf5a3a", "b9482f", "dd7a4c"]], "thatch": ["thatch", ["d9b66a", "c9a357", "e2c581"]], "shell": ["tiles", ["e9b39a", "d98a78", "f3dcc4"]], "turf": ["moss", ["6f9a52", "5f8a4c", "83ab5c"]]}
+const WALL := {"timber": ["boards", "e9dcc0", "7f5a42", "e0663f"], "stone": ["stone", "bdb4a4", "6f5a4c", "2f7f8f"], "lime": ["plaster", "e58a68", "f2e4c6", "2f7f8f"], "reed": ["wicker", "cdbb93", "7a6a4a", "4f8f97"],
+	"shells": ["plaster", "f4d9c8", "fff4e4", "3f8790"], "clay": ["brick", "c8694a", "f2e4c6", "3f7f86"], "glass": ["ice", "8fd0c8", "f4ecd8", "e58a68"]}  ## What it is made of, its colour, that of its posts and that of its door.
+const ROOF := {"shingle": ["boards", ["8fa9a6", "7b9794", "a3b9b4"]], "tile": ["tiles", ["cf5a3a", "b9482f", "dd7a4c"]], "thatch": ["thatch", ["d9b66a", "c9a357", "e2c581"]], "shell": ["tiles", ["e9b39a", "d98a78", "f3dcc4"]], "turf": ["moss", ["6f9a52", "5f8a4c", "83ab5c"]],
+	"copper": ["brass", ["6fb5a4", "5f9f92", "8cc8b4"]], "glass": ["ice", ["9ad6cf", "b9e3c6", "e9f3e4"]]}
+const PANES := ["8fd0c8", "a9dcc0", "dff0e6", "7fbcd0", "8fcbb0"]  ## Sea glass.
 const TRIM := Color("fffaf0")
 
 enum { WHOLE, INSIDE, PLAN, WALLS, HIDDEN }  ## How a floor is shown: closed; open towards the eye; the same for all, for drawing; with every wall but no roof; and not at all.
@@ -260,6 +263,24 @@ static func _wall(m: MeshKit, xf: Transform3D, of: String, kind: String, ends: b
 					for j in k:
 						box.call(Vector3(x - wide * 0.5 + (j + 0.5) * wide / k, y - high * 0.5 + (i + 0.5) * high / n, 0), Vector3(wide / k * 0.97, high / n * 0.97, 0.16), m.vary(tone, 0.07), 0.012)
 				box.call(Vector3(x, y, 0), Vector3(wide, high, 0.11), tone.darkened(0.3))
+			"glass":
+				var n := maxi(1, roundi(high / 0.42))
+				var k := maxi(1, roundi(wide / 0.34))
+				m.glow = 0.22
+				for i in n:
+					for j in k:
+						var pick := absi(hash([seed_value, i, j, x, y]))
+						box.call(Vector3(x - wide * 0.5 + (j + 0.5) * wide / k, y - high * 0.5 + (i + 0.5) * high / n, 0), Vector3(wide / k - 0.035, high / n - 0.035, 0.09), m.vary(Color(PANES[0 if pick % 3 == 0 else pick % 5]), 0.03))
+				m.glow = 0.0
+				m.stuff = "wood"
+				box.call(Vector3(x, y, 0), Vector3(wide, high, 0.055), frame)
+			"shells":
+				box.call(Vector3(x, y, 0), Vector3(wide, high, 0.11), m.vary(tone, 0.015))
+				for i in roundi(wide * high * 3.6):  # Pressed in on both sides, wherever they fell.
+					var pick := hash([seed_value, i, x, y])
+					var at := Vector3(x + wide * 0.8 * (posmod(pick, 97) / 96.0 - 0.5), y + high * 0.9 * (posmod(pick / 97, 61) / 60.0 - 0.5), 0.055 if i % 2 else -0.055)
+					m.stuff = "spiral_shell"
+					m.ball(xf * (at + Vector3(0, 0, -0.5)), (xf.basis * Vector3(0.105, 0.095, 0.04)).abs(), Color(["e8866a", "fffaf0", "c96f62", "f0b96a"][absi(pick) % 4]), 7, 3)
 			_:
 				box.call(Vector3(x, y, 0), Vector3(wide, high, 0.11), m.vary(tone, 0.015))
 		m.stuff = "wood"
@@ -493,8 +514,9 @@ static func _gable(m: MeshKit, r: Rect2i, lengthways: bool, more: Array, made: D
 				var kind: String = kind_at.call((x0 + x1) * 0.5, s * half * (i + 0.5) / rows)
 				var tones: Array = ROOF[kind][1]
 				var thick: float = {"thatch": 0.10, "turf": 0.08}.get(kind, 0.045)
-				var bumps: float = {"tile": 0.045, "thatch": 0.02, "turf": 0.012}.get(kind, 0.0)
+				var bumps: float = {"tile": 0.045, "thatch": 0.02, "turf": 0.012, "copper": 0.02}.get(kind, 0.0)
 				m.stuff = ROOF[kind][0]
+				m.glow = 0.2 if kind == "glass" else 0.0
 				var n := 1 if rough else maxi(1, roundi((x1 - x0) * (3.0 if kind == "tile" else 2.0)))
 				var flat := kind == "shingle"
 				var lip := 2 if thick > 0.05 else 1  # What is thick shows its cut edge.
@@ -508,6 +530,7 @@ static func _gable(m: MeshKit, r: Rect2i, lengthways: bool, more: Array, made: D
 					func(u: float, _v: float, _p: Vector3) -> Color:
 						var pick := absi(hash([int(u * n), i, j, s]))
 						return m.vary(Color(tones[i % 3 if kind == "thatch" else (0 if pick % 5 else 1 + pick % 2)]), 0.04), false, false)
+	m.glow = 0.0
 	if rough:
 		return
 	m.stuff = "wood"
