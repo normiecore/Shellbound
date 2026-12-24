@@ -547,8 +547,9 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	var near: Array = shore.people.keys()
 	near.sort_custom(func(a: String, b: String) -> bool: return game.screen_gap(shore.people[a].global_position + Vector3(0, 0.8, 0), at) < game.screen_gap(shore.people[b].global_position + Vector3(0, 0.8, 0), at))
+	var closer: float = minf(quiet, game.whereabouts.gap(at))  # They have neighbours now, who sit beside them.
 	for who: String in near:
-		if game.screen_gap(shore.people[who].global_position + Vector3(0, 0.8, 0), at) < game.REACH * 1.2:
+		if game.screen_gap(shore.people[who].global_position + Vector3(0, 0.8, 0), at) < minf(game.REACH * 1.2, closer):
 			go_and_talk(who)
 			return
 	var other: float = game.stories.points(shore).reduce(func(least: float, p: Array) -> float: return minf(least, game.screen_gap(p[1], at)), INF)

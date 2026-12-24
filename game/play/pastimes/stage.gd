@@ -5,6 +5,7 @@ extends Pastime
 
 const LIFT := 0.55
 const SWING := 0.85
+const BEHIND := 16.0  ## Points by which whoever stands there goes first.
 
 var _hopping := -1
 var _busy := false
@@ -65,7 +66,7 @@ func _things() -> Array:
 func _under(at: Vector2) -> Dictionary:
 	var best := {}
 	for t: Dictionary in _things():
-		t.gap = game.screen_gap(t.at, at)
+		t.gap = game.screen_gap(t.at, at) + (0.0 if t.what == "plank" else BEHIND)
 		if t.gap < game.REACH * t.far and (best.is_empty() or t.gap / t.far < best.gap / best.far):
 			best = t
 	return best

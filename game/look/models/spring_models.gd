@@ -5,7 +5,7 @@ extends RefCounted
 
 const WIDE := 0.60  ## The water, from its middle.
 const WATER := 0.25  ## Its height over the ground.
-const JUG := Vector3(0.93, 0.0, 0.42)  ## Beside the ring, seen from its middle.
+const JUG := Vector3(0.70, 0.0, 0.66)  ## Beside the ring, seen from its middle.
 const MOUTH := Vector3(-0.10, 0.62, -0.62)  ## Of the pipe.
 const STONE := Color("a7ab9b")
 const DARK := Color("6d766c")

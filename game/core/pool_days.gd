@@ -9,7 +9,7 @@ const CAVES := "sounding_caves"
 const HOME := "home"
 const SPRING := Vector2i(11, -3)  ## The tile of the warm spring, beside the towels.
 const BED := Vector2i(12, -2)  ## The bed of towels.
-const IN_WATER := Vector3(3.52, 0.97, -10.54)
+const IN_WATER := Vector3(3.52, 1.09, -10.54)
 const ON_EDGE := Vector3(4.16, 1.25, -10.62)  ## On the stones round it.
 const OTHER_EDGE := Vector3(2.86, 1.25, -10.68)
 const IN_BED := Vector3(4.44, 1.03, -9.56)
@@ -120,10 +120,10 @@ static func _button(sim: Sim, place: String, light: String) -> Dictionary:
 		return {}
 	var tells := next(sim, "button")
 	if tells == "fall":
-		return {"at": UNDER_FIG, "yaw": 0.4, "act": "lie", "mood": "sad", "high": 0.25}
+		return {"at": UNDER_FIG, "yaw": 0.4, "act": "lie", "mood": "sad", "high": 0.25, "now": true}
 	if is_in_bed(sim):
 		var cared := Named.did(sim, "button", "splint") > 0
-		return {"at": IN_BED, "yaw": 0.35, "act": "sleep" if light == "night" and tells == "" else "lie", "mood": "" if cared else "sad", "high": 0.25}
+		return {"at": IN_BED, "yaw": 0.35, "act": "sleep" if light == "night" and tells == "" else "lie", "mood": "" if cared else "sad", "high": 0.25, "now": true}
 	if tells in ["up", "asks", "leaf"]:
 		return {"at": FROM_THERE, "yaw": 0.3, "act": "ask" if tells == "asks" else "", "mood": "glad" if tells == "up" else ""}
 	if not told(sim, "button:met"):

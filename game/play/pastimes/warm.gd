@@ -3,7 +3,8 @@ extends Pastime
 ## whoever sits in it sinks a little lower. It can be done as often as anybody likes, and it never gets cold for want of it.
 ## A touch on the pipe is answered from its other end, a long way off, if somebody there is singing.
 
-const FAR := 1.0
+const FAR := 1.2
+const BEHIND := 8.0  ## Points by which whoever sits there goes first.
 const NOTES := [0, 4, 7]
 
 var _run := 0
@@ -62,7 +63,7 @@ func _spots() -> Array:
 func _under(at: Vector2) -> Array:
 	var best := []
 	for s: Array in _spots():
-		var gap: float = game.screen_gap(s[1], at)
+		var gap: float = game.screen_gap(s[1], at) + BEHIND
 		if gap < game.REACH * FAR and (best.is_empty() or gap < best[2]):
 			best = [s[0], s[1], gap]
 	return best
@@ -118,8 +119,8 @@ func _pour() -> void:
 	sound("clink", 0.4, 0.9)
 	game.buzz(0.12)
 	var rests := Transform3D(Basis.IDENTITY, SpringModels.JUG)
-	var held := Transform3D(Basis(Vector3.UP, 0.35), Vector3(0.80, 0.62, 0.30))
-	var tips := Transform3D(Basis(Vector3.UP, 0.35) * Basis(Vector3.BACK, 1.15), Vector3(0.72, 0.62, 0.26))
+	var held := Transform3D(Basis(Vector3.UP, 0.35), Vector3(0.74, 0.62, 0.34))
+	var tips := Transform3D(Basis(Vector3.UP, 0.35) * Basis(Vector3.BACK, 1.15), Vector3(0.66, 0.62, 0.30))
 	var move := func(from: Transform3D, to: Transform3D) -> Callable:
 		return func(k: float) -> void: jug.transform = from.interpolate_with(to, smoothstep(0.0, 1.0, k))
 	var t := jug.create_tween()

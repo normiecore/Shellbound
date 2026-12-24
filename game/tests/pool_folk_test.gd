@@ -11,13 +11,16 @@ func play() -> void:
 	light("day")
 	await stand_on("river_mouth")
 	river = main.shore
-	main.walker.enter(Vector2i(12, -1), river.at, river.can_walk)
+	main.walker.enter(Vector2i(11, -1), river.at, river.can_walk)
+	await wait(2.5)
 	if wants("days"):
 		the_days()
 	if wants("pour"):
 		await the_jug()
 	if wants("nurse"):
 		await the_bed()
+	if wants("talk"):
+		await the_talks()
 	if wants("looks"):
 		await the_looks()
 
@@ -34,6 +37,10 @@ func told(chapters: Dictionary, done := {}) -> void:
 		sim.state.neighbours[who] = kept
 	Named.ensure(sim)
 	river.show_life(sim)
+	for id: String in ALL:  # Wherever they were seen last.
+		for s: Variant in main.whereabouts.spots.values():
+			if is_instance_valid(s):
+				s.take_away(id)
 	main.whereabouts.begin()
 
 
@@ -60,6 +67,27 @@ func the_days() -> void:
 						check(here[who].at is Vector3 or here[who].at is Vector2i, "%s stands somewhere" % who)
 				check(at.size() == 1, "%s after '%s' at %s is in one place: %s" % [who, c, l, at])
 	told({})
+
+
+## A touch on each finds that one, however close they sit, and every chapter there can be heard in its place.
+func the_talks() -> void:
+	told({})
+	await wait(2.0)
+	for each: Array in [["walter", Vector2i(11, -1)], ["button", Vector2i(12, -3)], ["monty", Vector2i(4, -2)]]:
+		main.walker.enter(each[1], river.at, river.can_walk)
+		await wait(3.0)
+		var node: Node3D = main.whereabouts.node_of(each[0])
+		check(node != null, "%s is there" % each[0])
+		if node:
+			await tap_at(on_screen(main.whereabouts._high(PoolDays.POOL, each[0])))
+			await until(func() -> bool: return main.whereabouts.talking_to() == each[0], "a touch on %s talks to them" % each[0], 12.0)
+			await wait(1.5)
+			await picture("talk_" + each[0])
+			for i in 12:
+				if main.hud.is_open():
+					await tap_at(Vector2(195, 300))
+					await wait(0.6)
+			check(Named.is_told(sim, each[0], "met"), "and %s is met" % each[0])
 
 
 func the_jug() -> void:
@@ -113,9 +141,9 @@ func the_bed() -> void:
 
 func the_looks() -> void:
 	main.hud.hush()
-	for each: Array in [["first", {}, {}, "day", Vector2i(12, -1)], ["stage", {}, {}, "day", Vector2i(4, -2)], ["known", {"walter": ["met", "bath"], "button": ["met"], "monty": ["met"]}, {"walter": ["warm"]}, "dusk", Vector2i(10, -4)],
-			["low", {"walter": upto("walter", "quiet"), "button": upto("button", "up"), "pearl": ["met"]}, {"walter": ["warm"]}, "day", Vector2i(12, -1)],
-			["together", {"walter": upto("walter", "after"), "button": upto("button", "up"), "pearl": upto("pearl", "home")}, {"walter": ["warm"]}, "day", Vector2i(12, -1)]]:
+	for each: Array in [["first", {}, {}, "day", Vector2i(11, -2)], ["stage", {}, {}, "day", Vector2i(4, -2)], ["known", {"walter": ["met", "bath"], "button": ["met"], "monty": ["met"]}, {"walter": ["warm"]}, "dusk", Vector2i(10, -4)],
+			["low", {"walter": upto("walter", "quiet"), "button": upto("button", "up"), "pearl": ["met"]}, {"walter": ["warm"]}, "day", Vector2i(11, -2)],
+			["together", {"walter": upto("walter", "after"), "button": upto("button", "up"), "pearl": upto("pearl", "home")}, {"walter": ["warm"]}, "day", Vector2i(11, -2)]]:
 		told(each[1], each[2])
 		if each[0] == "together":
 			for who: String in ["walter", "pearl"]:

@@ -18,6 +18,7 @@ var _wound := 0
 var _last := Vector2.INF
 var _sat := 0.0
 var _asleep := false
+var _look_in := 0.0
 
 
 func begin() -> void:
@@ -48,6 +49,12 @@ func _needs() -> String:
 
 ## Until the splint is on there is none to be seen.
 func step(dt: float) -> void:
+	_look_in -= dt
+	if _look_in <= 0.0 and not on and _river():  # What a talk has just changed is there when it ends.
+		_look_in = 0.4
+		if not game.close.is_on():
+			PoolHome.dress(game.shore, game.sim)
+			PoolStage.dress(game.shore, game.sim)
 	var him := _him()
 	if him:
 		var on_leg := 1.0 if Named.did(game.sim, "button", "splint") > 0 and PoolDays.is_in_bed(game.sim) else 0.0
