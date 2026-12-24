@@ -99,6 +99,15 @@ func _all() -> void:
 		check(it.end.times <= 7, "%s: a touch on the sky is not for it" % id)
 		await wait(4.0)
 		check(it.end.tied().length() < 9.0, "%s keeps hold of its string" % id)
+	it.show_end("kite")
+	await wait(1.0)
+	await tap_at(on_screen(it._over.to_global(it.end.middle)))
+	await wait(0.4)
+	var was: Vector3 = it.end.body.position
+	it.end.touch()
+	it.end.times += 1
+	await wait(0.05)
+	check(it.end.body.position.distance_to(was) < 0.5, "a touch while the kite loops doesn't throw it to the other side")
 	await stroke([Vector2(100, 400), Vector2(300, 400)], 0.4)
 	check(absf(main.view.turn) > 0.3 and absf(main.view.turn) <= 1.1, "a thumb looks round")
 	await wait(60.0)

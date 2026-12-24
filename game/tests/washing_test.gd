@@ -84,7 +84,16 @@ func the_line() -> void:
 		if line.is_open():
 			break
 	check(line.is_open() and sim.seen("cupboard_open"), "and the line lets go")
-	await wait(4.0)
+	line.leave()
+	await wait(1.0)
+	check(line._swung == 1.0 and not line._tied.visible, "left in the middle, the door is open all the same")
+	# Called away with the last thing held over its place: all five are right, and nothing has let go yet.
+	sim.state.quiet.washing.erase("open")
+	await through_file()
+	line.start()
+	await wait(1.0)
+	check(line.is_open(), "all five right from the start open it too")
+	await wait(3.0)
 	await picture("sees")
 	await until(func() -> bool: return not line.on, "the door has opened", 20.0)
 	await picture("door")
@@ -133,8 +142,10 @@ func the_jetty() -> void:
 	main.islanders.talk("nell")
 	await wait(2.0)
 	check(end.on, "a word with her is the end of it")
+	await until(func() -> bool: return cove.people.nell.action != "", "she holds the cup", 5.0)
 	end.back()
 	await wait(1.0)
+	check(cove.people.nell.action == "", "she lets her arms down when they go")
 	check(end.is_next() and not sim.seen("told:cup"), "called away in the middle, she is there again")
 	main.islanders.talk("nell")
 	for i in 90:

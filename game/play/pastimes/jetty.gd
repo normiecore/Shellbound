@@ -88,6 +88,9 @@ func ended() -> void:
 	if is_instance_valid(_cup):
 		_cup.queue_free()
 	_cup = null
+	var nell := _nell()
+	if nell:
+		nell.action = ""
 	var crab: CrabModel = game.crab
 	crab.give = 0.0
 	crab.tap_claw = 0.0

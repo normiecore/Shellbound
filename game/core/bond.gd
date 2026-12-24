@@ -18,8 +18,13 @@ static func ensure(sim: Sim) -> void:
 	# A home from before this: the days on which anything was written down, if the crab was ever scratched or given something.
 	var days := {}
 	for e: Dictionary in sim.state.events:
-		days[floori(float(e.t) / 86400.0)] = true
+		days[day_of(float(e.t))] = true
 	sim.state.bond = {"days": mini(days.size(), _sum(sim)), "last": -1, "sum": _sum(sim), "left_utc": null}
+
+
+## The day it is where the player lives, so an evening and the next morning are two.
+static func day_of(now: float) -> int:
+	return floori((now + GameClock.zone()) / 86400.0)
 
 
 static func _sum(sim: Sim) -> int:
@@ -37,7 +42,7 @@ static func step(sim: Sim, now: float) -> void:
 	if sum == int(b.sum):
 		return
 	b.sum = sum
-	var today := floori(now / 86400.0)
+	var today := day_of(now)
 	if today > int(b.last) or int(b.last) > today + 1:  # A day the clock has gone back over is not another one.
 		b.last = today
 		b.days = int(b.days) + 1
