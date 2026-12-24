@@ -17,6 +17,7 @@ func play() -> void:
 
 func rules() -> void:
 	await old_homes()
+	await unnoticed()
 	await tipped()
 	await everybody()
 	await called_away()
@@ -59,6 +60,21 @@ func old_homes() -> void:
 	check(room._out.visible and room.idea().is_empty(), "later it is there, and Nipper has nothing to say while nobody lives in it")
 
 
+## Somebody lives there, from before there was a room or because the words went by too quickly. Then a light catches it.
+func unnoticed() -> void:
+	light("day")
+	main.view.recentre()
+	await wait(3.0)
+	check(not room._star.visible, "nothing glints while nobody lives there")
+	SeaLife.let_in(sim, "fish")
+	await until(func() -> bool: return room._star.visible, "with somebody in there it does", 8.0)
+	main.ideas_on = false
+	await wait(3.0)
+	check(not room._star.visible, "but not for those who want no ideas")
+	main.ideas_on = true
+	empty_out()
+
+
 func tipped() -> void:
 	light("dusk")
 	sim.state.crab.place = "long_sand"
@@ -93,6 +109,7 @@ func tipped() -> void:
 	check(room._root == null and not room._leaving, "with nothing left behind")
 	await through_file()
 	check(int(SeaLife.who(sim).octopus.n) == 1, "it still lives there after the game was closed")
+	check(not room._star.visible and not room.is_news(), "nothing glints there once it has been found")
 	main.view.recentre()
 	await wait(2.0)
 	var at := on_screen(main.home.to_global(room.mouth()))
@@ -177,6 +194,11 @@ func shots() -> void:
 		room._leap = 0.0
 		await wait(0.45)
 		await picture("garden")
+	if wants("glint"):
+		SeaLife.let_in(sim, "fish")
+		main.view.recentre()
+		await until(func() -> bool: return room._star.visible and room._star.scale.x > 1.0, "it glints")
+		await picture("glint")
 	if wants("laid"):  # The squares of garden that come nearest to the barnacle.
 		SeaLife.let_in(sim, "fish")
 		for y in 3:

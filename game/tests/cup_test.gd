@@ -31,6 +31,7 @@ func rules() -> void:
 	await everyone()
 	await left_alone()
 	await halfway()
+	await in_passing()
 	await out_of_the_way()
 
 
@@ -117,6 +118,30 @@ func not_yet() -> void:
 	cup.begin()
 	check(cup.stage == cup.ROD and cup.inside == "", "something no longer known is an empty cup")
 	sim.state.erase("quiet")
+	cup.begin()
+
+
+## The cane and the string reach across half the picture. A touch on what is seen past them isn't meant for the cup.
+func in_passing() -> void:
+	light("day")
+	for low: float in [0.0, 1.0]:
+		cup.kept().at = "water" if low else "rod"
+		cup.begin()
+		main.view.recentre()
+		await wait(2.0)
+		var knot: Vector3 = cup._sling.global_transform * Vector3(0, SeaCupModels.KNOT, 0)
+		var tip: Vector3 = cup._rod.global_transform * (SeaCupModels.LINE[-1] as Vector3)
+		var past: Array[Vector3] = [cup._rod.global_transform * (SeaCupModels.LINE[3] as Vector3), tip]
+		if low:
+			past.append_array([tip.lerp(knot, 0.3), tip.lerp(knot, 0.6)])
+		for p in past:
+			check(not cup.tap_home(on_screen(p), Vector3.ZERO, Vector3.DOWN), "the cane or the string, with the cup at %d, is not a way in: %s" % [low, on_screen(p)])
+		check(cup.gap_to(on_screen(cup._rod.global_transform * Vector3(-0.05, 0.30, 0))) < 1.0, "where the rod stands is, with the cup at %d" % low)
+	var there: Vector3 = main.home.tile_middle(Vector2i(2, 2))
+	var eye: Vector3 = main.view.global_position
+	there = main.home.to_global(there)
+	check(cup.is_hidden(eye + (there - eye) * 1.5) and not cup.is_hidden(eye + (there - eye) * 0.5), "nothing answers from behind the garden")
+	cup.kept().at = "rod"
 	cup.begin()
 
 

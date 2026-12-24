@@ -13,6 +13,17 @@ page is not about it.
 ## Next build
 
 New
+- Something glints at home when there is a place you haven't found yet.
+
+Fixed
+- The fishing rod no longer catches touches meant for what is behind it. Touch the cup to begin.
+
+Please try
+- Touch around the rod, then begin on purpose. Does each do what you meant?
+
+## 20261224.1014
+
+New
 - Build rooms: draw walls and roofs with a finger, using the trowel beside the satchel.
 - Four kinds of wall and four of roof. Draw one over another to change it.
 - A new ground to lay, and a reason to try them all.

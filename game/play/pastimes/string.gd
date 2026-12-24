@@ -103,17 +103,17 @@ func tap_ashore(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 	return true
 
 
-## How far a touch is from the stone or the string. 1 is as far as a touch still counts.
+## How far a touch is from the stone or from as much of the string as can be reached. 1 is as far as a touch still counts.
 func gap_to(at: Vector2) -> float:
 	var best := INF
 	var before := Vector2.INF
-	for y: float in [0.0, 1.0, 2.0, 3.5, 5.0, 7.0, 9.0]:
+	for y: float in [0.0, 1.0, 2.0, 3.5]:
 		var p: Vector3 = _shore.to_global(_foot() + Vector3(0, y - 0.4, 0))
 		if game.view.is_position_behind(p):
 			break
 		var here: Vector2 = game.view.unproject_position(p)
 		if before != Vector2.INF:
-			best = minf(best, at.distance_to(Geometry2D.get_closest_point_to_segment(at, before, here)) / 22.0)
+			best = minf(best, at.distance_to(Geometry2D.get_closest_point_to_segment(at, before, here)) / 16.0)
 		else:
 			best = at.distance_to(here) / 40.0
 		before = here
