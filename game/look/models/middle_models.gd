@@ -5,12 +5,12 @@ extends RefCounted
 
 const Pool := preload("res://look/models/pool_models.gd")
 const BARK := Color("93806a")
-const LEAF := Color("3b7f4a")
+const LEAF := Color("4f9150")
 const TURF := Color("7f9552")
 const SUNNY := Color("b9c46c")
-const EARTH := Color("c0925f")
+const EARTH := Color("bd9a72")
 const DARK := Color("33231a")
-const STONE := Color("c6bda6")
+const STONE := Color("d3c5a4")
 const MATT := -1.75
 
 
@@ -203,7 +203,7 @@ static func mound(m: MeshKit, p: Vector3) -> void:
 		var i := roundi(v * 5.0)
 		var r: float = [0.62, 0.52, 0.42, 0.35, 0.18, 0.0][i] * (1.0 + 0.05 * sin(a * 3.0) + 0.03 * sin(a * 7.0))
 		return p + Vector3(cos(a) * r, [-0.05, 0.14, 0.33, 0.39, 0.385, 0.385][i], sin(a) * r * 0.90),
-		func(u: float, v: float, _q: Vector3) -> Color: return Color("a87850").lerp(Color("cda272"), smoothstep(0.35, 0.7, v)).darkened(0.05 * sin(u * TAU * 6.0) * (1.0 - v)), true, false)
+		func(u: float, v: float, _q: Vector3) -> Color: return Color("a3866a").lerp(Color("c9ad8c"), smoothstep(0.35, 0.7, v)).darkened(0.05 * sin(u * TAU * 6.0) * (1.0 - v)), true, false)
 	m.glow = 0.0
 	var foot := p + Vector3(0.12, 0.36, -0.10)
 	var top := p + Vector3(0.22, 1.13, -0.20)
@@ -292,7 +292,7 @@ static func seat(m: MeshKit, p: Vector3, half: Vector2, high: float, turn: float
 	var o := m.rng.randf() * TAU
 	var c := m.vary(STONE, 0.03)
 	var on := Basis(Vector3.UP, turn)
-	m.surf(18, 7, func(u: float, v: float) -> Vector3:
+	m.surf(15, 7, func(u: float, v: float) -> Vector3:
 		var a := u * TAU
 		var i := roundi(v * 7.0)
 		var r: float = [0.96, 1.04, 1.04, 0.98, 0.88, 0.60, 0.30, 0.0][i] * (1.0 + 0.05 * sin(a * 3.0 + o) + 0.035 * sin(a * 5.0 - o))
@@ -318,10 +318,10 @@ static func trodden(m: MeshKit, way: Array, wide: float, floor_at: Callable, fad
 	m.surf(6, last * 5, func(u: float, v: float) -> Vector3:
 		var q: Vector2 = on.call(v)
 		var d: Vector2 = (on.call(minf(v + 0.02, 1.0)) - on.call(maxf(v - 0.02, 0.0))).normalized()
-		var thin := smoothstep(0.0, 0.35, v + (1.0 - fades.x)) * smoothstep(0.0, 0.5, 1.0 - v + (1.0 - fades.y))
+		var thin := pow(clampf(v * 6.0 + 1.0 - fades.x, 0.0, 1.0), 0.6) * pow(clampf((1.0 - v) * 2.2 + 1.0 - fades.y, 0.0, 1.0), 0.6)
 		var w := wide * thin * (1.0 + 0.16 * sin(v * last * 4.0 + o + 2.0 * float(u > 0.5)) + 0.09 * sin(v * last * 9.0 - o))
 		q += Vector2(-d.y, d.x) * (u - 0.5) * w
-		return Vector3(q.x, floor_at.call(q.x, q.y) + (0.004 if u in [0.0, 1.0] else 0.022), q.y),
+		return Vector3(q.x, floor_at.call(q.x, q.y) + (0.004 if u in [0.0, 1.0] else 0.032), q.y),
 		func(u: float, v: float, _q: Vector3) -> Color:
 			var k := absf(u - 0.5) * 2.0
 			return Color("d0b485").lerp(Color("b6a272"), smoothstep(0.55, 1.0, k)).darkened(0.04 * sin(v * 40.0 + u * 9.0)), false, false)

@@ -7,8 +7,8 @@ const Pool := preload("res://look/models/pool_models.gd")
 const IN := -39.5  ## Row 0 of this place is this far in, in the landing's space.
 const RING := Vector3(-0.5, 1.65, -31.4)
 const FIG := Vector3(-2.5, 0, -36.45)
-const DOOR := Vector3(6.32, 2.50, -32.62)
-const DOOR_OUT := Vector3(-0.80, 0.0, 0.60)  ## Turned a little towards whoever comes over the saddle, so that it is seen for a door.
+const DOOR := Vector3(6.28, 2.56, -32.66)
+const DOOR_OUT := Vector3(-0.72, 0.0, 0.694)  ## Turned a little towards whoever comes over the saddle, so that it is seen for a door.
 ## The fig's limbs: the way each goes, how far, and how much higher than the fork it ends.
 const LIMBS := [[0.35, 2.35, 1.35], [1.25, 2.55, 0.95], [2.35, 2.45, 1.15], [3.45, 2.35, 1.45], [4.6, 2.0, 1.75], [5.6, 2.2, 1.6]]
 ## For animals: see grass_shoulder.gd.
@@ -19,18 +19,24 @@ const SEATS := {"middle": [["bough", Vector3(-1.75, 5.02, -34.55), 0.3], ["rock"
 static func dress(shore: Shore, n: Nature) -> void:
 	for m: MeshKit in [n.kit, n.tall, n.small]:
 		m.keep_shape = true  # Drawn as smooth as it needs to be.
-	_fig(shore, n)
+	var thin := Nature.new(shore, 31)  # What sinks out of the way and is too small or too fine to throw a shadow.
+	thin.tall.keep_shape = true
+	_fig(shore, n, thin)
 	await Cover.breath()
 	_middle(shore, n)
 	_burrow(shore, n)
 	await Cover.breath()
-	_rims(shore, n)
+	_rims(shore, n, thin)
+	var low := thin.finish(shore._look)[Nature.SINKS]
+	low.set_meta("no_shadow", true)
+	low.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shore.add_child(low)
 	if not Shore.bare:
 		await Cover.breath()
 		_green(shore, n)
 
 
-static func _fig(shore: Shore, n: Nature) -> void:
+static func _fig(shore: Shore, n: Nature, thin: Nature) -> void:
 	var p := Vector3(FIG.x, shore.floor_at(FIG.x, FIG.z), FIG.z)
 	var fork := p + Vector3(0.05, 2.60, 0)
 	Kit.fig_trunk(n.tall, p, shore.floor_at)
@@ -46,15 +52,16 @@ static func _fig(shore: Shore, n: Nature) -> void:
 		Pool.crown(n.tall, fork + Vector3(cos(a) * 0.85, 2.55 + 0.12 * sin(i * 2.0), sin(a) * 0.80), Vector3(1.20, 0.62, 1.15), 7, Kit.LEAF.lightened(0.07), 0.62)
 	Pool.crown(n.tall, fork + Vector3(0, 3.0, 0), Vector3(1.05, 0.55, 1.0), 7, Kit.LEAF.lightened(0.10), 0.70)
 	# Roots let down all round, thickest under the limbs. Over a path they stop well above anybody's hat.
-	for i in 54:
+	for i in 44:
 		var l: Array = LIMBS[i % LIMBS.size()]
 		var a: float = l[0] + n.rng.randf_range(-0.42, 0.42)
 		var far: float = n.rng.randf_range(0.42, 1.12) * l[1]
 		var top := fork + Vector3(cos(a) * far, l[2] * (0.62 + 0.30 * far / l[1]) - 0.02, sin(a) * far)
 		var low := shore.floor_at(top.x, top.z)
 		var lands: bool = shore.kinds.get(Shore.tile_under(top.x, top.z), "") == "great_fig" and i % 3 != 0
-		Kit.hanging_root(n.tall, top, top.y - low + 0.08 if lands else minf(top.y - low - 1.55, n.rng.randf_range(0.7, 1.9)), lands)
+		Kit.hanging_root(thin.tall, top, top.y - low + 0.08 if lands else minf(top.y - low - 1.55, n.rng.randf_range(0.7, 1.9)), lands)
 	n.stands(p)
+	thin.stands(p)
 	shore.shade(Transform3D(Basis.IDENTITY, p), Vector2(1.7, 1.6), 0.7)
 
 
@@ -84,7 +91,7 @@ static func _middle(shore: Shore, n: Nature) -> void:
 
 static func _burrow(shore: Shore, n: Nature) -> void:
 	var floor_y := shore.at(shore.spot("burrow")).y
-	Kit.burrow(n.kit, DOOR, DOOR_OUT, 0.70, floor_y)
+	Kit.burrow(n.kit, DOOR, DOOR_OUT, 0.76, floor_y)
 	Kit.mat(n.small, Vector3(DOOR.x, floor_y + 0.01, DOOR.z) + DOOR_OUT * 0.80, DOOR_OUT)
 	Kit.stovepipe(n.kit, Vector3(7.25, 4.05, -33.35))
 	Kit.mound(n.kit, shore.at(Vector2i(12, 6) + shore._origin))
@@ -93,22 +100,22 @@ static func _burrow(shore: Shore, n: Nature) -> void:
 	post.y = shore.floor_at(post.x, post.z)
 	var light := Kit.lamp_post(n.kit, post, Vector3(0.45, 0, 0.89))
 	shore.extras["lights"] = [Vector4(light.x, light.y, light.z, 0.55), Vector4(DOOR.x - 0.5, DOOR.y + 0.2, DOOR.z + 0.4, 0.35)]
-	for h: Array in [[1, 7, Vector3(0.93, 0, 0.36), 0.40, false], [9, 1, Vector3(-0.15, 0, 0.99), 0.38, true], [12, 12, Vector3(-0.9, 0, 0.44), 0.36, false]]:
+	for h: Array in [[1, 7, Vector3(0.93, 0, 0.36), 0.36, false], [9, 1, Vector3(-0.15, 0, 0.99), 0.38, true], [3, 13, Vector3(0.45, 0, 0.89), 0.34, false]]:
 		var p := shore.at(Vector2i(h[0], h[1]) + shore._origin) + (h[2] as Vector3) * 0.22
 		Kit.shut_hole(n.kit, Vector3(p.x, shore.floor_at(p.x, p.z) + h[3] * 0.80, p.z), h[2], h[3], h[4])
 
 
-static func _rims(shore: Shore, n: Nature) -> void:
+static func _rims(shore: Shore, n: Nature, thin: Nature) -> void:
 	for t: Array in Middle.TREES:
 		var p := shore.at(Vector2i(t[0], t[1]) + shore._origin)
-		n.put(t[2], p, t[0] * 1.7 + t[1], t[3], Nature.SINKS, Color(0.90, 1.0, 0.88), 0.026)
+		n.put(t[2], p, t[0] * 1.7 + t[1], t[3], Nature.SINKS, Color(0.94, 1.0, 0.86), 0.045)
 	for t: Array in Middle.BUSHES:
 		var p := shore.at(Vector2i(t[0], t[1]) + shore._origin)
 		if (t[2] as String).begins_with("shrub"):
-			n.put(t[2], p, t[0] * 2.1, t[3], Nature.SINKS, Color.WHITE, 0.015)
+			thin.put(t[2], p, t[0] * 2.1, t[3], Nature.SINKS, Color.WHITE, 0.026)
 		else:
-			n.put_wild(t[2], 2, Transform3D(Basis(Vector3.UP, t[0] * 2.1).scaled(Vector3.ONE * t[3]), p), 0.026, false)
-	for r: Array in [["rock_mid_a", 3, 7, 0.75], ["rock_mid_b", 13, 10, 0.70], ["boulder_a", 2, 1, 0.70]]:
+			thin.put_wild(t[2], 2, Transform3D(Basis(Vector3.UP, t[0] * 2.1).scaled(Vector3.ONE * t[3]), p), 0.026, false)
+	for r: Array in [["rock_mid_a", 3, 7, 0.75]]:
 		n.put(r[0], shore.at(Vector2i(r[1], r[2]) + shore._origin), r[1] * 1.3, r[3], Nature.STANDS, Color(1, 1, 0.95), 0.015)
 
 
@@ -116,7 +123,7 @@ static func _rims(shore: Shore, n: Nature) -> void:
 static func _green(shore: Shore, n: Nature) -> void:
 	var m := n.small
 	var colours := [Color("fbf3e2"), Color("f6c84c"), Color("fbf3e2"), Color("c78bd6"), Color("f2a0a8")]
-	for i in 150:  # Ferns, thickest at the back and on the left, where the fig's shade is.
+	for i in 130:  # Ferns, thickest at the back and on the left, where the fig's shade is.
 		var p := Vector3(n.rng.randf_range(-7.8, 7.8), 0, IN + n.rng.randf_range(-0.3, 15.0))
 		if not _may_grow(shore, p, 0.55) or shore.floor_at(p.x, p.z) < 1.9 or _drift(p) < -0.05:
 			continue
@@ -128,12 +135,17 @@ static func _green(shore: Shore, n: Nature) -> void:
 			continue
 		var tall := n.rng.randf_range(0.20, 0.42) if p.y > 1.9 else n.rng.randf_range(0.12, 0.20)
 		m.tuft(p - Vector3(0, 0.02, 0), 6, tall, Color("6f8a48"), m.vary(Color("c3c878"), 0.05), 0.030, 0.75)
-	for i in 64:
+	for i in 54:
 		var p := Vector3(n.rng.randf_range(-7.6, 7.6), 0, IN + n.rng.randf_range(0.0, 15.0))
 		if not _may_grow(shore, p, 0.45) or _drift(p + Vector3(3, 0, 5)) < -0.15:
 			continue
-		Kit.flowers(m, p, n.rng.randi_range(3, 7), colours[(roundi(p.x * 0.35 + p.z * 0.5) % 5 + 5) % 5], shore.floor_at)
+		Kit.flowers(m, p, n.rng.randi_range(3, 6), colours[(roundi(p.x * 0.35 + p.z * 0.5) % 5 + 5) % 5], shore.floor_at)
 	n.scatter(["rock_small_a", "rock_small_b", "rock_small_c"], 26, Rect2(-7.8, IN, 15.6, 15), func(p: Vector3) -> bool: return p.y > 1.9 and _may_grow(shore, p, 0.5), Vector2(0.5, 1.1), Nature.SMALL, true)
+	for i in 46:  # Where this hollow and the next lie against each other, and along the back, no edge shows.
+		var x := n.rng.randf_range(-7.9, 7.9)
+		var z := -23.95 if i % 2 else IN - 0.42
+		if absf(x + 0.9) > 0.7:
+			m.tuft(Vector3(x, shore.floor_at(x, z) - 0.04, z + n.rng.randf_range(-0.15, 0.1)), 9, n.rng.randf_range(0.28, 0.5), Color("6f8a48"), m.vary(Color("c3c878"), 0.05), 0.036, 1.0)
 	for t: Array in [[-3.95, -35.2, 0.8, 4], [-1.15, -35.55, 0.7, 3], [-6.1, -31.2, 0.8, 4]]:
 		Pool.toadstools(m, Vector3(t[0], shore.floor_at(t[0], t[1]) - 0.01, t[1]), t[2], t[3])
 

@@ -44,8 +44,8 @@ LOOK = {
     'dunes': dict(sand='f6d6a2', pale='fff2d6', damp='cda674', wet='8c6a48', turf=['f0cd96', 'eac78e'], patch='f0cd96', worn='f3d79a',
                   rim='fff2d6', drip='b9925c', earth=['e2b878', 'c99a60', 'd9ab6c'], hard=9.0),
     # Grass all the way down, in soft slopes. It is made the way sand is.
-    'middle': dict(sand='adb07e', pale='b6b786', damp='8a8f68', wet='6a7048', turf=['9aa273', '8d986a'], patch='a2a878', worn='d3b987',
-                   rim='a9ae7d', drip='76804f', earth=['8a6a4a', '6b5240', '9c7c56'], hard=9.0),
+    'middle': dict(sand='b3bb78', pale='c1c588', damp='8a8f68', wet='6a7048', turf=['a2b070', '94a668'], patch='a9b574', worn='d3b987',
+                   rim='b2bb7c', drip='768450', earth=['8a6a4a', '6b5240', '9c7c56'], hard=9.0),
     # Trodden earth below. What is cut through round the rooms is darker, and the turf over it all is drawn by the game (world/burrows.gd).
     'burrows': dict(sand='b98c62', pale='b98c62', damp='8a6446', wet='6d4e38', turf=['c99f70', 'c99f70', 'c49a6b', '6d4b37', '644432'], patch='a87c56', worn='dcb98a',
                     rim='8f6546', drip='8a6446', earth=['9a6d4a', '7d553b', 'b08058', '8a6043'], hard=0.),
