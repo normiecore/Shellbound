@@ -5,7 +5,7 @@ extends RefCounted
 const PLACE := "middle"
 ## The flat stones for sitting on, in a ring round the trodden middle, and the shrubs: tile, what it is, how big.
 const STONES := [[5, 7], [5, 9], [6, 10], [8, 10], [9, 9], [7, 6]]
-const BUSHES := [[2, 5, "shrub_white", 1.5], [1, 9, "coast_rosemary", 1.3], [3, 11, "shrub_pink", 1.35], [11, 11, "shrub_white", 1.35], [14, 11, "coast_rosemary", 1.3],
+const BUSHES := [[2, 5, "shrub_white", 1.5], [1, 9, "shrub_pink", 1.4], [3, 11, "shrub_pink", 1.35], [11, 11, "shrub_white", 1.35], [14, 11, "shrub_white", 1.4],
 	[10, 2, "shrub_pink", 1.4], [12, 4, "shrub_white", 1.3], [2, 14, "shrub_white", 1.2], [12, 14, "shrub_pink", 1.2], [7, 1, "coast_rosemary", 1.35]]
 ## Trees on the rim: tile, what it is, how big.
 const TREES := [[1, 2, "broadleaf", 1.15], [14, 1, "broadleaf", 1.25], [0, 6, "tree_fern", 1.05], [11, 1, "tree_fern", 1.0], [15, 4, "tree_fern", 1.1], [0, 11, "broadleaf", 0.95]]

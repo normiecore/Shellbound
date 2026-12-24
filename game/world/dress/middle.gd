@@ -79,9 +79,9 @@ static func _middle(shore: Shore, n: Nature) -> void:
 	# The ways people come. The two at the back give out among the ferns.
 	var floor_at := shore.floor_at
 	Kit.trodden(n.small, [Vector2(-0.6, -30.2), Vector2(-0.4, -28.6), Vector2(-0.7, -27.0), Vector2(-1.0, -25.4), Vector2(-0.9, -24.2)], 0.85, floor_at, Vector2(0, 0))
-	Kit.trodden(n.small, [Vector2(0.7, -31.5), Vector2(2.2, -31.7), Vector2(3.9, -32.0), Vector2(5.3, -32.1)], 0.72, floor_at, Vector2(0, 0))
-	Kit.trodden(n.small, [Vector2(-1.4, -32.3), Vector2(-2.6, -33.2), Vector2(-3.9, -34.0), Vector2(-4.7, -34.9)], 0.62, floor_at)
-	Kit.trodden(n.small, [Vector2(0.4, -32.2), Vector2(1.5, -33.4), Vector2(2.6, -34.6), Vector2(3.2, -35.7)], 0.62, floor_at)
+	Kit.trodden(n.small, [Vector2(0.7, -31.5), Vector2(2.2, -31.7), Vector2(3.8, -32.2), Vector2(4.95, -32.45)], 0.72, floor_at, Vector2(0, 0))
+	Kit.trodden(n.small, [Vector2(-1.4, -32.3), Vector2(-2.5, -33.0), Vector2(-3.5, -33.5)], 0.62, floor_at)
+	Kit.trodden(n.small, [Vector2(0.4, -32.2), Vector2(1.5, -33.4), Vector2(2.4, -34.4)], 0.62, floor_at)
 	for s: Array in [[-0.75, -29.7, 0.27], [-0.35, -29.0, 0.24], [-0.68, -28.25, 0.27], [-0.4, -27.5, 0.23], [-0.85, -26.75, 0.27], [-0.72, -25.95, 0.24], [-1.12, -25.2, 0.26], [-0.8, -24.5, 0.25],
 			[1.45, -31.45, 0.25], [2.2, -31.85, 0.23], [3.0, -31.65, 0.27], [3.75, -32.1, 0.24], [4.55, -31.95, 0.25],
 			[-1.75, -32.6, 0.24], [-2.5, -33.25, 0.25], [-3.35, -33.65, 0.22], [-4.1, -34.35, 0.20], [-4.75, -35.2, 0.16],
@@ -114,7 +114,7 @@ static func _rims(shore: Shore, n: Nature, thin: Nature) -> void:
 		if (t[2] as String).begins_with("shrub"):
 			thin.put(t[2], p, t[0] * 2.1, t[3], Nature.SINKS, Color.WHITE, 0.026)
 		else:
-			thin.put_wild(t[2], 2, Transform3D(Basis(Vector3.UP, t[0] * 2.1).scaled(Vector3.ONE * t[3]), p), 0.026, false)
+			thin.put_wild(t[2], 2, Transform3D(Basis(Vector3.UP, t[0] * 2.1).scaled(Vector3.ONE * t[3]), p), 0.012, false)
 	for r: Array in [["rock_mid_a", 3, 7, 0.75]]:
 		n.put(r[0], shore.at(Vector2i(r[1], r[2]) + shore._origin), r[1] * 1.3, r[3], Nature.STANDS, Color(1, 1, 0.95), 0.015)
 
@@ -122,13 +122,14 @@ static func _rims(shore: Shore, n: Nature, thin: Nature) -> void:
 ## Everything low: ferns and flowers in drifts along the banks, and a few in the grass below.
 static func _green(shore: Shore, n: Nature) -> void:
 	var m := n.small
+	m.glow = Kit.MATT  # Wet-looking grass glints white.
 	var colours := [Color("fbf3e2"), Color("f6c84c"), Color("fbf3e2"), Color("c78bd6"), Color("f2a0a8")]
 	for i in 130:  # Ferns, thickest at the back and on the left, where the fig's shade is.
 		var p := Vector3(n.rng.randf_range(-7.8, 7.8), 0, IN + n.rng.randf_range(-0.3, 15.0))
 		if not _may_grow(shore, p, 0.55) or shore.floor_at(p.x, p.z) < 1.9 or _drift(p) < -0.05:
 			continue
 		n.put(["fern_a", "fern_b"][i % 2], p, n.rng.randf() * TAU, n.rng.randf_range(0.55, 0.95), Nature.SMALL, Color.WHITE.lerp(Color(0.92, 1.0, 0.80), n.rng.randf()), 0.045)
-	for i in 420:  # Long grass over every lip.
+	for i in 390:  # Long grass over every lip.
 		var p := Vector3(n.rng.randf_range(-7.9, 7.9), 0, IN + n.rng.randf_range(-0.4, 15.4))
 		p.y = shore.floor_at(p.x, p.z)
 		if not _may_grow(shore, p, 0.30) or p.y < 1.9 and n.rng.randf() < 0.72:
@@ -139,13 +140,16 @@ static func _green(shore: Shore, n: Nature) -> void:
 		var p := Vector3(n.rng.randf_range(-7.6, 7.6), 0, IN + n.rng.randf_range(0.0, 15.0))
 		if not _may_grow(shore, p, 0.45) or _drift(p + Vector3(3, 0, 5)) < -0.15:
 			continue
+		m.glow = 0.0
 		Kit.flowers(m, p, n.rng.randi_range(3, 6), colours[(roundi(p.x * 0.35 + p.z * 0.5) % 5 + 5) % 5], shore.floor_at)
 	n.scatter(["rock_small_a", "rock_small_b", "rock_small_c"], 26, Rect2(-7.8, IN, 15.6, 15), func(p: Vector3) -> bool: return p.y > 1.9 and _may_grow(shore, p, 0.5), Vector2(0.5, 1.1), Nature.SMALL, true)
+	m.glow = Kit.MATT
 	for i in 46:  # Where this hollow and the next lie against each other, and along the back, no edge shows.
 		var x := n.rng.randf_range(-7.9, 7.9)
 		var z := -23.95 if i % 2 else IN - 0.42
 		if absf(x + 0.9) > 0.7:
 			m.tuft(Vector3(x, shore.floor_at(x, z) - 0.04, z + n.rng.randf_range(-0.15, 0.1)), 9, n.rng.randf_range(0.28, 0.5), Color("6f8a48"), m.vary(Color("c3c878"), 0.05), 0.036, 1.0)
+	m.glow = 0.0
 	for t: Array in [[-3.95, -35.2, 0.8, 4], [-1.15, -35.55, 0.7, 3], [-6.1, -31.2, 0.8, 4]]:
 		Pool.toadstools(m, Vector3(t[0], shore.floor_at(t[0], t[1]) - 0.01, t[1]), t[2], t[3])
 

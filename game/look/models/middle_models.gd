@@ -118,8 +118,8 @@ static func burrow(m: MeshKit, p: Vector3, out: Vector3, r: float, floor_y: floa
 	var w := d * 0.30
 	m.xf = m.xf * Transform3D(Basis.IDENTITY, at)
 	_rings(m, [[w * 1.28, w * 1.28, -0.02, Color("e9dcc0"), "wood"], [w * 1.25, w * 1.25, 0.03, Color("f3e8cf"), "wood"], [w, w, 0.03, Color("e2d3b2"), "wood"], [w * 0.98, w * 0.98, 0.0, Color("8a5a30"), "wood"]], 16)
-	m.glow = 0.75
-	_rings(m, [[w, w, 0.006, Color("f0b958"), "smooth"], [0.0, 0.0, 0.010, Color("ffdf94"), "smooth"]], 12)
+	m.glow = 1.0
+	_rings(m, [[w, w, 0.006, Color("eda63f"), "smooth"], [0.0, 0.0, 0.010, Color("ffd070"), "smooth"]], 12)
 	m.glow = 0.0
 	m.stuff = "wood"
 	m.box(Vector3(0, 0.022, 0), Vector3(w * 2.0, 0.022, 0.026), Color("f3e8cf"), Vector3.ZERO, 0.0)
@@ -227,8 +227,8 @@ static func lamp_post(m: MeshKit, p: Vector3, way: Vector3) -> Vector3:
 	m.stuff = "smooth"
 	m.tube([at + Vector3(0, 0.10, 0), at + Vector3(0, 0.16, 0)], [0.105, 0.030], Color("2f7f86"), 10, 1)
 	m.tube([at - Vector3(0, 0.12, 0), at - Vector3(0, 0.085, 0)], [0.095, 0.088], Color("2f7f86"), 10, 1)
-	m.glow = 0.9
-	m.ball(at, Vector3(0.070, 0.10, 0.070), Color("ffd47e"), 8, 6)
+	m.glow = 1.2
+	m.ball(at, Vector3(0.080, 0.115, 0.080), Color("ffc65e"), 8, 6)
 	m.glow = 0.0
 	m.stuff = "iron"
 	for i in 4:
