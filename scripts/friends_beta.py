@@ -147,9 +147,10 @@ def send(apple, app, number):
         fail(f"Apple says build {number} is {build['attributes']['processingState']}.")
     if build["attributes"].get("buildAudienceType") == "INTERNAL_ONLY":
         fail(f"Build {number} is for the team only, for good. Make one with 'Friends outside the team can have it' ticked.")
+    from release_notes import notes
     write_review_notes(apple, app)
     set_words(apple, f"builds/{build['id']}/betaBuildLocalizations", "betaBuildLocalizations",
-              app["attributes"]["primaryLocale"], {"whatsNew": words("what_to_test")}, build=build["id"])
+              app["attributes"]["primaryLocale"], {"whatsNew": notes(number)}, build=build["id"])
     apple(f"betaGroups/{group['id']}/relationships/builds", {"data": [{"type": "builds", "id": build["id"]}]})
     apple.add("betaAppReviewSubmissions", {}, build=build["id"])
     print(f"Sent build {number} to Apple's beta review")

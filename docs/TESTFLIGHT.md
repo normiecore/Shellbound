@@ -64,6 +64,13 @@ that exact commit. If they are still running, wait for them and start it again.
 Apple usually takes 5 to 30 minutes to process an upload. The version and build number are shown in
 the game, so a bug report can say which build it came from. A TestFlight build lasts 90 days.
 
+**Release notes.** Testers read [store/beta/releases.md](../store/beta/releases.md) in TestFlight, under What to Test: the
+release they are getting at the top, then the last three. A change that players
+notice adds a line under "Next build" in the same pull request. After a build, give those lines its number and start a new
+"Next build". The workflow stops before using a Mac when that was not done, and lists everything merged since the last build,
+so that nothing is forgotten. To correct the notes of a build that is out, change the page, merge, and run
+[Release notes](https://github.com/normiecore/teacuptide/actions/workflows/release-notes.yml) with its number.
+
 Once a build is uploaded, its commit gets a label such as `build-20261224.346`, so `git checkout build-20261224.346` is
 exactly the code a tester has. The run ends with how often the last builds crashed and where, from Tester crashes. A new
 build has no numbers yet, so start [Tester crashes](https://github.com/normiecore/teacuptide/actions/workflows/tester-crashes.yml)
@@ -88,7 +95,7 @@ Friends join with a public TestFlight link. Apple reviews the first build they g
 **close** turns the link off. People who already joined keep the game. Later builds go to friends the same way, with steps 3
 and 4, and Apple often lets those through without a full review.
 
-`what_to_test_friends.txt` and `review_notes_friends.txt` are added by themselves while `friends=true` in `game/project.godot`.
+The release notes go along with **send**. `what_to_test_friends.txt` and `review_notes_friends.txt` are added by themselves while `friends=true` in `game/project.godot`.
 
 ## A build for the App Store
 
@@ -104,6 +111,7 @@ Nothing is submitted to Apple for review: that is done by hand in App Store Conn
 | iPhone build check | When the build setup changes | Compiles the iPhone app unsigned, on a Mac |
 | TestFlight | When started by hand, on tested code on `main` | Builds, signs and uploads |
 | Tester crashes | After every build, or when started by hand | Says how often the newest builds crashed, and where |
+| Release notes | When started by hand | Puts the notes on a build that is out already |
 | Friends beta | When started by hand | Prepares, sends and opens TestFlight for friends outside the team |
 
 ## Changing things

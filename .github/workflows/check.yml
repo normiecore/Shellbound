@@ -30,6 +30,9 @@ jobs:
       - name: Nothing private was added
         if: matrix.part == 1 && github.event_name == 'pull_request'
         run: python3 scripts/check_public.py HEAD^1
+      - name: The release notes can be read
+        if: matrix.part == 1 && (success() || failure())
+        run: python3 scripts/release_notes.py show
       - uses: actions/cache@v6
         with:
           path: ~/.cache/shellbound-godot

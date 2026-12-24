@@ -38,6 +38,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 scripts/check_tested.py
+      - name: The release notes are about this build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/release_notes.py check
       - run: python3 scripts/check_apple_setup.py
 
   upload:
@@ -109,6 +113,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: build-${{ needs.upload.outputs.build }}
         run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" --jq .ref
+
+  notes:
+    # Waits for Apple on Linux, so no Mac stands idle. When it is green, testers can install the build.
+    name: Put the release notes in TestFlight
+    needs: upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      BUILD: ${{ needs.upload.outputs.build }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 scripts/release_notes.py send "$BUILD"
 
   crashes:
     # A new build is the moment to look at how the last ones went. Trouble here never spoils the build.
