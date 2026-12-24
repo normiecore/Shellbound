@@ -48,14 +48,12 @@ static func drawn(thing: Dictionary, sim: Sim) -> String:
 ## What the bowls on a blanket are, and which way a gate stands open.
 static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void:
 	if thing.id in [Land.BOARDS, Land.LAWN]:
-		if thing.id == Land.LAWN:  # Turf lies flat. Only what holds it up throws a shadow.
-			(node.get_child(0) as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var low := Vector3(0, SOD if thing.id == Land.LAWN else 0.0, 0)
 		if thing.id == Land.LAWN and Land.is_thin(thing, sim.state.last_seen_utc):  # Seen while the grass goes down, and never again.
 			look.put_mesh(ObjectModels.get_mesh(Land.BOARDS), node, low).set_meta("bed", true)
 		for side: int in Land.edges(sim, Sim.tile_of(thing)):
 			for part: String in ["boards~edge", "lawn~edge"] if thing.id == Land.LAWN else ["boards~edge"]:
-				var edge := look.put_mesh(ObjectModels.get_mesh(part), node, low if part == "boards~edge" else Vector3.ZERO, part == "boards~edge")
+				var edge := look.put_mesh(ObjectModels.get_mesh(part), node, low if part == "boards~edge" else Vector3.ZERO, part == "boards~edge")  # The grass along the side is too thin to throw a shadow.
 				edge.rotation.y = -side * PI * 0.5
 				if part == "boards~edge":
 					edge.set_meta("bed", thing.id == Land.LAWN)
