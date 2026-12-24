@@ -173,6 +173,7 @@ func resume(saved: Dictionary, now: float) -> void:
 		Favours.new_visit(self)
 	crabs.tick(now)
 	Revive.look_after(self, now)
+	Workshop.step(self, now)
 	Kin.step(self, now)
 	Patterns.step(self, now, true)
 	state.last_seen_utc = now
@@ -199,6 +200,7 @@ func tick(now: float) -> void:
 	Bond.step(self, now)
 	Links.step(self, now)
 	Revive.look_after(self, now)
+	Workshop.step(self, now)
 	Rooms.step_in(self, room)
 	state.last_seen_utc = now
 
@@ -228,6 +230,7 @@ func _shift_pending(by: float) -> void:
 	Bond.shift(self, by)
 	Links.shift(self, by)
 	Revive.shift(self, by)
+	Workshop.shift(self, by)
 	Tales.shift(self, by)
 	Tides.shift(self, by)
 	Visits.shift(self, by)
@@ -820,6 +823,7 @@ func give_dish(dish: String) -> bool:
 
 
 func _advance_plants(now: float) -> void:
+	var wet := Workshop.watered(self)
 	for plant: Dictionary in Rooms.plants(self):
 		if not content.plants.has(plant.id):
 			continue
@@ -836,7 +840,11 @@ func _advance_plants(now: float) -> void:
 				happened.emit("grown", str(plant.uid))
 			else:
 				plant.stage_ready_utc = at + _stage_seconds(plant.id)
+				if wet.has(tile_of(plant)):  # Watered the moment it can be, also while nobody was here.
+					Workshop.soak(self, plant, at)
 				happened.emit("stage", str(plant.uid))
+		if wet.has(tile_of(plant)):
+			Workshop.soak(self, plant, now)
 
 
 # --- Making and placing ---------------------------------------------------------------------------------------

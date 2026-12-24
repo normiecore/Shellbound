@@ -76,7 +76,7 @@ func pass_by(which := "") -> bool:
 	var can := able(which)
 	while not can.is_empty():
 		var total := 0.0
-		var weight := func(a: Dictionary) -> float: return Wildlife.OFTEN[a.often] * (1.0 if Wildlife.has_met(game.sim, a.id) else 2.0)
+		var weight := func(a: Dictionary) -> float: return Wildlife.OFTEN[a.often] * (1.0 if Wildlife.has_met(game.sim, a.id) else 0.5)
 		for a: Dictionary in can:
 			total += weight.call(a)
 		var at := _r.randf() * total
@@ -169,9 +169,6 @@ func _begin(who: Dictionary) -> void:
 		one.play("fly" if _how.where == "sky" else "swim")
 		_ones.append(one)
 	_run(0.0)
-	if not Wildlife.has_met(game.sim, id) and game.ideas_on and game.hud.toast_text() == "":
-		var lines: Array = Wildlife._data.words["look_" + _how.where]
-		game.nipper.later(lines[hash(id) % lines.size()])
 
 
 func _paint() -> ShaderMaterial:

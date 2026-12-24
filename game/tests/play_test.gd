@@ -184,6 +184,7 @@ func later_visit(evening: int) -> void:
 	await wait(2.5)
 	await picture("evening_%d" % evening)
 	await whale_passes()
+	await greet_the_four()
 	await tend_all()
 	await go_ashore()
 	if main.shore:
@@ -238,9 +239,27 @@ func whale_passes() -> void:
 		await wait(1.0)
 
 
+## Says hello to the four small crabs once they have come, as anybody would: until then they wave, and answer the touches near them.
+func greet_the_four() -> void:
+	for i in 4:
+		if main.home.crablets() == null or Residents.unmet(sim).is_empty() or main.mode != main.Mode.HOME:
+			return
+		await until(func() -> bool: return not main.home.crablets().is_marching(), "the four stand still")
+		main.residents.talk_next()
+		await wait(0.5)
+		await hear_out()
+
+
+## Whether a touch there would be for one of the four.
+func is_for_the_four(at: Vector2) -> bool:
+	var line: Crablets = main.home.crablets()
+	return line != null and main.residents._touched(line, at, main.residents.NEAR) != ""
+
+
 func go_ashore() -> void:
 	if sim.is_walking():
 		return
+	await greet_the_four()
 	await recentre()
 	await until(func() -> bool: return main.mode == main.Mode.HOME and main.ashore.can_go(), "the crab is resting by a beach")
 	var at := on_screen(main.ashore.beach_middle())
@@ -272,7 +291,7 @@ func go_ashore() -> void:
 func touches_beach(at: Vector2) -> bool:
 	var o: Vector3 = main.view.project_ray_origin(at)
 	var d: Vector3 = main.view.project_ray_normal(at)
-	return main.ashore.beach_under(o, d) and main.home.tile_under(o, d) == null and main.hands.thing_at(at).is_empty() and main.travel.eye_gap(at) > 70.0 \
+	return main.ashore.beach_under(o, d) and not is_for_the_four(at) and main.home.tile_under(o, d) == null and main.hands.thing_at(at).is_empty() and main.travel.eye_gap(at) > 70.0 \
 			and not main.home.animals.keys().any(func(id: String) -> bool: return main.screen_gap(main.home.animal_middle(id), at) < 40.0) \
 			and not (is_instance_valid(main.tides._pelican) and main.screen_gap(main.tides._pelican.global_position + Vector3(0, 0.75, 0), at) < main.REACH + 10.0)
 
@@ -579,6 +598,8 @@ func sight_of(plant: Dictionary) -> Vector2:
 			spot = (spot + Vector2([0, -7, 7, -14, 14][n / 3], 0)).round()  # A finger is told in whole points.
 			if is_instance_valid(main.tides._pelican) and main.screen_gap(main.tides._pelican.global_position + Vector3(0, 0.75, 0), spot) < main.REACH + 10.0:
 				continue  # A touch there is for the visitor.
+			if is_for_the_four(spot):
+				continue
 			if main.beckon._may_show() and main.beckon._here.any(func(who: Dictionary) -> bool: return main.beckon._spot(who) != Vector2.INF and spot.distance_to(main.beckon._spot(who) + BeckonMarks.MIDDLE) < Beckon.REACH + 10.0):
 				continue  # And there it is for whoever has something to say.
 			if main.hands.thing_at(spot) in [plant, sim.item_at(Sim.tile_of(plant))] and (main.hands.gap_to_thing < 15.0 or i == 6):  # Not one that only just counts.

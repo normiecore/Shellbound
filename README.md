@@ -26,7 +26,8 @@ first two change, and players see none of them.
 - Talking to somebody is `game.close.talk(node, name, lines, done)` in `play/close_up.gd`, which measures whoever it
   is and says at its top what else it can do. The bubble is `ui/bubble.gd`. A line that begins with `~ ` is about them and
   has no tail; any other is what they say. The view melts to a closer one and holds still, or flies there slowly for
-  whoever chose that in Settings, never with less movement. An animal that speaks has `says` in `wildlife.json` or `crabs.json`. Who has
+  whoever chose that in Settings, never with less movement. That is for those who speak. For plain animals, small crabs and things
+  `view = false` leaves the view where it is. An animal that speaks has `says` in `wildlife.json` or `crabs.json`. Who has
   something new to say gets a small bubble with dots from `play/beckon.gd`. `close_test.gd` plays all of it, and
   `tests/close_shot.gd` takes pictures or a film.
 - `play/gauge.gd` counts frames, stutters and the phone's heat by place. Testers read and send it from Settings > More > For
@@ -95,7 +96,7 @@ first two change, and players see none of them.
 - Animals: `data/wildlife.json` says who there is, where, when, how rarely and what is said. Each is drawn and moved in
   `look/models/animals/ID.gd` on `look/animal.gd`, and drawn beforehand into `look/skins/ID.res`. After changing one, run
   `godot --headless --path game -s res://tools/animal_skins.gd`. `core/wildlife.gd` picks who comes and remembers who was
-  met, `world/critters.gd` moves them, `world/haunts.gd` knows where they can be (a place's dress file may list `SEATS`),
+  met (`after` in the data is what a home has done before a kind first comes), `world/critters.gd` moves them, `world/haunts.gd` knows where they can be (a place's dress file may list `SEATS`),
   `world/regulars.gd` makes those with a fixed home, and `play/wildlife.gd` ties it to the game. `tests/meet.gd` takes
   pictures of them where they live, and `tests/wildlife_test.gd` checks the rules.
 - Animals who know you: `core/kin.gd` keeps who lives at home (name, age, favourite, what was made for them, what happened),

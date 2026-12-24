@@ -93,17 +93,19 @@ func case_a_crab_named_late_is_greeted_by_its_name() -> void:
 	check(sim.state.crab.name in main.hud.toast_text(), "and calls it %s: %s" % [sim.state.crab.name, main.hud.toast_text()])
 
 
-## With all twenty suggested names given out, "You choose" on the next small crab was a dead button and an error.
+## With all the suggested names given out, "You choose" on the next small crab was a dead button and an error.
 func case_a_small_crab_can_be_named_when_every_suggestion_is_taken() -> void:
 	await open_home(Homes.full(sim.content))
-	var names: Array = main.words.small_crabs.names
+	var names: Array = sim.crabs.more_names + sim.crabs.called.values().reduce(func(a: Array, b: Array) -> Array: return a + b, [])
+	while sim.crabs.data.mine.size() <= names.size():
+		sim.crabs.data.mine.append(sim.crabs.data.mine[0].duplicate(true).merged({"uid": 5000 + sim.crabs.data.mine.size(), "out": false}, true))
 	for i in names.size():
 		sim.crabs.data.mine[i].name = names[i]
 	var last: Dictionary = sim.crabs.data.mine[names.size()]
 	main.crabs.open_book("mine")
 	main.crabs.book.show_crab(int(last.uid))
 	await wait(0.4)
-	press("Give it a name")
+	press("Change its name")
 	await wait(0.4)
 	press("You choose")
 	await wait(0.4)

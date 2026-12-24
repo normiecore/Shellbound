@@ -33,6 +33,7 @@ const SETS := {
 	"show": preload("res://look/models/home/show.gd"),
 	"indoors": preload("res://look/models/home/indoors.gd"),
 	"island": preload("res://look/models/home/island.gd"),
+	"workshop": preload("res://look/models/home/workshop.gd"),
 }
 
 static var _script_of := {}  ## Drawing to the file it is in. Above _facts, which fills it.

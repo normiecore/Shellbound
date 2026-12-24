@@ -887,7 +887,7 @@ func pet(p: SmallCrabs.Pal) -> void:
 	p.squash = 1.0
 	if not game.close.is_on() or game.close.node != p.node:
 		var lines := _words_of(p)
-		game.close.talk(p.node, sentence(rules.name_of(c)), lines, Callable(), {"who": "crab:%d" % int(c.uid), "ended": func() -> void: p.stay = false,
+		game.close.talk(p.node, sentence(rules.name_of(c)), lines, Callable(), {"who": "crab:%d" % int(c.uid), "view": false, "ended": func() -> void: p.stay = false,
 			"again": func() -> String:
 				if is_instance_valid(p.node):
 					pet(p)

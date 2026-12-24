@@ -8,8 +8,8 @@ extends RefCounted
 
 const ALONG: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]  ## North, and on round.
 const FENCES := ["fence", "low_wall", "picket_fence", "hedge"]
-const KINDS := ["fence", "low_wall", "picket_fence", "hedge", "path"]
-const SHAPES := {"end": [1], "straight": [1, 3], "corner": [0, 1], "tee": [3, 0, 1], "cross": [0, 1, 2, 3]}  ## The sides each reaches, before it is turned. +z is kept free, to sit on.
+const KINDS := ["fence", "low_wall", "picket_fence", "hedge", "path", "channel_driftwood", "channel_clay", "channel_copper"]
+const SHAPES := {"alone": [], "end": [1], "straight": [1, 3], "corner": [0, 1], "tee": [3, 0, 1], "cross": [0, 1, 2, 3]}  ## The sides each reaches, before it is turned. +z is kept free, to sit on.
 const N := Vector3(0, 0, -1)
 const E := Vector3(1, 0, 0)
 const S := Vector3(0, 0, 1)
@@ -22,24 +22,37 @@ const ROPE := Color("e2cfa4")
 const WHITE := Color("f4ede0")
 const LEAF := Color("5c8a49")
 
+var _wet := {}  ## The channels that have water in them, by tile.
+var _springs := {}  ## Where water comes from. A channel runs up to it.
 var _at := {}  ## Tile to [id, uid, turn, terrace], for everything that joins.
 
 
 ## Looks at a home afresh. `out` are things in the hand, which nothing joins.
 func read(sim: Sim, out: Dictionary) -> void:
 	_at.clear()
+	_springs.clear()
+	_wet = Workshop.running(sim)
 	for item: Dictionary in sim.state.home.items:
 		if (item.id in KINDS or item.id == "gate") and not out.has(int(item.uid)):
 			var tile := Sim.tile_of(item)
-			_at[tile if item.id != "path" else tile + Vector2i(1000, 0)] = [item.id, int(item.uid), int(item.turn), sim.terrace_of(tile)]  # A path may run under a fence.
+			_at[_spot(item)] = [_kind(item.id), int(item.uid), int(item.turn), sim.terrace_of(tile)]
+		elif item.id in Workshop.SOURCES or item.id == Groundwork.WATER:
+			for cell in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
+				_springs[cell] = sim.terrace_of(cell)
 
 
 static func joins(id: String) -> bool:
 	return id in KINDS or id == "gate"
 
 
+## What it joins with: channels of any material run into each other.
+static func _kind(id: String) -> String:
+	return "channel" if Workshop.is_channel(id) else id
+
+
+## A path or a channel may run under a fence, so those are counted apart.
 func _spot(item: Dictionary) -> Vector2i:
-	return Sim.tile_of(item) + (Vector2i(1000, 0) if item.id == "path" else Vector2i.ZERO)
+	return Sim.tile_of(item) + (Vector2i(1000, 0) if _kind(item.id) in ["path", "channel"] else Vector2i.ZERO)
 
 
 ## The sides of a piece that something joins, as numbers into ALONG.
@@ -50,7 +63,9 @@ func _sides(item: Dictionary) -> Array[int]:
 		return out
 	for i in 4:
 		var next: Array = _at.get(spot + ALONG[i], [])
-		if not next.is_empty() and next[3] == _at[spot][3] and (next[0] == item.id or next[0] == "gate" and _gate_turn(spot + ALONG[i]) % 2 == (i + 1) % 2):
+		if _at[spot][0] == "channel" and _springs.get(Sim.tile_of(item) + ALONG[i]) == _at[spot][3]:
+			out.append(i)
+		elif not next.is_empty() and next[3] == _at[spot][3] and (next[0] == _at[spot][0] or next[0] == "gate" and _gate_turn(spot + ALONG[i]) % 2 == (i + 1) % 2):
 			out.append(i)
 	return out
 
@@ -70,6 +85,13 @@ func _gate_turn(spot: Vector2i) -> int:
 
 ## [what to draw, how many quarters it is turned].
 func shape_of(item: Dictionary) -> Array:
+	var out := _shape_of(item)
+	if Workshop.is_channel(item.id) and _wet.has(Sim.tile_of(item)) and _at.get(_spot(item), [0, -1])[1] == int(item.uid):
+		return [out[0] + ("" if "~" in out[0] else "~alone") + "~wet", out[1]]
+	return out
+
+
+func _shape_of(item: Dictionary) -> Array:
 	var turn := int(item.get("turn", 0))
 	if item.id == "gate":
 		return [item.id, _gate_turn(_spot(item)) if _at.get(_spot(item), [0, -1])[1] == int(item.uid) else turn]
@@ -94,7 +116,7 @@ static func shade(contact: Contact, at: Transform3D, drawn: String) -> void:
 	var kind := drawn.get_slice("~", 0)
 	var u: Array = Contact.UNDER.get(kind, [0.60, 0.34, 0.78])
 	var sides: Array = SHAPES[drawn.get_slice("~", 1)]
-	if kind == "path":
+	if kind == "path" or Workshop.is_channel(kind):
 		contact.add(at, Vector2(u[0], u[1]), u[2])
 		return
 	if 1 in sides and 3 in sides:
@@ -110,6 +132,8 @@ static func shade(contact: Contact, at: Transform3D, drawn: String) -> void:
 
 static func drawing(drawn: String) -> Callable:
 	var kind := drawn.get_slice("~", 0)
+	if Workshop.is_channel(kind):
+		return FurnitureModels.SETS.workshop.channel.bind(kind.trim_prefix("channel_"), drawn.get_slice("~", 1), drawn.ends_with("~wet"))
 	if kind in KINDS:
 		return Callable(Joins, "_draw_" + kind).bind(drawn.get_slice("~", 1))
 	return Callable(FurnitureModels.script_for(kind), "_" + drawn.replace("~", "_"))
@@ -119,7 +143,10 @@ static func drawing(drawn: String) -> Callable:
 static func make_all() -> void:
 	for kind: String in KINDS:
 		for shape: String in SHAPES:
-			ObjectModels.get_mesh(kind + "~" + shape)
+			if Workshop.is_channel(kind):
+				ObjectModels.get_mesh(kind + "~" + shape + "~wet")
+			if shape != "alone":
+				ObjectModels.get_mesh(kind + "~" + shape)
 
 
 static func _ways(shape: String) -> Array:

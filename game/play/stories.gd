@@ -304,7 +304,7 @@ func _look_over(what: String, shore: Shore) -> void:
 	var more := func() -> String:
 		next[0] += 1
 		return all[next[0]] if next[0] < all.size() else ""
-	game.close.talk(shore.extras[what], Named.about(Strand.WHOSE[what]).name, [all[0]], Callable(), {"again": more})
+	game.close.talk(shore.extras[what], Named.about(Strand.WHOSE[what]).name, [all[0]], Callable(), {"again": more, "view": false})
 
 
 func _ring_stone(id: String, shore: Shore) -> void:

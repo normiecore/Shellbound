@@ -20,7 +20,11 @@ func others() -> Array:
 		out.append(["nipper", nipper.at, 0.60])
 	for id: String in main.home.animals:
 		var node: Node3D = main.home.animals[id]
-		if node.visible:
+		if node.visible and node is Crablets:  # Each where it is. The line itself is where they are going.
+			for who: String in Crablets.WHO:
+				if node.one(who).visible:
+					out.append([id, main.home.to_local(node.one(who).global_position), 0.30])
+		elif node.visible:
 			out.append([id, main.home.to_local(node.global_position), 0.35])
 	return out
 

@@ -146,7 +146,7 @@ func test_objects() -> void:
 		check(Hands.MATTER.has(id) or FurnitureModels.fact("MATTER", id) != null, "%s sounds like what it is made of when it is put down" % id)
 		check(Hands.HEAVY.has(Hands.matter(id)), "%s has a weight, or it never lands" % id)
 		for m: String in thing.cost:
-			check(m in MATERIALS and thing.cost[m] > 0, "%s is paid for with what washes up, not %s" % [id, m])
+			check((m in MATERIALS or thing.get("found", false) and m in Materials.ALL) and thing.cost[m] > 0, "%s is paid for with what washes up, not %s" % [id, m])
 		if Groundwork.is_surface(id):
 			check(Groundwork.COST.has(id.trim_prefix("ground_")), "%s has a price in the Build tray" % id)
 		elif thing.get("found", false):
@@ -265,7 +265,10 @@ func test_small_crabs() -> void:
 		check(kind.rarity in rarities and data.rarity_names.has(kind.rarity), "a %s is as rare as something" % kind.name)
 		check(not kind.where.is_empty() and kind.where.all(func(p: String) -> bool: return content.places.has(p) or CrabBook.FAR.has(p)), "a %s lives somewhere" % kind.name)
 		check(kind.look.ends_with(".") and kind.habit.ends_with("."), "a %s has a look and a habit" % kind.name)
-	var names: Array = words.small_crabs.names
+	var names: Array = data.more_names.duplicate()
+	for kind: Dictionary in data.kinds:
+		check(data.called.has(kind.id), "a %s has names to come with" % kind.name)
+		names.append_array(data.called.get(kind.id, []))
 	for i in names.size():
 		check(names.find(names[i]) == i and names[i].length() <= 16, "%s is a name once, and fits" % names[i])
 
