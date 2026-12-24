@@ -39,8 +39,8 @@ void fragment() {
 	light += sky * 0.42 * smoothstep(-0.2, 1.0, n.z);
 	vec3 col = paint_ * light * 1.2;
 	// The light starts at the hinge and runs out along the ribs.
-	float run = smoothstep(on * 1.5 + 0.05, on * 1.5 - 0.45, least);
-	col += (paint_ * vec3(1.25, 0.95, 0.60) + vec3(0.30, 0.18, 0.05)) * on * run * 1.15;
+	float run = smoothstep(on * 1.8 + 0.15, on * 1.8 - 0.35, least);
+	col += (paint_ * vec3(1.25, 0.95, 0.60) + vec3(0.30, 0.18, 0.05)) * on * run * 2.0;
 	float shine = max(dot(n, normalize(vec3(0.2, 0.6, 0.75) + eye)), 0.0);
 	col += vec3(0.7, 0.95, 1.0) * (pow(shine, 60.0) * 0.55 + pow(1.0 - max(dot(n, eye), 0.0), 4.0) * 0.12);
 	col = tone(col);

@@ -18,5 +18,5 @@ void fragment() {
 		float off = d - r;
 		a += rings[i].w * (exp(-off * off * 90.0) + 0.45 * exp(-(off + 0.32) * (off + 0.32) * 120.0) * step(0.32, r) + 0.22 * exp(-d * d * 5.0) * smoothstep(1.6, 0.0, r));
 	}
-	ALBEDO = vec3(1.0, 0.80, 0.46) * a * 0.75;
+	ALBEDO = vec3(1.0, 0.80, 0.46) * min(a, 1.2) * 1.15;
 }

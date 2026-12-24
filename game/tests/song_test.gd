@@ -59,7 +59,7 @@ func the_place() -> void:
 
 
 func at_any_time() -> void:
-	main.walker.enter(Vector2i(3, 6), caves.at, caves.can_walk)
+	main.walker.enter(Vector2i(4, 5), caves.at, caves.can_walk)
 	await wait(2.0)
 	for i in 3:
 		await tap_at(shell(i))

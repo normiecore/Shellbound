@@ -13,8 +13,8 @@ const AGAIN := 7.0  ## Seconds of nothing before it is shown again.
 const SOON := 2.6  ## The same after a note that was another.
 const NEAR := 4.5  ## Metres from which a shell answers without walking up to it.
 const DEEP := Vector2(1.1, -5.6)  ## Where the cave's own voice comes from.
-const VIEW := {"yaw": -0.10, "pitch": 0.26, "distance": 6.4, "fov": 40.0, "lift": 0.0}
-const MIDDLE := Vector3(-2.35, 1.0, -3.2)
+const VIEW := {"yaw": -0.10, "pitch": 0.20, "distance": 5.2, "fov": 50.0, "lift": 0.0}
+const MIDDLE := Vector3(-2.12, 1.0, -3.2)
 
 var singer: Node3D = null  ## Set by whoever draws her.
 var _shore: Shore
@@ -28,6 +28,7 @@ var _wait_for := AGAIN
 var _shows := false  ## She is singing. Shells can be touched all the same.
 var _over := false
 var _run := 0
+var _look_round := 0.0  ## Seconds until it is seen whether anybody stands in the way.
 
 
 func begin() -> void:
@@ -69,7 +70,7 @@ func step(dt: float) -> void:
 		_shore = game.shore
 		begin()
 	for i in 3:
-		_lit[i] = move_toward(_lit[i], _keeps[i], dt * 0.75)
+		_lit[i] = move_toward(_lit[i], _keeps[i], dt * 0.55)
 	_shore.extras.pearl_shells.material_override.set_shader_parameter("lit", Vector3(_lit[0], _lit[1], _lit[2]))
 	_step_rings(dt)
 	if _round >= 0.0:
@@ -79,10 +80,24 @@ func step(dt: float) -> void:
 	var wall: MeshInstance3D = _shore.extras.wall
 	wall.material_override.set_shader_parameter("round_at", maxf(_round, 0.0))
 	wall.material_override.set_shader_parameter("round_strong", sin(maxf(_round, 0.0) * PI) if _round >= 0.0 else 0.0)
+	if on:
+		_look_round -= dt
+		if _look_round <= 0.0:
+			_look_round = 0.5
+			_make_nipper_room()
 	if on and not _over and not _shows and not game.hud.is_open():
 		_idle += dt
 		if _idle > _wait_for:
 			_sing()
+
+
+## He may listen, but not from in front of the shells.
+func _make_nipper_room() -> void:
+	if game.nipper.body.get_parent() != _shore or not game.nipper._path.is_empty():
+		return
+	var him: Vector3 = game.nipper.body.position
+	if Rect2(-4.0, -3.4, 4.2, 6.0).has_point(Vector2(him.x, him.z)):
+		game.nipper.stand_back(MIDDLE + Vector3(-1.2, 0, 0), MIDDLE + Vector3(0, 0, 20.0), game.view.still)
 
 
 func _step_rings(dt: float) -> void:
@@ -265,11 +280,13 @@ func began() -> void:
 	_shows = false
 	_keeps = [0.0, 0.0, 0.0]
 	_idle = 0.0
+	_look_round = 0.0
 	_wait_for = 1.6
 	look_from = VIEW.duplicate()
 	look_from.at = game.shore.global_transform * MIDDLE
 	var to: Vector3 = MIDDLE - game.person.position
 	game.person.rotation.y = atan2(to.x, to.z)
+	_shore.extras.boulder.visible = false  # The view is where it stands.
 
 
 func ended() -> void:
@@ -277,6 +294,8 @@ func ended() -> void:
 		_run += 1
 	_shows = false
 	_keeps = [0.0, 0.0, 0.0]
+	if is_instance_valid(_shore) and is_instance_valid(_shore.extras.get("boulder")):
+		_shore.extras.boulder.visible = true
 	if is_instance_valid(singer) and singer.has_method("play") and "doing" in singer and singer.doing == "sing":
 		singer.play("rest")
 
