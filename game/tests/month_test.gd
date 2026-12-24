@@ -320,6 +320,9 @@ func ashore(sim: Sim, at: String, now: float, r: RandomNumberGenerator, night: b
 	for i in sim.state.places[at].spots.size():
 		if took < 6 and r.randf() < 0.75 and sim.take(at, i) != "":
 			took += 1
+	for id: String in Patches.of(sim, at):
+		if r.randf() < 0.5:
+			Patches.take(sim, at, id, now)
 	sim.crabs.waiting_at(at, now, "night" if night else "day")
 	if r.randf() < 0.85 and not sim.crabs.meet(at, now).is_empty():
 		sim.crabs.bring_home(at, now)

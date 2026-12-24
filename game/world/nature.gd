@@ -21,6 +21,7 @@ var kit: MeshKit  ## For drawing something of this place's own that stands and t
 var tall: MeshKit  ## The same, for something that sinks out of the way. Call stands() after each separate thing.
 var small: MeshKit  ## The same, for small things without a shadow.
 var feet := true  ## Whether things get a dark patch where they stand.
+var close := 0.0055  ## How far what is drawn for this place alone may be from its full shape, in metres.
 var _shore: Shore
 var _groups := [[], [], []]
 
@@ -87,7 +88,7 @@ func finish(look: Look) -> Array[MeshInstance3D]:
 	for how: int in [STANDS, SINKS, SMALL]:
 		var own: MeshKit = [kit, tall, small][how]
 		if not own.points.is_empty():
-			_groups[how].append([_fine_enough(Better.parts_of(own.mesh())), Transform3D.IDENTITY, Color.WHITE])
+			_groups[how].append([_fine_enough(Better.parts_of(own.mesh()), close), Transform3D.IDENTITY, Color.WHITE])
 		if _groups[how].is_empty():
 			out.append(null)
 			continue
@@ -134,11 +135,11 @@ static func _model(id: String, off := 0.0) -> Array:
 	return _models[key]
 
 
-## What was drawn for one place only, without the triangles that change its shape by less than 5 mm.
-static func _fine_enough(parts: Array) -> Array:
+## What was drawn for one place only, without the triangles that change its shape by less than `off`.
+static func _fine_enough(parts: Array, off: float) -> Array:
 	var best := 0.0
 	for each: float in parts[1]:
-		if each <= 0.0055:
+		if each <= off:
 			best = maxf(best, each)
 	if best > 0.0:
 		parts[0][Mesh.ARRAY_INDEX] = parts[1][best]

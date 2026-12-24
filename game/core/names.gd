@@ -59,6 +59,8 @@ static func known(sim: Sim, id: String) -> bool:
 	var bag: Dictionary = sim.state.bag
 	if bag.seeds.has(id) or bag.gifts.has(id) or bag.seed_sources.has(id) or not at_home(sim, id).is_empty():
 		return true
+	if not Patches.places_of(sim, id).is_empty():
+		return true
 	return sim.state.places.keys().any(func(place: String) -> bool:
 		return sim.been_to(place) and sim.state.places[place].spots.any(func(s: Dictionary) -> bool: return s.kind == "seed:" + id))
 
@@ -147,6 +149,9 @@ static func card(sim: Sim, words: Dictionary, id: String, where_from: Callable) 
 static func _plant_line(sim: Sim, words: Dictionary, id: String) -> String:
 	if int(sim.state.bag.seeds.get(id, 0)) > 0:
 		return words.cards.seed
+	var wild := Patches.places_of(sim, id)
+	if not wild.is_empty():
+		return (words.home.plant_wild as String).format({"places": Content.listed(wild.map(func(p: String) -> String: return sim.content.place_in(p)))})
 	var places := sim.plant_places(id)
 	if places.is_empty():
 		return ""

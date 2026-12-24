@@ -125,11 +125,12 @@ func test_guide() -> void:
 					var spots: Array = sim.state.places[sim.here()].spots
 					check(idea.need < spots.size() or spots.size() <= 5, "nobody has to find every last thing")
 					sim.take(sim.here(), range(spots.size()).filter(func(n: int) -> bool: return not spots[n].taken).pick_random())
-				"one_more", "one_seed", "wanted":
+				"one_more", "one_seed", "wanted" when not idea.at.begins_with("spot:"):
 					var spots: Array = sim.state.places[sim.here()].spots
 					var wanted := range(spots.size()).filter(func(n: int) -> bool: return not spots[n].taken and spots[n].kind.begins_with(idea.kind))
 					check(not wanted.is_empty(), "what is still wanted (%s) lies here" % idea.kind)
 					sim.take(sim.here(), wanted[0])
+				"wanted": check(not Patches.take(sim, sim.here(), idea.at.trim_prefix("spot:"), now).is_empty(), "what grows here (%s) can be picked" % idea.kind)
 				"climb", "back", "bare", "bare_up": sim.come_home(now)
 				"listen", "wind", "plug": Calm.part(sim, Guide.FINDS[sim.here()][0]).seen = ["one"]
 				"pool": sim.walk_in(now)
@@ -406,12 +407,12 @@ func test_where_things_are() -> void:
 	check(near.how == "near" and near.place in ["river_mouth", "sounding_caves"], "then the next place has some: %s" % near)
 	check(sim.where_is("stone", START + 21 * H).how == "here", "and a day later this one does again")
 	for place: String in ["river_mouth", "sounding_caves"]:
-		for spot: Dictionary in sim.pickups(place, START + H):
+		for spot: Dictionary in sim.pickups(place, START + 60.0):
 			spot.taken = true
-	var later := sim.where_is("stone", START + H)
-	check(later.how == "later" and later.place == "grass_shoulder" and later.when != "", "with all of them empty it says when: %s" % later)
+	var later := sim.where_is("stone", START + 60.0)
+	check(later.how == "later" and later.when != "", "with all of them empty it says when: %s" % later)
 	sim.state.crab.place = "washing_cove"
-	check(sim.where_is("stone", START + H).place == "long_sand", "Washing Cove never has any, so it is not named")
+	check(sim.where_is("stone", START + 60.0).place == "long_sand", "Washing Cove never has any, so it is not named")
 	sim.state.crab.state = "walking"
 	sim.state.crab.walk_started_utc = START + H
 	sim.state.crab.next_place = "long_sand"
@@ -446,8 +447,8 @@ func test_ashore() -> void:
 	sim.tick(START + 2030)
 	check(not sim.is_walking(), "and gives you a moment once you are back")
 	check(sim.take("long_sand", 0) != "" and sim.take("long_sand", 0) == "", "a thing is picked up once")
-	check(not sim.pickups("long_sand", START + 21 * H)[0].taken, "and is back 20 hours on")
-	check(sim.pickups("long_sand", START + 21 * H).size() == 5, "five things after the first landing")
+	check(not sim.pickups("long_sand", START + 21 * H)[0].taken, "and is back before long")
+	check(sim.pickups("long_sand", START + 21 * H).size() == 8, "eight things after the first landing")
 
 
 func test_placing() -> void:

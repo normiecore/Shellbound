@@ -28,6 +28,7 @@ const SHARPNESS := [2.0, 1.75, 1.5]
 var paint := ShaderMaterial.new()
 var joined := ShaderMaterial.new()  ## The same paint, for many things drawn as one.
 var land := ShaderMaterial.new()  ## The island, coloured from a picture seen from above. Made by tools/make_island.py.
+var edge := ShaderMaterial.new()  ## The faint line round what can be picked up.
 var tall := ShaderMaterial.new()  ## The same paint, for things ashore that sink away when they hide the player.
 var water := ShaderMaterial.new()
 var stage := SubViewport.new()  ## The world is drawn into this picture. The camera lives in it.
@@ -72,6 +73,7 @@ func _ready() -> void:
 		variant.code = paint.shader.code.replace("// VARIANT HERE", "#define " + pair[1])
 		pair[0].shader = variant
 		Stuffs.give(pair[0])
+	edge.shader = load("res://look/shaders/edge.gdshader")
 	Stuffs.give(paint)
 	land.set_shader_parameter("picture", load("res://look/tex/land.png"))
 	land.set_shader_parameter("speck", load("res://look/tex/speck.png"))
