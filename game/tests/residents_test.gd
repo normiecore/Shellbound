@@ -18,6 +18,7 @@ func _initialize() -> void:
 		await they_come()
 		await hello("here")
 		await afterwards()
+		await a_hat_for_pim()
 		await later()
 	main.queue_free()
 	await wait(1.0)
@@ -33,6 +34,22 @@ func _initialize() -> void:
 		printerr("FAILED: " + f)
 	print("Residents test passed" if failures.is_empty() else "Residents test failed")
 	quit(0 if failures.is_empty() else 1)
+
+
+
+## A red hat out of the sewing basket, let go over the one in front.
+func a_hat_for_pim() -> void:
+	main.hud.close()
+	await wait(1.0)
+	var hat := Wardrobe.find(sim, "woolly_hat", main.clock.now())
+	var pim := func() -> Vector2: return on_screen(main.home.crablets().one("pim").global_position + Vector3(0, 0.2, 0))
+	await until(func() -> bool: return not main.home.crablets().is_marching(), "they stand still", 40.0)
+	await bring(pim, Vector2(195, 330))
+	check(main.dressing.who_at(pim.call(), pim.call()).get("who") == "named:pim", "she is found by touch: %s" % main.dressing.who_at(pim.call(), pim.call()))
+	check(main.dressing.drop_garment(int(hat.uid), pim.call(), pim.call()), "the hat is let go")
+	await wait(0.5)
+	check(main.home.crablets().one("pim").get_meta("worn", {}).get("head", {}).get("id") == "woolly_hat", "and she has it on")
+	check(main.dressing.offer({"who": "pim"}).is_empty(), "but nobody asks about clothes after each talk with her")
 
 
 func written() -> void:

@@ -119,13 +119,18 @@ static func is_home(sim: Sim, who: String) -> bool:
 	return about(who).has("home") and Favours.is_told(sim, about(who).home)
 
 
-## Where to look for somebody who keeps to one place, or "".
+## Where to look for somebody who keeps to one place, or "". Whoever has come for tea is at home.
 static func usual_place(sim: Sim, who: String) -> String:
 	if who == "nell":
 		return Cove.nell_place(sim)
-	if is_aboard(sim, who):
+	if is_aboard(sim, who) or caller(sim) == who:
 		return ""
 	return "washing_cove" if is_home(sim, who) else about(who).get("at", "")
+
+
+## The same for whoever brings somebody something. Bartle keeps to his beach, but some days he sits up on the shell.
+static func look_for(sim: Sim, who: String) -> String:
+	return "" if who == "bartle" and Shore.bartle_is_visiting(sim) else usual_place(sim, who)
 
 
 static func is_aboard(sim: Sim, who: String) -> bool:
@@ -323,6 +328,8 @@ static func _may_ride(sim: Sim, id: String) -> bool:
 	var f := of(sim)
 	var ride: Dictionary = rides()[id]
 	if f.aboard.size() >= SEATS or is_aboard(sim, ride.who) or not Deeds.met(sim, ride.get("after", [])):
+		return false
+	if ride.has("apart") and is_aboard(sim, ride.apart):  # Two who are looking for each other, and would sit side by side.
 		return false
 	if Favours.is_told(sim, id):
 		return ride.has("every") and int(f.visit) - int(f.rode.get(id, 0)) >= int(ride.every)

@@ -57,6 +57,11 @@ static func of(sim: Sim) -> Dictionary:
 	return sim.state.neighbours
 
 
+## When each chapter was told, for a phone whose clock went backwards.
+static func dates(sim: Sim) -> Array:
+	return of(sim).values().map(func(kept: Dictionary) -> Dictionary: return kept.told)
+
+
 static func _alike(a: Variant, b: Variant) -> bool:
 	return typeof(a) == typeof(b) or (a is int or a is float) and (b is int or b is float)
 

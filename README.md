@@ -28,7 +28,7 @@ first two change, and players see none of them.
   has no tail; any other is what they say. An animal that speaks has `says` in `wildlife.json` or `crabs.json`. Who has
   something new to say gets a small bubble with dots from `play/beckon.gd`. `close_test.gd` plays all of it, and
   `tests/close_shot.gd` takes pictures or a film.
-- `play/gauge.gd` counts frames, stutters and the phone's heat by place. Testers read and send it from Settings > For
+- `play/gauge.gd` counts frames, stutters and the phone's heat by place. Testers read and send it from Settings > More > For
   testing. `tests/perf.gd` counts what a place costs to draw, with `who` to list what the cost is made of.
 - Words are sized with `Paper.pt(size)`, so they grow with the text setting. Move the camera with `view.swing` or
   `view.ease_to`, which fade instead when the player wants less movement. Anything told by sound alone needs a line in
@@ -116,7 +116,7 @@ first two change, and players see none of them.
   of two surfaces). The list is `game/look/stuffs.json`. Surfaces are sculpted in `game/tools/kiln/stuffs/*.py`; make them
   again with `python3 game/tools/kiln/stuffs.py NAME`, then look with `tests/stuff_sheet.gd`. All 48 places in the picture
   are used; `stuffs.py` says how to add a row.
-- `backup/` keeps copies of the home in the player's own iCloud. It is off until the player turns it on in Settings >
+- `backup/` keeps copies of the home in the player's own iCloud. It is off until the player turns it on in Settings > More >
   Homes; `shellbound/home_backup` in `project.godot` turns it on for everyone who hasn't chosen. `backup_test.gd` plays
   it on pretend phones that share a pretend iCloud.
 - The game stands upright on an iPhone and turns any way with an iPad, where it runs as an iPhone app in a window of any

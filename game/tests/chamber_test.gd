@@ -17,6 +17,8 @@ func play() -> void:
 		await at_home()
 	if wants("away"):
 		await called_away()
+	if wants("twice"):
+		await rung_twice()
 
 
 func world(at: Vector3) -> Vector2:
@@ -151,3 +153,24 @@ func called_away() -> void:
 		await wait(3.0)
 		check(not room.on and room._root == null and main.person.get_parent() == main.home, "home and dry after moment %d" % moment)
 		check(main.mode == main.Mode.HOME and main.look._sky.visible, "with everything outside as it was")
+
+
+## Rung again while the third picture is still being read, it is answered at once, and not a second time after that.
+func rung_twice() -> void:
+	main.pastimes.leave()
+	main.ashore.leave_now()
+	main.set_mode(main.Mode.HOME)
+	await stand_on("sounding_caves")
+	sim.state.quiet.chamber = {"told": 2.0}
+	sim.state.steps_seen.erase("told:below")
+	room.enter(main.shore)
+	await until(func() -> bool: return room.on, "down for the third picture", 20.0)
+	await wait(1.0)
+	room._strike()
+	await until(func() -> bool: return room._told() == 3 and not room._busy, "the third is told", 10.0)
+	await wait(1.0)
+	room._strike()
+	await until(func() -> bool: return room._answered(), "rung again, the crab answers", 5.0)
+	main.hud.hush()
+	await wait(6.0)
+	check(main.hud.toast_text() == "", "once: %s" % main.hud.toast_text())

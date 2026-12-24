@@ -8,6 +8,7 @@ extends Node
 
 const EVERY := 600.0  ## Seconds between copies while playing. One is always made when the game is put away.
 const ASK_WITHIN := 90.0  ## A question about another home comes near the start or waits for next time.
+const SETTLED := 24.0 * 3600.0  ## A home played for longer than this is the player's home, whatever comes late from iCloud.
 const QUIET := 20.0 * 3600.0  ## After "Decide later".
 const SPARES := 10  ## Homes that were swapped out, kept on this phone. The last of each home stays, however many there are.
 const PAGE := 4
@@ -27,6 +28,7 @@ var _asked := false
 var _open_for := 0.0
 var _changed := false
 var _on_purpose := false  ## The player asked to start again, so there is no lost home to look for.
+var _before := {}  ## The notes as they were, while there is a home here that can't be read. It may open yet, and they are its own.
 var _page: Node  ## Settings > Homes, while it is on the screen.
 var _next := EVERY
 var _filing := false  ## The share sheet that is open is for a home, not a postcard.
@@ -62,9 +64,12 @@ func opened(state: Dictionary) -> void:
 	if not can():
 		return
 	_read_notes()
+	_before = _notes.merged(copies.to_notes(), true).duplicate(true) if game.keeper.holding else {}
 	if state.is_empty() and not _on_purpose:
 		copies.began_again()
 		copies.fresh = true
+	elif "water" in state.get("steps_seen", []) and float(state.last_seen_utc) - float(state.get("created_utc", 0.0)) > SETTLED:
+		copies.fresh = false
 	_on_purpose = false
 	_since = 0 if state.is_empty() else HomeCopies.played_at(state)
 	_ask = {}
@@ -78,6 +83,13 @@ func saved(changed: bool) -> void:
 	_changed = _changed or changed
 
 
+## The home that can't be read is put aside for a new one.
+func gave_up() -> void:
+	if not _before.is_empty():
+		_before = {}
+		_write_notes()
+
+
 func put_away() -> void:
 	if _changed:
 		_keep()
@@ -85,6 +97,7 @@ func put_away() -> void:
 
 ## Called once the old home is gone and before the new one is saved.
 func began_again() -> void:
+	_before = {}
 	copies.began_again()
 	if can():
 		_on_purpose = true
@@ -227,9 +240,12 @@ func take(copy: Dictionary) -> void:
 	if game.sim.seen("water"):
 		_keep()
 	var was := copies.to_notes().duplicate(true)
+	var before := _before
+	_before = {}
 	copies.opened(copy)
 	_write_notes()
 	if not game.save_file.write(state):
+		_before = before
 		copies.from_notes(was)
 		_write_notes()
 		game.hud.say(game.words.backup.no_room)
@@ -491,6 +507,6 @@ func _write_notes() -> void:
 	var fresh := _notes_path() + ".new"
 	var file := FileAccess.open(fresh, FileAccess.WRITE)
 	if file:
-		file.store_string(JSON.stringify(_notes))
+		file.store_string(JSON.stringify(_notes if _before.is_empty() else _before))
 		file.close()
 		DirAccess.rename_absolute(fresh, _notes_path())

@@ -67,6 +67,18 @@ static func socks_at_home(sim: Sim) -> int:
 	return 0
 
 
+## The washing line here that they hang on, or any other here once that one is gone. {} while they hang behind another door.
+static func line_of(sim: Sim) -> Dictionary:
+	var own := func(i: Dictionary) -> bool: return i.id == "washing_line" and int(i.uid) == int(of(sim).sock_line)
+	var other := {}
+	for item: Dictionary in sim.state.home.items:
+		if own.call(item):
+			return item
+		if item.id == "washing_line" and other.is_empty():
+			other = item
+	return {} if other.is_empty() or Rooms.items(sim).any(own) else other
+
+
 static func find_pair(sim: Sim, now: float) -> bool:
 	if of(sim).sock != "hung" or socks_at_home(sim) < 2:
 		return false
@@ -139,8 +151,9 @@ static func _song(sim: Sim, now: float) -> void:
 		_seen(sim, "cave_song", now)
 
 
+## Hung in a house counts too: that is at home as well.
 static func has_chime(sim: Sim) -> bool:
-	return sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "shell_chime")
+	return Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == "shell_chime")
 
 
 static func _other_shell(sim: Sim, now: float) -> void:

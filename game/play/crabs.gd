@@ -1168,6 +1168,8 @@ func move_house(shell_uid: int) -> void:
 	# Into line.
 	for i in n:
 		var p: SmallCrabs.Pal = line[i]
+		at_home.put_down(p)  # It may be up on somebody's shell.
+		p.hop = {}
 		p.path.clear()
 		p.next = {}
 		p.perch = {}
@@ -1354,6 +1356,7 @@ func open_book(page := "kinds") -> void:
 	game.sound.effect("page", 1.0, 0.8)
 	book = CrabBook.new(self, page, game.hud._safe)
 	game.hud.show_page(book)
+	book.stand_among(game.satchel.shelf(), "book")
 
 
 func close_book() -> void:

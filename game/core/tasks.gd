@@ -109,7 +109,7 @@ static func _animals(sim: Sim, words: Dictionary, out: Array) -> void:
 		var steps := []
 		for want: Dictionary in Names.wants(sim, id):
 			var text: String = words.cards.wants[want.tag] if want.tag != "" else sim.content.name_of(want.id)
-			if at != "":  # It has come. What was there for it may have been moved since.
+			if at == "settled":  # It lives here. What was there for it may have been moved since.
 				want.have = want.need
 			steps.append(_step(text, want.have >= want.need, id, want.have, want.need))
 		if steps.all(func(s: Dictionary) -> bool: return s.done):
@@ -241,7 +241,7 @@ static func _favours(sim: Sim, words: Dictionary, out: Array) -> void:
 			var need := Deeds.need(want) if not want.is_empty() else 0
 			steps.append(_step(about.line, done or Favours.is_met(sim, id), "hope_favour", need if done else (Deeds.count(sim, want) if need > 0 else 0), need if need > 1 else 0))
 			steps.append(_step(words.mind.tell.format({"who": from}), done, "hope_favour"))
-		var place := Folk.usual_place(sim, about.get("to", about.who))
+		var place := Folk.look_for(sim, about.get("to", about.who))
 		_add(out, id, place if place != "" else HOME, "meet", about.line, steps, {"note": words.mind.favour.format({"who": from}), "done": done,
 			"when": float(f.done.get(id, 0.0)), "pin": "" if done else "favour:" + id})
 
@@ -269,7 +269,7 @@ static func _home(sim: Sim, words: Dictionary, out: Array) -> void:
 				_add(out, "built_" + item.id, HOME, "make", line, [_step(line, true)], {"when": float(item.get("placed_utc", 0.0))})
 	for c: Dictionary in sim.crabs.out():
 		if sim.crabs.wants_shell(c) and int(c.for_uid) < 0:
-			var has: bool = sim.state.bag.stored_items.any(func(i: Dictionary) -> bool: return i.id in Crabs.SHELLS)
+			var has: bool = (sim.state.bag.stored_items + Rooms.items(sim)).any(func(i: Dictionary) -> bool: return i.id in Crabs.SHELLS)
 			_add(out, "big_shell", HOME, "crab", words.mind.shell.title.format({"thing": sim.crabs.name_of(c)}),
 				[_step(words.mind.shell.find, has, ""), _step(words.mind.shell.put, false, "big_shell")])
 			break

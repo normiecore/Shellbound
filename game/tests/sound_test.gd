@@ -25,7 +25,7 @@ func _initialize() -> void:
 		part.connect("started", func(what: String, file: String, pitch: float, db: float) -> void: played.append([now, what, file, pitch, db]))
 	sound.heard.connect(func(what: String, words: String) -> void: said.append([now, what, words]))
 	var began := Time.get_ticks_msec()
-	for part: Callable in [names, tables, silence_for_strangers, takes, ground, busy, fast_tapping, voices, lasting, places, melting, weather, off_and_on, others, animals, cost]:
+	for part: Callable in [names, asked_once, tables, silence_for_strangers, takes, ground, busy, fast_tapping, voices, lasting, places, melting, weather, off_and_on, others, animals, cost]:
 		await part.call()
 		print("%s: %d ms" % [part.get_method(), Time.get_ticks_msec() - began])
 		began = Time.get_ticks_msec()
@@ -94,6 +94,22 @@ func names() -> void:
 			check(not sound.has(what), "%s has its sound now, so it can leave the list of those waiting" % what)
 		else:
 			check(sound.has(what), "%s asks for \"%s\", and there is no such sound" % [asked[what], what])
+
+
+## What goes on, such as a fire, is only heard through keep(). Asked for once it says nothing, and nobody is told. Pastimes
+## ask with a sound() of their own.
+func asked_once() -> void:
+	var asking := RegEx.create_from_string("(?:sound\\.(?:play|effect)|(?<![\\w.] )(?<![\\w.])sound)\\(([^\\n]*?)(?:, |\\)\\n|\\)$)")
+	var word := RegEx.create_from_string("(?<!== )\"([a-z_]+)\"")
+	var found := 0
+	for path: String in scripts("res://play"):
+		for call in asking.search_all(FileAccess.get_file_as_string(path)):
+			for name in word.search_all(call.get_string(1)):
+				var what := name.get_string(1)
+				found += 1
+				check(not sound.small._table.get(what, {}).get("loop", false), "%s asks once for \"%s\", which only keep() can play" % [path, what])
+				check(sound.has(what) or "has(\"%s\")" % what in call.get_string(1), "%s asks for \"%s\", and there is no such sound" % [path, what])
+	check(found > 100, "the sounds asked for once are found (%d)" % found)
 
 
 ## What the tables promise is there.

@@ -68,7 +68,6 @@ var _width := 5.0
 var _line := PackedVector3Array()
 var _pressed := 0  ## How many pieces of it are in the sand.
 var _ending := false
-var _rub := 0.0
 # The stick: 0 lying, 1 in the hand.
 var _held := 0.0
 var _rest := 9.0  ## Seconds since it last drew.
@@ -555,10 +554,8 @@ func _draw_on(dt: float) -> void:
 	while _pressed < _line.size() - 2:
 		relief.curve(_line, _pressed)
 		_pressed += 1
-	_rub -= dt
-	if speed > 25.0 and _rub <= 0.0:
-		_rub = randf_range(0.10, 0.15)
-		sound("sand" if game.sound.has("sand") else "scoop", clampf(speed / 1500.0, 0.04, 0.22), randf_range(1.25, 1.45) + clampf(speed / 2500.0, 0.0, 0.3))
+	if speed > 25.0:
+		game.sound.keep("sand", clampf(speed / 1500.0, 0.04, 0.22))
 	if _ending and _pen.distance_to(to) < 1.0:
 		_finish_line()
 
@@ -718,7 +715,8 @@ func _somebody_was_here() -> void:
 	mine.at = game.clock.now()
 	game.sim.dirty = true
 	if randf() < 0.6:
-		add_from_somebody(randi() % 3)
+		var ringed: bool = mine.lines.any(func(line: Array) -> bool: return line[0] == RING)
+		add_from_somebody(randi() % (2 if ringed else 3))  # Only one ring can be shown.
 
 
 ## 0 is footprints round it, 1 another smile, 2 a ring of shells.

@@ -71,7 +71,8 @@ release they are getting at the top, then the last three. A change that players
 notice adds a line under "Next build" in the same pull request. After a build, those lines get its number, and
 the next such change starts a new "Next build". The workflow stops before using a Mac when that was not done, and lists everything merged since the last build,
 so that nothing is forgotten. To correct the notes of a build that is out, change the page, merge, and run
-[Release notes](https://github.com/normiecore/teacuptide/actions/workflows/release-notes.yml) with its number.
+[Release notes](https://github.com/normiecore/teacuptide/actions/workflows/release-notes.yml) with its number. Apple takes 4,000 characters. A pull
+request that goes over only gets a warning, and a build stops, so whoever makes the build groups and shortens them first.
 
 Once a build is uploaded, its commit gets a label such as `build-20261224.346`, so `git checkout build-20261224.346` is
 exactly the code a tester has. The run ends with how often the last builds crashed and where, from Tester crashes. A new

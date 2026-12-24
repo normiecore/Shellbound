@@ -15,7 +15,7 @@
  "about": "Forty pegs and some socks nobody has claimed. Your other clothes are underneath."},
 {"id": "writing_box", "name": "Writing box", "cost": {"driftwood": 2}, "tags": [], "found": true,
  "about": "A sloping desk with a notebook that is mostly about the weather, and about you."},
-{"id": "flower_boots", "name": "Three left boots", "many": "three left boots", "short": "Left boots", "cost": {"fibre": 2}, "tags": [], "after": [{"favour": "f_boots"}],
+{"id": "flower_boots", "name": "Three left boots", "many": "three left boots", "short": "Left boots", "cost": {"fibre": 2}, "tags": [], "pocket": "show", "after": [{"favour": "f_boots"}],
  "about": "No use for walking, unless you know somebody very unusual. Each one holds a flower.",
  "idea": "Three boots, all left ones. Put flowers in them and nobody will ask about the right ones."}
 ], "say": {
