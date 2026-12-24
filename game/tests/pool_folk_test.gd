@@ -71,22 +71,25 @@ func the_days() -> void:
 
 ## A touch on each finds that one, however close they sit, and every chapter there can be heard in its place.
 func the_talks() -> void:
-	told({})
-	await wait(2.0)
-	for each: Array in [["walter", Vector2i(11, -1)], ["button", Vector2i(12, -3)], ["monty", Vector2i(4, -2)]]:
+	# They turn up in this order, each once the one before is known.
+	for each: Array in [["button", Vector2i(12, -3), {}], ["walter", Vector2i(11, -1), {"button": ["met", "wants"]}], ["monty", Vector2i(4, -2), {"button": ["met", "wants"], "walter": ["met", "bath"]}]]:
+		told(each[2])
 		main.walker.enter(each[1], river.at, river.can_walk)
-		await wait(3.0)
+		await wait(4.0)
 		var node: Node3D = main.whereabouts.node_of(each[0])
 		check(node != null, "%s is there" % each[0])
 		if node:
-			await tap_at(on_screen(main.whereabouts._high(PoolDays.POOL, each[0])))
+			var to := on_screen(main.whereabouts._high(PoolDays.POOL, each[0]))
+			await picture("before_" + each[0])
+			await tap_at(to)
 			await until(func() -> bool: return main.whereabouts.talking_to() == each[0], "a touch on %s talks to them" % each[0], 12.0)
 			await wait(1.5)
 			await picture("talk_" + each[0])
-			for i in 12:
-				if main.hud.is_open():
-					await tap_at(Vector2(195, 300))
-					await wait(0.6)
+			for i in 14:
+				if Named.is_told(sim, each[0], "met") and main.whereabouts.talking_to() == "":
+					break
+				await tap_at(Vector2(195, 300))
+				await wait(0.8)
 			check(Named.is_told(sim, each[0], "met"), "and %s is met" % each[0])
 
 
@@ -112,9 +115,13 @@ func the_bed() -> void:
 	told({"button": upto("button", "fall"), "walter": ["met"]})
 	await wait(2.0)
 	var nurse := pastime("nurse")
+	main.walker.enter(PoolHome.BED_STAND, river.at, river.can_walk)
 	check(river.extras.has("bed") and main.whereabouts.node_of("button") != null, "he lies on the towels")
 	await picture("bed")
-	await tap_at(on_screen(river.extras.bed.global_transform * Vector3(-0.50, 0.10, 0.30)))
+	await wait(2.0)
+	var spoon := on_screen(river.extras.bed.global_transform * Vector3(-0.50, 0.10, 0.30))
+	print("spoon at ", spoon, " gap ", main.pastimes.gap_ashore(spoon), " needs ", nurse._needs(), " neighbours ", main.whereabouts.gap(spoon))
+	await tap_at(spoon)
 	await until(func() -> bool: return nurse.on and nurse._laid, "a touch on the spoon begins it", 25.0)
 	await wait(1.0)
 	await picture("spoon")
@@ -130,7 +137,7 @@ func the_bed() -> void:
 	await wait(2.0)
 	await tap_at(on_screen(river.extras.bed.global_transform * Vector3(-0.42, 0.12, 0.42)))
 	await until(func() -> bool: return nurse.on, "sitting down beside him", 25.0)
-	await wait(nurse.COMPANY + 1.5)
+	await until(func() -> bool: return nurse._asleep, "company sends him to sleep", nurse.COMPANY * 3.0)
 	check(Named.did(sim, "button", "sat") == 1, "after a while he is asleep")
 	await picture("asleep")
 	nurse.back()

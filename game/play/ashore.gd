@@ -519,6 +519,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		var others := INF
 		for who: String in shore.people:
 			others = minf(others, game.screen_gap(shore.people[who].global_position + Vector3(0, 0.8, 0), at))
+		others = minf(others, game.whereabouts.gap(at))
 		if secret:
 			others = minf(others, _secret_gap(secret, at))
 		if patch != "":  # These stand behind things, being large.
