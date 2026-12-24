@@ -105,7 +105,10 @@ def check():
     print(notes())
     if last:
         print(f"\nEverything since {last}. What players notice of it belongs in the notes above:")
-        for commit in github(f"compare/build-{last}...{os.environ['GITHUB_SHA']}")["commits"]:
+        since = github(f"compare/build-{last}...{os.environ.get('COMMIT') or os.environ['GITHUB_SHA']}")
+        if since["status"] in ["behind", "diverged"]:  # Its homes might hold what this code doesn't know.
+            fail(f"This is older than {last}, which testers already have.")
+        for commit in since["commits"]:
             print("  " + commit["commit"]["message"].splitlines()[0])
 
 
