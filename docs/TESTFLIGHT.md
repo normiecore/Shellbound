@@ -41,6 +41,7 @@ Needed once, for visits while a friend is away. Game Center and iCloud backup wo
    The same thing as text is in `native/apple_link/cloudkit.ckdb`.
    Check that the type's permissions there match that file: anyone may read, anyone signed in to iCloud may create, and
    only whoever made a record may change it. What a visitor leaves is kept as the same type, so there is no second one.
+   Add no indexes. Records are found by name, and an index would let people list them.
 4. Set `SHELLBOUND_CLOUDKIT: 1` in `.github/workflows/testflight.yml`.
 5. Set `visits=true` under `[shellbound]` in `game/project.godot`, and send a build. Try it on two phones with different
    Apple Accounts: one lets friends visit (satchel > Friends), the other types the code, which knocks. The first opens the

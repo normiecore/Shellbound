@@ -114,6 +114,23 @@ static func rect_of(level: String) -> Rect2i:
 	return TERRACE_RECTS.get(level, ROOM_RECTS.get(level, Rect2i()))
 
 
+## The next stop on the shortest way along the coast from one place to another.
+func way_to(from: String, to: String) -> String:
+	var came := {from: ""}
+	var ahead := [from]
+	while not ahead.is_empty() and not came.has(to):
+		var at: String = ahead.pop_front()
+		for next: String in neighbours(at):
+			if not came.has(next):
+				came[next] = at
+				ahead.append(next)
+	if not came.has(to) or from == to:
+		return from
+	while came[to] != from:
+		to = came[to]
+	return to
+
+
 func neighbours(place: String) -> Array:
 	return places[place].neighbours.filter(func(id: String) -> bool: return places.has(id))
 

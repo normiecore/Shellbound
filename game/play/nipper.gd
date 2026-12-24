@@ -233,6 +233,10 @@ func step(dt: float) -> void:
 
 ## Something out there is better than anything he has to say, so he watches it too: dolphins, a sky full of jellyfish,
 ## lights in the caves, or the seal while someone sits by it.
+func is_watching() -> bool:
+	return _worth_watching()
+
+
 func _worth_watching() -> bool:
 	return game.tides.is_showing() or game.stories.is_showing() \
 			or game.chill.on_ice() and game.person.action == "floor" and game.walker.tile == Iceberg.BESIDE_SEAL
@@ -248,7 +252,7 @@ func _rethink() -> void:
 	if game.is_coming_in():  # The first walk in to Long Sand. There is no beach to go down to yet.
 		_all = _all.filter(func(i: Dictionary) -> bool: return i.id in ["look", "sky", "wear", "pick", "water", "pick_some", "water_some", "rest"])
 	if game.travel.seated:  # Up here, where to go comes first.
-		var about_going := func(i: Dictionary) -> bool: return i.id in ["ride", "travel", "see"]
+		var about_going := func(i: Dictionary) -> bool: return i.id in ["ride", "travel", "see", "see_again"]
 		_all = _all.filter(about_going) + _all.filter(func(i: Dictionary) -> bool: return not about_going.call(i))
 	_stay_with_it()
 	var top: Dictionary = _all[0]
@@ -258,7 +262,7 @@ func _rethink() -> void:
 	if _all.map(_key).find(_key(idea)) != _pick or _pick >= _all.size():
 		_pick = 0
 	var now: Dictionary = _all[_pick] if _pick > 0 else top
-	if game.travel.seated and now.id in ["travel", "see"]:
+	if game.travel.seated and now.id in ["travel", "see", "see_again"]:
 		now = now.duplicate()
 		now.id = "show"
 	if _key(now) != _key(idea):
@@ -335,7 +339,7 @@ func _goal_line(what: Dictionary, have: int) -> String:
 func points_at_crab() -> bool:
 	if not game.ideas_on or game.mode not in [game.Mode.HOME, game.Mode.SHORE] or game.hands.busy():
 		return false
-	return idea.get("id", "") in ["give", "travel"] or idea.get("id", "") == "back" or (idea.get("id", "") == "climb" and int(game.sim.state.visit.number) < 3)
+	return idea.get("id", "") in ["give", "travel"] or idea.get("id", "") in ["back", "bare_up"] or (idea.get("id", "") in ["climb", "bare"] and int(game.sim.state.visit.number) < 3)
 
 
 func _fill(text: String, about: Dictionary) -> String:
@@ -356,8 +360,8 @@ func _fill(text: String, about: Dictionary) -> String:
 ## How much of a walk is left, the way someone would say it.
 func _ride_left() -> String:
 	var sim: Sim = game.sim
-	var minutes := ceili(sim.walk_seconds() * (1.0 - sim.walk_progress(game.clock.now())) / 60.0 - 0.25)
-	return "nearly there" if minutes < 1 else (["a minute", "two minutes", "three minutes", "four minutes", "five minutes"][mini(minutes, 5) - 1] + " or so")
+	var minutes := ceili(sim.walk_left(game.clock.now()) / 60.0 - 0.25)
+	return "nearly there" if minutes < 1 else (["a minute", "two minutes", "three minutes", "four minutes", "five minutes", "six minutes", "seven minutes"][mini(minutes, 7) - 1] + " or so")
 
 
 ## Whether an idea went because it was done, and not because the player walked off or he moved on by himself.
@@ -570,7 +574,7 @@ func _look_in() -> void:
 	_move_in = 0.0
 	var lines: Dictionary = game.words.guide[idea.id]
 	life.show_place()
-	say(before + _fill(lines.say if before != "" else lines.get("stuck", lines.say), idea))
+	say((before + _fill(lines.say if before != "" else lines.get("stuck", lines.say), idea) + _where_from()).strip_edges())
 	_calling = 6.0
 	if idea.get("at", "") == "satchel":
 		game.hud.bump()
@@ -579,16 +583,16 @@ func _look_in() -> void:
 
 ## Whether an idea is for someone sitting between the crab's eyes.
 static func _from_seat(what: Dictionary) -> bool:
-	return what.get("id", "") in ["travel", "see", "show", "ride", "give", "wait", "rest"] or what.get("at", "") == "beach"
+	return what.get("id", "") in ["travel", "see", "see_again", "show", "ride", "give", "wait", "rest"] or what.get("at", "") == "beach"
 
 
 ## Whether what he is talking about can already be seen.
 func _in_view() -> bool:
 	if idea.get("at", "") == "thing":
 		return game.shore != null or game.travel.seated or not _is_hidden(_goal_tile(), game.home.to_local(game.view.global_position))
-	if not is_ashore(idea.get("at", "")) and idea.get("at", "") not in ["beach", "crab", "hook", "doorstep"]:
+	if not is_ashore(idea.get("at", "")) and idea.get("at", "") not in ["beach", "crab", "hook", "cup", "doorstep"]:
 		return true
-	if idea.at in ["beach", "crab", "hook", "doorstep"]:
+	if idea.at in ["beach", "crab", "hook", "cup", "doorstep"]:
 		return false
 	var at: Vector3 = body.get_parent().global_transform * _middle(_goal_tile())
 	var size: Vector2 = game.get_viewport().get_visible_rect().size
@@ -727,13 +731,32 @@ func ask(line := false, chosen := false) -> void:
 	if line and game.mode == game.Mode.HOME and not game.hands.busy() and game.hud.satchel_shown():
 		if idea.at == "satchel" or idea.id == "give":
 			game.satchel.open("", idea.get("show", ""))
-		elif idea.id in ["see", "travel"] and not game.travel.seated and not game.is_coming_in():  # The eyes may be out of sight.
+		elif idea.id in ["see", "see_again", "travel"] and not game.travel.seated and not game.is_coming_in():  # The eyes may be out of sight.
 			game.travel.go()
 	life.show_place()
 	var lines: Dictionary = game.words.guide[idea.id]
 	var words: String = lines.stuck if _fill(lines.say, idea) == _last and lines.has("stuck") else lines.say
-	say(game.pastimes.suggest(words) if idea.id in ["rest", "wait"] else words)
+	say(game.pastimes.suggest(words) if idea.id in ["rest", "wait"] else words + _where_from())
 	show_it()
+
+
+## Where to get what he is on about: the nearest wood, stone or grass, or where a seedling turns up.
+func _where_from() -> String:
+	var sim: Sim = game.sim
+	var kind := Guide.short_for(sim, idea.id)
+	if idea.id == "bare":  # Nothing left here, and an animal is still waiting for something.
+		for id: String in Guide.MET_AT:
+			kind = Guide.short_for(sim, id) if kind == "" else kind
+		if kind != "" and sim.where_is(kind, game.clock.now()).how == "later":
+			kind = ""
+	if kind != "":
+		return " " + game.where_from(kind)
+	if Guide.MET_AT.has(idea.id):
+		for plant: String in Guide.wanted_plants(sim, idea.id):
+			var places: Array = sim.plant_places(plant)
+			if not places.is_empty():
+				return " " + (game.words.home.plant_where as String).format({"thing": sim.content.name_of(plant), "places": Content.listed(places.map(func(p: String) -> String: return sim.content.place_in(p)))})
+	return ""
 
 
 ## Turns the view so that what he is talking about can be seen, unless it already can.
@@ -749,6 +772,8 @@ func show_it() -> void:
 			game.ashore.look_for_crab()
 		"hook":
 			to = game.ashore.shores.river_mouth.transform * Shore.HOOK
+		"cup":
+			to = game.pastimes.named("cup").idea().get("at", Vector3.INF)
 		"doorstep":
 			to = game.home.to_global(game.stories.step_at())
 		"thing":  # Round to the nearest side it can be seen from.
@@ -761,7 +786,7 @@ func show_it() -> void:
 		_:
 			to = body.get_parent().global_transform * _middle(_goal_tile())
 	if to != Vector3.INF:
-		game.turn_towards(to, 0.0 if idea.at in ["beach", "crab", "hook", "doorstep"] else 0.6)
+		game.turn_towards(to, 0.0 if idea.at in ["beach", "crab", "hook", "cup", "doorstep"] else 0.6)
 
 
 # --- Where he stands --------------------------------------------------------------------------------------------------
@@ -891,6 +916,8 @@ func _goal_tile() -> Vector2i:
 			var thing: Dictionary = game.sim.by_uid(int(idea.uid))
 			if not thing.is_empty():
 				return Sim.tile_of(thing)
+		"tile":
+			return idea.tile
 		"beach":
 			return Vector2i(5, 5)
 		"face":
@@ -919,7 +946,7 @@ func _goal_tile() -> Vector2i:
 
 ## Whether an idea is about something on foot, off the crab.
 static func is_ashore(at: String) -> bool:
-	return at in ["pickup", "bartle", "nell", "ines", "olive", "secret", "path", "shell", "berg", "tide"] or at.begins_with("spot:")
+	return at in ["pickup", "tile", "bartle", "nell", "ines", "olive", "secret", "path", "shell", "berg", "tide"] or at.begins_with("spot:")
 
 
 func _walk(dt: float) -> void:

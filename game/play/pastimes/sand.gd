@@ -406,6 +406,20 @@ func _ground(origin: Vector3, ray: Vector3) -> Vector2:
 	return p
 
 
+## A line in the sand, for as long as there is nothing in it.
+func trail() -> Dictionary:
+	if _place == "" or _for < 1.0 or _wave >= 0.0 or not kept().get("lines", []).is_empty():
+		return {}
+	var path := PackedVector2Array()
+	for i in 21:
+		var p := SIZE * Vector2(0.30 + 0.40 * i / 20.0, 0.50 + 0.10 * sin(i / 20.0 * TAU))
+		var at: Vector3 = _sheets[_place].global_transform * _on_sand(p, 0.0)
+		if game.view.is_position_behind(at):
+			return {}
+		path.append(game.view.unproject_position(at))
+	return {"id": "sand", "path": path, "any": true}
+
+
 func touched(event: InputEvent) -> void:
 	if _place == "":
 		return

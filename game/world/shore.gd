@@ -156,7 +156,7 @@ const SECRETS := {"long_sand": "s_teapot", "green_pool": "s_steps", "grass_shoul
 ## A lamp hook on a dead tree standing in the water, level with the garden of a crab at rest there.
 const HOOK := Vector3(5.2, 11.75, 20.6)
 
-const GLIMMER_AFTER := 9.0  ## Seconds since the last thing was picked up.
+const GLIMMER_AFTER := 5.0  ## Seconds since the last thing was picked up.
 
 static var bare := false  ## Without grass and shells, for tests/fit.gd: those may brush against people.
 static var _star_mesh: ArrayMesh
@@ -719,22 +719,24 @@ func show_pickups(spots: Array) -> void:
 		_look.put(Scenery.pickup(spots[i].kind.get_slice(":", 0)), node)
 		node.visible = not spots[i].taken
 		node.add_child(_star())
+		node.set_meta("kind", spots[i].kind)
 		pickup_nodes.append(node)
 	Gather.under(_lying, _look)
 
 
 ## Things left lying catch the light one after another, so the last few are easy to spot. `idle` is how long it is
 ## since anything was picked up. Seen through whatever is in front of them, because those are the ones people miss.
-func glimmer(time: float, idle: float) -> void:
+## Those of the kinds in `wanted` do from the start. With `still` the light stays on instead of coming and going.
+func glimmer(time: float, idle: float, wanted := [], still := false) -> void:
 	for i in pickup_nodes.size():
 		var node := pickup_nodes[i]
 		var star: MeshInstance3D = node.get_node_or_null("star")
 		if star == null:
 			continue
 		var t := fposmod(time - i * 0.8, 3.6) / 0.85
-		star.visible = idle > GLIMMER_AFTER and t < 1.0
+		star.visible = (still or t < 1.0) and (idle > GLIMMER_AFTER or idle > 0.0 and node.get_meta("kind", "") in wanted)
 		if star.visible:
-			star.scale = Vector3.ONE * maxf(0.01, sin(t * PI))
+			star.scale = Vector3.ONE * (0.7 if still else maxf(0.01, sin(t * PI)))
 
 
 ## A four-pointed star that always faces the player.

@@ -141,6 +141,9 @@ static func _crab(crab: Dictionary, content: Content, now: float, said: PackedSt
 	for key: String in ["asked_to_stay_until_utc", "walk_started_utc"]:
 		if crab[key] != null and not is_number(crab[key]):
 			crab[key] = null
+	if crab.has("bound_for") and (not crab.bound_for is String or crab.bound_for not in content.landings()):  # Only there while it is on the way to where it was asked to go.
+		said.append("crab.bound_for")
+		crab.erase("bound_for")
 	for group: String in ["whims", "last_visit_utc", "nudges"]:
 		_keep(crab[group], "crab." + group, said, func(v: Variant) -> bool: return is_number(v))
 

@@ -278,6 +278,22 @@ func step(dt: float) -> void:
 # --- The thumb ------------------------------------------------------------------------------------------------------------
 
 
+## From one star to the next and on to a third. By day, along the clouds.
+func trail() -> Dictionary:
+	if not _is_night():
+		return {"id": "clouds", "path": across([[0.24, 0.34], [0.76, 0.34]]), "any": true} if _there > 0.9 else {}
+	if not lines.is_empty():
+		return {}
+	_look()
+	var size: Vector2 = game.get_viewport().get_visible_rect().size
+	var path := PackedVector2Array()
+	for want: Vector2 in [Vector2(0.28, 0.30), Vector2(0.55, 0.22), Vector2(0.74, 0.36)]:
+		var star := _star_at(size * want, 90.0)
+		if star >= 0 and not path.has(_seen[star]):
+			path.append(_seen[star])
+	return {"id": "stars", "path": path, "any": true} if path.size() > 1 else {}
+
+
 func touched(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:

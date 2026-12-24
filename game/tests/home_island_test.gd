@@ -93,6 +93,8 @@ func case() -> void:
 func map() -> void:
 	put("map_table", Vector2i(2, 2))
 	sim.state.crab.nudged_this_stop = false
+	sim.pickups(sim.state.crab.place, main.clock.now())
+	sim.state.places[sim.state.crab.place].visits = 1  # Or it asks first whether they mean to leave without a look.
 	await tap_thing("map_table", Vector3(-0.2, 0.75, 0))
 	await until(says("is at"), "it says where the crab is")
 	await wait(0.6)
