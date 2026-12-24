@@ -28,26 +28,32 @@ static func of(id: String) -> Dictionary:
 static func mesh(id: String, kind: int) -> ArrayMesh:
 	var called := "%s:%d" % [id, kind]
 	if not _meshes.has(called):
-		var d := of(id)
-		var look: Dictionary = d.kinds[kind]
-		var held: Dictionary = d.shapes[look.shape].held
-		var arrays := []
-		arrays.resize(Mesh.ARRAY_MAX)
-		for what: int in [Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS, Mesh.ARRAY_INDEX]:
-			arrays[what] = held[what]
-		for what: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL]:
-			arrays[what] = _large(what, held[what]).to_vector3_array()
-		for what: int in [Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
-			arrays[what] = _large(what, held[what]).to_vector2_array()
-		var made: PackedByteArray = held[Mesh.ARRAY_CUSTOM0]
-		var stuffs := PackedFloat32Array()
-		stuffs.resize(made.size() * 2)
-		for i in made.size():
-			stuffs[i * 2] = made[i]
-		arrays[Mesh.ARRAY_CUSTOM0] = stuffs
-		arrays[Mesh.ARRAY_COLOR] = _large(Mesh.ARRAY_COLOR, look.colors).to_color_array()
-		_meshes[called] = Better.build(arrays, d.shapes[look.shape].get("simpler", {}))
+		var all := parts(id, kind)
+		_meshes[called] = Better.build(all[0], all[1])
 	return _meshes[called]
+
+
+## What that mesh is made of, as Better.parts_of gives it.
+static func parts(id: String, kind: int) -> Array:
+	var d := of(id)
+	var look: Dictionary = d.kinds[kind]
+	var held: Dictionary = d.shapes[look.shape].held
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	for what: int in [Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS, Mesh.ARRAY_INDEX]:
+		arrays[what] = held[what]
+	for what: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL]:
+		arrays[what] = _large(what, held[what]).to_vector3_array()
+	for what: int in [Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
+		arrays[what] = _large(what, held[what]).to_vector2_array()
+	var made: PackedByteArray = held[Mesh.ARRAY_CUSTOM0]
+	var stuffs := PackedFloat32Array()
+	stuffs.resize(made.size() * 2)
+	for i in made.size():
+		stuffs[i * 2] = made[i]
+	arrays[Mesh.ARRAY_CUSTOM0] = stuffs
+	arrays[Mesh.ARRAY_COLOR] = _large(Mesh.ARRAY_COLOR, look.colors).to_color_array()
+	return [arrays, d.shapes[look.shape].get("simpler", {})]
 
 
 ## Points and the rest of a shape, small enough to store. Colours are kept apart: see small().
