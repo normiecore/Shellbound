@@ -849,6 +849,7 @@ func open_settings(version: String, options: Dictionary, act: Callable, more := 
 			links.append(_answer("Homes", act.bind("homes"), 17))
 		if options.get("privacy", false):
 			links.append(_answer("Privacy", act.bind("privacy"), 17))
+		links.append(_answer("Frames: %d a second" % (30 if options.get("halved", false) else 60), act.bind("rate"), 17))
 		links.append(_answer("Credits", act.bind("credits"), 17))
 		links.append(_answer("For testing", act.bind("testing"), 17) if options.testing else _answer("Start again", act.bind("reset"), 17))
 		for link: Button in links:
