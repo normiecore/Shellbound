@@ -3,7 +3,7 @@ extends Node
 ## Keeps copies of the home in the player's own iCloud, and brings one back on a new phone. It never holds up play: with
 ## no signal, no iCloud or no iPhone the game is just as it was. The rules are in home_copies.gd.
 ##
-## Off until it has been seen to work on real phones, unless the player turns it on in Settings > Homes.
+## Off until it has been seen to work on real phones, unless the player turns it on in Settings, on the first page or under Homes.
 ## `shellbound/home_backup` in project.godot is what it is before they choose.
 
 const EVERY := 600.0  ## Seconds between copies while playing. One is always made when the game is put away.
@@ -332,7 +332,9 @@ func open_page(look := true) -> void:
 	var say: String = words.off
 	if on:
 		say = words.full if told_full else (words.kept % _when(last_kept) if last_kept else words.not_yet)
-	var options := [[words.turn_off if on else words.turn_on, _switch], [words.others, open_list.bind(0)]]
+	var options := [[words.turn_off if on else words.turn_on, func() -> void:
+		switch()
+		open_page()], [words.others, open_list.bind(0)]]
 	if not on and not copies.all.is_empty():
 		options.append([words.delete, _ask_delete])
 	options.append([words.back, game.open_settings])
@@ -342,7 +344,15 @@ func open_page(look := true) -> void:
 		_look(true)
 
 
-func _switch() -> void:
+## What the switch on the first page of Settings says, beginning with "on" or "off".
+func in_short() -> String:
+	var words: Dictionary = game.words.backup.short
+	if not on:
+		return words.off
+	return words.full if told_full else (words.kept % _when(last_kept) if last_kept else words.not_yet)
+
+
+func switch() -> void:
 	on = not on
 	_notes.on = on
 	_changed = true
@@ -352,7 +362,7 @@ func _switch() -> void:
 		_looked = false
 		_asked = false
 		_open_for = 0.0
-	open_page()
+		_look()
 
 
 ## Every home that could be opened, newest first. The one that is open now is left out.

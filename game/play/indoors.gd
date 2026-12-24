@@ -233,7 +233,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		if not ready.is_empty() and game.content.plants.has(ready.id) and (sim.has_gift(ready, game.clock.now()) or sim.can_care(ready)):
 			game._tend(ready)
 			return
-	if game.hands.is_warm(thing):
+	if game.hands.is_warm(thing) and not game.uses.is_on_it(thing, at):
 		game.hands.turn(thing)
 		return
 	for point in room.door_points():

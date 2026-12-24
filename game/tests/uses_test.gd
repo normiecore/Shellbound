@@ -31,7 +31,7 @@ func _initialize() -> void:
 	main.home.show_animals()
 	main.dressing.refresh()
 	await wait(2.0)
-	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["line", "basket", "fire", "table", "small_things", "iceberg"]:
+	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["line", "basket", "fire", "table", "small_things", "finds", "iceberg"]:
 		await call(part)
 	for f in failures:
 		printerr("FAILED: " + f)
@@ -105,6 +105,29 @@ func line() -> void:
 	await until(func() -> bool: return Wardrobe.on_line(sim, uid).has(scarf), "an empty peg takes what was put on last")
 	await wait(1.0)
 	await picture("line")
+	# With something in the basket, an empty peg asks what goes on it.
+	var boots: Dictionary = Wardrobe.find(sim, "rain_boots", main.clock.now())
+	var bow: Dictionary = Wardrobe.find(sim, "bow", main.clock.now())
+	var free: int = range(Wardrobe.PEGS).filter(func(p: int) -> bool: return not Wardrobe.on_line(sim, uid).has(p))[0]
+	await tap_thing("washing_line", ObjectModels.peg(free) - Vector3(0, 0.3, 0))
+	await until(func() -> bool: return main.hud.cloth.open and main.satchel.mode == "hang", "an empty peg shows what is in the basket")
+	await wait(0.8)
+	await picture("hang")
+	await tap_on_cloth("garment", str(int(boots.uid)))
+	await until(func() -> bool: return boots.at == "line" and int(boots.peg) == free, "a touch hangs it on that peg")
+	await tap_on_cloth("garment", str(int(bow.uid)))
+	await until(func() -> bool: return bow.at == "line" and not main.hud.cloth.open, "then the next, and the cloth rolls away")
+	await wait(0.8)
+	await picture("hung")
+	for item: Dictionary in [boots, bow]:
+		Wardrobe.take_off(sim, int(item.uid))
+	main.home.refresh()
+	# Or it is pulled out of the basket and let go at the line.
+	var where := on_screen(main.home.things[uid].global_transform * (ObjectModels.peg(free) - Vector3(0, 0.32, 0)))
+	main.dressing.drop_garment(int(boots.uid), where, where)
+	check(boots.at == "line" and int(boots.peg) == free, "let go at a peg, it hangs there")
+	Wardrobe.take_off(sim, int(boots.uid))
+	main.home.refresh()
 
 
 func basket() -> void:
@@ -180,6 +203,65 @@ func table() -> void:
 	await tap_thing("table", ObjectModels.PLATE)
 	await until(func() -> bool: return thing("table").get("holds") == null and Kitchen.is_fed(sim, main.clock.now()), "a tap takes it back and eats it", 30.0)
 	await wait(1.0)
+
+
+## Where on the screen a point on a thing is.
+func spot_on(id: String, on: Vector3) -> Vector2:
+	return on_screen(main.home.things[int(thing(id).uid)].global_transform * on)
+
+
+## Rests a finger on something until it comes loose, and leaves it there.
+func hold_at(at: Vector2) -> void:
+	main.hands.finger = at
+	touch(at, true)
+	await until(func() -> bool: return main.hands.busy(), "it comes loose")
+
+
+## Whatever is put on a table or a shelf can be had back by touching it, by resting a finger on it and by its token, also
+## while the table is being moved about. A find can be let go over a shelf, and the dresser says what it is for.
+func finds() -> void:
+	sim.state.bag.keepsakes = ["s_sock", "s_teapot", "k_key"]
+	sim.state.home.items = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "table")
+	sim.state.home.plants = []
+	sim.move_thing(thing("table"), Vector2i(2, 4), 0)
+	for id: String in ["keepsake_shelf", "tea_dresser"]:
+		sim.state.bag.stored_items.append({"id": id, "from_place": "long_sand", "skin": null})
+		check(not sim.place_stored(id, Vector2i(1 if id == "tea_dresser" else 4, 2), 0, main.clock.now()).is_empty(), "there is room for the %s" % id)
+	thing("table").erase("holds")
+	main.home.refresh()
+	await wait(1.0)
+	var bag: Array = sim.state.bag.keepsakes
+	var needle := ObjectModels.PLATE + Vector3(0, 0.1, 0)
+	await recentre()
+	check(main.uses.lay(thing("table"), "keepsake", "s_sock"), "the needle is on the table")
+	main.hands.keep_warm(int(thing("table").uid))
+	var turn := int(thing("table").turn)
+	await wait(1.0)
+	await picture("take_off")
+	check(main.arrange.tokens.any(func(t: Dictionary) -> bool: return t.kind == "take"), "there is a token to take it off")
+	await tap_at(spot_on("table", needle))
+	await until(func() -> bool: return "s_sock" in bag, "a tap takes the needle off, also just after the table was moved")
+	check(int(thing("table").turn) == turn, "and the table isn't turned by it")
+	main.uses.lay(thing("table"), "keepsake", "s_sock")
+	await wait(1.0)
+	await hold_at(spot_on("table", needle))
+	check(main.hands.carrying.get("id") == "s_sock" and thing("table").get("holds") == null, "a finger resting on the needle lifts it, and not the table: %s" % main.hands.carrying.get("id"))
+	await wait(1.5)  # The garden moves up out of the way.
+	var over := spot_on("keepsake_shelf", Vector3(0, 0.8, 0))
+	await carry(main.hands.finger, over)
+	touch(over, false)
+	await wait(0.8)
+	check(Shelf.shows(thing("keepsake_shelf")) == ["s_sock"], "let go over the shelf, it stands there: %s, %s" % [Shelf.shows(thing("keepsake_shelf")), main.hud.toast_text()])
+	main.uses.lay(thing("keepsake_shelf"), "keepsake", "s_teapot")
+	await wait(1.0)
+	await tap_thing("keepsake_shelf", ObjectModels.shelf("keepsake_shelf")[1] + Vector3(0, 0.12, 0))
+	await until(func() -> bool: return "s_teapot" in bag, "a tap on the teapot takes it off the shelf")
+	check(Shelf.shows(thing("keepsake_shelf")) == ["s_sock"], "and leaves the needle")
+	main.hands.finger = spot_on("tea_dresser", Vector3(0, 1.0, 0))
+	main.hands.take_out("keepsake", "k_key")
+	main.hands.let_go()
+	check(main.hud.toast_text() == main.words.cups.not_here and "k_key" in bag, "the dresser says what it is for: %s" % main.hud.toast_text())
+	await picture("dresser")
 
 
 ## Taps bare ground that shows, with nothing near enough to take the touch.

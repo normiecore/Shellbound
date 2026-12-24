@@ -293,6 +293,7 @@ func case_nipper_comes_when_there_is_time() -> void:
 func case_one_peg_after_another() -> void:
 	await open_home(garden([["washing_line", Vector2i(2, 3)]]))
 	var line := thing("washing_line")
+	sim.state.wardrobe.items = Wardrobe.items(sim).filter(func(i: Dictionary) -> bool: return i.at == "worn")  # Or it asks which.
 	var peg := func(i: int) -> Vector2: return on_screen(main.home.things[int(line.uid)].global_transform * (ObjectModels.peg(i) - Vector3(0, 0.32, 0)))
 	main.walker.enter(Vector2i(3, 4), main.home.tile_middle, main.open_at_home)
 	await wait(0.3)

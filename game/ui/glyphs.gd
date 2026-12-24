@@ -13,7 +13,7 @@ const FOOT := Color("b98a5c")  ## The bare clay under the glaze.
 const CELL := 72.0  ## Room for one, in points. The largest is a time of day.
 const ACROSS := 8
 const SHARP := 3.0
-const MARKS := ["sound", "music", "touch", "labels", "ideas", "text", "still", "hand", "down", "right", "left", "ask", "tick", "more"]
+const MARKS := ["sound", "music", "touch", "labels", "ideas", "text", "still", "hand", "down", "right", "left", "ask", "tick", "more", "cloud", "friends"]
 
 static var sheet: Texture2D
 static var _place := {}
@@ -183,6 +183,16 @@ static func _mark(on: CanvasItem, what: String, at: Vector2, r: float, ink: Colo
 		"more":
 			for x: float in [-0.66, 0.0, 0.66]:
 				dot.call(x, 0, 0.21)
+		"cloud":
+			dot.call(-0.50, 0.20, 0.42)
+			dot.call(0.02, -0.16, 0.56)
+			dot.call(0.56, 0.22, 0.38)
+			shape.call([Vector2(-0.50, 0.10), Vector2(0.56, 0.10), Vector2(0.56, 0.60), Vector2(-0.50, 0.62)])
+		"friends":  # Two people, one a little behind.
+			for who: Array in [[0.44, -0.30, 0.80], [-0.30, -0.06, 1.0]]:
+				var big: float = who[2]
+				dot.call(who[0], who[1] - 0.30 * big, 0.32 * big)
+				shape.call([Vector2(who[0] - 0.52 * big, 0.78), Vector2(who[0] - 0.40 * big, who[1] + 0.20 * big), Vector2(who[0] + 0.40 * big, who[1] + 0.20 * big), Vector2(who[0] + 0.52 * big, 0.78)])
 		"ask":  # A question mark.
 			on.draw_arc(p.call(0, -0.40), r * 0.44, -PI * 1.02, PI * 0.42, 18, ink, w, true)
 			line.call([Vector2(0.10, 0.02), Vector2(0, 0.36)])

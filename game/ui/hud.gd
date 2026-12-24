@@ -872,6 +872,10 @@ func open_settings(version: String, options: Dictionary, act: Callable, more := 
 		fold.add_child(back)
 	else:
 		fold.add_switch("more", "More", turn)
+		if options.has("saving"):
+			fold.add_wide("cloud", "Save to iCloud: " + options.saving, act.bind("saving"))
+		if options.get("play_with", false):
+			fold.add_wide("friends", "Play with friends", act.bind("play_with"))
 	_open([], close, fold)
 
 

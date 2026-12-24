@@ -1335,7 +1335,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if not ready.is_empty():
 		_tend(ready)
 		return
-	if hands.is_warm(thing):
+	if hands.is_warm(thing) and not uses.is_on_it(thing, at):  # What lies on it can be taken all the same.
 		hands.turn(thing)
 		return
 	if residents.tap_home(at) or crabs.tap_home(at, thing):
@@ -2022,6 +2022,9 @@ func open_settings(more := false) -> void:
 		"light": light_now(), "light_says": light_says(), "light_wants": hud.cog_wants, "testing": testing, "homes": backup.can() or backup.has_kept(), "privacy": not OS.has_feature("web")}
 	if feel.can():
 		options.touch = feel.on
+	if backup.can():
+		options.saving = backup.in_short()
+	options.play_with = (Friends.on() or Visits.on()) and mode in [Mode.HOME, Mode.SHORE, Mode.VISITING]  # As in the satchel.
 	hud.open_settings(version_text(), options, _on_settings, more)
 
 
@@ -2071,6 +2074,11 @@ func _on_settings(what: String) -> void:
 			get_tree().change_scene_to_file("res://friends/friends_test.tscn")
 		"homes":
 			backup.open_page()
+		"saving":
+			backup.switch()
+			open_settings()
+		"play_with":
+			together.open_page()
 		"credits", "privacy":
 			look.covered = true  # The page covers the world, so it rests.
 			hud.open_credits(open_settings, Privacy.pieces(backup.can()) if what == "privacy" else [])

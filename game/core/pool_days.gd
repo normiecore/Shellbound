@@ -109,7 +109,20 @@ static func _at_home(sim: Sim, which: int, acts: Array) -> Dictionary:
 		free.append_array(ring)
 		if free.size() > which:
 			return {"at": free[which][1], "yaw": 0.3 - 0.6 * which, "acts": acts}
-	return {}
+	free = free.map(func(f: Array) -> Vector2i: return f[1])
+	free.append_array(_among_plants(sim, near))  # Not one tile is free, and In mind says they are here.
+	return {} if free.size() <= which else {"at": free[which], "yaw": 0.3 - 0.6 * which, "acts": acts}
+
+
+## Where something is growing: the smallest first, then the nearest.
+static func _among_plants(sim: Sim, near: Vector2i) -> Array:
+	var beds := []
+	for plant: Dictionary in sim.state.home.plants:
+		var tile := Sim.tile_of(plant)
+		if not House.is_up(tile) and sim.item_at(tile).is_empty():
+			beds.append([int(plant.stage), tile.distance_squared_to(near), tile])
+	beds.sort()
+	return beds.map(func(b: Array) -> Vector2i: return b[2])
 
 
 static func _is_free(sim: Sim, tile: Vector2i) -> bool:

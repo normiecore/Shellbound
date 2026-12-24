@@ -1,6 +1,6 @@
 extends "res://tests/places.gd"
 ## A picture of every panel, with the notch and the home bar of an iPhone: panels_satchel, panels_make, panels_guide,
-## panels_settings, panels_more, panels_build, panels_walls, panels_undo, panels_dress, panels_choice, panels_name, panels_card, panels_mind, panels_book, panels_home.
+## panels_settings, panels_saved, panels_more, panels_build, panels_walls, panels_undo, panels_dress, panels_choice, panels_name, panels_card, panels_mind, panels_book, panels_home.
 ## Run through scripts/places.py. "_left" is for the left hand. A "_night" at the end is for the light, as in shot.gd.
 
 
@@ -37,7 +37,17 @@ func _set_up(main: Node, shot: String) -> void:
 			await create_timer(2.0).timeout
 			main.dressing.dress_up(CrabPlay.key(main.crabs.at_home.pals[0].c))
 		"guide": main._touch_note("line")
-		"settings": main.open_settings()
+		"settings", "saved":  # As on an iPhone, where homes can go to iCloud and the phone can shake.
+			main.backup.apple = Node.new()
+			main.feel.here = true
+			Friends.switched_on = "alone" not in parts
+			if parts[1] == "saved":
+				main.backup.on = true
+				main.backup.last_kept = int(main.clock.now()) - 600
+			if "large" in parts:
+				main._keep_option("text", 1.6)
+				main.apply_wishes()
+			main.open_settings()
 		"more":
 			main.open_settings()
 			for b: Button in main.hud._sheet.find_children("*", "Button", true, false):

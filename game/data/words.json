@@ -877,7 +877,8 @@
   },
   "cups": {
     "title": "The tea dresser",
-    "about": "Nobody knows who paints them. They turn up, and there you are.",
+    "about": "Nobody knows who paints them. After a day worth remembering its cup turns up by itself, while you're away, a few days after the last one.",
+    "not_here": "This dresser is only for painted cups. Try a table or a keepsake shelf.",
     "look": "See home as it was",
     "back": "Touch to come back to now.",
     "first": "Somebody's left an old dresser, with one cup on it. There's a picture on the cup. It's your satchel's problem now.",
@@ -886,6 +887,7 @@
   },
   "home": {
     "nothing_on": "There's nothing left to hang.",
+    "hang": "What goes on the line?",
     "stuff": {"driftwood": "Wood, for nearly everything.", "stone": "Stones, for paths and bowls and walls.", "fibre": "Long grass, for rope and rugs and sewing.", "shells": "Shells, to press into walls.", "clay": "Clay, for brick walls.", "glass": "Sea glass, for walls and roofs that let the light in.", "copper": "Old copper, for a roof that has gone green."},
     "stuff_where": {
       "there_is": {"driftwood": "There's wood", "stone": "There are stones", "fibre": "There's long grass", "shells": "There are shells", "clay": "There's clay", "glass": "There's sea glass", "copper": "There's old copper"},
@@ -911,6 +913,10 @@
     "eat_it": "It's in your satchel. Touch it there to eat it.",
     "ate": "That's better. Plants you water now will grow a bit faster.",
     "table_first": "That would get lost in the grass. It sits well on a table or a shelf.",
+    "table_full": "There's something on that table already. Touch it to take it back.",
+    "shelf_full": "Every place is taken. Touch one of them to take it back.",
+    "take_back": "Touch it whenever you want it back.",
+    "pull_find": "Pull it up to put it on a table or a shelf.",
     "table": "There is nothing in your satchel to put on it yet. A dish, a picked flower or a keepsake would sit well here.",
     "pot": "Pull up a seed and let go over the pot.",
     "dish": "Touch it to eat it. Or pull it up, for the table or for %s.",
@@ -945,6 +951,7 @@
   "kept": "Your home is kept in your own iCloud. Last copy: %s. It goes up when there is signal, if iCloud is on for this phone.",
   "not_yet": "Your home will be kept in your own iCloud. The first copy is made when you put the game away.",
   "full": "There is no room for more copies in iCloud. Your home is still safe on this phone.",
+  "short": {"off": "off", "not_yet": "on", "kept": "on, %s", "full": "on, but iCloud is full"},
   "turn_on": "Keep copies in iCloud",
   "turn_off": "Stop keeping copies",
   "others": "Open another home",

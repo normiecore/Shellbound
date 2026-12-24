@@ -207,7 +207,22 @@ func phones() -> void:
 	await _press(one, "More")
 	await _press(one, "Homes")
 	await _picture("off")
-	await _press(one, "Keep copies in iCloud")
+	await _press(one, "Back")
+	await _press(one, "Save to iCloud: off")
+	check(one.backup.on and one.hud._sheet is SettingsFold, "one touch on the first page of Settings turns it on")
+	await _press(one, "Save to iCloud: on")
+	check(not one.backup.on, "and another turns it off")
+	await _press(one, "Save to iCloud: off")
+	await _picture("settings")
+	Friends.switched_on = false
+	one.open_settings()
+	await _wait(0.2)
+	check(not _buttons(one).any(func(b: Button) -> bool: return b.text == "Play with friends"), "nobody is asked to play with friends while that is switched off")
+	Friends.switched_on = true
+	one.open_settings()
+	await _press(one, "Play with friends")
+	check(one.hud.is_open() and not one.hud._sheet is SettingsFold, "with it on, Settings leads to the page for friends")
+	Friends.switched_on = null
 	await _wait(0.3)
 	one.hud.close()
 	await _put_away(one)

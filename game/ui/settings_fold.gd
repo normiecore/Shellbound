@@ -16,6 +16,8 @@ var _chosen := ""
 var _touched := {}  ## How far a time of day is pressed in.
 var _lights: Array[Button] = []
 var _rows: Array[Button] = []
+var _wide: Array[Button] = []  ## Those with a row of their own under the switches.
+var _pair := GridContainer.new()
 var _grid := GridContainer.new()
 var _caption := Label.new()
 var _bold := Paper.font("Alegreya", 700)
@@ -29,6 +31,9 @@ func _init() -> void:
 	_grid.columns = 4 if Paper.text < 1.2 else 3
 	_grid.add_theme_constant_override("h_separation", int(GAP))
 	_grid.add_theme_constant_override("v_separation", int(GAP))
+	_pair.mouse_filter = MOUSE_FILTER_IGNORE
+	_pair.add_theme_constant_override("h_separation", int(GAP))
+	_pair.add_theme_constant_override("v_separation", int(GAP))
 
 
 ## Takes touches and says what it is to tests and to whatever reads the screen aloud, but is never drawn itself.
@@ -79,6 +84,18 @@ func add_switch(what: String, says: String, action: Callable) -> void:
 	_grid.add_child(b)
 
 
+## A wider one under the switches, for what people look for by name. `says` is as for a switch. Two lie side by side, or
+## under each other when the words are large.
+func add_wide(what: String, says: String, action: Callable) -> void:
+	var b := _bare(says, 50.0 + 34.0 * (Paper.text - 1.0), action)
+	b.set_meta("sign", what)
+	_wide.append(b)
+	if _pair.get_parent() == null:
+		add_child(_pair)
+	_pair.add_child(b)
+	_pair.columns = mini(_wide.size(), 2 if Paper.text < 1.2 else 1)
+
+
 func _process(dt: float) -> void:
 	var was := out
 	out = 1.0 if still else move_toward(out, 1.0, dt * 4.5)
@@ -106,9 +123,13 @@ func _draw() -> void:
 			Glyphs.put(self, "chosen", at, scale)
 	for b in _rows:
 		Tray.well(self, Rect2(_grid.position + b.position, b.size), not is_off(b), b.is_pressed())
+	for b in _wide:
+		Tray.well(self, Rect2(_pair.position + b.position, b.size), not is_off(b), b.is_pressed())
 	for b in _rows:
 		var off := is_off(b)
 		Glyphs.mark(self, b.get_meta("sign"), _grid.position + b.position + Vector2(b.size.x * 0.5, 16.0 if ": " in b.text else 21.0), 9.0, Cloth.SOFT if off and ": " in b.text else Cloth.CREAM, Tray.WELL if off else Tray.LIT)
+	for b in _wide:
+		Glyphs.mark(self, b.get_meta("sign"), _pair.position + b.position + Vector2(24, b.size.y * 0.5), 11.0, Cloth.SOFT if is_off(b) and ": " in b.text else Cloth.CREAM, Tray.WELL if is_off(b) else Tray.LIT)
 	for b in _rows:
 		var name := b.text.get_slice(": ", 0)
 		var points := Paper.pt(15)
@@ -118,3 +139,18 @@ func _draw() -> void:
 		draw_string(_bold, from, name, HORIZONTAL_ALIGNMENT_CENTER, b.size.x, points, Cloth.CREAM)
 		if ": " in b.text:
 			draw_string(_small, from + Vector2(0, 14.0 * Paper.text), b.text.get_slice(": ", 1), HORIZONTAL_ALIGNMENT_CENTER, b.size.x, Paper.pt(12), Cloth.SOFT if is_off(b) else Cloth.CREAM)
+	for b in _wide:
+		var name := b.text.get_slice(": ", 0)
+		var answer := b.text.trim_prefix(name).trim_prefix(": ")
+		var from := _pair.position + b.position + Vector2(46, b.size.y * 0.5 + (-3.0 if answer else 5.0 * Paper.text))
+		_put(_bold, from, name, b.size.x - 52.0, 15, Cloth.CREAM)
+		if answer:
+			_put(_small, from + Vector2(0, 16.0 * Paper.text), answer, b.size.x - 52.0, 12, Cloth.SOFT if is_off(b) else Cloth.CREAM)
+
+
+## One line from the left, made smaller if it wouldn't fit.
+func _put(font: Font, at: Vector2, says: String, room: float, size_there: int, ink: Color) -> void:
+	var points := Paper.pt(size_there)
+	while points > 10 and font.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > room:
+		points -= 1
+	draw_string(font, at, says, HORIZONTAL_ALIGNMENT_LEFT, room, points, ink)
