@@ -6,6 +6,7 @@ extends Node3D
 
 const SPEED := 1.5
 const LAID := 0.03
+const NOWHERE := Vector2i(-99, -99)
 
 ## What each kind likes to do: where it goes, how it holds itself there, and for how many seconds.
 ## Where: "thing" is beside a thing with one of these tags or ids, "on" is on top of one, "plant" is beside a plant,
@@ -44,6 +45,12 @@ const CORNERS: Array[Vector2i] = [Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -
 const TO_THE_TOE := {"little": 0.56, "grown": 0.66, "grand": 0.95}  ## How near it can stand with its claws up and touch neither shoe nor coat.
 const AT_EASE := ["", "wait", "peer", "proud"]  ## When there is room for a small habit on top.
 const TRY_ON := ["pot", "cup", "hat"]
+const ELBOW := {"little": 0.24, "grown": 0.33, "grand": 0.41}  ## How much room it needs to each side when another goes by.
+const BETWEEN_CLIMBS := 40.0  ## Seen every time, it would only be in the way.
+const POINTED := ["button", "musicbox", "teacup"]  ## Nobody can sit on these shells.
+const OLDER := {"little": 0, "grown": 1, "grand": 2}
+const HIGH_SEATS := ["fence", "table", "pot", "flat_stone", "path"]  ## Where one goes when there is no ground left to stand on.
+const UP_THERE := [["proud", 3.5], ["sway", 4.0], ["peer", 3.0], ["point", 3.0], ["dance", 3.5]]  ## What it does on somebody's shell.
 
 
 ## One small crab.
@@ -74,6 +81,10 @@ class Pal:
 	var turn_at := randi() % 2
 	var nudge := Vector3.ZERO  ## From the middle of its tile, to be close to somebody.
 	var rides: Pal  ## Whose shell it sits on.
+	var ride_for := INF  ## Seconds until it gets down again. A game says so itself.
+	var lands := NOWHERE  ## The tile kept for it to get down on, on the far side.
+	var halted := false  ## On its way, and waiting for somebody to get out of it.
+	var halted_for := 0.0
 	var sent := Callable()  ## Called when it gets to the end of the way it was sent.
 	var flying := false  ## Off the ground in somebody else's hops.
 	var small := 3.0  ## Seconds until the next small habit.
@@ -112,6 +123,9 @@ var _now := {"ahead": {}, "taken": {}}  ## What is going on around them this fra
 var _tops := {"tin_bath": Vector3(0, 0.13, 0), "big_teapot": Vector3(0, 0.53, 0)}  ## In the water, up to its eyes.
 var _stones := {}  ## Tiles with a flat stone on, and where their middles are.
 var _stones_in := 0.0
+var _climb_in := 0.0  ## Seconds until the next may stop for a look round on its way over somebody.
+var _asked: Pal  ## Who was last asked to stand aside.
+var _asked_for := 0.0
 static var _props := {}
 
 
@@ -157,7 +171,12 @@ func show_these(list: Array, near: Vector2i) -> void:
 	for c: Dictionary in list:
 		var p := find_pal(int(c.uid))
 		if p == null:
-			add(c, free_near(near))
+			p = add(c, free_near(near))
+			if home and not is_free(p.tile, p):  # Not a tile to be had, so it is up on something from the start.
+				_find_room(p)
+				p.hop = {}
+				p.node.position = p.perch.at if not p.perch.is_empty() else p.rides.node.position if p.rides else p.node.position
+				p.whole.settle(p.node.position, p.yaw)
 		else:
 			p.c = c
 			_dress(p)
@@ -213,7 +232,10 @@ func tiles(but: Pal = null) -> Dictionary:
 		if p != but:
 			out[p.tile] = true
 			if not p.path.is_empty():
+				out[p.path[0]] = true
 				out[p.path[-1]] = true
+			if p.lands != NOWHERE:
+				out[p.lands] = true
 	return out
 
 
@@ -240,10 +262,13 @@ func free_near(tile: Vector2i, but: Pal = null, least := 0) -> Vector2i:
 
 
 ## `now`: person (where the player is, in this space), tile, ahead (tiles they are about to step on), action, seated,
-## light, crab_moving, drowsy, music, taken (tiles that belong to somebody else), roam (whether anyone goes anywhere).
+## light, crab_moving, drowsy, music, taken (tiles that belong to somebody else), stood (those of them where somebody is
+## already), nipper (where he is and whether he is walking: {at, to, moves}, or nothing), roam (whether anyone goes anywhere).
 func step(time: float, dt: float, now: Dictionary) -> void:
 	_now = now
 	_stones_in -= dt
+	_climb_in -= dt
+	_asked_for -= dt
 	if _stones_in <= 0.0:
 		_stones_in = 0.5
 		_find_stones()
@@ -282,14 +307,130 @@ func _lay_shadows() -> void:
 
 ## On top of somebody else's shell, wherever that goes.
 func _ride(p: Pal, dt: float) -> void:
-	var top := p.rides.node.transform * p.rides.whole.top().origin
+	var on := p.rides
+	if p.ride_for != INF and (on not in pals or on.held and on.rides == null):  # Picked up, or gone.
+		_get_off(p)
+		return
+	var top := on.node.transform * on.whole.top().origin
+	p.tile = on.tile
 	if not p.hop.is_empty():
 		p.hop.to = top
 		_hop_on(p, dt)
-	else:
-		p.node.position = top
-		p.yaw = p.rides.node.rotation.y
-	p.tile = p.rides.tile
+		if p.hop.is_empty() and p.ride_for != INF:
+			on.squash = 0.8
+			on.whole.play("look_out")
+		return
+	p.node.position = top
+	p.yaw = on.node.rotation.y
+	if p.ride_for == INF:
+		return
+	p.wait -= dt
+	if p.wait <= 0.0 and not p.then.is_empty():
+		_next_pose(p)
+	p.ride_for -= dt
+	if p.ride_for <= 0.0 and p.rides:
+		_get_off(p)
+
+
+## Whether one could sit on the other's shell. When there is no room anywhere else nobody is choosy about who is the bigger.
+func _can_carry(on: Pal, p: Pal, choosy := true) -> bool:
+	if on == p or on.held and on.rides == null or not on.node.visible or on.c.kind in POINTED or pals.any(func(o: Pal) -> bool: return o.rides == on):
+		return false
+	var under := on
+	while under:  # Not on top of whoever sits on it.
+		if under == p:
+			return false
+		under = under.rides
+	return not choosy or on.rides == null and OLDER[on.c.age] >= OLDER[p.c.age] and on.hop.is_empty()
+
+
+## Up on somebody's shell for so many seconds, looking pleased about it. `lands` is where it gets down.
+func climb_on(p: Pal, on: Pal, seconds: float, lands := NOWHERE) -> void:
+	_hold(p, "")
+	p.halted = false
+	p.perch = {}
+	p.nudge = Vector3.ZERO
+	p.offset = Vector3.ZERO
+	p.held = true
+	p.rides = on
+	p.ride_for = seconds
+	p.lands = lands
+	var what: Array = UP_THERE.duplicate()
+	what.shuffle()
+	act(p, [["climb", 0.5]] + what + [["nap", 30.0]])
+	hop_to(p, on.node.position, 0.35, 0.5)
+	if on.path.is_empty():
+		on.wait = maxf(on.wait, minf(seconds, 6.0) + 0.6)
+
+
+## Down again, on the far side if it was going somewhere. With nowhere to stand it stays up.
+func _get_off(p: Pal) -> void:
+	var on := p.rides
+	var to := p.lands
+	p.lands = NOWHERE
+	if to == NOWHERE or not is_free(to, p):
+		to = free_near(p.tile, p, 1)
+		p.path.clear()
+	if not is_free(to, p):
+		if on in pals and not on.held:
+			p.ride_for = randf_range(8.0, 14.0)
+			return
+		p.rides = null
+		p.held = false
+		_find_room(p)
+		return
+	p.rides = null
+	p.ride_for = INF
+	p.held = false
+	p.tile = to
+	set_pose(p, "", 2.5)
+	hop_to(p, _middle.call(to), 0.3, 0.45)
+
+
+## Somewhere to be when its tile is taken: a tile, the top of something, or else somebody's shell. False if there is nothing.
+func _find_room(p: Pal) -> bool:
+	var to := free_near(p.tile, p)
+	if is_free(to, p):
+		p.perch = {}
+		p.tile = to
+		_leap(p, _middle.call(to), 0.35)
+		return true
+	if home == null:
+		return false
+	var seats := []
+	for item: Dictionary in _rules.sim.state.home.items:
+		var uid := int(item.uid)
+		if not home.things.has(uid) or uid == int(p.perch.get("uid", -1)) or is_taken(uid) or not _rules.sim.plant_at(Sim.tile_of(item)).is_empty():
+			continue
+		if not (item.id in HIGH_SEATS or _rules.sim.content.objects.get(item.id, {}).get("tags", []).any(func(tag: String) -> bool: return tag in HIGH_SEATS)):
+			continue
+		var thing: Node3D = home.things[uid]
+		if not thing.visible or home.animals.values().any(func(n: Node3D) -> bool: return home.to_local(n.global_position).distance_to(thing.position) < 0.7) \
+				or thing.position.distance_to(_now.get("person", Vector3.INF)) < 1.2:
+			continue
+		var top := top_of(thing, uid)
+		if top != Vector3.INF and top.y - thing.position.y < 1.2 and pals.all(func(o: Pal) -> bool: return o == p or o.perch.is_empty() or top.distance_to(o.perch.at) > 0.8):
+			seats.append([uid, top, thing.position])
+	if not seats.is_empty():
+		seats.sort_custom(func(a: Array, b: Array) -> bool: return a[1].distance_squared_to(p.node.position) < b[1].distance_squared_to(p.node.position))
+		var seat: Array = seats[randi() % mini(3, seats.size())]
+		p.perch = {"uid": seat[0], "at": seat[1], "thing_at": seat[2]}
+		_leap(p, seat[1], 0.5)
+		return true
+	if not p.perch.is_empty():
+		return false
+	for choosy: bool in [true, false]:
+		for on in pals:
+			if _can_carry(on, p, choosy):
+				climb_on(p, on, randf_range(12.0, 20.0))
+				return true
+	return false
+
+
+## A hop as high and as long as the way there asks for.
+func _leap(p: Pal, to: Vector3, high: float) -> void:
+	var far := p.node.position.distance_to(to)
+	hop_to(p, to, high + 0.10 * far, 0.36 + 0.08 * far)
 
 
 func _move(p: Pal, dt: float) -> void:
@@ -306,15 +447,13 @@ func _move(p: Pal, dt: float) -> void:
 	elif p.stuck > 0.0:
 		p.stuck -= dt
 	elif not _open.call(p.tile):  # Something has been put down where it stood.
-		p.look_in -= dt
-		var to := free_near(p.tile, p) if p.look_in <= 0.0 else p.tile
-		if p.look_in <= 0.0:  # In a garden with no room left it takes a while to find that out, so not every frame.
-			p.look_in = 2.0 if to == p.tile else 0.0
-		if to != p.tile:
-			p.tile = to
-			hop_to(p, _middle.call(to), 0.35)
+		if _find_room(p):
 			return
 		p.stuck = 1.0 + 0.13 * (int(p.c.uid) % 7)  # The garden is full, and looking through all of it takes a while.
+	elif _in_one_place(p):
+		return
+	elif _now.get("stood", {}).has(p.tile) and _find_room(p):  # Nipper or a big bird has come down right there.
+		return
 	elif _now.ahead.has(p.tile) and _now.walking:
 		_step_aside(p)
 	var watcher: Vector3 = _now.person
@@ -345,6 +484,8 @@ func _follow_path(p: Pal, dt: float) -> void:
 		p.next = {}
 		p.wait = 0.6
 		return
+	if not p.sent.is_valid() and _give_way(p, dt):
+		return
 	var aim: Vector3 = _middle.call(p.path[0])
 	if absf(aim.y - p.node.position.y) > 0.3:
 		p.tile = p.path.pop_front()
@@ -361,6 +502,163 @@ func _follow_path(p: Pal, dt: float) -> void:
 	else:
 		p.node.position += gap.normalized() * stride
 		p.yaw = atan2(gap.x, gap.z)
+
+
+## Two who stand on one tile, whatever brought them there. The later one gets up on the other's shell for a while, or the
+## other way round if that suits their size better, or goes to a tile of its own.
+func _in_one_place(p: Pal) -> bool:
+	for o in pals:
+		if o == p or o.tile != p.tile or o.held or o.rides or not o.perch.is_empty() or not o.path.is_empty() or not o.hop.is_empty():
+			continue
+		if _can_carry(o, p):
+			climb_on(p, o, randf_range(9.0, 15.0))
+		elif _can_carry(p, o):
+			climb_on(o, p, randf_range(9.0, 15.0))
+		else:
+			_find_room(p)
+		return true
+	return false
+
+
+## Whether Nipper is where its next step goes, or is on his way there.
+func _meets_nipper(p: Pal) -> bool:
+	var he: Dictionary = _now.get("nipper", {})
+	if he.is_empty():
+		return false
+	var to: Vector3 = _middle.call(p.path[0])
+	var from := Vector2(p.node.position.x, p.node.position.z)
+	var aim := Vector2(to.x, to.z)
+	for spot: Vector3 in [he.at, he.to]:
+		var at := Vector2(spot.x, spot.z)
+		var nearest := Geometry2D.get_closest_point_to_segment(at, from, aim).distance_to(at)
+		if absf(spot.y - to.y) < 0.5 and nearest < 0.70 and nearest < from.distance_to(at) - 0.02:
+			return true
+	return false
+
+
+## Whoever is in the way of its next step, or nobody.
+func _in_the_way(p: Pal) -> Pal:
+	var from := Vector2(p.node.position.x, p.node.position.z)
+	var to: Vector3 = _middle.call(p.path[0])
+	var aim := Vector2(to.x, to.z)
+	for o in pals:
+		if o == p or o.rides or o.held or not o.perch.is_empty() or not o.node.visible:
+			continue
+		var place: Vector3 = o.hop.to if not o.hop.is_empty() else o.node.position
+		if absf(place.y - to.y) > 0.4:
+			continue
+		var at := Vector2(place.x, place.z)
+		var room: float = minf(0.70, ELBOW[p.c.age] + ELBOW[o.c.age])
+		var now := from.distance_to(at)
+		var nearest := Geometry2D.get_closest_point_to_segment(at, from, aim).distance_to(at)
+		if nearest < room and nearest < now - 0.02:
+			return o
+		if not o.path.is_empty() and not o.halted:  # Both make for the same spot, and the nearer one has it.
+			var goal: Vector3 = _middle.call(o.path[0])
+			var gap := Vector2(goal.x, goal.z).distance_to(aim)
+			var theirs := Vector2(goal.x, goal.z).distance_to(at)
+			var mine := from.distance_to(aim)
+			if gap < room and (theirs < mine - 0.01 or absf(theirs - mine) <= 0.01 and int(o.c.uid) < int(p.c.uid)):
+				return o
+	return null
+
+
+## With somebody in the way it waits for them to move on, goes round them, or climbs over them. True while it does not walk.
+func _give_way(p: Pal, dt: float) -> bool:
+	var o := _in_the_way(p)
+	var nipper := o == null and _meets_nipper(p)
+	if o == null and not nipper:
+		p.halted = false
+		p.halted_for = 0.0
+		return false
+	if not p.halted:
+		p.halted = true
+		if o:
+			look_at_pal(p, o, 1.5)
+		else:
+			look_at_spot(p, _now.nipper.at + Vector3(0, 0.6, 0), 1.5)
+	p.halted_for += dt
+	var moving: bool = _now.nipper.moves if nipper else not o.hop.is_empty() or not o.path.is_empty() and (not o.halted or int(o.c.uid) < int(p.c.uid))
+	if moving and p.halted_for < 2.5:
+		return true
+	if _go_round(p) or o and _stands_aside(o, p):
+		pass
+	elif o and _go_over(p, o):
+		p.halted = false
+		p.halted_for = 0.0
+	elif p.halted_for > 1.2:  # Then it wasn't that important.
+		p.halted = false
+		p.halted_for = 0.0
+		p.path.clear()
+		p.next = {}
+		p.wait = randf_range(0.8, 2.0)
+	return true
+
+
+## Another way to where it was going, or to a tile near there if somebody has that one, if it is not much longer.
+func _go_round(p: Pal) -> bool:
+	var goal: Vector2i = p.path[-1]
+	if not is_free(goal, p):
+		goal = free_near(goal, p)
+		if not is_free(goal, p) or Vector2(goal - p.path[-1]).length() > 2.5:
+			return false
+	if goal == p.tile:
+		return false
+	var way: Array[Vector2i] = _find.call(p.tile, {goal: true}, _now.ahead.merged(tiles(p)).merged(_now.taken))
+	if way.is_empty() or way.size() > p.path.size() + 4:
+		return false
+	var past: Vector3 = p.node.position - _middle.call(p.tile)
+	if Vector2(past.x, past.z).length() > 0.1:  # It has set off already, and goes back first.
+		way.push_front(p.tile)
+	if way == p.path:
+		return false
+	p.path = _round_the_feet(p.tile, way) if _now.get("action", "") == "floor" else way
+	return true
+
+
+## Whoever is awake and stands in somebody's way takes a step to the side for them.
+func _stands_aside(o: Pal, p: Pal) -> bool:
+	if not o.path.is_empty() or not o.hop.is_empty() or o.stay or not o.then.is_empty() or o.pose in ["nap", "heap", "hide"] or games and o in games.players or o == _asked and _asked_for > 0.0:
+		return false
+	var level: float = _middle.call(o.tile).y
+	for d: Vector2i in BESIDE + CORNERS:
+		var to := o.tile + d
+		if is_free(to, o) and to not in p.path and not _now.ahead.has(to) and absf(_middle.call(to).y - level) < 0.3 \
+				and not _find.call(o.tile, {to: true}, tiles(o)).is_empty():
+			_asked = o  # Once is enough. If that did not help there is no use in asking again.
+			_asked_for = 6.0
+			o.next = {"pose": o.pose, "for": maxf(o.wait, 2.0)}
+			_hold(o, "")
+			o.path = [to] as Array[Vector2i]
+			look_at_pal(o, p, 2.0)
+			return true
+	return false
+
+
+## Up on the shell of the one in the way, a look round from there, and down on the other side. If that shell is no seat,
+## somebody has just done that or there is a game on, it is over in one leap.
+func _go_over(p: Pal, o: Pal) -> bool:
+	if p.path.size() < 2 or not o.hop.is_empty() or pals.any(func(other: Pal) -> bool: return other.rides in [p, o]):
+		return false
+	var at := 0
+	while at < p.path.size() and Vector2(p.path[at] - o.tile).length() < 1.0:
+		at += 1
+	if at == 0 or at >= p.path.size() or at > 2:
+		return false
+	var to: Vector2i = p.path[at]
+	var there: Vector3 = _middle.call(to)
+	if not is_free(to, p) and to != p.path[-1] or not _open.call(to) or tiles(p).has(to) or _now.ahead.has(to) or absf(there.y - p.node.position.y) > 0.3:
+		return false
+	p.path = p.path.slice(at + 1)
+	if _climb_in <= 0.0 and _can_carry(o, p) and (games == null or games.game == ""):
+		_climb_in = BETWEEN_CLIMBS
+		climb_on(p, o, randf_range(3.5, 5.5), to)
+		return true
+	p.tile = to
+	hop_to(p, there, 0.62 * o.size() + 0.35, 0.7)
+	o.squash = 0.7
+	o.whole.play("startle")
+	return true
 
 
 func _arrive(p: Pal) -> void:
@@ -460,10 +758,17 @@ func _hop_on(p: Pal, dt: float) -> void:
 
 
 func get_down(p: Pal) -> void:
-	p.perch = {}
-	if not is_free(p.tile, p):
-		p.tile = free_near(p.tile, p)
-	hop_to(p, _middle.call(p.tile), 0.3)
+	if is_free(p.tile, p):
+		p.perch = {}
+		hop_to(p, _middle.call(p.tile), 0.3)
+	elif not _find_room(p):
+		var thing: Node3D = home.things.get(int(p.perch.uid)) if home else null
+		if thing and thing.visible and thing.position.distance_to(p.perch.thing_at) <= 0.03:  # Then it stays where it is.
+			p.next = {}
+			p.wait = randf_range(4.0, 8.0)
+		else:
+			p.perch = {}
+			_find_room(p)
 
 
 func _step_aside(p: Pal) -> void:
@@ -497,6 +802,11 @@ func top_of(thing: Node3D, uid: int) -> Vector3:
 func go(p: Pal, to: Vector2i, next := {}) -> bool:
 	p.sent = Callable()
 	p.nudge = Vector3.ZERO
+	p.halted = false
+	if p.rides and p.ride_for != INF:
+		_get_off(p)
+		if p.rides:
+			return false
 	if went.is_valid():
 		went.call(p, to, next)
 	if not p.perch.is_empty():
@@ -711,8 +1021,8 @@ func _somewhere(p: Pal, away := 0) -> Vector2i:
 func _hold_pose(p: Pal, time: float, dt: float, eye: Camera3D) -> void:
 	var t := time + int(p.c.uid) * 1.7
 	var w := p.whole
-	var walk := not p.path.is_empty() and p.hop.is_empty() and not p.held
-	var idle := p.path.is_empty() and p.hop.is_empty()
+	var walk := not p.path.is_empty() and p.hop.is_empty() and not p.held and not p.halted
+	var idle := (p.path.is_empty() or p.rides != null) and p.hop.is_empty()
 	var before := w.since
 	w.pose = p.pose if idle else ""
 	w.walking = walk

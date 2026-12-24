@@ -98,7 +98,8 @@ func step(dt: float) -> void:
 	var here := {"person": game.person.position, "tile": walker.tile, "ahead": walker.way_ahead(), "walking": walker.is_walking(),
 		"action": game.person.action, "seated": game.person.action in PersonModel.SEATS, "light": game.light_now(),
 		"crab_moving": game.crab_is_moving(), "drowsy": game.crab.drowsy, "music": game.sound.tune_playing(),
-		"taken": {game.nipper._tile: true}.merged(game.nipper._crablets()).merged(game.tides.pelican_tile()), "roam": game.mode != game.Mode.MOVING and not _scene}
+		"taken": game.nipper.tiles().merged(game.nipper._crablets()).merged(game.tides.pelican_tile()),
+		"stood": game.nipper.tiles(false).merged(game.nipper._crablets()).merged(game.tides.pelican_tile()), "nipper": game.nipper.place(), "roam": game.mode != game.Mode.MOVING and not _scene}
 	for group: SmallCrabs in [at_home, ashore]:
 		if group:
 			group.still = game.view.still
@@ -106,10 +107,10 @@ func step(dt: float) -> void:
 		var away := here
 		if on_beach or game.mode == game.Mode.MOVING:
 			away = here.merged({"person": Vector3(99, 0, 99), "tile": Vector2i(-99, 0), "ahead": {}, "walking": false, "action": "", "seated": false,
-				"taken": {}, "roam": false}, true)
+				"taken": {}, "stood": {}, "nipper": {}, "roam": false}, true)
 		at_home.step(game.time(), dt, away)
 	if ashore:
-		ashore.step(game.time(), dt, here if on_beach else here.merged({"roam": false, "ahead": {}}, true))
+		ashore.step(game.time(), dt, here if on_beach else here.merged({"roam": false, "ahead": {}, "nipper": {}, "stood": {}}, true))
 	_rock(dt)
 	if _pressed and game.hud.is_open():  # What has just opened hears of that finger now, and not the garden.
 		unpress()
@@ -997,6 +998,9 @@ func _lift(p: SmallCrabs.Pal) -> void:
 	unpress()
 	game.forget_tap()
 	at_home.games.leave(p)
+	p.rides = null
+	p.lands = SmallCrabs.NOWHERE
+	p.halted = false
 	p.held = true
 	p.path.clear()
 	p.next = {}
