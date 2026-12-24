@@ -1280,7 +1280,9 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	# Moths sleep on the lantern and frogs sit in the bowl, and it is mostly the lantern or the bowl that is wanted.
 	for id: String in home.animals:
 		if home.animals[id].visible and screen_gap(home.animal_middle(id), at) < minf(REACH * 0.75, hands.gap_to_thing - 12.0) and not hands.hides(home.animal_middle(id)):
-			if kin.touch_settled(id) or whereabouts.regular(id, home.animals[id]):
+			if whereabouts.regular(id, home.animals[id]):
+				return
+			if kin.touch_settled(id):
 				return
 			wildlife.regular(home.animals[id], id, Sayings.turn(sim, "touch " + id, words.creatures_home[id][sim.creature_step(id)]))
 			sound.play("chirp")

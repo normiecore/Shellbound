@@ -120,7 +120,8 @@ func show_one(uid: int) -> void:
 	if not c.made.is_empty():
 		_add_made(body, c)
 	_add_days(body, c)
-	_column.add_child(_answer(_said.change_name if c.name != "" else (_said.give_name_many if many else _said.give_name), _ask_name.bind(c)))
+	if not Kin.is_somebody(c):
+		_column.add_child(_answer(_said.change_name if c.name != "" else (_said.give_name_many if many else _said.give_name), _ask_name.bind(c)))
 	if play.game.shore == null and not play.game.together.away.on():
 		_column.add_child(_dress_button(Kin.key(c)))
 	_column.add_child(_answer(_said.postcard, func() -> void:

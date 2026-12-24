@@ -203,6 +203,9 @@ func regular(called: String, node: Node3D) -> bool:
 	if not game.neighbours.talk(id, node.get_child(0) if node.get_child_count() > 0 else node):
 		return false
 	game.sound.play("chirp")
+	var known := Kin.settled(game.sim, called)
+	if not known.is_empty():
+		Kin.be_kind(game.sim, known, "stroke")
 	return true
 
 
