@@ -5,10 +5,10 @@ extends RefCounted
 
 const HUT := Vector2i(13, 6)
 const TURNED := -0.45  ## The way the hut stands, as in world/dress/washing_cove.gd.
-const DOOR := Vector3(-1.93, 0.02, -0.18)  ## The hinge, in the hut's own space.
+const DOOR := Vector3(-1.90, 0.02, -0.18)  ## The hinge, in the hut's own space.
 const DOOR_SIZE := Vector2(0.62, 1.02)
 const BASKET := Vector2i(5, 7)
-const LATCH := Vector3(-1.97, 1.32, -0.62)  ## Where the end of the washing line comes in.
+const LATCH := Vector3(-1.90, 1.32, -0.62)  ## Where the end of the washing line comes in.
 
 const CREAM := Color("f7f3e6")
 const INK := Color("1c3a8c")
@@ -39,9 +39,9 @@ static func stairs(m: MeshKit, xf: Transform3D) -> void:
 	for i in steps:
 		var y := 0.22 * (i + 1)
 		var z := 0.80 - 0.27 * i
-		m.box(Vector3(-1.62, y, z), Vector3(0.62, 0.07, 0.31), m.vary(WOOD, 0.05), Vector3.ZERO, 0.008)
-		m.box(Vector3(-1.60, (y - 0.3) * 0.5, z - 0.02), Vector3(0.54, y + 0.26, 0.26), m.vary(Color("cfc7b4"), 0.04), Vector3.ZERO, 0.0)
-	m.box(Vector3(-1.62, 1.37, -0.83), Vector3(0.62, 0.07, 0.34), WOOD, Vector3.ZERO, 0.008)
+		m.box(Vector3(-1.60, y, z), Vector3(0.54, 0.07, 0.31), m.vary(WOOD, 0.05), Vector3.ZERO, 0.008)
+		m.box(Vector3(-1.58, (y - 0.3) * 0.5, z - 0.02), Vector3(0.50, y + 0.26, 0.26), m.vary(Color("cfc7b4"), 0.04), Vector3.ZERO, 0.0)
+	m.box(Vector3(-1.60, 1.37, -0.83), Vector3(0.54, 0.07, 0.34), WOOD, Vector3.ZERO, 0.008)
 	# The hatch at the top, and a rail to hold.
 	m.box(Vector3(-1.335, 1.68, -0.62), Vector3(0.06, 0.52, 0.50), CLOTHS[1], Vector3.ZERO, 0.006)
 	m.stick(Vector3(-1.79, 0.22, 0.88), Vector3(-1.79, 0.92, 0.88), 0.035, CLOTHS[3], 6)
@@ -49,11 +49,11 @@ static func stairs(m: MeshKit, xf: Transform3D) -> void:
 	m.stick(Vector3(-1.79, 0.90, 0.92), Vector3(-1.79, 2.00, -0.96), 0.030, CLOTHS[2], 6)
 	# The cupboard, and the frame of its door.
 	for z: float in [DOOR.z + 0.03, DOOR.z - DOOR_SIZE.x - 0.03]:
-		m.box(Vector3(-1.90, 0.50, z), Vector3(0.09, 1.10, 0.07), CREAM, Vector3.ZERO, 0.004)
-	m.box(Vector3(-1.90, 1.09, DOOR.z - DOOR_SIZE.x * 0.5), Vector3(0.10, 0.08, DOOR_SIZE.x + 0.20), CREAM, Vector3.ZERO, 0.004)
-	m.box(Vector3(-1.885, 0.52, DOOR.z - DOOR_SIZE.x * 0.5), Vector3(0.03, 1.02, DOOR_SIZE.x), Color("3b2c28"), Vector3.ZERO, 0.0)
+		m.box(Vector3(-1.83, 0.50, z), Vector3(0.09, 1.10, 0.07), CREAM, Vector3.ZERO, 0.004)
+	m.box(Vector3(-1.825, 1.09, DOOR.z - DOOR_SIZE.x * 0.5), Vector3(0.10, 0.08, DOOR_SIZE.x + 0.20), CREAM, Vector3.ZERO, 0.004)
+	m.box(Vector3(-1.85, 0.52, DOOR.z - DOOR_SIZE.x * 0.5), Vector3(0.03, 1.02, DOOR_SIZE.x), Color("3b2c28"), Vector3.ZERO, 0.0)
 	# The wheel the washing line runs over on its way to the latch.
-	m.box(LATCH + Vector3(0.10, 0.06, 0), Vector3(0.20, 0.06, 0.05), WOOD, Vector3.ZERO, 0.004)
+	m.box(LATCH + Vector3(0.06, 0.06, 0), Vector3(0.20, 0.06, 0.05), WOOD, Vector3.ZERO, 0.004)
 	m.ball(LATCH, Vector3(0.035, 0.085, 0.085), CLOTHS[2], 10, 6)
 	m.xf = before
 

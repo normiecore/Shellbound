@@ -2,7 +2,7 @@ class_name SharedModels
 extends RefCounted
 ## What friends build together, the little copies they take home, and the parcels they leave. Drawn like ObjectModels.
 
-const HEIGHT := {"sandcastle": 1.05, "driftwood_arch": 2.2, "lantern_string": 2.1, "feast_table": 0.55, "parcel": 0.4, "half_shell": 0.5, "deep_bell": 0.95, "tin_bath": 0.40, "big_teapot": 0.80, "ferry_bucket": 1.1, "first_cup": 0.70, "mending_tray": 0.95,
+const HEIGHT := {"sandcastle": 1.05, "driftwood_arch": 2.2, "lantern_string": 2.1, "feast_table": 0.55, "parcel": 0.4, "half_shell": 0.5, "deep_bell": 0.95, "tin_bath": 0.40, "big_teapot": 0.80, "ferry_bucket": 1.1, "first_cup": 0.70, "door_lamp": 1.35, "door_lamp_off": 1.35, "mending_tray": 0.95,
 	"small_sandcastle": 0.5, "small_driftwood_arch": 0.75, "small_lantern_string": 0.75, "small_feast_table": 0.3,
 	"patchwork": SewingModels.HEIGHT.patchwork, "patchwork_cushion": SewingModels.HEIGHT.patchwork_cushion}
 const WOOD := Color("a98a66")
@@ -23,7 +23,7 @@ static func has(id: String) -> bool:
 
 
 static func lamp_point(id: String) -> Vector3:
-	return {"lantern_string": Vector3(0, 1.75, 0), "small_lantern_string": Vector3(0, 0.5, 0), "half_shell": Vector3(0, 0.27, 0.12), "mending_tray": MendingModels.LAMP}.get(id, Vector3.INF)
+	return {"lantern_string": Vector3(0, 1.75, 0), "small_lantern_string": Vector3(0, 0.5, 0), "half_shell": Vector3(0, 0.27, 0.12), "mending_tray": MendingModels.LAMP, "door_lamp": Vector3(0.16, 0.75, 0.0)}.get(id, Vector3.INF)
 
 
 static func _mending_tray(m: MeshKit) -> void:
@@ -72,6 +72,23 @@ static func _first_cup(m: MeshKit) -> void:
 ## fits it. A lit one has a light behind the pearl.
 static func _half_shell(m: MeshKit) -> void:
 	_half(m, 0.5)
+
+
+## The lamp from the old shell on Grass Shoulder, on a hook of its own beside the way in.
+static func _door_lamp(m: MeshKit, lit := true) -> void:
+	m.stuff = "stone"
+	m.ball(Vector3(-0.13, 0.03, 0), Vector3(0.20, 0.09, 0.19), Color("cdbfa6"), 12, 5)
+	m.stuff = "wood"
+	m.tube([Vector3(-0.13, 0.0, 0), Vector3(-0.15, 0.55, 0.01), Vector3(-0.12, 1.02, 0), Vector3(-0.02, 1.26, 0), Vector3(0.12, 1.28, 0), Vector3(0.20, 1.19, 0)], [0.052, 0.044, 0.040, 0.036, 0.030, 0.022], Color("a97a4a"), 9, 18)
+	m.stuff = ""
+	var was := m.xf
+	m.xf = was * Transform3D(Basis.IDENTITY, Vector3(0.17, 1.24, 0))
+	OldHouseModels.lamp(m, lit)
+	m.xf = was
+
+
+static func _door_lamp_off(m: MeshKit) -> void:
+	_door_lamp(m, false)
 
 
 static func _half_shell_off(m: MeshKit) -> void:

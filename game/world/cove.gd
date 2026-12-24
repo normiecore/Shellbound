@@ -34,9 +34,6 @@ static func life(s: Shore, sim: Sim) -> void:
 	if not sim.content.people.has("nell"):
 		return
 	if nell_place(sim) == s.place:
-		var nell := FolkModels.nell(s._look)
-		s.add_child(nell)
-		s.people.nell = nell
 		stand_nell(s, sim)
 	if s.place != "washing_cove":
 		return
@@ -52,6 +49,9 @@ static func stand_nell(s: Shore, sim: Sim) -> void:
 	s.moved.erase("nell")
 	if s.place == "washing_cove" and is_at_the_end(sim):
 		s.moved.nell = JETTY_END
+	if not is_instance_valid(s.people.get("nell")) and nell_place(sim) == s.place:  # Home from wherever she had walked to.
+		s.people.nell = FolkModels.nell(s._look)
+		s.add_child(s.people.nell)
 	if is_instance_valid(s.people.get("nell")):
 		s.people.nell.position = s.at(s.spot("nell"))
 		s.people.nell.rotation.y = 0.25 if s.moved.has("nell") else PI - 0.5

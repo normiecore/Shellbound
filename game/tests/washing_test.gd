@@ -130,7 +130,6 @@ func the_jetty() -> void:
 		sim.mark_seen(what)
 	Cove.stand_nell(cove, sim)
 	check(end.is_next(), "she is waiting")
-	print("STATE ", main.hud.is_open(), main.crabs.busy(), main.mode, main.together.party, main.pastimes.now)
 	main.islanders.talk("nell")
 	await wait(2.0)
 	check(end.on, "a word with her is the end of it")

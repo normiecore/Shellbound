@@ -5,7 +5,7 @@ extends RefCounted
 const CAIRN := Vector3(-7.0, 0, -6.1)
 const PERCH := Vector3(-2.95, 0, -3.50)  ## Where the honeyeaters sit: see Headland.life.
 const SEATS := {"grass_shoulder": [["bough", Vector3(-2.2, 3.66, -3.38), 0.6], ["post", Vector3(-8.3, 2.8, 1.4), 0.6], ["post", Vector3(-8.2, 3.2, -0.9), 0.6],
-		["rock", Vector3(7.5, 2.1, 2.6), 0.4], ["rock", Vector3(-9.0, 0.8, 1.9), 0.9], ["flowers", Vector3(1.2, 1.2, 2.7), 0.0], ["flowers", Vector3(-5.2, 1.5, 1.9), 0.0], ["hollow", Vector3(0.9, 1.35, -0.5), -0.6]]}  ## For animals: what it is, where their feet go, and which way they face.
+		["rock", Vector3(7.5, 2.1, 2.6), 0.4], ["rock", Vector3(-9.0, 0.8, 1.9), 0.9], ["flowers", Vector3(1.2, 1.2, 2.7), 0.0], ["flowers", Vector3(-5.2, 1.5, 1.9), 0.0], ["hollow", Vector3(2.35, 1.32, 0.35), -0.6]]}  ## For animals: what it is, where their feet go, and which way they face.
 
 
 static func dress(shore: Shore, nature: Nature) -> void:
