@@ -115,6 +115,7 @@
   "hut": "It went in small! I've been lying awake over that.",
   "below": "It used to fit in a bell. All this time I've been going about as if I was the small one.",
   "pool": "All my years on this crab, and nobody ever said there was a pool.",
+  "dunes": "Out of the wind at last. I can hear myself think.",
   "s_steps": "Those are worn in the middle. Somebody used them a lot.",
   "shell_open": "A front door. In a hill. I've walked over somebody's house for years and never once wiped my feet.",
   "old_house": "It knocked on its own front door. I'd have got locked out too, but I've never owned anything with a lock.",
@@ -170,7 +171,8 @@
    "plant": ["You've just picked this one. It won't be long until there's more."]
   },
   "look_at": {
-   "pipe": ["A bit of stovepipe, sticking out of a dune. There may be a stove on the end of it.", "A stovepipe. The rest is under a good deal of sand."],
+   "fence": ["An old sand fence. The sand has nearly won.", "Somebody put this fence up to keep the sand where it was."], "plot": ["Somebody has scooped out a hollow here. The sand is darker in it, and a little damp."], "pan": ["A dip with a clay floor. Rain would stay in it for a while.", "Clay, under all this sand. It is where the lowest ground is."], "dune_tree": ["The roots go down a long way. They have to."], "bush": ["It leans the way the wind blows, even when there isn't any."],
+      "pipe": ["A bit of stovepipe, sticking out of a dune. There may be a stove on the end of it.", "A stovepipe. The rest is under a good deal of sand."],
     "palm": ["Coconut palm. They lean towards the sea so the nuts can float off.", "A palm. Something small is living up there, going by the noise."],
     "pandanus": ["A pandanus. The fruit looks like a pineapple that has come apart."],
     "rock": ["A good solid rock. Warm on top.", "A rock. The tide has worn one side smooth.", "Little shells are stuck all round the bottom of it."],
@@ -290,6 +292,8 @@
   "cup": {"goal": "Let the teacup down to the sea", "say": "There's a cup on a string at the edge, out over the sea. Touch it and let it down. Somebody always gets in.", "stuck": "The cup, here, on the bent rod at the edge of the garden. Touch it."},
   "tree_frog": {"names": {"frog": "tree_frog", "water bowl": "water_bowl", "taro plants": "taro"}, "goal": "Make a home for a frog", "say": "There's a small green frog by the river, calling and calling. It wants a home. A water bowl and two taro plants would do it.", "stuck": "We were after a frog. {have} of {need} so far. It wants a water bowl and two taro plants."},
   "hawk_moths": {"names": {"hawk moths": "hawk_moths", "lantern": "lantern", "moonflowers": "moonflower"}, "goal": "Bring the hawk moths home", "say": "Hawk moths come for a lantern and two moonflowers. Worth staying up for.", "stuck": "We were after hawk moths. {have} of {need} so far. They want a lantern and two moonflowers."},
+  "dunes": {"goal": "Go and look behind the beach", "say": "There's a gap in that old fence at the back of the beach. I've never been through it. Shall we?", "stuck": "The gap in the fence is here, at the back of the beach. Touch the sand past it and we'll go through."},
+  "dunes_home": {"goal": "See what is behind Long Sand", "say": "There's a gap in the old fence at the back of this beach. Touch the shore and we'll see where it goes.", "stuck": "We never went through that gap in the fence. Touch the shore and we'll have a look."},
   "pool": {"goal": "Follow the river up", "say": "See the flat stones by the river? I've never followed them. Shall we?", "stuck": "The flat stones start here, beside the river. Touch the ground further up and we'll follow them."},
   "pool_home": {"goal": "See where the river comes from", "say": "There are stones leading up beside this river. Touch the shore and we'll see where they go.", "stuck": "We never followed those stones up the river. Touch the shore and we'll have a look."},
   "fern": {"goal": "Look behind the fern that moves", "say": "There's no wind in here. So why is that fern moving? Touch it.", "stuck": "This fern, here. It keeps moving by itself. Touch it."},
@@ -323,7 +327,8 @@
   "extra": {"goal": "Pick up anything else you like", "say": "There's still {found} over here, by me, if you like."}
  },
  "arrive": {
-  "green_pool": "The Green Pool. It is cooler here, and everything drips.",
+  "dunes": "The dunes. The wind goes over the top, and it is very quiet.",
+    "green_pool": "The Green Pool. It is cooler here, and everything drips.",
   "long_sand": "Long Sand. A lot of sky.",
   "river_mouth": "River Mouth. The water is cool and in no hurry.",
   "washing_cove": "Washing Cove. The washing is out, and none of it matches.",
@@ -799,6 +804,7 @@
       "down_here": "{there_is} lying about down here.",
       "here": "{there_is} on the beach right here. Touch the shore to go down.",
       "pool": "None left on this beach. {there_is} up the river, at {place}.",
+      "dunes": "None left on this beach. {there_is} behind it, in the dunes.",
       "heading": "{there_is} at {place}, where {crab} is heading.",
       "near": "None on this beach just now. {there_is} at {place}. Touch {crab}'s eyes and pick it.",
       "far": "{there_is} at {place}.",
