@@ -130,6 +130,14 @@
   "stand": "Touch yourself, or the grass behind you, to stand up again.",
   "go_down": "Go down to the beach",
   "stay": "Ask {crab} to stay here a while",
+  "bits": {
+   "shell": ["An empty shell. You put it back, in case somebody small is looking for one.", "This one has a chip in it. It stays with the others."],
+   "weed": ["Weed from the last tide. The next one will be back for it."],
+   "starfish": ["A starfish. It's holding on, so you leave it be."],
+   "coral": ["A bit of old coral. It weighs next to nothing. You put it back."],
+   "sand_dollar": ["A sand dollar. There's nothing here to spend it on, so it stays."],
+   "glass": ["Glass, worn smooth by the sea. It looks best where it is."]
+  },
   "look_at": {
     "palm": ["Coconut palm. They lean towards the sea so the nuts can float off.", "A palm. Something small is living up there, going by the noise."],
     "pandanus": ["A pandanus. The fruit looks like a pineapple that has come apart."],
@@ -178,7 +186,7 @@
   "gap": {"goal": "Follow the gap in the grass", "say": "Something wide came through this grass once. About as wide as {crab}. Shall we follow it?", "stuck": "The gap in the grass goes up this way. Touch the far end of it."},
   "garden": {"goal": "Decide about the old garden", "say": "That garden's been on its own a long time. We could tidy it, or not.", "stuck": "The old shell is up here. Touch it if you've made up your mind about the garden."},
   "ines": {"goal": "Say hello to the woman writing", "say": "Somebody's sitting in the cave, writing things down. Go and see what.", "stuck": "That's Ines, over here with the notebook. Touch her to say hello."},
-  "stones": {"goal": "Ring the stone that hums", "say": "Hear that hum? One of these three stones shivers along with it. Touch that one.", "stuck": "This stone, the middle one. It shivers every time the cave hums. Touch it."},
+  "stones": {"goal": "Ring the stone that hums", "say": "The cave is humming, and one of these three stones shivers along with it. Touch that one.", "stuck": "This stone, the middle one. It shivers every time the cave hums. Touch it."},
   "below": {"goal": "See where the steps go", "say": "There are steps behind that slab, and there's a light down there. After you.", "stuck": "The steps go down here, behind the slab. Touch the dark bit."},
   "stone": {"goal": "Ask Ines about the big stone", "say": "Ines keeps looking at that boulder. I think there's a question coming.", "stuck": "Ines wanted to ask you about the boulder. Touch her again."},
   "nell": {"goal": "Say hello to Nell", "say": "Somebody's down here after all. Go and say hello.", "stuck": "That's Nell, over here by the water. Touch her to say hello."},
@@ -248,7 +256,7 @@
   "see_again": {"goal": "Go back to {place}", "say": "We never finished looking round {place}. Touch {crab}'s eyes and pick it.", "stuck": "There was more to see at {place}. Touch {crab}'s big eyes, then {place}."},
   "story_here": {"goal": "Finish looking round {place}", "say": "There's something at {place} we never got to the bottom of. Touch the shore and I'll show you.", "stuck": "We weren't done at {place}. Touch the shore and we'll go down."},
   "cup": {"goal": "Let the teacup down to the sea", "say": "There's a cup on a string at the edge, out over the sea. Touch it and let it down. Somebody always gets in.", "stuck": "The cup, here, on the bent rod at the edge of the garden. Touch it."},
-  "tree_frog": {"names": {"frog": "tree_frog", "water bowl": "water_bowl", "taro plants": "taro"}, "goal": "Make a home for a frog", "say": "Hear that croaking by the river? It wants a home. A water bowl and two taro plants would do it.", "stuck": "We were after a frog. {have} of {need} so far. It wants a water bowl and two taro plants."},
+  "tree_frog": {"names": {"frog": "tree_frog", "water bowl": "water_bowl", "taro plants": "taro"}, "goal": "Make a home for a frog", "say": "There's a small green frog by the river, calling and calling. It wants a home. A water bowl and two taro plants would do it.", "stuck": "We were after a frog. {have} of {need} so far. It wants a water bowl and two taro plants."},
   "hawk_moths": {"names": {"hawk moths": "hawk_moths", "lantern": "lantern", "moonflowers": "moonflower"}, "goal": "Bring the hawk moths home", "say": "Hawk moths come for a lantern and two moonflowers. Worth staying up for.", "stuck": "We were after hawk moths. {have} of {need} so far. They want a lantern and two moonflowers."},
   "pool": {"goal": "Follow the river up", "say": "See the flat stones by the river? I've never followed them. Shall we?", "stuck": "The flat stones start here, beside the river. Touch the ground further up and we'll follow them."},
   "pool_home": {"goal": "See where the river comes from", "say": "There are stones leading up beside this river. Touch the shore and we'll see where they go.", "stuck": "We never followed those stones up the river. Touch the shore and we'll have a look."},

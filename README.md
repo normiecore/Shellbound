@@ -16,6 +16,9 @@ A relaxed mobile game about making a home on the back of a giant hermit crab. Bu
   switched off for players in `project.godot`, `shellbound/friends`). `fit.gd` finds anything that goes through something
   else: run it after changing a model, a pose or a beach. `tests/shot.gd` takes pictures of any place at any time of day,
   and `tests/film.gd` films one moment as a strip of frames.
+- `explain_test.gd` checks what the world shows before anybody says it: where the person looks, how the big crab asks to be
+  touched, and the word about shells and weed that stay on the beach (`steps.bits` in `words.json`; `Nature.lies` remembers
+  where each lies).
 - `play/gauge.gd` counts frames, stutters and the phone's heat by place. Testers read and send it from Settings > For
   testing. `tests/perf.gd` counts what a place costs to draw, with `who` to list what the cost is made of.
 - Words are sized with `Paper.pt(size)`, so they grow with the text setting. Move the camera with `view.swing` or
