@@ -709,6 +709,16 @@ func plant_seed(id: String, tile: Vector2i, now: float) -> Dictionary:
 	return plant
 
 
+## A seed that was sown by mistake is a seed again. Only until it has come up.
+func unplant(plant: Dictionary) -> bool:
+	if int(plant.get("stage", 1)) != 0:
+		return false
+	state.home.plants.erase(plant)
+	state.bag.seeds[plant.id] = int(state.bag.seeds.get(plant.id, 0)) + 1
+	dirty = true
+	return true
+
+
 func is_grown(plant: Dictionary) -> bool:
 	return int(plant.stage) >= int(content.rules.growth_stages)
 
