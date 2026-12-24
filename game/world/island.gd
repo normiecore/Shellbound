@@ -102,7 +102,7 @@ static func ground(x: float, z: float) -> float:
 		if absf(spot.x) < 8.0 and spot.y < 8.0:
 			if spot.y > -8.0:
 				return -1.2 if Shore.tile_height(_spot_place, Vector2i(floori(spot.x + 8.0), floori(spot.y + 8.0))) < 0.0 else 0.04
-			if spot.y > -8.0 - Shore.SIZE and _spot_place == "river_mouth":
+			if spot.y > -8.0 - Shore.SIZE and Shore.INLAND.has(_spot_place):
 				return maxf(Shore.tile_height(_spot_place, Vector2i(floori(spot.x + 8.0), floori(spot.y + 8.0))), Shore.POOL_AT)
 	var u := (x + HALF) / STEP
 	var v := (z + HALF) / STEP
