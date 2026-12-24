@@ -24,6 +24,7 @@ New
 - Plants that are ready to pick are easier to spot.
 - What you do ashore can turn up at home, or leave you something.
 - There is a gap in the old fence behind one of the beaches.
+- Postcards can show what you have changed.
 
 Fixed
 - Homes are safer if you play on two devices and only one has the update, or if the phone's clock was wrong.
