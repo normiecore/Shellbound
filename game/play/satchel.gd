@@ -186,7 +186,7 @@ func fill() -> void:
 	if not Wildlife.met(game.sim).is_empty():
 		_page("animals", "Animals")
 	if game.known.is_ready():
-		_page("neighbours", "Neighbours")
+		_page("neighbours", "Who's who")
 	if not Tides.met(game.sim).is_empty():
 		_page("tides", "The tide")
 	_page("settings", "Settings")

@@ -28,7 +28,7 @@ func _set_out(holder: Node3D, job: Variant) -> void:
 		var p := FolkModels.make(_look, job.id)
 		holder.add_child(p)
 		p.step(0.1, false)
-		_fit(p, AABB(Vector3(-0.4, 0, -0.3), Vector3(0.8, 1.6, 0.6)))
+		_fit(p, AABB(Vector3(-0.4, -0.05, -0.3), Vector3(0.8, 2.05, 0.6)))
 	else:
 		var id: String = job.id if Animal.exists(job.id) else Named.about(job.id).animal
 		if Animal.exists(id):

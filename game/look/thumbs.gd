@@ -42,6 +42,7 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 	for kind: String in SignModels.KINDS:
 		jobs["sign:" + kind] = [[_mallet_mesh()], 0.86, 0.72] if kind == "make" else SignModels.job(kind)
 	jobs.book = [[_book_mesh()], 0.85, 0.35]
+	jobs.neighbours = SignModels.job("meet")
 	jobs.tides = [[TideModels.find("bottle")], 0.62, 0.40]
 	jobs.animals = [[Skins.mesh("quokka", 0)], 0.86, 0.60]
 	jobs.carry = [[Islanders.parcel().mesh()], 0.55, 0.1]

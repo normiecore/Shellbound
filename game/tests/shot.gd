@@ -131,6 +131,22 @@ func _set_up(main: Node, shot: String) -> void:
 				Glyphs.button(on, kind, Vector2(40 + i % 6 * 60, 680 + i / 6 * 60), 20.0))
 		main.hud.add_over(sheet)
 		return
+	if parts[0] == "known":  # Everybody who has been met: "known_day", "known_one_day" for one of them, "known_satchel_day" for the way in.
+		half_way(main)
+		var sim: Sim = main.sim
+		sim.state.people.merge({"olive": {"talks": 1}, "baker": {"talks": 2}, "ines": {"talks": 1}})
+		Named.of(sim).button = Named.NEW.duplicate(true)
+		Named.of(sim).button.told.met = main.clock.now()
+		main.home.refresh()
+		main.set_mode(main.Mode.HOME)
+		if "satchel" in parts:
+			main.satchel.open()
+			main.hud.cloth.show_page(4)
+			return
+		main.known.open_page()
+		if "one" in parts:
+			main.known.page.show_one(Known.all(sim)[-1 if "animal" in parts else 0])
+		return
 	if parts[0] == "mind":  # Everything there is to do: "mind_day", "mind_animal_day", "mind_story_day" with steps out, "mind_done_day".
 		half_way(main)
 		main.home.refresh()
