@@ -16,12 +16,14 @@ const WALL := {"timber": ["boards", "e9dcc0", "7f5a42", "e0663f"], "stone": ["st
 const ROOF := {"shingle": ["boards", ["8fa9a6", "7b9794", "a3b9b4"]], "tile": ["tiles", ["cf5a3a", "b9482f", "dd7a4c"]], "thatch": ["thatch", ["d9b66a", "c9a357", "e2c581"]], "shell": ["tiles", ["e9b39a", "d98a78", "f3dcc4"]], "turf": ["moss", ["6f9a52", "5f8a4c", "83ab5c"]],
 	"copper": ["brass", ["6fb5a4", "5f9f92", "8cc8b4"]], "glass": ["ice", ["9ad6cf", "b9e3c6", "e9f3e4"]]}
 const PANES := ["8fd0c8", "a9dcc0", "dff0e6", "7fbcd0", "8fcbb0"]  ## Sea glass.
+const FAR := 0.12  ## How far off the plain copy of a closed house says it is, in metres.
 const TRIM := Color("fffaf0")
 
 enum { WHOLE, INSIDE, PLAN, WALLS, HIDDEN }  ## How a floor is shown: closed; open towards the eye; the same for all, for drawing; with every wall but no roof; and not at all.
 
 var look: Look
 static var _kept := {}  ## Tiles with a floor above, while the roofs beside them are made.
+static var _with_ends := false  ## While a plain roof is made that is to be seen, and not only to throw a shadow.
 var how := WHOLE  ## For all of them at once. A house with somebody in it is open anyway.
 var high := false  ## Whether it is the floor above that is looked into, wherever there is one.
 var _groups := {}  ## Every floor of every house, by what it is made of as text: {node, tiles, up, top, middle, shade, posts, full, low, roof, shown, was}. `roof` is what is there only while it is closed.
@@ -176,6 +178,7 @@ func _build(sim: Sim, tiles: Array, plan: Dictionary) -> Dictionary:
 	g.middle = middle
 	var kits: Array[MeshKit] = []
 	var shade := MeshKit.new(1)
+	var far := MeshKit.new(1)
 	for side in 4:
 		var full := MeshKit.new(side + 1)
 		var low := MeshKit.new(side + 1)
@@ -188,6 +191,7 @@ func _build(sim: Sim, tiles: Array, plan: Dictionary) -> Dictionary:
 			var ends: bool = next.is_empty() or next[1] != side
 			_wall(full, xf, plan.tiles[t].wall, line[2], ends, hash(t))
 			_low(low, xf, plan.tiles[t].wall, line[2], ends)
+			_plain(far, xf, plan.tiles[t].wall, line[2], ends)
 			if line[2] in ["wall", "window"]:
 				shade.box(xf * Vector3(0, STOREY * 0.5, -0.5), Vector3(1, STOREY, 0.1), TRIM, xf.basis.get_euler(), 0.0)
 		kits.append(full)
@@ -212,7 +216,17 @@ func _build(sim: Sim, tiles: Array, plan: Dictionary) -> Dictionary:
 	_kept = g.over
 	_roofs(roof, covered, made, top + STOREY)
 	kits.append(roof)
-	g.roof = look.put(_together(kits), node, Vector3.ZERO, false)
+	far = _together([far, posts])
+	_with_ends = true
+	_roofs(far, covered, made, top + STOREY, true)
+	_with_ends = false
+	var whole := _together(kits)
+	var full := whole.indices.size()
+	if far.indices.size() < full * 0.8:  # A balcony is plain enough as it is.
+		whole = _together([whole, far])
+		whole.copies = {FAR: whole.indices.slice(full)}
+		whole.indices.resize(full)
+	g.roof = look.put(whole, node, Vector3.ZERO, false)
 	_roofs(shade, covered, made, top + STOREY, true)
 	_kept = {}
 	if above:
@@ -323,6 +337,37 @@ static func _wall(m: MeshKit, xf: Transform3D, of: String, kind: String, ends: b
 	for x: float in [-0.5, 0.5] if ends else [-0.5]:
 		box.call(Vector3(x, tall * 0.5, 0), Vector3(0.13, tall, 0.17), frame, 0.003)
 	box.call(Vector3(0, tall - 0.03, 0), Vector3(1.06, 0.13, 0.17), frame)
+	m.stuff = ""
+
+
+## The same wall in as few pieces as still look like it from far off.
+static func _plain(m: MeshKit, xf: Transform3D, of: String, kind: String, ends: bool) -> void:
+	var about: Array = WALL[of]
+	var turn := xf.basis.get_euler()
+	var tall := STOREY - 0.04
+	var box := func(at: Vector3, size: Vector3, color: Color) -> void:
+		m.box(xf * (at + Vector3(0, 0, -0.5)), size, color, turn, 0.0)
+	m.stuff = about[0]
+	m.glow = 0.22 if of == "glass" else 0.0
+	if kind == "door":
+		box.call(Vector3(0, tall - 0.10, 0), Vector3(1.0, 0.20, 0.13), Color(about[1]))
+		box.call(Vector3(-0.37, 0.98, -0.35), Vector3(0.055, 1.9, 0.62), Color(about[3]))
+	elif kind in ["wall", "window"]:
+		box.call(Vector3(0, tall * 0.5, 0), Vector3(1.0, tall, 0.12), Color(about[1]))
+	if kind == "window":
+		m.stuff = "wood"
+		m.glow = 0.0
+		box.call(Vector3(0, 1.31, 0), Vector3(0.80, 1.06, 0.15), TRIM)
+		box.call(Vector3(0, 0.90, -0.15), Vector3(0.70, 0.18, 0.18), Color("7f9450"))
+		m.stuff = "smooth"
+		m.glow = 0.55
+		for x: float in [-0.17, 0.17]:
+			box.call(Vector3(x, 1.31, 0), Vector3(0.28, 0.90, 0.17), Color("ffd98a"))
+	m.stuff = "wood"
+	m.glow = 0.0
+	for x: float in [-0.5, 0.5] if ends else [-0.5]:
+		box.call(Vector3(x, tall * 0.5, 0), Vector3(0.13, tall, 0.17), Color(about[2]))
+	box.call(Vector3(0, tall - 0.03, 0), Vector3(1.06, 0.13, 0.17), Color(about[2]))
 	m.stuff = ""
 
 
@@ -532,6 +577,9 @@ static func _gable(m: MeshKit, r: Rect2i, lengthways: bool, more: Array, made: D
 						return m.vary(Color(tones[i % 3 if kind == "thatch" else (0 if pick % 5 else 1 + pick % 2)]), 0.04), false, false)
 	m.glow = 0.0
 	if rough:
+		for e in 2 if _with_ends else 0:
+			if more[e] <= 0.0:
+				_end(m, c, b, [-1.0, 1.0][e] * size.x * 0.5, size.y * 0.5, high * (half - EAVES) / half - 0.05, made, r)
 		return
 	m.stuff = "wood"
 	var near: String = kind_at.call(0.0, 0.0)

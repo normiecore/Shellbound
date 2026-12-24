@@ -1,11 +1,11 @@
 extends "res://tests/shot.gd"
 ## What the fullest garden there can be costs to draw: a home after sixty days with every extra square laid, all of it
 ## planted. From all round, near and far, standing in two places. Prints each view and the worst.
-##   xvfb-run godot --path game --rendering-driver vulkan --rendering-method mobile -s res://tests/garden_cost.gd -- OUT [bare] [things] [pictures] [night] [drawn] [houses] [tall] [found] [budget] [middle_z34_t288]
+##   xvfb-run godot --path game --rendering-driver vulkan --rendering-method mobile -s res://tests/garden_cost.gd -- OUT [bare] [things] [pictures] [night] [drawn] [houses] [tall] [tower] [found] [budget] [middle_z34_t288]
 ## The name of a view lists what it is made of.
 ## "budget" lets the game keep each view within what a phone can draw, as it does when played. Without it, every view is drawn in full.
 ## "bare" leaves the squares out. "things" puts one of everything there is in the garden in place of what the home has.
-## "houses" puts up as many rooms as there can be, in every kind of wall and roof, and "tall" half as many with a floor on each, and "found" makes those of shells and copper. "drawn" covers every tile with ground from the Build tray, in pieces of four, so that animals come.
+## "houses" puts up as many rooms as there can be, in every kind of wall and roof, and "tall" half as many with a floor on each, "tower" makes those ten floors high and stands further back, and "found" makes those of shells and copper. "drawn" covers every tile with ground from the Build tray, in pieces of four, so that animals come.
 
 const TURNS := 10
 const ZOOMS := [1.0, 0.6, 0.34]  ## As it opens, nearer, and as near as it goes.
@@ -49,6 +49,8 @@ func _initialize() -> void:
 				for y in range(room[0].position.y, room[0].end.y):
 					Groundwork.change(main.sim, room[1], Vector2i(x, y), main.clock.now() - 9000.0)
 		main.home.refresh()
+		if "tower" in args:
+			_raise(main)
 		print("%d squares of house" % House.map(main.sim).size())
 	var began := Time.get_ticks_msec()
 	main.home.join_now()
@@ -67,6 +69,8 @@ func _initialize() -> void:
 				main.view.recentre()
 				main.view.turn = i * TAU / TURNS
 				main.view.zoom = zoom
+				if "tower" in args:
+					main.view.zoom *= 2.6
 				main.view.cut()
 				await process_frame
 				main.home.join_now()
@@ -94,6 +98,21 @@ func _initialize() -> void:
 	print("%d animals" % main.wildlife.at_home.ones.size())
 	print("WORST %d draws, %d triangles" % worst)
 	quit()
+
+
+## Ten floors, which nobody can build yet: to see what a phone would have to draw if they could.
+func _raise(main: Node) -> void:
+	var view: HouseView = main.home.find_children("*", "HouseView", true, false)[0]
+	for g: Dictionary in view._groups.values():
+		if g.up:
+			g.node.position.y += HouseView.STOREY * 8.0
+			continue
+		for k in range(1, 9):
+			for part: MeshInstance3D in [g.roof, g.shade]:
+				var twin: MeshInstance3D = part.duplicate()
+				view.add_child(twin)
+				twin.visible = true
+				twin.position.y = HouseView.STOREY * k
 
 
 ## What one view is made of, dearest first: how much less there is to draw without each thing.
