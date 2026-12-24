@@ -27,12 +27,9 @@ New
 - Things in the garden do each other good. It matters what stands beside what.
 - Beaches begin quieter, and fill up as your garden does.
 - Plants that are ready to pick are easier to spot.
+- Somebody at home would like a word. They've been meaning to introduce themselves.
 - What you do ashore can turn up at home, or leave you something.
 - Some of the animals have more of a face. Go up to one and see how it looks at you.
-- Somebody at the Sounding Caves gets about more than they used to.
-- There is more going on beside the Green Pool, and in the Sounding Caves after dark. It is worth going back.
-- Some things can be done for a neighbour by hand.
-- Somebody at home would like a word. They've been meaning to introduce themselves.
 - Everybody you can talk to has a small voice of their own. It goes quiet with Sound in Settings.
 - Undo, over the Build tray: go back over what you drew, a step at a time, with everything handed back.
 - Something you have just made, sown or coloured can be put back.
@@ -40,6 +37,7 @@ New
 - When several plants want something, touch one, and the button beside it does the rest.
 - Somebody at the Sounding Caves gets about more than they used to.
 - There is a round door in the hill on Grass Shoulder.
+- There is more going on beside the Green Pool, and in the caves after dark.
 
 Fixed
 - Homes are safer if you play on two devices and only one has the update, or if the phone's clock was wrong.
