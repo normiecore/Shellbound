@@ -10,7 +10,7 @@ extends RefCounted
 const TOP := Color("2b6570")  ## The glaze where it catches the light, along the rim.
 const DEEP := Color("1b454f")  ## And where it has run together further down.
 const WELL := Color("173b45")  ## A hollow in the glaze, for something that can be touched.
-const LIT := Color("3f8790")  ## A hollow that is chosen or switched on, in the glaze of the round buttons.
+const LIT := Color("32727b")  ## A hollow that is chosen or switched on: the glaze of the round buttons, dark enough for small words (5 to 1).
 const RIM := Color("fff4dc")
 const CLAY := Color("b98a5c")
 const INK := Color("1d3a52")
@@ -21,6 +21,7 @@ const LIP := 12.0  ## From the rim to the first thing on it.
 const CLOSER := 22.0  ## Half as wide as the button that closes it.
 const PULLED := 52.0  ## Points a finger goes down before the tray goes with it.
 
+static var left := false  ## The button that closes it is over the left corner, for a left thumb.
 static var _boxes := {}
 
 
@@ -97,9 +98,9 @@ static func line(on: CanvasItem, y: float, wide: float) -> void:
 	on.draw_rect(Rect2(PAD, y, wide - PAD * 2.0, 1.0), Color(RIM, 0.20))
 
 
-## The middle of the button over the right corner of a tray whose rim is at `top`.
+## The middle of the button over the corner of a tray whose rim is at `top`.
 static func closer_at(wide: float, top: float) -> Vector2:
-	return Vector2(wide - PAD - CLOSER, top - 10.0 - CLOSER)
+	return Vector2(PAD + CLOSER if left else wide - PAD - CLOSER, top - 10.0 - CLOSER)
 
 
 ## An answer on a tray, in place of bare words.
@@ -112,6 +113,11 @@ static func dress(b: Button) -> void:
 		b.add_theme_color_override(state, RIM)
 
 
+## The picture of dry grass fills its frame, and those of wood and stone don't.
+static func size_of(material: String) -> float:
+	return 0.72 if material == "fibre" else 1.0
+
+
 ## What something costs, as small pictures with how many of each: far quicker to read than words in a row. What there is
 ## not enough of is underlined as well as another colour. `stuff` gives the pictures, `have` what there is.
 static func cost(on: CanvasItem, font: Font, middle: Vector2, wide: float, wants: Dictionary, stuff: Dictionary, have: Dictionary, faint := 1.0) -> void:
@@ -121,14 +127,15 @@ static func cost(on: CanvasItem, font: Font, middle: Vector2, wide: float, wants
 	for m: String in wants:
 		room += side + font.get_string_size(str(int(wants[m])), HORIZONTAL_ALIGNMENT_LEFT, -1, points).x + 7.0
 	var fits := minf(1.0, wide / maxf(1.0, room - 7.0))
-	points = maxi(10, floori(points * fits))
+	points = maxi(11, floori(points * fits))
 	side *= fits
 	var x := middle.x - (room - 7.0) * fits * 0.5
 	for m: String in wants:
 		var n := str(int(wants[m]))
+		var tall := side * size_of(m)
 		var lacks := int(have.get(m, 0)) < int(wants[m])
 		if stuff.get(m):
-			on.draw_texture_rect(stuff[m], Rect2(x, middle.y - side * 0.5 - 1.0, side, side), false, Color(1, 1, 1, faint))
+			on.draw_texture_rect(stuff[m], Rect2(x + (side - tall) * 0.5, middle.y - tall * 0.5 - 1.0, tall, tall), false, Color(1, 1, 1, faint))
 		x += side
 		var long := font.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
 		if lacks:

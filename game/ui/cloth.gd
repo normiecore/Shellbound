@@ -89,7 +89,7 @@ func pile_room() -> float:
 
 ## The room one page has. They share the width until they would be too narrow to read, and slide from there on.
 func page_room() -> float:
-	return maxf((size.x - 12.0) / maxi(1, pages.size()), 68.0 * Paper.text)
+	return maxf((size.x - 12.0) / maxi(1, pages.size()), 64.0 * Paper.text)
 
 
 func widest_pages() -> float:
@@ -142,8 +142,9 @@ func _draw() -> void:
 	var side := minf(34.0, pile_room() * 0.55)
 	var y := row() + purse() * 0.5 + 3.0
 	for pile: Array in piles:
+		var tall := side * (Tray.size_of("fibre") if pile[0] == stuff.get("fibre") else 1.0)
 		if pile[0]:
-			draw_texture_rect(pile[0], Rect2(px, y - side * 0.5, side, side), false)
+			draw_texture_rect(pile[0], Rect2(px + (side - tall) * 0.5, y - tall * 0.5, tall, tall), false)
 		var points := _fit(_small, str(pile[1]), 15, pile_room() - side)
 		draw_string(_small, Vector2(px + side + 1.0, y + points * 0.35), str(pile[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, points, CREAM)
 		px += pile_room()

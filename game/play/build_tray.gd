@@ -578,7 +578,7 @@ func _floor_box() -> Rect2:
 		return Rect2()
 	var wide := _bold.get_string_size(FLOORS[0], HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(17)).x + 44.0
 	var high := maxf(Tray.CLOSER * 2.0, Paper.pt(17) + 18.0)
-	return Rect2(_done_box().position.x - 10.0 - wide, _box().position.y - 10.0 - high, wide, high)
+	return Rect2(_done_box().end.x + 10.0 if Tray.left else _done_box().position.x - 10.0 - wide, _box().position.y - 10.0 - high, wide, high)
 
 
 ## What on the tray lies under a finger: "done", "remove", "tab0" and on, something to draw with or "".
@@ -627,7 +627,8 @@ func _draw_tray() -> void:
 	var side := 34.0
 	for m: String in _purse():
 		if pictures.get(m):
-			_layer.draw_texture_rect(pictures[m], Rect2(x, y - side * 0.5, side, side), false)
+			var tall := side * Tray.size_of(m)
+			_layer.draw_texture_rect(pictures[m], Rect2(x + (side - tall) * 0.5, y - tall * 0.5, tall, tall), false)
 		var n := str(int(bag.get(m, 0)) - int(after.get(m, 0)))
 		_text(_plain, Vector2(x + side + 1.0, y + Paper.pt(15) * 0.35), n, Paper.pt(15), Cloth.THREAD if after.has(m) else Cloth.CREAM)
 		x += side + _plain.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(15)).x + 11.0
@@ -648,7 +649,7 @@ func _draw_tray() -> void:
 			_layer.draw_texture_rect(picture, Rect2(box.get_center().x - PICTURE * 0.5, box.position.y + 2.0, PICTURE, PICTURE), false)
 		var line := box.position.y + PICTURE + Paper.pt(14) + 1.0
 		var points := Paper.pt(15)
-		while points > 10 and _bold.get_string_size(NAMES[id], HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > box.size.x - 8.0:
+		while points > 11 and _bold.get_string_size(NAMES[id], HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > box.size.x - 8.0:
 			points -= 1
 		_text(_bold, Vector2(box.position.x, line), NAMES[id], points, Cloth.CREAM, box.size.x)
 		var wants := _wants(id)
@@ -656,7 +657,7 @@ func _draw_tray() -> void:
 			Tray.cost(_layer, _plain, Vector2(box.get_center().x, line + Paper.pt(10)), box.size.x - 8.0, wants, pictures, bag)
 		elif _price(id) != "":
 			var small := Paper.pt(12)
-			while small > 8 and _plain.get_string_size(_price(id), HORIZONTAL_ALIGNMENT_LEFT, -1, small).x > box.size.x - 6.0:
+			while small > 11 and _plain.get_string_size(_price(id), HORIZONTAL_ALIGNMENT_LEFT, -1, small).x > box.size.x - 6.0:
 				small -= 1
 			_text(_plain, Vector2(box.position.x, line + Paper.pt(14)), _price(id), small, Cloth.SOFT, box.size.x)
 	Tray.fade(_layer, b.position.y, b.position.y + _head(), b.position.y + _high(), b.size.x, _slide > 1.0, _slide < _widest() - 1.0)
