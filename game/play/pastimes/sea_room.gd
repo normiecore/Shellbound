@@ -367,10 +367,10 @@ func _outside(dt: float) -> void:
 			_spots.remove_at(i)
 	_peep -= dt
 	if _peep <= 0.0:
-		_peep = randf_range(PEEP[0], PEEP[1])
+		_peep = SeaLife.dice.randf_range(PEEP[0], PEEP[1])
 		if not SeaLife.is_empty(game.sim) and not game.view.still:
 			_swell = 0.6
-			_spots.push_front(Vector4(randf_range(-0.15, 0.15), randf_range(-0.15, 0.15), 0.0, 1.0))
+			_spots.push_front(Vector4(SeaLife.dice.randf_range(-0.15, 0.15), SeaLife.dice.randf_range(-0.15, 0.15), 0.0, 1.0))
 			_leap = 0.0
 	_leap += dt / 0.95
 	_leaper.visible = _leap < 1.0
@@ -487,13 +487,13 @@ func _tap(at: Vector2) -> void:
 		game.walker.go([t] as Array[Vector2i], false)
 	elif in_water(p):
 		_ring(p, 1.0)
-		sound("bubble", 0.4, randf_range(0.9, 1.1))
+		sound("bubble", 0.4, SeaLife.dice.randf_range(0.9, 1.1))
 
 
 func _meet(one: SeaLife.Living, at: Vector2) -> void:
 	one.touched()
 	_ring(at_depth(at, SeaRoomModels.FACE), 0.8)
-	sound("bubble", 0.45, randf_range(0.9, 1.15))
+	sound("bubble", 0.45, SeaLife.dice.randf_range(0.9, 1.15))
 	game.buzz(0.15)
 	if game.walker.is_seated():
 		game.person.look_at_point(space() * one.position, 0.6)

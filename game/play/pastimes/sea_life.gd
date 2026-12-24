@@ -13,6 +13,8 @@ const EACH := {"shrimps": 2}  ## Two of them came in one cup.
 const FRONT := -1.45  ## As near to the water's face as anybody swims by themselves,
 const FAR := -4.4  ## and as far back.
 
+static var dice := RandomNumberGenerator.new()  ## Their own, so that what they do by themselves changes nothing else.
+
 
 # --- Who has come -----------------------------------------------------------------------------------------------------
 
@@ -121,8 +123,8 @@ class Living extends Node3D:
 		return 1.45 + 0.16 * (SeaRoomModels.FACE - z)
 
 	func somewhere() -> Vector3:
-		var z := randf_range(FAR, FRONT)
-		return Vector3(randf_range(-1.0, 1.0) * side(z), randf_range(low, high), z)
+		var z := SeaLife.dice.randf_range(FAR, FRONT)
+		return Vector3(SeaLife.dice.randf_range(-1.0, 1.0) * side(z), SeaLife.dice.randf_range(low, high), z)
 
 	func within(at: Vector3) -> Vector3:
 		var z := clampf(at.z, FAR - 0.4, FRONT + 0.45)
@@ -136,7 +138,7 @@ class Living extends Node3D:
 		wait -= dt
 		here = maxf(0.0, here - dt)
 		if wait <= 0.0 or position.distance_to(goal) < 0.4:
-			wait = randf_range(5.0, 11.0)
+			wait = SeaLife.dice.randf_range(5.0, 11.0)
 			goal = somewhere()
 		var to := goal
 		var go := pace
@@ -232,7 +234,7 @@ class Whale extends Living:
 		tail = add("whale_tail", self, Vector3(0, 0.10, -0.56))
 
 	func somewhere() -> Vector3:
-		return Vector3((1.0 if position.x < 0.0 else -1.0) * randf_range(1.0, 1.9), randf_range(low, high), randf_range(-4.2, -2.8))
+		return Vector3((1.0 if position.x < 0.0 else -1.0) * SeaLife.dice.randf_range(1.0, 1.9), SeaLife.dice.randf_range(low, high), SeaLife.dice.randf_range(-4.2, -2.8))
 
 	func touched() -> void:
 		super()
@@ -303,7 +305,7 @@ class Jelly extends Living:
 		here = maxf(0.0, here - dt)
 		wait -= dt
 		if wait <= 0.0:
-			wait = randf_range(12.0, 20.0)
+			wait = SeaLife.dice.randf_range(12.0, 20.0)
 			goal = somewhere()
 		var to := Vector3(goal.x, goal.y, goal.z) if here <= 0.0 else Vector3(0, 3.4, FRONT)
 		var before := beat
@@ -394,8 +396,8 @@ class SeaHorse extends Living:
 		wait -= dt
 		here = maxf(0.0, here - dt)
 		if wait <= 0.0:
-			wait = randf_range(25.0, 45.0)
-			goal = HOLDS.pick_random()
+			wait = SeaLife.dice.randf_range(25.0, 45.0)
+			goal = HOLDS[SeaLife.dice.randi_range(0, HOLDS.size() - 1)]
 		var to := goal if here <= 0.0 else Vector3(goal.x * 0.45, goal.y + 0.2, FRONT + 0.2)
 		speed = speed.lerp((to - position).limit_length(0.8) * 0.45, near(1.2, dt))
 		position += speed * dt
@@ -448,9 +450,9 @@ class Octopus extends Living:
 		here = maxf(0.0, here - dt)
 		t += dt
 		if wait <= 0.0 and here <= 0.0:
-			wait = randf_range(28.0, 50.0)
+			wait = SeaLife.dice.randf_range(28.0, 50.0)
 			from = position
-			at = (at + randi_range(1, 2)) % ROCKS.size()
+			at = (at + SeaLife.dice.randi_range(1, 2)) % ROCKS.size()
 			t = 0.0
 		var to: Vector3 = ROCKS[at]
 		var k := smoothstep(0.0, 3.4, t)
@@ -481,7 +483,7 @@ class Shrimp extends Living:
 
 	func touched() -> void:
 		super()
-		_hop(Vector3(position.x + (1.0 if position.x < 0.4 else -1.0) * randf_range(0.6, 1.0), 0, position.z))
+		_hop(Vector3(position.x + (1.0 if position.x < 0.4 else -1.0) * SeaLife.dice.randf_range(0.6, 1.0), 0, position.z))
 		room.game.sound.effect("tap", 1.9, 0.25)
 
 	func _hop(to: Vector3) -> void:
@@ -502,8 +504,8 @@ class Shrimp extends Living:
 			up = sin(k * PI) * 0.75
 		else:
 			if wait <= 0.0:
-				wait = randf_range(3.0, 8.0)
-				goal = Vector3(clampf(position.x + randf_range(-0.7, 0.7), -1.3, 1.5), 0, clampf(position.z + randf_range(-0.4, 0.4), -2.4, -1.05))
+				wait = SeaLife.dice.randf_range(3.0, 8.0)
+				goal = Vector3(clampf(position.x + SeaLife.dice.randf_range(-0.7, 0.7), -1.3, 1.5), 0, clampf(position.z + SeaLife.dice.randf_range(-0.4, 0.4), -2.4, -1.05))
 			position += way.limit_length(0.22 * dt)
 		position.y = SeaRoomModels.bed_at(position.x, position.z) + 0.09 + up + 0.008 * sin(time * 11.0) * float(way.length() > 0.05)
 		if way.length() > 0.05:
@@ -531,8 +533,8 @@ class Hermit extends Living:
 		here = maxf(0.0, here - dt)
 		out = move_toward(out, float(here < 3.5), dt * (0.8 if here < 3.5 else 5.0))
 		if wait <= 0.0:
-			wait = randf_range(5.0, 12.0)
-			goal = Vector3(randf_range(-1.35, 1.2), 0, randf_range(-2.3, -1.05))
+			wait = SeaLife.dice.randf_range(5.0, 12.0)
+			goal = Vector3(SeaLife.dice.randf_range(-1.35, 1.2), 0, SeaLife.dice.randf_range(-2.3, -1.05))
 		var way := Vector3(goal.x - position.x, 0, goal.z - position.z)
 		var walks := way.length() > 0.05 and out > 0.95 and here <= 0.0
 		if walks:
