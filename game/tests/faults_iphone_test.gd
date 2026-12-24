@@ -322,7 +322,8 @@ func case_looking_after_a_full_garden_takes_no_time() -> void:
 	var took := least([search, main.home.refresh])
 	var once := took[0]
 	var all := took[1]
-	check(all < once * 1.6, "looking after them all takes %.2f ms, and one search for each plant %.2f" % [all, once])
+	# Usually 1.4. One search more for each plant makes it 2.6.
+	check(all < once * 2.0, "looking after them all takes %.2f ms, and one search for each plant %.2f" % [all, once])
 	plants.resize(plants.size() - 30)
 	var pot: Dictionary = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "pot")[0]
 	var plant: Dictionary = plants[0]

@@ -5,7 +5,7 @@ const WEEK := 7.0 * 86400.0
 
 
 func _initialize() -> void:
-	for test: String in ["on_the_way", "clock_back", "plan_after_growing", "passenger", "handful", "letters", "last_stair", "turf", "never_gives", "where_they_are", "no_room"]:
+	for test: String in ["on_the_way", "clock_back", "plan_after_growing", "passenger", "handful", "letters", "last_stair", "turf", "never_gives", "where_they_are", "no_room", "no_friends"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -176,3 +176,18 @@ func test_no_room() -> void:
 				sim.state.home.plants.append({"id": "beach_daisy", "tile": [x, y], "stage": 0 if x == 2 else 3})
 	var at: Array = ["walter", "pearl"].map(func(id: String) -> Dictionary: return PoolDays.here(sim, PoolDays.HOME, "day").get(id, {}))
 	check(at.all(func(h: Dictionary) -> bool: return not h.is_empty() and h.at.x == 2) and at[0].get("at") != at[1].get("at"), "each has a place, where least is grown: %s" % [at])
+
+
+## Whoever has looked at the page for friends and has nobody to ask isn't told to for ever.
+func test_no_friends() -> void:
+	var sim := rich()
+	for step: String in ["made", "nudged", "shore", "planted", "picked"]:
+		sim.mark_seen(step)
+	for i in 10:
+		sim.state.home.items.append({"id": "flat_stone", "uid": sim._uid(), "tile": [i, 5], "turn": 0, "from_place": "long_sand"})
+	var asked := func() -> bool: return Guide.ideas(sim, START).any(func(i: Dictionary) -> bool: return i.id == "friends")
+	Friends.switched_on = true
+	check(asked.call(), "at first it is said")
+	sim.mark_seen("friends_page")
+	check(not asked.call(), "and not once they have looked")
+	Friends.switched_on = null

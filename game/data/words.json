@@ -306,6 +306,7 @@
   "kin_water": {"goal": "Fresh water for {name}", "say": "{name} has been looking into its bowl. Touch the bowl to fill it.", "stuck": "Touch the bowl you made. That's all it takes."},
   "kin_food": {"goal": "Something to eat for {name}", "say": "{name} would like something to eat. Hold out something you've picked, from your satchel.", "stuck": "Leaves and fruit, mostly. {name} will hand back what it doesn't like."},
   "young_nest": {"goal": "Shape one more nest on the wheel", "say": "{name} has been trying out corners all morning. I think one more nest would be used.", "stuck": "Touch the potter's wheel, here, and choose a nest."},
+  "young_wheel": {"goal": "Put the potter's wheel back", "say": "{name} has been trying out corners all morning. A new nest would need the wheel, and that's in your satchel.", "stuck": "The wheel is in your satchel. Put it anywhere flat."},
   "young_put": {"goal": "Put the spare nest in the garden", "say": "There's a nest in your satchel, and {name} has been looking for one.", "stuck": "The nest you made is still in your satchel."},
   "young_warm": {"goal": "Keep the nest warm", "say": "There's something in the nest, and it likes a warm hand. {name} won't mind.", "stuck": "This is the nest. Just touch it."},
   "kin_stroke": {"goal": "A stroke for {name}", "say": "{name} is waiting for you to notice. Behind the ears is the place.", "stuck": "Just touch {name}. It'll come to you."},
