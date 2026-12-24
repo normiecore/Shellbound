@@ -56,6 +56,7 @@ static func furnish(main: Node) -> void:
 		sim.plant_seed(p[0], Vector2i(p[1], p[2]), now - 400000)
 	sim.state.creatures = {"crablets": {"step": "settled", "since_utc": now, "home_uid": null}, "tree_frog": {"step": "settled", "since_utc": now, "home_uid": null},
 		"hawk_moths": {"step": "settled", "since_utc": now, "home_uid": null}}
+	preload("res://tests/homes.gd").know_the_four(sim.state)
 	sim.state.visit.creature_stepped = true
 	sim.tick(now)
 	main.nipper.body.visible = true

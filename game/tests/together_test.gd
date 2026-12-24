@@ -597,6 +597,11 @@ func press_long(who: String, at: Vector2) -> void:
 ## Until words are closed and nobody is walking, a touch might mean something else.
 func calm(who: String) -> void:
 	var main: Node = phones[who].main
+	for i in 6:  # An animal in the way was asked up close. A touch beside it goes on, and the last one lets it go.
+		if not main.close.is_on():
+			break
+		await tap_at(who, Vector2(60, 200))
+		await wait(0.6)
 	await until(func() -> bool: return main._time - main._words_until > 0.7 and not main.walker.is_walking() and not main.hud.cloth.open, who + " is standing still")
 
 

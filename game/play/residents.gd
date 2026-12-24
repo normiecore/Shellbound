@@ -4,10 +4,9 @@ extends Node
 ## and say who they are one at a time: Pim always first, whoever is touched. After that each has something to say when
 ## spoken to. Who has been met is in core/residents.gd, how they stand and march in world/crablets.gd.
 
-const NEAR := 24.0  ## Points from the finger, when nobody is waiting to be spoken to.
+const NEAR := 24.0  ## Points from the finger.
 const GAP := 14.0
-const HAILS := 20.0  ## And when somebody is.
-const CLOSER := 0.72
+const HAILS := 14.0  ## And when somebody is. The small bubble over them can be touched as well (play/beckon.gd).
 
 var game: Node
 var _coming := false  ## They have just turned up, and have still to climb in.
@@ -66,7 +65,7 @@ func step(_dt: float) -> void:
 			here.hails[id] = true
 
 
-## Turns the view, no further than it must, to where nobody stands in front of them, and a little nearer.
+## Turns the view, no further than it must, to where nobody stands in front of them.
 func _show(here: Crablets) -> void:
 	if game.mode != game.Mode.HOME or game.travel.untouched < 1.0 or game.hands.busy() or not game.view.can_move():
 		return
@@ -82,7 +81,6 @@ func _show(here: Crablets) -> void:
 				best = way
 	if best != 0.0:
 		game.view.swing(game.view.turn + best, 1.1)
-	game.view.ease_to({"zoom": minf(game.view.zoom, CLOSER)}, 1.1)
 
 
 ## Who would like to be spoken to now: Pim, and once she has said her piece the others.
@@ -93,19 +91,21 @@ func _waiting() -> Array:
 
 ## A touch on them while they are waiting to be spoken to, which goes before anything beside them.
 func is_hailed(at: Vector2) -> bool:
-	return not _waiting().is_empty() and _tap(at, minf(HAILS, game.hands.gap_to_thing))
+	return not _waiting().is_empty() and _tap(at, minf(HAILS, game.hands.gap_to_thing), true)
 
 
 ## Any other touch in the garden. Returns whether it was for one of them.
 func tap_home(at: Vector2) -> bool:
-	return _tap(at, minf(game.REACH if not _waiting().is_empty() else NEAR, game.hands.gap_to_thing))
+	return _tap(at, minf(NEAR, game.hands.gap_to_thing - 12.0))
 
 
-func _tap(at: Vector2, reach: float) -> bool:
+func _tap(at: Vector2, reach: float, hailed := false) -> bool:
 	var here := line()
 	if here == null or not here.is_visible_in_tree():
 		return false
 	var who := _touched(here, at, reach)
+	if hailed and Named.is_met(game.sim, who):  # Somebody who has said hello waits their turn behind a plant like anyone else.
+		return false
 	if who == "":
 		return false
 	if who == "gap":
