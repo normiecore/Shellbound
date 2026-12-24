@@ -1075,7 +1075,7 @@ func _walk(dt: float) -> void:
 			if _open(_tile + d) and not ahead.has(_tile + d) and absf(_middle(_tile + d).y - _middle(_tile).y) < 0.3:
 				_path = [_tile + d] as Array[Vector2i]
 				break
-	if _path.is_empty() and _move_in <= 0.0 and not life.is_away() and not game.hands.busy() and not game.crabs.busy():
+	if _path.is_empty() and _move_in <= 0.0 and not life.is_away() and not game.hands.busy() and not game.crabs.busy() and not game.close.has_view():
 		_move_in = 0.7
 		var making := {} if game.shore else _making()
 		if not making.is_empty():
@@ -1130,11 +1130,10 @@ func stand_back(middle: Vector3, eye: Vector3, at_once := false) -> void:
 	var front := Vector2(eye.x - middle.x, eye.z - middle.z).normalized()
 	var best := _tile
 	var least := INF
-	var area := Rect2i(-2, -10, 9, 17)  # Anywhere at home: in a full garden there may be nothing free close by.
-	if game.shore:
-		area = Rect2i(Shore.tile_under(middle.x, middle.z) - Vector2i(5, 5), Vector2i(11, 11))
-	for x in range(area.position.x, area.end.x):
-		for y in range(area.position.y, area.end.y):
+	# Anywhere at home: in a full garden there may be nothing free close by.
+	var where := Rect2i(_tile - Vector2i(6, 6), Vector2i(13, 13)) if game.shore else Rect2i(-2, -10, 9, 17)
+	for x in range(where.position.x, where.end.x):
+		for y in range(where.position.y, where.end.y):
 			var t := Vector2i(x, y)
 			if not _open(t) or game.crabs.tiles().has(t):
 				continue

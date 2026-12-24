@@ -2,7 +2,7 @@ extends RefCounted
 ## Agnes, the old turtle. On some nights (core/turtle_nights.gd) she comes up on Long Sand, at the seaward end, lies there for
 ## as long as it is dark and thinks. She is slow, and never surprised. By morning only her tracks are left.
 
-const ACTS := [["", 11.0], ["habit", 5.0], ["", 9.0], ["dig", 6.0], ["", 14.0], ["sleep", 16.0]]
+const ACTS := [["", 11.0], ["raise", 5.0], ["", 9.0], ["nest", 9.0], ["", 7.0], ["nod", 3.0], ["", 8.0], ["sleep", 16.0]]
 
 
 static func here(sim: Sim, place: String, light: String) -> Dictionary:
