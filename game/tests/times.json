@@ -140,6 +140,8 @@
  "upstairs_test": 4,
  "uses_test": 16,
  "vanes_test": 26,
+ "visit_full_test": 19,
+ "visit_locals_test": 17,
  "visits_play_test": 40,
  "visits_test": 11,
  "washing_test": 20,

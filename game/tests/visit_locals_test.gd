@@ -19,6 +19,13 @@ func _initialize() -> void:
 	finish("Visit locals test")
 
 
+## Nobody has met anybody yet.
+func home_for(who: String) -> Dictionary:
+	var state := super(who)
+	state.neighbours = {}
+	return state
+
+
 func words_hold() -> void:
 	check(Locals.fault() == "", Locals.fault())
 
@@ -263,6 +270,13 @@ func kept_copy() -> void:
 	locals().talk("little_one", locals().kin.ones[0].node)
 	check(ben.close.is_on(), "and can be spoken to")
 	await close_talk()
+	check(ben.hud._goal_want == "" and not ben.build._button.visible, "nothing on the screen is about his own home")
+	ben.together.away.go_down()
+	await until(func() -> bool: return ben.shore != null and ben.mode == ben.Mode.VISITING, "Ben goes down to her beach")
+	await wait(2.0)
+	check(ben.whereabouts._all().all(func(s: NeighbourSpots) -> bool: return not s.is_visible_in_tree()), "nobody out of his own story is there")
+	ben.together.away.go_up()
+	await until(func() -> bool: return ben.shore == null and ben.mode == ben.Mode.VISITING, "and back up")
 
 
 ## Whatever another phone says, only what makes sense is shown.

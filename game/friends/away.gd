@@ -67,6 +67,7 @@ func open(state: Dictionary) -> void:
 	var pose := crab_pose()
 	game.crab.jump_to(pose[0], pose[1])
 	game.moods.stop()
+	game.hud.set_goal("")  # What there is to do at home waits there.
 	game._light_yaw = pose[1]
 	game._close_for = 0.0
 	game.view.cut()
@@ -96,6 +97,7 @@ func close() -> void:
 	locals.ended()
 	sim = null
 	pal = {}
+	game.wildlife.step_ashore(0.0)
 	game.person.holding = null
 	if game.person.get_parent() != game.home:
 		game.person.reparent(game.home, false)
@@ -207,8 +209,10 @@ func step(dt: float) -> void:
 	game.hands._animate_dust(dt)
 	game.cooking.step(dt)
 	game.postcards.step(dt)
+	game.build.step(dt)
 	for id: String in game.ashore.shores:
 		game.ashore.shores[id].visible = Island.landing(id).origin.distance_to(crab.position) < Ashore.SEEN_FROM
+	game.wildlife.step_ashore(dt)
 	if game.shore:
 		game.crabs.step(dt)
 		game.shore.animate(game.time(), dt, game.person.position)
@@ -252,6 +256,7 @@ func _dress_beach() -> void:
 	beach().show_life(sim)
 	for who: Node3D in beach().people.values():
 		who.visible = false
+	game.whereabouts.hide()
 	if is_instance_valid(game.tides._find):  # What the tide brought is on the player's own beach.
 		game.tides._find.visible = false
 
@@ -312,7 +317,7 @@ func _leave_beach() -> void:
 
 
 func _tap_beach(at: Vector2, origin: Vector3, ray: Vector3) -> void:
-	if game.crabs.tap_ashore(at):
+	if game.crabs.tap_ashore(at) or game.wildlife.tap_ashore(at):
 		return
 	var hit: Array = game.ashore._tile_under(origin, ray)
 	if game.ashore.on_crab(origin, ray, hit[1]):
