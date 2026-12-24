@@ -34,8 +34,12 @@ var _tweens := {}
 var _batch: Batch
 static var _lawns := {}  ## Terrace to mesh. A friend's garden has the same lawns as one's own.
 var _contact := Contact.new()
-var houses: HouseView  ## The rooms drawn with the Build button.
+var houses := HouseView.new()  ## The rooms drawn with the Build button.
 var _joins := Joins.new()  ## Which way fences, walls and paths run on into each other.
+
+
+func _init() -> void:
+	add_child(houses)
 
 
 func build(look: Look, rules: Sim) -> void:
@@ -43,8 +47,6 @@ func build(look: Look, rules: Sim) -> void:
 	sim = rules
 	_batch = Batch.new(look)
 	add_child(_batch)
-	houses = HouseView.new(self, look)
-	add_child(houses)
 	add_child(_contact)
 	for id: String in sim.content.terraces:
 		if id in sim.state.home.terraces:
@@ -364,7 +366,7 @@ func refresh() -> void:
 	var soils := _soils()
 	var moved := false
 	House.forget()
-	houses.refresh(sim)
+	houses.refresh(sim, _look)
 	var loose := {}  # In the hand, and no part of a fence or a path for now.
 	for uid: int in _batch.held:
 		if not rising.has(uid):

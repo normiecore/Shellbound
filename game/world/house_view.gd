@@ -17,18 +17,13 @@ const TRIM := Color("fffaf0")
 enum { WHOLE, INSIDE, PLAN, WALLS }  ## How a house is shown: closed; open towards the eye; the same for all, for drawing; and with every wall but no roof.
 
 var look: Look
-var home: Node3D
 var how := WHOLE  ## For all of them at once. A house with somebody in it is open anyway.
 var _groups := {}  ## What a house is made of, as text, to {node, tiles, top, middle, full, low, roof, shown}.
 
 
-func _init(of: Node3D, with: Look) -> void:
-	home = of
-	look = with
-
-
 ## Draws again whatever has changed.
-func refresh(sim: Sim) -> void:
+func refresh(sim: Sim, with: Look) -> void:
+	look = with
 	var plan := House.plan(sim)
 	var now := {}
 	for tiles: Array in plan.roofs:

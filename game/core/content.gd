@@ -162,9 +162,10 @@ func is_ground(id: String) -> bool:
 ## HOUSE is a square of a room, with its walls and roof (core/house.gd), round and over them.
 func layer_of(id: String) -> int:
 	if _layers.is_empty():  # Asked of everything in the garden many times a frame.
+		_layers[House.ID] = HOUSE  # Never in a pocket or a hand, so it is not among the objects.
 		for known: String in objects:
 			var tags: Array = objects[known].get("tags", [])
-			_layers[known] = GROUND if "ground" in tags else (LAND if "land" in tags else (RIM if "rim" in tags else (SURFACE if "surface" in tags else (HOUSE if "house" in tags else SOLID))))
+			_layers[known] = GROUND if "ground" in tags else (LAND if "land" in tags else (RIM if "rim" in tags else (SURFACE if "surface" in tags else SOLID)))
 	return _layers.get(id, SOLID)
 
 
