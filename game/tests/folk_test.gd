@@ -19,6 +19,7 @@ func _initialize() -> void:
 	test_favour()
 	test_parcel()
 	test_ride()
+	test_bartle_home_early()
 	test_old_home()
 	test_story()
 	print("%d problems" % failed)
@@ -283,6 +284,23 @@ func test_ride() -> void:
 	sim.state.crab.walks += 1
 	again(sim)
 	check(say(sim, "bartle", "aboard").kind == "off" and Folk.usual_place(sim, "bartle") == "washing_cove", "the next time he gets off")
+
+
+## Bartle got off without having been talked to on the way. He still says what he used to do, and who was waving.
+func test_bartle_home_early() -> void:
+	var sim := opening()
+	sim.state.people.bartle = {"talks": 5}
+	sim.state.choices.c_lamp = "lit"
+	Favours.tell(sim, "r_bartle", START)
+	sim.mark_seen("told:cup")
+	at(sim, "washing_cove")
+	var said := {}
+	for visit in 8:
+		again(sim)
+		var what := say(sim, "bartle")
+		said[what.id] = what.say
+	check(said.has("m_used_to") and said.has("m_waving"), "he tells the rest on dry land: %s" % [said.keys()])
+	check("this" not in said.get("m_used_to", ["this"])[0], "and doesn't talk as if he were still aboard")
 
 
 func test_old_home() -> void:
