@@ -773,7 +773,7 @@
     "seed": "A %s seed"
   },
   "known": {"title": "Who's who", "about": "Here and there", "home": "At home", "aboard": "Riding with us", "last": "The last thing you talked about", "first": "When you met", "asks": "In mind: {what}",
-    "at": "We're at {place}.", "moving": "We're on our way along the coast.", "middle": "This one's still in mind, whenever you like: {what}.", "names": "If anybody's name has gone, they're all in the satchel, under Who's who."},
+    "at": "We're at {place}.", "moving": "We're on our way along the coast.", "middle": "This one's still in mind, whenever you like: {what}.", "names": "If anybody's name has gone, they're all in Who's who, with the books in the satchel."},
   "mind": {
     "about": "None of this runs out. Touch one to see more.",
     "open": "In mind",
@@ -811,7 +811,7 @@
       "pond": {"title": "Company for the pond", "step": "Grass or something leafy that likes the damp, right beside the water", "after": "A bird leaves a seed there now and then."}
     },
     "sock": {"title": "The odd sock", "take": "Look at the odd socks on the line", "hang": "Hang it on your own line", "look": "Look at the line again another day"},
-    "shell": {"title": "A bigger shell for {thing}", "find": "Find a big shell. They wash up on beaches now and then", "put": "Put it on the ground at home"}
+    "shell": {"title": "A bigger shell for {thing}", "find": "Find a big shell. They wash up on beaches now and then", "put": "Put it on the ground in the garden"}
   },
   "space": {
     "potted": "The %s is just as you left it, and it can wait as long as you like. Pull it up to plant it again.",

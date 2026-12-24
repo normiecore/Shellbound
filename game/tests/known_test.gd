@@ -84,9 +84,9 @@ func case_the_page() -> void:
 	await wait(1.0)
 	main.satchel.open()
 	await wait(0.6)
-	check(main.hud.cloth.pages.any(func(p: Dictionary) -> bool: return p.id == "neighbours"), "it is in the satchel")
+	check(main.hud.cloth.pages.any(func(p: Dictionary) -> bool: return p.id == "book") and main.satchel.shelf()[0][0] == "neighbours", "it is among the books in the satchel")
 	await picture("known_satchel")
-	main.known.open_page()
+	main.satchel.open_shelf("neighbours")
 	await wait(1.5)
 	await picture("known_page")
 	var page: NeighbourBook = main.known.page

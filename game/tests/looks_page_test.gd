@@ -37,6 +37,7 @@ func _initialize() -> void:
 	check(HeadModels.tidy(SaveFile.decode(SaveFile.encode(sim.state)).looks) == sim.state.looks, "it is kept with the home")
 	main.open_settings()
 	await wait(0.3)
+	await press("More")
 	await press("How you look")
 	await wait(0.3)
 	check(page() != null and page()._looks == sim.state.looks, "Settings opens it too, as it was left")

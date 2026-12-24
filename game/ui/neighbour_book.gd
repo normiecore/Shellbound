@@ -56,7 +56,8 @@ func _fit(who: Node3D, box: AABB) -> void:
 func show_kinds() -> void:
 	_clear()
 	var list := _scroll()
-	list.add_child(_words(_said().title, 28))
+	if play.game.satchel.shelf().size() < 2:  # Otherwise it stands along the top, among the books.
+		list.add_child(_words(_said().title, 28))
 	var everybody := Known.all(play.game.sim)
 	var pictures := _paint(everybody.map(_job_of))
 	for place: String in _order(everybody):

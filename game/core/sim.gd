@@ -1288,10 +1288,11 @@ func come_out(at: String, now: float) -> bool:
 	return walk_in(now, at) if at != landing else false
 
 
-func come_home(now: float) -> void:
+## With `was_away`, days may have gone by with the phone put down on the beach.
+func come_home(now: float, was_away := false) -> void:
 	ashore = false
 	walked_in = ""
-	_advance_crab(now, false)
+	_advance_crab(now, was_away)
 	_bring_crablets(now)
 
 

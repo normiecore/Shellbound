@@ -66,7 +66,8 @@ func _lay() -> void:
 
 
 func _draw() -> void:
-	Glyphs.strip(self, Rect2(Vector2.ZERO, size), 1.0)
+	draw_style_box(Paper.box(Color(0.02, 0.06, 0.10, 0.28), 16), Rect2(Vector2(0, 3), size))
+	Tray.well(self, Rect2(Vector2.ZERO, size), true)
 	draw_string(_font, Vector2(SIDE, size.y * 0.5 + _letters * 0.31), _words, HORIZONTAL_ALIGNMENT_LEFT, -1, _letters, Cloth.CREAM)
 
 

@@ -10,12 +10,17 @@ const BEES := 5  ## For each hive.
 var game: Node
 var birds := []  ## {node, spot, uid, state, t, from, stay, turn, seed}. `state` is off, coming, there or going.
 var bees := {}  ## Hive to its bees.
+var _home: Node3D  ## The garden or the room they are in.
 var _spray: MeshInstance3D
 var _time := 0.0
 
 
-## The birds and bees were in the home that has gone. New ones come when there is something for them.
+## The birds and bees were in the home that has gone, or are on the other side of a door. New ones come when there is
+## something for them.
 func new_home() -> void:
+	for node: Variant in birds.map(func(b: Dictionary) -> Variant: return b.node) + bees.values().reduce(func(a: Array, b: Array) -> Array: return a + b, []) + [_spray]:
+		if is_instance_valid(node):
+			node.queue_free()
 	birds.clear()
 	bees.clear()
 	_spray = null
@@ -66,6 +71,9 @@ func _afar(uid: int, seed_: float) -> Vector3:
 ## `crows` and `hives` are the scarecrows and hives there are now. `day` is whether anybody with wings is up.
 func step(dt: float, crows: Array, hives: Array, day: bool) -> void:
 	_time += dt
+	if _home != game.home:  # Through a door. A room goes with all that was in it.
+		new_home()
+		_home = game.home
 	if not crows.is_empty() or not birds.is_empty():
 		_step_birds(dt, crows, day)
 	_step_bees(hives, day)

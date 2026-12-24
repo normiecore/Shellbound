@@ -155,7 +155,7 @@ static func _spread(s: Shore) -> void:
 
 static func sounding_caves(s: Shore, m: MeshKit) -> void:
 	CaveModels.pier(s._tall)
-	s._keep_off([[14, 11], [0, 12], [6, 12], [10, 14], [14, 9]])  # Boulders, from world/dress.
+	s._keep_off([[14, 11], [6, 12], [10, 14], [14, 9]])  # Boulders, from world/dress.
 	for x in 16:
 		for y in 8:
 			if Shore.tile_height("sounding_caves", Vector2i(x, y)) > 2.5:

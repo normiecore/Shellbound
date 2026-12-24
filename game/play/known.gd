@@ -25,6 +25,7 @@ func open_page() -> void:
 	page = NeighbourBook.new(game.crabs, game.hud._safe)
 	game.crabs.book = page
 	game.hud.show_page(page)
+	page.stand_among(game.satchel.shelf(), "neighbours")
 
 
 ## What Nipper adds to his hello after a long time away, or "". Never how long it was.

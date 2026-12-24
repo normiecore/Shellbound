@@ -22,6 +22,8 @@ func play() -> void:
 		await the_room()
 	if wants("olive"):
 		await the_towels()
+	if wants("bowl"):
+		await the_bowl()
 	if wants("away"):
 		await called_away()
 	if wants("night"):
@@ -72,13 +74,17 @@ func the_fall() -> void:
 	await until(func() -> bool: return main.walker.tile == Vector2i(5, -12) and not main.walker.is_walking(), "across the bottom", 40.0)
 	await wait(1.5)
 	await picture("arch")
+	var near: float = main.view.near
 	print("cost ", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " ", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 	await tap_at(world(Vector3(0.3, 1.2, -20.9)))
 	await until(func() -> bool: return frogs._behind, "a touch on the fall from beside it goes behind", 20.0)
 	await wait(4.0)
 	await picture("behind")
+	frogs._walk(FrogModels.BEHIND, river, frogs._slip_behind)  # As a second touch on the fall does.
+	await wait(3.0)
 	await tap_at(Vector2(195, 700))
 	await wait(3.0)
+	check(not frogs._behind and main.view.near == near, "out again, with nothing near them cut away (%.2f)" % main.view.near)
 
 
 func in_room(at: Vector3) -> Vector2:
@@ -195,6 +201,20 @@ func the_towels() -> void:
 
 
 ## The phone, a page or the home can take anybody away at any moment, and all of it still works after.
+## Sent up and down again by hand. Nobody stays bent over the bowl afterwards.
+func the_bowl() -> void:
+	sim.state.quiet.frogs = {"aims": [2.0, 2.0, 2.0, 2.0], "open": true}
+	frogs.begin()
+	for goes: String in ["up", "down"]:
+		main.walker.enter(frogs.BY_BOWL, river.at, river.can_walk)
+		frogs._touch_bowl()
+		check(main.person.action == "pat" and frogs._busy, "a hand on the bowl sends the pool %s" % goes)
+		await wait(1.0)
+		check(main.person.action == "", "and then they stand up")
+		await until(func() -> bool: return not frogs._busy, "it has gone %s" % goes, 20.0)
+	await wait(2.0)
+
+
 func called_away() -> void:
 	sim.state.quiet.frogs = {"aims": [2.0, 2.0, 2.0, 1.0]}
 	frogs.begin()

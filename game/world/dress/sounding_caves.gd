@@ -18,7 +18,8 @@ static func dress(shore: Shore, nature: Nature) -> void:
 		var at := Vector3(p[0], p[1], p[2])
 		CaveModels.outcrop(nature.tall, at, Vector2(p[3], p[4]), p[5], 0.1)
 		nature.stands(at)
-	for p: Array in [[14, 11, "rock_mid_a", 0.75, 0.3], [0, 12, "rock_mid_b", 0.7, 1.2], [6, 12, "rock_small_a", 1.25, 2.0], [10, 14, "rock_mid_c", 0.62, 0.9], [14, 9, "rock_mid_b", 0.72, 2.6]]:
+	# None at [0, 12]: once the great stone has been pushed, that is the only way onto an iceberg.
+	for p: Array in [[14, 11, "rock_mid_a", 0.75, 0.3], [6, 12, "rock_small_a", 1.25, 2.0], [10, 14, "rock_mid_c", 0.62, 0.9], [14, 9, "rock_mid_b", 0.72, 2.6]]:
 		nature.put(p[2], shore.at(Vector2i(p[0], p[1])) - Vector3(0, 0.06, 0), p[4], p[3], Nature.STANDS, Color(0.84, 0.78, 0.80))
 	# At the edge of the sea: one big stone with others leaning on it.
 	# None left of the sand: an iceberg can run aground there.

@@ -277,6 +277,8 @@ func _rethink() -> void:
 	_all = Guide.ideas(sim, game.clock.now())
 	if game.is_coming_in():  # The first walk in to Long Sand. There is no beach to go down to yet.
 		_all = _all.filter(func(i: Dictionary) -> bool: return i.id in ["look", "sky", "wear", "pick", "water", "pick_some", "water_some", "rest"])
+	if game.shore and game.crabs.waiting_tile().x <= -90:  # Whoever waits at this beach keeps away while the one from the iceberg is here.
+		_all = _all.filter(func(i: Dictionary) -> bool: return i.id != "shell")
 	if game.travel.seated:  # Up here, where to go comes first, unless it has just brought them somewhere new.
 		var about_going := func(i: Dictionary) -> bool: return i.id in ["new_beach", "ride", "travel", "see", "see_again"]
 		_all = _all.filter(about_going) + _all.filter(func(i: Dictionary) -> bool: return not about_going.call(i))
@@ -1075,7 +1077,7 @@ func _goal_tile() -> Vector2i:
 		"tide":
 			return game.tides.tile() if game.tides.tile().x >= 0 else here
 		"shell":
-			return game.crabs.waiting_tile() if game.crabs.waiting_tile().x >= 0 else here
+			return game.crabs.waiting_tile() if game.crabs.waiting_tile().x > -90 else here
 	if at.begins_with("spot:") and Shore.SPOTS[game.ashore.part().place].has(at.trim_prefix("spot:")):
 		return game.ashore.part().spot(at.trim_prefix("spot:"))
 	return here
