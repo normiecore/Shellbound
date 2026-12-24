@@ -170,26 +170,39 @@ func case_a_choice_keeps_the_view() -> void:
 	check(not main.close.is_on() and main.view.shot == "home", "then back")
 
 
-func case_less_movement_fades() -> void:
+## People got dizzy when the view travelled. It may only change while the picture is dark, and holds still for every speaker.
+func case_the_view_never_travels() -> void:
 	await calm_home()
-	sim.state.options = {"still": true}
-	main.apply_wishes()
-	await wait(1.0)
 	var body: Node3D = main.nipper.body
-	var from: Vector3 = main.view.position
-	main.close.talk(body, "Nipper", ["Hello."])
-	var moved := 0.0
-	var dim := 0.0
-	var last := from
-	for i in 160:
-		await process_frame
-		var by: float = main.view.position.distance_to(last)
-		if by > 0.02 and main.view.veil < 0.5:
-			moved += by
-		last = main.view.position
-		dim = maxf(dim, main.view.veil)
-	check(dim > 0.8 and moved < 0.3, "it fades and doesn't fly: %.2f m seen, veil %.2f" % [moved, dim])
-	main.hud.close()
+	var other: Node3D = main.crabs.at_home.pals[0].node
+	other.global_position = body.global_position + Vector3(1.2, 0, 0)
+	main.crabs.at_home.pals[0].stay = true
+	for less: bool in [false, true]:
+		sim.state.options = {"still": less}
+		main.apply_wishes()
+		await wait(1.0)
+		main.close.talk(body, "Nipper", ["Hello.", "two: Mine.", "And mine."], Callable(),
+				{"cast": func(id: String) -> Dictionary: return {"node": other, "name": "Two"} if id == "two" else {}})
+		var last: Transform3D = main.view.global_transform
+		var seen := 0.0
+		var dim := 0.0
+		var changes := 0
+		for i in 480:
+			if i in [160, 220, 280]:
+				main.hud.touched_at = Vector2.ZERO
+				main.hud._outside.call()
+			await process_frame
+			var now: Transform3D = main.view.global_transform
+			var by := now.origin.distance_to(last.origin) + now.basis.z.distance_to(last.basis.z)
+			if by > 0.5:
+				changes += 1
+			if by > 0.5 or main.close.has_view():
+				seen = maxf(seen, by if main.view.veil < 0.8 else 0.0)
+			last = now
+			dim = maxf(dim, main.view.veil)
+		check(changes == 2, "it changes once going in and once coming back (less movement: %s): %d" % [less, changes])
+		check(seen < 0.02 and dim > 0.8, "only while it is dark (less movement: %s): moved %.2f, dimmed to %.2f" % [less, seen, dim])
+		check(not main.close.is_on(), "it is over")
 	sim.state.options = {}
 	main.apply_wishes()
 
