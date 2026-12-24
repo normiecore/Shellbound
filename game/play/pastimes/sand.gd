@@ -718,7 +718,8 @@ func _somebody_was_here() -> void:
 	mine.at = game.clock.now()
 	game.sim.dirty = true
 	if randf() < 0.6:
-		add_from_somebody(randi() % 3)
+		var ringed: bool = mine.lines.any(func(line: Array) -> bool: return line[0] == RING)
+		add_from_somebody(randi() % (2 if ringed else 3))  # Only one ring can be shown.
 
 
 ## 0 is footprints round it, 1 another smile, 2 a ring of shells.
