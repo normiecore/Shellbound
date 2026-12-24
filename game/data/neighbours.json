@@ -166,6 +166,17 @@
       }
      ],
      "say": "I still count every morning. It's five. You still have to check."
+    },
+    {
+     "after": [
+      {
+       "chapter": "pim:place"
+      },
+      {
+       "called": true
+      }
+     ],
+     "say": "One. Two. Three. Four. {you}. ...I'm only practising."
     }
    ]
   },
@@ -675,6 +686,14 @@
       }
      ],
      "say": "I've been over in the basket! I waved the whole way. There was nobody there, so I did it again coming back."
+    },
+    {
+     "after": [
+      {
+       "called": true
+      }
+     ],
+     "say": "{you}! I said you'd come. I told Walter twice."
     }
    ]
   },
@@ -908,6 +927,14 @@
       }
      ],
      "say": "It moves! You might have said it moves."
+    },
+    {
+     "after": [
+      {
+       "called": true
+      }
+     ],
+     "say": "Evening, {you}. Or morning. It's all one in here."
     }
    ]
   },
@@ -1541,6 +1568,17 @@
       }
      ],
      "say": "I've had a bun, a towel and a chat, and it's not even ten."
+    },
+    {
+     "after": [
+      {
+       "chapter": "sid:stops"
+      },
+      {
+       "called": true
+      }
+     ],
+     "say": "{you}. It's not much of a name. I've heard worse. I've got worse."
     }
    ],
    "things": {
@@ -2390,6 +2428,17 @@
       }
      ],
      "say": "All those little ones, straight into the sea, and nobody holding on to them. I had to sit down."
+    },
+    {
+     "after": [
+      {
+       "chapter": "marram:short"
+      },
+      {
+       "called": true
+      }
+     ],
+     "say": "One, two, Pocket. And {you}. Good. That's everybody."
     }
    ]
   },
