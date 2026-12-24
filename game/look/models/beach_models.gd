@@ -141,15 +141,6 @@ static func coral(m: MeshKit, p: Vector3, s: float, c: Color) -> void:
 		m.stick(bend, bend + (out.rotated(Vector3.UP, 0.9) * 0.10 + Vector3(0, 0.10, 0)) * s, 0.026 * s, c.lightened(0.12), 5)
 
 
-## A scallop, face up, with its ribs.
-static func fan_shell(m: MeshKit, p: Vector3, r: float, c: Color, turn: float) -> void:
-	var lie := Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, m.rng.randf_range(-0.15, 0.25))
-	m.surf(10, 3, func(u: float, v: float) -> Vector3:
-		var a := lerpf(-1.25, 1.25, u)
-		return p + lie * Vector3(sin(a) * v, 0.06 + 0.34 * sin(v * PI * 0.8) + 0.05 * float(int(round(u * 10.0)) % 2) * v, cos(a) * v - 0.4) * r,
-		func(u: float, v: float, _q: Vector3) -> Color: return c.lerp(Color("fff4e6"), 0.55 * float(int(round(u * 10.0)) % 2) + 0.25 * (1.0 - v)), false, false)
-
-
 static func whelk(m: MeshKit, p: Vector3, r: float, c: Color, turn: float) -> void:
 	var d := Vector3(cos(turn), 0, sin(turn)) * r
 	m.tube([p - d + Vector3(0, r * 0.32, 0), p - d * 0.35 + Vector3(0, r * 0.42, 0), p + d * 0.4 + Vector3(0, r * 0.30, 0), p + d * 1.2 + Vector3(0, r * 0.12, 0)], [r * 0.16, r * 0.42, r * 0.27, r * 0.03],

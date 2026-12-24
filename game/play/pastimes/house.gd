@@ -54,7 +54,6 @@ var _on_door := false
 var _run := 0
 var _was_home := true  ## For the lamp at home.
 var _light_in := -1.0
-var _said_home := 0
 
 
 func build() -> void:
