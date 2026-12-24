@@ -5,7 +5,7 @@ extends "res://tests/home_base.gd"
 
 
 func play() -> void:
-	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["old_homes", "nothing_early", "tokens", "colours", "dropped_flower", "more", "short", "undo", "in_hand", "other_terraces", "rug", "run", "row", "large", "again"]:
+	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["old_homes", "nothing_early", "tokens", "side_on", "colours", "dropped_flower", "more", "short", "undo", "in_hand", "other_terraces", "rug", "run", "row", "large", "again"]:
 		await fresh()
 		await call(part)
 		check(not main.hands.busy(), "nothing is left in the hand after %s" % part)
@@ -184,6 +184,42 @@ func tokens() -> void:
 	check(main.walker.is_walking(), "a touch elsewhere is a step as ever")
 	await wait(0.6)
 	check(main.arrange._out == 0.0, "and sends them away")
+
+
+## Something long goes a quarter round at every touch, also with a plant or an edge where its end would swing to.
+func side_on() -> void:
+	var bench := put("bench", Vector2i(2, 2))
+	plant("taro", Vector2i(2, 3))
+	await lift(bench)
+	await let_go()
+	for i in 4:
+		await tap_token("turn")
+		await wait(0.4)
+		check(int(bench.turn) == (i + 1) % 4, "touch %d turns it a quarter, not half (%s)" % [i + 1, bench.turn])
+		check((Vector2(tile(bench)) - Vector2(2, 2)).length() < 1.5, "and it stays about where it was (%s)" % [bench.tile])
+		check(main.home.things[int(bench.uid)].position.distance_to(main.home.rest_of(bench).origin) < 0.01, "it is seen where it stands")
+		check(i % 2 == 0 or tile(bench) == Vector2i(2, 2), "every second touch brings it back just where it was (%s)" % [bench.tile])
+	for id: String in ["bench", "little_boat", "washing_line", "hammock", "driftwood_arch", "lantern_string", "arbour", "feast_table", "cottage"]:
+		for corner: Vector2i in [Vector2i(0, 0), Vector2i(9, 9)]:
+			sim.state.home.items = []
+			sim.state.home.plants = []
+			var rect: Rect2i = Content.rect_of("terrace_1")
+			var at := corner.clamp(rect.position, rect.end - sim.content.size_of(id, 0))
+			var thing := put(id, at)
+			for i in 4:
+				main.hands.turn(thing)
+				check(int(thing.turn) == (i + 1) % 4, "%s in the corner at %s turns a quarter (%s)" % [id, at, thing.turn])
+			check(tile(thing) == at, "%s ends where it began (%s)" % [id, thing.tile])
+	# No room at all: it faces the other way, and says why.
+	sim.state.home.items = []
+	bench = put("bench", Vector2i(2, 2))
+	for spot: Vector2i in sim.tiles_of("terrace_1"):
+		if sim.can_place("log_stool", spot, 0):
+			put("log_stool", spot)
+	main.hud.hush()
+	main.hands.turn(bench)
+	check(int(bench.turn) == 2 and tile(bench) == Vector2i(2, 2), "with no room side on it turns right round")
+	check(main.hud.toast_text() == main.words.hints.no_room_turned, "and says so (%s)" % main.hud.toast_text())
 
 
 func colours() -> void:
