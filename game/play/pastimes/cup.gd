@@ -292,10 +292,6 @@ func wet(loud: float, pitch := 1.0) -> void:
 		game.sound.effect("water", pitch * 1.15, loud * 0.7)
 
 
-func note(semitones: int, loud: float) -> void:
-	game.sound.effect("note", pow(2.0, (semitones - 12) / 12.0), loud)
-
-
 ## Where the player's own eyes are, seen from in there.
 func eye() -> Vector3:
 	return (_in.global_transform.affine_inverse() * game.view.global_position).limit_length(20.0)
