@@ -28,6 +28,69 @@ static func pot(look: Dictionary) -> ArrayMesh:
 	return _made[key]
 
 
+## Whatever came off the wheel, by what it is.
+static func made(id: String, look: Dictionary) -> ArrayMesh:
+	if id not in ["clay_bowl", "clay_nest"]:
+		return pot(look)
+	var key := id + JSON.stringify(look)
+	if not _made.has(key):
+		var parts := [shell_of(id, look)]
+		var m := MeshKit.new(6)
+		var line := Pottery.outline(Pottery.tidy(look).rings, 24)
+		if id == "clay_nest":
+			_bedding(m, line)
+			parts.append(m.mesh())
+		elif look.get("full", false):
+			_water(m, line)
+			parts.append(m.mesh())
+		if _made.size() > 200:
+			_made.clear()
+		_made[key] = ClothesModels.joined(parts) if parts.size() > 1 else parts[0]
+	return _made[key]
+
+
+## Only the clay of it.
+static func shell_of(id: String, look: Dictionary) -> ArrayMesh:
+	var tidy := Pottery.tidy(look)
+	return draw(tidy.rings, tidy.glaze, tidy.bands, {"grows": Pottery.NEST_GROWS if id == "clay_nest" else Pottery.GROWS, "sides": 22, "glow": DRY if tidy.glaze == "" and tidy.bands.is_empty() else WET})
+
+
+## How high the water stands in a bowl, or the grass in a nest, in the garden.
+static func filled_to(id: String, look: Dictionary) -> float:
+	var tall := Pottery.height(Pottery.tidy(look).rings)
+	return tall * 0.60 * Pottery.NEST_GROWS if id == "clay_nest" else tall * 0.74 * Pottery.GROWS
+
+
+static func _water(m: MeshKit, line: PackedVector2Array) -> void:
+	var y := line[-1].y * 0.74
+	var r := (Pottery.wide_at(line, y) - Pottery.WALL * 0.6) * Pottery.GROWS
+	m.surf(18, 3, func(u: float, v: float) -> Vector3: return Vector3(cos(u * TAU) * r * (1.0 - v), y * Pottery.GROWS, sin(u * TAU) * r * (1.0 - v)),
+		func(_u: float, v: float, _p: Vector3) -> Color: return Color("6fb3c4").lerp(Color("a5dbe2"), v), true)
+
+
+## Long grass, turned round and round by somebody, with the ends sticking out over the rim.
+static func _bedding(m: MeshKit, line: PackedVector2Array) -> void:
+	var grows := Pottery.NEST_GROWS
+	var y := line[-1].y * 0.60
+	var r := (Pottery.wide_at(line, y) - Pottery.WALL) * grows
+	y *= grows
+	var straw := Color("d8bd72")
+	m.surf(16, 5, func(u: float, v: float) -> Vector3: return Vector3(cos(u * TAU) * r * (1.0 - v), y - 0.05 * sin(v * PI * 0.5) , sin(u * TAU) * r * (1.0 - v)),
+		func(u: float, v: float, _p: Vector3) -> Color: return straw.darkened(0.14 + 0.12 * v + 0.05 * sin(u * 60.0)), true)
+	for i in 5:
+		var out := r * (0.94 - 0.13 * (i % 3))
+		var path := []
+		for k in 13:
+			var a := k * TAU / 12.0 + i * 1.3
+			path.append(Vector3(cos(a) * out * (1.0 + 0.04 * sin(a * 3.0 + i)), y + 0.018 + 0.022 * (i % 2) + 0.012 * sin(a * 2.0 + i * 2.0), sin(a) * out))
+		m.tube(path, path.map(func(_p: Vector3) -> float: return 0.024), m.vary(straw.darkened(0.05 * (i % 3)), 0.05), 5, 14)
+	var rim := (line[-1].x - Pottery.WALL * 0.5) * grows
+	for i in 11:
+		var a := i * TAU / 11.0 + 0.4 * sin(i * 5.0)
+		var way := Vector3(cos(a), 0, sin(a))
+		m.blade(way * r * 0.75 + Vector3(0, y, 0), way * (rim - r * 0.45) + Vector3(0, line[-1].y * grows - y + 0.05 + 0.02 * (i % 3), 0), 0.030, straw, Color("efdca0"), 0.4, 0.0)
+
+
 ## `how` may say: grows, how much larger than on the wheel. sides. glow, see MeshKit. open, from 0 (a closed lump) to 1.
 ## before and poured: the glaze it had, and how far down from the rim the new one has run, from 0 to 1.
 static func draw(rings: Array, glaze: String, bands: Array, how := {}) -> ArrayMesh:

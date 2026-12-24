@@ -1,0 +1,708 @@
+class_name KinPlay
+extends Node
+## Animals who know you, as they are met: the little one that turns up alone, what it does in the garden, being stroked and
+## fed, names, and a welcome for whoever comes back. The rules are in core/kin.gd, the pages in ui/kin_book.gd and the words in
+## data/kin.json. Those that go about by themselves are moved by world/critters.gd, like any animal. This only gives them
+## errands: to the bowl, to the nest, to whoever has just come home. The ones that settled have places of their own in
+## world/home.gd.
+
+const SIZE := {"little": 0.74, "young": 0.88, "grown": 1.0}
+const YOUNG := {"little": 1.0, "young": 0.45, "grown": 0.0}  ## How much of a child's head it still has.
+const MEETS := 2.3  ## Metres.
+const EDGES: Array[Vector2i] = [Vector2i(0, 5), Vector2i(5, 5), Vector2i(5, 1), Vector2i(0, 1)]
+const CALM := 14.0  ## Seconds at home before somebody turns up.
+const NAP_AFTER := 80.0  ## Seconds without anybody wanting anything of it.
+const NAP := 55.0
+const DRINKS := 5.6
+const TRIES := 3
+
+var game: Node
+var out: Critters
+var page: KinBook
+var _home: Home
+var _errand := {}  ## By uid: {what, tile, at, uid, tries, t}. `t` counts down once it is there.
+var _idle := {}  ## By uid: seconds since anybody last had to do with it.
+var _tick := 0.0
+var _look_in := 0.0
+var _here := 0.0  ## Seconds at home in one go.
+var _welcomed := false
+var _lines: Array[String] = []  ## To be said as soon as there is room.
+var _naming := false  ## A name is about to be asked for.
+
+
+func _init(main: Node) -> void:
+	game = main
+
+
+## A new visit, or another home.
+func begin() -> void:
+	_welcomed = false
+	_naming = false
+	_lines.clear()
+	_errand.clear()
+	_idle.clear()
+	_here = 0.0
+	if is_instance_valid(out):
+		out.queue_free()
+	out = null
+
+
+func say(what: String, c := {}, fill := {}) -> String:
+	var line: Variant = Kin.data.say[what]
+	if line is Array:
+		line = Sayings._in_turn(game.sim, "kin " + what, line)
+	if not c.is_empty():
+		fill = fill.merged({"name": Kin.called(c), "kind": Kin._plain(c)})
+	var text := (line as String).format(fill)
+	return text.left(1).to_upper() + text.substr(1)
+
+
+# --- Every frame --------------------------------------------------------------------------------------------------
+
+
+func step(dt: float) -> void:
+	if _home != game.home or not is_instance_valid(out):
+		_settle_in()
+	var there: bool = game.shore == null and not game.rooms.on() and game.here_sim() == game.sim
+	out.visible = there
+	if not there or game.mode in [game.Mode.WAKING, game.Mode.NAMING, game.Mode.LOADING] or not game.sim.seen("water"):
+		_here = 0.0
+		return
+	_here += dt
+	_bring_out()
+	_look_in -= dt
+	if _look_in <= 0.0:
+		_look_in = 0.4
+		_make_way()
+	for one in out.ones:
+		_grow(one)
+		_go_on(one, dt)
+		if not one.flight.is_empty():  # One long hop, with its legs as they are in a short one.
+			one.node.way = float(Animal.code(one.id).ABOUT.get("stride", 0.6)) * 0.72 * one.flight.t
+	out.step(dt, game.wildlife._now(game.person.position))
+	_tick -= dt
+	if _tick <= 0.0:
+		_tick = 0.5
+		_twice_a_second()
+
+
+func _settle_in() -> void:
+	if is_instance_valid(out):
+		out.queue_free()
+	_home = game.home
+	_errand.clear()
+	out = Critters.new()
+	_home.add_child(out)
+	out.build(game.look, _home.tile_middle, game.open_at_home)
+	out.called = game.wildlife._called
+
+
+func _one_of(uid: int) -> Critters.One:
+	for one in out.ones if is_instance_valid(out) else []:
+		if int(one.own.uid) == uid:
+			return one
+	return null
+
+
+## Everybody who lives here and isn't in the picture yet.
+func _bring_out(arrives := false) -> void:
+	for c: Dictionary in Kin.about(game.sim):
+		var uid := int(c.uid)
+		if _one_of(uid) != null or out._coming.any(func(o: Critters.One) -> bool: return int(o.own.uid) == uid):
+			continue
+		var one := out._one({"id": c.id, "kind": Kin.colouring(c), "spot": "ground"}, 0, "", true)
+		one.own = c
+		one.as_big = SIZE[c.age]
+		one.ease_ = 0.6 if c.met else 0.1
+		one.noted = true
+		one.arrives = arrives
+		one.tile = _edge() if not c.met else game.free_tile_near(Vector2i(4, 4))
+		one.range_ = {one.tile: true}
+		one.yaw = 0.4
+		var about: Dictionary = Animal.code(c.id).ABOUT
+		one.size = float(about.size) * Regulars.grown(c.id) * one.as_big
+		one.speed = float(about.get("speed", 1.0)) * sqrt(Regulars.grown(c.id))
+		out._coming.append(one)
+		_idle[uid] = 0.0
+
+
+## The corner of the garden furthest from whoever is in it.
+func _edge() -> Vector2i:
+	var here: Vector2i = game.walker.tile
+	var best := game.free_tile_near(EDGES[0]) as Vector2i
+	for corner in EDGES:
+		var t: Vector2i = game.free_tile_near(corner)
+		if (t - here).length_squared() > (best - here).length_squared() + 2:
+			best = t
+	return best
+
+
+func _grow(one: Critters.One) -> void:
+	var big: float = SIZE[one.own.age]
+	if one.as_big != big and one.path.is_empty():
+		one.size *= big / one.as_big
+		one.as_big = big
+		one.node.scale = Vector3.ONE * Regulars.grown(one.id) * big
+	one.node.young = YOUNG[one.own.age]
+
+
+## Off what has been put down in the garden, and out of everybody else's way.
+func _make_way() -> void:
+	var taken: Dictionary = game.nipper.tiles().merged(game.crabs.tiles()).merged(game.nipper._crablets())
+	if is_instance_valid(game.wildlife.at_home):
+		for other: Critters.One in game.wildlife.at_home.ones:
+			taken[other.tile] = true
+	for one in out.ones:
+		for t: Vector2i in one.range_:
+			if not game.open_at_home(t):
+				taken[t] = true
+		if one.spot == "nest" and not Haunts.follow(one.seat, _home):
+			_get_up(one)
+	out.shut = taken
+
+
+# --- Errands ------------------------------------------------------------------------------------------------------
+
+
+static func _moves(one: Critters.One) -> bool:
+	return not (one.path.is_empty() and one.on_step.is_empty() and one.flight.is_empty())
+
+
+func _busy(one: Critters.One) -> bool:
+	return _errand.has(int(one.own.uid))
+
+
+## Sends it to a thing in the garden, or to the player if there is no `thing`.
+func _send(one: Critters.One, what: String, thing := {}) -> void:
+	if one.spot == "nest":
+		_get_up(one)
+	_idle[int(one.own.uid)] = 0.0
+	_errand[int(one.own.uid)] = {"what": what, "uid": int(thing.get("uid", -1)), "tile": Vector2i(-99, 0), "tries": 0, "t": 0.0}
+
+
+func _drop(one: Critters.One) -> void:
+	_errand.erase(int(one.own.uid))
+	one.again = 12.0
+	one.given = false
+	one.wait = 1.5
+
+
+func _go_on(one: Critters.One, dt: float) -> void:
+	var c := one.own
+	_idle[int(c.uid)] = float(_idle.get(int(c.uid), 0.0)) + dt
+	if not c.met:  # It sits where it is, quite still, and watches.
+		one.wait = 3.0
+		one.given = true
+		return
+	if not _busy(one):
+		if one.spot == "nest" and _idle[int(c.uid)] > NAP:
+			_get_up(one)
+			_idle[int(c.uid)] = 0.0
+		return
+	var job: Dictionary = _errand[int(c.uid)]
+	one.given = true
+	one.again = 9.0
+	one.wait = maxf(one.wait, 1.0)
+	if _moves(one):
+		return
+	if job.t > 0.0:
+		job.t -= dt
+		if job.t <= 0.0:
+			_done(one, job)
+		return
+	var to := _middle_of(job)
+	if to == Vector3.INF:
+		_drop(one)
+		return
+	var gap := Vector2(to.x - one.node.position.x, to.z - one.node.position.z).length()
+	if gap < 1.62 and one.tile == job.tile or job.tries > TRIES:
+		if gap > 2.6:  # There is no getting there.
+			_drop(one)
+			return
+		one.yaw = atan2(to.x - one.node.position.x, to.z - one.node.position.z)
+		_begin(one, job)
+		return
+	job.tries += 1
+	_walk_up(one, job, to)
+
+
+func _middle_of(job: Dictionary) -> Vector3:
+	if job.uid < 0:
+		return game.person.position
+	return _home.things[job.uid].position if _home.things.has(job.uid) else Vector3.INF
+
+
+## To a free tile beside it: on foot, or over whatever is in the way in one long hop.
+func _walk_up(one: Critters.One, job: Dictionary, to: Vector3) -> void:
+	one.range_ = out._reach(one, out.shut)
+	var best := Vector2i(-99, 0)
+	var least := INF
+	var middle: Vector2i = game.walker.tile if job.uid < 0 else Sim.tile_of(game.sim.by_uid(job.uid))
+	for x in range(-1, 2):
+		for y in range(-1, 2):
+			var t := middle + Vector2i(x, y)
+			if t == middle or not game.open_at_home(t) or t == game.walker.tile or t != one.tile and not out._is_free(t, one):
+				continue
+			var p: Vector3 = _home.tile_middle(t)
+			if absf(p.y - to.y) > 0.9:
+				continue
+			var cost := p.distance_to(one.node.position) + (0.0 if x == 0 or y == 0 else 0.7) + (0.0 if one.range_.has(t) else 6.0)
+			if cost < least:
+				least = cost
+				best = t
+	if best.x < -90:
+		return
+	job.tile = best
+	if best == one.tile:
+		return
+	if not out._go(one, best, "run" if job.what == "welcome" else "go"):
+		_hop(one, _home.tile_middle(best), 0.7)
+		one.flight.tile = best
+		one.range_ = {best: true}
+
+
+func _begin(one: Critters.One, job: Dictionary) -> void:
+	match job.what:
+		"drink":
+			out._do(one, "drink", DRINKS + 1.0)
+			game.sound.effect("water", 1.4, 0.35)
+			job.t = DRINKS
+		"nest":
+			var thing: Dictionary = game.sim.by_uid(job.uid)
+			var high := PotteryModels.filled_to(Kin.HOUSE.nest, thing.get("look", {})) + 0.03
+			one.seat = Haunts._on_thing("nest", thing, _home, Vector3(0, high, 0), 0.5)
+			one.spot = "nest"
+			_hop(one, one.seat.at)
+			one.flight.seat = one.seat
+			one.asleep = true
+			job.t = 0.8
+		_:
+			one.node.play("gentle", true)
+			one.gentle_left = 4.2
+			one.wait = 5.0
+			job.t = 1.2
+
+
+func _done(one: Critters.One, job: Dictionary) -> void:
+	var c := one.own
+	var thing: Dictionary = game.sim.by_uid(job.uid) if job.uid >= 0 else {}
+	_drop(one)
+	match job.what:
+		"drink":
+			if thing.is_empty() or not _is_new(c, "bowl", thing):
+				return
+			if Kin.use(game.sim, c, "bowl", thing.look, game.clock.now()):
+				_tell(say("drinks", c), 5.0)
+				_please(one)
+				game.nipper.well_done()
+				_name_after(c, 4.6)
+			else:
+				_tell(say("bowl_again", c))
+			game.save()
+		"nest":
+			one.again = 99.0
+			out._do(one, "sleep", 30.0)
+			if thing.is_empty() or not _is_new(c, "nest", thing):
+				return
+			var first := Kin.use(game.sim, c, "nest", thing.look, game.clock.now())
+			_tell(say("nest", c), 5.0)
+			if first:
+				game.sound.shimmer(2.0)
+				game.nipper.well_done()
+			game.save()
+		"stroke":
+			_stroked(one)
+		"welcome":
+			Kin.came_near(game.sim, c, game.clock.now())
+
+
+func _hop(one: Critters.One, to: Vector3, secs := 0.5) -> void:
+	out._launch(one, to)
+	one.flight.secs = secs
+	one.flight.high = 0.45
+	one.node.play("go", true)
+
+
+## Out of the nest, onto the ground beside it.
+func _get_up(one: Critters.One) -> void:
+	var nest: Dictionary = game.sim.by_uid(int(one.seat.get("uid", -1)))  # It may have been put away just now.
+	one.spot = "ground"
+	one.asleep = false
+	one.seat = {}
+	one.tile = game.free_tile_near(Sim.tile_of(nest) if not nest.is_empty() else one.tile)
+	one.range_ = {one.tile: true}
+	_hop(one, _home.tile_middle(one.tile))
+	one.flight.tile = one.tile
+	one.again = 8.0
+
+
+## The newest one in the garden, or {}.
+func _house(what: String) -> Dictionary:
+	var found := {}
+	for item: Dictionary in game.sim.state.home.items:
+		if item.id == Kin.HOUSE[what] and item.get("look") is Dictionary and _home.things.has(int(item.uid)):
+			found = item
+	return found
+
+
+static func _is_new(c: Dictionary, what: String, thing: Dictionary) -> bool:
+	return not c.made.has(what) or JSON.stringify(Pottery.tidy(thing.get("look"))) != JSON.stringify(Pottery.tidy(c.made[what]))
+
+
+# --- Now and then -------------------------------------------------------------------------------------------------
+
+
+func _calm() -> bool:
+	return game.mode == game.Mode.HOME and not game.hud.is_open() and not game.hud.cloth.open and not game.hands.busy() and not game.build.on and not game.travel.seated \
+			and not game.crabs.busy() and not game.postcards.is_open() and game.chores.jobs.is_empty()
+
+
+func _twice_a_second() -> void:
+	if not _calm():
+		return
+	if _here > CALM and Kin.is_due(game.sim) and game.nipper.leaves_room():
+		Kin.arrive(game.sim, game.clock.now())
+		_bring_out(true)
+		game.nipper.later_here(say("nipper_came"))
+		game.save()
+		return
+	_welcome()
+	for one in out.ones:
+		var c := one.own
+		if not c.met:
+			if not _naming and one.node.position.distance_to(game.person.position) < MEETS and not game.walker.is_walking():
+				_meet(one)
+			continue
+		if _busy(one) or _moves(one) or _naming:
+			continue
+		var bowl := _house("bowl")
+		var nest := _house("nest")
+		if not bowl.is_empty() and _is_new(c, "bowl", bowl):
+			if not bowl.look.get("full", false):  # The first of it comes with the bowl.
+				bowl.look.full = true
+				game.sim.dirty = true
+				_home.refresh()
+			_send(one, "drink", bowl)
+		elif c.made.has("bowl") and c.name == "" and _here > 6.0 and _lines.is_empty() and game.hud.toast_text() == "":
+			ask_name(c)
+		elif not nest.is_empty() and c.name != "" and (_is_new(c, "nest", nest) or one.spot != "nest" and _idle[int(c.uid)] > NAP_AFTER):
+			_send(one, "nest", nest)
+		elif one.spot == "ground" and one.path.is_empty():
+			one.range_ = out._reach(one, out.shut)
+			if int(c.shared) >= Kin.FOLLOWS and _idle[int(c.uid)] < NAP_AFTER and randf() < 0.05 and one.node.position.distance_to(game.person.position) > 4.0 and not game.walker.is_walking():
+				var was: float = _idle[int(c.uid)]
+				_send(one, "near")
+				_idle[int(c.uid)] = was
+	_speak()
+
+
+## Whoever knows the player best looks up, and a little one comes running. One line for all of them.
+func _welcome() -> void:
+	if _welcomed or _here < 2.5:
+		return
+	_welcomed = true
+	for each: Dictionary in Kin.news(game.sim):
+		var c := Kin.by_uid(game.sim, int(each.uid))
+		if not c.is_empty() and Kin.data.say.has(each.what):
+			_lines.append(say(each.what, c, {"thing": Kin.thing_name(game.sim, each.thing)}))
+	var said := not _lines.is_empty()
+	if game.sim.is_first_visit():
+		return
+	for one in out.ones:
+		if one.own.met and int(one.own.shared) >= Kin.RUNS and one.own.name != "" and not _busy(one):
+			_send(one, "welcome")
+			if not said:
+				_lines.append(say("welcome", one.own))
+				said = true
+	var known := Kin.mine(game.sim).filter(func(c: Dictionary) -> bool:
+		return c.from == "settled" and int(c.shared) > 0 and _home.animals.has(c.creature) and _home.animals[c.creature].visible)
+	known.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.shared) > int(b.shared))
+	for c: Dictionary in known:
+		_glad(c.creature)
+	if not said and not known.is_empty() and known[0].name != "":
+		_lines.append(say("welcome_settled", known[0]))
+
+
+func _glad(creature: String) -> void:
+	for a: Node in _home.animals[creature].find_children("*", "Node3D", true, false):
+		if a is Animal:
+			a.glad = 4.2
+
+
+func _tell(text: String, seconds := 4.5) -> void:
+	game.hud.say(text, seconds)
+	game.wildlife._spoke = game.time()
+
+
+## Whatever is waiting to be said, once nobody else is speaking.
+func _speak() -> void:
+	if _lines.is_empty() or game.hud.toast_text() != "" or game.nipper.has_something_to_say() or game.nipper.is_talking():
+		return
+	_tell(_lines.pop_front(), 5.0)
+	game.sound.play("chirp")
+	game.hud.bump()
+
+
+# --- Meeting it, and its name -------------------------------------------------------------------------------------
+
+
+func _meet(one: Critters.One) -> void:
+	var c := one.own
+	Kin.meet(game.sim, c, game.clock.now())
+	var to: Vector3 = game.person.position - one.node.position
+	one.yaw = atan2(to.x, to.z)
+	one.ease_ = 0.7
+	one.given = false
+	_tell(say("came", c), 5.5)
+	game.sound.play("arrive")
+	game.wildlife._call(one.id, 0.7)
+	game.save()
+
+
+func _name_after(c: Dictionary, seconds: float) -> void:
+	_naming = true
+	var here: int = game.homes
+	await get_tree().create_timer(seconds).timeout
+	_naming = false
+	if here == game.homes and is_inside_tree() and c.name == "" and _calm():
+		ask_name(c)
+
+
+## Asks what somebody is to be called, and then does `then`.
+func ask_name(c: Dictionary, then := Callable()) -> void:
+	var names: Array = Kin.data.names.duplicate()
+	names.shuffle()
+	var taken: Array = Kin.mine(game.sim).map(func(o: Dictionary) -> String: return o.name) + game.crabs.rules.mine().map(func(o: Dictionary) -> String: return o.name) + [game.sim.state.crab.name]
+	names = names.filter(func(n: String) -> bool: return n not in taken)
+	if c.name != "":
+		names.push_front(c.name)
+	var first: bool = c.name == ""
+	var many := Kin.is_many(c)
+	var asks := "What will you call %s?" % ("them" if many else "it")
+	if first:
+		asks = say("ask_many" if many else ("ask_settled" if c.from == "settled" else "ask_name"), c)
+	game.hud.open_naming(names.slice(0, 6), func(chosen: String) -> void:
+		Kin.give_name(game.sim, c, chosen, game.clock.now())
+		game.hud.close()
+		if then.is_valid():
+			then.call()
+			return
+		_tell(say("named_many" if many else "named", c))
+		game.sound.shimmer(1.6)
+		if not game.sim.seen("kin_page"):
+			game.sim.mark_seen("kin_page")
+			game.nipper.later(say("page", c))
+		game.save(), ["", asks])
+
+
+# --- Touches ------------------------------------------------------------------------------------------------------
+
+
+## `most` is how near the touch must be: nearer to the animal than to whatever stands beside it.
+func tap_home(at: Vector2, most: float) -> bool:
+	if not is_instance_valid(out) or not out.visible:
+		return false
+	var one := out.nearest(game.screen_gap.bind(at), most)
+	if one == null:
+		return false
+	_touch(one)
+	return true
+
+
+func _touch(one: Critters.One) -> void:
+	var c := one.own
+	_idle[int(c.uid)] = 0.0
+	if not c.met:
+		game.walker.go([one.tile] as Array[Vector2i], true, func() -> void:
+			if is_instance_valid(one.node) and not c.met:
+				_meet(one))
+		return
+	if one.spot == "nest" and one.asleep:
+		_tell(say("asleep", c))
+		_get_up(one)
+		_send(one, "stroke")
+		return
+	if _busy(one) and _errand[int(c.uid)].what in ["drink", "nest"]:
+		return
+	if one.node.position.distance_to(game.person.position) < 1.7 and not _moves(one):
+		_stroked(one)
+	else:
+		_send(one, "stroke")
+
+
+func _stroked(one: Critters.One) -> void:
+	var c := one.own
+	var person: PersonModel = game.person
+	if person.action == "" and not game.walker.is_walking() and one.node.position.distance_to(person.position) < 2.4:
+		game.walker._turn_to(one.node.position, 1.0)
+		person.action = "pat"
+		person.strike = 1.0
+		var errand: int = game.walker.errand
+		get_tree().create_timer(1.1).timeout.connect(func() -> void:
+			if person.action == "pat" and errand == game.walker.errand:
+				person.action = "")
+	one.node.play("gentle", true)
+	one.gentle_left = 3.6
+	one.wait = 4.5
+	one.again = 20.0
+	one.ease_ = 1.0
+	game.buzz(0.2)
+	game.wildlife._call(one.id, 0.6)
+	if Kin.be_kind(game.sim, c, "stroke"):
+		_please(one)
+	if not c.made.has("bowl"):
+		_tell(say("again", c))
+	else:
+		_tell(say("stroke", c), 4.0)
+
+
+## Something it had asked for.
+func _please(one: Critters.One) -> void:
+	game.crabs.sparkle(one.middle() + Vector3(0, 0.3, 0))
+	game.sound.shimmer(1.4)
+	game.hud.bump()
+
+
+## Whether one that settled has no name yet, so that a touch on it is likely meant for it.
+func wants_name(creature: String) -> bool:
+	return Kin.settled(game.sim, creature).get("name", "x") == ""
+
+
+## One of those with a place of its own. Returns whether something was said about it.
+func touch_settled(creature: String) -> bool:
+	var c := Kin.settled(game.sim, creature)
+	if c.is_empty():
+		return false
+	var first: bool = not c.done
+	Kin.be_kind(game.sim, c, "stroke")
+	_glad(creature)
+	if c.name == "":
+		game.wildlife.touched(creature)
+		ask_name(c)
+		return true
+	if not first:
+		return false
+	game.wildlife.touched(creature)
+	_tell(say_glad(c))
+	return true
+
+
+func say_glad(c: Dictionary) -> String:
+	return (Kin.data.settled[c.creature].glad as String).format({"name": c.name})
+
+
+## Whoever of them is at one of these points on the screen, as in core/kin.gd, or {}: those that go about, then those with a
+## place of their own. For anything held out and let go over an animal.
+func who_at(points: Array) -> Dictionary:
+	if game.mode != game.Mode.HOME or not is_instance_valid(out) or not out.visible:
+		return {}
+	for where: Vector2 in points:
+		var one := out.nearest(game.screen_gap.bind(where), 46.0)
+		if one != null and one.own.met:
+			return one.own
+		for id: String in _home.animals:
+			var c := Kin.settled(game.sim, id)
+			if not c.is_empty() and _home.animals[id].visible and game.screen_gap(_home.animal_middle(id), where) < 42.0:
+				return c
+	return {}
+
+
+## Something picked was let go over one of them. Returns whether it was meant for it.
+func fed(plant: String, at: Vector2, finger: Vector2) -> bool:
+	var c := who_at([at, finger])
+	if c.is_empty():
+		return false
+	_eat(c, plant, _one_of(int(c.uid)))
+	return true
+
+
+func _eat(c: Dictionary, plant: String, one: Critters.One = null) -> void:
+	var how := Kin.feed(game.sim, c, plant, game.clock.now())
+	if how == "":
+		return
+	var gift: String = game.content.plants[plant].gift
+	_tell(say("eats" if how == "likes" and one != null else how, c, {"gift": gift}), 5.0)
+	if how == "not_that":
+		return
+	if one != null:
+		_idle[int(c.uid)] = 0.0
+		if one.spot == "nest":
+			_get_up(one)
+		elif not _busy(one):
+			out._do(one, "habit", 6.0)
+			one.again = 14.0
+			one.given = true
+	else:
+		_glad(c.creature)
+	game.wildlife._call(c.id, 0.7)
+	if how == "favourite":
+		game.sound.shimmer(2.2)
+		game.nipper.well_done()
+	if one != null and how != "likes":
+		_please(one)
+	game.save()
+
+
+# --- The bowl and the nest ----------------------------------------------------------------------------------------
+
+
+## Fresh water, for whoever drinks from it.
+func at_bowl(uid: int) -> void:
+	var bowl: Dictionary = game.sim.by_uid(uid)
+	if not bowl.get("look") is Dictionary:
+		return
+	if bowl.look.get("full", false):
+		_tell(say("full"))
+		return
+	bowl.look.full = true
+	game.sim.dirty = true
+	game.person.action = "splash"
+	game.sound.play("water")
+	game.drip(_home.things[uid].global_position + Vector3(0, 0.25, 0))
+	_home.refresh()
+	_home.pop(uid, 0.08, false)
+	get_tree().create_timer(1.1).timeout.connect(func() -> void:
+		if game.person.action == "splash":
+			game.person.action = "")
+	var comes: Critters.One = null
+	for one in out.ones:
+		if one.own.met and one.own.made.has("bowl"):
+			comes = one
+			_send(one, "drink", bowl)
+			if Kin.be_kind(game.sim, one.own, "water"):
+				_please(one)
+	_tell(say("fill", comes.own) if comes else say("fill_nobody"))
+
+
+func at_nest(uid: int) -> void:
+	for one in out.ones:
+		if one.spot == "nest" and int(one.seat.get("uid", -1)) == uid:
+			_tell(say("sleeping", one.own))
+			return
+	_tell(say("empty_nest"))
+
+
+# --- For Nipper and the book --------------------------------------------------------------------------------------
+
+
+## Where the one who wants something is, for Nipper to show.
+func tile() -> Vector2i:
+	for one in out.ones + out._coming if is_instance_valid(out) else []:
+		if Kin.wish(game.sim, one.own) != "":
+			return one.tile
+	return game.walker.tile
+
+
+## Nodes the player's own person may look at.
+func seen() -> Array:
+	return out.ones.map(func(one: Critters.One) -> Node3D: return one.node) if is_instance_valid(out) and out.visible else []
+
+
+func open_page(uid := -1) -> void:
+	game.hud.close()
+	game.sound.effect("page", 1.0, 0.8)
+	page = KinBook.new(game.crabs, game.hud._safe, KinBook.MINE)
+	game.crabs.book = page
+	game.hud.show_page(page)
+	if uid >= 0:
+		page.show_one(uid)

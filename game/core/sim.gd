@@ -102,6 +102,7 @@ func _furnish(now: float) -> void:
 	Hopes.ensure(self)
 	Bond.ensure(self)
 	MakeSpace.ensure(self)
+	Kin.ensure(self)
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.
@@ -159,6 +160,7 @@ func resume(saved: Dictionary, now: float) -> void:
 		Folk.new_visit(self, now)
 		Favours.new_visit(self)
 	crabs.tick(now)
+	Kin.step(self, now)
 	Patterns.step(self, now, true)
 	state.last_seen_utc = now
 	dirty = true
@@ -177,6 +179,7 @@ func tick(now: float) -> void:
 	Tales.step(self, now)
 	Berg.step(self, now, false)
 	crabs.tick(now)
+	Kin.step(self, now)
 	Patterns.step(self, now)
 	Cups.step(self, now)
 	Hopes.step(self)
@@ -212,6 +215,7 @@ func _shift_pending(by: float) -> void:
 	Tides.shift(self, by)
 	Visits.shift(self, by)
 	Wildlife.shift(self, by)
+	Kin.shift(self, by)
 	Calm.moved(self, stay)
 	crabs.shift(by)
 	_bring_back(state.last_seen_utc + by, by)

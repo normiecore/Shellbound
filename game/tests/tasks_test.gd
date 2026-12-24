@@ -60,7 +60,7 @@ func the_data() -> void:
 		if id in PASSING or id.begins_with("use_") or id.begins_with("hope_") or content.creatures.has(id):
 			continue
 		var kept: bool = Tasks._data.any(func(t: Dictionary) -> bool: return t.steps.any(func(s: Dictionary) -> bool: return s.idea == id))
-		check("'%s' has a place on the page, or is only for the moment (tests/tasks_test.gd)" % id, kept or id in ["see", "socks", "sock", "pair", "terrace", "big_shell"])
+		check("'%s' has a place on the page, or is only for the moment (tests/tasks_test.gd)" % id, kept or id.begins_with("kin_") or id in ["see", "socks", "sock", "pair", "terrace", "big_shell"])
 
 
 func animals() -> void:
