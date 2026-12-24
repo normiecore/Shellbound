@@ -36,6 +36,10 @@ const SEATS := {
 	"norris": {"head": ["head", Vector3(0, 0.400, 0.022), 0.060, -0.10, 0.416]},
 	"ingrid": {"neck": ["body", Vector3(0, 0.395, 0.0), Vector2(0.090, 0.080), 0.10]},
 	"sid": {"head": ["head", Vector3(0, 0.300, 0.102), 0.034, -0.06, 0.317], "neck": ["neck", Vector3(0, 0.232, 0.086), Vector2(0.036, 0.036), 0.35]},
+	"pim": {"head": ["head", Vector3(0, 0.333, 0.078), 0.082, -0.08]},
+	"bo": {"head": ["head", Vector3(0, 0.333, 0.078), 0.082, -0.08]},
+	"dilly": {"neck": ["body", Vector3(0, 0.118, 0.0), Vector2(0.140, 0.112), 0.30, [Vector3(0, 0.086, 0.112), 0.070, 0.5, 0.0]]},
+	"tuck": {"neck": ["body", Vector3(0, 0.118, 0.0), Vector2(0.140, 0.112), 0.30, [Vector3(0, 0.086, 0.112), 0.070, 0.5, 0.0]]},
 }
 
 static var _made := {}
@@ -45,6 +49,13 @@ static var _worn := {}
 ## Which slots stay on this kind of animal.
 static func slots(id: String) -> Array:
 	return SEATS.get(id, {}).keys()
+
+
+## Who an animal is drawn as: its own name if it has one, or its kind.
+static func who(a: Animal) -> String:
+	var kinds: Array = Animal.code(a.id).KINDS
+	var called: String = kinds[a.kind].get("id", a.id) if a.kind < kinds.size() else a.id
+	return called if SEATS.has(called) and not Named.about(called).is_empty() else a.id
 
 
 ## Everything somebody has on, as [mesh, joint, where it goes]. `seats` is a line of SEATS.
@@ -77,7 +88,7 @@ static func put_on(a: Animal, worn: Dictionary) -> void:
 		return
 	var key := "%s:%d %s" % [a.id, a.kind, worn]
 	if not _worn.has(key):
-		var on := parts(SEATS.get(a.id, {}), worn)
+		var on := parts(SEATS.get(who(a), {}), worn)
 		if _worn.size() > 40:
 			_worn.clear()
 		_worn[key] = Skins.mesh(a.id, a.kind) if on.is_empty() else _joined(a, on)
@@ -89,7 +100,7 @@ static func _joined(a: Animal, on: Array) -> ArrayMesh:
 	var own := Skins.parts(a.id, a.kind)
 	var j := Join.new()
 	j.add_parts(own, Transform3D.IDENTITY, 0)
-	var head: Array = SEATS[a.id].get("head", [])
+	var head: Array = SEATS[who(a)].get("head", [])
 	if head.size() > 4 and on.any(func(part: Array) -> bool: return part[1] == head[0] and part[2].origin == head[1]):
 		_tuck(j, head[4], head[1])
 	j.bones = own[0][Mesh.ARRAY_BONES].duplicate()

@@ -519,7 +519,7 @@ func _animals_of(c: Dictionary) -> Array:
 func show_friends() -> void:
 	for id: String in Named.all():
 		var a := _named(id)
-		if a != null and Named.all().has(a.id):  # Not on somebody who is only drawn as one of their kind so far.
+		if a != null and Outfit.who(a) == id:  # Not on somebody who is only drawn as one of their kind so far.
 			_show(a, Wardrobe.on(game.sim, "named:" + id))
 	if game.shore != null:
 		return
@@ -565,12 +565,12 @@ func dress_up(who: String) -> void:
 
 
 ## For CloseUp.also: after a talk with one of the animals with a name who has nothing on, something to wear is offered, once
-## in a sitting. Those at home have a page for it, and one touch must be enough to be done with them.
+## in a sitting. At home one touch must be enough to be done with somebody.
 func offer(about: Dictionary) -> Array:
 	var id: String = about.get("who", "")
 	var who := "named:" + id
 	var a := _named(id) if Named.is_met(game.sim, id) else null
-	if a == null or a.id != id or _asked.has(id) or not Wardrobe.items_on(game.sim, who).is_empty():
+	if a == null or Outfit.who(a) != id or id in Residents.LINE or _asked.has(id) or not Wardrobe.items_on(game.sim, who).is_empty():
 		return []
 	var likes := Wardrobe.taste(who, who)
 	if likes.get("bare", false) or not Deeds.met(game.sim, likes.get("after", [])) or not Wardrobe.in_basket(game.sim).any(func(i: Dictionary) -> bool: return Wardrobe.about(i.id).slot in _known(who).slots):
