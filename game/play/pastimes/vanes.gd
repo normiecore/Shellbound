@@ -7,7 +7,7 @@ extends Pastime
 
 const PLACE := "grass_shoulder"
 const BEGINS := [2.3, -2.0, 2.9]  ## How far each is from the wind to begin with.
-const STAND := [Vector2i(6, 9), Vector2i(10, 10), Vector2i(12, 9)]
+const STAND := [Vector2i(5, 8), Vector2i(10, 10), Vector2i(12, 9)]
 const BY_DOOR := Vector2i(8, 8)
 const ROUND := 0.0115  ## How far one goes round for each point a thumb slides.
 const NEAR := 0.34  ## Close enough for the wind to take it.
@@ -308,7 +308,7 @@ func step(dt: float) -> void:
 			sound("pad", 0.5, 0.4)
 			say(words.hums, 6.0)
 	if game.view.shot == "vanes":
-		var middle := Vector3(1.6, 0, 0.9).lerp(Vector3(1.1, 0, -0.2), smoothstep(1.6, 3.4, _gust) if _busy else float(is_open()))
+		var middle := Vector3(1.1, 0, 0.7).lerp(Vector3(1.1, 0, -0.2), smoothstep(1.6, 3.4, _gust) if _busy else float(is_open()))
 		game.view.zoom = move_toward(game.view.zoom, 0.55 if _busy and (_gust > 1.8 or _swung > 0.0) else game.view.zoom, dt * 0.5)
 		game.view.lean = _shore.global_transform.basis * (middle - Vector3(game.person.position.x, 0, game.person.position.z))
 		if not _busy and (_idle > 9.0 or game.walker.is_walking()):
