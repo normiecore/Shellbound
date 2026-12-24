@@ -1,0 +1,195 @@
+extends SceneTree
+## Animals who know you, by the rules alone: somebody small turns up, is given a bowl, a name and a nest, grows on the days
+## somebody was kind and only then, finds a favourite, and is on the page In mind while there is something to do for it.
+
+const DAY := 86400.0
+
+var content := Content.new()
+var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
+var fails := 0
+
+
+func check(name: String, ok: bool) -> void:
+	if not ok:
+		printerr("FAILED: " + name)
+	fails += int(not ok)
+
+
+func _init() -> void:
+	content.give_words(words)
+	the_data()
+	raising()
+	away()
+	settled()
+	damaged()
+	old_homes()
+	print("Kin test %s" % ("passed" if fails == 0 else "failed"))
+	quit(int(fails > 0))
+
+
+func begin(t0: float) -> Sim:
+	var sim := Sim.new(content, 7)
+	sim.start_new(t0)
+	for step: String in ["water", "turned", "shore", "made", "planted", "picked", "nudged", "sky", "dressed", "packed", "unpacked", "satchel", "rested", "hopes"]:
+		sim.mark_seen(step)
+	sim.state.visit.number = 2
+	return sim
+
+
+func idea_of(sim: Sim, now: float) -> String:
+	for i: Dictionary in Guide.ideas(sim, now):
+		if i.id.begins_with("kin_"):
+			return i.id
+	return ""
+
+
+## What Nipper suggests for it is always a step on the page, still to do.
+func in_mind(sim: Sim, now: float) -> void:
+	var id := idea_of(sim, now)
+	if id == "":
+		return
+	var steps := []
+	for t: Dictionary in Tasks.open(sim, words):
+		if t.id.begins_with("kin_"):
+			steps.append_array(t.steps)
+	check("%s is on the page: %s" % [id, steps.map(func(s: Dictionary) -> String: return s.idea)], steps.any(func(s: Dictionary) -> bool: return s.idea == id and not s.done))
+
+
+func the_data() -> void:
+	for id: String in Kin.data.settled:
+		var about: Dictionary = Kin.data.settled[id]
+		check("%s is a creature and an animal" % id, content.creatures.has(id) and Wildlife.all().has(about.is) and Animal.exists(about.is))
+		check("%s has a place of its own" % id, Regulars.IDS.has(id))
+	for likes: Array in Kin.data.settled.values().map(func(a: Dictionary) -> Array: return a.likes) + Kin.data.alone.values().map(func(a: Dictionary) -> Array: return a.likes):
+		check("they like things that grow here: %s" % [likes], likes.size() > 2 and likes.all(func(p: String) -> bool: return content.plants.has(p)))
+	for wish: String in ["water", "food", "stroke", "bowl", "nest"]:
+		check("%s has words" % wish, words.guide.has("kin_" + wish) and Kin.data.page.wants.has(wish))
+
+
+func raising() -> void:
+	var now := 1782000000.0
+	var sim := begin(now)
+	check("it comes once there is a garden", Kin.is_due(sim))
+	var early := begin(now)
+	early.state.steps_seen.erase("planted")
+	check("and not before", not Kin.is_due(early))
+	var c := Kin.arrive(sim, now)
+	check("only once", not Kin.is_due(sim))
+	check("it is to be met", Kin.wish(sim, c) == "meet" and idea_of(sim, now) == "kin_meet")
+	in_mind(sim, now)
+	check("nobody knows of a bowl yet", not str(Tasks.all(sim, words)).contains(Kin.data.tasks.bowl))
+	Kin.meet(sim, c, now)
+	check("it wants a bowl", Kin.wish(sim, c) == "bowl" and Kin.wants_made(sim) == "bowl")
+	check("the wheel can be made from now on", Patterns.knows(sim, Kin.WHEEL))
+	sim.state.bag.materials = {"driftwood": 1}
+	check("with what is missing, the beach", idea_of(sim, now) == "kin_stuff")
+	in_mind(sim, now)
+	sim.state.bag.materials = {"driftwood": 9, "stone": 9, "fibre": 9}
+	check("with enough, the wheel", idea_of(sim, now) == "kin_wheel")
+	in_mind(sim, now)
+	sim.state.bag.stored_items.append({"id": Kin.WHEEL, "from_place": "long_sand", "skin": null})
+	var wheel := {}
+	for x in 6:
+		for y in 6:
+			if wheel.is_empty():
+				wheel = sim.place_stored(Kin.WHEEL, Vector2i(x, y), 0, now)
+	check("there is room for the wheel", not wheel.is_empty())
+	check("then a bowl on it", idea_of(sim, now) == "kin_bowl")
+	in_mind(sim, now)
+	sim.state.bag.stored_items.append({"id": "clay_bowl", "from_place": "long_sand", "skin": null, "look": {}})
+	check("then it is put down", idea_of(sim, now) == "kin_put")
+	in_mind(sim, now)
+	sim.state.bag.stored_items.clear()
+	check("the first drink is the first", Kin.use(sim, c, "bowl", {}, now) and not Kin.use(sim, c, "bowl", {}, now))
+	check("then a name", Kin.wish(sim, c) == "name")
+	Kin.give_name(sim, c, "Dot", now)
+	check("Dot", Kin.called(c) == "Dot" and Kin.wish(sim, c) == "")
+	for n in 7:  # A week of somebody coming by.
+		now += DAY
+		Kin.step(sim, now)
+		in_mind(sim, now)
+		if n == 0:
+			check("after the first night it would like a nest", Kin.wish(sim, c) == "nest")
+			Kin.use(sim, c, "nest", {}, now)
+		else:
+			check("it asks for one thing: %s" % Kin.wish(sim, c), Kin.wish(sim, c) in ["", "water", "food", "stroke"])
+			Kin.be_kind(sim, c, "stroke")
+	check("half grown after a week of kindness", c.age == "young")
+	check("and that is news, once", Kin.news(sim).any(func(n: Dictionary) -> bool: return n.what == "grew_young") and Kin.news(sim).is_empty())
+	for n in 7:
+		Kin.be_kind(sim, c, "stroke")
+		now += DAY
+		Kin.step(sim, now)
+	check("grown after two", c.age == "grown" and Kin.wish(sim, c) == "")
+	var done: Array = Tasks.finished(sim, words).filter(func(t: Dictionary) -> bool: return t.id.begins_with("kin_"))
+	check("and among what is done", done.size() == 1 and done[0].when > 0.0 and done[0].steps.all(func(s: Dictionary) -> bool: return s.done))
+	sim.state.bag.gifts = {c.favourite: 2, "moonflower": 1}
+	check("it hands back what it doesn't like", Kin.feed(sim, c, "moonflower", now) == "not_that" and sim.state.bag.gifts.moonflower == 1)
+	check("the favourite is found out once", Kin.feed(sim, c, c.favourite, now) == "favourite" and Kin.feed(sim, c, c.favourite, now) == "favourite_again")
+	var again := Sim.new(content, 7)
+	again.resume(SaveFile.decode(SaveFile.encode(sim.state)), now + 60)
+	check("it is all in the save", Kin.mine(again)[0].name == "Dot" and Kin.mine(again)[0].moments.size() == c.moments.size())
+
+
+## Nothing is lost by being away, and nobody is told so.
+func away() -> void:
+	var now := 1782000000.0
+	var sim := begin(now)
+	var c := Kin.arrive(sim, now)
+	Kin.meet(sim, c, now)
+	Kin.use(sim, c, "bowl", {}, now)
+	Kin.give_name(sim, c, "Dot", now)
+	Kin.step(sim, now + DAY)
+	Kin.use(sim, c, "nest", {}, now + DAY)
+	Kin.step(sim, now + 2 * DAY)
+	Kin.news(sim)
+	var before := c.duplicate(true)
+	Kin.step(sim, now + 60 * DAY)
+	check("two months away change nothing but the day", c.cared == before.cared and c.shared == before.shared and c.age == before.age and c.name == before.name and c.moments.size() == before.moments.size())
+	check("and there is no news of it", Kin.news(sim).is_empty())
+
+
+func settled() -> void:
+	var now := 1782000000.0
+	var sim := begin(now)
+	sim.state.creatures["tree_frog"] = {"step": "settled", "since_utc": now - 9 * DAY}
+	sim.state.creatures["crablets"] = {"step": "settled", "since_utc": now}
+	Kin.step(sim, now)
+	Kin.step(sim, now)
+	var frog := Kin.settled(sim, "tree_frog")
+	check("whoever settled has a page, once", Kin.mine(sim).size() == 1 and frog.id == "tree_frog" and frog.came_utc == now - 9 * DAY)
+	check("and asks for nothing", Kin.wish(sim, frog) == "" and idea_of(sim, now) == "")
+	check("somebody small may still turn up", Kin.is_due(sim))
+
+
+func damaged() -> void:
+	var now := 1782000000.0
+	var sim := begin(now)
+	Kin.arrive(sim, now)
+	sim.state.kin.mine[0].age = "old"
+	sim.state.kin.mine[0].erase("made")
+	sim.state.kin.mine[0].erase("nature")
+	sim.state.kin.mine[0]["from_later"] = {"a": 1}
+	sim.state.kin.mine[0].moments = [3, {"what": "came", "t": 1.0, "thing": ""}]
+	sim.state.kin.mine.append("nobody")
+	sim.state.kin.news = {}
+	var kept: Dictionary = SaveFile.decode(SaveFile.encode(sim.state))
+	Mend.home(kept, content, now)
+	var again := Sim.new(content, 7)
+	again.resume(kept, now + 60)
+	var c: Dictionary = again.state.kin.mine[0]
+	check("a damaged one is made whole", again.state.kin.mine.size() == 1 and c.age == "little" and c.made is Dictionary and c.moments.size() == 1 and again.state.kin.news is Array)
+	check("what a later version wrote is kept", c.nature == "" and c.from_later is Dictionary)
+
+
+## Homes from before this had none of it. Those who had settled there have pages from the start.
+func old_homes() -> void:
+	for file: String in ["res://tests/home_20261222.json", "res://tests/home_full.json"]:
+		var state: Variant = SaveFile.decode(FileAccess.get_file_as_string(file))
+		if not state is Dictionary:
+			state = JSON.parse_string(FileAccess.get_file_as_string(file))
+		var sim := Sim.new(content, 7)
+		var now: float = state.last_seen_utc + 60.0
+		sim.resume(state, now)
+		var there: Array = sim.state.creatures.keys().filter(func(id: String) -> bool: return Kin.data.settled.has(id) and sim.creature_step(id) == "settled")
+		check("%s opens, with %d who settled" % [file, there.size()], Kin.mine(sim).size() == there.size())
