@@ -89,9 +89,17 @@ func _waiting() -> Array:
 	return ["pim"] if "pim" in all else all
 
 
-## A touch on them while they are waiting to be spoken to, which goes before anything beside them.
-func is_hailed(at: Vector2) -> bool:
-	return not _waiting().is_empty() and _tap(at, minf(HAILS, game.hands.gap_to_thing), true)
+## A touch on them while they are waiting to be spoken to, which goes before anything beside them. A plant that is `ready`
+## for something only gives way to a finger that is plainly on one of them: it wants one touch and is content, and they wave
+## for as long as it takes.
+func is_hailed(at: Vector2, ready := {}) -> bool:
+	if _waiting().is_empty():
+		return false
+	var reach := minf(HAILS, game.hands.gap_to_thing)
+	if not ready.is_empty():
+		var plant: Vector3 = game.home.things[int(ready.uid)].global_transform * Vector3(0, PlantModels.height(ready.id, int(ready.stage)) * 0.5, 0)
+		reach = minf(HAILS, game.screen_gap(plant, at) * 0.5)
+	return _tap(at, reach, true)
 
 
 ## Any other touch in the garden. Returns whether it was for one of them.

@@ -1265,7 +1265,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	if together.neighbours.tap_far(at):
 		return
-	if residents.is_hailed(at):  # They stand right beside a plant that is ready, and are what the player came to touch.
+	if residents.is_hailed(at, ready):  # They may stand right beside a plant that is ready, and be what the player came to touch.
 		return
 	var pot: Dictionary = sim.item_at(Sim.tile_of(thing)) if thing.has("stage") else thing
 	if hands.is_warm(pot) and content.is_planter(pot.id):  # Even when what grows in it is ready to pick.

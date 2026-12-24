@@ -9,6 +9,7 @@ const ALONG := [0.0, 0.5, 1.0, 1.95]  ## How far behind Pim each has its place, 
 const GAP := 1.48  ## Where that is.
 const PACE := 0.75
 const STAY := [26.0, 55.0]  ## Seconds in one spot.
+const ASIDE := 1.0  ## How many tiles further they go for each plant they would otherwise stand in front of.
 const SHY := 1.7  ## This near, Tuck is only two eyes.
 const DUG := 0.19
 
@@ -112,11 +113,19 @@ func _still_fits() -> bool:
 	return level != "" and (_has_row(middle, level) if _wide else _is_free(middle, level))
 
 
+## How many plants they would stand in front of there, where a touch for a plant finds one of them instead.
+func _hidden_by(at: Vector2i) -> int:
+	return _row(at).filter(func(t: Vector2i) -> bool: return not home.sim.plant_at(t - Vector2i(0, 1)).is_empty()).size()
+
+
 ## Three tiles side by side as near as can be to a tile, or the nearest one there is. {at, wide}, or {} if all is full.
 func _find(about: Vector2i, level: String, but := Vector2i(-99, 0)) -> Dictionary:
 	var single := Vector2i(-99, 0)
 	var spots := home.sim.tiles_of(level)
-	spots.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return Vector2(a - about).length_squared() < Vector2(b - about).length_squared())
+	var far := {}
+	for t: Vector2i in spots:
+		far[t] = Vector2(t - about).length() + ASIDE * _hidden_by(t)
+	spots.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return far[a] < far[b])
 	for t: Vector2i in spots:
 		if t == but or not _is_free(t, level):
 			continue
@@ -183,7 +192,8 @@ func _march() -> void:
 	var near: Array = home.sim.tiles_of(level).filter(func(t: Vector2i) -> bool: return t != middle and Vector2(t - middle).length() < 4.5 and _has_row(t, level) and not _in_the_way(t))
 	if near.is_empty():
 		return
-	var to: Vector2i = near.pick_random()
+	var least: int = near.map(_hidden_by).min()
+	var to: Vector2i = near.filter(func(t: Vector2i) -> bool: return _hidden_by(t) == least).pick_random()
 	var route := _route(from, to)
 	if route.size() < 3:
 		return
