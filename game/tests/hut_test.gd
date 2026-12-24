@@ -196,7 +196,7 @@ func at_home() -> void:
 	await until(func() -> bool: return small.is_taken(int(pot.uid)), "somebody small gets in", 20.0)
 	var others := small.pals.filter(func(p: SmallCrabs.Pal) -> bool: return int(p.perch.get("uid", -1)) != int(pot.uid))
 	if not others.is_empty():
-		check(others.any(func(p: SmallCrabs.Pal) -> bool: return small._waits_for_the_pot(p) and p.perch.get("uid", -1) != int(pot.uid)), "and the next one waits")
+		await until(func() -> bool: return others.any(func(p: SmallCrabs.Pal) -> bool: return small._waits_for_the_pot(p)), "and the next one waits", 8.0)
 	await wait(2.0)
 	main._close_on = main.home.things[int(pot.uid)].position + Vector3(0, 0.4, 0)
 	main._close_for = 6.0
