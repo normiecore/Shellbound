@@ -15,7 +15,7 @@ signal went(id: String)
 signal heard(from: String, text: String)
 signal asked_over  ## An invite was accepted, in the game or from outside it.
 signal trouble(what: String)
-signal knocked(id: String, name: String)  ## Somebody who was asked over is waiting to be let in.
+signal knocked(id: String, name: String)  ## Somebody is waiting to be let in.
 
 var apple: Node
 var gate := Gate.new()
@@ -31,6 +31,7 @@ func _init() -> void:
 	gate.post = send
 	gate.let_in.connect(func(id: String, name: String) -> void: came.emit(id, name))
 	gate.knocked.connect(func(id: String, name: String) -> void: knocked.emit(id, name))
+	gate.sent_home.connect(func(id: String) -> void: went.emit(id))
 	gate.refused.connect(_refused)
 
 
@@ -90,7 +91,7 @@ func invite() -> void:
 	apple.ask("invite", {"max": Party.MOST})
 
 
-## Lets in whoever types the code, and opens the share sheet with it.
+## Whoever types the code can knock from now on. Opens the share sheet with it.
 func share() -> void:
 	_look()
 	apple.ask("share", {"text": Friends.say("share", {"code": code_text()})})
@@ -141,7 +142,7 @@ func step(dt: float, lost: bool) -> void:
 		if _leave_in < 0.0:
 			apple.ask("leave")
 			gate.left()
-	_apart = _apart + dt if lost and code != "" and not gate.is_alone() else 0.0
+	_apart = _apart + dt if lost and code != "" and not gate.is_alone() and not gate.is_expected() else 0.0
 	if _apart > LOOK_AGAIN:
 		_look_later()
 	if _look_in >= 0.0:

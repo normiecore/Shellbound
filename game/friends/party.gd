@@ -162,6 +162,13 @@ func lost(id: String, why := "dropped") -> void:
 			_greet(other, people[other].hello)
 
 
+## Host only. To them it is a goodnight.
+func send_home(id: String) -> void:
+	if hosting and people.has(id):
+		_tell(id, {"k": "bye"})
+		lost(id, "left")
+
+
 func leave() -> void:
 	if not _finished:
 		_tell("", {"k": "bye"})

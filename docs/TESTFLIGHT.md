@@ -100,6 +100,9 @@ and 4, and Apple often lets those through without a full review.
 
 The release notes go along with **send**. `what_to_test_friends.txt` and `review_notes_friends.txt` are added by themselves while `friends=true` in `game/project.godot`.
 
+Playing together can't be switched off from outside the game, as there is no server of ours. To take it away, set
+`friends=false` there and send a new build. Homes are not touched by that. What was built together stays.
+
 ## A build for the App Store
 
 Choose Run workflow and type the version, such as 1.0.0, in the box. That build has the store's version number, no

@@ -68,7 +68,8 @@ var _parting: Party  ## The last visit, which can still hear that a present did 
 var _parting_names := {}
 var _slept_at := 0.0
 var _looking_for := 0.0
-var _knocks := []  ## Who waits to be let in: [id, their name at Game Center]. Only the host sees that name, and only then.
+var _at_door := false  ## A guest whose friend has been asked, and hasn't said yet.
+var _knocks := []  ## IDs of those who wait to be let in. The host sees what Game Center calls them, and only then.
 var _asked_about := ""
 var _question: Control
 var _wait_line: Control
@@ -116,7 +117,7 @@ func build() -> void:
 			_parting.hear(from, text))
 	door.asked_over.connect(_asked_over)
 	door.trouble.connect(_trouble)
-	door.knocked.connect(func(id: String, name: String) -> void: _knocks.append([id, name]))
+	door.knocked.connect(func(id: String, _name: String) -> void: _knocks.append(id))
 	door.gate.is_full = func() -> bool: return others().size() >= Party.MOST - 1
 	if Friends.on():
 		door.attach(game.backup.apple)
@@ -1629,6 +1630,8 @@ func open_page() -> void:
 			parts.append(hud._answer("Build something together", _choose_build))
 		if not typed_names().is_empty():
 			parts.append(hud._answer("Report a name", report.bind(typed_names(), open_page), 18))
+		if not names.is_empty():
+			parts.append(hud._answer("Send somebody home", _choose_who_goes, 18))
 		parts.append(hud._answer("Say goodnight", _ask_goodnight if not names.is_empty() else func() -> void:
 			hud.close()
 			goodnight()))
@@ -1660,6 +1663,29 @@ func _host_now() -> void:
 	door.open_home()
 
 
+func _choose_who_goes() -> void:
+	if others().size() == 1:
+		_ask_to_go(others()[0])
+		return
+	game.hud.open_choice(Friends.say("send_home_who"), others().map(func(id: String) -> Array: return [called(id), _ask_to_go.bind(id)]) + [["Back", open_page]])
+
+
+func _ask_to_go(id: String) -> void:
+	if not others().has(id):  # They have gone meanwhile.
+		open_page()
+		return
+	game.hud.open_choice(Friends.say("send_home", {"name": called(id)}), [["Send them home", func() -> void:
+		game.hud.close()
+		send_home(id)], ["Back", open_page]])
+
+
+## They hear that the visit is over, as after a goodnight, and can't come back until the home is opened another time.
+func send_home(id: String) -> void:
+	if hosting() and party.people.has(id):
+		party.send_home(id)
+		door.gate.send_home(id)
+
+
 func _ask_goodnight() -> void:
 	game.hud.open_choice(Friends.say("goodnight"), [["Goodnight", func() -> void:
 		game.hud.close()
@@ -1668,7 +1694,8 @@ func _ask_goodnight() -> void:
 
 func _wait_page() -> void:
 	var hud: Hud = game.hud
-	_wait_line = hud._line(Friends.say("looking" if _looking_for < LONG_LOOK else "looking_long"))
+	_at_door = door.gate.is_expected()
+	_wait_line = hud._line(Friends.say("at_door" if _at_door else "looking" if _looking_for < LONG_LOOK else "looking_long"))
 	hud.open_parts([_wait_line, hud._answer("Stop looking", func() -> void:
 		hud.close()
 		stop())])
@@ -1679,24 +1706,24 @@ func _keep_looking(dt: float) -> void:
 	if hosting() or party.host != "" or door.code == "":
 		return
 	var before := _looking_for
-	_looking_for += dt
-	if before < LONG_LOOK and _looking_for >= LONG_LOOK and is_instance_valid(_wait_line) and _wait_line.is_visible_in_tree():
+	_looking_for = _looking_for + dt if not door.gate.is_expected() else 0.0
+	if (door.gate.is_expected() != _at_door or before < LONG_LOOK and _looking_for >= LONG_LOOK) and is_instance_valid(_wait_line) and _wait_line.is_visible_in_tree():
 		_wait_page()
 
 
-## Somebody came by Apple's invite, which doesn't tell us whom it was for. So the host has a look. The question waits
-## while something else is open, apart from the page the invite was sent from.
+## Somebody has the code, which may have been passed on, or came by Apple's invite, which doesn't tell us whom it was for.
+## So the host has a look. The question waits while something else is open, apart from the page the invite was sent from.
 func _answer_door() -> void:
-	_knocks = _knocks.filter(func(k: Array) -> bool: return hosting() and door.gate.is_waiting(k[0]))
+	_knocks = _knocks.filter(func(k: String) -> bool: return hosting() and door.gate.is_waiting(k))
 	var asking := is_instance_valid(_question) and _question.is_visible_in_tree()
-	if asking and not _knocks.any(func(k: Array) -> bool: return k[0] == _asked_about):
+	if asking and not _asked_about in _knocks:
 		game.hud.close()  # They have gone again.
 		return
 	if asking or _knocks.is_empty() or game.mode == game.Mode.MOVING or game.hud.is_open() and not (is_instance_valid(_home_page) and _home_page.is_visible_in_tree()):
 		return
-	var id: String = _knocks[0][0]
+	var id: String = _knocks[0]
 	var hud: Hud = game.hud
-	var name := str(_knocks[0][1]).replace("\n", " ").left(24)
+	var name := str(door.gate.people[id].name).replace("\n", " ").left(24)
 	_question = hud._line(Friends.say("knock", {"name": name}))
 	_asked_about = id
 	hud.open_parts([_question, hud._answer("Let them in", func() -> void:
