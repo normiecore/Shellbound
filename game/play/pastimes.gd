@@ -197,8 +197,13 @@ func gap_ashore(at: Vector2) -> float:
 	return INF if game.together.party else all.reduce(func(least: float, p: Pastime) -> float: return minf(least, p.gap_ashore(at)), INF)
 
 
+## The nearest to the finger goes first. Two of them can stand close together.
 func tap_ashore(at: Vector2, origin: Vector3, ray: Vector3) -> bool:
-	return game.together.party == null and all.any(func(p: Pastime) -> bool: return p.tap_ashore(at, origin, ray))
+	if game.together.party:
+		return false
+	var order := range(all.size()).map(func(i: int) -> Array: return [all[i].gap_ashore(at), i])
+	order.sort()
+	return order.any(func(o: Array) -> bool: return all[o[1]].tap_ashore(at, origin, ray))
 
 
 func tap_resting(at: Vector2, origin: Vector3, ray: Vector3) -> bool:
