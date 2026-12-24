@@ -13,6 +13,7 @@ const STEPS := [0.003, 0.005, 0.009, 0.015, 0.026, 0.045, 0.075, 0.13]
 
 var marked := true  ## Set to false for something drawn with a material that works the glaze out by itself.
 var shaded := false  ## Set to true for what Look.lighten_shadow() is used on: the mesh brings a rough one for its shadow.
+var least := 0.0  ## Detail finer than this is left out, in metres. For places so full that the finest would never be seen.
 var sinks := false  ## Set to true for look.tall: each thing remembers where it stands, to sink there as one.
 var points := PackedVector3Array()
 var normals := PackedVector3Array()
@@ -67,14 +68,14 @@ func add_parts(parts: Array, at := Transform3D.IDENTITY, bone := -1, tint := Col
 		for i in range(before / 4, points.size()):
 			bones[i * 4] = maxi(bone, 0)
 			weights[i * 4] = 1.0
-	var full := _shifted(a[Mesh.ARRAY_INDEX], base)
+	var kept: Dictionary = parts[1]
+	var size := at.basis.get_scale().abs()
+	var grown := maxf(size.x, maxf(size.y, size.z))
+	var full := _shifted(finest(parts, least / grown), base)
 	corners.append_array(full)
 	if shaded:
 		shade.append_array(_shifted(Better.shade_of(parts), base))
 	var last := full
-	var kept: Dictionary = parts[1]
-	var size := at.basis.get_scale().abs()
-	var grown := maxf(size.x, maxf(size.y, size.z))
 	var offs := kept.keys()
 	offs.sort()
 	var next := 0
@@ -86,6 +87,34 @@ func add_parts(parts: Array, at := Transform3D.IDENTITY, bone := -1, tint := Col
 		if best >= 0:
 			last = _shifted(kept[offs[best]], base)
 		simpler[i].append_array(last)
+
+
+## Only what a part throws its shadow with, for a mesh that does nothing else. Then take shade_arrays().
+func add_shade(parts: Array, at := Transform3D.IDENTITY, off := Look.SHADOW_OFF) -> void:
+	var a := Better.rough_arrays(parts[0], Better.shade_of(parts, off))
+	corners.append_array(_shifted(a[Mesh.ARRAY_INDEX], points.size()))
+	points.append_array(at * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array))
+	normals.append_array(_turned(a[Mesh.ARRAY_NORMAL], at.basis))
+	extras.append_array(a[Mesh.ARRAY_TEX_UV2])
+
+
+func shade_arrays() -> Array:
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX] = points
+	out[Mesh.ARRAY_NORMAL] = normals
+	out[Mesh.ARRAY_TEX_UV2] = extras
+	out[Mesh.ARRAY_INDEX] = corners
+	return out
+
+
+## The corners of a part without the detail finer than `off`.
+static func finest(parts: Array, off: float) -> PackedInt32Array:
+	var best := -1.0
+	for each: float in parts[1]:
+		if each <= off * 1.05:
+			best = maxf(best, each)
+	return parts[1][best] if best >= 0.0 else parts[0][Mesh.ARRAY_INDEX]
 
 
 func is_empty() -> bool:

@@ -82,6 +82,8 @@ func _dress_next() -> void:
 	var shore: Shore = _to_dress.pop_front()
 	shore.show_pickups(game.sim.pickups(shore.place, game.clock.now()))
 	shore.show_life(game.sim)
+	if land().is_far:  # What has just been put there is as far off as the rest, and throws no shadow that anyone sees.
+		shore.set_far(true)
 
 
 func step(dt: float) -> void:

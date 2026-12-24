@@ -149,6 +149,8 @@ func case_always_something_to_do() -> void:
 	check(shown.any(func(id: String) -> bool: return id not in Guide.NOT_NOW + Guide.TENDING and not Guide.MET_AT.has(id)), "one of these can be done now: %s" % [shown])
 	s.choices.c_garden = "tidy"
 	s.secrets.append("s_old_shell")
+	sim.mark_seen("shell_open")
+	sim.mark_seen("old_house")
 	s.quiet = {"string": {"seen": ["kite"]}}
 	var ids: Array = Guide.ideas(sim, now).map(func(i: Dictionary) -> String: return i.id)
 	check("see_again" in ids, "somewhere with a story left can be asked for: %s" % [ids])

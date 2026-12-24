@@ -234,6 +234,8 @@ static func _stories(sim: Sim, place: String, out: Array) -> void:
 				_add(out, "gap", "secret")
 			elif not chosen.has("c_garden"):
 				_add(out, "garden", "secret")
+			elif sim.seen("made"):
+				_vanes(sim, out)
 		"sounding_caves":
 			if not sim.state.people.has("ines"):
 				_add(out, "ines", "ines")
@@ -253,6 +255,18 @@ static func _stories(sim: Sim, place: String, out: Array) -> void:
 			if place == "long_sand":
 				_prints(sim, out)
 	_find(sim, place, out)
+
+
+## The weathervanes at Grass Shoulder: the first that doesn't mind the wind yet, then the door they show.
+static func _vanes(sim: Sim, out: Array) -> void:
+	if not sim.seen("shell_open"):
+		var right: Array = sim.state.get("quiet", {}).get("vanes", {}).get("right", [])
+		var i := 0
+		while i < 2 and i < right.size() and bool(right[i]):
+			i += 1
+		_add(out, "vanes", "spot:vane_%d" % (i + 1))
+	elif not sim.seen("old_house"):
+		_add(out, "old_house", "spot:front_door")
 
 
 ## How many things to pick up before going home is a good idea. Never all of them: hunting for the last one is a chore.

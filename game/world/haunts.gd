@@ -76,7 +76,7 @@ static func keep_off(beach: Shore, game: Node) -> Dictionary:
 		if what == "pickups":
 			for p: Array in spots.pickups:
 				out[Vector2i(p[0], p[1]) + origin] = true
-		else:
+		elif what != "front_door" and not what.begins_with("vane_"):  # Only somewhere to stand. An animal there makes room.
 			for d: Vector2i in [Vector2i.ZERO] + Critters.AROUND:
 				out[beach.spot(what) + d] = true
 				if what == "pool_frogs":  # The second one sits on the next leaf.
