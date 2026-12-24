@@ -24,6 +24,10 @@ New
 - Plants that are ready to pick are easier to spot.
 - What you do ashore can turn up at home.
 - Some of the animals have more of a face. Go up to one and see how it looks at you.
+- Undo, over the Build tray: go back over what you drew, a step at a time, with everything handed back.
+- Something you have just made, sown or coloured can be put back.
+- Plant a row of seeds with one touch each.
+- When several plants want something, touch one, and the button beside it does the rest.
 
 Fixed
 - Homes are safer if you play on two devices and only one has the update, or if the phone's clock was wrong.
@@ -36,6 +40,7 @@ Please try
 - Build a floor above, then go up and put something there. Was it clear how?
 - Look through the new walls and roofs. Did you know where to go for what they take?
 - Touch around the rod, then begin on purpose. Does each do what you meant?
+- Draw something at home, then change your mind. Was Undo where you looked for it?
 
 ## 20261224.1014
 

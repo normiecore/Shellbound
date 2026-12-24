@@ -8,6 +8,14 @@ func _init() -> void:
 		OS.set_environment("ONLY", ",".join(["a_stroke_is_taken_back", "undo_fits_with_large_words", "what_was_just_made_is_put_back", "a_seed_is_put_back", "a_colour_is_put_back", "seeds_go_in_a_row", "one_touch_tends_the_rest", "a_touch_elsewhere_ends_the_rest", "two_plants_are_touched_by_hand"]))
 
 
+## With a folder after -- and a display, what can be seen is saved there.
+func picture(called: String) -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() and DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("%s/%s.png" % [args[0], called])
+
+
 func undo_at() -> Vector2:
 	return main.build._undo_box().get_center()
 
@@ -24,7 +32,6 @@ func case_a_stroke_is_taken_back() -> void:
 	await lift_finger(Vector2i(6, 3))
 	check(Groundwork.what_is(sim, Vector2i(6, 3)) == "moss", "sand, then moss over it")
 	check(main.build._undo_box().size.y >= 44.0 and not main.build._undo_box().intersects(main.build._tab_box(0)), "Undo is there to be touched")
-
 	await picture("undo")
 	await tap_at(undo_at())
 	await wait(0.3)
@@ -76,17 +83,17 @@ func case_a_seed_is_put_back() -> void:
 
 
 func case_a_colour_is_put_back() -> void:
-	await open_home(garden([["bench", 2, 2]], []))
+	await open_home(garden([["rug", 2, 2]], []))
 	sim.state.colours = ["pigface"]
-	main.hands.keep_warm(int(thing("bench").uid))
+	main.hands.keep_warm(int(thing("rug").uid))
 	await tap_at(await wait_for_token("colour"))
 	await until(func() -> bool: return main.arrange.tokens.any(func(t: Dictionary) -> bool: return t.id == "pigface" and t.age > 0.3), "the colours are there", 5.0)
-	main.arrange.paint(thing("bench"), "pigface")
-	check(thing("bench").skin == "pigface", "a pink bench")
+	main.arrange.paint(thing("rug"), "pigface")
+	check(thing("rug").skin == "pigface", "a pink rug")
 	main.arrange._colours = false
 	await tap_at(await wait_for_token("back"))
 	await wait(0.3)
-	check(thing("bench").get("skin") == null, "and as it was")
+	check(thing("rug").get("skin") == null, "and as it was")
 
 
 func case_seeds_go_in_a_row() -> void:
@@ -126,7 +133,6 @@ func case_one_touch_tends_the_rest() -> void:
 	await tap_at(await spot(int(sim.state.home.plants[1].uid)))
 	var at := await wait_for_token("rest")
 	check(main.arrange._named(), "the first time it says what it does")
-
 	await picture("rest")
 	check(dry() >= 4, "nothing is done for them before they are asked for")
 	await tap_at(at)
