@@ -3,19 +3,6 @@ extends "res://tests/faults.gd"
 ##   scripts/test.py faults_peopleandcrabs
 
 
-## A few evenings in, with the crab at rest at this landing and in no hurry. `edit` changes the home before it opens.
-func home_at(place: String, edit := Callable()) -> void:
-	var s: Dictionary = Homes.early()
-	var now := GameClock.time()
-	s.crab.merge({"place": place, "state": "resting", "walk_started_utc": null, "arrived_utc": now - 2.0 * Homes.HOUR, "rest_until_utc": now - Homes.HOUR,
-		"leaves_utc": now + 20.0 * Homes.HOUR, "next_place": main.content.neighbours(place)[0], "nudged_this_stop": false, "stay_asked_this_stop": false}, true)
-	s.last_seen_utc = now - 60.0
-	if edit.is_valid():
-		edit.call(s)
-	await open_home(s)
-	main.hud.close()
-
-
 ## Three months in, but with an open garden.
 func roomy(place := "long_sand", edit := Callable()) -> void:
 	var s := Homes.full(Content.new())
@@ -44,18 +31,6 @@ func lift(uid: int) -> Vector2:
 	touch(at, true)
 	await until(func() -> bool: return main.hands.busy(), "it is lifted", 3.0)
 	return at
-
-
-func put_in_satchel(from: Vector2) -> void:
-	var bag: Vector2 = main.hud.satchel.get_global_rect().get_center()
-	await carry(from, bag)
-	touch(bag, false)
-	await wait(0.5)
-
-
-func down() -> void:
-	main.ashore.go_down()
-	await until(func() -> bool: return main.mode == main.Mode.SHORE, "going ashore")
 
 
 func touch_person(who: String) -> void:

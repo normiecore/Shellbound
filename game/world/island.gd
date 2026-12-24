@@ -47,11 +47,6 @@ static func crab_pose(from: String, to: String, t: float) -> Array:
 	return [Vector3(sin(now), 0, cos(now)) * lerpf(DOCK_AT, WALK_AT, out), yaw]
 
 
-static func area_at(angle: float) -> String:
-	var sector := fposmod(angle + TAU / 10.0, TAU) / (TAU / 5.0)
-	return {"long_sand": "beach", "river_mouth": "forest", "washing_cove": "beach"}.get(ORDER[int(sector) % 5], "headland")
-
-
 func build(look: Look) -> void:
 	var kept := load(LAND)  # Held until all of it is used, or every _stored() would read the whole file again.
 	var pieces: Array = _stored("pieces")

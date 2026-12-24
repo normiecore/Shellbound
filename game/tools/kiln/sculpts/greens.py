@@ -1,4 +1,4 @@
-"""Low plants: dune grass, reeds, ferns, flowering shrubs and a water lily."""
+"""Low plants: reeds, ferns, flowering shrubs and a water lily."""
 from clay import *
 from trees import _frond, _leafy
 
@@ -15,21 +15,6 @@ def _blade(at, yaw, long, wide, lift, bend, low, high, sway, along=3, stuff="lea
         s = u * 2 - 1; w = wide * np.interp(v, [0, .3, .7, 1], [.62, 1, .80, 0]) * s; b = np.interp(v, t, a); up = .45 * np.abs(w)
         return np.asarray(at) + out * (np.interp(v, t, r) - np.sin(b) * up)[:, None] + side * w[:, None] + np.array([0, 1, 0]) * (np.interp(v, t, y) + np.cos(b) * up)[:, None]
     return sheet(shape, 2, along, lambda u, v, p: mix(low, high, v), stuff, sway=lambda u, v: sway * v ** 1.5, up=True)
-
-
-def dune_grass():
-    r = np.random.default_rng(4); parts = []; many = 24
-    for i in range(many):
-        a = i * GOLD; far = ((i + .5) / many) ** .6
-        parts.append(_blade((np.sin(a) * .10 * far, -.03, np.cos(a) * .10 * far), a + .2 * r.normal(), .80 - .20 * far + .05 * r.normal(), .024, 1.52 - .40 * far, .35 + 1.15 * far, "7f9a55", "e6d894" if i % 3 else "c9cd80", .06))
-    for a, high, lean in ((.5, .80, .16), (2.7, .72, .20), (4.6, .66, .15)):  # Seed heads, nodding outwards.
-        o = np.array([np.sin(a), 0, np.cos(a)]); foot = o * .03 - [0, .03, 0]; e = o * lean + [0, high - .16, 0]; d = unit(o * .55 + [0, 1, 0]); side = np.cross(o, [0, 1, 0]); up = np.cross(side, d)
-        parts.append(tube([foot, e], [.008, .007], "b9b26c", "smooth", sides=3, rings=1, close=False, sway=lambda u, v: .045 * v))
-        def head(u, v):
-            k = np.rint(v * 3).astype(int); w = np.array([.004, .024, .020, 0])[k]
-            return e + d * np.array([-.01, .05, .11, .18])[k][:, None] + (side * np.cos(u * 2 * np.pi)[:, None] + up * np.sin(u * 2 * np.pi)[:, None]) * w[:, None]
-        parts.append(sheet(head, 4, 3, lambda u, v, p: mix("cda65c", "f0dc9c", v), "cone_scale", wrap=True, sway=lambda u, v: .045 + .015 * v))
-    return parts
 
 
 def reeds():

@@ -349,12 +349,6 @@ func look_at_point(world: Vector3, seconds := 1.0) -> void:
 	_look_for = seconds
 
 
-## Which way he would have to turn to have it in front of him, or 0 if he need not.
-func turn_wanted(world: Vector3) -> float:
-	var to := global_transform.affine_inverse() * world
-	return atan2(to.x, to.z) if Vector2(to.x, to.z).length() > 0.15 else 0.0
-
-
 ## Points a claw at something, with the nearer claw.
 func point_at(world: Vector3, seconds := 1.6) -> void:
 	_point = world
