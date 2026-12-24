@@ -314,25 +314,38 @@ func walk_seconds() -> float:
 	return (content.rules.first_visit.walk_minutes if is_first_visit() and int(state.crab.walks) == 0 else content.rules.crab_walk_minutes) * 60.0
 
 
-## Suggest a neighbouring place. Returns whether the crab turned that way and whether it means to go soon.
+## Suggest a neighbouring place. Returns whether the crab turned that way and whether it means to go soon. It thinks about
+## each place once a stop, so a no to one still leaves the other, and what it says yes to it does as soon as it has rested.
 func nudge(place: String, now: float) -> Dictionary:
 	var crab: Dictionary = state.crab
 	var first := not seen("nudged")
-	if crab.nudged_this_stop or is_walking() or place not in content.neighbours(crab.place):
+	if is_walking() or place not in content.neighbours(crab.place):
 		return {"asked": false, "listened": crab.next_place == place, "soon": false}
+	var asked: Array = crab.get("asked_this_stop", [])
+	if place in asked:
+		if crab.next_place == place:  # It said yes, and may have been asked to stay since.
+			_go_soon(now)
+		return {"asked": false, "listened": crab.next_place == place, "soon": crab.next_place == place}
+	crab.asked_this_stop = asked + [place]
 	crab.nudged_this_stop = true
 	crab.nudges[place] = int(crab.nudges.get(place, 0)) + 1
 	mark_seen("nudged")
 	_choose_heading(now)
 	if first:
 		crab.next_place = place
-	var soon: bool = first or rng.randf() < content.rules.crab_leaves_soon_after_nudge_chance
+	var listened: bool = crab.next_place == place
+	var soon: bool = listened or rng.randf() < content.rules.crab_leaves_soon_after_nudge_chance
 	if soon:
-		crab.asked_to_stay_until_utc = null
-		crab.leaves_utc = minf(crab.leaves_utc, maxf(now, crab.rest_until_utc) + STAND_UP)
+		_go_soon(now)
 	_standing_told = false
 	dirty = true
-	return {"asked": true, "listened": crab.next_place == place, "soon": soon}
+	return {"asked": true, "listened": listened, "soon": soon}
+
+
+func _go_soon(now: float) -> void:
+	state.crab.asked_to_stay_until_utc = null
+	state.crab.leaves_utc = minf(state.crab.leaves_utc, maxf(now, state.crab.rest_until_utc) + STAND_UP)
+	dirty = true
 
 
 ## The player is on its back and has watched it get up, so there is nobody to wait for.
@@ -389,7 +402,7 @@ func _arrive(at: float) -> void:
 	crab.merge({
 		"state": "resting", "arrived_utc": at, "leaves_utc": at + _own_stay(), "walk_started_utc": null,
 		"rest_until_utc": at + (content.rules.first_visit.rest_minutes if is_first_visit() else content.rules.crab_rest_minutes) * 60.0, "asked_to_stay_until_utc": null,
-		"nudged_this_stop": false, "stay_asked_this_stop": false, "whims": {},
+		"nudged_this_stop": false, "asked_this_stop": [], "stay_asked_this_stop": false, "whims": {},
 	}, true)
 	crab.last_visit_utc[crab.place] = at
 	crab.walks = int(crab.walks) + 1
@@ -987,6 +1000,47 @@ func take(place: String, index: int) -> String:
 		bag.materials[spot.kind] = int(bag.materials.get(spot.kind, 0)) + heap(spot)
 		bag.material_sources[spot.kind] = place
 	return spot.kind
+
+
+## Whether some of a material lies at a place now, or will by the time anybody looks.
+func has_lying(place: String, kind: String, now: float) -> bool:
+	var spots: Dictionary = content.places[place].spots
+	var there: Dictionary = state.places.get(place, {})
+	if there.is_empty() or now >= there.refills_utc:
+		return int(spots.get(kind, 0)) > 0
+	return there.spots.any(func(s: Dictionary) -> bool: return s.kind == kind and not s.taken)
+
+
+## Where the nearest wood, stone or grass is: {how, place, when}. `how` is "down_here", "here", "pool", "heading", "near" or
+## "later", and only "later" has a `when`, in words.
+func where_is(kind: String, now: float) -> Dictionary:
+	var at := here()
+	if ashore and has_lying(at, kind, now):
+		return {"how": "down_here", "place": at, "when": ""}
+	var landing: String = state.crab.place
+	if is_walking():
+		landing = state.crab.next_place
+		if has_lying(landing, kind, now):
+			return {"how": "heading", "place": landing, "when": ""}
+	elif has_lying(landing, kind, now):
+		return {"how": "here", "place": landing, "when": ""}
+	var inland := content.inland_of(landing)
+	if not is_walking() and inland != "" and been_to(inland) and has_lying(inland, kind, now):
+		return {"how": "pool", "place": inland, "when": ""}
+	var near := content.neighbours(landing)
+	if not is_walking():
+		for place: String in near:
+			if has_lying(place, kind, now):
+				return {"how": "near", "place": place, "when": ""}
+	var best := ""
+	for place: String in [landing] + near:
+		if int(content.places[place].spots.get(kind, 0)) > 0 and (best == "" or _refills(place, now) < _refills(best, now)):
+			best = place
+	return {"how": "later", "place": best, "when": Guide.in_words((_refills(best, now) - now) / HOUR, GameClock.hour_of(now))}
+
+
+func _refills(place: String, now: float) -> float:
+	return maxf(now, state.places.get(place, {}).get("refills_utc", now))
 
 
 func go_ashore(now: float) -> bool:

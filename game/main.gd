@@ -405,6 +405,13 @@ func crab_name() -> String:
 	return sim.state.crab.name if sim.state.crab.name != "" else "the giant crab"
 
 
+## Where the nearest wood, stone or grass is, in words, and how to get to it.
+func where_from(kind: String) -> String:
+	var where := sim.where_is(kind, clock.now())
+	var said: Dictionary = words.home.stuff_where
+	return (said[where.how] as String).format({"there_is": said.there_is[kind], "what": said.what[kind], "crab": crab_name(), "place": content.place_in(where.place), "when": where.when})
+
+
 ## The same, for the start of a sentence.
 func sentence_name() -> String:
 	return crab_name().left(1).to_upper() + crab_name().substr(1)

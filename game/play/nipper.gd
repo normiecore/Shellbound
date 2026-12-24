@@ -570,7 +570,7 @@ func _look_in() -> void:
 	_move_in = 0.0
 	var lines: Dictionary = game.words.guide[idea.id]
 	life.show_place()
-	say(before + _fill(lines.say if before != "" else lines.get("stuck", lines.say), idea))
+	say((before + _fill(lines.say if before != "" else lines.get("stuck", lines.say), idea) + _where_from()).strip_edges())
 	_calling = 6.0
 	if idea.get("at", "") == "satchel":
 		game.hud.bump()
@@ -732,8 +732,14 @@ func ask(line := false, chosen := false) -> void:
 	life.show_place()
 	var lines: Dictionary = game.words.guide[idea.id]
 	var words: String = lines.stuck if _fill(lines.say, idea) == _last and lines.has("stuck") else lines.say
-	say(game.pastimes.suggest(words) if idea.id in ["rest", "wait"] else words)
+	say(game.pastimes.suggest(words) if idea.id in ["rest", "wait"] else words + _where_from())
 	show_it()
+
+
+## When what he is on about can't be made for want of wood, stone or grass: where the nearest is.
+func _where_from() -> String:
+	var kind := Guide.short_for(game.sim, idea.id)
+	return "" if kind == "" else " " + game.where_from(kind)
 
 
 ## Turns the view so that what he is talking about can be seen, unless it already can.

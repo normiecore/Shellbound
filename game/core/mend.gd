@@ -141,6 +141,9 @@ static func _crab(crab: Dictionary, content: Content, now: float, said: PackedSt
 	for key: String in ["asked_to_stay_until_utc", "walk_started_utc"]:
 		if crab[key] != null and not is_number(crab[key]):
 			crab[key] = null
+	if crab.has("asked_this_stop") and not crab.asked_this_stop is Array:  # Homes from before 2026-12-24 have none.
+		said.append("crab.asked_this_stop")
+		crab.erase("asked_this_stop")
 	for group: String in ["whims", "last_visit_utc", "nudges"]:
 		_keep(crab[group], "crab." + group, said, func(v: Variant) -> bool: return is_number(v))
 

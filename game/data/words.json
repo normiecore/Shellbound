@@ -94,6 +94,8 @@
   "climb_again": "{crab} leans in. Touch again to climb back up.",
   "no_beach": "No beach up there. {crab} keeps to the coast.",
   "unseen": "You haven't been down to {place} yet. Set off all the same?",
+  "resting": "{Crab} hasn't forgotten. It's having a rest first, and then it's off to {place}.",
+  "said_no": "{Crab} still wants to see {wish}. Show it that and it will go, or ask about {place} again at the next stop.",
   "set_off": "Set off",
   "look_first": "Have a look first"
  },
@@ -420,8 +422,17 @@
   },
   "home": {
     "nothing_on": "There's nothing left to hang.",
-    "stuff": {"driftwood": "Wood. It washes up on every beach, and there's more each day.", "stone": "Stones. Every beach has a few, and there are more each day.", "fibre": "Long grass, for rope and rugs and sewing. It grows by the beaches."},
-    "stuff_from": {"driftwood": "It washes up on beaches.", "stone": "Beaches have those.", "fibre": "It grows by the beaches."},
+    "stuff": {"driftwood": "Wood, for nearly everything.", "stone": "Stones, for paths and bowls and walls.", "fibre": "Long grass, for rope and rugs and sewing."},
+    "stuff_where": {
+      "there_is": {"driftwood": "There's wood", "stone": "There are stones", "fibre": "There's long grass"},
+      "what": {"driftwood": "wood", "stone": "stones", "fibre": "long grass"},
+      "down_here": "{there_is} lying about down here.",
+      "here": "{there_is} on the beach right here. Touch the shore to go down.",
+      "pool": "None left on this beach. {there_is} up the river, at {place}.",
+      "heading": "{there_is} at {place}, where {crab} is heading.",
+      "near": "None on this beach just now. {there_is} at {place}. Touch {crab}'s eyes and suggest it.",
+      "later": "None nearby just now. There will be more {what} at {place} {when}."
+    },
     "sunny": "Warm from the sun.",
     "dye": "Pull it up, and let go over something you're wearing or something on the line.",
     "dye_missed": "Let go over the thing you want to colour.",

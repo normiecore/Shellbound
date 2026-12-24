@@ -452,7 +452,7 @@ func _answer(p: String, run: int) -> void:
 		return
 	var answer: Dictionary = game.sim.nudge(p, now)
 	var rested: bool = now >= game.sim.state.crab.rest_until_utc
-	if not answer.asked and answer.listened and rested and game.sim.is_standing(now):  # It has already said yes, and is only waiting for you.
+	if not answer.asked and answer.listened and rested:  # It has already said yes, and is only waiting for you.
 		_face_place(p, 0.8)
 		await _off(run)
 	elif not answer.asked:
@@ -460,7 +460,7 @@ func _answer(p: String, run: int) -> void:
 		await _wait(0.9)
 		if run != _run:
 			return
-		game.hud.say("%s heard you the first time. It has not forgotten." % who, 4.0)
+		game.hud.say((game.words.steps.resting if answer.listened else game.words.steps.said_no).format({"Crab": who, "place": game.content.place_in(p), "wish": game.content.place_in(wish())}), 6.0)
 		await _wait(0.6)
 	elif answer.listened:
 		crab.look_at_point(game.view.global_position, 1.4)  # Its eyes stay on you until the claw is down.
@@ -470,7 +470,7 @@ func _answer(p: String, run: int) -> void:
 			return
 		crab.look_at_point(spot(p, 14.0), 4.0)
 		_face_place(p, 1.2)
-		if answer.soon and rested and not game.sim.been_to(place()):  # Nobody means to leave a place unseen.
+		if rested and not game.sim.been_to(place()):  # Nobody means to leave a place unseen.
 			game.hud.open_choice((game.words.steps.unseen as String).format({"place": game.content.place_in(place())}), [
 				[game.words.steps.set_off, func() -> void:
 					game.hud.close()
@@ -483,10 +483,10 @@ func _answer(p: String, run: int) -> void:
 				[game.words.steps.look_first, func() -> void:
 					game.hud.close()
 					game.ashore.go_down()]], game.hud.close)
-		elif answer.soon and rested:
+		elif rested:
 			await _off(run)
 		else:
-			game.hud.say(("%s will go once it has had a rest." if answer.soon else "%s will go when it is ready.") % who, 4.5)
+			game.hud.say("%s will go once it has had a rest." % who, 4.5)
 			await _wait(1.4)
 	else:
 		crab.happy = 0.6
