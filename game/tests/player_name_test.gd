@@ -41,7 +41,7 @@ func play() -> void:
 	await picture("again")
 	await press("Not now")
 	check(Friends.me(sim) == first, "only looking changes nothing")
-	check(sim.state.friends.name == "", "what friends would see is something else, and still to be picked")
+	check(sim.state.friends.name == "", "friends see nothing before the player was told")
 	check(not SaveFile.encode(Friends.for_friends(sim.state)).contains(first), "and it isn't in the home as friends get it")
 	check(Friends.tidy_call("a".repeat(40)).length() == 16 and Friends.tidy_call(3) == "" and Friends.tidy_call(" \n") == "", "nothing odd gets through")
 	main._on_settings("you")

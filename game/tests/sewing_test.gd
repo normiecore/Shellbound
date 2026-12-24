@@ -180,7 +180,7 @@ func ashore() -> void:
 func leaving() -> void:
 	phones.cat.main.together.go_home()
 	await until(func() -> bool: return not company("ann").people.has("cat"), "Cat goes home half way")
-	check("n_teal" in blanket().by, "and her name stays")
+	check("Teal" in blanket().by.map(Friends.name_of), "and her name stays")
 	var to := Vector2i(-1, -1)
 	for i in 36:
 		if can_touch_ground("ben", Vector2i(i % 6, i / 6)):

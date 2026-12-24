@@ -445,7 +445,7 @@ static func gate_of(sim: Sim) -> String:
 	for pal: Dictionary in friends(sim):
 		if pal.get("has") != _seal(d.key) and pal.get("yes", {}).get("key") == _seal(d.key):
 			yes[_seal(pal.code + d.code)] = pal.yes.text
-	return JSON.stringify({"v": 2, "name": _known_name(sim.state.friends.name), "at": _seal(d.key), "shut": d.lock.get("shut", ""), "read": read, "yes": yes})
+	return JSON.stringify({"v": 2, "name": Friends.outside(sim), "at": _seal(d.key), "shut": d.lock.get("shut", ""), "read": read, "yes": yes})
 
 
 ## Friends who haven't got my key, and whose lock I know. It is locked for each of them before the gate is kept.
@@ -514,10 +514,10 @@ static func _seal(of_what: String) -> String:
 # --- The copy of a home -----------------------------------------------------------------------------------------------
 
 
-## What is kept for friends to visit. Nothing typed is in it, and nothing that says who anybody is.
+## What is kept for friends who were let in. Nothing typed is in it but what the player calls themselves.
 static func copy_of(sim: Sim) -> String:
 	var crabs := sim.crabs.out().map(func(c: Dictionary) -> Dictionary: return {"kind": c.kind, "age": c.age, "shell": c.shell, "glaze": int(c.glaze)})
-	return JSON.stringify({"v": 1, "name": _known_name(sim.state.friends.name), "tide": home_tide(sim), "crabs": crabs, "home": Party.pack(as_seen(Rooms.whole(sim), sim))})
+	return JSON.stringify({"v": 1, "name": Friends.shown(sim), "tide": home_tide(sim), "crabs": crabs, "home": Party.pack(as_seen(Rooms.whole(sim), sim))})
 
 
 ## Whose note was read, as a number only they can tell is theirs. Their code would let anybody visit them.
@@ -566,7 +566,7 @@ static func _whole(n: Variant, otherwise := 0) -> int:
 	return int(Friends.number(n, otherwise))
 
 
-## The id of a name on our own list, or "". Nothing else is ever kept or passed on.
+## A name that can be shown, or "". Nothing else is ever kept or passed on.
 static func _known_name(id: Variant) -> String:
 	return Friends.known_name(id) if id is String else ""
 
@@ -721,7 +721,7 @@ static func greet(pal: Dictionary, now: float) -> void:
 
 ## My note at a friend's door. `crab` is who walks with me.
 static func note(sim: Sim, pal: Dictionary, crab: Dictionary) -> String:
-	return JSON.stringify({"v": 1, "from": of(sim).code, "name": _known_name(sim.state.friends.name), "crab": crab.get("kind", ""), "has": _seal(pal.key) if pal.get("key", "") != "" else "", "shut": of(sim).lock.get("shut", ""), "acts": pal.acts})
+	return JSON.stringify({"v": 1, "from": of(sim).code, "name": Friends.shown(sim), "crab": crab.get("kind", ""), "has": _seal(pal.key) if pal.get("key", "") != "" else "", "shut": of(sim).lock.get("shut", ""), "acts": pal.acts})
 
 
 static func is_from(text: String, code: String) -> bool:

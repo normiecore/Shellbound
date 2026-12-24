@@ -159,7 +159,7 @@ func asking() -> void:
 	check(shelf.records.is_empty(), "nothing is kept before anybody has said yes")
 	for who: String in ["ann", "ben"]:
 		await friends_page(who)
-		await press(who, "Fern" if who == "ann" else "Pip")
+		await type_name(who, "Fern" if who == "ann" else "Pip")
 		check(read_page(who).contains("iCloud"), "the page says where the copy goes")
 		await picture(who, "ask")
 		await fits(who, "the question")
@@ -196,7 +196,10 @@ func a_code() -> void:
 	await press("ben", "Try again")
 	type("ben", Visits.written(code("ann")).to_lower())
 	await press("ben", "Go")
-	await until(func() -> bool: return read_page("ben").contains("knocked at Fern"), "Ben has knocked at Ann's")
+	# Until she lets him in he reads a name off the list, not the one she typed.
+	var listed := Friends.name_of(Friends.outside(phones.ann.sim))
+	check(listed != "Fern", "the name she typed is held back")
+	await until(func() -> bool: return read_page("ben").contains("knocked at " + listed), "Ben has knocked at Ann's")
 	await picture("ben", "knocked")
 	await fits("ben", "a knock")
 	await press("ben", "Back")
@@ -205,7 +208,7 @@ func a_code() -> void:
 	await round_of("ben")
 	check(near("ben").copies.is_empty() and Visits.friends(phones.ben.sim).is_empty(), "he can't see her home")
 	await friends_page("ben")
-	await press("ben", "Fern, where you knocked")
+	await press("ben", listed + ", where you knocked")
 	await picture("ben", "waiting")
 	await fits("ben", "waiting")
 	check(button("ben", "Go over") == null, "or go there")
@@ -361,7 +364,7 @@ func found() -> void:
 	var ann: Sim = phones.ann.sim
 	var plant: Dictionary = ann.state.home.plants[0]
 	await round_of("ann")
-	check(ann.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "parcel" and i.from == "n_pip"), "Ann finds a parcel")
+	check(ann.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "parcel" and i.from == "=Pip"), "Ann finds a parcel")
 	check(not ann.can_care(plant), "and a watered plant")
 	phones.ann.main.travel.touched()  # While somebody rests, he keeps it for later.
 	await until(func() -> bool: return toast("ann").contains("came by while you were out"), "Nipper tells her", 40.0)
