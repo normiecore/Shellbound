@@ -433,7 +433,7 @@ func case_nothing_is_lost_in_thousands_of_goes() -> void:
 		for step in 700:
 			var bag: Array = rules.state.bag.stored_items
 			var here: Dictionary = rules.state.home
-			var things: Array = here.items.filter(func(t: Dictionary) -> bool: return t.id not in [Bond.SHELL, Friends.PARCEL] and not Sites.is_site(t.id))
+			var things: Array = here.items.filter(func(t: Dictionary) -> bool: return t.id not in [Bond.SHELL, Friends.PARCEL] and not Sites.is_site(t.id) and not Groundwork.is_drawn(t))  # No hand lifts what is drawn.
 			var one: Dictionary = things[r.randi() % things.size()] if not things.is_empty() else {}
 			var rect: Rect2i = Content.rect_of(here.terraces[r.randi() % here.terraces.size()])
 			var tile := Vector2i(r.randi_range(rect.position.x, rect.end.x - 1), r.randi_range(rect.position.y, rect.end.y - 1))

@@ -614,10 +614,11 @@ static func _where_there_is_room(things: Array, content: Content, terraces: Arra
 		thing.erase("placed_utc")
 		thing.erase("planted_utc")
 		var tile := Sim.tile_of(thing)
+		var floor_ := House.down(tile)
 		var layer := content.layer_of(thing.id)
 		var spot := [tile, layer] if layer != Content.RIM else [Rims.line(tile, int(thing.turn)), layer]
-		var inside := terraces.any(func(id: String) -> bool: return Content.TERRACE_RECTS[id].has_point(tile))
-		if thing.id in ["unknown", Land.SEED] or had.has(spot) or not land.has(tile) and (not inside or layer == Content.LAND):
+		var inside := terraces.any(func(id: String) -> bool: return Content.TERRACE_RECTS[id].has_point(floor_))
+		if thing.id in ["unknown", Land.SEED] or had.has(spot) or not land.has(floor_) and (not inside or layer == Content.LAND):
 			return false
 		had[spot] = true
 		return true)

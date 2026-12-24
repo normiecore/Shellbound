@@ -478,16 +478,32 @@ func _advance_crab(now: float, was_away: bool) -> void:
 
 
 func terrace_of(tile: Vector2i) -> String:
-	for id: String in state.home.terraces:
-		if Content.rect_of(id).has_point(tile):
+	if House.is_up(tile):
+		return House.level_up(tile) if House.floors(self).has(tile) else ""
+	for id: String in state.home.terraces:  # Asked hundreds of times a frame.
+		if (Content.TERRACE_RECTS[id] if Content.TERRACE_RECTS.has(id) else Content.rect_of(id)).has_point(tile):
 			return id
+	if Land.at(self, tile).is_empty():
+		return ""
 	var level := Content.land_level(tile)
-	return level if level != "" and level in state.home.terraces and not Land.at(self, tile).is_empty() else ""
+	return level if level in state.home.terraces else ""
+
+
+## Everywhere with tiles: the terraces that are open, and the floors above them.
+func levels() -> Array:
+	var out: Array = state.home.terraces.duplicate()
+	for tile: Vector2i in House.floors(self):
+		if terrace_of(tile) not in out:
+			out.append(terrace_of(tile))
+	return out
 
 
 ## Every tile of a terrace, with what has been laid beside it.
 func tiles_of(level: String) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
+	if level.begins_with("above_"):
+		out.assign(House.floors(self).keys().filter(func(t: Vector2i) -> bool: return terrace_of(t) == level))
+		return out
 	var r := Content.rect_of(level)
 	for x in range(r.position.x, r.end.x):
 		for y in range(r.position.y, r.end.y):
@@ -544,6 +560,24 @@ func item_at(tile: Vector2i, ground := false) -> Dictionary:
 	return {}
 
 
+## All that item_at and plant_at would find, for whoever asks about many tiles at once: [tile to what stands or grows
+## there, tile to what lies flat there].
+func standing() -> Array:
+	var solid := {}
+	var flat := {}
+	for item: Dictionary in state.home.items:
+		if Groundwork.is_drawn(item):
+			continue
+		var layer := content.layer_of(item.id)
+		if item.has("tile") and (layer == Content.SOLID or layer == Content.GROUND):
+			for cell in cells(item.id, tile_of(item), int(item.turn)):
+				(solid if layer == Content.SOLID else flat)[cell] = item
+	for plant: Dictionary in state.home.plants:
+		if plant.has("tile") and not solid.has(tile_of(plant)):
+			solid[tile_of(plant)] = plant
+	return [solid, flat]
+
+
 ## Whether somebody can walk through a thing here: under the middle of an arch or a string of lanterns.
 func goes_under(item: Dictionary, tile: Vector2i) -> bool:
 	if item.get("id", "") == "gate":
@@ -591,9 +625,10 @@ func can_place(id: String, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
 	return Rims.under(self, cells(id, tile, turn)).is_empty()
 
 
-## Whether the place itself would have such a thing, whatever stands there now: no pond, and no roof too low for it.
+## Whether the place itself would have such a thing, whatever stands there now: no pond, no stairs, and no
+## roof too low for it.
 func takes(id: String, tile: Vector2i) -> bool:
-	return not Groundwork.is_wet(self, tile) and (House.at(self, tile).is_empty() or not House.is_too_tall(id))
+	return not Groundwork.is_wet(self, tile) and not House.is_stair(self, tile) and (House.at(self, tile).is_empty() or not House.is_too_tall(id))
 
 
 ## Whether nothing stands or grows here and it is dry. Rugs and paths don't count.
@@ -623,7 +658,7 @@ func can_plant(tile: Vector2i, ignore_uid := -1) -> bool:
 	var item := item_at(tile)
 	if terrace_of(tile) == "" or item.is_empty() and not (item_at(tile, true).is_empty() and Groundwork.takes_roots(self, tile)):  # A pot may stand on a rug.
 		return false
-	if not item.is_empty() and not content.is_planter(item.id) or item.is_empty() and Content.ROOM_RECTS.has(terrace_of(tile)):
+	if not item.is_empty() and not content.is_planter(item.id) or item.is_empty() and (House.is_up(tile) or House.is_stair(self, tile) or Content.ROOM_RECTS.has(terrace_of(tile))):
 		return false
 	var plant := plant_at(tile)
 	return plant.is_empty() or int(plant.uid) == ignore_uid

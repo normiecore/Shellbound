@@ -111,7 +111,7 @@ func by_day() -> Array:
 
 
 static func rect_of(level: String) -> Rect2i:
-	return TERRACE_RECTS.get(level, ROOM_RECTS.get(level, Rect2i()))
+	return TERRACE_RECTS[level] if TERRACE_RECTS.has(level) else ROOM_RECTS.get(level, Rect2i())
 
 
 ## The next stop on the shortest way along the coast from one place to another.

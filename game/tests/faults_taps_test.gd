@@ -104,7 +104,7 @@ func case_six_are_out_is_said_once() -> void:
 ## The full home without the many things that came later, which leave nothing else to be seen.
 func roomy() -> Dictionary:
 	var state := Homes.full(sim.content)
-	state.home.items = state.home.items.filter(func(i: Dictionary) -> bool: return not sim.content.objects[i.id].has("set"))
+	state.home.items = state.home.items.filter(func(i: Dictionary) -> bool: return not Groundwork.is_drawn(i) and not sim.content.objects[i.id].has("set"))
 	return state
 
 
