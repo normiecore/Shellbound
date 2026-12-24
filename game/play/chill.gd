@@ -194,10 +194,11 @@ func _step_breath(dt: float, cold: bool) -> void:
 # --- Touching ---------------------------------------------------------------------------------------------------------
 
 
-## How far a touch is from the nearest thing lying on the ice.
+## How far a touch is from the nearest thing lying on the ice, the seal among them.
 func gap_to_find(at: Vector2) -> float:
 	var best := INF
 	if berg():
+		best = game.screen_gap(berg().seal.global_position + Vector3(0, 0.25, 0), at)
 		for i: int in Berg.lying(game.sim, is_warm()):
 			best = minf(best, game.screen_gap(berg().finds[i].global_position + Vector3(0, 0.15, 0), at))
 	return best

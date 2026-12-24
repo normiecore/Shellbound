@@ -493,12 +493,25 @@ func tend_all() -> void:
 			if done.call() or main.chores.busy() or main.hud.toast_text() != "":
 				break
 			await process_frame
-		# Somebody standing in front may have answered instead, or another plant. Then it is touched once more, as a player
-		# would. A touch that nothing answered is never tried again, because that is what this looks for.
-		if not done.call() and not main.chores.busy() and main.hud.toast_text() != "":
+		# Somebody standing in front may have answered instead, or another plant. Then it is touched again, as a player would,
+		# once for each of the four crablets, who may all have something to say. A touch that nothing answered is never tried
+		# again, because that is what this looks for.
+		for tries in 5:
+			if done.call() or main.chores.busy() or main.hud.toast_text() == "":
+				break
 			print("the %s at %s was not reached: \"%s\"" % [plant.id, Sim.tile_of(plant), main.hud.toast_text()])
+			for n in 12:  # What they say may go on for some lines, and until then every touch is theirs.
+				if not main.close.is_on() and not main.hud.is_open():
+					break
+				await tap_at(Vector2(195, 420))
+				await wait(1.0)
 			await wait(5.0)
+			main.hud.hush()
 			await tap_at(await sight_of(plant))
+			for f in 60:
+				if done.call() or main.chores.busy() or main.hud.toast_text() != "":
+					break
+				await process_frame
 		await until(done, "tending the %s at %s, %s" % [plant.id, Sim.tile_of(plant), aim], 15.0)
 		await wait(0.8)
 
