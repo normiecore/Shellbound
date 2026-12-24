@@ -39,7 +39,7 @@ func build() -> void:
 	for id: String in game.content.landings():
 		var shore := Shore.new()
 		game.add_child(shore)
-		await shore.build(game.look, id, game.content.inland_of(id) != "")
+		await shore.build(game.look, id, game.content.further(id).size())
 		shore.set_far(true)
 		shores[id] = shore
 		await Cover.breath()
@@ -62,7 +62,11 @@ func land() -> Shore:
 ## The place the player is standing in: the beach, or what lies further in.
 func part() -> Shore:
 	var shore: Shore = game.shore
-	return shore.inland if shore and shore.inland and game.sim.walked_in != "" else shore
+	if shore and game.sim.walked_in != "":
+		for further: Shore in shore.parts():
+			if further.place == game.sim.walked_in:
+				return further
+	return shore
 
 
 ## Puts out what is lying about and who is there. Called when the crab arrives and when the player steps off.
@@ -134,37 +138,129 @@ func step(dt: float) -> void:
 			shore.glimmer(game.time(), _lying if shore == part() and not busy else 0.0, _wants, game.less_motion())
 		land().animate(game.time(), dt, game.person.position if game.shore else Vector3(99, 0, 99))
 	_mark_hook()
-	if game.mode == game.Mode.SHORE and land().inland:
-		var y: int = game.walker.tile.y
-		var out: float = (land().transform.basis.inverse() * -game.view.global_basis.z).z
-		land().inland.show_trees(y <= 4 or out < 0.72)
-		land().show_details(y <= 6)
-		if game.sim.walked_in == "" and y < -1:
-			_walk_in()
-		elif game.sim.walked_in != "" and y >= 0:
-			game.sim.walk_out()
-			game.view.reframe(shot())
+	if game.mode == game.Mode.SHORE:
+		_keep_place()
+	_roof_over()
 	if riding:
 		game.person.global_position = game.crab.on_claw(STAND)
 		game.person.global_rotation = Vector3(0, game.crab.yaw(), 0)
 
 
-## Over the edge between a beach and the place behind it. The view comes round to face the way they are going.
-func _walk_in() -> void:
-	var first: bool = game.sim.walk_in(game.clock.now())
-	var kind := "dunes" if game.sim.walked_in == "dunes" else "pool"
-	game.view.reframe(kind)
+## The hill's roof is off while the player is under it, and then nothing of the slope in front of it is drawn.
+func _roof_over() -> void:
+	for shore: Shore in shores.values():
+		for part: Shore in shore.drawn():
+			if part.place == Burrows.PLACE:
+				var inside: bool = game.shore == shore and game.sim.walked_in == part.place
+				Burrows.cover(part, not inside)
+				shore.show_outside(not inside)
+
+
+## Which place they are in, by the ground they stand on. A step or two over an edge isn't yet somewhere else, so that
+## nobody who stops there has the view turn to and fro.
+func _keep_place() -> void:
+	var shore := land()
+	if shore.inland == null:
+		return
+	var y: int = game.walker.tile.y
+	var out: float = (shore.transform.basis.inverse() * -game.view.global_basis.z).z
+	for part: Shore in shore.parts():
+		if part != shore:
+			part.show_trees(y <= Shore.ORIGIN[part.place].y + Shore.SIZE + 4 or out < 0.72)
+	shore.show_details(y <= 6)
+	var here: String = game.sim.here()
+	var in_at := Shore.part_at(shore.place, y + 1)  # Two rows in.
+	var out_at := Shore.part_at(shore.place, y)
+	var ways: Array = game.content.further(shore.place)
+	if in_at != here and ways.find(in_at) > ways.find(here):
+		_walk_in(in_at)
+	elif out_at != here and ways.find(out_at) < ways.find(here):
+		_walk_in(out_at)
+
+
+## Over the edge between a beach and a place behind it, or between two of those. The view comes round to face the way
+## they are going.
+func _walk_in(to: String) -> void:
+	if to == land().place:
+		game.sim.walk_out()
+		game.view.reframe(shot())
+		return
+	var first: bool = game.sim.walk_in(game.clock.now(), to)
+	game.view.reframe(shot_in(to))
 	if first:
-		game.hud.say(game.words.arrive[game.sim.walked_in], 4.5)
-		game.nipper.later(game.words.nipper[kind])
-		game.sound.play("arrive")
+		_first_time(to)
+	game.save()
+
+
+func _first_time(to: String) -> void:
+	game.hud.say(game.words.arrive[to], 4.5)
+	game.nipper.later(game.words.nipper[shot_in(to)])
+	game.sound.play("arrive")
+
+
+## The angle a place on foot is seen from.
+static func shot_in(to: String) -> String:
+	return "pool" if to == "green_pool" else to
+
+
+## Through a door (core/ways.gd) and out at another place, behind another landing. The picture goes dark on the way, and
+## the crab is there when it comes back.
+func go_through(way: String) -> void:
+	if game.mode != game.Mode.SHORE or not game.content.places.has(game.sim.here()):
+		return
+	var to: Array = Ways.other_end(way, game.sim.here())
+	_run += 1
+	var run := _run
+	game.hud.hush()
+	game.set_mode(game.Mode.MOVING)
+	game.sound.effect(Ways.ALL[way].sound, 0.8, 0.8)
+	game.view.blink(0.9)
+	await _wait(0.3)
+	if run != _run:
+		return
+	var old: Shore = game.shore
+	var first: bool = game.sim.come_out(to[0], game.clock.now())
+	near = 0.45
+	var shore := land()
+	if old != shore:
+		old.set_far(true)
+		game.shore = shore
+		game.person.reparent(shore)
+		game.chill.place()
+	_begin_dressing()
+	while not _to_dress.is_empty():
+		_dress_next()
+	shore.set_far(false)
+	_roof_over()
+	var pose: Array = pose(game.crab_pose())
+	game.crab.jump_to(pose[0], pose[1])
+	_told.clear()
+	var door: Vector2i = part().spot(to[1])
+	var at := door
+	for d: Vector2i in [Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1)]:  # Beside it, facing away.
+		if not shore.can_walk(at) or at == door and shore.can_walk(door + d):
+			at = door + d
+	game.walker.enter(at, shore.at, shore.can_walk)
+	var away := at - door
+	game.person.rotation.y = atan2(away.x, away.y)
+	game.person.scale = Vector3.ONE * 0.95
+	game.set_mode(game.Mode.SHORE)
+	game.view.rebase(shore.rotation.y)
+	game.view.shot = shot_in(to[0])
+	game.view.recentre()
+	game.island.seen_from(shore.place)
+	if first:
+		_first_time(to[0])
+	elif not game.sim.seen("through_" + way):
+		game.hud.say(Named.about("doris").things.through.trim_prefix("~ "), 5.0)
+	game.sim.mark_seen("through_" + way)
 	game.save()
 
 
 ## Rain that goes up. It waits until the player has had a look round.
 func rain() -> void:
 	await _wait(6.0)
-	if game.shore == null or game.shore.inland == null:
+	if game.shore == null or game.sim.walked_in != "green_pool":
 		return
 	game.shore.inland.start_rain()
 	game.sound.shimmer(40.0)
@@ -311,6 +407,12 @@ func go_up() -> void:
 	crab.sit = 0.75
 	_down = 1.0
 	_ease("near", 1.0, 1.8, Tween.TRANS_SINE)
+	if game.walker.tile.y < -Shore.SIZE:  # A long way in. Nobody has to watch all of the walk back.
+		game.view.blink(0.5)
+		await _wait(0.25)
+		if run != _run:
+			return
+		game.walker.enter(land().spot("entry") + Vector2i(0, -3), land().at, land().can_walk)
 	game.walker.go([land().spot("entry")] as Array[Vector2i], false)
 	await _wait(1.0)
 	if run != _run:
@@ -711,7 +813,7 @@ func _walk_towards(at: Vector2) -> void:
 	var shore: Shore = game.shore
 	var best := Vector2i.ZERO
 	var near := INF
-	for y in range(-Shore.SIZE if shore.inland else 0, Shore.SIZE):
+	for y in range(shore.first_row(), Shore.SIZE):
 		for x in Shore.SIZE:
 			var t := Vector2i(x, y)
 			if shore.can_walk(t):
@@ -818,7 +920,7 @@ func _tile_under(origin: Vector3, ray: Vector3) -> Array:
 	var found: Variant = null
 	if d.y >= 0.0:
 		return [null, INF]
-	for y in range(-Shore.SIZE if shore.inland else 0, Shore.SIZE):
+	for y in range(shore.first_row(), Shore.SIZE):
 		for x in Shore.SIZE:
 			var h := Shore.tile_height(shore.place, Vector2i(x, y))
 			if h < 0.0:
