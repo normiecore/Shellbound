@@ -198,7 +198,7 @@ func nap_beside(who: String) -> void:
 	if uids.is_empty():
 		return
 	var p: SmallCrabs.Pal = me("ann").crabs.at_home.find_pal(uids[0])
-	await until(func() -> bool: return p.path.is_empty() and p.hop.is_empty() and p.pose == "nap", "and lies down")
+	await until(func() -> bool: return p.path.is_empty() and p.hop.is_empty() and p.pose == "nap", "and lies down", 60.0)  # It may have the whole garden to cross, past others.
 	check(gap_to(p, who) < 2.3 and gap_to(p, who) > 0.5, "beside %s: %.2f" % [who, gap_to(p, who)])
 	await until(func() -> bool:
 		var theirs: SmallCrabs.Pal = away(who).pals.find_pal(uids[0])
