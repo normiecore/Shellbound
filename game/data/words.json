@@ -96,6 +96,7 @@
   "teapot": "Hang on. That matches my hat.",
   "question": "That was scratched from the inside, you know. How does a crab get into a teapot?",
   "question_late": "I've been thinking about that old teapot. The crab in the lid was scratched from the inside. How does a crab get into a teapot?",
+  "hut": "It went in small! I've been lying awake over that.",
   "below": "It used to fit in a bell. All this time I've been going about as if I was the small one.",
   "pool": "All my years on this crab, and nobody ever said there was a pool.",
   "s_steps": "Those are worn in the middle. Somebody used them a lot.",
@@ -133,7 +134,16 @@
   "stand": "Touch yourself, or the grass behind you, to stand up again.",
   "go_down": "Go down to the beach",
   "stay": "Ask {crab} to stay here a while",
+  "bits": {
+   "shell": ["An empty shell. You put it back, in case somebody small is looking for one.", "This one has a chip in it. It stays with the others."],
+   "weed": ["Weed from the last tide. The next one will be back for it."],
+   "starfish": ["A starfish. It's holding on, so you leave it be."],
+   "coral": ["A bit of old coral. It weighs next to nothing. You put it back."],
+   "sand_dollar": ["A sand dollar. There's nothing here to spend it on, so it stays."],
+   "glass": ["Glass, worn smooth by the sea. It looks best where it is."]
+  },
   "look_at": {
+   "pipe": ["A bit of stovepipe, sticking out of a dune. There may be a stove on the end of it.", "A stovepipe. The rest is under a good deal of sand."],
     "palm": ["Coconut palm. They lean towards the sea so the nuts can float off.", "A palm. Something small is living up there, going by the noise."],
     "pandanus": ["A pandanus. The fruit looks like a pineapple that has come apart."],
     "rock": ["A good solid rock. Warm on top.", "A rock. The tide has worn one side smooth.", "Little shells are stuck all round the bottom of it."],
@@ -181,7 +191,7 @@
   "gap": {"goal": "Follow the gap in the grass", "say": "Something wide came through this grass once. About as wide as {crab}. Shall we follow it?", "stuck": "The gap in the grass goes up this way. Touch the far end of it."},
   "garden": {"goal": "Decide about the old garden", "say": "That garden's been on its own a long time. We could tidy it, or not.", "stuck": "The old shell is up here. Touch it if you've made up your mind about the garden."},
   "ines": {"goal": "Say hello to the woman writing", "say": "Somebody's sitting in the cave, writing things down. Go and see what.", "stuck": "That's Ines, over here with the notebook. Touch her to say hello."},
-  "stones": {"goal": "Ring the stone that hums", "say": "Hear that hum? One of these three stones shivers along with it. Touch that one.", "stuck": "This stone, the middle one. It shivers every time the cave hums. Touch it."},
+  "stones": {"goal": "Ring the stone that hums", "say": "The cave is humming, and one of these three stones shivers along with it. Touch that one.", "stuck": "This stone, the middle one. It shivers every time the cave hums. Touch it."},
   "below": {"goal": "See where the steps go", "say": "There are steps behind that slab, and there's a light down there. After you.", "stuck": "The steps go down here, behind the slab. Touch the dark bit."},
   "stone": {"goal": "Ask Ines about the big stone", "say": "Ines keeps looking at that boulder. I think there's a question coming.", "stuck": "Ines wanted to ask you about the boulder. Touch her again."},
   "nell": {"goal": "Say hello to Nell", "say": "Somebody's down here after all. Go and say hello.", "stuck": "That's Nell, over here by the water. Touch her to say hello."},
@@ -251,7 +261,7 @@
   "see_again": {"goal": "Go back to {place}", "say": "We never finished looking round {place}. Touch {crab}'s eyes and pick it.", "stuck": "There was more to see at {place}. Touch {crab}'s big eyes, then {place}."},
   "story_here": {"goal": "Finish looking round {place}", "say": "There's something at {place} we never got to the bottom of. Touch the shore and I'll show you.", "stuck": "We weren't done at {place}. Touch the shore and we'll go down."},
   "cup": {"goal": "Let the teacup down to the sea", "say": "There's a cup on a string at the edge, out over the sea. Touch it and let it down. Somebody always gets in.", "stuck": "The cup, here, on the bent rod at the edge of the garden. Touch it."},
-  "tree_frog": {"names": {"frog": "tree_frog", "water bowl": "water_bowl", "taro plants": "taro"}, "goal": "Make a home for a frog", "say": "Hear that croaking by the river? It wants a home. A water bowl and two taro plants would do it.", "stuck": "We were after a frog. {have} of {need} so far. It wants a water bowl and two taro plants."},
+  "tree_frog": {"names": {"frog": "tree_frog", "water bowl": "water_bowl", "taro plants": "taro"}, "goal": "Make a home for a frog", "say": "There's a small green frog by the river, calling and calling. It wants a home. A water bowl and two taro plants would do it.", "stuck": "We were after a frog. {have} of {need} so far. It wants a water bowl and two taro plants."},
   "hawk_moths": {"names": {"hawk moths": "hawk_moths", "lantern": "lantern", "moonflowers": "moonflower"}, "goal": "Bring the hawk moths home", "say": "Hawk moths come for a lantern and two moonflowers. Worth staying up for.", "stuck": "We were after hawk moths. {have} of {need} so far. They want a lantern and two moonflowers."},
   "pool": {"goal": "Follow the river up", "say": "See the flat stones by the river? I've never followed them. Shall we?", "stuck": "The flat stones start here, beside the river. Touch the ground further up and we'll follow them."},
   "pool_home": {"goal": "See where the river comes from", "say": "There are stones leading up beside this river. Touch the shore and we'll see where they go.", "stuck": "We never followed those stones up the river. Touch the shore and we'll have a look."},
@@ -261,6 +271,8 @@
   "frogs": {"goal": "Turn the stone frogs", "say": "That stone frog's spitting at nobody. Touch it and it turns. I think it wants to be looking at the next one.", "stuck": "The water's got as far as this frog. Touch it till it looks at the next one along."},
   "bath": {"goal": "See what's behind the arch", "say": "There's a way along the bottom now, and an arch at the end of it with the light on. After you.", "stuck": "The steps go down here, and the stones go all the way across. Touch the arch by the fall."},
   "lamps": {"goal": "Look at the lamps in the water", "say": "Look at those lamps, on the old landing. Now look at them in the water. Somebody's got it wrong, and I don't think it's the water.", "stuck": "This lamp shows one thing and the water under it shows another. Touch the lamp and it turns."},
+  "prints": {"goal": "Follow the footprints in the wet sand", "say": "Somebody's been along here in boots. You can only see it where it's wet. Touch the last ones, and bring some sea with you.", "stuck": "They stop here, where the sand goes dry. Touch them, then pull the water up after your finger."},
+  "hut": {"goal": "Look inside the buried hut", "say": "There's a whole hut under there. I'd been using it as a hill. After you.", "stuck": "The hatch, in the roof here. Touch it and we'll go down."},
   "washing": {"goal": "Look at the picture by the washing", "say": "Nell's put a picture out, by the washing line. It's the same washing, if you look. It isn't in the same order.", "stuck": "The washing hangs one way in the picture and another way on the line. Touch something and it moves along."},
   "cupboard": {"goal": "Look under Nell's stairs", "say": "That little door under Nell's stairs has come open. I'd go in first, only it's the sort of thing you'd want to see.", "stuck": "The red door at the side of Nell's hut, under the steps. Touch it and we'll go in."},
   "jetty": {"goal": "Take it out to Nell", "say": "Nell's at the end of the jetty. She's never out there at this hour. I think it's about what you've got.", "stuck": "Nell, at the end of the jetty. Touch her."},
@@ -371,6 +383,46 @@
    "buckets": "A bucket, in the bucket. There may be more to it.",
    "fish": "A fish. It says this isn't where it was going."
   }
+ },
+ "prints": {
+  "nipper": "There are footprints at the water's edge, and then there aren't. I think they need the sea.",
+  "first": "Boots, and somebody very small beside them. They stop where the sand is dry. Pull the water up with a finger.",
+  "again": "They go on from here, if you bring some more sea.",
+  "far": "That's as far as it will run from here. The sand has drunk the rest.",
+  "hollows": [
+   "The water stays here. Two boots, and about ten very small feet.",
+   "Something round was put down here. Then it got up and walked.",
+   "Now the boots are in front, and not looking where they're going.",
+   "Both of them stop here. So does the water. It's going down somewhere."
+  ],
+  "open": "There's a roof under there. It comes with a hatch."
+ },
+ "hut": {
+  "first": "A candle, a bedsheet, and some beach on strings. The one in front of the candle turns.",
+  "again": "The candle hasn't got any shorter.",
+  "after": "They turn a little, to see who it is.",
+  "pictures": [
+   "A small person in a scarf, taking a teapot for a walk. There's somebody in the teapot.",
+   "Later. The teapot has learnt to go for walks on its own.",
+   "Later still. It has moved into the big pot, the one for visitors, and kept the small one as a hat."
+  ],
+  "done": "So that's how a crab gets into a teapot. It goes in small.",
+  "pot": "A big teapot, with a ladder up to it and a doormat. Somebody small has wiped their feet, all of them.",
+  "ask": "Nobody has had tea out of it for a long time. It would just about go in a satchel.",
+  "take": "Take it home",
+  "leave": "Leave it here for now",
+  "got": "Big teapot",
+  "taken": "Somebody used to live in this. The mat comes with it.",
+  "home": [
+   "Nobody in. The lid's off, so they can't have gone far.",
+   "It's still a bit warm. That's not from tea.",
+   "It would do eight for tea, or one for the night."
+  ],
+  "home_taken": [
+   "Somebody's in. They'd like the lid left where it is.",
+   "A small knock comes back.",
+   "It's taken. There may be a queue."
+  ]
  },
  "washing": {"first": "It's the same washing, in an old picture. Somebody had it in a different order.", "again": "The picture hasn't changed its mind. The washing could.", "right": "That one has caught the wind. It must be where it goes.", "sees": "%s has seen the washing. It used to mean somebody was in.", "open": "The far end of the line has let go. There's a door open under Nell's stairs.", "after": "It hangs the way it used to. You could see it from a long way out.", "tied": "Tied shut, with the far end of the washing line. It would have to come loose from there.", "shut": "The cupboard under Nell's stairs. The washing line's tied to it, and it's in no hurry."},
  "cupboard": {"first": "It smells of soap. There's one round box in here, and it's bigger than any hat.", "again": "The boxes are as you left them.", "after": "Only the boxes now, and the smell of soap.", "lift": "The lid is loose. A finger would lift it.", "pictures": ["The ferry, with a garden on. A small person in a scarf has come to see it off.", "The old shell, with a door in it. She's shorter on this one.", "A bell with eyes. Shorter again. She's waving at it.", "The bath. She'd have needed that ladder.", "The bucket. They're getting smaller, the pair of them.", "A teapot, out for a walk. The scarf is nearly bigger than she is."], "cup": "Tissue paper, and a teacup. There aren't any more boxes.", "scratch": "There's a crab scratched in the bottom, from the inside. It's about as big as a button.", "ask": "It has a chip in it. Somebody might like to have this back.", "take": "Take it out to Nell", "leave": "Leave it a minute", "sock": "One sock. It has been in here longer than the boxes.", "home": ["%s looks round at once. It knows that cup.", "%s puts a claw up, to check you've still got it.", "%s leans in, and thinks better of it. Not with the garden on."]},
@@ -534,6 +586,7 @@
   "small_lantern_string": "As bright as six fireflies.",
   "half_shell": "Half a shell. Somebody somewhere has the other half.",
   "deep_bell": "Somebody small lived in this until they weren't. There's a crab scratched on it.",
+  "big_teapot": "Somebody small lived in it, and kept a smaller one as a hat. The lid stays off.",
   "first_cup": "This is where the crab began. It still likes to know where it is.",
   "ferry_bucket": "The crab used to fit in it. Let it down over the edge.",
   "tin_bath": "It has been a bath, a house and a hat. It's a bath again now.",

@@ -7,6 +7,7 @@ const DRINKING := 14.0  ## Seconds small animals stay round a bowl that has just
 var game: Node
 var _rung := -99.0
 var _answers := 0
+var _knocks := 0
 var _dips := 0
 var _knew := -99.0
 var _waves := 0
@@ -44,6 +45,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		"deep_bell": _bell(thing)
 		"first_cup": _first_cup(thing)
 		"tin_bath": _tin_bath(thing)
+		"big_teapot": _big_teapot(thing)
 		"keepsake_shelf": _shelf(thing)
 		Cups.DRESSER: game.cups.open_page()
 		Bond.SHELL: game.bond.take(thing)
@@ -131,6 +133,19 @@ func _tin_bath(bath: Dictionary) -> void:
 		return
 	game.hud.say(game.words.bath.home[_dips], 4.5)
 	_dips += 1
+
+
+## A knock on the side, and whoever is in there looks up.
+func _big_teapot(pot: Dictionary) -> void:
+	game.sound.effect("place_clay", 1.35, 0.6)
+	game.home.pop(int(pot.uid), 0.06, false)
+	game.buzz(0.15)
+	var taken: bool = game.crabs.at_home.is_taken(int(pot.uid))
+	var lines: Array = game.words.hut.home_taken if taken else game.words.hut.home
+	if taken:
+		game.sound.effect("scuttle", 1.2, 0.5)
+	game.hud.say(lines[_knocks % lines.size()], 4.5)
+	_knocks += 1
 
 
 ## An empty pot wants a seed. One with a plant in it is touched as a plant, so it never gets here.

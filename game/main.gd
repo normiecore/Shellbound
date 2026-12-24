@@ -741,7 +741,7 @@ func _aim_view(dt: float) -> void:
 		var there := middle.lerp(person.global_position, clampf(1.5 - view.zoom, 0.5, 1.0))
 		view.follow(dt, crab.yaw(), there + Vector3(0, 0.4, 0))
 	view.pace = lerpf(view.pace, 2.2, 1.0 - exp(-dt * 0.8))
-	look.keep_clear(view.position, shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO, view.shot in ["shore", "pool", "frogs", "lamps", "behind", "cliff", "cave"] or view.shot == "framed" and view.framed.get("clear", false))
+	look.keep_clear(view.position, shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO, view.shot in ["shore", "pool", "frogs", "lamps", "hut", "behind", "cliff", "cave"] or view.shot == "framed" and view.framed.get("clear", false))
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - dt)
 		view.position += Vector3(sin(_time * 31.0), sin(_time * 37.0 + 1.0), 0) * 0.07 * minf(_shake, 1.0)
@@ -1315,6 +1315,9 @@ func _first_touch(at: Vector2) -> void:
 		if tile != null:
 			sound.play("step")
 			walker.go([tile] as Array[Vector2i], false)
+		if tile == null or not hands.thing_at(at).is_empty():  # The young tree has green leaves and soil round it, so it is easily mistaken for the seedling.
+			travel.untouched = -4.0
+			nipper.say(words.nipper.nudge)
 		return
 	_watered = true
 	hud.hush()
@@ -1372,7 +1375,7 @@ func _land_behind(at: Vector2) -> bool:
 
 
 ## The angle nearest to this one from which no part of the giant crab hides the player or what they are being shown,
-## and no log or rock on the beach hides that either.
+## no log or rock on the beach hides that either, and no ice stands in the way.
 func _clear_of_crab(to: float, world: Vector3) -> float:
 	var middle: Vector3 = person.global_position + Vector3(0, 0.9, 0)
 	var eye := view.global_position - middle
@@ -1389,6 +1392,9 @@ func _clear_of_crab(to: float, world: Vector3) -> float:
 				for p: Vector3 in [middle, world + Vector3(0, 0.4, 0)]:
 					if box.has_point(inside * from) or box.intersects_segment(inside * p, inside * from):
 						hidden += 1
+			if shore.berg:  # The tall ice is as good at hiding things as the crab is.
+				for p: Vector3 in [middle, world + Vector3(0, 0.4, 0)]:
+					hidden += 2 * int(Iceberg.hides(shore.to_local(p), shore.to_local(from)))
 			hidden += int(shore.hides(world + Vector3(0, 0.15, 0), from)) + int(is_behind_us(world, from))
 			var ahead := Vector2(middle.x - from.x, middle.z - from.z)
 			if absf(ahead.angle_to(Vector2(world.x - from.x, world.z - from.z))) > atan(0.8 * half):  # Out of the picture.

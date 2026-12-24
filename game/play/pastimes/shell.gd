@@ -7,12 +7,14 @@ const PLACE := "long_sand"
 const TILE := Vector2i(7, 14)
 const STAND := Vector2i(9, 13)
 const TURNED := PI - 0.55  ## Which way its mouth looks: up the beach, at whoever comes.
+const LEANS := 0.10
 const SLIDE := 900.0  ## Points a thumb slides for the whole way.
 const TAP := 0.15
 const FASTEST := 0.13  ## Of the whole way, each second.
 const BY_ITSELF := 0.88
 const RIBS := 18.0  ## To a turn.
 const ASIDE := Vector3(0, 90.0, 0)  ## Where its inside is, out of sight above the beach.
+const TREMBLE := 1.8
 const LOOK := 6.0  ## How far ahead the view looks, which is the middle of the last room.
 const NIPPER := "There's a shell on Long Sand taller than you are. I don't live in it. Somebody does, though. You can hear them."
 const FIRST := "Go on in. Slide a thumb."
@@ -42,6 +44,8 @@ var _pressed := 0.0
 var _rib := 0
 var _gone := -1.0
 var _calls := 6.0
+var _tremble := 0.0  ## Seconds it still trembles after calling.
+var _glow: MeshInstance3D
 var _over := -1  ## Which one the thumb is on, so that sliding along plays each once.
 
 
@@ -50,7 +54,7 @@ func build() -> void:
 	if _shore == null:
 		return
 	_shell = game.look.put_mesh(ListeningModels.piece("shell"), _shore, _shore.at(TILE) + Vector3(0, -0.10, 0))
-	_shell.rotation = Vector3(0.05, TURNED, 0.10)
+	_shell.rotation = Vector3(0.05, TURNED, LEANS)
 	_shell.scale = Vector3.ONE * 1.12
 	Contact.under(_shell, Vector2(1.05, 0.95), 0.8)
 	_shore.set_far(true)
@@ -68,6 +72,10 @@ func idea() -> Dictionary:
 
 func _mouth() -> Vector3:
 	return _shell.to_global(ListeningModels.MOUTH)
+
+
+func to_see() -> Vector3:
+	return _shell.to_global(Vector3(-0.1, 0.85, 0)) if _shore != null and game.shore == _shore and game.sim.walked_in == "" else Vector3.INF
 
 
 func gap_ashore(at: Vector2) -> float:
@@ -297,6 +305,7 @@ func step(dt: float) -> void:
 		_gone -= dt
 		if _gone <= 0.0:
 			_put_away()
+	_show_call(dt)
 	if game.shore != _shore and not on:
 		if stage != LISTENING:
 			_put_away()
@@ -368,6 +377,28 @@ func _turn_shell() -> void:
 	_last.transform = Transform3D(Basis(Vector3.UP, -left * TAU).scaled(Vector3.ONE * small), Vector3.ZERO) * there
 
 
+## For whoever can't hear it call: it trembles, and light runs out over the sand from its foot.
+func _show_call(dt: float) -> void:
+	if _tremble <= 0.0:
+		return
+	_tremble = maxf(0.0, _tremble - dt)
+	if _glow == null:
+		_glow = MeshInstance3D.new()
+		var card := PlaneMesh.new()
+		card.size = Vector2.ONE * 4.6
+		_glow.mesh = card
+		_glow.material_override = ShaderMaterial.new()
+		_glow.material_override.shader = load("res://look/shaders/shiver.gdshader")
+		_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_glow.set_meta("no_shadow", true)
+		_shore.add_child(_glow)
+		_glow.position = _shore.at(TILE) + Vector3(0, 0.06, 0)
+	var k := 1.0 - _tremble / TREMBLE
+	_glow.visible = _tremble > 0.0
+	_glow.material_override.set_shader_parameter("k", k)
+	_shell.rotation.z = LEANS + (0.0 if _tremble <= 0.0 or game.less_motion() else 0.014 * sin(k * PI) * sin(game.time() * 48.0))
+
+
 ## Somebody ashore nearby hears it, faintly, and not often.
 func _call(dt: float) -> void:
 	_calls -= dt
@@ -376,6 +407,7 @@ func _call(dt: float) -> void:
 	_calls = randf_range(14.0, 26.0) if not on else randf_range(3.0, 5.0)
 	var far := _shore.to_local(game.person.global_position).distance_to(_shell.position)
 	if on or far < 5.0 and game.travel.untouched < 40.0:
+		_tremble = 0.0 if on else TREMBLE
 		for i in 3:
 			var tween := create_tween()
 			tween.tween_interval(0.35 * i)

@@ -2,7 +2,7 @@ class_name SharedModels
 extends RefCounted
 ## What friends build together, the little copies they take home, and the parcels they leave. Drawn like ObjectModels.
 
-const HEIGHT := {"sandcastle": 1.05, "driftwood_arch": 2.2, "lantern_string": 2.1, "feast_table": 0.55, "parcel": 0.4, "half_shell": 0.5, "deep_bell": 0.95, "tin_bath": 0.40, "ferry_bucket": 1.1, "first_cup": 0.70, "mending_tray": 0.95,
+const HEIGHT := {"sandcastle": 1.05, "driftwood_arch": 2.2, "lantern_string": 2.1, "feast_table": 0.55, "parcel": 0.4, "half_shell": 0.5, "deep_bell": 0.95, "tin_bath": 0.40, "big_teapot": 0.80, "ferry_bucket": 1.1, "first_cup": 0.70, "mending_tray": 0.95,
 	"small_sandcastle": 0.5, "small_driftwood_arch": 0.75, "small_lantern_string": 0.75, "small_feast_table": 0.3,
 	"patchwork": SewingModels.HEIGHT.patchwork, "patchwork_cushion": SewingModels.HEIGHT.patchwork_cushion}
 const WOOD := Color("a98a66")
@@ -48,6 +48,11 @@ static func _tin_bath(m: MeshKit) -> void:
 	m.xf = Transform3D(Basis.IDENTITY, Vector3(0, WATER.tin_bath, 0))
 	BathModels.tin_water(m, 0.84)
 	m.xf = Transform3D()
+
+
+## The big teapot out of the buried hut, with its lid beside it.
+static func _big_teapot(m: MeshKit) -> void:
+	HutModels.big_pot(m)
 
 
 ## The bucket from the ferry boathouse. The crab was carried about in it once.
