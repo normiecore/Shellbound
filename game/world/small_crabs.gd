@@ -600,7 +600,7 @@ func _think(p: Pal) -> void:
 		return
 	if randf() < 0.16 and _bathes(p):
 		return
-	if randf() < 0.20 and _waits_for_the_pot(p):
+	if _rules.sim.state.home.items.any(func(t: Dictionary) -> bool: return t.id == "big_teapot") and randf() < 0.20 and _waits_for_the_pot(p):
 		return
 	if randf() < 0.62 and _do_habit(p):
 		return
@@ -620,13 +620,9 @@ func _bathes(p: Pal) -> bool:
 func _waits_for_the_pot(p: Pal) -> bool:
 	var at := _beside(p, ["big_teapot"], false, true)
 	if not at.is_empty():
-		go(p, at[0], {"on": at[2], "pose": "nap" if randf() < 0.4 else "sway", "for": 26.0})
-		return true
+		return go(p, at[0], {"on": at[2], "pose": "nap" if randf() < 0.4 else "sway", "for": 26.0})
 	at = _beside(p, ["big_teapot"])
-	if at.is_empty():
-		return false
-	go(p, at[0], {"face": at[1], "for": 14.0})
-	return true
+	return not at.is_empty() and go(p, at[0], {"face": at[1], "for": 14.0})
 
 
 ## Whether one of them sits on or in a thing now.

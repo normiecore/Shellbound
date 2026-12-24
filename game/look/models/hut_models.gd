@@ -229,11 +229,11 @@ static func stand(m: MeshKit) -> void:
 		var a := i * TAU / 3.0 + 0.5
 		m.stick(Vector3(cos(a) * 0.22, 0.18, sin(a) * 0.22), Vector3(cos(a) * 0.29, 0.0, sin(a) * 0.29), 0.032, Color("8d6641"), 6)
 	for d: float in [-0.055, 0.055]:
-		m.stick(Vector3(d + 0.10, 0.0, 0.44), Vector3(d + 0.10, 0.23, 0.29), 0.011, PALE, 5)
+		m.stick(Vector3(d + 0.10, 0.0, 0.40), Vector3(d + 0.10, 0.23, 0.29), 0.011, PALE, 5)
 	for i in 3:
-		m.stick(Vector3(0.04, 0.05 + 0.065 * i, 0.408 - 0.042 * i), Vector3(0.16, 0.05 + 0.065 * i, 0.408 - 0.042 * i), 0.009, PALE, 5)
+		m.stick(Vector3(0.04, 0.05 + 0.065 * i, 0.373 - 0.034 * i), Vector3(0.16, 0.05 + 0.065 * i, 0.373 - 0.034 * i), 0.009, PALE, 5)
 	m.stuff = "cloth"
-	m.box(Vector3(0.10, 0.012, 0.52), Vector3(0.20, 0.016, 0.11), Color("c9614a"), Vector3(0, 0.12, 0), 0.006)
+	m.box(Vector3(0.10, 0.012, 0.445), Vector3(0.20, 0.016, 0.09), Color("c9614a"), Vector3(0, 0.12, 0), 0.006)
 	m.stuff = ""
 
 
@@ -255,10 +255,10 @@ static func big_pot(m: MeshKit) -> void:
 		var r := lerpf(0.185, 0.245, v)
 		return foot + Vector3(cos(u * TAU) * r, 0.515 - 0.17 * v, sin(u * TAU) * r), GLAZE.darkened(0.35), true, false)
 	m.ball(foot + Vector3(0, 0.36, 0), Vector3(0.24, 0.006, 0.24), Color("33484c"), 18, 4)
-	m.tube([foot + Vector3(0.24, 0.17, 0), foot + Vector3(0.39, 0.22, 0), foot + Vector3(0.455, 0.36, 0), foot + Vector3(0.52, 0.45, 0)], [0.085, 0.062, 0.043, 0.036], GLAZE, 12, 14)
-	m.ball(foot + Vector3(0.522, 0.455, 0), Vector3(0.026, 0.014, 0.026), Color("33484c"), 8, 4)
+	m.tube([foot + Vector3(0.24, 0.17, 0), foot + Vector3(0.36, 0.23, 0), foot + Vector3(0.41, 0.36, 0), foot + Vector3(0.455, 0.45, 0)], [0.085, 0.062, 0.043, 0.036], GLAZE, 12, 14)
+	m.ball(foot + Vector3(0.457, 0.455, 0), Vector3(0.026, 0.014, 0.026), Color("33484c"), 8, 4)
 	m.tube([foot + Vector3(-0.23, 0.40, 0), foot + Vector3(-0.40, 0.42, 0), foot + Vector3(-0.44, 0.27, 0), foot + Vector3(-0.36, 0.14, 0), foot + Vector3(-0.25, 0.12, 0)], [0.030, 0.030, 0.030, 0.028, 0.030], GLAZE.darkened(0.08), 9, 22)
-	m.xf = Transform3D(Basis(Vector3.RIGHT, 1.18) * Basis(Vector3.BACK, 0.0), Vector3(-0.21, 0.175, 0.38))
+	m.xf = Transform3D(Basis(Vector3.RIGHT, 1.18) * Basis(Vector3.BACK, 0.0), Vector3(-0.21, 0.175, 0.34))
 	lid(m)
 	m.xf = Transform3D()
 	m.stuff = ""
