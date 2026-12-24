@@ -3,7 +3,7 @@ extends Pastime
 ## into it. What is drawn stays for as long as the crab does, however often the game is closed. Only the sea takes it: a
 ## touch on its edge lets one wave come up, and when the crab has moved on, the tide has been over it.
 ##
-## Kept: {stop, at, lines, things}. `lines` is everything pressed into the sand in order, each a list of whole numbers that
+## Kept: {stop, at, lines, things, left}. `left` is there while shells the sea gave for a drawing lie on the sand. `lines` is everything pressed into the sand in order, each a list of whole numbers that
 ## begins with what it is: 0 a line (see SandRelief), 1 the print of a thing, 2 small footprints, 3 a ring of shells.
 
 enum { LINE, PRINT, FEET, RING }
@@ -29,9 +29,11 @@ const RUN := 1.25  ## Seconds a wave takes to come up,
 const BACK := 1.45  ## when it begins to go back,
 const OVER := 3.3  ## and when it has gone.
 const MOST := 12000  ## Letters the lines may take up in a save.
+const ENOUGH := 2  ## Lines in a drawing before the sea gives anything for it.
 const AWAY := 3600.0  ## How long somebody small needs to find a drawing.
 ## Where the things lie before anyone has moved them: across, towards the sea, and turn.
 const LYING := [[1.40, -0.20, 3.5], [1.68, -0.34, 2.2], [2.08, -0.46, 0.5], [2.06, -0.14, 0.9], [1.46, -0.52, -0.25]]
+const LEFT := [Vector2(0.36, 0.60), Vector2(0.54, 0.70), Vector2(0.68, 0.58)]  ## Where the sea leaves its shells, as shares of the drawing.
 const STICK := [Vector2(0.17, 1.42), Vector2(0.05, 0.42)]  ## Its tip, and where its other end points.
 ## What each thing leaves in the sand: dents as [across, along, reach, how deep], in points of the picture.
 const PRINTS := [
@@ -50,6 +52,7 @@ var _set := Node3D.new()  ## The stick and what lies beside it.
 var _stick: MeshInstance3D
 var _things: Array[Node3D] = []
 var _ring: MultiMeshInstance3D
+var _left := Node3D.new()  ## The shells the sea has left.
 var _todo: Array = []  ## Kept lines that have still to be pressed in.
 var _pressed_in := 0  ## What is in the picture, to tell whether it has to be drawn again.
 var _check := 0.0
@@ -110,6 +113,13 @@ func build() -> void:
 	_ring.material_override = game.look.paint
 	_ring.visible = false
 	_set.add_child(_ring)
+	for i in LEFT.size():
+		var shell: MeshInstance3D = game.look.put_mesh(SandModels.small_shell(), _left)
+		shell.scale = Vector3.ONE * (1.9 - 0.2 * i)
+		shell.rotation.y = i * 2.1
+	_left.add_child(Shore._star())
+	_left.visible = false
+	_set.add_child(_left)
 	_set.visible = false
 
 
@@ -189,6 +199,31 @@ func _look_after() -> void:
 	for i in _things.size():
 		_lay(i)
 	_held = 0.0
+	_show_left()
+
+
+func _show_left() -> void:
+	_left.visible = kept().has("left")
+	for i in LEFT.size():
+		_left.get_child(i).position = _on_sand(LEFT[i] * SIZE, 0.012)
+	_left.get_node("star").position = _on_sand(LEFT[1] * SIZE, 0.14)
+
+
+## They glint one breath in four, as whatever lies on a beach does.
+func _glint() -> void:
+	var star: Node3D = _left.get_node("star")
+	var t := fposmod(_for, 3.6) / 0.85
+	star.visible = game.view.still or t < 1.0
+	star.scale = Vector3.ONE * (0.45 if game.view.still else maxf(0.01, 0.6 * sin(t * PI)))
+
+
+func _take_left() -> void:
+	kept().erase("left")
+	_left.visible = false
+	var n := Links.take_shells(game.sim, _place, game.clock.now())
+	sound("pick", 0.5, 1.1)
+	game.hud.got(game.words.links.shells % n)
+	game.save()
 
 
 func _thing_at(i: int) -> Array:
@@ -297,6 +332,8 @@ func step(dt: float) -> void:
 		_hour_check = false
 		_somebody_was_here()
 	_for += dt
+	if _left.visible:
+		_glint()
 	_draw_on(dt)
 	_move_things(dt)
 	_move_stick(dt)
@@ -456,6 +493,9 @@ func _take_hold(at: Vector2) -> void:
 		_hold = "sea"
 		return
 	if _wave >= 0.0:
+		return
+	if _left.visible and LEFT.any(func(p: Vector2) -> bool: return game.screen_gap(_sheets[_place].global_transform * _on_sand(p * SIZE, 0.0), at) < TOUCH):
+		_take_left()
 		return
 	var best := TOUCH
 	for i in _things.size():
@@ -653,6 +693,12 @@ func _smooth() -> void:
 	_todo.clear()
 	relief.clear()
 	_ring.visible = false
+	if kept().lines.size() >= ENOUGH and Links.leaves_shells(game.sim, game.clock.now()):
+		kept().left = true
+		_show_left()
+		if not game.sim.seen("sand_shells"):
+			game.sim.mark_seen("sand_shells")
+			say(game.words.links.sand)
 	kept().lines = []
 	kept().at = game.clock.now()
 	game.sim.dirty = true

@@ -1,10 +1,15 @@
 class_name Wardrobe
 extends RefCounted
-## The rules for clothes. A garment is worn, on a washing line, on a scarecrow, or in the sewing basket, and is never lost.
-## Saved in state.wardrobe as {items: [{uid, id, dye, at, line_uid, peg, hung_utc, worn_utc}], next_uid}.
+## The rules for clothes. A garment is worn, on a washing line, on a scarecrow, on a friend, or in the sewing basket, and is never lost.
+## Saved in state.wardrobe as {items: [{uid, id, dye, at, line_uid, peg, hung_utc, worn_utc}], next_uid, loved}.
+## What an animal wears is one of these garments with at = "friend" and who = its key: "crab:<uid>" for a small crab,
+## "animal:<uid>" for one of core/kin.gd, and "crablet:<name>". Nothing about clothes is saved with the animal itself.
+## `loved` has the kinds whose favourite the player has found. A garment may also have "own", the key of somebody who came
+## with it, and later "material" and "finish", which look_of passes on to whoever draws it.
 
 const PEGS := 4
 const SLOTS := ["head", "body", "neck", "feet"]
+const FITS_ANYONE := ["head", "neck"]  ## What a small crab or an animal can wear. The rest is cut for a person.
 const SUN_DRIED := 3600.0  ## Hung this long, a thing is warm from the sun for the rest of the visit.
 
 static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/clothes.json"))
@@ -53,6 +58,9 @@ static func ensure(sim: Sim, now: float) -> void:
 ## Anything said to hang on a line that is no longer there is in the basket after all.
 static func _gather_loose(sim: Sim) -> void:
 	for item: Dictionary in items(sim):
+		if item.at == "friend" and not _is_here(sim, str(item.get("who", ""))):
+			_free(item)
+			continue
 		var on: String = {"line": "washing_line", "scarecrow": "scarecrow"}.get(item.at, "")
 		if on != "" and not Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == on and int(i.uid) == int(item.line_uid)):
 			item.merge({"at": "basket", "line_uid": null, "hung_utc": null}, true)
@@ -119,7 +127,96 @@ static func in_basket(sim: Sim) -> Array:
 
 ## How a garment is drawn: enough to tell two different ones apart, and the same for two alike.
 static func look_of(item: Dictionary) -> Dictionary:
-	return {"id": item.id, "dye": item.dye if item.dye != null else ""}
+	var out := {"id": item.id, "dye": item.dye if item.dye != null else ""}
+	for more: String in ["material", "finish"]:
+		if item.get(more) != null:
+			out[more] = item[more]
+	return out
+
+
+# --- On an animal -----------------------------------------------------------------------------------------------------
+
+
+## What somebody has on, by slot, as it is drawn. For Outfit.put_on().
+static func on(sim: Sim, who: String) -> Dictionary:
+	var out := {}
+	for item: Dictionary in items_on(sim, who):
+		out[about(item.id).slot] = look_of(item)
+	return out
+
+
+static func items_on(sim: Sim, who: String) -> Array:
+	return items(sim).filter(func(i: Dictionary) -> bool: return i.at == "friend" and i.get("who") == who)
+
+
+## Puts a garment on somebody. What they had there goes into the basket. It stays on until the player takes it off.
+static func lend_to(sim: Sim, uid: int, who: String) -> bool:
+	var item := by_uid(sim, uid)
+	if item.is_empty() or item.at == "friend" and item.get("who") == who or about(item.id).slot not in FITS_ANYONE:
+		return false
+	for other: Dictionary in items_on(sim, who):
+		if about(other.id).slot == about(item.id).slot:
+			_free(other)
+	_free(item)
+	item.merge({"at": "friend", "who": who}, true)
+	sim.mark_seen("dressed_friend")
+	sim.dirty = true
+	return true
+
+
+## Somebody turns up with something of their own on. Safe to call again: it is given once, whatever became of it since.
+static func arrive_in(sim: Sim, who: String, id: String, dye_ := "") -> void:
+	if items(sim).any(func(i: Dictionary) -> bool: return i.get("own") == who and i.id == id):
+		return
+	var item := _add(sim, id, 0.0)
+	item.own = who
+	if dyes().has(dye_):
+		item.dye = dye_
+	lend_to(sim, int(item.uid), who)
+
+
+static func _free(item: Dictionary) -> void:
+	item.merge({"at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null, "sunny": null}, true)
+	item.erase("who")
+
+
+## Whether whoever wears something still lives here. Anybody this version doesn't know is taken at their word.
+static func _is_here(sim: Sim, who: String) -> bool:
+	var list: Variant = {"crab": sim.state.get("crabs", {}).get("mine"), "animal": sim.state.get("kin", {}).get("mine")}.get(who.get_slice(":", 0))
+	return not list is Array or list.any(func(c: Dictionary) -> bool: return int(c.uid) == int(who.get_slice(":", 1)))
+
+
+## What somebody thinks of clothes: {loves, colours, wont, say}. `kind` is their kind of crab or animal.
+static func taste(who: String, kind: String) -> Dictionary:
+	return _data.tastes.get(who, _data.tastes.get(kind, {}))
+
+
+## How a garment goes down with somebody: "loves", "colour", "wont" or "fine".
+static func answer(item: Dictionary, who: String, kind: String) -> String:
+	var likes := taste(who, kind)
+	if item.id == likes.get("wont"):
+		return "wont"
+	if item.id == likes.get("loves"):
+		return "loves"
+	return "colour" if item.dye != null and item.dye in likes.get("colours", []) else "fine"
+
+
+## Remembers that the player has found what this kind loves. Returns whether it is news.
+static func found_love(sim: Sim, kind: String) -> bool:
+	var known: Array = sim.state.wardrobe.get_or_add("loved", [])
+	if kind in known:
+		return false
+	known.append(kind)
+	sim.dirty = true
+	return true
+
+
+static func knows_love(sim: Sim, kind: String) -> bool:
+	return kind in sim.state.get("wardrobe", {}).get("loved", [])
+
+
+static func words() -> Dictionary:
+	return _data.say
 
 
 # --- Wearing and hanging ----------------------------------------------------------------------------------------------
@@ -135,6 +232,7 @@ static func wear(sim: Sim, uid: int, now: float) -> bool:
 	if not before.is_empty():
 		before.merge({"at": "line" if item.at == "line" else "basket", "line_uid": item.line_uid if item.at == "line" else null, "peg": item.peg if item.at == "line" else null,
 			"hung_utc": now if item.at == "line" else null, "worn_utc": null, "sunny": null}, true)
+	_free(item)
 	item.merge({"at": "worn", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": now,
 		"sunny": int(sim.state.visit.number) if sunny else null}, true)
 	sim.mark_seen("dressed")
@@ -166,7 +264,7 @@ static func hang(sim: Sim, line_uid: int, peg: int, now: float) -> Dictionary:
 static func take_off(sim: Sim, uid: int) -> void:
 	var item := by_uid(sim, uid)
 	if not item.is_empty():
-		item.merge({"at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null, "sunny": null}, true)
+		_free(item)
 		sim.dirty = true
 
 

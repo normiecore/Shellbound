@@ -103,6 +103,7 @@ func _furnish(now: float) -> void:
 	Bond.ensure(self)
 	Links.ensure(self)
 	MakeSpace.ensure(self)
+	Kin.ensure(self)
 	Named.ensure(self)
 
 
@@ -161,6 +162,7 @@ func resume(saved: Dictionary, now: float) -> void:
 		Folk.new_visit(self, now)
 		Favours.new_visit(self)
 	crabs.tick(now)
+	Kin.step(self, now)
 	Patterns.step(self, now, true)
 	state.last_seen_utc = now
 	dirty = true
@@ -179,6 +181,7 @@ func tick(now: float) -> void:
 	Tales.step(self, now)
 	Berg.step(self, now, false)
 	crabs.tick(now)
+	Kin.step(self, now)
 	Patterns.step(self, now)
 	Cups.step(self, now)
 	Hopes.step(self)
@@ -216,6 +219,7 @@ func _shift_pending(by: float) -> void:
 	Tides.shift(self, by)
 	Visits.shift(self, by)
 	Wildlife.shift(self, by)
+	Kin.shift(self, by)
 	Calm.moved(self, stay)
 	crabs.shift(by)
 	_bring_back(state.last_seen_utc + by, by)
@@ -709,6 +713,16 @@ func plant_seed(id: String, tile: Vector2i, now: float) -> Dictionary:
 	return plant
 
 
+## A seed that was sown by mistake is a seed again. Only until it has come up.
+func unplant(plant: Dictionary) -> bool:
+	if int(plant.get("stage", 1)) != 0:
+		return false
+	state.home.plants.erase(plant)
+	state.bag.seeds[plant.id] = int(state.bag.seeds.get(plant.id, 0)) + 1
+	dirty = true
+	return true
+
+
 func is_grown(plant: Dictionary) -> bool:
 	return int(plant.stage) >= int(content.rules.growth_stages)
 
@@ -1177,9 +1191,9 @@ func where_is(kind: String, now: float) -> Dictionary:
 			return {"how": "heading", "place": landing, "when": ""}
 	elif has_lying(landing, kind, now):
 		return {"how": "here", "place": landing, "when": ""}
-	var inland := content.inland_of(landing)
-	if not is_walking() and inland != "" and been_to(inland) and has_lying(inland, kind, now):
-		return {"how": "dunes" if inland == "dunes" else "pool", "place": inland, "when": ""}
+	for inland: String in content.further(landing):
+		if not is_walking() and been_to(inland) and has_lying(inland, kind, now):
+			return {"how": "pool" if inland == "green_pool" else inland, "place": inland, "when": ""}
 	var near := content.neighbours(landing)
 	if not is_walking():
 		for place: String in near:
@@ -1209,8 +1223,8 @@ func go_ashore(now: float) -> bool:
 	pickups(state.crab.place, now)
 	_leave_extras(state.crab.place, now)
 	state.places[state.crab.place].visits = int(state.places[state.crab.place].visits) + 1
-	if content.inland_of(state.crab.place) != "":
-		pickups(content.inland_of(state.crab.place), now)
+	for further: String in content.further(state.crab.place):
+		pickups(further, now)
 	mark_seen("shore")
 	return true
 
@@ -1224,12 +1238,17 @@ func been_to(place: String) -> bool:
 	return int(state.places.get(place, {}).get("visits", 0)) > 0
 
 
-## On foot from the landing to the place behind it. Returns whether it is the first time ever.
-func walk_in(now: float) -> bool:
-	var place := content.inland_of(state.crab.place)
-	if not ashore or place == "" or walked_in == place:
+## On foot to the next place along, or to one further in. Returns whether it is the first time ever. On the way back
+## out it only says where they are.
+func walk_in(now: float, to := "") -> bool:
+	var ways := content.further(state.crab.place)
+	var place: String = to if to != "" else (ways[0] if not ways.is_empty() else "")
+	if not ashore or place not in ways or walked_in == place:
 		return false
+	var back := walked_in != "" and ways.find(place) < ways.find(walked_in)
 	walked_in = place
+	if back:
+		return false
 	var first := not been_to(place)
 	state.places[place].visits = int(state.places[place].visits) + 1
 	if first:
@@ -1248,6 +1267,23 @@ func walk_in(now: float) -> bool:
 
 func walk_out() -> void:
 	walked_in = ""
+
+
+## Through a door to a place behind another landing (core/ways.gd). The crab has walked round meanwhile, and rests there.
+## Returns whether they have never been to that place.
+func come_out(at: String, now: float) -> bool:
+	var landing := content.landing_of(at)
+	if not ashore or landing == "" or is_walking():
+		return false
+	if landing != state.crab.place:
+		state.crab.next_place = landing
+		state.crab.walk_started_utc = now
+		_arrive(now)
+	walked_in = ""
+	for place: String in [landing] + content.further(landing):
+		pickups(place, now)
+	dirty = true
+	return walk_in(now, at) if at != landing else false
 
 
 func come_home(now: float) -> void:

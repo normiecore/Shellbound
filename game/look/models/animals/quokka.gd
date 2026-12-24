@@ -76,6 +76,14 @@ static func act(a: Animal, what: String, t: float) -> void:
 			for arm: String in ["arm_l", "arm_r"]:
 				a.tilt(arm, Vector3(-0.62 + 0.05 * sin(a.clock * 21.0), 0, 0))
 			a.show_part("leaf")
+		"drink":  # Down on both hands with its nose in the water, and up now and then to look about.
+			var up := smoothstep(0.86, 0.92, fposmod(t / 3.4, 1.0)) * smoothstep(1.0, 0.95, fposmod(t / 3.4, 1.0))
+			a.breathe()
+			a.tilt("body", Vector3(0.42 * (1.0 - up), 0, 0))
+			a.tilt("head", Vector3((0.42 + 0.05 * sin(a.clock * 15.0)) * (1.0 - up), 0, 0))
+			for arm: String in ["arm_l", "arm_r"]:
+				a.tilt(arm, Vector3(-0.75 * (1.0 - up), 0, 0))
+			a.curl("tail", Vector3(-0.2, 0, 0))
 		"gentle":  # Comes right up, tips its head and smiles at you.
 			a.breathe()
 			var k := Animal.during(t, 0.0, 3.6, 0.6)
