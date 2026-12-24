@@ -93,6 +93,12 @@ func test_right_now() -> void:
 	check(Deeds.count(sim, {"have": "lilly_pilly", "n": 3}) == 2, "two berries of three in the satchel")
 	sim.by_night = true
 	check(Deeds.holds(sim, {"night": true}) and not Deeds.holds(sim, {"night": false}), "it is night")
+	check(Deeds.holds(sim, {"evening": true}), "and that is evening too")
+	sim.by_night = false
+	sim.by_dusk = true
+	check(Deeds.holds(sim, {"evening": true}) and not Deeds.holds(sim, {"night": true}), "dusk is evening, and not night")
+	sim.by_dusk = false
+	check(not Deeds.holds(sim, {"evening": true}), "by day it is neither")
 
 
 func test_dates() -> void:
