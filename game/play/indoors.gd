@@ -184,11 +184,16 @@ func step(dt: float) -> void:
 	var light: String = game.light_now()
 	room.light_up(light)
 	var view: View = game.view
-	view.v_offset = lerpf(view.v_offset, -1.5 * view.zoom if game.hud.cloth.open else 0.0, 1.0 - exp(-dt * 6.0))
+	game.shelf.step(dt)
+	game.close.step(dt)
+	view.v_offset = lerpf(view.v_offset, -1.5 * view.zoom if game.hud.cloth.open and not game.close.has_view() else 0.0, 1.0 - exp(-dt * 6.0))
 	view.keep_out = Vector4.ZERO
+	view.ground = Callable()  # A room has a floor of its own, at 0.
+	view.sight = Callable()
 	# The whole room from further off, and the person from close by.
 	var there: Vector3 = room.to_global(room.middle).lerp(game.person.global_position, smoothstep(1.0, 0.5, view.zoom))
-	view.follow(dt, room.rotation.y, there + Vector3(0, 0.75, 0))
+	if not game.close.aims(dt):
+		view.follow(dt, room.rotation.y, there + Vector3(0, 0.75, 0))
 	room.look_from(view.global_position)
 	view.environment.background_color = view.environment.background_color.lerp(RoomModels.BEHIND[light], 1.0 - exp(-dt * 2.0))
 	game.hands.step(dt)

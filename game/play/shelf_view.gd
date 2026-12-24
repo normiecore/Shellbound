@@ -54,7 +54,7 @@ func open(on: Dictionary) -> void:
 		_anchor.queue_free()
 	_anchor = Node3D.new()
 	node.get_parent().add_child(_anchor)
-	_anchor.transform = game.home.rest_of(on)
+	_anchor.global_transform = node.global_transform.orthonormalized()
 	var frame: Array = FRAMES[on.id]
 	var front := _anchor.global_basis.z
 	game.close.look_at_thing(_anchor, frame[2], {"front": atan2(front.x, front.z) if on.id != "table" else INF, "pitch": frame[0], "high": frame[1], "low": LOW}, _stays)
