@@ -138,7 +138,7 @@ func _middle(tile: Vector2i) -> Vector3:
 
 
 func _open(tile: Vector2i) -> bool:
-	return (game.shore.can_walk(tile) if game.shore else game.open_at_home(tile)) and tile != game.walker.tile and not _crablets().has(tile) and not game.crabs.tiles().has(tile)
+	return (game.shore.can_walk(tile) if game.shore else game.open_at_home(tile)) and tile != game.walker.tile and not _crablets().has(tile) and not game.crabs.tiles().has(tile) and not game.whereabouts.tiles().has(tile)
 
 
 ## Whether a wall stands between him and the tile this way.
@@ -182,7 +182,7 @@ func _crablets() -> Dictionary:
 
 ## Tiles he goes round.
 func _busy_tiles() -> Dictionary:
-	return game.walker.way_ahead().merged(_crablets()).merged(game.crabs.tiles()).merged(game.tides.pelican_tile())
+	return game.walker.way_ahead().merged(_crablets()).merged(game.crabs.tiles()).merged(game.tides.pelican_tile()).merged(game.whereabouts.tiles())
 
 
 ## Climbs into view for the first time, up the ladder.

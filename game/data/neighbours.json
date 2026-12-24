@@ -2004,7 +2004,7 @@
      "id": "met",
      "after": [
       {
-       "night": true
+       "evening": true
       },
       {
        "neighbour": "doris",
@@ -2021,7 +2021,7 @@
      "id": "nest",
      "after": [
       {
-       "night": true
+       "evening": true
       }
      ],
      "says": [
@@ -2034,7 +2034,7 @@
      "id": "enough",
      "after": [
       {
-       "night": true
+       "evening": true
       },
       {
        "heard": "doris:sorry"
@@ -2067,7 +2067,7 @@
      "id": "eggs",
      "after": [
       {
-       "night": true
+       "evening": true
       },
       {
        "heard": "sid:stops"
@@ -2084,7 +2084,7 @@
      "id": "night",
      "after": [
       {
-       "night": true
+       "evening": true
       }
      ],
      "nights": 6,
@@ -2104,7 +2104,7 @@
      "id": "after",
      "after": [
       {
-       "night": true
+       "evening": true
       }
      ],
      "says": [

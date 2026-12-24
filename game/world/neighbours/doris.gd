@@ -44,7 +44,7 @@ static func where(sim: Sim, light: String) -> String:
 
 
 static func _behind_the_door(sim: Sim, place: String) -> Dictionary:
-	if place != "burrows" or not Named.is_met(sim, "sid") or not Deeds.met(sim, [{"heard": "sid:burrow"}]) or not Named.is_told(sim, "doris", "ninth"):
+	if place != "burrows" or not Hoard.lives_below(sim):
 		return {}
 	return {"sid": {"at": _in("burrows", Shore.SPOTS.burrows.ninth), "yaw": -PI / 2.0}}
 

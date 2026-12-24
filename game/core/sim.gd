@@ -28,6 +28,7 @@ var shells_glow := false  ## Halves of a shell are lit while a friend is home. S
 var on_ice := false  ## Whether the player stands on the iceberg.
 var came_across := {}  ## Who has come onto the ice on this visit, by id. They stay for the rest of it.
 var by_night := false  ## Whether it is dark where the player is, by their own clock. Some places are cold then.
+var by_dusk := false  ## Whether the sun is going down there. For whoever comes out in the evening, and not for cold or tides.
 var dirty := false
 var away_for := 0.0  ## Seconds between the last visit and this one. Not saved.
 var _standing_told := false
@@ -110,6 +111,7 @@ func _furnish(now: float) -> void:
 	MakeSpace.ensure(self)
 	Kin.ensure(self)
 	Named.ensure(self)
+	Hoard.ensure(self)
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.

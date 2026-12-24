@@ -179,13 +179,18 @@ func animals() -> void:
 	check(home.animals.has("crablets"), "a crablet is here")
 	await calm("ben")
 	var at := func() -> Vector2: return on_screen("ben", home.animal_middle("crablets"))
-	for i in 40:  # Until no small crab is nearer to the finger.
-		phones.ben.main.hands.thing_at(at.call())
-		if company("ben").at(at.call()) == "" and phones.ben.main.hands.gap_to_thing > 40.0 and not away("ben").pals.pals.any(func(p: SmallCrabs.Pal) -> bool: return phones.ben.main.screen_gap(p.middle(), at.call()) < 32.0):
+	for again in 3:  # A small crab may walk in front just as the finger comes down.
+		for i in 40:  # Until no small crab is nearer to the finger.
+			phones.ben.main.hands.thing_at(at.call())
+			if company("ben").at(at.call()) == "" and phones.ben.main.hands.gap_to_thing > 40.0 and not away("ben").pals.pals.any(func(p: SmallCrabs.Pal) -> bool: return phones.ben.main.screen_gap(p.middle(), at.call()) < 32.0):
+				break
+			phones.ben.main.view.turn += 0.45
+			await wait(0.5)
+		await tap_at("ben", at.call())
+		await wait(1.0)
+		if phones.ben.main.hud.toast_text().contains("crablet"):
 			break
-		phones.ben.main.view.turn += 0.45
-		await wait(0.5)
-	await tap_at("ben", at.call())
+		await calm("ben")
 	await until(func() -> bool: return phones.ben.main.hud.toast_text().contains("crablet"), "Ben hears about it: " + phones.ben.main.hud.toast_text())
 	for id: String in phones.ben.main.content.creatures:
 		for step: String in ["passing", "visiting", "settled"]:

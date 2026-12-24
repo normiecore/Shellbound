@@ -144,6 +144,7 @@ func camera_moves() -> void:
 func recentre() -> void:
 	await hear_out()
 	var v: View = main.view
+	await let_pass()
 	await until(func() -> bool: return main.hands._faced_from == INF and main.hands.lift_view() == 0.0 or main.mode != main.Mode.HOME or main.hud.cloth.open, "the view has gone back")
 	for i in 3:
 		await wait(0.8)
@@ -224,6 +225,12 @@ func reload() -> void:
 		check(str(before[part]) == str(after), "%s is the same after closing and opening:\n%s\n%s" % [part, before[part], sim.state[part]])
 
 
+## Whoever has begun to talk is heard out, and a whale is watched, before anything else is touched. A player would, too.
+func let_pass() -> void:
+	await whale_passes()
+	await hear_out()
+
+
 func whale_passes() -> void:
 	if main._whale_t >= 0.0:
 		await until(func() -> bool: return main._whale_t > 18.0 or main._whale_t < 0.0, "the whale comes over", 60.0)
@@ -265,16 +272,18 @@ func go_ashore() -> void:
 	await recentre()
 	await until(func() -> bool: return main.mode == main.Mode.HOME and main.ashore.can_go(), "the crab is resting by a beach")
 	var at := on_screen(main.ashore.beach_middle())
-	for i in 14:  # Look round until the beach shows, as a player would.
+	for i in 42:  # Look round until the beach shows, as a player would. The second and third time round in smaller steps.
 		if in_view(at) and touches_beach(at):
 			break
-		await drag(Vector2(120, 380), Vector2(200, 380))
+		await let_pass()
+		await drag(Vector2(120, 380), Vector2(200 if i < 14 else 165, 380))
 		await wait(0.8)
 		at = on_screen(main.ashore.beach_middle())
 		for up: float in [0.0, -60.0, -120.0, 60.0]:
 			if in_view(at + Vector2(0, up)) and touches_beach(at + Vector2(0, up)):
 				at.y += up
 				break
+	await let_pass()
 	await tap_at(at)
 	for more: Vector2 in [Vector2(-80, 0), Vector2(80, 0), Vector2(0, -80), Vector2(0, 80)]:  # A visitor in the garden may have been in front of it.
 		await wait(0.5)
@@ -857,6 +866,7 @@ func visit_crab(suggest: bool) -> void:
 					eye = Vector2(x, y)
 		if eye != Vector2.ZERO:
 			break
+		await let_pass()
 		await drag(Vector2(120, 380), Vector2(200, 380))
 		await wait(0.6)
 	check(eye != Vector2.ZERO, "one of its eyes can be found from the garden")
