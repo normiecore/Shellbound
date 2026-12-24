@@ -77,6 +77,14 @@ func holds(uid: int) -> bool:
 	return busy() and (int(carrying.uid) == uid or carrying.get("riders", []).any(func(r: Dictionary) -> bool: return r.uid == uid))
 
 
+## Which floor of a house is looked into while something is carried: the one it was on, or else the player's.
+func is_high() -> bool:
+	var tile: Vector2i = game.walker.tile
+	if carrying.get("how", "") == "move" and not game.sim.by_uid(int(carrying.uid)).is_empty():
+		tile = Sim.tile_of(game.sim.by_uid(int(carrying.uid)))
+	return House.is_up(tile)
+
+
 ## How far the garden is held up the screen, in metres at the usual zoom. It moves up out of the way of the satchel, and
 ## stays there until what came out of it is let go, or the ground would slide away under the finger just as somebody
 ## aims. A present goes to the crab's face, which hangs in front of the garden, so that comes up a little further.
@@ -360,8 +368,10 @@ func _places_for(job: Dictionary) -> Array:
 			if one[0] not in out:
 				out.append(one[0])
 		return out
-	for level: String in game.sim.state.home.terraces:
+	for level: String in game.sim.levels():
 		for t: Vector2i in game.sim.tiles_of(level) if job.plant else game.sim.tiles_for(job.id, level):
+			if House.is_up(t) != is_high() and (House.is_up(t) or not House.at(game.sim, t).is_empty()):  # The other floor is out of sight.
+				continue
 			if game.together.is_building_on_any(_would_cover(job, crew, t)):
 				continue
 			if crew.size() > 1:
@@ -562,12 +572,15 @@ func _point_over_ground(at: Vector2) -> Vector3:
 	var d: Vector3 = (inv.basis * game.view.project_ray_normal(at)).normalized()
 	var best := Vector3.ZERO
 	var off := INF
-	for level: String in game.sim.state.home.terraces:
-		if not Home.TOP.has(level):
+	for level: String in game.sim.levels():
+		if not Home.TOP.has(level) or level.begins_with("above_") and not is_high():
 			continue
 		var top: float = Home.TOP[level]
 		var p := o + d * ((top + 0.85 - o.y) / minf(d.y, -0.02))
 		var r: Rect2i = Content.rect_of(level)
+		if level.begins_with("above_"):
+			for tile: Vector2i in game.sim.tiles_of(level):
+				r = r.expand(tile).expand(tile + Vector2i.ONE) if r.has_area() else Rect2i(tile, Vector2i.ONE)
 		for tile: Vector2i in Content.land_tiles(level) if carrying.get("id") == Land.BOARDS else Land.map(game.sim).keys():
 			if Content.land_level(tile) == level:
 				r = r.expand(tile).expand(tile + Vector2i.ONE)

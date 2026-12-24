@@ -35,9 +35,12 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 	jobs.make = [[_mallet_mesh()], 0.92, 0.70]
 	jobs.postcard = [[_postcard_mesh()], 0.92, 0.78]
 	jobs.friends = [[_friends_mesh()], 0.92, 0.72]
-	jobs.hopes = [[CupModels.shelf_cup("", 0)], 0.30, 0.17]
+	jobs.hopes = SignModels.job("mind")
+	jobs.build = SignModels.job("build")
+	for kind: String in SignModels.KINDS:
+		jobs["sign:" + kind] = [[_mallet_mesh()], 0.86, 0.72] if kind == "make" else SignModels.job(kind)
 	jobs.book = [[_book_mesh()], 0.85, 0.35]
-	jobs.tides = [[TideModels.find("bottle")], 0.78, 0.40]
+	jobs.tides = [[TideModels.find("bottle")], 0.62, 0.40]
 	jobs.animals = [[Skins.mesh("quokka", 0)], 0.86, 0.60]
 	jobs.carry = [[Islanders.parcel().mesh()], 0.55, 0.1]
 	var views := {}

@@ -1,12 +1,15 @@
 extends "res://tests/faults_arranging_test.gd"
 ## The Build button and its tray, by touch.
 
+const HALL := [Vector2i(2, 2), Vector2i(3, 2), Vector2i(3, 3), Vector2i(2, 3), Vector2i(4, 3), Vector2i(4, 2)]
+
 
 ## Only what is in this file. The rest has a test of its own.
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
 		OS.set_environment("ONLY", ",".join(["a_new_home_has_no_button_yet", "ground_is_drawn_and_taken_away", "two_fingers_are_for_the_view", "the_phone_is_put_away_while_drawing",
-			"what_stands_in_the_garden_is_left_alone", "drawn_ground_is_not_picked_up_by_hand", "large_words_fit", "a_room_is_drawn_and_walked_into", "doors_go_where_a_wall_is_touched", "nobody_walks_through_a_wall", "somebody_comes_for_a_patch"]))
+			"what_stands_in_the_garden_is_left_alone", "drawn_ground_is_not_picked_up_by_hand", "large_words_fit", "a_room_is_drawn_and_walked_into", "doors_go_where_a_wall_is_touched", "nobody_walks_through_a_wall", "somebody_comes_for_a_patch",
+			"a_floor_above_is_drawn_and_lived_on", "nobody_hangs_in_the_air", "only_the_stairs_go_up"]))
 
 
 func begun(items := [], plants := []) -> Dictionary:
@@ -265,3 +268,115 @@ func case_somebody_comes_for_a_patch() -> void:
 	main.home.refresh()
 	await wait(4.0)
 	check(main.wildlife.at_home.ones.all(func(o: Critters.One) -> bool: return o.spot not in Critters.SWIMS), "whoever swam has gone with the water")
+
+
+func furnished(items := []) -> void:
+	await open_home(begun(items))
+	for t: Vector2i in HALL:
+		Groundwork.change(sim, "wall_timber+tile", t, main.clock.now())
+	main.home.refresh()
+	main.walker.enter(Vector2i(1, 4), main.home.tile_middle, main.open_at_home)
+	await wait(1.0)
+
+
+func above(tile: Vector2i, up := 0.0) -> Vector2:
+	return main.view.unproject_position(main.home.to_global(main.home.tile_middle(House.up(tile)) + Vector3(0, up, 0)))
+
+
+## The whole way: a floor is drawn on top of a room, walked up to, furnished, left again and taken down.
+func case_a_floor_above_is_drawn_and_lived_on() -> void:
+	await furnished()
+	await open_tray()
+	await open_tab(1)
+	check(main.build._floor_box().has_area(), "with a house there is a way upstairs")
+	await tap_at(main.build._floor_box().get_center())
+	check(main.build.is_high() and main.home._stakes != null, "string shows where a floor can go")
+	await wait(0.8)
+	await choose("wall_lime")
+	var tiles := [HALL[0], HALL[1], HALL[2], HALL[3]]
+	touch(above(tiles[0]), true)
+	await process_frame
+	for i in range(1, 4):
+		for k in range(1, 5):
+			slide_to(above(tiles[i - 1]).lerp(above(tiles[i]), k / 4.0), above(tiles[i - 1]).lerp(above(tiles[i]), (k - 1) / 4.0))
+			await process_frame
+	touch(above(tiles[3]), false)
+	await wait(0.6)
+	check(House.floors(sim).size() == 4, "four squares upstairs: %s" % [House.floors(sim).keys()])
+	await choose(House.BALCONY)
+	await tap_at(above(HALL[4]))
+	await tap_at(above(HALL[5]))
+	check(House.at(sim, House.up(HALL[5])).get("wall") == "", "and a balcony")
+	check(House.plan(sim).stairs.size() == 2, "the stairs have come by themselves")
+	await tap_at(main.build._done_box().get_center())
+	await wait(1.2)
+	var groups: Array = main.home.houses._groups.values()
+	check(groups.size() == 2 and groups.all(func(g: Dictionary) -> bool: return g.roof.visible), "from outside the whole house shows")
+	await tap_at(above(HALL[0], 1.4))
+	await until(func() -> bool: return House.is_up(main.walker.tile) and not main.walker.is_walking(), "a touch on the room upstairs goes there", 14.0)
+	await wait(0.4)
+	check(absf(main.person.position.y - Home.TOP.above_terrace_1) < 0.05, "and stands on its floor: %.2f" % main.person.position.y)
+	groups = main.home.houses._groups.values()
+	check(groups.all(func(g: Dictionary) -> bool: return g.roof.visible != g.up), "upstairs is open, downstairs is shut")
+	var spot: Vector2i = House.up([HALL[1], HALL[2], HALL[3]].filter(func(t: Vector2i) -> bool: return not House.is_stair(sim, t) and House.up(t) != main.walker.tile)[0])
+	check(sim.can_place("lantern", spot, 0), "there is room for a lantern")
+	var lantern := thing("lantern")
+	lantern.tile = [spot.x, spot.y]
+	main.home.refresh()
+	await wait(0.3)
+	check(main.home.things[int(lantern.uid)].visible and absf(main.home.things[int(lantern.uid)].position.y - Home.TOP.above_terrace_1) < 0.01, "it stands upstairs")
+	var from: Vector2 = main.view.unproject_position(main.home.things[int(lantern.uid)].global_position + Vector3(0, 0.3, 0))
+	touch(from, true)
+	await wait(1.0)
+	check(main.hands.busy() and main.hands.is_high(), "it can be picked up there")
+	check(main.hands.carrying.get("fits", []).any(func(t: Vector2i) -> bool: return House.is_up(t)) and not main.hands.carrying.get("fits", []).any(func(t: Vector2i) -> bool: return not House.is_up(t) and t in HALL), "and put down on this floor or in the garden")
+	touch(from, false)
+	await wait(0.8)
+	var stair: Vector2i = House.plan(sim).stairs.keys().filter(func(t: Vector2i) -> bool: return House.is_up(t))[0]
+	await tap_at(main.view.unproject_position(main.home.to_global(main.home.tile_middle(stair))))
+	await until(func() -> bool: return not House.is_up(main.walker.tile) and not main.walker.is_walking(), "a touch on the stairs goes down", 12.0)
+	await wait(0.4)
+	check(main.walker.tile in HALL and not main.home.things[int(lantern.uid)].visible, "and what is upstairs is out of the way")
+	await tap_at(ground(Vector2i(0, 5)))
+	await until(func() -> bool: return main.walker.tile == Vector2i(0, 5), "out into the garden", 12.0)
+	await wait(0.3)
+	check(main.home.things[int(lantern.uid)].visible, "the house is whole again")
+
+
+func case_nobody_hangs_in_the_air() -> void:
+	await furnished()
+	for t: Vector2i in HALL:
+		Groundwork.change(sim, House.BALCONY, House.up(t), main.clock.now())
+	main.home.refresh()
+	main.walker.enter(House.up(HALL[3]), main.home.tile_middle, main.open_at_home)
+	await wait(0.4)
+	await open_tray()
+	await open_tab(1)
+	check(main.build.is_high(), "the tray opens on the floor the player is on")
+	await choose(House.REMOVE)
+	for t: Vector2i in HALL:
+		await tap_at(above(t))
+	await wait(2.5)
+	check(House.floors(sim).is_empty(), "the floor is gone: %s" % [House.floors(sim).keys()])
+	check(sim.terrace_of(main.walker.tile) != "" and absf(main.person.position.y - Home.TOP.terrace_1) < 0.05, "and they stand on the ground: %s %.2f" % [main.walker.tile, main.person.position.y])
+
+
+## A minute with somebody going up and down: everybody else stays downstairs, and nobody goes from floor to floor but by the stairs.
+func case_only_the_stairs_go_up() -> void:
+	await furnished()
+	for t: Vector2i in HALL:
+		Groundwork.change(sim, "wall_reed+shell", House.up(t), main.clock.now())
+	main.home.refresh()
+	var was: Vector2i = main.walker.tile
+	var climbs := 0
+	for i in 1500:
+		if i % 250 == 0:
+			main.walker.go([House.up(HALL[5]) if i % 500 == 0 else Vector2i(0, 4)] as Array[Vector2i], false)
+		await process_frame
+		var now: Vector2i = main.walker.tile
+		if House.is_up(now) != House.is_up(was):
+			climbs += 1
+			check(House.other_end(sim, was) == now, "from %s to %s without stairs" % [was, now])
+		was = now
+		check(not House.is_up(main.nipper._tile) and main.crabs.at_home.pals.all(func(p: SmallCrabs.Pal) -> bool: return not House.is_up(p.tile)), "the crabs stay below")
+	check(climbs >= 4, "up and down again: %d" % climbs)

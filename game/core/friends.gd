@@ -484,6 +484,7 @@ static func tile(value: Variant) -> Vector2i:
 
 
 static func _in_garden(at: Vector2i) -> bool:
+	at = House.down(at)
 	return Content.TERRACE_RECTS.values().any(func(r: Rect2i) -> bool: return r.has_point(at)) or Content.land_level(at) != ""
 
 
@@ -522,6 +523,8 @@ static func tidy_thing(t: Variant, content: Content) -> Dictionary:
 	if House.is_house(out):
 		for key: String in ["wall", "roof", "sides"]:
 			out[key] = t[key].duplicate() if t.get(key) is Dictionary else t.get(key)
+		if t.get("stair") is bool:
+			out.stair = t.stair
 		House.mend(out)
 	if t.get("on") is bool:
 		out.on = t.on

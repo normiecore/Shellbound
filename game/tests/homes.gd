@@ -54,6 +54,7 @@ static func full(content: Content, seed_value := 7) -> Dictionary:
 					break
 			if s.home.plants.any(func(p: Dictionary) -> bool: return p.id == id):
 				break
+	_build_on(sim, now - 6.0 * DAY)
 	s.bag.potted = [{"id": "taro", "planted_utc": now - 30.0 * DAY, "from_place": "river_mouth", "stage": 1, "stage_ready_utc": 900.0, "cared_this_stage": false, "gift_ready_utc": null},
 			{"id": "pigface", "planted_utc": now - 30.0 * DAY, "from_place": "long_sand", "stage": int(content.rules.growth_stages), "stage_ready_utc": null, "cared_this_stage": true, "gift_ready_utc": 0.0}]
 	for id: String in content.creatures:
@@ -94,3 +95,37 @@ static func full(content: Content, seed_value := 7) -> Dictionary:
 	s.crab.merge({"arrived_utc": now - 4.0 * HOUR, "leaves_utc": now + 20.0 * HOUR, "rest_until_utc": now - HOUR, "walks": 60, "gifts": 30, "scratches": 12}, true)
 	s.last_seen_utc = now - 5.0 * HOUR
 	return s
+
+
+## Everything the Build tray draws, beside the last terrace, where nothing else stands: every ground, a pond, and a house
+## with a floor above, a balcony, a door that was chosen and a lantern upstairs.
+static func _build_on(sim: Sim, when: float) -> void:
+	var s := sim.state
+	var had: Dictionary = s.bag.materials
+	s.bag.materials = {"driftwood": 999, "stone": 999, "fibre": 999}
+	var ground := Groundwork.SURFACES.filter(func(id: String) -> bool: return id != "water")
+	for i in 15:
+		Groundwork.change(sim, ground[i % ground.size()], Vector2i(4 + i % 3, -5 - i / 3), when)
+	for i in 4:
+		Groundwork.change(sim, "water", Vector2i(4 + i % 2, -5 - i / 2), when)
+	for i in 6:
+		var tile := Vector2i(4 + i % 2, -7 - i / 2)
+		Groundwork.change(sim, "wall_%s+%s" % [House.WALLS[i % House.WALLS.size()], House.ROOFS[i % House.ROOFS.size()]], tile, when)
+	for i in 6:
+		var tile := House.up(Vector2i(4 + i % 2, -7 - i / 2))
+		Groundwork.change(sim, House.BALCONY if i < 2 else "wall_lime+shell", tile, when)
+	House.settle(sim)
+	House.set_side(sim, Vector2i(5, -8), 1, "door")
+	for tile: Vector2i in House.floors(sim):
+		if sim.can_place("lantern", tile, 0):
+			s.bag.stored_items.append({"id": "lantern", "from_place": "river_mouth", "skin": null})
+			sim.place_stored("lantern", tile, 0, when)
+			break
+	s.bag.materials = had
+	s.home.items = Mend._ground_first(s.home.items, sim.content, func(_i: Dictionary) -> bool: return true)  # As a home that is opened puts them.
+
+
+## The same home without any of that, for what is about a garden with no room left.
+static func undrawn(state: Dictionary) -> Dictionary:
+	state.home.items = state.home.items.filter(func(i: Dictionary) -> bool: return not Groundwork.is_drawn(i) and not House.is_up(Sim.tile_of(i)))
+	return state

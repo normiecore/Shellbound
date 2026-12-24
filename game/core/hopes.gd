@@ -85,7 +85,7 @@ static func pick(sim: Sim, hope: String) -> void:
 
 ## False for something from a later version of the game.
 static func _known(sim: Sim, hope: String) -> bool:
-	return {"crab": sim.crabs.kinds, "build": sim.content.objects}.get(kind_of(hope), {id_of(hope): true}).has(id_of(hope))
+	return {"crab": sim.crabs.kinds, "build": sim.content.objects, "animal": Guide.MET_AT}.get(kind_of(hope), {id_of(hope): true}).has(id_of(hope))
 
 
 static func _came_true(sim: Sim, hope: String) -> bool:
@@ -94,6 +94,7 @@ static func _came_true(sim: Sim, hope: String) -> bool:
 		"crab": return sim.crabs.data.book.has(id)
 		"build": return _has(sim, id)
 		"favour": return favour(sim, id).is_empty()
+		"animal": return sim.creature_step(id) != "" or sim.needs_met(id)
 	return true
 
 
@@ -115,6 +116,9 @@ static func now(sim: Sim) -> Dictionary:
 	var id := id_of(hope)
 	var out := {"id": "", "at": "player", "uid": -1, "have": 0, "need": 0, "words": {}, "names": {}}
 	match kind_of(hope):
+		"animal":
+			var parts := Guide.creature_parts(sim, id)
+			out.merge({"id": id, "have": parts[0], "need": parts[1]}, true)
 		"crab":
 			var want: Dictionary = COUNTED.get(id, {})
 			out.id = "hope_" + id
@@ -146,6 +150,9 @@ static func into(sim: Sim, ideas: Array) -> void:
 	var mine := now(sim)
 	if mine.is_empty():
 		return
+	for i in range(ideas.size() - 1, -1, -1):  # An animal is among them already.
+		if ideas[i].id == mine.id:
+			ideas.remove_at(i)
 	var at := 0
 	for i in ideas.size():
 		if ideas[i].id in FIRST:

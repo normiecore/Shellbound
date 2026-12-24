@@ -1,7 +1,7 @@
 extends "res://tests/shot.gd"
 ## Pictures of rooms and of the Build tray's other tabs, for looking at: OUT NAME... where a name is one of SCENES.
 
-const SCENES := ["outside", "inside", "night", "walls", "roof", "doors", "mixed", "each", "back"]
+const SCENES := ["outside", "inside", "night", "walls", "roof", "doors", "mixed", "each", "back", "above", "above_in", "above_up", "above_walls", "above_doors", "above_night", "castle", "castle_up", "beside", "roofs_up", "shells", "home", "home_up", "home_walls"]
 
 
 func _initialize() -> void:
@@ -29,6 +29,16 @@ func _initialize() -> void:
 			rooms = [["wall_timber+shingle", Rect2i(0, -4, 2, 2)], ["wall_lime+tile", Rect2i(3, -4, 2, 2)], ["wall_stone+turf", Rect2i(4, -1, 2, 1)], ["wall_reed+thatch", Rect2i(3, 1, 3, 2)]]
 		elif name in ["outside", "inside", "night", "back"]:
 			rooms = [["wall_lime+tile", Rect2i(3, 1, 3, 2)]]
+		elif name.begins_with("above"):
+			rooms = [["wall_stone+tile", Rect2i(2, 1, 4, 3)], ["wall_lime+tile", Rect2i(102, 1, 2, 2)], ["wall_open", Rect2i(102, 3, 4, 1)], ["wall_open", Rect2i(104, 1, 2, 2)]]
+		elif name in ["beside", "roofs_up"]:
+			rooms = [["wall_timber+shingle", Rect2i(1, 1, 5, 2)], ["wall_stone+tile", Rect2i(1, 3, 2, 2)], ["wall_lime+thatch", Rect2i(103, 1, 2, 2)]]
+		elif name.begins_with("home"):
+			rooms = [["wall_stone+shingle", Rect2i(2, 1, 4, 2)], ["wall_lime+shell", Rect2i(102, 1, 2, 2)], ["wall_open", Rect2i(104, 1, 1, 2)], ["wall_reed+thatch", Rect2i(1, -4, 3, 2)]]
+		elif name == "shells":
+			rooms = [["wall_timber+shell", Rect2i(0, -4, 1, 1)], ["wall_timber+shell", Rect2i(2, -4, 2, 2)], ["wall_reed+shell", Rect2i(5, -4, 3, 2)], ["wall_stone+shell", Rect2i(4, 1, 2, 1)]]
+		elif name.begins_with("castle"):
+			rooms = [["wall_timber+shingle", Rect2i(0, -4, 6, 2)], ["wall_reed+thatch", Rect2i(100, -4, 3, 2)], ["wall_open", Rect2i(103, -4, 2, 2)], ["wall_lime+shell", Rect2i(105, -4, 1, 2)], ["wall_stone+tile", Rect2i(3, 1, 3, 2)], ["wall_lime+shell", Rect2i(104, 1, 2, 2)]]
 		for room: Array in rooms:
 			for y in range(room[1].position.y, room[1].end.y):
 				for x in range(room[1].position.x, room[1].end.x):
@@ -37,14 +47,20 @@ func _initialize() -> void:
 						print("%s %s" % [Vector2i(x, y), why])
 		sim.state.bag.materials = {"driftwood": 14, "stone": 12, "fibre": 22}
 		main.home.refresh()
-		main.light_override = "night" if name == "night" else "day"
+		main.light_override = "night" if name.ends_with("night") else "day"
 		main.view.recentre()
 		main.hud.hush()
-		var on := Vector2i(4, 2) if name == "inside" else Vector2i(2, 4)
+		var on := Vector2i(4, 2) if name == "inside" else (Vector2i(5, 5) if name in ["beside", "roofs_up"] else Vector2i(2, 4))
+		if name in ["above_in", "above_up", "castle_up", "home_up"]:
+			on = {"above_in": Vector2i(4, 2), "above_up": Vector2i(103, 2), "castle_up": Vector2i(101, -3), "home_up": Vector2i(103, 2)}[name]
 		main.walker.enter(main.free_tile_near(on), main.home.tile_middle, main.open_at_home)
-		if name in ["walls", "roof", "doors"]:
+		if name in ["walls", "roof", "doors", "roofs_up"]:
 			main.build.open()
-			main.build.show_tab(["", "walls", "roof", "doors"].find(name))
+			main.build.show_tab(["", "walls", "roof", "doors"].find(name) if name != "roofs_up" else 2)
+		if name in ["above_walls", "above_doors", "home_walls"]:
+			main.build.open()
+			main.build.show_tab(3 if name == "above_doors" else 1)
+			main.build.set_high(true)
 		if name == "back":
 			main.view.turn_by(2.6) if main.view.has_method("turn_by") else null
 		await _wait(70)

@@ -18,6 +18,7 @@ func _initialize() -> void:
 		await tuck(path)
 	if failures.is_empty():
 		await unroll()
+		await everything()
 		await large()
 		await light()
 	for f in failures:
@@ -45,7 +46,7 @@ func kinds() -> void:
 	for id: String in main.words.guide:
 		var kind := IdeaKinds.known(id)
 		check(kind != "", "%s has no kind in core/idea_kinds.gd" % id)
-		check(kind == "" or Glyphs.GLAZE.has(kind) and main.words.note.has(kind), "%s has a sign and a name" % kind)
+		check(kind == "" or kind in SignModels.KINDS and main.words.note.has(kind), "%s has a sign and a name" % kind)
 
 
 func on_line() -> Vector2:
@@ -100,13 +101,52 @@ func unroll() -> void:
 	await wait(1.0)
 
 
+## The page with all of it: one touch on from the cloth, its steps under a touch, and one kept at the top.
+func everything() -> void:
+	var note: GuideNote = main.hud.note
+	sim.mark_seen("made")
+	sim.state.places.get_or_add("sounding_caves", {"spots": [], "visits": 0, "refills_utc": 0.0}).visits = 1
+	sim.state.creatures.erase("penguin")
+	await tap_at(on_line())
+	await wait(1.0)
+	check(note.at(note._all.get_center()) == GuideNote.ALL, "the cloth leads to everything there is")
+	await tap_at(note._all.get_center())
+	await wait(1.0)
+	var page: HopePage = main.hopes.page
+	check(main.hud.is_covered() and is_instance_valid(page), "a touch opens the page")
+	var line := func(says: String) -> Button:
+		for b: Button in page.find_children("*", "Button", true, false):
+			if not b.is_queued_for_deletion() and (b.text == says or b.get_meta("says", "") == says):
+				return b
+		return null
+	var penguin: Button = line.call(main.words.guide.penguin.goal)
+	check(penguin != null, "the penguin is on it")
+	if penguin == null:
+		return
+	(page._list.get_parent() as ScrollContainer).ensure_control_visible(penguin)
+	await wait(0.5)
+	await tap_at(penguin.get_global_rect().get_center())
+	await wait(1.0)
+	var keep: Button = line.call(main.words.mind.keep)
+	check(keep != null, "a touch shows its steps and what can be done")
+	if keep == null:
+		return
+	(page._list.get_parent() as ScrollContainer).ensure_control_visible(keep)
+	await wait(0.5)
+	await tap_at(keep.get_global_rect().get_center())
+	await wait(3.0)
+	check(not main.hud.is_covered() and sim.state.hope == "animal:penguin", "kept, the page closes: %s" % sim.state.hope)
+	Hopes.pick(sim, "")
+	await until(func() -> bool: return note.there >= 1.0 and main.hud._goal.modulate.a >= 1.0, "back in the garden")
+
+
 func large() -> void:
 	var note: GuideNote = main.hud.note
 	for size: float in Paper.SIZES:
 		sim.state.options.text = size
 		main.apply_wishes()
 		note.unroll([{"key": "a", "text": "Touch Old Bartholomew's eyes to choose where next", "kind": "go", "have": 0, "need": 0}, {"key": "b", "text": "Give the water dragon somewhere warm", "kind": "animal", "have": 2, "need": 5},
-			{"key": "c", "text": "Take your old things out of the satchel", "kind": "make", "have": 0, "need": 0}, {"key": "d", "text": "Banana plant: in about 12 hours", "kind": "wait", "have": 0, "need": 0}])
+			{"key": "c", "text": "Take your old things out of the satchel", "kind": "make", "have": 0, "need": 0}, {"key": "d", "text": "Banana plant: in about 12 hours", "kind": "wait", "have": 0, "need": 0}], true)
 		await wait(1.0)
 		check(note._box.end.y < 700.0 and not note._box.intersects(main.hud.cog.get_global_rect()), "the cloth fits at size %s: %s" % [size, note._box])
 		check(note._boxes.all(func(b: Rect2) -> bool: return b.size.y >= 48.0), "with room for a thumb on each")

@@ -11,6 +11,7 @@ const MOST := 4  ## Ideas on the cloth. More would be a list of chores.
 const PIPS := 8  ## Up to this many are shown as dots, and beyond that in figures.
 const ASK_R := 12.5  ## The "?" itself. What can be touched is larger.
 const TIDY := "tidy"  ## What at() says for the foot of the cloth.
+const ALL := "all"  ## And for the line over it, which leads to the page with everything on it.
 
 const ASK := "ask "  ## What at() says for the "?" of an idea, before its key.
 
@@ -34,6 +35,8 @@ var _heavy: Font
 var _boxes := []
 var _texts: Array[TextParagraph] = []  ## The words of each idea on the cloth, with the names in them heavier.
 var _tidy := Rect2()
+var _all := Rect2()  ## Nothing while there is no such page.
+var _has_all := false
 var _box := Rect2()
 var _drawn := []
 
@@ -83,7 +86,8 @@ func line_shows() -> float:
 	return (1.0 - _tuck) * (1.0 - clampf(out * 3.0, 0.0, 1.0))
 
 
-func unroll(ideas: Array) -> void:
+func unroll(ideas: Array, more := false) -> void:
+	_has_all = more
 	rows = ideas.slice(0, MOST)
 	open = not rows.is_empty()
 
@@ -96,6 +100,8 @@ func at(p: Vector2) -> String:
 		for i in _boxes.size():
 			if _boxes[i].has_point(p):
 				return ASK + rows[i].key if _ask_box(i).has_point(p) else rows[i].key
+		if _has_all and _all.has_point(p):
+			return ALL
 		return TIDY if _tidy.has_point(p) else ("cloth" if _box.has_point(p) else "")
 	if p.distance_to(middle()) < R + 8.0:
 		return "button"
@@ -145,7 +151,8 @@ func _measure(wide: float) -> void:
 		var high := maxf(56.0, _high(i) + 18.0)
 		_boxes.append(Rect2(_box.position.x, y, _box.size.x, high))
 		y += high
-	_tidy = Rect2(_box.position.x, y + 2.0, _box.size.x, 46.0)
+	_all = Rect2(_box.position.x, y + 2.0, _box.size.x, 54.0 if _has_all else 0.0)
+	_tidy = Rect2(_box.position.x, _all.end.y, _box.size.x, 46.0)
 	_box.size.y = _tidy.end.y + 4.0 - top
 
 
@@ -168,7 +175,7 @@ func _draw() -> void:
 
 func _draw_line() -> void:
 	var clear := there * (1.0 - clampf(out * 3.0, 0.0, 1.0))
-	Glyphs.button(self, shown.kind, middle(), R - 2.0 * float(held == "button"), Glyphs.GLAZE[shown.kind], clear)
+	Glyphs.button(self, shown.kind, middle(), R - 2.0 * float(held == "button"), clear)
 	if _tuck > 0.0:
 		_mark("right", middle() + Vector2(R + 11.0, 0), 6.0, clear * _tuck)
 	var words_clear := clear * (1.0 - _tuck) * goal.modulate.a
@@ -178,6 +185,13 @@ func _draw_line() -> void:
 	var last := goal.position.y + (goal.get_line_count() - 0.5) * goal.get_line_height()
 	_mark("down", Vector2(box.end.x - 6.0, last + 1.0), 6.0, words_clear)
 	_draw_pips(shown, goal.position + Vector2(1, goal.get_line_count() * goal.get_line_height() + 3.0), words_clear, ink, edge)
+
+
+## The small words over an idea: where it comes from if somebody brought it up and that fits, or else its kind.
+func _over(of: Dictionary) -> String:
+	var from: String = of.get("from", "")
+	var fits := _small.get_string_size(from, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(13)).x <= _text_room() - (52.0 if not of.get("names", []).is_empty() else 0.0)
+	return from if from != "" and fits else words.get(of.kind, "")
 
 
 ## A small mark that can be read on sky, sand or water.
@@ -211,17 +225,22 @@ func _draw_cloth() -> void:
 		if held == rows[i].key:
 			draw_rect(_boxes[i].grow_individual(-8, 0, -8, 0), Color(Cloth.THREAD, 0.20 * clear[i]))
 	var foot := there * clampf((down - (_tidy.end.y - top)) / 24.0 + 1.0, 0.0, 1.0)
-	draw_rect(Rect2(_tidy.position + Vector2(14, 0), Vector2(_tidy.size.x - 28.0, 1.2)), Color(Cloth.THREAD, 0.5 * foot))
+	var every := there * clampf((down - (_all.end.y - top)) / 24.0 + 1.0, 0.0, 1.0)
+	draw_rect(Rect2(_all.position + Vector2(14, 0), Vector2(_all.size.x - 28.0, 1.2)), Color(Cloth.THREAD, 0.5 * every))
+	if _has_all and held == ALL:
+		draw_rect(_all.grow_individual(-8, -2, -8, 0), Color(Cloth.THREAD, 0.20 * every))
+	if _has_all:
+		Glyphs.button(self, "mind", Vector2(_box.position.x + 34.0, _all.get_center().y), R, every)
 	if held == TIDY:
 		draw_rect(_tidy.grow_individual(-8, -2, -8, 0), Color(Cloth.THREAD, 0.20 * foot))
 	Glyphs.mark(self, "left", _tidy.position + Vector2(34, 23), 8.0, Color(Cloth.THREAD, foot), Cloth.DYE)
 	var x := _box.position.x + 64.0
 	for i in rows.size():
-		Glyphs.button(self, rows[i].kind, Vector2(_box.position.x + 34.0, _boxes[i].get_center().y), R, Glyphs.GLAZE[rows[i].kind], clear[i])
+		Glyphs.button(self, rows[i].kind, Vector2(_box.position.x + 34.0, _boxes[i].get_center().y), R, clear[i])
 		if int(rows[i].need) > 0:
 			_draw_pips(rows[i], Vector2(x + 1.0, _boxes[i].get_center().y + _high(i) * 0.5 - 10.0), clear[i], Cloth.CREAM, Cloth.DYE_DARK)
 	for i in rows.size():
-		draw_string(_small, Vector2(x, _boxes[i].get_center().y - _high(i) * 0.5 + _small.get_ascent(Paper.pt(13))), words.get(rows[i].kind, ""), HORIZONTAL_ALIGNMENT_LEFT, _text_room(), Paper.pt(13), Color(Cloth.THREAD if i == 0 else Cloth.SOFT, clear[i]))
+		draw_string(_small, Vector2(x, _boxes[i].get_center().y - _high(i) * 0.5 + _small.get_ascent(Paper.pt(13))), _over(rows[i]), HORIZONTAL_ALIGNMENT_LEFT, _text_room(), Paper.pt(13), Color(Cloth.THREAD if i == 0 else Cloth.SOFT, clear[i]))
 	for i in rows.size():
 		var at := Vector2(x, _boxes[i].get_center().y - _high(i) * 0.5 + _small.get_height(Paper.pt(13)))
 		_texts[i].draw(get_canvas_item(), at, Color(Cloth.CREAM, clear[i]))
@@ -233,4 +252,6 @@ func _draw_cloth() -> void:
 			Glyphs.put(self, "dot", c, r / 20.0, Color(Cloth.THREAD, clear[i]))
 			Glyphs.put(self, "dot", c, (r - 1.6) / 20.0, Color(Cloth.DYE, clear[i]))
 			Glyphs.mark(self, "ask", c, r * 0.62, Color(Cloth.CREAM, clear[i]), Cloth.DYE)
+	if _has_all:
+		draw_string(_said, _all.position + Vector2(64, _all.size.y * 0.5 + Paper.pt(18) * 0.34), words.get(ALL, ""), HORIZONTAL_ALIGNMENT_LEFT, _text_room(), Paper.pt(18), Color(Cloth.CREAM, every))
 	draw_string(_said, _tidy.position + Vector2(64, 23.0 + Paper.pt(18) * 0.34), words.get(TIDY, ""), HORIZONTAL_ALIGNMENT_LEFT, _text_room(), Paper.pt(18), Color(Cloth.THREAD, foot))

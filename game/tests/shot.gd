@@ -61,6 +61,24 @@ static func furnish(main: Node) -> void:
 	main.nipper.body.visible = true
 
 
+## Somebody who has been to most places, finished a few things and left others.
+static func half_way(main: Node) -> void:
+	furnish(main)
+	var sim: Sim = main.sim
+	var now: float = main.clock.now()
+	for place: String in ["long_sand", "river_mouth", "green_pool", "sounding_caves", "washing_cove"]:
+		sim.state.places.get_or_add(place, {"spots": [], "visits": 0, "refills_utc": now + 9000.0}).visits = 2
+	for step: String in ["picked", "hut_open", "hut", "told:hut", "boathouse_open", "hook"]:
+		sim.mark_seen(step)
+	sim.state.visit.number = 6
+	sim.state.crab.gifts = 3
+	sim.state.people = {"bartle": {"talks": 3}, "nell": {"talks": 2}}
+	sim.state.choices = {"c_lamp": "lit", "c_boat": "leave"}
+	sim.state.secrets = ["s_teapot", "s_steps"]
+	Favours.of(sim).asked = {"f_line": now - 9000.0, "f_sandwich": now - 90000.0}
+	Favours.of(sim).done = {"f_sandwich": now - 4000.0}
+
+
 func _set_up(main: Node, shot: String) -> void:
 	var parts := shot.split("_")
 	if main.postcards.is_open():
@@ -96,6 +114,35 @@ func _set_up(main: Node, shot: String) -> void:
 			main._touch_note("line")
 			if "early" in parts:
 				await create_timer(0.09).timeout
+		return
+	if parts[0] == "signs":  # Every round button, large, and at the size they are used.
+		var sheet := Control.new()
+		var back := ColorRect.new()
+		back.color = Cloth.DYE
+		back.size = Vector2(390, 844)
+		sheet.add_child(back)
+		var on := Control.new()
+		sheet.add_child(on)
+		on.draw.connect(func() -> void:
+			for i in SignModels.KINDS.size() + 1:
+				var kind: String = (SignModels.KINDS + ["mind"])[i]
+				Glyphs.button(on, kind, Vector2(75 + i % 3 * 120, 80 + i / 3 * 120), 50.0)
+				Glyphs.button(on, kind, Vector2(25 + i * 34, 600), 16.0)
+				Glyphs.button(on, kind, Vector2(40 + i % 6 * 60, 680 + i / 6 * 60), 20.0))
+		main.hud.add_over(sheet)
+		return
+	if parts[0] == "mind":  # Everything there is to do: "mind_day", "mind_animal_day", "mind_story_day" with steps out, "mind_done_day".
+		half_way(main)
+		main.home.refresh()
+		main.set_mode(main.Mode.HOME)
+		if "satchel" in parts:
+			main.satchel.open()
+			return
+		main.hopes.open_page()
+		main.hopes.page._unrolled = "animal_penguin" if "animal" in parts else ("landing" if "story" in parts else "")
+		main.hopes.page._lay("done" in parts)
+		if "animal" in parts:
+			main.hopes.page._scroll_to(700)
 		return
 	if parts[0] in ["settings", "credits"]:
 		if parts[0] == "settings":

@@ -180,7 +180,9 @@ static func _nearest(sim: Sim, thing: Dictionary, but_not: Array[Vector2i]) -> V
 	var turn := 0 if plant else int(thing.turn)
 	var best: Variant = null
 	var gap := INF
-	for level: String in sim.state.home.terraces:
+	for level: String in sim.levels():
+		if level.begins_with("above_") != House.is_up(from):  # It stays on its own floor.
+			continue
 		for to in sim.tiles_of(level):
 			var far := Vector2(to - from).length() + (0.0 if level == sim.terrace_of(from) else 3.0)
 			if far >= gap:

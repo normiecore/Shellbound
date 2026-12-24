@@ -459,7 +459,7 @@ func case_nothing_is_lost_however_it_is_moved() -> void:
 			var level: Rect2i = Content.TERRACE_RECTS.values()[luck.randi() % 3]
 			var tile := level.position + Vector2i(luck.randi() % level.size.x, luck.randi() % level.size.y)
 			var turn := luck.randi() % 4
-			var items: Array = of.state.home.items
+			var items: Array = of.state.home.items.filter(func(it: Dictionary) -> bool: return not Groundwork.is_drawn(it))  # No hand lifts what is drawn.
 			var item: Dictionary = items[luck.randi() % items.size()] if not items.is_empty() else {}
 			var plants: Array = of.state.home.plants
 			var what := ""

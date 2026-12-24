@@ -13,6 +13,8 @@ const ROOTED := 150.0  ## Seconds until new grass is as thick as the rest. It ca
 
 
 static var _known := {}  ## Tile to square, for the garden that was asked about last.
+static var _edges := {}  ## Asked of every square once a second. They last as long as _known does.
+static var _open := 0  ## How many terraces there were.
 static var _known_of: Array = []  ## That garden's things, how many there were and the newest of them.
 
 
@@ -27,6 +29,7 @@ static func map(sim: Sim) -> Dictionary:
 	var newest: int = 0 if items.is_empty() else int(items[-1].get("uid", 0))
 	if _known_of.is_empty() or not is_same(_known_of[0], items) or _known_of[1] != items.size() or _known_of[2] != newest:
 		_known = {}
+		_edges = {}
 		for item: Dictionary in items:
 			if (item.id == BOARDS or item.id == LAWN) and item.has("tile"):
 				_known[Sim.tile_of(item)] = item
@@ -46,8 +49,14 @@ static func more(id: String) -> String:
 
 ## The sides of a square with no ground of its terrace beyond them, as numbers into Joins.ALONG.
 static func edges(sim: Sim, tile: Vector2i) -> Array:
-	var level := sim.terrace_of(tile)
-	return range(4).filter(func(i: int) -> bool: return level == "" or sim.terrace_of(tile + WAYS[i]) != level)
+	map(sim)
+	if _open != sim.state.home.terraces.size():
+		_open = sim.state.home.terraces.size()
+		_edges = {}
+	if not _edges.has(tile):
+		var level := sim.terrace_of(tile)
+		_edges[tile] = range(4).filter(func(i: int) -> bool: return level == "" or sim.terrace_of(tile + WAYS[i]) != level)
+	return _edges[tile]
 
 
 static func all(sim: Sim) -> Array:

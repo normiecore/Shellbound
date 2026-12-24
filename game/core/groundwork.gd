@@ -106,7 +106,7 @@ static func takes_roots(sim: Sim, tile: Vector2i) -> bool:
 ## Whether a surface can lie here, as things are placed one after another when a home is read.
 static func fits(sim: Sim, id: String, tile: Vector2i, ignore_uid := -1) -> bool:
 	var there := at(sim, tile)
-	return sim.terrace_of(tile) != "" and not Content.ROOM_RECTS.has(sim.terrace_of(tile)) and (there.is_empty() or int(there.uid) == ignore_uid) \
+	return sim.terrace_of(tile) != "" and not House.is_up(tile) and not Content.ROOM_RECTS.has(sim.terrace_of(tile)) and (there.is_empty() or int(there.uid) == ignore_uid) \
 			and (id != id_of("stone") or _is_free_of_roots(sim, tile)) and (id != WATER or _is_clear(sim, tile))
 
 
@@ -366,4 +366,5 @@ class Stroke extends RefCounted:
 		for t in tiles:
 			if Groundwork.change(sim, what, t, now) == "":
 				out.append(t)
+		House.settle(sim)
 		return out

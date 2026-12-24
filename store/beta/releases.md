@@ -13,6 +13,10 @@ page is not about it.
 ## Next build
 
 New
+- In mind now keeps everything anybody has asked for or mentioned, under the place it belongs to, with its steps. What you finish moves to Done. It's in the satchel, and under the line at the top left.
+- New pictures on the round buttons.
+- Build upwards: a floor above your rooms, with a balcony if you like. The button is over the tray, on Walls.
+- A fifth roof.
 - Something glints at home when there is a place you haven't found yet.
 
 Fixed
@@ -20,6 +24,8 @@ Fixed
 - Turning the view no longer starts things or takes you away by accident.
 
 Please try
+- Look for something Nipper mentioned earlier. Was it where you expected?
+- Build a floor above, then go up and put something there. Was it clear how?
 - Touch around the rod, then begin on purpose. Does each do what you meant?
 
 ## 20261224.1014

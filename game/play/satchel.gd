@@ -174,14 +174,15 @@ func fill() -> void:
 	_gather(cloth)
 	if game.sim.seen("made"):
 		_page("make", "Make")
+	if game.hopes.is_ready():
+		_page("hopes", "In mind")
+		cloth.pages[-1].new = game.hopes.has_new()
 	if Friends.on() or Visits.on():
 		_page("friends", "Friends")
 	if game.sim.seen("made") or game.sim.seen("met_crab"):
 		_page("book", "Crab book")
 	if game.sim.seen("made"):
 		_page("postcard", "Postcard")
-	if int(game.sim.state.crab.gifts) > 0 and not Hopes.offers(game.sim).is_empty():
-		_page("hopes", "In mind")
 	if not Wildlife.met(game.sim).is_empty():
 		_page("animals", "Animals")
 	if not Tides.met(game.sim).is_empty():

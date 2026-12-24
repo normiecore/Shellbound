@@ -27,6 +27,7 @@ const WATER := {"ground_water": 0.02}  ## Where its surface is.
 const PATTERNS := ["", "rings", "spiral", "scales"]  ## What the sand can be raked into. The first is waves.
 const ROCKS := [[Vector3(-0.36, 0, -0.30), 0.20, 0.30], [Vector3(0.38, 0, -0.12), 0.15, 0.17], [Vector3(-0.08, 0, 0.42), 0.13, 0.12]]  ## Where, how wide, how tall.
 const DISHES := [Vector3(0.10, 0.045, 0.05), Vector3(-0.22, 0.045, 0.02), Vector3(-0.02, 0.045, -0.26)]  ## Where bowls stand on the blanket.
+static var there := []  ## What Sim.standing() said, while a whole home is gone through.
 const GRID := Color("efe4cd")
 
 
@@ -48,13 +49,13 @@ static func banks(thing: Dictionary, sim: Sim) -> Array:
 
 ## Whether something stands or grows on this ground, so that little of it is seen.
 static func _is_under(thing: Dictionary, sim: Sim) -> bool:
-	return thing.id != Groundwork.WATER and not sim.is_bare(Sim.tile_of(thing))
+	return thing.id != Groundwork.WATER and (there[0].has(Sim.tile_of(thing)) if not there.is_empty() else not sim.is_bare(Sim.tile_of(thing)))
 
 
 static func drawn(thing: Dictionary, sim: Sim) -> String:
 	if Groundwork.is_surface(thing.id) and _is_under(thing, sim):
 		return thing.id + "~under"
-	if thing.id == Land.LAWN and not sim.item_at(Sim.tile_of(thing), true).is_empty():  # Nothing comes up through a rug.
+	if thing.id == Land.LAWN and (there[1].has(Sim.tile_of(thing)) if not there.is_empty() else not sim.item_at(Sim.tile_of(thing), true).is_empty()):  # Nothing comes up through a rug.
 		return "lawn~flat"
 	if thing.id == Land.LAWN and Land.is_thin(thing, sim.state.last_seen_utc):
 		return "lawn~new"

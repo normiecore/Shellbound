@@ -278,7 +278,7 @@ func step(dt: float) -> void:
 		_catch_up(g)
 		_hold(g)
 		g.walker.step(dt)
-		g.person.visible = not g.down
+		g.person.visible = not g.down and (not House.is_up(g.walker.tile) or _home.houses.shows(g.walker.tile))
 	_join_hands()
 	_place_words()
 
