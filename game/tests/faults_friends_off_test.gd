@@ -41,7 +41,7 @@ func case_nothing_of_friends() -> void:
 	s.bag.stored_items = s.bag.stored_items.filter(func(t: Dictionary) -> bool: return t.id not in ONLY_WITH_FRIENDS)
 	await open_home(s)
 	process_frame.connect(_look)
-	for mode: String in ["", "sewing", "cooking", "table"]:
+	for mode: String in ["", "sewing", "cooking", "shelf"]:
 		main.satchel.open(mode)
 		await wait(0.5)
 		main.hud.close()
