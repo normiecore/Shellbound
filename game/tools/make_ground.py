@@ -25,6 +25,8 @@ LAYOUTS = {p: re.findall(r'"([0-9a-z~=]{16})"', body) for p, body in re.findall(
 SPOTS = {p: [tuple(map(int, t)) for t in re.findall(r'\[(\d+), (\d+)\]', body)] for p, body in re.findall(r'"(\w+)": \{\s*("entry".*?)\n\t\}', source, re.S)}
 STEP, PAD, SIDE_SEA = .05, 3, 4.0        # raster in metres, tiles added round the board, from where the sides are sea
 MATT, GLAZED = -1.75, 0.0
+INNER = ('green_pool', 'dunes', 'middle', 'burrows')      # reached on foot, all of them at one height rule
+ALONE = {'middle': -32, 'burrows': -16}                 # made by themselves: how far in their first row is, moved there at the end
 
 
 def rgb(h): return np.array([int(h[i:i+2], 16) for i in (0, 2, 4)])/255.
@@ -41,6 +43,12 @@ LOOK = {
     # The same sand, blown paler. What turns green as it comes back is painted over it by the game (TURF in paint.gdshader).
     'dunes': dict(sand='f6d6a2', pale='fff2d6', damp='cda674', wet='8c6a48', turf=['f0cd96', 'eac78e'], patch='f0cd96', worn='f3d79a',
                   rim='fff2d6', drip='b9925c', earth=['e2b878', 'c99a60', 'd9ab6c'], hard=9.0),
+    # Grass all the way down, in soft slopes. It is made the way sand is.
+    'middle': dict(sand='b3bb78', pale='c1c588', damp='8a8f68', wet='6a7048', turf=['a2b070', '94a668'], patch='a9b574', worn='d3b987',
+                   rim='b2bb7c', drip='768450', earth=['8a6a4a', '6b5240', '9c7c56'], hard=9.0),
+    # Trodden earth below. What is cut through round the rooms is darker, and the turf over it all is drawn by the game (world/burrows.gd).
+    'burrows': dict(sand='c79d72', pale='c79d72', damp='94704e', wet='775840', turf=['d3ad7e', 'd3ad7e', 'cda677', '8c6a50', '83624a'], patch='a9835f', worn='e4c598',
+                    rim='a07a58', drip='8f6d4f', earth=['a87c58', '94694a', 'b68c64', '9d7451'], hard=0.),
     'river_mouth': dict(sand='d9be8c', pale='ecd5a0', damp='a48a62', wet='6d5c42', turf=['93a862', '74955a', '5a8350'], patch='5d7f4c', worn='bfa370',
                         rim='b3bf7c', drip='41603a', earth=['7f5f46', '5f4839', '8d6e50'], hard=.4),
     'green_pool': dict(sand='a09a68', pale='a09a68', damp='6a6a48', wet='4a5038', turf=['74975a', '5a8652', '487650'], patch='3f6b45', worn='8a7f5e',
@@ -73,15 +81,16 @@ class Board:
         for y, r in enumerate(rows):
             p = places[y//16]; own = y%16
             for x, c in enumerate(r):
-                if c not in '~=': self.tile[y, x] = .1+.35*(int(c, 16)-1)+(.15 if own < 12 or p in ('green_pool', 'dunes') else 0)
+                if c not in '~=': self.tile[y, x] = .1+.35*(int(c, 16)-1)+(.15 if own < 12 or p in INNER else 0)
         self.real = self.tile.copy()
         if places == ['grass_shoulder']:          # the old shell covers this ground, and its stair is built below
             self.tile[1:6, 9:14] = 1.65; self.tile[6:8, 11] = 1.65
         if places == ['washing_cove']: self.tile[12, 7:9] = .1      # sand under the foot of the jetty
         pads = np.pad(self.tile, PAD, mode='edge')
         first_sea = int(SIDE_SEA-self.z0)
-        pads[PAD+self.n:] = -9
-        pads[PAD+first_sea:, :PAD] = -9; pads[PAD+first_sea:, PAD+16:] = -9
+        if places[0] not in ALONE:
+            pads[PAD+self.n:] = -9
+            pads[PAD+first_sea:, :PAD] = -9; pads[PAD+first_sea:, PAD+16:] = -9
         k = round(1/STEP); self.big = np.kron(pads, np.ones((k, k)))
         self.x = -8-PAD+(np.arange(self.big.shape[1])+.5)*STEP; self.z = self.z0-PAD+(np.arange(self.big.shape[0])+.5)*STEP
         self.X, self.Z = np.meshgrid(self.x, self.z)
@@ -89,6 +98,10 @@ class Board:
         self.cx, self.cz = np.meshgrid(np.arange(16)-7.5, self.z0+.5+np.arange(self.n))
         self.pools = [p for p in places if p in ('green_pool', 'sounding_caves')]
         self.parts = []
+        self.front = 8. if places[0] in ALONE else 8.6         # the next place carries on right there
+        if places == ['burrows']:                # the face of the hill, with a way in, and the first row of the land in front
+            before = np.array([.1+.35*(int(c, 16)-1)+.15 for c in LAYOUTS['grass_shoulder'][0]])
+            self.big = np.where(self.Z > 7.70, np.kron(np.pad(before, PAD, mode='edge'), np.ones(k))[None, :], self.big)
 
     def _noise(self, size):
         a = gaussian_filter(np.random.default_rng(self.seed+int(size*100)).normal(size=self.big.shape), size/STEP)
@@ -402,6 +415,7 @@ def pebble(b, at, out, size, c, glow=GLAZED, soft=1.):
 def ring_points(b, ring):
     """One outline as points close together on bends and further apart where it runs straight, with a point exactly on each edge of the board."""
     cuts = [LineString([(-8, -99), (-8, 99)]), LineString([(8, -99), (8, 99)]), LineString([(-99, b.z0), (99, b.z0)])]
+    if b.front == 8: cuts.append(LineString([(-99, 8), (99, 8)]))
     if len(b.places) > 1: cuts.append(LineString([(-99, -8), (99, -8)]))
     line = LineString(ring).simplify(.062 if b.pools else .058).segmentize(.8); at = [line.project(Point(p)) for p in line.coords[:-1]]
     for c in cuts:
@@ -412,7 +426,7 @@ def ring_points(b, ring):
         if s-keep[-1] > .07: keep.append(s)
         else:
             p = line.interpolate(s)
-            if min(abs(abs(p.x)-8), abs(p.y-b.z0), abs(p.y+8)) < 1e-3: keep[-1] = s
+            if min(abs(abs(p.x)-8), abs(p.y-b.z0), abs(p.y+8), abs(p.y-b.front)) < 1e-3: keep[-1] = s
     p = np.array([line.interpolate(s).coords[0] for s in keep])
     a = np.sum(p[:, 0]*np.roll(p[:, 1], -1)-np.roll(p[:, 0], -1)*p[:, 1])
     t = np.roll(p, -1, 0)-np.roll(p, 1, 0); t /= np.linalg.norm(t, axis=1)[:, None]
@@ -420,7 +434,7 @@ def ring_points(b, ring):
 
 
 def make_slabs(b, hard, soft_shape):
-    heights = sorted(hard); board = box(-8, b.z0, 8, 8.6); tops = {}
+    heights = sorted(hard); board = box(-8, b.z0, 8, b.front); tops = {}
     def floor(p):
         """Whatever lies at a point, from the drawn outlines and not from the tiles."""
         for h in reversed(heights):
@@ -518,7 +532,7 @@ def edge_in(b, p):
 
 def sweep(b, h, p, out, above, floor, soft_shape):
     n = len(p)
-    inside = (np.abs(p[:, 0]) <= 8+1e-3) & (p[:, 1] >= b.z0-1e-3)
+    inside = (np.abs(p[:, 0]) <= 8+1e-3) & (p[:, 1] >= b.z0-1e-3) & (p[:, 1] <= b.front+1e-3)
     shown = np.ones(n, bool)
     if not above.is_empty: shown = ~shapely.contains_xy(above.buffer(.07), p[:, 0], p[:, 1])
     low = np.empty(n)
@@ -758,6 +772,7 @@ def make(places, folder):
         # One point for all that is the same in every way.
         key = np.round(np.c_[P*2000, N*40, C*200, X*1000]).astype('i8'); _, first, at_ = np.unique(key, axis=0, return_index=True, return_inverse=True); T = at_.reshape(-1)[T]
         P, N, C, X = P[first], N[first], C[first], X[first]
+        P = P+[0, 0, ALONE.get(place, 0)]
         ok = (T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2]); T = T[ok]
         with open(Path(folder)/(place+'.bin'), 'wb') as f:
             f.write(struct.pack('II', len(P), len(T)*3))
@@ -772,5 +787,5 @@ def make(places, folder):
 
 if __name__ == '__main__':
     Path(sys.argv[1]).mkdir(parents=True, exist_ok=True)
-    for places in (['dunes', 'long_sand'], ['green_pool', 'river_mouth'], ['grass_shoulder'], ['sounding_caves'], ['washing_cove']):
+    for places in (['middle'], ['burrows'], ['dunes', 'long_sand'], ['green_pool', 'river_mouth'], ['grass_shoulder'], ['sounding_caves'], ['washing_cove']):
         if len(sys.argv) < 3 or places[-1] in sys.argv[2:]: make(places, sys.argv[1])

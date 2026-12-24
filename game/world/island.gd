@@ -24,7 +24,7 @@ static func angle_of(place: String) -> float:
 
 
 static func landing(place: String) -> Transform3D:
-	var a := angle_of(Shore.OUTER.get(place, place))
+	var a := angle_of(Shore.landing_of(place))
 	return Transform3D(Basis(Vector3.UP, a), Vector3(sin(a), 0, cos(a)) * SHORE_AT)
 
 
@@ -75,7 +75,7 @@ func build(look: Look) -> void:
 
 ## From a landing the hills hide the far side of the island, so it isn't drawn while somebody is ashore. "" shows it all.
 func seen_from(place: String) -> void:
-	var here := ORDER.find(Shore.OUTER.get(place, place))
+	var here := ORDER.find(Shore.landing_of(place))
 	_sights.visible = here < 0
 	_leave_out(here, 0.5, 0.0)
 
@@ -111,12 +111,12 @@ func height(x: float, z: float) -> float:
 static func ground(x: float, z: float) -> float:
 	if x * x + z * z > OUT_AT_SEA * OUT_AT_SEA:
 		return Growth.islet_height(x, z)
-	if x * x + z * z > 111.0 * 111.0:
+	if x * x + z * z > 95.0 * 95.0:
 		var spot := _in_landing(x, z)
 		if absf(spot.x) < 8.0 and spot.y < 8.0:
 			if spot.y > -8.0:
 				return -1.2 if Shore.tile_height(_spot_place, Vector2i(floori(spot.x + 8.0), floori(spot.y + 8.0))) < 0.0 else 0.04
-			if spot.y > -8.0 - Shore.SIZE and Shore.INLAND.has(_spot_place):
+			if spot.y > -8.0 - Shore.SIZE * Shore.how_deep(_spot_place):
 				return maxf(Shore.tile_height(_spot_place, Vector2i(floori(spot.x + 8.0), floori(spot.y + 8.0))), Shore.POOL_AT)
 	var u := (x + HALF) / STEP
 	var v := (z + HALF) / STEP
