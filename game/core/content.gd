@@ -152,6 +152,22 @@ func inland_of(landing: String) -> String:
 	return ""
 
 
+## Where the crab waits for somebody who is at a place, or "" if nobody can go there.
+func landing_of(place: String) -> String:
+	while places.has(place) and places[place].has("walk_in_from"):
+		place = places[place].walk_in_from
+	return place if places.has(place) else ""
+
+
+## Every place behind a landing, the nearest first.
+func further(landing: String) -> Array:
+	var out := []
+	while inland_of(landing) != "":
+		landing = inland_of(landing)
+		out.append(landing)
+	return out
+
+
 func size_of(id: String, turn: int) -> Vector2i:
 	var size: Array = objects.get(id, {}).get("size", [1, 1])
 	return Vector2i(int(size[1]), int(size[0])) if turn % 2 else Vector2i(int(size[0]), int(size[1]))
