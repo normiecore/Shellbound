@@ -16,6 +16,7 @@ var _basking := -1  ## The flat stone the water dragon has taken.
 var _look: Look
 var _shown := {}
 var _rests := {}  ## uid to where it was put when it was last looked at.
+var _stood := 0  ## What House made of where everything stands, when this home was last drawn.
 var _crusts := {}
 var _sprouts := {}  ## What grows through the next crust: {id, count, node}.
 var _grounds := {}
@@ -394,7 +395,9 @@ func refresh() -> void:
 	var alive := {}
 	var soils := _soils()
 	var moved := false
-	var stirred := House.look_again(sim) or not _batch.held.is_empty()
+	House.look_again(sim)
+	var stirred := _stood != House._stood or not _batch.held.is_empty()  # Another home may have been gone through since.
+	_stood = House._stood
 	FurnitureModels.SETS.ground.there = sim.standing()
 	houses.refresh(sim, _look)
 	var loose := {}  # In the hand, and no part of a fence or a path for now.
