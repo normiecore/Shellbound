@@ -1,0 +1,304 @@
+class_name Named
+extends RefCounted
+## The animals with a name: who they are, how far each one's story has come, and who may turn up next. A story goes on when
+## something has been done and a night or more has gone by. It waits as long as anybody likes, nothing in it runs out, and
+## nothing here ever goes down. Who they are and every word of theirs is in data/neighbours.json. What they think of each
+## other and of the player is in core/ties.gd. (friends/neighbours.gd is something else: friends who are away.)
+## Saved in state.neighbours as {id: {told: {chapter: utc}, days, last_day, choice: {question: answer}, at, said: {line: times},
+## did: {thing: [utc]}}}.
+## `days` is how many different days were shared, and `at` where they live now if the story has moved them. Whoever has no
+## chapter told hasn't been met. Ids are permanent, because saves refer to them. Chapters can be put in anywhere later on.
+##
+## A chapter is {id, after: wants in the language of core/deeds.gd, nights: since their last chapter, with: [others who have
+## to be known, because they are in it], says: [line], choice: {id, ask, options: [{id, label, says, at}]}, at}.
+## A line can also be {after, say}: it is said only if that holds. "bo: " in front means Bo says it, "~ " that it happens.
+## `at` is where they live from then on, or {who: place} if others move too.
+## `aside` is a chapter that nothing after it waits for: it is told whenever it fits, or never.
+## `tender` is what they say before something sad, so that the player can say "another day". Then it is asked again.
+##
+## `lines` is what they say on a day with no news. `before` is what they do when touched before they'll talk: somebody who
+## seemed to be part of the scenery, until something the player did changed their mind. `things` is what is said about things
+## of theirs, by name.
+
+const OPEN := 3  ## With so many who have something new to tell, nobody else turns up.
+const KNOWN := 2  ## Chapters after which somebody has said what they want, and there is room for another face.
+const NEW := {"told": {}, "days": 0, "last_day": "", "choice": {}, "at": "", "said": {}, "did": {}}
+
+static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/neighbours.json"))
+
+
+static func all() -> Dictionary:
+	return _data.neighbours
+
+
+static func about(id: String) -> Dictionary:
+	return all().get(id, {})
+
+
+static func chapters(id: String) -> Array:
+	return about(id).get("chapters", [])
+
+
+static func ensure(sim: Sim) -> void:
+	var kept := of(sim)
+	for id: String in kept.keys():
+		if not kept[id] is Dictionary:
+			kept.erase(id)
+			continue
+		for part: String in NEW:
+			if not _alike(kept[id].get(part), NEW[part]):
+				kept[id][part] = NEW[part].duplicate() if NEW[part] is Dictionary else NEW[part]
+
+
+static func of(sim: Sim) -> Dictionary:
+	if not sim.state.get("neighbours") is Dictionary:
+		sim.state.neighbours = {}
+	return sim.state.neighbours
+
+
+static func _alike(a: Variant, b: Variant) -> bool:
+	return typeof(a) == typeof(b) or (a is int or a is float) and (b is int or b is float)
+
+
+# --- How far it has come ------------------------------------------------------------------------------------------
+
+
+## How many chapters have been told.
+static func step(sim: Sim, id: String) -> int:
+	return of(sim).get(id, NEW).told.size()
+
+
+static func is_told(sim: Sim, id: String, chapter: String) -> bool:
+	return of(sim).get(id, NEW).told.has(chapter)
+
+
+static func is_met(sim: Sim, id: String) -> bool:
+	return step(sim, id) > 0
+
+
+static func is_over(sim: Sim, id: String) -> bool:
+	return chapters(id).all(func(c: Dictionary) -> bool: return c.get("aside", false) or is_told(sim, id, c.id))
+
+
+## What was chosen, or "" if nobody has been asked yet.
+static func chosen(sim: Sim, id: String, question: String) -> String:
+	return of(sim).get(id, NEW).choice.get(question, "")
+
+
+## Where to find them now.
+static func place_of(sim: Sim, id: String) -> String:
+	var moved: String = of(sim).get(id, NEW).at
+	return moved if moved != "" else about(id).get("at", "")
+
+
+## How many nights have gone by between two times, by the player's own calendar. None if the clock was turned back.
+static func nights(from: float, to: float) -> int:
+	return maxi(0, _day(to) - _day(from))
+
+
+static func _day(at: float) -> int:
+	return floori((at + GameClock.zone()) / 86400.0)
+
+
+## The chapter they would tell now, or {} if it isn't time or there are no more.
+static func ready(sim: Sim, id: String, now: float) -> Dictionary:
+	for c: Dictionary in chapters(id):
+		if is_told(sim, id, c.id):
+			continue
+		if _fits(sim, id, c, now):
+			return c
+		if not c.get("aside", false):
+			break
+	return {}
+
+
+static func _fits(sim: Sim, id: String, chapter: Dictionary, now: float) -> bool:
+	if is_met(sim, id) and nights(of(sim)[id].told.values().max(), now) < int(chapter.get("nights", 1)):
+		return false
+	if chapter.has("tender") and _was_tender(sim, now):
+		return false
+	return chapter.get("with", []).all(func(other: String) -> bool: return is_met(sim, other)) and Deeds.met(sim, chapter.get("after", []))
+
+
+## Whether something sad has been told since yesterday, by anybody. One is enough for a day.
+static func _was_tender(sim: Sim, now: float) -> bool:
+	for id: String in of(sim):
+		for c: Dictionary in chapters(id):
+			if c.has("tender") and is_told(sim, id, c.id) and nights(of(sim)[id].told[c.id], now) < 1:
+				return true
+	return false
+
+
+## The lines of a chapter that hold for this home, in order.
+static func lines(sim: Sim, chapter: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	for l: Variant in chapter.get("says", []):
+		if l is String:
+			out.append(l)
+		elif Deeds.met(sim, l.get("after", [])):
+			out.append(l.say)
+	return out
+
+
+## Goes on to the next chapter once the one that was ready has been heard. A chapter with a choice needs an answer, and
+## without one it stays as it was, to be asked again. Returns whether it went on.
+static func tell(sim: Sim, id: String, now: float, answer := "") -> bool:
+	var next := ready(sim, id, now)
+	if next.is_empty():
+		return false
+	var option := {}
+	if next.has("choice"):
+		for o: Dictionary in next.choice.options:
+			if o.id == answer:
+				option = o
+		if option.is_empty():
+			return false
+	var kept := _kept(sim, id)
+	if next.has("choice"):
+		kept.choice[next.choice.id] = answer
+	kept.told[next.id] = now
+	for moved: Variant in [next.get("at"), option.get("at")]:
+		if moved is String:
+			kept.at = moved
+		elif moved is Dictionary:
+			for who: String in moved:
+				_kept(sim, who).at = moved[who]
+	share(sim, id, now)
+	sim.dirty = true
+	return true
+
+
+static func _kept(sim: Sim, id: String) -> Dictionary:
+	if not of(sim).has(id):
+		of(sim)[id] = NEW.duplicate(true)
+	return of(sim)[id]
+
+
+## A day spent with them. It counts once a day, however often it is called.
+static func share(sim: Sim, id: String, now: float) -> void:
+	if not is_met(sim, id):
+		return
+	var kept: Dictionary = of(sim)[id]
+	var today := Crabs.day_of(now)
+	if kept.last_day != today:
+		kept.last_day = today
+		kept.days = int(kept.days) + 1
+		sim.dirty = true
+
+
+## What they say when there is no news: the line heard least often of those that hold, and among those, one about something
+## that has happened before one for any day. "" if they have nothing to say. `heard` says that it was said.
+static func small_talk(sim: Sim, id: String) -> String:
+	var said: Dictionary = of(sim).get(id, NEW).said
+	var best := ""
+	var least := INF
+	for l: Variant in about(id).get("lines", []):
+		if l is Dictionary and not Deeds.met(sim, l.get("after", [])):
+			continue
+		var words: String = l if l is String else l.say
+		var worth := 2.0 * int(said.get(_key(words), 0)) + float(l is String)
+		if worth < least:
+			least = worth
+			best = words
+	return best
+
+
+static func heard(sim: Sim, id: String, words: String) -> void:
+	if is_met(sim, id):
+		var said: Dictionary = of(sim)[id].said
+		said[_key(words)] = int(said.get(_key(words), 0)) + 1
+		sim.dirty = true
+
+
+## A line is known by its words, so that lines can be added anywhere.
+static func _key(words: String) -> String:
+	return words.md5_text().left(6)
+
+
+## How somebody is with the player now, so that it is always plain who can be talked to:
+##   "news"  has something new to tell, or can be met for the first time
+##   "talks" is known, and has a word for any day
+##   "not_yet" has a name and a mind of their own, but won't talk to the player yet. Touched, they do what is in `before`.
+##   ""      isn't about
+static func manner(sim: Sim, id: String, now: float) -> String:
+	if is_met(sim, id):
+		return "talks" if ready(sim, id, now).is_empty() else "news"
+	var may_come := arriving(sim, now) == id if about(id).has("turn") else not ready(sim, id, now).is_empty()
+	return "news" if may_come else "not_yet" if about(id).has("before") else ""
+
+
+## Something done by hand for somebody, such as {"did": "hen:egg", "n": 3} waits for. It counts even before they have been met.
+static func do(sim: Sim, id: String, thing: String, now: float) -> void:
+	_kept(sim, id).did.get_or_add(thing, []).append(now)
+	sim.dirty = true
+
+
+static func did(sim: Sim, id: String, thing: String) -> int:
+	return of(sim).get(id, NEW).did.get(thing, []).size()
+
+
+# --- Who turns up next --------------------------------------------------------------------------------------------
+
+
+## Those who come one after another, in order. Anybody without a "turn" has a way of their own into the game.
+static func in_turn() -> Array:
+	var ids := all().keys().filter(func(id: String) -> bool: return about(id).has("turn"))
+	ids.sort_custom(func(a: String, b: String) -> bool: return about(a).turn < about(b).turn)
+	return ids
+
+
+## Whoever may be found for the first time now, or "". One new face at a time: the last must have said what they want,
+## and a night has gone by since. Somebody who can't come yet doesn't keep the next one away.
+static func arriving(sim: Sim, now: float) -> String:
+	var met := in_turn().filter(func(id: String) -> bool: return is_met(sim, id))
+	if met.filter(func(id: String) -> bool: return not ready(sim, id, now).is_empty()).size() >= OPEN:
+		return ""
+	for id: String in met:
+		if step(sim, id) < mini(KNOWN, chapters(id).size()) or nights(of(sim)[id].told.values().max(), now) < 1:
+			return ""
+	for id: String in in_turn():
+		if not is_met(sim, id) and not ready(sim, id, now).is_empty():
+			return id
+	return ""
+
+
+## What is wrong with the data, or "". For tests.
+static func fault(content: Content) -> String:
+	for id: String in all():
+		if not about(id).has("name") or ":" in id:
+			return id + " has no name, or a colon in the id"
+		var said: Array = _words(about(id).get("before", []) + about(id).get("lines", [])) + about(id).get("things", {}).values()
+		var asked := []
+		var told := []
+		for l: Variant in about(id).get("lines", []):
+			if l is Dictionary and Deeds.fault(content, l.get("after", [])) != "":
+				return "%s: %s" % [id, Deeds.fault(content, l.get("after", []))]
+		for c: Dictionary in chapters(id):
+			if c.id in told or ":" in c.id:
+				return "%s tells '%s' twice, or there is a colon in it" % [id, c.id]
+			told.append(c.id)
+			var wants: Array = c.get("after", []).duplicate()
+			for l: Variant in c.get("says", []):
+				if l is Dictionary:
+					wants.append_array(l.get("after", []))
+			var wrong := Deeds.fault(content, wants)
+			if wrong != "":
+				return "%s: %s" % [id, wrong]
+			for other: String in c.get("with", []):
+				if not all().has(other):
+					return "%s: there is nobody called '%s'" % [id, other]
+			said.append_array(_words(c.get("says", [])) + [c.get("tender", "")])
+			if c.has("choice"):
+				for o: Dictionary in c.choice.options:
+					said.append_array(_words(o.get("says", [])))
+				if c.choice.id in asked or c.choice.options.size() != 2:
+					return "%s asks '%s' twice, or not between two things" % [id, c.choice.id]
+				asked.append(c.choice.id)
+		for l: String in said:
+			if l.length() > 110:
+				return "%s says too much at once: %s" % [id, l]
+	return ""
+
+
+static func _words(lines_of: Array) -> Array:
+	return lines_of.map(func(l: Variant) -> String: return l if l is String else l.say)

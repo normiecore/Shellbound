@@ -220,6 +220,8 @@ func in_sight() -> Array:
 	for c: Variant in groups:
 		if is_instance_valid(c) and c.is_visible_in_tree():
 			out.append_array(c.ones.map(func(one: Critters.One) -> Node3D: return one.node))
+	if game.shore == null:
+		out.append_array(game.kin.seen())
 	return out
 
 
@@ -480,7 +482,7 @@ func _touch(one: Critters.One, where: Critters) -> void:
 func open_page() -> void:
 	game.hud.close()
 	game.sound.effect("page", 1.0, 0.8)
-	page = AnimalBook.new(game.crabs, game.hud._safe)
+	page = KinBook.new(game.crabs, game.hud._safe)
 	game.crabs.book = page
 	game.hud.show_page(page)
 	page.stand_among(game.satchel.shelf(), "animals")
