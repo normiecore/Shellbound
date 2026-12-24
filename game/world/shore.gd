@@ -115,11 +115,30 @@ const LAYOUTS := {
 		"5544333~~~334455",
 		"5544433~~~334455",
 	],
+	# Reached on foot over the first row of Long Sand: a wide hollow between two lines of dunes.
+	"dunes": [
+		"9a99887788899aa9",
+		"9988877777889999",
+		"9887766666778899",
+		"8877655555667889",
+		"8766544445566788",
+		"7655433334455678",
+		"6544332223344567",
+		"6543322222234567",
+		"5443222222233456",
+		"5432222222223456",
+		"5432222222223456",
+		"5443222222233456",
+		"5443332222334456",
+		"6544333333344556",
+		"6554444344445566",
+		"5554443334445566",
+	],
 }
 ## Places further in, walked to from a landing. They share its grid: their tiles are the rows above its first one.
-const INLAND := {"river_mouth": "green_pool"}
-const OUTER := {"green_pool": "river_mouth"}
-const ORIGIN := {"green_pool": Vector2i(0, -SIZE)}
+const INLAND := {"river_mouth": "green_pool", "long_sand": "dunes"}
+const OUTER := {"green_pool": "river_mouth", "dunes": "long_sand"}
+const ORIGIN := {"green_pool": Vector2i(0, -SIZE), "dunes": Vector2i(0, -SIZE)}
 const POOL_AT := 0.30  ## Height of the pool's water.
 const POOL_FALLS := 1.12  ## How far it sinks once the frogs have sent it elsewhere (play/pastimes/frogs.gd).
 const FALL := Vector3(0, 5.4, -22.4)  ## Where the water comes over.
@@ -129,7 +148,7 @@ const SPOTS := {
 	"long_sand": {
 		"entry": [10, 13], "pickups": [[4, 11], [8, 9], [12, 12], [6, 6], [13, 8], [3, 8], [10, 5], [9, 14], [7, 12], [2, 11], [11, 7]],
 		"patch_wood": [3, 10], "patch_flower": [14, 10], "crablets": [11, 10], "secret": [4, 5], "nell": [5, 9],
-		"prints_0": [11, 13], "prints_1": [11, 11], "prints_2": [9, 8], "prints_3": [6, 7], "hut": [8, 5],
+		"prints_0": [11, 13], "prints_1": [11, 11], "prints_2": [9, 8], "prints_3": [6, 7], "hut": [8, 5], "way_in": [6, 1],
 	},
 	"river_mouth": {
 		"entry": [2, 13], "pickups": [[3, 11], [5, 9], [11, 9], [12, 6], [4, 5], [2, 8], [13, 9], [5, 7], [12, 8]],
@@ -140,6 +159,10 @@ const SPOTS := {
 		"entry": [5, 15], "pickups": [[3, 10], [12, 12], [1, 8], [13, 11], [10, 13]], "patch_grass": [10, 14], "patch_flower": [11, 13], "secret": [2, 8],
 		"water_dragon": [10, 6], "flying_fox": [10, 8], "pool_frogs": [5, 10],
 		"frog_1": [11, 10], "frog_2": [5, 11], "frog_3": [10, 11], "frog_4": [4, 10], "steps": [3, 9],
+	},
+	"dunes": {
+		"entry": [7, 15], "pickups": [[3, 8], [8, 6], [12, 11], [6, 13], [10, 13], [12, 6]], "patch_grass": [11, 13],
+		"plot_1": [6, 11], "plot_2": [10, 11], "plot_3": [4, 9], "plot_4": [12, 9], "plot_5": [6, 7], "plot_6": [10, 7],
 	},
 	"grass_shoulder": {
 		"entry": [6, 13], "pickups": [[3, 12], [8, 11], [4, 9], [12, 10], [6, 7], [2, 9], [10, 12], [9, 8], [13, 8]],
@@ -196,6 +219,7 @@ var _contact := Contact.new()
 var is_far := false  ## Seen from the home on the crab. See set_far().
 var details: Array[Node3D] = []  ## See show_details().
 var inland: Shore  ## The place further in, if there is one.
+var behind: Shore  ## The same while it is not open yet: only drawn, and nobody can go there.
 var _origin := Vector2i.ZERO
 var _fern: Node3D
 var _hung: Node3D  ## The lamp on the hook, once somebody has hung one there again.
@@ -233,7 +257,7 @@ static func level_of(c: String) -> int:
 ## along with it. It must never change while somebody walks about, or the light on the ground jumps between two steps.
 func set_far(far: bool) -> void:
 	is_far = far
-	for part in parts():
+	for part: Shore in parts() + ([behind] if behind else []):
 		if part._small:
 			part._small.visible = not far
 		if part.leaves:
@@ -261,8 +285,8 @@ func can_walk(tile: Vector2i) -> bool:
 			return false
 	if patch_tiles.has(tile):
 		return false
-	if tile.y < 0 and inland:
-		return inland.can_walk(tile)
+	if tile.y < 0 and INLAND.has(place):
+		return inland != null and inland.can_walk(tile)
 	if raised.has(tile) and place == "green_pool":
 		return true
 	if animals.has("tree_frog") and tile == spot("tree_frog") or animals.has("penguin") and tile == spot("penguin"):
@@ -323,7 +347,8 @@ func at(tile: Vector2i) -> Vector3:
 	return Vector3(tile.x - 7.5, tile_height(place, tile), tile.y - 7.5)
 
 
-func build(look: Look, id: String) -> void:
+## With `open` off, what lies further in is only something to look at.
+func build(look: Look, id: String, open := true) -> void:
 	_look = look
 	place = id
 	_origin = ORIGIN.get(id, Vector2i.ZERO)
@@ -345,10 +370,14 @@ func build(look: Look, id: String) -> void:
 	_trees.material_override = _look.tall
 	Look.lighten_shadow(_trees, true)
 	if INLAND.has(id):
-		inland = Shore.new()
-		add_child(inland)
+		var further := Shore.new()
+		add_child(further)
+		if open:
+			inland = further
+		else:
+			behind = further
 		await Cover.breath()
-		await inland.build(look, INLAND[id])
+		await further.build(look, INLAND[id])
 
 
 ## Each place's own plants, stones and small things are put down in world/dress/PLACE.gd: static func dress(shore, nature).
@@ -542,6 +571,26 @@ func _dress_green_pool(_m: MeshKit) -> void:
 	_air()
 
 
+# --- The dunes ---------------------------------------------------------------------------------------------------------
+
+
+## What only stands there is in world/dress/dunes.gd, and what grows there step by step in world/dunes.gd.
+func _dress_dunes(_m: MeshKit) -> void:
+	for t: Array in Dunes.SOLID:
+		_keep_off([[t[0], t[1]]])
+		kinds[Vector2i(t[0], t[1]) + _origin] = t[2]
+	for id: String in Dunes.PLOTS:
+		_blocked[spot(id)] = true
+		kinds[spot(id)] = "plot"
+
+
+## Shows how far a place has come back to life (core/revive.gd). `quietly` lets it grow in over some seconds, for
+## somebody who is standing there.
+func show_revive(sim: Sim, now: float, quietly := false) -> void:
+	if place == Dunes.PLACE:
+		Dunes.show(self, sim, now, quietly)
+
+
 ## How high the pool stands now.
 static func pool_at() -> float:
 	return POOL_AT - pool_down
@@ -701,6 +750,8 @@ func show_details(on: bool) -> void:
 ## Lights of the place's own: fireflies over the bank, or lanterns and lit windows in the cove.
 func lamps() -> Array[Vector4]:
 	var out: Array[Vector4] = []
+	if place == Dunes.PLACE:
+		return out
 	var from := [Vector4(-3.6, 1.3, -11.5, 0.42), Vector4(4.2, 1.4, -12.0, 0.42), Vector4(-4.8, 1.8, -16.5, 0.42)]
 	if place == "washing_cove":  # Two huts, the washing, both sides of the jetty and its end.
 		from = [Vector4(-4.9, 2.2, -0.9, 0.6), Vector4(4.7, 1.8, 0.1, 0.6), Vector4(0.5, 2.7, 0.7, 0.8), Vector4(2.35, 2.3, 5.2, 0.7), Vector4(-2.65, 2.3, 5.3, 0.7), Vector4(0.95, 1.5, 7.5, 0.6)]

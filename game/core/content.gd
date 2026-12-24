@@ -51,13 +51,17 @@ var _planters := {}
 var _layers := {}
 
 
+## Entries that are built but not open to players yet, by id. For tests and pictures: set it before the game starts.
+static var early := []
+
+
 func _init(path := "res://data/content.json", phase := "first") -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	rules = data.rules
 	for group: String in ["places", "plants", "objects", "creatures", "wonders", "secrets", "people", "choices"]:
 		var into: Dictionary = get(group)
 		for entry: Dictionary in data[group]:
-			if phase == "release" or entry.phase == "first":
+			if phase == "release" or entry.phase == "first" or entry.id in early:
 				into[entry.id] = entry
 	Sites.add_to(objects)
 	for entry: Dictionary in rules.terraces:

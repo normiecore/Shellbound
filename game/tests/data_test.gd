@@ -319,7 +319,7 @@ func test_cards() -> void:
 
 ## Words and shapes that belong to nothing any more.
 func test_nothing_left_over() -> void:
-	var groups := {"plants": content.plants, "objects": content.objects, "creatures_home": content.creatures, "choices": content.choices, "secrets": content.secrets, "arrive": content.places}
+	var groups := {"plants": content.plants, "objects": content.objects, "creatures_home": content.creatures, "choices": content.choices, "secrets": content.secrets, "arrive": Content.new("res://data/content.json", "release").places}
 	for group: String in groups:
 		for id: String in words[group]:
 			check(groups[group].has(id), "the words %s.%s belong to nothing" % [group, id])

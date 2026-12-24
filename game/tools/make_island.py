@@ -66,13 +66,16 @@ def layouts():
 LAYOUTS = layouts()
 
 
+INLAND = {"river_mouth": "green_pool", "long_sand": "dunes"}  # What is reached on foot from each, behind its first row.
+
+
 def tiles(place):
     """Heights of the tiles as an array [row, column], and where the first row begins."""
     rows = LAYOUTS[place]
     first = -8.0
-    inland = place == "river_mouth"
+    inland = place in INLAND
     if inland:
-        rows = LAYOUTS["green_pool"] + rows
+        rows = LAYOUTS[INLAND[place]] + rows
         first = -24.0
     out = np.zeros((len(rows), 16))
     for y, row in enumerate(rows):
@@ -103,7 +106,7 @@ def ground_heights():
     file = os.path.join(WORK, "edges.json")
     subprocess.run([GODOT, "--headless", "--path", "game", "-s", "res://tests/ground_edges.gd", "--", os.path.abspath(file)], check=True, stdout=subprocess.DEVNULL)
     all_ = {p: np.array(h).reshape(128, 128) for p, h in json.load(open(file)).items()}
-    return {p: np.concatenate([all_["green_pool"], all_[p]]) if p == "river_mouth" else all_[p] for p in ORDER}
+    return {p: np.concatenate([all_[INLAND[p]], all_[p]]) if p in INLAND else all_[p] for p in ORDER}
 
 
 GROUND = ground_heights()

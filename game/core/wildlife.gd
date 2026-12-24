@@ -7,7 +7,7 @@ extends RefCounted
 ## kinds: {id: {colouring: times}}, lines: {id: which was said last}, dry: landings in a row with nobody new}.
 
 const OFTEN := {"common": 10.0, "sometimes": 5.0, "rare": 1.6}
-const HOW_MANY := {"long_sand": 4, "river_mouth": 5, "green_pool": 5, "grass_shoulder": 5, "sounding_caves": 3, "washing_cove": 5, "iceberg": 2, "home": 2}
+const HOW_MANY := {"long_sand": 4, "river_mouth": 5, "green_pool": 5, "dunes": 0, "grass_shoulder": 5, "sounding_caves": 3, "washing_cove": 5, "iceberg": 2, "home": 2}
 const ROOM := {"ground": 2, "sand": 2, "edge": 2, "shallows": 1, "afloat": 1, "air": 1, "flit": 2}  ## How many sorts share one kind of ground. Seats are counted.
 const DRY := 3  ## After so many landings with nobody new, a rare one comes if there is one.
 const MOON := 24.0 * 3600.0 + 50.0 * 60.0  ## The tides come 50 minutes later each day, two of each.

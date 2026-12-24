@@ -10,6 +10,7 @@ extends RefCounted
 const AT := {
 	"long_sand": {"patch_wood": "driftwood", "patch_flower": "pigface"},
 	"river_mouth": {"patch_grass": "fibre", "patch_flower": "moonflower"},
+	"dunes": {"patch_grass": "fibre"},
 	"green_pool": {"patch_grass": "fibre", "patch_flower": "taro"},
 	"grass_shoulder": {"patch_grass": "fibre", "patch_flower": "coast_rosemary"},
 	"sounding_caves": {"patch_wood": "driftwood", "patch_flower": "paper_daisy"},

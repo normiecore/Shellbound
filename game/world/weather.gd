@@ -36,7 +36,7 @@ const DRIFTS := {
 	"blossom": {"count": 22, "box": Vector3(22, 4.4, 22), "from": Vector3(-10, 10.0, -14), "way": Vector3(0.65, -0.16, 0.35), "wobble": 0.6, "tumble": 1.0, "groups": 5},
 	"leaves": {"count": 54, "box": Vector3(30, 4.2, 26), "from": Vector3(-15, 0.4, -13), "way": Vector3(3.1, -0.10, 0.9), "wobble": 0.55, "tumble": 2.1, "groups": 7},
 }
-const DRIFT_AT := {"long_sand": "foam", "river_mouth": "clocks", "green_pool": "petals", "grass_shoulder": "seeds", "sounding_caves": "dust", "washing_cove": "bubbles", "home": "blossom"}
+const DRIFT_AT := {"long_sand": "foam", "river_mouth": "clocks", "green_pool": "petals", "dunes": "seeds", "grass_shoulder": "seeds", "sounding_caves": "dust", "washing_cove": "bubbles", "home": "blossom"}
 
 static var want := ""  ## A kind that must come, for tests and pictures.
 
