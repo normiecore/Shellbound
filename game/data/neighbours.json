@@ -1204,6 +1204,7 @@
     },
     {
      "id": "after",
+     "nights": 1,
      "says": [
       "They came. All of them. Fitch thought it was a harbour, but he clapped.",
       {
@@ -1343,6 +1344,7 @@
     },
     {
      "id": "rude",
+     "nights": 1,
      "says": [
       "Still here? They like you, do they? They like anybody. They liked me for a week.",
       "Ask them what happened to my wing. Go on. Ask two of them.",
@@ -2107,6 +2109,7 @@
        "evening": true
       }
      ],
+     "nights": 1,
      "says": [
       "They got to the water. Every one. After that it's the sea, and the sea doesn't promise anybody anything.",
       "Some will come back. Thirty years, about. I've put you down to be here.",
@@ -2175,7 +2178,8 @@
     "~ You say good morning. Keith thinks about whose.",
     "~ Keith is busy. He's just started being busy."
    ],
-   "chapters": []
+   "chapters": [],
+   "lines": []
   },
   "marram": {
    "name": "Marram",
@@ -2227,12 +2231,12 @@
       }
      ],
      "nights": 2,
-     "tender": "I'd like to tell you something about your little one. It's sad, and then it isn't. Is now all right?",
+     "tender": "I'd like to tell you something about your Pocket. It's sad, and then it isn't. Is now all right?",
      "says": [
       "The sand came down in the night and we ran. I counted at the top, and I was one short.",
       "I went back every day. Then one day there wasn't a way to go back by.",
       "Its name was Burr. When this one came I gave him the name. I couldn't have it lying about not being used.",
-      "And it's had its own bowl all this time. I've been worried sick, and it's got a BOWL."
+      "And it's called Pocket, and it's fine. I've been worried sick, and it's got its own BOWL."
      ]
     },
     {
@@ -2245,7 +2249,7 @@
      "nights": 2,
      "says": [
       "It could come home to us. There's room. I've been making the room every night.",
-      "~ The little one leans on her for a long time. Then it comes and sits on your foot."
+      "~ Pocket leans on her for a long time. Then it comes and sits on your foot."
      ],
      "choice": {
       "id": "room",
@@ -2293,7 +2297,7 @@
        "chapter": "marram:short"
       }
      ],
-     "say": "It's still so small. It never did grow when it was worried. Give it a week of that bowl."
+     "say": "Pocket's still so small. It never did grow when it was worried. Give it a week of that bowl."
     },
     {
      "after": [
@@ -2374,7 +2378,7 @@
       }
      ],
      "says": [
-      "Your little one looked at me the whole time. I did the falling-over one. It didn't laugh.",
+      "Your Pocket looked at me the whole time. I did the falling-over one. It didn't laugh.",
       "Everybody laughs at the falling-over one.",
       "~ She does it again. She looks to see if you're laughing. She doesn't look as if she's having fun."
      ]
@@ -2392,7 +2396,7 @@
       "Mum thinks she lost count. She didn't. I was holding its hand.",
       "The hill was steep and I needed both of mine. I was going to take it again at the top.",
       "I've been being funny ever since. It's a lot of work.",
-      "~ The little one has been listening. It hops over, and puts its paw in hers, and leaves it there."
+      "~ Pocket has been listening. It hops over, and puts its paw in hers, and leaves it there."
      ]
     },
     {
@@ -2420,7 +2424,7 @@
        "chapter": "nettle:hand"
       }
      ],
-     "say": "It fell over in front of me on purpose. It's doing my one. It's better than me."
+     "say": "Pocket fell over in front of me on purpose. It's doing my one. It's better than me."
     },
     {
      "after": [
