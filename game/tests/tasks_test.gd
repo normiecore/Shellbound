@@ -5,7 +5,7 @@ extends SceneTree
 const Homes := preload("res://tests/homes.gd")
 const PASSING := ["ashore", "dunes_home", "burrows_home", "beds_back", "travel", "show", "ride", "climb", "back", "bare", "bare_up", "pool_again", "new_beach", "pool_home", "berg", "ice", "see_again", "story_here", "gather", "wanted", "extra", "more", "beach",
 	"tide", "tide_home", "one_seed", "one_more", "friends", "postcard", "make", "make_new", "make_for", "pattern", "basket", "sew", "unpack", "build", "room", "dresser", "hope_begin", "hope_make",
-	"plant", "pick", "pick_some", "water", "water_some", "cook", "cook_new", "eat", "give", "shell", "book", "look", "sky", "wear", "lift", "dig", "cup", "rest", "choose", "wait",
+	"plant", "pick", "pick_some", "water", "water_some", "cook", "cook_new", "bench", "cross", "eat", "give", "shell", "book", "look", "sky", "wear", "lift", "dig", "cup", "rest", "choose", "wait",
 	"listen", "wind", "plug"]  ## Said while they can be done, or things that are only nice to try. They are not kept.
 
 var content := Content.new()
@@ -31,6 +31,7 @@ func _init() -> void:
 	content.give_words(words)
 	the_data()
 	animals()
+	later()
 	stories()
 	favours()
 	a_shell_indoors()
@@ -90,6 +91,30 @@ func animals() -> void:
 	check("new until it has been on the page", Tasks.is_new(sim, by_id(Tasks.open(sim, words)).stones))
 	Tasks.shown(sim, Tasks.open(sim, words))
 	check("and not after", not Tasks.open(sim, words).any(func(t: Dictionary) -> bool: return Tasks.is_new(sim, t)))
+
+
+## Once most things are known there are still other ideas than a new dish.
+func later() -> void:
+	var t0 := 1782000000.0
+	var sim := begin(t0)
+	sim.resume(Homes.full(content), t0)
+	sim.state.bag.stored_items = []
+	sim.state.home.items = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id not in ["workbench", "wax_lamp"])
+	sim.state.home.items.append({"id": "workbench", "uid": 9001, "tile": [0, 0], "turn": 0, "from_place": "long_sand"})
+	sim.state.bag.materials = {"wax": 6}
+	var has := func(id: String) -> bool: return Guide.ideas(sim, t0).any(func(i: Dictionary) -> bool: return i.id == id)
+	check("the bench comes up when there is enough for something new", has.call("bench"))
+	sim.state.bag.materials = {"wax": 5}
+	check("and not before", not has.call("bench"))
+	sim.state.bag.materials = {"wax": 6}
+	sim.state.bag.stored_items.append({"id": "wax_lamp", "from_place": "long_sand", "skin": null})
+	check("nor for what they have", not has.call("bench"))
+	sim.state.visit.number = 3
+	var first: String = Guide.ideas(sim, t0)[0].id
+	check("whoever is waving comes first", first.begins_with("line_") or Residents.unmet(sim).is_empty())
+	sim.state.visit.number = 40
+	var late := Guide.ideas(sim, t0).map(func(i: Dictionary) -> String: return i.id)
+	check("and after many visits something else may", not late[0].begins_with("line_") and (Residents.unmet(sim).is_empty() or late.any(func(id: String) -> bool: return id.begins_with("line_"))))
 
 
 func stories() -> void:
