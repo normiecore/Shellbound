@@ -459,7 +459,7 @@ func _move(p: Pal, dt: float) -> void:
 			return
 	elif p.stuck > 0.0:
 		p.stuck -= dt
-	elif not _open.call(p.tile):  # Something has been put down where it stood.
+	elif not _open.call(p.tile) or p.tile == _now.tile and not _now.walking and not p.stay and not follows:  # Something has been put down where it stood, or the player stands there.
 		if _find_room(p):
 			return
 		p.stuck = 1.0 + 0.13 * (int(p.c.uid) % 7)  # The garden is full, and looking through all of it takes a while.
@@ -630,7 +630,7 @@ func _go_round(p: Pal) -> bool:
 	if way.is_empty() or way.size() > p.path.size() + 4:
 		return false
 	var past: Vector3 = p.node.position - _middle.call(p.tile)
-	if Vector2(past.x, past.z).length() > 0.1:  # It has set off already, and goes back first.
+	if Vector2(past.x, past.z).length() > 0.1 and p.tile != _now.get("tile", NOWHERE):  # It has set off already, and goes back first, unless the player stands there.
 		way.push_front(p.tile)
 	if way == p.path:
 		return false

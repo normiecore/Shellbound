@@ -93,6 +93,24 @@ func case_nipper_and_a_sleeping_crab() -> void:
 	check(p.tile != main.nipper._tile and p.node.position.distance_to(main.nipper.body.position) > 0.6, "and if he lands there, it moves over")
 
 
+## A home can open with the player on a crab's tile. It used to be pushed into its neighbour and stay there for seconds.
+func case_the_player_on_its_tile() -> void:
+	var s := Homes.full(Content.new())
+	s.home.items = s.home.items.slice(0, 6)
+	s.home.plants = []
+	await open_home(s)
+	var group: SmallCrabs = main.crabs.at_home
+	var p := group.pals[0]
+	p.path.clear()
+	p.perch = {}
+	p.hop = {}
+	p.tile = main.walker.tile
+	p.node.position = main.home.tile_middle(p.tile)
+	group.set_pose(p, "peer", 60.0)
+	await wait(1.5)
+	check(p.tile != main.walker.tile and p.node.position.distance_to(main.person.position) > 0.6, "it makes room for the player at once")
+
+
 ## Two put on one tile, as an interrupted game or a hand could leave them, end up one on the other and then apart.
 func case_two_on_one_tile() -> void:
 	var s := Homes.full(Content.new())
