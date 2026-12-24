@@ -28,13 +28,6 @@ func garden(items := [], plants := [], stored := [], id := "") -> Dictionary:
 	return s
 
 
-func thing(id: String) -> Dictionary:
-	for t: Dictionary in sim.state.home.items + sim.state.home.plants:
-		if t.id == id:
-			return t
-	return {}
-
-
 ## A point on the screen where a touch meets this very thing.
 func spot(uid: int) -> Vector2:
 	var at := func() -> Vector2: return on_screen(main.home.things[uid].global_position + Vector3(0, 0.15, 0))

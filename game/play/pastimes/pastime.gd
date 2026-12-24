@@ -111,6 +111,14 @@ func may_begin(shore: Shore) -> bool:
 	return shore != null and game.shore == shore and game.mode == game.Mode.SHORE and not game.hud.is_open() and not game.crabs.busy()
 
 
+## Walk up to it on this beach, and begin.
+func walk_and_start(tile: Vector2i, shore: Shore) -> void:
+	game.sound.play("step")
+	game.walker.go([tile] as Array[Vector2i], false, func() -> void:
+		if may_begin(shore):
+			start())
+
+
 ## The button in the corner. Somewhere that needs a page turned on the way out does that here.
 func back() -> void:
 	leave()
@@ -152,6 +160,31 @@ func say(text: String, seconds := 0.0, who := "") -> void:
 func sound(what: String, loud := 0.6, pitch := 1.0) -> void:
 	if game.sound.has(what):
 		game.sound.effect(what, pitch, loud)
+
+
+## A note of the scale, in semitones. 12 is the recording as it is.
+func note(semitones: int, loud: float) -> void:
+	game.sound.effect("note", pow(2.0, (semitones - 12) / 12.0), loud)
+
+
+## Wait this long. Whoever waits must look afterwards whether it is still being done.
+func pause(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+
+## How far a touch is, on the screen, from a point given as it lies in this room.
+func gap_in(room: Node3D, p: Vector3, at: Vector2) -> float:
+	return game.screen_gap(room.global_transform * p, at)
+
+
+## A mesh with a material of its own that throws no shadow.
+func bare_mesh(mesh: Mesh, paint: Material, to: Node3D) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = paint
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	to.add_child(node)
+	return node
 
 
 ## Something it keeps with the home.

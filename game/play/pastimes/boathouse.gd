@@ -189,7 +189,7 @@ func enter(shore: Shore) -> void:
 		if game.mode == game.Mode.MOVING and game.shore == shore:
 			game.set_mode(game.Mode.SHORE)
 		return
-	await _wait(0.9)
+	await pause(0.9)
 	if run != _run:
 		return
 	var first: bool = not game.sim.seen("boathouse")
@@ -385,10 +385,6 @@ func lamps() -> Array[Vector4]:
 	return out
 
 
-func _wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
-
-
 # --- Somebody looks in ----------------------------------------------------------------------------------------------------
 
 
@@ -401,7 +397,7 @@ func _looks_in() -> void:
 	_wants_up = 0.001
 	game.hud.hush()
 	if _drawn < 1.0:
-		await _wait(0.7)
+		await pause(0.7)
 		if run != _run:
 			return
 		sound("cloth", 0.8, 0.7)
@@ -409,7 +405,7 @@ func _looks_in() -> void:
 		game.buzz(0.3)
 		var pulls := create_tween()
 		pulls.tween_property(self, "_drawn", 1.0, 0.6 if game.view.still else 2.4)
-		await _wait(2.6)
+		await pause(2.6)
 		if run != _run:
 			return
 	_shut = 0.0
@@ -417,7 +413,7 @@ func _looks_in() -> void:
 	_wants_up = 1.0
 	sound("rumble", 0.35, 0.7)
 	game.buzz(0.35)
-	await _wait(3.0)
+	await pause(3.0)
 	if run != _run:
 		return
 	game.sound.play("crab")
@@ -427,17 +423,17 @@ func _looks_in() -> void:
 	say((words.looks if first else words.looks_again) % game.sentence_name(), 7.0)
 	if first:
 		game.save()
-	await _wait(1.3)
+	await pause(1.3)
 	if run != _run:
 		return
 	for i in 5:
 		game.sound.effect("note", pow(2.0, ([0, 4, 7, 12, 16][i] - 5) / 12.0), 0.20)
-		await _wait(0.22)
+		await pause(0.22)
 		if run != _run:
 			return
 	_busy = false
 	if first:
-		await _wait(6.5)
+		await pause(6.5)
 		if run == _run and not _busy:
 			say(words.done, 5.5)
 
@@ -470,33 +466,29 @@ func touched(event: InputEvent) -> void:
 	_tap_at(event.position)
 
 
-func _gap(p: Vector3, at: Vector2) -> float:
-	return game.screen_gap(_root.global_transform * p, at)
-
-
 func _tap_at(at: Vector2) -> void:
 	if _busy:
 		return
 	_idle = 0.0
-	if _wants_up >= 1.0 and _gap(_eye.position, at) < 90.0:
+	if _wants_up >= 1.0 and gap_in(_root, _eye.position, at) < 90.0:
 		_blink_in = 0.32
 		game.sound.play("crab")
 		game.buzz(0.3)
 		return
-	if _gap(_lantern.position, at) < game.REACH * 1.4:
+	if gap_in(_root, _lantern.position, at) < game.REACH * 1.4:
 		_to_the_rope(_haul if _burns else _light)
 		return
-	if _bucket and _gap(BoathouseModels.BUCKET + Vector3(0, 0.3, 0), at) < game.REACH * 1.3:
+	if _bucket and gap_in(_root, BoathouseModels.BUCKET + Vector3(0, 0.3, 0), at) < game.REACH * 1.3:
 		game.walker.go([BoathouseModels.BY_BUCKET] as Array[Vector2i], false, _touch_bucket)
 		return
-	if _gap(BoathouseModels.EXIT, at) < game.REACH * 1.3:
+	if gap_in(_root, BoathouseModels.EXIT, at) < game.REACH * 1.3:
 		game.walker.go([BoathouseModels.ENTRY] as Array[Vector2i], false, back)
 		return
-	if _gap(game.person.position + Vector3(0, 0.7, 0), at) < 26.0:
+	if gap_in(_root, game.person.position + Vector3(0, 0.7, 0), at) < 26.0:
 		game.sound.play("tap")
 		game.person.play("wave")
 		return
-	if _gap(BoathouseModels.NEST + Vector3(0, 0.1, 0), at) < game.REACH and _lit * smoothstep(1.7, 0.9, absf(_hang - BoathouseModels.NEST.y)) > 0.5:
+	if gap_in(_root, BoathouseModels.NEST + Vector3(0, 0.1, 0), at) < game.REACH and _lit * smoothstep(1.7, 0.9, absf(_hang - BoathouseModels.NEST.y)) > 0.5:
 		sound("chirp_bird", 0.5, 1.35)
 		say(words.nest, 5.0)
 		return
@@ -599,6 +591,6 @@ func _take() -> void:
 	game.into_satchel(bucket, bucket.hide)
 	game.hud.got(words.got)
 	var run := _run
-	await _wait(1.2)
+	await pause(1.2)
 	if run == _run:
 		say(words.taken, 6.0)

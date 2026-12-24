@@ -16,12 +16,6 @@ func settled(more := {}) -> Dictionary:
 	return s
 
 
-## The phone's clock is set while the game is open, and the game notices.
-func clock_moves(by: float) -> void:
-	main.clock.skipped += by
-	await wait(2.5)
-
-
 # --- The clock ----------------------------------------------------------------------------------------------------
 
 

@@ -8,6 +8,9 @@ extends Node
 signal heard(what: String, words: String)  ## An animal calls. For the words that whoever plays without sound may read.
 
 const PARTS := ["Music", "Nature", "Small"]
+const WAYS := {"glad": "glad", "proud": "glad", "surprised": "glad", "curious": "ask", "sad": "low", "shy": "low", "tired": "low", "cross": "cross", "wary": "cross"}  ## Mood to way of speaking.
+const TOLD := "~ "  ## Begins a line about somebody instead of from them.
+const VOICE_REST := 0.7  ## Seconds from the start of one voice until the next may begin.
 
 var on := true:
 	set(value):
@@ -198,6 +201,26 @@ func tune_name() -> String:
 func creature(id: String, loud := 1.0, pitch := 1.0) -> void:
 	nature.hold_back(id)
 	small.effect("creature_" + id, pitch, loud)
+
+
+## Somebody begins to say `line`: a small murmur of their own, never words. How it sounds follows from the line, and otherwise
+## from their mood, one of Face.MOODS. A line that tells what they do is silent, and so is anybody without a voice.
+## `loud` is for somebody who is only heard from somewhere else.
+func voice(who: String, line: String, mood := "", loud := 1.0) -> void:
+	if line.begins_with(TOLD) or not small.has("voice_" + who):
+		return
+	var way := way_to_say(line, mood)
+	if small.time_since_voice() < VOICE_REST:  # Tapping quickly through a talk isn't a chatter.
+		return
+	small.voice("voice_" + who + ("_" + way if way != "" else ""), loud)
+
+
+## "ask", "glad", "low", "cross" or "" for a line. A sad question is still sad first.
+static func way_to_say(line: String, mood := "") -> String:
+	if WAYS.has(mood) and WAYS[mood] in ["low", "cross"]:
+		return WAYS[mood]
+	var said := line.strip_edges().trim_suffix("\"").trim_suffix("'")
+	return "ask" if said.ends_with("?") else "glad" if said.ends_with("!") else WAYS.get(mood, "")
 
 
 ## High, scattered notes that climb, for something quietly wonderful.

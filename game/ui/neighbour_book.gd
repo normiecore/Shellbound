@@ -29,6 +29,10 @@ func _set_out(holder: Node3D, job: Variant) -> void:
 		holder.add_child(p)
 		p.step(0.1, false)
 		_fit(p, AABB(Vector3(-0.4, -0.05, -0.3), Vector3(0.8, 2.05, 0.6)))
+	elif job.id in Residents.LINE:
+		var c := CreatureModels.crablet(_look, job.id)
+		holder.add_child(c)
+		_fit(c, AABB(Vector3(-0.28, 0, -0.2), Vector3(0.56, 0.45, 0.4)))
 	else:
 		var id: String = job.id if Animal.exists(job.id) else Named.about(job.id).animal
 		if Animal.exists(id):

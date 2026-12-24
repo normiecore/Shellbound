@@ -92,9 +92,9 @@ func _make() -> void:
 		paint.set_shader_parameter("soft_edge", float(which < 2))
 		paint.set_shader_parameter("door", ChamberModels.DOOR + Vector3(-0.5, 1.7, 0.1))
 		_rock.append(paint)
-		_plain(walls if which < 2 else stone.mesh(), paint).transform = _flip() if mirrored else Transform3D.IDENTITY
+		bare_mesh(walls if which < 2 else stone.mesh(), paint, _root).transform = _flip() if mirrored else Transform3D.IDENTITY
 	_water.shader = load("res://look/shaders/chamber_water.gdshader")
-	_plain(ChamberModels.water(), _water).sorting_offset = -4.0
+	bare_mesh(ChamberModels.water(), _water, _root).sorting_offset = -4.0
 	var places := ChamberModels.places()
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
@@ -145,15 +145,6 @@ func _flip() -> Transform3D:
 	return Transform3D(Basis.from_scale(Vector3(1, -1, 1)), Vector3(0, 2.0 * ChamberModels.WATER, 0))
 
 
-func _plain(mesh: Mesh, paint: Material) -> MeshInstance3D:
-	var node := MeshInstance3D.new()
-	node.mesh = mesh
-	node.material_override = paint
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_root.add_child(node)
-	return node
-
-
 # --- Down and up --------------------------------------------------------------------------------------------------------
 
 
@@ -176,7 +167,7 @@ func enter(shore: Shore) -> void:
 		if game.mode == game.Mode.MOVING and game.shore == shore:
 			game.set_mode(game.Mode.SHORE)
 		return
-	await _wait(0.9)
+	await pause(0.9)
 	if run != _run:
 		return
 	var first: bool = not game.sim.seen("below")
@@ -342,10 +333,6 @@ func _go_by(dt: float) -> void:
 	_water.set_shader_parameter("flap", _ray_t * 34.0)
 
 
-func _wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
-
-
 # --- Touches ----------------------------------------------------------------------------------------------------------
 
 
@@ -469,7 +456,7 @@ func _strike() -> void:
 	if next > 3 and not _answered():
 		_busy = true
 		_ringing()
-		await _wait(2.6)
+		await pause(2.6)
 		if run == _run:
 			_busy = false
 			_answer()
@@ -479,11 +466,11 @@ func _strike() -> void:
 		return
 	_busy = true
 	_ringing()
-	await _wait(1.3)
+	await pause(1.3)
 	if run != _run:
 		return
 	_show_row(next)
-	await _wait(1.6)
+	await pause(1.6)
 	if run != _run:
 		return
 	kept().told = next  # Not before its words are there to be read.
@@ -491,7 +478,7 @@ func _strike() -> void:
 	say(words.pictures[next - 1], 7.0)
 	_busy = false
 	if next == 3:
-		await _wait(7.0)
+		await pause(7.0)
 		if run != _run:
 			return
 		_answer()
@@ -508,7 +495,7 @@ func _ringing() -> void:
 	game.sound.effect("pad", 0.5, 0.7)
 	game.buzz(0.5)
 	var run := _run
-	await _wait(0.5)
+	await pause(0.5)
 	if run != _run:
 		return
 	if game.person.action == "pat":
@@ -549,7 +536,7 @@ func _take() -> void:
 	game.into_satchel(bell, bell.hide)
 	game.hud.got(words.got)
 	var run := _run
-	await _wait(1.2)
+	await pause(1.2)
 	if run == _run:
 		say(words.taken, 6.0)
 
@@ -586,7 +573,7 @@ func _jump() -> void:
 	game.buzz(0.7)
 	for i in 3:
 		_ring(to, 1.3 - 0.3 * i, 6.0)
-		await _wait(0.16)
+		await pause(0.16)
 		if run != _run:
 			return
 	game.walker.take_seat(Transform3D(Basis(Vector3.UP, PI * 0.5), _float_at() + Vector3(0, _float_y(), 0)), "lie")
@@ -594,7 +581,7 @@ func _jump() -> void:
 	_float_t = 0.0
 	_busy = false
 	_look(FLOATING)
-	await _wait(2.4)
+	await pause(2.4)
 	if run == _run and _floats:
 		say(words.float if not game.sim.seen("told:float") else words.float_again, 5.0)
 		game.sim.mark_seen("told:float")

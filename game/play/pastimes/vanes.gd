@@ -393,17 +393,17 @@ func _opens() -> void:
 	game.hud.hush()
 	game.view.reframe("vanes")
 	_idle = 0.0
-	await _wait(1.0)
+	await pause(1.0)
 	if run != _run:
 		return
 	_gust = 0.0
 	for i in 3:  # Past one after another.
 		game.sound.effect("note", pow(2.0, (NOTES[i] - 5) / 12.0), 0.24)
 		_speed[i] += 5.0
-		await _wait(0.45)
+		await pause(0.45)
 		if run != _run:
 			return
-	await _wait(0.5)
+	await pause(0.5)
 	if run != _run:
 		return
 	# As when somebody blows over the neck of a bottle.
@@ -412,13 +412,13 @@ func _opens() -> void:
 	game.sound.play("rumble")
 	game.shake(1.2)
 	game.buzz(0.5)
-	await _wait(0.9)
+	await pause(0.9)
 	if run != _run:
 		return
 	_swung = 0.02
 	sound("cloth", 0.9, 0.7)
 	game.hands.puff(_shore.to_global(VaneModels.DOOR + Vector3(-0.2, 0.4, 0.4)), 1.3)
-	await _wait(1.3)
+	await pause(1.3)
 	if run != _run:
 		return
 	sound("creak", 0.9, 0.7)
@@ -462,10 +462,6 @@ func _blow(dt: float) -> void:
 		p += Vector3(cos(a + _gust * 3.0), sin(a * 1.7 + _gust * 2.6), sin(a + _gust * 3.0)) * wide
 		var big := smoothstep(0.0, 0.05, k) * smoothstep(1.0, 0.97, k)
 		_seeds.multimesh.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(a, _gust * 2.0 + a, 0.4)).scaled(Vector3.ONE * maxf(0.001, big * 1.25)), p))
-
-
-func _wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
 
 
 ## Stands them on the grass before the door, for the way back out of it.

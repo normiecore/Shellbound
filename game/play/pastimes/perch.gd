@@ -13,7 +13,6 @@ var _tile := Vector2i.ZERO
 var _t := 0.0
 var _from := Vector3.ZERO
 var _wave := 99.0
-var _swing := 0.0
 var _pressed := Vector2.ZERO
 var _slid := 0.0
 var _run := 0
@@ -128,7 +127,6 @@ func step(dt: float) -> void:
 					leave()
 					return
 				stage = THERE
-				_swing = 1.0
 				sound("wood", 0.7, 0.8)
 				sound("creak", 0.6, 0.9)
 				game.buzz(0.5)

@@ -56,6 +56,7 @@ static func furnish(main: Node) -> void:
 		sim.plant_seed(p[0], Vector2i(p[1], p[2]), now - 400000)
 	sim.state.creatures = {"crablets": {"step": "settled", "since_utc": now, "home_uid": null}, "tree_frog": {"step": "settled", "since_utc": now, "home_uid": null},
 		"hawk_moths": {"step": "settled", "since_utc": now, "home_uid": null}}
+	preload("res://tests/homes.gd").know_the_four(sim.state)
 	sim.state.visit.creature_stepped = true
 	sim.tick(now)
 	main.nipper.body.visible = true
@@ -137,6 +138,9 @@ func _set_up(main: Node, shot: String) -> void:
 		sim.state.people.merge({"olive": {"talks": 1}, "baker": {"talks": 2}, "ines": {"talks": 1}})
 		Named.of(sim).button = Named.NEW.duplicate(true)
 		Named.of(sim).button.told.met = main.clock.now()
+		for who: String in Residents.LINE:
+			Named.of(sim)[who] = Named.NEW.duplicate(true)
+			Named.of(sim)[who].told.met = main.clock.now()
 		main.home.refresh()
 		main.set_mode(main.Mode.HOME)
 		if "satchel" in parts:

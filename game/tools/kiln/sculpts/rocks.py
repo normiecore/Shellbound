@@ -1,8 +1,8 @@
-"""Rocks, cliffs and sea stacks."""
+"""Rocks and sea stacks."""
 from scipy.ndimage import gaussian_filter
 from clay import *
 
-VARIANTS = {"rock_small": 3, "rock_mid": 3, "boulder": 3, "cliff": 3, "stack": 2}
+VARIANTS = {"rock_small": 3, "rock_mid": 3, "boulder": 3, "stack": 1}
 
 TAN, SAND, RUST, CLAY, PALE = "c4a886", "d2bb98", "ac7d62", "b8957a", "decdae"
 
@@ -67,9 +67,6 @@ def boulder(which):
 
 # --- Laid rock --------------------------------------------------------------------------------------------------------
 
-# Beds from the foot up: where each ends, how far its face stands back, its colour.
-BEDS = [(-.9, .00, TAN), (0.0, .02, RUST), (.72, .00, CLAY), (1.12, .15, SAND), (1.86, .10, RUST), (2.24, .26, TAN), (2.80, .21, CLAY), (3.20, .30, SAND)]
-
 
 def _bed(y, beds, soft=.05):
     """At a height: how far back the face stands, how deep in the seam between two beds, and the colour."""
@@ -82,51 +79,6 @@ def _bed(y, beds, soft=.05):
     return back, seam, c
 
 
-def _face_back(x, y, which):
-    """How far behind z = 0 the cliff's face stands. Near both side edges it is the same for every cliff."""
-    inside = 1 - step(1.25, 1.90, np.abs(x)); r = np.random.default_rng(70 + which)
-    lift = inside * .13 * np.sin(x * 1.5 + which * 2.1)  # Beds rise and dip a little.
-    back, seam, _ = _bed(y + lift * step(3.2, 2.5, y), BEDS)
-    big = 0
-    for at, wide, out in [[(-.75, .75, -.12), (.85, .50, .22)], [(.45, .80, -.13), (-.95, .45, .13)], [(-1.0, .55, -.10), (.0, .42, .24), (1.0, .50, -.12)]][which]:
-        big = big + out * step(wide, wide * .55, np.abs(x - at + .10 * np.sin(y * 1.3 + at * 5)))
-    cracks = 0
-    low = -.9
-    for i, (e, _, _) in enumerate(BEDS[1:]):  # Each bed is broken across in one or two places.
-        a = r.uniform(-1.3, 1.3); cut = np.exp(-((x - a) / .07) ** 2) + np.exp(-((x - a - (1.3 if a < 0 else -1.3)) / .07) ** 2) * (i % 2)
-        cracks = cracks + .05 * cut * step(low - .02, low + .08, y) * step(e + .02, e - .08, y); low = e
-    out = .16 + back + .07 * seam + inside * (big + cracks)
-    return np.maximum(out + .30 * np.clip(1 - (3.2 - y) / .16, 0, 1) ** 2.2, .03)
-
-
-def _bed_paint(which=None):
-    def paint(p, n):
-        lift = 0 if which is None else (1 - step(1.25, 1.90, np.abs(p[:, 0]))) * .13 * np.sin(p[:, 0] * 1.5 + which * 2.1) * step(3.2, 2.5, p[:, 1])
-        _, seam, c = _bed(p[:, 1] + lift, BEDS, .04)
-        return mix(mix(c, "8f6a54", .35 * seam), PALE, .55 * step(.55, .95, n[:, 1]))
-    return paint
-
-
-def cliff(which):
-    size = .045; P = space([-2.075, -.1, -1.2], [2.075, 3.2, 0], size); x, y, z = P[..., 0], P[..., 1], P[..., 2]
-    d = (z + _face_back(x, y, which)) * .8
-    d = np.maximum(np.maximum(d, np.abs(x) - 2.075), np.maximum(y - 3.2, np.maximum(-(z + 1.2), -(y + .08))))
-    return [cast(d, P, tris=900, color=_bed_paint(which), stuff="rock", paint=.14, keep=lambda p, n: (p[:, 1] < -.05) | (p[:, 2] < -1.17))]
-
-
-def cliff_corner():
-    """A round-shouldered pillar that stands where two walls meet. Its beds are those of the walls."""
-    size = .036; P = space([-.8, -.1, -1.52], [.8, 3.2, .05], size); x, y, z = P[..., 0], P[..., 1], P[..., 2] + .75
-    back, seam, _ = _bed(y, BEDS)
-    out = .5 * back + .055 * seam + .22 * np.clip(1 - (3.2 - y) / .16, 0, 1) ** 2.2
-    half = .74 - out; k = .34
-    qx, qz = np.abs(x) - half + k, np.abs(z) - half + k
-    d = (np.hypot(np.maximum(qx, 0), np.maximum(qz, 0)) + np.minimum(np.maximum(qx, qz), 0) - k) * .8
-    d = d + .035 * noise(P, (.8, 1.6, .8), 4, 1) * step(3.2, 2.9, y)
-    d = np.maximum(d, np.maximum(y - 3.2, -(y + .08)))
-    return [cast(d, P, tris=500, color=_bed_paint(), stuff="rock", paint=.14, keep=lambda p, n: p[:, 1] < -.05)]
-
-
 def _laid_rock(d, P, beds, tris, low, depth=.09, dip=.03):
     y = P[..., 1] + dip * P[..., 0]
     back, seam, _ = _bed(y, beds, .09)
@@ -137,20 +89,6 @@ def _laid_rock(d, P, beds, tris, low, depth=.09, dip=.03):
         return mix(mix(c, "8f6a54", .35 * s), PALE, .6 * step(.5, .95, n[:, 1]))
     size = P[1, 0, 0, 0] - P[0, 0, 0, 0]
     return [cast(d * .8, P, tris=tris, color=paint, stuff="rock", paint=.14, keep=lambda p, n: p[:, 1] < low + size)]
-
-
-def arch():
-    P = space([-3.1, -.6, -1.4], [3.1, 5.1, 1.4], .075)
-    Q = P * [1, 1, 1.12]
-    d = limb(Q, [(-2.05, -.8, 0), (-2.0, 1.5, .05), (-1.65, 3.3, 0)], [1.12, .92, 1.05])
-    d = melt(d, limb(Q, [(2.15, -.8, 0), (2.05, 1.5, -.05), (1.6, 3.4, 0)], [1.0, .80, 1.0]), .3)
-    d = melt(d, limb(Q, [(-1.7, 3.75, 0), (0, 4.10, 0), (1.7, 3.85, 0)], [1.0, .82, .95]), .5)
-    d = carve(d, ball(P, (.02, 1.0, 0), (1.38, 2.35, 4)), .35)  # A round-headed way through.
-    d = -melt(-d, -(P[..., 1] - 4.92 + .06 * P[..., 0]), .5)  # A worn, flat top.
-    d = -melt(-d, -(np.abs(P[..., 2]) - .92), .4)
-    d = d + .10 * noise(P, 1.5, 3, 1)
-    beds = [(.9, .0, RUST), (2.0, .06, TAN), (2.5, .12, CLAY), (3.5, .04, SAND), (4.05, .10, RUST), (9, .0, TAN)]
-    return _laid_rock(d, P, beds, 900, -.5)
 
 
 def stack(which):
