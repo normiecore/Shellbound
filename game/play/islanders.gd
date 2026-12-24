@@ -226,6 +226,10 @@ func _clear_tile_near(tile: Vector2i) -> Vector2i:
 
 
 func talk(who: String, where := "beach") -> void:
+	var jetty: Pastime = game.pastimes.named("jetty")
+	if who == "nell" and jetty.is_next():
+		jetty.meet()
+		return
 	var person: PersonModel = game.shore.people.get(who) if game.shore else null
 	if person:
 		var way: Vector3 = game.person.position - person.position
