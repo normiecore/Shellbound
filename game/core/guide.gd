@@ -2,7 +2,8 @@ class_name Guide
 extends RefCounted
 ## Works out what is worth doing now, most useful first, from nothing but the saved state. So a home that is weeks old
 ## is never told what it already knows, and there is always at least one idea. Words are in data/words.json.
-## Each idea is {id, at, uid, have, need, words}: `at` is where Nipper goes to show it, `words` fills gaps in the text.
+## Each idea is {id, at, uid, have, need, words, names}: `at` is where Nipper goes to show it, `words` fills gaps in the
+## text, and `names` says which of those words are a plant, a thing or an animal (core/names.gd).
 
 
 const LAMPS_SHOW := [0, 1, 2]  ## The picture the water shows under each lamp on the old landing: the crab, the bucket and the boat,
@@ -51,7 +52,7 @@ static func _something_now(sim: Sim, out: Array) -> void:
 
 
 static func _add(out: Array, id: String, at: String, words := {}, more := {}) -> void:
-	var idea := {"id": id, "at": at, "uid": -1, "have": 0, "need": 0, "words": words}
+	var idea := {"id": id, "at": at, "uid": -1, "have": 0, "need": 0, "words": words, "names": {}}
 	idea.merge(more, true)
 	out.append(idea)
 
@@ -131,7 +132,7 @@ static func _wanted(sim: Sim, place: String, out: Array) -> void:
 		var kinds := wanted_kinds(sim, id)
 		for s: Dictionary in sim.state.places[place].spots:
 			if not s.taken and s.kind in kinds:
-				_add(out, "wanted", "pickup", {"who": sim.content.name_of(id).to_lower()}, {"kind": s.kind})
+				_add(out, "wanted", "pickup", {"who": sim.content.name_of(id).to_lower()}, {"kind": s.kind, "names": Names.called(sim.content, id)})
 				return
 
 
@@ -295,7 +296,7 @@ static func _first_things(sim: Sim, now: float, out: Array) -> void:
 		elif sim.seen("shore") and not walking:
 			_add(out, "more", "beach")
 	if not sim.seen("planted") and not sim.state.bag.seeds.is_empty():
-		_add(out, "plant", "satchel", _seed_words(sim), {"show": _next_seed(sim)})
+		_add(out, "plant", "satchel", _seed_words(sim), {"show": _next_seed(sim), "names": Names.called(sim.content, _next_seed(sim))})
 	if not sim.seen("picked"):
 		_garden(sim, now, out)
 	if int(sim.state.crab.gifts) == 0 and not sim.state.bag.gifts.is_empty():
@@ -372,12 +373,13 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 		_add(out, "book", "satchel")
 	var fresh_seed := sim.seen("planted") and _next_seed(sim) != "" and not _grows_here(sim, _next_seed(sim))
 	if fresh_seed:
-		_add(out, "plant", "satchel", _seed_words(sim), {"show": _next_seed(sim)})
+		_add(out, "plant", "satchel", _seed_words(sim), {"show": _next_seed(sim), "names": Names.called(sim.content, _next_seed(sim))})
 	var fresh := next_to_make(sim) if sim.seen("made") else ""
 	var wanted := fresh in wanted_things(sim)
 	if wanted:
 		_add(out, "make_for", "satchel", {"thing": sim.content.some_of(fresh), "who": sim.content.name_of(_who_wants(sim, fresh)).to_lower(),
-			"one": "another" if sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == fresh) else "one"}, {"show": fresh})
+			"one": "another" if sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == fresh) else "one"},
+			{"show": fresh, "names": Names.called(sim.content, fresh).merged(Names.called(sim.content, _who_wants(sim, fresh)))})
 	if not walking and sim.seen("nudged") and not sim.is_standing(now):
 		var ask: Array = sim.can_go()
 		var fresh_place: Array = ask.filter(func(p: String) -> bool: return not sim.state.places.has(p))
@@ -390,7 +392,7 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 		_nice_to_try(sim, out)
 		_things_to_try(sim, out)
 		if fresh != "" and not wanted:
-			_add(out, "make_new", "satchel", {"thing": sim.content.some_of(fresh)}, {"show": fresh})
+			_add(out, "make_new", "satchel", {"thing": sim.content.some_of(fresh)}, {"show": fresh, "names": Names.called(sim.content, fresh)})
 	if not walking and sim.seen("shore"):
 		var here: Dictionary = sim.state.places.get(place, {})
 		if int(here.get("visits", 0)) > 0 and (here.spots.size() - left_lying(sim, place) < enough(sim, place) or now >= float(here.refills_utc)):
@@ -400,7 +402,7 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 	if sim.seen("picked"):
 		_garden(sim, now, out)
 	if sim.seen("planted") and not fresh_seed and _next_seed(sim) != "":  # More of the same can wait.
-		_add(out, "plant", "satchel", _seed_words(sim), {"show": _next_seed(sim)})
+		_add(out, "plant", "satchel", _seed_words(sim), {"show": _next_seed(sim), "names": Names.called(sim.content, _next_seed(sim))})
 
 
 ## What is ready to pick and what could do with water. Once picking is familiar this comes after anything new, and the
@@ -411,7 +413,7 @@ static func _garden(sim: Sim, now: float, out: Array) -> void:
 			return sim.content.plants.has(p.id) and (sim.has_gift(p, now) if what == "pick" else sim.can_care(p)))
 		if not ready.is_empty():
 			var some := ready.size() > 1 and sim.seen("picked")
-			_add(out, what + "_some" if some else what, "thing", {} if some else {"thing": sim.content.name_of(ready[0].id).to_lower()}, {"uid": int(ready[0].uid)})
+			_add(out, what + "_some" if some else what, "thing", {} if some else {"thing": sim.content.name_of(ready[0].id).to_lower()}, {"uid": int(ready[0].uid), "names": {} if some else Names.called(sim.content, ready[0].id)})
 
 
 ## Sewing, cooking and eating, each until it has been done once and only when there is something to do it with.
@@ -528,7 +530,7 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 		_add(out, room.id, "player", room, {"have": room.have, "need": room.need} if room.id == "terrace" else {})
 	var next := next_event(sim, now)
 	if not next.is_empty():
-		_add(out, "wait", "player", next)
+		_add(out, "wait", "player", next, {"names": Names.called(sim.content, next.id)})
 	_add(out, "rest", "player")
 
 
@@ -592,14 +594,14 @@ static func creature_parts(sim: Sim, id: String) -> Array:
 	var have := 0
 	var need := 0
 	for want: Dictionary in sim.content.creatures[id].needs:
-		var count := 0
-		for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
-			var kind: Dictionary = sim.content.plants.get(thing.id, sim.content.objects.get(thing.id, {}))
-			if thing.id == want.get("plant", "") or want.get("tag", "none") in kind.get("tags", []):
-				count += 1
-		have += mini(count, int(want.count))
+		have += mini(how_many(sim, want), int(want.count))
 		need += int(want.count)
 	return [have, need]
+
+
+## How many things and plants at home are of the kind an animal wants.
+static func how_many(sim: Sim, want: Dictionary) -> int:
+	return (sim.state.home.items + sim.state.home.plants).filter(func(thing: Dictionary) -> bool: return Names.fits(sim.content, thing.id, want)).size()
 
 
 ## The next thing that will happen by itself, so there is something to look forward to.
@@ -612,7 +614,7 @@ static func next_event(sim: Sim, now: float) -> Dictionary:
 		var at: Variant = plant.gift_ready_utc if sim.is_grown(plant) else plant.stage_ready_utc
 		if at != null and at > now and at < soonest:
 			soonest = at
-			best = {"thing": sim.content.name_of(plant.id).to_lower(), "when": in_words((at - now) / 3600.0, GameClock.hour_of(now))}
+			best = {"id": plant.id, "thing": sim.content.name_of(plant.id).to_lower(), "when": in_words((at - now) / 3600.0, GameClock.hour_of(now))}
 	return best
 
 

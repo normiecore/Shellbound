@@ -282,7 +282,8 @@ func _rethink() -> void:
 
 ## An idea as the note at the top left shows it.
 func _row(of: Dictionary) -> Dictionary:
-	return {"key": _key(of), "text": _fill(game.words.guide[of.id].goal, of), "kind": IdeaKinds.of(of), "have": int(of.have), "need": int(of.need)}
+	var text := _fill(game.words.guide[of.id].goal, of)
+	return {"key": _key(of), "text": text, "names": Names.spans(text, _names_in(of)), "kind": IdeaKinds.of(of), "have": int(of.have), "need": int(of.need)}
 
 
 ## What he is showing now, and then whatever else there is to do. Only the first few of these are ever shown.
@@ -357,6 +358,15 @@ func _fill(text: String, about: Dictionary) -> String:
 	return out.left(1).to_upper() + out.substr(1)
 
 
+## The plants, things and animals that what he says about an idea may name: what is written, to its id.
+func _names_in(about: Dictionary) -> Dictionary:
+	var out: Dictionary = about.get("names", {}).merged(game.words.guide.get(about.get("id", ""), {}).get("names", {}))
+	if about.get("at", "") == "pickup" and game.shore:
+		var kind := _nearest_spot()
+		out[Names.LYING[kind.get_slice(":", 0)]] = kind.trim_prefix("seed:")
+	return out
+
+
 ## How much of a walk is left, the way someone would say it.
 func _ride_left() -> String:
 	var sim: Sim = game.sim
@@ -420,7 +430,7 @@ func say(text: String, seconds := 0.0, aloud := false) -> void:
 	var line := _fill(text, idea)
 	_last = line
 	var held := seconds if seconds > 0.0 else 2.8 + line.length() * 0.05
-	game.hud.say(line, held, "Nipper", aloud)
+	game.hud.say(line, held, "Nipper", aloud, Names.spans(line, _names_in(idea)))
 	if game.hud.hushed and not aloud:
 		return
 	_talking = minf(held, 0.5 + line.length() * 0.035)
@@ -777,16 +787,35 @@ func show_it() -> void:
 		"doorstep":
 			to = game.home.to_global(game.stories.step_at())
 		"thing":  # Round to the nearest side it can be seen from.
-			var eye: Vector3 = game.home.to_local(game.view.global_position) - game.person.position
-			for i in range(1, 9):
-				for way: float in [i * 0.3, i * -0.3]:
-					if not _is_hidden(_goal_tile(), game.person.position + eye.rotated(Vector3.UP, way)):
-						game.view.swing(game.view.turn + way, 0.9)
-						return
+			if _look_round_to(_goal_tile()):
+				return
 		_:
 			to = body.get_parent().global_transform * _middle(_goal_tile())
 	if to != Vector3.INF:
 		game.turn_towards(to, 0.0 if idea.at in ["beach", "crab", "hook", "cup", "doorstep"] else 0.6)
+
+
+## Turns the view to something in the garden that isn't his idea.
+func point_out(uid: int) -> void:
+	var thing: Dictionary = game.sim.by_uid(uid)
+	if game.shore or thing.is_empty():
+		return
+	if game.travel.seated:
+		game.travel.leave()
+	var tile := Sim.tile_of(thing)
+	if not _is_hidden(tile, game.home.to_local(game.view.global_position)) or not _look_round_to(tile):
+		game.turn_towards(game.home.to_global(_middle(tile)), 0.6)
+
+
+## Turns to the nearest side this tile can be seen from, if there is one.
+func _look_round_to(tile: Vector2i) -> bool:
+	var eye: Vector3 = game.home.to_local(game.view.global_position) - game.person.position
+	for i in range(1, 9):
+		for way: float in [i * 0.3, i * -0.3]:
+			if not _is_hidden(tile, game.person.position + eye.rotated(Vector3.UP, way)):
+				game.view.swing(game.view.turn + way, 0.9)
+				return true
+	return false
 
 
 # --- Where he stands --------------------------------------------------------------------------------------------------
@@ -869,8 +898,12 @@ func _nearest() -> int:
 
 
 func _nearest_kind() -> String:
+	return _nearest_spot().get_slice(":", 0)
+
+
+func _nearest_spot() -> String:
 	var i := _nearest()
-	return game.sim.state.places[game.ashore.part().place].spots[i].kind.get_slice(":", 0) if i >= 0 else "driftwood"
+	return game.sim.state.places[game.ashore.part().place].spots[i].kind if i >= 0 else "driftwood"
 
 
 ## What is being put together or planted now, if anything.

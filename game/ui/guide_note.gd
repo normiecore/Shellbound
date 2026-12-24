@@ -2,18 +2,22 @@ class_name GuideNote
 extends Control
 ## What is round the line at the top left: a glazed button with a sign for the kind of idea, dots for how far along it is,
 ## and a cloth that unrolls with a few other ideas. A touch on the button tucks the line away behind it, or brings it back.
-## A touch on the line unrolls the cloth. The line itself is a Label of the Hud's.
+## A touch on the line unrolls the cloth, where an idea that names a plant, a thing or an animal has a "?" that tells about it.
+## The line itself is a Label of the Hud's.
 
 const R := 20.0
 const LEFT := 12.0
 const MOST := 4  ## Ideas on the cloth. More would be a list of chores.
 const PIPS := 8  ## Up to this many are shown as dots, and beyond that in figures.
+const ASK_R := 12.5  ## The "?" itself. What can be touched is larger.
 const TIDY := "tidy"  ## What at() says for the foot of the cloth.
+
+const ASK := "ask "  ## What at() says for the "?" of an idea, before its key.
 
 var tucked := false
 var open := false
 var out := 0.0  ## How far the cloth is unrolled.
-var rows := []  ## {key, text, kind, have, need}, the first being the one at the top. They keep still while the cloth is open.
+var rows := []  ## {key, text, names, kind, have, need}, the first being the one at the top. They keep still while the cloth is open.
 var words := {}  ## words.json, "note".
 var shown := {}  ## The one at the top now, the same way.
 var there := 0.0  ## How clearly any of it shows.
@@ -26,7 +30,9 @@ var _tuck := 0.0
 var _said: Font
 var _small: Font
 var _line: Font
+var _heavy: Font
 var _boxes := []
+var _texts: Array[TextParagraph] = []  ## The words of each idea on the cloth, with the names in them heavier.
 var _tidy := Rect2()
 var _box := Rect2()
 var _drawn := []
@@ -36,6 +42,7 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	_said = Paper.font("Alegreya", 700)
 	_line = _said
+	_heavy = Paper.font("Alegreya", 900)
 	_small = Paper.font("Nunito", 750)
 
 
@@ -88,11 +95,25 @@ func at(p: Vector2) -> String:
 	if open:
 		for i in _boxes.size():
 			if _boxes[i].has_point(p):
-				return rows[i].key
+				return ASK + rows[i].key if _ask_box(i).has_point(p) else rows[i].key
 		return TIDY if _tidy.has_point(p) else ("cloth" if _box.has_point(p) else "")
 	if p.distance_to(middle()) < R + 8.0:
 		return "button"
 	return "line" if not tucked and _line_box().grow_individual(4, 8, 14, 10).has_point(p) else ""
+
+
+## Room for a thumb at the end of an idea with a name in it, and nothing for any other.
+func _ask_box(i: int) -> Rect2:
+	var box: Rect2 = _boxes[i]
+	return Rect2(box.end.x - 52.0, box.position.y, 52.0, box.size.y) if not rows[i].get("names", []).is_empty() else Rect2()
+
+
+## The id of what a "?" is about, from what at() said.
+func name_in(what: String) -> String:
+	for row: Dictionary in rows:
+		if ASK + row.key == what and not row.names.is_empty():
+			return row.names[0].id
+	return ""
 
 
 func covers() -> Rect2:
@@ -117,9 +138,11 @@ func _line_box() -> Rect2:
 func _measure(wide: float) -> void:
 	_box = Rect2(8, top, wide - 82.0, 10)
 	_boxes.clear()
+	_texts.clear()
 	var y := top + 8.0
-	for row: Dictionary in rows:
-		var high := maxf(56.0, _high(row) + 18.0)
+	for i in rows.size():
+		_texts.append(NameMarks.paragraph(rows[i].text, rows[i].get("names", []), _said, _heavy, Paper.pt(18), _text_room()))
+		var high := maxf(56.0, _high(i) + 18.0)
 		_boxes.append(Rect2(_box.position.x, y, _box.size.x, high))
 		y += high
 	_tidy = Rect2(_box.position.x, y + 2.0, _box.size.x, 46.0)
@@ -130,9 +153,8 @@ func _text_room() -> float:
 	return _box.size.x - 76.0
 
 
-func _high(row: Dictionary) -> float:
-	var h := _small.get_height(Paper.pt(13)) + _said.get_multiline_string_size(row.text, HORIZONTAL_ALIGNMENT_LEFT, _text_room(), Paper.pt(18)).y
-	return h + (12.0 if int(row.need) > 0 else 0.0)
+func _high(i: int) -> float:
+	return _small.get_height(Paper.pt(13)) + _texts[i].get_size().y + (12.0 if int(rows[i].need) > 0 else 0.0)
 
 
 func _draw() -> void:
@@ -197,10 +219,18 @@ func _draw_cloth() -> void:
 	for i in rows.size():
 		Glyphs.button(self, rows[i].kind, Vector2(_box.position.x + 34.0, _boxes[i].get_center().y), R, Glyphs.GLAZE[rows[i].kind], clear[i])
 		if int(rows[i].need) > 0:
-			_draw_pips(rows[i], Vector2(x + 1.0, _boxes[i].get_center().y + _high(rows[i]) * 0.5 - 10.0), clear[i], Cloth.CREAM, Cloth.DYE_DARK)
+			_draw_pips(rows[i], Vector2(x + 1.0, _boxes[i].get_center().y + _high(i) * 0.5 - 10.0), clear[i], Cloth.CREAM, Cloth.DYE_DARK)
 	for i in rows.size():
-		draw_string(_small, Vector2(x, _boxes[i].get_center().y - _high(rows[i]) * 0.5 + _small.get_ascent(Paper.pt(13))), words.get(rows[i].kind, ""), HORIZONTAL_ALIGNMENT_LEFT, _text_room(), Paper.pt(13), Color(Cloth.THREAD if i == 0 else Cloth.SOFT, clear[i]))
+		draw_string(_small, Vector2(x, _boxes[i].get_center().y - _high(i) * 0.5 + _small.get_ascent(Paper.pt(13))), words.get(rows[i].kind, ""), HORIZONTAL_ALIGNMENT_LEFT, _text_room(), Paper.pt(13), Color(Cloth.THREAD if i == 0 else Cloth.SOFT, clear[i]))
 	for i in rows.size():
-		var y: float = _boxes[i].get_center().y - _high(rows[i]) * 0.5 + _small.get_height(Paper.pt(13))
-		draw_multiline_string(_said, Vector2(x, y + _said.get_ascent(Paper.pt(18))), rows[i].text, HORIZONTAL_ALIGNMENT_LEFT, _text_room(), Paper.pt(18), -1, Color(Cloth.CREAM, clear[i]))
+		var at := Vector2(x, _boxes[i].get_center().y - _high(i) * 0.5 + _small.get_height(Paper.pt(13)))
+		_texts[i].draw(get_canvas_item(), at, Color(Cloth.CREAM, clear[i]))
+		NameMarks.underline_in(self, _texts[i], rows[i].text, rows[i].get("names", []), at, Color(Cloth.THREAD, clear[i]))
+		var ask := _ask_box(i)
+		if ask.has_area():
+			var r := ASK_R - 1.5 * float(held == ASK + rows[i].key)
+			var c := Vector2(ask.end.x - 24.0, _boxes[i].get_center().y - _high(i) * 0.5 + _small.get_height(Paper.pt(13)) * 0.5)
+			Glyphs.put(self, "dot", c, r / 20.0, Color(Cloth.THREAD, clear[i]))
+			Glyphs.put(self, "dot", c, (r - 1.6) / 20.0, Color(Cloth.DYE, clear[i]))
+			Glyphs.mark(self, "ask", c, r * 0.62, Color(Cloth.CREAM, clear[i]), Cloth.DYE)
 	draw_string(_said, _tidy.position + Vector2(64, 23.0 + Paper.pt(18) * 0.34), words.get(TIDY, ""), HORIZONTAL_ALIGNMENT_LEFT, _text_room(), Paper.pt(18), Color(Cloth.THREAD, foot))
