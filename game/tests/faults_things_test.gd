@@ -118,6 +118,19 @@ func case_a_thing_of_metal_lands_too() -> void:
 		check(main.home.falling.size() == lands, "the %s has landed" % id)
 
 
+## Somebody's parcel was left out as soon as there was more than a row of things in the satchel.
+func case_a_parcel_is_seen_in_a_full_satchel() -> void:
+	await calm()
+	Favours.ask(sim, "f_bun", main.clock.now())
+	for i in Satchel.CROWDED + 1:
+		sim.state.bag.stored_items.append({"id": "lantern", "from_place": "long_sand", "skin": null})
+	for id: String in ["taro", "ginger", "pigface", "sea_spinach", "lime"]:
+		sim.state.bag.seeds[id] = 1
+	main.satchel.fill()
+	check(main.hud.cloth.things.any(func(t: Dictionary) -> bool: return t.kind == "pouch"), "the satchel is full")
+	check(main.hud.cloth.things.any(func(t: Dictionary) -> bool: return t.kind == "carry" and t.id == "f_bun"), "the parcel lies in it")
+
+
 ## Makes something, leaves it to finish by itself, and sends the person to use `id` instead.
 func leave_work_for(id: String) -> void:
 	await pick_from_cloth("made", "tarp_shelter")
