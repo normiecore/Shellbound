@@ -1,7 +1,7 @@
 """Makes the ground of every landing: sand that lies in banks, turf and rock cut in slabs, boards, with stored soft light.
     PYTHON tools/make_ground.py OUT_FOLDER       then
     godot --headless --path game -s res://tools/store_ground.gd -- OUT_FOLDER
-Needs `pip install bpy numpy scipy shapely contourpy`. The layouts are read out of world/shore.gd, and the height in the
+Needs `pip install bpy numpy scipy shapely contourpy meshoptimizer`. The layouts are read out of world/shore.gd, and the height in the
 middle of every tile is exactly what Shore.tile_height says. Runs in about half a minute.
 
 How: each height is a region of tiles. Its outline is softened into one uneven curve that keeps clear of the middles of
@@ -707,6 +707,17 @@ def heights_of(b, hard):
     return np.round(H, 2)
 
 
+def simpler_copies(P, N, C, X, T):
+    """The corners of lighter copies for when the landing is seen from the crab's back, by how far off they are in metres."""
+    import bake
+    m = {'vertex': P, 'normal': N, 'color': C, 'uv2': X, 'index': T.ravel().astype('u4')}
+    looks, out, before = bake.Looks(m), {}, T.size
+    for off in bake.STEPS:
+        I = bake.simpler(m, off, .5)
+        if 0 < len(I) < before*.84 and looks.same(I, off, .1): out[off] = I; before = len(I)
+    return out
+
+
 def make(places, folder):
     t0 = time.time(); b = Board(places); b.trod = worn_ways(b); b.sand_height = None
     limit = {p: LOOK[p]['hard'] for p in places}
@@ -747,10 +758,13 @@ def make(places, folder):
         ok = (T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2]); T = T[ok]
         with open(Path(folder)/(place+'.bin'), 'wb') as f:
             f.write(struct.pack('II', len(P), len(T)*3))
+            copies = simpler_copies(P, N, C, X, T)
             for a, k in ((P, 'f4'), (N, 'f4'), (C, 'f4'), (X, 'f4'), (T, 'i4'), (H[i*128:(i+1)*128], 'f4')): f.write(a.astype(k).tobytes())
+            f.write(struct.pack('I', len(copies)))
+            for off, I in copies.items(): f.write(struct.pack('fI', off, len(I)) + I.astype('i4').tobytes())
         real = b.real[i*16:(i+1)*16]; mid = H[i*128+4:(i+1)*128:8, 4::8]
         assert np.abs((mid-real)[real > 0]).max() < .011, place
-        print('%-15s %5d triangles %5d points %.0f s' % (place, len(T), len(P), time.time()-t0))
+        print('%-15s %5d triangles %5d points %.0f s, from afar %s' % (place, len(T), len(P), time.time()-t0, {o: len(I)//3 for o, I in copies.items()}))
 
 
 if __name__ == '__main__':

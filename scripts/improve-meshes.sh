@@ -1,6 +1,6 @@
 #!/bin/bash
 # Makes the improved copies of the game's models in game/look/better/: rounder, with stored soft light, and with simpler
-# copies for when they are small on the screen. Run it after changing any model, or that model falls back to its plain
+# copies for when they are small on the screen. Their rough copies for shadows go in game/look/shades/. Run it after changing any model, or that model falls back to its plain
 # shape. Only models that changed are baked, and each has its own file, so branches that both ran this can be merged; run
 # it once more after such a merge. Needs Python with `pip install bpy numpy meshoptimizer`, and xvfb-run on Linux.
 #   scripts/improve-meshes.sh [all]
@@ -15,4 +15,5 @@ PLAIN=1 xvfb-run -a "$godot" --path game --rendering-driver opengl3 --audio-driv
 grep different "$work/said" || { cat "$work/said" >&2; echo "The models could not be collected" >&2; exit 1; }
 "$python" game/tools/bake.py "$work/plain" "$work/better" game/look/better "$@"
 "$godot" --headless --path game -s res://tests/store.gd -- "$work/better" | grep stored
+"$godot" --headless --path game -s res://tests/store_shades.gd 2>&1 | grep stored
 du -sh game/look/better

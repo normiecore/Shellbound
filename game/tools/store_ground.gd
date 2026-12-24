@@ -19,7 +19,12 @@ func _initialize() -> void:
 		a[Mesh.ARRAY_TEX_UV2] = f.get_buffer(nv * 8).to_vector2_array()
 		a[Mesh.ARRAY_INDEX] = f.get_buffer(ni * 4).to_int32_array()
 		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-		mesh.set_meta("heights", f.get_buffer(128 * 128 * 4).to_float32_array())
+		var heights := f.get_buffer(128 * 128 * 4).to_float32_array()
+		var simpler := {}
+		for i in f.get_32():
+			var off := f.get_float()
+			simpler[snappedf(off, 0.001)] = f.get_buffer(f.get_32() * 4).to_int32_array()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], simpler)
+		mesh.set_meta("heights", heights)
 		ResourceSaver.save(mesh, "res://look/ground/%s.res" % place, ResourceSaver.FLAG_COMPRESS)
 	quit()

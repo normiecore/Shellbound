@@ -5,6 +5,7 @@ extends RefCounted
 ## read when it is first needed. A model made in code is known by its size and a few numbers, one from Blender by its name.
 
 const FOLDER := "res://look/better"
+const SHADES := "res://look/shades"  ## Rough copies of the same names, to throw their shadows with. See tests/store_shades.gd.
 
 static var _files := {}  ## Points and corners to the files that might be it: [path, tag].
 static var _listed := false
@@ -40,11 +41,14 @@ static func named(id: String) -> ArrayMesh:
 ## throw its shadow. Those of an improved copy come from its file, because asking the graphics chip holds up the picture.
 static func parts_of(mesh: Mesh) -> Array:
 	if mesh.has_meta("from"):
-		var kept := _open(mesh.get_meta("from"))
+		var kept := read(mesh.get_meta("from"))
 		if mesh.has_meta("colors"):
 			kept[0][Mesh.ARRAY_COLOR] = mesh.get_meta("colors")
 		return kept
-	return [mesh.surface_get_arrays(0), mesh.get_meta("simpler", {})]
+	var parts := [mesh.surface_get_arrays(0), mesh.get_meta("simpler", {})]
+	if mesh.has_meta("outline"):
+		parts.append(mesh.get_meta("outline"))
+	return parts
 
 
 ## The same mesh in other colours, still with its simpler copies.
@@ -128,14 +132,21 @@ static func keep(file: String, arrays: Array, simpler: Dictionary, sign: PackedF
 	ResourceSaver.save(out, "%s/%s.res" % [FOLDER, file])
 
 
-static func _open(kept: Resource) -> Array:
-	return bytes_to_var((kept.get_meta("data") as PackedByteArray).decompress(kept.get_meta("size"), FileAccess.COMPRESSION_ZSTD))
+static func read(kept: Resource) -> Array:
+	var parts: Array = bytes_to_var((kept.get_meta("data") as PackedByteArray).decompress(kept.get_meta("size"), FileAccess.COMPRESSION_ZSTD))
+	if kept.has_meta("shade"):
+		parts.resize(3)
+		parts[2] = kept.get_meta("shade")
+	return parts
 
 
 ## The mesh holds on to its file, still packed small. Reading it again on another thread would leave something behind in
 ## Godot 4.8 each time.
 static func _mesh(kept: Resource) -> ArrayMesh:
-	var parts := _open(kept)
+	var shade := SHADES.path_join(kept.resource_path.get_file())
+	if ResourceLoader.exists(shade):
+		kept.set_meta("shade", load(shade).get_meta("corners"))
+	var parts := read(kept)
 	var m := build(parts[0], parts[1])
 	m.set_meta("from", kept)
 	return m

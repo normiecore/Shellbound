@@ -306,5 +306,10 @@ func _climb(from: Vector3, flat: Vector3, far: float, pitch: float) -> float:
 	return minf(least, STEEPEST) - pitch if least > pitch and pitch < STEEPEST else 0.0
 
 
+## Whether it looks down on home at least as steeply, and from as near, as when nobody has moved it.
+func looks_down() -> bool:
+	return not _now.is_empty() and _now.pitch + _hand.tilt > SHOTS.home.pitch - 0.01 and focus_distance < SHOTS.home.distance * 1.02 and _slide.length() < 1.0
+
+
 func settled() -> bool:
 	return not _now.is_empty() and absf(_now.distance - want().distance) < 0.5

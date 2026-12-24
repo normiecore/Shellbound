@@ -114,6 +114,7 @@ static func make_all(look: Look) -> void:
 func build(look: Look) -> void:
 	rig.name = "body"
 	rig.material_override = look.joined
+	rig.lighten_shadow()
 	add_child(rig)
 	rig.joint("body", MIDDLE)
 	rig.joint("smile", Vector3(0, 0.235, 0.25), "body")

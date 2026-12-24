@@ -83,6 +83,8 @@ func _init() -> void:
 ## Gives it the body and shell of its kind and age. `borrowed` is another crab of the same age, whose shell it has on.
 func dress(look: Look, kind: String, age: String, shell: String, glaze: int, flower: Color, keeps := [], borrowed := {}) -> void:
 	material_override = look.joined
+	if not _shade:
+		lighten_shadow()
 	scale_by = SmallCrabModels.size_of(age)
 	scale = Vector3.ONE * scale_by
 	if names.is_empty():
@@ -119,6 +121,7 @@ func dress(look: Look, kind: String, age: String, shell: String, glaze: int, flo
 		_tops[key] = _top_of(on)
 	else:
 		mesh = _worn[key]
+		_shade.mesh = Look.shade_mesh(mesh)
 		RenderingServer.skeleton_allocate_data(_bones, _parent.size())
 		if is_inside_tree():
 			RenderingServer.instance_attach_skeleton(get_instance(), _bones)
