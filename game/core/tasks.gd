@@ -245,7 +245,7 @@ static func _home(sim: Sim, words: Dictionary, out: Array) -> void:
 				_add(out, "built_" + item.id, HOME, "make", line, [_step(line, true)], {"when": float(item.get("placed_utc", 0.0))})
 	for c: Dictionary in sim.crabs.out():
 		if sim.crabs.wants_shell(c) and int(c.for_uid) < 0:
-			var has: bool = sim.state.bag.stored_items.any(func(i: Dictionary) -> bool: return i.id in Crabs.SHELLS)
+			var has: bool = (sim.state.bag.stored_items + Rooms.items(sim)).any(func(i: Dictionary) -> bool: return i.id in Crabs.SHELLS)
 			_add(out, "big_shell", HOME, "crab", words.mind.shell.title.format({"thing": sim.crabs.name_of(c)}),
 				[_step(words.mind.shell.find, has, ""), _step(words.mind.shell.put, false, "big_shell")])
 			break

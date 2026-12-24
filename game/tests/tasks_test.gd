@@ -33,6 +33,7 @@ func _init() -> void:
 	animals()
 	stories()
 	favours()
+	a_shell_indoors()
 	everything_said()
 	print("Tasks test %s" % ("passed" if fails == 0 else "failed"))
 	quit(int(fails > 0))
@@ -134,6 +135,19 @@ func favours() -> void:
 	check("and at home while she has tea there", by_id(Tasks.open(sim, words)).f_oven.place == Tasks.HOME)
 	Favours.finish(sim, "f_line", t0 + 5)
 	check("finished, it is among what is done", by_id(Tasks.finished(sim, words)).f_line.when == t0 + 5)
+
+
+## A small crab that has outgrown its shell, and a bigger one that was put down in a hut.
+func a_shell_indoors() -> void:
+	var t0 := 1782000000.0
+	var sim := begin(t0)
+	sim.crabs.data.waiting.long_sand = {"kind": "biscuit", "glaze": 0, "from_utc": t0, "met": false, "shell": ""}
+	sim.crabs.meet("long_sand", t0)
+	sim.crabs.bring_home("long_sand", t0).shared = 99
+	check("a big shell is to be found first", not by_id(Tasks.open(sim, words)).big_shell.steps[0].done)
+	sim.state.rooms = {"1": {"items": [{"id": "shell_ridged", "uid": 900, "tile": [20, 0], "turn": 0}], "plants": [], "terraces": ["room_hut"], "next_uid": 901}}
+	var steps: Array = by_id(Tasks.open(sim, words)).big_shell.steps
+	check("one in a hut has been found, and the garden is where it is wanted", steps[0].done and not steps[1].done and "garden" in steps[1].text)
 
 
 ## In every home there is: whatever Nipper has to suggest that isn't only for the moment is on the page.
