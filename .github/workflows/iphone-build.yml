@@ -12,6 +12,8 @@ on:
       - 'scripts/**'
       - '!scripts/test.py'
       - '!scripts/improve-meshes.sh'
+      - '!scripts/places.py'
+      - '!scripts/speed.py'
       - 'native/**'
       - 'game/friends/apple.gd'
       - 'game/backup/backup.gd'
