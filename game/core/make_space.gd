@@ -75,7 +75,7 @@ static func _tiles(sim: Sim, id: String) -> int:
 
 ## Whether it could go here if what stands here made way. Things being built, and presents not yet opened, stay put.
 static func would_fit(sim: Sim, id: String, tile: Vector2i, turn: int) -> bool:
-	if sim.content.is_ground(id) or _tiles(sim, id) < 2:
+	if sim.content.layer_of(id) != Content.SOLID or _tiles(sim, id) < 2:
 		return false
 	var level := sim.terrace_of(tile)
 	for cell: Vector2i in sim.cells(id, tile, turn):
@@ -87,10 +87,11 @@ static func would_fit(sim: Sim, id: String, tile: Vector2i, turn: int) -> bool:
 	return true
 
 
-## What would have to make way, things first and then the plants that stand in the ground.
+## What would have to make way, edging and things first and then the plants that stand in the ground.
 static func in_the_way(sim: Sim, id: String, tile: Vector2i, turn: int) -> Array:
 	var out := []
 	var cells := sim.cells(id, tile, turn)
+	out.append_array(Rims.under(sim, cells))
 	var held := []
 	for cell: Vector2i in cells:
 		var there := sim.item_at(cell)
@@ -115,7 +116,7 @@ static func clear(sim: Sim, id: String, tile: Vector2i, turn: int, now: float, e
 	var in_hand := sim.next_stored(id)
 	for thing: Dictionary in in_the_way(sim, id, tile, turn):
 		var plant := thing.has("stage")
-		var to: Variant = _nearest(sim, thing, cells)
+		var to: Variant = _nearest(sim, thing, cells) if sim.content.layer_of(thing.id) == Content.SOLID else null  # Edging was laid just there and nowhere else.
 		var was := {"thing": thing, "tile": Sim.tile_of(thing), "turn": 0 if plant else int(thing.turn), "plant": plant, "stowed": false}
 		if to != null and sim.move_thing(thing, to, 0 if plant else int(thing.turn)):
 			out.moved.append(int(thing.uid))
@@ -180,19 +181,16 @@ static func _nearest(sim: Sim, thing: Dictionary, but_not: Array[Vector2i]) -> V
 	var best: Variant = null
 	var gap := INF
 	for level: String in sim.state.home.terraces:
-		var r: Rect2i = Content.TERRACE_RECTS.get(level, Rect2i())
-		for x in range(r.position.x, r.end.x):
-			for y in range(r.position.y, r.end.y):
-				var to := Vector2i(x, y)
-				var far := Vector2(to - from).length() + (0.0 if level == sim.terrace_of(from) else 3.0)
-				if far >= gap:
-					continue
-				var on: Array[Vector2i] = [to]
-				if not plant:
-					on = sim.cells(thing.id, to, turn)
-				if on.any(func(c: Vector2i) -> bool: return c in but_not):
-					continue
-				if sim.can_plant(to, int(thing.uid)) if plant else sim.can_place(thing.id, to, turn, int(thing.uid)):
-					gap = far
-					best = to
+		for to in sim.tiles_of(level):
+			var far := Vector2(to - from).length() + (0.0 if level == sim.terrace_of(from) else 3.0)
+			if far >= gap:
+				continue
+			var on: Array[Vector2i] = [to]
+			if not plant:
+				on = sim.cells(thing.id, to, turn)
+			if on.any(func(c: Vector2i) -> bool: return c in but_not):
+				continue
+			if sim.can_plant(to, int(thing.uid)) if plant else sim.can_place(thing.id, to, turn, int(thing.uid)):
+				gap = far
+				best = to
 	return best

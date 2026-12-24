@@ -405,7 +405,7 @@ func host_nonsense() -> void:
 	await until(func() -> bool: return ben.mode == ben.Mode.VISITING, "Ben is at Eve's", 30.0)
 	if ben.mode != ben.Mode.VISITING:
 		return
-	check(away("ben").sim.state.home.items.size() <= 400, "%d things are more than a home holds" % away("ben").sim.state.home.items.size())
+	check(away("ben").sim.state.home.items.size() <= Friends.MOST_THINGS, "%d things are more than a home holds" % away("ben").sim.state.home.items.size())
 	clean("a crowded home")
 	for thing: Dictionary in away("ben").sim.state.home.items.slice(0, 6):
 		away("ben")._use(thing)

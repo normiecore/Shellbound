@@ -1,0 +1,153 @@
+class_name Land
+extends RefCounted
+## More garden, a square at a time. Boards are laid beside a terrace, out over the shell, and anything can stand on them.
+## Grass sown on boards makes lawn of them, and then plants grow there too. Each square is one thing in state.home.items,
+## so it is saved, sent to friends and looked back on like any other. Sim.terrace_of() counts it as part of its terrace.
+
+const BOARDS := "boards"
+const LAWN := "lawn"  ## Boards with grass on them. In the satchel they are boards and grass seed again.
+const SEED := "grass_seed"
+const WAYS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
+const MOST := 24  ## Squares. A garden with everything in it is near the limit of what a phone draws (scripts/places.py).
+const ROOTED := 150.0  ## Seconds until new grass is as thick as the rest. It can be planted in from the first.
+
+
+static var _known := {}  ## Tile to square, for the garden that was asked about last.
+static var _known_of: Array = []  ## That garden's things, how many there were and the newest of them.
+
+
+## The square laid here, or {}. Asked many times a frame, so they are only looked for again once something has come or gone.
+static func at(sim: Sim, tile: Vector2i) -> Dictionary:
+	return map(sim).get(tile, {})
+
+
+## Every square by its tile.
+static func map(sim: Sim) -> Dictionary:
+	var items: Array = sim.state.home.items
+	var newest: int = 0 if items.is_empty() else int(items[-1].get("uid", 0))
+	if _known_of.is_empty() or not is_same(_known_of[0], items) or _known_of[1] != items.size() or _known_of[2] != newest:
+		_known = {}
+		for item: Dictionary in items:
+			if (item.id == BOARDS or item.id == LAWN) and item.has("tile"):
+				_known[Sim.tile_of(item)] = item
+		_known_of = [items, items.size(), newest]
+	return _known
+
+
+## A square has been moved.
+static func forget() -> void:
+	_known_of = []
+
+
+## What another square like this one is made of.
+static func more(id: String) -> String:
+	return SEED if id == LAWN else id
+
+
+## The sides of a square with no ground of its terrace beyond them, as numbers into Joins.ALONG.
+static func edges(sim: Sim, tile: Vector2i) -> Array:
+	var level := sim.terrace_of(tile)
+	return range(4).filter(func(i: int) -> bool: return level == "" or sim.terrace_of(tile + WAYS[i]) != level)
+
+
+static func all(sim: Sim) -> Array:
+	return map(sim).values()
+
+
+## Boards go next to ground of the same terrace. Seed goes on bare boards, whatever stands on them.
+static func fits(sim: Sim, id: String, tile: Vector2i, ignore_uid := -1) -> bool:
+	var there := at(sim, tile)
+	if id == SEED:
+		return there.get("id") == BOARDS and sim.terrace_of(tile) != ""
+	if ignore_uid >= 0 and int(there.get("uid", -1)) == ignore_uid:  # Where it is already.
+		return true
+	var level := Content.land_level(tile)
+	if ignore_uid < 0 and map(sim).size() >= MOST:
+		return false
+	if level == "" or level not in sim.state.home.terraces or not there.is_empty():
+		return false
+	if ignore_uid >= 0 and not can_lift(sim, sim.by_uid(ignore_uid)):
+		return false
+	return WAYS.any(func(way: Vector2i) -> bool:
+		return sim.terrace_of(tile + way) == level and int(at(sim, tile + way).get("uid", -2)) != ignore_uid)
+
+
+## Whether nothing stands, lies or grows on a square, and no other square is only reached over it.
+static func can_lift(sim: Sim, square: Dictionary) -> bool:
+	return is_bare(sim, square) and not is_needed(sim, square)
+
+
+static func is_bare(sim: Sim, square: Dictionary) -> bool:
+	var tile := Sim.tile_of(square)
+	return sim.item_at(tile).is_empty() and sim.item_at(tile, true).is_empty() and sim.plant_at(tile).is_empty() and Rims.of(sim, tile).is_empty()
+
+
+static func is_needed(sim: Sim, square: Dictionary) -> bool:
+	var tile := Sim.tile_of(square)
+	var level := Content.land_level(tile)
+	var left := {}
+	for other: Dictionary in all(sim):
+		if int(other.uid) != int(square.uid) and Content.land_level(Sim.tile_of(other)) == level:
+			left[Sim.tile_of(other)] = true
+	return not cut_off(level, left).is_empty()
+
+
+## Those of these tiles from which there is no way to the terrace itself.
+static func cut_off(level: String, tiles: Dictionary) -> Array:
+	var r := Content.rect_of(level)
+	var left := tiles.duplicate()
+	var reached := tiles.keys().filter(func(t: Vector2i) -> bool: return WAYS.any(func(way: Vector2i) -> bool: return r.has_point(t + way)))
+	while not reached.is_empty():
+		var t: Vector2i = reached.pop_back()
+		if left.erase(t):
+			for way in WAYS:
+				if left.has(t + way):
+					reached.append(t + way)
+	return left.keys()
+
+
+## Grass seed over boards. Returns the square.
+static func sow(sim: Sim, tile: Vector2i, now: float) -> Dictionary:
+	var square := at(sim, tile)
+	square.id = LAWN
+	square.placed_utc = now
+	sim.dirty = true
+	return square
+
+
+## A square of lawn that has just been taken up, as the two things it was made of.
+static func lift(sim: Sim, square: Dictionary) -> void:
+	for id: String in [BOARDS, SEED]:
+		sim.state.bag.stored_items.append({"id": id, "from_place": square.get("from_place", "long_sand"), "skin": null})
+	sim.dirty = true
+
+
+## Whether the grass has yet to thicken.
+static func is_thin(square: Dictionary, now: float) -> bool:
+	return now - float(square.get("placed_utc", 0.0)) < ROOTED
+
+
+## How many tiles of the garden have nothing on them.
+static func free_tiles(sim: Sim) -> int:
+	var taken := {}
+	for item: Dictionary in sim.state.home.items:
+		if sim.content.layer_of(item.id) == Content.SOLID:
+			for cell in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
+				taken[cell] = true
+	for plant: Dictionary in sim.state.home.plants:
+		taken[Sim.tile_of(plant)] = true
+	var count := 0
+	for level: String in sim.state.home.terraces:
+		for tile in sim.tiles_of(level):
+			count += int(not taken.has(tile))
+	return count
+
+
+static func can_grow(sim: Sim) -> bool:
+	if map(sim).size() >= MOST:
+		return false
+	for level: String in sim.state.home.terraces:
+		for tile in Content.land_tiles(level):
+			if at(sim, tile).is_empty():
+				return true
+	return false

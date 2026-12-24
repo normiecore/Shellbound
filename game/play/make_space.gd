@@ -26,13 +26,10 @@ func begin(job: Dictionary) -> void:
 	if not job.fits.is_empty() and not MakeSpace.is_large(sim, job.id):
 		return
 	for level: String in sim.state.home.terraces:
-		var r: Rect2i = Content.TERRACE_RECTS.get(level, Rect2i())
-		for x in range(r.position.x, r.end.x):
-			for y in range(r.position.y, r.end.y):
-				var t := Vector2i(x, y)
-				if t not in job.fits and MakeSpace.would_fit(sim, job.id, t, job.turn):
-					job.fits.append(t)
-					_aside[t] = true
+		for t in sim.tiles_of(level):
+			if t not in job.fits and MakeSpace.would_fit(sim, job.id, t, job.turn):
+				job.fits.append(t)
+				_aside[t] = true
 
 
 func cost(_job: Dictionary, tile: Vector2i) -> float:

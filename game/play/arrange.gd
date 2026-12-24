@@ -134,12 +134,13 @@ func _fill() -> void:
 			want.append({"kind": "dab", "id": id})
 	else:
 		if not thing.has("stage"):
-			want.append({"kind": "turn"})
+			if game.content.layer_of(thing.id) != Content.LAND:
+				want.append({"kind": "turn"})
 			if can_colour(thing) and not Colours.known(game.sim).is_empty():
 				want.append({"kind": "colour"})
 			if can_more(thing.id):
 				want.append({"kind": "another"})
-			elif _is_made(thing.id):
+			elif _is_made(Land.more(thing.id)):
 				want.append({"kind": "another", "faint": true})
 		if _undo_of == _uid or game.space.can_undo(_uid):
 			want.append({"kind": "back"})
@@ -160,6 +161,7 @@ static func can_colour(thing: Dictionary) -> bool:
 
 ## Whether there could be another of these at once, from the satchel or from materials.
 func can_more(id: String) -> bool:
+	id = Land.more(id)
 	return game.sim.stored_count(id) > 0 or _is_made(id) and game.sim.can_make(id)
 
 
@@ -409,7 +411,7 @@ func _act(token: Dictionary) -> void:
 		"another":
 			if token.faint:
 				game.sound.effect("tap", 0.7, 0.7)
-				game.hud.say("Another needs %s more." % Satchel.list(game.satchel._short_of(thing.id)), 3.0)
+				game.hud.say("Another needs %s more." % Satchel.list(game.satchel._short_of(Land.more(thing.id))), 3.0)
 			else:
 				_one_more(thing)
 				_put_beside(thing)
@@ -454,7 +456,8 @@ func _one_more(thing: Dictionary) -> bool:
 	if thing.is_empty() or not can_more(thing.id):
 		return false
 	game.sim.pick_stored(Sim.look_key(thing))
-	return game.hands.take_out("stored" if game.sim.stored_count(thing.id) > 0 else "made", thing.id, thing)
+	var id := Land.more(thing.id)
+	return game.hands.take_out("stored" if game.sim.stored_count(id) > 0 else "made", id, thing)
 
 
 ## A tap needs nowhere to carry it to: it goes on the nearest free ground, in line with the first if it can.
@@ -464,6 +467,16 @@ func _put_beside(thing: Dictionary) -> void:
 	var job: Dictionary = game.hands.carrying
 	var from: Vector3 = game.home.rest_of(thing).origin
 	var least := INF
+	if job.has("rims"):  # The nearest free line, and rather the next along the same one.
+		var line: Transform3D = game.home.rest_of(thing)
+		for one: Array in job.rims:
+			var gap: float = game.hands.rim_at(one[0], one[1]).distance_to(line * Vector3(0, 0, -0.5)) + 0.1 * float(int(one[1]) % 2 != int(thing.turn) % 2)
+			if gap < least:
+				least = gap
+				job.tile = one[0]
+				job.turn = one[1]
+		game.hands.let_go()
+		return
 	for tile: Vector2i in job.fits:
 		var gap: Vector3 = game.home.thing_middle(thing.id, tile, job.turn, false) - from
 		var far := Vector2(gap.x, gap.z).length() + absf(gap.y) * 3.0 - (0.1 if absf(gap.z if int(thing.turn) % 2 == 0 else gap.x) < 0.1 else 0.0) - 0.01 * signf(gap.x + gap.z)
@@ -503,8 +516,8 @@ func put_back() -> void:
 		was[uid] = game.home.things[uid].position
 	var done := false
 	if things.all(func(t: Dictionary) -> bool: return not t.is_empty()):
-		if things[0].has("stage"):
-			done = sim.move_thing(things[0], moves[0].tile, 0)
+		if things[0].has("stage") or game.content.layer_of(things[0].id) in [Content.LAND, Content.RIM]:
+			done = sim.move_thing(things[0], moves[0].tile, moves[0].turn)
 		elif Groups.fits(sim, Groups.in_the_way(sim, things), moves):
 			Groups.move(sim, moves)
 			done = true
@@ -560,19 +573,23 @@ func _look_ahead(thing: Dictionary, count: int, way: Vector2i) -> void:
 	stop_laying()
 	if not can_more(thing.id):
 		return
+	var id := Land.more(thing.id)
+	var land: bool = game.content.layer_of(id) == Content.LAND
 	var tile := Sim.tile_of(thing)
 	var turn := int(thing.turn)
 	var size: Vector2i = game.content.size_of(thing.id, turn)
 	var free := func(to: Vector2i) -> int:
 		var n := 0
-		while n < 6 and game.sim.can_place(thing.id, tile + to * size * (n + 1), turn):
+		while n < 6 and game.sim.can_place(id, tile + to * size * (n + 1), turn):
 			n += 1
 		return n
+	if land and free.call(way) == 0:  # On round the corner.
+		way = Vector2i.ZERO
 	if way == Vector2i.ZERO:
 		var most := 0
 		for to: Vector2i in WAYS:
 			var ground: bool = game.content.is_ground(thing.id)
-			if not ground and (to.x != 0) != (turn % 2 == 0):  # A fence goes on at its ends, not at its side.
+			if not ground and not land and (to.x != 0) != (turn % 2 == 0):  # A fence goes on at its ends, not at its side.
 				continue
 			var room: int = free.call(to)
 			if room > 0 and _is_same(tile - to * size, thing):
@@ -584,7 +601,7 @@ func _look_ahead(thing: Dictionary, count: int, way: Vector2i) -> void:
 			return
 	elif free.call(way) == 0:
 		return
-	lay = {"id": thing.id, "tile": tile + way * size, "turn": turn, "way": way, "after": int(thing.uid), "count": count, "left": LAID, "wait": 0.3, "node": null}
+	lay = {"id": id, "tile": tile + way * size, "turn": turn, "way": way, "after": int(thing.uid), "count": count, "left": LAID, "wait": 0.3, "node": null}
 
 
 func _is_same(tile: Vector2i, thing: Dictionary) -> bool:
@@ -619,7 +636,7 @@ func _step_lay(dt: float) -> void:
 	lay.age += dt
 	var grow := minf(1.0, minf(lay.age * 5.0, lay.left * 4.0))
 	lay.node.scale = Vector3.ONE * maxf(0.02, grow * (0.90 + 0.04 * sin(lay.age * 3.5)))
-	lay.node.position.y = Home.TOP[game.sim.terrace_of(lay.tile)] + 0.07 + 0.04 * sin(lay.age * 3.5)
+	lay.node.position.y = game.home.tile_middle(lay.tile).y + 0.07 + 0.04 * sin(lay.age * 3.5)
 
 
 func _shows_next() -> bool:

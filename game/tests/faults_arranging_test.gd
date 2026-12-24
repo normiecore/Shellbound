@@ -376,7 +376,9 @@ func owned(of: Sim) -> Dictionary:
 	var add := func(id: String, n: int) -> void: out[id] = int(out.get(id, 0)) + n
 	var bag: Dictionary = of.state.bag
 	for item: Dictionary in of.state.home.items + bag.stored_items:
-		add.call("%s in %s" % [item.id, item.get("skin")], 1)
+		if item.id == Land.LAWN:  # Boards and the grass that was laid over them.
+			add.call("%s in <null>" % Land.SEED, 1)
+		add.call("%s in %s" % [Land.BOARDS if item.id == Land.LAWN else item.id, item.get("skin")], 1)
 		for id: String in Shelf.shows(item):
 			add.call("keepsake " + id, 1)
 		if item.get("holds") is Dictionary:
@@ -401,14 +403,16 @@ func crossed(of: Sim) -> String:
 	var on := {}
 	for item: Dictionary in of.state.home.items:
 		var level := of.terrace_of(Sim.tile_of(item))
+		if of.content.layer_of(item.id) == Content.RIM:
+			continue
 		for cell: Vector2i in Groups.cells(of, item):
-			if level == "" or of.terrace_of(cell) != level or on.has([cell, of.content.is_ground(item.id)]):
+			if level == "" or of.terrace_of(cell) != level or on.has([cell, of.content.layer_of(item.id)]):
 				return "the %s at %s" % [item.id, item.tile]
-			on[[cell, of.content.is_ground(item.id)]] = item.id
+			on[[cell, of.content.layer_of(item.id)]] = item.id
 	for plant: Dictionary in of.state.home.plants:
 		var at := Sim.tile_of(plant)
-		var pot: String = on.get([at, false], "")
-		if of.terrace_of(at) == "" or on.has([at, "plant"]) or (not of.content.is_planter(pot) if pot != "" else on.has([at, true])):
+		var pot: String = on.get([at, Content.SOLID], "")
+		if of.terrace_of(at) == "" or on.has([at, "plant"]) or (not of.content.is_planter(pot) if pot != "" else on.has([at, Content.GROUND])):
 			return "the %s at %s" % [plant.id, at]
 		on[[at, "plant"]] = true
 	return ""
@@ -505,11 +509,12 @@ func worth() -> Dictionary:
 		out[m] = float(sim.state.bag.materials[m])
 	for item: Dictionary in sim.state.home.items + sim.state.bag.stored_items:
 		var about: Dictionary = sim.content.objects[item.id]
-		for m: String in about.cost:
-			out[m] += float(about.cost[m]) / float(about.get("gives", 1))
+		for part: String in [Land.BOARDS, Land.SEED] if item.id == Land.LAWN else [item.id]:
+			for m: String in sim.content.objects[part].cost:
+				out[m] += float(sim.content.objects[part].cost[m]) / float(sim.content.objects[part].get("gives", 1))
 		for m: String in item.get("given", {}):
 			out[m] += float(item.given[m])
-		if about.cost.is_empty() and not Sites.is_site(item.id) and item.id != Bond.SHELL:
+		if about.cost.is_empty() and not Sites.is_site(item.id) and item.id != Bond.SHELL and item.id != Land.LAWN:
 			out[item.id] = int(out.get(item.id, 0)) + 1
 	for plant: Dictionary in sim.state.home.plants + sim.state.bag.potted:
 		out["plant " + plant.id] = int(out.get("plant " + plant.id, 0)) + 1
@@ -619,7 +624,7 @@ func at_random(luck: RandomNumberGenerator) -> String:
 			return "pull " + what
 		await tap_at(one.at)
 		return what
-	if n < 0.6 and main.arrange._shows_next():
+	if n < 0.6 and main.arrange._shows_next() and Rect2(0, 0, 390, 844).has_point(ground(main.arrange.lay.tile)):  # It may be past the edge of the screen.
 		await tap_at(ground(main.arrange.lay.tile))
 		return "lay the next"
 	if n < 0.70:

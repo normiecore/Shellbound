@@ -582,8 +582,9 @@ static func as_seen(state: Dictionary, sim: Sim) -> Dictionary:
 	giant.leaves_utc = null
 	giant.walks = 0
 	out.visit.number = 3 + int(out.visit.number) % 3  # Every third visit the beaches are a little different. How many there were is nobody's business.
-	out.home.items = _where_there_is_room(out.home.items, sim.content, out.home.terraces)
-	out.home.plants = _where_there_is_room(out.home.plants, sim.content, out.home.terraces)
+	var squares: Array = out.home.items
+	out.home.items = _where_there_is_room(squares, sim.content, out.home.terraces, squares)
+	out.home.plants = _where_there_is_room(out.home.plants, sim.content, out.home.terraces, squares)
 	# How their beaches have turned out.
 	for id: String in sim.content.choices:
 		var made: Variant = Friends._group(state.get("choices")).get(id)
@@ -597,15 +598,26 @@ static func as_seen(state: Dictionary, sim: Sim) -> Dictionary:
 
 ## Where things can't be, or a second one on top of the first, they are left out. Who a parcel is from is between the two
 ## of them, and when a thing was put there is only told to those who are asked in.
-static func _where_there_is_room(things: Array, content: Content, terraces: Array) -> Array:
+static func _where_there_is_room(things: Array, content: Content, terraces: Array, squares: Array) -> Array:
 	var had := {}
+	var land := {}  # Boards beside a terrace that is there, and joined to it.
+	for level: String in terraces:
+		var laid := {}
+		for square: Dictionary in squares:
+			if content.layer_of(square.id) == Content.LAND and Content.land_level(Sim.tile_of(square)) == level:
+				laid[Sim.tile_of(square)] = true
+		for tile: Vector2i in Land.cut_off(level, laid):
+			laid.erase(tile)
+		land.merge(laid)
 	return things.filter(func(thing: Dictionary) -> bool:
 		thing.erase("from")
 		thing.erase("placed_utc")
 		thing.erase("planted_utc")
 		var tile := Sim.tile_of(thing)
-		var spot := [tile, content.is_ground(thing.id)]
-		if thing.id == "unknown" or had.has(spot) or not terraces.any(func(id: String) -> bool: return Content.TERRACE_RECTS[id].has_point(tile)):
+		var layer := content.layer_of(thing.id)
+		var spot := [tile, layer] if layer != Content.RIM else [Rims.line(tile, int(thing.turn)), layer]
+		var inside := terraces.any(func(id: String) -> bool: return Content.TERRACE_RECTS[id].has_point(tile))
+		if thing.id in ["unknown", Land.SEED] or had.has(spot) or not land.has(tile) and (not inside or layer == Content.LAND):
 			return false
 		had[spot] = true
 		return true)
