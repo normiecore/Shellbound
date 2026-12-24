@@ -7,6 +7,7 @@ const DRINKING := 14.0  ## Seconds small animals stay round a bowl that has just
 var game: Node
 var _rung := -99.0
 var _answers := 0
+var _dips := 0
 
 
 func _init(main: Node) -> void:
@@ -39,6 +40,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		"shell_chime": game.stories.chime(thing)
 		"perch_post": game.stories.whistle(thing)
 		"deep_bell": _bell(thing)
+		"tin_bath": _tin_bath(thing)
 		"keepsake_shelf": _shelf(thing)
 		Cups.DRESSER: game.cups.open_page()
 		Bond.SHELL: game.bond.take(thing)
@@ -85,6 +87,20 @@ func _bell(bell: Dictionary) -> void:
 	var lines: Array = game.words.chamber.home
 	game.hud.say((lines[_answers % lines.size()] as String) % game.sentence_name(), 4.5)
 	_answers += 1
+
+
+## A hand in the water, and whoever is small or has wings takes it for an invitation.
+func _tin_bath(bath: Dictionary) -> void:
+	_splash(bath)
+	var here: int = game.homes
+	await get_tree().create_timer(1.8).timeout
+	if here != game.homes or game.mode != game.Mode.HOME or not game.home.things.has(int(bath.uid)):
+		return
+	game.furniture.sets.garden.birds_to(bath)
+	if game.hud.is_open() or _dips > 2:
+		return
+	game.hud.say(game.words.bath.home[_dips], 4.5)
+	_dips += 1
 
 
 ## An empty pot wants a seed. One with a plant in it is touched as a plant, so it never gets here.

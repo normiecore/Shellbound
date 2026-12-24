@@ -4,9 +4,9 @@ extends RefCounted
 ## try something, or wait. A new idea belongs in here too. One that is missing gets the nearest sign, and a test says so.
 
 const OF := {
-	"go": ["ashore", "travel", "see", "show", "ride", "climb", "back", "pool", "pool_home", "new_beach", "berg", "ice", "gap", "below"],
-	"find": ["gather", "extra", "more", "beach", "ring", "fern", "tide", "tide_home", "stones", "socks", "hook", "doorstep", "one_seed", "one_more"],
-	"meet": ["bartle", "lamp", "ines", "stone", "nell", "boat", "friends", "postcard", "hope_favour"],
+	"go": ["ashore", "travel", "see", "show", "ride", "climb", "back", "pool", "pool_home", "new_beach", "berg", "ice", "gap", "below", "bath", "pool_again"],
+	"find": ["gather", "extra", "more", "beach", "ring", "fern", "tide", "tide_home", "stones", "frogs", "socks", "hook", "doorstep", "one_seed", "one_more"],
+	"meet": ["bartle", "lamp", "ines", "olive", "stone", "nell", "boat", "friends", "postcard", "hope_favour"],
 	"make": ["make", "make_new", "make_for", "pattern", "basket", "sew", "unpack", "terrace", "dresser", "hope_begin", "hope_build", "hope_make"],
 	"grow": ["plant", "pick", "pick_some", "water", "water_some", "garden"],
 	"cook": ["cook", "cook_new", "eat"],
@@ -33,4 +33,4 @@ static func of(idea: Dictionary) -> String:
 	if kind != "":
 		return kind
 	return {"satchel": "make", "beach": "go", "face": "go", "crab": "go", "pickup": "find", "secret": "find", "path": "go", "shell": "crab",
-		"bartle": "meet", "nell": "meet", "ines": "meet"}.get(idea.get("at", ""), "try")
+		"bartle": "meet", "nell": "meet", "ines": "meet", "olive": "meet"}.get(idea.get("at", ""), "try")

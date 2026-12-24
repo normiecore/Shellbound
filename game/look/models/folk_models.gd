@@ -4,7 +4,7 @@ extends RefCounted
 ## player: a coat or a dress, something on the head, a way of holding themselves, and one thing they are never without.
 
 
-const ALL := ["bartle", "nell", "ines", "baker", "mapmaker", "choir_low", "choir_high", "postie", "gardener", "boat_child", "holiday", "p"]
+const ALL := ["bartle", "nell", "ines", "baker", "mapmaker", "choir_low", "choir_high", "postie", "gardener", "boat_child", "holiday", "p", "olive"]
 
 
 ## Somebody by name. A name it doesn't know gives a plain person.
@@ -159,6 +159,46 @@ static func _folded(p: FolkPerson) -> Transform3D:
 	var k := fposmod(p.habit_t, 6.0)
 	var over := maxf(1.0 - smoothstep(0.1, 0.9, k), smoothstep(3.1, 4.0, k))
 	return Transform3D(Basis.from_scale(Vector3(lerpf(0.44, 1.0, p.open_wide()), lerpf(1.0, 0.46, over), lerpf(1.0, 2.2, over))), Vector3.ZERO)
+
+
+## Round, in a bathing robe with wide blue stripes, a towel wound about her head and another on her shoulder. All dry.
+static func _olive(p: PersonModel, look: Look) -> void:
+	var skin := Color("b97a56")
+	var cream := Color("f6eedb")
+	var blue := Color("3f78b0")
+	var coral := Color("e58a6c")
+	var hair := Color("8f8a88")
+	var outline := [[0.985, 0.150], [0.92, 0.225], [0.78, 0.280], [0.64, 0.305], [0.50, 0.330], [0.330, 0.345], [0.315, 0.31]]
+	_fit(p, look, {"looks": {"eyes": "brown"}, "tall": 0.96, "broad": 1.12, "outline": outline,
+		"torso": _keep("olive", func(m: MeshKit) -> void:
+			FolkClothes.body(m, outline, func(u: float, _v: float, _p: Vector3) -> Color: return blue if roundi(u * 20.0) % 4 < 2 else cream, 0.86, 20)
+			FolkClothes.strap(m, outline, 0.86, range(13).map(func(i: int) -> Array: return [PI * 0.5 + (i - 6) * 0.52, 0.640]), 0.026, coral, 0.014, 5, 13)
+			FolkClothes.strap(m, outline, 0.86, [[PI * 0.5 + 0.10, 0.63], [PI * 0.5 + 0.16, 0.54], [PI * 0.5 + 0.14, 0.45]], 0.020, coral, 0.022)
+			FolkClothes.strap(m, outline, 0.86, [[PI * 0.5 - 0.10, 0.63], [PI * 0.5 - 0.14, 0.56], [PI * 0.5 - 0.20, 0.50]], 0.020, coral, 0.022)
+			for s: float in [-1.0, 1.0]:
+				FolkClothes.strap(m, outline, 0.86, [[PI * 0.5 + s * 0.62, 0.965], [PI * 0.5 + s * 0.32, 0.82], [PI * 0.5 + s * 0.04, 0.68]], 0.030, cream, 0.010)
+			FolkClothes.panel(m, outline, 0.86, 0.975, 0.63, Vector2(0.27, 0.27), coral.lightened(0.10), 0.034, PI * 0.5 - 0.86, 6, 6)
+			FolkClothes.panel(m, outline, 0.86, 0.700, 0.665, Vector2(0.275, 0.275), cream, 0.040, PI * 0.5 - 0.86, 6, 2)
+			FolkClothes.collar(m, cream, 0.170, 0.046)),
+		"hat": _head("olive", "hat", func(m: MeshKit) -> void:
+			var towel := func(u: float, v: float, _p: Vector3) -> Color: return cream if roundi((u + v * 0.35) * 24.0) % 4 else coral
+			m.stuff = "cloth"
+			m.ball(Vector3(0, 0.050, -0.045), Vector3(0.372, 0.205, 0.338), towel, 22, 10)
+			m.ball(Vector3(0.02, 0.255, -0.060), Vector3(0.215, 0.130, 0.200), towel, 18, 8)
+			m.tube([Vector3(0.20, 0.10, 0.17), Vector3(0.02, 0.200, 0.215), Vector3(-0.15, 0.285, 0.08), Vector3(-0.10, 0.355, -0.08)], [0.030, 0.052, 0.046, 0.018], cream.darkened(0.06), 7, 9)
+			m.stuff = ""),
+		"face": _head("olive", "face", func(m: MeshKit) -> void: FolkHeads.face(m, skin, Vector3(0.036, 0.030, 0.032), 1.06, true, false, 1.2)),
+		"hair": _head("olive", "hair", func(m: MeshKit) -> void: FolkHeads.short(m, hair, true, true)),
+		"brows": _head("olive", "brows", func(m: MeshKit) -> void: FolkHeads.brows(m, hair.darkened(0.25), 0.013, 0.085, 0.010)),
+		"arm": func(s: float) -> Mesh: return _keep("olive arm %d" % s, func(m: MeshKit) -> void:
+			m.usual = "smooth"
+			FolkClothes.arm(m, s, blue, skin, true, cream, 1.12)),
+		"leg": _keep("olive leg", func(m: MeshKit) -> void:
+			m.usual = "smooth"
+			FolkClothes.leg(m, skin)),
+		"shoe": _keep("olive shoe", func(m: MeshKit) -> void: FolkClothes.shoe(m, coral, Color("f6eedb"))),
+		"things": {"sheet": _keep("nell sheet", FolkThings.sheet)},
+		"keeps": [{"thing": "sheet", "at": {"fold": ["hands", Transform3D.IDENTITY]}, "stir": _folded}]})
 
 
 ## A long green coat, large round glasses and short dark hair. The notebook goes everywhere with her.

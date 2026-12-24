@@ -89,7 +89,14 @@ func case_an_evening_with_the_crab_counts_once() -> void:
 ## Somebody who painted a great many pictures and kept them all lost the first ones: the frames were still there, with the
 ## picture in them that every frame comes with.
 func case_every_painting_that_is_kept_stays_painted() -> void:
-	await open_home(settled({"paintings": [], "paintings_made": 0}))
+	var state := settled({"paintings": [], "paintings_made": 0})
+	state.home.items = state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "easel")
+	state.home.plants = []
+	await open_home(state)
+	if sim.state.home.items.is_empty():  # Whether it found room in a full garden is up to chance.
+		sim.state.bag.stored_items.append({"id": "easel", "from_place": "long_sand", "skin": null})
+		sim.place_stored("easel", Vector2i(3, 0), 0, main.clock.now())
+		main.home.refresh()
 	var easel: Dictionary = {}
 	for item: Dictionary in sim.state.home.items:
 		if item.id == "easel":

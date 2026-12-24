@@ -54,6 +54,7 @@ var chill := 0.0  ## 1 when an iceberg is near and the light turns cool.
 var _settle := 6.0
 var _sky := SkyDome.new()
 var _sea := MeshInstance3D.new()
+var _holed := {}  ## Land and sea with a pool left out of them.
 var _page := ColorRect.new()
 var _whale_paint: ShaderMaterial
 
@@ -384,6 +385,24 @@ func light_scene(hour: float, camera: Camera3D, focus_distance: float, yaw: floa
 	land.set_shader_parameter("slant", Vector2(key.x, key.z) / key.y)
 	_sun.directional_shadow_max_distance = focus_distance + 26.0
 	RenderingServer.global_shader_parameter_set("g_fog", Vector2(focus_distance + 30.0, 0.0055))
+
+
+## Leaves out the land and the sea inside a circle, where a pool stands lower than they do. A radius of 0 puts them back.
+## They only have a hole in them while there is one to be seen, because it costs a little everywhere.
+func open_pool(at: Vector3, radius: float) -> void:
+	for solid: ShaderMaterial in [paint, joined, tall]:
+		solid.set_shader_parameter("wet_below", 0.0 if radius <= 0.0 else -0.82)
+	for ground: ShaderMaterial in [land, water]:
+		var whole := "land" if ground == land else "water"
+		var file: Shader = load("res://look/shaders/%s.gdshader" % whole)
+		if radius <= 0.0:
+			ground.shader = file
+			continue
+		if not _holed.has(whole):
+			_holed[whole] = Shader.new()
+			_holed[whole].code = file.code.replace("void fragment() {", "uniform vec3 hole;\nvoid fragment() {\n\tif (distance(world_pos.xz, hole.xy) < hole.z) discard;")
+		ground.shader = _holed[whole]
+		ground.set_shader_parameter("hole", Vector3(at.x, at.z, radius))
 
 
 ## Sky and sea, which nobody sees from inside a room.

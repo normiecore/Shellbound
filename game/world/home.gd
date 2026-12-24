@@ -578,7 +578,7 @@ func _pool() -> float:
 	for item: Dictionary in sim.state.home.items:
 		if "water" in sim.content.objects.get(item.id, {}).get("tags", []) and things.has(int(item.uid)):
 			var high: Variant = FurnitureModels.fact("WATER", item.id)
-			return 0.17 if high == null else high
+			return SharedModels.WATER.get(item.id, 0.17) if high == null else high
 	return 0.17
 
 
@@ -589,7 +589,7 @@ func call_to_drink(bowl: Vector2i, seconds: float) -> void:
 
 ## A free tile beside the pigface: in front if there is one, and never where something stands.
 func _parade() -> Vector3:
-	if _drink_for > 0.0 and sim.item_at(_drink_at).get("id") == "water_bowl":
+	if _drink_for > 0.0 and sim.item_at(_drink_at).get("id") in ["water_bowl", "tin_bath"]:
 		for d: Vector2i in [Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1)]:
 			if sim.terrace_of(_drink_at + d) == sim.terrace_of(_drink_at) and sim.item_at(_drink_at + d).is_empty() and sim.plant_at(_drink_at + d).is_empty():
 				parade_tile = _drink_at + d
