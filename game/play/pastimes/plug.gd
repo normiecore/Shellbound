@@ -59,7 +59,7 @@ func build() -> void:
 	_top.set_shader_parameter("wide", 3.4)
 	_top.set_shader_parameter("deep", 0.10)
 	_water.set_shader_parameter("wide", 2.2)
-	_surface = _bare(PlugModels.water(), _top, _shore)
+	_surface = bare_mesh(PlugModels.water(), _top, _shore)
 	_surface.position = POOL + Vector3(0, 0.02, 0)
 	_surface.scale = Vector3(0.245, 0.245, 0.222)
 	_rest = _put("rest", _shore, POOL)
@@ -68,15 +68,6 @@ func build() -> void:
 
 func _put(id: String, to: Node3D, at := Vector3.ZERO, shadow := true) -> MeshInstance3D:
 	return game.look.put_mesh(PlugModels.piece(id), to, at, shadow)
-
-
-func _bare(mesh: Mesh, paint: ShaderMaterial, to: Node3D) -> MeshInstance3D:
-	var node := MeshInstance3D.new()
-	node.mesh = mesh
-	node.material_override = paint
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	to.add_child(node)
-	return node
 
 
 func begin() -> void:
@@ -100,10 +91,7 @@ func gap_ashore(at: Vector2) -> float:
 func tap_ashore(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 	if gap_ashore(at) > game.REACH:
 		return false
-	game.sound.play("step")
-	game.walker.go([STAND] as Array[Vector2i], false, func() -> void:
-		if may_begin(_shore):
-			start())
+	walk_and_start(STAND, _shore)
 	return true
 
 
@@ -133,7 +121,7 @@ func began() -> void:
 	_lay_chain()
 	game.person.action = "hold"
 	look_from = {"at": func() -> Vector3: return _shore.to_global(POOL + Vector3(0, 0.25, -0.45)), "yaw": -0.42, "pitch": 0.66, "distance": 4.6, "fov": 50.0, "lift": 0.0}
-	hear("pick", 0.9, 0.4)
+	sound("pick", 0.4, 0.9)
 	if not kept().has("told"):
 		kept().told = true
 		say(FIRST, 4.5)
@@ -148,7 +136,7 @@ func ended() -> void:
 	if stage != FULL:
 		game.view.blink()
 		_gone = 0.22
-		hear("plop", 0.7, 0.4)
+		sound("plop", 0.4, 0.7)
 	else:
 		_put_away()
 
@@ -187,10 +175,10 @@ func _make() -> void:
 	_well = Node3D.new()
 	_well.position = POOL + ASIDE
 	_shore.add_child(_well)
-	_bare(PlugModels.well(), _rock, _well)
+	bare_mesh(PlugModels.well(), _rock, _well)
 	_put("shelves", _well)
 	_floor = _put("floor", _well, Vector3.ZERO, false)
-	_level = _bare(PlugModels.water(), _water, _well)
+	_level = bare_mesh(PlugModels.water(), _water, _well)
 	_well.visible = false
 
 
@@ -218,11 +206,6 @@ func show_end(id: String) -> void:
 	_well.add_child(bottom)
 	_floor.visible = not bottom.bare
 	bottom.live(0.0)
-
-
-func hear(what: String, pitch := 1.0, loud := 0.4) -> void:
-	if game.sound.has(what):
-		game.sound.effect(what, pitch, loud)
 
 
 # --- The thumb --------------------------------------------------------------------------------------------------------
@@ -332,12 +315,12 @@ func _haul(dt: float) -> void:
 		var link := int(pulled * 9.0)
 		if link != _link:
 			_link = link
-			hear("clink", 0.8 + 0.04 * link, 0.14)
+			sound("clink", 0.14, 0.8 + 0.04 * link)
 			game.buzz(0.08)
 		if pulled >= 1.0:  # Out it comes.
 			_out = 0.0
-			hear("plop", 0.6, 0.8)
-			hear("bubbles", 0.8, 0.4)
+			sound("plop", 0.8, 0.6)
+			sound("bubbles", 0.4, 0.8)
 			game.buzz(0.6)
 	else:
 		_out += dt
@@ -419,10 +402,10 @@ func _travel(dt: float) -> void:
 	_gurgle -= dt * (0.4 + _speed / FASTEST)
 	if _gurgle <= 0.0:
 		_gurgle = 0.55 + 0.35 * randf()
-		hear("bubble" if randf() < 0.6 else "drip", lerpf(1.2, 0.7, into), 0.22)
+		sound("bubble" if randf() < 0.6 else "drip", 0.22, lerpf(1.2, 0.7, into))
 		game.buzz(0.05)
 	if into > 0.999:
 		into = 1.0
 		stage = THERE
-		hear("bubbles", 0.6, 0.5)
-		hear("chimes", 1.0, 0.35)
+		sound("bubbles", 0.5, 0.6)
+		sound("chimes", 0.35)

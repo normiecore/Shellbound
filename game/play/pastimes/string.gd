@@ -96,10 +96,7 @@ func gap_ashore(at: Vector2) -> float:
 func tap_ashore(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 	if gap_ashore(at) > game.REACH:
 		return false
-	game.sound.play("step")
-	game.walker.go([STAND] as Array[Vector2i], false, func() -> void:
-		if may_begin(_shore):
-			start())
+	walk_and_start(STAND, _shore)
 	return true
 
 
@@ -224,10 +221,6 @@ func show_end(id: String) -> void:
 
 
 # --- For what is up there ---------------------------------------------------------------------------------------------
-
-
-func note(semitones: int, loud: float) -> void:
-	game.sound.effect("note", pow(2.0, (semitones - 12) / 12.0), loud)
 
 
 ## A point so far away in the picture, that many radians to the right of its middle, in the space above the clouds.

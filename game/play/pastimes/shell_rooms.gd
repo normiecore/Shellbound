@@ -67,10 +67,10 @@ class Den extends Node3D:
 		return it.game.look.put_mesh(ListeningModels.piece(id), to, at, shadow)
 
 	func hear(what: String, pitch := 1.0, loud := 0.4) -> void:
-		it.hear(what, pitch, loud)
+		it.sound(what, loud, pitch)
 
 	func note(semitones: int, loud := 0.14, what := "note") -> void:
-		it.hear(what, pow(2.0, (semitones - 12) / 12.0), loud)
+		it.sound(what, loud, pow(2.0, (semitones - 12) / 12.0))
 
 	func calm(x: float) -> float:
 		return x * (0.2 if still else 1.0)

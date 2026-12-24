@@ -30,10 +30,12 @@ New
 - Somebody at home would like a word. They've been meaning to introduce themselves.
 - What you do ashore can turn up at home, or leave you something.
 - Some of the animals have more of a face. Go up to one and see how it looks at you.
+- Everybody you can talk to has a small voice of their own. It goes quiet with Sound in Settings.
 - Undo, over the Build tray: go back over what you drew, a step at a time, with everything handed back.
 - Something you have just made, sown or coloured can be put back.
 - Plant a row of seeds with one touch each.
 - When several plants want something, touch one, and the button beside it does the rest.
+- Somebody at the Sounding Caves gets about more than they used to.
 
 Fixed
 - Homes are safer if you play on two devices and only one has the update, or if the phone's clock was wrong.
