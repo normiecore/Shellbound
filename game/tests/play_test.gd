@@ -402,7 +402,9 @@ func walk_to_pool() -> void:
 			await until(func() -> bool: return not main.walker.is_walking(), "walking to %s" % to, 25.0)
 			await wait(1.5)
 			await meet_on_the_way()
-		check(main.walker.tile.distance_to(to) < 1.5, "the way up the river is open at %s, stopped at %s" % [to, main.walker.tile])
+			if main.hud.is_open():  # Somebody beside the way was touched instead, and has something to say.
+				await end_talk("what they had to say")
+		check(main.walker.tile.distance_to(to) < 1.5, "the way up the river is open at %s, stopped at %s, panel \"%s\", %s" % [to, main.walker.tile, on_panel(), _last_tap])
 	check(sim.here() == "green_pool" and main.view.shot == "pool", "the Green Pool is reached on foot")
 	if sim.here() != "green_pool":
 		return
