@@ -211,6 +211,8 @@ func step(dt: float) -> void:
 				game.forget_tap()
 				game.sound.effect("tap", 0.7, 0.7)
 				game.hud.say(game.words.hints.land_used if Land.is_bare(game.sim, thing) else game.words.hints.land_full, 4.0)
+			elif not thing.is_empty() and game.uses.pick_up(thing, finger):
+				game.forget_tap()
 			elif not thing.is_empty():
 				game.forget_tap()
 				game.chores.finish_now(int(thing.uid))
@@ -943,11 +945,13 @@ func _use_small(job: Dictionary, at: Vector2) -> bool:
 	if game.mode != game.Mode.HOME:
 		return false
 	for where: Vector2 in [at, finger]:
+		var under := thing_at(where)
+		if job.how == "keepsake" and under.get("id") != "table" and game.uses.given(under, job.how, job.id):  # Rather than a table near it.
+			return true
 		var table: Dictionary = game.uses.table_at(where)
 		if not table.is_empty():
 			return game.uses.lay(table, job.how, job.id)
-		var under := thing_at(where)
-		if not under.is_empty() and not under.has("stage") and game.furniture.given(under, job.how, job.id):
+		if not under.is_empty() and not under.has("stage") and (game.uses.given(under, job.how, job.id) or game.furniture.given(under, job.how, job.id)):
 			return true
 	if job.how == "gift" and game.arrange.dye_at(job.id, [at, finger]):
 		return true

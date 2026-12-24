@@ -17,7 +17,7 @@ first two change, and players see none of them.
 - `play_test.gd` plays seven evenings by touch. `stories_test.gd` goes through every find, choice and person at the
   headland, the caves and the cove. `crabs_test.gd` checks the odds of meeting small crabs, and `crab_play_test.gd` plays
   with them in an older home. `together_test.gd` plays a visit between three pretend phones on a slow line (friends are
-  switched off for players in `project.godot`, `shellbound/friends`). `fit.gd` finds anything that goes through something
+  switched on for players in `project.godot`, `shellbound/friends`. Visits to friends who are out, `shellbound/visits`, are off). `fit.gd` finds anything that goes through something
   else: run it after changing a model, a pose or a beach. `tests/shot.gd` takes pictures of any place at any time of day,
   and `tests/film.gd` films one moment as a strip of frames.
 - `explain_test.gd` checks what the world shows before anybody says it: where the person looks, how the big crab asks to be
@@ -122,8 +122,8 @@ first two change, and players see none of them.
   of two surfaces). The list is `game/look/stuffs.json`. Surfaces are sculpted in `game/tools/kiln/stuffs/*.py`; make them
   again with `python3 game/tools/kiln/stuffs.py NAME`, then look with `tests/stuff_sheet.gd`. All 48 places in the picture
   are used; `stuffs.py` says how to add a row.
-- `backup/` keeps copies of the home in the player's own iCloud. It is off until the player turns it on in Settings > More >
-  Homes; `shellbound/home_backup` in `project.godot` turns it on for everyone who hasn't chosen. `backup_test.gd` plays
+- `backup/` keeps copies of the home in the player's own iCloud. It is off until the player turns on Save to iCloud on the first page
+  of Settings; other homes are under More > Homes. `shellbound/home_backup` in `project.godot` turns it on for everyone who hasn't chosen. `backup_test.gd` plays
   it on pretend phones that share a pretend iCloud.
 - The game stands upright on an iPhone and turns any way with an iPad, where it runs as an iPhone app in a window of any
   shape. Godot has one setting for both (`handheld/orientation`, any way up), so `scripts/archive-ios.sh` keeps the iPhone

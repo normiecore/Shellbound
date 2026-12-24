@@ -10,15 +10,23 @@ func play() -> void:
 		if not wants(place):
 			continue
 		await stand_on(place)
+		for there: Critters in main.wildlife.ashore.values():  # A galah in front of one is touched first, as it should be.
+			there.clear()
 		check(main.shore.patches.size() == Patches.AT[place].size(), "%s has its patches" % place)
 		for id: String in main.shore.patches:
 			await one(place, id)
-		if place == "river_mouth":
-			await clay()
+		var pool: Shore = main.shore.inland
+		while pool != null:
+			if Patches.AT.get(pool.place, {}).has("patch_found"):
+				await further(pool)
+			pool = pool.inland
 		await bare(place)
 		main.ashore.leave_now()
 		main.set_mode(main.Mode.HOME)
 		await wait(0.5)
+	if wants("river_mouth"):
+		await stand_on("river_mouth")
+		await roots(main.shore.inland)
 
 
 ## Stands somewhere beside it from which a touch on it is a touch on nothing else.
@@ -69,17 +77,17 @@ func one(place: String, id: String) -> void:
 	check(gift.visible, "then it is back, without going away")
 
 
-## The bank further in, reached on foot.
-func clay() -> void:
-	var pool: Shore = main.shore.inland
+## What is found further in, reached on foot.
+func further(pool: Shore) -> void:
+	var kind: String = Patches.AT[pool.place].patch_found
 	main.walker.enter(pool.spot("patch_found") + Vector2i(0, 2), main.shore.at, main.shore.can_walk)
 	main.view.recentre()
 	await wait(1.6)
-	await picture("green_pool_patch_found")
+	await picture("%s_patch_found" % pool.place)
 	main.hud.hush()
 	await tap_at(on_screen(pool.patch_middle("patch_found")))
-	await until(func() -> bool: return int(sim.state.bag.materials.get("clay", 0)) > 0, "a touch on the bank at the Green Pool gives clay", 8.0)
-	check(sim.state.bag.material_sources.get("clay", "") == "green_pool", "and it is known where it is from")
+	await until(func() -> bool: return int(sim.state.bag.materials.get(kind, 0)) > 0, "a touch on it at %s gives %s" % [pool.place, kind], 8.0)
+	check(sim.state.bag.material_sources.get(kind, "") == pool.place, "and it is known where it is from")
 	main.walker.enter(main.shore.spot("entry"), main.shore.at, main.shore.can_walk)
 	await wait(1.0)
 
@@ -89,3 +97,23 @@ func bare(place: String) -> void:
 	sim.state.places[place].refills_utc = main.clock.now() - 1.0
 	await wait(3.0)
 	check(Guide.left_lying(sim, place) > 4 and main.shore.pickup_nodes.size() == sim.state.places[place].spots.size(), "the sea brings more to %s" % place)
+
+
+## The wild plant at the Green Pool, with a small shell rocking right behind it. Every touch used to go to the shell.
+func roots(pool: Shore) -> void:
+	var tile := pool.spot("patch_flower")
+	main.crabs._turn_to(pool)
+	if main.crabs.shell:
+		main.crabs.shell.queue_free()
+	main.crabs._here = {"kind": main.crabs.rules.kinds.keys()[0], "glaze": 0, "from_utc": main.clock.now(), "met": false, "shell": ""}
+	main.crabs._put_shell(tile + Vector2i(0, -1))
+	check(main.crabs.shell != null, "a shell lies behind the taro")
+	main.walker.enter(tile + Vector2i(0, 2), main.shore.at, main.shore.can_walk)
+	main.view.recentre()
+	await wait(1.6)
+	await picture("green_pool_patch_flower")
+	main.hud.hush()
+	var had := int(sim.state.bag.gifts.get("taro", 0))
+	await tap_at(on_screen(pool.patch_middle("patch_flower")))
+	await until(func() -> bool: return int(sim.state.bag.gifts.get("taro", 0)) > had, "a touch on the taro picks its roots, with a shell behind it", 8.0)
+	check(not main.crabs._scene, "and nobody is met by accident")

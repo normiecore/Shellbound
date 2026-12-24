@@ -14,7 +14,7 @@
   "show": "Show me",
   "back": "Back",
   "close": "Close",
-  "stuff": {"driftwood": "Driftwood", "stone": "Stones", "fibre": "Long grass", "shells": "Shells", "clay": "Clay", "glass": "Sea glass", "copper": "Old copper"},
+  "stuff": {"driftwood": "Driftwood", "stone": "Stones", "fibre": "Long grass", "shells": "Shells", "clay": "Clay", "glass": "Sea glass", "copper": "Old copper", "reeds": "Reeds", "wax": "Beeswax", "sandstone": "Sandstone", "bark": "Paperbark"},
   "wants": {"water": "Some water", "damp": "A plant that likes the damp", "lamp": "A lamp", "fruit": "Something with fruit", "perch": "Somewhere to perch", "stone": "A flat stone", "nectar": "Flowers with nectar", "line": "A line to hang from", "burrow": "A burrow box", "grass": "Silver grass"},
   "animals": {
    "crablets": "Very small, very pale, and very keen on doing whatever the big one does.",
@@ -185,6 +185,10 @@
    "clay": ["You've dug as far as it's soft. It won't take long to settle."],
    "glass": ["No more glass just now. The sea is still working on the rest."],
    "copper": ["The rest won't come loose yet. The waves are seeing to it."],
+   "reeds": ["Cut down to the water. Reeds don't need asking twice."],
+   "wax": ["That's the old comb gone. They leave a bit more each time they move house."],
+   "sandstone": ["The rest is still holding up the dune. The wind will loosen some."],
+   "bark": ["The tree has let go of all it wants to. It peels again before long."],
    "plant": ["You've just picked this one. It won't be long until there's more."]
   },
   "look_at": {
@@ -244,6 +248,8 @@
   "friends": {"goal": "Ask a friend over", "say": "It's looking nice up here. We could have somebody over. It's in the satchel, under Friends.", "stuck": "Open the satchel and touch Friends, along the top. Up to three people can come."},
   "tide_home": {"goal": "See what the tide has left", "say": "There's something on the sand down there, and it isn't driftwood. Touch the beach.", "stuck": "The tide left us something. Touch the beach and we'll go and look."},
   "cook_new": {"goal": "Cook something new", "say": "I don't think we've ever put {thing} in that pot. Touch the fire.", "stuck": "The fire's here. Light it, touch it again, and pick the one that says Try new."},
+  "bench": {"goal": "Make {thing}", "say": "I counted what's in the bag. There's enough for {thing}. The bench is free, too.", "stuck": "It's made here, at the bench. Touch it and look along the row at the top."},
+  "cross": {"goal": "Grow two flowers side by side", "say": "What do you think would happen if the {one} and the {other} stood right beside each other?", "stuck": "This is one of the two. Plant the other one next to it, close enough to touch."},
   "pattern": {"goal": "Look at something new to make", "say": "{idea} It's in the satchel, with a daisy on it.", "stuck": "It's here in the satchel. Look for the daisy."},
   "gap": {"goal": "Follow the gap in the grass", "say": "Something wide came through this grass once. About as wide as {crab}. Shall we follow it?", "stuck": "The gap in the grass goes up this way. Touch the far end of it."},
   "garden": {"goal": "Decide about the old garden", "say": "That garden's been on its own a long time. We could tidy it, or not.", "stuck": "The old shell is up here. Touch it if you've made up your mind about the garden."},
@@ -299,6 +305,9 @@
   "kin_put": {"goal": "Put the {thing} in the garden", "say": "The {thing} is in your satchel. Put it down anywhere, and {name} will find it.", "stuck": "The {thing} you made is still in your satchel."},
   "kin_water": {"goal": "Fresh water for {name}", "say": "{name} has been looking into its bowl. Touch the bowl to fill it.", "stuck": "Touch the bowl you made. That's all it takes."},
   "kin_food": {"goal": "Something to eat for {name}", "say": "{name} would like something to eat. Hold out something you've picked, from your satchel.", "stuck": "Leaves and fruit, mostly. {name} will hand back what it doesn't like."},
+  "young_nest": {"goal": "Shape one more nest on the wheel", "say": "{name} has been trying out corners all morning. I think one more nest would be used.", "stuck": "Touch the potter's wheel, here, and choose a nest."},
+  "young_put": {"goal": "Put the spare nest in the garden", "say": "There's a nest in your satchel, and {name} has been looking for one.", "stuck": "The nest you made is still in your satchel."},
+  "young_warm": {"goal": "Keep the nest warm", "say": "There's something in the nest, and it likes a warm hand. {name} won't mind.", "stuck": "This is the nest. Just touch it."},
   "kin_stroke": {"goal": "A stroke for {name}", "say": "{name} is waiting for you to notice. Behind the ears is the place.", "stuck": "Just touch {name}. It'll come to you."},
   "book": {"goal": "Look in the crab book", "say": "There's a book about small crabs in your satchel. Ours is in it already.", "stuck": "The crab book is in your satchel, at the top on the left. There are gaps in it for all the others."},
   "gather": {"goal": "Pick up what's lying about", "say": "There's {found} over here, by me. If it's lying about, it's yours.", "stuck": "Looking for more? There's {found} over here, by me."},
@@ -374,6 +383,9 @@
  },
  "ways": {
   "hill": "The burrow goes in a little way and stops at a door. The door is shut.",
+  "rope": "A rope goes up through the trees and over the hill. Whatever runs on it is somewhere else.",
+  "rope_away": "The basket is at the other end, by the Green Pool. Somebody there would have to pull.",
+  "rope_pull": ["You pull, hand over hand. Something creaks, a long way up.", "There it is, coming down through the leaves. It has a cushion.", "It bumps against the post and waits for you."],
   "dug": ["The earth falls away, and there is lamplight on the other side.", "Through. There's a draught along it, and a smell of toast.", "Through again. Somebody has hung a lamp in there already."]
  },
  "arrive": {
@@ -806,6 +818,7 @@
     "rain": "Those are our clouds, from the kettle. They've come to do the watering.",
     "bees": "Bees! They can't choose between those two, so they've taken both. There'll be more to pick.",
     "pond": "A bird has been at the pond. It's left a seed on the side, as if it was paying.",
+    "moths": "Moths, round the wax lamp. They're seeing to the night flowers on the way. There'll be more to pick.",
     "one_flower": "A bee came, had one look and went. I think they like two sorts, side by side.",
     "one_pond": "Birds go straight over that pond. There's nothing beside it to stand in.",
     "sand": "The sea liked that one. It's kept it, and left you something.",
@@ -859,7 +872,8 @@
     "line": {"title": "The four in a line", "first": "Say hello to whoever goes first", "rest": "Meet the rest of the line"},
     "links": {
       "bees": {"title": "Bees in the garden", "step": "Two sorts of flower side by side, both in bloom", "after": "They keep coming, and there is more to pick from both."},
-      "pond": {"title": "Company for the pond", "step": "Grass or something leafy that likes the damp, right beside the water", "after": "A bird leaves a seed there now and then."}
+      "pond": {"title": "Company for the pond", "step": "Grass or something leafy that likes the damp, right beside the water", "after": "A bird leaves a seed there now and then."},
+      "moths": {"title": "Moths in the garden", "step": "A lit wax lamp close to a night flower in bloom", "after": "They come after dark, and there is more to pick from it."}
     },
     "crosses": {"title": "Another new colour", "made": "Grow a %s"},
     "sock": {"title": "The odd sock", "take": "Look at the odd socks on the line", "hang": "Hang it on your own line", "look": "Look at the line again another day"},
@@ -877,7 +891,8 @@
   },
   "cups": {
     "title": "The tea dresser",
-    "about": "Nobody knows who paints them. They turn up, and there you are.",
+    "about": "Nobody knows who paints them. After a day worth remembering its cup turns up by itself, while you're away, a few days after the last one.",
+    "not_here": "This dresser is only for painted cups. Try a table or a keepsake shelf.",
     "look": "See home as it was",
     "back": "Touch to come back to now.",
     "first": "Somebody's left an old dresser, with one cup on it. There's a picture on the cup. It's your satchel's problem now.",
@@ -886,10 +901,11 @@
   },
   "home": {
     "nothing_on": "There's nothing left to hang.",
-    "stuff": {"driftwood": "Wood, for nearly everything.", "stone": "Stones, for paths and bowls and walls.", "fibre": "Long grass, for rope and rugs and sewing.", "shells": "Shells, to press into walls.", "clay": "Clay, for brick walls.", "glass": "Sea glass, for walls and roofs that let the light in.", "copper": "Old copper, for a roof that has gone green."},
+    "hang": "What goes on the line?",
+    "stuff": {"driftwood": "Wood, for nearly everything.", "stone": "Stones, for paths and bowls and walls.", "fibre": "Long grass, for rope and rugs and sewing.", "shells": "Shells, to press into walls.", "clay": "Clay, for brick walls.", "glass": "Sea glass, for walls and roofs that let the light in.", "copper": "Old copper, for a green roof, or a bell from the workbench.", "reeds": "Reeds, to weave a nest at the workbench.", "wax": "Beeswax, for a lamp from the workbench.", "sandstone": "Sandstone, soft enough to carve at the workbench.", "bark": "Paperbark, to roll into a hollow at the workbench."},
     "stuff_where": {
-      "there_is": {"driftwood": "There's wood", "stone": "There are stones", "fibre": "There's long grass", "shells": "There are shells", "clay": "There's clay", "glass": "There's sea glass", "copper": "There's old copper"},
-      "what": {"driftwood": "wood", "stone": "stones", "fibre": "long grass", "shells": "shells", "clay": "clay", "glass": "sea glass", "copper": "copper"},
+      "there_is": {"driftwood": "There's wood", "stone": "There are stones", "fibre": "There's long grass", "shells": "There are shells", "clay": "There's clay", "glass": "There's sea glass", "copper": "There's old copper", "reeds": "There are reeds", "wax": "There's beeswax", "sandstone": "There's sandstone", "bark": "There's paperbark"},
+      "what": {"driftwood": "wood", "stone": "stones", "fibre": "long grass", "shells": "shells", "clay": "clay", "glass": "sea glass", "copper": "copper", "reeds": "reeds", "wax": "beeswax", "sandstone": "sandstone", "bark": "paperbark"},
       "down_here": "{there_is} lying about down here.",
       "here": "{there_is} on the beach right here. Touch the shore to go down.",
       "pool": "None left on this beach. {there_is} up the river, at {place}.",
@@ -911,6 +927,10 @@
     "eat_it": "It's in your satchel. Touch it there to eat it.",
     "ate": "That's better. Plants you water now will grow a bit faster.",
     "table_first": "That would get lost in the grass. It sits well on a table or a shelf.",
+    "table_full": "There's something on that table already. Touch it to take it back.",
+    "shelf_full": "Every place is taken. Touch one of them to take it back.",
+    "take_back": "Touch it whenever you want it back.",
+    "pull_find": "Pull it up to put it on a table or a shelf.",
     "table": "There is nothing in your satchel to put on it yet. A dish, a picked flower or a keepsake would sit well here.",
     "pot": "Pull up a seed and let go over the pot.",
     "dish": "Touch it to eat it. Or pull it up, for the table or for %s.",
@@ -945,6 +965,7 @@
   "kept": "Your home is kept in your own iCloud. Last copy: %s. It goes up when there is signal, if iCloud is on for this phone.",
   "not_yet": "Your home will be kept in your own iCloud. The first copy is made when you put the game away.",
   "full": "There is no room for more copies in iCloud. Your home is still safe on this phone.",
+  "short": {"off": "off", "not_yet": "on", "kept": "on, %s", "full": "on, but iCloud is full"},
   "turn_on": "Keep copies in iCloud",
   "turn_off": "Stop keeping copies",
   "others": "Open another home",

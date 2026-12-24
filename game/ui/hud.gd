@@ -434,6 +434,11 @@ func show_labels(at: Dictionary) -> void:
 			l.position.y = satchel.position.y - l.size.y
 
 
+## What the label with these words covers, or nothing if there is none now.
+func label_rect(text: String) -> Rect2:
+	return _labels[text].get_global_rect() if _labels.has(text) and _labels[text].is_visible_in_tree() else Rect2()
+
+
 ## Which label is under a touch, or nothing.
 func label_at(at: Vector2) -> String:
 	for text: String in _labels:
@@ -872,6 +877,10 @@ func open_settings(version: String, options: Dictionary, act: Callable, more := 
 		fold.add_child(back)
 	else:
 		fold.add_switch("more", "More", turn)
+		if options.has("saving"):
+			fold.add_wide("cloud", "Save to iCloud: " + options.saving, act.bind("saving"))
+		if options.get("play_with", false):
+			fold.add_wide("friends", "Play with friends", act.bind("play_with"))
 	_open([], close, fold)
 
 

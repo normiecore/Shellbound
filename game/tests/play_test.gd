@@ -350,6 +350,7 @@ func find_crab(tried: Array[Vector2]) -> Vector2:
 				var at := Vector2(x, y)
 				if touches_crab(at) and tried.all(func(was: Vector2) -> bool: return was.distance_to(at) > 70.0):
 					return at
+		await meet_on_the_way()  # Its page may open only now, and nobody can look round until it is answered.
 		await drag(Vector2(120, 380), Vector2(200, 380))
 		await wait(0.8)
 	return Vector2.ZERO
@@ -482,7 +483,7 @@ func walk_to_pool() -> void:
 
 ## A touch that landed on a rocking shell instead: whoever is in it comes along.
 func meet_on_the_way() -> void:
-	if main.crabs.busy():
+	if main.crabs.busy() or button("Bring it home") != null:
 		await until(func() -> bool: return button("Bring it home") != null, "the small crab on the way comes out", 30.0)
 		await press("Bring it home")
 		await wait(3.0)

@@ -21,7 +21,7 @@ const AWAY := 90.0  ## Seconds without a touch after which nobody is watching, a
 const CHAT := 55.0  ## Seconds of quiet before he mentions something.
 const CHATS := 5  ## At most this many in one visit.
 const SHY := ["wait", "rest", "terrace", "beach", "pick_some", "water_some"]  ## Ideas he keeps for when he is asked, or says once a visit.
-const ONCE := ["plant", "make_new", "make_for", "pick", "water", "book", "cook_new", "kin_water", "kin_food", "kin_stroke"]  ## Said once a visit too. After that the line at the top is enough.
+const ONCE := ["plant", "make_new", "make_for", "pick", "water", "book", "cook_new", "kin_water", "kin_food", "kin_stroke", "young_warm"]  ## Said once a visit too. After that the line at the top is enough.
 const HOW := 2  ## Times he explains each step of making and planting, ever.
 
 var game: Node

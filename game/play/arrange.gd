@@ -10,8 +10,8 @@ const DAB := 24.5  ## The same two for the colours, which lie closer.
 const DABS := 52.0
 const LAID := 14.0  ## Seconds the pale one waits.
 const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else.
-const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest"}
-const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8")}
+const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off"}
+const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f")}
 const REST := 2  ## This many others have to want something before one touch does for all of them.
 const WAYS := [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]
 
@@ -139,6 +139,8 @@ func _fill() -> void:
 			want.append({"kind": "dab", "id": id})
 	else:
 		if not thing.has("stage"):
+			if game.uses.holds_any(thing):
+				want.append({"kind": "take"})
 			if game.content.layer_of(thing.id) != Content.LAND:
 				want.append({"kind": "turn"})
 			if can_colour(thing) and not Colours.known(game.sim).is_empty():
@@ -239,6 +241,9 @@ func _find_room() -> bool:
 	var keep := [rect.grow(2.0)]
 	if lay.get("node") != null and lay.node.visible:
 		keep.append(_rect_of(lay.node, "" if lay.has("plant") else lay.id, _lay_height()))
+	var name_over: Rect2 = game.hud.label_rect(game.content.name_of(game.sim.by_uid(_uid).id))
+	if name_over.has_area():
+		keep.append(name_over.grow(2.0))
 	var others: Array[Vector2] = []
 	for uid: int in game.home.things:
 		if uid != _uid and game.home.things[uid].visible:
@@ -432,6 +437,8 @@ func _act(token: Dictionary) -> void:
 				_put_beside(thing)
 		"back":
 			put_back()
+		"take":
+			game.uses.take_off(thing)
 		"dig":
 			game.hands.dig_up(thing)
 		"rest":
@@ -849,6 +856,7 @@ func _draw() -> void:
 			"turn": _arrow(clear)
 			"back": _back(clear)
 			"dig": _spade(clear)
+			"take": _up(clear)
 			"rest": _drops(clear)
 			"colour": _flowers(clear)
 			"another": _more(thing, clear, token.faint)
@@ -910,6 +918,12 @@ func _back(clear: float) -> void:
 		line.append(Vector2(4.0 + cos(a) * 7.0, 2.0 + sin(a) * 7.0))
 	line.append(Vector2(-5, -5))
 	_stroke(line, Vector2(-5, -5), Vector2.LEFT, clear)
+
+
+## Something going up off a board.
+func _up(clear: float) -> void:
+	_layer.draw_line(Vector2(-9, 11), Vector2(9, 11), Color(Hud.CREAM, clear), 4.2, true)
+	_stroke(PackedVector2Array([Vector2(0, 5), Vector2(0, -4)]), Vector2(0, -4), Vector2.UP, clear)
 
 
 ## A small spade, its blade in a heap of earth.

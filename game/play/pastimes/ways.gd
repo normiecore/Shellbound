@@ -5,14 +5,19 @@ extends Pastime
 
 const HIGH := Vector3(0, 0.55, 0)  ## Where on a door a touch is meant for it.
 
+const Rope := preload("res://look/models/rope_models.gd")
+
+var _time := 0.0
 var _open := {}  ## Whether each inner door stood open when it was last looked at.
 
 
-func step(_dt: float) -> void:
+func step(dt: float) -> void:
 	if game.shore == null:
 		_open.clear()
 		return
 	for part: Shore in game.shore.parts():
+		if part.extras.has("rope"):
+			_hang(part, dt)
 		if part.place == Burrows.PLACE:
 			var open := Ways.is_open(game.sim, "hill")
 			if _open.get(part, null) != open:
@@ -20,6 +25,32 @@ func step(_dt: float) -> void:
 				_open[part] = open
 				part.landing()._find_cut_off()
 			Burrows.show_dug(part, Named.did(game.sim, "doris", "dug"), _digs())
+
+
+## The basket on the rope: at the post once it has been pulled over, and until then as far off as it is.
+func _hang(part: Shore, dt: float) -> void:
+	var open := Ways.is_open(game.sim, "rope")
+	var basket: Node3D = part.extras.get("basket")
+	if basket == null:
+		if not open:
+			return
+		basket = Node3D.new()
+		part.add_child(basket)
+		game.look.put_mesh(Rope.basket(), basket)
+		part.extras.basket = basket
+		part.extras.basket_far = _far()
+	var from: float = part.extras.basket_far
+	var to := _far()
+	part.extras.basket_far = move_toward(from, to, dt * 2.6)
+	var way: Vector3 = part.extras.rope[1]
+	_time += dt
+	basket.visible = open
+	basket.position = Rope.along(part.extras.rope[0], way, 0.62 + part.extras.basket_far)
+	basket.rotation = Vector3(0, atan2(way.x, way.z) + PI * 0.5, 0.0 if game.less_motion() else 0.05 * sin(_time * 1.4) + 0.10 * signf(from - to))
+
+
+func _far() -> float:
+	return 2.6 * (Ways.PULLS - Ways.pulled(game.sim))
 
 
 ## Whether there is still something to dig, and she has asked.
@@ -102,11 +133,37 @@ func _dig() -> void:
 func _arrive(way: String) -> void:
 	if game.mode != game.Mode.SHORE:
 		return
-	if way != "" and Ways.is_open(game.sim, way):
+	if way != "" and Ways.can_go(game.sim, way):
 		game.ashore.go_through(way)
+		return
+	if way == "rope" and Ways.is_open(game.sim, way):
+		if game.sim.here() == "green_pool":
+			_pull()
+		else:
+			game.sound.play("tap")
+			game.hud.say(game.words.ways.rope_away, 5.0)
 		return
 	game.sound.play("tap")
 	game.hud.say(_shut(way), 5.0)
+
+
+## Hand over hand, once for each touch, and the basket comes nearer.
+func _pull() -> void:
+	var way: Vector3 = (game.ashore.part() as Shore).extras.rope[1]
+	game.person.rotation.y = atan2(way.x, way.z)
+	game.person.action = "tie"
+	game.sound.effect("creak", 0.8, 0.8)
+	game.buzz(0.3)
+	var n := Named.did(game.sim, "monty", "rope")
+	Named.do(game.sim, "monty", "rope", game.clock.now())
+	game.hud.say(game.words.ways.rope_pull[mini(n, Ways.PULLS - 1)], 4.5)
+	await game.get_tree().create_timer(1.0).timeout
+	if game.person.action == "tie":
+		game.person.action = ""
+	if n + 1 == Ways.PULLS:
+		game.sound.shimmer(1.8)
+		game.nipper.well_done()
+	game.save()
 
 
 func _shut(way: String) -> String:

@@ -191,13 +191,15 @@ static func touch_points(id: String) -> Array[Vector3]:
 	return [Vector3(0, height(id) * 0.5, 0)]
 
 
+const LIT := {"fire_ring": "fire_ring_lit"}
+const UNLIT := {"lantern": "lantern_off", "lantern_string": "lantern_string_off", "small_lantern_string": "small_lantern_string_off", "half_shell": "half_shell_off", "door_lamp": "door_lamp_off"}
+
+
 ## A thing that is switched on or off looks different.
 static func shown_as(id: String, on: bool) -> String:
 	if FurnitureModels.has(id):
 		return id if on or not FurnitureModels.has(id + "_off") else id + "_off"
-	return {"lantern": "lantern" if on else "lantern_off", "fire_ring": "fire_ring_lit" if on else "fire_ring",
-		"lantern_string": id if on else "lantern_string_off", "small_lantern_string": id if on else "small_lantern_string_off",
-		"half_shell": id if on else "half_shell_off", "door_lamp": id if on else "door_lamp_off"}.get(id, id)
+	return LIT.get(id, id) if on else UNLIT.get(id, id)
 
 
 static func height(id: String) -> float:

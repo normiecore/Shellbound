@@ -43,12 +43,20 @@ func mine(s: Sim) -> Array:
 	return Tasks.open(s, main.words).filter(func(t: Dictionary) -> bool: return t.id.begins_with("young_"))
 
 
+func said(s: Sim) -> String:
+	var out := []
+	Guide._family(s, out)
+	return "" if out.is_empty() else out[0].id
+
+
 func waits() -> void:
 	var s := fresh()
 	var frog := settle(s, "tree_frog")
 	check(Young.parent(s) == frog and mine(s).size() == 1, "somebody who knows the player would like a nest")
 	nests(s, 1)
 	check(Young.nest(s).is_empty(), "the only nest is slept in")
+	s.state.home.items.append({"id": Kin.WHEEL, "uid": s._uid(), "tile": [6, 5], "turn": 0, "from_place": "long_sand"})
+	check(said(s) == "young_nest", "and Nipper says that one more would be used")
 	nests(s, 1)
 	check(Young.nest(s).uid == s.state.home.items[0].uid, "the older of two is free")
 	for less: Dictionary in [{"name": ""}, {"knows": false}, {"shared": Young.KNOWN - 1}]:
@@ -77,6 +85,7 @@ func hatches() -> void:
 	check(Young.egg(s).is_empty(), "it takes a while")
 	Kin.step(s, T0 + Young.LAYS_IN)
 	check(int(Young.egg(s).parent) == int(frog.uid), "then something lies in the nest")
+	check(said(s) == "young_warm", "and Nipper says that it likes a warm hand")
 	check(Young.warm(s) and not Young.warm(s), "a warm hand counts once a day")
 	Kin.step(s, T0 + DAY)
 	Kin.step(s, T0 + 2 * DAY)

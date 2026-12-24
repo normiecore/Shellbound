@@ -17,9 +17,11 @@ const FLOWERS := {"moonflower": 0.75, "banksia": 0.95, "pigface": 0.30, "finger_
 const IN_FRONT := {"coast_rosemary": 0.32}  ## How far forward, where the honeyeaters have the top.
 
 ## What there is to sit on in the garden: [kind, where on the thing, which way to face]. bowl is the rim of a fish bowl, basin the
-## water in a rock pool, up to the ankles. A hive has a flower's worth of coming and going in front of its door.
+## water in a rock pool, up to the ankles. A shelter has a sill at its
+## door, which only those who would live there use. A hive has a flower's worth of coming and going in front of its door.
 const ON_THINGS := {"perch_post": [["perch", Vector3(0, 1.225, 0), 0.6]], "washing_line": [["perch", Vector3(-1.38, 1.77, 0), 0.6], ["perch", Vector3(1.38, 1.77, 0), 0.6]],
-	"fish_bowl": [["bowl", Vector3(-0.31, 0.755, -0.10), 1.26]], "rock_pool": [["basin", Vector3(-0.17, 0.135, -0.15), 0.5]], "beehive": [["flowers", Vector3(0.16, 0.66, 0.50), PI]]}
+	"fish_bowl": [["bowl", Vector3(-0.31, 0.755, -0.10), 1.26]], "rock_pool": [["basin", Vector3(-0.17, 0.135, -0.15), 0.5]], "beehive": [["flowers", Vector3(0.16, 0.66, 0.50), PI]],
+	"reed_nest": [["nest_door", Vector3(0, 0.655, 0.36), 0.2]], "bark_hollow": [["hollow_door", Vector3(0, 0.735, 0.38), 0.2]], "sandstone_bank": [["bank_door", Vector3(-0.17, 0.515, 0.33), 0.2]]}
 
 
 static func seat(kind: String, at: Vector3, yaw := 0.0) -> Dictionary:

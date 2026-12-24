@@ -721,7 +721,7 @@ func _stage_seconds(id: String) -> float:
 
 func _add_plant(id: String, tile: Vector2i, from: String, now: float) -> Dictionary:
 	var plant := {"uid": _uid(), "id": id, "tile": [tile.x, tile.y], "planted_utc": now, "from_place": from,
-		"stage": 0, "stage_ready_utc": now + _stage_seconds(id), "cared_this_stage": false, "gift_ready_utc": null}
+		"stage": 0, "stage_ready_utc": now + _stage_seconds(id) * Workshop.haste(self, tile), "cared_this_stage": false, "gift_ready_utc": null}
 	state.home.plants.append(plant)
 	return plant
 
@@ -783,7 +783,7 @@ func pick(plant: Dictionary, now: float) -> Dictionary:
 	if not has_gift(plant, now):
 		return {}
 	var bag: Dictionary = state.bag
-	var n := int(content.rules.harvest_gives.gift) + int(Links.has_bees(self, plant))
+	var n := int(content.rules.harvest_gives.gift) + int(Links.has_bees(self, plant)) + int(plant in Links.by_a_lamp(self))
 	bag.gifts[plant.id] = int(bag.gifts.get(plant.id, 0)) + n
 	var seed_given: bool = int(bag.seeds.get(plant.id, 0)) < content.rules.harvest_seed_only_if_holding_fewer_than
 	if seed_given:
@@ -791,7 +791,7 @@ func pick(plant: Dictionary, now: float) -> Dictionary:
 		bag.seed_sources[plant.id] = plant.from_place
 	Colours.learn(self, plant.id)
 	var crossed := Crosses.take(self, plant, now)
-	plant.gift_ready_utc = now + content.plants[plant.id].bear_hours * HOUR
+	plant.gift_ready_utc = now + content.plants[plant.id].bear_hours * HOUR * Workshop.haste(self, tile_of(plant))
 	mark_seen("picked")
 	dirty = true
 	return {"gift": plant.id, "seed": seed_given, "n": n, "crossed": crossed}
@@ -843,7 +843,7 @@ func _advance_plants(now: float) -> void:
 					_event("grown", plant.id, at)
 				happened.emit("grown", str(plant.uid))
 			else:
-				plant.stage_ready_utc = at + _stage_seconds(plant.id)
+				plant.stage_ready_utc = at + _stage_seconds(plant.id) * Workshop.haste(self, tile_of(plant))
 				if wet.has(tile_of(plant)):  # Watered the moment it can be, also while nobody was here.
 					Workshop.soak(self, plant, at)
 				happened.emit("stage", str(plant.uid))
