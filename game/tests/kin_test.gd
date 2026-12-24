@@ -180,6 +180,9 @@ func damaged() -> void:
 	var c: Dictionary = again.state.kin.mine[0]
 	check("a damaged one is made whole", again.state.kin.mine.size() == 1 and c.age == "little" and c.made is Dictionary and c.moments.size() == 1 and again.state.kin.news is Array)
 	check("what a later version wrote is kept", c.nature == "" and c.from_later is Dictionary)
+	var natures := range(1, 30).map(func(uid: int) -> String: return Kin.nature_of({"id": "quokka", "uid": uid, "nature": ""}))
+	check("everybody has a nature, and they aren't all alike", natures.all(func(n: String) -> bool: return Face.NATURES.has(n)) and natures.any(func(n: String) -> bool: return n != natures[0]))
+	check("one that was given is kept to", Kin.nature_of({"id": "quokka", "uid": 1, "nature": "grave"}) == "grave" and Kin.nature_of(c) == Kin.nature_of(c.duplicate()))
 
 
 ## Homes from before this had none of it. Those who had settled there have pages from the start.

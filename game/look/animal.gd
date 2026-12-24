@@ -125,7 +125,7 @@ func play(what: String, again := false) -> void:
 
 ## Gives it a nature that goes with a number that stays the same, such as who it is at home.
 func be_somebody(uid: int) -> void:
-	nature = Face.NATURES.keys()[absi(hash("%s %d" % [id, uid])) % Face.NATURES.size()]
+	nature = Face.nature_for("%s %d" % [id, uid])
 
 
 ## Whether it knows how to do this. Every one can rest, go, sleep and be wary.
@@ -197,7 +197,7 @@ func put_on(ready: Mesh, reach := 0.5) -> void:
 
 func _feel(dt: float) -> void:
 	talking = maxf(0.0, talking - dt)
-	var to := Face.aims(mood if mood != "" else Face.DOING.get(doing, ""), about.get("face", {}), Face.NATURES.get(nature, {}))
+	var to := Face.aims("glad" if glad > 0.0 else mood if mood != "" else Face.DOING.get(doing, ""), about.get("face", {}), Face.NATURES.get(nature, {}))
 	var ease_to := 1.0 - exp(-dt * 6.0)
 	for i in to.size():
 		_face[i] = lerpf(_face[i], to[i], ease_to)

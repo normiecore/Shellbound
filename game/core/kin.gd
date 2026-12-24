@@ -16,7 +16,7 @@ extends RefCounted
 ##   made      what the player made for it: {bowl: look, nest: look}, as core/pottery.gd saves a pot
 ##   lives     where: "home", or one day a place
 ##   who       its character, by id, or "" for one with no part in a story. What has come of that is not kept here
-##   nature    how it is, by id: what it says and does by itself goes by this. Nothing fills it in yet
+##   nature    how it is, by id: what it says and does by itself goes by this. While it is "", nature_of() says
 ## What it wears is not here: that stays with all other clothes (core/wardrobe.gd), under key().
 
 const GROWS := {"young": 7, "grown": 14}  ## Days somebody was kind to it.
@@ -66,6 +66,11 @@ static func by_uid(sim: Sim, uid: int) -> Dictionary:
 ## What it is called anywhere else in the save. A uid is never given to anybody else.
 static func key(c: Dictionary) -> String:
 	return "animal:%d" % int(c.uid)
+
+
+## How it is, always the same for the same one.
+static func nature_of(c: Dictionary) -> String:
+	return c.nature if Face.NATURES.has(c.nature) else Face.nature_for("%s %d" % [c.id, int(c.uid)])
 
 
 static func settled(sim: Sim, creature: String) -> Dictionary:
