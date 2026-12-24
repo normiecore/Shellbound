@@ -27,6 +27,7 @@ var outdoors := {}  ## The garden, while the player is in a room and that stands
 var shells_glow := false  ## Halves of a shell are lit while a friend is home. See core/visits.gd.
 var by_night := false  ## Whether it is dark where the player is, by their own clock. Some places are cold then.
 var dirty := false
+var away_for := 0.0  ## Seconds between the last visit and this one. Not saved.
 var _standing_told := false
 
 
@@ -103,6 +104,7 @@ func _furnish(now: float) -> void:
 	Hopes.ensure(self)
 	Bond.ensure(self)
 	Links.ensure(self)
+	Revive.ensure(self, Dunes.PLACE)
 	MakeSpace.ensure(self)
 	Kin.ensure(self)
 	Named.ensure(self)
@@ -142,6 +144,7 @@ func resume(saved: Dictionary, now: float) -> void:
 	walked_in = ""
 	_furnish(now)
 	var last: float = state.last_seen_utc
+	away_for = maxf(0.0, now - last)
 	var number := int(state.visit.number)
 	if now < last:
 		_shift_pending(now - last)
@@ -163,6 +166,7 @@ func resume(saved: Dictionary, now: float) -> void:
 		Folk.new_visit(self, now)
 		Favours.new_visit(self)
 	crabs.tick(now)
+	Revive.look_after(self, now)
 	Kin.step(self, now)
 	Patterns.step(self, now, true)
 	state.last_seen_utc = now
@@ -188,6 +192,7 @@ func tick(now: float) -> void:
 	Hopes.step(self)
 	Bond.step(self, now)
 	Links.step(self, now)
+	Revive.look_after(self, now)
 	Rooms.step_in(self, room)
 	state.last_seen_utc = now
 
@@ -216,6 +221,7 @@ func _shift_pending(by: float) -> void:
 	Cups.shift(self, by)
 	Bond.shift(self, by)
 	Links.shift(self, by)
+	Revive.shift(self, by)
 	Tales.shift(self, by)
 	Tides.shift(self, by)
 	Visits.shift(self, by)

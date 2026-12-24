@@ -30,6 +30,7 @@ static func all(sim: Sim, words: Dictionary) -> Array:
 	_favours(sim, words, out)
 	_home(sim, words, out)
 	_links(sim, words, out)
+	_beds(sim, words, out)
 	_unseen(sim, words, out)
 	return out
 
@@ -282,6 +283,21 @@ static func _links(sim: Sim, words: Dictionary, out: Array) -> void:
 		if found and sim.seen("link:" + link) or not found and sim.seen("link:one_" + ("flower" if link == "bees" else "pond")):
 			var said: Dictionary = words.mind.links[link]
 			_add(out, "link_" + link, HOME, "grow", said.title, [_step(said.step, found)], {"when": float(Links.of(sim).found.get(link, 0.0)), "note": said.after if found else ""})
+
+
+## The dunes, one step at a time.
+static func _beds(sim: Sim, words: Dictionary, out: Array) -> void:
+	var place := "dunes"
+	if not sim.content.places.has(place) or not sim.been_to(place):
+		return
+	var said: Dictionary = words.mind.beds
+	var at := Revive.step(sim, place)
+	var steps := []
+	for i in at:
+		steps.append(_step(said.steps[i], true))
+	for w: Dictionary in Revive.wants(sim, place, float(sim.state.last_seen_utc)):
+		steps.append(_step(said[w.what], w.have >= w.need, "beds", w.have if w.need > 1 else 0, w.need if w.need > 1 else 0))
+	_add(out, "dunes", place, "grow", said.title, steps, {"when": Deeds.when(sim, [{"revived": "dunes:3"}]) if at >= Revive.LAST else 0.0})
 
 
 ## Places along the coast nobody has set foot in, once the crab can be asked to go there.

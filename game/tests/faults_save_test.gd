@@ -368,7 +368,7 @@ func case_any_newer_piece_can_be_wrong() -> void:
 	var whole := SaveFile.encode(_lived_in())
 	var home: Dictionary = JSON.parse_string(whole)
 	var places := []
-	for part: String in ["rooms", "links", "wildlife", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "kin"]:
+	for part: String in ["rooms", "links", "revive", "wildlife", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "kin"]:
 		places.append([part])
 		_of(home[part], [part], places)
 	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)
@@ -393,6 +393,7 @@ func _lived_in() -> Dictionary:
 	h.home.next_uid = 8002
 	h.places.long_sand.picked = {"patch_wood": now + 100.0, "patch_flower": now + 100.0}
 	h.links = {"found": {"bees": now - 100.0}, "seed": {"id": "taro", "tile": [2, 2]}, "seed_utc": now - 50.0, "clouds": 1, "rain": false, "room": {"long_sand": 2}, "shells_utc": now - 10.0}
+	h.revive = {"dunes": {"step": 1, "since_utc": now - 100.0, "planted": {"plot_1": {"id": "pigface", "t": now - 90000.0, "from": "long_sand", "cared": 1, "gift_utc": now + 50.0}, "plot_2": {"id": "sea_daisy", "t": now - 100.0}}}}
 	h.paintings = [{"id": "p1", "w": 24, "h": 18, "dabs": "AAAA"}]
 	h.paintings_made = 1
 	h.colours = ["pigface", "banksia"]
@@ -415,6 +416,8 @@ func case_what_this_build_does_not_know_is_kept() -> void:
 	var home := _lived_in()
 	home.folk.aboard = [{"id": "later_ride", "who": "later_person", "walks": int(home.crab.walks), "visit": 80}]
 	home.hope = "later:thing"
+	home.revive.dunes.planted.plot_2 = {"id": "later_plant", "t": 1.7e9, "later": 3}
+	home.revive.later_place = {"step": 5, "since_utc": 1.7e9, "planted": {}}
 	home.later_part = {"mine": [{"uid": 1, "came_utc": 1.7e9}]}
 	home.bag.stored_items.append({"id": "later_bowl", "from_place": "long_sand", "skin": null, "look": {"full": true}})
 	home.bag.seeds.later_plant = 2
@@ -426,6 +429,7 @@ func case_what_this_build_does_not_know_is_kept() -> void:
 	await close_and_open(30.0)
 	var now: Dictionary = sim.state
 	check(now.folk.aboard.any(func(s: Dictionary) -> bool: return s.id == "later_ride"), "somebody on the crab")
+	check(int(now.revive.dunes.planted.plot_2.later) == 3 and int(now.revive.later_place.step) == 5, "what grows in a place that comes back")
 	check(now.later_part.mine[0].uid == 1, "a part of the save")
 	check(sim.stored_count("later_bowl") == 1 and int(now.bag.seeds.later_plant) == 2, "things in the satchel")
 	check(now.creatures.has("later_animal") and now.wardrobe.items.any(func(g: Dictionary) -> bool: return g.id == "later_hat"), "an animal and something to wear")

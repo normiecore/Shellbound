@@ -11,7 +11,7 @@ const ROOM := 10.0  ## Seconds nobody has said anything before a caption nobody 
 const SMALL_NEWS := 18.0  ## Seconds nobody has said anything before small news from home.
 const LEDGE := 0.3  ## Height differences above this are jumped.
 const STAYS := 40.0  ## Seconds an idea keeps its place when something newer comes up.
-const LEADS_TO := {"berg": "ice", "tide_home": "tide", "pool_home": "pool", "dunes_home": "dunes", "burrows_home": "burrows"}  ## An idea at home, and the same one on the beach.
+const LEADS_TO := {"berg": "ice", "tide_home": "tide", "pool_home": "pool", "dunes_home": "dunes", "burrows_home": "burrows", "beds_back": "beds"}  ## An idea at home, and the same one on the beach.
 const PASSING := ["ride", "wait", "rest", "show", "extra", "lift"]  ## Nothing is lost when these make way at once.
 const SKIPS := {"look": 14.0, "sky": 22.0, "wear": 26.0, "choose": 60.0}  ## Nice to try, but nobody has to. He moves on after this many seconds.
 const LOOK_IN := [22.0, 34.0, 60.0]  ## Seconds without getting anywhere before he looks in on the player, each time. Then he lets them be.
@@ -740,6 +740,7 @@ func _greet() -> void:
 		_said_once.clear()
 		_told = 0
 		_where = true
+		_remind()
 		return
 	if _visit < 2 or not game.ideas_on or not sim.seen("nipper") or game.clock.now() - visit.started_utc > 120.0:
 		return
@@ -755,6 +756,18 @@ func _greet() -> void:
 	_said_once.clear()
 	_told = 0
 	_where = true
+	_remind()
+
+
+## After some days away he also says where they are and what they were in the middle of, once, and then leaves it at that.
+func _remind() -> void:
+	var where: String = game.known.reminder()
+	if where != "":
+		_queue.append(where)
+		_where = false
+	var names: String = game.known.names()
+	if names != "":
+		_small_news.append(names)
 
 
 ## He says hello before anything else. Whatever was waiting to be said comes later, a little at a time, without the hello

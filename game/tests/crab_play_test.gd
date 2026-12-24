@@ -146,6 +146,7 @@ func at_home() -> void:
 	await show_pal()
 	c.extra_day = ""
 	var was := float(c.shared)
+	await until(func() -> bool: return main.beckon._here.all(func(each: Dictionary) -> bool: return main.beckon._spot(each).distance_to(on_screen(pal().middle()) - BeckonMarks.MIDDLE) > Beckon.REACH + 6.0), "nobody's bubble is in front of it", 40.0)
 	await tap_at(on_screen(pal().middle()))
 	await wait(1.0)
 	check(float(c.shared) > was, "a pat counts as time together: %s" % c)

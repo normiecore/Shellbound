@@ -125,6 +125,9 @@ func case_whoever_is_sent_to_a_beach_finds_a_place_there() -> void:
 						c._place_next()
 					check(c._coming.size() == 1, "the %s has somewhere to be at %s by %s" % [id, beach.place, light])
 		c.queue_free()
+	Revive.set_step(main.sim, Dunes.PLACE, Revive.LAST, main.clock.now())  # Nothing flowers there before it has come back.
+	for beach: Shore in beaches():
+		beach.show_revive(main.sim, main.clock.now())
 	for id: String in Wildlife.all():
 		for where: Dictionary in Wildlife.all()[id].where:
 			if where.spot == "flit" and where.place != "home" and main.content.places.has(where.place):

@@ -4,7 +4,7 @@ extends "res://tests/pastime_kit.gd"
 
 
 func _initialize() -> void:
-	Content.early = ["dunes", "middle", "burrows"]
+	Content.early = ["burrows"]
 	await super()
 
 
@@ -30,8 +30,8 @@ func as_players_have_it() -> void:
 	Content.early = []
 	var usual := Sim.new(Content.new())
 	Content.early = was
-	check(not usual.content.places.has("middle"), "players don't have the Middle yet")
-	check(not Ways.can_be(usual, "hill") and not Ways.is_open(usual, "hill"), "and there is no way through")
+	check(usual.content.places.has("middle") and usual.content.places.has("burrows"), "players have both")
+	check(Ways.can_be(usual, "hill") and not Ways.is_open(usual, "hill"), "and the way through waits for whoever digs it")
 
 
 ## Everything at both can be reached from the beach they belong to, and there is a word about whatever can be touched.
