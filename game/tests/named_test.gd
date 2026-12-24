@@ -18,6 +18,7 @@ func _initialize() -> void:
 	written()
 	rules()
 	island()
+	in_mind()
 	whole_story()
 	print("all good" if fails == 0 else "%d failed" % fails)
 	quit(fails)
@@ -54,7 +55,9 @@ func rules() -> void:
 	check("it waits however long somebody is away", Named.ready(sim, "a", now).id == "wants")
 	check("a line that doesn't fit this home isn't said", ",".join(Named.lines(sim, Named.ready(sim, "a", now))) == "I want a thing.")
 	Named.tell(sim, "a", now)
-	check("then there is room for the next, after a night", Named.arriving(sim, now) == "" and Named.arriving(sim, now + DAY) == "b")
+	check("then there is room for the next, and a night since they met is enough", Named.arriving(sim, now) == "b")
+	Named._data.neighbours.b.at = "river_mouth"
+	check("somebody waiting in one place keeps nobody away in another", Named.arriving(sim, now, "river_mouth") == "b" and Named.arriving(sim, now, "long_sand") == "c")
 	check("time alone isn't enough", Named.ready(sim, "a", now + 9 * DAY).is_empty())
 	sim.state.places.river_mouth = {"visits": 1, "last_utc": now}
 	check("with the thing done, it still takes its nights", sim.been_to("river_mouth") and Named.ready(sim, "a", now + DAY).is_empty() and Named.ready(sim, "a", now + 2 * DAY).id == "asks")
@@ -137,6 +140,27 @@ func island() -> void:
 	Named._data.ties.goose_duck.stages[1].after = [{"worn": "yellow_coat"}]
 	check("nobody can think less of anyone for something put away", Ties.fault(content) != "")
 	Named._data = real
+
+
+## What the page "In mind" says of them.
+func in_mind() -> void:
+	var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
+	var sim := Sim.new(content, 7)
+	sim.start_new(T0)
+	sim.state.places.green_pool = {"spots": [], "visits": 1, "refills_utc": 0.0, "last_utc": T0}
+	var ids := func() -> Array: return Tasks.open(sim, words).map(func(t: Dictionary) -> String: return t.id)
+	check("nobody is on the page before they have been met", not ids.call().any(func(id: String) -> bool: return id.begins_with("news_") or id.begins_with("do_")))
+	Named.tell(sim, "walter", T0)
+	sim.state.last_seen_utc = T0 + DAY
+	check("what somebody waits for is on it", "do_walter_bath" in ids.call() and "news_walter" not in ids.call())
+	Named.do(sim, "walter", "warm", T0 + DAY)
+	check("and once it is done, that they have something to say", "news_walter" in ids.call() and "do_walter_bath" not in ids.call())
+	Named.tell(sim, "walter", T0 + DAY)
+	check("until it has been heard", "news_walter" not in ids.call())
+	sim.state.neighbours.agnes = Named.NEW.duplicate(true)
+	sim.state.neighbours.agnes.told.met = T0
+	var agnes := Tasks.open(sim, words).filter(func(t: Dictionary) -> bool: return t.id == "news_agnes")
+	check("somebody who only comes at night says so by day", agnes.size() == 1 and agnes[0].note != "" and not sim.by_night)
 
 
 ## The story as it is written, played to the end by somebody who talks to everybody every night, by somebody who hears one

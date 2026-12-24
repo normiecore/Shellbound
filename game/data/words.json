@@ -779,6 +779,7 @@
     "terrace": "Once it's full, there will be more room at the back.",
     "site": "Touch the place you marked out to put in what you have.",
     "see": "Have a look at {place}",
+    "named": {"news": "{who} has something to tell you", "see": "Go and see {who}", "dark": "{who} is only about after dark.", "with": "{who} could use a hand"},
     "links": {
       "bees": {"title": "Bees in the garden", "step": "Two sorts of flower side by side, both in bloom", "after": "They keep coming, and there is more to pick from both."},
       "pond": {"title": "Company for the pond", "step": "Grass or something leafy that likes the damp, right beside the water", "after": "A bird leaves a seed there now and then."}

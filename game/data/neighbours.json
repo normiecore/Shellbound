@@ -169,7 +169,8 @@
       "It only hurts when I laugh, and Olive's not being funny.",
       "olive: It wants something straight. That teaspoon wasn't here last night. I count things.",
       "It's got a P on it. Does P want it back? I'm using it."
-     ]
+     ],
+     "do": "Find something straight for his leg"
     },
     {
      "id": "sits",
@@ -183,7 +184,8 @@
       "Walter let me have the warm end. He says I'm bothering him.",
       "He's been bothered every night till I'm asleep.",
       "Will you do the list with me? Put 'fig'. I've been there. Put 'down'. I've been there as well."
-     ]
+     ],
+     "do": "Sit with him for a bit"
     },
     {
      "id": "up",
@@ -356,7 +358,8 @@
       "Oh, that's better. That's the good warm. You've done that before.",
       "I'm fine here on my own. I say, I'm fine here on my own.",
       "There's somebody sings, nights. It comes down the pipe. You don't go up by the caves, do you?"
-     ]
+     ],
+     "do": "Warm the bath up"
     },
     {
      "id": "message",
@@ -590,7 +593,8 @@
       "'Good evening.' That's it? He's had all week.",
       "Tell him he hums along, and he's flat on Thursdays.",
       "And don't tell him I wait for it."
-     ]
+     ],
+     "do": "Hear her sing"
     },
     {
      "id": "knows",
@@ -791,7 +795,8 @@
       "Who did this? It leans. That's a towel rail. That's an oar.",
       "olive: You've moaned about our noise for years. We thought you'd like some.",
       "~ He straightens one stick. Then he puts it back how they had it."
-     ]
+     ],
+     "do": "Help put the stage back up"
     },
     {
      "id": "told",
@@ -1205,7 +1210,8 @@
       "Eight, all joined up. You can hear Maud's pots from in here. They go 'tick'.",
       "The next bit's the ninth. We'd be through by supper.",
       "I'd rather not, if it's all the same. Have a scone."
-     ]
+     ],
+     "do": "Dig with her"
     },
     {
      "id": "ninth",
@@ -1335,6 +1341,22 @@
       }
      ],
      "say": "I'm not allowed to dig on Long Sand on a wet night. She's drawn me a map with a line on it."
+    },
+    {
+     "after": [
+      {
+       "neighbour": "doris",
+       "n": 2
+      },
+      {
+       "not": [
+        {
+         "chapter": "agnes:met"
+        }
+       ]
+      }
+     ],
+     "say": "Somebody old comes up Long Sand after dark. I'm busy after dark. You could say hello."
     }
    ],
    "things": {
@@ -1403,7 +1425,8 @@
       "~ Norris is standing behind the cake.",
       "ingrid: I don't think we've met. What's he called?",
       "~ Norris looks at the sea for some time."
-     ]
+     ],
+     "do": "Go out to the iceberg"
     },
     {
      "id": "low",
@@ -1740,6 +1763,7 @@
     }
    ],
    "lines": [
+    "I come up at night. It's cooler, and nobody asks me how old I am.",
     "Sit if you're sitting.",
     "I've been round the outside of everything. It's mostly outside.",
     "No, thank you. I've got a shell.",
