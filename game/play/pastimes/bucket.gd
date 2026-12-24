@@ -377,7 +377,7 @@ func _open() -> void:
 
 
 func _ropes() -> void:
-	_pole.visible = _t >= ACROSS * 0.35 or stage != HANGING or low > 0.0
+	_pole.visible = stage != OPEN and (_t >= ACROSS * 0.35 or stage != HANGING or low > 0.0)
 	var at := _bucket.transform * Vector3(0, BucketModels.HANDLE, 0)
 	_rope.visible = stage != OPEN and _t >= ACROSS
 	if _rope.visible:
