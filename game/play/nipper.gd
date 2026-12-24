@@ -470,19 +470,28 @@ func _praise(done: String) -> void:
 # --- Speaking ---------------------------------------------------------------------------------------------------------
 
 
-## `aloud` is for the few things that may be said while somebody rests.
-func say(text: String, seconds := 0.0, aloud := false) -> void:
+## `aloud` is for the few things that may be said while somebody rests. When he has just been touched his words stand over him,
+## where the player is looking. The view stays, because he is mostly talking about something else that is to be seen.
+func say(text: String, seconds := 0.0, aloud := false, over_him := false) -> void:
 	if text == "":
 		return
 	var line := _fill(text, idea)
 	_last = line
 	var held := seconds if seconds > 0.0 else 2.8 + line.length() * 0.05
-	game.hud.say(line, held, "Nipper", aloud, Names.spans(line, _names_in(idea)))
+	game.hud.say(line, held, "Nipper", aloud, Names.spans(line, _names_in(idea)), _head_on_screen if over_him else Callable())
 	if game.hud.hushed and not aloud:
 		return
 	_talking = minf(held, 0.5 + line.length() * 0.035)
 	life.speak(_talking)
 	game.sound.play("chirp")
+
+
+func _head_on_screen() -> Vector2:
+	var at: Vector3 = body.global_transform * Vector3(0, 0.75, 0)
+	if not body.is_visible_in_tree() or game.view.is_position_behind(at):
+		return Vector2.INF
+	var on: Vector2 = game.view.unproject_position(at)
+	return on if game.get_viewport().get_visible_rect().grow(-8.0).has_point(on) else Vector2.INF
 
 
 func later(text: String) -> void:
@@ -823,7 +832,7 @@ func ask(line := false, chosen := false) -> void:
 	life.show_place()
 	var lines: Dictionary = game.words.guide[idea.id]
 	var words: String = lines.stuck if _fill(lines.say, idea) == _last and lines.has("stuck") else lines.say
-	say(game.pastimes.suggest(words) if idea.id in ["rest", "wait"] else words + _where_from())
+	say(game.pastimes.suggest(words) if idea.id in ["rest", "wait"] else words + _where_from(), 0.0, false, not line)
 	show_it()
 
 

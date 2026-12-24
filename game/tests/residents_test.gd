@@ -66,7 +66,7 @@ func they_come() -> void:
 	var line: Crablets = main.home.crablets()
 	check(Residents.LINE.all(func(id: String) -> bool: return line.one(id).visible), "all four of them")
 	await wait(1.5)
-	check(line.hails.keys() == ["pim"], "only Pim waves to begin with: %s" % [line.hails.keys()])
+	check(line.hails.keys() == ["pim"] and main.residents.about().filter(func(a: Dictionary) -> bool: return a.new).size() == 1, "only Pim waves to begin with: %s" % [line.hails.keys()])
 
 
 ## Reads to the end of whatever is being said, and returns all of it.
@@ -75,7 +75,7 @@ func read() -> Array:
 	for i in 12:
 		if main.hud._sheet == null:
 			break
-		said.append(" ".join(main.hud._sheet.get_children().filter(func(l: Node) -> bool: return l is Label).slice(0, 2).map(func(l: Label) -> String: return l.text)))
+		said.append("%s %s" % [main.hud._sheet._who.text, main.hud._sheet.said.text] if main.hud.has_bubble() else "")
 		await tap_at(Vector2(195, 300))
 		await wait(0.8)
 	return said

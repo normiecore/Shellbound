@@ -29,6 +29,8 @@ var _looked := false
 var _lag := 0.0
 var _arriving := false
 var _next := 30.0
+var _squeezed := false
+var _again := 0.0  ## Seconds until they look for room again.
 var _down := 1.0  ## How deep Tuck is.
 var _swell := 0.0
 
@@ -97,8 +99,10 @@ func _in_the_way(at: Vector2i) -> bool:
 	return _row(at).any(func(t: Vector2i) -> bool: return keep_off.has(t))
 
 
-## Whether they can stay where they are.
+## Whether they can stay where they are. Now and then those who squeezed in look for something better.
 func _still_fits() -> bool:
+	if _squeezed:
+		return _again > 0.0
 	if middle.x <= -99:
 		return false
 	var level := home.sim.terrace_of(middle)
@@ -120,19 +124,25 @@ func _find(about: Vector2i, level: String, but := Vector2i(-99, 0)) -> Dictionar
 	return {"at": single, "wide": false} if single.x > -99 else {}
 
 
-## Puts them where there is room at once: by the bowl somebody has just splashed in, or the first pigface, or the front.
+## Puts them where there is room at once: by the bowl somebody has just splashed in, or the first pigface, or the front. In
+## a garden without one free tile they squeeze in just in front of it, because they always have to be somewhere.
 func settle(about: Vector2i) -> void:
 	_trail.clear()
 	_arriving = false
 	var level := home.sim.terrace_of(about)
-	var to := _find(about, level if level != "" else "terrace_1")
-	visible = not to.is_empty()
-	if to.is_empty():
-		middle = Vector2i(-99, 0)
-		return
-	middle = to.at
-	_wide = to.wide
-	position = home.tile_middle(middle)
+	var levels: Array = home.sim.state.home.terraces.duplicate()
+	if level != "":
+		levels.erase(level)
+		levels.push_front(level)
+	var to := {}
+	for l: String in levels:
+		if to.is_empty():
+			to = _find(about, l)
+	_squeezed = to.is_empty()
+	_again = 3.0
+	middle = to.get("at", about)
+	_wide = to.get("wide", false)
+	position = home.tile_middle(middle) + (Vector3(0, 0, 0.72) if _squeezed else Vector3.ZERO)
 
 
 ## On a beach they only stand there.
@@ -152,8 +162,6 @@ func _spot(i: int) -> Vector3:
 ## They come up the ladder one after another, and go and stand by the pigface.
 func climb_in(top: Vector2i, about: Vector2i) -> void:
 	settle(about)
-	if middle.x <= -99:
-		return
 	var route := _route(top, middle)
 	if route.is_empty():
 		return
@@ -268,10 +276,7 @@ func step(time: float, dt: float, watcher: Vector3, about := Vector2i(-99, 0), c
 	if home:
 		if not is_marching() and not _still_fits():
 			settle(about)
-		if middle.x <= -99:
-			visible = false
-			return
-		visible = true
+		_again -= dt
 		if is_marching():
 			_walk_on(dt)
 		elif dt > 0.0:

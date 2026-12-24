@@ -24,6 +24,8 @@ New
 - Plants that are ready to pick are easier to spot.
 - What you do ashore can turn up at home.
 - Somebody at home would like a word. They've been meaning to introduce themselves.
+- Touch an animal or somebody on the island to talk to them up close. One touch beside them takes you back.
+- A small bubble over somebody's head means they have something new to say.
 
 Fixed
 - The fishing rod no longer catches touches meant for what is behind it. Touch the cup to begin.
@@ -37,6 +39,7 @@ Please try
 - Build a floor above, then go up and put something there. Was it clear how?
 - Look through the new walls and roofs. Did you know where to go for what they take?
 - Touch around the rod, then begin on purpose. Does each do what you meant?
+- Talk to somebody, then go back to what you were doing. Was it easy to read, and did the closer view feel right?
 
 ## 20261224.1014
 

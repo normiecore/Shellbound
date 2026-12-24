@@ -42,8 +42,6 @@ func step(_dt: float) -> void:
 	var here := line()
 	if here == null:
 		return
-	if here.talking != "" and not game.hud.is_open():  # Something else has closed the talk.
-		here.talking = ""
 	here.copies = game.crab.happy > 0.0 or game.moods.habit in ["wipe", "yawn", "stretch"]
 	if game.shore:
 		return
@@ -148,11 +146,9 @@ func talk(who: String) -> void:
 	var chapter := Named.ready(sim, who, now)
 	if chapter.is_empty():
 		Named.share(sim, who, now)
-		var words := Named.small_talk(sim, who)
-		Named.heard(sim, who, words)
-		_say_all(Residents.parts(who, [words]), Callable())
+		_say(who, [_small_talk(who)], Callable())
 		return
-	_say_all(Residents.parts(who, Residents.lines(sim, who, chapter)), func() -> void:
+	_say(who, Residents.lines(sim, who, chapter), func() -> void:
 		var all_met := Residents.unmet(sim).is_empty()
 		Named.tell(sim, who, now)
 		game.save()
@@ -160,31 +156,32 @@ func talk(who: String) -> void:
 			game.nipper.well_done(Residents.words().all))
 
 
-## One after another. Each part is [who, line, line...].
-func _say_all(parts: Array, done: Callable) -> void:
-	if parts.is_empty():
-		if done.is_valid():
-			done.call()
-		return
-	var part: Array = parts.pop_front()
-	_say(part[0], part.slice(1), _say_all.bind(parts, done))
+func _small_talk(who: String) -> String:
+	var line := Named.small_talk(game.sim, who)
+	Named.heard(game.sim, who, line)
+	return line
 
 
 func _say(who: String, lines: Array, done: Callable) -> void:
 	var here := line()
 	if here == null:
 		return
-	here.talking = who
 	game.sound.play("chirp")
-	var filled := lines.map(func(l: String) -> String: return l.format({"crab": game.crab_name()}))
-	var after := func() -> void:
-		if is_instance_valid(here):
-			here.talking = ""
-		if done.is_valid():
-			done.call()
-	game.hud.open_talk(Named.about(who).name, filled.map(func(l: String) -> String: return l.trim_prefix("~ ")), func() -> void:
-		game.hud.close()
-		after.call())
+	game.close.talk(here.one(who), Named.about(who).name, lines.map(func(l: String) -> String: return l.format({"crab": game.crab_name()})), done, {
+		"who": who,
+		"cast": func(id: String) -> Dictionary: return {"node": here.one(id), "name": Named.about(id).name} if id in Residents.LINE else {},
+		"ended": func() -> void:
+			if is_instance_valid(here):
+				here.talking = ""})
+	here.talking = who
+
+
+## Who has something new to say, for the small bubbles over their heads (play/beckon.gd).
+func about() -> Array:
+	if line() == null or game.shore:
+		return []
+	return Residents.LINE.map(func(id: String) -> Dictionary:
+		return {"node": line().one(id), "new": id in _waiting() or Named.is_met(game.sim, id) and not Named.ready(game.sim, id, game.clock.now()).is_empty(), "touch": talk.bind(id)})
 
 
 ## On the beach nobody has a name yet.

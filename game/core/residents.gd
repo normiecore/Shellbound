@@ -40,15 +40,3 @@ static func first_words(sim: Sim) -> String:
 ## The lines of a chapter as this home hears them.
 static func lines(sim: Sim, id: String, chapter: Dictionary) -> Array:
 	return chapter.get(first_words(sim), Named.lines(sim, chapter)) if not Named.is_met(sim, id) else Named.lines(sim, chapter)
-
-
-## The same lines by who says them, as [[who, line, line...]]. One that begins with "pim: " is said by Pim.
-static func parts(id: String, all: Array) -> Array:
-	var out := []
-	for l: String in all:
-		var who := l.get_slice(": ", 0) if Named.all().has(l.get_slice(": ", 0)) else id
-		var said := l.trim_prefix(who + ": ")
-		if out.is_empty() or out[-1][0] != who:
-			out.append([who])
-		out[-1].append(said)
-	return out
