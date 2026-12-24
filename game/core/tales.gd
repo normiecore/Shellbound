@@ -59,11 +59,11 @@ static func hang_sock(sim: Sim, line := -1) -> bool:
 	return true
 
 
-## How many hang on the line at home. The other one is there the next time you come.
+## How many hang on the line at home. The other one is there the next time you come. Once worn they are clothes like any others.
 static func socks_at_home(sim: Sim) -> int:
 	match of(sim).sock:
 		"hung": return 2 if int(sim.state.visit.number) > int(of(sim).sock_visit) else 1
-		"pair": return 2
+		"pair": return 0 if Wardrobe.has(sim, "odd_socks") else 2
 	return 0
 
 
@@ -84,6 +84,14 @@ static func find_pair(sim: Sim, now: float) -> bool:
 		return false
 	of(sim).sock = "pair"
 	return sim.find_secret("s_sock", now)
+
+
+## Takes the pair off the line and puts it on. From then on it is in the wardrobe.
+static func wear_pair(sim: Sim, now: float) -> bool:
+	if of(sim).sock != "pair" or Wardrobe.has(sim, "odd_socks"):
+		return false
+	Wardrobe.wear(sim, int(Wardrobe.find(sim, "odd_socks", now).uid), now)
+	return true
 
 
 # --- The gull ---------------------------------------------------------------------------------------------------------

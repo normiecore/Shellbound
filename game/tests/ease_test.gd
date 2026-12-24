@@ -125,10 +125,10 @@ func words() -> void:
 	await fits("privacy")
 	var shown := "\n".join(main.hud.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.is_visible_in_tree()).map(func(l: Label) -> String: return l.text))
 	check(("keeps nothing about you" if Visits.on() else "doesn't collect") in shown and "Copies in your iCloud" in shown and "hello@dataaustralia.org" in shown, "the privacy page says what the game does")
-	check("Visits with friends" not in shown, "and nothing about friends while they are off")
+	check("Visits with friends" in shown and "Visits while you are out" not in shown, "of friends too, but not of what is switched off")
 	await press("Back")
-	Friends.switched_on = true
-	check(Privacy.pieces(false).any(func(p: Array) -> bool: return p[0] == "Visits with friends"), "switching friends on brings their words")
+	Friends.switched_on = false
+	check(not Privacy.pieces(false).any(func(p: Array) -> bool: return p[0] == "Visits with friends"), "switching friends off takes their words away")
 	check(not Privacy.pieces(false).any(func(p: Array) -> bool: return "Homes" in p[0]), "without Homes in Settings, nothing points there")
 	Friends.switched_on = null
 	main.hud.close()
@@ -211,7 +211,7 @@ func pages() -> void:
 	for size: float in Paper.SIZES:
 		sim.state.options.text = size
 		main.apply_wishes()
-		for id: String in ["make", "hopes", "book", "postcard"]:
+		for id: String in ["make", "hopes", "friends", "book", "postcard"]:
 			await until(func() -> bool: return main.hud.satchel_shown(), "the satchel is there before " + id)
 			for i in 3:  # On a slow computer the last page may still be there, and would take the touch.
 				await process_frame
