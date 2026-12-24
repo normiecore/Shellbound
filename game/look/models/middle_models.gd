@@ -30,7 +30,7 @@ static func fig_trunk(m: MeshKit, p: Vector3, floor_at: Callable) -> void:
 		var thick := 0.155 + 0.035 * sin(i * 1.7)
 		m.tube([p + Vector3(cos(a) * 0.74, -0.3, sin(a) * 0.74), p + Vector3(cos(a + turn * 0.4) * 0.50, 0.75, sin(a + turn * 0.4) * 0.50),
 			p + Vector3(cos(a + turn) * 0.44, 1.7, sin(a + turn) * 0.44), fork + Vector3(cos(a + turn * 1.3) * 0.46, 0.35, sin(a + turn * 1.3) * 0.46)],
-			[thick * 1.25, thick, thick * 0.9, thick * 0.8], shaded, 6, 9)
+			[thick * 1.25, thick, thick * 0.9, thick * 0.8], shaded, 6, 7)
 	for i in 8:
 		var a := i * TAU / 8.0 + 0.25
 		var out := Vector3(cos(a), 0, sin(a))

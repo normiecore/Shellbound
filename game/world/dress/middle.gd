@@ -108,7 +108,7 @@ static func _burrow(shore: Shore, n: Nature) -> void:
 static func _rims(shore: Shore, n: Nature, thin: Nature) -> void:
 	for t: Array in Middle.TREES:
 		var p := shore.at(Vector2i(t[0], t[1]) + shore._origin)
-		n.put(t[2], p, t[0] * 1.7 + t[1], t[3], Nature.SINKS, Color(0.94, 1.0, 0.86), 0.045)
+		n.put(t[2], p, t[0] * 1.7 + t[1], t[3], Nature.SINKS, Color(0.94, 1.0, 0.86), 0.075 if t[0] < 8 else 0.045)
 	for t: Array in Middle.BUSHES:
 		var p := shore.at(Vector2i(t[0], t[1]) + shore._origin)
 		if (t[2] as String).begins_with("shrub"):
@@ -129,14 +129,14 @@ static func _green(shore: Shore, n: Nature) -> void:
 		if not _may_grow(shore, p, 0.55) or shore.floor_at(p.x, p.z) < 1.9 or _drift(p) < -0.05:
 			continue
 		n.put(["fern_a", "fern_b"][i % 2], p, n.rng.randf() * TAU, n.rng.randf_range(0.55, 0.95), Nature.SMALL, Color.WHITE.lerp(Color(0.92, 1.0, 0.80), n.rng.randf()), 0.075)
-	for i in 320:  # Long grass over every lip.
+	for i in 260:  # Long grass over every lip.
 		var p := Vector3(n.rng.randf_range(-7.9, 7.9), 0, IN + n.rng.randf_range(-0.4, 15.4))
 		p.y = shore.floor_at(p.x, p.z)
 		if not _may_grow(shore, p, 0.30) or p.y < 1.9 and n.rng.randf() < 0.72:
 			continue
 		var tall := n.rng.randf_range(0.20, 0.42) if p.y > 1.9 else n.rng.randf_range(0.12, 0.20)
 		m.tuft(p - Vector3(0, 0.02, 0), 6, tall, Color("6f8a48"), m.vary(Color("c3c878"), 0.05), 0.030, 0.75)
-	for i in 42:
+	for i in 34:
 		var p := Vector3(n.rng.randf_range(-7.6, 7.6), 0, IN + n.rng.randf_range(0.0, 15.0))
 		if not _may_grow(shore, p, 0.45) or _drift(p + Vector3(3, 0, 5)) < -0.15:
 			continue
