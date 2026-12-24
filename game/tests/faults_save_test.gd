@@ -368,7 +368,7 @@ func case_any_newer_piece_can_be_wrong() -> void:
 	var whole := SaveFile.encode(_lived_in())
 	var home: Dictionary = JSON.parse_string(whole)
 	var places := []
-	for part: String in ["rooms", "links", "revive", "wildlife", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "kin"]:
+	for part: String in ["rooms", "links", "revive", "wildlife", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin"]:
 		places.append([part])
 		_of(home[part], [part], places)
 	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)
@@ -398,6 +398,7 @@ func _lived_in() -> Dictionary:
 	h.paintings_made = 1
 	h.colours = ["pigface", "banksia"]
 	h.sayings = {"a": 1}
+	h.berg = {"place": "sounding_caves", "since_utc": now - 50.0, "until_utc": now + 5000.0, "next_utc": null, "taken": [0], "told": false, "asked": true, "waits": true, "said_in": false, "finds": ["fibre", "driftwood", "driftwood"]}
 	h.wardrobe.loved = ["biscuit"]
 	Wardrobe.arrive_in(rules, "crab:%d" % int(rules.crabs.out()[0].uid), "bow", "pigface")
 	h.wildlife = {"met_utc": {"quokka": now - 1000.0}, "last_utc": {"quokka": now - 1000.0}, "gentle_utc": {"quokka": now - 900.0}, "kinds": {"quokka": {"brown": 2}}, "lines": {"quokka": 1}, "dry": 1}

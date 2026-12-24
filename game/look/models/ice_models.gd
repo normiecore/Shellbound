@@ -95,6 +95,40 @@ static func seal_head() -> ArrayMesh:
 		m.ball(Vector3(0.285, 0.032, 0), Vector3(0.026, 0.022, 0.032), Color("2b2430"), 8, 5))
 
 
+## Pebbles in a ring, carried here one at a time. One lies to the side, still being thought about.
+static func pebble_ring() -> ArrayMesh:
+	return _keep("pebble_ring", func(m: MeshKit) -> void:
+		m.stuff = "stone"
+		for i in 26:
+			var row := i % 2
+			var a := i * TAU / 26.0
+			var r := 0.30 + 0.05 * row + 0.015 * sin(i * 2.7)
+			m.ball(Vector3(cos(a) * r, 0.025 + 0.035 * (1 - row), sin(a) * r), Vector3(0.045, 0.032, 0.038) * (0.85 + 0.3 * absf(sin(i * 1.7))), m.vary([Color("6f7880"), Color("a59c90"), Color("8b6f64")][i % 3], 0.05), 6, 4)
+		m.ball(Vector3(0.52, 0.025, 0.12), Vector3(0.05, 0.036, 0.042), Color("5f8f8c"), 8, 5)
+		m.stuff = "")
+
+
+## A chair cut out of ice, low enough for a penguin, facing +z. It has begun to melt.
+static func chair() -> ArrayMesh:
+	return _keep("ice_chair", func(m: MeshKit) -> void:
+		m.ball(Vector3(0.03, 0.004, 0.06), Vector3(0.46, 0.008, 0.40), Color("7fc3d6"), 18, 4)  # What has melted of it.
+		m.ball(Vector3(0.40, 0.004, 0.30), Vector3(0.15, 0.007, 0.12), Color("7fc3d6"), 12, 4)
+		m.glow = -1.75
+		m.box(Vector3(0, 0.11, 0.0), Vector3(0.46, 0.22, 0.42), ICE, Vector3(0, 0.03, 0), 0.02)
+		m.box(Vector3(0, 0.40, -0.19), Vector3(0.44, 0.52, 0.10), ICE.lerp(SNOW, 0.35), Vector3(-0.12, 0.03, 0), 0.02)
+		m.ball(Vector3(0, 0.66, -0.23), Vector3(0.21, 0.07, 0.06), SNOW, 12, 6)
+		for side: float in [-1.0, 1.0]:
+			m.box(Vector3(side * 0.25, 0.20, 0.0), Vector3(0.10, 0.40, 0.42), ICE.lerp(DEEP, 0.18), Vector3(0, 0.03, 0), 0.02)
+		m.glow = 0.0)
+
+
+## A pack of cards, for the arm of the chair. The top one isn't quite straight.
+static func cards() -> ArrayMesh:
+	return _keep("cards", func(m: MeshKit) -> void:
+		m.box(Vector3(0, 0.02, 0), Vector3(0.075, 0.04, 0.11), Color("f3ead6"), Vector3.ZERO, 0.0)
+		m.box(Vector3(0.006, 0.043, 0.004), Vector3(0.075, 0.006, 0.11), Color("b23a32"), Vector3(0, 0.3, 0), 0.0))
+
+
 ## White blades along the edge of a terrace, given as a middle and half sizes.
 static func frost(middle: Vector3, half: Vector2) -> ArrayMesh:
 	return _keep("frost %s" % middle, func(m: MeshKit) -> void:
@@ -110,7 +144,64 @@ static func frost(middle: Vector3, half: Vector2) -> ArrayMesh:
 				m.blade(p + Vector3(m.rng.randf_range(-0.12, 0.12), -0.02, m.rng.randf_range(-0.12, 0.12)), out * 0.14 + Vector3(0, m.rng.randf_range(0.08, 0.20), 0), 0.035, ICE, SNOW, 0.1, 0.01))
 
 
+## The request stop: a post in a ring of stones, with a round sign that has a piece of ice on it. It stands on the ground.
+static func stop_post(m: MeshKit) -> void:
+	m.stuff = "wood"
+	m.stick(Vector3(0, -0.1, 0), Vector3(0.015, 1.62, 0), 0.048, Color("a58a68"), 9)
+	m.stuff = "stone"
+	for i in 6:
+		var a := i * TAU / 6.0 + 0.3
+		m.ball(Vector3(cos(a) * 0.15, 0.03, sin(a) * 0.15), Vector3(0.085, 0.065, 0.075), m.vary(Color("9aa0a4"), 0.05), 8, 5)
+	m.stuff = ""
+	var front := Vector3(0.015, 1.52, 0.055)
+	m.ball(front, Vector3(0.235, 0.235, 0.022), Color("fff4dc"), 22, 6)  # A cream rim, and blue glaze inside it.
+	m.ball(front + Vector3(0, 0, 0.012), Vector3(0.200, 0.200, 0.018), Color("2f6f8d"), 22, 6)
+	for p: Array in [[-0.055, 0.00, 0.075, 0.125], [0.045, -0.02, 0.070, 0.075]]:  # Two peaks and the sea under them.
+		var foot := front + Vector3(p[0], -0.055, 0.032)
+		m.quad(foot + Vector3(-p[2], 0, 0), foot + Vector3(p[2], 0, 0), foot + Vector3(p[1] + 0.012, p[3], 0), foot + Vector3(p[1] - 0.012, p[3], 0), SNOW, front - Vector3(0, 0, 0.2))
+	m.stick(front + Vector3(-0.13, -0.085, 0.030), front + Vector3(0.13, -0.085, 0.030), 0.011, Color("bfe0e6"), 5)
+
+
+## Its flag, on an arm that turns round its own beginning. Drawn as it is when it is up.
+static func stop_flag(m: MeshKit) -> void:
+	m.stuff = "brass"
+	m.ball(Vector3.ZERO, Vector3(0.035, 0.035, 0.03), Color("c79a4b"), 9, 6)
+	m.stuff = "wood"
+	m.stick(Vector3.ZERO, Vector3(0.10, 0.98, 0.0), 0.016, Color("8a6a4c"), 6)
+	m.stuff = "cloth"
+	m.surf(8, 5, func(u: float, v: float) -> Vector3:
+		var foot := Vector3(0.062 + 0.036 * v, 0.62 + 0.34 * v, 0)
+		return foot + Vector3(u * 0.44, -0.02 * u, 0.045 * sin(u * 5.0 + v * 0.8) * u),
+		func(u: float, v: float, _p: Vector3) -> Color: return Color("f6eedb") if absf(v - 0.5) < 0.17 and u > 0.06 and u < 0.94 else Color("d9583f"), false, false)
+	m.stuff = ""
+
+
+## A hanging curtain of light for the back of the night sky, all the way round it. UV is how far round and how high.
+static func lights() -> ArrayMesh:
+	var at := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var order := PackedInt32Array()
+	var n := 72
+	for i in n + 1:
+		for j in 2:
+			at.append(Vector3(sin(i / float(n) * TAU), j, cos(i / float(n) * TAU)))
+			uv.append(Vector2(i / float(n), j))
+		if i < n:
+			order.append_array([i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2])
+	var parts := []
+	parts.resize(Mesh.ARRAY_MAX)
+	parts[Mesh.ARRAY_VERTEX] = at
+	parts[Mesh.ARRAY_TEX_UV] = uv
+	parts[Mesh.ARRAY_INDEX] = order
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, parts)
+	return out
+
+
 ## Everything a build needs an improved copy of. For tests/collect.gd.
 static func make_all() -> void:
 	seal_body()
 	seal_head()
+	pebble_ring()
+	chair()
+	cards()

@@ -25,7 +25,8 @@ first two change, and players see none of them.
   where each lies).
 - Talking to somebody is `game.close.talk(node, name, lines, done)` in `play/close_up.gd`, which measures whoever it
   is and says at its top what else it can do. The bubble is `ui/bubble.gd`. A line that begins with `~ ` is about them and
-  has no tail; any other is what they say. An animal that speaks has `says` in `wildlife.json` or `crabs.json`. Who has
+  has no tail; any other is what they say. The view melts to a closer one and holds still, or flies there slowly for
+  whoever chose that in Settings, never with less movement. An animal that speaks has `says` in `wildlife.json` or `crabs.json`. Who has
   something new to say gets a small bubble with dots from `play/beckon.gd`. `close_test.gd` plays all of it, and
   `tests/close_shot.gd` takes pictures or a film.
 - `play/gauge.gd` counts frames, stutters and the phone's heat by place. Testers read and send it from Settings > More > For

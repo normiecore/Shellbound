@@ -205,6 +205,7 @@ func whole_story() -> void:
 
 
 func _by_hand(sim: Sim, id: String, now: float) -> void:
+	sim.on_ice = Berg.has_word(sim, id, now)  # Out onto the ice, for what is told only there.
 	for c: Dictionary in Named.chapters(id):
 		if Named.is_told(sim, id, c.id):
 			continue
