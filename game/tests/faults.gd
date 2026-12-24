@@ -166,6 +166,7 @@ func open_home(state := {}, at_once := false) -> void:
 	sim = main.sim
 	check(state.is_empty() or sim.state.save_id == state.save_id, "the home that was asked for is the one that opens")
 	await until(func() -> bool: return main.mode in [main.Mode.HOME, main.Mode.WAKING], "the home opens")
+	sim.mark_seen("asked_you")  # Nipper asks for the player's name in player_name_test, and nowhere in the middle of something else.
 	await until(func() -> bool: return at_once or main._close_for <= 0.0, "the view has shown what changed")
 	await wait(1.5)
 

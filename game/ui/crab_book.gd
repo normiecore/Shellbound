@@ -521,7 +521,7 @@ func show_crab(uid: int) -> void:
 		body.add_child(_words(play.say("wants" if int(c.for_uid) < 0 else "chosen", {"name": play.sentence(play.rules.name_of(c)), "when": play._when(c.ready_utc)}), 18))
 	_add_clothes(body, CrabPlay.key(c), c.kind)
 	_fill()
-	_column.add_child(_answer("Give it a name" if c.name == "" else "Change its name", _name_it.bind(uid)))
+	_column.add_child(_answer("Change its name", _name_it.bind(uid)))
 	_column.add_child(_answer("Let it rest in the nook" if c.out else "Ask it out into the garden", _switch.bind(uid, show_crab.bind(uid))))
 	if c.out and play.game.shore == null and not play.game.together.away.on():
 		_column.add_child(_dress_button(CrabPlay.key(c)))
@@ -538,7 +538,7 @@ func show_crab(uid: int) -> void:
 
 func _name_it(uid: int) -> void:
 	var c := play.rules.by_uid(uid)
-	var names: Array = play.game.words.small_crabs.names.duplicate()
+	var names: Array = play.rules.called[c.kind] + play.rules.more_names
 	names.shuffle()
 	var free := names.filter(func(n: String) -> bool: return not play.rules.mine().any(func(o: Dictionary) -> bool: return o.name == n))
 	names = free + names.filter(func(n: String) -> bool: return n not in free)  # Two may share one, once all are given out.

@@ -14,7 +14,7 @@ page is not about it.
 
 New
 - Nipper would like to know what to call you. It's in Settings too.
-- Animals that live at your home can have a name, and each has a page. Somebody may turn up who needs a little looking after.
+- Animals and crabs that come to live with you have a name already. Change it on their page if you like. Somebody may turn up who needs a little looking after.
 - The sewing basket isn't only for you any more, and there are new things to sew. Somebody at home may have opinions about it.
 - A potter's wheel comes sooner, and makes more than pots.
 - In mind now keeps everything anybody has asked for or mentioned, under the place it belongs to, with its steps. What you finish moves to Done. It's in the satchel, and under the line at the top left.

@@ -141,7 +141,7 @@ func case_whale_while_naming_a_small_crab() -> void:
 	await wait(9.0)
 	main.crabs.open_book("mine")
 	main.crabs.book.show_crab(1)
-	await press("Give it a name")
+	await press("Change its name")
 	await wait(4.0)
 	check(main._whale_t > 11.0 and button("You choose") != null, "the names are still there")
 	await press("You choose")

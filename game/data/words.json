@@ -996,7 +996,6 @@
   "choose": "Out in the garden: {count}. There is room for six.",
   "resting": "Anybody else is in the nook, quite happy.",
   "six": "Six are out already. Let one rest first.",
-  "names": ["Toast", "Bobbin", "Pickle", "Juniper", "Otis", "Fig", "Sprout", "Hazel", "Bean", "Clover", "Percy", "Nutmeg", "Plum", "Pip", "Moss", "Poppy", "Rusty", "Tansy", "Crumpet", "Gus"],
   "first": "It's coming too! There's always room for one more.",
   "nook": "I've put a crab nook in your satchel. Stand it anywhere, and they'll have somewhere to rest.",
   "brought": "{name} is coming home with you.",

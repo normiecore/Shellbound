@@ -321,6 +321,9 @@ static func step(sim: Sim, now: float) -> void:
 		if c.day != today:
 			_new_day(sim, c, today, now)
 		if not is_somebody(c):
+			if c.name == "" and c.from == "settled":  # It comes with one, and the player can give it another on its page.
+				c.name = Given.pick(sim, [data.settled[c.creature].called, data.names], int(c.uid))
+				sim.dirty = true
 			continue
 		if c.name == "" and c.from == "settled" and Named.is_met(sim, data.settled[c.creature].who):
 			give_name(sim, c, own_name(c), now)
