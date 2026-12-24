@@ -96,7 +96,7 @@ func light_dial() -> void:
 		seen[main.light_now()] = true
 		check(main.light_now() == light and main.hud.is_open(), "%s is one touch, and Settings stays out" % light)
 	check(seen.size() == 4, "all four times of day are there: %s" % [seen.keys()])
-	await tap_at(Vector2(40, 760))
+	await tap_at(Vector2(40, 300))
 	check(not main.hud.is_open(), "a touch beside it folds it away")
 	await wait(0.5)
 	main.light_override = ""
@@ -176,6 +176,7 @@ func hear_out() -> void:
 func later_visit(evening: int) -> void:
 	var before := news_marks()
 	await pick_from_cloth("settings", "settings")
+	await press("More")
 	await press("For testing")
 	await press("Skip a day")
 	await until(func() -> bool: return main.mode == main.Mode.HOME and not main.hud.is_open(), "evening %d opens at home" % evening)
@@ -558,6 +559,8 @@ func sight_of(plant: Dictionary) -> Vector2:
 			spot = (spot + Vector2([0, -7, 7, -14, 14][n / 3], 0)).round()  # A finger is told in whole points.
 			if is_instance_valid(main.tides._pelican) and main.screen_gap(main.tides._pelican.global_position + Vector3(0, 0.75, 0), spot) < main.REACH + 10.0:
 				continue  # A touch there is for the visitor.
+			if main.beckon._may_show() and main.beckon._here.any(func(who: Dictionary) -> bool: return main.beckon._spot(who) != Vector2.INF and spot.distance_to(main.beckon._spot(who) + BeckonMarks.MIDDLE) < Beckon.REACH + 10.0):
+				continue  # And there it is for whoever has something to say.
 			if main.hands.thing_at(spot) in [plant, sim.item_at(Sim.tile_of(plant))] and (main.hands.gap_to_thing < 15.0 or i == 6):  # Not one that only just counts.
 				if (i < 6 or n < 14) and ways.any(func(way: Vector2) -> bool: return main.hands.thing_at(spot + way).get("id") not in [plant.id, sim.item_at(Sim.tile_of(plant)).get("id")]):
 					continue  # Nor one where the wind may blow the next flower under the finger.
@@ -724,6 +727,11 @@ func open_pouch(kind: String, id: String) -> void:
 ## Opens the satchel, slides along the cloth to a thing, and either pulls it up or, for settings, taps it.
 func pick_from_cloth(kind: String, id: String) -> bool:
 	var cloth: Cloth = main.hud.cloth
+	if kind == "settings":  # Not in the satchel: the cog is always there.
+		await until(func() -> bool: return main.hud.cog_has(main.hud.cog.get_global_rect().get_center()), "the cog is there")
+		await tap_at(main.hud.cog.get_global_rect().get_center())
+		await until(func() -> bool: return main.hud.is_open(), "Settings open")
+		return true
 	await until(func() -> bool: return main.hud.satchel_shown() and main.mode in [main.Mode.HOME, main.Mode.PROW, main.Mode.SHORE], "the satchel is there")
 	await wait(0.6)
 	if not cloth.open:

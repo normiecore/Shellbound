@@ -107,7 +107,8 @@ func words() -> void:
 	main.open_testing()
 	await fits("testing")
 	await press("Back")
-	check(button("Credits") != null, "back from testing is settings")
+	check(button("More") != null, "back from testing is settings")
+	await press("More")
 	for file: String in ["licences/instruments", "licences/cereal", "licences/shaders", "audio/earshot-LICENSE", "audio/soundfont-LICENSE", "fonts/Alegreya-OFL", "fonts/Nunito-OFL"]:
 		check(not Credits._file("res://%s.txt" % file).is_empty(), "the credits page has the notice in " + file)
 	check(Engine.get_license_info().has("Apache-2.0"), "and the licence MoltenVK is under")
@@ -115,6 +116,7 @@ func words() -> void:
 	check(main.look.stage.render_target_update_mode == SubViewport.UPDATE_DISABLED, "the world rests behind the credits")
 	await press("Back")
 	check(not main.look.covered and await drawn_soon(), "and is drawn again after them")
+	await press("More")
 	await press("Privacy")
 	await fits("privacy")
 	var shown := "\n".join(main.hud.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.is_visible_in_tree()).map(func(l: Label) -> String: return l.text))
@@ -204,7 +206,7 @@ func pages() -> void:
 	for size: float in Paper.SIZES:
 		sim.state.options.text = size
 		main.apply_wishes()
-		for id: String in ["book", "postcard", "animals", "tides", "settings"]:
+		for id: String in ["make", "hopes", "book", "postcard"]:
 			await until(func() -> bool: return main.hud.satchel_shown(), "the satchel is there before " + id)
 			for i in 3:  # On a slow computer the last page may still be there, and would take the touch.
 				await process_frame
@@ -213,9 +215,17 @@ func pages() -> void:
 			await until(func() -> bool: return cloth.open and cloth.out > 0.95, "the cloth rolls out")
 			var at := cloth.pages.map(func(p: Dictionary) -> String: return p.id).find(id)
 			check(at >= 0, "%s is on the cloth" % id)
-			cloth.show_page(at)  # There are more than fit when the text is large.
+			check(cloth.widest_pages() == 0.0, "all the pages fit at size %s" % size)
 			await tap_at(cloth.middle_of_page(at))
-			await until(func() -> bool: return button("Credits") != null if id == "settings" else main.postcards.is_open() if id == "postcard" else main.hud.is_open(), "%s opens at size %s" % [id, size])
+			await until(func() -> bool: return main.satchel.mode == "making" if id == "make" else main.postcards.is_open() if id == "postcard" else main.hud.is_open(), "%s opens at size %s" % [id, size])
+			if id == "make":
+				await wait(0.3)
+				await tap_at(cloth.middle_of_page(0))
+				check(main.satchel.mode == "" and cloth.open, "and there is a way back to the satchel")
+			if id == "book":
+				for other: Array in main.satchel.shelf().slice(1):
+					await press(other[1])
+					check(main.satchel._read == other[0] and main.hud.is_open(), "%s is one touch from the other books" % other[1])
 			main.crabs.close_book()
 			main.postcards.close()
 			main.hud.close()
@@ -230,7 +240,7 @@ func pages() -> void:
 	sim.state.bag.stored_items = packed
 	await wait(1.0)
 	await tap_at(main.hud.cog.get_global_rect().get_center())
-	await until(func() -> bool: return button("Credits") != null, "the cog opens settings in one touch")
+	await until(func() -> bool: return button("More") != null, "the cog opens settings in one touch")
 	await fits("the fold at the largest size")
 	main.hud.close()
 	await wait(1.0)
@@ -263,7 +273,8 @@ func movement() -> void:
 
 ## The satchel at either thumb, zooming without a pinch, and no wide quick sweep for anybody.
 func one_thumb() -> void:
-	await settings("Satchel: right")
+	await settings("More")
+	await press("Satchel: right")
 	check(button("Satchel: left") != null, "the satchel can be at the left thumb")
 	await fits("settings for the left hand")
 	main.hud.close()
@@ -272,8 +283,11 @@ func one_thumb() -> void:
 	check(main.build.middle().x > main.hud.satchel.get_global_rect().end.x, "and Build is on its inner side")
 	await tap_at(main.hud.satchel.get_global_rect().get_center())
 	await until(func() -> bool: return main.hud.cloth.open, "it opens there")
+	await wait(0.6)
+	check(main.hud._closer.visible and main.hud._closer.position.x < 60.0, "and closes at the same thumb")
 	main.hud.cloth.open = false
-	await settings("Satchel: left")
+	await settings("More")
+	await press("Satchel: left")
 	await settings("Movement: less")
 	main.hud.close()
 	await wait(1.5)

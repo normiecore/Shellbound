@@ -199,6 +199,7 @@ func _build() -> void:
 	neighbours.build()
 	close.also.append(dressing.offer)
 	dressing.cast.append(neighbours.node_of)
+	dressing.cast.append(residents.node_of)
 	beckon.asks.append(residents.about)
 	hud.add_over(crab_button)
 	await get_tree().process_frame
@@ -777,7 +778,7 @@ func _aim_view(dt: float) -> void:
 	view.keep_out = Vector4(crab.position.x, 6.0, crab.position.z, 9.5) if shore else Vector4.ZERO
 	view.ground = _floor_under
 	view.sight = _look_over if shore else Callable()
-	view.v_offset = lerpf(view.v_offset, -maxf(hands.lift_view(), build.lift_view()) * view.zoom if mode == Mode.HOME else 0.0, 1.0 - exp(-dt * 6.0))
+	view.v_offset = lerpf(view.v_offset, -maxf(maxf(hands.lift_view(), hud.lift_view()), build.lift_view()) * view.zoom if mode == Mode.HOME else 0.0, 1.0 - exp(-dt * 6.0))
 	if quiet.aims(dt) or close.aims(dt):
 		pass
 	elif mode == Mode.PASTIME:
@@ -1058,8 +1059,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _slid >= TAP_SLIP:
 			hands.unpress()
 			crabs.unpress()
-			if hud.note.open and hud.note.held != "":  # The cloth of ideas lies over the garden.
-				pass
+			if hud.note.open and hud.note.held != "":  # The tray of ideas lies over the garden, and can be pulled down.
+				if event.position.y - _touch_from.y > Tray.PULLED and event.position.y - _touch_from.y > absf(event.position.x - _touch_from.x) * 1.2:
+					hud.note.open = false
 			elif not nipper.rub(_touch_from, event.position, event.relative) and not moods.strokes(event.position, _slid / maxf(_touch_for, 0.01)):
 				if _zooms:
 					_slide_zoom(event.relative.y)
@@ -1954,10 +1956,10 @@ func _label_things() -> void:
 # --- Settings, saving and the web page ------------------------------------------------------------------------
 
 
-func open_settings() -> void:
+func open_settings(more := false) -> void:
 	var testing: bool = ProjectSettings.get_setting("shellbound/test_version", false)
 	hud.open_settings(version_text(), {"sound": sound.on, "music": sound.music_on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(), "zoom": talks_by_zoom(), "left_hand": hud.left_hand,
-		"light": light_now(), "light_says": light_says(), "light_wants": hud.cog_wants, "testing": testing, "homes": backup.can() or backup.has_kept(), "privacy": not OS.has_feature("web")}, _on_settings)
+		"light": light_now(), "light_says": light_says(), "light_wants": hud.cog_wants, "testing": testing, "homes": backup.can() or backup.has_kept(), "privacy": not OS.has_feature("web")}, _on_settings, more)
 
 
 func open_testing() -> void:
@@ -1987,7 +1989,7 @@ func _on_settings(what: String) -> void:
 				"hand": value = not hud.left_hand
 			_keep_option(what, value)
 			apply_wishes()
-			open_settings()
+			open_settings(what in ["hand", "zoom"])
 		"name":
 			ask_name(func() -> void: pass)
 		"looks":

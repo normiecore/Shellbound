@@ -9,6 +9,7 @@ signal happened(kind: String, id: String)
 
 const HOUR := 3600.0
 const DAY := 86400.0
+const RIDE_WAITS := 5 * DAY  ## Away for longer than this, and the crab waits where somebody it carried has to get off.
 const VISIT_GAP := 2.0 * HOUR  ## Away for longer than this and coming back counts as a new visit.
 ## What is already in a new home: [thing, tile across, tile towards the face].
 const LEFT_BEHIND := [["tarp_shelter", 0, 0], ["washing_line", 3, 0], ["rug", 3, 2], ["lantern", 5, 2]]
@@ -147,7 +148,6 @@ func resume(saved: Dictionary, now: float) -> void:
 	elif now - last >= VISIT_GAP:
 		state.visit = {"started_utc": now, "number": int(state.get("visit", {}).get("number", 0)) + 1,
 			"creature_stepped": false}
-		_snapshot(now)
 	_bring_back(now)  # A home from before this was done may still hold such dates.
 	_advance_crab(now, true)
 	Berg.step(self, now, int(state.visit.number) != number)
@@ -155,6 +155,7 @@ func resume(saved: Dictionary, now: float) -> void:
 	_check_creatures(now)
 	_check_terraces(now)
 	if int(state.visit.number) != number:
+		_snapshot(now)  # Once everything has grown and whoever was to leave has left, or it would show the home of a month ago.
 		Tales.new_visit(self, now)
 		Cups.new_visit(self, now)
 		Bond.new_visit(self, now)
@@ -232,13 +233,16 @@ func _bring_back(now: float, by := 0.0) -> void:
 		return
 	if state.created_utc > now:
 		state.created_utc = minf(state.created_utc + by, now)
-	for dates: Dictionary in [state.crab.last_visit_utc, Tides.of(self).seen_utc, Tides.of(self).last_utc] + Favours.dates(self):
+	for dates: Dictionary in [state.crab.last_visit_utc, Tides.of(self).seen_utc, Tides.of(self).last_utc, state.cups_utc, state.cups_due_utc] + Favours.dates(self) + Named.dates(self):
 		for id: String in dates:
 			if dates[id] > now:
 				dates[id] = minf(dates[id] + by, now)
 	for shot: Dictionary in state.home_snapshots:
 		if shot.t > now:
 			shot.t = minf(shot.t + by, now)
+	for event: Dictionary in state.events:
+		if event.t > now:
+			event.t = minf(event.t + by, now)
 
 
 func seen(step: String) -> bool:
@@ -417,6 +421,11 @@ func mood(now: float, light: String) -> String:
 	return "content"
 
 
+## Whether a passenger is where they wanted to go. They get off when the player is back to see it.
+func _somebody_got_there() -> bool:
+	return Folk.seats(self).any(func(seat: Dictionary) -> bool: return Folk.has_landed(self, seat))
+
+
 func _depart(at: float) -> void:
 	var crab: Dictionary = state.crab
 	if crab.next_place == null or crab.next_place not in content.neighbours(crab.place):
@@ -474,7 +483,7 @@ func _advance_crab(now: float, was_away: bool) -> void:
 				_standing_told = true
 				happened.emit("standing", crab.next_place)
 			return
-		if was_away and moves >= content.rules.crab_moves_while_away_max:
+		if was_away and (moves >= content.rules.crab_moves_while_away_max or moves > 0 and now - state.last_seen_utc > RIDE_WAITS and _somebody_got_there()):
 			crab.leaves_utc = now + _own_stay() * 0.5
 			return
 		_depart(crab.leaves_utc)
@@ -1372,7 +1381,7 @@ func _check_creatures(now: float) -> void:
 		if id == Residents.CRABLETS:
 			continue
 		var step := steps.find(creature_step(id))
-		if step == steps.size() - 1 or not needs_met(id):
+		if step == steps.size() - 1 or step < 0 and not needs_met(id):  # Whoever is on the way comes, even if what they like is packed for a while.
 			continue
 		if step >= 0 and now - state.creatures[id].since_utc < content.rules.creature_step_min_hours * HOUR:
 			continue

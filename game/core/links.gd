@@ -123,7 +123,7 @@ static func _choose(sim: Sim) -> String:
 			out = []
 		if n == least:
 			out.append(id)
-	return out.pick_random() if not out.is_empty() else ""
+	return out[sim.rng.randi() % out.size()] if not out.is_empty() else ""
 
 
 ## A free tile next to the plant or the pond, where nothing lies or stands.
