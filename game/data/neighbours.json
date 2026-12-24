@@ -694,7 +694,11 @@
       }
      ],
      "say": "{you}! I said you'd come. I told Walter twice."
-    }
+    },
+    {"after": [{"heard": "m_olive_back"}], "say": "Olive's been on your crab. She told me what was after the first bit. It's on the list, under mine."},
+    {"after": [{"heard": "m_fitch_yes"}, {"told": "m_fitch_yes:ask"}], "say": "Fitch asked me about my mum. Straight out! Nobody does that. I did all the voices."},
+    {"after": [{"heard": "m_fitch_way"}], "say": "I found the caves! Fitch told me the way. There WAS a penguin. It WAS a bad time."},
+    {"after": [{"heard": "m_tam_well"}], "say": "Tam's been all the way over there. I asked what the best bit was. Tam's still thinking."}
    ]
   },
   "walter": {
@@ -1347,7 +1351,8 @@
       }
      ],
      "say": "Little Olive wants to be a dancer. She's got no rhythm and eight feet. She'll go far."
-    }
+    },
+    {"after": [{"heard": "r_olive"}], "say": "I minded the towels for Olive. A small part. No lines. I was very good in it."}
    ]
   },
   "sid": {
@@ -1579,7 +1584,10 @@
       }
      ],
      "say": "{you}. It's not much of a name. I've heard worse. I've got worse."
-    }
+    },
+    {"after": [{"heard": "m_olive_cat"}], "say": "There was a cat, after all. It does towels."},
+    {"after": [{"heard": "m_fitch_glasses"}], "say": "I gave the map one his glasses back. He put them on and said, 'Oh, you're a gull.' Nine years."},
+    {"after": [{"heard": "sid:shrug"}, {"heard": "m_tam_well"}], "say": "Tam told me there's nothing to do here. It took an hour. I've had shorter afternoons."}
    ],
    "things": {
     "row": "~ Things, laid out in a row. Nobody's meant to touch them. That's what the row is for.",

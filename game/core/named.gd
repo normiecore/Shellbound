@@ -122,7 +122,7 @@ static func ready(sim: Sim, id: String, now: float) -> Dictionary:
 static func _fits(sim: Sim, id: String, chapter: Dictionary, now: float) -> bool:
 	if is_met(sim, id) and nights(of(sim)[id].told.values().max(), now) < int(chapter.get("nights", 1)) and (chapter.has("nights") or chapter.has("tender") or not _has_missed(sim, id, now)):
 		return false
-	if chapter.has("tender") and _was_tender(sim, now):
+	if chapter.has("tender") and was_tender(sim, now):
 		return false
 	return chapter.get("with", []).all(func(other: String) -> bool: return is_met(sim, other)) and Deeds.met(sim, chapter.get("after", []))
 
@@ -135,12 +135,12 @@ static func _has_missed(sim: Sim, id: String, now: float) -> bool:
 
 
 ## Whether something sad has been told since yesterday, by anybody. One is enough for a day.
-static func _was_tender(sim: Sim, now: float) -> bool:
+static func was_tender(sim: Sim, now: float) -> bool:
 	for id: String in of(sim):
 		for c: Dictionary in chapters(id):
 			if c.has("tender") and is_told(sim, id, c.id) and nights(of(sim)[id].told[c.id], now) < 1:
 				return true
-	return false
+	return Folk.was_tender(sim, now)
 
 
 ## The lines of a chapter that hold for this home, in order.

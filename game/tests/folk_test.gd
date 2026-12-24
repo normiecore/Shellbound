@@ -21,6 +21,7 @@ func _initialize() -> void:
 	test_ride()
 	test_bartle_home_early()
 	test_old_home()
+	test_asks_first()
 	test_story()
 	print("%d problems" % failed)
 	quit(mini(failed, 1))
@@ -329,6 +330,27 @@ func test_old_home() -> void:
 
 
 ## Somebody who looks in once a day, talks to whoever is on the beach the crab is at, and does most of what comes up.
+## Something sad is asked first, can wait for another day, and comes once a day whoever tells it.
+func test_asks_first() -> void:
+	var sim := opening(61)
+	var now: float = sim.state.last_seen_utc
+	Folk.of(sim).last.olive = 1
+	sim.talk("olive")
+	for id: String in Folk.moments():
+		if Folk.moments()[id].who == "olive" and id != "m_olive_eleventh":
+			Favours.tell(sim, id, now - 3 * DAY)
+	for who: Array in [["walter", "voice"], ["walter", "after"]]:
+		Named.of(sim).get_or_add(who[0], {"told": {}, "said": {}, "did": {}}).told[who[1]] = now - 3 * DAY
+	var what := Folk.next(sim, "olive")
+	check(what.id == "m_olive_eleventh" and what.has("tender"), "Olive asks first: %s" % what)
+	Folk.put_off(sim, "m_olive_eleventh")
+	check(Folk.next(sim, "olive").id != "m_olive_eleventh", "another day is another day")
+	again(sim)
+	check(Folk.next(sim, "olive").id == "m_olive_eleventh", "and then she asks again")
+	Folk.heard(sim, "olive", Folk.next(sim, "olive"), sim.state.last_seen_utc)
+	check(Named.was_tender(sim, sim.state.last_seen_utc) and not Named.was_tender(sim, float(sim.state.last_seen_utc) + 2 * DAY), "nobody else tells something sad that day")
+
+
 func test_story() -> void:
 	var spread := []
 	for home in 12:  # With six, what came up at all hung on where the crab happened to walk.
@@ -340,7 +362,7 @@ func test_story() -> void:
 		r.seed = 90 + home
 		var told_on := {}
 		var got := []
-		for day in range(1, 91):
+		for day in range(1, 151):
 			var now := START + day * DAY + r.randf_range(-2.0, 2.0) * H
 			var state: Dictionary = JSON.parse_string(JSON.stringify(sim.state))
 			sim.by_night = day % 2 == 0
@@ -370,7 +392,7 @@ func test_story() -> void:
 				if not told_on.has(id):
 					told_on[id] = day
 		spread.append(told_on)
-		check(teas.size() >= 6 and teas.size() <= 22, "somebody drops in now and then: %d times" % teas.size())
+		check(teas.size() >= 10 and teas.size() <= 36, "somebody drops in now and then: %d times" % teas.size())
 		if OS.has_environment("DAYS"):
 			var by_day := {}
 			for id: String in told_on:
@@ -384,7 +406,8 @@ func test_story() -> void:
 		days.sort()
 		if OS.has_environment("DAYS"):
 			print("  %s: %s" % [id, days])
-		check(days[7] < 90 or id in ["m_flour", "m_dropped", "m_from_somebody"], "%s comes up within three months in two homes of three: %s" % [id, days])
+		var last: bool = id in ["m_dot_last", "m_chairs_two", "m_chairs_ink"]  # The ends of what goes on longest.
+		check(days[7] < (150 if last else 90) or id in ["m_flour", "m_dropped", "m_from_somebody"], "%s comes up within %s months in two homes of three: %s" % [id, "five" if last else "three", days])
 
 
 ## The people talk about the animals with a name too, so somebody has to have listened to those. Whatever they need is done.

@@ -176,6 +176,8 @@ func _busy() -> void:
 			_pole_to[1] = Vector3(0.9, -0.4, 0.0)
 			_chest_to.x = -0.05
 			_nod_to = Vector3(-0.08, 0, -0.05)
+		"sip":
+			_nod_to.x = -0.06
 		"watch":
 			_hand_to[1] = Vector3(0.33, 1.24, 0.26)
 			_pole_to[1] = Vector3(0.9, -0.4, 0.0)
