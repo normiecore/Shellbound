@@ -167,6 +167,9 @@ func live(name: String, seed_value: int, file: String) -> Dictionary:
 				open[task.id] = [far, n]
 			elif n - open[task.id][1] == LONG_OPEN:
 				out.stood[task.id] = [day, Tasks.next_step(task).get("text", "")]
+		for id: String in open.keys():  # Done, or gone for now. Another of its name starts afresh.
+			if not tasks.any(func(task: Dictionary) -> bool: return task.id == id):
+				open.erase(id)
 		if n % 30 == 0 or now + 1.0 >= end:
 			out.piles.append(piles(day))
 		if OS.has_environment("LOG"):
@@ -385,7 +388,9 @@ func animals(place: String, light: String) -> void:
 				seats[where.spot] = 2
 	seats.flowers = 2
 	var weather: String = "clear" if r.randf() < 0.75 else pick(["rain", "mist"])
-	for one: Dictionary in Wildlife.about(sim, place, light, weather, seats):
+	var here := Wildlife.about(sim, place, light, weather, seats)
+	Wildlife.landed(sim, here)
+	for one: Dictionary in here:
 		if r.randf() < 0.6:
 			Wildlife.meet(sim, one.id, one.kind, t)
 			Wildlife.line(sim, one.id, light)
