@@ -146,7 +146,9 @@ func talk(who: String) -> void:
 	var chapter := Named.ready(sim, who, now)
 	if chapter.is_empty():
 		Named.share(sim, who, now)
-		_say(who, [Sayings.of(sim, "again " + who, Named.about(who).again)], Callable())
+		var words := Named.small_talk(sim, who)
+		Named.heard(sim, who, words)
+		_say_all(Residents.parts(who, [words]), Callable())
 		return
 	_say_all(Residents.parts(who, Residents.lines(sim, who, chapter)), func() -> void:
 		var all_met := Residents.unmet(sim).is_empty()
@@ -159,7 +161,8 @@ func talk(who: String) -> void:
 ## One after another. Each part is [who, line, line...].
 func _say_all(parts: Array, done: Callable) -> void:
 	if parts.is_empty():
-		done.call()
+		if done.is_valid():
+			done.call()
 		return
 	var part: Array = parts.pop_front()
 	_say(part[0], part.slice(1), _say_all.bind(parts, done))

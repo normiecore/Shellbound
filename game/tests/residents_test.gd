@@ -37,7 +37,7 @@ func _initialize() -> void:
 func written() -> void:
 	for id: String in Residents.LINE:
 		var first: Dictionary = Named.chapters(id)[0]
-		var said: Array = Named.about(id).again + first.says + first.get("new", []) + first.get("late", [])
+		var said: Array = Named.about(id).lines + first.says + first.get("new", []) + first.get("late", [])
 		check(said.all(func(l: String) -> bool: return l.length() <= 110), "%s keeps it short" % id)
 		check([first.says, first.get("new", []), first.get("late", [])].all(func(l: Array) -> bool: return l.size() <= 4), "%s says no more than four things at once" % id)
 

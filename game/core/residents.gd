@@ -25,7 +25,7 @@ static func unmet(sim: Sim) -> Array:
 
 ## When the last of them said hello, or 0 while somebody hasn't.
 static func met_utc(sim: Sim) -> float:
-	var at := LINE.map(func(id: String) -> float: return float(Named.of(sim).get(id, Named.NEW).since_utc))
+	var at := LINE.map(func(id: String) -> float: return Named.of(sim).get(id, Named.NEW).told.get("met", 0.0))
 	return 0.0 if 0.0 in at else at.max()
 
 
@@ -46,7 +46,7 @@ static func lines(sim: Sim, id: String, chapter: Dictionary) -> Array:
 static func parts(id: String, all: Array) -> Array:
 	var out := []
 	for l: String in all:
-		var who := l.get_slice(": ", 0) if l.get_slice(": ", 0) in LINE else id
+		var who := l.get_slice(": ", 0) if Named.all().has(l.get_slice(": ", 0)) else id
 		var said := l.trim_prefix(who + ": ")
 		if out.is_empty() or out[-1][0] != who:
 			out.append([who])

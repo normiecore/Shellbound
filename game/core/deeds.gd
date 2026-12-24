@@ -13,7 +13,9 @@ extends RefCounted
 ## tide, letters, met, talks, crab, crab_age, favour, told, milestone, cup, walks, visits, days, presents, scratches, seen.
 ## "bond" is how many different days have been spent with the giant crab, and once true is always true.
 ## {"neighbour": "bo", "n": 2} is how many chapters of somebody's story have been told, and {"chose": "bo:question", "is": "answer"}
-## what the player answered in it. Both stay true.
+## what the player answered in it. {"chapter": "bo:wave"} is one chapter that has been told, and {"heard": "bo:wave"} is the same
+## a night later, when word has got round. That one also takes a moment of the people's: {"heard": "m_case"}. {"view": "bo:easy"}
+## is how somebody sees the player and {"tie": "bo_pim:speaking"} how two of them get on, from that stage on. All of these stay true.
 ## Only while it lasts: placed, tag, garden, things, worn, have, crabs, night, at.
 
 const DAY := 86400.0
@@ -22,7 +24,11 @@ const COUNTS := ["letters", "walks", "visits", "days", "presents", "scratches", 
 ## Kinds where "n" is how many of the same one.
 const OF_ONE := ["talks", "placed", "tag", "have", "crab_age", "neighbour"]
 const LISTS := ["been", "grown", "made", "terrace", "settled", "cooked", "sewed", "found", "secret", "wonder", "choice", "tide", "met",
-	"crab", "favour", "told", "milestone", "cup", "seen", "worn", "at"]
+	"crab", "favour", "told", "milestone", "cup", "seen", "worn", "at", "chapter", "heard"]
+## Kinds that are asked for one at a time, by name.
+const BY_NAME := ["chose", "view", "tie"]
+## Kinds that can stop being so.
+const PASSING := ["placed", "tag", "garden", "things", "worn", "have", "crabs", "crab_age", "night", "at"]
 
 
 ## Whether everything asked for is so. Nothing asked for is always so.
@@ -54,6 +60,8 @@ static func count(sim: Sim, want: Dictionary) -> int:
 	if kind == "chose":
 		var answer := Named.chosen(sim, which.get_slice(":", 0), which.get_slice(":", 1))
 		return int(answer != "" and answer == want.get("is", answer))
+	if kind in ["view", "tie"]:
+		return int(Ties.has_come(sim, kind, which))
 	if kind == "choice" and want.has("is"):
 		return int(sim.state.choices.get(which, "") == want.is)
 	if kind == "grown" and which is String and which != "any" and most > 1:  # So many of one plant, in flower now.
@@ -136,11 +144,13 @@ static func fault(content: Content, wants: Array) -> String:
 		if want.has("any") and want.any is Array or want.has("not"):
 			continue
 		var kind := kind_of(want)
-		if kind not in COUNTS + OF_ONE + LISTS + ["night", "chose"]:
+		if kind not in COUNTS + OF_ONE + LISTS + BY_NAME + ["night"]:
 			return "nobody knows what '%s' is" % kind
 		var which: Variant = want[kind]
 		if kind in COUNTS and not (which is float or which is int):
 			return "'%s' wants a number" % kind
+		if kind in ["view", "tie"] and not Ties.is_known(kind, which):
+			return "there is no %s called '%s'" % [kind, which]
 		var known := _known(content, kind)
 		if known.is_empty():
 			continue
@@ -148,6 +158,14 @@ static func fault(content: Content, wants: Array) -> String:
 			if id is String and id != "any" and id not in known:
 				return "there is no %s called '%s'" % [kind, id]
 	return ""
+
+
+## Whether wants that hold will go on holding.
+static func is_lasting(wants: Array) -> bool:
+	return wants.all(func(w: Dictionary) -> bool:
+		if w.has("any") and w.any is Array:
+			return is_lasting(w.any)
+		return not w.has("not") and kind_of(w) not in PASSING + ["view", "tie"])
 
 
 ## Every id there is of a kind, or nothing where there is no list to check against.
@@ -167,7 +185,26 @@ static func _known(content: Content, kind: String) -> Array:
 		"met", "talks": return content.people.keys()
 		"cup": return Cups.all().keys()
 		"neighbour": return Named.all().keys()
+		"chapter": return _chapters()
+		"heard": return _chapters() + Folk.moments().keys() + Folk.rides().keys()
+		"chose": return _questions()
 	return []
+
+
+static func _chapters() -> Array:
+	var out := []
+	for id: String in Named.all():
+		out.append_array(Named.chapters(id).map(func(c: Dictionary) -> String: return "%s:%s" % [id, c.id]))
+	return out
+
+
+static func _questions() -> Array:
+	var out := []
+	for id: String in Named.all():
+		for c: Dictionary in Named.chapters(id):
+			if c.has("choice"):
+				out.append("%s:%s" % [id, c.choice.id])
+	return out
 
 
 # --- Where each kind is kept ------------------------------------------------------------------------------------------
@@ -267,6 +304,15 @@ static func _dates(sim: Sim, kind: String) -> Dictionary:
 				out[id] = float(sim.crabs.data.book[id].met_utc)
 		"told":
 			out.merge(s.get("favours", {}).get("told", {}))
+		"chapter", "heard":
+			for id: String in Named.of(sim):
+				for chapter: String in Named.of(sim)[id].told:
+					out["%s:%s" % [id, chapter]] = float(Named.of(sim)[id].told[chapter])
+			if kind == "heard":
+				out.merge(s.get("favours", {}).get("told", {}))
+				for id: String in out.keys():
+					if Named.nights(float(out[id]), float(s.last_seen_utc)) < 1:
+						out.erase(id)
 		"milestone":
 			out.merge(s.get("milestones_utc", {}))
 		"cup":
