@@ -27,7 +27,7 @@
  "worn_at_first": ["rain_hat", "yellow_coat"],
  "on_the_line_at_first": ["striped_shirt", "scarf"],
  "dyes": {"pigface": "e0679a", "sea_spinach": "5f9a58", "lilly_pilly": "b8405a", "moonflower": "f4f0e4", "taro": "9a7fae", "sea_daisy": "f0c93e", "beach_glory": "7a5cae", "ginger": "cf3b3b", "banksia": "b5603a", "paper_daisy": "f3d9a0", "coast_rosemary": "7f93c4", "silver_grass": "a9b8b0", "finger_lime": "a9b84a", "coconut": "8a6246", "pandanus": "e8883a", "grass_tree": "d8c08a"},
- "tastes_note": "What each kind of small crab or animal thinks of clothes: the one it loves, colours it is fond of, and perhaps one it won't have on. Somebody with a story of their own has a line under their own key instead, such as crablet:pim, which goes before their kind.",
+ "tastes_note": "What each kind of small crab or animal thinks of clothes: the one it loves, colours it is fond of, and perhaps one it won't have on. Somebody with a story of their own has a line under their own key instead, such as crablet:pim or named:norris, which goes before their kind. What else such a line can have is in core/wardrobe.gd.",
  "tastes": {
   "biscuit": {"loves": "paper_hat", "colours": ["paper_daisy", "coconut", "grass_tree"], "say": "{name} looks inside the paper hat for crumbs, then wears it in case some turn up."},
   "pebble": {"loves": "gumnut_hat", "colours": ["silver_grass", "moonflower"], "wont": "bell_ribbon", "say": "{name} pulls the hat down and sits very still. Now it's a pebble with a lid."},
@@ -61,7 +61,17 @@
   "flying_fox": {"loves": "scarf", "colours": ["pandanus", "lilly_pilly"], "say": "{name} is upside down, so the scarf hangs up. It's thought about this."},
   "little_penguin": {"loves": "bow", "colours": ["coast_rosemary", "silver_grass"], "say": "{name} was already dressed for a party. The bow makes it official."},
   "wombat": {"loves": "scarf", "colours": ["coconut", "banksia"], "wont": "straw_hat", "say": "{name} sits down on the end of the scarf, so nobody can take it back."},
-  "bowerbird": {"loves": "bow", "colours": ["coast_rosemary", "beach_glory"], "say": "{name} turns round three times and looks to see who is watching."}
+  "bowerbird": {"loves": "bow", "colours": ["coast_rosemary", "beach_glory"], "say": "{name} turns round three times and looks to see who is watching."},
+  "named:button": {"loves": "paper_hat", "colours": ["coast_rosemary", "beach_glory"], "say": "{name} finds writing inside the hat. A hat that's also a list. He has to sit down.", "own": "{name} holds on to his button with both hands. That's where the button goes."},
+  "named:walter": {"loves": "night_cap", "colours": ["coast_rosemary", "moonflower"], "wont": "flower_crown", "say": "{name} says nothing for some time. It matches the towel.", "no": "{name} looks at the {thing}, and slides an inch lower. Too much fuss.", "own": "There's a towel there already, and it's a good one."},
+  "named:pearl": {"loves": "flower_crown", "colours": ["sea_daisy", "grass_tree"], "wont": "paper_hat", "say": "{name} wears it as if there had always been flowers.", "no": "{name} turns her shoulder to the {thing}, but not very far.", "own": "{name} has one pearl, and nothing that goes near it."},
+  "named:doris": {"loves": "neckerchief", "colours": ["coconut", "banksia"], "say": "{name} wipes her nose with a corner of the neckerchief. It's going to be useful.", "own": "{name} doesn't hold with hats. They come off in tunnels."},
+  "named:norris": {"loves": "woolly_hat", "colours": ["silver_grass", "coconut", "moonflower"], "dyed": true, "say": "{name} has a hat for the early one. He nearly says something nice.", "no": "{name} couldn't possibly, not in that colour. People would look. Something quieter, or grey.", "own": "{name} has a scarf. It's grey, and it's enough."},
+  "named:ingrid": {"loves": "scarf", "colours": ["sea_daisy", "ginger"], "say": "{name} tells everybody on the ice about the scarf, and then the next piece of ice.", "own": "Nothing stays on up there. {name} thinks that's very funny."},
+  "named:sid": {"loves": "scarf", "colours": ["silver_grass", "moonflower"], "only": ["scarf", "woolly_hat"], "one": true, "after": [{"chapter": "sid:back"}], "say": "{name} looks the other way. The scarf is staying on, though.", "no": "{name} drops the {thing} on your foot."},
+  "named:monty": {"bare": true, "no": "{name} has a bow tie, and it's blue. He looks at the {thing}, then at you, and says nothing, kindly."},
+  "named:agnes": {"bare": true, "no": "{name} looks at the {thing} for a while. She's got a shell."},
+  "named:keith": {"bare": true, "no": "{name} is looking at the sea. The {thing} isn't there, and neither are you."}
  },
  "say": {
   "head": ["{name} looks up to see it, which moves it. So it looks up again.", "{name} walks round once, slowly, so everybody has seen.", "{name} holds quite still, in case it falls off. It doesn't."],

@@ -14,6 +14,7 @@ const HANGS := ["scarf", "neckerchief"]  ## Long enough in front to touch the gr
 
 ## Where clothes sit on each kind of animal, at rest, in its own space.
 ##   head   [joint, where the hat's rim is, half the width of the head there, how far it tips back in radians]
+##          and for somebody with feathers standing up on top, how high they reach under a hat
 ##   neck   [joint, middle of the neck, how far it reaches to the side and to the front, which way the neck leans forward]
 ##          and for somebody low to the ground, where the front of it goes instead: [place, size, how much of its length hangs down, lean]
 ## Without a "head", hats don't stay on.
@@ -27,6 +28,14 @@ const SEATS := {
 	"little_penguin": {"head": ["head", Vector3(0, 0.400, 0.022), 0.052, -0.10], "neck": ["body", Vector3(0, 0.288, 0.012), Vector2(0.070, 0.066), 0.12]},
 	"wombat": {"head": ["head", Vector3(0, 0.292, 0.150), 0.092, -0.12], "neck": ["body", Vector3(0, 0.196, 0.085), Vector2(0.140, 0.120), 1.05]},
 	"bowerbird": {"head": ["head", Vector3(0, 0.202, 0.056), 0.031, -0.10], "neck": ["head", Vector3(0, 0.158, 0.048), Vector2(0.040, 0.040), 0.40]},
+	# Those with a name. What they came in is drawn on them, and only where there is room is there a place for something more.
+	"button": {"head": ["head", Vector3(0, 0.196, 0.062), 0.048, -0.16]},
+	"walter": {"head": ["head", Vector3(0, 0.366, 0.082), 0.092, -0.10]},
+	"pearl": {"head": ["head", Vector3(0, 0.366, 0.040), 0.062, -0.10]},
+	"doris": {"neck": ["body", Vector3(0, 0.205, 0.108), Vector2(0.140, 0.122), 1.10]},
+	"norris": {"head": ["head", Vector3(0, 0.400, 0.022), 0.060, -0.10, 0.416]},
+	"ingrid": {"neck": ["body", Vector3(0, 0.395, 0.0), Vector2(0.090, 0.080), 0.10]},
+	"sid": {"head": ["head", Vector3(0, 0.300, 0.102), 0.034, -0.06, 0.317], "neck": ["neck", Vector3(0, 0.232, 0.086), Vector2(0.036, 0.036), 0.35]},
 }
 
 static var _made := {}
@@ -80,12 +89,24 @@ static func _joined(a: Animal, on: Array) -> ArrayMesh:
 	var own := Skins.parts(a.id, a.kind)
 	var j := Join.new()
 	j.add_parts(own, Transform3D.IDENTITY, 0)
+	var head: Array = SEATS[a.id].get("head", [])
+	if head.size() > 4 and on.any(func(part: Array) -> bool: return part[1] == head[0] and part[2].origin == head[1]):
+		_tuck(j, head[4], head[1])
 	j.bones = own[0][Mesh.ARRAY_BONES].duplicate()
 	j.weights = own[0][Mesh.ARRAY_WEIGHTS].duplicate()
 	j.least = FINE
 	for part: Array in on:
 		j.add(part[0], part[2], a.names[part[1]])
 	return j.mesh()
+
+
+## Presses down and in whatever stands up higher than this, so that it doesn't come through the hat.
+static func _tuck(j: Join, high: float, under: Vector3) -> void:
+	for i in j.points.size():
+		var p := j.points[i]
+		if p.y > high:
+			j.points[i] = p.lerp(under, minf(1.0, (p.y - high) * 40.0))
+			j.points[i].y = high
 
 
 ## The hats people wear. Only the crown is drawn again, with fewer and larger flowers: on a frog the nine small ones are a

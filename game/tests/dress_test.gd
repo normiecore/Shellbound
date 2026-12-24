@@ -24,6 +24,7 @@ func play() -> void:
 	await a_colour()
 	await the_frog()
 	await from_its_page()
+	await somebody_with_a_name()
 	await kept()
 
 
@@ -136,6 +137,41 @@ func the_frog() -> void:
 	check(bodies.size() == 1 and bodies[0].get_meta("worn", {}).has("head"), "and is drawn in it")
 	await picture("frog")
 	main.hud.close()
+
+
+## Norris, who doesn't care for bright colours, put out in the garden for this.
+func somebody_with_a_name() -> void:
+	main.hud.close()
+	var norris := Animal.make(main.look, "norris", 0)
+	main.home.add_child(norris)
+	norris.position = main.home.tile_middle(Vector2i(4, 5))
+	main.dressing.cast.append(func(id: String) -> Node: return norris if id == "norris" else null)
+	var middle := func() -> Vector3: return norris.global_position + Vector3(0, 0.25, 0)
+	Wardrobe.find(sim, "woolly_hat", main.clock.now())
+	await see(middle)
+	await pull("garment", str(int(own("woolly_hat").uid)))
+	await over(middle)
+	check(own("woolly_hat").at == "basket", "Norris won't have a red hat")
+	own("woolly_hat").dye = "silver_grass"
+	check(main.dressing.offer({"who": "norris"}).is_empty(), "nobody offers clothes to somebody they haven't met")
+	Named.of(sim).norris = Named.NEW.duplicate(true)
+	Named.of(sim).norris.told.first = main.clock.now()
+	var offered: Array = main.dressing.offer({"who": "norris"})
+	check(offered.size() == 2 and main.dressing.offer({"who": "norris"}).is_empty(), "it is offered once after a talk")
+	if offered.is_empty():
+		return
+	offered[1].call()
+	await until(func() -> bool: return main.hud.cloth.out > 0.95, "what he could wear is laid out")
+	var things: Array = main.hud.cloth.things
+	check(things.all(func(t: Dictionary) -> bool: return Wardrobe.about(t.id if t.kind == "sew" else Wardrobe.by_uid(sim, int(t.id)).id).slot == "head"), "and only hats, because he has a scarf")
+	main.satchel._choose(things.filter(func(t: Dictionary) -> bool: return t.id == str(int(own("woolly_hat").uid)))[0], 0)
+	await wait(0.5)
+	check(Wardrobe.on(sim, "named:norris").get("head", {}).get("id") == "woolly_hat" and norris.get_meta("worn", {}).has("head"), "a grey one is another matter")
+	await wait(1.0)
+	await picture("norris")
+	main.hud.close()
+	main.dressing.cast.clear()
+	norris.queue_free()
 
 
 func from_its_page() -> void:
