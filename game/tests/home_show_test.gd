@@ -25,6 +25,7 @@ func play() -> void:
 	await picture_line()
 	await water_and_notes()
 	kept_small()
+	await in_front_of_the_cabinet()
 
 
 func signs() -> void:
@@ -179,3 +180,25 @@ func kept_small() -> void:
 	check(JSON.stringify(sim.state.paintings).length() < 32000, "they are small in the save: %d" % JSON.stringify(sim.state.paintings).length())
 	var broken := PaintingModels.mesh({"id": "x", "w": 24, "h": 18, "dabs": "AAAA"}, 0.8, 0.6)
 	check(broken.get_surface_count() == 1, "a damaged one can still be drawn")
+
+
+## The player and a tall shelf in front of a cabinet are left out of the picture from close by, and nothing else is.
+func in_front_of_the_cabinet() -> void:
+	await clear()
+	put("cabinet", Vector2i(2, 2))
+	put("keepsake_shelf", Vector2i(2, 4))
+	put("log_stool", Vector2i(5, 2))
+	main.person.position = main.home.things[int(thing("cabinet").uid)].position + Vector3(0.2, 0, 1.0)
+	var seen := func(id: String) -> bool: return main.home.things[int(thing(id).uid)].visible
+	main.shelf.open(thing("cabinet"))
+	await until(func() -> bool: return main.close.has_view() and main.view.held == 0.0 and main.hud.cloth.out > 0.95, "the cabinet is seen from close by")
+	await picture("cabinet_clear")
+	check(not main.person.visible, "the player does not stand in front of it")
+	check(not seen.call("keepsake_shelf"), "nor does anything tall")
+	check(seen.call("cabinet") and seen.call("log_stool"), "what is beside it stays")
+	main.home.refresh()
+	check(not seen.call("keepsake_shelf"), "also when something is put there")
+	main.hud.cloth.open = false
+	await until(func() -> bool: return not main.close.has_view() and main.view.held == 0.0, "and back")
+	await wait(0.5)
+	check(main.person.visible and seen.call("keepsake_shelf"), "and all of them are there again")

@@ -414,6 +414,9 @@ func _lived_in() -> Dictionary:
 	var ride: String = Folk.rides().keys()[0]
 	h.folk.aboard = [{"id": ride, "who": Folk.rides()[ride].who, "walks": 1, "visit": 80}]
 	h.friends.seen = ["norris", "little_one"]
+	for item: Dictionary in h.home.items.filter(func(i: Dictionary) -> bool: return i.id in ["cabinet", "table"]):
+		item.shows = ["k_button", "s_teapot"]
+		item.spots = [2, 0]
 	return h
 
 

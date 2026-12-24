@@ -48,6 +48,7 @@ var _speaks: Node3D  ## Whose head the bubble is over just now.
 var _told := false  ## Whether the line is about them, and isn't theirs.
 var _ended := Callable()
 var _left_out: Array[Node3D] = []  ## Who isn't drawn meanwhile, because they stood in front.
+var _things_out: Array[int] = []  ## The same for furniture and plants.
 var _how := {}  ## How a thing is looked at, if it is one. See look_at_thing.
 var _stays := Callable()
 var _looked := false  ## Whether that has been seen to since the view came in.
@@ -275,16 +276,14 @@ func _way_to_look() -> float:
 	var at: Vector3 = node.global_position + _middle
 	var to: Vector3 = game.person.global_position - at
 	var front: float = atan2(to.x, to.z) if Vector2(to.x, to.z).length() > 0.4 else now
-	if _how.has("front"):
-		front = _how.front if _how.front < INF else now
-		now = front  # A shelf is only of use from in front.
+	if not _how.is_empty():  # A shelf is only of use from in front. What stands there is left out of the picture.
+		return _how.front if _how.front < INF else now
 	var best := now
 	var least := INF
 	for i in range(-12, 13):
 		var yaw := now + i * TURN / 12.0
 		var cost := 1.3 * absf(yaw - now) + 2.0 * maxf(0.0, absf(wrapf(yaw - front, -PI, PI)) - SIDE)
-		if _how.is_empty():
-			cost += 1.2 * maxf(0.0, 0.45 - absf(wrapf(yaw - front, -PI, PI)))  # The player stands there.
+		cost += 1.2 * maxf(0.0, 0.45 - absf(wrapf(yaw - front, -PI, PI)))  # The player stands there.
 		cost += 3.0 * _in_the_way(at, Vector2(sin(yaw), cos(yaw)))
 		if cost < least:
 			least = cost
@@ -357,13 +356,29 @@ func _leave_out() -> void:
 		if is_instance_valid(group) and group.is_visible_in_tree():
 			for pal: SmallCrabs.Pal in group.pals:
 				about.append(pal.node)
+	if not _how.is_empty():
+		about.append(game.person)
+		_leave_things_out()
 	for each in about:
 		if not is_instance_valid(each) or not each.visible or _all.any(func(who: Node3D) -> bool: return who == each or each.is_ancestor_of(who)):
 			continue
-		var room := room_of(each)
-		if is_in_front(Vector3(room.get_center().x, room.position.y, room.get_center().z), maxf(room.size.x, room.size.z), room.size.y):
+		if _hides(each):
 			each.visible = false
 			_left_out.append(each)
+
+
+## Furniture and plants in front of a shelf. They go by number, because a thing is made afresh whenever it changes.
+func _leave_things_out() -> void:
+	for uid: int in game.home.things:
+		var thing: Node3D = game.home.things[uid]
+		if thing.visible and thing.global_position.distance_to(node.global_position) > 0.1 and _hides(thing):
+			game.home.show_thing(uid, false)
+			_things_out.append(uid)
+
+
+func _hides(each: Node3D) -> bool:
+	var room := room_of(each)
+	return is_in_front(Vector3(room.get_center().x, room.position.y, room.get_center().z), maxf(room.size.x, room.size.z), room.size.y)
 
 
 func _bring_back() -> void:
@@ -371,6 +386,10 @@ func _bring_back() -> void:
 		if is_instance_valid(each):
 			each.visible = true
 	_left_out.clear()
+	for uid in _things_out:
+		if game.home.things.has(uid):
+			game.home.show_thing(uid, true)
+	_things_out.clear()
 
 
 ## Whether somebody standing there would be in front of the view: 0 for not at all, up to 1.
@@ -416,7 +435,7 @@ func aims(dt: float) -> bool:
 
 
 func step(_dt: float) -> void:
-	if not has_view() and not _left_out.is_empty() and not game.view.is_leaving():
+	if not has_view() and not (_left_out.is_empty() and _things_out.is_empty()) and not game.view.is_leaving():
 		_bring_back()
 	if not _on:
 		return
@@ -432,6 +451,7 @@ func step(_dt: float) -> void:
 func finish() -> void:
 	if _on:
 		_end()
+	_bring_back()
 
 
 func _end() -> void:
