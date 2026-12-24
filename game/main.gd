@@ -197,6 +197,8 @@ func _start(begin_again := false) -> void:
 	var saved := {} if begin_again else save_file.read()
 	if not saved.is_empty() and not Mend.home(saved, content, now).is_empty():
 		save_file.keep_as_it_was()
+	if begin_again:  # Nothing was read, so how the last reading went is not about this home.
+		save_file.went = SaveFile.Went.WELL
 	keeper.opened(saved)
 	backup.opened(saved)
 	if saved.is_empty():
