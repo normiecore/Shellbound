@@ -61,7 +61,7 @@
    "again": "Have you seen him? Not that I'm asking. It's only a sock.",
    "take": ["It's been mended. Who's it from?", ": You say it's from nobody.", "Oh. Would you thank nobody very much, if you see her?", ": He doesn't put it in the case with the others."],
    "carry": "A mended sock", "gives": {"dish": "ferry_supper"}},
-  {"id": "f_map", "who": "mapmaker", "after": [{"told": "r_fitch"}, {"days": 30}], "want": [{"been": "any", "n": 6}],
+  {"id": "f_map", "who": "mapmaker", "after": [{"told": "r_fitch"}, {"days": 30}], "want": [{"been": ["long_sand", "grass_shoulder", "river_mouth", "washing_cove", "sounding_caves", "green_pool"]}],
    "line": "Stand in all six places on the island, so Fitch can ink the map",
    "ask": ["I've six places on this map, and I can only vouch for four.", "If you've stood in all of them, I can go over it in ink."],
    "again": "All six, and then it's ink. I've been saving the ink.",

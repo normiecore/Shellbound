@@ -71,3 +71,17 @@ func case_they_can_be_met() -> void:
 			await tap_at(Vector2(195, 780))
 		check(Named.is_met(sim, id), id + " has been met")
 		await until(func() -> bool: return not main.close.is_on(), "the view is back", 20.0)
+
+
+## When what they tell has the little one from home in it, it is there to be seen.
+func case_the_little_one_comes_along() -> void:
+	await go_out("day")
+	var now: float = main.clock.now()
+	Named.tell(sim, "marram", now - 5 * 86400.0)
+	Named.do(sim, "marram", "saw", now - 5 * 86400.0)
+	Named.tell(sim, "marram", now - 3 * 86400.0)
+	Named.tell(sim, "nettle", now - 4 * 86400.0)
+	check(Named.ready(sim, "nettle", now).get("id", "") == "joke", "Nettle has her joke to do: %s" % Named.ready(sim, "nettle", now).get("id", ""))
+	main.whereabouts.begin()
+	await wait(1.5)
+	check(spots().get_node_or_null("pocket") != null, "with somebody to do it to")

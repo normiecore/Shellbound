@@ -328,7 +328,7 @@ static func _line_for(sim: Sim, who: String, around: Array) -> Dictionary:
 		var id := _name(who, line)
 		if not _is_here(line, around) or _said_today(sim, id) or not Deeds.met(sim, line.get("after", [])):
 			continue
-		var worth := 2.0 * int(said.get(id, 0)) + float(not line.has("after"))
+		var worth := 2.0 * int(said.get(id, 0)) + float(not Deeds.fits_now(line.get("after", [])))
 		if worth < least:
 			least = worth
 			best = line
