@@ -129,6 +129,11 @@ static func mouth(a: Animal, middle: Vector3, half: Array, thick: float, color: 
 # --- Every frame --------------------------------------------------------------------------------------------------
 
 
+## One nature that always goes with the same words.
+static func nature_for(whom: String) -> String:
+	return NATURES.keys()[absi(hash(whom)) % NATURES.size()]
+
+
 ## What it is easing towards: the mood, on top of what is usual for its kind and for itself.
 static func aims(mood: String, own: Dictionary, nature := {}) -> PackedFloat32Array:
 	var out := PackedFloat32Array()

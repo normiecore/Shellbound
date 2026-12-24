@@ -149,6 +149,10 @@ func at_home() -> void:
 	await tap_at(on_screen(pal().middle()))
 	await wait(1.0)
 	check(float(c.shared) > was, "a pat counts as time together: %s" % c)
+	check(main.close.is_on() and main.hud.has_bubble(), "it answers")
+	await tap_at(Vector2(200, 780))
+	await until(func() -> bool: return not main.close.is_on() and main.view.shot == "home", "one touch beside it goes back")
+	await wait(1.5)
 	# Lifted and put somewhere else.
 	await lift_to(func() -> Vector3: return main.home.global_transform * main.home.tile_middle(main.crabs.at_home.free_near(Vector2i(3, 3), pal())))
 	check(not main.hands.busy() and not pal().held, "letting go puts it down")
