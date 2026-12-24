@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Plays the game's tests side by side and says which failed and why.
 
-    scripts/test.py                 everything, as the checks on GitHub do (about a minute on four cores)
+    scripts/test.py                 everything, as the checks on GitHub do (about 20 minutes on four cores)
     scripts/test.py play tide       only the tests with these in their names
     scripts/test.py --failed        only what failed last time
-    scripts/test.py --part 2/3      the second third of them, for three machines that share the work
+    scripts/test.py --part 2/6      the second of six shares that take about equally long, for six machines
+    ... | scripts/test.py --learn   how long each takes, from the lines a run printed. See TIMES
     scripts/test.py --soak 4        every played test with four other seeds, each at another time of day
     SEED=12 AT=22:00 scripts/test.py play      one of those again, exactly as it went
 
@@ -34,8 +35,8 @@ LOGS = ROOT / "build/tests"
 RATE = 160  # Frames a second. core/clock.gd counts by the same number.
 LIMIT = 300  # Seconds before a test counts as stuck.
 DAY = "2026-12-23"
-LONG = ["long_test", "hard_host_test", "hard_clash_test", "hard_offline_test", "hard_wire_test", "play_test", "rules_test", "fit", "together_test", "sewing_test", "settle_test",
-        "faults_smallcrabs_test", "tide_test", "month_test", "visits_play_test", "music_test", "portrait_test", "showing_test"]  # Begun first, so none is left over at the end.
+TIMES = TESTS / "times.json"  # Seconds each took on GitHub. Only for sharing them out, so it need not be exact: learn again when the shares drift apart.
+NEW = 20  # Seconds a test is taken to need until its time is known.
 HOURS = ["06:30", "13:00", "18:30", "23:00"]
 
 
@@ -60,7 +61,33 @@ def find() -> list:
         for also in re.findall(r"^## Also run with: (.+)$", path.read_text(), re.M):
             with_ = dict(pair.split("=", 1) for pair in also.split())
             out.append((path.stem + " " + also.strip(), path, with_))
-    return sorted(out, key=lambda t: LONG.index(t[1].stem) if t[1].stem in LONG else len(LONG))
+    took = times()
+    return sorted(out, key=lambda t: -took.get(t[0], NEW))  # The longest begin first, so none is left over at the end.
+
+
+def times() -> dict:
+    return json.loads(TIMES.read_text()) if TIMES.exists() else {}
+
+
+def share(tests: list, one: int, of: int) -> list:
+    """The tests of machine `one` of `of`. The longest goes first, each to whoever has the least to do so far, so every
+    test is in exactly one share and all machines agree on whose it is."""
+    took = times()
+    shares, load = [[] for _ in range(of)], [0.0] * of
+    for t in tests:
+        least = load.index(min(load))
+        shares[least].append(t)
+        load[least] += took.get(t[0], NEW)
+    return shares[one - 1]
+
+
+def learn(lines) -> None:
+    """Keeps the times in lines like "ok   tide_test   41.1 s". Names that are no longer tests are dropped."""
+    found = {m[1].strip(): round(float(m[2])) for m in (re.search(r"\bok {6}(\S.*?) +([\d.]+) s$", line.rstrip()) for line in lines) if m}
+    known = {**times(), **found}
+    kept = {name: known[name] for name, _path, _with in find() if name in known}
+    TIMES.write_text(json.dumps(dict(sorted(kept.items())), indent=1) + "\n")
+    print(f"{len(found)} times read, {len(kept)} kept in {TIMES.relative_to(ROOT)}")
 
 
 def is_played(path: Path) -> bool:
@@ -103,13 +130,17 @@ def main() -> int:
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ask.add_argument("words", nargs="*", help="play only tests with one of these in their names")
     ask.add_argument("--failed", action="store_true", help="only what failed last time")
-    ask.add_argument("--part", metavar="I/N", help="play only every Nth test, beginning with the Ith")
+    ask.add_argument("--part", metavar="I/N", help="play only the Ith of N shares")
     ask.add_argument("--soak", type=int, metavar="N", default=0, help="play each played test with N other seeds")
     ask.add_argument("--from", type=int, default=100, dest="first", help="the first seed of a soak")
     ask.add_argument("--jobs", type=int, default=os.cpu_count() or 2, help="how many at once (one for each core)")
+    ask.add_argument("--learn", action="store_true", help="read how long tests took from standard input, and play none")
     ask.add_argument("--no-import", action="store_true", help="skip bringing the project's files up to date")
     a = ask.parse_args()
 
+    if a.learn:
+        learn(sys.stdin)
+        return 0
     LOGS.mkdir(parents=True, exist_ok=True)
     last = LOGS / "failed.json"
     tests = find()
@@ -123,7 +154,9 @@ def main() -> int:
         tests = [t for t in tests if any(w.removesuffix(".gd") in t[0] for w in a.words)]
     if a.part:
         one, of = map(int, a.part.split("/"))
-        tests = tests[one - 1::of]
+        if not 1 <= one <= of:
+            ask.error("--part is I/N, with I from 1 to N")
+        tests = share(tests, one, of)
     if not tests:
         print("No test is called that. There are: " + ", ".join(sorted({t[0] for t in find()})) if not a.failed else "Nothing failed last time.")
         return 0 if a.failed else 2

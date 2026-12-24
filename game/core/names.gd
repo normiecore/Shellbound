@@ -48,7 +48,7 @@ static func kind_of(content: Content, id: String) -> String:
 		return "object"
 	if content.creatures.has(id):
 		return "animal"
-	return "stuff" if id in ["driftwood", "stone", "fibre"] else ""
+	return "stuff" if id in Materials.ALL else ""
 
 
 ## Whether somebody has come across it. Only plants are ever kept back: once one has been in the satchel, stood in the

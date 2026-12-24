@@ -210,6 +210,9 @@ func step(dt: float) -> void:
 	var here: String = game.here_sim().state.crab.place
 	if (here != _place or want == "" and hour_at(game.clock.now()) != _hour) and not ashore and not game.sim.is_walking():
 		_settle()
+	if kind != "shower" and rain == 0.0 and want == "" and not ashore and game.mode in [game.Mode.HOME, game.Mode.LOOKING] and not game.together.away.on() and Links.rained(game.sim):
+		_become("shower")  # Clouds from the kettle, which have followed it home.
+		game.nipper.later(game.words.links.rain)
 	var rate := dt / COME
 	cover = move_toward(cover, _cover_of(kind), rate)
 	mist = move_toward(mist, float(kind == "mist"), rate)

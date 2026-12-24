@@ -417,6 +417,17 @@ func test_where_things_are() -> void:
 	sim.state.crab.walk_started_utc = START + H
 	sim.state.crab.next_place = "long_sand"
 	check(sim.where_is("stone", START + H).how == "heading", "on the way, where it is heading")
+	# What is found at one place only is told of from anywhere.
+	sim = fresh()
+	sim.mark_seen("made")
+	sim.state.crab.place = "washing_cove"
+	var clay := sim.where_is("clay", START)
+	check(clay.how == "far" and clay.place == "green_pool", "clay is at the Green Pool, however far that is: %s" % clay)
+	sim.state.places.green_pool = {"refills_utc": START, "spots": [], "visits": 1}
+	check(int(Patches.take(sim, "green_pool", "patch_found", START).n) == 4 and "clay" in Materials.shown(sim) and "copper" not in Materials.shown(sim), "once it is found the satchel counts it")
+	clay = sim.where_is("clay", START + 60.0)
+	check(clay.how == "later" and clay.place == "green_pool" and clay.when != "", "and just after, when there is more: %s" % clay)
+	check(sim.where_is("glass", START).how == "here", "sea glass is at Washing Cove, where the crab is")
 	# The lizard wants two flat stones and water.
 	sim.state.places.green_pool = {"refills_utc": START, "spots": [], "visits": 1}
 	check(Guide.short_for(sim, "water_dragon") == ("" if int(sim.state.bag.materials.stone) >= 2 else "stone"), "what is missing for an animal is known")

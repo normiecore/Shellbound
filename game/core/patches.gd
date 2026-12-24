@@ -1,20 +1,20 @@
 class_name Patches
 extends RefCounted
-## Set places ashore that can always be gone back to: a heap of driftwood the sea keeps adding to, a stand of long grass
-## and a wild plant in flower. Each gives the same thing again and again, and grows back while the player is busy
+## Set places ashore that can always be gone back to: a heap of driftwood the sea keeps adding to, a stand of long grass,
+## a wild plant in flower, and at four places something to build with that is found nowhere else. Each gives the same thing again and again, and grows back while the player is busy
 ## elsewhere, so that nobody who is building has to stop and wait. The tiles are in Shore.SPOTS under the same names.
 ## How much there is and how soon it is back: "gathering" in content.json, with all the other amounts of this kind.
 ## Saved in state.places[PLACE].picked as {id: when it is back}. Whatever isn't in there is ready, so older homes have
 ## them all.
 
 const AT := {
-	"long_sand": {"patch_wood": "driftwood", "patch_flower": "pigface"},
+	"long_sand": {"patch_wood": "driftwood", "patch_flower": "pigface", "patch_found": "shells"},
 	"river_mouth": {"patch_grass": "fibre", "patch_flower": "moonflower"},
 	"dunes": {"patch_grass": "fibre"},
-	"green_pool": {"patch_grass": "fibre", "patch_flower": "taro"},
+	"green_pool": {"patch_grass": "fibre", "patch_flower": "taro", "patch_found": "clay"},
 	"grass_shoulder": {"patch_grass": "fibre", "patch_flower": "coast_rosemary"},
-	"sounding_caves": {"patch_wood": "driftwood", "patch_flower": "paper_daisy"},
-	"washing_cove": {"patch_wood": "driftwood", "patch_flower": "sea_daisy"},
+	"sounding_caves": {"patch_wood": "driftwood", "patch_flower": "paper_daisy", "patch_found": "copper"},
+	"washing_cove": {"patch_wood": "driftwood", "patch_flower": "sea_daisy", "patch_found": "glass"},
 }
 
 

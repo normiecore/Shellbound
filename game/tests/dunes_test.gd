@@ -141,6 +141,12 @@ func the_looks() -> void:
 		await wait(0.3)
 		check(shown().all(func(s: Array) -> bool: return step >= s[0] and step <= s[1]) and not shown().is_empty(), "step %d shows its own look: %d sheets" % [step, shown().size()])
 		check(is_equal_approx(main.look.turf.get_shader_parameter("turf"), float(step)), "and the ground is as green as it should be at step %d" % step)
+		var seats := Haunts.of(behind)
+		for s: Dictionary in seats:
+			var up: float = s.at.y - behind.floor_at(s.at.x, s.at.z)
+			check(up > 0.05 and up < 1.4, "the %s seat is %.2f over the ground" % [s.kind, up])
+		check(Wildlife.room(sim, "dunes") == step, "small lives come as it grows")
+		check(seats.any(func(s: Dictionary) -> bool: return s.kind == "flowers") == (step >= 2), "and flowers with them at step %d" % step)
 		await picture("step_%d" % step)
 	var before := shown()
 	main.ashore.dress()

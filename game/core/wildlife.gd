@@ -7,7 +7,7 @@ extends RefCounted
 ## kinds: {id: {colouring: times}}, lines: {id: which was said last}, dry: landings in a row with nobody new}.
 
 const OFTEN := {"common": 10.0, "sometimes": 5.0, "rare": 1.6}
-const HOW_MANY := {"long_sand": 4, "river_mouth": 5, "green_pool": 5, "dunes": 0, "grass_shoulder": 5, "sounding_caves": 3, "washing_cove": 5, "iceberg": 2, "home": 2}
+const HOW_MANY := {"long_sand": 4, "river_mouth": 5, "green_pool": 5, "dunes": 3, "grass_shoulder": 5, "sounding_caves": 3, "washing_cove": 5, "iceberg": 2, "home": 2}
 const ROOM := {"ground": 2, "sand": 2, "edge": 2, "shallows": 1, "afloat": 1, "air": 1, "flit": 2}  ## How many sorts share one kind of ground. Seats are counted.
 const DRY := 3  ## After so many landings with nobody new, a rare one comes if there is one.
 const MOON := 24.0 * 3600.0 + 50.0 * 60.0  ## The tides come 50 minutes later each day, two of each.
@@ -137,6 +137,13 @@ static func candidates(place: String, light: String, weather := "clear", seats :
 	return out
 
 
+## How many sorts are about there at once: few at first, and more as things from there are grown at home.
+static func room(sim: Sim, place: String) -> int:
+	if place == "dunes":  # Empty until something grows there.
+		return Revive.step(sim, place)
+	return Links.room(sim, place, HOW_MANY.get(place, 3))
+
+
 ## Who is about in a place: [{id, kind, spot, count}]. The same all through one visit in the same light, and different at the
 ## next. Half of them are the regulars of the place. One is somebody not met yet, whenever there is anybody left who fits.
 static func about(sim: Sim, place: String, light: String, weather := "clear", seats := {}, how_many := -1, has := Callable()) -> Array:
@@ -144,7 +151,7 @@ static func about(sim: Sim, place: String, light: String, weather := "clear", se
 	var can := candidates(place, light, weather, seats, has)
 	var r := RandomNumberGenerator.new()
 	r.seed = hash("%s %s %d %s" % [sim.state.save_id, place, int(sim.state.visit.number), light])
-	var most: int = how_many if how_many >= 0 else HOW_MANY.get(place, 3)
+	var most: int = how_many if how_many >= 0 else room(sim, place)
 	var left := {}
 	for spot: String in ROOM:
 		left[spot] = ROOM[spot]

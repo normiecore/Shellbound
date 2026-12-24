@@ -4,7 +4,9 @@ extends RefCounted
 
 const Kit := preload("res://look/models/dune_models.gd")
 ## For animals: see grass_shoulder.gd. The place is quiet until something grows, so these are for later.
-const SEATS := {"dunes": [["log", Vector3(-3.4, 1.32, -11.35), 0.3], ["rock", Vector3(5.5, 1.62, -11.45), -0.5]]}
+## A fourth number is the step from which it is there.
+const SEATS := {"dunes": [["log", Vector3(-3.4, 1.32, -11.35), 0.3], ["rock", Vector3(5.5, 1.62, -11.45), -0.5],
+	["flowers", Vector3(-6.5, 1.95, -16.5), 0.4, 2], ["flowers", Vector3(3.5, 2.30, -18.5), -0.3, 2], ["flowers", Vector3(6.5, 1.95, -10.5), -0.5, 3], ["reeds", Vector3(0.05, 1.25, -14.9), 0.6, 3]]}
 
 
 static func dress(shore: Shore, n: Nature) -> void:

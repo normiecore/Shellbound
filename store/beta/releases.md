@@ -17,7 +17,12 @@ New
 - New pictures on the round buttons.
 - Build upwards: a floor above your rooms, with a balcony if you like. The button is over the tray, on Walls.
 - A fifth roof.
+- New things to build with, each found at one place on the island. Three more walls and two more roofs are made of them.
 - Something glints at home when there is a place you haven't found yet.
+- Things in the garden do each other good. It matters what stands beside what.
+- Beaches begin quieter, and fill up as your garden does.
+- Plants that are ready to pick are easier to spot.
+- What you do ashore can turn up at home.
 
 Fixed
 - The fishing rod no longer catches touches meant for what is behind it. Touch the cup to begin.
@@ -25,7 +30,9 @@ Fixed
 
 Please try
 - Look for something Nipper mentioned earlier. Was it where you expected?
+- Grow a few different plants and leave them a day. Did anything happen that you didn't expect?
 - Build a floor above, then go up and put something there. Was it clear how?
+- Look through the new walls and roofs. Did you know where to go for what they take?
 - Touch around the rod, then begin on purpose. Does each do what you meant?
 
 ## 20261224.1014

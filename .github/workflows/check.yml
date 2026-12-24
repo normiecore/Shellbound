@@ -1,7 +1,7 @@
 name: Check game
 
 # Runs on Linux, which is cheap: the Xcode project export, then every test in game/tests. scripts/test.py finds them by
-# itself, so a new test needs no line here. Three machines share them, because one took more than a quarter of an hour.
+# itself, so a new test needs no line here. Six machines share them, by how long each took last time.
 on:
   pull_request:
   push:
@@ -15,31 +15,69 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: Play test and export (${{ matrix.part }} of 3)
+  export:
+    name: Export and look for private things
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false  # So one push shows everything that is wrong.
-      matrix:
-        part: [1, 2, 3]
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2  # A pull request is checked out as merged, so the commit before it is main.
       - name: Nothing private was added
-        if: matrix.part == 1 && github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request'
         run: python3 scripts/check_public.py HEAD^1
       - name: The release notes can be read
-        if: matrix.part == 1 && (success() || failure())
+        if: success() || failure()  # So one push shows every kind of trouble.
         run: python3 scripts/release_notes.py show
       - uses: actions/cache@v6
         with:
           path: ~/.cache/shellbound-godot
           key: godot-${{ runner.os }}-${{ hashFiles('scripts/install-godot.sh', 'scripts/godot.sha512') }}
       - name: Export the Xcode project
-        if: matrix.part == 1 && (success() || failure())
+        if: success() || failure()
         run: scripts/export-ios.sh
-      - name: A third of the tests, side by side
-        if: success() || failure()  # So one push shows both kinds of trouble.
-        run: scripts/test.py --part ${{ matrix.part }}/3
+
+  play:
+    name: Tests, share ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false  # So one push shows everything that is wrong.
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]  # Any number will do. Change the 6 in the last step with it.
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/shellbound-godot
+          key: godot-${{ runner.os }}-${{ hashFiles('scripts/install-godot.sh', 'scripts/godot.sha512') }}
+      - name: Pictures and sounds as Godot keeps them
+        # Making them takes most of a minute. Godot compares each with its source and makes again what has changed, so
+        # an older set is safe to start from.
+        uses: actions/cache@v6
+        with:
+          path: game/.godot/imported
+          key: imported-${{ hashFiles('scripts/godot.sha512', 'game/**/*.import', 'game/**/*.png', 'game/**/*.jpg', 'game/**/*.svg', 'game/**/*.wav', 'game/**/*.ogg', 'game/**/*.mp3', 'game/**/*.ttf') }}
+          restore-keys: imported-
+      - name: A sixth of the tests, side by side
+        run: scripts/test.py --part ${{ matrix.part }}/6
+
+  # Main is locked until three checks with these names are green. They stand for everything above, so the number of
+  # machines can change without touching the lock. always() matters: a check that is skipped would count as passed.
+  verdict:
+    name: Play test and export (${{ matrix.part }} of 3)
+    needs: [export, play]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - name: Everything above passed
+        env:
+          EXPORT: ${{ needs.export.result }}
+          PLAY: ${{ needs.play.result }}
+        run: |
+          echo "Export: $EXPORT. Tests: $PLAY."
+          [ "$EXPORT" = success ] && [ "$PLAY" = success ]

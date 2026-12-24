@@ -42,7 +42,7 @@ func test_data() -> void:
 		var kinds: Array = Animal.code(id).KINDS
 		check(kinds.map(func(k: Dictionary) -> String: return k.id) == a.kinds.map(func(k: Dictionary) -> String: return k.id), "%s: its colourings are in the same order as in the model" % id)
 		for where: Dictionary in a.where:
-			check(where.place in PLACES or where.place in ["sea", "sky"], "%s: %s is a place" % [id, where.place])
+			check(Shore.LAYOUTS.has(where.place) or where.place in PLACES + ["sea", "sky"], "%s: %s is a place" % [id, where.place])
 		for line: String in a.lines + [a.meet, a.gentle, a.fact] + (a.awake.lines + [a.awake.meet, a.awake.gentle] if a.has("awake") else []):
 			check(line.length() < 130 and not "—" in line, "%s: a line that fits: %s" % [id, line])
 
@@ -120,7 +120,11 @@ func test_old_home() -> void:
 func test_a_month() -> void:
 	var sim := opening()
 	var found := []
+	var garden := content.plants.keys()  # Something new grows up at home every other day, the quick ones first.
+	garden.sort_custom(func(a: String, b: String) -> bool: return content.plants[a].grow_hours < content.plants[b].grow_hours)
 	for day in 30:
+		if day % 2 == 0:
+			sim._event("grown", garden[day / 2], START + day * DAY)
 		for half in 2:
 			sim.state.visit.number = day * 2 + half
 			var place: String = PLACES[randi() % 6]
@@ -131,5 +135,5 @@ func test_a_month() -> void:
 					Wildlife.meet(sim, each.id, each.kind, START + day * DAY)
 		found.append(Wildlife.met(sim).size())
 	print("Met after 1, 3, 7, 14 and 30 days: ", [0, 2, 6, 13, 29].map(func(d: int) -> int: return found[d]))
-	check(found[2] >= 6, "several are met in the first days")
+	check(found[2] >= 4, "several are met in the first days, though the beaches are quiet then")
 	check(found[29] >= found[13] + 4, "and there is still somebody new after two weeks")

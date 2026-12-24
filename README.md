@@ -9,10 +9,10 @@ first two change, and players see none of them.
 - `game/` is the Godot 4.8 project. The rules are in `core/`,
   what the player does by touch in `play/`, the picture in `look/` and `world/`, and words and the satchel in `ui/`.
   Each can change without the others.
-- Tests: `scripts/test.py` plays them all side by side in about a minute, `scripts/test.py play tide` only those with
+- Tests: `scripts/test.py` plays them all side by side (about 20 minutes on four cores), `scripts/test.py play tide` only those with
   these words in their names, `scripts/test.py --failed` what failed last time. Frames, clock and chance are the same each
   time, so a failure comes from the change and can be seen again. Any new `game/tests/*_test.gd` is found by itself, here
-  and on GitHub. Before believing that something works for everyone, `scripts/test.py --soak 4` plays the touch tests with
+  and on GitHub, where six machines share them by the times in `game/tests/times.json`. Before believing that something works for everyone, `scripts/test.py --soak 4` plays the touch tests with
   other luck at other times of day.
 - `play_test.gd` plays seven evenings by touch. `stories_test.gd` goes through every find, choice and person at the
   headland, the caves and the cove. `crabs_test.gd` checks the odds of meeting small crabs, and `crab_play_test.gd` plays
@@ -38,7 +38,7 @@ first two change, and players see none of them.
   and a new animal a line, both in `words.json` under `cards`. `names_test.gd` opens every card at every size of letter.
 - What can be picked up ashore, how much and how soon it is there again is one line, `gathering` in `content.json`. Loose
   things come back together; `core/patches.gd` has the set places that always give the same: driftwood, long grass and a
-  wild flower. Their tiles are in `Shore.SPOTS`, and `look/models/patch_models.gd` draws them. `builder_test.gd` plays three
+  wild flower, and at four places something to build with that is found nowhere else (`core/materials.gd`). Their tiles are in `Shore.SPOTS`, and `look/models/patch_models.gd` draws them. `builder_test.gd` plays three
   hours of building without a break and prints what was gathered, and `patches_test.gd` touches every one. Everything that
   can be taken has a faint light edge (`look/shaders/edge.gdshader`, `strength` says how faint).
 - What a home has done is asked for in one small language, listed at the top of `core/deeds.gd`: `{"been": "washing_cove"}`,
