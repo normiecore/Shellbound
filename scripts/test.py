@@ -7,6 +7,7 @@
     scripts/test.py --part 2/6      the second of six shares that take about equally long, for six machines
     ... | scripts/test.py --learn   how long each takes, from the lines a run printed. See TIMES
     scripts/test.py --soak 4        every played test with four other seeds, each at another time of day
+    scripts/test.py --stranger      before a build: touches everything, puts it back, and runs errands ashore (tests/stranger.gd)
     SEED=12 AT=22:00 scripts/test.py play      one of those again, exactly as it went
 
 A test is any game/tests/*_test.gd, and fit.gd and friends_page.gd. A new one is found by its name. A line such as
@@ -37,6 +38,7 @@ LIMIT = 300  # Seconds before a test counts as stuck.
 DAY = "2026-12-23"
 TIMES = TESTS / "times.json"  # Seconds each took on GitHub. Only for sharing them out, so it need not be exact: learn again when the shares drift apart.
 NEW = 20  # Seconds a test is taken to need until its time is known.
+STRANGER = {"toddler": 3, "undo": 3, "corridor": 5}  # The runs in tests/stranger.gd, and in how many shares.
 HOURS = ["06:30", "13:00", "18:30", "23:00"]
 
 
@@ -132,6 +134,7 @@ def main() -> int:
     ask.add_argument("--failed", action="store_true", help="only what failed last time")
     ask.add_argument("--part", metavar="I/N", help="play only the Ith of N shares")
     ask.add_argument("--soak", type=int, metavar="N", default=0, help="play each played test with N other seeds")
+    ask.add_argument("--stranger", action="store_true", help="the long runs before a build, instead of the tests")
     ask.add_argument("--from", type=int, default=100, dest="first", help="the first seed of a soak")
     ask.add_argument("--jobs", type=int, default=os.cpu_count() or 2, help="how many at once (one for each core)")
     ask.add_argument("--learn", action="store_true", help="read how long tests took from standard input, and play none")
@@ -144,6 +147,8 @@ def main() -> int:
     LOGS.mkdir(parents=True, exist_ok=True)
     last = LOGS / "failed.json"
     tests = find()
+    if a.stranger:
+        tests = [(f"stranger {only} {i + 1}/{of}", TESTS / "stranger.gd", {"ONLY": only, "PART": f"{i + 1}/{of}"}) for only, of in STRANGER.items() for i in range(of)]
     if a.soak:
         tests = [(f"{name} SEED={a.first + i} AT={HOURS[i % len(HOURS)]}", path, {**with_, "SEED": str(a.first + i), "AT": HOURS[i % len(HOURS)]})
                  for i in range(a.soak) for name, path, with_ in tests if is_played(path)]

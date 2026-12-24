@@ -112,6 +112,10 @@ func _rake(uid: int) -> void:
 # --- The blanket --------------------------------------------------------------------------------------------------------
 
 
+func takes(thing: Dictionary, how: String, id: String) -> bool:
+	return thing.id == "picnic_blanket" and how == "dish" and own(thing, "dishes", []).size() < Models.DISHES.size()
+
+
 func given(thing: Dictionary, how: String, id: String) -> bool:
 	if thing.id != "picnic_blanket" or how != "dish":
 		return false

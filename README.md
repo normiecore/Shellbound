@@ -82,6 +82,10 @@ first two change, and players see none of them.
 - What a change does to the look: `scripts/places.py build/places` takes 28 places in the iPhone's renderer in under a
   minute and counts draws and triangles; `--before OLD` compares with an earlier set. It fails when a place costs more
   than 180 draws or 260k triangles.
+- What a thing is, what it's for and how to undo it must be plain by touching it. `explains_itself_test.gd` holds the quick
+  rules: a name and a word for everything, and a refusal that says where a thing goes instead (`takes` in `play/home_set.gd`).
+  Before a build run `scripts/test.py --stranger`, which touches everything, takes back what it put down and runs errands
+  at every place (`tests/stranger.gd`).
 - Before a major release `scripts/speed.py` measures the whole game against its limits: every place, the fullest gardens, script
   time, what piles up in a long sitting and the size. `--before OLD.json` sets it beside the last one.
 - The look is glazed pottery. Models are made in code, then `scripts/improve-meshes.sh` rounds them and stores soft

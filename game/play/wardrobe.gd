@@ -125,8 +125,9 @@ func _at_peg(line_uid: int, peg: int) -> void:
 	var now: float = game.clock.now()
 	hung = Wardrobe.on_line(sim, line_uid)
 	if hung.has(peg):
+		var what: String = Wardrobe.about(hung[peg].id).name
 		if Wardrobe.wear(sim, int(hung[peg].uid), now):
-			game.hud.say(game.words.home.sunny, 2.6)
+			game.hud.say(game.words.home.sunny.format({"what": what.to_lower()}), 2.6)
 	else:
 		Wardrobe.hang(sim, line_uid, peg, now)
 	game.sound.effect("peg", 1.0, 0.6)

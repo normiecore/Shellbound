@@ -1,0 +1,223 @@
+extends "res://tests/explains_itself_test.gd"
+## Somebody who has never seen the game, in three experiments, by touch only. Too slow for every pull request, so it is
+## run before a build, and after anything that changes what can be touched:
+##   scripts/test.py --stranger             all of it, about four minutes on four cores
+##   scripts/test.py --stranger corridor    one of the three. ID=lantern,pot in front tries only those
+## toddler   touches everything there is, and each must say what it is.
+## undo      lets go of small things over everything that takes them, and gets them back; packs away whatever stands.
+## corridor  stands around everything there is to pick up and everybody there is to talk to, touches it, and must get that
+##           and nothing else, also with a small shell beside it.
+## Quick rules about the same are in explains_itself_test.gd, which runs on every pull request.
+
+## What isn't given back, and why.
+const KEEPS := {
+	"trellis": "the flower grows there, and another takes its place",
+	"feeder": "the food is for whoever drops in",
+	"picnic_blanket": "a meal is eaten off it",
+}
+const NOT_HERE := ["parcel", "doorstep_shell"]  ## Only there for a moment, when somebody leaves one.
+
+var tried := 0  ## Errands at this place.
+
+
+func part(all: Array) -> Array:
+	if OS.has_environment("ID"):
+		var only := OS.get_environment("ID").split(",")
+		return all.filter(func(id: String) -> bool: return id in only)
+	if not OS.has_environment("PART"):
+		return all
+	var of := OS.get_environment("PART").split("/")
+	return range(all.size()).filter(func(i: int) -> bool: return i % int(of[1]) == int(of[0]) - 1).map(func(i: int) -> String: return all[i])
+
+
+func solids() -> Array:
+	return part(main.content.objects.keys().filter(func(id: String) -> bool: return main.content.layer_of(id) == Content.SOLID and id not in NOT_HERE))
+
+
+func alone_with(id: String) -> void:
+	await quiet_home([[id, 2, 2]])
+	main.nipper.body.visible = false
+	main.ideas_on = false
+
+
+func calm() -> void:
+	main.hud.close()
+	main.hud.cloth.open = false
+	main.hud.hush()
+	main.walker.stop()
+	main.person.action = ""
+	main.hands._warm_for = 0.0
+
+
+# --- Toddler -------------------------------------------------------------------------------------------------------------
+
+
+func case_toddler() -> void:
+	for id: String in solids():
+		await alone_with(id)
+		check(not thing(id).is_empty(), "%s can stand in a garden" % id)
+		if thing(id).is_empty():
+			continue
+		await tap_at(on_it(id))
+		var answered := false
+		for i in 15:
+			await wait(0.2)
+			answered = answered or named(id) or main.hud.is_open() or main.hud.cloth.open or main.mode != main.Mode.HOME or main.rooms.on() or thing(id).is_empty()
+		check(answered, "a touched %s says what it is" % id)
+
+
+# --- Undo ----------------------------------------------------------------------------------------------------------------
+
+
+func case_undo() -> void:
+	var dish: String = Kitchen.dishes().keys()[0]
+	for id: String in solids():
+		await alone_with(id)
+		if thing(id).is_empty():
+			continue
+		for each: Array in SMALL + [["dish", dish]]:
+			fill_satchel(dish)
+			if KEEPS.has(id) or thing(id).is_empty() or not main.uses.takes(thing(id), each[0], each[1]):
+				continue
+			var had := has(each[0], each[1])
+			await drop_on(id, each[0], each[1])
+			await wait(1.0)
+			check(has(each[0], each[1]) < had, "%s takes %s that is let go over it" % [id, each[1]])
+			check(has(each[0], each[1]) >= had or await comes_back(id, each[0], each[1], had), "%s gives %s back when it is touched" % [id, each[1]])
+			calm()
+		calm()
+		await wait(0.3)
+		if not thing(id).is_empty() and not Sites.is_site(id):
+			var at := on_it(id)
+			touch(at, true)
+			await until(func() -> bool: return main.hands.busy(), "%s can be lifted" % id, 3.0)
+			await put_in_satchel(at)
+			await wait(0.5)
+			check(thing(id).is_empty(), "%s can be packed away again" % id)
+
+
+## Touches it here and there, as somebody would who wants it back. A meal may be eaten instead, which is also an end to it.
+func comes_back(id: String, how: String, what: String, had: int) -> bool:
+	var full := hash(thing(id))
+	var node: Node3D = main.home.things[int(thing(id).uid)]
+	var up := ObjectModels.height(id)
+	var one: Node = main.furniture._set_of(thing(id))
+	var places: Array = one.slots_of(id) if one is HomeShelves else one.Models.JARS if id == "flower_stand" else []
+	var middle: Vector3 = ObjectModels.touch_points(id)[0]
+	for spot: Vector3 in ([middle, middle] if id == "old_case" else []) + places + [middle, Vector3(0, up, 0), Vector3(0, up * 0.75, 0), Vector3(-0.3, up * 0.8, 0), Vector3(0.3, up * 0.8, 0), Vector3(0, up * 0.4, 0)]:
+		main.hud.close()  # What they sat down on stays sat on: a case opens for who sits on it.
+		main.hud.cloth.open = false
+		await wait(0.3)
+		await tap_at(on_screen(node.global_transform * spot))
+		for i in 15:
+			await wait(0.2)
+			if has(how, what) >= had or how == "dish" and hash(thing(id)) != full:
+				return true
+		if thing(id).is_empty():
+			return false
+		node = main.home.things[int(thing(id).uid)]
+	return false
+
+
+# --- Corridor --------------------------------------------------------------------------------------------------------------
+
+
+## Every place, first without company and then with a small shell on the nearest spot where one may lie.
+func case_corridor() -> void:
+	for place: String in part(Shore.SPOTS.keys().filter(func(id: String) -> bool: return main.content.places.has(id) and main.content.places[id].get("walk_in_from") == null)):
+		await quiet_home([], [], place)
+		main.ideas_on = false
+		await down()
+		await wait(1.0)
+		tried = 0
+		for shell: bool in [false, true]:
+			for each: Dictionary in goals():
+				for from: Vector2 in [Vector2(0, 2), Vector2(2, 1), Vector2(-2, 1), Vector2(0, 4)]:
+					await errand(place, each, from, shell)
+		print("  %s: %d errands" % [place, tried])
+		check(tried > 20, "%s was walked through" % place)
+
+
+## What somebody might be after: {what, area, tile, at, got, again}.
+func goals() -> Array:
+	var out := []
+	for area: Shore in main.shore.parts():
+		var kept: Dictionary = sim.state.places[area.place]
+		for i in area.pickup_nodes.size():
+			out.append({"what": "%s lying about" % kept.spots[i].kind, "area": area, "tile": area.pickup_tile(i), "at": func() -> Vector3: return area.pickup_nodes[i].global_position + Vector3(0, 0.15, 0),
+				"got": func() -> bool: return kept.spots[i].taken, "again": func() -> void:
+					kept.spots[i].taken = false
+					main.ashore.dress()})
+		for id: String in area.patches:
+			out.append({"what": id, "area": area, "tile": area.spot(id), "at": func() -> Vector3: return area.patch_middle(id),
+				"got": func() -> bool: return kept.get("picked", {}).has(id), "again": func() -> void:
+					kept.get("picked", {}).erase(id)
+					area.set_patch(id, true)})
+		for who: String in area.people:
+			if area.people[who].visible:
+				out.append({"what": who, "area": area, "tile": area.spot(who), "at": func() -> Vector3: return area.people[who].global_position + Vector3(0, 0.8, 0),
+					"got": func() -> bool: return main.hud._who.text == main.content.name_of(who) or main.hud.is_open(), "again": Callable()})
+	return out
+
+
+func errand(place: String, each: Dictionary, from: Vector2, shell: bool) -> void:
+	calm()
+	if main.mode != main.Mode.SHORE:
+		await down()
+	if each.again.is_valid():
+		each.again.call()
+	if not stand(each.tile, from):
+		return
+	if shell:
+		put_shell_by(each.area, each.tile)
+	await wait(1.0)
+	var at := on_screen(each.at.call())
+	if main.view.is_position_behind(each.at.call()) or not Rect2(20, 110, 350, 600).has_point(at):
+		return
+	if each.got.call():
+		return
+	main.hud.hush()
+	await wait(0.2)
+	tried += 1
+	await tap_at(on_screen(each.at.call()))
+	var got := false
+	var heard := ""
+	for i in 45:
+		await wait(0.2)
+		heard = main.hud.toast_text() if heard == "" else heard
+		got = got or each.got.call()
+		if got or main.crabs._scene or i > 12 and not main.walker.is_walking() and main.person.action == "":
+			break
+	check(got, "%s, %s from %s%s: %s" % [place, each.what, from, ", a shell beside it" if shell else "", "a small crab was met instead" if main.crabs._scene else "\"%s\"" % heard])
+	main.crabs.cancel()
+
+
+func stand(near: Vector2i, want: Vector2) -> bool:
+	var best := Vector2i(-99, 0)
+	var least := 1.6
+	for x in range(-5, 6):
+		for y in range(-5, 6):
+			var gap := Vector2(x, y).distance_to(want)
+			if gap < least and Vector2i(x, y) != Vector2i.ZERO and main.shore.can_walk(near + Vector2i(x, y)):
+				least = gap
+				best = near + Vector2i(x, y)
+	if best.x == -99:
+		return false
+	main.walker.enter(best, main.shore.at, main.shore.can_walk)
+	main.view.recentre()
+	return true
+
+
+## Where the game itself could have laid one, as near as can be.
+func put_shell_by(area: Shore, tile: Vector2i) -> void:
+	var free := CrabPlay.free_spots(area)
+	var spots: Array = free[0] + free[1]
+	spots.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - tile).length_squared() < (b - tile).length_squared())
+	main.crabs._turn_to(area)
+	if main.crabs.shell and is_instance_valid(main.crabs.shell):
+		main.crabs.shell.queue_free()
+		main.crabs.shell = null
+	if spots.is_empty() or spots[0] == main.walker.tile:
+		return
+	main.crabs._here = {"kind": main.crabs.rules.kinds.keys()[0], "glaze": 0, "from_utc": main.clock.now(), "met": false, "shell": ""}
+	main.crabs._put_shell(spots[0])

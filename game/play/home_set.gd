@@ -39,6 +39,12 @@ func given(_thing: Dictionary, _how: String, _id: String) -> bool:
 	return false
 
 
+## Whether it would take that if it were let go there now. What is refused elsewhere is sent to whoever says yes, so
+## whatever `given` takes is said here too. tests/explains_itself_test.gd compares the two.
+func takes(_thing: Dictionary, _how: String, _id: String) -> bool:
+	return false
+
+
 ## Something is about to be put in the satchel, so anything lying in it goes back first.
 func put_away(_thing: Dictionary) -> void:
 	pass
