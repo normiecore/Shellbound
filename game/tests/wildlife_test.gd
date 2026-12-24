@@ -54,9 +54,82 @@ func test_drawn() -> void:
 		if d.is_empty():
 			continue
 		check(d.kinds.size() == Wildlife.all()[id].kinds.size(), "%s: every colouring is stored" % id)
+		var faced: bool = Animal.code(id).ABOUT.has("face")  # Those who may be somebody. There are few of them at a time.
+		var most := 4000 if faced else 3000
 		for shape: Dictionary in d.shapes:
-			check(shape.held[Mesh.ARRAY_INDEX].size() / 3 <= 3000, "%s: at most 3,000 triangles, not %d" % [id, shape.held[Mesh.ARRAY_INDEX].size() / 3])
-			check(shape.joints.size() <= 17, "%s: at most 16 joints, not %d" % [id, shape.joints.size() - 1])
+			check(shape.held[Mesh.ARRAY_INDEX].size() / 3 <= most, "%s: at most %d triangles, not %d" % [id, most, shape.held[Mesh.ARRAY_INDEX].size() / 3])
+			check(shape.joints.size() <= (Animal.MOST_WITH_FACE if faced else Figure.MOST) + 1, "%s: too many joints, %d" % [id, shape.joints.size() - 1])
+			check(shape.joints.any(func(j: Array) -> bool: return j[0] == "lid_l") == faced, "%s has a face if its ABOUT says so" % id)
+			if faced:  # Far off nobody sees a lid.
+				check(not shape.simpler.is_empty() and shape.simpler.values()[-1].size() / 3 <= 1700, "%s: light from a distance, not %s" % [id, shape.simpler.values().map(func(t: PackedInt32Array) -> int: return t.size() / 3)])
+
+
+## A face takes any mood and comes back, shuts its eyes to sleep, and looks at whoever is there.
+func test_faces() -> void:
+	var look := Look.new()
+	root.add_child(look)
+	for id: String in Wildlife.all():
+		if not Animal.code(id).ABOUT.has("face"):
+			continue
+		var a := Animal.make(look, id)
+		var held := func() -> Array: return ["lid_l", "lid_r", "low", "gaze_l", "gaze_r"].map(func(j: String) -> Transform3D: return a.bent(a.names[j]))
+		var go := func(seconds: float) -> void:
+			for i in int(seconds / 0.05):
+				a._blink = 9.0
+				a.step(0.05)
+		a.near = Vector3(0, 0.6, 2.0)
+		go.call(2.0)
+		var usual: Array = held.call()
+		for mood: String in Face.MOODS:
+			a.mood = mood
+			go.call(2.0)
+			check(mood == "" or not held.call()[0].is_equal_approx(usual[0]), "%s looks %s" % [id, mood])
+			check(held.call().all(func(t: Transform3D) -> bool: return t.is_finite()), "%s holds together when %s" % [id, mood])
+		a.mood = "nothing of the kind"
+		a.talking = 1.0
+		go.call(3.0)
+		check(a.talking == 0.0, "%s stops talking" % id)
+		check(held.call()[0].basis.is_equal_approx(usual[0].basis), "%s goes back to its usual self" % id)
+		var before: Transform3D = held.call()[3]
+		a.near = Vector3(2.0, 0.6, 1.4)
+		a.step(0.05)
+		a.step(0.05)
+		check(not before.is_equal_approx(held.call()[3]), "%s: its eyes follow you" % id)
+		a.play("sleep")
+		go.call(1.0)
+		check(a.shut and absf(a.bent(a.names.lid_l).basis.get_rotation_quaternion().get_angle()) > 0.9, "%s shuts its eyes to sleep" % id)
+		a.be_somebody(3)
+		check(Face.NATURES.has(a.nature), "%s is somebody" % id)
+		a.free()
+	look.free()
+
+
+## Those with a name are drawn like the kinds, but don't stand among the animals to be found.
+func test_somebody() -> void:
+	var look := Look.new()
+	root.add_child(look)
+	for file in DirAccess.get_files_at(Animal.FOLDER):
+		var id := file.trim_suffix(".remap").trim_suffix(".gd")
+		if "." in id or Wildlife.all().has(id):
+			continue
+		var d := Skins.of(id)
+		check(d.get("from", "") == Skins.signature(id), "%s is stored as they are drawn now (tools/animal_skins.gd)" % id)
+		if d.is_empty():
+			continue
+		for shape: Dictionary in d.shapes:
+			check(shape.held[Mesh.ARRAY_INDEX].size() / 3 <= 4600, "%s: at most 4,600 triangles, not %d" % [id, shape.held[Mesh.ARRAY_INDEX].size() / 3])
+			check(shape.joints.size() <= Animal.MOST_WITH_FACE + 1, "%s: too many joints, %d" % [id, shape.joints.size() - 1])
+		var a := Animal.make(look, id)
+		check(a.names.has("lid_l"), "%s has a face" % id)
+		for what: String in ["rest", "go", "sleep", "wary"] + a.about.get("acts", []):
+			check(a.can(what), "%s can %s" % [id, what])
+			a.play(what)
+			for i in 60:
+				a.step(0.05, 0.02 if what == "go" else 0.0)
+			var box := a.box_now()
+			check(box.is_finite() and box.size.length() < 6.0 * float(a.about.size), "%s holds together: %s" % [id, what])
+		a.free()
+	look.free()
 
 
 func test_who_comes() -> void:

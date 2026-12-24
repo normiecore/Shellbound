@@ -10,7 +10,8 @@ const KINDS := [
 ]
 const GOLD := Color("dda934")
 const INK := Color("20243f")
-const ABOUT := {"size": 0.32, "coat": "feather", "speed": 1.1, "gait": "skip", "stride": 0.17, "leap": 0.035, "flap": {"rate": 5.5, "high": 0.75, "low": 0.55, "glide": 0.3}, "perch": true, "tucks": true, "hidden": ["treasure", "gift"]}
+const ABOUT := {"size": 0.32, "coat": "feather", "speed": 1.1, "gait": "skip", "stride": 0.17, "leap": 0.035, "flap": {"rate": 5.5, "high": 0.75, "low": 0.55, "glide": 0.3}, "perch": true, "tucks": true, "hidden": ["treasure", "gift"],
+	"face": {"yaw": 0.74, "top": -0.06, "nod": -0.05}}
 const GIFT := Vector3(0, 0.006, 0.150)  ## Where it puts the blue thing down.
 
 
@@ -59,7 +60,7 @@ static func build(a: Animal, kind: int) -> void:
 	a.loft([Vector3(0, 0.1725, 0.097), Vector3(0, 0.1720, 0.119), Vector3(0, 0.1662, 0.137)], [Vector3(0.0118, 0.002, 0.0075), Vector3(0.0085, 0.0015, 0.0055), Vector3(0.0025, 0.001, 0.002)], bill.darkened(0.10), 7, 3)
 	m.glow = 0.0
 	a.on("head")
-	a.eyes(Vector3(0.0252, 0.183, 0.076), 0.0102, Color(k.eye), Vector3(0.84, 0.10, 0.50), 0.52)
+	Face.eyes(a, Vector3(0.0238, 0.1845, 0.0755), 0.0132, {"lid": head.lerp(sheen, 0.5).lightened(0.08), "iris": Color(k.eye), "yaw": ABOUT.face.yaw, "pupil": 0.52})
 	# Wings.
 	var feathers := func(along: float, across: float, p: Vector3) -> Color:
 		var c := wing.lerp(back, smoothstep(0.30, 0.10, along)).darkened(0.12 * smoothstep(0.1, 0.9, sin(across * 25.0)))
