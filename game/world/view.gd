@@ -19,6 +19,8 @@ const SHOTS := {
 	"shore": {"yaw": 2.95, "pitch": 0.40, "distance": 18.0, "fov": 48.0, "lift": 1.7},
 	"pool": {"yaw": -0.10, "pitch": 0.38, "distance": 17.0, "fov": 48.0, "lift": 1.9},
 	"dunes": {"yaw": -0.16, "pitch": 0.36, "distance": 17.5, "fov": 48.0, "lift": 1.7},
+	"middle": {"yaw": -0.14, "pitch": 0.40, "distance": 17.5, "fov": 48.0, "lift": 1.7},
+	"burrows": {"yaw": -0.08, "pitch": 0.92, "distance": 14.0, "fov": 46.0, "lift": 0.6},
 	"frogs": {"yaw": -0.10, "pitch": 0.44, "distance": 21.0, "fov": 50.0, "lift": 1.7},
 	"lamps": {"yaw": 3.08, "pitch": 0.66, "distance": 14.5, "fov": 48.0, "lift": 0.0},
 	"vanes": {"yaw": 0.32, "pitch": 0.30, "distance": 22.5, "fov": 50.0, "lift": 0.6},
@@ -40,6 +42,8 @@ const LIMITS := {
 	"shore": [0.36, 1.6, 0.16, 1.35, 12.0],
 	"pool": [0.36, 1.5, 0.16, 1.35, 12.0],
 	"dunes": [0.36, 1.5, 0.16, 1.35, 12.0],
+	"middle": [0.36, 1.5, 0.16, 1.35, 12.0],
+	"burrows": [0.40, 1.5, 0.50, 1.35, 10.0],
 	"frogs": [0.36, 1.4, 0.16, 1.35, 12.0],
 	"lamps": [0.36, 1.6, 0.16, 1.35, 12.0],
 	"vanes": [0.36, 1.6, 0.16, 1.35, 12.0],
@@ -190,8 +194,8 @@ func unframe(to: String, was: Dictionary) -> void:
 
 
 ## Goes dim for a moment and is then simply there, for places too far apart to swing between.
-func blink() -> void:
-	_fade_in = BLINK
+func blink(seconds := BLINK) -> void:
+	_fade_in = seconds
 
 
 ## Whether the picture is still going dark, and shows the view before.

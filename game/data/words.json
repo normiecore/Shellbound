@@ -119,6 +119,8 @@
   "below": "It used to fit in a bell. All this time I've been going about as if I was the small one.",
   "pool": "All my years on this crab, and nobody ever said there was a pool.",
   "dunes": "Out of the wind at last. I can hear myself think.",
+  "middle": "The signpost has four arms and nothing on any of them. I like it here.",
+  "burrows": "Mind your head. Mine's fine.",
   "s_steps": "Those are worn in the middle. Somebody used them a lot.",
   "shell_open": "A front door. In a hill. I've walked over somebody's house for years and never once wiped my feet.",
   "old_house": "It knocked on its own front door. I'd have got locked out too, but I've never owned anything with a lock.",
@@ -174,6 +176,16 @@
    "plant": ["You've just picked this one. It won't be long until there's more."]
   },
   "look_at": {
+   "signpost": ["A signpost with four arms, and nothing written on any of them.", "Everybody here knows the way. It doesn't seem to have come up."],
+   "great_fig": ["A fig, very old. It has let down roots like curtains.", "There's room for a whole family between these roots."],
+   "stone_seat": ["Flat stones in a ring, all worn in the middle. People sit here."],
+   "mound": ["Earth that has been dug out, and patted flat on top."],
+   "burrow_wall": ["Packed earth. You can see where it has been patted."],
+   "shelf": ["Jars of seeds and things that might be turnips. All the labels face the front."],
+   "burrow_bed": ["A round bed of dry grass, with a blanket folded on it."],
+   "burrow_table": ["A low table, and a good many cups for one person."],
+   "stove": ["A small stove with its pipe going up through the grass. It's warm."],
+   "roots": ["Roots, coming through from the top. Somebody has hung a coat on one."],
    "fence": ["An old sand fence. The sand has nearly won.", "Somebody put this fence up to keep the sand where it was."], "plot": ["Somebody has scooped out a hollow here. The sand is darker in it, and a little damp."], "pan": ["A dip with a clay floor. Rain would stay in it for a while.", "Clay, under all this sand. It is where the lowest ground is."], "dune_tree": ["The roots go down a long way. They have to."], "bush": ["It leans the way the wind blows, even when there isn't any."],
       "pipe": ["A bit of stovepipe, sticking out of a dune. There may be a stove on the end of it.", "A stovepipe. The rest is under a good deal of sand."],
     "palm": ["Coconut palm. They lean towards the sea so the nuts can float off.", "A palm. Something small is living up there, going by the noise."],
@@ -339,8 +351,14 @@
   "big_shell": {"goal": "Put out the big shell", "say": "{thing} has outgrown that shell. Put the big one from your satchel on the ground, and give it a night.", "stuck": "The big shell is still in your satchel. Pull it out and stand it anywhere in the garden."},
   "extra": {"goal": "Pick up anything else you like", "say": "There's still {found} over here, by me, if you like."}
  },
+ "ways": {
+  "hill": "The burrow goes in a little way and stops at a door. The door is shut.",
+  "dug": ["The earth falls away, and there is lamplight on the other side.", "Through. There's a draught along it, and a smell of toast.", "Through again. Somebody has hung a lamp in there already."]
+ },
  "arrive": {
   "dunes": "The dunes. The wind goes over the top, and it is very quiet.",
+  "middle": "A hollow in the hills. Everybody's path seems to come here.",
+  "burrows": "Under the hill. It smells of roots, and somebody has swept.",
     "green_pool": "The Green Pool. It is cooler here, and everything drips.",
   "long_sand": "Long Sand. A lot of sky.",
   "river_mouth": "River Mouth. The water is cool and in no hurry.",
@@ -822,6 +840,8 @@
       "here": "{there_is} on the beach right here. Touch the shore to go down.",
       "pool": "None left on this beach. {there_is} up the river, at {place}.",
       "dunes": "None left on this beach. {there_is} behind it, in the dunes.",
+      "middle": "None left on this beach. {there_is} past the dunes, in {place}.",
+      "burrows": "None left on this beach. {there_is} under the hill, in {place}.",
       "heading": "{there_is} at {place}, where {crab} is heading.",
       "near": "None on this beach just now. {there_is} at {place}. Touch {crab}'s eyes and pick it.",
       "far": "{there_is} at {place}.",
