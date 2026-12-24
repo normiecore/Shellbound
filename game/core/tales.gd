@@ -6,6 +6,7 @@ const HOUR := 3600.0
 const DAY := 86400.0
 const ODD := ["k_spoon", "k_key", "k_button"]  ## What the gull leaves first, in this order. After that, something useful.
 const FLOWERS := 5  ## Moonflowers in bloom before the sea answers them.
+const ROUND := ["long_sand", "river_mouth", "green_pool", "grass_shoulder", "sounding_caves", "washing_cove"]  ## All of these have to be known first. What lies further in can wait.
 const OTHER_AFTER := 14.0 * DAY
 
 
@@ -148,7 +149,7 @@ static func _other_shell(sim: Sim, now: float) -> void:
 	var along := sim.walk_progress(now)
 	if int(t.looked_walk) == walk or along < 0.22 or along > 0.6 or now - float(sim.state.created_utc) < OTHER_AFTER or not sim.content.wonders.has("other_shell"):
 		return
-	if not sim.content.places.keys().all(sim.been_to):
+	if not ROUND.all(sim.been_to):
 		return
 	t.looked_walk = walk
 	if not sim.state.wonders.has("other_shell") or sim.rng.randf() < 0.12:
