@@ -235,7 +235,8 @@ func touches_beach(at: Vector2) -> bool:
 	var o: Vector3 = main.view.project_ray_origin(at)
 	var d: Vector3 = main.view.project_ray_normal(at)
 	return main.ashore.beach_under(o, d) and main.home.tile_under(o, d) == null and main.hands.thing_at(at).is_empty() and main.travel.eye_gap(at) > 70.0 \
-			and not main.home.animals.keys().any(func(id: String) -> bool: return main.screen_gap(main.home.animal_middle(id), at) < 40.0)
+			and not main.home.animals.keys().any(func(id: String) -> bool: return main.screen_gap(main.home.animal_middle(id), at) < 40.0) \
+			and not (is_instance_valid(main.tides._pelican) and main.screen_gap(main.tides._pelican.global_position + Vector3(0, 0.75, 0), at) < main.REACH + 10.0)
 
 
 ## Back onto the crab by tapping whatever part of it shows.

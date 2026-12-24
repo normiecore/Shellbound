@@ -83,6 +83,7 @@
  "moments": [
   {"id": "m_label", "who": "bartle", "after": [{"talks": "bartle", "n": 3}, {"choice": "c_lamp"}],
    "say": [": There's a label on every one of his cases. TEACUP, to Washing Cove.", "Those? Those are old labels. They're good string, though.", ": He puts his spare hat over the nearest one."]},
+  {"id": "m_boathouse", "who": "bartle", "where": ["beach", "aboard", "cove"], "after": [{"seen": "told:boathouse"}], "say": ["You got in, then. I'd often wondered. As a passenger.", "I always thought there'd be a boat in it.", ": He looks at the crab for some time.", "It would have been a very small ferry."]},
   {"id": "m_hook", "who": "bartle", "after": [{"secret": "s_hook"}, {"choice": "c_lamp"}],
    "say": ["Somebody's lit the high one, out on the dead tree.", "You can't tell from up there if it does any good. It does, rather."]},
   {"id": "m_case", "who": "bartle", "after": [{"told": "r_hetty"}, {"talks": "bartle", "n": 5}, {"choice": "c_lamp"}, {"days": 13}],
@@ -250,6 +251,9 @@
    {"after": [{"not": [{"told": "r_bartle"}]}], "say": "You came on that? Goodness. Does it take luggage?"},
    {"after": [{"not": [{"told": "r_bartle"}]}], "say": "Somebody told me the last ferry was full. I found that encouraging."},
    "I made a sandwich for the journey. Then I made another for the wait.",
+   {"after": [{"not": [{"seen": "boathouse_open"}]}, {"not": [{"told": "r_bartle"}]}], "say": "I'd go by the water, if you're looking at those lamps. The lamps say whatever they like."},
+   {"where": ["aboard", "cove"], "after": [{"told": "m_used_to"}, {"told": "m_boathouse"}], "say": "Thirty years of the ferry, and nobody ever gave me the key to the ferry house. I did ask. I asked myself."},
+   {"where": ["beach", "cove", "aboard"], "after": [{"placed": "ferry_bucket"}], "say": "That's a good bucket. I should think it's had somebody in it."},
    {"after": [{"choice": "c_lamp", "is": "lit"}], "say": "Lovely and bright. It can't miss me now."},
    {"after": [{"choice": "c_lamp", "is": "lit"}, {"night": true}], "say": "I have started waving at stars. It's good practice."},
    {"after": [{"choice": "c_lamp", "is": "dark"}, {"night": true}], "say": "You can see the water think, on a night like this."},

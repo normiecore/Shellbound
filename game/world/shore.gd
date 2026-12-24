@@ -37,7 +37,7 @@ const LAYOUTS := {
 		"2111111~~~111111",
 		"1111111~~~~11111",
 		"111111~~~~~~1111",
-		"111111~~~~~~~111",
+		"111111=======111",
 		"111111~~~~~~~~11",
 		"~1111~~~~~~~~~~1",
 		"~~~~~~~~~~~~~~~~",
@@ -133,6 +133,7 @@ const SPOTS := {
 	"river_mouth": {
 		"entry": [2, 13], "pickups": [[3, 11], [5, 9], [11, 9], [12, 6], [4, 5], [2, 8], [13, 9], [5, 7], [12, 8]],
 		"tree_frog": [12, 11], "hawk_moths": [12, 7], "bartle": [4, 12], "lamp": [5, 11], "path": [5, 1], "olive": [12, -4],
+		"lamp_1": [8, 12], "lamp_2": [9, 12], "lamp_3": [11, 12], "ferry_door": [12, 12],
 	},
 	"green_pool": {
 		"entry": [5, 15], "pickups": [[3, 10], [12, 12], [1, 8], [13, 11], [10, 13]], "secret": [2, 8],
@@ -155,6 +156,7 @@ const SPOTS := {
 const SECRETS := {"long_sand": "s_teapot", "green_pool": "s_steps", "grass_shoulder": "s_old_shell"}  ## What a touch at the spot called "secret" finds.
 ## A lamp hook on a dead tree standing in the water, level with the garden of a crab at rest there.
 const HOOK := Vector3(5.2, 11.75, 20.6)
+const PLANKS := Vector3(5.45, 9.72, 17.7)  ## The middle of what hangs from the same branch, further in.
 
 const GLIMMER_AFTER := 5.0  ## Seconds since the last thing was picked up.
 
@@ -183,6 +185,7 @@ var leaves: MeshInstance3D  ## What a place has on its trees that throws no shad
 var _small: MeshInstance3D  ## Shells, grass and flowers. Not drawn from the crab's back, where they are less than a pixel.
 var _ring: Node3D
 var _contact := Contact.new()
+var details: Array[Node3D] = []  ## See show_details().
 var inland: Shore  ## The place further in, if there is one.
 var _origin := Vector2i.ZERO
 var _fern: Node3D
@@ -477,6 +480,15 @@ func _hook_tree(m: MeshKit) -> void:
 	var iron := Color("4b3f3a")
 	m.tube([end + Vector3(0, 0.02, 0), end + Vector3(0, -0.20, 0), end + Vector3(0, -0.34, 0.10), end + Vector3(0, -0.28, 0.22), end + Vector3(0, -0.16, 0.22)], [0.035, 0.035, 0.035, 0.035, 0.02], iron, 6, 14)
 	m.ball(end, Vector3(0.10, 0.06, 0.10), iron, 8, 5)
+	for i in 2:
+		var x := 0.30 * (i * 2 - 1)
+		var a := PLANKS + Vector3(x, -0.05, 0.03 * (i * 2 - 1))
+		m.stuff = "wood"
+		HomeKit.plank(m, a - Vector3(0, 0, 0.85), a + Vector3(0, 0, 0.85), 0.50, 0.07, Color("a3835c") if i else Color("b3946a"))
+		m.stuff = "rope"
+		for z: float in [-0.7, 0.7]:
+			m.stick(PLANKS + Vector3(x * 1.5, -0.12, z), PLANKS + Vector3(-0.02, 2.95, z * 0.75), 0.028, Color("d3b584"), 5)
+	m.stuff = ""
 
 
 # --- The Green Pool --------------------------------------------------------------------------------------------
@@ -659,6 +671,17 @@ func show_trees(on: bool) -> void:
 	for node: MeshInstance3D in [_trees, _more_trees]:
 		if node:
 			node.visible = on or node.layers == 2  # Not left out while they are far.
+
+
+## What is too small to be made out from the beach is left out until the player comes up the river.
+func show_details(on: bool) -> void:
+	for node in details:
+		node.visible = on
+	for id: String in ["olive"]:
+		if people.has(id):
+			for node: Node3D in people[id].find_children("*", "MeshInstance3D", true, false):
+				if node.has_meta("shade"):
+					node.visible = on
 
 
 ## Lights of the place's own: fireflies over the bank, or lanterns and lit windows in the cove.

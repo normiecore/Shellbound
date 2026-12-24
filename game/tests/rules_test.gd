@@ -151,6 +151,8 @@ func test_guide() -> void:
 				"pool_again": sim.walk_in(now)
 				"frogs": sim.mark_seen("pool_low")
 				"bath": sim.mark_seen("bath")
+				"lamps": sim.mark_seen("boathouse_open")
+				"boathouse": sim.mark_seen("boathouse")
 				"socks": Tales.take_sock(sim)
 				"sock": Tales.hang_sock(sim)
 				"pair": Tales.find_pair(sim, now)

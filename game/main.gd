@@ -740,7 +740,7 @@ func _aim_view(dt: float) -> void:
 		var there := middle.lerp(person.global_position, clampf(1.5 - view.zoom, 0.5, 1.0))
 		view.follow(dt, crab.yaw(), there + Vector3(0, 0.4, 0))
 	view.pace = lerpf(view.pace, 2.2, 1.0 - exp(-dt * 0.8))
-	look.keep_clear(view.position, shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO, view.shot in ["shore", "pool", "frogs", "behind", "cliff", "cave"])
+	look.keep_clear(view.position, shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO, view.shot in ["shore", "pool", "frogs", "lamps", "behind", "cliff", "cave"])
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - dt)
 		view.position += Vector3(sin(_time * 31.0), sin(_time * 37.0 + 1.0), 0) * 0.07 * minf(_shake, 1.0)
@@ -787,6 +787,7 @@ func _lamps() -> Array[Vector4]:
 		out.append_array(shore.inland.lamps())
 	if shore:
 		out.append_array(stories.lamps())
+		out.append_array(pastimes.named("lamps").lights())
 	if shore and shore.place == "washing_cove":
 		out.append_array(shore.lamps())
 	pastimes.named("hearth").flicker(out)

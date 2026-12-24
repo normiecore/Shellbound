@@ -53,6 +53,7 @@ func build() -> void:
 		pool.add_child(node)
 		_quiet(game.look.put_mesh(body, node))
 		_frogs.append(node)
+		river.details.append(node)
 		var arc := MeshInstance3D.new()
 		var paint := ShaderMaterial.new()
 		paint.shader = load("res://look/shaders/stream.gdshader")
@@ -63,6 +64,7 @@ func build() -> void:
 	var b := MeshKit.new(152)
 	FrogModels.bowl(b)
 	_bowl = _quiet(game.look.put(b, pool))
+	river.details.append(_bowl)
 
 
 static func _quiet(node: MeshInstance3D) -> MeshInstance3D:

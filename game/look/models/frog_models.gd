@@ -23,6 +23,7 @@ const BEHIND := Vector2i(6, -13)  ## A stone beside the fall that nobody points 
 
 
 static func frog(m: MeshKit) -> void:
+	m.keep_shape = true  # There are four, and River Mouth draws them as well.
 	var skin := func(_u: float, _v: float, p: Vector3) -> Color:
 		var c := STONE.lerp(DARK, 0.65 * smoothstep(0.30, 0.0, p.y))
 		return c.lerp(MOSS, 0.80 * smoothstep(0.05, -0.30, p.z) * smoothstep(0.20, 0.55, p.y))
@@ -65,6 +66,7 @@ static func bowl(m: MeshKit) -> void:
 
 ## What never moves: the gutter, the post hole, Olive's rail, the sill under the stepping stones, and the way in.
 static func around(m: MeshKit) -> void:
+	m.keep_shape = true
 	# Half a hollow trunk brings water from between the roots of the fig.
 	var from := Vector3(5.35, 1.72, -15.15)
 	var to := Vector3(PLACES[0][0] + 0.24, 1.42, PLACES[0][1] - 0.12)
