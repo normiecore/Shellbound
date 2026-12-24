@@ -117,9 +117,8 @@ static func forget() -> void:
 	_floors_of = []
 
 
-## Forgets what stands only if something has moved. Homes are gone through once a second, and mostly nothing has. Returns a number
-## that is different when it did, for each home that is shown to compare with its own last one: with friends there are several.
-static func look_again(sim: Sim) -> int:
+## Forgets what stands only if something has moved. Homes are gone through once a second, and mostly nothing has. Returns whether it did.
+static func look_again(sim: Sim) -> bool:
 	var all := []
 	for thing: Dictionary in sim.state.home.items:
 		all.append(thing.uid)
@@ -128,10 +127,11 @@ static func look_again(sim: Sim) -> int:
 	for plant: Dictionary in sim.state.home.plants:
 		all.append(plant.tile)
 	var now := hash(all)
-	if now != _stood:
-		_stood = now
-		forget()
-	return now
+	if now == _stood:
+		return false
+	_stood = now
+	forget()
+	return true
 
 
 ## What stands: {tiles: tile to square, rooms: [tiles of each], roofs: [tiles under each], sides: line to [tile, side,

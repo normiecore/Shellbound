@@ -347,11 +347,14 @@ func sit() -> void:
 	await until(func() -> bool: return company("ann").people.ben.person.eating > 0.0, "Ann sees Ben eat what he brought")
 	await until(func() -> bool: return phones.ben.main.person.eating == 0.0, "he finishes it")
 	var tile: Vector2i = phones.ben.main.walker.tile
-	for i in 3:  # A small crab may run in between, and is petted instead.
-		await tap_tile("ben", phones.ben.main.free_tile_near(tile + Vector2i(0, 2)))
-		await wait(0.5)
-		if phones.ben.main.person.action != "sit":
+	var garden: Node3D = away("ben").home
+	var to: Vector2i = phones.ben.main.free_tile_near(tile + Vector2i(0, 2))
+	for by: Vector2i in [Vector2i(0, 2), Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, -2)]:  # Not where one of the animals stands, or the touch is for them.
+		var free: Vector2i = phones.ben.main.free_tile_near(tile + by)
+		if garden.animals.keys().all(func(id: String) -> bool: return not garden.animals[id].visible or garden.animal_middle(id).distance_to(garden.to_global(garden.tile_middle(free))) > 1.4):
+			to = free
 			break
+	await tap_tile("ben", to)
 	await until(func() -> bool: return company("ann").people.ben.person.action == "", "he gets up")
 
 
