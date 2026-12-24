@@ -501,12 +501,11 @@ func _follow_path(p: Pal, dt: float) -> void:
 		p.next = {}
 		p.wait = 0.6
 		return
-	if not p.sent.is_valid() and _is_met(p):
+	if not follows and not p.sent.is_valid() and _is_met(p):
 		p.path.clear()
-		p.next = {}
-		p.halted = false
 		p.halted_for = 0.0
 		p.wait = 0.6
+		go(p, free_near(p.tile, p))  # Said like any other walk, so that friends see it end up in the same place.
 		return
 	if not p.sent.is_valid() and _give_way(p, dt):
 		return
