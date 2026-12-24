@@ -104,6 +104,34 @@ func test_faces() -> void:
 	look.free()
 
 
+## Those with a name are drawn like the kinds, but don't stand among the animals to be found.
+func test_somebody() -> void:
+	var look := Look.new()
+	root.add_child(look)
+	for file in DirAccess.get_files_at(Animal.FOLDER):
+		var id := file.trim_suffix(".remap").trim_suffix(".gd")
+		if "." in id or Wildlife.all().has(id):
+			continue
+		var d := Skins.of(id)
+		check(d.get("from", "") == Skins.signature(id), "%s is stored as they are drawn now (tools/animal_skins.gd)" % id)
+		if d.is_empty():
+			continue
+		for shape: Dictionary in d.shapes:
+			check(shape.held[Mesh.ARRAY_INDEX].size() / 3 <= 4600, "%s: at most 4,600 triangles, not %d" % [id, shape.held[Mesh.ARRAY_INDEX].size() / 3])
+			check(shape.joints.size() <= Animal.MOST_WITH_FACE + 1, "%s: too many joints, %d" % [id, shape.joints.size() - 1])
+		var a := Animal.make(look, id)
+		check(a.names.has("lid_l"), "%s has a face" % id)
+		for what: String in ["rest", "go", "sleep", "wary"] + a.about.get("acts", []):
+			check(a.can(what), "%s can %s" % [id, what])
+			a.play(what)
+			for i in 60:
+				a.step(0.05, 0.02 if what == "go" else 0.0)
+			var box := a.box_now()
+			check(box.is_finite() and box.size.length() < 6.0 * float(a.about.size), "%s holds together: %s" % [id, what])
+		a.free()
+	look.free()
+
+
 func test_who_comes() -> void:
 	for place: String in PLACES:
 		for light: String in LIGHTS:

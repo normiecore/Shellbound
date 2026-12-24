@@ -117,7 +117,7 @@ func _initialize() -> void:
 		await RenderingServer.frame_post_draw
 		sheet.blit_rect(_plain(view.get_texture().get_image()), Rect2i(0, 0, size, size), Vector2i(i % cols, i / cols) * size)
 		var tris: int = a.mesh.surface_get_array_index_len(0) / 3
-		print("%d: %s:%d %s /%s  %d triangles, %d joints, %.2f wide %.2f high %.2f long%s" % [i, c[0], c[1], c[2], c[3], tris, a._parent.size(), box.size.x, box.size.y, box.size.z, "  TOO MANY TRIANGLES" if tris > 3000 else ""])
+		print("%d: %s:%d %s /%s  %d triangles, %d joints, %.2f wide %.2f high %.2f long%s" % [i, c[0], c[1], c[2], c[3], tris, a._parent.size(), box.size.x, box.size.y, box.size.z, "  TOO MANY TRIANGLES" if tris > (4600 if a.names.has("lid_l") else 3000) else ""])
 		a.free()
 	sheet.save_png(out)
 	print("saved ", out, " ", sheet.get_size())
