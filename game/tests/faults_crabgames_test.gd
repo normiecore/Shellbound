@@ -31,13 +31,6 @@ func calm(crabs := [], items := [], edit := Callable()) -> void:
 	await open_home(s)
 
 
-func thing(id: String) -> Dictionary:
-	for t: Dictionary in sim.state.home.items + sim.state.home.plants:
-		if t.id == id:
-			return t
-	return {}
-
-
 func beach() -> void:
 	main.ashore.go_down()
 	await until(func() -> bool: return main.mode == main.Mode.SHORE and main.crabs.shell != null, "going ashore", 40.0)
@@ -53,16 +46,6 @@ func at_the_shell() -> void:
 
 func pal(i := 0) -> SmallCrabs.Pal:
 	return main.crabs.at_home.pals[i]
-
-
-## The phone takes every finger away, for a call or its own pages.
-func take_fingers_away() -> void:
-	var e := InputEventScreenTouch.new()
-	e.index = 5
-	e.position = Vector2(-1, -1)
-	e.canceled = true
-	Input.parse_input_event(e)
-	Input.flush_buffered_events()
 
 
 ## Puts one of them down here, with nothing to do for a while.

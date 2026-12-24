@@ -60,7 +60,6 @@ var _look := Vector3.INF  ## What the view looks at, in the home.
 var _idle := 0.0
 var _pressed_at := Vector2.ZERO
 var _slid := 0.0
-var _down := 0.0
 var _held := false
 var _low_was := 0.0
 var _stirs := false
@@ -291,10 +290,6 @@ func wet(loud: float, pitch := 1.0) -> void:
 		sound("plop", loud, pitch)
 	else:
 		game.sound.effect("water", pitch * 1.15, loud * 0.7)
-
-
-func note(semitones: int, loud: float) -> void:
-	game.sound.effect("note", pow(2.0, (semitones - 12) / 12.0), loud)
 
 
 ## Where the player's own eyes are, seen from in there.
@@ -828,7 +823,6 @@ func touched(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and event.pressed:
 		_pressed_at = event.position
 		_slid = 0.0
-		_down = now
 		_ignore = false
 		if stage == OPEN:
 			_press_water(event.position)

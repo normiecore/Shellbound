@@ -2,38 +2,6 @@ extends "res://tests/faults.gd"
 ## Faults once found in resting and in the small quiet things to do, when something comes in between.
 
 
-## A quiet home some weeks in, holding only these: things as [id, across, along], plants as [id, across, along, stage].
-func calm(items := [], plants := [], place := "") -> void:
-	var now := GameClock.time()
-	var s := Homes.new_home(sim.content)
-	s.crab.merge({"name": "Biscuit", "arrived_utc": now - 4.0 * 3600.0, "leaves_utc": now + 20.0 * 3600.0, "rest_until_utc": now - 3600.0, "walks": 9}, true)
-	if place != "":
-		s.crab.place = place
-		s.crab.next_place = sim.content.neighbours(place)[0]
-	s.merge({"created_utc": now - 20.0 * 86400.0, "last_seen_utc": now - 5.0}, true)
-	s.visit = {"started_utc": now - 600.0, "number": 20, "creature_stepped": true, "wonder_rolled": true, "flowers_rolled": true}
-	s.steps_seen = Homes.full(sim.content).steps_seen + ["rested"]
-	s.wardrobe.items = s.wardrobe.items.filter(func(g: Dictionary) -> bool: return g.at == "worn")
-	s.bag.stored_items = []
-	s.home.items = []
-	s.home.plants = []
-	for i: Array in items:
-		s.home.items.append({"id": i[0], "from_place": "long_sand", "skin": null, "uid": int(s.home.next_uid), "tile": [i[1], i[2]], "turn": 0, "placed_utc": now, "placed_at": "long_sand", "memory": null})
-		s.home.next_uid = int(s.home.next_uid) + 1
-	for p: Array in plants:
-		s.home.plants.append({"uid": int(s.home.next_uid), "id": p[0], "tile": [p[1], p[2]], "planted_utc": now, "from_place": "long_sand", "stage": p[3],
-			"stage_ready_utc": now + 9000.0, "cared_this_stage": true, "gift_ready_utc": null})
-		s.home.next_uid = int(s.home.next_uid) + 1
-	await open_home(s)
-
-
-func thing(id: String) -> Dictionary:
-	for t: Dictionary in sim.state.home.items + sim.state.home.plants:
-		if t.id == id:
-			return t
-	return {}
-
-
 func pastime(id: String) -> Pastime:
 	return main.pastimes.named(id)
 
@@ -57,16 +25,6 @@ func rest_here() -> void:
 	await until(func() -> bool: return main.quiet.resting(), "somebody rests", 120.0)
 
 
-## The phone takes every finger away, for a call or its own pages.
-func take_fingers_away() -> void:
-	var e := InputEventScreenTouch.new()
-	e.index = 5
-	e.position = Vector2(-1, -1)
-	e.canceled = true
-	Input.parse_input_event(e)
-	Input.flush_buffered_events()
-
-
 ## Where on the screen a point of the drawing is.
 func on_sand(p: Vector2) -> Vector2:
 	var sand := pastime("sand")
@@ -78,7 +36,7 @@ func on_sand(p: Vector2) -> Vector2:
 
 ## A call that came while a finger was on the sea let the wave up, and the whole drawing was gone.
 func case_a_call_does_not_wash_the_drawing_away() -> void:
-	await calm()
+	await quiet_home()
 	await at_the_sand()
 	await drag(on_sand(Vector2(0.6, 1.0)), on_sand(Vector2(1.6, 1.6)))
 	await wait(1.5)
@@ -95,7 +53,7 @@ func case_a_call_does_not_wash_the_drawing_away() -> void:
 
 ## A call that came while a finger was on a thread between two stars took the thread away for good.
 func case_a_call_does_not_unpick_the_stars() -> void:
-	await calm()
+	await quiet_home()
 	main.light_override = "night"
 	await wait(1.0)
 	var stars := pastime("stars")
@@ -125,7 +83,7 @@ func case_a_call_does_not_unpick_the_stars() -> void:
 
 ## A call that came while a finger was beside the cup tipped out whoever was in it.
 func case_a_call_does_not_tip_the_cup() -> void:
-	await calm()
+	await quiet_home()
 	var cup := pastime("cup")
 	cup.kept().merge({"at": "stone", "scene": "shrimps", "told": true}, true)
 	cup.begin()
@@ -141,7 +99,7 @@ func case_a_call_does_not_tip_the_cup() -> void:
 
 ## A home opened, or begun again, just after the first scarf was made had its crab looked at for a scarf it didn't have.
 func case_a_scarf_is_not_tried_on_in_another_home() -> void:
-	await calm([["knitting_basket", 3, 3]])
+	await quiet_home([["knitting_basket", 3, 3]])
 	var knits := pastime("knitting")
 	main.pastimes.use(thing("knitting_basket"))
 	await until(func() -> bool: return main.pastimes.now == knits, "knitting", 30.0)
@@ -149,7 +107,7 @@ func case_a_scarf_is_not_tried_on_in_another_home() -> void:
 	touch(Vector2(60, 200), true)
 	await until(func() -> bool: return knits.rows() >= 1, "a row is knitted", 60.0)
 	touch(Vector2(60, 200), false)
-	await calm([["knitting_basket", 3, 3]])
+	await quiet_home([["knitting_basket", 3, 3]])
 	for i in 8:
 		await wait(0.5)
 		check(main.pastimes.now != knits, "nothing is tried on")
@@ -158,7 +116,7 @@ func case_a_scarf_is_not_tried_on_in_another_home() -> void:
 
 ## A finger that was holding a thing while somebody sat down to mend lifted it out of a picture it was no longer in.
 func case_a_thing_held_while_something_begins_stays_put() -> void:
-	await calm([["mending_tray", 3, 3], ["bench", 1, 3]])
+	await quiet_home([["mending_tray", 3, 3], ["bench", 1, 3]])
 	main.pastimes.use(thing("mending_tray"))
 	await until(func() -> bool: return main.person.position.distance_to(main.home.things[int(thing("mending_tray").uid)].position) < 2.0, "nearly there", 30.0)
 	var at := on_screen(main.home.things[int(thing("mending_tray").uid)].global_position + Vector3(0, 0.2, 0))
@@ -173,7 +131,7 @@ func case_a_thing_held_while_something_begins_stays_put() -> void:
 
 ## While the view rested on a plant or an animal that then grew or went, every frame was a script fault.
 func case_what_is_looked_at_grows() -> void:
-	await calm([], [["taro", 4, 3, 1], ["taro", 1, 1, 1]])
+	await quiet_home([], [["taro", 4, 3, 1], ["taro", 1, 1, 1]])
 	await rest_here()
 	await wait(4.0)
 	var view := {}
@@ -192,7 +150,7 @@ func case_what_is_looked_at_grows() -> void:
 
 ## What was drawn at one beach was still in the sand there when another home was opened whose crab was out walking.
 func case_a_drawing_does_not_stay_for_another_home() -> void:
-	await calm()
+	await quiet_home()
 	await at_the_sand()
 	await drag(on_sand(Vector2(0.6, 1.0)), on_sand(Vector2(1.6, 1.6)))
 	await wait(1.5)
@@ -211,7 +169,7 @@ func case_a_drawing_does_not_stay_for_another_home() -> void:
 func case_left_in_the_middle() -> void:
 	for how in ["day", "home", "again"]:
 		for which: String in ["cup", "mending", "stars", "knitting", "sand", "stones"]:
-			await calm([["mending_tray", 3, 3], ["knitting_basket", 1, 3]])
+			await quiet_home([["mending_tray", 3, 3], ["knitting_basket", 1, 3]])
 			var it := pastime(which)
 			match which:
 				"cup": it.start()
@@ -238,7 +196,7 @@ func case_left_in_the_middle() -> void:
 					await put_away(30.0)
 					main._tick_in = 0.0
 					await wait(5.0)
-				"home": await calm()
+				"home": await quiet_home()
 				"again":
 					main.start_again()
 					sim = main.sim
@@ -251,7 +209,7 @@ func case_left_in_the_middle() -> void:
 ## When a new visit began while somebody rested, the people on the shell never moved on or came to tea, and no cup turned up.
 func case_a_new_visit_while_resting() -> void:
 	for place in ["ground", "front", "shore", "crab"]:
-		await calm([["mending_tray", 3, 3], ["knitting_basket", 1, 3], ["fire_ring", 2, 4]], [["taro", 5, 5, 1]])
+		await quiet_home([["mending_tray", 3, 3], ["knitting_basket", 1, 3], ["fire_ring", 2, 4]], [["taro", 5, 5, 1]])
 		match place:
 			"front": main.travel.go()
 			"shore":
@@ -276,7 +234,7 @@ func case_a_new_visit_while_resting() -> void:
 
 ## A call that came while a finger was on the end of the scarf took it off the crab, and one while a stone was held threw it.
 func case_a_call_changes_nothing_by_itself() -> void:
-	await calm([["knitting_basket", 3, 3]])
+	await quiet_home([["knitting_basket", 3, 3]])
 	var knits := pastime("knitting")
 	knits.kept().merge({"runs": [["ginger", 12]], "told": true, "shown": true}, true)
 	main.pastimes.use(thing("knitting_basket"))
@@ -289,7 +247,7 @@ func case_a_call_changes_nothing_by_itself() -> void:
 	await wait(0.5)
 	check(knits.worn(), "the crab still wears it")
 	main.pastimes.leave()
-	await calm()
+	await quiet_home()
 	main.ashore.go_down()
 	await until(func() -> bool: return main.mode == main.Mode.SHORE, "going ashore", 40.0)
 	await wait(1.0)
@@ -306,7 +264,7 @@ func case_a_call_changes_nothing_by_itself() -> void:
 
 ## A star that was under the thumb when the morning came still shone as if it were held the next night, and every night after.
 func case_a_star_is_let_go_in_the_morning() -> void:
-	await calm()
+	await quiet_home()
 	main.light_override = "night"
 	await wait(1.0)
 	var stars := pastime("stars")
@@ -332,7 +290,7 @@ func case_a_star_is_let_go_in_the_morning() -> void:
 
 ## Settings could not be reached from any of the small quiet things, though the touch for it was let through.
 func case_settings_can_be_reached_from_a_small_quiet_thing() -> void:
-	await calm()
+	await quiet_home()
 	main.light_override = "night"
 	await wait(1.0)
 	var stars := pastime("stars")

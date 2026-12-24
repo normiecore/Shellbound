@@ -320,10 +320,6 @@ func _can_open() -> bool:
 	return _opened < COUNT and _t < 0.0 and not _busy
 
 
-func _gap(p: Vector3, at: Vector2) -> float:
-	return game.screen_gap(_root.global_transform * p, at)
-
-
 ## Which box is under a finger, or -1.
 func _box_at(at: Vector2) -> int:
 	var found := -1
@@ -342,7 +338,7 @@ func _box_at(at: Vector2) -> int:
 
 func _tap_at(at: Vector2) -> void:
 	_idle = 0.0
-	if _opened == COUNT and not _has_cup() and _gap(_cup.position + Vector3(0, 0.1, 0), at) < game.REACH * 1.4:
+	if _opened == COUNT and not _has_cup() and gap_in(_root, _cup.position + Vector3(0, 0.1, 0), at) < game.REACH * 1.4:
 		_touch_cup()
 		return
 	var box := _box_at(at)
@@ -353,14 +349,14 @@ func _tap_at(at: Vector2) -> void:
 			sound("lid", 0.4, 1.0 + 0.08 * box)
 			say(words.pictures[box], 6.0)
 		return
-	if _gap(CupboardModels.EXIT, at) < game.REACH * 1.3:
+	if gap_in(_root, CupboardModels.EXIT, at) < game.REACH * 1.3:
 		back()
 		return
-	if _gap(game.person.position + Vector3(0, 0.7, 0), at) < 34.0:
+	if gap_in(_root, game.person.position + Vector3(0, 0.7, 0), at) < 34.0:
 		game.sound.play("tap")
 		game.person.play("wave")
 		return
-	if _gap(Vector3(1.10, 1.5, -1.16), at) < game.REACH:
+	if gap_in(_root, Vector3(1.10, 1.5, -1.16), at) < game.REACH:
 		sound("cloth", 0.5, 1.1)
 		say(words.sock, 4.5)
 
