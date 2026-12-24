@@ -645,12 +645,14 @@ func invite_on_their_beach() -> void:
 func brand_new() -> void:
 	var cat: Node = phones.cat.main
 	cat.sim.state.friends.name = ""
+	for asked: String in ["called", "shown"]:
+		cat.sim.state.friends.erase(asked)
 	cat.save()
 	sleep("cat", true)
 	await reopen("cat")
 	check(not "start" in phones.cat.apple.asked, "nobody is asked to sign in")
 	together("cat").open_page()
-	await press("cat", "Pip")
+	await type_name("cat", "Pip")
 	await until(func() -> bool: return "start" in phones.cat.apple.asked, "until they have picked a name")
 	asked_over("cat", "ann")
 	await until(func() -> bool: return is_at("cat", "ann"), "Then the invite is heard", 30.0)

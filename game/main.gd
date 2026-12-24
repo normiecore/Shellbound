@@ -1531,17 +1531,22 @@ func ask_name(then: Callable, asks := "") -> void:
 		then.call(), ["Nipper", asks] if asks != "" else ["", "What will you call it?"])
 
 
-## What the player is called: whatever they type, or one of a few names. Nothing has to be chosen.
-func ask_you(asks: String) -> void:
+## What the player is called: whatever they type, or one of a few names. Nothing has to be chosen. `then` takes the name if it
+## is asked for friends to see.
+func ask_you(asks: String, then := Callable()) -> void:
 	var names: Array = Friends.offered().map(func(n: Array) -> String: return n[1])
 	names.shuffle()
-	hud.open_naming(names.slice(0, 6), func(chosen: String) -> void:
+	if then.is_valid() and Friends.me(sim) != "":
+		names.erase(Friends.me(sim))
+		names.push_front(Friends.me(sim))
+	hud.open_naming(names.slice(0, 6), then if then.is_valid() else func(chosen: String) -> void:
 		if Friends.tidy_call(chosen) == "":
 			return
 		Friends.call_me(sim, chosen)
+		together.tell_name()
 		hud.close()
 		nipper.say(words.nipper.you_are)
-		save(), ["Nipper", asks], hud.close)
+		save(), ["" if then.is_valid() else "Nipper", asks], hud.close)
 
 
 ## Whether sea or a hill is behind a point on the screen, and no sky.
