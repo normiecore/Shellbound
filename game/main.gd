@@ -110,6 +110,7 @@ var _whale_t := -1.0
 var _whale_yaw := 0.0
 var _whale_hidden := false  ## Only its shadow goes over.
 var _drops: Array[MeshInstance3D] = []
+var _called := {}  ## The plant touched last, whose name is over it: {uid, left}.
 var _drop_t := -1.0
 var _drop_to := Vector3.ZERO
 var _woken := false  ## The first touch has been made.
@@ -583,7 +584,7 @@ func _process(dt: float) -> void:
 	_animate_whale(dt)
 	_animate_drops(dt)
 	_guide()
-	_label_things()
+	_label_things(dt)
 	var heard: String = ashore.part().place if shore else "sea"
 	sound.set_scene({"dunes": "long_sand", "middle": "green_pool", "burrows": "grass_shoulder"}.get(heard, heard), light_now(), crab_is_moving())
 
@@ -1299,6 +1300,7 @@ func _is_ready(plant: Dictionary) -> bool:
 
 
 func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
+	_called = {}
 	if arrange.tapped(at):
 		return
 	var thing := hands.thing_at(at)
@@ -1318,6 +1320,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if not thing.is_empty() and (ready.is_empty() or ready == thing) and chores.help(int(thing.uid)):
 		if thing.has("stage") and sim.can_care(thing):  # Whoever touches a seedling wants it watered, too.
 			chores.tend(thing, "water")
+		_call(thing)
 		return
 	if content.layer_of(thing.get("id", "")) in [Content.LAND, Content.RIM]:  # Only ground, and what lies along it. Held, they lift.
 		thing = {}
@@ -1628,7 +1631,25 @@ func turn_towards(world: Vector3, aside := 0.0) -> void:
 	view.swing(to, 0.9)
 
 
+## A plant that has been touched has its name over it for a while. Seedlings look much alike.
+func _call(thing: Dictionary) -> void:
+	if thing.has("stage") and content.plants.has(thing.id) and arrange.ready():
+		_called = {"uid": int(thing.uid), "left": Hands.WARM}
+
+
+## Where that name goes, as Hud.show_labels wants it: {name: a point on the screen}. Nothing while something is in the hand.
+func _called_at() -> Dictionary:
+	if _called.is_empty() or mode != Mode.HOME or _called.left <= 0.0 or hands.busy():
+		return {}
+	var plant := sim.by_uid(_called.uid)
+	if not plant.has("stage") or not home.things.has(_called.uid) or not home.things[_called.uid].is_visible_in_tree():
+		return {}
+	var top: Vector3 = home.things[_called.uid].global_position + Vector3(0, PlantModels.height(plant.id, int(plant.stage)) + 0.1, 0)
+	return {} if view.is_position_behind(top) else {content.name_of(plant.id): view.unproject_position(top)}
+
+
 func _tend(plant: Dictionary) -> void:
+	_call(plant)
 	var now := clock.now()
 	if not content.plants.has(plant.id) or not (sim.has_gift(plant, now) or sim.can_care(plant)):
 		_touch_thing(plant)
@@ -1990,8 +2011,10 @@ func _guide() -> void:
 			hud.say(words.hints.wake, 6.0)
 
 
-func _label_things() -> void:
-	var at := {}
+func _label_things(dt: float) -> void:
+	if not _called.is_empty():
+		_called.left -= dt
+	var at := _called_at()
 	if hands.carrying.get("how") in ["gift", "dish"] and not view.is_position_behind(crab.face()):
 		at[crab_name()] = view.unproject_position(crab.face()) + Vector2(0, 12)  # Which crab is meant is never in doubt.
 	elif nipper.points_at_crab() and not view.is_position_behind(crab.eyes_position()):
@@ -2119,6 +2142,7 @@ func swap_home(skipped: float, begin_again := false) -> void:
 	together.stop()
 	hud.close()
 	rooms.out_now()
+	_called = {}
 	hud.hush()
 	hands.cancel()
 	build.close()

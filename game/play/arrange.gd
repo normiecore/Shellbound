@@ -239,6 +239,9 @@ func _find_room() -> bool:
 	var keep := [rect.grow(2.0)]
 	if lay.get("node") != null and lay.node.visible:
 		keep.append(_rect_of(lay.node, "" if lay.has("plant") else lay.id, _lay_height()))
+	var name_over: Rect2 = game.hud.label_rect(game.content.name_of(game.sim.by_uid(_uid).id))
+	if name_over.has_area():
+		keep.append(name_over.grow(2.0))
 	var others: Array[Vector2] = []
 	for uid: int in game.home.things:
 		if uid != _uid and game.home.things[uid].visible:
