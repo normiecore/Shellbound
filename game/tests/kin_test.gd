@@ -168,7 +168,7 @@ func damaged() -> void:
 	Kin.arrive(sim, now)
 	sim.state.kin.mine[0].age = "old"
 	sim.state.kin.mine[0].erase("made")
-	sim.state.kin.mine[0].erase("wears")  # As a home from before animals wore anything.
+	sim.state.kin.mine[0].erase("nature")
 	sim.state.kin.mine[0].story = {"river": {"step": 2, "since_utc": 5.0, "chose": {"stay": "yes"}}, "torn": 3}
 	sim.state.kin.mine[0]["from_later"] = {"a": 1}
 	sim.state.kin.mine[0].moments = [3, {"what": "came", "t": 1.0, "thing": ""}]
@@ -180,7 +180,7 @@ func damaged() -> void:
 	again.resume(kept, now + 60)
 	var c: Dictionary = again.state.kin.mine[0]
 	check("a damaged one is made whole", again.state.kin.mine.size() == 1 and c.age == "little" and c.made is Dictionary and c.moments.size() == 1 and again.state.kin.news is Array)
-	check("its story and what a later version wrote are kept", c.wears == {} and c.story.keys() == ["river"] and c.story.river.chose.stay == "yes" and c.from_later is Dictionary)
+	check("its story and what a later version wrote are kept", c.nature == "" and c.story.keys() == ["river"] and c.story.river.chose.stay == "yes" and c.from_later is Dictionary)
 
 
 ## Homes from before this had none of it. Those who had settled there have pages from the start.

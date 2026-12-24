@@ -591,21 +591,29 @@ func say_glad(c: Dictionary) -> String:
 	return (Kin.data.settled[c.creature].glad as String).format({"name": c.name})
 
 
-## Something picked was let go over one of them. Returns whether it was meant for it.
-func fed(plant: String, at: Vector2, finger: Vector2) -> bool:
-	if game.mode != game.Mode.HOME or game.rooms.on() or not is_instance_valid(out):
-		return false
-	for where: Vector2 in [at, finger]:
+## Whoever of them is at one of these points on the screen, as in core/kin.gd, or {}: those that go about, then those with a
+## place of their own. For anything held out and let go over an animal.
+func who_at(points: Array) -> Dictionary:
+	if game.mode != game.Mode.HOME or not is_instance_valid(out) or not out.visible:
+		return {}
+	for where: Vector2 in points:
 		var one := out.nearest(game.screen_gap.bind(where), 46.0)
 		if one != null and one.own.met:
-			_eat(one.own, plant, one)
-			return true
+			return one.own
 		for id: String in _home.animals:
 			var c := Kin.settled(game.sim, id)
 			if not c.is_empty() and _home.animals[id].visible and game.screen_gap(_home.animal_middle(id), where) < 42.0:
-				_eat(c, plant)
-				return true
-	return false
+				return c
+	return {}
+
+
+## Something picked was let go over one of them. Returns whether it was meant for it.
+func fed(plant: String, at: Vector2, finger: Vector2) -> bool:
+	var c := who_at([at, finger])
+	if c.is_empty():
+		return false
+	_eat(c, plant, _one_of(int(c.uid)))
+	return true
 
 
 func _eat(c: Dictionary, plant: String, one: Critters.One = null) -> void:
