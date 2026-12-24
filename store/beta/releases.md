@@ -17,6 +17,7 @@ New
 - A potter's wheel comes sooner, and makes more than pots.
 - In mind now keeps everything anybody has asked for or mentioned, under the place it belongs to, with its steps. What you finish moves to Done. It's in the satchel, and under the line at the top left.
 - New pictures on the round buttons.
+- The satchel, Build, Settings and everything else you choose from now share one look, sit by your thumb and leave more of your garden in view. Touch the garden or pull down to put them away.
 - Build upwards: a floor above your rooms, with a balcony if you like. The button is over the tray, on Walls.
 - A fifth roof.
 - New things to build with, each found at one place on the island. Three more walls and two more roofs are made of them.

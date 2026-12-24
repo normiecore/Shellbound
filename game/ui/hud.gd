@@ -53,6 +53,7 @@ var _dish_out := 0.0
 var _dish_top := 0.0  ## Where its rim is on the screen once it is out.
 var _closer := Control.new()  ## The button over the corner of whatever tray is out.
 var _pull_from := Vector2.INF  ## Where a finger went down on that tray.
+var _pull_finger := -1
 var _catch := Control.new()  ## Takes touches while a sheet of words is open.
 var _outside := Callable()
 var _fresh := 0.0  ## Seconds in which a sheet that has just opened hears no touch. It may be the second of two quick ones.
@@ -325,13 +326,16 @@ func _step_tray(dt: float) -> void:
 
 ## A tray can be pulled down out of the way. One with a list that slides, or a question that needs an answer, stays.
 func _input(event: InputEvent) -> void:
-	if not (event is InputEventScreenTouch or event is InputEventScreenDrag) or event.index != 0:
+	if not (event is InputEventScreenTouch or event is InputEventScreenDrag):
+		return
+	if event is InputEventScreenTouch and event.pressed and _pull_from != Vector2.INF:  # A second finger.
 		return
 	if not (_sheet and _dish.visible and _outside.is_valid()):
 		_pull_from = Vector2.INF
 	elif event is InputEventScreenTouch:
+		_pull_finger = event.index
 		_pull_from = event.position if event.pressed and event.position.y > _dish_top and _sheet.find_children("*", "ScrollContainer", true, false).is_empty() else Vector2.INF
-	elif _pull_from != Vector2.INF:
+	elif _pull_from != Vector2.INF and event.index == _pull_finger:
 		var by: Vector2 = event.position - _pull_from
 		if by.y > Tray.PULLED and by.y > absf(by.x) * 1.2:
 			_pull_from = Vector2.INF
