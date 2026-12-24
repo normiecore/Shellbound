@@ -4,7 +4,7 @@ extends RefCounted
 const FROM := ["gull"]
 const KINDS := [{"id": "sid", "name": "Sid", "mantle": "9a9b9c", "quill": "302d31", "bill": "a04a3c", "tip": "5e2e2b", "legs": "a3523f", "eye": "efe3bd", "ring": "a3503f"}]
 const ABOUT := {"size": 0.52, "coat": "feather", "speed": 0.62, "gait": "strut", "stride": 0.17, "bob": 0.0, "flap": {"rate": 2.2, "high": 0.62, "low": 0.42, "glide": 0.5, "rhythm": 0.22},
-	"hidden": ["thing", "thing_down"], "perch": true, "reach": 0.75, "face": {"yaw": 0.74, "top": -0.24, "slant": -0.20, "low": 0.10}, "acts": ["fly", "snatch", "strut", "sulk", "laugh", "offer"]}
+	"hidden": ["thing", "thing_down", "peg"], "perch": true, "reach": 0.75, "face": {"yaw": 0.74, "top": -0.24, "slant": -0.20, "low": 0.10}, "acts": ["fly", "fly_peg", "perch", "snatch", "strut", "sulk", "laugh", "offer"]}
 const WHITE := Color("ece6d9")
 const GREY := Color("c9c5bd")
 const CALM := -2.51  ## For kit.glow: without the clay specks, which look like dirt on white.
@@ -66,6 +66,14 @@ static func build(a: Animal, _kind: int) -> void:
 	var gull: GDScript = Animal.code("gull")
 	a.joint("thing", Vector3(0, 0.264, 0.205), "head")
 	gull._cap(a, Transform3D(Basis(Vector3.RIGHT, -1.36), Vector3(0, 0.2615, 0.2110)))
+	# A clothes peg, crosswise in his bill. It isn't his.
+	a.joint("peg", Vector3(0, 0.2690, 0.186), "head")
+	m.stuff = "smooth"
+	var across := Basis.from_euler(Vector3(0.25, 0.30, 0.06))
+	for s: float in [-1.0, 1.0]:
+		m.box(Vector3(0, 0.2690, 0.186) + across * Vector3(0, 0.0048 * s, 0), Vector3(0.074, 0.0066, 0.0110), Color("d9b27c"), Vector3(0.25, 0.30, 0.06 + 0.07 * s), 0.0004)
+	m.box(Vector3(0, 0.2690, 0.186) + across * Vector3(0.007, 0, 0), Vector3(0.0070, 0.0200, 0.0130), Color("8d9399"), Vector3(0.25, 0.30, 0.06), 0.0004)
+	m.stuff = ""
 	a.joint("thing_down", DOWN, "all")
 	gull._cap(a, Transform3D(Basis.IDENTITY, DOWN))
 	m.glow = CALM
@@ -128,18 +136,20 @@ static func act(a: Animal, what: String, t: float) -> void:
 			a.tilt("head", Vector3(0, 0.35 * sin(t * 0.9), 0.05 * side))
 			a.tilt("tail", Vector3(0.20, 0, 0))
 			a.lids = 0.25
-		"snatch":  # Looks the other way, sidles, and has it.
+		"snatch":  # Looks the other way, sidles, and has it. He stays with it in his bill: "fly_peg" comes next.
 			a.open_wings(0.0)
-			var u := fposmod(t, 4.4)
+			a.breathe("body", 0.018 * smoothstep(3.0, 3.5, t))
+			var u := t
 			var idle := Animal.during(u, 0.0, 1.7, 0.3)
 			var dart := Animal.during(u, 1.65, 2.25, 0.16)
-			var off := Animal.during(u, 2.2, 4.2, 0.3)
+			var off := smoothstep(2.2, 2.5, u)
 			a.tilt("head", Vector3(-0.10, 0.95, 0) * idle)
 			_reach(a, dart)
 			_bow(a, -0.12, -0.12, 0.22, off)
-			a.tilt("head", Vector3(0, -0.55 * off, 0))
+			a.tilt("head", Vector3(0, -0.55 * off * cos(maxf(0.0, u - 3.2) * 1.3), 0))
 			if u > 1.95:
-				a.show_part("thing", smoothstep(4.4, 4.2, u))
+				a.tilt("jaw", Vector3(0.16, 0, 0))
+				a.show_part("peg")
 		"sulk":  # Hunched, with his back half turned.
 			a.open_wings(0.0)
 			a.breathe("body", 0.015, 0.25)
@@ -196,8 +206,23 @@ static func act(a: Animal, what: String, t: float) -> void:
 			a.slide("neck", Vector3(0, -0.030, -0.010))
 			a.tilt("head", Vector3(0, 2.75, 0))
 			a.slide("head", Vector3(0, -0.022, -0.014))
-		"fly":
-			a.usual(what, t)
+		"perch":  # On a post, on one leg, with his neck pulled in, looking down at whoever is below.
+			a.open_wings(0.0)
+			a.breathe("body", 0.015, 0.28)
+			a.tilt("all", Vector3(0, 0, 0.04))
+			a.slide("body", Vector3(0, -0.012, 0))
+			a.tilt("body", Vector3(-0.16, 0, 0))
+			a.slide("leg_l", Vector3(0.006, 0.052, 0.012))
+			a.tilt("leg_l", Vector3(0.35, 0, 0))
+			a.tilt("tail", Vector3(0.16, 0, 0))
+			_bow(a, 0.0, -0.34, 0.62)
+			a.slide("neck", Vector3(0, -0.012, -0.008))
+			a.glance("head", 0.60, 3.4, 0.10)
+		"fly", "fly_peg":
+			a.usual("fly", t)
+			if what == "fly_peg":
+				a.tilt("jaw", Vector3(0.16, 0, 0))
+				a.show_part("peg")
 			_bow(a, 0.04, 0.62, -0.62)
 			a.glance("head", 0.30, 2.2, 0.15)
 			a.tilt("body", Vector3(0, 0, 0.05 * sin(a.clock * 1.3)))
