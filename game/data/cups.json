@@ -16,6 +16,7 @@
   {"id": "slow_one", "name": "The slow one flowered", "after": [{"grown": "grass_tree"}], "paint": "plant:grass_tree", "says": "Three weeks of nothing much, and then this. You had nearly stopped looking."},
   {"id": "birthday", "name": "Whose birthday was it", "after": [{"cooked": "birthday_cake"}], "paint": "dish:birthday_cake", "says": "Nobody owned up to a birthday, so everybody had one."},
   {"id": "other_window", "name": "The other window", "after": [{"wonder": "other_shell"}], "paint": "giant", "says": "Another crab was going the other way, very far off, with one window lit. You waved anyway."},
+  {"id": "the_teacup", "name": "The day it tried the cup", "after": [{"seen": "told:cup"}], "paint": "thing:first_cup", "says": "It came down very slowly, and the end of one claw still fitted. Nell said hello to it as if it had only been out of the room."},
   {"id": "a_year", "name": "A year on the crab", "after": [{"days": 365}], "paint": "thing:bench", "shows": "moved_in", "says": "It has been a year since you moved in. This is how it looked then."},
   {"id": "baker", "name": "Hetty's cup", "from": "baker", "glaze": "c98a4b", "paint": "tide:picnic", "says": "It smells of bread and always will. She says it kept the dough warm for years, and that it was never hers."},
   {"id": "choir", "name": "The choir's cup", "from": "choir_high", "glaze": "4f8f6a", "paint": "thing:bench", "says": "There are two of these, really, and this is the one that leans. It stands up straight now that it's got company."},

@@ -5,13 +5,26 @@ extends RefCounted
 
 const BOAT := Vector3(5.7, 0.0, 4.5)  ## Pulled up on the sand.
 const JETTY_NEST := Vector3(-1.55, 0.10, 5.1)  ## In the dry, beside the first posts of the jetty.
+const JETTY_END := Vector2i(8, 15)
 const SOCKS := [Color("d9694a"), Color("e9b44c"), Color("6fa0a8"), Color("b98fc4"), Color("7fa35a"), Color("f7f1e4")]
+
+
+## Whether the rest of the island has been heard out, and Nell has not.
+static func is_waiting(sim: Sim) -> bool:
+	return not sim.seen("told:cup") and Guide.OTHERS.all(func(what: String) -> bool: return sim.seen(what))
+
+
+## Whether she is at the end of the jetty, to be brought what was in her cupboard.
+static func is_at_the_end(sim: Sim) -> bool:
+	return is_waiting(sim) and sim.seen("cup_found")
 
 
 ## Where Nell is today. If the boat is a nursery she walks, and is found on Long Sand every third visit.
 static func nell_place(sim: Sim) -> String:
 	if Folk.caller(sim) == "nell":  # Up at the table, with a cup of tea.
 		return ""
+	if is_at_the_end(sim):
+		return "washing_cove"
 	if sim.state.choices.get("c_boat", "") == "leave" and int(sim.state.visit.number) % 3 == 1 and not sim.has_just_chosen("c_boat"):
 		return "long_sand"
 	return "washing_cove"
@@ -21,11 +34,7 @@ static func life(s: Shore, sim: Sim) -> void:
 	if not sim.content.people.has("nell"):
 		return
 	if nell_place(sim) == s.place:
-		var nell := FolkModels.nell(s._look)
-		s.add_child(nell)
-		nell.position = s.at(s.spot("nell"))
-		nell.rotation.y = PI - 0.5
-		s.people.nell = nell
+		stand_nell(s, sim)
 	if s.place != "washing_cove":
 		return
 	s._add_animal("gull", Regulars.make(s._look, "gull"))
@@ -33,6 +42,19 @@ static func life(s: Shore, sim: Sim) -> void:
 	s.animals.gull.position = Vector3(0.95, 1.11, 5.5)
 	_nest(s, sim)
 	_socks(s, sim)
+
+
+## Where she pegs out, or at the end of the jetty with her back to it all, looking up at the crab.
+static func stand_nell(s: Shore, sim: Sim) -> void:
+	s.moved.erase("nell")
+	if s.place == "washing_cove" and is_at_the_end(sim):
+		s.moved.nell = JETTY_END
+	if not is_instance_valid(s.people.get("nell")) and nell_place(sim) == s.place:  # Home from wherever she had walked to.
+		s.people.nell = FolkModels.nell(s._look)
+		s.add_child(s.people.nell)
+	if is_instance_valid(s.people.get("nell")):
+		s.people.nell.position = s.at(s.spot("nell"))
+		s.people.nell.rotation.y = 0.25 if s.moved.has("nell") else PI - 0.5
 
 
 static func _nest(s: Shore, sim: Sim) -> void:
@@ -83,7 +105,7 @@ static func _socks(s: Shore, sim: Sim) -> void:
 	var b := s.at(Vector2i(8, 8)) + Vector3(0, 2.0, 0)
 	var taken := int(Tales.of(sim).sock != "")
 	for i in sock_count(sim) - taken:
-		var t: float = [0.245, 0.385, 0.615, 0.77, 0.93, 0.045][i]
+		var t: float = [0.20, 0.40, 0.60, 0.80, 0.985, 0.012][i]
 		sock(m, a.lerp(b, t) - Vector3(0, 0.8 * t * (1.0 - t), 0), SOCKS[(i + taken) % SOCKS.size()])
 	s.extras.socks = s._look.put(m, s)
 

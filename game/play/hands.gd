@@ -16,7 +16,7 @@ const MATTER := {"hut": "wood", "cottage": "stone", "perch_post": "wood", "small
 	"sewing_basket": "cloth", "knitting_basket": "cloth", "mending_tray": "wood", "fire_ring": "stone",
 	"sandcastle": "earth", "driftwood_arch": "wood", "lantern_string": "wood", "feast_table": "wood", "small_sandcastle": "wood", "small_driftwood_arch": "wood",
 	"small_lantern_string": "wood", "small_feast_table": "wood", "parcel": "cloth", "patchwork": "cloth", "patchwork_cushion": "cloth",
-	"crab_nook": "wood", "shell_smooth": "stone", "shell_ridged": "stone", "half_shell": "stone", "deep_bell": "wood", "tin_bath": "metal", "big_teapot": "stone", "ferry_bucket": "wood", "door_lamp": "metal", "doorstep_shell": "stone"}
+	"crab_nook": "wood", "shell_smooth": "stone", "shell_ridged": "stone", "half_shell": "stone", "deep_bell": "wood", "tin_bath": "metal", "big_teapot": "stone", "ferry_bucket": "wood", "first_cup": "stone", "door_lamp": "metal", "doorstep_shell": "stone"}
 const SMALL := ["gift", "dye", "dish", "keepsake"]  ## Small things out of the satchel, carried to someone or something.
 const FACE_LIFT := 4.4
 const FACE_ON := 0.62  ## The view's turn from which the crab's face can be seen under the garden's edge.
@@ -701,6 +701,8 @@ func _move(job: Dictionary) -> bool:
 			return false
 		Groups.move(sim, moves)
 	game.arrange.moved(before)
+	if job.plant:
+		sim.mark_seen("dug")
 	return true
 
 
@@ -790,12 +792,42 @@ func _hand_over(uid: int, build_it: bool) -> void:
 		game.chores.sow(thing)
 
 
-## A tap turns it for a while from now.
+## A tap turns it for a while from now, and its tokens lie beside it.
 func keep_warm(uid: int) -> void:
 	_warm = uid
 	_warm_for = WARM
 	warmed += 1
-	_say_turn()
+	if not game.sim.by_uid(uid).has("stage"):
+		_say_turn()
+
+
+## A plant that stands where it is comes loose, as if it had been held, and is in the hand.
+func pull_up(plant: Dictionary) -> void:
+	var uid := int(plant.uid)
+	game.chores.finish_now(uid)
+	lift({"id": plant.id, "how": "move", "thing": plant, "plant": true, "turn": 0, "uid": uid}, game.home.things[uid])
+
+
+## Out of the ground and into the satchel, exactly as it is, with its earth.
+func dig_up(plant: Dictionary) -> void:
+	var uid := int(plant.uid)
+	game.chores.finish_now(uid)
+	var flying := Node3D.new()
+	game.add_child(flying)
+	game.look.put_mesh(PlantModels.body(plant.id, int(plant.stage)), flying)
+	flying.global_transform = game.home.global_transform * game.home.rest_of(plant)
+	puff(flying.global_position, 0.7)
+	game.sound.effect("scoop", 0.95, 0.8)
+	game.buzz(0.4)
+	MakeSpace.lift_out(game.sim, plant, game.clock.now())
+	game.home.refresh()
+	game.into_satchel(flying, flying.queue_free)
+	var called: String = game.content.name_of(plant.id)
+	if game.sim.seen("dug"):
+		game.hud.got(called)
+	else:
+		game.hud.say(game.words.hints.dug % called.to_lower(), 5.0)
+	game.sim.mark_seen("dug")
 
 
 ## Into the satchel, or back to where it was if it does not belong there.
@@ -808,6 +840,7 @@ func _put_back(job: Dictionary) -> void:
 		game.together.unwrap(job.thing)  # A parcel put in the satchel is opened on the way.
 	elif job.how == "move" and job.stow and job.plant:
 		MakeSpace.lift_out(game.sim, job.thing, game.clock.now())
+		game.sim.mark_seen("dug")
 	elif job.how == "move" and job.stow:
 		for thing: Dictionary in job.crew:
 			game.furniture.put_away(thing)

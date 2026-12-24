@@ -128,7 +128,7 @@ const BOUGH := Vector3(2.6, 4.45, -15.6)  ## The branch over the pool, where the
 const SPOTS := {
 	"long_sand": {
 		"entry": [10, 13], "pickups": [[4, 11], [8, 9], [12, 12], [6, 6], [13, 8], [3, 8], [10, 5], [9, 14], [7, 12], [2, 11], [11, 7]],
-		"patch_wood": [3, 10], "patch_flower": [12, 6], "crablets": [11, 10], "secret": [4, 5], "nell": [5, 9],
+		"patch_wood": [3, 10], "patch_flower": [14, 10], "crablets": [11, 10], "secret": [4, 5], "nell": [5, 9],
 		"prints_0": [11, 13], "prints_1": [11, 11], "prints_2": [9, 8], "prints_3": [6, 7], "hut": [8, 5],
 	},
 	"river_mouth": {
@@ -143,7 +143,7 @@ const SPOTS := {
 	},
 	"grass_shoulder": {
 		"entry": [6, 13], "pickups": [[3, 12], [8, 11], [4, 9], [12, 10], [6, 7], [2, 9], [10, 12], [9, 8], [13, 8]],
-		"patch_grass": [1, 11], "patch_flower": [13, 11],
+		"patch_grass": [1, 11], "patch_flower": [12, 12],
 		"secret": [11, 8], "honeyeater": [3, 6], "bench": [11, 2],
 		"vane_1": [5, 8], "vane_2": [10, 10], "vane_3": [12, 9], "front_door": [8, 8],
 	},
@@ -153,7 +153,7 @@ const SPOTS := {
 	},
 	"washing_cove": {
 		"entry": [7, 14], "pickups": [[3, 11], [11, 11], [6, 9], [9, 7], [12, 10], [2, 10], [6, 10]],
-		"patch_wood": [5, 11], "patch_flower": [13, 9], "nell": [10, 9], "nest": [13, 12], "gull": [8, 13], "socks": [6, 8],
+		"patch_wood": [5, 11], "patch_flower": [13, 9], "nell": [10, 9], "nest": [13, 12], "gull": [8, 13], "socks": [6, 8], "line": [8, 7], "cupboard": [11, 5],
 	},
 }
 const SECRETS := {"long_sand": "s_teapot", "green_pool": "s_steps", "grass_shoulder": "s_old_shell"}  ## What a touch at the spot called "secret" finds.
@@ -171,6 +171,7 @@ static var pool_down := 0.0  ## How far the water stands below POOL_AT now.
 var floats: Node3D  ## What lies on the pool and goes down with it.
 var place := ""
 var people := {}
+var moved := {}  ## Where somebody stands today who has a place of their own, but has left it.
 var stands := {}  ## Where whoever is passing stands today, for those who have no place of their own.
 var animals := {}
 var _lying: Node3D  ## Holds them, so that they are drawn as one.
@@ -302,6 +303,8 @@ static func out_of_the_way(spot: Vector3, watcher: Vector3) -> Vector3:
 
 
 func spot(what: String) -> Vector2i:
+	if moved.has(what):
+		return moved[what] + _origin
 	if stands.has(what):
 		return stands[what] + _origin
 	var t: Array = SPOTS[place][what]
@@ -722,10 +725,9 @@ func _dress_washing_cove(m: MeshKit) -> void:
 			for dy in range(-1, 2):
 				_blocked[Vector2i(h[0] + dx, h[1] + dy)] = true
 				kinds[Vector2i(h[0] + dx, h[1] + dy)] = "hut"
-	_keep_off([[4, 8], [5, 8], [6, 8], [7, 8], [8, 8], [0, 4], [3, 3], [12, 4], [13, 0]])  # The posts, the washing, and under three roofs.
+	_keep_off([[4, 8], [5, 8], [6, 8], [7, 8], [8, 8], [0, 4], [3, 3], [12, 4], [13, 0], [5, 7], [11, 6]])  # The posts, the washing, and under three roofs. Nell's basket and the foot of her stairs.
 	Scenery.boat(m, at(Vector2i(13, 12)) + Vector3(0.2, 0.12, 0), 0.7, Color("3d7f8c"))
 	_keep_off([[13, 12], [12, 12], [14, 12], [13, 11], [12, 11], [14, 11]])
-	Scenery.boat(m, Vector3(-3.4, 0.2, 6.4), 0.2, Color("c9533c"))
 	Scenery.boat(m, Vector3(4.2, 0.2, 6.9), -0.5, Color("e8c069"))
 	for y in [13, 15]:
 		m.stick(Vector3(0.95, 0.4, y - 7.5), Vector3(0.95, 1.1, y - 7.5), 0.07, Color("7a5f48"))

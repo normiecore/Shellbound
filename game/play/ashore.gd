@@ -519,6 +519,9 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 			others = minf(others, game.screen_gap(shore.people[who].global_position + Vector3(0, 0.8, 0), at))
 		if secret:
 			others = minf(others, _secret_gap(secret, at))
+		if patch != "":  # These stand behind things, being large.
+			for p: Array in game.stories.points(shore):
+				others = minf(others, game.screen_gap(p[1], at))
 		if others < best:
 			pick = -1
 			patch = ""
