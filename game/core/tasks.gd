@@ -164,10 +164,14 @@ static func _named(sim: Sim, words: Dictionary, out: Array) -> void:
 			if want.has("did"):
 				var have := mini(Deeds.count(sim, want), Deeds.need(want))
 				if have < Deeds.need(want):
-					_add(out, "do_%s_%s" % [id, waits.id], place, "meet", said.with.format(called), [_step(waits.do, false, "", have, Deeds.need(want))])
-		var by_day := not Named.ready(sim, id, now).is_empty()
-		if by_day or not Named.after_dark(sim, id, now).is_empty():
-			_add(out, "news_" + id, place, "meet", said.news.format(called), [_step(said.see.format(called), false)], {"note": "" if by_day else said.dark.format(called)})
+					_add(out, "do_%s_%s" % [id, waits.id], waits.get("at", place), "meet", said.with.format(called), [_step(waits.do, false, "", have, Deeds.need(want))])
+		var next := Named.ready(sim, id, now)
+		var by_day := not next.is_empty()
+		if not by_day:
+			next = Named.after_dark(sim, id, now)
+		if not next.is_empty():
+			var there: Variant = next.get("at")  # They have gone ahead to where they will tell it.
+			_add(out, "news_" + id, there if there is String else place, "meet", said.news.format(called), [_step(said.see.format(called), false)], {"note": "" if by_day else said.dark.format(called)})
 
 
 # --- What goes on at each place ---------------------------------------------------------------------------------------
@@ -316,4 +320,4 @@ static func landing(content: Content, task: Dictionary) -> String:
 	var place: String = task.get("to", task.place)
 	if not content.places.has(place):
 		return ""
-	return content.places[place].get("walk_in_from", place)
+	return content.landing_of(place)

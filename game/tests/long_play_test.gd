@@ -5,7 +5,7 @@ const WEEK := 7.0 * 86400.0
 
 
 func _initialize() -> void:
-	for test: String in ["on_the_way", "clock_back", "plan_after_growing", "passenger", "handful", "letters", "last_stair", "turf", "never_gives"]:
+	for test: String in ["on_the_way", "clock_back", "plan_after_growing", "passenger", "handful", "letters", "last_stair", "turf", "never_gives", "where_they_are"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -130,3 +130,34 @@ func test_never_gives() -> void:
 	check("give" in asked.call() and "choose" not in asked.call(), "at first it is")
 	sim.state.visit.number = 12
 	check("give" not in asked.call() and "choose" in asked.call(), "later there are other things: %s" % [asked.call()])
+
+
+## What is In mind about somebody is under the place where they are, also once the story has moved them.
+func test_where_they_are() -> void:
+	var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
+	var sim := rich()
+	for place: String in content.places:
+		sim.state.places.get_or_add(place, {"spots": [], "visits": 1, "refills_utc": 0.0, "last_utc": START})
+	sim.state.crab.place = "washing_cove"
+	sim.by_night = true
+	var task := func(id: String) -> Dictionary:
+		var found := Tasks.open(sim, words).filter(func(t: Dictionary) -> bool: return t.id == id)
+		return {} if found.is_empty() else found[0]
+	var told := func(id: String, until: String) -> void:
+		sim.state.neighbours[id] = Named.NEW.duplicate(true)
+		for c: Dictionary in Named.chapters(id):
+			if c.id == until:
+				return
+			sim.state.neighbours[id].told[c.id] = START - 9.0 * WEEK
+	told.call("doris", "digs")
+	var digs: Dictionary = task.call("do_doris_digs")
+	check(digs.get("place") == "burrows" and Tasks.landing(content, digs) == "grass_shoulder", "help is wanted where the earth is: %s" % [digs])
+	Named.do(sim, "doris", "dug", START)
+	Named.do(sim, "doris", "dug", START)
+	Named.do(sim, "doris", "dug", START)
+	Named.tell(sim, "doris", START)
+	check(Named.place_of(sim, "doris") == "burrows", "and that is where she stays")
+	told.call("doris", "sorry")
+	told.call("sid", "stops")
+	check(task.call("news_sid").get("place") == "washing_cove", "he has gone to the baker's step to say it: %s" % [task.call("news_sid")])
+	check(Tasks.landing(content, {"place": "middle"}) == "long_sand", "the crab stops at the beach, however far in it is")
