@@ -68,8 +68,13 @@ func middle_of(i: int) -> Vector2:
 ## Which of the counts of wood, stone and grass is under a touch, or -1.
 func pile_at(p: Vector2) -> int:
 	var q := p - position
-	var i := floori((q.x - 10.0) / (60.0 + 24.0 * Paper.text))
+	var i := floori((q.x - 10.0) / pile_room())
 	return i if q.y >= 8.0 + row() and q.y < 58.0 + row() and i >= 0 and i < piles.size() else -1
+
+
+## The room one count has. They move together once other materials have been found.
+func pile_room() -> float:
+	return minf(60.0 + 24.0 * Paper.text, (size.x - 20.0) / maxi(1, piles.size()))
 
 
 ## The room one page has. They share the width until they would be too narrow to read, and slide from there on.
@@ -137,11 +142,15 @@ func _draw() -> void:
 		_draw_page(pages[i], page_room() * (i + 0.5) - page_slide, page_room(), page_held == i)
 	draw_set_transform(Vector2(0, row()))
 	var px := 18.0
+	var close := pile_room() < 60.0 + 24.0 * Paper.text
+	var side := minf(42.0, pile_room() * 0.54)
+	if close:
+		px = 14.0
 	for pile: Array in piles:
 		if pile[0]:
-			draw_texture_rect(pile[0], Rect2(px - 4, 9, 42, 42), false)
-		draw_string(_small, Vector2(px + 38, 37), str(pile[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(17), CREAM)
-		px += 60.0 + 24.0 * Paper.text
+			draw_texture_rect(pile[0], Rect2(px - 4, 30.0 - side * 0.5, side, side), false)
+		draw_string(_small, Vector2(px + side - 4, 37), str(pile[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, _fit(_small, str(pile[1]), 17, pile_room() - side + 2.0), CREAM)
+		px += pile_room()
 	for i in things.size():
 		var cx := 12.0 + i * each() - slide + each() * 0.5
 		if cx > -each() and cx < w + each():

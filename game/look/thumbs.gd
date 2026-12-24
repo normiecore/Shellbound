@@ -22,8 +22,10 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		jobs["seed:" + id] = [[PlantModels.body(id, 0)], 0.8, 0.3]
 		jobs["gift:" + id] = [[PlantModels.gift(id)], maxf(0.7, PlantModels.height(id, 2) * 0.75), PlantModels.height(id, 2)]
 		await Cover.breath()
-	for kind: String in ["driftwood", "stone", "fibre"]:
+	for kind: String in Materials.PLAIN:
 		jobs[kind] = [[Scenery.pickup(kind).mesh()], 1.0, 0.25]
+	for kind: String in Materials.FOUND:
+		jobs[kind] = [[PatchModels.gift(kind)], 0.95, 0.30]
 	jobs.satchel = [[_satchel_mesh()], 1.0, 0.8]
 	jobs.settings = [[_cog_mesh()], 0.92, 0.72]
 	for id: String in ["s_teapot", "s_steps", "s_hook"] + FoodModels.FINDS + Berg.KEEPSAKES:

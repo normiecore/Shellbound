@@ -873,7 +873,12 @@ func _bare_patch(at: Vector2) -> String:
 
 
 func _still_growing(area: Shore, id: String) -> void:
-	if game.shore == null or game.hud.toast_text() != "" or not area.patches.has(id):
+	var from: Vector2i = game.walker.tile
+	for i in 40:  # Somebody may be speaking. The answer comes after that, unless the player has gone on.
+		if game.shore == null or game.hud.toast_text() == "":
+			break
+		await _wait(0.2)
+	if game.shore == null or not is_instance_valid(area) or game.walker.tile != from or game.hud.toast_text() != "" or not area.patches.has(id):
 		return
 	var said: Dictionary = game.words.steps.patch
 	var lines: Array = said.get(area.patches[id].kind, said.plant)

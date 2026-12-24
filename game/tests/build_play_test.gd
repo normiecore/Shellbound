@@ -189,6 +189,24 @@ func case_a_room_is_drawn_and_walked_into() -> void:
 	check(House.map(sim).is_empty() and int(sim.state.bag.materials.stone) == 40 and int(sim.state.bag.materials.driftwood) == 40, "Remove hands it all back")
 
 
+func case_what_is_found_elsewhere_is_named() -> void:
+	await open_home(begun())
+	await open_tray()
+	await open_tab(1)
+	check(main.build._widest() > 0.0, "there are more walls than fit")
+	main.build._slide = main.build._widest()
+	await choose("wall_clay")
+	check(main.build._purse() == ["clay", "driftwood"], "what it takes is counted at the top: %s" % [main.build._purse()])
+	main.hud.hush()
+	await draw([Vector2i(2, 3)])
+	await lift_finger(Vector2i(2, 3))
+	check(House.map(sim).is_empty() and "the Green Pool" in main.hud.toast_text(), "without clay it says where that is: %s" % main.hud.toast_text())
+	sim.state.bag.materials.clay = 4
+	await draw([Vector2i(2, 3), Vector2i(3, 3)])
+	await lift_finger(Vector2i(3, 3))
+	check(House.map(sim).size() == 2 and House.at(sim, Vector2i(2, 3)).wall == "clay" and int(sim.state.bag.materials.clay) == 0, "and with it there is a room of brick")
+
+
 func case_doors_go_where_a_wall_is_touched() -> void:
 	var s := begun()
 	await open_home(s)

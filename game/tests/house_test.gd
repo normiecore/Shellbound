@@ -6,7 +6,7 @@ const TIMBER := "wall_timber+shingle"
 
 
 func _initialize() -> void:
-	for test: String in ["cost", "swapped", "way_in", "walls_stop", "chosen_sides", "half_out", "porch", "refused", "land_under", "kept_house", "damaged_house", "seen_by_a_friend", "at_random"]:
+	for test: String in ["cost", "swapped", "found", "way_in", "walls_stop", "chosen_sides", "half_out", "porch", "refused", "land_under", "kept_house", "damaged_house", "seen_by_a_friend", "at_random"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -43,6 +43,24 @@ func test_swapped() -> void:
 	check(sim.item_at(ROOM[0]).id == "lantern" and House.map(sim).size() == 4, "what stands inside stays")
 	draw(sim, TIMBER, [Vector2i(3, 1)])
 	check(House.at(sim, Vector2i(3, 1)).roof == "thatch" and House.plan(sim).rooms.size() == 1, "a room that grows keeps its roof")
+
+
+## Walls and roofs of what is found at one place only go on like any other, and an old satchel that never held any is no trouble.
+func test_found() -> void:
+	var sim := rich()
+	draw(sim, TIMBER, ROOM)
+	var stroke := draw(sim, "wall_clay+copper", ROOM)
+	check(stroke.tiles.is_empty() and stroke.short_of() == "clay" and House.at(sim, ROOM[0]).wall == "timber", "without any clay nothing changes")
+	sim.state.bag.materials.merge({"clay": 5, "copper": 9}, true)
+	stroke = draw(sim, "wall_clay+copper", ROOM)
+	check(stroke.tiles.size() == 2 and int(sim.state.bag.materials.clay) == 1 and purse(sim)[0] == 12, "two squares of brick, and their wood is back: %s" % [sim.state.bag.materials])
+	draw(sim, "roof_copper", ROOM)
+	check(House.at(sim, ROOM[3]).roof == "copper" and int(sim.state.bag.materials.copper) == 5, "a copper roof over both")
+	draw(sim, House.REMOVE, ROOM)
+	check(purse(sim) == [20, 20, 20] and int(sim.state.bag.materials.clay) == 5 and int(sim.state.bag.materials.copper) == 9, "and all of it comes back")
+	for made: String in ["wall_shells+glass", "wall_glass+copper"]:
+		sim.state.bag.materials.merge({"shells": 8, "glass": 12, "copper": 4}, true)
+		check(draw(sim, made, ROOM).tiles.size() == 4, "%s can be drawn" % made)
 
 
 func test_way_in() -> void:
