@@ -287,6 +287,12 @@ func _night_goes_on(line: String) -> void:
 		night.step_on(Named.chapters(StrandNight.TELLS).filter(func(c: Dictionary) -> bool: return c.id == StrandNight.CHAPTER)[0].says.find(line))
 
 
+## Whether there is more to see just now than whoever is being talked to.
+func looks_on() -> bool:
+	var night := _night()
+	return night != null and night.stage >= 0 and game.neighbours.talking_to == StrandNight.TELLS
+
+
 func _night() -> StrandNight:
 	return game.shore.extras.get("night") if game.shore else null
 

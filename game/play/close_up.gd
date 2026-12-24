@@ -24,6 +24,7 @@ var _tops := {}  ## How far over each of them the bubble's tail ends.
 var _idle := 0
 var _all: Array[Node3D] = []  ## Everybody who has a line in it.
 var _speaks: Node3D  ## Whose head the bubble is over just now.
+var _told := false  ## Whether the line is about them, and isn't theirs.
 var _ended := Callable()
 
 
@@ -84,6 +85,7 @@ func _say(bubble: Bubble, line: String, whom: Node3D, called: String, about: Dic
 	var words := line.substr(line.find(": ") + 2) if not who.is_empty() else line
 	bubble.put(words if here or who.is_empty() else Sayings.TOLD + words)  # Only heard, from somewhere: no tail.
 	game.hud.remind_later(bubble)
+	_told = bubble.told
 	said.emit(line)
 	if is_instance_valid(_speaks) and "talking" in _speaks and not bubble.told:
 		_speaks.talking = 0.6 + line.length() * 0.04
@@ -161,6 +163,8 @@ func _on_screen(at: Vector3) -> Vector2:
 
 
 func _head_on_screen() -> Vector2:
+	if _told and game.stories.looks_on():  # What is told about stands in the middle then, and not in front of it.
+		return Vector2.INF
 	if not is_instance_valid(_speaks) or not _speaks.is_visible_in_tree():
 		return Vector2.INF
 	var at := _on_screen(_head())
