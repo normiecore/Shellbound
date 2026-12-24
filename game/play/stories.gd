@@ -41,6 +41,8 @@ func _init(main: Node) -> void:
 
 
 func build() -> void:
+	game.close.views.append(_night_view)
+	game.close.said.connect(_night_goes_on)
 	game.sim.happened.connect(func(kind: String, id: String) -> void:
 		if kind == "peg":
 			game.hud.say(str(Named.about(id).things.peg_gone).trim_prefix(Sayings.TOLD), 5.0))
@@ -276,6 +278,22 @@ func _touch(id: String, shore: Shore) -> void:
 				say("sock_taken", 6.0)
 			else:
 				say("socks", 4.5)
+
+
+## The night along the sand is seen from further off, so that everybody is in it, and goes on with what is said.
+func _night_view(whom: Node3D) -> Array:
+	var night := _night()
+	return [StrandNight.VIEW, night.to_global(StrandNight.LOOKS_AT)] if night and game.neighbours.node_of(StrandNight.TELLS) == whom else []
+
+
+func _night_goes_on(line: String) -> void:
+	var night := _night()
+	if night:
+		night.step_on(Named.chapters(StrandNight.TELLS).filter(func(c: Dictionary) -> bool: return c.id == StrandNight.CHAPTER)[0].says.find(line))
+
+
+func _night() -> StrandNight:
+	return game.shore.extras.get("night") if game.shore else null
 
 
 ## What somebody has left about: one thing about it at a time, and another for each touch on it.

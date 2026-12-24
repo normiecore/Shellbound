@@ -16,6 +16,7 @@ extends Node
 ## if there is a way, and otherwise waits until nobody is looking.
 
 const HERE: Array[GDScript] = [
+	preload("res://world/strand_night.gd"),  # First, because whoever comes to that is nowhere else.
 	preload("res://world/neighbours/norris.gd"),
 	preload("res://world/neighbours/sid.gd"),
 	preload("res://world/neighbours/agnes.gd"),

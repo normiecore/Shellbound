@@ -140,3 +140,37 @@ func case_she_comes_up_the_beach() -> void:
 		return
 	await until(func() -> bool: return not one("long_sand", "agnes").is_busy(), "she gets to the top", 60.0)
 	check(one("long_sand", "agnes").tile == Strand.NEST_TILE, "and lies where she always does")
+
+
+## The night on the sand: everybody who is known is there, it goes on line by line, and afterwards they are still there until it gets light.
+func case_everybody_stands_along_the_sand() -> void:
+	await go_out("long_sand", "night", func() -> void:
+		main.clock.skipped += fposmod(22.0 - main.clock.local_hour(), 24.0) * 3600.0
+		sim.by_night = true
+		sim.state.last_seen_utc = main.clock.now()
+		for id: String in ["agnes", "sid", "doris", "button"]:
+			for chapter: Dictionary in Named.chapters(id):
+				if chapter.id == StrandNight.CHAPTER:
+					break
+				Named._kept(sim, id).told[chapter.id] = main.clock.now() - 9.0 * 86400.0)
+	check(StrandNight.is_on(sim), "it is the night")
+	for id: String in ["agnes", "sid", "doris", "button", "keith"]:
+		check(one("long_sand", id) != null, "%s is there" % id)
+	check(one("long_sand", "walter") == null, "and nobody who hasn't been met")
+	var night: StrandNight = main.shore.extras.get("night")
+	check(night != null and night.stage == -1, "nothing has begun")
+	if night == null:
+		return
+	var chapter := Named.ready(sim, "agnes", main.clock.now())
+	main.neighbours._tell("agnes", main.neighbours.node_of("agnes"), chapter)
+	await wait(1.0)
+	check(night.stage == 0, "the first line begins it: %d" % night.stage)
+	main.close.said.emit(chapter.says[2])
+	await wait(8.0)
+	check(one("long_sand", "sid").node.position.z > 6.0, "he goes out in front")
+	main.hud.close()
+	Named.tell(sim, "agnes", main.clock.now())
+	main.whereabouts.begin()
+	await wait(2.0)
+	check(StrandNight.is_on(sim) and one("long_sand", "doris") != null, "afterwards they are all still there")
+	check(main.shore.extras.night == night, "and it doesn't begin again")

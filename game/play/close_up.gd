@@ -21,7 +21,10 @@ const FAR := 22.0  ## Metres from which nobody is talked to.
 const TOGETHER := 4.0  ## Metres between two who are shown in one picture.
 const REACH := 70.0  ## Points from somebody that a touch is still for them.
 
+signal said(line: String)  ## The one that can be read now.
+
 var game: Node
+var views: Array[Callable] = []  ## Asked with whoever is talked to, for a view of more than them: each gives [the view as in View.framed, what it looks at, in the world] or [].
 var also: Array[Callable] = []  ## Asked with {node, name, who} when somebody has finished: each gives [] or [words, what to do].
 var node: Node3D  ## Whoever is being talked to.
 var _on := false
@@ -34,6 +37,7 @@ var _wide := 1.0
 var _middle := Vector3.ZERO  ## From the node, in the world's directions.
 var _tops := {}  ## How far over each of them the bubble's tail ends.
 var _yaw := 0.0
+var _focus := Vector3.INF  ## What it looks at, if that is something else.
 var _idle := 0
 var _all: Array[Node3D] = []  ## Everybody who is in the picture.
 var _speaks: Node3D  ## Whose head the bubble is over just now.
@@ -99,6 +103,7 @@ func _say(bubble: Bubble, line: String, whom: Node3D, called: String, about: Dic
 	var words := line.substr(line.find(": ") + 2) if not who.is_empty() else line
 	bubble.put(words if here or who.is_empty() else Sayings.TOLD + words)  # Only heard, from somewhere: no tail.
 	game.hud.remind_later(bubble)
+	said.emit(line)
 	if is_instance_valid(_speaks) and "talking" in _speaks and not bubble.told:
 		_speaks.talking = 0.6 + line.length() * 0.04
 
@@ -210,6 +215,13 @@ func _come_in() -> void:
 	_yaw = _way_to_look()
 	_framed = {"yaw": wrapf(_yaw - _base(), -PI, PI), "pitch": lerpf(0.36, 0.17, smoothstep(0.4, 1.4, _tall)), "distance": high / (2.0 * tan(deg_to_rad(FOV) * 0.5)),
 		"fov": FOV, "lift": high * (LOW - 0.5), "close": true}
+	_focus = Vector3.INF
+	for each in views:
+		var wide: Array = each.call(node)
+		if not wide.is_empty():
+			_framed = wide[0].duplicate()
+			_focus = wide[1]
+			_yaw = float(_framed.yaw) + _base()
 	view.frame(_framed)
 	view.blink()
 	var nipper: Nipper = game.nipper
@@ -293,7 +305,7 @@ func aims(dt: float) -> bool:
 	if not is_instance_valid(node) or game.view.shot != "framed" or game.view.framed != _framed:  # Somebody else has taken the view over.
 		_framed = {}
 		return false
-	game.view.follow(dt, _base(), node.global_position + _middle)
+	game.view.follow(dt, _base(), _focus if _focus != Vector3.INF else node.global_position + _middle)
 	return true
 
 

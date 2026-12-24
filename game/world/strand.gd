@@ -44,6 +44,7 @@ static func life(s: Shore, sim: Sim) -> void:
 		if s.extras.has(what):
 			s.extras[what].queue_free()
 			s.extras.erase(what)
+	StrandNight.put_out(s, sim)
 	var most := Hoard.FIRST.size() + Hoard.MOST
 	if s.place == "river_mouth" and Named.all().has(Hoard.WHO):
 		for t: Vector2i in ROW_TILES:
