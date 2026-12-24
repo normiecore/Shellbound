@@ -69,6 +69,18 @@ static func tile_under(o: Vector3, d: Vector3) -> Array:
 	return [tile, t] if has(tile) else [null, INF]
 
 
+## Whether one of the tall pieces stands between two points in the shore's space.
+static func hides(what: Vector3, eye: Vector3) -> bool:
+	var steps := ceili(what.distance_to(eye) / 0.25)
+	for i in steps + 1:
+		var p := what.lerp(eye, float(i) / maxi(steps, 1))
+		for piece: Array in IceModels.TALL:
+			var foot: Vector3 = MIDDLE + PEAK + piece[0]
+			if p.y < piece[2] and Vector2(p.x - foot.x - 0.16 * maxf(p.y, 0.0), p.z - foot.z).length() < IceModels.width_at(piece, p.y) * 1.1:
+				return true
+	return false
+
+
 ## `watcher` is where the player is, and `friend` whether they are sitting warmly beside it.
 func animate(time: float, dt: float, watcher: Vector3, friend: bool) -> void:
 	_lean = move_toward(_lean, float(friend), dt * 0.6)

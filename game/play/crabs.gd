@@ -389,8 +389,9 @@ static func free_spots(beach: Shore, climb := 0.4, far := 9) -> Array:
 		taken[Vector2i(p[0], p[1])] = true
 	for what: String in Shore.SPOTS[beach.place]:
 		if what != "pickups":
-			for x in range(-1, 2):
-				for y in range(-1, 2):
+			var near := 0 if what.begins_with("prints_") else 1  # Those are only marks in the sand.
+			for x in range(-near, near + 1):
+				for y in range(-near, near + 1):
 					taken[beach.spot(what) + Vector2i(x, y)] = true
 	var entry := beach.spot("entry")
 	# Outwards from the entry, one step at a time, the way a person would walk.

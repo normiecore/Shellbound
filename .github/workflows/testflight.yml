@@ -1,8 +1,8 @@
 name: TestFlight
 
 # Builds the game, signs it with Apple's cloud-managed certificate and uploads it to TestFlight.
-# Adapted from normiecore/dashcam-claude. Start it from Actions > TestFlight > Run workflow, or add
-# the "testflight" label to an open pull request to try that version. Setup is in docs/TESTFLIGHT.md.
+# Adapted from normiecore/dashcam-claude. Start it from Actions > TestFlight > Run workflow, on main.
+# It stops before using Mac time unless the tests passed on that exact commit. Setup is in docs/TESTFLIGHT.md.
 on:
   workflow_dispatch:
     inputs:
@@ -14,19 +14,19 @@ on:
         description: Friends outside the team can have it. It still goes to nobody but the team until the Friends beta workflow sends it.
         type: boolean
         default: false
-  pull_request:
-    types: [labeled]
 
 permissions:
   contents: read
 
 jobs:
   preflight:
-    # On Linux, so missing setup fails in seconds without using Mac time.
-    name: Check Apple setup
-    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'testflight'
+    # On Linux, so untested code or missing setup fails in seconds without using Mac time.
+    name: Check tests and Apple setup
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read  # To see how the tests went.
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -34,6 +34,10 @@ jobs:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
     steps:
       - uses: actions/checkout@v7
+      - name: The tests passed on this commit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/check_tested.py
       - run: python3 scripts/check_apple_setup.py
 
   upload:
@@ -44,7 +48,8 @@ jobs:
     env:
       SHELLBOUND_STORE: ${{ inputs.store_version }}
       SHELLBOUND_OUTSIDE: ${{ inputs.outside }}
-    # On the job, so skipped runs from other labels never replace a waiting upload.
+    outputs:
+      build: ${{ steps.number.outputs.build }}
     concurrency:
       group: testflight
       cancel-in-progress: false
@@ -55,8 +60,12 @@ jobs:
           path: ~/.cache/shellbound-godot
           key: godot-${{ runner.os }}-${{ hashFiles('scripts/install-godot.sh', 'scripts/godot.sha512') }}
       - name: Build number
+        id: number
         # From the clock (UTC), so it always goes up. Apple rejects a repeated or lower number.
-        run: echo "BUILD_NUMBER=$(date -u +%Y%m%d).$((10#$(date -u +%H%M)))" >> "$GITHUB_ENV"
+        run: |
+          number="$(date -u +%Y%m%d).$((10#$(date -u +%H%M)))"
+          echo "BUILD_NUMBER=$number" >> "$GITHUB_ENV"
+          echo "build=$number" >> "$GITHUB_OUTPUT"
       - name: Use the released Xcode
         # Apple does not accept uploads from beta versions.
         run: |
@@ -86,3 +95,32 @@ jobs:
           name: testflight-logs
           path: build/*.log
           retention-days: 7
+
+  label:
+    # A job of its own, so the one that may write here never sees Apple's keys.
+    name: Label the code with the build number
+    needs: upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: build-${{ needs.upload.outputs.build }}
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" --jq .ref
+
+  crashes:
+    # A new build is the moment to look at how the last ones went. Trouble here never spoils the build.
+    name: How earlier builds went
+    needs: upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 scripts/tester_crashes.py

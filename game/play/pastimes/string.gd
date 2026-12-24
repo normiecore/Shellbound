@@ -85,6 +85,10 @@ func _foot() -> Vector3:
 	return _shore.at(STONE) + Vector3(0, 0.6, 0)
 
 
+func to_see() -> Vector3:
+	return _shore.to_global(_foot() + Vector3(0, 1.4, 0)) if _shore != null and game.shore == _shore and game.sim.walked_in == "" else Vector3.INF
+
+
 func gap_ashore(at: Vector2) -> float:
 	return gap_to(at) * game.REACH if _shore != null and game.shore == _shore and game.sim.walked_in == "" else INF
 

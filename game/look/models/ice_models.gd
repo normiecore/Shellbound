@@ -5,6 +5,9 @@ extends RefCounted
 const SNOW := Color("f4f8f6")
 const ICE := Color("bfe0e6")
 const DEEP := Color("5fa9c0")
+## The tall pieces: where each stands from the peak, how wide, how high and which way round.
+const TALL := [[Vector3.ZERO, 1.75, 5.4, 0.0], [Vector3(0.35, 0, 2.3), 1.1, 3.3, 0.9], [Vector3(1.3, 0, 3.9), 0.95, 2.1, 1.9], [Vector3(1.35, 0, -2.4), 0.95, 2.4, 0.4]]
+const RINGS := [[1.0, -1.2], [1.0, 0.25], [0.78, 0.62], [0.30, 0.93], [0.0, 1.0]]  ## Up a tall piece: how wide it still is, and how high that is.
 
 static var _made := {}
 
@@ -38,24 +41,33 @@ static func floe(half: Vector2, top: float, peak: Vector3) -> ArrayMesh:
 				return ICE.lerp(DEEP, smoothstep(top, -0.6, p.y)).lightened(0.07 * sin(u * TAU * 13.0)), true)
 		m.glow = 0.0
 		# Tall pieces that lean together, cut in flat sides so that they catch the light.
-		for each: Array in [[Vector3.ZERO, 1.75, 5.4, 0.0], [Vector3(0.35, 0, 2.3), 1.1, 3.3, 0.9], [Vector3(1.3, 0, 3.9), 0.95, 2.1, 1.9], [Vector3(1.35, 0, -2.4), 0.95, 2.4, 0.4]]:
+		for each: Array in TALL:
 			_shard(m, peak + each[0], each[1], each[2], each[3])
 		# Small lumps that have come off it.
 		for p: Vector3 in [Vector3(half.x * 0.62, top, -half.y * 1.0), Vector3(-half.x * 0.05, top, -half.y * 1.0)]:
 			_shard(m, p - Vector3(0, 0.25, 0), 0.30, 0.62, p.x))
 
 
+## How wide a tall piece still is at this height, from its middle, or 0 above its point.
+static func width_at(piece: Array, y: float) -> float:
+	for r in range(1, RINGS.size()):
+		var low: float = RINGS[r - 1][1] * piece[2] if r > 1 else -1.2
+		var high: float = RINGS[r][1] * piece[2]
+		if y <= high:
+			return lerpf(RINGS[r - 1][0], RINGS[r][0], clampf((y - low) / (high - low), 0.0, 1.0)) * piece[1]
+	return 0.0
+
+
 static func _shard(m: MeshKit, at: Vector3, wide: float, high: float, turn: float) -> void:
 	var sides := 6
-	var rings := [[1.0, -1.2], [1.0, 0.25], [0.78, 0.62], [0.30, 0.93], [0.0, 1.0]]
 	var point := func(i: int, r: int) -> Vector3:
 		var a := turn + i * TAU / sides + 0.25 * sin(i * 2.3 + turn)
-		var w: float = rings[r][0] * wide * (1.0 + 0.16 * sin(i * 1.9 + r + turn))
-		var y: float = rings[r][1] * high if r > 0 else -1.2
+		var w: float = RINGS[r][0] * wide * (1.0 + 0.16 * sin(i * 1.9 + r + turn))
+		var y: float = RINGS[r][1] * high if r > 0 else -1.2
 		return at + Vector3(cos(a) * w + 0.16 * maxf(y, 0.0), y + (0.10 * high * sin(i * 2.7 + turn) if r in [2, 3] else 0.0), sin(a) * w)
-	for r in rings.size() - 1:
+	for r in RINGS.size() - 1:
 		for i in sides:
-			var y: float = rings[r + 1][1]
+			var y: float = RINGS[r + 1][1]
 			var color := DEEP.lerp(ICE, smoothstep(-0.3, 0.45, y)).lerp(SNOW, smoothstep(0.55, 1.0, y) * 0.9)
 			m.quad(point.call(i, r), point.call(i + 1 if i < sides - 1 else 0, r), point.call(i + 1 if i < sides - 1 else 0, r + 1), point.call(i, r + 1), m.vary(color, 0.03), at + Vector3(0, high * 0.3, 0))
 

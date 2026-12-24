@@ -109,7 +109,7 @@ var _open: Callable
 var _find: Callable  ## (from, ends, avoid) to a path.
 var _shade := MultiMeshInstance3D.new()
 var _now := {"ahead": {}, "taken": {}}  ## What is going on around them this frame, see step(). A friend's phone can say where one goes before the first.
-var _tops := {"tin_bath": Vector3(0, 0.13, 0)}  ## In the water, up to its eyes.
+var _tops := {"tin_bath": Vector3(0, 0.13, 0), "big_teapot": Vector3(0, 0.53, 0)}  ## In the water, up to its eyes.
 var _stones := {}  ## Tiles with a flat stone on, and where their middles are.
 var _stones_in := 0.0
 static var _props := {}
@@ -600,6 +600,8 @@ func _think(p: Pal) -> void:
 		return
 	if randf() < 0.16 and _bathes(p):
 		return
+	if _rules.sim.state.home.items.any(func(t: Dictionary) -> bool: return t.id == "big_teapot") and randf() < 0.20 and _waits_for_the_pot(p):
+		return
 	if randf() < 0.62 and _do_habit(p):
 		return
 	go(p, _somewhere(p), {"for": randf_range(2.0, 6.0)})
@@ -612,6 +614,20 @@ func _bathes(p: Pal) -> bool:
 		return false
 	go(p, at[0], {"on": at[2], "pose": "nap" if randf() < 0.5 else "sway", "for": 24.0})
 	return true
+
+
+## The big teapot holds one. Everybody else stands beside it and looks as if they had all day.
+func _waits_for_the_pot(p: Pal) -> bool:
+	var at := _beside(p, ["big_teapot"], false, true)
+	if not at.is_empty():
+		return go(p, at[0], {"on": at[2], "pose": "nap" if randf() < 0.4 else "sway", "for": 26.0})
+	at = _beside(p, ["big_teapot"])
+	return not at.is_empty() and go(p, at[0], {"face": at[1], "for": 14.0})
+
+
+## Whether one of them sits on or in a thing now.
+func is_taken(uid: int) -> bool:
+	return pals.any(func(p: Pal) -> bool: return int(p.perch.get("uid", -1)) == uid)
 
 
 func _do_habit(p: Pal) -> bool:

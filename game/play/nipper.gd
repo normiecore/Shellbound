@@ -42,6 +42,7 @@ var _told := 0
 var _said_once := {}
 var _greeting := ""  ## The last one, in the queue until there is a calm moment.
 var _queue: Array[String] = []  ## Small things to say as soon as it is calm, before any idea.
+var _only_at := {}  ## Those that are about something in sight, and where that was.
 var _small_news: Array[String] = []
 var news: Array[String] = []  ## What happened while the player was away, told first thing.
 var _talking := 0.0
@@ -102,6 +103,7 @@ func step_off() -> void:
 ## A home has been opened or started again.
 func begin() -> void:
 	_queue.clear()
+	_only_at.clear()
 	_small_news.clear()
 	_said_once.clear()
 	_pick = 0
@@ -442,6 +444,21 @@ func later(text: String) -> void:
 	_queue.append(text)
 
 
+## The same for something that is over there: not said any more once the player has gone up or down in the meantime.
+func later_here(text: String) -> void:
+	_queue.append(text)
+	_only_at[text] = game.shore
+
+
+func _drop_what_is_past() -> void:
+	for text: String in _only_at.keys():
+		if text not in _queue:
+			_only_at.erase(text)
+		elif game.shore != _only_at[text]:
+			_queue.erase(text)
+			_only_at.erase(text)
+
+
 func has_something_to_say() -> bool:
 	return not _queue.is_empty()
 
@@ -504,6 +521,7 @@ func _talk(dt: float) -> void:
 		_first_ride(dt)
 	if _calm < 0.9:
 		return
+	_drop_what_is_past()
 	if not _queue.is_empty():
 		if _hush > BREATH or game.shore or int(game.sim.state.visit.number) < 2:
 			say(_queue.pop_front())
@@ -609,6 +627,8 @@ func _in_view() -> bool:
 	var by: Vector3 = game.person.global_position + Vector3(0, 0.8, 0)
 	if game.view.global_position.distance_to(at) > game.view.global_position.distance_to(by) and game.screen_gap(by, game.view.unproject_position(at + Vector3(0, 0.2, 0))) < 40.0:
 		return false  # The player is in front of it.
+	if game.shore and game.shore.berg and Iceberg.hides(game.shore.to_local(at + Vector3(0, 0.4, 0)), game.shore.to_local(game.view.global_position)):
+		return false
 	if game.shore and (game.shore.hides(at + Vector3(0, 0.15, 0), game.view.global_position) or game.is_behind_us(at, game.view.global_position)):
 		return false
 	return not game.view.is_position_behind(at) and Rect2(30, 90, size.x - 60, size.y - 330).has_point(game.view.unproject_position(at))

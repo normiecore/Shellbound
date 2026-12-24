@@ -334,6 +334,18 @@ func test_every_line_reads_well() -> void:
 		_walk(read(file), file)
 
 
+## Every file of words, also those with rules of their own above, and the name on the iPhone's home screen.
+func test_nobody_reads_the_old_name() -> void:
+	check(GameName.text() == "Teacup Tide", "the game is called %s" % GameName.text())
+	var files := 0
+	for folder: String in ["res://data", "res://data/home"]:
+		for file: String in DirAccess.get_files_at(folder):
+			if file.ends_with(".json"):
+				files += 1
+				check(not FileAccess.get_file_as_string(folder.path_join(file)).to_lower().contains("shellbound"), "the old name of the game in %s" % file)
+	check(files > 20, "only %d files of words were read" % files)
+
+
 func _walk(what: Variant, where: String) -> void:
 	if what is Dictionary:
 		for key: String in what:
