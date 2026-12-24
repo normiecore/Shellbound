@@ -1,9 +1,9 @@
 extends "res://tests/shot.gd"
 ## What the fullest garden there can be costs to draw: a home after sixty days with every extra square laid, all of it
 ## planted. From all round, near and far, standing in two places. Prints each view and the worst.
-##   xvfb-run godot --path game --rendering-driver vulkan --rendering-method mobile -s res://tests/garden_cost.gd -- OUT [bare] [things] [pictures] [night] [drawn]
+##   xvfb-run godot --path game --rendering-driver vulkan --rendering-method mobile -s res://tests/garden_cost.gd -- OUT [bare] [things] [pictures] [night] [drawn] [houses]
 ## "bare" leaves the squares out. "things" puts one of everything there is in the garden in place of what the home has.
-## "drawn" covers every tile with ground from the Build tray, a different kind on each.
+## "houses" puts up as many rooms as there can be, in every kind of wall and roof. "drawn" covers every tile with ground from the Build tray, a different kind on each.
 
 const TURNS := 10
 const ZOOMS := [1.0, 0.6, 0.34]  ## As it opens, nearer, and as near as it goes.
@@ -35,6 +35,15 @@ func _initialize() -> void:
 						break
 				i += 1
 		main.home.refresh()
+	if "houses" in args:
+		main.sim.state.bag.materials = {"driftwood": 999, "stone": 999, "fibre": 999}
+		var rooms := [[Rect2i(0, 0, 3, 2), "wall_timber+shingle"], [Rect2i(4, 0, 2, 3), "wall_lime+tile"], [Rect2i(0, -4, 3, 2), "wall_stone+turf"], [Rect2i(4, -4, 3, 2), "wall_reed+thatch"]]
+		for room: Array in rooms:
+			for x in range(room[0].position.x, room[0].end.x):
+				for y in range(room[0].position.y, room[0].end.y):
+					Groundwork.change(main.sim, room[1], Vector2i(x, y), main.clock.now() - 9000.0)
+		main.home.refresh()
+		print("%d squares of house" % House.map(main.sim).size())
 	var began := Time.get_ticks_msec()
 	main.home.join_now()
 	print("joined in %d ms" % (Time.get_ticks_msec() - began))

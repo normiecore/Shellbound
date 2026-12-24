@@ -792,6 +792,8 @@ func ask(line := false, chosen := false) -> void:
 			game.satchel.open("", idea.get("show", ""))
 		elif idea.at == "build":
 			game.build.open()
+			if idea.id == "room" and game.build.on:
+				game.build.show_tab(1)
 		elif idea.id in ["see", "see_again", "travel"] and not game.travel.seated and not game.is_coming_in():  # The eyes may be out of sight.
 			game.travel.go()
 	life.show_place()

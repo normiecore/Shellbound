@@ -578,6 +578,8 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 			_add(out, "dig", "thing", {}, {"uid": int(plant.uid)})
 	if Groundwork.is_known(sim) and not sim.seen("ground_drawn"):
 		_add(out, "build", "build")
+	elif Groundwork.is_known(sim) and not sim.seen("house_drawn") and sim.things_placed() >= 9:
+		_add(out, "room", "build")
 	var room := more_room(sim)
 	if not room.is_empty() and sim.seen("made"):
 		_add(out, "terrace", "player", room, {"have": room.have, "need": room.need})

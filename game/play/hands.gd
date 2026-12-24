@@ -109,11 +109,13 @@ func thing_at(at: Vector2) -> Dictionary:
 	var met := {}
 	var near_met := INF
 	var gaps := {}  # Whatever is within reach, with how near it is and how far from the eye.
-	var far := INF
+	var inv := home.global_transform.affine_inverse()
+	var shut: Array = home.houses.hit(inv * origin, (inv.basis * ray).normalized())  # Nothing is touched through a roof.
+	var far: float = shut[0]
 	_met = []
 	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
 		var layer: int = game.content.layer_of(thing.id)
-		if layer in [Content.GROUND, Content.LAND, Content.SURFACE]:
+		if layer in [Content.GROUND, Content.LAND, Content.SURFACE, Content.HOUSE]:
 			continue
 		var node: Node3D = home.things[int(thing.uid)]
 		if not node.visible:
@@ -146,7 +148,7 @@ func thing_at(at: Vector2) -> Dictionary:
 			best = one[0]
 			near = one[1]
 	gap_to_thing = near if not best.is_empty() else INF
-	if best.is_empty() and tile != null:
+	if best.is_empty() and tile != null and (shut.size() < 2 or shut[1] != tile):
 		best = sim.plant_at(tile)
 		if best.is_empty():
 			best = sim.item_at(tile)

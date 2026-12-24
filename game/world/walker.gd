@@ -125,7 +125,7 @@ func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
 			for x in range(-1, 2):
 				for y in range(-1, 2):
 					var near := t + Vector2i(x, y)
-					if near not in targets and _open.call(near):
+					if near not in targets and _open.call(near) and can_cross(near, -Vector2i(x, y)):
 						ends[near] = true
 		elif _open.call(t):
 			ends[t] = true
@@ -171,6 +171,12 @@ func _not_in_front(ends: Dictionary) -> Dictionary:
 	return out
 
 
+## Whether nothing stands on the line between two tiles.
+func can_cross(from: Vector2i, d: Vector2i) -> bool:
+	var ground: Object = _middle.get_object()
+	return not (ground is Home) or (ground as Home).can_cross(from, d)
+
+
 ## Shortest way from `start` to any of `ends`, not including `start`. Corners are never cut. `came` fills with every tile
 ## that was reached on the way there.
 func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}) -> Array[Vector2i]:
@@ -188,6 +194,8 @@ func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}) -> Ar
 			if came.has(next) or avoid.has(next) or not _open.call(next):
 				continue
 			if d.x and d.y and not (_open.call(here + Vector2i(d.x, 0)) and _open.call(here + Vector2i(0, d.y))):
+				continue
+			if not can_cross(here, d):
 				continue
 			if absf(_middle.call(next).y - _middle.call(here).y) > (1.2 if d.x == 0 or d.y == 0 else HOP):
 				continue

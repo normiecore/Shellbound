@@ -429,6 +429,8 @@ func crossed(of: Sim) -> String:
 
 ## What letting go does to a thing that was lifted, as in play/hands.gd. Returns where everything was, to be put back.
 func moved(of: Sim, item: Dictionary, tile: Vector2i, turn: int, whole_run: bool) -> Array:
+	if Groundwork.is_surface(item.id):  # That is drawn, and never in the hand.
+		return []
 	var crew: Array = Groups.run_of(of, item) if whole_run else [item]
 	for things: Array in [crew + Groups.standing_on(of, crew), crew]:
 		var moves := things.map(func(t: Dictionary) -> Dictionary: return Groups.along(of, item, t, tile, turn))

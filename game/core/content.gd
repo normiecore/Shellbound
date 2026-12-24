@@ -20,7 +20,7 @@ const LAND_RECTS := {
 	"terrace_3": [Rect2i(4, -9, 3, 5)],
 }
 ## What a thing is laid among. Things only get in the way of others in the same layer.
-enum { SOLID, GROUND, LAND, RIM, SURFACE }
+enum { SOLID, GROUND, LAND, RIM, SURFACE, HOUSE }
 
 ## Things for the home are kept a set to a file, data/home/SET.json, so that many can be worked on side by side. Each
 ## entry is written like one in content.json. What it may also say:
@@ -159,8 +159,10 @@ func is_ground(id: String) -> bool:
 
 ## SOLID stands there, GROUND lies under that, LAND is a square of the garden itself, a RIM lies along one side of a tile,
 ## between it and the next, and a SURFACE is what the ground there is made of (core/groundwork.gd), under all the others.
+## HOUSE is a square of a room, with its walls and roof (core/house.gd), round and over them.
 func layer_of(id: String) -> int:
 	if _layers.is_empty():  # Asked of everything in the garden many times a frame.
+		_layers[House.ID] = HOUSE  # Never in a pocket or a hand, so it is not among the objects.
 		for known: String in objects:
 			var tags: Array = objects[known].get("tags", [])
 			_layers[known] = GROUND if "ground" in tags else (LAND if "land" in tags else (RIM if "rim" in tags else (SURFACE if "surface" in tags else SOLID)))
