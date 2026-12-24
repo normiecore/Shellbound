@@ -4,7 +4,7 @@ extends Node
 
 const PULL := 26.0  ## Points a thing is pulled up before it is in the hand.
 const CLOSE := 0.5  ## How far the view comes in while somebody works at the basket or the fire.
-const SHORT_NAMES := {"Bitter-sweet greens": "Bitter-sweet", "Everything pot": "Everything", "Driftwood bench": "Bench", "Stepping path": "Path", "Woven rug": "Rug", "Beach morning glory": "Glory", "Hut with a window": "Hut", "Low stone wall": "Stone wall", "Little upturned boat": "Little boat", "Keepsake shelf": "Shelf", "Toasted coconut": "Coconut", "Pandanus sweets": "Sweets",
+const SHORT_NAMES := {"Bitter-sweet greens": "Bitter-sweet", "Everything pot": "Everything", "Driftwood bench": "Bench", "Stepping path": "Path", "Woven rug": "Rug", "Morning glory": "Glory", "Hut with a window": "Hut", "Low stone wall": "Stone wall", "Little upturned boat": "Little boat", "Keepsake shelf": "Shelf", "Toasted coconut": "Coconut", "Pandanus sweets": "Sweets",
 	"Coconut lime pudding": "Lime pudding", "Banana coconut cakes": "Coconut cakes", "Greens with lime": "Lime greens",
 	"Rosemary bananas": "Bananas", "Banana lime fool": "Lime fool", "Ginger banana loaf": "Banana loaf", "Berry banana split": "Banana split",
 	"Banana taro fritters": "Fritters", "Herbed coconut": "Herbed", "Rosemary limeade": "Limeade", "Pandanus skewers": "Skewers",
@@ -430,7 +430,8 @@ func _touch(event: InputEvent) -> void:
 				_choose(cloth.things[_pull], _pull)
 			elif cloth.pile_at(_from) >= 0:
 				game.sound.effect("tap", 1.0, 0.5)
-				game.hud.say(game.words.home.stuff[["driftwood", "stone", "fibre"][cloth.pile_at(_from)]], 4.0)
+				var kind: String = ["driftwood", "stone", "fibre"][cloth.pile_at(_from)]
+				game.hud.say("%s %s" % [game.words.home.stuff[kind], "" if game.together.away.on() else game.where_from(kind)], 7.0)
 		_touching = false
 		_pull = -1
 		_page_on = -1
@@ -471,7 +472,9 @@ func _refuse(thing: Dictionary, index: int) -> void:
 
 ## What it still needs, and where that comes from.
 func _say_short(thing: Dictionary) -> void:
-	game.hud.say(("That needs %s. %s" % [thing.short, game.words.home.stuff_from.get(thing.get("from", ""), "")]).strip_edges(), 4.0)
+	var kind: String = thing.get("from", "")
+	var known: bool = kind in game.words.home.stuff and not game.together.away.on()
+	game.hud.say(("That needs %s. %s" % [thing.short, game.where_from(kind) if known else ""]).strip_edges(), 7.0 if known else 4.0)
 
 
 func _pull_out(thing: Dictionary, index: int) -> void:
