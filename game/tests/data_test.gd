@@ -118,7 +118,9 @@ func test_objects() -> void:
 		check(Hands.MATTER.has(id) or FurnitureModels.fact("MATTER", id) != null, "%s sounds like what it is made of when it is put down" % id)
 		for m: String in thing.cost:
 			check(m in MATERIALS and thing.cost[m] > 0, "%s is paid for with what washes up, not %s" % [id, m])
-		if thing.get("found", false) and not Groundwork.is_surface(id):  # That is drawn with the Build button.
+		if Groundwork.is_surface(id):
+			check(Groundwork.COST.has(id.trim_prefix("ground_")), "%s has a price in the Build tray" % id)
+		elif thing.get("found", false):
 			check((thing.cost.is_empty() or thing.has("set")) and ("\"%s\"" % id) in givers, "%s is given by somebody or lies somewhere" % id)
 		else:
 			check(not thing.cost.is_empty(), "%s costs something" % id)

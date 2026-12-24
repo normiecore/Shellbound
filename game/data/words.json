@@ -295,7 +295,7 @@
   "lift": {"goal": "Hold something to move it", "say": "Changed your mind about where things go? Hold one and it lifts."},
   "postcard": {"goal": "Send somebody a postcard", "say": "It's looking lovely up here. There are postcards in your satchel, if somebody ought to see it.", "stuck": "Those postcards are in your satchel, near the end. Touch the satchel and slide along."},
   "terrace": {"goal": "Fill the garden", "say": "Once this garden is full, {crab} will make more room at the back.", "stuck": "There's more garden under the old crust at the back. We've {have} of the {need} things that make this one full."},
-  "build": {"goal": "Draw some new ground", "say": "See the little trowel, by the satchel? That's for the ground. Sand, moss, paving. It goes on past the edge, too.", "stuck": "Touch the trowel by the satchel, choose a ground and draw it with your finger."},
+  "build": {"goal": "Draw some new ground", "say": "See the little trowel, by the satchel? That's for the ground. Sand, moss, paving, whatever you like. Draw over it when you change your mind.", "stuck": "Touch the trowel by the satchel, choose a ground and draw it with your finger."},
   "wait": {"goal": "{thing}: {when}", "say": "That's everything for now. The {thing} will have changed {when}. Come back and see."},
   "rest": {"goal": "", "say": "Nothing needs doing. Best part of the day."},
   "shell": {"goal": "Look at the small shell that moved", "say": "That little shell just moved. Go and say hello, quietly.", "stuck": "This shell, here by me. There's somebody in it. Touch it."},
