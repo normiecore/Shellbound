@@ -96,7 +96,8 @@ func is_hailed(at: Vector2) -> bool:
 
 ## Any other touch in the garden. Returns whether it was for one of them.
 func tap_home(at: Vector2) -> bool:
-	return _tap(at, minf(NEAR, game.hands.gap_to_thing - 12.0))
+	var on_you: float = game.screen_gap(game.person.global_position + Vector3(0, 0.9, 0), at)  # Whoever sits touches themselves to get up.
+	return _tap(at, minf(minf(NEAR, on_you), game.hands.gap_to_thing - 12.0))
 
 
 func _tap(at: Vector2, reach: float, hailed := false) -> bool:
