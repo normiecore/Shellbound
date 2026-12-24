@@ -478,6 +478,16 @@ func water_in_a_row() -> void:
 	await wait(1.0)
 
 
+## Hears out whoever was touched instead, because the next touch belongs to the talk.
+func said_enough() -> void:
+	for i in 6:
+		if not main.hud.is_open():
+			return
+		await tap_at(Vector2(200, 800))
+		await wait(0.5)
+	main.hud.close()
+
+
 func tend_all() -> void:
 	for plant: Dictionary in sim.state.home.plants.duplicate():
 		var now: float = main.clock.now()
@@ -493,12 +503,16 @@ func tend_all() -> void:
 			if done.call() or main.chores.busy() or main.hud.toast_text() != "":
 				break
 			await process_frame
-		# Somebody standing in front may have answered instead, or another plant. Then it is touched once more, as a player
-		# would. A touch that nothing answered is never tried again, because that is what this looks for.
-		if not done.call() and not main.chores.busy() and main.hud.toast_text() != "":
+		# Somebody standing in front may have answered instead, or another plant. Then they are heard out and it is touched
+		# again, as a player would. A touch that nothing answered is never tried again, because that is what this looks for.
+		for i in 4:
+			if done.call() or main.chores.busy() or main.hud.toast_text() == "" and i == 0:
+				break
 			print("the %s at %s was not reached: \"%s\"" % [plant.id, Sim.tile_of(plant), main.hud.toast_text()])
+			await said_enough()
 			await wait(5.0)
 			await tap_at(await sight_of(plant))
+			await wait(1.0)
 		await until(done, "tending the %s at %s, %s" % [plant.id, Sim.tile_of(plant), aim], 15.0)
 		await wait(0.8)
 
