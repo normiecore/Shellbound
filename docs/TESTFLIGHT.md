@@ -10,7 +10,7 @@ Needs the paid Apple Developer Program membership already used for Dashcam and H
    new one: [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api) > Users and
    Access > Integrations > Team Keys > +, access **Admin**. Apple lets you download the file once.
 2. **Secrets.** In this repository's
-   [Actions secrets](https://github.com/normiecore/Shellbound/settings/secrets/actions), add these four.
+   [Actions secrets](https://github.com/normiecore/teacuptide/settings/secrets/actions), add these four.
    GitHub never shows a saved secret, so they cannot be copied from the Dashcam repository.
 
    | Name | Value |
@@ -58,7 +58,7 @@ database: open the record `home-` followed by their code without spaces, note Cr
 
 ## Each build
 
-Open [Actions > TestFlight](https://github.com/normiecore/Shellbound/actions/workflows/testflight.yml)
+Open [Actions > TestFlight](https://github.com/normiecore/teacuptide/actions/workflows/testflight.yml)
 and choose Run workflow, or add the `testflight` label to an open pull request to try that version.
 Apple usually takes 5 to 30 minutes to process an upload. The version and build number are shown in
 the game, so a bug report can say which build it came from. A TestFlight build lasts 90 days.
@@ -68,7 +68,7 @@ Builds are limited to internal testers, and one uploaded that way can never go t
 ## Friends outside the team
 
 Friends join with a public TestFlight link. Apple reviews the first build they get. The
-[Friends beta](https://github.com/normiecore/Shellbound/actions/workflows/friends-beta.yml) workflow does one step each time:
+[Friends beta](https://github.com/normiecore/teacuptide/actions/workflows/friends-beta.yml) workflow does one step each time:
 
 1. **prepare** makes the group Friends, empty and with no link, and fills in the texts from `store/beta`.
 2. By hand, in App Store Connect > the app > TestFlight > Test Information: the contact's name, phone number and email for
