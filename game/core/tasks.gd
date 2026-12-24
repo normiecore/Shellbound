@@ -23,6 +23,7 @@ static func all(sim: Sim, words: Dictionary) -> Array:
 	var out := []
 	_newcomers(sim, words, out)
 	_kin(sim, out)
+	_young(sim, out)
 	_animals(sim, words, out)
 	_named(sim, words, out)
 	_places(sim, out)
@@ -30,6 +31,7 @@ static func all(sim: Sim, words: Dictionary) -> Array:
 	_favours(sim, words, out)
 	_home(sim, words, out)
 	_links(sim, words, out)
+	_crosses(sim, words, out)
 	_beds(sim, words, out)
 	_unseen(sim, words, out)
 	return out
@@ -129,7 +131,11 @@ static func _kin(sim: Sim, out: Array) -> void:
 		var wish := Kin.wish(sim, c)
 		var called := Kin.called(c)
 		var steps := [_step(said.meet, c.met, "kin_meet")]
-		if c.met:
+		if c.from == "born":
+			steps = [_step(said.hatched, true, "")]
+			if said.has(wish) and wish in ["water", "food", "stroke"]:
+				steps.append(_step(said[wish], false, "kin_" + wish))
+		elif c.met:
 			var has_wheel: bool = c.made.has("bowl") or Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == Kin.WHEEL)
 			var parts := Kin.wheel_parts(sim)
 			steps.append(_step(said.wheel, has_wheel, "kin_wheel" if sim.can_make(Kin.WHEEL) or sim.stored_count(Kin.WHEEL) > 0 else "kin_stuff", parts[1] if has_wheel else parts[0], parts[1]))
@@ -145,6 +151,21 @@ static func _kin(sim: Sim, out: Array) -> void:
 		var grown: Array = c.moments.filter(func(m: Dictionary) -> bool: return m.what == "grown")
 		_add(out, "kin_%d" % int(c.uid), HOME, "animal", said.raise.format({"name": called}) if c.met else said.title, steps,
 			{"note": said.note if c.met else "", "done": c.age == "grown", "when": float(grown[-1].t) if not grown.is_empty() else 0.0})
+
+
+## A nest for somebody who has been here a while, and then what is in it.
+static func _young(sim: Sim, out: Array) -> void:
+	var said: Dictionary = Kin.data.tasks
+	var e := Young.egg(sim)
+	var by := Young.parent(sim) if e.is_empty() else Kin.by_uid(sim, int(e.parent))
+	if by.is_empty():
+		return
+	var free := not e.is_empty() or not Young.nest(sim).is_empty()
+	var steps := [_step(said.nest_more, free or sim.stored_count(Kin.HOUSE.nest) > 0), _step(said.nest_free, free)]
+	if not e.is_empty():
+		steps.append(_step(said.egg.format({"name": Kin.called(by)}), int(e.days) > 0 or e.done))
+		steps.append(_step(said.warm, false, "", int(e.days) + int(e.done), Young.HATCHES))
+	_add(out, "young_%d_%d" % [int(by.uid), Young.of(sim, by).size()], HOME, "animal", said.family.format({"name": Kin.called(by)}), steps, {"note": said.family_note})
 
 
 # --- Animals with a name ----------------------------------------------------------------------------------------------
@@ -281,6 +302,21 @@ static func _links(sim: Sim, words: Dictionary, out: Array) -> void:
 		if found and sim.seen("link:" + link) or not found and sim.seen("link:one_" + ("flower" if link == "bees" else "pond")):
 			var said: Dictionary = words.mind.links[link]
 			_add(out, "link_" + link, HOME, "grow", said.title, [_step(said.step, found)], {"when": float(Links.of(sim).found.get(link, 0.0)), "note": said.after if found else ""})
+
+
+## Once one new colour has been made: the next that could be, from two that have both flowered here.
+static func _crosses(sim: Sim, words: Dictionary, out: Array) -> void:
+	var made := Crosses.ALL.keys().filter(func(id: String) -> bool: return Deeds.holds(sim, {"grown": id}))
+	if made.is_empty():
+		return
+	for id: String in Crosses.ALL:
+		if id in made:
+			var line: String = words.mind.crosses.made % sim.content.name_of(id).to_lower()
+			_add(out, "cross_" + id, HOME, "grow", line, [_step(line, true)], {"when": Deeds.when(sim, [{"grown": id}])})
+	for id: String in Crosses.ALL:
+		if id not in made and Crosses.ALL[id].of.all(func(p: String) -> bool: return Deeds.holds(sim, {"grown": p})):
+			_add(out, "cross_" + id, HOME, "grow", words.mind.crosses.title, [_step(words.cards.hints[id], false)])
+			return
 
 
 ## The dunes, one step at a time.

@@ -18,7 +18,7 @@ static func pot(look: Dictionary) -> ArrayMesh:
 	if not _made.has(key):
 		var tidy := Pottery.tidy(look)
 		var out: Mesh = draw(tidy.rings, tidy.glaze, tidy.bands, {"grows": Pottery.GROWS, "sides": 22, "glow": DRY if tidy.glaze == "" and tidy.bands.is_empty() else WET})
-		if look.get("flower") is String and FLOWERS.has(look.flower):
+		if look.get("flower") is String and FLOWERS.has(Crosses.like(look.flower)):
 			var m := MeshKit.new(5)
 			_stem(m, look.flower, (Pottery.height(tidy.rings) - 0.01) * Pottery.GROWS, (tidy.rings[-1][1] - Pottery.WALL) * Pottery.GROWS)
 			out = ClothesModels.joined([out, m.mesh()])
@@ -228,7 +228,7 @@ const FLOWERS := {"pigface": "daisy", "sea_daisy": "daisy", "paper_daisy": "dais
 static func _stem(m: MeshKit, id: String, rim: float, wide: float) -> void:
 	var color := Color(Wardrobe.dyes()[id])
 	var green := Color("5f8a45")
-	var kind: String = FLOWERS[id]
+	var kind: String = FLOWERS[Crosses.like(id)]
 	var up := 0.40 if kind in ["plume", "torch"] else 0.33
 	var lean := minf(wide * 0.9, 0.10)
 	var top := Vector3(lean + 0.05, rim + up, 0.03)

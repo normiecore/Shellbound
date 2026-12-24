@@ -40,9 +40,17 @@
   "not_that": "{name} smells the {gift}, thinks, and hands it back.",
   "welcome": ["{name} heard you and came running.", "{name} was in the middle of something. It can wait.", "{name} hopped the whole way over, and forgot to stop."],
   "welcome_settled": "{name} looked up when you came in.",
-  "grew_young": "Look at {name}. That's a bigger quokka than yesterday's.",
+  "grew_young": "Look at {name}. That's a bigger {kind} than yesterday's.",
   "grew_grown": "{name} is all grown up. Same face, though.",
   "brought": "{name} was sitting on something for you: {thing}. It's in your satchel.",
+  "learnt_pick": "{name} has been watching you pick, and has just picked one too. It would like to do that now and then.",
+  "learnt_water": "{name} has been watching you water, and has wet feet and a plan. It would like to do that now and then.",
+  "job_from": "{name} has been following {other} about all day, and does what {other} does now.",
+  "born": "There's somebody in the nest, looking out over the edge. {name} has {parent} for family, and now you.",
+  "egg": "{parent} has been in the clay nest, and left something. Go and see.",
+  "warm": "It's smooth, and warmer than you'd think. You hold on for a while.",
+  "warm_move": "You hold on to it. Something inside turns over.",
+  "warm_again": "It's warm enough for today. It moves a little when you talk.",
   "nipper_came": "There's somebody small by the edge of the garden. I don't think it came with anyone."
  },
  "tasks": {
@@ -57,6 +65,13 @@
   "water": "Today: some fresh water",
   "food": "Today: something to eat out of your satchel",
   "stroke": "Today: a stroke behind the ears",
+  "family": "A family for {name}",
+  "nest_more": "Shape another nest on the wheel",
+  "nest_free": "Put it in the garden, and leave it be",
+  "egg": "See what {name} has left in the nest",
+  "warm": "A warm hand on it, on two days",
+  "hatched": "Keep it warm until it hatches",
+  "family_note": "It takes after both its parents. The other one is out along the coast somewhere.",
   "note": "It grows on the days you come by, and waits on the days you don't."
  },
  "page": {
@@ -64,6 +79,12 @@
   "nobody": "Whoever lives with you has a page here.",
   "alone": "Came by itself on {date}.",
   "settled": "Moved in on {date}.",
+  "born": "Hatched here on {date}.",
+  "family": "Family",
+  "child_of": "Child of {name}",
+  "parent_of": "Parent of {names}",
+  "looks_other": "The markings are from the other side of the family. The temper isn't.",
+  "looks_own": "The same markings as {name}, and a temper of its own.",
   "wants": {"bowl": "It has nothing to drink from yet.", "nest": "It sleeps wherever it stops. A nest would be softer.", "water": "Some fresh water would be nice today.", "food": "Something to eat would be nice today.", "stroke": "Behind the ears would be nice today."},
   "unknown": "Hasn't shown you its favourite yet. Try things out of your satchel.",
   "unknown_many": "Haven't shown you their favourite yet. Try things out of your satchel.",
@@ -71,8 +92,14 @@
   "made": "What you made for it",
   "days": "What has happened",
   "change_name": "Change the name",
+  "job": "What it does here",
+  "jobs": {"pick": "Picks what is ripe", "water": "Waters what is thirsty", "": "Nothing in particular"},
   "postcard": "Send a postcard",
+  "portrait": "A family portrait",
+  "portrait_lines": ["All of us", "Nobody blinked", "Everybody who lives here", "This is home"],
+  "portrait_about": "{names} and you",
+  "portrait_many": "{n} at home, and you",
   "back": "Back",
-  "moments": {"came": "Came by itself", "moved_in": "Moved in", "bowl": "Drank from the bowl you made", "named": "Got a name", "nest": "Slept in the nest you made", "favourite": "Found a favourite: {thing}", "young": "Half grown", "grown": "All grown up", "brought": "Brought you something: {thing}", "near": "Came running for the first time"}
+  "moments": {"came": "Came by itself", "moved_in": "Moved in", "bowl": "Drank from the bowl you made", "named": "Got a name", "nest": "Slept in the nest you made", "favourite": "Found a favourite: {thing}", "young": "Half grown", "grown": "All grown up", "brought": "Brought you something: {thing}", "near": "Came running for the first time", "job": "Learnt a job: {thing}", "egg": "Left something in the nest", "hatched": "Had somebody small", "hatched_here": "Looked out of the nest"}
  }
 }

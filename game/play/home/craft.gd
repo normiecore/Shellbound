@@ -464,7 +464,7 @@ func _vase(vase: Dictionary) -> void:
 	go_to(vase, func() -> void:
 		if own(vase, "flower") != null:
 			_take_flower(vase)
-		elif game.sim.state.bag.gifts.keys().any(func(id: String) -> bool: return PotteryModels.FLOWERS.has(id) and int(game.sim.state.bag.gifts[id]) > 0):
+		elif game.sim.state.bag.gifts.keys().any(func(id: String) -> bool: return PotteryModels.FLOWERS.has(Crosses.like(id)) and int(game.sim.state.bag.gifts[id]) > 0):
 			_filling = int(vase.uid)
 			_web = {}
 			lay_out()
@@ -490,7 +490,7 @@ func _take_flower(vase: Dictionary) -> void:
 
 
 func given(thing: Dictionary, how: String, id: String) -> bool:
-	if thing.id != "clay_vase" or how != "gift" or not PotteryModels.FLOWERS.has(id) or own(thing, "flower") != null or not game.sim.give_away(id):
+	if thing.id != "clay_vase" or how != "gift" or not PotteryModels.FLOWERS.has(Crosses.like(id)) or own(thing, "flower") != null or not game.sim.give_away(id):
 		return false
 	if thing.get("look") == null:
 		thing.look = Pottery.tidy(Models.SOME_VASE)
@@ -549,7 +549,7 @@ func _to_loom(loom: Dictionary) -> void:
 func fill(cloth: Cloth) -> void:
 	if _filling >= 0:
 		for id: String in game.sim.state.bag.gifts:
-			if PotteryModels.FLOWERS.has(id) and int(game.sim.state.bag.gifts[id]) > 0:
+			if PotteryModels.FLOWERS.has(Crosses.like(id)) and int(game.sim.state.bag.gifts[id]) > 0:
 				game.satchel.add_gift(id)
 		return
 	var stripes: Array = Models.stripes_of(_web.get("look"))
