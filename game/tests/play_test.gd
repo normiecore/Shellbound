@@ -458,6 +458,7 @@ func tend_all() -> void:
 ## Where a touch is on this plant, once the view has been turned until nothing stands in front of it.
 func sight_of(plant: Dictionary) -> Vector2:
 	var spot := Vector2.ZERO
+	var ways: Array[Vector2] = [Vector2(4, 0), Vector2(-4, 0), Vector2(0, 4), Vector2(0, -4)]
 	for i in 7:
 		if i > 0:
 			await drag(Vector2(140, 300), Vector2(240, 300))
@@ -468,6 +469,8 @@ func sight_of(plant: Dictionary) -> Vector2:
 			if is_instance_valid(main.tides._pelican) and main.screen_gap(main.tides._pelican.global_position + Vector3(0, 0.75, 0), spot) < main.REACH + 10.0:
 				continue  # A touch there is for the visitor.
 			if main.hands.thing_at(spot) in [plant, sim.item_at(Sim.tile_of(plant))] and (main.hands.gap_to_thing < 15.0 or i == 6):  # Not one that only just counts.
+				if i < 6 and ways.any(func(way: Vector2) -> bool: return main.hands.thing_at(spot + way).get("id") not in [plant.id, sim.item_at(Sim.tile_of(plant)).get("id")]):
+					continue  # Nor one where the wind may blow the next flower under the finger.
 				return spot
 	return spot
 

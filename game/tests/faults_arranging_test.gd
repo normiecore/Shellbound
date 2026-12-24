@@ -509,11 +509,12 @@ func worth() -> Dictionary:
 		out[m] = float(sim.state.bag.materials[m])
 	for item: Dictionary in sim.state.home.items + sim.state.bag.stored_items:
 		var about: Dictionary = sim.content.objects[item.id]
-		for m: String in about.cost:
-			out[m] += float(about.cost[m]) / float(about.get("gives", 1))
+		for part: String in [Land.BOARDS, Land.SEED] if item.id == Land.LAWN else [item.id]:
+			for m: String in sim.content.objects[part].cost:
+				out[m] += float(sim.content.objects[part].cost[m]) / float(sim.content.objects[part].get("gives", 1))
 		for m: String in item.get("given", {}):
 			out[m] += float(item.given[m])
-		if about.cost.is_empty() and not Sites.is_site(item.id) and item.id != Bond.SHELL:
+		if about.cost.is_empty() and not Sites.is_site(item.id) and item.id != Bond.SHELL and item.id != Land.LAWN:
 			out[item.id] = int(out.get(item.id, 0)) + 1
 	for plant: Dictionary in sim.state.home.plants + sim.state.bag.potted:
 		out["plant " + plant.id] = int(out.get("plant " + plant.id, 0)) + 1
@@ -623,7 +624,7 @@ func at_random(luck: RandomNumberGenerator) -> String:
 			return "pull " + what
 		await tap_at(one.at)
 		return what
-	if n < 0.6 and main.arrange._shows_next():
+	if n < 0.6 and main.arrange._shows_next() and Rect2(0, 0, 390, 844).has_point(ground(main.arrange.lay.tile)):  # It may be past the edge of the screen.
 		await tap_at(ground(main.arrange.lay.tile))
 		return "lay the next"
 	if n < 0.70:
