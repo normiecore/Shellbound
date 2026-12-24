@@ -18,7 +18,8 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 		"fire_bowl":
 			go_to(thing, _light_fire.bind(thing))
 		"candle_jars", "shell_lamp", "stone_lantern", "harbour_lamp", "lighthouse":
-			game.sound.effect("tap", 1.3 if game.sim.switch(thing) else 0.9, 1.0)
+			game.sound.effect("lamp_on" if game.sim.switch(thing) else "lamp_off", 1.0, 0.9)
+			game.buzz(0.15)
 			game.home.refresh()
 			used(thing)
 			_look_in = 0.0
@@ -37,7 +38,8 @@ func _dark() -> bool:
 func _light_fire(bowl: Dictionary) -> void:
 	var on: bool = game.sim.switch(bowl)
 	game.home.refresh()
-	game.sound.effect("place" if on else "water", 1.5 if on else 0.8, 0.7)
+	game.sound.effect("match" if on else "water", 1.0 if on else 0.8, 0.7)
+	game.buzz(0.2)
 	if on:
 		game.sound.effect("grow", 0.7, 0.6)
 		if not game.sim.seen("told:bowl"):

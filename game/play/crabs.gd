@@ -1070,6 +1070,7 @@ func let_go(job: Dictionary) -> void:
 			at_home.remove(p)
 			game.home.pop(int(item.uid), 0.14)
 			game.sound.effect("place", 1.2, 0.6)
+			game.buzz(0.3)
 			game.hud.say(say("rests", {"name": sentence(rules.name_of(p.c))}), 4.0)
 			return
 	var best := p.tile
@@ -1122,6 +1123,8 @@ func fed(plant_id: String, at: Vector2, finger: Vector2) -> bool:
 	p.squash = 0.6
 	at_home.face(p, game.person.position)
 	game.sound.effect("chirp", 1.15, 0.8)
+	game.munch(3, 1.5, 0.35)
+	game.buzz(0.3)
 	game.hud.say(say("eats_%d" % (randi() % 3), {"name": sentence(rules.name_of(p.c)), "gift": game.content.plants.get(plant_id, {}).get("gift", "flower")}), 4.0)
 	return true
 

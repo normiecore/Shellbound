@@ -9,12 +9,15 @@ class Pretend extends Node:
 	var says := {"e": "phone", "heat": 0, "saving": false, "battery": 0.8, "charging": false, "model": "iPhone16,1", "system": "20.1",
 		"other_sound": false, "less_motion": false, "text": 1.0}
 	var shared := []
+	var touched := []
 
 	func ask(what: String, with := {}) -> bool:
 		if what == "phone":
 			tell.call_deferred()
 		elif what == "share":
 			shared.append(with)
+		elif what == "touch":
+			touched.append(with.hard)
 		return true
 
 	func tell() -> void:
@@ -40,6 +43,7 @@ func _initialize() -> void:
 		await movement()
 		await one_thumb()
 		await quiet()
+		await in_the_hand()
 		await hot()
 		await steady_light()
 		await numbers()
@@ -199,6 +203,7 @@ func pages() -> void:
 		sim.state.bag.stored_items.append({"id": id})
 	sim.mark_seen("made")
 	Wildlife.meet(sim, "quokka", 0, main.clock.now())
+	sim.state.people.bartle = {"talks": 1}
 	for id: String in Tides.all():
 		sim.state.tides.last_utc[id] = main.clock.now()
 		break
@@ -223,9 +228,11 @@ func pages() -> void:
 				await tap_at(cloth.middle_of_page(0))
 				check(main.satchel.mode == "" and cloth.open, "and there is a way back to the satchel")
 			if id == "book":
-				for other: Array in main.satchel.shelf().slice(1):
+				check(main.satchel.shelf().size() == 4, "all four books are there")
+				for other: Array in main.satchel.shelf():
 					await press(other[1])
 					check(main.satchel._read == other[0] and main.hud.is_open(), "%s is one touch from the other books" % other[1])
+				await fits("four books at size %s" % size)
 			main.crabs.close_book()
 			main.postcards.close()
 			main.hud.close()
@@ -356,6 +363,40 @@ func quiet() -> void:
 	check(not main.sound.tune_playing(), "our music waits while the phone plays something else")
 	phone.says.other_sound = false
 	phone.tell()
+
+
+## Taps for the hand: a switch where there is something to feel, none for a rattle, and softer when many come at once.
+func in_the_hand() -> void:
+	main.open_settings()
+	await wait(0.4)
+	check(button("Vibration: on") == null, "no switch where nothing can be felt")
+	main.hud.close()
+	main.buzz(0.5)
+	check(phone.touched.is_empty(), "and nothing is sent there")
+	main.feel.here = true
+	await wait(3.0)
+	main.buzz(0.5)
+	main.buzz(0.4)
+	check(phone.touched == [0.5], "two at the same moment are one: %s" % [phone.touched])
+	for i in 12:
+		await wait(0.15)
+		main.buzz(0.5)
+	check(phone.touched[-1] < 0.4 and phone.touched[-1] >= 0.25, "many in a row grow softer, down to half: %s" % [phone.touched])
+	await wait(4.0)
+	main.buzz(0.5)
+	check(phone.touched[-1] == 0.5, "and are whole again after a rest")
+	await settings("Vibration: on")
+	check(is_equal_approx(Paper.text, 1.45), "with the largest words, %.2f" % Paper.text)
+	await fits("Settings with vibration")
+	main.hud.close()
+	var many := phone.touched.size()
+	await wait(1.0)
+	main.buzz(0.9)
+	check(phone.touched.size() == many and sim.state.options.touch == false, "off is off, and is kept")
+	await settings("Vibration: off")
+	check(phone.touched.size() == many + 1, "switching it on can be felt")
+	main.hud.close()
+	main.feel.here = false
 
 
 func hot() -> void:

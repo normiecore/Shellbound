@@ -859,9 +859,10 @@ func open_settings(version: String, options: Dictionary, act: Callable, more := 
 		fold.add_lights(func(light: String) -> void: act.call("light:" + light), _line("", 15, Cloth.SOFT))
 		fold.show_light(options.get("light", ""), options.get("light_says", ""), options.get("light_wants", 0.0))
 		for row: Array in [["sound", "Sound: " + on.call(options.sound)], ["music", "Music: " + on.call(options.get("music", true))],
-				["labels", "Labels: " + on.call(options.labels)], ["ideas", "Ideas: " + on.call(options.ideas)],
+				["touch", "Vibration: " + on.call(options.get("touch", true))], ["labels", "Labels: " + on.call(options.labels)], ["ideas", "Ideas: " + on.call(options.ideas)],
 				["text", "Text: " + ["normal", "larger", "largest"][Paper.nearest(options.text)]], ["still", "Movement: " + ("less" if options.still else "full")]]:
-			fold.add_switch(row[0], row[1], act.bind(row[0]))
+			if row[0] != "touch" or options.has("touch"):  # Only where there is something to feel.
+				fold.add_switch(row[0], row[1], act.bind(row[0]))
 	var turn := func() -> void: open_settings(version, options, act, not more)
 	if more:
 		var back := _answer("Back", turn, 17)
