@@ -749,7 +749,12 @@ func _tell_pals() -> void:
 	for p: SmallCrabs.Pal in group.pals:  # Something was in the way, and it is not where it set out for.
 		var on := int(p.perch.get("uid", -1))
 		if p.path.is_empty() and p.hop.is_empty() and _pals_at.get(int(p.c.uid)) != [p.tile, on]:
-			_pal_went(p, p.tile, {"on": on} if on >= 0 else {})
+			var next := {"pose": p.pose, "for": maxf(p.wait, 0.0)} if p.pose != "" else {}  # And goes on with what it is doing there.
+			if on >= 0:
+				next.on = on
+			if p.pose != "":
+				next.face = p.node.position + Vector3(sin(p.yaw), 0, cos(p.yaw))
+			_pal_went(p, p.tile, next)
 
 
 func _pal_went(p: SmallCrabs.Pal, to: Vector2i, next: Dictionary) -> void:
