@@ -201,6 +201,17 @@ func hear(what: String, pitch := 1.0, loud := 0.4) -> void:
 # --- The thumb --------------------------------------------------------------------------------------------------------
 
 
+## Round and round, the way the shell goes.
+func trail() -> Dictionary:
+	if stage == THERE or goal >= 1.0:
+		return {}
+	var round_ := []
+	for i in 25:  # Not quite all the way, so that the still one has an end to point with.
+		var a := -PI * 0.5 + TAU * 0.86 * i / 24.0
+		round_.append([0.5 + cos(a) * 0.23, 0.50 + sin(a) * 0.23 * 0.46])
+	return {"id": "shell", "path": across(round_), "any": true}
+
+
 func touched(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:

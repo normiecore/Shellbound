@@ -272,6 +272,11 @@ func _clear() -> void:
 # --- The thumb --------------------------------------------------------------------------------------------------------
 
 
+## Out to sea, and quick.
+func trail() -> Dictionary:
+	return {"id": "stones", "path": across([[0.5, 0.74], [0.5, 0.42]]), "fast": 2.6} if _doing == "ready" and _asked.is_empty() and _flying.is_empty() else {}
+
+
 func touched(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and event.pressed:
 		_down = true

@@ -70,6 +70,19 @@ func brings() -> String:
 	return ""
 
 
+## The movement this wants now, for a mark that shows it to whoever doesn't know (play/hints.gd): {id, path: points on the
+## screen from where a finger goes down to where it lifts}. One point is a finger that stays. With `any`, a movement any
+## way at all counts as having understood. Nothing while a touch will do, or while there is nothing to do.
+func trail() -> Dictionary:
+	return {}
+
+
+## Points on the screen, given as parts of its width and height.
+func across(points: Array) -> PackedVector2Array:
+	var size: Vector2 = game.get_viewport().get_visible_rect().size
+	return PackedVector2Array(points.map(func(p: Array) -> Vector2: return size * Vector2(p[0], p[1])))
+
+
 # --- While it is being done -----------------------------------------------------------------------------------------
 
 

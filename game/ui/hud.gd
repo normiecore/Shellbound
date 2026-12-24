@@ -132,6 +132,12 @@ func _ready() -> void:
 	_layout()
 
 
+## Something drawn over the world and over the cloth, but behind any words.
+func lay_over_cloth(what: Control) -> void:
+	_root.add_child(what)
+	_root.move_child(what, cloth.get_index() + 1)
+
+
 func _touch_outside(sheet: int) -> void:
 	if _sheet and _sheet.get_instance_id() == sheet and _outside.is_valid():
 		_outside.call()

@@ -305,6 +305,11 @@ func ended() -> void:
 # --- Touches ----------------------------------------------------------------------------------------------------------
 
 
+## A thumb that stays down.
+func trail() -> Dictionary:
+	return {"id": "knitting", "path": across([[0.5, 0.60]])} if _phase == "knit" and not _own else {}
+
+
 func touched(event: InputEvent) -> void:
 	if _phase == "wear":
 		if event is InputEventScreenTouch and event.pressed and _wear_t > 2.0:

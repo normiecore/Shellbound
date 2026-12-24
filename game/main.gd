@@ -32,6 +32,7 @@ var satchel := Satchel.new(self)
 var ashore := Ashore.new(self)
 var nipper := Nipper.new(self)
 var noticing := Noticing.new(self)
+var hints := Hints.new(self)
 var chores := Chores.new(self)
 var arrange := Arrange.new(self)
 var dressing := Dressing.new(self)
@@ -117,7 +118,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, chores, arrange, dressing, cooking, uses, furniture, chill, crabs, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, quiet, pastimes, together, moods, cups, sites, hopes, bond, space]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, dressing, cooking, uses, furniture, chill, crabs, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, quiet, pastimes, together, moods, cups, sites, hopes, bond, space]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
@@ -161,6 +162,7 @@ func _build() -> void:
 	hands.build()
 	await ashore.build()
 	nipper.build()
+	hints.build()
 	cooking.build()
 	chill.build()
 	crabs.build()
@@ -488,6 +490,7 @@ func _process(dt: float) -> void:
 	wildlife.step(dt)
 	nipper.step(dt)
 	noticing.step(dt)
+	hints.step(dt)
 	postcards.step(dt)
 	var hour := shown_hour(dt)
 	hud.dial.hour = hour
@@ -883,6 +886,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_canceled():  # The phone has taken every finger away, for a call or its own pages.
 		_lose_fingers()
 		return
+	hints.saw(event)
 	if quiet.takes(event):
 		_touches.clear()
 		return
@@ -1901,6 +1905,7 @@ func _lose_fingers() -> void:
 	arrange.lose_finger()
 	satchel.lose_finger()
 	quiet.lose_fingers()
+	hints.lose_fingers()
 	pastimes.lose_finger()
 
 

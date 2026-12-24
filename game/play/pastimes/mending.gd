@@ -681,6 +681,20 @@ func _under(at: Vector2, high := 0.012) -> Vector2:
 	return Vector2(p.x, p.z)
 
 
+## One loose piece, part of the way to its place. The rest of the way is the pleasure of it.
+func trail() -> Dictionary:
+	if now != Now.MENDING or _order.is_empty():
+		return {}
+	var tray := _tray()
+	if tray == null:
+		return {}
+	var i: int = _order[-1]
+	var board := tray.global_transform * Transform3D(Basis(), MendingModels.PLACE)
+	var from: Vector2 = game.view.unproject_position(board * _at[i])
+	var to: Vector2 = game.view.unproject_position(board * Vector3(_break.middles[i].x, 0.012, _break.middles[i].y))
+	return {"id": "mending", "path": PackedVector2Array([from, from.lerp(to, 0.85)]), "any": true} if from.distance_to(to) > 30.0 else {}
+
+
 func touched(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and not event.pressed:
 		if _held >= 0:

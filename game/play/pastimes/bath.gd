@@ -343,6 +343,16 @@ func _wait(seconds: float) -> void:
 # --- Touches ----------------------------------------------------------------------------------------------------------
 
 
+## Along the steamed-up tiles.
+func trail() -> Dictionary:
+	if not _wiping or _busy or _fogged < 0.9 or _cleared >= ENOUGH:
+		return {}
+	var path := PackedVector2Array()
+	for i in 21:
+		path.append(game.view.unproject_position(_root.global_transform * (BathModels.WALL + Vector3(BathModels.PICTURE.x * (0.6 * i / 20.0 - 0.3), BathModels.PICTURE.y * 0.12 * sin(i / 20.0 * TAU), 0))))
+	return {"id": "bath", "path": path, "any": true}
+
+
 func touched(event: InputEvent) -> void:
 	if event is InputEventScreenDrag:
 		if _wiping:

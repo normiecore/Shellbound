@@ -257,6 +257,11 @@ func _point() -> Vector3:
 # --- The thumb --------------------------------------------------------------------------------------------------------
 
 
+## Hand over hand, downwards.
+func trail() -> Dictionary:
+	return {"id": "string", "path": across([[0.5, 0.32], [0.5, 0.60]])} if stage == BELOW and goal < 1.0 and _tug <= 0.0 else {}
+
+
 func touched(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
