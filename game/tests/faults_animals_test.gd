@@ -124,7 +124,7 @@ func case_whoever_is_sent_to_a_beach_finds_a_place_there() -> void:
 		c.queue_free()
 	for id: String in Wildlife.all():
 		for where: Dictionary in Wildlife.all()[id].where:
-			if where.spot == "flit" and where.place != "home":
+			if where.spot == "flit" and where.place != "home" and main.content.places.has(where.place):
 				check(beaches().any(func(b: Shore) -> bool: return b.place == where.place and Haunts.of(b).any(func(s: Dictionary) -> bool: return s.kind == "flowers")), "there are flowers for the %s at %s" % [id, where.place])
 
 

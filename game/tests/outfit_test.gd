@@ -81,6 +81,13 @@ func saved() -> void:
 	again.state.crabs.mine.clear()
 	Wardrobe.ensure(again, NOW)
 	check("whoever is gone leaves them in the basket", Wardrobe.on(again, one).is_empty() and Wardrobe.in_basket(again).any(func(i: Dictionary) -> bool: return i.id == "gumnut_hat"))
+	var torn: Dictionary = JSON.parse_string(SaveFile.encode(sim.state))
+	for wrong: Variant in [null, 7, [], {}]:
+		var state := SaveFile.decode(JSON.stringify(torn))
+		state.wardrobe.loved = wrong
+		state.wardrobe.items[-1].who = wrong
+		Mend.home(state, content, NOW)
+		check("a damaged wearer, %s, hands it back" % [wrong], state.wardrobe.items[-1].at == "basket" and state.wardrobe.loved == [])
 	var old := Sim.new(content, 7)
 	old.resume(SaveFile.decode(FileAccess.get_file_as_string("res://tests/home_20261222.json")), NOW)
 	Wardrobe.ensure(old, NOW)

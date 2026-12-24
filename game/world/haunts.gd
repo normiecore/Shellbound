@@ -31,6 +31,8 @@ static func of(beach: Shore) -> Array:
 	var path := "res://world/dress/%s.gd" % beach.place
 	var own: Dictionary = (load(path) as GDScript).get_script_constant_map() if ResourceLoader.exists(path) else {}
 	for s: Array in (own.SEATS if own.has("SEATS") else SEATS).get(beach.place, []):
+		if s.size() > 3 and int(beach.extras.get("step", 0)) < int(s[3]):
+			continue
 		out.append(seat(s[0], s[1], s[2] if s.size() > 2 else 0.0))
 	return out
 
