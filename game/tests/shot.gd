@@ -39,7 +39,7 @@ static func furnish(main: Node) -> void:
 	sim.state.home.items = []
 	Wardrobe.ensure(sim, now)
 	sim.state.home.plants.resize(1)
-	for step: String in ["water", "shore", "made", "planted", "met", "nudged", "turned", "sky", "nipper", "packed"]:
+	for step: String in ["water", "shore", "made", "planted", "met", "nudged", "turned", "sky", "nipper", "asked_you", "packed"]:
 		sim.mark_seen(step)
 	sim.state.crab.name = "Biscuit"
 	main._approach = 0.0

@@ -47,7 +47,7 @@
    "grass_tree": "Something on the headland that is in no hurry at all."
   }
  },
- "crab_names": ["Biscuit", "Pebble", "Marlow", "Olive", "Barnaby", "Tuppence", "Mungo", "Clementine", "Harbour", "Tugboat", "Saltash", "Dumpling"],
+ "crab_names": ["Biscuit", "Pebble", "Marlow", "Barley", "Barnaby", "Tuppence", "Mungo", "Clementine", "Harbour", "Tugboat", "Saltash", "Dumpling"],
  "captions": {
   "ice": "The ice is singing, very low.",
   "whale": "Something very big is singing, a long way up.",
@@ -101,6 +101,11 @@
   "name": "Ah. That. We live on a giant crab. What shall we call it?",
   "named": "{crab}. Suits it. Everything up here is yours now.",
   "met": ["Oh! Hello. I'm Nipper. I've been asleep in the shell.", "I know this crab rather well. If you're ever stuck, touch me."],
+  "you_hint": "I've never asked what to call you. Touch me, if you'd like to say.",
+  "you": "What shall I call you? A nickname will do.",
+  "you_again": "You're {you}. Did you want to be somebody else?",
+  "you_are": "{you}. Good. I'll let everybody know.",
+  "by_name": {"There you are!": "There you are, {you}!", "There you are.": "There you are, {you}.", "Hello again!": "Hello again, {you}!", "Hello, you.": "Hello, {you}."},
   "met_unnamed": "It still hasn't got a name, you know. What shall we call it?",
   "packed": "I kept a few old things for you. They're in your satchel.",
   "not_me": "For me? No, that's for {crab}. The big face, at the front.",
@@ -1023,7 +1028,6 @@
   "choose": "Out in the garden: {count}. There is room for six.",
   "resting": "Anybody else is in the nook, quite happy.",
   "six": "Six are out already. Let one rest first.",
-  "names": ["Toast", "Button", "Pickle", "Juniper", "Otis", "Fig", "Sprout", "Hazel", "Bean", "Clover", "Percy", "Nutmeg", "Plum", "Pip", "Moss", "Poppy", "Rusty", "Tilly", "Crumpet", "Gus"],
   "first": "It's coming too! There's always room for one more.",
   "nook": "I've put a crab nook in your satchel. Stand it anywhere, and they'll have somewhere to rest.",
   "brought": "{name} is coming home with you.",

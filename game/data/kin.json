@@ -1,15 +1,18 @@
 {
- "note": "Animals who know you: core/kin.gd has the rules, play/kin.gd what happens. `alone` are those that turn up by themselves, small, to be raised. `settled` are the ones that move in for what grows and stands in the garden, by their ids in content.json, with who they are in wildlife.json. `likes` is what each may be given out of the satchel, and one of those is its favourite, a different one in each home.",
- "names": ["Clover", "Bramble", "Sorrel", "Wattle", "Dot", "Rolo", "Figgy", "Marmalade", "Twig", "Acorn", "Mabel", "Biscuit", "Tansy", "Pudding", "Olly", "Fennel", "Scout", "Peggy"],
+ "note": "Animals who know you: core/kin.gd has the rules, play/kin.gd what happens. `alone` are those that turn up by themselves, small, to be raised. `settled` are the ones that move in for what grows and stands in the garden, by their ids in content.json, with who they are in wildlife.json. `called` is what each may be called when it moves in, before the player changes it. `characters` are the ones with a part in the story: their name is the same in every home, and Nipper `says` it. `likes` is what each may be given out of the satchel, and one of those is its favourite, a different one in each home.",
+ "characters": {
+  "little_one": {"name": "Pocket", "says": "It's about the size of a pocket. Pocket. Look, it turned round."}
+ },
+ "names": ["Clover", "Bramble", "Sorrel", "Wattle", "Dumpling", "Rolo", "Figgy", "Marmalade", "Twig", "Acorn", "Maple", "Biscuit", "Tansy", "Pudding", "Olly", "Fennel", "Scout", "Peggy"],
  "alone": {
   "quokka": {"likes": ["sea_spinach", "lilly_pilly", "banana", "pigface", "sea_daisy", "beach_glory", "silver_grass", "taro", "finger_lime", "paper_daisy", "nest_fern", "coast_rosemary"]}
  },
  "settled": {
-  "tree_frog": {"is": "tree_frog", "likes": ["taro", "nest_fern", "moonflower", "ginger"], "glad": "{name} has turned round in the water to face you. For a frog that's a parade."},
+  "tree_frog": {"called": ["Gulp", "Ripple", "Bogart"], "is": "tree_frog", "likes": ["taro", "nest_fern", "moonflower", "ginger"], "glad": "{name} has turned round in the water to face you. For a frog that's a parade."},
   "gull": {"is": "gull", "who": "sid", "likes": ["lilly_pilly", "banana", "finger_lime", "coconut"], "glad": "{name} says one word, loudly. It's a kind one."},
-  "water_dragon": {"is": "water_dragon", "likes": ["pigface", "sea_spinach", "lilly_pilly", "banana"], "glad": "{name} does a push-up at you. That one was meant."},
-  "honeyeater": {"is": "honeyeater", "many": true, "likes": ["banksia", "coast_rosemary", "grass_tree", "ginger"], "glad": "{name} stop arguing to look at you, then carry on, louder."},
-  "flying_fox": {"is": "flying_fox", "likes": ["banana", "lilly_pilly", "banksia", "pandanus"], "glad": "{name} opens one wing, looks at you round it, and shuts it again."},
+  "water_dragon": {"called": ["Basker", "Slate", "Duchess"], "is": "water_dragon", "likes": ["pigface", "sea_spinach", "lilly_pilly", "banana"], "glad": "{name} does a push-up at you. That one was meant."},
+  "honeyeater": {"called": ["Salt and Pepper", "Hustle and Bustle", "Hither and Yon"], "is": "honeyeater", "many": true, "likes": ["banksia", "coast_rosemary", "grass_tree", "ginger"], "glad": "{name} stop arguing to look at you, then carry on, louder."},
+  "flying_fox": {"called": ["Brolly", "Dusky", "Parasol"], "is": "flying_fox", "likes": ["banana", "lilly_pilly", "banksia", "pandanus"], "glad": "{name} opens one wing, looks at you round it, and shuts it again."},
   "penguin": {"is": "little_penguin", "who": "norris", "likes": ["silver_grass", "nest_fern", "sea_spinach", "paper_daisy"], "glad": "{name} leans on your foot and says something short. It isn't a complaint."}
  },
  "ages": {"little": "Little", "young": "Half grown", "grown": "Grown"},
@@ -17,10 +20,6 @@
   "came": "A quokka, and a very small one. It turned up by itself, and it's thirsty.",
   "again": "It looks up at you, then at the ground where a bowl might be.",
   "drinks": "It drinks for a long time, both hands on the rim. Then it looks up to see whose bowl this is.",
-  "ask_name": "It seems to be staying. What will you call it?",
-  "no_name": "Somebody who lives here has no name yet: the {kind}. There's a page in your satchel, under Animals.",
-  "ask_settled": "The {kind} lives here now. What will you call it?",
-  "ask_many": "The {kind} live here now. What will you call them?",
   "named": "{name}. It turned round when you said it.",
   "named_many": "{name}. They both turned round when you said it.",
   "page": "{name} has a page now. It's in your satchel, under Animals.",
@@ -53,7 +52,6 @@
   "wheel": "Make a potter's wheel",
   "bowl": "Shape a bowl for it on the wheel",
   "put_bowl": "Put the bowl in the garden",
-  "name": "Give it a name",
   "nest": "Shape a nest for it on the wheel",
   "put_nest": "Put the nest in the garden",
   "water": "Today: some fresh water",
@@ -72,8 +70,6 @@
   "favourite": "Favourite: {gift}.",
   "made": "What you made for it",
   "days": "What has happened",
-  "give_name": "Give it a name",
-  "give_name_many": "Give them a name",
   "change_name": "Change the name",
   "postcard": "Send a postcard",
   "back": "Back",

@@ -412,7 +412,7 @@ func _twice_a_second() -> void:
 				_home.refresh()
 			_send(one, "drink", bowl)
 		elif c.made.has("bowl") and c.name == "" and _here > 6.0 and _lines.is_empty() and game.hud.toast_text() == "":
-			ask_name(c)
+			_name(c)
 		elif not nest.is_empty() and c.name != "" and (_is_new(c, "nest", nest) or one.spot != "nest" and _idle[int(c.uid)] > NAP_AFTER):
 			_send(one, "nest", nest)
 		elif one.spot == "ground" and one.path.is_empty():
@@ -451,14 +451,14 @@ func _welcome() -> void:
 		_lines.append(say("welcome_settled", known[0]))
 
 
-## Once, that there is a page for whoever moved in. A touch on what it sits on is for that thing, so it may never be asked there.
+## Once, that there is a page for whoever moved in. It says what it is called, too.
 func _mention() -> void:
 	if _here < 30.0 or game.sim.seen("kin_settled") or not game.nipper.leaves_room() or game.nipper.has_something_to_say():
 		return
 	for c: Dictionary in Kin.mine(game.sim):
-		if c.from == "settled" and c.name == "" and not Kin.is_somebody(c) and _home.animals.has(c.creature) and _home.animals[c.creature].visible:
+		if c.from == "settled" and c.name != "" and not Kin.is_somebody(c) and _home.animals.has(c.creature) and _home.animals[c.creature].visible:
 			game.sim.mark_seen("kin_settled")
-			game.nipper.later_here(say("no_name", c))
+			_tell_of_page(c)
 			return
 
 
@@ -505,34 +505,36 @@ func _name_after(c: Dictionary, seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
 	_naming = false
 	if here == game.homes and is_inside_tree() and c.name == "" and _calm():
-		ask_name(c)
+		_name(c)
 
 
-## Asks what somebody is to be called, and then does `then`.
-func ask_name(c: Dictionary, then := Callable()) -> void:
-	var names: Array = Kin.data.names.duplicate()
+## Whoever has a part in the story is called the same in every home, and Nipper is the one who says it first.
+func _name(c: Dictionary) -> void:
+	if not Kin.is_somebody(c):
+		return
+	Kin.give_name(game.sim, c, Kin.own_name(c), game.clock.now())
+	game.nipper.say(Kin.data.characters[c.who].says)
+	game.sound.shimmer(1.6)
+	_tell_of_page(c)
+	game.save()
+
+
+func _tell_of_page(c: Dictionary) -> void:
+	if not game.sim.seen("kin_page"):
+		game.sim.mark_seen("kin_page")
+		game.nipper.later(say("page", c))
+
+
+## Another name for somebody, asked for on their page, and then `then`.
+func ask_name(c: Dictionary, then: Callable) -> void:
+	var names: Array = Kin.data.settled.get(c.creature, {}).get("called", []) + Kin.data.names
+	names = names.filter(func(n: String) -> bool: return n not in Given.taken(game.sim))
 	names.shuffle()
-	var taken: Array = Kin.mine(game.sim).map(func(o: Dictionary) -> String: return o.name) + game.crabs.rules.mine().map(func(o: Dictionary) -> String: return o.name) + [game.sim.state.crab.name]
-	names = names.filter(func(n: String) -> bool: return n not in taken)
-	if c.name != "":
-		names.push_front(c.name)
-	var first: bool = c.name == ""
-	var many := Kin.is_many(c)
-	var asks := "What will you call %s?" % ("them" if many else "it")
-	if first:
-		asks = say("ask_many" if many else ("ask_settled" if c.from == "settled" else "ask_name"), c)
+	names.push_front(c.name)  # Whoever only looked can keep the one it has.
 	game.hud.open_naming(names.slice(0, 6), func(chosen: String) -> void:
 		Kin.give_name(game.sim, c, chosen, game.clock.now())
 		game.hud.close()
-		if then.is_valid():
-			then.call()
-			return
-		_tell(say("named_many" if many else "named", c))
-		game.sound.shimmer(1.6)
-		if not game.sim.seen("kin_page"):
-			game.sim.mark_seen("kin_page")
-			game.nipper.later(say("page", c))
-		game.save(), ["", asks])
+		then.call(), ["", "What will you call %s?" % ("them" if Kin.is_many(c) else "it")])
 
 
 # --- Touches ------------------------------------------------------------------------------------------------------
@@ -612,11 +614,7 @@ func touch_settled(creature: String) -> bool:
 	Kin.be_kind(game.sim, c, "stroke")
 	_glad(creature)
 	if c.name == "":
-		if Kin.is_somebody(c):
-			return false
-		game.wildlife.touched(creature)
-		ask_name(c)
-		return true
+		return false
 	if not first:
 		return false
 	game.wildlife.touched(creature)

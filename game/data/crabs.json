@@ -40,6 +40,33 @@
   "rare": "Rare",
   "once_in_a_tide": "Once in a tide"
  },
+ "more_names": ["Toast", "Bobbin", "Pickle", "Juniper", "Otis", "Fig", "Sprout", "Hazel", "Bean", "Clover", "Percy", "Nutmeg", "Plum", "Pip", "Moss", "Poppy", "Rusty", "Tansy", "Crumpet", "Gus"],
+ "called": {
+  "biscuit": ["Shortbread", "Rusk", "Ginger"],
+  "pebble": ["Skimmer", "Cobble", "Shingle"],
+  "dapple": ["Dozy", "Freckle", "Sunday"],
+  "button": ["Toggle", "Tuppenny", "Sequin"],
+  "reed": ["Stilt", "Whistle", "Rushes"],
+  "mudpie": ["Splodge", "Puddle", "Digby"],
+  "moss": ["Velvet", "Dewdrop", "Lichen"],
+  "straw": ["Hayrick", "Thatch", "Wicket"],
+  "barnacle": ["Limpet", "Ferryman", "Jetty"],
+  "teacup": ["Saucer", "Chai", "Doily"],
+  "berry": ["Bramley", "Currant", "Jam"],
+  "bottle": ["Glimmer", "Corky", "Prism"],
+  "thimble": ["Stitch", "Darning", "Pegs"],
+  "fernlet": ["Frond", "Curly", "Tendril"],
+  "thistle": ["Prickle", "Burdock", "Ouch"],
+  "bell": ["Tinkle", "Ding", "Chime"],
+  "garden": ["Posy", "Trowel", "Petunia"],
+  "ember": ["Cinder", "Kindle", "Toasty"],
+  "frost": ["Icicle", "Shiver", "Snowdrop"],
+  "musicbox": ["Ditty", "Tinker", "Refrain"],
+  "moonmilk": ["Nightcap", "Lullaby", "Crescent"],
+  "stargazer": ["Comet", "Orion", "Astra"],
+  "lantern_keeper": ["Wick", "Tallow", "Beacon"],
+  "little_giant": ["Titch", "Goliath", "Biggles"]
+ },
  "kinds": [
   {
    "id": "biscuit",

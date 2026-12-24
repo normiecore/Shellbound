@@ -68,6 +68,7 @@ var _looked_in := 0  ## How often he has looked in since then.
 var _pointed := 0  ## How often he has pointed out something to find in this visit.
 var _calling := 0.0  ## Seconds left of waving the player over.
 var _wanted := false  ## Something is going on that is more important than a habit of his. News in passing is not.
+var _wonders := false  ## He has just said that he doesn't know what to call the player.
 var _hush := 0.0  ## Seconds since anyone said anything.
 var _chatted := {}
 var _visit := 0  ## The visit he has said hello for.
@@ -404,6 +405,7 @@ func _fill(text: String, about: Dictionary) -> String:
 		gaps.found = game.words.nipper.kinds[_nearest_kind()]
 	gaps.crab = game.crab_name()
 	gaps.Crab = game.sentence_name()
+	gaps.you = Friends.me(game.sim)
 	for end: String in [". ", "? ", "! "]:
 		text = text.replace(end + "{crab}", end + "{Crab}")
 	if about.get("id", "") == "ride":
@@ -579,6 +581,11 @@ func _talk(dt: float) -> void:
 	if game.sim.state.crab.name == "" and _calm >= 0.9 and game.mode == game.Mode.HOME and game.travel.untouched > 0.7:
 		game.ask_name(later.bind(game.words.nipper.named), game.words.nipper.met_unnamed)
 		return
+	if _may_ask_you():
+		game.sim.mark_seen("asked_you")
+		_wonders = true
+		say(game.words.nipper.you_hint)
+		return
 	if not game.ideas_on and _queue.is_empty() and _small_news.is_empty():
 		return
 	if game.sim.is_walking() and int(game.sim.state.crab.walks) == 0:
@@ -734,7 +741,7 @@ func _greet() -> void:
 	_hush = 0.0
 	if not news.is_empty() and sim.seen("nipper"):  # Instead of what they did last time.
 		life.glad()
-		_hello(Sayings.next(sim, "news", game.words.nipper.news.hello), news[0])
+		_hello(_by_name(Sayings.next(sim, "news", game.words.nipper.news.hello)), news[0])
 		_small_news.append_array(news.slice(1))
 		news.clear()
 		_said_once.clear()
@@ -752,7 +759,8 @@ func _greet() -> void:
 			names[what] = sim.content.name_of(did[what]).to_lower()
 			names["some_" + what] = sim.content.some_of(did[what])
 	life.glad()
-	_hello(Sayings.next(sim, "back " + how, game.words.nipper.back[how]).format(names))  # The crab may get its name before he says it.
+	names.you = Friends.me(sim)
+	_hello(_by_name(Sayings.next(sim, "back " + how, game.words.nipper.back[how])).format(names))  # The crab may get its name before he says it.
 	_said_once.clear()
 	_told = 0
 	_where = true
@@ -778,6 +786,22 @@ func _hello(text: String, more := "") -> void:
 	_greeting = text
 	_queue = [text + more]
 	_hush = BREATH + 0.1
+
+
+## He says once that he doesn't know what to call the player, when the first things to do are done. A touch on him then asks.
+## Nothing opens by itself, because an open page holds up everything else. After that it is in Settings.
+func _may_ask_you() -> bool:
+	var sim: Sim = game.sim
+	return not sim.seen("asked_you") and Friends.me(sim) == "" and sim.seen("nipper") and sim.seen("made") and sim.seen("planted") and _calm >= 0.9 \
+			and _queue.is_empty() and _hush > ROOM and game.mode == game.Mode.HOME and game.shore == null and game.travel.untouched > 1.2 and not game.hud.is_open()
+
+
+## With the player's name in it, once they have said it.
+func _by_name(text: String) -> String:
+	if Friends.me(game.sim) != "":
+		for plain: String in game.words.nipper.by_name:
+			text = text.replace(plain, game.words.nipper.by_name[plain])
+	return text
 
 
 ## When all is quiet he mentions something: how far along they are, or what to look forward to.
@@ -821,6 +845,11 @@ func lead() -> bool:
 ## Touched. He says what he is thinking of, and touched again, something else. A touch on the line at the top that is
 ## about the satchel also opens it there, and one about where to go leads there.
 func ask(line := false, chosen := false) -> void:
+	if _wonders and not line and game.mode == game.Mode.HOME and game.shore == null:
+		_wonders = false
+		game.hud.hush()
+		game.ask_you(game.words.nipper.you)
+		return
 	_think = 0.0
 	if _all.is_empty():
 		return

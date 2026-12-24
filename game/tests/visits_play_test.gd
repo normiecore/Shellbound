@@ -159,7 +159,7 @@ func asking() -> void:
 	check(shelf.records.is_empty(), "nothing is kept before anybody has said yes")
 	for who: String in ["ann", "ben"]:
 		await friends_page(who)
-		await press(who, "Fern" if who == "ann" else "Wren")
+		await press(who, "Fern" if who == "ann" else "Pip")
 		check(read_page(who).contains("iCloud"), "the page says where the copy goes")
 		await picture(who, "ask")
 		await fits(who, "the question")
@@ -228,7 +228,7 @@ func knocking() -> void:
 	await friends_page("ann")
 	await picture("ann", "knock_page")
 	await fits("ann", "somebody at the door")
-	await press("ann", "Wren would like to visit")
+	await press("ann", "Pip would like to visit")
 	check(read_page("ann").contains(Visits.written(code("ben"))), "she can check whose code it is")
 	await picture("ann", "knock_ask")
 	await fits("ann", "letting somebody in")
@@ -237,7 +237,7 @@ func knocking() -> void:
 	await round_of("ben")
 	check(near("ben").copies.is_empty() and "Fern" not in toast("ben"), "Ben hears nothing of that")
 	await friends_page("ann")
-	await press("ann", "Wren would like to visit")
+	await press("ann", "Pip would like to visit")
 	await press("ann", "Let them in")
 	await picture("ann", "pal_made")
 	await fits("ann", "a new friend")
@@ -361,7 +361,7 @@ func found() -> void:
 	var ann: Sim = phones.ann.sim
 	var plant: Dictionary = ann.state.home.plants[0]
 	await round_of("ann")
-	check(ann.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "parcel" and i.from == "n_wren"), "Ann finds a parcel")
+	check(ann.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "parcel" and i.from == "n_pip"), "Ann finds a parcel")
 	check(not ann.can_care(plant), "and a watered plant")
 	phones.ann.main.travel.touched()  # While somebody rests, he keeps it for later.
 	await until(func() -> bool: return toast("ann").contains("came by while you were out"), "Nipper tells her", 40.0)
@@ -369,7 +369,7 @@ func found() -> void:
 	await until(func() -> bool: return near("ann")._prints.size() == 1, "there are tracks")
 	await quiet("ann")
 	near("ann").tap_prints(on_screen("ann", near("ann")._prints[0][0].global_position))
-	check(toast("ann").begins_with("Wren was here today"), "they say who and when: " + toast("ann"))
+	check(toast("ann").begins_with("Pip was here today"), "they say who and when: " + toast("ann"))
 	await quiet("ann")
 	var at: Vector3 = near("ann")._prints[0][0].global_position
 	await close_up("ann", at, "tracks")
@@ -474,7 +474,7 @@ func both() -> void:
 	await press("ann", "Friends who are away")
 	check(read_page("ann").contains(Visits.written(code("ann"))), "the code is one touch further")
 	await fits("ann", "friends who are away")
-	await press("ann", "Wren, with a light on")
+	await press("ann", "Pip, with a light on")
 	await fits("ann", "a friend")
 	await press("ann", "Back")
 	await press("ann", "Back")

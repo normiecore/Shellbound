@@ -19,6 +19,8 @@ var sim: Sim:  ## Held loosely, because it holds this.
 var _of: WeakRef
 var rules: Dictionary
 var rarity_names: Dictionary
+var called := {}  ## By kind, the names they may come with.
+var more_names: Array  ## For when those are all given out.
 var kinds := {}  ## By id, in the order of the book.
 var abroad := {}  ## On a friend's beach: {key, place, tide}. `key` is what whoever waits there is kept under. See core/visits.gd.
 var found := {}  ## What one of them has just put on its shell: {uid, what}. Until it has been mentioned.
@@ -30,6 +32,8 @@ func _init(of: Sim) -> void:
 	var read: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/crabs.json"))
 	rules = read.rules
 	rarity_names = read.rarity_names
+	called = read.called
+	more_names = read.more_names
 	for kind: Dictionary in read.kinds:
 		kinds[kind.id] = kind
 
@@ -226,6 +230,7 @@ func bring_home(place: String, now: float) -> Dictionary:
 		"age": "little", "shell": "", "shared": 0, "last_day": "", "extra_day": "", "out": out().size() < int(rules.out_at_home_max),
 		"ready_utc": null, "for_uid": -1, "keeps": []}
 	data.next_uid = int(data.next_uid) + 1
+	c.name = Given.pick(sim, [called[c.kind], more_names], int(c.uid))
 	data.mine.append(c)
 	_stamp(c)
 	_leave_empty(here, now)

@@ -180,7 +180,7 @@ func ashore() -> void:
 func leaving() -> void:
 	phones.cat.main.together.go_home()
 	await until(func() -> bool: return not company("ann").people.has("cat"), "Cat goes home half way")
-	check("n_pip" in blanket().by, "and her name stays")
+	check("n_teal" in blanket().by, "and her name stays")
 	var to := Vector2i(-1, -1)
 	for i in 36:
 		if can_touch_ground("ben", Vector2i(i % 6, i / 6)):
@@ -230,7 +230,7 @@ func finished() -> void:
 	await near("ann", "finished_near")
 	check(sewn() == had and phones.ann.sim.stored_count(Friends.CUSHION) == 1, "and it stays as it is")
 	sewing("ann")._tell_of(blanket())
-	check(phones.ann.main.hud.toast_text().begins_with("Sewn by Fern, Wren, Pip and Hazel") or "Sewn by" in phones.ann.main.hud.toast_text(), phones.ann.main.hud.toast_text())
+	check(phones.ann.main.hud.toast_text().begins_with("Sewn by Fern, Pip, Teal and Hazel") or "Sewn by" in phones.ann.main.hud.toast_text(), phones.ann.main.hud.toast_text())
 	await picture("ann", "whose")
 
 
@@ -257,7 +257,7 @@ func alone() -> void:
 		await until(func() -> bool: return phones[who].main.mode == phones[who].main.Mode.HOME, who + " is home", 40.0)
 	var item := blanket()
 	item.sewn = "a0b1c2"
-	item.by = ["n_wren", "n_fern", "n_pip"]
+	item.by = ["n_pip", "n_fern", "n_teal"]
 	phones.ann.main.home.refresh()
 	await calm("ann")
 	await sit_on_it("ann")
@@ -279,13 +279,13 @@ func alone() -> void:
 func parcel() -> void:
 	var ann: Sim = phones.ann.sim
 	var gift := {"kind": "stored", "id": Friends.CUSHION}.merged(Friends.story_of(phones.ben.sim.next_stored(Friends.CUSHION)))
-	var left := Friends.leave_parcel(ann, gift, Vector2i(3, 3), "n_wren", 1000.0)
+	var left := Friends.leave_parcel(ann, gift, Vector2i(3, 3), "n_pip", 1000.0)
 	check(not left.is_empty() and left.gift.sewn == gift.sewn, "a parcel holds the patches")
 	Friends.open_parcel(ann, left)
 	var got: Dictionary = ann.next_stored(Friends.CUSHION)
 	check(got.sewn == gift.sewn and got.by == gift.by and got.built_utc == gift.built_utc, "and they are there when it is opened")
-	left = Friends.leave_parcel(ann, {"kind": "stored", "id": "small_sandcastle", "by": ["n_wren", "Rude"], "built_utc": 77.0}, Vector2i(3, 3), "n_wren", 1000.0)
-	check(left.gift.by == ["n_wren"] and left.gift.built_utc == 77.0, "a little sandcastle keeps its names")
+	left = Friends.leave_parcel(ann, {"kind": "stored", "id": "small_sandcastle", "by": ["n_pip", "Rude"], "built_utc": 77.0}, Vector2i(3, 3), "n_pip", 1000.0)
+	check(left.gift.by == ["n_pip"] and left.gift.built_utc == 77.0, "a little sandcastle keeps its names")
 	Friends.open_parcel(ann, left)
 
 
@@ -309,12 +309,12 @@ func builders() -> void:
 func many_names() -> void:
 	var s := sewing("ann")
 	s._forget()
-	var item := {"id": Friends.BLANKET, "uid": 5, "by": ["n_wren"], "sewn": ""}
-	phones.cat.main.sim.state.friends.name = "n_wren"
-	phones.ann.main.together.party.people.cat.me.name = "n_wren"
-	check(s._place_of(item, "cat") == 0 and s._place_of(item, "ben") == 1 and item.by == ["n_wren", "n_wren"], "two called Wren each have a mark: %s" % [item.by])
-	check(s.sewers(item) == ["Wren", "the other Wren"], "and are told apart")
-	item.by = ["n_pip", "n_pip", "n_pip", "n_pip", "n_pip", "n_pip", "n_pip", "n_pip"]
+	var item := {"id": Friends.BLANKET, "uid": 5, "by": ["n_pip"], "sewn": ""}
+	phones.cat.main.sim.state.friends.name = "n_pip"
+	phones.ann.main.together.party.people.cat.me.name = "n_pip"
+	check(s._place_of(item, "cat") == 0 and s._place_of(item, "ben") == 1 and item.by == ["n_pip", "n_pip"], "two called Pip each have a mark: %s" % [item.by])
+	check(s.sewers(item) == ["Pip", "the other Pip"], "and are told apart")
+	item.by = ["n_teal", "n_teal", "n_teal", "n_teal", "n_teal", "n_teal", "n_teal", "n_teal"]
 	item.uid = 6
 	check(s._place_of(item, "ben") == Friends.MOST_SEWERS and item.by.size() == Friends.MOST_SEWERS, "a ninth is nobody in particular")
 	s._tell_of(item)

@@ -1692,7 +1692,7 @@ func _answer_door() -> void:
 
 func _choose_name(then: Callable) -> void:
 	var hud: Hud = game.hud
-	var parts := Friends.names().map(func(n: Array) -> Control: return hud._answer(n[1], func() -> void:
+	var parts := Friends.offered().map(func(n: Array) -> Control: return hud._answer(n[1], func() -> void:
 		game.sim.state.friends.name = n[0]
 		game.sim.dirty = true
 		if party:
