@@ -19,6 +19,7 @@ global uniform vec2 g_fog;
 global uniform float g_wind;  // How strong the breeze is: 1 is an ordinary day.
 global uniform float g_wet;  // 1 in the rain: what faces up is darker and shinier.
 global uniform vec4 g_tone;  // Shadow depth, colour strength in light, dark edges, colour strength in shade.
+uniform float wet_below = 0.0;  // Where the water stands. Lower than the sea beside a pool that has been let down.
 uniform vec4 lamps[8];  // x, y, z and brightness of the nearest lamps.
 
 uniform sampler2DArray stuffs : repeat_enable, filter_linear_mipmap;
@@ -210,7 +211,7 @@ void light() {
 	float dark = smoothstep(0.1, 0.7, g_night);
 	if (extra.y > 0.0) col = mix(col, vec3(1.6, 0.85, 0.24), extra.y * dark);
 	if (extra.y < 0.0 && extra.y > -1.5) col = mix(col, vec3(0.16, 0.75, 1.0), -extra.y * dark);
-	if (world_pos.y < 0.0) col = mix(col, sea_, clamp(-world_pos.y * 0.55, 0.0, 0.85));
+	if (world_pos.y < wet_below) col = mix(col, sea_, clamp((wet_below - world_pos.y) * 0.55, 0.0, 0.85));
 	col = tone(col);
 	col = mix(col, vec3(1.0, 0.97, 0.88), flash * 0.6);
 	col = mix(col, g_horizon, (1.0 - exp(-max(length(world_pos - INV_VIEW_MATRIX[3].xyz) - g_fog.x, 0.0) * g_fog.y)) * 0.92);

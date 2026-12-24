@@ -29,6 +29,11 @@
    },
    "enough": ["Shh. It's started again.", "I'll catch you up in the next volume.", "Mind the step. That's from me, not the caves."]
   },
+  "olive": {
+   "name": "Olive", "at": "green_pool",
+   "first": ["Mind the towels. They're dry.", "They've been dry for years. I'm very proud of it."],
+   "enough": ["I'd better count them again.", "In you go, then, if you're going. Nobody ever goes in.", "That's me. These won't stay dry by themselves."]
+  },
   "baker": {
    "name": "Hetty the baker", "roams": ["long_sand", "river_mouth", "grass_shoulder", "sounding_caves"], "home": "r_hetty", "window": 0, "after": [{"visits": 5}, {"met": "nell"}],
    "first": ["There you are. I only popped out for yeast.", "Is it still Tuesday?"],
@@ -118,6 +123,11 @@
    "say": ["This has been on my hook since the wet day. Somebody left it on the jetty.", "I haven't been using it. I've been minding it."], "gives": {"cup": "nell"}},
   {"id": "m_board", "who": "nell", "after": [{"told": "m_packed"}, {"told": "m_wet_1"}, {"days": 48}],
    "say": ["We've made you something for the top of your ladder. Everybody did a letter.", ": It's a long board in seventeen colours. SOMEBODY LIVES HERE.", "nipper: Six of them did one each. Nell did the other eleven."], "gives": {"thing": "somebody_sign"}},
+
+  {"id": "m_low", "who": "olive", "after": [{"seen": "pool_low"}],
+   "say": ["So that's where it goes. I've been sending people round by the fig.", "Not that anybody came."]},
+  {"id": "m_bath", "who": "olive", "after": [{"seen": "told:bath"}],
+   "say": ["There was a small person who came every week, in a scarf, with a crab in a shopping bag.", "Then a crab on a lead. Then no lead. Who was going to tell it?", "I lent it a towel, near the end. It wore it as a handkerchief."]},
 
   {"id": "m_late", "who": "ines", "after": [{"talks": "ines", "n": 4}, {"choice": "c_stone"}],
    "say": ["I think it says whatever's been said along the coast. Late, and in no order.", "It would explain the arguing."]},
@@ -293,6 +303,7 @@
    {"after": [{"at": "long_sand"}], "say": "It's quiet here, isn't it? I like the village, but it is a lot."},
    {"after": [{"not": [{"told": "r_hetty"}]}], "say": "They're all having a lie in. You can tell by how quiet it is."},
    "I always do eleven cups. You never know.",
+   {"after": [{"seen": "told:bath"}], "say": "That ladder? I've had it years. I can't think what I'd have wanted it for."},
    "It was dry yesterday. I like it out, though. It's company.",
    {"after": [{"placed": "washing_line"}], "say": ["I can see your washing from here when you come in.", "You want to peg from the hem, love."]},
    {"after": [{"worn": "yellow_coat"}], "say": "You're dressed for rain. We had some, once."},
@@ -309,6 +320,22 @@
    {"where": "cove", "after": [{"told": "r_bartle"}], "say": "He raised his hat to me. Then he raised the other one."},
    {"where": "cove", "after": [{"told": "r_bartle"}], "say": ["He pegs from the toe.", "I'm not saying anything."]},
    {"where": "cove", "after": [{"told": "r_bartle"}], "say": "He still waves. He's only over there. I wave back, it's no trouble."}
+  ],
+  "olive": [
+   "Eleven towels. Ten hooks. One of them is always up for something.",
+   "The water dragon has a towel of its own. I haven't told it.",
+   "A bat used the third one, once. I've forgiven it. I still know which one it was.",
+   "People say, isn't it damp up here? And I say, not where I'm standing.",
+   {"after": [{"not": [{"seen": "pool_low"}]}], "say": ["The frogs used to pass the water along to each other. It was lovely to watch.", "Now they each look wherever they like. You can't tell them."]},
+   {"after": [{"not": [{"seen": "pool_low"}]}], "say": "That bowl on the post over there hasn't had a drop in it since I was put on towels."},
+   {"after": [{"seen": "pool_low"}], "say": "I always said there'd be a floor under there."},
+   {"after": [{"seen": "pool_low"}], "say": "The bowl goes up and down if you give it a pat. The pool does as it's told, after that."},
+   {"after": [{"seen": "bath"}], "say": "You've been in the big bath. You've gone a good colour. You didn't bring me a towel to dry, I notice."},
+   {"after": [{"seen": "bath"}], "say": "I keep it warm. Somebody might want it."},
+   {"after": [{"told": "m_bath"}], "say": "The small person? Oh, she'll be my age by now. We all are."},
+   {"after": [{"placed": "washing_line"}], "say": "You dry yours outdoors, I hear. In the wind. Where anything could happen."},
+   {"after": [{"placed": "tin_bath"}], "say": "I hear there are birds in that bath now. They never think to ask for a towel."},
+   {"after": [{"worn": "yellow_coat"}], "say": "That's a sensible coat. I'd hang that up, and I'm choosy."}
   ],
   "ines": [
    "Yesterday they said 'moo'. I've put a question mark next to it.",

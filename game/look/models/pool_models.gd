@@ -256,3 +256,12 @@ static func fern(m: MeshKit, p: Vector3, s: float, fronds := 8) -> void:
 			func(u: float, v: float, _q: Vector3) -> Color: return c.lerp(BRIGHT, 0.25 + 0.5 * v) if is_equal_approx(u, 0.5) else c.lerp(BRIGHT, 0.28 * v), false, false,
 			func(_u: float, v: float) -> float: return 0.05 * v)
 	m.stuff = ""
+
+
+## The worn steps down from the bank, drawn from where the fern stands. They go on under the water.
+static func steps(m: MeshKit, fern: Vector3) -> void:
+	m.stuff = "stone"
+	for i in 6:
+		var top := 0.62 - i * 0.235
+		m.box(Vector3(-4.86 + i * 0.36 + 0.14, top - 0.30, -15.5) - fern, Vector3(0.42, 0.60, 0.94), m.vary(Color("b9b6a4"), 0.03), Vector3.ZERO, 0.02)
+	m.stuff = ""

@@ -109,7 +109,7 @@ var _open: Callable
 var _find: Callable  ## (from, ends, avoid) to a path.
 var _shade := MultiMeshInstance3D.new()
 var _now := {"ahead": {}, "taken": {}}  ## What is going on around them this frame, see step(). A friend's phone can say where one goes before the first.
-var _tops := {}
+var _tops := {"tin_bath": Vector3(0, 0.13, 0)}  ## In the water, up to its eyes.
 var _stones := {}  ## Tiles with a flat stone on, and where their middles are.
 var _stones_in := 0.0
 static var _props := {}
@@ -598,9 +598,20 @@ func _think(p: Pal) -> void:
 	if close >= 2 and gap > 3.5 - 0.5 * close and randf() < 0.45 or close >= 1 and randf() < 0.12 or close == 3 and _now.seated and gap > 1.6:
 		come(p, {"for": 10.0 if _now.seated else 5.0, "pose": "nap" if close == 3 and _now.seated else ""})
 		return
+	if randf() < 0.16 and _bathes(p):
+		return
 	if randf() < 0.62 and _do_habit(p):
 		return
 	go(p, _somewhere(p), {"for": randf_range(2.0, 6.0)})
+
+
+## The tin bath is for everybody, one at a time, for as long as they like.
+func _bathes(p: Pal) -> bool:
+	var at := _beside(p, ["tin_bath"], false, true)
+	if at.is_empty():
+		return false
+	go(p, at[0], {"on": at[2], "pose": "nap" if randf() < 0.5 else "sway", "for": 24.0})
+	return true
 
 
 func _do_habit(p: Pal) -> bool:

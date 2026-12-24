@@ -121,6 +121,7 @@ const INLAND := {"river_mouth": "green_pool"}
 const OUTER := {"green_pool": "river_mouth"}
 const ORIGIN := {"green_pool": Vector2i(0, -SIZE)}
 const POOL_AT := 0.30  ## Height of the pool's water.
+const POOL_FALLS := 1.12  ## How far it sinks once the frogs have sent it elsewhere (play/pastimes/frogs.gd).
 const FALL := Vector3(0, 5.4, -22.4)  ## Where the water comes over.
 const BOUGH := Vector3(2.6, 4.45, -15.6)  ## The branch over the pool, where the flying fox hangs.
 ## Where you step ashore, where things lie, and who is where. Tiles are [across, towards the sea].
@@ -131,11 +132,12 @@ const SPOTS := {
 	},
 	"river_mouth": {
 		"entry": [2, 13], "pickups": [[3, 11], [5, 9], [11, 9], [12, 6], [4, 5], [2, 8], [13, 9], [5, 7], [12, 8]],
-		"tree_frog": [12, 11], "hawk_moths": [12, 7], "bartle": [4, 12], "lamp": [5, 11], "path": [5, 1],
+		"tree_frog": [12, 11], "hawk_moths": [12, 7], "bartle": [4, 12], "lamp": [5, 11], "path": [5, 1], "olive": [12, -4],
 	},
 	"green_pool": {
 		"entry": [5, 15], "pickups": [[3, 10], [12, 12], [1, 8], [13, 11], [10, 13]], "secret": [2, 8],
-		"water_dragon": [11, 9], "flying_fox": [10, 8], "pool_frogs": [5, 10],
+		"water_dragon": [10, 6], "flying_fox": [10, 8], "pool_frogs": [5, 10],
+		"frog_1": [11, 10], "frog_2": [5, 11], "frog_3": [10, 11], "frog_4": [4, 10], "steps": [3, 9],
 	},
 	"grass_shoulder": {
 		"entry": [6, 13], "pickups": [[3, 12], [8, 11], [4, 9], [12, 10], [6, 7], [2, 9], [10, 12], [9, 8], [13, 8]],
@@ -158,6 +160,9 @@ const GLIMMER_AFTER := 9.0  ## Seconds since the last thing was picked up.
 
 static var bare := false  ## Without grass and shells, for tests/fit.gd: those may brush against people.
 static var _star_mesh: ArrayMesh
+static var raised := {}  ## Stones that stand out of the pool while its water is low: the tile, counted from River Mouth, and its height.
+static var pool_down := 0.0  ## How far the water stands below POOL_AT now.
+var floats: Node3D  ## What lies on the pool and goes down with it.
 var place := ""
 var people := {}
 var stands := {}  ## Where whoever is passing stands today, for those who have no place of their own.
@@ -193,6 +198,8 @@ var extras := {}  ## Named parts that Headland and Cove put here and change: nod
 
 
 static func tile_height(at_place: String, tile: Vector2i) -> float:
+	if not raised.is_empty() and raised.has(tile) and (at_place == "river_mouth" or at_place == "green_pool"):
+		return raised[tile]
 	if tile.y < 0 and INLAND.has(at_place):
 		return tile_height(INLAND[at_place], tile)
 	if tile.y >= 0 and OUTER.has(at_place):
@@ -236,11 +243,13 @@ func can_walk(tile: Vector2i) -> bool:
 		return Iceberg.can_walk(tile)
 	if _cut_off.has(tile):
 		return false
-	if tile.y < 0 and inland:
-		return inland.can_walk(tile)
 	for who: String in people:
 		if tile == spot(who):
 			return false
+	if tile.y < 0 and inland:
+		return inland.can_walk(tile)
+	if raised.has(tile) and place == "green_pool":
+		return true
 	if animals.has("tree_frog") and tile == spot("tree_frog") or animals.has("penguin") and tile == spot("penguin"):
 		return false
 	return tile_height(place, tile) > 0.0 and not _blocked.has(tile)
@@ -476,8 +485,13 @@ func _hook_tree(m: MeshKit) -> void:
 ## What only stands there is in world/dress/green_pool.gd. Here is what keeps people off, the water, and the plants
 ## that also grow at home.
 func _dress_green_pool(_m: MeshKit) -> void:
+	raised = {}
+	pool_down = 0.0
+	floats = Node3D.new()
+	add_child(floats)
 	_water()
 	_keep_off([[0, 13], [0, 10], [15, 13], [15, 10], [0, 4], [15, 5], [3, 14], [12, 14], [1, 6], [14, 7], [13, 9]])  # Trees, and the old fig.
+	_keep_off([[2, 9], [12, 9], [13, 12]])  # The stone bowl, the end of the gutter, and Olive's rail.
 	_keep_off([[2, 14], [13, 14], [1, 14], [1, 13], [14, 14], [1, 10], [14, 13], [0, 5], [0, 7], [0, 6], [13, 7], [15, 7], [14, 6], [2, 6], [1, 5], [14, 9], [15, 6], [15, 4]])
 	for x in SIZE:
 		_keep_off([[x, 0], [x, 1], [x, 2], [x, 3]])  # Among the rocks.
@@ -485,7 +499,7 @@ func _dress_green_pool(_m: MeshKit) -> void:
 			["tree_fern", 3, 14], ["tree_fern", 12, 14], ["tree_fern", 1, 6], ["tree_fern", 14, 7], ["fig", 13, 9], ["ledges", 1, 3], ["ledges", 2, 3], ["ledges", 13, 3], ["ledges", 14, 3]]:
 		kinds[Vector2i(t[1], t[2]) + _origin] = t[0]
 	var m := MeshKit.new(6)  # In a mesh without a shadow, because they have many leaves and River Mouth is drawn as well.
-	for p: Array in [["banana", 2.4, 13.6, 1.5], ["banana", 12.4, 9.9, 1.35], ["ginger", 1.2, 11.8, 1.25], ["ginger", 14.0, 11.6, 1.3], ["nest_fern", 2.6, 5.4, 1.3], ["nest_fern", 13.2, 12.6, 1.1], ["nest_fern", 9.6, 15.2, 0.9]]:
+	for p: Array in [["banana", 2.4, 13.6, 1.5], ["banana", 14.2, 9.9, 1.35], ["ginger", 1.2, 11.8, 1.25], ["ginger", 14.0, 11.6, 1.3], ["nest_fern", 2.6, 5.4, 1.3], ["nest_fern", 13.2, 12.6, 1.1], ["nest_fern", 9.6, 15.2, 0.9]]:
 		if bare and p[0] != "banana":
 			continue
 		var t := Vector2i(int(p[1]), int(p[2])) + _origin
@@ -500,6 +514,21 @@ func _dress_green_pool(_m: MeshKit) -> void:
 	plants.set_meta("no_shadow", true)
 	plants.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_air()
+
+
+## How high the pool stands now.
+static func pool_at() -> float:
+	return POOL_AT - pool_down
+
+
+## Lets the pool down, or back up. 1 is as low as it goes. Whatever floats goes with it.
+func set_pool(low: float) -> void:
+	pool_down = POOL_FALLS * low
+	_pool.set_shader_parameter("sink", pool_down)
+	floats.position.y = -pool_down
+	if animals.has("pool_frogs"):
+		animals.pool_frogs.position.y = pool_at()
+	_rain.position.y = -pool_down
 
 
 ## The middle of a tile, on the water.
@@ -789,7 +818,7 @@ func show_life(sim: Sim) -> void:
 			frog.position = p
 			frogs.add_child(frog)
 		_add_animal("pool_frogs", frogs)
-		frogs.position = _over("pool_frogs")
+		frogs.position = _over("pool_frogs") - Vector3(0, pool_down, 0)
 		_show_steps("s_steps" in sim.state.secrets)
 	if place == "river_mouth":
 		if _hung:
@@ -816,6 +845,12 @@ func show_life(sim: Sim) -> void:
 			bartle.position = at(spot("bartle"))
 			bartle.rotation.y = 0.5
 			people.bartle = bartle
+		if Folk.usual_place(sim, "olive") == INLAND[place]:  # She stands by the pool, on this beach's grid.
+			var olive := FolkModels.make(_look, "olive")
+			add_child(olive)
+			olive.position = at(spot("olive"))
+			olive.rotation.y = -0.7
+			people.olive = olive
 		if _lamp_glow:
 			_lamp_glow.queue_free()
 		var glass := MeshKit.new(2)
@@ -841,8 +876,7 @@ func _show_steps(found: bool) -> void:
 	_pool.set_shader_parameter("steps", Vector4(-3.45, _over("secret").z, 1.0, 0.0) if found else Vector4.ZERO)
 	if found:
 		var s := MeshKit.new(13)
-		for i in 4:
-			s.box(Vector3(0.62 + i * 0.36, -0.20 - i * 0.20, 0), Vector3(0.40, 0.22, 0.92), Color("b9b6a4"), Vector3.ZERO, 0.02)
+		PoolModels.steps(s, _fern.position)
 		_look.put(s, _fern)
 		_fern.get_node("leaves").position = Vector3(-0.42, 0, -0.18)
 		_fern.get_node("leaves").rotation = Vector3(-0.25, 0, 0.55)

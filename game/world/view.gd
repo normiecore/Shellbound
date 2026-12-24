@@ -18,6 +18,8 @@ const SHOTS := {
 	"prow": {"yaw": PI, "pitch": 0.20, "distance": 9.5, "fov": 58.0, "lift": 2.6},
 	"shore": {"yaw": 2.95, "pitch": 0.40, "distance": 18.0, "fov": 48.0, "lift": 1.7},
 	"pool": {"yaw": -0.10, "pitch": 0.38, "distance": 17.0, "fov": 48.0, "lift": 1.9},
+	"frogs": {"yaw": -0.10, "pitch": 0.44, "distance": 21.0, "fov": 50.0, "lift": 1.7},
+	"behind": {"yaw": 3.02, "pitch": 0.10, "distance": 3.4, "fov": 74.0, "lift": 0.8},
 	"cliff": {"yaw": 0.80, "pitch": 0.34, "distance": 17.0, "fov": 48.0, "lift": 2.0},
 	"cave": {"yaw": -0.12, "pitch": 0.24, "distance": 13.0, "fov": 50.0, "lift": 1.2},
 	"vista": {"yaw": 3.0, "pitch": 0.20, "distance": 9.0, "fov": 60.0, "lift": 1.9},
@@ -33,6 +35,8 @@ const LIMITS := {
 	"look": [0.55, 1.5, 0.05, 1.2, 0.0],
 	"shore": [0.36, 1.6, 0.16, 1.35, 12.0],
 	"pool": [0.36, 1.5, 0.16, 1.35, 12.0],
+	"frogs": [0.36, 1.4, 0.16, 1.35, 12.0],
+	"behind": [0.8, 1.2, 0.02, 0.5, 0.0],
 	"cliff": [0.36, 1.6, 0.16, 1.35, 12.0],
 	"cave": [0.40, 1.3, 0.12, 1.35, 6.0],
 	"vista": [0.6, 1.5, 0.05, 1.2, 4.0],
@@ -47,6 +51,7 @@ var turn := 0.0  ## Radians round from the starting angle.
 var tilt := 0.0
 var zoom := 1.0
 var slide := Vector3.ZERO  ## Metres along the ground from the point being circled.
+var lean := Vector3.ZERO  ## The same, asked for by whatever is being done there. It is let go of as gently.
 var focus_distance := 21.0
 var keep_out := Vector4.ZERO  ## A ball the camera may not enter: middle and radius.
 var ground := Callable()  ## Height of the ground under a point.
@@ -63,6 +68,7 @@ var _yaw := 0.0
 var _now := {}
 var _hand := {"turn": 0.0, "tilt": 0.0, "zoom": 1.0}
 var _slide := Vector3.ZERO
+var _lean := Vector3.ZERO
 var _focus := Vector3.ZERO
 var _fresh := true
 var _swinging: Tween  ## What is turning or moving the view by itself just now. It ends when the view is put back.
@@ -236,14 +242,16 @@ func follow(dt: float, base_yaw: float, focus: Vector3) -> void:
 	fov = _now.fov
 	var yaw: float = _yaw + _now.yaw + _hand.turn
 	var pitch := clampf(_now.pitch + _hand.tilt, 0.03, 1.4)
-	var middle := _focus + _slide
-	var climb := _climb(middle, Vector3(sin(yaw), 0, cos(yaw)), _now.distance * _hand.zoom, pitch)
+	_lean = _lean.lerp(lean, quick if begun else 1.0 - exp(-dt * 2.0))
+	var middle := _focus + _slide + _lean
+	var inside := shot == "behind"  # With rock all round, which this view looks through.
+	var climb := 0.0 if inside else _climb(middle, Vector3(sin(yaw), 0, cos(yaw)), _now.distance * _hand.zoom, pitch)
 	_over = climb if begun else lerpf(_over, climb, 1.0 - exp(-dt * 8.0))
 	pitch += _over
 	var way := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
-	focus_distance = _clear_distance(middle, way, _now.distance * _hand.zoom)
+	focus_distance = _now.distance * _hand.zoom if inside else _clear_distance(middle, way, _now.distance * _hand.zoom)
 	position = middle + way * focus_distance
-	var floor_height: float = ground.call(position) if ground.is_valid() else 0.0
+	var floor_height: float = ground.call(position) if ground.is_valid() and not inside else -9.0 if inside else 0.0
 	position.y = maxf(position.y, floor_height + 1.2)
 	look_at(middle + Vector3(0, _now.lift * minf(_hand.zoom, 1.0), 0))
 

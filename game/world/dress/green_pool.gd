@@ -9,7 +9,7 @@ const IN := -16.0  ## Its middle is this far behind the landing's.
 const ROCKS := [[-2.75, -6.5, 1.75, 5.15, 1.45, 4], [2.8, -6.5, 1.75, 4.95, 1.45, 4], [0.0, -7.75, 1.9, 5.30, 1.25, 2], [-5.4, -6.7, 1.7, 5.5, 1.8, 5], [5.5, -6.8, 1.9, 5.7, 1.8, 5],
 	[-7.7, -7.6, 1.7, 5.0, 1.8, 4], [7.9, -7.6, 1.7, 5.2, 1.8, 4], [-3.4, -9.2, 2.6, 6.7, 1.9, 3], [3.2, -9.4, 2.7, 7.1, 1.9, 3]]
 ## Where an animal might like to be: the kind of seat, where its feet go, and the way it looks.
-const SEATS := {"green_pool": [["bough", Vector3(-5.6, 3.02, -13.3), 0.5], ["log", Vector3(-3.35, 0.60, -16.05), 0.6], ["log", Vector3(-2.75, 0.58, -15.85), 0.6],
+const SEATS := {"green_pool": [["bough", Vector3(-5.6, 3.02, -13.3), 0.5], ["log", Vector3(-4.35, 0.62, -18.15), 0.6], ["log", Vector3(-3.75, 0.59, -17.95), 0.6],
 	["bower", Vector3(-5.5, 1.65, -1.5), 0.4], ["rock", Vector3(3.7, 0.55, -20.2), -0.4], ["flowers", Vector3(4.75, 2.35, -14.0), -0.8], ["ledge", Vector3(-2.9, 3.3, -21.3), 0.2]]}
 
 
@@ -47,7 +47,7 @@ static func _rocks(n: Nature, fine: Nature) -> void:
 		var p := Vector3(r[0], 0.0, r[1] + IN)
 		Kit.crag(n.tall, p, Vector3(r[2], r[3], r[4]), r[5])
 		n.stands(p)
-	for r: Array in [[-3.6, -5.35, 0.62, 0.75, 0.5], [2.35, -5.25, 0.55, 0.62, 0.45], [3.7, -4.3, 0.72, 0.62, 0.55], [-4.6, -3.6, 0.55, 0.75, 0.5], [-1.75, -5.1, 0.42, 0.42, 0.34]]:
+	for r: Array in [[-4.1, -5.2, 0.62, 0.75, 0.5], [2.35, -5.25, 0.55, 0.62, 0.45], [3.7, -4.3, 0.72, 0.62, 0.55], [-4.6, -3.6, 0.55, 0.75, 0.5], [-1.32, -5.0, 0.36, 0.42, 0.34]]:
 		Kit.crag(n.kit, Vector3(r[0], -0.1, r[1] + IN), Vector3(r[2], r[3], r[4]), 2, 10)
 	n.tall.glow = 0.0
 	# On the ledges: ferns, vines let down on both sides of the water, orchids, and lights for the night.
@@ -117,15 +117,26 @@ static func _fig(n: Nature, fine: Nature) -> void:
 static func _on_the_water(shore: Shore, n: Nature, fine: Nature) -> void:
 	var sunny := shore._over("water_dragon")
 	n.kit.glow = -1.75
-	Kit.crag(n.kit, sunny + Vector3(0, -0.45, 0), Vector3(0.95, 0.66, 0.70), 1, 12)
+	Kit.crag(n.kit, sunny + Vector3(0, -1.75, 0), Vector3(1.05, 1.96, 0.78), 3, 12)
+	Kit.crag(n.kit, Vector3(-3.35, -1.4, -17.75), Vector3(0.30, 1.52, 0.28), 2, 9)  # What the end of the log lies on.
+	for r: Array in [[-3.85, -21.42, 0.78, 2.3, 0.52], [-1.22, -21.55, 0.66, 2.2, 0.42], [-2.5, -21.75, 0.9, 3.3, 0.5]]:  # Beside and behind the arch.
+		Kit.crag(n.kit, Vector3(r[0], -1.4, r[1]), Vector3(r[2], r[3], r[4]), 3, 12)
+	for f: Array in FrogModels.PLACES:  # What the stone frogs sit on.
+		Kit.crag(n.kit, Vector3(f[0], -1.4, f[1]), Vector3(0.50, 1.80, 0.46), 2, 10)
 	n.kit.glow = 0.0
-	Kit.log(n.kit, Vector3(-4.75, 0.42, -16.45), Vector3(-2.1, 0.34, -15.65), 0.22)
-	Kit.orchids(fine.kit, Vector3(-4.15, 0.60, -16.2), Vector3(0.2, 0, 1), 0.8, 2)
-	for p: Array in [[-2.5, 2.5, 0.46], [-1.5, 1.6, 0.34], [-3.2, 1.35, 0.30], [1.5, 2.55, 0.40], [2.3, 1.35, 0.70], [-0.1, -1.5, 0.78], [-0.95, 0.15, 0.32], [0.55, 2.1, 0.24], [1.05, -2.3, 0.44], [3.75, -1.6, 0.62], [-2.9, -1.9, 0.62], [-1.9, -2.6, 0.36]]:
+	Kit.log(n.kit, Vector3(-5.35, 0.52, -18.45), Vector3(-3.25, 0.34, -17.75), 0.22)
+	Kit.orchids(fine.kit, Vector3(-4.75, 0.72, -18.2), Vector3(0.2, 0, 1), 0.8, 2)
+	FrogModels.around(n.kit)
+	var afloat := MeshKit.new(21)
+	afloat.keep_shape = true
+	for p: Array in [[-2.5, 2.5, 0.46], [-1.5, 1.6, 0.34], [-0.55, 1.0, 0.30], [1.5, 2.55, 0.40], [1.55, 0.95, 0.62], [-0.1, -1.5, 0.78], [-0.95, 0.15, 0.32], [0.55, 2.1, 0.24], [1.05, -2.3, 0.44], [3.95, -1.9, 0.62], [-4.1, -3.3, 0.55], [-1.2, -2.6, 0.36]]:
 		var at := Vector3(p[0], Shore.POOL_AT + 0.02, p[1] + IN)
-		Kit.pad(fine.kit, at, p[2])
+		Kit.pad(afloat, at, p[2])
 		if p[2] in [0.40, 0.30, 0.44, 0.36]:
-			Kit.lily(fine.kit, at + Vector3(p[2] * 0.75, 0.02, p[2] * 0.6), 0.21, Color("f29ac4") if p[2] > 0.38 else Color("fbeef2"))
+			Kit.lily(afloat, at + Vector3(p[2] * 0.75, 0.02, p[2] * 0.6), 0.21, Color("f29ac4") if p[2] > 0.38 else Color("fbeef2"))
+	var pads := shore._look.put(afloat, shore.floats)
+	pads.set_meta("no_shadow", true)
+	pads.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 static func _floor(shore: Shore, n: Nature) -> void:
@@ -154,5 +165,5 @@ static func _floor(shore: Shore, n: Nature) -> void:
 	# Toadstools: at the feet of the trees, by the path, and on the ledges beside the water.
 	for t: Array in [[-6.9, -2.1, 1.3, 5], [-6.8, -5.0, 1.3, 5], [6.9, -2.2, 1.3, 4], [6.8, -5.1, 1.4, 5], [5.35, -14.05, 1.2, 5], [-5.05, -5.95, 0.8, 3], [-2.95, -2.95, 0.7, 3], [-4.05, -4.05, 0.7, 3], [-6.9, -11.0, 1.2, 4], [3.05, -3.95, 0.7, 3], [4.05, -5.95, 0.8, 4]]:
 		Kit.toadstools(n.small, Vector3(t[0], shore.floor_at(t[0], t[1]) - 0.01, t[1]), t[2], t[3])
-	for t: Array in [[-1.75, 3.1, -21.05, 1.0], [-3.4, 1.95, -21.0, 1.1], [1.9, 3.0, -21.1, 1.0], [-3.6, 0.62, -21.3, 0.9], [3.7, 0.5, -20.2, 0.9]]:
+	for t: Array in [[-1.75, 3.1, -21.05, 1.0], [-3.4, 1.95, -21.0, 1.1], [1.9, 3.0, -21.1, 1.0], [-4.1, 0.62, -21.15, 0.9], [3.7, 0.5, -20.2, 0.9]]:
 		Kit.toadstools(n.small, Vector3(t[0], t[1], t[2]), t[3], 4)

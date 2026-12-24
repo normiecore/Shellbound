@@ -187,7 +187,7 @@ func test_people_and_choices() -> void:
 		var them: Dictionary = read("folk").people.get(id, {})
 		check(not them.is_empty(), "%s has something to say" % id)
 		if them.get("at", "") != "":
-			check(Shore.SPOTS[them.at].has(id), "%s stands somewhere" % id)
+			check(Shore.SPOTS[them.at].has(id) or Shore.SPOTS.get(Shore.OUTER.get(them.at, ""), {}).has(id), "%s stands somewhere" % id)
 		check(id in FolkModels.ALL, "%s has a face" % id)
 	for id: String in content.choices:
 		var choice: Dictionary = content.choices[id]
