@@ -9,7 +9,7 @@ extends Node
 const EVERY := 600.0  ## Seconds between copies while playing. One is always made when the game is put away.
 const ASK_WITHIN := 90.0  ## A question about another home comes near the start or waits for next time.
 const QUIET := 20.0 * 3600.0  ## After "Decide later".
-const SPARES := 10  ## Homes that were swapped out, kept on this phone.
+const SPARES := 10  ## Homes that were swapped out, kept on this phone. The last of each home stays, however many there are.
 const PAGE := 4
 const FILE := "user://Teacup Tide home.json"  ## Handed to the share sheet, whose "Save to Files" keeps this name.
 
@@ -226,9 +226,12 @@ func take(copy: Dictionary) -> void:
 		return
 	if game.sim.seen("water"):
 		_keep()
+	var was := copies.to_notes().duplicate(true)
 	copies.opened(copy)
 	_write_notes()
 	if not game.save_file.write(state):
+		copies.from_notes(was)
+		_write_notes()
 		game.hud.say(game.words.backup.no_room)
 		return
 	game.swap_home(float(state.get("test_skip_seconds", 0.0)))
@@ -250,13 +253,29 @@ func _put_by(copy: Dictionary) -> bool:
 	file.store_string(text)
 	file.close()
 	if FileAccess.get_file_as_string(path) != text:
+		DirAccess.remove_absolute(path)
 		return false
-	var there := Array(DirAccess.get_files_at(folder))
-	# Only the time before the underscore: to_int() on the whole name would run the digits after it on to the end.
-	there.sort_custom(func(a: String, b: String) -> bool: return a.get_slice("_", 0).to_int() < b.get_slice("_", 0).to_int())
-	while there.size() > SPARES:
-		DirAccess.remove_absolute(folder + "/" + there.pop_front())
+	_thin_spares(folder)
 	return true
+
+
+## Going back and forth between two homes must not push out a third that was put by long ago.
+func _thin_spares(folder: String) -> void:
+	var there := Array(DirAccess.get_files_at(folder))
+	if there.size() <= SPARES:
+		return
+	# Only the time before the underscore: to_int() on the whole name would run the digits after it on to the end.
+	there.sort_custom(func(a: String, b: String) -> bool: return a.get_slice("_", 0).to_int() > b.get_slice("_", 0).to_int())
+	var seen := {}
+	var spare := []
+	for file: String in there:
+		var copy := HomeCopies.read(FileAccess.get_file_as_string(folder + "/" + file))
+		var home: String = str(copy.get("home", copy.get("writer", "")))
+		if seen.has(home):
+			spare.append(file)
+		seen[home] = true
+	for i in mini(there.size() - SPARES, spare.size()):
+		DirAccess.remove_absolute(folder + "/" + spare.pop_back())
 
 
 func spares() -> Array:

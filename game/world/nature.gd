@@ -51,6 +51,17 @@ func put(id: String, at: Vector3, turn := 0.0, size: Variant = 1.0, how := STAND
 		_shore.shade(Transform3D(Basis(Vector3.UP, turn), at), Vector2(foot, foot), 0.6)
 
 
+## A plant from the garden growing wild: without the mound of soil it was set in. `gift` is what it bears.
+func put_wild(id: String, stage: int, there: Transform3D, off := 0.0, gift := false) -> void:
+	var key := "wild %s %d %s %.3f" % [id, stage, gift, off]
+	if not _models.has(key):
+		var parts := Better.parts_of(simpler(PlantModels.gift(id) if gift else PlantModels.body(id, stage), off)).slice(0, 2)
+		if not gift:
+			parts = PlantModels.without_soil(parts)
+		_models[key] = parts
+	_groups[SINKS].append([_models[key], there, Color.WHITE])
+
+
 ## Remembers a small thing that somebody may touch, thinking it can be taken. The words are in steps.bits.
 func lies(what: String, at: Vector3) -> void:
 	if _shore.inside(at.x, at.z):

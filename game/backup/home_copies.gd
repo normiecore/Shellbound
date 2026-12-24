@@ -10,7 +10,8 @@ extends RefCounted
 const STARTS := "home_"
 const DAYS := 7  ## The last copy of each of this many days is kept.
 const ROOM := 700000  ## Of the 1 MB Apple gives the whole game.
-const CAN_READ := 1  ## The newest save_version this build can open.
+const CAN_READ := SaveFile.CAN_READ
+const LARGEST := 32000000  ## Letters in a home, unpacked. These are the player's own, so it is only a guard against nonsense.
 const TOP := 40  ## Names remembered in came_from.
 
 var writer := ""
@@ -35,6 +36,7 @@ static func played_at(state: Dictionary) -> int:
 
 
 func wrap(state: Dictionary, on: String) -> Dictionary:
+	SaveFile.stamp(state)
 	return {"writer": writer, "came_from": came_from.duplicate(), "at": played_at(state), "on": on,
 		"home": str(state.get("save_id", "")), "crab": str(state.crab.get("name", "")),
 		"things": state.home.items.size() + state.home.plants.size(), "save_version": int(state.save_version),
@@ -60,7 +62,7 @@ static func read(text: String) -> Dictionary:
 
 
 static func open(copy: Dictionary) -> Dictionary:
-	return Party.unpack(copy.save) if can_open(copy) else {}
+	return Party.unpack(copy.save, LARGEST) if can_open(copy) else {}
 
 
 static func can_open(copy: Dictionary) -> bool:

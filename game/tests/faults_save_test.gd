@@ -90,9 +90,8 @@ func case_a_file_that_cannot_be_read_is_never_thrown_away() -> void:
 	for i in 3:
 		check(file.write(_home("begun")), "a new home is saved")
 	check(file.kept().any(func(f: String) -> bool: return FileAccess.get_file_as_string(f) == "not a home"), "what could not be read is still there")
-	_put(at, SaveFile.encode(_home("tomorrow")).replace("\"save_version\": 1", "\"save_version\": 2"))
-	DirAccess.remove_absolute(at + ".last")
-	check(file.read().is_empty() and file.went == SaveFile.Went.NEWER, "a home from a later version is not opened")
+	_put(at, SaveFile.encode(_home("tomorrow")).replace("\"save_version\": 1", "\"save_version\": %d" % (SaveFile.CAN_READ + 1)))
+	check(FileAccess.file_exists(at + ".last") and file.read().is_empty() and file.went == SaveFile.Went.NEWER, "a home from a later version is not opened, nor an older copy in its place")
 	check(file.write(_home("begun")) and file.kept().any(func(f: String) -> bool: return "tomorrow" in FileAccess.get_file_as_string(f)), "nor lost")
 	_clean(at)
 
@@ -129,6 +128,69 @@ func case_kept_days_make_room() -> void:
 		check(not file.write(_home("full")), "there is no room")
 	check(file.kept().size() == 2 and "\"4\"" in FileAccess.get_file_as_string(file.kept()[0]), "the last two days stay: %s" % [file.kept()])
 	check(file.read().save_id == "5", "and so does the home")
+	_clean(at)
+
+
+## What was kept while the clock was a month ahead looked like the newest. So each day kept after that was thrown away at once,
+## and a phone whose home was damaged went back to the oldest one there was.
+func case_days_kept_while_the_clock_was_ahead() -> void:
+	var at := "user://faults_files.json"
+	_clean(at)
+	var file := SaveFile.new(at)
+	for day in 9:
+		file.write(_home("ahead %d" % day, (day - 40.0) * -Homes.DAY - 80.0 * Homes.DAY))
+	for old in file.kept():
+		OS.execute("touch", ["-d", "+30 days", ProjectSettings.globalize_path(old)])
+	for day in 4:
+		file.write(_home("now %d" % day, (4 - day) * Homes.DAY))
+	var newest := file.kept().slice(0, 4).map(func(f: String) -> String: return SaveFile.decode(FileAccess.get_file_as_string(f)).save_id)
+	check(["now 0", "now 1", "now 2"].all(func(id: String) -> bool: return id in newest), "the days since are kept, and come first: %s" % [newest])
+	_clean(at)
+
+
+## Build 20261224.1014 took the floor above off a house from a newer build. A home that has something an older build would spoil
+## says so, and every build leaves alone what it can't open.
+func case_older_builds_leave_alone_what_they_would_spoil() -> void:
+	var at := "user://faults_files.json"
+	_clean(at)
+	var home := Homes.full(sim.content)
+	var file := SaveFile.new(at)
+	file.write(home)
+	check(int(file.read().save_version) == 2, "a home with a floor above needs a build that knows of it")
+	check(int(HomeCopies.new().wrap(home, "iPhone").save_version) == 2, "and so does its copy in iCloud")
+	home.home.items = home.home.items.filter(func(i: Dictionary) -> bool: return not House.is_house(i))
+	file.write(home)
+	check(int(file.read().save_version) == 1, "without one, any build may open it")
+	for made: String in House.WALLS + House.ROOFS + House.SIDES:
+		check(House.SINCE.has(made) or made in ["timber", "stone", "lime", "reed", "shingle", "tile", "thatch", "turf", "door", "window", "wall", "open"],
+				"%s is newer than build 20261224.1014, which would put another in its place. Say in House.SINCE which save_version it needs" % made)
+	_clean(at)
+
+
+## A home that somebody has kept for years, with hundreds of pots, pictures on every wall and all that ever happened in it.
+func case_a_very_large_home() -> void:
+	var at := "user://faults_files.json"
+	_clean(at)
+	var home := Homes.full(sim.content)
+	var bytes := Crypto.new()
+	for i in 5000:
+		home.events.append({"t": 1.7e9 + i * 3600.0, "type": "picked", "id": "pigface"})
+	for i in 600:
+		home.bag.stored_items.append({"id": "clay_pot", "from_place": "long_sand", "skin": null, "look": {"rings": range(12).map(func(r: int) -> Array: return [snappedf(r * 0.02, 0.001), snappedf(0.1 + sin(i + r) * 0.05, 0.001)])}})
+	home.paintings = range(120).map(func(i: int) -> Dictionary: return {"id": "p%d" % i, "w": 24, "h": 18, "dabs": Marshalls.raw_to_base64(bytes.generate_random_bytes(864))})
+	home.paintings_made = 120
+	var from := Time.get_ticks_msec()
+	check(SaveFile.new(at).write(home), "it is saved")
+	var took := Time.get_ticks_msec() - from
+	var whole := SaveFile.encode(SaveFile.decode(SaveFile.encode(home)))  # Where 0.0 has become 0.
+	check(SaveFile.encode(SaveFile.new(at).read()) == whole, "and read back the same")
+	var copies := HomeCopies.new()
+	copies.from_notes({})
+	var copy := copies.wrap(home, "iPhone")
+	var text := JSON.stringify(copy)
+	print("a home of %d KB, saved in %d ms, is %d KB in iCloud" % [whole.length() / 1000, took, text.length() / 1000])
+	check(copies.to_remove(copy, text.length()) != null, "there is room for it in iCloud")
+	check(SaveFile.encode(HomeCopies.open(HomeCopies.read(text))) == whole, "and it comes back from there the same")
 	_clean(at)
 
 
@@ -244,29 +306,104 @@ func case_any_piece_can_be_wrong() -> void:
 	places.shuffle()
 	var tried := places.size() if OS.has_environment("ALL") else 60
 	for where: Array in places.slice(0, tried):
-		for wrong: Variant in ["gone", null, "x", -1, {}, []]:
-			var home: Dictionary = JSON.parse_string(whole)
-			var part: Variant = home
-			for step: Variant in where.slice(0, -1):
-				part = part[step]
-			if wrong is String and wrong == "gone":
-				if part is Array:
-					part.remove_at(where[-1])
-				else:
-					part.erase(where[-1])
+		_go_wrong(whole, where)
+
+
+## That piece missing, and as everything it can't be: the home is mended, and the days go on in it, even back.
+func _go_wrong(whole: String, where: Array) -> void:
+	for wrong: Variant in ["gone", null, "x", -1, {}, []]:
+		var home: Dictionary = JSON.parse_string(whole)
+		var part: Variant = home
+		for step: Variant in where.slice(0, -1):
+			part = part[step]
+		if wrong is String and wrong == "gone":
+			if part is Array:
+				part.remove_at(where[-1])
 			else:
-				part[where[-1]] = wrong
-			var state := SaveFile.decode(JSON.stringify(home))
-			if state.is_empty():
-				continue
-			var now := GameClock.time()
-			var trial := Sim.new(sim.content, 7)
-			Mend.home(state, sim.content, now)
-			trial.resume(state, now)
-			trial.tick(now + 60.0)
-			trial.tick(now + 30.0 * Homes.DAY)
-			for line in ear.all():
-				failures.append("with %s as %s: %s" % [where, wrong, line.left(400)])
+				part.erase(where[-1])
+		else:
+			part[where[-1]] = wrong
+		var state := SaveFile.decode(JSON.stringify(home))
+		if state.is_empty():
+			continue
+		var now := GameClock.time()
+		var trial := Sim.new(sim.content, 7)
+		Mend.home(state, sim.content, now)
+		trial.resume(state, now)
+		trial.tick(now + 60.0)
+		trial.tick(now - 7200.0)
+		trial.tick(now + 30.0 * Homes.DAY)
+		for line in ear.all():
+			failures.append("with %s as %s: %s" % [where, wrong, line.left(400)])
+
+
+## The same for what isn't in a home that nobody has played in yet: rooms, what grows back ashore, somebody on the crab.
+func case_any_newer_piece_can_be_wrong() -> void:
+	var whole := SaveFile.encode(_lived_in())
+	var home: Dictionary = JSON.parse_string(whole)
+	var places := []
+	for part: String in ["rooms", "links", "wildlife", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "kin"]:
+		places.append([part])
+		_of(home[part], [part], places)
+	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)
+	places.append_array([["places", "long_sand", "picked"], ["paintings_made"], ["hope"]])
+	places.shuffle()
+	for where: Array in places if OS.has_environment("ALL") else places.slice(0, 20):
+		_go_wrong(whole, where)
+
+
+## A home with something in each of the parts that came later.
+func _lived_in() -> Dictionary:
+	var now := GameClock.time()
+	var rules := Sim.new(sim.content, 7)
+	rules.resume(Homes.full(sim.content), now)
+	var h := rules.state
+	var corner := Content.rect_of("room_hut").position
+	h.rooms["1"] = {"items": [{"id": "bed_roll", "from_place": "long_sand", "skin": null, "uid": 8000, "tile": [corner.x, corner.y], "turn": 0}], "plants": [], "terraces": ["room_hut"], "next_uid": 8001, "style": 0}
+	h.bag.stored_items.append({"id": "hut", "from_place": "long_sand", "skin": null, "room": 1})
+	h.home.next_uid = 8002
+	h.places.long_sand.picked = {"patch_wood": now + 100.0, "patch_flower": now + 100.0}
+	h.links = {"found": {"bees": now - 100.0}, "seed": {"id": "taro", "tile": [2, 2]}, "seed_utc": now - 50.0, "clouds": 1, "rain": false, "room": {"long_sand": 2}}
+	h.paintings = [{"id": "p1", "w": 24, "h": 18, "dabs": "AAAA"}]
+	h.paintings_made = 1
+	h.colours = ["pigface", "banksia"]
+	h.sayings = {"a": 1}
+	h.wildlife = {"met_utc": {"quokka": now - 1000.0}, "last_utc": {"quokka": now - 1000.0}, "gentle_utc": {"quokka": now - 900.0}, "kinds": {"quokka": {"brown": 2}}, "lines": {"quokka": 1}, "dry": 1}
+	var little: Dictionary = Kin.USUAL.duplicate(true)
+	little.merge({"uid": 1, "name": "Clover", "came_utc": now - 5000.0, "age": "young", "cared": 3, "want": "water", "moments": [{"what": "came", "t": now - 5000.0, "thing": ""}], "who": "little_one"}, true)
+	h.kin = {"mine": [little], "next_uid": 2, "news": [{"uid": 1, "what": "grew", "thing": ""}], "came": true}
+	var asked: String = Favours.all().keys()[0]
+	h.favours = {"asked": {asked: now - 5000.0}, "done": {asked: now - 100.0}, "told": {Folk.moments().keys()[0]: now - 5000.0}, "visit": 3, "owed": ["bench"]}
+	var ride: String = Folk.rides().keys()[0]
+	h.folk.aboard = [{"id": ride, "who": Folk.rides()[ride].who, "walks": 1, "visit": 80}]
+	return h
+
+
+## What a newer build knows and this one doesn't is kept, and stops nothing.
+func case_what_this_build_does_not_know_is_kept() -> void:
+	var home := _lived_in()
+	home.folk.aboard = [{"id": "later_ride", "who": "later_person", "walks": int(home.crab.walks), "visit": 80}]
+	home.hope = "later:thing"
+	home.later_part = {"mine": [{"uid": 1, "came_utc": 1.7e9}]}
+	home.bag.stored_items.append({"id": "later_bowl", "from_place": "long_sand", "skin": null, "look": {"full": true}})
+	home.bag.seeds.later_plant = 2
+	home.creatures.later_animal = {"step": "settled", "since_utc": 1.7e9, "home_uid": null}
+	home.wardrobe.items.append({"uid": 900, "id": "later_hat", "dye": null, "at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null})
+	home.wardrobe.next_uid = 901
+	await open_home(home)
+	await close_and_open(5.0)
+	await close_and_open(30.0)
+	var now: Dictionary = sim.state
+	check(now.folk.aboard.any(func(s: Dictionary) -> bool: return s.id == "later_ride"), "somebody on the crab")
+	check(now.later_part.mine[0].uid == 1, "a part of the save")
+	check(sim.stored_count("later_bowl") == 1 and int(now.bag.seeds.later_plant) == 2, "things in the satchel")
+	check(now.creatures.has("later_animal") and now.wardrobe.items.any(func(g: Dictionary) -> bool: return g.id == "later_hat"), "an animal and something to wear")
+
+
+func _of(part: Variant, where: Array, out: Array) -> void:
+	for key: Variant in part.keys() if part is Dictionary else (range(mini(1, part.size())) if part is Array else []):
+		out.append(where + [key])
+		_of(part[key], where + [key], out)
 
 
 ## Every place in the home where something is kept. Of a long list, the first two. Parts that core/mend.gd hasn't heard of

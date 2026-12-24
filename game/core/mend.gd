@@ -7,7 +7,8 @@ extends RefCounted
 ## What every home has had from the first build on. Anything newer makes itself when it is missing, so an older home may lack it.
 const ALWAYS := ["content_version", "save_id", "created_utc", "last_seen_utc", "steps_seen", "player", "visit", "crab", "home", "bag",
 	"creatures", "places", "people", "choices", "secrets", "wonders", "events", "home_snapshots"]
-const SINCE := {"wardrobe": {}, "kitchen": {}, "berg": {}, "tales": {}, "tides": {}, "friends": {}, "crabs": {}, "options": {}, "postcards": {}}
+const SINCE := {"wardrobe": {}, "kitchen": {}, "berg": {}, "tales": {}, "tides": {}, "friends": {}, "crabs": {}, "options": {}, "postcards": {},
+	"rooms": {}, "links": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": []}
 const SMALL_CRAB := {"glaze": 0, "name": "", "met_utc": 0.0, "met_at": "long_sand", "age": "little", "shell": "", "shared": 0, "last_day": "",
 	"extra_day": "", "out": false, "ready_utc": null, "for_uid": -1}
 const GARMENT := {"uid": 0, "dye": null, "at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null}
@@ -25,7 +26,7 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 			said.append(part)
 			state[part] = {"terraces": ["terrace_1"], "items": [], "plants": [], "next_uid": 1} if part == "home" else fresh[part]
 	for part: String in SINCE.merged(fresh):
-		if part not in ALWAYS and state.has(part) and not _alike(state[part], fresh.get(part, {})):
+		if part not in ALWAYS and state.has(part) and not _alike(state[part], fresh.get(part, SINCE.get(part))):
 			said.append(part)
 			state.erase(part)
 	var news: Variant = state.tales.get("gull_news") if state.get("tales") is Dictionary else null
@@ -74,6 +75,7 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 	if state.has("patterns_days") and not ["n", "began_utc", "left"].all(func(key: String) -> bool: return is_number(state.patterns_days.get(key))):
 		said.append("patterns_days")
 		state.erase("patterns_days")
+	_newer_parts(state, said)
 	_crab(state.crab, content, now, said)
 	_bag(state.bag, int(content.rules.growth_stages), said)
 	_garden(state, content, now, said)
@@ -88,9 +90,56 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 	_keep(state.choices, "choices", said, func(v: Variant) -> bool: return v is String)
 	_keep(state.wonders, "wonders", said, func(v: Variant) -> bool: return is_number(v))
 	_keep(state.places, "places", said, func(v: Variant) -> bool:
+		if v is Dictionary and v.has("picked"):  # What is growing back there. Without it all of it is ready.
+			if v.picked is Dictionary:
+				_keep(v.picked, "places.picked", said, is_number)
+			else:
+				said.append("places.picked")
+				v.erase("picked")
 		return v is Dictionary and is_number(v.get("refills_utc")) and is_number(v.get("visits")) and v.get("spots") is Array \
 				and v.spots.all(func(s: Variant) -> bool: return s is Dictionary and s.get("kind") is String and s.get("taken") is bool))
 	return said
+
+
+## Parts that came after the first build, where a wrong date or a list that isn't one would stop everything after it.
+static func _newer_parts(state: Dictionary, said: PackedStringArray) -> void:
+	for pair: Array in [["wildlife", "met_utc"], ["wildlife", "last_utc"], ["wildlife", "gentle_utc"], ["favours", "asked"], ["favours", "done"], ["favours", "told"],
+			["links", "found"], ["links", "room"]]:
+		if not state.get(pair[0]) is Dictionary or not state[pair[0]].has(pair[1]):
+			continue
+		if not state[pair[0]][pair[1]] is Dictionary:
+			said.append(".".join(pair))
+			state[pair[0]][pair[1]] = {}
+		_keep(state[pair[0]][pair[1]], ".".join(pair), said, is_number)
+	if state.has("patterns_utc"):
+		_keep(state.patterns_utc, "patterns_utc", said, is_number)
+	if state.get("favours") is Dictionary and state.favours.get("owed") is Array:
+		_only(state.favours.owed, "favours.owed", said, func(v: Variant) -> bool: return v is String)
+	if state.get("folk") is Dictionary and state.folk.get("aboard") is Array:
+		_only(state.folk.aboard, "folk.aboard", said, func(v: Variant) -> bool: return v is Dictionary and v.get("id") is String and v.get("who") is String and is_number(v.get("walks")))
+	if state.has("links"):
+		_fill(state.links, {"found": {}, "clouds": 0, "rain": false, "room": {}}, "links", said)
+		var lying: Variant = state.links.get("seed")
+		if lying != null and not (lying is Dictionary and lying.get("id") is String and lying.get("tile") is Array and lying.tile.size() == 2 and lying.tile.all(is_number)):
+			said.append("links.seed")
+			state.links.seed = null
+		if state.links.get("seed_utc") != null and not is_number(state.links.seed_utc):
+			said.append("links.seed_utc")
+			state.links.seed_utc = null
+		state.links.merge({"seed": null, "seed_utc": null})
+	if state.has("paintings"):
+		_only(state.paintings, "paintings", said, func(v: Variant) -> bool: return v is Dictionary and v.get("id") is String and is_number(v.get("w")) and is_number(v.get("h")) and v.get("dabs") is String)
+		if not is_number(state.get("paintings_made")):  # Counted on from the last, so that no two are ever the same one.
+			said.append("paintings_made")
+			state.paintings_made = state.paintings.reduce(func(most: int, p: Dictionary) -> int: return maxi(most, p.id.trim_prefix("p").to_int()), 0)
+	if state.has("rooms"):  # core/rooms.gd sees to what is in them.
+		_keep(state.rooms, "rooms", said, func(v: Variant) -> bool: return v is Dictionary)
+		for n: String in state.rooms:
+			for part: String in ["items", "plants"]:
+				if not state.rooms[n].get(part) is Array:
+					said.append("rooms.%s.%s" % [n, part])
+					state.rooms[n][part] = []
+				_only(state.rooms[n][part], "rooms.%s.%s" % [n, part], said, func(v: Variant) -> bool: return v is Dictionary and v.get("id") is String)
 
 
 static func is_number(v: Variant) -> bool:

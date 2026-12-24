@@ -1167,7 +1167,7 @@ func has_lying(place: String, kind: String, now: float) -> bool:
 	return there.spots.any(func(s: Dictionary) -> bool: return s.kind == kind and not s.taken)
 
 
-## Where the nearest wood, stone or grass is: {how, place, when}. `how` is "down_here", "here", "pool", "heading", "near" or
+## Where the nearest wood, stone or grass is: {how, place, when}. `how` is "down_here", "here", "pool", "dunes", "heading", "near" or
 ## "later", and only "later" has a `when`, in words.
 func where_is(kind: String, now: float) -> Dictionary:
 	var at := here()
@@ -1182,7 +1182,7 @@ func where_is(kind: String, now: float) -> Dictionary:
 		return {"how": "here", "place": landing, "when": ""}
 	var inland := content.inland_of(landing)
 	if not is_walking() and inland != "" and been_to(inland) and has_lying(inland, kind, now):
-		return {"how": "pool", "place": inland, "when": ""}
+		return {"how": "dunes" if inland == "dunes" else "pool", "place": inland, "when": ""}
 	var near := content.neighbours(landing)
 	if not is_walking():
 		for place: String in near:
