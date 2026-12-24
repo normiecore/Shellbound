@@ -26,8 +26,9 @@ from test import ROOT, godot  # noqa: E402
 # Those on one line are taken one after another in the same game, so keep them together.
 GROUPS = [
     ["home_day", "home_dusk", "home_night", "home_dawn"],
-    ["beach_ashore_day", "beach_ashore_night", "river_ashore_day", "river_ashore_dusk"],
+    ["beach_ashore_day", "beach_ashore_night", "beach_ashore_x7y3_day", "river_ashore_day", "river_ashore_dusk"],
     ["pool_near_day", "pool_bank_night", "cove_ashore_day", "cove_ashore_night"],
+    ["dunes_0_day", "dunes_1_planted_dusk", "dunes_2_planted_day", "dunes_3_planted_day", "dunes_3_planted_night"],
     ["grass_ashore_day", "grass_ashore_dusk", "caves_ashore_day", "caves_ashore_night"],
     ["built_day", "garden_day", "third_day", "built_night"],
     ["first_day", "cloth_day", "book_day", "card_day"],

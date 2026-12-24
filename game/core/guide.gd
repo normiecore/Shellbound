@@ -96,7 +96,10 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 	if place == "long_sand" and (short <= 0 or sim.seen("made")) and "s_teapot" not in sim.state.secrets:
 		_add(out, "ring", "secret")
 	_stories(sim, place, out)
-	if pool != "" and not sim.been_to(pool):
+	if pool == "dunes":
+		if not sim.been_to(pool) and sim.seen("made"):
+			_add(out, "dunes", "spot:way_in")
+	elif pool != "" and not sim.been_to(pool):
 		_add(out, "pool", "path")
 	elif pool == "green_pool" and not sim.state.people.has("olive"):
 		_add(out, "pool_again", "path")
@@ -413,7 +416,10 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 		if here.is_empty() or int(here.get("visits", 0)) == 0:
 			_add(out, "new_beach", "beach", {"place": sim.content.place_in(place)})
 		elif sim.content.inland_of(place) != "" and not sim.been_to(sim.content.inland_of(place)):
-			_add(out, "pool_home", "beach")
+			if sim.content.inland_of(place) != "dunes":
+				_add(out, "pool_home", "beach")
+			elif sim.seen("made"):
+				_add(out, "dunes_home", "beach")
 		if place == "river_mouth" and sim.seen("made") and sim.content.secrets.has("s_hook") and "s_hook" not in sim.state.secrets and int(here.get("visits", 0)) > (0 if sim.seen("hook") else 1):
 			_add(out, "hook", "hook")
 	if not sim.crabs.mine().is_empty() and not sim.seen("crab_book"):  # Once somebody small lives here, there is a book they are in.
