@@ -509,8 +509,10 @@ func _ringing() -> void:
 	_ring(ChamberModels.BELL, 0.7, 6.0)
 
 
-## A long way up, somebody has heard it.
+## A long way up, somebody has heard it. Rung twice in a row, it is answered once.
 func _answer() -> void:
+	if _answered():
+		return
 	kept().answered = true
 	game.sim.dirty = true
 	game.sound.effect("crab", 0.42, 0.9)
