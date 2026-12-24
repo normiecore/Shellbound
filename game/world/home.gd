@@ -17,7 +17,6 @@ var _look: Look
 var _shown := {}
 var _rests := {}  ## uid to where it was put when it was last looked at.
 var _crusts := {}
-var parade_tile := Vector2i(-99, 0)  ## Where the crablets line up.
 var _sprouts := {}  ## What grows through the next crust: {id, count, node}.
 var _grounds := {}
 var _covered := {}  ## Tiles with something flat on them.
@@ -673,10 +672,24 @@ func roof_over(at: Vector3, sim: Sim) -> bool:
 
 
 func show_animals() -> void:
+	var line := crablets()
 	for node: Node3D in animals.values():
-		node.queue_free()
+		if node != line:
+			node.queue_free()
 	animals.clear()
 	for id: String in sim.content.creatures:
+		if id == Residents.CRABLETS:
+			if Residents.are_here(sim):
+				if line == null:
+					line = Crablets.new(_look)
+					line.home = self
+					add_child(line)
+					for part: GeometryInstance3D in line.find_children("*", "GeometryInstance3D", true, false):
+						part.visibility_range_end = 42.0
+				animals[id] = line
+			elif line:
+				line.queue_free()
+			continue
 		var step := sim.creature_step(id)
 		# On its first look round it is only here for that one visit.
 		if step == "" or (step == "passing" and sim.state.creatures[id].since_utc < sim.state.visit.started_utc):
@@ -685,9 +698,6 @@ func show_animals() -> void:
 		var node := Node3D.new()
 		add_child(node)
 		match id:
-			"crablets":
-				for i in count:
-					node.add_child(CreatureModels.crablet(_look))
 			"tree_frog":
 				node.add_child(Regulars.make(_look, "tree_frog"))
 			"hawk_moths":
@@ -705,8 +715,6 @@ func show_animals() -> void:
 					node.get_child(0).get_child(1).visible = false
 			"penguin":
 				node.add_child(Regulars.make(_look, "little_penguin"))
-		if id == "crablets":  # The others are drawn as one each already.
-			Gather.under(node, _look)
 		for part: GeometryInstance3D in node.find_children("*", "GeometryInstance3D", true, false):
 			part.visibility_range_end = 42.0  # From far along a beach they would be specks.
 		animals[id] = node
@@ -749,23 +757,48 @@ func call_to_drink(bowl: Vector2i, seconds: float) -> void:
 	_drink_for = seconds
 
 
-## A free tile beside the pigface: in front if there is one, and never where something stands.
-func _parade() -> Vector3:
+## The four crablets, or null while they aren't here.
+func crablets() -> Crablets:
+	return animals.get(Residents.CRABLETS) as Crablets if is_instance_valid(animals.get(Residents.CRABLETS)) else null
+
+
+## The middle of where they stand, which stays the same until they go somewhere else.
+var parade_tile: Vector2i:
+	get: return crablets().middle if crablets() else Vector2i(-99, 0)
+
+
+## The tiles that are theirs.
+func crablet_tiles() -> Dictionary:
+	var line := crablets()
+	return line.tiles() if line and line.visible else {}
+
+
+## What the crablets stand near: a bowl somebody has just splashed in, or else the pigface.
+func _parade() -> Vector2i:
 	if _drink_for > 0.0 and sim.item_at(_drink_at).get("id") in ["water_bowl", "tin_bath"]:
-		for d: Vector2i in [Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1)]:
-			if sim.terrace_of(_drink_at + d) == sim.terrace_of(_drink_at) and sim.is_bare(_drink_at + d):
-				parade_tile = _drink_at + d
-				return tile_middle(parade_tile)
+		return _drink_at
 	for plant: Dictionary in sim.state.home.plants:
 		if plant.id == "pigface":
-			var tile := Sim.tile_of(plant)
-			for d: Vector2i in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1), Vector2i(0, 2), Vector2i(2, 0), Vector2i(-2, 0)]:
-				if sim.terrace_of(tile + d) == plant.get("level", sim.terrace_of(tile)) and sim.is_bare(tile + d):
-					parade_tile = tile + d
-					return tile_middle(tile + d)
-			return tile_middle(tile) + Vector3(0, 0, 0.72)
-	parade_tile = Vector2i(3, 3)
-	return tile_middle(parade_tile)
+			return Sim.tile_of(plant)
+	return Vector2i(3, 3)
+
+
+## The crablets come up the ladder, one behind the other.
+func bring_crablets() -> void:
+	if crablets():
+		crablets().climb_in(_top_of_ladder(), _parade())
+
+
+## The free tile nearest to where the ladder ends.
+func _top_of_ladder() -> Vector2i:
+	var best := Vector2i(5, 5)
+	var near := INF
+	for t: Vector2i in sim.tiles_of("terrace_1"):
+		var gap := (tile_middle(t) - LADDER).length()
+		if gap < near and sim.is_bare(t):
+			near = gap
+			best = t
+	return best
 
 
 ## The dragon keeps to one stone, away from anybody's feet, with its tail where there is room for it. It waits for the
@@ -868,7 +901,9 @@ func animal_middle(id: String) -> Vector3:
 		return node.global_transform * Vector3(0, -0.4, 0)
 	if id == "honeyeater":
 		return node.global_transform * Vector3(0, 0.12, 0)
-	return node.global_transform * (Vector3(0, 0.3, 0) if node.get_child_count() == 1 or id == "crablets" else node.get_child(0).position)
+	if id == "crablets":
+		return (node as Crablets).one("bo").global_transform * Vector3(0, 0.25, 0)
+	return node.global_transform * (Vector3(0, 0.3, 0) if node.get_child_count() == 1 else node.get_child(0).position)
 
 
 func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_moving: bool) -> void:
@@ -878,19 +913,7 @@ func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_movi
 		var node: Node3D = animals[id]
 		match id:
 			"crablets":
-				# They line up facing the way the crab faces, and march on the spot when it walks.
-				# Two by two, on a free tile beside the pigface, and they shuffle out of the way of anybody's feet.
-				node.position = node.position.lerp(_parade(), 1.0 if dt == 0.0 or node.position == Vector3.ZERO else 1.0 - exp(-dt * 4.0))
-				node.visible = sim.is_bare(parade_tile)
-				for i in node.get_child_count():
-					var c := node.get_child(i)
-					var beat := maxf(0.0, sin(time * (5.0 if crab_is_moving else 1.4) - i * 0.4))
-					var spot := Vector3(((i % 2) - 0.5) * 0.52 if node.get_child_count() > 1 else 0.0, 0, (i / 2) * 0.44 - 0.22 * ((node.get_child_count() - 1) / 2))
-					spot = Shore.out_of_the_way(node.position + spot, watcher) - node.position
-					c.position = c.position.lerp(spot, 1.0 if dt == 0.0 else 1.0 - exp(-dt * 9.0))
-					c.position.y = 0.05 * beat
-					c.get_node("claw_l").rotation.x = -1.2 * beat
-					c.get_node("claw_r").rotation.x = -1.2 * maxf(0.0, sin(time * 1.4 - i * 0.4 + 2.0))
+				(node as Crablets).step(time, dt, watcher, _parade(), crab_is_moving)
 			"tree_frog":
 				node.visible = _has("water")
 				node.position = _find("water") + Vector3(0, _pool(), 0)

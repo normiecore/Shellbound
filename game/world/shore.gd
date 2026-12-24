@@ -876,12 +876,10 @@ func show_life(sim: Sim) -> void:
 	Cove.life(self, sim)
 	Passers.life(self, sim)
 	if place == "long_sand":
-		var line := Node3D.new()
-		for i in 5:
-			var c := CreatureModels.crablet(_look)
-			c.position = Vector3(i * 0.42 - 0.8, 0, 0.1 * sin(i * 2.0))
-			line.add_child(c)
-		_add_animal("crablets", line)
+		if not Residents.are_here(sim):  # They live on the crab from then on.
+			var line := Crablets.new(_look)
+			line.stand()
+			_add_animal("crablets", line)
 		if _ring:
 			_ring.queue_free()
 		_ring = Node3D.new()
@@ -979,8 +977,6 @@ func animal_middle(id: String) -> Vector3:
 func _add_animal(id: String, node: Node3D) -> void:
 	add_child(node)
 	node.position = at(spot(id))
-	if id == "crablets":
-		Gather.under(node, _look)
 	animals[id] = node
 
 
@@ -1000,14 +996,7 @@ func animate(time: float, dt: float, watcher: Vector3) -> void:
 		var node: Node3D = animals[id]
 		match id:
 			"crablets":
-				for i in node.get_child_count():
-					var wave := maxf(0.0, sin(time * 1.6 - i * 0.5))
-					var c := node.get_child(i)
-					var spot := out_of_the_way(node.position + Vector3(i * 0.42 - 0.8, 0, 0.1 * sin(i * 2.0)), watcher) - node.position
-					c.position = c.position.lerp(spot, 1.0 - exp(-dt * 9.0))
-					c.position.y = 0.05 * wave
-					c.get_node("claw_l").rotation.x = -1.1 * wave
-					c.get_node("claw_r").rotation.x = -1.1 * wave
+				(node as Crablets).step(time, dt, watcher)
 			"tree_frog":
 				var near := watcher.distance_to(node.position) < 2.6
 				Regulars.live(node, dt, watcher)

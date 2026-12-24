@@ -23,6 +23,11 @@ static func next(sim: Sim, key: String, first: String) -> String:
 	return _in_turn(sim, key, [first] + _more[key].filter(func(line: String) -> bool: return "{left}" not in line or "{left}" in first))
 
 
+## The next of lines that are kept somewhere else, under a name of their own.
+static func of(sim: Sim, key: String, lines: Array) -> String:
+	return _in_turn(sim, key, lines)
+
+
 static func _in_turn(sim: Sim, key: String, lines: Array) -> String:
 	var said: Dictionary = sim.state.get_or_add("sayings", {})
 	var times := int(said.get(key, 0))

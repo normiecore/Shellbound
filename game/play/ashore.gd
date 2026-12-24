@@ -557,6 +557,9 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	for area: Shore in shore.parts():
 		for id: String in area.animals:
 			if game.screen_gap(area.animal_middle(id), at) < minf(quiet, game.REACH * 1.2):
+				if id == Residents.CRABLETS:
+					game.residents.look_ashore()
+					return
 				var lines: Array = game.words.creatures_ashore[id]
 				var looks := int(sim.state.places[area.place].get("looks", 0))
 				game.hud.say(lines[looks % lines.size()])
