@@ -479,8 +479,9 @@ func _touch_bowl() -> void:
 
 ## Nobody ever says that there is room in there.
 func _slip_behind() -> void:
+	if not _behind:  # They may touch the fall again from in there.
+		_near = game.view.near
 	_behind = true
-	_near = game.view.near
 	game.view.blink()
 	game.view.near = 3.0  # There is rock between them and whoever looks on.
 	game.view.cut()

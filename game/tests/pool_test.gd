@@ -72,13 +72,17 @@ func the_fall() -> void:
 	await until(func() -> bool: return main.walker.tile == Vector2i(5, -12) and not main.walker.is_walking(), "across the bottom", 40.0)
 	await wait(1.5)
 	await picture("arch")
+	var near: float = main.view.near
 	print("cost ", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " ", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 	await tap_at(world(Vector3(0.3, 1.2, -20.9)))
 	await until(func() -> bool: return frogs._behind, "a touch on the fall from beside it goes behind", 20.0)
 	await wait(4.0)
 	await picture("behind")
+	frogs._walk(FrogModels.BEHIND, river, frogs._slip_behind)  # As a second touch on the fall does.
+	await wait(3.0)
 	await tap_at(Vector2(195, 700))
 	await wait(3.0)
+	check(not frogs._behind and main.view.near == near, "out again, with nothing near them cut away (%.2f)" % main.view.near)
 
 
 func in_room(at: Vector3) -> Vector2:
