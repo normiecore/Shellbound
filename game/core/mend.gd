@@ -204,6 +204,9 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 			sim.state.home.items.append(item)
 		else:
 			said.append("%s.tile" % item.id)
+			if Groundwork.is_drawn(item):  # It was never a thing of its own, so what it cost comes back.
+				Groundwork.hand_back(state, item)
+				continue
 			for key: String in ["uid", "tile", "turn", "on"]:
 				item.erase(key)
 			if item.id == Land.LAWN:
@@ -259,6 +262,9 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 	if item.has("placed_utc") and not is_number(item.placed_utc):
 		said.append("%s.placed_utc" % item.id)
 		item.erase("placed_utc")
+	if item.has("back") and not (item.back is Dictionary and item.back.values().all(func(n: Variant) -> bool: return is_number(n) and n >= 0 and n <= 9)):
+		said.append("%s.back" % item.id)
+		item.back = {}
 	for part: String in ["given", "brought"]:
 		if item.has(part) and not item[part] is Dictionary:
 			said.append("%s.%s" % [item.id, part])

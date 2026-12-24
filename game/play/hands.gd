@@ -113,7 +113,7 @@ func thing_at(at: Vector2) -> Dictionary:
 	_met = []
 	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
 		var layer: int = game.content.layer_of(thing.id)
-		if layer == Content.GROUND or layer == Content.LAND:
+		if layer in [Content.GROUND, Content.LAND, Content.SURFACE]:
 			continue
 		var node: Node3D = home.things[int(thing.uid)]
 		if not node.visible:
@@ -154,6 +154,8 @@ func thing_at(at: Vector2) -> Dictionary:
 			best = sim.item_at(tile, true)
 		if best.is_empty():
 			best = Land.at(sim, tile)
+			if Groundwork.is_drawn(best):  # That changes with the Build button, and is never in the hand.
+				best = {}
 	return best
 
 
@@ -869,7 +871,7 @@ func _why_not(job: Dictionary) -> String:
 		return hints.no_boards if Land.map(game.sim).is_empty() else hints.all_sown
 	if job.id == Land.BOARDS:
 		return hints.land_all
-	if not game.rooms.on() and Land.can_grow(game.sim) and (Patterns.knows(game.sim, Land.BOARDS) or game.sim.stored_count(Land.BOARDS) > 0):
+	if not game.rooms.on() and Land.can_grow(game.sim) and (Groundwork.is_known(game.sim) or game.sim.stored_count(Land.BOARDS) > 0):
 		return hints.no_room_boards
 	return hints.no_room
 

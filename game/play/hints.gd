@@ -64,7 +64,7 @@ func wanted() -> Dictionary:
 		return {}
 	if game.pastimes.is_on():
 		return game.pastimes.now.trail()
-	if hud.cloth.open:
+	if hud.cloth.open or game.build.on:
 		return _pull_up() if hud.cloth.out > 0.95 and game.mode == game.Mode.HOME else {}
 	if game.mode != game.Mode.HOME:
 		return {}

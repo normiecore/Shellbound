@@ -61,6 +61,7 @@ var hopes := HopePlay.new(self)
 var cards := NameCard.new(self)
 var bond := BondPlay.new(self)
 var space := SpacePlay.new(self)
+var build := BuildTray.new(self)
 var weather := Weather.new(self)
 
 var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
@@ -120,7 +121,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, dressing, cooking, uses, furniture, chill, crabs, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, quiet, pastimes, together, moods, cups, sites, hopes, bond, space]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, quiet, pastimes, together, moods, cups, sites, hopes, bond, space]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
@@ -488,6 +489,7 @@ func _process(dt: float) -> void:
 	hands.step(dt)
 	chores.step(dt)
 	arrange.step(dt)
+	build.step(dt)
 	cooking.step(dt)
 	furniture.step(dt)
 	chill.step(dt)
@@ -608,6 +610,7 @@ func _come_back(now: float) -> void:
 	rooms.out_now()
 	light_override = ""
 	hands.cancel()
+	build.close()
 	crabs.cancel()
 	quiet.wake(false)
 	pastimes.leave()
@@ -707,7 +710,7 @@ func _aim_view(dt: float) -> void:
 	view.keep_out = Vector4(crab.position.x, 6.0, crab.position.z, 9.5) if shore else Vector4.ZERO
 	view.ground = _floor_under
 	view.sight = _look_over if shore else Callable()
-	view.v_offset = lerpf(view.v_offset, -hands.lift_view() * view.zoom if mode == Mode.HOME else 0.0, 1.0 - exp(-dt * 6.0))
+	view.v_offset = lerpf(view.v_offset, -maxf(hands.lift_view(), build.lift_view()) * view.zoom if mode == Mode.HOME else 0.0, 1.0 - exp(-dt * 6.0))
 	if quiet.aims(dt):
 		pass
 	elif mode == Mode.PASTIME:
@@ -918,7 +921,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if pastimes.takes(event) or satchel.takes(event):
 			_touches.clear()
 			return
-		if arrange.takes(event):
+		if build.takes(event) or arrange.takes(event):
 			return
 		if _close_for > 0.0:  # It keeps still under the finger, so a touch meets what it was meant for.
 			_close_for = maxf(_close_for, 1.0)
@@ -935,13 +938,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				_slid = 0.0
 				hud.note.held = hud.note.at(event.position)
 				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or together.answers.press(event.position) or crab_button.has(event.position) \
-						or together.sewing.dyes_have(event.position) or postcards.framing or hud.note.open:
+						or together.sewing.dyes_have(event.position) or postcards.framing or hud.note.open or build.on:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
 				elif mode == Mode.HOME and not rooms.on() and crabs.press(event.position):
 					pass
 				elif mode == Mode.HOME or (mode == Mode.WAKING and _woken and not _watered):  # Lifting something would stop the walk to the seedling.
 					hands.press(event.position)
-				if not rooms.on():
+				if not rooms.on() and not build.on:
 					moods.press(event.position)
 			else:
 				_slid = 999.0
@@ -958,7 +961,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_pair = []
 			hud.note.held = ""
 			var brief := _slid < TAP_SLIP and _touch_for < TAP_TIME
-			if was_down and _touches.is_empty() and (brief or mode == Mode.WAKING and not _woken):  # Any touch at all wakes you.
+			if was_down and _touches.is_empty() and (brief or mode == Mode.WAKING and not _woken) and not build.on:  # Any touch at all wakes you.
 				_tap(event.position)
 	elif event is InputEventScreenDrag and _touches.has(event.index):
 		_touches[event.index] = event.position
@@ -1280,7 +1283,7 @@ func _touch_crust(origin: Vector3, ray: Vector3) -> bool:
 	sound.play("knock")
 	var wants := Guide.more_room(sim)
 	if not wants.is_empty():
-		nipper.say(nipper._fill(words.guide[wants.id].stuck, {"words": wants}))
+		nipper.say(nipper._fill(words.guide.terrace.stuck, {"words": wants}))
 	return true
 
 
@@ -1521,8 +1524,8 @@ func _touch_thing(thing: Dictionary) -> void:
 		if thing.get("memory") == "here_before":
 			lines[2] = "Somebody planted it here before you came."
 	elif content.objects.has(thing.id):
-		var main: String = content.objects[thing.id].cost.keys()[0]
-		lines = [words.objects.get(thing.id, ""), "%s from %s, put here on %s." % [main.capitalize(), content.place_in(thing.from_place), date]]
+		var cost: Dictionary = content.objects[thing.id].cost
+		lines = [words.objects.get(thing.id, ""), "%s from %s, put here on %s." % ["It came" if cost.is_empty() else cost.keys()[0].capitalize(), content.place_in(thing.from_place), date]]
 		if thing.get("memory") == "here_before":
 			lines[1] = "It was here before you were."
 		if thing.get("memory") == "first_whale":
@@ -1777,6 +1780,8 @@ func _label_things() -> void:
 		if ashore.can_go() and not view.is_position_behind(ashore.beach_middle()):
 			at["Go ashore"] = view.unproject_position(ashore.beach_middle())
 		at["Satchel"] = hud.satchel.position + Vector2(46, 4)
+		if build.is_shown():
+			at["Build"] = build.middle() - Vector2(0, 34)
 	elif hud.labels_on and mode == Mode.SHORE:
 		var to := crab.position + Vector3(0, 8, 0)
 		var behind := view.is_position_behind(to)
@@ -1881,6 +1886,7 @@ func swap_home(skipped: float, begin_again := false) -> void:
 	rooms.out_now()
 	hud.hush()
 	hands.cancel()
+	build.close()
 	crabs.cancel()
 	quiet.wake(false)
 	pastimes.leave()
@@ -1946,6 +1952,7 @@ func _lose_fingers() -> void:
 	crabs.unpress()
 	hands.lay_down()
 	arrange.lose_finger()
+	build.lose_finger()
 	satchel.lose_finger()
 	quiet.lose_fingers()
 	hints.lose_fingers()

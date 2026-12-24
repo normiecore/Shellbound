@@ -111,6 +111,7 @@ func test_full() -> void:
 	for x in 6:
 		for y in 6:
 			grow(sim, kinds[(x + y) % 4], Vector2i(x, y))
+	sim.state.home.terraces = ["terrace_1"]  # With no more room anywhere.
 	var before := all_of(sim)
 	var done := MakeSpace.clear(sim, "site_hut", Vector2i(0, 0), 0, START)
 	check(done.stowed.size() == 9 and sim.state.bag.potted.size() == 9, "nine plants wait in the satchel")
@@ -140,6 +141,7 @@ func test_pot() -> void:
 	for x in 6:
 		for y in 6:
 			grow(sim, "pigface", Vector2i(x, y))
+	sim.state.home.terraces = ["terrace_1"]
 	var at := Sim.tile_of(plant)
 	var before := all_of(sim)
 	done = MakeSpace.clear(sim, "site_hut", Vector2i(clampi(at.x, 0, 3), clampi(at.y, 0, 3)), 0, START)

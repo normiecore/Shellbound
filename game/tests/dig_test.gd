@@ -85,12 +85,12 @@ func case_nobody_is_offered_it_on_the_first_visit() -> void:
 
 
 func case_a_garden_full_of_plants_is_told() -> void:
-	await open_home(home_with(plants_but([Vector2i(0, 5)])))
+	await open_home(opened(home_with(plants_but([Vector2i(0, 5)], EVERY))))
 	var ideas := Guide.ideas(sim, main.clock.now())
 	check(ideas.any(func(i: Dictionary) -> bool: return i.id == "dig" and int(i.uid) > 0), "Nipper has it in mind")
 	sim.mark_seen("dug")
 	check(not Guide.ideas(sim, main.clock.now()).any(func(i: Dictionary) -> bool: return i.id == "dig"), "until it has been done")
-	check("boards" in main.hands._why_not({"id": "taro", "plant": true}), "and boards are named only because a plant can go on them")
+	check("ground past the edge" in main.hands._why_not({"id": "taro", "plant": true}), "and boards are named only because a plant can go on them")
 	sim.state.bag.stored_items.append({"id": "boards", "from_place": "long_sand", "skin": null})
 	check(not sim.place_stored("boards", Vector2i(6, 2), 0, main.clock.now()).is_empty() and sim.can_plant(Vector2i(6, 2)), "which it can")
 	main.home.refresh()

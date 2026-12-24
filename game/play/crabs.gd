@@ -190,7 +190,7 @@ func _every_second() -> void:
 	if _on_beach:
 		for p in ashore.pals:
 			ashore._dress(p)
-	var still: bool = game.mode == game.Mode.HOME and not game.hud.is_open() and not game.hud.cloth.open and not game.hands.busy() \
+	var still: bool = game.mode == game.Mode.HOME and not game.hud.is_open() and not game.hud.cloth.open and not game.build.on and not game.hands.busy() \
 			and not game.chores.busy() and not game.walker.is_walking() and game._close_for <= 0.0 and not _scene and not game.travel.seated
 	_calm = _calm + 1.0 if still else 0.0
 	if _calm < CALM:

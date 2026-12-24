@@ -34,22 +34,13 @@ func case_boards_are_laid_in_a_row_and_sown() -> void:
 	await until(func() -> bool: return main.walker.tile == Vector2i(6, 2), "and it can be walked on", 6.0)
 
 
-func case_new_ones_are_built() -> void:
+func case_edging_is_built() -> void:
 	await open_home(knowing(garden()))
-	await pick_from_cloth("made", "boards")
-	await carry_to(Vector2i(6, 1))
-	await let_go()
-	await until(func() -> bool: return not main.chores.busy(), "they are put together", 12.0)
-	await pick_from_cloth("made", "grass_seed")
-	await carry_to(Vector2i(6, 1))
-	await let_go()
-	await until(func() -> bool: return not main.chores.busy(), "and so is the grass", 12.0)
-	check(sim.can_plant(Vector2i(6, 1)) and sim.stored_count("boards") == 1 and sim.stored_count("grass_seed") == 1, "it is garden, with one of each to spare")
 	await pick_from_cloth("made", "log_edging")
 	check(main.hands.carrying.has("rims"), "edging looks for a line")
 	await carry(main.hands.finger, ground(Vector2i(3, 3)) + Vector2(0, 40))
 	await let_go()
-	await until(func() -> bool: return not main.chores.busy(), "and so is the edging", 12.0)
+	await until(func() -> bool: return not main.chores.busy(), "and it is put together", 12.0)
 	check(not thing("log_edging").is_empty(), "it lies in the garden")
 
 
@@ -72,7 +63,7 @@ func case_a_square_is_taken_up() -> void:
 
 
 func case_the_crust_says_what_it_waits_for() -> void:
-	var s := garden([], plants_but([Vector2i(3, 3)]))
+	var s := garden([], plants_but([Vector2i(3, 3)]).slice(0, 10))
 	s.creatures = {}
 	await open_home(s)
 	check(main.home._sprouts.get("count", 0) >= 6, "grass comes through it")
@@ -88,7 +79,7 @@ func case_the_crust_says_what_it_waits_for() -> void:
 
 
 func case_a_full_garden_is_told_of_boards() -> void:
-	var s := knowing(garden([], plants_but()))
+	var s := knowing(opened(garden([], plants_but([], EVERY))))
 	await open_home(s)
 	main.hands.finger = Vector2(195, 500)
-	check("oards" in main.hands._why_not({"id": "path", "plant": false}), "boards make more room")
+	check("trowel" in main.hands._why_not({"id": "path", "plant": false}), "the Build button makes more room")
