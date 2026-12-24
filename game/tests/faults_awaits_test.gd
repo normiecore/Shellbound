@@ -54,6 +54,20 @@ func case_away_on_the_way_ashore() -> void:
 				"put away %s s into the trip, the crab is where it rests: near %s, claw %s %s" % [gone, main.ashore.near, main.ashore._down, main.crab.offer])
 
 
+## Through a door just as the giant crab held out its claw to lift them up, it was left holding it out for the whole visit.
+func case_through_a_door_as_it_holds_out_its_claw() -> void:
+	await open_home(garden([["hut", Vector2i(0, 1)]]))
+	sim.state.bond = {"days": 12, "last": -1, "sum": Bond._sum(sim), "left_utc": GameClock.time()}
+	main.bond.scratched()
+	await wait(0.9)
+	main.set_mode(main.Mode.MOVING)  # The page turns for a door.
+	await wait(0.6)
+	check(main.crab.offer > 0.9, "the claw is out: %s" % main.crab.offer)
+	main.set_mode(main.Mode.HOME)
+	await wait(1.5)
+	check(main.crab.offer == 0.0 and not main.hud.is_open(), "it is down again: %s" % main.crab.offer)
+
+
 ## Going back down the moment you were up, or up the moment you were down, had the last trip pulling the crab the other way.
 func case_down_again_at_once() -> void:
 	await open_home(garden([]))
