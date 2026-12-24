@@ -98,6 +98,9 @@ func words() -> void:
 	await fits("testing")
 	await press("Back")
 	check(button("Credits") != null, "back from testing is settings")
+	for file: String in ["licences/instruments", "licences/cereal", "licences/shaders", "audio/earshot-LICENSE", "audio/soundfont-LICENSE", "fonts/Alegreya-OFL", "fonts/Nunito-OFL"]:
+		check(not Credits._file("res://%s.txt" % file).is_empty(), "the credits page has the notice in " + file)
+	check(Engine.get_license_info().has("Apache-2.0"), "and the licence MoltenVK is under")
 	await press("Credits")
 	check(main.look.stage.render_target_update_mode == SubViewport.UPDATE_DISABLED, "the world rests behind the credits")
 	await press("Back")
