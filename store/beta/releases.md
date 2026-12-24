@@ -23,6 +23,8 @@ New
 - Beaches begin quieter, and fill up as your garden does.
 - Plants that are ready to pick are easier to spot.
 - What you do ashore can turn up at home.
+- Fewer animals at once, so there's time for the ones you know.
+- The people ashore have news about their neighbours, and somebody who has been sitting there all along has something to say.
 - Some of the animals have more of a face. Go up to one and see how it looks at you.
 
 Fixed

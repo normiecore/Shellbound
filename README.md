@@ -86,7 +86,7 @@ first two change, and players see none of them.
 - Animals: `data/wildlife.json` says who there is, where, when, how rarely and what is said. Each is drawn and moved in
   `look/models/animals/ID.gd` on `look/animal.gd`, and drawn beforehand into `look/skins/ID.res`. After changing one, run
   `godot --headless --path game -s res://tools/animal_skins.gd`. `core/wildlife.gd` picks who comes and remembers who was
-  met, `world/critters.gd` moves them, `world/haunts.gd` knows where they can be (a place's dress file may list `SEATS`),
+  met (`after` in the data is what a home has done before a kind first comes), `world/critters.gd` moves them, `world/haunts.gd` knows where they can be (a place's dress file may list `SEATS`),
   `world/regulars.gd` makes those with a fixed home, and `play/wildlife.gd` ties it to the game. `tests/meet.gd` takes
   pictures of them where they live, and `tests/wildlife_test.gd` checks the rules.
 - `look.rest(step)` draws the world only 30 or 20 times a second, for moments when little moves.

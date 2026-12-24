@@ -1173,6 +1173,11 @@
    "chapters": [
     {
      "id": "met",
+     "after": [
+      {
+       "heard": "sid:met"
+      }
+     ],
      "says": [
       "~ The sand goes up, and then a wombat does.",
       "Whoops. Was that yours? I dig first. It saves asking.",

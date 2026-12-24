@@ -81,6 +81,24 @@
   }
  },
  "moments": [
+  {"id": "m_page_four", "who": "holiday", "after": [{"told": "r_dace"}, {"told": "r_maud"}, {"heard": "norris:ice"}], "say": [
+   "I heard about that Norris. It must be a weight, having said a thing, and everybody being so nice about it.",
+   ": He folds the newspaper up small, and then smaller.",
+   "Have you ever read page four? No. Nobody does. That's what I like about it."
+  ]},
+  {"id": "m_chair", "who": "holiday", "after": [{"told": "m_page_four"}, {"heard": "sid:stops"}], "say": [
+   "I'm not on my holidays. I'm from the ferry company. I came to close it. It's all on page four.",
+   ": He takes a form out from under the cushion. It has been sat on for a very long time.",
+   "I only sat down to fill it in. And it was such a nice day. And if I got up, I'd have had to send it."
+  ], "asks": {"question": "What should he write?", "options": [
+   {"id": "none", "label": "There's no ferry here", "reply": ["'No ferry found.' Well, I never did find one. One found me.", "I'll post it. In a bottle, I think. It's the proper channel."]},
+   {"id": "good", "label": "It's a very good ferry", "reply": ["'Runs when it likes. Garden on top. Recommended.'", "They'll think I've gone mad. They'll want to come and see. They'd never find it."]}
+  ]}},
+  {"id": "m_real_holiday", "who": "holiday", "after": [{"told": "m_chair"}], "say": [
+   "It's my first day. Of the holiday. I've handed my notice in, to a crab.",
+   ": He turns his chair round to face the view.",
+   "Has that been there the whole time?"
+  ]},
   {"id": "m_label", "who": "bartle", "after": [{"talks": "bartle", "n": 3}, {"choice": "c_lamp"}],
    "say": [": There's a label on every one of his cases. TEACUP, to Washing Cove.", "Those? Those are old labels. They're good string, though.", ": He puts his spare hat over the nearest one."]},
   {"id": "m_boathouse", "who": "bartle", "where": ["beach", "aboard", "cove"], "after": [{"seen": "told:boathouse"}], "say": ["You got in, then. I'd often wondered. As a passenger.", "I always thought there'd be a boat in it.", ": He looks at the crab for some time.", "It would have been a very small ferry."]},
@@ -250,6 +268,10 @@
  ],
  "lines": {
   "bartle": [
+   {"where": ["beach", "cove", "aboard"], "after": [{"heard": "sid:rude"}], "say": "That gull? He's only grumpy. Storm got his wing, I believe. I was indoors."},
+   {"where": ["beach", "cove"], "after": [{"heard": "norris:low"}], "say": "I had a word with that Norris. I told him about waving. We both looked at the sea."},
+   {"where": ["beach", "cove"], "after": [{"heard": "sid:stops"}], "say": "I've had a door knob back. I'd forgotten I had a door."},
+   {"where": ["beach", "cove"], "after": [{"heard": "agnes:night"}], "say": "I stood on that sand till it got light. I've never waited for anything that turned up before."},
    ["No ferry today. I expect it's the tide.", "I brought two hats, in case the first one got tired."],
    {"after": [{"not": [{"told": "r_bartle"}]}], "say": "You came on that? Goodness. Does it take luggage?"},
    {"after": [{"not": [{"told": "r_bartle"}]}], "say": "Somebody told me the last ferry was full. I found that encouraging."},
@@ -295,6 +317,10 @@
    {"where": "cove", "after": [{"told": "m_wet_3"}], "say": "You're better at it than I was. You stop."}
   ],
   "nell": [
+   {"where": ["beach", "cove"], "after": [{"heard": "norris:wants"}], "say": "I've done them a blanket, Norris and his Ingrid. It's double. I've guessed at her feet."},
+   {"where": ["beach", "cove"], "after": [{"heard": "sid:rude"}], "say": "Oh, don't mind Sid. He's just grumpy. A cat, wasn't it? Somebody said a cat."},
+   {"where": ["beach", "cove"], "after": [{"heard": "norris:told"}], "say": "I'd known since the second row. You don't get a stitch that tight from a man who's expected home."},
+   {"where": ["beach", "cove"], "after": [{"heard": "sid:back"}], "say": "My pegs came back. They'd been polished. I've had to stop using them."},
    {"after": [{"placed": "big_teapot"}], "say": "I knew a pot like that once. You never got much tea out of it."},
    {"where": "home", "say": "I've left the washing on its own. It'll be fine. It's got the pegs."},
    {"where": "home", "say": "I've brought my own tea bag. I've had it a while. It knows me."},
@@ -332,6 +358,11 @@
    {"where": "cove", "after": [{"told": "r_bartle"}], "say": "He still waves. He's only over there. I wave back, it's no trouble."}
   ],
   "olive": [
+   {"where": ["beach", "cove"], "after": [{"heard": "sid:rude"}], "say": "It was a cat got his wing. I didn't see it. I heard it from someone who'd heard it."},
+   {"after": [{"heard": "button:fall"}], "say": "I count him now, as well as the towels. Eleven and one."},
+   {"after": [{"heard": "monty:crooked"}], "say": "I did the left side. It's the side that leans. I don't mind who knows."},
+   {"after": [{"heard": "walter:quiet"}], "say": "The water's lovely. I'd no idea. Don't say I said."},
+   {"after": [{"heard": "sid:back"}], "say": "Twelve towels, this morning. I only ever had eleven. I've said nothing."},
    "Eleven towels. Ten hooks. One of them is always up for something.",
    "The water dragon has a towel of its own. I haven't told it.",
    "A bat used the third one, once. I've forgiven it. I still know which one it was.",
@@ -348,6 +379,10 @@
    {"after": [{"worn": "yellow_coat"}], "say": "That's a sensible coat. I'd hang that up, and I'm choosy."}
   ],
   "ines": [
+   {"after": [{"heard": "norris:wants"}], "say": "'Ingrid says', 'Ingrid thinks'. I've got it all down. I haven't got Ingrid down."},
+   {"after": [{"heard": "walter:voice"}], "say": "'Two, please.' It was in volume three. I'd put a question mark. I've rubbed it out."},
+   {"after": [{"heard": "norris:told"}], "say": "I clapped. I don't think it was unkind. It was very well paced."},
+   {"after": [{"heard": "doris:ninth"}], "say": "There's a voice on the wet nights that says, 'He'll be cold.' I never knew whose. It's got sand in it."},
    "Yesterday they said 'moo'. I've put a question mark next to it.",
    {"after": [{"not": [{"told": "m_page"}]}], "say": "This is volume nine. Nothing has happened yet, but it's very well paced."},
    {"after": [{"not": [{"secret": "s_marks"}]}], "say": "They hum one note over and over. One of those stones has it too, if you have the ear."},
@@ -374,6 +409,10 @@
    {"where": "aboard", "say": "Your small crab talks about you when you're asleep. It's all good. I've got it here."}
   ],
   "baker": [
+   {"where": ["beach", "cove"], "after": [{"heard": "sid:rude"}], "say": "He's just grumpy, love. Everybody's got a reason for him. I've noticed it's never the same one."},
+   {"where": ["beach", "cove"], "after": [{"heard": "sid:leaf"}], "say": "I heard about the leaf. I'll go on putting a bun out. It isn't for being good. It's a bun."},
+   {"where": ["beach", "cove"], "after": [{"heard": "norris:ice"}], "say": "She ate the cake, then? That's all right. A cake doesn't know what it was for."},
+   {"where": ["beach", "cove"], "after": [{"heard": "sid:stops"}], "say": "He comes in the front now. He still takes it as if he's stealing it. I look the other way."},
    {"where": "home", "say": "I brought a loaf. I've had some of it. It was a long walk."},
    {"where": "home", "say": "You've got it nice up here. A chimney would finish it. And bread."},
    {"where": "home", "say": "I only came to sit down. Don't tell the dough."},
@@ -395,6 +434,8 @@
    {"where": "aboard", "say": "Is that a teapot on your shelf? I thought so. There used to be cups."}
   ],
   "choir_low": [
+   {"where": "cove", "after": [{"heard": "monty:opening"}], "say": "I was the wind, at Monty's. People said they'd felt it."},
+   {"where": ["beach", "cove"], "after": [{"heard": "sid:rude"}], "say": "That gull isn't grumpy. He's in the wrong key. It wears you out."},
    {"where": "home", "say": "I like it up here. My low notes go right down into the shell and come back later."},
    {"where": "home", "say": "Mabel's got a sore throat. It's very peaceful. I don't like it."},
    {"where": "home", "say": "Is that thing humming, or is it me? Oh. It's both of us."},
@@ -426,6 +467,10 @@
    {"where": "aboard", "say": "I'll only do the short ones while you've got people asleep."}
   ],
   "mapmaker": [
+   {"after": [{"heard": "sid:rude"}], "say": "Sid? Is that the one past the point? I've got him down as a rock."},
+   {"after": [{"heard": "monty:after"}], "say": "I was at the harbour do. Lovely. I don't know why everybody was crying. It leaned a bit."},
+   {"after": [{"heard": "doris:hers"}], "say": "Something's gone right through my hill. I've drawn a dotted line and written 'why?'"},
+   {"after": [{"heard": "agnes:night"}], "say": "I was there. On the sand. I couldn't tell you what for. Somebody gave me a lamp."},
    "I've drawn it twice now. It was somewhere else both times.",
    "Is it a cape or an animal? I've got to put something.",
    "I've marked it 'here, sometimes'.",
@@ -441,6 +486,8 @@
    {"where": "aboard", "say": "Could you ask it to stop breathing for a second? Only it makes the coastline wobble."}
   ],
   "postie": [
+   {"where": ["beach", "cove"], "after": [{"heard": "sid:shrug"}], "say": "I've had a letter for Sid nine years. It says 'Sid, wherever'. He won't open his mouth, so I can't hand it over."},
+   {"where": ["beach", "cove"], "after": [{"heard": "sid:brother"}], "say": "I gave Sid his letter. It was from his brother. It said, 'Wait there.'"},
    {"where": "home", "say": "No letters. I just came. It feels very odd without the bag."},
    {"where": "home", "say": "My feet don't know what to do. They think we're between doors."},
    {"where": "home", "say": "I've walked past this table for weeks in my head."},
@@ -458,6 +505,9 @@
    {"where": "aboard", "say": "It's very smooth. I've had bicycles that walked more than this."}
   ],
   "gardener": [
+   {"where": ["beach", "cove"], "after": [{"heard": "doris:met"}], "say": "Another pot's gone down. Straight down, as if somebody'd sent for it."},
+   {"where": ["beach", "cove"], "after": [{"heard": "doris:digs"}], "say": "I put my ear to the bed and it said, 'Pass the jam.'"},
+   {"where": ["beach", "cove"], "after": [{"heard": "button:splint"}], "say": "Bones are like cuttings. Tie them straight, keep them warm, don't keep looking."},
    {"where": "home", "say": "I'm not looking at your beds. I'm looking near them."},
    {"where": "home", "say": "I had a cutting in my pocket when I left. I expect it's happier here."},
    {"where": "home", "say": "You talk to them, don't you? You can tell. They lean."},
@@ -479,6 +529,8 @@
    {"where": "aboard", "say": "It's grown since we left. The pot, not the crab. Well. Possibly both."}
   ],
   "holiday": [
+   {"after": [{"heard": "sid:rude"}], "say": "Is somebody grumpy? I hadn't noticed. I've got my chair the other way round."},
+   {"after": [{"heard": "norris:presents"}], "say": "I've put in for the wedding present. I gave them the back page."},
    "It's last year's paper. I enjoy it more now it's all blown over.",
    "Page four had everybody worried. It was fine.",
    "I'm told there's a view. I'm facing this way for now.",
@@ -494,6 +546,9 @@
    {"where": "aboard", "say": "Somebody brought me a cushion. I think it was one of the crabs."}
   ],
   "boat_child": [
+   {"where": "cove", "after": [{"heard": "norris:met"}], "say": "Norris walks behind me all the way home. He says he isn't. He says it's his route."},
+   {"where": "cove", "after": [{"heard": "button:splint"}], "say": "I made Button a boat with a flag. He can't walk so I made it so he doesn't have to."},
+   {"where": "cove", "after": [{"heard": "walter:little"}], "say": "Len showed me a shelf. Nobody'd asked him to show them the shelf. It's a really good shelf."},
    {"where": "cove", "say": "They go out with a candle in and they come back without one."},
    {"where": "cove", "say": "If I put a crab in a boat, is it a ferry?"},
    {"where": "cove", "say": "Gran says you're Somebody. You look just like anybody."},
@@ -503,6 +558,7 @@
    {"where": "cove", "after": [{"told": "r_bartle"}], "say": "He says his hat floats. He won't let me check."}
   ],
   "p": [
+   {"where": "aboard", "after": [{"heard": "button:splint"}], "say": "Is that where my spoon went? No, leave it. It's got a better job."},
    {"where": "aboard", "say": "You've got more washing than me. I'm not competing."},
    {"where": "aboard", "say": "Gladys has gone shy. She's never walked next to anybody."},
    {"where": "aboard", "say": "I like your window. Lit, I mean. I like it lit."},
