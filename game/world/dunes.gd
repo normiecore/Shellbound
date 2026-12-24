@@ -36,6 +36,14 @@ static func show(s: Shore, sim: Sim, now: float, quietly := false) -> void:
 	_beds(s, sim, now, quietly)
 
 
+## For a picture: bare, as on the first day, and back to how it is.
+static func as_found(s: Shore, bare: bool) -> void:
+	_go_to(s, 0, 0 if bare else int(s.extras.get("step", 0)), false)
+	for bed: Array in s.extras.get("beds", {}).values():
+		if bed[1] is Node3D:
+			bed[1].visible = not bare
+
+
 static func _go_to(s: Shore, was: int, step: int, quietly: bool) -> void:
 	if s.extras.get("tween"):
 		(s.extras.tween as Tween).kill()

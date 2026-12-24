@@ -17,7 +17,6 @@ var _dish := ""
 var _new := false
 var _puffs: Array[MeshInstance3D] = []
 var _time := 0.0
-var _bubble := 0.0
 var _bites := 0.0  ## Seconds of eating still to go.
 var _eating := ""
 var _first_meal := false
@@ -89,7 +88,8 @@ func touch_fire(fire: Dictionary) -> void:
 func _switch(fire: Dictionary) -> void:
 	var on: bool = game.sim.switch(fire)
 	game.home.refresh()
-	game.sound.effect("water" if not on else "place", 0.8 if not on else 1.5, 0.7)
+	game.sound.effect("match" if on else "water", 1.0 if on else 0.8, 0.7)
+	game.buzz(0.2)
 	if on:
 		game.sound.effect("grow", 0.5, 0.6)
 		if not game.sim.seen("fire_lit"):
@@ -211,7 +211,8 @@ func _toss(id: String, turn: int, by: PersonModel = null) -> void:
 		node.scale = Vector3.ONE * lerpf(0.6, 0.25, k), 0.0, 1.0, 0.38 + 0.08 * (turn % 3))
 	t.tween_callback(func() -> void:
 		node.queue_free()
-		game.sound.effect("water", 1.5, 0.5)
+		game.sound.effect("plop", 1.2, 0.5)
+		game.buzz(0.12)
 		game.home.pop(_fire, 0.05, false))
 
 
@@ -231,7 +232,6 @@ func start(by_hand := true) -> void:
 		game.sim.mark_seen("used:bread_oven")
 	_new = game.sim.state.kitchen.recipes_utc.size() > known
 	_left = TAKES
-	_bubble = 0.4
 	if by_hand:
 		game.satchel.linger = 9.0
 		game.person.action = "stir"
@@ -273,10 +273,7 @@ func _step_pot(dt: float) -> void:
 	if not busy():
 		return
 	_left -= dt
-	_bubble -= dt
-	if _bubble <= 0.0:
-		_bubble = 0.75
-		game.sound.effect("water", 1.7, 0.28)
+	game.sound.keep("sizzle" if _at_oven() else "boil", 0.5)
 	if _left <= 0.0:
 		_left = 0.0
 		_serve()
@@ -349,6 +346,7 @@ func _tuck_in(dish: String) -> void:
 	Kitchen.eaten(game.sim, game.clock.now())  # With the bowl gone it has done its good, even if the game ends before the last bite.
 	game.person.hold_bowl(game.look, FoodModels.bowl(dish))
 	game.person.eating = 1.0
+	game.munch(4, 1.0, 0.45)
 
 
 func _finish_eating() -> void:

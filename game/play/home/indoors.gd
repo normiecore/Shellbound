@@ -13,7 +13,8 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 		"armchair":
 			sit(thing)
 		"floor_lamp":
-			game.sound.effect("tap", 1.3 if game.sim.switch(thing) else 0.9, 1.0)
+			game.sound.effect("lamp_on" if game.sim.switch(thing) else "lamp_off", 1.0, 0.9)
+			game.buzz(0.15)
 			game.home.refresh()
 			used(thing)
 		"stove":
