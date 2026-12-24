@@ -28,6 +28,7 @@ New
 - Some of the animals have more of a face. Go up to one and see how it looks at you.
 
 Fixed
+- Homes are safer if you play on two devices and only one has the update, or if the phone's clock was wrong.
 - The fishing rod no longer catches touches meant for what is behind it. Touch the cup to begin.
 - Turning the view no longer starts things or takes you away by accident.
 

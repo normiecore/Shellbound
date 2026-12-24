@@ -55,12 +55,38 @@ static func _mesh(id: String, stage: int, gifts: bool, dry := false) -> ArrayMes
 	return _made[key]
 
 
+## The arrays of a plant and of its simpler copies (see Better.parts_of), less every triangle that is soil.
+static func without_soil(parts: Array) -> Array:
+	var colors: PackedColorArray = parts[0][Mesh.ARRAY_COLOR]
+	var soil := PackedByteArray()
+	soil.resize(colors.size())
+	for i in colors.size():
+		soil[i] = int(_is_soil(colors[i]))
+	var left := func(corners: PackedInt32Array) -> PackedInt32Array:
+		var out := PackedInt32Array()
+		for i in range(0, corners.size(), 3):
+			if soil[corners[i]] + soil[corners[i + 1]] + soil[corners[i + 2]] < 3:
+				out.append_array(corners.slice(i, i + 3))
+		return out
+	var arrays: Array = parts[0].duplicate()
+	arrays[Mesh.ARRAY_INDEX] = left.call(arrays[Mesh.ARRAY_INDEX])
+	var simpler := {}
+	for off: float in parts[1]:
+		simpler[off] = left.call(parts[1][off])
+	return [arrays, simpler]
+
+
+static func _is_soil(c: Color) -> bool:
+	var k := c.v / WET.v
+	return absf(c.g - WET.g * k) < 0.012 and absf(c.b - WET.b * k) < 0.012 and absf(c.r - WET.r * k) < 0.012
+
+
 ## Sculpted beds are WET, lighter or darker, and nothing else in a plant is that brown.
 static func _dry_soil(colors: PackedColorArray) -> void:
 	for i in colors.size():
 		var c := colors[i]
-		var k := c.v / WET.v
-		if absf(c.g - WET.g * k) < 0.012 and absf(c.b - WET.b * k) < 0.012 and absf(c.r - WET.r * k) < 0.012:
+		if _is_soil(c):
+			var k := c.v / WET.v
 			colors[i] = Color(DRY.r * k, DRY.g * k, DRY.b * k, c.a).clamp()
 
 

@@ -53,6 +53,8 @@ func _initialize() -> void:
 		root.add_child(shore)
 		shore.build(main.look, place)
 		shore.show_life(main.sim)
+		for part: Shore in shore.parts():
+			part.show_revive(main.sim, 0.0)
 		await process_frame
 	var out := []
 	var known := {}

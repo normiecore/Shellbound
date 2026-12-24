@@ -12,7 +12,7 @@ extends RefCounted
 ## Writing takes longer the older a home is, so while the game goes on it is done beside it, by write_beside(). Everything
 ## else here first waits for that to be over, so no two ever happen at once.
 
-const CAN_READ := 1  ## The newest save_version this build can open.
+const CAN_READ := 2  ## The newest save_version this build can open. When to raise it is at version_of().
 const DAYS := 7
 const BUILDS := 3
 const UNREAD := 10
@@ -48,6 +48,9 @@ func read() -> Dictionary:
 		if not FileAccess.file_exists(file):
 			continue
 		var text := FileAccess.get_file_as_string(file)
+		if file == path and is_newer(text):  # Whole, and only waiting for its own build. An older copy must not open in its place without a word.
+			went = Went.NEWER
+			return {}
 		var state := decode(text)
 		if not state.is_empty():
 			if file == path:
@@ -100,6 +103,7 @@ func write(state: Dictionary) -> bool:
 	_news.clear()
 	if build != "":
 		state.saved_by = build
+	stamp(state)
 	var text := encode(state)
 	if not _is_home(JSON.parse_string(text)):
 		push_error("This home would not open again, so the last good one stays.")
@@ -150,7 +154,13 @@ func kept() -> Array[String]:
 	for name in DirAccess.get_files_at(_folder()) if DirAccess.dir_exists_absolute(_folder()) else PackedStringArray():
 		if name.ends_with(".json"):
 			out.append(_folder() + "/" + name)
-	out.sort_custom(func(a: String, b: String) -> bool: return [FileAccess.get_modified_time(a), a] > [FileAccess.get_modified_time(b), b])
+	# What is dated later than now was kept while the phone's clock was ahead. It counts as the oldest, or every new day
+	# would be thrown away in favour of it.
+	var now := Time.get_unix_time_from_system() + 3600.0
+	var when := func(file: String) -> Array:
+		var at := FileAccess.get_modified_time(file)
+		return [int(at <= now), at, file]
+	out.sort_custom(func(a: String, b: String) -> bool: return when.call(a) > when.call(b))
 	return out
 
 
@@ -203,6 +213,25 @@ func _set_aside(file: String) -> bool:
 func _thin_out(kind: String, most: int) -> void:
 	for file in kept().filter(func(f: String) -> bool: return f.get_file().begins_with(kind)).slice(most):
 		DirAccess.remove_absolute(file)
+
+
+## The oldest build that can open this home without spoiling it, as a save_version. Builds that can't read it leave it alone
+## and ask for the update, on the phone and in iCloud. A new id or a new part of the save needs nothing here, because every
+## build carries along what it doesn't know. What needs a new number is anything an older build's core/mend.gd would move,
+## change or take away: a new place to stand, or a new value where it knows them all. Raise CAN_READ with it, once for each
+## build that goes to testers.
+##   2  the floor above, and what House.SINCE says
+static func version_of(state: Dictionary) -> int:
+	var out := 1
+	for item: Variant in state.home.get("items", []):
+		if item is Dictionary and House.is_house(item):
+			out = maxi(out, House.version_of(item))
+	return out
+
+
+static func stamp(state: Dictionary) -> void:
+	if state.get("save_version") in range(1, CAN_READ + 1) and state.get("home") is Dictionary:
+		state.save_version = version_of(state)
 
 
 static func _is_home(read: Variant) -> bool:
