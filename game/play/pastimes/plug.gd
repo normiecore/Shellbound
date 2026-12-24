@@ -89,6 +89,10 @@ func idea() -> Dictionary:
 	return {"say": NIPPER, "at": _shore.to_global(POOL)}
 
 
+func to_see() -> Vector3:
+	return _shore.to_global(POOL) if _shore != null and game.shore == _shore and game.sim.walked_in == "" else Vector3.INF
+
+
 func gap_ashore(at: Vector2) -> float:
 	return gap_to(at) * game.REACH if _shore != null and game.shore == _shore and game.sim.walked_in == "" else INF
 

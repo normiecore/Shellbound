@@ -11,6 +11,9 @@ const SCULPT := "res://look/sculpt.gd"
 const FOOT := {"rock_small": 0.26, "rock_mid": 0.72, "boulder": 1.35, "palm": 0.34, "broadleaf": 0.40, "mangrove": 0.0, "banksia": 0.36, "tree_fern": 0.36,
 	"driftwood": 0.55, "shrub": 0.42, "coral": 0.26, "dune_grass": 0.30, "fern": 0.34}
 
+## What a small thing is called in the words, by the first part of its name.
+const BITS := {"shell": "shell", "seaweed": "weed", "starfish": "starfish", "coral": "coral"}
+
 static var _models := {}  ## Finished arrays by name, shared by every place.
 
 var rng := RandomNumberGenerator.new()
@@ -40,9 +43,17 @@ func put(id: String, at: Vector3, turn := 0.0, size: Variant = 1.0, how := STAND
 		at.y = _shore.floor_at(at.x, at.z)
 	var by: Vector3 = size if size is Vector3 else Vector3.ONE * float(size)
 	_groups[how].append([_model(id, off), Transform3D(Basis(Vector3.UP, turn).scaled_local(by), at), tint])
+	if how == SMALL and BITS.has(id.get_slice("_", 0)):
+		lies(BITS[id.get_slice("_", 0)], at)
 	var foot := _foot(id) * maxf(by.x, by.z)
 	if feet and how != SMALL and foot > 0.0 and _shore.inside(at.x, at.z):
 		_shore.shade(Transform3D(Basis(Vector3.UP, turn), at), Vector2(foot, foot), 0.6)
+
+
+## Remembers a small thing that somebody may touch, thinking it can be taken. The words are in steps.bits.
+func lies(what: String, at: Vector3) -> void:
+	if _shore.inside(at.x, at.z):
+		_shore.bits.append([what, at])
 
 
 ## Puts down `count` of them, chosen from `ids`, wherever `allowed` (a point in, true or false out) says yes. Blocked

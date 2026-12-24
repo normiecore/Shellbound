@@ -12,6 +12,10 @@ const NEAR := 6.5  ## This close to its face, a sleeping crab knows you are ther
 const LONG_AWAY := 3600.0  ## Seconds away after which it looks for you.
 const SLOW := 420.0  ## Points a second. A hand that moves faster than this is turning the view, not stroking.
 const MEANT := ["eye", "face"]  ## Where a stroke can begin. The rest of it is so large that a finger there is mostly turning the view.
+const EYES := ["travel", "see", "see_again", "give"]  ## Ideas for which its eyes are the thing to touch.
+const ASK_AFTER := 7.0  ## Seconds without a touch before it looks at whoever is playing.
+const ASK_AGAIN := 16.0
+const ASKS := 4  ## In one visit.
 const STROKE := {"eye": 1.0, "face": 1.0, "claw": 0.6, "shell": 0.45}  ## What can be stroked, and how fast at most.
 
 var game: Node
@@ -36,6 +40,10 @@ var _made_at := Vector3.ZERO  ## Where something was last being made.
 var _admire := 0.0
 var _half := -1  ## The half bar it last tapped to.
 var _love := 0.0
+var _asks := 0.0  ## Seconds until it next catches your eye.
+var _asking := 0.0  ## Seconds left of doing so.
+var _asked := 0  ## How often it has on this visit.
+var _visit := -1
 
 
 func _init(main: Node) -> void:
@@ -66,6 +74,7 @@ func step(dt: float) -> void:
 	_chew_for = maxf(0.0, _chew_for - dt)
 	_admire = maxf(0.0, _admire - dt)
 	_have_habits(dt)
+	_ask(dt)
 	_attend()
 	_stroked(dt)
 	crab.night = move_toward(crab.night, {"dusk": 0.5, "night": 1.0}.get(light, 0.0), dt * 0.4)
@@ -176,6 +185,9 @@ func _attend() -> void:
 		elif _admire > 0.0:
 			at = _made_at
 			love = 0.6
+	if at == Vector3.INF and _asking > 0.0:
+		at = game.view.global_position
+		crab.feeling = "curious"
 	if stroking != "" or _petted > 0.0:
 		at = game.view.global_position
 		crab.feeling = "blissful"
@@ -188,6 +200,40 @@ func _attend() -> void:
 		crab.look_at_point(at, 0.3)
 		crab.wander = -1
 	_love = love
+
+
+## While its eyes are what there is to touch, it looks at the player now and then and blinks slowly. No mark is needed:
+## somebody who looks at you is somebody you can touch.
+func _ask(dt: float) -> void:
+	var visit := int(game.sim.state.visit.number)
+	if visit != _visit:
+		_visit = visit
+		_asked = 0
+	var idle: bool = game.mode == game.Mode.HOME and is_free() and habit == "" and _waking < 0.0 and game.crab.asleep <= 0.0 \
+			and game.nipper.idea.get("id", "") in EYES and game.travel.untouched > ASK_AFTER and not game.hud.is_open() \
+			and not game.nipper.is_talking() and not game.hands.busy() and not game.rooms.on()
+	if not idle:
+		_asking = 0.0
+		_asks = 0.0
+		return
+	if _asking > 0.0:
+		var before := _asking
+		_asking -= dt
+		if before > 2.0 and _asking <= 2.0:  # Once it has found you.
+			game.crab.slow_blink = 1.5
+		return
+	_asks -= dt
+	if _asks <= 0.0 and _asked < ASKS and _is_seen():
+		_asking = 3.4
+		_asks = ASK_AGAIN
+		_asked += 1
+
+
+func _is_seen() -> bool:
+	for i in 2:
+		if game.view.is_position_in_frustum(game.crab.eye(i)):
+			return true
+	return false
 
 
 ## Whether something is being put together or planted, and where.

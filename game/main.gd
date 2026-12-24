@@ -1315,6 +1315,9 @@ func _first_touch(at: Vector2) -> void:
 		if tile != null:
 			sound.play("step")
 			walker.go([tile] as Array[Vector2i], false)
+		if tile == null or not hands.thing_at(at).is_empty():  # The young tree has green leaves and soil round it, so it is easily mistaken for the seedling.
+			travel.untouched = -4.0
+			nipper.say(words.nipper.nudge)
 		return
 	_watered = true
 	hud.hush()

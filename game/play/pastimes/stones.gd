@@ -104,6 +104,10 @@ func idea() -> Dictionary:
 	return {"say": IDEA, "at": heap_at(place)}
 
 
+func to_see() -> Vector3:
+	return heap_at(game.shore.place) if PLACES.has(game.shore.place) and game.sim.walked_in == "" else Vector3.INF
+
+
 func gap_ashore(at: Vector2) -> float:
 	return game.screen_gap(heap_at(game.shore.place), at) if PLACES.has(game.shore.place) and game.sim.walked_in == "" else INF
 
