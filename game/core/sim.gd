@@ -588,6 +588,24 @@ func can_place(id: String, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
 	return Rims.under(self, cells(id, tile, turn)).is_empty()
 
 
+## Where a thing can stand turned this way: with its middle as near as can be to `about`, on the same level, at most
+## `reach` tiles off. Where it stands now wins a tie. Null if there is nowhere.
+func room_turned(thing: Dictionary, turn: int, about: Vector2, reach: float) -> Variant:
+	var uid := int(thing.uid)
+	var own := tile_of(thing)
+	var size := content.size_of(thing.id, turn)
+	if size.x == size.y or content.layer_of(thing.id) in [Content.LAND, Content.RIM]:  # It covers the same ground whichever way it faces.
+		return own if can_place(thing.id, own, turn, uid) else null
+	var best: Variant = null
+	var least := reach + 0.01
+	for to: Vector2i in [own] + tiles_of(terrace_of(own)):
+		var gap := (Vector2(to) + Vector2(size - Vector2i.ONE) * 0.5).distance_to(about)
+		if gap < least - 0.001 and can_place(thing.id, to, turn, uid):
+			least = gap
+			best = to
+	return best
+
+
 func can_plant(tile: Vector2i, ignore_uid := -1) -> bool:
 	var item := item_at(tile)
 	if terrace_of(tile) == "" or item.is_empty() and not item_at(tile, true).is_empty():  # A pot may stand on a rug.

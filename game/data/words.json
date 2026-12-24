@@ -59,6 +59,7 @@
   "wake": "Touch anywhere to wake up.",
   "show": "Drag to look along the coast. Touch a place to show it to %s.",
   "turn_it": "Touch it now to turn it.",
+  "no_room_turned": "There is no room for it side on here.",
   "give": "Pull it up and carry it to %s's big face, at the front.",
   "no_room": "There is no room for that now. Move something, or put it in your satchel. Plants can go in there too.",
   "no_room_boards": "There is no room for that now. Garden boards from your satchel make more, past the edge.",
