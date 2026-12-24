@@ -323,6 +323,8 @@ static func _may_ride(sim: Sim, id: String) -> bool:
 	var ride: Dictionary = rides()[id]
 	if f.aboard.size() >= SEATS or is_aboard(sim, ride.who) or not Deeds.met(sim, ride.get("after", [])):
 		return false
+	if ride.has("apart") and is_aboard(sim, ride.apart):  # Two who are looking for each other, and would sit side by side.
+		return false
 	if Favours.is_told(sim, id):
 		return ride.has("every") and int(f.visit) - int(f.rode.get(id, 0)) >= int(ride.every)
 	return true

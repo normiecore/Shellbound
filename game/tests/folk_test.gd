@@ -248,6 +248,11 @@ func test_ride() -> void:
 	again(sim)
 	var what := say(sim, "baker")
 	check(what.kind == "ride" and what.id == "r_hetty", "Hetty would like a lift: %s" % what.kind)
+	check(Folk._may_ride(sim, "r_low") and Folk._may_ride(sim, "r_high"), "either half of the choir may come along")
+	for two: Array in [["r_low", "r_high"], ["r_high", "r_low"]]:  # They would sit side by side, looking for each other.
+		Folk.board(sim, two[0])
+		check(not Folk._may_ride(sim, two[1]), "and not with the other half on board: %s" % two[1])
+		sim.state.folk.aboard.clear()
 	Folk.board(sim, "r_hetty")
 	sim.come_home(sim.state.last_seen_utc)
 	check(Folk.is_aboard(sim, "baker") and "baker" not in Folk.guests_at(sim, "long_sand"), "she is on the crab, and not on the beach as well")
