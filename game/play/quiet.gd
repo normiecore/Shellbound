@@ -46,6 +46,7 @@ var _before := {}
 var _fingers := {}
 var _from := Vector2.ZERO
 var _slid := 0.0
+var _spun_at := -9.0  ## When a finger last turned the view, counted as _for is.
 var _down := 0.0
 var _kept_on := true
 var _look_in := 0.0
@@ -192,6 +193,7 @@ func _settle() -> void:
 		return  # He says it once ever, and then it is quiet.
 	_on = true
 	_for = 0.0
+	_spun_at = -9.0
 	_tried = false
 	_brought = ""
 	game.hud.kept = []
@@ -338,15 +340,18 @@ func takes(event: InputEvent) -> bool:
 			_fingers[event.index] = event.position
 		else:
 			var was := _fingers.erase(event.index)
+			_slid = maxf(_slid, event.position.distance_to(_from))
 			if was and _fingers.is_empty() and _slid < SLIP and _down < game.TAP_TIME:
 				var view: View = game.view
-				if not game.pastimes.tap_resting(event.position, view.project_ray_origin(event.position), view.project_ray_normal(event.position)):
+				var sure: bool = _slid <= game.SURE_SLIP and _for - _down - _spun_at >= game.TURNING  # As is_sure() in main.gd.
+				if not sure or not game.pastimes.tap_resting(event.position, view.project_ray_origin(event.position), view.project_ray_normal(event.position)):
 					wake()
 	elif _fingers.has(event.index):
 		_fingers[event.index] = event.position
 		_slid = maxf(_slid, event.position.distance_to(_from))
 		if _slid >= SLIP and _fingers.size() == 1 and game.view.can_move():
 			game.view.spin(event.relative * 0.7)
+			_spun_at = _for
 			_left = maxf(_left, AGAIN)
 	return true
 

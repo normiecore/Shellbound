@@ -32,6 +32,7 @@ func rules() -> void:
 	await left_alone()
 	await halfway()
 	await in_passing()
+	await turning()
 	await out_of_the_way()
 
 
@@ -143,6 +144,40 @@ func in_passing() -> void:
 	check(cup.is_hidden(eye + (there - eye) * 1.5) and not cup.is_hidden(eye + (there - eye) * 0.5), "nothing answers from behind the garden")
 	cup.kept().at = "rod"
 	cup.begin()
+
+
+## The view is turned in strokes, and some of them begin on the cup, are very short or have hardly begun when they end.
+func turning() -> void:
+	light("day")
+	main.view.recentre()
+	await wait(2.0)
+	var at := func() -> Vector2: return on_screen(cup._cup.global_transform * Vector3(0, 1.5, 0))
+	var from: Vector2 = at.call()
+	await stroke([from, from + Vector2(70, 0)], 0.15)
+	await wait(0.3)
+	check(not cup.on and absf(main.view.turn) > 0.2, "a stroke that begins on the cup turns the view: %.2f" % main.view.turn)
+	await wait(2.0)
+	main.view.recentre()
+	await wait(2.0)
+	from = at.call()
+	await stroke([from, from + Vector2(11, 0)], 0.1)
+	check(not cup.on, "a short one does not begin anything")
+	await wait(2.0)
+	touch(at.call(), true)
+	await process_frame
+	touch(at.call() + Vector2(60, 0), false)
+	await process_frame
+	check(not cup.on, "nor does a flick that was over before it was seen to move")
+	await wait(2.0)
+	await stroke([Vector2(200, 640), Vector2(240, 640)], 0.1)
+	await tap_at(at.call())
+	check(not cup.on, "nor does a finger put down again to go on turning")
+	await wait(2.0)
+	await tap_at(at.call())
+	await until(func() -> bool: return cup.on, "a touch by itself does")
+	cup.leave()
+	main.view.recentre()
+	await wait(1.0)
 
 
 func by_hand() -> void:

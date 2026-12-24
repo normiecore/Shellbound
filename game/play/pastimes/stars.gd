@@ -138,7 +138,8 @@ func idea() -> Dictionary:
 func tap_home(_at: Vector2, origin: Vector3, ray: Vector3) -> bool:
 	if not game.walker.is_seated() or not _is_sky(origin, ray):
 		return false
-	start()
+	if game.is_sure():
+		start()
 	return true
 
 
