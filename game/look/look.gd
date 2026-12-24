@@ -43,6 +43,8 @@ var _far_sun := DirectionalLight3D.new()  ## The same light without shadows. Thi
 var _sharp := 0  ## Steps down for a phone that is too slow.
 var heat := 0  ## How hot the phone says it is, 0 to 3. Two steps up from normal, less is drawn until it cools.
 var saving := false  ## In Low Power Mode an iPhone gives 30 frames a second however little there is to draw.
+var wanted := 0  ## Frames a second the player asked for: 30 or 60, or 0 to leave it to the game.
+var _tired := false  ## It couldn't hold 60 even with the least to draw, so it does a steady 30, which looks smoother than a rate that jumps.
 var rate: Callable = Engine.get_frames_per_second  ## Frames a second just now. Tests say it themselves.
 var _slow := 0.0
 var sun_yaw := 0.0  ## Which way the sun or moon stands.
@@ -151,10 +153,30 @@ func set_heat(to: int) -> void:
 	if to == heat:
 		return
 	heat = to
-	Engine.max_fps = 30 if heat >= 3 else 0
 	_slow = 0.0
 	_settle = 6.0
+	_pace()
 	_fit()
+
+
+## What the player chose in Settings.
+func want(frames: int) -> void:
+	if frames == wanted:
+		return
+	wanted = frames
+	_tired = false
+	_slow = 0.0
+	_settle = 6.0
+	_pace()
+
+
+## Whether it gives 30 frames a second by the player's choice or its own, however hot the phone is.
+func is_halved() -> bool:
+	return wanted == 30 or _tired
+
+
+func _pace() -> void:
+	Engine.max_fps = 30 if heat >= 3 or is_halved() else 0
 
 
 ## What was measured before says nothing about the phone after this.
@@ -163,6 +185,8 @@ func set_saving(to: bool) -> void:
 		return
 	saving = to
 	_sharp = 0
+	_tired = false
+	_pace()
 	_slow = 0.0
 	_settle = 6.0
 	_fit()
@@ -175,12 +199,17 @@ func _process(dt: float) -> void:
 	_settle -= dt
 	if _settle > 0.0 or dt > 0.5 or heat >= 3:
 		return
-	_slow = maxf(0.0, _slow + (dt if rate.call() < (25.0 if saving else 50.0) else -dt))
-	if _slow > 6.0 and _sharp < SHARPNESS.size() - 1:
+	_slow = maxf(0.0, _slow + (dt if rate.call() < (25.0 if saving or is_halved() else 50.0) else -dt))
+	if _slow <= 6.0:
+		return
+	if _sharp < SHARPNESS.size() - 1:
 		_sharp += 1
-		_slow = 0.0
-		_settle = 4.0
 		_fit()
+	elif wanted == 0 and not saving and not _tired:
+		_tired = true
+		_pace()
+	_slow = 0.0
+	_settle = 4.0
 
 
 func _keep_to_budget(dt: float) -> void:
@@ -231,7 +260,7 @@ func due(dt: float) -> float:
 		return dt
 	_waited += dt
 	_frame += 1
-	if _frame <= _rest and _waited < 0.045:  # A phone that is slow already draws each frame.
+	if _frame <= (_rest - 1 if is_halved() else _rest) and _waited < 0.045:  # A phone that is slow already draws each frame.
 		return 0.0
 	dt = _waited
 	_waited = 0.0
