@@ -151,7 +151,7 @@ func case_the_touch_that_folds_settings_away_lifts_nothing() -> void:
 	var down: Vector2 = at.call()
 	check(int(main.hands.thing_at(down).get("uid", -1)) == uid, "a touch at %s meets the bench" % down)
 	await settings()
-	check(not main.hud._sheet.get_global_rect().grow(16).has_point(down), "it is beside Settings")
+	check(not main.hud._sheet.get_global_rect().grow(16).has_point(down), "%s is beside Settings, %s" % [down, main.hud._sheet.get_global_rect()])
 	touch(down, true)
 	await wait(0.6)
 	check(not main.hud.is_open(), "Settings are away")

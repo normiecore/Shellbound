@@ -62,7 +62,7 @@ func _lay() -> void:
 		_words = game.words.steps[_what]
 		size = Vector2(_font.get_string_size(_words, HORIZONTAL_ALIGNMENT_LEFT, -1, _letters).x + SIDE * 2.0, maxf(HIGH, _letters * 1.1 + 18.0)).round()
 		queue_redraw()
-	position = Vector2(18.0, game.hud.satchel.position.y + (game.hud.satchel.size.y - size.y) * 0.5).round()
+	position = Vector2(get_viewport_rect().size.x - 18.0 - size.x if game.hud.left_hand else 18.0, game.hud.satchel.position.y + (game.hud.satchel.size.y - size.y) * 0.5).round()
 
 
 func _draw() -> void:

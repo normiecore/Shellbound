@@ -139,7 +139,7 @@ func _fly() -> void:
 ## One plant after another, as what lies about on a beach does.
 func _glint() -> void:
 	var many := _stars.multimesh
-	var idle: bool = game.travel.untouched > QUIET and not game.hands.busy() and not game.hud.is_covered() and game.mode != game.Mode.PROW
+	var idle: bool = game.travel.untouched > QUIET and not game.hands.busy() and not game.hud.is_covered() and not game.close.has_view() and game.mode != game.Mode.PROW
 	var still: bool = game.less_motion()
 	var n := 0
 	for i in _ripe.size() if idle else 0:

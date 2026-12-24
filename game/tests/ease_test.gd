@@ -41,6 +41,7 @@ func _initialize() -> void:
 	if failures.is_empty():
 		await words()
 		await movement()
+		await one_thumb()
 		await quiet()
 		await in_the_hand()
 		await hot()
@@ -266,14 +267,81 @@ func movement() -> void:
 	for i in 400:
 		main.travel.touched()  # Or they would settle down to rest, and the view with them.
 		await process_frame
-		most = maxf(most, main.view.veil)
+		most = maxf(most, main.view.held)
+		check(main.view.veil == 0.0, "and never goes dark")
 		if main.view.position.distance_to(from) > 0.6:
 			jumps += 1
-			check(main.view.veil > 0.8, "the view only changes place while it is faded out (veil %.2f)" % main.view.veil)
+			check(main.view.held > 0.8, "the view only changes place behind the old picture (held %.2f)" % main.view.held)
 		from = main.view.position
-	check(jumps == 1 and most > 0.8 and main.view.veil == 0.0, "one fade out and in to the new view (%d changes, %.2f, %.2f)" % [jumps, most, main.view.veil])
+	check(jumps == 1 and most > 0.8 and main.view.held == 0.0, "the old picture melts once into the new view (%d changes, %.2f, %.2f)" % [jumps, most, main.view.held])
 	main.set_mode(main.Mode.HOME)
 	await wait(2.0)
+
+
+## The satchel at either thumb, zooming without a pinch, and no wide quick sweep for anybody.
+func one_thumb() -> void:
+	await settings("More")
+	await press("Satchel: right")
+	check(button("Satchel: left") != null, "the satchel can be at the left thumb")
+	await fits("settings for the left hand")
+	main.hud.close()
+	await wait(1.0)
+	check(main.hud.satchel.get_global_rect().get_center().x < 195.0, "it moves to the left")
+	check(main.build.middle().x > main.hud.satchel.get_global_rect().end.x, "and Build is on its inner side")
+	await tap_at(main.hud.satchel.get_global_rect().get_center())
+	await until(func() -> bool: return main.hud.cloth.open, "it opens there")
+	await wait(0.6)
+	check(main.hud._closer.visible and main.hud._closer.position.x < 60.0, "and closes at the same thumb")
+	main.hud.cloth.open = false
+	await settings("More")
+	await press("Satchel: left")
+	await settings("Movement: less")
+	main.hud.close()
+	await wait(1.5)
+	var view: View = main.view
+	view.recentre()
+	await wait(1.0)
+	var was := view.zoom
+	var turned := view.turn
+	main._tapped = main._time
+	main._tapped_at = Vector2(200, 300)
+	slide(Vector2(200, 300), 100.0)
+	check(view.zoom < was * 0.7 and is_equal_approx(view.turn, turned), "a tap and a slide down comes closer without turning (%.2f)" % view.zoom)
+	main._tapped = -9.0
+	slide(Vector2(200, 300), 100.0)
+	check(view.zoom < was * 0.7 and view.tilt != 0.0, "a slide by itself still looks round")
+	view.recentre()
+	await wait(1.0)
+	view.swing(view.turn + 2.6, 0.9)
+	await process_frame
+	await process_frame
+	check(view.held == 1.0, "a wide quick sweep melts for everybody")
+	await wait(2.0)
+	view.recentre()
+	await wait(1.0)
+	view.swing(view.turn + 0.6, 0.9)
+	await process_frame
+	await process_frame
+	check(view.held == 0.0, "a small turn is still a turn")
+	await wait(1.0)
+	view.recentre()
+	await wait(1.0)
+	await settings("Movement: full")
+	main.hud.close()
+	await wait(1.0)
+
+
+func slide(from: Vector2, down: float) -> void:
+	for i in 12:
+		var e: InputEvent
+		if i in [0, 11]:
+			e = InputEventScreenTouch.new()
+			e.pressed = i == 0
+		else:
+			e = InputEventScreenDrag.new()
+			e.relative = Vector2(0, down / 10.0)
+		e.position = from + Vector2(0, down * clampf(i / 10.0, 0.0, 1.0))
+		main._unhandled_input(e)
 
 
 func quiet() -> void:
