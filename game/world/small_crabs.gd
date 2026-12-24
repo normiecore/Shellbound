@@ -501,6 +501,13 @@ func _follow_path(p: Pal, dt: float) -> void:
 		p.next = {}
 		p.wait = 0.6
 		return
+	if not p.sent.is_valid() and _is_met(p):
+		p.path.clear()
+		p.next = {}
+		p.halted = false
+		p.halted_for = 0.0
+		p.wait = 0.6
+		return
 	if not p.sent.is_valid() and _give_way(p, dt):
 		return
 	var aim: Vector3 = _middle.call(p.path[0])
@@ -519,6 +526,13 @@ func _follow_path(p: Pal, dt: float) -> void:
 	else:
 		p.node.position += gap.normalized() * stride
 		p.yaw = atan2(gap.x, gap.z)
+
+
+## Whether somebody who isn't one of them, such as the line of crablets, has come to stand where it was going next, or has
+## come right up to it while it waited for its turn. Then it stops there and thinks again.
+func _is_met(p: Pal) -> bool:
+	var stood: Dictionary = _now.get("stood", {})
+	return stood.has(p.path[0]) and not stood.has(p.tile) or p.halted_for > 0.5 and stood.has(p.tile)
 
 
 ## Two who stand on one tile, whatever brought them there. The later one gets up on the other's shell for a while, or the

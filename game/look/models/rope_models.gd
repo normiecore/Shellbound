@@ -20,7 +20,7 @@ static func post(m: MeshKit, p: Vector3, way: Vector3) -> void:
 	var side := way.cross(Vector3.UP)
 	m.stuff = "wood"
 	m.tube([p - Vector3(0, 0.30, 0), p + side * 0.03 + Vector3(0, 0.9, 0), p + Vector3(0, HIGH + 0.20, 0)], [0.095, 0.080, 0.070], WOOD, 8, 9)
-	m.stick(p - way * 0.95 - Vector3(0, 0.05, 0), p + Vector3(0, HIGH * 0.72, 0), 0.045, WOOD.darkened(0.08), 6)  # What it leans against.
+	m.stick(p - side * 0.85 - Vector3(0, 0.05, 0), p + Vector3(0, HIGH * 0.72, 0), 0.045, WOOD.darkened(0.08), 6)  # What it leans against, to the side, out of the way of whoever pulls.
 	m.ball(p + Vector3(0, HIGH + 0.22, 0), Vector3(0.085, 0.05, 0.085), WOOD.lightened(0.12), 8, 5)
 	m.stuff = "smooth"
 	var hub := p + way * 0.13 + Vector3(0, HIGH, 0)

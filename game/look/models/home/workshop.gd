@@ -281,7 +281,7 @@ static func _copper_bell(m: MeshKit) -> void:
 		m.stick(Vector3(side * 0.415, 0.02, 0.21), Vector3(side * 0.405, 0.40, 0.0), 0.026, WOOD.darkened(0.10), 7)
 		m.stick(Vector3(side * 0.415, 0.02, -0.21), Vector3(side * 0.405, 0.40, 0.0), 0.026, WOOD.darkened(0.10), 7)
 	m.part(3, "lay")
-	m.tube([Vector3(-0.54, 1.225, 0), Vector3(0, 1.262, 0), Vector3(0.54, 1.225, 0)], [0.046, 0.052, 0.046], WOOD.lightened(0.08), 9, 8)
+	m.tube([Vector3(-0.49, 1.225, 0), Vector3(0, 1.262, 0), Vector3(0.49, 1.225, 0)], [0.046, 0.052, 0.046], WOOD.lightened(0.08), 9, 8)
 	m.stuff = ""
 	m.part(4, "rope")
 	for side: float in [-1.0, 1.0]:
@@ -312,7 +312,7 @@ static func _glasshouse(m: MeshKit) -> void:
 		m.part(1 + i / 14, "set")
 		var side := i / 7
 		var along := (i % 7 - 3) * 0.285
-		var at: Vector3 = [Vector3(along, 0.10, 0.93), Vector3(0.93, 0.10, -along), Vector3(-along, 0.10, -0.93), Vector3(-0.93, 0.10, along)][side]
+		var at: Vector3 = [Vector3(along, 0.10, 0.888), Vector3(0.888, 0.10, -along), Vector3(-along, 0.10, -0.888), Vector3(-0.888, 0.10, along)][side]
 		m.ball(at, Vector3(0.158, 0.125, 0.085) if side % 2 == 0 else Vector3(0.085, 0.125, 0.158), m.vary([HomeKit.STONE, Color("c9b9a0"), HomeKit.DARK_STONE.lightened(0.10)][i % 3], 0.03), 9, 5, 0.03)
 	m.stuff = "sand"
 	m.part(2, "dig")
@@ -331,7 +331,7 @@ static func _glasshouse(m: MeshKit) -> void:
 		m.stick(Vector3(0.92, up, z), Vector3(0, top, z), 0.030, paint, 7)
 	for x: float in [-0.92, 0.92]:
 		m.stick(Vector3(x, up, -0.92), Vector3(x, up, 0.92), 0.030, paint, 7)
-	m.stick(Vector3(0, top, -0.97), Vector3(0, top, 0.97), 0.036, paint.lightened(0.12), 7)
+	m.stick(Vector3(0, top, -0.955), Vector3(0, top, 0.955), 0.036, paint.lightened(0.12), 7)
 	m.part(5, "lay")
 	for x: float in [-1.0, 1.0]:
 		for z: float in [-0.31, 0.31]:

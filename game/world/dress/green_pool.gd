@@ -45,7 +45,7 @@ static func dress(shore: Shore, n: Nature) -> void:
 
 
 static func _rope_at(shore: Shore) -> Vector3:
-	var p := shore.at(Vector2i(1, 12 - 16)) + Vector3(-0.30, 0, -0.42)
+	var p := shore.at(Vector2i(1, 12 - 16)) + Vector3(-0.36, 0, -0.56)
 	p.y = shore.floor_at(p.x, p.z)
 	shore.extras["rope"] = [p, ROPE_WAY]
 	return p
