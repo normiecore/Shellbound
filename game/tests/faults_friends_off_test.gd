@@ -22,7 +22,7 @@ func _look() -> void:
 ## What the game says of friends, as patterns, so that "Wave to {name}" is known whoever it is.
 func _friends_words() -> Array:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/friends.json"))
-	var out := ["Friends", "Friends who are away", "Say goodnight", "Open my home"]
+	var out := ["Friends", "Friends who are away", "Say goodnight", "Open my home", "Play with friends"]
 	for part: String in ["words", "answers", "showing", "portrait", "settle", "sewing", "touches"]:
 		for key: String in data[part]:
 			if data[part][key] is String and data[part][key].length() > 3 and not key.ends_with("from"):  # "{what} from {place}." could be anything.
