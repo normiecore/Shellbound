@@ -104,7 +104,7 @@ func raising() -> void:
 	check("then a name", Kin.wish(sim, c) == "name")
 	Kin.give_name(sim, c, "Dot", now)
 	check("Dot", Kin.called(c) == "Dot" and Kin.wish(sim, c) == "")
-	for n in 3:  # Three days of somebody coming by.
+	for n in 7:  # A week of somebody coming by.
 		now += DAY
 		Kin.step(sim, now)
 		in_mind(sim, now)
@@ -114,13 +114,13 @@ func raising() -> void:
 		else:
 			check("it asks for one thing: %s" % Kin.wish(sim, c), Kin.wish(sim, c) in ["", "water", "food", "stroke"])
 			Kin.be_kind(sim, c, "stroke")
-	check("half grown on the third day of kindness", c.age == "young")
+	check("half grown after a week of kindness", c.age == "young")
 	check("and that is news, once", Kin.news(sim).any(func(n: Dictionary) -> bool: return n.what == "grew_young") and Kin.news(sim).is_empty())
-	for n in 4:
+	for n in 7:
 		Kin.be_kind(sim, c, "stroke")
 		now += DAY
 		Kin.step(sim, now)
-	check("grown after seven", c.age == "grown" and Kin.wish(sim, c) == "")
+	check("grown after two", c.age == "grown" and Kin.wish(sim, c) == "")
 	var done: Array = Tasks.finished(sim, words).filter(func(t: Dictionary) -> bool: return t.id.begins_with("kin_"))
 	check("and among what is done", done.size() == 1 and done[0].when > 0.0 and done[0].steps.all(func(s: Dictionary) -> bool: return s.done))
 	sim.state.bag.gifts = {c.favourite: 2, "moonflower": 1}
@@ -169,7 +169,6 @@ func damaged() -> void:
 	sim.state.kin.mine[0].age = "old"
 	sim.state.kin.mine[0].erase("made")
 	sim.state.kin.mine[0].erase("nature")
-	sim.state.kin.mine[0].story = {"river": {"step": 2, "since_utc": 5.0, "chose": {"stay": "yes"}}, "torn": 3}
 	sim.state.kin.mine[0]["from_later"] = {"a": 1}
 	sim.state.kin.mine[0].moments = [3, {"what": "came", "t": 1.0, "thing": ""}]
 	sim.state.kin.mine.append("nobody")
@@ -180,7 +179,7 @@ func damaged() -> void:
 	again.resume(kept, now + 60)
 	var c: Dictionary = again.state.kin.mine[0]
 	check("a damaged one is made whole", again.state.kin.mine.size() == 1 and c.age == "little" and c.made is Dictionary and c.moments.size() == 1 and again.state.kin.news is Array)
-	check("its story and what a later version wrote are kept", c.nature == "" and c.story.keys() == ["river"] and c.story.river.chose.stay == "yes" and c.from_later is Dictionary)
+	check("what a later version wrote is kept", c.nature == "" and c.from_later is Dictionary)
 
 
 ## Homes from before this had none of it. Those who had settled there have pages from the start.

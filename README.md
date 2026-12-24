@@ -38,7 +38,7 @@ first two change, and players see none of them.
   and a new animal a line, both in `words.json` under `cards`. `names_test.gd` opens every card at every size of letter.
 - What can be picked up ashore, how much and how soon it is there again is one line, `gathering` in `content.json`. Loose
   things come back together; `core/patches.gd` has the set places that always give the same: driftwood, long grass and a
-  wild flower. Their tiles are in `Shore.SPOTS`, and `look/models/patch_models.gd` draws them. `builder_test.gd` plays three
+  wild flower, and at four places something to build with that is found nowhere else (`core/materials.gd`). Their tiles are in `Shore.SPOTS`, and `look/models/patch_models.gd` draws them. `builder_test.gd` plays three
   hours of building without a break and prints what was gathered, and `patches_test.gd` touches every one. Everything that
   can be taken has a faint light edge (`look/shaders/edge.gdshader`, `strength` says how faint).
 - What a home has done is asked for in one small language, listed at the top of `core/deeds.gd`: `{"been": "washing_cove"}`,
@@ -87,6 +87,9 @@ first two change, and players see none of them.
   met, `world/critters.gd` moves them, `world/haunts.gd` knows where they can be (a place's dress file may list `SEATS`),
   `world/regulars.gd` makes those with a fixed home, and `play/wildlife.gd` ties it to the game. `tests/meet.gd` takes
   pictures of them where they live, and `tests/wildlife_test.gd` checks the rules.
+- Animals who know you: `core/kin.gd` keeps who lives at home (name, age, favourite, what was made for them, what happened),
+  `play/kin.gd` shows it, `ui/kin_book.gd` is their page and `data/kin.json` has the words. `play/potting.gd` shapes a bowl
+  or a nest on the potter's wheel once there is somebody to make it for. `tests/kin_test.gd` and `tests/kin_play_test.gd`.
 - `look.rest(step)` draws the world only 30 or 20 times a second, for moments when little moves.
 - `tests/long_test.gd` goes round every place again and again and fails when anything piles up. In Godot 4.8 a file that is
   read with `load()` on another thread leaves an object behind each time, so load on the main thread and keep hold of it.

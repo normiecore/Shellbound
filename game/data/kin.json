@@ -1,6 +1,6 @@
 {
  "note": "Animals who know you: core/kin.gd has the rules, play/kin.gd what happens. `alone` are those that turn up by themselves, small, to be raised. `settled` are the ones that move in for what grows and stands in the garden, by their ids in content.json, with who they are in wildlife.json. `likes` is what each may be given out of the satchel, and one of those is its favourite, a different one in each home.",
- "names": ["Tuck", "Bramble", "Sorrel", "Wattle", "Dot", "Rolo", "Figgy", "Marmalade", "Twig", "Acorn", "Mabel", "Biscuit", "Tansy", "Pudding", "Olly", "Fennel", "Scout", "Peggy"],
+ "names": ["Clover", "Bramble", "Sorrel", "Wattle", "Dot", "Rolo", "Figgy", "Marmalade", "Twig", "Acorn", "Mabel", "Biscuit", "Tansy", "Pudding", "Olly", "Fennel", "Scout", "Peggy"],
  "alone": {
   "quokka": {"likes": ["sea_spinach", "lilly_pilly", "banana", "pigface", "sea_daisy", "beach_glory", "silver_grass", "taro", "finger_lime", "paper_daisy", "nest_fern", "coast_rosemary"]}
  },
@@ -14,10 +14,11 @@
  },
  "ages": {"little": "Little", "young": "Half grown", "grown": "Grown"},
  "say": {
-  "came": "A quokka, and a very small one. It has come a long way by itself, and it's thirsty.",
+  "came": "A quokka, and a very small one. It turned up by itself, and it's thirsty.",
   "again": "It looks up at you, then at the ground where a bowl might be.",
   "drinks": "It drinks for a long time, both hands on the rim. Then it looks up to see whose bowl this is.",
   "ask_name": "It seems to be staying. What will you call it?",
+  "no_name": "Somebody who lives here has no name yet: the {kind}. There's a page in your satchel, under Animals.",
   "ask_settled": "The {kind} lives here now. What will you call it?",
   "ask_many": "The {kind} live here now. What will you call them?",
   "named": "{name}. It turned round when you said it.",

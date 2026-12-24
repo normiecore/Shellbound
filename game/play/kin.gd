@@ -367,6 +367,7 @@ func _twice_a_second() -> void:
 		game.save()
 		return
 	_welcome()
+	_mention()
 	for one in out.ones:
 		var c := one.own
 		if not c.met:
@@ -421,6 +422,17 @@ func _welcome() -> void:
 		_glad(c.creature)
 	if not said and not known.is_empty() and known[0].name != "":
 		_lines.append(say("welcome_settled", known[0]))
+
+
+## Once, that there is a page for whoever moved in. A touch on what it sits on is for that thing, so it may never be asked there.
+func _mention() -> void:
+	if _here < 30.0 or game.sim.seen("kin_settled") or not game.nipper.leaves_room() or game.nipper.has_something_to_say():
+		return
+	for c: Dictionary in Kin.mine(game.sim):
+		if c.from == "settled" and c.name == "" and _home.animals.has(c.creature) and _home.animals[c.creature].visible:
+			game.sim.mark_seen("kin_settled")
+			game.nipper.later_here(say("no_name", c))
+			return
 
 
 func _glad(creature: String) -> void:
@@ -561,11 +573,6 @@ func _please(one: Critters.One) -> void:
 	game.crabs.sparkle(one.middle() + Vector3(0, 0.3, 0))
 	game.sound.shimmer(1.4)
 	game.hud.bump()
-
-
-## Whether one that settled has no name yet, so that a touch on it is likely meant for it.
-func wants_name(creature: String) -> bool:
-	return Kin.settled(game.sim, creature).get("name", "x") == ""
 
 
 ## One of those with a place of its own. Returns whether something was said about it.
