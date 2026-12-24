@@ -42,6 +42,7 @@ func _init(main: Node) -> void:
 ## Whether a touch belongs to the satchel. Call before anything else looks at it.
 func takes(event: InputEvent) -> bool:
 	if game.hud.is_open() or game.crabs.busy():  # Nothing is set down on the shell they are all waiting for.
+		_touching = false  # Somebody may have begun to talk under the finger. Its end isn't heard here, and the next touch is a new one.
 		return false
 	if game.hud.cloth.open or _touching:
 		_touch(event)

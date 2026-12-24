@@ -144,8 +144,13 @@ func camera_moves() -> void:
 func recentre() -> void:
 	var v: View = main.view
 	await until(func() -> bool: return main.hands._faced_from == INF and main.hands.lift_view() == 0.0 or main.mode != main.Mode.HOME or main.hud.cloth.open, "the view has gone back")
+	await let_them_finish()
 	for i in 3:
 		await wait(0.8)
+		if main.mode == main.Mode.HOME and main.hud.cloth.open:  # The last touch was for a table, or something else that opens the satchel.
+			await tap_at(Vector2(20, 300))
+			await until(func() -> bool: return not main.hud.cloth.open, "a touch beside it rolls the cloth up")
+			await wait(0.8)
 		if v.turn == 0.0 and v.slide.length() == 0.0 and v.zoom == 1.0:
 			return
 		var at := on_screen(main.person.global_position + Vector3(0, 0.9, 0))
@@ -234,7 +239,8 @@ func go_ashore() -> void:
 		await wait(0.5)
 		if main.mode != main.Mode.HOME:
 			break
-		if in_view(at + more) and touches_beach(at + more):
+		await let_them_finish()
+		if main.mode == main.Mode.HOME and in_view(at + more) and touches_beach(at + more):
 			await tap_at(at + more)
 	await until(func() -> bool: return main.mode == main.Mode.SHORE, "tapping the beach goes ashore at %s, tapped %s" % [sim.state.crab.place, at], 40.0)
 	await wait(1.5)
@@ -495,12 +501,36 @@ func tend_all() -> void:
 			await process_frame
 		# Somebody standing in front may have answered instead, or another plant. Then it is touched once more, as a player
 		# would. A touch that nothing answered is never tried again, because that is what this looks for.
-		if not done.call() and not main.chores.busy() and main.hud.toast_text() != "":
+		# Each of the four small crabs says hello to whoever comes near, so there can be a few in a row.
+		for again in 5:
+			if done.call() or main.chores.busy() or main.hud.toast_text() == "":
+				break
 			print("the %s at %s was not reached: \"%s\"" % [plant.id, Sim.tile_of(plant), main.hud.toast_text()])
+			await let_them_finish()
 			await wait(5.0)
+			main.hud.hush()
 			await tap_at(await sight_of(plant))
+			for f in 60:
+				if done.call() or main.chores.busy() or main.hud.toast_text() != "":
+					break
+				await process_frame
 		await until(done, "tending the %s at %s, %s" % [plant.id, Sim.tile_of(plant), aim], 15.0)
 		await wait(0.8)
+
+
+## A touch there is for the visitor who brings the post.
+func for_the_pelican(at: Vector2) -> bool:
+	return is_instance_valid(main.tides._pelican) and main.screen_gap(main.tides._pelican.global_position + Vector3(0, 0.75, 0), at) < main.REACH + 10.0
+
+
+## While somebody has a bubble over their head, the next touch is for that, wherever it lands.
+func let_them_finish() -> void:
+	for i in 12:
+		if not main.hud.has_bubble():
+			break
+		await tap_at(Vector2(195, 800))
+		await wait(0.5)
+	check(not main.hud.has_bubble(), "whoever spoke comes to an end")
 
 
 ## Where a touch is on this plant, once the view has been turned until nothing stands in front of it.
@@ -517,8 +547,8 @@ func sight_of(plant: Dictionary) -> Vector2:
 		for n in 15:  # Up the middle of it first, then beside that: with a table in front, only some of its leaves can be touched.
 			spot = on_screen(main.home.things[int(plant.uid)].global_position + Vector3(0, PlantModels.height(plant.id, int(plant.stage)) * [0.1, 0.5, 0.9][n % 3], 0))
 			spot = (spot + Vector2([0, -7, 7, -14, 14][n / 3], 0)).round()  # A finger is told in whole points.
-			if is_instance_valid(main.tides._pelican) and main.screen_gap(main.tides._pelican.global_position + Vector3(0, 0.75, 0), spot) < main.REACH + 10.0:
-				continue  # A touch there is for the visitor.
+			if for_the_pelican(spot):
+				continue
 			if main.hands.thing_at(spot) in [plant, sim.item_at(Sim.tile_of(plant))] and (main.hands.gap_to_thing < 15.0 or i == 6):  # Not one that only just counts.
 				if (i < 6 or n < 14) and ways.any(func(way: Vector2) -> bool: return main.hands.thing_at(spot + way).get("id") not in [plant.id, sim.item_at(Sim.tile_of(plant)).get("id")]):
 					continue  # Nor one where the wind may blow the next flower under the finger.
@@ -765,13 +795,14 @@ func visit_crab(suggest: bool) -> void:
 	for i in 14:
 		for y in range(130, 720, 20):
 			for x in range(20, 380, 20):
-				if eye == Vector2.ZERO and main.travel.eye_gap(Vector2(x, y)) < 30.0:
+				if eye == Vector2.ZERO and main.travel.eye_gap(Vector2(x, y)) < 30.0 and not for_the_pelican(Vector2(x, y)):
 					eye = Vector2(x, y)
 		if eye != Vector2.ZERO:
 			break
 		await drag(Vector2(120, 380), Vector2(200, 380))
 		await wait(0.6)
 	check(eye != Vector2.ZERO, "one of its eyes can be found from the garden")
+	await let_them_finish()
 	await tap_at(eye)
 	await until(func() -> bool: return main.travel.seated, "tapping its eye sits you beside it", 20.0)
 	await wait(4.0)
