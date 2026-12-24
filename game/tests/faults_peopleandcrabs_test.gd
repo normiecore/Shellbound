@@ -227,6 +227,11 @@ func case_the_next_leaf_is_as_large_as_the_last() -> void:
 	main.nipper._calm = 5.0
 	main.nipper._queue.clear()
 	main.nipper._small_news.clear()
+	for i in 36:  # By chance he can be where no leaf has room to land.
+		var t := Vector2i(i % 6, i / 6)
+		if main.nipper._open(t) and life._next_leaf(t, true):
+			main.nipper._place(t)
+			break
 	check(life._begin("leaf"), "a leaf comes down")
 	life._stage = 4  # On its way out already.
 	await until(func() -> bool: return life._leaf.scale.x < 0.8 or life.habit != "leaf", "it blows away")
