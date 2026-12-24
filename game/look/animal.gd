@@ -26,6 +26,8 @@ var climb := 0.0  ## Metres a second upwards, for wings.
 var near := Vector3.INF  ## What it is looking at, in its own space, or INF for nothing.
 var lids := 0.0  ## How far they are down, 0 to 1. For act() to set, for those with a face.
 var shut := false  ## Eyes closed. Set by act() while it sleeps.
+var young := 0.0  ## 1 is very small: a large head on a small body, and ears to grow into.
+var glad := 0.0  ## Seconds it will go on making something of somebody it knows. See Regulars.live().
 var mood := ""  ## One of Face.MOODS, for those with a face. "" is its usual self. It may be left on.
 var nature := ""  ## One of Face.NATURES: what this one is like, whatever its mood. "" is neither one thing nor another.
 var talking := 0.0  ## Seconds it will go on saying something.
@@ -159,6 +161,10 @@ func step(dt: float, gone := 0.0) -> void:
 			_blink = randf_range(2.4, 6.5)
 		if shut or _blink < 0.13:
 			swell("eyes", Vector3(1.0, 0.10, 1.0))
+	if young > 0.0:
+		swell("head", Vector3.ONE * (1.0 + 0.24 * young))
+		for ear: String in ["ear_l", "ear_r"]:
+			swell(ear, Vector3.ONE * (1.0 + 0.16 * young))
 	if not _face.is_empty():
 		_feel(dt)
 	var k := smoothstep(0.0, 1.0, _part_way)
