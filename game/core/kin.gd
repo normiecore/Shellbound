@@ -9,19 +9,17 @@ extends RefCounted
 ## bring something the next time.
 ##
 ## Saved as state.kin = {mine, next_uid, news, came}. Each of `mine` is {uid, id, kind, name, from, parents, came_utc, age,
-## cared, shared, day, done, pleased, want, met, favourite, knows, made, moments, lives, who, nature, story}:
+## cared, shared, day, done, pleased, want, met, favourite, knows, made, moments, lives, who, nature}:
 ##   id        whom it is in data/wildlife.json, and `kind` which of its colourings, by id, so that young can take after it
 ##   from      "alone", "settled" (then `creature` is its id in content.json), and later on "born", with the uids of `parents`
 ##   cared     days somebody was kind to it, which is what it grows by. `shared` counts them after it is grown, too
 ##   made      what the player made for it: {bowl: look, nest: look}, as core/pottery.gd saves a pot
 ##   lives     where: "home", or one day a place
-## and what makes it somebody, which nothing fills in yet. A home keeps whatever is there, so adding to these needs no new save:
-##   who       its character, by id, or "" for one with no part in a story
-##   nature    how it is, by id: what it says and does by itself goes by this
-##   story     how far each story of its own has come: {story: {step, since_utc, chose: {question: answer}}}
+##   who       its character, by id, or "" for one with no part in a story. What has come of that is not kept here
+##   nature    how it is, by id: what it says and does by itself goes by this. Nothing fills it in yet
 ## What it wears is not here: that stays with all other clothes (core/wardrobe.gd), under key().
 
-const GROWS := {"young": 3, "grown": 7}  ## Days somebody was kind to it.
+const GROWS := {"young": 7, "grown": 14}  ## Days somebody was kind to it.
 const HOUSE := {"bowl": "clay_bowl", "nest": "clay_nest"}
 const WHEEL := "potters_wheel"
 const RUNS := 2  ## Shared days before it comes running,
@@ -30,7 +28,7 @@ const FULL := 8  ## Things in the garden with which somebody may turn up on the 
 const MOMENTS := 24  ## As many as are kept.
 const USUAL := {"uid": 0, "id": "quokka", "kind": "", "name": "", "from": "alone", "creature": "", "parents": [], "came_utc": 0.0, "age": "grown", "cared": 0,
 	"shared": 0, "day": "", "done": false, "pleased": false, "want": "", "met": true, "favourite": "", "knows": false, "made": {}, "moments": [], "lives": "home",
-	"who": "", "nature": "", "story": {}}
+	"who": "", "nature": ""}
 
 static var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/kin.json"))
 
@@ -149,7 +147,7 @@ static func is_due(sim: Sim) -> bool:
 
 static func arrive(sim: Sim, now: float) -> Dictionary:
 	of(sim).came = true
-	return _new(sim, "quokka", "alone", now, {"age": "little", "met": false})
+	return _new(sim, "quokka", "alone", now, {"age": "little", "met": false, "who": "little_one"})
 
 
 ## Somebody has walked up to it. Now there is a reason for a wheel, so everybody knows how to make one.
@@ -402,6 +400,5 @@ static func mend(state: Dictionary, said: PackedStringArray) -> void:
 		if c.age not in ["little", "young", "grown"]:
 			said.append("kin.mine.%s.age" % c.id)
 			c.age = "little"
-		Mend._keep(c.story, "kin.mine.story", said, func(v: Variant) -> bool: return v is Dictionary)
 		Mend._keep(c.made, "kin.mine.made", said, func(v: Variant) -> bool: return v is Dictionary)
 		Mend._only(c.moments, "kin.mine.moments", said, func(m: Variant) -> bool: return m is Dictionary and m.get("what") is String and Mend.is_number(m.get("t")) and m.get("thing") is String)
