@@ -35,9 +35,6 @@ New
 - Something you have just made, sown or coloured can be put back.
 - Plant a row of seeds with one touch each.
 - When several plants want something, touch one, and the button beside it does the rest.
-- What you do ashore can turn up at home.
-- What animals and people say stands in a bubble over their heads. Touch to go on.
-- A small bubble over somebody's head means they have something new to say.
 - Somebody at the Sounding Caves gets about more than they used to.
 - There is a round door in the hill on Grass Shoulder.
 
@@ -58,7 +55,6 @@ Please try
 - Look through the new walls and roofs. Did you know where to go for what they take?
 - Touch around the rod, then begin on purpose. Does each do what you meant?
 - Draw something at home, then change your mind. Was Undo where you looked for it?
-- Talk to somebody, then go back to what you were doing. Was it easy to read, and plain who was speaking?
 
 ## 20261224.1014
 
