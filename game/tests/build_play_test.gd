@@ -6,7 +6,7 @@ extends "res://tests/faults_arranging_test.gd"
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
 		OS.set_environment("ONLY", ",".join(["a_new_home_has_no_button_yet", "ground_is_drawn_and_taken_away", "two_fingers_are_for_the_view", "the_phone_is_put_away_while_drawing",
-			"what_stands_in_the_garden_is_left_alone", "drawn_ground_is_not_picked_up_by_hand", "large_words_fit", "a_room_is_drawn_and_walked_into", "doors_go_where_a_wall_is_touched"]))
+			"what_stands_in_the_garden_is_left_alone", "drawn_ground_is_not_picked_up_by_hand", "large_words_fit", "a_room_is_drawn_and_walked_into", "doors_go_where_a_wall_is_touched", "nobody_walks_through_a_wall"]))
 
 
 func begun(items := [], plants := []) -> Dictionary:
@@ -202,3 +202,26 @@ func case_doors_go_where_a_wall_is_touched() -> void:
 	await tap_at(main.view.unproject_position(main.home.to_global(main.home.tile_middle(Vector2i(4, 3)) + Vector3(0, 1.2, 0.5))))
 	check(House.plan(sim).sides[Rims.line(Vector2i(4, 3), 2)][2] == "open", "now there is")
 	check(main.build.stroke == null and int(sim.state.bag.materials.driftwood) == wood, "and it costs nothing")
+
+
+## A minute at home with a room in the middle of it: the player, Nipper and the small crabs all go round by the door.
+func case_nobody_walks_through_a_wall() -> void:
+	await open_home(begun())
+	for t: Vector2i in [Vector2i(2, 2), Vector2i(3, 2), Vector2i(2, 3), Vector2i(3, 3)]:
+		Groundwork.change(sim, "wall_reed+turf", t, main.clock.now())
+	main.home.refresh()
+	var was := {}
+	for i in 1200:
+		if i % 150 == 0:
+			var goals := [Vector2i(3, 2), Vector2i(3, 1), Vector2i(1, 2), Vector2i(2, 3), Vector2i(4, 3)]
+			main.walker.go([goals[i / 150 % goals.size()]] as Array[Vector2i], false)
+		await process_frame
+		var now := {"player": main.walker.tile, "nipper": main.nipper._tile}
+		for p: SmallCrabs.Pal in main.crabs.at_home.pals:
+			if p.hop.is_empty() and not p.held and not p.rides:
+				now["crab %d" % int(p.c.uid)] = p.tile
+		for who: String in now:
+			var d: Vector2i = now[who] - was.get(who, now[who])
+			if d != Vector2i.ZERO and absi(d.x) <= 1 and absi(d.y) <= 1:
+				check(House.can_cross(sim, was[who], d), "%s goes through a wall from %s to %s" % [who, was[who], now[who]])
+		was = now
