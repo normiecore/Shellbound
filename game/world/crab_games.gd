@@ -21,6 +21,8 @@ var _time := 0.0  ## Seconds into this game.
 var _part := 0
 var _part_for := 0.0
 var _count := 0
+var _along := Vector3.ZERO  ## Which way a row goes.
+var _places := {}  ## The tile each one was sent to in a row for hats.
 var _trail: Array[Vector2i] = []
 
 
@@ -388,23 +390,24 @@ func _hats(_dt: float) -> bool:
 			var row := _row(players[0].tile, players.size())
 			if row.is_empty():
 				return false
+			_places.clear()
 			for i in players.size():
+				_places[players[i]] = row[i]
 				group.go(players[i], row[i], {"for": 30.0})
+			_along = Vector3(row[1].x - row[0].x, 0, row[1].y - row[0].y)
 			_go_on(1)
 		1:
 			if _part_for > 12.0:  # Whoever cannot get there is left out.
 				for p: SmallCrabs.Pal in players.filter(func(o: SmallCrabs.Pal) -> bool: return not _there(o)):
 					leave(p)
 			if _all_there():
+				for p: SmallCrabs.Pal in players.filter(func(o: SmallCrabs.Pal) -> bool: return o.tile != _places[o]):  # Something was in the way, and it stopped somewhere else.
+					leave(p)
 				if players.size() < 2:
 					return false
-				# Room for their elbows, from where each really stands: one that made way for another isn't in its order any more.
-				var mid := Vector3.ZERO
-				for p in players:
-					mid += group._middle.call(p.tile) / players.size()
-				for p in players:
-					group.face_us(p)
-					p.nudge = ((group._middle.call(p.tile) - mid) * Vector3(1, 0, 1)).limit_length(1.0) * 0.22
+				for i in players.size():
+					group.face_us(players[i])
+					players[i].nudge = _along * (i - (players.size() - 1) * 0.5) * 0.22  # Room for their elbows.
 				_go_on(2)
 				_part_for = 9.0
 		2:
