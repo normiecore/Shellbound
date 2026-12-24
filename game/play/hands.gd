@@ -933,6 +933,8 @@ func _use_small(job: Dictionary, at: Vector2) -> bool:
 		return game.dressing.drop_dye(job.id, at) or game.arrange.dye_at(job.id, [at, finger])
 	if job.how == "gift" and game.crabs.fed(job.id, at, finger):
 		return true
+	if job.how == "gift" and game.kin.fed(job.id, at, finger):
+		return true
 	if game.mode != game.Mode.HOME:
 		return false
 	for where: Vector2 in [at, finger]:

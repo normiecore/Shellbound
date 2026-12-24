@@ -60,6 +60,12 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 		"clay_vase":
 			_vase(thing)
 			return true
+		"clay_bowl":
+			go_to(thing, game.kin.at_bowl.bind(int(thing.uid)))
+			return true
+		"clay_nest":
+			go_to(thing, game.kin.at_nest.bind(int(thing.uid)))
+			return true
 	return false
 
 
@@ -144,7 +150,14 @@ func _begin(uid: int) -> void:
 	potting.felt.connect(_felt)
 	potting.done.connect(_leave)
 	potting.kept.connect(_keep_pot)
-	if not game.sim.seen("potted"):
+	potting.turned_into.connect(_says_what)
+	if Kin.makes_for(game.sim):
+		potting.could = Pottery.MAKES.keys()
+		var wanted := Kin.wants_made(game.sim)
+		if wanted != "":
+			potting.make(wanted)
+			_says_what()
+	elif not game.sim.seen("potted"):
 		potting.help = line("shape")
 	game.hud.hush()
 	game.hud.framing = true
@@ -168,6 +181,11 @@ func _clear_the_way(wheel: Dictionary) -> void:
 		if along > 0.45 and along < NEAR + 1.2 and (to - way * along).length() < 1.25:
 			_hidden.append(uid)
 			game.home.show_thing(uid, false)
+
+
+func _says_what() -> void:
+	potting.help = line("for_" + potting.makes)
+	_redraw = true
 
 
 func _changed() -> void:
@@ -283,13 +301,14 @@ func _leave() -> void:
 func _keep_pot() -> void:
 	var from := node_of(_pot).to_global(Models.HEAD)
 	var wheel := _pot
-	var pot := Pottery.fire(game.sim, potting.clay())
+	var makes := potting.makes
+	var pot := Pottery.fire(game.sim, potting.clay(), makes)
 	if pot.is_empty():
-		potting.help = line("no_clay")
+		potting.help = line("no_grass" if makes == "nest" and Pottery.can_pay(game.sim) else "no_clay")
 		return
 	var flying := Node3D.new()
 	game.add_child(flying)
-	game.look.put_mesh(PotteryModels.pot(pot.look), flying).scale = Vector3.ONE / Pottery.GROWS
+	game.look.put_mesh(PotteryModels.made(pot.id, pot.look), flying).scale = Vector3.ONE / (Pottery.NEST_GROWS if makes == "nest" else Pottery.GROWS)
 	flying.global_position = from
 	_open = 0.0
 	_leave()
@@ -304,7 +323,7 @@ func _keep_pot() -> void:
 	t.tween_property(flying, "global_position", from + Vector3(0, 0.22, 0), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_interval(0.25)
 	t.tween_callback(func() -> void: game.into_satchel(flying, flying.queue_free))
-	say("kept_pot" if pot.id == "clay_pot" else "kept_vase")
+	say({"clay_pot": "kept_pot", "clay_vase": "kept_vase", "clay_bowl": "kept_bowl", "clay_nest": "kept_nest"}[pot.id])
 
 
 # --- A vase -------------------------------------------------------------------------------------------------------

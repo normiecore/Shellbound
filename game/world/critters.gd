@@ -47,6 +47,8 @@ class One:
 	var hop := 0.0
 	var on_step := {}  ## Hopping up or down a ledge: {from, to, t}
 	var level := 0.0  ## Height of the water it is in.
+	var as_big := 1.0  ## Beside a grown one.
+	var own := {}  ## Who it is, if it is somebody who lives here (core/kin.gd).
 	var owed := 0.0  ## Seconds since it was last posed.
 
 	func middle() -> Vector3:
@@ -203,7 +205,7 @@ func _bring() -> void:
 		return
 	var one: One = _coming.pop_front()
 	one.node = Animal.make(_look, one.id, one.kind)
-	one.node.scale = Vector3.ONE * Regulars.grown(one.id)
+	one.node.scale = Vector3.ONE * Regulars.grown(one.id) * one.as_big
 	one.node.set_meta("no_shadow", true)
 	add_child(one.node)
 	one.node.rotation.y = one.yaw
@@ -217,7 +219,7 @@ func _bring() -> void:
 func _arrive(one: One) -> void:
 	if one.spot in SWIMS or not _has_wings(one):
 		one.node.scale = Vector3.ONE * 0.05
-		one.node.create_tween().tween_property(one.node, "scale", Vector3.ONE * Regulars.grown(one.id), 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		one.node.create_tween().tween_property(one.node, "scale", Vector3.ONE * Regulars.grown(one.id) * one.as_big, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		return
 	var to := one.node.position
 	one.node.position += Vector3(6, 5, 5).rotated(Vector3.UP, _r.randf() * TAU)
@@ -445,7 +447,7 @@ func step(dt: float, now: Dictionary) -> void:
 				one.node.step(one.owed, gone)
 				one.owed = 0.0
 		_note(one, seen, dt)
-		if n < many.instance_count and one.flight.is_empty() and one.spot not in ["air", "flit", "shallows", "afloat", "pool", "bough", "ledge", "post", "perch", "bowl", "basin"]:
+		if n < many.instance_count and one.flight.is_empty() and one.spot not in ["air", "flit", "shallows", "afloat", "pool", "bough", "ledge", "post", "perch", "bowl", "basin", "nest"]:
 			var s := one.size * 0.78 * (1.0 - 0.5 * clampf(one.hop * 3.0, 0.0, 1.0))
 			many.set_instance_transform(n, Transform3D(Basis(Vector3.UP, one.node.rotation.y).scaled_local(Vector3(s * 0.8, 1, s)), one.node.position - Vector3(0, one.hop, 0)))
 			n += 1

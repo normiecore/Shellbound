@@ -108,7 +108,10 @@ func _alive() -> Array:
 	if game.shore:
 		for p: Node3D in game.shore.people.values():
 			some.append([p, 1.2])
-	elif game.home.bartle:
+	else:
+		for n: Node3D in game.kin.seen():
+			some.append([n, 0.3])
+	if game.shore == null and game.home.bartle:
 		some.append([game.home.bartle, 1.2])
 	some.append([game.nipper.body, 0.3])
 	return some

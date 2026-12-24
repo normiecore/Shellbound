@@ -13,6 +13,8 @@ page is not about it.
 ## Next build
 
 New
+- Animals that live at your home can have a name, and each has a page. Somebody may turn up who needs a little looking after.
+- A potter's wheel comes sooner, and makes more than pots.
 - In mind now keeps everything anybody has asked for or mentioned, under the place it belongs to, with its steps. What you finish moves to Done. It's in the satchel, and under the line at the top left.
 - New pictures on the round buttons.
 - Build upwards: a floor above your rooms, with a balcony if you like. The button is over the tray, on Walls.
@@ -35,6 +37,7 @@ Fixed
 - Turning the view no longer starts things or takes you away by accident.
 
 Please try
+- Give somebody at home a name. Do you want to look in on them the next day?
 - Look for something Nipper mentioned earlier. Was it where you expected?
 - Grow a few different plants and leave them a day. Did anything happen that you didn't expect?
 - Build a floor above, then go up and put something there. Was it clear how?
