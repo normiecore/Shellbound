@@ -1,0 +1,125 @@
+extends "res://tests/faults.gd"
+## What somebody who has never seen a thing needs: its name, a word about it, and where to go instead when it says no.
+## Quick rules for every pull request. tests/stranger.gd tries every single thing by touch, before a build.
+
+const SMALL := [["gift", "pigface"], ["gift", "taro"], ["gift", "sea_spinach"], ["keepsake", "k_key"]]
+
+
+func has(how: String, id: String) -> int:
+	match how:
+		"gift":
+			return int(sim.state.bag.gifts.get(id, 0))
+		"dish":
+			return int(sim.state.kitchen.dishes.get(id, 0))
+	return sim.state.bag.keepsakes.count(id)
+
+
+func fill_satchel(dish: String) -> void:
+	sim.state.bag.gifts = {"taro": 3, "pigface": 3, "sea_spinach": 3}
+	sim.state.bag.keepsakes = ["k_key"]
+	sim.state.kitchen.dishes = {dish: 3}
+
+
+func on_it(id: String) -> Vector2:
+	return on_screen(main.home.things[int(thing(id).uid)].global_transform * ObjectModels.touch_points(id)[0])
+
+
+func named(id: String) -> bool:
+	return main.hud.label_rect(main.content.name_of(id)).has_area()
+
+
+## Lets go of something small over a thing, the way a finger would, and says what was said.
+func drop_on(id: String, how: String, what: String) -> String:
+	main.hud.hush()
+	check(main.hands.take_out(how, what), "%s comes out of the satchel" % what)
+	for i in 14:  # The view comes up towards the crab's face meanwhile.
+		main.hands.finger = on_it(id) + Vector2(0, Hands.ABOVE * 0.6)  # What is held hangs above the finger.
+		await wait(0.1)
+	main.hands.let_go()
+	await wait(0.3)
+	return main.hud.toast_text()
+
+
+func case_everything_has_a_name_and_a_word_about_it() -> void:
+	var seen := {}
+	for id: String in main.content.objects:
+		var name: String = main.content.name_of(id)
+		check(name.strip_edges() != "" and not seen.has(name) or main.content.objects[id].get("found", false), "%s has a name of its own: \"%s\"" % [id, name])
+		seen[name] = true
+		check(str(main.words.objects.get(id, "")) != "", "%s says something about itself when it is touched" % id)
+	for id: String in main.content.plants:
+		check(main.content.name_of(id) != "" and str(main.words.plants.get(id, "")) != "", "%s has a name and a word about it" % id)
+	for kind: String in sim.state.bag.materials:
+		check(main.words.home.stuff.has(kind) and main.words.home.stuff_where.what.has(kind), "%s says what it is for" % kind)
+
+
+## Whoever is sent somewhere by HomeSet.takes must find it taken there, and nothing that takes something may be left out.
+func case_what_is_said_to_take_something_does() -> void:
+	var dish: String = Kitchen.dishes().keys()[0]
+	var ids: Array = main.content.objects.keys().filter(func(id: String) -> bool: return main.content.layer_of(id) == Content.SOLID and not Sites.is_site(id))
+	var left_out := []
+	for from in range(0, ids.size(), 4):
+		var some: Array = ids.slice(from, from + 4)
+		await quiet_home(range(some.size()).map(func(i: int) -> Array: return [some[i], i % 2 * 3, i / 2 * 3]))
+		for id: String in some:
+			var it := thing(id)
+			if it.is_empty():
+				left_out.append(id)
+				continue
+			for each: Array in SMALL + [["dish", dish]]:
+				fill_satchel(dish)
+				it = thing(id)
+				var says: bool = main.uses.takes(it, each[0], each[1])
+				var had := has(each[0], each[1])
+				if it.id == "table" and each[0] == "gift":
+					main.uses.lay(it, each[0], each[1])
+				elif not main.uses.given(it, each[0], each[1]):
+					main.furniture.given(it, each[0], each[1])
+				await process_frame
+				check(says == (has(each[0], each[1]) < had), "%s %s %s, as it says" % [id, "takes" if says else "doesn't take", each[1]])
+				main.walker.stop()
+	check(left_out.size() < 5, "nearly everything was tried, not %s" % [left_out])
+
+
+func case_what_is_touched_says_its_name() -> void:
+	for id: String in ["lantern", "water_bowl", "bunting", "parasol", "pot", "fence"]:
+		await quiet_home([[id, 2, 2]])
+		main.nipper.body.visible = false
+		check(not named(id), "%s isn't named before it is touched" % id)
+		await tap_at(on_it(id))
+		await wait(0.2)
+		check(named(id), "a touched %s has its name over it" % id)
+		await wait(main.NAMED + 0.5)
+		check(not named(id), "and it goes by itself")
+
+
+func case_what_is_refused_says_where_it_goes() -> void:
+	var dish: String = Kitchen.dishes().keys()[0]
+	await quiet_home([["lantern", 2, 2], ["table", 0, 3], ["flower_stand", 4, 3], ["feeder", 5, 0]])
+	main.nipper.body.visible = false
+	fill_satchel(dish)
+	var said := await drop_on("lantern", "gift", "pigface")
+	check(has("gift", "pigface") == 3, "a lantern has no use for flowers")
+	check("table" in said and "flower stand" in said and "Biscuit" in said, "it says where flowers go: %s" % said)
+	said = await drop_on("lantern", "dish", dish)
+	check(has("dish", dish) == 3 and "yourself" in said and "table" in said, "and where a meal goes: %s" % said)
+	await quiet_home([["lantern", 2, 2]])
+	main.nipper.body.visible = false
+	fill_satchel(dish)
+	said = await drop_on("lantern", "gift", "taro")
+	check("Biscuit" in said and "table" not in said, "only what is really at home is named: %s" % said)
+
+
+func case_an_empty_bed_says_it_can_be_planted_in() -> void:
+	for id: String in ["trough", "clay_pot"]:
+		await quiet_home([[id, 2, 2]])
+		main.nipper.body.visible = false
+		sim.state.bag.seeds = {}
+		await tap_at(on_it(id))
+		await wait(0.5)
+		check("plant in it" in main.hud.toast_text(), "without a seed %s says what it is for: %s" % [id, main.hud.toast_text()])
+		await wait(5.0)
+		sim.state.bag.seeds = {"taro": 1}
+		await tap_at(on_it(id))
+		await wait(0.8)
+		check(main.hud.cloth.open, "with one, the seeds are laid out for %s" % id)

@@ -45,6 +45,11 @@ func touch_ground(thing: Dictionary, tile: Vector2i, at: Vector2) -> bool:
 	return one != null and game.content.is_ground(thing.id) and one.touch_ground(thing, tile, at)
 
 
+func takes(thing: Dictionary, how: String, id: String) -> bool:
+	var one := _set_of(thing)
+	return one != null and one.takes(thing, how, id)
+
+
 func given(thing: Dictionary, how: String, id: String) -> bool:
 	var one := _set_of(thing)
 	return one != null and one.given(thing, how, id)

@@ -150,6 +150,12 @@ func take(thing: Dictionary, i: int) -> void:
 
 
 ## Let go over it out of the satchel.
+func takes(thing: Dictionary, how: String, id: String) -> bool:
+	if room(thing) == 0 or how_many(thing) >= room(thing):
+		return false
+	return how == "keepsake" and Shelf.fits(thing, id) if Shelf.room(thing) > 0 else Holds.fits(thing, how, id)
+
+
 func given(thing: Dictionary, how: String, id: String) -> bool:
 	if room(thing) == 0 or how not in ["dish", "gift", "keepsake"]:
 		return false
