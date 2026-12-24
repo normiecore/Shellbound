@@ -49,6 +49,10 @@
    {"text": "Look under Nell's stairs", "after": [{"seen": "cupboard_open"}], "done": {"seen": "cup_found"}, "idea": "cupboard"},
    {"text": "Take it out to Nell", "after": [{"seen": "cup_found"}], "done": {"seen": "told:cup"}, "idea": "jetty"}]},
   {"id": "doorstep", "place": "home", "kind": "find", "title": "The straight edge at the back", "after": [{"terrace": "terrace_3"}], "steps": [
-   {"text": "Brush off the edge at the back", "done": {"secret": "s_doorway"}, "idea": "doorstep"}]}
- ]
+   {"text": "Brush off the edge at the back", "done": {"secret": "s_doorway"}, "idea": "doorstep"}]},
+  {"id": "burrows", "place": "burrows", "kind": "try", "title": "Joining up the burrows", "after": [{"chapter": "doris:wants"}], "steps": [
+   {"text": "Go in at the round door on Grass Shoulder", "done": {"been": "burrows"}, "idea": "burrows"},
+   {"text": "Help dig where the earth is heaped up", "after": [{"been": "burrows"}], "done": {"did": "doris:dug", "n": 3}, "idea": "earth"}
+   ]}
+]
 }

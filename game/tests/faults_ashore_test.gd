@@ -135,3 +135,19 @@ func case_the_stone_is_solid() -> void:
 	await until(func() -> bool: return main.hud.toast_text() == main.words.tales.boulder_push, "touching it where it is now")
 	check(from_the_stone() > 1.9, "and beside it afterwards (%.2f m)" % from_the_stone())
 	check(main.shore.can_walk(Vector2i(4, 7)) and main.shore.can_walk(Vector2i(4, 8)), "and the way in is open")
+
+
+## Put away on a beach for weeks, the crab made every walk it would have made with somebody there.
+func case_weeks_away_on_a_beach_are_like_weeks_away_at_home() -> void:
+	await home_at("long_sand")
+	await down()
+	var told := []
+	var hear := func(kind: String, id: String) -> void:
+		if kind in ["left", "arrived"]:
+			told.append(id)
+	sim.happened.connect(hear)
+	await put_away(21.0 * 24.0)
+	await until(func() -> bool: return main.mode == main.Mode.HOME, "the game comes back")
+	sim.happened.disconnect(hear)
+	check(main.mode == main.Mode.HOME and not sim.ashore, "the player is home again")
+	check(told.is_empty(), "no walk is told as if somebody had been there: %s" % [told])

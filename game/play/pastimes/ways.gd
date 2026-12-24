@@ -94,6 +94,7 @@ func _dig() -> void:
 	var n := Named.did(game.sim, "doris", "dug")
 	Named.do(game.sim, "doris", "dug", game.clock.now())
 	game.sound.play("found")
+	game.whereabouts.begin()  # She goes on to the next.
 	game.hud.say(game.words.ways.dug[mini(n, game.words.ways.dug.size() - 1)], 5.0)
 	game.save()
 

@@ -109,12 +109,17 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 	if pool == "dunes":
 		if not sim.been_to(pool) and sim.seen("made"):
 			_add(out, "dunes", "spot:way_in")
+	elif pool == "burrows":
+		if not sim.been_to(pool) and sim.seen("made") and Named.is_told(sim, "doris", "wants"):
+			_add(out, "burrows", "spot:burrow_door")
 	elif pool != "" and not sim.been_to(pool):
 		_add(out, "pool", "path")
 	elif pool == "green_pool" and not sim.state.people.has("olive"):
 		_add(out, "pool_again", "path")
 	if place == "green_pool":
 		_pool(sim, out)
+	if place == "burrows" and Named.is_told(sim, "doris", "wants") and Named.did(sim, "doris", "dug") < Burrows.DIGS.size():
+		_add(out, "earth", "spot:" + Burrows.DIGS[Named.did(sim, "doris", "dug")])
 	if Berg.is_at(sim, place) and not Berg.lying(sim, false).is_empty():
 		_add(out, "ice", "berg")
 	if lying == 0 and got > 0:  # Nobody should go on looking for what isn't there.
@@ -407,10 +412,9 @@ static func _finds_at_home(sim: Sim, out: Array) -> void:
 		_add(out, "doorstep", "doorstep")
 	var sock: String = Tales.of(sim).sock
 	if sock == "held" or sock == "hung" and Tales.socks_at_home(sim) == 2:
-		for item: Dictionary in sim.state.home.items:
-			if item.id == "washing_line":
-				_add(out, "sock" if sock == "held" else "pair", "thing", {}, {"uid": int(item.uid)})
-				break
+		var line := Tales.line_of(sim)
+		if not line.is_empty():
+			_add(out, "sock" if sock == "held" else "pair", "thing", {}, {"uid": int(line.uid)})
 
 
 # --- Any other time ---------------------------------------------------------------------------------------------------
@@ -428,10 +432,15 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 		if here.is_empty() or int(here.get("visits", 0)) == 0:
 			_add(out, "new_beach", "beach", {"place": sim.content.place_in(place)})
 		elif sim.content.inland_of(place) != "" and not sim.been_to(sim.content.inland_of(place)):
-			if sim.content.inland_of(place) != "dunes":
-				_add(out, "pool_home", "beach")
-			elif sim.seen("made"):
-				_add(out, "dunes_home", "beach")
+			match sim.content.inland_of(place):
+				"dunes":
+					if sim.seen("made"):
+						_add(out, "dunes_home", "beach")
+				"burrows":  # A door in a hill is found by whoever goes up there, until somebody has spoken of it.
+					if sim.seen("made") and Named.is_told(sim, "doris", "wants"):
+						_add(out, "burrows_home", "beach")
+				_:
+					_add(out, "pool_home", "beach")
 		if place == "river_mouth" and sim.seen("made") and sim.content.secrets.has("s_hook") and "s_hook" not in sim.state.secrets and int(here.get("visits", 0)) > (0 if sim.seen("hook") else 1):
 			_add(out, "hook", "hook")
 	if not sim.crabs.mine().is_empty() and not sim.seen("crab_book"):  # Once somebody small lives here, there is a book they are in.
