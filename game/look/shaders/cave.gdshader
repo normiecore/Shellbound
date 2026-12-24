@@ -9,6 +9,8 @@ global uniform float g_night;
 global uniform vec2 g_fog;
 uniform sampler2D brush : repeat_enable, filter_linear_mipmap;
 uniform float opened = 0.0;  // 1 when the stone has gone from the second mouth.
+uniform float round_at = 0.0;  // Light that goes once round the walls when the cave sings, 0 to 1.
+uniform float round_strong = 0.0;
 varying vec3 here;
 varying vec3 facing;
 varying vec3 world;
@@ -55,6 +57,10 @@ void fragment() {
 		lit += sky * (0.03 + 0.26 * in_);
 		float beam = opened * exp(-pow((here.x + 2.2) / 2.6, 2.0)) * smoothstep(4.6, 2.4, here.y);
 		lit += sky * vec3(1.0, 0.86, 0.68) * beam * (0.35 + 0.65 * max(n.z, 0.0)) * 0.95;
+		if (round_strong > 0.0) {
+			float way = atan(here.x, -here.z - 3.0) / 3.1416 - mix(-1.2, 1.2, round_at);
+			lit += vec3(1.0, 0.72, 0.36) * round_strong * exp(-way * way * 14.0) * (0.35 + 0.9 * web) * smoothstep(0.4, 1.2, here.y) * smoothstep(5.0, 2.0, here.y);
+		}
 		col = base * lit * mix(0.35, 1.0, open_ * open_) * 1.25;
 		// Wet stone.
 		float q = max(dot(n, normalize(vec3(0.2, 0.5, 0.8) + eye)), 0.0);
