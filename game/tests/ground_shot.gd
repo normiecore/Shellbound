@@ -29,10 +29,13 @@ func _initialize() -> void:
 		sim.state.bag.materials.stone = 40
 		for t: Array in [[2, 5], [3, 5], [4, 5], [4, 4], [2, 4], [3, 4], [2, 3], [5, 2]]:
 			Groundwork.change(sim, "water" if t[0] < 5 else "sand", Vector2i(t[0], t[1]), main.clock.now() - 9000.0)
+		for i in 24:  # The lawn above, in four parts.
+			for what: String in [["moss", "soil", "stone", "moss"][i / 6]]:
+				Groundwork.change(sim, what, Vector2i(i / 3, -4 + i % 3), main.clock.now() - 9000.0)
 	sim.state.bag.materials = {"driftwood": 14, "stone": 12, "fibre": 22}
 	main.home.refresh()
 	main.light_override = "day"
-	for name: String in args.slice(1):
+	for name: String in Array(args.slice(1)).filter(func(n: String) -> bool: return n != "dusk"):
 		main.build.close()
 		main.view.recentre()
 		main.hud.hush()
@@ -54,6 +57,9 @@ func _initialize() -> void:
 				await process_frame
 		if name == "animals":
 			main.build.close()
+			main.light_override = "dusk" if "dusk" in args else "day"
+			await _wait(20)
+			main.wildlife._came.clear()
 			main.wildlife._patches = {"none": []}
 			main.wildlife._laid = 0
 			await _wait(150)

@@ -256,6 +256,10 @@ func case_somebody_comes_for_a_patch() -> void:
 		await wait(0.5)
 		for one: Critters.One in main.wildlife.at_home.ones:
 			check(one.spot in Critters.SWIMS or not Groundwork.is_wet(sim, one.tile) or one.flight.get("away", false), "%s keeps its feet dry" % one.id)
+	for tile: Vector2i in [Vector2i(0, 5), Vector2i(1, 5), Vector2i(0, 4), Vector2i(2, 5), Vector2i(3, 5)]:  # Round where they are looked for from.
+		Groundwork.change(sim, "soil", tile, main.clock.now())
+	main.home.refresh()
+	await until(func() -> bool: return animals.call().any(func(o: Critters.One) -> bool: return o.on == "soil"), "somebody comes for the soil behind the pond", 8.0)
 	for tile: Vector2i in pond:
 		Groundwork.change(sim, Groundwork.REMOVE, tile, main.clock.now())
 	main.home.refresh()

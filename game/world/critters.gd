@@ -296,15 +296,22 @@ static func _room(id: String) -> bool:
 	return float(Animal.code(id).ABOUT.size) > 0.8
 
 
-## Tiles of one sort, not too near where somebody steps ashore and not out of sight behind everything.
+## Tiles of one sort, not too near where somebody steps ashore and not out of sight behind everything. For ground that was
+## drawn at home, `on`, it is anywhere on that or beside it, whether or not the player can get there on foot.
 func _land_tiles(spot: String, keep_off: Dictionary, entry: Vector2i, room: bool, on := "") -> Array:
 	var out := []
+	if on != "":
+		var near := {}
+		for t: Vector2i in grounds.get(on, []):
+			for d: Vector2i in AROUND if spot == "edge" else [Vector2i.ZERO]:
+				near[t + d] = true
+		return near.keys().filter(func(t: Vector2i) -> bool: return _open.call(t) and not keep_off.has(t) and (not room or _has_room(t, spot, keep_off)))
 	for t in _tiles_from(entry):
 		var far: int = maxi(absi(t.x - entry.x), absi(t.y - entry.y))
-		if far < apart and on == "" or on != "" and spot != "edge" and t not in grounds.get(on, []) or keep_off.has(t) or room and not _has_room(t, spot, keep_off):
+		if far < apart or keep_off.has(t) or room and not _has_room(t, spot, keep_off):
 			continue
 		var by_water := AROUND.any(func(d: Vector2i) -> bool: return _wet.has(t + d))
-		if spot == "edge" and by_water or spot == "sand" and _middle.call(t).y < 0.5 or spot == "ground" and (on != "" or not by_water):
+		if spot == "edge" and by_water or spot == "sand" and _middle.call(t).y < 0.5 or spot == "ground" and not by_water:
 			out.append(t)
 	return out
 
@@ -350,6 +357,8 @@ func _reach(one: One, keep_off: Dictionary) -> Dictionary:
 			if out.has(t) or keep_off.has(t) or (t - one.tile).length() > 5.5 or not _open.call(t):
 				continue
 			if absf((_middle.call(here) as Vector3).y - (_middle.call(t) as Vector3).y) > step:
+				continue
+			if one.on != "" and one.spot == "ground" and t not in grounds.get(one.on, []):
 				continue
 			if one.spot == "edge" and not AROUND.any(func(e: Vector2i) -> bool: return _wet.has(t + e)):
 				continue
