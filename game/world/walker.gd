@@ -3,6 +3,7 @@ extends RefCounted
 ## Moves a person over tiles: finds a way round things, hops up and down ledges, then does what it came to do.
 
 const SPEED := 2.9
+const CLIMB := 1.5  ## Seconds on the stairs.
 const HOP := 0.3  ## Height differences above this are jumped.
 
 var person: PersonModel
@@ -42,7 +43,10 @@ func enter(at: Vector2i, middle: Callable, open: Callable) -> void:
 func stop() -> void:
 	errand += 1
 	if _t > 0.0:
-		_path = _path.slice(0, 1)
+		var n := 1
+		while n < _path.size() and _is_stair(_path[n - 1]):  # Nobody stays on the stairs.
+			n += 1
+		_path = _path.slice(0, n)
 	elif is_walking():  # Sent somewhere a moment ago, perhaps from between two tiles.
 		_path = _way_back()
 	_then = Callable()
@@ -112,7 +116,12 @@ func next_tile() -> Vector2i:
 
 ## Whether nothing has been put where they stand or are about to walk.
 func is_way_open() -> bool:
-	return ([tile] + _path).all(_open)
+	return ([tile] + _path).all(func(t: Vector2i) -> bool: return _open.call(t) or _is_stair(t))
+
+
+func _is_stair(t: Vector2i) -> bool:
+	var ground: Object = _middle.get_object()
+	return ground is Home and House.is_stair((ground as Home).sim, t)
 
 
 ## Go to a tile, or beside it if `beside`, then face it and call `then`.
@@ -134,10 +143,10 @@ func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
 		total += _middle.call(t)
 	_face = total / targets.size() if beside else null
 	var start := tile
-	var path := find_path(tile, ends)
+	var path := find_path(tile, ends, {}, {}, true)
 	if beside and eye.is_valid():
 		var clear := _not_in_front(ends)
-		var round_it := find_path(tile, clear)
+		var round_it := find_path(tile, clear, {}, {}, true)
 		if clear.has(tile) or not round_it.is_empty() and round_it.size() <= path.size() + 3:
 			path = round_it
 	if path.is_empty() and not ends.has(tile):
@@ -178,8 +187,8 @@ func can_cross(from: Vector2i, d: Vector2i) -> bool:
 
 
 ## Shortest way from `start` to any of `ends`, not including `start`. Corners are never cut. `came` fills with every tile
-## that was reached on the way there.
-func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}) -> Array[Vector2i]:
+## that was reached on the way there. Only with `climbs` does it use stairs: up or down them and off again.
+func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}, climbs := false) -> Array[Vector2i]:
 	came[start] = start
 	var queue: Array[Vector2i] = [start]
 	var out: Array[Vector2i] = []
@@ -191,7 +200,16 @@ func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}) -> Ar
 		head += 1
 		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
 			var next := here + d
-			if came.has(next) or avoid.has(next) or not _open.call(next):
+			if came.has(next) or avoid.has(next):
+				continue
+			if climbs and not (d.x and d.y) and _is_stair(next) and can_cross(here, d):
+				var far := House.other_end((_middle.get_object() as Home).sim, next)
+				if not came.has(far):
+					came[next] = here
+					came[far] = next
+					queue.append(far)
+				continue
+			if not _open.call(next) or d.x and d.y and _is_stair(here):
 				continue
 			if d.x and d.y and not (_open.call(here + Vector2i(d.x, 0)) and _open.call(here + Vector2i(0, d.y))):
 				continue
@@ -239,6 +257,9 @@ func step(dt: float) -> void:
 			_finish()
 		return
 	var to: Vector3 = _middle.call(_path[0])
+	if House.is_up(tile) != House.is_up(_path[0]) and _is_stair(tile):
+		_climb(dt, to)
+		return
 	var flat := Vector2(to.x - _from.x, to.z - _from.z).length()
 	_t += dt * SPEED * _brisk / maxf(flat, 0.4)
 	_turn_to(to, 1.0 - exp(-dt * 14.0))
@@ -248,8 +269,24 @@ func step(dt: float) -> void:
 		p.y = lerpf(_from.y, to.y, smoothstep(0.1, 0.75, _t)) + sin(minf(_t, 1.0) * PI) * 0.4
 	person.position = p
 	if _t >= 1.0:
-		tile = _path.pop_front()
-		_from = to
-		_t = 0.0
-		if _path.is_empty():
-			_finish()
+		_arrive(to)
+
+
+func _arrive(at: Vector3) -> void:
+	tile = _path.pop_front()
+	_from = at
+	_t = 0.0
+	if _path.is_empty():
+		_finish()
+
+
+## Round and round on the stairs.
+func _climb(dt: float, to: Vector3) -> void:
+	_t = minf(1.0, _t + dt / CLIMB)
+	var foot := Vector3(to.x, minf(to.y, _from.y), to.z)
+	var up := to.y > _from.y
+	var before := person.position
+	person.position = foot + HouseView.on_stairs(_t if up else 1.0 - _t)
+	_turn_to(person.position + (person.position - before) * Vector3(30, 0, 30), 1.0 - exp(-dt * 14.0))
+	if _t >= 1.0:
+		_arrive(to)

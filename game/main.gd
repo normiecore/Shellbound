@@ -519,7 +519,8 @@ func _process(dt: float) -> void:
 	if Engine.get_process_frames() % 10 == 0:
 		hud.no_sky = _land_behind(hud.hint_at()) or (mode == Mode.SHORE and sim.walked_in != "")  # The pool has rock all round.
 	here_home().houses.how = build.house_view() if build.on else (HouseView.INSIDE if hands.busy() else HouseView.WHOLE)
-	here_home().houses.step(walker.tile if mode == Mode.HOME else Vector2i(-99, 0), here_home().to_local(view.global_position))
+	here_home().houses.high = build.is_high() if build.on else (hands.is_high() if hands.busy() else House.is_up(walker.tile))
+	here_home().look_in(walker.tile if mode == Mode.HOME and not build.on else Vector2i(-99, 0), here_home().to_local(view.global_position))
 	home.animate(_time, dt, person.position if shore == null else Vector3(99, 0, 99), light_now() in ["dusk", "night"], crab_is_moving())
 	_animate_whale(dt)
 	_animate_drops(dt)
@@ -741,8 +742,10 @@ func _aim_view(dt: float) -> void:
 			_open_out(1.5)
 	else:
 		# Between the player and the middle of their terrace, and all the way to the player when close.
-		var r: Rect2i = Content.TERRACE_RECTS.get(here_sim().terrace_of(walker.tile), Content.TERRACE_RECTS.terrace_1)
+		var r: Rect2i = Content.TERRACE_RECTS.get(here_sim().terrace_of(House.down(walker.tile)), Content.TERRACE_RECTS.terrace_1)
 		var middle := here_home().to_global((here_home().tile_middle(r.position) + here_home().tile_middle(r.end - Vector2i.ONE)) * 0.5)
+		if House.is_up(walker.tile):
+			middle.y += HouseView.STOREY
 		var there := middle.lerp(person.global_position, clampf(1.5 - view.zoom, 0.5, 1.0))
 		view.follow(dt, crab.yaw(), there + Vector3(0, 0.4, 0))
 	view.pace = lerpf(view.pace, 2.2, 1.0 - exp(-dt * 0.8))
@@ -854,7 +857,7 @@ func here_home() -> Home:
 
 func open_at_home(tile: Vector2i) -> bool:
 	var at := here_sim()
-	if at.terrace_of(tile) == "" or Groundwork.is_wet(at, tile) or together.is_building_on(tile) or islanders.is_sitting_at(tile) and at == sim:
+	if at.terrace_of(tile) == "" or Groundwork.is_wet(at, tile) or House.is_stair(at, tile) or together.is_building_on(tile) or islanders.is_sitting_at(tile) and at == sim:
 		return false
 	var item := at.item_at(tile)
 	return (item.is_empty() or item.id == "flat_stone" and not here_home().is_basking_on(int(item.uid)) or at.goes_under(item, tile)) and at.plant_at(tile).is_empty()
@@ -866,7 +869,7 @@ func free_tile_near(tile: Vector2i) -> Vector2i:
 			for y in range(-r, r + 1):
 				if open_at_home(tile + Vector2i(x, y)):
 					return tile + Vector2i(x, y)
-	return tile
+	return free_tile_near(House.down(tile)) if House.is_up(tile) else tile  # The floor has gone.
 
 
 ## Tall things would stand between the camera and the view from the front seat.
@@ -1259,6 +1262,8 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 			_tend(thing)
 		else:
 			_touch_thing(thing)
+	elif tile != null and _climb(tile):
+		pass
 	elif tile != null:
 		sound.play("step")
 		walker.go([tile] as Array[Vector2i], false)
@@ -1277,6 +1282,20 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		travel.touch_shell(origin + ray * ashore.crab_along(origin, ray), moods.touch(at))
 	elif ray.y < -0.01:
 		_touch_sea(origin + ray * (origin.y / -ray.y))
+
+
+## A touch on the stairs goes up or down them.
+func _climb(tile: Vector2i) -> bool:
+	if not House.is_stair(here_sim(), tile):
+		return false
+	var to := House.other_end(here_sim(), tile) if House.is_up(tile) == House.is_up(walker.tile) else tile
+	var beside: Array[Vector2i] = []
+	beside.assign(Rims.SIDES.map(func(way: Vector2i) -> Vector2i: return to + way).filter(func(t: Vector2i) -> bool: return open_at_home(t) and House.can_cross(here_sim(), to, t - to)))
+	if beside.is_empty():
+		return false
+	sound.play("step")
+	walker.go(beside, false)
+	return true
 
 
 ## A touch on a house with its roof on goes inside.

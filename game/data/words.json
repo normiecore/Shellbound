@@ -76,6 +76,11 @@
   "house_most": "That is as much house as the shell can carry.",
   "house_bare": "There is no floor there yet. Draw some ground first.",
   "house_no_wall": "Draw some walls first. Then touch one to change it.",
+  "house_stairs": "There has to be room for stairs: a free square on both floors.",
+  "house_stairs_here": "The stairs need a free square on both floors.",
+  "house_above": "There is a floor on top of that. Take it down first.",
+  "house_under": "A floor above needs a room under it.",
+  "house_full": "Something stands on it. Move that first.",
   "house_side": "Touch the wall you want to change.",
   "ground_far": "Start at the edge of the garden and draw outwards.",
   "only_home": "Those are for the garden. They only stand on %s's back."

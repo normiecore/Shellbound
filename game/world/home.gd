@@ -1,9 +1,9 @@
 class_name Home
 extends Node3D
 ## The home on the crab's back: terraces, everything placed on them, and whoever has moved in.
-## It draws what the rules say is there. Tile (0, 0) is the back left corner of the first terrace.
+## It draws what the rules say is there. The floor above a terrace is HouseView.STOREY higher. Tile (0, 0) is the back left corner of the first terrace.
 
-const TOP := {"terrace_1": 9.7, "terrace_2": 10.75, "terrace_3": 11.8, "room_hut": 9.7, "room_cottage": 9.7}
+const TOP := {"above_terrace_1": 12.0, "above_terrace_2": 13.05, "above_terrace_3": 14.1, "terrace_1": 9.7, "terrace_2": 10.75, "terrace_3": 11.8, "room_hut": 9.7, "room_cottage": 9.7}
 const FRONT := 4.3  ## Where the front edge of the first terrace is, towards the crab's face.
 const MARGIN := 0.42
 const LADDER := Vector3(3.05, 9.7, 4.0)
@@ -15,6 +15,7 @@ var bartle: PersonModel
 var _basking := -1  ## The flat stone the water dragon has taken.
 var _look: Look
 var _shown := {}
+var _rests := {}  ## uid to where it was put when it was last looked at.
 var _crusts := {}
 var parade_tile := Vector2i(-99, 0)  ## Where the crablets line up.
 var _sprouts := {}  ## What grows through the next crust: {id, count, node}.
@@ -58,12 +59,12 @@ func build(look: Look, rules: Sim) -> void:
 
 
 static func at(tile: Vector2i, level: String) -> Vector3:
-	return Vector3(tile.x - 2.8, TOP.get(level, 9.7), tile.y - 5.5 + FRONT)
+	return Vector3(House.down(tile).x - 2.8, TOP.get(level, 9.7), tile.y - 5.5 + FRONT)
 
 
 func tile_middle(tile: Vector2i) -> Vector3:
 	var level := sim.terrace_of(tile)
-	return at(tile, level if level != "" else Content.land_level(tile))  # Or where boards could go.
+	return at(tile, level if level != "" else (House.level_up(tile) if House.is_up(tile) else Content.land_level(tile)))  # Or where boards or a floor could go.
 
 
 ## Middle of everything a thing covers.
@@ -79,12 +80,16 @@ func tile_under(origin: Vector3, direction: Vector3) -> Variant:
 	var d := inv.basis * direction
 	var best := INF
 	var found: Variant = null
-	for id: String in sim.state.home.terraces:
+	for id: String in sim.levels():
 		if not TOP.has(id) or absf(d.y) < 0.001:
 			continue
 		var t: float = (TOP[id] - o.y) / d.y
 		var p := o + d * t
 		var tile := Vector2i(floori(p.x + 3.3), floori(p.z + 6.0 - FRONT))
+		if id.begins_with("above_"):
+			tile = House.up(tile)
+			if not houses.shows(tile):
+				continue
 		if t > 0.0 and t < best and sim.terrace_of(tile) == id:
 			best = t
 			found = tile
@@ -94,7 +99,16 @@ func tile_under(origin: Vector3, direction: Vector3) -> Variant:
 	return found
 
 
-## Whether ground or a house stands between the eye and somewhere.
+## Opens the house somebody is in towards the eye. What stands on a floor above comes and goes with it.
+func look_in(on: Vector2i, eye: Vector3) -> void:
+	for one: Array in houses.step(on, eye):
+		for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
+			var uid := int(thing.uid)
+			if things.has(uid) and Sim.tile_of(thing) in one[0] and things[uid].visible != one[1]:
+				show_thing(uid, one[1])
+
+
+## Whether ground or a house stands between the eye and somewhere. A floor above counts with its house.
 func covers(eye: Vector3, place: Vector3) -> bool:
 	var inv := global_transform.affine_inverse()
 	var from := inv * eye
@@ -381,7 +395,8 @@ func refresh() -> void:
 	var alive := {}
 	var soils := _soils()
 	var moved := false
-	House.forget()
+	var stirred := House.look_again(sim) or not _batch.held.is_empty()
+	FurnitureModels.SETS.ground.there = sim.standing()
 	houses.refresh(sim, _look)
 	var loose := {}  # In the hand, and no part of a fence or a path for now.
 	for uid: int in _batch.held:
@@ -391,11 +406,14 @@ func refresh() -> void:
 	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
 		var uid := int(thing.uid)
 		alive[uid] = true
+		if things.has(uid) and House.is_house(thing):  # HouseView has drawn it, and nothing here moves.
+			continue
 		var plant := thing.has("stage")
 		var known: bool = plant and sim.content.plants.has(thing.id)
-		var state := "%s %s %s %s" % [thing.id, thing.get("stage", ""), sim.has_gift(thing, now) if known else "", sim.can_care(thing) if known else ""]
+		var state: String = "" if not plant else "%s %s %s %s" % [thing.id, thing.get("stage", ""), sim.has_gift(thing, now) if known else "", sim.can_care(thing) if known else ""]
 		var fits: float = soils[Sim.tile_of(thing)].y if plant and soils.has(Sim.tile_of(thing)) else 1.0  # Smaller in a small pot.
-		state += _what_is_on(thing) if not plant else (" %.2f" % fits if fits < 1.0 else "")
+		state += thing.id + " " + _what_is_on(thing) if not plant else (" %.2f" % fits if fits < 1.0 else "")
+		var still: bool = not stirred and not moved and _shown.get(uid) == state and _rests.get(uid) == things[uid].transform  # Nothing has moved, and nor has this.
 		var in_hand: bool = _batch.held.has(uid) and not rising.has(uid) and things.has(uid)
 		if _shown.get(uid) != state and not in_hand and not (loose.has(uid) and Joins.joins(thing.id)):  # What grows in the hand shows it once it is down.
 			var fresh := things.has(uid)
@@ -407,16 +425,18 @@ func refresh() -> void:
 				_sew_on(thing)
 			elif fresh and sim.content.layer_of(thing.id) not in [Content.LAND, Content.SURFACE, Content.HOUSE]:  # The ground stays where it is under what stands on it.
 				pop(uid)
-		if _batch.held.has(uid) or falling.has(uid):
+		if still or _batch.held.has(uid) or falling.has(uid):
 			continue
 		var node: Node3D = things[uid]
 		var before := node.transform
 		var rest := rest_of(thing, soils)
 		node.position = rest.origin
 		node.rotation.y = rest.basis.get_euler().y
+		_rests[uid] = node.transform
 		if not node.transform.is_equal_approx(before):
 			_batch.disturb(uid)
 			moved = true
+	FurnitureModels.SETS.ground.there = []
 	if moved or things.size() != alive.size() or not falling.is_empty() or not _batch.held.is_empty():
 		_ground_things()
 		_covered.clear()
@@ -435,6 +455,7 @@ func refresh() -> void:
 			things.erase(uid)
 			_batch.held.erase(uid)
 			_shown.erase(uid)
+			_rests.erase(uid)
 
 
 ## Joins everything that stands still at once, for a home that is about to be shown whole.
@@ -447,7 +468,9 @@ func join_now() -> void:
 
 ## Whether it is lit, what it holds and what hangs from it, as text that changes when any of them does.
 func _what_is_on(item: Dictionary) -> String:
-	var out := drawn(item) + str(sim.is_on(item)) + str(item.get("holds", "")) + str(item.get("shows", "")) + str(item.get("sewn", "")) + str(item.get("skin")) + str(item.get("look", "")) + FurnitureModels.state(item, sim)
+	if Groundwork.is_surface(item.id) or item.id in [Land.BOARDS, Land.LAWN]:
+		return FurnitureModels.drawn(item, sim, item.id) + FurnitureModels.state(item, sim)
+	var out := drawn(item) + str([sim.is_on(item), item.get("holds"), item.get("shows"), item.get("sewn"), item.get("skin"), item.get("look")]) + FurnitureModels.state(item, sim)
 	if item.id == Cups.DRESSER:
 		out += str(Cups.on_shelf(sim))
 	if item.id == "washing_line":
