@@ -42,6 +42,8 @@ func gap_to(at: Vector2) -> float:
 func tap_home(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 	if not _in_reach() or gap_to(at) > minf(game.REACH, game.ashore.hook_gap(at)):
 		return false
+	if not game.is_sure():
+		return true
 	var spot: Vector3 = game.home.to_local(_seat())
 	var best := Vector2i(-99, 0)
 	var least := INF

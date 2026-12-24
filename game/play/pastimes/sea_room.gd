@@ -119,7 +119,8 @@ func tap_home(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 	var cup: Pastime = game.pastimes.named("cup")
 	if gap_to(at) > minf(1.0, cup.gap_to(at)) or is_hidden(game.home.to_global(mouth())):
 		return false
-	enter()
+	if game.is_sure():
+		enter()
 	return true
 
 
