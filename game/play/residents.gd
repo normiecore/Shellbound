@@ -174,6 +174,7 @@ func _say(who: String, lines: Array, done: Callable) -> void:
 			if is_instance_valid(here):
 				here.talking = ""})
 	here.talking = who
+	here.faces = game.close.faces(here)
 
 
 ## Who has something new to say, for the small bubbles over their heads (play/beckon.gd).

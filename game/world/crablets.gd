@@ -17,6 +17,7 @@ var keep_off := {}  ## Tiles somebody else is on or on the way to.
 var middle := Vector2i(-99, 0)  ## The middle tile of the three they stand on, or the only one.
 var hails := {}  ## Those who would like to be spoken to.
 var talking := ""  ## Whoever is saying something. Nobody marches meanwhile.
+var faces := 0.0  ## Which way whoever is talking has turned, to be seen up close.
 var copies := false  ## The big crab is doing something worth copying.
 var _way := -1.0  ## Which way along the row Pim is from the others: -1 left, 1 right.
 var _wide := false  ## Room for a proper line. Otherwise they stand two by two.
@@ -31,6 +32,7 @@ var _arriving := false
 var _next := 30.0
 var _squeezed := false
 var _again := 0.0  ## Seconds until they look for room again.
+var _spoken := 0.0  ## Seconds since somebody began to talk to Tuck.
 var _down := 1.0  ## How deep Tuck is.
 var _swell := 0.0
 
@@ -68,6 +70,8 @@ func tiles() -> Dictionary:
 	if home and middle.x > -99:
 		for t: Vector2i in _row(middle) if _wide else [middle]:
 			out[t] = true
+		if _squeezed:
+			out[middle + Vector2i(0, 1)] = true
 		if is_marching():
 			for c: Node3D in [one("pim"), one("bo"), one("dilly"), one("tuck")]:
 				if c.visible:
@@ -349,7 +353,9 @@ func _move(i: int, who: String, time: float, dt: float, watcher: Vector3, crab_m
 		"tuck":
 			var deep := 0.0
 			if not walks:
-				deep = 0.45 if talking == who else (1.0 if near < SHY else 0.0)
+				_spoken = _spoken + dt if talking == who else 0.0
+				# Whoever he hasn't met sees two eyes and a hat. Spoken to, he comes up a little.
+				deep = (1.0 if _spoken < 1.2 else 0.4) if talking == who else 1.0 if near < SHY or hails.has(who) else 0.0
 			_down = deep if dt == 0.0 else move_toward(_down, deep, dt * (3.5 if deep > _down else 0.7))
 			up -= DUG * _down
 			beat *= 1.0 - _down
@@ -359,6 +365,8 @@ func _move(i: int, who: String, time: float, dt: float, watcher: Vector3, crab_m
 	var to := Vector3(spot.x, 0, spot.z)
 	c.position = Vector3(lerpf(c.position.x, to.x, ease_in), 0.0, lerpf(c.position.z, to.z, ease_in))
 	c.position.y = up + 0.05 * beat
+	if who == talking:
+		facing = faces
 	c.rotation.y = lerp_angle(c.rotation.y, facing, 1.0 if dt == 0.0 else 1.0 - exp(-dt * 8.0))
 	c.get_node("claw_l").rotation.x = -1.2 * left
 	c.get_node("claw_r").rotation.x = -1.2 * right

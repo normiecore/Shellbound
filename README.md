@@ -86,6 +86,9 @@ first two change, and players see none of them.
   `world/batch.gd` does this for things standing still at home. Don't use `surface_get_arrays()` in play: it waits for
   the graphics chip. `Better.parts_of(mesh)` reads the file instead. Many small parts that move on their own, such as an
   animal's, go through `Gather.under(root, look)` in `look/gather.gd`, which draws them as one.
+- Animals with a name are in `data/neighbours.json` and `core/named.gd`. The first are the four ghost crablets, who climb up
+  when the pigface flowers: `core/residents.gd` has what is only theirs, `world/crablets.gd` how they stand, march and find
+  room, and `play/residents.gd` how the player meets them. `tests/residents_test.gd` meets them in a new and an older home.
 - Animals: `data/wildlife.json` says who there is, where, when, how rarely and what is said. Each is drawn and moved in
   `look/models/animals/ID.gd` on `look/animal.gd`, and drawn beforehand into `look/skins/ID.res`. After changing one, run
   `godot --headless --path game -s res://tools/animal_skins.gd`. `core/wildlife.gd` picks who comes and remembers who was

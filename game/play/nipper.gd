@@ -966,7 +966,7 @@ func _beside(tile: Vector2i, within := 3) -> Vector2i:
 						best = t
 		if near < INF:
 			return best
-	return tile
+	return _tile if _crablets().has(tile) else tile  # In a garden this full he stays where he is, and not on top of them.
 
 
 ## Which thing lying on the beach is nearest to the player, or -1.
