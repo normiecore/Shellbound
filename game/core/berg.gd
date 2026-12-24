@@ -81,6 +81,7 @@ static func stood(sim: Sim, now: float) -> void:
 	sim.mark_seen("ice")
 	if sim.state.berg.get("waits", false):
 		sim.state.berg.waits = false
+		sim.state.berg.since_utc = now
 		sim.state.berg.until_utc = now + STAYS
 		sim.dirty = true
 

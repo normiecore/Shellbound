@@ -15,7 +15,7 @@ func check(name: String, ok: bool) -> void:
 
 
 func home(place := "sounding_caves") -> Sim:
-	var s := Homes.full(Content.new())
+	var s: Dictionary = (load("res://tests/homes.gd") as GDScript).full(Content.new())
 	s.created_utc = T0 - 40.0 * DAY
 	s.last_seen_utc = T0
 	s.crab.merge({"place": place, "next_place": "long_sand", "state": "resting", "arrived_utc": T0 - 100.0, "leaves_utc": T0 + 50.0 * DAY, "rest_until_utc": T0}, true)

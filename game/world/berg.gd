@@ -12,6 +12,8 @@ const ROWS := {11: [-4, -1], 12: [-5, -1], 13: [-5, -1], 14: [-5, -1], 15: [-5, 
 const FINDS := [Vector2i(-2, 12), Vector2i(-5, 12), Vector2i(-3, 16)]
 const SEAL := [Vector2i(-5, 14), Vector2i(-4, 14)]
 const BESIDE_SEAL := Vector2i(-4, 15)
+const INGRID := Vector2i(-4, 12)  ## Hers, with a ring of pebbles. See world/neighbours/ingrid.gd.
+const BESIDE_INGRID := Vector2i(-3, 13)  ## Whoever comes to see her.
 const SHELL := Vector2i(-2, 15)  ## Where a small crab may be waiting.
 
 var finds: Array[Node3D] = []
@@ -19,6 +21,7 @@ var seal := Node3D.new()
 var _head: MeshInstance3D
 var _look: Look
 var _lean := 0.0
+var _glow: MeshInstance3D  ## The light it keeps for the night.
 
 
 static func has(tile: Vector2i) -> bool:
@@ -26,7 +29,7 @@ static func has(tile: Vector2i) -> bool:
 
 
 static func can_walk(tile: Vector2i) -> bool:
-	return has(tile) and tile not in SEAL
+	return has(tile) and tile not in SEAL and tile != INGRID
 
 
 static func at(tile: Vector2i) -> Vector3:
@@ -36,6 +39,17 @@ static func at(tile: Vector2i) -> Vector3:
 func build(look: Look) -> void:
 	_look = look
 	look.put_mesh(IceModels.floe(HALF, TOP, PEAK), self, MIDDLE)
+	_glow = MeshInstance3D.new()
+	_glow.mesh = IceModels.floe(HALF, TOP, PEAK)
+	var paint := ShaderMaterial.new()
+	paint.shader = load("res://look/shaders/ice_glow.gdshader")
+	_glow.material_override = paint
+	_glow.set_meta("no_shadow", true)
+	_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_glow.position = MIDDLE
+	_glow.visible = false
+	add_child(_glow)
+	look.put_mesh(IceModels.pebble_ring(), self, at(INGRID)).set_meta("no_shadow", true)
 	add_child(seal)
 	seal.position = (at(SEAL[0]) + at(SEAL[1])) * 0.5
 	look.put_mesh(IceModels.seal_body(), seal)
@@ -79,6 +93,13 @@ static func hides(what: Vector3, eye: Vector3) -> bool:
 			if p.y < piece[2] and Vector2(p.x - foot.x - 0.16 * maxf(p.y, 0.0), p.z - foot.z).length() < IceModels.width_at(piece, p.y) * 1.1:
 				return true
 	return false
+
+
+## 0 by day, up to 1 at night.
+func shine(strength: float, time: float) -> void:
+	_glow.visible = strength > 0.0
+	(_glow.material_override as ShaderMaterial).set_shader_parameter("strength", strength)
+	(_glow.material_override as ShaderMaterial).set_shader_parameter("clock", time)
 
 
 ## `watcher` is where the player is, and `friend` whether they are sitting warmly beside it.

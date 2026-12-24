@@ -15,6 +15,7 @@ var _shown_warm := false
 var _sat := 0.0
 var _lights := MeshInstance3D.new()
 var _shine := 0.0  ## How bright the lights in the sky are, 0 to 1.
+var _flare := 0.0  ## A little more for a moment, when the ice has been answered.
 var _sings := 9.0  ## Seconds until the ice sings again.
 
 const SONG := [[0, 7, 12, 16], [0, 4, 7, 14], [-5, 2, 7, 11], [0, 7, 9, 16]]  ## Slow, and never the same twice running.
@@ -128,19 +129,30 @@ func step(dt: float) -> void:
 			game.nipper.later(game.words.nipper.cold)
 
 
+func shines() -> bool:
+	return _shine > 0.5
+
+
+func flare() -> void:
+	_flare = 1.0
+
+
 ## At night there are lights in the sky over it, and now and then it sings to itself.
 func _step_night(dt: float, near: bool) -> void:
 	var dark: bool = game.light_now() == "night" and not game.rooms.on()
 	_shine = move_toward(_shine, float(near and dark), dt / 9.0)
-	_lights.visible = _shine > 0.0 and game.mode != game.Mode.PASTIME
+	_flare = move_toward(_flare, 0.0, dt / 2.5)
+	_lights.visible = _shine > 0.0 and (game.mode != game.Mode.PASTIME or game.pastimes.now.id == "ice_seat")
 	if _lights.visible:
 		_lights.global_position = Vector3(game.view.global_position.x, -12.0, game.view.global_position.z)
 		_lights.scale = Vector3(620, 330, 620)
-		_lights.rotation.y = game.ashore.land().rotation.y
 		var paint: ShaderMaterial = _lights.material_override
-		paint.set_shader_parameter("strength", smoothstep(0.0, 1.0, _shine))
+		paint.set_shader_parameter("strength", smoothstep(0.0, 1.0, _shine) * (1.0 + 0.5 * _flare))
 		paint.set_shader_parameter("clock", 0.0 if game.view.still else fmod(game.time(), 3600.0))
-	if not (near and dark and game.shore != null and game.mode == game.Mode.SHORE):
+	for shore: Shore in game.ashore.shores.values():
+		if shore.berg:
+			shore.berg.shine(smoothstep(0.0, 1.0, _shine), 0.0 if game.view.still else fmod(game.time(), 3600.0))
+	if not (near and dark and game.shore != null and game.mode in [game.Mode.SHORE, game.Mode.PASTIME]):
 		return
 	_sings -= dt
 	if _sings <= 0.0:

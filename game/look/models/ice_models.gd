@@ -95,6 +95,19 @@ static func seal_head() -> ArrayMesh:
 		m.ball(Vector3(0.285, 0.032, 0), Vector3(0.026, 0.022, 0.032), Color("2b2430"), 8, 5))
 
 
+## Pebbles in a ring, carried here one at a time. One lies to the side, still being thought about.
+static func pebble_ring() -> ArrayMesh:
+	return _keep("pebble_ring", func(m: MeshKit) -> void:
+		m.stuff = "stone"
+		for i in 26:
+			var row := i % 2
+			var a := i * TAU / 26.0
+			var r := 0.30 + 0.05 * row + 0.015 * sin(i * 2.7)
+			m.ball(Vector3(cos(a) * r, 0.025 + 0.035 * (1 - row), sin(a) * r), Vector3(0.045, 0.032, 0.038) * (0.85 + 0.3 * absf(sin(i * 1.7))), m.vary([Color("6f7880"), Color("a59c90"), Color("8b6f64")][i % 3], 0.05), 6, 4)
+		m.ball(Vector3(0.52, 0.025, 0.12), Vector3(0.05, 0.036, 0.042), Color("5f8f8c"), 8, 5)
+		m.stuff = "")
+
+
 ## White blades along the edge of a terrace, given as a middle and half sizes.
 static func frost(middle: Vector3, half: Vector2) -> ArrayMesh:
 	return _keep("frost %s" % middle, func(m: MeshKit) -> void:
@@ -142,7 +155,7 @@ static func stop_flag(m: MeshKit) -> void:
 	m.stuff = ""
 
 
-## A hanging curtain of light for the back of the night sky, all round one side of it. UV is how far along and how high.
+## A hanging curtain of light for the back of the night sky, all the way round it. UV is how far round and how high.
 static func lights() -> ArrayMesh:
 	var at := PackedVector3Array()
 	var uv := PackedVector2Array()
@@ -150,7 +163,7 @@ static func lights() -> ArrayMesh:
 	var n := 72
 	for i in n + 1:
 		for j in 2:
-			at.append(Vector3(sin((i / float(n) - 0.5) * 2.4), j, cos((i / float(n) - 0.5) * 2.4)))
+			at.append(Vector3(sin(i / float(n) * TAU), j, cos(i / float(n) * TAU)))
 			uv.append(Vector2(i / float(n), j))
 		if i < n:
 			order.append_array([i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2])
