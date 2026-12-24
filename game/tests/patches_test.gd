@@ -19,6 +19,9 @@ func play() -> void:
 		main.ashore.leave_now()
 		main.set_mode(main.Mode.HOME)
 		await wait(0.5)
+	if wants("river_mouth"):
+		await stand_on("river_mouth")
+		await roots(main.shore.inland)
 
 
 ## Stands somewhere beside it from which a touch on it is a touch on nothing else.
@@ -80,12 +83,18 @@ func clay() -> void:
 	await tap_at(on_screen(pool.patch_middle("patch_found")))
 	await until(func() -> bool: return int(sim.state.bag.materials.get("clay", 0)) > 0, "a touch on the bank at the Green Pool gives clay", 8.0)
 	check(sim.state.bag.material_sources.get("clay", "") == "green_pool", "and it is known where it is from")
-	await roots(pool)
 	main.walker.enter(main.shore.spot("entry"), main.shore.at, main.shore.can_walk)
 	await wait(1.0)
 
 
-## The wild plant there, with a small shell rocking right behind it. Every touch used to go to the shell.
+func bare(place: String) -> void:
+	check(Guide.left_lying(sim, place) == 0, "nothing lies here")
+	sim.state.places[place].refills_utc = main.clock.now() - 1.0
+	await wait(3.0)
+	check(Guide.left_lying(sim, place) > 4 and main.shore.pickup_nodes.size() == sim.state.places[place].spots.size(), "the sea brings more to %s" % place)
+
+
+## The wild plant at the Green Pool, with a small shell rocking right behind it. Every touch used to go to the shell.
 func roots(pool: Shore) -> void:
 	var tile := pool.spot("patch_flower")
 	main.crabs._turn_to(pool)
@@ -103,10 +112,3 @@ func roots(pool: Shore) -> void:
 	await tap_at(on_screen(pool.patch_middle("patch_flower")))
 	await until(func() -> bool: return int(sim.state.bag.gifts.get("taro", 0)) > had, "a touch on the taro picks its roots, with a shell behind it", 8.0)
 	check(not main.crabs._scene, "and nobody is met by accident")
-
-
-func bare(place: String) -> void:
-	check(Guide.left_lying(sim, place) == 0, "nothing lies here")
-	sim.state.places[place].refills_utc = main.clock.now() - 1.0
-	await wait(3.0)
-	check(Guide.left_lying(sim, place) > 4 and main.shore.pickup_nodes.size() == sim.state.places[place].spots.size(), "the sea brings more to %s" % place)
