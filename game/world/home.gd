@@ -483,7 +483,7 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 	elif SewingModels.has(thing.id):
 		_look.put_mesh(SewingModels.get_mesh(thing.id, Friends.tidy_sewn(thing.get("sewn"))), node)
 	else:
-		_look.put_mesh(ObjectModels.get_mesh(drawn(thing), FurnitureModels.dye_of(thing)) if sim.content.objects.has(thing.id) else ObjectModels.get_mesh("unknown"), node)
+		_look.put_mesh(ObjectModels.get_mesh(drawn(thing), FurnitureModels.dye_of(thing)) if sim.content.objects.has(thing.id) else ObjectModels.get_mesh("unknown"), node, Vector3.ZERO, not Groundwork.is_surface(thing.id))  # What lies flat throws no shadow.
 		if FurnitureModels.has(thing.id):
 			FurnitureModels.furnish(node, thing, _look, sim)
 		if thing.id == "washing_line":

@@ -281,37 +281,38 @@ static func _lawn_edge(m: MeshKit) -> void:
 # Surfaces (core/groundwork.gd) are thin, so that rugs and paths lie over them, and run on into the next of their kind.
 
 
-static func _sheet(m: MeshKit, stuff: String, tone: Color, high: float, how := Callable()) -> void:
+static func _sheet(m: MeshKit, stuff: String, tone: Color, high: float) -> void:
+	m.keep_shape = true  # There can be more than a hundred in a garden.
 	m.part(1, "set")
 	m.stuff = stuff
 	m.glow = -1.75
 	m.ground = high
-	m.surf(6, 6, func(u: float, v: float) -> Vector3: return Vector3(u - 0.5, high + (how.call(u, v) if how.is_valid() else 0.0), v - 0.5),
-			func(u: float, v: float, _p: Vector3) -> Color: return m.vary(tone.lerp(tone.darkened(0.12), 0.5 + 0.5 * sin(u * TAU) * sin(v * TAU)), 0.012), false, false)
+	m.surf(2, 2, func(u: float, v: float) -> Vector3: return Vector3(u - 0.5, high, v - 0.5),
+			func(u: float, v: float, _p: Vector3) -> Color: return tone.darkened(0.08 if is_equal_approx(u, 0.5) != is_equal_approx(v, 0.5) else 0.0), false, false)
 	m.glow = 0.0
 	m.ground = NAN
 	m.stuff = ""
 
 
 static func _ground_boards(m: MeshKit) -> void:
+	m.keep_shape = true
 	m.part(1, "lay")
 	for i in 5:
 		m.box(Vector3(0, 0.004, -0.4 + i * 0.2), Vector3(0.995, 0.028, 0.188), m.vary(PLANKS[i], 0.03), Vector3.ZERO, 0.0)
 
 
-## Low ripples, the same at every side, with a shell or two.
+## With a shell or two. The ripples are in what it is made of.
 static func _ground_sand(m: MeshKit) -> void:
-	_sheet(m, "sand", Color("ecd3a0"), 0.012, func(u: float, v: float) -> float: return 0.007 * sin(v * TAU * 3.0 + sin(u * TAU)))
+	_sheet(m, "sand", Color("ecd3a0"), 0.012)
 	m.part(2, "hang")
 	for i in 2:
-		m.ball(Vector3(m.rng.randf_range(-0.4, 0.4), 0.018, m.rng.randf_range(-0.4, 0.4)), Vector3(0.036, 0.016, 0.030), [Color("fbeedd"), Color("e79a83")][i], 7, 4)
+		m.ball(Vector3(m.rng.randf_range(-0.4, 0.4), 0.014, m.rng.randf_range(-0.4, 0.4)), Vector3(0.036, 0.016, 0.030), [Color("fbeedd"), Color("e79a83")][i], 6, 3)
 
 
 static func _ground_stone(m: MeshKit) -> void:
 	_sheet(m, "soil", Color("9c9484"), 0.006)
 	var tones := [Color("c9c1af"), Color("bdb5a3"), Color("d3cbb9"), Color("b6b0a2"), Color("c4b8a0")]
-	var flags := [Rect2(0.0, 0.0, 0.58, 0.36), Rect2(0.58, 0.0, 0.42, 0.55), Rect2(0.0, 0.36, 0.30, 0.64), Rect2(0.30, 0.36, 0.28, 0.30), Rect2(0.30, 0.66, 0.70, 0.34)]
-	flags.append(Rect2(0.58, 0.55, 0.42, 0.11))
+	var flags := [Rect2(0.0, 0.0, 0.58, 0.36), Rect2(0.58, 0.0, 0.42, 0.66), Rect2(0.0, 0.36, 0.30, 0.64), Rect2(0.30, 0.36, 0.28, 0.30), Rect2(0.30, 0.66, 0.70, 0.34)]
 	for i in flags.size():
 		m.part(2 + i / 2, "set")
 		var r: Rect2 = flags[i].grow(-0.012)
@@ -324,16 +325,16 @@ static func _ground_moss(m: MeshKit) -> void:
 	_sheet(m, "moss", Color("5f8a4c"), 0.012)
 	m.part(2, "hang")
 	m.stuff = "moss"
-	for i in 4:
-		m.ball(Vector3(-0.24 + 0.48 * (i % 2) + m.rng.randf_range(-0.06, 0.06), 0.004, -0.24 + 0.48 * (i / 2) + m.rng.randf_range(-0.06, 0.06)), Vector3(0.15, 0.030 + 0.012 * (i % 3), 0.13), m.vary(Color("6f9a52")), 9, 4, 0.1)
+	for i in 3:
+		m.ball(Vector3([-0.24, 0.22, 0.02][i], 0.004, [-0.20, -0.10, 0.26][i]) + Vector3(m.rng.randf_range(-0.06, 0.06), 0, m.rng.randf_range(-0.06, 0.06)), Vector3(0.16, 0.032 + 0.012 * i, 0.14), m.vary(Color("6f9a52")), 8, 4, 0.1)
 	m.stuff = ""
 
 
 static func _ground_soil(m: MeshKit) -> void:
-	_sheet(m, "soil", Color("7a5540"), 0.012, func(_u: float, v: float) -> float: return 0.010 * cos(v * TAU * 4.0))
+	_sheet(m, "soil", Color("7a5540"), 0.012)
 	m.part(2, "hang")
-	for i in 4:
-		m.ball(Vector3(m.rng.randf_range(-0.42, 0.42), 0.016, m.rng.randf_range(-0.42, 0.42)), Vector3(0.026, 0.016, 0.022), m.vary(Color("936a4e")), 6, 4)
+	for i in 3:
+		m.ball(Vector3(m.rng.randf_range(-0.42, 0.42), 0.012, m.rng.randf_range(-0.42, 0.42)), Vector3(0.030, 0.018, 0.026), m.vary(Color("936a4e")), 5, 3)
 
 
 ## A sod rolled up with the grass inside, tied with rope.
