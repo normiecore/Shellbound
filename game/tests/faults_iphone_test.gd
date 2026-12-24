@@ -291,12 +291,15 @@ func case_a_full_garden_does_not_slow_the_game() -> void:
 
 
 ## The least time each of these takes, in milliseconds. They take turns, so a moment when the machine is busy with other
-## tests slows them all and not only one.
+## tests slows them all and not only one. Forty turns once all fell in one busy moment on
+## GitHub, so there are five lots with a pause between. No pause inside a lot: whatever comes after one is slow to start.
 func least(what: Array[Callable]) -> Array[float]:
 	var out: Array[float] = []
 	out.resize(what.size())
 	out.fill(INF)
-	for i in 40:
+	for i in 200:
+		if i % 40 == 0:
+			OS.delay_msec(200)
 		for n in what.size():
 			var from := Time.get_ticks_usec()
 			what[n].call()
