@@ -1,0 +1,50 @@
+class_name KnownPlay
+extends Node
+## For whoever comes back after some days: the page of everybody they know (ui/neighbour_book.gd), and a word from Nipper about
+## where they had got to. The rules are in core/known.gd.
+
+const LONG := 3.0 * 86400.0  ## Away for this long, and people forget where they were.
+const SEVERAL := 3  ## With this many to remember, Nipper mentions the page, once.
+
+var game: Node
+var page: NeighbourBook
+
+
+func _init(main: Node) -> void:
+	game = main
+
+
+func is_ready() -> bool:
+	return not game.together.away.on() and not Known.all(game.sim).is_empty()
+
+
+func open_page() -> void:
+	game.sim.mark_seen("neighbours")
+	game.hud.close()
+	game.sound.effect("page", 1.0, 0.8)
+	page = NeighbourBook.new(game.crabs, game.hud._safe)
+	game.crabs.book = page
+	game.hud.show_page(page)
+	page.stand_among(game.satchel.shelf(), "neighbours")
+
+
+## What Nipper adds to his hello after a long time away, or "". Never how long it was.
+func reminder() -> String:
+	var sim: Sim = game.sim
+	if sim.away_for < LONG or not sim.seen("made"):
+		return ""
+	var said: Dictionary = game.words.known
+	var out: String = said.moving if sim.is_walking() else (said.at as String).format({"place": sim.content.place_in(sim.state.crab.place)})
+	var task := Known.unfinished(sim, game.words)
+	if not task.is_empty():
+		out += " " + (said.middle as String).format({"what": task.title})
+	return out
+
+
+## And where to look if the names have gone. Said once.
+func names() -> String:
+	var sim: Sim = game.sim
+	if sim.away_for < LONG or sim.seen("neighbours") or Known.all(sim).size() < SEVERAL:
+		return ""
+	sim.mark_seen("neighbours")
+	return game.words.known.names

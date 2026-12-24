@@ -64,6 +64,7 @@ var moods := CrabMoods.new(self)  ## The giant crab's.
 var cups := CupPlay.new(self)
 var sites := SitePlay.new(self)
 var hopes := HopePlay.new(self)
+var known := KnownPlay.new(self)
 var cards := NameCard.new(self)
 var bond := BondPlay.new(self)
 var beds := BedPlay.new(self)
@@ -139,6 +140,7 @@ func _ready() -> void:
 	view.far = 1200.0
 	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, bond, links, beds, space, close, beckon, whereabouts, neighbours]:
 		add_child(part)
+	add_child(known)
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
 	_connect_page()
