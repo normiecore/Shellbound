@@ -187,6 +187,7 @@ var leaves: MeshInstance3D  ## What a place has on its trees that throws no shad
 var _small: MeshInstance3D  ## Shells, grass and flowers. Not drawn from the crab's back, where they are less than a pixel.
 var _ring: Node3D
 var _contact := Contact.new()
+var is_far := false  ## Seen from the home on the crab. See set_far().
 var details: Array[Node3D] = []  ## See show_details().
 var inland: Shore  ## The place further in, if there is one.
 var _origin := Vector2i.ZERO
@@ -225,6 +226,7 @@ static func level_of(c: String) -> int:
 ## From the crab's back it is part of the distance, and is drawn once and without shadows. What lies further in changes
 ## along with it. It must never change while somebody walks about, or the light on the ground jumps between two steps.
 func set_far(far: bool) -> void:
+	is_far = far
 	for part in parts():
 		if part._small:
 			part._small.visible = not far
