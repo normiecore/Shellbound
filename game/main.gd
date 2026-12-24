@@ -192,6 +192,8 @@ func _build() -> void:
 	together.build()
 	beckon.build()
 	neighbours.build()
+	close.also.append(dressing.offer)
+	dressing.cast.append(neighbours.node_of)
 	beckon.asks.append(residents.about)
 	hud.add_over(crab_button)
 	await get_tree().process_frame
