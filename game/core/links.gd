@@ -9,7 +9,7 @@ extends RefCounted
 ##
 ## Saved in state.links as {found: {link: when it was first there}, seed: {id, tile} or null, seed_utc: when the next one
 ## comes or null, clouds: made with the kettle since it last rained for them, rain: whether that rain is still to come,
-## room: {place: how many sorts of animal were about there last}, shells_utc: when the sea leaves shells for a drawing again}.
+## room: {place: how many sorts of animal were about there last}, shells_utc: when the sea leaves shells for a drawing again, or null}.
 
 const FLOWERS := ["flower", "nectar"]
 const FOR_BEES := ["flower", "nectar", "fruit"]
@@ -27,7 +27,7 @@ static func ensure(sim: Sim) -> void:
 		sim.state.links = {}
 	var l: Dictionary = sim.state.links
 	if l.size() < 7:
-		l.merge({"found": {}, "seed": null, "seed_utc": null, "clouds": 0, "rain": false, "room": {}, "shells_utc": 0.0})
+		l.merge({"found": {}, "seed": null, "seed_utc": null, "clouds": 0, "rain": false, "room": {}, "shells_utc": null})
 
 
 static func of(sim: Sim) -> Dictionary:
@@ -236,7 +236,8 @@ static func rained(sim: Sim) -> bool:
 
 ## Whether the sea leaves any when it takes a drawing now. As often as other things ashore are back.
 static func leaves_shells(sim: Sim, now: float) -> bool:
-	return now >= float(of(sim).shells_utc)
+	var back: Variant = of(sim).shells_utc
+	return back == null or now >= float(back)
 
 
 ## Into the satchel, from this beach. Returns how many.
@@ -278,6 +279,7 @@ static func shift(sim: Sim, by: float) -> void:
 	var l := of(sim)
 	if l.seed_utc != null:
 		l.seed_utc += by
-	l.shells_utc = float(l.shells_utc) + by
+	if l.shells_utc != null:
+		l.shells_utc += by
 	for link: String in l.found:
 		l.found[link] = float(l.found[link]) + by
