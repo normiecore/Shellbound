@@ -306,28 +306,26 @@ func eye() -> Vector3:
 
 
 func tap_home(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
-	var near := gap_to(at) if _is_here() and is_instance_valid(_root) else INF
+	var near := gap_to(at)
 	if near > 1.0 or game.pastimes.named("sea_room").gap_to(at) < near:  # The barnacle is close by on the screen.
 		return false
 	start()
 	return true
 
 
-## How far a touch is from the rod, the string or the cup. 1 is as far as a touch still counts.
+## How far a touch is from the cup, or from where the rod stands in its stones. 1 is as far as a touch still counts.
+## The cane and the string themselves don't answer. They reach across half the picture, and what is seen past them, the
+## crab, the shore or the sea, is what is meant there.
 func gap_to(at: Vector2) -> float:
+	if not _is_here() or not is_instance_valid(_root):
+		return INF
 	var best := INF
-	var points := []
-	for p: Vector3 in SeaCupModels.LINE.slice(1):
-		points.append([_rod.global_transform * p, 24.0])
-	points.append([_sling.global_transform * Vector3(0, SeaCupModels.KNOT, 0), 26.0])
-	points.append([_cup.global_transform * Vector3(0, 2.0, 0), 40.0])
-	for i in points.size():
-		if game.view.is_position_behind(points[i][0]):
-			return INF
-		points[i][0] = game.view.unproject_position(points[i][0])
-		best = minf(best, at.distance_to(points[i][0]) / points[i][1])
-		if i > 0 and not (stage == OPEN and i == points.size() - 1):
-			best = minf(best, at.distance_to(Geometry2D.get_closest_point_to_segment(at, points[i - 1][0], points[i][0])) / points[i][1])
+	var cup: Vector3 = _cup.global_transform * Vector3(0, 2.0, 0)
+	if not is_hidden(cup):
+		best = game.screen_gap(cup, at) / clampf(game.screen_gap(cup + game.view.global_transform.basis.x * 0.5, game.view.unproject_position(cup)), 22.0, 32.0)
+	var grip: Vector3 = _rod.global_transform * Vector3(-0.05, 0.30, 0)
+	if not is_hidden(grip):
+		best = minf(best, game.screen_gap(grip, at) / 18.0)
 	return best
 
 

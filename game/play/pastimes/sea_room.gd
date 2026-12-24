@@ -13,6 +13,8 @@ const ENTRY := Vector2i(-1, 1)
 const STONE := Vector2i(0, 2)
 const RINGS := 6
 const PEEP := [16.0, 34.0]  ## Seconds between two signs of life at the barnacle's mouth.
+const SOONER := 0.35  ## Until somebody has been down there, it is only this part of that.
+const GLINT := 2.4  ## Seconds from one glint at its mouth to the next, until then.
 
 var words: Dictionary
 var paint: ShaderMaterial  ## Of everything in the water.
@@ -43,6 +45,8 @@ var _spots: Array[Vector4] = []
 var _leaper: Node3D  ## Somebody small who jumps out at the top now and then, and back in.
 var _leap := 9.0
 var _now := 0.0
+var _star: MeshInstance3D  ## The glint, as on anything else that is waiting to be found.
+var _star_on := false
 
 
 func build() -> void:
@@ -86,6 +90,9 @@ func _grow() -> void:
 	_leaper = game.look.put_mesh(SeaCupModels.piece("silver"), _out, Vector3.ZERO, false)
 	_leaper.scale = Vector3.ONE * 1.5
 	_leaper.visible = false
+	_star = Shore._star()
+	_star.position = Vector3(0, SeaRoomModels.WATER + 0.35, 0)
+	_out.add_child(_star)
 
 
 # --- From outside -----------------------------------------------------------------------------------------------------
@@ -110,7 +117,7 @@ func gap_to(at: Vector2) -> float:
 
 func tap_home(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 	var cup: Pastime = game.pastimes.named("cup")
-	if gap_to(at) > minf(1.0, cup.gap_to(at) if is_instance_valid(cup._root) else INF):
+	if gap_to(at) > minf(1.0, cup.gap_to(at)) or is_hidden(game.home.to_global(mouth())):
 		return false
 	enter()
 	return true
@@ -351,6 +358,24 @@ func step(dt: float) -> void:
 		one.live(dt)
 
 
+## Whether somebody lives there and the player has never been down to see. Said once in words, which are easily missed,
+## and not at all to those whose cup was tipped before there was a sea in here.
+func is_news() -> bool:
+	return not game.sim.seen("in_the_shell") and not SeaLife.is_empty(game.sim)
+
+
+## A light catches the barnacle until then. It is looked for afresh each time, and never shines through the garden.
+func _glint() -> void:
+	var t := fposmod(_now, GLINT) / 1.2
+	if t < 0.1 or game.view.still:
+		_star_on = game.ideas_on and game.mode in [game.Mode.HOME, game.Mode.PASTIME] and is_news()
+		if _star_on:
+			_star_on = not is_hidden(game.home.to_global(mouth()))
+	_star.visible = _star_on and (game.view.still or t < 1.0)
+	if _star.visible:
+		_star.scale = Vector3.ONE * (1.1 if game.view.still else maxf(0.01, sin(t * PI)) * 1.2)
+
+
 ## Something stirs in the barnacle's mouth now and then, once somebody lives there.
 func _outside(dt: float) -> void:
 	if not is_instance_valid(_out):
@@ -367,11 +392,12 @@ func _outside(dt: float) -> void:
 			_spots.remove_at(i)
 	_peep -= dt
 	if _peep <= 0.0:
-		_peep = SeaLife.dice.randf_range(PEEP[0], PEEP[1])
+		_peep = SeaLife.dice.randf_range(PEEP[0], PEEP[1]) * (SOONER if is_news() else 1.0)
 		if not SeaLife.is_empty(game.sim) and not game.view.still:
 			_swell = 0.6
 			_spots.push_front(Vector4(SeaLife.dice.randf_range(-0.15, 0.15), SeaLife.dice.randf_range(-0.15, 0.15), 0.0, 1.0))
 			_leap = 0.0
+	_glint()
 	_leap += dt / 0.95
 	_leaper.visible = _leap < 1.0
 	if _leaper.visible:

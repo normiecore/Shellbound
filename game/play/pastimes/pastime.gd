@@ -44,6 +44,12 @@ func tap_home(_at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 	return false
 
 
+## Whether the garden, a house or the big crab stands before something out past the garden's edge.
+func is_hidden(place: Vector3) -> bool:
+	var eye: Vector3 = game.view.global_position
+	return game.home.covers(eye, place) or game.ashore.crab_along(eye, eye.direction_to(place)) < eye.distance_to(place) - 0.6
+
+
 ## How far from a touch on a beach the thing lies that begins it, on the screen. Whatever is nearer to the finger, an
 ## animal or Nipper, goes first.
 func gap_ashore(_at: Vector2) -> float:
