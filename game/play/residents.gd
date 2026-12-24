@@ -42,7 +42,7 @@ func step(_dt: float) -> void:
 	var here := line()
 	if here == null:
 		return
-	if here.talking != "" and not game.hud.is_covered():  # Something else has closed the talk.
+	if here.talking != "" and not game.hud.is_open():  # Something else has closed the talk.
 		here.talking = ""
 	here.copies = game.crab.happy > 0.0 or game.moods.habit in ["wipe", "yawn", "stretch"]
 	if game.shore:

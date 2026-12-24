@@ -27,6 +27,7 @@ static func all(sim: Sim, words: Dictionary) -> Array:
 	_sock(sim, words, out)
 	_favours(sim, words, out)
 	_home(sim, words, out)
+	_links(sim, words, out)
 	_unseen(sim, words, out)
 	return out
 
@@ -218,6 +219,15 @@ static func _home(sim: Sim, words: Dictionary, out: Array) -> void:
 			_add(out, "big_shell", HOME, "crab", words.mind.shell.title.format({"thing": sim.crabs.name_of(c)}),
 				[_step(words.mind.shell.find, has, ""), _step(words.mind.shell.put, false, "big_shell")])
 			break
+
+
+## Two things that would do each other good, once Nipper has said so, and those that already do.
+static func _links(sim: Sim, words: Dictionary, out: Array) -> void:
+	for link: String in ["bees", "pond"]:
+		var found := Links.has(sim, link)
+		if found and sim.seen("link:" + link) or not found and sim.seen("link:one_" + ("flower" if link == "bees" else "pond")):
+			var said: Dictionary = words.mind.links[link]
+			_add(out, "link_" + link, HOME, "grow", said.title, [_step(said.step, found)], {"when": float(Links.of(sim).found.get(link, 0.0)), "note": said.after if found else ""})
 
 
 ## Places along the coast nobody has set foot in, once the crab can be asked to go there.

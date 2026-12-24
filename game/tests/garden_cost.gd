@@ -1,9 +1,9 @@
 extends "res://tests/shot.gd"
 ## What the fullest garden there can be costs to draw: a home after sixty days with every extra square laid, all of it
 ## planted. From all round, near and far, standing in two places. Prints each view and the worst.
-##   xvfb-run godot --path game --rendering-driver vulkan --rendering-method mobile -s res://tests/garden_cost.gd -- OUT [bare] [things] [pictures] [night] [drawn] [houses] [tall]
+##   xvfb-run godot --path game --rendering-driver vulkan --rendering-method mobile -s res://tests/garden_cost.gd -- OUT [bare] [things] [pictures] [night] [drawn] [houses] [tall] [found]
 ## "bare" leaves the squares out. "things" puts one of everything there is in the garden in place of what the home has.
-## "houses" puts up as many rooms as there can be, in every kind of wall and roof, and "tall" half as many with a floor on each. "drawn" covers every tile with ground from the Build tray, in pieces of four, so that animals come.
+## "houses" puts up as many rooms as there can be, in every kind of wall and roof, and "tall" half as many with a floor on each, and "found" makes those of shells and copper. "drawn" covers every tile with ground from the Build tray, in pieces of four, so that animals come.
 
 const TURNS := 10
 const ZOOMS := [1.0, 0.6, 0.34]  ## As it opens, nearer, and as near as it goes.
@@ -34,10 +34,14 @@ func _initialize() -> void:
 						break
 		main.home.refresh()
 	if "houses" in args or "tall" in args:
-		main.sim.state.bag.materials = {"driftwood": 999, "stone": 999, "fibre": 999}
+		main.sim.state.bag.materials = {"driftwood": 999, "stone": 999, "fibre": 999, "shells": 999, "clay": 999, "glass": 999, "copper": 999}
 		var rooms := [[Rect2i(0, 0, 3, 2), "wall_timber+shingle"], [Rect2i(4, 0, 2, 3), "wall_lime+tile"], [Rect2i(0, -4, 3, 2), "wall_stone+turf"], [Rect2i(4, -4, 3, 2), "wall_reed+thatch"]]
 		if "tall" in args:
 			rooms = [[Rect2i(0, 0, 3, 2), "wall_stone+tile"], [Rect2i(1, -4, 3, 2), "wall_timber+shingle"], [Rect2i(100, 0, 2, 2), "wall_lime+shell"], [Rect2i(102, 0, 1, 2), "wall_open"], [Rect2i(101, -4, 3, 2), "wall_reed+thatch"]]
+		if "found" in args:  # The dearest walls to draw, everywhere.
+			for room: Array in rooms:
+				if room[1] != "wall_open":
+					room[1] = "wall_shells+copper"
 		for room: Array in rooms:
 			for x in range(room[0].position.x, room[0].end.x):
 				for y in range(room[0].position.y, room[0].end.y):
