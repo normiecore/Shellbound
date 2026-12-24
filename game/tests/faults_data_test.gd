@@ -274,6 +274,7 @@ func case_any_name_at_all_is_said_as_it_was_typed() -> void:
 		main.crabs._greeted.clear()
 		main.crabs.pet(nook)
 		check(name in main.hud.toast_text() or shown in main.hud.toast_text(), "\"%s\" is petted: \"%s\"" % [name, main.hud.toast_text()])
+		main.hud.close()  # What it says up close stays until it is read.
 		for line: String in main.postcards._filled(["Meet {name}", "{name} says hello"], {"name": name}) + main.postcards._filled(["{crab} is waiting for me"], {"crab": name}):
 			check(name in line or shown in line, "\"%s\" is on a postcard: \"%s\"" % [name, line])
 	await open_home()

@@ -95,6 +95,9 @@ func case_sliding_the_cloth_slowly_chooses_nothing() -> void:
 ## A finger the phone took away counted as a tap in the corner of the screen.
 func case_a_finger_taken_away_is_not_a_tap() -> void:
 	await open_home(Homes.early())
+	while main.hud.is_open():  # Nipper introduces himself in homes as old as this.
+		main.hud.close()
+		await wait(0.5)
 	main.hud.hush()
 	touch(Vector2(200, 60), true)
 	await process_frame
