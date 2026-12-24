@@ -559,8 +559,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 			if game.screen_gap(area.animal_middle(id), at) < minf(quiet, game.REACH * 1.2):
 				var lines: Array = game.words.creatures_ashore[id]
 				var looks := int(sim.state.places[area.place].get("looks", 0))
-				game.hud.say(lines[looks % lines.size()])
-				game.wildlife.touched(id)
+				game.wildlife.regular(area.animals[id], id, lines[looks % lines.size()])
 				sim.state.places[area.place].looks = looks + 1
 				game.sound.play("chirp")
 				return

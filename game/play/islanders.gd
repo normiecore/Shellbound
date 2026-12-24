@@ -249,11 +249,24 @@ func _play(who: String, lines: Array, done: Callable) -> void:
 		if _speaker(who, line) != speaker:
 			break
 		group.append(_fill(line.substr(_mark(line).length())))
-	var talks: PersonModel = seated.get(speaker, _caller if speaker != "" and speaker == _caller_who else (game.shore.people.get(speaker) if game.shore else null))
-	if is_instance_valid(talks):
-		talks.talking = 2.6
+	var talks: Variant = seated.get(speaker, _caller if speaker != "" and speaker == _caller_who else (game.shore.people.get(speaker) if game.shore else null))
 	var called := "" if speaker == "" else ("Nipper" if speaker == "nipper" else Folk.name_of(speaker, game.sim))
-	game.hud.open_talk(called, group, _play.bind(who, lines.slice(group.size()), done))
+	var after := _play.bind(who, lines.slice(group.size()), done)
+	if speaker == "nipper":
+		talks_to(game.nipper.body, called, group, after)
+	elif is_instance_valid(talks):
+		talks_to(talks, called, group, after)
+	elif speaker == "" and game.close.is_on() and is_instance_valid(game.close.node):  # What happens, seen from where they are.
+		talks_to(game.close.node, "", group.map(func(line: String) -> String: return Sayings.TOLD + line), after)
+	else:
+		game.hud.open_talk(called, group, after)
+
+
+## They look between the player and the view, so that their face can be seen.
+func talks_to(whom: Node3D, called: String, lines: Array, after: Callable) -> void:
+	game.close.talk(whom, called, lines, after)
+	if whom is PersonModel and whom.action == "" and game.shore:
+		whom.rotation.y = game.close.faces(whom.get_parent())
 
 
 ## The "nell: " or ": " at the start of a line that is not the speaker's own, or "".
