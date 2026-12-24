@@ -201,7 +201,7 @@ func _in_sight(c: Critters) -> bool:
 
 
 func _now(person: Vector3) -> Dictionary:
-	return {"person": person, "tile": game.walker.tile, "ahead": game.walker.way_ahead() if game.walker.is_walking() else {}, "still_for": _still, "camera": game.view}
+	return {"person": person, "tile": game.walker.tile, "ahead": game.walker.way_ahead() if game.walker.is_walking() else {}, "still_for": _still, "camera": game.view, "in_front": game.close.is_in_front if game.close.has_view() else Callable()}
 
 
 ## Nipper has good eyes. Now and then, when somebody new is about and hasn't been noticed, he says so, once for each landing.
@@ -457,10 +457,10 @@ func touched(called: String) -> void:
 func regular(node: Node3D, called: String, line: String) -> void:
 	touched(called)
 	var its: String = Wildlife.all()[Regulars.IDS[called]].name if Regulars.IDS.has(called) else game.content.creatures[called].name if game.content.creatures.has(called) else ""
-	game.close.talk(node, its, [Sayings.TOLD + line], Callable(), {"who": called})
+	game.close.talk(node, its, [Sayings.TOLD + line], Callable(), {"who": called, "view": false})
 
 
-## Up close, if it is somewhere that the view can go. Whoever is on the wing gets a line at the foot of the screen.
+## In a bubble over its head. The view stays as it is: it only comes in to those who speak. Whoever is on the wing gets a line at the foot of the screen.
 func _meet_up_close(one: Critters.One, where: Critters) -> bool:
 	if one.spot in ["air", "flit"] or not one.flight.is_empty() or one.node.global_position.distance_to(game.person.global_position) > CloseUp.FAR:
 		return false
@@ -471,7 +471,7 @@ func _meet_up_close(one: Critters.One, where: Critters) -> bool:
 		var more := Wildlife.talk(game.sim, id, game.light_now())
 		return more[-1]
 	game.close.talk(one.node, Wildlife.all()[id].name, Wildlife.talk(game.sim, id, game.light_now()), Callable(),
-			{"again": next, "who": id, "ended": func() -> void: one.held = false})
+			{"again": next, "who": id, "view": false, "ended": func() -> void: one.held = false})
 	where.hold(one, game.close.faces(where))
 	game.sound.play("chirp")
 	_call(id, 0.7)

@@ -448,7 +448,7 @@ func step(dt: float, now: Dictionary) -> void:
 				one.node.step(one.owed, gone)
 				one.owed = 0.0
 		_note(one, seen, dt)
-		if n < many.instance_count and one.flight.is_empty() and one.spot not in ["air", "flit", "shallows", "afloat", "pool", "bough", "ledge", "post", "perch", "bowl", "basin", "nest"]:
+		if n < many.instance_count and one.node.visible and one.flight.is_empty() and one.spot not in ["air", "flit", "shallows", "afloat", "pool", "bough", "ledge", "post", "perch", "bowl", "basin", "nest"]:
 			var s := one.size * 0.78 * (1.0 - 0.5 * clampf(one.hop * 3.0, 0.0, 1.0))
 			many.set_instance_transform(n, Transform3D(Basis(Vector3.UP, one.node.rotation.y).scaled_local(Vector3(s * 0.8, 1, s)), one.node.position - Vector3(0, one.hop, 0)))
 			n += 1
@@ -626,8 +626,14 @@ func _has_wings(one: One) -> bool:
 	return one.node.about.has("flap") or one.spot == "flit"
 
 
+## Somebody is being talked to, and whoever stood there would be in front of them.
+func _hides_them(tile: Vector2i, one: One) -> bool:
+	var asked: Callable = _now.get("in_front", Callable())
+	return asked.is_valid() and asked.call(to_global(_middle.call(tile)), one.size, one.size)
+
+
 func _is_free(tile: Vector2i, but: One) -> bool:
-	return (not shut.has(tile) or but.spot in SWIMS) and tile != _now.get("tile", Vector2i(-99, 0)) and not _now.get("ahead", {}).has(tile) and ones.all(func(o: One) -> bool: return o == but or o.tile != tile and (o.path.is_empty() or o.path[-1] != tile) and o.flight.get("tile") != tile)
+	return not _hides_them(tile, but) and (not shut.has(tile) or but.spot in SWIMS) and tile != _now.get("tile", Vector2i(-99, 0)) and not _now.get("ahead", {}).has(tile) and ones.all(func(o: One) -> bool: return o == but or o.tile != tile and (o.path.is_empty() or o.path[-1] != tile) and o.flight.get("tile") != tile)
 
 
 ## Sets off for a tile it can get to. Returns whether there is a way.
@@ -661,7 +667,7 @@ func _go(one: One, to: Vector2i, how := "go") -> bool:
 func _walk_on(one: One, dt: float) -> void:
 	var aim: Vector3 = _middle.call(one.path[0])
 	var taken := one.path.size() == 1 and ones.any(func(o: One) -> bool: return o != one and o.tile == one.path[0] and o.path.is_empty() and o.flight.is_empty())
-	if taken or not _open.call(one.path[0]) or one.path[0] == _now.get("tile", Vector2i(-99, 0)):
+	if taken or _hides_them(one.path[0], one) or not _open.call(one.path[0]) or one.path[0] == _now.get("tile", Vector2i(-99, 0)):
 		one.path.clear()
 		_do(one, "rest", 1.0)
 		if ones.any(func(o: One) -> bool: return o != one and o.tile == one.tile and o.path.is_empty() and o.flight.is_empty()):
