@@ -209,6 +209,11 @@ func _come_in() -> void:
 		"fov": FOV, "lift": high * (LOW - 0.5), "close": true}
 	view.frame(_framed)
 	view.pace = 3.2
+	var nipper: Nipper = game.nipper
+	if nipper.body != node and nipper.body.is_visible_in_tree() and blocks(nipper.stands_at()) > 0.0:
+		var inside: Node3D = nipper.body.get_parent()
+		var at := node.global_position
+		nipper.stand_back(inside.to_local(at), inside.to_local(at + 3.0 * Vector3(sin(_yaw), 0, cos(_yaw))))
 
 
 ## As near as can be to how the player was looking, but from in front and with nothing in between.
