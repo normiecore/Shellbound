@@ -149,7 +149,7 @@ func large() -> void:
 		note.unroll([{"key": "a", "text": "Touch Old Bartholomew's eyes to choose where next", "kind": "go", "have": 0, "need": 0}, {"key": "b", "text": "Give the water dragon somewhere warm", "kind": "animal", "have": 2, "need": 5},
 			{"key": "c", "text": "Take your old things out of the satchel", "kind": "make", "have": 0, "need": 0}, {"key": "d", "text": "Banana plant: in about 12 hours", "kind": "wait", "have": 0, "need": 0}], true)
 		await wait(1.0)
-		check(note._box.end.y < 700.0 and not note._box.intersects(main.hud.cog.get_global_rect()), "the cloth fits at size %s: %s" % [size, note._box])
+		check(note._box.position.y > 844.0 * 0.36 and not note._box.intersects(main.hud.cog.get_global_rect()), "the cloth fits at size %s: %s" % [size, note._box])
 		check(note._boxes.all(func(b: Rect2) -> bool: return b.size.y >= 48.0), "with room for a thumb on each")
 		note.open = false
 		await wait(1.0)

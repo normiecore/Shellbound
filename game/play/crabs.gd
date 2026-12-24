@@ -1356,6 +1356,7 @@ func open_book(page := "kinds") -> void:
 	game.sound.effect("page", 1.0, 0.8)
 	book = CrabBook.new(self, page, game.hud._safe)
 	game.hud.show_page(book)
+	book.stand_among(game.satchel.shelf(), "book")
 
 
 func close_book() -> void:
