@@ -262,7 +262,7 @@ func _look_after_home(dt: float) -> void:
 		_patches = Groundwork.patches(game.sim)
 		at_home.set_grounds(_patches, _pond())
 		if not _drawn.has(key):
-			_drawn[key] = [] if game.sim.is_first_visit() else Wildlife.about(game.sim, "home", light, weather(), at_home.seat_count(), Wildlife.HOW_MANY.home + mini(_patches.size(), 2), _grows)
+			_drawn[key] = [] if game.sim.is_first_visit() else Wildlife.about(game.sim, "home", light, weather(), at_home.seat_count(), Wildlife.HOW_MANY.home + mini(_patches.size(), 2) + int(Workshop.OF.any(func(of: String) -> bool: return Workshop.is_fed(game.sim, of))), _grows)
 		_shown[at_home] = key
 		_laid = 0
 		var list: Array = _drawn[key]
@@ -335,6 +335,8 @@ func _not_for_them() -> Dictionary:
 func _grows(what: String) -> bool:
 	if what.begins_with("on:"):
 		return _patches.has(what.trim_prefix("on:"))
+	if what.begins_with("feeder:"):
+		return Workshop.is_fed(game.sim, what.trim_prefix("feeder:"))
 	var state: Dictionary = game.sim.state.home
 	return state.plants.any(func(p: Dictionary) -> bool: return int(p.stage) >= 2 and (p.id == what or what in game.content.plants.get(p.id, {}).get("tags", []))) \
 			or state.items.any(func(i: Dictionary) -> bool: return i.id == what or what in game.content.objects.get(i.id, {}).get("tags", []))

@@ -192,6 +192,12 @@ static func about(sim: Sim, place: String, light: String, weather := "clear", se
 		newcomer = pick.call(fresh, usual)
 	if newcomer != "" and most > 0:
 		add.call(newcomer)
+	# Then whoever a full feeder is for, who may have been here often.
+	var guests := can.keys().filter(func(id: String) -> bool: return can[id].get("likes", []).any(func(l: String) -> bool: return l.begins_with("feeder:")))
+	if out.size() < most and not guests.is_empty():
+		var guest: String = pick.call(guests, usual)
+		if guest != "":
+			add.call(guest)
 	while out.size() < most:
 		# The last place is anybody's, so that a rare one may turn up on any day.
 		var next: String = pick.call(can.keys(), usual if out.size() < most - 1 else func(id: String) -> float: return sqrt(OFTEN[all()[id].often]))

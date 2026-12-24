@@ -16,6 +16,7 @@ const MOVES := {"potters_wheel": {"head": Vector3(0.18, 0, 0)}, "loom": {"shuttl
 const MATTER := {"workbench": "wood", "easel": "wood", "loom": "wood", "potters_wheel": "stone", "clay_pot": "stone", "clay_vase": "stone", "clay_bowl": "stone", "clay_nest": "stone", "painting": "wood", "woven_rug": "cloth"}
 
 const HEAD := Vector3(0.18, 0.565, 0)  ## The middle of the wheel, where the clay sits.
+const BENCH := Vector3(-0.16, 0.805, -0.02)  ## Where on the workbench something is made.
 const SOME_VASE := {"rings": [[0.0, 0.100], [0.040, 0.142], [0.084, 0.164], [0.130, 0.158], [0.180, 0.126], [0.232, 0.096], [0.282, 0.084], [0.324, 0.100]], "glaze": "white", "bands": [[0.36, "coast_rosemary"]]}
 const SOME_STRIPES := ["ginger", "white", "sea_daisy"]  ## The rug in its picture.
 
@@ -144,9 +145,9 @@ static func _workbench(m: MeshKit) -> void:
 	for i in 7:
 		var a := i * 2.4
 		m.ball(Vector3(0.34 + cos(a) * 0.24, top + 0.052, 0.02 + sin(a) * 0.15), Vector3(0.036, 0.014, 0.026), m.vary(Color("f3dfb2"), 0.04), 6, 4)
-	m.part(6, "hang")  # A mallet, and a pot of pencils and brushes.
-	m.stick(Vector3(-0.34, top + 0.075, 0.18), Vector3(-0.02, top + 0.065, 0.05), 0.018, HomeKit.PALE_WOOD, 7)
-	m.tube([Vector3(-0.375, top + 0.105, 0.105), Vector3(-0.31, top + 0.105, 0.265)], [0.062, 0.062], HomeKit.DARK_WOOD, 12, 1)
+	m.part(6, "hang")  # A mallet on the shelf below, out of the way of whatever is being made, and a pot of pencils and brushes.
+	m.stick(Vector3(-0.34, 0.375, 0.16), Vector3(-0.02, 0.365, 0.03), 0.018, HomeKit.PALE_WOOD, 7)
+	m.tube([Vector3(-0.375, 0.375, 0.085), Vector3(-0.31, 0.375, 0.245)], [0.062, 0.062], HomeKit.DARK_WOOD, 12, 1)
 	HomeKit.turned(m, Vector3(-0.74, top + 0.045, -0.20), [[0.0, 0.05], [0.01, 0.062], [0.12, 0.066], [0.115, 0.054], [0.03, 0.05], [0.03, 0.0]], HomeKit.SEA, 12)
 	for i in 4:
 		var a := i * 1.7

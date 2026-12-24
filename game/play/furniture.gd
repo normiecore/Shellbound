@@ -13,6 +13,7 @@ const SETS := {
 	"show": preload("res://play/home/show.gd"),
 	"indoors": preload("res://play/home/indoors.gd"),
 	"island": preload("res://play/home/island.gd"),
+	"workshop": preload("res://play/home/workshop.gd"),
 }
 
 var game: Node

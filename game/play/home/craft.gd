@@ -9,6 +9,10 @@ const PAINTING := 2.0  ## Seconds.
 const WEAVING := 0.75
 
 var potting: Potting
+var making: Making
+var _bench := {}  ## The workbench stood at.
+var _piece: Node3D  ## What is being made, on the bench.
+var _turned := 0.4
 var _pot := {}  ## The wheel sat at.
 var _pot_part: MeshInstance3D
 var _open := 1.0
@@ -37,7 +41,7 @@ func _ready() -> void:
 func touch(thing: Dictionary, _at: Vector2) -> bool:
 	match thing.id:
 		"workbench":
-			go_to(thing, func() -> void: game.satchel.open("making"))
+			go_to(thing, _to_bench.bind(int(thing.uid)))
 			return true
 		"easel":
 			if _easel_t > 0.0:
@@ -79,6 +83,8 @@ func step(dt: float) -> void:
 			head.rotation.y += _slowing[uid] * dt
 	if not _pot.is_empty():
 		_turn_wheel(dt)
+	if not _bench.is_empty():
+		_at_bench(dt)
 	if not _web.is_empty():
 		_weave(dt)
 	if _easel_t > 0.0:
@@ -164,14 +170,14 @@ func _begin(uid: int) -> void:
 	game.hud.show_dial(false)
 	game.hud.show_page(potting)
 	_come_close(wheel, node_of(wheel).to_global(Models.HEAD + Vector3(0, 0.02, 0)), NEAR, 0.42, 0.30)
-	_clear_the_way(wheel)
+	_clear_the_way(wheel, Models.HEAD, 0.42)
 
 
 ## Whatever stands where the camera is going, and what is right in front of it, waits out of the picture.
-func _clear_the_way(wheel: Dictionary) -> void:
+func _clear_the_way(wheel: Dictionary, at: Vector3, side: float) -> void:
 	var node := node_of(wheel)
-	var from := node.position + node.basis.orthonormalized() * Models.HEAD
-	var way := (node.basis.orthonormalized() * Vector3(sin(0.42), 0, cos(0.42))).normalized()
+	var from := node.position + node.basis.orthonormalized() * at
+	var way := (node.basis.orthonormalized() * Vector3(sin(side), 0, cos(side))).normalized()
 	for uid: int in game.home.things:
 		if uid == int(wheel.uid) or not game.home.things[uid].visible or game.content.is_ground(game.sim.by_uid(uid).get("id", "")):
 			continue
@@ -286,14 +292,138 @@ func _leave() -> void:
 			game.sim.mark_seen("potted")
 	_slowing[int(wheel.uid)] = _whirl
 	_whirl = 0.0
-	for uid: int in _hidden:
-		if game.home.things.has(uid):
-			game.home.show_thing(uid, true)
-	_hidden.clear()
+	_show_the_way()
 	game.hud.framing = false
 	game.hud.show_dial(game.mode != game.Mode.VISITING)
 	if not _seated or game.person.action == "sit":  # Or they would still sit down.
 		game.walker.stop()
+	_go_back()
+
+
+func _show_the_way() -> void:
+	for uid: int in _hidden:
+		if game.home.things.has(uid):
+			game.home.show_thing(uid, true)
+	_hidden.clear()
+
+
+# --- The bench ----------------------------------------------------------------------------------------------------
+
+
+## The bench is seen from the side the player is not on, so that they look up from their work.
+func _to_bench(uid: int) -> void:
+	var bench: Dictionary = game.sim.by_uid(uid)
+	if bench.is_empty() or making != null or game.hud.is_open() or game.hud.cloth.open:
+		return
+	_bench = bench
+	var node := node_of(bench)
+	var side := 0.30 if node.to_local(game.person.global_position).z < 0.35 else PI - 0.30
+	var kept: Variant = own(bench, "last")
+	making = Making.new(Workshop.tidy(kept), Workshop.materials(game.sim), Pottery.colours(game.sim), game.hud._safe)
+	if kept is Dictionary and kept.get("job") in Workshop.JOBS:
+		making.job = kept.job
+	if making.look.of not in making.materials:
+		making.look.of = making.materials[0]
+	making.counts = func(of: String) -> int: return int(game.sim.state.bag.materials.get(of, 0))
+	making.picture = func(of: String) -> Texture2D: return game.hud.thumbs.get(of)
+	making.place = func() -> Vector2: return game.view.unproject_position(node_of(_bench).to_global(Models.BENCH + Vector3(0, 0.30, 0)))
+	making.changed.connect(_on_bench.bind(true))
+	making.done.connect(_leave_bench)
+	making.made.connect(_make)
+	making.turned.connect(func(by: float) -> void: _turned += by * 0.012)
+	_piece = Node3D.new()
+	node.add_child(_piece)
+	_piece.position = Models.BENCH
+	_on_bench(false)
+	making.help = game.content.said.workshop["job_" + making.job]
+	game.hud.hush()
+	game.hud.framing = true
+	game.hud.show_dial(false)
+	game.hud.show_page(making)
+	_come_close(bench, node.to_global(Models.BENCH + Vector3(0, 0.16, 0)), 2.9, side, 0.34)
+	_clear_the_way(bench, Models.BENCH, side)
+
+
+## What it looks like so far. `anew` when the player has just changed something.
+func _on_bench(anew: bool) -> void:
+	for old in _piece.get_children():
+		old.queue_free()
+	var channel := making.job == "channel"
+	var made := FurnitureModels.SETS.workshop.own_mesh("feeder", "%s,%s,%s,0,0" % [making.look.of, making.look.paint, making.look.mark]) if not channel \
+			else ObjectModels.get_mesh("channel_%s~straight" % making.look.of, making.look.paint)
+	game.look.put_mesh(made, _piece)
+	_piece.scale = Vector3.ONE * (0.85 if channel else 0.62)
+	if not anew:
+		return
+	making.help = game.content.said.workshop["of_%s_%s" % [making.look.of, making.job]]
+	if not channel and making.look.mark == "" and making.look.paint != "":
+		making.help = game.content.said.workshop.turn_it
+	game.sound.effect("place", 1.15 + randf() * 0.1, 0.5)
+	var t := _piece.create_tween()
+	t.tween_property(_piece, "scale", _piece.scale, 0.22).from(_piece.scale * 0.88).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _at_bench(dt: float) -> void:
+	var node := node_of(_bench)
+	if node == null or not is_instance_valid(making) or not is_instance_valid(_piece) or game.walker.is_walking() or game.view.shot != game.rooms.shot() or game.mode != game.Mode.HOME:
+		_leave_bench()
+		return
+	_keep_aim(_bench, dt)
+	_piece.rotation.y = lerp_angle(_piece.rotation.y, _turned, 1.0 - exp(-dt * 12.0))
+	var to: Vector3 = node.global_position - game.person.global_position
+	game.person.global_rotation.y = lerp_angle(game.person.global_rotation.y, atan2(to.x, to.z), 1.0 - exp(-dt * 8.0))
+	game.person.look_at_point(node.to_global(Models.BENCH + Vector3(0, 0.2, 0)), 0.3)
+
+
+func _make() -> void:
+	var said: Dictionary = game.content.said.workshop
+	var of: String = making.look.of
+	var got := Workshop.make(game.sim, making.job, making.look)
+	if got.is_empty():
+		var n: int = Workshop.COST[making.job] - making.counts.call(of)
+		var from := Materials.home_of(of)
+		making.help = said.where.format({"n": n, "what": of, "place": game.content.place_in(from)}) if from != "" and game.sim.been_to(from) else said.short.format({"n": n, "what": of})
+		game.sound.effect("tap", 0.8, 0.5)
+		return
+	used(_bench)
+	var from := _piece.global_position + Vector3(0, 0.15, 0)
+	for i in got.size():
+		var flying := Node3D.new()
+		game.add_child(flying)
+		flying.global_position = from
+		var part: Node3D = game.look.put_mesh(ObjectModels.get_mesh(got[i].id, FurnitureModels.dye_of(got[i])), flying)
+		part.scale = _piece.scale
+		var t := flying.create_tween()
+		t.tween_property(flying, "global_position", from + Vector3(0, 0.20, 0), 0.30).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		t.tween_interval(0.15 + 0.12 * i)
+		t.tween_callback(func() -> void: game.into_satchel(flying, flying.queue_free))
+	making.help = said["kept_" + making.job]
+	gesture("hammer", 0.8)
+	game.sound.effect("make", 1.0, 0.8)
+	game.hands.puff(from, 0.4)
+	game.buzz(0.4)
+	game.save()
+
+
+## Steps back. What was chosen last is there next time.
+func _leave_bench() -> void:
+	var bench := _bench
+	var page := making
+	_bench = {}
+	making = null
+	if is_instance_valid(_piece):
+		_piece.queue_free()
+	_piece = null
+	if is_instance_valid(page):
+		page.closing = true
+		page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		game.hud.show_page(null)
+		page.create_tween().tween_callback(page.queue_free).set_delay(0.3)
+		if not still(bench).is_empty():
+			keep(bench, "last", page.look.merged({"job": page.job}))
+	_show_the_way()
+	game.hud.framing = false
+	game.hud.show_dial(game.mode != game.Mode.VISITING)
 	_go_back()
 
 
