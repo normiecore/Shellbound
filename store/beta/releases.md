@@ -24,9 +24,9 @@ New
 - Things in the garden do each other good. It matters what stands beside what.
 - Beaches begin quieter, and fill up as your garden does.
 - Plants that are ready to pick are easier to spot.
-- What you do ashore can turn up at home.
 - What animals and people say stands in a bubble over their heads. Touch to go on.
 - A small bubble over somebody's head means they have something new to say.
+- What you do ashore can turn up at home, or leave you something.
 - Some of the animals have more of a face. Go up to one and see how it looks at you.
 - Everybody you can talk to has a small voice of their own. It goes quiet with Sound in Settings.
 
