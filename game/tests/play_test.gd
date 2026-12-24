@@ -159,6 +159,7 @@ func recentre() -> void:
 func later_visit(evening: int) -> void:
 	var before := news_marks()
 	await pick_from_cloth("settings", "settings")
+	await press("More")
 	await press("For testing")
 	await press("Skip a day")
 	await until(func() -> bool: return main.mode == main.Mode.HOME and not main.hud.is_open(), "evening %d opens at home" % evening)
@@ -682,6 +683,11 @@ func open_pouch(kind: String, id: String) -> void:
 ## Opens the satchel, slides along the cloth to a thing, and either pulls it up or, for settings, taps it.
 func pick_from_cloth(kind: String, id: String) -> bool:
 	var cloth: Cloth = main.hud.cloth
+	if kind == "settings":  # Not in the satchel: the cog is always there.
+		await until(func() -> bool: return main.hud.cog_has(main.hud.cog.get_global_rect().get_center()), "the cog is there")
+		await tap_at(main.hud.cog.get_global_rect().get_center())
+		await until(func() -> bool: return main.hud.is_open(), "Settings open")
+		return true
 	await until(func() -> bool: return main.hud.satchel_shown() and main.mode in [main.Mode.HOME, main.Mode.PROW, main.Mode.SHORE], "the satchel is there")
 	await wait(0.6)
 	if not cloth.open:

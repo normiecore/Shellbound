@@ -249,6 +249,7 @@ func case_the_home_before_starting_again_can_be_opened() -> void:
 	sim = main.sim
 	check(main.mode == main.Mode.WAKING, "a new home begins")
 	main.open_settings()
+	await press("More")
 	await press("Homes")
 	var there := buttons().filter(func(b: Button) -> bool: return b.text.begins_with("Biscuit"))
 	check(there.size() == 2, "the old one, and as it was yesterday, are in Settings, under Homes: %s" % [buttons().map(func(b: Button) -> String: return b.text)])

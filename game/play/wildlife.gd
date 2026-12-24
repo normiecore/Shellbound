@@ -483,6 +483,7 @@ func open_page() -> void:
 	page = AnimalBook.new(game.crabs, game.hud._safe)
 	game.crabs.book = page
 	game.hud.show_page(page)
+	page.stand_among(game.satchel.shelf(), "animals")
 
 
 ## Something of the sea or sky goes by. See GoingBy.

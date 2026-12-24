@@ -5,7 +5,7 @@ extends Node
 ## hands everything back. The rules are in core/groundwork.gd and core/house.gd. Things, plants and crabs are still moved by hand, without this.
 
 const R := 27.0  ## Half as wide as the button, in points.
-const CHIP := 62.0  ## From one kind of ground to the next.
+const CHIP := 64.0  ## From one kind of ground to the next.
 const PICTURE := 46.0
 const CLOSER := 0.72  ## How far the view comes in, so that a square is wide enough for a finger.
 const LIFT := 2.9  ## How far the garden is raised above the tray.
@@ -18,7 +18,7 @@ const MATTER := {"boards": "wood", "stone": "stone", "water": "stone", "path": "
 	"wall_timber": "wood", "wall_stone": "stone", "wall_lime": "stone", "wall_reed": "wood", "wall_shells": "stone", "wall_clay": "stone", "wall_glass": "stone", "roof_copper": "stone", "roof_glass": "stone", "roof_shingle": "wood", "roof_tile": "stone", "roof_thatch": "wood", "roof_shell": "stone", "wall_open": "wood", "remove_house": "wood"}
 const TABS := ["Ground", "Walls", "Roof", "Doors"]
 const FLOORS := ["Go downstairs", "Go upstairs"]  ## What the button says while the other floor is drawn on.
-const TAB := 34.0  ## How high a tab stands out of the tray.
+const TAB := 36.0  ## How high a tab is.
 const NEAR := 46.0  ## Points from a finger to the wall it means.
 const GLAZE := Color("3f8790")
 
@@ -272,7 +272,7 @@ func _touch(event: InputEventScreenTouch) -> bool:
 			return false
 		return true
 	_at = event.position
-	if _box().has_point(event.position) or _spot(event.position).begins_with("tab") or _spot(event.position) == "floor":
+	if _box().has_point(event.position) or _spot(event.position) in ["done", "floor"]:
 		_finger = event.index
 		_from = event.position
 		_slid = false
@@ -518,25 +518,30 @@ func _pull() -> void:
 
 
 func _widest() -> float:
-	return maxf(0.0, choices().size() * _each() + 16.0 - _layer.get_viewport_rect().size.x)
+	return maxf(0.0, choices().size() * _each() + 20.0 - _layer.get_viewport_rect().size.x)
 
 
 ## All of them side by side if they fit. Otherwise the last to show is cut in half, so that it's plain there are more.
 func _each() -> float:
-	var wide := _layer.get_viewport_rect().size.x - 16.0
-	var least := maxf(Paper.pt(14) * 3.7, CHIP)
+	var wide := _layer.get_viewport_rect().size.x - 20.0
+	var least := maxf(Paper.pt(14) * 3.9, CHIP)
 	var n := choices().size()
 	if wide / n >= least * 0.95:
-		return wide / n if tab > 0 else minf(CHIP, wide / n)
+		return minf(84.0 * Paper.text, wide / n)
 	return wide / (floorf(wide / least - 0.5) + 0.5)
 
 
+## The tabs, and under them what there is to pay with.
 func _head() -> float:
-	return maxf(50.0, Paper.pt(20) + 26.0)
+	return Tray.LIP + TAB + 4.0 + _purse_high()
+
+
+func _purse_high() -> float:
+	return maxf(38.0, Paper.pt(16) + 20.0)
 
 
 func _high() -> float:
-	return _head() + PICTURE + Paper.pt(15) + Paper.pt(13) + 24.0 + game.hud._safe.y
+	return _head() + PICTURE + Paper.pt(15) + Paper.pt(13) + 14.0 + maxf(10.0, game.hud._safe.y)
 
 
 ## The tray as it lies on the screen now.
@@ -545,35 +550,35 @@ func _box() -> Rect2:
 	return Rect2(0, size.y - _high() * _out, size.x, _high() + 20.0)
 
 
+## The button over the corner, as on every tray.
 func _done_box() -> Rect2:
 	var b := _box()
-	var wide := _bold.get_string_size("Done", HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(18)).x + 28.0
-	return Rect2(b.end.x - wide - 12.0, b.position.y + 7.0, wide, _head() - 10.0)
+	return Rect2(Tray.closer_at(b.size.x, b.position.y) - Vector2.ONE * Tray.CLOSER, Vector2.ONE * Tray.CLOSER * 2.0)
 
 
 func _remove_box() -> Rect2:
-	var d := _done_box()
-	var wide := _bold.get_string_size("Remove", HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(18)).x + 24.0
-	return Rect2(d.position.x - wide - 8.0, d.position.y, wide, d.size.y)
+	var b := _box()
+	var wide := _bold.get_string_size("Remove", HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(16)).x + 26.0
+	return Rect2(b.size.x - wide - Tray.PAD, b.position.y + Tray.LIP + TAB + 7.0, wide, _purse_high() - 6.0)
 
 
 func _chip_box(i: int) -> Rect2:
-	return Rect2(8.0 + i * _each() - _slide, _box().position.y + _head(), _each(), _high() - _head() - game.hud._safe.y)
+	return Rect2(10.0 + i * _each() - _slide, _box().position.y + _head(), _each(), _high() - _head() - maxf(10.0, game.hud._safe.y))
 
 
 func _tab_box(i: int) -> Rect2:
 	var b := _box()
-	var wide := minf(96.0, (b.size.x - 20.0) / TABS.size())
-	return Rect2(10.0 + i * wide, b.position.y - TAB, wide - 4.0, TAB + 2.0)
+	var wide := (b.size.x - Tray.PAD * 2.0 + 6.0) / TABS.size()
+	return Rect2(Tray.PAD + i * wide, b.position.y + Tray.LIP + 2.0, wide - 6.0, TAB)
 
 
 ## The button above the tray that changes floors, or nothing where there is only one to draw on.
 func _floor_box() -> Rect2:
 	if tab not in [1, 3] or not has_floors() or tab == 3 and House.floors(game.sim).is_empty():
 		return Rect2()
-	var b := _box()
 	var wide := _bold.get_string_size(FLOORS[0], HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(17)).x + 44.0
-	return Rect2(b.end.x - wide - 12.0, b.position.y - TAB - 14.0 - Paper.pt(17) - 18.0, wide, Paper.pt(17) + 18.0)
+	var high := maxf(Tray.CLOSER * 2.0, Paper.pt(17) + 18.0)
+	return Rect2(_done_box().position.x - 10.0 - wide, _box().position.y - 10.0 - high, wide, high)
 
 
 ## What on the tray lies under a finger: "done", "remove", "tab0" and on, something to draw with or "".
@@ -581,11 +586,11 @@ func _spot(at: Vector2) -> String:
 	if _floor_box().has_area() and _floor_box().grow(4.0).has_point(at):
 		return "floor"
 	for i in TABS.size():
-		if _tab_box(i).grow_individual(2, 6, 2, 0).has_point(at):
+		if _tab_box(i).grow_individual(3, 6, 3, 2).has_point(at):
 			return "tab%d" % i
 	if _done_box().grow(4.0).has_point(at):
 		return "done"
-	if remover() != "" and _remove_box().grow(3.0).has_point(at):
+	if remover() != "" and _remove_box().grow_individual(6, 2, 14, 4).has_point(at):
 		return remover()
 	var all := choices()
 	for i in all.size():
@@ -601,40 +606,35 @@ func _text(font: Font, at: Vector2, words: String, points: int, color: Color, ce
 func _draw_tray() -> void:
 	var b := _box()
 	var pictures: Dictionary = game.hud.thumbs
-	var page := Paper.box(Paper.PAGE, 22)
-	page.shadow_color = Color(0.05, 0.10, 0.14, 0.30)
-	page.shadow_size = 10
-	for i in TABS.size():  # Behind the tray, but for the one that is open.
-		if i != tab:
-			_draw_tab(i, Color("e6d8b8"), Paper.SOFT_INK)
-	_layer.draw_style_box(page, b)
-	_draw_tab(tab, Paper.PAGE, Paper.INK)
+	Tray.lay(_layer, b)
+	for i in TABS.size():
+		var box := _tab_box(i)
+		Tray.well(_layer, box, i == tab, _pressed == "tab%d" % i)
+		_text(_bold, Vector2(box.position.x, box.get_center().y + mini(Paper.pt(16), 20) * 0.33), TABS[i], mini(Paper.pt(16), 20), Cloth.CREAM, box.size.x)
 	var other := _floor_box()
 	if other.has_area():
-		_layer.draw_style_box(Paper.box(Paper.INK if not high else Paper.SEA, 16), other)
+		Tray.well(_layer, other, true, _pressed == "floor")
 		var tip := Vector2(other.position.x + 17.0, other.get_center().y)
 		var way := 5.0 if high else -5.0
-		_layer.draw_polyline(PackedVector2Array([tip + Vector2(-6, -way * 0.6), tip + Vector2(0, way * 0.6), tip + Vector2(6, -way * 0.6)]), Paper.PAGE, 2.6, true)
-		_text(_bold, Vector2(other.position.x + 20.0, other.get_center().y + Paper.pt(17) * 0.33), FLOORS[int(not high)], Paper.pt(17), Paper.PAGE, other.size.x - 24.0)
+		_layer.draw_polyline(PackedVector2Array([tip + Vector2(-6, -way * 0.6), tip + Vector2(0, way * 0.6), tip + Vector2(6, -way * 0.6)]), Cloth.CREAM, 2.6, true)
+		_text(_bold, Vector2(other.position.x + 20.0, other.get_center().y + Paper.pt(17) * 0.33), FLOORS[int(not high)], Paper.pt(17), Cloth.CREAM, other.size.x - 24.0)
+	Glyphs.closer(_layer, _done_box().get_center(), "tick", _pressed == "done")
 	# What there is to pay with.
 	var bag: Dictionary = game.sim.state.bag.materials
 	var after := stroke.cost() if stroke else {}
-	var x := 12.0
-	var y := b.position.y + _head() * 0.5 + 2.0
-	var side := 24.0
+	var x := Tray.PAD - 3.0
+	var y := b.position.y + Tray.LIP + TAB + 4.0 + _purse_high() * 0.5
+	var side := 34.0
 	for m: String in _purse():
 		if pictures.get(m):
-			_layer.draw_texture_rect(pictures[m], Rect2(x - 2.0, y - side * 0.5, side, side), false)
+			_layer.draw_texture_rect(pictures[m], Rect2(x, y - side * 0.5, side, side), false)
 		var n := str(int(bag.get(m, 0)) - int(after.get(m, 0)))
-		_text(_plain, Vector2(x + side, y + Paper.pt(15) * 0.35), n, Paper.pt(15), Paper.WARM if after.has(m) else Paper.INK)
-		x += side + _plain.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(15)).x + 7.0
-	for one: Array in [["Remove", _remove_box(), is_removing()], ["Done", _done_box(), true]]:
-		if one[0] == "Remove" and remover() == "":
-			continue
-		var box: Rect2 = one[1]
-		var fill := Color("fffaf0") if not one[2] else (Paper.WARM if one[0] == "Remove" else Paper.SEA)
-		_layer.draw_style_box(Paper.box(fill, 14, 0 if one[2] else 1), box)
-		_text(_bold, Vector2(box.position.x, box.get_center().y + Paper.pt(18) * 0.33), one[0], Paper.pt(18), Paper.INK if not one[2] else Color("fffaf0"), box.size.x)
+		_text(_plain, Vector2(x + side + 1.0, y + Paper.pt(15) * 0.35), n, Paper.pt(15), Cloth.THREAD if after.has(m) else Cloth.CREAM)
+		x += side + _plain.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(15)).x + 11.0
+	if remover() != "":
+		var box := _remove_box()
+		Tray.well(_layer, box, is_removing(), _pressed == remover())
+		_text(_bold, Vector2(box.position.x, box.get_center().y + Paper.pt(16) * 0.33), "Remove", Paper.pt(16), Cloth.CREAM, box.size.x)
 	var all := choices()
 	for i in all.size():
 		var id: String = all[i]
@@ -642,17 +642,24 @@ func _draw_tray() -> void:
 		if box.end.x < 0.0 or box.position.x > b.size.x:
 			continue
 		if id == what:
-			_layer.draw_style_box(Paper.box(Color("f3dfb4"), 16), box.grow_individual(-2, 0, -2, -4))
-			_layer.draw_rect(Rect2(box.get_center().x - 12.0, box.end.y - 8.0, 24.0, 3.0), Paper.WARM)
+			Tray.well(_layer, box.grow_individual(-2, 2, -2, -1), true)
 		var picture: Texture2D = _picture(id)
 		if picture:
 			_layer.draw_texture_rect(picture, Rect2(box.get_center().x - PICTURE * 0.5, box.position.y + 2.0, PICTURE, PICTURE), false)
 		var line := box.position.y + PICTURE + Paper.pt(14) + 1.0
-		_text(_bold, Vector2(box.position.x, line), NAMES[id], Paper.pt(15), Paper.INK, box.size.x)
-		var small := Paper.pt(12)
-		while small > 8 and _plain.get_string_size(_price(id), HORIZONTAL_ALIGNMENT_LEFT, -1, small).x > box.size.x - 2.0:
-			small -= 1
-		_text(_plain, Vector2(box.position.x, line + Paper.pt(14)), _price(id), small, Paper.SOFT_INK, box.size.x)
+		var points := Paper.pt(15)
+		while points > 10 and _bold.get_string_size(NAMES[id], HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > box.size.x - 8.0:
+			points -= 1
+		_text(_bold, Vector2(box.position.x, line), NAMES[id], points, Cloth.CREAM, box.size.x)
+		var wants := _wants(id)
+		if not wants.is_empty():
+			Tray.cost(_layer, _plain, Vector2(box.get_center().x, line + Paper.pt(10)), box.size.x - 8.0, wants, pictures, bag)
+		elif _price(id) != "":
+			var small := Paper.pt(12)
+			while small > 8 and _plain.get_string_size(_price(id), HORIZONTAL_ALIGNMENT_LEFT, -1, small).x > box.size.x - 6.0:
+				small -= 1
+			_text(_plain, Vector2(box.position.x, line + Paper.pt(14)), _price(id), small, Cloth.SOFT, box.size.x)
+	Tray.fade(_layer, b.position.y, b.position.y + _head(), b.position.y + _high(), b.size.x, _slide > 1.0, _slide < _widest() - 1.0)
 	if stroke and not stroke.tiles.is_empty():
 		_draw_pill()
 
@@ -678,32 +685,26 @@ func _picture(id: String) -> Texture2D:
 	return game.hud.thumbs.get(key)
 
 
-func _draw_tab(i: int, fill: Color, ink: Color) -> void:
-	var box := _tab_box(i)
-	var paper := Paper.box(fill, 12)
-	paper.corner_radius_bottom_left = 0
-	paper.corner_radius_bottom_right = 0
-	_layer.draw_style_box(paper, box)
-	_text(_bold, Vector2(box.position.x, box.position.y + TAB * 0.5 + Paper.pt(16) * 0.33), TABS[i], mini(Paper.pt(16), 21), ink, box.size.x)
-
-
-func _price(id: String) -> String:
-	if id.begins_with("side_") or id == "stairs":
-		return ""
-	if id.begins_with("roof_"):
-		return Satchel.list(House.cost_of(id))
-	if id == House.BALCONY:
-		return Satchel.list(House.cost_of(id))
+## What one of these costs, or nothing for what is free, ready or made several at a time.
+func _wants(id: String) -> Dictionary:
+	if id.begins_with("side_") or id == "stairs" or id in Groundwork.PIECES:
+		return {}
+	if id.begins_with("roof_") or id == House.BALCONY:
+		return House.cost_of(id)
 	if id.begins_with("wall_"):
 		var takes_it: Dictionary = House.COST[id.trim_prefix("wall_")].duplicate()
 		if is_high():  # With its floor.
 			House._sum(takes_it, House.FLOOR)
-		return Satchel.list(takes_it)
+		return takes_it
+	return Groundwork.COST[id]
+
+
+func _price(id: String) -> String:
 	if id in Groundwork.PIECES:
 		var stored: int = game.sim.stored_count(id)
 		var about: Dictionary = game.content.objects[id]
 		return "%d ready" % stored if stored > 0 else "%s = %d" % [Satchel.list(about.cost), int(about.gives)]
-	return Satchel.list(Groundwork.COST[id])
+	return Satchel.list(_wants(id))
 
 
 ## How many squares and what they take, over the finger.
@@ -727,7 +728,7 @@ func _draw_pill() -> void:
 	var tall := points + 14.0
 	var size := _layer.get_viewport_rect().size
 	var at := Vector2(clampf(_at.x - wide * 0.5, 8.0, maxf(8.0, size.x - wide - 8.0)), clampf(_at.y - 62.0 - tall, game.hud._safe.x + 8.0, size.y))
-	_layer.draw_style_box(Paper.box(Paper.INK, 14), Rect2(at, Vector2(wide, tall)))
+	Tray.well(_layer, Rect2(at, Vector2(wide, tall)), true)
 	_text(_bold, at + Vector2(0, tall * 0.5 + points * 0.33), words, points, Paper.PAGE, wide)
 
 

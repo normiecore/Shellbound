@@ -204,6 +204,7 @@ func phones() -> void:
 	check(cloud.is_empty() and one.backup.apple.asked.all(func(what: String) -> bool: return what == "phone"), "nothing is sent until the player turns it on")
 	var home_id: String = one.sim.state.save_id
 	one.open_settings()
+	await _press(one, "More")
 	await _press(one, "Homes")
 	await _picture("off")
 	await _press(one, "Keep copies in iCloud")
@@ -218,6 +219,7 @@ func phones() -> void:
 	await _put_away(one)
 	check(cloud.size() == 1 and cloud.values()[0].contains("Pebble"), "a change replaces today's copy")
 	one.open_settings()
+	await _press(one, "More")
 	await _press(one, "Homes")
 	await _picture("on")
 	one.hud.close()
@@ -278,6 +280,7 @@ func phones() -> void:
 
 	# And back again, from Settings.
 	one.open_settings()
+	await _press(one, "More")
 	await _press(one, "Homes")
 	await _press(one, "Open another home")
 	await _picture("list")

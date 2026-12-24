@@ -207,6 +207,7 @@ func case_nothing_begins_on_top_of_settings() -> void:
 func case_nothing_begins_on_top_of_a_name() -> void:
 	await on_the_way()
 	await settings()
+	await press("More")
 	await press("Rename the crab")
 	await wait(8.0)
 	check(button("You choose") != null, "the names are still there")
@@ -219,6 +220,7 @@ func case_nothing_begins_on_top_of_a_name() -> void:
 func case_nothing_begins_on_top_of_the_credits() -> void:
 	await on_the_way()
 	await settings()
+	await press("More")
 	await press("Credits")
 	await wait(8.0)
 	check(is_instance_valid(main.hud._reading), "the credits are still there")
@@ -233,6 +235,7 @@ func case_nothing_begins_on_top_of_the_credits() -> void:
 func case_the_world_is_there_again_when_the_credits_go_by_themselves() -> void:
 	await calm()
 	await settings()
+	await press("More")
 	await press("Credits")
 	check(main.look.covered, "the credits cover the world")
 	await put_away(5.0)
