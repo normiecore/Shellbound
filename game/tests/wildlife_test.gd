@@ -42,7 +42,7 @@ func test_data() -> void:
 		var kinds: Array = Animal.code(id).KINDS
 		check(kinds.map(func(k: Dictionary) -> String: return k.id) == a.kinds.map(func(k: Dictionary) -> String: return k.id), "%s: its colourings are in the same order as in the model" % id)
 		for where: Dictionary in a.where:
-			check(where.place in PLACES or where.place in ["sea", "sky"], "%s: %s is a place" % [id, where.place])
+			check(Shore.LAYOUTS.has(where.place) or where.place in PLACES + ["sea", "sky"], "%s: %s is a place" % [id, where.place])
 		for line: String in a.lines + [a.meet, a.gentle, a.fact] + (a.awake.lines + [a.awake.meet, a.awake.gentle] if a.has("awake") else []):
 			check(line.length() < 130 and not "—" in line, "%s: a line that fits: %s" % [id, line])
 
