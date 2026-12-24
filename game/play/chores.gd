@@ -110,6 +110,10 @@ func _open(kind: String, thing: Dictionary, pieces: Array, pace: float) -> Dicti
 	return job
 
 
+func is_tending(uid: int) -> bool:
+	return jobs.any(func(job: Dictionary) -> bool: return job.uid == uid and not job.has("pieces"))
+
+
 ## Water or pick. Several can be asked for in a row and are done in that order.
 func tend(plant: Dictionary, kind: String) -> void:
 	for job in jobs:
@@ -411,7 +415,7 @@ func _close(job: Dictionary, proudly := false) -> void:
 			game.buzz(0.5)
 			if not job.alone and job.state == "work" and game.person.action in ["hammer", "tie", "pat", "dig"]:
 				game.person.action = ""
-			if job.kind == "build":
+			if job.kind == "build" or game.arrange._is_new(uid):
 				game.hands.keep_warm(uid)
 	elif game.home.things.has(uid):
 		game.home.hold(uid, false)

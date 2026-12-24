@@ -13,6 +13,7 @@ var _size := PackedVector3Array()  ## How each is stretched, before it is turned
 var _shift := PackedVector3Array()
 var _whole := {}  ## Joints placed with a full transform of their own, by number.
 var _bent: Array[Transform3D] = []  ## From rest to where each joint's part is now, in the figure's own space.
+var least := 0.0  ## Detail finer than this is left out of parts that are moved into place, in metres.
 var _bones: RID
 var _stirred := true
 var _shade: MeshInstance3D  ## Throws its shadow, once lighten_shadow() has been called.
@@ -72,6 +73,7 @@ func wear(parts: Array) -> void:
 		var base := whole.points.size()
 		var first: int = names[words[0]]
 		var second: int = names[words[1]] if words.size() > 1 else 0
+		whole.least = least if to != Transform3D.IDENTITY else 0.0
 		whole.add(part[0], to, first)
 		for i in range(base, whole.points.size()):
 			var at := whole.points[i]
