@@ -130,7 +130,7 @@ static func follow(seat_: Dictionary, home: Home) -> bool:
 
 ## The ice: everything but the seal's place, what is lying there and where a small crab may be.
 static func keep_off_ice() -> Dictionary:
-	var out := {Iceberg.BESIDE_SEAL: true, Iceberg.SHELL: true, Iceberg.INGRID: true, Iceberg.BESIDE_INGRID: true}
+	var out := {Iceberg.BESIDE_SEAL: true, Iceberg.SHELL: true, Iceberg.INGRID: true, Iceberg.BESIDE_INGRID: true, Iceberg.CHAIR: true}
 	for t: Vector2i in Iceberg.FINDS:
 		out[t] = true
 	return out

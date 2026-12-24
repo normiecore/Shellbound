@@ -71,13 +71,14 @@ func place() -> void:
 		elif not Berg.is_at(game.sim, id) and shore.berg:
 			shore.berg.queue_free()
 			shore.berg = null
-	var state := "%s %s %s" % [game.sim.state.berg, is_warm(), game.shore != null]
+	var state := "%s %s %s %s" % [game.sim.state.berg, is_warm(), game.shore != null, Berg.guests(game.sim)]
 	if state != _shown_for:
 		_shown_for = state
 		_shown_warm = is_warm()
 		for shore: Shore in game.ashore.shores.values():
 			if shore.berg:
 				shore.berg.show_finds(game.sim, is_warm())
+				shore.berg.furnish(Berg.guests(game.sim) > 0, Berg.guests(game.sim) > 1)
 				shore.set_far(game.shore != shore)
 
 

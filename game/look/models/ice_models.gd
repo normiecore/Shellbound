@@ -108,6 +108,27 @@ static func pebble_ring() -> ArrayMesh:
 		m.stuff = "")
 
 
+## A chair cut out of ice, low enough for a penguin, facing +z. It has begun to melt.
+static func chair() -> ArrayMesh:
+	return _keep("ice_chair", func(m: MeshKit) -> void:
+		m.ball(Vector3(0.03, 0.004, 0.06), Vector3(0.46, 0.008, 0.40), Color("7fc3d6"), 18, 4)  # What has melted of it.
+		m.ball(Vector3(0.40, 0.004, 0.30), Vector3(0.15, 0.007, 0.12), Color("7fc3d6"), 12, 4)
+		m.glow = -1.75
+		m.box(Vector3(0, 0.11, 0.0), Vector3(0.46, 0.22, 0.42), ICE, Vector3(0, 0.03, 0), 0.02)
+		m.box(Vector3(0, 0.40, -0.19), Vector3(0.44, 0.52, 0.10), ICE.lerp(SNOW, 0.35), Vector3(-0.12, 0.03, 0), 0.02)
+		m.ball(Vector3(0, 0.66, -0.23), Vector3(0.21, 0.07, 0.06), SNOW, 12, 6)
+		for side: float in [-1.0, 1.0]:
+			m.box(Vector3(side * 0.25, 0.20, 0.0), Vector3(0.10, 0.40, 0.42), ICE.lerp(DEEP, 0.18), Vector3(0, 0.03, 0), 0.02)
+		m.glow = 0.0)
+
+
+## A pack of cards, for the arm of the chair. The top one isn't quite straight.
+static func cards() -> ArrayMesh:
+	return _keep("cards", func(m: MeshKit) -> void:
+		m.box(Vector3(0, 0.02, 0), Vector3(0.075, 0.04, 0.11), Color("f3ead6"), Vector3.ZERO, 0.0)
+		m.box(Vector3(0.006, 0.043, 0.004), Vector3(0.075, 0.006, 0.11), Color("b23a32"), Vector3(0, 0.3, 0), 0.0))
+
+
 ## White blades along the edge of a terrace, given as a middle and half sizes.
 static func frost(middle: Vector3, half: Vector2) -> ArrayMesh:
 	return _keep("frost %s" % middle, func(m: MeshKit) -> void:
@@ -182,3 +203,5 @@ static func make_all() -> void:
 	seal_body()
 	seal_head()
 	pebble_ring()
+	chair()
+	cards()

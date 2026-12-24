@@ -14,13 +14,20 @@ const SEAL := [Vector2i(-5, 14), Vector2i(-4, 14)]
 const BESIDE_SEAL := Vector2i(-4, 15)
 const INGRID := Vector2i(-4, 12)  ## Hers, with a ring of pebbles. See world/neighbours/ingrid.gd.
 const BESIDE_INGRID := Vector2i(-3, 13)  ## Whoever comes to see her.
+const CHAIR := Vector2i(-3, 11)  ## For a guest of hers, once there is one.
+const CHAIR_YAW := 0.35  ## Half to her and half to the sea.
+const SEAT := 0.22  ## How high it is.
 const SHELL := Vector2i(-2, 15)  ## Where a small crab may be waiting.
+
+static var _chair_is_out := false  ## can_walk is asked without an iceberg at hand, and there is only ever one.
 
 var finds: Array[Node3D] = []
 var seal := Node3D.new()
 var _head: MeshInstance3D
 var _look: Look
 var _lean := 0.0
+var _chair: MeshInstance3D
+var _cards: MeshInstance3D
 var _glow: MeshInstance3D  ## The light it keeps for the night.
 
 
@@ -29,7 +36,7 @@ static func has(tile: Vector2i) -> bool:
 
 
 static func can_walk(tile: Vector2i) -> bool:
-	return has(tile) and tile not in SEAL and tile != INGRID
+	return has(tile) and tile not in SEAL and tile != INGRID and not (_chair_is_out and tile == CHAIR)
 
 
 static func at(tile: Vector2i) -> Vector3:
@@ -50,10 +57,21 @@ func build(look: Look) -> void:
 	_glow.visible = false
 	add_child(_glow)
 	look.put_mesh(IceModels.pebble_ring(), self, at(INGRID)).set_meta("no_shadow", true)
+	_chair = look.put_mesh(IceModels.chair(), self, at(CHAIR))
+	_chair.rotation.y = CHAIR_YAW
+	_cards = look.put_mesh(IceModels.cards(), _chair, Vector3(0.25, 0.40, 0.06))
+	furnish(false, false)
 	add_child(seal)
 	seal.position = (at(SEAL[0]) + at(SEAL[1])) * 0.5
 	look.put_mesh(IceModels.seal_body(), seal)
 	_head = look.put_mesh(IceModels.seal_head(), seal, Vector3(0.62, 0.30, 0))
+
+
+## What the one who lives here has put out for a guest.
+func furnish(chair: bool, cards: bool) -> void:
+	_chair_is_out = chair
+	_chair.visible = chair
+	_cards.visible = cards
 
 
 ## Puts out what is lying on it for someone this warm.

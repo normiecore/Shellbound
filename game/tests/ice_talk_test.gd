@@ -38,3 +38,21 @@ func play() -> void:
 	await wait(3.0)
 	check(spots.has("norris") and Berg.has_norris(sim, main.clock.now()), "and nobody vanishes afterwards")
 	Named._data = real
+	sim.came_across.clear()
+	var told := {}
+	for c: Dictionary in Named.chapters("norris"):
+		told[c.id] = now - 86400.0
+	sim.state.neighbours.norris.told = told
+	var thursday := now
+	while not Berg.is_card_day(sim, thursday):
+		thursday += 86400.0
+	check(thursday - now < 7.0 * 86400.0 and not Berg.is_card_day(sim, thursday + 86400.0), "one day a week is for cards")
+	sim.came_across.norris = true
+	spots.take_away("norris")
+	main.whereabouts.begin()
+	main.chill.place()
+	main.walker.enter(Vector2i(-2, 14), main.shore.at, main.shore.can_walk)
+	await wait(4.0)
+	check(main.shore.berg._cards.is_visible_in_tree() and not Iceberg.can_walk(Iceberg.CHAIR), "a chair is out for a guest, with cards")
+	check(spots.ones.norris.node.position.distance_to(Iceberg.at(Iceberg.CHAIR)) < 0.4, "and the guest is in it")
+	await picture("cards")

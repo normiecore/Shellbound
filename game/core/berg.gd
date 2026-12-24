@@ -116,7 +116,18 @@ static func is_wanted(sim: Sim, now: float) -> bool:
 
 ## Norris has come across on it, or will step on as soon as the player does. Whoever draws him ashore leaves him out.
 static func has_norris(sim: Sim, now: float) -> bool:
-	return is_near(sim) and (sim.came_across.has("norris") or Named.is_met(sim, "norris") and has_word(sim, "norris", now))
+	return is_near(sim) and (sim.came_across.has("norris") or Named.is_met(sim, "norris") and has_word(sim, "norris", now) or is_card_day(sim, now))
+
+
+## How ready it is for a guest: 1 with a chair put out, 2 with cards to play.
+static func guests(sim: Sim) -> int:
+	return 2 if Named.is_told(sim, "norris", "after") else 1 if Named.is_told(sim, "norris", "told") else 0
+
+
+## Thursday where the player is, once that has come to mean something.
+static func is_card_day(sim: Sim, now: float) -> bool:
+	var zone: float = Time.get_time_zone_from_system().bias * 60.0
+	return guests(sim) == 2 and Time.get_datetime_dict_from_unix_time(int(now + zone)).weekday == Time.WEEKDAY_THURSDAY
 
 
 static func arrive(sim: Sim, now: float, where := "") -> void:
