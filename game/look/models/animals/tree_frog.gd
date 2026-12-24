@@ -8,7 +8,8 @@ const KINDS := [
 	{"id": "dainty", "name": "Dainty", "back": "a5b465", "belly": "d9c472", "lip": "d8c860", "lip_wide": 0.0012, "hand": "d4b965", "thigh": "6e4a52", "eye": "b38f60", "fat": 0.78, "whole": 0.72, "stripe": "ece6a0"},
 	{"id": "blue", "name": "Green tree frog, blue form", "back": "6592a6", "belly": "ecebe2", "lip": "d3dfdf", "lip_wide": 0.0016, "hand": "8fb3bd", "thigh": "6c93a3", "eye": "b9ab74", "fat": 1.10, "whole": 1.0, "ridge": true},
 ]
-const ABOUT := {"size": 0.22, "coat": "wet_skin", "speed": 0.55, "stride": 0.42, "gait": "hop", "leap": 0.14, "reach": 0.25, "perch": true}
+const ABOUT := {"size": 0.22, "coat": "wet_skin", "speed": 0.55, "stride": 0.42, "gait": "hop", "leap": 0.14, "reach": 0.25, "perch": true,
+	"face": {"yaw": 0.70, "top": 0.05}}
 const OFF := Vector3(0.097, 0, 0.170)  ## Where the glaze has no big specks. See _clean().
 const HIP := Vector3(0, 0.036, -0.066)
 const ARM := Vector3(0.040, 0.066, 0.030)
@@ -118,20 +119,7 @@ static func _eyes(a: Animal, shape: Array, k: Dictionary, back: Color) -> void:
 		var at := Vector3(eye.x * s, eye.y, eye.z)
 		var o := Vector3(out.x * s, out.y, out.z)
 		m.ball(at - o * size * 0.24 + Vector3(0, size * 0.10, 0), size * 1.08, back.lightened(0.04), 8, 4)
-	a.joint("eyes", Vector3(0, eye.y, eye.z), "head")
-	for s: float in [-1.0, 1.0]:
-		var o := Vector3(out.x * s, out.y, out.z)
-		var at := Vector3(eye.x * s, eye.y, eye.z) + o * size * 0.08
-		var across := o.cross(Vector3.UP).normalized()
-		var tall := across.cross(o).normalized()
-		m.ball(at, size, Color(k.eye), 10, 6)
-		m.surf(8, 4, func(u: float, v: float) -> Vector3:
-			var x := cos(v * PI)
-			var y := sin(v * PI) * cos(u * TAU) * 0.46
-			var d := (o + across * x * 0.74 + tall * y).normalized()
-			return at + d * size * (1.0 + 0.04 * sin(v * PI) * maxf(sin(u * TAU), -0.6)), Figure.DARK, true)
-		m.ball(at + (o + Vector3(-0.05 * s, 0.85, 0.25)).normalized() * size * 0.96, size * 0.20, Figure.GLINT, 4, 3)
-	a.on("head")
+	Face.eyes(a, eye, size * 1.22, {"lid": back.lightened(0.10), "iris": Color(k.eye), "white": Color(k.eye).lightened(0.3), "yaw": ABOUT.face.yaw, "pupil": 0.58})
 
 
 static func act(a: Animal, what: String, t: float) -> void:
@@ -172,7 +160,7 @@ static func act(a: Animal, what: String, t: float) -> void:
 				var up := Animal.during(t, from, 3.7, 0.55)
 				var step := Animal.during(t, from, from + 0.75, 0.35)
 				a.tilt("arm_" + side, Vector3(-0.85 * up - 0.55 * step, 0, 0))
-			a.swell("eyes", Vector3(1, 1.0 - 0.72 * Animal.during(t, 2.1, 3.2, 0.3), 1))
+			a.lids = 0.8 * Animal.during(t, 2.1, 3.2, 0.3)
 			_throat(a)
 		"sleep":  # Everything tucked under, and flat.
 			a.shut = true
