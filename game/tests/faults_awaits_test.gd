@@ -23,13 +23,6 @@ func garden(things: Array) -> Dictionary:
 	return s
 
 
-func thing(id: String) -> Dictionary:
-	for i: Dictionary in sim.state.home.items + sim.state.home.plants:
-		if i.id == id:
-			return i
-	return {}
-
-
 func at(id: String) -> Vector2:
 	return on_screen(main.home.things[int(thing(id).uid)].global_position + Vector3(0, 0.3, 0))
 

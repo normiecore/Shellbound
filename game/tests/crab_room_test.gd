@@ -39,10 +39,11 @@ func watch(seconds: float, what: String) -> float:
 		var dt := root.get_process_delta_time()
 		t += dt
 		n += 1
+		var around := others()
 		for i in group.pals.size():
 			var a := group.pals[i]
 			rides += int(a.rides != null)
-			for who: Array in others():
+			for who: Array in around:
 				var off: Vector3 = who[1] - a.node.position
 				if ground(a) and absf(off.y) < 0.4 and Vector2(off.x, off.z).length() < who[2]:
 					var worst: Array = met.get(who[0], [9.0, "", 0.0])

@@ -58,7 +58,6 @@ var _seen := PackedVector2Array()
 var _thumb := Vector2.ZERO
 var _start := Vector2.ZERO
 var _down := false
-var _turning := false  ## The thumb is on empty sky and turns it.
 var _on_thread := []  ## The thread under the thumb, and where along it.
 var _slid := 0.0
 var _loose_end := {}  ## A thread that was let go in empty sky slips back: {star, to, t}.

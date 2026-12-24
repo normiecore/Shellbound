@@ -67,7 +67,7 @@ func test_first_session() -> void:
 	check(sim.care(plant, START + 600) and plant.stage == 1, "it lifts at once")
 	sim.tick(START + 700)
 	check(sim.is_grown(plant), "it flowers within two minutes")
-	check(sim.creature_step("crablets") == "passing", "a crablet comes to look")
+	check(Residents.unmet(sim) == Residents.LINE and Residents.first_words(sim) == "new", "the four crablets come up")
 	sim.go_ashore(START + 700)
 	for i in sim.pickups("long_sand", START + 700).size():
 		sim.take("long_sand", i)
@@ -109,6 +109,7 @@ func test_guide() -> void:
 				order.append(idea.id)
 			match idea.id:
 				"look": sim.mark_seen("turned")
+				"line_new", "line_late", "line_rest": Named.tell(sim, Residents.unmet(sim)[0], now)
 				"sky": sim.mark_seen("sky")
 				"wear":
 					Wardrobe.wear(sim, int(Wardrobe.on_line(sim, idea.uid).values()[0].uid), now)
@@ -183,7 +184,7 @@ func test_guide() -> void:
 			sim.tick(now)
 		var first := order.filter(func(id: String) -> bool: return id not in ["one_more", "one_seed"])  # Only now and then is something missing.
 		check(first.slice(0, 4) == ["look", "ashore", "gather", "ring"], "the first steps: %s" % [order])
-		for id: String in ["sky", "wear", "make", "plant", "pick", "give", "travel", "ride", "bartle", "lamp", "ring"]:
+		for id: String in ["line_new", "line_rest", "sky", "wear", "make", "plant", "pick", "give", "travel", "ride", "bartle", "lamp", "ring"]:
 			check(id in order, "%s comes up in the first half hour: %s" % [id, order])
 		check(sim.state.places.size() >= 2, "a second beach is reached in the first half hour")
 		check(Guide.ideas(sim, now)[-1].id == "rest", "there is always something to say")
@@ -502,8 +503,22 @@ func test_creatures() -> void:
 	var others := fresh()
 	others.care(others.state.home.plants[0], START)
 	others.tick(START + 100)
+	check(Residents.are_here(others) and Residents.first_words(others) == "here", "the crablets come all four at once")
 	reopen(others, START + 5 * H)
-	check(others.creature_step("crablets") == "passing", "steps are 8 hours apart")
+	check(Residents.first_words(others) == "late", "and after a visit in which nobody asked, they say so")
+	Named.tell(others, "pim", START + 5 * H)
+	Named.share(others, "pim", START + 5 * H)
+	check(others.state.neighbours.pim.days == 1, "a day counts once")
+	Named.share(others, "pim", START + 30 * H)
+	reopen(others, START + 31 * H)
+	check(others.state.neighbours.pim.days == 2 and Residents.unmet(others) == ["bo", "dilly", "tuck"], "who has said hello is kept")
+	var beach := fresh()
+	beach.care(beach.state.home.plants[0], START)
+	beach.go_ashore(START + 5)
+	beach.tick(START + 100)
+	check(not Residents.are_here(beach), "they wait until the player is home to see it")
+	beach.come_home(START + 110)
+	check(Residents.are_here(beach), "and then they come")
 
 
 func test_whale() -> void:

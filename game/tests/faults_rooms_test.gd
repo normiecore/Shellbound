@@ -34,13 +34,6 @@ func _thing(s: Dictionary, i: Array, now: float) -> Dictionary:
 		"placed_utc": now, "placed_at": "long_sand", "memory": null}
 
 
-func thing(id: String) -> Dictionary:
-	for t: Dictionary in sim.state.home.items + sim.state.home.plants:
-		if t.id == id:
-			return t
-	return {}
-
-
 ## A point on the screen where a touch meets this very thing.
 func spot(uid: int) -> Vector2:
 	var at := func() -> Vector2: return on_screen(main.home.things[uid].global_position + Vector3(0, 0.15, 0))
@@ -545,7 +538,7 @@ func case_damaged_rooms_lose_nothing() -> void:
 					s.home.items[r.randi() % 3].room = value
 				5:
 					things[r.randi() % things.size()].merge({"uid": s.home.items[1].uid, "tile": things[0].get("tile")}, true)
-		var before := JSON.stringify([s.rooms, s.home.items])
+		var before := func() -> String: return JSON.stringify([s.rooms, s.home.items])  # Written out only for a message.
 		var kept := SaveFile.decode(SaveFile.encode(s))
 		Mend.home(kept, sim.content, GameClock.time())
 		var rules := Sim.new(sim.content, round)
@@ -553,10 +546,10 @@ func case_damaged_rooms_lose_nothing() -> void:
 		var now := owned(rules.state)
 		for id: String in ["armchair", "stove", "bed", "potters_wheel", "bench", "hut", "cottage"]:
 			if int(now.get(id, 0)) != 1:
-				check(false, "there are %d of %s after %s" % [now.get(id, 0), id, before])
+				check(false, "there are %d of %s after %s" % [now.get(id, 0), id, before.call()])
 				return
 		if int(now.get("plant taro", 0)) + int(now.get("seed taro", 0)) != 1 + seeds:
-			check(false, "the taro is gone after %s" % before)
+			check(false, "the taro is gone after %s" % before.call())
 			return
 		Deeds._dates(rules, "made")
 		for house: Dictionary in rules.state.home.items.filter(func(t: Dictionary) -> bool: return Rooms.LEVELS.has(t.id)):

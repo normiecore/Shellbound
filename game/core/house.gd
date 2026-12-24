@@ -159,7 +159,7 @@ static func _work_out(sim: Sim) -> Dictionary:
 	_flat = there[1]
 	out.roofs = _joined(sim, tiles.keys().filter(func(t: Vector2i) -> bool: return not is_up(t)))
 	for above: Array in _joined(sim, floors(sim).keys()):
-		var to: Variant = _best_stair(sim, tiles, above)
+		var to: Variant = _best_stair(tiles, above)
 		if to != null:
 			out.stairs[to] = down(to)
 			out.stairs[down(to)] = to
@@ -189,7 +189,7 @@ static func _work_out(sim: Sim) -> Dictionary:
 
 
 ## Where the stairs to a floor come up: where they are, or in a corner at the back with room at both ends.
-static func _best_stair(sim: Sim, tiles: Dictionary, above: Array) -> Variant:
+static func _best_stair(tiles: Dictionary, above: Array) -> Variant:
 	if above.size() < 2:
 		return null
 	var best: Variant = null

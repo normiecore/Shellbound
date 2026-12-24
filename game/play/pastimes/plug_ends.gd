@@ -240,7 +240,6 @@ class Knock extends Bottom:
 	var leaf: Node3D
 	var who: Node3D
 	var since := 99.0
-	var blink := 0.0
 
 	func build() -> void:
 		add("frame", self, Vector3(0, 0, -0.35), true)
