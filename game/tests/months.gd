@@ -33,13 +33,14 @@ const FOUND_BY_HAND := {"prints": ["hut_open"], "hut": ["hut", "told:hut"], "lam
 	"frogs": ["pool_low"], "bath": ["bath", "told:bath"], "vanes": ["shell_open"], "old_house": ["old_house", "told:shell"], "below": ["below", "told:below"],
 	"washing": ["cupboard_open"], "cupboard": ["cupboard", "cup_found"], "jetty": ["told:cup"],
 	"look": ["turned"], "sky": ["sky"], "wear": ["dressed"], "choose": ["hopes"], "book": ["crab_book"], "postcard": ["postcard"], "lift": ["lifted"], "dig": ["dug"],
-	"build": ["ground_drawn"], "room": ["house_drawn"], "dresser": ["dresser"]}
+	"build": ["ground_drawn"], "room": ["house_drawn"], "dresser": ["dresser"], "friends": ["friends_page"]}
 ## And what comes home in the satchel with it.
 const BRINGS := {"hut": "big_teapot", "boathouse": "ferry_bucket", "bath": "tin_bath", "below": "deep_bell", "old_house": "door_lamp", "jetty": "first_cup"}
 const SECRET := {"ring": "s_teapot", "fern": "s_steps", "gap": "s_old_shell", "stones": "s_marks", "hook": "s_hook", "doorstep": "s_doorway"}
 const LISTENS := {"listen": "shell", "wind": "string", "plug": "plug"}
 ## Where what one of the named waits for is done by hand. Anything else happens by itself, or can't be done by anybody yet.
-const DONE_AT := {"button:splint": "green_pool", "button:sat": "green_pool", "walter:warm": "green_pool", "monty:plank": "green_pool", "pearl:song": "sounding_caves", "doris:dug": "burrows"}
+const DONE_AT := {"button:splint": "green_pool", "button:sat": "green_pool", "walter:warm": "green_pool", "monty:plank": "green_pool", "pearl:song": "sounding_caves", "doris:dug": "burrows", "monty:rope": "green_pool"}
+const SHELTERS := {"nest_door": "reed_nest", "hollow_door": "bark_hollow", "bank_door": "sandstone_bank"}  ## The door is there when the shelter is.
 const MOST_OF_ONE := 3  ## Of one thing, before somebody makes something else instead.
 const STAYS := ["fire_ring", "bread_oven", "washing_line", "sewing_basket", "workbench", "potters_wheel", "clay_bowl", "clay_nest"]  ## Used too often for anybody to pack them away.
 const BEDS := 30  ## Plants in a garden.
@@ -54,6 +55,7 @@ var faults := {}  ## What went wrong: {what: [how often, the first time]}.
 var unknown := {}  ## Ideas nobody here knew how to follow.
 var all_done := {}  ## What each home had met by the end.
 var astray := {}  ## Where the page of things in mind sends the player to somebody who isn't there: {"who, chapter: said, but is at": visits}.
+var brood := {}  ## What keeps young ones from coming: {why: visits}, and how many came.
 var hidden := {}  ## Somebody has news where the player is, and isn't there to tell it: {who: visits}.
 
 
@@ -128,6 +130,7 @@ func live(name: String, seed_value: int, file: String) -> Dictionary:
 	var quiet := 0
 	var out := {"who": who, "visits": 0, "gap": 0, "gaps": [], "weeks": [], "tops": {}, "late_tops": {}, "stood": {}, "piles": [], "first": {}}
 	hidden = {}
+	brood = {}
 	astray = {}
 	var open := {}  # {task: [how far, since which visit]}
 	var end: float = began + float(kind.for) * DAY * (float(OS.get_environment("LONG")) if OS.has_environment("LONG") else 1.0)
@@ -190,6 +193,7 @@ func live(name: String, seed_value: int, file: String) -> Dictionary:
 		now = next_visit(now, n)
 	out.visits = n
 	out.hidden = hidden
+	out.brood = brood
 	out.astray = astray
 	for i in range(0, fresh.size(), 10):
 		var some := fresh.slice(i, i + 10)
@@ -451,6 +455,13 @@ func raise() -> void:
 
 ## Those who have settled are fed and stroked too, and whoever would lay finds a second nest and a warm hand.
 func family() -> void:
+	var settled := Kin.mine(sim).filter(func(c: Dictionary) -> bool: return c.from == "settled" and c.creature in Young.ONES)
+	var why := "all born" if Young.born(sim).size() >= Young.MOST else "an egg" if not Young.egg(sim).is_empty() else \
+		"nobody settled" if settled.is_empty() else "nobody at home makes a nest" if not Kin.makes_for(sim) else "a little one is growing" if not Kin.little(sim).is_empty() else \
+		"no name" if settled.all(func(c: Dictionary) -> bool: return c.name == "") else "favourite not known" if not settled.any(func(c: Dictionary) -> bool: return c.name != "" and c.knows) else \
+		"no parent" if Young.parent(sim).is_empty() else "no nest" if Young.nest(sim).is_empty() else "about to lay"
+	brood[why] = int(brood.get(why, 0)) + 1
+	brood.born = Young.born(sim).size()
 	for c: Dictionary in Kin.mine(sim):
 		if c.from == "settled" and c.name != "" and r.randf() < 0.7:
 			var can: Array = sim.state.bag.gifts.keys().filter(func(id: String) -> bool: return id in Kin.likes(c))
@@ -462,6 +473,8 @@ func family() -> void:
 		Young.warm(sim)
 	elif not Young.parent(sim).is_empty() and Young.nest(sim).is_empty():
 		var made: String = Kin.HOUSE.nest
+		if here_count(sim, Kin.WHEEL) == 0:  # Packed away to make room for something.
+			place(sim, Kin.WHEEL, t, r, sim.stored_count(Kin.WHEEL) > 0)
 		if sim.stored_count(made) == 0 and here_count(sim, Kin.WHEEL) > 0:
 			Pottery.fire(sim, {}, "nest")
 		if sim.stored_count(made) > 0:
@@ -496,7 +509,7 @@ func animals(place: String, light: String) -> void:
 	for id: String in Wildlife.all():
 		for where: Dictionary in Wildlife.all()[id].where:
 			if not Wildlife.ROOM.has(where.spot):
-				seats[where.spot] = 2
+				seats[where.spot] = 2 if not SHELTERS.has(where.spot) else here_count(sim, SHELTERS[where.spot]) if place == "home" else 0
 	seats.flowers = 2
 	var weather: String = "clear" if r.randf() < 0.75 else pick(["rain", "mist"])
 	var here := Wildlife.about(sim, place, light, weather, seats)
@@ -737,13 +750,21 @@ func workshop(busy: float) -> void:
 		var larder := Kitchen.larder(sim)
 		if Workshop.food(f) == 0 and not larder.is_empty() and r.randf() < 0.6:
 			Workshop.fill(sim, f, pick(larder))
-	if here_count(sim, "workbench") == 0 or r.randf() > 0.12 * busy:
+	if here_count(sim, "workbench") == 0:
 		return
-	var job: String = pick(Workshop.JOBS)
-	var of: Array = Workshop.materials(sim).filter(func(m: String) -> bool: return Workshop.has_enough(sim, job, m))
-	if of.is_empty() or job == "feeder" and owned("feeder") >= MOST_OF_ONE:
+	var asked := likes("follow") and r.randf() < 0.4 * busy and Guide.ideas(sim, t).any(func(i: Dictionary) -> bool: return i.id == "bench")
+	if not asked and r.randf() > 0.12 * busy:
 		return
-	for item: Dictionary in Workshop.make(sim, job, {"of": pick(of), "mark": pick(Workshop.MARKS), "paint": pick([""] + sim.state.bag.gifts.keys())}):
+	var can := []
+	for job: String in Workshop.jobs(sim):
+		for of: String in Workshop.materials(sim, job):
+			var id := Workshop.thing_of(job, of)
+			if Workshop.has_enough(sim, job, of) and owned(id) < (1 if asked else 6 if job == "channel" else MOST_OF_ONE):
+				can.append([job, of])
+	if can.is_empty():
+		return
+	var what: Array = pick(can)
+	for item: Dictionary in Workshop.make(sim, what[0], {"of": what[1], "mark": pick(Workshop.MARKS), "paint": pick([""] + sim.state.bag.gifts.keys())}):
 		place(sim, item.id, t, r, true)
 
 
@@ -763,7 +784,7 @@ func place(home: Sim, id: String, now: float, luck: RandomNumberGenerator, store
 					return not home.place_stored(id, tile, turn, now).is_empty()
 		var most := {}
 		for item: Dictionary in stands:
-			if item.id in STAYS and here_count(home, item.id) < 2:
+			if item.id in STAYS and here_count(home, item.id) <= (2 if item.id == "clay_nest" else 1):  # One to sleep in, one to lay in.
 				continue
 			if most.is_empty() or here_count(home, item.id) > here_count(home, most.id):
 				most = item
@@ -798,8 +819,9 @@ func garden(busy: float) -> void:
 
 ## Two flowers side by side, for a new colour that is In mind, and then the seed that comes of them.
 func cross() -> void:
+	var said := Guide.ideas(sim, t).any(func(i: Dictionary) -> bool: return i.id == "cross")
 	for id: String in Crosses.ALL:
-		if not Tasks.open(sim, words).any(func(task: Dictionary) -> bool: return task.id == "cross_" + id):
+		if not said and not Tasks.open(sim, words).any(func(task: Dictionary) -> bool: return task.id == "cross_" + id):
 			continue
 		var beds: Array = sim.state.home.plants.duplicate()
 		if sim.state.bag.seeds.has(id):
@@ -970,6 +992,7 @@ func sum_up(name: String, homes: Array) -> void:
 	print("  new things in each ten visits: %s" % [amount])
 	print("  longest without anything new: %s visits" % [homes.map(func(h: Dictionary) -> int: return h.gap)])
 	print("  had news and couldn't be found, by visits: %s" % [homes.map(func(h: Dictionary) -> Dictionary: return h.hidden)])
+	print("  young ones, by visits: %s" % [homes.map(func(h: Dictionary) -> Dictionary: return h.brood)])
 	print("  not where In mind says, by visits: %s" % [homes.map(func(h: Dictionary) -> Dictionary: return h.astray)])
 	print("  top line in the last third: %s" % [tally(homes, "late_tops")])
 	var stood := {}
