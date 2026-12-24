@@ -38,7 +38,7 @@ func test_words() -> void:
 	for id: String in later():
 		var about: Dictionary = content.objects[id]
 		check(about.get("about", "") != "", "%s has a line about it" % id)
-		check(about.get("cost", {}) != {} or id == Land.LAWN, "%s is made of something" % id)  # Lawn is boards with turf on them.
+		check(about.get("cost", {}) != {} or content.layer_of(id) in [Content.LAND, Content.SURFACE], "%s is made of something" % id)  # Ground is paid for as it is drawn.
 		for text: String in [about.name, about.get("about", ""), about.get("idea", "")] + about.get("try", {}).values():
 			check("—" not in text and "–" not in text and "!" not in text.trim_suffix("!"), "plain words about %s: %s" % [id, text])
 		check(about.get("about", "").length() <= 110, "the line about %s is short enough to read in passing" % id)

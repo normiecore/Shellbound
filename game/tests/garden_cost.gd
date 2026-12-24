@@ -1,8 +1,9 @@
 extends "res://tests/shot.gd"
 ## What the fullest garden there can be costs to draw: a home after sixty days with every extra square laid, all of it
 ## planted. From all round, near and far, standing in two places. Prints each view and the worst.
-##   xvfb-run godot --path game --rendering-driver vulkan --rendering-method mobile -s res://tests/garden_cost.gd -- OUT [bare] [things] [pictures] [night]
+##   xvfb-run godot --path game --rendering-driver vulkan --rendering-method mobile -s res://tests/garden_cost.gd -- OUT [bare] [things] [pictures] [night] [drawn]
 ## "bare" leaves the squares out. "things" puts one of everything there is in the garden in place of what the home has.
+## "drawn" covers every tile with ground from the Build tray, a different kind on each.
 
 const TURNS := 10
 const ZOOMS := [1.0, 0.6, 0.34]  ## As it opens, nearer, and as near as it goes.
@@ -24,6 +25,16 @@ func _initialize() -> void:
 		_one_of_each(main)
 	if "bare" not in args:
 		lay_all(main)
+	if "drawn" in args:
+		main.sim.state.bag.materials = {"driftwood": 999, "stone": 999, "fibre": 999}
+		var i := 0
+		for level: String in main.sim.state.home.terraces:
+			for tile: Vector2i in main.sim.tiles_of(level):
+				for what: String in [["sand", "stone", "moss", "soil", "boards"][i % 5], "moss"]:
+					if Groundwork.change(main.sim, what, tile, main.clock.now() - 9000.0) in ["", "same"]:
+						break
+				i += 1
+		main.home.refresh()
 	var began := Time.get_ticks_msec()
 	main.home.join_now()
 	print("joined in %d ms" % (Time.get_ticks_msec() - began))

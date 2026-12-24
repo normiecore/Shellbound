@@ -22,8 +22,8 @@
   "home_view": {"frames": "one terrace at a time", "tile_metres": 1, "terrace_max_tiles_wide": 8, "note": "At 390 pt wide, a 1 m tile is about 38 pt across by calculation. Test with fingers on a phone."},
   "terraces": [
    {"id": "terrace_1", "tiles": 36, "opens": null, "phase": "first"},
-   {"id": "terrace_2", "tiles": 28, "opens": {"things_placed": 12, "creatures_settled": 1}, "phase": "first"},
-   {"id": "terrace_3", "tiles": 36, "opens": {"things_placed": 30, "creatures_settled": 3}, "phase": "first"}
+   {"id": "terrace_2", "tiles": 28, "opens": {"things_placed": 12}, "phase": "first"},
+   {"id": "terrace_3", "tiles": 36, "opens": {"things_placed": 30}, "phase": "first"}
   ],
   "object_size_note": "size is tiles wide and deep before turning. Objects without one take a single tile."
  },

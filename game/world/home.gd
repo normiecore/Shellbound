@@ -191,8 +191,8 @@ func _show_tufts(id: String) -> void:
 	var from: Vector2i = Content.rect_of(id).position
 	var b := _bounds(id)
 	var covered := {}
-	for x in range(1, int(b.size.x)):
-		for y in range(1, int(b.size.y)):
+	for x in int(b.size.x) + 1:
+		for y in int(b.size.y) + 1:
 			var tile := from + Vector2i(x, y)
 			if [tile, tile - Vector2i.RIGHT, tile - Vector2i.DOWN, tile - Vector2i.ONE].all(func(t: Vector2i) -> bool: return _covered.has(t)):
 				covered[Vector2i(x, y)] = true
@@ -374,7 +374,7 @@ func refresh() -> void:
 				part.scale *= fits
 			if fresh and thing.id == Friends.BLANKET:
 				_sew_on(thing)
-			elif fresh and sim.content.layer_of(thing.id) != Content.LAND:  # The ground stays where it is under what stands on it.
+			elif fresh and sim.content.layer_of(thing.id) not in [Content.LAND, Content.SURFACE]:  # The ground stays where it is under what stands on it.
 				pop(uid)
 		if _batch.held.has(uid) or falling.has(uid):
 			continue
@@ -390,7 +390,7 @@ func refresh() -> void:
 		_ground_things()
 		_covered.clear()
 		for item: Dictionary in sim.state.home.items:
-			if sim.content.is_ground(item.id) and not _batch.held.has(int(item.uid)):
+			if (sim.content.is_ground(item.id) or Groundwork.is_surface(item.id)) and not _batch.held.has(int(item.uid)):
 				for cell in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
 					_covered[cell] = true
 		for id: String in _tufts:
@@ -459,7 +459,7 @@ func _ground_things() -> void:
 	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
 		var node: Node3D = things[int(thing.uid)]
 		if node.visible and (rising.has(int(thing.uid)) or not _batch.held.has(int(thing.uid))):
-			if sim.content.layer_of(thing.id) == Content.LAND:
+			if sim.content.layer_of(thing.id) in [Content.LAND, Content.SURFACE]:
 				continue
 			var shape := "" if thing.has("stage") else drawn(thing)
 			if Joins.joins(thing.id) and "~" in shape:

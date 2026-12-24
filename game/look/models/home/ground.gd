@@ -4,13 +4,13 @@ extends RefCounted
 
 const HEIGHT := {"picket_fence": 0.80, "hedge": 0.72, "gate": 0.95, "deck": 0.055, "mosaic": 0.05, "checker_tile": 0.055, "sand_garden": 0.42,
 	"round_rug": 0.05, "long_mat": 0.05, "picnic_blanket": 0.36, "bunting": 2.30,
-	"boards": 0.06, "grass_seed": 0.30, "lawn": 0.12, "log_edging": 0.13, "pebble_edging": 0.13}
+	"boards": 0.06, "grass_seed": 0.30, "lawn": 0.12, "ground_boards": 0.02, "ground_sand": 0.03, "ground_stone": 0.02, "ground_moss": 0.07, "ground_soil": 0.03, "log_edging": 0.13, "pebble_edging": 0.13}
 const FLOOR := Vector3(0, -0.23, 0)  ## Sitting on something flat, from the middle of a tile.
 const SEATS := {"round_rug": [[FLOOR, 0.0, "floor"]], "long_mat": [[FLOOR, 0.0, "floor"]], "picnic_blanket": [[FLOOR, 0.0, "floor"]]}
 const UNDER := {"picket_fence": [0.60, 0.20, 0.70], "hedge": [0.62, 0.42, 0.82], "gate": [[-0.44, 0, 0.17, 0.17, 0.75], [0.44, 0, 0.17, 0.17, 0.75], [0, 0, 0.5, 0.14, 0.35]],
 	"deck": [0.62, 0.62, 0.45], "mosaic": [0.62, 0.62, 0.35], "checker_tile": [0.62, 0.62, 0.35], "sand_garden": [1.18, 1.18, 0.75], "round_rug": [1.16, 1.16, 0.45],
 	"long_mat": [1.65, 0.56, 0.42], "picnic_blanket": [1.12, 1.12, 0.40], "bunting": [[-1.38, 0, 0.28, 0.28, 0.75], [1.38, 0, 0.28, 0.28, 0.75]],
-	"boards": [], "lawn": [], "log_edging": [[0, -0.5, 0.52, 0.12, 0.55]], "pebble_edging": [[0, -0.5, 0.52, 0.12, 0.5]]}
+	"boards": [], "lawn": [], "ground_boards": [], "ground_sand": [], "ground_stone": [], "ground_moss": [], "ground_soil": [], "log_edging": [[0, -0.5, 0.52, 0.12, 0.55]], "pebble_edging": [[0, -0.5, 0.52, 0.12, 0.5]]}
 const TOUCH := {"gate": [Vector3(0, 0.45, 0), Vector3(-0.35, 0.5, 0), Vector3(0.35, 0.5, 0)],
 	"sand_garden": [Vector3(0, 0.08, 0), Vector3(-0.6, 0.1, -0.6), Vector3(0.6, 0.1, -0.6), Vector3(-0.6, 0.1, 0.6), Vector3(0.6, 0.1, 0.6)],
 	"bunting": [Vector3(0, 1.80, 0), Vector3(-0.75, 1.85, 0), Vector3(0.75, 1.85, 0), Vector3(-1.38, 1.1, 0), Vector3(1.38, 1.1, 0)],
@@ -22,7 +22,7 @@ const PAINT := {"picket_fence": Joins.WHITE, "gate": HomeKit.SEA, "mosaic": Home
 const MOVES := {"gate": {"left": Vector3(-0.40, 0, 0), "right": Vector3(0.40, 0, 0)}, "sand_garden": {"rake": Vector3(0.86, 0.17, 0)}, "bunting": {"flags": Vector3(0, 2.12, 0)}}
 const MATTER := {"picket_fence": "wood", "hedge": "earth", "gate": "wood", "deck": "wood", "mosaic": "stone", "checker_tile": "stone", "sand_garden": "stone",
 	"round_rug": "cloth", "long_mat": "cloth", "picnic_blanket": "cloth", "bunting": "wood",
-	"boards": "wood", "grass_seed": "earth", "lawn": "earth", "log_edging": "wood", "pebble_edging": "stone"}
+	"boards": "wood", "grass_seed": "earth", "lawn": "earth", "ground_boards": "wood", "ground_sand": "earth", "ground_stone": "stone", "ground_moss": "earth", "ground_soil": "earth", "log_edging": "wood", "pebble_edging": "stone"}
 const PATTERNS := ["", "rings", "spiral", "scales"]  ## What the sand can be raked into. The first is waves.
 const ROCKS := [[Vector3(-0.36, 0, -0.30), 0.20, 0.30], [Vector3(0.38, 0, -0.12), 0.15, 0.17], [Vector3(-0.08, 0, 0.42), 0.13, 0.12]]  ## Where, how wide, how tall.
 const DISHES := [Vector3(0.10, 0.045, 0.05), Vector3(-0.22, 0.045, 0.02), Vector3(-0.02, 0.045, -0.26)]  ## Where bowls stand on the blanket.
@@ -276,6 +276,64 @@ static func _lawn_edge(m: MeshKit) -> void:
 	for i in 14:
 		m.blade(Vector3(-0.5 + (i + 0.5) / 14.0, -0.01, -0.47) + Vector3(m.rng.randf_range(-0.03, 0.03), 0, 0),
 				Vector3(m.rng.randf_range(-0.05, 0.05), m.rng.randf_range(-0.16, 0.14), -0.17), 0.055, Color("6b9450"), m.vary(Color("b3ca74")), 0.2, 0.03)
+
+
+# Surfaces (core/groundwork.gd) are thin, so that rugs and paths lie over them, and run on into the next of their kind.
+
+
+static func _sheet(m: MeshKit, stuff: String, tone: Color, high: float, how := Callable()) -> void:
+	m.part(1, "set")
+	m.stuff = stuff
+	m.glow = -1.75
+	m.ground = high
+	m.surf(6, 6, func(u: float, v: float) -> Vector3: return Vector3(u - 0.5, high + (how.call(u, v) if how.is_valid() else 0.0), v - 0.5),
+			func(u: float, v: float, _p: Vector3) -> Color: return m.vary(tone.lerp(tone.darkened(0.12), 0.5 + 0.5 * sin(u * TAU) * sin(v * TAU)), 0.012), false, false)
+	m.glow = 0.0
+	m.ground = NAN
+	m.stuff = ""
+
+
+static func _ground_boards(m: MeshKit) -> void:
+	m.part(1, "lay")
+	for i in 5:
+		m.box(Vector3(0, 0.004, -0.4 + i * 0.2), Vector3(0.995, 0.028, 0.188), m.vary(PLANKS[i], 0.03), Vector3.ZERO, 0.0)
+
+
+## Low ripples, the same at every side, with a shell or two.
+static func _ground_sand(m: MeshKit) -> void:
+	_sheet(m, "sand", Color("ecd3a0"), 0.012, func(u: float, v: float) -> float: return 0.007 * sin(v * TAU * 3.0 + sin(u * TAU)))
+	m.part(2, "hang")
+	for i in 2:
+		m.ball(Vector3(m.rng.randf_range(-0.4, 0.4), 0.018, m.rng.randf_range(-0.4, 0.4)), Vector3(0.036, 0.016, 0.030), [Color("fbeedd"), Color("e79a83")][i], 7, 4)
+
+
+static func _ground_stone(m: MeshKit) -> void:
+	_sheet(m, "soil", Color("9c9484"), 0.006)
+	var tones := [Color("c9c1af"), Color("bdb5a3"), Color("d3cbb9"), Color("b6b0a2"), Color("c4b8a0")]
+	var flags := [Rect2(0.0, 0.0, 0.58, 0.36), Rect2(0.58, 0.0, 0.42, 0.55), Rect2(0.0, 0.36, 0.30, 0.64), Rect2(0.30, 0.36, 0.28, 0.30), Rect2(0.30, 0.66, 0.70, 0.34)]
+	flags.append(Rect2(0.58, 0.55, 0.42, 0.11))
+	for i in flags.size():
+		m.part(2 + i / 2, "set")
+		var r: Rect2 = flags[i].grow(-0.012)
+		m.stuff = "stone"
+		m.box(Vector3(r.get_center().x - 0.5, 0.004, r.get_center().y - 0.5), Vector3(r.size.x, 0.028, r.size.y), m.vary(tones[i % 5], 0.03), Vector3.ZERO, 0.004)
+	m.stuff = ""
+
+
+static func _ground_moss(m: MeshKit) -> void:
+	_sheet(m, "moss", Color("5f8a4c"), 0.012)
+	m.part(2, "hang")
+	m.stuff = "moss"
+	for i in 4:
+		m.ball(Vector3(-0.24 + 0.48 * (i % 2) + m.rng.randf_range(-0.06, 0.06), 0.004, -0.24 + 0.48 * (i / 2) + m.rng.randf_range(-0.06, 0.06)), Vector3(0.15, 0.030 + 0.012 * (i % 3), 0.13), m.vary(Color("6f9a52")), 9, 4, 0.1)
+	m.stuff = ""
+
+
+static func _ground_soil(m: MeshKit) -> void:
+	_sheet(m, "soil", Color("7a5540"), 0.012, func(_u: float, v: float) -> float: return 0.010 * cos(v * TAU * 4.0))
+	m.part(2, "hang")
+	for i in 4:
+		m.ball(Vector3(m.rng.randf_range(-0.42, 0.42), 0.016, m.rng.randf_range(-0.42, 0.42)), Vector3(0.026, 0.016, 0.022), m.vary(Color("936a4e")), 6, 4)
 
 
 ## A sod rolled up with the grass inside, tied with rope.

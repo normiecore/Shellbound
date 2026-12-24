@@ -573,6 +573,7 @@ func can_place(id: String, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
 	match content.layer_of(id):
 		Content.LAND: return Land.fits(self, id, tile, ignore_uid)
 		Content.RIM: return Rims.fits(self, tile, turn, ignore_uid)
+		Content.SURFACE: return Groundwork.fits(self, id, tile, ignore_uid)
 	var ground := content.is_ground(id)
 	var level := terrace_of(tile)
 	if Content.ROOM_RECTS.has(level) and Sites.of(id) in Rooms.TOO_BIG:
@@ -608,7 +609,7 @@ func room_turned(thing: Dictionary, turn: int, about: Vector2, reach: float) -> 
 
 func can_plant(tile: Vector2i, ignore_uid := -1) -> bool:
 	var item := item_at(tile)
-	if terrace_of(tile) == "" or item.is_empty() and not item_at(tile, true).is_empty():  # A pot may stand on a rug.
+	if terrace_of(tile) == "" or item.is_empty() and not (item_at(tile, true).is_empty() and Groundwork.takes_roots(self, tile)):  # A pot may stand on a rug.
 		return false
 	if not item.is_empty() and not content.is_planter(item.id) or item.is_empty() and Content.ROOM_RECTS.has(terrace_of(tile)):
 		return false
@@ -904,6 +905,10 @@ func put_away(item: Dictionary, from: Dictionary = state.home) -> void:
 	Holds.clear(self, item)
 	Wardrobe.line_put_away(self, int(item.uid))
 	from.items.erase(item)
+	if Groundwork.is_drawn(item):
+		Groundwork.hand_back(state, item)
+		dirty = true
+		return
 	if item.id == Land.LAWN:
 		Land.lift(self, item)
 		return
@@ -967,7 +972,7 @@ func take_held(table: Dictionary) -> Dictionary:
 func things_placed() -> int:
 	var count := float(Rooms.plants(self).size())
 	for item: Dictionary in Rooms.items(self):
-		if item.id in [Friends.PARCEL, Bond.SHELL] or Sites.is_site(item.id) or content.layer_of(item.id) in [Content.LAND, Content.RIM]:
+		if item.id in [Friends.PARCEL, Bond.SHELL] or Sites.is_site(item.id) or content.layer_of(item.id) in [Content.LAND, Content.RIM, Content.SURFACE]:
 			continue
 		count += 1.0 / content.objects.get(item.id, {}).get("gives", 1)
 	return int(count + 0.01)
@@ -984,7 +989,7 @@ func _check_terraces(now: float) -> void:
 		var opens: Variant = content.terraces[id].opens
 		if id in state.home.terraces or opens == null:
 			continue
-		if things_placed() >= opens.things_placed and settled_count() >= opens.creatures_settled:
+		if things_placed() >= opens.things_placed:
 			state.home.terraces.append(id)
 			_event("terrace", id, now)
 			happened.emit("terrace", id)

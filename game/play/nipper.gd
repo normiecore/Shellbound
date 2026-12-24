@@ -214,7 +214,7 @@ func step(dt: float) -> void:
 		_rethink()
 	_since += dt
 	_since_bit += dt
-	var doing: bool = game.hud.cloth.open or game.hands.busy() or game.travel.busy or game.chores.busy() or game.crabs.busy() or _quiet > 0.0 \
+	var doing: bool = game.hud.cloth.open or game.build.on or game.hands.busy() or game.travel.busy or game.chores.busy() or game.crabs.busy() or _quiet > 0.0 \
 			or game.mode in [game.Mode.MOVING, game.Mode.LOOKING] or game._whale_t >= 0.0 or game.person.action in ["water", "pick", "dig"]
 	_wanted = doing or not _queue.is_empty()
 	var busy: bool = doing or _worth_watching() or game.hud.toast_text() != "" or game.hud.is_open()
@@ -492,6 +492,9 @@ func _coach(dt: float) -> void:
 	if game.ideas_on and idea.get("at", "") == "satchel" and _beckon <= 0.0 and game.hud.satchel_shown() and not game.hands.busy():
 		_beckon = 2.6
 		game.hud.bump()
+	if game.ideas_on and idea.get("at", "") == "build" and _beckon <= 0.0:
+		_beckon = 2.6
+		game.build.bump()
 	var step := ""
 	if first and game.ideas_on and not game.shore:
 		if game.hud.cloth.open and idea.get("id", "") in ["make", "plant", "unpack"]:
@@ -606,6 +609,8 @@ func _look_in() -> void:
 	_calling = 6.0
 	if idea.get("at", "") == "satchel":
 		game.hud.bump()
+	elif idea.get("at", "") == "build":
+		game.build.bump()
 	show_it()
 
 
@@ -761,6 +766,8 @@ func ask(line := false, chosen := false) -> void:
 	if line and game.mode == game.Mode.HOME and not game.hands.busy() and game.hud.satchel_shown():
 		if idea.at == "satchel" or idea.id == "give":
 			game.satchel.open("", idea.get("show", ""))
+		elif idea.at == "build":
+			game.build.open()
 		elif idea.id in ["see", "see_again", "travel"] and not game.travel.seated and not game.is_coming_in():  # The eyes may be out of sight.
 			game.travel.go()
 	life.show_place()

@@ -45,7 +45,7 @@ func _offers() -> String:
 
 func _clear() -> bool:
 	return not game.together.away.on() and not game.rooms.on() and not game.quiet.hushes() and not game.postcards.is_open() \
-			and not game.hud.is_open() and not game.hud.cloth.open and not game.hands.busy()
+			and not game.hud.is_open() and not game.hud.cloth.open and not game.build.on and not game.hands.busy()
 
 
 func _may() -> bool:

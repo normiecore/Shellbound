@@ -201,13 +201,8 @@ func test_asks() -> void:
 	for i in 14:
 		put(sim, "table" if i % 2 else "bench", _free(sim, "table" if i % 2 else "bench"))
 	check(sim.things_placed() >= 12, "it is full enough")
-	var wants := Guide.more_room(sim)
-	check(wants.get("id") == "terrace_animal" and wants.who == "Ghost crablets", "and somebody has to move in: %s" % [wants])
-	sim.state.creatures.crablets = {"step": "visiting", "since_utc": START}
-	check(Guide.more_room(sim).get("id") == "terrace_soon", "or is looking round")
-	sim.state.creatures.crablets.step = "settled"
-	check(Guide.more_room(sim).is_empty(), "or has")
-	check(Deeds.met(sim, content.objects.boards.after), "boards are known by then")
+	check(Guide.more_room(sim).get("id") == "terrace" and Guide.more_room(sim).need == 30, "and is told of the one after that: %s" % [Guide.more_room(sim)])
+	check("terrace_2" in sim.state.home.terraces, "the second is open")
 
 
 func _free(sim: Sim, id: String) -> Vector2i:

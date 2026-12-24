@@ -343,8 +343,9 @@ func case_the_next_home_does_not_open_in_a_room() -> void:
 func case_two_things_alike_in_the_satchel_stay_two() -> void:
 	await calm()
 	sim.state.home.items.clear()
+	sim.state.home.terraces = ["terrace_1", "terrace_2", "terrace_3"]  # As many pots would open them on the way.
 	for x in range(-2, 7):  # Pots with an empty tile between them, so that there is room only if one makes way.
-		for y in range(-1, 7):
+		for y in range(-10, 7):
 			if (x + y) % 2 == 0 and sim.can_place("pot", Vector2i(x, y), 0):
 				sim.state.bag.stored_items.append({"id": "pot", "from_place": "long_sand", "skin": null})
 				sim.place_stored("pot", Vector2i(x, y), 0, 0.0)

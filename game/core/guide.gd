@@ -569,9 +569,11 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 		var plant := _in_the_way(sim, now)
 		if not plant.is_empty():
 			_add(out, "dig", "thing", {}, {"uid": int(plant.uid)})
+	if Groundwork.is_known(sim) and not sim.seen("ground_drawn"):
+		_add(out, "build", "build")
 	var room := more_room(sim)
 	if not room.is_empty() and sim.seen("made"):
-		_add(out, room.id, "player", room, {"have": room.have, "need": room.need} if room.id == "terrace" else {})
+		_add(out, "terrace", "player", room, {"have": room.have, "need": room.need})
 	var next := next_event(sim, now)
 	if not next.is_empty():
 		_add(out, "wait", "player", next, {"names": Names.called(sim.content, next.id)})
@@ -600,51 +602,13 @@ static func next_terrace(sim: Sim) -> String:
 	return ""
 
 
-## What the next terrace still takes: {id, have, need, animals}, or nothing once they are all there. `id` is "terrace" while
-## the garden fills up. After that only animals are missing: "terrace_animal" says who would come for what, and
-## "terrace_soon" is for when somebody is looking round already.
+## What the next terrace still takes: {id, have, need}, or nothing once they are all there. It opens when the garden is full
+## enough, whoever lives there.
 static func more_room(sim: Sim) -> Dictionary:
 	var more := next_terrace(sim)
-	var opens: Dictionary = {} if more == "" else sim.content.terraces[more].opens
 	if more == "":
 		return {}
-	var animals := int(opens.creatures_settled)
-	var left := animals - sim.settled_count()
-	if sim.things_placed() >= int(opens.things_placed):
-		return _who_opens_it(sim, left, animals)
-	return {"id": "terrace", "have": sim.things_placed(), "need": int(opens.things_placed), "animals": "an animal" if animals == 1 else "%s animals" % NUMBERS[animals]}
-
-
-const NUMBERS := ["no", "one", "two", "three", "four", "five", "six"]
-
-
-## The garden is full enough, and only somebody to live there is missing.
-static func _who_opens_it(sim: Sim, left: int, of: int) -> Dictionary:
-	if left < 1:
-		return {}
-	var moved := "an animal has" if left == 1 and of == 1 else "one more animal has" if left == 1 else "%s%s animals have" % [NUMBERS[left], "" if left == of else " more"]
-	var best := ""
-	var least := 99
-	for id: String in sim.content.creatures:
-		var step := sim.creature_step(id)
-		if step == "settled" or id != "crablets" and step == "" and not met(sim, id):
-			continue
-		if step != "" or sim.needs_met(id):
-			var many := id in MANY
-			return {"id": "terrace_soon", "moved": moved, "who": _called(sim, id), "drop": ("have" if many else "has") + " an eye on this place" if step == "" else ("drop by" if many else "drops by")}
-		var got := creature_parts(sim, id)
-		if maxi(1, got[1] - got[0]) < least:
-			least = maxi(1, got[1] - got[0])
-			best = id
-	return {} if best == "" else {"id": "terrace_animal", "moved": moved, "who": _called(sim, best), "wants": sim.content.creatures[best].needs_text}
-
-
-const MANY := ["crablets", "hawk_moths", "honeyeater"]
-
-
-static func _called(sim: Sim, id: String) -> String:
-	var name: String = sim.content.creatures[id].name
-	return name if id in MANY else "A " + name.to_lower()
+	return {"id": "terrace", "have": sim.things_placed(), "need": int(sim.content.terraces[more].opens.things_placed)}
 
 
 ## How much of what an animal wants is already here: [have, need].

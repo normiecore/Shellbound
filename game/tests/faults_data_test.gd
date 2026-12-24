@@ -228,8 +228,6 @@ func case_what_more_room_takes_is_told_truly() -> void:
 		sim.state.home.items = sim.state.home.items.slice(0, 1)
 		sim.state.home.plants = sim.state.home.plants.slice(0, 1)
 		sim.state.crab.name = ""
-		var next: Dictionary = sim.content.terraces[Guide.next_terrace(sim)].opens
-		var animals: String = "an animal" if next.creatures_settled == 1 else "three animals"
 		read_nipper("%d terraces, no name" % open_now.size())
 		var said := {}
 		for about: Dictionary in Guide.ideas(sim, main.clock.now()) + Guide.chat(sim, main.clock.now()):
@@ -237,7 +235,7 @@ func case_what_more_room_takes_is_told_truly() -> void:
 				said[main.nipper._fill(main.words.nipper.chat.terrace if not about.has("at") else main.words.guide.terrace.say, about)] = true
 		check(said.size() == 2, "he can say it both ways")
 		for text: String in said:
-			check(animals in text and " 0 " not in text and not text.contains("{"), "it takes %s: \"%s\"" % [animals, text])
+			check("animal" not in text and " 0 " not in text and not text.contains("{"), "it takes a full garden and nobody in particular: \"%s\"" % text)
 	sim.state = real
 
 
