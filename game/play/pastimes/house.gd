@@ -54,7 +54,6 @@ var _on_door := false
 var _run := 0
 var _was_home := true  ## For the lamp at home.
 var _light_in := -1.0
-var _said_home := 0
 
 
 func build() -> void:
@@ -254,7 +253,7 @@ func enter(shore: Shore) -> void:
 		if game.mode == game.Mode.MOVING and game.shore == shore:
 			game.set_mode(game.Mode.SHORE)
 		return
-	await _wait(0.9)
+	await pause(0.9)
 	if run != _run:
 		return
 	var first: bool = not game.sim.seen("old_house")
@@ -356,10 +355,6 @@ func lamps() -> Array[Vector4]:
 	return out
 
 
-func _wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
-
-
 # --- Every frame --------------------------------------------------------------------------------------------------------
 
 
@@ -458,7 +453,7 @@ func _knock() -> void:
 	var before := 0.0
 	for t: float in KNOCKS:
 		if t > before:
-			await _wait(t - before)
+			await pause(t - before)
 		before = t
 		if run != _run or _to > 0.0:
 			return
@@ -505,7 +500,7 @@ func _meet() -> void:
 	else:
 		kept().turn = (which + 1) % 3
 	game.sim.dirty = true
-	await _wait(1.1)
+	await pause(1.1)
 	if run != _run:
 		return
 	for p in _people:
@@ -522,12 +517,12 @@ func _meet() -> void:
 	if first:
 		game.sound.play("found")
 		game.save()
-	await _wait(1.6)
+	await pause(1.6)
 	if run != _run:
 		return
 	_busy = false
 	if first and which == 2:
-		await _wait(6.8)
+		await pause(6.8)
 		if run == _run and not _busy:
 			say(words.done, 8.0)
 			_stood = minf(_stood, 4.0)
@@ -545,7 +540,7 @@ func shut() -> void:
 ## The first one brought a lamp. This is the same one, and it still knows what it is for.
 func _lights() -> void:
 	var run := _run
-	await _wait(1.0)
+	await pause(1.0)
 	if run != _run or _lamp == null:
 		return
 	_lit = 0.01
@@ -572,7 +567,7 @@ func touched(event: InputEvent) -> void:
 	if event.pressed:
 		_pressed = event.position
 		_held = false
-		_on_door = _gap(OldHouseModels.DOOR, event.position) < 95.0 or _gap(_edge(), event.position) < 60.0
+		_on_door = gap_in(_root, OldHouseModels.DOOR, event.position) < 95.0 or gap_in(_root, _edge(), event.position) < 60.0
 		return
 	var was := _pressed
 	_pressed = Vector2.INF
@@ -597,28 +592,24 @@ func _edge() -> Vector3:
 	return OldHouseModels.HINGE + Basis(Vector3.UP, -WIDE * _ajar) * Vector3(OldHouseModels.R * 1.8, 0, 0)
 
 
-func _gap(p: Vector3, at: Vector2) -> float:
-	return game.screen_gap(_root.global_transform * p, at)
-
-
 func _tap_at(at: Vector2) -> void:
 	if _busy:
 		return
-	if _gap(game.person.position + Vector3(0, 0.7, 0), at) < 26.0:
+	if gap_in(_root, game.person.position + Vector3(0, 0.7, 0), at) < 26.0:
 		game.sound.play("tap")
 		game.person.play("wave")
 		return
-	if _lamp and _gap(OldHouseModels.NAIL + Vector3(0, -0.35, 0), at) < game.REACH * 1.2:
+	if _lamp and gap_in(_root, OldHouseModels.NAIL + Vector3(0, -0.35, 0), at) < game.REACH * 1.2:
 		game.walker.go([Vector2i(-1, -1)] as Array[Vector2i], false, _touch_lamp)
 		return
 	if _to > 0.5:
-		if _gap(_edge(), at) < 34.0 and _gap(OldHouseModels.DOOR, at) > 60.0:
+		if gap_in(_root, _edge(), at) < 34.0 and gap_in(_root, OldHouseModels.DOOR, at) > 60.0:
 			shut()
 			return
-		if _gap(OldHouseModels.DOOR, at) < 85.0:
+		if gap_in(_root, OldHouseModels.DOOR, at) < 85.0:
 			_wave_back()
 			return
-	elif _gap(OldHouseModels.DOOR, at) < 85.0:
+	elif gap_in(_root, OldHouseModels.DOOR, at) < 85.0:
 		if told() < 3 and not _waits:  # Somebody was just about to.
 			_knock_in = 0.0
 		elif _waits:
@@ -626,11 +617,11 @@ func _tap_at(at: Vector2) -> void:
 		else:
 			game.walker.go([OldHouseModels.ENTRY] as Array[Vector2i], false, back)
 		return
-	if _gap(OldHouseModels.BED + Vector3(0, 0.2, 0), at) < game.REACH * 1.6:
+	if gap_in(_root, OldHouseModels.BED + Vector3(0, 0.2, 0), at) < game.REACH * 1.6:
 		sound("cloth", 0.5, 0.9)
 		say(words.bed, 5.0)
 		return
-	if _gap(OldHouseModels.POTS + Vector3(0.1, 0.4, 0), at) < game.REACH * 1.6:
+	if gap_in(_root, OldHouseModels.POTS + Vector3(0.1, 0.4, 0), at) < game.REACH * 1.6:
 		sound("knock", 0.35, 1.4)
 		say(words.pots, 5.0)
 		return
@@ -700,7 +691,7 @@ func _take() -> void:
 	game.into_satchel(lamp, lamp.hide)
 	game.hud.got(words.got)
 	var run := _run
-	await _wait(1.2)
+	await pause(1.2)
 	if run == _run:
 		say(words.taken, 6.5)
 

@@ -3,25 +3,13 @@ extends RefCounted
 ## The small animals. Each function returns a node with named parts that the scene can move.
 
 
-static func crablet(look: Look) -> Node3D:
-	var n := Node3D.new()
-	var m := MeshKit.new(3)
-	m.ball(Vector3(0, 0.12, 0), Vector3(0.15, 0.09, 0.12), Color("f1dcc0"), 10, 7)
-	for s: float in [-1.0, 1.0]:
-		m.stick(Vector3(s * 0.05, 0.17, 0.08), Vector3(s * 0.06, 0.29, 0.10), 0.014, Color("f1dcc0"), 5)
-		m.ball(Vector3(s * 0.06, 0.31, 0.10), 0.035, Color("2b2430"), 7, 5)
-		for i in 3:
-			m.tube([Vector3(s * 0.12, 0.11, -0.06 + i * 0.05), Vector3(s * 0.24, 0.16, -0.09 + i * 0.08), Vector3(s * 0.28, 0.0, -0.10 + i * 0.10)],
-					[0.02, 0.016, 0.006], Color("e6c3a0"), 4, 4)
-	look.put(m, n)
-	for s: float in [-1.0, 1.0]:
-		var claw := MeshKit.new(4)
-		claw.tube([Vector3.ZERO, Vector3(s * 0.06, 0.02, 0.08)], [0.02, 0.02], Color("e6c3a0"), 5, 1)
-		claw.ball(Vector3(s * 0.07, 0.03, 0.13), Vector3(0.05, 0.04, 0.07), Color("f7e8d2"), 7, 5)
-		var part := look.put(claw, n, Vector3(s * 0.12, 0.12, 0.07), false)  # Too small for anyone to miss its shadow.
-		part.name = "claw_l" if s < 0 else "claw_r"
-	Contact.under(n, Vector2(0.24, 0.20), 0.6)
-	return n
+## A ghost crablet. `who` is one of the four in the line (core/residents.gd), each with something of its own to be known by.
+static func crablet(look: Look, who := "") -> Animal:
+	var kinds: Array = Animal.kinds("crablet").map(func(k: Dictionary) -> String: return k.id)
+	var a := Animal.make(look, "crablet", maxi(kinds.find(who), 0))
+	a.nature = {"pim": "bold", "bo": "jolly", "dilly": "dreamy", "tuck": "bashful"}.get(who, "")
+	Contact.under(a, Vector2(0.24, 0.20), 0.6)
+	return a
 
 
 ## Nipper, who has a file of his own.

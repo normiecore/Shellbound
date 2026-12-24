@@ -456,7 +456,7 @@ func _mention() -> void:
 	if _here < 30.0 or game.sim.seen("kin_settled") or not game.nipper.leaves_room() or game.nipper.has_something_to_say():
 		return
 	for c: Dictionary in Kin.mine(game.sim):
-		if c.from == "settled" and c.name == "" and _home.animals.has(c.creature) and _home.animals[c.creature].visible:
+		if c.from == "settled" and c.name == "" and not Kin.is_somebody(c) and _home.animals.has(c.creature) and _home.animals[c.creature].visible:
 			game.sim.mark_seen("kin_settled")
 			game.nipper.later_here(say("no_name", c))
 			return
@@ -612,6 +612,8 @@ func touch_settled(creature: String) -> bool:
 	Kin.be_kind(game.sim, c, "stroke")
 	_glad(creature)
 	if c.name == "":
+		if Kin.is_somebody(c):
+			return false
 		game.wildlife.touched(creature)
 		ask_name(c)
 		return true

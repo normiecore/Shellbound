@@ -196,3 +196,77 @@ func use_up_the_rooms() -> void:
 	for i in range(1, Rooms.MOST + 1):
 		sim.state.bag.stored_items.append({"id": "hut", "from_place": "long_sand", "skin": null, "room": i})
 		sim.state.rooms[str(i)] = {"items": [], "plants": [], "terraces": ["room_hut"], "next_uid": 1, "style": 0}
+
+
+## The first thing or plant of this kind in the home.
+func thing(id: String) -> Dictionary:
+	for t: Dictionary in sim.state.home.items + sim.state.home.plants:
+		if t.id == id:
+			return t
+	return {}
+
+
+## A few evenings in, with the crab at rest at this landing and in no hurry. `edit` changes the home before it opens.
+func home_at(place: String, edit := Callable()) -> void:
+	var s: Dictionary = Homes.early()
+	var now := GameClock.time()
+	s.crab.merge({"place": place, "state": "resting", "walk_started_utc": null, "arrived_utc": now - 2.0 * Homes.HOUR, "rest_until_utc": now - Homes.HOUR,
+		"leaves_utc": now + 20.0 * Homes.HOUR, "next_place": main.content.neighbours(place)[0], "nudged_this_stop": false, "stay_asked_this_stop": false}, true)
+	s.last_seen_utc = now - 60.0
+	if edit.is_valid():
+		edit.call(s)
+	await open_home(s)
+	main.hud.close()
+
+
+func put_in_satchel(from: Vector2) -> void:
+	var bag: Vector2 = main.hud.satchel.get_global_rect().get_center()
+	await carry(from, bag)
+	touch(bag, false)
+	await wait(0.5)
+
+
+## The phone takes every finger away, for a call or its own pages.
+func take_fingers_away() -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = 5
+	e.position = Vector2(-1, -1)
+	e.canceled = true
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+
+## Moves the phone's clock while the game is open, and lets the game notice.
+func clock_moves(by: float) -> void:
+	main.clock.skipped += by
+	await wait(2.5)
+
+
+func down() -> void:
+	main.ashore.go_down()
+	await until(func() -> bool: return main.mode == main.Mode.SHORE, "going ashore")
+
+
+## A quiet home some weeks in, holding only these: things as [id, across, along], plants as [id, across, along, stage].
+func quiet_home(items := [], plants := [], place := "") -> void:
+	var now := GameClock.time()
+	var s := Homes.new_home(sim.content)
+	s.crab.merge({"name": "Biscuit", "arrived_utc": now - 4.0 * 3600.0, "leaves_utc": now + 20.0 * 3600.0, "rest_until_utc": now - 3600.0, "walks": 9}, true)
+	if place != "":
+		s.crab.place = place
+		s.crab.next_place = sim.content.neighbours(place)[0]
+	s.merge({"created_utc": now - 20.0 * 86400.0, "last_seen_utc": now - 5.0}, true)
+	s.visit = {"started_utc": now - 600.0, "number": 20, "creature_stepped": true, "wonder_rolled": true, "flowers_rolled": true}
+	s.steps_seen = Homes.full(sim.content).steps_seen + ["rested"]
+	s.wardrobe.items = s.wardrobe.items.filter(func(g: Dictionary) -> bool: return g.at == "worn")
+	s.bag.stored_items = []
+	s.home.items = []
+	s.home.plants = []
+	for i: Array in items:
+		s.home.items.append({"id": i[0], "from_place": "long_sand", "skin": null, "uid": int(s.home.next_uid), "tile": [i[1], i[2]], "turn": 0, "placed_utc": now, "placed_at": "long_sand", "memory": null})
+		s.home.next_uid = int(s.home.next_uid) + 1
+	for p: Array in plants:
+		s.home.plants.append({"uid": int(s.home.next_uid), "id": p[0], "tile": [p[1], p[2]], "planted_utc": now, "from_place": "long_sand", "stage": p[3],
+			"stage_ready_utc": now + 9000.0, "cared_this_stage": true, "gift_ready_utc": null})
+		s.home.next_uid = int(s.home.next_uid) + 1
+	await open_home(s)

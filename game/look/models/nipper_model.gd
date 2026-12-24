@@ -114,6 +114,7 @@ static func make_all(look: Look) -> void:
 func build(look: Look) -> void:
 	rig.name = "body"
 	rig.material_override = look.joined
+	rig.lighten_shadow()
 	add_child(rig)
 	rig.joint("body", MIDDLE)
 	rig.joint("smile", Vector3(0, 0.235, 0.25), "body")
@@ -347,12 +348,6 @@ static func _draw_leg(i: int) -> Mesh:
 func look_at_point(world: Vector3, seconds := 1.0) -> void:
 	_look_at = world
 	_look_for = seconds
-
-
-## Which way he would have to turn to have it in front of him, or 0 if he need not.
-func turn_wanted(world: Vector3) -> float:
-	var to := global_transform.affine_inverse() * world
-	return atan2(to.x, to.z) if Vector2(to.x, to.z).length() > 0.15 else 0.0
 
 
 ## Points a claw at something, with the nearer claw.

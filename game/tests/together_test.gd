@@ -597,6 +597,11 @@ func press_long(who: String, at: Vector2) -> void:
 ## Until words are closed and nobody is walking, a touch might mean something else.
 func calm(who: String) -> void:
 	var main: Node = phones[who].main
+	for i in 6:  # An animal in the way was asked up close. A touch beside it goes on, and the last one lets it go.
+		if not main.close.is_on():
+			break
+		await tap_at(who, Vector2(60, 200))
+		await wait(0.6)
 	await until(func() -> bool: return main._time - main._words_until > 0.7 and not main.walker.is_walking() and not main.hud.cloth.open, who + " is standing still")
 
 
@@ -634,6 +639,9 @@ func can_touch_ground(who: String, tile: Vector2i) -> bool:
 	var group: SmallCrabs = away(who).pals if away(who).on() else main.crabs.at_home
 	if not away(who).on() and is_instance_valid(main.wildlife.at_home) and main.wildlife.at_home.nearest(main.screen_gap.bind(p), 40.0):
 		return false
+	var line: Crablets = main.home.crablets() if not away(who).on() else null
+	if line and Residents.LINE.any(func(id: String) -> bool: return main.screen_gap(line.one(id).global_transform * Vector3(0, 0.2, 0), p) < 50.0):
+		return false  # Whoever is touched there has something to say.
 	return Rect2(20, 120, 350, 590).has_point(p) and company(who).at(p) == "" and main.hands.thing_at(p).is_empty() and not main.hud.satchel_has(p) \
 			and not main.together.button_has(p) and not group.pals.any(func(c: SmallCrabs.Pal) -> bool: return main.screen_gap(c.middle(), p) < 40.0)
 

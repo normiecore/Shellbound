@@ -85,10 +85,7 @@ func gap_ashore(at: Vector2) -> float:
 func tap_ashore(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 	if gap_ashore(at) > game.REACH:
 		return false
-	game.sound.play("step")
-	game.walker.go([STAND] as Array[Vector2i], false, func() -> void:
-		if may_begin(_shore):
-			start())
+	walk_and_start(STAND, _shore)
 	return true
 
 
@@ -112,7 +109,7 @@ func began() -> void:
 	_down = false
 	_shore.show_trees(false)
 	look_from = {"at": _mouth, "yaw": TURNED + 0.30, "pitch": 0.20, "distance": 4.2, "fov": 50.0, "lift": 0.0}
-	hear("shore", 1.0, 0.3)
+	sound("shore", 0.3)
 	if not kept().has("told"):
 		kept().told = true
 		say(FIRST, 4.5)
@@ -157,11 +154,11 @@ func _make() -> void:
 	_inside = Node3D.new()
 	_inside.position = _shore.at(TILE) + ASIDE
 	_shore.add_child(_inside)
-	_spiral = _bare(ListeningModels.passage(), _walls, _inside)
+	_spiral = bare_mesh(ListeningModels.passage(), _walls, _inside)
 	_last = Node3D.new()
 	_inside.add_child(_last)
-	_bare(ListeningModels.room(), pearl, _last)
-	_door = _bare(ListeningModels.doorway(), pearl, _last)
+	bare_mesh(ListeningModels.room(), pearl, _last)
+	_door = bare_mesh(ListeningModels.doorway(), pearl, _last)
 	game.look.put_mesh(ListeningModels.piece("floor"), _last, Vector3(0, ListeningModels.FLOOR, 0), false)
 
 
@@ -177,15 +174,6 @@ func cloud_paint(id := "cloud", colors := [Color("fffdf6"), Color("c9d3ea"), Col
 	return _paints[id]
 
 
-func _bare(mesh: Mesh, paint: ShaderMaterial, to: Node3D) -> MeshInstance3D:
-	var node := MeshInstance3D.new()
-	node.mesh = mesh
-	node.material_override = paint
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	to.add_child(node)
-	return node
-
-
 ## In there it is always the same hour, whatever it is outside.
 func hour() -> float:
 	return 10.0 if stage != LISTENING and _inside.visible else -1.0
@@ -199,11 +187,6 @@ func show_room(id: String) -> void:
 	room = ShellRooms.make(id, self)
 	_last.add_child(room)
 	room.live(0.0)
-
-
-func hear(what: String, pitch := 1.0, loud := 0.4) -> void:
-	if game.sound.has(what):
-		game.sound.effect(what, pitch, loud)
 
 
 # --- The thumb --------------------------------------------------------------------------------------------------------
@@ -289,7 +272,7 @@ func _enter() -> void:
 	_turn_shell()
 	look_from = {"at": _ahead, "yaw": PI, "pitch": 0.03, "distance": LOOK, "fov": 66.0, "lift": 0.0, "cut": true}
 	game.view.blink()
-	hear("arrive", 0.7, 0.35)
+	sound("arrive", 0.35, 0.7)
 
 
 ## What the view looks at: the middle of the last room, when it has come this far. The passage runs along +z here.
@@ -356,13 +339,13 @@ func _travel(dt: float) -> void:
 		_rib = rib
 		if rib % 3 == 0:  # Up the scale, further in.
 			var i := rib / 3
-			hear("note", pow(2.0, (ShellRooms.SCALE[i % 5] + 12 * (i / 5) - 12) / 12.0), 0.07)
+			sound("note", 0.07, pow(2.0, (ShellRooms.SCALE[i % 5] + 12 * (i / 5) - 12) / 12.0))
 		game.buzz(0.06)
 	if into > 0.999:
 		into = 1.0
 		stage = THERE
 		_t = 1.0
-		hear("chimes", 1.0, 0.4)
+		sound("chimes", 0.4)
 
 
 ## Turning and growing it at once is the same as going further in: the view stays where it is.
@@ -411,4 +394,4 @@ func _call(dt: float) -> void:
 		for i in 3:
 			var tween := create_tween()
 			tween.tween_interval(0.35 * i)
-			tween.tween_callback(func() -> void: hear("note", pow(2.0, ([0, 7, 4][i] - 12) / 12.0), 0.05 if on else 0.03))
+			tween.tween_callback(func() -> void: sound("note", 0.05 if on else 0.03, pow(2.0, ([0, 7, 4][i] - 12) / 12.0)))

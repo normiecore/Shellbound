@@ -16,7 +16,6 @@
   "at_least_note": "The longest run of meetings without this rarity or better.",
   "prefer_new_kind_chance": 0.75,
   "glazes_per_kind": 3,
-  "one_waiting_per_beach_visit": true,
   "new_one_after_hours": 20,
   "home_tide_kinds": 3,
   "home_tide_weight": 3,
@@ -27,11 +26,8 @@
    "grand": 10
   },
   "ages_note": "Shared days needed. A shared day is any real day the crab was out at home or walked with you. Days need not be in a row and never count down.",
-  "extra_shared_day_for": "the first pet, meal or walk together that day",
-  "shared_per_day_max": 2,
   "swap_after_hours": 8,
   "out_at_home_max": 6,
-  "walks_with_you_max": 1,
   "shells": [
    "smooth",
    "ridged"
