@@ -9,7 +9,7 @@ const BURROW := Vector2i(2, 11)
 const POST := Vector2i(4, 13)  ## Where he waits, beside the water.
 const BY_INES := Vector2i(11, 10)
 const YAW := {BURROW: 0.9, POST: 0.25, BY_INES: 2.36}
-const OUT := [Vector3(-3.5, 0, 7.6), Vector3(-3.3, 0, 10.5), Vector3(-2.4, 0, 14.5), Vector3(-2.0, -0.5, 16.0)]  ## Straight out, clear of the ice at the left.
+const OUT := [Vector3(-3.0, 0, 7.4), Vector3(-1.8, 0, 9.2), Vector3(-1.5, 0, 12.0), Vector3(-1.5, -0.5, 13.6)]  ## Straight out, clear of the ice at the left.
 const SEA := Vector2i(4, 99)  ## Not a tile, only a stop in his day.
 const AWAY := 22.0  ## Seconds that he is out.
 ## Where he goes at each time of day, and for how many seconds.

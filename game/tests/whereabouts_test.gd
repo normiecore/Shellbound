@@ -1,6 +1,12 @@
 extends "res://tests/faults.gd"
 ## Where the animals with a name are, and what their days are like: Norris at the Sounding Caves at each time of day.
+## His words here are made up, so that the real ones can change.
 ## scripts/test.py whereabouts
+
+
+func _init() -> void:
+	Named._data.neighbours.norris = {"name": "Norris", "they": "he", "animal": "little_penguin", "at": "sounding_caves",
+		"chapters": [{"id": "met", "says": ["Hello."]}, {"id": "presents", "says": ["These."]}, {"id": "ice", "says": ["Oh."]}, {"id": "told", "says": ["Well."]}], "lines": ["Late again."]}
 
 
 func go_out(place: String, light: String) -> void:
@@ -104,3 +110,20 @@ func case_he_sees_wren_home() -> void:
 	check(main.shore.people.boat_child.position.distance_to(main.shore.at(Vector2i(12, 8))) < 0.3, "Wren gets to the door")
 	await wait(45.0)
 	check(s.ones.norris.tile == Vector2i(9, 11), "then he goes back to the water: %s" % s.ones.norris.tile)
+
+
+func case_he_shows_how_he_is() -> void:
+	await go_out("sounding_caves", "day")
+	var now: float = main.clock.now()
+	var story := {"": "", "presents": "carries", "ice": "quiet", "told": ""}
+	Named.tell(sim, "norris", now - 9 * 86400.0)
+	var ago := 8
+	for chapter: String in story:
+		if chapter != "":
+			Named.tell(sim, "norris", now - ago * 86400.0)
+			ago -= 2
+		check(chapter == "" or Named.is_told(sim, "norris", chapter), "%s is told" % chapter)
+		main.whereabouts.begin()
+		await wait(3.0)
+		check(load("res://world/neighbours/norris.gd").state(sim) == story[chapter], "after '%s' he is '%s'" % [chapter, story[chapter]])
+		check((norris().mood == "sad") == (story[chapter] == "quiet"), "and it shows")
