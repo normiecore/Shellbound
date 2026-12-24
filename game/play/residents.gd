@@ -141,19 +141,18 @@ func talk_next() -> void:
 func talk(who: String) -> void:
 	var sim: Sim = game.sim
 	var now: float = game.clock.now()
-	var waiting := _waiting()
-	if "pim" in waiting:
+	if "pim" in _waiting():
 		who = "pim"
-	var about := Residents.about(who)
-	if who not in waiting:
-		Residents.spend(sim, who, now)
-		_say(who, [Sayings.of(sim, "again " + who, about.again)], Callable())
+	var chapter := Named.ready(sim, who, now)
+	if chapter.is_empty():
+		Named.share(sim, who, now)
+		_say(who, [Sayings.of(sim, "again " + who, Named.about(who).again)], Callable())
 		return
-	var parts: Array = about[Residents.first_words(sim)] if who == "pim" else about.hello
-	_say_all(parts.duplicate(), func() -> void:
-		Residents.meet(sim, who, now)
+	_say_all(Residents.parts(who, Residents.lines(sim, who, chapter)), func() -> void:
+		var all_met := Residents.unmet(sim).is_empty()
+		Named.tell(sim, who, now)
 		game.save()
-		if Residents.unmet(sim).is_empty():
+		if not all_met and Residents.unmet(sim).is_empty():
 			game.nipper.well_done(Residents.words().all))
 
 
@@ -178,7 +177,7 @@ func _say(who: String, lines: Array, done: Callable) -> void:
 			here.talking = ""
 		if done.is_valid():
 			done.call()
-	game.hud.open_talk(Residents.about(who).name, filled.map(func(l: String) -> String: return l.trim_prefix("~ ")), func() -> void:
+	game.hud.open_talk(Named.about(who).name, filled.map(func(l: String) -> String: return l.trim_prefix("~ ")), func() -> void:
 		game.hud.close()
 		after.call())
 

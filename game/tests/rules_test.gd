@@ -109,7 +109,7 @@ func test_guide() -> void:
 				order.append(idea.id)
 			match idea.id:
 				"look": sim.mark_seen("turned")
-				"line_new", "line_late", "line_rest": Residents.meet(sim, Residents.unmet(sim)[0], now)
+				"line_new", "line_late", "line_rest": Named.tell(sim, Residents.unmet(sim)[0], now)
 				"sky": sim.mark_seen("sky")
 				"wear":
 					Wardrobe.wear(sim, int(Wardrobe.on_line(sim, idea.uid).values()[0].uid), now)
@@ -505,10 +505,10 @@ func test_creatures() -> void:
 	check(Residents.are_here(others) and Residents.first_words(others) == "here", "the crablets come all four at once")
 	reopen(others, START + 5 * H)
 	check(Residents.first_words(others) == "late", "and after a visit in which nobody asked, they say so")
-	Residents.meet(others, "pim", START + 5 * H)
-	Residents.spend(others, "pim", START + 5 * H)
+	Named.tell(others, "pim", START + 5 * H)
+	Named.share(others, "pim", START + 5 * H)
 	check(others.state.neighbours.pim.days == 1, "a day counts once")
-	Residents.spend(others, "pim", START + 30 * H)
+	Named.share(others, "pim", START + 30 * H)
 	reopen(others, START + 31 * H)
 	check(others.state.neighbours.pim.days == 2 and Residents.unmet(others) == ["bo", "dilly", "tuck"], "who has said hello is kept")
 	var beach := fresh()

@@ -1,0 +1,123 @@
+extends "res://tests/play_test.gd"
+## Meeting the four in a line by touch: they climb up when the pigface flowers, Pim speaks first whoever is touched, the
+## rest take turns, and after that each has something to say. Then the same in a home they moved into before they had names.
+
+
+func _initialize() -> void:
+	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
+	await process_frame
+	root.size = Vector2i(390, 844)
+	Engine.time_scale = 6.0
+	written()
+	var path := "user://residents_test_%d.json" % OS.get_process_id()
+	var older: Dictionary = SaveFile.decode(FileAccess.get_file_as_string("res://tests/home_20261222.json"))
+	var fresh: Dictionary = older.duplicate(true)
+	fresh.creatures.erase(Residents.CRABLETS)
+	await open(path, fresh)
+	if failures.is_empty():
+		await they_come()
+		await hello("here")
+		await afterwards()
+	main.queue_free()
+	await wait(1.0)
+	await open(path)
+	check(Residents.unmet(sim).is_empty() and main.home.crablets() != null, "they are known the next time")
+	main.queue_free()
+	await wait(1.0)
+	await open(path, older)
+	if failures.is_empty():
+		check(Residents.first_words(sim) == "late" and main.home.crablets().one("pim").visible, "in an older home they are already there")
+		await hello("late")
+	for f in failures:
+		printerr("FAILED: " + f)
+	print("Residents test passed" if failures.is_empty() else "Residents test failed")
+	quit(0 if failures.is_empty() else 1)
+
+
+func written() -> void:
+	for id: String in Residents.LINE:
+		var first: Dictionary = Named.chapters(id)[0]
+		var said: Array = Named.about(id).again + first.says + first.get("new", []) + first.get("late", [])
+		check(said.all(func(l: String) -> bool: return l.length() <= 110), "%s keeps it short" % id)
+		check([first.says, first.get("new", []), first.get("late", [])].all(func(l: Array) -> bool: return l.size() <= 4), "%s says no more than four things at once" % id)
+
+
+func open(path: String, home := {}) -> void:
+	if not home.is_empty():
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_string(JSON.stringify(home))
+		file.close()
+	main = (load("res://main.tscn") as PackedScene).instantiate()
+	main.save_file = SaveFile.new(path)
+	root.add_child(main)
+	sim = main.sim
+	await until(func() -> bool: return main.mode == main.Mode.HOME, "the home opens")
+	for i in 80:  # An older home meets Nipper first.
+		if main.hud.note.there >= 1.0:
+			break
+		if main.hud._sheet:
+			await tap_at(Vector2(195, 300))
+		await wait(1.0)
+
+
+func they_come() -> void:
+	check(main.home.crablets() == null, "nobody is in the garden before the pigface flowers")
+	sim._bring_crablets(main.clock.now())
+	await until(func() -> bool: return main.home.crablets() != null and not main.home.crablets().is_marching(), "the four climb in and stand in a line")
+	var line: Crablets = main.home.crablets()
+	check(Residents.LINE.all(func(id: String) -> bool: return line.one(id).visible), "all four of them")
+	await wait(1.5)
+	check(line.hails.keys() == ["pim"], "only Pim waves to begin with: %s" % [line.hails.keys()])
+
+
+## Reads to the end of whatever is being said, and returns all of it.
+func read() -> Array:
+	var said := []
+	for i in 12:
+		if main.hud._sheet == null:
+			break
+		said.append(" ".join(main.hud._sheet.get_children().filter(func(l: Node) -> bool: return l is Label).slice(0, 2).map(func(l: Label) -> String: return l.text)))
+		await tap_at(Vector2(195, 300))
+		await wait(0.8)
+	return said
+
+
+func touch(id: String) -> void:
+	var line: Crablets = main.home.crablets()
+	main.residents._show(line)
+	await wait(2.0)
+	await tap_at(main.view.unproject_position(line.one(id).global_transform * Vector3(0, 0.2, 0)))
+	await wait(0.6)
+
+
+func hello(how: String) -> void:
+	await touch("tuck")
+	var said := await read()
+	check(said.size() == 3 and said[0].begins_with("Pim ") and said[0].ends_with(Named.chapters("pim")[0].get(how, Named.chapters("pim")[0].says)[0]), "whoever is touched, Pim goes first: %s" % [said])
+	check(Named.is_met(sim, "pim") and Residents.unmet(sim) == ["bo", "dilly", "tuck"], "and has said hello")
+	await touch("tuck")
+	said = await read()
+	check(said.size() == 2 and said[0].begins_with("Tuck ") and said[1].begins_with("Pim "), "Pim speaks for Tuck: %s" % [said])
+	for left in 2:  # The line at the top does it as well.
+		main.nipper._rethink()
+		var row: Array = main.nipper.rows().filter(func(r: Dictionary) -> bool: return r.key.begins_with("line_rest"))
+		check(row.size() == 1 and row[0].have == 2 + left, "it is on the cloth, with how many have said hello")
+		if row.is_empty():
+			return
+		main.nipper.choose(row[0].key)
+		await wait(0.6)
+		check(not (await read()).is_empty(), "a touch on it is a hello")
+	check(Residents.unmet(sim).is_empty(), "all four are met")
+	main.nipper._rethink()
+	check(main.nipper.rows().all(func(r: Dictionary) -> bool: return not r.key.begins_with("line_")), "and Nipper has other things on his mind")
+
+
+func afterwards() -> void:
+	var heard := {}
+	for i in 3:
+		await wait(1.0)
+		main.residents.talk("bo")
+		await wait(0.3)
+		for l: String in await read():
+			heard[l] = true
+	check(heard.size() == 3 and Named.step(sim, "bo") == 1, "after that each has something else to say: %s" % [heard.keys()])
