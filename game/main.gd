@@ -136,7 +136,7 @@ func _build() -> void:
 	look.light_scene(12.0, view, 30.0, 0.0)
 	hud.thumbs = await Thumbs.make(look, content, self)
 	await Thumbs.prepare(look, self)
-	await Glyphs.paint(self)
+	await Glyphs.paint(self, hud.thumbs)
 	hud.satchel.texture = hud.thumbs.get("satchel")
 	add_child(island)
 	await island.build(look)
@@ -209,7 +209,7 @@ func _start(begin_again := false) -> void:
 	ideas_on = option("ideas", true)
 	hud.note.tucked = option("tucked", false)
 	hud.note.open = false
-	hud.note.words = words.note
+	hud.note.words = words.note.merged({GuideNote.ALL: words.mind.all})
 	apply_wishes()
 	ashore.reset()
 	chill.place()
@@ -1142,8 +1142,10 @@ func _touch_note(what: String) -> void:
 			_keep_option("tucked", note.tucked)
 			sound.effect("page", 1.2 if note.tucked else 1.0, 0.5)
 		"line":
-			note.unroll(nipper.rows())
+			note.unroll(nipper.rows(), hopes.is_ready())
 			sound.effect("page", 1.1, 0.6)
+		GuideNote.ALL:
+			hopes.open_page()
 		_:
 			note.open = false
 			if what.begins_with(GuideNote.ASK):

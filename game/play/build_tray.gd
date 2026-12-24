@@ -633,9 +633,6 @@ func _draw_button() -> void:
 	_button.draw_circle(c, R - 4.0, GLAZE.darkened(0.22), true, -1.0, true)
 	_button.draw_circle(c - Vector2(0, 1.2), R - 5.5, GLAZE, true, -1.0, true)
 	_button.draw_arc(c, R - 8.5, PI * 1.08, PI * 1.42, 10, Color(1, 1, 1, 0.5), 2.4, true)
-	for pass_: Array in [[Vector2(0, 1.4), Color(0.04, 0.14, 0.18, 0.45)], [Vector2.ZERO, Hud.CREAM]]:
-		_button.draw_set_transform(c + pass_[0], PI * 0.25)
-		_button.draw_colored_polygon(PackedVector2Array([Vector2(0, 15), Vector2(-7.5, -1), Vector2(-5, -3.5), Vector2(5, -3.5), Vector2(7.5, -1)]), pass_[1])
-		_button.draw_line(Vector2(0, -3), Vector2(0, -8), pass_[1], 2.6, true)
-		_button.draw_line(Vector2(0, -8), Vector2(0, -15), pass_[1] if pass_[0] != Vector2.ZERO else Color("e9b44c"), 5.4, true)
-	_button.draw_set_transform(Vector2.ZERO)
+	var picture: Texture2D = game.hud.thumbs.get("build")
+	if picture:
+		_button.draw_texture_rect(picture, Rect2(c - Vector2.ONE * R * 0.98, Vector2.ONE * R * 1.92), false)

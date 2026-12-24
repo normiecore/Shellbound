@@ -309,7 +309,28 @@ func _rethink() -> void:
 ## An idea as the note at the top left shows it.
 func _row(of: Dictionary) -> Dictionary:
 	var text := _fill(game.words.guide[of.id].goal, of)
-	return {"key": _key(of), "text": text, "names": Names.spans(text, _names_in(of)), "kind": IdeaKinds.of(of), "have": int(of.have), "need": int(of.need)}
+	return {"key": _key(of), "text": text, "names": Names.spans(text, _names_in(of)), "kind": IdeaKinds.of(of), "have": int(of.have), "need": int(of.need), "from": _from(of)}
+
+
+## Where an idea that somebody brought up belongs, for the small words over it: who asked and where they are, or where an
+## animal was met. "" for any other.
+func _from(of: Dictionary) -> String:
+	var said: Dictionary = game.words.mind
+	if of.id == "hope_favour":
+		var f := Hopes.favour(game.sim, Hopes.id_of(game.sim.state.hope))
+		if not f.is_empty() and f.place != "":
+			return said["for"].format({"who": Folk.name_of(f.who, game.sim).get_slice(",", 0), "place": game.content.place_in(f.place)})
+	if Guide.MET_AT.has(of.id) and game.sim.been_to(Guide.MET_AT[of.id]):
+		return said.from.format({"place": game.content.place_in(Guide.MET_AT[of.id])})
+	return ""
+
+
+## The key of the first of these ideas that there is just now, for choose(), or "".
+func key_of(ids: Array) -> String:
+	for of: Dictionary in _all:
+		if of.id in ids:
+			return _key(of)
+	return ""
 
 
 ## What he is showing now, and then whatever else there is to do. Only the first few of these are ever shown.

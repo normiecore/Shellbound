@@ -13,12 +13,15 @@ page is not about it.
 ## Next build
 
 New
+- In mind now keeps everything anybody has asked for or mentioned, under the place it belongs to, with its steps. What you finish moves to Done. It's in the satchel, and under the line at the top left.
+- New pictures on the round buttons.
 - Something glints at home when there is a place you haven't found yet.
 
 Fixed
 - The fishing rod no longer catches touches meant for what is behind it. Touch the cup to begin.
 
 Please try
+- Look for something Nipper mentioned earlier. Was it where you expected?
 - Touch around the rod, then begin on purpose. Does each do what you meant?
 
 ## 20261224.1014

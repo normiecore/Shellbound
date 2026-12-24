@@ -74,7 +74,7 @@ func pile_at(p: Vector2) -> int:
 
 ## The room one page has. They share the width until they would be too narrow to read, and slide from there on.
 func page_room() -> float:
-	return maxf(size.x / maxi(1, pages.size()), 58.0 * Paper.text)
+	return maxf(size.x / maxi(1, pages.size()), 68.0 * Paper.text)
 
 
 func widest_pages() -> float:
@@ -162,7 +162,7 @@ func _draw_page(t: Dictionary, cx: float, room: float, down: bool) -> void:
 	if t.get("on", false):  # The pocket that is laid out below.
 		draw_colored_polygon(PackedVector2Array([Vector2(cx - room * 0.5 + 2, 7), Vector2(cx + room * 0.5 - 2, 7), Vector2(cx + room * 0.5 - 2, row() + 11), Vector2(cx - room * 0.5 + 2, row() + 11)]), Color(THREAD, 0.20))
 	if t.get("new", false):
-		_draw_new(Vector2(cx + 19.0, 14.0))
+		daisy(self, Vector2(cx + 19.0, 14.0))
 	if t.picture:
 		draw_texture_rect(t.picture, Rect2(cx - s * 0.5, 31.0 - s * 0.5, s, s), false)
 	draw_string(_bold, Vector2(cx - room * 0.5, 50.0 + 13.0 * Paper.text), t.name, HORIZONTAL_ALIGNMENT_CENTER, room, _fit(_bold, t.name, 15, room - 8.0), CREAM)
@@ -183,7 +183,7 @@ func _draw_thing(t: Dictionary, cx: float, up: float) -> void:
 	elif t.picture:
 		draw_texture_rect(t.picture, Rect2(cx - s * 0.5, 102.0 - s * 0.5 - up * 1.4, s, s), false, Color(1, 1, 1, faint))
 	if t.get("new", false):
-		_draw_new(Vector2(cx + 36.0, 66.0))
+		daisy(self, Vector2(cx + 36.0, 66.0))
 	draw_string(_bold, Vector2(cx - each() * 0.5, 158.0 + 14.0 * Paper.text), t.name, HORIZONTAL_ALIGNMENT_CENTER, each(), _fit(_bold, t.name, 16), Color(CREAM, lerpf(0.55, 1.0, faint)))
 	var lines := [t.under]
 	var size := _fit(_small, t.under, 14)
@@ -196,8 +196,8 @@ func _draw_thing(t: Dictionary, cx: float, up: float) -> void:
 
 
 ## A small daisy pinned to whatever has only just been learnt.
-func _draw_new(at: Vector2) -> void:
+static func daisy(on: CanvasItem, at: Vector2) -> void:
 	for i in 7:
 		var a := i * TAU / 7.0 + 0.3
-		draw_circle(at + Vector2(cos(a), sin(a)) * 6.0, 4.2, CREAM)
-	draw_circle(at, 4.4, Color("f0b03e"))
+		on.draw_circle(at + Vector2(cos(a), sin(a)) * 6.0, 4.2, CREAM)
+	on.draw_circle(at, 4.4, Color("f0b03e"))
