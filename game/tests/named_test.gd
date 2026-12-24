@@ -18,6 +18,7 @@ func _initialize() -> void:
 	written()
 	rules()
 	island()
+	whole_story()
 	print("all good" if fails == 0 else "%d failed" % fails)
 	quit(fails)
 
@@ -70,9 +71,9 @@ func rules() -> void:
 		Named.tell(sim, id, now)
 		Named.tell(sim, id, now + DAY)
 		now += DAY
-	check("three stories at once are enough", Named.arriving(sim, now + 9 * DAY) == "")
+	check("three with something to tell are enough", Named.arriving(sim, now + 9 * DAY) == "")
 	Named.tell(sim, "a", now + DAY)
-	check("once one is over there is room again", Named.is_over(sim, "a") and Named.ready(sim, "a", now + 9 * DAY).is_empty() and Named.arriving(sim, now + 9 * DAY) == "d")
+	check("once one has been heard there is room again", Named.is_over(sim, "a") and Named.ready(sim, "a", now + 9 * DAY).is_empty() and Named.arriving(sim, now + 9 * DAY) == "d")
 	check("somebody without a turn never takes one", "own" not in Named.in_turn() and Named.tell(sim, "own", now))
 	var again := Sim.new(content, 7)
 	again.resume(SaveFile.decode(SaveFile.encode(sim.state)), now + 60)
@@ -136,3 +137,52 @@ func island() -> void:
 	Named._data.ties.goose_duck.stages[1].after = [{"worn": "yellow_coat"}]
 	check("nobody can think less of anyone for something put away", Ties.fault(content) != "")
 	Named._data = real
+
+
+## The story as it is written, played to the end by somebody who talks to everybody every night, by somebody who hears one
+## thing every third night, and with either answer to everything. Whatever is asked for by hand is done when it is asked for.
+func whole_story() -> void:
+	for way: Array in [[1, 99, 0], [1, 99, 1], [1, 1, 0], [3, 1, 1]]:
+		var sim := Sim.new(content, 7)
+		sim.start_new(T0)
+		for place: String in ["green_pool", "sounding_caves", "river_mouth", "washing_cove", "grass_shoulder"]:
+			sim.state.places[place] = {"visits": 1, "last_utc": T0}
+		sim.by_night = true
+		var night := 0
+		var sad := {}
+		var came := {}
+		while night < 400 and not Named.all().keys().all(func(id: String) -> bool: return Named.is_over(sim, id)):
+			night += way[0]
+			var now := T0 + night * DAY
+			sim.state.last_seen_utc = now
+			var heard := 0
+			for id: String in Named.all():
+				if heard >= int(way[1]):
+					break
+				_by_hand(sim, id, now)
+				if Named.manner(sim, id, now) != "news":
+					continue
+				var c := Named.ready(sim, id, now)
+				if not Named.is_met(sim, id):
+					came[id] = night
+				if c.has("tender"):
+					sad[night] = int(sad.get(night, 0)) + 1
+				heard += int(Named.tell(sim, id, now, c.choice.options[way[2]].id if c.has("choice") else ""))
+		var left := Named.all().keys().filter(func(id: String) -> bool: return not Named.is_over(sim, id)).map(func(id: String) -> String: return "%s after %d" % [id, Named.step(sim, id)])
+		print("  every %d nights, %d at a time, answer %d: %d nights, came %s" % [way[0], way[1], way[2], night, came])
+		check("the whole story can be told to the end %s" % [left], left.is_empty())
+		check("never two sad things in one day", sad.values().all(func(n: int) -> bool: return n == 1))
+		check("somebody new comes one at a time", Named.in_turn().filter(func(id: String) -> bool: return came.has(id)).size() == Named.in_turn().size())
+		check("everybody has come as far as they can with everybody", Ties.all().keys().all(func(id: String) -> bool: return Ties.tie(sim, id) == Ties.all()[id].stages[-1]))
+		check("Keith hasn't changed his mind", Named.manner(sim, "keith", T0 + 500 * DAY) in ["not_yet", ""])
+
+
+func _by_hand(sim: Sim, id: String, now: float) -> void:
+	for c: Dictionary in Named.chapters(id):
+		if Named.is_told(sim, id, c.id):
+			continue
+		for w: Dictionary in c.get("after", []):
+			if w.has("did"):
+				while Named.did(sim, w.did.get_slice(":", 0), w.did.get_slice(":", 1)) < Deeds.need(w):
+					Named.do(sim, w.did.get_slice(":", 0), w.did.get_slice(":", 1), now)
+		return
