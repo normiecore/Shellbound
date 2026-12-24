@@ -23,7 +23,7 @@ New
 - Beaches begin quieter, and fill up as your garden does.
 - Plants that are ready to pick are easier to spot.
 - What you do ashore can turn up at home.
-- Touch an animal or somebody on the island to talk to them up close. One touch beside them takes you back.
+- What animals and people say stands in a bubble over their heads. Touch to go on.
 - A small bubble over somebody's head means they have something new to say.
 - Some of the animals have more of a face. Go up to one and see how it looks at you.
 - Somebody at the Sounding Caves gets about more than they used to.
@@ -39,7 +39,7 @@ Please try
 - Build a floor above, then go up and put something there. Was it clear how?
 - Look through the new walls and roofs. Did you know where to go for what they take?
 - Touch around the rod, then begin on purpose. Does each do what you meant?
-- Talk to somebody, then go back to what you were doing. Was it easy to read, and did the closer view feel right?
+- Talk to somebody, then go back to what you were doing. Was it easy to read, and plain who was speaking?
 
 ## 20261224.1014
 
