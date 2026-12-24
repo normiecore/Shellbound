@@ -17,7 +17,8 @@ New
 - The sewing basket isn't only for you any more, and there are new things to sew. Somebody at home may have opinions about it. So may the neighbours.
 - A potter's wheel comes sooner, and makes more than pots.
 - In mind now keeps everything anybody has asked for or mentioned, under the place it belongs to, with its steps. What you finish moves to Done. It's in the satchel, and under the line at the top left.
-- Animals and people talk in bubbles over their heads. A small bubble means somebody has something new to say.
+- What animals and people say stands in a bubble over their heads. Touch to go on.
+- A small bubble over somebody's head means they have something new to say.
 - New pictures on the round buttons.
 - Build upwards: a floor above your rooms, with a balcony if you like. The button is over the tray, on Walls.
 - A fifth roof.
@@ -31,8 +32,10 @@ New
 - What you do ashore can turn up at home, or leave you something.
 - Some of the animals have more of a face. Go up to one and see how it looks at you.
 - Everybody you can talk to has a small voice of their own. It goes quiet with Sound in Settings.
-- Undo, over the Build tray, a step at a time. What you have just made, sown or coloured can be put back too.
-- Fewer touches to plant a row of seeds, or to look after several plants.
+- Undo, over the Build tray: go back over what you drew, a step at a time, with everything handed back.
+- Something you have just made, sown or coloured can be put back.
+- Plant a row of seeds with one touch each.
+- When several plants want something, touch one, and the button beside it does the rest.
 - Somebody at the Sounding Caves gets about more than they used to.
 - There is a round door in the hill on Grass Shoulder.
 
