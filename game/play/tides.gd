@@ -335,7 +335,7 @@ func _tell(got: Dictionary) -> void:
 	var first_ever: bool = Tides.met(game.sim).size() == 1 and got.first
 	if got.first or got.has("letter"):
 		var here: int = game.homes
-		while here == game.homes and (game.hud.is_open() or game.hud.cloth.open):  # Opened while they bent down for it.
+		while here == game.homes and (game.hud.is_open() or game.hud.cloth.open or game.build.on):  # Opened while they bent down for it.
 			await get_tree().process_frame
 		if here != game.homes:
 			return

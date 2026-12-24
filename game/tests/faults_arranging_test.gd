@@ -108,13 +108,22 @@ func plants_but(but := [], levels := ["terrace_1"]) -> Array:
 	return out
 
 
+const EVERY := ["terrace_1", "terrace_2", "terrace_3"]
+
+
+## The same home with all three terraces open, for a garden that is full to the last tile. One that is full opens the next.
+func opened(s: Dictionary) -> Dictionary:
+	s.home.terraces = EVERY.duplicate()
+	return s
+
+
 # --- Cases ------------------------------------------------------------------------------------------------------------
 
 
 ## With a hut in the hand over a full garden, a second finger turned it and from then on it could not be set down anywhere:
 ## nothing would make way for it any more, and it went back into the satchel with "there's no room".
 func case_a_hut_turned_in_the_hand_can_still_be_set_down() -> void:
-	await open_home(garden([], plants_but(), ["cottage"]))
+	await open_home(opened(garden([], plants_but([], EVERY), ["cottage"])))
 	await pick_from_cloth("stored", "cottage")
 	await carry(main.hands.finger, ground(Vector2i(2, 4)) + Vector2(0, 40))
 	check(main.hands.carrying.tile != null, "there is somewhere for it")
@@ -147,7 +156,7 @@ func case_one_more_of_something_large_goes_on_free_ground() -> void:
 ## In a full garden a bench set down where another stood put that one into the satchel, and then took it straight out again.
 ## The one in the hand was the one that stayed in the satchel.
 func case_the_one_in_the_hand_is_the_one_set_down() -> void:
-	var s := garden([["bench", 2, 2]], plants_but([Vector2i(2, 2), Vector2i(3, 2)]), ["bench"])
+	var s := opened(garden([["bench", 2, 2]], plants_but([Vector2i(2, 2), Vector2i(3, 2)], EVERY), ["bench"]))
 	s.bag.stored_items[0].skin = "pigface"
 	await open_home(s)
 	await pick_from_cloth("stored", "bench")

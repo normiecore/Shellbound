@@ -112,7 +112,7 @@ static func learn(sim: Sim, id: String, now: float) -> bool:
 
 ## Learnt, and not yet shown to the player.
 static func fresh(sim: Sim) -> Array:
-	return sim.state.patterns_new.filter(func(id: String) -> bool: return sim.content.objects.has(id) or Wardrobe.garments().has(id))
+	return sim.state.patterns_new.filter(func(id: String) -> bool: return sim.content.objects.has(id) and not sim.content.objects[id].get("found", false) or Wardrobe.garments().has(id))
 
 
 static func shown(sim: Sim, id: String) -> void:

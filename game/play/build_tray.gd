@@ -1,0 +1,483 @@
+class_name BuildTray
+extends Node
+## The Build button beside the satchel, and the tray it opens: choose what the ground should be, then draw it with a
+## finger. What it costs goes along with the finger and is paid when that lets go. Remove takes ground away again and
+## hands everything back. The rules are in core/groundwork.gd. Things, plants and crabs are still moved by hand, without this.
+
+const R := 27.0  ## Half as wide as the button, in points.
+const CHIP := 62.0  ## From one kind of ground to the next.
+const PICTURE := 46.0
+const CLOSER := 0.72  ## How far the view comes in, so that a square is wide enough for a finger.
+const LIFT := 2.9  ## How far the garden is raised above the tray.
+const SLIP := 9.0  ## Points a finger slides on the tray before it pulls the row along.
+const STEP := 9.0  ## Points between the places looked at along a drag.
+const NAMES := {"boards": "Boards", "grass": "Grass", "sand": "Sand", "stone": "Stone", "moss": "Moss", "soil": "Soil", "path": "Path", "deck": "Decking", "checker_tile": "Checked", "mosaic": "Mosaic"}
+const MATTER := {"boards": "wood", "stone": "stone", "path": "stone", "deck": "wood", "checker_tile": "stone", "mosaic": "stone"}
+const GLAZE := Color("3f8790")
+
+var game: Node
+var on := false  ## The tray is out.
+var what := "boards"  ## Chosen: one of Groundwork.choices(), or Groundwork.REMOVE.
+var stroke: Groundwork.Stroke  ## What the finger is drawing now, or null.
+var _finger := -1
+var _at := Vector2.ZERO
+var _last := Vector2.ZERO
+var _pressed := ""  ## What on the tray the finger is on.
+var _from := Vector2.ZERO
+var _slid := false
+var _slide := 0.0  ## How far the row of grounds has been pulled along.
+var _slide_from := 0.0
+var _out := 0.0  ## How far out the tray is, from 0 to 1.
+var _here := 0.0  ## And how clearly the button shows.
+var _bump := 0.0
+var _was_zoom := -1.0
+var _ghosts := {}  ## Tile to a pale square of what is being drawn there.
+var _layer := Control.new()
+var _button := Control.new()
+var _bold: Font
+var _plain: Font
+
+
+func _init(main: Node) -> void:
+	game = main
+
+
+func _ready() -> void:
+	_bold = Paper.font("Alegreya", 700)
+	_plain = Paper.font("Nunito", 700)
+	for part: Control in [_button, _layer]:
+		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		part.visible = false
+		game.hud._root.add_child(part)
+		game.hud._root.move_child(part, 1)
+	_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_layer.draw.connect(_draw_tray)
+	_button.size = Vector2.ONE * R * 2.0
+	_button.pivot_offset = Vector2.ONE * R
+	_button.draw.connect(_draw_button)
+
+
+# --- Every frame ----------------------------------------------------------------------------------------------------
+
+
+func step(dt: float) -> void:
+	if on and not _may():
+		close()
+	_here = move_toward(_here, float(is_shown()), dt * 6.0)
+	_button.visible = _here > 0.0
+	_button.modulate.a = _here
+	_button.position = middle() - Vector2.ONE * R
+	_bump = maxf(0.0, _bump - dt * 2.4)
+	_button.scale = Vector2.ONE * (1.0 + 0.16 * sin(_bump * PI))
+	game.hud.beside = R * 2.0 + 10.0 if _here > 0.0 else 0.0
+	_out = lerpf(_out, float(on), 1.0 - exp(-dt * 13.0))
+	if absf(_out - float(on)) < 0.004:
+		_out = float(on)
+	game.hud.under = _high() * _out
+	_layer.visible = _out > 0.0
+	if _layer.visible:
+		_layer.queue_redraw()
+	for tile: Vector2i in _ghosts:
+		_ghosts[tile].position.y = game.home.tile_middle(tile).y + 0.03
+
+
+func _may() -> bool:
+	return game.mode == game.Mode.HOME and not game.rooms.on() and not game.together.away.on() and not game.hud.is_open() and not game.hud.cloth.open and not game.hud.framing \
+			and not game.travel.seated and not game.travel.busy and not game.crabs.busy()
+
+
+## Whether the button is there to be touched.
+func is_shown() -> bool:
+	return not on and game.hud.satchel_shown() and _may() and not game.hands.busy() and Groundwork.is_known(game.sim)
+
+
+func middle() -> Vector2:
+	return game.hud.satchel.position + Vector2(-R - 6.0, 52.0)
+
+
+func bump() -> void:
+	_bump = 1.0
+
+
+func lift_view() -> float:
+	return LIFT if on else 0.0
+
+
+func open() -> void:
+	if on or not _may() or game.hands.busy():
+		return
+	on = true
+	game.hud.building = true
+	game.hud.hush()
+	game.arrange.clear()
+	game.hands.unpress()
+	_was_zoom = game.view.zoom
+	if game.view.zoom > CLOSER:
+		game.create_tween().tween_property(game.view, "zoom", CLOSER, 0.01 if game.view.still else 0.45).set_trans(Tween.TRANS_SINE)
+	game.sound.effect("page", 1.1, 0.7)
+	if what not in Groundwork.choices(game.sim):
+		what = "boards"
+	_mark_out()
+
+
+func close() -> void:
+	if not on:
+		return
+	_drop_stroke()
+	on = false
+	_finger = -1
+	_pressed = ""
+	game.hud.building = false
+	game.home.stake_out([])
+	if _was_zoom > game.view.zoom and is_equal_approx(game.view.zoom, CLOSER):  # Unless the player has chosen another meanwhile.
+		game.create_tween().tween_property(game.view, "zoom", _was_zoom, 0.01 if game.view.still else 0.45).set_trans(Tween.TRANS_SINE)
+	game.sound.effect("page", 0.9, 0.6)
+
+
+## String round every square where the garden can go on from its edge.
+func _mark_out() -> void:
+	var free := []
+	if what in Groundwork.SURFACES:
+		for level: String in game.sim.state.home.terraces:
+			free.append_array(Content.land_tiles(level).filter(func(t: Vector2i) -> bool: return Land.fits(game.sim, Land.BOARDS, t)))
+	game.home.stake_out(free)
+
+
+# --- Touch ----------------------------------------------------------------------------------------------------------
+
+
+## Whether a touch belongs to the button, the tray or the ground being drawn.
+func takes(event: InputEvent) -> bool:
+	if not on:
+		if event is InputEventScreenTouch and event.pressed and game.fingers_down() == 0 and is_shown() and _button.get_rect().grow(5.0).has_point(event.position):
+			_finger = event.index
+			open()
+			_pressed = "opened"
+			return true
+		return false
+	if event is InputEventScreenTouch and event.pressed:
+		return _touch(event)
+	if event.index != _finger:
+		return false
+	_at = event.position
+	if event is InputEventScreenDrag:
+		if stroke:
+			_go_on()
+		elif _pressed != "":
+			_pull()
+		return true
+	_finger = -1
+	if stroke:
+		_go_on()
+		_finish()
+	elif _pressed != "":
+		var what_on := _pressed
+		_pressed = ""
+		if not _slid and _spot(event.position) == what_on:
+			_choose(what_on)
+	return true
+
+
+func _touch(event: InputEventScreenTouch) -> bool:
+	if _finger >= 0:
+		if stroke:  # Two fingers are for the view, so nothing was drawn.
+			_drop_stroke()
+			game._touches[_finger] = _at
+			game._touch_from = _at
+			game.forget_tap()
+			_finger = -1
+			_mark_out()
+			return false
+		return true
+	_at = event.position
+	if _box().has_point(event.position):
+		_finger = event.index
+		_from = event.position
+		_slid = false
+		_slide_from = _slide
+		_pressed = _spot(event.position)
+		if _pressed == "":
+			_pressed = "tray"
+		return true
+	if game.fingers_down() > 0 or tile_at(event.position) == null:  # The view is turned from anywhere but the garden.
+		return false
+	_finger = event.index
+	_last = event.position
+	stroke = Groundwork.Stroke.new(game.sim, what, game.clock.now())
+	_go_on()
+	return true
+
+
+func lose_finger() -> void:
+	_drop_stroke()
+	_finger = -1
+	_pressed = ""
+
+
+## Where a finger is over the garden, or over somewhere it could go on. What stands there doesn't matter.
+func tile_at(at: Vector2) -> Variant:
+	var inv: Transform3D = game.home.global_transform.affine_inverse()
+	var o: Vector3 = inv * game.view.project_ray_origin(at)
+	var d: Vector3 = inv.basis * game.view.project_ray_normal(at)
+	var best := INF
+	var found: Variant = null
+	for level: String in game.sim.state.home.terraces:
+		if not Home.TOP.has(level) or d.y > -0.001:
+			continue
+		var far: float = (Home.TOP[level] - o.y) / d.y
+		var p := o + d * far
+		var tile := Vector2i(floori(p.x + 3.3), floori(p.z + 6.0 - Home.FRONT))
+		if far > 0.0 and far < best and (Content.rect_of(level).has_point(tile) or Content.land_level(tile) == level):
+			best = far
+			found = tile
+	return found
+
+
+## A quick finger skips squares between one report and the next, so the way between them is looked at too.
+func _go_on() -> void:
+	var n := maxi(1, ceili(_last.distance_to(_at) / STEP))
+	var more := false
+	for i in range(1, n + 1):
+		var tile: Variant = tile_at(_last.lerp(_at, float(i) / n))
+		if tile != null and stroke.add(tile):
+			more = true
+	_last = _at
+	if not more:
+		return
+	for tile in stroke.tiles:
+		if not _ghosts.has(tile):
+			_ghosts[tile] = _ghost(tile)
+	game.sound.effect("tap", 1.0 + 0.02 * mini(stroke.tiles.size(), 20), 0.35)
+	game.buzz(0.15)
+
+
+func _ghost(tile: Vector2i) -> Node3D:
+	var node := Node3D.new()
+	game.home.add_child(node)
+	node.position = game.home.tile_middle(tile)
+	if what == Groundwork.REMOVE:
+		var m := MeshKit.new(3)
+		for i in 4:
+			m.box(Vector3(0, 0.05, -0.44).rotated(Vector3.UP, i * PI * 0.5), Vector3(0.94, 0.03, 0.05) if i % 2 == 0 else Vector3(0.05, 0.03, 0.94), Paper.WARM, Vector3.ZERO, 0.0)
+		game.look.put(m, node, Vector3.ZERO, false)
+	else:
+		var part: MeshInstance3D = game.look.put_mesh(ObjectModels.get_mesh(Groundwork.picture_of(what)), node, Vector3.ZERO, false)
+		part.set_instance_shader_parameter("ghost", 1.0)
+	return node
+
+
+func _drop_stroke() -> void:
+	stroke = null
+	for tile: Vector2i in _ghosts:
+		_ghosts[tile].queue_free()
+	_ghosts = {}
+
+
+func _finish() -> void:
+	var done := stroke.finish(game.sim, game.clock.now())
+	var why := _why()
+	_drop_stroke()
+	if not done.is_empty():
+		game.sim.mark_seen("ground_drawn")
+		game.home.refresh()
+		var where := Vector3.ZERO
+		for tile in done:
+			where += game.home.tile_middle(tile) / done.size()
+			for thing: Dictionary in [Groundwork.at(game.sim, tile), game.sim.item_at(tile, true), Land.at(game.sim, tile)]:
+				if not thing.is_empty():
+					game.home.pop(int(thing.uid), 0.10)
+		game.hands.puff(game.home.to_global(where), 0.8)
+		match MATTER.get(what, "earth"):
+			"wood": game.sound.effect("place", 1.0, 0.9)
+			"stone": game.sound.effect("place_stone", 1.0, 0.9)
+			_: game.sound.effect("plant" if what != Groundwork.REMOVE else "scoop", 1.0, 0.9)
+		game.buzz(0.5)
+		if not game.open_at_home(game.walker.tile):  # Nobody stays where there is nothing to stand on.
+			game.chores.step_aside(game.free_tile_near(game.walker.tile))
+	elif why != "":
+		game.sound.effect("tap", 0.7, 0.7)
+	if why != "":
+		game.hud.say(why, 4.0)
+	_mark_out()
+
+
+## Why some of it was not drawn, if the player would wonder.
+func _why() -> String:
+	var hints: Dictionary = game.words.hints
+	var short := stroke.short_of()
+	if short != "":
+		return hints.ground_short % Satchel.list({short: 1}).get_slice(" ", 1)
+	var said := {"most": hints.ground_most, "used": hints.land_used, "full": hints.ground_roots if what == "stone" else hints.land_full, "far": hints.ground_far}
+	for reason: String in said:
+		if reason in stroke.refused.values() and (reason != "far" or stroke.tiles.is_empty()):
+			return said[reason]
+	return ""
+
+
+# --- The tray -------------------------------------------------------------------------------------------------------
+
+
+func _choose(spot: String) -> void:
+	if spot == "done":
+		close()
+		return
+	if spot == "tray":
+		return
+	what = "boards" if spot == Groundwork.REMOVE and what == Groundwork.REMOVE else spot
+	game.sound.effect("tap", 1.1, 0.5)
+	_mark_out()
+
+
+func _pull() -> void:
+	if absf(_at.x - _from.x) > SLIP:
+		_slid = true
+	if _slid:
+		_slide = clampf(_slide_from - (_at.x - _from.x), 0.0, _widest())
+
+
+func _widest() -> float:
+	return maxf(0.0, Groundwork.choices(game.sim).size() * _each() + 16.0 - _layer.get_viewport_rect().size.x)
+
+
+func _each() -> float:
+	return maxf(CHIP, Paper.pt(14) * 4.2)
+
+
+func _head() -> float:
+	return maxf(50.0, Paper.pt(20) + 26.0)
+
+
+func _high() -> float:
+	return _head() + PICTURE + Paper.pt(15) + Paper.pt(13) + 24.0 + game.hud._safe.y
+
+
+## The tray as it lies on the screen now.
+func _box() -> Rect2:
+	var size := _layer.get_viewport_rect().size
+	return Rect2(0, size.y - _high() * _out, size.x, _high() + 20.0)
+
+
+func _done_box() -> Rect2:
+	var b := _box()
+	var wide := _bold.get_string_size("Done", HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(18)).x + 28.0
+	return Rect2(b.end.x - wide - 12.0, b.position.y + 7.0, wide, _head() - 10.0)
+
+
+func _remove_box() -> Rect2:
+	var d := _done_box()
+	var wide := _bold.get_string_size("Remove", HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(18)).x + 24.0
+	return Rect2(d.position.x - wide - 8.0, d.position.y, wide, d.size.y)
+
+
+func _chip_box(i: int) -> Rect2:
+	return Rect2(8.0 + i * _each() - _slide, _box().position.y + _head(), _each(), _high() - _head() - game.hud._safe.y)
+
+
+## What on the tray lies under a finger: "done", "remove", a kind of ground or "".
+func _spot(at: Vector2) -> String:
+	if _done_box().grow(4.0).has_point(at):
+		return "done"
+	if _remove_box().grow(3.0).has_point(at):
+		return Groundwork.REMOVE
+	var choices := Groundwork.choices(game.sim)
+	for i in choices.size():
+		if _chip_box(i).has_point(at):
+			return choices[i]
+	return ""
+
+
+func _text(font: Font, at: Vector2, words: String, points: int, color: Color, centred := 0.0) -> void:
+	_layer.draw_string(font, at, words, HORIZONTAL_ALIGNMENT_CENTER if centred > 0.0 else HORIZONTAL_ALIGNMENT_LEFT, centred if centred > 0.0 else -1.0, points, color)
+
+
+func _draw_tray() -> void:
+	var b := _box()
+	var pictures: Dictionary = game.hud.thumbs
+	var page := Paper.box(Paper.PAGE, 22)
+	page.shadow_color = Color(0.05, 0.10, 0.14, 0.30)
+	page.shadow_size = 10
+	_layer.draw_style_box(page, b)
+	# What there is to pay with.
+	var bag: Dictionary = game.sim.state.bag.materials
+	var after := stroke.cost() if stroke else {}
+	var x := 12.0
+	var y := b.position.y + _head() * 0.5 + 2.0
+	var side := 24.0
+	for m: String in ["driftwood", "stone", "fibre"]:
+		if pictures.get(m):
+			_layer.draw_texture_rect(pictures[m], Rect2(x - 2.0, y - side * 0.5, side, side), false)
+		var n := str(int(bag.get(m, 0)) - int(after.get(m, 0)))
+		_text(_plain, Vector2(x + side, y + Paper.pt(15) * 0.35), n, Paper.pt(15), Paper.WARM if after.has(m) else Paper.INK)
+		x += side + _plain.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(15)).x + 7.0
+	for one: Array in [["Remove", _remove_box(), what == Groundwork.REMOVE], ["Done", _done_box(), true]]:
+		var box: Rect2 = one[1]
+		var fill := Color("fffaf0") if not one[2] else (Paper.WARM if one[0] == "Remove" else Paper.SEA)
+		_layer.draw_style_box(Paper.box(fill, 14, 0 if one[2] else 1), box)
+		_text(_bold, Vector2(box.position.x, box.get_center().y + Paper.pt(18) * 0.33), one[0], Paper.pt(18), Paper.INK if not one[2] else Color("fffaf0"), box.size.x)
+	var choices := Groundwork.choices(game.sim)
+	for i in choices.size():
+		var id: String = choices[i]
+		var box := _chip_box(i)
+		if box.end.x < 0.0 or box.position.x > b.size.x:
+			continue
+		if id == what:
+			_layer.draw_style_box(Paper.box(Color("f3dfb4"), 16), box.grow_individual(-2, 0, -2, -4))
+			_layer.draw_rect(Rect2(box.get_center().x - 12.0, box.end.y - 8.0, 24.0, 3.0), Paper.WARM)
+		var picture: Texture2D = game.satchel.picture_of(Groundwork.picture_of(id))
+		if picture:
+			_layer.draw_texture_rect(picture, Rect2(box.get_center().x - PICTURE * 0.5, box.position.y + 2.0, PICTURE, PICTURE), false)
+		var line := box.position.y + PICTURE + Paper.pt(14) + 1.0
+		_text(_bold, Vector2(box.position.x, line), NAMES[id], Paper.pt(15), Paper.INK, box.size.x)
+		_text(_plain, Vector2(box.position.x, line + Paper.pt(14)), _price(id), Paper.pt(12), Paper.SOFT_INK, box.size.x)
+	if stroke and not stroke.tiles.is_empty():
+		_draw_pill()
+
+
+func _price(id: String) -> String:
+	if id in Groundwork.PIECES:
+		var stored: int = game.sim.stored_count(id)
+		var about: Dictionary = game.content.objects[id]
+		return "%d ready" % stored if stored > 0 else "%s = %d" % [Satchel.list(about.cost), int(about.gives)]
+	return Satchel.list(Groundwork.COST[id])
+
+
+## How many squares and what they take, over the finger.
+func _draw_pill() -> void:
+	var n := stroke.tiles.size()
+	var words := "%d square%s" % [n, "" if n == 1 else "s"]
+	var takes_it := {}
+	var gives := {}
+	var cost := stroke.cost()
+	for id: String in cost:
+		if int(cost[id]) > 0:
+			takes_it[id] = cost[id]
+		else:
+			gives[id] = -int(cost[id])
+	if not takes_it.is_empty():
+		words += ", " + Satchel.list(takes_it)
+	if not gives.is_empty():
+		words += ", " + Satchel.list(gives) + " back"
+	var points := Paper.pt(16)
+	var wide := _bold.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x + 24.0
+	var tall := points + 14.0
+	var size := _layer.get_viewport_rect().size
+	var at := Vector2(clampf(_at.x - wide * 0.5, 8.0, maxf(8.0, size.x - wide - 8.0)), clampf(_at.y - 62.0 - tall, game.hud._safe.x + 8.0, size.y))
+	_layer.draw_style_box(Paper.box(Paper.INK, 14), Rect2(at, Vector2(wide, tall)))
+	_text(_bold, at + Vector2(0, tall * 0.5 + points * 0.33), words, points, Paper.PAGE, wide)
+
+
+## A glazed disc with a trowel on it.
+func _draw_button() -> void:
+	var c := Vector2.ONE * R
+	_button.draw_circle(c + Vector2(0, 3), R, Color(0.02, 0.06, 0.10, 0.30), true, -1.0, true)
+	_button.draw_circle(c + Vector2(0, 1), R - 0.5, Color("b98a5c"), true, -1.0, true)
+	_button.draw_circle(c, R - 1.0, Color("fff4dc"), true, -1.0, true)
+	_button.draw_circle(c, R - 4.0, GLAZE.darkened(0.22), true, -1.0, true)
+	_button.draw_circle(c - Vector2(0, 1.2), R - 5.5, GLAZE, true, -1.0, true)
+	_button.draw_arc(c, R - 8.5, PI * 1.08, PI * 1.42, 10, Color(1, 1, 1, 0.5), 2.4, true)
+	for pass_: Array in [[Vector2(0, 1.4), Color(0.04, 0.14, 0.18, 0.45)], [Vector2.ZERO, Hud.CREAM]]:
+		_button.draw_set_transform(c + pass_[0], PI * 0.25)
+		_button.draw_colored_polygon(PackedVector2Array([Vector2(0, 15), Vector2(-7.5, -1), Vector2(-5, -3.5), Vector2(5, -3.5), Vector2(7.5, -1)]), pass_[1])
+		_button.draw_line(Vector2(0, -3), Vector2(0, -8), pass_[1], 2.6, true)
+		_button.draw_line(Vector2(0, -8), Vector2(0, -15), pass_[1] if pass_[0] != Vector2.ZERO else Color("e9b44c"), 5.4, true)
+	_button.draw_set_transform(Vector2.ZERO)

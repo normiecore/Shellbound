@@ -16,6 +16,9 @@ var cloth := Cloth.new()
 var dark := 0.0  ## Names on the sky are ink by day and cream by night.
 var no_sky := false  ## Sea, land or trees are behind the hint, and no sky.
 var _sea := 0.0  ## Follows it, 0 to 1.
+var under := 0.0  ## How high the tray for ground stands, for what is said above it.
+var beside := 0.0  ## What the Build button takes up beside the satchel.
+var building := false  ## The tray for ground is out, and takes the place of the satchel and the line at the top.
 var eager := false  ## Something that belongs in the satchel is being carried, so it opens to take it.
 var labels_on := false  ## For players who would rather have things named.
 var _root := Control.new()
@@ -220,7 +223,7 @@ func _process(dt: float) -> void:
 		_said_left -= dt
 	_said.modulate.a = move_toward(_said.modulate.a, float(_said_left > 0.0 and _sheet == null and not framing), dt * 3.0)
 	var high := maxf(78.0, _said.get_line_count() * _said.get_line_height())
-	var spare := (cloth.height() - 90) * cloth.out
+	var spare := maxf((cloth.height() - 90) * cloth.out, under - 90.0)
 	_said.size = Vector2(size.x - 52, high)
 	_who.size = Vector2(size.x - 52, Paper.pt(24))
 	_who.modulate.a = _said.modulate.a if _who.text != "" else 0.0
@@ -234,7 +237,7 @@ func _process(dt: float) -> void:
 		_sheet.modulate.a = move_toward(_sheet.modulate.a, 1.0, dt * 4.0)
 	_bump = move_toward(_bump, 0.0, dt * 3.0)
 	dial.modulate.a = move_toward(dial.modulate.a, float(_dial_on and framing and _sheet == null), dt * 4.0)
-	cog.modulate.a = move_toward(cog.modulate.a, float(_dial_on and (not is_open() or _sheet is SettingsFold) and not cloth.open and not framing), dt * 4.0)
+	cog.modulate.a = move_toward(cog.modulate.a, float(_dial_on and (not is_open() or _sheet is SettingsFold) and not cloth.open and not building and not framing), dt * 4.0)
 	_cog_turn = lerpf(_cog_turn, float(_sheet is SettingsFold), 1.0 - exp(-dt * 9.0))
 	if cog.modulate.a > 0.0:  # Drawn again only while something about it moves.
 		var now := [cog_wants > 0.0, snappedf(_cog_turn, 0.001), Glyphs.sheet != null, thumbs.has("settings")]
@@ -243,8 +246,8 @@ func _process(dt: float) -> void:
 			cog.queue_redraw()
 	# The goal slips away when it changes, and the new one slides in.
 	_goal_glow = maxf(0.0, _goal_glow - dt / 1.1)
-	var showing: bool = _goal_want != "" and _goal_on == _goal_want and _sheet == null and not cloth.open and not framing
-	if _goal_glow <= 0.0 or _sheet or cloth.open or framing:
+	var showing: bool = _goal_want != "" and _goal_on == _goal_want and _sheet == null and not cloth.open and not building and not framing
+	if _goal_glow <= 0.0 or _sheet or cloth.open or building or framing:
 		_goal.modulate.a = move_toward(_goal.modulate.a, float(showing), dt * 3.5)
 	_sea = move_toward(_sea, 1.0 if no_sky else 0.0, dt * 4.0)
 	_ink(_goal, smoothstep(0.0, 0.25, _goal_glow))
@@ -253,7 +256,7 @@ func _process(dt: float) -> void:
 	_ink(_got, 0.0)
 	_got_left -= dt
 	_got.modulate.a = move_toward(_got.modulate.a, float(_got_left > 0.0 and _sheet == null and not cloth.open and not framing), dt * 5.0)
-	_got.size = Vector2(size.x - 124, Paper.pt(26))
+	_got.size = Vector2(size.x - 124 - beside, Paper.pt(26))
 	_got.position = Vector2(12, size.y - _safe.y - 44 - _got.size.y * 0.5)
 	if _goal.modulate.a <= 0.0 and _goal_on != _goal_want:
 		_goal_on = _goal_want
@@ -264,11 +267,11 @@ func _process(dt: float) -> void:
 	_goal_shift = lerpf(_goal_shift, 0.0, 1.0 - exp(-dt * 7.0))
 	_goal.size = Vector2(note.room(size.x), 0)
 	_goal.position = Vector2(note.words_from() - 16.0 * _goal_shift, maxf(_safe.x + 2.0, note.middle().y - _goal.get_line_count() * _goal.get_line_height() * 0.5))
-	note.there = move_toward(note.there, float(_goal_want != "" and goal_gone <= 0.0 and _sheet == null and not cloth.open and not framing), dt * 4.0)
+	note.there = move_toward(note.there, float(_goal_want != "" and goal_gone <= 0.0 and _sheet == null and not cloth.open and not building and not framing), dt * 4.0)
 	note.step(dt, size.x, still)
 	_goal.self_modulate.a = note.line_shows() * (1.0 - goal_gone)
 	_fps.modulate.a = 0.8 * (1.0 - cloth.out)  # Or it would lie over the names of things.
-	satchel.modulate.a = move_toward(satchel.modulate.a, float(_satchel_on and not cloth.open and _sheet == null and not framing), dt * 6.0)
+	satchel.modulate.a = move_toward(satchel.modulate.a, float(_satchel_on and not cloth.open and not building and _sheet == null and not framing), dt * 6.0)
 	var s := 1.0 + 0.22 * sin(_bump * PI) + (0.12 if eager else 0.0)
 	satchel.scale = satchel.scale.lerp(Vector2(s, 2.0 - s if _bump > 0.0 else s), 1.0 - exp(-dt * 18.0))
 	cloth.out = lerpf(cloth.out, float(cloth.open), 1.0 - exp(-dt * 11.0))
@@ -435,7 +438,7 @@ func show_satchel(on: bool) -> void:
 
 
 func satchel_shown() -> bool:
-	return _satchel_on and not cloth.open and _sheet == null
+	return _satchel_on and not cloth.open and not building and _sheet == null
 
 
 func satchel_has(at: Vector2) -> bool:
