@@ -394,9 +394,11 @@ func _hear_the_animals(sim: Sim, now: float) -> void:
 			for w: Dictionary in c.get("after", []):
 				if w.has("did") and not Named.is_told(sim, id, c.id):
 					Named.do(sim, w.did.get_slice(":", 0), w.did.get_slice(":", 1), now)
+		sim.on_ice = Berg.has_word(sim, id, now)  # Out onto the ice, for what is told only there.
 		var c := Named.ready(sim, id, now)
 		if Named.manner(sim, id, now) == "news":
 			Named.tell(sim, id, now, c.choice.options[0].id if c.has("choice") else "")
+		sim.on_ice = false
 
 
 func _chat(sim: Sim, who: String, where: String, now: float, got: Array, day: int) -> void:

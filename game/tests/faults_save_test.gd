@@ -390,6 +390,7 @@ func _lived_in() -> Dictionary:
 	var corner := Content.rect_of("room_hut").position
 	h.hoard = {"pegs": 2, "visit": 9}
 	h.rooms["1"] = {"items": [{"id": "bed_roll", "from_place": "long_sand", "skin": null, "uid": 8000, "tile": [corner.x, corner.y], "turn": 0}], "plants": [], "terraces": ["room_hut"], "next_uid": 8001, "style": 0}
+	h.bag.stored_items.append({"id": "feeder", "from_place": "long_sand", "skin": null, "look": {"of": "clay", "paint": "pigface", "mark": "dots", "food": ["taro", "taro"], "left": ["ginger"], "eats_utc": now + 900.0, "n": 3}})
 	h.bag.stored_items.append({"id": "hut", "from_place": "long_sand", "skin": null, "room": 1})
 	h.home.next_uid = 8002
 	h.places.long_sand.picked = {"patch_wood": now + 100.0, "patch_flower": now + 100.0}

@@ -1,0 +1,31 @@
+{"things": [
+{"id": "feeder", "name": "Feeder", "found": true, "pocket": "craft", "cost": {"driftwood": 3}, "tags": ["feeder"],
+ "about": "Made at your own bench, for whoever drops in. What it is made of has a say in who that is.",
+ "try": {"goal": "Put something in the feeder", "say": "That feeder's empty. Something ripe in it, and I'd say we'd have company.", "stuck": "The feeder, here. Touch it, then touch some fruit."}},
+{"id": "channel_driftwood", "name": "Wooden channel", "short": "Channel", "many": true, "joins": true, "found": true, "pocket": "craft", "cost": {"driftwood": 1}, "tags": ["ground"],
+ "about": "A split branch, hollowed out. Start it at a barrel or a pond, and it waters the beds beside it."},
+{"id": "channel_clay", "name": "Clay channel", "short": "Channel", "many": true, "joins": true, "found": true, "pocket": "craft", "cost": {"clay": 1}, "tags": ["ground", "damp"],
+ "about": "Half a pipe, the good half. It stays damp, and dragonflies have opinions about damp."},
+{"id": "channel_copper", "name": "Copper channel", "short": "Channel", "many": true, "joins": true, "found": true, "pocket": "craft", "cost": {"copper": 1}, "tags": ["ground"],
+ "about": "Beaten thin, with small holes along both sides. It reaches the row behind as well."}
+], "say": {
+"job_feeder": "Fill it with spare fruit, and see who comes.",
+"job_channel": "It carries water from a barrel or a pond to the beds beside it.",
+"of_clay_feeder": "Clay sits low, for small ones who hop.",
+"of_copper_feeder": "Copper shines. Somebody will want a look at that.",
+"of_driftwood_feeder": "Wood stands high, for those who climb or fly.",
+"of_driftwood_channel": "Wood waters the beds right beside it.",
+"of_clay_channel": "Clay waters the beds beside it, and stays damp.",
+"of_copper_channel": "Copper waters two beds deep.",
+"turn_it": "Touch it to try a pattern.",
+"short": "{n} more {what} and it's yours.",
+"where": "{n} more {what}. There's some at {place}.",
+"kept_feeder": "That's in the satchel. Find it a spot in the garden.",
+"kept_channel": "Three lengths of it, in the satchel. Start beside a barrel or a pond.",
+"empty": "It's empty. Something ripe from the garden would do.",
+"full": "It's full. Now it's up to them.",
+"filled": "Somebody will find that.",
+"collected": "Somebody has been, and left {what}.",
+"dry": "It's dry. It wants to begin at a rain barrel or a pond.",
+"runs": "It's running. The beds beside it are looked after."
+}}

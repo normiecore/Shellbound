@@ -329,6 +329,8 @@ func test_tidy() -> void:
 	check(pot.look == Pottery.tidy({}), "a pot keeps its shape")
 	var rack := Friends.tidy_thing({"id": "drying_rack", "uid": 9, "tile": [3, 3], "look": {"on": [null, {"kind": "gift", "id": "ginger", "t": 5.0}, {"kind": "gift", "id": "Rude Word", "t": 5.0}, "Rude Word"]}}, sim.content)
 	check(rack.look.on == [null, {"kind": "gift", "id": "ginger", "t": 5.0}, null, null], "what hangs on a rack is what the game knows: %s" % rack)
+	var feeder := Friends.tidy_thing({"id": "feeder", "uid": 9, "tile": [3, 3], "look": {"of": "copper", "paint": "ginger", "mark": "Rude Word", "food": ["banana", "Rude Word", 4], "left": "Rude Word"}}, sim.content)
+	check(feeder.look == {"of": "copper", "paint": "ginger", "mark": "", "food": ["banana"], "left": []}, "a feeder is as it was made: %s" % feeder)
 	# A set that starts to keep something new has to say so in Friends._tidy_look, or friends will not see it.
 	var said := FileAccess.get_file_as_string("res://core/friends.gd")
 	var kept := RegEx.create_from_string("[\\s(]keep\\(\\w+, \"(\\w+)\"")

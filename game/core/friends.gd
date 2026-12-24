@@ -321,8 +321,14 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 					return {"kind": on.kind, "id": on.id, "t": moment(on.get("t"))} if on is Dictionary and _is_id(on.get("kind")) and _is_id(on.get("id")) and Holds.fits(thing, on.kind, on.id) and _is_known(on.kind, on.id) else null)
 			"clay":
 				out.clay = Pottery.tidy(value)
+			"last":  # On the workbench: only what is made next time starts from it.
+				out.last = Workshop.tidy(value)
 	if look.has("rings"):
 		out.merge(Pottery.tidy(look))
+	if thing.get("id") == "feeder":
+		out.merge(Workshop.tidy(look))
+		for part: String in ["food", "left"]:
+			out[part] = _list(look.get(part)).slice(0, Workshop.HOLDS).filter(_is_id)
 	return out
 
 

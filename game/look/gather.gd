@@ -10,6 +10,7 @@ var _reach := PackedFloat32Array()  ## How far each reaches from its own middle.
 var _last: Array[Transform3D] = []
 var _bones: RID
 var _line: MeshInstance3D  ## See outline().
+var _shade: MeshInstance3D  ## Throws its shadow.
 
 
 static func under(root: Node3D, look: Look) -> Gather:
@@ -36,12 +37,19 @@ func _notification(what: int) -> void:
 
 func _enter_tree() -> void:
 	RenderingServer.instance_attach_skeleton(get_instance(), _bones)
+	_bend_shade.call_deferred()  # It enters the tree after this one.
 	_process(0.0)
+
+
+func _bend_shade() -> void:
+	if _shade and _shade.is_inside_tree():
+		RenderingServer.instance_attach_skeleton(_shade.get_instance(), _bones)
 
 
 func _take(parts: Array[MeshInstance3D], look: Look) -> void:
 	_parts = parts
 	var whole := Join.new()
+	whole.shaded = true
 	var casts := false
 	for i in parts.size():
 		whole.add(parts[i].mesh, Transform3D.IDENTITY, i)
@@ -52,6 +60,8 @@ func _take(parts: Array[MeshInstance3D], look: Look) -> void:
 	mesh = whole.mesh()
 	material_override = look.joined
 	cast_shadow = SHADOW_CASTING_SETTING_ON if casts else SHADOW_CASTING_SETTING_OFF
+	if casts and mesh.has_meta("rough"):
+		_shade = Look.lighten_shadow(self)
 	RenderingServer.skeleton_allocate_data(_bones, parts.size())
 
 
@@ -103,3 +113,5 @@ func _grow() -> void:
 		custom_aabb = box
 		if _line:
 			_line.custom_aabb = box
+		if _shade:
+			_shade.custom_aabb = box

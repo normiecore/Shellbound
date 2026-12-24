@@ -6,7 +6,7 @@ extends Node
 
 const FILE := "user://how_it_runs.json"
 const HEAT := ["normal", "a little warm", "hot", "very hot"]
-const SLOW := 0.025  ## A frame longer than this is seen as a stutter at 60 a second.
+const SLOW := 0.025  ## A frame longer than this is seen as a stutter at 60 a second. At 30 it is twice as long.
 const ASK_AFTER := 720.0  ## Seconds of play before a tester is asked, once for each version.
 const JUST := 0.6  ## Seconds for which something that has happened may be the cause of a pause.
 const MOVES := {"HOME": "coming home", "PROW": "sitting down between the eyes", "LOOKING": "looking at the whole crab", "SHORE": "stepping ashore", "MOVING": "leaving", "PASTIME": "beginning a pastime"}
@@ -95,7 +95,7 @@ func _process(_dt: float) -> void:
 		var p: Array = data.places.get_or_add(place, [0, 0.0, 0, 0.0, ""])  # Frames, seconds, slow frames, the longest, and what had just happened then.
 		p[0] += 1
 		p[1] += took
-		p[2] += int(took > SLOW)
+		p[2] += int(took > (SLOW * 2.0 if game.look.is_halved() else SLOW))
 		if took > p[3]:
 			p[3] = took
 			p.resize(5)
@@ -194,7 +194,7 @@ func report() -> String:
 		lines.append("%s, iOS %s%s" % [phone.get("model", "iPhone"), phone.get("system", "?"), ", Low Power Mode on" if phone.get("saving", false) else ""])
 	lines.append("Played %s in this version" % _minutes(data.played))
 	lines.append("")
-	lines.append("Frames a second (60 is the aim):")
+	lines.append("Frames a second (%s):" % ("30 was chosen" if game.look.wanted == 30 else "30 now, because 60 was too much" if game.look.is_halved() else "60 is the aim"))
 	var some := false
 	for id: String in data.places:
 		var p: Array = data.places[id]

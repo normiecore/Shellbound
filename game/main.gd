@@ -299,6 +299,7 @@ func apply_wishes() -> void:
 	hud.still = less_motion()
 	FolkHabits.still = view.still
 	hud.left_hand = option("hand", false)
+	look.want(int(option("rate", 0)))
 	hud._layout()
 	if Paper.text != text_size():
 		Paper.text = text_size()
@@ -1985,7 +1986,7 @@ func _label_things() -> void:
 
 func open_settings(more := false) -> void:
 	var testing: bool = ProjectSettings.get_setting("shellbound/test_version", false)
-	var options := {"sound": sound.on, "music": sound.music_on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(), "zoom": talks_by_zoom(), "left_hand": hud.left_hand,
+	var options := {"sound": sound.on, "music": sound.music_on, "labels": hud.labels_on, "ideas": ideas_on, "text": text_size(), "still": less_motion(), "zoom": talks_by_zoom(), "left_hand": hud.left_hand, "halved": look.is_halved(),
 		"light": light_now(), "light_says": light_says(), "light_wants": hud.cog_wants, "testing": testing, "homes": backup.can() or backup.has_kept(), "privacy": not OS.has_feature("web")}
 	if feel.can():
 		options.touch = feel.on
@@ -2001,7 +2002,7 @@ func _on_settings(what: String) -> void:
 		set_light(what.get_slice(":", 1))
 		return
 	match what:
-		"sound", "music", "touch", "labels", "ideas", "text", "still", "zoom", "hand":
+		"sound", "music", "touch", "labels", "ideas", "text", "still", "zoom", "hand", "rate":
 			var value: Variant = false
 			match what:
 				"sound": sound.on = not sound.on
@@ -2021,9 +2022,10 @@ func _on_settings(what: String) -> void:
 				"still": value = not less_motion()
 				"zoom": value = not option("zoom", false) and not less_motion()
 				"hand": value = not hud.left_hand
+				"rate": value = 60 if look.is_halved() else 30
 			_keep_option(what, value)
 			apply_wishes()
-			open_settings(what in ["hand", "zoom"])
+			open_settings(what in ["hand", "zoom", "rate"])
 		"name":
 			ask_name(func() -> void: pass)
 		"looks":

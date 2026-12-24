@@ -19,9 +19,10 @@ simplifier.lib.meshopt_simplifyWithAttributes.restype = c_size_t
 simplifier.lib.meshopt_simplifyWithAttributes.argtypes = [POINTER(c_uint), POINTER(c_uint), c_size_t, POINTER(c_float), c_size_t, c_size_t, POINTER(c_float), c_size_t, POINTER(c_float), c_size_t, POINTER(c_ubyte), c_size_t, c_float, c_uint, POINTER(c_float)]
 
 
-def simpler(m, off, ease=1.0, least=0, hold=None):
+def simpler(m, off, ease=1.0, least=0, hold=None, paint=None):
     """The corners of a lighter copy that is nowhere more than `off` metres out. A clear change of colour, or of the way a
-    surface faces, counts as being out of place too, so stripes, faces and the shine on the glaze stay. `ease` below 1 makes less of those."""
+    surface faces, counts as being out of place too, so stripes, faces and the shine on the glaze stay. `ease` below 1 makes less of those,
+    and `paint` says how much to make of colour alone."""
     P = m['vertex'].astype('f4')
     size = max(float(np.ptp(P, axis=0).max()), 1e-3)
     look = np.c_[m['normal'], m['color'], np.clip(m['uv2'], -3, 1)].astype('f4')
@@ -29,12 +30,13 @@ def simpler(m, off, ease=1.0, least=0, hold=None):
     if 'custom0' in m:                              # What it is made of, so that borders stay, and how hollow the place is.
         look = np.c_[look, m['custom0'].astype('f4')]; weight = np.r_[weight, [1/size, .08/size]]
     weight = weight * ease
+    if paint: weight[3:6] *= paint/ease
     if 'custom1' in m:
         look = np.c_[look, m['custom1'].astype('f4')]; weight = np.r_[weight, [1/size]*2]
     I = m['index'].astype('u4').ravel(); back = None
     if ease < 1:    # Seams in how the picture is laid would hold points in place. For these they give way.
         made = m['custom0'][:, :1] if 'custom0' in m else np.zeros((len(P), 1))
-        _, first, back = np.unique(np.c_[np.round(P*2e3), made*64].astype('i8'), axis=0, return_index=True, return_inverse=True); back = back.reshape(-1)
+        _, first, back = np.unique(np.c_[np.round(P*2e3), made*64, np.round(m['color'][:, :3]*12) if paint else made].astype('i8'), axis=0, return_index=True, return_inverse=True); back = back.reshape(-1)
         P_, I = P[first], back[I].astype('u4'); look_ = np.zeros((len(first), look.shape[1])); np.add.at(look_, back, look); look_ /= np.bincount(back)[:, None]
         T = I.reshape(-1, 3); I = np.ascontiguousarray(T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])].ravel())
     else: P_, look_ = P, look

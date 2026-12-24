@@ -20,6 +20,7 @@ var anchors := PackedVector2Array()  ## Where the thing each point belongs to st
 var xf := Transform3D.IDENTITY
 var sway := 0.0
 var keep_shape := false  ## Round enough already, or drawn far away: the improved copy only adds stored light.
+var copies := {}  ## Simpler ways to draw it, made by hand: how far off each says it is to the corners of it. See look/budget.gd.
 var glow := 0.0
 var stuff := ""  ## What is drawn from here on is made of. Empty lets the kit guess.
 var usual := "clay"  ## What the kit takes a part for when it can't tell.
@@ -509,7 +510,7 @@ func mesh() -> ArrayMesh:
 	arrays[Mesh.ARRAY_CUSTOM0] = made
 	if anchors.size() == points.size():
 		arrays[Mesh.ARRAY_CUSTOM1] = anchors.to_byte_array().to_float32_array()
-	var out := Better.build(arrays, {})
+	var out := Better.build(arrays, copies)
 	_outline_with_the_rest()
 	if outline.size() < indices.size() * 0.75:
 		out.set_meta("outline", outline)

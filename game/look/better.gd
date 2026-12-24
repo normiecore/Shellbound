@@ -6,6 +6,7 @@ extends RefCounted
 
 const FOLDER := "res://look/better"
 const SHADES := "res://look/shades"  ## Rough copies of the same names, to throw their shadows with. See tests/store_shades.gd.
+const SPARES := "res://look/spares"  ## Much simpler copies, for views with too much in them. See tools/spares.py.
 
 static var _files := {}  ## Points and corners to the files that might be it: [path, tag].
 static var _listed := false
@@ -132,11 +133,18 @@ static func keep(file: String, arrays: Array, simpler: Dictionary, sign: PackedF
 	ResourceSaver.save(out, "%s/%s.res" % [FOLDER, file])
 
 
-static func read(kept: Resource) -> Array:
+static func read(kept: Resource, spares := true) -> Array:
 	var parts: Array = bytes_to_var((kept.get_meta("data") as PackedByteArray).decompress(kept.get_meta("size"), FileAccess.COMPRESSION_ZSTD))
 	if kept.has_meta("shade"):
 		parts.resize(3)
 		parts[2] = kept.get_meta("shade")
+	if spares and kept.has_meta("spares"):
+		var more: Dictionary = kept.get_meta("spares")
+		for off: float in more:
+			for other: float in parts[1].keys():
+				if other > off and parts[1][other].size() >= more[off].size():  # Further off, and yet no simpler.
+					parts[1].erase(other)
+			parts[1][off] = more[off]
 	return parts
 
 
@@ -146,6 +154,9 @@ static func _mesh(kept: Resource) -> ArrayMesh:
 	var shade := SHADES.path_join(kept.resource_path.get_file())
 	if ResourceLoader.exists(shade) and load(shade).get_meta("size") == kept.get_meta("size"):  # Or the model has changed since.
 		kept.set_meta("shade", load(shade).get_meta("corners"))
+	var spare := SPARES.path_join(kept.resource_path.get_file())
+	if ResourceLoader.exists(spare) and load(spare).get_meta("size") == kept.get_meta("size"):
+		kept.set_meta("spares", load(spare).get_meta("copies"))
 	var parts := read(kept)
 	var m := build(parts[0], parts[1])
 	m.set_meta("from", kept)
