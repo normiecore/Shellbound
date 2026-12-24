@@ -25,6 +25,13 @@ static func nell(look: Look) -> PersonModel:
 	return make(look, "nell")
 
 
+## Nell when she was small, or half grown, for what is remembered of her. `tall` is 0.56 for the smallest.
+static func young_nell(look: Look, tall := 0.56) -> PersonModel:
+	var p := FolkPerson.new()
+	_young_nell(p, look, tall)
+	return p
+
+
 static func ines(look: Look) -> PersonModel:
 	return make(look, "ines")
 
@@ -33,6 +40,8 @@ static func ines(look: Look) -> PersonModel:
 static func make_all(look: Look) -> void:
 	for id: String in ALL:
 		make(look, id).queue_free()
+	for tall: float in [0.56, 0.78]:
+		young_nell(look, tall).queue_free()
 
 
 static var _made := {}
@@ -153,6 +162,33 @@ static func _nell(p: PersonModel, look: Look) -> void:
 		"shoe": _keep("nell shoe", func(m: MeshKit) -> void: FolkClothes.shoe(m, Color("8a4f3c"), Color("5d4034"))),
 		"things": {"sheet": _keep("nell sheet", FolkThings.sheet)},
 		"keeps": [{"thing": "sheet", "at": {"fold": ["hands", Transform3D.IDENTITY]}, "stir": _folded}]})
+
+
+## The same hair, a coat that was bought to grow into, boots, and a scarf as long as she is.
+static func _young_nell(p: PersonModel, look: Look, tall: float) -> void:
+	var skin := Color("f2cda4")
+	var coat := Color("3f83a8")
+	var red := Color("d2513f")
+	var sand := Color("e0b46e")
+	var size := "young %.2f" % tall
+	var outline := [[0.985, 0.160], [0.92, 0.235], [0.78, 0.290], [0.62, 0.315], [0.48, 0.345], [0.40, 0.350], [0.370, 0.315], [0.360, 0.25]]
+	_fit(p, look, {"looks": {"eyes": "green"}, "eye": 1.12, "tall": tall, "broad": lerpf(0.76, 0.88, inverse_lerp(0.56, 0.78, tall)), "head": lerpf(0.86, 0.92, inverse_lerp(0.56, 0.78, tall)), "outline": outline, "deep": 0.90,
+		"torso": _keep("young_nell", func(m: MeshKit) -> void:
+			FolkClothes.body(m, outline, coat, 0.90, 18, 12)
+			for i in 3:
+				FolkClothes.button(m, outline, 0.90, PI * 0.5, 0.80 - 0.13 * i, 0.028, Color("e8bf7c"))
+			FolkClothes.collar(m, red, 0.200, 0.075)
+			for tail in 2:  # Down the front, and it reaches the boots.
+				var a := PI * 0.5 + 0.42 + 0.22 * tail
+				m.surf(4, 8, func(u: float, v: float) -> Vector3:
+					return FolkClothes.on(outline, 0.90, a + (u - 0.5) * 0.36, lerpf(0.96, 0.44 + 0.12 * tail, v), 0.030 + 0.012 * tail), func(_u: float, v: float, _p: Vector3) -> Color: return Color("f3e3c4") if roundi(v * 8.0) in [6, 8] else red, false, false)),
+		"face": _head("young_nell", "face", func(m: MeshKit) -> void: FolkHeads.face(m, skin, Vector3(0.028, 0.020, 0.022), 1.03, false, true, 1.15)),
+		"hair": _head("young_nell", "hair", func(m: MeshKit) -> void: FolkHeads.bob(m, sand)),
+		"brows": _head("young_nell", "brows", func(m: MeshKit) -> void: FolkHeads.brows(m, sand.darkened(0.25), 0.011, 0.070, 0.018)),
+		"arm": func(s: float) -> Mesh: return _keep("%s arm %d" % [size, s], func(m: MeshKit) -> void: FolkClothes.arm(m, s, coat, skin, false, coat.darkened(0.14), 1.0, null, tall)),
+		"leg": _keep("young_nell leg", func(m: MeshKit) -> void: FolkClothes.leg(m, Color("6d7f86"))),
+		"shoe": null,
+		"over": _keep("young_nell boot", func(m: MeshKit) -> void: FolkClothes.boot(m, Color("b9573f"), Color("e8dcc0"), Color("5d4034"), -0.250))})
 
 
 ## Washing as it is opened out, brought together and folded over between two hands.
