@@ -290,7 +290,7 @@ func _wakes(i: int) -> void:
 
 
 func _lands(i: int) -> void:
-	sound("splash" if _aims[i] != LINK else "drops", 0.35, 1.25)
+	sound("splash" if _aims[i] != LINK else "drip", 0.35, 1.25)
 	var key: String = ["", ["dragon", "frogs", "towels", "fern"][i], ""][_aims[i]]
 	if key == "" or _said.has(key) or _busy:
 		return

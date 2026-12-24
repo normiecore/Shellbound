@@ -467,7 +467,7 @@ func _touch_water(at: Vector2, strong: float) -> bool:
 		return false
 	_touches += 1
 	_ring(hit, strong)
-	sound("drops", 0.6 * strong + 0.15, randf_range(0.95, 1.2))
+	sound("drip", 0.6 * strong + 0.15, randf_range(0.95, 1.2))
 	game.buzz(0.1 * strong)
 	return true
 
