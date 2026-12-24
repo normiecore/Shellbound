@@ -14,7 +14,9 @@ checks = {
     "bundle ID is com.normiecore.shellbound": info.get("CFBundleIdentifier") == "com.normiecore.shellbound",
     f"build number is {build}": info.get("CFBundleVersion") == build,
     "version is filled in": info.get("CFBundleShortVersionString", "$")[0].isdigit(),
-    "app has a name": bool(info.get("CFBundleDisplayName")),
+    # Both, because the project file still has the game's first name and iOS uses the short name in a few places.
+    "both names are Teacup Tide": [info.get(k) for k in ("CFBundleDisplayName", "CFBundleName")] == ["Teacup Tide"] * 2,
+    "no permission text has the old name": not any("shellbound" in str(v).lower() for k, v in info.items() if k.endswith("UsageDescription")),
     "iPhone only": info.get("UIDeviceFamily") == [1],
     "launch screen": "UILaunchStoryboardName" in info,
     "encryption answer": info.get("ITSAppUsesNonExemptEncryption") is False,
