@@ -208,10 +208,11 @@ func _start(begin_again := false) -> void:
 		sim.sleep_on(saved, now)
 	else:
 		sim.by_night = GameClock.light_at(clock.local_hour()) == "night"
+		var away: float = now - saved.last_seen_utc  # Resuming puts it to now.
 		var changed := _changed_since(saved, func() -> void: sim.resume(saved, now))
 		_build_home()
 		_start_close(changed)
-		moods.opened(now - saved.last_seen_utc)
+		moods.opened(away)
 	if not sim.seen("water"):
 		_build_home()
 	hud.labels_on = option("labels", false)
