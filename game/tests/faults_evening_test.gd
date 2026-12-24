@@ -150,7 +150,7 @@ func case_a_story_counts_however_they_leave() -> void:
 	var ends := {"hut": ["told:hut", "long_sand"], "boathouse": ["told:boathouse", "river_mouth"], "bath": ["told:bath", "river_mouth"], "house": ["told:shell", "grass_shoulder"], "chamber": ["told:below", "sounding_caves"]}
 	var all_seen := func(id: String) -> void: Calm.part(sim, id).merge({"told": 3, "seen": true} if id == "boathouse" else {"told": 3}, true)
 	for id: String in ends:
-		await calm([], [], ends[id][1])
+		await quiet_home([], [], ends[id][1])
 		sim.state.steps_seen.erase(ends[id][0])
 		await go_ashore()
 		var it := pastime(id)
@@ -161,7 +161,7 @@ func case_a_story_counts_however_they_leave() -> void:
 		await put_away(1.0)
 		await wait(1.0)
 		check(not it.on and sim.seen(ends[id][0]), id + ": it counts when the phone is put away in there")
-	await calm()
+	await quiet_home()
 	for id: String in ends:  # A home that was left like that by an earlier build.
 		sim.state.steps_seen.erase(ends[id][0])
 		all_seen.call(id)
@@ -173,7 +173,7 @@ func case_a_story_counts_however_they_leave() -> void:
 
 ## Back from the steamed-up wall, a touch on it said the tiles were plain, and the wiping couldn't go on.
 func case_a_steamed_wall_can_be_gone_back_to() -> void:
-	await calm([], [], "river_mouth")
+	await quiet_home([], [], "river_mouth")
 	Calm.part(sim, "bath").erase("told")
 	await go_ashore()
 	var it := pastime("bath")
@@ -195,7 +195,7 @@ func case_a_steamed_wall_can_be_gone_back_to() -> void:
 ## The lamp from the old shell goes out while they are ashore. If the game was closed there, it never lit itself again.
 func case_the_door_lamp_welcomes_them_after_a_break() -> void:
 	for how: String in ["put away", "closed"]:
-		await calm([["door_lamp", 3, 4]], [], "grass_shoulder")
+		await quiet_home([["door_lamp", 3, 4]], [], "grass_shoulder")
 		Calm.part(sim, "house").lamp = true
 		check(sim.is_on(thing("door_lamp")), "it is lit")
 		await go_ashore()
