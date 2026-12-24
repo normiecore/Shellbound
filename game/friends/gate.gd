@@ -1,18 +1,21 @@
 class_name Gate
 extends RefCounted
 ## Who may come in. Game Center puts together everybody who asks for the same number, and that number can clash or be
-## guessed. So before anything of a home or a person is sent, each phone shows the other that it knows the code, without
-## saying the code itself. Somebody who comes by Apple's own invite has no code: the host is asked, and once they are let
-## in they get the code too, so that the other guests know them. Its messages start with "@", and the visit never sees
-## them:
+## guessed. So before anything of a home or a person is sent, a guest shows the host that they know the code, without
+## saying the code itself. Then the host is asked, as a code can be passed on, and only once they say yes does the host's
+## phone show that it knows the code too. Somebody who comes by Apple's own invite has no code and is asked about in the
+## same way. Whoever is let in gets the key, a secret of this evening, and by that the guests know each other. Its messages
+## start with "@", and the visit never sees them:
 ##   who {v, n, host, asked}   on meeting, and again until there is trust. `n` is a number used once. `asked`: I have no
 ##                             code, I came by invite
-##   pass {p, to, n, host}     the answer: `p` can only be worked out from the code and both numbers, and says who made it
-##                             and for whom: a host or a guest
-##   in {code}                 host to somebody who was asked in
+##   pass {p, to, n, host}     the answer: `p` can only be worked out from the secret and both numbers, and says who made
+##                             it and for whom: a host or a guest. The secret is the code, or the key between two guests
+##   wait                      host to somebody who knocked: I have asked
+##   in {code, key}            host to somebody who was let in. The key comes again when it changes
+##   out {id}                  host to guests: this one has been sent home
 ##   full, no                  host to somebody who can't come in
 
-const VERSION := 2
+const VERSION := 3
 const LONG := 8  ## Letters in a code. The last is worked out from the others, so a slip of the thumb is noticed.
 const LONGEST := 300
 const MOST_PEOPLE := 8
@@ -20,18 +23,23 @@ const AGAIN := 2.0  ## Seconds before asking again. It grows each time, up to SL
 const SLOWEST := 8.0
 const ANSWERS := 20.0  ## To one person, and how many more each second.
 const PER_SECOND := 2.0
+const EXPECTED := 20.0  ## Seconds a guest goes on believing that the host has been asked. The host says so again and again.
 
 signal let_in(id: String, name: String)
 signal knocked(id: String, name: String)  ## Host only. Somebody who was asked over is waiting to be let in.
+signal sent_home(id: String)  ## Guest only. The host has sent another guest home.
 signal refused(why: String)  ## "full", "no", "version" or "not_found".
 
 var hosting := false
 var code := ""  ## "" for somebody who came by invite, until they are let in.
 var post: Callable  ## func(to: String, sure: bool, text: String).
 var is_full: Callable  ## Host only.
-var people := {}  ## ID to {name, mine, theirs, in, here, gap, wait, knocks, words, old}
+var people := {}  ## ID to {name, mine, theirs, in, host, here, gap, wait, knocks, words, old}
 var before := []  ## Who was in last time. Something they still have to answer may be on its way.
 var _by_invite := false
+var _key := ""  ## Guest: "" until the host has let them in.
+var _barred := {}  ## Host: IDs of those sent home. They stay out until the home is opened another time.
+var _expected := 0.0
 
 
 # --- Codes --------------------------------------------------------------------------------------------------------
@@ -63,6 +71,9 @@ func begin(host: bool, with_code: String) -> void:
 	hosting = host
 	code = with_code
 	_by_invite = with_code == ""
+	_key = _new_number() if host else ""
+	_barred.clear()
+	_expected = 0.0
 	before = people.keys().filter(knows)
 	people.clear()
 
@@ -97,7 +108,7 @@ func _meet(id: String, name: String) -> bool:
 				people.erase(other)
 		if people.size() >= MOST_PEOPLE:
 			return false
-	people[id] = {"name": name, "mine": Crypto.new().generate_random_bytes(16).hex_encode(), "theirs": "", "in": false, "here": true, "gap": AGAIN, "wait": AGAIN,
+	people[id] = {"name": name, "mine": _new_number(), "theirs": "", "in": false, "host": false, "here": true, "gap": AGAIN, "wait": AGAIN,
 		"knocks": "", "words": ANSWERS, "old": false}
 	return true
 
@@ -118,12 +129,13 @@ func gone(id: String) -> void:
 
 
 func step(dt: float) -> void:
+	_expected = maxf(_expected - dt, 0.0)
 	for id: String in people.keys():
 		if not people.has(id):  # Whoever hears of the one before may have closed the gate.
 			return
 		var who: Dictionary = people[id]
 		who.words = minf(who.words + dt * PER_SECOND, ANSWERS)
-		if who.in or not who.here:
+		if not who.here or who.in and not (who.host and _key == ""):
 			continue
 		who.wait -= dt
 		if who.wait <= 0.0:
@@ -145,6 +157,25 @@ func turn_away(id: String) -> void:
 		_say(id, "no")
 
 
+## Host only. Somebody who is here has to go, and can't come back while the home is open.
+func send_home(id: String) -> void:
+	if not hosting or not knows(id):
+		return
+	_barred[id] = true
+	people[id].in = false
+	people[id].knocks = "no"
+	_key = _new_number()
+	for other: String in people:
+		if people[other].in:
+			_say(other, "out", {"id": id})
+			_say_in(other)
+
+
+## Guest only. Whether the host has been asked about us and hasn't answered yet.
+func is_expected() -> bool:
+	return _expected > 0.0
+
+
 func is_waiting(id: String) -> bool:
 	return people.has(id) and not people[id].in and people[id].here and people[id].knocks == "waiting"
 
@@ -158,16 +189,47 @@ func _say(id: String, what: String, with := {}) -> void:
 
 
 func _trust(id: String) -> void:
-	if hosting and people[id].knocks != "":
-		_say(id, "in", {"code": code})
+	if hosting:
+		_say_pass(id, code)
+		_say_in(id)
 	if not people[id].in:
 		people[id].in = true
 		let_in.emit(id, people[id].name)
 
 
+## Host only. Everything somebody needs who has been let in. If any of it is lost, they ask again.
+func _say_in(id: String) -> void:
+	_say(id, "in", {"code": code, "key": _key})
+
+
+func _say_pass(id: String, secret: String, for_host := false) -> void:
+	var who: Dictionary = people[id]
+	if secret != "" and who.theirs != "":
+		_say(id, "pass", {"p": _proof(secret, who.mine, hosting, who.theirs, for_host), "to": who.theirs, "n": who.mine, "host": hosting})
+
+
+## Host only. They know the code or were asked over. Now it is for the player to say.
+func _knock(id: String) -> void:
+	var who: Dictionary = people[id]
+	if who.knocks == "no" or _barred.has(id):
+		_say(id, "no")
+	elif is_full.is_valid() and is_full.call():
+		who.knocks = ""  # There may be room later.
+		_say(id, "full")
+	else:
+		_say(id, "wait")
+		if who.knocks == "":
+			who.knocks = "waiting"
+			knocked.emit(id, who.name)
+
+
+static func _new_number() -> String:
+	return Crypto.new().generate_random_bytes(16).hex_encode()
+
+
 ## Worked out by the one who says it from their own number and the other's, in that order. It says who made it and for whom.
-func _proof(first: String, by_host: bool, second: String, for_host: bool) -> String:
-	return ("%s %s %s %s %s" % [code, "host" if by_host else "guest", first, "host" if for_host else "guest", second]).sha256_text()
+static func _proof(secret: String, first: String, by_host: bool, second: String, for_host: bool) -> String:
+	return ("%s %s %s %s %s" % [secret, "host" if by_host else "guest", first, "host" if for_host else "guest", second]).sha256_text()
 
 
 ## Whether I have given this number to anybody. Theirs is always another.
@@ -202,22 +264,45 @@ func hear(from: String, text: String) -> void:
 		"who": _who(from, m)
 		"pass":
 			# A pass worked out from another number of mine is an old one, and says nothing.
-			if code == "" or who.in or not is_same(m.get("to"), who.mine) or not _is_number(m.get("n")) or _is_mine(m.n):
+			if who.in or not is_same(m.get("to"), who.mine) or not _is_number(m.get("n")) or _is_mine(m.n):
 				return
 			var by_host := is_same(m.get("host"), true)
-			if hosting and by_host:  # A home has one host.
+			var secret := code if hosting or by_host else _key
+			if secret == "" or hosting and by_host:  # A home has one host.
 				return
-			if is_same(m.get("p"), _proof(m.n, by_host, who.mine, hosting)):
-				_trust(from)
-			elif hosting:
-				_say(from, "no", {"code": true})
+			if not is_same(m.get("p"), _proof(secret, m.n, by_host, who.mine, hosting)):
+				if hosting:
+					_say(from, "no", {"code": true})
+				return
+			who.theirs = m.n
+			if hosting:
+				_knock(from)
+				return
+			who.host = by_host
+			if not by_host:
+				_say_pass(from, _key)  # So that they needn't ask again.
+			_trust(from)
+		"wait":
+			if not hosting and not who.in:
+				_expected = EXPECTED
 		"in":
-			if _by_invite and not who.in and m.get("code") is String and read_code(m.code) == m.code:
+			if hosting or not _is_number(m.get("key")):
+				return
+			if _by_invite and not _knows_somebody() and m.get("code") is String and read_code(m.code) == m.code:
 				code = m.code
-				_trust(from)
-				for id: String in people.keys():
-					if people.has(id) and not people[id].in and people[id].here:
-						_ask(id)
+				who.host = true
+			if not who.host:
+				return
+			_key = m.key
+			_trust(from)
+			for id: String in people.keys():
+				if people.has(id) and not people[id].in and people[id].here:
+					_ask(id)
+		"out":
+			var id := str(m.get("id"))
+			if not hosting and who.host and knows(id) and id != from:
+				people[id].in = false
+				sent_home.emit(id)
 		"full":
 			if not hosting and not _knows_somebody():
 				refused.emit("full")
@@ -251,22 +336,17 @@ func _who(from: String, m: Dictionary) -> void:
 		return
 	var is_back: bool = who.in and who.theirs != m.n
 	who.theirs = m.n
-	if code != "":
-		_say(from, "pass", {"p": _proof(who.mine, hosting, who.theirs, is_same(m.get("host"), true)), "to": who.theirs, "n": who.mine, "host": hosting})
+	var is_host := is_same(m.get("host"), true)
+	if hosting:
+		if who.in:  # They never heard that they may come in, or have been and gone since.
+			_say_pass(from, code)
+			_say_in(from)
+		elif is_same(m.get("asked"), true):
+			_knock(from)
+	elif is_host or who.in or _key != "":
+		_say_pass(from, code if is_host else _key, is_host)
 	if is_back:  # They have been away and know nothing of us. What we said before our pass has passed them by.
-		if hosting and m.get("asked") is bool and m.asked:
-			_say(from, "in", {"code": code})
 		let_in.emit(from, who.name)
-		return
-	if not hosting or not m.get("asked") is bool or not m.asked:
-		return
-	if who.in:  # They never heard that they may come in, or have been and gone since.
-		_say(from, "in", {"code": code})
-	elif is_full.is_valid() and is_full.call():
-		_say(from, "full")
-	elif who.knocks == "":
-		who.knocks = "waiting"
-		knocked.emit(from, who.name)
 
 
 func _knows_somebody() -> bool:
