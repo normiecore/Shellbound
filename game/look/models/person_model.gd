@@ -111,11 +111,6 @@ func build(look: Look) -> void:
 	dress({"body": {"id": "yellow_coat", "dye": ""}, "head": {"id": "rain_hat", "dye": ""}})
 
 
-## Bartle, who waits for a ferry in a blue coat and a flat cap.
-func build_bartle(look: Look) -> void:
-	FolkModels.become(self, look, "bartle")
-
-
 ## Somebody with clothes of their own: {torso, hat, arm: func(side), leg, shoe, looks, tall, broad, head, more: [[mesh, joint]]}.
 func build_own(look: Look, own: Dictionary) -> void:
 	_own = own

@@ -247,6 +247,9 @@
   "penguin": {"names": {"penguin": "penguin", "burrow box": "burrow_box", "silver grasses": "silver_grass"}, "goal": "Build a burrow for the penguin", "say": "That penguin at the caves walks a long way home. A burrow box and two silver grasses, and it could live with us.", "stuck": "We were after that penguin. {have} of {need} so far. It wants a burrow box and two silver grasses."},
   "gull": {"names": {"gull": "gull"}, "goal": "Give the gull somewhere to sit", "say": "Gulls like a post to sit on and some fruit to steal. We could manage both.", "stuck": "We were after that gull. {have} of {need} so far. It wants a perch and a fruiting plant."},
   "honeyeater": {"names": {"honeyeaters": "honeyeater", "coast rosemary": "coast_rosemary", "banksia": "banksia"}, "goal": "Bring the honeyeaters home", "say": "Those noisy birds only want flowers with nectar. Two of those, coast rosemary or banksia, and they'd come.", "stuck": "We were after the honeyeaters. {have} of {need} so far. They want two nectar plants, like coast rosemary."},
+  "line_new": {"goal": "Say hello to the four in a line", "say": "Somebody's followed you up. Four somebodies. Touch one and say hello.", "stuck": "Those four small ones, in a line, by the pink flowers. Touch one."},
+  "line_late": {"goal": "Say hello to the four in a line", "say": "Those four would like a word. Touch one of them.", "stuck": "The four small ones, in a line. They've been waving at you. Touch one."},
+  "line_rest": {"goal": "Meet the rest of the line", "say": "They're waiting their turn. Touch the next one.", "stuck": "{have} of {need} have said hello so far. Touch one that's waving."},
   "look": {"goal": "Drag to look around", "say": "Have a look round. Drag with one finger."},
   "sky": {"goal": "Try another time of day", "say": "Touch the cog, top right. The four little suns and moons change the light."},
   "wear": {"goal": "Try something from the washing line", "say": "That washing's dry. Touch the {thing} and try it on."},
@@ -804,6 +807,7 @@
     "terrace": "Once it's full, there will be more room at the back.",
     "site": "Touch the place you marked out to put in what you have.",
     "see": "Have a look at {place}",
+    "line": {"title": "The four in a line", "first": "Say hello to whoever goes first", "rest": "Meet the rest of the line"},
     "links": {
       "bees": {"title": "Bees in the garden", "step": "Two sorts of flower side by side, both in bloom", "after": "They keep coming, and there is more to pick from both."},
       "pond": {"title": "Company for the pond", "step": "Grass or something leafy that likes the damp, right beside the water", "after": "A bird leaves a seed there now and then."}

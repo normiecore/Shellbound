@@ -1,5 +1,5 @@
 {
- "note": "The animals with a name, and every word of theirs. Ids are permanent, because saves refer to them. How a chapter is written is at the top of core/named.gd, and ties and views at the top of core/ties.gd. A plain line is said aloud, at most 110 characters, and one that begins with '~ ' is what they do. At most four lines before the player has something to do. Nothing here may say more than the player has found out.",
+ "note": "The animals with a name, and every word of theirs. Ids are permanent, because saves refer to them. How a chapter is written is at the top of core/named.gd, and ties and views at the top of core/ties.gd. A plain line is said aloud, at most 110 characters, and one that begins with '~ ' is what they do. At most four lines before the player has something to do. Nothing here may say more than the player has found out. The four in a line have more words in 'line', and Pim's first chapter has others for a first visit ('new') and for a home they had moved into before they had names ('late'). {crab} is the big crab's name.",
  "neighbours": {
   "pim": {
    "name": "Pim",
@@ -17,10 +17,28 @@
     {
      "id": "met",
      "says": [
+      "Hello. We've just come up. I'm Pim, I go first.",
+      "We saw this one walk past with a garden on. That's what we're going to be.",
+      "So we came to ask how it's done. It hasn't said. You can copy it with us."
+     ],
+     "new": [
       "You're new. So are we. I'm Pim, I go first.",
-      "We saw this one walk past with a garden on. That's what we're going to be."
+      "We saw this one walk past with a garden on. That's what we're going to be.",
+      "So we came up to ask how it's done. It hasn't said. You can copy it with us."
+     ],
+     "late": [
+      "We've been meaning to introduce ourselves. You've been busy. I'm Pim, I go first.",
+      "We saw this one walk past with a garden on. That's what we're going to be.",
+      "So we came up to ask how it's done. It hasn't said. You can copy it with us."
      ]
     }
+   ],
+   "lines": [
+    "I count everybody every morning. It's always four. You still have to check.",
+    "One claw up when it puts one claw up. That's the main thing.",
+    "If you see it yawn, tell us. We haven't done yawning.",
+    "Straight line, eyes up, garden on. We've got two of those.",
+    "We've talked about it, and you can stand in the line. Not in front."
    ]
   },
   "bo": {
@@ -41,6 +59,12 @@
       "I'm Bo! It hasn't waved back yet. It's very busy."
      ]
     }
+   ],
+   "lines": [
+    "I waved at the washing. It waved back for ages.",
+    "~ He waves at you, and forgets to stop.",
+    "I think it nearly waved just now. Did you see? It was more of a lean.",
+    "You waved! It was more of a poke, but it counts."
    ]
   },
   "dilly": {
@@ -59,10 +83,15 @@
     {
      "id": "met",
      "says": [
-      "I'm Dilly. This is a petal.",
-      "It's for the big one, when it's a good time."
+      "I'm Dilly. This is a petal. It's for the big one, when it's a good time."
      ]
     }
+   ],
+   "lines": [
+    "I was coming. I found a crumb.",
+    "It was looking the other way. I'll try tomorrow.",
+    "~ She picks something up, looks at both sides of it, and puts it back where it was.",
+    "I know I'm last. It's nice at the back."
    ]
   },
   "tuck": {
@@ -85,6 +114,12 @@
       "pim: That's Tuck. He's saying hello. That was it."
      ]
     }
+   ],
+   "lines": [
+    "~ Two eyes come up, see that it's you, and stay up.",
+    "~ He digs himself in, a bit less deep than last time.",
+    "~ He says something very small. It might have been hello.",
+    "~ He lifts his hat a little. There is a crab under it."
    ]
   },
   "button": {
@@ -1795,6 +1830,15 @@
    ],
    "chapters": []
   }
+ },
+ "line": {
+  "beach": [
+   "Four very small crabs, standing in a line. They're all looking up at {crab}.",
+   "They look at you. Then at {crab} again. They seem to be comparing.",
+   "The one in front says something, and they all stand up straighter. It doesn't help much."
+  ],
+  "gap": "That's taken.",
+  "all": "They've never asked me how it's done. I'm not offended."
  },
  "ties": {
   "walter_pearl": {

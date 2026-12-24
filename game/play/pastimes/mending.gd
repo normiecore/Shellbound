@@ -43,7 +43,6 @@ var _from := Vector2.ZERO
 var _finger := Vector2.ZERO
 var _lift := 0.0
 var _t := 0.0
-var _asked := false
 var _lamps := PackedVector4Array()
 var _notes := []
 
