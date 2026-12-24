@@ -291,12 +291,15 @@ func case_a_full_garden_does_not_slow_the_game() -> void:
 
 
 ## The least time each of these takes, in milliseconds. They take turns, so a moment when the machine is busy with other
-## tests slows them all and not only one.
+## tests slows them all and not only one. Forty turns once all fell in one busy moment on
+## GitHub, so there are five lots with a pause between. No pause inside a lot: whatever comes after one is slow to start.
 func least(what: Array[Callable]) -> Array[float]:
 	var out: Array[float] = []
 	out.resize(what.size())
 	out.fill(INF)
-	for i in 40:
+	for i in 200:
+		if i % 40 == 0:
+			OS.delay_msec(200)
 		for n in what.size():
 			var from := Time.get_ticks_usec()
 			what[n].call()
@@ -319,7 +322,8 @@ func case_looking_after_a_full_garden_takes_no_time() -> void:
 	var took := least([search, main.home.refresh])
 	var once := took[0]
 	var all := took[1]
-	check(all < once * 1.6, "looking after them all takes %.2f ms, and one search for each plant %.2f" % [all, once])
+	# Usually 1.4. One search more for each plant makes it 2.6.
+	check(all < once * 2.0, "looking after them all takes %.2f ms, and one search for each plant %.2f" % [all, once])
 	plants.resize(plants.size() - 30)
 	var pot: Dictionary = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "pot")[0]
 	var plant: Dictionary = plants[0]

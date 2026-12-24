@@ -10,7 +10,7 @@ page is not about it.
 - Everybody can read this page, so no names and nothing private.
 - What stands under **Please try** is shown only while that release is the newest.
 
-## Next build
+## 20261224.1915
 
 New
 - More to build, make and wear.

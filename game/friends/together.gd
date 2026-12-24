@@ -1616,6 +1616,7 @@ func _speak(what: String) -> void:
 
 
 func open_page() -> void:
+	game.sim.mark_seen("friends_page")  # Whoever has looked isn't asked again: not everybody has somebody to ask.
 	var hud: Hud = game.hud
 	if Friends.shown(game.sim) == "":
 		_choose_name(open_page)

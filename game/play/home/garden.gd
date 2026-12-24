@@ -317,6 +317,10 @@ func _keep_flowers(stand: Dictionary, on: Array) -> void:
 		game.home.refresh()
 
 
+func takes(thing: Dictionary, how: String, id: String) -> bool:
+	return how == "gift" and Models.blooms(id) and (thing.id == "trellis" and Models.climber(thing) != id or thing.id == "flower_stand" and "" in Models.flowers_in(thing))
+
+
 func given(thing: Dictionary, how: String, id: String) -> bool:
 	if thing.id not in ["trellis", "flower_stand"] or how != "gift":
 		return false

@@ -281,6 +281,10 @@ func act(choice: Dictionary) -> void:
 				_hang(thing, _peg, "flower:" + choice.id)
 
 
+func takes(thing: Dictionary, how: String, id: String) -> bool:
+	return thing.id == "photo_line" and how == "gift" and "" in Drawn.pegged(thing) or thing.id == "cabinet" and how == "keepsake" and Shelf.shows(thing).size() < Shelf.room(thing)
+
+
 ## A flower let go over the line, or a find over the cabinet.
 func given(thing: Dictionary, how: String, id: String) -> bool:
 	if thing.id == "cabinet" and how == "keepsake":

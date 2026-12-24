@@ -496,6 +496,10 @@ func _take_flower(vase: Dictionary) -> void:
 	game.into_satchel(flying, flying.queue_free)
 
 
+func takes(thing: Dictionary, how: String, id: String) -> bool:
+	return thing.id == "clay_vase" and how == "gift" and PotteryModels.FLOWERS.has(Crosses.like(id)) and own(thing, "flower") == null
+
+
 func given(thing: Dictionary, how: String, id: String) -> bool:
 	if thing.id != "clay_vase" or how != "gift" or not PotteryModels.FLOWERS.has(Crosses.like(id)) or own(thing, "flower") != null or not game.sim.give_away(id):
 		return false

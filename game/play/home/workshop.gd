@@ -87,6 +87,10 @@ func act(choice: Dictionary) -> void:
 		_put_in(_filling, choice.id)
 
 
+func takes(thing: Dictionary, how: String, id: String) -> bool:
+	return thing.id == "feeder" and how == "gift" and Kitchen.is_edible(game.sim.content, id) and Workshop.food(thing) < Workshop.HOLDS
+
+
 func given(thing: Dictionary, how: String, id: String) -> bool:
 	return thing.id == "feeder" and how == "gift" and _put_in(thing, id)
 

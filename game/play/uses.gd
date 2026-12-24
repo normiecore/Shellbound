@@ -64,7 +64,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		"sandcastle", "driftwood_arch", "small_sandcastle", "small_driftwood_arch", "small_feast_table": game.together.tell_builders(thing)
 		Visits.HALF: game.together.neighbours.touch_shell()
 		Friends.PARCEL: game.together.open_parcel(thing)
-		_: return game.furniture.touch(thing, at)
+		_: return game.furniture.touch(thing, at) or game.content.is_planter(thing.id) and _pot(thing)
 	return true
 
 
@@ -150,8 +150,13 @@ func _big_teapot(pot: Dictionary) -> void:
 
 
 ## An empty pot wants a seed. One with a plant in it is touched as a plant, so it never gets here.
+## Whether a pot or a bed still has room for something to grow.
+func has_soil(pot: Dictionary) -> bool:
+	return game.content.is_planter(pot.id) and game.sim.cells(pot.id, Sim.tile_of(pot), int(pot.turn)).any(func(t: Vector2i) -> bool: return game.sim.plant_at(t).is_empty())
+
+
 func _pot(pot: Dictionary) -> bool:
-	if not game.sim.plant_at(Sim.tile_of(pot)).is_empty() or game.sim.state.bag.seeds.values().all(func(n: Variant) -> bool: return int(n) < 1):
+	if not has_soil(pot) or game.sim.state.bag.seeds.values().all(func(n: Variant) -> bool: return int(n) < 1):
 		return false
 	game.satchel.open()
 	game.hud.say(game.words.home.pot, 4.0)
@@ -285,6 +290,29 @@ func given(thing: Dictionary, how: String, id: String) -> bool:
 	game.hud.say(why, 5.0)
 	game.hud.bump()  # Back into the satchel it goes.
 	return true
+
+
+## Whether something let go over this would stay there now.
+func takes(thing: Dictionary, how: String, id: String) -> bool:
+	if thing.get("id") == "keepsake_shelf":
+		return how == "keepsake" and Shelf.fits(thing, id) and Shelf.shows(thing).size() < Shelf.room(thing)
+	return thing.get("id") == "table" and thing.get("holds") == null or game.furniture.takes(thing, how, id)
+
+
+## What to say when something small was let go over what has no use for it: the two nearest things at home that would have
+## it, and the crab, who would always.
+func not_there(how: String, id: String, at: Vector2) -> String:
+	var said: Dictionary = game.words.home
+	var others: Array = game.sim.state.home.items.filter(func(item: Dictionary) -> bool: return game.home.things.has(int(item.uid)) and takes(item, how, id))
+	var gap := func(item: Dictionary) -> float: return game.screen_gap(game.home.things[int(item.uid)].global_position, at)
+	others.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return gap.call(a) < gap.call(b))
+	var where: Array[String] = []
+	for item: Dictionary in others:
+		var called := "the " + (game.content.name_of(item.id) as String).to_lower()
+		if called not in where and where.size() < 2:
+			where.append(called)
+	where.append((said.the_face as String).format({"crab": game.crab_name()}))
+	return (said.not_there_dish if how == "dish" else said.not_there).format({"where": Content.listed(where, "or")})
 
 
 func _burrow(_box: Dictionary) -> bool:

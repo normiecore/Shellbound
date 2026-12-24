@@ -925,11 +925,14 @@ func _let_go_gift(job: Dictionary) -> void:
 	elif not job.stow and job.how == "keepsake":
 		game.hud.say(game.words.home.table_first, 4.0)
 	elif not job.stow:
-		var small := func(where: Vector3) -> bool: return minf(game.screen_gap(where, at), game.screen_gap(where, finger)) < 44.0
-		if small.call(game.nipper.head()):
+		var reach := 44.0 if thing_at(at).is_empty() else minf(44.0, gap_to_thing)  # Not for whoever is only standing beside what was meant.
+		var small := func(where: Vector3) -> bool: return minf(game.screen_gap(where, at), game.screen_gap(where, finger)) < reach
+		if game.nipper.body.visible and small.call(game.nipper.head()):
 			game.nipper.say(game.words.nipper.not_me)
 		elif game.home.animals.keys().any(func(id: String) -> bool: return game.home.animals[id].visible and small.call(game.home.animal_middle(id))):
 			game.nipper.say(game.words.nipper.not_them)
+		elif game.mode == game.Mode.HOME:
+			game.hud.say(game.uses.not_there(job.how, job.id, finger), 5.0)
 		else:
 			game.hud.say(game.words.hints.give % game.crab_name(), 4.0)
 

@@ -162,6 +162,8 @@ static func _young(sim: Sim, out: Array) -> void:
 		return
 	var free := not e.is_empty() or not Young.nest(sim).is_empty()
 	var steps := [_step(said.nest_more, free or sim.stored_count(Kin.HOUSE.nest) > 0), _step(said.nest_free, free)]
+	if not steps[0].done and sim.stored_count(Kin.WHEEL) > 0 and not Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == Kin.WHEEL):
+		steps.push_front(_step(said.wheel_back, false, "young_wheel"))
 	if not e.is_empty():
 		steps.append(_step(said.egg.format({"name": Kin.called(by)}), int(e.days) > 0 or e.done))
 		steps.append(_step(said.warm, false, "", int(e.days) + int(e.done), Young.HATCHES))

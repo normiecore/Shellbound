@@ -9,6 +9,7 @@ const SURE_SLIP := 8.0  ## The same for a tap that takes the player somewhere el
 const TURNING := 0.6  ## Seconds after the view was turned by hand in which the next touch is most likely more of that.
 const AGAIN := 0.3  ## Seconds after a tap in which a second touch near it may slide to zoom, for one thumb.
 const READING := 0.6  ## Seconds a page has been open before the world behind it slows down, so that it has come in.
+const NAMED := 3.5  ## Seconds a thing that was touched has its name over it.
 const REACH := 32.0  ## How near a tap must be to a thing, in points.
 
 enum Mode { LOADING, WAKING, NAMING, HOME, PROW, LOOKING, SHORE, MOVING, VISITING, PASTIME }
@@ -111,7 +112,7 @@ var _whale_t := -1.0
 var _whale_yaw := 0.0
 var _whale_hidden := false  ## Only its shadow goes over.
 var _drops: Array[MeshInstance3D] = []
-var _called := {}  ## The plant touched last, whose name is over it: {uid, left}.
+var _called := {}  ## The thing touched last, whose name is over it: {uid, left}.
 var _drop_t := -1.0
 var _drop_to := Vector3.ZERO
 var _woken := false  ## The first touch has been made.
@@ -1207,7 +1208,7 @@ func _tap(at: Vector2) -> void:
 	var origin := view.project_ray_origin(at)
 	var ray := view.project_ray_normal(at)
 	var label := hud.label_at(at)
-	if _called_at().has(label):  # A plant's name leads nowhere. What is under it is wanted.
+	if _called_at().has(label):  # The name of a thing leads nowhere. What is under it is wanted.
 		label = ""
 	match label:
 		"":
@@ -1636,21 +1637,22 @@ func turn_towards(world: Vector3, aside := 0.0) -> void:
 	view.swing(to, 0.9)
 
 
-## A plant that has been touched has its name over it for a while. Seedlings look much alike.
+## Whatever is touched at home has its name over it for a while. A plant keeps it longer, because seedlings look much alike.
 func _call(thing: Dictionary) -> void:
-	if thing.has("stage") and content.plants.has(thing.id) and arrange.ready():
-		_called = {"uid": int(thing.uid), "left": Hands.WARM}
+	if thing.has("stage") and content.plants.has(thing.id) or content.objects.has(thing.get("id", "")):
+		_called = {"uid": int(thing.uid), "left": Hands.WARM if thing.has("stage") else NAMED}
 
 
 ## Where that name goes, as Hud.show_labels wants it: {name: a point on the screen}. Nothing while something is in the hand.
 func _called_at() -> Dictionary:
 	if _called.is_empty() or mode != Mode.HOME or _called.left <= 0.0 or hands.busy():
 		return {}
-	var plant := sim.by_uid(_called.uid)
-	if not plant.has("stage") or not home.things.has(_called.uid) or not home.things[_called.uid].is_visible_in_tree():
+	var thing := sim.by_uid(_called.uid)
+	if thing.is_empty() or not home.things.has(_called.uid) or not home.things[_called.uid].is_visible_in_tree():
 		return {}
-	var top: Vector3 = home.things[_called.uid].global_position + Vector3(0, PlantModels.height(plant.id, int(plant.stage)) + 0.1, 0)
-	return {} if view.is_position_behind(top) else {content.name_of(plant.id): view.unproject_position(top)}
+	var high := PlantModels.height(thing.id, int(thing.stage)) if thing.has("stage") else ObjectModels.height(thing.id)
+	var top: Vector3 = home.things[_called.uid].global_position + Vector3(0, high + 0.1, 0)
+	return {} if view.is_position_behind(top) else {content.name_of(thing.id): view.unproject_position(top)}
 
 
 func _tend(plant: Dictionary) -> void:
@@ -1735,6 +1737,7 @@ func into_satchel(node: Node3D, then: Callable) -> void:
 
 ## Tapping a thing that needs nothing: it answers with its own sound and one line, a different one each time.
 func _touch_thing(thing: Dictionary) -> void:
+	_call(thing)
 	if crabs.touch_thing(thing):
 		return
 	var uid := int(thing.uid)
@@ -1753,13 +1756,16 @@ func _touch_thing(thing: Dictionary) -> void:
 			lines[2] = "Somebody planted it here before you came."
 	elif content.objects.has(thing.id):
 		var cost: Dictionary = content.objects[thing.id].cost
-		lines = [words.objects.get(thing.id, ""), "%s from %s, put here on %s." % ["It came" if cost.is_empty() else cost.keys()[0].capitalize(), content.place_in(thing.from_place), date]]
+		var stuff: String = "it came" if cost.is_empty() else words.home.stuff_where.what[cost.keys()[0]]
+		lines = [words.objects.get(thing.id, ""), "%s from %s, put here on %s." % [stuff.left(1).to_upper() + stuff.substr(1), content.place_in(thing.from_place), date]]
 		if thing.get("memory") == "here_before":
 			lines[1] = "It was here before you were."
 		if thing.get("memory") == "first_whale":
 			lines.push_front("A whale once passed over it.")
 	else:
 		lines = ["Something from a newer version of the game. It is safe here."]
+	if thing.id != "pot" and not thing.has("stage") and uses.has_soil(thing):
+		lines.push_front(words.home.planter)
 	if not sim.seen("lifted"):
 		lines.insert(1, "Hold it for a moment to lift it.")
 	lines = lines.filter(func(l: String) -> bool: return l != "")
@@ -2156,6 +2162,7 @@ func swap_home(skipped: float, begin_again := false) -> void:
 	hud.close()
 	rooms.out_now()
 	_called = {}
+	_looked_at = {}  # Numbers of things are used again in another home.
 	hud.hush()
 	hands.cancel()
 	build.close()
