@@ -190,7 +190,7 @@ func _set_out(holder: Node3D, job: Variant) -> void:
 		return
 	var form: String = job[1]
 	var age := form.get_slice("_", 0)
-	var mesh := SmallCrabModels.get_mesh(job[0], age, form.get_slice("_", 1) if age == "grand" else "", job[2], job[3], play._flower())
+	var mesh := SmallCrabModels.get_mesh(job[0], age, form.get_slice("_", 1) if age == "grand" else "", job[2], job[3], play._flower(), [], job[4])
 	_look.put_mesh(mesh, holder).scale = Vector3.ONE * (0.84 if job[3] == "all" and age != "grand" else 0.96)
 
 
@@ -232,8 +232,31 @@ func _large(job: Variant, side: float, outline := false) -> TextureRect:
 
 
 ## A small crab to picture. It is modelled when its turn comes, which takes a while for a kind nobody has looked at yet.
-func _job(kind: String, form: String, glaze: int, part := "all") -> Array:
-	return [kind, form, glaze, part]
+func _job(kind: String, form: String, glaze: int, part := "all", worn := {}) -> Array:
+	return [kind, form, glaze, part, worn]
+
+
+## One of those living here, in whatever it has on.
+func _own_job(c: Dictionary) -> Array:
+	return _job(c.kind, Crabs.form_of(c), int(c.glaze), "all", Wardrobe.on(play.game.sim, CrabPlay.key(c)))
+
+
+## What somebody has on and, once the player has found it, what their kind loves. Nothing if there is nothing to say.
+func _add_clothes(body: Control, who: String, kind: String) -> void:
+	var sim: Sim = play.game.sim
+	var says := Wardrobe.words()
+	var on := Wardrobe.items_on(sim, who).map(func(i: Dictionary) -> String: return str(Wardrobe.about(i.id).name).to_lower())
+	if not on.is_empty():
+		body.add_child(_words(says.wears.format({"things": ", ".join(on)}), 17, Color(CREAM, 0.85)))
+	if Wardrobe.knows_love(sim, kind):
+		body.add_child(_words(says.loves.format({"thing": str(Wardrobe.about(Wardrobe.taste(who, kind).loves).name).to_lower()}), 17, Color(CREAM, 0.85)))
+
+
+## A way to dress somebody without finding them in the garden first.
+func _dress_button(who: String) -> Button:
+	return _answer("Dress up", func() -> void:
+		play.close_book()
+		play.game.dressing.dress_up(who))
 
 
 func _date(at: float) -> String:
@@ -416,15 +439,15 @@ func show_mine() -> void:
 		# Each look is painted once. A picture as tall as hundreds of crabs is more than a phone can hold.
 		var looks := {}
 		for c: Dictionary in mine:
-			looks[[c.kind, Crabs.form_of(c), int(c.glaze)]] = null
-		var pictures := _paint(looks.keys().map(func(l: Array) -> Array: return _job(l[0], l[1], l[2])))
+			looks[_own_job(c)] = null
+		var pictures := _paint(looks.keys())
 		for i in pictures.size():
 			looks[looks.keys()[i]] = pictures[i]
 		# The first of them are listed now, and more whenever the finger nears the end.
 		var more := func() -> void:
 			var from := list.get_child_count() - 1
 			for c: Dictionary in mine.slice(from, from + 30):
-				list.add_child(_row(c, looks[[c.kind, Crabs.form_of(c), int(c.glaze)]]))
+				list.add_child(_row(c, looks[_own_job(c)]))
 		more.call()
 		var bar := (list.get_parent() as ScrollContainer).get_v_scroll_bar()
 		bar.value_changed.connect(func(at: float) -> void:
@@ -490,15 +513,18 @@ func show_crab(uid: int) -> void:
 	var body := _body()
 	var c := play.rules.by_uid(uid)
 	var kind: Dictionary = play.rules.kinds[c.kind]
-	body.add_child(_large(_job(c.kind, Crabs.form_of(c), int(c.glaze)), 280))
+	body.add_child(_large(_own_job(c), 280))
 	body.add_child(_words(play.rules.name_of(c), 30))
 	body.add_child(_words("%s, %s" % [{"little": "Little", "grown": "Grown", "grand": "Fully grown"}[c.age], kind.name.to_lower() if c.name != "" else play.rules.rarity_names[kind.rarity].to_lower()], 17, THREAD))
 	body.add_child(_words("Came home from %s on %s." % [_place(c.met_at), _date(c.met_utc)], 17, Color(CREAM, 0.85)))
 	if play.rules.wants_shell(c):
 		body.add_child(_words(play.say("wants" if int(c.for_uid) < 0 else "chosen", {"name": play.sentence(play.rules.name_of(c)), "when": play._when(c.ready_utc)}), 18))
+	_add_clothes(body, CrabPlay.key(c), c.kind)
 	_fill()
 	_column.add_child(_answer("Give it a name" if c.name == "" else "Change its name", _name_it.bind(uid)))
 	_column.add_child(_answer("Let it rest in the nook" if c.out else "Ask it out into the garden", _switch.bind(uid, show_crab.bind(uid))))
+	if c.out and play.game.shore == null and not play.game.together.away.on():
+		_column.add_child(_dress_button(CrabPlay.key(c)))
 	if c.out:
 		var with: bool = int(play.rules.companion().get("uid", -1)) == uid
 		_column.add_child(_answer("Stay at home when I go ashore" if with else "Come with me when I go ashore", func() -> void:
@@ -506,7 +532,7 @@ func show_crab(uid: int) -> void:
 			play.game.sim.dirty = true
 			show_crab(uid)))
 	_column.add_child(_answer("Send a postcard", func() -> void:
-		_postcard(_job(c.kind, Crabs.form_of(c), int(c.glaze)), c.name, "%s, %s" % [kind.name, play.rules.rarity_names[kind.rarity].to_lower()])))
+		_postcard(_own_job(c), c.name, "%s, %s" % [kind.name, play.rules.rarity_names[kind.rarity].to_lower()])))
 	_column.add_child(_answer("Back", show_mine))
 
 
