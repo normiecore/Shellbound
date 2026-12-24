@@ -564,35 +564,19 @@ func dress_up(who: String) -> void:
 		_says(Wardrobe.words().nothing, whose, {})
 
 
-## For CloseUp.also: after a talk, something to wear is offered to whoever has nothing on. The animals with a name are each
-## asked once in a sitting, and of all those at home only one is: they have pages of their own for it.
+## For CloseUp.also: after a talk with one of the animals with a name who has nothing on, something to wear is offered, once
+## in a sitting. Those at home have a page for it, and one touch must be enough to be done with them.
 func offer(about: Dictionary) -> Array:
-	var who := _whose_talk(about)
-	var sort := who if who.begins_with("named:") else "home"
-	if who == "" or _asked.has(sort) or not Wardrobe.items_on(game.sim, who).is_empty():
+	var id: String = about.get("who", "")
+	var who := "named:" + id
+	var a := _named(id) if Named.is_met(game.sim, id) else null
+	if a == null or a.id != id or _asked.has(id) or not Wardrobe.items_on(game.sim, who).is_empty():
 		return []
-	var friend := _known(who)
-	var likes := Wardrobe.taste(who, friend.kind)
-	if likes.get("bare", false) or not Deeds.met(game.sim, likes.get("after", [])) or not Wardrobe.in_basket(game.sim).any(func(i: Dictionary) -> bool: return Wardrobe.about(i.id).slot in friend.slots):
+	var likes := Wardrobe.taste(who, who)
+	if likes.get("bare", false) or not Deeds.met(game.sim, likes.get("after", [])) or not Wardrobe.in_basket(game.sim).any(func(i: Dictionary) -> bool: return Wardrobe.about(i.id).slot in _known(who).slots):
 		return []
-	_asked[sort] = true
+	_asked[id] = true
 	return ["Dress up", dress_up.bind(who)]
-
-
-## The key of whoever a talk was with, or "" if they can't be dressed where they are.
-func _whose_talk(about: Dictionary) -> String:
-	var who: String = about.get("who", "")
-	if Named.all().has(who):
-		var a := _named(who)
-		return "named:" + who if a != null and a.id == who and Named.is_met(game.sim, who) else ""
-	if game.shore != null or game.rooms.on():
-		return ""
-	if who.begins_with("crab:"):
-		return who if _pal_of(who) != null else ""
-	for c: Dictionary in Kin.mine(game.sim):
-		if about.get("node") in _animals_of(c):
-			return Kin.key(c)
-	return ""
 
 
 ## Where the view looks: at whoever is being dressed, for as long as the clothes lie there and a little after.

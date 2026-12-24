@@ -23,7 +23,6 @@ func play() -> void:
 	await missed()
 	await a_colour()
 	await the_frog()
-	await after_a_talk()
 	await from_its_page()
 	await somebody_with_a_name()
 	await kept()
@@ -140,24 +139,6 @@ func the_frog() -> void:
 	main.hud.close()
 
 
-## A talk with somebody at home who has nothing on ends with a way to change that, the first time.
-func after_a_talk() -> void:
-	main.hud.close()
-	await wait(1.0)
-	var p := pal("pebble")
-	var about := {"node": p.node, "who": CrabPlay.key(p.c)}
-	check(main.dressing.offer({"node": pal("dapple").node, "who": CrabPlay.key(pal("dapple").c)}).is_empty(), "somebody in a hat isn't asked")
-	check(main.dressing.offer({"node": main.nipper.body, "who": ""}).is_empty(), "nor Nipper")
-	main.close.talk(p.node, "Pebble", ["~ It looks at your hat."], Callable(), about)
-	await wait(2.0)
-	await tap_at(Vector2(200, 800))
-	await wait(0.8)
-	check(button("Dress up") != null, "a talk with somebody who has nothing on ends with an offer")
-	check(main.dressing.offer(about).is_empty(), "and only the first one does")
-	await picture("after_a_talk")
-	main.hud.close()
-
-
 ## Norris, who doesn't care for bright colours, put out in the garden for this.
 func somebody_with_a_name() -> void:
 	main.hud.close()
@@ -176,11 +157,14 @@ func somebody_with_a_name() -> void:
 	check(main.dressing.offer({"who": "norris"}).is_empty(), "nobody offers clothes to somebody they haven't met")
 	Named.of(sim).norris = Named.NEW.duplicate(true)
 	Named.of(sim).norris.told.first = main.clock.now()
-	var offered: Array = main.dressing.offer({"who": "norris"})
-	check(offered.size() == 2 and main.dressing.offer({"who": "norris"}).is_empty(), "it is offered once after a talk")
-	if offered.is_empty():
-		return
-	offered[1].call()
+	main.hud.close()
+	await wait(1.0)
+	main.close.talk(norris, "Norris", ["It's late. It's always late."], Callable(), {"who": "norris"})
+	await wait(1.0)
+	await tap_at(Vector2(200, 800))
+	await wait(0.5)
+	check(main.dressing.offer({"who": "norris"}).is_empty(), "it is only offered once")
+	await press("Dress up")
 	await until(func() -> bool: return main.hud.cloth.out > 0.95, "what he could wear is laid out")
 	var things: Array = main.hud.cloth.things
 	check(things.all(func(t: Dictionary) -> bool: return Wardrobe.about(t.id if t.kind == "sew" else Wardrobe.by_uid(sim, int(t.id)).id).slot == "head"), "and only hats, because he has a scarf")

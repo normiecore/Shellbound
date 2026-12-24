@@ -1,0 +1,194 @@
+class_name ResidentPlay
+extends Node
+## Meeting those who live here and have a name. The four crablets come up the ladder in a line, wave until somebody asks,
+## and say who they are one at a time: Pim always first, whoever is touched. After that each has something to say when
+## spoken to. Who has been met is in core/residents.gd, how they stand and march in world/crablets.gd.
+
+const NEAR := 24.0  ## Points from the finger.
+const GAP := 14.0
+const HAILS := 14.0  ## And when somebody is. The small bubble over them can be touched as well (play/beckon.gd).
+
+var game: Node
+var _coming := false  ## They have just turned up, and have still to climb in.
+var _shows := false  ## The view comes round to them once they are all up.
+var _at := 0  ## Which of the lines for the beach is next.
+
+
+func _init(main: Node) -> void:
+	game = main
+
+
+## The line where the player is, or null.
+func line() -> Crablets:
+	if game.shore:
+		for part: Shore in game.shore.parts():
+			if part.animals.has(Residents.CRABLETS):
+				return part.animals[Residents.CRABLETS]
+		return null
+	return game.home.crablets()
+
+
+## The rules have just let them in.
+func arrive() -> void:
+	_coming = true
+	var beach: Shore = game.ashore.shores.get("long_sand")
+	if beach and beach.animals.has(Residents.CRABLETS):  # They can't be down there as well.
+		beach.animals[Residents.CRABLETS].queue_free()
+		beach.animals.erase(Residents.CRABLETS)
+
+
+func step(_dt: float) -> void:
+	var here := line()
+	if here == null:
+		return
+	here.copies = game.crab.happy > 0.0 or game.moods.habit in ["wipe", "yawn", "stretch"]
+	if game.shore:
+		return
+	if _coming and game.mode == game.Mode.HOME:
+		_coming = false
+		here.keep_off = game.walker.way_ahead().merged(game.nipper.tiles())
+		for x in range(-1, 2):  # Not right behind the player, where nobody would see them.
+			for y in 4:
+				here.keep_off[game.walker.tile + Vector2i(x, -y)] = true
+		_shows = true
+		if here.is_marching():
+			_show(here)
+		game.home.bring_crablets()
+		game.sound.play("chirp")
+	if _shows and not here.is_marching():  # Somebody may have moved meanwhile.
+		_shows = false
+		_show(here)
+	here.keep_off = game.nipper.tiles().merged(game.crabs.tiles()).merged(game.walker.way_ahead()).merged(game.tides.pelican_tile())
+	here.hails.clear()
+	if here.talking == "" and game.mode == game.Mode.HOME:
+		for id: String in _waiting():
+			here.hails[id] = true
+
+
+## Turns the view, no further than it must, to where nobody stands in front of them.
+func _show(here: Crablets) -> void:
+	if game.mode != game.Mode.HOME or game.travel.untouched < 1.0 or game.hands.busy() or not game.view.can_move():
+		return
+	var eye: Vector3 = game.view.global_position - game.person.global_position
+	var best := 0.0
+	var fewest := 9
+	for i in 11:
+		for way: float in [i * 0.22, i * -0.22]:
+			var from: Vector3 = game.person.global_position + eye.rotated(Vector3.UP, way)
+			var hidden := Residents.LINE.filter(func(id: String) -> bool: return game.is_behind_us(here.place_of(id), from)).size()
+			if hidden < fewest:
+				fewest = hidden
+				best = way
+	if best != 0.0:
+		game.view.swing(game.view.turn + best, 1.1)
+
+
+## Who would like to be spoken to now: Pim, and once she has said her piece the others.
+func _waiting() -> Array:
+	var all := Residents.unmet(game.sim)
+	return ["pim"] if "pim" in all else all
+
+
+## A touch on them while they are waiting to be spoken to, which goes before anything beside them.
+func is_hailed(at: Vector2) -> bool:
+	return not _waiting().is_empty() and _tap(at, minf(HAILS, game.hands.gap_to_thing), true)
+
+
+## Any other touch in the garden. Returns whether it was for one of them.
+func tap_home(at: Vector2) -> bool:
+	var on_you: float = game.screen_gap(game.person.global_position + Vector3(0, 0.9, 0), at)  # Whoever sits touches themselves to get up.
+	return _tap(at, minf(minf(NEAR, on_you), game.hands.gap_to_thing - 12.0))
+
+
+func _tap(at: Vector2, reach: float, hailed := false) -> bool:
+	var here := line()
+	if here == null or not here.is_visible_in_tree():
+		return false
+	var who := _touched(here, at, reach)
+	if hailed and Named.is_met(game.sim, who):  # Somebody who has said hello waits their turn behind a plant like anyone else.
+		return false
+	if who == "":
+		return false
+	if who == "gap":
+		_say("pim", [Residents.words().gap], Callable())
+	else:
+		talk(who)
+	return true
+
+
+## The one nearest the finger, "gap" for the place between them, or "".
+func _touched(here: Crablets, at: Vector2, reach: float) -> String:
+	var best := ""
+	var near := reach
+	for id: String in Residents.LINE:
+		var middle: Vector3 = here.one(id).global_transform * Vector3(0, 0.2, 0)
+		var gap: float = game.screen_gap(middle, at)
+		if not here.hails.is_empty() and not here.hails.has(id):  # A touch between two is for the one who hasn't had a turn.
+			gap += 8.0
+		if here.one(id).visible and gap < near and not game.hands.hides(middle):
+			near = gap
+			best = id
+	if here.hails.is_empty() and here.gap() != Vector3.INF and game.screen_gap(here.global_transform * (here.gap() + Vector3(0, 0.1, 0)), at) < minf(near, GAP):
+		return "gap"
+	return best
+
+
+## Whoever has waited longest. The line at the top does this.
+func talk_next() -> void:
+	if not _waiting().is_empty():
+		talk(_waiting()[0])
+
+
+func talk(who: String) -> void:
+	var sim: Sim = game.sim
+	var now: float = game.clock.now()
+	if "pim" in _waiting():
+		who = "pim"
+	var chapter := Named.ready(sim, who, now)
+	if chapter.is_empty():
+		Named.share(sim, who, now)
+		_say(who, [_small_talk(who)], Callable())
+		return
+	_say(who, Residents.lines(sim, who, chapter), func() -> void:
+		var all_met := Residents.unmet(sim).is_empty()
+		Named.tell(sim, who, now)
+		game.save()
+		if not all_met and Residents.unmet(sim).is_empty():
+			game.nipper.well_done(Residents.words().all))
+
+
+func _small_talk(who: String) -> String:
+	var line := Named.small_talk(game.sim, who)
+	Named.heard(game.sim, who, line)
+	return line
+
+
+func _say(who: String, lines: Array, done: Callable) -> void:
+	var here := line()
+	if here == null:
+		return
+	game.sound.play("chirp")
+	game.close.talk(here.one(who), Named.about(who).name, lines.map(func(l: String) -> String: return l.format({"crab": game.crab_name()})), done, {
+		"who": who,
+		"cast": func(id: String) -> Dictionary: return {"node": line().one(id), "name": Named.about(id).name} if id in Residents.LINE and line() else {},
+		"ended": func() -> void:
+			if line():
+				line().talking = ""})
+	here.talking = who
+	here.faces = game.close.faces(here)
+
+
+## Who has something new to say, for the small bubbles over their heads (play/beckon.gd).
+func about() -> Array:
+	if line() == null or game.shore:
+		return []
+	return Residents.LINE.map(func(id: String) -> Dictionary:
+		return {"node": line().one(id), "new": id in _waiting() or Named.is_met(game.sim, id) and not Named.ready(game.sim, id, game.clock.now()).is_empty(), "touch": talk.bind(id)})
+
+
+## On the beach nobody has a name yet.
+func look_ashore() -> void:
+	var lines: Array = Residents.words().beach
+	game.hud.say((lines[_at % lines.size()] as String).format({"crab": game.crab_name()}), 5.0)
+	game.sound.play("chirp")
+	_at += 1
