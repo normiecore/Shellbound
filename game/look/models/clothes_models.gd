@@ -317,20 +317,25 @@ static func _hat(m: MeshKit, id: String) -> void:
 				m.surf(14, 4, func(u: float, v: float) -> Vector3:  # The brim, turned up.
 					var a := u * PI
 					var x := -cos(a) * (0.47 + 0.02 * v)
-					return Vector3(x, 0.0 + 0.150 * v + 0.09 * pow(absf(x) / 0.49, 2.0), s * (sin(a) * (0.375 + 0.020 * v) + 0.004) - 0.01), func(_u: float, v: float, _p: Vector3) -> Color:
+					return Vector3(x, 0.0 + 0.135 * v + 0.045 * pow(absf(x) / 0.49, 2.0), s * (sin(a) * (0.375 + 0.020 * v) + 0.004) - 0.01), func(_u: float, v: float, _p: Vector3) -> Color:
 						return Color("6f8fa8") if roundi(v * 4) == 3 else paper, false, false)
 				m.surf(8, 5, func(u: float, v: float) -> Vector3:  # The point.
 					var a := lerpf(0.16, 0.84, u) * PI
-					return Vector3(-cos(a) * 0.45 * (1.0 - v), 0.05 + 0.36 * v, s * (sin(a) * 0.355 * (1.0 - v) + 0.006) - 0.01), paper.darkened(0.05), false, false)
+					return Vector3(-cos(a) * 0.45 * (1.0 - v), 0.05 + 0.32 * v, s * (sin(a) * 0.355 * (1.0 - v) + 0.006) - 0.01), paper.darkened(0.05), false, false)
 		"night_cap":
 			var blue := Color("8fa9d6")
-			var line := [Vector3(0, 0.00, -0.02), Vector3(0, 0.12, -0.025), Vector3(0.04, 0.26, -0.05), Vector3(0.16, 0.36, -0.09), Vector3(0.31, 0.33, -0.12), Vector3(0.40, 0.20, -0.12)]
-			m.tube(line, [0.365, 0.330, 0.235, 0.145, 0.085, 0.045], func(_u: float, v: float, _p: Vector3) -> Color:
-				return CREAM if roundi(v * 15) % 3 == 0 else blue, 16, 15)
+			m.surf(20, 10, func(u: float, v: float) -> Vector3:  # Round over the hair, and no higher than the woolly hat.
+				var a := v * PI * 0.5
+				var r := 0.378 * pow(sin(a), 0.8)
+				return Vector3(cos(u * TAU) * r, 0.005 + 0.30 * cos(a), -0.02 + sin(u * TAU) * r * 0.95), func(_u: float, v: float, _p: Vector3) -> Color:
+					return CREAM if roundi(v * 10) % 3 == 0 else blue, true)
+			var tail := [Vector3(0.04, 0.16, -0.06), Vector3(0.18, 0.175, -0.11), Vector3(0.32, 0.145, -0.14), Vector3(0.425, 0.05, -0.15)]
+			m.tube(tail, [0.13, 0.115, 0.085, 0.045], func(_u: float, v: float, _p: Vector3) -> Color:
+				return CREAM if roundi(v * 9) % 3 == 0 else blue, 12, 9)
 			m.surf(20, 6, func(u: float, v: float) -> Vector3:
 				var a := v * TAU
 				return Vector3(cos(u * TAU) * (0.358 + 0.036 * cos(a)), 0.01 + 0.055 * sin(a), -0.02 + sin(u * TAU) * (0.338 + 0.036 * cos(a))), CREAM, true)
-			m.ball(Vector3(0.415, 0.145, -0.12), 0.070, CREAM, 9, 7, 0.10)
+			m.ball(Vector3(0.44, 0.00, -0.15), 0.070, CREAM, 9, 7, 0.10)
 		_:
 			var coat := Color("f2b632")
 			m.ball(Vector3(0, 0.03, -0.01), Vector3(0.36, 0.20, 0.34), coat, 18, 9)
@@ -349,7 +354,7 @@ static func _neck(m: MeshKit, id: String) -> void:
 		_:  # Drawn for an animal's neck, and as good round a collar.
 			m.xf = COLLAR * Transform3D(Basis.from_scale(Vector3(0.232, 0.222, 0.212)), Vector3.ZERO)
 			Outfit._band(m, id)
-			m.xf = COLLAR * Transform3D(Basis.from_scale(Vector3.ONE * 0.222), Vector3(0, 0, 0.212))
+			m.xf = COLLAR * Transform3D(Basis.from_scale(Vector3.ONE * 0.205), Vector3(0, -0.035, 0.212))
 			Outfit._front(m, id)
 			m.xf = Transform3D.IDENTITY
 
