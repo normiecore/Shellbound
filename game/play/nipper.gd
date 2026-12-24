@@ -631,6 +631,10 @@ func _look_in() -> void:
 		patience = minf(LOOK_IN_SOON + LONGER * _pointed, LOOK_IN[-1])
 	if _still < patience or _calm < 0.9 or not _queue.is_empty() or _told == 0:
 		return
+	if _looked_in == 0 and int(game.sim.state.visit.number) > Guide.GIVE_FOR:  # Once a visit for each idea is a hand. More is nagging.
+		if _said_once.has("stuck " + _key(idea)):
+			return
+		_said_once["stuck " + _key(idea)] = true
 	_still = 0.0
 	_looked_in += 1
 	_pointed += int(is_ashore(idea.get("at", "")))

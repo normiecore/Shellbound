@@ -120,6 +120,8 @@ static func sow(sim: Sim, tile: Vector2i, now: float) -> Dictionary:
 	var square := at(sim, tile)
 	square.id = LAWN
 	square.placed_utc = now
+	if square.has("back"):  # Boards that were drawn are handed back as what they cost. The turf comes back too.
+		square.back[Groundwork.THING + SEED] = 1
 	sim.dirty = true
 	return square
 

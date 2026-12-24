@@ -345,6 +345,8 @@ static func change(sim: Sim, what: String, tile: Vector2i, now: float) -> String
 			return "full"
 		if not is_up(tile) and not at(sim, up(tile)).is_empty():
 			return "above"
+		if is_up(tile) and _cuts_off(sim, tile):
+			return "stairs"
 		take_down(sim, there)
 		return ""
 	var high := is_up(tile)
@@ -411,6 +413,22 @@ static func change(sim: Sim, what: String, tile: Vector2i, now: float) -> String
 	forget()
 	sim.dirty = true
 	return ""
+
+
+## Whether taking up this square would leave a floor beside it that no stairs lead to any more. One that has none now is no worse for it.
+static func _cuts_off(sim: Sim, tile: Vector2i) -> bool:
+	var left := floors(sim).duplicate()
+	for floor: Array in _joined(sim, left.keys()):
+		if tile in floor and not floor.any(func(t: Vector2i) -> bool: return is_stair(sim, t)):
+			return false
+	left.erase(tile)
+	var tiles := map(sim).duplicate()
+	tiles.erase(tile)
+	var there := sim.standing()
+	_solid = there[0]
+	_flat = there[1]
+	return _joined(sim, left.keys()).any(func(f: Array) -> bool:
+		return f.size() > 1 and f.any(func(t: Vector2i) -> bool: return t - tile in Rims.SIDES) and _best_stair(sim, tiles, f) == null)
 
 
 ## A room that grows keeps its roof.

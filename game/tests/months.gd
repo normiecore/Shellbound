@@ -38,6 +38,7 @@ const BRINGS := {"hut": "big_teapot", "boathouse": "ferry_bucket", "bath": "tin_
 const SECRET := {"ring": "s_teapot", "fern": "s_steps", "gap": "s_old_shell", "stones": "s_marks", "hook": "s_hook", "doorstep": "s_doorway"}
 const LISTENS := {"listen": "shell", "wind": "string", "plug": "plug"}
 const MOST_OF_ONE := 3  ## Of one thing, before somebody makes something else instead.
+const STAYS := ["fire_ring", "bread_oven", "washing_line", "sewing_basket"]  ## Used too often for anybody to pack them away.
 const BEDS := 30  ## Plants in a garden.
 const LONG_OPEN := 60  ## Visits a task may stand on the page without a step forward before it is worth a word.
 
@@ -276,6 +277,8 @@ func at_home() -> void:
 		Sites.put_in(sim, Sites.standing(sim), t)
 	if Tides.kind_of(Tides.waiting(sim)) in ["sea", "home"]:
 		tide()
+	if Tales.of(sim).sock == "held" and here_count(sim, "washing_line") == 0:
+		place(sim, "washing_line", t, r, sim.stored_count("washing_line") > 0)
 
 
 func tide() -> void:
@@ -325,13 +328,15 @@ func talk_to(who: String, where: String) -> void:
 func neighbours(place: String, busy: float) -> void:
 	var heard := 0
 	for id: String in Named.all():
-		if Named.place_of(sim, id) != place or heard >= maxi(1, roundi(2.0 * busy)):
+		if Named.place_of(sim, id) != place or heard >= maxi(1, roundi(4.0 * busy)):
 			continue
 		if Named.is_met(sim, id):
 			for c: Dictionary in Named.chapters(id):
 				if not Named.is_told(sim, id, c.id):
 					for w: Dictionary in c.get("after", []):
-						if w.has("did") and not Deeds.holds(sim, w):
+						for go in 9:  # As often as it takes, which a person sees by looking.
+							if not w.has("did") or Deeds.holds(sim, w):
+								break
 							Named.do(sim, w.did.get_slice(":", 0), w.did.get_slice(":", 1), t)
 					break
 		match Named.manner(sim, id, t):
@@ -404,8 +409,10 @@ func where_to() -> String:
 
 
 func news_at(place: String) -> bool:
-	return Named.all().keys().any(func(id: String) -> bool:
-		return Named.is_met(sim, id) and Named.place_of(sim, id) in [place, content.inland_of(place)] and Named.manner(sim, id, t) == "news")
+	if Folk.guests_at(sim, place).any(func(who: String) -> bool: return Folk.has_news(sim, who, place)):
+		return true
+	return Named.all().keys().any(func(id: String) -> bool:  # Somebody new shows from the beach too, so they count.
+		return Named.place_of(sim, id) in [place, content.inland_of(place)] and Named.manner(sim, id, t) == "news")
 
 
 func travel(to: String) -> void:
@@ -431,7 +438,7 @@ func down(light: String, busy: float) -> void:
 		return
 	var place: String = sim.state.crab.place
 	on_beach(place, light, busy)
-	if content.inland_of(place) != "" and content.places[content.inland_of(place)].phase == "first" and r.randf() < 0.7:
+	if content.inland_of(place) != "" and content.places[content.inland_of(place)].phase == "first" and (not sim.been_to(content.inland_of(place)) or r.randf() < 0.7):
 		sim.walk_in(t)
 		on_beach(sim.walked_in, light, busy)
 		sim.walk_out()
@@ -570,6 +577,8 @@ func place(home: Sim, id: String, now: float, luck: RandomNumberGenerator, store
 					return not home.place_stored(id, tile, turn, now).is_empty()
 		var most := {}
 		for item: Dictionary in stands:
+			if item.id in STAYS and here_count(home, item.id) < 2:
+				continue
 			if most.is_empty() or here_count(home, item.id) > here_count(home, most.id):
 				most = item
 		if most.is_empty() or here_count(home, most.id) < 2 and here_count(home, id) > 0:
@@ -588,7 +597,9 @@ func garden(busy: float) -> void:
 		plant(sim, hoped, t, r)
 	if sim.state.home.plants.size() >= BEDS:  # Nobody plants over the whole garden. They change something now and then.
 		if r.randf() < 0.3:
-			MakeSpace.lift_out(sim, pick(sim.state.home.plants), t)
+			var spare: Array = sim.state.home.plants.filter(func(p: Dictionary) -> bool: return p.id != hoped)
+			if not spare.is_empty():
+				MakeSpace.lift_out(sim, pick(spare), t)
 		return
 	var seeds: Array = sim.state.bag.seeds.keys()
 	seeds.sort_custom(func(a: String, b: String) -> bool: return grown_count(sim, a) < grown_count(sim, b))

@@ -79,7 +79,7 @@ static func new_visit(sim: Sim, now: float) -> void:
 static func draw(sim: Sim, now: float) -> String:
 	var t := of(sim)
 	var left: bool = not t.done and kind_of(t.now) == "find"
-	if _next_letter(sim, now) and not left:
+	if _next_letter(sim, now) and not left and t.now != "bottle":  # Whoever comes once a week would meet nothing but letters.
 		return "bottle"
 	var can: Array = all().keys().filter(func(id: String) -> bool:
 		return fits(sim, id) and id != t.now and not (kind_of(id) == "find" and (left or sim.is_walking())))
