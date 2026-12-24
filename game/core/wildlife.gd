@@ -130,6 +130,8 @@ static func candidates(place: String, light: String, weather := "clear", seats :
 		for where: Dictionary in all()[id].where:
 			if out.has(id) or not fits(where, place, light, weather) or not (int(seats.get("flowers", 0)) > 0 if where.spot == "flit" else ROOM.has(where.spot) or int(seats.get(where.spot, 0)) > 0):
 				continue
+			if where.has("on") and not (has.is_valid() and has.call("on:" + where.on)):  # Only for a piece of ground that has been drawn.
+				continue
 			if not where.has("likes") or has.is_valid() and (where.likes as Array).any(func(what: String) -> bool: return has.call(what)):
 				out[id] = where
 	return out
@@ -151,7 +153,7 @@ static func about(sim: Sim, place: String, light: String, weather := "clear", se
 	var add := func(id: String) -> void:
 		var spot: String = can[id].spot
 		left[spot] = int(left[spot]) - 1
-		out.append({"id": id, "kind": _kind(sim, id, r), "spot": spot, "count": r.randi_range(int(can[id].get("least", 1)), int(can[id].get("most", 1)))})
+		out.append({"id": id, "kind": _kind(sim, id, r), "spot": spot, "on": can[id].get("on", ""), "count": r.randi_range(int(can[id].get("least", 1)), int(can[id].get("most", 1)))})
 		can.erase(id)
 	var pick := func(ids: Array, weight: Callable) -> String:
 		var open := ids.filter(func(id: String) -> bool: return can.has(id) and int(left.get(can[id].spot, 0)) > 0)
@@ -180,6 +182,21 @@ static func about(sim: Sim, place: String, light: String, weather := "clear", se
 			break
 		add.call(next)
 	return out
+
+
+## Somebody who comes for a piece of ground that has just been drawn, as about() gives it, or {}. Those not met yet are first.
+static func who_comes_for(sim: Sim, ground: String, light: String, weather: String, but: Array, seed_: int) -> Dictionary:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_
+	var can := []
+	for id: String in all():
+		for where: Dictionary in all()[id].where:
+			if where.get("on") == ground and id not in but and fits(where, "home", light, weather):
+				can.append([(0.0 if all()[id].often == "rare" else 2.0 if not has_met(sim, id) else 1.0) + 0.5 * r.randf(), id, where])
+	if can.is_empty():
+		return {}
+	can.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	return {"id": can[0][1], "kind": _kind(sim, can[0][1], r), "spot": can[0][2].spot, "on": ground, "count": 1}
 
 
 ## Call once for each landing, after about(): keeps count of how long nobody new has come.

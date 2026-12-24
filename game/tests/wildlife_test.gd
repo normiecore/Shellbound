@@ -19,7 +19,7 @@ func check(ok: bool, what: String) -> void:
 
 func _initialize() -> void:
 	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
-	for test: String in ["data", "drawn", "who_comes", "nobody_leaves", "old_home", "a_month"]:
+	for test: String in ["data", "drawn", "who_comes", "ground_brings", "nobody_leaves", "old_home", "a_month"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -71,6 +71,28 @@ func test_who_comes() -> void:
 					check(Wildlife.all()[each.id].where.any(func(w: Dictionary) -> bool: return Wildlife.fits(w, place, light)), "%s belongs at %s by %s" % [each.id, place, light])
 					check(each.kind < Wildlife.all()[each.id].kinds.size(), "%s: a colouring there is" % each.id)
 	check(Wildlife.about(opening(), "long_sand", "day", "clear", {}).all(func(e: Dictionary) -> bool: return e.spot not in LOTS), "without a perch nobody perches")
+
+
+## Every ground in the Build tray has somebody who comes for it at any hour, and nobody comes for ground that isn't there.
+func test_ground_brings() -> void:
+	var sim := opening()
+	for ground: String in Groundwork.SURFACES:
+		check(Wildlife._data.words.grounds.has(ground) and Wildlife._data.words.short.has(ground), "there are words for %s" % ground)
+		for light: String in LIGHTS:
+			var who := Wildlife.who_comes_for(sim, ground, light, "clear", [], 3)
+			check(not who.is_empty() or ground == "grass" and light == "night", "somebody comes for %s by %s" % [ground, light])
+			check(who.is_empty() or Wildlife.all()[who.id].often != "rare", "and not the rare one first")
+	for visit in 60:
+		sim.state.visit.number = visit
+		for each: Dictionary in Wildlife.about(sim, "home", LIGHTS[visit % 4], "clear", LOTS, 4, func(what: String) -> bool: return what == "on:moss"):
+			check(each.on in ["", "moss"], "%s doesn't come for %s that isn't there" % [each.id, each.on])
+	sim.state.home.items.clear()
+	for x in 4:
+		sim.state.home.items.append({"id": "ground_sand", "uid": 900 + x, "tile": [x, 2], "turn": 0, "back": {}})
+	check(Groundwork.patches(sim).keys() == ["sand"], "four squares together are a patch")
+	sim.state.home.items.pop_at(1)
+	Groundwork._known_of = []
+	check(Groundwork.patches(sim).is_empty(), "and three are not")
 
 
 func test_nobody_leaves() -> void:

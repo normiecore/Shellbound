@@ -11,10 +11,10 @@ const CLOSER := 0.72  ## How far the view comes in, so that a square is wide eno
 const LIFT := 2.9  ## How far the garden is raised above the tray.
 const SLIP := 9.0  ## Points a finger slides on the tray before it pulls the row along.
 const STEP := 9.0  ## Points between the places looked at along a drag.
-const NAMES := {"boards": "Boards", "grass": "Grass", "sand": "Sand", "stone": "Stone", "moss": "Moss", "soil": "Soil", "path": "Path", "deck": "Decking", "checker_tile": "Checked", "mosaic": "Mosaic",
+const NAMES := {"boards": "Boards", "grass": "Grass", "sand": "Sand", "stone": "Stone", "moss": "Moss", "soil": "Soil", "water": "Pond", "path": "Path", "deck": "Decking", "checker_tile": "Checked", "mosaic": "Mosaic",
 	"wall_timber": "Timber", "wall_stone": "Stone", "wall_lime": "Plaster", "wall_reed": "Reed", "roof_shingle": "Shingles", "roof_tile": "Tiles", "roof_thatch": "Thatch", "roof_turf": "Turf",
 	"side_door": "Door", "side_window": "Window", "side_wall": "Wall", "side_open": "Open"}
-const MATTER := {"boards": "wood", "stone": "stone", "path": "stone", "deck": "wood", "checker_tile": "stone", "mosaic": "stone",
+const MATTER := {"boards": "wood", "stone": "stone", "water": "stone", "path": "stone", "deck": "wood", "checker_tile": "stone", "mosaic": "stone",
 	"wall_timber": "wood", "wall_stone": "stone", "wall_lime": "stone", "wall_reed": "wood", "roof_shingle": "wood", "roof_tile": "stone", "roof_thatch": "wood", "remove_house": "wood"}
 const TABS := ["Ground", "Walls", "Roof", "Doors"]
 const TAB := 34.0  ## How high a tab stands out of the tray.
@@ -452,8 +452,14 @@ func _widest() -> float:
 	return maxf(0.0, choices().size() * _each() + 16.0 - _layer.get_viewport_rect().size.x)
 
 
+## All of them side by side if they fit. Otherwise the last to show is cut in half, so that it's plain there are more.
 func _each() -> float:
-	return maxf(CHIP if tab == 0 else (_layer.get_viewport_rect().size.x - 16.0) / choices().size(), Paper.pt(14) * 4.2)
+	var wide := _layer.get_viewport_rect().size.x - 16.0
+	var least := Paper.pt(14) * 3.7
+	var n := choices().size()
+	if wide / n >= least:
+		return wide / n if tab > 0 else minf(CHIP, wide / n)
+	return wide / (floorf(wide / maxf(least, CHIP) - 0.5) + 0.5)
 
 
 func _head() -> float:

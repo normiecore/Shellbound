@@ -3,7 +3,7 @@ extends "res://tests/space_test.gd"
 
 
 func _initialize() -> void:
-	for test: String in ["past_the_edge", "on_the_lawn", "back_again", "older_boards", "roots", "purse", "together", "pieces", "limit", "kept", "damaged", "visited", "lose_nothing", "terraces"]:
+	for test: String in ["past_the_edge", "on_the_lawn", "back_again", "older_boards", "roots", "pond", "purse", "together", "pieces", "limit", "kept", "damaged", "visited", "lose_nothing", "terraces"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -56,7 +56,7 @@ func test_on_the_lawn() -> void:
 func test_back_again() -> void:
 	var sim := rich()
 	var row := [Vector2i(6, 1), Vector2i(7, 1), Vector2i(3, 3)]
-	for what: String in Groundwork.SURFACES:
+	for what: String in Groundwork.SURFACES.filter(func(s: String) -> bool: return s != "water"):  # That has a test of its own.
 		draw(sim, what, row)
 		check(row.all(func(t: Vector2i) -> bool: return Groundwork.what_is(sim, t) == what), "all %s" % what)
 	put(sim, "lantern", Vector2i(7, 1))
@@ -97,6 +97,21 @@ func test_roots() -> void:
 	grow(sim, "taro", Vector2i(1, 1))
 	check(Groundwork.change(sim, "stone", Vector2i(1, 1), START) == "full" and Groundwork.change(sim, "moss", Vector2i(1, 1), START) == "", "and it is not paved under them")
 	check(Groundwork.change(sim, Groundwork.REMOVE, Vector2i(1, 1), START) == "" and not sim.plant_at(Vector2i(1, 1)).is_empty(), "a plant stays when it is lawn again")
+
+
+func test_pond() -> void:
+	var sim := rich()
+	put(sim, "lantern", Vector2i(3, 3))
+	check(Groundwork.change(sim, "water", Vector2i(3, 3), START) == "full", "no pond under a lantern")
+	draw(sim, "water", [Vector2i(4, 3), Vector2i(6, 3)])
+	check(purse(sim) == [20, 16, 20] and Groundwork.is_wet(sim, Vector2i(4, 3)) and Groundwork.is_wet(sim, Vector2i(6, 3)), "two stones a square, past the edge too")
+	check(put(sim, "lantern", Vector2i(4, 3)).is_empty() and put(sim, "rug", Vector2i(4, 3)).is_empty() and not sim.can_plant(Vector2i(4, 3)), "nothing stands, lies or grows in it")
+	check(House.change(sim, "wall_timber+shingle", Vector2i(4, 3), START) != "", "and no room is built on it")
+	check(not MakeSpace.would_fit(sim, "bench", Vector2i(3, 3), 0), "nothing makes way for a bench that would stand in it")
+	var lamp := sim.item_at(Vector2i(3, 3))
+	check(not Groups.fits(sim, Groups.in_the_way(sim, [lamp]), [{"thing": lamp, "tile": Vector2i(4, 3), "turn": 0}]), "and nothing is carried into it")
+	draw(sim, "moss", [Vector2i(4, 3)])
+	check(purse(sim) == [20, 18, 19] and Groundwork.what_is(sim, Vector2i(4, 3)) == "moss", "it is filled in with whatever is drawn over it")
 
 
 func test_purse() -> void:
@@ -188,7 +203,7 @@ func test_lose_nothing() -> void:
 	for i in 400:
 		var from: Vector2i = tiles[rng.randi() % tiles.size()]
 		var row := range(rng.randi_range(1, 5)).map(func(j: int) -> Vector2i: return from + Vector2i(j, 0))
-		var what: String = (Groundwork.SURFACES + [Groundwork.REMOVE])[rng.randi() % 7]
+		var what: String = (Groundwork.SURFACES + [Groundwork.REMOVE])[rng.randi() % 8]
 		var stroke := Groundwork.Stroke.new(sim, what, START)
 		for tile: Vector2i in row:
 			stroke.add(tile)

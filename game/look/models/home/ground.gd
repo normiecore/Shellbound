@@ -4,13 +4,13 @@ extends RefCounted
 
 const HEIGHT := {"picket_fence": 0.80, "hedge": 0.72, "gate": 0.95, "deck": 0.055, "mosaic": 0.05, "checker_tile": 0.055, "sand_garden": 0.42,
 	"round_rug": 0.05, "long_mat": 0.05, "picnic_blanket": 0.36, "bunting": 2.30,
-	"boards": 0.06, "grass_seed": 0.30, "lawn": 0.12, "ground_boards": 0.02, "ground_sand": 0.03, "ground_stone": 0.02, "ground_moss": 0.07, "ground_soil": 0.03, "log_edging": 0.13, "pebble_edging": 0.13}
+	"boards": 0.06, "grass_seed": 0.30, "lawn": 0.12, "ground_boards": 0.02, "ground_sand": 0.03, "ground_stone": 0.02, "ground_moss": 0.07, "ground_soil": 0.03, "ground_water": 0.06, "log_edging": 0.13, "pebble_edging": 0.13}
 const FLOOR := Vector3(0, -0.23, 0)  ## Sitting on something flat, from the middle of a tile.
 const SEATS := {"round_rug": [[FLOOR, 0.0, "floor"]], "long_mat": [[FLOOR, 0.0, "floor"]], "picnic_blanket": [[FLOOR, 0.0, "floor"]]}
 const UNDER := {"picket_fence": [0.60, 0.20, 0.70], "hedge": [0.62, 0.42, 0.82], "gate": [[-0.44, 0, 0.17, 0.17, 0.75], [0.44, 0, 0.17, 0.17, 0.75], [0, 0, 0.5, 0.14, 0.35]],
 	"deck": [0.62, 0.62, 0.45], "mosaic": [0.62, 0.62, 0.35], "checker_tile": [0.62, 0.62, 0.35], "sand_garden": [1.18, 1.18, 0.75], "round_rug": [1.16, 1.16, 0.45],
 	"long_mat": [1.65, 0.56, 0.42], "picnic_blanket": [1.12, 1.12, 0.40], "bunting": [[-1.38, 0, 0.28, 0.28, 0.75], [1.38, 0, 0.28, 0.28, 0.75]],
-	"boards": [], "lawn": [], "ground_boards": [], "ground_sand": [], "ground_stone": [], "ground_moss": [], "ground_soil": [], "log_edging": [[0, -0.5, 0.52, 0.12, 0.55]], "pebble_edging": [[0, -0.5, 0.52, 0.12, 0.5]]}
+	"boards": [], "lawn": [], "ground_boards": [], "ground_sand": [], "ground_stone": [], "ground_moss": [], "ground_soil": [], "ground_water": [], "log_edging": [[0, -0.5, 0.52, 0.12, 0.55]], "pebble_edging": [[0, -0.5, 0.52, 0.12, 0.5]]}
 const TOUCH := {"gate": [Vector3(0, 0.45, 0), Vector3(-0.35, 0.5, 0), Vector3(0.35, 0.5, 0)],
 	"sand_garden": [Vector3(0, 0.08, 0), Vector3(-0.6, 0.1, -0.6), Vector3(0.6, 0.1, -0.6), Vector3(-0.6, 0.1, 0.6), Vector3(0.6, 0.1, 0.6)],
 	"bunting": [Vector3(0, 1.80, 0), Vector3(-0.75, 1.85, 0), Vector3(0.75, 1.85, 0), Vector3(-1.38, 1.1, 0), Vector3(1.38, 1.1, 0)],
@@ -22,21 +22,38 @@ const PAINT := {"picket_fence": Joins.WHITE, "gate": HomeKit.SEA, "mosaic": Home
 const MOVES := {"gate": {"left": Vector3(-0.40, 0, 0), "right": Vector3(0.40, 0, 0)}, "sand_garden": {"rake": Vector3(0.86, 0.17, 0)}, "bunting": {"flags": Vector3(0, 2.12, 0)}}
 const MATTER := {"picket_fence": "wood", "hedge": "earth", "gate": "wood", "deck": "wood", "mosaic": "stone", "checker_tile": "stone", "sand_garden": "stone",
 	"round_rug": "cloth", "long_mat": "cloth", "picnic_blanket": "cloth", "bunting": "wood",
-	"boards": "wood", "grass_seed": "earth", "lawn": "earth", "ground_boards": "wood", "ground_sand": "earth", "ground_stone": "stone", "ground_moss": "earth", "ground_soil": "earth", "log_edging": "wood", "pebble_edging": "stone"}
+	"boards": "wood", "grass_seed": "earth", "lawn": "earth", "ground_boards": "wood", "ground_sand": "earth", "ground_stone": "stone", "ground_moss": "earth", "ground_soil": "earth", "ground_water": "stone", "log_edging": "wood", "pebble_edging": "stone"}
+const WATER := {"ground_water": 0.02}  ## Where its surface is.
 const PATTERNS := ["", "rings", "spiral", "scales"]  ## What the sand can be raked into. The first is waves.
 const ROCKS := [[Vector3(-0.36, 0, -0.30), 0.20, 0.30], [Vector3(0.38, 0, -0.12), 0.15, 0.17], [Vector3(-0.08, 0, 0.42), 0.13, 0.12]]  ## Where, how wide, how tall.
 const DISHES := [Vector3(0.10, 0.045, 0.05), Vector3(-0.22, 0.045, 0.02), Vector3(-0.02, 0.045, -0.26)]  ## Where bowls stand on the blanket.
 const GRID := Color("efe4cd")
 
 
-## Which sides of a square of ground are its edge, and whether its grass is new.
+## Which sides of a square of ground are its edge, and whether its grass is new. A pond has a bank where it ends.
 static func state(thing: Dictionary, sim: Sim) -> String:
+	if thing.id == Groundwork.WATER:
+		return str(banks(thing, sim))
+	if Groundwork.is_surface(thing.id):
+		return "under" if _is_under(thing, sim) else ""
 	if thing.id not in [Land.BOARDS, Land.LAWN]:
 		return ""
 	return "%s %s" % [Land.edges(sim, Sim.tile_of(thing)), thing.id == Land.LAWN and Land.is_thin(thing, sim.state.last_seen_utc)]
 
 
+static func banks(thing: Dictionary, sim: Sim) -> Array:
+	var tile := Sim.tile_of(thing)
+	return range(4).filter(func(i: int) -> bool: return not Groundwork.is_wet(sim, tile + Land.WAYS[i]) or sim.terrace_of(tile + Land.WAYS[i]) != sim.terrace_of(tile))
+
+
+## Whether something stands or grows on this ground, so that little of it is seen.
+static func _is_under(thing: Dictionary, sim: Sim) -> bool:
+	return thing.id != Groundwork.WATER and not sim.is_bare(Sim.tile_of(thing))
+
+
 static func drawn(thing: Dictionary, sim: Sim) -> String:
+	if Groundwork.is_surface(thing.id) and _is_under(thing, sim):
+		return thing.id + "~under"
 	if thing.id == Land.LAWN and not sim.item_at(Sim.tile_of(thing), true).is_empty():  # Nothing comes up through a rug.
 		return "lawn~flat"
 	if thing.id == Land.LAWN and Land.is_thin(thing, sim.state.last_seen_utc):
@@ -57,6 +74,12 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 				edge.rotation.y = -side * PI * 0.5
 				if part == "boards~edge":
 					edge.set_meta("bed", thing.id == Land.LAWN)
+	elif thing.id == Groundwork.WATER:
+		var tile := Sim.tile_of(thing)
+		for side: int in banks(thing, sim):
+			look.put_mesh(ObjectModels.get_mesh("ground_water~bank"), node, Vector3.ZERO, false).rotation.y = -side * PI * 0.5
+		if posmod(tile.x * 5 + tile.y * 3, 7) in [0, 3]:
+			look.put_mesh(ObjectModels.get_mesh("ground_water~lily"), node, Vector3.ZERO, false).rotation.y = tile.x * 1.3 + tile.y
 	elif thing.id == "gate":
 		swing(node, float(HomeSet.own(thing, "open", 0)))
 	elif thing.id == "picnic_blanket":
@@ -73,7 +96,7 @@ static func swing(gate: Node3D, k: float) -> void:
 
 static func make_more() -> void:
 	Joins.make_all()
-	for part: String in ["boards~edge", "lawn~edge", "lawn~new", "lawn~flat"]:
+	for part: String in ["boards~edge", "lawn~edge", "lawn~new", "lawn~flat", "ground_water~bank", "ground_water~lily", "ground_boards~under", "ground_sand~under", "ground_stone~under", "ground_moss~under", "ground_soil~under"]:
 		ObjectModels.get_mesh(part)
 	for how: String in PATTERNS.slice(1):
 		ObjectModels.get_mesh("sand_garden~" + how)
@@ -216,6 +239,8 @@ static func _checker_tile(m: MeshKit) -> void:
 # --- More garden --------------------------------------------------------------------------------------------------------
 
 const SOD := -0.065  ## How far the boards lie below the top of the grass on them.
+const FLAG_TONES := [Color("c9c1af"), Color("bdb5a3"), Color("d3cbb9"), Color("b6b0a2"), Color("c4b8a0")]
+const FLAGS: Array[Rect2] = [Rect2(0.0, 0.0, 0.58, 0.36), Rect2(0.58, 0.0, 0.42, 0.66), Rect2(0.0, 0.36, 0.30, 0.64), Rect2(0.30, 0.36, 0.28, 0.30), Rect2(0.30, 0.66, 0.70, 0.34)]
 const PLANKS := [Color("b9925f"), Color("c49d6c"), Color("ad8757"), Color("bf9664"), Color("b48d5e")]
 
 
@@ -311,13 +336,11 @@ static func _ground_sand(m: MeshKit) -> void:
 
 static func _ground_stone(m: MeshKit) -> void:
 	_sheet(m, "soil", Color("9c9484"), 0.006)
-	var tones := [Color("c9c1af"), Color("bdb5a3"), Color("d3cbb9"), Color("b6b0a2"), Color("c4b8a0")]
-	var flags := [Rect2(0.0, 0.0, 0.58, 0.36), Rect2(0.58, 0.0, 0.42, 0.66), Rect2(0.0, 0.36, 0.30, 0.64), Rect2(0.30, 0.36, 0.28, 0.30), Rect2(0.30, 0.66, 0.70, 0.34)]
-	for i in flags.size():
+	for i in FLAGS.size():
 		m.part(2 + i / 2, "set")
-		var r: Rect2 = flags[i].grow(-0.012)
+		var r: Rect2 = FLAGS[i].grow(-0.012)
 		m.stuff = "stone"
-		m.box(Vector3(r.get_center().x - 0.5, 0.004, r.get_center().y - 0.5), Vector3(r.size.x, 0.028, r.size.y), m.vary(tones[i % 5], 0.03), Vector3.ZERO, 0.004)
+		m.box(Vector3(r.get_center().x - 0.5, 0.004, r.get_center().y - 0.5), Vector3(r.size.x, 0.028, r.size.y), m.vary(FLAG_TONES[i], 0.03), Vector3.ZERO, 0.004)
 	m.stuff = ""
 
 
@@ -602,3 +625,70 @@ static func _bunting__flags(m: MeshKit) -> void:
 			var tip := (a + b) * 0.5 - Vector3(0, 0.235, 0)
 			return top.lerp(tip, v) + Vector3(0, 0, 0.022 * sin(u * PI * 2.0 + i) * sin(v * PI) + 0.004), func(_u: float, v: float, _p: Vector3) -> Color: return color.darkened(0.14) if v < 0.12 else color,
 			false, false, func(_u: float, v: float) -> float: return 0.035 * v)
+
+
+## Seen from above, so it is one sheet: dark in the middle of a pond, and pale along the bank.
+static func _ground_water(m: MeshKit) -> void:
+	m.keep_shape = true
+	m.part(1, "set")
+	m.surf(4, 4, func(u: float, v: float) -> Vector3: return Vector3(u - 0.5, 0.014, v - 0.5), func(u: float, v: float, _p: Vector3) -> Color:
+			return Color("4a9c98").lerp(Color("8ccdb8"), 0.45 * (0.5 + 0.5 * sin(u * TAU) * sin(v * TAU))), false, false)
+
+
+static func _ground_water_bank(m: MeshKit) -> void:
+	m.keep_shape = true
+	m.part(1, "set")
+	m.surf(5, 2, func(u: float, v: float) -> Vector3: return Vector3(u - 0.5, 0.017, -0.5 + v * (0.30 + 0.05 * sin(u * PI))), func(_u: float, v: float, _p: Vector3) -> Color:
+			return Color("d3efdc").lerp(Color("59a8a2"), smoothstep(0.1, 1.0, v)), false, false)
+	m.part(2, "set")
+	m.stuff = "stone"
+	for i in 5:
+		var big := 0.5 + 0.5 * sin(i * 2.7 + 0.6)
+		m.ball(Vector3(-0.42 + i * 0.21, 0.004, -0.47 + 0.03 * sin(i * 4.1)), Vector3(0.115 + 0.02 * big, 0.045 + 0.025 * big, 0.075 + 0.02 * big), m.vary(HomeKit.STONE.lerp(Color("8f8478"), big * 0.6), 0.04), 7, 4, 0.06)
+	m.stuff = ""
+
+
+static func _ground_water_lily(m: MeshKit) -> void:
+	m.keep_shape = true
+	m.part(1, "hang")
+	for i in 3:  # A ring or two going out from it.
+		var r := 0.27 + 0.055 * i
+		m.surf(9, 1, func(u: float, v: float) -> Vector3: return Vector3(cos(u * 1.7 + i * 2.1) * (r + 0.012 * v), 0.020, sin(u * 1.7 + i * 2.1) * (r + 0.012 * v)), Color("d3efdc"), false, false)
+	for each: Array in [[Vector3(-0.12, 0.026, 0.08), 0.15], [Vector3(0.15, 0.024, -0.10), 0.11]]:
+		m.surf(9, 1, func(u: float, v: float) -> Vector3:
+			var a := 0.35 + u * (TAU - 0.7)
+			return each[0] + Vector3(cos(a), 0.05 * (1.0 - v), sin(a)) * (each[1] as float) * (1.0 - v), Color("5f9a4a"), false, false)
+	m.daisy(Vector3(-0.10, 0.05, 0.08), 0.055, Color("fbdce4"), Color("f6d36b"), 7)
+
+
+# The same grounds with something on them: flat, without what lies about, because a full garden has a hundred of them.
+
+
+static func _ground_sand_under(m: MeshKit) -> void:
+	_sheet(m, "sand", Color("ecd3a0"), 0.012)
+
+
+static func _ground_moss_under(m: MeshKit) -> void:
+	_sheet(m, "moss", Color("5f8a4c"), 0.012)
+
+
+static func _ground_soil_under(m: MeshKit) -> void:
+	_sheet(m, "soil", Color("7a5540"), 0.012)
+
+
+static func _ground_boards_under(m: MeshKit) -> void:
+	_sheet(m, "soil", Color("5d4630"), 0.004)
+	for i in 5:
+		_flat(m, "wood", Rect2(0.0, 0.006 + i * 0.2, 1.0, 0.188), m.vary(PLANKS[i], 0.03))
+
+
+static func _ground_stone_under(m: MeshKit) -> void:
+	_sheet(m, "soil", Color("9c9484"), 0.006)
+	for i in FLAGS.size():
+		_flat(m, "stone", FLAGS[i].grow(-0.012), m.vary(FLAG_TONES[i], 0.03))
+
+
+static func _flat(m: MeshKit, stuff: String, r: Rect2, tone: Color) -> void:
+	m.stuff = stuff
+	m.surf(1, 1, func(u: float, v: float) -> Vector3: return Vector3(r.position.x - 0.5 + u * r.size.x, 0.018, r.position.y - 0.5 + v * r.size.y), tone, false, false)
+	m.stuff = ""

@@ -714,14 +714,14 @@ func call_to_drink(bowl: Vector2i, seconds: float) -> void:
 func _parade() -> Vector3:
 	if _drink_for > 0.0 and sim.item_at(_drink_at).get("id") in ["water_bowl", "tin_bath"]:
 		for d: Vector2i in [Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1)]:
-			if sim.terrace_of(_drink_at + d) == sim.terrace_of(_drink_at) and sim.item_at(_drink_at + d).is_empty() and sim.plant_at(_drink_at + d).is_empty():
+			if sim.terrace_of(_drink_at + d) == sim.terrace_of(_drink_at) and sim.is_bare(_drink_at + d):
 				parade_tile = _drink_at + d
 				return tile_middle(parade_tile)
 	for plant: Dictionary in sim.state.home.plants:
 		if plant.id == "pigface":
 			var tile := Sim.tile_of(plant)
 			for d: Vector2i in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1), Vector2i(0, 2), Vector2i(2, 0), Vector2i(-2, 0)]:
-				if sim.terrace_of(tile + d) == plant.get("level", sim.terrace_of(tile)) and sim.item_at(tile + d).is_empty() and sim.plant_at(tile + d).is_empty():
+				if sim.terrace_of(tile + d) == plant.get("level", sim.terrace_of(tile)) and sim.is_bare(tile + d):
 					parade_tile = tile + d
 					return tile_middle(tile + d)
 			return tile_middle(tile) + Vector3(0, 0, 0.72)
@@ -748,7 +748,7 @@ func _bask(node: Node3D, watcher: Vector3) -> void:
 	node.position = things[_basking].position + Vector3(0, 0.17, 0)
 	for d: Vector2i in [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, 1)]:
 		var tail := tile + d
-		if sim.terrace_of(tail) == sim.terrace_of(tile) and sim.plant_at(tail).is_empty() and sim.item_at(tail).is_empty():
+		if sim.terrace_of(tail) == sim.terrace_of(tile) and sim.is_bare(tail):
 			node.rotation.y = atan2(-d.x, -d.y)
 			return
 
@@ -793,7 +793,7 @@ func _commute(node: Node3D, dt: float, watcher: Vector3, night: bool) -> void:
 			continue
 		var turned := Basis(Vector3.UP, -int(item.turn) * PI * 0.5)
 		var front := Sim.tile_of(item) + Vector2i(roundi((turned * Vector3.BACK).x), roundi((turned * Vector3.BACK).z))
-		var room := sim.terrace_of(front) == sim.terrace_of(Sim.tile_of(item)) and sim.item_at(front).is_empty() and sim.plant_at(front).is_empty()
+		var room := sim.terrace_of(front) == sim.terrace_of(Sim.tile_of(item)) and sim.is_bare(front)
 		var goal: Vector3 = things[int(item.uid)].position + turned * Vector3(0, 0, 0.86 if night and room else 0.40)
 		goal = Shore.out_of_the_way(goal, watcher) if night else goal
 		node.position = goal if node.position == Vector3.ZERO or _moved_house(node, goal) else node.position.move_toward(goal, 0.02)
@@ -842,7 +842,7 @@ func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_movi
 				# They line up facing the way the crab faces, and march on the spot when it walks.
 				# Two by two, on a free tile beside the pigface, and they shuffle out of the way of anybody's feet.
 				node.position = node.position.lerp(_parade(), 1.0 if dt == 0.0 or node.position == Vector3.ZERO else 1.0 - exp(-dt * 4.0))
-				node.visible = sim.item_at(parade_tile).is_empty() and sim.plant_at(parade_tile).is_empty()
+				node.visible = sim.is_bare(parade_tile)
 				for i in node.get_child_count():
 					var c := node.get_child(i)
 					var beat := maxf(0.0, sin(time * (5.0 if crab_is_moving else 1.4) - i * 0.4))

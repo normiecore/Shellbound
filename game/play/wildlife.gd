@@ -9,6 +9,7 @@ const PLACES := 60  ## Tiles are never further out to sea than this.
 const BETWEEN := 22.0  ## Seconds of quiet between two animals being introduced. It is a calm island.
 const ARRIVING := 30.0  ## Seconds.
 const BESIDE := 2.5
+const MOST_AT_HOME := 6
 var game: Node
 var page: AnimalBook
 var ashore := {}  ## Shore to its Critters.
@@ -18,6 +19,8 @@ var going_by: GoingBy
 var _home: Home
 var _shown := {}  ## Critters to what they were laid out for.
 var _laid := 0  ## How the garden was laid out when it was last looked at.
+var _patches := {}  ## Pieces of drawn ground there were when it was last looked at.
+var _came := {}  ## Grounds that somebody has already come for on this visit.
 var _look_in := 0.0  ## Seconds until it is looked at again.
 var _drawn := {}  ## Who is about, by place, visit and light, so that looking twice gives the same.
 var _still := 0.0  ## Seconds the player has not moved.
@@ -42,6 +45,7 @@ func build() -> void:
 ## A new visit, or another home.
 func begin() -> void:
 	_drawn.clear()
+	_came.clear()
 	_shown.clear()
 	for beach: Variant in ashore:
 		if is_instance_valid(ashore[beach]):
@@ -245,8 +249,10 @@ func _look_after_home(dt: float) -> void:
 	var key := "home %d %s" % [int(game.sim.state.visit.number), light]
 	if _shown.get(at_home, "") != key:
 		at_home.seats = Haunts.home_seats(_home, game.sim)
+		_patches = Groundwork.patches(game.sim)
+		at_home.set_grounds(_patches, _pond())
 		if not _drawn.has(key):
-			_drawn[key] = [] if game.sim.is_first_visit() else Wildlife.about(game.sim, "home", light, weather(), at_home.seat_count(), -1, _grows)
+			_drawn[key] = [] if game.sim.is_first_visit() else Wildlife.about(game.sim, "home", light, weather(), at_home.seat_count(), Wildlife.HOW_MANY.home + mini(_patches.size(), 2), _grows)
 		_shown[at_home] = key
 		_laid = 0
 		var list: Array = _drawn[key]
@@ -274,10 +280,40 @@ func _keep_up(dt: float) -> void:
 		return
 	_laid = laid
 	at_home.shut = _not_for_them()
+	_look_at_ground()
 	for one in at_home.ones + at_home._coming:
+		if one.spot in Critters.SWIMS:
+			continue
 		for t: Vector2i in one.range_:
 			if not at_home.shut.has(t) and not game.open_at_home(t):
 				at_home.shut[t] = true
+
+
+## Height of the pond, in the garden's own space.
+func _pond() -> float:
+	return _home.tile_middle(_patches.water[0]).y + 0.02 if _patches.has("water") else 0.0
+
+
+## The first time on a visit that a piece of ground is large enough, somebody who likes it comes at once.
+func _look_at_ground() -> void:
+	var had := _patches
+	_patches = Groundwork.patches(game.sim)
+	if _patches == had:
+		return
+	at_home.set_grounds(_patches, _pond())
+	for ground: String in _patches:
+		if had.has(ground) or _came.has(ground):
+			continue
+		_came[ground] = true
+		var here: Array = (at_home.ones + at_home._coming + at_home._due).map(func(one: Critters.One) -> String: return one.id)
+		var who := Wildlife.who_comes_for(game.sim, ground, game.light_now(), weather(), here, hash([ground, game.sim.state.save_id, int(game.sim.state.visit.number)]))
+		if who.is_empty() or here.size() >= MOST_AT_HOME:
+			continue
+		at_home.add_one(who, _not_for_them(), Wildlife.is_friendly(game.sim, who.id), game.light_now())
+		if not game.sim.seen("came_" + ground):
+			game.sim.mark_seen("came_" + ground)
+			var words: Dictionary = Wildlife._data.words
+			game.nipper.later_here((words.came as String).format({"name": Wildlife.all()[who.id].name, "ground": words.short[ground]}))
 
 
 ## Where the small ones line up.
@@ -287,6 +323,8 @@ func _not_for_them() -> Dictionary:
 
 ## Whether something grows or stands in the garden: its name, or one of its tags.
 func _grows(what: String) -> bool:
+	if what.begins_with("on:"):
+		return _patches.has(what.trim_prefix("on:"))
 	var state: Dictionary = game.sim.state.home
 	return state.plants.any(func(p: Dictionary) -> bool: return int(p.stage) >= 2 and (p.id == what or what in game.content.plants.get(p.id, {}).get("tags", []))) \
 			or state.items.any(func(i: Dictionary) -> bool: return i.id == what or what in game.content.objects.get(i.id, {}).get("tags", []))
