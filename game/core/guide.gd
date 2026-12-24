@@ -67,13 +67,32 @@ static func _ashore(sim: Sim, out: Array) -> void:
 	_stories(sim, place, out)
 	if pool != "" and not sim.been_to(pool):
 		_add(out, "pool", "path")
-	if place == "green_pool" and "s_steps" not in sim.state.secrets:
-		_add(out, "fern", "secret")
+	elif pool == "green_pool" and not sim.state.people.has("olive"):
+		_add(out, "pool_again", "path")
+	if place == "green_pool":
+		_pool(sim, out)
 	if Berg.is_at(sim, place) and not Berg.lying(sim, false).is_empty():
 		_add(out, "ice", "berg")
 	_add(out, "back" if sim.walked_in != "" else "climb", "crab")
 	if short <= 0 and lying > 0:
 		_add(out, "extra", "pickup")
+
+
+## The Green Pool: the fern, whoever has hung towels up, the four frogs, and what is there once the water is down.
+static func _pool(sim: Sim, out: Array) -> void:
+	if "s_steps" not in sim.state.secrets:
+		_add(out, "fern", "secret")
+	if not sim.state.people.has("olive"):
+		_add(out, "olive", "olive")
+	if not sim.seen("pool_low"):
+		if "s_steps" in sim.state.secrets:
+			var aims: Array = sim.state.get("quiet", {}).get("frogs", {}).get("aims", [])
+			var wet := 0  # The one the water has got to.
+			while wet < mini(aims.size(), 3) and int(aims[wet]) == 2:
+				wet += 1
+			_add(out, "frogs", "spot:frog_%d" % (wet + 1))
+	elif not sim.seen("bath"):
+		_add(out, "bath", "spot:steps")
 
 
 ## What is going on at the headland and in the cove.

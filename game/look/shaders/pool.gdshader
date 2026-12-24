@@ -12,6 +12,9 @@ global uniform float g_night;
 global uniform vec2 g_fog;
 uniform sampler2D waves : repeat_enable, filter_linear_mipmap;  // Slope, crest strokes and a net of light, as on the sea.
 uniform float rain = 0.0;
+uniform float sink = 0.0;  // How far the water has been let down, in metres.
+uniform float from_behind = 0.0;  // 1 for somebody who has gone in behind the fall.
+uniform vec4 drips[4];  // Where a stone frog spits into it: x, z, how long for, and how much.
 uniform vec4 steps = vec4(0.0);  // x and z of the top step in the landing's space, and 1 once they are found.
 varying vec3 world_pos;
 varying vec3 here;
@@ -20,8 +23,13 @@ void vertex() {
 	if (COLOR.g > 0.5) {  // The sides of the fall wander a little, as water does over stone.
 		VERTEX.x *= 1.0 + COLOR.r * (0.09 * sin(VERTEX.y * 1.5 + VERTEX.x * 1.4) + 0.03 * sin(VERTEX.y * 2.9 - VERTEX.x * 2.0 + TIME * 0.9));
 	}
+	if (COLOR.g < 0.5) {
+		VERTEX.y -= sink * step(VERTEX.z, -11.9);  // The outlet in front of the stepping stones keeps its water.
+	} else if (VERTEX.z < -15.0) {
+		VERTEX.y -= sink * COLOR.b;
+	}
 	here = VERTEX;
-	if (COLOR.g > 0.5 && VERTEX.z < -15.0) {  // Looking out to sea, the fall sinks away, or it would fill the picture.
+	if (COLOR.g > 0.5 && VERTEX.z < -15.0 && from_behind < 0.5) {  // Looking out to sea, the fall sinks away, or it would fill the picture.
 		float eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).z;
 		VERTEX.y = mix(VERTEX.y, 0.25, smoothstep(-19.5, -21.0, eye));
 	}
@@ -52,6 +60,10 @@ void fragment() {
 		col = mix(col, slip, smoothstep(0.30, 0.34 + px, strand));
 		float foot = COLOR.b + 0.20 * (a.a - 0.5) + 0.10 * (b.a - 0.5);
 		col = mix(col, slip, smoothstep(0.93, 0.95, foot));
+		if (from_behind > 0.5) {  // Lit from the other side, with the pool to be seen between the strands.
+			if (strand < 0.115) discard;
+			col = mix(col, slip * 1.1, 0.35);
+		}
 	} else {
 		vec4 a = texture(waves, p * 0.070 + vec2(TIME * 0.0050, TIME * 0.0065));
 		vec4 b = texture(waves, p.yx * 0.113 + vec2(-TIME * 0.0075, TIME * 0.0060));
@@ -67,10 +79,15 @@ void fragment() {
 		if (steps.z > 0.0) {
 			vec2 s = p - steps.xy + g * 0.35;  // Under the water, and wavering with it.
 			float at = s.x / 0.42;
-			float on = step(0.0, s.x) * smoothstep(0.50, 0.47, abs(s.y)) * smoothstep(8.5, 0.5, at);
+			float on = step(0.0, s.x) * smoothstep(0.50, 0.47, abs(s.y)) * step(s.x, 1.4);
+			vec2 w = p - vec2(-2.5, 0.0) + g * 0.35;  // And from their foot, a way along the bottom towards the fall.
+			float along = (steps.y - p.y) / 1.0;
+			float way = smoothstep(0.46, 0.42, abs(w.x)) * step(-0.4, along) * step(p.y, steps.y) * smoothstep(5.4, 2.6, along);
+			at = mix(at, along * 1.4 + 3.4, step(on, way) * way);
+			on = max(on, way * 0.75);
 			vec3 tread = vec3(0.36, 0.38, 0.26) * mix(0.55, 1.0, smoothstep(0.0, 0.2, fract(at)));
 			bed = mix(bed, tread, on);
-			down = mix(down, clamp(at * 0.09, 0.0, 1.0), on);
+			down = mix(down, clamp(at * 0.085, 0.0, 0.62), on);
 		}
 		col = mix(vec3(0.004, 0.075, 0.058), bed * exp(-down * vec3(3.2, 1.0, 2.0)) + vec3(0.004, 0.085, 0.052) * down, smoothstep(0.95, 0.25, down));
 		col *= (1.0 + 2.2 * g.y) * (lit * 0.9 + lin(g_horizon) * 0.2);
@@ -87,6 +104,14 @@ void fragment() {
 		float white = smoothstep(0.055 * arc + px, 0.055 * arc, ring) * step(0.05, arc) * step(0.40, b.g * 0.6 + a.a * 0.4) * step(1.6, d) * step(d, 6.2 - a.a * 1.5);
 		white = max(white, smoothstep(0.0, 0.03 + px, COLOR.b - 0.52 - 0.42 * a.a + 0.10 * sin(TIME * 0.9 + p.x * 2.0)));
 		white = max(white, smoothstep(0.0, 0.03 + px, COLOR.r - 0.80 - 0.18 * b.a) * 0.65);
+		for (int i = 0; i < 4; i++) {
+			if (drips[i].w > 0.0) {
+				float r = length(p - drips[i].xy);
+				float k = r * 1.35 - TIME * 0.9;
+				white = max(white, smoothstep(0.10 + px, 0.10, abs(fract(k) - 0.5) + 0.12 * a.a) * smoothstep(1.7, 0.5, r) * drips[i].w);
+				white = max(white, smoothstep(0.24 + px, 0.24, r + 0.12 * a.a) * drips[i].w);
+			}
+		}
 		if (rain > 0.0) {  // Each drop leaves from the middle of a ring that closes, instead of starting one that opens.
 			for (int i = 0; i < 2; i++) {
 				vec2 q = p * 1.5 + float(i) * vec2(0.37, 0.61);

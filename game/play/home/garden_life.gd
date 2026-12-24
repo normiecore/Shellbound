@@ -21,15 +21,21 @@ func new_home() -> void:
 	_spray = null
 
 
+## Where a bird sits on the rim of each: how far out both ways, how high, and how high the water in it is.
+const BATHS := {"bird_bath": [0.40, 0.40, 0.845, Models.WATER_AT], "tin_bath": [0.417, 0.267, 0.383, SharedModels.WATER.tin_bath]}
+
+
 ## Three birds come down to the bath and stay a good while. Called again, they stay longer.
 func bathe(bath: Dictionary, seconds: float) -> void:
+	var at: Array = BATHS[bath.id]
 	for i in 3:
 		var a := 0.5 + i * 2.2
 		var bird := _bird(i)
 		bird.stay = seconds + i * 1.3
+		bird.water = at[3]
 		if bird.uid == int(bath.uid) and bird.state in ["coming", "there"]:
 			continue
-		_send(bird, int(bath.uid), Vector3(cos(a) * 0.40, 0.845, sin(a) * 0.40), PI * 0.5 - a + PI, 0.25 + i * 0.45)
+		_send(bird, int(bath.uid), Vector3(cos(a) * at[0], at[2], sin(a) * at[1]), PI * 0.5 - a + PI, 0.25 + i * 0.45)
 
 
 ## Whether birds are at this bath, or on their way.
@@ -134,7 +140,7 @@ func _sit(bird: Dictionary, node: Animal, spot: Vector3, bathing: bool, dt: floa
 	var wash := 0.0
 	if bathing:
 		var t := fposmod(bird.t + bird.seed, 5.2)
-		var middle: Vector3 = game.home.things[bird.uid].position + Vector3(0, Models.WATER_AT - 0.035, 0)
+		var middle: Vector3 = game.home.things[bird.uid].position + Vector3(0, float(bird.get("water", Models.WATER_AT)) - 0.035, 0)
 		var into := smoothstep(1.4, 1.75, t) - smoothstep(4.0, 4.35, t)
 		spot = spot.lerp(middle.lerp(Vector3(spot.x, middle.y, spot.z), 0.52), into) + Vector3(0, 0.12 * (sin(clampf((t - 1.4) / 0.35, 0, 1) * PI) + sin(clampf((t - 4.0) / 0.35, 0, 1) * PI)), 0)
 		wash = maxf(0.0, sin((t - 1.9) * PI / 0.95)) if t > 1.9 and t < 3.8 else 0.0

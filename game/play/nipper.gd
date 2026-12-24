@@ -898,7 +898,7 @@ func _goal_tile() -> Vector2i:
 		"pickup":
 			var i := _nearest()
 			return game.ashore.part().pickup_tile(i) if i >= 0 else here
-		"bartle", "path", "nell", "ines":
+		"bartle", "path", "nell", "ines", "olive":
 			return game.shore.spot(at) if Shore.SPOTS[game.shore.place].has(at) else here
 		"secret":
 			return game.ashore.part().spot(at)
@@ -912,14 +912,14 @@ func _goal_tile() -> Vector2i:
 			return game.tides.tile() if game.tides.tile().x >= 0 else here
 		"shell":
 			return game.crabs.waiting_tile() if game.crabs.waiting_tile().x >= 0 else here
-	if at.begins_with("spot:") and Shore.SPOTS[game.shore.place].has(at.trim_prefix("spot:")):
-		return game.shore.spot(at.trim_prefix("spot:"))
+	if at.begins_with("spot:") and Shore.SPOTS[game.ashore.part().place].has(at.trim_prefix("spot:")):
+		return game.ashore.part().spot(at.trim_prefix("spot:"))
 	return here
 
 
 ## Whether an idea is about something on foot, off the crab.
 static func is_ashore(at: String) -> bool:
-	return at in ["pickup", "bartle", "nell", "ines", "secret", "path", "shell", "berg", "tide"] or at.begins_with("spot:")
+	return at in ["pickup", "bartle", "nell", "ines", "olive", "secret", "path", "shell", "berg", "tide"] or at.begins_with("spot:")
 
 
 func _walk(dt: float) -> void:

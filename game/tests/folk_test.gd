@@ -323,9 +323,9 @@ func test_story() -> void:
 				_chat(sim, seat.who, "aboard", now, got, day)
 			if not sim.is_walking() and r.randf() < 0.9 and sim.go_ashore(now):
 				var place: String = sim.state.crab.place
-				var there: Array = Folk.guests_at(sim, place) + ["bartle", "nell", "ines"].filter(func(who: String) -> bool: return Folk.usual_place(sim, who) == place)
+				var there: Array = Folk.guests_at(sim, place) + ["bartle", "nell", "ines"].filter(func(who: String) -> bool: return Folk.usual_place(sim, who) == place) + (["olive"] if place == "river_mouth" and sim.been_to("green_pool") else [])
 				for who: String in there:
-					if r.randf() < 0.8:
+					if who == "olive" or r.randf() < 0.8:
 						_chat(sim, who, "beach", now, got, day)
 				sim.come_home(now)
 			if r.randf() < 0.5 and not sim.is_walking():
@@ -391,6 +391,9 @@ func _live(sim: Sim, day: int, now: float) -> void:
 		sim.state.places.green_pool.visits = 1
 	if day >= 16 and sim.been_to("sounding_caves"):
 		sim.mark_seen("below")
+	if day >= 27 and sim.been_to("river_mouth"):
+		for what: String in ["pool_low", "bath", "told:bath"]:
+			sim.mark_seen(what)
 	if day == 38:
 		sim.state.wonders.cave_song = now
 	if day == 44:
