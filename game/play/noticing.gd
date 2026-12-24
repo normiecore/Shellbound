@@ -6,6 +6,7 @@ extends Node
 
 const NEAR := 3.2
 const NEAR_THINGS := 4.0
+const NEAR_STRANGERS := 7.0  ## An animal nobody has met yet is worth a look from further off.
 const EYES_FROM := 14.0  ## The big crab's eyes are seen from the whole garden.
 const GREET := ["wave", "laugh", "stretch", "clap"]
 
@@ -65,6 +66,7 @@ func _choose() -> void:
 	some = some.filter(func(s: Array) -> bool: return not _same(s[0], _last))
 	if some.is_empty() or randf() < 0.3:  # They have eyes for the rest of the world as well.
 		some.append_array(_alive().filter(func(s: Array) -> bool: return _is_near(s[0], here, NEAR)))
+		some.append_array(game.wildlife.strangers().map(func(n: Node3D) -> Array: return [n, 0.2]).filter(func(s: Array) -> bool: return _is_near(s[0], here, NEAR_STRANGERS)))
 		some.append_array(_things().filter(func(s: Array) -> bool: return _is_near(s[0], here, NEAR_THINGS)))
 	if some.size() > 1:
 		some = some.filter(func(s: Array) -> bool: return not _same(s[0], _last))

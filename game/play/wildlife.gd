@@ -202,7 +202,7 @@ func _mention(c: Critters, dt: float) -> void:
 	for one in c.ones:
 		if not Wildlife.has_met(game.sim, one.id) and not one.noted:
 			var lines: Array = Wildlife._data.words.somebody
-			game.nipper.later(lines[hash(one.id) % lines.size()])
+			game.nipper.later_here(lines[hash(one.id) % lines.size()])
 			return
 
 
@@ -214,6 +214,14 @@ func in_sight() -> Array:
 		if is_instance_valid(c) and c.is_visible_in_tree():
 			out.append_array(c.ones.map(func(one: Critters.One) -> Node3D: return one.node))
 	return out
+
+
+## Animals nobody has met yet that are in sight, for the player's own person to notice first.
+func strangers() -> Array:
+	var c: Critters = ashore.get(game.ashore.part()) if game.shore else at_home
+	if not is_instance_valid(c) or not c.is_visible_in_tree():
+		return []
+	return c.ones.filter(func(one: Critters.One) -> bool: return not Wildlife.has_met(game.sim, one.id)).map(func(one: Critters.One) -> Node3D: return one.node)
 
 
 # --- At home ------------------------------------------------------------------------------------------------------
