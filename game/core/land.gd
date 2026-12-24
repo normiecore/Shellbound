@@ -119,6 +119,9 @@ static func cut_off(level: String, tiles: Dictionary) -> Array:
 static func sow(sim: Sim, tile: Vector2i, now: float) -> Dictionary:
 	var square := at(sim, tile)
 	square.id = LAWN
+	if square.has("back"):  # Drawn boards say what they cost, and now that is the turf too.
+		var turf := Groundwork.THING + SEED
+		square.back[turf] = int(square.back.get(turf, 0)) + 1
 	square.placed_utc = now
 	sim.dirty = true
 	return square
