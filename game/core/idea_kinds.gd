@@ -4,7 +4,7 @@ extends RefCounted
 ## try something, or wait. A new idea belongs in here too. One that is missing gets the nearest sign, and a test says so.
 
 const OF := {
-	"go": ["ashore", "travel", "see", "see_again", "story_here", "show", "ride", "climb", "back", "bare", "bare_up", "pool", "pool_home", "new_beach", "berg", "ice", "gap", "below", "bath", "pool_again", "boathouse", "old_house", "hut", "cupboard"],
+	"go": ["ashore", "travel", "see", "see_again", "story_here", "show", "ride", "climb", "back", "bare", "bare_up", "pool", "pool_home", "dunes", "dunes_home", "new_beach", "berg", "ice", "gap", "below", "bath", "pool_again", "boathouse", "old_house", "hut", "cupboard"],
 	"find": ["gather", "wanted", "extra", "more", "beach", "ring", "fern", "tide", "tide_home", "stones", "frogs", "lamps", "vanes", "prints", "washing", "socks", "flag", "listen", "wind", "plug", "hook", "doorstep", "one_seed", "one_more"],
 	"meet": ["bartle", "lamp", "ines", "olive", "stone", "nell", "boat", "jetty", "friends", "postcard", "hope_favour"],
 	"make": ["make", "make_new", "make_for", "pattern", "basket", "sew", "unpack", "terrace", "build", "room", "dresser", "hope_begin", "hope_build", "hope_make"],
