@@ -8,9 +8,9 @@ extends Pastime
 ## when they are back.
 
 const UP := 260.0  ## It stands this far over the grass, where nothing else is.
-const VIEW := {"yaw": 0.0, "pitch": 0.05, "distance": 9.6, "fov": 50.0, "lift": 0.0}
+const VIEW := {"yaw": 0.0, "pitch": 0.05, "distance": 8.5, "fov": 50.0, "lift": 0.0}
 const WIDE := 1.5  ## How far round the door goes.
-const ASIDE := Vector2i(1, 0)  ## Where they stand to see who it is.
+const ASIDE := Vector2i(1, 1)  ## Where they stand to see who it is.
 const KNOCKS := [0.0, 0.26, 0.52, 1.25]  ## Three, a gap and one. The same everywhere it is heard.
 const EVENINGS := [
 	{"sky": [Color("3b4377"), Color("e58f62"), Color("ffd698")], "light": Vector3(1.0, 0.66, 0.40)},
@@ -145,9 +145,9 @@ func _make_outside(which: int) -> void:
 	var look: Look = game.look
 	var sky := MeshInstance3D.new()
 	var card := QuadMesh.new()
-	card.size = Vector2(15, 7.5)
+	card.size = Vector2(7.0, 5.0)
 	sky.mesh = card
-	sky.position = Vector3(0.3, 2.6, -9.0)
+	sky.position = Vector3(0.45, 1.6, -9.0)
 	sky.material_override = OldHouseModels.sky(EVENINGS[which].sky)
 	sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_outside.add_child(sky)
@@ -170,8 +170,8 @@ func _make_outside(which: int) -> void:
 		0:
 			var b := MeshKit.new(208)
 			OldHouseModels.box(b)
-			look.put(b, _outside, Vector3(0.52, 0.04, -2.98), false)
-			_somebody(0.56, Vector3(0.52, 0.38, -2.98), 0.35)
+			look.put(b, _outside, Vector3(0.24, 0.04, -2.98), false)
+			_somebody(0.56, Vector3(0.24, 0.38, -2.98), 0.35)
 		1:
 			_somebody(0.78, Vector3(-0.22, 0.04, -3.05), 0.25)
 			for i in 5:
@@ -286,7 +286,7 @@ func began() -> void:
 	game.walker.enter(OldHouseModels.ENTRY, OldHouseModels.at, OldHouseModels.can_walk)
 	game.person.rotation.y = 0.3
 	look_from = VIEW.duplicate()
-	look_from.at = func() -> Vector3: return _root.global_transform * Vector3(0.05, 2.0, -1.0)
+	look_from.at = func() -> Vector3: return _root.global_transform * Vector3(0.14, 1.72, -1.0)
 	_place(0.0)
 	game.view.cut()
 
@@ -420,8 +420,8 @@ func _place(dt: float) -> void:
 		_callers[i].rotation.z = 0.05 * sin(_t * 1.6 + i * 1.7)
 	if _head:
 		var sway := 0.0 if game.view.still else 0.03 * sin(_t * 0.8)
-		_head.position = Vector3(0.62 + sway, 0.62 + 0.02 * sin(_t * 1.2), -4.15)
-		_claws[0].position = Vector3(1.22, 0.34 + 0.05 * sin(_t * 1.2 + 1.0) + 0.16 * smoothstep(0.0, 0.5, _glad) * absf(sin(_t * 5.0)), -3.75)
+		_head.position = Vector3(0.44 + sway, 0.50 + 0.02 * sin(_t * 1.2), -4.15)
+		_claws[0].position = Vector3(1.0, 0.36 + 0.05 * sin(_t * 1.2 + 1.0) + 0.16 * smoothstep(0.0, 0.5, _glad) * absf(sin(_t * 5.0)), -3.75)
 		_claws[0].rotation = Vector3(-0.95, -0.35, 0.15)
 		_blink_in -= dt
 		if _blink_in < -0.30:

@@ -9,7 +9,7 @@ const R := 0.98
 const HINGE := Vector3(DOOR.x - R, DOOR.y, DOOR.z)
 const NAIL := Vector3(-1.22, 1.78, -1.86)  ## Where the lamp hangs, inside.
 const HOOK := Vector3(0.93, 1.72, -2.72)  ## And outside, when it was new.
-const HIGH := 4.6
+const HIGH := 6.9
 const ENTRY := Vector2i(0, -1)
 const BED := Vector3(1.75, 0.0, -0.75)
 const POTS := Vector3(-1.95, 0.0, -0.95)
@@ -46,9 +46,11 @@ static func room() -> ArrayMesh:
 	for j in up + 1:
 		for i in across + 1:
 			var u := float(i) / across
-			var v := float(j) / up * 0.985
+			var v := float(j) / up
 			var p: Vector3 = place.call(u, v)
-			var n: Vector3 = ((place.call(u + 0.004, v) as Vector3) - p).cross((place.call(u, v + 0.004) as Vector3) - p).normalized()
+			var w := minf(v, 0.98)
+			var q: Vector3 = place.call(u, w)
+			var n: Vector3 = ((place.call(u + 0.004, w) as Vector3) - q).cross((place.call(u, w + 0.004) as Vector3) - q).normalized()
 			if n.dot(Vector3(0.3, 1.2, 0.6) - p) < 0.0:
 				n = -n
 			points.append(p)
@@ -56,12 +58,12 @@ static func room() -> ArrayMesh:
 			var band := 0.5 + 0.5 * sin(u * 5.0 + v * 7.0)
 			var c := Color("f0dccb").lerp(Color("e9b9a6"), band).lerp(Color("c9d6cf"), 0.55 * smoothstep(0.45, 1.0, v))
 			colors.append(Color(c.r, c.g, c.b, 0.0))
-			uvs.append(Vector2(v * 13.0 + u * 2.0, u * 34.0 + v * 3.0))
+			uvs.append(Vector2(v * 15.0 + u * 2.0, u * 34.0 + v * 6.0))
 	for j in up:
 		for i in across:
 			var a := j * (across + 1) + i
 			var middle := (points[a] + points[a + across + 2]) * 0.5
-			if middle.z < -1.2 and Vector2(middle.x - DOOR.x, middle.y - DOOR.y).length() < R - 0.02:
+			if middle.z < -1.2 and Vector2(middle.x - DOOR.x, middle.y - DOOR.y).length() < R + 0.045:
 				continue
 			indices.append_array([a, a + 1, a + across + 1, a + 1, a + across + 2, a + across + 1])
 	var k0 := points.size()

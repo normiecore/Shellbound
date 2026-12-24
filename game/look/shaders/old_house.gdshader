@@ -33,7 +33,8 @@ void fragment() {
 	float facing = abs(dot(n, v));
 	vec3 pearl = 0.5 + 0.5 * cos(6.2832 * (facing * 1.2 + 0.05 * s + vec3(0.05, 0.38, 0.62)));
 	// The dark first, a little blue, and less of it near the floor.
-	vec3 light = vec3(0.135, 0.125, 0.185) * mix(1.25, 0.55, smoothstep(0.5, 4.2, at.y));
+	vec3 light = vec3(0.215, 0.195, 0.270) * mix(1.25, 0.70, smoothstep(0.5, 4.2, at.y));
+	light += vec3(0.16, 0.23, 0.30) * smoothstep(3.4, 6.6, at.y) * (1.0 - is_floor);  // Day comes a little way through the tip.
 	vec3 to = lamp.xyz - at;
 	float d = length(to);
 	light += vec3(1.0, 0.70, 0.38) * lamp.w * (0.40 + 0.60 * max(dot(n, to / max(d, 0.01)), 0.0)) * 1.55 / (1.0 + 0.55 * d * d);
@@ -47,7 +48,7 @@ void fragment() {
 	light += evening * fan * open * 0.95;
 	light += evening * seam * is_floor * smoothstep(1.0, 0.7, abs(at.x - door.x)) * exp(-max(far, 0.0) * 5.0) * 0.8;
 	col *= light;
-	col += (pearl - 0.35) * 0.16 * (1.0 - is_floor) * (light + 0.03);
+	col += (pearl - 0.35) * 0.26 * (1.0 - is_floor) * (light + 0.03);
 	col = clamp(col, 0.0, 1.0);
 	if (!OUTPUT_IS_SRGB) col = mix(pow((col + 0.055) / 1.055, vec3(2.4)), col / 12.92, lessThan(col, vec3(0.04045)));
 	ALBEDO = col;
