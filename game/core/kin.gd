@@ -304,6 +304,17 @@ static func step(sim: Sim, now: float) -> void:
 	for c: Dictionary in mine(sim):
 		if c.day != today:
 			_new_day(sim, c, today, now)
+	_seen_in_the_dunes(sim, now)
+
+
+## Somebody in the dunes takes notice of the little one, once: when the player goes there after it has a name, or the day
+## after the place is thriving. What comes of that is in core/named.gd.
+static func _seen_in_the_dunes(sim: Sim, now: float) -> void:
+	if Named.did(sim, "marram", "saw") > 0 or not mine(sim).any(func(c: Dictionary) -> bool: return c.who == "little_one" and c.name != ""):
+		return
+	var thriving := Revive.step(sim, "dunes") >= Revive.LAST and Crabs.day_of(float(sim.state.revive.dunes.since_utc)) < Crabs.day_of(now)
+	if sim.walked_in == "dunes" or thriving:
+		Named.do(sim, "marram", "saw", now)
 
 
 static func _new_day(sim: Sim, c: Dictionary, today: String, now: float) -> void:

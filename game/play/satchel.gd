@@ -19,7 +19,7 @@ const SUGGESTED := 6  ## At most this many things to make lie in the satchel its
 const CROWDED := 12  ## With more than this in the satchel, each kind there is a lot of goes into a pouch, all but the newest.
 const POUCHES := {"dish": "Food", "seed": "Seeds", "potted": "Plants", "gift": "Picked", "stored": "To place", "keepsake": "Keepsakes"}
 
-var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "cooking", "table", or "home:" and a set of furniture.
+var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "cooking", "table", or "home:" and a set of furniture.
 var pocket := ""  ## Which kind of thing to make is laid out.
 var only := ""  ## The one kind that is laid out, once a pouch has been opened. Goes with mode "".
 var linger := 0.0  ## Seconds the view stays close after the cloth is rolled up.
@@ -67,7 +67,9 @@ func _process(dt: float) -> void:
 	if cloth.open or game.hands.busy():
 		linger = maxf(linger, 0.3)
 	linger -= dt
-	var to := minf(_zoom, CLOSE) if linger > 0.0 else _zoom
+	var to := minf(_zoom, game.dressing.CLOSE_TO if mode == "dress" else CLOSE) if linger > 0.0 else _zoom
+	if game.dressing.is_for_others():  # Whoever it could go to has to be in the picture.
+		to = maxf(_zoom, 0.8)
 	if linger <= 0.0 and (game.fingers_down() > 1 or absf(game.view.zoom - to) < 0.01):
 		_zoom = -1.0
 		return
@@ -85,7 +87,7 @@ func open(what_for := "", show := "") -> void:
 		mode = "making"
 	if mode == "making":
 		pocket = _pocket_of(show) if show != "" else (pocket if pocket != "" else _pockets()[0].id)
-	if mode in ["sewing", "cooking"] and _zoom < 0.0:
+	if mode in ["sewing", "cooking", "dress"] and _zoom < 0.0:
 		_zoom = game.view.zoom
 	var cloth: Cloth = game.hud.cloth
 	cloth.slide = 0.0
@@ -126,6 +128,7 @@ func fill() -> void:
 	if mode != "":
 		match mode:
 			"sewing": game.dressing.fill(cloth)
+			"dress": game.dressing.fill_for(cloth)
 			"cooking": game.cooking.fill(cloth)
 			"table": game.uses.fill(cloth)
 			"pot": game.together.fill(cloth)
@@ -461,6 +464,7 @@ func _choose(thing: Dictionary, index: int) -> void:
 	match mode:
 		"making": _tell(thing)
 		"sewing": game.dressing.act(thing)
+		"dress": game.dressing.act_for(thing)
 		"cooking": game.cooking.act(thing)
 		"table": game.uses.act(thing)
 		"pot": game.together.act(thing)
@@ -484,7 +488,7 @@ func _pull_out(thing: Dictionary, index: int) -> void:
 	if thing.get("short", "") != "":
 		_refuse(thing, index)
 		return
-	if mode not in ["", "making"] and thing.kind != "dye" or thing.kind == "pouch":
+	if mode not in ["", "making"] and thing.kind != "dye" and not (thing.kind == "garment" and mode == "sewing") or thing.kind == "pouch":
 		_choose(thing, index)
 		return
 	if thing.kind == "carry":  # Somebody's parcel. It goes by itself when they are met.
