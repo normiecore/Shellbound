@@ -290,7 +290,7 @@ static func _speaker(who: String, line: String) -> String:
 
 
 func _fill(line: String) -> String:
-	return line.format({"crab": game.crab_name()})
+	return line.format({"crab": game.crab_name(), "you": Friends.me(game.sim)})
 
 
 func _heard(who: String, what: Dictionary, where: String) -> void:

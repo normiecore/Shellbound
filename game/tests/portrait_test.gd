@@ -119,7 +119,7 @@ func frame(who: String, them: Array) -> void:
 
 func taking() -> void:
 	await wait(1.5)
-	await until(func() -> bool: return cards("ben").page.card.under.contains("Pip"), "the names of whoever is in it are under it")
+	await until(func() -> bool: return cards("ben").page.card.under.contains("Teal"), "the names of whoever is in it are under it")
 	await picture("ben", "framing")
 	await fits("ben", "framing in company")
 	await press("ben", "Take the picture")
@@ -128,7 +128,7 @@ func taking() -> void:
 		await until(func() -> bool: return asked(who) == "See the picture", who + " can see it")
 	check(part("dee")._mine == null and asked("dee") != "See the picture", "Dee, who did not step in, has none")
 	var names: String = cards("ben").page.card.under
-	for name: String in ["Fern", "Wren", "Pip"]:
+	for name: String in ["Fern", "Pip", "Teal"]:
 		check(names.contains(name), "%s is named under it: %s" % [name, names])
 	check(names.contains("\n23 December 2026"), "and the day")
 	await wait(1.0)
@@ -146,7 +146,7 @@ func sending() -> void:
 	await answer("ann")
 	await wait(1.0)
 	check(cards("ann").is_open() and cards("ann").page.card.border == "waves" and cards("ann").page.card.friend_code == "", "Ann's card has her own edge, and no code she hasn't got")
-	check(cards("ann").page.card.under.contains("Wren"), "and the names: " + cards("ann").page.card.under)
+	check(cards("ann").page.card.under.contains("Pip"), "and the names: " + cards("ann").page.card.under)
 	await picture("ann", "own_card")
 	await fits("ann", "her own card")
 	await write_card("ann", "ann")

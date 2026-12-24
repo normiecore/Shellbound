@@ -224,19 +224,20 @@ func case_saving_does_not_hold_up_the_picture() -> void:
 	check(not sim.dirty and int(main.save_file.read().bag.materials.stone) == 78, "and saves it as soon as it can")
 
 
-## There are twenty names to choose from for small crabs. Once each was somebody's, none was offered, and a touch on "You
+## There are only so many names to choose from for small crabs. Once each was somebody's, none was offered, and a touch on "You
 ## choose" did nothing.
 func case_every_small_crab_can_be_named() -> void:
 	var state := Homes.full(sim.content)
-	var names: Array = main.words.small_crabs.names
-	check(state.crabs.mine.size() > names.size(), "there are more crabs than names")
+	var names: Array = sim.crabs.more_names + sim.crabs.called.values().reduce(func(a: Array, b: Array) -> Array: return a + b, [])
+	while state.crabs.mine.size() <= names.size():
+		state.crabs.mine.append(state.crabs.mine[0].duplicate(true).merged({"uid": 5000 + state.crabs.mine.size(), "out": false}, true))
 	for i in names.size():
 		state.crabs.mine[i].name = names[i]
 	await open_home(state)
 	var last: Dictionary = sim.crabs.data.mine[-1]
 	main.crabs.open_book("mine")
 	main.crabs.book.show_crab(int(last.uid))
-	await press("Give it a name")
+	await press("Change its name")
 	await press("You choose")
 	check(last.name in names and not main.hud._sheet, "it has a name (\"%s\")" % last.name)
 	main.crabs.close_book()

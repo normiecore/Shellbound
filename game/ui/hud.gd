@@ -801,7 +801,8 @@ func open_choice(question: String, options: Array, outside := Callable()) -> voi
 	_open(parts, outside)
 
 
-func open_naming(names: Array, chosen: Callable, asks := ["", "What will you call it?"]) -> void:
+## With `later`, nothing has to be chosen: there is an answer for it, and a touch on the world does the same.
+func open_naming(names: Array, chosen: Callable, asks := ["", "What will you call it?"], later := Callable()) -> void:
 	var field := LineEdit.new()
 	field.placeholder_text = "or type a name"
 	field.max_length = 16
@@ -829,7 +830,7 @@ func open_naming(names: Array, chosen: Callable, asks := ["", "What will you cal
 	use.visible = false
 	field.set_meta("use", use)
 	_open(([_line(asks[0], 18, THREAD)] if asks[0] != "" else []) + [_line(asks[1]), _side_by_side(names.map(func(n: String) -> Control: return _answer(n, chosen.bind(n))), 3 if Paper.text < 1.3 else 2),
-		field, use, _answer("You choose", chosen.bind(names.pick_random()), 18)])
+		field, use, _answer("Not now", later, 18) if later.is_valid() else _answer("You choose", chosen.bind(names.pick_random()), 18)], later)
 	_sheet.set_meta("naming", true)
 
 
@@ -843,7 +844,7 @@ func open_settings(version: String, options: Dictionary, act: Callable, more := 
 		var up_close := _answer("Talking up close: " + ("zoom" if options.get("zoom", false) else "melt"), act.bind("zoom"), 17)  # Too long for a switch.
 		up_close.custom_minimum_size.y = 48
 		fold.add_child(up_close)
-		var links := [_answer("Rename the crab", act.bind("name"), 17), _answer("How you look", act.bind("looks"), 17),
+		var links := [_answer("Rename the crab", act.bind("name"), 17), _answer("What you're called", act.bind("you"), 17), _answer("How you look", act.bind("looks"), 17),
 				_answer("Satchel: " + ("left" if options.get("left_hand", false) else "right"), act.bind("hand"), 17)]
 		if options.get("homes", false):
 			links.append(_answer("Homes", act.bind("homes"), 17))

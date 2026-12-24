@@ -140,8 +140,6 @@ static func _kin(sim: Sim, out: Array) -> void:
 						steps.append(_step(said[what], there or sim.stored_count(Kin.HOUSE[what]) > 0, "kin_" + what))
 						if not there and sim.stored_count(Kin.HOUSE[what]) > 0:
 							steps.append(_step(said["put_" + what], false, "kin_put"))
-				if what == "bowl" and there:
-					steps.append(_step(said.name, c.name != "", ""))
 			if said.has(wish) and wish in ["water", "food", "stroke"]:
 				steps.append(_step(said[wish], false, "kin_" + wish))
 		var grown: Array = c.moments.filter(func(m: Dictionary) -> bool: return m.what == "grown")

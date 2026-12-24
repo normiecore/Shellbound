@@ -16,6 +16,7 @@ extends RefCounted
 ## what the player answered in it. {"did": "bo:wave", "n": 3} is something done by hand for them, so many times. {"chapter": "bo:wave"} is one chapter that has been told, and {"heard": "bo:wave"} is the same
 ## a night later, when word has got round. That one also takes a moment of the people's: {"heard": "m_case"}. {"view": "bo:easy"}
 ## is how somebody sees the player and {"tie": "bo_pim:speaking"} how two of them get on, from that stage on. All of these stay true.
+## {"called": true} holds once the player has said what they are called, and a line that says {you} has to wait for it.
 ## {"berg": "been"} is having stood on the iceberg, and stays true. {"berg": "near"} is while it is aground where the crab rests
 ## and {"berg": "on"} while the player stands on it.
 ## Only while it lasts: placed, tag, garden, things, worn, have, crabs, night, at.
@@ -59,6 +60,8 @@ static func count(sim: Sim, want: Dictionary) -> int:
 		return mini(_of_one(sim, kind, which), most)
 	if kind == "night":
 		return int(sim.by_night == bool(which))
+	if kind == "called":
+		return int(Friends.me(sim) != "")
 	if kind == "evening":  # From dusk until it gets light. Most people play before it is quite dark.
 		return int((sim.by_dusk or sim.by_night) == bool(which))
 	if kind == "chose":
@@ -150,7 +153,7 @@ static func fault(content: Content, wants: Array) -> String:
 		if want.has("any") and want.any is Array or want.has("not"):
 			continue
 		var kind := kind_of(want)
-		if kind not in COUNTS + OF_ONE + LISTS + BY_NAME + ["night", "evening"]:
+		if kind not in COUNTS + OF_ONE + LISTS + BY_NAME + ["night", "evening", "called"]:
 			return "nobody knows what '%s' is" % kind
 		var which: Variant = want[kind]
 		if kind in COUNTS and not (which is float or which is int):
