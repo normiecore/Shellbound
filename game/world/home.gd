@@ -15,6 +15,7 @@ var bartle: PersonModel
 var _basking := -1  ## The flat stone the water dragon has taken.
 var _look: Look
 var _shown := {}
+var _stood := 0  ## What House.look_again said the last time.
 var _rests := {}  ## uid to where it was put when it was last looked at.
 var _crusts := {}
 var _sprouts := {}  ## What grows through the next crust: {id, count, node}.
@@ -394,7 +395,9 @@ func refresh() -> void:
 	var alive := {}
 	var soils := _soils()
 	var moved := false
-	var stirred := House.look_again(sim) or not _batch.held.is_empty()
+	var stands := House.look_again(sim)
+	var stirred := stands != _stood or not _batch.held.is_empty()
+	_stood = stands
 	FurnitureModels.SETS.ground.there = sim.standing()
 	houses.refresh(sim, _look)
 	var loose := {}  # In the hand, and no part of a fence or a path for now.
