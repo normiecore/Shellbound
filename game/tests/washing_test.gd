@@ -84,7 +84,16 @@ func the_line() -> void:
 		if line.is_open():
 			break
 	check(line.is_open() and sim.seen("cupboard_open"), "and the line lets go")
-	await wait(4.0)
+	line.leave()
+	await wait(1.0)
+	check(line._swung == 1.0 and not line._tied.visible, "left in the middle, the door is open all the same")
+	# Called away with the last thing held over its place: all five are right, and nothing has let go yet.
+	sim.state.quiet.washing.erase("open")
+	await through_file()
+	line.start()
+	await wait(1.0)
+	check(line.is_open(), "all five right from the start open it too")
+	await wait(3.0)
 	await picture("sees")
 	await until(func() -> bool: return not line.on, "the door has opened", 20.0)
 	await picture("door")

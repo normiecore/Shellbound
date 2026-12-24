@@ -145,6 +145,8 @@ func step(dt: float) -> void:
 		elif _right[i]:
 			_right[i] = false
 		_wind[i] = move_toward(_wind[i], float(_right[i]), dt / 0.8)
+	if is_open() and _swung < 1.0 and not _busy:  # They left before it had swung.
+		_swung = 1.0
 	_near = move_toward(_near, float(on and not _busy), dt / (0.25 if game.view.still else 0.9))
 	if on and _busy:
 		_wave += dt
