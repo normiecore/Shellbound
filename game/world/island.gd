@@ -46,11 +46,6 @@ static func crab_pose(from: String, to: String, t: float) -> Array:
 	return [Vector3(sin(now), 0, cos(now)) * lerpf(DOCK_AT, WALK_AT, out), yaw]
 
 
-static func area_at(angle: float) -> String:
-	var sector := fposmod(angle + TAU / 10.0, TAU) / (TAU / 5.0)
-	return {"long_sand": "beach", "river_mouth": "forest", "washing_cove": "beach"}.get(ORDER[int(sector) % 5], "headland")
-
-
 func build(look: Look) -> void:
 	for i in _stored("pieces").size():
 		var land := look.put_mesh(_stored("pieces")[i], self)

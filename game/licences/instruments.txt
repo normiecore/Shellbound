@@ -1,0 +1,7 @@
+The piano is the Salamander Grand Piano V3 by Alexander Holm (archive.org/details/SalamanderGrandPianoV3), under CC BY 3.0 (creativecommons.org/licenses/by/3.0).
+
+The nylon guitar is ClassicalGuitar-multisampled by quartertone (freesound.org/people/quartertone/packs/11573), under CC BY 4.0 (creativecommons.org/licenses/by/4.0), edited by Nicholaus P. Brosowsky for tonejs-instruments.
+
+The harp is from VSCO 2 Community Edition by Versilian Studios, edited by Nicholaus P. Brosowsky for tonejs-instruments (github.com/nbrosowsky/tonejs-instruments), under CC BY 3.0.
+
+All three were trimmed, retuned and softened for this game.

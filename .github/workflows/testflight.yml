@@ -1,7 +1,7 @@
 name: TestFlight
 
 # Builds the game, signs it with Apple's cloud-managed certificate and uploads it to TestFlight.
-# Adapted from normiecore/dashcam-claude. Start it from Actions > TestFlight > Run workflow, on main.
+# Start it from Actions > TestFlight > Run workflow, on main.
 # It stops before using Mac time unless the tests passed on that exact commit. Setup is in docs/TESTFLIGHT.md.
 on:
   workflow_dispatch:

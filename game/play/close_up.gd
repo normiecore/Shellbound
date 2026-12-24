@@ -87,6 +87,9 @@ func _say(bubble: Bubble, line: String, whom: Node3D, called: String, about: Dic
 	game.hud.remind_later(bubble)
 	_told = bubble.told
 	said.emit(line)
+	var mood: Variant = _speaks.get("mood") if is_instance_valid(_speaks) and not bubble.told else null
+	game.sound.voice(line.left(line.find(": ")) if not who.is_empty() else str(about.get("who", "")), words,
+			mood if mood is String else "", 1.0 if here or who.is_empty() else 0.5)
 	if is_instance_valid(_speaks) and "talking" in _speaks and not bubble.told:
 		_speaks.talking = 0.6 + line.length() * 0.04
 

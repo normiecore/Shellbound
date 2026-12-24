@@ -17,11 +17,6 @@ func me(who: String) -> Node:
 	return phones[who].main
 
 
-func crab_of(who: String) -> SmallCrabs.Pal:
-	var visitors: Dictionary = me("ann").together._visitors
-	return me("ann").crabs.at_home.find_pal(int(visitors[who].uid)) if visitors.has(who) else null
-
-
 func gap_to(crab: SmallCrabs.Pal, who: String) -> float:
 	return crab.node.position.distance_to(company("ann").body(who).position) if crab else INF
 

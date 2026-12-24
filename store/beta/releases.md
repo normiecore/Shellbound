@@ -27,6 +27,7 @@ New
 - Things in the garden do each other good. It matters what stands beside what.
 - Beaches begin quieter, and fill up as your garden does.
 - Plants that are ready to pick are easier to spot.
+- Somebody at home would like a word. They've been meaning to introduce themselves.
 - What you do ashore can turn up at home, or leave you something.
 - What animals and people say stands in a bubble over their heads. Touch to go on.
 - A small bubble over somebody's head means they have something new to say.
@@ -34,17 +35,21 @@ New
 - Somebody at the Sounding Caves gets about more than they used to.
 - The gull at River Mouth has opinions. Mind your washing line.
 - Long Sand isn't always empty at night.
+- Everybody you can talk to has a small voice of their own. It goes quiet with Sound in Settings.
 - Undo, over the Build tray: go back over what you drew, a step at a time, with everything handed back.
 - Something you have just made, sown or coloured can be put back.
 - Plant a row of seeds with one touch each.
 - When several plants want something, touch one, and the button beside it does the rest.
+- Somebody at the Sounding Caves gets about more than they used to.
 
 Fixed
 - Homes are safer if you play on two devices and only one has the update, or if the phone's clock was wrong.
 - The fishing rod no longer catches touches meant for what is behind it. Touch the cup to begin.
 - Turning the view no longer starts things or takes you away by accident.
+- On your first ride, Nipper says when you've arrived somewhere new.
 
 Please try
+- Say hello to everybody who waves at you. Could you tell afterwards who is who?
 - Give somebody at home a name. Do you want to look in on them the next day?
 - Sew something small, then see who else it would suit. Was it clear how to put it on them?
 - Look for something Nipper mentioned earlier. Was it where you expected?

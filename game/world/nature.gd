@@ -9,7 +9,7 @@ enum { STANDS, SINKS, SMALL }
 const SCULPT := "res://look/sculpt.gd"
 ## Half the width of the dark patch under a thing, in metres at size 1. The rest have none.
 const FOOT := {"rock_small": 0.26, "rock_mid": 0.72, "boulder": 1.35, "palm": 0.34, "broadleaf": 0.40, "mangrove": 0.0, "banksia": 0.36, "tree_fern": 0.36,
-	"driftwood": 0.55, "shrub": 0.42, "coral": 0.26, "dune_grass": 0.30, "fern": 0.34}
+	"driftwood": 0.55, "shrub": 0.42, "coral": 0.26, "fern": 0.34}
 
 ## What a small thing is called in the words, by the first part of its name.
 const BITS := {"shell": "shell", "seaweed": "weed", "starfish": "starfish", "coral": "coral"}
@@ -183,12 +183,6 @@ static func _plain(id: String) -> MeshKit:
 			m.ball(Vector3(0, wide.y * 0.45, 0), wide, m.vary(Color("b0a48f")), 10, 7, 0.10)
 			if kind == "boulder":
 				m.ball(Vector3(s * 0.75, s * 0.18, s * 0.35), wide * 0.42, m.vary(Color("a89c88")), 8, 6, 0.10)
-		"cliff", "cliff_corner":
-			var wide := 1.5 if id == "cliff_corner" else 4.3
-			for i in 4:
-				var y := i * 0.8
-				var back := 0.10 * i + 0.06 * sin(i * 2.3 + which)
-				m.box(Vector3(0, y + 0.42, -0.62 - back), Vector3(wide - 0.08 * (i % 2), 0.86, 1.15), m.vary(Color("a98a6a").lerp(Color("8d6e55"), 0.5 * (i % 2)), 0.03), Vector3(0, 0.02 * sin(i * 3.0 + which), 0), 0.05)
 		"palm_tall", "palm_lean":
 			Scenery.palm(m, Vector3.ZERO, 1.25 if id == "palm_tall" else 1.05)
 		"broadleaf":
@@ -233,8 +227,6 @@ static func _plain(id: String) -> MeshKit:
 				m.surf(1, 6, func(u: float, v: float) -> Vector3:
 					return Vector3(cos(a) * long * (v - 0.4) + 0.05 * sin(v * 9.0) * sin(a), 0.02 + 0.015 * sin(v * 12.0 + i), sin(a) * long * (v - 0.4) + (u - 0.5) * 0.06),
 					m.vary(Color("5b6b35") if which == 0 else Color("7a4a3a")), false, false)
-		"dune_grass":
-			m.tuft(Vector3.ZERO, 14, 0.7, Color("93a862"), Color("ece0a0"), 0.035, 0.75)
 		"reeds":
 			for i in 9:
 				var a := i * 2.4
@@ -257,8 +249,6 @@ static func _plain(id: String) -> MeshKit:
 		"water_lily":
 			m.ball(Vector3(0, 0.02, 0), Vector3(0.34, 0.022, 0.34), m.vary(Color("5d9a4c")), 14, 4)
 			m.daisy(Vector3(0.05, 0.09, 0), 0.16, Color("f7dbe6"), Color("f6d36b"), 9)
-		"arch":
-			m.tube([Vector3(-2.4, -0.5, 0), Vector3(-2.2, 2.6, 0), Vector3(0, 4.4, 0), Vector3(2.2, 2.6, 0), Vector3(2.5, -0.5, 0)], [1.2, 0.95, 0.8, 0.95, 1.3], Color("a9825f"), 10, 16)
 		"stack":
 			var high := 7.5 if which == 0 else 5.5
 			m.tube([Vector3(0, -1.5, 0), Vector3(0.2, high * 0.4, 0), Vector3(-0.1, high * 0.8, 0.1), Vector3(0, high, 0)], [2.0, 1.5, 1.25, 0.7], Color("a08a72"), 9, 8)

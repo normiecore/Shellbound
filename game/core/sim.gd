@@ -1291,6 +1291,7 @@ func come_home(now: float) -> void:
 	ashore = false
 	walked_in = ""
 	_advance_crab(now, false)
+	_bring_crablets(now)
 
 
 func talk(person: String) -> int:
@@ -1346,7 +1347,20 @@ func needs_met(id: String) -> bool:
 	return true
 
 
+## The four crablets come all together, once there is a pigface in flower and the player is home to see it.
+func _bring_crablets(now: float) -> void:
+	var id := Residents.CRABLETS
+	if ashore or creature_step(id) == "settled" or creature_step(id) == "" and not needs_met(id):
+		return
+	state.creatures[id] = {"step": "settled", "since_utc": state.creatures.get(id, {}).get("since_utc", now), "home_uid": null}
+	state.visit.creature_stepped = true  # They are enough company for one visit.
+	_event("creature_settled", id, now)
+	dirty = true
+	happened.emit("creature", id)
+
+
 func _check_creatures(now: float) -> void:
+	_bring_crablets(now)
 	if state.visit.creature_stepped:
 		return
 	var steps: Array = content.rules.creature_steps
@@ -1355,6 +1369,8 @@ func _check_creatures(now: float) -> void:
 	ids.sort_custom(func(a: String, b: String) -> bool:
 		return state.creatures.get(a, {}).get("since_utc", 0.0) < state.creatures.get(b, {}).get("since_utc", 0.0))
 	for id: String in ids:
+		if id == Residents.CRABLETS:
+			continue
 		var step := steps.find(creature_step(id))
 		if step == steps.size() - 1 or not needs_met(id):
 			continue

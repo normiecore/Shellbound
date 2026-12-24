@@ -37,10 +37,6 @@ static func kind_of(id: String) -> String:
 	return all().get(id, {}).get("kind", "")
 
 
-static func has_seen(sim: Sim, id: String) -> bool:
-	return of(sim).seen_utc.has(id)
-
-
 ## What is waiting to be met now, or "". Give a kind to ask only about that.
 static func waiting(sim: Sim, kind := "") -> String:
 	var t := of(sim)
