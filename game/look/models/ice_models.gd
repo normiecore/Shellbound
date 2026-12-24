@@ -181,3 +181,4 @@ static func lights() -> ArrayMesh:
 static func make_all() -> void:
 	seal_body()
 	seal_head()
+	pebble_ring()

@@ -26,6 +26,8 @@ New
 - Touch an animal or somebody on the island to talk to them up close. One touch beside them takes you back.
 - A small bubble over somebody's head means they have something new to say.
 - Some of the animals have more of a face. Go up to one and see how it looks at you.
+- There is something new to touch by the water at the Sounding Caves, and somebody new out on the ice.
+- The ice is worth a visit after dark. Dress warmly.
 
 Fixed
 - The fishing rod no longer catches touches meant for what is behind it. Touch the cup to begin.
@@ -38,6 +40,7 @@ Please try
 - Look through the new walls and roofs. Did you know where to go for what they take?
 - Touch around the rod, then begin on purpose. Does each do what you meant?
 - Talk to somebody, then go back to what you were doing. Was it easy to read, and did the closer view feel right?
+- Find out what the post at the Sounding Caves is for. Was it clear what it did?
 
 ## 20261224.1014
 
