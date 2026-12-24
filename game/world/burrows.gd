@@ -5,17 +5,18 @@ extends RefCounted
 
 const PLACE := "burrows"
 ## Where nobody walks, in this place's own rows, and what a touch says it is ("" for nothing).
-const SOLID := [[7, 8, "stove"], [6, 8, "stove"], [10, 8, "roots"], [6, 10, "burrow_table"],
+const SOLID := [[7, 8, "stove"], [6, 8, "stove"], [9, 8, "roots"], [10, 8, "burrow_wall"], [6, 10, "burrow_table"],
 	[1, 8, "burrow_bed"], [1, 9, "burrow_bed"], [3, 10, "shelf"],
 	[4, 1, "shelf"], [5, 1, "shelf"], [7, 3, "shelf"], [7, 4, "shelf"], [3, 2, "shelf"],
 	[14, 8, ""], [14, 9, ""], [12, 10, ""],
 	[14, 2, "mound"], [14, 3, "mound"], [10, 2, "burrow_wall"], [10, 4, ""]]
 const DOOR := Vector2i(11, 9)
-const FRAME := Vector3(3.12, 1.65, -14.5)  ## The foot of the inner door's frame, in its middle.
-const ALONG := Vector3(0.431, 0, 0.902)  ## The way that frame runs. It is turned a little towards whoever looks in.
-const HOLE := 0.70  ## How wide its hole is from the middle, which is this and a little more above the floor.
-const SHUT := -1.126  ## How far the leaf is turned about its hinge.
-const OPEN := -0.075
+const FRAME := Vector3(3.16, 1.65, -14.5)  ## The foot of the inner door's frame, in its middle.
+const ALONG := Vector3(0.309, 0, 0.951)  ## The way that frame runs. It is turned a little towards whoever looks in.
+const HOLE := Vector2(0.57, 0.86)  ## Half as wide and high as its hole.
+const SQUARE := 3.6  ## How square its shoulders are, so that a hat goes through. 2 would be round.
+const SHUT := -1.257  ## How far the leaf is turned about its hinge.
+const OPEN := -3.54  ## It swings into the hall and stands in the corner, where nobody walks.
 const SWING := 1.2  ## Seconds.
 
 

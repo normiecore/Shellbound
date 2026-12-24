@@ -5,8 +5,8 @@ extends RefCounted
 
 const EARTH := Color("b28a64")
 const DAMP := Color("8c6a50")
-const TURF := Color("e3cf90")
-const TURF_DARK := Color("b5aa66")
+const TURF := Color("dcc57c")
+const TURF_DARK := Color("a89c56")
 const TIMBER := Color("a5794f")
 const ROOT := Color("8a6a4e")
 const PAINT := Color("2f7f86")  ## The front door and the one within are painted from the same pot.
@@ -98,71 +98,75 @@ static func lantern(m: MeshKit, at: Vector3) -> void:
 		m.stick(at + Vector3(cos(a) * 0.083, -0.33, sin(a) * 0.083), at + Vector3(cos(a) * 0.083, -0.11, sin(a) * 0.083), 0.007, HomeKit.IRON, 4)
 
 
-## A round leaf of planks, `r` across the middle, standing with its left edge at the hinge and its middle `up` above it.
-## It faces +z and is painted on both sides.
-static func leaf(m: MeshKit, r: float, up: float, color := PAINT) -> void:
-	var c := Vector3(r, up, 0)
+## A point on the edge of a door, `a` round from the right. `square` is 2 for a round one, and more for squarer shoulders.
+static func _edge(a: float, half: Vector2, square: float) -> Vector2:
+	return Vector2(cos(a), sin(a)) * half * pow(pow(absf(cos(a)), square) + pow(absf(sin(a)), square), -1.0 / square)
+
+
+## The leaf of a door, of planks, `half` as wide and high as that, standing with its left edge at the hinge and its
+## middle `up` above it. It faces +z and is painted on both sides.
+static func leaf(m: MeshKit, half: Vector2, up: float, color := PAINT, square := 2.0) -> void:
+	var c := Vector3(half.x, up, 0)
 	m.stuff = "wood"
 	var count := 5
+	var tall := func(x: float) -> float: return half.y * pow(maxf(0.0, 1.0 - pow(absf(x) / half.x, square)), 1.0 / square)
 	for i in count:  # Planks, cut to the round.
-		var x0 := -r + 2.0 * r * i / count + 0.008
-		var x1 := -r + 2.0 * r * (i + 1) / count - 0.008
+		var x0 := half.x * (2.0 * i / count - 1.0) + 0.008
+		var x1 := half.x * (2.0 * (i + 1) / count - 1.0) - 0.008
 		var tone := m.vary(color, 0.035)
-		m.surf(3, 5, func(u: float, v: float) -> Vector3:
-			var x := lerpf(x0, x1, u)
-			var h := sqrt(maxf(0.0, r * r - x * x))
-			var z: float = [-0.030, -0.030, 0.030, 0.034, 0.030, -0.030][roundi(v * 5.0)]
-			var y: float = [-h, -h, -h, 0.0, h, h][roundi(v * 5.0)]
-			return c + Vector3(x, y, z), tone, false, false)
-		m.quad(c + Vector3(x0, -sqrt(maxf(0.0, r * r - x0 * x0)), -0.031), c + Vector3(x1, -sqrt(maxf(0.0, r * r - x1 * x1)), -0.031),
-				c + Vector3(x1, sqrt(maxf(0.0, r * r - x1 * x1)), -0.031), c + Vector3(x0, sqrt(maxf(0.0, r * r - x0 * x0)), -0.031), tone, c)
-	var ring := []
+		for side: float in [1.0, -1.0]:
+			m.surf(4, 4, func(u: float, v: float) -> Vector3:
+				var x := lerpf(x0, x1, u)
+				var bulge := 0.004 * sin(u * PI)
+				return c + Vector3(x, tall.call(x) * (v * 2.0 - 1.0), side * (0.030 + bulge)), tone, false, true)
+	var ring_at := []
 	var thick := []
-	for i in 25:
-		var a := i * TAU / 24.0
-		ring.append(c + Vector3(cos(a) * r * 0.965, sin(a) * r * 0.965, 0.0))
-		thick.append(0.048)
-	m.tube(ring, thick, color.darkened(0.16), 6, 24)
+	for i in 29:
+		var q := _edge(i * TAU / 28.0, half - Vector2(0.03, 0.03), square)
+		ring_at.append(c + Vector3(q.x, q.y, 0.0))
+		thick.append(0.042)
+	m.tube(ring_at, thick, color.darkened(0.16), 6, 28)
 	m.stuff = "iron"
-	for y: float in [-0.42, 0.42]:  # Straps of the hinge.
-		m.box(c + Vector3(-r * 0.42, y * r, 0.044), Vector3(r * 1.0, 0.055, 0.018), HomeKit.IRON, Vector3.ZERO, 0.004)
-		m.ball(c + Vector3(r * 0.10, y * r, 0.05), Vector3(0.045, 0.045, 0.014), HomeKit.IRON, 8, 4)
+	for y: float in [-0.45, 0.45]:  # Straps of the hinge.
+		for z: float in [-0.040, 0.040]:
+			m.box(c + Vector3(-half.x * 0.42, y * half.y, z), Vector3(half.x, 0.055, 0.016), HomeKit.IRON, Vector3.ZERO, 0.004)
+			m.ball(c + Vector3(half.x * 0.10, y * half.y, z * 1.1), Vector3(0.045, 0.045, 0.012), HomeKit.IRON, 8, 4)
 	m.stuff = "brass"
-	for z: float in [-0.075, 0.075]:
-		m.ball(c + Vector3(r * 0.66, -0.02, z), 0.052, HomeKit.BRASS, 10, 7)
-		m.ball(c + Vector3(r * 0.66, -0.02, z * 0.5), Vector3(0.07, 0.07, 0.012), HomeKit.BRASS.darkened(0.1), 10, 4)
+	for z: float in [-0.07, 0.07]:
+		m.ball(c + Vector3(half.x * 0.68, -0.02, z), Vector3(0.05, 0.05, 0.035), HomeKit.BRASS, 10, 7)
+		m.ball(c + Vector3(half.x * 0.68, -0.02, z * 0.55), Vector3(0.07, 0.07, 0.010), HomeKit.BRASS.darkened(0.1), 10, 4)
 	m.stuff = ""
 
 
-## The round frame of a door: `c` is its middle, `right` the way it runs.
-static func ring(m: MeshKit, c: Vector3, right: Vector3, r: float, fat: float, color := TIMBER, sides := 28) -> void:
+## The frame of a door: `c` is its middle, `right` the way it runs.
+static func ring(m: MeshKit, c: Vector3, right: Vector3, half: Vector2, fat: float, color := TIMBER, sides := 28, square := 2.0) -> void:
 	var line := []
 	var thick := []
 	for i in sides + 1:
-		var a := i * TAU / sides
-		line.append(c + right * cos(a) * r + Vector3(0, sin(a) * r, 0))
+		var q := _edge(i * TAU / sides, half, square)
+		line.append(c + right * q.x + Vector3(0, q.y, 0))
 		thick.append(fat)
-	m.stuff = "wood"
+	if m.stuff == "":
+		m.stuff = "wood"
 	m.tube(line, thick, color, 7, sides)
 	m.stuff = ""
 
 
-## A wall of patted earth with a round hole: `half` is how far it reaches to either side, from the floor to `high`.
-static func pierced(m: MeshKit, foot: Vector3, right: Vector3, half: float, high: float, r: float, up: float) -> void:
+## A wall of patted earth with a hole for a door: `wide` is how far it reaches to either side, from the floor to `high`.
+static func pierced(m: MeshKit, foot: Vector3, right: Vector3, wide: float, high: float, half: Vector2, up: float, square: float) -> void:
 	_matt(m)
 	var face := right.cross(Vector3.UP).normalized()
 	for side: float in [1.0, -1.0]:
-		m.surf(32, 3, func(u: float, v: float) -> Vector3:
+		m.surf(40, 3, func(u: float, v: float) -> Vector3:
 			var a := u * TAU
 			var d := Vector2(cos(a), sin(a))
-			var far := half / maxf(absf(d.x), 0.001)
-			far = minf(far, ((high - up) if d.y > 0.0 else up + 0.03) / maxf(absf(d.y), 0.001))
-			var q := d * lerpf(r, far, v)
-			var thick: float = [0.055, 0.075, 0.07, 0.06][roundi(v * 3.0)]
+			var far := minf(wide / maxf(absf(d.x), 0.001), ((high - up) if d.y > 0.0 else up + 0.03) / maxf(absf(d.y), 0.001))
+			var q := _edge(a, half, square).lerp(d * far, v)
+			var thick: float = [0.045, 0.065, 0.06, 0.05][roundi(v * 3.0)]
 			return foot + right * q.x + Vector3(0, up + q.y, 0) + face * side * thick,
 			func(u: float, v: float, q: Vector3) -> Color:
 				return EARTH.lerp(DAMP, 0.25 + 0.3 * v + 0.12 * sin(q.y * 7.0 + u * 9.0)), false, true)
-	m.tube([foot + right * -half + Vector3(0, high, 0), foot + Vector3(0, high + 0.05, 0), foot + right * half + Vector3(0, high, 0)], [0.12, 0.11, 0.12], EARTH.lightened(0.05), 7, 6)
+	m.tube([foot + right * -wide + Vector3(0, high, 0), foot + Vector3(0, high + 0.05, 0), foot + right * wide + Vector3(0, high, 0)], [0.12, 0.11, 0.12], EARTH.lightened(0.05), 7, 6)
 	_done(m)
 
 
@@ -181,9 +185,9 @@ static func far_door(m: MeshKit, p: Vector3) -> void:
 	_done(m)
 	var at := m.xf
 	m.xf = at * Transform3D(Basis.IDENTITY, p + Vector3(-r * 0.92, 0, 0.065))
-	leaf(m, r * 0.92, up, Color("e07a4e"))
+	leaf(m, Vector2.ONE * r * 0.92, up, Color("e07a4e"))
 	m.xf = at
-	ring(m, c + Vector3(0, 0, 0.05), Vector3.RIGHT, r * 1.20, 0.080, TIMBER.lightened(0.12))
+	ring(m, c + Vector3(0, 0, 0.05), Vector3.RIGHT, Vector2.ONE * r * 1.20, 0.080, TIMBER.lightened(0.12))
 	m.stuff = "stone"
 	for i in 9:  # Stones set round the top of it.
 		var a := lerpf(0.10, PI - 0.10, i / 8.0)
@@ -254,7 +258,7 @@ static func stove(m: MeshKit, p: Vector3, top: float) -> void:
 	m.ball(p + Vector3(0, 0.385, 0.262), Vector3(0.08, 0.06, 0.035), Color("ffe08a"), 10, 5)
 	_done(m)
 	m.stuff = "iron"
-	ring(m, p + Vector3(0, 0.42, 0.268), Vector3.RIGHT, 0.150, 0.022, HomeKit.IRON, 14)
+	ring(m, p + Vector3(0, 0.42, 0.268), Vector3.RIGHT, Vector2.ONE * 0.150, 0.022, HomeKit.IRON, 14)
 	# The kettle.
 	var k := p + Vector3(0.09, 0.70, 0.07)
 	HomeKit.turned(m, k, [[0.0, 0.0], [0.0, 0.10], [0.05, 0.12], [0.12, 0.09], [0.15, 0.03], [0.17, 0.03], [0.18, 0.0]], Color("c8603f"), 12)
@@ -445,7 +449,7 @@ static func ledge(m: MeshKit, at: Vector3, wide: float) -> void:
 	m.ball(at + Vector3(-0.36, 0.02, 0.02), Vector3(0.052, 0.016, 0.036), silver, 9, 5)
 	m.tube([at + Vector3(-0.32, 0.022, 0.02), at + Vector3(-0.22, 0.03, 0.0), at + Vector3(-0.13, 0.014, -0.01)], [0.008, 0.008, 0.014], silver, 5, 5)
 	# A key, stood up against the wall.
-	ring(m, at + Vector3(0.0, 0.19, -0.03), Vector3.RIGHT, 0.042, 0.012, HomeKit.BRASS, 10)
+	ring(m, at + Vector3(0.0, 0.19, -0.03), Vector3.RIGHT, Vector2.ONE * 0.042, 0.012, HomeKit.BRASS, 10)
 	m.stuff = "brass"
 	m.stick(at + Vector3(0, 0.15, -0.03), at + Vector3(0.01, 0.0, 0.0), 0.012, HomeKit.BRASS, 6)
 	for y: float in [0.025, 0.055]:
@@ -518,7 +522,7 @@ static func barrow(m: MeshKit, p: Vector3, turn: float) -> void:
 	m.ball(at.call(-0.02, 0.53, 0.0), b * Vector3(0.0, 0.0, 0.0) + Vector3(0.27, 0.15, 0.24), Color("9a6a48"), 10, 6, 0.08)
 	_done(m)
 	var wheel: Vector3 = at.call(0.46, 0.17, 0)
-	ring(m, wheel, b * Vector3.RIGHT, 0.15, 0.028, HomeKit.IRON, 14)
+	ring(m, wheel, b * Vector3.RIGHT, Vector2.ONE * 0.15, 0.028, HomeKit.IRON, 14)
 	for i in 3:
 		var a := i * PI / 3.0
 		var o := b * Vector3(cos(a) * 0.15, sin(a) * 0.15, 0)
@@ -537,12 +541,12 @@ static func front(m: MeshKit, p: Vector3, r: float, up: float) -> void:
 	m.surf(22, 5, func(u: float, v: float) -> Vector3:
 		var a := lerpf(low, PI - low, u)
 		var k := roundi(v * 5.0)
-		return c + Vector3(cos(a) * r, sin(a) * r, 0.0) - Vector3(0, 0, [0.0, 0.3, 0.7, 1.1, 1.5, 1.9][k]) + Vector3(0, 0.02 * sin(k * 2.0 + u * 9.0), 0),
+		return c + Vector3(cos(a) * r, sin(a) * r, 0.0) - Vector3(0, 0, [0.0, 0.3, 0.7, 1.2, 1.7, 2.2][k]) + Vector3(0, 0.02 * sin(k * 2.0 + u * 9.0), 0),
 		func(_u: float, v: float, _q: Vector3) -> Color: return Color("8a5b3c").lerp(Color("3a241c"), v), false, false)
 	m.surf(4, 4, func(u: float, v: float) -> Vector3:
-		return p + Vector3((u - 0.5) * 2.0 * r, 0.004, 0.12 - 2.05 * v), func(_u: float, v: float, _q: Vector3) -> Color: return Color("c4996a").lerp(Color("5a3a2a"), v), false, false)
+		return p + Vector3((u - 0.5) * 2.0 * r, 0.004, 0.12 - 2.35 * v), func(_u: float, v: float, _q: Vector3) -> Color: return Color("c4996a").lerp(Color("5a3a2a"), v), false, false)
 	m.surf(18, 3, func(u: float, v: float) -> Vector3:
-		return c + Vector3(cos(u * TAU) * r * v, sin(u * TAU) * r * v, -1.9), func(_u: float, v: float, _q: Vector3) -> Color: return Color("f0b060").lerp(Color("4a2c20"), smoothstep(0.0, 0.8, v)), true, false)
+		return c + Vector3(cos(u * TAU) * r * 1.08 * v, sin(u * TAU) * r * 1.08 * v, -2.15), func(_u: float, v: float, _q: Vector3) -> Color: return Color("f0b060").lerp(Color("4a2c20"), smoothstep(0.0, 0.8, v)), true, false)
 	# The brow: a roll of turf that comes out over the frame.
 	m.stuff = "grass"
 	m.surf(26, 6, func(u: float, v: float) -> Vector3:
@@ -560,11 +564,11 @@ static func front(m: MeshKit, p: Vector3, r: float, up: float) -> void:
 		var o := Vector3(cos(a), sin(a), 0)
 		var at := c + o * (r + 0.13 + 0.12 * absf(sin(i * 1.9))) + Vector3(0, 0, 0.13)
 		m.blade(at, o * 0.13 + Vector3(0, 0.07 - 0.10 * absf(sin(i * 3.1)), 0.08), 0.022, TURF_DARK, m.vary(Color("ecd894"), 0.05), 0.3, 0.02)
-	ring(m, c + Vector3(0, 0, 0.03), Vector3.RIGHT, r + 0.01, 0.075, TIMBER.lightened(0.10), 30)
+	ring(m, c + Vector3(0, 0, 0.03), Vector3.RIGHT, Vector2.ONE * (r + 0.01), 0.070, TIMBER.lightened(0.10), 30)
 	# The door itself, folded back against the hill.
 	var was := m.xf
 	m.xf = was * Transform3D(Basis(Vector3.UP, 0.05) * Basis(Vector3.RIGHT, -0.10), p + Vector3(r + 0.28, 0.02, 0.20))
-	leaf(m, r * 0.93, r * 0.93, PAINT)
+	leaf(m, Vector2.ONE * r * 0.93, r * 0.93, PAINT)
 	m.xf = was
 	m.stuff = "stone"
 	m.box(p + Vector3(0, 0.0, 0.10), Vector3(1.7, 0.05, 0.34), Color("c3b299"), Vector3(0, 0.01, 0), 0.012)

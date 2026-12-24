@@ -9,8 +9,9 @@ const FLOOR := 1.65
 const TOP := 4.1
 const STOVE := Vector3(-0.5, FLOOR, -15.36)
 const WAY_IN := Vector3(0.0, FLOOR, -7.98)
-const ROUND := 1.12  ## The way in, from its middle to its frame.
-const UP := 0.80  ## How high that middle is.
+const ROUND := 1.20  ## The way in, from its middle to its frame.
+const LAND := Color("b9b06a")  ## The hills behind.
+const UP := 0.86  ## How high that middle is.
 
 
 static func dress(shore: Shore, _n: Nature) -> void:
@@ -115,7 +116,7 @@ static func _walls(m: MeshKit, _shore: Shore) -> void:
 	for i in range(3, line.size() - 3):
 		if m.rng.randf() < 0.34:
 			var what := m.rng.randi() % 6
-			var high := m.rng.randf_range(3.55, 3.85) if what % 3 == 0 else m.rng.randf_range(2.35, 3.75)
+			var high := m.rng.randf_range(3.55, 3.85) if what % 3 == 0 else m.rng.randf_range(3.32, 3.78) if what % 2 else m.rng.randf_range(1.95, 2.3)
 			Kit.in_wall(m, Vector3(line[i].x, high, line[i].y), Vector3(out[i].x, 0, out[i].y), what)
 	for go in 60:
 		var p := Vector2(m.rng.randf_range(-7.0, 7.0), m.rng.randf_range(-22.8, -8.8))
@@ -155,7 +156,7 @@ static func _edge(m: MeshKit, shore: Shore) -> void:
 	m.surf(20, 5, func(u: float, v: float) -> Vector3:
 		var x := (u - 0.5) * 26.0
 		var bank := smoothstep(1.4, 3.4, absf(x)) * (1.0 - v)
-		return Vector3(x, 1.63 - 1.2 * v + 2.2 * bank, -7.96 + v * 7.0),
+		return Vector3(x, 1.62 - 1.2 * v + 2.2 * bank, -8.20 + v * 7.2),
 		func(u: float, _v: float, q: Vector3) -> Color: return Color("cfa676").lerp(Kit.TURF.lerp(Kit.TURF_DARK, 0.3 + 0.2 * sin(u * 40.0)), smoothstep(0.8, 1.6, absf(q.x))), false, false)
 	m.glow = 0.0
 	m.stuff = ""
@@ -177,8 +178,8 @@ static func _hall(m: MeshKit) -> void:
 	Kit.table(m, _at(-1.5, -13.5), 0.56, 0.38)
 	Kit.stove(m, STOVE, 2.62)
 	Kit.firewood(m, _at(-1.50, -15.55))
-	Kit.roots(m, _at(2.5, -15.74), TOP - FLOOR)
-	Kit.coat(m, _at(2.56, -15.42) + Vector3(0, 1.72, 0))
+	Kit.roots(m, _at(1.5, -15.78), TOP - FLOOR)
+	Kit.coat(m, _at(1.56, -15.46) + Vector3(0, 1.72, 0))
 	Kit.props(m, _at(-0.98, -11.02), _at(0.98, -11.02), 2.0)
 	Kit.props(m, _at(-3.02, -16.05), _at(-1.98, -16.05), 2.0)
 	Kit.props(m, _at(-3.12, -15.02), _at(-3.12, -13.98), 2.0)
@@ -238,15 +239,16 @@ static func _far_room(m: MeshKit) -> void:
 
 
 static func _door(shore: Shore, rooms: Node3D) -> void:
-	var up := Burrows.HOLE + 0.05
+	var up := Burrows.HOLE.y + 0.03
 	var m := MeshKit.new(313)
-	Kit.pierced(m, Burrows.FRAME, Burrows.ALONG, 0.70, TOP - FLOOR, Burrows.HOLE + 0.03, up)
-	for side: float in [-0.05, 0.05]:
-		Kit.ring(m, Burrows.FRAME + Vector3(0, up, 0) + Vector3(0.902, 0, -0.431) * side, Burrows.ALONG, Burrows.HOLE + 0.03, 0.052, Kit.TIMBER.lightened(0.06), 24)
+	Kit.pierced(m, Burrows.FRAME, Burrows.ALONG, 0.70, TOP - FLOOR, Burrows.HOLE + Vector2(0.03, 0.03), up, Burrows.SQUARE)
+	for side: float in [-0.04, 0.04]:
+		Kit.ring(m, Burrows.FRAME + Vector3(0, up, 0) + Vector3(Burrows.ALONG.z, 0, -Burrows.ALONG.x) * side, Burrows.ALONG, Burrows.HOLE + Vector2(0.03, 0.03), 0.045, Kit.TIMBER.lightened(0.10), 28, Burrows.SQUARE)
 	Look.lighten_shadow(shore._look.put(m, rooms))
 	var d := MeshKit.new(314)
-	Kit.leaf(d, Burrows.HOLE - 0.03, up)
-	var door := shore._look.put(d, rooms, Burrows.FRAME - Burrows.ALONG * (Burrows.HOLE - 0.03))
+	var half := Burrows.HOLE - Vector2(0.03, 0.03)
+	Kit.leaf(d, half, up, Kit.PAINT, Burrows.SQUARE)
+	var door := shore._look.put(d, rooms, Burrows.FRAME - Burrows.ALONG * half.x)
 	Look.lighten_shadow(door)
 	shore.extras.door = door
 
@@ -298,16 +300,16 @@ static func _hill(shore: Shore) -> void:
 	var row := nu + 1
 	for k in grid.size():
 		var off := Vector2(grid[k].x, grid[k].y) - middle
-		if off.length() < hole and grid[k].z > -10.2:
+		if off.length() < hole and grid[k].z > -10.4:
 			gone[k] = true
 	for k: int in gone:
 		var off := Vector2(grid[k].x, grid[k].y) - middle
-		var edge: Vector2 = middle + off.normalized() * (hole - 0.02)
+		var edge: Vector2 = middle + (off.normalized() * (hole - 0.02) if off.y > 0.0 else Vector2(sqrt(hole * hole - off.y * off.y) * (1.0 if off.x >= 0.0 else -1.0), off.y))
 		var full := true
-		for other: int in [k - 1, k + 1, k - row, k + row]:
+		for other: int in [k - 1, k + 1, k - row, k + row, k - row - 1, k - row + 1, k + row - 1, k + row + 1]:
 			full = full and (other < 0 or gone.has(other))
 		if not full:
-			grid[k] = Vector3(edge.x, maxf(edge.y, FLOOR - 0.1), grid[k].z)
+			grid[k] = Vector3(edge.x, edge.y, grid[k].z)
 	var normals := PackedVector3Array()
 	normals.resize(grid.size())
 	var tris := PackedInt32Array()
@@ -324,8 +326,10 @@ static func _hill(shore: Shore) -> void:
 	for k in grid.size():
 		var q: Vector3 = grid[k]
 		var n := normals[k].normalized()
-		var tone := 0.5 + 0.5 * sin(q.x * 0.9 + 1.0) * cos(q.z * 0.8) + 0.25 * sin(q.x * 2.3 + q.z * 1.7)
+		var tone := 0.55 + 0.75 * sin(q.x * 0.9 + 1.0) * cos(q.z * 0.8) + 0.25 * sin(q.x * 2.3 + q.z * 1.7)
 		var c := Kit.TURF.lerp(Kit.TURF_DARK, clampf(0.15 + 0.55 * tone, 0.0, 1.0)).lightened(0.10 * smoothstep(4.3, 5.3, q.y))
+		var rim := minf(side - absf(q.x), q.z - back) + 0.7 * sin(q.x * 1.7 + 1.0) * sin(q.z * 1.3)
+		c = c.lerp(LAND, (1.0 - smoothstep(0.1, 2.6, rim)) * smoothstep(-9.0, -12.0, q.z))
 		m._point(q, n if n != Vector3.ZERO else Vector3.UP, c, 0.0)
 	m.indices.append_array(tris)
 	m.by_hand(base, "grass")
@@ -347,6 +351,11 @@ static func _hill(shore: Shore) -> void:
 		if q.y < 2.6 or absf(q.x) < 1.75 and q.z > -9.0 or Vector2(q.x - STOVE.x, q.z - STOVE.z).length() < 0.4 or sin(q.x * 0.9 + 0.5) * cos(q.z * 0.75) < -0.35:
 			continue
 		m.tuft(q - Vector3(0, 0.05, 0), 5, rng.randf_range(0.26, 0.55), Kit.TURF_DARK, Color("efdc9c"), 0.026, 0.75)
+	for i in 90:  # And all along where it meets the land.
+		var q := Vector3(-side if i % 3 == 0 else side, 0, back + rng.randf() * 13.5) if i % 3 < 2 else Vector3(rng.randf_range(-side, side), 0, back)
+		q += Vector3(rng.randf_range(-0.35, 0.35), 0, rng.randf_range(-0.35, 0.35))
+		var out := shore.floor_at(q.x + (0.5 * signf(q.x) if i % 3 < 2 else 0.0), q.z - (0.5 if i % 3 == 2 else 0.0))
+		m.tuft(Vector3(q.x, out - 0.04, q.z), 6, rng.randf_range(0.22, 0.50), Kit.TURF_DARK, Color("e2d592"), 0.026, 0.8)
 	var node := shore._look.put(m, shore)
 	node.name = "turf"
 	Look.lighten_shadow(node)
