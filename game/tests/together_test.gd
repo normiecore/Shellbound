@@ -10,6 +10,7 @@ var failures := PackedStringArray()
 var pictures := ""
 var wire := Wire.new()
 var phones := {}  ## Name to Phone.
+var doorman := Doorman.new()
 var _shots := 0
 
 
@@ -91,6 +92,19 @@ class Pretend extends Node:
 		return true
 
 
+## Lets in whoever knocks, for all the tests that aren't about the door.
+class Doorman extends Node:
+	var phones := {}
+	var on := true
+
+	func _process(_dt: float) -> void:
+		for p: Phone in phones.values():
+			if on and is_instance_valid(p.main) and p.main.together and p.main.together.hosting():
+				var gate: Gate = p.main.together.door.gate
+				for id: String in gate.people.keys().filter(gate.is_waiting):
+					gate.open(id)
+
+
 ## One player's phone and the game on it.
 class Phone:
 	var who := ""
@@ -119,6 +133,8 @@ func set_up(names: Array) -> void:
 	Engine.time_scale = 4.0
 	Friends.switched_on = true
 	root.add_child(wire)
+	doorman.phones = phones
+	root.add_child(doorman)
 	for who: String in names:
 		await turn_on(who)
 

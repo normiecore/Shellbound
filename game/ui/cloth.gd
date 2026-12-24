@@ -87,9 +87,10 @@ func pile_room() -> float:
 	return minf(38.0 + 24.0 * Paper.text, (size.x - Tray.PAD * 2.0) / maxi(1, piles.size()))
 
 
-## The room one page has. They share the width until they would be too narrow to read, and slide from there on.
+## The room one page has. They share the width until they would be too narrow to read, and slide from there on. The five of
+## the satchel fit the narrowest phone with the largest words.
 func page_room() -> float:
-	return maxf((size.x - 12.0) / maxi(1, pages.size()), 64.0 * Paper.text)
+	return maxf((size.x - 12.0) / maxi(1, pages.size()), 50.0 * Paper.text)
 
 
 func widest_pages() -> float:

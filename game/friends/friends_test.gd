@@ -291,7 +291,7 @@ func _set_up_gate() -> void:
 		if gate.hosting and home_is_up:
 			_visiting_page())
 	gate.knocked.connect(func(_id: String, name: String) -> void:
-		note("%s came by invite and waits to be let in" % name)
+		note("%s waits to be let in" % name)
 		_visiting_page())
 	gate.refused.connect(func(why: String) -> void:
 		note("Not let in: " + {"full": "that home already has four people", "no": "your friend said not now", "version": "your friend has a different version of the game",
@@ -315,7 +315,7 @@ func _leave_and_look() -> void:
 
 func _share_code() -> void:
 	_look_for()
-	note("Letting in anyone with code " + Gate.written(_code))
+	note("Anyone can knock with code " + Gate.written(_code))
 	apple.ask("share", {"text": "Come and see my home in %s. In the friends test, my code is %s." % [GameName.text(), Gate.written(_code)]})
 
 
@@ -652,7 +652,7 @@ func _process(dt: float) -> void:
 
 ## Two guests with the same code can be put together without the host. Then both let go and try again.
 func _look_again(dt: float) -> void:
-	if party.hosting or party.host != "" or party.is_over() or gate.is_alone():
+	if party.hosting or party.host != "" or party.is_over() or gate.is_alone() or gate.is_expected():
 		_hostless = 0.0
 		return
 	_hostless += dt

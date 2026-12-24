@@ -71,6 +71,8 @@ func _initialize() -> void:
 	Visits.switched_on = true
 	Friends.switched_on = false
 	root.add_child(wire)
+	doorman.phones = phones
+	root.add_child(doorman)
 	root.add_child(shelf)
 	shelf.clock = func() -> float: return phones.ann.main.clock.now()
 	for who: String in ["ann", "ben"]:
