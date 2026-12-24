@@ -396,17 +396,17 @@ func _opens() -> void:
 	var run := _run
 	game.walker.go([HutModels.BY_HATCH + Vector2i(1, 1)] as Array[Vector2i], false, func() -> void:
 		game.person.rotation.y = PI)
-	await _wait(1.8)
+	await pause(1.8)
 	if run != _run:
 		return
 	for i in 3:  # It goes down somewhere.
 		sound("bubble", 0.6, 1.0 - 0.14 * i)
 		game.buzz(0.15)
-		await _wait(0.42)
+		await pause(0.42)
 		if run != _run:
 			return
 	look_from = {"at": beach.global_transform * (HutModels.HUT + Vector3(0, 0.55, 0.6)), "yaw": 0.12, "pitch": 0.52, "distance": 8.6, "fov": 48.0, "lift": 0.0}
-	await _wait(1.0)
+	await pause(1.0)
 	if run != _run:
 		return
 	game.sound.play("rumble")
@@ -432,15 +432,11 @@ func _opens() -> void:
 	game.sound.play("found")
 	game.save()
 	say(words.open, 6.5)
-	await _wait(3.2)
+	await pause(3.2)
 	if run != _run:
 		return
 	_busy = false
 	leave()
-
-
-func _wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
 
 
 ## Somebody has left the stove in.
