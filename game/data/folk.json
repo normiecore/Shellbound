@@ -293,6 +293,7 @@
    {"where": "cove", "after": [{"told": "m_wet_3"}], "say": "You're better at it than I was. You stop."}
   ],
   "nell": [
+   {"after": [{"placed": "big_teapot"}], "say": "I knew a pot like that once. You never got much tea out of it."},
    {"where": "home", "say": "I've left the washing on its own. It'll be fine. It's got the pegs."},
    {"where": "home", "say": "I've brought my own tea bag. I've had it a while. It knows me."},
    {"where": "home", "say": "You can see my line from here. I've never seen it from the front."},

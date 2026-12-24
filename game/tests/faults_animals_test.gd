@@ -273,6 +273,39 @@ func case_nobody_walks_through_an_animal_on_its_way() -> void:
 	check(least > 0.4 and most < 0.1, "they keep out of each other (%.2f m)" % least)
 
 
+# --- What stands in the garden ----------------------------------------------------------------------------------------
+
+
+## The hive, the fish bowl and the rock pool had nobody who came for them.
+func case_a_hive_a_bowl_and_a_pool_have_visitors() -> void:
+	await garden([["fish_bowl", 1, 1], ["rock_pool", 3, 1], ["beehive", 5, 1]])
+	var came := {}
+	for n in 60:
+		sim.state.visit.number = 300 + n
+		main.light_override = "day"
+		await process_frame
+		await process_frame
+		var c: Critters = main.wildlife.at_home
+		await until(func() -> bool: return c._due.is_empty(), "they have places")
+		for o: Critters.One in c.ones + c._coming:
+			came[o.id] = true
+	for id: String in ["kingfisher", "sea_slug", "mudskipper", "blue_bee"]:
+		check(came.has(id), "%s comes by" % id)
+	var c := await bring_in([["kingfisher", "bowl", 1], ["sea_slug", "basin", 1], ["blue_bee", "flit", 1]], "day")
+	check(c.ones.size() == 3, "all three have a place")
+	for each: Array in [["kingfisher", "fish_bowl"], ["sea_slug", "rock_pool"], ["blue_bee", "beehive"]]:
+		var one: Critters.One = c.ones.filter(func(o: Critters.One) -> bool: return o.id == each[0])[0]
+		var thing: Node3D = main.home.things[int(item(each[1]).uid)]
+		check(one.node.position.distance_to(thing.position) < 1.4, "the %s is at the %s" % each)
+	# What it lives in is put away, and it goes along. The bird flies off.
+	sim.state.home.items = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "beehive")
+	main.home.refresh()
+	await wait(0.3)
+	check(not c.ones.any(func(o: Critters.One) -> bool: return o.id == "sea_slug"), "nobody is left where the pool was")
+	await wait(9.0)
+	check(not c.ones.any(func(o: Critters.One) -> bool: return o.id == "kingfisher"), "and the bird has gone")
+
+
 # --- What stays behind ------------------------------------------------------------------------------------------------
 
 
@@ -293,6 +326,30 @@ func case_the_penguins_go_with_their_iceberg() -> void:
 	var beach: Shore = main.ashore.shores.long_sand
 	check(beach.berg == null, "the ice has gone")
 	check(beach.get_children().all(func(n: Node) -> bool: return not n is Critters), "and nobody is left where it was")
+
+
+## Shown the small shell that moved from beside the iceberg, somebody could be left looking at the back of the ice.
+func case_no_ice_in_front_of_what_is_shown() -> void:
+	await home_at("long_sand")
+	Berg.arrive(sim, main.clock.now())
+	main.chill.place()
+	main.ashore.go_down()
+	await until(func() -> bool: return main.mode == main.Mode.SHORE, "going ashore")
+	var beach: Shore = main.shore
+	var hid := []
+	for tile: Vector2i in [Vector2i(-2, 14), Vector2i(-4, 12), Vector2i(-5, 15), Vector2i(-3, 16), Vector2i(-1, 11), Vector2i(1, 11), Vector2i(2, 9)]:
+		if not beach.can_walk(tile):
+			continue
+		for to: Vector3 in [beach.at(Iceberg.SHELL), beach.at(Vector2i(6, 11)), beach.at(Vector2i(2, 10))]:
+			main.walker.enter(tile, beach.at, beach.can_walk)
+			main.view.recentre()
+			main.view.cut()
+			await wait(0.2)
+			main.turn_towards(beach.to_global(to), 0.6)
+			await wait(1.6)
+			if Iceberg.hides(beach.to_local(main.person.global_position + Vector3(0, 0.9, 0)), beach.to_local(main.view.global_position)):
+				hid.append([tile, to])
+	check(hid.is_empty(), "no ice stands in front of the player: %s" % [hid])
 
 
 ## Birds going over when a friend's door opened hung still in the sky for as long as the visit lasted.

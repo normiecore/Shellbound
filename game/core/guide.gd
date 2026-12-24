@@ -8,6 +8,7 @@ extends RefCounted
 
 const LAMPS_SHOW := [0, 1, 2]  ## The picture the water shows under each lamp on the old landing: the crab, the bucket and the boat,
 const LAMPS_BEGIN := [1, 3, 0]  ## and what the lamps themselves show at first.
+const HOLLOWS := [Vector2(3.1, 3.7), Vector2(1.2, 0.9), Vector2(-2.1, -0.35), Vector2(0.5, -2.05)]  ## Where the footprints on Long Sand lead, one after another.
 const ENOUGH := 5  ## Things to pick up on one beach.
 
 
@@ -116,6 +117,20 @@ static func _ferry(sim: Sim, out: Array) -> void:
 		_add(out, "lamps", "spot:lamp_%d" % (_wrong_lamp(aims) + 1))
 	elif not sim.seen("boathouse"):
 		_add(out, "boathouse", "spot:ferry_door")
+
+
+## The footprints on Long Sand can be seen once there is a teapot to wonder about, and not on somebody's first day.
+static func prints_out(sim: Sim) -> bool:
+	return "s_teapot" in sim.state.secrets and sim.seen("made") and int(sim.state.visit.number) > 1
+
+
+## The next hollow they lead away from, then the hut they lead to.
+static func _prints(sim: Sim, out: Array) -> void:
+	if not sim.seen("hut_open"):
+		if prints_out(sim):
+			_add(out, "prints", "spot:prints_%d" % clampi(int(sim.state.get("quiet", {}).get("prints", {}).get("at", 0)), 0, 3))
+	elif not sim.seen("hut"):
+		_add(out, "hut", "spot:hut")
 
 
 ## Which of the three at River Mouth to look at next.
@@ -237,6 +252,8 @@ static func _stories(sim: Sim, place: String, out: Array) -> void:
 				_add(out, "boat", "nell")
 			if place == "washing_cove" and Tales.of(sim).sock == "" and int(sim.state.places[place].visits) > 1:
 				_add(out, "socks", "spot:socks")
+			if place == "long_sand":
+				_prints(sim, out)
 	_find(sim, place, out)
 
 

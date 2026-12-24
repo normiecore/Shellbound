@@ -155,6 +155,8 @@ func test_guide() -> void:
 				"boathouse": sim.mark_seen("boathouse")
 				"vanes": sim.mark_seen("shell_open")
 				"old_house": sim.mark_seen("old_house")
+				"prints": sim.mark_seen("hut_open")
+				"hut": sim.mark_seen("hut")
 				"socks": Tales.take_sock(sim)
 				"sock": Tales.hang_sock(sim)
 				"pair": Tales.find_pair(sim, now)
