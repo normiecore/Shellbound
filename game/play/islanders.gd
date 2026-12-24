@@ -252,6 +252,7 @@ func _play(who: String, lines: Array, done: Callable) -> void:
 	var talks: PersonModel = seated.get(speaker, _caller if speaker != "" and speaker == _caller_who else (game.shore.people.get(speaker) if game.shore else null))
 	if is_instance_valid(talks):
 		talks.talking = 2.6
+	game.sound.voice(speaker, group[0], talks.mood if is_instance_valid(talks) and "mood" in talks else "", 1.0 if is_instance_valid(talks) or speaker == "nipper" else 0.5)
 	var called := "" if speaker == "" else ("Nipper" if speaker == "nipper" else Folk.name_of(speaker, game.sim))
 	game.hud.open_talk(called, group, _play.bind(who, lines.slice(group.size()), done))
 

@@ -24,6 +24,7 @@ New
 - Plants that are ready to pick are easier to spot.
 - What you do ashore can turn up at home.
 - Some of the animals have more of a face. Go up to one and see how it looks at you.
+- Everybody you can talk to has a small voice of their own. It goes quiet with Sound in Settings.
 
 Fixed
 - Homes are safer if you play on two devices and only one has the update, or if the phone's clock was wrong.
