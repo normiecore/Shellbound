@@ -346,6 +346,9 @@ func case_any_newer_piece_can_be_wrong() -> void:
 		places.append([part])
 		_of(home[part], [part], places)
 	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)
+	var worn: int = home.wardrobe.items.size() - 1
+	_of(home.wardrobe.items[worn], ["wardrobe", "items", worn], places)
+	places.append(["wardrobe", "loved"])
 	places.append_array([["places", "long_sand", "picked"], ["paintings_made"], ["hope"]])
 	places.shuffle()
 	for where: Array in places if OS.has_environment("ALL") else places.slice(0, 20):
@@ -368,6 +371,8 @@ func _lived_in() -> Dictionary:
 	h.paintings_made = 1
 	h.colours = ["pigface", "banksia"]
 	h.sayings = {"a": 1}
+	h.wardrobe.loved = ["biscuit"]
+	Wardrobe.arrive_in(rules, "crab:%d" % int(rules.crabs.out()[0].uid), "bow", "pigface")
 	h.wildlife = {"met_utc": {"quokka": now - 1000.0}, "last_utc": {"quokka": now - 1000.0}, "gentle_utc": {"quokka": now - 900.0}, "kinds": {"quokka": {"brown": 2}}, "lines": {"quokka": 1}, "dry": 1}
 	var little: Dictionary = Kin.USUAL.duplicate(true)
 	little.merge({"uid": 1, "name": "Clover", "came_utc": now - 5000.0, "age": "young", "cared": 3, "want": "water", "moments": [{"what": "came", "t": now - 5000.0, "thing": ""}], "who": "little_one"}, true)
