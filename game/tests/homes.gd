@@ -98,6 +98,12 @@ static func full(content: Content, seed_value := 7) -> Dictionary:
 		sim.crabs.data.next_uid = int(c.uid) + 1
 		sim.crabs.data.mine.append(c)
 		sim.crabs._stamp(c)
+	Kin.step(sim, now)
+	var friends: Array = sim.crabs.out().map(func(c: Dictionary) -> String: return "crab:%d" % int(c.uid)) + Kin.mine(sim).map(func(c: Dictionary) -> String: return Kin.key(c))
+	for i in friends.size():  # Everybody at home is dressed, which is the most there can be to draw.
+		for slot: String in Wardrobe.FITS_ANYONE:
+			var fits := Wardrobe.garments().keys().filter(func(id: String) -> bool: return Wardrobe.about(id).slot == slot)
+			Wardrobe.lend_to(sim, int(Wardrobe.find(sim, fits[i % fits.size()], now).uid), friends[i])
 	for id: String in Tides.all():
 		s.tides.seen_utc[id] = now - 20.0 * DAY
 		s.tides.last_utc[id] = now - 12.0 * DAY
