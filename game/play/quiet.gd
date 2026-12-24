@@ -112,7 +112,7 @@ func step(dt: float) -> void:
 		if _place() == "stand":
 			if waited > (STAND_NEW if game.sim.is_first_visit() else STAND):
 				_sit_down()
-		elif waited > SETTLE and _hold <= 0.0:
+		elif waited > (SETTLE if game.sim.seen("nudged") else STAND) and _hold <= 0.0:  # Whoever has never chosen a place may still be looking for how.
 			_settle()
 	words_gone = move_toward(words_gone, float(_on), dt / (1.5 if _on else 0.4))
 	_goal_gone = move_toward(_goal_gone, float(_on or pastime), dt / 0.6)
