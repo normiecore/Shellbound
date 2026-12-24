@@ -4,13 +4,14 @@ What each TestFlight build brought, newest first. Testers read it in TestFlight,
 getting at the top, then the last three. `scripts/release_notes.py` makes that text, and a build stops when the top of this
 page is not about it.
 
-- A change that players notice adds a line under **Next build**, in the same pull request.
-- After a build, give **Next build** its number and start a new one above it.
+- A change that players notice adds a line under **Next build** at the top, in the same pull request. The first one after a build
+  starts that heading.
+- After a build, **Next build** gets its number.
 - Keep it short. Say that there is something new, never what turns up, how it works or how a story goes: players find that out.
 - Everybody can read this page, so no names and nothing private.
 - What stands under **Please try** is shown only while that release is the newest.
 
-## Next build
+## 20261224.1014
 
 New
 - Build rooms: draw walls and roofs with a finger, using the trowel beside the satchel.
