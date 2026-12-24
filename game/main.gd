@@ -508,6 +508,7 @@ func _process(dt: float) -> void:
 	islanders.step(dt)
 	wildlife.step(dt)
 	kin.step(dt)
+	dressing.step(dt)
 	links.step(dt)
 	nipper.step(dt)
 	noticing.step(dt)
@@ -758,7 +759,7 @@ func _aim_view(dt: float) -> void:
 		if House.is_up(walker.tile):
 			middle.y += HouseView.STOREY
 		var there := middle.lerp(person.global_position, clampf(1.5 - view.zoom, 0.5, 1.0))
-		view.follow(dt, crab.yaw(), there + Vector3(0, 0.4, 0))
+		view.follow(dt, crab.yaw(), dressing.look_at_them(there + Vector3(0, 0.4, 0), dt))
 	view.pace = lerpf(view.pace, 2.2, 1.0 - exp(-dt * 0.8))
 	look.keep_clear(view.position, shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO, view.shot in ["shore", "pool", "dunes", "middle", "burrows", "frogs", "lamps", "vanes", "hut", "behind", "cliff", "cave"] or view.shot == "framed" and view.framed.get("clear", false))
 	if _shake > 0.0:
@@ -1514,6 +1515,7 @@ func _tend(plant: Dictionary) -> void:
 		return
 	home.pop(int(plant.uid), 0.06, false)
 	chores.tend(plant, "pick" if sim.has_gift(plant, now) else "water")
+	arrange.tending(plant)
 
 
 func _water(plant: Dictionary) -> void:

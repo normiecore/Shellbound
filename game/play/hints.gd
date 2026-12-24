@@ -78,6 +78,8 @@ func wanted() -> Dictionary:
 
 ## Out of the satchel: whatever Nipper means, or else the first thing that can be taken out and is in the picture.
 func _pull_up() -> Dictionary:
+	if game.satchel.mode == "sewing":
+		return _onto_somebody()
 	if game.satchel.mode not in ["", "making"]:
 		return {}
 	var cloth: Cloth = game.hud.cloth
@@ -100,6 +102,29 @@ func _pull_up() -> Dictionary:
 			if Rect2(20, 80, cloth.size.x - 40.0, cloth.position.y - 90.0).has_point(there):
 				to = there
 	return {"id": "pull", "path": PackedVector2Array([from, to])}
+
+
+## Out of the sewing basket and onto a small crab, if one that would fit is laid out and somebody is in the picture.
+func _onto_somebody() -> Dictionary:
+	var cloth: Cloth = game.hud.cloth
+	var group: SmallCrabs = game.crabs.at_home
+	if group == null or not is_instance_valid(group):
+		return {}
+	for i in cloth.things.size():
+		var thing: Dictionary = cloth.things[i]
+		var from := cloth.middle_of(i)
+		if thing.kind != "garment" or from.x < 30.0 or from.x > cloth.size.x - 30.0:
+			continue
+		var item := Wardrobe.by_uid(game.sim, int(thing.id))
+		if item.at != "basket" or Wardrobe.about(item.id).slot not in Wardrobe.FITS_ANYONE:
+			continue
+		for p in group.pals:
+			if p.c.has("by") or not p.node.visible or p.dressed or game.view.is_position_behind(p.middle()):
+				continue
+			var to: Vector2 = game.view.unproject_position(p.middle())
+			if Rect2(30, 100, cloth.size.x - 60.0, cloth.position.y - 130.0).has_point(to):
+				return {"id": "dress", "path": PackedVector2Array([from, to])}
+	return {}
 
 
 ## Something in the garden, held until it comes loose and then carried.
@@ -129,6 +154,7 @@ func knows(id: String) -> bool:
 	match id:
 		"turn": return sim.seen("turned")
 		"lift": return sim.seen("lifted")
+		"dress": return sim.seen("dressed_friend")
 		"pull": return sim.seen("made") and sim.seen("planted") or sim.seen("hand:pull:%d" % LEARNED)
 	return sim.seen("hand:%s:%d" % [id, LEARNED])
 
