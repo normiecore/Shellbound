@@ -311,7 +311,7 @@ static func _glasshouse(m: MeshKit) -> void:
 	for i in 28:
 		m.part(1 + i / 14, "set")
 		var side := i / 7
-		var along := (i % 7 - 3) * 0.285
+		var along := (i % 7 - 3) * 0.277
 		var at: Vector3 = [Vector3(along, 0.10, 0.888), Vector3(0.888, 0.10, -along), Vector3(-along, 0.10, -0.888), Vector3(-0.888, 0.10, along)][side]
 		m.ball(at, Vector3(0.158, 0.125, 0.085) if side % 2 == 0 else Vector3(0.085, 0.125, 0.158), m.vary([HomeKit.STONE, Color("c9b9a0"), HomeKit.DARK_STONE.lightened(0.10)][i % 3], 0.03), 9, 5, 0.03)
 	m.stuff = "sand"
