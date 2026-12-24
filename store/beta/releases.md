@@ -36,6 +36,7 @@ Fixed
 - Homes are safer if you play on two devices and only one has the update, or if the phone's clock was wrong.
 - The fishing rod no longer catches touches meant for what is behind it. Touch the cup to begin.
 - Turning the view no longer starts things or takes you away by accident.
+- Opens a little sooner, and uses less battery while the satchel, Settings or a page is open.
 
 Please try
 - Give somebody at home a name. Do you want to look in on them the next day?
