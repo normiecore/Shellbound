@@ -19,7 +19,7 @@ func check(ok: bool, what: String) -> void:
 
 func _initialize() -> void:
 	content.give_words(words)
-	for test: String in ["better_meshes", "places", "plants", "objects", "fits_its_tiles", "animals", "people_and_choices", "secrets_and_wonders", "small_crabs", "dishes", "garments", "tides",
+	for test: String in ["better_meshes", "places", "plants", "objects", "can_be_made", "fits_its_tiles", "animals", "people_and_choices", "secrets_and_wonders", "small_crabs", "dishes", "garments", "tides",
 			"ideas", "cards", "nothing_left_over", "every_line_reads_well"]:
 		var before := failures
 		var began := Time.get_ticks_msec()
@@ -138,6 +138,23 @@ func test_objects() -> void:
 		if "lamp" in thing.tags and not BuildModels.PANES.has(id):
 			check(ObjectModels.lamp_point(id) != Vector3.ZERO, "%s says where its light is" % id)
 			check(ObjectModels.shown_as(id, false) != id, "%s looks different when it is out" % id)
+
+
+## A thing to make is learnt by some route that the game follows, and then lies in one pocket of the satchel.
+func test_can_be_made() -> void:
+	var sim := Sim.new(content, 5)
+	sim.start_new(1_798_000_000.0)
+	var comes: Array = Patterns.all(sim).keys() + content.by_day()
+	for group: Dictionary in [content.objects, Wardrobe.garments()]:
+		for id: String in group:
+			if group[id].get("found", false):
+				continue
+			var fault := Deeds.fault(content, group[id].get("after", []))
+			check((not Patterns.waits(group[id]) or id in comes) and fault == "", "%s can be learnt some day %s" % [id, fault])
+	for id: String in content.objects:
+		if not content.objects[id].get("found", false):
+			var pockets: Array = content.sets.filter(func(pocket: Dictionary) -> bool: return id in pocket.things)
+			check(pockets.size() == 1, "%s lies in one pocket of the satchel, not %d" % [id, pockets.size()])
 
 
 func _tall(mesh: Mesh) -> float:
