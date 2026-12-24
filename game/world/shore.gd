@@ -4,6 +4,7 @@ extends Node3D
 ## A layout is drawn in rows from inland to the sea. Digits, then letters, are ground height in steps of 0.35 m. Also:
 ##   ~ water you can't enter   = a walkway over water   ^ blocked ground at the height to its left
 
+const UP_CLOSE := 12.0  ## How much finer than elsewhere the ground is drawn while somebody stands on it.
 const SIZE := 16
 const LAYOUTS := {
 	"long_sand": [
@@ -216,7 +217,7 @@ const SPOTS := {
 		"entry": [6, 13], "pickups": [[3, 12], [8, 11], [4, 9], [12, 10], [6, 7], [2, 9], [10, 12], [9, 8], [13, 8]],
 		"patch_grass": [1, 11], "patch_flower": [12, 12],
 		"secret": [11, 8], "honeyeater": [3, 6], "bench": [11, 2],
-		"vane_1": [5, 8], "vane_2": [10, 10], "vane_3": [12, 9], "front_door": [8, 8],
+		"vane_1": [5, 8], "vane_2": [10, 10], "vane_3": [12, 9], "front_door": [8, 8], "burrow_door": [3, 0],
 	},
 	"sounding_caves": {
 		"entry": [11, 13], "pickups": [[4, 12], [12, 10], [8, 7], [11, 7], [3, 4], [12, 4], [3, 10], [13, 12], [10, 9]],
@@ -339,10 +340,18 @@ func set_far(far: bool) -> void:
 		if node.layers == 0:  # Something else draws it, such as a Gather.
 			continue
 		node.layers = 2 if far else 1
+		if node is MeshInstance3D and _is_wide(node.mesh):
+			node.lod_bias = 1.0 if far else UP_CLOSE
 		if node.has_meta("only_shadow"):
 			node.visible = not far
 		elif not node is Contact and not node.has_meta("no_shadow"):
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if far else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+## The ground, and what dresses a whole beach in one mesh. The simpler copies of these are only good enough from the crab's
+## back (see WIDE in tools/bake.py).
+static func _is_wide(mesh: Mesh) -> bool:
+	return mesh != null and (mesh.has_meta("heights") or mesh.has_meta("from")) and mesh.get_aabb().get_longest_axis_size() > 12.0
 
 
 func can_walk(tile: Vector2i) -> bool:

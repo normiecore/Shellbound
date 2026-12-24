@@ -7,6 +7,7 @@ const TAP_TIME := 0.45  ## Seconds.
 const TAP_SLIP := 14.0  ## Points a finger may slide and still be a tap.
 const SURE_SLIP := 8.0  ## The same for a tap that takes the player somewhere else. See is_sure().
 const TURNING := 0.6  ## Seconds after the view was turned by hand in which the next touch is most likely more of that.
+const READING := 0.6  ## Seconds a page has been open before the world behind it slows down, so that it has come in.
 const REACH := 32.0  ## How near a tap must be to a thing, in points.
 
 enum Mode { LOADING, WAKING, NAMING, HOME, PROW, LOOKING, SHORE, MOVING, VISITING, PASTIME }
@@ -71,6 +72,8 @@ var build := BuildTray.new(self)
 var weather := Weather.new(self)
 var close := CloseUp.new(self)
 var beckon := Beckon.new(self)
+var neighbours := NamedTalk.new(self)
+var whereabouts := Whereabouts.new(self)
 
 var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
 var ideas_on := true  ## Nipper's ideas and the line at the top.
@@ -78,6 +81,7 @@ var _sweep_from := 0.0  ## The hour the light is moving on from, after a touch o
 var _sweep := 1.0
 var _time := 0.0
 var _tick_in := 0.0
+var _reading_for := 0.0
 var _save_in := 0.0
 var _leaving := false  ## One home is being changed for another.
 var homes := 0  ## Goes up each time that happens, so that what was being done in the last one knows to stop.
@@ -131,7 +135,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, bond, links, space, close, beckon]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, bond, links, space, close, beckon, whereabouts, neighbours]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -189,6 +193,7 @@ func _build() -> void:
 	await Cover.breath()
 	together.build()
 	beckon.build()
+	neighbours.build()
 	beckon.asks.append(residents.about)
 	hud.add_over(crab_button)
 	await get_tree().process_frame
@@ -242,6 +247,7 @@ func _start(begin_again := false) -> void:
 	pastimes.begin()
 	weather.begin()
 	islanders.begin()
+	whereabouts.begin()
 	wildlife.begin()
 	kin.begin()
 	cups.begin()
@@ -457,8 +463,18 @@ func take_turn() -> bool:
 	return true
 
 
+## Whether the player is in the satchel, Settings or a page, and the world is only what lies behind it. It is drawn half
+## as often then, and not at all under a page that hides it, which is worked out a third as often. That saves battery, and
+## the page itself stays smooth. Not while somebody talks, or while anything out there is being moved.
+func _is_background() -> bool:
+	return hud.is_reading() and mode in [Mode.HOME, Mode.PROW, Mode.LOOKING, Mode.SHORE] and _touches.is_empty() \
+			and not hands.busy() and not postcards.is_open() and not hud.building
+
+
 func _process(dt: float) -> void:
 	_touch_for += minf(dt / maxf(Engine.time_scale, 0.01), 0.1)
+	_reading_for = _reading_for + dt if _is_background() else 0.0
+	look.behind = 0 if _reading_for < READING else (2 if look.covered else 1)
 	dt = look.due(dt)
 	if dt <= 0.0:
 		return
@@ -501,6 +517,8 @@ func _process(dt: float) -> void:
 	close.step(dt)
 	beckon.step(dt)
 	_aim_view(dt)
+	_leave_out_hidden()
+	crab.leave_out_unseen(view)
 	hands.step(dt)
 	chores.step(dt)
 	arrange.step(dt)
@@ -515,6 +533,7 @@ func _process(dt: float) -> void:
 	pastimes.step(dt)
 	quiet.step(dt)
 	islanders.step(dt)
+	whereabouts.step(dt)
 	wildlife.step(dt)
 	kin.step(dt)
 	dressing.step(dt)
@@ -656,6 +675,7 @@ func _come_back(now: float) -> void:
 	tides.begin()
 	pastimes.begin()
 	islanders.begin()
+	whereabouts.begin()
 	cups.begin()
 	bond.begin()
 	_approach = 0.0  # It has long walked in, and may even have gone on from there.
@@ -725,6 +745,16 @@ func _floor_under(at: Vector3) -> float:
 func _look_over(at: Vector3) -> float:
 	var here := shore.to_local(at)
 	return shore.sight_floor(here.x, here.z)
+
+
+## The parts of the island that hills hide from here aren't drawn.
+func _leave_out_hidden() -> void:
+	if mode in [Mode.SHORE, Mode.PASTIME] and shore:
+		island.seen_from(shore.place)
+	elif mode == Mode.HOME and not crab_is_moving() and view.shot in ["home", "close"] and view.settled():
+		island.seen_from_home(sim.state.crab.place, view.looks_down())
+	else:
+		island.seen_from("")
 
 
 func _aim_view(dt: float) -> void:
@@ -848,7 +878,7 @@ func set_mode(to: Mode) -> void:
 	elif to not in [mode, Mode.MOVING]:
 		view.recentre()
 	mode = to
-	island.seen_from(shore.place if to in [Mode.SHORE, Mode.PASTIME] and shore else "")
+	_leave_out_hidden()
 	travel.touched()
 	hud.show_dial(to not in [Mode.WAKING, Mode.NAMING, Mode.LOADING, Mode.VISITING])
 	hud.show_satchel(to in [Mode.HOME, Mode.SHORE, Mode.VISITING] or (to == Mode.PROW and not sim.state.bag.gifts.is_empty()))
@@ -1233,7 +1263,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	if content.layer_of(thing.get("id", "")) in [Content.LAND, Content.RIM]:  # Only ground, and what lies along it. Held, they lift.
 		thing = {}
-	if tides.tap_home(at) or islanders.tap_home(at):
+	if tides.tap_home(at) or islanders.tap_home(at) or whereabouts.tap(at, minf(REACH, hands.gap_to_thing)):
 		return
 	if together.neighbours.tap_far(at):
 		return
@@ -1281,6 +1311,8 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	# Moths sleep on the lantern and frogs sit in the bowl, and it is mostly the lantern or the bowl that is wanted.
 	for id: String in home.animals:
 		if id != Residents.CRABLETS and home.animals[id].visible and screen_gap(home.animal_middle(id), at) < minf(REACH * 0.75, hands.gap_to_thing - 12.0) and not hands.hides(home.animal_middle(id)):
+			if whereabouts.regular(id, home.animals[id]):
+				return
 			if kin.touch_settled(id):
 				return
 			wildlife.regular(home.animals[id], id, Sayings.turn(sim, "touch " + id, words.creatures_home[id][sim.creature_step(id)]))

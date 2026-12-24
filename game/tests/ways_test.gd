@@ -14,6 +14,8 @@ func play() -> void:
 		as_players_have_it()
 	if wants("data"):
 		the_places()
+	if wants("doris"):
+		await who_is_where()
 	await stand_on("grass_shoulder")
 	if wants("dig"):
 		await the_digging()
@@ -28,13 +30,8 @@ func as_players_have_it() -> void:
 	Content.early = []
 	var usual := Sim.new(Content.new())
 	Content.early = was
-	check(not usual.content.places.has("middle") and not usual.content.places.has("burrows"), "players don't have either yet")
+	check(not usual.content.places.has("middle"), "players don't have the Middle yet")
 	check(not Ways.can_be(usual, "hill") and not Ways.is_open(usual, "hill"), "and there is no way through")
-	var beach := Shore.new()
-	root.add_child(beach)
-	beach.build(main.look, "grass_shoulder", false)
-	check(beach.parts().size() == 1 and beach.inland == null, "the hill is only something to look at")
-	beach.queue_free()
 
 
 ## Everything at both can be reached from the beach they belong to, and there is a word about whatever can be touched.
@@ -72,6 +69,34 @@ func the_places() -> void:
 			check(not taken.has([s[0], s[1]]) or place == "middle" and [s[0], s[1]] in [Shore.SPOTS.middle.seat, Shore.SPOTS.middle.patch_grass], "%s: nothing is put down inside the %s at %s" % [place, s[2], s])
 		main.walker.enter(at, main.home.tile_middle, main.open_at_home)
 		shore.queue_free()
+
+
+## Doris is in one place at a time, on ground that can be walked to.
+func who_is_where() -> void:
+	const HER := preload("res://world/neighbours/doris.gd")
+	var told := {"met": 1.0}
+	sim.state.neighbours = {"doris": {"told": told, "days": 1, "last_day": 0, "choice": {}, "at": "", "said": {}, "did": {}}}
+	var steps := [["", 0, "long_sand"], ["wants", 0, "burrows"], ["wants", 1, "burrows"], ["wants", 2, "burrows"], ["digs", 3, "burrows"], ["hers", 3, "burrows"]]
+	for each: Array in steps:
+		if each[0] != "":
+			sim.state.neighbours.doris.told[each[0]] = 2.0
+		sim.state.neighbours.doris.did.dug = range(each[1])
+		for time: String in ["dawn", "day", "dusk", "night"]:
+			var found := []
+			for place: String in sim.content.places:
+				if HER.here(sim, place, time).has("doris"):
+					found.append(place)
+			check(found == (["middle"] if each[0] == "hers" and time == "dusk" else [each[2]]), "after %s, %s: she is in %s" % [each[0], time, found])
+	for landing: String in ["long_sand", "grass_shoulder"]:
+		var shore := Shore.new()
+		root.add_child(shore)
+		shore.build(main.look, landing)
+		await wait(1.5)
+		var tiles := [HER.SANDS] if landing == "long_sand" else (HER.BESIDE + HER.ROOMS.values().map(func(r: Array) -> Vector2i: return r[0])).map(func(t: Vector2i) -> Vector2i: return t + Shore.ORIGIN.burrows)
+		for t: Vector2i in tiles:
+			check(shore.can_walk(t), "%s: she can stand on %s" % [landing, t])
+		shore.queue_free()
+	sim.state.neighbours = {}
 
 
 func burrows() -> Shore:

@@ -10,7 +10,7 @@
   "water_dragon": {"is": "water_dragon", "likes": ["pigface", "sea_spinach", "lilly_pilly", "banana"], "glad": "{name} does a push-up at you. That one was meant."},
   "honeyeater": {"is": "honeyeater", "many": true, "likes": ["banksia", "coast_rosemary", "grass_tree", "ginger"], "glad": "{name} stop arguing to look at you, then carry on, louder."},
   "flying_fox": {"is": "flying_fox", "likes": ["banana", "lilly_pilly", "banksia", "pandanus"], "glad": "{name} opens one wing, looks at you round it, and shuts it again."},
-  "penguin": {"is": "little_penguin", "likes": ["silver_grass", "nest_fern", "sea_spinach", "paper_daisy"], "glad": "{name} leans on your foot and says something short. It isn't a complaint."}
+  "penguin": {"is": "little_penguin", "who": "norris", "likes": ["silver_grass", "nest_fern", "sea_spinach", "paper_daisy"], "glad": "{name} leans on your foot and says something short. It isn't a complaint."}
  },
  "ages": {"little": "Little", "young": "Half grown", "grown": "Grown"},
  "say": {

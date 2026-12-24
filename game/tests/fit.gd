@@ -254,6 +254,8 @@ func around(land: Node3D, place: String, middle: Callable, open: Callable, thing
 			person.force_update_transform()
 			if land is Shore and land.animals.has(Residents.CRABLETS):  # They step aside.
 				(land.animals[Residents.CRABLETS] as Crablets).step(0.0, 1.0, person.position)
+			elif land is Home and land.crablets():
+				land.crablets().step(0.0, 0.0, person.position)
 			var body := person.rig.global_transform * size
 			body.position.y += 0.1
 			for node: MeshInstance3D in meshes:

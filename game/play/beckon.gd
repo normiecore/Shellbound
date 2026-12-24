@@ -95,8 +95,21 @@ func tap(at: Vector2) -> bool:
 		return false
 	for each: Dictionary in _here:
 		var spot := _spot(each)
-		if spot != Vector2.INF and at.distance_to(spot + BeckonMarks.MIDDLE) < REACH:
+		var gap := at.distance_to(spot + BeckonMarks.MIDDLE)
+		if spot != Vector2.INF and gap < REACH and _lying(at) > gap:
 			game.sound.play("tap")
 			each.touch.call()
 			return true
 	return false
+
+
+## How far a touch is from the nearest thing on the beach that can be picked up. A bubble may hang right in front of one.
+func _lying(at: Vector2) -> float:
+	if game.shore == null:
+		return INF
+	var near: float = game.tides.gap(at)
+	for part: Shore in game.shore.parts():
+		for node: Node3D in part.pickup_nodes:
+			if node.visible:
+				near = minf(near, game.screen_gap(node.global_position + Vector3(0, 0.15, 0), at))
+	return near
