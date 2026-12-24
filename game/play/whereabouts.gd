@@ -23,6 +23,7 @@ const HERE: Array[GDScript] = [
 ]
 const EVERY := 1.0
 const NEAR := 3.2  ## Metres from which nobody walks up to them first.
+const SMALL := 24.0  ## Points round somebody very small.
 const FAR := 26.0  ## Out of sight.
 
 var game: Node
@@ -73,9 +74,14 @@ func step(dt: float) -> void:
 			continue
 		if again:
 			_settle(place, s)
+			if talks == "" and not game.close.is_on() and place in [PoolDays.POOL, PoolDays.HOME]:
+				PoolYoung.dress(s, place, game.sim)
 		s.keep_off = game.walker.way_ahead().merged({game.walker.tile: true})
 		var person: Vector3 = s.to_local(game.person.global_position) if (game.shore == null) == (place == "home") else Vector3(99, 0, 99)
 		s.step(dt, person)
+		var young := s.get_node_or_null("young") as PoolYoung
+		if young:
+			young.step(dt, person, game.light_now())
 
 
 func talking_to() -> String:
@@ -250,6 +256,13 @@ func tap(at: Vector2, most: float) -> bool:
 					near = gap
 					best = id
 		if best != "" and talk(best):
+			return true
+		var young := s.get_node_or_null("young") as PoolYoung
+		var small: Array = young.nearest(game, at) if young else [-1, INF]
+		if small[1] < minf(near, SMALL):
+			young.touched(small[0])
+			game.sound.play("chirp")
+			game.buzz(0.10)
 			return true
 	return false
 
