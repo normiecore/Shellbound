@@ -675,7 +675,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if secret:
 		game.walker.go([secret.spot("secret")] as Array[Vector2i], true, _find.bind(secret))
 		return
-	if game.stories.tap_ashore(at):
+	if game.stories.tap_ashore(at) or game.beds.tap(at):
 		return
 	if game.pastimes.tap_ashore(at, origin, ray):
 		return

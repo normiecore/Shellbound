@@ -103,6 +103,7 @@ func _furnish(now: float) -> void:
 	Hopes.ensure(self)
 	Bond.ensure(self)
 	Links.ensure(self)
+	Revive.ensure(self, Dunes.PLACE)
 	MakeSpace.ensure(self)
 	Kin.ensure(self)
 	Named.ensure(self)
@@ -163,6 +164,7 @@ func resume(saved: Dictionary, now: float) -> void:
 		Folk.new_visit(self, now)
 		Favours.new_visit(self)
 	crabs.tick(now)
+	Revive.look_after(self, now)
 	Kin.step(self, now)
 	Patterns.step(self, now, true)
 	state.last_seen_utc = now
@@ -188,6 +190,7 @@ func tick(now: float) -> void:
 	Hopes.step(self)
 	Bond.step(self, now)
 	Links.step(self, now)
+	Revive.look_after(self, now)
 	Rooms.step_in(self, room)
 	state.last_seen_utc = now
 
@@ -216,6 +219,7 @@ func _shift_pending(by: float) -> void:
 	Cups.shift(self, by)
 	Bond.shift(self, by)
 	Links.shift(self, by)
+	Revive.shift(self, by)
 	Tales.shift(self, by)
 	Tides.shift(self, by)
 	Visits.shift(self, by)

@@ -17,6 +17,7 @@ var _line := 0
 var _wave := 0.0
 var _greeting := 0.0
 var _busy := false
+var _before: Texture2D  ## The place in the last picture as it was before anything grew there.
 var _back := Callable()
 var _crab_view: SubViewport
 var _white := ColorRect.new()
@@ -110,6 +111,7 @@ func _make(crab: bool) -> PostcardPage:
 	made.card.friend_code = game.together.neighbours.code_text()
 	made.still = game.view.still
 	made.words_touched.connect(_next_words)
+	made.picture_touched.connect(_turn_back)
 	made.border_chosen.connect(_choose_border)
 	made.wants.connect(_do)
 	_white.color = Color("fffaf0")
@@ -298,6 +300,7 @@ func _do(what: String) -> void:
 				return
 			game.sound.effect("tap", 1.0, 0.5)
 			page.card.picture = null
+			page.card.before = null
 			page.again()
 			game.get_viewport().msaa_2d = Viewport.MSAA_DISABLED
 			framing = true
@@ -323,6 +326,45 @@ func _take() -> void:
 	_put_down()
 	game.sound.effect("photo", 1.0, 0.8)
 	game.buzz(0.3)
+	await _then(lens)
+
+
+## A place that has come back is drawn once more as it was found, for a card with then and now on it. The card already
+## covers the view by now, so nobody sees the world change.
+func _then(lens: Dictionary) -> void:
+	_before = null
+	if game.shore == null or Revive.step(game.sim, game.ashore.part().place) == 0:
+		return
+	_busy = true
+	var here := page
+	var place: Shore = game.ashore.part()
+	var gone: Array[Node3D] = []
+	for who: Node3D in [game.person, game.nipper.body]:
+		if who and who.visible:
+			gone.append(who)
+			who.hide()
+	Dunes.as_found(place, true)
+	var picture: Image = await photograph(lens)
+	for who in gone:
+		if is_instance_valid(who):
+			who.show()
+	if is_instance_valid(place):
+		Dunes.as_found(place, false)
+	if page != here or page == null:
+		return
+	_busy = false
+	_before = ImageTexture.create_from_image(picture) if picture else PlaceholderTexture2D.new()
+	page.card.before = _before
+	page.answers_touch(true)
+	page.tell(game.words.postcards.then_now)
+
+
+## A touch on the picture: with how it was, or only as it is.
+func _turn_back() -> void:
+	if _before == null or _busy or not page.taken:
+		return
+	page.card.before = null if page.card.before else _before
+	game.sound.effect("page", 1.1, 0.6)
 
 
 ## The card lies on the table with its picture on it.
@@ -378,7 +420,7 @@ func compose() -> Image:
 	stand.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(stand)
 	var copy := Postcard.new()
-	for what: String in ["border", "words", "under", "friend_code", "picture", "backdrop"]:
+	for what: String in ["border", "words", "under", "friend_code", "picture", "before", "backdrop"]:
 		copy.set(what, page.card.get(what))
 	stand.add_child(copy)
 	await RenderingServer.frame_post_draw
