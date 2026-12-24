@@ -388,6 +388,9 @@ func huddle() -> void:
 ## `who` holds out a hand, and it has been seen.
 func offer(who: String, to: String) -> void:
 	together(who)._touch(to)
+	await wait(2.5)
+	if not together(to)._offers.has(who):  # From further off, the first touch only walks up to them.
+		together(who)._touch(to)
 	await until(func() -> bool: return together(to)._offers.has(who), "%s holds out a hand to %s" % [who, to])
 	await settle()
 
