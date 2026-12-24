@@ -116,7 +116,7 @@ func _bring_out(arrives := false) -> void:
 		one.ease_ = 0.6 if c.met else 0.1
 		one.noted = true
 		one.arrives = arrives
-		one.tile = _edge() if not c.met else game.free_tile_near(Vector2i(4, 4))
+		one.tile = _edge() if not c.met else _roomy(Vector2i(4, 4))
 		one.range_ = {one.tile: true}
 		one.yaw = 0.4
 		var about: Dictionary = Animal.code(c.id).ABOUT
@@ -124,6 +124,25 @@ func _bring_out(arrives := false) -> void:
 		one.speed = float(about.get("speed", 1.0)) * sqrt(Regulars.grown(c.id))
 		out._coming.append(one)
 		_idle[uid] = 0.0
+
+
+## A free tile near `by` with room to go about from, so that nobody is put down in a gap between flower pots.
+func _roomy(by: Vector2i) -> Vector2i:
+	var best: Vector2i = game.free_tile_near(by)
+	var most := -INF
+	for x in range(-3, 4):
+		for y in range(-3, 4):
+			var t := by + Vector2i(x, y)
+			if t == game.walker.tile or out.shut.has(t) or not game.open_at_home(t):
+				continue
+			var good := -0.6 * Vector2(x, y).length()
+			for off in Critters.AROUND:
+				if game.open_at_home(t + off) and t + off != game.walker.tile:
+					good += 1.0
+			if good > most:
+				most = good
+				best = t
+	return best
 
 
 ## The corner of the garden furthest from whoever is in it.
@@ -194,6 +213,13 @@ func _go_on(one: Critters.One, dt: float) -> void:
 		one.wait = 3.0
 		one.given = true
 		return
+	if one.spot == "ground" and one.tile == game.walker.tile and not _moves(one) and not game.walker.is_walking():  # Somebody has come to stand just here.
+		var to := _roomy(one.tile)
+		if to != one.tile:
+			_hop(one, _home.tile_middle(to))
+			one.flight.tile = to
+			one.range_ = {to: true}
+			return
 	if not _busy(one):
 		if one.spot == "nest" and _idle[int(c.uid)] > NAP:
 			_get_up(one)
@@ -329,7 +355,7 @@ func _get_up(one: Critters.One) -> void:
 	one.spot = "ground"
 	one.asleep = false
 	one.seat = {}
-	one.tile = game.free_tile_near(Sim.tile_of(nest) if not nest.is_empty() else one.tile)
+	one.tile = _roomy(Sim.tile_of(nest) if not nest.is_empty() else one.tile)
 	one.range_ = {one.tile: true}
 	_hop(one, _home.tile_middle(one.tile))
 	one.flight.tile = one.tile
