@@ -490,7 +490,12 @@ func water_in_a_row() -> void:
 		return
 	_done.queue = true
 	for p: Dictionary in dry:
-		await tap_at(spot.call(p))
+		for again in 4:
+			await tap_at(spot.call(p))
+			if not main.close.is_on():
+				break
+			await hear_out()  # Somebody stood there. It is touched again once they have gone on.
+			await wait(4.0)
 	await until(func() -> bool: return not dry.any(sim.can_care), "%d plants asked for in a row are all watered" % dry.size(), 25.0)
 	await until(func() -> bool: return not main.chores.busy(), "the jobs come to an end")
 	await wait(1.0)
@@ -888,6 +893,7 @@ func in_view(at: Vector2) -> bool:
 
 ## Slides the view with two fingers until a thing can be reached.
 func bring(at: Callable, middle := Vector2(195, 460)) -> void:
+	await hear_out()
 	for i in 12:
 		if in_view(at.call()):
 			return
