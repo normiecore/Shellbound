@@ -11,7 +11,11 @@ const ABOUT := {"size": 0.55, "coat": "fur", "speed": 1.5, "stride": 0.62, "gait
 
 
 static func build(a: Animal, kind: int) -> void:
-	var k: Dictionary = KINDS[kind]
+	shape(a, KINDS[kind])
+
+
+## The same animal in any colours. Those with a name (marram.gd, nettle.gd) are this and something of their own.
+static func shape(a: Animal, k: Dictionary) -> void:
 	var back := Color(k.back)
 	var belly := Color(k.belly)
 	var face := Color(k.face)
