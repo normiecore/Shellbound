@@ -475,7 +475,8 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 	if not sim.crabs.mine().is_empty() and not sim.seen("crab_book"):  # Once somebody small lives here, there is a book they are in.
 		_add(out, "book", "satchel")
 	_kin(sim, out)
-	var fresh_seed := sim.seen("planted") and _next_seed(sim) != "" and not _grows_here(sim, _next_seed(sim))
+	_family(sim, out)
+	var fresh_seed: bool = sim.seen("planted") and sim.state.home.plants.size() < FULL_OF_GREEN and _next_seed(sim) != "" and not _grows_here(sim, _next_seed(sim))
 	if fresh_seed:
 		_add(out, "plant", "satchel", _seed_words(sim), {"show": _next_seed(sim), "names": Names.called(sim.content, _next_seed(sim))})
 	var fresh := next_to_make(sim) if sim.seen("made") else ""
@@ -534,6 +535,27 @@ static func _kin(sim: Sim, out: Array) -> void:
 			var has: Array = Kin.wheel_parts(sim)
 			_add(out, "kin_stuff", "beach", {"name": Kin.called(c)}, {"have": has[0], "need": has[1]})
 		return
+
+
+## Somebody who would have young if there were a nest for them, and an egg that wants a warm hand today.
+static func _family(sim: Sim, out: Array) -> void:
+	var egg := Young.egg(sim)
+	var nest := Young.nest(sim)
+	if not egg.is_empty():
+		var by := Kin.by_uid(sim, int(egg.parent))
+		if not egg.done and not nest.is_empty() and not by.is_empty():
+			_add(out, "young_warm", "thing", {"name": Kin.called(by)}, {"uid": int(nest.uid), "have": int(egg.days), "need": Young.HATCHES})
+		return
+	var parent := Young.parent(sim)
+	if parent.is_empty() or not nest.is_empty():
+		return
+	if sim.stored_count(Kin.HOUSE.nest) > 0:
+		_add(out, "young_put", "satchel", {"name": Kin.called(parent)}, {"show": Kin.HOUSE.nest})
+		return
+	for item: Dictionary in sim.state.home.items:
+		if item.id == Kin.WHEEL:
+			_add(out, "young_nest", "thing", {"name": Kin.called(parent)}, {"uid": int(item.uid)})
+			return
 
 
 ## What is ready to pick and what could do with water. Once picking is familiar this comes after anything new, and the
@@ -703,6 +725,7 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 	_add(out, "rest", "player")
 
 
+const FULL_OF_GREEN := 24  ## Plants. With so many, one more kind in the satchel is no longer news.
 const LEAFY := 10  ## Plants, and
 const TIGHT := 6  ## free tiles, from which plants are taking up the garden.
 
