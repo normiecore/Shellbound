@@ -98,15 +98,27 @@ static func claw_on(age: String, s: float) -> Transform3D:
 
 ## A whole crab standing still, as one mesh, for pictures. `part` is all, shell or body. `flower` is what blooms on a
 ## garden crab. Those that move are a SmallCrabFigure.
-static func get_mesh(kind: String, age := "little", shell := "", glaze := 0, part := "all", flower := Color("f3a0b4"), keeps := []) -> ArrayMesh:
-	var key := "%s %s %s %d %s %s %s" % [kind, age, shell if age == "grand" else "", glaze, part, _bloom(kind, flower) if part != "body" else "", keeps]
+static func get_mesh(kind: String, age := "little", shell := "", glaze := 0, part := "all", flower := Color("f3a0b4"), keeps := [], worn := {}) -> ArrayMesh:
+	var key := "%s %s %s %d %s %s %s %s" % [kind, age, shell if age == "grand" else "", glaze, part, _bloom(kind, flower) if part != "body" else "", keeps, worn if part != "shell" else {}]
 	if not _made.has(key):
 		var whole := Join.new()
 		for p: Array in parts(kind, age, shell, glaze, flower, keeps):
 			if part == "all" or (p[1] == "shell") == (part == "shell"):
 				whole.add(p[0])
+		if part != "shell":
+			whole.least = Outfit.FINE
+			for p: Array in Outfit.parts(seats(kind, age), worn):
+				whole.add(p[0], p[2])
 		_made[key] = whole.mesh()
 	return _made[key]
+
+
+## Where its clothes go, as in Outfit.SEATS. A hat rests on its eyes and looks about with them.
+static func seats(kind: String, age: String) -> Dictionary:
+	var b := build_of(age)
+	var eye := eye_at(kind, age, 1.0)
+	return {"head": ["head", Vector3(0, eye.y + b.eye * 0.62, eye.z - 0.035), b.eye * 1.95, -0.20],
+		"neck": ["body", Vector3(0, 0.165, 0.115), Vector2(0.195, 0.205), 0.50, [Vector3(0, 0.092, 0.318), 0.145, 0.50, -0.30]]}
 
 
 static func _bloom(kind: String, flower: Color) -> String:

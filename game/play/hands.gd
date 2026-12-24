@@ -17,7 +17,7 @@ const MATTER := {"hut": "wood", "cottage": "stone", "perch_post": "wood", "small
 	"sandcastle": "earth", "driftwood_arch": "wood", "lantern_string": "wood", "feast_table": "wood", "small_sandcastle": "wood", "small_driftwood_arch": "wood",
 	"small_lantern_string": "wood", "small_feast_table": "wood", "parcel": "cloth", "patchwork": "cloth", "patchwork_cushion": "cloth",
 	"crab_nook": "wood", "shell_smooth": "stone", "shell_ridged": "stone", "half_shell": "stone", "deep_bell": "wood", "tin_bath": "metal", "big_teapot": "stone", "ferry_bucket": "wood", "first_cup": "stone", "door_lamp": "metal", "doorstep_shell": "stone"}
-const SMALL := ["gift", "dye", "dish", "keepsake"]  ## Small things out of the satchel, carried to someone or something.
+const SMALL := ["gift", "dye", "dish", "keepsake", "garment"]  ## Small things out of the satchel, carried to someone or something.
 const FACE_LIFT := 4.4
 const FACE_ON := 0.62  ## The view's turn from which the crab's face can be seen under the garden's edge.
 const FACING := 3.4  ## Seconds the view stays on its face after a present, to see how it was taken.
@@ -91,7 +91,7 @@ func is_high() -> bool:
 func lift_view() -> float:
 	if carrying.get("how", "") in ["gift", "dish"] or _facing > 0.0:
 		return FACE_LIFT
-	if game.hud.cloth.open or carrying.get("how", "") in ["seed", "potted", "stored", "made", "keepsake", "dye"]:
+	if game.hud.cloth.open or carrying.get("how", "") in ["seed", "potted", "stored", "made", "keepsake", "dye", "garment"]:
 		_put_at = game.time()
 	return 2.6 if game.time() - _put_at < 1.2 else 0.0  # The picture stays put until what was let go has landed.
 
@@ -244,6 +244,7 @@ func take_out(how: String, id: String, like := {}) -> bool:
 		"potted": mesh = PlantModels.body(id, int(MakeSpace.next_potted(game.sim, id).stage))
 		"gift", "dye": mesh = PlantModels.gift(id)
 		"dish": mesh = FoodModels.bowl(id)
+		"garment": mesh = game.dressing.in_hand(int(id))
 		"keepsake": mesh = FoodModels.keepsake(id)
 		_: mesh = SewingModels.stored(game.sim, id) if SewingModels.has(id) else ObjectModels.whole(id, FurnitureModels.dye_of(game.sim.next_stored(id)))
 	var part: MeshInstance3D = game.look.put_mesh(mesh, node)
@@ -608,6 +609,8 @@ func _carry_gift(dt: float) -> void:
 	job.face = job.how in ["gift", "dish"] and not game.rooms.on() and (near_face(at) or thing_at(at).is_empty() and (near_face(finger) or _on_crab(finger) and thing_at(finger).is_empty()))
 	var near_to: float = clampf(far / 14.0, 0.5, 1.0)  # Close to, it needs no help to be seen.
 	node.scale = node.scale.lerp(Vector3.ONE * (0.8 if job.stow else (2.2 if job.face else 1.8)) * near_to, 1.0 - exp(-dt * 12.0))
+	if job.how in ["garment", "dye"]:
+		game.dressing.held_over(at, finger, node)
 	if job.how in ["gift", "dish"]:
 		game.crab.look_at_point(node.global_position, 0.4)
 		game.crab.wander = -1
@@ -929,6 +932,8 @@ func _let_go_gift(job: Dictionary) -> void:
 
 ## Food over a mouth is eaten, a flower from the basket dyes what it lands on, and a table holds one of anything.
 func _use_small(job: Dictionary, at: Vector2) -> bool:
+	if job.how == "garment":
+		return game.dressing.drop_garment(int(job.id), at, finger)
 	if job.how == "dye":
 		return game.dressing.drop_dye(job.id, at) or game.arrange.dye_at(job.id, [at, finger])
 	if job.how == "gift" and game.crabs.fed(job.id, at, finger):
