@@ -220,6 +220,7 @@ func _mention() -> void:
 	for each: Array in [
 			["bees", not _pairs.is_empty()],
 			["pond", _seed.visible],
+			["moths", game.light_now() == "night" and not Links.by_a_lamp(sim).is_empty()],
 			["bloom", not _odd.is_empty()],
 			["one_flower", Links.wants_a_neighbour(sim)],
 			["one_pond", plant.is_empty() and not Links.has(sim, "pond") and not Links.pond(sim).is_empty()]]:

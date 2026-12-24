@@ -10,13 +10,25 @@ extends RefCounted
 
 const ALL := {
 	"hill": {"ends": [["middle", "burrow"], ["burrows", "far_door"]], "after": [{"chapter": "doris:hers"}], "shut": "hill", "sound": "dig"},
+	"rope": {"ends": [["green_pool", "rope"], ["middle", "rope"]], "after": [{"chapter": "monty:opening"}, {"heard": "doris:hers"}], "shut": "rope", "sound": "creak"},
 }
+const PULLS := 3  ## On the rope at the Green Pool, before the basket has come over for the first time.
 ## For tests and pictures: ways that are open whatever has happened.
 static var early := []
 
 
 static func is_open(sim: Sim, id: String) -> bool:
 	return id in early or can_be(sim, id) and Deeds.met(sim, ALL[id].after)
+
+
+## How many of the pulls that bring the basket over have been done.
+static func pulled(sim: Sim) -> int:
+	return mini(Named.did(sim, "monty", "rope"), PULLS)
+
+
+## Whether somebody who touches the door goes through.
+static func can_go(sim: Sim, id: String) -> bool:
+	return is_open(sim, id) and (id != "rope" or pulled(sim) >= PULLS)
 
 
 ## Whether both ends are places in this build.

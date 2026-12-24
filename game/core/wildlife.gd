@@ -202,6 +202,7 @@ static func about(sim: Sim, place: String, light: String, weather := "clear", se
 	# Somebody new is chosen before the others, so that there is a seat for them. A rare one once the rest here are known.
 	var fresh := can.keys().filter(func(id: String) -> bool: return not has_met(sim, id))
 	var comes := r.randf() < NEW and int(w.dry) > 0 or int(w.dry) >= DRY  # Never twice running, so not on both parts of one beach.
+	var somebody := false
 	if most > 0 and comes and not has_news(sim, place):
 		var ready := fresh.filter(func(id: String) -> bool: return not is_held_back(sim, id))
 		var newcomer: String = pick.call(ready.filter(func(id: String) -> bool: return all()[id].often != "rare"), usual)
@@ -209,14 +210,19 @@ static func about(sim: Sim, place: String, light: String, weather := "clear", se
 			newcomer = pick.call(ready, usual)
 		if newcomer != "":
 			add.call(newcomer)
+			somebody = true
+	# A shelter is an invitation, so whoever it is for needn't wait until anything else has happened.
 	for id: String in fresh:
-		can.erase(id)
-	# Then whoever a full feeder is for, who may have been here often.
-	var guests := can.keys().filter(func(id: String) -> bool: return can[id].get("likes", []).any(func(l: String) -> bool: return l.begins_with("feeder:")))
+		if somebody or has_news(sim, place) or can.has(id) and not can[id].spot.ends_with("_door"):
+			can.erase(id)
+	# Then whoever a full feeder or a shelter is for, who may have been here often.
+	var guests := can.keys().filter(func(id: String) -> bool: return can[id].spot.ends_with("_door") or can[id].get("likes", []).any(func(l: String) -> bool: return l.begins_with("feeder:")))
 	if out.size() < most and not guests.is_empty():
 		var guest: String = pick.call(guests, usual)
 		if guest != "":
 			add.call(guest)
+	for id: String in fresh:
+		can.erase(id)
 	while out.size() < most:
 		# The last place is anybody's, so that a rare one may turn up on any day.
 		var next: String = pick.call(can.keys(), usual if out.size() < most - 1 else func(id: String) -> float: return sqrt(OFTEN[all()[id].often]))

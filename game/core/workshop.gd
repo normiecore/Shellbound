@@ -4,14 +4,18 @@ extends RefCounted
 ## What it is made of also changes what it does, so no material is only a dearer one.
 ##   A feeder holds spare harvest. Who comes to it depends on what it is made of (FED), and now and then a guest leaves
 ##   something in the dish. An empty one is only empty: nobody goes hungry and nobody asks.
+##   A shelter is for one sort of guest, and what it is made of decides which: they sit at its door.
+##   A lamp of wax brings moths to the flowers of the night (core/links.gd). A bell calls everybody who lives here.
+##   A glasshouse has four beds, where everything takes half as long.
 ##   Channels carry water from a barrel or a pond to the beds beside them, for as far as they are laid.
-## A feeder keeps {of, paint, mark, food, eats_utc, n, left} in its look. Channels are plain things, one id for each
-## material, coloured like anything else that a flower can dye.
+## A feeder keeps {of, paint, mark, food, eats_utc, n, left} in its look. Everything else is a plain thing, one id for each
+## material (MADE), coloured like anything else that a flower can dye.
 
-const JOBS := ["feeder", "channel"]
+const JOBS := ["feeder", "channel", "shelter", "lamp", "bell", "glasshouse"]
+const SUITS := {"feeder": OF, "channel": OF, "shelter": ["reeds", "bark", "sandstone"], "lamp": ["wax"], "bell": ["copper"], "glasshouse": ["glass"]}
 const OF := ["driftwood", "clay", "copper"]
-const COST := {"feeder": 3, "channel": 2}
-const GIVES := {"feeder": 1, "channel": 3}
+const COST := {"feeder": 3, "channel": 2, "shelter": 8, "lamp": 6, "bell": 10, "glasshouse": 24}
+const GIVES := {"channel": 3}
 const MARKS := ["", "bands", "dots", "waves"]
 const HOLDS := 6
 const EATS := 4.0 * 3600.0  ## Seconds between one helping and the next.
@@ -22,9 +26,23 @@ const SOURCES := ["rain_barrel", "small_pond"]
 const AROUND: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 
 
-## The materials there are to choose from: those that have been found.
-static func materials(sim: Sim) -> Array:
-	return Materials.shown(sim).filter(func(m: String) -> bool: return m in OF)
+const MADE := {"reeds": "reed_nest", "bark": "bark_hollow", "sandstone": "sandstone_bank", "wax": "wax_lamp", "glass": "glasshouse"}
+const UNDER_GLASS := 0.5  ## Of the time anything takes elsewhere.
+
+
+## The materials there are to choose from for this: those that have been found.
+static func materials(sim: Sim, job := "feeder") -> Array:
+	return Materials.shown(sim).filter(func(m: String) -> bool: return m in SUITS[job])
+
+
+## What can be made with what has been found. The rest isn't shown until then.
+static func jobs(sim: Sim) -> Array:
+	return JOBS.filter(func(job: String) -> bool: return not materials(sim, job).is_empty())
+
+
+## Which thing comes of it.
+static func thing_of(job: String, of: String) -> String:
+	return {"feeder": "feeder", "channel": "channel_" + of, "bell": "copper_bell"}.get(job, MADE.get(of, ""))
 
 
 static func has_enough(sim: Sim, job: String, of: String) -> bool:
@@ -32,20 +50,22 @@ static func has_enough(sim: Sim, job: String, of: String) -> bool:
 
 
 ## Only what there is, whatever it came from.
-static func tidy(look: Variant) -> Dictionary:
+static func tidy(look: Variant, job := "feeder") -> Dictionary:
 	var from: Dictionary = look if look is Dictionary else {}
-	return {"of": from.of if from.get("of") in OF else OF[0], "paint": Pottery._known(from.get("paint")), "mark": from.mark if from.get("mark") in MARKS else ""}
+	return {"of": from.of if from.get("of") in SUITS[job] else SUITS[job][0], "paint": Pottery._known(from.get("paint")), "mark": from.mark if from.get("mark") in MARKS else ""}
 
 
 ## Makes it, into the satchel. Returns what was put there, or nothing without the material for it.
 static func make(sim: Sim, job: String, look: Dictionary) -> Array:
-	var with := tidy(look)
-	if job not in JOBS or not has_enough(sim, job, with.of):
+	if job not in JOBS:
+		return []
+	var with := tidy(look, job)
+	if not has_enough(sim, job, with.of):
 		return []
 	sim.state.bag.materials[with.of] = int(sim.state.bag.materials[with.of]) - int(COST[job])
 	var out := []
-	for i in int(GIVES[job]):
-		var item := {"id": "feeder" if job == "feeder" else "channel_" + with.of, "from_place": sim.state.bag.material_sources.get(with.of, sim.state.crab.place), "skin": null}
+	for i in int(GIVES.get(job, 1)):
+		var item := {"id": thing_of(job, with.of), "from_place": sim.state.bag.material_sources.get(with.of, sim.state.crab.place), "skin": null}
 		if job == "feeder":
 			item.look = with.duplicate()
 		elif Wardrobe.dyes().has(with.paint):
@@ -54,6 +74,17 @@ static func make(sim: Sim, job: String, look: Dictionary) -> Array:
 		out.append(item)
 	sim.dirty = true
 	return out
+
+
+# --- Glass ------------------------------------------------------------------------------------------------------------
+
+
+## How long something takes on this square of the garden, of what it takes in the open.
+static func haste(sim: Sim, tile: Vector2i) -> float:
+	for item: Dictionary in Rooms.garden(sim).items:
+		if item.id == "glasshouse" and tile in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
+			return UNDER_GLASS
+	return 1.0
 
 
 # --- Feeders ----------------------------------------------------------------------------------------------------------

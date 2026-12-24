@@ -57,7 +57,7 @@ func the_place() -> void:
 			check(not taken.has(t), "%s has a tile of its own" % what)
 			taken[t] = true
 			if what not in Dunes.PLOTS:
-				check(what == "patch_grass" or behind.can_walk(Vector2i(t[0], t[1] - Shore.SIZE)), "%s at %s can be stood on" % [what, t])
+				check(what.begins_with("patch_") or behind.can_walk(Vector2i(t[0], t[1] - Shore.SIZE)), "%s at %s can be stood on" % [what, t])
 	for s: Array in Dunes.SOLID:
 		check(main.words.steps.look_at.has(s[2]), "there is a word about a %s" % s[2])
 		check(not taken.has([s[0], s[1]]), "nothing is put down inside the %s" % s[2])

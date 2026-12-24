@@ -36,6 +36,8 @@ const SETS := {
 	"workshop": preload("res://look/models/home/workshop.gd"),
 }
 
+static var _with_state := {}  ## Which of them have a state(), and a drawn(): asked for everything in the garden, every time it is looked over.
+static var _with_drawn := {}
 static var _script_of := {}  ## Drawing to the file it is in. Above _facts, which fills it.
 static var _facts := _gather()
 static var _whole := {}
@@ -50,6 +52,8 @@ static func _gather() -> Dictionary:
 				out.get_or_add(kind, {}).merge(constants[kind])
 		for id: String in constants.get("HEIGHT", {}):
 			_script_of[id] = SETS[set_name]
+			_with_state[id] = SETS[set_name].has_method("state")
+			_with_drawn[id] = SETS[set_name].has_method("drawn")
 	return out
 
 
@@ -101,14 +105,14 @@ static func furnish(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> vo
 
 
 static func state(thing: Dictionary, sim: Sim) -> String:
-	if _script_of.has(thing.id) and _script_of[thing.id].has_method("state"):
+	if _with_state.get(thing.id, false):
 		return _script_of[thing.id].state(thing, sim)
 	return ""
 
 
 ## What to draw for a thing that has more than one look: `usual`, unless its file says otherwise.
 static func drawn(thing: Dictionary, sim: Sim, usual: String) -> String:
-	return _script_of[thing.id].drawn(thing, sim) if _script_of.has(thing.id) and _script_of[thing.id].has_method("drawn") else usual
+	return _script_of[thing.id].drawn(thing, sim) if _with_drawn.get(thing.id, false) else usual
 
 
 ## The flower whose colour a thing has, or "~" and whatever makes this one different from every other.

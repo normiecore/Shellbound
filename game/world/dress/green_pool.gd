@@ -4,6 +4,8 @@ extends RefCounted
 ## the drops in the air are in Shore.
 
 const Kit := preload("res://look/models/pool_models.gd")
+const Rope := preload("res://look/models/rope_models.gd")
+const ROPE_WAY := Vector3(-0.50, 0, -0.866)  ## Over the trees to the Middle.
 const IN := -16.0  ## Its middle is this far behind the landing's.
 ## Rock at the back and round the sides, in steps: where, half its width, how high, half its depth, and how many ledges.
 const ROCKS := [[-2.75, -6.5, 1.75, 5.15, 1.45, 4], [2.8, -6.5, 1.75, 4.95, 1.45, 4], [0.0, -7.75, 1.9, 5.30, 1.25, 2], [-5.4, -6.7, 1.7, 5.5, 1.8, 5], [5.5, -6.8, 1.9, 5.7, 1.8, 5],
@@ -25,6 +27,7 @@ static func dress(shore: Shore, n: Nature) -> void:
 	_trees(shore, n, fine, shade)
 	_fig(n, fine)
 	_on_the_water(shore, n, fine)
+	Rope.post(n.kit, _rope_at(shore), ROPE_WAY)
 	if not Shore.bare:
 		_floor(shore, n)
 	var thin := fine.finish(shore._look)
@@ -39,6 +42,13 @@ static func dress(shore: Shore, n: Nature) -> void:
 			node.set_meta("only_shadow", true)
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 			shore.add_child(node)
+
+
+static func _rope_at(shore: Shore) -> Vector3:
+	var p := shore.at(Vector2i(1, 12 - 16)) + Vector3(-0.36, 0, -0.56)
+	p.y = shore.floor_at(p.x, p.z)
+	shore.extras["rope"] = [p, ROPE_WAY]
+	return p
 
 
 static func _rocks(n: Nature, fine: Nature) -> void:

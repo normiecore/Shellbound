@@ -214,6 +214,21 @@ func _send(one: Critters.One, what: String, thing := {}) -> void:
 	_errand[int(one.own.uid)] = {"what": what, "uid": int(thing.get("uid", -1)), "tile": Vector2i(-99, 0), "tries": 0, "t": 0.0}
 
 
+## A bell has been rung. Those who are out and awake come running, and those who have settled show that they heard.
+## Returns how many.
+func call_all() -> int:
+	var n := 0
+	for one in out.ones:
+		if one.own.met and not _busy(one):
+			_send(one, "welcome")
+			n += 1
+	for c: Dictionary in Kin.mine(game.sim):
+		if c.from == "settled" and _home.animals.has(c.creature) and _home.animals[c.creature].visible:
+			_glad(c.creature)
+			n += 1
+	return n
+
+
 func _drop(one: Critters.One) -> void:
 	_errand.erase(int(one.own.uid))
 	one.again = 12.0

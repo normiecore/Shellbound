@@ -411,10 +411,8 @@ func refresh() -> void:
 		if things.has(uid) and House.is_house(thing):  # HouseView has drawn it, and nothing here moves.
 			continue
 		var plant := thing.has("stage")
-		var known: bool = plant and sim.content.plants.has(thing.id)
-		var state: String = "" if not plant else "%s %s %s %s" % [thing.id, thing.get("stage", ""), sim.has_gift(thing, now) if known else "", sim.can_care(thing) if known else ""]
-		var fits: float = soils[Sim.tile_of(thing)].y if plant and soils.has(Sim.tile_of(thing)) else 1.0  # Smaller in a small pot.
-		state += thing.id + " " + _what_is_on(thing) if not plant else (" %.2f" % fits if fits < 1.0 else "")
+		var fits: float = soils.get(Sim.tile_of(thing), Vector2.ONE).y if plant else 1.0  # Smaller in a small pot.
+		var state: String = thing.id + " " + (_how_it_grows(thing, now, fits) if plant else _what_is_on(thing))
 		var still: bool = not stirred and not moved and _shown.get(uid) == state and _rests.get(uid) == things[uid].transform  # Nothing has moved, and nor has this.
 		var in_hand: bool = _batch.held.has(uid) and not rising.has(uid) and things.has(uid)
 		if _shown.get(uid) != state and not in_hand and not (loose.has(uid) and Joins.joins(thing.id)):  # What grows in the hand shows it once it is down.
@@ -468,11 +466,25 @@ func join_now() -> void:
 		OS.delay_usec(200)  # The joining is done beside the game.
 
 
+## How far a plant is and whether it wants picking or watering, as text that changes when any of them does.
+func _how_it_grows(plant: Dictionary, now: float, fits: float) -> String:
+	var out := str(plant.stage)
+	if sim.content.plants.has(plant.id):
+		out += " gift" if sim.has_gift(plant, now) else " dry" if sim.can_care(plant) else ""
+	return out if fits >= 1.0 else out + " %.2f" % fits
+
+
+const CARRIES := ["holds", "shows", "sewn", "skin", "look"]
+
+
 ## Whether it is lit, what it holds and what hangs from it, as text that changes when any of them does.
 func _what_is_on(item: Dictionary) -> String:
 	if Groundwork.is_surface(item.id) or item.id in [Land.BOARDS, Land.LAWN]:
 		return FurnitureModels.drawn(item, sim, item.id) + FurnitureModels.state(item, sim)
-	var out := drawn(item) + str([sim.is_on(item), item.get("holds"), item.get("shows"), item.get("sewn"), item.get("skin"), item.get("look")]) + FurnitureModels.state(item, sim)
+	var out := drawn(item) + ("+" if sim.is_on(item) else "-") + FurnitureModels.state(item, sim)
+	for part: String in CARRIES:  # Most things have none of these, and this is asked of everything in the garden.
+		if item.get(part) != null:
+			out += part + str(item[part])
 	if item.id == Cups.DRESSER:
 		out += str(Cups.on_shelf(sim))
 	if item.id == "washing_line":

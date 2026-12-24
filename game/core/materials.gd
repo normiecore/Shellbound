@@ -1,10 +1,11 @@
 class_name Materials
 extends RefCounted
 ## What things are made of, as it is counted in state.bag.materials. The plain three lie about on every beach and are
-## enough for everything. Each of the others is found at one place only (core/patches.gd), and is there for how a house looks.
+## enough for everything. Each of the others is found at one place only (core/patches.gd), either for how a house looks
+## or for the workbench (core/workshop.gd).
 
 const PLAIN := ["driftwood", "stone", "fibre"]
-const FOUND := ["shells", "clay", "glass", "copper"]
+const FOUND := ["shells", "clay", "glass", "copper", "reeds", "wax", "sandstone", "bark"]
 const ALL := PLAIN + FOUND
 
 
