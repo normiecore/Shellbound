@@ -24,7 +24,7 @@ static func know_the_four(state: Dictionary) -> Dictionary:
 	var known: Dictionary = state.get_or_add("neighbours", {})
 	for id: String in Residents.LINE:
 		known[id] = Named.NEW.duplicate(true)
-		known[id].told.met = GameClock.time() - 2.0 * DAY
+		known[id].told.met = GameClock.time()  # Today, so that nobody has more to tell yet.
 		known[id].days = 1
 	return state
 
