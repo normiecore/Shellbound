@@ -147,6 +147,11 @@ static func candidates(place: String, light: String, weather := "clear", seats :
 	return out
 
 
+## How many sorts are about there at once: few at first, and more as things from there are grown at home.
+static func room(sim: Sim, place: String) -> int:
+	return Links.room(sim, place, HOW_MANY.get(place, 3))
+
+
 ## Who is about in a place: [{id, kind, spot, count}]. The same all through one visit in the same light, and different at the
 ## next. Half of them are the regulars of the place. One is somebody not met yet, whenever there is anybody left who fits.
 static func about(sim: Sim, place: String, light: String, weather := "clear", seats := {}, how_many := -1, has := Callable()) -> Array:
@@ -154,7 +159,7 @@ static func about(sim: Sim, place: String, light: String, weather := "clear", se
 	var can := candidates(place, light, weather, seats, has)
 	var r := RandomNumberGenerator.new()
 	r.seed = hash("%s %s %d %s" % [sim.state.save_id, place, int(sim.state.visit.number), light])
-	var most: int = how_many if how_many >= 0 else HOW_MANY.get(place, 3)
+	var most: int = how_many if how_many >= 0 else room(sim, place)
 	var left := {}
 	for spot: String in ROOM:
 		left[spot] = ROOM[spot]

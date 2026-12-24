@@ -472,7 +472,9 @@ func _note(one: One, seen: bool, dt: float) -> void:
 ## It stops where it is and turns to whoever talks to it, until `held` is taken off.
 func hold(one: One, yaw: float) -> void:
 	one.held = true
-	one.path.clear()
+	if not one.path.is_empty():  # Or it would stand there in the middle of a stride.
+		one.path.clear()
+		_do(one, "swim" if one.spot in SWIMS else "rest", 1.0)
 	if one.spot in ["ground", "sand", "edge", "shallows", "afloat"]:
 		one.yaw = yaw
 

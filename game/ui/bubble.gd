@@ -35,12 +35,16 @@ func _init(who: String) -> void:
 		l.add_theme_color_override("font_color", each[2])
 		l.mouse_filter = MOUSE_FILTER_IGNORE
 		add_child(l)
-	_who.text = who
-	_who.visible = who != ""
+	speaker(who)
 	said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_more.text = "Touch to go on"
 	_more.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_more.visible = false
+
+
+func speaker(who: String) -> void:
+	_who.text = who
+	_who.visible = who != ""
 
 
 ## The next line, and whether the bubble opens anew for it.

@@ -6,6 +6,8 @@ extends Node
 ## Anybody will do. How large they are and where the head is are measured, unless the node has a face(). A line that begins
 ## with "~ " tells about them and isn't their own words. Whatever is opened in `done`, such as a choice or another talk,
 ## keeps the view close, and it goes back once nothing is open any more.
+## Two or more can talk among themselves: a line that begins with somebody's id and a colon, such as "bo: Mine.", is theirs if
+## `about.cast` knows them. It is called with the id and gives {node, name}, or {}. They are all in the picture from the start.
 ## It turns as little as it can, and with less movement it fades instead of moving (View.frame and unframe).
 
 const FOV := 34.0
@@ -14,6 +16,7 @@ const SHARE := 0.27  ## How much of that somebody takes up.
 const SIDE := 1.15  ## Radians the view may be off from straight in front of them.
 const LOW := 0.56  ## How far down the screen their middle is, to leave room for the bubble.
 const FAR := 22.0  ## Metres from which nobody is talked to.
+const TOGETHER := 4.0  ## Metres between two who are shown in one picture.
 const REACH := 70.0  ## Points from somebody that a touch is still for them.
 
 var game: Node
@@ -27,9 +30,11 @@ var _was_at := Vector3.ZERO
 var _tall := 1.0
 var _wide := 1.0
 var _middle := Vector3.ZERO  ## From the node, in the world's directions.
-var _top := Vector3.ZERO
+var _tops := {}  ## How far over each of them the bubble's tail ends.
 var _yaw := 0.0
 var _idle := 0
+var _all: Array[Node3D] = []  ## Everybody who is in the picture.
+var _speaks: Node3D  ## Whose head the bubble is over just now.
 var _ended := Callable()
 
 
@@ -47,15 +52,17 @@ func has_view() -> bool:
 
 
 ## `about` may have: again, called when the same one is touched after the last line, which gives another line or "";
-## ended, called once it is over, however it ended; who, an id for `also`; and view = false to leave the view alone.
+## cast, as above; ended, called once it is over, however it ended; who, an id for `also`; and view = false to leave the view alone.
 func talk(whom: Node3D, called: String, lines: Array, done := Callable(), about := {}) -> void:
 	if lines.is_empty():
 		if done.is_valid():
 			done.call()
 		return
-	if whom != node or not _on:
+	var all := _everybody(whom, lines, about)
+	if whom != node or not _on or all.any(func(each: Node3D) -> bool: return each not in _all):
 		_let_go()
 		node = whom
+		_all = all
 		_measure()
 		if about.get("view", true) and _may_move():
 			_come_in()
@@ -63,6 +70,7 @@ func talk(whom: Node3D, called: String, lines: Array, done := Callable(), about 
 	_idle = 0
 	_ended = about.get("ended", _ended)
 	var left := lines.duplicate()
+	_speaks = whom
 	var bubble: Bubble = game.hud.open_bubble(called, _head_on_screen)
 	var next := func() -> void:
 		if left.is_empty() and about.has("again") and _is_touched():
@@ -70,7 +78,7 @@ func talk(whom: Node3D, called: String, lines: Array, done := Callable(), about 
 			if more != "":
 				left.append(more)
 		if not left.is_empty():
-			_say(bubble, left.pop_front())
+			_say(bubble, left.pop_front(), whom, called, about)
 			return
 		game.hud.close()
 		if done.is_valid():
@@ -78,14 +86,36 @@ func talk(whom: Node3D, called: String, lines: Array, done := Callable(), about 
 		if not game.hud.is_open():
 			_offer(called, about)
 	game.hud.on_touch(next)
-	_say(bubble, left.pop_front())
+	_say(bubble, left.pop_front(), whom, called, about)
 
 
-func _say(bubble: Bubble, line: String) -> void:
-	bubble.put(line)
+func _say(bubble: Bubble, line: String, whom: Node3D, called: String, about: Dictionary) -> void:
+	var who := _who_says(line, about)
+	_speaks = who.node if not who.is_empty() else whom
+	bubble.speaker(who.name if not who.is_empty() else called)
+	bubble.put(line.substr(line.find(": ") + 2) if not who.is_empty() else line)
 	game.hud.remind_later(bubble)
-	if is_instance_valid(node) and "talking" in node and not bubble.told:
-		node.talking = 0.6 + line.length() * 0.04
+	if is_instance_valid(_speaks) and "talking" in _speaks and not bubble.told:
+		_speaks.talking = 0.6 + line.length() * 0.04
+
+
+## {node, name} of somebody else whose line this is, or {}.
+func _who_says(line: String, about: Dictionary) -> Dictionary:
+	var end := line.find(": ")
+	if end <= 0 or not about.has("cast") or " " in line.left(end):
+		return {}
+	var who: Dictionary = about.cast.call(line.left(end))
+	return who if is_instance_valid(who.get("node")) else {}
+
+
+## Whoever is too far away to be in the same picture is only heard.
+func _everybody(whom: Node3D, lines: Array, about: Dictionary) -> Array[Node3D]:
+	var out: Array[Node3D] = [whom]
+	for line: String in lines:
+		var who := _who_says(line, about)
+		if not who.is_empty() and who.node not in out and who.node.is_visible_in_tree() and who.node.global_position.distance_to(whom.global_position) < TOGETHER:
+			out.append(who.node)
+	return out
 
 
 func _offer(called: String, about: Dictionary) -> void:
@@ -101,11 +131,11 @@ func _offer(called: String, about: Dictionary) -> void:
 
 
 func _is_touched() -> bool:
-	if not is_instance_valid(node):
+	if not is_instance_valid(node) or not is_instance_valid(_speaks):
 		return false
 	var at: Vector2 = game.hud.touched_at
 	var middle := _on_screen(node.global_position + _middle)
-	var top := _on_screen(node.global_position + _top)
+	var top := _on_screen(_head())
 	if middle == Vector2.INF or top == Vector2.INF:
 		return false
 	return at.distance_to(middle) < maxf(REACH, middle.distance_to(top) * 1.5)
@@ -114,27 +144,32 @@ func _is_touched() -> bool:
 # --- Who it is ----------------------------------------------------------------------------------------------------
 
 
-## How large they are as they stand there now.
-func _measure() -> void:
+## How much room somebody takes up as they stand there now.
+static func room_of(who: Node3D) -> AABB:
 	var box := AABB()
-	var any := false
-	for part: Node in [node] + node.find_children("*", "MeshInstance3D", true, false):
+	for part: Node in [who] + who.find_children("*", "MeshInstance3D", true, false):
 		if part is MeshInstance3D and part.mesh and part.is_visible_in_tree() and part.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 			var its: AABB = part.global_transform * part.get_aabb()
-			box = box.merge(its) if any else its
-			any = true
-	if not any:
-		box = AABB(node.global_position - Vector3(0.2, 0, 0.2), Vector3(0.4, 0.5, 0.4))
+			box = box.merge(its) if box.has_volume() else its
+	return box if box.has_volume() else AABB(who.global_position - Vector3(0.2, 0, 0.2), Vector3(0.4, 0.5, 0.4))
+
+
+func _measure() -> void:
+	var box := room_of(node)
+	_tops.clear()
+	for each in _all:
+		var its := room_of(each)
+		_tops[each] = Vector3(its.get_center().x, its.end.y, its.get_center().z) - each.global_position
+		box = box.merge(its)
 	_tall = clampf(box.size.y, 0.12, 3.0)
 	_wide = clampf(maxf(box.size.x, box.size.z), 0.12, 4.0)
 	_middle = box.get_center() - node.global_position
-	_top = Vector3(_middle.x, box.end.y - node.global_position.y, _middle.z)
 
 
 func _head() -> Vector3:
-	if node.has_method("face"):
-		return node.face() + Vector3(0, 0.34, 0)
-	return node.global_position + _top
+	if _speaks.has_method("face"):
+		return _speaks.face() + Vector3(0, 0.34, 0)
+	return _speaks.global_position + (_tops.get(_speaks, Vector3(0, 0.6, 0)) as Vector3)
 
 
 func _on_screen(at: Vector3) -> Vector2:
@@ -142,7 +177,7 @@ func _on_screen(at: Vector3) -> Vector2:
 
 
 func _head_on_screen() -> Vector2:
-	if not is_instance_valid(node) or not node.is_visible_in_tree():
+	if not is_instance_valid(_speaks) or not _speaks.is_visible_in_tree():
 		return Vector2.INF
 	var at := _on_screen(_head())
 	return at if at != Vector2.INF and game.get_viewport().get_visible_rect().grow(20.0).has_point(at) else Vector2.INF
@@ -279,5 +314,6 @@ func _let_go() -> void:
 	var over := _ended
 	_ended = Callable()
 	node = null
+	_all.clear()
 	if over.is_valid():
 		over.call()

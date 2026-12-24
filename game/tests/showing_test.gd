@@ -111,12 +111,12 @@ func go_and_see() -> void:
 func ground_only() -> void:
 	await press_words("ben")
 	await press("ben", "Come and look at this")
+	await wait(0.8)  # Before choosing: a small crab may walk under the finger in that time, and is shown then.
 	var to := Vector2i(-1, -1)
 	for x in 6:
 		for y in 6:
 			if can_touch_ground("ben", Vector2i(x, y)) and Vector2i(x, y) != phones.ben.main.walker.tile:
 				to = Vector2i(x, y)
-	await wait(0.8)
 	await tap_at("ben", ground("ben", to))
 	await until(func() -> bool: return phones.ben.main.walker.tile == to, "a touch on the ground only walks")
 	check(showing("ben")._marks.is_empty() and showing("ben")._pointing == 0.0, "and shows nothing")

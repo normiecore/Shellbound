@@ -121,7 +121,7 @@ func fill() -> void:
 	cloth.things = []
 	cloth.piles = []
 	cloth.pages = []
-	for m: String in ["driftwood", "stone", "fibre"]:
+	for m: String in Materials.shown(game.sim):
 		cloth.piles.append([pictures.get(m), int(bag.materials.get(m, 0))])
 	if mode != "":
 		match mode:
@@ -431,7 +431,7 @@ func _touch(event: InputEvent) -> void:
 				_choose(cloth.things[_pull], _pull)
 			elif cloth.pile_at(_from) >= 0:
 				game.sound.effect("tap", 1.0, 0.5)
-				var kind: String = ["driftwood", "stone", "fibre"][cloth.pile_at(_from)]
+				var kind: String = Materials.shown(game.sim)[cloth.pile_at(_from)]
 				game.hud.say("%s %s" % [game.words.home.stuff[kind], "" if game.together.away.on() else game.where_from(kind)], 7.0)
 		_touching = false
 		_pull = -1

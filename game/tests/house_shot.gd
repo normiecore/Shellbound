@@ -1,7 +1,7 @@
 extends "res://tests/shot.gd"
 ## Pictures of rooms and of the Build tray's other tabs, for looking at: OUT NAME... where a name is one of SCENES.
 
-const SCENES := ["outside", "inside", "night", "walls", "roof", "doors", "mixed", "each", "back", "above", "above_in", "above_up", "above_walls", "above_doors", "above_night", "castle", "castle_up", "beside", "roofs_up", "shells", "home", "home_up", "home_walls"]
+const SCENES := ["outside", "inside", "night", "walls", "roof", "doors", "mixed", "each", "back", "above", "above_in", "above_up", "above_walls", "above_doors", "above_night", "castle", "castle_up", "beside", "roofs_up", "shells", "home", "home_up", "home_walls", "found", "found_in", "found_walls", "found_roof", "found_night", "found_bag"]
 
 
 func _initialize() -> void:
@@ -21,7 +21,7 @@ func _initialize() -> void:
 		main.build.close()
 		sim.state.home.items.assign(plain)
 		House.forget()
-		sim.state.bag.materials = {"driftwood": 90, "stone": 90, "fibre": 90}
+		sim.state.bag.materials = {"driftwood": 90, "stone": 90, "fibre": 90, "shells": 90, "clay": 90, "glass": 90, "copper": 90}
 		var rooms := [["wall_timber+shingle", Rect2i(3, 1, 3, 2)]]
 		if name == "mixed":
 			rooms = [["wall_lime+tile", Rect2i(2, -3, 4, 2)], ["wall_lime+tile", Rect2i(4, -1, 2, 1)], ["wall_stone+thatch", Rect2i(3, 1, 3, 2)]]
@@ -35,6 +35,8 @@ func _initialize() -> void:
 			rooms = [["wall_timber+shingle", Rect2i(1, 1, 5, 2)], ["wall_stone+tile", Rect2i(1, 3, 2, 2)], ["wall_lime+thatch", Rect2i(103, 1, 2, 2)]]
 		elif name.begins_with("home"):
 			rooms = [["wall_stone+shingle", Rect2i(2, 1, 4, 2)], ["wall_lime+shell", Rect2i(102, 1, 2, 2)], ["wall_open", Rect2i(104, 1, 1, 2)], ["wall_reed+thatch", Rect2i(1, -4, 3, 2)]]
+		elif name.begins_with("found"):
+			rooms = [["wall_clay+copper", Rect2i(0, -4, 3, 2)], ["wall_glass+glass", Rect2i(4, -4, 3, 2)], ["wall_shells+copper", Rect2i(3, 1, 3, 2)], ["wall_glass+shell", Rect2i(103, 1, 1, 2)], ["wall_open", Rect2i(104, 1, 2, 2)]]
 		elif name == "shells":
 			rooms = [["wall_timber+shell", Rect2i(0, -4, 1, 1)], ["wall_timber+shell", Rect2i(2, -4, 2, 2)], ["wall_reed+shell", Rect2i(5, -4, 3, 2)], ["wall_stone+shell", Rect2i(4, 1, 2, 1)]]
 		elif name.begins_with("castle"):
@@ -45,7 +47,7 @@ func _initialize() -> void:
 					var why := Groundwork.change(sim, room[0], Vector2i(x, y), main.clock.now() - 9000.0)
 					if why != "":
 						print("%s %s" % [Vector2i(x, y), why])
-		sim.state.bag.materials = {"driftwood": 14, "stone": 12, "fibre": 22}
+		sim.state.bag.materials = {"driftwood": 14, "stone": 12, "fibre": 22, "clay": 9, "copper": 4, "glass": 6, "shells": 11}
 		main.home.refresh()
 		main.light_override = "night" if name.ends_with("night") else "day"
 		main.view.recentre()
@@ -57,6 +59,13 @@ func _initialize() -> void:
 		if name in ["walls", "roof", "doors", "roofs_up"]:
 			main.build.open()
 			main.build.show_tab(["", "walls", "roof", "doors"].find(name) if name != "roofs_up" else 2)
+		if name == "found_bag":
+			main.satchel.open()
+		if name in ["found_walls", "found_roof"]:
+			main.build.open()
+			main.build.show_tab(1 if name == "found_walls" else 2)
+			main.build._choose("wall_clay" if name == "found_walls" else "roof_copper")
+			main.build._slide = main.build._widest()
 		if name in ["above_walls", "above_doors", "home_walls"]:
 			main.build.open()
 			main.build.show_tab(3 if name == "above_doors" else 1)

@@ -62,10 +62,12 @@ var sites := SitePlay.new(self)
 var hopes := HopePlay.new(self)
 var cards := NameCard.new(self)
 var bond := BondPlay.new(self)
+var links := LinkPlay.new(self)
 var space := SpacePlay.new(self)
 var build := BuildTray.new(self)
 var weather := Weather.new(self)
 var close := CloseUp.new(self)
+var beckon := Beckon.new(self)
 
 var light_override := ""  ## Set by the hammock or the sky dial, for looks only, until the game is closed.
 var ideas_on := true  ## Nipper's ideas and the line at the top.
@@ -126,7 +128,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, quiet, pastimes, together, moods, cups, sites, hopes, bond, space, close]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, quiet, pastimes, together, moods, cups, sites, hopes, bond, links, space, close, beckon]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
@@ -182,6 +184,7 @@ func _build() -> void:
 	await pastimes.build()
 	await Cover.breath()
 	together.build()
+	beckon.build()
 	hud.add_over(crab_button)
 	await get_tree().process_frame
 
@@ -490,6 +493,7 @@ func _process(dt: float) -> void:
 	ashore.step(dt)
 	travel.step(dt)
 	close.step(dt)
+	beckon.step(dt)
 	_aim_view(dt)
 	hands.step(dt)
 	chores.step(dt)
@@ -505,6 +509,7 @@ func _process(dt: float) -> void:
 	quiet.step(dt)
 	islanders.step(dt)
 	wildlife.step(dt)
+	links.step(dt)
 	nipper.step(dt)
 	noticing.step(dt)
 	hints.step(dt)
@@ -1091,6 +1096,8 @@ func _tap(at: Vector2) -> void:
 	if crab_button.has(at):
 		crab_button.tap()
 		return
+	if not hud.note.open and beckon.tap(at):
+		return
 	if hud.note.open:  # A touch anywhere else rolls it up, and does nothing more.
 		hud.note.open = false
 		_one_touch()
@@ -1196,7 +1203,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if arrange.tapped(at):
 		return
 	var thing := hands.thing_at(at)
-	if stories.tap_home(at):
+	if stories.tap_home(at) or thing.is_empty() and links.tap_home(at):
 		return
 	var tile: Variant = home.tile_under(origin, ray)
 	if thing.is_empty() and tile != null and _go_in(tile):
@@ -1547,7 +1554,7 @@ func _pick(plant: Dictionary) -> void:
 	flying.global_transform = home.global_transform * home.rest_of(plant)
 	into_satchel(flying, flying.queue_free)
 	var gift: String = content.plants[plant.id].gift
-	hud.got("%s%s" % [gift.left(1).to_upper() + gift.substr(1), ", and a seed" if got.seed else ""])
+	hud.got("%s%s%s" % [gift.left(1).to_upper() + gift.substr(1), words.links.twice if int(got.n) > 1 else "", ", and a seed" if got.seed else ""])
 
 
 ## Something picked up flies to the satchel, which takes it with a bump.

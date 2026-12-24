@@ -547,9 +547,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	near.sort_custom(func(a: String, b: String) -> bool: return game.screen_gap(shore.people[a].global_position + Vector3(0, 0.8, 0), at) < game.screen_gap(shore.people[b].global_position + Vector3(0, 0.8, 0), at))
 	for who: String in near:
 		if game.screen_gap(shore.people[who].global_position + Vector3(0, 0.8, 0), at) < game.REACH * 1.2:
-			game.walker.go([shore.spot(who)] as Array[Vector2i], true, func() -> void:
-				if game.shore and shore.people.has(who):
-					game.islanders.talk(who))
+			go_and_talk(who)
 			return
 	var other: float = game.stories.points(shore).reduce(func(least: float, p: Array) -> float: return minf(least, game.screen_gap(p[1], at)), INF)
 	if game.wildlife.tap_ashore(at, minf(minf(minf(_secret_gap(secret, at) if secret else INF, other), quiet), game.chill.gap_to_find(at))):
@@ -646,6 +644,13 @@ func _standing_at(at: Vector2) -> Variant:
 				best = gap
 				found = tile
 	return found
+
+
+func go_and_talk(who: String) -> void:
+	var here: Shore = game.shore
+	game.walker.go([here.spot(who)] as Array[Vector2i], true, func() -> void:
+		if game.shore == here and here.people.has(who):
+			game.islanders.talk(who))
 
 
 ## A word about what stands there, once you are beside it. Never over somebody else's words.
@@ -872,7 +877,12 @@ func _bare_patch(at: Vector2) -> String:
 
 
 func _still_growing(area: Shore, id: String) -> void:
-	if game.shore == null or game.hud.toast_text() != "" or not area.patches.has(id):
+	var from: Vector2i = game.walker.tile
+	for i in 40:  # Somebody may be speaking. The answer comes after that, unless the player has gone on.
+		if game.shore == null or game.hud.toast_text() == "":
+			break
+		await _wait(0.2)
+	if game.shore == null or not is_instance_valid(area) or game.walker.tile != from or game.hud.toast_text() != "" or not area.patches.has(id):
 		return
 	var said: Dictionary = game.words.steps.patch
 	var lines: Array = said.get(area.patches[id].kind, said.plant)

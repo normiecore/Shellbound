@@ -101,6 +101,7 @@ func _furnish(now: float) -> void:
 	Cups.ensure(self)
 	Hopes.ensure(self)
 	Bond.ensure(self)
+	Links.ensure(self)
 	MakeSpace.ensure(self)
 
 
@@ -181,6 +182,7 @@ func tick(now: float) -> void:
 	Cups.step(self, now)
 	Hopes.step(self)
 	Bond.step(self, now)
+	Links.step(self, now)
 	Rooms.step_in(self, room)
 	state.last_seen_utc = now
 
@@ -208,6 +210,7 @@ func _shift_pending(by: float) -> void:
 	Berg.shift(self, by)
 	Cups.shift(self, by)
 	Bond.shift(self, by)
+	Links.shift(self, by)
 	Tales.shift(self, by)
 	Tides.shift(self, by)
 	Visits.shift(self, by)
@@ -733,12 +736,13 @@ func care(plant: Dictionary, now: float) -> bool:
 	return true
 
 
-## Pick what a grown plant is offering. Returns {gift, seed} or nothing.
+## Pick what a grown plant is offering, and one more where bees come. Returns {gift, seed, n} or nothing.
 func pick(plant: Dictionary, now: float) -> Dictionary:
 	if not has_gift(plant, now):
 		return {}
 	var bag: Dictionary = state.bag
-	bag.gifts[plant.id] = int(bag.gifts.get(plant.id, 0)) + int(content.rules.harvest_gives.gift)
+	var n := int(content.rules.harvest_gives.gift) + int(Links.has_bees(self, plant))
+	bag.gifts[plant.id] = int(bag.gifts.get(plant.id, 0)) + n
 	var seed_given: bool = int(bag.seeds.get(plant.id, 0)) < content.rules.harvest_seed_only_if_holding_fewer_than
 	if seed_given:
 		bag.seeds[plant.id] = int(bag.seeds.get(plant.id, 0)) + int(content.rules.harvest_gives.seed)
@@ -747,7 +751,7 @@ func pick(plant: Dictionary, now: float) -> Dictionary:
 	plant.gift_ready_utc = now + content.plants[plant.id].bear_hours * HOUR
 	mark_seen("picked")
 	dirty = true
-	return {"gift": plant.id, "seed": seed_given}
+	return {"gift": plant.id, "seed": seed_given, "n": n}
 
 
 ## One picked thing leaves the satchel.
@@ -1180,7 +1184,9 @@ func where_is(kind: String, now: float) -> Dictionary:
 		for place: String in near:
 			if has_lying(place, kind, now):
 				return {"how": "near", "place": place, "when": ""}
-	var best := ""
+	var best := Materials.home_of(kind)  # Which may be anywhere on the island.
+	if best != "" and has_lying(best, kind, now):
+		return {"how": "far", "place": best, "when": ""}
 	for place: String in [landing] + near:
 		if (int(content.places[place].spots.get(kind, 0)) > 0 or Patches.giving(self, place, kind) != "") and (best == "" or _more_at(place, kind, now) < _more_at(best, kind, now)):
 			best = place

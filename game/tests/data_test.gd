@@ -88,7 +88,7 @@ func test_places() -> void:
 		lying += place.get("later", []).size()
 		check(place.get("later", []).all(func(what: String) -> bool: return what in MATERIALS), "more of what %s has is a material" % id)
 		for patch: String in Patches.AT.get(id, {}):
-			check(Shore.SPOTS[id].has(patch) and (Patches.AT[id][patch] in MATERIALS or content.plants.has(Patches.AT[id][patch])), "%s at %s has a place and gives something" % [patch, id])
+			check(Shore.SPOTS[id].has(patch) and (Patches.AT[id][patch] in Materials.ALL or content.plants.has(Patches.AT[id][patch])), "%s at %s has a place and gives something" % [patch, id])
 		var pickups: Array = Shore.SPOTS[id].pickups
 		check(lying > 0 and lying <= pickups.size(), "%s has room for the %d things that wash up" % [id, lying])
 		for what: String in Shore.SPOTS[id]:
