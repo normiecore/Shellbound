@@ -66,8 +66,8 @@ the game, so a bug report can say which build it came from. A TestFlight build l
 
 **Release notes.** Testers read [store/beta/releases.md](../store/beta/releases.md) in TestFlight, under What to Test: the
 release they are getting at the top, then the last three. A change that players
-notice adds a line under "Next build" in the same pull request. After a build, give those lines its number and start a new
-"Next build". The workflow stops before using a Mac when that was not done, and lists everything merged since the last build,
+notice adds a line under "Next build" in the same pull request. After a build, those lines get its number, and
+the next such change starts a new "Next build". The workflow stops before using a Mac when that was not done, and lists everything merged since the last build,
 so that nothing is forgotten. To correct the notes of a build that is out, change the page, merge, and run
 [Release notes](https://github.com/normiecore/teacuptide/actions/workflows/release-notes.yml) with its number.
 

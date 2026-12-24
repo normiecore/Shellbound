@@ -1,6 +1,6 @@
 """Puts the release log into TestFlight's What to Test: this release at the top, then the last few.
 
-    python3 scripts/release_notes.py show [BUILD]    prints what testers of that build read (the next one, if none is given)
+    python3 scripts/release_notes.py show [BUILD]    prints what testers of that build read (the top of the log, if none is given)
     python3 scripts/release_notes.py check           stops a build whose notes are missing or are those of the last build
     python3 scripts/release_notes.py send BUILD      gives Apple the notes of a build, waiting until it is there
 
@@ -57,10 +57,10 @@ def compose(found, build="", more=""):
     names = [name for name, _ in found]
     if build in names:
         first = names.index(build)
-    elif names and names[0] == NEXT and (not build or len(names) == 1 or order(build) > order(names[1])):
+    elif names and (not build or names[0] == NEXT and (len(names) == 1 or order(build) > order(names[1]))):
         first = 0
     else:
-        fail(f"{LOG.name} has no notes for {build or 'the next build'}.")
+        fail(f"{LOG.name} has no notes for {build or "any build"}.")
     text = f"THIS RELEASE{', ' + build if build else ''}\n\n{found[first][1]}\n\n{more.strip()}".strip()
     if len(text.encode()) > LIMIT:
         fail(f"The notes for this release are longer than Apple's {LIMIT}.")
@@ -84,7 +84,7 @@ def stale(found, last):
     if not found or found[0][0] != NEXT:
         return f"Write what is new under '## {NEXT}' at the top of store/beta/releases.md."
     if last and (len(found) < 2 or found[1][0] != last):
-        return f"store/beta/releases.md still has to say what was in {last}. Give those notes that number, and start a new '## {NEXT}'."
+        return f"store/beta/releases.md still has to say what was in {last}. Give those notes that number, and put what is new since then above them."
     if len(found) > 1 and past(found[0][1]) == past(found[1][1]):
         return f"The notes for the next build are the same as those of {found[1][0]}."
     return ""
