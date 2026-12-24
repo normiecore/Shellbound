@@ -15,6 +15,7 @@ var extras := PackedVector2Array()
 var uvs := PackedVector2Array()  ## Where each point is on the picture of what it is made of, counted in repeats.
 var stuffs := PackedFloat32Array()  ## What each point is made of, as its number in look/stuffs.json.
 var indices := PackedInt32Array()
+var outline := PackedInt32Array()  ## The corners of the same shapes with every other row and column left out, to throw a shadow with.
 var anchors := PackedVector2Array()  ## Where the thing each point belongs to stands. Only for things that get out of the way.
 var xf := Transform3D.IDENTITY
 var sway := 0.0
@@ -25,6 +26,7 @@ var usual := "clay"  ## What the kit takes a part for when it can't tell.
 var stuff_at := Callable()  ## For a sheet made of more than one thing: takes (u, v, point) and gives the name. Clear it afterwards.
 var ground := NAN  ## Set to the height of the top when drawing ground, so that neighbouring pieces join without a seam.
 var rng := RandomNumberGenerator.new()
+var _outlined := 0  ## How many of the corners the outline has seen.
 var _marks := []  ## Where each part begins: first point, order, how.
 
 
@@ -145,18 +147,37 @@ func surf(nu: int, nv: int, shape: Callable, color: Variant, wrap := false, face
 	middle /= p.size()
 	var tris := PackedInt32Array()
 	var volume := 0.0
+	tris.resize(nu * nv * 6)
+	var used := 0
 	for j in nv:
-		for i in nu:
+		for i in nu:  # Two triangles, written out one after the other: most of the time the game takes to open is spent here.
 			var a := j * row + i
-			for t: Vector3i in [Vector3i(a, a + 1, a + row), Vector3i(a + 1, a + row + 1, a + row)]:
-				var cross := (p[t.z] - p[t.x]).cross(p[t.y] - p[t.x])
-				if cross.length_squared() < 1e-14:
-					continue
-				volume += cross.dot(p[t.x] - middle)
-				n[t.x] += cross
-				n[t.y] += cross
-				n[t.z] += cross
-				tris.append_array([t.x, t.y, t.z])
+			var b := a + 1
+			var c := a + row
+			var d := c + 1
+			var pb := p[b]
+			var pc := p[c]
+			var cross := (pc - p[a]).cross(pb - p[a])
+			if cross.length_squared() >= 1e-14:
+				volume += cross.dot(p[a] - middle)
+				n[a] += cross
+				n[b] += cross
+				n[c] += cross
+				tris[used] = a
+				tris[used + 1] = b
+				tris[used + 2] = c
+				used += 3
+			cross = (pc - pb).cross(p[d] - pb)
+			if cross.length_squared() >= 1e-14:
+				volume += cross.dot(pb - middle)
+				n[b] += cross
+				n[d] += cross
+				n[c] += cross
+				tris[used] = b
+				tris[used + 1] = d
+				tris[used + 2] = c
+				used += 3
+	tris.resize(used)
 	var flip := face_out and volume < 0.0
 	if not face_out:
 		# An open sheet faces up, towards the light. Facing down it would throw its own shadow on itself.
@@ -169,22 +190,56 @@ func surf(nu: int, nv: int, shape: Callable, color: Variant, wrap := false, face
 			var both := n[j * row] + n[j * row + nu]
 			n[j * row] = both
 			n[j * row + nu] = both
-	for k in p.size():
-		var u := float(k % row) / nu
-		var v := float(k / row) / nv
-		var normal := n[k].normalized() * (-1.0 if flip else 1.0)
-		_point(p[k], normal, color if color is Color else color.call(u, v, p[k]), sway if sway_at == null else sway_at.call(u, v))
-	for k in range(0, tris.size(), 3):
-		if flip:
-			indices.append_array([base + tris[k], base + tris[k + 2], base + tris[k + 1]])
-		else:
-			indices.append_array([base + tris[k], base + tris[k + 1], base + tris[k + 2]])
+	_room_for(p.size())
+	var plain := color is Color
+	var one: Color = color if plain else Color.WHITE
+	var turn := -1.0 if flip else 1.0
+	var tilt := xf.basis
+	var k := 0
+	for j in nv + 1:
+		var v := float(j) / nv
+		for i in row:
+			var u := float(i) / nu
+			var to := base + k
+			points[to] = xf * p[k]
+			normals[to] = (tilt * (n[k].normalized() * turn)).normalized()
+			colors[to] = one if plain else color.call(u, v, p[k])
+			extras[to] = Vector2(sway if sway_at == null else sway_at.call(u, v), glow)
+			k += 1
+	_outline_with_the_rest()
+	var from := indices.size()
+	indices.resize(from + used)
+	var second := 2 if flip else 1
+	for t in range(0, used, 3):
+		indices[from + t] = base + tris[t]
+		indices[from + t + 1] = base + tris[t + second]
+		indices[from + t + 2] = base + tris[t + 3 - second]
+	_outline_sheet(base, nu, nv, flip)
 	_picture(base, "surf" if face_out or wrap else "sheet")
 	_lay(base, nu, nv, wrap)
 	if stuff_at.is_valid():
-		for k in range(base, points.size()):
-			var each := k - base
-			stuffs[k] = Stuffs.number(stuff_at.call(float(each % row) / nu, float(each / row) / nv, p[each]))
+		for each in p.size():
+			stuffs[base + each] = Stuffs.number(stuff_at.call(float(each % row) / nu, float(each / row) / nv, p[each]))
+
+
+## Whatever was drawn since the last sheet goes into the outline as it is.
+func _outline_with_the_rest() -> void:
+	outline.append_array(indices.slice(_outlined))
+	_outlined = indices.size()
+
+
+func _outline_sheet(base: int, nu: int, nv: int, flip: bool) -> void:
+	_outlined = indices.size()
+	var across := 2 if nu >= 6 else 1
+	var down := 2 if nv >= 4 else 1
+	for j in range(0, nv, down):
+		for i in range(0, nu, across):
+			var a := base + j * (nu + 1) + i
+			var right := mini(across, nu - i)
+			var below := mini(down, nv - j) * (nu + 1)
+			for t: Vector3i in [Vector3i(a, a + right, a + below), Vector3i(a + right, a + right + below, a + below)]:
+				if (points[t.z] - points[t.x]).cross(points[t.y] - points[t.x]).length_squared() >= 1e-14:
+					outline.append_array([t.x, t.z, t.y] if flip else [t.x, t.y, t.z])
 
 
 ## Lays the picture along the two ways a surface runs, at its true size.
@@ -196,25 +251,36 @@ func _lay(base: int, nu: int, nv: int, wrap: bool) -> void:
 		return
 	if _lay_ground(base, about):
 		return
+	var row := nu + 1
 	var wide := 0.0
 	for j in nv + 1:
 		var long := 0.0
-		for i in nu:
-			long += points[base + j * (nu + 1) + i].distance_to(points[base + j * (nu + 1) + i + 1])
+		var last := points[base + j * row]
+		for k in range(base + j * row + 1, base + (j + 1) * row):
+			var here := points[k]
+			long += last.distance_to(here)
+			last = here
 		wide = maxf(wide, long)
 	var high := 0.0
 	for i: int in [0, nu / 3, nu * 2 / 3]:
 		var long := 0.0
-		for j in nv:
-			long += points[base + j * (nu + 1) + i].distance_to(points[base + (j + 1) * (nu + 1) + i])
+		var last := points[base + i]
+		for k in range(base + row + i, base + (nv + 1) * row, row):
+			var here := points[k]
+			long += last.distance_to(here)
+			last = here
 		high = maxf(high, long)
 	wide /= float(about.tile)
 	high /= float(about.tile)
 	if wrap:
 		wide = maxf(1.0, roundf(wide))  # A whole number of repeats, so that it meets itself.
 	var from := _shift(base)
-	for k in range(base, points.size()):
-		uvs[k] = from + Vector2(float((k - base) % (nu + 1)) / nu * wide, float((k - base) / (nu + 1)) / nv * high)
+	var to := base
+	for j in nv + 1:
+		var down := float(j) / nv * high
+		for i in row:
+			uvs[to] = from + Vector2(float(i) / nu * wide, down)
+			to += 1
 
 
 ## Ground is laid by where it is, seen from above, and carries on down the sides. True if this was ground.
@@ -242,11 +308,23 @@ func _shift(base: int) -> Vector2:
 func _picture(base: int, shape: String) -> void:
 	var mean := Vector3.ZERO
 	for k in range(base, points.size()):
-		mean += Vector3(colors[k].r, colors[k].g, colors[k].b)
+		var c := colors[k]
+		mean += Vector3(c.r, c.g, c.b)
 	mean /= maxi(points.size() - base, 1)
 	var row := Stuffs.number(stuff if stuff != "" else Stuffs.guess(shape, Color(mean.x, mean.y, mean.z), glow, extras[base].x > 0.0 or extras[-1].x > 0.0, usual))
 	for k in range(base, points.size()):
 		stuffs[k] = row
+
+
+## Makes the lists longer by this many points. Whoever asks fills in all but `uvs` and `stuffs`.
+func _room_for(more: int) -> void:
+	var all := points.size() + more
+	points.resize(all)
+	normals.resize(all)
+	colors.resize(all)
+	extras.resize(all)
+	uvs.resize(all)
+	stuffs.resize(all)
 
 
 ## Call after putting points into the lists by hand, from `base` on: says what they are made of.
@@ -431,4 +509,8 @@ func mesh() -> ArrayMesh:
 	arrays[Mesh.ARRAY_CUSTOM0] = made
 	if anchors.size() == points.size():
 		arrays[Mesh.ARRAY_CUSTOM1] = anchors.to_byte_array().to_float32_array()
-	return Better.build(arrays, {})
+	var out := Better.build(arrays, {})
+	_outline_with_the_rest()
+	if outline.size() < indices.size() * 0.75:
+		out.set_meta("outline", outline)
+	return out

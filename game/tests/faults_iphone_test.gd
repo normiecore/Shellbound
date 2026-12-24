@@ -342,7 +342,8 @@ func case_nipper_says_hello_once() -> void:
 		await wait(1.0)
 		await put_away(5.0)
 		main._tick_in = 0.0
-		await process_frame
+		for j in 2:  # The satchel was still open, and behind it the world moves in every other frame.
+			await process_frame
 		main.satchel.open()
 		await wait(1.0)
 	var hellos: Array = (main.nipper._queue + main.nipper._small_news).filter(func(l: String) -> bool: return l == main.nipper._greeting)
