@@ -159,7 +159,7 @@ func short_nap() -> void:
 	await nap("ben", 5.0, 5.0)
 	await nap("ann", 20.0, 18.0)
 	sleep("ann", true)
-	await nap("ben", 10.0, 6.0)
+	await nap("ben", 10.0, 4.0)  # Well short of Party.GONE since Ann was last heard, even if that word got lost.
 	sleep("ann", false)
 	await wait(1.5)
 	for who: String in ["ben", "cat"]:
@@ -645,12 +645,14 @@ func invite_on_their_beach() -> void:
 func brand_new() -> void:
 	var cat: Node = phones.cat.main
 	cat.sim.state.friends.name = ""
+	for asked: String in ["called", "shown"]:
+		cat.sim.state.friends.erase(asked)
 	cat.save()
 	sleep("cat", true)
 	await reopen("cat")
 	check(not "start" in phones.cat.apple.asked, "nobody is asked to sign in")
 	together("cat").open_page()
-	await press("cat", "Pip")
+	await type_name("cat", "Pip")
 	await until(func() -> bool: return "start" in phones.cat.apple.asked, "until they have picked a name")
 	asked_over("cat", "ann")
 	await until(func() -> bool: return is_at("cat", "ann"), "Then the invite is heard", 30.0)

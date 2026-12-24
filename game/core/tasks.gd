@@ -25,6 +25,7 @@ static func all(sim: Sim, words: Dictionary) -> Array:
 	_kin(sim, out)
 	_young(sim, out)
 	_animals(sim, words, out)
+	_named(sim, words, out)
 	_places(sim, out)
 	_sock(sim, words, out)
 	_favours(sim, words, out)
@@ -165,6 +166,29 @@ static func _young(sim: Sim, out: Array) -> void:
 		steps.append(_step(said.egg.format({"name": Kin.called(by)}), int(e.days) > 0 or e.done))
 		steps.append(_step(said.warm, false, "", int(e.days) + int(e.done), Young.HATCHES))
 	_add(out, "young_%d_%d" % [int(by.uid), Young.of(sim, by).size()], HOME, "animal", said.family.format({"name": Kin.called(by)}), steps, {"note": said.family_note})
+
+
+# --- Animals with a name ----------------------------------------------------------------------------------------------
+
+
+## Whoever has something to tell, and where they are, and what somebody is waiting for. Only those who have been met.
+static func _named(sim: Sim, words: Dictionary, out: Array) -> void:
+	var now := float(sim.state.last_seen_utc)
+	var said: Dictionary = words.mind.named
+	for id: String in Named.all():
+		var place := Named.place_of(sim, id)
+		if not Named.is_met(sim, id) or place != HOME and not sim.content.places.has(place):
+			continue
+		var called := {"who": Named.about(id).name}
+		var waits := Named.to_do(sim, id)
+		for want: Dictionary in waits.get("after", []):
+			if want.has("did"):
+				var have := mini(Deeds.count(sim, want), Deeds.need(want))
+				if have < Deeds.need(want):
+					_add(out, "do_%s_%s" % [id, waits.id], place, "meet", said.with.format(called), [_step(waits.do, false, "", have, Deeds.need(want))])
+		var by_day := not Named.ready(sim, id, now).is_empty()
+		if by_day or not Named.after_dark(sim, id, now).is_empty():
+			_add(out, "news_" + id, place, "meet", said.news.format(called), [_step(said.see.format(called), false)], {"note": "" if by_day else said.dark.format(called)})
 
 
 # --- What goes on at each place ---------------------------------------------------------------------------------------

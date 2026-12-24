@@ -365,7 +365,8 @@ func _not_open(pal: Dictionary) -> bool:
 
 func _read_gate(pal: Dictionary, gate: Dictionary, saved: float) -> void:
 	_gates[int(pal.uid)] = true
-	pal.name = gate.name
+	if not Friends.is_typed(pal.name):  # Which they only tell those they let in.
+		pal.name = gate.name
 	var key := await letters.unlock(gate.yes, Visits.of(game.sim).lock.get("open", "")) if Visits.has_yes(pal, gate) else ""
 	if not Visits.knows(game.sim, pal):
 		return
@@ -387,6 +388,7 @@ func _take_copy(pal: Dictionary, text: String, saved: float) -> bool:
 	if copy.is_empty():
 		return false
 	copies[int(pal.uid)] = copy
+	pal.name = copy.name
 	pal.seen_utc = minf(saved, game.clock.now())
 	game.sim.dirty = true
 	return true
@@ -595,7 +597,7 @@ func leave_gift(gift: Dictionary, index: int) -> void:
 		return
 	game.hud.cloth.open = false
 	game.sound.effect("page", 1.2, 0.7)
-	var parcel := Friends.leave_parcel(away.sim, gift, tile, game.sim.state.friends.name, game.clock.now(), {tile: true})
+	var parcel := Friends.leave_parcel(away.sim, gift, tile, Friends.shown(game.sim), game.clock.now(), {tile: true})
 	away.home.refresh()
 	if not parcel.is_empty():
 		away.home.pop(int(parcel.uid), 0.25)
@@ -662,7 +664,7 @@ static func _midnight(t: float) -> float:
 
 func open_page() -> void:
 	var hud: Hud = game.hud
-	if game.sim.state.friends.name == "":
+	if Friends.shown(game.sim) == "":
 		game.together._choose_name(open_page)
 		return
 	if not is_open():
@@ -682,7 +684,7 @@ func open_page() -> void:
 	parts.append(hud._answer("Type a friend's code", _ask_code))
 	parts.append(hud._answer("Send my code", share))
 	if not Friends.on():
-		parts.append(hud._answer("I'm called " + Friends.name_of(game.sim.state.friends.name), game.together._choose_name.bind(open_page), 18))
+		parts.append(hud._answer("I'm called " + Friends.name_of(Friends.shown(game.sim)), game.together._choose_name.bind(open_page), 18))
 	parts.append(hud._answer("Stop visits", _ask_stop, 18))
 	parts.append(hud._answer("Back", hud.close if not Friends.on() else game.together.open_page, 18))
 	hud.open_parts(parts, hud.close)
@@ -722,7 +724,7 @@ func _open_knock(code: String) -> void:
 		Visits.turn_away(game.sim, code)
 		game.save()
 		hud.close()
-		say("knock_gone")]])
+		say("knock_gone")]] + ([["Report this name", func() -> void: game.together.report([knock.name], _open_knock.bind(code))]] if Friends.is_typed(knock.name) else []))
 
 
 func _let_in(code: String) -> void:
@@ -752,7 +754,7 @@ func _open_pal(pal: Dictionary) -> void:
 			copies.erase(int(pal.uid))
 			Visits.let_go(game.sim, pal)
 			_next = minf(_next, 1.0)
-			open_page()], ["Keep them", open_page]])], ["Back", open_page]])
+			open_page()], ["Keep them", open_page]])]] + ([["Report this name", func() -> void: game.together.report([pal.name], open_page)]] if Friends.is_typed(pal.name) else []) + [["Back", open_page]])
 
 
 func _ask_stop() -> void:

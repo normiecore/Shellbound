@@ -1531,17 +1531,22 @@ func ask_name(then: Callable, asks := "") -> void:
 		then.call(), ["Nipper", asks] if asks != "" else ["", "What will you call it?"])
 
 
-## What the player is called: whatever they type, or one of a few names. Nothing has to be chosen.
-func ask_you(asks: String) -> void:
+## What the player is called: whatever they type, or one of a few names. Nothing has to be chosen. `then` takes the name if it
+## is asked for friends to see.
+func ask_you(asks: String, then := Callable()) -> void:
 	var names: Array = Friends.offered().map(func(n: Array) -> String: return n[1])
 	names.shuffle()
-	hud.open_naming(names.slice(0, 6), func(chosen: String) -> void:
+	if then.is_valid() and Friends.me(sim) != "":
+		names.erase(Friends.me(sim))
+		names.push_front(Friends.me(sim))
+	hud.open_naming(names.slice(0, 6), then if then.is_valid() else func(chosen: String) -> void:
 		if Friends.tidy_call(chosen) == "":
 			return
 		Friends.call_me(sim, chosen)
+		together.tell_name()
 		hud.close()
 		nipper.say(words.nipper.you_are)
-		save(), ["Nipper", asks], hud.close)
+		save(), ["" if then.is_valid() else "Nipper", asks], hud.close)
 
 
 ## Whether sea or a hill is behind a point on the screen, and no sky.
@@ -1760,10 +1765,10 @@ func _use(item: Dictionary, then := Callable()) -> void:
 			_use(now, then)
 			return
 		seat = together.free_seat(item)
-		if not here_home().things.has(int(item.uid)) or seat.is_empty():
+		if now.is_empty() or not here_home().things.has(int(item.uid)) or seat.is_empty():
 			return
-		var node: Node3D = here_home().things[int(item.uid)]
-		walker.take_seat(Transform3D(here_home().way_out(item) * Basis(Vector3.UP, seat[1]), node.position + here_home().way_out(item) * seat[0]), seat[2])
+		# Where it stands by now, which with friends can be a moment before it is seen to have been moved there.
+		walker.take_seat(Transform3D(here_home().way_out(item) * Basis(Vector3.UP, seat[1]), here_home().rest_of(now).origin + here_home().way_out(item) * seat[0]), seat[2])
 		together.sat_on(item)
 		here_home().pop(int(item.uid), 0.06, false)
 		if then.is_valid():

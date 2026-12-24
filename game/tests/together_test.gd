@@ -164,7 +164,7 @@ func turn_on(who: String) -> void:
 	var p := Phone.new()
 	p.who = who
 	p.path = "user://together_%s_%d.json" % [who, OS.get_process_id()]
-	var state := SaveFile.decode(FileAccess.get_file_as_string("res://tests/home_20261222.json"))
+	var state: Dictionary = preload("res://tests/homes.gd").early()  # With the four small crabs known, who would answer touches meant for a friend.
 	state.crab.name = "Secret " + who
 	state.save_id = "id-" + who
 	if OS.has_environment("TEXT"):
@@ -200,8 +200,8 @@ func meet() -> void:
 		await friends_page(who)
 		await picture(who, "names")
 		await fits(who, "the names")
-		await press(who, names[who])
-		check(phones[who].sim.state.friends.name == "n_" + names[who].to_lower(), who + " has picked a name")
+		await type_name(who, names[who])
+		check(Friends.shown(phones[who].sim) == "=" + names[who], who + " has a name")
 		await picture(who, "friends")
 		await fits(who, "the friends page")
 	await press("ann", "Open my home")
@@ -254,6 +254,10 @@ func gather(guests: Array) -> void:
 func walk_about() -> void:
 	var main: Node = phones.ben.main
 	var to := Vector2i(1, 5)
+	for y in range(5, 0, -1):  # Not where one of Ann's small crabs is standing: a touch there is for the crab.
+		if can_touch_ground("ben", Vector2i(1, y)):
+			to = Vector2i(1, y)
+			break
 	to = main.free_tile_near(to)
 	await tap_tile("ben", to)
 	await until(func() -> bool: return main.walker.tile == to, "Ben walks where he touched")
@@ -288,7 +292,7 @@ func gifts() -> void:
 	await until(func() -> bool: return int(ben.state.bag.gifts.ginger) == 2, "one has left Ben's satchel, once")
 	await until(func() -> bool: return away("cat").sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "parcel"), "and Cat sees the parcel")
 	var parcel: Dictionary = ann.state.home.items[-1]
-	check(parcel.id == "parcel" and parcel.from == "n_pip", "it says who it is from")
+	check(parcel.id == "parcel" and Friends.name_of(parcel.from) == "Pip", "it says who it is from")
 	await wait(1.0)
 	await picture("ann", "parcel")
 	var had := int(ann.state.bag.gifts.get("ginger", 0))
@@ -431,7 +435,7 @@ func build() -> void:
 		await tap_site(helper)
 		await until(func() -> bool: return t.site.is_empty() and ann.state.home.items.any(func(i: Dictionary) -> bool: return i.id == id), "the %s is finished" % id, 60.0)
 		var made: Dictionary = ann.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == id)[0]
-		check(made.by.size() == 2 and "n_pip" in made.by, "it keeps the names of those who built it: %s" % [made.by])
+		check(made.by.size() == 2 and "Pip" in made.by.map(Friends.name_of), "it keeps the names of those who built it: %s" % [made.by])
 		await until(func() -> bool: return phones.ben.sim.stored_count("small_" + id) == 1, "Ben has a little one to take home")
 		await until(func() -> bool: return away("cat").home.things.has(int(made.uid)) and phones.cat.main.together.site.is_empty(), "Cat sees it standing")
 		await wait(1.0)
@@ -592,6 +596,18 @@ func slide(who: String, from: Vector2, to: Vector2) -> void:
 	e.position = to
 	e.relative = to - from
 	phones[who].view.push_input(e, true)
+
+
+## Types what somebody would like their friends to call them.
+func type_name(who: String, name: String) -> void:
+	await wait(0.4)
+	var fields: Array = phones[who].main.hud._sheet.find_children("*", "LineEdit", true, false) if phones[who].main.hud._sheet else []
+	check(not fields.is_empty(), who + " is asked for a name")
+	if fields.is_empty():
+		return
+	fields[0].text = name
+	fields[0].text_changed.emit(name)
+	await press(who, "Use this name")
 
 
 func press_long(who: String, at: Vector2) -> void:

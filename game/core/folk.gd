@@ -239,7 +239,7 @@ static func heard(sim: Sim, who: String, what: Dictionary, now: float) -> Dictio
 		"ask":
 			Favours.ask(sim, what.id, now)
 		"moment":
-			f.today["moment " + who] = 1
+			f.today["moment " + who] = int(f.today.get("moment " + who, 0)) + 1
 			if what.has("asks"):
 				_say(sim, what.id)
 			else:
@@ -271,11 +271,17 @@ static func _around(where: String, place: String) -> Array:
 	return ["beach", "cove"] if where == "beach" and place == "washing_cove" else [where]
 
 
-## The first moment of the story that is due from somebody here and has not been told, one a visit. A question put off comes again next time.
+## How many moments somebody tells in one visit. Whoever comes by about once a week hears two, or the story would take a year.
+static func _at_once(sim: Sim) -> int:
+	var days := (float(sim.state.last_seen_utc) - float(sim.state.created_utc)) / 86400.0
+	return 2 if days >= 4.0 * int(sim.state.visit.number) else 1
+
+
+## The first moment of the story that is due from somebody here and has not been told, one or two a visit. A question put off comes again next time.
 static func _moment_for(sim: Sim, who: String, around: Array) -> Dictionary:
 	for id: String in moments():
 		var m: Dictionary = moments()[id]
-		if m.who == who and _is_here(m, around) and not Favours.is_told(sim, id) and not _said_today(sim, id) and (m.get("soon", false) or not _said_today(sim, "moment " + who)) \
+		if m.who == who and _is_here(m, around) and not Favours.is_told(sim, id) and not _said_today(sim, id) and (m.get("soon", false) or int(of(sim).today.get("moment " + who, 0)) < _at_once(sim)) \
 				and Deeds.met(sim, m.get("after", [])):
 			return m
 	return {}

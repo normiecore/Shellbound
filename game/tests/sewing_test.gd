@@ -126,11 +126,11 @@ func four_corners() -> void:
 		var way: Vector3 = main.person.basis.z
 		check(Vector2(to.x, to.z).normalized().dot(Vector2(way.x, way.z).normalized()) > 0.95, who + " faces the middle")
 	check(tiles.size() == 4, "everybody has a corner")
-	await until(func() -> bool: return sewn().length() >= 8, "it grows by itself", 30.0)
+	await until(func() -> bool: return blanket().get("by", []).size() == 4, "it grows by itself, by everybody's hand", 40.0)  # Whoever sat down first may have sewn two.
 	check(int(blanket().by.size()) == 4, "with four names on it: %s" % [blanket().by])
 	var marks := {}
 	var glazes := {}
-	for i in 4:
+	for i in sewn().length() / 2:
 		glazes[sewn()[i * 2]] = true
 		marks[sewn()[i * 2 + 1]] = true
 	check(marks.size() == 4 and glazes.size() == 4, "a colour and a mark for each: " + sewn())
@@ -180,7 +180,7 @@ func ashore() -> void:
 func leaving() -> void:
 	phones.cat.main.together.go_home()
 	await until(func() -> bool: return not company("ann").people.has("cat"), "Cat goes home half way")
-	check("n_teal" in blanket().by, "and her name stays")
+	check("Teal" in blanket().by.map(Friends.name_of), "and her name stays")
 	var to := Vector2i(-1, -1)
 	for i in 36:
 		if can_touch_ground("ben", Vector2i(i % 6, i / 6)):

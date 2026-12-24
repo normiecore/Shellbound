@@ -54,6 +54,8 @@ func play() -> void:
 		await stand_on("long_sand")
 		var wet := func() -> Vector2: return on_screen(sand._sheets["long_sand"].global_transform * sand._on_sand(SandModels.SIZE * Vector2(0.8, 0.9), 0.0))
 		await bring(wet)
+		for beach: Critters in main.wildlife.ashore.values():  # One standing just there would answer the touch instead.
+			beach.clear()
 		await begin("sand", wet)
 		await shown("sand", func() -> bool: return not sand.kept().get("lines", []).is_empty())
 		await up_again()
