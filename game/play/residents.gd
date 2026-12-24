@@ -6,7 +6,7 @@ extends Node
 
 const NEAR := 24.0  ## Points from the finger, when nobody is waiting to be spoken to.
 const GAP := 14.0
-const HAILS := 26.0  ## And when somebody is.
+const HAILS := 20.0  ## And when somebody is.
 const CLOSER := 0.72
 
 var game: Node
@@ -93,7 +93,7 @@ func _waiting() -> Array:
 
 ## A touch on them while they are waiting to be spoken to, which goes before anything beside them.
 func is_hailed(at: Vector2) -> bool:
-	return not _waiting().is_empty() and _tap(at, HAILS)
+	return not _waiting().is_empty() and _tap(at, minf(HAILS, game.hands.gap_to_thing))
 
 
 ## Any other touch in the garden. Returns whether it was for one of them.

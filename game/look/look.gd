@@ -30,6 +30,7 @@ var joined := ShaderMaterial.new()  ## The same paint, for many things drawn as 
 var land := ShaderMaterial.new()  ## The island, coloured from a picture seen from above. Made by tools/make_island.py.
 var edge := ShaderMaterial.new()  ## The faint line round what can be picked up.
 var tall := ShaderMaterial.new()  ## The same paint, for things ashore that sink away when they hide the player.
+var turf := ShaderMaterial.new()  ## The same paint, for ground that turns green bit by bit. See world/dunes.gd.
 var water := ShaderMaterial.new()
 var stage := SubViewport.new()  ## The world is drawn into this picture. The camera lives in it.
 var finish := ShaderMaterial.new()
@@ -68,7 +69,7 @@ func _ready() -> void:
 	for each: ShaderMaterial in [water, finish, land]:
 		each.set_shader_parameter("brush", brush)
 	water.set_shader_parameter("waves", waves)
-	for pair: Array in [[tall, "CLEAR"], [joined, "JOINED"]]:
+	for pair: Array in [[tall, "CLEAR"], [joined, "JOINED"], [turf, "TURF"]]:
 		var variant := Shader.new()
 		variant.code = paint.shader.code.replace("// VARIANT HERE", "#define " + pair[1])
 		pair[0].shader = variant
@@ -339,7 +340,7 @@ func set_lamps(lamps: Array[Vector4]) -> void:
 	if list == _lamps_sent:
 		return
 	_lamps_sent = list
-	for material: ShaderMaterial in [paint, joined, tall, water, land]:
+	for material: ShaderMaterial in [paint, joined, tall, turf, water, land]:
 		material.set_shader_parameter("lamps", list)
 
 

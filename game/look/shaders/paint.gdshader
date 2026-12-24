@@ -54,6 +54,12 @@ uniform vec3 eye;
 uniform vec4 person;  // Where the player is, and 1 when they are ashore.
 instance uniform float stay = 0.0;  // From 1 up the player's place doesn't matter: 1 is there and 2 is gone, as a cave roof is.
 #endif
+#ifdef TURF
+uniform float turf = 0.0;  // How far the green has come: 0 is bare sand, 3 is as far as it goes.
+uniform vec3 turf_at;  // The middle of it in the world (x and z), and how far it reaches.
+uniform vec3 turf_low : source_color = vec3(0.42, 0.52, 0.27);
+uniform vec3 turf_high : source_color = vec3(0.66, 0.70, 0.38);
+#endif
 #ifdef LAND
 uniform sampler2D tree_shade : filter_linear_mipmap;  // Red is under the leaves, green is around the trunk.
 uniform vec2 slant;  // How far along the ground a shadow falls for each metre of height.
@@ -129,6 +135,21 @@ void fragment() {
 	base = paint_.rgb;
 #ifdef SKIN
 	base = texture(skin, UV).rgb;
+#endif
+#ifdef TURF
+	// It starts in patches round the damp middle and spreads up the slopes, with a crisp edge like a poured glaze.
+	if (turf > 0.0) {
+		vec2 g = world_pos.xz - turf_at.xy;
+		float uneven = sin(g.x * 1.7 + 0.9 * sin(g.y * 1.1)) * sin(g.y * 1.9 + 0.8 * sin(g.x * 0.9)) * 0.30 + sin(g.x * 4.3 + g.y * 3.1) * sin(g.y * 4.9 - g.x * 2.3) * 0.12;
+		float way = smoothstep(0.55, 1.5, abs(g.x + 1.0 - 0.8 * sin(g.y * 0.55)) + step(g.y, 0.5) * 3.0);  // The way in stays sand.
+		float reach = 1.0 - length(g / vec2(1.15, 1.0)) / turf_at.z + uneven;
+		float cover = (reach + turf * 0.46 - 1.18) * way + (way - 1.0) * 0.4;
+		cover -= 1.2 * max(smoothstep(5.4, 7.6, abs(g.x + 1.0) + uneven * 1.8), smoothstep(7.4, 9.3, -g.y + uneven * 1.8));  // Never up to the edge, where the hill goes on in sand.
+		float grass = smoothstep(0.0, 0.05, cover);
+		float rim = smoothstep(0.12, 0.03, cover);
+		vec3 green = mix(turf_low, turf_high, clamp(0.45 + uneven * 1.1 + rim * 0.35 - turf * 0.07, 0.0, 1.0));
+		base = mix(base, green * 0.86, grass * smoothstep(0.25, 0.6, world_normal.y) * 0.9);
+	}
 #endif
 	if (ghost > 0.5) base = mix(base, vec3(0.80, 0.76, 0.56), 0.45);
 	if (ghost < -0.5) base = mix(base, vec3(0.70, 0.05, 0.03), 0.6);

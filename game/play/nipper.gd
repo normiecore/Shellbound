@@ -11,7 +11,7 @@ const ROOM := 10.0  ## Seconds nobody has said anything before a caption nobody 
 const SMALL_NEWS := 18.0  ## Seconds nobody has said anything before small news from home.
 const LEDGE := 0.3  ## Height differences above this are jumped.
 const STAYS := 40.0  ## Seconds an idea keeps its place when something newer comes up.
-const LEADS_TO := {"berg": "ice", "tide_home": "tide", "pool_home": "pool"}  ## An idea at home, and the same one on the beach.
+const LEADS_TO := {"berg": "ice", "tide_home": "tide", "pool_home": "pool", "dunes_home": "dunes"}  ## An idea at home, and the same one on the beach.
 const PASSING := ["ride", "wait", "rest", "show", "extra", "lift"]  ## Nothing is lost when these make way at once.
 const SKIPS := {"look": 14.0, "sky": 22.0, "wear": 26.0, "choose": 60.0}  ## Nice to try, but nobody has to. He moves on after this many seconds.
 const LOOK_IN := [22.0, 34.0, 60.0]  ## Seconds without getting anywhere before he looks in on the player, each time. Then he lets them be.
@@ -369,7 +369,7 @@ func _stay_with_it() -> void:
 		var found: int = _all.find_custom(func(i: Dictionary) -> bool: return i.id == LEADS_TO[idea.id])
 		if found > 0:
 			_all.push_front(_all.pop_at(found))
-	if _all[0].at == "line" or not same or _pick > 0 or idea.is_empty() or idea.id in PASSING or SKIPS.has(idea.id):
+	if _all[0].id == "line_new" or not same or _pick > 0 or idea.is_empty() or idea.id in PASSING or SKIPS.has(idea.id):
 		return
 	var at: int = _all.map(_key).find(_key(idea))
 	if at > 0 and int(_all[at].have) > int(idea.have):

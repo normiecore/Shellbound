@@ -39,7 +39,7 @@ func build() -> void:
 	for id: String in game.content.landings():
 		var shore := Shore.new()
 		game.add_child(shore)
-		await shore.build(game.look, id)
+		await shore.build(game.look, id, game.content.inland_of(id) != "")
 		shore.set_far(true)
 		shores[id] = shore
 		await Cover.breath()
@@ -83,6 +83,7 @@ func _dress_next() -> void:
 	var shore: Shore = _to_dress.pop_front()
 	_lay_out(shore)
 	shore.show_life(game.sim)
+	shore.show_revive(game.sim, game.clock.now())
 	if land().is_far:  # What has just been put there is as far off as the rest, and throws no shadow that anyone sees.
 		shore.set_far(true)
 
@@ -151,10 +152,11 @@ func step(dt: float) -> void:
 ## Over the edge between a beach and the place behind it. The view comes round to face the way they are going.
 func _walk_in() -> void:
 	var first: bool = game.sim.walk_in(game.clock.now())
-	game.view.reframe("pool")
+	var kind := "dunes" if game.sim.walked_in == "dunes" else "pool"
+	game.view.reframe(kind)
 	if first:
 		game.hud.say(game.words.arrive[game.sim.walked_in], 4.5)
-		game.nipper.later(game.words.nipper.pool)
+		game.nipper.later(game.words.nipper[kind])
 		game.sound.play("arrive")
 	game.save()
 

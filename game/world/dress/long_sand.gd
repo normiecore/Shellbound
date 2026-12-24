@@ -53,8 +53,7 @@ static func _palms(shore: Shore, nature: Nature) -> void:
 		shore.kinds[Shore.tile_under(foot.x, foot.z)] = "palm"
 	# Behind the beach and along the coast to either side.
 	for p: Array in [[Vector2(-10.6, -1.6), Vector3(-1.6, 5.2, 0.9)], [Vector2(-12.6, 1.4), Vector3(-2.2, 4.6, 1.7)], [Vector2(-10.2, -7.0), Vector3(0.7, 6.0, 0.3)],
-			[Vector2(10.4, -0.4), Vector3(1.9, 5.0, 1.4)], [Vector2(12.4, -3.8), Vector3(0.6, 6.0, -0.5)], [Vector2(9.6, -8.6), Vector3(-0.8, 5.6, 0.4)],
-			[Vector2(-3.4, -11.0), Vector3(-1.0, 5.6, 0.5)], [Vector2(2.6, -12.2), Vector3(1.1, 6.2, 0.2)]]:
+			[Vector2(10.4, -0.4), Vector3(1.9, 5.0, 1.4)], [Vector2(12.4, -3.8), Vector3(0.6, 6.0, -0.5)], [Vector2(9.6, -8.6), Vector3(-0.8, 5.6, 0.4)]]:
 		var foot := Vector3(p[0].x, shore.floor_at(p[0].x, p[0].y), p[0].y)
 		_palm(nature, foot, p[1])
 	var corner := Vector3(-7.0, shore.floor_at(-7.0, -7.2), -7.2)
@@ -116,7 +115,7 @@ static func _dunes(shore: Shore, nature: Nature) -> void:
 	# Middle of a clump, how far it reaches, and how many tufts.
 	for c: Array in [[-7.2, 1.6, 0.9, 8], [-5.0, 2.9, 0.7, 6], [6.6, 2.7, 0.8, 7], [7.6, 5.0, 0.6, 5], [7.4, -0.6, 1.0, 9], [-7.4, -1.6, 1.0, 9], [6.2, -3.4, 1.3, 11], [-5.6, -4.4, 1.3, 11], [-3.6, 3.1, 0.35, 4], [0.95, 2.9, 0.3, 3],
 			[-3.4, -6.4, 1.5, 13], [3.6, -6.2, 1.5, 13], [0.6, -7.4, 1.4, 9], [-9.6, -0.4, 1.4, 14], [-10.8, 2.6, 1.4, 12], [-11.8, -4.4, 1.9, 14], [9.6, 1.2, 1.3, 13], [10.8, -2.4, 1.7, 14], [11.6, 2.4, 1.2, 9],
-			[-7.6, -9.6, 1.9, 13], [7.4, -9.8, 1.9, 13], [-1.4, -10.2, 1.9, 13], [3.4, -11.4, 1.8, 11]]:
+			[-8.9, -9.6, 1.0, 9], [8.9, -9.8, 1.0, 9]]:  # What grows further in is in world/dunes.gd.
 		for i in int(c[3] * 0.75):
 			var off: Vector2 = Vector2.from_angle(rng.randf() * TAU) * float(c[2]) * sqrt(rng.randf())
 			var p := Vector3(c[0] + off.x, 0, c[1] + off.y)
