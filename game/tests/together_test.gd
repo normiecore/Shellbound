@@ -164,7 +164,7 @@ func turn_on(who: String) -> void:
 	var p := Phone.new()
 	p.who = who
 	p.path = "user://together_%s_%d.json" % [who, OS.get_process_id()]
-	var state := SaveFile.decode(FileAccess.get_file_as_string("res://tests/home_20261222.json"))
+	var state: Dictionary = preload("res://tests/homes.gd").early()  # With the four small crabs known, who would answer touches meant for a friend.
 	state.crab.name = "Secret " + who
 	state.save_id = "id-" + who
 	if OS.has_environment("TEXT"):
@@ -347,7 +347,11 @@ func sit() -> void:
 	await until(func() -> bool: return company("ann").people.ben.person.eating > 0.0, "Ann sees Ben eat what he brought")
 	await until(func() -> bool: return phones.ben.main.person.eating == 0.0, "he finishes it")
 	var tile: Vector2i = phones.ben.main.walker.tile
-	await tap_tile("ben", phones.ben.main.free_tile_near(tile + Vector2i(0, 2)))
+	for i in 3:  # A small crab may run in between, and is petted instead.
+		await tap_tile("ben", phones.ben.main.free_tile_near(tile + Vector2i(0, 2)))
+		await wait(0.5)
+		if phones.ben.main.person.action != "sit":
+			break
 	await until(func() -> bool: return company("ann").people.ben.person.action == "", "he gets up")
 
 

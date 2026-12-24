@@ -219,7 +219,8 @@ func voices() -> void:
 	for i in 40:
 		sound.voice("olive", "Hello.")
 		pass_time(0.1, 0.05)
-	check(played.size() in [5, 6], "touching quickly through a talk is no chatter (%d in 4 s)" % played.size())
+	var spoken := played.filter(func(p: Array) -> bool: return p[1].begins_with("voice_")).size()  # The sea goes on meanwhile.
+	check(spoken in [5, 6], "touching quickly through a talk is no chatter (%d in 4 s)" % spoken)
 	check(played[-1][4] < played[0][4] - 3.0, "and a long talk grows softer (%.1f, then %.1f dB)" % [played[0][4], played[-1][4]])
 	sound.on = false
 	pass_time(20.0, 0.5)
