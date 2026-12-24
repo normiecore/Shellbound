@@ -84,6 +84,11 @@ static func shade_of(parts: Array) -> PackedInt32Array:
 
 ## These corners as a mesh of its own, with only what a shadow needs.
 static func rough(from: Array, corners: PackedInt32Array) -> ArrayMesh:
+	return build(rough_arrays(from, corners), {})
+
+
+## The arrays for that, which can be made beside the game.
+static func rough_arrays(from: Array, corners: PackedInt32Array) -> Array:
 	corners = corners.duplicate()
 	var now := PackedInt32Array()  # Where each point went. Those that it doesn't use are left out.
 	now.resize(from[Mesh.ARRAY_VERTEX].size())
@@ -108,7 +113,7 @@ static func rough(from: Array, corners: PackedInt32Array) -> ArrayMesh:
 				all[i * each + k] = from[slot][used[i] * each + k]
 		out[slot] = all
 	out[Mesh.ARRAY_INDEX] = corners
-	return build(out, {})
+	return out
 
 
 # --- The files --------------------------------------------------------------------------------------------------------

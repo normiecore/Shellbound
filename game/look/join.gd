@@ -13,6 +13,7 @@ const STEPS := [0.003, 0.005, 0.009, 0.015, 0.026, 0.045, 0.075, 0.13]
 
 var marked := true  ## Set to false for something drawn with a material that works the glaze out by itself.
 var shaded := false  ## Set to true for what Look.lighten_shadow() is used on: the mesh brings a rough one for its shadow.
+var least := 0.0  ## Detail finer than this is left out, in metres. For places so full that the finest would never be seen.
 var sinks := false  ## Set to true for look.tall: each thing remembers where it stands, to sink there as one.
 var points := PackedVector3Array()
 var normals := PackedVector3Array()
@@ -26,6 +27,7 @@ var weights := PackedFloat32Array()
 var corners := PackedInt32Array()
 var simpler: Array[PackedInt32Array] = []
 var shade := PackedInt32Array()  ## The corners that throw the shadow, if it is `shaded`.
+var _light := []  ## Those as arrays of their own, once prepare() has made them.
 
 
 func _init() -> void:
@@ -67,14 +69,14 @@ func add_parts(parts: Array, at := Transform3D.IDENTITY, bone := -1, tint := Col
 		for i in range(before / 4, points.size()):
 			bones[i * 4] = maxi(bone, 0)
 			weights[i * 4] = 1.0
-	var full := _shifted(a[Mesh.ARRAY_INDEX], base)
+	var kept: Dictionary = parts[1]
+	var size := at.basis.get_scale().abs()
+	var grown := maxf(size.x, maxf(size.y, size.z))
+	var full := _shifted(finest(parts, least / grown), base)
 	corners.append_array(full)
 	if shaded:
 		shade.append_array(_shifted(Better.shade_of(parts), base))
 	var last := full
-	var kept: Dictionary = parts[1]
-	var size := at.basis.get_scale().abs()
-	var grown := maxf(size.x, maxf(size.y, size.z))
 	var offs := kept.keys()
 	offs.sort()
 	var next := 0
@@ -86,6 +88,15 @@ func add_parts(parts: Array, at := Transform3D.IDENTITY, bone := -1, tint := Col
 		if best >= 0:
 			last = _shifted(kept[offs[best]], base)
 		simpler[i].append_array(last)
+
+
+## The corners of a part without the detail finer than `off`.
+static func finest(parts: Array, off: float) -> PackedInt32Array:
+	var best := -1.0
+	for each: float in parts[1]:
+		if each <= off * 1.05:
+			best = maxf(best, each)
+	return parts[1][best] if best >= 0.0 else parts[0][Mesh.ARRAY_INDEX]
 
 
 func is_empty() -> bool:
@@ -126,13 +137,19 @@ func copies() -> Dictionary:
 	return out
 
 
+## The slow part of making the shadow, for whoever joins beside the game. Call it before mesh(), on any thread.
+func prepare() -> void:
+	if shaded and shade.size() < corners.size():
+		_light = Better.rough_arrays(arrays(), shade)
+
+
 func mesh() -> ArrayMesh:
 	if points.is_empty():
 		return ArrayMesh.new()
 	var all := arrays()
 	var out := Better.build(all, copies())
 	if shaded and shade.size() < corners.size():
-		out.set_meta("rough", Better.rough(all, shade))
+		out.set_meta("rough", Better.rough(all, shade) if _light.is_empty() else Better.build(_light, {}))
 	return out
 
 

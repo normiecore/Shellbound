@@ -7,6 +7,7 @@ extends Node3D
 const GROUPS := 6
 const FRONT := 2.0  ## Where the first strip ends, towards the sea.
 const DEEP := 2.6  ## How deep each strip is.
+const FULL := 12000  ## Triangles in a strip, above which what is finer than a few millimetres is left out of it.
 const CALM := 1.0  ## Seconds without change before a group is joined up.
 
 var _groups: Array[Dictionary] = []
@@ -106,6 +107,7 @@ func _begin(g: Dictionary, i: int, things: Dictionary) -> void:
 		g.done = true
 		return
 	var whole := Join.new()
+	whole.shaded = true
 	g.job = {"whole": whole, "task": WorkerThreadPool.add_task(func() -> void:
 		var read := {}
 		for each: Array in from:
@@ -113,8 +115,23 @@ func _begin(g: Dictionary, i: int, things: Dictionary) -> void:
 				if not read.has(each[0]):
 					read[each[0]] = Better.parts_of(each[0])
 				each[0] = read[each[0]]
+		whole.least = _least(from)
+		for each: Array in from:
 			whole.add_parts(each[0], each[1])
+		whole.prepare()
 		whole.copies())}
+
+
+## How fine the detail of a strip has to be: all of it, unless so much stands there that a phone would slow down. Even
+## then it is less than anyone sees from where the camera can go.
+static func _least(from: Array) -> float:
+	for off: float in [0.0, Join.STEPS[0]]:
+		var count := 0
+		for each: Array in from:
+			count += Join.finest(each[0], off).size() / 3
+		if count <= FULL:
+			return off
+	return Join.STEPS[1]
 
 
 func _drop(g: Dictionary) -> void:
@@ -126,7 +143,7 @@ func _drop(g: Dictionary) -> void:
 func _finish(g: Dictionary) -> void:
 	WorkerThreadPool.wait_for_task_completion(g.job.task)
 	g.whole.mesh = g.job.whole.mesh()
-	Look.shade_of(g.whole).mesh = g.whole.mesh
+	Look.shade_of(g.whole).mesh = Look.shade_mesh(g.whole.mesh)
 	g.whole.visible = true
 	for thing: Node3D in g.parts:
 		_show_parts(thing, false)
