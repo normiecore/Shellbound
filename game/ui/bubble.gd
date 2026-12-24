@@ -14,6 +14,7 @@ const TAIL := 24.0
 const GAP := 10.0  ## Between the tip of the tail and the head.
 
 var at := Callable()  ## Where the head is on the screen, or Vector2.INF when it can't be seen.
+var waits := Callable()  ## True while the view it belongs in isn't there yet. It isn't to be seen before that, and never slides.
 var still := false
 var dark := 0.0
 var told := false
@@ -60,6 +61,10 @@ func remind() -> void:
 	_more.visible = true
 
 
+func is_early() -> bool:
+	return waits.is_valid() and waits.call()
+
+
 ## Called by Hud every frame. `room` is what may be used of the screen.
 func lay(room: Rect2, dt: float) -> void:
 	_shown = move_toward(_shown, 1.0, dt * 4.5)
@@ -71,7 +76,7 @@ func lay(room: Rect2, dt: float) -> void:
 	reset_size()
 	var fits := minf(1.0, (room.size.y - PAD.y * 2.0) / size.y)
 	var head: Vector2 = at.call() if at.is_valid() else Vector2.INF
-	if head == Vector2.INF:
+	if head == Vector2.INF or is_early():
 		_head = Vector2.INF
 	else:
 		_head = head if _head == Vector2.INF or still else _head.lerp(head, 1.0 - exp(-dt * 16.0))

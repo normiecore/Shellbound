@@ -221,7 +221,7 @@ const SPOTS := {
 	},
 	"sounding_caves": {
 		"entry": [11, 13], "pickups": [[4, 12], [12, 10], [8, 7], [11, 7], [3, 4], [12, 4], [3, 10], [13, 12], [10, 9]],
-		"patch_wood": [5, 11], "patch_flower": [14, 11], "patch_found": [5, 13], "ines": [12, 9], "stone_1": [9, 6], "stone_2": [11, 5], "stone_3": [11, 2], "marks": [13, 3], "boulder": [4, 8], "penguin": [2, 11], "pearl": [5, 5],
+		"patch_wood": [5, 11], "patch_flower": [14, 11], "patch_found": [5, 13], "ines": [12, 9], "stone_1": [9, 6], "stone_2": [11, 5], "stone_3": [11, 2], "marks": [13, 3], "boulder": [4, 8], "penguin": [2, 11], "pearl": [5, 5], "stop": [2, 13],
 	},
 	"washing_cove": {
 		"entry": [7, 14], "pickups": [[3, 11], [11, 11], [6, 9], [9, 7], [12, 10], [2, 10], [6, 10]],
@@ -254,7 +254,7 @@ var _stands_there: Node3D  ## What is left of those when there is nothing to tak
 var berg: Iceberg  ## Run aground at the left end, while it is here.
 var _look: Look
 ## Where something large of play/pastimes/ stands. Taken from the start, so that nothing is put down there first.
-const STANDING := {"long_sand": [Vector2i(7, 14), Vector2i(7, 3), Vector2i(8, 3), Vector2i(9, 3), Vector2i(7, 4), Vector2i(8, 4), Vector2i(9, 4)], "grass_shoulder": [Vector2i(4, 10), Vector2i(4, 8), Vector2i(11, 10), Vector2i(13, 9)]}
+const STANDING := {"long_sand": [Vector2i(7, 14), Vector2i(7, 3), Vector2i(8, 3), Vector2i(9, 3), Vector2i(7, 4), Vector2i(8, 4), Vector2i(9, 4)], "grass_shoulder": [Vector2i(4, 10), Vector2i(4, 8), Vector2i(11, 10), Vector2i(13, 9)], "sounding_caves": [Vector2i(2, 13)]}
 var _blocked := {}
 var _cut_off := {}  ## Ground with no way to it on foot, such as a ledge behind trees.
 var _lamp_glow: MeshInstance3D

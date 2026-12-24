@@ -25,6 +25,8 @@ var ashore := false
 var walked_in := ""  ## The place further in from the landing, while the player is there.
 var outdoors := {}  ## The garden, while the player is in a room and that stands in state.home. See core/rooms.gd.
 var shells_glow := false  ## Halves of a shell are lit while a friend is home. See core/visits.gd.
+var on_ice := false  ## Whether the player stands on the iceberg.
+var came_across := {}  ## Who has come onto the ice on this visit, by id. They stay for the rest of it.
 var by_night := false  ## Whether it is dark where the player is, by their own clock. Some places are cold then.
 var by_dusk := false  ## Whether the sun is going down there. For whoever comes out in the evening, and not for cold or tides.
 var dirty := false
@@ -155,6 +157,8 @@ func resume(saved: Dictionary, now: float) -> void:
 			"creature_stepped": false}
 	_bring_back(now)  # A home from before this was done may still hold such dates.
 	_advance_crab(now, true)
+	if int(state.visit.number) != number:
+		came_across.clear()
 	Berg.step(self, now, int(state.visit.number) != number)
 	_advance_plants(now)
 	_check_creatures(now)

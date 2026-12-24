@@ -187,26 +187,69 @@ func case_everybody_has_a_voice() -> void:
 	check(heard == ["voice_olive", "voice_bartle_ask"], "who is heard: %s" % [heard])
 
 
-## The view is the player's own, and stays as it is through all of it.
-func case_the_view_stays() -> void:
-	await calm_home()
+## Talks from start to finish and returns {travelled, longest, jumps, close, turned, dim, off}: metres the view moved in front of the
+## player's eyes, the most in one frame, how often it leapt behind the old picture, whether it was close and how far it had
+## turned, how dark it got, and how far from where it began it ended.
+func _watch_a_talk() -> Dictionary:
 	var body: Node3D = main.nipper.body
 	var other: Node3D = main.crabs.at_home.pals[0].node
 	await wait(4.0)
-	var was: Transform3D = main.view.global_transform
+	var view: View = main.view
+	var was := view.global_position
+	var last := was
+	var out := {"travelled": 0.0, "dim": 0.0, "jumps": 0, "close": false, "turned": 0.0, "longest": 0.0}
+	var yaw := view.global_rotation.y
 	main.close.talk(body, "Nipper", ["Hello.", "two: Mine.", "And mine."], Callable(),
 			{"cast": func(id: String) -> Dictionary: return {"node": other, "name": "Two"} if id == "two" else {}})
-	var moved := 0.0
-	var dim := 0.0
-	for i in 300:
-		if i in [100, 160, 220]:
+	for i in 720:
+		if i in [240, 300, 360]:
 			main.hud.touched_at = Vector2.ZERO
 			main.hud._outside.call()
 		await process_frame
-		moved = maxf(moved, main.view.global_transform.origin.distance_to(was.origin) + main.view.global_transform.basis.z.distance_to(was.basis.z))
-		dim = maxf(dim, main.view.veil)
-	check(moved < 0.25 and dim == 0.0, "it doesn't move or go dark: %.2f, %.2f" % [moved, dim])
-	check(not main.close.is_on(), "it is over")
+		var step := view.global_position.distance_to(last)
+		last = view.global_position
+		if step > 0.8 and view.held > 0.9:
+			out.jumps += 1  # Behind the old picture.
+		else:
+			out.travelled += step
+			out.longest = maxf(out.longest, step)
+		out.dim = maxf(out.dim, view.veil)
+		if i == 230:
+			out.close = main.close.has_view() and view.shot == "framed"
+			out.turned = absf(wrapf(view.global_rotation.y - yaw, -PI, PI))
+	out.off = view.global_position.distance_to(was)
+	check(not main.close.is_on() and not main.close.has_view(), "it is over")
+	return out
+
+
+## Unless the player asks for the zoom, the view never travels: it melts there, holds still, and melts back.
+func case_the_view_melts() -> void:
+	await calm_home()
+	for less: bool in [false, true]:
+		sim.state.options = {"still": less, "zoom": less}  # With less movement it melts whatever was chosen.
+		main.apply_wishes()
+		var seen := await _watch_a_talk()
+		check(seen.close and seen.jumps == 2, "it is close, and back: %s" % seen)
+		check(seen.longest < 0.05 and seen.dim == 0.0, "it doesn't travel or go dark: %s" % seen)
+		check(seen.turned < CloseUp.TURN + 0.1, "it turns only a little: %s" % seen)
+		check(seen.off < 0.6, "it ends where it was: %s" % seen)
+	sim.state.options = {}
+	main.apply_wishes()
+
+
+func case_the_zoom_can_be_chosen() -> void:
+	await calm_home()
+	check(not main.talks_by_zoom(), "it melts for everybody until they choose")
+	main._on_settings("zoom")
+	check(main.talks_by_zoom(), "chosen in Settings")
+	main.hud.close()
+	var seen := await _watch_a_talk()
+	check(seen.close and seen.jumps == 0 and seen.travelled > 4.0 and seen.dim == 0.0, "it flies all the way: %s" % seen)
+	check(seen.longest < seen.travelled * 0.1, "and never leaps: %s" % seen)
+	check(seen.off < 0.6, "it ends where it was: %s" % seen)
+	main._on_settings("zoom")
+	check(not main.talks_by_zoom(), "and back again")
+	main.hud.close()
 
 
 ## Every line there is, in the largest letters: inside the screen, whole, and not over the head.
