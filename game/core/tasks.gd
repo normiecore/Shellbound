@@ -217,7 +217,7 @@ static func _favours(sim: Sim, words: Dictionary, out: Array) -> void:
 			var need := Deeds.need(want) if not want.is_empty() else 0
 			steps.append(_step(about.line, done or Favours.is_met(sim, id), "hope_favour", need if done else (Deeds.count(sim, want) if need > 0 else 0), need if need > 1 else 0))
 			steps.append(_step(words.mind.tell.format({"who": from}), done, "hope_favour"))
-		var place := Folk.usual_place(sim, about.get("to", about.who))
+		var place := Folk.look_for(sim, about.get("to", about.who))
 		_add(out, id, place if place != "" else HOME, "meet", about.line, steps, {"note": words.mind.favour.format({"who": from}), "done": done,
 			"when": float(f.done.get(id, 0.0)), "pin": "" if done else "favour:" + id})
 

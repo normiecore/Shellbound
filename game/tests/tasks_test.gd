@@ -121,6 +121,17 @@ func favours() -> void:
 	var open := by_id(Tasks.open(sim, words))
 	check("a favour has the doing and the telling", open.f_line.steps.size() == 2 and open.f_line.steps[0].need == 2)
 	check("a parcel has been taken and is still to give", open.f_bun.steps[0].done and not open.f_bun.steps[1].done and open.f_bun.place == "river_mouth")
+	sim.state.choices.c_lamp = "dark"
+	sim.state.visit.number = 5
+	check("Bartle is looked for at home on the days he sits up there", Shore.bartle_is_visiting(sim) and by_id(Tasks.open(sim, words)).f_bun.place == Tasks.HOME \
+			and Favours.open(sim).all(func(f: Dictionary) -> bool: return f.id != "f_bun" or f.place == ""))
+	sim.state.visit.number = 6
+	check("and at the river on the others", by_id(Tasks.open(sim, words)).f_bun.place == "river_mouth")
+	Favours.tell(sim, "r_hetty", t0)
+	Favours.ask(sim, "f_oven", t0)
+	check("Hetty is looked for at the cove", by_id(Tasks.open(sim, words)).f_oven.place == "washing_cove")
+	Folk.of(sim).caller = {"who": "baker", "visit": int(Folk.of(sim).visit)}
+	check("and at home while she has tea there", by_id(Tasks.open(sim, words)).f_oven.place == Tasks.HOME)
 	Favours.finish(sim, "f_line", t0 + 5)
 	check("finished, it is among what is done", by_id(Tasks.finished(sim, words)).f_line.when == t0 + 5)
 
