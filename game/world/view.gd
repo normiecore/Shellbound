@@ -169,38 +169,9 @@ func frame(what: Dictionary, how_far := []) -> void:
 		_fade_in = BLINK
 
 
-## What the player's own hand has done to this view, to give to unframe() later.
-func kept() -> Dictionary:
-	return {"turn": turn, "tilt": tilt, "zoom": zoom, "slide": slide}
-
-
-## Back from such a view to the one before, just as the player had it, from wherever it is now.
-func unframe(to: String, was: Dictionary) -> void:
-	shot = to
-	framed = {}
-	reach = []
-	turn = was.turn
-	tilt = was.tilt
-	zoom = was.zoom
-	slide = was.slide
-	if not _now.is_empty():
-		_now.yaw = wrapf(_now.yaw + _hand.turn - turn, -PI, PI)
-		_now.pitch += _hand.tilt - tilt
-		_now.distance *= _hand.zoom / zoom
-		_now.lift *= minf(_hand.zoom, 1.0) / minf(zoom, 1.0)
-	_hand = {"turn": turn, "tilt": tilt, "zoom": zoom}
-	_focus += _slide - slide
-	_slide = slide
-
-
 ## Goes dim for a moment and is then simply there, for places too far apart to swing between.
 func blink(seconds := BLINK) -> void:
 	_fade_in = seconds
-
-
-## Whether the picture is still going dark, and shows the view before.
-func is_leaving() -> bool:
-	return _fade_in > 0.0
 
 
 ## What the player's hand has done becomes part of where the view starts from.

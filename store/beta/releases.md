@@ -17,6 +17,8 @@ New
 - The sewing basket isn't only for you any more, and there are new things to sew. Somebody at home may have opinions about it.
 - A potter's wheel comes sooner, and makes more than pots.
 - In mind now keeps everything anybody has asked for or mentioned, under the place it belongs to, with its steps. What you finish moves to Done. It's in the satchel, and under the line at the top left.
+- What animals and people say stands in a bubble over their heads. Touch to go on.
+- A small bubble over somebody's head means they have something new to say.
 - New pictures on the round buttons.
 - Build upwards: a floor above your rooms, with a balcony if you like. The button is over the tray, on Walls.
 - A fifth roof.
@@ -25,7 +27,6 @@ New
 - Things in the garden do each other good. It matters what stands beside what.
 - Beaches begin quieter, and fill up as your garden does.
 - Plants that are ready to pick are easier to spot.
-- Touch an animal or somebody on the island to talk to them up close. One touch beside them takes you back.
 - A small bubble over somebody's head means they have something new to say.
 - Some of the animals have more of a face. Go up to one and see how it looks at you.
 - There is something new to touch by the water at the Sounding Caves, and somebody new out on the ice.
@@ -46,11 +47,11 @@ Please try
 - Give somebody at home a name. Do you want to look in on them the next day?
 - Sew something small, then see who else it would suit. Was it clear how to put it on them?
 - Look for something Nipper mentioned earlier. Was it where you expected?
+- Talk to somebody, then go back to what you were doing. Was it easy to read, and plain who was speaking?
 - Grow a few different plants and leave them a day. Did anything happen that you didn't expect?
 - Build a floor above, then go up and put something there. Was it clear how?
 - Look through the new walls and roofs. Did you know where to go for what they take?
 - Touch around the rod, then begin on purpose. Does each do what you meant?
-- Talk to somebody, then go back to what you were doing. Was it easy to read, and did the closer view feel right?
 - Find out what the post at the Sounding Caves is for. Was it clear what it did?
 - Draw something at home, then change your mind. Was Undo where you looked for it?
 
