@@ -242,7 +242,7 @@ func _process(dt: float) -> void:
 		_sheet.dark = dark
 		_sheet.lay(_bubble_room(), dt)
 	if _sheet:
-		_sheet.modulate.a = move_toward(_sheet.modulate.a, 1.0, dt * 4.0)
+		_sheet.modulate.a = 0.0 if _sheet is Bubble and _sheet.is_early() else move_toward(_sheet.modulate.a, 1.0, dt * 4.0)
 	_bump = move_toward(_bump, 0.0, dt * 3.0)
 	dial.modulate.a = move_toward(dial.modulate.a, float(_dial_on and framing and _sheet == null), dt * 4.0)
 	cog.modulate.a = move_toward(cog.modulate.a, float(_dial_on and (not is_open() or _sheet is SettingsFold) and not cloth.open and not building and not framing), dt * 4.0)

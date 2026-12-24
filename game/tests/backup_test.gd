@@ -396,6 +396,12 @@ func files() -> void:
 	var kept := Array(DirAccess.get_files_at(three.backup._spare_folder()))
 	check(kept.size() == Backup.SPARES and not kept.any(func(f: String) -> bool: return f.begins_with("1798000000_") or f.begins_with("1798000001_")),
 			"when there are too many homes put by, the oldest go")
+	# Another home, put by long ago, and then a fortnight of going back and forth between two.
+	three.backup._put_by(three.backup.copies.wrap(_home(1700000000, "Longago").merged({"save_id": "third"}, true), "iPhone"))
+	for i in 14:
+		three.backup._put_by(three.backup.copies.wrap(_home(1799000000 + i).merged({"save_id": "ab"[i % 2]}, true), "iPhone"))
+	check(three.backup.spares().any(func(c: Dictionary) -> bool: return c.home == "third"), "the only copy of a home never makes room for others")
+	check(three.backup.spares().size() <= Backup.SPARES, "and no more are kept than before: %d" % three.backup.spares().size())
 	await _close(three)
 	var four := await _open("four")  # As after a new install: nothing here, nothing in iCloud.
 	four.backup.apple.file = file

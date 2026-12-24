@@ -9,7 +9,8 @@ extends Node
 ## Two or more can talk among themselves: a line that begins with somebody's id and a colon, such as "bo: Mine.", is theirs if
 ## `about.cast` knows them. It is called with the id and gives {node, name}, or {}.
 ## Without a node they are only heard. They are all in the picture from the start.
-## It turns as little as it can, and with less movement it fades instead of moving (View.frame and unframe).
+## The view never travels there: it fades out and is simply close, holds still until the talk is over, and fades back. Moving
+## in made people dizzy, and a slower move only lasts longer. It still turns as little as it can, so that nobody is lost.
 
 const FOV := 34.0
 const HIGH := [1.9, 5.6]  ## The least and the most metres of the world that fit in the picture from top to bottom.
@@ -73,6 +74,7 @@ func talk(whom: Node3D, called: String, lines: Array, done := Callable(), about 
 	var left := lines.duplicate()
 	_speaks = whom
 	var bubble: Bubble = game.hud.open_bubble(called, _head_on_screen)
+	bubble.waits = game.view.is_leaving
 	var next := func() -> void:
 		if left.is_empty() and about.has("again") and _is_touched():
 			var more: String = about.again.call()
@@ -210,7 +212,7 @@ func _come_in() -> void:
 	_framed = {"yaw": wrapf(_yaw - _base(), -PI, PI), "pitch": lerpf(0.36, 0.17, smoothstep(0.4, 1.4, _tall)), "distance": high / (2.0 * tan(deg_to_rad(FOV) * 0.5)),
 		"fov": FOV, "lift": high * (LOW - 0.5), "close": true}
 	view.frame(_framed)
-	view.pace = 3.2
+	view.blink()
 	var nipper: Nipper = game.nipper
 	if nipper.body != node and nipper.body.is_visible_in_tree() and blocks(nipper.stands_at()) > 0.0:
 		var inside: Node3D = nipper.body.get_parent()
@@ -312,7 +314,7 @@ func _end() -> void:
 		if game.person.position.distance_to(_was_at) > 0.5:
 			_before.slide = Vector3.ZERO
 		game.view.unframe(_shot, _before)
-		game.view.pace = 2.8
+		game.view.blink()
 	_framed = {}
 	_let_go()
 
