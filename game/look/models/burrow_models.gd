@@ -3,10 +3,10 @@ extends RefCounted
 ## What stands in the rooms inside the hill, and the hill's own face: round doors, props, lips of patted earth, furniture
 ## and the turf over it all. `p` is where a thing stands on the floor, unless it says otherwise.
 
-const EARTH := Color("a8764e")
-const DAMP := Color("7a5138")
-const TURF := Color("c9b060")
-const TURF_DARK := Color("93904a")
+const EARTH := Color("b28a64")
+const DAMP := Color("8c6a50")
+const TURF := Color("e3cf90")
+const TURF_DARK := Color("b5aa66")
 const TIMBER := Color("a5794f")
 const ROOT := Color("8a6a4e")
 const PAINT := Color("2f7f86")  ## The front door and the one within are painted from the same pot.
@@ -37,12 +37,14 @@ static func lips(m: MeshKit, line: PackedVector2Array, out: PackedVector2Array, 
 		var i := roundi(u * n)
 		var k := roundi(v * 5.0)
 		var fat: float = bump.call(i)
-		var side: float = [0.03, -0.10, -0.09, 0.05, 0.24, 0.42][k]
-		var up: float = [-0.42, -0.20, -0.03, 0.075, 0.06, -0.03][k]
+		var side: float = [0.03, -0.10, -0.09, 0.06, 0.30, 0.52][k]
+		if k > 3:  # Its back runs out over the earth, further here than there.
+			side *= 1.0 + 0.45 * sin(i * 0.37 + 1.0) * sin(i * 0.13)
+		var up: float = [-0.42, -0.20, -0.03, 0.07, 0.055, -0.03][k]
 		var q := line[i] + out[i] * side * (fat if side < 0.0 else 1.0)
 		return Vector3(q.x, top + up * fat, q.y),
 		func(u: float, v: float, _q: Vector3) -> Color:
-			var c: Color = DAMP.lerp(EARTH.lightened(0.10), [0.15, 0.55, 0.95, 0.9, 0.45, 0.0][roundi(v * 5.0)])
+			var c: Color = DAMP.lerp(EARTH.lightened(0.14), [0.15, 0.55, 0.95, 0.9, 0.40, 0.0][roundi(v * 5.0)])
 			return c.darkened(0.07 * (0.5 + 0.5 * sin(u * n * 0.55))), false, false)
 	m.surf(n, 3, func(u: float, v: float) -> Vector3:
 		var i := roundi(u * n)
@@ -172,20 +174,20 @@ static func far_door(m: MeshKit, p: Vector3) -> void:
 	m.glow = -0.5
 	m.stuff = "smooth"
 	m.surf(28, 1, func(u: float, v: float) -> Vector3:
-		return c + Vector3(cos(u * TAU) * r * 1.06 * v, sin(u * TAU) * r * 1.06 * v, 0.012), DAYLIGHT, true, false)
+		return c + Vector3(cos(u * TAU) * r * 1.2 * v, sin(u * TAU) * r * 1.2 * v, 0.02), DAYLIGHT, true, false)
 	# What the day throws through the gap: on the floor, and up the inside of the frame.
 	m.surf(12, 2, func(u: float, v: float) -> Vector3:
-		return p + Vector3((u - 0.5) * lerpf(0.95, 1.7, v), 0.018, 0.10 + v * 0.62), func(_u: float, v: float, _q: Vector3) -> Color: return DAYLIGHT.lerp(Color("d3a06c"), v), false, false)
+		return p + Vector3((u - 0.5) * lerpf(1.15, 2.1, v), 0.018, 0.10 + v * 1.0), func(_u: float, v: float, _q: Vector3) -> Color: return DAYLIGHT.lerp(Color("d3a06c"), v), false, false)
 	_done(m)
 	var at := m.xf
-	m.xf = at * Transform3D(Basis.IDENTITY, p + Vector3(-r * 0.90, 0, 0.055))
-	leaf(m, r * 0.90, up, Color("c8603f"))
+	m.xf = at * Transform3D(Basis.IDENTITY, p + Vector3(-r * 0.92, 0, 0.065))
+	leaf(m, r * 0.92, up, Color("e07a4e"))
 	m.xf = at
-	ring(m, c + Vector3(0, 0, 0.05), Vector3.RIGHT, r * 1.13, 0.085, TIMBER.lightened(0.05))
+	ring(m, c + Vector3(0, 0, 0.05), Vector3.RIGHT, r * 1.20, 0.080, TIMBER.lightened(0.12))
 	m.stuff = "stone"
 	for i in 9:  # Stones set round the top of it.
 		var a := lerpf(0.10, PI - 0.10, i / 8.0)
-		m.ball(c + Vector3(cos(a) * r * 1.36, sin(a) * r * 1.36, 0.0), Vector3(0.115, 0.115, 0.09), m.vary(Color("cdbb9f"), 0.05), 8, 5, 0.06)
+		m.ball(c + Vector3(cos(a) * r * 1.42, sin(a) * r * 1.42, 0.02), Vector3(0.115, 0.115, 0.09), m.vary(Color("cdbb9f"), 0.05), 8, 5, 0.06)
 	m.box(p + Vector3(0, 0.012, 0.13), Vector3(1.1, 0.05, 0.26), Color("bcab92"), Vector3.ZERO, 0.012)
 	m.stuff = ""
 
@@ -585,3 +587,17 @@ static func chimney(m: MeshKit, at: Vector3, high: float) -> void:
 		m.stick(at + Vector3(0.05 + cos(a) * 0.09, high - 0.02, sin(a) * 0.09), at + Vector3(0.05 + cos(a) * 0.11, high + 0.12, sin(a) * 0.11), 0.012, c, 4)
 	HomeKit.turned(m, at + Vector3(0.01, high * 0.35, 0), [[-0.04, 0.10], [-0.04, 0.12], [0.04, 0.12], [0.04, 0.10]], HomeKit.BRASS.darkened(0.2), 10)
 	m.stuff = ""
+
+
+## A few small stones and threads of root in the top of the uncut earth.
+static func crumbs(m: MeshKit, at: Vector3) -> void:
+	for i in 3:
+		var a := m.rng.randf() * TAU
+		var s := m.rng.randf_range(0.04, 0.11)
+		m.stuff = "stone"
+		m.ball(at + Vector3(cos(a) * 0.28 * i, s * 0.2, sin(a) * 0.28 * i), Vector3(s * 1.2, s * 0.7, s), m.vary(Color("cdb999"), 0.06), 7, 4, 0.08)
+	m.stuff = ""
+	var a := m.rng.randf() * TAU
+	var d := Vector3(cos(a), 0, sin(a))
+	var side := Vector3(-d.z, 0, d.x)
+	m.tube([at - d * 0.45 - Vector3(0, 0.03, 0), at - d * 0.15 + side * 0.10 + Vector3(0, 0.015, 0), at + d * 0.2 - side * 0.08 + Vector3(0, 0.015, 0), at + d * 0.55 - Vector3(0, 0.03, 0)], [0.012, 0.026, 0.020, 0.006], ROOT.lightened(0.12), 5, 9)

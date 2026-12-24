@@ -117,6 +117,13 @@ static func _walls(m: MeshKit, _shore: Shore) -> void:
 			var what := m.rng.randi() % 6
 			var high := m.rng.randf_range(3.55, 3.85) if what % 3 == 0 else m.rng.randf_range(2.35, 3.75)
 			Kit.in_wall(m, Vector3(line[i].x, high, line[i].y), Vector3(out[i].x, 0, out[i].y), what)
+	for go in 60:
+		var p := Vector2(m.rng.randf_range(-7.0, 7.0), m.rng.randf_range(-22.8, -8.8))
+		var clear := true
+		for q in line:
+			clear = clear and p.distance_to(q) > 0.95
+		if clear and Ground.height("burrows", p.x, p.y) > 2.9:
+			Kit.crumbs(m, Vector3(p.x, TOP, p.y))
 
 
 ## Where the turf has been left all round, for whoever looks in from above, and the slope in front of the way in.
@@ -216,7 +223,7 @@ static func _last_room(m: MeshKit) -> void:
 
 
 static func _far_room(m: MeshKit) -> void:
-	Kit.far_door(m, _at(4.5, -23.06))
+	Kit.far_door(m, _at(4.5, -22.99))
 	Kit.mound(m, _at(6.62, -21.0), Vector3(0.68, 0.80, 0.92))
 	Kit.spade(m, _at(6.30, -21.35) + Vector3(0, 0.55, 0), _at(6.12, -21.55) + Vector3(0, 1.62, 0))
 	# Tools stood against the wall at the left.
