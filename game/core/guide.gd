@@ -9,6 +9,8 @@ extends RefCounted
 const LAMPS_SHOW := [0, 1, 2]  ## The picture the water shows under each lamp on the old landing: the crab, the bucket and the boat,
 const LAMPS_BEGIN := [1, 3, 0]  ## and what the lamps themselves show at first.
 const HOLLOWS := [Vector2(3.1, 3.7), Vector2(1.2, 0.9), Vector2(-2.1, -0.35), Vector2(0.5, -2.05)]  ## Where the footprints on Long Sand lead, one after another.
+const OTHERS := ["told:hut", "told:boathouse", "told:bath", "told:below", "told:shell"]  ## The stories that come before Nell's, in any order.
+const WASHING := [1, 0, 4, 2, 3]  ## How the washing hangs in the old picture, from left to right, by its number in play/pastimes/washing.gd.
 const ENOUGH := 5  ## Things to pick up on one beach.
 
 
@@ -254,6 +256,13 @@ static func _stories(sim: Sim, place: String, out: Array) -> void:
 				_add(out, "socks", "spot:socks")
 			if place == "long_sand":
 				_prints(sim, out)
+	if place == "washing_cove" and Cove.is_waiting(sim):
+		if not sim.seen("cupboard_open"):
+			_add(out, "washing", "spot:line")
+		elif not sim.seen("cup_found"):
+			_add(out, "cupboard", "spot:cupboard")
+		else:
+			_add(out, "jetty", "nell")
 	_find(sim, place, out)
 
 
@@ -556,6 +565,10 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 		_add(out, "friends", "satchel")
 	if sim.seen("made") and not sim.seen("lifted"):
 		_add(out, "lift", "player")
+	if sim.seen("made") and not sim.seen("dug"):
+		var plant := _in_the_way(sim, now)
+		if not plant.is_empty():
+			_add(out, "dig", "thing", {}, {"uid": int(plant.uid)})
 	var room := more_room(sim)
 	if not room.is_empty() and sim.seen("made"):
 		_add(out, room.id, "player", room, {"have": room.have, "need": room.need} if room.id == "terrace" else {})
@@ -563,6 +576,20 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 	if not next.is_empty():
 		_add(out, "wait", "player", next, {"names": Names.called(sim.content, next.id)})
 	_add(out, "rest", "player")
+
+
+const LEAFY := 10  ## Plants, and
+const TIGHT := 6  ## free tiles, from which plants are taking up the garden.
+
+
+## Where plants are taking up the garden: one of them that wants nothing just now, so that a touch offers to dig it up.
+static func _in_the_way(sim: Sim, now: float) -> Dictionary:
+	if sim.state.home.plants.size() < LEAFY or Land.free_tiles(sim) > TIGHT:
+		return {}
+	for plant: Dictionary in sim.state.home.plants:
+		if sim.content.plants.has(plant.id) and not sim.has_gift(plant, now) and not sim.can_care(plant):
+			return plant
+	return {}
 
 
 ## The one that has still to open, or "".

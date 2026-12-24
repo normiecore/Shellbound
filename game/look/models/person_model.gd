@@ -499,6 +499,11 @@ func _do(_dt: float) -> void:
 			_foot_to[0].z = 0.12 * maxf(back, on)
 			if _doing_for >= 0.44 and _doing_for - _dt < 0.44:
 				strike = 1.0
+		"offer":  # Up over the head, for somebody a good deal taller.
+			var k := smoothstep(0.0, 1.0, _doing_for)
+			_hands(Vector3(-0.13, lerpf(0.68, 1.26, k), 0.34), Vector3(0.13, lerpf(0.68, 1.26, k), 0.34))
+			_nod_to.x = -0.30 * k
+			_lean_to.x = -0.05 * k
 		"give":
 			var k := smoothstep(0.0, 0.5, _doing_for)
 			_hands(Vector3(-0.12, 0.72 + 0.06 * k, 0.33 + 0.09 * k), Vector3(0.12, 0.72 + 0.06 * k, 0.33 + 0.09 * k))
