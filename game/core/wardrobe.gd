@@ -155,7 +155,7 @@ static func lend_to(sim: Sim, uid: int, who: String) -> bool:
 	if item.is_empty() or item.at == "friend" and item.get("who") == who or about(item.id).slot not in FITS_ANYONE:
 		return false
 	for other: Dictionary in items_on(sim, who):
-		if about(other.id).slot == about(item.id).slot:
+		if about(other.id).slot == about(item.id).slot or taste(who, "").get("one", false):
 			_free(other)
 	_free(item)
 	item.merge({"at": "friend", "who": who}, true)
@@ -187,18 +187,31 @@ static func _is_here(sim: Sim, who: String) -> bool:
 
 
 ## What somebody thinks of clothes: {loves, colours, wont, say}. `kind` is their kind of crab or animal.
+## The animals with a name have more of a mind of their own, and any of these as well:
+##   bare: true      they won't have anything on      only: [garments]   nothing but these      one: true   one thing at a time
+##   dyed: true      only things dyed in their colours  after: [...]       nothing until this holds, as in core/deeds.gd
+##   no: a line      what is said when they turn something down
+##   own: a line     what is said about a place where they wear something of their own, which stays on
 static func taste(who: String, kind: String) -> Dictionary:
 	return _data.tastes.get(who, _data.tastes.get(kind, {}))
 
 
 ## How a garment goes down with somebody: "loves", "colour", "wont" or "fine".
-static func answer(item: Dictionary, who: String, kind: String) -> String:
+static func answer(sim: Sim, item: Dictionary, who: String, kind: String) -> String:
 	var likes := taste(who, kind)
-	if item.id == likes.get("wont"):
+	if item.id == likes.get("wont") or likes.get("bare", false) or item.id not in likes.get("only", [item.id]) or not Deeds.met(sim, likes.get("after", [])):
+		return "wont"
+	if not likes_dye(item.dye, who, kind):
 		return "wont"
 	if item.id == likes.get("loves"):
 		return "loves"
 	return "colour" if item.dye != null and item.dye in likes.get("colours", []) else "fine"
+
+
+## Whether somebody would have on something of this colour. Most don't mind.
+static func likes_dye(plant: Variant, who: String, kind: String) -> bool:
+	var likes := taste(who, kind)
+	return not likes.get("dyed", false) or plant in likes.colours
 
 
 ## Remembers that the player has found what this kind loves. Returns whether it is news.

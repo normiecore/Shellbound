@@ -3,7 +3,7 @@ extends "res://tests/house_test.gd"
 
 
 func _initialize() -> void:
-	for test: String in ["floor_above", "stairs", "stairs_moved", "balcony", "furnished", "not_up_there", "kept_floor", "lost_floor", "looked_back_on", "at_random_above"]:
+	for test: String in ["floor_above", "stairs", "stairs_moved", "stairs_stay", "balcony", "furnished", "not_up_there", "kept_floor", "lost_floor", "looked_back_on", "at_random_above"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -68,6 +68,24 @@ func test_stairs_moved() -> void:
 	check(not House.set_stair(sim, Vector2i(5, 5)), "nor out on the lawn")
 	draw(sim, House.REMOVE, above([ROOM[3]]))
 	check(House.is_stair(sim, ROOM[0]) or House.is_stair(sim, ROOM[2]), "if that square goes they find another")
+
+
+## The square with the stairs could go when they had nowhere else to come up. At the next start they took the place of
+## something that stood there.
+func test_stairs_stay() -> void:
+	var sim := rich(90, 90, 90)
+	var row := [ROOM[0], ROOM[1]] + ([ROOM[3]] if (ROOM[3] - ROOM[1]).length() == 1 else [ROOM[2]])
+	draw(sim, TIMBER, row)
+	draw(sim, TIMBER, above(row))
+	check(House.set_stair(sim, ROOM[0]) or House.is_stair(sim, ROOM[0]), "the stairs are at one end")
+	put(sim, "lantern", House.up(row[1]))
+	put(sim, "lantern", row[2])
+	var had := purse(sim)
+	check(Groundwork.change(sim, House.REMOVE, House.up(ROOM[0]), START) == "stairs", "they have nowhere else to go")
+	check(House.is_stair(sim, ROOM[0]) and House.floors(sim).size() == 3 and purse(sim) == had, "so nothing has changed")
+	sim.put_away(sim.item_at(House.up(row[1])))
+	draw(sim, House.REMOVE, above(row))
+	check(House.floors(sim).is_empty(), "the whole floor can still go")
 
 
 func test_balcony() -> void:

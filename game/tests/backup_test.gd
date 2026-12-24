@@ -362,7 +362,98 @@ func phones() -> void:
 	await _wait(3.0)
 	check(not two.hud.is_open(), "and asks nothing when both homes are the same")
 	await _close(two)
+	await established()
+	await unread()
 	await files()
+
+
+## A phone's first home, played for days, and only then are copies turned on. An older home elsewhere is not "welcome back".
+func established() -> void:
+	cloud.clear()
+	var other := _copies()
+	other.found({})
+	var old := other.wrap(_home(1700000000, "Longago").merged({"save_id": "third"}, true), "iPad")
+	cloud[HomeCopies.key_of(old)] = JSON.stringify(old)
+	for days: float in [0.01, 9.0]:
+		var state := SaveFile.decode(before)
+		state.steps_seen.append("nipper")
+		state.last_seen_utc = GameClock.time() - 600.0
+		state.created_utc = state.last_seen_utc - days * DAY
+		state.test_skip_seconds = 0
+		_file("five", SaveFile.encode(state))
+		FileAccess.open(folder + "/five_backup.json", FileAccess.WRITE).store_string('{"on": true, "fresh": true}')
+		var five := await _open("five")
+		if days < 1.0:
+			await _until(func() -> bool: return five.hud.is_open(), "a home begun just now may still have an older one waiting in iCloud")
+		else:
+			await _wait(4.0)
+			check(not five.hud.is_open() and five.sim.state.save_id == state.save_id, "a home played for days is not offered an older one")
+			check(five.backup.homes().any(func(h: Dictionary) -> bool: return h.home == "third"), "which can still be opened from Settings")
+		await _close(five)
+
+
+## The home can't be read for a moment, and then it can. Its own copies are still its own.
+func unread() -> void:
+	cloud.clear()
+	var state := SaveFile.decode(before)
+	state.steps_seen.append("nipper")
+	state.crab.name = "Pebble"
+	_file("six", SaveFile.encode(state))
+	FileAccess.open(folder + "/six_backup.json", FileAccess.WRITE).store_string('{"on": true}')
+	var six := await _open("six")
+	await _wait(1.0)
+	six.sim.dirty = true
+	await _put_away(six)
+	check(cloud.size() == 1, "the home has a copy in iCloud")
+	var writer: String = six.backup.copies.writer
+	await _close(six)
+	var whole := FileAccess.get_file_as_string(folder + "/six.json")
+	for kind: String in ["unread", "newer"]:
+		_sweep(folder + "/six_kept")
+		DirAccess.remove_absolute(folder + "/six.json.last")
+		_file("six", "locked" if kind == "unread" else JSON.stringify(JSON.parse_string(whole).merged({"save_version": 99}, true)))
+		six = await _open("six")
+		await _until(func() -> bool: return six.hud.is_open(), "%s: the player is asked" % kind)
+		await _wait(1.0)
+		_file("six", whole)
+		six._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+		six.hud.close()
+		six.swap_home(0.0)  # What "Try again" does. It is the same as closing the game and opening it later.
+		await _wait(4.0)
+		check(six.sim.state.crab.name == "Pebble" and six.backup.copies.writer == writer and not six.backup.copies.fresh, "%s: once it can be read it goes on as it was" % kind)
+		check(not six.hud.is_open(), "%s: and is not offered an old copy of itself" % kind)
+		await _close(six)
+	# With a new home begun instead, the two are kept apart.
+	_sweep(folder + "/six_kept")
+	DirAccess.remove_absolute(folder + "/six.json.last")
+	_file("six", "locked")
+	six = await _open("six")
+	await _until(func() -> bool: return six.hud.is_open(), "the copy is offered while the home can't be read")
+	await _press(six, six.words.backup.start_new)
+	await _until(func() -> bool: return six.hud.is_open(), "then the player hears of the home here")
+	await _press(six, six.words.saving.new_for_now)
+	var fresh_writer: String = six.backup.copies.writer
+	check(fresh_writer != writer and six.save_file.kept().any(func(f: String) -> bool: return FileAccess.get_file_as_string(f) == "locked"), "a new home has a name of its own, and the old one is put aside")
+	await _close(six)
+	six = await _open("six")
+	await _wait(3.0)
+	check(six.backup.copies.writer == fresh_writer and not six.hud.is_open(), "it keeps it, and is asked nothing more")
+	await _close(six)
+	# With the copy taken but no room to write it, nothing has changed. With room, it opens under a name of its own.
+	_sweep(folder + "/six_kept")
+	DirAccess.remove_absolute(folder + "/six.json.last")
+	FileAccess.open(folder + "/six_backup.json", FileAccess.WRITE).store_string(JSON.stringify({"on": true, "writer": writer}))
+	_file("six", "locked")
+	six = await _open("six")
+	await _until(func() -> bool: return six.hud.is_open(), "the copy is offered again")
+	DirAccess.make_dir_absolute(folder + "/six.json.new")
+	await _press(six, "Pebble's home")
+	check(FileAccess.get_file_as_string(folder + "/six.json") == "locked" and JSON.parse_string(FileAccess.get_file_as_string(folder + "/six_backup.json")).writer == writer, "with no room for it, the home and its name stay as they were")
+	DirAccess.remove_absolute(folder + "/six.json.new")
+	six.backup.take(six.backup.copies.all.values()[0])
+	await _wait(1.0)
+	check(six.sim.state.crab.name == "Pebble" and six.backup.copies.writer != writer and six.backup.copies.came_from.has(writer), "with room, it opens under a new name")
+	await _close(six)
 
 
 ## The game is taken off a phone with no iCloud. A file saved first brings the home back.

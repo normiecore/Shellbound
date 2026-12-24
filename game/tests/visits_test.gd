@@ -26,7 +26,7 @@ var slips := Slips.new()
 func _initialize() -> void:
 	OS.add_logger(slips)
 	Visits.switched_on = true
-	for test: String in ["codes", "old_home", "private", "pair", "glow", "round_trip", "found", "one_gift", "no_room", "too_many", "goodbye", "stopping", "clock", "nonsense", "indoors", "tide", "same_beach", "alone", "wrong_types", "their_words", "only_seen", "strange_things", "full_home", "clock_put_back", "somebody_elses_place", "same_door_twice", "never_found", "other_account", "comes_back", "old_copy", "far_future", "newer_present", "huge_numbers", "friends_again", "how_often", "newer_copy", "newer_gift", "knocking", "nobody_answers", "turned_away", "both_knock", "keys", "friends_before", "gate_nonsense", "borrowed_code"]:
+	for test: String in ["codes", "old_home", "private", "pair", "glow", "round_trip", "found", "one_gift", "made_gift", "no_room", "too_many", "goodbye", "stopping", "clock", "nonsense", "indoors", "tide", "same_beach", "alone", "wrong_types", "their_words", "only_seen", "strange_things", "full_home", "clock_put_back", "somebody_elses_place", "same_door_twice", "never_found", "other_account", "comes_back", "old_copy", "far_future", "newer_present", "huge_numbers", "friends_again", "how_often", "newer_copy", "newer_gift", "knocking", "nobody_answers", "turned_away", "both_knock", "keys", "friends_before", "gate_nonsense", "borrowed_code"]:
 		ann = home("ann", "n_fern")
 		ben = home("ben", "n_wren")
 		var before := failures.size()
@@ -217,6 +217,30 @@ func test_one_gift() -> void:
 	check(Visits.leave_gift(ben, pal, {"kind": "gift", "id": "ginger"}, Vector2i(3, 4), NOW), "one")
 	check(not Visits.leave_gift(ben, pal, {"kind": "gift", "id": "ginger"}, Vector2i(3, 4), NOW), "not two")
 	check(int(ben.state.bag.gifts.ginger) == 2, "the second stays with Ben")
+
+
+## Something made by hand is the same when it is unwrapped, and when it comes back.
+func test_made_gift() -> void:
+	var made := {"id": Friends.BLANKET, "from_place": "long_sand", "skin": null, "by": ["n_wren"], "built_utc": 77.0, "sewn": "a0b0c0d0e0"}
+	for back: bool in [false, true]:
+		ann = home("ann", "n_fern")
+		ben = home("ben", "n_wren")
+		var pal: Dictionary = meet()[0]
+		ben.state.bag.stored_items.append(made.duplicate(true))
+		var had: int = ben.stored_count(Friends.BLANKET)
+		check(Visits.leave_gift(ben, pal, {"kind": "stored", "id": Friends.BLANKET}, Vector2i(3, 4), NOW), "Ben leaves the blanket")
+		check(ben.stored_count(Friends.BLANKET) == had - 1, "and no longer has it")
+		var found := {}
+		if back:
+			pal.slot = -1  # It never went.
+			Visits.let_go(ben, pal)
+			found = ben.next_stored(Friends.BLANKET)
+		else:
+			deliver(pal)
+			for item: Dictionary in ann.state.home.items:
+				if item.id == Friends.PARCEL:
+					found = item.gift
+		check(found.get("sewn") == made.sewn and found.get("by") == made.by and found.get("built_utc") == made.built_utc, "it is still the one he sewed: %s" % [found])
 
 
 func test_no_room() -> void:

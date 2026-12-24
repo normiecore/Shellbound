@@ -144,6 +144,7 @@ func oven() -> void:
 	await picture("oven_cloth")
 	await tap_on_cloth("cook")
 	await until(func() -> bool: return Kitchen.bowls(sim, "taro_loaf") == 1, "taro comes out as a loaf")
+	check(sim.seen("used:bread_oven"), "and Nipper need not suggest baking again")
 	await wait(0.5)
 	await picture("oven_loaf")
 	await wait(3.0)

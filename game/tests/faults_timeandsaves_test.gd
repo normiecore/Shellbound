@@ -115,3 +115,15 @@ func case_what_the_gull_left_is_told_next_time() -> void:
 	check(Mend.home(state.duplicate(true), sim.content, GameClock.time()).is_empty(), "there is nothing to mend")
 	await open_home(state)
 	check(main.nipper._small_news.any(func(line: String) -> bool: return main.words.tales.odd.k_key in line), "Nipper has it to tell")
+
+
+## The crab only woke up for the player if the phone had kept the game open. Opened afresh, it was simply awake.
+func case_the_crab_wakes_when_the_game_is_opened_after_hours() -> void:
+	await open_home(settled())
+	main.save()
+	main.swap_home(main.clock.skipped + 60.0)
+	check(main.moods._waking < 0.0, "after a minute it is still awake")
+	main.save()
+	main.swap_home(main.clock.skipped + 5.0 * 3600.0)
+	check(main.moods._waking >= 0.0 and main.crab.asleep > 0.0, "after five hours it is asleep, and wakes")
+	await until(func() -> bool: return main.moods._waking < 0.0 and main.crab.asleep <= 0.0, "it has found you", 20.0)

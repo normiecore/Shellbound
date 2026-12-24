@@ -128,7 +128,7 @@ func began() -> void:
 
 
 func ended() -> void:
-	if stage == GIVING and _g < DROPS and not _taking:  # Called away as it was being handed something: that is in it now.
+	if stage == GIVING and not _taking and _holds() == "":  # Called away as it was being handed something: that is in it now.
 		_fill()
 	_put_away()
 	if game.home.things.has(_uid):

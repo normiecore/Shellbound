@@ -33,6 +33,7 @@ func _init() -> void:
 	animals()
 	stories()
 	favours()
+	a_shell_indoors()
 	everything_said()
 	print("Tasks test %s" % ("passed" if fails == 0 else "failed"))
 	quit(int(fails > 0))
@@ -78,6 +79,9 @@ func animals() -> void:
 	var again := Sim.new(content, 7)
 	again.resume(SaveFile.decode(SaveFile.encode(sim.state)), t0 + 60)
 	check("and in the save", again.state.hope == "animal:penguin")
+	sim.state.creatures.penguin = {"step": "passing", "since_utc": t0, "home_uid": null}
+	penguin = by_id(Tasks.open(sim, words)).animal_penguin
+	check("on its way, what isn't there for it still shows", penguin.steps.size() == 2 and not penguin.steps[0].done and not penguin.steps[1].done)
 	sim.state.creatures.penguin = {"step": "settled", "since_utc": t0, "home_uid": null}
 	Hopes.step(sim)
 	check("once it lives here it is let go", sim.state.hope == "")
@@ -118,8 +122,32 @@ func favours() -> void:
 	var open := by_id(Tasks.open(sim, words))
 	check("a favour has the doing and the telling", open.f_line.steps.size() == 2 and open.f_line.steps[0].need == 2)
 	check("a parcel has been taken and is still to give", open.f_bun.steps[0].done and not open.f_bun.steps[1].done and open.f_bun.place == "river_mouth")
+	sim.state.choices.c_lamp = "dark"
+	sim.state.visit.number = 5
+	check("Bartle is looked for at home on the days he sits up there", Shore.bartle_is_visiting(sim) and by_id(Tasks.open(sim, words)).f_bun.place == Tasks.HOME \
+			and Favours.open(sim).all(func(f: Dictionary) -> bool: return f.id != "f_bun" or f.place == ""))
+	sim.state.visit.number = 6
+	check("and at the river on the others", by_id(Tasks.open(sim, words)).f_bun.place == "river_mouth")
+	Favours.tell(sim, "r_hetty", t0)
+	Favours.ask(sim, "f_oven", t0)
+	check("Hetty is looked for at the cove", by_id(Tasks.open(sim, words)).f_oven.place == "washing_cove")
+	Folk.of(sim).caller = {"who": "baker", "visit": int(Folk.of(sim).visit)}
+	check("and at home while she has tea there", by_id(Tasks.open(sim, words)).f_oven.place == Tasks.HOME)
 	Favours.finish(sim, "f_line", t0 + 5)
 	check("finished, it is among what is done", by_id(Tasks.finished(sim, words)).f_line.when == t0 + 5)
+
+
+## A small crab that has outgrown its shell, and a bigger one that was put down in a hut.
+func a_shell_indoors() -> void:
+	var t0 := 1782000000.0
+	var sim := begin(t0)
+	sim.crabs.data.waiting.long_sand = {"kind": "biscuit", "glaze": 0, "from_utc": t0, "met": false, "shell": ""}
+	sim.crabs.meet("long_sand", t0)
+	sim.crabs.bring_home("long_sand", t0).shared = 99
+	check("a big shell is to be found first", not by_id(Tasks.open(sim, words)).big_shell.steps[0].done)
+	sim.state.rooms = {"1": {"items": [{"id": "shell_ridged", "uid": 900, "tile": [20, 0], "turn": 0}], "plants": [], "terraces": ["room_hut"], "next_uid": 901}}
+	var steps: Array = by_id(Tasks.open(sim, words)).big_shell.steps
+	check("one in a hut has been found, and the garden is where it is wanted", steps[0].done and not steps[1].done and "garden" in steps[1].text)
 
 
 ## In every home there is: whatever Nipper has to suggest that isn't only for the moment is on the page.

@@ -55,5 +55,6 @@ func _again() -> void:
 ## What can't be read is put aside by the first save, not thrown away.
 func _begin() -> void:
 	holding = false
+	game.backup.gave_up()
 	game.hud.close()
 	game.save()
