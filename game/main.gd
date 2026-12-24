@@ -1746,6 +1746,8 @@ func _on_happened(kind: String, id: String) -> void:
 			if not travel.seated:
 				hud.say("%s is off to %s." % [sentence_name(), content.place_in(id)], 5.0)
 		"arrived":
+			if sim.is_first_visit() and quiet.resting():  # They sat and watched the whole way, and would go on waiting.
+				quiet.wake()
 			hud.say(Sayings.next(sim, "arrive " + id, words.arrive.get(id, content.name_of(id))), 5.0)
 			sound.play("arrive")
 			travel.arrived()

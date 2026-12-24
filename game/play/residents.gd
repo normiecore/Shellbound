@@ -124,6 +124,8 @@ func _touched(here: Crablets, at: Vector2, reach: float) -> String:
 	for id: String in Residents.LINE:
 		var middle: Vector3 = here.one(id).global_transform * Vector3(0, 0.2, 0)
 		var gap: float = game.screen_gap(middle, at)
+		if not here.hails.is_empty() and not here.hails.has(id):  # A touch between two is for the one who hasn't had a turn.
+			gap += 8.0
 		if here.one(id).visible and gap < near and not game.hands.hides(middle):
 			near = gap
 			best = id

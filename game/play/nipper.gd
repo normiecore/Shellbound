@@ -277,8 +277,8 @@ func _rethink() -> void:
 	_all = Guide.ideas(sim, game.clock.now())
 	if game.is_coming_in():  # The first walk in to Long Sand. There is no beach to go down to yet.
 		_all = _all.filter(func(i: Dictionary) -> bool: return i.id in ["look", "sky", "wear", "pick", "water", "pick_some", "water_some", "rest"])
-	if game.travel.seated:  # Up here, where to go comes first.
-		var about_going := func(i: Dictionary) -> bool: return i.id in ["ride", "travel", "see", "see_again"]
+	if game.travel.seated:  # Up here, where to go comes first, unless it has just brought them somewhere new.
+		var about_going := func(i: Dictionary) -> bool: return i.id in ["new_beach", "ride", "travel", "see", "see_again"]
 		_all = _all.filter(about_going) + _all.filter(func(i: Dictionary) -> bool: return not about_going.call(i))
 	_stay_with_it()
 	var top: Dictionary = _all[0]

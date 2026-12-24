@@ -19,11 +19,11 @@ static func ideas(sim: Sim, now: float) -> Array:
 	if sim.ashore:
 		_ashore(sim, now, out)
 	else:
+		_newcomers(sim, out)
 		if int(sim.state.crab.gifts) > 0 and sim.seen("made") and sim.seen("nudged") and not sim.seen("hopes"):  # The first walk is a good time to choose what comes next.
 			_add(out, "choose", "satchel")
 		if sim.is_walking():
 			_add(out, "ride", "sky", {"place": sim.content.place_in(sim.bound_for())})
-		_newcomers(sim, out)
 		_first_things(sim, now, out)
 		_finds_at_home(sim, out)
 		var rest := []

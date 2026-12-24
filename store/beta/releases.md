@@ -23,12 +23,15 @@ New
 - Beaches begin quieter, and fill up as your garden does.
 - Plants that are ready to pick are easier to spot.
 - What you do ashore can turn up at home.
+- Somebody at home would like a word. They've been meaning to introduce themselves.
 
 Fixed
 - The fishing rod no longer catches touches meant for what is behind it. Touch the cup to begin.
 - Turning the view no longer starts things or takes you away by accident.
+- On your first ride, Nipper says when you've arrived somewhere new.
 
 Please try
+- Say hello to everybody who waves at you. Could you tell afterwards who is who?
 - Look for something Nipper mentioned earlier. Was it where you expected?
 - Grow a few different plants and leave them a day. Did anything happen that you didn't expect?
 - Build a floor above, then go up and put something there. Was it clear how?
