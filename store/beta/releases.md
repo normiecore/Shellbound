@@ -25,6 +25,7 @@ New
 - What you do ashore can turn up at home.
 - What animals and people say stands in a bubble over their heads. Touch to go on.
 - A small bubble over somebody's head means they have something new to say.
+- Some of the animals have more of a face. Go up to one and see how it looks at you.
 
 Fixed
 - Homes are safer if you play on two devices and only one has the update, or if the phone's clock was wrong.

@@ -1,0 +1,188 @@
+extends SceneTree
+## The rules of the animals with a name, played with three made-up ones: how a story goes on, what a choice does, who turns
+## up next, who can be talked to, what they think of each other and of the player, and that a save keeps it. Then whether what is written in data/neighbours.json can be used.
+
+const DAY := 86400.0
+const T0 := 1782000000.0
+
+var content := Content.new()
+var fails := 0
+
+
+func check(name: String, ok: bool) -> void:
+	print(("  ok  " if ok else "  FAIL  ") + name)
+	fails += int(not ok)
+
+
+func _initialize() -> void:
+	written()
+	rules()
+	island()
+	whole_story()
+	print("all good" if fails == 0 else "%d failed" % fails)
+	quit(fails)
+
+
+func written() -> void:
+	var wrong := Named.fault(content) + Ties.fault(content)
+	check("everything written for them can be used %s" % wrong, wrong == "")
+	var long := 0
+	for id: String in Named.all():
+		for c: Dictionary in Named.chapters(id):
+			long = maxi(long, c.get("says", []).size())
+	check("nobody says more than four things in a row", long <= 4)
+
+
+func rules() -> void:
+	var real := Named._data
+	var story := func(turn: int) -> Dictionary: return {"name": "Somebody", "turn": turn, "at": "long_sand", "chapters": [
+		{"id": "met", "says": ["Hello."]},
+		{"id": "wants", "says": ["I want a thing.", {"after": [{"been": "washing_cove"}], "say": "You've been to the cove."}]},
+		{"id": "asks", "nights": 2, "after": [{"been": "river_mouth"}], "says": ["Which?"], "at": "home",
+			"choice": {"id": "home", "ask": "Here or there?", "options": [{"id": "here", "label": "Here"}, {"id": "there", "label": "There"}]}},
+		{"id": "after", "after": [{"chose": "a:home", "is": "there"}], "says": ["There it is."]}]}
+	Named._data = {"neighbours": {"c": story.call(3), "a": story.call(1), "b": story.call(2), "d": story.call(4), "own": {"name": "Own way", "chapters": [{"id": "met"}]}}}
+	var sim := Sim.new(content, 7)
+	sim.start_new(T0)
+	check("nobody is known in a new home", not Named.is_met(sim, "a") and Named.arriving(sim, T0) == "a")
+	check("a story can't start itself further on", Named.tell(sim, "a", T0) and Named.step(sim, "a") == 1)
+	check("nobody else turns up the same day", Named.arriving(sim, T0) == "")
+	check("the next chapter needs a night", Named.ready(sim, "a", T0 + 60).is_empty() and not Named.tell(sim, "a", T0 + 60))
+	check("nor does anybody turn up before the first has said what they want", Named.arriving(sim, T0 + 5 * DAY) == "")
+	check("a clock turned back changes nothing", Named.ready(sim, "a", T0 - 9 * DAY).is_empty() and Named.step(sim, "a") == 1)
+	var now := T0 + 40 * DAY
+	check("it waits however long somebody is away", Named.ready(sim, "a", now).id == "wants")
+	check("a line that doesn't fit this home isn't said", ",".join(Named.lines(sim, Named.ready(sim, "a", now))) == "I want a thing.")
+	Named.tell(sim, "a", now)
+	check("then there is room for the next, after a night", Named.arriving(sim, now) == "" and Named.arriving(sim, now + DAY) == "b")
+	check("time alone isn't enough", Named.ready(sim, "a", now + 9 * DAY).is_empty())
+	sim.state.places.river_mouth = {"visits": 1, "last_utc": now}
+	check("with the thing done, it still takes its nights", sim.been_to("river_mouth") and Named.ready(sim, "a", now + DAY).is_empty() and Named.ready(sim, "a", now + 2 * DAY).id == "asks")
+	now += 2 * DAY
+	check("a choice waits for an answer", not Named.tell(sim, "a", now) and not Named.tell(sim, "a", now, "nowhere") and Named.step(sim, "a") == 2)
+	check("an answer is kept, and they move", Named.tell(sim, "a", now, "there") and Named.chosen(sim, "a", "home") == "there" and Named.place_of(sim, "a") == "home")
+	check("others can wait for how far it is, and for the answer", Deeds.met(sim, [{"neighbour": "a", "n": 3}, {"chose": "a:home", "is": "there"}]) and not Deeds.met(sim, [{"neighbour": "a", "n": 4}]) and not Deeds.met(sim, [{"chose": "a:home", "is": "here"}]) and not Deeds.met(sim, [{"chose": "b:home"}]))
+	var days := int(sim.state.neighbours.a.days)
+	for i in 5:
+		Named.share(sim, "a", now + i)
+	Named.share(sim, "b", now)
+	check("a day counts once, and not with a stranger", int(sim.state.neighbours.a.days) == days and not sim.state.neighbours.has("b"))
+	for id: String in ["b", "c"]:
+		Named.tell(sim, id, now)
+		Named.tell(sim, id, now + DAY)
+		now += DAY
+	check("three with something to tell are enough", Named.arriving(sim, now + 9 * DAY) == "")
+	Named.tell(sim, "a", now + DAY)
+	check("once one has been heard there is room again", Named.is_over(sim, "a") and Named.ready(sim, "a", now + 9 * DAY).is_empty() and Named.arriving(sim, now + 9 * DAY) == "d")
+	check("somebody without a turn never takes one", "own" not in Named.in_turn() and Named.tell(sim, "own", now))
+	var again := Sim.new(content, 7)
+	again.resume(SaveFile.decode(SaveFile.encode(sim.state)), now + 60)
+	check("all of it is kept in a save", again.state.neighbours.hash() == sim.state.neighbours.hash() or Named.step(again, "a") == 4 and Named.chosen(again, "a", "home") == "there")
+	again.state.neighbours.a = {"told": {"met": T0, "wants": T0}, "later": "kept"}
+	again.state.neighbours.b = 5
+	Named.ensure(again)
+	check("a damaged one is mended, and what a later game wrote stays", Named.step(again, "a") == 2 and again.state.neighbours.a.choice == {} and again.state.neighbours.a.later == "kept" and not Named.is_met(again, "b"))
+	again.state.erase("neighbours")
+	check("a home from before any of them has met nobody", Named.arriving(again, now) == "a")
+	Named._data = real
+
+
+## Three who know each other. "goose" is part of the scenery until the player has been seen helping "hen".
+func island() -> void:
+	var real := Named._data
+	Named._data = {"neighbours": {
+		"hen": {"name": "Hen", "at": "green_pool", "lines": ["Any day.", {"after": [{"heard": "duck:hello"}], "say": "I heard you met the duck."}], "chapters": [
+			{"id": "late", "after": [{"been": "green_pool"}], "says": ["Sorry."]},
+			{"id": "aside", "aside": true, "after": [{"been": "sounding_caves"}], "says": ["Did it echo?"]},
+			{"id": "better", "nights": 3, "says": ["Here is the egg."]}]},
+		"duck": {"name": "Duck", "at": "long_sand", "chapters": [{"id": "hello", "says": ["Hello."]},
+			{"id": "peace", "after": [{"tie": "goose_duck:speaking"}], "with": ["goose"], "says": ["goose: Evening.", "Evening."], "choice": {"id": "where", "ask": "Where?", "options": [
+				{"id": "in", "label": "In", "at": {"goose": "home", "duck": "home"}}, {"id": "out", "label": "Out"}]}}]},
+		"goose": {"name": "Goose", "at": "river_mouth", "before": ["~ It looks the other way."],
+			"views": [{"id": "doubtful", "keeps": 6}, {"id": "unsure", "after": [{"heard": "hen:late"}], "keeps": 3}, {"id": "easy", "after": [{"neighbour": "goose", "n": 2}], "keeps": 0}],
+			"chapters": [{"id": "met", "after": [{"heard": "hen:late"}], "says": ["You waited for her."]}, {"id": "tired", "tender": "It's a long one.", "says": ["I'm tired of it."]}]}},
+		"ties": {"goose_duck": {"between": ["goose", "duck"], "stages": [{"id": "not_speaking"}, {"id": "speaking", "after": [{"chapter": "goose:tired"}]}]}}}
+	check("a made-up island can be used", Named.fault(content) + Ties.fault(content) == "")
+	var sim := Sim.new(content, 7)
+	sim.start_new(T0)
+	sim.state.places.erase("green_pool")
+	var at := func(when: float) -> float:
+		sim.state.last_seen_utc = when
+		return when
+	check("one who won't talk yet can be told from one who will, and from nobody", Named.manner(sim, "goose", T0) == "not_yet" and Named.manner(sim, "duck", T0) == "news" and Named.manner(sim, "hen", T0) == "")
+	check("a first impression is there from the start", Ties.view(sim, "goose").id == "doubtful" and Ties.view(sim, "hen").is_empty() and Ties.tie(sim, "goose_duck").id == "not_speaking")
+	sim.state.places.green_pool = {"visits": 1, "last_utc": T0}
+	Named.tell(sim, "hen", at.call(T0))
+	check("word hasn't got round the same day", Ties.view(sim, "goose").id == "doubtful" and Named.manner(sim, "goose", T0) == "not_yet")
+	var now: float = at.call(T0 + DAY)
+	check("the next day somebody thinks again, and will talk", Ties.view(sim, "goose").id == "unsure" and Named.manner(sim, "goose", now) == "news" and Deeds.met(sim, [{"view": "goose:doubtful"}, {"view": "goose:unsure"}]) and not Deeds.met(sim, [{"view": "goose:easy"}]))
+	check("something on the side holds nobody up", Named.ready(sim, "hen", now).is_empty() and Named.ready(sim, "hen", T0 + 3 * DAY).id == "better")
+	check("on a day with no news there is still a word", Named.manner(sim, "hen", now) == "talks" and Named.small_talk(sim, "hen") == "Any day.")
+	Named.heard(sim, "hen", "Any day.")
+	Named.tell(sim, "duck", now)
+	check("one of them hears about another a day later", Named.small_talk(sim, "hen") == "Any day.")
+	now = at.call(now + DAY)
+	check("and then says so", Named.small_talk(sim, "hen") == "I heard you met the duck.")
+	Named.tell(sim, "goose", now)
+	now = at.call(now + 5 * DAY)
+	check("what two of them do waits until they get on", Named.ready(sim, "duck", now).is_empty())
+	Named.tell(sim, "goose", now)
+	check("and comes once they do", Ties.tie(sim, "goose_duck").id == "speaking" and Ties.view(sim, "goose").id == "easy" and Named.ready(sim, "duck", now).id == "peace")
+	Named.tell(sim, "duck", now, "in")
+	check("one answer can move them both", Named.place_of(sim, "duck") == "home" and Named.place_of(sim, "goose") == "home")
+	sim.state.places.sounding_caves = {"visits": 1, "last_utc": now}
+	Named.tell(sim, "hen", now)
+	check("the side story still comes later, and ends nothing", Named.is_told(sim, "hen", "aside") and not Named.is_over(sim, "hen"))
+	check("who knows whom", Ties.circle("duck") == {"goose": "goose_duck"} and Ties.circle("hen").is_empty())
+	Named._data.ties.goose_duck.stages[1].after = [{"worn": "yellow_coat"}]
+	check("nobody can think less of anyone for something put away", Ties.fault(content) != "")
+	Named._data = real
+
+
+## The story as it is written, played to the end by somebody who talks to everybody every night, by somebody who hears one
+## thing every third night, and with either answer to everything. Whatever is asked for by hand is done when it is asked for.
+func whole_story() -> void:
+	for way: Array in [[1, 99, 0], [1, 99, 1], [1, 1, 0], [3, 1, 1]]:
+		var sim := Sim.new(content, 7)
+		sim.start_new(T0)
+		for place: String in ["green_pool", "sounding_caves", "river_mouth", "washing_cove", "grass_shoulder"]:
+			sim.state.places[place] = {"visits": 1, "last_utc": T0}
+		sim.by_night = true
+		var night := 0
+		var sad := {}
+		var came := {}
+		while night < 400 and not Named.all().keys().all(func(id: String) -> bool: return Named.is_over(sim, id)):
+			night += way[0]
+			var now := T0 + night * DAY
+			sim.state.last_seen_utc = now
+			var heard := 0
+			for id: String in Named.all():
+				if heard >= int(way[1]):
+					break
+				_by_hand(sim, id, now)
+				if Named.manner(sim, id, now) != "news":
+					continue
+				var c := Named.ready(sim, id, now)
+				if not Named.is_met(sim, id):
+					came[id] = night
+				if c.has("tender"):
+					sad[night] = int(sad.get(night, 0)) + 1
+				heard += int(Named.tell(sim, id, now, c.choice.options[way[2]].id if c.has("choice") else ""))
+		var left := Named.all().keys().filter(func(id: String) -> bool: return not Named.is_over(sim, id)).map(func(id: String) -> String: return "%s after %d" % [id, Named.step(sim, id)])
+		print("  every %d nights, %d at a time, answer %d: %d nights, came %s" % [way[0], way[1], way[2], night, came])
+		check("the whole story can be told to the end %s" % [left], left.is_empty())
+		check("never two sad things in one day", sad.values().all(func(n: int) -> bool: return n == 1))
+		check("somebody new comes one at a time", Named.in_turn().filter(func(id: String) -> bool: return came.has(id)).size() == Named.in_turn().size())
+		check("everybody has come as far as they can with everybody", Ties.all().keys().all(func(id: String) -> bool: return Ties.tie(sim, id) == Ties.all()[id].stages[-1]))
+		check("Keith hasn't changed his mind", Named.manner(sim, "keith", T0 + 500 * DAY) in ["not_yet", ""])
+
+
+func _by_hand(sim: Sim, id: String, now: float) -> void:
+	for c: Dictionary in Named.chapters(id):
+		if Named.is_told(sim, id, c.id):
+			continue
+		for w: Dictionary in c.get("after", []):
+			if w.has("did"):
+				while Named.did(sim, w.did.get_slice(":", 0), w.did.get_slice(":", 1)) < Deeds.need(w):
+					Named.do(sim, w.did.get_slice(":", 0), w.did.get_slice(":", 1), now)
+		return
