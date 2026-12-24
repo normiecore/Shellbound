@@ -47,8 +47,8 @@ LOOK = {
     'middle': dict(sand='b3bb78', pale='c1c588', damp='8a8f68', wet='6a7048', turf=['a2b070', '94a668'], patch='a9b574', worn='d3b987',
                    rim='b2bb7c', drip='768450', earth=['8a6a4a', '6b5240', '9c7c56'], hard=9.0),
     # Trodden earth below. What is cut through round the rooms is darker, and the turf over it all is drawn by the game (world/burrows.gd).
-    'burrows': dict(sand='b98c62', pale='b98c62', damp='8a6446', wet='6d4e38', turf=['c99f70', 'c99f70', 'c49a6b', '6d4b37', '644432'], patch='a87c56', worn='dcb98a',
-                    rim='8f6546', drip='8a6446', earth=['9a6d4a', '7d553b', 'b08058', '8a6043'], hard=0.),
+    'burrows': dict(sand='c79d72', pale='c79d72', damp='94704e', wet='775840', turf=['d3ad7e', 'd3ad7e', 'cda677', '8c6a50', '83624a'], patch='a9835f', worn='e4c598',
+                    rim='a07a58', drip='8f6d4f', earth=['a87c58', '94694a', 'b68c64', '9d7451'], hard=0.),
     'river_mouth': dict(sand='d9be8c', pale='ecd5a0', damp='a48a62', wet='6d5c42', turf=['93a862', '74955a', '5a8350'], patch='5d7f4c', worn='bfa370',
                         rim='b3bf7c', drip='41603a', earth=['7f5f46', '5f4839', '8d6e50'], hard=.4),
     'green_pool': dict(sand='a09a68', pale='a09a68', damp='6a6a48', wet='4a5038', turf=['74975a', '5a8652', '487650'], patch='3f6b45', worn='8a7f5e',
