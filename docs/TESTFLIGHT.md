@@ -59,7 +59,8 @@ database: open the record `home-` followed by their code without spaces, note Cr
 ## Each build
 
 Open [Actions > TestFlight](https://github.com/normiecore/Shellbound/actions/workflows/testflight.yml)
-and choose Run workflow, or add the `testflight` label to an open pull request to try that version.
+and choose Run workflow, on `main`. It stops within a minute, before using a Mac, unless the Play test checks passed on
+that exact commit. If they are still running, wait for them and start it again.
 Apple usually takes 5 to 30 minutes to process an upload. The version and build number are shown in
 the game, so a bug report can say which build it came from. A TestFlight build lasts 90 days.
 
@@ -96,7 +97,7 @@ Nothing is submitted to Apple for review: that is done by hand in App Store Conn
 | --- | --- | --- |
 | Check game | Every pull request, and `main` | Play test and Xcode project export, on Linux |
 | iPhone build check | When the build setup changes | Compiles the iPhone app unsigned, on a Mac |
-| TestFlight | When started by hand or by label | Builds, signs and uploads |
+| TestFlight | When started by hand, on tested code on `main` | Builds, signs and uploads |
 | Friends beta | When started by hand | Prepares, sends and opens TestFlight for friends outside the team |
 
 ## Changing things

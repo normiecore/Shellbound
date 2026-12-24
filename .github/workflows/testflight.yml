@@ -1,8 +1,8 @@
 name: TestFlight
 
 # Builds the game, signs it with Apple's cloud-managed certificate and uploads it to TestFlight.
-# Adapted from normiecore/dashcam-claude. Start it from Actions > TestFlight > Run workflow, or add
-# the "testflight" label to an open pull request to try that version. Setup is in docs/TESTFLIGHT.md.
+# Adapted from normiecore/dashcam-claude. Start it from Actions > TestFlight > Run workflow, on main.
+# It stops before using Mac time unless the tests passed on that exact commit. Setup is in docs/TESTFLIGHT.md.
 on:
   workflow_dispatch:
     inputs:
@@ -14,19 +14,19 @@ on:
         description: Friends outside the team can have it. It still goes to nobody but the team until the Friends beta workflow sends it.
         type: boolean
         default: false
-  pull_request:
-    types: [labeled]
 
 permissions:
   contents: read
 
 jobs:
   preflight:
-    # On Linux, so missing setup fails in seconds without using Mac time.
-    name: Check Apple setup
-    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'testflight'
+    # On Linux, so untested code or missing setup fails in seconds without using Mac time.
+    name: Check tests and Apple setup
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read  # To see how the tests went.
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -34,6 +34,10 @@ jobs:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
     steps:
       - uses: actions/checkout@v7
+      - name: The tests passed on this commit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/check_tested.py
       - run: python3 scripts/check_apple_setup.py
 
   upload:
@@ -44,7 +48,6 @@ jobs:
     env:
       SHELLBOUND_STORE: ${{ inputs.store_version }}
       SHELLBOUND_OUTSIDE: ${{ inputs.outside }}
-    # On the job, so skipped runs from other labels never replace a waiting upload.
     concurrency:
       group: testflight
       cancel-in-progress: false
