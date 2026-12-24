@@ -366,9 +366,9 @@ func _pat(at: Vector3) -> void:
 	person.rotation.y = atan2(to.x, to.z)
 	person.action = "pat"
 	person.strike = 1.0
-	var run := _run
+	var errand: int = game.walker.errand
 	await get_tree().create_timer(0.45).timeout
-	if run == _run and person.action == "pat":
+	if errand == game.walker.errand and person.action == "pat":
 		person.action = ""
 
 

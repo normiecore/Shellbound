@@ -22,6 +22,8 @@ func play() -> void:
 		await the_room()
 	if wants("olive"):
 		await the_towels()
+	if wants("bowl"):
+		await the_bowl()
 	if wants("away"):
 		await called_away()
 	if wants("night"):
@@ -199,6 +201,20 @@ func the_towels() -> void:
 
 
 ## The phone, a page or the home can take anybody away at any moment, and all of it still works after.
+## Sent up and down again by hand. Nobody stays bent over the bowl afterwards.
+func the_bowl() -> void:
+	sim.state.quiet.frogs = {"aims": [2.0, 2.0, 2.0, 2.0], "open": true}
+	frogs.begin()
+	for goes: String in ["up", "down"]:
+		main.walker.enter(frogs.BY_BOWL, river.at, river.can_walk)
+		frogs._touch_bowl()
+		check(main.person.action == "pat" and frogs._busy, "a hand on the bowl sends the pool %s" % goes)
+		await wait(1.0)
+		check(main.person.action == "", "and then they stand up")
+		await until(func() -> bool: return not frogs._busy, "it has gone %s" % goes, 20.0)
+	await wait(2.0)
+
+
 func called_away() -> void:
 	sim.state.quiet.frogs = {"aims": [2.0, 2.0, 2.0, 1.0]}
 	frogs.begin()
