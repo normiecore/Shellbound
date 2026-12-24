@@ -1,6 +1,6 @@
 extends SceneTree
 ## The rules of the animals with a name, played with three made-up ones: how a story goes on, what a choice does, who turns
-## up next, and that a save keeps it. Then whether what is written in data/neighbours.json can be used.
+## up next, who can be talked to, what they think of each other and of the player, and that a save keeps it. Then whether what is written in data/neighbours.json can be used.
 
 const DAY := 86400.0
 const T0 := 1782000000.0
@@ -17,12 +17,13 @@ func check(name: String, ok: bool) -> void:
 func _initialize() -> void:
 	written()
 	rules()
+	island()
 	print("all good" if fails == 0 else "%d failed" % fails)
 	quit(fails)
 
 
 func written() -> void:
-	var wrong := Named.fault(content)
+	var wrong := Named.fault(content) + Ties.fault(content)
 	check("everything written for them can be used %s" % wrong, wrong == "")
 	var long := 0
 	for id: String in Named.all():
@@ -76,10 +77,62 @@ func rules() -> void:
 	var again := Sim.new(content, 7)
 	again.resume(SaveFile.decode(SaveFile.encode(sim.state)), now + 60)
 	check("all of it is kept in a save", again.state.neighbours.hash() == sim.state.neighbours.hash() or Named.step(again, "a") == 4 and Named.chosen(again, "a", "home") == "there")
-	again.state.neighbours.a = {"step": 2, "later": "kept"}
+	again.state.neighbours.a = {"told": {"met": T0, "wants": T0}, "later": "kept"}
 	again.state.neighbours.b = 5
 	Named.ensure(again)
 	check("a damaged one is mended, and what a later game wrote stays", Named.step(again, "a") == 2 and again.state.neighbours.a.choice == {} and again.state.neighbours.a.later == "kept" and not Named.is_met(again, "b"))
 	again.state.erase("neighbours")
 	check("a home from before any of them has met nobody", Named.arriving(again, now) == "a")
+	Named._data = real
+
+
+## Three who know each other. "goose" is part of the scenery until the player has been seen helping "hen".
+func island() -> void:
+	var real := Named._data
+	Named._data = {"neighbours": {
+		"hen": {"name": "Hen", "at": "green_pool", "lines": ["Any day.", {"after": [{"heard": "duck:hello"}], "say": "I heard you met the duck."}], "chapters": [
+			{"id": "late", "after": [{"been": "green_pool"}], "says": ["Sorry."]},
+			{"id": "aside", "aside": true, "after": [{"been": "sounding_caves"}], "says": ["Did it echo?"]},
+			{"id": "better", "nights": 3, "says": ["Here is the egg."]}]},
+		"duck": {"name": "Duck", "at": "long_sand", "chapters": [{"id": "hello", "says": ["Hello."]},
+			{"id": "peace", "after": [{"tie": "goose_duck:speaking"}], "with": ["goose"], "says": ["goose: Evening.", "Evening."], "choice": {"id": "where", "ask": "Where?", "options": [
+				{"id": "in", "label": "In", "at": {"goose": "home", "duck": "home"}}, {"id": "out", "label": "Out"}]}}]},
+		"goose": {"name": "Goose", "at": "river_mouth", "before": ["~ It looks the other way."],
+			"views": [{"id": "doubtful", "keeps": 6}, {"id": "unsure", "after": [{"heard": "hen:fell"}], "keeps": 3}, {"id": "easy", "after": [{"neighbour": "goose", "n": 2}], "keeps": 0}],
+			"chapters": [{"id": "met", "after": [{"heard": "hen:fell"}], "says": ["You waited for her."]}, {"id": "tired", "tender": "It's a long one.", "says": ["I'm tired of it."]}]}},
+		"ties": {"goose_duck": {"between": ["goose", "duck"], "stages": [{"id": "not_speaking"}, {"id": "speaking", "after": [{"chapter": "goose:tired"}]}]}}}
+	check("a made-up island can be used", Named.fault(content) + Ties.fault(content) == "")
+	var sim := Sim.new(content, 7)
+	sim.start_new(T0)
+	sim.state.places.erase("green_pool")
+	var at := func(when: float) -> float:
+		sim.state.last_seen_utc = when
+		return when
+	check("one who won't talk yet can be told from one who will, and from nobody", Named.manner(sim, "goose", T0) == "not_yet" and Named.manner(sim, "duck", T0) == "news" and Named.manner(sim, "hen", T0) == "")
+	check("a first impression is there from the start", Ties.view(sim, "goose").id == "doubtful" and Ties.view(sim, "hen").is_empty() and Ties.tie(sim, "goose_duck").id == "not_speaking")
+	sim.state.places.green_pool = {"visits": 1, "last_utc": T0}
+	Named.tell(sim, "hen", at.call(T0))
+	check("word hasn't got round the same day", Ties.view(sim, "goose").id == "doubtful" and Named.manner(sim, "goose", T0) == "not_yet")
+	var now: float = at.call(T0 + DAY)
+	check("the next day somebody thinks again, and will talk", Ties.view(sim, "goose").id == "unsure" and Named.manner(sim, "goose", now) == "news" and Deeds.met(sim, [{"view": "goose:doubtful"}, {"view": "goose:unsure"}]) and not Deeds.met(sim, [{"view": "goose:easy"}]))
+	check("something on the side holds nobody up", Named.ready(sim, "hen", now).is_empty() and Named.ready(sim, "hen", T0 + 3 * DAY).id == "better")
+	check("on a day with no news there is still a word", Named.manner(sim, "hen", now) == "talks" and Named.small_talk(sim, "hen") == "Any day.")
+	Named.heard(sim, "hen", "Any day.")
+	Named.tell(sim, "duck", now)
+	check("one of them hears about another a day later", Named.small_talk(sim, "hen") == "Any day.")
+	now = at.call(now + DAY)
+	check("and then says so", Named.small_talk(sim, "hen") == "I heard you met the duck.")
+	Named.tell(sim, "goose", now)
+	now = at.call(now + 5 * DAY)
+	check("what two of them do waits until they get on", Named.ready(sim, "duck", now).is_empty())
+	Named.tell(sim, "goose", now)
+	check("and comes once they do", Ties.tie(sim, "goose_duck").id == "speaking" and Ties.view(sim, "goose").id == "easy" and Named.ready(sim, "duck", now).id == "peace")
+	Named.tell(sim, "duck", now, "in")
+	check("one answer can move them both", Named.place_of(sim, "duck") == "home" and Named.place_of(sim, "goose") == "home")
+	sim.state.places.sounding_caves = {"visits": 1, "last_utc": now}
+	Named.tell(sim, "hen", now)
+	check("the side story still comes later, and ends nothing", Named.is_told(sim, "hen", "aside") and not Named.is_over(sim, "hen"))
+	check("who knows whom", Ties.circle("duck") == {"goose": "goose_duck"} and Ties.circle("hen").is_empty())
+	Named._data.ties.goose_duck.stages[1].after = [{"worn": "yellow_coat"}]
+	check("nobody can think less of anyone for something put away", Ties.fault(content) != "")
 	Named._data = real

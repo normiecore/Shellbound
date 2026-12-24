@@ -1,5 +1,5 @@
 {
- "note": "The animals with a name, and every word of theirs. Ids are permanent, because saves refer to them. How a chapter is written is at the top of core/named.gd. A plain line is said aloud, at most 110 characters, and one that begins with '~ ' is what they do. At most four lines before the player has something to do. Nothing here may say more than the player has found out.",
+ "note": "The animals with a name, and every word of theirs. Ids are permanent, because saves refer to them. How a chapter is written is at the top of core/named.gd, and ties and views at the top of core/ties.gd. A plain line is said aloud, at most 110 characters, and one that begins with '~ ' is what they do. At most four lines before the player has something to do. Nothing here may say more than the player has found out.",
  "neighbours": {
   "pim": {
    "name": "Pim",
