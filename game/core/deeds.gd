@@ -13,7 +13,7 @@ extends RefCounted
 ## tide, letters, met, talks, crab, crab_age, favour, told, milestone, cup, walks, visits, days, presents, scratches, seen.
 ## "bond" is how many different days have been spent with the giant crab, and once true is always true.
 ## {"neighbour": "bo", "n": 2} is how many chapters of somebody's story have been told, and {"chose": "bo:question", "is": "answer"}
-## what the player answered in it. {"chapter": "bo:wave"} is one chapter that has been told, and {"heard": "bo:wave"} is the same
+## what the player answered in it. {"did": "bo:wave", "n": 3} is something done by hand for them, so many times. {"chapter": "bo:wave"} is one chapter that has been told, and {"heard": "bo:wave"} is the same
 ## a night later, when word has got round. That one also takes a moment of the people's: {"heard": "m_case"}. {"view": "bo:easy"}
 ## is how somebody sees the player and {"tie": "bo_pim:speaking"} how two of them get on, from that stage on. All of these stay true.
 ## Only while it lasts: placed, tag, garden, things, worn, have, crabs, night, at.
@@ -22,7 +22,7 @@ const DAY := 86400.0
 ## Kinds that count something rather than tick things off a list.
 const COUNTS := ["letters", "walks", "visits", "days", "presents", "scratches", "garden", "things", "crabs", "bond"]
 ## Kinds where "n" is how many of the same one.
-const OF_ONE := ["talks", "placed", "tag", "have", "crab_age", "neighbour"]
+const OF_ONE := ["talks", "placed", "tag", "have", "crab_age", "neighbour", "did"]
 const LISTS := ["been", "grown", "made", "terrace", "settled", "cooked", "sewed", "found", "secret", "wonder", "choice", "tide", "met",
 	"crab", "favour", "told", "milestone", "cup", "seen", "worn", "at", "chapter", "heard"]
 ## Kinds that are asked for one at a time, by name.
@@ -241,6 +241,8 @@ static func _of_one(sim: Sim, kind: String, which: Variant) -> int:
 		"crab_age":  # How many of the small crabs have come this far. A grand one has been grown.
 			var least := int(Crabs.ORDER_OF_AGE.get(ids[0], 0))
 			return sim.crabs.mine().filter(func(c: Dictionary) -> bool: return int(Crabs.ORDER_OF_AGE.get(c.age, 0)) >= least).size()
+		"did":
+			return ids.reduce(func(sum: int, id: String) -> int: return sum + Named.did(sim, id.get_slice(":", 0), id.get_slice(":", 1)), 0)
 		"neighbour":
 			return ids.reduce(func(sum: int, id: String) -> int: return sum + Named.step(sim, id), 0)
 	return 0

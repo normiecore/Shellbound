@@ -8,7 +8,8 @@ const KINDS := [
 	{"id": "black", "name": "Bare-nosed, grey-black", "back": "45434a", "belly": "5c5a5f", "face": "4d4b51", "muzzle": "434147", "nose": "1f1c23", "ear": "36343b"},
 	{"id": "hairy", "name": "Southern hairy-nosed", "back": "98958f", "belly": "d9d4c9", "face": "a5a19a", "muzzle": "f1ece0", "nose": "e2d5c6", "ear": "8d8881"},
 ]
-const ABOUT := {"size": 0.62, "coat": "fur", "speed": 0.55, "stride": 0.34, "gait": "walk", "reach": 0.4}
+const ABOUT := {"size": 0.62, "coat": "fur", "speed": 0.55, "stride": 0.34, "gait": "walk", "reach": 0.4,
+	"face": {"yaw": 0.45, "top": -0.10}}
 
 
 static func build(a: Animal, kind: int) -> void:
@@ -44,7 +45,7 @@ static func build(a: Animal, kind: int) -> void:
 	a.loft([Vector3(0, 0.246, 0.290), Vector3(0, 0.226, 0.318), Vector3(0, 0.200, 0.327)], [Vector2(0.030, 0.012), Vector2(0.039, 0.016), Vector2(0.020, 0.011)], Color(k.nose), 10, 5)
 	for s: float in [-1.0, 1.0]:
 		m.ball(Vector3(s * 0.019, 0.214, 0.336), Vector3(0.0075, 0.006, 0.004), Color("201b20") if not hairy else Color("6b5650"), 5, 3)
-	a.loft([Vector3(-0.070, 0.162, 0.284), Vector3(-0.034, 0.160, 0.318), Vector3(0, 0.166, 0.327), Vector3(0.034, 0.160, 0.318), Vector3(0.070, 0.162, 0.284)], [0.002, 0.003, 0.003, 0.003, 0.002], Color("4a3a36"), 4, 6, Vector3.UP)
+	Face.mouth(a, Vector3(0, 0.167, 0.3260), [Vector3(0.022, 0.160, 0.321), Vector3(0.048, 0.163, 0.306), Vector3(0.072, 0.176, 0.281)], 0.0052, Color("3b2c2a"), Vector3(0.028, 0.017, 0.016))
 	for s: float in [-1.0, 1.0]:
 		var base := Vector3(s * 0.078, 0.290, 0.140)
 		var out := Vector3(s * 0.42, 0.90, -0.05).normalized()
@@ -58,7 +59,7 @@ static func build(a: Animal, kind: int) -> void:
 			return base + out * long * lerpf(0.05, 0.92, v) + across * x * wide * 0.68 * sin(PI * lerpf(0.30, 0.90, v)) + Vector3(0, 0, 0.0155 - 0.006 * x * x - 0.005 * v), Color("c9a898").lerp(WHITE, 0.5 if hairy else 0.0))
 	m.glow = 0.0
 	a.on("head")
-	a.eyes(Vector3(0.098, 0.248, 0.216), 0.0172, null, Vector3(0.72, 0.16, 0.66))
+	Face.eyes(a, Vector3(0.071, 0.256, 0.221), 0.0290, {"lid": face.darkened(0.10), "iris": Color("5f3d2a"), "yaw": ABOUT.face.yaw})
 	# Four short pillars, toes a little in, with long pale claws.
 	for leg: String in ["leg_fl", "leg_fr", "leg_bl", "leg_br"]:
 		var s := -1.0 if leg.ends_with("l") else 1.0

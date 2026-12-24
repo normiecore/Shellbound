@@ -26,6 +26,7 @@ New
 - Somebody at home would like a word. They've been meaning to introduce themselves.
 - Touch an animal or somebody on the island to talk to them up close. One touch beside them takes you back.
 - A small bubble over somebody's head means they have something new to say.
+- Some of the animals have more of a face. Go up to one and see how it looks at you.
 
 Fixed
 - Homes are safer if you play on two devices and only one has the update, or if the phone's clock was wrong.
