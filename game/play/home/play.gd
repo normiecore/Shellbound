@@ -507,6 +507,12 @@ func _kick(ball: Dictionary) -> void:
 	_ball = {"uid": uid, "from": from, "to": to, "t": 0.0, "seconds": 0.55 + 0.22 * far, "turns": maxf(1.0, roundf(far / (TAU * Models.BALL))) if not stuck else 0.0}
 
 
+func finish() -> void:
+	if not _ball.is_empty():
+		_ball.t = 1.0
+		_roll(0.0)
+
+
 func _roll(dt: float) -> void:
 	var uid: int = _ball.uid
 	if not game.home.things.has(uid) or int(game.hands.carrying.get("uid", -1)) == uid:

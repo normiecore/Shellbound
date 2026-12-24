@@ -740,3 +740,19 @@ func case_a_picture_begun_at_the_door_is_finished() -> void:
 	var shown: Mesh = main.home.things[int(easel.uid)].get_node("picture").mesh
 	var whole: Mesh = craft.Models.begun(sim, easel.look.painting, 1.0)
 	check(shown.get_aabb().is_equal_approx(whole.get_aabb()) and shown.surface_get_array_index_len(0) == whole.surface_get_array_index_len(0), "and is whole when they come out")
+
+
+## A ball kicked just before going in hung in the air ever after.
+func case_a_ball_kicked_at_the_door_comes_to_rest() -> void:
+	await calm([], [["beach_ball", 5, 4]])
+	var play: Node = main.furniture.sets.play
+	var ball := thing("beach_ball")
+	play._kick(ball)
+	await wait(0.2)
+	check(not play._ball.is_empty(), "it is on its way")
+	main.rooms._put_up(int(thing("hut").uid), 1)
+	main.set_mode(main.Mode.HOME)
+	await wait(1.0)
+	await go_out()
+	check(main.home.things[int(ball.uid)].position.distance_to(main.home.rest_of(ball).origin) < 0.01, "it lies where the home has it")
+	check(not main.home._batch.held.has(int(ball.uid)), "and nobody holds it")
