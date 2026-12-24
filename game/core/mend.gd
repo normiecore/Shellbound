@@ -71,6 +71,11 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 			and not (state.berg.place in content.landings() and is_number(state.berg.since_utc) and is_number(state.berg.until_utc)):
 		said.append("berg")
 		state.erase("berg")
+	if state.has("berg"):
+		for flag: String in ["asked", "waits", "said_in"]:
+			if state.berg.has(flag) and state.berg[flag] is not bool:
+				said.append("berg." + flag)
+				state.berg.erase(flag)
 	if state.has("patterns_days") and not ["n", "began_utc", "left"].all(func(key: String) -> bool: return is_number(state.patterns_days.get(key))):
 		said.append("patterns_days")
 		state.erase("patterns_days")
