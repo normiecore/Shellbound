@@ -61,11 +61,9 @@ static func hang_sock(sim: Sim, line := -1) -> bool:
 
 ## How many hang on the line at home. The other one is there the next time you come. Once worn they are clothes like any others.
 static func socks_at_home(sim: Sim) -> int:
-	if Wardrobe.has(sim, "odd_socks"):
-		return 0
 	match of(sim).sock:
 		"hung": return 2 if int(sim.state.visit.number) > int(of(sim).sock_visit) else 1
-		"pair": return 2
+		"pair": return 0 if Wardrobe.has(sim, "odd_socks") else 2
 	return 0
 
 
