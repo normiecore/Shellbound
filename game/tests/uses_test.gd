@@ -217,6 +217,52 @@ func hold_at(at: Vector2) -> void:
 	await until(func() -> bool: return main.hands.busy(), "it comes loose")
 
 
+## A touch on the shelf shows it from close by, with a ring in each free place.
+func close_by() -> void:
+	var bag: Array = sim.state.bag.keepsakes
+	var before: Dictionary = main.view.kept()
+	var cloth: Cloth = main.hud.cloth
+	var shelf := func() -> Dictionary: return thing("keepsake_shelf")
+	var over := func(place: int) -> Vector2: return spot_on("keepsake_shelf", Shelf.places(shelf.call())[place] + Vector3(0, 0.1, 0))
+	await tap_thing("keepsake_shelf", Vector3(0, 0.8, 0))
+	await until(func() -> bool: return main.shelf.is_on() and cloth.out > 0.95 and main.view.held == 0.0, "a touch shows the shelf from close by")
+	check(main.close.has_view() and range(4).all(func(i: int) -> bool: return in_view(over.call(i)) and over.call(i).y < cloth.position.y - 20.0), "all its places can be seen over the tray: %s" % [range(4).map(over)])
+	check(over.call(0).distance_to(over.call(1)) > 50.0 and over.call(0).distance_to(over.call(2)) > 50.0, "and touched one at a time")
+	await picture("shelf")
+	await tap_at(over.call(3))
+	await tap_on_cloth("keepsake", "s_teapot")
+	check(Shelf.at(shelf.call(), 3).get("id") == "s_teapot" and Shelf.at(shelf.call(), 1).is_empty(), "the teapot goes where the player says: %s %s" % [shelf.call().get("shows"), shelf.call().get("spots")])
+	await tap_on_cloth("keepsake", "k_key")
+	check(Shelf.at(shelf.call(), 1).get("id") == "k_key", "the next goes in the first place that is free")
+	await picture("shelf_filled")
+	await tap_at(over.call(0))
+	await wait(1.0)
+	check("s_sock" in bag and Shelf.at(shelf.call(), 0).is_empty() and Shelf.at(shelf.call(), 3).get("id") == "s_teapot", "a touch takes the needle back, and the others stay where they were")
+	check(main.shelf.is_on(), "and the view stays")
+	await tap_at(over.call(1))
+	await wait(1.0)
+	await tap_at(Vector2(30, 200))
+	await until(func() -> bool: return not main.close.has_view() and main.view.held == 0.0 and not cloth.open, "a touch beside it goes back")
+	check(main.view.shot == "home" and absf(main.view.zoom - before.zoom) < 0.02 and absf(main.view.turn - before.turn) < 0.02, "to the view there was")
+	var again: Dictionary = JSON.parse_string(JSON.stringify(shelf.call()))
+	check(Shelf.spots(again) == [3], "the place is saved")
+	again.spots = [9.0]
+	check(Shelf.spots(again) == [0], "and one that makes no sense is left out")
+	await wait(1.5)
+	bag.append("k_button")
+	await tap_thing("table", Vector3(0, 0.4, 0))
+	await until(func() -> bool: return main.shelf.is_on() and cloth.out > 0.95 and main.view.held == 0.0, "so does the table")
+	for id: String in ["s_sock", "k_key", "k_button"]:
+		await tap_on_cloth("keepsake", id)
+	check(range(3).all(func(i: int) -> bool: return not Shelf.at(thing("table"), i).is_empty()), "three stand on it")
+	await picture("table_full")
+	await tap_at(Vector2(30, 200))
+	await wait(3.0)
+	await picture("back_home")
+	sim.put_away(thing("table"))
+	check(bag.size() == 3, "put away, it hands them all back: %s" % [bag])
+
+
 ## Whatever is put on a table or a shelf can be had back by touching it, by resting a finger on it and by its token, also
 ## while the table is being moved about. A find can be let go over a shelf, and the dresser says what it is for.
 func finds() -> void:
@@ -233,14 +279,20 @@ func finds() -> void:
 	var bag: Array = sim.state.bag.keepsakes
 	var needle := ObjectModels.PLATE + Vector3(0, 0.1, 0)
 	await recentre()
-	check(main.uses.lay(thing("table"), "keepsake", "s_sock"), "the needle is on the table")
+	check(main.uses.lay(thing("table"), "keepsake", "s_sock"), "the needle is on the table: %s" % [thing("table")])
 	main.hands.keep_warm(int(thing("table").uid))
 	var turn := int(thing("table").turn)
 	await wait(1.0)
 	await picture("take_off")
 	check(main.arrange.tokens.any(func(t: Dictionary) -> bool: return t.kind == "take"), "there is a token to take it off")
 	await tap_at(spot_on("table", needle))
-	await until(func() -> bool: return "s_sock" in bag, "a tap takes the needle off, also just after the table was moved")
+	await until(func() -> bool: return main.shelf.is_on() and main.hud.cloth.out > 0.95 and main.view.held == 0.0, "a tap shows the table from close by, also just after it was moved")
+	await picture("table_close")
+	await tap_at(spot_on("table", needle))
+	check("s_sock" in bag, "and another takes the needle off")
+	await tap_at(Vector2(30, 200))
+	await until(func() -> bool: return not main.close.has_view() and main.view.held == 0.0 and not main.hud.cloth.open, "a tap beside it goes back")
+	await wait(1.5)
 	check(int(thing("table").turn) == turn, "and the table isn't turned by it")
 	main.uses.lay(thing("table"), "keepsake", "s_sock")
 	await wait(1.0)
@@ -252,11 +304,7 @@ func finds() -> void:
 	touch(over, false)
 	await wait(0.8)
 	check(Shelf.shows(thing("keepsake_shelf")) == ["s_sock"], "let go over the shelf, it stands there: %s, %s" % [Shelf.shows(thing("keepsake_shelf")), main.hud.toast_text()])
-	main.uses.lay(thing("keepsake_shelf"), "keepsake", "s_teapot")
-	await wait(1.0)
-	await tap_thing("keepsake_shelf", ObjectModels.shelf("keepsake_shelf")[1] + Vector3(0, 0.12, 0))
-	await until(func() -> bool: return "s_teapot" in bag, "a tap on the teapot takes it off the shelf")
-	check(Shelf.shows(thing("keepsake_shelf")) == ["s_sock"], "and leaves the needle")
+	await close_by()
 	main.hands.finger = spot_on("tea_dresser", Vector3(0, 1.0, 0))
 	main.hands.take_out("keepsake", "k_key")
 	main.hands.let_go()

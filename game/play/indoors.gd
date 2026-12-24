@@ -115,6 +115,7 @@ func out_now() -> void:
 	_turns += 1
 	if not on():
 		return
+	game.shelf.finish()
 	game.hands.cancel()
 	game.arrange.clear()
 	game.hud.cloth.open = false

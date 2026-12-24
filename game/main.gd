@@ -74,6 +74,7 @@ var space := SpacePlay.new(self)
 var build := BuildTray.new(self)
 var weather := Weather.new(self)
 var close := CloseUp.new(self)
+var shelf := ShelfView.new(self)
 var beckon := Beckon.new(self)
 var neighbours := NamedTalk.new(self)
 var whereabouts := Whereabouts.new(self)
@@ -144,7 +145,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, bond, links, beds, space, close, beckon, whereabouts, neighbours]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, bond, links, beds, space, close, shelf, beckon, whereabouts, neighbours]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -536,6 +537,7 @@ func _process(dt: float) -> void:
 		walker.step(dt)
 	ashore.step(dt)
 	travel.step(dt)
+	shelf.step(dt)
 	close.step(dt)
 	beckon.step(dt)
 	_aim_view(dt)

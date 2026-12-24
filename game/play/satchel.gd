@@ -19,7 +19,7 @@ const SUGGESTED := 6  ## At most this many things to make lie in the satchel its
 const CROWDED := 12  ## With more than this in the satchel, each kind there is a lot of goes into a pouch, all but the newest.
 const POUCHES := {"dish": "Food", "seed": "Seeds", "potted": "Plants", "gift": "Picked", "stored": "To place", "keepsake": "Keepsakes"}
 
-var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "hang", "cooking", "table", "bed", or "home:" and a set of furniture.
+var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "hang", "cooking", "shelf", "bed", or "home:" and a set of furniture.
 var pocket := ""  ## Which kind of thing to make is laid out.
 var only := ""  ## The one kind that is laid out, once a pouch has been opened. Goes with mode "".
 var linger := 0.0  ## Seconds the view stays close after the cloth is rolled up.
@@ -124,6 +124,7 @@ func fill() -> void:
 	var pictures: Dictionary = game.hud.thumbs
 	cloth.busy = mode == "cooking" and not game.cooking.pot.is_empty()
 	cloth.things = []
+	cloth.note = ""
 	cloth.piles = []
 	cloth.pages = []
 	cloth.stuff = pictures
@@ -136,7 +137,7 @@ func fill() -> void:
 			"dress": game.dressing.fill_for(cloth)
 			"hang": game.dressing.fill_line(cloth)
 			"cooking": game.cooking.fill(cloth)
-			"table": game.uses.fill(cloth)
+			"shelf": game.shelf.fill(cloth)
 			"pot": game.together.fill(cloth)
 			"bed": game.beds.fill(cloth)
 			"making": _fill_pocket(cloth)
@@ -481,6 +482,8 @@ func _touch(event: InputEvent) -> void:
 			elif _from.y < cloth.position.y:
 				if mode == "cooking" and not game.cooking.pot.is_empty():  # The pot is up there.
 					game.cooking.start()
+				elif mode == "shelf" and game.shelf.tap(_from):
+					pass
 				else:
 					cloth.open = false
 					game.hud.hush()
@@ -519,7 +522,7 @@ func _choose(thing: Dictionary, index: int) -> void:
 		"dress": game.dressing.act_for(thing)
 		"hang": game.dressing.act_line(thing)
 		"cooking": game.cooking.act(thing)
-		"table": game.uses.act(thing)
+		"shelf": game.shelf.act(thing)
 		"pot": game.together.act(thing)
 		"bed": game.beds.act(thing)
 		_: game.furniture.act(mode, thing)

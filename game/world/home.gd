@@ -474,7 +474,7 @@ func _how_it_grows(plant: Dictionary, now: float, fits: float) -> String:
 	return out if fits >= 1.0 else out + " %.2f" % fits
 
 
-const CARRIES := ["holds", "shows", "sewn", "skin", "look"]
+const CARRIES := ["holds", "shows", "spots", "sewn", "skin", "look"]
 
 
 ## Whether it is lit, what it holds and what hangs from it, as text that changes when any of them does.
@@ -567,11 +567,14 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 		if thing.id == Cups.DRESSER and not Cups.on_shelf(sim).is_empty():
 			_look.put_mesh(CupModels.shelf_cups(Cups.on_shelf(sim)), node)
 		var places := ObjectModels.shelf(thing.id)
+		var spots := Shelf.spots(thing)
 		for i in mini(Shelf.shows(thing).size(), places.size()):  # Some things put up their own.
-			_look.put_mesh(FoodModels.keepsake(thing.shows[i]), node, places[i]).scale = Vector3.ONE * 0.85
+			_look.put_mesh(FoodModels.keepsake(thing.shows[i]), node, places[spots[i]]).scale = Vector3.ONE * Shelf.scale_of(thing, FoodModels.keepsake(thing.shows[i]).get_aabb().size)
 		if thing.get("holds") != null:
 			var held: Dictionary = thing.holds
 			var part := _look.put_mesh(FoodModels.bowl(held.id) if held.kind == "dish" else (PlantModels.gift(held.id) if held.kind == "gift" else FoodModels.keepsake(held.id)), node, ObjectModels.PLATE)
+			if held.kind == "keepsake":
+				part.scale = Vector3.ONE * Shelf.scale_of(thing, FoodModels.keepsake(held.id).get_aabb().size)
 			if held.kind == "gift":  # A plant is taller than a table wants.
 				part.scale = Vector3.ONE * 0.6
 				part.position.y -= PlantModels.gift(held.id).get_aabb().position.y * 0.6

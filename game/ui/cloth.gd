@@ -18,6 +18,7 @@ var things := []  ## Dictionaries: kind, id, picture, under, name and, for what 
 var piles := []  ## [picture, count] for each material.
 var stuff := {}  ## Pictures of wood, stone and so on, for what things cost.
 var purse_of := {}  ## How much there is of each.
+var note := ""  ## What it says when nothing lies on it.
 var held := -1
 var pages := []  ## The same, for the books and Settings. They keep their place along the top while everything else slides.
 var page_held := -1
@@ -153,6 +154,8 @@ func _draw() -> void:
 		var cx := 10.0 + i * each() - slide + each() * 0.5
 		if cx > -each() and cx < w + each():
 			_draw_thing(things[i], cx + (6.0 * sin(_nudge * 18.0) * _nudge if i == _nudged else 0.0), 10.0 if held == i else 0.0)
+	if things.is_empty() and note != "":
+		draw_string(_bold, Vector2(12.0, row() + purse() + PICTURE * 0.6), note, HORIZONTAL_ALIGNMENT_CENTER, w - 24.0, _fit(_bold, note, 18, w - 24.0), CREAM)
 	Tray.fade(self, 0.0, row() + purse() + 2.0, size.y, w, slide > 1.0, slide < widest() - 1.0)
 
 

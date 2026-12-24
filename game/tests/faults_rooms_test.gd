@@ -115,6 +115,29 @@ func case_looking_back_from_a_room_compares_with_the_garden() -> void:
 	await go_out()
 
 
+## A shelf in a room is seen from close by as well, and leaving in the middle of that leaves nothing of it behind.
+func case_a_shelf_in_a_room_from_close_by() -> void:
+	await calm([["keepsake_shelf", 21, 0], ["table", 22, 2]])
+	sim.state.bag.keepsakes = ["s_teapot", "s_sock"]
+	await go_in()
+	for id: String in ["keepsake_shelf", "table"]:
+		main.uses.touch(thing(id), Vector2.ZERO)
+		await until(func() -> bool: return main.shelf.is_on() and main.hud.cloth.out > 0.95 and main.view.held == 0.0, "the %s from close by" % id)
+		for place in 4:
+			var at := on_screen(main.shelf._spot(thing(id), place))
+			check(in_view(at) and at.y < main.hud.cloth.position.y, "place %d of the %s can be seen: %s" % [place, id, at])
+		await picture("room_" + id)
+		await tap_at(on_screen(main.shelf._spot(thing(id), 2)))
+		main.shelf.act({"kind": "keepsake", "id": sim.state.bag.keepsakes[0]})
+		check(Shelf.at(thing(id), 2).get("kind") == "keepsake", "something is put there")
+		if id == "keepsake_shelf":
+			await tap_at(Vector2(20, 150))
+			await until(func() -> bool: return not main.close.has_view() and main.view.held == 0.0, "and back to the room")
+	await go_out()
+	await wait(1.0)
+	check(not main.shelf.is_on() and not main.close.has_view() and main.view.shot == "home", "nothing of it is left outside: %s" % main.view.shot)
+
+
 ## After the phone's clock went back, flowers on a rack in a room hung there for days without drying.
 func case_flowers_drying_in_a_room_dry_when_the_clock_goes_back() -> void:
 	await calm([["drying_rack", 21, 1]])
