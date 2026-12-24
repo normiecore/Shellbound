@@ -1,13 +1,15 @@
 extends Pastime
 ## A cup of sea. A teacup hangs from a bent rod at the open side of the garden. Let it down, leave it there for as long
-## as you like, draw it up, and somebody has got in. Look for a while, tip it back. Who it can be is in cup_scenes.gd.
+## as you like, draw it up, and somebody has got in. Look for a while, then tip it: whoever is somebody goes down the old
+## barnacle below and lives in the crab's shell from then on (sea_room.gd), and the rest goes back in the sea. Who it can
+## be is in cup_scenes.gd.
 ## While it floats somebody comes and nudges it, and then pulls. Being quick then makes the unusual ones likelier, and
 ## that is all it does: there is always somebody in it, and every one of them can come to those who take their time.
 ## Only this is kept: who was seen lately, where the cup is and what is in it.
 
 const FOOT := Vector3(-3.55, 9.66, 2.2)  ## Of the rod, in the home. Where the legs leave the most room, see _aside().
 const SEAT := Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-3.50, 9.40, 3.72))  ## On the edge of the grass, legs over the sea.
-const ASIDE := 0.88  ## The rod is swung round to the front while nobody is at it, where it can be seen from the garden.
+const ASIDE := 1.20  ## The rod is swung round to the front while nobody is at it, where it can be seen from the garden.
 const HANGS := 9.62  ## Height of the cup's foot when it is drawn up.
 const AFLOAT := -0.13  ## The same in the water, in the world.
 const FASTEST := 0.34  ## Of the whole way, each second.
@@ -69,6 +71,7 @@ var _still_for := -1.0
 var _bite := Bite.new(_nudged)
 var _quick := false  ## It was drawn up just as somebody pulled.
 var _again := 0.0
+var _went := false  ## Whoever was in it has gone down the barnacle already, while it is being tipped.
 
 
 # --- Making it --------------------------------------------------------------------------------------------------------
@@ -303,7 +306,8 @@ func eye() -> Vector3:
 
 
 func tap_home(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
-	if not _is_here() or not is_instance_valid(_root) or gap_to(at) > 1.0:
+	var near := gap_to(at) if _is_here() and is_instance_valid(_root) else INF
+	if near > 1.0 or game.pastimes.named("sea_room").gap_to(at) < near:  # The barnacle is close by on the screen.
 		return false
 	start()
 	return true
@@ -539,8 +543,29 @@ func tip() -> void:
 	_from = _cup.transform
 	dim = 0.0
 	_splash = 9.0
+	_went = false
 	_look_out()
 	_note_down()
+
+
+## Whoever was in it has a home below, and what was only sea has not.
+func _goes_in() -> void:
+	if _went or not SeaLife.stays(inside):
+		return
+	_went = true
+	game.pastimes.named("sea_room").let_in(inside)
+
+
+## Said once in full, and in a word for some time after that.
+func _say_where() -> void:
+	if not on or not _went:
+		return
+	var times := int(kept().get("went", 0))
+	kept().went = times + 1
+	if times == 0:
+		say(game.words.sea_room.went % game.crab_name(), 7.0)
+	elif times < 4 and not game.sim.seen("in_the_shell"):
+		say(game.words.sea_room.went_again, 3.0)
 
 
 ## Out over the edge, over on its side, and back to its string.
@@ -548,10 +573,13 @@ func _tip(dt: float) -> void:
 	var before := _t
 	_t += dt
 	if game.view.still:
+		_goes_in()
+		_say_where()
 		_empty()
 		wet(0.5, 1.0)
 		return
-	var out := FOOT + Vector3(-1.15, 0.62, 0.55)
+	var stays := SeaLife.stays(inside)
+	var out: Vector3 = game.pastimes.named("sea_room").mouth() + Vector3(0.30, 1.35, 0) if stays else FOOT + Vector3(-1.15, 0.62, 0.55)
 	var home := _hangs_at()
 	var a := smoothstep(0.0, 0.85, _t)
 	var over := smoothstep(0.55, 1.25, _t) * smoothstep(2.55, 1.85, _t)
@@ -568,7 +596,9 @@ func _tip(dt: float) -> void:
 		_in.scale = Vector3.ONE * maxf(0.02, 1.0 - run * 2.4)
 		if run > 0.4:
 			_show_nobody()
-	_pour.visible = run > 0.0 and run < 1.0
+	_pour.visible = run > 0.0 and run < (0.82 if stays else 1.0)
+	if run > 0.42:
+		_goes_in()
 	if _pour.visible:
 		var lip := Vector3(0, INF, 0)
 		for i in 12:  # The lowest place on its rim.
@@ -578,13 +608,17 @@ func _tip(dt: float) -> void:
 		var fallen := maxf(0.0, run - 0.45) / 0.55
 		_pour.position = lip + Vector3(0.02 - 0.35 * fallen, -5.5 * fallen * fallen, 0)
 		_pour.scale = Vector3(1.0, 0.15 + 2.1 * smoothstep(0.0, 0.6, run), 1.0) * (1.0 - 0.5 * fallen)
+		if stays:  # No further than the water in the barnacle.
+			_pour.scale.y = minf(_pour.scale.y, maxf(0.05, _pour.position.y - game.pastimes.named("sea_room").mouth().y))
 		_pour.rotation.z = -0.22 * (1.0 - run)
 		_drip -= dt
 		if _drip <= 0.0:
 			_drip = 0.05
 			_drop(lip + Vector3(randf_range(-0.12, 0.05), -0.1, randf_range(-0.12, 0.12)), Vector3(randf_range(-0.7, -0.1), 0, randf_range(-0.3, 0.3)))
 	if _t > 2.3 and before <= 2.3:
-		wet(0.35, 1.3)
+		if not stays:
+			wet(0.35, 1.3)
+		_say_where()
 	if _t >= 3.3:
 		game.sound.effect("clay", 1.25, 0.35)
 		_empty()
@@ -597,6 +631,8 @@ func _show_nobody() -> void:
 
 
 func _empty() -> void:
+	_goes_in()  # Also when somebody was called away halfway.
+	_went = false
 	_clear()
 	stage = ROD
 	low = 0.0
@@ -823,7 +859,9 @@ func touched(event: InputEvent) -> void:
 			elif tapped and not _ignore:
 				tip()
 		elif stage == ROD and not _ignore:
-			if tapped:
+			if tapped and inside == "" and game.pastimes.named("sea_room").gap_to(event.position) < 1.0:
+				game.pastimes.named("sea_room").enter()
+			elif tapped:
 				_send(goal < 0.5)
 			elif _held:  # A little way is enough to say which way is meant.
 				var by := goal - _low_was
