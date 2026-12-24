@@ -98,6 +98,13 @@ func _initialize() -> void:
 				bad += 1
 				print("  %s: cannot walk to %s on the ice" % [place, t])
 		around(shore, place, shore.at, shore.can_walk, [])
+		for part: Shore in shore.drawn():  # The rooms in the hill, as they are seen by whoever is in there.
+			if part.place == Burrows.PLACE:
+				Burrows.cover(part, false)
+				Burrows.open_door(part, true)
+				Burrows.show_dug(part, Burrows.DIGS.size(), false)
+				shore.show_outside(false)
+				around(shore, part.place, shore.at, func(t: Vector2i) -> bool: return t.y < 0 and shore.can_walk(t), [])
 		person.reparent(root, false)
 		shore.free()
 	small_crabs()
@@ -239,7 +246,7 @@ func around(land: Node3D, place: String, middle: Callable, open: Callable, thing
 		for at: Vector3 in p[1]:
 			size = size.expand(at)
 	for x in range(-12, 24):
-		for y in range(-17, 24):
+		for y in range(-Shore.SIZE * 3, 24):
 			var t := Vector2i(x, y)
 			if not open.call(t):
 				continue

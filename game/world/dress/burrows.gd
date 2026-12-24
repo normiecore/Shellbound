@@ -40,6 +40,7 @@ static func dress(shore: Shore, _n: Nature) -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	Look.lighten_shadow(shore._look.put(m, rooms))
 	_door(shore, rooms)
+	_digs(shore, rooms)
 	await Cover.breath()
 	_hill(shore)
 	for f: Array in [[STOVE, 0.55], [Vector3(-1.5, FLOOR, -13.5), 0.75], [Vector3(-6.55, FLOOR, -15.05), 0.95], [Vector3(-3.0, FLOOR, -22.55), 1.1], [Vector3(6.5, FLOOR, -15.2), 0.8], [Vector3(6.6, FLOOR, -21.0), 0.95]]:
@@ -251,6 +252,25 @@ static func _door(shore: Shore, rooms: Node3D) -> void:
 	var door := shore._look.put(d, rooms, Burrows.FRAME - Burrows.ALONG * half.x)
 	Look.lighten_shadow(door)
 	shore.extras.door = door
+
+
+## What the player can help with: at each of these a heap of earth against the wall, and the hole that is there afterwards.
+static func _digs(shore: Shore, rooms: Node3D) -> void:
+	shore.extras.digs = []
+	for id: String in Burrows.DIGS:
+		var foot := shore.at(shore.spot(id)) + Vector3(0, 0, -0.42)
+		var heap := MeshKit.new(316)
+		Kit.mound(heap, foot + Vector3(0, 0, 0.12), Vector3(0.46, 0.62, 0.34))
+		var hole := MeshKit.new(317)
+		var round := Vector2(0.36, 0.38)
+		hole.tube([foot + Vector3(0, 0.40, 0.045), foot + Vector3(0, 0.40, 0.055)], [round.x, round.x], Color("2a1a12"), 20, 1)
+		Kit.ring(hole, foot + Vector3(0, 0.40, 0.07), Vector3.RIGHT, round, 0.05)
+		Kit.lantern(hole, foot + Vector3(0.56, 1.02, 0.10))
+		var nodes := [shore._look.put(heap, rooms), shore._look.put(hole, rooms)]
+		for node: Node3D in nodes:
+			Look.lighten_shadow(node)
+			node.visible = false
+		shore.extras.digs.append(nodes)
 
 
 # --- The hill -----------------------------------------------------------------------------------------------------------

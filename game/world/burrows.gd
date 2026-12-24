@@ -10,6 +10,7 @@ const SOLID := [[7, 8, "stove"], [6, 8, "stove"], [9, 8, "roots"], [10, 8, "burr
 	[4, 1, "shelf"], [5, 1, "shelf"], [7, 3, "shelf"], [7, 4, "shelf"], [3, 2, "shelf"],
 	[14, 8, ""], [14, 9, ""], [12, 10, ""],
 	[14, 2, "mound"], [14, 3, "mound"], [10, 2, "burrow_wall"], [10, 4, ""]]
+const DIGS := ["dig_1", "dig_2", "dig_3"]  ## Spots where the player can help with the digging, one after another.
 const DOOR := Vector2i(11, 9)
 const FRAME := Vector3(3.16, 1.65, -14.5)  ## The foot of the inner door's frame, in its middle.
 const ALONG := Vector3(0.309, 0, 0.951)  ## The way that frame runs. It is turned a little towards whoever looks in.
@@ -56,3 +57,11 @@ static func open_door(s: Shore, open: bool, quietly := false) -> void:
 	var t := s.create_tween()
 	s.extras.door_tween = t
 	t.tween_property(door, "rotation:y", to, SWING).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## How many of the burrows have been joined up, and whether there is earth waiting to be moved for the next one.
+static func show_dug(s: Shore, dug: int, asked: bool) -> void:
+	var digs: Array = s.extras.get("digs", [])
+	for i in digs.size():
+		digs[i][0].visible = asked and i == dug
+		digs[i][1].visible = i < dug

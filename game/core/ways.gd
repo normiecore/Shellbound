@@ -9,7 +9,7 @@ extends RefCounted
 ##   sound  what is heard on the way
 
 const ALL := {
-	"hill": {"ends": [["middle", "burrow"], ["burrows", "far_door"]], "after": [], "shut": "hill", "sound": "dig"},
+	"hill": {"ends": [["middle", "burrow"], ["burrows", "far_door"]], "after": [{"chapter": "doris:hers"}], "shut": "hill", "sound": "dig"},
 }
 ## For tests and pictures: ways that are open whatever has happened.
 static var early := []

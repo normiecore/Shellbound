@@ -348,8 +348,8 @@
   "extra": {"goal": "Pick up anything else you like", "say": "There's still {found} over here, by me, if you like."}
  },
  "ways": {
-  "hill": ["The burrow goes in a little way and stops at a door. The door is shut."],
-  "inner_door": ["This one is shut. Nobody answers.", "Still shut. There's a draught under it, so it goes somewhere."]
+  "hill": "The burrow goes in a little way and stops at a door. The door is shut.",
+  "dug": ["The earth falls away, and there is lamplight on the other side.", "Through. There's a draught along it, and a smell of toast.", "Through again. Somebody has hung a lamp in there already."]
  },
  "arrive": {
   "dunes": "The dunes. The wind goes over the top, and it is very quiet.",
