@@ -142,16 +142,17 @@ func case_the_touch_that_folds_settings_away_lifts_nothing() -> void:
 	var uid := int(sim.state.home.items[0].uid)
 	await spot(uid)
 	var at := func() -> Vector2: return on_screen(main.home.things[uid].global_position + Vector3(0, 0.15, 0))
-	for i in 6:  # Low on the screen, clear of Settings.
-		if at.call().y > 650.0 and at.call().y < 720.0:
+	var beside := Vector2(42, 560)  # At the left edge, clear of Settings however long it is.
+	for i in 6:
+		if at.call().distance_to(beside) < 18.0:
 			break
-		var by := Vector2(0, clampf(685.0 - at.call().y, -120.0, 120.0))
+		var by: Vector2 = (beside - at.call()).limit_length(120.0)
 		await two_fingers(Vector2(150, 400), Vector2(240, 400), Vector2(150, 400) + by, Vector2(240, 400) + by)
 		await wait(1.0)
 	var down: Vector2 = at.call()
 	check(int(main.hands.thing_at(down).get("uid", -1)) == uid, "a touch at %s meets the bench" % down)
 	await settings()
-	check(not main.hud._sheet.get_global_rect().grow(16).has_point(down), "it is beside Settings")
+	check(not main.hud._sheet.get_global_rect().grow(16).has_point(down), "%s is beside Settings, %s" % [down, main.hud._sheet.get_global_rect()])
 	touch(down, true)
 	await wait(0.6)
 	check(not main.hud.is_open(), "Settings are away")
