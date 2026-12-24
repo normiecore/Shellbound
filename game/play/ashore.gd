@@ -547,11 +547,11 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	near.sort_custom(func(a: String, b: String) -> bool: return game.screen_gap(shore.people[a].global_position + Vector3(0, 0.8, 0), at) < game.screen_gap(shore.people[b].global_position + Vector3(0, 0.8, 0), at))
 	for who: String in near:
 		if game.screen_gap(shore.people[who].global_position + Vector3(0, 0.8, 0), at) < game.REACH * 1.2:
-			game.walker.go([shore.spot(who)] as Array[Vector2i], true, func() -> void:
-				if game.shore and shore.people.has(who):
-					game.islanders.talk(who))
+			go_and_talk(who)
 			return
 	var other: float = game.stories.points(shore).reduce(func(least: float, p: Array) -> float: return minf(least, game.screen_gap(p[1], at)), INF)
+	if game.whereabouts.tap(at, minf(game.REACH * 1.2, minf(quiet, other))):
+		return
 	if game.wildlife.tap_ashore(at, minf(minf(minf(_secret_gap(secret, at) if secret else INF, other), quiet), game.chill.gap_to_find(at))):
 		return
 	for area: Shore in shore.parts():
@@ -559,8 +559,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 			if game.screen_gap(area.animal_middle(id), at) < minf(quiet, game.REACH * 1.2):
 				var lines: Array = game.words.creatures_ashore[id]
 				var looks := int(sim.state.places[area.place].get("looks", 0))
-				game.hud.say(lines[looks % lines.size()])
-				game.wildlife.touched(id)
+				game.wildlife.regular(area.animals[id], id, lines[looks % lines.size()])
 				sim.state.places[area.place].looks = looks + 1
 				game.sound.play("chirp")
 				return
@@ -647,6 +646,13 @@ func _standing_at(at: Vector2) -> Variant:
 				best = gap
 				found = tile
 	return found
+
+
+func go_and_talk(who: String) -> void:
+	var here: Shore = game.shore
+	game.walker.go([here.spot(who)] as Array[Vector2i], true, func() -> void:
+		if game.shore == here and here.people.has(who):
+			game.islanders.talk(who))
 
 
 ## A word about what stands there, once you are beside it. Never over somebody else's words.

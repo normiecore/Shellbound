@@ -48,6 +48,7 @@ class One:
 	var on_step := {}  ## Hopping up or down a ledge: {from, to, t}
 	var level := 0.0  ## Height of the water it is in.
 	var owed := 0.0  ## Seconds since it was last posed.
+	var held := false  ## Somebody is talking to it, so it stays.
 
 	func middle() -> Vector3:
 		return node.global_transform * Vector3(0, size * 0.4, 0)
@@ -468,6 +469,16 @@ func _note(one: One, seen: bool, dt: float) -> void:
 			one.seen_for = 0.6  # Somebody else is talking. In a moment, then.
 
 
+## It stops where it is and turns to whoever talks to it, until `held` is taken off.
+func hold(one: One, yaw: float) -> void:
+	one.held = true
+	if not one.path.is_empty():  # Or it would stand there in the middle of a stride.
+		one.path.clear()
+		_do(one, "swim" if one.spot in SWIMS else "rest", 1.0)
+	if one.spot in ["ground", "sand", "edge", "shallows", "afloat"]:
+		one.yaw = yaw
+
+
 func now_person() -> Vector3:
 	return _now.get("person", Vector3(99, 0, 99))
 
@@ -496,7 +507,7 @@ func _live(one: One, dt: float) -> void:
 	one.node.rotation.y = lerp_angle(one.node.rotation.y, one.yaw, 1.0 - exp(-dt * (2.2 if one.spot in SWIMS else 7.0)))
 	_take_to(one, dt)
 	if one.path.is_empty() and one.on_step.is_empty() and one.flight.is_empty():
-		one.wait -= dt
+		one.wait -= dt if not one.held else 0.0
 		if one.wait <= 0.0 and one.gentle_left <= 0.0:
 			_think(one)
 

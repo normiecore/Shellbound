@@ -9,7 +9,8 @@ const KINDS := [
 	{"id": "ringtail", "name": "White-tipped ringtail", "back": "7c6f66", "belly": "f1e9dc", "face": "8b7b6f", "snout": "85705f", "limb": "966b52", "hand": "b99486", "ear": "8b7568", "tail": "6b5a50", "root": "8a6a56", "tip": "f4efe4"},
 	{"id": "golden", "name": "Golden brushtail", "back": "d6b070", "belly": "f3e8cf", "face": "dfbf88", "snout": "cfa878", "limb": "d3ac6e", "hand": "dcae9e", "ear": "dcb98a", "tail": "c08c4c", "root": "d2a967", "chest": "cf9c5c"},
 ]
-const ABOUT := {"size": 0.46, "coat": "fur", "speed": 0.55, "stride": 0.34, "gait": "walk", "perch": true, "hidden": ["fruit"]}
+const ABOUT := {"size": 0.46, "coat": "fur", "speed": 0.55, "stride": 0.34, "gait": "walk", "perch": true, "hidden": ["fruit"],
+	"face": {"yaw": 0.50, "top": 0.14, "low": -0.10, "slant": 0.05}}
 
 
 static func build(a: Animal, kind: int) -> void:
@@ -43,19 +44,19 @@ static func build(a: Animal, kind: int) -> void:
 					c = c.lerp(belly, 0.7 * smoothstep(0.35, 0.0, absf(up + 0.05)) * smoothstep(0.03, 0.0, absf(p.z - 0.168)))
 				return belly.lerp(c, smoothstep(-0.70, -0.30, up)), 16, 10)
 	m.ball(Vector3(0, 0.203, 0.249), Vector3(0.0175, 0.012, 0.010), Color("d39a90") if k.id != "black" else Color("a87770"), 7, 5)
-	m.tube([Vector3(-0.031, 0.184, 0.225), Vector3(-0.014, 0.174, 0.247), Vector3(0, 0.180, 0.254), Vector3(0.014, 0.174, 0.247), Vector3(0.031, 0.184, 0.225)], [0.002, 0.0028, 0.0028, 0.0028, 0.002], Color("4a3530"), 4, 6)
+	Face.mouth(a, Vector3(0, 0.1835, 0.2545), [Vector3(0.012, 0.1765, 0.249), Vector3(0.026, 0.1800, 0.234), Vector3(0.037, 0.1900, 0.217)], 0.0032, Color("4a3530"), Vector3(0.014, 0.011, 0.010))
 	m.glow = 0.0
 	var tall := 0.62 if ring else 1.0
 	for s: float in [-1.0, 1.0]:
 		a.joint("ear_l" if s < 0 else "ear_r", Vector3(s * 0.050, 0.262, 0.118), "head")
 		a.loft([Vector3(s * 0.046, 0.254, 0.116), Vector3(s * 0.070, 0.254 + 0.036 * tall, 0.114), Vector3(s * 0.086, 0.254 + 0.070 * tall, 0.110)],
-				[Vector2(0.024, 0.011), Vector2(0.032, 0.011), Vector2(0.017, 0.007)], Color(k.ear), 8, 4)
+				[Vector2(0.024, 0.011), Vector2(0.032, 0.011), Vector2(0.017, 0.007)], Color(k.ear), 7, 3)
 		a.loft([Vector3(s * 0.051, 0.262, 0.126), Vector3(s * 0.071, 0.256 + 0.036 * tall, 0.1235), Vector3(s * 0.084, 0.254 + 0.062 * tall, 0.117)],
 				[Vector2(0.015, 0.005), Vector2(0.023, 0.005), Vector2(0.011, 0.004)], Color("d8a898") if k.id != "black" else Color("a37d74"), 6, 3)
 		if ring:  # A white patch behind each ear.
 			m.ball(Vector3(s * 0.062, 0.252, 0.098), Vector3(0.020, 0.020, 0.013), Color("f4efe4"), 7, 4)
 	a.on("head")
-	a.eyes(Vector3(0.053, 0.232, 0.172), 0.0175, null, Vector3(0.68, 0.22, 0.68))
+	Face.eyes(a, Vector3(0.0425, 0.2350, 0.1700), 0.0265, {"lid": face.darkened(0.08), "iris": Color("6b4429"), "yaw": ABOUT.face.yaw, "pupil": 0.74})
 	# Front legs with elbows, for washing and for holding things.
 	for s: float in [-1.0, 1.0]:
 		var leg := "leg_fl" if s < 0 else "leg_fr"
