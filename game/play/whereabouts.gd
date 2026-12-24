@@ -263,7 +263,7 @@ func talk(id: String) -> bool:
 		if shy > 0.0 and node.can("turn_away"):  # In their own way, for some.
 			s.ones[id].act = "turn_away"
 			shy = 0.0
-		s.hold(id, shy + (game.close.faces(s) if game.close.has_view() else atan2(s.to_local(game.person.global_position).x - node.position.x, s.to_local(game.person.global_position).z - node.position.z)))
+		s.hold(id, shy + game.close.faces(s))
 		_talked = id
 		_walk_over(s, node)
 		return true

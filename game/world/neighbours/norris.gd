@@ -29,6 +29,7 @@ const ACTS := {
 const CARRIES := [["carry", 9.0], ["check", 3.4], ["carry", 6.0], ["check", 3.4]]
 const QUIET := [["stand", 11.0], ["sigh", 2.6], ["stand", 8.0], ["sigh", 2.6]]
 const QUIET_ROUND := [[POST, 60.0], [BURROW, 40.0]]
+const ASKS_INES := [[BY_INES, 60.0]]  ## One of the things he has to say, Ines has a word to say about too.
 const BESIDE_WREN := Vector2i(9, 11)
 const DOOR := Vector2i(12, 8)  ## As far as Wren goes, and how far Norris does.
 const NEARLY := Vector2i(11, 9)
@@ -40,17 +41,20 @@ static func here(sim: Sim, place: String, light: String) -> Dictionary:
 		return {}
 	var at_home := sim.creature_step("penguin") == "settled" and light in ["dusk", "night"]
 	if place == "sounding_caves" and not at_home:
-		return {"norris": {"at": BURROW, "yaw": YAW[BURROW], "as": "penguin", "live": _go_about.bind(light, state(sim)), "mood": "sad" if state(sim) == "quiet" else ""}}
+		return {"norris": {"at": BURROW, "yaw": YAW[BURROW], "as": "penguin", "live": _go_about.bind(light, state(sim))}}
 	if walks_wren(sim, place, light):
 		return {"norris": {"at": BESIDE_WREN, "yaw": 0.6, "acts": ACTS[POST], "live": _see_home}}
 	return {}
 
 
-## "" on most days, "carries" while he has something to deliver, and "quiet" for the days after that until he has said why.
+## "" on most days, "ines" while his next news is for telling beside her, "carries" while he has something to deliver, and
+## "quiet" for the days after that until he has said why.
 static func state(sim: Sim) -> String:
 	if Named.is_told(sim, "norris", "ice"):
 		return "" if Named.is_told(sim, "norris", "told") else "quiet"
-	return "carries" if Named.is_told(sim, "norris", "presents") else ""
+	if Named.is_told(sim, "norris", "presents"):
+		return "carries"
+	return "ines" if Named.is_met(sim, "norris") and not Named.is_told(sim, "norris", "wants") else ""
 
 
 ## Whether he is in Washing Cove, being on his way anyway.
@@ -61,15 +65,17 @@ static func walks_wren(sim: Sim, place: String, light: String) -> bool:
 static func _go_about(spots: NeighbourSpots, one: NeighbourSpots.One, dt: float, person: Vector3, light: String, state_: String) -> void:
 	var m := one.minds
 	var quiet := state_ == "quiet"
-	var stops: Array = ROUND[light] if not quiet else QUIET_ROUND
+	var asks := state_ == "ines" and one.manner == "news"
+	var stops: Array = QUIET_ROUND if quiet else ASKS_INES if asks else ROUND[light]
+	one.mood = "sad" if quiet else ""
 	m.does = QUIET if quiet else CARRIES if state_ == "carries" else []
-	if m.get("light", "") != light or m.get("quiet", quiet) != quiet:
+	if m.get("light", "") != light or m.get("stops", stops) != stops:
 		var fresh := not m.has("light")
-		m.quiet = quiet
+		m.stops = stops
 		m.light = light
 		m.stop = 0
 		m.left = 0.0
-		if fresh and light == "dusk" and not quiet:  # Seen coming home.
+		if fresh and light == "dusk" and not quiet and not asks:  # Seen coming home.
 			one.node.visible = false
 			m.out = true
 			m.left = 4.0
@@ -86,7 +92,6 @@ static func _go_about(spots: NeighbourSpots, one: NeighbourSpots.One, dt: float,
 	var near := person.distance_to(one.node.position) < NeighbourSpots.SEES and one.node.visible
 	if near and one.manner == "news":  # He doesn't walk off with something to say.
 		return
-	m.quiet = quiet
 	m.left = float(m.left) - dt * (0.4 if near else 1.0)
 	if m.get("out", false) and one.manner == "news":
 		m.left = minf(m.left, 5.0)
