@@ -48,6 +48,10 @@ def fern_a():
     return _fern(1.08, .092, 1, "3a7d4c", "a3cf66", 10, 4)
 
 
+def fern_b():
+    return _fern(.68, .066, 6, "3f8450", "b2d670", 9, 3)
+
+
 def _flower(at, n, size, heart, petal, rim, sway, glow, great=True):
     """Five petals in one cupped dish that starts in the leaves, with a raised heart. Small ones have simpler petals."""
     x = unit(np.cross(n, [.2, .1, 1])); y = np.cross(n, x); many = 15 if great else 10; sides = 5 if great else 3
