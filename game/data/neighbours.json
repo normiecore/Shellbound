@@ -1800,6 +1800,277 @@
     "~ Keith is busy. He's just started being busy."
    ],
    "chapters": []
+  },
+  "marram": {
+   "name": "Marram",
+   "they": "she",
+   "animal": "quokka",
+   "at": "dunes",
+   "moves": "counts",
+   "loves": [
+    "pockets"
+   ],
+   "wont": [
+    "anything_over_the_ears"
+   ],
+   "chapters": [
+    {
+     "id": "met",
+     "after": [
+      {
+       "did": "marram:way",
+       "n": 1
+      }
+     ],
+     "says": [
+      "~ A quokka looks round the grass at your face, then your feet, then your hands.",
+      "Have you eaten? You look like somebody who says yes to that and hasn't. I'm Marram.",
+      "That's Nettle. That's Burr. Burr, we don't lick people.",
+      "Stay where I can see you, all of you. You as well."
+     ]
+    },
+    {
+     "id": "ears",
+     "after": [
+      {
+       "did": "marram:saw",
+       "n": 1
+      }
+     ],
+     "says": [
+      "That little one at your place. Somebody's been doing behind its ears. Was that you?",
+      "~ She starts to say something else, and tidies a tuft of grass that was tidy already.",
+      "Well. You've got nice hands. Take a leaf home for it. Not that one. That one."
+     ]
+    },
+    {
+     "id": "short",
+     "after": [
+      {
+       "heard": "marram:ears"
+      }
+     ],
+     "nights": 2,
+     "tender": "I'd like to tell you something about your little one. It's sad, and then it isn't. Is now all right?",
+     "says": [
+      "The sand came down in the night and we ran. I counted at the top, and I was one short.",
+      "I went back every day. Then one day there wasn't a way to go back by.",
+      "Its name was Burr. When this one came I gave him the name. I couldn't have it lying about not being used.",
+      "And it's had its own bowl all this time. I've been worried sick, and it's got a BOWL."
+     ]
+    },
+    {
+     "id": "room",
+     "after": [
+      {
+       "heard": "nettle:hand"
+      }
+     ],
+     "nights": 2,
+     "says": [
+      "It could come home to us. There's room. I've been making the room every night.",
+      "~ The little one leans on her for a long time. Then it comes and sits on your foot."
+     ],
+     "choice": {
+      "id": "room",
+      "ask": "What do you say?",
+      "options": [
+       {
+        "id": "visit",
+        "label": "We'll come and see you, often",
+        "says": [
+         "Often. Good. I was going to say every day. Often's fine. How often is often?"
+        ]
+       },
+       {
+        "id": "two",
+        "label": "It can have two homes",
+        "says": [
+         "Two. Yes. Then I've got somewhere to send the leaves. And you'll need a bigger bowl."
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "id": "over",
+     "after": [
+      {
+       "chapter": "marram:room"
+      }
+     ],
+     "nights": 3,
+     "says": [
+      "I let Burr go over the hill by himself this morning. I've only looked eleven times.",
+      "~ She looks.",
+      "Twelve. ...He's fine. Look at him. He's licking somebody."
+     ]
+    }
+   ],
+   "lines": [
+    "One, two. And you. Good.",
+    "It's going to blow later. I say that every day, and one day you'll thank me.",
+    "Sit down a minute. The sand'll still be there. That's the trouble with it.",
+    {
+     "after": [
+      {
+       "chapter": "marram:short"
+      }
+     ],
+     "say": "It's still so small. It never did grow when it was worried. Give it a week of that bowl."
+    },
+    {
+     "after": [
+      {
+       "chapter": "marram:short"
+      }
+     ],
+     "say": "One, two, three. I'd forgotten how it goes after two."
+    },
+    {
+     "after": [
+      {
+       "chose": "marram:room",
+       "is": "visit"
+      }
+     ],
+     "say": "You came. I wasn't watching the path. I was near the path, looking at it."
+    },
+    {
+     "after": [
+      {
+       "chose": "marram:room",
+       "is": "two"
+      }
+     ],
+     "say": "I've put some leaves by for the other house. It's most of a bush."
+    },
+    {
+     "after": [
+      {
+       "heard": "monty:told"
+      }
+     ],
+     "say": "Somebody told that Button about his mum, then. Good. They always know there's something."
+    },
+    {
+     "after": [
+      {
+       "heard": "agnes:night"
+      }
+     ],
+     "say": "All those little ones, straight into the sea, and nobody holding on to them. I had to sit down."
+    }
+   ]
+  },
+  "nettle": {
+   "name": "Nettle",
+   "they": "she",
+   "animal": "quokka",
+   "at": "dunes",
+   "moves": "rolls",
+   "loves": [
+    "yellow"
+   ],
+   "wont": [
+    "bell_ribbon"
+   ],
+   "chapters": [
+    {
+     "id": "met",
+     "after": [
+      {
+       "chapter": "marram:met"
+      }
+     ],
+     "nights": 0,
+     "says": [
+      "Has she counted you yet? She will. Try being two people, it really upsets her.",
+      "I'm Nettle. I'm the funny one. Burr thinks he is. He licked a cactus.",
+      "Want to see me go down that dune on my face?"
+     ]
+    },
+    {
+     "id": "joke",
+     "after": [
+      {
+       "chapter": "marram:ears"
+      }
+     ],
+     "says": [
+      "Your little one looked at me the whole time. I did the falling-over one. It didn't laugh.",
+      "Everybody laughs at the falling-over one.",
+      "~ She does it again. She looks to see if you're laughing. She doesn't look as if she's having fun."
+     ]
+    },
+    {
+     "id": "hand",
+     "after": [
+      {
+       "heard": "marram:short"
+      }
+     ],
+     "nights": 2,
+     "tender": "Can I say something that isn't a joke? I've only got the one. You can say no.",
+     "says": [
+      "Mum thinks she lost count. She didn't. I was holding its hand.",
+      "The hill was steep and I needed both of mine. I was going to take it again at the top.",
+      "I've been being funny ever since. It's a lot of work.",
+      "~ The little one has been listening. It hops over, and puts its paw in hers, and leaves it there."
+     ]
+    },
+    {
+     "id": "told_mum",
+     "after": [
+      {
+       "chapter": "marram:room"
+      }
+     ],
+     "says": [
+      "I told Mum. About the hand. I had a joke ready for after.",
+      "She said, 'You were only little yourself.' She'd known since that night.",
+      "She'd been waiting for me to be ready. I'd been waiting for her not to be sad. Nobody'd said a word for AGES.",
+      "So that was stupid. Want to go down the dune on our faces?"
+     ]
+    }
+   ],
+   "lines": [
+    "Knock knock. No, you say who's there. No, now it's gone cold.",
+    "I've named that dune Mum, because it keeps coming after us.",
+    "Burr's asleep. If you're quiet you can hear him being annoying.",
+    {
+     "after": [
+      {
+       "chapter": "nettle:hand"
+      }
+     ],
+     "say": "It fell over in front of me on purpose. It's doing my one. It's better than me."
+    },
+    {
+     "after": [
+      {
+       "chapter": "nettle:told_mum"
+      }
+     ],
+     "say": "I don't have to be funny today. I just am. It's a gift."
+    },
+    {
+     "after": [
+      {
+       "heard": "sid:rude"
+      }
+     ],
+     "say": "That gull told me I had a face like a scone. I'm keeping that. That's going in."
+    },
+    {
+     "after": [
+      {
+       "heard": "norris:told"
+      }
+     ],
+     "say": "I had a really good one about the penguin and the iceberg. I'm not going to do it."
+    }
+   ]
   }
  },
  "ties": {
@@ -2031,6 +2302,25 @@
      "after": [
       {
        "chapter": "norris:told"
+      }
+     ]
+    }
+   ]
+  },
+  "marram_nettle": {
+   "between": [
+    "marram",
+    "nettle"
+   ],
+   "stages": [
+    {
+     "id": "something_unsaid"
+    },
+    {
+     "id": "said",
+     "after": [
+      {
+       "chapter": "nettle:told_mum"
       }
      ]
     }

@@ -148,6 +148,9 @@ func whole_story() -> void:
 		for place: String in ["green_pool", "sounding_caves", "river_mouth", "washing_cove", "grass_shoulder"]:
 			sim.state.places[place] = {"visits": 1, "last_utc": T0}
 		sim.by_night = true
+		sim.mark_seen("told:cup")
+		sim.state.bond.days = 10
+		sim.state.home.items.append({"id": "bench", "from_place": "long_sand", "skin": null, "uid": 900, "tile": [0, 0], "turn": 0, "placed_utc": T0})
 		var night := 0
 		var sad := {}
 		var came := {}

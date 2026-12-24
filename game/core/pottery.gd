@@ -20,6 +20,10 @@ const GROWS := 1.42  ## How much larger it stands in the garden than on the whee
 const PLANTER := 0.150  ## Half the width of the smallest top a plant fits in, on the wheel.
 const CLAY := Color("c9714f")
 const COST := {"stone": 1}
+const MAKES := {"pot": "", "bowl": "clay_bowl", "nest": "clay_nest"}  ## What the clay can be for. A pot is one to plant in or a vase, whichever its shape is.
+const NEST_COST := {"stone": 1, "fibre": 2}  ## With something soft in it.
+const LOW_RIM := 0.205  ## As high as a bowl or a nest gets, or nobody small could reach in.
+const NEST_GROWS := 1.80
 
 
 ## A fresh lump, centred and waiting.
@@ -171,8 +175,28 @@ static func _known(id: Variant) -> String:
 	return id if id is String and (id == WHITE or Wardrobe.dyes().has(id)) else ""
 
 
-static func can_pay(sim: Sim) -> bool:
-	return COST.keys().all(func(m: String) -> bool: return int(sim.state.bag.materials.get(m, 0)) >= int(COST[m]))
+static func cost_of(makes: String) -> Dictionary:
+	return NEST_COST if makes == "nest" else COST
+
+
+static func can_pay(sim: Sim, makes := "pot") -> bool:
+	var cost := cost_of(makes)
+	return cost.keys().all(func(m: String) -> bool: return int(sim.state.bag.materials.get(m, 0)) >= int(cost[m]))
+
+
+## The same pot as a bowl: no higher than somebody small can reach, and open enough for a nose. So there is no wrong one.
+static func low(rings: Array) -> Array:
+	var by := minf(1.0, LOW_RIM / height(rings))
+	var out := rings.map(func(r: Array) -> Array: return [r[0] * by, r[1]])
+	for again in 6:
+		if out[-1][1] >= PLANTER - 0.0005 and height(out) <= LOW_RIM + 0.0005:
+			break
+		for i in range(RINGS - 3, RINGS):
+			out[i][1] = maxf(out[i][1], PLANTER + 0.012 * (i - RINGS + 2))
+		out = settle(out)
+		by = minf(1.0, LOW_RIM / height(out))
+		out = out.map(func(r: Array) -> Array: return [r[0] * by, r[1]])
+	return out
 
 
 ## What a pot is once it is fired: something to plant in, or something for one flower.
@@ -181,13 +205,16 @@ static func becomes(look: Dictionary) -> String:
 
 
 ## Takes the clay for it and puts the finished pot in the satchel. Returns it, or nothing without clay.
-static func fire(sim: Sim, look: Dictionary) -> Dictionary:
-	if not can_pay(sim):
+static func fire(sim: Sim, look: Dictionary, makes := "pot") -> Dictionary:
+	if not can_pay(sim, makes):
 		return {}
-	for m: String in COST:
-		sim.state.bag.materials[m] = int(sim.state.bag.materials[m]) - int(COST[m])
+	var cost := cost_of(makes)
+	for m: String in cost:
+		sim.state.bag.materials[m] = int(sim.state.bag.materials[m]) - int(cost[m])
 	var pot := tidy(look)
-	var item := {"id": becomes(pot), "from_place": sim.state.bag.material_sources.get("stone", sim.state.crab.place), "skin": null, "look": pot}
+	if makes != "pot":
+		pot = tidy(pot.merged({"rings": low(pot.rings)}, true))
+	var item := {"id": becomes(pot) if makes == "pot" else MAKES[makes], "from_place": sim.state.bag.material_sources.get("stone", sim.state.crab.place), "skin": null, "look": pot}
 	sim.state.bag.stored_items.append(item)
 	sim.dirty = true
 	return item

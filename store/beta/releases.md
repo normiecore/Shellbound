@@ -13,6 +13,9 @@ page is not about it.
 ## Next build
 
 New
+- Animals that live at your home can have a name, and each has a page. Somebody may turn up who needs a little looking after.
+- The sewing basket isn't only for you any more, and there are new things to sew. Somebody at home may have opinions about it.
+- A potter's wheel comes sooner, and makes more than pots.
 - In mind now keeps everything anybody has asked for or mentioned, under the place it belongs to, with its steps. What you finish moves to Done. It's in the satchel, and under the line at the top left.
 - New pictures on the round buttons.
 - Build upwards: a floor above your rooms, with a balcony if you like. The button is over the tray, on Walls.
@@ -25,7 +28,12 @@ New
 - What you do ashore can turn up at home.
 - Fewer animals at once, so there's time for the ones you know.
 - The people ashore have news about their neighbours, and somebody who has been sitting there all along has something to say.
+- What you do ashore can turn up at home, or leave you something.
 - Some of the animals have more of a face. Go up to one and see how it looks at you.
+- Undo, over the Build tray: go back over what you drew, a step at a time, with everything handed back.
+- Something you have just made, sown or coloured can be put back.
+- Plant a row of seeds with one touch each.
+- When several plants want something, touch one, and the button beside it does the rest.
 
 Fixed
 - Homes are safer if you play on two devices and only one has the update, or if the phone's clock was wrong.
@@ -33,11 +41,14 @@ Fixed
 - Turning the view no longer starts things or takes you away by accident.
 
 Please try
+- Give somebody at home a name. Do you want to look in on them the next day?
+- Sew something small, then see who else it would suit. Was it clear how to put it on them?
 - Look for something Nipper mentioned earlier. Was it where you expected?
 - Grow a few different plants and leave them a day. Did anything happen that you didn't expect?
 - Build a floor above, then go up and put something there. Was it clear how?
 - Look through the new walls and roofs. Did you know where to go for what they take?
 - Touch around the rod, then begin on purpose. Does each do what you meant?
+- Draw something at home, then change your mind. Was Undo where you looked for it?
 
 ## 20261224.1014
 

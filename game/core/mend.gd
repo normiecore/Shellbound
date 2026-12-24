@@ -44,12 +44,23 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		_keep(state.crabs.book, "crabs.book", said, func(b: Variant) -> bool: return b is Dictionary)
 		for id: String in state.crabs.book:
 			_fill(state.crabs.book[id], {"met_utc": 0.0, "met_at": "long_sand", "stamps": [], "glazes": []}, "crabs.book." + id, said)
+	Kin.mend(state, said)
 	if state.has("wardrobe"):
 		_only(state.wardrobe.items, "wardrobe.items", said, func(g: Variant) -> bool: return g is Dictionary and g.get("id") is String)
 		for g: Dictionary in state.wardrobe.items:
 			_fill(g, GARMENT, "wardrobe.items.%s" % g.id, said)
 			if g.at == "line" and not is_number(g.line_uid):
 				g.at = "basket"
+			if g.at == "friend" and not g.get("who") is String:
+				said.append("wardrobe.items.%s.who" % g.id)
+				g.at = "basket"
+			if g.at != "friend":
+				g.erase("who")
+		if state.wardrobe.has("loved"):
+			if not state.wardrobe.loved is Array:
+				said.append("wardrobe.loved")
+				state.wardrobe.loved = []
+			_only(state.wardrobe.loved, "wardrobe.loved", said, func(kind: Variant) -> bool: return kind is String)
 	if state.has("bond"):
 		_fill(state.bond, {"days": 0, "last": -1, "sum": 0, "left_utc": null}, "bond", said)
 		if not is_number(state.bond.left_utc):
@@ -122,10 +133,11 @@ static func _newer_parts(state: Dictionary, said: PackedStringArray) -> void:
 		if lying != null and not (lying is Dictionary and lying.get("id") is String and lying.get("tile") is Array and lying.tile.size() == 2 and lying.tile.all(is_number)):
 			said.append("links.seed")
 			state.links.seed = null
-		if state.links.get("seed_utc") != null and not is_number(state.links.seed_utc):
-			said.append("links.seed_utc")
-			state.links.seed_utc = null
-		state.links.merge({"seed": null, "seed_utc": null})
+		for key: String in ["seed_utc", "shells_utc"]:
+			if state.links.get(key) != null and not is_number(state.links[key]):
+				said.append("links." + key)
+				state.links[key] = null
+		state.links.merge({"seed": null, "seed_utc": null, "shells_utc": null})
 	if state.has("paintings"):
 		_only(state.paintings, "paintings", said, func(v: Variant) -> bool: return v is Dictionary and v.get("id") is String and is_number(v.get("w")) and is_number(v.get("h")) and v.get("dabs") is String)
 		if not is_number(state.get("paintings_made")):  # Counted on from the last, so that no two are ever the same one.
