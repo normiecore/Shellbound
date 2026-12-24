@@ -118,6 +118,7 @@ func the_bed() -> void:
 	main.beckon.asks = [main.neighbours.about] as Array[Callable]  # Olive, whose bubble hangs over the bed, has said it all.
 	main.walker.enter(PoolHome.BED_STAND, river.at, river.can_walk)
 	check(river.extras.has("bed") and main.whereabouts.node_of("button") != null, "he lies on the towels")
+	check(absf(main.whereabouts.node_of("button").global_position.y - river.extras.bed.global_position.y - 0.07) < 0.04, "and not in the ground under them")
 	await picture("bed")
 	await wait(2.0)
 	var spoon := on_screen(river.extras.bed.global_transform * Vector3(-0.50, 0.10, 0.30))
