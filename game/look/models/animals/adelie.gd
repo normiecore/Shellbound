@@ -9,7 +9,8 @@ const KINDS := [
 	{"id": "rockhopper", "name": "Rockhopper", "tall": 0.83, "wide": 0.92, "back": "414652", "head": "2b2b33", "bill": "b5563a", "low": "b5563a", "eye": "8a463e", "feet": "d9a79c", "tail": 0.085},
 	{"id": "king", "name": "King", "tall": 1.30, "wide": 1.10, "back": "7b8794", "head": "26252c", "bill": "2a282e", "low": "d98350", "eye": "4d3a2c", "feet": "37343a", "tail": 0.075},
 ]
-const ABOUT := {"size": 0.62, "coat": "feather", "speed": 0.38, "stride": 0.20, "gait": "waddle", "reach": 0.5, "hidden": ["pebble", "stone"]}
+const ABOUT := {"size": 0.62, "coat": "feather", "speed": 0.38, "stride": 0.20, "gait": "waddle", "reach": 0.5, "hidden": ["pebble", "stone"],
+	"face": {"yaw": 0.76, "top": 0.12}}
 const WHITE := Color("f4efe4")
 const GOLD := Color("e6b84a")
 const CALM := -2.51  ## For kit.glow: without the clay specks, which look like dirt on white.
@@ -79,18 +80,8 @@ static func build(a: Animal, kind: int) -> void:
 			[Vector3(0.0150, 0.004, 0.0120) * deep, Vector3(0.0110, 0.003, 0.0080) * deep, Vector3(0.0040, 0.002, 0.0030) * deep],
 			func(_u: float, v: float, _p: Vector3) -> Color: return low.lerp(dark, 0.9 * maxf(smoothstep(0.85, 0.95, v), smoothstep(0.12, 0.0, v))) if which == "king" else low, 6, 4)
 	a.on("head")
-	var look_at := Vector3(0.86, 0.10, 0.44)
-	var eye: Vector3 = at.call(0.0500, 0.5310, 0.0255)
-	var size := 0.0128 * big
-	a.joint("eyes", Vector3(0, eye.y, eye.z), "head")  # The white rings close with the eyes.
+	var eye: Vector3 = at.call(0.0445, 0.5310, 0.0255)
 	for s: float in [-1.0, 1.0]:
-		a.on("eyes")
-		var o := Vector3(look_at.x * s, look_at.y, look_at.z).normalized()
-		var here := Vector3(eye.x * s, eye.y, eye.z)
-		if which == "adelie":
-			m.tube([here - o * size * 1.2, here + o * size * 0.22], [size * 1.62, size * 1.42], WHITE, 12, 1)
-		elif which == "gentoo":
-			m.tube([here - o * size * 1.2, here + o * size * 0.22], [size * 1.44, size * 1.26], WHITE, 12, 1)
 		a.on("head")
 		if which == "king":  # The gold patch behind the ear, narrowing as it runs down towards the chest.
 			var patch := []
@@ -116,7 +107,8 @@ static func build(a: Animal, kind: int) -> void:
 		for i in 3:
 			var x := (i - 1) * 0.020
 			m.tube([at.call(x, 0.564 - absf(x) * 0.25, 0.012), at.call(x * 1.3, 0.590 - absf(x) * 0.6, -0.024), at.call(x * 1.5, 0.587 - absf(x) * 0.8, -0.056)], [0.0125, 0.0100, 0.0018], dark, 5, 3)
-	a.eyes(eye, size, Color(k.eye), look_at, 0.62)
+	# On two of them the lids are the white ring that they are known by.
+	Face.eyes(a, eye, 0.0190 * big, {"lid": WHITE if which in ["adelie", "gentoo"] else dark.lightened(0.10), "iris": Color(k.eye), "yaw": ABOUT.face.yaw, "pupil": 0.62})
 	m.glow = CALM
 	for s: float in [-1.0, 1.0]:
 		var side := "l" if s < 0.0 else "r"

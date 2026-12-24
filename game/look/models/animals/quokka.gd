@@ -6,7 +6,8 @@ const KINDS := [
 	{"id": "grey", "name": "Grey-brown", "back": "75685b", "belly": "c4b6a2", "face": "8d7d6b", "ear": "594c43"},
 	{"id": "ginger", "name": "Ginger", "back": "9a6a45", "belly": "dfc19a", "face": "ad7d54", "ear": "7a5238"},
 ]
-const ABOUT := {"size": 0.55, "coat": "fur", "speed": 1.5, "stride": 0.62, "gait": "hop", "hidden": ["leaf"]}
+const ABOUT := {"size": 0.55, "coat": "fur", "speed": 1.5, "stride": 0.62, "gait": "hop", "hidden": ["leaf"],
+	"face": {"yaw": 0.42, "smile": 0.10}}
 
 
 static func build(a: Animal, kind: int) -> void:
@@ -29,16 +30,14 @@ static func build(a: Animal, kind: int) -> void:
 			[Vector2(0.108, 0.104), Vector3(0.132, 0.108, 0.112), Vector3(0.100, 0.070, 0.082), Vector3(0.064, 0.044, 0.054)],
 			func(u: float, v: float, _p: Vector3) -> Color: return belly.lerp(face, smoothstep(-0.70, 0.0, Figure.up_of(u))).darkened(0.16 * smoothstep(0.62, 0.95, v) * smoothstep(-0.1, 0.6, Figure.up_of(u))), 14, 8)
 	m.ball(Vector3(0, 0.384, 0.312), Vector3(0.027, 0.019, 0.015), Figure.DARK, 7, 5)
-	# The mouth, turned up at both ends.
-	m.tube([Vector3(-0.056, 0.366, 0.262), Vector3(-0.026, 0.341, 0.304), Vector3(0, 0.349, 0.319), Vector3(0.026, 0.341, 0.304), Vector3(0.056, 0.366, 0.262)],
-			[0.004, 0.0055, 0.005, 0.0055, 0.004], Color("4a3530"), 4, 8)
+	Face.mouth(a, Vector3(0, 0.355, 0.3205), [Vector3(0.018, 0.346, 0.316), Vector3(0.040, 0.351, 0.300), Vector3(0.062, 0.371, 0.272)], 0.0058, Color("4a3530"), Vector3(0.024, 0.021, 0.016))
 	m.glow = 0.0
 	for s: float in [-1.0, 1.0]:
 		a.joint("ear_l" if s < 0 else "ear_r", Vector3(s * 0.078, 0.465, 0.120), "head")
 		m.ball(Vector3(s * 0.096, 0.484, 0.112), Vector3(0.042, 0.040, 0.024), Color(k.ear), 8, 5)
 		m.ball(Vector3(s * 0.098, 0.481, 0.126), Vector3(0.025, 0.025, 0.014), Color("c79a86"), 7, 4)
 	a.on("head")
-	a.eyes(Vector3(0.098, 0.418, 0.204), 0.0285)
+	Face.eyes(a, Vector3(0.063, 0.427, 0.206), 0.040, {"lid": face.lerp(back, 0.35), "iris": Color("7a4a2c"), "yaw": ABOUT.face.yaw})
 	# Little hands, held together in front.
 	for s: float in [-1.0, 1.0]:
 		var arm := "arm_l" if s < 0 else "arm_r"
