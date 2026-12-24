@@ -2,6 +2,10 @@
 
 A relaxed mobile game about making a home on the back of a giant hermit crab. Built with Godot.
 
+The game was first called Shellbound, and this repository had that name until 24 December 2026. The bundle ID
+`com.normiecore.shellbound`, the iCloud container and some names in the code keep it on purpose. Apple doesn't let the
+first two change, and players see none of them.
+
 - `game/` is the Godot 4.8 project. The rules are in `core/`,
   what the player does by touch in `play/`, the picture in `look/` and `world/`, and words and the satchel in `ui/`.
   Each can change without the others.
