@@ -12,10 +12,10 @@ const LIFT := 2.9  ## How far the garden is raised above the tray.
 const SLIP := 9.0  ## Points a finger slides on the tray before it pulls the row along.
 const STEP := 9.0  ## Points between the places looked at along a drag.
 const NAMES := {"boards": "Boards", "grass": "Grass", "sand": "Sand", "stone": "Stone", "moss": "Moss", "soil": "Soil", "water": "Pond", "path": "Path", "deck": "Decking", "checker_tile": "Checked", "mosaic": "Mosaic",
-	"wall_timber": "Timber", "wall_stone": "Stone", "wall_lime": "Plaster", "wall_reed": "Reed", "roof_shingle": "Shingles", "roof_tile": "Tiles", "roof_thatch": "Thatch", "roof_turf": "Turf", "roof_shell": "Shell", "wall_open": "Balcony", "stairs": "Stairs",
+	"wall_timber": "Timber", "wall_stone": "Stone", "wall_lime": "Plaster", "wall_reed": "Reed", "wall_shells": "Shells", "wall_clay": "Brick", "wall_glass": "Glass", "roof_shingle": "Shingles", "roof_tile": "Tiles", "roof_thatch": "Thatch", "roof_turf": "Turf", "roof_shell": "Shell", "roof_copper": "Copper", "roof_glass": "Glass", "wall_open": "Balcony", "stairs": "Stairs",
 	"side_door": "Door", "side_window": "Window", "side_wall": "Wall", "side_open": "Open"}
 const MATTER := {"boards": "wood", "stone": "stone", "water": "stone", "path": "stone", "deck": "wood", "checker_tile": "stone", "mosaic": "stone",
-	"wall_timber": "wood", "wall_stone": "stone", "wall_lime": "stone", "wall_reed": "wood", "roof_shingle": "wood", "roof_tile": "stone", "roof_thatch": "wood", "roof_shell": "stone", "wall_open": "wood", "remove_house": "wood"}
+	"wall_timber": "wood", "wall_stone": "stone", "wall_lime": "stone", "wall_reed": "wood", "wall_shells": "stone", "wall_clay": "stone", "wall_glass": "stone", "roof_copper": "stone", "roof_glass": "stone", "roof_shingle": "wood", "roof_tile": "stone", "roof_thatch": "wood", "roof_shell": "stone", "wall_open": "wood", "remove_house": "wood"}
 const TABS := ["Ground", "Walls", "Roof", "Doors"]
 const FLOORS := ["Go downstairs", "Go upstairs"]  ## What the button says while the other floor is drawn on.
 const TAB := 34.0  ## How high a tab stands out of the tray.
@@ -136,7 +136,11 @@ func open() -> void:
 ## What there is to choose from on this tab.
 func choices() -> Array:
 	match tab:
-		1: return House.WALLS.map(func(id: String) -> String: return "wall_" + id) + ([House.BALCONY] if is_high() else [])
+		1:
+			var walls := House.WALLS.map(func(id: String) -> String: return "wall_" + id)
+			if is_high():  # After those everybody can make, so that it's seen without pulling.
+				walls.insert(4, House.BALCONY)
+			return walls
 		2: return House.ROOFS.map(func(id: String) -> String: return "roof_" + id)
 		3: return House.SIDES.map(func(id: String) -> String: return "side_" + id) + (["stairs"] if not House.plan(game.sim).stairs.is_empty() else [])
 	return Groundwork.choices(game.sim)
@@ -465,6 +469,8 @@ func _finish() -> void:
 func _why() -> String:
 	var hints: Dictionary = game.words.hints
 	var short := stroke.short_of()
+	if short in Materials.FOUND:  # Where it is found is what they need to know.
+		return "%s %s" % [game.words.home.stuff[short], game.where_from(short)]
 	if short != "":
 		return hints.ground_short % Satchel.list({short: 1}).get_slice(" ", 1)
 	var said := {"most": hints.ground_most, "used": hints.land_used, "full": hints.house_full if is_high() else hints.ground_roots if what == "stone" else hints.land_full, "far": hints.ground_far,
@@ -518,11 +524,11 @@ func _widest() -> float:
 ## All of them side by side if they fit. Otherwise the last to show is cut in half, so that it's plain there are more.
 func _each() -> float:
 	var wide := _layer.get_viewport_rect().size.x - 16.0
-	var least := Paper.pt(14) * 3.7
+	var least := maxf(Paper.pt(14) * 3.7, CHIP)
 	var n := choices().size()
-	if wide / n >= least:
+	if wide / n >= least * 0.95:
 		return wide / n if tab > 0 else minf(CHIP, wide / n)
-	return wide / (floorf(wide / maxf(least, CHIP) - 0.5) + 0.5)
+	return wide / (floorf(wide / least - 0.5) + 0.5)
 
 
 func _head() -> float:
@@ -616,7 +622,7 @@ func _draw_tray() -> void:
 	var x := 12.0
 	var y := b.position.y + _head() * 0.5 + 2.0
 	var side := 24.0
-	for m: String in ["driftwood", "stone", "fibre"]:
+	for m: String in _purse():
 		if pictures.get(m):
 			_layer.draw_texture_rect(pictures[m], Rect2(x - 2.0, y - side * 0.5, side, side), false)
 		var n := str(int(bag.get(m, 0)) - int(after.get(m, 0)))
@@ -649,6 +655,15 @@ func _draw_tray() -> void:
 		_text(_plain, Vector2(box.position.x, line + Paper.pt(14)), _price(id), small, Paper.SOFT_INK, box.size.x)
 	if stroke and not stroke.tiles.is_empty():
 		_draw_pill()
+
+
+## What is counted at the top: what this is made of if that is found at one place only, and otherwise the plain three. There is
+## no room for all of them beside the buttons.
+func _purse() -> Array:
+	if not House.is_ours(what) or is_removing():
+		return Materials.PLAIN
+	var kinds := House.cost_of(_brush()).keys()
+	return kinds if kinds.any(func(m: String) -> bool: return m in Materials.FOUND) else Materials.PLAIN
 
 
 func _picture(id: String) -> Texture2D:

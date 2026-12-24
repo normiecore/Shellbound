@@ -1179,7 +1179,9 @@ func where_is(kind: String, now: float) -> Dictionary:
 		for place: String in near:
 			if has_lying(place, kind, now):
 				return {"how": "near", "place": place, "when": ""}
-	var best := ""
+	var best := Materials.home_of(kind)  # Which may be anywhere on the island.
+	if best != "" and has_lying(best, kind, now):
+		return {"how": "far", "place": best, "when": ""}
 	for place: String in [landing] + near:
 		if (int(content.places[place].spots.get(kind, 0)) > 0 or Patches.giving(self, place, kind) != "") and (best == "" or _more_at(place, kind, now) < _more_at(best, kind, now)):
 			best = place

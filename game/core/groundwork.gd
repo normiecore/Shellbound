@@ -358,7 +358,7 @@ class Stroke extends RefCounted:
 		for id: String in needs:
 			if int(_copy.state.bag.materials.get(id, 0)) < int(needs[id]):
 				return id
-		return ""
+		return House.FLOOR.keys()[0] if what.begins_with("wall_") else ""  # For the floor under it.
 
 	## Does it to the home itself. Returns the tiles that changed.
 	func finish(sim: Sim, now: float) -> Array[Vector2i]:
