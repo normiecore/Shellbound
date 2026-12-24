@@ -243,7 +243,7 @@ func _process(dt: float) -> void:
 		_sheet.dark = dark
 		_sheet.lay(_bubble_room(), dt)
 	if _sheet:
-		_sheet.modulate.a = move_toward(_sheet.modulate.a, 1.0, dt * 4.0)
+		_sheet.modulate.a = 0.0 if _sheet is Bubble and _sheet.is_early() else move_toward(_sheet.modulate.a, 1.0, dt * 4.0)
 	_bump = move_toward(_bump, 0.0, dt * 3.0)
 	dial.modulate.a = move_toward(dial.modulate.a, float(_dial_on and framing and _sheet == null), dt * 4.0)
 	cog.modulate.a = move_toward(cog.modulate.a, float(_dial_on and (not is_open() or _sheet is SettingsFold) and not cloth.open and not building and not framing), dt * 4.0)
@@ -761,6 +761,7 @@ func open_settings(version: String, options: Dictionary, act: Callable) -> void:
 	for row: Array in [["sound", "Sound: " + on.call(options.sound)], ["music", "Music: " + on.call(options.get("music", true))],
 			["labels", "Labels: " + on.call(options.labels)], ["ideas", "Ideas: " + on.call(options.ideas)],
 			["text", "Text: " + ["normal", "larger", "largest"][Paper.nearest(options.text)]], ["still", "Movement: " + ("less" if options.still else "full")],
+			["zoom", "Talking up close: " + ("zoom" if options.get("zoom", false) else "melt")],
 			["hand", "Satchel: " + ("left" if options.get("left_hand", false) else "right")]]:
 		fold.add_switch(row[0], row[1], act.bind(row[0]))
 	fold.add_gap()

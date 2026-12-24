@@ -13,7 +13,7 @@ const FOOT := Color("b98a5c")  ## The bare clay under the glaze.
 const CELL := 72.0  ## Room for one, in points. The largest is a time of day.
 const ACROSS := 8
 const SHARP := 3.0
-const MARKS := ["sound", "music", "labels", "ideas", "text", "still", "hand", "down", "right", "left", "ask", "tick"]
+const MARKS := ["sound", "music", "labels", "ideas", "text", "still", "zoom", "hand", "down", "right", "left", "ask", "tick"]
 
 static var sheet: Texture2D
 static var _place := {}
@@ -160,6 +160,10 @@ static func _mark(on: CanvasItem, what: String, at: Vector2, r: float, ink: Colo
 				for i in 13:
 					wave.append(Vector2(-0.92 + i * 0.153, y + 0.17 * sin(i * TAU / 6.0)))
 				line.call(wave, w * 0.85)
+		"zoom":  # A bubble with somebody close behind it.
+			shape.call([Vector2(-0.92, -0.72), Vector2(0.92, -0.72), Vector2(0.92, 0.36), Vector2(0.02, 0.36), Vector2(-0.34, 0.88), Vector2(-0.40, 0.36), Vector2(-0.92, 0.36)])
+			for x: float in [-0.46, 0.0, 0.46]:
+				dot.call(x, -0.18, 0.14, behind)
 		"hand":  # A thumb on a phone's edge.
 			line.call([Vector2(-0.52, -0.92), Vector2(0.52, -0.92), Vector2(0.52, 0.92), Vector2(-0.52, 0.92), Vector2(-0.52, -0.92)], w * 0.8)
 			dot.call(0.16, 0.50, 0.24)

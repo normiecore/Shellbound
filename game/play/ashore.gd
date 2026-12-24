@@ -135,7 +135,7 @@ func step(dt: float) -> void:
 		_left = left
 		var busy: bool = game.crabs.busy() or game.hud.is_open() or game.mode != game.Mode.SHORE  # Never over somebody being met, or a talk.
 		for shore: Shore in land().parts():
-			shore.glimmer(game.time(), _lying if shore == part() and not busy else 0.0, _wants, game.less_motion())
+			shore.glimmer(game.time(), _lying if shore == part() and not busy and not game.close.has_view() else 0.0, _wants, game.less_motion())
 		land().animate(game.time(), dt, game.person.position if game.shore else Vector3(99, 0, 99))
 	_mark_hook()
 	if game.mode == game.Mode.SHORE:

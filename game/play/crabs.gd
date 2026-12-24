@@ -465,7 +465,7 @@ func _rock(_dt: float) -> void:
 	mesh.position.y = 0.14 * absf(sin(wake * 9.0)) * float(wake < 0.7) if meant else 0.0
 	var star: MeshInstance3D = shell.get_node("star")
 	var s := (wake - 1.1) / 0.85
-	star.visible = s > 0.0 and s < 1.0
+	star.visible = s > 0.0 and s < 1.0 and not game.close.has_view()
 	if star.visible:
 		star.scale = Vector3.ONE * maxf(0.01, sin(s * PI))
 

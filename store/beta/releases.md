@@ -17,7 +17,7 @@ New
 - The sewing basket isn't only for you any more, and there are new things to sew. Somebody at home may have opinions about it.
 - A potter's wheel comes sooner, and makes more than pots.
 - In mind now keeps everything anybody has asked for or mentioned, under the place it belongs to, with its steps. What you finish moves to Done. It's in the satchel, and under the line at the top left.
-- What animals and people say stands in a bubble over their heads. Touch to go on.
+- What animals and people say stands in a bubble over their heads, and the view melts gently to a closer one. Touch to go on. Settings has a slow zoom instead, for those who like one.
 - A small bubble over somebody's head means they have something new to say.
 - New pictures on the round buttons.
 - Build upwards: a floor above your rooms, with a balcony if you like. The button is over the tray, on Walls.

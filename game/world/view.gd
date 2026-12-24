@@ -77,6 +77,8 @@ var veil := 0.0  ## How dark the picture is, for something that dims the light.
 var held := 0.0  ## How much of the old picture still lies over the new one, 1 to 0. See Look.keep_picture().
 var keep := Callable()  ## Keeps the picture as it is now.
 var _keeps := false
+var _melt := MELT
+var _flies := false
 var _anew := false  ## A view has been made up on the spot since the last frame.
 var framed := {}  ## A view made up on the spot, used while `shot` is "framed". It has the same parts as those in SHOTS.
 var reach := []  ## How far that one lets the player go, as in LIMITS, or nothing if it can't be moved.
@@ -177,10 +179,46 @@ func frame(what: Dictionary, how_far := []) -> void:
 		blink()
 
 
+## What the player's own hand has done to this view, to give to unframe() later.
+func kept() -> Dictionary:
+	return {"turn": turn, "tilt": tilt, "zoom": zoom, "slide": slide}
+
+
+## Back from such a view to the one before, just as the player had it, from wherever it is now.
+func unframe(to: String, was: Dictionary) -> void:
+	shot = to
+	framed = {}
+	reach = []
+	turn = was.turn
+	tilt = was.tilt
+	zoom = was.zoom
+	slide = was.slide
+	if not _now.is_empty():
+		_now.yaw = wrapf(_now.yaw + _hand.turn - turn, -PI, PI)
+		_now.pitch += _hand.tilt - tilt
+		_now.distance *= _hand.zoom / zoom
+		_now.lift *= minf(_hand.zoom, 1.0) / minf(zoom, 1.0)
+	_hand = {"turn": turn, "tilt": tilt, "zoom": zoom}
+	_focus += _slide - slide
+	_slide = slide
+
+
 ## The picture melts into the next view, for places too far apart to swing between. It never goes dark on the way: a quick
-## dark moment is a flash, and those are worse for some people than the movement. The old one is held for `seconds`.
-func blink(seconds := BLINK) -> void:
-	_fade_in = seconds
+## dark moment is a flash, and those are worse for some people than the movement.
+## The old picture is held for so many seconds, for whatever has to be made ready behind it, and then takes `melts` to go.
+func blink(holds := BLINK, melts := MELT) -> void:
+	_fade_in = holds
+	_melt = melts
+
+
+## Whether the old picture is still held, and nothing of the next view can be seen yet.
+func is_leaving() -> bool:
+	return _fade_in > 0.0
+
+
+## The next change of view is flown, however wide, because the player has asked for that.
+func fly() -> void:
+	_flies = true
 
 
 ## What the player's hand has done becomes part of where the view starts from.
@@ -283,12 +321,13 @@ func follow(dt: float, base_yaw: float, focus: Vector3) -> void:
 func _melts(dt: float, base_yaw: float) -> bool:
 	veil = move_toward(veil, 0.0, dt / 0.30)
 	if (_anew or shot != _shown_shot) and _shown_shot != "" and not _fresh and _fade_in <= 0.0:
-		if still or absf(wrapf(base_yaw + want().yaw + turn - _yaw - _now.yaw - _hand.turn, -PI, PI)) > WIDE:
+		if not _flies and (still or absf(wrapf(base_yaw + want().yaw + turn - _yaw - _now.yaw - _hand.turn, -PI, PI)) > WIDE):
 			blink()
 	_shown_shot = shot
 	_anew = false
+	_flies = false
 	if _fade_in <= 0.0:
-		held = move_toward(held, 0.0, dt / MELT)
+		held = move_toward(held, 0.0, dt / _melt)
 		return false
 	if not _keeps:
 		_keeps = true
