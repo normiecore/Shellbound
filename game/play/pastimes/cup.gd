@@ -780,6 +780,11 @@ func on_water(at: Vector2) -> Vector3:
 	return Vector3(hit.x, 0, hit.z)
 
 
+## Down into the sea, while it hangs there. Up again comes by itself, and somebody pulling says when.
+func trail() -> Dictionary:
+	return {"id": "cup", "path": across([[0.62, 0.34], [0.62, 0.60]])} if stage == ROD and inside == "" and goal == 0.0 and low < 0.05 else {}
+
+
 func touched(event: InputEvent) -> void:
 	var away := _idle
 	_idle = 0.0

@@ -224,6 +224,11 @@ func hear(what: String, pitch := 1.0, loud := 0.4) -> void:
 # --- The thumb --------------------------------------------------------------------------------------------------------
 
 
+## The chain upwards, and then the same all the way down.
+func trail() -> Dictionary:
+	return {"id": "plug", "path": across([[0.5, 0.62], [0.5, 0.36]]), "any": true} if stage != THERE and goal < 1.0 else {}
+
+
 func touched(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
