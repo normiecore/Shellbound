@@ -12,6 +12,7 @@ import mesh_file
 COPIES = 2  # Raise this when a change in this file should rebuild every model.
 STEPS = [.003, .005, .009, .015, .026, .045, .075, .13]  # Metres a simpler copy may be off. The same list is in look/join.gd.
 ABSOLUTE, PRUNE = 4, 8
+WIDE = 12   # Metres. What dresses a whole beach is this wide. Its simpler copies are only drawn from another place, so they may differ more.
 
 # The package forgets to say what this one takes.
 simplifier.lib.meshopt_simplifyWithAttributes.restype = c_size_t
@@ -217,7 +218,8 @@ def file_of(m, recipe):
 def work(job):
     from improve_meshes import improve
     file, m = job
-    return finish(improve(m), budget=m.get('most', 0)) | {'file': file, 'sign': signature(m)}
+    wide = WIDE < float(np.ptp(m['points'], axis=0).max()) < 100
+    return finish(improve(m), **(dict(ease=.5, most=.1) if wide else {}), budget=m.get('most', 0)) | {'file': file, 'sign': signature(m)}
 
 
 if __name__ == '__main__':

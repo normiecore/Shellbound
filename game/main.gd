@@ -503,6 +503,8 @@ func _process(dt: float) -> void:
 	close.step(dt)
 	beckon.step(dt)
 	_aim_view(dt)
+	_leave_out_hidden()
+	crab.leave_out_unseen(view)
 	hands.step(dt)
 	chores.step(dt)
 	arrange.step(dt)
@@ -731,6 +733,16 @@ func _look_over(at: Vector3) -> float:
 	return shore.sight_floor(here.x, here.z)
 
 
+## The parts of the island that hills hide from here aren't drawn.
+func _leave_out_hidden() -> void:
+	if mode in [Mode.SHORE, Mode.PASTIME] and shore:
+		island.seen_from(shore.place)
+	elif mode == Mode.HOME and not crab_is_moving() and view.shot in ["home", "close"] and view.settled():
+		island.seen_from_home(sim.state.crab.place, view.looks_down())
+	else:
+		island.seen_from("")
+
+
 func _aim_view(dt: float) -> void:
 	var base := Transform3D(Basis(Vector3.UP, crab.yaw()), Vector3(crab.position.x, 0, crab.position.z))
 	if walker.is_walking() and not hands.busy():  # Setting off brings the player back to the middle.
@@ -852,7 +864,7 @@ func set_mode(to: Mode) -> void:
 	elif to not in [mode, Mode.MOVING]:
 		view.recentre()
 	mode = to
-	island.seen_from(shore.place if to in [Mode.SHORE, Mode.PASTIME] and shore else "")
+	_leave_out_hidden()
 	travel.touched()
 	hud.show_dial(to not in [Mode.WAKING, Mode.NAMING, Mode.LOADING, Mode.VISITING])
 	hud.show_satchel(to in [Mode.HOME, Mode.SHORE, Mode.VISITING] or (to == Mode.PROW and not sim.state.bag.gifts.is_empty()))
