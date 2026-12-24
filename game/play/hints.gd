@@ -191,6 +191,7 @@ func step(dt: float) -> void:
 		_visit = int(game.sim.state.visit.number)
 		_runs.clear()
 		_lost.clear()
+		shown = ""
 	_since += dt
 	_again_in -= dt
 	if not _down.is_empty():  # Whoever has a finger down is trying something already.
