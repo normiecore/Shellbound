@@ -149,7 +149,7 @@ func at_home() -> void:
 	await tap_at(on_screen(pal().middle()))
 	await wait(1.0)
 	check(float(c.shared) > was, "a pat counts as time together: %s" % c)
-	check(main.close.has_view() and main.hud.has_bubble(), "it is seen up close")
+	check(main.close.is_on() and main.hud.has_bubble(), "it answers")
 	await tap_at(Vector2(200, 780))
 	await until(func() -> bool: return not main.close.is_on() and main.view.shot == "home", "one touch beside it goes back")
 	await wait(1.5)

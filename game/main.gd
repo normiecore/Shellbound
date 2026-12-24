@@ -55,6 +55,7 @@ var quiet := Quiet.new(self)
 var pastimes := Pastimes.new(self)
 var islanders := Islanders.new(self)
 var wildlife := AnimalPlay.new(self)
+var kin := KinPlay.new(self)
 var together := Together.new(self)
 var crab_button := CrabButton.new(self)
 var moods := CrabMoods.new(self)  ## The giant crab's.
@@ -129,7 +130,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, quiet, pastimes, together, moods, cups, sites, hopes, bond, links, space, close, beckon]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, build, dressing, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, quiet, pastimes, together, moods, cups, sites, hopes, bond, links, space, close, beckon]:
 		add_child(part)
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
@@ -240,6 +241,7 @@ func _start(begin_again := false) -> void:
 	weather.begin()
 	islanders.begin()
 	wildlife.begin()
+	kin.begin()
 	cups.begin()
 	bond.begin()
 	if sim.seen("water") and not sim.seen("nipper"):
@@ -512,6 +514,7 @@ func _process(dt: float) -> void:
 	quiet.step(dt)
 	islanders.step(dt)
 	wildlife.step(dt)
+	kin.step(dt)
 	links.step(dt)
 	nipper.step(dt)
 	noticing.step(dt)
@@ -654,6 +657,7 @@ func _come_back(now: float) -> void:
 	bond.begin()
 	_approach = 0.0  # It has long walked in, and may even have gone on from there.
 	wildlife.begin()
+	kin.begin()
 	var pose := crab_pose()
 	crab.jump_to(pose[0], pose[1])
 	set_mode(Mode.HOME)
@@ -728,7 +732,7 @@ func _aim_view(dt: float) -> void:
 	view.ground = _floor_under
 	view.sight = _look_over if shore else Callable()
 	view.v_offset = lerpf(view.v_offset, -maxf(hands.lift_view(), build.lift_view()) * view.zoom if mode == Mode.HOME else 0.0, 1.0 - exp(-dt * 6.0))
-	if quiet.aims(dt) or close.aims(dt):
+	if quiet.aims(dt):
 		pass
 	elif mode == Mode.PASTIME:
 		pastimes.aim(dt)
@@ -763,8 +767,7 @@ func _aim_view(dt: float) -> void:
 		var there := middle.lerp(person.global_position, clampf(1.5 - view.zoom, 0.5, 1.0))
 		view.follow(dt, crab.yaw(), there + Vector3(0, 0.4, 0))
 	view.pace = lerpf(view.pace, 2.2, 1.0 - exp(-dt * 0.8))
-	var seen := close.node.global_position + Vector3(0, 0.4, 0) if close.has_view() else shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO
-	look.keep_clear(view.position, seen, close.has_view() or view.shot in ["shore", "pool", "dunes", "frogs", "lamps", "vanes", "hut", "behind", "cliff", "cave"] or view.shot == "framed" and view.framed.get("clear", false))
+	look.keep_clear(view.position, shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO, view.shot in ["shore", "pool", "dunes", "frogs", "lamps", "vanes", "hut", "behind", "cliff", "cave"] or view.shot == "framed" and view.framed.get("clear", false))
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - dt)
 		view.position += Vector3(sin(_time * 31.0), sin(_time * 37.0 + 1.0), 0) * 0.07 * minf(_shake, 1.0)
@@ -1267,11 +1270,15 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		sound.play("tap")
 		view.recentre()
 		return
+	if kin.tap_home(at, minf(REACH * 0.75, hands.gap_to_thing - 6.0)):
+		return
 	if wildlife.tap_home(at, minf(REACH * 0.75, hands.gap_to_thing - 12.0)):
 		return
 	# Moths sleep on the lantern and frogs sit in the bowl, and it is mostly the lantern or the bowl that is wanted.
 	for id: String in home.animals:
 		if id != Residents.CRABLETS and home.animals[id].visible and screen_gap(home.animal_middle(id), at) < minf(REACH * 0.75, hands.gap_to_thing - 12.0) and not hands.hides(home.animal_middle(id)):
+			if kin.touch_settled(id):
+				return
 			wildlife.regular(home.animals[id], id, Sayings.turn(sim, "touch " + id, words.creatures_home[id][sim.creature_step(id)]))
 			sound.play("chirp")
 			return

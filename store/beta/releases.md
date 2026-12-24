@@ -13,6 +13,8 @@ page is not about it.
 ## Next build
 
 New
+- Animals that live at your home can have a name, and each has a page. Somebody may turn up who needs a little looking after.
+- A potter's wheel comes sooner, and makes more than pots.
 - In mind now keeps everything anybody has asked for or mentioned, under the place it belongs to, with its steps. What you finish moves to Done. It's in the satchel, and under the line at the top left.
 - New pictures on the round buttons.
 - Build upwards: a floor above your rooms, with a balcony if you like. The button is over the tray, on Walls.
@@ -24,7 +26,7 @@ New
 - Plants that are ready to pick are easier to spot.
 - What you do ashore can turn up at home.
 - Somebody at home would like a word. They've been meaning to introduce themselves.
-- Touch an animal or somebody on the island to talk to them up close. One touch beside them takes you back.
+- What animals and people say stands in a bubble over their heads. Touch to go on.
 - A small bubble over somebody's head means they have something new to say.
 - Some of the animals have more of a face. Go up to one and see how it looks at you.
 
@@ -36,12 +38,13 @@ Fixed
 
 Please try
 - Say hello to everybody who waves at you. Could you tell afterwards who is who?
+- Give somebody at home a name. Do you want to look in on them the next day?
 - Look for something Nipper mentioned earlier. Was it where you expected?
 - Grow a few different plants and leave them a day. Did anything happen that you didn't expect?
 - Build a floor above, then go up and put something there. Was it clear how?
 - Look through the new walls and roofs. Did you know where to go for what they take?
 - Touch around the rod, then begin on purpose. Does each do what you meant?
-- Talk to somebody, then go back to what you were doing. Was it easy to read, and did the closer view feel right?
+- Talk to somebody, then go back to what you were doing. Was it easy to read, and plain who was speaking?
 
 ## 20261224.1014
 

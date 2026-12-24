@@ -299,7 +299,7 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 	for key: Variant in look:
 		var value: Variant = look[key]
 		match key:
-			"up", "hung", "open", "sand", "scoops", "builds", "read":
+			"up", "hung", "open", "full", "sand", "scoops", "builds", "read":
 				if value is bool:
 					out[key] = value
 				elif is_number(value):

@@ -10,12 +10,14 @@ extends Control
 signal changed  ## The clay is not as it was saved.
 signal done
 signal kept
+signal turned_into  ## The clay is for something else now.
 signal felt(speed: float)  ## A finger is moving the clay, for sound and wobble. Metres a second.
 
 const CREAM := Color("fff4dc")
 const THREAD := Color("e7c98c")
 const DYE := Color("1f4a55")
 const NIGHT := Color("0d2230")
+const NAMES := {"pot": "A pot", "bowl": "A bowl", "nest": "A nest"}
 const SLIP := 12.0  ## Points a finger may slide and still be a touch.
 const DROP := 54.0  ## Room for one colour.
 const PICK := 58.0  ## Room for one of the three pots.
@@ -26,6 +28,8 @@ var bands := []
 var colours := []
 var chosen := 0  ## 0 is the whole pot, 1 and 2 are the stripes.
 var help := ""
+var makes := "pot"  ## What the clay is for, one of Pottery.MAKES.
+var could := []  ## What it could be for. With fewer than two there is nothing to choose, and nothing is shown.
 var place := Callable()  ## Height on the wheel to a point on the screen.
 var scale_to := 0.001  ## Metres of clay in a point of screen, at the wheel.
 var closing := false
@@ -80,6 +84,27 @@ func keep_box() -> Rect2:
 	return Rect2(size.x - wide - 14.0, picks_box().position.y + 4.0, wide, 54.0)
 
 
+## What it is for, as a row of words over the pots.
+func makes_box() -> Rect2:
+	return Rect2(10, picks_box().position.y - 52.0, minf(size.x - 20.0, 318.0), 44.0) if could.size() > 1 else Rect2(picks_box().position, Vector2.ZERO)
+
+
+func make_box(i: int) -> Rect2:
+	var all := makes_box()
+	return Rect2(all.position + Vector2(all.size.x / could.size() * i, 0), Vector2(all.size.x / could.size(), all.size.y)).grow_individual(-3, 0, -3, 0)
+
+
+## Turns the clay into something else. A bowl and a nest are low, so a tall pot comes down for it.
+func make(what: String) -> void:
+	if what == makes or what not in could:
+		return
+	makes = what
+	if what != "pot":
+		rings = Pottery.low(rings)
+	turned_into.emit()
+	changed.emit()
+
+
 func colour_middle(i: int) -> Vector2:
 	return Vector2(12.0 + DROP * (i + 0.5) - _slide, colours_box().position.y + 31.0)
 
@@ -116,6 +141,8 @@ func _begin(at: Vector2) -> void:
 		_on = "colours"
 	elif picks_box().has_point(at):
 		_on = "pick"
+	elif makes_box().has_point(at):
+		_on = "makes"
 	elif keep_box().grow(6).has_point(at):
 		_on = "keep"
 		_press = 1.0
@@ -153,6 +180,8 @@ func _shape(by: Vector2) -> void:
 	elif absf(by.y) > absf(by.x) * 1.6:
 		by.x *= 0.25
 	rings = Pottery.push(rings, _grip, -by.y * scale_to, by.x * _side * scale_to)
+	if makes != "pot":
+		rings = Pottery.low(rings)
 	help = ""
 	felt.emit(by.length() * scale_to)
 	changed.emit()
@@ -175,6 +204,7 @@ func _end(at: Vector2) -> void:
 			if i >= 0 and i < colours.size():
 				_paint(colours[i])
 		"pick": _choose(clampi(floori((at.x - picks_box().position.x) / PICK), 0, 2))
+		"makes": make(could[clampi(floori((at.x - makes_box().position.x) / makes_box().size.x * could.size()), 0, could.size() - 1)])
 		"keep": kept.emit()
 		"away": done.emit()
 		"clay":
@@ -222,10 +252,18 @@ func _process(dt: float) -> void:
 
 
 func _draw() -> void:
-	var top := picks_box().position.y - 26.0
+	var top := makes_box().position.y - 26.0
 	draw_polygon([Vector2(0, top - 70.0), Vector2(size.x, top - 70.0), Vector2(size.x, size.y), Vector2(0, size.y)], [Color(NIGHT, 0.0), Color(NIGHT, 0.0), Color(NIGHT, 0.82), Color(NIGHT, 0.82)])
 	for i in 3:
 		_draw_pick(i)
+	for i in could.size() if could.size() > 1 else 0:
+		var box := make_box(i)
+		var on: bool = could[i] == makes
+		draw_style_box(Paper.box(CREAM if on else Color(DYE, 0.75), 21), box)
+		var points := Paper.pt(19)
+		while points > 11 and _font.get_string_size(NAMES[could[i]], HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > box.size.x - 14.0:
+			points -= 1
+		draw_string(_font, Vector2(box.position.x, box.get_center().y + points * 0.32), NAMES[could[i]], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, points, DYE if on else CREAM)
 	for i in colours.size():
 		var at := colour_middle(i)
 		if at.x < -DROP or at.x > size.x + DROP:
@@ -248,7 +286,7 @@ func _draw() -> void:
 	if help != "":
 		var points := Paper.pt(20)
 		var high := _font.get_multiline_string_size(help, HORIZONTAL_ALIGNMENT_CENTER, size.x - 40.0, points).y
-		var from := Vector2(20, picks_box().position.y - 14.0 - high + _font.get_ascent(points))
+		var from := Vector2(20, makes_box().position.y - 14.0 - high + _font.get_ascent(points))
 		draw_multiline_string_outline(_font, from, help, HORIZONTAL_ALIGNMENT_CENTER, size.x - 40.0, points, -1, 6, Color(NIGHT, 0.7))
 		draw_multiline_string(_font, from, help, HORIZONTAL_ALIGNMENT_CENTER, size.x - 40.0, points, -1, CREAM)
 

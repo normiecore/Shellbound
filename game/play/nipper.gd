@@ -21,7 +21,7 @@ const AWAY := 90.0  ## Seconds without a touch after which nobody is watching, a
 const CHAT := 55.0  ## Seconds of quiet before he mentions something.
 const CHATS := 5  ## At most this many in one visit.
 const SHY := ["wait", "rest", "terrace", "beach", "pick_some", "water_some"]  ## Ideas he keeps for when he is asked, or says once a visit.
-const ONCE := ["plant", "make_new", "make_for", "pick", "water", "book", "cook_new"]  ## Said once a visit too. After that the line at the top is enough.
+const ONCE := ["plant", "make_new", "make_for", "pick", "water", "book", "cook_new", "kin_water", "kin_food", "kin_stroke"]  ## Said once a visit too. After that the line at the top is enough.
 const HOW := 2  ## Times he explains each step of making and planting, ever.
 
 var game: Node
@@ -1040,6 +1040,8 @@ func _goal_tile() -> Vector2i:
 				return game.home.parade_tile
 		"tile":
 			return idea.tile
+		"kin":
+			return game.kin.tile()
 		"beach":
 			return Vector2i(5, 5)
 		"face":
@@ -1081,7 +1083,7 @@ func _walk(dt: float) -> void:
 			if _open(_tile + d) and not ahead.has(_tile + d) and absf(_middle(_tile + d).y - _middle(_tile).y) < 0.3:
 				_path = [_tile + d] as Array[Vector2i]
 				break
-	if _path.is_empty() and _move_in <= 0.0 and not life.is_away() and not game.hands.busy() and not game.crabs.busy() and not game.close.has_view():
+	if _path.is_empty() and _move_in <= 0.0 and not life.is_away() and not game.hands.busy() and not game.crabs.busy():
 		_move_in = 0.7
 		var making := {} if game.shore else _making()
 		if not making.is_empty():
@@ -1095,7 +1097,7 @@ func _walk(dt: float) -> void:
 		var goal := _tile if not _path.is_empty() else _goal_tile()
 		# He waits by the thing, or stays within a few steps of the player if it is nothing in particular.
 		var far := Vector2(goal - _tile).length()
-		var pointing: bool = is_ashore(idea.get("at", "")) or idea.get("at", "") in ["thing", "beach", "face", "hook", "doorstep"]
+		var pointing: bool = is_ashore(idea.get("at", "")) or idea.get("at", "") in ["thing", "kin", "beach", "face", "hook", "doorstep"]
 		if _path.is_empty() and (far > (1.5 if pointing else 3.2) or _tile == game.walker.tile or not _open(_tile)):
 			var to := _beside(goal)
 			if to != _tile:
@@ -1136,10 +1138,8 @@ func stand_back(middle: Vector3, eye: Vector3, at_once := false) -> void:
 	var front := Vector2(eye.x - middle.x, eye.z - middle.z).normalized()
 	var best := _tile
 	var least := INF
-	# Anywhere at home: in a full garden there may be nothing free close by.
-	var where := Rect2i(_tile - Vector2i(6, 6), Vector2i(13, 13)) if game.shore else Rect2i(-2, -10, 9, 17)
-	for x in range(where.position.x, where.end.x):
-		for y in range(where.position.y, where.end.y):
+	for x in range(-2, 7):  # Anywhere at home: in a full garden there may be nothing free close by.
+		for y in range(-10, 7):
 			var t := Vector2i(x, y)
 			if not _open(t) or game.crabs.tiles().has(t):
 				continue
