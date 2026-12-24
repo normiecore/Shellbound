@@ -39,9 +39,8 @@ New
 - There is a round door in the hill on Grass Shoulder.
 
 Fixed
-- A plant that wants something gets your touch, even with somebody standing in front of it.
 - Homes are safer if you play on two devices and only one has the update, or if the phone's clock was wrong.
-- The fishing rod no longer catches touches meant for what is behind it. Touch the cup to begin.
+- The fishing rod and small crabs no longer catch touches meant for what is behind them. Touch the cup to fish.
 - Turning the view no longer starts things or takes you away by accident.
 - Opens a little sooner, and uses less battery while the satchel, Settings or a page is open.
 - On your first ride, Nipper says when you've arrived somewhere new.
