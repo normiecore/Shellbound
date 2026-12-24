@@ -96,6 +96,7 @@ func one(w: String) -> void:
 		if main.close.is_on():
 			break
 		await process_frame
+		await keep()
 	await wait(0.3)
 	await picture(called + "_1_in")
 	await wait(2.2)
@@ -117,10 +118,14 @@ func one(w: String) -> void:
 func wait(seconds: float) -> void:
 	for i in ceili(seconds * float(OS.get_environment("FPS") if OS.has_environment("FPS") else "15")):
 		await process_frame
-		if film and main.mode != main.Mode.MOVING:
-			await RenderingServer.frame_post_draw
-			root.get_texture().get_image().save_jpg("%s/f%05d.jpg" % [out, n], 0.9)
-			n += 1
+		await keep()
+
+
+func keep() -> void:
+	if film and main.mode != main.Mode.MOVING:
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_jpg("%s/f%05d.jpg" % [out, n], 0.9)
+		n += 1
 
 
 func picture(called: String) -> void:

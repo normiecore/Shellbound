@@ -1,41 +1,26 @@
 class_name CloseUp
 extends Node
-## Talking to somebody up close: the view comes in to them, what they say stands in a bubble over their head, and the next
-## touch goes on. When there is nothing left to say, the view goes back to exactly where the player had it.
+## Talking to somebody: what they say stands in a bubble over their head, and the next touch goes on. The view stays as the
+## player has it.
 ##   game.close.talk(node, "Olive", ["Hello.", "~ It looks at your shoes."], func() -> void: ...)
-## Anybody will do. How large they are and where the head is are measured, unless the node has a face(). A line that begins
-## with "~ " tells about them and isn't their own words. Whatever is opened in `done`, such as a choice or another talk,
-## keeps the view close, and it goes back once nothing is open any more.
+## Anybody will do. Where the head is is measured, unless the node has a face(). A line that begins with "~ " tells about
+## them and isn't their own words. Whatever is opened in `done`, such as a choice or another talk, belongs to the same talk,
+## and it is over once nothing is open any more.
 ## Two or more can talk among themselves: a line that begins with somebody's id and a colon, such as "bo: Mine.", is theirs if
-## `about.cast` knows them. It is called with the id and gives {node, name}, or {}.
-## Without a node they are only heard. They are all in the picture from the start.
-## The view never travels there: it fades out and is simply close, holds still until the talk is over, and fades back. Moving
-## in made people dizzy, and a slower move only lasts longer. It still turns as little as it can, so that nobody is lost.
+## `about.cast` knows them. It is called with the id and gives {node, name}, or {}. Without a node they are only heard.
 
-const FOV := 34.0
-const HIGH := [1.9, 5.6]  ## The least and the most metres of the world that fit in the picture from top to bottom.
-const SHARE := 0.27  ## How much of that somebody takes up.
-const SIDE := 1.15  ## Radians the view may be off from straight in front of them.
-const LOW := 0.56  ## How far down the screen their middle is, to leave room for the bubble.
+const SIDE := 1.15  ## Radians they turn away from the player at the most, to be seen.
 const FAR := 22.0  ## Metres from which nobody is talked to.
-const TOGETHER := 4.0  ## Metres between two who are shown in one picture.
 const REACH := 70.0  ## Points from somebody that a touch is still for them.
 
 var game: Node
 var also: Array[Callable] = []  ## Asked with {node, name, who} when somebody has finished: each gives [] or [words, what to do].
 var node: Node3D  ## Whoever is being talked to.
 var _on := false
-var _framed := {}
-var _before := {}  ## What the player's own view was.
-var _shot := ""
-var _was_at := Vector3.ZERO
-var _tall := 1.0
-var _wide := 1.0
 var _middle := Vector3.ZERO  ## From the node, in the world's directions.
 var _tops := {}  ## How far over each of them the bubble's tail ends.
-var _yaw := 0.0
 var _idle := 0
-var _all: Array[Node3D] = []  ## Everybody who is in the picture.
+var _all: Array[Node3D] = []  ## Everybody who has a line in it.
 var _speaks: Node3D  ## Whose head the bubble is over just now.
 var _ended := Callable()
 
@@ -48,13 +33,13 @@ func is_on() -> bool:
 	return _on
 
 
-## Whether the view is held by this just now.
+## Whether the view is held by this just now. It never is, as long as how it should move is undecided.
 func has_view() -> bool:
-	return not _framed.is_empty()
+	return false
 
 
 ## `about` may have: again, called when the same one is touched after the last line, which gives another line or "";
-## cast, as above; ended, called once it is over, however it ended; who, an id for `also`; and view = false to leave the view alone.
+## cast, as above; ended, called once it is over, however it ended; and who, an id for `also`.
 func talk(whom: Node3D, called: String, lines: Array, done := Callable(), about := {}) -> void:
 	if lines.is_empty():
 		if done.is_valid():
@@ -66,15 +51,12 @@ func talk(whom: Node3D, called: String, lines: Array, done := Callable(), about 
 		node = whom
 		_all = all
 		_measure()
-		if about.get("view", true) and _may_move():
-			_come_in()
 	_on = true
 	_idle = 0
 	_ended = about.get("ended", _ended)
 	var left := lines.duplicate()
 	_speaks = whom
 	var bubble: Bubble = game.hud.open_bubble(called, _head_on_screen)
-	bubble.waits = game.view.is_leaving
 	var next := func() -> void:
 		if left.is_empty() and about.has("again") and _is_touched():
 			var more: String = about.again.call()
@@ -112,12 +94,11 @@ func _who_says(line: String, about: Dictionary) -> Dictionary:
 	return about.cast.call(line.left(end))
 
 
-## Whoever is too far away to be in the same picture is only heard.
 func _everybody(whom: Node3D, lines: Array, about: Dictionary) -> Array[Node3D]:
 	var out: Array[Node3D] = [whom]
 	for line: String in lines:
 		var who := _who_says(line, about)
-		if is_instance_valid(who.get("node")) and who.node not in out and who.node.is_visible_in_tree() and who.node.global_position.distance_to(whom.global_position) < TOGETHER:
+		if is_instance_valid(who.get("node")) and who.node not in out and who.node.is_visible_in_tree():
 			out.append(who.node)
 	return out
 
@@ -159,15 +140,11 @@ static func room_of(who: Node3D) -> AABB:
 
 
 func _measure() -> void:
-	var box := room_of(node)
+	_middle = room_of(node).get_center() - node.global_position
 	_tops.clear()
 	for each in _all:
 		var its := room_of(each)
 		_tops[each] = Vector3(its.get_center().x, its.end.y, its.get_center().z) - each.global_position
-		box = box.merge(its)
-	_tall = clampf(box.size.y, 0.12, 3.0)
-	_wide = clampf(maxf(box.size.x, box.size.z), 0.12, 4.0)
-	_middle = box.get_center() - node.global_position
 
 
 func _head() -> Vector3:
@@ -187,92 +164,20 @@ func _head_on_screen() -> Vector2:
 	return at if at != Vector2.INF and game.get_viewport().get_visible_rect().grow(20.0).has_point(at) else Vector2.INF
 
 
-# --- The view -----------------------------------------------------------------------------------------------------
-
-
-## Only from the garden or a beach as the player walks about in it. Whatever has a view of its own keeps it.
-func _may_move() -> bool:
-	return game.mode in [game.Mode.HOME, game.Mode.SHORE] and not game.rooms.on() and not game.travel.seated and not game.together.away.on() \
-			and not game.quiet.resting() and not game.crabs.busy() and (has_view() or game.view.can_move()) and node.global_position.distance_to(game.person.global_position) < FAR
-
-
-func _base() -> float:
-	return game.shore.rotation.y if game.shore else game.crab.yaw()
-
-
-func _come_in() -> void:
-	var view: View = game.view
-	if not has_view():
-		_before = view.kept()
-		_shot = view.shot
-		_was_at = game.person.position
-	var shape: Vector2 = game.get_viewport().get_visible_rect().size
-	var high := clampf(maxf(_tall / SHARE, _wide * 1.35 * shape.y / shape.x), HIGH[0], HIGH[1])
-	_yaw = _way_to_look()
-	_framed = {"yaw": wrapf(_yaw - _base(), -PI, PI), "pitch": lerpf(0.36, 0.17, smoothstep(0.4, 1.4, _tall)), "distance": high / (2.0 * tan(deg_to_rad(FOV) * 0.5)),
-		"fov": FOV, "lift": high * (LOW - 0.5), "close": true}
-	view.frame(_framed)
-	view.blink()
-	var nipper: Nipper = game.nipper
-	if nipper.body != node and nipper.body.is_visible_in_tree() and blocks(nipper.stands_at()) > 0.0:
-		var inside: Node3D = nipper.body.get_parent()
-		var at := node.global_position
-		nipper.stand_back(inside.to_local(at), inside.to_local(at + 3.0 * Vector3(sin(_yaw), 0, cos(_yaw))))
-
-
-## As near as can be to how the player was looking, but from in front and with nothing in between.
-func _way_to_look() -> float:
-	var now: float = game.view.global_rotation.y
-	var at: Vector3 = node.global_position + _middle
-	var to: Vector3 = game.person.global_position - at
-	var front: float = atan2(to.x, to.z) if Vector2(to.x, to.z).length() > 0.4 else now
-	var best := now
-	var least := INF
-	for i in range(-12, 13):
-		var yaw := now + i * TAU / 24.0
-		var cost := 0.5 * absf(yaw - now) + 4.0 * maxf(0.0, absf(wrapf(yaw - front, -PI, PI)) - SIDE)
-		cost += 1.2 * maxf(0.0, 0.45 - absf(wrapf(yaw - front, -PI, PI)))  # The player stands there.
-		cost += 3.0 * _in_the_way(at, Vector2(sin(yaw), cos(yaw)))
-		if cost < least:
-			least = cost
-			best = yaw
-	return best
-
-
-## How much stands between them and a view from that side.
-func _in_the_way(at: Vector3, towards: Vector2) -> float:
-	var out := 0.0
-	var things := [[game.person.global_position, 1.6]]
-	if game.shore == null:
-		for item: Dictionary in game.sim.state.home.items:
-			if game.home.things.has(int(item.uid)):
-				things.append([game.home.things[int(item.uid)].global_position, ObjectModels.height(item.id) * (1.5 if item.id in ["tarp_shelter", "washing_line", "hammock", "hut", "cottage", "arbour"] else 1.0)])
-		for plant: Dictionary in game.sim.state.home.plants:
-			if game.home.things.has(int(plant.uid)):
-				things.append([game.home.things[int(plant.uid)].global_position, PlantModels.height(plant.id, int(plant.stage)) if game.content.plants.has(plant.id) else 0.5])
-	else:
-		for part: Shore in game.shore.parts():
-			for id: String in part.patches:
-				things.append([part.patch_middle(id), 0.5])
-			for tile: Vector2i in part.kinds:
-				if part.kinds[tile] not in ["rock", "log"]:  # Those are low. The tall ones fade out by themselves, but not whole.
-					things.append([part.global_transform * part.at(tile), 1.4])
-	for each: Array in things:
-		var off := Vector2(each[0].x - at.x, each[0].z - at.z)
-		var along := off.dot(towards)
-		if along > 0.3 and along < 7.0 and absf(off.cross(towards)) < 0.8 + _wide * 0.3:
-			out += maxf(0.0, each[0].y + each[1] - at.y - along * 0.35)
-	return minf(out, 3.0)
-
-
 ## Whether somebody standing there would be in front of the view: 0 for not at all, up to 1.
 func blocks(at: Vector3) -> float:
-	if not has_view():
+	if not is_instance_valid(node):
 		return 0.0
 	var off := at - node.global_position
-	var towards := Vector2(sin(_yaw), cos(_yaw))
+	var yaw := _to_view()
+	var towards := Vector2(sin(yaw), cos(yaw))
 	var flat := Vector2(off.x, off.z)
 	return clampf(1.6 - absf(flat.cross(towards)), 0.0, 1.0) if flat.dot(towards) > 0.0 else 0.0
+
+
+func _to_view() -> float:
+	var off: Vector3 = game.view.global_position - node.global_position
+	return atan2(off.x, off.z)
 
 
 ## Which way they turn to be seen as well as to see: between the player and the view, in the space of `inside`.
@@ -280,19 +185,8 @@ func faces(inside: Node3D) -> float:
 	var at := node.global_position
 	var to: Vector3 = game.person.global_position - at
 	var mine := atan2(to.x, to.z)
-	var yaw := mine + clampf(wrapf(_yaw - mine, -PI, PI), -SIDE, SIDE) * 0.6 if has_view() else mine
+	var yaw := mine + clampf(wrapf(_to_view() - mine, -PI, PI), -SIDE, SIDE) * 0.6
 	return yaw - inside.global_rotation.y
-
-
-## Called by the game for every frame in which it aims the view. True while this does it.
-func aims(dt: float) -> bool:
-	if not has_view():
-		return false
-	if not is_instance_valid(node) or game.view.shot != "framed" or game.view.framed != _framed:  # Somebody else has taken the view over.
-		_framed = {}
-		return false
-	game.view.follow(dt, _base(), node.global_position + _middle)
-	return true
 
 
 func step(_dt: float) -> void:
@@ -310,12 +204,6 @@ func _end() -> void:
 	_on = false
 	if game.hud.has_bubble():
 		game.hud.close()
-	if has_view() and game.view.shot == "framed" and game.view.framed == _framed:
-		if game.person.position.distance_to(_was_at) > 0.5:
-			_before.slide = Vector3.ZERO
-		game.view.unframe(_shot, _before)
-		game.view.blink()
-	_framed = {}
 	_let_go()
 
 
