@@ -101,6 +101,21 @@ func by_hand() -> void:
 	await wait(4.0)
 	check(sand.kept().lines.is_empty() and sand.relief.empty, "a wave smooths it")
 	check(sand.kept().things.size() == 1 and sand.on, "and leaves the shell, and whoever is drawing")
+	check(sand._left.visible, "and something for the drawing")
+	sand._place = ""
+	await through_file()
+	await until(func() -> bool: return sand._left.visible, "which is still there when the game is opened again")
+	await begin_it()
+	await wait(3.0)
+	var had_shells := int(sim.state.bag.materials.get("shells", 0))
+	await tap_at(at(sand.LEFT[1].x, sand.LEFT[1].y))
+	await wait(0.5)
+	check(int(sim.state.bag.materials.get("shells", 0)) == had_shells + Links.SHELLS and not sand._left.visible and sand.kept().lines.is_empty(), "a touch puts them in the satchel, and draws nothing")
+	await draw_face()
+	await settled()
+	await tap_at(at(0.5, 1.07))
+	await wait(4.0)
+	check(sand.kept().lines.is_empty() and not sand._left.visible, "the next are not at once")
 	# Somebody small.
 	await draw_face()
 	await settled()
@@ -187,6 +202,13 @@ func show() -> void:
 			await draw_face()
 			await wait(0.3)
 			await picture(place)
+			if wants("left"):
+				await tap_at(at(0.5, 1.07))
+				await quickly(func() -> bool: return sand._wave < 0.0 and sand._left.visible and sand._left.get_node("star").scale.x > 0.5, "the sea leaves shells")
+				await picture("left_" + place)
+				await tap_at(at(sand.LEFT[1].x, sand.LEFT[1].y))
+				await wait(0.4)
+				await picture("taken_" + place)
 			if wants("hours"):
 				for hour: String in ["dusk", "night"]:
 					light(hour)
