@@ -12,6 +12,7 @@ const STAY := [26.0, 55.0]  ## Seconds in one spot.
 const SHY := 1.7  ## This near, Tuck is only two eyes.
 const DUG := 0.19
 
+var _check := 0.0  ## Seconds until they look whether they can still stand there.
 var home: Home  ## Or null on a beach.
 var keep_off := {}  ## Tiles somebody else is on or on the way to.
 var middle := Vector2i(-99, 0)  ## The middle tile of the three they stand on, or the only one.
@@ -282,8 +283,11 @@ func _walk_on(dt: float) -> void:
 ## `watcher` is where the player is, in the space this stands in. `dt` 0 puts everybody in place at once.
 func step(time: float, dt: float, watcher: Vector3, about := Vector2i(-99, 0), crab_moves := false) -> void:
 	if home:
-		if not is_marching() and not _still_fits():
-			settle(about)
+		_check -= dt
+		if not is_marching() and (_check <= 0.0 or dt <= 0.0):
+			_check = 0.15  # Soon enough to look like at once.
+			if not _still_fits():
+				settle(about)
 		_again -= dt
 		if is_marching():
 			_walk_on(dt)

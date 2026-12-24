@@ -14,6 +14,13 @@ const FOLDER := "res://look/models/animals/"
 const BLEND := 0.32  ## Seconds from one pose to the next.
 const MOST_WITH_FACE := 24  ## Joints in one with a face. The others have Figure.MOST.
 
+const UNSEEN := 0.2  ## Seconds between two poses of one that is not in the picture.
+const CALM := 0.08  ## The same for one that only stands there.
+
+static var _eye: Camera3D
+static var _looked := -1
+static var _sides: Array[Plane] = []
+var _owed := 0.0  ## Time since its last pose.
 var id := ""
 var kind := 0
 var about := {}
@@ -138,13 +145,45 @@ func is_changing() -> bool:
 	return _part_way < 1.0
 
 
-## Call every frame that it can be seen. `gone` is how far it has moved since the last one.
+## Only breathing and looking about, with nobody close by. Those are slow, so a dozen poses a second are plenty.
+func _is_calm() -> bool:
+	return doing in ["rest", "sleep"] and raised == Vector2.ZERO and not is_changing() and talking <= 0.0 and glad <= 0.0 and mood == "" and (near == Vector3.INF or near.length() * scale.x > 3.0)
+
+
+## Whether any of it, or the shadow beside it, may be in the picture. The sides of the picture are worked out once a frame.
+func _is_in_view() -> bool:
+	if not is_inside_tree():
+		return true  # Being made, or posed for a picture of its own.
+	if not is_visible_in_tree():
+		return false
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return true
+	if camera != _eye or Engine.get_process_frames() != _looked:
+		_eye = camera
+		_looked = Engine.get_process_frames()
+		_sides = camera.get_frustum()
+	var at := global_position
+	var wide := 1.0 + 2.0 * float(about.get("size", 0.5)) * scale.x
+	for side in _sides:
+		if side.distance_to(at) > wide:
+			return false
+	return true
+
+
+## Call every frame that it can be seen. `gone` is how far it has moved since the last one. Out of the picture it only
+## strikes a new pose now and then, because with a whole island of animals that is most of what a phone has to work out.
 func step(dt: float, gone := 0.0) -> void:
 	since += dt
 	clock += dt * float(Face.NATURES.get(nature, {}).get("tempo", 1.0))
 	way += gone
 	if dt > 0.0:
 		pace = lerpf(pace, gone / dt, 1.0 - exp(-dt * 8.0))
+		_owed += dt
+		if _owed < (UNSEEN if not _is_in_view() else CALM if gone <= 0.0 and _is_calm() else 0.0):
+			return
+		dt = _owed
+	_owed = 0.0
 	_part_way = minf(1.0, _part_way + dt / BLEND)
 	shut = false
 	lids = 0.0
@@ -158,7 +197,7 @@ func step(dt: float, gone := 0.0) -> void:
 	if names.has("eyes") or not _face.is_empty():
 		_blink -= dt
 		if _blink < 0.0:
-			_blink = randf_range(2.4, 6.5)
+			_blink = 4.4 + 2.0 * chance(clock)  # Not from the shared dice: how often one is drawn would change what everybody else does.
 		if shut or _blink < 0.13:
 			swell("eyes", Vector3(1.0, 0.10, 1.0))
 	if young > 0.0:
