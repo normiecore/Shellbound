@@ -197,7 +197,7 @@ func step(dt: float, gone := 0.0) -> void:
 	if names.has("eyes") or not _face.is_empty():
 		_blink -= dt
 		if _blink < 0.0:
-			_blink = randf_range(2.4, 6.5)
+			_blink = 4.4 + 2.0 * chance(clock)  # Not from the shared dice: how often one is drawn would change what everybody else does.
 		if shut or _blink < 0.13:
 			swell("eyes", Vector3(1.0, 0.10, 1.0))
 	if young > 0.0:
