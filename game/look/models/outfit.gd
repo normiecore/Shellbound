@@ -20,12 +20,12 @@ const HANGS := ["scarf", "neckerchief"]  ## Long enough in front to touch the gr
 ## Without a "head", hats don't stay on.
 const SEATS := {
 	"quokka": {"head": ["head", Vector3(0, 0.468, 0.135), 0.100, -0.10], "neck": ["body", Vector3(0, 0.300, 0.098), Vector2(0.112, 0.112), 0.62]},
-	"tree_frog": {"head": ["head", Vector3(0, 0.112, 0.050), 0.040, -0.20], "neck": ["body", Vector3(0, 0.076, 0.036), Vector2(0.062, 0.046), 0.95]},
+	"tree_frog": {"head": ["head", Vector3(0, 0.1145, 0.034), 0.035, -0.14], "neck": ["body", Vector3(0, 0.076, 0.036), Vector2(0.062, 0.046), 0.95]},
 	"gull": {"head": ["head", Vector3(0, 0.274, 0.100), 0.031, -0.06], "neck": ["neck", Vector3(0, 0.215, 0.080), Vector2(0.042, 0.040), 0.35]},
-	"water_dragon": {"head": ["head", Vector3(0, 0.140, 0.212), 0.026, -0.10], "neck": ["neck", Vector3(0, 0.116, 0.176), Vector2(0.031, 0.034), 1.15]},
+	"water_dragon": {"head": ["head", Vector3(0, 0.140, 0.212), 0.026, -0.10], "neck": ["neck", Vector3(0, 0.113, 0.178), Vector2(0.026, 0.028), 1.15]},
 	"honeyeater": {"head": ["head", Vector3(0, 0.155, 0.036), 0.021, -0.12], "neck": ["head", Vector3(0, 0.127, 0.027), Vector2(0.0245, 0.0245), 0.45]},
 	"flying_fox": {"neck": ["head", Vector3(0, -0.268, 0.002), Vector2(0.050, 0.046), PI]},
-	"little_penguin": {"head": ["head", Vector3(0, 0.400, 0.022), 0.052, -0.10], "neck": ["body", Vector3(0, 0.288, 0.012), Vector2(0.070, 0.066), 0.12]},
+	"little_penguin": {"head": ["head", Vector3(0, 0.400, 0.022), 0.052, -0.10], "neck": ["body", Vector3(0, 0.291, 0.019), Vector2(0.062, 0.062), 0.12]},
 	"wombat": {"head": ["head", Vector3(0, 0.292, 0.150), 0.092, -0.12], "neck": ["body", Vector3(0, 0.196, 0.085), Vector2(0.140, 0.120), 1.05]},
 	"bowerbird": {"head": ["head", Vector3(0, 0.202, 0.056), 0.031, -0.10], "neck": ["head", Vector3(0, 0.158, 0.048), Vector2(0.040, 0.040), 0.40]},
 	# Those with a name. What they came in is drawn on them, and only where there is room is there a place for something more.

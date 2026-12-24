@@ -154,6 +154,13 @@ func _bubbles() -> void:
 	kinds.clear()
 	check(await call_up("bubbles"), "the crab blows bubbles")
 	for i in 2:
+		# Where the crab blows them is up to the view, and the rest of a chain can drift past its edge. Then another is blown.
+		for chain in 3:
+			await quickly(func() -> bool: return not bubble_in_sight().is_empty() or "bubbles" not in kinds.going(), "a chain of bubbles goes by")
+			if not bubble_in_sight().is_empty():
+				break
+			await settle()
+			await call_up("bubbles")
 		await until(func() -> bool: return not bubble_in_sight().is_empty(), "a bubble comes by", 40.0)
 		var one := bubble_in_sight()
 		if one.is_empty():
