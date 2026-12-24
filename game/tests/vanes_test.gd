@@ -20,6 +20,8 @@ func play() -> void:
 		await the_vanes()
 	if wants("inside"):
 		await inside()
+	if wants("rest"):
+		await the_rest()
 
 
 func the_vanes() -> void:
@@ -114,3 +116,24 @@ func inside() -> void:
 	await picture("back_out")
 	check(sim.seen("told:shell"), "and it is all told")
 	check(main.shore == hill and main.walker.tile == Vector2i(8, 8), "in front of the door")
+
+
+func the_rest() -> void:
+	var doors := pastime("doors")
+	main.walker.enter(Vector2i(6, 8), hill.at, hill.can_walk)
+	main.hud.close()
+	await wait(2.0)
+	await picture("beside")
+	await tap_at(on_screen(hill.to_global(doors._homes[2].origin)))
+	await until(func() -> bool: return doors.on, "a touch goes to look", 15.0)
+	await wait(2.0)
+	await picture("close")
+	for i in 5:
+		await tap_at(on_screen(hill.to_global(doors._homes[i].origin)))
+		await wait(1.0)
+	await wait(0.8)
+	await picture("in")
+	check(doors._stays.all(func(s: float) -> bool: return s > 0.0), "all of them come")
+	doors.back()
+	await wait(1.0)
+	check(not doors.on and main.person.visible, "and it can be left")
