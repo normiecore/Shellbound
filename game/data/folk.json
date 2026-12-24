@@ -196,7 +196,20 @@
     {"id": "crab", "label": "I ask the crab", "reply": ["Do you? I ask Gladys and she leans.", "I'll try asking more nicely."]},
     {"id": "dont", "label": "I don't", "reply": ["Oh, thank goodness.", "I've been worrying about that since the second letter."]}]}},
   {"id": "m_p_street", "who": "p", "where": "aboard", "after": [{"told": "m_p_cup"}, {"told": "r_p"}],
-   "say": ["There was another light behind us last night. A long way back, going the same way.", "Two's not a street. Three might be."]}
+   "say": ["There was another light behind us last night. A long way back, going the same way.", "Two's not a street. Three might be."]},
+  {"id": "m_dot_card", "who": "postie", "where": "cove", "after": [{"heard": "r_dot"}, {"talks": "postie", "n": 3}],
+   "say": [": Dot's writing a card, standing up, with the bag for a table.", "It's for home, one with every bag, same pen, same words, same corner for the stamp. 'All well. Busy.'", "My sister reads it out to them. It doesn't take her long.", "I did one asleep, once, and it was very neat, and it was to me, and I'd delivered it before I noticed."]},
+  {"id": "m_dot_doors", "who": "postie", "where": "cove", "after": [{"heard": "m_dot_card"}],
+   "say": ["I've gone off doors, and gates, and dogs, and 'lovely morning'. I get there, and I just stand there.", "I did like it. I expect I still do. I can't find where I've put it, that's all.", "And I've slept. I slept all Sunday. I got up tired.", ": Today's card says 'Busy'. She's left off the other half."]},
+  {"id": "m_dot_off", "who": "postie", "where": "cove", "after": [{"heard": "m_dot_doors"}, {"told": "r_maud"}],
+   "say": ["Hetty's got my bag, and she's hung it up behind her door, and she's standing in front of the door.", "So I've a day off. I've had it since breakfast. What do people put in them?"],
+   "asks": {"question": "What should Dot do with it?", "options": [{"id": "wall", "label": "Sit on the wall", "reply": [": She sits on Maud's wall, bolt upright, as if it might need signing for.", "Is this it? Am I doing it? How do you know when you've finished?"]}, {"id": "feet", "label": "Put her feet in the sea", "reply": [": She takes off her shoes, and looks at her feet as if somebody had handed them in.", "All those gates, and all those steps, and I've never once taken them anywhere nice."]}]}},
+  {"id": "m_dot_same", "who": "postie", "where": "cove", "after": [{"heard": "m_dot_off"}],
+   "say": [{"after": [{"told": "m_dot_off:feet"}], "say": ["I had a lovely day off, and I slept, and I picked up the bag, and it was the same bag.", "It was all still in there. I think I'd hoped somebody would come in the night and finish it.", "Everything went out a day late. Nobody minded. I'd thought I'd be pleased.", ": Today's card says 'Put my feet in the sea.' She posts it quickly, before she can add 'Busy'."]}, {"say": ["I had a lovely day off, and I slept, and I picked up the bag, and it was the same bag.", "It was all still in there. I think I'd hoped somebody would come in the night and finish it.", "Everything went out a day late. Nobody minded. I'd thought I'd be pleased.", ": Today's card says 'Sat on a wall.' She posts it quickly, before she can add 'Busy'."]}]},
+  {"id": "m_dot_reply", "who": "postie", "where": "cove", "after": [{"heard": "m_dot_same"}],
+   "say": [{"after": [{"told": "m_dot_off:feet"}], "say": [": There's a letter for Dot. She has taken it back outside, shut her door, and knocked.", "They always put 'Glad you're busy.' I've a drawer of those, and a box, and a biscuit tin.", "This one came the very next day. It says, 'Which foot first?'", ": She sits down on the step to think about it. It's the middle of the round."]}, {"say": [": There's a letter for Dot. She has taken it back outside, shut her door, and knocked.", "They always put 'Glad you're busy.' I've a drawer of those, and a box, and a biscuit tin.", "This one came the very next day. It says, 'What sort of wall?'", ": She sits down on the step to think about it. It's the middle of the round."]}]},
+  {"id": "m_dot_last", "who": "postie", "where": "cove", "after": [{"heard": "m_dot_reply"}],
+   "say": [": It's the end of the round. There's one letter left in the bag, and Dot is doing up the strap.", "There's always one. I used to go back out with it. I thought if I did the last one, there wouldn't be one.", "That's tomorrow's, and there'll be one after that, and one after that, and I'm going in for my tea."]}
  ],
  "rides": [
   {"id": "r_hetty", "who": "baker", "to": "washing_cove", "after": [{"met": "nell"}],
@@ -356,7 +369,8 @@
    {"after": [{"told": "m_packed"}], "say": "I keep having to say good morning. It takes me till lunch."},
    {"where": "cove", "after": [{"told": "r_bartle"}], "say": "He raised his hat to me. Then he raised the other one."},
    {"where": "cove", "after": [{"told": "r_bartle"}], "say": ["He pegs from the toe.", "I'm not saying anything."]},
-   {"where": "cove", "after": [{"told": "r_bartle"}], "say": "He still waves. He's only over there. I wave back, it's no trouble."}
+   {"where": "cove", "after": [{"told": "r_bartle"}], "say": "He still waves. He's only over there. I wave back, it's no trouble."},
+   {"where": "cove", "after": [{"heard": "m_dot_last"}], "say": "It was Dot's day off, so there was no post. I stood on the step anyway. It's a nice step."}
   ],
   "olive": [
    {"where": ["beach", "cove"], "after": [{"heard": "sid:rude"}], "say": "It was a cat got his wing. I didn't see it. I heard it from someone who'd heard it."},
@@ -432,7 +446,8 @@
    {"where": "aboard", "say": "It's come on, this garden. It used to be a chair and a lot of cases."},
    {"where": "aboard", "say": "I'd forgotten how it rocks. I always buttered my toast before we set off."},
    {"where": "aboard", "say": "No hurry. It stops when it stops."},
-   {"where": "aboard", "say": "Is that a teapot on your shelf? I thought so. There used to be cups."}
+   {"where": "aboard", "say": "Is that a teapot on your shelf? I thought so. There used to be cups."},
+   {"where": "cove", "after": [{"heard": "m_dot_last"}], "say": "I have Dot's bag, one day a week. I've put an apron over it. It kept looking at the door."}
   ],
   "choir_low": [
    {"where": "cove", "after": [{"heard": "monty:opening"}], "say": "I was the wind, at Monty's. People said they'd felt it."},
@@ -489,8 +504,8 @@
   "postie": [
    {"where": ["beach", "cove"], "after": [{"heard": "sid:shrug"}], "say": "I've had a letter for Sid nine years. It says 'Sid, wherever'. He won't open his mouth, so I can't hand it over."},
    {"where": ["beach", "cove"], "after": [{"heard": "sid:brother"}], "say": "I gave Sid his letter. It was from his brother. It said, 'Wait there.'"},
-   {"where": "home", "say": "No letters. I just came. It feels very odd without the bag."},
-   {"where": "home", "say": "My feet don't know what to do. They think we're between doors."},
+   {"where": "home", "after": [{"not": [{"told": "m_dot_last"}]}], "say": "No letters. I just came. It feels very odd without the bag."},
+   {"where": "home", "after": [{"not": [{"told": "m_dot_last"}]}], "say": "My feet don't know what to do. They think we're between doors."},
    {"where": "home", "say": "I've walked past this table for weeks in my head."},
    "The post always gets there. I've never said when.",
    "People think it's heavy. It's mostly good news, and that's lighter.",
@@ -498,12 +513,18 @@
    {"after": [{"have": "k_glass_float"}], "say": "You found one of those glass floats? They're for posting very small letters."},
    {"after": [{"letters": 9}], "say": "I met a gull with a teaspoon. It wouldn't sign for it."},
    {"after": [{"crabs": 3}], "say": "Do the little ones get post? They look as if they'd eat it."},
-   {"after": [{"told": "r_dot"}], "say": "I've a round now. It goes baker, choir, boots, socks, bun."},
+   {"after": [{"not": [{"told": "m_dot_last"}]}, {"told": "r_dot"}], "say": "I've a round now. It goes baker, choir, boots, socks, bun."},
    {"where": "cove", "say": "Nell answers everything. She writes 'yes, lovely, thank you' and I take it back out."},
    {"where": "cove", "after": [{"told": "r_bartle"}], "say": "There's a gentleman here now with four forwarding addresses. All of them are 'the ferry'."},
    {"where": "aboard", "say": "I've lost count again. Say a number. Any number."},
    {"where": "aboard", "say": "You can sort by weight, by name or by smell. That one's cheese."},
-   {"where": "aboard", "say": "It's very smooth. I've had bicycles that walked more than this."}
+   {"where": "aboard", "say": "It's very smooth. I've had bicycles that walked more than this."},
+   {"where": "cove", "after": [{"heard": "m_dot_reply"}, {"told": "r_low"}, {"told": "r_high"}, {"told": "r_maud"}], "say": "My sister wants to know who's behind all the doors. I've only got as far as the boots."},
+   {"where": "cove", "after": [{"heard": "m_dot_last"}], "say": "I've had to get a bigger card. I used to do it standing up, and now I have to sit."},
+   {"where": "cove", "after": [{"heard": "m_dot_last"}], "say": "Does it say urgent? So did yesterday's. That one was about a hat."},
+   {"where": "cove", "after": [{"heard": "m_dot_last"}], "say": "I went off doors again, the other day. I did half, and I sat down. The other half kept."},
+   {"where": "cove", "after": [{"heard": "m_dot_last"}, {"told": "r_low"}, {"told": "r_high"}, {"told": "r_maud"}], "say": "Baker, choir, boots, socks, bun. I sit down for the bun now. It's a completely different bun."},
+   {"where": "home", "after": [{"heard": "m_dot_last"}], "say": "It's my day off. I was going to go for a nice walk, and then I heard myself."}
   ],
   "gardener": [
    {"where": ["beach", "cove"], "after": [{"heard": "doris:met"}], "say": "Another pot's gone down. Straight down, as if somebody'd sent for it."},
@@ -556,7 +577,8 @@
    {"where": "cove", "say": "I made one out of a letter once. Dot said that still counts as posting it."},
    {"where": "cove", "after": [{"tide": "paper_boats"}], "say": "You saw them go past! Were they in order? They're supposed to be in order."},
    {"where": "cove", "after": [{"crabs": 3}], "say": "How many crabs have you got? That's not enough. How many could you have?"},
-   {"where": "cove", "after": [{"told": "r_bartle"}], "say": "He says his hat floats. He won't let me check."}
+   {"where": "cove", "after": [{"told": "r_bartle"}], "say": "He says his hat floats. He won't let me check."},
+   {"where": "cove", "after": [{"heard": "m_dot_last"}], "say": "I asked Dot what she delivers on her day off. She said, 'Nothing.' She said it really slowly."}
   ],
   "p": [
    {"where": "aboard", "after": [{"heard": "button:splint"}], "say": "Is that where my spoon went? No, leave it. It's got a better job."},
