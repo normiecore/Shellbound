@@ -1418,6 +1418,7 @@
     },
     {
      "id": "stops",
+     "at": "washing_cove",
      "after": [
       {
        "heard": "doris:hers"
@@ -1433,6 +1434,7 @@
     },
     {
      "id": "back",
+     "at": "river_mouth",
      "nights": 3,
      "says": [
       "That's the last of it. A thimble. She'd stopped looking for it. She cried on my foot.",
@@ -1552,6 +1554,7 @@
     },
     {
      "id": "digs",
+     "at": "burrows",
      "after": [
       {
        "did": "doris:dug",

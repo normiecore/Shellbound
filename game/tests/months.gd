@@ -37,8 +37,10 @@ const FOUND_BY_HAND := {"prints": ["hut_open"], "hut": ["hut", "told:hut"], "lam
 const BRINGS := {"hut": "big_teapot", "boathouse": "ferry_bucket", "bath": "tin_bath", "below": "deep_bell", "old_house": "door_lamp", "jetty": "first_cup"}
 const SECRET := {"ring": "s_teapot", "fern": "s_steps", "gap": "s_old_shell", "stones": "s_marks", "hook": "s_hook", "doorstep": "s_doorway"}
 const LISTENS := {"listen": "shell", "wind": "string", "plug": "plug"}
+## Where what one of the named waits for is done by hand. Anything else happens by itself, or can't be done by anybody yet.
+const DONE_AT := {"button:splint": "green_pool", "button:sat": "green_pool", "walter:warm": "green_pool", "monty:plank": "green_pool", "pearl:song": "sounding_caves", "doris:dug": "burrows"}
 const MOST_OF_ONE := 3  ## Of one thing, before somebody makes something else instead.
-const STAYS := ["fire_ring", "bread_oven", "washing_line", "sewing_basket"]  ## Used too often for anybody to pack them away.
+const STAYS := ["fire_ring", "bread_oven", "washing_line", "sewing_basket", "workbench", "potters_wheel", "clay_bowl", "clay_nest"]  ## Used too often for anybody to pack them away.
 const BEDS := 30  ## Plants in a garden.
 const LONG_OPEN := 60  ## Visits a task may stand on the page without a step forward before it is worth a word.
 
@@ -50,6 +52,8 @@ var t := 0.0  ## Now, for the one who plays.
 var faults := {}  ## What went wrong: {what: [how often, the first time]}.
 var unknown := {}  ## Ideas nobody here knew how to follow.
 var all_done := {}  ## What each home had met by the end.
+var astray := {}  ## Where the page of things in mind sends the player to somebody who isn't there: {"who, chapter: said, but is at": visits}.
+var hidden := {}  ## Somebody has news where the player is, and isn't there to tell it: {who: visits}.
 
 
 func _initialize() -> void:
@@ -120,6 +124,8 @@ func live(name: String, seed_value: int, file: String) -> Dictionary:
 	var fresh := []  # How much was new on each visit.
 	var quiet := 0
 	var out := {"who": who, "visits": 0, "gap": 0, "gaps": [], "weeks": [], "tops": {}, "late_tops": {}, "stood": {}, "piles": [], "first": {}}
+	hidden = {}
+	astray = {}
 	var open := {}  # {task: [how far, since which visit]}
 	var end: float = began + float(kind.for) * DAY * (float(OS.get_environment("LONG")) if OS.has_environment("LONG") else 1.0)
 	var now := began
@@ -168,14 +174,20 @@ func live(name: String, seed_value: int, file: String) -> Dictionary:
 				open[task.id] = [far, n]
 			elif n - open[task.id][1] == LONG_OPEN:
 				out.stood[task.id] = [day, Tasks.next_step(task).get("text", "")]
+		for id: String in open.keys():  # Done, or gone for now. Another of its name starts afresh.
+			if not tasks.any(func(task: Dictionary) -> bool: return task.id == id):
+				open.erase(id)
 		if n % 30 == 0 or now + 1.0 >= end:
 			out.piles.append(piles(day))
+		look_for(tasks, light)
 		if OS.has_environment("LOG"):
 			print("  %s, %s at %s: %s | %s" % [when, light, sim.state.crab.place, ", ".join(log.keys().slice(before)), ideas.slice(0, 3).map(func(i: Dictionary) -> String: return i.id)])
 		for line in ear.all():
 			fault("error: " + line, when)
 		now = next_visit(now, n)
 	out.visits = n
+	out.hidden = hidden
+	out.astray = astray
 	for i in range(0, fresh.size(), 10):
 		var some := fresh.slice(i, i + 10)
 		out.weeks.append([some.filter(func(x: int) -> bool: return x > 0).size() * 10 / some.size(), some.reduce(func(a: int, b: int) -> int: return a + b, 0)])
@@ -221,7 +233,9 @@ func day_of(light: String, n: int) -> void:
 			talk_to(seat.who, "aboard")
 		if Folk.caller(sim) != "":
 			talk_to(Folk.caller(sim), "home")
-		neighbours("home", busy)
+		neighbours("home", light, busy)
+	if likes("animals"):
+		raise()
 	if likes("crabs"):
 		with_crabs()
 	if likes("giant") and r.randf() < 0.6:
@@ -270,6 +284,8 @@ func at_home() -> void:
 			place(sim, idea.show, t, r, true)
 		elif idea.id == "give" and likes("giant"):
 			sim.give_gift(idea.show)
+	if Friends.me(sim) == "" and int(sim.state.visit.number) > 2:
+		Friends.call_me(sim, "Robin")
 	if sim.state.hope == "" and r.randf() < 0.5 and not Hopes.offers(sim).is_empty():
 		Hopes.pick(sim, pick(Hopes.offers(sim)))
 	if Hopes.kind_of(sim.state.hope) == "build" and Sites.can_begin(sim, Sites.MARK + Hopes.id_of(sim.state.hope)):
@@ -325,21 +341,32 @@ func talk_to(who: String, where: String) -> void:
 				return
 
 
+## Who of those with a name can be touched here just now, as play/whereabouts.gd finds out for the drawing.
+func about(place: String, light: String) -> Array:
+	var out := []
+	if place == "home":
+		out = Named.all().keys().filter(func(id: String) -> bool: return id in Residents.LINE)
+		for called: String in Whereabouts.AT_HOME:
+			if sim.creature_step(called) == "settled" and not Whereabouts.is_out(sim, called, light):
+				out.append(Whereabouts.AT_HOME[called])
+	for who: GDScript in Whereabouts.HERE:
+		for id: String in who.here(sim, place, light):
+			if id not in out:
+				out.append(id)
+	return out
+
+
 ## The animals with a name who are here and have something to say. What one waits for is done by hand first, once a visit.
-func neighbours(place: String, busy: float) -> void:
+func neighbours(place: String, light: String, busy: float) -> void:
+	by_hand(place)
 	var heard := 0
+	var here := about(place, light)
 	for id: String in Named.all():
-		if Named.place_of(sim, id) != place or heard >= maxi(1, roundi(4.0 * busy)):
-			continue
-		if Named.is_met(sim, id):
-			for c: Dictionary in Named.chapters(id):
-				if not Named.is_told(sim, id, c.id):
-					for w: Dictionary in c.get("after", []):
-						for go in 9:  # As often as it takes, which a person sees by looking.
-							if not w.has("did") or Deeds.holds(sim, w):
-								break
-							Named.do(sim, w.did.get_slice(":", 0), w.did.get_slice(":", 1), t)
-					break
+		if id not in here and Named.place_of(sim, id) == place and Named.manner(sim, id, t) == "news" and Named.ready(sim, id, t).get("at", place) == place:
+			hidden[id] = int(hidden.get(id, 0)) + 1
+	for id: String in here:
+		if heard >= maxi(1, roundi(4.0 * busy)):
+			break
 		match Named.manner(sim, id, t):
 			"news":
 				var c := Named.ready(sim, id, t)
@@ -353,6 +380,54 @@ func neighbours(place: String, busy: float) -> void:
 					fault("%s has nothing to say" % id, "")
 				Named.heard(sim, id, line)
 				Named.share(sim, id, t)
+
+
+func by_hand(place: String) -> void:
+	for id: String in Named.all():
+		if not Named.is_met(sim, id):
+			continue
+		for c: Dictionary in Named.chapters(id):
+			if not Named.is_told(sim, id, c.id):
+				for w: Dictionary in c.get("after", []):
+					if not w.has("did"):
+						continue
+					if not DONE_AT.has(w.did):
+						if place == Named.place_of(sim, id) and not Deeds.holds(sim, w):
+							unknown[w.did] = int(unknown.get(w.did, 0)) + 1
+						continue
+					for go in 9:  # As often as it takes, which a person sees by looking.
+						if DONE_AT[w.did] != place or Deeds.holds(sim, w):
+							break
+						Named.do(sim, w.did.get_slice(":", 0), w.did.get_slice(":", 1), t)
+				break
+
+
+## The little one that turns up in the garden: a wheel, a bowl and a nest for it, and something kind each day.
+func raise() -> void:
+	if Kin.is_due(sim):
+		Kin.arrive(sim, t)
+		return
+	for c: Dictionary in Kin.about(sim):
+		var wish := Kin.wish(sim, c)
+		if not c.met:
+			Kin.meet(sim, c, t)
+		elif Kin.HOUSE.has(wish):
+			var made: String = Kin.HOUSE[wish]
+			if here_count(sim, made) == 0 and sim.stored_count(made) == 0:
+				if here_count(sim, Kin.WHEEL) == 0 and not place(sim, Kin.WHEEL, t, r, sim.stored_count(Kin.WHEEL) > 0):
+					continue
+				Pottery.fire(sim, {}, wish)
+			if here_count(sim, made) > 0 or sim.stored_count(made) > 0 and place(sim, made, t, r, true):
+				var stands: Array = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == made)
+				Kin.use(sim, c, wish, stands[0].get("look", {}), t)
+		elif wish == "name":
+			Kin.give_name(sim, c, Kin.own_name(c), t)
+		elif wish == "food":
+			var can: Array = sim.state.bag.gifts.keys().filter(func(id: String) -> bool: return id in Kin.likes(c))
+			if not can.is_empty():
+				Kin.feed(sim, c, pick(can), t)
+		elif r.randf() < 0.7:
+			Kin.be_kind(sim, c, wish if wish != "" else "stroke")
 
 
 func with_crabs() -> void:
@@ -386,7 +461,9 @@ func animals(place: String, light: String) -> void:
 				seats[where.spot] = 2
 	seats.flowers = 2
 	var weather: String = "clear" if r.randf() < 0.75 else pick(["rain", "mist"])
-	for one: Dictionary in Wildlife.about(sim, place, light, weather, seats):
+	var here := Wildlife.about(sim, place, light, weather, seats)
+	Wildlife.landed(sim, here)
+	for one: Dictionary in here:
 		if r.randf() < 0.6:
 			Wildlife.meet(sim, one.id, one.kind, t)
 			Wildlife.line(sim, one.id, light)
@@ -402,6 +479,11 @@ func where_to() -> String:
 	var can: Array = sim.can_go()
 	if can.is_empty():
 		return sim.state.crab.place
+	if likes("follow") and likes("people") and r.randf() < 0.6:  # Whoever stands In mind.
+		var to: Array = Tasks.open(sim, words).filter(func(task: Dictionary) -> bool: return task.id.begins_with("news_") or task.id.begins_with("do_")).map(func(task: Dictionary) -> String: return content.landing_of(task.place))
+		to = to.filter(func(p: String) -> bool: return p in can)
+		if not to.is_empty():
+			return pick(to)
 	if likes("follow") and r.randf() < 0.75:
 		var good := can.filter(func(p: String) -> bool: return not sim.been_to(p) or Guide.unfinished(sim, p) or likes("people") and news_at(p))
 		if not good.is_empty():
@@ -439,10 +521,12 @@ func down(light: String, busy: float) -> void:
 		return
 	var place: String = sim.state.crab.place
 	on_beach(place, light, busy)
-	if content.inland_of(place) != "" and content.places[content.inland_of(place)].phase == "first" and (not sim.been_to(content.inland_of(place)) or r.randf() < 0.7):
-		sim.walk_in(t)
-		on_beach(sim.walked_in, light, busy)
-		sim.walk_out()
+	for next: String in content.further(place):
+		if sim.been_to(next) and r.randf() > 0.7:
+			break
+		sim.walk_in(t, next)
+		on_beach(next, light, busy)
+	sim.walk_out()
 	t += 5.0
 	sim.come_home(t)
 	sim.tick(t)
@@ -465,22 +549,66 @@ func on_beach(place: String, light: String, busy: float) -> void:
 		for who: String in Folk.guests_at(sim, place) + ["bartle", "ines", "nell", "olive"].filter(func(w: String) -> bool: return Folk.usual_place(sim, w) == place):
 			if r.randf() < 0.45 + 0.3 * busy:
 				talk_to(who, "beach")
-		neighbours(place, busy)
+		neighbours(place, light, busy)
 	if likes("animals"):
 		animals(place, light)
+	if place == Dunes.PLACE:
+		dunes()
+	if place == Berg.STOP and not Berg.is_at(sim, place) and not Berg.calls(sim) and (sim.seen("flag") or likes("follow") and int(sim.state.places[place].visits) > 1) and r.randf() < 0.5:
+		Berg.ask(sim)
+		sim.mark_seen("flag")
 	if Berg.is_at(sim, place):
+		sim.on_ice = true
+		Berg.stood(sim, t)
 		if sim.is_warm(t):
 			sim.crabs.saw("iceberg_warm")
 		for i: int in Berg.lying(sim, sim.is_warm(t)):
 			Berg.take(sim, i, sim.is_warm(t))
 		if likes("people"):
-			neighbours("iceberg", busy)
+			neighbours(place, light, busy)  # Who is on it can be asked for with the beach it lies at.
 		if likes("animals"):
 			animals("iceberg", light)
 		if likes("crabs"):
 			crab_in("iceberg", light)
+		sim.on_ice = false
 	if likes("follow"):
 		stories(place, busy)
+
+
+## The six beds: what is grown there is picked, the rest watered, and a seed or two put in, of a kind that is still wanted.
+func dunes() -> void:
+	var there := Dunes.PLACE
+	var beds := Revive.planted(sim, there)
+	for spot: String in beds.keys():
+		Revive.pick(sim, there, spot, t)
+		if r.randf() < 0.7:
+			Revive.water(sim, there, spot, t)
+	for go in 2:
+		var short := {}
+		for w: Dictionary in Revive.wants(sim, there, t):
+			short[w.what] = w.have < w.need
+		if short.is_empty():
+			return
+		var grows := beds.values().map(func(p: Dictionary) -> String: return p.id)
+		var has := func(what: String) -> bool: return grows.any(func(id: String) -> bool: return content.plants[id].tags.any(func(g: String) -> bool: return g in Revive.TAGS[what]))
+		var can: Array = sim.state.bag.seeds.keys().filter(func(id: String) -> bool: return Revive.suits(sim, there, id))
+		var best: Array = can.filter(func(id: String) -> bool: return id not in grows)
+		for what: String in Revive.TAGS:
+			var fits: Array = best.filter(func(id: String) -> bool: return content.plants[id].tags.any(func(g: String) -> bool: return g in Revive.TAGS[what]))
+			if short.get(what, false) and not has.call(what) and not fits.is_empty():
+				best = fits
+		var free: Array = Dunes.PLOTS.filter(func(s: String) -> bool: return not beds.has(s))
+		if free.is_empty():  # Full, and still something wanted: one of which there are two makes room.
+			var twice: Array = beds.keys().filter(func(s: String) -> bool: return grows.count(beds[s].id) > 1)
+			if best.is_empty() or twice.is_empty() or r.randf() < 0.5:
+				return
+			free = [pick(twice)]
+			Revive.dig_up(sim, there, free[0], t)
+		if can.is_empty():
+			return
+		var id: String = pick(best if not best.is_empty() else can)
+		Revive.put_in(sim, there, free[0], "seed", id, t)
+		t += 20.0
 
 
 func crab_in(place: String, light: String) -> void:
@@ -511,7 +639,7 @@ func stories(place: String, busy: float) -> void:
 			elif idea.id == "garden":
 				sim.choose("c_garden", content.choices.c_garden[pick(["a", "b"])].id, t)
 			else:
-				if idea.id not in ["gather", "one_seed", "one_more", "shell", "tide", "wanted", "bare", "bare_up", "back", "climb", "extra", "pool", "pool_again", "dunes", "ice", "bartle",
+				if idea.id not in ["gather", "one_seed", "one_more", "shell", "tide", "wanted", "bare", "bare_up", "back", "climb", "extra", "pool", "pool_again", "dunes", "burrows", "beds", "beds_back", "earth", "flag", "ice", "bartle",
 						"lamp", "ines", "stone", "nell", "boat", "olive"]:
 					unknown[idea.id] = int(unknown.get(idea.id, 0)) + 1
 				continue
@@ -544,6 +672,7 @@ func craft(busy: float) -> void:
 		var made := Wardrobe.sew(sim, pick(clothes), t)
 		if not made.is_empty() and r.randf() < 0.6:
 			Wardrobe.wear(sim, int(made.uid), t)
+	workshop(busy)
 	var goes := roundi(busy * r.randf_range(0.0, 3.0))
 	var can: Array = content.objects.keys().filter(func(id: String) -> bool: return sim.can_make(id) and owned(id) < MOST_OF_ONE)
 	shuffle(can)
@@ -560,6 +689,24 @@ func craft(busy: float) -> void:
 	var packed: Array = sim.state.bag.stored_items.filter(func(i: Dictionary) -> bool: return i.id not in Crabs.SHELLS)
 	for i in mini(2, packed.size()):
 		place(sim, pick(packed).id, t, r, true)
+
+
+## Something from the workbench now and then, and the feeders seen to.
+func workshop(busy: float) -> void:
+	for f: Dictionary in Workshop.feeders(sim):
+		if not Workshop.left(f).is_empty():
+			Workshop.collect(sim, f)
+		var larder := Kitchen.larder(sim)
+		if Workshop.food(f) == 0 and not larder.is_empty() and r.randf() < 0.6:
+			Workshop.fill(sim, f, pick(larder))
+	if here_count(sim, "workbench") == 0 or r.randf() > 0.12 * busy:
+		return
+	var job: String = pick(Workshop.JOBS)
+	var of: Array = Workshop.materials(sim).filter(func(m: String) -> bool: return Workshop.has_enough(sim, job, m))
+	if of.is_empty() or job == "feeder" and owned("feeder") >= MOST_OF_ONE:
+		return
+	for item: Dictionary in Workshop.make(sim, job, {"of": pick(of), "mark": pick(Workshop.MARKS), "paint": pick([""] + sim.state.bag.gifts.keys())}):
+		place(sim, item.id, t, r, true)
 
 
 ## As in month_test, but what is put away to make room is never the ground, a wall or an edging: those have rules of their
@@ -672,6 +819,28 @@ func look_over(when: String) -> void:
 		fault("error: " + line, when)
 
 
+## Whether those with news are where In mind says, in this light.
+func look_for(tasks: Array, light: String) -> void:
+	var stop: String = sim.state.crab.place
+	var out := sim.ashore
+	for task: Dictionary in tasks:
+		if not task.id.begins_with("news_") or Named.ready(sim, task.id.trim_prefix("news_"), t).is_empty():
+			continue
+		var id: String = task.id.trim_prefix("news_")
+		var found := []
+		for place: String in ["home"] + content.places.keys():
+			if place != "home":
+				sim.state.crab.place = content.landing_of(place)
+			sim.ashore = place != "home"
+			if id in about(place, light) or place == Berg.STOP and task.place == "iceberg":
+				found.append("iceberg" if task.place == "iceberg" else place)
+			sim.state.crab.place = stop
+		if task.place not in found:
+			var how := "%s, %s: %s, but is at %s" % [id, Named.ready(sim, id, t).id, task.place, found]
+			astray[how] = int(astray.get(how, 0)) + 1
+	sim.ashore = out
+
+
 func piles(day: int) -> Dictionary:
 	var bag: Dictionary = sim.state.bag
 	var count := func(from: Dictionary) -> int: return from.values().reduce(func(a: int, b: Variant) -> int: return a + int(b), 0)
@@ -727,6 +896,8 @@ func sum_up(name: String, homes: Array) -> void:
 	print("  visits in ten with something new, for each ten: %s" % [share])
 	print("  new things in each ten visits: %s" % [amount])
 	print("  longest without anything new: %s visits" % [homes.map(func(h: Dictionary) -> int: return h.gap)])
+	print("  had news and couldn't be found, by visits: %s" % [homes.map(func(h: Dictionary) -> Dictionary: return h.hidden)])
+	print("  not where In mind says, by visits: %s" % [homes.map(func(h: Dictionary) -> Dictionary: return h.astray)])
 	print("  top line in the last third: %s" % [tally(homes, "late_tops")])
 	var stood := {}
 	for h: Dictionary in homes:
