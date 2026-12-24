@@ -5,7 +5,7 @@ extends Node
 
 signal started(what: String, file: String, pitch: float, db: float)  ## What was asked to play, for tests and listening.
 
-const TABLES := ["res://audio/small_hands.json", "res://audio/small_touch.json", "res://audio/small_home.json", "res://audio/creatures.json"]
+const TABLES := ["res://audio/small_hands.json", "res://audio/small_touch.json", "res://audio/small_home.json", "res://audio/creatures.json", "res://audio/voices.json"]
 const FOLDER := "res://audio/small/"
 const PLAYERS := 16
 const TIRE := 1.2  ## Decibels softer for each time the same thing comes again soon,
@@ -13,6 +13,8 @@ const TIRED := 5.0  ## never more than this,
 const RESTED := 3.0  ## and in this many seconds all of it is forgotten.
 const STEPS_TIRED := 2.0  ## Steps come steadily and are soft already.
 const TUNE := 1.08  ## Two pitches further apart than this are a melody, and a melody does not tire.
+const VOICE_FRESH := 12.0  ## Seconds without a voice, and the next is as loud as ever.
+const VOICE_TIRED := 4.0  ## Decibels softer that voices get in a long talk.
 const LET_GO := 0.5  ## A lasting sound that nobody has asked for this long is on its way out.
 const FADE_IN := 0.4
 const FADE_OUT := 0.8
@@ -33,6 +35,8 @@ var _last := {}  ## Name to when it was last played, at what pitch, and how tire
 var _players: Array[AudioStreamPlayer] = []
 var _ends := PackedFloat64Array()  ## When each player will have finished.
 var _lasting := {}  ## Name to {player, loud, asked, level}.
+var _voice_at := -99.0
+var _spoke := 0.0  ## How many decibels softer voices are by now.
 var _to_load: Array = []
 var _time := 0.0
 
@@ -67,6 +71,17 @@ func effect(what: String, pitch := 1.0, loud := 1.0) -> void:
 	var last: Array = _last.get(what, [])
 	if last.is_empty() or _time - last[0] > 0.02 or absf(last[1] - pitch) > 0.001:  # Two of the same at once are only louder.
 		_start(what, pitch, loud)
+
+
+## One voice at a time, whoever's it is, and each a little softer while the talk goes on.
+func voice(what: String, loud := 1.0) -> void:
+	_spoke = 0.0 if _time - _voice_at > VOICE_FRESH else minf(VOICE_TIRED, _spoke + 1.0)
+	_voice_at = _time
+	_start(what, 1.0, loud * db_to_linear(-_spoke))
+
+
+func time_since_voice() -> float:
+	return _time - _voice_at
 
 
 func keep(what: String, loud := 1.0) -> void:

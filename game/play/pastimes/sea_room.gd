@@ -312,10 +312,6 @@ func lamps() -> Array[Vector4]:
 	return out
 
 
-func note(semitones: int, loud: float) -> void:
-	game.sound.effect("note", pow(2.0, (semitones - 12) / 12.0), loud)
-
-
 static func tile_at(t: Vector2i) -> Vector3:
 	return Vector3(t.x * 0.95, 0.03, 0.05 + t.y * 0.95)
 

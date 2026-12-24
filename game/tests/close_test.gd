@@ -168,6 +168,25 @@ func case_a_choice_belongs_to_the_talk() -> void:
 	check(not main.close.is_on() and main.view.shot == "home", "then back")
 
 
+## Each line begins with the voice of whoever says it, and what they only do has none.
+func case_everybody_has_a_voice() -> void:
+	await calm_home()
+	await wait(1.0)
+	var heard := []
+	var note := func(what: String, _file: String, _pitch: float, _db: float) -> void:
+		if what.begins_with("voice_"):
+			heard.append(what)
+	main.sound.small.started.connect(note)
+	main.close.talk(main.nipper.body, "Olive", ["Hello.", "~ She counts a towel.", "bartle: Is it?"], Callable(),
+			{"who": "olive", "cast": func(id: String) -> Dictionary: return {"node": null, "name": "Bartle"} if id == "bartle" else {}})
+	for i in 3:
+		await wait(1.0)
+		await next_line()
+	await wait(0.5)
+	main.sound.small.started.disconnect(note)
+	check(heard == ["voice_olive", "voice_bartle_ask"], "who is heard: %s" % [heard])
+
+
 ## Talks from start to finish and returns {travelled, longest, jumps, close, turned, dim, off}: metres the view moved in front of the
 ## player's eyes, the most in one frame, how often it leapt behind the old picture, whether it was close and how far it had
 ## turned, how dark it got, and how far from where it began it ended.

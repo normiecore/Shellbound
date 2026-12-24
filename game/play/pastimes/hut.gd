@@ -68,7 +68,7 @@ func _make() -> void:
 	_walls.shader = load("res://look/shaders/hut.gdshader")
 	_walls.set_shader_parameter("day", _day)
 	_walls.set_shader_parameter("flame", HutModels.LAMP)
-	_bare(HutModels.room(), _walls)
+	bare_mesh(HutModels.room(), _walls, _root)
 	var m := MeshKit.new(181)
 	HutModels.things(m)
 	look.put(m, _root, Vector3.ZERO, false)
@@ -109,19 +109,10 @@ func _make() -> void:
 		paint.shader = load("res://look/shaders/hut_shadow.gdshader")
 		paint.set_shader_parameter("flame", HutModels.LAMP)
 		paint.set_shader_parameter("wall", HutModels.BACK + 0.09)
-		var shadow := _bare(HutModels.hanging(_which, what), paint)
+		var shadow := bare_mesh(HutModels.hanging(_which, what), paint, _root)
 		shadow.name = "shadow_" + what
 		shadow.custom_aabb = AABB(Vector3(-4, -1, -3), Vector3(8, 8, 6))
 		_shade.append(paint)
-
-
-func _bare(mesh: Mesh, paint: ShaderMaterial) -> MeshInstance3D:
-	var node := MeshInstance3D.new()
-	node.mesh = mesh
-	node.material_override = paint
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_root.add_child(node)
-	return node
 
 
 # --- In and out ---------------------------------------------------------------------------------------------------------
@@ -145,7 +136,7 @@ func enter(shore: Shore) -> void:
 		if game.mode == game.Mode.MOVING and game.shore == shore:
 			game.set_mode(game.Mode.SHORE)
 		return
-	await _wait(0.9)
+	await pause(0.9)
 	if run != _run:
 		return
 	var first: bool = not game.sim.seen("hut")
@@ -298,7 +289,7 @@ func _comes_right() -> void:
 	if first and _which == 2:
 		game.save()
 		var run := _run
-		await _wait(8.5)
+		await pause(8.5)
 		if run == _run and _right and not game.hud.is_open():
 			say(words.done, 7.0)
 
@@ -343,10 +334,6 @@ func lamps() -> Array[Vector4]:
 	return out
 
 
-func _wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
-
-
 # --- Touches ----------------------------------------------------------------------------------------------------------
 
 
@@ -386,21 +373,17 @@ func touched(event: InputEvent) -> void:
 	_tap_at(event.position)
 
 
-func _gap(p: Vector3, at: Vector2) -> float:
-	return game.screen_gap(_root.global_transform * p, at)
-
-
 func _tap_at(at: Vector2) -> void:
 	if _busy:
 		return
 	_idle = 0.0
-	if not _has_pot() and _gap(HutModels.POT + Vector3(0, 0.45, 0), at) < game.REACH * 1.3:
+	if not _has_pot() and gap_in(_root, HutModels.POT + Vector3(0, 0.45, 0), at) < game.REACH * 1.3:
 		game.walker.go([HutModels.BY_POT] as Array[Vector2i], false, _touch_pot)
 		return
-	if _gap(HutModels.EXIT, at) < game.REACH * 1.3 or _gap(HutModels.EXIT + Vector3(0, 1.0, 0), at) < game.REACH:
+	if gap_in(_root, HutModels.EXIT, at) < game.REACH * 1.3 or gap_in(_root, HutModels.EXIT + Vector3(0, 1.0, 0), at) < game.REACH:
 		game.walker.go([HutModels.ENTRY] as Array[Vector2i], false, back)
 		return
-	if _gap(game.person.position + Vector3(0, 0.7, 0), at) < 26.0:
+	if gap_in(_root, game.person.position + Vector3(0, 0.7, 0), at) < 26.0:
 		game.sound.play("tap")
 		game.person.play("wave")
 		return
@@ -446,7 +429,7 @@ func _take() -> void:
 	game.into_satchel(pot, pot.hide)
 	game.hud.got(words.got)
 	var run := _run
-	await _wait(1.2)
+	await pause(1.2)
 	if run == _run:
 		say(words.taken, 7.0)
 		_steps_back()
@@ -455,6 +438,6 @@ func _take() -> void:
 ## Out of the way of the picture again.
 func _steps_back() -> void:
 	var run := _run
-	await _wait(1.6)
+	await pause(1.6)
 	if run == _run and not _busy and not game.hud.is_open() and not game.walker.is_walking():
 		game.walker.go([HutModels.BY_LAMP] as Array[Vector2i], false)
