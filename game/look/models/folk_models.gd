@@ -4,7 +4,7 @@ extends RefCounted
 ## player: a coat or a dress, something on the head, a way of holding themselves, and one thing they are never without.
 
 
-const ALL := ["bartle", "nell", "ines", "baker", "mapmaker", "choir_low", "choir_high", "postie", "gardener", "boat_child", "holiday", "p", "olive"]
+const ALL := ["bartle", "nell", "ines", "baker", "mapmaker", "choir_low", "choir_high", "postie", "gardener", "boat_child", "holiday", "p", "olive", "tam"]
 
 
 ## Somebody by name. A name it doesn't know gives a plain person.
@@ -34,6 +34,16 @@ static func young_nell(look: Look, tall := 0.56) -> PersonModel:
 
 static func ines(look: Look) -> PersonModel:
 	return make(look, "ines")
+
+
+## What has changed about somebody since they were first met: Fitch once his glasses are back, and Dot on the day somebody
+## else has her bag.
+static func today(p: PersonModel, id: String, sim: Sim) -> PersonModel:
+	if id == "mapmaker" and Favours.is_told(sim, "m_fitch_glasses"):
+		p.keeps[-1].at = {"": ["head", _at(0, 1.438, 0.0, Vector3(0, 0, 0.05))]}
+	elif id == "postie" and Favours.is_told(sim, "m_dot_off") and not Favours.is_told(sim, "m_dot_same"):
+		p.keeps[0].at = {}
+	return p
 
 
 ## Everything a build needs an improved copy of. For tests/collect.gd.
@@ -356,14 +366,49 @@ static func _mapmaker(p: PersonModel, look: Look) -> void:
 			for k: float in [0.0, 1.0]:
 				m.tube([from.lerp(to, k - 0.016), from.lerp(to, k + 0.016)], [0.078, 0.078], brass, 10, 1)
 			m.tube([from.lerp(to, 1.0), from.lerp(to, 1.075)], [0.050, 0.046], Color("fbf3dc"), 8, 1)), "chest"]],
-		"things": {"board": _keep("mapmaker board", FolkThings.board), "pencil": _keep("mapmaker pencil", FolkThings.pencil)},
+		"things": {"board": _keep("mapmaker board", FolkThings.board), "pencil": _keep("mapmaker pencil", FolkThings.pencil), "glasses": _head("mapmaker", "glasses", FolkThings.round_glasses)},
 		"keeps": [
 			{"thing": "board", "a": Vector3(-0.155, -0.015, 0.030), "at": {
 				"": _at(-0.375, 0.500, 0.045, Vector3(0.0, 0.0, -PI * 0.5)), "measure": _at(-0.09, 0.835, 0.375, Vector3(0.45, 0.1, 0.1)),
 				"note": _at(-0.015, 0.880, 0.385, Vector3(0.62, 0, 0)), "ear": _at(-0.05, 0.855, 0.385, Vector3(0.55, 0, 0.05)),
 				"sit": _at(-0.02, 0.80, 0.400, Vector3(0.5, 0, 0)), "floor": _at(-0.02, 0.80, 0.400, Vector3(0.5, 0, 0)), "eat": ["ground", _at(-0.55, 0.03, 0.15)]}},
 			{"thing": "pencil", "at": {"": ["head", _at(0.362, 1.44, 0.10, Vector3(0.25, -0.05, 0))],
-				"note": ["hand_b", _at(-0.035, -0.055, 0.005, Vector3(PI * 0.75, 0, 0))], "measure": ["hand_b", _at(-0.035, -0.055, 0.005, Vector3(PI * 0.75, 0, 0))]}}]})
+				"note": ["hand_b", _at(-0.035, -0.055, 0.005, Vector3(PI * 0.75, 0, 0))], "measure": ["hand_b", _at(-0.035, -0.055, 0.005, Vector3(PI * 0.75, 0, 0))]}},
+			{"thing": "glasses", "at": {}}]})
+
+
+## Fitch's, grown up: the same curls, less tidy, a plum coat that is better than anything else on the island, and a mug.
+static func _tam(p: PersonModel, look: Look) -> void:
+	var skin := Color("946247")
+	var coat := Color("7c3558")
+	var lining := Color("f0c8a0")
+	var hair := Color("33272c")
+	var outline := [[0.985, 0.140], [0.92, 0.198], [0.78, 0.236], [0.62, 0.246], [0.46, 0.284], [0.300, 0.330], [0.286, 0.29]]
+	var deep := 0.86
+	_fit(p, look, {"looks": {"eyes": "dark"}, "tall": 1.06, "broad": 0.94, "outline": outline, "deep": deep, "stoop": 0.03,
+		"torso": _keep("tam", func(m: MeshKit) -> void:
+			FolkClothes.body(m, outline, coat, deep)
+			FolkClothes.panel(m, outline, deep, 0.96, 0.76, Vector2(0.30, 0.09), Color("e9e2cf"), 0.012, PI * 0.5, 6, 3)
+			for s: float in [-1.0, 1.0]:
+				FolkClothes.panel(m, outline, deep, 0.970, 0.735, Vector2(0.17, 0.17), lining, 0.022, PI * 0.5 + s * 0.42, 6, 5)
+				FolkClothes.panel(m, outline, deep, 0.550, 0.505, Vector2(0.24, 0.24), coat.darkened(0.22), 0.018, PI * 0.5 + s * 0.78, 6, 3)
+				for i in 3:
+					FolkClothes.button(m, outline, deep, PI * 0.5 + s * 0.22, 0.690 - i * 0.105, 0.026, Color("e2bc62"))
+			FolkClothes.strap(m, outline, deep, [[PI * 0.5 - 0.04, 0.735], [PI * 0.5 - 0.04, 0.52], [PI * 0.5 - 0.04, 0.300]], 0.009, coat.darkened(0.30), 0.004)
+			FolkClothes.collar(m, coat.darkened(0.12), 0.176, 0.062, 1.000)),
+		"face": _head("tam", "face", func(m: MeshKit) -> void: FolkHeads.face(m, skin, Vector3(0.034, 0.026, 0.027), 0.96)),
+		"hair": _head("tam", "hair", func(m: MeshKit) -> void:
+			FolkHeads.curls(m, hair)
+			for at: Vector3 in [Vector3(-0.10, 1.500, 0.235), Vector3(0.03, 1.525, 0.245), Vector3(0.15, 1.480, 0.215)]:  # Into the eyes, nearly.
+				m.ball(at, Vector3(0.088, 0.072, 0.074), hair, 8, 5)),
+		"brows": _head("tam", "brows", func(m: MeshKit) -> void: FolkHeads.brows(m, hair, 0.013, 0.082, 0.010, -0.012)),
+		"arm": func(s: float) -> Mesh: return _keep("tam arm %d" % s, func(m: MeshKit) -> void: FolkClothes.arm(m, s, coat, skin, false, lining, 0.95)),
+		"leg": _keep("tam leg", func(m: MeshKit) -> void: FolkClothes.leg(m, Color("3a4258"))),
+		"shoe": null,
+		"over": _keep("tam boot", func(m: MeshKit) -> void: FolkClothes.boot(m, Color("d79a34"), Color("e9b95a"), Color("4a3a2e"))),
+		"things": {"mug": _keep("tam mug", FolkThings.mug)},
+		"keeps": [{"thing": "mug", "a": Vector3(-0.085, -0.015, 0.010), "at": {
+			"": _at(-0.13, 0.735, 0.390), "sip": _at(-0.045, 1.030, 0.440, Vector3(-0.42, 0, 0)), "eat": ["ground", _at(-0.55, 0.075, 0.15)]}}]})
 
 
 # --- The choir ----------------------------------------------------------------------------------------------------

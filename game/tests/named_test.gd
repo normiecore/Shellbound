@@ -17,6 +17,7 @@ func check(name: String, ok: bool) -> void:
 func _initialize() -> void:
 	written()
 	rules()
+	after_days_away()
 	island()
 	in_mind()
 	whole_story()
@@ -87,6 +88,26 @@ func rules() -> void:
 	check("a damaged one is mended, and what a later game wrote stays", Named.step(again, "a") == 2 and again.state.neighbours.a.choice == {} and again.state.neighbours.a.later == "kept" and not Named.is_met(again, "b"))
 	again.state.erase("neighbours")
 	check("a home from before any of them has met nobody", Named.arriving(again, now) == "a")
+	Named._data = real
+
+
+## Somebody who hasn't been for some days hears two things from the same teller, and never three.
+func after_days_away() -> void:
+	var real := Named._data
+	Named._data = {"neighbours": {"hen": {"name": "Hen", "at": "green_pool", "chapters": [{"id": "one", "says": ["1"]}, {"id": "two", "says": ["2"]}, {"id": "three", "says": ["3"]},
+		{"id": "four", "says": ["4"]}, {"id": "five", "nights": 1, "says": ["5"]}, {"id": "six", "says": ["6"]}, {"id": "seven", "tender": "Now?", "says": ["7"]}]}}, "ties": {}}
+	var sim := Sim.new(content, 7)
+	sim.start_new(T0)
+	var told := func(now: float) -> int:
+		var n := 0
+		while Named.tell(sim, "hen", now):
+			n += 1
+		return n
+	check("one thing on the day they are met", told.call(T0) == 1)
+	check("two after a week away, and not three", told.call(T0 + 7 * DAY) == 2 and Named.is_told(sim, "hen", "three"))
+	check("one the next day", told.call(T0 + 8 * DAY) == 1)
+	check("what says how long it waits does wait", told.call(T0 + 15 * DAY) == 2 and not Named.is_told(sim, "hen", "seven"))
+	check("and something sad is never the second", told.call(T0 + 22 * DAY) == 1 and Named.is_told(sim, "hen", "seven"))
 	Named._data = real
 
 
@@ -166,7 +187,7 @@ func in_mind() -> void:
 ## The story as it is written, played to the end by somebody who talks to everybody every night, by somebody who hears one
 ## thing every third night, and with either answer to everything. Whatever is asked for by hand is done when it is asked for.
 func whole_story() -> void:
-	for way: Array in [[1, 99, 0], [1, 99, 1], [1, 1, 0], [3, 1, 1]]:
+	for way: Array in [[1, 99, 0], [1, 99, 1], [1, 1, 0], [3, 1, 1], [7, 5, 0]]:
 		var sim := Sim.new(content, 7)
 		sim.start_new(T0)
 		for place: String in ["green_pool", "sounding_caves", "river_mouth", "washing_cove", "grass_shoulder"]:
@@ -178,12 +199,12 @@ func whole_story() -> void:
 		var night := 0
 		var sad := {}
 		var came := {}
-		while night < 400 and not Named.all().keys().all(func(id: String) -> bool: return Named.is_over(sim, id)):
+		while night < 500 and not Named.all().keys().all(func(id: String) -> bool: return Named.is_over(sim, id)):
 			night += way[0]
 			var now := T0 + night * DAY
 			sim.state.last_seen_utc = now
 			var heard := 0
-			for id: String in Named.all():
+			for id: String in Named.all().keys() + Named.all().keys():  # Whoever has more to tell is asked again.
 				if heard >= int(way[1]):
 					break
 				_by_hand(sim, id, now)

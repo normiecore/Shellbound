@@ -1,5 +1,5 @@
 {
- "note": "Everybody on the island and every word of theirs. Ids are permanent, because saves refer to them. A plain line belongs to whoever is talking. One that begins with somebody's id and a colon is theirs, and one that begins with a colon alone is what happens. {crab} is the crab's name. 'after' is what a thing waits for, in the language of core/deeds.gd. 'where' is beach (the default), cove (at Washing Cove, once they live there), aboard (sitting on the crab) or home (dropped in). Of several versions the first that fits is said.",
+ "note": "Everybody on the island and every word of theirs. Ids are permanent, because saves refer to them. A plain line belongs to whoever is talking. One that begins with somebody's id and a colon is theirs, and one that begins with a colon alone is what happens. {crab} is the crab's name. 'after' is what a thing waits for, in the language of core/deeds.gd. 'where' is beach (the default), cove (at Washing Cove, once they live there), aboard (sitting on the crab) or home (dropped in). Of several versions the first that fits is said. 'tender' is what they say before something sad, so that the player can choose another day. 'enough_aboard' is for when they have said all they have to say and are sitting on the crab.",
  "people": {
   "bartle": {
    "name": "Bartle", "at": "river_mouth", "home": "r_bartle",
@@ -32,7 +32,8 @@
   "olive": {
    "name": "Olive", "at": "green_pool",
    "first": ["Mind the towels. They're dry.", "They've been dry for years. I'm very proud of it."],
-   "enough": ["I'd better count them again.", "In you go, then, if you're going. Nobody ever goes in.", "That's me. These won't stay dry by themselves."]
+   "enough": ["I'd better count them again.", "In you go, then, if you're going. Nobody ever goes in.", "That's me. These won't stay dry by themselves."],
+   "enough_aboard": ["I'll just sit. I'm told that's what it's for.", "You get on, love. I'm a passenger.", "That's me. I'm going to look at the sea."]
   },
   "baker": {
    "name": "Hetty the baker", "roams": ["long_sand", "river_mouth", "grass_shoulder", "sounding_caves"], "home": "r_hetty", "window": 0, "after": [{"any": [{"visits": 5}, {"days": 14}]}, {"met": "nell"}],
@@ -78,6 +79,11 @@
    "name": "P.", "after": [{"told": "r_p"}],
    "first": ["Oh, it is you. I've written 'to whoever finds this' so often I forgot you'd have a face.", "I'm P. It's short for something. There's never room for it at the bottom of the page.", ": On the far side of the water, a crab as big as yours is having a look at you.", "That's Gladys. Don't stare. She likes to go first."],
    "enough": ["I'll just sit, if that's all right. It's nice to sit on somebody else's.", "Don't mind me. I'm looking at how you've done the rugs.", "Shh. They're humming at each other."]
+  },
+  "tam": {
+   "name": "Tam", "roams": ["long_sand", "grass_shoulder", "river_mouth"], "after": [{"heard": "m_fitch_tube"}, {"told": "r_dot"}, {"heard": "sid:stops"}],
+   "first": ["You're the crab person. Obviously. Hi. I'm Tam. I'm Fitch's.", "I'm only back for a bit. It's for Dad. It's his eyes. It's temporary."],
+   "enough": ["Anyway. I'd better go. I've got a thing. I haven't got a thing.", "OK. That was nice. I'm going to go before I spoil it.", "I'll let you get on. You've got a whole crab to do."]
   }
  },
  "moments": [
@@ -196,7 +202,74 @@
     {"id": "crab", "label": "I ask the crab", "reply": ["Do you? I ask Gladys and she leans.", "I'll try asking more nicely."]},
     {"id": "dont", "label": "I don't", "reply": ["Oh, thank goodness.", "I've been worrying about that since the second letter."]}]}},
   {"id": "m_p_street", "who": "p", "where": "aboard", "after": [{"told": "m_p_cup"}, {"told": "r_p"}],
-   "say": ["There was another light behind us last night. A long way back, going the same way.", "Two's not a street. Three might be."]}
+   "say": ["There was another light behind us last night. A long way back, going the same way.", "Two's not a street. Three might be."]},
+  {"id": "m_dot_card", "who": "postie", "where": "cove", "after": [{"heard": "r_dot"}, {"talks": "postie", "n": 3}],
+   "say": [": Dot's writing a card, standing up, with the bag for a table.", "It's for home, one with every bag, same pen, same words, same corner for the stamp. 'All well. Busy.'", "My sister reads it out to them. It doesn't take her long.", "I did one asleep, once, and it was very neat, and it was to me, and I'd delivered it before I noticed."]},
+  {"id": "m_dot_doors", "who": "postie", "where": "cove", "after": [{"heard": "m_dot_card"}],
+   "say": ["I've gone off doors, and gates, and dogs, and 'lovely morning'. I get there, and I just stand there.", "I did like it. I expect I still do. I can't find where I've put it, that's all.", "And I've slept. I slept all Sunday. I got up tired.", ": Today's card says 'Busy'. She's left off the other half."]},
+  {"id": "m_dot_off", "who": "postie", "where": "cove", "after": [{"heard": "m_dot_doors"}, {"told": "r_maud"}],
+   "say": ["Hetty's got my bag, and she's hung it up behind her door, and she's standing in front of the door.", "So I've a day off. I've had it since breakfast. What do people put in them?"],
+   "asks": {"question": "What should Dot do with it?", "options": [{"id": "wall", "label": "Sit on the wall", "reply": [": She sits on Maud's wall, bolt upright, as if it might need signing for.", "Is this it? Am I doing it? How do you know when you've finished?"]}, {"id": "feet", "label": "Put her feet in the sea", "reply": [": She takes off her shoes, and looks at her feet as if somebody had handed them in.", "All those gates, and all those steps, and I've never once taken them anywhere nice."]}]}},
+  {"id": "m_dot_same", "who": "postie", "where": "cove", "after": [{"heard": "m_dot_off"}],
+   "say": [{"after": [{"told": "m_dot_off:feet"}], "say": ["I had a lovely day off, and I slept, and I picked up the bag, and it was the same bag.", "It was all still in there. I think I'd hoped somebody would come in the night and finish it.", "Everything went out a day late. Nobody minded. I'd thought I'd be pleased.", ": Today's card says 'Put my feet in the sea.' She posts it quickly, before she can add 'Busy'."]}, {"say": ["I had a lovely day off, and I slept, and I picked up the bag, and it was the same bag.", "It was all still in there. I think I'd hoped somebody would come in the night and finish it.", "Everything went out a day late. Nobody minded. I'd thought I'd be pleased.", ": Today's card says 'Sat on a wall.' She posts it quickly, before she can add 'Busy'."]}]},
+  {"id": "m_dot_reply", "who": "postie", "where": "cove", "after": [{"heard": "m_dot_same"}],
+   "say": [{"after": [{"told": "m_dot_off:feet"}], "say": [": There's a letter for Dot. She has taken it back outside, shut her door, and knocked.", "They always put 'Glad you're busy.' I've a drawer of those, and a box, and a biscuit tin.", "This one came the very next day. It says, 'Which foot first?'", ": She sits down on the step to think about it. It's the middle of the round."]}, {"say": [": There's a letter for Dot. She has taken it back outside, shut her door, and knocked.", "They always put 'Glad you're busy.' I've a drawer of those, and a box, and a biscuit tin.", "This one came the very next day. It says, 'What sort of wall?'", ": She sits down on the step to think about it. It's the middle of the round."]}]},
+  {"id": "m_dot_last", "who": "postie", "where": "cove", "after": [{"heard": "m_dot_reply"}],
+   "say": [": It's the end of the round. There's one letter left in the bag, and Dot is doing up the strap.", "There's always one. I used to go back out with it. I thought if I did the last one, there wouldn't be one.", "That's tomorrow's, and there'll be one after that, and one after that, and I'm going in for my tea."]},
+  {"id": "m_olive_fold", "who": "olive", "after": [{"heard": "button:up"}, {"heard": "monty:told"}, {"any": [{"not": [{"chapter": "walter:quiet"}]}, {"chapter": "walter:voice"}]}],
+   "say": [": Olive is holding a towel by two corners. She doesn't seem to know what comes next.", "I was all right the day Button fell. Hold the leg, count the breaths, next towel. I'm good on the day.", "Then he got up and walked. There was nothing left to see to, and my hands wouldn't do as they were told."],
+   "asks": {"question": "What do you do?", "options": [{"id": "hold", "label": "Take the other two corners", "reply": ["That's it. To me. To you. In half.", "There. It's a towel again. I'd started to think it was a sheet."]}, {"id": "sit", "label": "Sit down next to her", "reply": [": Nobody folds anything for a bit.", "You're not going to tell me I was marvellous, are you? Good. Stop there, then."]}]}},
+  {"id": "m_olive_eleventh", "who": "olive", "after": [{"heard": "m_olive_fold"}, {"any": [{"not": [{"chapter": "walter:quiet"}]}, {"chapter": "walter:voice"}]}],
+   "tender": ["There's a story to this towel. It's got a sad bit, and he's all right in it. Is now a good time?"],
+   "say": ["Ten hooks, eleven towels, and you've never asked. Everybody asks about the bat.", "This is the one Button came in. It's never had a hook. When I say they're dry, I mean the other ten.", "The whole island came, that first week. There was soup. They said somebody ought to take him.", "And I looked round, and everybody was looking very hard at the towels."]},
+  {"id": "m_olive_bag", "who": "olive", "after": [{"heard": "m_olive_eleventh"}, {"heard": "walter:voice"}, {"told": "r_hetty"}],
+   "say": [": There's a small bag under the rail. It has a towel over it, so as not to look like a bag.", "I'd a ticket, the week he came. Once round the island on the ferry, by myself. I'd packed.", "I did want him, love. He got hold of my thumb, and that was that. You're not to think I didn't.", "They never asked, though. They just stopped looking for anybody else. I'd have liked to be asked."]},
+  {"id": "m_olive_hands", "who": "olive", "where": "aboard",
+   "say": ["nipper: Good for any day, this ticket. It says so. I've just written it on.", ": Olive sits with her hands in her lap. They keep getting up to do something.", "I'm listening for him. Isn't that daft? You can't hear the pool from up here.", ": You put a cup of tea in them. She drinks it while it's hot, and then looks to see what was different."]},
+  {"id": "m_olive_back", "who": "olive", "after": [{"heard": "r_olive"}],
+   "say": ["They managed.", ": She straightens a towel that was straight.", "He'd not had a wash, though. I can't tell you how pleased I was about that wash.", "And he said, 'What was the furthest you went? What was after that?' And I'd got an answer."]},
+  {"id": "m_olive_cat", "who": "olive", "after": [{"heard": "m_olive_back"}, {"heard": "sid:back"}],
+   "say": ["There was a noise in the night, and I said, 'That's a cat.' I'd said that nine years ago, as well.", "So I put my shoes on. It was only Sid, up at the burrow, shouting in his sleep.", "I gave him a towel, and I told him. I said, 'I heard you, that first night, and I turned over.'", "He said the towel was damp. He's kept it."]},
+  {"id": "m_dominoes", "who": "olive", "after": [{"heard": "sid:back"}, {"heard": "m_olive_back"}, {"told": "r_hetty"}, {"told": "r_maud"}, {"told": "r_low"}],
+   "say": ["Sid's brought the double six back. We'd had to stop halfway, the night it went. I was winning.", ": She takes her other hand out of her pocket. There are five dominoes in it.", "I've not once looked at them. I know what they are. It's not the same as looking."]},
+  {"id": "m_fitch_asked", "who": "mapmaker", "after": [{"heard": "r_fitch"}],
+   "say": ["Where I was before, people asked me the way. They used to cross the road to do it.", "'Down past the grey wall, two posts, and a gap where the third was.' I hardly had to point.", "Here they ask me where I'm from. Nobody asks me where anything is."]},
+  {"id": "m_fitch_tube", "who": "mapmaker", "after": [{"heard": "m_fitch_asked"}],
+   "say": [": There's another map in the tube, rolled up inside the first. There isn't a line rubbed out on it.", "That's where we lived. That's the loose step. That's the dog. That's Tam, up next door's tree.", "It won't be like that now. He was an old dog then. On here it's all where I left it.", "When I can't sleep I walk it, lying down. I generally get as far as the grey wall."]},
+  {"id": "m_fitch_yes", "who": "mapmaker", "after": [{"heard": "m_fitch_asked"}, {"heard": "monty:after"}, {"met": "tam"}],
+   "say": ["That do at Monty's, where everybody cried. I'd put it down as a harbour. What was it for?", "People say, 'Well, you know.' I came late, so I don't. I say, 'Oh, yes.' Eleven years, I've said, 'Oh, yes.'", "I used to go home and ask Tam. I don't like to, now. Tam's only back for a bit."],
+   "asks": {"question": "Do you tell Fitch?", "options": [{"id": "tell", "label": "It was for Button's mum", "reply": [": You start at the beginning. He puts the pencil down.", "And I clapped. No, I'm glad I clapped. I'd have stood up as well, if somebody had said."]}, {"id": "ask", "label": "Ask Button. He'd like that", "reply": ["Just ask? Straight out?", "I'd got that marked as somewhere you couldn't go."]}]}},
+  {"id": "m_fitch_top", "who": "mapmaker", "after": [{"heard": "m_fitch_tube"}, {"heard": "m_wrong_way"}],
+   "say": ["I've found out why I had the island upside down.", "You start with what you know. So I drew my old home at the top, and fitted this island in underneath.", "That's why every left here was a right.", "So I've begun again. In pencil, this time.", "The old place is staying on. I just don't know which end."],
+   "asks": {"question": "Where should the old place go?", "options": [{"id": "top", "label": "At the top, still", "reply": ["Then I'll read this one from the far side. I've had the practice.", ": Off the top edge of the sea, he draws a small grey wall, and two posts."]}, {"id": "under", "label": "Underneath", "reply": ["Underneath, then. There's room for it there. There's even room for the tree.", ": Along the bottom, below the sea, he draws a small grey wall, and two posts."]}]}},
+  {"id": "m_fitch_way", "who": "mapmaker", "after": [{"heard": "m_fitch_top"}, {"heard": "button:front_row"}, {"neighbour": "norris", "n": 1}, {"at": "river_mouth"}],
+   "say": [{"after": [{"told": "m_fitch_glasses"}], "say": [": Button has come down the river with his list. He's got as far as 'caves'.", "Past the gull, over the good hill, and on till it hums. If a penguin says it's a bad time, you're there.", ": Button goes past the gull. The map is in the tube. The lid is still on the tube.", "He asked me the way."]}, {"say": [": Button has come down the river with his list. He's got as far as 'caves'.", "Past the rude rock, over the good hill, and on till it hums. If a penguin says it's a bad time, you're there.", ": Button goes past Sid. The map is in the tube. The lid is still on the tube.", "He asked me the way."]}]},
+  {"id": "m_fitch_glasses", "who": "mapmaker", "after": [{"heard": "sid:back"}, {"heard": "m_tam_told"}],
+   "say": [": Fitch is wearing a pair of glasses. They're a bit bent, and very clean.", "That rude rock had them. He's a gull! He's got a whole face. He said sorry with it.", "Far away is still a blur, and it's staying a blur. But I can see who I'm talking to.", "Tam looks tired. I hadn't known that. I'd only been told it was going very well."]},
+  {"id": "m_fitch_blank", "who": "mapmaker", "after": [{"heard": "m_tam_quarter"}, {"heard": "m_fitch_way"}],
+   "say": ["Tam told me about the desk, and asked me what comes next. Well, people do ask me the way.", "I've two islands' worth of paper, and it isn't on there. I had to say so.", ": He has cut a length off the end of the roll for Tam. There's nothing on it.", "I haven't even marked north. It was very hard not to."]},
+  {"id": "m_tam_well", "who": "tam", "after": [{"talks": "tam", "n": 2}],
+   "say": ["It was going really well, over there. I had a desk. I had a mug with my name on it.", "So, obviously, it was a lot to give up. But Dad needs looking after. So here I am.", ": You hadn't asked."]},
+  {"id": "m_tam_thing", "who": "tam", "after": [{"heard": "m_tam_well"}, {"told": "r_hetty"}, {"told": "m_somebody"}],
+   "say": ["Have you noticed everybody here's got a thing? Towels. Socks. Pots. There's a man whose thing is a chair.", "And then they say, 'And what do you do, Tam?' and I say, 'Oh, you know, bits.'", "And you're Somebody. They all say so. How did you get that? Did you have to apply?"],
+   "asks": {"question": "How did you get it?", "options": [{"id": "rain", "label": "It was raining", "reply": ["That's it? You came in out of the rain?", "OK. That's honestly the best news I've had all year."]}, {"id": "stayed", "label": "I just didn't leave", "reply": ["So you can get one by staying put?", "I could do that. I'm sort of doing it now."]}]}},
+  {"id": "m_tam_told", "who": "tam", "after": [{"heard": "m_tam_thing"}],
+   "say": ["I was twelve when we came here. I'd got the hang of it in about a week. Dad never did.", "So he'd look at me, and I'd say it quietly. 'It's a joke, Dad.' 'They mean no, Dad.' 'Say thank you, Dad.'", "I didn't always tell him all of it. Then I grew up and went, and nobody was telling him any of it."]},
+  {"id": "m_tam_tries", "who": "tam", "after": [{"heard": "m_tam_told"}, {"heard": "monty:after"}, {"told": "r_hetty"}, {"told": "r_maud"}, {"met": "olive"}],
+   "say": ["I've tried bread. It's alive, did you know that? I've tried pots. I've tried towels.", "They were all really kind about it. Maud said the pot would probably be fine.", "I'm not sad or anything. I just thought there'd be one by now."]},
+  {"id": "m_tam_quarter", "who": "tam", "after": [{"heard": "m_fitch_glasses"}, {"heard": "m_tam_tries"}],
+   "say": ["So he can see faces again, and his tea. Not far away. But faces. Which is great.", "It's just, he needs me about a quarter as much as I've been telling people.", "And I didn't give my job up. I lost it, ages back. I kept the mug.", "So I can't even say I'm here for Dad. I'm just here."],
+   "asks": {"question": "What do you say?", "options": [{"id": "here", "label": "Here's all right", "reply": ["Is it? I'd want to check that with somebody.", "Oh. Right. You're Somebody. OK, then."]}, {"id": "quarter", "label": "A quarter's still a quarter", "reply": ["It is, isn't it? He can't do that hill in the dark. That one's mine.", "I've got a hill. I'm not putting it on a form, but I've got a hill."]}]}},
+  {"id": "m_tam_know", "who": "tam", "after": [{"heard": "m_fitch_blank"}, {"told": "r_hetty"}],
+   "say": ["Nell asked me again. 'And what are you doing now, Tam?' In front of everybody.", "And I said, 'I don't know.' Out loud. It's quite short, when you say it.", "And Hetty said, 'Well, come and not know in here, love. I've got the oven on.'"]},
+  {"id": "m_chairs_point", "who": "mapmaker", "after": [{"told": "r_fitch"}, {"heard": "r_dace"}],
+   "say": ["You know the man in the chair? He does move, but he says when. Nothing else on this coast does.", "I've begun measuring everything from him. He lifts his feet up, so I can get the tape under."]},
+  {"id": "m_chairs_turned", "who": "mapmaker", "after": [{"heard": "m_chairs_point"}, {"heard": "m_real_holiday"}],
+   "say": ["He's turned his chair round, so I'll have to do every measurement again.", "I told him it could take weeks. He said, 'Oh, good.'", ": Fitch has sharpened both pencils. He's carrying two cups."]},
+  {"id": "m_chairs_two", "who": "holiday", "after": [{"heard": "m_chairs_turned"}],
+   "say": [": There are two chairs. There's a tape measure over the arm of the new one.", "He was doing it all standing up. I got tired watching him.", "He says 'headland', and I say 'lovely'. We've got through a good deal of coast."]},
+  {"id": "m_chairs_ink", "who": "mapmaker", "after": [{"heard": "m_chairs_two"}, {"heard": "m_fitch_top"}],
+   "say": [": Only one thing on the new map is in ink. It's very small. It's two chairs.", "Everything else is measured from there. So it had to be in ink."]}
  ],
  "rides": [
   {"id": "r_hetty", "who": "baker", "to": "washing_cove", "after": [{"met": "nell"}],
@@ -248,7 +321,7 @@
    "here": "We've stopped. Fitch is holding the map up to the beach and turning it round.",
    "off": ["I know exactly where I am. What a shame.", "Thank you. I've drawn you as a dotted line."],
    "left": "Fitch got off at the last beach, went the wrong way, and came back past us twice."},
-  {"id": "r_dace", "who": "holiday", "every": 16, "after": [{"told": "r_hetty"}],
+  {"id": "r_dace", "who": "holiday", "every": 16, "after": [{"told": "r_hetty"}, {"not": [{"told": "m_chairs_two"}]}],
    "ask": ["I think I've finished with this side.", "I'd like to go along a bit. Nothing special."],
    "question": "Is there room for Mr Dace and his chair?", "no": ["Then I'll have a bit more of this."],
    "yes": ["Don't mind me. I'm not here. I'm on my holidays."],
@@ -265,11 +338,19 @@
   {"id": "r_p", "who": "p", "comes": true, "every": 12, "after": [{"told": "m_light"}, {"tag": "lamp"}, {"letters": 8}, {"days": 42}],
    "here": "Gladys wants to be off. She's leaning.",
    "off": [{"after": [{"told": "r_p"}], "say": ["Same time next time? Whenever that is.", "I'll look for the light."]}, {"say": ["I'd better go. Gladys gets ideas.", "You still don't have to write back. You could wave, though."]}],
-   "left": "P. went home. There's a lit window going along the horizon, and somebody waving a lamp in it."}
+   "left": "P. went home. There's a lit window going along the horizon, and somebody waving a lamp in it."},
+  {"id": "r_olive", "who": "olive", "every": 14, "stays": "m_olive_hands", "after": [{"heard": "m_olive_bag"}, {"heard": "monty:after"}, {"heard": "walter:after"}],
+   "ask": [{"after": [{"told": "r_olive"}], "say": ["I've some of this ticket left.", "Monty's got the list. Button's packed my bag for me. It's mostly figs."]}, {"say": ["My ticket still says 'once round'. I've looked on the back. There's nothing about it running out.", "I'd want to be back for his supper. Well. I'd want to be nearly back for it."]}],
+   "question": "Is there room for Olive and a small bag?",
+   "no": ["That's all right. It's waited. I'll change the sandwich."],
+   "yes": ["Right. Quick, before I think of something."],
+   "here": "We've stopped. Olive says she'd forgotten we would.",
+   "off": [{"after": [{"told": "r_olive"}], "say": ["That's another bit of it. I'm having it in slices.", "I'll walk home. I like coming at that pool from the front."]}, {"say": ["That's not all the way round, is it? No. Well, that's what the rest of the ticket's for.", "I'll walk home. I'm not hurrying. I want to see if they've noticed."]}],
+   "left": "Olive got off at the last beach. She's left her list for Monty up here. It's four pages."}
  ],
  "lines": {
   "bartle": [
-   {"where": ["beach", "cove", "aboard"], "after": [{"heard": "sid:rude"}], "say": "That gull? He's only grumpy. Storm got his wing, I believe. I was indoors."},
+   {"where": ["beach", "cove", "aboard"], "after": [{"not": [{"heard": "sid:stops"}]}, {"heard": "sid:rude"}], "say": "That gull? He's only grumpy. Storm got his wing, I believe. I was indoors."},
    {"where": ["beach", "cove"], "after": [{"heard": "norris:low"}], "say": "I had a word with that Norris. I told him about waving. We both looked at the sea."},
    {"where": ["beach", "cove"], "after": [{"heard": "sid:stops"}], "say": "I've had a door knob back. I'd forgotten I had a door."},
    {"where": ["beach", "cove"], "after": [{"heard": "agnes:night"}], "say": "I stood on that sand till it got light. I've never waited for anything that turned up before."},
@@ -319,7 +400,7 @@
   ],
   "nell": [
    {"where": ["beach", "cove"], "after": [{"heard": "norris:wants"}], "say": "I've done them a blanket, Norris and his Ingrid. It's double. I've guessed at her feet."},
-   {"where": ["beach", "cove"], "after": [{"heard": "sid:rude"}], "say": "Oh, don't mind Sid. He's just grumpy. A cat, wasn't it? Somebody said a cat."},
+   {"where": ["beach", "cove"], "after": [{"not": [{"heard": "sid:stops"}]}, {"heard": "sid:rude"}], "say": "Oh, don't mind Sid. He's just grumpy. A cat, wasn't it? Somebody said a cat."},
    {"where": ["beach", "cove"], "after": [{"heard": "norris:told"}], "say": "I'd known since the second row. You don't get a stitch that tight from a man who's expected home."},
    {"where": ["beach", "cove"], "after": [{"heard": "sid:back"}], "say": "My pegs came back. They'd been polished. I've had to stop using them."},
    {"after": [{"placed": "big_teapot"}], "say": "I knew a pot like that once. You never got much tea out of it."},
@@ -356,15 +437,18 @@
    {"after": [{"told": "m_packed"}], "say": "I keep having to say good morning. It takes me till lunch."},
    {"where": "cove", "after": [{"told": "r_bartle"}], "say": "He raised his hat to me. Then he raised the other one."},
    {"where": "cove", "after": [{"told": "r_bartle"}], "say": ["He pegs from the toe.", "I'm not saying anything."]},
-   {"where": "cove", "after": [{"told": "r_bartle"}], "say": "He still waves. He's only over there. I wave back, it's no trouble."}
+   {"where": "cove", "after": [{"told": "r_bartle"}], "say": "He still waves. He's only over there. I wave back, it's no trouble."},
+   {"where": "cove", "after": [{"heard": "m_dot_last"}], "say": "It was Dot's day off, so there was no post. I stood on the step anyway. It's a nice step."},
+   {"where": ["beach", "cove"], "after": [{"heard": "m_fitch_yes"}], "say": "Fitch asked me who everybody was. I started with the socks. It was dark before we got to a person."},
+   {"where": ["beach", "cove"], "after": [{"heard": "m_tam_told"}], "say": "Tam was all elbows at twelve. I'd say good morning to Fitch, and Tam would tell him what I'd meant."}
   ],
   "olive": [
-   {"where": ["beach", "cove"], "after": [{"heard": "sid:rude"}], "say": "It was a cat got his wing. I didn't see it. I heard it from someone who'd heard it."},
+   {"where": ["beach", "cove"], "after": [{"not": [{"heard": "sid:stops"}]}, {"heard": "sid:rude"}], "say": "It was a cat got his wing. I didn't see it. I heard it from someone who'd heard it."},
    {"after": [{"heard": "button:fall"}], "say": "I count him now, as well as the towels. Eleven and one."},
    {"after": [{"heard": "monty:crooked"}], "say": "I did the left side. It's the side that leans. I don't mind who knows."},
    {"after": [{"heard": "walter:quiet"}], "say": "The water's lovely. I'd no idea. Don't say I said."},
-   {"after": [{"heard": "sid:back"}], "say": "Twelve towels, this morning. I only ever had eleven. I've said nothing."},
-   "Eleven towels. Ten hooks. One of them is always up for something.",
+   {"after": [{"not": [{"told": "m_olive_cat"}]}, {"heard": "sid:back"}], "say": "Twelve towels, this morning. I only ever had eleven. I've said nothing."},
+   {"after": [{"not": [{"told": "m_olive_eleventh"}]}], "say": "Eleven towels. Ten hooks. One of them is always up for something."},
    "The water dragon has a towel of its own. I haven't told it.",
    "A bat used the third one, once. I've forgiven it. I still know which one it was.",
    "People say, isn't it damp up here? And I say, not where I'm standing.",
@@ -377,7 +461,16 @@
    {"after": [{"told": "m_bath"}], "say": "The small person? Oh, she'll be my age by now. We all are."},
    {"after": [{"placed": "washing_line"}], "say": "You dry yours outdoors, I hear. In the wind. Where anything could happen."},
    {"after": [{"placed": "tin_bath"}], "say": "I hear there are birds in that bath now. They never think to ask for a towel."},
-   {"after": [{"worn": "yellow_coat"}], "say": "That's a sensible coat. I'd hang that up, and I'm choosy."}
+   {"after": [{"worn": "yellow_coat"}], "say": "That's a sensible coat. I'd hang that up, and I'm choosy."},
+   {"after": [{"heard": "m_olive_fold"}, {"not": [{"told": "m_olive_eleventh"}]}], "say": "I've washed the towel Button lay on, every day since. It was clean after the first. I'm only telling you."},
+   {"after": [{"heard": "m_olive_back"}], "say": "Button's put a hook up for the eleventh. It's at his height. I have to kneel down to it."},
+   {"after": [{"heard": "m_olive_back"}], "say": "Monty does the towels when I'm out. They all lean to the left. I've left them. It's good for me."},
+   {"after": [{"heard": "m_olive_cat"}], "say": "It's generally a cat, in the night. I go and look now. I like the walk."},
+   {"where": "aboard", "say": "That's the pool, up there? That bit of green? I've made a great deal of fuss about that."},
+   {"where": "aboard", "say": "I've counted the lamps, and the steps, and the crabs. What else do people do on a ferry?"},
+   {"where": "aboard", "after": [{"heard": "sid:shrug"}, {"not": [{"told": "m_olive_cat"}]}], "say": "That was a gull. I know a gull when I hear one. I always have."},
+   {"after": [{"heard": "m_dominoes"}], "say": "Best of three, I said. Nobody said anything, so that's settled."},
+   {"after": [{"heard": "m_tam_well"}], "say": "Tam came and sat by the pool all afternoon. I didn't give one bit of advice. I was worn out."}
   ],
   "ines": [
    {"after": [{"heard": "norris:wants"}], "say": "'Ingrid says', 'Ingrid thinks'. I've got it all down. I haven't got Ingrid down."},
@@ -407,7 +500,8 @@
    {"after": [{"told": "r_ines"}], "say": "It said 'that was very loud, I enjoyed it'. I recognised the voice. Sensible woman."},
    {"where": "aboard", "say": "It's much quicker in person. I had no idea people paused."},
    {"where": "aboard", "say": ["Say something.", "No, that's perfect. How do you spell it?"]},
-   {"where": "aboard", "say": "Your small crab talks about you when you're asleep. It's all good. I've got it here."}
+   {"where": "aboard", "say": "Your small crab talks about you when you're asleep. It's all good. I've got it here."},
+   {"after": [{"heard": "m_fitch_yes"}], "say": "Somebody's going about asking what everything means. I'd thought I was the only one who had to."}
   ],
   "baker": [
    {"where": ["beach", "cove"], "after": [{"heard": "sid:rude"}], "say": "He's just grumpy, love. Everybody's got a reason for him. I've noticed it's never the same one."},
@@ -432,7 +526,11 @@
    {"where": "aboard", "say": "It's come on, this garden. It used to be a chair and a lot of cases."},
    {"where": "aboard", "say": "I'd forgotten how it rocks. I always buttered my toast before we set off."},
    {"where": "aboard", "say": "No hurry. It stops when it stops."},
-   {"where": "aboard", "say": "Is that a teapot on your shelf? I thought so. There used to be cups."}
+   {"where": "aboard", "say": "Is that a teapot on your shelf? I thought so. There used to be cups."},
+   {"where": "cove", "after": [{"heard": "m_dot_last"}], "say": "I have Dot's bag, one day a week. I've put an apron over it. It kept looking at the door."},
+   {"where": "cove", "after": [{"heard": "m_dominoes"}], "say": "I won at dominoes. I was only looking for somewhere to put one down. Olive's sent her loaf back."},
+   {"where": "cove", "after": [{"heard": "m_chairs_two"}], "say": "Two buns go down to the chairs of a morning. They swap halves. It's the same bun."},
+   {"where": ["beach", "cove"], "after": [{"met": "tam"}], "say": "Fitch's Tam's back. I said, 'You haven't changed a bit, love.' I don't think it was the right thing."}
   ],
   "choir_low": [
    {"where": "cove", "after": [{"heard": "monty:opening"}], "say": "I was the wind, at Monty's. People said they'd felt it."},
@@ -450,7 +548,8 @@
    {"where": "cove", "after": [{"told": "r_bartle"}], "say": "Nell's asked for something she can peg to. We're trying it with a bounce."},
    {"where": "aboard", "say": "{crab} does a lower note than me. I've had to come and sit further along."},
    {"where": "aboard", "say": "I hum when it turns a corner. It isn't for anything."},
-   {"where": "aboard", "say": "You can feel the big notes through the floor. That's a proper floor."}
+   {"where": "aboard", "say": "You can feel the big notes through the floor. That's a proper floor."},
+   {"where": "cove", "after": [{"heard": "m_dominoes"}], "say": "I had the four-two the whole game. I hummed it. Nobody listens to the low part."}
   ],
   "choir_high": [
    {"where": "home", "say": "Cyril's asleep. It's the only time he's in tune."},
@@ -468,29 +567,38 @@
    {"where": "aboard", "say": "I'll only do the short ones while you've got people asleep."}
   ],
   "mapmaker": [
-   {"after": [{"heard": "sid:rude"}], "say": "Sid? Is that the one past the point? I've got him down as a rock."},
-   {"after": [{"heard": "monty:after"}], "say": "I was at the harbour do. Lovely. I don't know why everybody was crying. It leaned a bit."},
+   {"after": [{"not": [{"told": "m_fitch_glasses"}]}, {"heard": "sid:rude"}], "say": "Sid? Is that the one past the point? I've got him down as a rock."},
+   {"after": [{"not": [{"told": "m_fitch_yes"}]}, {"heard": "monty:after"}], "say": "I was at the harbour do. Lovely. I don't know why everybody was crying. It leaned a bit."},
    {"after": [{"heard": "doris:hers"}], "say": "Something's gone right through my hill. I've drawn a dotted line and written 'why?'"},
-   {"after": [{"heard": "agnes:night"}], "say": "I was there. On the sand. I couldn't tell you what for. Somebody gave me a lamp."},
+   {"after": [{"not": [{"told": "m_fitch_yes"}]}, {"heard": "agnes:night"}], "say": "I was there. On the sand. I couldn't tell you what for. Somebody gave me a lamp."},
    "I've drawn it twice now. It was somewhere else both times.",
    "Is it a cape or an animal? I've got to put something.",
    "I've marked it 'here, sometimes'.",
    "I measured your crab. Then it measured me.",
    {"after": [{"been": "grass_shoulder"}], "say": "That's a very good hill. I've given it all my brown."},
    {"after": [{"secret": "s_old_shell"}], "say": "There's an empty one up on Grass Shoulder. That's two headlands I've had to rub out."},
-   {"after": [{"wonder": "other_shell"}], "say": "You saw another one? Going which way? No. Don't tell me. I've only just inked it."},
-   {"after": [{"tide": "bottle"}], "say": "People ask where the bottles come from. I've put an arrow. It's more of a feeling."},
+   {"after": [{"not": [{"told": "m_chairs_ink"}]}, {"wonder": "other_shell"}], "say": "You saw another one? Going which way? No. Don't tell me. I've only just inked it."},
+   {"after": [{"not": [{"told": "m_fitch_asked"}]}, {"tide": "bottle"}], "say": "People ask where the bottles come from. I've put an arrow. It's more of a feeling."},
    {"after": [{"told": "r_fitch"}], "say": "I've been thinking about that walk. The whole coast went past and nobody asked it to."},
    {"after": [{"told": "r_hetty"}], "say": "There's a light in Washing Cove that wasn't on my map. I've used up a yellow."},
    {"where": "aboard", "say": "That rock was on the left on my map. I've been holding it upside down. For years."},
    {"where": "aboard", "say": "I'm not lost. I'm just not finished."},
-   {"where": "aboard", "say": "Could you ask it to stop breathing for a second? Only it makes the coastline wobble."}
+   {"where": "aboard", "say": "Could you ask it to stop breathing for a second? Only it makes the coastline wobble."},
+   {"after": [{"told": "r_hetty"}, {"not": [{"heard": "m_fitch_tube"}, {"told": "r_dot"}]}], "say": "My Tam's over the water, doing very well. There's a card every month. 'Going well. Speak soon.'"},
+   {"after": [{"heard": "r_fitch"}, {"not": [{"told": "m_fitch_glasses"}]}], "say": "Far away's been going for a while. I draw it from what people tell me. People tell me all sorts."},
+   {"after": [{"heard": "m_tam_know"}], "say": "There's a ring on that paper of Tam's now, off a mug. I've said nothing. It's a very good lake."},
+   {"after": [{"heard": "m_fitch_yes"}], "say": "I've started saying, 'No, I don't know. Go on.' It takes longer. I've had four dinners out of it."},
+   {"after": [{"heard": "m_fitch_yes"}, {"heard": "agnes:night"}], "say": "I asked what the lamps were for, that night on the sand. Three people told me at once."},
+   {"after": [{"heard": "m_fitch_top"}, {"told": "m_fitch_top:top"}], "say": "I say good morning to the old place, at the top there, and then I turn the map round and set off."},
+   {"after": [{"heard": "m_fitch_top"}, {"told": "m_fitch_top:under"}], "say": "I still walk the old streets, lying down. I've started coming home by Long Sand."},
+   {"after": [{"heard": "m_fitch_way"}, {"heard": "m_fitch_glasses"}], "say": "Somebody asked me the way to her own house. I think she was being kind. I told her anyway."},
+   {"after": [{"heard": "m_chairs_ink"}], "say": "He kissed me, up by the good hill. I've marked it on the map. I didn't have to write 'why?'"}
   ],
   "postie": [
    {"where": ["beach", "cove"], "after": [{"heard": "sid:shrug"}], "say": "I've had a letter for Sid nine years. It says 'Sid, wherever'. He won't open his mouth, so I can't hand it over."},
    {"where": ["beach", "cove"], "after": [{"heard": "sid:brother"}], "say": "I gave Sid his letter. It was from his brother. It said, 'Wait there.'"},
-   {"where": "home", "say": "No letters. I just came. It feels very odd without the bag."},
-   {"where": "home", "say": "My feet don't know what to do. They think we're between doors."},
+   {"where": "home", "after": [{"not": [{"told": "m_dot_last"}]}], "say": "No letters. I just came. It feels very odd without the bag."},
+   {"where": "home", "after": [{"not": [{"told": "m_dot_last"}]}], "say": "My feet don't know what to do. They think we're between doors."},
    {"where": "home", "say": "I've walked past this table for weeks in my head."},
    "The post always gets there. I've never said when.",
    "People think it's heavy. It's mostly good news, and that's lighter.",
@@ -498,12 +606,22 @@
    {"after": [{"have": "k_glass_float"}], "say": "You found one of those glass floats? They're for posting very small letters."},
    {"after": [{"letters": 9}], "say": "I met a gull with a teaspoon. It wouldn't sign for it."},
    {"after": [{"crabs": 3}], "say": "Do the little ones get post? They look as if they'd eat it."},
-   {"after": [{"told": "r_dot"}], "say": "I've a round now. It goes baker, choir, boots, socks, bun."},
+   {"after": [{"not": [{"told": "m_dot_last"}]}, {"told": "r_dot"}], "say": "I've a round now. It goes baker, choir, boots, socks, bun."},
    {"where": "cove", "say": "Nell answers everything. She writes 'yes, lovely, thank you' and I take it back out."},
    {"where": "cove", "after": [{"told": "r_bartle"}], "say": "There's a gentleman here now with four forwarding addresses. All of them are 'the ferry'."},
    {"where": "aboard", "say": "I've lost count again. Say a number. Any number."},
    {"where": "aboard", "say": "You can sort by weight, by name or by smell. That one's cheese."},
-   {"where": "aboard", "say": "It's very smooth. I've had bicycles that walked more than this."}
+   {"where": "aboard", "say": "It's very smooth. I've had bicycles that walked more than this."},
+   {"where": "cove", "after": [{"heard": "m_dot_reply"}, {"told": "r_low"}, {"told": "r_high"}, {"told": "r_maud"}], "say": "My sister wants to know who's behind all the doors. I've only got as far as the boots."},
+   {"where": "cove", "after": [{"heard": "m_dot_last"}], "say": "I've had to get a bigger card. I used to do it standing up, and now I have to sit."},
+   {"where": "cove", "after": [{"heard": "m_dot_last"}], "say": "Does it say urgent? So did yesterday's. That one was about a hat."},
+   {"where": "cove", "after": [{"heard": "m_dot_last"}], "say": "I went off doors again, the other day. I did half, and I sat down. The other half kept."},
+   {"where": "cove", "after": [{"heard": "m_dot_last"}, {"told": "r_low"}, {"told": "r_high"}, {"told": "r_maud"}], "say": "Baker, choir, boots, socks, bun. I sit down for the bun now. It's a completely different bun."},
+   {"where": "home", "after": [{"heard": "m_dot_last"}], "say": "It's my day off. I was going to go for a nice walk, and then I heard myself."},
+   {"where": "cove", "after": [{"heard": "m_fitch_way"}, {"told": "r_maud"}], "say": "Fitch's short cut goes left, left, over a wall, and through Maud. I did ask Maud."},
+   {"where": "cove", "after": [{"heard": "m_chairs_two"}], "say": "'Mr Dace and Fitch, The Chairs.' Two names and one address. I do like those."},
+   {"where": "cove", "after": [{"heard": "m_fitch_tube"}, {"not": [{"met": "tam"}]}], "say": "I had to read Fitch his card. He's resting his glasses. It says, 'Coming home for a bit.'"},
+   {"where": "cove", "after": [{"heard": "m_dot_last"}, {"heard": "m_tam_quarter"}], "say": "I used to bring Fitch a card that said 'Going well.' I know one of those by the weight."}
   ],
   "gardener": [
    {"where": ["beach", "cove"], "after": [{"heard": "doris:met"}], "say": "Another pot's gone down. Straight down, as if somebody'd sent for it."},
@@ -527,7 +645,9 @@
    {"where": "cove", "after": [{"grown": 8}], "say": "Bring me a cutting of anything. I've run out of things I haven't got."},
    {"where": "aboard", "say": "I haven't touched a thing. I've looked at one or two of them quite firmly."},
    {"where": "aboard", "say": "Your crab's ticklish on the second step. I was only weeding."},
-   {"where": "aboard", "say": "It's grown since we left. The pot, not the crab. Well. Possibly both."}
+   {"where": "aboard", "say": "It's grown since we left. The pot, not the crab. Well. Possibly both."},
+   {"where": "cove", "after": [{"heard": "m_dominoes"}], "say": "Olive's a lovely woman. Don't sit next to her at dominoes. Don't sit opposite, either."},
+   {"where": ["beach", "cove"], "after": [{"heard": "m_tam_thing"}], "say": "Everybody says Tam wants repotting. I'd leave well alone. Some of them sulk a good while first."}
   ],
   "holiday": [
    {"after": [{"heard": "sid:rude"}], "say": "Is somebody grumpy? I hadn't noticed. I've got my chair the other way round."},
@@ -544,7 +664,10 @@
    {"where": "aboard", "say": "It's the best seat I've had. It comes with its own weather."},
    {"where": "aboard", "say": "I've done the crossword. We disagreed about nine across."},
    {"where": "aboard", "say": "Has it set off? I'd never have known. Oh, there goes a hill."},
-   {"where": "aboard", "say": "Somebody brought me a cushion. I think it was one of the crabs."}
+   {"where": "aboard", "say": "Somebody brought me a cushion. I think it was one of the crabs."},
+   {"after": [{"heard": "m_chairs_two"}], "say": "It's Arthur, by the way. Fitch asked."},
+   {"after": [{"heard": "m_chairs_ink"}], "say": "I'm on a map. I've never been on anything. He did me in ink."},
+   {"after": [{"heard": "m_real_holiday"}, {"heard": "m_tam_thing"}], "say": "Tam asked me how you know when to stop doing a job. I said, I sat on mine. I can't recommend it."}
   ],
   "boat_child": [
    {"where": "cove", "after": [{"heard": "norris:met"}], "say": "Norris walks behind me all the way home. He says he isn't. He says it's his route."},
@@ -556,7 +679,8 @@
    {"where": "cove", "say": "I made one out of a letter once. Dot said that still counts as posting it."},
    {"where": "cove", "after": [{"tide": "paper_boats"}], "say": "You saw them go past! Were they in order? They're supposed to be in order."},
    {"where": "cove", "after": [{"crabs": 3}], "say": "How many crabs have you got? That's not enough. How many could you have?"},
-   {"where": "cove", "after": [{"told": "r_bartle"}], "say": "He says his hat floats. He won't let me check."}
+   {"where": "cove", "after": [{"told": "r_bartle"}], "say": "He says his hat floats. He won't let me check."},
+   {"where": "cove", "after": [{"heard": "m_dot_last"}], "say": "I asked Dot what she delivers on her day off. She said, 'Nothing.' She said it really slowly."}
   ],
   "p": [
    {"where": "aboard", "after": [{"heard": "button:splint"}], "say": "Is that where my spoon went? No, leave it. It's got a better job."},
@@ -568,6 +692,19 @@
    {"where": "aboard", "say": "It's very good tea. It's the pot. It's always the pot."},
    {"where": "aboard", "after": [{"told": "m_p_street"}], "say": "My grandmother would have liked this. She'd have had a word about the rugs."},
    {"where": "aboard", "say": "I've still got a lot of bottles. I'll keep sending them, if it's all the same. I like the walk to the edge."}
+  ],
+  "tam": [
+   "I'm not living here. I'm staying here. You can tell, because I've only got the one shelf.",
+   "I got a lift on a fishing boat. It took four hours. The fish and I didn't talk.",
+   "I was sick on that crab once, when I was twelve. It pretended not to notice. I've never forgotten that.",
+   "That rock used to be over there. I'm not even going to ask.",
+   "Everybody I knew over there has got a flat and a plan. I've got a really good coat.",
+   {"after": [{"not": [{"told": "m_fitch_glasses"}]}], "say": "He says he's 'resting' his glasses. From what? He's got his nose on the paper."},
+   {"after": [{"heard": "m_tam_quarter"}], "say": "I walk him up the hill when it's dark. He does the map and I do the lamp. We're quite good."},
+   {"after": [{"heard": "m_tam_quarter"}], "say": "I was up at four again, doing sums. The sea was up as well. We didn't talk about it."},
+   {"after": [{"heard": "m_tam_know"}], "say": "I looked at some jobs. Then I looked at the sea. I got a lot further with the sea."},
+   {"after": [{"heard": "m_tam_know"}], "say": "Yesterday was nice. I've no idea what I did. I think that might have been it."},
+   {"after": [{"heard": "m_chairs_two"}], "say": "Dad's got a boyfriend. I came home to look after him, and he's got a boyfriend. And a chair."}
   ]
  }
 }

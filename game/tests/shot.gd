@@ -290,6 +290,9 @@ func _set_up(main: Node, shot: String) -> void:
 			await _until(func() -> bool: return main.mode == main.Mode.SHORE)
 			var step := parts[1].to_int()
 			Revive.set_step(main.sim, "dunes", step, main.clock.now())
+			if "family" in parts:  # The quokkas, once they are back.
+				Named.do(main.sim, "marram", "way", main.clock.now())
+				main.whereabouts.begin()
 			if "planted" in parts:
 				for i in Dunes.PLOTS.size():
 					Revive.plant(main.sim, "dunes", Dunes.PLOTS[i], ["pigface", "silver_grass", "sea_daisy", "coast_rosemary", "grass_tree", "banksia"][i], main.clock.now() - 9000.0 * 3600.0 * maxi(step - 1, 0) / 2.0)
