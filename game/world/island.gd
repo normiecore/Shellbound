@@ -13,6 +13,7 @@ const ACROSS := 641
 const OUT_AT_SEA := 159.0
 
 var _sights: Sights
+var _left_out := []  ## What _leave_out was last asked for.
 var _pieces := {}  ## Each piece of land, and what grows on it, to its number (see Growth.piece_at).
 static var _spot_place := ""
 static var _heights := PackedFloat32Array()
@@ -71,17 +72,30 @@ func build(look: Look) -> void:
 func seen_from(place: String) -> void:
 	var here := ORDER.find(Shore.landing_of(place))
 	_sights.visible = here < 0
+	_leave_out(here, 0.5, 0.0)
+
+
+## The same from home, while the crab rests at a landing. Looking down from the height the view starts at, the nearest
+## hills hide nearly as much as they do from the beach. From lower or further off more shows over them, and all the middle.
+func seen_from_home(place: String, looking_down: bool) -> void:
+	_sights.visible = true
+	if looking_down:
+		_leave_out(ORDER.find(place), 1.0, 0.0)
+	else:
+		_leave_out(ORDER.find(place), 1.5, 2.5)
+
+
+## How far round the island something may be and still be drawn, in landings: `coast` for the coast and `middle` for the
+## hills inside it.
+func _leave_out(here: int, coast: float, middle: float) -> void:
+	if _left_out == [here, coast, middle]:
+		return
+	_left_out = [here, coast, middle]
 	for node: Node3D in _pieces:
 		var piece: int = _pieces[node]
-		var near := piece % 5
-		if piece >= 15 or here < 0:
-			node.visible = true
-		elif piece >= 10:
-			node.visible = near == here
-		elif piece >= 5:
-			node.visible = near == here or (near + 1) % 5 == here
-		else:
-			node.visible = near == here
+		var at := piece % 5 + (0.5 if piece >= 5 and piece < 10 else 0.0)
+		var away := absf(wrapf(at - here, -2.5, 2.5))
+		node.visible = here < 0 or piece >= 15 or away <= (middle if piece >= 10 else coast)
 
 
 func height(x: float, z: float) -> float:
