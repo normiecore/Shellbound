@@ -15,7 +15,8 @@ func _initialize() -> void:
 		finish("Gate test")
 		return
 	await set_up(["ann", "ben", "cat"])
-	await play([stranger, by_invite, turned_away, one_too_many, long_look])
+	doorman.on = false
+	await play([stranger, by_invite, sent_home, turned_away, one_too_many, long_look])
 	finish("Gate test")
 
 
@@ -27,6 +28,7 @@ class Lane:
 	var gates := {}
 	var said := []  ## [from, to, text]
 	var let := []
+	var kind := true  ## Whether hosts let in everybody who knocks.
 	var no := {}
 	var lost := func(_n: int) -> bool: return false
 	var _queue := []
@@ -38,6 +40,10 @@ class Lane:
 			if not lost.call(said.size()):
 				_queue.append([id, to, text])
 		g.let_in.connect(func(who: String, _name: String) -> void: let.append(id + " lets in " + who))
+		g.sent_home.connect(func(who: String) -> void: let.erase(id + " lets in " + who))
+		g.knocked.connect(func(who: String, _name: String) -> void:
+			if kind:
+				g.open(who))
 		g.refused.connect(func(why: String) -> void: no[id] = why)
 		g.begin(host, code)
 		gates[id] = g
@@ -90,7 +96,37 @@ func proofs() -> void:
 	lane.add("cat", false, CODE)
 	lane.meet()
 	check(lane.let.size() == 6, "everybody with the code knows everybody: %s" % [lane.let])
-	check(not lane.said.any(func(m: Array) -> bool: return CODE in m[2]), "and nobody says it")
+	check(not lane.said.any(func(m: Array) -> bool: return CODE in m[2] and m[0] != "ann"), "and no guest says it")
+	# The host has the last word, also when somebody knows the code.
+	lane = Lane.new()
+	lane.kind = false
+	host = lane.add("ann", true, CODE)
+	var ben := lane.add("ben", false, CODE)
+	var cat := lane.add("cat", false, CODE)
+	lane.meet()
+	lane.run(30.0)
+	check(lane.let.is_empty() and host.is_waiting("ben") and ben.is_expected() and cat.is_expected(), "with the code they may knock, and are told that the host has been asked: %s" % [lane.let])
+	check(not lane.said.any(func(m: Array) -> bool: return CODE in m[2] or m[0] == "ann" and "pass" in m[2] or "key" in m[2]), "and learn nothing before that, not even whether the code is right")
+	host.open("ben")
+	lane.run(30.0)
+	check(host.knows("ben") and ben.knows("ann") and not ben.knows("cat") and not cat.knows("ben") and not host.knows("cat"), "one who is in isn't shown to one who waits")
+	host.open("cat")
+	lane.run(10.0)
+	check(lane.let.size() == 6, "until they are both in: %s" % [lane.let])
+	host.send_home("cat")
+	lane.run(1.0)
+	check(not host.knows("cat") and not ben.knows("cat") and host.knows("ben") and ben.knows("ann"), "whoever is sent home is out of everybody's sight")
+	cat.begin(false, CODE)
+	host.gone("cat")
+	ben.gone("cat")
+	lane.meet()
+	lane.run(30.0)
+	check(not host.knows("cat") and not ben.knows("cat") and not cat.knows("ann") and not host.is_waiting("cat") and lane.no.get("cat") == "no", "and can't knock again, though they have the code")
+	var dee := lane.add("dee", false, CODE)
+	lane.meet()
+	host.open("dee")
+	lane.run(20.0)
+	check(ben.knows("dee") and dee.knows("ben") and not dee.knows("cat"), "somebody who comes later meets the others")
 	# Two homes with one number.
 	lane = Lane.new()
 	host = lane.add("ann", true, CODE)
@@ -119,7 +155,10 @@ func proofs() -> void:
 	host = lane.add("ann", true, CODE)
 	lane.add("ben", false, CODE)
 	lane.add("cat", false, "")
+	lane.kind = false
 	lane.meet()
+	host.open("ben")
+	lane.run()
 	check(host.is_waiting("cat") and not host.knows("cat") and not lane.gates.ben.knows("cat"), "whoever was asked over waits")
 	lane.run(20.0)
 	check(not host.knows("cat"), "for as long as it takes")
@@ -152,15 +191,29 @@ func attacks() -> void:
 	for i in 100:
 		host.hear("eve%d" % i, "@" + JSON.stringify({"k": "who", "v": Gate.VERSION, "n": "1".repeat(32), "host": false, "asked": true}))
 	check(host.people.size() <= Gate.MOST_PEOPLE, "or fill it")
+	# Eve stands between a guest who knows the code and the host, and hands on what each says to the other.
+	lane = Lane.new()
+	lane.kind = false
+	host = lane.add("ann", true, CODE)
+	var guest := lane.add("ben", false, CODE)
+	host.met("eve", "Eve")
+	guest.met("eve", "Eve")
+	for i in 40:
+		for m: Array in lane.said.slice(-6):
+			(guest if m[0] == "ann" else host).hear("eve", m[2])
+		host.step(1.0)
+		guest.step(1.0)
+	check(not host.knows("eve") and not guest.knows("eve"), "handing things on opens nothing by itself")
+	check(host.is_waiting("eve"), "the host is asked, and sees Eve's own name")
 	# A guest isn't turned away by anybody once they are in.
 	lane = Lane.new()
 	lane.add("ann", true, CODE)
 	var ben := lane.add("ben", false, CODE)
 	lane.meet()
 	ben.met("eve", "Eve")
-	for k: String in ["no", "full", "in"]:
-		ben.hear("eve", "@" + JSON.stringify({"k": k, "code": "BBBBBBB"}))
-	check(lane.no.is_empty() and ben.code == CODE, "a stranger can't end somebody's visit")
+	for k: String in ["no", "full", "in", "out", "wait"]:
+		ben.hear("eve", "@" + JSON.stringify({"k": k, "code": "BBBBBBB", "key": "0".repeat(32), "id": "ann"}))
+	check(lane.no.is_empty() and ben.code == CODE and ben.knows("ann") and not ben.knows("eve") and ben._key != "0".repeat(32), "a stranger can't end somebody's visit")
 
 
 func losses() -> void:
@@ -240,7 +293,14 @@ func stranger() -> void:
 	await press("cat", "Stop looking")
 	await home("cat")
 	phones.cat.main.together.visit(door("ann").code)
-	await until(func() -> bool: return is_at("cat", "ann"), "with the right code she is let in", 30.0)
+	await until(func() -> bool: return button("ann", "Let them in") != null, "with the right code Ann is asked about her")
+	await until(func() -> bool: return phones.cat.main.hud.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text.begins_with("You're at the door")), "and she is told so")
+	await picture("cat", "at_door")
+	await fits("cat", "the page at the door")
+	await wait(Door.LOOK_AGAIN + 3.0)
+	check(button("ann", "Let them in") != null and not is_at("cat", "ann"), "she waits for as long as Ann takes")
+	await press("ann", "Let them in")
+	await until(func() -> bool: return is_at("cat", "ann"), "then she is there", 30.0)
 
 
 func by_invite() -> void:
@@ -252,6 +312,26 @@ func by_invite() -> void:
 	check(not phones.ben.main.together.away.on() and not company("cat").people.has("ben"), "and he waits outside")
 	await press("ann", "Let them in")
 	await until(func() -> bool: return is_at("ben", "ann") and company("cat").people.has("ben") and company("ben").people.has("cat"), "then he is there, and Cat sees him too", 30.0)
+
+
+func sent_home() -> void:
+	phones.ann.main.together.open_page()
+	await picture("ann", "hosting_two")
+	await fits("ann", "the page with two friends here")
+	await press("ann", "Send somebody home")
+	await picture("ann", "who_goes")
+	await fits("ann", "who should go")
+	await press("ann", phones.ann.main.together.called("ben"))
+	await picture("ann", "send_home")
+	await fits("ann", "the question before that")
+	await press("ann", "Send them home")
+	await until(func() -> bool: return phones.ben.main.mode == phones.ben.main.Mode.HOME and not phones.ben.main.together._turning, "Ben is home", 30.0)
+	check("said goodnight" in phones.ben.main.hud.toast_text(), "in kind words: " + phones.ben.main.hud.toast_text())
+	await until(func() -> bool: return not company("cat").people.has("ben") and not company("ann").people.has("ben"), "and nobody sees him any more")
+	check(is_at("cat", "ann"), "Cat is still there")
+	phones.ben.main.together.visit(door("ann").code)
+	await until(func() -> bool: return phones.ben.main.together.party == null, "he can't come back this evening")
+	check(button("ann", "Let them in") == null, "and Ann isn't asked")
 	await home("ben")
 
 

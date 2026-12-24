@@ -149,6 +149,7 @@ func _initialize() -> void:
 	host.key = "home-sam"
 	host.open_home(SaveFile.decode(before))
 	host.place = func(_id: String, _t: Vector2i) -> Dictionary: return {}
+	apple.gates.sam.knocked.connect(func(id: String, _name: String) -> void: apple.gates.sam.open(id))
 	apple.gates.sam.begin(true, "K7QF2MW2")
 	page._code = "K7QF2MW2"
 	await _press(page, "Wait for an invite")
