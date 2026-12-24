@@ -53,6 +53,7 @@ static func _fit(p: PersonModel, look: Look, own: Dictionary) -> void:
 	p.rig.free()
 	var rig := FolkRig.new()
 	p.rig = rig
+	rig.lighten_shadow()
 	for part: Array in [["face", "head"], ["hair", "head"], ["back", "tail"], ["brows", "brows"]]:
 		if own.has(part[0]):
 			rig.head.append([own[part[0]], part[1]])

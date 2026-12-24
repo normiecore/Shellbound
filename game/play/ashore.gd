@@ -93,6 +93,7 @@ func step(dt: float) -> void:
 		var y: int = game.walker.tile.y
 		var out: float = (land().transform.basis.inverse() * -game.view.global_basis.z).z
 		land().inland.show_trees(y <= 4 or out < 0.72)
+		land().show_details(y <= 6)
 		if game.sim.walked_in == "" and y < -1:
 			_walk_in()
 		elif game.sim.walked_in != "" and y >= 0:

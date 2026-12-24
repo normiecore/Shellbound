@@ -183,6 +183,7 @@ var leaves: MeshInstance3D  ## What a place has on its trees that throws no shad
 var _small: MeshInstance3D  ## Shells, grass and flowers. Not drawn from the crab's back, where they are less than a pixel.
 var _ring: Node3D
 var _contact := Contact.new()
+var details: Array[Node3D] = []  ## See show_details().
 var inland: Shore  ## The place further in, if there is one.
 var _origin := Vector2i.ZERO
 var _fern: Node3D
@@ -659,6 +660,17 @@ func show_trees(on: bool) -> void:
 	for node: MeshInstance3D in [_trees, _more_trees]:
 		if node:
 			node.visible = on or node.layers == 2  # Not left out while they are far.
+
+
+## What is too small to be made out from the beach is left out until the player comes up the river.
+func show_details(on: bool) -> void:
+	for node in details:
+		node.visible = on
+	for id: String in ["olive"]:
+		if people.has(id):
+			for node: Node3D in people[id].find_children("*", "MeshInstance3D", true, false):
+				if node.has_meta("shade"):
+					node.visible = on
 
 
 ## Lights of the place's own: fireflies over the bank, or lanterns and lit windows in the cove.

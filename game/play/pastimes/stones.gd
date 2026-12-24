@@ -83,6 +83,7 @@ func build() -> void:
 		heap.name = "stones_heap"
 		heap.rotation.y = 0.5
 		Contact.under(heap, Vector2(0.52, 0.50), 0.8)
+		Look.lighten_shadow(heap)
 		shore.block(tile)
 		shore.set_far(true)
 

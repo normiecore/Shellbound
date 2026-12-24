@@ -126,7 +126,12 @@ static func _on_the_water(shore: Shore, n: Nature, fine: Nature) -> void:
 	n.kit.glow = 0.0
 	Kit.log(n.kit, Vector3(-5.35, 0.52, -18.45), Vector3(-3.25, 0.34, -17.75), 0.22)
 	Kit.orchids(fine.kit, Vector3(-4.75, 0.72, -18.2), Vector3(0.2, 0, 1), 0.8, 2)
-	FrogModels.around(n.kit)
+	var works := MeshKit.new(22)  # By itself, because River Mouth draws all of this as well.
+	FrogModels.around(works)
+	var light := shore._look.put(works, shore)
+	(shore.get_parent() as Shore).details.append(light)
+	light.set_meta("no_shadow", true)
+	light.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var afloat := MeshKit.new(21)
 	afloat.keep_shape = true
 	for p: Array in [[-2.5, 2.5, 0.46], [-1.5, 1.6, 0.34], [-0.55, 1.0, 0.30], [1.5, 2.55, 0.40], [1.55, 0.95, 0.62], [-0.1, -1.5, 0.78], [-0.95, 0.15, 0.32], [0.55, 2.1, 0.24], [1.05, -2.3, 0.44], [3.95, -1.9, 0.62], [-4.1, -3.3, 0.55], [-1.2, -2.6, 0.36]]:
