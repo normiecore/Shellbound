@@ -119,7 +119,7 @@ func case_he_sees_wren_home() -> void:
 func case_he_shows_how_he_is() -> void:
 	await go_out("sounding_caves", "day")
 	var now: float = main.clock.now()
-	var story := {"": "", "presents": "carries", "ice": "quiet", "told": ""}
+	var story := {"": "ines", "presents": "carries", "ice": "quiet", "told": ""}
 	Named.tell(sim, "norris", now - 9 * 86400.0)
 	var ago := 8
 	for chapter: String in story:
@@ -146,8 +146,8 @@ func case_his_story_can_be_heard() -> void:
 	await wait(2.0)
 	for part: Dictionary in his_own.chapters.slice(0, 5):
 		if part.id == "ice":  # That one is out on the ice.
-			Named.do(sim, "norris", "over", main.clock.now())
-			Named.tell(sim, "norris", main.clock.now())
+			sim.state.neighbours.norris.told.ice = main.clock.now()
+			main.whereabouts.begin()
 			await wait(1.5)
 			check(norris().mood == "sad", "it has got to him")
 		else:
