@@ -388,12 +388,14 @@ func ended() -> void:
 
 
 ## Rod, cup and open sea. The view goes down with the cup, comes round between the legs, and comes up with it again.
+## Garden laid on that side would be in front of the barnacle, so then it is seen from the other way.
 func _look_out() -> void:
 	_deep = low > (0.28 if _deep else 0.40)
 	if _deep:
 		look_from = {"at": _look_point, "yaw": -2.30, "pitch": 0.36, "distance": 4.9, "fov": 50.0, "lift": 0.0}
 	else:
-		look_from = {"at": _look_point, "yaw": -2.72, "pitch": 0.16, "distance": 10.2, "fov": 50.0, "lift": 0.0}
+		var round_boards := Land.map(game.sim).keys().any(func(t: Vector2i) -> bool: return t.x < 0 and t.y in [0, 1, 2, 3])
+		look_from = {"at": _look_point, "yaw": -1.15 if round_boards else -2.72, "pitch": 0.30 if round_boards else 0.16, "distance": 10.2, "fov": 50.0, "lift": 0.0}
 
 
 ## Down into the cup at a slant.
