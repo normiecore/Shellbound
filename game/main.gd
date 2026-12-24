@@ -1375,7 +1375,7 @@ func _land_behind(at: Vector2) -> bool:
 
 
 ## The angle nearest to this one from which no part of the giant crab hides the player or what they are being shown,
-## and no log or rock on the beach hides that either.
+## no log or rock on the beach hides that either, and no ice stands in the way.
 func _clear_of_crab(to: float, world: Vector3) -> float:
 	var middle: Vector3 = person.global_position + Vector3(0, 0.9, 0)
 	var eye := view.global_position - middle
@@ -1392,6 +1392,9 @@ func _clear_of_crab(to: float, world: Vector3) -> float:
 				for p: Vector3 in [middle, world + Vector3(0, 0.4, 0)]:
 					if box.has_point(inside * from) or box.intersects_segment(inside * p, inside * from):
 						hidden += 1
+			if shore.berg:  # The tall ice is as good at hiding things as the crab is.
+				for p: Vector3 in [middle, world + Vector3(0, 0.4, 0)]:
+					hidden += 2 * int(Iceberg.hides(shore.to_local(p), shore.to_local(from)))
 			hidden += int(shore.hides(world + Vector3(0, 0.15, 0), from)) + int(is_behind_us(world, from))
 			var ahead := Vector2(middle.x - from.x, middle.z - from.z)
 			if absf(ahead.angle_to(Vector2(world.x - from.x, world.z - from.z))) > atan(0.8 * half):  # Out of the picture.

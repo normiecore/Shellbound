@@ -16,7 +16,10 @@ const FLOWERS := {"moonflower": 0.75, "banksia": 0.95, "pigface": 0.30, "finger_
 	"sea_daisy": 0.27, "paper_daisy": 0.31, "beach_glory": 0.26, "coast_rosemary": 0.78, "grass_tree": 0.8}
 const IN_FRONT := {"coast_rosemary": 0.32}  ## How far forward, where the honeyeaters have the top.
 
-const PERCHES := {"perch_post": [Vector3(0, 1.225, 0)], "washing_line": [Vector3(-1.38, 1.77, 0), Vector3(1.38, 1.77, 0)]}
+## What there is to sit on in the garden: [kind, where on the thing, which way to face]. bowl is the rim of a fish bowl, basin the
+## water in a rock pool, up to the ankles. A hive has a flower's worth of coming and going in front of its door.
+const ON_THINGS := {"perch_post": [["perch", Vector3(0, 1.225, 0), 0.6]], "washing_line": [["perch", Vector3(-1.38, 1.77, 0), 0.6], ["perch", Vector3(1.38, 1.77, 0), 0.6]],
+	"fish_bowl": [["bowl", Vector3(-0.31, 0.755, -0.10), 1.26]], "rock_pool": [["basin", Vector3(-0.17, 0.135, -0.15), 0.5]], "beehive": [["flowers", Vector3(0.16, 0.66, 0.50), PI]]}
 
 
 static func seat(kind: String, at: Vector3, yaw := 0.0) -> Dictionary:
@@ -88,25 +91,25 @@ static func keep_off(beach: Shore, game: Node) -> Dictionary:
 	return out
 
 
-## Seats in the garden: flowers in bloom, and what a bird can perch on unless one of the regulars has it already.
+## Seats in the garden: flowers in bloom, and what else stands there to sit on, unless one of the regulars has it already.
 static func home_seats(home: Home, sim: Sim) -> Array:
 	var out := []
 	for plant: Dictionary in sim.state.home.plants:
 		if int(plant.stage) >= 2 and FLOWERS.has(plant.id) and home.things.has(int(plant.uid)):
 			out.append(_on_thing("flowers", plant, home, Vector3(0, FLOWERS[plant.id], IN_FRONT.get(plant.id, 0.0)), randf() * TAU))
 	for item: Dictionary in sim.state.home.items:
-		if not PERCHES.has(item.id) or not home.things.has(int(item.uid)):
+		if not ON_THINGS.has(item.id) or not home.things.has(int(item.uid)):
 			continue
-		for on: Vector3 in PERCHES[item.id]:
-			var at: Vector3 = home.things[int(item.uid)].transform * on
+		for s: Array in ON_THINGS[item.id]:
+			var at: Vector3 = home.things[int(item.uid)].transform * (s[1] as Vector3)
 			var taken := home.animals.has("gull") and home._perch().distance_to(at) < 0.4 or home.animals.has("flying_fox") and home._roost().origin.distance_to(at) < 0.8
 			if not taken:
-				out.append(_on_thing("perch", item, home, on, 0.6))
+				out.append(_on_thing(s[0], item, home, s[1], s[2]))
 	return out
 
 
 static func _on_thing(kind: String, thing: Dictionary, home: Home, on: Vector3, yaw: float) -> Dictionary:
-	return seat(kind, home.things[int(thing.uid)].transform * on, yaw).merged({"uid": int(thing.uid), "on": on})
+	return seat(kind, home.things[int(thing.uid)].transform * on, yaw + home.things[int(thing.uid)].rotation.y).merged({"uid": int(thing.uid), "on": on, "turn": yaw})
 
 
 ## Things in the garden are lifted, moved and put away. Moves this seat along, and says whether it is still there.
@@ -116,6 +119,7 @@ static func follow(seat_: Dictionary, home: Home) -> bool:
 	var on: Node3D = home.things.get(seat_.uid)
 	if on == null:
 		return false
+	seat_.yaw = on.rotation.y + float(seat_.turn)
 	seat_.at = on.transform * (seat_.on as Vector3) + seat_.get("off", Vector3.ZERO)
 	return true
 

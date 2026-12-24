@@ -385,7 +385,7 @@ func step(dt: float, now: Dictionary) -> void:
 				one.node.step(one.owed, gone)
 				one.owed = 0.0
 		_note(one, seen, dt)
-		if n < many.instance_count and one.flight.is_empty() and one.spot not in ["air", "flit", "shallows", "afloat", "pool", "bough", "ledge", "post", "perch"]:
+		if n < many.instance_count and one.flight.is_empty() and one.spot not in ["air", "flit", "shallows", "afloat", "pool", "bough", "ledge", "post", "perch", "bowl", "basin"]:
 			var s := one.size * 0.78 * (1.0 - 0.5 * clampf(one.hop * 3.0, 0.0, 1.0))
 			many.set_instance_transform(n, Transform3D(Basis(Vector3.UP, one.node.rotation.y).scaled_local(Vector3(s * 0.8, 1, s)), one.node.position - Vector3(0, one.hop, 0)))
 			n += 1
@@ -445,6 +445,7 @@ func _live(one: One, dt: float) -> void:
 func _stand(one: One, dt: float) -> void:
 	if one.spot not in ["ground", "sand", "edge"]:
 		if one.seat.has("uid"):  # What it sits on may be carried about.
+			one.yaw = one.seat.yaw
 			one.node.position = one.seat.at - (Vector3(0, DEPTH.pool, 0) if one.spot == "pool" else Vector3.ZERO)
 		return
 	if shut.has(one.tile) and _make_room(one):
@@ -527,6 +528,9 @@ func lose_seat(one: One) -> void:
 	var other := seats.filter(func(s: Dictionary) -> bool: return s.kind == one.seat.kind and _is_seat_free(s, one))
 	if not other.is_empty():
 		_fly_to(one, other[_r.randi() % other.size()])
+		return
+	if not _has_wings(one):  # It lives in what has gone, and goes with it.
+		one.flight = {"from": one.node.position, "to": one.node.position, "t": 1.0, "secs": 1.0, "high": 0.0, "wobble": 0.0, "away": true}
 		return
 	_launch(one, one.node.position + Vector3(9, 11, 0).rotated(Vector3.UP, _r.randf() * TAU))
 	one.flight.away = true
