@@ -477,6 +477,8 @@ func _advance_crab(now: float, was_away: bool) -> void:
 
 
 func terrace_of(tile: Vector2i) -> String:
+	if tile.x >= TrialBuild.ABOVE:
+		return "above" if TrialBuild.above.has(tile) else ""
 	for id: String in state.home.terraces:
 		if Content.rect_of(id).has_point(tile):
 			return id
@@ -487,6 +489,9 @@ func terrace_of(tile: Vector2i) -> String:
 ## Every tile of a terrace, with what has been laid beside it.
 func tiles_of(level: String) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
+	if level == "above":
+		out.assign(TrialBuild.above.keys())
+		return out
 	var r := Content.rect_of(level)
 	for x in range(r.position.x, r.end.x):
 		for y in range(r.position.y, r.end.y):

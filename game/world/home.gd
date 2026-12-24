@@ -3,7 +3,7 @@ extends Node3D
 ## The home on the crab's back: terraces, everything placed on them, and whoever has moved in.
 ## It draws what the rules say is there. Tile (0, 0) is the back left corner of the first terrace.
 
-const TOP := {"terrace_1": 9.7, "terrace_2": 10.75, "terrace_3": 11.8, "room_hut": 9.7, "room_cottage": 9.7}
+const TOP := {"terrace_1": 9.7, "terrace_2": 10.75, "terrace_3": 11.8, "room_hut": 9.7, "room_cottage": 9.7, "above": 12.0}
 const FRONT := 4.3  ## Where the front edge of the first terrace is, towards the crab's face.
 const MARGIN := 0.42
 const LADDER := Vector3(3.05, 9.7, 4.0)
@@ -53,12 +53,12 @@ func build(look: Look, rules: Sim) -> void:
 
 
 static func at(tile: Vector2i, level: String) -> Vector3:
-	return Vector3(tile.x - 2.8, TOP.get(level, 9.7), tile.y - 5.5 + FRONT)
+	return Vector3(tile.x - 2.8 - (TrialBuild.ABOVE if level == "above" else 0), TOP.get(level, 9.7), tile.y - 5.5 + FRONT)
 
 
 func tile_middle(tile: Vector2i) -> Vector3:
 	var level := sim.terrace_of(tile)
-	return at(tile, level if level != "" else Content.land_level(tile))  # Or where boards could go.
+	return at(tile, level if level != "" else Content.land_level(tile)) + Vector3(0, TrialBuild.rise(tile), 0)  # Or where boards could go.
 
 
 ## Middle of everything a thing covers.
@@ -77,12 +77,13 @@ func tile_under(origin: Vector3, direction: Vector3) -> Variant:
 	for id: String in sim.state.home.terraces:
 		if not TOP.has(id) or absf(d.y) < 0.001:
 			continue
-		var t: float = (TOP[id] - o.y) / d.y
-		var p := o + d * t
-		var tile := Vector2i(floori(p.x + 3.3), floori(p.z + 6.0 - FRONT))
-		if t > 0.0 and t < best and sim.terrace_of(tile) == id:
-			best = t
-			found = tile
+		for rise: float in ([0.0, 0.25, 0.5, 0.75, 1.0, 1.5] if TrialBuild.on and id != "above" else [0.0]):
+			var t: float = (TOP[id] + rise - o.y) / d.y
+			var p := o + d * t
+			var tile := Vector2i(floori(p.x + 3.3) + (TrialBuild.ABOVE if id == "above" else 0), floori(p.z + 6.0 - FRONT))
+			if t > 0.0 and t < best and sim.terrace_of(tile) == id and absf(TrialBuild.rise(tile) - rise) < 0.01:
+				best = t
+				found = tile
 	return found
 
 

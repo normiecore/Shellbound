@@ -183,9 +183,19 @@ func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}) -> Ar
 	while head < queue.size():
 		var here := queue[head]
 		head += 1
+		var link: Vector2i = TrialBuild.links.get(here, here)
+		if link != here and not came.has(link) and _open.call(link):
+			came[link] = here
+			if ends.has(link):
+				var at := link
+				while at != start:
+					out.push_front(at)
+					at = came[at]
+				return out
+			queue.append(link)
 		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
 			var next := here + d
-			if came.has(next) or avoid.has(next) or not _open.call(next):
+			if came.has(next) or avoid.has(next) or not _open.call(next) or not TrialBuild.can_cross(here, d):
 				continue
 			if d.x and d.y and not (_open.call(here + Vector2i(d.x, 0)) and _open.call(here + Vector2i(0, d.y))):
 				continue
@@ -236,7 +246,7 @@ func step(dt: float) -> void:
 	_turn_to(to, 1.0 - exp(-dt * 14.0))
 	var p := _from.lerp(to, minf(_t, 1.0))
 	var rise := absf(to.y - _from.y)
-	if rise > HOP:
+	if rise > HOP and not (TrialBuild.ramps.has(_path[0]) or TrialBuild.ramps.has(tile)):
 		p.y = lerpf(_from.y, to.y, smoothstep(0.1, 0.75, _t)) + sin(minf(_t, 1.0) * PI) * 0.4
 	person.position = p
 	if _t >= 1.0:
