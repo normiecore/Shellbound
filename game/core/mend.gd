@@ -75,6 +75,8 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		said.append("patterns_days")
 		state.erase("patterns_days")
 	_newer_parts(state, said)
+	if state.has("revive"):
+		_revive(state.revive, said)
 	_crab(state.crab, content, now, said)
 	_bag(state.bag, int(content.rules.growth_stages), said)
 	_garden(state, content, now, said)
@@ -195,6 +197,24 @@ static func _crab(crab: Dictionary, content: Content, now: float, said: PackedSt
 		crab.erase("bound_for")
 	for group: String in ["whims", "last_visit_utc", "nudges"]:
 		_keep(crab[group], "crab." + group, said, func(v: Variant) -> bool: return is_number(v))
+
+
+static func _revive(places: Dictionary, said: PackedStringArray) -> void:
+	_keep(places, "revive", said, func(v: Variant) -> bool: return v is Dictionary)
+	for place: String in places:
+		var it: Dictionary = places[place]
+		_fill(it, {"step": 0, "planted": {}}, "revive." + place, said)
+		if not is_number(it.get("since_utc")):
+			it.since_utc = null
+		_keep(it.planted, "revive.%s.planted" % place, said, func(v: Variant) -> bool: return v is Dictionary and v.get("id") is String and is_number(v.get("t")))
+		for spot: String in it.planted:
+			var p: Dictionary = it.planted[spot]
+			for key: String in ["gift_utc", "cared", "stage"]:
+				if p.has(key) and not is_number(p[key]):
+					said.append("revive.%s.%s.%s" % [place, spot, key])
+					p.erase(key)
+			if p.has("from") and not p.from is String:
+				p.erase("from")
 
 
 static func _bag(bag: Dictionary, stages: int, said: PackedStringArray) -> void:

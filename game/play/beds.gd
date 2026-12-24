@@ -62,6 +62,8 @@ func _use(spot: String) -> void:
 			return
 		game.satchel.open("bed")
 		game.hud.say(words.choose, 4.0)
+	elif not game.content.plants.has(p.id):  # From a newer build.
+		game.hud.say(words.growing, 5.0)
 	elif Revive.has_gift(sim, PLACE, spot, now):
 		_pick(spot)
 	elif Revive.can_water(sim, PLACE, spot, now):

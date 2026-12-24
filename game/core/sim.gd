@@ -102,6 +102,7 @@ func _furnish(now: float) -> void:
 	Hopes.ensure(self)
 	Bond.ensure(self)
 	Links.ensure(self)
+	Revive.ensure(self, Dunes.PLACE)
 	MakeSpace.ensure(self)
 
 

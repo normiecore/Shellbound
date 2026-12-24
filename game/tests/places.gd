@@ -6,8 +6,6 @@ extends "res://tests/shot.gd"
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	seed(7)
-	if Array(args).slice(1).any(func(shot: String) -> bool: return shot.begins_with("dunes")):
-		Content.early = ["dunes"]  # Built, and not open to players yet.
 	var main: Node = (load("res://main.tscn") as PackedScene).instantiate()
 	main.save_file = SaveFile.new("user://places.json")
 	main.save_file.erase()

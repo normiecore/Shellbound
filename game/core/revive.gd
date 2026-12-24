@@ -13,7 +13,7 @@ static func ensure(sim: Sim, place: String) -> Dictionary:
 		sim.state.revive = {}
 	var all: Dictionary = sim.state.revive
 	if not all.has(place):
-		all[place] = {"step": 0, "since_utc": 0.0, "planted": {}}
+		all[place] = {"step": 0, "since_utc": null, "planted": {}}
 	return all[place]
 
 
@@ -136,6 +136,11 @@ static func put_in(sim: Sim, place: String, spot: String, kind: String, id: Stri
 	return true
 
 
+## Whether something stands there that this build knows. A newer one may have put in more, and that is left alone.
+static func _known(sim: Sim, p: Dictionary) -> bool:
+	return sim.content.plants.has(p.get("id", ""))
+
+
 ## Seconds in each of its two stages.
 static func _half(sim: Sim, id: String) -> float:
 	return float(sim.content.plants[id].grow_hours) * 1800.0
@@ -143,7 +148,7 @@ static func _half(sim: Sim, id: String) -> float:
 
 static func can_water(sim: Sim, place: String, spot: String, now: float) -> bool:
 	var p: Dictionary = planted(sim, place).get(spot, {})
-	return not p.is_empty() and stage(sim, p, now) < 2 and int(p.get("cared", -1)) < stage(sim, p, now)
+	return _known(sim, p) and stage(sim, p, now) < 2 and int(p.get("cared", -1)) < stage(sim, p, now)
 
 
 ## Works once in each stage.
@@ -160,7 +165,7 @@ static func water(sim: Sim, place: String, spot: String, now: float) -> bool:
 
 static func has_gift(sim: Sim, place: String, spot: String, now: float) -> bool:
 	var p: Dictionary = planted(sim, place).get(spot, {})
-	return not p.is_empty() and stage(sim, p, now) == 2 and now >= float(p.get("gift_utc", 0.0))
+	return _known(sim, p) and stage(sim, p, now) == 2 and now >= float(p.get("gift_utc", 0.0))
 
 
 ## Picks what a grown one offers, and one more once the whole place thrives. Returns {gift, seed, n} or nothing.
@@ -184,7 +189,7 @@ static func pick(sim: Sim, place: String, spot: String, now: float) -> Dictionar
 ## Back into the satchel as it is. The place stays as far as it has come.
 static func dig_up(sim: Sim, place: String, spot: String, now: float) -> String:
 	var p: Dictionary = planted(sim, place).get(spot, {})
-	if p.is_empty():
+	if not _known(sim, p):
 		return ""
 	var at := stage(sim, p, now)
 	var up := at >= 2
@@ -199,7 +204,7 @@ static func dig_up(sim: Sim, place: String, spot: String, now: float) -> String:
 ## The phone's clock went backwards.
 static func shift(sim: Sim, by: float) -> void:
 	for it: Dictionary in sim.state.get("revive", {}).values():
-		if float(it.since_utc) > 0.0:
+		if it.since_utc != null:
 			it.since_utc += by
 		for p: Dictionary in it.planted.values():
 			p.t += by
