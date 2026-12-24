@@ -69,7 +69,7 @@ func _lay(done: bool) -> void:
 		var here: Array = tasks.filter(func(t: Dictionary) -> bool: return t.place == place and not _is_kept(t))
 		if not here.is_empty():
 			_group(_title(place), here)
-	if not done and int(sim.state.crab.gifts) > 0:
+	if not done and Guide.may_hope(sim):
 		_offers()
 	_column.add_child(_answer("Close", play.close_book))
 	if from > 0:

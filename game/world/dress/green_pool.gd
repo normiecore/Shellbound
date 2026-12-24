@@ -86,7 +86,7 @@ static func _trees(shore: Shore, n: Nature, fine: Nature, shade: Nature) -> void
 			Kit.vine(fine.tall, p + Vector3(in_ * (0.7 + 0.5 * i), 2.15 * t[2], 0.75 - 1.3 * i), 1.0 + 0.7 * i, i == 1)
 		fine.stands(p)
 		shore.shade(Transform3D(Basis.IDENTITY, p), Vector2.ONE * 1.1, 0.7)
-	for t: Array in [[3, 14, 1.0], [12, 14, 1.05], [1, 6, 1.1], [14, 7, 0.95]]:
+	for t: Array in [[3, 14, 1.0], [1, 6, 1.1], [14, 7, 0.95]]:
 		var p := shore.at(Vector2i(t[0], t[1] - 16))
 		_tree(fine, shade, "tree_fern", p, t[0] * 1.3, t[2], Color(0.85, 1.0, 0.92), 0.015)
 		shore.shade(Transform3D(Basis.IDENTITY, p), Vector2.ONE * 0.7 * t[2], 0.6)

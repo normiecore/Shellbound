@@ -55,7 +55,7 @@
    "again": "Ines is still short of a parcel. It'll keep. It's the same book tomorrow.",
    "take": ["A new notebook. How did they know I was nearly through?", "I asked for it, apparently. Page thirty.", "Have my tea. It's gone cold twice, so it's had the practice."],
    "carry": "A parcel for Ines", "gives": {"dish": "ginger_tea"}},
-  {"id": "f_sock", "who": "nell", "to": "bartle", "after": [{"told": "m_case"}, {"told": "m_wave"}, {"days": 25}, {"not": [{"told": "r_bartle"}]}],
+  {"id": "f_sock", "who": "nell", "to": "bartle", "after": [{"told": "m_case"}, {"told": "m_wave"}, {"days": 20}, {"not": [{"told": "r_bartle"}]}],
    "line": "Take a mended sock to Bartle, from nobody",
    "ask": ["This one had a hole in it. I've mended it. I had the needle out anyway.", "If you see that gentleman, say it's from nobody."],
    "again": "Have you seen him? Not that I'm asking. It's only a sock.",

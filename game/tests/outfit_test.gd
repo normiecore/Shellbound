@@ -124,7 +124,7 @@ func named() -> void:
 	var sim := begin()
 	var goes := func(who: String, id: String, dye: Variant = null) -> String: return Wardrobe.answer(sim, {"id": id, "dye": dye}, "named:" + who, "named:" + who)
 	for who: String in Named.all():
-		if not Animal.exists(who):
+		if not Animal.exists(who) and not Outfit.SEATS.has(who):
 			continue
 		var t := Wardrobe.taste("named:" + who, "")
 		check("%s has an opinion about clothes" % who, not t.is_empty())
@@ -167,7 +167,9 @@ func on_animals() -> void:
 	var look := Look.new()
 	var most := {"head": {"id": dearest("head"), "dye": ""}, "neck": {"id": dearest("neck"), "dye": ""}}
 	for id: String in Outfit.SEATS:
-		var a := Animal.make(look, id, 0)
+		var four := Residents.LINE.find(id)
+		var a := Animal.make(look, id, 0) if four < 0 else Animal.make(look, "crablet", four + 1)
+		check("%s is known when they are seen" % id, Outfit.who(a) == id)
 		var bare := a.mesh
 		for slot: String in Outfit.slots(id):
 			for what: String in garments(slot):

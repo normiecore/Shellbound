@@ -30,7 +30,7 @@ static func _count_days(sim: Sim, now: float) -> bool:
 		return false
 	days.n = int(days.n) + 1
 	days.began_utc = now
-	days.left = TWO
+	days.left = maxi(int(days.left), TWO)  # The handful an older home is owed comes even if the first of them has to wait.
 	sim.dirty = true
 	return true
 

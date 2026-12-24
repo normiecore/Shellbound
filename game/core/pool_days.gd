@@ -1,0 +1,185 @@
+class_name PoolDays
+extends RefCounted
+## Where the neighbours of the Green Pool are, and what they do there: by the light, and by how far their stories have come.
+## Asked by play/whereabouts.gd. They keep hours of their own, but whoever wants to talk is always to be found at any time.
+## Places are in the landing's own space, as the pool shares River Mouth's.
+
+const POOL := "green_pool"
+const CAVES := "sounding_caves"
+const HOME := "home"
+const SPRING := Vector2i(11, -3)  ## The tile of the warm spring, beside the towels.
+const BED := Vector2i(12, -2)  ## The bed of towels.
+const IN_WATER := Vector3(3.52, 1.09, -10.54)
+const ON_EDGE := Vector3(4.16, 1.25, -10.62)  ## On the stones round it.
+const OTHER_EDGE := Vector3(2.86, 1.25, -10.68)
+const IN_BED := Vector3(4.44, 1.37, -9.56)
+const RAIL := Vector3(5.42, 2.215, -11.24)  ## Upside down from the towel rail.
+const SWIMS := [Vector3(2.15, 0, -13.0), Vector3(1.55, 0, -13.9), Vector3(2.45, 0, -14.1), Vector3(2.55, 0, -13.2)]
+const UNDER_FIG := Vector2i(11, -5)
+const FROM_THERE := Vector2i(11, -4)  ## Where he shows that he can walk again.
+
+## What each does, by the light: [act, seconds], one after another. An act a drawing doesn't have is only standing about.
+const SOAKS := [["soak", 16.0], ["listen", 4.0], ["soak", 11.0], ["wave_off", 4.4]]
+const SINGS := {"dawn": [["sit", 9.0], ["sing", 7.0], ["sit", 6.0]], "day": [["sit", 14.0], ["listen", 5.0], ["sit", 8.0], ["sing", 5.0]],
+	"dusk": [["sing", 9.0], ["listen", 5.0], ["sit", 5.0]], "night": [["sing", 13.0], ["sit", 4.0], ["sing", 10.0], ["listen", 5.0]]}
+const DIRECTS := {"dawn": [["arrange", 5.0], ["admire", 4.0]], "day": [["arrange", 5.0], ["admire", 5.0], ["", 5.0], ["bow", 3.0]],
+	"dusk": [["perform", 9.0], ["bow", 3.0], ["admire", 4.0], ["perform", 7.0], ["bow", 3.0]], "night": [["", 1.0], ["sleep", 60.0]]}
+
+
+static func here(sim: Sim, place: String, light: String) -> Dictionary:
+	var out := {}
+	for id: String in ["walter", "pearl", "button", "monty"]:
+		if not Named.all().has(id):
+			continue
+		var where: Dictionary = {"walter": _walter, "pearl": _pearl, "button": _button, "monty": _monty}[id].call(sim, place, light)
+		if not where.is_empty():
+			if id == "button":
+				where.get_or_add("live", _upright)
+			out[id] = where
+	return out
+
+
+static func told(sim: Sim, which: String) -> bool:
+	return Named.is_told(sim, which.get_slice(":", 0), which.get_slice(":", 1))
+
+
+## The chapter somebody would tell now, or "".
+static func next(sim: Sim, id: String) -> String:
+	return Named.ready(sim, id, float(sim.state.last_seen_utc)).get("id", "")
+
+
+## Where somebody is to be found: where the story has put them, or already where the chapter they have for the player is told.
+static func _where(sim: Sim, id: String) -> String:
+	var at: Variant = Named.ready(sim, id, float(sim.state.last_seen_utc)).get("at")
+	return at if at is String else Named.place_of(sim, id)
+
+
+# --- Walter and Pearl -------------------------------------------------------------------------------------------------
+
+
+static func _walter(sim: Sim, place: String, light: String) -> Dictionary:
+	if place != _where(sim, "walter"):
+		return {}
+	match place:
+		CAVES:
+			return {"at": PearlPlace.STAND + Vector2i(-1, 0), "yaw": 0.9, "acts": [["listen", 9.0], ["sit", 7.0]], "mood": "" if told(sim, "walter:voice") else "sad"}
+		HOME:
+			return _at_home(sim, 0, [["sit", 12.0], ["listen", 4.0], ["wave_off", 4.4]])
+	if is_low(sim):
+		return {"at": IN_WATER, "yaw": 0.25, "act": "soak", "mood": "sad", "high": 0.40}
+	var sleeps := light == "night" and next(sim, "walter") == ""
+	return {"at": IN_WATER, "yaw": 0.25, "acts": SOAKS if not sleeps else [["soak", 9.0], ["sleep", 40.0]], "high": 0.40}
+
+
+## The quiet days, when there is nothing to be done about it but sit there too.
+static func is_low(sim: Sim) -> bool:
+	return told(sim, "walter:quiet") and not told(sim, "walter:voice") and _where(sim, "walter") == POOL
+
+
+static func _pearl(sim: Sim, place: String, light: String) -> Dictionary:
+	var at := _where(sim, "pearl")
+	if at != CAVES and light == "night" and next(sim, "pearl") == "":  # She still sings there at night.
+		at = CAVES
+	if place != at:
+		return {}
+	match place:
+		CAVES:
+			return {"at": PearlPlace.SEAT, "yaw": PearlPlace.YAW, "acts": SINGS.get(light, SINGS.day), "high": 0.40}
+		HOME:
+			return _at_home(sim, 1, SINGS.get(light, SINGS.day))
+	return {"at": ON_EDGE, "yaw": -0.5, "acts": SINGS.get(light, SINGS.day), "high": 0.40}
+
+
+## Beside water if there is any in the garden, and otherwise at the front, where there is a view.
+static func _at_home(sim: Sim, which: int, acts: Array) -> Dictionary:
+	var near := Vector2i(1, 4)
+	for item: Dictionary in sim.state.home.items:
+		if item.id in ["tin_bath", "rock_pool", "fish_bowl", "water_bowl"]:
+			near = Sim.tile_of(item)
+			break
+	var free := []
+	for x in range(-3, 4):
+		for y in range(-3, 4):
+			var t := near + Vector2i(x, y)
+			if sim.terrace_of(t) != "" and sim.item_at(t).is_empty() and sim.plant_at(t).is_empty() and not Groundwork.is_wet(sim, t) and not House.is_stair(sim, t):
+				free.append([Vector2(x, y).length() + 0.01 * (x + 3), t])
+	free.sort()
+	return {"at": free[which][1], "yaw": 0.3 - 0.6 * which, "acts": acts} if free.size() > which else {}
+
+
+# --- Button -------------------------------------------------------------------------------------------------------------
+
+
+## In bed from the fall until he has had his nights. He is up again however long nobody looked in.
+static func is_in_bed(sim: Sim) -> bool:
+	return told(sim, "button:fall") and not told(sim, "button:up") and next(sim, "button") != "up"
+
+
+static func _button(sim: Sim, place: String, light: String) -> Dictionary:
+	if place != POOL:
+		return {}
+	var tells := next(sim, "button")
+	if tells == "fall":
+		return {"at": UNDER_FIG, "yaw": 0.4, "act": "lie", "mood": "sad", "high": 0.25, "now": true}
+	if is_in_bed(sim):
+		var cared := Named.did(sim, "button", "splint") > 0
+		return {"at": IN_BED, "yaw": 0.35, "act": "sleep" if light == "night" and tells == "" else "lie", "mood": "" if cared else "sad", "high": 0.25, "now": true}
+	if tells in ["up", "asks", "leaf"]:
+		return {"at": FROM_THERE, "yaw": 0.3, "act": "ask" if tells == "asks" else "", "mood": "glad" if tells == "up" else ""}
+	if not told(sim, "button:met"):
+		return {"at": RAIL, "yaw": 0.3, "acts": [["", 6.0], ["ask", 3.0]], "live": _hang}
+	match light:
+		"day":
+			if told(sim, "button:up") and tells == "":
+				return {"at": SWIMS[0], "yaw": 0.0, "act": "swim", "live": _swim, "high": 0.15}
+			return {"at": RAIL, "yaw": 0.3, "acts": [["", 9.0], ["sleep", 24.0]] if tells == "" else [["", 6.0]], "live": _hang}
+		"dusk":  # The show is over there. He never misses one.
+			var end := PoolStage.FRONT + Vector2i(0, 1)
+			return {"at": end, "yaw": 2.6, "acts": [["sit", 9.0], ["ask", 3.0]]}
+	return {"at": OTHER_EDGE, "yaw": 0.9, "acts": [["sit", 8.0], ["ask", 4.0], ["sit", 5.0], ["habit", 5.0]], "high": 0.25}
+
+
+## By his tail and all four feet.
+static func _hang(_spots: NeighbourSpots, one: NeighbourSpots.One, _dt: float, _person: Vector3) -> void:
+	one.node.rotation.z = PI
+
+
+## The right way up again, wherever else he is.
+static func _upright(_spots: NeighbourSpots, one: NeighbourSpots.One, _dt: float, _person: Vector3) -> void:
+	one.node.rotation.z = 0.0
+
+
+## Round and round beside Walter, who isn't watching. Four strokes and a rest.
+static func _swim(spots: NeighbourSpots, one: NeighbourSpots.One, _dt: float, _person: Vector3) -> void:
+	one.node.rotation.z = 0.0
+	var high := Shore.pool_at() - 0.07 * one.node.scale.y
+	if one.is_busy():
+		return
+	if not one.minds.has("afloat"):
+		one.minds.afloat = true
+		one.node.position.y = high
+	var on: int = (int(one.minds.get("leg", 0)) + 1) % SWIMS.size()
+	one.minds.leg = on
+	var to: Vector3 = SWIMS[on]
+	spots.along(one.id, [Vector3(to.x, high, to.z)], "swim", NeighbourSpots.NOWHERE, Callable(), 0.7)
+
+
+# --- Monty --------------------------------------------------------------------------------------------------------------
+
+
+static func _monty(sim: Sim, place: String, light: String) -> Dictionary:
+	if place != POOL:
+		return {}
+	var on: Vector3 = Transform3D(Basis(Vector3.UP, PoolStage.YAW), Vector3(PoolStage.TILE.x - 7.5, Shore.tile_height("river_mouth", PoolStage.TILE), PoolStage.TILE.y - 7.5)) * Vector3(0, 0.065, 0.02)
+	var out := {"at": on, "yaw": PoolStage.YAW, "acts": DIRECTS.get(light, DIRECTS.day), "high": 0.28}
+	if PoolStage.state(sim) == "down" or next(sim, "monty") == "stage_down":  # He has nothing to show anybody.
+		out.acts = [["sit", 8.0], ["", 5.0]]
+		out.mood = "sad"
+	elif next(sim, "monty") != "" and light == "night":
+		out.acts = DIRECTS.day
+	return out
+
+
+## Whether somebody sings at the other end of the pipe.
+static func sings(sim: Sim, light: String) -> bool:
+	return not _pearl(sim, CAVES, light).is_empty() and light in ["dawn", "dusk", "night"] or told(sim, "walter:bath")

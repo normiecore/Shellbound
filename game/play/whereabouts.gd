@@ -11,6 +11,7 @@ extends Node
 ##   yaw, act, acts, mood   as in NeighbourSpots.One
 ##   as      an animal that stands there already and turns out to be them, by its name in Shore.animals
 ##   live    func(spots, one, dt, person), called every frame that nobody talks to them
+##   now     they are there at once, behind a short blink, because the story has just said so
 ##   high    how far over their feet to look for them, if it isn't by their size
 ## It is asked again when the light changes, after every talk, and at each visit. Somebody who should be elsewhere walks there
 ## if there is a way, and otherwise waits until nobody is looking.
@@ -18,6 +19,7 @@ extends Node
 const HERE: Array[GDScript] = [
 	preload("res://world/neighbours/ingrid.gd"),  # First, because the first answer for an id counts: whoever is on the ice isn't ashore.
 	preload("res://world/neighbours/norris.gd"),
+	preload("res://core/pool_days.gd"),
 	preload("res://world/neighbours/doris.gd"),
 ]
 const EVERY := 1.0
@@ -141,9 +143,11 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 		elif not is_same(one.minds.get("at"), to.at):  # A tile or a point: != can't compare the two.
 			if to.at is Vector2i and s.go(id, to.at):
 				pass
-			elif _is_seen(s, id):
+			elif _is_seen(s, id) and not to.get("now", false):
 				continue
 			else:
+				if _is_seen(s, id):
+					game.view.blink()
 				var minds := one.minds
 				one = s.put(id, to.at, to.get("yaw", 0.0), null if one.mine else one.node)
 				one.minds = minds
@@ -218,6 +222,18 @@ func node_of(id: String) -> Node3D:
 func _high(place: String, id: String) -> Vector3:
 	var high: float = _told.get(place, {}).get(id, {}).get("high", 0.0)
 	return spots[place].ones[id].node.global_position + Vector3(0, high, 0) if high > 0.0 else spots[place].middle_of(id)
+
+
+## How far a touch is from the nearest of them, on the screen.
+func gap(at: Vector2) -> float:
+	var least := INF
+	for place: String in spots:
+		var s: NeighbourSpots = spots[place]
+		if is_instance_valid(s) and s.is_visible_in_tree() and (place == "home") == (game.shore == null):
+			for id: String in s.ones:
+				if s.has(id) and s.ones[id].node.is_visible_in_tree():
+					least = minf(least, game.screen_gap(_high(place, id), at))
+	return least
 
 
 ## A touch on one of them. `most` is how near it has to be. Returns whether it was.
