@@ -90,6 +90,20 @@ func case_he_goes_down_to_his_row_and_up_again() -> void:
 	check(been.size() == 2, "he is on his post and beside his things")
 
 
+func case_his_things_can_be_looked_at() -> void:
+	await go_out("river_mouth", "day", func() -> void:
+		meet("sid")
+		Hoard.of(sim).pegs = 0)
+	var words := Strand.words(sim, "row")
+	check(words.size() == Hoard.FIRST.size(), "something about each of them, and nothing about pegs he hasn't got: %d" % words.size())
+	Hoard.of(sim).pegs = 1
+	check(Strand.words(sim, "row").size() == words.size() + 1, "a peg is spoken of once there is one")
+	Hoard.of(sim).pegs = 0
+	main.stories.go_to("row")
+	await until(func() -> bool: return main.close.is_on(), "the player walks over and looks", 20.0)
+	main.hud.close()
+
+
 func case_keith_keeps_himself_to_himself() -> void:
 	await go_out("river_mouth", "day")
 	var keith := one("river_mouth", "keith")

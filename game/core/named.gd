@@ -17,6 +17,8 @@ extends RefCounted
 ##
 ## `lines` is what they say on a day with no news. `before` is what they do when touched before they'll talk: somebody who
 ## seemed to be part of the scenery, until something the player did changed their mind.
+## `things` are what they leave about, {thing: {name, says}}, and are looked at in play/stories.gd. `takes` is said when one of
+## them goes off with something.
 
 const OPEN := 3  ## How many stories go on at once, at the most.
 const KNOWN := 2  ## Chapters after which somebody has said what they want, and there is room for another face.
@@ -244,7 +246,9 @@ static func fault(content: Content) -> String:
 	for id: String in all():
 		if not about(id).has("name") or ":" in id:
 			return id + " has no name, or a colon in the id"
-		var said := _words(about(id).get("before", []) + about(id).get("lines", []))
+		var said := _words(about(id).get("before", []) + about(id).get("lines", []) + about(id).get("takes", []))
+		for thing: Dictionary in about(id).get("things", {}).values():
+			said.append_array(thing.says if thing.says is Array else thing.says.values())
 		var asked := []
 		var told := []
 		for l: Variant in about(id).get("lines", []):
