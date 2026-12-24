@@ -29,6 +29,7 @@ func play() -> void:
 	await picture("both")
 	main.whereabouts.talk("norris")
 	await wait(2.5)
+	check(main.close.has_view(), "up close")
 	await picture("talk")
 	for i in 4:
 		if main.hud.is_open():

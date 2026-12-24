@@ -65,7 +65,8 @@ func has_view() -> bool:
 
 
 ## `about` may have: again, called when the same one is touched after the last line, which gives another line or "";
-## cast, as above; ended, called once it is over, however it ended; who, an id for `also`; and view = false to leave the view alone.
+## cast, as above; ended, called once it is over, however it ended; who, an id for `also`; and view = false to leave the view
+## alone, as for plain animals and small crabs: it comes in only to those who speak.
 func talk(whom: Node3D, called: String, lines: Array, done := Callable(), about := {}) -> void:
 	if lines.is_empty():
 		if done.is_valid():

@@ -69,6 +69,7 @@ func case_the_view_goes_back_as_it_was() -> void:
 	main.crabs.pet(crab_)
 	await wait(2.0)
 	check(main.close.is_on() and main.hud.has_bubble(), "it answers")
+	check(not main.close.has_view() and same(view_now(), was), "the view only comes in to those who speak")
 	var words: String = main.hud.toast_text()
 	main.hud.touched_at = main.close._on_screen(crab_.node.global_position)
 	main.hud._outside.call()
@@ -80,6 +81,40 @@ func case_the_view_goes_back_as_it_was() -> void:
 	check(same(view_now(), was), "the view is as it was: %s, %s" % [view_now(), was])
 	check(main.view.position.distance_to(stood) < 0.6, "and in the same place: %.2f m off" % main.view.position.distance_to(stood))
 	check(not crab_.stay, "it may go about again")
+	main.close.talk(crab_.node, "Somebody", ["Hello."])
+	await wait(2.0)
+	check(main.close.has_view() and main.view.shot == "framed", "up close to somebody who speaks")
+	await next_line()
+	await wait(3.0)
+	check(same(view_now(), was), "and back as it was: %s, %s" % [view_now(), was])
+	check(main.view.position.distance_to(stood) < 0.6, "from the same place: %.2f m off" % main.view.position.distance_to(stood))
+
+
+## Those who speak are met up close, on a beach and in the garden, where Bartle has a seat of his own.
+func case_all_who_speak_are_met_up_close() -> void:
+	await calm_home()
+	sim.state.visit.number = 32
+	sim.state.choices.c_lamp = "dark"
+	if main.home.bartle == null:
+		main.home.bartle = FolkModels.make(main.look, "bartle")
+		main.home.add_child(main.home.bartle)
+		main.home.bartle.position = Vector3(-2.2, 9.35, Home.FRONT + 0.3)
+	main.islanders.talk("bartle", "home")
+	await wait(2.0)
+	check(main.close.has_view() and main.close.node == main.home.bartle, "Bartle, at home")
+	main.hud.close()
+	await wait(2.0)
+	for each: Array in [["bartle", "river_mouth"], ["ines", "sounding_caves"], ["baker", "long_sand"]]:
+		var who: String = each[0]
+		var where: String = each[1]
+		await calm_home()
+		await go_out(where, who if who == "baker" else "")
+		main.ashore.go_and_talk(who)
+		await until(func() -> bool: return main.close.is_on(), "%s says something" % who, 30.0)
+		await wait(0.5)
+		check(main.close.has_view(), "%s, on %s" % [who, where])
+		main.hud.close()
+		await wait(1.0)
 
 
 func case_an_animal_waits_and_goes_on() -> void:
@@ -92,8 +127,7 @@ func case_an_animal_waits_and_goes_on() -> void:
 	await wait(1.0)
 	check(main.close.is_on() and one.held, "it stays to be talked to")
 	check(main.hud._sheet.told, "words about it have no tail")
-	var on: Vector2 = main.close._head_on_screen()
-	check(on != Vector2.INF and on.y > 200.0 and on.y < 600.0, "its head is in the picture: %s" % on)
+	check(not main.close.has_view() and main.view.shot != "framed", "the view stays as it was, because it doesn't speak")
 	main.hud.close()  # Something else shut it.
 	await wait(0.5)
 	check(not main.close.is_on() and not one.held and main.view.shot != "framed", "it is let go however it ends")
@@ -108,6 +142,7 @@ func case_nobody_stands_in_front() -> void:
 		var group: Critters = main.wildlife.ashore[main.ashore.part()]
 		await until(func() -> bool: return not group.ones.is_empty() and group.all_here(), "somebody is about")
 		var one: Critters.One = group.ones[0]
+		one.held = true
 		main.close.talk(one.node, "Quokka", ["Hello."])
 		await wait(2.5)
 		var eye: Vector3 = main.view.global_position
