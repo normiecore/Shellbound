@@ -8,13 +8,18 @@ extends RefCounted
 ## A little one asks for one thing a day. Any kindness at all makes the day count, and doing what it asked for may have it
 ## bring something the next time.
 ##
-## Saved as state.kin = {mine, next_uid, news, told}. Each of `mine` is {uid, id, kind, name, from, parents, came_utc, age,
-## cared, shared, day, done, pleased, want, met, favourite, knows, made, moments, lives}:
+## Saved as state.kin = {mine, next_uid, news, came}. Each of `mine` is {uid, id, kind, name, from, parents, came_utc, age,
+## cared, shared, day, done, pleased, want, met, favourite, knows, made, moments, lives, who, nature, story, wears}:
 ##   id        whom it is in data/wildlife.json, and `kind` which of its colourings, by id, so that young can take after it
 ##   from      "alone", "settled" (then `creature` is its id in content.json), and later on "born", with the uids of `parents`
 ##   cared     days somebody was kind to it, which is what it grows by. `shared` counts them after it is grown, too
 ##   made      what the player made for it: {bowl: look, nest: look}, as core/pottery.gd saves a pot
 ##   lives     where: "home", or one day a place
+## and what makes it somebody, which nothing fills in yet. A home keeps whatever is there, so adding to these needs no new save:
+##   who       its character, by id, or "" for one with no part in a story
+##   nature    how it is, by id: what it says and does by itself goes by this
+##   story     how far each story of its own has come: {story: {step, since_utc, chose: {question: answer}}}
+##   wears     what it has on: {slot: {id, dye, ...}}, as core/wardrobe.gd describes a garment
 
 const GROWS := {"young": 3, "grown": 7}  ## Days somebody was kind to it.
 const HOUSE := {"bowl": "clay_bowl", "nest": "clay_nest"}
@@ -24,7 +29,8 @@ const FOLLOWS := 4  ## and before it keeps you company in the garden.
 const FULL := 8  ## Things in the garden with which somebody may turn up on the very first visit.
 const MOMENTS := 24  ## As many as are kept.
 const USUAL := {"uid": 0, "id": "quokka", "kind": "", "name": "", "from": "alone", "creature": "", "parents": [], "came_utc": 0.0, "age": "grown", "cared": 0,
-	"shared": 0, "day": "", "done": false, "pleased": false, "want": "", "met": true, "favourite": "", "knows": false, "made": {}, "moments": [], "lives": "home"}
+	"shared": 0, "day": "", "done": false, "pleased": false, "want": "", "met": true, "favourite": "", "knows": false, "made": {}, "moments": [], "lives": "home",
+	"who": "", "nature": "", "story": {}, "wears": {}}
 
 static var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/kin.json"))
 
@@ -391,5 +397,7 @@ static func mend(state: Dictionary, said: PackedStringArray) -> void:
 		if c.age not in ["little", "young", "grown"]:
 			said.append("kin.mine.%s.age" % c.id)
 			c.age = "little"
+		for part: String in ["story", "wears"]:
+			Mend._keep(c[part], "kin.mine." + part, said, func(v: Variant) -> bool: return v is Dictionary)
 		Mend._keep(c.made, "kin.mine.made", said, func(v: Variant) -> bool: return v is Dictionary)
 		Mend._only(c.moments, "kin.mine.moments", said, func(m: Variant) -> bool: return m is Dictionary and m.get("what") is String and Mend.is_number(m.get("t")) and m.get("thing") is String)
