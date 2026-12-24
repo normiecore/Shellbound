@@ -12,44 +12,16 @@ page is not about it.
 
 ## Next build
 
-At home
-- The animals and crabs who live with you have names, natures and opinions, and a page each. Some may start a family, or help with the watering.
-- Clothes for them, and new things to sew.
-- Build upwards: a floor above your rooms, and a balcony if you like. The button is over the tray, on Walls.
-- New walls and roofs, each made of something found at one place on the island.
-- The workbench makes things now: choose what it does, what it's made of and how it looks.
-- Things in the garden do each other good. It matters what stands beside what.
-- Something glints when there is a place you haven't found yet.
-
-Around the island
-- Everybody you meet has more to say, and news of their neighbours. A small bubble over somebody means they have something new to tell you.
-- There is a gap in the old fence behind one of the beaches. It goes further than it looks.
-- Something new to touch at the Sounding Caves. Go after dark, dressed warmly.
-- More going on at the Green Pool, River Mouth, Long Sand and Grass Shoulder.
-- Beaches begin quieter, and fill up as your garden does.
-
-Easier to play
-- The satchel, Build and Settings have one new look, within reach of your thumb. Touch the garden or pull down to put them away.
-- In mind, in the satchel, keeps whatever anybody has asked for, by place and with its steps. Who's who keeps everybody you've met.
-- Undo while building, and fewer touches to plant and water.
-- One thumb is enough: tap, then slide on the same spot to zoom.
-- Small taps in your hand, and voices for everybody. Settings has switches for both.
-- In Settings, under More: the satchel on the left, and 30 frames a second for an older phone.
+New
+- More to build, make and wear.
+- The animals and crabs at home are easier to get to know.
+- More going on along the coast.
+- A tidier satchel, and more you can do with one thumb.
 
 Fixed
-- Homes are safer when you play on two devices.
-- Turning the view, the fishing rod and small crabs no longer catch touches meant for something else.
-- Views change gently, and very full gardens run more smoothly.
-- After a few days away, Nipper tells you where you were.
+- Fewer touches land on the wrong thing.
+- Full gardens should run more smoothly.
 - Many smaller faults.
-
-Please try
-- Say hello to everybody who waves at you. Could you tell afterwards who is who?
-- Talk to somebody, then go back to what you were doing. Was it comfortable, and easy to read?
-- Open the satchel, Build and Settings. Is anything hard to find, read or reach?
-- Build a floor above, then go up and put something there. Was it clear how?
-- Take a long look round your fullest garden. Is it smooth?
-- Are the small taps in your hand pleasant, too strong or too weak?
 
 ## 20261224.1014
 
