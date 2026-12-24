@@ -103,6 +103,8 @@ static func _drop_in(sim: Sim) -> void:
 ## Who is having tea at home now, or "".
 static func caller(sim: Sim) -> String:
 	var c: Dictionary = of(sim).caller
+	if c.get("who", "") == "nell" and Cove.is_waiting(sim):  # She has something to do at home.
+		return ""
 	return c.who if int(c.get("visit", -1)) == int(of(sim).visit) and not is_aboard(sim, c.who) else ""
 
 

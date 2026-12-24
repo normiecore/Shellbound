@@ -37,6 +37,8 @@ static func dress(shore: Shore, n: Nature) -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shore.add_child(node)
 	_washing(shore, n)
+	CupboardModels.stairs(n.kit, CupboardModels.hut_xf(shore))
+	CupboardModels.basket(n.kit, shore.at(CupboardModels.BASKET))
 	if not Shore.bare:
 		_way(shore, n)
 	_shore_line(shore, n)
@@ -60,14 +62,12 @@ static func _net(m: MeshKit, p: Vector3, b: Basis) -> void:
 
 
 static func _washing(shore: Shore, n: Nature) -> void:
-	# The low line on the sand, which never moves aside. The socks on it are put there by Cove.
+	# The low line on the sand, which never moves aside. What hangs on it is in play/pastimes/washing.gd, and the socks in Cove.
 	var a := shore.at(Vector2i(4, 8)) + Vector3(0, 1.8, 0)
 	var b := shore.at(Vector2i(8, 8)) + Vector3(0, 2.0, 0)
 	Kit.pole(n.kit, Vector3(a.x, a.y - 1.85, a.z), 1.92, Kit.BRICK)
 	Kit.pole(n.kit, Vector3(b.x, b.y - 2.10, b.z), 2.18, Kit.SEA, true)
 	Kit.rope(n.kit, a, b, 0.2)
-	for c: Array in [[0.08, ["stripes", 0.60, 0.85, Kit.LINEN, Kit.SEA]], [0.27, ["shirt", 0.44, 0.52, Kit.BRICK, Kit.MUSTARD]], [0.42, ["quilt", 0.74, 0.92, Kit.MUSTARD, Color("7fa35a")]], [0.65, ["trousers", 0.42, 0.62, Kit.SEA]], [0.82, ["sheet", 0.22, 0.28, Kit.MUSTARD]]]:
-		Kit.hang(n.kit, a, b, 0.2, c[0], c[1])
 	# From roof to roof, high enough to walk under. Each thing sinks by itself when it is in front of the player.
 	var things := [["sheet", 0.95, 0.85, Kit.LINEN], ["shirt", 0.70, 0.75, Kit.SEA, Kit.LINEN], ["quilt", 1.05, 1.0, Kit.BRICK, Color("e8a08a")], ["trousers", 0.52, 0.85, Color("7d5a56")], ["stripes", 0.80, 0.95, Kit.LINEN, Kit.BRICK], ["shirt", 0.66, 0.70, Kit.MUSTARD, Kit.BRICK], ["sheet", 0.72, 0.62, Color("8fb0b4")]]
 	_overhead(n, Vector3(-4.1, 4.15, -3.0), Vector3(4.1, 3.85, -2.15), 0.50, things)

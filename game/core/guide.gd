@@ -8,6 +8,8 @@ extends RefCounted
 
 const LAMPS_SHOW := [0, 1, 2]  ## The picture the water shows under each lamp on the old landing: the crab, the bucket and the boat,
 const LAMPS_BEGIN := [1, 3, 0]  ## and what the lamps themselves show at first.
+const OTHERS := ["told:hut", "told:boathouse", "told:bath", "told:below", "told:shell"]  ## The stories that come before Nell's, in any order.
+const WASHING := [1, 0, 4, 2, 3]  ## How the washing hangs in the old picture, from left to right, by its number in play/pastimes/washing.gd.
 const ENOUGH := 5  ## Things to pick up on one beach.
 
 
@@ -235,6 +237,13 @@ static func _stories(sim: Sim, place: String, out: Array) -> void:
 				_add(out, "boat", "nell")
 			if place == "washing_cove" and Tales.of(sim).sock == "" and int(sim.state.places[place].visits) > 1:
 				_add(out, "socks", "spot:socks")
+	if place == "washing_cove" and Cove.is_waiting(sim):
+		if not sim.seen("cupboard_open"):
+			_add(out, "washing", "spot:line")
+		elif not sim.seen("cup_found"):
+			_add(out, "cupboard", "spot:cupboard")
+		else:
+			_add(out, "jetty", "nell")
 	_find(sim, place, out)
 
 
