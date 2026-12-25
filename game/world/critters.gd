@@ -7,6 +7,7 @@ extends Node3D
 ## over, then visited. Nothing ever leaves because of the player.
 
 const LOOKS_AGAIN := 2.0  ## Seconds between looks round for a free tile when there was none.
+const ENOUGH := 12  ## Tiles to walk about on, below which it looks for more elsewhere.
 const FURTHEST := 8  ## Tiles it looks round for one.
 const SEEN := 25.0  ## Further off than this nothing is posed.
 const NOTICE := 5.0  ## Metres from which they take an interest in somebody.
@@ -73,6 +74,8 @@ var _middle: Callable  ## tile to Vector3, in this space.
 var _open: Callable  ## tile to bool: somebody could stand there.
 var home: Home  ## Where walls may stand between two tiles. On a beach there are none.
 var shut := {}  ## Tiles that something has been put on since they came.
+var others := {}  ## Tiles where somebody who isn't one of these stands or is going: true for those they make way for.
+var elsewhere := Vector2i.MAX  ## Somewhere with more room, when hardly any ground can be reached from where the player comes.
 var grounds := {}  ## Pieces of drawn ground, {surface: its tiles}.
 var _wet := {}  ## Water tiles, to how far from land they are.
 var _water := 0.0
@@ -150,6 +153,11 @@ func clear() -> void:
 	_due.clear()
 	_coming.clear()
 	shut.clear()
+
+
+## Whether everybody who is due has been given a place, or none was found. With an `id`, whether one of those has.
+func has_placed(id := "") -> bool:
+	return _due.is_empty() if id == "" else (ones + _coming).any(func(o: One) -> bool: return o.id == id)
 
 
 ## How many seats there are of each kind.
@@ -316,7 +324,7 @@ func _land_tiles(spot: String, keep_off: Dictionary, entry: Vector2i, room: bool
 			for d: Vector2i in AROUND if spot == "edge" else [Vector2i.ZERO]:
 				near[t + d] = true
 		return near.keys().filter(func(t: Vector2i) -> bool: return _open.call(t) and not keep_off.has(t) and (not room or _has_room(t, spot, keep_off)))
-	for t in _tiles_from(entry):
+	for t in _tiles_from(entry) + (_tiles_from(elsewhere) if elsewhere != Vector2i.MAX else [] as Array[Vector2i]):
 		var far: int = maxi(absi(t.x - entry.x), absi(t.y - entry.y))
 		if far < apart or keep_off.has(t) or room and not _has_room(t, spot, keep_off):
 			continue
@@ -334,6 +342,25 @@ func _has_room(t: Vector2i, spot: String, keep_off: Dictionary) -> bool:
 
 func _level(a: Vector2i, b: Vector2i) -> bool:
 	return (home == null or home.can_cross(a, b - a)) and _open.call(b) and absf((_middle.call(a) as Vector3).y - (_middle.call(b) as Vector3).y) < 0.42
+
+
+## Any tile of the largest piece of ground among `tiles`, if hardly any can be reached from `entry`. Otherwise MAX.
+func roomier(entry: Vector2i, tiles: Array) -> Vector2i:
+	var most := _tiles_from(entry).size()
+	var out := Vector2i.MAX
+	if most >= ENOUGH:
+		return out
+	var seen := {}
+	for t: Vector2i in tiles:
+		if seen.has(t) or not _open.call(t):
+			continue
+		var piece := _tiles_from(t)
+		for each in piece:
+			seen[each] = true
+		if piece.size() > most:
+			most = piece.size()
+			out = t
+	return out
 
 
 ## Every tile that can be walked to from there.
@@ -536,7 +563,7 @@ func _stand(one: One, dt: float) -> void:
 			one.yaw = one.seat.yaw
 			one.node.position = one.seat.at - (Vector3(0, DEPTH.pool, 0) if one.spot == "pool" else Vector3.ZERO)
 		return
-	if not shut.has(one.tile):
+	if not shut.has(one.tile) and not others.get(one.tile, false):
 		one.boxed = 0.0
 		one.far = 1
 	elif one.boxed > 0.0:
@@ -664,7 +691,7 @@ func _hides_them(tile: Vector2i, one: One) -> bool:
 
 
 func _is_free(tile: Vector2i, but: One) -> bool:
-	return (not shut.has(tile) or but.spot in SWIMS) and tile != _now.get("tile", Vector2i(-99, 0)) and not _now.get("ahead", {}).has(tile) and ones.all(func(o: One) -> bool: return o == but or o.tile != tile and (o.path.is_empty() or o.path[-1] != tile) and o.flight.get("tile") != tile) \
+	return (not shut.has(tile) and not others.has(tile) or but.spot in SWIMS) and tile != _now.get("tile", Vector2i(-99, 0)) and not _now.get("ahead", {}).has(tile) and ones.all(func(o: One) -> bool: return o == but or o.tile != tile and (o.path.is_empty() or o.path[-1] != tile) and o.flight.get("tile") != tile) \
 			and not _hides_them(tile, but)
 
 
