@@ -121,6 +121,8 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		Layouts.mend(state, said)
 	if state.has("revive"):
 		_revive(state.revive, said)
+	if state.has("wild"):
+		Wild.mend(state, said)
 	_crab(state.crab, content, now, said)
 	_bag(state.bag, int(content.rules.growth_stages), said)
 	_garden(state, content, now, said)

@@ -154,6 +154,14 @@ static func add_dish(into: Dictionary, look: Look, parent: Node, id: String) -> 
 	await add(into, look, parent, "dish:" + id, [[FoodModels.bowl(id)], 0.50, 0.24], into.get("fire_ring"))
 
 
+## A pot of one ware, for the potter's wheel.
+static func add_ware(into: Dictionary, look: Look, parent: Node, id: String) -> void:
+	if into.has("ware:" + id) or DisplayServer.get_name() == "headless":
+		return
+	var form := Pottery.form("pot", Wares.kind_of(id))
+	await add(into, look, parent, "ware:" + id, [[PotteryModels.pot({"rings": form, "glaze": Pottery.WHITE, "ware": id})], 0.64, Pottery.height(form) * Pottery.GROWS * 1.15], null)
+
+
 ## Paints a piece of a room in one of its looks.
 static func add_room(into: Dictionary, look: Look, parent: Node, style: String) -> void:
 	await add(into, look, parent, "room:" + style, [[RoomModels.sample(style)], 2.5, 2.3], into.get("hut"))

@@ -5,6 +5,7 @@ extends RefCounted
 ## core/pool_days.gd.
 
 const JUG_STAND := Vector2i(12, -3)  ## Where the player stands to pour.
+const BY_SPRING := Vector2i(10, -3)  ## The way past on this bank, between the spring and the water. Keep it free: without it, two steps are thirty.
 const BED_STAND := Vector2i(11, -2)
 
 
@@ -14,7 +15,7 @@ static func middle(river: Shore, tile: Vector2i) -> Vector3:
 
 static func dress(river: Shore, sim: Sim) -> void:
 	river.inland.block(PoolDays.SPRING)
-	river.inland.block(PoolDays.SPRING - Vector2i(1, 0))  # The pipe comes down there.
+	river.nudged[BY_SPRING] = Vector3(-0.32, 0, 0)
 	if not river.extras.has("spring"):
 		_spring(river)
 	set_warm(river, 1.0 if Named.did(sim, "walter", "warm") > 0 else 0.25)

@@ -37,6 +37,7 @@ var cog := Control.new()  ## Settings, top right.
 const COG_FAINT := 0.45  ## How much of it is left during a small quiet thing. It can still be touched.
 var cog_wants := 0.0  ## Above 0 while Nipper is pointing it out.
 var _cog_turn := 0.0
+var way_home := WayHome.new()  ## Under the cog, on a beach.
 var _goal := NamedLabel.new()  ## The one thing worth doing now, small and out of the way.
 var _goal_want := ""
 var _goal_about := {}  ## The same as a row of the note: key, text, kind, have, need.
@@ -45,6 +46,7 @@ var _goal_shift := 0.0
 var _goal_glow := 0.0  ## It warms for a moment when what it asked for has been done.
 var _got := Label.new()  ## What was just picked up, beside the satchel it goes into. It never talks over anybody.
 var _got_left := 0.0
+const FAINT := 0.5  ## How much of it there is under words that only pass.
 var _foot := TextureRect.new()  ## A soft darkening low on the screen, under words.
 var _satchel_on := false
 var _bump := 0.0
@@ -99,7 +101,9 @@ func _ready() -> void:
 	_foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_foot.modulate.a = 0.0
 	_root.add_child(_foot)
-	_words(_said, 21)
+	_words(_said, 17)
+	_said.add_theme_constant_override("outline_size", 5)  # Legible over a bright beach without darkening it much.
+	_said.add_theme_color_override("font_outline_color", Color(NIGHT, 0.62))
 	_said.add_theme_constant_override("line_spacing", -1)
 	_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -107,7 +111,9 @@ func _ready() -> void:
 	_said.modulate.a = 0.0
 	_root.add_child(cloth)
 	_root.add_child(_said)
-	_words(_who, 17, THREAD)
+	_words(_who, 14, THREAD)
+	_who.add_theme_constant_override("outline_size", 5)
+	_who.add_theme_color_override("font_outline_color", Color(NIGHT, 0.62))
 	_who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_who.modulate.a = 0.0
 	_root.add_child(_who)
@@ -133,6 +139,7 @@ func _ready() -> void:
 	cog.modulate.a = 0.0
 	cog.draw.connect(_draw_cog)
 	_root.add_child(cog)
+	_root.add_child(way_home)
 	satchel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	satchel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	satchel.size = Vector2.ONE * SATCHEL
@@ -221,6 +228,7 @@ func _layout() -> void:
 	_fps.position = Vector2(size.x - 62 if left_hand else 12.0, size.y - _safe.y - 22)
 	dial.position = Vector2(size.x - SkyDial.SIZE - 14, _safe.x + 6)
 	cog.position = Vector2(size.x - COG - 14, _safe.x + 6)
+	way_home.position = cog.position + Vector2(0, COG + 12)
 	note.top = _safe.x
 	note.foot = _safe.y
 	note.tall = size.y
@@ -256,18 +264,18 @@ func _process(dt: float) -> void:
 		_said_left -= dt
 	_said.modulate.a = move_toward(_said.modulate.a, float(_said_left > 0.0 and _sheet == null and not framing and not note.open), dt * 3.0)
 	_lay_aside(dt)
-	var high := maxf(78.0, _said.get_line_count() * _said.get_line_height())
+	var high := _said.get_line_count() * _said.get_line_height()
 	var spare := maxf((cloth.height() - 56) * cloth.out, under - 56.0)  # Over the button that closes it, too.
 	_said.size = Vector2(size.x - 52, high)
-	_who.size = Vector2(size.x - 52, Paper.pt(24))
+	_who.size = Vector2(size.x - 52, Paper.pt(20))
 	_who.self_modulate.a = _said.self_modulate.a
 	_who.modulate.a = _said.modulate.a if _who.text != "" else 0.0
-	_who.position = Vector2(26, size.y - _safe.y - 114 - spare - _said.get_line_count() * _said.get_line_height() - Paper.pt(25))
+	_who.position = Vector2(26, size.y - _safe.y - 114 - spare - _said.get_line_count() * _said.get_line_height() - Paper.pt(21))
 	_said.position = Vector2(26, size.y - _safe.y - 114 - high - spare)
-	var tall := 178.0 + high + (cloth.height() - 60) * cloth.out if _sheet == null else maxf(300.0, _sheet.size.y * _sheet.scale.y + maxf(_safe.y, _over_keys) + 130.0)
+	var tall := 144.0 + high + (cloth.height() - 60) * cloth.out if _sheet == null else maxf(300.0, _sheet.size.y * _sheet.scale.y + maxf(_safe.y, _over_keys) + 130.0)
 	_foot.position = Vector2(0, size.y - tall)
 	_foot.size = Vector2(size.x, tall)
-	_foot.modulate.a = move_toward(_foot.modulate.a, 1.0 if _sheet and not _sheet.has_meta("tray") and not _sheet is Bubble else _said.modulate.a * _said.self_modulate.a, dt * 4.0)
+	_foot.modulate.a = move_toward(_foot.modulate.a, 1.0 if _sheet and not _sheet.has_meta("tray") and not _sheet is Bubble else FAINT * _said.modulate.a * _said.self_modulate.a, dt * 4.0)
 	if _sheet is Bubble:
 		_sheet.dark = dark
 		_sheet.lay(_bubble_room(), dt)
@@ -277,6 +285,7 @@ func _process(dt: float) -> void:
 	_bump = move_toward(_bump, 0.0, dt * 3.0)
 	dial.modulate.a = move_toward(dial.modulate.a, float(_dial_on and framing and _sheet == null), dt * 4.0)
 	cog.modulate.a = move_toward(cog.modulate.a, float(_dial_on and (not is_open() or _sheet is SettingsFold) and not cloth.open and not building and not framing and not _closer_on_cog()), dt * 4.0)
+	way_home.step(dt, labels_on and not is_open() and not cloth.open and not note.open and not building and not framing)
 	_cog_turn = lerpf(_cog_turn, float(_sheet is SettingsFold), 1.0 - exp(-dt * 9.0))
 	if cog.modulate.a > 0.0:  # Drawn again only while something about it moves.
 		var now := [cog_wants > 0.0, snappedf(_cog_turn, 0.001), Glyphs.sheet != null, thumbs.has("settings")]
@@ -461,8 +470,17 @@ func show_labels(at: Dictionary, does := {}) -> void:
 		var corner := Rect2(cog.position, cog.size).grow(6)
 		if cog.modulate.a > 0.1 and corner.intersects(l.get_rect()):  # Nor over Settings, which is touched too.
 			l.position.x = corner.position.x - l.size.x
+		if way_home.visible and way_home.covers().grow(6).intersects(l.get_rect()):
+			l.position.x = way_home.covers().position.x - 6.0 - l.size.x
+		for other: String in at:  # Two names held at the same edge lay one through the other.
+			if other == text:
+				break
+			if _labels[other].visible and _labels[other].get_rect().intersects(l.get_rect()):
+				l.position.y = _labels[other].get_rect().end.y
 		if text != "Satchel" and satchel.modulate.a > 0.1 and Rect2(satchel.position, satchel.size).intersects(l.get_rect()):
 			l.position.y = satchel.position.y - l.size.y
+		if _said.modulate.a > 0.1 and _said.get_rect().grow(-8.0).intersects(l.get_rect()):  # What somebody says comes first.
+			l.visible = false
 		if does.has(text) and l.visible:
 			_does.visible = true
 			_does.text = does[text]
@@ -485,6 +503,11 @@ func label_at(at: Vector2) -> String:
 		if _labels[text].is_visible_in_tree() and _labels[text].get_global_rect().grow(12).has_point(at):
 			return text
 	return ""
+
+
+## Whether that name is only held at the edge of the screen, to say which way to turn.
+func is_aside(text: String) -> bool:
+	return _labels.has(text) and _labels[text].text != text
 
 
 # --- Words ----------------------------------------------------------------------------------------------------------
@@ -527,6 +550,7 @@ func _hides_words() -> bool:
 func set_rest(amount: float, busy := 0.0) -> void:
 	for part: CanvasItem in [satchel, dial, _fps] + _names.values() + _labels.values() + ([_does] if _does else []):
 		part.self_modulate.a = 1.0 - amount
+	way_home.self_modulate.a = (1.0 - amount) * (1.0 - busy)  # A stray touch must not end that.
 	cog.self_modulate.a = (1.0 - amount) * lerpf(1.0, COG_FAINT, busy * (1.0 - _cog_turn))
 
 

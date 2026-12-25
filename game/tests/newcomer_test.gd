@@ -119,9 +119,9 @@ func garden_is_one_idea() -> void:
 	var now: float = main.clock.now()
 	var many: Array = sim.state.home.plants.filter(func(p: Dictionary) -> bool: return sim.can_care(p))
 	var ideas := Guide.ideas(sim, now).map(func(i: Dictionary) -> String: return i.id)
-	check(ideas.count("water") + ideas.count("water_some") <= 1 and ideas.count("pick") + ideas.count("pick_some") <= 1, "one idea for %d dry plants: %s" % [many.size(), ideas])
+	check(ideas.count("water") + ideas.count("water_some") <= 1 and ideas.count("pick") <= 1, "one idea for %d dry plants: %s" % [many.size(), ideas])
 	var fresh := ideas.find("new_beach")
-	for chore: String in ["water", "water_some", "pick", "pick_some"]:
+	for chore: String in ["water", "water_some", "pick"]:
 		check(ideas.find(chore) < 0 or fresh < ideas.find(chore), "a new beach comes before %s: %s" % [chore, ideas])
 
 

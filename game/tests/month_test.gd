@@ -38,6 +38,11 @@ func opening(seed_value := 5) -> Sim:
 	return sim
 
 
+## The pieces of pottery only come to somebody with a wheel.
+func add_wheel(sim: Sim) -> void:
+	sim.state.home.items.append({"uid": 9001, "id": "potters_wheel", "tile": [6, 6], "turn": 0, "placed_utc": START})
+
+
 func reopen(sim: Sim, now: float, night := false) -> void:
 	sim.by_night = night
 	sim.resume(SaveFile.decode(SaveFile.encode(sim.state)), now)
@@ -58,7 +63,7 @@ func test_words() -> void:
 		check(Tides.kind_of(id) in ["find", "sea", "home"], "%s has a kind" % id)
 		check(t[id].has("nipper") == (Tides.kind_of(id) != "find"), "Nipper points out %s, if it is not on a beach" % id)
 		if Tides.kind_of(id) == "find":
-			check(id in TideModels.FINDS, "%s has a model" % id)
+			check(id in TideModels.FINDS + Wares.pieces(), "%s has a model" % id)
 		if Tides.all()[id].has("keepsake"):
 			check(words.keepsakes.has(Tides.all()[id].keepsake), "%s's keepsake has words" % id)
 
@@ -83,6 +88,8 @@ func test_nothing_missed() -> void:
 	var there := Tides.all().keys().filter(func(id: String) -> bool: return not Tides.all()[id].has("thing") or content.objects.has(Tides.all()[id].thing))
 	var keen := opening(3)
 	var lazy := opening(3)
+	add_wheel(keen)
+	add_wheel(lazy)
 	for day in range(1, 91):
 		reopen(keen, START + day * DAY, day % 2 == 0)
 		meet(keen, START + day * DAY)
@@ -124,6 +131,8 @@ func test_letters() -> void:
 func test_gives() -> void:
 	var sim := opening(4)
 	sim.state.created_utc = START - 60.0 * DAY  # Half a shell only comes to a home that has been lived in.
+	sim.state.last_seen_utc = START + 8.0 * DAY  # Long enough after any piece of pottery for the next.
+	add_wheel(sim)
 	for id: String in Tides.all():
 		for time in (3 if id != Visits.HALF else 1):  # And only once.
 			sim.by_night = Tides.all()[id].get("when", "") == "night"

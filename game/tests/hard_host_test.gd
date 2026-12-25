@@ -3,8 +3,9 @@ extends "res://tests/together_test.gd"
 ## in a home that isn't theirs, stand still for ever, or lose or double a thing, and every ending is said once.
 ##   godot --headless --path game -s res://tests/hard_host_test.gd
 ## Takes the same extras as together_test.gd.
-## In two halves, because together they take nearly as long as a test may.
+## In three parts, because on a slow machine two of them took as long as a test may.
 ## Also run with: HALF=2
+## Also run with: HALF=3
 
 
 ## An Apple that can say things late, as the real one does.
@@ -47,12 +48,14 @@ func _initialize() -> void:
 	await set_up(["ann", "ben", "cat"])
 	notes.phones = phones
 	root.add_child(notes)
-	if OS.get_environment("HALF") != "2":
-		await play([meet, locked_phone, short_nap, get_up_late, beach_and_site, saved_at_once, long_nap, parcel_and_goodnight, pot_and_goodnight,
-				second_invite, invite_from_open_home, invite_on_the_way, late_match])
-	else:
-		await play([meet, another_home, asleep_in_the_middle, invite_at_a_neighbours,
-				host_elsewhere, arrives_in_the_middle, both_asleep, closed_and_opened, nobody_there, invite_on_their_beach, brand_new, cut_short])
+	match OS.get_environment("HALF"):
+		"2":
+			await play([meet, another_home, asleep_in_the_middle, invite_at_a_neighbours, host_elsewhere, arrives_in_the_middle])
+		"3":
+			await play([meet, both_asleep, closed_and_opened, nobody_there, invite_on_their_beach, brand_new, cut_short])
+		_:
+			await play([meet, locked_phone, short_nap, get_up_late, beach_and_site, saved_at_once, long_nap, parcel_and_goodnight, pot_and_goodnight,
+					second_invite, invite_from_open_home, invite_on_the_way, late_match])
 	finish("Hard host test")
 
 
@@ -656,6 +659,7 @@ func nobody_there() -> void:
 ## Cat is on her way down to the beach of a friend who is out, or down there, or on her way up, when she is asked over.
 func invite_on_their_beach() -> void:
 	Visits.switched_on = true
+	Visits.take_lock(phones.cat.sim, preload("res://tests/pretend_lock.gd").new_lock())
 	Visits.add_pal(phones.cat.sim, Visits.new_code(), "n_wren", phones.cat.main.clock.now())
 	Visits.switched_on = true
 	var near: Neighbours = together("cat").neighbours

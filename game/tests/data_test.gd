@@ -336,10 +336,10 @@ func test_tides() -> void:
 		check(words.tides.has(id), "%s has words" % id)
 		check(tide.kind in ["find", "sea", "home"], "%s is met somewhere" % id)
 		if tide.kind == "find":
-			check(id in TideModels.FINDS, "%s can be seen on the beach" % id)
+			check(id in TideModels.FINDS + Wares.pieces(), "%s can be seen on the beach" % id)
 		if tide.kind == "sea":
 			check(preload("res://play/tides.gd").FLOATS.has(id), "%s lasts a while" % id)
-		check(TidePage.PICTURES.has(id) or id in TideModels.FINDS or id == "pelican", "%s has a picture" % id)
+		check(TidePage.PICTURES.has(id) or id in TideModels.FINDS + Wares.pieces() or id == "pelican", "%s has a picture" % id)
 		check(not tide.has("keepsake") or words.keepsakes.has(tide.keepsake), "what %s leaves has words" % id)
 		check(not tide.has("garment") or Wardrobe.garments().has(tide.garment), "what %s leaves can be worn" % id)
 	check(read("tides").tides.all(func(t: Dictionary) -> bool: return not t.has("needs_out") or content.objects.has(t.needs_out)), "what a tide waits for can be made")

@@ -139,6 +139,7 @@ func _lay_out(shore: Shore) -> void:
 		growing[id] = [there[id], Patches.is_ready(game.sim, shore.place, id, now)]
 	shore.goes_far = game.sim.seen("made")
 	shore.show_pickups(game.sim.pickups(shore.place, now), growing)
+	game.wild.lay_out(shore)
 
 
 ## What was picked has grown back, and once a beach is bare the sea has brought more, also for somebody who never left.
@@ -750,6 +751,7 @@ func _under_finger(at: Vector2, origin: Vector3, ray: Vector3) -> Array:
 	add.call(game.wildlife.gap_ashore(at), INF, game.wildlife.tap_ashore.bind(at))
 	add.call(game.stories.gap_ashore(at), INF, game.stories.tap_ashore.bind(at))
 	add.call(game.beds.gap(at), INF, game.beds.tap.bind(at))
+	add.call(game.wild.gap(at), INF, game.wild.tap.bind(at))
 	add.call(game.pastimes.gap_ashore(at), reach * 1.3, game.pastimes.tap_ashore.bind(at, origin, ray))
 	if game.sim.walked_in == "":  # The ice is a long way off from further in.
 		add.call(game.chill.gap_to_find(at), reach * 1.2, game.chill.tap.bind(at, origin, ray))
@@ -1251,6 +1253,7 @@ func _take_patch(area: Shore, id: String) -> void:
 		game.hud.got("%s%s" % [gift_name.left(1).to_upper() + gift_name.substr(1), ", and a seed" if got.seed else ""])
 	else:
 		game.hud.got(Satchel.list({got.kind: got.n}))
+	game.wild.touched(area, id)
 
 
 ## The one a touch is on that has nothing to give yet, or "".
@@ -1262,6 +1265,7 @@ func _bare_patch(at: Vector2) -> String:
 
 
 func _still_growing(area: Shore, id: String) -> void:
+	game.wild.touched(area, id)
 	var from: Vector2i = game.walker.tile
 	for i in 40:  # Somebody may be speaking. The answer comes after that, unless the player has gone on.
 		if game.shore == null or game.hud.toast_text() == "":

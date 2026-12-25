@@ -224,7 +224,7 @@ func _every_second() -> void:
 	if not rules.helped.is_empty() and _calm > 5.0 and game.nipper.has_been_quiet():
 		var who := rules.by_uid(rules.helped.uid)
 		if not who.is_empty():
-			game.nipper.later(say(rules.helped.what, {"name": rules.name_of(who), "thing": game.content.name_of(rules.helped.thing).to_lower()}))
+			game.nipper.sometime(say(rules.helped.what, {"name": rules.name_of(who), "thing": game.content.name_of(rules.helped.thing).to_lower()}))
 			var p := at_home.find_pal(int(who.uid))
 			if p and not p.held:
 				at_home.games.leave(p)
@@ -241,7 +241,7 @@ func _every_second() -> void:
 			at_home.set_pose(p, "admire", 5.0)
 			at_home.face_us(p)
 			sparkle(p.node.global_position)
-			game.nipper.later(say("kept", {"name": sentence(rules.name_of(who)), "thing": game.words.small_crabs.kept_things[rules.found.what]}))
+			game.nipper.sometime(say("kept", {"name": sentence(rules.name_of(who)), "thing": game.words.small_crabs.kept_things[rules.found.what]}))
 			rules.found = {}
 
 
@@ -826,7 +826,6 @@ func _bring(p: SmallCrabs.Pal, run: int) -> void:
 			ashore.remove.call_deferred(p) if _walking_with() == int(c.uid) else _hop_to_person(p)
 	game.save()
 	if first:
-		game.nipper.later(say("first"))
 		game.nipper.later(say("nook"))
 	elif not c.out:
 		game.hud.say(say("full", {"name": sentence(rules.name_of(c))}), 5.0)
