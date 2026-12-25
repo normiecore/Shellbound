@@ -10,6 +10,20 @@ page is not about it.
 - Everybody can read this page, so no names and nothing private.
 - What stands under **Please try** is shown only while that release is the newest.
 
+## Next build
+
+New
+- It's easier to see what to do, and how to do it.
+- More to find along the coast, and small changes as the year goes on.
+- Rearranging your home is quicker, and easier to undo.
+- Leave something behind when you visit a friend.
+- More to hear, wherever you are.
+
+Fixed
+- The game no longer closes by itself while it saves your home.
+- Visits between friends hold together better.
+- Hundreds of smaller faults.
+
 ## 20261224.1915
 
 New
