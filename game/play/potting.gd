@@ -30,12 +30,16 @@ var flowers := {}  ## The pictures of what is picked, as in the satchel.
 var chosen := 0  ## 0 is the whole pot, 1 and 2 are the stripes.
 var help := ""
 var makes := "pot"  ## What the clay is for, one of Pottery.MAKES.
+var shapes := {}  ## The clay as it was left for each of the others, so that a look at a bowl costs nobody their pot.
 var could := []  ## What it could be for. With fewer than two there is nothing to choose, and nothing is shown.
 var place := Callable()  ## Height on the wheel to a point on the screen.
 var scale_to := 0.001  ## Metres of clay in a point of screen, at the wheel.
 var closing := false
 var before := ""  ## The glaze it had, while a new one runs down it.
 var poured := 1.0
+var _turning := 1.0  ## How far the clay has come on its way to another shape.
+var _was_rings := []
+var _to_rings := []
 var _down := false
 var _on := ""  ## What the finger came down on: clay, colours, away, keep, pick.
 var _from := Vector2.ZERO
@@ -62,7 +66,7 @@ func _init(clay: Dictionary, with: Array, safe: Vector2) -> void:
 
 
 func clay() -> Dictionary:
-	return Pottery.tidy({"rings": rings, "glaze": glaze, "bands": bands})
+	return Pottery.tidy({"rings": rings if _turning >= 1.0 else _to_rings, "glaze": glaze, "bands": bands})
 
 
 # --- Where things are ---------------------------------------------------------------------------------------------
@@ -104,13 +108,22 @@ func closer() -> Vector2:
 	return Tray.closer_at(size.x, tray_top())
 
 
-## Turns the clay into something else. A bowl and a nest are low, so a tall pot comes down for it.
+## Turns the clay into something else, which can be seen at once: it is drawn into that shape. What was made of it before
+## comes back when that is chosen again. A lump nobody has touched yet takes the shape of whatever is chosen, "A pot" too.
 func make(what: String) -> void:
-	if what == makes or what not in could:
+	if what not in could:
 		return
+	var now: Array = clay().rings
+	var raw: bool = now == Pottery.tidy({}).rings
+	if what == makes and not raw:
+		return
+	if not raw:
+		shapes[makes] = now
 	makes = what
-	if what != "pot":
-		rings = Pottery.low(rings)
+	_was_rings = rings
+	_to_rings = shapes.get(what, Pottery.form(what))
+	shapes.erase(what)
+	_turning = 0.0
 	turned_into.emit()
 	changed.emit()
 
@@ -191,6 +204,7 @@ func _move(at: Vector2, by: Vector2) -> void:
 
 
 func _shape(by: Vector2) -> void:
+	_arrive()
 	if _side == 0.0 and absf(by.x) > 0.5:  # From the middle, either way is out.
 		_side = signf(by.x)
 	# Mostly sideways is meant to be all sideways, and the same for up.
@@ -204,6 +218,13 @@ func _shape(by: Vector2) -> void:
 	help = ""
 	felt.emit(by.length() * scale_to)
 	changed.emit()
+
+
+## The clay has the shape it was on its way to.
+func _arrive() -> void:
+	if _turning < 1.0:
+		_turning = 1.0
+		rings = _to_rings
 
 
 func _move_stripe(up: float) -> void:
@@ -261,6 +282,10 @@ func _choose(i: int) -> void:
 func _process(dt: float) -> void:
 	_shown = move_toward(_shown, float(not closing), dt * 4.0)
 	modulate.a = _shown
+	if _turning < 1.0:
+		_turning = minf(1.0, _turning + dt / 0.55)
+		rings = _to_rings if _turning >= 1.0 else Pottery.between(_was_rings, _to_rings, smoothstep(0.0, 1.0, _turning))
+		changed.emit()
 	if poured < 1.0:
 		poured = minf(1.0, poured + dt / 0.40)
 		changed.emit()

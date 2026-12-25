@@ -160,6 +160,10 @@ func _begin(uid: int) -> void:
 	potting.turned_into.connect(_says_what)
 	if Kin.makes_for(game.sim):
 		potting.could = Pottery.MAKES.keys()
+		var was: Variant = own(wheel, "makes")
+		if was is String and Pottery.MAKES.has(was):
+			potting.makes = was
+		potting.shapes = Pottery.shapes(own(wheel, "shapes"))
 		var wanted := Kin.wants_made(game.sim)
 		if wanted != "":
 			potting.make(wanted)
@@ -270,7 +274,7 @@ func _hands(node: Node3D) -> void:
 
 func keep_work() -> void:
 	if is_instance_valid(potting) and not still(_pot).is_empty():
-		_pot.look.merge({"clay": potting.clay(), "open": 1.0 if _open > 0.0 else 0.0}, true)
+		_pot.look.merge({"clay": potting.clay(), "makes": potting.makes, "shapes": potting.shapes, "open": 1.0 if _open > 0.0 else 0.0}, true)
 		game.sim.dirty = true
 
 
@@ -288,6 +292,8 @@ func _leave() -> void:
 		page.create_tween().tween_callback(page.queue_free).set_delay(0.3)
 		if not still(wheel).is_empty():
 			wheel.look.open = 1.0 if _open > 0.0 else 0.0
+			wheel.look.makes = page.makes
+			wheel.look.shapes = page.shapes
 			keep(wheel, "clay", page.clay())
 		if page.help == "":
 			game.sim.mark_seen("potted")
@@ -452,7 +458,8 @@ func _keep_pot() -> void:
 	used(wheel)
 	_leave()
 	wheel.look.erase("clay")
-	wheel.look.erase("open")
+	for part: String in ["open", "makes", "shapes"]:
+		wheel.look.erase(part)
 	game.sim.dirty = true
 	game.home.refresh()
 	game.sound.effect("make", 1.0, 0.8)

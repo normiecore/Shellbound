@@ -4,7 +4,7 @@ extends "res://tests/home_base.gd"
 
 
 func play() -> void:
-	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["bench", "wheel", "vase", "easel", "loom", "large"]:
+	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["bench", "wheel", "kinds", "vase", "easel", "loom", "large"]:
 		await call(part)
 
 
@@ -137,6 +137,50 @@ func wheel() -> void:
 	sim.put_away(thing("potters_wheel"))
 	main.home.refresh()
 	await back_to_normal("with the wheel gone")
+	await clear()
+
+
+## A touch on what it is for shapes the clay, and what was made before comes back.
+func kinds() -> void:
+	var little: Dictionary = Kin.USUAL.duplicate(true)
+	little.merge({"uid": 1, "met": true, "made": {"bowl": {}, "nest": {}}}, true)
+	sim.state.kin.mine = [little]
+	put("potters_wheel", Vector2i(2, 2))
+	await sit_at_wheel()
+	check(page().could.size() == 3, "there is a choice")
+	var lump: Array = page().clay().rings
+	await tap_at(page().make_box(0).get_center())
+	await wait(0.8)
+	check(str(page().rings) != str(lump), "a touch on a pot makes a pot of the lump")
+	await picture("a_pot")
+	await drag(clay_at(0.9, 0.8), clay_at(0.9, 0.8) - Vector2(0, 70))
+	var pot: Array = page().clay().rings
+	await tap_at(page().make_box(1).get_center())
+	await wait(0.2)
+	var halfway := Pottery.height(page().rings)
+	await wait(0.6)
+	var bowl: Array = page().clay().rings
+	check(page().makes == "bowl" and Pottery.height(bowl) < Pottery.height(pot) - 0.08 and halfway > Pottery.height(bowl), "the pot is drawn down into a bowl (%.3f, %.3f, %.3f)" % [Pottery.height(pot), halfway, Pottery.height(bowl)])
+	await picture("a_bowl")
+	await tap_at(page().make_box(2).get_center())
+	await wait(0.8)
+	check(str(page().clay().rings) != str(bowl), "a nest is another shape again")
+	await picture("a_nest")
+	await tap_at(Vector2(60, 60))
+	await until(func() -> bool: return page() == null, "they get up")
+	await back_to_normal("after choosing")
+	await reload_craft()
+	await sit_at_wheel()
+	check(page().makes == "nest", "it is still a nest after closing the game, not a %s" % page().makes)
+	await tap_at(page().make_box(0).get_center())
+	await wait(0.8)
+	check(str(page().clay().rings) == str(pot), "and the pot is as it was left")
+	await tap_at(page().keep_box().get_center())
+	await until(func() -> bool: return page() == null, "it is kept")
+	check(thing("potters_wheel").look.keys().all(func(k: String) -> bool: return k not in ["clay", "makes", "shapes"]), "the wheel is empty again")
+	await back_to_normal("after keeping it")
+	sim.state.kin.mine = []
+	sim.state.bag.stored_items = []
 	await clear()
 
 
